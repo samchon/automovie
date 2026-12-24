@@ -4,7 +4,9 @@ import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 
 /** A lead rope held beside the head on the equid's left, up to the halter. */
-export function declareEquineLead(d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "pack" | "bareback">): IEquineTackForm {
+export function declareEquineLead(
+  d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "pack" | "bareback">,
+): IEquineTackForm {
   const { diameter, ring, hand } = d.fit.lead;
   const nose = { part: "head", align: { y: "max" }, axes: "model" } as const;
   const halter: IAutoMovieModelAnchor = {

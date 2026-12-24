@@ -10,9 +10,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypePlyoBox.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** A closed box of wooden boards on the floor, stepped or jumped onto. */
 export function declarePlyoBox(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -27,9 +24,12 @@ export function declarePlyoBox(
   const ring = (
     x: Length, y: Length,
   ): IAutoMovieModelDeclaration.INode<IAutoMovieModelOutlinePoint, Dimension>[] =>
-    ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(([across, along]) => ({
-      x: scaled(across, x), y: scaled(along, y),
-    }));
+    ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(
+      ([across, along]) => ({
+        x: scaled(across, x),
+        y: scaled(along, y),
+      }),
+    );
   const panels = [
     { id: "lid", end: "max" },
     { id: "bottom", end: "min" },
@@ -75,3 +75,6 @@ export function declarePlyoBox(
     physics: { mass: quantity<Dimension>("mass"), material: "wood", rests: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypePlyoBox.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

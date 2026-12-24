@@ -36,9 +36,7 @@ export function prepareFollow(
     }
     const remaining: number = total - along + offset;
     const s: number = Math.min(total, along + ahead);
-    const segment: IPathSegment = segments[locate(
-      s,
-    )]!;
+    const segment: IPathSegment = segments[locate(s)]!;
     const span: number = segment.length;
     const w: number =
       span < 1e-12 ? 1 : Math.min(1, Math.max(0, (s - segment.start) / span));

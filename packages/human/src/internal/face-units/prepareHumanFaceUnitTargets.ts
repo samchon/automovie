@@ -5,8 +5,8 @@ import { smoothstep5 } from "../skin-rig/smoothstep5";
 import type { IHumanFaceUnitTargetInput } from "./IHumanFaceUnitTargetInput";
 import type { IHumanFaceUnitsBinding } from "./IHumanFaceUnitsBinding";
 import { carryHumanFaceUnits } from "./carryHumanFaceUnits";
-import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
 import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
+import { prepareHumanFaceUnitTransfer } from "./prepareHumanFaceUnitTransfer";
 
 /**
  * Carry MakeHuman's 52 `faceunits01` and 15 `visemes02` targets from HM08 onto
@@ -88,7 +88,11 @@ export function prepareHumanFaceUnitTargets(
       const cOff: number = 3 * v;
       const owner: number = coordinates[cOff]!;
       const kind: number = ownerKind[owner]!;
-      if (kind === 1 && (owners[owner] === "eye.pocket" || owners[owner] === "eye.pocket.mirror")) {
+      if (
+        kind === 1 &&
+        (owners[owner] === "eye.pocket" ||
+        owners[owner] === "eye.pocket.mirror")
+      ) {
         mobility[i] = 0;
         continue;
       }
@@ -104,7 +108,8 @@ export function prepareHumanFaceUnitTargets(
       if (kind === 1) {
         mobility[i] = 0;
       } else if (kind === 2) {
-        mobility[i] = 1 - smoothstep5(coordinates[cOff + 1]! / bandDenom[owner]!);
+        mobility[i] =
+          1 - smoothstep5(coordinates[cOff + 1]! / bandDenom[owner]!);
       } else {
         mobility[i] = 1;
       }

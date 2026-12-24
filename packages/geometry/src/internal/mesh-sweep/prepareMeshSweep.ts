@@ -2,11 +2,11 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMovieMeshSweep,
-  IAutoMovieVector2,
+  IAutoMovieOrientedPlane,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
-  IAutoMovieOrientedPlane,
   IAutoMovieSweepSection,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -45,7 +45,9 @@ export function prepareMeshSweep(
         path: `$input.rows[${k}]`, value: u,
       });
   }
-  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(props);
+  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(
+    props,
+  );
   if (!counts.success) return counts;
   // parameters of each loop's ring points: a polygon's corners under parameter correspondence, even otherwise
   const parameters: number[][] = counts.value.map((n: number): number[] =>
@@ -79,9 +81,8 @@ export function prepareMeshSweep(
       };
     const plan: Omit<IAutoMovieRegionTriangulation, "triangles"> = admitted.value;
     const frame: IAutoMovieOrientedPlane = surface.frame(u);
-    const winding: number[] = loops.map(
-      (loop: IAutoMovieVector2[]): number =>
-        Math.sign(measurePlanarArea(loop)),
+    const winding: number[] = loops.map((loop: IAutoMovieVector2[]): number =>
+      Math.sign(measurePlanarArea(loop)),
     );
     if (r > 0)
       for (const [loop, sign] of winding.entries())

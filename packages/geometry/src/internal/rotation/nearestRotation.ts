@@ -3,99 +3,6 @@ import type { IAutoMovieQuaternion } from "@automovie/interface";
 import { normalize } from "./quaternion";
 
 /**
- * Symmetric 3x3 Jacobi eigendecomposition of `A` (row-major length 9),
- * returning eigenvalues `d` (length 3) and orthonormal eigenvector columns `V`
- * (row-major 3x3, column `k` is `[V[k], V[3+k], V[6+k]]`).
- */
-function jacobiSymmetric3(aIn: ArrayLike<number>): {
-  readonly d: Float64Array;
-  readonly V: Float64Array;
-} {
-  const A: Float64Array = Float64Array.from(aIn);
-  const V: Float64Array = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
-  const pairs: readonly (readonly [number, number])[] = [
-    [0, 1],
-    [0, 2],
-    [1, 2],
-  ];
-  for (let sweep: number = 0; sweep < 50; ++sweep) {
-    let maxOff: number = 0;
-    for (const [p, q] of pairs) {
-      const apq: number = Math.abs(A[3 * p + q]!);
-      if (apq > maxOff) maxOff = apq;
-    }
-    if (maxOff <= 1e-15 * (Math.abs(A[0]!) + Math.abs(A[4]!) + Math.abs(A[8]!) + 1))
-      break;
-    for (const [p, q] of pairs) {
-      const apq: number = A[3 * p + q]!;
-      if (apq === 0) continue;
-      const app: number = A[3 * p + p]!;
-      const aqq: number = A[3 * q + q]!;
-      const tau: number = (aqq - app) / (2 * apq);
-      const t: number =
-        tau >= 0
-          ? 1 / (tau + Math.sqrt(1 + tau * tau))
-          : -1 / (-tau + Math.sqrt(1 + tau * tau));
-      const c: number = 1 / Math.sqrt(1 + t * t);
-      const s: number = t * c;
-      A[3 * p + p] = app - t * apq;
-      A[3 * q + q] = aqq + t * apq;
-      A[3 * p + q] = 0;
-      A[3 * q + p] = 0;
-      const r: number = 3 - p - q;
-      const arp: number = A[3 * r + p]!;
-      const arq: number = A[3 * r + q]!;
-      A[3 * r + p] = c * arp - s * arq;
-      A[3 * p + r] = A[3 * r + p]!;
-      A[3 * r + q] = s * arp + c * arq;
-      A[3 * q + r] = A[3 * r + q]!;
-      for (let row: number = 0; row < 3; ++row) {
-        const vp: number = V[3 * row + p]!;
-        const vq: number = V[3 * row + q]!;
-        V[3 * row + p] = c * vp - s * vq;
-        V[3 * row + q] = s * vp + c * vq;
-      }
-    }
-  }
-  return { d: new Float64Array([A[0]!, A[4]!, A[8]!]), V };
-}
-
-function matrix3ToQuaternion(R: readonly number[]): IAutoMovieQuaternion {
-  // Shepperd's method on proper orthogonal 3x3 row-major matrix R.
-  const r00 = R[0]!, r01 = R[1]!, r02 = R[2]!;
-  const r10 = R[3]!, r11 = R[4]!, r12 = R[5]!;
-  const r20 = R[6]!, r21 = R[7]!, r22 = R[8]!;
-  const trace: number = r00 + r11 + r22;
-  let x: number, y: number, z: number, w: number;
-  if (trace > 0) {
-    const s: number = 2 * Math.sqrt(trace + 1);
-    w = 0.25 * s;
-    x = (r21 - r12) / s;
-    y = (r02 - r20) / s;
-    z = (r10 - r01) / s;
-  } else if (r00 > r11 && r00 > r22) {
-    const s: number = 2 * Math.sqrt(1 + r00 - r11 - r22);
-    w = (r21 - r12) / s;
-    x = 0.25 * s;
-    y = (r01 + r10) / s;
-    z = (r02 + r20) / s;
-  } else if (r11 > r22) {
-    const s: number = 2 * Math.sqrt(1 + r11 - r00 - r22);
-    w = (r02 - r20) / s;
-    x = (r01 + r10) / s;
-    y = 0.25 * s;
-    z = (r12 + r21) / s;
-  } else {
-    const s: number = 2 * Math.sqrt(1 + r22 - r00 - r11);
-    w = (r10 - r01) / s;
-    x = (r02 + r20) / s;
-    y = (r12 + r21) / s;
-    z = 0.25 * s;
-  }
-  return normalize(w < 0 ? { x: -x, y: -y, z: -z, w: -w } : { x, y, z, w });
-}
-
-/**
  * The closest proper rotation `R = U diag(1, 1, det(U V^T)) V^T` to a row-major
  * 3x3 matrix `M`, or `null` where no single rotation is closest.
  *
@@ -202,4 +109,103 @@ export function nearestRotation(
     }
   }
   return matrix3ToQuaternion(R);
+}
+
+/**
+ * Symmetric 3x3 Jacobi eigendecomposition of `A` (row-major length 9),
+ * returning eigenvalues `d` (length 3) and orthonormal eigenvector columns `V`
+ * (row-major 3x3, column `k` is `[V[k], V[3+k], V[6+k]]`).
+ */
+function jacobiSymmetric3(aIn: ArrayLike<number>): {
+  readonly d: Float64Array;
+  readonly V: Float64Array;
+} {
+  const A: Float64Array = Float64Array.from(aIn);
+  const V: Float64Array = new Float64Array([1, 0, 0, 0, 1, 0, 0, 0, 1]);
+  const pairs: readonly (readonly [number, number])[] = [
+    [0, 1],
+    [0, 2],
+    [1, 2],
+  ];
+  for (let sweep: number = 0; sweep < 50; ++sweep) {
+    let maxOff: number = 0;
+    for (const [p, q] of pairs) {
+      const apq: number = Math.abs(A[3 * p + q]!);
+      if (apq > maxOff) maxOff = apq;
+    }
+    if (
+      maxOff <=
+      1e-15 * (Math.abs(A[0]!) +
+      Math.abs(A[4]!) +
+      Math.abs(A[8]!) +
+      1)
+    )
+      break;
+    for (const [p, q] of pairs) {
+      const apq: number = A[3 * p + q]!;
+      if (apq === 0) continue;
+      const app: number = A[3 * p + p]!;
+      const aqq: number = A[3 * q + q]!;
+      const tau: number = (aqq - app) / (2 * apq);
+      const t: number =
+        tau >= 0
+          ? 1 / (tau + Math.sqrt(1 + tau * tau))
+          : -1 / (-tau + Math.sqrt(1 + tau * tau));
+      const c: number = 1 / Math.sqrt(1 + t * t);
+      const s: number = t * c;
+      A[3 * p + p] = app - t * apq;
+      A[3 * q + q] = aqq + t * apq;
+      A[3 * p + q] = 0;
+      A[3 * q + p] = 0;
+      const r: number = 3 - p - q;
+      const arp: number = A[3 * r + p]!;
+      const arq: number = A[3 * r + q]!;
+      A[3 * r + p] = c * arp - s * arq;
+      A[3 * p + r] = A[3 * r + p]!;
+      A[3 * r + q] = s * arp + c * arq;
+      A[3 * q + r] = A[3 * r + q]!;
+      for (let row: number = 0; row < 3; ++row) {
+        const vp: number = V[3 * row + p]!;
+        const vq: number = V[3 * row + q]!;
+        V[3 * row + p] = c * vp - s * vq;
+        V[3 * row + q] = s * vp + c * vq;
+      }
+    }
+  }
+  return { d: new Float64Array([A[0]!, A[4]!, A[8]!]), V };
+}
+
+function matrix3ToQuaternion(R: readonly number[]): IAutoMovieQuaternion {
+  // Shepperd's method on proper orthogonal 3x3 row-major matrix R.
+  const r00 = R[0]!, r01 = R[1]!, r02 = R[2]!;
+  const r10 = R[3]!, r11 = R[4]!, r12 = R[5]!;
+  const r20 = R[6]!, r21 = R[7]!, r22 = R[8]!;
+  const trace: number = r00 + r11 + r22;
+  let x: number, y: number, z: number, w: number;
+  if (trace > 0) {
+    const s: number = 2 * Math.sqrt(trace + 1);
+    w = 0.25 * s;
+    x = (r21 - r12) / s;
+    y = (r02 - r20) / s;
+    z = (r10 - r01) / s;
+  } else if (r00 > r11 && r00 > r22) {
+    const s: number = 2 * Math.sqrt(1 + r00 - r11 - r22);
+    w = (r21 - r12) / s;
+    x = 0.25 * s;
+    y = (r01 + r10) / s;
+    z = (r02 + r20) / s;
+  } else if (r11 > r22) {
+    const s: number = 2 * Math.sqrt(1 + r11 - r00 - r22);
+    w = (r02 - r20) / s;
+    x = (r01 + r10) / s;
+    y = 0.25 * s;
+    z = (r12 + r21) / s;
+  } else {
+    const s: number = 2 * Math.sqrt(1 + r22 - r00 - r11);
+    w = (r10 - r01) / s;
+    x = (r02 + r20) / s;
+    y = (r12 + r21) / s;
+    z = 0.25 * s;
+  }
+  return normalize(w < 0 ? { x: -x, y: -y, z: -z, w: -w } : { x, y, z, w });
 }

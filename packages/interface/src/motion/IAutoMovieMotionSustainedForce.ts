@@ -9,7 +9,9 @@ import type { IAutoMovieMotionHumanSustainedForceConstant } from "./human/templa
  *   compiled motion of joint tracks, contacts, attachments and events. Then
  *   that one record replaces this type.
  */
-export interface IAutoMovieMotionSustainedForce
-  extends Omit<IAutoMovieMotionHumanSustainedForce, "force"> {
+export interface IAutoMovieMotionSustainedForce extends Omit<
+  IAutoMovieMotionHumanSustainedForce,
+  "force"
+> {
   readonly force: IAutoMovieMotionHumanSustainedForceConstant | IAutoMovieMotionActionForce;
 }

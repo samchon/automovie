@@ -186,7 +186,13 @@ export function bakeHumanSkinRelief(
       const along: number =
         aX === bX
           ? 0
-          : Math.max(-SLOPE, Math.min(SLOPE, ((heights[bX]! - heights[aX]!) * chartDensity) / (bX - aX)));
+          : Math.max(
+              -SLOPE,
+              Math.min(
+                SLOPE,
+                ((heights[bX]! - heights[aX]!) * chartDensity) / (bX - aX),
+              ),
+            );
 
       const oU: number = y > 0 ? owners[i - size]! : -1;
       const aY: number = oU >= 0 && chartOf[oU] === chart ? i - size : i;
@@ -195,7 +201,13 @@ export function bakeHumanSkinRelief(
       const down: number =
         aY === bY
           ? 0
-          : Math.max(-SLOPE, Math.min(SLOPE, ((heights[bY]! - heights[aY]!) * chartDensity * size) / (bY - aY)));
+          : Math.max(
+              -SLOPE,
+              Math.min(
+                SLOPE,
+                ((heights[bY]! - heights[aY]!) * chartDensity * size) / (bY - aY),
+              ),
+            );
 
       if (along === 0 && down === 0) continue;
       const gradient: number = gradients[i]!;

@@ -21,8 +21,9 @@ export interface IAutoMovieMotionHumanPartMeetingPose<
 }
 
 export namespace IAutoMovieMotionHumanPartMeetingPose {
-  export interface IProps<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanMeeting.IMesh<Instant>, "pose"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanMeeting.IMesh<Instant>, "pose"> {
     /** Resolve the reference skeleton and pose in the shared meeting frame. */
     readonly pose: Readonly<Record<string, IAutoMovieMotionHumanPartMeetingPose.IParticipant>>;
   }

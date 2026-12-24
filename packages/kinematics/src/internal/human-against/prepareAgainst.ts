@@ -6,11 +6,11 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
-  IAutoMovieCompilerFinding,
-  IAutoMovieMotionFrameTarget as Target,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionFrameTarget as Target,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -26,7 +26,10 @@ export function prepareAgainst(
   performer: string,
   locators: readonly IStrikeLocator[],
 ): IAutoMovieResult<
-  (instant: Reader.IInstant, owner: Reader.ISubject) => IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>,
+  (
+    instant: Reader.IInstant,
+    owner: Reader.ISubject,
+  ) => IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>,
   IAutoMovieCompilerFinding, null
 > {
   const { against, part } = target;
@@ -38,7 +41,11 @@ export function prepareAgainst(
       "one occurrence on another performer", "The referenced action is absent, ambiguous or self-directed.", path);
   const locator: IStrikeLocator = matches[0]!;
   const { tool, struck } = locator;
-  let position: (instant: Reader.IInstant, owner: Reader.ISubject, left: boolean) => Vector | undefined;
+  let position: (
+    instant: Reader.IInstant,
+    owner: Reader.ISubject,
+    left: boolean,
+  ) => Vector | undefined;
   if (part === "wielded") {
     const grip = toolGrip(locator, context.custody ?? [], context.terminal);
     if (!tool || !grip) return motionFailure("motion.against", "reference", against.action,
@@ -49,19 +56,24 @@ export function prepareAgainst(
     position = (instant, _owner, left) => {
       const t: number = instant.filmSecond;
       if (!(left ? start < t && t <= end : start <= t && t < end) &&
-          !(context.terminal === 0 && t === 0 && instant.side === undefined)) return undefined;
+          !(context.terminal === 0 &&
+            t === 0 &&
+            instant.side === undefined)) return undefined;
       const frame = context.props.carrier?.(tool.prop, undefined, instant);
       return frame && Rigid.preparePoint(frame)(point.value);
     };
   } else {
     if (!struck || (struck.type !== "site" && struck.type !== "link") ||
-        struck.entity !== performer || (struck.type === "site" && (struck.along ?? 0) !== 0))
+        struck.entity !== performer || (struck.type === "site" &&
+          (struck.along ??
+          0) !== 0))
       return motionFailure("motion.against", "reference", against.action,
         "a strike at a named region of the requester", "The strike identifies no such region.", path);
     const name: string = struck.type === "site" ? struck.site : struck.link;
     const rig = context.rigs.get(performer);
     const site = rig?.sites.get(name);
-    const bone: Bone | undefined = site?.bone ?? (Object.hasOwn(Index, name) ? name as Bone : undefined);
+    const bone: Bone | undefined = site?.bone ??
+      (Object.hasOwn(Index, name) ? name as Bone : undefined);
     if (!bone && rig?.human) return motionFailure("motion.against", "reference", name,
       "a measured body region", "The human rig lacks the targeted region.", path);
     const windows = context.driven.get(performer)?.get(bone ?? name);
@@ -86,7 +98,9 @@ export function prepareAgainst(
     const left: boolean = instant.side === "left" ||
       (instant.side === undefined && instant.filmSecond === context.terminal);
     const point: Vector | undefined = owner.id === performer ? position(instant, owner, left) : undefined;
-    if (!point || !(Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) < Infinity))
+    if (
+      !point || !(Math.max(Math.abs(point.x), Math.abs(point.y), Math.abs(point.z)) < Infinity)
+    )
       return motionFailure("motion.against", "reference", against.action, "an independent displayed material point",
         "The bound carrier cannot supply the point at this instant.", path);
     const forward: Vector = Q.rotateVector(owner.root.rotation, { x: 0, y: 0, z: 1 });

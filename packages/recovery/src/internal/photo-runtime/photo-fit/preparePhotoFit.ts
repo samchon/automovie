@@ -1,6 +1,6 @@
-import { decodePhotoFit } from "./decodePhotoFit";
 import type { IPhotoFit } from "./IPhotoFit";
 import type { IPhotoFitReader } from "./IPhotoFitReader";
+import { decodePhotoFit } from "./decodePhotoFit";
 import { shareCoefficients } from "./shareCoefficients";
 import { preparePhotoPredictor } from "./tensor/preparePhotoPredictor";
 

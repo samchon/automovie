@@ -9,10 +9,6 @@ import type { AutoMovieArchetypeWatch } from "../../models/props/instrument/Auto
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeWatch.Dimension;
-type Affordance = AutoMovieArchetypeWatch.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * The winding crown standing out of the middle of one side of the case, turning
  * about its own axis.
@@ -73,3 +69,7 @@ export function declareWatchCrown(left: boolean): {
     },
   };
 }
+type Dimension = AutoMovieArchetypeWatch.Dimension;
+type Affordance = AutoMovieArchetypeWatch.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

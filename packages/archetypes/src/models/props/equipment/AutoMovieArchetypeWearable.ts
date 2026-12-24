@@ -47,7 +47,6 @@ export namespace AutoMovieArchetypeWearable {
   /** Accepted saved selectors in gallery order. */
   export const KINDS: readonly Kind[] = WORN_PROP_DRAW_KINDS;
 
-
   /**
    * The affordance ids across the four kinds; each kind's own producer states
    * its places:

@@ -104,14 +104,19 @@ export function deriveHumanLidMargins(
     for (const v of influence.keys()) {
       const owner = mesh.owners[coordinates[3 * v]!]!;
       const edge = stations[owner]?.anterior;
-      influence.set(v, edge === undefined ? 0 : Math.min(1, coordinates[3 * v + 1]! / edge));
+      influence.set(
+        v,
+        edge === undefined ? 0 : Math.min(1, coordinates[3 * v + 1]! / edge),
+      );
     }
   }
   for (const sign of [-1, 1]) {
     const cycle: number[] = [...links.keys()].filter((v: number): boolean =>
       Math.sign(positions[3 * v + 2]!) === sign,
     );
-    const split: [number[], number[]] | null = cycle.length === 0 ? null : splitHumanOpeningRim(positions, links, cycle);
+    const split: [number[], number[]] | null = cycle.length === 0
+      ? null
+      : splitHumanOpeningRim(positions, links, cycle);
     if (split) paths.set(sign, split);
     else if (cycle.length || limits.size > 1) notes.push({
       node: sign > 0 ? "eye.right" : "eye.left",

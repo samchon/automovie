@@ -1,5 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieArticulatedRigReader,
   IAutoMovieQuaternion,
@@ -7,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IArticulatedMotion } from "./IArticulatedMotion";
@@ -152,7 +152,11 @@ export function prepareArticulatedRigReader<Bone extends string>(
           throw new RangeError(admitted.errors[0]!.reason);
         return admitted;
       }
-      const world: readonly (IAutoMovieTransform | undefined)[] = settle(joints, root, admitted.value);
+      const world: readonly (IAutoMovieTransform | undefined)[] = settle(
+        joints,
+        root,
+        admitted.value,
+      );
       return given.length === 0 ? world : { ...admitted, value: world };
     }
     function place(

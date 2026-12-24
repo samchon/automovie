@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { CAMEL_CONSTRUCTION } from "../../../internal/quadruped-anatomy/CAMEL_CONSTRUCTION";
 import { CAMEL_HUMPS } from "../../../internal/quadruped-anatomy/CAMEL_HUMPS";
 import type { CamelCohortsName } from "../../../internal/quadruped-anatomy/CamelCohortsName";

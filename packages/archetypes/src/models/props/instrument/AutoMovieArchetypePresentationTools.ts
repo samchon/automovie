@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
 import { PRESENTATION_BUILD } from "../../../internal/presentation-tools/PRESENTATION_BUILD";
 import { PRESENTATION_UNITS } from "../../../internal/presentation-tools/PRESENTATION_UNITS";
+import { createPresentationToolsArchetype } from "../../../internal/presentation-tools/createPresentationToolsArchetype";
 
 /** Declares the hand tools of a presentation at a whiteboard or screen. */
 export namespace AutoMovieArchetypePresentationTools {

@@ -67,10 +67,22 @@ export function triangleDistance(
     tp2 = (s0.x - t2.x) * snx + (s0.y - t2.y) * sny + (s0.z - t2.z) * snz;
     hasTp = true;
     if (tp0 > 0 && tp1 > 0 && tp2 > 0) {
-      const nearestPlane: number = tp0 < tp1 ? (tp0 < tp2 ? tp0 : tp2) : tp1 < tp2 ? tp1 : tp2;
+      const nearestPlane: number = tp0 < tp1
+        ? tp0 < tp2
+          ? tp0
+          : tp2
+        : tp1 < tp2
+          ? tp1
+          : tp2;
       if (nearestPlane * nearestPlane > marginSq * snl) return Infinity;
     } else if (tp0 < 0 && tp1 < 0 && tp2 < 0) {
-      const nearestPlane: number = tp0 > tp1 ? (tp0 > tp2 ? tp0 : tp2) : tp1 > tp2 ? tp1 : tp2;
+      const nearestPlane: number = tp0 > tp1
+        ? tp0 > tp2
+          ? tp0
+          : tp2
+        : tp1 > tp2
+          ? tp1
+          : tp2;
       if (nearestPlane * nearestPlane > marginSq * snl) return Infinity;
     }
   }
@@ -90,10 +102,22 @@ export function triangleDistance(
     sp2 = (t0.x - s2.x) * tnx + (t0.y - s2.y) * tny + (t0.z - s2.z) * tnz;
     hasSp = true;
     if (sp0 > 0 && sp1 > 0 && sp2 > 0) {
-      const nearestPlane: number = sp0 < sp1 ? (sp0 < sp2 ? sp0 : sp2) : sp1 < sp2 ? sp1 : sp2;
+      const nearestPlane: number = sp0 < sp1
+        ? sp0 < sp2
+          ? sp0
+          : sp2
+        : sp1 < sp2
+          ? sp1
+          : sp2;
       if (nearestPlane * nearestPlane > marginSq * tnl) return Infinity;
     } else if (sp0 < 0 && sp1 < 0 && sp2 < 0) {
-      const nearestPlane: number = sp0 > sp1 ? (sp0 > sp2 ? sp0 : sp2) : sp1 > sp2 ? sp1 : sp2;
+      const nearestPlane: number = sp0 > sp1
+        ? sp0 > sp2
+          ? sp0
+          : sp2
+        : sp1 > sp2
+          ? sp1
+          : sp2;
       if (nearestPlane * nearestPlane > marginSq * tnl) return Infinity;
     }
   }

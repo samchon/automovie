@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import type { collectFixedPropObstacles } from "./collectFixedPropObstacles";
 import type { IFlightBody } from "./IFlightBody";
 import type { ITrajectory } from "./ITrajectory";
+import type { collectFixedPropObstacles } from "./collectFixedPropObstacles";
 
 /**
  * Find the earliest contact between a flying sphere trajectory and any
@@ -28,8 +28,13 @@ export function firstPropHit(
   const { radius, centre } = sphere;
   const hasOffset = centre.x !== 0 || centre.y !== 0 || centre.z !== 0;
   function centerAt(t: number): Vector {
-    const state = trajectory.read({ filmSecond: t, side: t === start ? "right" : "left" });
-    return hasOffset && state.rotation ? V.add(state.position, Q.rotateVector(state.rotation, centre)) : state.position;
+    const state = trajectory.read({
+      filmSecond: t,
+      side: t === start ? "right" : "left",
+    });
+    return hasOffset && state.rotation
+      ? V.add(state.position, Q.rotateVector(state.rotation, centre))
+      : state.position;
   }
   const duration = limit - start;
   const steps = Math.max(1, Math.ceil(duration / 0.008));
@@ -53,8 +58,12 @@ export function firstPropHit(
     if (p.y > maxY) maxY = p.y;
     if (p.z > maxZ) maxZ = p.z;
   }
-  minX -= margin; minY -= margin; minZ -= margin;
-  maxX += margin; maxY += margin; maxZ += margin;
+  minX -= margin;
+  minY -= margin;
+  minZ -= margin;
+  maxX += margin;
+  maxY += margin;
+  maxZ += margin;
 
   let earliest: firstPropHit.IHit | null = null;
   for (let o = 0; o < obstacles.length; ++o) {
@@ -63,7 +72,14 @@ export function firstPropHit(
     for (let s = 0; s < obstacle.solids.length; ++s) {
       const solid = obstacle.solids[s]!;
       const b = solid.bounds;
-      if (b.max.x < minX || b.min.x > maxX || b.max.y < minY || b.min.y > maxY || b.max.z < minZ || b.min.z > maxZ)
+      if (
+        b.max.x < minX ||
+        b.min.x > maxX ||
+        b.max.y < minY ||
+        b.min.y > maxY ||
+        b.max.z < minZ ||
+        b.min.z > maxZ
+      )
         continue;
       const hitLimit = earliest ? earliest.time : limit;
       for (let i = 0; i < steps; ++i) {
@@ -87,7 +103,8 @@ export function firstPropHit(
               const mid = 0.5 * (lo + hi);
               if (mid <= lo || mid >= hi) break;
               const pm = centerAt(mid);
-              if (solid.nearest(obstacle.frame, pm, pm).distance <= radius) hi = mid;
+              if (solid.nearest(obstacle.frame, pm, pm).distance <= radius)
+                hi = mid;
               else lo = mid;
             }
             tHit = hi;
@@ -108,17 +125,24 @@ export function firstPropHit(
                   const mid = 0.5 * (lo + hi);
                   if (mid <= lo || mid >= hi) break;
                   const pMid = centerAt(mid);
-                  if (solid.nearest(obstacle.frame, pMid, pMid).distance <= radius) hi = mid;
+                  if (
+                    solid.nearest(obstacle.frame, pMid, pMid).distance <=
+                    radius
+                  )
+                    hi = mid;
                   else lo = mid;
                 }
                 if (bestHit === undefined || hi < bestHit) bestHit = hi;
               } else {
                 const subDt = m - a;
-                const subMargin = radius + 0.125 * Gravity.STANDARD * subDt * subDt;
+                const subMargin = radius +
+                  0.125 * Gravity.STANDARD * subDt * subDt;
                 const pA = centerAt(a);
                 const pC = centerAt(c);
-                if (solid.nearest(obstacle.frame, pm, pC).distance <= subMargin) stack.push([m, c, depth + 1]);
-                if (solid.nearest(obstacle.frame, pA, pm).distance <= subMargin) stack.push([a, m, depth + 1]);
+                if (solid.nearest(obstacle.frame, pm, pC).distance <= subMargin)
+                  stack.push([m, c, depth + 1]);
+                if (solid.nearest(obstacle.frame, pA, pm).distance <= subMargin)
+                  stack.push([a, m, depth + 1]);
               }
             }
             tHit = bestHit;
@@ -126,7 +150,9 @@ export function firstPropHit(
         }
         if (tHit !== undefined && (earliest === null || tHit < earliest.time)) {
           const state = trajectory.read({ filmSecond: tHit, side: "left" });
-          const cHit = hasOffset && state.rotation ? V.add(state.position, Q.rotateVector(state.rotation, centre)) : state.position;
+          const cHit = hasOffset && state.rotation
+            ? V.add(state.position, Q.rotateVector(state.rotation, centre))
+            : state.position;
           const res = solid.nearest(obstacle.frame, cHit, cHit);
           earliest = {
             target: obstacle.id,

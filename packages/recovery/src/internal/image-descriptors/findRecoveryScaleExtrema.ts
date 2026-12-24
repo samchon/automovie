@@ -39,7 +39,9 @@ export function findRecoveryScaleExtrema(
         for (let dx: number = -1; dx <= 1; dx++) {
           const order: number = 9 * ds + 3 * dy + dx;
           if (order === 0) continue;
-          const excess: number = sign * (difference(layer + ds, at + dy * width + dx) - value);
+          const excess: number = sign *
+            (difference(layer + ds, at + dy * width + dx) -
+            value);
           if (order < 0 ? excess >= 0 : excess > 0) return false;
         }
     return true;
@@ -49,12 +51,21 @@ export function findRecoveryScaleExtrema(
       at: number = startAt;
     for (let move: number = 0; move < RECOVERY_SCALE_SPACE_RULES.moves; move++) {
       const value: number = difference(layer, at);
-      const gx: number = (difference(layer, at + 1) - difference(layer, at - 1)) / 2;
-      const gy: number = (difference(layer, at + width) - difference(layer, at - width)) / 2;
-      const gs: number = (difference(layer + 1, at) - difference(layer - 1, at)) / 2;
-      const xx: number = difference(layer, at + 1) + difference(layer, at - 1) - 2 * value;
-      const yy: number = difference(layer, at + width) + difference(layer, at - width) - 2 * value;
-      const ss: number = difference(layer + 1, at) + difference(layer - 1, at) - 2 * value;
+      const gx: number = (difference(layer, at + 1) -
+        difference(layer, at - 1)) /
+        2;
+      const gy: number = (difference(layer, at + width) -
+        difference(layer, at - width)) /
+        2;
+      const gs: number = (difference(layer + 1, at) -
+        difference(layer - 1, at)) /
+        2;
+      const xx: number = difference(layer, at + 1) + difference(layer, at - 1) -
+        2 * value;
+      const yy: number = difference(layer, at + width) + difference(layer, at - width) -
+        2 * value;
+      const ss: number = difference(layer + 1, at) + difference(layer - 1, at) -
+        2 * value;
       const xy: number = mixed(difference, layer, layer, at, 1, width);
       const xs: number = mixed(difference, layer + 1, layer - 1, at, 1, 0);
       const ys: number = mixed(difference, layer + 1, layer - 1, at, width, 0);
@@ -66,7 +77,11 @@ export function findRecoveryScaleExtrema(
       const curvature: number = xx * yy - xy * xy;
       const determinant: number = xx * cxx + xy * cxy + xs * cxs;
       const dx: number = -(cxx * gx + cxy * gy + cxs * gs) / determinant;
-      const dy: number = -(cxy * gx + (xx * ss - xs * xs) * gy + cys * gs) / determinant;
+      const dy: number = -(cxy * gx +
+        (xx * ss -
+        xs * xs) * gy +
+        cys * gs) /
+        determinant;
       const ds: number = -(cxs * gx + cys * gy + curvature * gs) / determinant;
       if (!Number.isFinite(dx + dy + ds)) return;
       const column: number = at % width,
@@ -79,24 +94,40 @@ export function findRecoveryScaleExtrema(
       if (reach > RECOVERY_SCALE_SPACE_RULES.offset && !between) {
         const nextColumn: number = column + Math.round(dx),
           nextRow: number = row + Math.round(dy);
-        if (nextLayer < 1 || nextLayer > last || nextColumn < 1 || nextColumn > width - 2 || nextRow < 1 || nextRow > height - 2)
+        if (
+          nextLayer < 1 ||
+          nextLayer > last ||
+          nextColumn < 1 ||
+          nextColumn > width - 2 ||
+          nextRow < 1 ||
+          nextRow > height - 2
+        )
           return;
         layer = nextLayer;
         at = nextRow * width + nextColumn;
         continue;
       }
-      const contrast: number = Math.abs(value + (gx * dx + gy * dy + gs * ds) / 2);
+      const contrast: number = Math.abs(
+        value + (gx * dx + gy * dy + gs * ds) / 2,
+      );
       const place: number = layer * width * height + at;
       if (
         contrast < minimumContrast ||
         curvature <= 0 ||
-        (xx + yy) ** 2 * maximumEdgeRatio >= (maximumEdgeRatio + 1) ** 2 * curvature ||
+        (xx +
+          yy) ** 2 * maximumEdgeRatio >= (maximumEdgeRatio +
+          1) ** 2 * curvature ||
         // Two samples can lead to one place.
         reached.has(place)
       )
         return;
       reached.add(place);
-      extrema.push({ x: column + dx, y: row + dy, layer: layer + ds, contrast });
+      extrema.push({
+        x: column + dx,
+        y: row + dy,
+        layer: layer + ds,
+        contrast,
+      });
       return;
     }
   }
@@ -107,7 +138,11 @@ export function findRecoveryScaleExtrema(
         const value: number = difference(layer, at);
         // The refined value seldom exceeds the sample, so half the limit is
         // enough to leave plain areas out.
-        if (Math.abs(value) <= minimumContrast / 2 || !isExtremum(layer, at, value)) continue;
+        if (
+          Math.abs(value) <= minimumContrast / 2 ||
+          !isExtremum(layer, at, value)
+        )
+          continue;
         observed++;
         refine(layer, at);
       }

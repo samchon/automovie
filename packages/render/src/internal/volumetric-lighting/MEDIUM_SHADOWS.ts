@@ -23,8 +23,12 @@ function flatUniforms(views: number): string {
 
 function flatValues({ views }: IMediumLightShadow): Record<string, unknown> {
   return {
-    uShadowMatrix: views.map(({ matrix }: IMediumLightShadow.IView): THREE.Matrix4 => matrix),
-    uShadowTile: views.map(({ tile }: IMediumLightShadow.IView): THREE.Vector4 => tile),
+    uShadowMatrix: views.map(
+      ({ matrix }: IMediumLightShadow.IView): THREE.Matrix4 => matrix,
+    ),
+    uShadowTile: views.map(
+      ({ tile }: IMediumLightShadow.IView): THREE.Vector4 => tile,
+    ),
   };
 }
 
@@ -44,7 +48,9 @@ function aroundUniforms(): string {
   return "uniform vec2 uNearFar#;";
 }
 
-function aroundValues({ near, far }: IMediumLightShadow): Record<string, unknown> {
+function aroundValues(
+  { near, far }: IMediumLightShadow,
+): Record<string, unknown> {
   return { uNearFar: new THREE.Vector2(near, far) };
 }
 

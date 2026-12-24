@@ -8,6 +8,104 @@ import type { IPoseState } from "./IPoseState";
 import { linesToward } from "./linesToward";
 import { roomRank } from "./roomRank";
 
+/**
+ * Ask the ranked program for one step from a pose.
+ *
+ * The first rank is the room around the pose, which can always be kept. The last one is the
+ * cost of the answer and not the shortness of the step, so the unknowns of the program are
+ * counted from where that cost is least.
+ *
+ * @param radius Greatest change, as a part of the longest step of each unknown.
+ * @param keep Place of the first rank that only keeps what the pose has. Then the shortest
+ *   step is taken, which brings the ranks before it back.
+ */
+export function stepRanks(
+  { freedoms, ranks }: IPoseProblem,
+  { rows, ease, box }: IPoseState,
+  radius: number,
+  keep: number | null,
+): IAutoMovieStagingResult<IRankedStep> {
+  const size: number = freedoms.length;
+  const weights: Float64Array = keep === null
+    ? ease.weights
+    : Float64Array.from(freedoms, ({ cost }): number => cost);
+  const offsets: Float64Array = keep === null
+    ? ease.offsets
+    : new Float64Array(size);
+  const about = (row: Float64Array): number => row.reduce(
+    (sum: number, change: number, unknown: number): number => sum + change * offsets[unknown]!,
+    0,
+  );
+
+  /** With a direction every slope and side is taken that holds along it. */
+  const ask = (
+    sense: Float64Array | null,
+  ): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
+    AutoMovieKinematicsRankedProgram.solve({
+      size, weights, start: null, rounds: Math.max(200, 10 * (size + rows.flat().length)),
+      ranks: [roomRank(freedoms, { ...box, lines: linesToward(box, sense) }, radius, offsets), ...rows.map((
+        own: readonly IPoseRow[],
+        rank: number,
+      ): AutoMovieKinematicsRankedProgram.IRank => {
+        const matrix: Float64Array = new Float64Array(size * own.length);
+        const [lower, upper] = [new Float64Array(own.length), new Float64Array(own.length)];
+        own.forEach((row: IPoseRow, index: number): void => {
+          const change: Float64Array = (sense === null ? null : row.along?.(sense)) ?? row.change;
+          matrix.set(change, size * index);
+          const kept: boolean = keep !== null && rank >= keep;
+          lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + about(change);
+          upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + about(change);
+        });
+        return { matrix, lower, upper, weights: Float64Array.from(own, (
+          { weight },
+        ): number => weight) };
+      })],
+    });
+
+  let answer: IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> = ask(
+    null,
+  );
+  if (!answer.success) return answer;
+  const stepOf = (
+    { step }: AutoMovieKinematicsRankedProgram.IStep,
+  ): Float64Array => step.map(
+    (value: number, unknown: number): number => value - offsets[unknown]!,
+  );
+  const sense: Float64Array = stepOf(answer.value);
+  if (
+    box.dents.length > 0 ||
+    rows.some((own) => own.some(({ along }) => along !== null && along(sense) !== null))
+  ) {
+    answer = ask(sense);
+    if (!answer.success) return answer;
+  }
+  const program: AutoMovieKinematicsRankedProgram.IStep = answer.value;
+  return {
+    success: true,
+    value: {
+      step: stepOf(program),
+      program,
+      promised: ranks.map((_: IPoseProblem.IRank, rank: number): IPoseMiss => {
+        const missed: Float64Array = program.missed[rank + 1]!;
+        const most: number = missed.reduce(
+          (greatest: number, miss: number): number =>
+            Math.max(greatest, Math.abs(miss)),
+          0,
+        );
+        return {
+          most,
+          sum: most <= MET
+            ? 0
+            : missed.reduce(
+                (sum: number, miss: number, index: number): number => sum + rows[rank]![index]!.weight * miss * miss,
+                0,
+              ),
+        };
+      }),
+    },
+  };
+}
+
 /** Tolerances within which a whole rank counts as met. */
 const MET: number = 0.1;
 
@@ -21,61 +119,4 @@ interface IRankedStep {
 
   /** The program's own answer. Its ranks are the room first, then those of the pose. */
   readonly program: AutoMovieKinematicsRankedProgram.IStep;
-}
-
-/**
- * Ask the ranked program for one step from a pose.
- *
- * The first rank is the room around the pose, which can always be kept. The last one is the
- * cost of the answer and not the shortness of the step, so the unknowns of the program are
- * counted from where that cost is least.
- *
- * @param radius Greatest change, as a part of the longest step of each unknown.
- * @param keep Place of the first rank that only keeps what the pose has. Then the shortest
- *   step is taken, which brings the ranks before it back.
- */
-export function stepRanks({ freedoms, ranks }: IPoseProblem, { rows, ease, box }: IPoseState, radius: number, keep: number | null): IAutoMovieStagingResult<IRankedStep> {
-  const size: number = freedoms.length;
-  const weights: Float64Array = keep === null ? ease.weights : Float64Array.from(freedoms, ({ cost }): number => cost);
-  const offsets: Float64Array = keep === null ? ease.offsets : new Float64Array(size);
-  const about = (row: Float64Array): number => row.reduce((sum: number, change: number, unknown: number): number => sum + change * offsets[unknown]!, 0);
-
-  /** With a direction every slope and side is taken that holds along it. */
-  const ask = (sense: Float64Array | null): IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> =>
-    AutoMovieKinematicsRankedProgram.solve({
-      size, weights, start: null, rounds: Math.max(200, 10 * (size + rows.flat().length)),
-      ranks: [roomRank(freedoms, { ...box, lines: linesToward(box, sense) }, radius, offsets), ...rows.map((own: readonly IPoseRow[], rank: number): AutoMovieKinematicsRankedProgram.IRank => {
-        const matrix: Float64Array = new Float64Array(size * own.length);
-        const [lower, upper] = [new Float64Array(own.length), new Float64Array(own.length)];
-        own.forEach((row: IPoseRow, index: number): void => {
-          const change: Float64Array = (sense === null ? null : row.along?.(sense)) ?? row.change;
-          matrix.set(change, size * index);
-          const kept: boolean = keep !== null && rank >= keep;
-          lower[index] = (kept ? Math.min(row.lower, 0) : row.lower) + about(change);
-          upper[index] = (kept ? Math.max(row.upper, 0) : row.upper) + about(change);
-        });
-        return { matrix, lower, upper, weights: Float64Array.from(own, ({ weight }): number => weight) };
-      })],
-    });
-
-  let answer: IAutoMovieStagingResult<AutoMovieKinematicsRankedProgram.IStep> = ask(null);
-  if (!answer.success) return answer;
-  const stepOf = ({ step }: AutoMovieKinematicsRankedProgram.IStep): Float64Array => step.map((value: number, unknown: number): number => value - offsets[unknown]!);
-  const sense: Float64Array = stepOf(answer.value);
-  if (box.dents.length > 0 || rows.some((own) => own.some(({ along }) => along !== null && along(sense) !== null))) {
-    answer = ask(sense);
-    if (!answer.success) return answer;
-  }
-  const program: AutoMovieKinematicsRankedProgram.IStep = answer.value;
-  return {
-    success: true,
-    value: {
-      step: stepOf(program), program,
-      promised: ranks.map((_: IPoseProblem.IRank, rank: number): IPoseMiss => {
-        const missed: Float64Array = program.missed[rank + 1]!;
-        const most: number = missed.reduce((greatest: number, miss: number): number => Math.max(greatest, Math.abs(miss)), 0);
-        return { most, sum: most <= MET ? 0 : missed.reduce((sum: number, miss: number, index: number): number => sum + rows[rank]![index]!.weight * miss * miss, 0) };
-      }),
-    },
-  };
 }

@@ -17,9 +17,6 @@ import { rigFinding } from "./rigFinding";
 import { rigLosses } from "./rigLosses";
 import { sewnPoints } from "./sewnPoints";
 
-/** The link in whose frame the cloths rest. */
-const ROOT: string = "root";
-
 /**
  * Make the rig of a dressing: one loose sheet for each layer, where it lies on the neutral
  * wearer.
@@ -31,7 +28,10 @@ const ROOT: string = "root";
  *
  * @param layers The fitted layers, the innermost first.
  */
-export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts.ILayer[]): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
+export function dressingRig(
+  id: string,
+  layers: readonly IAutoMovieModelProducts.ILayer[],
+): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   const errors: IRigFinding[] = [];
   const losses: [name: string, reason: string][] = [];
   const taken: ReadonlySet<string> = new Set([ROOT]);
@@ -51,13 +51,28 @@ export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts
       continue;
     }
     const shut: readonly string[] = layer.support.fastened ?? [];
-    if (topology.folds?.length) losses.push([layer.id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
-    if (shut.length > 0) losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
+    if (topology.folds?.length)
+      losses.push([layer.id, "A pressed fold has no angle of its own, so it opens until the cloth is flat."]);
+    if (shut.length > 0)
+      losses.push([layer.id, "A closure that is shut stays shut, because both of its sides are one point there."]);
     const points: readonly number[] = sewnPoints(topology, shut);
-    const sheet: IAutoMovieRigLooseSheet = garmentSheet(layer, topology, looseId(layer.id, taken), points, loose.map((one) => one.id));
-    const drawn: readonly IAutoMovieGarmentTopology.ISite[] = topology.sites ?? [];
-    const placed: readonly IAutoMovieRigSite[] = garmentSites(layer.id, drawn, sheet, points);
-    if (placed.length < drawn.length) losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);
+    const sheet: IAutoMovieRigLooseSheet = garmentSheet(
+      layer,
+      topology,
+      looseId(layer.id, taken),
+      points,
+      loose.map((one) => one.id),
+    );
+    const drawn: readonly IAutoMovieGarmentTopology.ISite[] = topology.sites ??
+      [];
+    const placed: readonly IAutoMovieRigSite[] = garmentSites(
+      layer.id,
+      drawn,
+      sheet,
+      points,
+    );
+    if (placed.length < drawn.length)
+      losses.push([layer.id, "A site whose cloth is folded to nothing has no frame and is left out."]);
     loose.push(sheet);
     sites.push(...placed);
   }
@@ -66,8 +81,13 @@ export function dressingRig(id: string, layers: readonly IAutoMovieModelProducts
     id,
     links: [{ id: ROOT, mass: linkMass([]), solids: [] }],
     sites,
-    materials: [...new Set(loose.map((sheet) => sheet.material))].map((material) => ({ id: material })),
+    materials: [...new Set(loose.map((sheet) => sheet.material))].map(
+      (material) => ({ id: material }),
+    ),
     ...(loose.length === 0 ? {} : { loose }),
   };
   return rigAnswer(rig, errors, rigLosses(losses));
 }
+
+/** The link in whose frame the cloths rest. */
+const ROOT: string = "root";

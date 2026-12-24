@@ -3,9 +3,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IEasedStep } from "./IEasedStep";
 import { easedProduct } from "./easedProduct";
 
-/** Width to which a share is located, a few steps of a double below 1. */
-const SHARE_TOLERANCE = 1e-15;
-
 /**
  * The share at which a step has a product.
  *
@@ -24,3 +21,6 @@ export function easedShare(step: IEasedStep, product: number): number {
     "lower",
   );
 }
+
+/** Width to which a share is located, a few steps of a double below 1. */
+const SHARE_TOLERANCE = 1e-15;

@@ -16,7 +16,12 @@ import type { ISeparationWorkspace } from "./ISeparationWorkspace";
  * @param margin Metres by which a way out may be longer than the shortest and still be
  *   listed in `work.ways`. The list may hold longer ones too.
  */
-export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: ISeparationWorkspace, margin: number): void {
+export function separateByFacets(
+  a: ISeparationCore,
+  b: ISeparationCore,
+  work: ISeparationWorkspace,
+  margin: number,
+): void {
   const m: Float64Array = work.relative;
   const tx: number = m[9]!, ty: number = m[10]!, tz: number = m[11]!;
   const { found, ways, behind: [behindA, behindB], edges: [own, other] } = work;
@@ -27,31 +32,58 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
   let px: number = 0, py: number = 0, pz: number = 0;
 
   for (let f: number = 0; f < a.faces.length; f += 4) {
-    const nx: number = a.faces[f]!, ny: number = a.faces[f + 1]!, nz: number = a.faces[f + 2]!;
+    const nx: number = a.faces[f]!, ny: number = a.faces[f +
+      1]!, nz: number = a.faces[f +
+      2]!;
     const lx: number = m[0]! * nx + m[3]! * ny + m[6]! * nz;
     const ly: number = m[1]! * nx + m[4]! * ny + m[7]! * nz;
     const lz: number = m[2]! * nx + m[5]! * ny + m[8]! * nz;
     const at: number = 3 * furthest(b, -lx, -ly, -lz);
-    const x: number = b.vertices[at]!, y: number = b.vertices[at + 1]!, z: number = b.vertices[at + 2]!;
+    const x: number = b.vertices[at]!, y: number = b.vertices[at +
+      1]!, z: number = b.vertices[at +
+      2]!;
     const gx: number = m[0]! * x + m[1]! * y + m[2]! * z + tx;
     const gy: number = m[3]! * x + m[4]! * y + m[5]! * z + ty;
     const gz: number = m[6]! * x + m[7]! * y + m[8]! * z + tz;
     const gap: number = nx * gx + ny * gy + nz * gz - a.faces[f + 3]!;
-    behindA[f] = -gap; behindA[f + 1] = gx; behindA[f + 2] = gy; behindA[f + 3] = gz;
+    behindA[f] =
+      -gap;
+    behindA[f +
+      1] =
+      gx;
+    behindA[f +
+      2] =
+      gy;
+    behindA[f +
+      3] =
+      gz;
     if (gap >= best - margin) ways.push(gap, nx, ny, nz);
     if (gap <= best) continue;
     best = gap;
-    bx = nx; by = ny; bz = nz;
-    px = gx - gap * nx; py = gy - gap * ny; pz = gz - gap * nz;
+    bx = nx;
+    by = ny;
+    bz = nz;
+    px = gx - gap * nx;
+    py = gy - gap * ny;
+    pz = gz - gap * nz;
   }
   for (let f: number = 0; f < b.faces.length; f += 4) {
-    const lx: number = b.faces[f]!, ly: number = b.faces[f + 1]!, lz: number = b.faces[f + 2]!;
+    const lx: number = b.faces[f]!, ly: number = b.faces[f +
+      1]!, lz: number = b.faces[f +
+      2]!;
     const nx: number = m[0]! * lx + m[1]! * ly + m[2]! * lz;
     const ny: number = m[3]! * lx + m[4]! * ly + m[5]! * lz;
     const nz: number = m[6]! * lx + m[7]! * ly + m[8]! * lz;
     const at: number = 3 * furthest(a, -nx, -ny, -nz);
-    const x: number = a.vertices[at]!, y: number = a.vertices[at + 1]!, z: number = a.vertices[at + 2]!;
-    const gap: number = nx * (x - tx) + ny * (y - ty) + nz * (z - tz) - b.faces[f + 3]!;
+    const x: number = a.vertices[at]!, y: number = a.vertices[at +
+      1]!, z: number = a.vertices[at +
+      2]!;
+    const gap: number = nx * (x -
+      tx) + ny * (y -
+      ty) + nz * (z -
+      tz) -
+      b.faces[f +
+      3]!;
     behindB[f] = -gap;
     behindB[f + 1] = m[0]! * (x - tx) + m[3]! * (y - ty) + m[6]! * (z - tz);
     behindB[f + 2] = m[1]! * (x - tx) + m[4]! * (y - ty) + m[7]! * (z - tz);
@@ -59,8 +91,12 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
     if (gap >= best - margin) ways.push(gap, -nx, -ny, -nz);
     if (gap <= best) continue;
     best = gap;
-    bx = -nx; by = -ny; bz = -nz;
-    px = x; py = y; pz = z;
+    bx = -nx;
+    by = -ny;
+    bz = -nz;
+    px = x;
+    py = y;
+    pz = z;
   }
 
   const wireA: boolean = a.count === 2, wireB: boolean = b.count === 2;
@@ -70,46 +106,104 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
   const sizeB: number = keepEdges(b, behindB, margin - best, other);
   for (let j: number = 0; j < sizeB; j += 15)
     for (let k: number = 0; k < 15; k += 3) {
-      const x: number = other[j + k]!, y: number = other[j + k + 1]!, z: number = other[j + k + 2]!;
+      const x: number = other[j +
+        k]!, y: number = other[j +
+        k +
+        1]!, z: number = other[j +
+        k +
+        2]!;
       const shift: number = k === 0 ? 1 : 0;
       other[j + k] = m[0]! * x + m[1]! * y + m[2]! * z + shift * tx;
       other[j + k + 1] = m[3]! * x + m[4]! * y + m[5]! * z + shift * ty;
       other[j + k + 2] = m[6]! * x + m[7]! * y + m[8]! * z + shift * tz;
     }
   for (let i: number = 0; i < sizeA; i += 15) {
-    const ex: number = own[i + 3]!, ey: number = own[i + 4]!, ez: number = own[i + 5]!;
+    const ex: number = own[i +
+      3]!, ey: number = own[i +
+      4]!, ez: number = own[i +
+      5]!;
     for (let j: number = 0; j < sizeB; j += 15) {
-      if (!wireB && (other[j + 6]! * ex + other[j + 7]! * ey + other[j + 8]! * ez) *
-        (other[j + 9]! * ex + other[j + 10]! * ey + other[j + 11]! * ez) >= 0) continue;
-      const fx: number = other[j + 3]!, fy: number = other[j + 4]!, fz: number = other[j + 5]!;
+      if (!wireB && (other[j +
+        6]! * ex +
+        other[j +
+        7]! * ey +
+        other[j +
+        8]! * ez) *
+        (other[j +
+          9]! * ex +
+          other[j +
+          10]! * ey +
+          other[j +
+          11]! * ez) >= 0) continue;
+      const fx: number = other[j +
+        3]!, fy: number = other[j +
+        4]!, fz: number = other[j +
+        5]!;
       if (!wireA && (own[i + 6]! * fx + own[i + 7]! * fy + own[i + 8]! * fz) *
-        (own[i + 9]! * fx + own[i + 10]! * fy + own[i + 11]! * fz) >= 0) continue;
-      const cx: number = ey * fz - ez * fy, cy: number = ez * fx - ex * fz, cz: number = ex * fy - ey * fx;
+        (own[i +
+          9]! * fx +
+          own[i +
+          10]! * fy +
+          own[i +
+          11]! * fz) >= 0) continue;
+      const cx: number = ey * fz -
+        ez * fy, cy: number = ez * fx -
+        ex * fz, cz: number = ex * fy -
+        ey * fx;
       const square: number = cx * cx + cy * cy + cz * cz;
       if (square === 0) continue;
-      const dx: number = other[j]! - own[i]!, dy: number = other[j + 1]! - own[i + 1]!, dz: number = other[j + 2]! - own[i + 2]!;
+      const dx: number = other[j]! -
+        own[i]!, dy: number = other[j +
+        1]! -
+        own[i +
+        1]!, dz: number = other[j +
+        2]! -
+        own[i +
+        2]!;
       const along: number = cx * dx + cy * dy + cz * dz;
       // The two great circles meet twice. The normal lies in A's arc and its
       // opposite in B's.
       let sign: number = along < 0 ? -1 : 1;
-      if (!wireA) sign = cx * own[i + 12]! + cy * own[i + 13]! + cz * own[i + 14]! > 0 ? 1 : -1;
+      if (!wireA)
+        sign =
+          cx * own[i + 12]! + cy * own[i + 13]! + cz * own[i + 14]! > 0 ? 1 : -1;
       if (!wireB) {
-        const faced: number = cx * other[j + 12]! + cy * other[j + 13]! + cz * other[j + 14]! < 0 ? 1 : -1;
+        const faced: number = cx * other[j + 12]! + cy * other[j + 13]! + cz * other[j + 14]! < 0
+          ? 1
+          : -1;
         if (wireA) sign = faced;
         else if (sign !== faced) continue;
       }
       const length: number = sign * Math.sqrt(square);
       if (along / length <= best + slack - margin) continue;
-      const nx: number = cx / length, ny: number = cy / length, nz: number = cz / length;
+      const nx: number = cx /
+        length, ny: number = cy /
+        length, nz: number = cz /
+        length;
       // Nearly parallel edges leave the normal to roundoff. Reading the
       // supports keeps the gap true for whatever direction came out.
       const gap: number = support(a, b, m, nx, ny, nz);
       if (gap >= best - margin) ways.push(gap, nx, ny, nz);
       if (gap <= best + slack) continue;
       best = gap;
-      bx = nx; by = ny; bz = nz;
-      const share: number = (dx * (fy * cz - fz * cy) + dy * (fz * cx - fx * cz) + dz * (fx * cy - fy * cx)) / square;
-      px = own[i]! + share * ex; py = own[i + 1]! + share * ey; pz = own[i + 2]! + share * ez;
+      bx = nx;
+      by = ny;
+      bz = nz;
+      const share: number = (dx * (fy * cz -
+        fz * cy) +
+        dy * (fz * cx -
+        fx * cz) +
+        dz * (fx * cy -
+        fy * cx)) /
+        square;
+      px =
+        own[i]! + share * ex;
+      py =
+        own[i +
+        1]! + share * ey;
+      pz =
+        own[i +
+        2]! + share * ez;
     }
   }
 
@@ -121,22 +215,42 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
     const has: boolean = wireA || wireB;
     const ex: number = has ? wire[3]! : 0, ey: number = has ? wire[4]! : 0, ez: number = has ? wire[5]! : 1;
     const ax: number = Math.abs(ex), ay: number = Math.abs(ey), az: number = Math.abs(ez);
-    if (ay <= ax && ay <= az) { bx = -ez; bz = ex; }
-    else if (ax <= az) { by = ez; bz = -ey; }
-    else { bx = ey; by = -ex; }
+    if (ay <= ax && ay <= az) {
+      bx = -ez;
+      bz = ex;
+    } else if (ax <= az) {
+      by = ez;
+      bz = -ey;
+    } else {
+      bx = ey;
+      by = -ex;
+    }
     const length: number = Math.hypot(bx, by, bz);
-    bx /= length; by /= length; bz /= length;
+    bx /= length;
+    by /= length;
+    bz /= length;
     best = support(a, b, m, bx, by, bz);
-    if (a.count === 1) { px = a.vertices[0]!; py = a.vertices[1]!; pz = a.vertices[2]!; }
-    else {
+    if (a.count === 1) {
+      px =
+      a.vertices[0]!;
+      py =
+      a.vertices[1]!;
+      pz =
+      a.vertices[2]!;
+    } else {
       const x: number = b.vertices[0]!, y: number = b.vertices[1]!, z: number = b.vertices[2]!;
       px = m[0]! * x + m[1]! * y + m[2]! * z + tx - best * bx;
       py = m[3]! * x + m[4]! * y + m[5]! * z + ty - best * by;
       pz = m[6]! * x + m[7]! * y + m[8]! * z + tz - best * bz;
     }
   }
-  found[0] = bx; found[1] = by; found[2] = bz; found[3] = best;
-  found[4] = px; found[5] = py; found[6] = pz;
+  found[0] = bx;
+  found[1] = by;
+  found[2] = bz;
+  found[3] = best;
+  found[4] = px;
+  found[5] = py;
+  found[6] = pz;
 }
 
 /**
@@ -149,16 +263,43 @@ export function separateByFacets(a: ISeparationCore, b: ISeparationCore, work: I
  *
  * @returns How many numbers were written.
  */
-function keepEdges(core: ISeparationCore, behind: Float64Array, depth: number, out: Float64Array): number {
+function keepEdges(
+  core: ISeparationCore,
+  behind: Float64Array,
+  depth: number,
+  out: Float64Array,
+): number {
   const { edges, sides, faces } = core;
   const limit: number = Math.max(depth, 0);
   let size: number = 0;
   for (let i: number = 0, s: number = 0; i < edges.length; i += 15, s += 2) {
     const f: number = 4 * sides[s]!, g: number = 4 * sides[s + 1]!;
     if (f >= 0 && g >= 0) {
-      const second: number = faces[g + 3]! - faces[g]! * behind[f + 1]! - faces[g + 1]! * behind[f + 2]! - faces[g + 2]! * behind[f + 3]!;
-      const first: number = faces[f + 3]! - faces[f]! * behind[g + 1]! - faces[f + 1]! * behind[g + 2]! - faces[f + 2]! * behind[g + 3]!;
-      if (Math.max(Math.min(behind[f]!, second), Math.min(behind[g]!, first)) >= limit) continue;
+      const second: number = faces[g +
+        3]! -
+        faces[g]! * behind[f +
+        1]! -
+        faces[g +
+        1]! * behind[f +
+        2]! -
+        faces[g +
+        2]! * behind[f +
+        3]!;
+      const first: number = faces[f +
+        3]! -
+        faces[f]! * behind[g +
+        1]! -
+        faces[f +
+        1]! * behind[g +
+        2]! -
+        faces[f +
+        2]! * behind[g +
+        3]!;
+      if (
+        Math.max(Math.min(behind[f]!, second), Math.min(behind[g]!, first)) >=
+        limit
+      )
+        continue;
     }
     for (let k: number = 0; k < 15; ++k) out[size++] = edges[i + k]!;
   }
@@ -166,20 +307,40 @@ function keepEdges(core: ISeparationCore, behind: Float64Array, depth: number, o
 }
 
 /** The gap between the supports of two cores along a direction in A's frame. */
-function support(a: ISeparationCore, b: ISeparationCore, m: Float64Array, x: number, y: number, z: number): number {
+function support(
+  a: ISeparationCore,
+  b: ISeparationCore,
+  m: Float64Array,
+  x: number,
+  y: number,
+  z: number,
+): number {
   const lx: number = m[0]! * x + m[3]! * y + m[6]! * z;
   const ly: number = m[1]! * x + m[4]! * y + m[7]! * z;
   const lz: number = m[2]! * x + m[5]! * y + m[8]! * z;
-  const i: number = 3 * furthest(a, x, y, z), j: number = 3 * furthest(b, -lx, -ly, -lz);
-  return lx * b.vertices[j]! + ly * b.vertices[j + 1]! + lz * b.vertices[j + 2]! + x * m[9]! + y * m[10]! + z * m[11]! -
+  const i: number = 3 *
+    furthest(a, x, y, z), j: number = 3 *
+    furthest(b, -lx, -ly, -lz);
+  return lx * b.vertices[j]! + ly * b.vertices[j +
+    1]! + lz * b.vertices[j +
+    2]! + x * m[9]! + y * m[10]! + z * m[11]! -
     (x * a.vertices[i]! + y * a.vertices[i + 1]! + z * a.vertices[i + 2]!);
 }
 
-function furthest({ vertices, count }: ISeparationCore, x: number, y: number, z: number): number {
+function furthest(
+  { vertices, count }: ISeparationCore,
+  x: number,
+  y: number,
+  z: number,
+): number {
   let most: number = -Infinity;
   let at: number = 0;
   for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-    const along: number = vertices[o]! * x + vertices[o + 1]! * y + vertices[o + 2]! * z;
+    const along: number = vertices[o]! * x +
+      vertices[o +
+      1]! * y +
+      vertices[o +
+      2]! * z;
     if (along > most) {
       most = along;
       at = i;

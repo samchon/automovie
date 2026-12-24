@@ -1,4 +1,8 @@
-import type { IAutoMovieGarmentDart, IAutoMovieGarmentEdge, IAutoMovieGarmentNotch } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDart,
+  IAutoMovieGarmentEdge,
+  IAutoMovieGarmentNotch,
+} from "@automovie/interface";
 
 export interface ICutRun {
   readonly edge: IAutoMovieGarmentEdge;

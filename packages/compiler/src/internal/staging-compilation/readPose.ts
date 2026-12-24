@@ -30,19 +30,35 @@ export function readPose(props: {
   readonly side: AutoMovieCompilerSide;
 }): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const found: Map<number, IAutoMovieResolvedPose.IBody | null> = new Map();
-  const read = (body: number): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> => {
-    const known: IAutoMovieResolvedPose.IBody | null | undefined = found.get(body);
+  const read = (
+    body: number,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> => {
+    const known: IAutoMovieResolvedPose.IBody | null | undefined = found.get(
+      body,
+    );
     if (known !== undefined) return { success: true, value: known };
     // A body that would hold itself through others finds nothing and ends the walk.
     found.set(body, null);
-    const pieces: IAutoMovieResolvedPieces | null = findPieces(props.pieces, body, props.second, props.side);
-    if (pieces === null || pieces.place === null || pieces.attitude === null) return { success: true, value: null };
+    const pieces: IAutoMovieResolvedPieces | null = findPieces(
+      props.pieces,
+      body,
+      props.second,
+      props.side,
+    );
+    if (pieces === null || pieces.place === null || pieces.attitude === null)
+      return { success: true, value: null };
     let holder: IMoving = WORLD;
     if (pieces.holder !== -1) {
-      const link: { readonly body: number; readonly link: number } | null = holderLink(props.staging, body, pieces.holder);
+      const link: { readonly body: number; readonly link: number } | null = holderLink(
+        props.staging,
+        body,
+        pieces.holder,
+      );
       if (link === null) return { success: true, value: null };
       if (link.body !== -1) {
-        const carrier: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = read(link.body);
+        const carrier: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = read(
+          link.body,
+        );
         if (!carrier.success || carrier.value === null) return carrier;
         const swept: ReturnType<IPasses["sweepTree"]> = props.passes.sweepTree({
           rig: props.staging.bodies[link.body]!.rig,
@@ -57,31 +73,55 @@ export function readPose(props: {
       holder,
       readFrameCurves(pieces.place, pieces.attitude, props.second, props.side),
     );
-    const value: IAutoMovieResolvedPose.IBody = { body, root, velocity, ...coordinatesOf(pieces, props.second, props.side) };
+    const value: IAutoMovieResolvedPose.IBody = {
+      body,
+      root,
+      velocity,
+      ...coordinatesOf(pieces, props.second, props.side),
+    };
     found.set(body, value);
     return { success: true, value };
   };
 
   const bodies: IAutoMovieResolvedPose.IBody[] = [];
   for (const body of new Set(props.bodies)) {
-    const one: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = read(body);
+    const one: IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> = read(
+      body,
+    );
     if (!one.success) return one;
     if (one.value !== null) bodies.push(one.value);
   }
   return { success: true, value: { bodies } };
 }
 
-function linkOf(frames: Float64Array, velocities: Float64Array, link: number): IMoving {
+function linkOf(
+  frames: Float64Array,
+  velocities: Float64Array,
+  link: number,
+): IMoving {
   const at: number = 7 * link;
   const speed: number = 6 * link;
   return {
     at: {
       position: { x: frames[at]!, y: frames[at + 1]!, z: frames[at + 2]! },
-      rotation: { x: frames[at + 3]!, y: frames[at + 4]!, z: frames[at + 5]!, w: frames[at + 6]! },
+      rotation: {
+        x: frames[at + 3]!,
+        y: frames[at + 4]!,
+        z: frames[at + 5]!,
+        w: frames[at + 6]!,
+      },
     },
     velocity: {
-      linear: { x: velocities[speed]!, y: velocities[speed + 1]!, z: velocities[speed + 2]! },
-      angular: { x: velocities[speed + 3]!, y: velocities[speed + 4]!, z: velocities[speed + 5]! },
+      linear: {
+        x: velocities[speed]!,
+        y: velocities[speed + 1]!,
+        z: velocities[speed + 2]!,
+      },
+      angular: {
+        x: velocities[speed + 3]!,
+        y: velocities[speed + 4]!,
+        z: velocities[speed + 5]!,
+      },
     },
   };
 }

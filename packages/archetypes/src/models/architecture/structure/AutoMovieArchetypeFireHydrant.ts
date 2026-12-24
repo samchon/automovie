@@ -1,6 +1,10 @@
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createFireHydrantArchetype } from "../../../internal/street-fixtures/createFireHydrantArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
 /** Public operations for Auto Movie Archetype Fire Hydrant. */
 export namespace AutoMovieArchetypeFireHydrant {

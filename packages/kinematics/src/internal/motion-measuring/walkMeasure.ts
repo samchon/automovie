@@ -1,4 +1,8 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieResolvedFrame, IAutoMovieStagingMeasure } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagingMeasure,
+} from "@automovie/interface";
 
 import type { IMeasureReader } from "./IMeasureReader";
 import type { StatementWalk } from "./StatementWalk";
@@ -22,12 +26,24 @@ export function walkMeasure(
   switch (measure.type) {
     case "distance": {
       const from: IAutoMovieResolvedFrame = walk.frame();
-      return add({ type: "distance", from, to: walk.frame(), along: measure.along ?? null });
+      return add({
+        type: "distance",
+        from,
+        to: walk.frame(),
+        along: measure.along ?? null,
+      });
     }
     case "angle": {
       const from: IAutoMovieResolvedFrame = walk.frame();
       const { axisA, axisB, about } = measure;
-      return add({ type: "angle", from, to: walk.frame(), axisA, axisB, about: about ?? null });
+      return add({
+        type: "angle",
+        from,
+        to: walk.frame(),
+        axisA,
+        axisB,
+        about: about ?? null,
+      });
     }
     case "coordinate":
     case "effort":
@@ -42,14 +58,21 @@ export function walkMeasure(
     }
     case "comfort": {
       const body: number = walk.body();
-      return add({ type: "comfort", body, by: measure.by?.map(() => walk.coordinate()) ?? null });
+      return add({
+        type: "comfort",
+        body,
+        by: measure.by?.map(() => walk.coordinate()) ?? null,
+      });
     }
     case "cover": {
       const of: IAutoMovieResolvedFrame = walk.frame();
       return add({ type: "cover", of, on: walk.frame() });
     }
     case "support":
-      return add({ type: "support", bodies: Int32Array.from(measure.bodies, () => walk.body()) });
+      return add({
+        type: "support",
+        bodies: Int32Array.from(measure.bodies, () => walk.body()),
+      });
     case "slip":
       return add({ type: "slip", relation: walk.named() });
     case "load":

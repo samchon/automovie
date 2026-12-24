@@ -1,8 +1,7 @@
-
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 import { GAUSS_LEGENDRE_8_NODES } from "../../numeric-integration/GAUSS_LEGENDRE_8_NODES";
 import { GAUSS_LEGENDRE_8_WEIGHTS } from "../../numeric-integration/GAUSS_LEGENDRE_8_WEIGHTS";
 import { endLength } from "./endLength";
-import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 const MAX_DEPTH: number = 24;
 const STACK_SLOTS: number = MAX_DEPTH + 1;

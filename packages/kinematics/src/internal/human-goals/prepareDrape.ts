@@ -1,21 +1,24 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes as Axes,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom as Range, AutoMovieHumanoidRestFrame as Rest } from "@automovie/human";
+import {
+  AutoMovieHumanDefaultHumanoidRom as Range,
+  AutoMovieHumanoidRestFrame as Rest,
+} from "@automovie/human";
 import type {
-  AutoMovieHumanoidBone as Bone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { preparePairs } from "../audit/preparePairs";
@@ -52,12 +55,14 @@ export function prepareDrape(
   const lift = Joint.prepareJointToQuaternionOnBasis(collarAxes, Rest[collar]);
   const curl = Joint.prepareJointToQuaternionOnBasis(lowerAxes, Rest[lower]);
   const decode = Joint.prepareDecomposeJointRotation(upperAxes, Rest[upper], {
-    bone: upper, constraint: a,
+    bone: upper,
+    constraint: a,
   });
   const scan = Rom.prepareScanJointRom(upper, a);
   const contact = pad.frame.position;
   const normal = Q.rotateVector(pad.frame.rotation, up);
-  const length2 = V.dot(elbow.rest.translation, elbow.rest.translation) + V.dot(contact, contact);
+  const length2 = V.dot(elbow.rest.translation, elbow.rest.translation) +
+    V.dot(contact, contact);
   const parent = Rigid.bone(joint);
   const wristOffset = V.subtract(wrist.frame.position, contact);
   const tangent = V.normalize(wristOffset);
@@ -65,8 +70,14 @@ export function prepareDrape(
   const local = Rigid.prepareRelative(actor.root)(target);
 
   function elbowPlane(twist: number) {
-    const turn = (flexion: number) => Q.multiply(elbow!.rest.rotation, curl({ flexion, abduction: 0, twist }));
-    const dot = (angle: number) => V.dot(elbow!.rest.translation, Q.rotateVector(turn(angle), contact));
+    const turn = (flexion: number) => Q.multiply(
+      elbow!.rest.rotation,
+      curl({ flexion, abduction: 0, twist }),
+    );
+    const dot = (angle: number) => V.dot(
+      elbow!.rest.translation,
+      Q.rotateVector(turn(angle), contact),
+    );
     // Rodrigues' rotation formula makes the squared reach a single sinusoid
     // of elbow flexion. Three samples recover its constant, cosine and sine
     // coefficients, including a material offset outside the hinge plane.
@@ -81,21 +92,41 @@ export function prepareDrape(
   function support(flexion: number, abduction: number) {
     const pose = { bone: collar, flexion, abduction, twist: 0 };
     const rotation = Q.multiply(parent.rotation, lift(pose));
-    const shoulder = V.add(parent.position, Q.rotateVector(rotation, arm!.rest.translation));
-    return { pose, shoulder, inverse: Q.inverse(Q.multiply(rotation, arm!.rest.rotation)) };
+    const shoulder = V.add(
+      parent.position,
+      Q.rotateVector(rotation, arm!.rest.translation),
+    );
+    return {
+      pose,
+      shoulder,
+      inverse: Q.inverse(Q.multiply(rotation, arm!.rest.rotation)),
+    };
   }
-  function solve(base: ReturnType<typeof support>, bend: ReturnType<typeof elbowPlane>, site: Frame) {
+  function solve(
+    base: ReturnType<typeof support>,
+    bend: ReturnType<typeof elbowPlane>,
+    site: Frame,
+  ) {
     const direction = V.subtract(site.position, base.shoulder);
     const projection = (V.dot(direction, direction) - length2) / 2;
-    if (!(bend.scale > 0) || Math.abs(projection - bend.bias) > bend.scale) return;
+    if (!(bend.scale >
+      0) || Math.abs(projection - bend.bias) > bend.scale)
+      return;
     const angle = Math.acos((projection - bend.bias) / bend.scale);
     const flexion = (angle + bend.phase) / Q.DEG2RAD;
     if (!(flexion >= flex.min && flexion <= flex.max)) return;
     const forearm = bend.turn(flexion);
-    const vector = V.add(elbow!.rest.translation, Q.rotateVector(forearm, contact));
+    const vector = V.add(
+      elbow!.rest.translation,
+      Q.rotateVector(forearm, contact),
+    );
     const outward = Q.rotateVector(forearm, normal);
     const down = V.scale(Q.rotateVector(site.rotation, up), -1);
-    if (!V.length(V.cross(direction, down)) || !V.length(V.cross(vector, outward))) return;
+    if (
+      !V.length(V.cross(direction, down)) ||
+      !V.length(V.cross(vector, outward))
+    )
+      return;
     const axis = V.normalize(direction);
     const aim = Rotation.aimPlane(V.normalize(vector), outward, axis, down, 0);
     // The residual rotation about the exact contact ray is a one-axis
@@ -105,32 +136,61 @@ export function prepareDrape(
     const second = Q.rotateVector(Q.multiply(aim, forearm), tangent);
     const cosine = V.dot(first, down) - V.dot(first, axis) * V.dot(axis, down)
       + V.dot(second, front) - V.dot(second, axis) * V.dot(axis, front);
-    const sine = V.dot(axis, V.add(V.cross(first, down), V.cross(second, front)));
-    const swivel = Q.prepareAxisAngle(axis)(Math.atan2(sine, cosine) / Q.DEG2RAD);
+    const sine = V.dot(
+      axis,
+      V.add(V.cross(first, down), V.cross(second, front)),
+    );
+    const swivel = Q.prepareAxisAngle(axis)(
+      Math.atan2(sine, cosine) / Q.DEG2RAD,
+    );
     const rotation = Q.multiply(swivel, aim);
     const relative = Q.multiply(base.inverse, rotation);
     const angles = decode(relative);
     let failed = false;
-    scan({ bone: upper, ...angles }, (_axis, _value, excess) => { if (excess > Rom.ROM_TOLERANCE) failed = true; }, relative);
+    scan(
+      { bone: upper, ...angles },
+      (_axis, _value, excess) => {
+        if (excess > Rom.ROM_TOLERANCE) failed = true;
+      },
+      relative,
+    );
     if (failed) return;
     const lowerRotation = Q.multiply(rotation, forearm);
     const oppose = V.dot(Q.rotateVector(lowerRotation, normal), down);
-    const position = V.add(site.position, Q.rotateVector(lowerRotation, wristOffset));
-    const forward = V.dot(V.normalize(V.subtract(position, site.position)), front);
+    const position = V.add(
+      site.position,
+      Q.rotateVector(lowerRotation, wristOffset),
+    );
+    const forward = V.dot(
+      V.normalize(V.subtract(position, site.position)),
+      front,
+    );
     if (!(oppose > 0 && forward > 0)) return;
-    const joints: IAutoMovieJointPose[] = [base.pose, { bone: upper, ...angles },
-      { bone: lower, flexion, abduction: 0, twist: bend.twist }];
-    return { score: oppose + forward, joints, wrist: {
-      position, rotation: Q.multiply(lowerRotation, wrist!.frame.rotation),
-    } };
+    const joints: IAutoMovieJointPose[] = [
+      base.pose,
+      { bone: upper, ...angles },
+      { bone: lower, flexion, abduction: 0, twist: bend.twist },
+    ];
+    return {
+      score: oppose + forward,
+      joints,
+      wrist: {
+        position,
+        rotation: Q.multiply(lowerRotation, wrist!.frame.rotation),
+      },
+    };
   }
   // Rank discrete postures only at setup, preferring solid clearance against
   // the partner's measured torso/shoulder before maximizing normal alignment.
   // Keep the same collar and roll over the walk so small stature changes cannot flip branches.
   const leadGeo = rig.geometry ?? rig.segments ?? rig.profile;
-  const partnerGeo = partner?.rig.geometry ?? partner?.rig.segments ?? partner?.rig.profile;
+  const partnerGeo = partner?.rig.geometry ??
+    partner?.rig.segments ??
+    partner?.rig.profile;
   const clearanceOf = (() => {
-    if (!leadGeo || !partnerGeo || !partner?.actor.bones || !rig.resolve || !rig.skeleton || !actor.bones)
+    if (
+      !leadGeo || !partnerGeo || !partner?.actor.bones || !rig.resolve || !rig.skeleton || !actor.bones
+    )
       return undefined;
     const pairCheck = preparePairs(leadGeo, partnerGeo);
     const selfCheck = preparePairs(leadGeo, null);
@@ -163,10 +223,15 @@ export function prepareDrape(
     };
   })();
   const limit = Film.FILM_SELF - Film.FILM_REFINEMENT;
-  const bends = [b.twist.min, b.twist.min / 2, 0, b.twist.max / 2, b.twist.max].map(elbowPlane);
+  const bends = [b.twist.min, b.twist.min / 2, 0, b.twist.max / 2, b.twist.max].map(
+    elbowPlane,
+  );
   let chosen: { base: ReturnType<typeof support>; bend: ReturnType<typeof elbowPlane>; depth: number; score: number } | undefined;
   for (const f of [0, c.flexion.min, c.flexion.max / 2, c.flexion.max])
-    for (const h of [0, c.abduction.min / 2, c.abduction.max / 2, c.abduction.min, c.abduction.max]) {
+    for (
+      const h of
+      [0, c.abduction.min / 2, c.abduction.max / 2, c.abduction.min, c.abduction.max]
+    ) {
       const base = support(f, h);
       for (const bend of bends) {
         const result = solve(base, bend, local);
@@ -174,8 +239,14 @@ export function prepareDrape(
         const depth = clearanceOf ? clearanceOf(result.joints) : 0;
         const better = !chosen
           || (depth <= limit && chosen.depth > limit)
-          || (depth <= limit && chosen.depth <= limit && result.score > chosen.score)
-          || (depth > limit && chosen.depth > limit && (depth < chosen.depth - 1e-6 || (Math.abs(depth - chosen.depth) <= 1e-6 && result.score > chosen.score)));
+          || (depth <= limit &&
+            chosen.depth <= limit &&
+            result.score > chosen.score)
+          || (depth > limit &&
+            chosen.depth > limit &&
+            (depth < chosen.depth - 1e-6 ||
+            (Math.abs(depth - chosen.depth) <= 1e-6 &&
+            result.score > chosen.score)));
         if (better) chosen = { base, bend, depth, score: result.score };
       }
     }

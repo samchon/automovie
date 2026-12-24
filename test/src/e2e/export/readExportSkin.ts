@@ -31,7 +31,8 @@ export async function readExportSkin(
       for (const track of tracks) {
         const stored: Set<number> = new Set(track.times);
         for (const t of play.times)
-          if (!stored.has(Math.fround(t))) throw new Error("Missing key at " + t);
+          if (!stored.has(Math.fround(t)))
+            throw new Error("Missing key at " + t);
       }
     }
     const action = probes && mixer.clipAction(gltf.animations[0]!);

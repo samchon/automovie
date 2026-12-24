@@ -45,12 +45,16 @@ export function serviceSegmentBounds(
     }
   let radius: number = 0;
   if ("radius" in segment) radius = segment.radius;
-  else for (const span of serviceSegmentSpanBounds(segment)) for (const axis of ["x", "y", "z"] as const) {
+  else for (const span of serviceSegmentSpanBounds(segment)) for (
+    const axis of
+    ["x", "y", "z"] as const
+  ) {
     min[axis] = Math.min(min[axis], span.min[axis]);
     max[axis] = Math.max(max[axis], span.max[axis]);
   }
   // Padding extreme route bounds by the radius can overflow to Infinity.
-  if (("radius" in segment && radius <= 0) || [min.x, min.y, min.z, max.x, max.y, max.z].some(
+  if (("radius" in segment &&
+    radius <= 0) || [min.x, min.y, min.z, max.x, max.y, max.z].some(
     (value) => Math.abs(value) + radius === Infinity,
   )) return {
     success: false, value: null, errors: [{

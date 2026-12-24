@@ -1,5 +1,5 @@
-import type { AutoMovieCompilerSide } from "@automovie/interface";
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
+import type { AutoMovieCompilerSide } from "@automovie/interface";
 
 import type { ITimeGroup } from "./ITimeGroup";
 
@@ -18,12 +18,20 @@ export function evaluateGroups(
   rates: Float64Array | null,
 ): void {
   for (const { times, passes, width, coefficients, rises, slots } of groups) {
-    const { piece, pass, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side, passes);
+    const { piece, pass, seconds, outside } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+      times,
+      second,
+      side,
+      passes,
+    );
     for (let component: number = 0; component < width; ++component) {
       const first: number = 4 * (width * piece + component);
       const slot: number = slots[component]!;
-      values[slot] = AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, first, seconds) + pass * rises[component]!;
-      if (rates) rates[slot] = outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, first, seconds);
+      values[slot] =
+        AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, first, seconds) + pass * rises[component]!;
+      if (rates)
+        rates[slot] =
+          outside ? 0 : AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, first, seconds);
     }
   }
 }

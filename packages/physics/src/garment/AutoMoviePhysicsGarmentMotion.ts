@@ -146,7 +146,8 @@ export namespace AutoMoviePhysicsGarmentMotion {
     worn: IWorn,
     below: readonly ILayer[] = [],
   ): IAutoMovieResult<IHistory, IAutoMovieConstraintError, null> {
-    return worn.control ? replayGarmentControl(domain, boundaries, worn, worn.control, below)
+    return worn.control
+      ? replayGarmentControl(domain, boundaries, worn, worn.control, below)
       : replayGarment(domain, boundaries, worn, below);
   }
 

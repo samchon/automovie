@@ -10,9 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
 /**
  * A makeup brush lying along `+Z` on its butt and its bristles: handle, ferrule
  * and a dome of bristles, its axis rising toward the wider end.
@@ -218,3 +215,6 @@ export function createMakeupBrush(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;

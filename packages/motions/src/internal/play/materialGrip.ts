@@ -7,17 +7,30 @@ import type {
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 
 /** Take one particle of a cloth or a cord in a hand and bring it to each place in turn. */
-export function materialGrip(props: materialGrip.IProps): IAutoMovieMotionHumanOperand<string> {
+export function materialGrip(
+  props: materialGrip.IProps,
+): IAutoMovieMotionHumanOperand<string> {
   const { side, prop, particle, anchored, stages, start, release, back } = props;
   return AutoMovieMotionHumanGrip.on<string>({
-    side, ...(start === undefined ? {} : { start }), time: stages[0].time, release, ...(back === undefined ? {} : { back }),
+    side,
+    ...(start === undefined ? {} : { start }),
+    time: stages[0].time,
+    release,
+    ...(back === undefined ? {} : { back }),
     target: {
-      type: "material", entity: prop, particle,
+      type: "material",
+      entity: prop,
+      particle,
       ...(anchored === undefined ? {} : { anchored }),
     },
     stages: stages.map(({ time, to }) => ({
-      type: "goal" as const, start: time,
-      goal: { effector: { type: "hand" as const, side, surface: "grip" as const }, target: to, align: "frame" as const },
+      type: "goal" as const,
+      start: time,
+      goal: {
+        effector: { type: "hand" as const, side, surface: "grip" as const },
+        target: to,
+        align: "frame" as const,
+      },
     })),
   });
 }

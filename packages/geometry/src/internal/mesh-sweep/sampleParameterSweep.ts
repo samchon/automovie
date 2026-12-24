@@ -1,9 +1,9 @@
 import type { IAutoMovieSweepSurface } from "@automovie/interface";
 
+import type { IAutoMovieSampleParameterSweep } from "../../geometry/sweep/IAutoMovieSampleParameterSweep";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { averageParameterSweepPoints } from "./averageParameterSweepPoints";
 import { parameterSweepTentWeights } from "./parameterSweepTentWeights";
-import type { IAutoMovieSampleParameterSweep } from "../../geometry/sweep/IAutoMovieSampleParameterSweep";
 
 /** Bind a fixed-cell writer for parameter-corresponding sweep sections. */
 export function sampleParameterSweep(

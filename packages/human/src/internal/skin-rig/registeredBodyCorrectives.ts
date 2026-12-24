@@ -20,7 +20,9 @@ export function registeredBodyCorrectives(
   // thoracic channel at its retained parent's turn, including in the
   // rest factors, and keep the trained input order for every child.
   const result: IAutoMovieMeshSkinCorrectives = bindHumanBodyCorrectives(
-    skin, [...restBones, { ...chest, bone: "upperChest" }], registration,
+    skin,
+    [...restBones, { ...chest, bone: "upperChest" }],
+    registration,
   );
   for (const input of result.joints) {
     if (input.bone === "upperChest") input.bone = "chest";

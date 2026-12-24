@@ -3,8 +3,6 @@ import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 
-const ROUNDS: number = 24;
-
 /**
  * Way from a point to the skin of a tube, or null if it is farther than `reach`.
  *
@@ -42,3 +40,5 @@ export function gapToHumanSkin(
   }
   return (low + high) / 2;
 }
+
+const ROUNDS: number = 24;

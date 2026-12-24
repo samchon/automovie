@@ -17,7 +17,12 @@ import { timedWay } from "./timedWay";
  * @param from Rate that is there at the first key.
  * @param findings What is told is added here.
  */
-export function pacedWay(track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">, use: IBaseUse, from: readonly number[], findings: StagedFinding[]): IPacedWay {
+export function pacedWay(
+  track: Pick<IBaseTrack, "kind" | "limits" | "tolerance" | "time">,
+  use: IBaseUse,
+  from: readonly number[],
+  findings: StagedFinding[],
+): IPacedWay {
   const { name, interval, pace } = use;
   let keys: readonly IBaseKey[] = use.keys;
   const waits: boolean = keys[0]!.second > interval.start;
@@ -31,9 +36,13 @@ export function pacedWay(track: Pick<IBaseTrack, "kind" | "limits" | "tolerance"
     }));
     keys = [{ ...keys[0]!, rate: null }, ...keys.slice(1)];
   }
-  const start: readonly number[] = waits ? keys[0]!.value.map((): number => 0) : from;
-  const paced: IPacedWay | null = pace.type === "keyed" ? null
-    : pace.type === "eased" ? easedWay(track.kind, keys, pace, start, findings)
+  const start: readonly number[] = waits
+    ? keys[0]!.value.map((): number => 0)
+    : from;
+  const paced: IPacedWay | null = pace.type === "keyed"
+    ? null
+    : pace.type === "eased"
+      ? easedWay(track.kind, keys, pace, start, findings)
       : timedWay(track, { name, keys }, pace, start, findings);
   return paced ?? keyedWay(track.kind, keys, start);
 }

@@ -5,7 +5,12 @@ import { motionFailure } from "../motion/motionFailure";
 import { retainedPropsOf } from "./retainedProps";
 import { rigsOf } from "./retainedRigs";
 
-export const frame: Motion["query"]["frame"] = (reader, subject, target, instant) => {
+export const frame: Motion["query"]["frame"] = (
+  reader,
+  subject,
+  target,
+  instant,
+) => {
   const sample = reader.read(instant);
   if (!sample.success) return sample;
   const actor = sample.value.performers.find(({ id }) => id === subject);
@@ -25,7 +30,8 @@ export const frame: Motion["query"]["frame"] = (reader, subject, target, instant
     if (name === undefined) return { success: true, value: owner.root };
     const frame = owner.frames.find((row) => (row.type === "site" || row.type === "joint") &&
       row.path.length === 1 && row.path[0] === name);
-    if (frame) return { success: true, value: { position: frame.world.translation, rotation: frame.world.rotation } };
+    if (frame)
+      return { success: true, value: { position: frame.world.translation, rotation: frame.world.rotation } };
     const carrier = retainedPropsOf(reader)?.carrier?.(id, name, instant, owner);
     return carrier ? { success: true, value: carrier } : motionFailure("motion.frame", "reference",
       name, "an oriented site", "The requested site is missing from this retained performer.");

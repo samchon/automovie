@@ -9,9 +9,6 @@ import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
-
 /**
  * A rubber stamp standing on its die: a wooden mount under a turned handle with
  * a waist and a knob.
@@ -140,3 +137,6 @@ export function createRubberStamp(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;

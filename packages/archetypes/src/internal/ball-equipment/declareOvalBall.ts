@@ -10,8 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
-type Dimension = AutoMovieArchetypeOvalBall.Dimension | "rebound";
-
 /**
  * An inflated ball swelling from two ends to its middle, resting on the floor
  * along X.
@@ -46,6 +44,12 @@ export function declareOvalBall(
     ],
     stands: true,
     sites: touching(declareBallSites(params.grip, diameter)),
-    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "soft",
+    },
   };
 }
+
+type Dimension = AutoMovieArchetypeOvalBall.Dimension | "rebound";

@@ -2,11 +2,11 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IEdge } from "./IEdge";
 import type { IObstacle } from "./IObstacle";
+import type { IPlaced } from "./IPlaced";
 import { edgesOf } from "./edgesOf";
 import { prepareObstacle as steerAutoMovieCrowdGeometryPrepareObstacle } from "./prepareObstacle";
 import { preparePolygon } from "./preparePolygon";
 import { prepareSignedDistance } from "./prepareSignedDistance";
-import type { IPlaced } from "./IPlaced";
 
 /**
  * Prepare the placement of an obstacle at one evaluation under a horizon and step.

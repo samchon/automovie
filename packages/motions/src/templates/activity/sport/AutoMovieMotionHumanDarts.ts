@@ -11,9 +11,9 @@ import type {
 import { stretchedArm } from "../../../internal/sport/stretchedArm";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 type Arm = IAutoMovieMotionHumanPartReachArm<string>["props"];
 
@@ -142,9 +142,14 @@ export namespace AutoMovieMotionHumanDarts {
     const reach = stretchedArm(side, DART_ARM);
     if (point === undefined) return reach;
     const [ready, release, relax] = DART_ARM.places;
-    const pointed = (place: stretchedArm.IPlace & { start: string }): Arm["stages"][number] => {
+    const pointed = (
+      place: stretchedArm.IPlace & { start: string }
+    ): Arm["stages"][number] => {
       const target: IAutoMovieMotionFrameTarget = {
-        type: "aimed", at: stretchedArm.point(side, place), toward: board, roll: UPWARD,
+        type: "aimed",
+        at: stretchedArm.point(side, place),
+        toward: board,
+        roll: UPWARD,
       };
       return {
         type: "goal", start: place.start, end: place.start,
@@ -158,14 +163,29 @@ export namespace AutoMovieMotionHumanDarts {
     return {
       ...reach,
       stages: [
-        pointed(ready), pointed(release),
-        { type: "goal", start: relax.start, end: relax.start, goal: stretchedArm.goal(side, relax) },
+        pointed(ready),
+        pointed(release),
+        {
+          type: "goal",
+          start: relax.start,
+          end: relax.start,
+          goal: stretchedArm.goal(side, relax),
+        },
       ],
     };
   }
 
-  function arm(joints: IAutoMovieMotionHumanPosture["joints"]): IAutoMovieMotionHumanPartLimb.IPosture {
-    return { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints };
+  function arm(
+    joints: IAutoMovieMotionHumanPosture["joints"]
+  ): IAutoMovieMotionHumanPartLimb.IPosture {
+    return {
+      root: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      limbs: {},
+      joints,
+    };
   }
 }
 
@@ -176,14 +196,38 @@ export namespace AutoMovieMotionHumanDarts {
 const DART_ARM = {
   elbow: "down",
   places: [
-    { start: "ready", out: -10, up: 50, stretch: 0.5, palm: { x: -1, y: 0, z: 0.5 }, fingers: { x: 0, y: 1, z: 0 } },
-    { start: "release", out: -5, up: 30, stretch: 0.8, palm: { x: -0.5, y: -0.3, z: 1 }, fingers: { x: 0, y: 1, z: 0.3 } },
-    { start: "relax", out: 0, up: 10, stretch: 0.97, palm: { x: 0, y: -1, z: 0 }, fingers: { x: 0, y: 0, z: 1 } },
+    {
+      start: "ready",
+      out: -10,
+      up: 50,
+      stretch: 0.5,
+      palm: { x: -1, y: 0, z: 0.5 },
+      fingers: { x: 0, y: 1, z: 0 },
+    },
+    {
+      start: "release",
+      out: -5,
+      up: 30,
+      stretch: 0.8,
+      palm: { x: -0.5, y: -0.3, z: 1 },
+      fingers: { x: 0, y: 1, z: 0.3 },
+    },
+    {
+      start: "relax",
+      out: 0,
+      up: 10,
+      stretch: 0.97,
+      palm: { x: 0, y: -1, z: 0 },
+      fingers: { x: 0, y: 0, z: 1 },
+    },
   ],
 } as const satisfies stretchedArm.IProps;
 
 /** A frame whose `+Z` is the world's up, which settles the turn about the dart. */
 const UPWARD: IAutoMovieMotionFrameTarget = {
   type: "world",
-  transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 } },
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: -Math.SQRT1_2, y: 0, z: 0, w: Math.SQRT1_2 },
+  },
 };

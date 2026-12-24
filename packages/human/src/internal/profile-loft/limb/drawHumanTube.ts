@@ -1,11 +1,11 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import type { IHumanLimbTube } from "./IHumanLimbTube";
 import { placeHumanSketches } from "./placeHumanSketches";
-
-/** A round end is sketched up to this share of a bone before it closes in a point. */
-const CLOSE: number = 0.004;
 
 /**
  * Draw a tube whose ends are free or lie inside another part.
@@ -22,6 +22,15 @@ export function drawHumanTube(
   const rows: AutoMovieVector3Tuple[][] = placeHumanSketches(tube, turns, step, [from + CLOSE, to - CLOSE])
     .map((place) => turns.map((turn) => lay(place, turn)));
   const close = (place: number): AutoMovieVector3Tuple =>
-    V.scale(turns.reduce<AutoMovieVector3Tuple>((sum, turn) => V.add(sum, lay(place, turn)), [0, 0, 0]), 1 / turns.length);
+    V.scale(
+      turns.reduce<AutoMovieVector3Tuple>(
+        (sum, turn) => V.add(sum, lay(place, turn)),
+        [0, 0, 0],
+      ),
+      1 / turns.length,
+    );
   return { detail, rows, start: close(from), end: close(to) };
 }
+
+/** A round end is sketched up to this share of a bone before it closes in a point. */
+const CLOSE: number = 0.004;

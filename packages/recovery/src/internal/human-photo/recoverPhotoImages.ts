@@ -19,7 +19,9 @@ export async function recoverPhotoImages(
   const fitted: IAutoMovieResult<IPhotoRecovery, IAutoMovieRecoveryError.IAdmission> =
     fitPhotoObservations({ ...request, views: observed.value });
   if (observed.success) return fitted;
-  const told: Set<string> = new Set(observed.errors.flatMap(({ path }: IAutoMovieRecoveryError.IAdmission): string[] => [
+  const told: Set<string> = new Set(observed.errors.flatMap((
+    { path }: IAutoMovieRecoveryError.IAdmission,
+  ): string[] => [
     path,
     // The same photo is a view of the fit, without marks and face.
     path.replace("$input.images", "$input.views").replace("].image", "].face"),
@@ -29,7 +31,9 @@ export async function recoverPhotoImages(
     value: fitted.value,
     errors: [
       ...observed.errors,
-      ...(fitted.success ? [] : fitted.errors.filter(({ path }: IAutoMovieRecoveryError.IAdmission): boolean => !told.has(path))),
+      ...(fitted.success ? [] : fitted.errors.filter((
+        { path }: IAutoMovieRecoveryError.IAdmission,
+      ): boolean => !told.has(path))),
     ],
   };
 }

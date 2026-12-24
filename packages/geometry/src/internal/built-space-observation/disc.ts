@@ -1,6 +1,6 @@
-import { AutoMovieGeometryPolynomialRootsOperations } from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieGeometryPolynomialRootsOperations } from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
 import type { IInterval } from "../built-space-slice/IInterval";
 
 const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;

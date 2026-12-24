@@ -1,8 +1,8 @@
 import type { IAutoMovieMotionFrameTarget } from "@automovie/interface";
 
 import { weightPlace } from "../weightPlace";
-import { armDistance } from "./armDistance";
 import { PALMS_TOWARD_BODY } from "./PALMS_TOWARD_BODY";
+import { armDistance } from "./armDistance";
 import { skinDistance } from "./skinDistance";
 
 /** A bar at long arms against the front of the thighs. */

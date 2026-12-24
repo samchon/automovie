@@ -12,11 +12,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeClub.Dimension;
-
-/** The bat's colour. */
-const WOOD: string = "#c9a36b";
-
 /**
  * A wooden bat standing on its knob: the slender handle, a taper that widens
  * toward the barrel, and the barrel, which may narrow again to its tip.
@@ -103,8 +98,14 @@ export function declareBaseballBat(
           type: "tube",
           stations: [
             { y: barrel, outer: thick },
-            { y: difference(length, quantity<Dimension>("tipLength")), outer: thick },
-            { y: length, outer: scaled(0.5, quantity<Dimension>("tipDiameter")) },
+            {
+              y: difference(length, quantity<Dimension>("tipLength")),
+              outer: thick,
+            },
+            {
+              y: length,
+              outer: scaled(0.5, quantity<Dimension>("tipDiameter")),
+            },
           ],
         },
         color: WOOD,
@@ -129,3 +130,8 @@ export function declareBaseballBat(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeClub.Dimension;
+
+/** The bat's colour. */
+const WOOD: string = "#c9a36b";

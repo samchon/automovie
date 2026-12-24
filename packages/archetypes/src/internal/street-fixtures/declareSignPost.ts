@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
-  IAutoMovieCompilerLocation,
   IAutoMovieModelEllipticArc,
 } from "@automovie/interface";
 
@@ -53,7 +53,11 @@ export function declareSignPost(
       {
         id: "sign",
         color: "#c8102e",
-        shape: { type: "extrusion", outer: [octagon], depth: { dimension: "blankThickness" } },
+        shape: {
+          type: "extrusion",
+          outer: [octagon],
+          depth: { dimension: "blankThickness" },
+        },
       },
     ],
     connections: [

@@ -1,7 +1,10 @@
-﻿import type { IGarmentSheet } from "./IGarmentSheet";
+import type { IGarmentSheet } from "./IGarmentSheet";
 
 /** Join the faces of a surface of `count` rows. A face with a repeated row is left out. */
-export function prepareGarmentSheet(source: ArrayLike<number>, count: number): IGarmentSheet {
+export function prepareGarmentSheet(
+  source: ArrayLike<number>,
+  count: number,
+): IGarmentSheet {
   const kept: number[] = [];
   for (let i: number = 0; i < source.length; i += 3) {
     const [a, b, c] = [source[i]!, source[i + 1]!, source[i + 2]!];
@@ -16,9 +19,12 @@ export function prepareGarmentSheet(source: ArrayLike<number>, count: number): I
     const side: number = Math.min(row, next) * count + Math.max(row, next);
     sides.set(side, (sides.get(side) ?? 0) + 1);
   }
-  for (let row: number = 0; row < count; ++row) starts[row + 1]! += starts[row]!;
+  for (let row: number = 0; row < count; ++row)
+    starts[row +
+    1]! += starts[row]!;
   const [faces, next] = [new Uint32Array(indices.length), starts.slice()];
-  for (let i: number = 0; i < indices.length; ++i) faces[next[indices[i]!]!++] = Math.floor(i / 3);
+  for (let i: number = 0; i < indices.length; ++i)
+    faces[next[indices[i]!]!++] = Math.floor(i / 3);
   const rim: Uint8Array = new Uint8Array(count);
   for (const [side, uses] of sides)
     if (uses === 1) {

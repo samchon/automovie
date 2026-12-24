@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMaterial, AutoMovieGeometryMeshInspectionOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMaterial,
+  AutoMovieGeometryMeshInspectionOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMaterialWear,
   IAutoMovieMeasureFeatureEdges,

@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** The points of a camera, their pixels and what is known of its orientation. */
 export interface IRecoveryPhotoPoseProblem {

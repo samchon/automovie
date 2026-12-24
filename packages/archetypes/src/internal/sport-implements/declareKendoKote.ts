@@ -3,11 +3,9 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
-
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
 
 /**
  * The kote: a hollow cuff round the forearm and a hollow mitten with a thumb,
@@ -42,10 +40,7 @@ export function declareKendoKote(
   const gap = scaled(0.5, quantity<Dimension>("thumbGap"));
   const from = sum(start, gap);
   const to = difference(start + 360, gap);
-  const closed = difference(
-    difference(height, pad),
-    sum(cuffLength, opening),
-  );
+  const closed = difference(difference(height, pad), sum(cuffLength, opening));
   const padded = kendoPad(params);
   const upright = { x: 90 };
   return {
@@ -220,3 +215,5 @@ export function declareKendoKote(
     ]),
   };
 }
+
+type Dimension = AutoMovieArchetypeKendoArmour.Dimension;

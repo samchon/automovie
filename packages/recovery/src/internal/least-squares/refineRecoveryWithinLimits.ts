@@ -41,12 +41,15 @@ export function refineRecoveryWithinLimits<
   let state: State = initial;
   let iterations: number = 0;
   let acceptedSteps: number = 0;
-  let weight: number = limits > 0 ? Math.max(start.objective, indifference) / limits : 0;
+  let weight: number = limits > 0
+    ? Math.max(start.objective, indifference) / limits
+    : 0;
   let bend: number = weight;
   while (true) {
     const measured: Evaluation = problem.evaluate(state, weight, bend)!;
     const gap: number = limits * weight;
-    const last: boolean = gap <= Math.max(indifference, rules.cost * measured.objective);
+    const last: boolean = gap <=
+      Math.max(indifference, rules.cost * measured.objective);
     const fit: IRecoveryLeastSquaresFit<State, Evaluation, Interruption> = centerRecoveryBarrier(
       state,
       measured,
@@ -58,9 +61,10 @@ export function refineRecoveryWithinLimits<
     state = fit.state;
     iterations += fit.iterations;
     acceptedSteps += fit.acceptedSteps;
-    const ended: boolean = fit.termination !== "gradient" && fit.termination !== "step" && fit.termination !== "cost";
-    if (ended || last)
-      return { ...fit, iterations, acceptedSteps, gap };
+    const ended: boolean = fit.termination !== "gradient" &&
+      fit.termination !== "step" &&
+      fit.termination !== "cost";
+    if (ended || last) return { ...fit, iterations, acceptedSteps, gap };
     bend = weight;
     weight /= 10;
   }

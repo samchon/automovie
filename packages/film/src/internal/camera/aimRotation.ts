@@ -1,5 +1,13 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedCamera,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 // three.js 7817146e973c Matrix4.js:485–522 and Quaternion.js:463–504.
 // No arbitrary substitute for a collinear up guide or an antipodal shortest arc.
@@ -21,9 +29,14 @@ export function aimRotation(
     const dot: number = v.dot(world, to);
     if (v.length(cross) === 0) return dot > 0 ? origin.rotation : null;
     const w: number = dot < 0 ? v.dot(cross, cross) / (1 - dot) : 1 + dot;
-    return q.normalize(q.multiply(q.normalize({ ...cross, w }), origin.rotation));
+    return q.normalize(
+      q.multiply(q.normalize({ ...cross, w }), origin.rotation),
+    );
   }
-  function basis(axis: IAutoMovieVector3, guide: IAutoMovieVector3): IAutoMovieQuaternion | null {
+  function basis(
+    axis: IAutoMovieVector3,
+    guide: IAutoMovieVector3,
+  ): IAutoMovieQuaternion | null {
     const z: IAutoMovieVector3 = v.scale(axis, -1);
     const right: IAutoMovieVector3 = v.cross(guide, z);
     if (!(v.length(right) > 0)) return null;

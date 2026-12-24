@@ -1,4 +1,7 @@
-import type { IAutoMovieFitDigitToTarget, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFitDigitToTarget,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IDigitRig } from "./IDigitRig";
 

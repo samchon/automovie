@@ -1,8 +1,9 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
-import { declareObstacleDraw } from "./declareObstacleDraw";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCrosstie } from "../../models/architecture/structure/AutoMovieArchetypeCrosstie";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { declareCrosstie } from "./declareCrosstie";
+import { declareObstacleDraw } from "./declareObstacleDraw";
 
 /** Declare a timber railway crosstie. */
 export function createCrosstieArchetype(
@@ -12,5 +13,8 @@ export function createCrosstieArchetype(
   AutoMovieArchetypeCrosstie.Affordance,
   AutoMovieArchetypeObstacle.Dimension
 > {
-  return declareCrosstie(params, declareObstacleDraw({ ...params, kind: "crosstie" }, seed));
+  return declareCrosstie(
+    params,
+    declareObstacleDraw({ ...params, kind: "crosstie" }, seed),
+  );
 }

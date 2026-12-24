@@ -50,20 +50,26 @@ export function alignHumanSkinJoints(
   const jointAxes: IHumanDerivedSkinRig["jointAxes"] = { ...rig.jointAxes };
   const restFrames: IHumanDerivedSkinRig["restFrames"] = { ...rig.restFrames };
   const places: Map<AutoMovieHumanoidBone, IAutoMovieBone> = new Map(
-    humanoid.bones.map((bone): [AutoMovieHumanoidBone, IAutoMovieBone] => [bone.bone, bone]),
+    humanoid.bones.map((bone): [AutoMovieHumanoidBone, IAutoMovieBone] => [
+      bone.bone,
+      bone,
+    ]),
   );
   function frameOf(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion {
     return R.inverse(bindings.get(bone)!.inverseBind).rotation;
   }
   const worlds: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> = new Map();
   const done: Set<AutoMovieHumanoidBone> = new Set();
-  const bones: IAutoMovieBone[] = rig.skeleton.bones.map((entry): IAutoMovieBone => {
+  const bones: IAutoMovieBone[] = rig.skeleton.bones.map((
+    entry,
+  ): IAutoMovieBone => {
     const { bone, parent, rest, constraint }: IAutoMovieBone = entry;
     const world: IAutoMovieQuaternion = parent === null
       ? rest.rotation : Q.multiply(worlds.get(parent)!, rest.rotation);
     worlds.set(bone, world);
     const place: IAutoMovieBone | undefined = places.get(bone);
-    if (place === undefined || place.parent === null || FACE.has(bone)) return entry;
+    if (place === undefined || place.parent === null || FACE.has(bone))
+      return entry;
 
     const axes: IAutoMovieJointAxes =
       place.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
@@ -111,7 +117,9 @@ export function alignHumanSkinJoints(
       if (other !== undefined && done.has(paired!)) {
         const mirrored: IAutoMovieVector3 = { x: -other[name].x, y: -other[name].y, z: other[name].z };
         const level: number = restFrames[paired!]![name]!.neutral;
-        if (V.distance(mirrored, axis) < MIRROR && Math.abs(level - angle) < MIRROR) {
+        if (
+          V.distance(mirrored, axis) < MIRROR && Math.abs(level - angle) < MIRROR
+        ) {
           axis = mirrored;
           angle = level;
         }
@@ -124,18 +132,29 @@ export function alignHumanSkinJoints(
     restFrames[bone] = neutral;
     return { ...entry, axes: aligned };
   });
-  return { ...rig, skeleton: { ...rig.skeleton, bones }, jointAxes, restFrames };
+  return {
+    ...rig,
+    skeleton: { ...rig.skeleton, bones },
+    jointAxes,
+    restFrames,
+  };
 }
 
-const FACE: ReadonlySet<AutoMovieHumanoidBone> = new Set(["jaw", "leftEye", "rightEye"]);
+const FACE: ReadonlySet<AutoMovieHumanoidBone> = new Set([
+  "jaw",
+  "leftEye",
+  "rightEye",
+]);
 
 /** Rounding apart, in axis length and degrees, below which a pair is a reflection. */
 const MIRROR: number = 1e-9;
 
 /** The bone on the body's other side. */
 function pairOf(bone: AutoMovieHumanoidBone): AutoMovieHumanoidBone | null {
-  if (bone.startsWith("left")) return `right${bone.slice(4)}` as AutoMovieHumanoidBone;
-  if (bone.startsWith("right")) return `left${bone.slice(5)}` as AutoMovieHumanoidBone;
+  if (bone.startsWith("left"))
+    return `right${bone.slice(4)}` as AutoMovieHumanoidBone;
+  if (bone.startsWith("right"))
+    return `left${bone.slice(5)}` as AutoMovieHumanoidBone;
   return null;
 }
 
@@ -143,7 +162,8 @@ type IOrder = readonly [AutoMovieClinicalAxis, AutoMovieClinicalAxis, AutoMovieC
 
 /** The axes in the order their turns are multiplied. */
 function orderOf(axes: IAutoMovieJointAxes): IOrder {
-  if (axes.rotationOrder === "flexion-abduction-twist") return ["flexion", "abduction", "twist"];
+  if (axes.rotationOrder === "flexion-abduction-twist")
+    return ["flexion", "abduction", "twist"];
   return axes.twistPlacement === "distal"
     ? ["abduction", "flexion", "twist"]
     : ["twist", "abduction", "flexion"];
@@ -151,5 +171,10 @@ function orderOf(axes: IAutoMovieJointAxes): IOrder {
 
 function turnOf(axis: IAutoMovieVector3, angle: number): IAutoMovieQuaternion {
   const s: number = Math.sin(angle / 2);
-  return { x: s * axis.x, y: s * axis.y, z: s * axis.z, w: Math.cos(angle / 2) };
+  return {
+    x: s * axis.x,
+    y: s * axis.y,
+    z: s * axis.z,
+    w: Math.cos(angle / 2),
+  };
 }

@@ -171,7 +171,10 @@ function collapseShort(mesh: IPatchMesh, lengths: number[]): void {
       for (const v of all) locked[v] = 1;
       for (const t of around[e.b]!)
         for (let k: number = 0; k < 3; ++k)
-          if (mesh.triangles[3 * t + k] === e.b) mesh.triangles[3 * t + k] = e.a;
+          if (mesh.triangles[3 * t +
+            k] === e.b)
+            mesh.triangles[3 * t +
+            k] = e.a;
       gone.add(e.left).add(e.right);
       removed.add(e.b);
     }
@@ -239,7 +242,12 @@ function turnPatchEdges(mesh: IPatchMesh): void {
       const turned: number = Math.min(p, q) * count + Math.max(p, q);
       if (edges.has(turned) || made.has(turned)) continue;
       // Neither new triangle may face away from the pair it replaces.
-      const old: AutoMovieVector3Tuple = patchTriangleNormal(positions, a, b, p);
+      const old: AutoMovieVector3Tuple = patchTriangleNormal(
+        positions,
+        a,
+        b,
+        p,
+      );
       const other: AutoMovieVector3Tuple = patchTriangleNormal(
         positions,
         b,
@@ -275,7 +283,9 @@ function slidePatchVertices(mesh: IPatchMesh): void {
       triangles[t + 1]!,
       triangles[t + 2]!,
     ];
-    const area: number = Math.hypot(...patchTriangleNormal(positions, a!, b!, c!));
+    const area: number = Math.hypot(
+      ...patchTriangleNormal(positions, a!, b!, c!),
+    );
     for (const v of [a!, b!, c!]) {
       weight[v]! += area;
       for (let d: number = 0; d < 3; ++d)

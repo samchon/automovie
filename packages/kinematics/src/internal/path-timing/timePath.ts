@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieStagingPace, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingPace,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
 import { unrollPieces } from "../motion-addition/unrollPieces";
@@ -20,9 +23,6 @@ import { shortenRuns } from "./shortenRuns";
 import { timeStretch } from "./timeStretch";
 import type { timesFinding } from "./timesFinding";
 
-/** Turn at one place that is no corner when none is stated, radians: the tolerance of an angle past its range. */
-const LEAST_CORNER = 0.001;
-
 /**
  * Time a way: cut it where it rests, find the durations of each stretch, divide the
  * stated one among them and join the timings.
@@ -38,16 +38,30 @@ export function timePath(
   const told: ReturnType<typeof timesFinding>[] = [...checkPace(given)];
   // Several stretches may tell the same.
   const tell = (errors: readonly ReturnType<typeof timesFinding>[]): void => {
-    for (const error of errors) if (told.every(({ reason }): boolean => reason !== error.reason)) told.push(error);
+    for (const error of errors)
+      if (
+      told.every(({ reason }): boolean => reason !== error.reason)
+    )
+      told.push(error);
   };
   const keyed: boolean = given.pace.type === "keyed" || marks.length > 0;
   const pace: IAutoMovieStagingPace = keyed ? { type: "keyed" } : given.pace;
   const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = given.along.map(
-    (track: AutoMovieKinematicsPathTiming.ITrack): AutoMovieKinematicsPathTiming.ITrack => ({ ...track, curve: unrollPieces(track.curve) }),
+    (
+      track: AutoMovieKinematicsPathTiming.ITrack,
+    ): AutoMovieKinematicsPathTiming.ITrack => ({
+      ...track,
+      curve: unrollPieces(track.curve),
+    }),
   );
 
-  const moves = ({ at }: AutoMovieKinematicsPathTiming.IRest): boolean => (at <= 0 && start > 0) || (at >= 1 && end > 0);
-  const stated: readonly AutoMovieKinematicsPathTiming.IRest[] = given.rests.filter((rest): boolean => !moves(rest));
+  const moves = ({ at }: AutoMovieKinematicsPathTiming.IRest): boolean => (at <= 0 &&
+    start > 0) ||
+    (at >= 1 &&
+    end > 0);
+  const stated: readonly AutoMovieKinematicsPathTiming.IRest[] = given.rests.filter(
+    (rest): boolean => !moves(rest),
+  );
   const moving: number | undefined = given.rests.find(moves)?.at;
   if (moving !== undefined)
     tell(refusePath({
@@ -58,7 +72,11 @@ export function timePath(
       fix: "Leave out the rest or the speed.",
     }).errors);
   const corners: readonly number[] = findCorners(
-    along, stated, given.angle === undefined ? LEAST_CORNER : AutoMovieGeometryMath.radians(given.angle),
+    along,
+    stated,
+    given.angle === undefined
+      ? LEAST_CORNER
+      : AutoMovieGeometryMath.radians(given.angle),
   );
   if (corners.length > 0)
     tell(refusePath({
@@ -70,30 +88,62 @@ export function timePath(
     }).errors);
   const rests: readonly AutoMovieKinematicsPathTiming.IRest[] = corners.length === 0
     ? stated
-    : [...stated, ...corners.map((at: number): AutoMovieKinematicsPathTiming.IRest => ({ at, seconds: 0 }))].sort((a, b): number => a.at - b.at);
-  const props: AutoMovieKinematicsPathTiming.IProps = { ...given, along, pace, rests };
+    : [...stated, ...corners.map((
+      at: number,
+    ): AutoMovieKinematicsPathTiming.IRest => ({ at, seconds: 0 }))].sort(
+        (a, b): number => a.at - b.at,
+      );
+  const props: AutoMovieKinematicsPathTiming.IProps = {
+    ...given,
+    along,
+    pace,
+    rests,
+  };
   // A fastest pace beside marks still states the limits of the way.
-  const { tracks, told: unbound }: ReturnType<typeof boundTracks> = boundTracks({ along, pace: given.pace, rests }, keyed);
+  const { tracks, told: unbound }: ReturnType<typeof boundTracks> = boundTracks(
+    { along, pace: given.pace, rests },
+    keyed,
+  );
   tell(unbound);
 
-  const pauses: readonly AutoMovieKinematicsPathTiming.IRest[] = keyed ? [] : rests;
-  const cuts: number[] = [0, ...pauses.map(({ at }): number => at).filter((at: number): boolean => at > 0 && at < 1), 1];
-  const stretches: ITimingStretch[] = cuts.slice(1).map((to: number, at: number): ITimingStretch => ({
-    from: cuts[at],
-    to,
-    start: at === 0 ? start : 0,
-    end: at === cuts.length - 2 ? end : 0,
-  }));
-  const runs: readonly ITimingRun[] = stretches.map((stretch: ITimingStretch, at: number): ITimingRun => {
-    const run: IAutoMovieStagingResult<ITimingRun, ITimingRun | null> = timeStretch(props, tracks, stretch, at === stretches.length - 1);
-    if (!run.success) tell(run.errors);
-    return run.value ?? looseRun(tracks, stretch);
-  });
+  const pauses: readonly AutoMovieKinematicsPathTiming.IRest[] = keyed
+    ? []
+    : rests;
+  const cuts: number[] = [
+    0,
+    ...pauses.map(({ at }): number => at).filter((at: number): boolean => at > 0 && at < 1),
+    1,
+  ];
+  const stretches: ITimingStretch[] = cuts.slice(1).map(
+    (to: number, at: number): ITimingStretch => ({
+      from: cuts[at],
+      to,
+      start: at === 0 ? start : 0,
+      end: at === cuts.length - 2 ? end : 0,
+    }),
+  );
+  const runs: readonly ITimingRun[] = stretches.map(
+    (stretch: ITimingStretch, at: number): ITimingRun => {
+      const run: IAutoMovieStagingResult<ITimingRun, ITimingRun | null> = timeStretch(
+        props,
+        tracks,
+        stretch,
+        at === stretches.length - 1,
+      );
+      if (!run.success) tell(run.errors);
+      return run.value ?? looseRun(tracks, stretch);
+    },
+  );
 
-  const waits: number = pauses.reduce((sum: number, { seconds }): number => sum + seconds, 0);
+  const waits: number = pauses.reduce(
+    (sum: number, { seconds }): number => sum + seconds,
+    0,
+  );
   // Behind the last mark a keyed way takes any time, when no limit says otherwise.
   const loose: boolean = runs.some(({ free }: ITimingRun): boolean => free === 0) ||
-    (keyed && tracks.length === 0 && !marks.some(({ at }): boolean => at >= 1 - PLACE_ROUNDING));
+    (keyed &&
+      tracks.length === 0 &&
+      !marks.some(({ at }): boolean => at >= 1 - PLACE_ROUNDING));
   if (duration === null && loose) {
     if (told.length === 0)
       tell(refusePath({
@@ -106,19 +156,32 @@ export function timePath(
     return { success: false, value: null, errors: told };
   }
   const sumOf = (secondsOf: (run: ITimingRun) => number): number =>
-    runs.reduce((sum: number, run: ITimingRun): number => sum + secondsOf(run), waits);
+    runs.reduce(
+      (sum: number, run: ITimingRun): number => sum + secondsOf(run),
+      waits,
+    );
   const least: number = sumOf((run: ITimingRun): number => run.least);
-  const most: number | null = runs.some((run: ITimingRun): boolean => run.most === null) ? null : sumOf((run: ITimingRun): number => run.most ?? 0);
-  const asked: number = duration ?? sumOf((run: ITimingRun): number => run.free);
-  const lengths: readonly number[] = stretches.map(({ from, to }: ITimingStretch): number => to - from);
+  const most: number | null = runs.some(
+    (run: ITimingRun): boolean => run.most === null,
+  )
+    ? null
+    : sumOf((run: ITimingRun): number => run.most ?? 0);
+  const asked: number = duration ??
+    sumOf((run: ITimingRun): number => run.free);
+  const lengths: readonly number[] = stretches.map(
+    ({ from, to }: ITimingStretch): number => to - from,
+  );
 
   const short: boolean = asked < least - tolerance || asked <= waits;
   const long: boolean = most !== null && asked > most + tolerance;
   if (short) {
     const proven: number = sumOf((run: ITimingRun): number => run.proven);
     const seconds: number = Number(least.toPrecision(6));
-    const tight: ITimingRun["tight"] = runs.find((run: ITimingRun): boolean => run.tight !== null)?.tight ?? null;
-    const under: string = tight === null ? "" : ` under ${sayLimit(along, tight.track, tight.by)}`;
+    const tight: ITimingRun["tight"] = runs.find((run: ITimingRun): boolean => run.tight !== null)?.tight ??
+      null;
+    const under: string = tight === null
+      ? ""
+      : ` under ${sayLimit(along, tight.track, tight.by)}`;
     tell(refusePath({
       kind: asked < proven || asked <= waits ? "missed" : "undecided",
       value: asked,
@@ -134,7 +197,9 @@ export function timePath(
   // What is too long belongs to the first stretch. The others have their greatest time.
   if (long) {
     const [first]: readonly ITimingRun[] = runs;
-    const refused: IAutoMovieStagingResult<never> = first.refuse(asked - (most ?? 0) + (first.most ?? 0));
+    const refused: IAutoMovieStagingResult<never> = first.refuse(
+      asked - (most ?? 0) + (first.most ?? 0),
+    );
     if (!refused.success) tell(refused.errors);
   }
 
@@ -142,19 +207,44 @@ export function timePath(
   const { parts, kept }: ReturnType<typeof shortenRuns> = short
     ? shortenRuns(runs, lengths, waits, asked)
     : {
-      parts: duration === null || fastest
-        ? runs.map((run: ITimingRun): number => (duration === null ? run.free : run.least))
-        : shareDuration(runs, lengths, (long ? asked : Math.min(most ?? Infinity, asked)) - waits),
-      kept: 1,
-    };
+        parts: duration === null || fastest
+          ? runs.map((run: ITimingRun): number => (duration === null
+              ? run.free
+              : run.least))
+          : shareDuration(
+              runs,
+              lengths,
+              (long ? asked : Math.min(most ?? Infinity, asked)) - waits,
+            ),
+        kept: 1,
+      };
   if (long) parts[0] += asked - (most ?? 0);
-  const drawn: readonly ITimingPieces[] = runs.map((run: ITimingRun, at: number): ITimingPieces => {
-    const pieces: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = run.draw(parts[at]);
-    if (pieces.success) return pieces.value;
-    tell(pieces.errors);
-    return pieces.value ?? loosePieces(tracks, stretches[at], parts[at]);
-  });
-  const stands: readonly AutoMovieKinematicsPathTiming.IRest[] = pauses.map(({ at, seconds }): AutoMovieKinematicsPathTiming.IRest => ({ at, seconds: kept * seconds }));
-  const value: AutoMovieKinematicsPathTiming.ITiming = joinTiming(drawn, stands, fastest ? null : least, most);
-  return told.length === 0 ? { success: true, value } : { success: false, value, errors: told };
+  const drawn: readonly ITimingPieces[] = runs.map(
+    (run: ITimingRun, at: number): ITimingPieces => {
+      const pieces: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = run.draw(
+        parts[at],
+      );
+      if (pieces.success) return pieces.value;
+      tell(pieces.errors);
+      return pieces.value ?? loosePieces(tracks, stretches[at], parts[at]);
+    },
+  );
+  const stands: readonly AutoMovieKinematicsPathTiming.IRest[] = pauses.map(
+    ({ at, seconds }): AutoMovieKinematicsPathTiming.IRest => ({
+      at,
+      seconds: kept * seconds,
+    }),
+  );
+  const value: AutoMovieKinematicsPathTiming.ITiming = joinTiming(
+    drawn,
+    stands,
+    fastest ? null : least,
+    most,
+  );
+  return told.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors: told };
 }
+
+/** Turn at one place that is no corner when none is stated, radians: the tolerance of an angle past its range. */
+const LEAST_CORNER = 0.001;

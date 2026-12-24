@@ -1,4 +1,7 @@
-import type { IAutoMovieExportOutcome, IAutoMovieExportTimeline } from "../export";
+import type {
+  IAutoMovieExportOutcome,
+  IAutoMovieExportTimeline,
+} from "../export";
 
 /** Only an accepted transfer may publish. Sampled maxima remain distinct from bounds. */
 export interface IAutoMovieFilmDeliveryReceipt {

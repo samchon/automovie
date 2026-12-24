@@ -1,9 +1,8 @@
-import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
-import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
-
-import { present } from "./present";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
+import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
+import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
+import { present } from "./present";
 
 const bounds = AutoMovieGeometryLoftSectionConnectOperations.bounds;
 const available = AutoMovieGeometryLoftSectionSourceOperations.regular;

@@ -11,18 +11,12 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { touching } from "../contact-surfaces/touching";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { KAYAK_BUILD } from "./KAYAK_BUILD";
 import { declareHullWall } from "./declareHullWall";
 import { drawKayak } from "./drawKayak";
-
-type Affordance = AutoMovieArchetypeKayak.Affordance;
-type Dimension = AutoMovieArchetypeKayak.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 /** A sit-inside kayak with an open cockpit and footbraces that slide on rails. */
 export function createKayakArchetype(
@@ -37,7 +31,10 @@ export function createKayakArchetype(
   const bottom: Expr = scaled(-1, own("draft"));
   const rim: Expr = difference(own("depth"), own("draft"));
   const end = (share: number): Expr => scaled(0.5 * share, own("length"));
-  const middle = (share: number): Expr => scaled(0.5 * share, own("cockpitLength"));
+  const middle = (share: number): Expr => scaled(
+    0.5 * share,
+    own("cockpitLength"),
+  );
   const opening: Expr = scaled(0.5, own("cockpitWidth"));
   // Station, half-width, keel and the cockpit's half-width there.
   const stations: readonly (readonly [Expr, Expr, Expr, Expr])[] = [
@@ -204,7 +201,9 @@ export function createKayakArchetype(
     ],
     connections: boxes.connections,
     joints: sides.map(
-      ([side]): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
+      (
+        [side],
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
         id: `${side}FootSlide`,
         kind: "slider",
         at: {
@@ -258,3 +257,9 @@ export function createKayakArchetype(
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }
+type Affordance = AutoMovieArchetypeKayak.Affordance;
+type Dimension = AutoMovieArchetypeKayak.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;

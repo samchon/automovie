@@ -17,15 +17,32 @@ export function bindGroup(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   movement: Context.IData<IAutoMovieMotionMovementGroup>,
-  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
+  readPerformance?: (
+    demand?: IAutoMoviePerformanceReader.IRequest,
+  ) => IAutoMoviePerformanceReader | undefined,
 ): IAutoMovieMotionMovementOutput {
   const { spacing } = movement;
-  if (spacing.type === "avoiding") return bindCrowd(request, occurrence, spacing, readPerformance);
+  if (spacing.type === "avoiding")
+    return bindCrowd(request, occurrence, spacing, readPerformance);
   if (spacing.type === "driven") return bindStreet(occurrence, spacing);
   if (spacing.type === "steered")
     return bindFlock(occurrence, spacing, (course, start, end) =>
       bindMovement(request, occurrence, { type: "entity", course, start, end }));
-  return { type: "movement", occurrence, value: { success: false, value: null,
-    errors: [movementFinding(occurrence, "spacing", spacing.type,
-      "This group needs a performer schedule or a coupled train binding.", "service")] } };
+  return {
+    type: "movement",
+    occurrence,
+    value: {
+      success: false,
+      value: null,
+      errors: [
+        movementFinding(
+          occurrence,
+          "spacing",
+          spacing.type,
+          "This group needs a performer schedule or a coupled train binding.",
+          "service",
+        ),
+      ],
+    },
+  };
 }

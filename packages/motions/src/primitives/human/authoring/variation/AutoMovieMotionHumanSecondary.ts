@@ -6,7 +6,6 @@ import type {
   IAutoMovieMotionHumanPulses,
 } from "@automovie/interface";
 
-
 /**
  * Declares motion that follows from what the body already does: a limp limb
  * that swings after its driver, breathing, and shown affect.

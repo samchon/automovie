@@ -1,7 +1,6 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanBrace,
   IAutoMovieMotionHumanCrabWalk,
@@ -35,6 +34,7 @@ import type {
   IAutoMovieMotionHumanPartSwing,
   IAutoMovieMotionHumanPartTravel,
   IAutoMovieMotionHumanPartTumble,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanRopeTraverseRope,
   IAutoMovieMotionHumanSit,
   IAutoMovieMotionHumanTimedOperation,
@@ -170,7 +170,11 @@ export namespace AutoMovieMotionHumanBase {
    *   and the body, and this angle goes.
    */
   export const SEAT_LEAN = {
-    pitch: 35, roll: 0, yaw: 0, lift: 0, joints: {},
+    pitch: 35,
+    roll: 0,
+    yaw: 0,
+    lift: 0,
+    joints: {},
   } as const satisfies IAutoMovieMotionHumanBase.ISupportKey<string>["posture"];
 
   /**
@@ -186,7 +190,9 @@ export namespace AutoMovieMotionHumanBase {
   ): IAutoMovieMotionHumanPartSupport<Instant> {
     const { seat, times, cross, posture, footrests, lean = SEAT_LEAN } = props;
     const contacts: IAutoMovieMotionHumanBase.ISupportContact<Instant>[] = [
-      ...(["right", "left"] as const).map((side): IAutoMovieMotionHumanBase.ISupportContact<Instant> => ({
+      ...(["right", "left"] as const).map((
+        side,
+      ): IAutoMovieMotionHumanBase.ISupportContact<Instant> => ({
         effector: { type: "foot", side },
         ...(footrests !== undefined
           ? { end: footrests[side].leave }
@@ -234,7 +240,10 @@ export namespace AutoMovieMotionHumanBase {
       Pick<ISeating<Instant>, "lean" | "posture">,
   ): IAutoMovieMotionHumanPartSupport<Instant> {
     const { partner, ...seating } = props;
-    return sitDown({ ...seating, seat: { type: "place", name: "lap", entity: partner } });
+    return sitDown({
+      ...seating,
+      seat: { type: "place", name: "lap", entity: partner },
+    });
   }
 
   /** Time the forward pitch, first seat contact, settling and optional leg crossing. */
@@ -344,8 +353,15 @@ export namespace AutoMovieMotionHumanBase {
       trail: AutoMovieHumanSide,
     ): IAutoMovieMotionHumanPartSupport<"leadIn" | "seated" | "swung"> {
       const contacts: IAutoMovieMotionHumanBase.ISupportContact<"leadIn" | "seated" | "swung">[] = [
-        { effector: { type: "foot", side: lead }, end: props.first === "foot" ? "leadIn" : "seated" },
-        { effector: { type: "foot", side: trail, point: "ball" }, end: "seated", kind: "pivot" },
+        {
+          effector: { type: "foot", side: lead },
+          end: props.first === "foot" ? "leadIn" : "seated",
+        },
+        {
+          effector: { type: "foot", side: trail, point: "ball" },
+          end: "seated",
+          kind: "pivot",
+        },
         {
           effector: { type: "pelvis" },
           start: "seated",
@@ -353,7 +369,11 @@ export namespace AutoMovieMotionHumanBase {
             type: "seat",
             seat: props.seat,
             contacts: [
-              { type: "footrest", side: lead, start: props.first === "foot" ? "seated" : "swung" },
+              {
+                type: "footrest",
+                side: lead,
+                start: props.first === "foot" ? "seated" : "swung",
+              },
               { type: "footrest", side: trail, start: "swung" },
               { type: "handhold", side: lead, start: "seated" },
             ],
@@ -394,8 +414,9 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /** Instants for a two-knee descent and its optional rise. */
-  export interface IKneelBothAt<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanBase.IKneelDownAt<Instant>, "second" | "back"> {
+  export interface IKneelBothAt<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanBase.IKneelDownAt<Instant>, "second" | "back"> {
     readonly second: Instant;
     readonly back?: Omit<IAutoMovieMotionHumanBase.IKneelBackAt<Instant>, "second"> & {
       readonly second: Instant;
@@ -483,7 +504,12 @@ export namespace AutoMovieMotionHumanBase {
     if (back !== undefined) keys.push({ time: back.end, posture: "entered" });
     return {
       type: "support",
-      props: { contacts, keys, selfContacts, ends: back === undefined ? "kneeling" : "standing" },
+      props: {
+        contacts,
+        keys,
+        selfContacts,
+        ends: back === undefined ? "kneeling" : "standing",
+      },
     };
   }
 
@@ -512,7 +538,9 @@ export namespace AutoMovieMotionHumanBase {
   > {
     const both: boolean = props.kind !== "one";
     const { step, lower, settle, manner, hands } = props;
-    const until: KneelingInstant | "start" | "end" = props.rise ? "kneeOff" : "end";
+    const until: KneelingInstant | "start" | "end" = props.rise
+      ? "kneeOff"
+      : "end";
     const phases: IAutoMovieMotionHumanPhases.IPhase<KneelingInstant>[] = [
       { name: "stepBack", length: step },
       { name: "lowering", length: lower, event: false },
@@ -537,7 +565,10 @@ export namespace AutoMovieMotionHumanBase {
             ...common,
             knees: "one",
             times: {
-              start: "stepBack", stepped: "lowering", contact: "kneeContact", settled: "settled",
+              start: "stepBack",
+              stepped: "lowering",
+              contact: "kneeContact",
+              settled: "settled",
               ...(props.rise ? { back: { start: "kneeOff", step: "stepForward", end: "end" } } : {}),
             },
           })
@@ -545,7 +576,11 @@ export namespace AutoMovieMotionHumanBase {
             ...common,
             knees: props.kind,
             times: {
-              start: "stepBack", stepped: "lowering", contact: "kneeContact", second: "secondKnee", settled: "settled",
+              start: "stepBack",
+              stepped: "lowering",
+              contact: "kneeContact",
+              second: "secondKnee",
+              settled: "settled",
               ...(props.rise ? { back: { second: "kneeOff", start: "frontUp", step: "stepForward", end: "end" } } : {}),
             },
           });
@@ -938,7 +973,11 @@ export namespace AutoMovieMotionHumanBase {
           },
           {
             name: "settled",
-            length: { type: "paced", amount: gait.count, pace: { amount: 1, seconds: cycle } },
+            length: {
+              type: "paced",
+              amount: gait.count,
+              pace: { amount: 1, seconds: cycle },
+            },
           },
         ],
       },
@@ -947,8 +986,9 @@ export namespace AutoMovieMotionHumanBase {
   }
 
   /** One change of bearing and the posture sought at that instant. */
-  export interface IRiseStage<Instant extends string>
-    extends IAutoMovieMotionHumanBase.IRiseStage<Instant> {
+  export interface IRiseStage<
+    Instant extends string,
+  > extends IAutoMovieMotionHumanBase.IRiseStage<Instant> {
     posture: IAutoMovieMotionHumanBase.ISupportKey<Instant>["posture"];
 
     /**
@@ -983,31 +1023,33 @@ export namespace AutoMovieMotionHumanBase {
     ];
     const bearings: Record<IAutoMovieMotionHumanBase.RiseStage,
       readonly IAutoMovieMotionHumanBase.ISupportEffector[]> = {
-      sit: [{ type: "pelvis" }, ...feet, ...hands],
-      squat: feet,
-      prone: [{ type: "chest" }],
-      palmsDown: [{ type: "chest" }, ...hands],
-      quadruped: [
-        ...hands,
-        { type: "knee", side: lead },
-        { type: "knee", side: trail },
-        { type: "foot", side: lead, point: "toe" },
-        { type: "foot", side: trail, point: "toe" },
-      ],
-      halfKneel: [
-        { type: "knee", side: trail },
-        { type: "foot", side: trail, point: "toe" },
-        { type: "foot", side: lead },
-      ],
-      stood: feet,
-    };
+        sit: [{ type: "pelvis" }, ...feet, ...hands],
+        squat: feet,
+        prone: [{ type: "chest" }],
+        palmsDown: [{ type: "chest" }, ...hands],
+        quadruped: [
+          ...hands,
+          { type: "knee", side: lead },
+          { type: "knee", side: trail },
+          { type: "foot", side: lead, point: "toe" },
+          { type: "foot", side: trail, point: "toe" },
+        ],
+        halfKneel: [
+          { type: "knee", side: trail },
+          { type: "foot", side: trail, point: "toe" },
+          { type: "foot", side: lead },
+        ],
+        stood: feet,
+      };
     return {
       type: "support",
       props: {
-        stances: route.map(({ stage, time, bearing = bearings[stage] }: IRiseStage<Instant>) => ({
-          time,
-          contacts: bearing.map((effector) => ({ effector })),
-        })),
+        stances: route.map(
+          ({ stage, time, bearing = bearings[stage] }: IRiseStage<Instant>) => ({
+            time,
+            contacts: bearing.map((effector) => ({ effector })),
+          }),
+        ),
         keys: [
           { time: props.start, posture: "entered" },
           ...route.map(({ time, posture }: IRiseStage<Instant>) => ({ time, posture })),

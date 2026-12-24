@@ -1,6 +1,6 @@
-import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import type { IAutoMovieMark } from "@automovie/interface";
 import * as THREE from "three";
+import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 
 /**
  * One anchor's built marks: the marks, their vertex buffers and the objects

@@ -4,7 +4,6 @@ import type {
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
-
 /** Transform endpoint inputs to log and logit controls by the chain rule. */
 export function transform(
   inputs: IAutoMovieLoftViewRead.IJets,

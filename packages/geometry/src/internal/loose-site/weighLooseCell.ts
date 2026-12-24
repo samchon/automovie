@@ -5,17 +5,35 @@ import type { ILooseShape } from "./ILooseShape";
  * The weights of the corners of a cell whose mean at rest is nearest to a place, or `null`
  * for a cell without an extent. A weight below 0 says that the place lies outside.
  */
-export function weighLooseCell({ rest }: ILooseShape, corners: readonly number[], place: readonly number[]): readonly number[] | null {
-  const at = (corner: number, axis: number): number => rest[3 * corners[corner]! + axis]!;
-  const edges: readonly (readonly number[])[] = corners.slice(1).map((_, edge) => [0, 1, 2].map((axis) => at(edge + 1, axis) - at(0, axis)));
-  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
+export function weighLooseCell(
+  { rest }: ILooseShape,
+  corners: readonly number[],
+  place: readonly number[],
+): readonly number[] | null {
+  const at = (corner: number, axis: number): number => rest[3 * corners[corner]! +
+    axis]!;
+  const edges: readonly (readonly number[])[] = corners.slice(1).map(
+    (_, edge) => [0, 1, 2].map((axis) => at(edge + 1, axis) - at(0, axis)),
+  );
+  const dot = (a: readonly number[], b: readonly number[]): number => a[0]! * b[0]! +
+    a[1]! * b[1]! +
+    a[2]! * b[2]!;
   const way: readonly number[] = place.map((one, axis) => one - at(0, axis));
   // Edges of length 1 keep the system alike for cells of every size.
-  const lengths: readonly number[] = edges.map((edge) => Math.sqrt(dot(edge, edge)));
+  const lengths: readonly number[] = edges.map((edge) =>
+    Math.sqrt(dot(edge, edge)),
+  );
   if (lengths.includes(0)) return null;
-  const units: readonly (readonly number[])[] = edges.map((edge, index) => edge.map((one) => one / lengths[index]!));
-  const shares: readonly number[] | null = solveDenseSystem(units.map((row) => units.map((column) => dot(row, column))), units.map((unit) => dot(unit, way)));
+  const units: readonly (readonly number[])[] = edges.map((edge, index) =>
+    edge.map((one) => one / lengths[index]!),
+  );
+  const shares: readonly number[] | null = solveDenseSystem(
+    units.map((row) => units.map((column) => dot(row, column))),
+    units.map((unit) => dot(unit, way)),
+  );
   if (!shares) return null;
-  const weights: readonly number[] = shares.map((share, index) => share / lengths[index]!);
+  const weights: readonly number[] = shares.map(
+    (share, index) => share / lengths[index]!,
+  );
   return [1 - weights.reduce((sum, one) => sum + one, 0), ...weights];
 }

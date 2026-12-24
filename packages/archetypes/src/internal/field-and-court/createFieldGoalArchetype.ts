@@ -1,7 +1,7 @@
-import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
+import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 import { FIELD_GOAL_FRAMES } from "./FIELD_GOAL_FRAMES";
 import { declareFieldGoal } from "./declareFieldGoal";
 import { drawGoal } from "./drawGoal";

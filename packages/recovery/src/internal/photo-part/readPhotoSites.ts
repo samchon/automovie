@@ -15,7 +15,8 @@ export function readPhotoSites(
       x += (point?.x ?? NaN) / indices.length;
       y += (point?.y ?? NaN) / indices.length;
     }
-    if (indices.length > 0 && Number.isFinite(x) && Number.isFinite(y)) places.set(name, { x, y });
+    if (indices.length > 0 && Number.isFinite(x) && Number.isFinite(y))
+      places.set(name, { x, y });
   }
   return places;
 }

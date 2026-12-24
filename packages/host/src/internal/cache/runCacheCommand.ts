@@ -40,7 +40,9 @@ export async function runCacheCommand(
       lines.push(`Kept ${trim.inUse.length} archives that are in use.`);
   }
 
-  const { archives, leftovers }: IPageArchiveStore = await listPageArchives(root);
+  const { archives, leftovers }: IPageArchiveStore = await listPageArchives(
+    root,
+  );
   const held: ReadonlySet<string> = await readHeldPageArchives(root);
   let total: number = 0;
   for (const { file, producer, version, bytes, usedAt } of archives) {

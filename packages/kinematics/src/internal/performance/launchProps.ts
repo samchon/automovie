@@ -14,7 +14,7 @@ export function launchProps(
   type Row = { source: NonNullable<ReturnType<typeof read>>; prop?: IPerformanceSnapshot["props"][number] };
   const rows = new Map<string, Row[]>();
   const order: Row[] = [];
-  for (let i = 0; ; i++) {
+  for (let i = 0;; i++) {
     const row = read(i);
     if (!row) break;
     if (row.holder !== undefined && actors.has(row.holder)) names.add(row.id);
@@ -31,7 +31,8 @@ export function launchProps(
     row.prop = prop;
     if (prop.mounted) names.add(prop.mounted.prop);
     if (prop.mate?.type === "socket") names.add(prop.mate.carrier);
-    if (prop.soft?.type === "textile" && prop.soft.staff !== undefined) names.add(prop.soft.staff);
+    if (prop.soft?.type === "textile" && prop.soft.staff !== undefined)
+      names.add(prop.soft.staff);
     if (prop.soft?.type === "cord") names.add(prop.soft.owner);
   }
   return order.flatMap((row) => row.prop ?? []);

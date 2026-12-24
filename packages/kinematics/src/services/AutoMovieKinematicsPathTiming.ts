@@ -183,7 +183,9 @@ export namespace AutoMovieKinematicsPathTiming {
    * before the moments are solved, and is timed again for the duration that it
    * was given. The cost grows with the pieces of the curves.
    */
-  export function time(props: IProps): IAutoMovieStagingResult<ITiming, ITiming | null> {
+  export function time(
+    props: IProps,
+  ): IAutoMovieStagingResult<ITiming, ITiming | null> {
     return timePath(props);
   }
 

@@ -8,7 +8,8 @@ export function prepareWindowSampleTimes(
   end: number,
   sampleRate: number,
 ): number[] {
-  if (![start, end, sampleRate].every(Number.isFinite) || sampleRate <= 0) throw new RangeError("Expected finite bounds and a positive sample rate.");
+  if (![start, end, sampleRate].every(Number.isFinite) || sampleRate <= 0)
+    throw new RangeError("Expected finite bounds and a positive sample rate.");
   if (start === end) return [start];
   // An ordered window and a positive rate define the grid's domain.
   if (start > end)

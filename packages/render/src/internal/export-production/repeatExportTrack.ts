@@ -39,7 +39,11 @@ export function repeatExportTrack(props: {
   );
   const ends: number[] = [0, ...inner, duration];
   let held: number[] | undefined;
-  for (let cycle: number = Math.floor(start / duration); cycle * duration <= end; ++cycle) {
+  for (
+    let cycle: number = Math.floor(start / duration);
+    cycle * duration <= end;
+    ++cycle
+  ) {
     const back: boolean = loop === "mirror" && cycle % 2 === 1;
     const places: number[] = back ? ends.slice().reverse() : ends;
     // The last place of a cycle is the first of the next.
@@ -51,7 +55,8 @@ export function repeatExportTrack(props: {
       const at: number[] = read(step && back ? places[i + 1]! : place);
       const before: number[] =
         held ?? (i > 0 || loop === "mirror" || step ? at : read(duration));
-      held = step ? at : i === places.length - 2 && loop === "repeat" ? read(duration) : undefined;
+      held =
+        step ? at : i === places.length - 2 && loop === "repeat" ? read(duration) : undefined;
       if (second < start || second > end) continue;
       const time: number = props.instant(second);
       if (sameState(track, before, at)) {
@@ -62,7 +67,10 @@ export function repeatExportTrack(props: {
       } else if (time === 0) {
         if (!append(time, { before: at, at })) return null;
       } else {
-        const upper: number = Math.min(props.instant(end), neighbourFloat32(time, "up"));
+        const upper: number = Math.min(
+          props.instant(end),
+          neighbourFloat32(time, "up"),
+        );
         const lower: number = neighbourFloat32(upper, "below");
         if (
           !append(lower, { before, at: before }) ||

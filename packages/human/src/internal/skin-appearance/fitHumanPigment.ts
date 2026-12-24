@@ -18,20 +18,33 @@ export function fitHumanPigment(
   eumelaninShare: number,
   surface: number,
 ): IHumanPigmentFit {
-  let best: IHumanPigmentFit = { melanin: 0, haemoglobin: LEAST, residual: Infinity };
+  let best: IHumanPigmentFit = {
+    melanin: 0,
+    haemoglobin: LEAST,
+    residual: Infinity,
+  };
   let centre: readonly [number, number] = [0.5, 0.5];
-  for (let round: number = 0, reach: number = 0.5; round < ROUNDS; ++round, reach /= 2) {
+  for (
+    let round: number = 0, reach: number = 0.5;
+    round < ROUNDS;
+    ++round, reach /= 2
+  ) {
     const around: readonly [number, number] = centre;
     for (let i: number = -3; i <= 3; ++i)
       for (let j: number = -3; j <= 3; ++j) {
         const u: number = clip(around[0] + (reach * i) / 3);
         const v: number = clip(around[1] + (reach * j) / 3);
         const melanin: number = MOST_MELANIN * u * u;
-        const haemoglobin: number = LEAST * Math.exp(v * Math.log(MOST / LEAST));
+        const haemoglobin: number = LEAST *
+          Math.exp(v * Math.log(MOST / LEAST));
         const { rgb }: ReturnType<typeof humanSkinReflectance> =
           humanSkinReflectance(melanin, eumelaninShare, haemoglobin);
         const [l, a, b]: [number, number, number] =
-          measureHumanSkinLab([rgb[0] + surface, rgb[1] + surface, rgb[2] + surface]);
+          measureHumanSkinLab([
+            rgb[0] + surface,
+            rgb[1] + surface,
+            rgb[2] + surface,
+          ]);
         const residual: number = Math.hypot(l - lab[0], a - lab[1], b - lab[2]);
         if (residual < best.residual) {
           best = { melanin, haemoglobin, residual };

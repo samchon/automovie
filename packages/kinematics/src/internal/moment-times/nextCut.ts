@@ -11,7 +11,12 @@ export function nextCut(
   let first: number | null = null;
   for (const { moment } of cuts) {
     if (Number.isNaN(seconds[moment])) continue;
-    if (first === null || seconds[moment] < seconds[first] || (seconds[moment] === seconds[first] && moment < first))
+    if (
+      first === null ||
+      seconds[moment] < seconds[first] ||
+      (seconds[moment] === seconds[first] &&
+      moment < first)
+    )
       first = moment;
   }
   return first;

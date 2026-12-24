@@ -16,7 +16,10 @@ const NONE: ILevelPolynomials = { x: [0], y: [0], z: [0] };
  * `H'` of the inner momentum less all moments. Along the level direction `l` the part of
  * a moment `M` that counts is that about `l x y`, which is `M_z` for x and `-M_x` for z.
  */
-export function sumMassForces({ phases, turn, set }: ILevelGroup, span: IMassSpan): IMassForces {
+export function sumMassForces(
+  { phases, turn, set }: ILevelGroup,
+  span: IMassSpan,
+): IMassForces {
   const { applied, inner } = phases[span.phase]!.source;
   let all: ILevelPolynomials = NONE;
   let away: ILevelPolynomials = NONE;
@@ -39,7 +42,8 @@ export function sumMassForces({ phases, turn, set }: ILevelGroup, span: IMassSpa
   }
   if (inner) {
     const kept: ILevelPolynomials = cutLevelCurve(inner, span, turn);
-    about = { x: add(about.x, derivePolynomial(kept.z)), z: add(about.z, derivePolynomial(kept.x), -1) };
+    about =
+      { x: add(about.x, derivePolynomial(kept.z)), z: add(about.z, derivePolynomial(kept.x), -1) };
   }
   return { all, away, about };
 }

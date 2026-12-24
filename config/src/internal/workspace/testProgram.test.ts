@@ -22,7 +22,9 @@ test("the test program type-checks every entry that a package publishes", (): vo
     .flatMap((home: string): string[] =>
       workspaceEntries(home).filter((entry: string): boolean => entry.startsWith(home + path.sep)))
     .map((entry: string): string => path.relative(folder, entry).replaceAll("\\", "/"))
-    .filter((entry: string): boolean => !include.some((pattern: string): boolean => minimatch(entry, pattern)));
+    .filter((entry: string): boolean => !include.some((
+      pattern: string,
+    ): boolean => minimatch(entry, pattern)));
   assert.ok(published.length > 0);
   assert.deepEqual(missing, []);
 });

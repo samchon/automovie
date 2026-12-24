@@ -23,10 +23,22 @@ export function placeLink(props: {
   readonly link: number;
 }): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
   if (props.body === -1) return { success: true, value: ORIGIN };
-  const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
-    ...props,
-    frames: [{ type: "fixed", body: props.body, link: props.link, site: -1, transform: ORIGIN }],
-    relations: [],
-  });
-  return placed.success ? { success: true, value: placed.value[0]!.at } : placed;
+  const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
+    {
+      ...props,
+      frames: [
+        {
+          type: "fixed",
+          body: props.body,
+          link: props.link,
+          site: -1,
+          transform: ORIGIN,
+        },
+      ],
+      relations: [],
+    },
+  );
+  return placed.success
+    ? { success: true, value: placed.value[0]!.at }
+    : placed;
 }

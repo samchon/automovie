@@ -29,7 +29,11 @@ export function createCheckoutCounterArchetype(
   const baggingReach = { dimension: "baggingReach" } as const;
   const baggingRadius = { dimension: "baggingRadius" } as const;
   const halfLength = { operator: "/", left: length, right: 2 } as const;
-  const halfWire = { operator: "/", left: { dimension: "wireDiameter" }, right: 2 } as const;
+  const halfWire = {
+    operator: "/",
+    left: { dimension: "wireDiameter" },
+    right: 2,
+  } as const;
   const beltRadius = { operator: "/", left: beltThickness, right: 2 } as const;
   const beltRun = {
     operator: "-",
@@ -37,7 +41,11 @@ export function createCheckoutCounterArchetype(
     right: beltRadius,
   } as const;
   const plateTop = { operator: "-", left: height, right: inlayProud } as const;
-  const plateBottom = { operator: "-", left: plateTop, right: topThickness } as const;
+  const plateBottom = {
+    operator: "-",
+    left: plateTop,
+    right: topThickness,
+  } as const;
   const hookY = {
     operator: "-",
     left: { operator: "-", left: plateBottom, right: baggingRadius },

@@ -12,9 +12,6 @@ import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFEREN
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareStackedCards } from "./declareStackedCards";
 
-type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-
 /**
  * A player's few cards, closed in one stack with their backs up.
  *
@@ -127,3 +124,6 @@ export function createCardHand(
     physics: { mass: { dimension: "mass" }, material: "paper" },
   };
 }
+type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
+
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;

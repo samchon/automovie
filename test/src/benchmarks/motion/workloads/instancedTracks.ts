@@ -28,7 +28,9 @@ interface ISource extends loadCast.ISource {
 }
 
 const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/workloads/instancedTracks.ts", line: 1, column: 1,
+  file: "test/src/benchmarks/motion/workloads/instancedTracks.ts",
+  line: 1,
+  column: 1,
 };
 const FPS = 60;
 
@@ -42,7 +44,11 @@ const DRAWN = 1e-4;
 const COHORTS: Readonly<Record<string, readonly { readonly body: string; readonly level: Level }[]>> = {
   uniform: [{ body: "man", level: "full" }],
   reduced: [{ body: "man", level: "body" }],
-  mixed: [{ body: "man", level: "full" }, { body: "woman", level: "body" }, { body: "man", level: "distant" }],
+  mixed: [
+    { body: "man", level: "full" },
+    { body: "woman", level: "body" },
+    { body: "man", level: "distant" },
+  ],
 };
 
 /**
@@ -68,7 +74,10 @@ export const instancedTracks: IMotionWorkload<ISource> = {
       ).crowdBodies(),
     };
   },
-  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    source: ISource,
+    { input, seed, report }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const polygon: Partial<typeof Render.AutoMovieRenderHumanPolygon> = source.render.AutoMovieRenderHumanPolygon;
     const { build, buildInstancedTracks, evaluateTrackPose, filterTrackBones } = polygon;
     if (build === undefined || buildInstancedTracks === undefined || evaluateTrackPose === undefined ||
@@ -80,7 +89,10 @@ export const instancedTracks: IMotionWorkload<ISource> = {
     const { AutoMovieMotionHumanChain, AutoMovieMotionHumanGait } = source.motions;
     const member = (index: number): typeof cohort[number] => cohort[index % cohort.length]!;
     // Each walks 1.25 m, in rows of 20.
-    const performers = Array.from({ length: Number(input.count) }, (_: unknown, index: number): IAutoMovieMotionPerformance.IPerformer => {
+    const performers = Array.from({ length: Number(input.count) }, (
+      _: unknown,
+      index: number,
+    ): IAutoMovieMotionPerformance.IPerformer => {
       const id: string = `person-${index}`;
       const position = { x: 1.5 * (index % 20), y: 0, z: 4 * Math.floor(index / 20) };
       return {
@@ -93,14 +105,18 @@ export const instancedTracks: IMotionWorkload<ISource> = {
       };
     });
     const declaration: IAutoMovieMotionPerformance = { type: "performance", id: "cast", location: LOCATION, performers };
-    const { reader, binds } = withCompiler(source.compiler, (compiler: AutoMovieCompiler) => {
+    const { reader, binds } = withCompiler(source.compiler, (
+      compiler: AutoMovieCompiler,
+    ) => {
       const prepared = compiler.motion.author.prepare(
         declaration, { polygon: performers.map(({ id }) => id) },
       );
       if (!prepared.success) throw new Error(JSON.stringify(prepared.errors));
       return {
         reader: prepared.value,
-        binds: new Map([...new Set(cohort.map(({ body }) => body))].map((body: string) => {
+        binds: new Map([...new Set(cohort.map(({ body }) => body))].map((
+          body: string,
+        ) => {
           const bind = compiler.model.product(source.bodies[body]!, { type: "polygonBind" });
           if (!bind.success) throw new Error(JSON.stringify(bind.errors));
           return [body, bind.value] as const;
@@ -127,7 +143,10 @@ export const instancedTracks: IMotionWorkload<ISource> = {
       };
     });
     const pack = measure((): void => {
-      for (const { rate, frames } of new Map(actors.map(({ track }) => [track.rate, track])).values())
+      for (
+        const { rate, frames } of
+        new Map(actors.map(({ track }) => [track.rate, track])).values()
+      )
         for (let frame: number = 0; frame < frames; ++frame) {
           const read = placements(reader, frame / rate);
           for (const [index, { track }] of actors.entries())
@@ -151,8 +170,13 @@ export const instancedTracks: IMotionWorkload<ISource> = {
       ));
       for (const { track } of actors.slice(0, cohort.length)) {
         const at: number = Math.floor(track.frames / 2);
-        const read = placements(reader, at / track.rate)[actors.findIndex((actor) => actor.track === track)]!;
-        for (const { bone, position, rotation } of evaluateTrackPose(track, at / track.rate).parts) {
+        const read = placements(reader, at / track.rate)[actors.findIndex((
+          actor,
+        ) => actor.track === track)]!;
+        for (
+          const { bone, position, rotation } of
+          evaluateTrackPose(track, at / track.rate).parts
+        ) {
           const { position: p, rotation: q } = read.find((place) => place.bone === bone)!;
           for (const [index, value] of [...position, ...rotation].entries())
             assert.ok(
@@ -201,7 +225,11 @@ function placements(
 }
 
 /** Put one frame into a track. The reader has already placed the performer, so its root stays. */
-function write(track: Actor["track"], frame: number, read: readonly IAutoMovieHumanBonePlacement[]): void {
+function write(
+  track: Actor["track"],
+  frame: number,
+  read: readonly IAutoMovieHumanBonePlacement[],
+): void {
   const places: ReadonlyMap<string, IAutoMovieHumanBonePlacement> =
     new Map(read.map((place) => [place.bone as string, place]));
   const base: number = frame * (track.order.length + 1) * ROW;

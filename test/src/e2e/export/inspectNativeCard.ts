@@ -5,7 +5,9 @@ import type { INativeImport } from "./INativeImport";
 import { damageExportFiles } from "./damageExportFiles";
 
 /** Compare the cut-out card and its material in both readers with the declared values. */
-export async function inspectNativeCard({ files, blender, godot, replace }: INativeImport): Promise<void> {
+export async function inspectNativeCard(
+  { files, blender, godot, replace }: INativeImport,
+): Promise<void> {
   const author: IBlender = await blender();
   const runtime: IGodotScene<IGodotMesh, never> = await godot();
   assert.equal(author.meshes.length, 1);

@@ -1,10 +1,13 @@
-import type { IAutoMovieEnvironmentWalkable, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentWalkable,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
-import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentState } from "./IEnvironmentState";
 
@@ -15,11 +18,15 @@ import type { IEnvironmentState } from "./IEnvironmentState";
 // What keeps two floors apart or a floor out of every group is told, and the rest is grouped.
 export function walkableGroups(
   patches: readonly IEnvironmentState.IPatch[],
-  tell: (fault: EnvironmentFault) => void = (fault) => { throw fault; },
+  tell: (fault: EnvironmentFault) => void = (fault) => {
+  throw fault;
+},
 ) {
   type V = IAutoMovieVector3;
   type Seam = IAutoMovieEnvironmentWalkable.ISeam;
-  const eps = placeWeldDistance(patches.flatMap(({ support }) => support.boundary));
+  const eps = placeWeldDistance(
+    patches.flatMap(({ support }) => support.boundary),
+  );
   const floors = patches.filter((p) => !p.finish).map((patch, index) => {
     const { support } = patch;
     const boundary = [...support.boundary];
@@ -44,12 +51,18 @@ export function walkableGroups(
     return { index, patch, edges, seams, adjacent, overlays, ground, contains, holes };
   });
   type Edge = typeof floors[number]["edges"][number];
-  for (const [i, a] of floors.entries()) for (let j = i + 1; j < floors.length; ++j) {
+  for (const [i, a] of floors.entries()) for (
+    let j = i +
+    1;
+    j < floors.length;
+    ++j
+  ) {
     const b = floors[j]!;
     for (const first of a.edges) for (const second of b.edges) {
       const { p, dx, dz, length } = first;
       const across = (r: V) => (r.z - p.z) * dx - (r.x - p.x) * dz;
-      if (Math.abs(across(second.p)) > eps || Math.abs(across(second.q)) > eps) continue;
+      if (Math.abs(across(second.p)) > eps || Math.abs(across(second.q)) > eps)
+        continue;
       const along = (r: V) => (r.x - p.x) * dx + (r.z - p.z) * dz;
       const u = along(second.p);
       const v = along(second.q);
@@ -57,14 +70,27 @@ export function walkableGroups(
       const hi = Math.min(length, u);
       if (hi - lo <= eps) continue;
       const points = [at(first, lo), at(first, hi)];
-      if (points.some((r) => Math.abs(r.y - b.ground.height(r.x, r.z)) > eps)) continue;
-      if ([a, b].some((floor) => floor.patch.rule.kind === "heightfield" || floor.patch.rule.kind === "graded")) {
-        tell(new EnvironmentFault([], `The seam of ${a.patch.support.surfaceId} and ${b.patch.support.surfaceId} needs a common height rule, so nobody walks across it`));
+      if (points.some((r) => Math.abs(r.y - b.ground.height(r.x, r.z)) > eps))
+        continue;
+      if (
+        [a, b].some(
+        (floor) => floor.patch.rule.kind === "heightfield" || floor.patch.rule.kind === "graded",
+      )
+      ) {
+        tell(
+          new EnvironmentFault(
+            [],
+            `The seam of ${a.patch.support.surfaceId} and ${b.patch.support.surfaceId} needs a common height rule, so nobody walks across it`,
+          ),
+        );
         continue;
       }
       first.cuts.push({ lo, hi });
       second.cuts.push({ lo: u - hi, hi: u - lo });
-      a.seams.push({ surfaces: [a.patch.support.surfaceId, b.patch.support.surfaceId], points });
+      a.seams.push({
+        surfaces: [a.patch.support.surfaceId, b.patch.support.surfaceId],
+        points,
+      });
       a.adjacent.add(j);
       b.adjacent.add(i);
     }
@@ -73,7 +99,8 @@ export function walkableGroups(
   return floors.flatMap((seed) => {
     if (assigned.has(seed.index)) return [];
     const component = new Set([seed.index]);
-    for (const index of component) for (const next of floors[index]!.adjacent) component.add(next);
+    for (const index of component)
+      for (const next of floors[index]!.adjacent) component.add(next);
     const members = [...component].sort((a, b) => a - b).map((i) => floors[i]!);
     const rows = members.flatMap((m) => [m.patch, ...m.overlays]);
     const seams = members.flatMap((m) => m.seams);
@@ -85,11 +112,14 @@ export function walkableGroups(
       for (const edge of member.edges) {
         let start = 0;
         for (const { lo, hi } of edge.cuts.sort((a, b) => a.lo - b.lo)) {
-          if (lo < start - eps) wrong("Several floors join one stretch of the edge");
-          if (lo - start > eps) edges.push({ p: at(edge, start), q: at(edge, lo) });
+          if (lo < start - eps)
+            wrong("Several floors join one stretch of the edge");
+          if (lo - start > eps)
+            edges.push({ p: at(edge, start), q: at(edge, lo) });
           start = Math.max(start, hi);
         }
-        if (edge.length - start > eps) edges.push({ p: at(edge, start), q: edge.q });
+        if (edge.length - start > eps)
+          edges.push({ p: at(edge, start), q: edge.q });
       }
     }
     let boundary: V[] | undefined;
@@ -107,10 +137,12 @@ export function walkableGroups(
         if (!next) break;
         edge = next;
       }
-      if (!closed) wrong("A stretch without a closed way round is left out of the floor");
+      if (!closed)
+        wrong("A stretch without a closed way round is left out of the floor");
       else if (area(loop) < 0) holes.push(loop);
       else {
-        if (boundary) wrong("Of the pieces that lie apart, the largest alone is walked on");
+        if (boundary)
+          wrong("Of the pieces that lie apart, the largest alone is walked on");
         if (!boundary || area(loop) > area(boundary)) boundary = loop;
       }
     }
@@ -126,8 +158,11 @@ export function walkableGroups(
     function height(x: number, z: number): number {
       if (members.length === 1) return seed.ground.height(x, z);
       const point = { x, z };
-      const owner = members.find((m) => m.contains(point) && !m.holes.some((test) => test(point)));
-      if (!owner) throw new RangeError("No support at the eroded navigation point");
+      const owner = members.find((m) => m.contains(point) && !m.holes.some((
+        test,
+      ) => test(point)));
+      if (!owner)
+        throw new RangeError("No support at the eroded navigation point");
       return owner.ground.height(x, z);
     }
   });
@@ -136,7 +171,11 @@ export function walkableGroups(
     const { p, q, dx, dz, length } = edge;
     if (t <= eps) return p;
     if (t >= length - eps) return q;
-    return { x: p.x + dx * t, y: p.y + (q.y - p.y) * (t / length), z: p.z + dz * t };
+    return {
+      x: p.x + dx * t,
+      y: p.y + (q.y - p.y) * (t / length),
+      z: p.z + dz * t,
+    };
   }
   function area(ring: V[]): number {
     return measurePlanarArea(ring.map((p) => ({ x: p.x, y: p.z })));

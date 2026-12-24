@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LIGHT_BANDS } from "../../../internal/practical-lighting/LIGHT_BANDS";
-
 import { LIGHT_UNITS } from "../../../internal/practical-lighting/LIGHT_UNITS";
 import { createLightArchetype } from "../../../internal/practical-lighting/createLightArchetype";
 import { AutoMovieArchetypeFireTorch } from "../equipment/AutoMovieArchetypeFireTorch";
@@ -13,7 +13,6 @@ import { AutoMovieArchetypeLantern } from "../equipment/AutoMovieArchetypeLanter
 import { AutoMovieArchetypeCandle } from "./AutoMovieArchetypeCandle";
 import { AutoMovieArchetypePendantLamp } from "./AutoMovieArchetypePendantLamp";
 import { AutoMovieArchetypeStandingLamp } from "./AutoMovieArchetypeStandingLamp";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares practical-light props with local emitter sockets. */
 export namespace AutoMovieArchetypeLight {

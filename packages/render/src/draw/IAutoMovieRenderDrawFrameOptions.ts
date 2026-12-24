@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieInspectionPickPoint,
   IAutoMovieDrawnSurfacePoint,
+  IAutoMovieInspectionPickPoint,
   IAutoMovieWholeBodyLandmark,
 } from "@automovie/interface";
 

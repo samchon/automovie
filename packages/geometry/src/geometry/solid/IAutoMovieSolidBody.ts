@@ -1,12 +1,15 @@
-import type { IAutoMovieConstructionJoin, IAutoMovieLoftContract } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionJoin,
+  IAutoMovieLoftContract,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidBlendChain } from "./IAutoMovieSolidBlendChain";
 import type { IAutoMovieSolidBodyMergeFace } from "./IAutoMovieSolidBodyMergeFace";
-import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
-import type { IAutoMovieSolidAtlas } from "./IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidBodyMergeIndex } from "./IAutoMovieSolidBodyMergeIndex";
 import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
 import type { IAutoMovieSolidJoin } from "./IAutoMovieSolidJoin";
+import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "./IAutoMovieSolidSurface";
 
 /** Mutable multi-face solid assembly, merge outcomes and serialized boundaries. */

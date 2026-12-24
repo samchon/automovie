@@ -1,6 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
-  IAutoMovieFilmView, IAutoMovieResolvedCamera, IAutoMovieRigidTransform, IAutoMovieVector3,
+  IAutoMovieFilmView,
+  IAutoMovieResolvedCamera,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -53,7 +59,12 @@ export function preparePlacementWay(
   parents: ReadonlyMap<object, IAutoMovieRigidTransform>,
 ): {
   readonly times: readonly number[];
-  readonly way: (from: number, to: number, middle: ICameraSample, travel: (feature: object) => IFeatureTravel) => number;
+  readonly way: (
+    from: number,
+    to: number,
+    middle: ICameraSample,
+    travel: (feature: object) => IFeatureTravel,
+  ) => number;
 } | null {
   type IStation = ReturnType<typeof placementStations>[number];
   type IBase = Extract<IStation, { type: "fixed" | "path" }>;
@@ -74,7 +85,9 @@ export function preparePlacementWay(
   const times: Set<number> = new Set();
 
   /** Way of a place that follows the clock alone. */
-  function clockWay(base: IBase | Extract<ITarget, { type: "path" }>): IWay | null {
+  function clockWay(
+    base: IBase | Extract<ITarget, { type: "path" }>,
+  ): IWay | null {
     if (base.type === "fixed") return (): number => 0;
     const track: ReturnType<typeof railWay> = railWay(base, origin);
     if (!track) return null;
@@ -82,15 +95,26 @@ export function preparePlacementWay(
     return track.way;
   }
   /** Way of the camera when all its points move, at best as one body. */
-  function followed(span: ISpan, keys: readonly object[], points: readonly IAutoMovieVector3[], fit: (way: number) => number): number {
+  function followed(
+    span: ISpan,
+    keys: readonly object[],
+    points: readonly IAutoMovieVector3[],
+    fit: (way: number) => number,
+  ): number {
     const travels: readonly IFeatureTravel[] = keys.map(span.travel);
-    const direct: number = fit(Math.max(...travels.map(({ way }): number => way)));
+    const direct: number = fit(
+      Math.max(...travels.map(({ way }): number => way)),
+    );
     const { part, way, turn } = travels[0]!;
     // The fit moves with points that keep their distances. Beside the first, each one only turns about it.
-    return travels.some((travel): boolean => travel.part !== part) ? direct :
-      Math.min(direct, way + fit(turn * spreadOf(points)));
+    return travels.some((travel): boolean => travel.part !== part)
+      ? direct
+      : Math.min(direct, way + fit(turn * spreadOf(points)));
   }
-  function region(id: string, sample: ICameraSample): { readonly keys: readonly object[]; readonly points: readonly IAutoMovieVector3[] } | null {
+  function region(
+    id: string,
+    sample: ICameraSample,
+  ): { readonly keys: readonly object[]; readonly points: readonly IAutoMovieVector3[] } | null {
     const points: IAutoMovieVector3[] | null = regionPoints(inputs, sample, id);
     return points && { keys: inputs.regions.get(id)!, points };
   }
@@ -116,7 +140,9 @@ export function preparePlacementWay(
       return gate && ((span): number => {
         const [first, second] = [region(station.regions[0], span.middle), region(station.regions[1], span.middle)];
         if (!first || !second) return Infinity;
-        function greatest({ keys }: { readonly keys: readonly object[] }): number {
+        function greatest(
+          { keys }: { readonly keys: readonly object[] },
+        ): number {
           return Math.max(...keys.map((key): number => span.travel(key).way));
         }
         return pairWay([regionCentre(first.points)!, regionCentre(second.points)!], gate, [greatest(first), greatest(second)]);
@@ -124,43 +150,98 @@ export function preparePlacementWay(
     }
     const { orientation, regions } = station;
     function gathered(sample: ICameraSample): ReturnType<typeof region> {
-      const framed: readonly ReturnType<typeof region>[] = regions.map((id) => region(id, sample));
-      return framed.some((item): boolean => item === null) ? null :
-        { keys: framed.flatMap((item) => item!.keys), points: framed.flatMap((item) => item!.points) };
+      const framed: readonly ReturnType<typeof region>[] = regions.map((id) =>
+        region(id, sample),
+      );
+      return framed.some((item): boolean => item === null)
+        ? null
+        : {
+            keys: framed.flatMap((item) => item!.keys),
+            points: framed.flatMap((item) => item!.points),
+          };
     }
     if (!("type" in orientation)) return (span): number => {
       const framed: ReturnType<typeof region> = gathered(span.middle);
-      return framed ? followed(span, framed.keys, framed.points, (way: number): number => groupWay(projection, way)) : Infinity;
+      return framed
+        ? followed(span, framed.keys, framed.points, (way: number): number =>
+            groupWay(projection, way),
+          )
+        : Infinity;
     };
     const { origin: base, target, track, up } = orientation;
     const baseWay: IWay | null = clockWay(base);
-    const targetWay: IWay | null = target.type === "path" ? clockWay(target) : (): number => 0;
+    const targetWay: IWay | null = target.type === "path"
+      ? clockWay(target)
+      : (): number => 0;
     if (!baseWay || !targetWay) return null;
     return (span, { position }): number => {
       const { from, to, middle, travel } = span;
       const framed: ReturnType<typeof region> = gathered(middle);
-      const stand: IPlacement | null = placementInput(base, inputs, middle, projection, parents.get(station) ?? null);
+      const stand: IPlacement | null = placementInput(
+        base,
+        inputs,
+        middle,
+        projection,
+        parents.get(station) ?? null,
+      );
       const eye: IAutoMovieResolvedCamera | null = stand && placeCamera(stand);
-      const aimed: IPlacement | null = placementInput(orientation, inputs, middle, projection, parents.get(station) ?? null);
-      if (!framed || !eye || aimed?.type !== "frame" || !aimed.aim) return Infinity;
+      const aimed: IPlacement | null = placementInput(
+        orientation,
+        inputs,
+        middle,
+        projection,
+        parents.get(station) ?? null,
+      );
+      if (!framed || !eye || aimed?.type !== "frame" || !aimed.aim)
+        return Infinity;
       const own: number = baseWay(from, to);
       // Without an up guide the roll comes from the origin's own axes, which must rest.
-      if (!up && own > 0 && base.type === "path" && !base.rotation) return Infinity;
-      const turn: number = aimTurn(eye.position, aimed.aim.point,
+      if (!up && own > 0 && base.type === "path" && !base.rotation)
+        return Infinity;
+      const turn: number = aimTurn(
+        eye.position,
+        aimed.aim.point,
         own + (target.type === "point" || target.type === "path" ? targetWay(from, to) : travel(target).way),
-        up ? { type: "up", direction: up } : { type: "rest", direction: AutoMovieGeometryQuaternion.rotateVector(eye.rotation, track) });
-      return aimedGroupWay(framed.points, position, projection, Math.max(...framed.keys.map((key): number => travel(key).way)), turn);
+        up
+          ? { type: "up", direction: up }
+          : {
+              type: "rest",
+              direction: AutoMovieGeometryQuaternion.rotateVector(
+                eye.rotation,
+                track,
+              ),
+            },
+      );
+      return aimedGroupWay(
+        framed.points,
+        position,
+        projection,
+        Math.max(...framed.keys.map((key): number => travel(key).way)),
+        turn,
+      );
     };
   }
 
   const stations: IMoving[] = [];
   for (const station of placementStations(placement)) {
-    const plan: ReturnType<typeof preparePlacement> = preparePlacement(station, inputs, projection, origin, [origin, origin]);
+    const plan: ReturnType<typeof preparePlacement> = preparePlacement(
+      station,
+      inputs,
+      projection,
+      origin,
+      [origin, origin],
+    );
     const way: IMoving["way"] | null = wayOf(station);
     if (!plan.success || !way) return null;
-    stations.push({ pose: (sample) => plan.value(sample, parents, placeCamera), way });
+    stations.push({
+      pose: (sample) => plan.value(sample, parents, placeCamera),
+      way,
+    });
   }
-  function stationWay(index: number, span: ISpan): { readonly way: number; readonly pose: IAutoMovieResolvedCamera | null } {
+  function stationWay(
+    index: number,
+    span: ISpan,
+  ): { readonly way: number; readonly pose: IAutoMovieResolvedCamera | null } {
     const { pose: read, way } = stations[index]!;
     const pose: IAutoMovieResolvedCamera | null = read(span.middle);
     return { pose, way: pose ? way(span, pose) : Infinity };
@@ -168,7 +249,10 @@ export function preparePlacementWay(
   if (placement.type !== "move" && placement.type !== "keys")
     return { times: [...times], way: (from, to, middle, travel): number => stationWay(0, { from, to, middle, travel }).way };
 
-  const keys: ReturnType<typeof placementKeys> = placementKeys(placement, origin);
+  const keys: ReturnType<typeof placementKeys> = placementKeys(
+    placement,
+    origin,
+  );
   const track: ReturnType<typeof prepareKeyTrack> = prepareKeyTrack(keys);
   if (!track) return null;
   for (const { seconds } of keys) times.add(seconds);

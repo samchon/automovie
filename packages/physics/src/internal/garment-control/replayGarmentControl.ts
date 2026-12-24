@@ -27,21 +27,31 @@ export function replayGarmentControl(
   control: IAutoMovieGarmentControl,
   below: readonly Motion.ILayer[] = [],
 ): IAutoMovieResult<Motion.IHistory, IAutoMovieConstraintError, null> {
-  if (worn.cuts?.length || boundaries.some(({ joins }) => joins?.length)) return replayGarment(domain, boundaries, worn, below);
+  if (worn.cuts?.length || boundaries.some(({ joins }) => joins?.length))
+    return replayGarment(domain, boundaries, worn, below);
   const { rims, errors } = readSoftRims(domain);
   const coarse = prepareGarmentControl(domain, boundaries, control);
   if (coarse.lost.length)
     errors.push(placementError("worn.control.spacing", control.spacing,
       `a mesh with a particle at the hold of ${coarse.lost.length} particles, the first being ${coarse.lost[0]}`));
   if (errors.length) return { success: false, value: null, errors };
-  const solved = replayGarment(coarse.domain, coarse.boundaries, { ...worn, topology: control.topology }, below);
+  const solved = replayGarment(
+    coarse.domain,
+    coarse.boundaries,
+    { ...worn, topology: control.topology },
+    below,
+  );
   if (!solved.success) return solved;
   const { approach, frames, forces } = solved.value;
   return { success: true, value: {
     approach: approach.map((row) => blendGarmentPlaces(control.shown, row)), forces, rims,
     frames: frames.map((row, step) => {
       const positions: Float64Array = blendGarmentPlaces(control.shown, row);
-      for (const { particle, position: { x, y, z } } of boundaries[step]!.anchors) positions.set([x, y, z], 3 * particle);
+      for (
+        const { particle, position: { x, y, z } } of
+        boundaries[step]!.anchors
+      )
+        positions.set([x, y, z], 3 * particle);
       return positions;
     }),
   } };

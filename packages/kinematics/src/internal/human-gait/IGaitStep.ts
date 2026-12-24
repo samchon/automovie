@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** One foot's swing from its bearing to the next. */
 export interface IGaitStep {

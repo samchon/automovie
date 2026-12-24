@@ -12,8 +12,10 @@ import type { IAutoMovieMotionWaveSerpenoid } from "./IAutoMovieMotionWaveSerpen
  *   another coordinate or its own dynamics. Then that source of a joint
  *   replaces this type.
  */
-export interface IAutoMovieMotionTravelChainWave
-  extends Pick<IAutoMovieMotionTravelWave, "plane" | "frequency" | "phase"> {
+export interface IAutoMovieMotionTravelChainWave extends Pick<
+  IAutoMovieMotionTravelWave,
+  "plane" | "frequency" | "phase"
+> {
   readonly type: "chainWave";
   /** Ordered hinge ids, from head to tail. */
   readonly hinges: readonly string[];

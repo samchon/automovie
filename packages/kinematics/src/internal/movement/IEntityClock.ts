@@ -1,6 +1,7 @@
 import type { IAutoMovieGeometryPath } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieModelProducts,
   IAutoMovieMotionEntityPlan,
   IAutoMovieMotionMovementEntity,
   IAutoMovieMotionMovementLegged,
@@ -9,22 +10,21 @@ import type {
   IAutoMovieMotionMovementLeggedSpans,
   IAutoMovieMotionMovementVehicle,
   IAutoMovieMotionTrajectory,
-  IAutoMovieModelProducts,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IJerkProfile } from "../path-timing/IJerkProfile";
-import type { prepareOrbit } from "../orbit/prepareOrbit";
 import type { IOrbitAscentPlan } from "../orbit/IOrbitAscentPlan";
+import type { prepareOrbit } from "../orbit/prepareOrbit";
+import type { IJerkProfile } from "../path-timing/IJerkProfile";
 import type { ILeverShape } from "./ILeverShape";
 import type { IPeriodicCycle } from "./IPeriodicCycle";
-import type { prepareFlight } from "./prepareFlight";
-import type { prepareJet } from "./prepareJet";
-import type { prepareSail } from "./prepareSail";
-import type { prepareWings } from "./prepareWings";
-import type { prepareLeggedTarget } from "./prepareLeggedTarget";
 import type { IRoute } from "./IRoute";
 import type { IStrideClock } from "./IStrideClock";
+import type { prepareFlight } from "./prepareFlight";
+import type { prepareJet } from "./prepareJet";
+import type { prepareLeggedTarget } from "./prepareLeggedTarget";
+import type { prepareSail } from "./prepareSail";
+import type { prepareWings } from "./prepareWings";
 
 /**
  * The admitted schedule of one moving body, as plain data.

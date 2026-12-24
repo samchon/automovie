@@ -11,11 +11,8 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
 import { FOREST_AXE_HICKORY } from "./FOREST_AXE_HICKORY";
-import { drawLongImplement } from "./drawLongImplement";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
-
-/** The share of the head's length its cheeks stay thick over, from the poll. */
-const CHEEK: number = 0.35;
+import { drawLongImplement } from "./drawLongImplement";
 
 /**
  * A forest axe standing on its head, the edge toward `+Z` and the poll set back
@@ -92,7 +89,9 @@ export function createForestAxeArchetype(
     ],
     sites: touching([
       ...(["face", "edge", "strike"] as const).map(
-        (id): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, LongImplementDrawDimension> => ({
+        (
+          id,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeForestAxe.Affordance>, LongImplementDrawDimension> => ({
           id,
           kind: "surface",
           direction: "normal",
@@ -132,3 +131,6 @@ export function createForestAxeArchetype(
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }
+
+/** The share of the head's length its cheeks stay thick over, from the poll. */
+const CHEEK: number = 0.35;

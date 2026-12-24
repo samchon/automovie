@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
 
 /**
  * A held tool that goes round its places on moving skin again and again.
@@ -15,13 +19,22 @@ import type { IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanPhases, IA
 export function toolRounds(props: toolRounds.IProps): toolRounds.ICourse {
   const { name, after, places, count, seconds } = props;
   const legs: number = count * places.length;
-  const opens = (leg: number): string => leg === 0 ? name : leg === legs ? after : `${name}Leg${leg}`;
+  const opens = (leg: number): string => leg === 0
+    ? name
+    : leg === legs
+      ? after
+      : `${name}Leg${leg}`;
   return {
     phases: Array.from({ length: legs }, (_, leg) => ({
-      name: opens(leg), length: seconds / legs, fixed: true,
+      name: opens(leg),
+      length: seconds / legs,
+      fixed: true,
     })),
     stages: Array.from({ length: legs + 1 }, (_, leg) => ({
-      type: "goal", start: opens(leg), end: opens(leg), goal: places[leg % places.length]!,
+      type: "goal",
+      start: opens(leg),
+      end: opens(leg),
+      goal: places[leg % places.length]!,
     })),
   };
 }

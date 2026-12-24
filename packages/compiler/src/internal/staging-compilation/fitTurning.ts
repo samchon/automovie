@@ -1,5 +1,10 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IMassState } from "./IMassState";
 import type { IPasses } from "./IPasses";
@@ -12,7 +17,10 @@ const HALVINGS: number = 16;
 const UNMET: number = 16;
 
 /** Where the error of a cubic through four equal steps is greatest, as shares of the piece. */
-const LOOKS: readonly number[] = [(3 - Math.sqrt(5)) / 6, (3 + Math.sqrt(5)) / 6];
+const LOOKS: readonly number[] = [
+  (3 - Math.sqrt(5)) / 6,
+  (3 + Math.sqrt(5)) / 6,
+];
 
 /** Rounding of a sum over the links of a body. */
 const ROUNDING: number = 64 * Number.EPSILON;
@@ -34,7 +42,10 @@ const ROUNDING: number = 64 * Number.EPSILON;
  */
 export function fitTurning(
   seconds: readonly number[],
-  read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<IMassState>,
+  read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagingResult<IMassState>,
   fall: number,
   tolerance: number,
   tell: IPasses["tell"],
@@ -43,21 +54,35 @@ export function fitTurning(
   const coefficients: number[] = [];
   let unmet: number = 0;
 
-  const lay = (start: number, end: number, depth: number): IAutoMovieStagingResult<null> => {
+  const lay = (
+    start: number,
+    end: number,
+    depth: number,
+  ): IAutoMovieStagingResult<null> => {
     const length: number = end - start;
     const states: IMassState[] = [];
     for (const share of [0, 1 / 3, 2 / 3, 1, ...LOOKS]) {
-      const one: IAutoMovieStagingResult<IMassState> = read(share === 1 ? end : start + share * length, share === 1 ? "left" : "right");
+      const one: IAutoMovieStagingResult<IMassState> = read(
+        share === 1 ? end : start + share * length,
+        share === 1 ? "left" : "right",
+      );
       if (!one.success) return one;
       states.push(one.value);
     }
     const [a, b, c, d, ...looks] = states as [IMassState, IMassState, IMassState, IMassState, IMassState, IMassState];
     const piece: number[] = (["x", "y", "z"] as const).flatMap((axis) =>
-      throughFour(a.turning[axis], b.turning[axis], c.turning[axis], d.turning[axis], length),
+      throughFour(
+        a.turning[axis],
+        b.turning[axis],
+        c.turning[axis],
+        d.turning[axis],
+        length,
+      ),
     );
     // Without weight the load is as great as the change of the movement asks.
     const pull: number =
-      fall + AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(d.velocity, a.velocity)) / length;
+      fall +
+        AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.subtract(d.velocity, a.velocity)) / length;
     const isMet: boolean = looks.every(({ turning, mass }, look) => {
       const u: number = LOOKS[look]! * length;
       const at = (axis: number): number =>
@@ -65,7 +90,9 @@ export function fitTurning(
       const missed: IAutoMovieVector3 = { x: at(0) - turning.x, y: at(1) - turning.y, z: at(2) - turning.z };
       return (
         (18 * AutoMovieGeometryVector3.length(missed)) / length <= mass * pull * tolerance ||
-        AutoMovieGeometryVector3.length(missed) <= ROUNDING * Math.max(...states.map((one) => AutoMovieGeometryVector3.length(one.turning)))
+        AutoMovieGeometryVector3.length(missed) <= ROUNDING * Math.max(...states.map((
+          one,
+        ) => AutoMovieGeometryVector3.length(one.turning)))
       );
     });
     if (isMet || depth === HALVINGS || unmet === UNMET) {
@@ -90,17 +117,32 @@ export function fitTurning(
   };
 
   for (let index: number = 1; index < seconds.length; ++index) {
-    const laid: IAutoMovieStagingResult<null> = lay(seconds[index - 1]!, seconds[index]!, 0);
+    const laid: IAutoMovieStagingResult<null> = lay(
+      seconds[index - 1]!,
+      seconds[index]!,
+      0,
+    );
     if (!laid.success) return laid;
   }
   return {
     success: true,
-    value: { kind: "place", width: 3, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) },
+    value: {
+      kind: "place",
+      width: 3,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    },
   };
 }
 
 /** The cubic through four values at equal steps over a length, the lowest power first. */
-function throughFour(a: number, b: number, c: number, d: number, length: number): readonly number[] {
+function throughFour(
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  length: number,
+): readonly number[] {
   return [
     a,
     (-11 * a + 18 * b - 9 * c + 2 * d) / (2 * length),

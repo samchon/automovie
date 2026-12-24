@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieCompilerEnvironment, IAutoMovieFilmView } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieFilmView,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -6,8 +10,6 @@ import type { IFindings } from "../diagnostics/IFindings";
 import { conclude } from "../diagnostics/conclude";
 import { filmFinding } from "../diagnostics/filmFinding";
 import { surfaceKey } from "./surfaceKey";
-
-type IReader = (second: number, side?: AutoMovieCompilerSide) => IAutoMovieFilmView.ISurface[];
 
 /**
  * Bind the materials that a shot changes over time.
@@ -25,16 +27,27 @@ export function practicalMaterials(
   // Undefined stands for the only material of a part, so no slot may join it.
   const targets: Map<string, Map<string, Set<number | undefined>>> = new Map();
   for (const [i, track] of (shot.practicalSurfaces ?? []).entries()) {
-    const selected: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter((item): boolean => item.placement === track.node);
-    const parts: Map<string, Set<number | undefined>> = targets.get(track.node) ?? new Map();
+    const selected: IAutoMovieCompilerEnvironment.IDraw[] = draws.filter(
+      (item): boolean => item.placement === track.node,
+    );
+    const parts: Map<string, Set<number | undefined>> = targets.get(track.node) ??
+      new Map();
     const slots: Set<number | undefined> = parts.get(track.part) ?? new Set();
     const taken: boolean = slots.has(track.slot) || slots.has(undefined) ||
       (track.slot === undefined && slots.size !== 0);
     if (selected.length !== 1 || taken ||
       selected[0]!.model.parts.filter((item): boolean => item.id === track.part).length !== 1) {
-      found.errors.push(filmFinding("film.material", "presentation", ["practicalSurfaces", i], track.part,
-        "One material track on one slot of one placed part", "Unknown or ambiguous material target. The track is left out.",
-        "Select a unique placement and part, and give tracks on one part different slots."));
+      found.errors.push(
+        filmFinding(
+          "film.material",
+          "presentation",
+          ["practicalSurfaces", i],
+          track.part,
+          "One material track on one slot of one placed part",
+          "Unknown or ambiguous material target. The track is left out.",
+          "Select a unique placement and part, and give tracks on one part different slots.",
+        ),
+      );
       continue;
     }
     parts.set(track.part, slots.add(track.slot));
@@ -53,8 +66,21 @@ export function practicalMaterials(
       "An opening material", "The first key must be at zero. The first key that counts holds from the opening.", "Add the opening key."));
     if (keys.length) tracks.push({ ...track, keys });
   }
-  return conclude<IReader>((second, side) => tracks.map((track): IAutoMovieFilmView.ISurface => ({
-    node: track.node, part: track.part, material: track.keys[surfaceKey(track.keys, second, side)]!.material,
-    ...(track.slot === undefined ? {} : { slot: track.slot }),
-  })), found);
+  return conclude<IReader>(
+    (second, side) =>
+      tracks.map(
+        (track): IAutoMovieFilmView.ISurface => ({
+          node: track.node,
+          part: track.part,
+          material: track.keys[surfaceKey(track.keys, second, side)]!.material,
+          ...(track.slot === undefined ? {} : { slot: track.slot }),
+        }),
+      ),
+    found,
+  );
 }
+
+type IReader = (
+  second: number,
+  side?: AutoMovieCompilerSide,
+) => IAutoMovieFilmView.ISurface[];

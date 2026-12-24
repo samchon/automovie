@@ -27,7 +27,10 @@ export namespace AutoMovieMotionHumanIntercept {
       Omit<IAutoMovieMotionHumanPartInterceptGrip, "type">,
   ): IAutoMovieMotionHumanPartIntercept<Instant> {
     const { side, ...rest } = props;
-    return { type: "intercept", props: { ...rest, receiver: { type: "grip", side } } };
+    return {
+      type: "intercept",
+      props: { ...rest, receiver: { type: "grip", side } },
+    };
   }
 
   /**
@@ -42,7 +45,10 @@ export namespace AutoMovieMotionHumanIntercept {
       Omit<IAutoMovieMotionHumanPartInterceptPocket, "type">,
   ): IAutoMovieMotionHumanPartIntercept<Instant> {
     const { target, side, ...rest } = props;
-    return { type: "intercept", props: { ...rest, receiver: { type: "pocket", target, side } } };
+    return {
+      type: "intercept",
+      props: { ...rest, receiver: { type: "pocket", target, side } },
+    };
   }
 
   /**
@@ -57,7 +63,10 @@ export namespace AutoMovieMotionHumanIntercept {
   export function takePaired<Instant extends string>(
     props: Omit<IAutoMovieMotionHumanPartIntercept<Instant>["props"], "receiver">,
   ): IAutoMovieMotionHumanPartIntercept<Instant> {
-    return { type: "intercept", props: { ...props, receiver: { type: "palms" } } };
+    return {
+      type: "intercept",
+      props: { ...props, receiver: { type: "palms" } },
+    };
   }
 
   /**
@@ -74,7 +83,10 @@ export namespace AutoMovieMotionHumanIntercept {
       Omit<IAutoMovieMotionHumanPartInterceptSurface, "type">,
   ): IAutoMovieMotionHumanPartIntercept<Instant> {
     const { sides, ...rest } = props;
-    return { type: "intercept", props: { ...rest, receiver: { type: "surface", sides } } };
+    return {
+      type: "intercept",
+      props: { ...rest, receiver: { type: "surface", sides } },
+    };
   }
 
   /**

@@ -1,9 +1,12 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
-import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { BIBI_BLOCK } from "./BIBI_BLOCK";
 import { share } from "./share";

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLink } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigLink,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsInfluencePreparing } from "@automovie/physics";
 
 /**
@@ -13,7 +16,10 @@ export function influencedBody(
 ): AutoMoviePhysicsInfluencePreparing.IBody {
   return {
     body,
-    links: links.map(({ id }, link): AutoMoviePhysicsInfluencePreparing.ILink => {
+    links: links.map((
+      { id },
+      link,
+    ): AutoMoviePhysicsInfluencePreparing.ILink => {
       const { mass, solids, flow }: IAutoMovieRigLink = rig.links.find((one) => one.id === id)!;
       return {
         mass: mass?.mass ?? null,

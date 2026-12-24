@@ -13,25 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypePadelCourt.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** One upright rectangle of fence, from its lower corner. */
-interface IFence {
-  name: string;
-  x: Bind<number>;
-  z: Bind<number>;
-  /** Degrees about the vertical: 0 runs along +X and -90 along +Z. */
-  turn: 0 | -90;
-  run: Bind<number>;
-  low: Bind<number>;
-  high: Bind<number>;
-}
-
-const GLASS: string = "#cfe3ea";
-const STEEL: string = "#20262b";
-
 /**
  * A net across the middle between its posts, a glass back wall at each end, and
  * beside it on each side a high panel and then a lower one. A framed wire fence
@@ -72,10 +53,38 @@ export function declarePadelCourt(
     { name: "farBackWall", fence: "farBackFence", toward: 1, face: "min" },
   ] as const;
   const sides = [
-    { name: "nearLeft", across: 1, toward: -1, inner: "min", back: "min", front: "max" },
-    { name: "nearRight", across: -1, toward: -1, inner: "max", back: "min", front: "max" },
-    { name: "farLeft", across: 1, toward: 1, inner: "min", back: "max", front: "min" },
-    { name: "farRight", across: -1, toward: 1, inner: "max", back: "max", front: "min" },
+    {
+      name: "nearLeft",
+      across: 1,
+      toward: -1,
+      inner: "min",
+      back: "min",
+      front: "max",
+    },
+    {
+      name: "nearRight",
+      across: -1,
+      toward: -1,
+      inner: "max",
+      back: "min",
+      front: "max",
+    },
+    {
+      name: "farLeft",
+      across: 1,
+      toward: 1,
+      inner: "min",
+      back: "max",
+      front: "min",
+    },
+    {
+      name: "farRight",
+      across: -1,
+      toward: 1,
+      inner: "max",
+      back: "max",
+      front: "min",
+    },
   ] as const;
 
   // The wires are two crossed layers, and their inner side is in line with the
@@ -143,14 +152,42 @@ export function declarePadelCourt(
   ];
 
   // The frame's posts stand behind the walls and the fence, one at every joint.
-  const behind = { operator: "max", left: sheet, right: scaled(2, wire) } as const;
+  const behind = {
+    operator: "max",
+    left: sheet,
+    right: scaled(2, wire),
+  } as const;
   const posts = sides.flatMap(({ name, across, toward }) => {
     const x = scaled(across, sum(side, behind));
     return [
-      { name: `${name}CornerPost`, across, x, z: scaled(toward, end), tall: endFence },
-      { name: `${name}HighPost`, across, x, z: scaled(toward, difference(end, panel)), tall: endFence },
-      { name: `${name}LowPost`, across, x, z: scaled(toward, walled), tall: fence },
-      { name: `${name}OpeningPost`, across, x, z: scaled(toward, gap), tall: fence },
+      {
+        name: `${name}CornerPost`,
+        across,
+        x,
+        z: scaled(toward, end),
+        tall: endFence,
+      },
+      {
+        name: `${name}HighPost`,
+        across,
+        x,
+        z: scaled(toward, difference(end, panel)),
+        tall: endFence,
+      },
+      {
+        name: `${name}LowPost`,
+        across,
+        x,
+        z: scaled(toward, walled),
+        tall: fence,
+      },
+      {
+        name: `${name}OpeningPost`,
+        across,
+        x,
+        z: scaled(toward, gap),
+        tall: fence,
+      },
     ];
   });
 
@@ -266,7 +303,9 @@ export function declarePadelCourt(
           shape: { type: "box", width: frame, height: tall, depth: frame },
         }),
       ),
-      ...fences.flatMap(({ name, run, low, high }): Node<IAutoMovieModelElement>[] => {
+      ...fences.flatMap((
+        { name, run, low, high },
+      ): Node<IAutoMovieModelElement>[] => {
         const rise = difference(high, low);
         return [
           {
@@ -323,7 +362,9 @@ export function declarePadelCourt(
         }),
       ),
       ...sides.flatMap(
-        ({ name, across, toward, inner, back, front }): Node<IAutoMovieModelConnection>[] => [
+        (
+          { name, across, toward, inner, back, front },
+        ): Node<IAutoMovieModelConnection>[] => [
           {
             parent: {
               part: null,
@@ -356,7 +397,9 @@ export function declarePadelCourt(
           },
         }),
       ),
-      ...fences.flatMap(({ name, x, z, turn, low }): Node<IAutoMovieModelConnection>[] => {
+      ...fences.flatMap((
+        { name, x, z, turn, low },
+      ): Node<IAutoMovieModelConnection>[] => {
         const parent = {
           part: null,
           offset: { x, y: low, z },
@@ -387,3 +430,22 @@ export function declarePadelCourt(
     physics: { mass: quantity<Dimension>("mass"), material: "glass" },
   };
 }
+type Dimension = AutoMovieArchetypePadelCourt.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** One upright rectangle of fence, from its lower corner. */
+interface IFence {
+  name: string;
+  x: Bind<number>;
+  z: Bind<number>;
+  /** Degrees about the vertical: 0 runs along +X and -90 along +Z. */
+  turn: 0 | -90;
+  run: Bind<number>;
+  low: Bind<number>;
+  high: Bind<number>;
+}
+const GLASS: string = "#cfe3ea";
+
+const STEEL: string = "#20262b";

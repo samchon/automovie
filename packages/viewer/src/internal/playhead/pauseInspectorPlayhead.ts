@@ -1,6 +1,6 @@
-import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { closeViewerClock } from "../playback/closeViewerClock";
 import { moveViewerClock } from "../playback/moveViewerClock";
+import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
 /** Stop on the second shown, so playback continues from the picture on screen. */

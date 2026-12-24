@@ -39,7 +39,6 @@ export namespace PhysicalIcpPlanner {
     maxErrorToStanding: number;
   }
 
-
   /** A single-support plan with two pivots per support. */
   export interface ISinglePlan {
     /** The variant. */
@@ -58,7 +57,6 @@ export namespace PhysicalIcpPlanner {
     segments: PhysicalIcpPlannerSegments.ISegments;
   }
 
-
   /** The `input` argument of `singleSupport`. */
   export interface ISingleSupportInput {
     /** The support foot. */
@@ -74,7 +72,6 @@ export namespace PhysicalIcpPlanner {
     parameters?: Partial<IParameters>;
   }
 
-
   /** The two sole frames on the floor. */
   export interface ISoles {
     /** The left sole. */
@@ -83,7 +80,6 @@ export namespace PhysicalIcpPlanner {
     /** The right sole. */
     right: PhysicalPlanarPolygon.IFrame;
   }
-
 
   /** The `input` argument of `standing`. */
   export interface IStandingInput {
@@ -99,7 +95,6 @@ export namespace PhysicalIcpPlanner {
     /** Overrides of `defaults()`. */
     parameters?: Partial<IParameters>;
   }
-
 
   /** A double-support plan: the hold before standing, or standing. */
   export interface ITransferPlan {
@@ -129,10 +124,8 @@ export namespace PhysicalIcpPlanner {
     fallback: PhysicalPlanarPolygon.IFrame;
   }
 
-
   /** A frame a double-support plan's end rides on. */
   export type IAttachment = "left" | "right" | "midFeet";
-
 
   /** The `input` argument of `toStanding`. */
   export interface IToStandingInput {
@@ -152,7 +145,6 @@ export namespace PhysicalIcpPlanner {
     parameters?: Partial<IParameters>;
   }
 
-
   /** The initial object of {@link ITransferPlan}. */
   export interface ITransferPlanInitial {
     /** The frame the cubic's start rides on. */
@@ -161,7 +153,6 @@ export namespace PhysicalIcpPlanner {
     state: PhysicalIcpPlannerTools.IAttached;
   }
 
-
   /** The final object of {@link ITransferPlan}. */
   export interface ITransferPlanFinal {
     /** The frame the cubic's end rides on. */
@@ -169,7 +160,6 @@ export namespace PhysicalIcpPlanner {
     /** The capture point and its rate at the end, in that frame. */
     state: PhysicalIcpPlannerTools.IAttached;
   }
-
 
   /** The `feet` of the `input` argument of `toStanding`. */
   export interface IToStandingInputFeet {

@@ -1,10 +1,10 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanWalkParams,
   IAutoMovieResult,
   IAutoMovieVector3,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -26,24 +26,6 @@ import { settleSteps } from "./settleSteps";
 import { soleHeading } from "./soleHeading";
 import { timeSteps } from "./timeSteps";
 import { varyStepPeriods } from "./varyStepPeriods";
-
-// The walk's step width when a style states none, by the gait's contract.
-const WIDTH: number = 0.1;
-
-/** A beat the landings answer. */
-interface IBeat {
-  /** Seconds between two beats, one step each. */
-  period: number;
-
-  /** The second of any beat, from the plan's start. */
-  second: number;
-}
-
-/** Steps with the seconds through the last weight shift. */
-interface ITimed {
-  steps: IGaitStep[];
-  seconds: number;
-}
 
 /**
  * Plan a walk or a run over a route of straight legs, from rest to rest.
@@ -86,15 +68,20 @@ export function planWalk(props: {
       ? Math.min(speed * beat.period, LONGEST_STEP * body.hipHeight)
       : resolveStepLength(speed, body.hipHeight, gait.stride ?? 1));
     return layFootprints({
-      entry, body, legs, step,
+      entry,
+      body,
+      legs,
+      step,
       shortest: explicit !== undefined,
       width: explicit ? body.spacing : (gait.width ?? WIDTH) * body.hipHeight,
-      turn: explicit ? 1 : gait.turn ?? 1,
+      turn: explicit ? 1 : (gait.turn ?? 1),
       ...(explicit && { lead: explicit.lead }),
       ...(props.arrival !== undefined && { arrival: props.arrival }),
     });
   }
-  function finish({ steps, seconds }: ITimed): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
+  function finish(
+    { steps, seconds }: ITimed,
+  ): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
     return { success: true, value: assembleGait({
       entry, body, steps, seconds, events: nameFootfalls(steps),
       ...(velocity && { velocity }),
@@ -106,29 +93,57 @@ export function planWalk(props: {
     return props.arrival ?? restingHeading(steps, body);
   }
   function time(prints: readonly IGaitFootprint[], speed: number): ITimed {
-    const swinging: readonly AutoMovieHumanSide[] = prints.map((print: IGaitFootprint): AutoMovieHumanSide => print.side);
-    const factors: readonly number[] = beat ? prints.map((): number => 1) : varyStepPeriods(swinging, gait, draw);
-    const steps: IGaitStep[] = timeSteps(prints, prints.map((print: IGaitFootprint, k: number): number =>
-      beat ? beat.period : print.length / speed * factors[k]!), gait.swing, 0);
+    const swinging: readonly AutoMovieHumanSide[] = prints.map(
+      (print: IGaitFootprint): AutoMovieHumanSide => print.side,
+    );
+    const factors: readonly number[] = beat
+      ? prints.map((): number => 1)
+      : varyStepPeriods(swinging, gait, draw);
+    const steps: IGaitStep[] = timeSteps(
+      prints,
+      prints.map((print: IGaitFootprint, k: number): number =>
+        beat ? beat.period : print.length / speed * factors[k]!,
+      ),
+      gait.swing,
+      0,
+    );
     // The first landing waits for the first beat after the weight shift.
     const landed: number = steps[0]!.land;
-    return settleSteps({ entry, body, steps, heading: arrive(steps), ...(beat && { earliest: (shift: number): number =>
+    return settleSteps({ entry, body, steps, heading: arrive(steps), ...(beat && { earliest: (
+      shift: number,
+    ): number =>
       beat.second + Math.ceil((shift + landed - beat.second) / beat.period) * beat.period - landed }) });
   }
 
   // Steps with a clock of their own stand still for the rest of a duration.
-  function hold({ steps, seconds }: ITimed): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-    return agreed !== undefined && seconds > agreed ? late(seconds - agreed) : finish({ steps, seconds: agreed ?? seconds });
+  function hold(
+    { steps, seconds }: ITimed,
+  ): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
+    return agreed !== undefined && seconds > agreed
+      ? late(seconds - agreed)
+      : finish({ steps, seconds: agreed ?? seconds });
   }
-  function late(missing: number): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-    return motionFailure("motion.travel", "timing", agreed!, "at least " + (agreed! + missing) + " seconds",
-      "The route needs " + missing + " more seconds.");
+  function late(
+    missing: number,
+  ): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
+    return motionFailure(
+      "motion.travel",
+      "timing",
+      agreed!,
+      "at least " + (agreed! + missing) + " seconds",
+      "The route needs " + missing + " more seconds.",
+    );
   }
 
   if (explicit) {
     const prints: IGaitFootprint[] = lay(0);
     const { period, swing } = explicit;
-    const steps: IGaitStep[] = timeSteps(prints, prints.map((): number => period), swing, (1 - swing) * period);
+    const steps: IGaitStep[] = timeSteps(
+      prints,
+      prints.map((): number => period),
+      swing,
+      (1 - swing) * period,
+    );
     return hold({ steps, seconds: steps.at(-1)?.land ?? 0 });
   }
   const natural: number = resolveGaitSpeed(gait, body.hipHeight);
@@ -138,10 +153,15 @@ export function planWalk(props: {
 
   const fastest: number = resolveFastestGait(gait, body.hipHeight);
   // The one speed at which footprints fill the duration, or the missing seconds.
-  function fill(prints: readonly IGaitFootprint[]): { speed: number; missing: number } {
+  function fill(
+    prints: readonly IGaitFootprint[],
+  ): { speed: number; missing: number } {
     const spare: number = agreed! - time(prints, fastest).seconds;
     if (spare <= 0) return { speed: fastest, missing: -spare };
-    const length: number = prints.reduce((sum: number, print: IGaitFootprint): number => sum + print.length, 0);
+    const length: number = prints.reduce(
+      (sum: number, print: IGaitFootprint): number => sum + print.length,
+      0,
+    );
     // Even one swing alone lasts twice the duration at this speed.
     const low: number = length * Math.min(gait.swing, 1) / (2 * agreed!);
     return { missing: 0, speed: Math3.bracketedCrossing({
@@ -158,8 +178,27 @@ export function planWalk(props: {
   return finish({ ...time(prints, speed), seconds: agreed });
 }
 
+// The walk's step width when a style states none, by the gait's contract.
+const WIDTH: number = 0.1;
+
+/** A beat the landings answer. */
+interface IBeat {
+  /** Seconds between two beats, one step each. */
+  period: number;
+
+  /** The second of any beat, from the plan's start. */
+  second: number;
+}
+
+/** Steps with the seconds through the last weight shift. */
+interface ITimed {
+  steps: IGaitStep[];
+  seconds: number;
+}
+
 // The mean heading of both feet after the last step, without their toe-out.
 function restingHeading(steps: readonly IGaitStep[], body: IGaitBody): number {
   const last: IGaitStep = steps.at(-1)!;
-  return soleHeading(last.place) - (last.side === "left" ? body.toeOut : -body.toeOut);
+  return soleHeading(last.place) -
+    (last.side === "left" ? body.toeOut : -body.toeOut);
 }

@@ -1,6 +1,7 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageTrailHandspike } from "./declareStageTrailHandspike";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -12,5 +13,8 @@ export function createStageTrailHandspikeArchetype(
   AutoMovieArchetypeStageTrailHandspike.Affordance,
   LongImplementDrawDimension
 > {
-  return declareStageTrailHandspike(params, drawLongImplement("trailHandspike", params, seed));
+  return declareStageTrailHandspike(
+    params,
+    drawLongImplement("trailHandspike", params, seed),
+  );
 }

@@ -26,9 +26,20 @@ export function readRigidFrame(
   side: "left" | "right" = "right",
 ): Float64Array {
   const { shape } = rigids[number];
-  const at: number = side === "left" && !shape.firm ? Math3.adjacentFloat64(second, false) : second;
+  const at: number = side === "left" && !shape.firm
+    ? Math3.adjacentFloat64(second, false)
+    : second;
   const out: Float64Array = new Float64Array(FRAME);
-  writeRootFrame(writeRoot(shape, at, states.subarray(STATE * number, STATE * (number + 1)), 1), out, 0);
+  writeRootFrame(
+    writeRoot(
+      shape,
+      at,
+      states.subarray(STATE * number, STATE * (number + 1)),
+      1,
+    ),
+    out,
+    0,
+  );
   if (shift < 0) return out;
   const own: Float64Array = new Float64Array(FRAME);
   readMoveFrame(shifts[shift].move, at, own, 0);

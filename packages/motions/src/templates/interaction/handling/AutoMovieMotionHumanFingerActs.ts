@@ -12,33 +12,52 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody as Custody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanHand as Hand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach as Reach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /** Fine work on small surfaces and held objects. */
 export namespace AutoMovieMotionHumanFingerActs {
   /** Enter the taps in playback order. A held screen carries the free wrist. */
-  export function text({ taps, settle, held, blend }: IText): IAutoMovieMotionHumanPlay {
+  export function text(
+    { taps, settle, held, blend }: IText,
+  ): IAutoMovieMotionHumanPlay {
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     const keys: Record<AutoMovieHumanSide, IAutoMovieMotionHumanHand.ISequenceKey<string>[]> = {
-      left: [], right: [],
+      left: [],
+      right: [],
     };
     const last = `tap${taps.length}`;
     for (const [index, tap] of taps.entries()) {
       const time = `tap${index + 1}`;
       phases.push(
-        { name: index === 0 ? "approach" : `tap${index}Lifted`, length: tap.approach, fixed: true, event: index !== 0 },
+        {
+          name: index === 0 ? "approach" : `tap${index}Lifted`,
+          length: tap.approach,
+          fixed: true,
+          event: index !== 0,
+        },
         { name: time, length: tap.dwell, fixed: true },
         { name: time + "Released", length: tap.lift, fixed: true },
       );
-      const pad = { type: "contact", digit: "thumbPad", target: tap.key } as const;
+      const pad = {
+        type: "contact",
+        digit: "thumbPad",
+        target: tap.key,
+      } as const;
       keys[tap.side].push(
         { time, digits: [pad], stop: true },
-        { time: time + "Released", digits: [{ ...pad, hold: false }], stop: true },
-        { time: time + "Lifted", digits: [{ ...pad, target: tap.hover, hold: false }] },
+        {
+          time: time + "Released",
+          digits: [{ ...pad, hold: false }],
+          stop: true,
+        },
+        {
+          time: time + "Lifted",
+          digits: [{ ...pad, target: tap.hover, hold: false }],
+        },
       );
     }
     phases.push({ name: last + "Lifted", length: settle, fixed: true });
@@ -52,19 +71,29 @@ export namespace AutoMovieMotionHumanFingerActs {
             { time: last, pose: held.move.pose },
           ],
         }));
-      parts.push(Reach.arm({
-        side, start: "start", back: "end",
-        stages: [{
-          type: "goal", start: "tap1", end: last + "Lifted",
-          goal: {
-            effector: { type: "hand", side, surface: "wrist" }, align: "frame",
-            target: {
-              type: "offset", of: { type: "site", entity: held.prop, site: held.screen },
-              transform: held.wrist,
+      parts.push(
+        Reach.arm({
+          side,
+          start: "start",
+          back: "end",
+          stages: [
+            {
+              type: "goal",
+              start: "tap1",
+              end: last + "Lifted",
+              goal: {
+                effector: { type: "hand", side, surface: "wrist" },
+                align: "frame",
+                target: {
+                  type: "offset",
+                  of: { type: "site", entity: held.prop, site: held.screen },
+                  transform: held.wrist,
+                },
+              },
             },
-          },
-        }],
-      }));
+          ],
+        }),
+      );
     }
     for (const side of ["left", "right"] as const)
       if (keys[side].length !== 0)
@@ -74,18 +103,30 @@ export namespace AutoMovieMotionHumanFingerActs {
 
   /** Pinch the edge and drive its native page hinge by the signed angle in degrees. */
   export function turnPage(p: ITurnPage): IAutoMovieMotionHumanPlay {
-    return play("turnPage", "pageTurned", {
-      phases: [
-        { name: "approach", length: p.approach, event: false, fixed: true },
-        { name: "pageHeld", length: p.turn, fixed: true },
-        { name: "pageTurned", length: p.recover, fixed: true },
+    return play(
+      "turnPage",
+      "pageTurned",
+      {
+        phases: [
+          { name: "approach", length: p.approach, event: false, fixed: true },
+          { name: "pageHeld", length: p.turn, fixed: true },
+          { name: "pageTurned", length: p.recover, fixed: true },
+        ],
+      },
+      [
+        AutoMovieMotionHumanGrip.drive({
+          target: { type: "site", entity: p.book, site: "page-edge" },
+          effector: { type: "hand", side: p.side, surface: "grip" },
+          mechanism: { type: "swing", angle: p.angle, toward: "hinge" },
+          time: "pageHeld",
+          holdEnd: "pageTurned",
+          release: "pageTurned",
+          end: "end",
+        }),
       ],
-    }, [AutoMovieMotionHumanGrip.drive({
-      target: { type: "site", entity: p.book, site: "page-edge" },
-      effector: { type: "hand", side: p.side, surface: "grip" },
-      mechanism: { type: "swing", angle: p.angle, toward: "hinge" },
-      time: "pageHeld", holdEnd: "pageTurned", release: "pageTurned", end: "end",
-    })], "pageTurned", p.blend);
+      "pageTurned",
+      p.blend,
+    );
   }
 
   /** Land an already pinched card on its mark, release it and return empty. */
@@ -98,51 +139,21 @@ export namespace AutoMovieMotionHumanFingerActs {
     return place(p, "countMoney", "pieceLanded", "pieceCounted");
   }
 
-  function place(p: IPiecePlacement, name: string, landed: string, released: string): IAutoMovieMotionHumanPlay {
-    return play(name, released, {
-      phases: [
-        { name: "approach", length: p.approach, event: false, fixed: true },
-        { name: landed, length: p.hold, fixed: true },
-        { name: released, length: p.recover, fixed: true },
-      ],
-    }, [Custody.place({
-      prop: p.piece, side: p.side, target: { type: "rest", on: p.target },
-      ...(p.bearing === undefined ? {} : { via: p.bearing }),
-      setback: p.setback, retreat: p.retreat,
-      start: "start", time: landed, holdEnd: released, end: "end",
-    })]);
-  }
-
   /** Complete the in-hand move without an intervening placement or free flight. */
-  export function regrasp({ prop, side, move, duration, blend }: IRegrasp): IAutoMovieMotionHumanPlay {
-    return play("regrasp", "regrasped", {
-      phases: [{ name: "move", length: duration, event: false, fixed: true }],
-      names: { end: "regrasped" },
-    }, [Custody.regrip({ prop, side, move, start: "start", end: "end" })], "regrasped", blend);
-  }
-
-  function play(
-    name: string,
-    decisive: string,
-    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    parts: readonly IAutoMovieMotionHumanOperand<string>[],
-    cut?: string,
-    blend?: number,
+  export function regrasp(
+    { prop, side, move, duration, blend }: IRegrasp,
   ): IAutoMovieMotionHumanPlay {
-    const transition = cut === undefined || blend === undefined ? undefined
-      : { window: { start: cut, end: 1 }, kind: "inertialize", entry: 0, blend } as const;
-    return {
-      name,
-      law: {
-        type: "human", timing: { type: "input" }, base: AutoMovieMotionHumanBase.entered(),
-        parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
-        policy: { decisive },
+    return play(
+      "regrasp",
+      "regrasped",
+      {
+        phases: [{ name: "move", length: duration, event: false, fixed: true }],
+        names: { end: "regrasped" },
       },
-      binding: {
-        timing, groups: { work: parts },
-        ...(transition === undefined ? {} : { interrupts: { any: [transition] } }),
-      },
-    };
+      [Custody.regrip({ prop, side, move, start: "start", end: "end" })],
+      "regrasped",
+      blend,
+    );
   }
 
   /** An authored sequence of thumb taps on one supported touchscreen. */
@@ -284,6 +295,67 @@ export namespace AutoMovieMotionHumanFingerActs {
      * @exclusiveMinimum 0
      */
     duration: number;
+  }
+
+  function place(
+    p: IPiecePlacement,
+    name: string,
+    landed: string,
+    released: string,
+  ): IAutoMovieMotionHumanPlay {
+    return play(
+      name,
+      released,
+      {
+        phases: [
+          { name: "approach", length: p.approach, event: false, fixed: true },
+          { name: landed, length: p.hold, fixed: true },
+          { name: released, length: p.recover, fixed: true },
+        ],
+      },
+      [
+        Custody.place({
+          prop: p.piece,
+          side: p.side,
+          target: { type: "rest", on: p.target },
+          ...(p.bearing === undefined ? {} : { via: p.bearing }),
+          setback: p.setback,
+          retreat: p.retreat,
+          start: "start",
+          time: landed,
+          holdEnd: released,
+          end: "end",
+        }),
+      ],
+    );
+  }
+
+  function play(
+    name: string,
+    decisive: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    parts: readonly IAutoMovieMotionHumanOperand<string>[],
+    cut?: string,
+    blend?: number,
+  ): IAutoMovieMotionHumanPlay {
+    const transition = cut === undefined || blend === undefined
+      ? undefined
+      : { window: { start: cut, end: 1 }, kind: "inertialize", entry: 0, blend } as const;
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered(),
+        parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
+        policy: { decisive },
+      },
+      binding: {
+        timing,
+        groups: { work: parts },
+        ...(transition === undefined ? {} : { interrupts: { any: [transition] } }),
+      },
+    };
   }
 
   /** The desired held prop pose in its authored reference frame. */

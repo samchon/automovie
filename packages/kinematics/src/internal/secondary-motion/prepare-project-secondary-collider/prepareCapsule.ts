@@ -1,4 +1,9 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRotationOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSecondaryChainCapsule,

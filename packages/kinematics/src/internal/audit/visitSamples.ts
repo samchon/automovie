@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerFinding,
+  IAutoMovieResult,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -15,17 +15,27 @@ export function visitSamples(
   visit: (sample: Reader.ISample, instant: Reader.IInstant) => boolean | null,
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const grid = "interval" in at ? at : null;
-  const invalid = () => motionFailure(producer, "range", null,
-    "a representable covered sampling grid", "The requested grid or measurement cannot be represented.");
+  const invalid = () => motionFailure(
+    producer,
+    "range",
+    null,
+    "a representable covered sampling grid",
+    "The requested grid or measurement cannot be represented.",
+  );
   if (grid && (!(grid.interval.start >= reader.interval.start && grid.interval.start <= grid.interval.end &&
     grid.interval.end <= reader.interval.end) ||
-    !((grid.interval.end - grid.interval.start) * grid.rate.numerator / grid.rate.denominator < 0xffff_ffff) ||
+    !((grid.interval.end -
+      grid.interval.start) * grid.rate.numerator / grid.rate.denominator <
+      0xffff_ffff) ||
     !(Number.isSafeInteger(grid.rate.numerator) && grid.rate.numerator > 0 &&
       Number.isSafeInteger(grid.rate.denominator) && grid.rate.denominator > 0))) return invalid();
   let previous = -Infinity;
-  for (let i = 0; ; i++) {
-    const instant = "filmSecond" in at ? at :
-      { filmSecond: at.interval.start + i * at.rate.denominator / at.rate.numerator };
+  for (let i = 0;; i++) {
+    const instant = "filmSecond" in at
+      ? at
+      : {
+          filmSecond: at.interval.start + i * at.rate.denominator / at.rate.numerator,
+        };
     const { filmSecond } = instant;
     if (grid && filmSecond > grid.interval.end) break;
     if (!(filmSecond > previous)) return invalid();

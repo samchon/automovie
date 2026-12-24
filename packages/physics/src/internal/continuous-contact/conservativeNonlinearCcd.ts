@@ -1,10 +1,6 @@
 import type { IConservativeNonlinearCcdProps } from "./IConservativeNonlinearCcdProps";
 import type { IConservativeNonlinearCcdResult } from "./IConservativeNonlinearCcdResult";
 
-const DEFAULT_CONSERVATIVE_RESCALING = 0.9;
-const DEFAULT_MAX_SUBDIVISIONS = 64;
-const LINEARIZATION_SLACK_CAP = 0.01;
-
 /**
  * Conservative piecewise-linear continuous collision detection over a curved
  * trajectory `[0, tmax]` with zero false negatives and certified `undecided`
@@ -18,8 +14,10 @@ export function conservativeNonlinearCcd(
 ): IConservativeNonlinearCcdResult {
   const minDistance: number = props.minDistance ?? 0;
   const tmax: number = props.tmax ?? 1;
-  const conservativeRescaling: number = props.conservativeRescaling ?? DEFAULT_CONSERVATIVE_RESCALING;
-  const maxSubdivisions: number = props.maxSubdivisions ?? DEFAULT_MAX_SUBDIVISIONS;
+  const conservativeRescaling: number = props.conservativeRescaling ??
+    DEFAULT_CONSERVATIVE_RESCALING;
+  const maxSubdivisions: number = props.maxSubdivisions ??
+    DEFAULT_MAX_SUBDIVISIONS;
   const filmSecondOffset: number = props.filmSecondOffset ?? 0;
 
   if (tmax <= 0) return { status: "clear", subdivisions: 0 };
@@ -127,3 +125,7 @@ export function conservativeNonlinearCcd(
 
   return { status: "clear", subdivisions };
 }
+const DEFAULT_CONSERVATIVE_RESCALING = 0.9;
+const DEFAULT_MAX_SUBDIVISIONS = 64;
+
+const LINEARIZATION_SLACK_CAP = 0.01;

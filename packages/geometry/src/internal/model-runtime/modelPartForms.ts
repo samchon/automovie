@@ -17,12 +17,16 @@ export function modelPartForms(
       source.path.every((segment, i) => segment === path[i + 1])).map((entry) => entry.partId));
     const parts = placed.nested.model.parts;
     const forms = placed.forms.filter((_, i) => selected.has(parts[i]!.id));
-    if (!forms.length) throw new RangeError(`Missing assembly path ${JSON.stringify(path)}`);
+    if (!forms.length)
+      throw new RangeError(`Missing assembly path ${JSON.stringify(path)}`);
     return forms;
   }
   if (feature === undefined) return placed.forms;
-  const i = typeof feature === "number" ? feature : placed.element.features?.[feature];
+  const i = typeof feature === "number"
+    ? feature
+    : placed.element.features?.[feature];
   const features = placed.bend?.forms ?? placed.forms;
-  if (i === undefined || !features[i]) throw new RangeError(`No feature ${feature} on ${name}`);
+  if (i === undefined || !features[i])
+    throw new RangeError(`No feature ${feature} on ${name}`);
   return [features[i]!];
 }

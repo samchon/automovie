@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { DIRECTIONS } from "./DIRECTIONS";
 import type { IRest } from "./IRest";
@@ -12,11 +16,18 @@ import { addressKey } from "./addressKey";
  * @param settled The same one with the places that its steps have chosen.
  * @returns What was chosen for each such relation, by `addressKey`.
  */
-export function listRests(read: IAutoMovieResolvedStaging, settled: IAutoMovieResolvedStaging): ReadonlyMap<string, IRest> {
+export function listRests(
+  read: IAutoMovieResolvedStaging,
+  settled: IAutoMovieResolvedStaging,
+): ReadonlyMap<string, IRest> {
   return new Map(
-    read.statements.flatMap(({ address, statement, frames }, number): readonly (readonly [string, IRest])[] => {
+    read.statements.flatMap((
+      { address, statement, frames },
+      number,
+    ): readonly (readonly [string, IRest])[] => {
       const { statement: chosen, frames: after } = settled.statements[number]!;
-      if (statement.type !== "relation" || chosen.type !== "relation") return [];
+      if (statement.type !== "relation" || chosen.type !== "relation")
+        return [];
       const rested = DIRECTIONS.filter((name) => statement.hold?.[name]?.type === "rested");
       const values: Float64Array = Float64Array.from(DIRECTIONS, (name) => {
         const direction = chosen.hold?.[name];
@@ -31,7 +42,16 @@ export function listRests(read: IAutoMovieResolvedStaging, settled: IAutoMovieRe
 }
 
 /** The place of a frame of a site that was turned, or `null` for any other one. */
-function turnedOf(before: IAutoMovieResolvedFrame, after: IAutoMovieResolvedFrame): IAutoMovieRigidTransform | null {
-  if (before.type === "derived" || after.type === "derived" || before.site === -1 || before.site !== after.site) return null;
+function turnedOf(
+  before: IAutoMovieResolvedFrame,
+  after: IAutoMovieResolvedFrame,
+): IAutoMovieRigidTransform | null {
+  if (
+    before.type === "derived" ||
+    after.type === "derived" ||
+    before.site === -1 ||
+    before.site !== after.site
+  )
+    return null;
   return before.transform === after.transform ? null : after.transform;
 }

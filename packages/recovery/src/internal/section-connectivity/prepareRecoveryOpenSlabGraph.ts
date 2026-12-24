@@ -78,7 +78,10 @@ export function prepareRecoveryOpenSlabGraph(
     // A repeated face shares an edge and the corner opposite to it with the first.
     if (linkRecoveryTriangle(linkOf, ids)) {
       invalid.add(ti);
-      for (const prior of edges.get(keyRecoveryMeshEdge(ids[0]!, ids[1]!))!.faces)
+      for (
+        const prior of
+        edges.get(keyRecoveryMeshEdge(ids[0]!, ids[1]!))!.faces
+      )
         if (
           source.triangles[prior]!.some(
             (i: number): boolean => source.canon[i] === ids[2],
@@ -121,7 +124,8 @@ export function prepareRecoveryOpenSlabGraph(
       for (const face of edge.faces) winding.add(face);
   }
   for (const [vertex, link] of links)
-    if (classifyRecoveryVertexLink(link).kind === "other") invalidVertices.add(vertex);
+    if (classifyRecoveryVertexLink(link).kind === "other")
+      invalidVertices.add(vertex);
   const boundary: IPrepareBoundaryItem[] = [];
   const byFace: Map<number, number[]> = new Map();
   for (const [key, edge] of edges)

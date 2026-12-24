@@ -20,8 +20,10 @@ export interface IAutoMovieMotionHumanPartStanceSupport {
 }
 
 export namespace IAutoMovieMotionHumanPartStanceSupport {
-  export interface IProps
-    extends Omit<IAutoMovieMotionHumanBase.ISupportStances, "eventsOf"> {
+  export interface IProps extends Omit<
+    IAutoMovieMotionHumanBase.ISupportStances,
+    "eventsOf"
+  > {
     /** Publish extra events in order at the compiler's solved stance instants. */
     readonly events?: readonly IAutoMovieMotionHumanPartStanceSupport.IEvent[];
     readonly eventsOf?: never;

@@ -1,6 +1,7 @@
+import type { IAutoMovieRigidTransform } from "@automovie/interface";
+
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
-import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 const multiply = AutoMovieGeometryQuaternion.multiply;
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;

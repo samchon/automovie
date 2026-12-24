@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanLimb,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 

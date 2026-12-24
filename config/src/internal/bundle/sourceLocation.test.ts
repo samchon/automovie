@@ -6,8 +6,8 @@ import { test } from "vitest";
 
 import { LOCATION_MARKERS } from "./LOCATION_MARKERS";
 import { bundleTests } from "./bundleTests";
-import { sourceLocation } from "./sourceLocation";
 import { loadEsbuild } from "./loadEsbuild";
+import { sourceLocation } from "./sourceLocation";
 
 test("a bundled source reads its own location by every name it may use", async (): Promise<void> => {
   const root: string = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "location-")));

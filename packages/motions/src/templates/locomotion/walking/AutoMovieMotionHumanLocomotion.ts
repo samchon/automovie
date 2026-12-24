@@ -1,13 +1,13 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanPartStepLocomote,
-  IAutoMovieMotionHumanPartTravel,
-  IAutoMovieMotionHumanPhases,
-  IAutoMovieMotionHumanPhasesSplit,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetWorld,
   IAutoMovieMotionHumanAidWalk,
   IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPartStepLocomote,
+  IAutoMovieMotionHumanPartTravel,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPhasesSplit,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanStep,
   IAutoMovieMotionHumanTemplateParams,
@@ -69,7 +69,15 @@ export namespace AutoMovieMotionHumanLocomotion {
       declareAidStation(params.kind, station, index + 1),
     );
     const about: IAutoMovieMotionFrameTarget =
-      origin === undefined ? { type: "root" } : { type: "world", transform: { position: origin, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+      origin === undefined
+        ? { type: "root" }
+        : {
+            type: "world",
+            transform: {
+              position: origin,
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          };
 
     return {
       name: "aidWalk",
@@ -336,13 +344,20 @@ export namespace AutoMovieMotionHumanLocomotion {
    * @param props The aids, the way and the seconds.
    * @returns The play. The crutches stay in the hands at its end.
    */
-  export function crutchAndWalkerNuances(props: IAidedWalk): IAutoMovieMotionHumanPlay {
+  export function crutchAndWalkerNuances(
+    props: IAidedWalk,
+  ): IAutoMovieMotionHumanPlay {
     if (props.mode === "wheeledRollator") {
       const { props: [rollator], mode: _mode, style = ROLLATOR_WALK_STYLE, retain = false, ...walk } = props;
       return rollatorWalk({ ...walk, rollator, style, retain });
     }
     const { props: [left, right], injuredLeg, style = CRUTCH_WALK_STYLE, ...walk } = props;
-    return crutchWalk({ ...walk, crutches: { left, right }, injured: injuredLeg, style });
+    return crutchWalk({
+      ...walk,
+      crutches: { left, right },
+      injured: injuredLeg,
+      style,
+    });
   }
 
   export interface IWindow {
@@ -472,28 +487,50 @@ export namespace AutoMovieMotionHumanLocomotion {
     secondSeconds: number;
   }
 
-
   /** Keep the exact movement window on a declared path. */
   export function travel(props: ITravel): IAutoMovieMotionHumanPlay {
     const { seconds, wait, hold, ...route } = props;
-    return windowed("travel", { seconds, wait, hold }, AutoMovieMotionHumanStep.locomote({
-      ...route, start: "move", end: "hold",
-    }));
+    return windowed(
+      "travel",
+      { seconds, wait, hold },
+      AutoMovieMotionHumanStep.locomote({
+        ...route,
+        start: "move",
+        end: "hold",
+      }),
+    );
   }
 
   /** Find a route on the named floor, including its holes and obstacles. */
   export function navigate(props: INavigate): IAutoMovieMotionHumanPlay {
     const { seconds, wait, hold, floor, to, ...gait } = props;
-    return windowed("navigate", { seconds, wait, hold }, AutoMovieMotionHumanStep.locomote({
-      ...gait, mode: "walk", path: [to], within: floor, start: "move", end: "hold",
-    }));
+    return windowed(
+      "navigate",
+      { seconds, wait, hold },
+      AutoMovieMotionHumanStep.locomote({
+        ...gait,
+        mode: "walk",
+        path: [to],
+        within: floor,
+        start: "move",
+        end: "hold",
+      }),
+    );
   }
 
   /** Step to the requested heading with no destination translation. */
   export function turnInPlace(props: ITurnInPlace): IAutoMovieMotionHumanPlay {
-    return windowed("turnInPlace", props, AutoMovieMotionHumanStep.locomote({
-      mode: "walk", facing: props.facing, turn: "step", start: "move", end: "hold",
-    }));
+    return windowed(
+      "turnInPlace",
+      props,
+      AutoMovieMotionHumanStep.locomote({
+        mode: "walk",
+        facing: props.facing,
+        turn: "step",
+        start: "move",
+        end: "hold",
+      }),
+    );
   }
 
   /** Lead sideways and bring the other foot across only after the lead lands. */
@@ -501,21 +538,35 @@ export namespace AutoMovieMotionHumanLocomotion {
     return {
       name: "sideShuffle",
       law: {
-        type: "human", timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered({ require: { base: "standing", planted: ["left", "right"] } }),
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: { base: "standing", planted: ["left", "right"] },
+        }),
         parts: [{ type: "input", name: "feet", operation: "stepShuffle" }],
         policy: { decisive: "step1", interrupts: settled },
       },
       binding: {
-        timing: { phases: [
-          { name: "lead", length: props.leadSeconds, fixed: true, event: false },
-          { name: "follow", length: props.followSeconds, fixed: true },
-          { name: "hold", length: props.hold ?? 0, fixed: true, event: false },
-        ] },
-        operands: { feet: AutoMovieMotionHumanStep.shuffle({
-          travel: props.travel, start: "start", end: "follow",
-          follow: { type: "step", start: "follow", end: "hold" },
-        }) },
+        timing: {
+          phases: [
+            {
+              name: "lead",
+              length: props.leadSeconds,
+              fixed: true,
+              event: false,
+            },
+            { name: "follow", length: props.followSeconds, fixed: true },
+            { name: "hold", length: props.hold ?? 0, fixed: true, event: false },
+          ],
+        },
+        operands: {
+          feet: AutoMovieMotionHumanStep.shuffle({
+            travel: props.travel,
+            start: "start",
+            end: "follow",
+            follow: { type: "step", start: "follow", end: "hold" },
+          }),
+        },
       },
     };
   }
@@ -523,24 +574,39 @@ export namespace AutoMovieMotionHumanLocomotion {
   /** Hold the requested pelvis height throughout a lowered walk. */
   export function crouchWalk(props: ICrouchWalk): IAutoMovieMotionHumanPlay {
     const { seconds, wait, hold, pelvis, ...route } = props;
-    return windowed("crouchWalk", { seconds, wait, hold }, AutoMovieMotionHumanBase.travel({
-      ...route, gait: { bob: { mean: pelvis, amplitude: 0 } },
-      start: "move", end: "hold",
-    }));
+    return windowed(
+      "crouchWalk",
+      { seconds, wait, hold },
+      AutoMovieMotionHumanBase.travel({
+        ...route,
+        gait: { bob: { mean: pelvis, amplitude: 0 } },
+        start: "move",
+        end: "hold",
+      }),
+    );
   }
 
   /** Reach a named stop and resume the same route on the second leg's clock. */
-  export function routeWithStop(props: IRouteWithStop): IAutoMovieMotionHumanPlay {
+  export function routeWithStop(
+    props: IRouteWithStop,
+  ): IAutoMovieMotionHumanPlay {
     const { stop, firstSeconds, secondSeconds, ...route } = props;
-    return move("routeWithStop", {
-      phases: [
-        { name: "first", length: firstSeconds, fixed: true, event: false },
-        { name: "resume", length: secondSeconds, fixed: true },
-      ],
-      names: { end: "arrive" },
-    }, AutoMovieMotionHumanBase.travel({
-      ...route, start: "start", end: "end", pass: { target: stop, time: "resume" },
-    }));
+    return move(
+      "routeWithStop",
+      {
+        phases: [
+          { name: "first", length: firstSeconds, fixed: true, event: false },
+          { name: "resume", length: secondSeconds, fixed: true },
+        ],
+        names: { end: "arrive" },
+      },
+      AutoMovieMotionHumanBase.travel({
+        ...route,
+        start: "start",
+        end: "end",
+        pass: { target: stop, time: "resume" },
+      }),
+    );
   }
 
   const settled = {
@@ -549,15 +615,23 @@ export namespace AutoMovieMotionHumanLocomotion {
 
   type Travel = IAutoMovieMotionHumanPartStepLocomote<string> | IAutoMovieMotionHumanPartTravel<string>;
 
-  function windowed(name: string, window: IWindow, operation: Travel): IAutoMovieMotionHumanPlay {
-    return move(name, {
-      phases: [
-        { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
-        { name: "move", length: window.seconds, fixed: true },
-        { name: "hold", length: window.hold ?? 0, fixed: true },
-      ],
-      names: { hold: "arrive" },
-    }, operation);
+  function windowed(
+    name: string,
+    window: IWindow,
+    operation: Travel,
+  ): IAutoMovieMotionHumanPlay {
+    return move(
+      name,
+      {
+        phases: [
+          { name: "wait", length: window.wait ?? 0, fixed: true, event: false },
+          { name: "move", length: window.seconds, fixed: true },
+          { name: "hold", length: window.hold ?? 0, fixed: true },
+        ],
+        names: { hold: "arrive" },
+      },
+      operation,
+    );
   }
 
   function move(
@@ -568,9 +642,11 @@ export namespace AutoMovieMotionHumanLocomotion {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", operation: operation.type, name: "route" },
-        parts: [], policy: { decisive: "arrive", interrupts: settled },
+        parts: [],
+        policy: { decisive: "arrive", interrupts: settled },
       },
       binding: { timing, operands: { route: operation } },
     };
@@ -618,8 +694,13 @@ function declareAidStation(
       { name: plant, length: brace.settle, fixed: true },
       { name: load, length: brace.lead, fixed: true },
       {
-        name: trail, fixed: true, event: false,
-        length: after(after(after(duration, brace.advance), brace.settle), brace.lead),
+        name: trail,
+        fixed: true,
+        event: false,
+        length: after(
+          after(after(duration, brace.advance), brace.settle),
+          brace.lead,
+        ),
       },
     );
   } else {
@@ -629,9 +710,24 @@ function declareAidStation(
     const second = walker ? stepAt : plantAt;
     phases.push(
       { name: lift, length: first, fixed: true, event: false },
-      { name: walker ? plant : step, length: after(second, first), fixed: true, event: walker },
-      { name: walker ? step : plant, length: after(trailAt, second), fixed: true, event: !walker },
-      { name: trail, length: after(duration, trailAt), fixed: true, event: false },
+      {
+        name: walker ? plant : step,
+        length: after(second, first),
+        fixed: true,
+        event: walker,
+      },
+      {
+        name: walker ? step : plant,
+        length: after(trailAt, second),
+        fixed: true,
+        event: !walker,
+      },
+      {
+        name: trail,
+        length: after(duration, trailAt),
+        fixed: true,
+        event: false,
+      },
     );
   }
   if (rest !== undefined && station.pause !== undefined)

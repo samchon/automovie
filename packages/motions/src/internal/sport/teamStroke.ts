@@ -11,10 +11,10 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { bothKnees } from "../exercise/shapes/bothKnees";
-import { TEAM_STROKES } from "./TEAM_STROKES";
 import type { ITeamArm } from "./ITeamArm";
 import type { ITeamPlace } from "./ITeamPlace";
 import type { ITeamSeconds } from "./ITeamSeconds";
+import { TEAM_STROKES } from "./TEAM_STROKES";
 import type { TeamStrokeKind } from "./TeamStrokeKind";
 import { stretchedArm } from "./stretchedArm";
 
@@ -31,7 +31,10 @@ export function teamStroke(props: teamStroke.IProps): teamStroke.IStroke {
   const other = AutoMovieMotionHumanSide.other(hand);
   const place = ({ beside, ...rest }: ITeamPlace): stretchedArm.IPlace =>
     ({ ...rest, ...(beside === undefined ? {} : { beside: prop ?? 1 }) });
-  const arm = (side: AutoMovieHumanSide, { elbow, ready, stroke, finish }: ITeamArm) =>
+  const arm = (
+    side: AutoMovieHumanSide,
+    { elbow, ready, stroke, finish }: ITeamArm,
+  ) =>
     AutoMovieMotionHumanReach.arm(stretchedArm(side, {
       elbow,
       // A hand that holds the ball keeps its grip until the ball is gone.
@@ -46,25 +49,38 @@ export function teamStroke(props: teamStroke.IProps): teamStroke.IStroke {
               : [{ ...place(stroke), start: "stroke" }, { ...place(finish), start: "strokeEnd", end: "relax" }]),
           ],
     }));
-  const set: IAutoMovieMotionHumanPose.IBodyShape = { pitch: move.pitch[0], joints: bothKnees(move.knees[0]) };
-  const played: IAutoMovieMotionHumanPose.IBodyShape = { pitch: move.pitch[1], joints: bothKnees(move.knees[1]) };
+  const set: IAutoMovieMotionHumanPose.IBodyShape = {
+    pitch: move.pitch[0],
+    joints: bothKnees(move.knees[0]),
+  };
+  const played: IAutoMovieMotionHumanPose.IBodyShape = {
+    pitch: move.pitch[1],
+    joints: bothKnees(move.knees[1]),
+  };
   const toward: 1 | -1 = hand === "left" ? 1 : -1;
   const operands: IAutoMovieMotionHumanOperand<string>[] = [];
   if (move.turn !== undefined) {
     const [back, through] = move.turn;
     operands.push(
       AutoMovieMotionHumanTrunk.turn({
-        start: "start", end: "stroke", by: { type: "yaw", degrees: toward * back },
-        rise: { start: "start", end: "ready" }, fall: { start: "strokeStart", end: "stroke" },
+        start: "start",
+        end: "stroke",
+        by: { type: "yaw", degrees: toward * back },
+        rise: { start: "start", end: "ready" },
+        fall: { start: "strokeStart", end: "stroke" },
       }),
       AutoMovieMotionHumanTrunk.turn({
-        start: "stroke", end: "end", by: { type: "yaw", degrees: -toward * through },
-        rise: { start: "stroke", end: "strokeEnd" }, fall: { start: "relax", end: "end" },
+        start: "stroke",
+        end: "end",
+        by: { type: "yaw", degrees: -toward * through },
+        rise: { start: "stroke", end: "strokeEnd" },
+        fall: { start: "relax", end: "end" },
       }),
     );
   }
   operands.push(arm(hand, move.hand));
-  if (move.other !== undefined) operands.push(arm(other, move.other === "same" ? move.hand : move.other));
+  if (move.other !== undefined)
+    operands.push(arm(other, move.other === "same" ? move.hand : move.other));
   // The palm sends the ball off where it meets it. A ball elsewhere is refused.
   if (ball !== undefined)
     operands.push(AutoMovieMotionHumanCustody.strike<string>({

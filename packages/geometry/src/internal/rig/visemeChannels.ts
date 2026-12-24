@@ -3,7 +3,10 @@ import type { IAutoMovieHumanVisemeWeights } from "@automovie/interface";
 import type { IFaceShapes } from "../expression-channels/IFaceShapes";
 
 /** Weights of the channels by which a face speaks, before they are bounded. */
-export function visemeChannels(input: IAutoMovieHumanVisemeWeights, { presets, mouths }: IFaceShapes): Map<string, number> {
+export function visemeChannels(
+  input: IAutoMovieHumanVisemeWeights,
+  { presets, mouths }: IFaceShapes,
+): Map<string, number> {
   const weights = new Map<string, number>();
   for (const [key, preset] of mouths) {
     const value = input[key];

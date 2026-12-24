@@ -7,8 +7,6 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import type { CarDimension } from "./CarDimension";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * A place of the car in the axes of a side panel's outline, which reads an
  * anchor's X and Y: the car turned a quarter about its upright, so that X runs
@@ -42,6 +40,8 @@ export function viewCarAnchor(
     ...(reach && { reach: quarter(reach) }),
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /** A vector turned the same quarter: along the car onto X, across it onto `-Z`. */
 function quarter({

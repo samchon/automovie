@@ -8,8 +8,14 @@ import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieAr
  */
 export const EXERCISE_MAT_SIZES = {
   gym: {
-    "74in": { length: 74 * AutoMovieArchetypeUnits.INCH, width: 24 * AutoMovieArchetypeUnits.INCH },
-    "73.2in": { length: 73.2 * AutoMovieArchetypeUnits.INCH, width: 24.3 * AutoMovieArchetypeUnits.INCH },
+    "74in": {
+      length: 74 * AutoMovieArchetypeUnits.INCH,
+      width: 24 * AutoMovieArchetypeUnits.INCH,
+    },
+    "73.2in": {
+      length: 73.2 * AutoMovieArchetypeUnits.INCH,
+      width: 24.3 * AutoMovieArchetypeUnits.INCH,
+    },
   },
   yoga: {
     "71in": { length: 71 * AutoMovieArchetypeUnits.INCH, mass: 3.4 },

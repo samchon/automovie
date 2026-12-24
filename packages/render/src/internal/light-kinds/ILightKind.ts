@@ -1,4 +1,7 @@
-import type { IAutoMovieLight, IAutoMovieSceneShadows } from "@automovie/interface";
+import type {
+  IAutoMovieLight,
+  IAutoMovieSceneShadows,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IMediumShading } from "../volumetric-lighting/IMediumShading";

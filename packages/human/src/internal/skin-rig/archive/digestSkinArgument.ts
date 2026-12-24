@@ -1,4 +1,8 @@
-import { AutoMovieGeometryPicture, AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
+
 import { digestSkinField } from "./digestSkinField";
 
 /** Keep list order and signed zero, sorting record keys recursively. */

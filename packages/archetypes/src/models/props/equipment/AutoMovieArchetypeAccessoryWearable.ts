@@ -84,17 +84,6 @@ export namespace AutoMovieArchetypeAccessoryWearable {
   /** A belt's authored colors. */
   export const COLORS: Readonly<Record<Colored, string>> = BELT_COLORS;
 
-  interface IBase extends Record<StrapDimension, number> {
-    /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
-
-    /** Scene object ID, defaulting to `belt`. */
-    id?: string;
-
-    /** What differs from {@link COLORS}, as `#rrggbb`. */
-    colors?: Readonly<Partial<Record<Colored, string>>>;
-  }
-
   /** The open belt's parameters. */
   export interface IBeltParams extends IBase {
     /** Selects the open belt. */
@@ -136,6 +125,17 @@ export namespace AutoMovieArchetypeAccessoryWearable {
 
     /** How far it stands over the strap's layers. */
     height: number;
+  }
+
+  interface IBase extends Record<StrapDimension, number> {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to `belt`. */
+    id?: string;
+
+    /** What differs from {@link COLORS}, as `#rrggbb`. */
+    colors?: Readonly<Partial<Record<Colored, string>>>;
   }
 
   /** The keeper of a fastened belt where the author states none. */

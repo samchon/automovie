@@ -29,11 +29,21 @@ export function keyedRuns(
       .filter(({ use }) => use.coordinates.includes(coordinate))
       .map(({ moment }) => schedule.seconds[moment]!)
       .filter((second) => !Number.isNaN(second));
-    const stronger: readonly IAutoMovieMotionInterval[] = [...taken, ...runs.map(({ interval }) => interval)];
+    const stronger: readonly IAutoMovieMotionInterval[] = [
+      ...taken,
+      ...runs.map(({ interval }) => interval),
+    ];
     let last: IKeyedRun | null = null;
     for (let next: number = 1; next < seconds.length; ++next) {
-      const interval: IAutoMovieMotionInterval = { start: seconds[next - 1]!, end: seconds[next]! };
-      if (interval.end <= interval.start || stronger.some((one) => overlapInTime(one, interval))) continue;
+      const interval: IAutoMovieMotionInterval = {
+        start: seconds[next - 1]!,
+        end: seconds[next]!,
+      };
+      if (
+        interval.end <= interval.start ||
+        stronger.some((one) => overlapInTime(one, interval))
+      )
+        continue;
       if (last !== null && last.interval.end === interval.start) runs.pop();
       last = {
         statement,

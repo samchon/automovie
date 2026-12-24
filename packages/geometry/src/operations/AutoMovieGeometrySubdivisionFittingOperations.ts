@@ -1,7 +1,7 @@
 import { fitSubdivisionDomain as internalFitSubdivisionDomain } from "../internal/subdivision-fitting/fitSubdivisionDomain";
 import { fitSubdivisionRegions as internalFitSubdivisionRegions } from "../internal/subdivision-fitting/fitSubdivisionRegions";
-import { subdivisionBendingRows as internalSubdivisionBendingRows } from "../internal/subdivision-fitting/subdivisionBendingRows";
 import { refineSubdivisionStencils as internalRefineSubdivisionStencils } from "../internal/subdivision-fitting/refineSubdivisionStencils";
+import { subdivisionBendingRows as internalSubdivisionBendingRows } from "../internal/subdivision-fitting/subdivisionBendingRows";
 
 /** Shared subdivision fitting operations. */
 export namespace AutoMovieGeometrySubdivisionFittingOperations {

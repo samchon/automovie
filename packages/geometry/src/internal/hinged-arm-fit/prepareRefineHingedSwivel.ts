@@ -1,5 +1,5 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
 import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
 import type { IHingedSwivelScore } from "../kinematics/hinged-swivel/IHingedSwivelScore";
 import { orderedMinimum } from "../numeric-search/orderedMinimum";
 import { swivelProposal } from "./swivelProposal";

@@ -1,7 +1,19 @@
-import type { IAutoMovieModelAnchor, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { compose, facing } from "../rigid-transforms/transform";
-import { add, cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { IModelPlacement } from "./IModelPlacement";
 
 /** Cut the actual convex cell, including when adjacent sections have different support vertices. */
@@ -9,11 +21,13 @@ export function loftStation(
   placement: IModelPlacement, { section, angle, axes }: IAutoMovieModelAnchor.ISection,
 ): IAutoMovieTransform {
   const { forms, frame } = placement;
-  if (section < 0 || section > forms.length) throw new RangeError("Station lies outside the loft");
+  if (section < 0 || section > forms.length)
+    throw new RangeError("Station lies outside the loft");
   const i = Math.min(Math.floor(section), forms.length - 1);
   const form = forms[i]!;
   const hull = form.cell?.hull;
-  if (!form.sections || !hull) throw new RangeError("Section stations require a solid loft");
+  if (!form.sections || !hull)
+    throw new RangeError("Section stations require a solid loft");
   const [a, b] = form.sections;
   const [first, second] = axes ?? [{ x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: 1 }];
   const x = normalize(first);
@@ -22,7 +36,8 @@ export function loftStation(
   if (length(n) <= 0 || Math.abs(dot(x, z)) > 16 * Number.EPSILON)
     throw new RangeError("Section axes must be orthogonal and nonzero");
   const d = subtract(b.centre, a.centre);
-  if (Math.abs(dot(n, d)) <= 0) throw new RangeError("Loft stations need distinct section planes");
+  if (Math.abs(dot(n, d)) <= 0)
+    throw new RangeError("Loft stations need distinct section planes");
   for (const row of [a, b])
     for (const p of row.points)
       if (Math.abs(dot(n, subtract(p, row.centre))) > hull.tolerance)
@@ -31,8 +46,10 @@ export function loftStation(
   const centre = t === 1 ? b.centre : add(a.centre, scale(d, t));
   if (angle === undefined) return compose(frame, facing(centre, x, d));
   const radians = (angle % 360) * Math.PI / 180;
-  const direction = add(scale(x, Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians)),
-    scale(z, angle % 180 === 0 ? 0 : Math.sin(radians)));
+  const direction = add(
+    scale(x, Math.abs(angle % 180) === 90 ? 0 : Math.cos(radians)),
+    scale(z, angle % 180 === 0 ? 0 : Math.sin(radians)),
+  );
   let exit = Infinity;
   let normal: IAutoMovieVector3 | undefined;
   for (const face of hull.faces) {
@@ -41,12 +58,14 @@ export function loftStation(
     // The cut may be coincident with a cap. Only a lateral face bounds the radial ray.
     if ((t === 0 || t === 1) &&
       face.loop.every((p) => Math.abs(dot(n, subtract(p, centre))) <= hull.tolerance)) continue;
-    const distance = dot(face.normal, subtract(face.loop[0]!, centre)) / denominator;
+    const distance = dot(face.normal, subtract(face.loop[0]!, centre)) /
+      denominator;
     if (distance < exit) {
       exit = distance;
       normal = face.normal;
     }
   }
-  if (!normal || exit <= 0) throw new RangeError("No outward crossing of the loft section");
+  if (!normal || exit <= 0)
+    throw new RangeError("No outward crossing of the loft section");
   return compose(frame, facing(add(centre, scale(direction, exit)), normal, d));
 }

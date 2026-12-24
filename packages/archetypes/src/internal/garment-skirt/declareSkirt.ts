@@ -10,10 +10,10 @@ import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import type { ISkirtDraft } from "./ISkirtDraft";
+import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
 import { skirtPockets } from "./skirtPockets";
 import { skirtPoints } from "./skirtPoints";
 import { skirtSites } from "./skirtSites";
-import { SKIRT_EXTENT } from "./SKIRT_EXTENT";
 import { skirtTop } from "./skirtTop";
 import { skirtZip } from "./skirtZip";
 
@@ -317,7 +317,9 @@ export function declareSkirt(
     ...(draft.zip && {
       // Each lip is turned once behind its teeth.
       finishes: [{ opening: "zip", plies: 2 }],
-      closures: [...draft.zip.map((_, i) => `zip.${i}`), "zip.waist"].map((id) => {
+      closures: [...draft.zip.map((_, i) => `zip.${i}`), "zip.waist"].map((
+        id,
+      ) => {
         const point: string = id === "zip.waist" ? "left.waist" : id;
         return { id, left: { panel: "front", point }, right: { panel: "back", point } };
       }),

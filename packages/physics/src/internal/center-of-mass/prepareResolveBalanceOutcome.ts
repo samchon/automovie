@@ -43,7 +43,11 @@ export function prepareResolveBalanceOutcome(
     return () => refused;
   }
   if (props.margin < 0) {
-    const refused = refuseValue("margin", props.margin, "A finite nonnegative foot margin in metres.");
+    const refused = refuseValue(
+      "margin",
+      props.margin,
+      "A finite nonnegative foot margin in metres.",
+    );
     return () => refused;
   }
   const gravity: number = props.gravity ?? STANDARD_GRAVITY;

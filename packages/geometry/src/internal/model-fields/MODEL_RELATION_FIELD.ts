@@ -5,13 +5,21 @@ import type { ModelField } from "./ModelField";
 
 const THING: ModelField.ISlots<IAutoMovieModelRelation.Thing> = {
   text: "part",
-  fields: { part: MODEL_PLACE.part, end: MODEL_PLACE.fixed, site: MODEL_PLACE.contact },
+  fields: {
+    part: MODEL_PLACE.part,
+    end: MODEL_PLACE.fixed,
+    site: MODEL_PLACE.contact,
+  },
 };
 
 /** What holds between parts and sites. */
 export const MODEL_RELATION_FIELD: ModelField.IUnion<IAutoMovieModelRelation> = {
   types: {
-    above: { type: MODEL_PLACE.fixed, things: { list: THING }, distance: MODEL_PLACE.metres },
+    above: {
+      type: MODEL_PLACE.fixed,
+      things: { list: THING },
+      distance: MODEL_PLACE.metres,
+    },
     apart: {
       type: MODEL_PLACE.fixed,
       things: { list: THING },

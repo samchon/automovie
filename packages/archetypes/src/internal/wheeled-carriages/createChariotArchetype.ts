@@ -4,13 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { CART_COLORS } from "./CART_COLORS";
-import type { AutoMovieArchetypeChariot } from "../../models/vehicles/land/AutoMovieArchetypeChariot";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { CART_COLORS } from "./CART_COLORS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
@@ -26,7 +26,12 @@ export function createChariotArchetype(
   AutoMovieArchetypeChariot.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("chariot", params, drawCart("chariot", params, seed), declareChariot(params.spokes ?? 6));
+  return declareCart(
+    "chariot",
+    params,
+    drawCart("chariot", params, seed),
+    declareChariot(params.spokes ?? 6),
+  );
 }
 
 /** The middle of the axle, standing as the carrier does. */
@@ -48,7 +53,10 @@ function declareChariot(spokes: number): ICartForm[] {
   } as const;
   const radius = { operator: "*", left: 0.5, right: d.wheelDiameter } as const;
   // Leather over bent wood.
-  const siding = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.leather };
+  const siding = {
+    color: CART_COLORS.paint,
+    density: MATERIAL_DENSITIES.leather,
+  };
   const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
   const { parts, connections } = declareBoxes<AutoMovieArchetypeCart.Dimension>([
     {

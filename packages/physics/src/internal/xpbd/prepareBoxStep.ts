@@ -29,21 +29,36 @@ export function prepareBoxStep(
   // Newton xpbd/kernels.py:1883-1901,2352-2379 and test_solver_xpbd.py:2715-2755.
   // Sweep per shape, but accumulate impulses and Jacobi weights per mass.
   const colliders = bodies.flatMap((body) => [
-    { body, shape: body.shape, friction: body.friction, extent: body.halfExtents },
+    {
+      body,
+      shape: body.shape,
+      friction: body.friction,
+      extent: body.halfExtents,
+    },
     ...(body.attachments ?? []).map((entry) => ({ body, ...entry, extent: undefined })),
   ]);
-  const sweep: ReturnType<typeof prepareSweepAndPrune> = prepareSweepAndPrune(colliders.length);
+  const sweep: ReturnType<typeof prepareSweepAndPrune> = prepareSweepAndPrune(
+    colliders.length,
+  );
   const bounds: Float64Array = new Float64Array(colliders.length * 6);
-  const readBounds = colliders.map(({ extent, shape }) => !extent && shape
-    ? Geometry.preparePhysicalShapeBounds(shape) : undefined);
+  const readBounds = colliders.map(({ extent, shape }) =>
+    !extent && shape ? Geometry.preparePhysicalShapeBounds(shape) : undefined,
+  );
   const pairs = new Map<number, ReturnType<typeof Geometry.prepareShapePairContact>>();
   const zero: Vector = { x: 0, y: 0, z: 0 };
-  const basis: Vector[] = [{ ...zero, x: 1 }, { ...zero, y: 1 }, { ...zero, z: 1 }];
+  const basis: Vector[] = [
+    { ...zero, x: 1 },
+    { ...zero, y: 1 },
+    { ...zero, z: 1 },
+  ];
   function updateBounds(index: number): void {
     const { body: { center, orientation, axes }, extent: e } = colliders[index]!;
     const base: number = 6 * index;
     if (!e) {
-      const { min, max } = readBounds[index]!({ position: center, rotation: orientation });
+      const { min, max } = readBounds[index]!({
+        position: center,
+        rotation: orientation,
+      });
       bounds[base] = min.x;
       bounds[base + 1] = min.y;
       bounds[base + 2] = min.z;
@@ -58,9 +73,15 @@ export function prepareBoxStep(
     axes[0] = ax0;
     axes[1] = ax1;
     axes[2] = ax2;
-    const ex: number = Math.abs(ax0.x) * e.x + Math.abs(ax1.x) * e.y + Math.abs(ax2.x) * e.z;
-    const ey: number = Math.abs(ax0.y) * e.x + Math.abs(ax1.y) * e.y + Math.abs(ax2.y) * e.z;
-    const ez: number = Math.abs(ax0.z) * e.x + Math.abs(ax1.z) * e.y + Math.abs(ax2.z) * e.z;
+    const ex: number = Math.abs(ax0.x) * e.x +
+      Math.abs(ax1.x) * e.y +
+      Math.abs(ax2.x) * e.z;
+    const ey: number = Math.abs(ax0.y) * e.x +
+      Math.abs(ax1.y) * e.y +
+      Math.abs(ax2.y) * e.z;
+    const ez: number = Math.abs(ax0.z) * e.x +
+      Math.abs(ax1.z) * e.y +
+      Math.abs(ax2.z) * e.z;
     // Far centres plus rotated extents can overflow binary64 world bounds.
     if (
       AutoMovieGeometryMath.overflowsBinary64(Math.abs(center.x) + ex) ||
@@ -75,9 +96,14 @@ export function prepareBoxStep(
     bounds[base + 4] = center.y + ey;
     bounds[base + 5] = center.z + ez;
   }
-  for (const [i, { body }] of colliders.entries()) if (!body.inverseMass) updateBounds(i);
+  for (const [i, { body }] of colliders.entries())
+    if (!body.inverseMass) updateBounds(i);
   return (): IContact[] => {
-    for (let i = 0; i < colliders.length; ++i) if (colliders[i]!.body.inverseMass) updateBounds(i);
+    for (let i = 0; i < colliders.length; ++i)
+      if (
+      colliders[i]!.body.inverseMass
+    )
+      updateBounds(i);
     const contacts: IContact[] = [];
     sweep(bounds, (i, j) => {
       const first = colliders[i]!;
@@ -94,16 +120,33 @@ export function prepareBoxStep(
         pairs.set(key, pair);
       }
       const { pointA, pointB, normal, distance } = pair(
-        { position: a.center, rotation: a.orientation }, { position: b.center, rotation: b.orientation },
+        { position: a.center, rotation: a.orientation },
+        { position: b.center, rotation: b.orientation },
       );
       if (distance > 0) return;
       contacts.push({
-        shapeA: first.shape, shapeB: second.shape,
-        friction: !a.inverseMass && a.shape ? second.friction : (first.friction + second.friction) / 2,
-        a, b, normal, point: V.prepareLerp(pointA, pointB)(0.5), separation: distance,
-        localA: Q.rotateVector(Q.inverse(a.orientation), V.subtract(pointA, a.center)),
-        localB: Q.rotateVector(Q.inverse(b.orientation), V.subtract(pointB, b.center)),
-        impulse: 0, impulseA: 0, impulseB: 0, delta: 0,
+        shapeA: first.shape,
+        shapeB: second.shape,
+        friction: !a.inverseMass && a.shape
+          ? second.friction
+          : (first.friction + second.friction) / 2,
+        a,
+        b,
+        normal,
+        point: V.prepareLerp(pointA, pointB)(0.5),
+        separation: distance,
+        localA: Q.rotateVector(
+          Q.inverse(a.orientation),
+          V.subtract(pointA, a.center),
+        ),
+        localB: Q.rotateVector(
+          Q.inverse(b.orientation),
+          V.subtract(pointB, b.center),
+        ),
+        impulse: 0,
+        impulseA: 0,
+        impulseB: 0,
+        delta: 0,
       });
     });
     for (const body of bodies) integrateBox(body, dt, gravity);

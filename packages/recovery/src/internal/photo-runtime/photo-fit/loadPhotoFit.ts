@@ -13,5 +13,8 @@ export const loadPhotoFit: (
 ) => Promise<IPhotoFitReader> = photoCoefficientReader<IPhotoFitReader>(
   BODY_FIT_PIN,
   (read: () => Promise<ArrayBuffer>, file: IPhotoModelFile) =>
-    preparePhotoFit(read, file.sha256 === BODY_FIT_PIN.sha256 ? BODY_FIT_DESCRIPTION : undefined),
+    preparePhotoFit(
+      read,
+      file.sha256 === BODY_FIT_PIN.sha256 ? BODY_FIT_DESCRIPTION : undefined,
+    ),
 );

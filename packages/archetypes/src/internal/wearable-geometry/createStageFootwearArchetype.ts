@@ -11,8 +11,6 @@ import { STAGE_FOOTWEAR_REFERENCE } from "./STAGE_FOOTWEAR_REFERENCE";
 import { STAGE_FOOTWEAR_UNITS } from "./STAGE_FOOTWEAR_UNITS";
 import { declareStageFootwear } from "./declareStageFootwear";
 
-type Dimension = AutoMovieArchetypeStageFootwear.Dimension;
-
 /** Declare an open stage shoe or sock. */
 export function createStageFootwearArchetype(
   params: AutoMovieArchetypeStageFootwear.IParams,
@@ -69,3 +67,5 @@ export function createStageFootwearArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeStageFootwear.Dimension;

@@ -171,11 +171,7 @@ export function drawLight(
   ): IAutoMovieModelOption<Dimension> => ({
     limits,
     choices: {
-      size: specimenChoice<Dimension>(
-        size,
-        LIGHT_BANDS[name],
-        LIGHT_UNITS,
-      ),
+      size: specimenChoice<Dimension>(size, LIGHT_BANDS[name], LIGHT_UNITS),
     },
   });
   return {

@@ -15,8 +15,6 @@ import { SIEGE_ENGINE_LAWS } from "./SIEGE_ENGINE_LAWS";
 import { SIEGE_ENGINE_REFERENCE } from "./SIEGE_ENGINE_REFERENCE";
 import { declareSiegeEngine } from "./declareSiegeEngine";
 
-type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
-
 /** Declare a trebuchet or a mangonel. */
 export function createSiegeEngineArchetype(
   params: AutoMovieArchetypeSiegeEngine.IParams,
@@ -141,3 +139,5 @@ export function createSiegeEngineArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;

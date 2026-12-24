@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedStaging, IAutoMovieStagedState } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedState,
+} from "@automovie/interface";
 
 import { startFromState } from "./startFromState";
 
@@ -10,9 +14,14 @@ import { startFromState } from "./startFromState";
  *
  * @returns The same staging when no body goes on.
  */
-export function continueStaging(staging: IAutoMovieResolvedStaging, state: IAutoMovieStagedState | null): IAutoMovieResolvedStaging {
+export function continueStaging(
+  staging: IAutoMovieResolvedStaging,
+  state: IAutoMovieStagedState | null,
+): IAutoMovieResolvedStaging {
   if (state === null) return staging;
-  const bodies: readonly IAutoMovieResolvedBody[] = staging.bodies.map((body) => {
+  const bodies: readonly IAutoMovieResolvedBody[] = staging.bodies.map((
+    body,
+  ) => {
     if (body.start !== null || body.from !== 0) return body;
     const before: IAutoMovieStagedState["bodies"][number] | undefined = state.bodies.find(
       ({ id, rig }) => id === body.id && rig.digest === body.rig.digest,
@@ -30,5 +39,7 @@ export function continueStaging(staging: IAutoMovieResolvedStaging, state: IAuto
       },
     };
   });
-  return bodies.every((body, index) => body === staging.bodies[index]) ? staging : { ...staging, bodies };
+  return bodies.every((body, index) => body === staging.bodies[index])
+    ? staging
+    : { ...staging, bodies };
 }

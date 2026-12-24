@@ -9,5 +9,9 @@ import type { IDisplayTextureResidency } from "./IDisplayTextureResidency";
 export function readDisplayTextureResidency(
   compositor: Pick<IDisplayCompositor, "width" | "height">,
 ): IDisplayTextureResidency {
-  return { width: compositor.width, height: compositor.height, copies: ["incoming", "outgoing", "completed"] };
+  return {
+    width: compositor.width,
+    height: compositor.height,
+    copies: ["incoming", "outgoing", "completed"],
+  };
 }

@@ -25,12 +25,16 @@ export function readPhotoModelSet(value: unknown): IPhotoModelSet {
         refuse(`${at}.reads`, '"photo" or "region"');
       if (spec.pixels !== undefined) whole(spec.pixels, 1, `${at}.pixels`);
       if (spec.points !== undefined)
-        for (const [name, index] of Object.entries(record(spec.points, `${at}.points`)))
+        for (
+          const [name, index] of
+          Object.entries(record(spec.points, `${at}.points`))
+        )
           whole(index, 0, `${at}.points.${name}`);
       return entry as IPhotoDetectorSpec;
     },
   );
-  if (set.segmenters === undefined) return { ...(value as IPhotoModelSet), detectors };
+  if (set.segmenters === undefined)
+    return { ...(value as IPhotoModelSet), detectors };
 
   if (!Array.isArray(set.segmenters)) refuse("segmenters", "a list");
   const segmenting: Set<string> = new Set();
@@ -44,7 +48,8 @@ export function readPhotoModelSet(value: unknown): IPhotoModelSet {
       const names: Set<string> = new Set();
       for (const [k, name] of (spec.classes as unknown[]).entries()) {
         const known: string = text(name, `${at}.classes[${k}]`);
-        if (names.has(known)) refuse(`${at}.classes[${k}]`, "a name no other class has");
+        if (names.has(known))
+          refuse(`${at}.classes[${k}]`, "a name no other class has");
         names.add(known);
       }
       return entry as IPhotoSegmenterSpec;
@@ -63,7 +68,10 @@ function checkModel(value: unknown, at: string, seen: Set<string>): Fields {
   seen.add(id);
   relative(spec.engine, `${at}.engine`);
   if (spec.options !== undefined) record(spec.options, `${at}.options`);
-  for (const [role, graph] of Object.entries(record(spec.graphs, `${at}.graphs`)))
+  for (
+    const [role, graph] of
+    Object.entries(record(spec.graphs, `${at}.graphs`))
+  )
     checkGraph(graph, `${at}.graphs.${role}`);
   return spec;
 }
@@ -78,7 +86,8 @@ function checkGraph(value: unknown, at: string): void {
   for (const [i, entry] of (graph.files as unknown[]).entries()) {
     const file: Fields = record(entry, `${at}.files[${i}]`);
     const name: string = relative(file.name, `${at}.files[${i}].name`);
-    if (names.has(name)) refuse(`${at}.files[${i}].name`, "a name no other file has");
+    if (names.has(name))
+      refuse(`${at}.files[${i}].name`, "a name no other file has");
     names.add(name);
     whole(file.bytes, 0, `${at}.files[${i}].bytes`);
     if (typeof file.sha256 !== "string" || !/^[0-9a-f]{64}$/u.test(file.sha256))
@@ -99,7 +108,10 @@ function text(value: unknown, at: string): string {
 
 function relative(value: unknown, at: string): string {
   const path: string = text(value, at);
-  if (/[\\:?#]/u.test(path) || path.split("/").some((step: string): boolean => /^\.{0,2}$/u.test(step)))
+  if (
+    /[\\:?#]/u.test(path) ||
+    path.split("/").some((step: string): boolean => /^\.{0,2}$/u.test(step))
+  )
     refuse(at, "a path below the models root");
   return path;
 }

@@ -14,6 +14,25 @@ const OPENING: readonly number[] = [30, 45, 60, 75, 90];
 /** A shoulder closes along an ellipse up to 60 degrees, short of level. Authored. */
 const CLOSING: readonly number[] = [0, 20, 40, 60];
 
+/**
+ * The outline of each kind's body: a mug and a glass run straight from floor to
+ * rim, a cup opens up to its rim, a wine glass opens to its belly and closes to
+ * its rim, and a bottle stands upright to its shoulder and closes to its neck.
+ */
+export function outlineDrinkware(
+  kind: AutoMovieArchetypeDrinkware.Kind,
+  belly: number,
+): readonly IDrinkwareStation[] {
+  if (kind === "mug" || kind === "glass")
+    return [
+      { at: 0, floor: 1, widest: 0, end: 0 },
+      { at: 1, floor: 0, widest: 0, end: 1 },
+    ];
+  if (kind === "cup") return open(1);
+  if (kind === "wineGlass") return [...open(belly), ...close(belly).slice(1)];
+  return [{ at: 0, floor: 0, widest: 1, end: 0 }, ...close(belly)];
+}
+
 /** From the floor out to the widest place at `belly` of the height. */
 const open = (belly: number): IDrinkwareStation[] =>
   OPENING.map((angle) => {
@@ -37,22 +56,3 @@ const close = (belly: number): IDrinkwareStation[] =>
       end: 1 - widest,
     };
   });
-
-/**
- * The outline of each kind's body: a mug and a glass run straight from floor to
- * rim, a cup opens up to its rim, a wine glass opens to its belly and closes to
- * its rim, and a bottle stands upright to its shoulder and closes to its neck.
- */
-export function outlineDrinkware(
-  kind: AutoMovieArchetypeDrinkware.Kind,
-  belly: number,
-): readonly IDrinkwareStation[] {
-  if (kind === "mug" || kind === "glass")
-    return [
-      { at: 0, floor: 1, widest: 0, end: 0 },
-      { at: 1, floor: 0, widest: 0, end: 1 },
-    ];
-  if (kind === "cup") return open(1);
-  if (kind === "wineGlass") return [...open(belly), ...close(belly).slice(1)];
-  return [{ at: 0, floor: 0, widest: 1, end: 0 }, ...close(belly)];
-}

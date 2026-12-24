@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerFinding as Finding,
+  IAutoMovieRigidTransform as Frame,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 export type ReadTraceFrame = (

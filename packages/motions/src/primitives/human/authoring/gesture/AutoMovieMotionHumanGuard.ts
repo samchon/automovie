@@ -20,8 +20,9 @@ export namespace AutoMovieMotionHumanGuard {
   }
 
   /** Grounded guard parameters independent of any named combat style. */
-  export interface ITake<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanGuard.ITake<Instant>, "facing"> {
+  export interface ITake<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanGuard.ITake<Instant>, "facing"> {
     targets: Readonly<Record<AutoMovieHumanSide, IStance>>;
     depth: IAutoMovieMotionHumanTrunk.Depth;
     tuck: number;
@@ -40,16 +41,29 @@ export namespace AutoMovieMotionHumanGuard {
       byLead(props.lead, (side) => ({
         type: "footwork",
         props: {
-          start, end: holdEnd,
+          start,
+          end: holdEnd,
           ...(props.lift === undefined ? {} : { lift: props.lift }),
           steps: [
             {
-              side: side === "left" ? "right" : "left", leave: start, time,
-              point: "sole", target: props.targets[side].rear,
+              side: side === "left" ? "right" : "left",
+              leave: start,
+              time,
+              point: "sole",
+              target: props.targets[side].rear,
             },
-            { side, leave: time, time: end, point: "sole", target: props.targets[side].lead },
+            {
+              side,
+              leave: time,
+              time: end,
+              point: "sole",
+              target: props.targets[side].lead,
+            },
           ],
-          sink: [{ time: end, depth }, { time: holdEnd, depth }],
+          sink: [
+            { time: end, depth },
+            { time: holdEnd, depth },
+          ],
           ...(bounce === undefined ? {} : { bounce: { ...bounce, start: end, end: holdEnd } }),
         },
       })),
@@ -57,7 +71,9 @@ export namespace AutoMovieMotionHumanGuard {
       byLead(props.lead, (side) => ({
         type: "trunkTurn",
         props: {
-          ...turn, by: { type: "yaw", degrees: props.targets[side].turn }, righting: true,
+          ...turn,
+          by: { type: "yaw", degrees: props.targets[side].turn },
+          righting: true,
         },
       })),
     ];
@@ -69,15 +85,20 @@ export namespace AutoMovieMotionHumanGuard {
     elbow?: IAutoMovieMotionFrameTarget;
   }
 
-  export interface IHold<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanGuard.IHold<Instant>, "style"> {
+  export interface IHold<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanGuard.IHold<Instant>, "style"> {
     targets: Readonly<Record<AutoMovieHumanSide, { lead: IGlove; rear: IGlove }>>;
   }
 
   /** Keep one glove up while the other strikes, or guard with both hands. */
-  export function hold<Instant extends string>(props: IHold<Instant>): IAutoMovieMotionHumanOperand<Instant> {
+  export function hold<Instant extends string>(
+    props: IHold<Instant>,
+  ): IAutoMovieMotionHumanOperand<Instant> {
     return byLead<Instant>(props.lead, (lead) => {
-      function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
+      function arm(
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
         const { fist, elbow } = props.targets[lead][side === lead ? "lead" : "rear"];
         return {
           side, shape: "fist", start: props.start,
@@ -98,15 +119,6 @@ export namespace AutoMovieMotionHumanGuard {
       const side = props.hand === "lead" ? lead : props.hand === "rear" ? rear : props.hand;
       return { type: "reachArm", props: arm(side) };
     });
-  }
-
-  function byLead<Instant extends string>(
-    lead: AutoMovieHumanSide | undefined,
-    declare: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<Instant>,
-  ): IAutoMovieMotionHumanOperand<Instant> {
-    return lead === undefined
-      ? { type: "sided", by: stance("lead"), left: declare("left"), right: declare("right") }
-      : declare(lead);
   }
 
   /**
@@ -162,5 +174,19 @@ export namespace AutoMovieMotionHumanGuard {
       least: props.least,
       otherwise: { type: "range", range: props.lone },
     };
+  }
+
+  function byLead<Instant extends string>(
+    lead: AutoMovieHumanSide | undefined,
+    declare: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand<Instant>,
+  ): IAutoMovieMotionHumanOperand<Instant> {
+    return lead === undefined
+      ? {
+          type: "sided",
+          by: stance("lead"),
+          left: declare("left"),
+          right: declare("right"),
+        }
+      : declare(lead);
   }
 }

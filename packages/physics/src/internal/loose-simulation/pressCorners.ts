@@ -25,13 +25,23 @@ export function pressCorners(
   into: 1 | -1,
   levels: readonly number[],
 ): readonly ILoosePressed[] {
-  if (starts.length < 2) return pressLine(corners.map((one) => ({ ...one, ends: true })), radius);
+  if (starts.length < 2)
+    return pressLine(corners.map((one) => ({ ...one, ends: true })), radius);
   const found: ILoosePressed[] = [];
   for (let face: number = 0; face + 1 < starts.length; ++face) {
-    const own: readonly ILooseSunken[] = [...loops.subarray(starts[face], starts[face + 1])].map((corner) => corners[corner]);
+    const own: readonly ILooseSunken[] = [...loops.subarray(starts[face], starts[face + 1])].map(
+      (corner) => corners[corner],
+    );
     if (own.every(({ depth }) => depth <= 0)) continue;
-    const out: readonly number[] = turnVector(frame, { x: faces[4 * face], y: faces[4 * face + 1], z: faces[4 * face + 2] }, 1);
-    const looks: number = own.reduce((sum, { normal }) => sum + into * (normal[0] * out[0] + normal[1] * out[1] + normal[2] * out[2]), 0);
+    const out: readonly number[] = turnVector(
+      frame,
+      { x: faces[4 * face], y: faces[4 * face + 1], z: faces[4 * face + 2] },
+      1,
+    );
+    const looks: number = own.reduce(
+      (sum, { normal }) => sum + into * (normal[0] * out[0] + normal[1] * out[1] + normal[2] * out[2]),
+      0,
+    );
     if (looks > 0) found.push(...pressFace(own, levels));
   }
   return found;

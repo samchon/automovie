@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieStagingBodyStart } from "@automovie/interface";
 
 import type { AutoMovieKinematicsClipFitting } from "../../services/AutoMovieKinematicsClipFitting";
@@ -21,14 +24,17 @@ export function startClipBody(
   rate: IClipPoseRate,
   pace: number,
 ): IAutoMovieStagingBodyStart {
-  const followers: ReadonlySet<number> = new Set(listLedCoordinates(rig).map(({ follower }) => follower));
+  const followers: ReadonlySet<number> = new Set(
+    listLedCoordinates(rig).map(({ follower }) => follower),
+  );
   return {
     in: map.place.in,
     place: { position: clipPlaceAt(root, 0), rotation: clipTurnAt(root, 3) },
     values: rig.coordinates.flatMap(({ rest }, coordinate) => {
       const value: number = values[coordinate]!;
       const speed: number = rate.values[coordinate]! / pace;
-      if (followers.has(coordinate) || (value === rest && speed === 0)) return [];
+      if (followers.has(coordinate) || (value === rest && speed === 0))
+        return [];
       return [{ ...nameRigCoordinate(rig, coordinate), value, rate: speed }];
     }),
     ...(map.place.in.type === "world" && {

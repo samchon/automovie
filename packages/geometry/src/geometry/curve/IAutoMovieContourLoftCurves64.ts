@@ -1,4 +1,7 @@
-import type { AutoMovieCubicBezierControls3, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieCubicBezierControls3,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** Chord-length views and source restrictions used by closed contour lofts. */
 export namespace IAutoMovieContourLoftCurves64 {

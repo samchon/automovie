@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMoviePerformanceReader, IAutoMovieProductionReader,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRequest,
+  IAutoMoviePerformanceReader,
+  IAutoMovieProductionReader,
 } from "@automovie/interface";
 
 import type { IBoundEdit } from "../binding/IBoundEdit";
@@ -39,60 +42,121 @@ export function inspectFilm(
   let reader: IShotReader;
   const found: IFindings = { errors: [], warnings: [] };
   function nothing(): ReturnType<IAutoMovieCompilerFilm["inspect"]> {
-    return publish<IAutoMovieCompilerFilm.IReport>(conclude<IAutoMovieCompilerFilm.IReport | null>(null, found));
+    return publish<IAutoMovieCompilerFilm.IReport>(
+      conclude<IAutoMovieCompilerFilm.IReport | null>(null, found),
+    );
   }
   function invalid(): ReturnType<IAutoMovieCompilerFilm["inspect"]> {
-    found.errors.push(filmFinding("film.inspect", "edit", ["interval"], interval, "An available shot or play interval",
-      "The requested occurrence or interval is unavailable.", "Select a positive span within one visible play or shot."));
+    found.errors.push(
+      filmFinding(
+        "film.inspect",
+        "edit",
+        ["interval"],
+        interval,
+        "An available shot or play interval",
+        "The requested occurrence or interval is unavailable.",
+        "Select a positive span within one visible play or shot.",
+      ),
+    );
     return nothing();
   }
   if (end <= start) return invalid();
   if (subject.type === "current") {
-    const bound: IBoundEdit | null = gather(found, bindEdit(request,
-      { type: "sequence-key", sequenceId: subject.sequenceId, scope: subject.scope ?? [] }));
+    const bound: IBoundEdit | null = gather(
+      found,
+      bindEdit(request, {
+        type: "sequence-key",
+        sequenceId: subject.sequenceId,
+        scope: subject.scope ?? [],
+      }),
+    );
     if (!bound) return nothing();
     const { edit, bindings } = bound;
-    const span: ISpan | undefined = [...edit.spans, ...edit.layers].find(({ entry }): boolean => entry.entryId === subject.entryId);
+    const span: ISpan | undefined = [...edit.spans, ...edit.layers].find(
+      ({ entry }): boolean => entry.entryId === subject.entryId,
+    );
     const binding = bindings.get(subject.entryId);
-    if (!binding || !span || start < span.entry.activeStart || end > span.entry.activeEnd) return invalid();
-    const play: IShotReader | null = gather(found, preparePlay(request, queries, binding, edit, span, check), spanSegments(span));
+    if (
+      !binding ||
+      !span ||
+      start < span.entry.activeStart ||
+      end > span.entry.activeEnd
+    )
+      return invalid();
+    const play: IShotReader | null = gather(
+      found,
+      preparePlay(request, queries, binding, edit, span, check),
+      spanSegments(span),
+    );
     if (!play) return nothing();
     occurrence = { edit, span };
     reader = play;
   } else if (subject.type === "retained") {
-    const production: IAutoMovieProductionReader | null = gather(found, prepare(subject.production));
+    const production: IAutoMovieProductionReader | null = gather(
+      found,
+      prepare(subject.production),
+    );
     if (!production) return nothing();
     if (!(production instanceof ProductionReader)) return invalid();
     const edit: IEdit = production.bound.edit;
     const index: number | undefined = production.entryIndex(subject.entryId);
-    const span: ISpan | undefined = index === undefined ? undefined : spanAt(edit, index);
+    const span: ISpan | undefined = index === undefined
+      ? undefined
+      : spanAt(edit, index);
     const play: IShotReader | undefined = production.plays.get(subject.entryId);
-    if (!play || !span || start < span.entry.activeStart || end > span.entry.activeEnd) return invalid();
+    if (
+      !play ||
+      !span ||
+      start < span.entry.activeStart ||
+      end > span.entry.activeEnd
+    )
+      return invalid();
     occurrence = { edit, span };
     reader = play;
   } else {
-    const shot: IShotReader | null = gather(found, standalone(request, queries, subject, grid ?? undefined, check));
+    const shot: IShotReader | null = gather(
+      found,
+      standalone(request, queries, subject, grid ?? undefined, check),
+    );
     if (!shot) return nothing();
     reader = shot;
-    if (start < displayTime(reader.binding.range.start) || end > displayTime(reader.binding.range.end)) return invalid();
+    if (
+      start < displayTime(reader.binding.range.start) ||
+      end > displayTime(reader.binding.range.end)
+    )
+      return invalid();
   }
   function film(t: number): number {
-    return occurrence ? displayTime(addTime(occurrence.span.origin,
-      localTime(occurrence.span, editInstant(occurrence.edit, t)))) : t;
+    return occurrence
+      ? displayTime(
+          addTime(
+            occurrence.span.origin,
+            localTime(occurrence.span, editInstant(occurrence.edit, t)),
+          ),
+        )
+      : t;
   }
   const evidence: IAutoMoviePerformanceReader.IEvidence[] = [];
   const samples: IAutoMovieCompilerFilm.ISample[] = [];
-  let verdict: IAutoMovieCompilerFilm.IReport["verdict"] = { type: "undecided", representation: check.representation,
-    reason: "No continuous law is available for this check and representation." };
+  let verdict: IAutoMovieCompilerFilm.IReport["verdict"] = {
+    type: "undecided",
+    representation: check.representation,
+    reason: "No continuous law is available for this check and representation.",
+  };
   if (grid) {
-    const times: ReturnType<typeof gridSamples>["value"] = gather(found, gridSamples(grid, interval, occurrence));
+    const times: ReturnType<typeof gridSamples>["value"] = gather(
+      found,
+      gridSamples(grid, interval, occurrence),
+    );
     if (!times) return nothing();
-    for (const instant of times) samples.push(inspectSample(request, queries, check, reader, instant));
+    for (const instant of times)
+      samples.push(inspectSample(request, queries, check, reader, instant));
     if (check.terminal) samples.push(inspectSample(request, queries, check, reader,
       { filmSecond: film(end), productionSecond: occurrence ? end : null, origin: { type: "terminal" } }));
     verdict = samples.length ? { type: "sampled" } : { type: "empty" };
   } else if (check.check === "clearance" && check.representation === "proxy") {
-    verdict = certifyCamera(request, queries, reader, film(start), film(end), check.terminal === true, evidence);
+    verdict =
+      certifyCamera(request, queries, reader, film(start), film(end), check.terminal === true, evidence);
   } else if (check.check === "exposure") {
     verdict = {
       type: "undecided",
@@ -100,6 +164,16 @@ export function inspectFilm(
       reason: "Exposure is measured in drawn frames, so it is decided on a sample grid only.",
     };
   }
-  return publish<IAutoMovieCompilerFilm.IReport>(conclude<IAutoMovieCompilerFilm.IReport | null>({
-    request: check, verdict, samples, evidence, findings: inspectionFindings(check, verdict, samples, evidence) }, found));
+  return publish<IAutoMovieCompilerFilm.IReport>(
+    conclude<IAutoMovieCompilerFilm.IReport | null>(
+      {
+        request: check,
+        verdict,
+        samples,
+        evidence,
+        findings: inspectionFindings(check, verdict, samples, evidence),
+      },
+      found,
+    ),
+  );
 }

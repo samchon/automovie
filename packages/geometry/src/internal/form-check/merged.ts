@@ -1,13 +1,13 @@
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { modelPartMatrices } from "../model-parts/modelPartMatrices";
-import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 import type {
   IAutoMovieMesh,
   IAutoMovieModel,
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import { modelPartMatrices } from "../model-parts/modelPartMatrices";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";
+import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
 
 /*
  * Every part realized, placed in the model frame and concatenated into one

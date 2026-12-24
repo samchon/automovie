@@ -16,17 +16,37 @@ export function createWaterPoloGoalArchetype(
   AutoMovieArchetypeWaterPoloGoal.Dimension
 > {
   const { build: _build, sizes, ...fixed } = params;
-  return declareWaterPoloGoal({
-    family: "waterPoloGoal",
-    units: WATER_POLO_GOAL_UNITS,
-    seed,
-    limits: {
-      depth: { unit: "m", minimum: 0.3, maximum: null, required: true, source: `${WATER_POLO_GOAL_RULES_SOURCE}: at least 0.30 m of clear pocket behind the mouth` },
-      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
+  return declareWaterPoloGoal(
+    {
+      family: "waterPoloGoal",
+      units: WATER_POLO_GOAL_UNITS,
+      seed,
+      limits: {
+        depth: {
+          unit: "m",
+          minimum: 0.3,
+          maximum: null,
+          required: true,
+          source: `${WATER_POLO_GOAL_RULES_SOURCE}: at least 0.30 m of clear pocket behind the mouth`,
+        },
+        mass: {
+          unit: "kg",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Weigh the complete assembly in kilograms.",
+        },
+      },
+      fixed,
+      choices: {
+        sizes: specimenChoice<AutoMovieArchetypeWaterPoloGoal.Dimension>(
+          sizes,
+          WATER_POLO_GOAL_BANDS,
+          WATER_POLO_GOAL_UNITS,
+        ),
+      },
     },
-    fixed,
-    choices: {
-      sizes: specimenChoice<AutoMovieArchetypeWaterPoloGoal.Dimension>(sizes, WATER_POLO_GOAL_BANDS, WATER_POLO_GOAL_UNITS),
-    },
-  }, params);
+    params,
+  );
 }

@@ -8,8 +8,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeJumpPit.Dimension;
-
 /**
  * The take-off board, its far edge on the origin, and the sand beyond it, both
  * sunk flush with the runway.
@@ -82,3 +80,5 @@ export function declareJumpPit(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }
+
+type Dimension = AutoMovieArchetypeJumpPit.Dimension;

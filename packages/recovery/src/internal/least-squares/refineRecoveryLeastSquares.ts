@@ -44,7 +44,14 @@ export function refineRecoveryLeastSquares<
     termination: IRecoveryLeastSquaresFit<State, Evaluation, Interruption>["termination"],
     interruption: Interruption | null = null,
   ): IRecoveryLeastSquaresFit<State, Evaluation, Interruption> {
-    return { state, evaluation, termination, iterations, acceptedSteps, interruption };
+    return {
+      state,
+      evaluation,
+      termination,
+      iterations,
+      acceptedSteps,
+      interruption,
+    };
   }
   while (true) {
     const before: Interruption | undefined = problem.poll?.("model");
@@ -64,13 +71,19 @@ export function refineRecoveryLeastSquares<
     iterations++;
     if (solved.predicted > 0) {
       const candidate: State | null = problem.move(state, solved.step);
-      const next: Evaluation | null = candidate === null ? null : problem.evaluate(candidate);
+      const next: Evaluation | null = candidate === null
+        ? null
+        : problem.evaluate(candidate);
       defined = next !== null;
       if (candidate !== null && next !== null) {
         const decrease: number = evaluation.cost - next.cost;
         const update: IAutoMovieRecoveryRegularizationUpdate =
           updateRecoveryRegularization(damping, decrease, solved.predicted);
-        if (update.supported && update.ratio !== null && update.ratio > rules.acceptance) {
+        if (
+          update.supported &&
+          update.ratio !== null &&
+          update.ratio > rules.acceptance
+        ) {
           const settled: boolean = decrease <= rules.cost * evaluation.cost;
           state = candidate;
           evaluation = next;

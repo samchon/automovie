@@ -36,17 +36,28 @@ export function register<Key, Value, Kind extends string, Mode extends "content"
   const query: IQuery = enter(store, definition);
   return (context, key, seconds) => {
     const request: IRequest | undefined = active();
-    if (!request?.frame || request.context !== context || store.queries.get(query.name) !== query)
+    if (
+      !request?.frame ||
+      request.context !== context ||
+      store.queries.get(query.name) !== query
+    )
       throw new Error("Foreign or expired compiler context");
-    if (key.type !== query.keying || (key.type === "occurrence") !== !!key.occurrence)
+    if (
+      key.type !== query.keying ||
+      (key.type ===
+      "occurrence") !== !!key.occurrence
+    )
       throw new Error("Wrong query key mode");
-    if (seconds && !query.within) throw new Error("No part of this answer can be read: " + query.name);
+    if (seconds && !query.within)
+      throw new Error("No part of this answer can be read: " + query.name);
     const frame: IFrame = request.frame;
     const asked: IAsked = readInput(store, query, key);
     const { record, answer } = find(request, frame, query, asked);
-    if (frame.edges && record.edges.length) note(frame, record, seconds ?? null);
+    if (frame.edges && record.edges.length)
+      note(frame, record, seconds ?? null);
     const seen: IAnswer = seconds && answer.value !== null
-      ? { ...answer, value: query.within!(answer.value, seconds) } : answer;
+      ? { ...answer, value: query.within!(answer.value, seconds) }
+      : answer;
     return (frame.edges || query.opaque ? seen : structuredClone(seen)) as
       IAutoMovieResult<Value, IAutoMovieCompilerRegistry.IRelative<Kind>, Fallback>;
   };
@@ -57,12 +68,16 @@ function enter<Key, Value, Kind extends string, Mode extends "content" | "occurr
   definition: IDefinition<Key, Value, Kind, Mode, Fallback>,
 ): IQuery {
   const previous: IQuery | undefined = store.queries.get(definition.name);
-  if (previous && previous.definition !== definition) throw new Error("Duplicate compiler query: " + definition.name);
+  if (previous && previous.definition !== definition)
+    throw new Error("Duplicate compiler query: " + definition.name);
   if (previous) return previous;
   if (definition.within && !definition.differs)
     throw new Error("A part can be read only when changes are told: " + definition.name);
   const query: IQuery = {
-    name: definition.name, keying: definition.keying, definition, opaque: definition.opaque ?? false,
+    name: definition.name,
+    keying: definition.keying,
+    definition,
+    opaque: definition.opaque ?? false,
     ...(definition.identity && { identity: definition.identity as IQuery["identity"] }),
     ...(definition.differs && { differs: definition.differs as IQuery["differs"] }),
     ...(definition.within && { within: definition.within as IQuery["within"] }),
@@ -82,7 +97,8 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   const known: IRecord | undefined = findRecord(store, query, frame, asked);
   if (known?.version !== asked.version) {
     const other: IRecord | undefined = findBeside(request, frame, query, asked);
-    if (other?.answer) return { record: other, answer: reuse(store, other, other.answer, frame) };
+    if (other?.answer)
+      return { record: other, answer: reuse(store, other, other.answer, frame) };
   }
   if (!known) {
     const { record, input } = begin(query, frame, asked);
@@ -94,7 +110,11 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
   if (known.version !== asked.version) return known.used === request.number
     ? findAside(request, frame, query, asked)
     : { record: known, answer: runRecord(request, known, frame, asked) };
-  const state: ReturnType<typeof testRecord> = testRecord(request, known, frame);
+  const state: ReturnType<typeof testRecord> = testRecord(
+    request,
+    known,
+    frame,
+  );
   if (state === "taken") return findAside(request, frame, query, asked);
   if (state === "ran" || !known.answer)
     return { record: known, answer: known.answer ?? runRecord(request, known, frame) };
@@ -102,10 +122,17 @@ function find(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): {
 }
 
 /** A further version of a unit that an earlier request has asked for. It read nothing, so it is right here. */
-function findBeside(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): IRecord | undefined {
+function findBeside(
+  request: IRequest,
+  frame: IFrame,
+  query: IQuery,
+  asked: IAsked,
+): IRecord | undefined {
   const { store }: IRequest = request;
   if (!query.identity || store.beside.size === 0) return undefined;
-  const other: IRecord | undefined = store.records.get(besideOf(placeOf(query, frame.view, asked), asked.version));
+  const other: IRecord | undefined = store.records.get(
+    besideOf(placeOf(query, frame.view, asked), asked.version),
+  );
   if (other) other.used = request.number;
   return other;
 }
@@ -116,11 +143,17 @@ function findBeside(request: IRequest, frame: IFrame, query: IQuery, asked: IAsk
  * a computation that reads both versions finds both again after an edit elsewhere.
  * One that read nothing has no edge, and `keepBeside` gives it an address.
  */
-function findAside(request: IRequest, frame: IFrame, query: IQuery, asked: IAsked): ReturnType<typeof find> {
+function findAside(
+  request: IRequest,
+  frame: IFrame,
+  query: IQuery,
+  asked: IAsked,
+): ReturnType<typeof find> {
   const unit: string = placeOf(query, frame.view, asked);
   const place: string = `${unit}|${frame.forest.stamp}|${asked.version}`;
   const known: IRecord | undefined = request.aside.get(place)?.record;
-  if (known?.answer) return { record: known, answer: reuse(request.store, known, known.answer, frame) };
+  if (known?.answer)
+    return { record: known, answer: reuse(request.store, known, known.answer, frame) };
   const { record, input } = begin(query, frame, asked);
   const answer: IAnswer = runRecord(request, record, frame, input);
   request.aside.set(place, { unit, record });
@@ -128,19 +161,35 @@ function findAside(request: IRequest, frame: IFrame, query: IQuery, asked: IAske
 }
 
 /** Make a record and own its input once. `runRecord` measures what stands in it. */
-function begin(query: IQuery, frame: IFrame, asked: IAsked): { readonly record: IRecord; readonly input: IAsked } {
+function begin(
+  query: IQuery,
+  frame: IFrame,
+  asked: IAsked,
+): { readonly record: IRecord; readonly input: IAsked } {
   const key: IRecord["key"] = asked.own();
-  return { record: createRecord(query, frame.entry, asked.version, key), input: { ...asked, own: () => key } };
+  return {
+    record: createRecord(query, frame.entry, asked.version, key),
+    input: { ...asked, own: () => key },
+  };
 }
 
-function reuse(store: IStore, record: IRecord, answer: IAnswer, frame: IFrame): IAnswer {
+function reuse(
+  store: IStore,
+  record: IRecord,
+  answer: IAnswer,
+  frame: IFrame,
+): IAnswer {
   record.visited = true;
   store.observe?.(workOf(record, "reuse", frame.forest.revision));
   return answer;
 }
 
 /** Write an answer down as read, unless the same reading stands there. */
-function note(frame: IFrame, record: IRecord, seconds: IAutoMovieMotionInterval | null): void {
+function note(
+  frame: IFrame,
+  record: IRecord,
+  seconds: IAutoMovieMotionInterval | null,
+): void {
   let edges: IRecordEdge[] | undefined = frame.called.get(record);
   if (!edges) {
     edges = [];
@@ -149,7 +198,12 @@ function note(frame: IFrame, record: IRecord, seconds: IAutoMovieMotionInterval 
   if (edges.some((edge) => edge.version === record.version && edge.serial === record.serial && edge.inner === frame.inner
       && edge.seconds?.start === seconds?.start && edge.seconds?.end === seconds?.end)) return;
   const edge: IRecordEdge = {
-    type: "record", record, version: record.version, serial: record.serial, inner: frame.inner, seconds,
+    type: "record",
+    record,
+    version: record.version,
+    serial: record.serial,
+    inner: frame.inner,
+    seconds,
   };
   edges.push(edge);
   frame.edges!.push(edge);

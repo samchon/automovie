@@ -1,6 +1,6 @@
-import { partitionMeshOrdinals } from "../spatial-search/partitionMeshOrdinals";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { partitionMeshOrdinals } from "../spatial-search/partitionMeshOrdinals";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
 import type { IResidentTriangle } from "./IResidentTriangle";
 

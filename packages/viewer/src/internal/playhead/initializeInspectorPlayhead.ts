@@ -1,5 +1,5 @@
-import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { createViewerClock } from "../playback/createViewerClock";
+import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { describeInspectorPlayhead } from "./describeInspectorPlayhead";
 
 /**

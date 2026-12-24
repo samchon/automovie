@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieMotionHumanPosturalMood as Mood,
   IAutoMovieMotionInterval,
   IAutoMovieResult,
+  IAutoMovieMotionHumanPosturalMood as Mood,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -21,7 +21,12 @@ export function preparePosturalMood(
   const { pelvis = 0, lumbar = 0, thorax = 0, shoulderProtraction = 0, shoulderElevation = 0,
     neck = 0, head = 0, elbow = 0, blend } = mood;
   const { index, start, end, fade } = span;
-  if (fade === 0 && ((start > interval.start && blend === undefined) || end < interval.end))
+  if (
+    fade === 0 &&
+    ((start > interval.start &&
+    blend === undefined) ||
+    end < interval.end)
+  )
     return motionFailure("motion.layer", "timing", fade, "a fade at an edge inside the film",
       `The carriage of ${performer} would step in or out while the film runs.`, ["performers", performer, "layers", index]);
   const joints: readonly IHumanLayer.IJoint[] = ([

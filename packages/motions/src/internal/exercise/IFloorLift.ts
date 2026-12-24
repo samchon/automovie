@@ -2,8 +2,6 @@ import type { IAutoMovieMotionHumanPose } from "@automovie/interface";
 
 import type { IExerciseMove } from "./IExerciseMove";
 
-type Shape = IAutoMovieMotionHumanPose.IBodyShape;
-
 /**
  * One lift of a weight from the floor to the shoulders or overhead, by the positions at
  * which its taught phases end.
@@ -40,3 +38,5 @@ export interface IFloorLift {
     readonly caught: IExerciseMove.Place;
   };
 }
+
+type Shape = IAutoMovieMotionHumanPose.IBodyShape;

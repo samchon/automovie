@@ -65,10 +65,18 @@ export function prepareGltfAnimation(
     const name: string = span.name ?? span.id;
     const entryId: string = pending.origin ?? name;
     const tracks: IGltfTrack[] = resolveGltfTracks(
-      asset, binding, frames, surfaces, request.target, snapshot, errors,
+      asset,
+      binding,
+      frames,
+      surfaces,
+      request.target,
+      snapshot,
+      errors,
     );
     const targets: IGltfClipTargets["tracks"] = tracks.map(
-      ({ channel, node, outputs }: IGltfTrack): IGltfClipTargets["tracks"][number] => {
+      (
+        { channel, node, outputs }: IGltfTrack,
+      ): IGltfClipTargets["tracks"][number] => {
         const property = channel.path;
         const path: string[] = [entryId, ...channel.source, property];
         return {
@@ -85,7 +93,9 @@ export function prepareGltfAnimation(
     // A node that the first clip opens hidden is hidden in the file at rest as well.
     const switches: IGltfTrack[] = snapshot || span !== clips[0]
       ? []
-      : tracks.filter(({ channel }): boolean => channel.path === "scale" && channel.interpolation === "STEP");
+      : tracks.filter(
+          ({ channel }): boolean => channel.path === "scale" && channel.interpolation === "STEP",
+        );
     if (switches.length)
       pending.defaults.push((): void => {
         const rows = binding.sample!(span.start, "at");
@@ -93,7 +103,9 @@ export function prepareGltfAnimation(
         if ("domain" in rows) return;
         for (const { slot, node } of switches) {
           const scale: ArrayLike<number> | undefined = rows[slot];
-          if (scale && Array.from(scale).every((value: number): boolean => value === 0))
+          if (
+            scale && Array.from(scale).every((value: number): boolean => value === 0)
+          )
             asset.nodes[node]!.scale = [0, 0, 0];
         }
       });
@@ -126,18 +138,21 @@ export function prepareGltfAnimation(
             "The planned channel width does not match its destination.",
             "Prepare the same retained generation and bindings again.");
         target.written = true;
-        if (!snapshot && !isGltfNodePath(track.channel.path)) asset.required.add("KHR_animation_pointer");
+        if (!snapshot && !isGltfNodePath(track.channel.path))
+          asset.required.add("KHR_animation_pointer");
         const pointer: string = snapshot
           ? track.outputs[0]!.address
           : `/animations/${asset.animations.length}/channels/${animation.channels.length}`;
         if (snapshot) {
           const value: number[] = planned.flatMap((row): readonly number[] => row.values[0]!);
-          if (isGltfNodePath(track.channel.path)) asset.nodes[track.node]![track.channel.path] = value;
+          if (isGltfNodePath(track.channel.path))
+            asset.nodes[track.node]![track.channel.path] = value;
           else track.optics!.apply(value);
         } else for (const [row, channel] of planned.entries()) {
           const timeCount: number = channel.times.length;
           const times: Float32Array = new Float32Array(timeCount);
-          for (let k: number = 0; k < timeCount; ++k) times[k] = channel.times[k]!;
+          for (let k: number = 0; k < timeCount; ++k)
+            times[k] = channel.times[k]!;
           const hash: number = hashFloat32Times(times);
           const bucket: { times: Float32Array; accessor: number }[] | undefined =
             inputs.get(hash);

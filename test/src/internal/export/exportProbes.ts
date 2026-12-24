@@ -26,6 +26,10 @@ export function exportProbes(times: readonly number[]): number[] {
     const a: number = times[i - 1]!;
     probes.add((2 * a + b) / 3).add((a + b) / 2).add((a + 2 * b) / 3);
   }
-  for (let frame: number = 0; frame / 30 < duration; ++frame) probes.add(frame / 30);
-  return [...[...probes].sort((a: number, b: number): number => b - a), duration];
+  for (let frame: number = 0; frame / 30 < duration; ++frame)
+    probes.add(frame / 30);
+  return [
+    ...[...probes].sort((a: number, b: number): number => b - a),
+    duration,
+  ];
 }

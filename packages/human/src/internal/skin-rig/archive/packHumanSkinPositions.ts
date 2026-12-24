@@ -15,7 +15,11 @@ export function packHumanSkinPositions(
   if (count < 1024 || count % 3 !== 0) return null;
   const planes = new Uint8Array(4 * count);
   if (IS_LITTLE_ENDIAN && field instanceof Float32Array) {
-    const src = new Uint8Array(field.buffer, field.byteOffset, field.byteLength);
+    const src = new Uint8Array(
+      field.buffer,
+      field.byteOffset,
+      field.byteLength,
+    );
     const p1 = count;
     const p2 = 2 * count;
     const p3 = 3 * count;

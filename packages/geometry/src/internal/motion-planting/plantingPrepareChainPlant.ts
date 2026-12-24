@@ -1,11 +1,5 @@
-import { AutoMovieGeometryBoneIndex } from "../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
-import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieVector3,
   IAutoMovieBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -17,9 +11,15 @@ import type {
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieSkeletonPoseResolution,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
+import { AutoMovieGeometryBoneIndex } from "../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "../motion-chain/resolve-chain-effector-base-rotation/isDescendant";

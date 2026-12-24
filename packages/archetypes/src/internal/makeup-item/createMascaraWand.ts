@@ -11,11 +11,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
-const COLOR: string = "#8a2f52";
-
 /**
  * A mascara wand out of its tube, lying toward `+Z` on the rim of its cap and on
  * its brush: a cap with a hollow skirt, a rod and a brush.
@@ -246,3 +241,8 @@ export function createMascaraWand(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
+
+const COLOR: string = "#8a2f52";

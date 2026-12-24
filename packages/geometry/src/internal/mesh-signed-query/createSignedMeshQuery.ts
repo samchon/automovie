@@ -14,17 +14,6 @@ import type { IFlatEdge } from "./IFlatEdge";
 import { signedFeatureError } from "./signedFeatureError";
 import { spreadFlatNormals } from "./spreadFlatNormals";
 
-function fastHypot3(x: number, y: number, z: number): number {
-  const s: number = x * x + y * y + z * z;
-  return s > 1e-200 && s < 1e200 ? Math.sqrt(s) : Math.hypot(x, y, z);
-}
-
-function nextPow2(value: number): number {
-  let size: number = 8;
-  while (size < value) size <<= 1;
-  return size;
-}
-
 /**
  * Compile one oriented surface for repeated signed nearest-point queries.
  *
@@ -308,15 +297,27 @@ export function createSignedMeshQuery(
     const u1z: number = bcz * invBc;
 
     const ang0: number = Math.atan2(
-      fastHypot3(u0y * v0z - u0z * v0y, u0z * v0x - u0x * v0z, u0x * v0y - u0y * v0x),
+      fastHypot3(
+        u0y * v0z - u0z * v0y,
+        u0z * v0x - u0x * v0z,
+        u0x * v0y - u0y * v0x,
+      ),
       u0x * v0x + u0y * v0y + u0z * v0z,
     );
     const ang1: number = Math.atan2(
-      fastHypot3(u1y * -u0z - u1z * -u0y, u1z * -u0x - u1x * -u0z, u1x * -u0y - u1y * -u0x),
+      fastHypot3(
+        u1y * -u0z - u1z * -u0y,
+        u1z * -u0x - u1x * -u0z,
+        u1x * -u0y - u1y * -u0x,
+      ),
       u1x * -u0x + u1y * -u0y + u1z * -u0z,
     );
     const ang2: number = Math.atan2(
-      fastHypot3(-v0y * -u1z - -v0z * -u1y, -v0z * -u1x - -v0x * -u1z, -v0x * -u1y - -v0y * -u1x),
+      fastHypot3(
+        -v0y * -u1z - -v0z * -u1y,
+        -v0z * -u1x - -v0x * -u1z,
+        -v0x * -u1y - -v0y * -u1x,
+      ),
       -v0x * -u1x + -v0y * -u1y + -v0z * -u1z,
     );
 
@@ -446,7 +447,9 @@ export function createSignedMeshQuery(
       const c: number = triV[base] === v ? 0 : triV[base + 1] === v ? 1 : 2;
       const eOut: number = triE[base + c]!;
       if (edgeDeg[eOut] !== 2) break;
-      const next: number = edgeTri0[eOut] === curr ? edgeTri1[eOut]! : edgeTri0[eOut]!;
+      const next: number = edgeTri0[eOut] === curr
+        ? edgeTri1[eOut]!
+        : edgeTri0[eOut]!;
       if (next === startTri) {
         closedFan = true;
         break;
@@ -462,7 +465,9 @@ export function createSignedMeshQuery(
         const c: number = triV[base] === v ? 0 : triV[base + 1] === v ? 1 : 2;
         const eIn: number = triE[base + (c === 0 ? 2 : c - 1)]!;
         if (edgeDeg[eIn] !== 2) break;
-        const next: number = edgeTri0[eIn] === curr ? edgeTri1[eIn]! : edgeTri0[eIn]!;
+        const next: number = edgeTri0[eIn] === curr
+          ? edgeTri1[eIn]!
+          : edgeTri0[eIn]!;
         if (next === startTri) break;
         curr = next;
         visited++;
@@ -498,7 +503,10 @@ export function createSignedMeshQuery(
     corners.subarray(0, 3 * uniqueVerts),
     flat.length === 0
       ? triV
-      : Int32Array.from({ length: 3 * solids.length }, (_: unknown, k: number): number =>
+      : Int32Array.from({ length: 3 * solids.length }, (
+        _: unknown,
+        k: number,
+      ): number =>
           triV[3 * solids[Math.floor(k / 3)]! + (k % 3)]!,
         ),
   );
@@ -554,9 +562,18 @@ export function createSignedMeshQuery(
     const px: number = point[0]!;
     const py: number = point[1]!;
     const pz: number = point[2]!;
-    const ex: number = Math.max(Math.abs(px - rootLowX), Math.abs(px - rootHighX));
-    const ey: number = Math.max(Math.abs(py - rootLowY), Math.abs(py - rootHighY));
-    const ez: number = Math.max(Math.abs(pz - rootLowZ), Math.abs(pz - rootHighZ));
+    const ex: number = Math.max(
+      Math.abs(px - rootLowX),
+      Math.abs(px - rootHighX),
+    );
+    const ey: number = Math.max(
+      Math.abs(py - rootLowY),
+      Math.abs(py - rootHighY),
+    );
+    const ez: number = Math.max(
+      Math.abs(pz - rootLowZ),
+      Math.abs(pz - rootHighZ),
+    );
     const extent2: number = ex * ex + ey * ey + ez * ez;
     // A finite query far from the mesh can overflow its squared extent.
     if (extent2 === Infinity)
@@ -761,8 +778,12 @@ export function createSignedMeshQuery(
     if (!ownStack) queryInUse = true;
     try {
       let stackCap: number = ownStack ? 128 : sharedStackCap;
-      let nodeStack: Int32Array = ownStack ? new Int32Array(stackCap) : sharedNodeStack;
-      let distStack: Float64Array = ownStack ? new Float64Array(stackCap) : sharedDistStack;
+      let nodeStack: Int32Array = ownStack
+        ? new Int32Array(stackCap)
+        : sharedNodeStack;
+      let distStack: Float64Array = ownStack
+        ? new Float64Array(stackCap)
+        : sharedDistStack;
       let top: number = 0;
       const rootDist: number = boxDistance2(bvhBox, 0, px, py, pz, bestDist2);
       if (rootDist <= bestDist2) {
@@ -789,8 +810,22 @@ export function createSignedMeshQuery(
           continue;
         }
         const right: number = rightChild[node]!;
-        const leftDist: number = boxDistance2(bvhBox, 6 * left, px, py, pz, bestDist2);
-        const rightDist: number = boxDistance2(bvhBox, 6 * right, px, py, pz, bestDist2);
+        const leftDist: number = boxDistance2(
+          bvhBox,
+          6 * left,
+          px,
+          py,
+          pz,
+          bestDist2,
+        );
+        const rightDist: number = boxDistance2(
+          bvhBox,
+          6 * right,
+          px,
+          py,
+          pz,
+          bestDist2,
+        );
         if (top + 2 > stackCap) {
           stackCap <<= 1;
           const nextNodes: Int32Array = new Int32Array(stackCap);
@@ -839,9 +874,17 @@ export function createSignedMeshQuery(
       throw new Error("Signed mesh query arithmetic must remain finite.");
     let nOff: number = 3 * bestNormalIdx;
     let rawArr: ArrayLike<number> =
-      bestNormalKind === 0 ? triRawN : bestNormalKind === 1 ? edgeRawN : vertRawN;
+      bestNormalKind === 0
+        ? triRawN
+        : bestNormalKind === 1
+          ? edgeRawN
+          : vertRawN;
     let unitArr: ArrayLike<number> =
-      bestNormalKind === 0 ? triUnitN : bestNormalKind === 1 ? edgeUnitN : vertUnitN;
+      bestNormalKind === 0
+        ? triUnitN
+        : bestNormalKind === 1
+          ? edgeUnitN
+          : vertUnitN;
     const beside: IFlatEdge | undefined =
       bestNormalKind === 1 ? flatEdges?.get(bestNormalIdx) : undefined;
     if (beside !== undefined) {
@@ -882,4 +925,15 @@ export function createSignedMeshQuery(
     };
   }
   return Object.assign(read, { flat });
+}
+
+function fastHypot3(x: number, y: number, z: number): number {
+  const s: number = x * x + y * y + z * z;
+  return s > 1e-200 && s < 1e200 ? Math.sqrt(s) : Math.hypot(x, y, z);
+}
+
+function nextPow2(value: number): number {
+  let size: number = 8;
+  while (size < value) size <<= 1;
+  return size;
 }

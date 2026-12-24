@@ -133,7 +133,8 @@ export function prepareExportWorld(
         for (let row: number = 0; row < 3; ++row) {
           const index: number = 4 * column + row;
           const withinLimit: boolean =
-            Math.abs(restored.elements[index]! - local.elements[index]!) <= limit;
+            Math.abs(restored.elements[index]! - local.elements[index]!) <=
+              limit;
           if (!withinLimit) return false;
         }
       }

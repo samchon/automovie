@@ -29,13 +29,25 @@ export function prepareClipTouches(
     const end: number = findRigEnd(rig, entry.chain);
     const { site } = rig.ends[end]!;
     const { link, transform } = fixRigSite(rig, site);
-    const face = ({ position, rotation }: IAutoMovieRigidTransform): IAutoMovieRigidTransform => ({
-      position, rotation: entry.meet === "surfaces" ? Q.multiply(rotation, { x: 1, y: 0, z: 0, w: 0 }) : rotation,
+    const face = (
+      { position, rotation }: IAutoMovieRigidTransform,
+    ): IAutoMovieRigidTransform => ({
+      position,
+      rotation: entry.meet === "surfaces"
+        ? Q.multiply(rotation, { x: 1, y: 0, z: 0, w: 0 })
+        : rotation,
     });
-    const point = { link: findClipLink(links, entry.point.link), at: face(entry.point.at) };
+    const point = {
+      link: findClipLink(links, entry.point.link),
+      at: face(entry.point.at),
+    };
     return {
-      entry, point,
-      support: { link: findClipLink(links, entry.support.link), at: entry.support.at },
+      entry,
+      point,
+      support: {
+        link: findClipLink(links, entry.support.link),
+        at: entry.support.at,
+      },
       site: rig.sites[site]!.id,
       link,
       frame: face(transform),

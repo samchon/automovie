@@ -1,4 +1,8 @@
-import { AutoMovieRenderDraw, AutoMovieRenderScrub, type IAutoMovieRenderDrawScene } from "@automovie/render";
+import {
+  AutoMovieRenderDraw,
+  AutoMovieRenderScrub,
+  type IAutoMovieRenderDrawScene,
+} from "@automovie/render";
 import { AutoMovieCliCommand } from "automovie";
 import assert from "node:assert/strict";
 import * as path from "node:path";
@@ -28,17 +32,29 @@ export async function test_e2e_doctor(): Promise<void> {
   }
   const scene: IAutoMovieRenderDrawScene = await subjects(null).clean!.create();
   try {
-    const times: readonly number[] = AutoMovieRenderScrub.frameTimes(scene.fps, scene.durationSeconds);
+    const times: readonly number[] = AutoMovieRenderScrub.frameTimes(
+      scene.fps,
+      scene.durationSeconds,
+    );
     const last: number = times.at(-1)!;
     assert.ok(last > 0);
     scene.prepareInspection?.("preflight");
     for (const seconds of [last, 0, last]) {
       await scene.seek(seconds);
-      const shown = AutoMovieRenderDraw.observeAutoMoviePlacedInspection(scene, seconds, "viewer");
+      const shown = AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+        scene,
+        seconds,
+        "viewer",
+      );
       assert.equal(shown?.time.filmTime, seconds);
       // The scene stands at one second, and the other one is not answered from it.
       assert.throws(() =>
-        AutoMovieRenderDraw.observeAutoMoviePlacedInspection(scene, seconds === 0 ? last : 0, "viewer"));
+        AutoMovieRenderDraw.observeAutoMoviePlacedInspection(
+          scene,
+          seconds === 0 ? last : 0,
+          "viewer",
+        ),
+      );
     }
   } finally {
     scene.dispose();

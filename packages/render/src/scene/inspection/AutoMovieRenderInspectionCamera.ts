@@ -1,7 +1,6 @@
 import type {
   IAutoMovieCameraError,
   IAutoMovieCameraInspection,
-  IAutoMovieSpaceObservationStation,
   IAutoMovieFrameEdgeError,
   IAutoMovieInspectionCamera,
   IAutoMovieInspectionCameraRecordError,
@@ -10,29 +9,22 @@ import type {
   IAutoMovieNearSurfaceError,
   IAutoMoviePlacedPixelsError,
   IAutoMovieResult,
+  IAutoMovieSpaceObservationStation,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type {
-  Camera,
-  Matrix4,
-  Mesh,
-  Object3D,
-  Plane,
-  Scene,
-} from "three";
+import type { Camera, Matrix4, Mesh, Object3D, Plane, Scene } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
 import type { IAutoMovieRenderFilm } from "../../film/IAutoMovieRenderFilm";
 import type { ICameraThreeRuntime } from "../../internal/camera-inspection/ICameraThreeRuntime";
 import { createInspectionProjectionKey } from "../../internal/camera-inspection/createInspectionProjectionKey";
-import { updateWorldPlacement } from "../../internal/scene-assembly/updateWorldPlacement";
 import { createRecordedInspectionProjectionKey } from "../../internal/camera-inspection/createRecordedInspectionProjectionKey";
+import { decodeRecordedInspectionCamera } from "../../internal/camera-inspection/decodeRecordedInspectionCamera";
 import { fitCameraAspect } from "../../internal/camera-inspection/fitCameraAspect";
 import { frameInspectionCamera } from "../../internal/camera-inspection/frameInspectionCamera";
 import { holdInspectionCamera } from "../../internal/camera-inspection/holdInspectionCamera";
-import { decodeRecordedInspectionCamera } from "../../internal/camera-inspection/decodeRecordedInspectionCamera";
 import { measureInspectionFrameEdgeSurface } from "../../internal/camera-inspection/measureInspectionFrameEdgeSurface";
 import { measureInspectionNearSurface } from "../../internal/camera-inspection/measureInspectionNearSurface";
 import { measurePlacedInspectionPixels } from "../../internal/camera-inspection/measurePlacedInspectionPixels";
@@ -45,6 +37,7 @@ import { prepareCameraCopy } from "../../internal/camera-inspection/prepareCamer
 import { prepareInspectionCameraViewResolver } from "../../internal/camera-inspection/prepareInspectionCameraViewResolver";
 import { readCameraLens } from "../../internal/camera-inspection/readCameraLens";
 import { resolveInspectionCameraView } from "../../internal/camera-inspection/resolveInspectionCameraView";
+import { updateWorldPlacement } from "../../internal/scene-assembly/updateWorldPlacement";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../viewer/IAutoMovieRenderViewerSubjectBounds";
 
 /** Public operations for Auto Movie Render Inspection Camera. */

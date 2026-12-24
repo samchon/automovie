@@ -1,4 +1,3 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMoviePhysicalSimulationError,
   IAutoMovieResult,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieSolvePhysicalTargetStep,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
 import { physicalSingularBudget } from "../physical-singular-budget/physicalSingularBudget";
 

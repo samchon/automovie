@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieMotionInterval as Interval,
   IAutoMovieMotionPose as Pose,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { DriveStation } from "./DriveStation";

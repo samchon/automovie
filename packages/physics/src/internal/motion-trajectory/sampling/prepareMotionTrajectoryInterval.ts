@@ -1,4 +1,5 @@
 import { AutoMovieGeometryKeyframeSearch } from "@automovie/geometry";
+
 import type { IMotionTrajectoryDenseStep } from "./IMotionTrajectoryDenseStep";
 import type { IMotionTrajectoryIntervalResult } from "./IMotionTrajectoryIntervalResult";
 

@@ -1,4 +1,9 @@
-import type { AutoMovieStagingUnit, IAutoMovieMotionInterval, IAutoMovieResolvedRig, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedRig,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IMeasureBounds } from "../motion-measuring/IMeasureBounds";

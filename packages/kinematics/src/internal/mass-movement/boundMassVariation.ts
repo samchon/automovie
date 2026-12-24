@@ -15,7 +15,10 @@ import type { IMassPart } from "./IMassPart";
 import type { IMassVariation } from "./IMassVariation";
 
 /** What sees the world as it is. */
-const WORLD: IFrameRates = { place: new Float64Array(5), turn: Float64Array.of(1, 0, 0, 0, 0) };
+const WORLD: IFrameRates = {
+  place: new Float64Array(5),
+  turn: Float64Array.of(1, 0, 0, 0, 0),
+};
 
 /**
  * Bound the rates of the centre and the axes of each part of a mass within one piece of every curve.
@@ -33,7 +36,21 @@ export function boundMassVariation(
   for (const { body, link, at } of parts) {
     const rates: IFrameRates | string = read({ body, link });
     if (typeof rates === "string") return refuseFrameVariation(interval, rates);
-    bounds.push(viewRates(WORLD, shiftRates(rates, Float64Array.of(AutoMovieGeometryVector3.length(at.position), 0, 0, 0, 0))));
+    bounds.push(
+      viewRates(
+        WORLD,
+        shiftRates(
+          rates,
+          Float64Array.of(
+            AutoMovieGeometryVector3.length(at.position),
+            0,
+            0,
+            0,
+            0,
+          ),
+        ),
+      ),
+    );
   }
   return { success: true, value: bounds };
 }

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryFilmToleranceOperations as Tolerance, AutoMovieGeometryMath as M } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+} from "@automovie/geometry";
 import type { IAutoMovieMotionSpacingDriven as Traffic } from "@automovie/interface";
 
 import type { ICar } from "./ICar";

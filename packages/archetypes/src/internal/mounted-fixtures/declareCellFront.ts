@@ -9,13 +9,6 @@ import type {
 import type { AutoMovieArchetypeCellFront } from "../../models/architecture/building/AutoMovieArchetypeCellFront";
 import { touching } from "../contact-surfaces/touching";
 
-
-type Dimension = AutoMovieArchetypeCellFront.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * Upright round bars `spacing` apart, as many as fit across the cell, with flat
  * bars behind them every `brace` up to the ceiling.
@@ -137,3 +130,9 @@ export function declareCellFront(
     physics: { material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeCellFront.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelEntity } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelEntity,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";

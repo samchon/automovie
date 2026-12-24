@@ -1,10 +1,10 @@
-import { decomposeFiniteBinary64 } from "../binary64/binary64Operations";
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieBinary64Dyadic,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { decomposeFiniteBinary64 } from "../binary64/binary64Operations";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IScaledRatio } from "./IScaledRatio";
 
 /* Keep the normal's direction when a reciprocal scale loses magnitude. */

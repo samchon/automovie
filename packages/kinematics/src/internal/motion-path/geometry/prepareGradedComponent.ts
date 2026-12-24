@@ -1,4 +1,5 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+
 import { motionTrajectoryRatio } from "./motionTrajectoryRatio";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;

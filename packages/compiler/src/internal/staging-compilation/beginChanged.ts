@@ -1,4 +1,9 @@
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedPieces, IAutoMovieStagedState, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedState,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
@@ -11,18 +16,6 @@ import { playMovement } from "./playMovement";
 import { resumeLaid } from "./resumeLaid";
 import { startBodies } from "./startBodies";
 import { startFromState } from "./startFromState";
-
-/** What a step begins with. */
-interface IBegun {
-  /** The staging, in which each body that a change begins has a start in the world. */
-  readonly timed: ITimed;
-
-  /** The movement with what is stated for these bodies laid from there. */
-  readonly movement: IMovement;
-
-  /** The starts that were found, by the number of the body. */
-  readonly starts: ReadonlyMap<number, IAutoMovieResolvedBody.IStart>;
-}
 
 /**
  * Let the bodies that a change begins set off in a step from the state that the change hands them.
@@ -45,39 +38,76 @@ export function beginChanged(
 ): IAutoMovieStagingResult<IBegun> {
   const { statements, bodies } = timed.staging;
   const first: ReadonlySet<number> = new Set(
-    timed.steps[step]!.stretches.flatMap(({ body, from }) => (bodies[body]!.from === from ? [body] : [])),
+    timed.steps[step]!.stretches.flatMap(
+      ({ body, from }) => (bodies[body]!.from === from ? [body] : []),
+    ),
   );
-  const changes: readonly number[] = statements.flatMap(({ statement, bodies: named, from }, number) =>
-    statement.type === "replace" && named.subarray(statement.ends.length).some((body) => first.has(body) && bodies[body]!.from === from) ? [number] : [],
+  const changes: readonly number[] = statements.flatMap(
+    ({ statement, bodies: named, from }, number) =>
+      statement.type === "replace" && named.subarray(statement.ends.length).some((
+        body,
+      ) => first.has(body) && bodies[body]!.from === from)
+        ? [number]
+        : [],
   );
   const starts: Map<number, IAutoMovieResolvedBody.IStart> = new Map();
   for (const change of changes) {
     const replaced: IReplaced = beginReplaced(timed, movement.pieces, change);
     replaced.bodies.forEach((index, body): void => {
       // Of two changes that begin one body the first one counts.
-      if (index !== -1 && !starts.has(body)) starts.set(body, startOf(replaced, index));
+      if (index !== -1 && !starts.has(body))
+        starts.set(body, startOf(replaced, index));
     });
   }
-  if (starts.size === 0) return { success: true, value: { timed, movement, starts } };
+  if (starts.size === 0)
+    return { success: true, value: { timed, movement, starts } };
 
   const begun: ITimed = startBodies(timed, starts);
   // What is wrong with a base was told when it was laid for the first time.
-  const aside: ITimed = { ...begun, passes: passesAside(timed.passes, `/begun/${step}`) };
+  const aside: ITimed = {
+    ...begun,
+    passes: passesAside(timed.passes, `/begun/${step}`),
+  };
   const base: ReturnType<typeof layBase> = layBase(aside);
   if (!base.success) return base;
   const laid: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> =
-    leg === null ? { success: true, value: base.value.stated } : resumeLaid(aside, base.value.stated, leg);
+    leg === null
+      ? { success: true, value: base.value.stated }
+      : resumeLaid(aside, base.value.stated, leg);
   if (!laid.success) return laid;
-  const finished: ReadonlySet<number> = new Set(timed.steps.slice(0, step).flatMap(({ stretches }) => stretches.map(({ body }) => body)));
+  const finished: ReadonlySet<number> = new Set(
+    timed.steps.slice(0, step).flatMap(({ stretches }) =>
+      stretches.map(({ body }) => body),
+    ),
+  );
   const played: IAutoMovieStagingResult<IMovement> = playMovement(begun, {
     ...movement,
-    stated: movement.stated.map((one) => (finished.has(one.body) ? one : (laid.value.find(({ body }) => body === one.body) ?? one))),
+    stated: movement.stated.map((one) => (finished.has(one.body)
+      ? one
+      : (laid.value.find(({ body }) => body === one.body) ?? one))),
   });
-  return played.success ? { success: true, value: { timed: begun, movement: played.value, starts } } : played;
+  return played.success
+    ? { success: true, value: { timed: begun, movement: played.value, starts } }
+    : played;
+}
+
+/** What a step begins with. */
+interface IBegun {
+  /** The staging, in which each body that a change begins has a start in the world. */
+  readonly timed: ITimed;
+
+  /** The movement with what is stated for these bodies laid from there. */
+  readonly movement: IMovement;
+
+  /** The starts that were found, by the number of the body. */
+  readonly starts: ReadonlyMap<number, IAutoMovieResolvedBody.IStart>;
 }
 
 /** Write the state of a body as a start in the world. */
-function startOf({ state }: IReplaced, index: number): IAutoMovieResolvedBody.IStart {
+function startOf(
+  { state }: IReplaced,
+  index: number,
+): IAutoMovieResolvedBody.IStart {
   const body: IAutoMovieStagedState["bodies"][number] = state.bodies[index]!;
   return startFromState(body) ?? startFromState.rest(body.rig);
 }

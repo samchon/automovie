@@ -18,8 +18,14 @@ import { prepareSkinInfluenceVisit } from "./prepareSkinInfluenceVisit";
  */
 export function prepareSkinPoseSkin(pose: ISkinPose): ISkinPoseSkin {
   const geometry: THREE.BufferGeometry = pose.mesh.geometry;
-  const skinIndex: THREE.BufferAttribute = readBufferAttribute(geometry, "skinIndex");
-  const skinWeight: THREE.BufferAttribute = readBufferAttribute(geometry, "skinWeight");
+  const skinIndex: THREE.BufferAttribute = readBufferAttribute(
+    geometry,
+    "skinIndex",
+  );
+  const skinWeight: THREE.BufferAttribute = readBufferAttribute(
+    geometry,
+    "skinWeight",
+  );
   const rest: ISkinRest | undefined = readSkinRest(geometry);
   const source: SkinSource = {
     skinIndex,

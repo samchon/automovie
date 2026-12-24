@@ -92,7 +92,8 @@ export function readTrueTypeNames(
   /** Text whose length and offset stand at the given place. */
   function string(place: number, label: string): string {
     const length: number = readTrueTypeUint16(reader, place, "record");
-    const at: number = strings + readTrueTypeUint16(reader, place + 2, "record");
+    const at: number = strings +
+      readTrueTypeUint16(reader, place + 2, "record");
     // Copied, since a decoder takes no view over shared memory.
     return new TextDecoder(label).decode(
       Uint8Array.from(sliceTrueTypeBytes(reader, at, length, "text").bytes),

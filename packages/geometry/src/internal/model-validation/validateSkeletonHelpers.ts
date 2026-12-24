@@ -1,4 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   AutoMovieClinicalAxis,
   IAutoMovieBone,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { validateAngleRange } from "./validateAngleRange";
 import { validateHelperClosures } from "./validateHelperClosures";
 import { validateHelperDrivers } from "./validateHelperDrivers";

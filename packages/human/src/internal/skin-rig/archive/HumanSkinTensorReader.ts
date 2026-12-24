@@ -13,10 +13,18 @@ export class HumanSkinTensorReader {
     private readonly size: number,
   ) {}
 
-  public read(key: string, reference: string, encoding: unknown): IHumanSkinTensor {
+  public read(
+    key: string,
+    reference: string,
+    encoding: unknown,
+  ): IHumanSkinTensor {
     const name: `${string}.${number}` = `${key}.${this.count++}`;
     const tensor: IHumanSkinTensor | undefined = this.header[name];
-    if (reference !== name || !tensor || !this.admits(key, tensor.dtype, encoding))
+    if (
+      reference !== name ||
+      !tensor ||
+      !this.admits(key, tensor.dtype, encoding)
+    )
       throw new Error("Invalid prepared skin tensor reference");
     const length: number = tensor.shape[0];
     const begin: number = this.used + ((8 - (this.used % 8)) % 8);
@@ -31,11 +39,18 @@ export class HumanSkinTensorReader {
   }
 
   public finish(): void {
-    if (this.used !== this.size || this.count !== Object.keys(this.header).length - 1)
+    if (
+      this.used !== this.size ||
+      this.count !== Object.keys(this.header).length - 1
+    )
       throw new Error("Unconsumed prepared skin data");
   }
 
-  private admits(key: string, dtype: IHumanSkinTensor["dtype"], encoding: unknown): boolean {
+  private admits(
+    key: string,
+    dtype: IHumanSkinTensor["dtype"],
+    encoding: unknown,
+  ): boolean {
     const base: IHumanSkinTensor["dtype"] | null = skinTensorType(key);
     if (base === null) return false;
     switch (encoding) {

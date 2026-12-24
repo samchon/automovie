@@ -1,14 +1,5 @@
 import { subscribe, unsubscribe } from "node:diagnostics_channel";
 
-/** The channel on which an engine package says what work it did. */
-const CHANNEL = "automovie:work";
-
-/** One message of the channel: what was done and how often. */
-interface IWork {
-  readonly name: string;
-  readonly amount: number;
-}
-
 /**
  * Add up the work the engine publishes until `read` is called.
  *
@@ -27,7 +18,8 @@ export function countWork(): countWork.ICounter {
   return {
     read: (): Readonly<Record<string, number>> => {
       unsubscribe(CHANNEL, add);
-      if (Object.keys(counts).length === 0) throw new Error(`No package published its work on ${CHANNEL}.`);
+      if (Object.keys(counts).length === 0)
+        throw new Error(`No package published its work on ${CHANNEL}.`);
       return counts;
     },
   };
@@ -40,4 +32,13 @@ export declare namespace countWork {
     /** Stop counting and give the amounts by name. */
     read(): Readonly<Record<string, number>>;
   }
+}
+
+/** The channel on which an engine package says what work it did. */
+const CHANNEL = "automovie:work";
+
+/** One message of the channel: what was done and how often. */
+interface IWork {
+  readonly name: string;
+  readonly amount: number;
 }

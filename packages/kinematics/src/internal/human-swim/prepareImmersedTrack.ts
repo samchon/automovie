@@ -1,9 +1,9 @@
 import { AutoMovieGeometryBoneIndex as Index } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -48,7 +48,11 @@ export function prepareImmersedTrack(
   const strokeName: "breaststroke" | "float" =
     props.stroke === "breaststroke" ? "breaststroke" : "float";
   const stroke = surfaceStroke(strokeName)!;
-  const pelvis = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] })[Index.hips]?.worldPosition;
+  const pelvis = rig.resolve({
+    skeleton: rig.skeleton.id,
+    root: null,
+    joints: [],
+  })[Index.hips]?.worldPosition;
   if (!pelvis)
     return fail("reference", "The immersed swimmer has no measured pelvis.");
   const at = prepareWaterPose({

@@ -5,8 +5,8 @@ import type { IPageArchiveProducer } from "../internal/page/IPageArchiveProducer
 import { findAvailableLoopbackPort } from "../internal/page/findAvailableLoopbackPort";
 import { resolvePageArchive } from "../internal/page/resolvePageArchive";
 import { resolvePageArchiveProducer } from "../internal/page/resolvePageArchiveProducer";
-import { readProductionSdkIdentity } from "../internal/production/imports/readProductionSdkIdentity";
 import { serveProductionDrawPage } from "../internal/page/serveProductionDrawPage";
+import { readProductionSdkIdentity } from "../internal/production/imports/readProductionSdkIdentity";
 
 /** Public page-serving operations for the CLI. */
 export namespace AutoMovieHostPage {

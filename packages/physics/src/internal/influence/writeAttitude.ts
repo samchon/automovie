@@ -1,5 +1,12 @@
 /** Write the rotation matrix of a quaternion of any length above 0, row by row. */
-export function writeAttitude(x: number, y: number, z: number, w: number, out: Float64Array, at: number): void {
+export function writeAttitude(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  out: Float64Array,
+  at: number,
+): void {
   const s: number = 2 / (x * x + y * y + z * z + w * w);
   out[at] = 1 - s * (y * y + z * z);
   out[at + 1] = s * (x * y - w * z);

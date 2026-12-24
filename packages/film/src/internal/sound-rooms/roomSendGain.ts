@@ -14,10 +14,17 @@ import type { IAutoMovieSoundRoom } from "@automovie/interface";
  * @reference Kuttruff, "Room Acoustics", chapter 5, the diffuse sound field and
  *   the critical distance.
  */
-export function roomSendGain(room: IAutoMovieSoundRoom, referenceMeters: number): number {
+export function roomSendGain(
+  room: IAutoMovieSoundRoom,
+  referenceMeters: number,
+): number {
   const { volumeCubicMeters, speedOfSoundMetersPerSecond = 343 } = room.size;
   const absorbing: number =
-    (24 * Math.log(10) * volumeCubicMeters) / (speedOfSoundMetersPerSecond * room.reverberationTimeSeconds);
+    (24 *
+      Math.log(10) *
+      volumeCubicMeters) /
+      (speedOfSoundMetersPerSecond *
+      room.reverberationTimeSeconds);
   return referenceMeters / Math.sqrt(absorbing / (16 * Math.PI)) *
     AutoMovieGeometryBinary64Operations.powBinary64(10, (room.gainDb ?? 0) / 20);
 }

@@ -1,4 +1,3 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeMop } from "../../models/props/tool/AutoMovieArchetypeMop";
@@ -7,6 +6,7 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 import { sweptGrips } from "./sweptGrips";

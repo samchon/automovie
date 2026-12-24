@@ -3,13 +3,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { HUEY_HOOD } from "./HUEY_HOOD";
 
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
-/** A share of the figure `head`, the girth of the wearer's head. */
-function head(share: number): Coordinate {
-  return { at: 0, plus: { head: share } };
-}
-
 /**
  * One half of a hood, with the bottom of its front edge at the chart's origin:
  * runs `bottom` along the neck, `back`, `crown`, the free rim `face` and the
@@ -164,4 +157,11 @@ export function hoodHalf(props: {
       },
     ],
   };
+}
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
+
+/** A share of the figure `head`, the girth of the wearer's head. */
+function head(share: number): Coordinate {
+  return { at: 0, plus: { head: share } };
 }

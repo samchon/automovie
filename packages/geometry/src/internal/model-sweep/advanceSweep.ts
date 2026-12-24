@@ -1,4 +1,8 @@
-import type { IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
 import type { IModelRecord } from "../model-runtime/IModelRecord";
@@ -7,7 +11,14 @@ import type { poseModel } from "../model-runtime/poseModel";
 import { posedSolids } from "../model-runtime/posedSolids";
 import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import { rotateVector } from "../rotation/quaternion";
-import { add, dot, length, normalize, scale, subtract } from "../vectors/vector3";
+import {
+  add,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
 import type { ISweepMeeting } from "./ISweepMeeting";
 import type { ISweepMoment } from "./ISweepMoment";
 import type { ISweepPair } from "./ISweepPair";
@@ -37,9 +48,13 @@ export function advanceSweep(
   /** The moving joints above each joint, from the base outwards, itself included. */
   const chains: Map<string, readonly Joint[]> = new Map();
   for (const joint of record.joints) {
-    const above: readonly Joint[] = (joint.parent !== null && chains.get(joint.parent)) || [];
+    const above: readonly Joint[] = (joint.parent !== null &&
+      chains.get(joint.parent)) ||
+      [];
     const rest: readonly number[] = moments[0]!.state[joint.id]!;
-    const moves: boolean = moments.some(({ state }) => state[joint.id]!.some((value, i) => value !== rest[i]));
+    const moves: boolean = moments.some(({ state }) =>
+      state[joint.id]!.some((value, i) => value !== rest[i]),
+    );
     chains.set(joint.id, moves ? [...above, joint] : above);
   }
   const waiting = pairs.map((pair) => ({ pair, phase: 0, over: false }));
@@ -48,7 +63,14 @@ export function advanceSweep(
   let until: number = limit;
   for (;;) {
     let next: (typeof waiting)[number] | null = null;
-    for (const row of waiting) if (!row.over && row.phase <= until && (!next || row.phase < next.phase)) next = row;
+    for (const row of waiting)
+      if (
+      !row.over &&
+      row.phase <= until &&
+      (!next ||
+      row.phase < next.phase)
+    )
+      next = row;
     if (!next) return best;
     const { pair, phase } = next;
     const step = advance(pair, phase);
@@ -59,7 +81,8 @@ export function advanceSweep(
       if (!found) {
         best = { phase, pair, slack, certain };
         until = Math.min(limit, phase + slack);
-      } else if (pair.part < found.pair.part) best = { phase: found.phase, slack: found.slack, pair, certain };
+      } else if (pair.part < found.pair.part)
+        best = { phase: found.phase, slack: found.slack, pair, certain };
     } else if (phase >= 1) next.over = true;
     else next.phase = step.phase;
   }
@@ -91,24 +114,32 @@ export function advanceSweep(
     return k;
   }
 
-  function advance(pair: ISweepPair, phase: number): { met: boolean; certain: boolean; phase: number; slack: number } {
+  function advance(
+    pair: ISweepPair,
+    phase: number,
+  ): { met: boolean; certain: boolean; phase: number; slack: number } {
     const { posed, solids } = scene(phase);
     let cores = solids.get(pair.part);
     if (!cores) {
       const id: string = record.model.parts[pair.part]!.id;
-      cores = posedSolids(record, posed.parts, [id]).map((shape) => gjk.admit(modelSolidCore(shape)));
+      cores =
+        posedSolids(record, posed.parts, [id]).map((shape) => gjk.admit(modelSolidCore(shape)));
       solids.set(pair.part, cores);
     }
     const core = cores[pair.shape];
     const { lower, upper, axis } = gjk.query(core, fixed[pair.obstacle]);
     const k: number = piece(phase);
-    const speed: number = core ? closing(pair.part, core, posed, k, phase, axis) : Infinity;
+    const speed: number = core
+      ? closing(pair.part, core, posed, k, phase, axis)
+      : Infinity;
     const slack: number = speed > 0 ? SWEEP_GAP / speed : 0;
-    if (lower <= SWEEP_GAP) return { met: true, certain: upper <= SWEEP_GAP + Math.max(0, lower), phase, slack };
+    if (lower <= SWEEP_GAP)
+      return { met: true, certain: upper <= SWEEP_GAP + Math.max(0, lower), phase, slack };
     const end: number = moments[k + 1]!.phase;
     const safe: number = speed > 0 ? Math.min(end, phase + lower / speed) : end;
     // A way too fast for a phase to state its steps cannot be advanced.
-    return safe > phase || phase >= 1 ? { met: false, certain: true, phase: safe, slack }
+    return safe > phase || phase >= 1
+      ? { met: false, certain: true, phase: safe, slack }
       : { met: true, certain: false, phase, slack };
   }
 
@@ -117,11 +148,18 @@ export function advanceSweep(
     part: number, core: AutoMovieGeometryPhysicsGjkTypes.IAdmittedSolid, posed: IScene["posed"],
     k: number, phase: number, axis: IAutoMovieVector3 | undefined,
   ): number {
-    const chain: readonly Joint[] = chains.get(record.links[record.model.parts[part]!.id]!)!;
+    const chain: readonly Joint[] = chains.get(
+      record.links[record.model.parts[part]!.id]!,
+    )!;
     const a: ISweepMoment = moments[k]!;
     const b: ISweepMoment = moments[k + 1]!;
-    const rate = (id: string, i: number): number => (b.state[id]![i]! - a.state[id]![i]!) / (b.phase - a.phase);
-    const turning: boolean[] = chain.map(({ id, axes }) => axes.some(({ unit }, i) => unit === "deg" && rate(id, i) !== 0));
+    const rate = (id: string, i: number): number => (b.state[id]![i]! -
+      a.state[id]![i]!) /
+      (b.phase -
+      a.phase);
+    const turning: boolean[] = chain.map(({ id, axes }) =>
+      axes.some(({ unit }, i) => unit === "deg" && rate(id, i) !== 0),
+    );
     const towards: IAutoMovieVector3 | undefined = axis && normalize(axis);
     let speed: number = 0;
     // How far the joints further out can carry a point from where it is now.
@@ -144,8 +182,10 @@ export function advanceSweep(
       const reach: number = !turn ? 0 : drift + slide * left + core.radius +
         core.points.reduce((most, point) => Math.max(most, length(subtract(point, frame.translation))), 0);
       // A slide keeps its direction where nothing that carries it turns.
-      const straight: boolean = axes.every(({ unit }) => unit === "m") && !turning.slice(0, j).some(Boolean);
-      speed += turn * reach + (straight && towards ? Math.abs(dot(rotateVector(frame.rotation, way), towards)) : slide);
+      const straight: boolean = axes.every(({ unit }) => unit === "m") &&
+        !turning.slice(0, j).some(Boolean);
+      speed +=
+        turn * reach + (straight && towards ? Math.abs(dot(rotateVector(frame.rotation, way), towards)) : slide);
       drift += (slide + turn * reach) * left;
     }
     return speed;

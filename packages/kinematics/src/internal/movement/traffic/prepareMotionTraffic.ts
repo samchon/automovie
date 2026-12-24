@@ -1,4 +1,8 @@
-import type { IAutoMovieResult, IAutoMovieMotionSpacingDriven as Traffic, IAutoMovieMotionMoved as Moved } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieMotionMoved as Moved,
+  IAutoMovieMotionSpacingDriven as Traffic,
+} from "@automovie/interface";
 
 import type { IBound } from "./IBound";
 import type { ICar } from "./ICar";
@@ -75,11 +79,7 @@ export function prepareMotionTraffic(
       ({ source }): ReturnType<IStreetSignal["light"]> => source.light(time),
     );
     let placed: IPosition[][] = positions(lanes, active);
-    const hit: ITrafficRefusal | undefined = overlap(
-      placed,
-      cars,
-      lanes,
-    );
+    const hit: ITrafficRefusal | undefined = overlap(placed, cars, lanes);
     if (hit !== undefined) return hit;
     for (const car of active) {
       const lane: ITrafficLane = lanes[car.lane]!;
@@ -120,8 +120,7 @@ export function prepareMotionTraffic(
     }
 
     if (time >= props.end) {
-      for (const car of active)
-        car.keys.push(readKey(car, time, 0));
+      for (const car of active) car.keys.push(readKey(car, time, 0));
       break;
     }
     while (keys[fixed]! <= time) ++fixed;
@@ -157,7 +156,9 @@ export function prepareMotionTraffic(
     }
 
     const dt: number = end - time;
-    if (!(dt > 0 && Number.isFinite(dt))) return refuseTraffic("seconds", "step", dt, "Resolve distinct key times.");
+    if (!(dt > 0 &&
+      Number.isFinite(dt)))
+      return refuseTraffic("seconds", "step", dt, "Resolve distinct key times.");
     const move: number[] = new Array<number>(cars.length).fill(0);
     for (const car of driving) {
       const primary: ILaneCourse = lanes[car.lane]!.source;
@@ -272,7 +273,8 @@ export function prepareMotionTraffic(
     );
     for (const car of driving) {
       const speed: number = speeds[car.id]!;
-      if (!Number.isFinite(speed * speed)) return refuseTraffic("vehicles", "speed", speed, "Use a representable speed.");
+      if (!Number.isFinite(speed * speed))
+        return refuseTraffic("vehicles", "speed", speed, "Use a representable speed.");
       const brake: boolean = speed - car.speed < -car.data.driver.braking * dt;
       if (brake && !car.braking) car.events.push({ type: "brake", time });
       if (car.speed > 0 && speed === 0) car.events.push({ type: "stop", time });
@@ -285,17 +287,11 @@ export function prepareMotionTraffic(
     }
     time = end;
   }
-  const sources: ILaneCourse[] = lanes.map(
-    ({ source }): ILaneCourse => source,
-  );
+  const sources: ILaneCourse[] = lanes.map(({ source }): ILaneCourse => source);
   return {
     success: true,
     value: cars.map((car: ICar): Moved.IBody =>
-      prepareMotionTrafficDrive(
-        sources,
-        car.keys,
-        car.events,
-      ),
+      prepareMotionTrafficDrive(sources, car.keys, car.events),
     ),
   };
 }

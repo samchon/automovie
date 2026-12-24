@@ -38,23 +38,37 @@ export function prepareBedStroke(
   // their derivatives by the crouch and by the duration.
   function run(crouch: number, duration: number) {
     const square: number = duration * duration;
-    const speed: number = bent === 0 ? from.speed
-      : Math.sqrt(from.speed * from.speed + 2 * Gravity.STANDARD * bent * crouch);
+    const speed: number = bent === 0
+      ? from.speed
+      : Math.sqrt(
+          from.speed * from.speed + 2 * Gravity.STANDARD * bent * crouch,
+        );
     const solved = integrateMotionTrajectoryDynamics({
       start: 0,
       end: 1,
-      x0: [from.depth, duration * speed,
-        0, bent === 0 ? 0 : (duration * Gravity.STANDARD * bent) / speed, 0, speed],
+      x0: [
+        from.depth,
+        duration * speed,
+        0,
+        bent === 0 ? 0 : (duration * Gravity.STANDARD * bent) / speed,
+        0,
+        speed,
+      ],
       tolerance: { relative: 1e-9, absolute: 1e-9 },
       f(share, [x, u, xc, uc, xd, ud]) {
         const pull: number = Gravity.STANDARD - (x! * (linear + cubic * x! * x!)) / mass;
         const stiffness: number = (square * (linear + 3 * cubic * x! * x!)) / mass;
         const bend: number = legs.acceleration(share);
-        return { dx: [
-          u!, square * pull - crouch * bend,
-          uc!, -bend - stiffness * xc!,
-          ud!, 2 * duration * pull - stiffness * xd!,
-        ] };
+        return {
+          dx: [
+            u!,
+            square * pull - crouch * bend,
+            uc!,
+            -bend - stiffness * xc!,
+            ud!,
+            2 * duration * pull - stiffness * xd!,
+          ],
+        };
       },
     });
     if (!solved.success) return null;
@@ -63,11 +77,16 @@ export function prepareBedStroke(
     const rate: number = u! - duration * to.speed;
     const slope: number = ud! - to.speed;
     return {
-      crouch, duration, motion: solved.value,
+      crouch,
+      duration,
+      motion: solved.value,
       miss: Math.hypot(depth, rate),
       step(): [crouch: number, duration: number] {
         const whole: number = xc! * slope - xd! * uc!;
-        return [(xd! * rate - slope * depth) / whole, (uc! * depth - xc! * rate) / whole];
+        return [
+          (xd! * rate - slope * depth) / whole,
+          (uc! * depth - xc! * rate) / whole,
+        ];
       },
     };
   }
@@ -77,7 +96,12 @@ export function prepareBedStroke(
   while (trial && trial.miss > 1e-7) {
     const [crouch, duration] = trial.step();
     let next: ReturnType<typeof run> = null;
-    for (let share: number = 1; share > 1e-3 && !(next && next.miss < trial.miss); share /= 2)
+    for (
+      let share: number = 1;
+      share > 1e-3 && !(next &&
+      next.miss < trial.miss);
+      share /= 2
+    )
       next = trial.duration + share * duration > 0
         ? run(trial.crouch + share * crouch, trial.duration + share * duration) : null;
     if (!next || next.miss >= trial.miss) return null;

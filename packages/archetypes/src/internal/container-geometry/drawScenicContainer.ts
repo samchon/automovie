@@ -21,12 +21,21 @@ export function drawScenicContainer(
     units: SCENIC_CONTAINER_UNITS,
     seed,
     fixed: params,
-    limits: kind === "moldedCrate" ? undefined : {
-      width: length,
-      height: length,
-      depth: length,
-      mass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg", source: "Positive empty mass supplied by the author" },
-    },
+    limits: kind === "moldedCrate"
+      ? undefined
+      : {
+          width: length,
+          height: length,
+          depth: length,
+          mass: {
+            required: true,
+            minimum: 0,
+            maximum: null,
+            open: "minimum",
+            unit: "kg",
+            source: "Positive empty mass supplied by the author",
+          },
+        },
     choices: {
       kind: {
         value: kind,

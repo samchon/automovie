@@ -10,10 +10,16 @@ export function playAudioCues(
   const { context, decoded, cues, clock } = request;
   const assets: IAutoMovieCompilerFilm.IAsset[] = Object.entries(decoded).map(
     ([asset, source]): IAutoMovieCompilerFilm.IAsset => ({
-      asset, digest: source.digest, duration: source.buffer.duration,
+      asset,
+      digest: source.digest,
+      duration: source.buffer.duration,
     }),
   );
-  const plan: ReturnType<typeof planAudioPlayback> = planAudioPlayback({ cues, clock, assets });
+  const plan: ReturnType<typeof planAudioPlayback> = planAudioPlayback({
+    cues,
+    clock,
+    assets,
+  });
   if (plan.success) return { ...plan, value: startSources(plan.value) };
   const starts: readonly AutoMovieViewerAudio.IStart[] | null = plan.value;
   return { ...plan, value: starts === null ? null : startSources(starts) };

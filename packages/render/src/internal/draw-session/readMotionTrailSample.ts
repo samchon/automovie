@@ -5,8 +5,8 @@ import type { IAutoMovieRenderTrailChannel } from "../../draw/IAutoMovieRenderTr
 import type { IInspectionTrailRead } from "../diagnostic-overlays/IInspectionTrailRead";
 import type { ITrailChannelRead } from "../diagnostic-overlays/ITrailChannelRead";
 import type { ITrailSupport } from "../diagnostic-overlays/ITrailSupport";
-import { listSupportChannels } from "./listSupportChannels";
 import type { IReadMotionTrailSampleSubject } from "./IReadMotionTrailSampleSubject";
+import { listSupportChannels } from "./listSupportChannels";
 import { observeSupport } from "./observeSupport";
 import { pointOf } from "./pointOf";
 import { projectDrawPoint } from "./projectDrawPoint";

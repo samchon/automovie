@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieQuaternion,
@@ -56,21 +59,42 @@ export function writeLoads(
     const statement: number = numbers.indexOf(number);
     const { start, end } = relation.interval;
     const carriers: ReadonlySet<number> = new Set(markChains(motion, [relation.a]).keys());
-    const bends: readonly number[] = motion.events.flatMap(({ kind, second, bodies }) =>
-      (kind !== "instant" && second > start && second < end && bodies.some((body) => carriers.has(body)) ? [second] : []));
-    const parts = listLoadParts(staging, schedule, masses, statement, relation.interval, (second, near) =>
+    const bends: readonly number[] = motion.events.flatMap((
+      { kind, second, bodies },
+    ) =>
+      (kind !== "instant" && second > start && second < end && bodies.some((
+        body,
+      ) => carriers.has(body)) ? [second] : []));
+    const parts = listLoadParts(staging, schedule, masses, statement, relation.interval, (
+      second,
+      near,
+    ) =>
       bends.find((one) => Math.abs(one - second) <= near) ?? second);
     const { statement: declared } = staging.statements[statement]!;
     return parts ? [{ relation, number, statement, parts, bends, meets: declared.type === "relation" && declared.meet === "frames" }] : [];
   });
   const firsts: ReturnType<typeof turnFrames> = turnFrames(
-    producer, motion, borne.map(({ relation }) => relation.a), borne.map(({ statement }) => ["statements", statement, "a"]), staging.staging.tolerance.distance,
+    producer,
+    motion,
+    borne.map(({ relation }) => relation.a),
+    borne.map(({ statement }) => ["statements", statement, "a"]),
+    staging.staging.tolerance.distance,
   );
   const meeting = borne.filter(({ meets }) => meets);
   const seconds: ReturnType<typeof turnFrames> = turnFrames(
-    producer, motion, meeting.map(({ relation }) => relation.b), meeting.map(({ statement }) => ["statements", statement, "b"]), staging.staging.tolerance.distance,
+    producer,
+    motion,
+    meeting.map(({ relation }) => relation.b),
+    meeting.map(({ statement }) => ["statements", statement, "b"]),
+    staging.staging.tolerance.distance,
   );
-  const met: ReadonlySet<number> = new Set(meeting.flatMap(({ number, parts }, index) => (meetsThere(parts, seconds.turners[index]!) ? [number] : [])));
+  const met: ReadonlySet<number> = new Set(
+    meeting.flatMap(
+      ({ number, parts }, index) => (meetsThere(parts, seconds.turners[index]!)
+        ? [number]
+        : []),
+    ),
+  );
 
   const relations: IAutoMovieStagedRelation[] = [...motion.relations];
   for (const [index, { relation, number, parts, bends }] of borne.entries()) {
@@ -78,7 +102,11 @@ export function writeLoads(
     if (!curves) continue;
     const [point, force, moment] = curves.map((curve) => {
       if (!isStill(curve.coefficients, 3)) return curve;
-      return holdValue("place", [curve.coefficients[0]!, curve.coefficients[4]!, curve.coefficients[8]!], relation.interval);
+      return holdValue(
+        "place",
+        [curve.coefficients[0]!, curve.coefficients[4]!, curve.coefficients[8]!],
+        relation.interval,
+      );
     });
     relations[number] = {
       ...relation, point: parts[0]!.rest && !met.has(number) ? list.add(point!) : -1, force: list.add(force!), moment: list.add(moment!),
@@ -95,29 +123,58 @@ function writeLoad(
   turner: FrameTurner,
 ): readonly IAutoMovieStagedCurve[] | null {
   const lost: number[] = [];
-  const read = (part: ILoadPart, second: number, side: AutoMovieCompilerSide): fitCubics.IState => {
+  const read = (
+    part: ILoadPart,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): fitCubics.IState => {
     const { point, force, moment } = readLoad(part, second);
     const frame = turner(second, side);
     if (!frame) lost.push(second);
-    const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(frame ? frame.at.rotation : AutoMovieGeometryQuaternion.identity());
-    const spin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(frame ? frame.angular : NONE, AutoMovieGeometryQuaternion.DEG2RAD);
-    const turned = ({ value, rate }: ReturnType<typeof readMassNumbers>): ReturnType<typeof readMassNumbers> => ({
+    const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
+      frame ? frame.at.rotation : AutoMovieGeometryQuaternion.identity(),
+    );
+    const spin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      frame ? frame.angular : NONE,
+      AutoMovieGeometryQuaternion.DEG2RAD,
+    );
+    const turned = (
+      { value, rate }: ReturnType<typeof readMassNumbers>,
+    ): ReturnType<typeof readMassNumbers> => ({
       value: AutoMovieGeometryQuaternion.rotateVector(back, value),
-      rate: AutoMovieGeometryQuaternion.rotateVector(back, AutoMovieGeometryVector3.subtract(rate, AutoMovieGeometryVector3.cross(spin, value))),
+      rate: AutoMovieGeometryQuaternion.rotateVector(
+        back,
+        AutoMovieGeometryVector3.subtract(
+          rate,
+          AutoMovieGeometryVector3.cross(spin, value),
+        ),
+      ),
     });
     const whole = [point, turned(force), turned(moment)];
     return {
-      values: Float64Array.from(whole.flatMap(({ value: { x, y, z } }) => [x, y, z])),
-      rates: Float64Array.from(whole.flatMap(({ rate: { x, y, z } }) => [x, y, z])),
+      values: Float64Array.from(
+        whole.flatMap(({ value: { x, y, z } }) => [x, y, z]),
+      ),
+      rates: Float64Array.from(
+        whole.flatMap(({ rate: { x, y, z } }) => [x, y, z]),
+      ),
     };
   };
   if (interval.start === interval.end) {
     const { values } = read(parts[0]!, interval.start, "right");
-    return lost.length ? null : [0, 3, 6].map((at) => holdValue("place", Array.from(values.subarray(at, at + 3)), interval));
+    return lost.length
+      ? null
+      : [0, 3, 6].map((at) =>
+          holdValue("place", Array.from(values.subarray(at, at + 3)), interval),
+        );
   }
   const spans = parts.flatMap((part) => {
     const { start, end } = part.interval;
-    const cuts: readonly number[] = [start, ...new Set(bends.filter((bend) => bend > start && bend < end)), end];
+    const cuts: readonly number[] = [
+      start,
+      ...new Set(bends.filter((bend) => bend > start && bend < end)),
+      end,
+    ];
     return cuts.slice(1).map((until) => ({ part, until }));
   });
   const curves = fitCubics(
@@ -126,7 +183,9 @@ function writeLoad(
     (found, wanted, span) => {
       const { force, moment, distance } = spans[span]!.part;
       return [distance, force, moment].every((most, group) => {
-        const [x, y, z] = [0, 1, 2].map((axis) => found[3 * group + axis]! - wanted[3 * group + axis]!);
+        const [x, y, z] = [0, 1, 2].map(
+          (axis) => found[3 * group + axis]! - wanted[3 * group + axis]!,
+        );
         return AutoMovieGeometryVector3.length({ x: x!, y: y!, z: z! }) <= most;
       });
     },
@@ -135,14 +194,34 @@ function writeLoad(
 }
 
 /** The load on the second body in the world, with its changes per second. */
-function readLoad({ mass, load, sign, rest }: ILoadPart, second: number): Readonly<Record<"point" | "force" | "moment", ReturnType<typeof readMassNumbers>>> {
+function readLoad(
+  { mass, load, sign, rest }: ILoadPart,
+  second: number,
+): Readonly<Record<"point" | "force" | "moment", ReturnType<typeof readMassNumbers>>> {
   const none = { value: NONE, rate: NONE };
-  if (!load) return { point: { value: rest ?? NONE, rate: NONE }, force: none, moment: none };
-  const read = (numbers: Float64Array, factor: number): ReturnType<typeof readMassNumbers> => {
-    const { value, rate } = readMassNumbers(numbers, mass.rate, second - mass.interval.start);
-    return factor === 1 ? { value, rate } : { value: AutoMovieGeometryVector3.scale(value, factor), rate: AutoMovieGeometryVector3.scale(rate, factor) };
+  if (!load)
+    return { point: { value: rest ?? NONE, rate: NONE }, force: none, moment: none };
+  const read = (
+    numbers: Float64Array,
+    factor: number,
+  ): ReturnType<typeof readMassNumbers> => {
+    const { value, rate } = readMassNumbers(
+      numbers,
+      mass.rate,
+      second - mass.interval.start,
+    );
+    return factor === 1
+      ? { value, rate }
+      : {
+          value: AutoMovieGeometryVector3.scale(value, factor),
+          rate: AutoMovieGeometryVector3.scale(rate, factor),
+        };
   };
-  return { point: read(load.point, 1), force: read(load.force, sign), moment: load.moment ? read(load.moment, sign) : none };
+  return {
+    point: read(load.point, 1),
+    force: read(load.force, sign),
+    moment: load.moment ? read(load.moment, sign) : none,
+  };
 }
 
 /** Whether a load presses within its tolerance of a frame at five places of each part. */

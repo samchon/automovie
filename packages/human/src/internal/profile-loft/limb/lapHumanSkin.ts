@@ -1,5 +1,10 @@
 import { smoothHumanShare } from "./smoothHumanShare";
 
+/** How far a skin lies under the common one after a share of the lap, in millimetres. */
+export function lapHumanSkin(share: number): number {
+  return DEPTH * smoothHumanShare(2 * share - 1);
+}
+
 /**
  * Two parts that are one skin change places over a lap: one comes up from this
  * depth and lies in the skin from the middle of the lap on, where the other
@@ -7,8 +12,3 @@ import { smoothHumanShare } from "./smoothHumanShare";
  * round the lids and the lips, since a union fills nothing between parallel skins.
  */
 const DEPTH: number = 0.6;
-
-/** How far a skin lies under the common one after a share of the lap, in millimetres. */
-export function lapHumanSkin(share: number): number {
-  return DEPTH * smoothHumanShare(2 * share - 1);
-}

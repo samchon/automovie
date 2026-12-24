@@ -1,6 +1,3 @@
-import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
-import { AutoMovieGeometryInstanceChunkSize } from "../../populationRuntime/AutoMovieGeometryInstanceChunkSize";
-import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieCompiledInstanceSet,
@@ -16,6 +13,9 @@ import type {
   IAutoMovieWorldRoute,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryInstanceChunkSize } from "../../populationRuntime/AutoMovieGeometryInstanceChunkSize";
+import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
+import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
 import type { TellPopulation } from "./TellPopulation";
 import { admitInstanceSet } from "./admitInstanceSet";
 import { compiledPopulationRepresentation } from "./compiledPopulationRepresentation";
@@ -42,7 +42,11 @@ export function materializeCompiledInstanceSet(
             candidate.id === asked.route,
         ) ?? null)
       : null;
-  const instanceSet: IAutoMovieInstanceSetDesign = admitInstanceSet(props.instanceSet, route, tell);
+  const instanceSet: IAutoMovieInstanceSetDesign = admitInstanceSet(
+    props.instanceSet,
+    route,
+    tell,
+  );
   const layout: IAutoMovieInstanceSetLayout = instanceSet.layout;
   function compilePrototype(prototype: {
     id: string;
@@ -50,12 +54,15 @@ export function materializeCompiledInstanceSet(
     weight: number;
     lod?: IAutoMovieModelLod[] | undefined;
   }): IAutoMovieCompiledInstancePrototype {
-    const representation = compiledPopulationRepresentation({
-      model: prototype.model,
-      tiers: prototype.lod ?? [],
-      models,
-      projectionRadii,
-    }, tell);
+    const representation = compiledPopulationRepresentation(
+      {
+        model: prototype.model,
+        tiers: prototype.lod ?? [],
+        models,
+        projectionRadii,
+      },
+      tell,
+    );
     return {
       id: prototype.id,
       model: prototype.model,

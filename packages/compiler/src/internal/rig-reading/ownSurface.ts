@@ -18,15 +18,31 @@ import type { IModelSource } from "./IModelSource";
  * A line has no solid. Its cord names the material of the line.
  */
 export function ownSurface(source: IModelSource): IModelSource {
-  const substances: Record<string, IAutoMovieModelSubstance> = { ...source.substances };
+  const substances: Record<string, IAutoMovieModelSubstance> = {
+    ...source.substances,
+  };
   const names: Map<string, string> = new Map();
-  const lines: ReadonlySet<string> = new Set(source.lines.map((line) => line.id));
-  const pressed: readonly string[] = Object.entries(source.yields).filter(([, give]) => give.type === "squeeze").map(([part]) => part);
+  const lines: ReadonlySet<string> = new Set(
+    source.lines.map((line) => line.id),
+  );
+  const pressed: readonly string[] = Object.entries(source.yields).filter((
+    [, give],
+  ) => give.type === "squeeze").map(
+    ([part]) => part,
+  );
   for (const part of new Set([...Object.keys(source.frictions), ...pressed])) {
-    const rows: readonly IAutoMovieModelFriction[] = Object.hasOwn(source.frictions, part) ? source.frictions[part]! : [];
-    const shapes: readonly IAutoMoviePhysicalShape[] = source.solids[part] ?? [];
+    const rows: readonly IAutoMovieModelFriction[] = Object.hasOwn(
+      source.frictions,
+      part,
+    )
+      ? source.frictions[part]!
+      : [];
+    const shapes: readonly IAutoMoviePhysicalShape[] = source.solids[part] ??
+      [];
     if (shapes.length === 0 && !lines.has(part)) continue;
-    const common: IAutoMovieModelSubstance | undefined = shapes.length === 0 ? undefined : source.substances[shapes[0]!.material];
+    const common: IAutoMovieModelSubstance | undefined = shapes.length === 0
+      ? undefined
+      : source.substances[shapes[0]!.material];
     const others: readonly IAutoMovieModelFriction[] = (common?.friction ?? []).filter(
       (row) => rows.every((own) => own.against !== row.against),
     );
@@ -38,11 +54,21 @@ export function ownSurface(source: IModelSource): IModelSource {
   return {
     ...source,
     substances,
-    solids: Object.fromEntries(Object.entries(source.solids).map(([part, shapes]) => [part, shapes.map(rename)])),
-    entity: entity === null ? null : {
-      ...entity,
-      bodies: entity.bodies.map((body) => ({ ...body, shapes: body.shapes.map(rename) })),
-    },
+    solids: Object.fromEntries(
+      Object.entries(source.solids).map(([part, shapes]) => [
+        part,
+        shapes.map(rename),
+      ]),
+    ),
+    entity: entity === null
+      ? null
+      : {
+          ...entity,
+          bodies: entity.bodies.map((body) => ({
+            ...body,
+            shapes: body.shapes.map(rename),
+          })),
+        },
   };
 
   function rename(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalShape {

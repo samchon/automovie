@@ -100,7 +100,8 @@ export namespace AutoMovieArchetypeBeerTap {
 
   /** The parameters: the author's measures and those of a tower they measured. */
   export interface IParams
-    extends Partial<Record<Published, number>>,
+    extends
+      Partial<Record<Published, number>>,
       Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `beerTap` when absent. */
     id?: string;

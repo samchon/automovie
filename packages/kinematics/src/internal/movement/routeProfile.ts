@@ -11,15 +11,29 @@ export function routeProfile(
   const { acceleration: a, deceleration: b } = source;
   // As in buildMotionTrajectoryLegs, speed marks bound each stretch.
   // Only a stop-to-stop stretch borrows the unmarked cruising speed.
-  const cruise = source.speeds && (initial || final) ? Math.max(initial, final) : source.cruise;
-  if (!(initial >= 0 && final >= 0 && Math.max(initial, final) <= cruise)) return null;
+  const cruise = source.speeds && (initial || final)
+    ? Math.max(initial, final)
+    : source.cruise;
+  if (!(initial >= 0 &&
+    final >= 0 &&
+    Math.max(initial, final) <= cruise))
+    return null;
   if (initial === cruise && final === cruise)
     return { type: "profile", initial, final, peak: cruise, ramp: 0, brake: 0 };
   if ((initial < cruise && !a) || (final < cruise && !b)) return null;
   const up: number = initial < cruise ? 1 / a! : 0;
   const down: number = final < cruise ? 1 / b! : 0;
-  const limit: number = Math.sqrt((2 * length + initial * initial * up + final * final * down) / (up + down));
+  const limit: number = Math.sqrt(
+    (2 * length + initial * initial * up + final * final * down) / (up + down),
+  );
   const peak: number = Math.min(cruise, limit);
   if (!(peak > 0 && peak >= initial && peak >= final)) return null;
-  return { type: "profile", initial, final, peak, ramp: (peak - initial) * up, brake: (peak - final) * down };
+  return {
+    type: "profile",
+    initial,
+    final,
+    peak,
+    ramp: (peak - initial) * up,
+    brake: (peak - final) * down,
+  };
 }

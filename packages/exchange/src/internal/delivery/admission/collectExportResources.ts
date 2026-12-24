@@ -137,7 +137,9 @@ export function collectExportResources(
       }
       for (
         const { reference } of
-        AutoMovieGeometryModelValidationOperations.materialTextureSlots(material)
+        AutoMovieGeometryModelValidationOperations.materialTextureSlots(
+          material,
+        )
       ) {
         const asset: string = reference.asset;
         const image: IAutoMovieImage | undefined = images.get(asset);

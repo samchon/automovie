@@ -1,4 +1,3 @@
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMoviePlantingBudget,
@@ -10,13 +9,12 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { PLANTING_RECORD_BYTES } from "../planting-budget/PLANTING_RECORD_BYTES";
 import { plantingBudget } from "../planting-budget/plantingBudget";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
 import { validateMesh } from "../shape-validation/validateMesh";
-
 import { direction } from "./direction";
-
 import { validatePlantingInteger } from "./validatePlantingInteger";
 import { validatePlantingNumeric } from "./validatePlantingNumeric";
 
@@ -323,7 +321,10 @@ export function validatePlantingDomain(
   // The worst case is counted by walking the levels, and every level bears a
   // branch, so more levels than the cap has branches are told without a walk.
   if (structure.levels > domain.budget.maxBranches) {
-    if (Number.isSafeInteger(domain.budget.maxBranches) && domain.budget.maxBranches >= 1)
+    if (
+      Number.isSafeInteger(domain.budget.maxBranches) &&
+      domain.budget.maxBranches >= 1
+    )
       out.push(
         "range",
         `${root}.budget.maxBranches`,
@@ -350,8 +351,14 @@ export function validatePlantingDomain(
         budget.worstCaseBranches - branchCap,
       );
     // Growth stops at the caps, so no more than they admit is ever held.
-    const segments: number = Math.min(budget.worstCaseBranches, Math.max(0, branchCap));
-    const blades: number = Math.min(budget.worstCaseLeaves, Math.max(0, domain.budget.maxLeaves));
+    const segments: number = Math.min(
+      budget.worstCaseBranches,
+      Math.max(0, branchCap),
+    );
+    const blades: number = Math.min(
+      budget.worstCaseLeaves,
+      Math.max(0, domain.budget.maxLeaves),
+    );
     const bytes: number = (segments + blades) * PLANTING_RECORD_BYTES;
     if (bytes > PROGRAM_HEAP_BYTES)
       out.push(

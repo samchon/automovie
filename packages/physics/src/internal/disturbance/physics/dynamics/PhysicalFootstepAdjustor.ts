@@ -12,7 +12,6 @@ export namespace PhysicalFootstepAdjustor {
     adjusted: boolean;
   }
 
-
   /** The support and region footsteps are adjusted against. */
   export interface IPrepareInput {
     /** The support foot's centroid. */
@@ -21,7 +20,6 @@ export namespace PhysicalFootstepAdjustor {
     /** The capture region, clockwise; empty when there is none. */
     region: readonly PhysicalPlanarPolygon.IPoint[];
   }
-
 
   /** A planned footstep. */
   export interface IInput {

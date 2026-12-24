@@ -22,7 +22,12 @@ export function prepareHumanNasalVisibility(
   colors: number[] | null,
 ): number[] | null {
   const { owners, positions, coordinates, indices } = mesh;
-  const nasal = new Set(["nostril", "nostril.mirror", "nose.nostril.left", "nose.nostril.right"]);
+  const nasal = new Set([
+    "nostril",
+    "nostril.mirror",
+    "nose.nostril.left",
+    "nose.nostril.right",
+  ]);
   const passages = owners.map((name): {
     wall: number[];
     rim: [number, number][];
@@ -52,7 +57,11 @@ export function prepareHumanNasalVisibility(
     colors ??= new Array<number>(positions.length).fill(1);
     for (const v of passage.wall) {
       const origin = point(v);
-      const normal: AutoMovieVector3Tuple = [normals[3 * v]!, normals[3 * v + 1]!, normals[3 * v + 2]!];
+      const normal: AutoMovieVector3Tuple = [
+        normals[3 * v]!,
+        normals[3 * v + 1]!,
+        normals[3 * v + 2]!,
+      ];
       let area = 0;
       for (const [start, end] of rim) {
         const a = Vector.sub(start, origin);
@@ -60,7 +69,8 @@ export function prepareHumanNasalVisibility(
         const axis = Vector.cross(a, b);
         const sine = Vector.norm(axis);
         if (sine === 0) continue;
-        area += Vector.dot(normal, axis) * Math.atan2(sine, Vector.dot(a, b)) / sine;
+        area +=
+          Vector.dot(normal, axis) * Math.atan2(sine, Vector.dot(a, b)) / sine;
       }
       const visibility = Math.min(1, Math.abs(area) / (2 * Math.PI));
       for (let k = 0; k < 3; ++k) colors[3 * v + k]! *= visibility;

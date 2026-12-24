@@ -12,40 +12,12 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { roundFace } from "../contact-surfaces/roundFace";
 
-type Dimension = AutoMovieArchetypeVessel.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Flat sides of a whole wall. */
-const SIDES: number = 32;
-
-/** An open vessel's round floor and wall, its rim and its supported inside. */
-interface IVesselWell {
-  parts: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelElement,
-    Dimension
-  >[];
-  connections: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelConnection,
-    Dimension
-  >[];
-  sites: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<"rim" | "inside">,
-    Dimension
-  >[];
-
-  /** The bottoms of the notches, from `+X` toward `+Z`. */
-  rests: readonly IAutoMovieModelDeclaration.INode<
-    IAutoMovieModelSite<`rest-${number}`>,
-    Dimension
-  >[];
-}
-
 /**
  * The floor, wall, rim and inside every vessel shares. The wall flares straight
  * from the floor to the rim, and notches cut its rim into arcs.
  */
 export function declareVesselWell(
-  build:AutoMovieArchetypeVessel.IWellBuild & {
+  build: AutoMovieArchetypeVessel.IWellBuild & {
     notches?: AutoMovieArchetypeVessel.INotches;
   },
 ): IVesselWell {
@@ -166,4 +138,32 @@ export function declareVesselWell(
       }),
     ),
   };
+}
+type Dimension = AutoMovieArchetypeVessel.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Flat sides of a whole wall. */
+const SIDES: number = 32;
+
+/** An open vessel's round floor and wall, its rim and its supported inside. */
+interface IVesselWell {
+  parts: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelElement,
+    Dimension
+  >[];
+  connections: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelConnection,
+    Dimension
+  >[];
+  sites: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<"rim" | "inside">,
+    Dimension
+  >[];
+
+  /** The bottoms of the notches, from `+X` toward `+Z`. */
+  rests: readonly IAutoMovieModelDeclaration.INode<
+    IAutoMovieModelSite<`rest-${number}`>,
+    Dimension
+  >[];
 }

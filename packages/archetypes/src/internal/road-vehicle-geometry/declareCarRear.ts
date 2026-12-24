@@ -3,21 +3,21 @@ import type {
   IAutoMovieModelElement,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { cutCarRearDoor } from "./cutCarRearDoor";
-import { outlineCarArch } from "./outlineCarArch";
-import { thickenCarFlank } from "./thickenCarFlank";
 import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
+import { outlineCarArch } from "./outlineCarArch";
 import { shiftCarAnchor } from "./shiftCarAnchor";
+import { thickenCarFlank } from "./thickenCarFlank";
 
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
@@ -91,7 +91,9 @@ function boot(l: ICarLayout): ICarGroup {
   const sedan: boolean = l.kind === "sedan";
   const { load } = l.build.boot;
   const lid = sedan ? l.build.boot.sedanLid : l.build.boot.hatchLid;
-  const rim: Bind<number> = sedan ? l.belt : difference(l.top, l.build.sheet.roof);
+  const rim: Bind<number> = sedan
+    ? l.belt
+    : difference(l.top, l.build.sheet.roof);
   // The rim's height above the cabin floor.
   const height = difference(rim, floor);
   const inner = sum(z.rear, l.build.sheet.rear);
@@ -109,15 +111,25 @@ function boot(l: ICarLayout): ICarGroup {
           size: [l.d.width, difference(height, load), l.build.sheet.rear],
           ...panel,
         }
-      : { id: "boot-lid", size: [inset, difference(height, load), lid], ...panel },
+      : {
+          id: "boot-lid",
+          size: [inset, difference(height, load), lid],
+          ...panel,
+        },
   ]);
   const { foot, head } = cutCarRearDoor(l, 0);
-  const walls = flanks(l, { left: "boot-left", right: "boot-right" }, inner, rim, () => [
-    foot,
-    head,
-    { x: z.back, y: l.belt },
-    ...(sedan ? [] : [{ x: z.back, y: rim }]),
-  ]);
+  const walls = flanks(
+    l,
+    { left: "boot-left", right: "boot-right" },
+    inner,
+    rim,
+    () => [
+      foot,
+      head,
+      { x: z.back, y: l.belt },
+      ...(sedan ? [] : [{ x: z.back, y: rim }]),
+    ],
+  );
   const deck = declareCarDeck({
     id: "boot",
     top: sum(floor, load),
@@ -387,11 +399,13 @@ function bed(l: ICarLayout): ICarGroup {
     },
   ]);
   const { foot, head } = cutCarRearDoor(l, 0);
-  const walls = flanks(l, { left: "bed-left", right: "bed-right" }, z.rear, belt, () => [
-    foot,
-    head,
-    { x: z.doorEnd, y: belt },
-  ]);
+  const walls = flanks(
+    l,
+    { left: "bed-left", right: "bed-right" },
+    z.rear,
+    belt,
+    () => [foot, head, { x: z.doorEnd, y: belt }],
+  );
   const deck = declareCarDeck({
     id: "bed-floor",
     top: bedFloor,

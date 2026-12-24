@@ -50,13 +50,34 @@ export function dressHumanHair(
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const body: IHumanHairBody = prepareHumanHairBody(skin, centre, cranium.neck);
   const points: number = countHumanHairDesignPoints(design, length, helix);
-  const count: number = Math.min(roots.count, Math.floor(vertices / (2 * points)));
+  const count: number = Math.min(
+    roots.count,
+    Math.floor(vertices / (2 * points)),
+  );
   const grow = (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-    growHumanHairDesign(design, { centre, height: cranium.height }, shell, body, picked, points, length, helix);
-  const full: boolean = design.locks.every((lock: IAutoMovieHumanHairLock): boolean =>
+    growHumanHairDesign(
+      design,
+      { centre, height: cranium.height },
+      shell,
+      body,
+      picked,
+      points,
+      length,
+      helix,
+    );
+  const full: boolean = design.locks.every((
+    lock: IAutoMovieHumanHairLock,
+  ): boolean =>
     lock.weight === 1 && lock.rope === null && lock.length * length >= SHEET && lock.hold < STANDS);
   return full
-    ? fillHumanHair(roots, count, showHumanHairDesign(design, roots, centre), centre, Math.min(1, share), grow)
+    ? fillHumanHair(
+        roots,
+        count,
+        showHumanHairDesign(design, roots, centre),
+        centre,
+        Math.min(1, share),
+        grow,
+      )
     : grow(pickHumanHairRoots(roots, count, (): number => 0));
 }
 

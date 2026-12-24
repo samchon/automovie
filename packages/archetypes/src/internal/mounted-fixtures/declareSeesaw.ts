@@ -8,8 +8,6 @@ import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { SEESAW_UNITS } from "./SEESAW_UNITS";
 
-type Dimension = AutoMovieArchetypeSeesaw.Dimension;
-
 /** The fixed post a seesaw's beam rocks on. */
 export function declareSeesaw(
   params: AutoMovieArchetypeSeesaw.IParams,
@@ -67,3 +65,5 @@ export function declareSeesaw(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeSeesaw.Dimension;

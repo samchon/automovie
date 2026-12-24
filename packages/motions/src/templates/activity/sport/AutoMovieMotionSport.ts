@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { act } from "../../../internal/statement/act";
 import { after } from "../../../internal/statement/after";
@@ -16,7 +19,10 @@ import type { AutoMovieMotionStriking } from "../striking/AutoMovieMotionStrikin
  */
 export namespace AutoMovieMotionSport {
   /** A thing that is hit. */
-  export interface IImplementHit extends Omit<AutoMovieMotionStriking.IBlow, "speed"> {
+  export interface IImplementHit extends Omit<
+    AutoMovieMotionStriking.IBlow,
+    "speed"
+  > {
     /** The frame of the thing that flies, such as its middle. */
     readonly struck: IAutoMovieFrameReference;
 
@@ -39,11 +45,26 @@ export namespace AutoMovieMotionSport {
   export function implementHit(props: IImplementHit): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ struck, leaves, ...blow }) => {
-      const { moments, lasting, way } = delivered(location, { ...blow, speed: null });
+      const { moments, lasting, way } = delivered(location, {
+        ...blow,
+        speed: null,
+      });
       return {
-        moments: [...moments, ...(leaves.type === "place" ? [after("arrival", at("way/sends/end"), 0)] : [])],
+        moments: [
+          ...moments,
+          ...(leaves.type === "place" ? [after("arrival", at("way/sends/end"), 0)] : []),
+        ],
         lasting,
-        way: [AutoMovieMotionStrike.send({ id: "sends", location, from: at("contact"), thing: struck, leaves }), ...way],
+        way: [
+          AutoMovieMotionStrike.send({
+            id: "sends",
+            location,
+            from: at("contact"),
+            thing: struck,
+            leaves,
+          }),
+          ...way,
+        ],
       };
     });
   }

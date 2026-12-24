@@ -1,5 +1,14 @@
-import { AutoMovieGeometryMath as GeometryMath, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform, IAutoMovieRigSurface, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath as GeometryMath,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigSurface,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { IDENTITY } from "./IDENTITY";
 import type { IReadingReport } from "./IReadingReport";
@@ -19,19 +28,36 @@ export function placeOnLine(
   const pieces: readonly { readonly from: IAutoMovieVector3; readonly way: IAutoMovieVector3; readonly length: number }[] =
     points.slice(closed ? 0 : 1).map((_, index: number) => {
       const from: IAutoMovieVector3 = points[index]!;
-      const step: IAutoMovieVector3 = V.subtract(points[(index + 1) % points.length]!, from);
+      const step: IAutoMovieVector3 = V.subtract(
+        points[(index + 1) % points.length]!,
+        from,
+      );
       const length: number = V.length(step);
       return { from, length, way: V.scale(step, 1 / length) };
     });
-  const whole: number = pieces.reduce((sum: number, { length }): number => sum + length, 0);
-  let near: { readonly piece: number; readonly at: number; readonly distance: number } = { piece: 0, at: 0, distance: Infinity };
+  const whole: number = pieces.reduce(
+    (sum: number, { length }): number => sum + length,
+    0,
+  );
+  let near: { readonly piece: number; readonly at: number; readonly distance: number } = {
+    piece: 0,
+    at: 0,
+    distance: Infinity,
+  };
   pieces.forEach(({ from, way, length }, piece: number): void => {
     const at: number = Math.min(length, Math.max(0, -V.dot(from, way)));
     const distance: number = V.length(V.addScaled(from, way, at));
     if (distance < near.distance) near = { piece, at, distance };
   });
-  const before: number = pieces.slice(0, near.piece).reduce((sum: number, { length }): number => sum + length, near.at);
-  if (closed === false && checkNumber(report, segments, along, { least: -before, most: whole - before, unit: "m" }) === false) return null;
+  const before: number = pieces.slice(0, near.piece).reduce(
+    (sum: number, { length }): number => sum + length,
+    near.at,
+  );
+  if (
+    closed === false &&
+    checkNumber(report, segments, along, { least: -before, most: whole - before, unit: "m" }) === false
+  )
+    return null;
   let left: number = closed ? along % whole : along;
   let { piece, at } = near;
   let turn: IAutoMovieQuaternion = IDENTITY.rotation;
@@ -39,13 +65,28 @@ export function placeOnLine(
   for (;;) {
     const { from, way, length } = pieces[piece]!;
     const next: number = piece + (forward ? 1 : -1);
-    if ((at + left >= 0 && at + left <= length) || (closed === false && pieces[next] === undefined)) {
-      const origin: IAutoMovieVector3 = V.scale(V.addScaled(pieces[near.piece]!.from, pieces[near.piece]!.way, near.at), -1);
-      return { position: V.add(V.addScaled(from, way, at + left), Q.rotateVector(turn, origin)), rotation: turn };
+    if (
+      (at + left >= 0 &&
+      at + left <= length) ||
+      (closed === false &&
+      pieces[next] === undefined)
+    ) {
+      const origin: IAutoMovieVector3 = V.scale(
+        V.addScaled(pieces[near.piece]!.from, pieces[near.piece]!.way, near.at),
+        -1,
+      );
+      return {
+        position: V.add(
+          V.addScaled(from, way, at + left),
+          Q.rotateVector(turn, origin),
+        ),
+        rotation: turn,
+      };
     }
     left -= forward ? length - at : -at;
     piece = (next + pieces.length) % pieces.length;
     at = forward ? 0 : pieces[piece]!.length;
-    turn = Q.normalize(Q.multiply(GeometryMath.rotationBetween(way, pieces[piece]!.way), turn));
+    turn =
+      Q.normalize(Q.multiply(GeometryMath.rotationBetween(way, pieces[piece]!.way), turn));
   }
 }

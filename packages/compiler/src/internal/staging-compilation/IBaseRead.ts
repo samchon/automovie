@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrameDerived } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrameDerived,
+} from "@automovie/interface";
 
 /** A frame of another movement than the played one, with the time in which it is read. */
 export interface IBaseRead {

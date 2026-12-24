@@ -16,7 +16,13 @@ export function evenPieces(
   ramp: number,
   duration: number,
 ): Pick<ITimingPieces, "times" | "coefficients"> {
-  const speed: number = (to - from - (ramp * (start + end)) / 2) / (duration - ramp);
+  const speed: number = (to -
+    from -
+    (ramp *
+    (start +
+    end)) / 2) /
+    (duration -
+    ramp);
   const first: number = (4 * (speed - start)) / ramp ** 2;
   const last: number = (4 * (end - speed)) / ramp ** 2;
   const half: number = ramp / 2;

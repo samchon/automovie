@@ -6,12 +6,6 @@ import { scaled } from "../authored-measures/scaled";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * What the hand that holds a handgun takes: the grip standing on the origin
  * with its backstrap at `z = 0`, and the trigger at its reach ahead of the
@@ -115,3 +109,9 @@ export function declareHandgunHold(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

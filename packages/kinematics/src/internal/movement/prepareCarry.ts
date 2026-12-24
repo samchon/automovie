@@ -17,7 +17,10 @@ export function prepareCarry(
   return (time) => {
     if (time <= take || time >= release) {
       const frame = time <= take ? placement : placed;
-      return { position: { ...frame.position }, rotation: { ...frame.rotation } };
+      return {
+        position: { ...frame.position },
+        rotation: { ...frame.rotation },
+      };
     }
     return Rigid.prepareCompose(holder(time)!)(offset);
   };

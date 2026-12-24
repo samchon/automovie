@@ -54,12 +54,6 @@ export namespace AutoMovieHostDelivery {
     thresholds: IAutoMovieDeliveryContentAudit.IThresholds,
     run: AutoMovieHostFfmpeg.IRun | undefined = undefined,
   ): Promise<IAutoMovieHostDeliveryReferenceDecode> {
-    return runDeliveryReferenceDecode(
-      binary,
-      plan,
-      expected,
-      thresholds,
-      run,
-    );
+    return runDeliveryReferenceDecode(binary, plan, expected, thresholds, run);
   }
 }

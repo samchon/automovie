@@ -9,7 +9,6 @@ import type {
 
 const ZERO = AutoMovieGeometryKinematicsOperations.ZERO;
 
-
 /** Sample a prop held still at a pose: copies of the pose and zero rates. */
 export function holdPhysicalProp(
   position: IAutoMovieVector3,

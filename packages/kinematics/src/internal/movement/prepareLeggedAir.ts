@@ -1,24 +1,19 @@
 import {
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryKinematicsJointRotation as JointRot,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieArticulatedRig,
+  IAutoMovieQuaternion,
   IAutoMovieMotionLegged as Legged,
   IAutoMovieMotionPose as Pose,
-  IAutoMovieQuaternion,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { prepareArc } from "../projectile-flight/prepareArc";
-
-interface IFlight {
-  root(time: number): Frame;
-  pose(time: number): Pose;
-}
 
 // The planted endpoints fix the launch velocity. Drake's free-body arc in
 // prepareArc uses film seconds, world metres and gravity along negative Y.
@@ -36,10 +31,15 @@ export function prepareLeggedAir(
     toRot: IAutoMovieQuaternion,
   ): (u: number) => IAutoMovieQuaternion {
     const bone = bones?.get(id);
-    if (bone?.joint.type === "spherical" && bone.joint.limit.type === "clinical") {
+    if (
+      bone?.joint.type === "spherical" &&
+      bone.joint.limit.type === "clinical"
+    ) {
       const { axes, limit, locked } = bone.joint;
       const c = limit.constraint;
-      const lockVal = (axis: "flexion" | "abduction" | "twist"): number | null => {
+      const lockVal = (
+        axis: "flexion" | "abduction" | "twist",
+      ): number | null => {
         const b = c[axis];
         if (!b || locked?.includes(axis)) return 0;
         if (b.min === b.max) return b.min;
@@ -76,30 +76,52 @@ export function prepareLeggedAir(
     const to = planted(end);
     const origin = from.root.position;
     const gravity = { x: 0, y: -Gravity.STANDARD, z: 0 };
-    const velocity = V.addScaled(V.scale(V.subtract(to.root.position, origin), 1 / dt), gravity, -dt / 2);
-    const arc = prepareArc({ origin, velocity, gravity, scope: { start, end } });
+    const velocity = V.addScaled(
+      V.scale(V.subtract(to.root.position, origin), 1 / dt),
+      gravity,
+      -dt / 2,
+    );
+    const arc = prepareArc({
+      origin,
+      velocity,
+      gravity,
+      scope: { start, end },
+    });
     if (!arc) return null;
     const rotate = Q.prepareSlerp(from.root.rotation, to.root.rotation);
-    const ids = new Set([...Object.keys(from.links), ...Object.keys(to.links), ...Object.keys(key.turns ?? {})]);
+    const ids = new Set([
+      ...Object.keys(from.links),
+      ...Object.keys(to.links),
+      ...Object.keys(key.turns ?? {}),
+    ]);
     const links = Array.from(ids, (id) => {
       const first = from.links[id] ?? Q.identity();
       const last = to.links[id] ?? Q.identity();
       const turn = key.turns?.[id];
-      const middle = turn ? euler({ x: turn[0], y: turn[1], z: turn[2], order: "XYZ" })
+      const middle = turn
+        ? euler({ x: turn[0], y: turn[1], z: turn[2], order: "XYZ" })
         : prepareLinkBlend(id, first, last)((key.time - start) / dt);
-      return { id, lift: prepareLinkBlend(id, first, middle), land: prepareLinkBlend(id, middle, last) };
+      return {
+        id,
+        lift: prepareLinkBlend(id, first, middle),
+        land: prepareLinkBlend(id, middle, last),
+      };
     });
     const root = (t: number): Frame => ({
-      position: arc.at(t).position, rotation: rotate((t - start) / dt),
+      position: arc.at(t).position,
+      rotation: rotate((t - start) / dt),
     });
     const flight: IFlight = {
       root,
       pose(t) {
         const rising: boolean = t < key.time;
-        const share: number = rising ? (t - start) / (key.time - start) : (t - key.time) / (end - key.time);
+        const share: number = rising
+          ? (t - start) / (key.time - start)
+          : (t - key.time) / (end - key.time);
         const { s } = jerk.profile(share);
         const values: Record<string, IAutoMovieQuaternion> = Object.create(null);
-        for (const link of links) values[link.id] = (rising ? link.lift : link.land)(s);
+        for (const link of links)
+          values[link.id] = (rising ? link.lift : link.land)(s);
         return { root: root(t), links: { ...values }, travels: {} };
       },
     };
@@ -107,4 +129,9 @@ export function prepareLeggedAir(
     flights.set(i, flight);
   }
   return flights;
+}
+
+interface IFlight {
+  root(time: number): Frame;
+  pose(time: number): Pose;
 }

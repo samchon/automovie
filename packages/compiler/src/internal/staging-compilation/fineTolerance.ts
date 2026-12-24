@@ -6,6 +6,8 @@ import type { IAutoMovieTolerance } from "@automovie/interface";
  * The error of a cubic falls with the fourth power of its time. So a sixteenth of the tolerance
  * costs twice the knots, and what is left cannot make a place that is met look missed.
  */
-export function fineTolerance({ distance, angle, time }: IAutoMovieTolerance): IAutoMovieTolerance {
+export function fineTolerance(
+  { distance, angle, time }: IAutoMovieTolerance,
+): IAutoMovieTolerance {
   return { distance: distance / 16, angle: angle / 16, time };
 }

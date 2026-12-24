@@ -1,9 +1,10 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 
 const inverseQuaternion = AutoMovieGeometryQuaternion.inverse;
 const multiply = AutoMovieGeometryQuaternion.multiply;

@@ -19,17 +19,28 @@ import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/
  * @param props The elbow, the hand and the places in order.
  * @returns The arm's reach, back at the end of the action.
  */
-export function stretchedArm(side: AutoMovieHumanSide, props: stretchedArm.IProps): IAutoMovieMotionHumanPartReachArm<string>["props"] {
+export function stretchedArm(
+  side: AutoMovieHumanSide,
+  props: stretchedArm.IProps,
+): IAutoMovieMotionHumanPartReachArm<string>["props"] {
   return {
     side,
     elbow: props.elbow === "out"
       ? AutoMovieMotionHumanBend.arm(side, "shoulder", 1, 0)
-      : AutoMovieMotionHumanBend.arm(side, "hips", props.elbow === "back" ? 0.5 : 1, props.elbow === "back" ? -1.5 : 0),
+      : AutoMovieMotionHumanBend.arm(
+          side,
+          "hips",
+          props.elbow === "back" ? 0.5 : 1,
+          props.elbow === "back" ? -1.5 : 0,
+        ),
     ...(props.shape === undefined ? {} : { shape: props.shape }),
     recourse: [],
     back: "end",
     stages: props.places.map(({ start, end, ...place }) => ({
-      type: "goal", start, end: end ?? start, goal: stretchedArm.goal(side, place),
+      type: "goal",
+      start,
+      end: end ?? start,
+      goal: stretchedArm.goal(side, place),
     })),
   };
 }
@@ -99,11 +110,20 @@ export namespace stretchedArm {
       yaw: out * place.out,
       pitch: -place.up,
     };
-    return { type: "extended", of: line, limb: "arm", side, share: place.stretch };
+    return {
+      type: "extended",
+      of: line,
+      limb: "arm",
+      side,
+      share: place.stretch,
+    };
   }
 
   /** The frame of the palm at one of these places: `+Y` the way it faces and `+Z` the way the fingers point. */
-  export function frame(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionFrameTarget {
+  export function frame(
+    side: AutoMovieHumanSide,
+    place: IPlace,
+  ): IAutoMovieMotionFrameTarget {
     const out: 1 | -1 = side === "left" ? 1 : -1;
     const at = point(side, place);
     return {
@@ -119,9 +139,15 @@ export namespace stretchedArm {
   }
 
   /** The palm brought to one of these places. */
-  export function goal(side: AutoMovieHumanSide, place: IPlace): IAutoMovieMotionHumanEffectorGoal {
+  export function goal(
+    side: AutoMovieHumanSide,
+    place: IPlace,
+  ): IAutoMovieMotionHumanEffectorGoal {
     return {
-      effector: { type: "hand", side, surface: "palm" }, target: frame(side, place), align: "frame", track: "live",
+      effector: { type: "hand", side, surface: "palm" },
+      target: frame(side, place),
+      align: "frame",
+      track: "live",
     };
   }
 }

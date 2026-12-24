@@ -53,12 +53,21 @@ export function weighHumanFaceTone(
     (u - (face.eye[0] + face.eyeOuter[0]) / 2) / (0.75 * face.eye[0]),
     (v - face.noseBase - 0.35 * nose) / (0.6 * nose),
   );
-  const tip: number = bell(u / face.noseWing[0], (v - face.noseBase - 0.12 * nose) / (0.35 * nose));
+  const tip: number = bell(
+    u / face.noseWing[0],
+    (v - face.noseBase - 0.12 * nose) / (0.35 * nose),
+  );
   out[0] = bare * Math.min(1, FACE + CHEEK * cheek + NOSE * tip);
   const lid: number = (u - face.eye[0]) / (face.eyeOuter[0] - face.eye[0]);
   // The trough rises toward both corners.
-  const under: number = (v - face.eye[1] + TROUGH * height * (1 - 0.35 * lid * lid)) / (0.13 * height);
-  out[1] = bare * SHADE * (1 - smoothHumanRelief(0.5, 1.5, Math.abs(lid))) * Math.exp(-under * under);
+  const under: number = (v - face.eye[1] +
+    TROUGH * height * (1 -
+    0.35 * lid * lid)) /
+    (0.13 *
+    height);
+  out[1] =
+    bare * SHADE * (1 -
+    smoothHumanRelief(0.5, 1.5, Math.abs(lid))) * Math.exp(-under * under);
 }
 
 function bell(a: number, b: number): number {

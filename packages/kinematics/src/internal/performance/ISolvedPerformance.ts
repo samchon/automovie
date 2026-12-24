@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerModel as Model,
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieEnvironmentCollisionShape,
   IAutoMovieModelPublication,
+  IAutoMovieCompilerModel as Model,
+  IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 

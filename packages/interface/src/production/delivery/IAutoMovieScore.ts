@@ -126,8 +126,10 @@ export namespace IAutoMovieScore {
   }
 
   /** One written note, sounded or not. */
-  export interface INote
-    extends Omit<IAutoMovieDecodedScore.INote, "pitch" | "fingering"> {
+  export interface INote extends Omit<
+    IAutoMovieDecodedScore.INote,
+    "pitch" | "fingering"
+  > {
     /**
      * Sounding height in semitones, middle C being 60. A quarter tone gives a
      * half. Null for a note of no height, such as a drum's.

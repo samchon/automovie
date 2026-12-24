@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryResultOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,

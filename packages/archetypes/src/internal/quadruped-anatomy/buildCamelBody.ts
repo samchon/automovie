@@ -1,11 +1,11 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { quantity } from "../authored-measures/quantity";
 import { CAMEL_BODY_CONSTRUCTION } from "./CAMEL_BODY_CONSTRUCTION";
 import { CAMEL_COHORTS_MEASURES } from "./CAMEL_COHORTS_MEASURES";
 import { CAMEL_LIMB_SEGMENTS } from "./CAMEL_LIMB_SEGMENTS";
 import type { CamelCohortsName } from "./CamelCohortsName";
 import type { ICamelCohortsMeasures } from "./ICamelCohortsMeasures";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
-import { quantity } from "../authored-measures/quantity";
 
 /**
  * A coarse dromedary body from explicit body and limb reference cohorts.

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createHospitalBedArchetype } from "../../internal/bed-geometry/createHospitalBedArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 

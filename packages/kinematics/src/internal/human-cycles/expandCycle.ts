@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanInput,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -20,7 +20,12 @@ export function expandCycle(
   if (!clock.success) return clock;
   const errors: Registry.IRelative<string>[] = [];
   const expanded: IHumanAction.Part[] = parts.flatMap((part, index) =>
-    cyclePart(clock.value, part, index, errors));
-  return errors.length ? { success: false, value: null, errors }
-    : { success: true, value: { sequence: clock.value.sequence, parts: expanded } };
+    cyclePart(clock.value, part, index, errors),
+  );
+  return errors.length
+    ? { success: false, value: null, errors }
+    : {
+        success: true,
+        value: { sequence: clock.value.sequence, parts: expanded },
+      };
 }

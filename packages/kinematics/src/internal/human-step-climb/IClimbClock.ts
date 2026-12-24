@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface IClimbClock {

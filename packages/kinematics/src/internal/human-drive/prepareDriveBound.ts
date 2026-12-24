@@ -1,18 +1,18 @@
 import {
-  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryTransform as Transform,
 } from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
-  IAutoMovieModelProducts as Model,
-  IAutoMovieMotionInterval as Interval,
   IAutoMovieTransform,
+  IAutoMovieMotionInterval as Interval,
+  IAutoMovieModelProducts as Model,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { driveRatio } from "./driveRatio";
 import type { IDriveTrack } from "./IDriveTrack";
+import { driveRatio } from "./driveRatio";
 import { upper } from "./upper";
 
 // hpp-core bc815168 src/continuous-validation/solid-solid-collision.cc:76-99,216-248
@@ -27,15 +27,19 @@ export function prepareDriveBound(
   const frames: Map<string, IAutoMovieTransform> = new Map();
   const radii: Map<string, number> = new Map();
   for (const { id, rest, parent, parts } of joints) {
-    const pivot: IAutoMovieTransform = parent === null ? rest : Transform.compose(frames.get(parent)!, rest);
+    const pivot: IAutoMovieTransform = parent === null
+      ? rest
+      : Transform.compose(frames.get(parent)!, rest);
     frames.set(id, pivot);
     let radius: number = 0;
     for (const part of parts) {
-      if (!Object.hasOwn(solids, part) || !solids[part]!.length) return () => null;
+      if (!Object.hasOwn(solids, part) || !solids[part]!.length)
+        return () => null;
       for (const shape of solids[part]!) {
         const core = Geometry.modelSolidCore(shape);
         for (const point of core.points)
-          radius = Math.max(radius, upper(distance(point, pivot.translation) + core.radius));
+          radius =
+            Math.max(radius, upper(distance(point, pivot.translation) + core.radius));
       }
     }
     radii.set(id, radius);
@@ -49,10 +53,16 @@ export function prepareDriveBound(
     levers.set(id, slide ? 1 : upper(radius * upper(Math3.radians(1))));
     if (parent === null) continue;
     const offset: Vector = rest.translation;
-    const reach: number = upper(upper(Math.abs(offset.x) + Math.abs(offset.y)) + Math.abs(offset.z));
+    const reach: number = upper(
+      upper(Math.abs(offset.x) + Math.abs(offset.y)) + Math.abs(offset.z),
+    );
     const extension: number = slide && axis?.range
-      ? Math.max(Math.abs(axis.range[0]), Math.abs(axis.range[1])) : 0;
-    radii.set(parent, Math.max(radii.get(parent)!, upper(upper(radius + reach) + extension)));
+      ? Math.max(Math.abs(axis.range[0]), Math.abs(axis.range[1]))
+      : 0;
+    radii.set(
+      parent,
+      Math.max(radii.get(parent)!, upper(upper(radius + reach) + extension)),
+    );
   }
 
   // Transmission edges need not follow the spatial parent chain.
@@ -80,15 +90,19 @@ export function prepareDriveBound(
     let value: number = levers.get(id)!;
     const edge = byId.get(id)?.follows;
     if (edge && edge.id !== from)
-      value = upper(value + upper(driveRatio(edge, true) * coefficient(edge.id, id)));
+      value =
+        upper(value + upper(driveRatio(edge, true) * coefficient(edge.id, id)));
     for (const child of followers.get(id) ?? [])
       if (child.id !== from)
-        value = upper(value + upper(driveRatio(child.follows!, false) * coefficient(child.id, id)));
+        value =
+          upper(value + upper(driveRatio(child.follows!, false) * coefficient(child.id, id)));
     return value;
   }
 
   // The L1 distance encloses every Euclidean lever, including off-axis centres.
   function distance(a: Vector, b: Vector): number {
-    return upper(upper(upper(Math.abs(a.x - b.x)) + upper(Math.abs(a.y - b.y))) + upper(Math.abs(a.z - b.z)));
+    return upper(
+      upper(upper(Math.abs(a.x - b.x)) + upper(Math.abs(a.y - b.y))) + upper(Math.abs(a.z - b.z)),
+    );
   }
 }

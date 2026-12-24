@@ -1,8 +1,5 @@
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 
-/** An argument a POSIX shell passes on without quotes. */
-const PLAIN: RegExp = /^[\w%+,./:=@-]+$/u;
-
 /** Write a command for `sh`, `bash` and `zsh`: single quotes hold everything but themselves. */
 export function formatPosixCommand(
   argv: readonly string[],
@@ -18,3 +15,6 @@ export function formatPosixCommand(
     note: null,
   };
 }
+
+/** An argument a POSIX shell passes on without quotes. */
+const PLAIN: RegExp = /^[\w%+,./:=@-]+$/u;

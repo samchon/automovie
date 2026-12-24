@@ -24,7 +24,9 @@ export function isSameRotation(
   eps: number,
 ): boolean {
   const slack: number = Math.max(eps, 2 ** -22);
-  if (![q, e].every(({ x, y, z, w }: typeof q): boolean => Math.abs(Math.hypot(x, y, z, w) - 1) <= slack))
+  if (
+    ![q, e].every(({ x, y, z, w }: typeof q): boolean => Math.abs(Math.hypot(x, y, z, w) - 1) <= slack)
+  )
     return false;
   const x: number = e.w * q.x - e.x * q.w - e.y * q.z + e.z * q.y;
   const y: number = e.w * q.y + e.x * q.z - e.y * q.w - e.z * q.x;

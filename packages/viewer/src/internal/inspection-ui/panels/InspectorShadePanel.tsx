@@ -35,7 +35,10 @@ export function InspectorShadePanel(props: IProps): JSX.Element {
       !request.passes.includes(offered.id),
   );
   function list(value: string[]): void {
-    dispatch({ type: "edit", edits: [{ type: "set", field: "passes", value }] });
+    dispatch({
+      type: "edit",
+      edits: [{ type: "set", field: "passes", value }],
+    });
   }
   const pass: IAutoMovieInspectionPass | undefined = passes.find(
     (offered: IAutoMovieInspectionPass): boolean => offered.id === id,

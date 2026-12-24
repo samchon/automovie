@@ -1,12 +1,12 @@
 import type {
   IAutoMovieOpeningProfile,
-  IAutoMovieVector2,
   IAutoMoviePolygonBounds,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { planarRounding as planarRoundingOwner } from "../internal/planar-area/planarRounding";
 import { outlineCentroid as outlineCentroidOwner } from "../internal/planar-outline/outlineCentroid";
 import { outlineHull as outlineHullOwner } from "../internal/planar-outline/outlineHull";
-import { planarRounding as planarRoundingOwner } from "../internal/planar-area/planarRounding";
 import { planarSide as planarSideOwner } from "../internal/planar-outline/planarSide";
 import { pointInPolygon as pointInPolygonOwner } from "../internal/planar-outline/pointInPolygon";
 import { pointOnSegment as pointOnSegmentOwner } from "../internal/planar-outline/pointOnSegment";

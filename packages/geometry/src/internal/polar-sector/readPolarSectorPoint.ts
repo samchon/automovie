@@ -1,6 +1,5 @@
 import type { IAutoMoviePolarSector } from "../../geometry/curve/IAutoMoviePolarSector";
 
-
 /**
  * A section point and its first and second angle derivatives for a radius
  * jet: `p = rho e`, `p' = rho' e + rho e_perp`,

@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { HAT_BUILD } from "../../../internal/hat-style/HAT_BUILD";
 import { HAT_STYLES } from "../../../internal/hat-style/HAT_STYLES";
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";

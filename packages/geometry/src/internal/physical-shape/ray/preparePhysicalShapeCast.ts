@@ -24,7 +24,9 @@ import { readRaySpan } from "./readRaySpan";
 export function preparePhysicalShapeCast(
   shape: IAutoMoviePhysicalShape,
 ): (pose: IAutoMovieRigidTransform) => AutoMovieGeometryPhysicalShapeRay.Cast {
-  const span: ReturnType<typeof preparePhysicalShapeSpan> = preparePhysicalShapeSpan(shape);
+  const span: ReturnType<typeof preparePhysicalShapeSpan> = preparePhysicalShapeSpan(
+    shape,
+  );
   const place = preparePhysicalShapeFrame(shape);
   return (pose) => {
     const { centre, rotation } = place(pose);

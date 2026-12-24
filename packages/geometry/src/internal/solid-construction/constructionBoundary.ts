@@ -1,7 +1,13 @@
-import { AutoMovieGeometryLoftSectionConnect } from "../../geometry/loft/AutoMovieGeometryLoftSectionConnect";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieFamily } from "../../geometry/construction/IAutoMovieFamily";
+import { AutoMovieGeometryLoftSectionConnect } from "../../geometry/loft/AutoMovieGeometryLoftSectionConnect";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
 import { constructionBoundaryEnd } from "./constructionBoundaryEnd";
@@ -9,9 +15,6 @@ import { constructionBoundaryFrames } from "./constructionBoundaryFrames";
 import { constructionBoundaryLift } from "./constructionBoundaryLift";
 import { constructionBoundaryRegular } from "./constructionBoundaryRegular";
 import { constructionBoundaryRows } from "./constructionBoundaryRows";
-import type { IAutoMovieFamily } from "../../geometry/construction/IAutoMovieFamily";
-import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftRelief } from "../../geometry/loft/IAutoMovieLoftRelief";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -22,7 +25,10 @@ export function constructionBoundary(
   partEnd: "bottom" | "top",
   sign: 1 | -1,
 ): IAutoMovieResult<null, IAutoMovieGeometryError> {
-  for (const [chain, end] of [[host, hostEnd], [part, partEnd]] as const) {
+  for (const [chain, end] of [
+    [host, hostEnd],
+    [part, partEnd],
+  ] as const) {
     const rows = constructionBoundaryRows(chain);
     if (!rows.success) return rows;
     // A relief is zero outside its station window, so one whose window

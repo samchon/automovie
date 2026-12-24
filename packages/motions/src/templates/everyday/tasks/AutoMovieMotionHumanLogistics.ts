@@ -7,9 +7,9 @@ import type {
   IAutoMoviePropRef,
 } from "@automovie/interface";
 
+import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handledBeat } from "../../../internal/work/handledBeat";
-import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanMechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
@@ -104,7 +104,10 @@ export namespace AutoMovieMotionHumanLogistics {
   }
 
   /** One flap, or two opposite ones at once, held at `<name>Held` and turned at `<name>`. */
-  export interface IFold extends Pick<drivenBeat.IDriven, "reach" | "settle" | "withdraw"> {
+  export interface IFold extends Pick<
+    drivenBeat.IDriven,
+    "reach" | "settle" | "withdraw"
+  > {
     /** The stem of the published instants. */
     readonly name: string;
 
@@ -295,13 +298,20 @@ export namespace AutoMovieMotionHumanLogistics {
    */
   export function unboxAndPackBox(props: IBoxWork): IAutoMovieMotionHumanPlay {
     const { manner } = props;
-    const beats: readonly IWorkBeat[] = props.type === "unbox" ? unboxed(props) : packed(props);
+    const beats: readonly IWorkBeat[] = props.type === "unbox"
+      ? unboxed(props)
+      : packed(props);
     return workPlay({
-      name: "unboxAndPackBox", beats, decisive: props.type === "unbox" ? "cutting" : "severed", ...(manner === undefined ? {} : { manner }),
+      name: "unboxAndPackBox",
+      beats,
+      decisive: props.type === "unbox" ? "cutting" : "severed",
+      ...(manner === undefined ? {} : { manner }),
     });
   }
 
-  function unboxed({ box, hand, cut, folds, contents }: IUnbox): readonly IWorkBeat[] {
+  function unboxed(
+    { box, hand, cut, folds, contents }: IUnbox,
+  ): readonly IWorkBeat[] {
     const { cutter, ready, blade, steady, rest, reach, way, slide, seconds, withdraw } = cut;
     return [
       handledBeat({
@@ -318,7 +328,7 @@ export namespace AutoMovieMotionHumanLogistics {
         phases: [],
         operations: [
           AutoMovieMotionHumanHand.driveHeld<string>({
-            prop: cutter, side: hand, by: { digit: "thumb", site: "bladeSliderPad" }, 
+            prop: cutter, side: hand, by: { digit: "thumb", site: "bladeSliderPad" },
             start: "readied", time: "readiedLeft", holdEnd: "cleared", end: "clearedLeft",
           }),
           ...(steady === undefined ? [] : [AutoMovieMotionHumanReach.arm<string>({
@@ -340,22 +350,43 @@ export namespace AutoMovieMotionHumanLogistics {
   }
 
   /** The folds one after another. */
-  function folded(box: string, folds: readonly IFold[], from: string, after: string): readonly IWorkBeat[] {
-    return folds.map(({ name, flaps, travel, seconds, reach, settle, withdraw }, i) => {
-      const [first, second] = (["left", "right"] as const).flatMap((hand) => {
-        const flap: Flap | IFlap | undefined = flaps[hand];
-        if (flap === undefined) return [];
-        const { articulation, handle }: IFlap = typeof flap === "string" ? { articulation: flap, handle: `${flap}Edge` } : flap;
-        return [{ articulation, handle, hand }];
-      });
-      return drivenBeat({
-        name, prop: box, ...first!, ...(second === undefined ? {} : { also: second }), settle, withdraw,
-        ...(reach === undefined ? {} : { reach }), travels: [{ name, travel, seconds }],
-      }, i === 0 ? from :`${folds[i - 1]!.name}Out`, i === folds.length - 1 ? after : `${name}Out`);
-    });
+  function folded(
+    box: string,
+    folds: readonly IFold[],
+    from: string,
+    after: string,
+  ): readonly IWorkBeat[] {
+    return folds.map(
+      ({ name, flaps, travel, seconds, reach, settle, withdraw }, i) => {
+        const [first, second] = (["left", "right"] as const).flatMap((hand) => {
+          const flap: Flap | IFlap | undefined = flaps[hand];
+          if (flap === undefined) return [];
+          const { articulation, handle }: IFlap = typeof flap === "string"
+            ? { articulation: flap, handle: `${flap}Edge` }
+            : flap;
+          return [{ articulation, handle, hand }];
+        });
+        return drivenBeat(
+          {
+            name,
+            prop: box,
+            ...first!,
+            ...(second === undefined ? {} : { also: second }),
+            settle,
+            withdraw,
+            ...(reach === undefined ? {} : { reach }),
+            travels: [{ name, travel, seconds }],
+          },
+          i === 0 ? from : `${folds[i - 1]!.name}Out`,
+          i === folds.length - 1 ? after : `${name}Out`,
+        );
+      },
+    );
   }
 
-  function packed({ box, hand, folds, tape, smooth }: IPackAndTape): readonly IWorkBeat[] {
+  function packed(
+    { box, hand, folds, tape, smooth }: IPackAndTape,
+  ): readonly IWorkBeat[] {
     const { dispenser, laid, flick, rest, reach, way, withdraw } = tape;
     return [
       ...folded(box, folds, "start", "taping"),
@@ -370,27 +401,45 @@ export namespace AutoMovieMotionHumanLogistics {
       {
         phases: [],
         operations: [AutoMovieMotionHumanMechanism.drive<string>({
-          prop: dispenser, articulation: "roller", keys: laid.map(({ name, turned }) => ({ time: name, travel: turned })),
+          prop: dispenser, articulation: "roller", keys: laid.map((
+            { name, turned },
+          ) => ({ time: name, travel: turned })),
         })],
       },
       ...(smooth === undefined ? [] : [smoothed(smooth)]),
     ];
   }
 
-  function smoothed({ hand, on, along, reach, seconds, withdraw }: ISmooth): IWorkBeat {
+  function smoothed(
+    { hand, on, along, reach, seconds, withdraw }: ISmooth,
+  ): IWorkBeat {
     const at = (x: number) => ({ x, y: 0, z: 0 });
     return {
       phases: [
-        { name: "smoothingWay", length: reach, event: false }, { name: "smoothing", length: seconds }, { name: "smoothed", length: withdraw },
+        { name: "smoothingWay", length: reach, event: false },
+        { name: "smoothing", length: seconds },
+        { name: "smoothed", length: withdraw },
       ],
-      operations: [AutoMovieMotionHumanReach.arm<string>({
-        side: hand, start: "smoothingWay", back: "end", shape: "flat",
-        stages: [{
-          type: "trace", effector: { type: "hand", side: hand, surface: "palm" }, frame: on, align: "contact",
-          contact: { type: "slab", of: on, normal: { x: 0, y: -1, z: 0 } },
-          path: { type: "polyline", points: [at(along.from), at(along.to)] }, start: "smoothing", end: "smoothed",
-        }],
-      })],
+      operations: [
+        AutoMovieMotionHumanReach.arm<string>({
+          side: hand,
+          start: "smoothingWay",
+          back: "end",
+          shape: "flat",
+          stages: [
+            {
+              type: "trace",
+              effector: { type: "hand", side: hand, surface: "palm" },
+              frame: on,
+              align: "contact",
+              contact: { type: "slab", of: on, normal: { x: 0, y: -1, z: 0 } },
+              path: { type: "polyline", points: [at(along.from), at(along.to)] },
+              start: "smoothing",
+              end: "smoothed",
+            },
+          ],
+        }),
+      ],
     };
   }
 }

@@ -23,7 +23,9 @@ export function mirrorHumanSkinWeights(
     const other = jointPositions.get(opposite(name));
     if (!other || other[0] !== x || other[1] !== y || other[2] !== -z) return;
   }
-  const swapped: number[] = palette.map((name, slot) => paletteIndex.get(opposite(name)) ?? slot);
+  const swapped: number[] = palette.map(
+    (name, slot) => paletteIndex.get(opposite(name)) ?? slot,
+  );
   const stride: number = slots.length / pairs.length;
   for (let to = 0; to < pairs.length; ++to) {
     const from: number = pairs[to]!;
@@ -37,5 +39,7 @@ export function mirrorHumanSkinWeights(
 }
 
 function opposite(name: AutoMovieSkinJoint): AutoMovieSkinJoint {
-  return name.replace(/^(left|right)/, (side) => (side === "left" ? "right" : "left")) as AutoMovieSkinJoint;
+  return name.replace(/^(left|right)/, (side) => (side === "left"
+    ? "right"
+    : "left")) as AutoMovieSkinJoint;
 }

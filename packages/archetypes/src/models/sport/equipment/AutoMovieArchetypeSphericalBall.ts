@@ -1,7 +1,11 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createSphericalBallArchetype } from "../../../internal/ball-equipment/createSphericalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Spherical Ball. */
 export namespace AutoMovieArchetypeSphericalBall {

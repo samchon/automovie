@@ -9,7 +9,13 @@ export function wantedReach(
   { open }: Pick<IFreeContact, "open">,
 ): AutoMovieKinematicsMeetingTime.IWanted | null {
   for (const { from, to, prefers } of staging.durations)
-    if (to === open.moment && seconds[from] === seconds[open.from] && prefers !== null && typeof prefers !== "number" && prefers.type === "reach")
+    if (
+      to === open.moment &&
+      seconds[from] === seconds[open.from] &&
+      prefers !== null &&
+      typeof prefers !== "number" &&
+      prefers.type === "reach"
+    )
       return { distance: prefers.distance, seconds: prefers.seconds, power: prefers.power };
   return null;
 }

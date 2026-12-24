@@ -1,6 +1,5 @@
 import type {
   IAutoMovieActingRhythmError,
-
   IAutoMovieCompiledEffect,
   IAutoMovieCompilerFilm,
   IAutoMovieConstraintError,
@@ -16,7 +15,6 @@ import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMovieMotionError,
-
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalOwnershipEvent,
@@ -245,7 +243,9 @@ export interface IAutoMovieRenderFilmProduction<VerdictSource = never> {
      * those of the play before. A body without a model, and what a model does not
      * show, is a finding of the picture.
      */
-    readonly bodies?: (entryId: string) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>;
+    readonly bodies?: (
+      entryId: string,
+    ) => Readonly<Record<string, IAutoMovieRenderFilmProduction.IStagedBody>>;
   };
 
   /**
@@ -354,7 +354,8 @@ export namespace IAutoMovieRenderFilmProduction {
    * its touches with other bodies are checked as if nobody had stated them.
    */
   export interface IStagedBody
-    extends Pick<IAutoMovieRenderBodyPlayer, "write">,
+    extends
+      Pick<IAutoMovieRenderBodyPlayer, "write">,
       Partial<Pick<IAutoMovieRenderBodyBinding, "object" | "bare" | "silent">> {}
 
   /** The film's worn garments and the rule that chooses their levels. */
@@ -373,11 +374,16 @@ export namespace IAutoMovieRenderFilmProduction {
      * The wearers of one play by its entry id, read when it is first shown.
      * `AutoMovieRenderGarment.wearer` makes one from certified levels.
      */
-    readonly wearers: (entryId: string) => readonly IAutoMovieRenderFilmProduction.IWearer[];
+    readonly wearers: (
+      entryId: string,
+    ) => readonly IAutoMovieRenderFilmProduction.IWearer[];
   }
 
   /** One wearer in one play. */
-  export interface IWearer extends Pick<IAutoMovieGarmentDetail.IActor, "actor" | "priority"> {
+  export interface IWearer extends Pick<
+    IAutoMovieGarmentDetail.IActor,
+    "actor" | "priority"
+  > {
     /** From the finest to the coarsest. The first one is the full cloth. */
     readonly levels: readonly IAutoMovieRenderFilmProduction.IGarmentLevel[];
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { liveParts } from "./liveParts";
@@ -13,7 +16,10 @@ import { massBodies } from "./massBodies";
  *   `LocalToModelJob::Run` 61-105: a part of a tree is brought up to date alone. Only the
  *   method is taken, from the asked links towards the root.
  */
-export function markChains(motion: IAutoMovieStagedMotion, frames: readonly IAutoMovieResolvedFrame[]): ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> {
+export function markChains(
+  motion: IAutoMovieStagedMotion,
+  frames: readonly IAutoMovieResolvedFrame[],
+): ReadonlyMap<number, AutoMovieKinematicsTreeSweep.IWant> {
   const links: Map<number, Set<number>> = new Map();
   const weighed: Set<number> = new Set();
   const mark = (body: number, marked: Iterable<number>): void => {
@@ -27,9 +33,16 @@ export function markChains(motion: IAutoMovieStagedMotion, frames: readonly IAut
     } else if (part.type === "loose") {
       const { rig, loose } = motion.bodies[part.body]!;
       const matter: number = rig.sites[part.site]!.loose;
-      mark(part.body, loose.flatMap((block) => (block.part === matter && block.link >= 0 ? [block.link] : [])));
+      mark(
+        part.body,
+        loose.flatMap((block) => (block.part === matter && block.link >= 0
+          ? [block.link]
+          : [])),
+      );
     } else {
-      const read: Iterable<number> = part.rule.type === "mass" ? massBodies(motion, part.bodies) : part.bodies;
+      const read: Iterable<number> = part.rule.type === "mass"
+        ? massBodies(motion, part.bodies)
+        : part.bodies;
       for (const body of read) {
         if (part.rule.type === "mass") weighed.add(body);
         mark(body, motion.bodies[body]!.rig.links.keys());
@@ -43,5 +56,10 @@ export function markChains(motion: IAutoMovieStagedMotion, frames: readonly IAut
       if (!links.has(placement.body)) open.push(placement.body);
       mark(placement.body, [placement.link]);
     }
-  return new Map([...links].map(([body, marked]) => [body, weighed.has(body) ? { mass: true } : { links: Int32Array.from(marked) }]));
+  return new Map(
+    [...links].map(([body, marked]) => [
+      body,
+      weighed.has(body) ? { mass: true } : { links: Int32Array.from(marked) },
+    ]),
+  );
 }

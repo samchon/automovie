@@ -48,7 +48,8 @@ export function humanHeadAnatomyResolve(
   function eye(
     side: Partial<IAutoMovieHumanEye> | undefined,
   ): IAutoMovieHumanEye {
-    const { palpebralFissureLength, palpebralFissureHeight, ...detail } = side ?? {};
+    const { palpebralFissureLength, palpebralFissureHeight, ...detail } = side ??
+      {};
     return {
       palpebralFissureLength:
         palpebralFissureLength ?? of(HUMAN_HEAD_ANATOMY_FACE.palpebralFissureLength),

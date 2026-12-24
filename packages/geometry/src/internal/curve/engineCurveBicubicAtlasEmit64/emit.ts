@@ -9,6 +9,10 @@ import type {
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
 import { AutoMovieGeometryBernsteinGrid64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinGrid64";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
+import type {
+  IAutoMovieBicubicAtlasRegistry64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
 import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import { sliceSortedRange } from "../../sorted-search/sliceSortedRange";
 import { addLineStation } from "../addLineStation";
@@ -20,10 +24,6 @@ import { scale as scale64 } from "../engineCurveMath64/scale";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IEmitCursor } from "./IEmitCursor";
 import type { IEmitJetResult } from "./IEmitJetResult";
-import type {
-  IAutoMovieBicubicAtlasRegistry64,
-} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /** Emit a planned, registered bicubic atlas in chunks, then its summary. */
 export function* emit(

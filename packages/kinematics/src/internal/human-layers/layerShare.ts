@@ -10,5 +10,7 @@ export function layerShare(
   if (second < start || second > end) return 0;
   if (fade === 0) return 1;
   // The window holds both fades, so at most one of them runs.
-  return Sampling.prepareMinimumJerk().share(Math.min(second - start, end - second) / fade);
+  return Sampling.prepareMinimumJerk().share(
+    Math.min(second - start, end - second) / fade,
+  );
 }

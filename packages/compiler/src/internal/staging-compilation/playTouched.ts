@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IFoundTouch } from "./IFoundTouch";
 import type { IHappened } from "./IHappened";
@@ -37,19 +40,39 @@ export function playTouched(props: {
   readonly play: (timed: ITimed) => IAutoMovieStagingResult<IPlayedAside>;
 }): IAutoMovieStagingResult<IWorld> {
   const { silent, happened: { second: begin } } = props;
-  const bare: ITimed = { ...bareTimed(props.declared), passes: props.passes, tracks: [] };
-  const silenced: IAutoMovieResolvedStaging = silenceStatements(bare.staging, silent);
+  const bare: ITimed = {
+    ...bareTimed(props.declared),
+    passes: props.passes,
+    tracks: [],
+  };
+  const silenced: IAutoMovieResolvedStaging = silenceStatements(
+    bare.staging,
+    silent,
+  );
   let touches: readonly IFoundTouch[] = props.happened.touches;
-  for (let round: number = 0; ; ++round) {
-    const laid: ReturnType<typeof appendTouches> = appendTouches(silenced, touches);
+  for (let round: number = 0;; ++round) {
+    const laid: ReturnType<typeof appendTouches> = appendTouches(
+      silenced,
+      touches,
+    );
     const { schedule } = bare;
-    const timed: IAutoMovieStagingResult<ITimed> = restageTimed({
-      ...bare,
-      touches: laid.touches,
-      schedule: laid.seconds.length === 0 ? schedule : { ...schedule, seconds: Float64Array.of(...schedule.seconds, ...laid.seconds) },
-    }, laid.staging);
+    const timed: IAutoMovieStagingResult<ITimed> = restageTimed(
+      {
+        ...bare,
+        touches: laid.touches,
+        schedule: laid.seconds.length === 0
+          ? schedule
+          : {
+              ...schedule,
+              seconds: Float64Array.of(...schedule.seconds, ...laid.seconds),
+            },
+      },
+      laid.staging,
+    );
     if (!timed.success) return timed;
-    const played: IAutoMovieStagingResult<IPlayedAside> = props.play(timed.value);
+    const played: IAutoMovieStagingResult<IPlayedAside> = props.play(
+      timed.value,
+    );
     if (!played.success) return played;
     const { timed: own, movement, tracks, loose, done, distances } = played.value;
     const found: ReturnType<typeof findTouches> = findTouches(own, {
@@ -58,9 +81,14 @@ export function playTouched(props: {
       touches,
       begin,
       ends: () => finishedSeconds(own, loose, done),
-      write: () => writeMovement(own, movement, { part: "/touches", loose: loose.flatMap(({ runs }) => runs) }).value,
+      write: () => writeMovement(own, movement, { part: "/touches", loose: loose.flatMap((
+        { runs },
+      ) => runs) }).value,
     });
-    if (found.touches !== null && round < TOUCHES_OF_BODY * silenced.bodies.length) {
+    if (
+      found.touches !== null &&
+      round < TOUCHES_OF_BODY * silenced.bodies.length
+    ) {
       ({ touches } = found);
       continue;
     }

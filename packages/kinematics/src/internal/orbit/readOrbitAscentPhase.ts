@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryKeyframeSearch } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKeyframeSearch,
+  AutoMovieGeometryGravity as Gravity,
+} from "@automovie/geometry";
 import { AutoMoviePhysicsTrajectory as Trajectory } from "@automovie/physics";
 
 import type { IOrbitAscentFlight } from "./IOrbitAscentFlight";
@@ -6,7 +9,11 @@ import type { IOrbitAscentPhase } from "./IOrbitAscentPhase";
 import { prepareOrbitAscentVerticalBurn } from "./prepareOrbitAscentVerticalBurn";
 
 /** Prepare a reader of one phase's flight by the seconds since the phase began. */
-export function readOrbitAscentPhase(phase: IOrbitAscentPhase): (t: number) => IOrbitAscentFlight {
+export function readOrbitAscentPhase(
+  phase: IOrbitAscentPhase,
+): (
+  t: number,
+) => IOrbitAscentFlight {
   switch (phase.type) {
     case "vertical":
       return prepareOrbitAscentVerticalBurn(phase.burn, phase.initial);
@@ -22,7 +29,10 @@ export function readOrbitAscentPhase(phase: IOrbitAscentPhase): (t: number) => I
     case "steered": {
       const { knots } = phase;
       const locate: (t: number) => number = AutoMovieGeometryKeyframeSearch.prepareSegment(
-        knots.length / 9, (index: number): number => knots[index * 9]!, "next");
+        knots.length / 9,
+        (index: number): number => knots[index * 9]!,
+        "next",
+      );
       return (t: number): IOrbitAscentFlight => {
         const row: number = locate(t) * 9;
         const [distance, height, ahead, up] = Trajectory.prepareInterval({

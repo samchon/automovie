@@ -1,4 +1,7 @@
-import type { AutoMovieHumanJointName, IAutoMovieHumanSharedSkeleton } from "@automovie/interface";
+import type {
+  AutoMovieHumanJointName,
+  IAutoMovieHumanSharedSkeleton,
+} from "@automovie/interface";
 
 /**
  * Parent-first paths of the anatomical rig. A shared station keeps distinct
@@ -20,23 +23,41 @@ export function humanBranches(
   visit("cranium", null, "head", [["jaw"]]);
   for (const side of ["left", "right"] as const) {
     visit("cranium", side, "head", [[`${side}Eye`]]);
-    visit("arm", side, "chest", [
-      [`${side}Shoulder`], [`${side}Scapula`, `${side}UpperArm`],
-      [`${side}LowerArm`], [`${side}Hand`],
-    ], `${side}MiddleProximal`);
+    visit(
+      "arm",
+      side,
+      "chest",
+      [
+        [`${side}Shoulder`],
+        [`${side}Scapula`, `${side}UpperArm`],
+        [`${side}LowerArm`],
+        [`${side}Hand`],
+      ],
+      `${side}MiddleProximal`,
+    );
     visit("finger", side, `${side}Hand`, [
-      [`${side}ThumbMetacarpal`], [`${side}ThumbProximal`], [`${side}ThumbDistal`],
+      [`${side}ThumbMetacarpal`],
+      [`${side}ThumbProximal`],
+      [`${side}ThumbDistal`],
     ]);
     for (const digit of ["Index", "Middle", "Ring", "Little"] as const)
       visit("finger", side, `${side}Hand`, [
         [`${side}${digit}Proximal`], [`${side}${digit}Intermediate`], [`${side}${digit}Distal`],
       ]);
-    visit("leg", side, "hips", [[`${side}UpperLeg`], [`${side}LowerLeg`]], `${side}Foot`);
+    visit(
+      "leg",
+      side,
+      "hips",
+      [[`${side}UpperLeg`], [`${side}LowerLeg`]],
+      `${side}Foot`,
+    );
     visit("foot", side, `${side}LowerLeg`, [
-      [`${side}Foot`, `${side}Subtalar`], [`${side}Midfoot`],
+      [`${side}Foot`, `${side}Subtalar`],
+      [`${side}Midfoot`],
     ]);
     visit("toe", side, `${side}Midfoot`, [
-      [`${side}HalluxProximal`], [`${side}HalluxDistal`],
+      [`${side}HalluxProximal`],
+      [`${side}HalluxDistal`],
     ]);
     for (const digit of [2, 3, 4, 5] as const)
       visit("toe", side, `${side}Midfoot`, [

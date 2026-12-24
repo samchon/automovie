@@ -112,10 +112,20 @@ export function prepareSoftBodyBoundaryValidation(
     if (boundary.joins?.length) {
       const joined = new Set<number>();
       for (const { left, right, width } of boundary.joins) {
-        if (!index || (width !== undefined && !(Number.isFinite(width) && width > 0)))
+        if (
+          !index ||
+          (width !== undefined &&
+          !(Number.isFinite(width) &&
+          width > 0))
+        )
           throw new Error(`soft body "${domain.id}" joins need a positive step and a finite positive width if supplied`);
         for (const particle of [left, right]) {
-          if (!Number.isInteger(particle) || particle < 0 || particle >= count || joined.has(particle))
+          if (
+            !Number.isInteger(particle) ||
+            particle < 0 ||
+            particle >= count ||
+            joined.has(particle)
+          )
             throw new Error(`soft body "${domain.id}" joins need distinct physical particle indices`);
           joined.add(particle);
         }

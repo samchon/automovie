@@ -1,5 +1,3 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalSimulationError,
@@ -8,9 +6,10 @@ import type {
   IAutoMovieSolvePhysicalTargetStep,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
 import { solvePhysicalTargetStep } from "../physical-joint-targets/solvePhysicalTargetStep";
 import { refusePhysicalSimulation } from "../physical-simulation/refusePhysicalSimulation";
-
 import type { IPhysicalTargetForestInput } from "./IPhysicalTargetForestInput";
 import type { IPhysicalTargetForestResult } from "./IPhysicalTargetForestResult";
 import type { ISolvePhysicalTargetForestCoordinate } from "./ISolvePhysicalTargetForestCoordinate";
@@ -95,21 +94,28 @@ export function prepareSolvePhysicalTargetForest(
       return invalid("settings", "iterations", input.iterations, "a positive whole number of updates");
     if (input.tolerance <= 0)
       return invalid("settings", "tolerance", input.tolerance, "a positive residual tolerance");
-    const absent = required.find(
-      (bone) => !Object.hasOwn(input.targets, bone),
-    );
+    const absent = required.find((bone) => !Object.hasOwn(input.targets, bone));
     if (absent !== undefined)
       return invalid("target", "targets", absent, "authored poses for the moving articulation and its parents");
     let values: number[] = [];
     for (const [at, joint] of joints.entries()) {
       if (!places[at]!.length) continue;
       const relative = multiply(
-        inverse(multiply(input.targets[joint.parent]!.rotation, joint.parentFrame.rotation)),
-        multiply(input.targets[joint.child]!.rotation, joint.childFrame.rotation),
+        inverse(
+          multiply(
+            input.targets[joint.parent]!.rotation,
+            joint.parentFrame.rotation,
+          ),
+        ),
+        multiply(
+          input.targets[joint.child]!.rotation,
+          joint.childFrame.rotation,
+        ),
       );
       for (const index of places[at]!) {
         const { axis } = coordinates[index]!;
-        const angle = 2 * Math.atan2(relative[axis.axis] * (relative.w < 0 ? -1 : 1), Math.abs(relative.w));
+        const angle = 2 *
+          Math.atan2(relative[axis.axis] * (relative.w < 0 ? -1 : 1), Math.abs(relative.w));
         values.push(Math.max(axis.minimum, Math.min(axis.maximum, angle)));
       }
     }
@@ -125,7 +131,11 @@ export function prepareSolvePhysicalTargetForest(
     if (norm === Infinity)
       return invalid("target", "measure", errors, "a representable metre residual norm");
     let iterations: number = 0;
-    while (iterations < input.iterations && norm > input.tolerance && coordinates.length) {
+    while (
+      iterations < input.iterations &&
+      norm > input.tolerance &&
+      coordinates.length
+    ) {
       iterations++;
       const linear = input.linearize?.(targets);
       const model = linear ?? input.measure;
@@ -298,7 +308,11 @@ export function prepareSolvePhysicalTargetForest(
         }
         if (accepted) break;
       }
-      if (!accepted || before - norm <= 64 * Number.EPSILON * Math.max(1, before)) break;
+      if (
+        !accepted ||
+        before - norm <= 64 * Number.EPSILON * Math.max(1, before)
+      )
+        break;
     }
     return { success: true, value: acceptedState(iterations) };
 

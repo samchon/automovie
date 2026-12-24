@@ -165,7 +165,8 @@ export function readTrueTypePairAdjustments(
               at + 16 + (row * columns + column) * size,
               field,
             );
-            if (value !== 0) for (const right of list) adjust(left, right, value);
+            if (value !== 0)
+              for (const right of list) adjust(left, right, value);
           }
           closed.add(left);
         }

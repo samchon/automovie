@@ -18,6 +18,10 @@ export function rootMiddle(
   const root = rootStretch(staging, pieces, body, interval);
   if (typeof root === "string") return root;
   const { coefficients, seconds } = root.place;
-  const read = (c: number): number => AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * c, seconds / 2);
+  const read = (c: number): number => AutoMovieGeometryCubicPieceOperations.cubicValue(
+    coefficients,
+    4 * c,
+    seconds / 2,
+  );
   return { x: read(0), y: read(1), z: read(2) };
 }

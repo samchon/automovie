@@ -5,12 +5,12 @@ import type {
 
 import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoMovieArchetypeDeer";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { DEER_ANTLER_FORM } from "./DEER_ANTLER_FORM";
 import { DEER_COHORTS_MEASURES } from "./DEER_COHORTS_MEASURES";
 import type { DeerCohortsName } from "./DeerCohortsName";
 import { buildDeerBody } from "./buildDeerBody";
 import { declareDeerAntlers } from "./declareDeerAntlers";
-import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
 /** Only the male row has measured antlers. A lead requires complete mass. */

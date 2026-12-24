@@ -1,18 +1,10 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieMotionHumanPulses as Pulses,
   IAutoMovieRandom,
+  IAutoMovieMotionHumanPulses as Pulses,
 } from "@automovie/interface";
 
 import type { IStep } from "./IStep";
-
-/** Seconds by which rounding may put a key past the end that it just meets. */
-const ROUNDING: number = 1e-9;
-
-interface IKey {
-  readonly at: number;
-  readonly value: number;
-}
 
 /**
  * Lay one pulse of a display out as steps from its first second, 0. The value
@@ -31,7 +23,9 @@ export function pulseSteps(
   random: IAutoMovieRandom | null,
 ): readonly IStep[] | pulseSteps.IRefusal {
   if (pattern.type === "keys") {
-    const keys: readonly IKey[] = pattern.keys.map(({ share = 0, seconds = 0, value }) =>
+    const keys: readonly IKey[] = pattern.keys.map((
+      { share = 0, seconds = 0, value },
+    ) =>
       ({ at: share * duration + seconds, value }));
     if (!inOrder(keys) || keys.at(-1)!.at > duration + ROUNDING)
       return { field: "keys", expected: "keys in time order inside the display" };
@@ -42,8 +36,12 @@ export function pulseSteps(
   }
 
   const { beat, first = 0, spread = 0, sizes, quickens } = pattern;
-  if (spread > 0 && !random) return { field: "spread", expected: "a performer with a declared seed" };
-  const keys: readonly IKey[] = beat.map(({ seconds: at, value }) => ({ at, value }));
+  if (spread > 0 && !random)
+    return { field: "spread", expected: "a performer with a declared seed" };
+  const keys: readonly IKey[] = beat.map(({ seconds: at, value }) => ({
+    at,
+    value,
+  }));
   if (!inOrder(keys) || leaps(keys[0]!))
     return { field: "beat", expected: "keys in time order that start at rest" };
   const last: IKey = keys.at(-1)!;
@@ -58,14 +56,19 @@ export function pulseSteps(
   for (let i = 0; i < (sizes?.length ?? Infinity); ++i) {
     const start: number = interval * (first + i + drift);
     const moved: number = spread > 0 ? spread * (2 * random!.float(i) - 1) : 0;
-    const whole: readonly IKey[] = last.value === 0 ? keys : [...keys, { at: interval * (1 + moved), value: 0 }];
+    const whole: readonly IKey[] = last.value === 0
+      ? keys
+      : [...keys, { at: interval * (1 + moved), value: 0 }];
     if (start + whole.at(-1)!.at > duration + ROUNDING) break;
     // The part of the last beat that has not begun gives way to this one, which
     // goes on from the value that the running part comes to.
     let standing: number = 0;
-    while (steps.length && steps.at(-1)!.start >= start) standing -= steps.pop()!.change;
+    while (steps.length && steps.at(-1)!.start >= start)
+      standing -= steps.pop()!.change;
     const size: number = sizes?.[i] ?? 1;
-    steps.push(...layKeys(whole.map(({ at, value }) => ({ at, value: size * value })), start, standing));
+    steps.push(
+      ...layKeys(whole.map(({ at, value }) => ({ at, value: size * value })), start, standing),
+    );
     drift += moved;
   }
   return steps;
@@ -78,8 +81,18 @@ export namespace pulseSteps {
   }
 }
 
+/** Seconds by which rounding may put a key past the end that it just meets. */
+const ROUNDING: number = 1e-9;
+
+interface IKey {
+  readonly at: number;
+  readonly value: number;
+}
+
 function inOrder(keys: readonly IKey[]): boolean {
-  return keys.length > 0 && keys[0]!.at >= 0 && keys.every(({ at }, i) => i === 0 || at > keys[i - 1]!.at);
+  return keys.length > 0 &&
+    keys[0]!.at >= 0 &&
+    keys.every(({ at }, i) => i === 0 || at > keys[i - 1]!.at);
 }
 
 /** Whether a first key would take the value from rest in no time. */
@@ -88,7 +101,11 @@ function leaps({ at, value }: IKey): boolean {
 }
 
 /** Step through the keys, which count from `start`, from the value that stands there. */
-function layKeys(keys: readonly IKey[], start: number, standing: number): IStep[] {
+function layKeys(
+  keys: readonly IKey[],
+  start: number,
+  standing: number,
+): IStep[] {
   const steps: IStep[] = [];
   let from: IKey = { at: 0, value: standing };
   for (const key of keys) {

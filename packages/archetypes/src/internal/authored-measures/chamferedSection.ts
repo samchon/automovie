@@ -7,8 +7,6 @@ import { difference } from "./difference";
 import { scaled } from "./scaled";
 import { sum } from "./sum";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A rectangle with cut corners as one loft section.
  *
@@ -59,3 +57,5 @@ export function chamferedSection<D extends string>(
     corner(-1, halfWidth, -1, innerHeight),
   ];
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

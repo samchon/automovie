@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import { createCombArchetype } from "../handheld-accessories/createCombArchetype";
 import { createLipstickArchetype } from "../handheld-accessories/createLipstickArchetype";
@@ -16,11 +17,17 @@ export function createCareItemArchetype(
   AutoMovieArchetypeCareItem.Dimension
 > {
   switch (params.kind) {
-    case "toothbrush": return createToothbrushArchetype(params, seed);
-    case "comb": return createCombArchetype(params, seed);
-    case "tissue": return createTissueArchetype(params, seed);
-    case "razor": return createShavingRazorArchetype(params, seed);
-    case "lipstick": return createLipstickArchetype(params, seed);
-    case "tube": return createSqueezeTubeArchetype(params, seed);
+    case "toothbrush":
+      return createToothbrushArchetype(params, seed);
+    case "comb":
+      return createCombArchetype(params, seed);
+    case "tissue":
+      return createTissueArchetype(params, seed);
+    case "razor":
+      return createShavingRazorArchetype(params, seed);
+    case "lipstick":
+      return createLipstickArchetype(params, seed);
+    case "tube":
+      return createSqueezeTubeArchetype(params, seed);
   }
 }

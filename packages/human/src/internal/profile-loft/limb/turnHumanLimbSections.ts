@@ -16,11 +16,26 @@ export function turnHumanLimbSections(
   frame: (place: number) => IHumanRigFrame, { from, to }: IHumanLimbForm.ILean, line: AutoMovieVector3Tuple,
 ): (place: number) => IHumanRigFrame {
   const end: IHumanRigFrame = frame(to);
-  const whole: number = Math.atan2(V.dot(line, end.along), V.dot(line, end.side));
+  const whole: number = Math.atan2(
+    V.dot(line, end.along),
+    V.dot(line, end.side),
+  );
   return (place) => {
     const { origin, side, front, along } = frame(place);
-    const angle: number = whole * smoothHumanShare((place - from) / (to - from));
+    const angle: number = whole *
+      smoothHumanShare((place - from) / (to - from));
     const [c, s]: [number, number] = [Math.cos(angle), Math.sin(angle)];
-    return { origin, front, side: V.combine([[c, side], [s, along]]), along: V.combine([[c, along], [-s, side]]) };
+    return {
+      origin,
+      front,
+      side: V.combine([
+        [c, side],
+        [s, along],
+      ]),
+      along: V.combine([
+        [c, along],
+        [-s, side],
+      ]),
+    };
   };
 }

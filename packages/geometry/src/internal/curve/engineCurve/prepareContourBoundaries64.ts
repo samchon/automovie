@@ -1,7 +1,9 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieContourLoft64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieContourLoft64,
+} from "@automovie/interface";
 
-import type { IPrepareContourBoundaries64InteractionsEntry } from "./IPrepareContourBoundaries64InteractionsEntry";
-import { refineContourInteractions64 } from "./refineContourInteractions64";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import type {
   IAutoMoviePrepareContourBoundaries64,
 } from "../../../geometry/curve/IAutoMoviePrepareContourBoundaries64";
@@ -14,7 +16,8 @@ import type {
 import type {
   IAutoMovieRefineContourInteractions64,
 } from "../../../geometry/curve/IAutoMovieRefineContourInteractions64";
-import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
+import type { IPrepareContourBoundaries64InteractionsEntry } from "./IPrepareContourBoundaries64InteractionsEntry";
+import { refineContourInteractions64 } from "./refineContourInteractions64";
 
 /**
  * Refine shared boundaries to one state before freezing any slit.

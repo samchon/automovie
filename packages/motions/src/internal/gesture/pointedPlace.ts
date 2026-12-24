@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
 /**
  * The hand on a line from the acting shoulder to a target, where the arm is
@@ -18,7 +21,11 @@ export function pointedPlace(
   target: IAutoMovieMotionFrameTarget,
   stretch: number,
 ): Record<"finger" | "palm", IAutoMovieMotionFrameTarget> {
-  const shoulder: IAutoMovieMotionFrameTarget = { type: "place", name: "shoulder", side };
+  const shoulder: IAutoMovieMotionFrameTarget = {
+    type: "place",
+    name: "shoulder",
+    side,
+  };
   // The chest's heading with +Z turned down, so that a pad or a line rolls level.
   const down: IAutoMovieMotionFrameTarget = {
     type: "proportional",
@@ -39,10 +46,20 @@ export function pointedPlace(
     },
   };
   const palm: IAutoMovieMotionFrameTarget = {
-    type: "extended", of: line, limb: "arm", side, share: stretch,
+    type: "extended",
+    of: line,
+    limb: "arm",
+    side,
+    share: stretch,
   };
   const tip: IAutoMovieMotionFrameTarget = {
-    type: "proportional", of: palm, axes: "of", z: { shares: { hand: stretch } },
+    type: "proportional",
+    of: palm,
+    axes: "of",
+    z: { shares: { hand: stretch } },
   };
-  return { palm, finger: { type: "aimed", at: tip, toward: target, roll: down } };
+  return {
+    palm,
+    finger: { type: "aimed", at: tip, toward: target, roll: down },
+  };
 }

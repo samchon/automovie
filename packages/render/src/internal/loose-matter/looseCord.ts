@@ -3,9 +3,6 @@ import * as THREE from "three";
 import type { ILooseSurface } from "./ILooseSurface";
 import { cordChains } from "./cordChains";
 
-/** Sides of the tube. Its silhouette misses the circle by a thirtieth of the radius. */
-const AROUND: number = 12;
-
 /**
  * Draw a cord as a round tube with an end on both sides, from point to point.
  *
@@ -16,7 +13,11 @@ const AROUND: number = 12;
  * @param cells Two point numbers for each piece.
  * @param places Places of the points without strain, for the length of the texture.
  */
-export function looseCord(cells: ArrayLike<number>, radius: number, places: ArrayLike<number>): ILooseSurface {
+export function looseCord(
+  cells: ArrayLike<number>,
+  radius: number,
+  places: ArrayLike<number>,
+): ILooseSurface {
   const chains: ReturnType<typeof cordChains> = cordChains(cells);
   const points: number[] = [];
   const triangles: number[] = [];
@@ -27,14 +28,23 @@ export function looseCord(cells: ArrayLike<number>, radius: number, places: Arra
     starts.push(start);
     let way: number = 0;
     for (const [i, point] of chain.entries()) {
-      if (i) way += Math.hypot(...[0, 1, 2].map((axis): number => places[3 * point + axis]! - places[3 * chain[i - 1]! + axis]!));
+      if (i)
+        way +=
+          Math.hypot(...[0, 1, 2].map((axis): number => places[3 * point + axis]! - places[3 * chain[i - 1]! + axis]!));
       // The ring closes with a second vertex at its first place, where the texture ends.
       for (let side: number = 0; side <= AROUND; ++side) {
         points.push(point);
         coordinates.push(side / AROUND, way / (2 * Math.PI * radius));
         if (i === chain.length - 1 || side === AROUND) continue;
         const at: number = start + i * (AROUND + 1) + side;
-        triangles.push(at, at + 1, at + AROUND + 1, at + 1, at + AROUND + 2, at + AROUND + 1);
+        triangles.push(
+          at,
+          at + 1,
+          at + AROUND + 1,
+          at + 1,
+          at + AROUND + 2,
+          at + AROUND + 1,
+        );
       }
     }
     if (closed) continue;
@@ -42,8 +52,12 @@ export function looseCord(cells: ArrayLike<number>, radius: number, places: Arra
       const cap: number = points.length;
       for (let side: number = 0; side < AROUND; ++side) {
         points.push(chain.at(-end)!);
-        coordinates.push(0.5 + Math.cos((2 * Math.PI * side) / AROUND) / 2, 0.5 + Math.sin((2 * Math.PI * side) / AROUND) / 2);
-        if (side > 1) triangles.push(cap, ...(end ? [cap + side - 1, cap + side] : [cap + side, cap + side - 1]));
+        coordinates.push(
+          0.5 + Math.cos((2 * Math.PI * side) / AROUND) / 2,
+          0.5 + Math.sin((2 * Math.PI * side) / AROUND) / 2,
+        );
+        if (side > 1)
+          triangles.push(cap, ...(end ? [cap + side - 1, cap + side] : [cap + side, cap + side - 1]));
       }
     }
   }
@@ -55,7 +69,10 @@ export function looseCord(cells: ArrayLike<number>, radius: number, places: Arra
     place: (now, positions, normals): void => {
       for (const [number, { points: chain, closed }] of chains.entries()) {
         const at: readonly THREE.Vector3[] = chain.map((point): THREE.Vector3 => new THREE.Vector3().fromArray(now, 3 * point));
-        const tangents: readonly THREE.Vector3[] = at.map((_, i): THREE.Vector3 => {
+        const tangents: readonly THREE.Vector3[] = at.map((
+          _,
+          i,
+        ): THREE.Vector3 => {
           const before: THREE.Vector3 = at[i - 1] ?? (closed ? at.at(-2)! : at[i]!);
           const after: THREE.Vector3 = at[i + 1] ?? (closed ? at[1]! : at[i]!);
           return after.clone().sub(before).normalize();
@@ -70,7 +87,11 @@ export function looseCord(cells: ArrayLike<number>, radius: number, places: Arra
         const last: THREE.Vector3 = sides.at(-1)!;
         const turn: number = closed ? Math.atan2(tangents[0]!.dot(last.clone().cross(first)), last.dot(first)) : 0;
         let vertex: number = starts[number]!;
-        function put(place: THREE.Vector3, out: THREE.Vector3, normal: THREE.Vector3): void {
+        function put(
+          place: THREE.Vector3,
+          out: THREE.Vector3,
+          normal: THREE.Vector3,
+        ): void {
           place.clone().addScaledVector(out, radius).toArray(positions, 3 * vertex);
           normal.toArray(normals, 3 * vertex);
           ++vertex;
@@ -87,16 +108,22 @@ export function looseCord(cells: ArrayLike<number>, radius: number, places: Arra
         if (closed) continue;
         for (const end of [0, at.length - 1]) {
           const normal: THREE.Vector3 = tangents[end]!.clone().multiplyScalar(end ? 1 : -1);
-          for (let side: number = 0; side < AROUND; ++side) put(at[end]!, ring(end, side), normal);
+          for (let side: number = 0; side < AROUND; ++side)
+            put(at[end]!, ring(end, side), normal);
         }
       }
     },
   };
 }
 
+/** Sides of the tube. Its silhouette misses the circle by a thirtieth of the radius. */
+const AROUND: number = 12;
+
 /** Some unit vector square to a direction, x for a direction without a length. */
 function squareTo({ x, y, z }: THREE.Vector3): THREE.Vector3 {
-  const square: THREE.Vector3 = Math.abs(x) <= Math.abs(z) ? new THREE.Vector3(0, z, -y) : new THREE.Vector3(-z, 0, x);
+  const square: THREE.Vector3 = Math.abs(x) <= Math.abs(z)
+    ? new THREE.Vector3(0, z, -y)
+    : new THREE.Vector3(-z, 0, x);
   if (square.lengthSq() === 0) square.set(1, 0, 0);
   return square.normalize();
 }

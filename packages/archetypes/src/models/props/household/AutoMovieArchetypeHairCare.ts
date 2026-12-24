@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { HAIRBRUSH_PADDLE_BUILD } from "../../../internal/hair-care/HAIRBRUSH_PADDLE_BUILD";
+import { HAIRBRUSH_ROUND_BUILD } from "../../../internal/hair-care/HAIRBRUSH_ROUND_BUILD";
+import { HAIRDRYER_BUILD } from "../../../internal/hair-care/HAIRDRYER_BUILD";
 import { HAIR_CARE_REFERENCE } from "../../../internal/hair-care/HAIR_CARE_REFERENCE";
 import { HAIR_CARE_UNITS } from "../../../internal/hair-care/HAIR_CARE_UNITS";
 import { createHairbrush } from "../../../internal/hair-care/createHairbrush";
 import { createHairdryer } from "../../../internal/hair-care/createHairdryer";
-import { HAIRDRYER_BUILD } from "../../../internal/hair-care/HAIRDRYER_BUILD";
-import { HAIRBRUSH_PADDLE_BUILD } from "../../../internal/hair-care/HAIRBRUSH_PADDLE_BUILD";
-import { HAIRBRUSH_ROUND_BUILD } from "../../../internal/hair-care/HAIRBRUSH_ROUND_BUILD";
 
 /** Declares a paddle or round hairbrush and a pistol-grip hairdryer. */
 export namespace AutoMovieArchetypeHairCare {
@@ -165,8 +165,7 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** A paddle brush's parameters. */
   export interface IPaddleParams
-    extends IShared,
-      Record<PaddleDimension, number> {
+    extends IShared, Record<PaddleDimension, number> {
     /** How it is made, over {@link PADDLE_BUILD}. */
     build?: Partial<IPaddleBuild>;
 
@@ -190,8 +189,7 @@ export namespace AutoMovieArchetypeHairCare {
 
   /** A round brush's parameters. */
   export interface IRoundParams
-    extends IShared,
-      Record<RoundBrushDimension, number> {
+    extends IShared, Record<RoundBrushDimension, number> {
     /** How it is made, over {@link ROUND_BUILD}. */
     build?: Partial<IRoundBuild>;
 
@@ -222,7 +220,8 @@ export namespace AutoMovieArchetypeHairCare {
   export type IBrushParams = IPaddleParams | IRoundParams;
 
   /** The dryer's parameters. */
-  export interface IDryerParams extends IShared, Record<DryerDimension, number> {
+  export interface IDryerParams
+    extends IShared, Record<DryerDimension, number> {
     /** How it is made, over {@link DRYER_BUILD}. */
     build?: Partial<IDryerBuild>;
 

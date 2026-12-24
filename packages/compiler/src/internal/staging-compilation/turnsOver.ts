@@ -14,9 +14,6 @@ import type {
 import { shortestTurn } from "./shortestTurn";
 import { turnBetween } from "./turnBetween";
 
-/** Parts of one piece whose turns are added up. A turn about one axis needs a single one. */
-const PARTS: number = 8;
-
 /**
  * Tell how many whole turns an attitude makes beside the shortest one between its ends.
  *
@@ -36,7 +33,11 @@ export function turnsOver(
   const { times, coefficients } = attitude;
   const readAt = (piece: number, second: number): IAutoMovieQuaternion => {
     const [x, y, z, w] = [0, 1, 2, 3].map((component) =>
-      AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 16 * piece + 4 * component, second - times[piece]!),
+      AutoMovieGeometryCubicPieceOperations.cubicValue(
+        coefficients,
+        16 * piece + 4 * component,
+        second - times[piece]!,
+      ),
     ) as [number, number, number, number];
     return AutoMovieGeometryQuaternion.normalize({ x, y, z, w });
   };
@@ -45,12 +46,16 @@ export function turnsOver(
   let first: IAutoMovieQuaternion | null = null;
   let last: IAutoMovieQuaternion | null = null;
   for (let piece: number = 0; piece < times.length - 1; ++piece) {
-    const [from, to]: readonly [number, number] = [Math.max(start, times[piece]!), Math.min(end, times[piece + 1]!)];
+    const [from, to]: readonly [number, number] = [
+      Math.max(start, times[piece]!),
+      Math.min(end, times[piece + 1]!),
+    ];
     if (to <= from) continue;
     let before: IAutoMovieQuaternion = readAt(piece, from);
     first ??= before;
     for (let part: number = 1; part <= PARTS; ++part) {
-      last = readAt(piece, part === PARTS ? to : from + (part / PARTS) * (to - from));
+      last =
+        readAt(piece, part === PARTS ? to : from + (part / PARTS) * (to - from));
       sum = AutoMovieGeometryVector3.add(sum, turnBetween(before, last));
       before = last;
     }
@@ -59,6 +64,11 @@ export function turnsOver(
   if (first === null || last === null || size <= Math.PI) return null;
   const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(sum, 1 / size);
   const short: IAutoMovieVector3 = shortestTurn(first, last);
-  const count: number = Math.round((size - AutoMovieGeometryVector3.dot(short, axis)) / (2 * Math.PI));
+  const count: number = Math.round(
+    (size - AutoMovieGeometryVector3.dot(short, axis)) / (2 * Math.PI),
+  );
   return count === 0 ? null : { axis, count };
 }
+
+/** Parts of one piece whose turns are added up. A turn about one axis needs a single one. */
+const PARTS: number = 8;

@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
   IAutoMoviePhysicalShape,
   IAutoMoviePose,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
@@ -23,8 +23,14 @@ export interface IArmTrack {
   readonly follows?: AutoMovieHumanSide;
   readonly station?: string;
   readonly site?: "palm";
-  collar?(instant: Reader.IInstant): { readonly flexion: number; readonly abduction: number } | undefined;
-  bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
+  collar?(
+    instant: Reader.IInstant,
+  ): { readonly flexion: number; readonly abduction: number } | undefined;
+  bend?(
+    instant: Reader.IInstant,
+    owner: Reader.ISubject,
+    grip: Frame,
+  ): Frame["position"] | undefined;
   readonly transport?: { readonly prop: string; readonly stop: number };
   readonly performer: string;
   readonly side: AutoMovieHumanSide;

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   AutoMovieRecoveryRefusalCode,
   AutoMovieVector3Tuple,

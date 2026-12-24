@@ -1,7 +1,10 @@
-import type { IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
-import { planarRingFailure } from "../planar-region/planarRingFailure";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { planarRingFailure } from "../planar-region/planarRingFailure";
 import type { ICutStitch } from "./ICutStitch";
 import { cutCross } from "./cutCross";
 import { cutLegShares } from "./cutLegShares";
@@ -40,7 +43,8 @@ export function cutInnerDarts(
       loops.reduce((inside, other) => inside !== pointInPlanarRing(point, other), false) &&
       !cutCross(point, loop[(i + 1) % loop.length]!, loops.map((other) => [...other, other[0]!]), near).length) &&
       !loops.slice(1).some((other) => pointInPlanarRing(other[0]!, loop));
-    if (!free) throw new RangeError(`Dart ${id} does not lie on the cloth of piece ${panel}`);
+    if (!free)
+      throw new RangeError(`Dart ${id} does not lie on the cloth of piece ${panel}`);
     loops.push(loop);
 
     const start: number = flat.length;

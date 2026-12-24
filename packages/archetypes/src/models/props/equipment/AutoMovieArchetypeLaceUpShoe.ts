@@ -105,7 +105,8 @@ export namespace AutoMovieArchetypeLaceUpShoe {
 
   /** Where the shoe is declared, its measures and an optional scene identity. */
   export interface IParams
-    extends Record<FootprintDimension, number>,
+    extends
+      Record<FootprintDimension, number>,
       Partial<Record<PlaceDimension | keyof IReference, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;

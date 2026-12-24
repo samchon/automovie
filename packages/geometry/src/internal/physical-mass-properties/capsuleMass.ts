@@ -17,7 +17,14 @@ export function capsuleMass(
     ball * (0.4 * rr + 0.375 * radius * h + h * h / 4)) / volume;
   const axial: number = (cylinder / 2 + 0.4 * ball) * rr / volume;
   // Volume and inertia products (r^3, r^5, r^3 h^2) can overflow binary64.
-  if (volume <= 0 || volume === Infinity || radial <= 0 || radial === Infinity || axial <= 0 || axial === Infinity)
+  if (
+    volume <= 0 ||
+    volume === Infinity ||
+    radial <= 0 ||
+    radial === Infinity ||
+    axial <= 0 ||
+    axial === Infinity
+  )
     throw new RangeError("Primitive moments out of range");
   return { volume, inertia: { x: radial, y: axial, z: radial } };
 }

@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { DUMBBELL_UNITS } from "../../internal/load-models/DUMBBELL_UNITS";
 import { createDumbbellArchetype } from "../../internal/load-models/createDumbbellArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Public operations for Auto Movie Archetype Dumbbell. */
 export namespace AutoMovieArchetypeDumbbell {

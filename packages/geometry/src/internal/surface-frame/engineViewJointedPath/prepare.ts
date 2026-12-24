@@ -1,10 +1,14 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryAxisDirection } from "../../../geometry/primitive/AutoMovieGeometryAxisDirection";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { integrate } from "./integrate";
-import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 
 /**
  * Prepare segment lengths, unit directions and turns in millimetres.
@@ -44,7 +48,10 @@ export function prepare(
     const b: AutoMovieVector3Tuple = directions[i]!;
     const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(a, b);
     const ln: number = Math.hypot(n[0], n[1], n[2]);
-    const angle: number = Math.atan2(ln, AutoMovieGeometrySolidVector.dot(a, b));
+    const angle: number = Math.atan2(
+      ln,
+      AutoMovieGeometrySolidVector.dot(a, b),
+    );
     if (angle >= Math.PI - 1e-9)
       return refuseGeometry("surface", `segments ${i - 1} and ${i} are opposite`);
     if (h < 0 || (angle > 0 && h === 0))

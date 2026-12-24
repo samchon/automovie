@@ -12,8 +12,8 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { flareBell } from "./flareBell";
 import type { IWindBuild } from "./IWindBuild";
+import { flareBell } from "./flareBell";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 

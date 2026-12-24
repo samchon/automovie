@@ -92,7 +92,9 @@ export function stepFrame(
   budget: { left: number },
 ): ILooseFrame | null {
   const { distance, time, meshes } = whole;
-  const [coarse, finest]: readonly [number, number] = meshes ? [COARSE, FINEST[1]] : [0, FINEST[0]];
+  const [coarse, finest]: readonly [number, number] = meshes
+    ? [COARSE, FINEST[1]]
+    : [0, FINEST[0]];
   const most: number = distance * (end - start);
   let { give } = from;
   let level: number = Math.max(coarse, from.level);
@@ -121,45 +123,98 @@ export function stepFrame(
     let fault: ILooseFault | null = null;
     let begin: number = start;
     for (let turn: number = 0; turn < count && !fault;) {
-      const stop: number = turn + 1 === count ? end : start + ((end - start) * (turn + 1)) / count;
-      const long: ILooseStep | number = stepLoose(one, span, state, begin, stop, false, budget, lasts);
-      const strikes: boolean = !settles && typeof long !== "number" && long.hits.some((hit) => hit.strikes);
-      let read: ILooseStep | number = strikes ? findStrike(one, span, state, begin, stop, budget, lasts) : long;
+      const stop: number = turn + 1 === count
+        ? end
+        : start + ((end - start) * (turn + 1)) / count;
+      const long: ILooseStep | number = stepLoose(
+        one,
+        span,
+        state,
+        begin,
+        stop,
+        false,
+        budget,
+        lasts,
+      );
+      const strikes: boolean = !settles &&
+        typeof long !== "number" &&
+        long.hits.some((
+        hit,
+      ) => hit.strikes);
+      let read: ILooseStep | number = strikes
+        ? findStrike(one, span, state, begin, stop, budget, lasts)
+        : long;
       if (budget.left < 0) return null;
-      if (kept && typeof read === "number") read = typeof long === "number" ? standStep(one, state, begin, stop) : long;
+      if (kept && typeof read === "number")
+        read =
+          typeof long === "number" ? standStep(one, state, begin, stop) : long;
       if (typeof read === "number") {
-        fault = { value: read, reason: `the places still changed by ${read} metres in the last round` };
+        fault =
+          { value: read, reason: `the places still changed by ${read} metres in the last round` };
         continue;
       }
       let step: ILooseStep = read;
       depth = Math.max(depth, step.depth);
       if (span.meshes) {
         const { depth: own } = step;
-        ({ step, watch } = sweepMeshes(one, span, state, step, begin, watch, budget));
+        ({
+          step,
+          watch,
+        } = sweepMeshes(one, span, state, step, begin, watch, budget));
         if (budget.left < 0) return null;
         if (step.depth > own) sinks = Math.max(sinks, step.depth);
       }
       if (!kept) {
-        if (step.way > 1) fault = { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in` };
-        else if (step.changed && !strikes && stop - begin > time && level < finest && !settles) fault = { value: stop - begin, reason: "a touch was not known in time" };
+        if (step.way > 1)
+          fault =
+            { value: step.way, reason: `something went ${step.way} times as far as its distance from a surface and what it may sink in` };
+        else if (
+          step.changed &&
+          !strikes &&
+          stop - begin > time &&
+          level < finest &&
+          !settles
+        )
+          fault =
+            { value: stop - begin, reason: "a touch was not known in time" };
         if (step.error !== null) error += step.error;
         else if (!settles && !fault && !meshes) {
-          const halved: number | null = halveStep(one, span, state, begin, step, strikes, budget);
-          if (halved === null) fault = { value: step.length, reason: `two steps of half of ${step.length} seconds did not settle` };
+          const halved: number | null = halveStep(
+            one,
+            span,
+            state,
+            begin,
+            step,
+            strikes,
+            budget,
+          );
+          if (halved === null)
+            fault =
+              { value: step.length, reason: `two steps of half of ${step.length} seconds did not settle` };
           else error += halved;
         }
       }
       if (strikes) {
         states.push(sampleState(one, step.state, step.second, "left"));
-        step = { ...step, ...strikeRigids(one, span.system, step.state, step.hits, step.second) };
+        step =
+          { ...step, ...strikeRigids(one, span.system, step.state, step.hits, step.second) };
       }
-      const [touches, laps] = [step.touches.filter(({ pair: { item } }) => item >= 0), step.laps.filter(({ pair: { a } }) => a >= 0)];
-      const rebound = settles ? null : reboundCords(one, span, { ...step, touches, laps });
+      const [touches, laps] = [
+        step.touches.filter(({ pair: { item } }) => item >= 0),
+        step.laps.filter(({ pair: { a } }) => a >= 0),
+      ];
+      const rebound = settles
+        ? null
+        : reboundCords(one, span, { ...step, touches, laps });
       if (rebound) {
         states.push(sampleState(one, step.state, step.second, "left"));
         step = {
           ...step, ...rebound, pushes: [...step.pushes, ...rebound.pushes],
-          touches: [...rebound.touches, ...step.touches.filter(({ pair: { item } }) => item < 0)], laps: [...rebound.laps, ...step.laps.filter(({ pair: { a } }) => a < 0)],
+          touches: [...rebound.touches, ...step.touches.filter((
+            { pair: { item } },
+          ) => item < 0)], laps: [...rebound.laps, ...step.laps.filter((
+            { pair: { a } },
+          ) => a < 0)],
         };
       }
       const before: ILooseState = state;
@@ -169,18 +224,32 @@ export function stepFrame(
         if (next < energy) state = stopState(one, state, step.second);
         energy = next < energy ? 0 : next;
       }
-      steps.push(meshes ? { ...step, state: slimState(step.state, step.parted.length > 0) } : step);
+      steps.push(
+        meshes
+          ? { ...step, state: slimState(step.state, step.parted.length > 0) }
+          : step,
+      );
       cases.push(one);
-      const cut = settles ? null : cutStep(one, before, state, begin, step.second);
+      const cut = settles
+        ? null
+        : cutStep(one, before, state, begin, step.second);
       if (cut) ({ state } = cut);
       if (cut?.severed) {
         const { growth: own, cuts: made } = cut.severed;
-        if (!kept && !fault && made.length > 0 && step.length > time && level < finest) fault = { value: step.length, reason: "a cut was not known in time" };
+        if (
+          !kept &&
+          !fault &&
+          made.length > 0 &&
+          step.length > time &&
+          level < finest
+        )
+          fault = { value: step.length, reason: "a cut was not known in time" };
         ({ one } = cut.severed);
         watch = null;
         cuts.push(...made);
         growth = joinGrowth(growth, own);
-        states = states.map((sample) => ({ ...sample, places: blendPoints(own, sample.places), speeds: blendPoints(own, sample.speeds) }));
+        states =
+          states.map((sample) => ({ ...sample, places: blendPoints(own, sample.places), speeds: blendPoints(own, sample.speeds) }));
       }
       if (cut?.severed || step.parted.length > 0 || step.snapped.length > 0) {
         span = prepareSpan(one, span.start, span.end, state);
@@ -188,7 +257,8 @@ export function stepFrame(
       }
       begin = step.second;
       if (begin === stop) ++turn;
-      if (begin !== stop || strikes || rebound || turn % stride === 0) states.push(sampleState(one, state, begin, "left"));
+      if (begin !== stop || strikes || rebound || turn % stride === 0)
+        states.push(sampleState(one, state, begin, "left"));
     }
     if (!kept) {
       // A soft touch swings, and shorter steps would only follow it more closely.
@@ -196,7 +266,14 @@ export function stepFrame(
         give *= (DEPTH[1] * distance) / depth;
         continue;
       }
-      if (!fault && !settles && error > most && steps.some(({ touches }) => touches.some((touch) => touch.strikes))) {
+      if (
+        !fault &&
+        !settles &&
+        error > most &&
+        steps.some(({ touches }) => touches.some((
+        touch,
+      ) => touch.strikes))
+      ) {
         if (trial === null || error < FIRMER[1] * trial.error) {
           trial = { error, give };
           give *= FIRMER[0];
@@ -205,8 +282,12 @@ export function stepFrame(
         ({ give } = trial);
         trial = null;
       }
-      if (!fault && sinks > distance) fault = { value: sinks, reason: `something still lay ${sinks} metres in what is firm` };
-      if (!fault && !settles && error > most) fault = { value: error, reason: `the steps miss the laws by ${error} metres in ${end - start} seconds, and ${most} are allowed` };
+      if (!fault && sinks > distance)
+        fault =
+          { value: sinks, reason: `something still lay ${sinks} metres in what is firm` };
+      if (!fault && !settles && error > most)
+        fault =
+          { value: error, reason: `the steps miss the laws by ${error} metres in ${end - start} seconds, and ${most} are allowed` };
       if (fault) {
         if (level === finest) kept = fault;
         else ++level;
@@ -218,8 +299,31 @@ export function stepFrame(
       tellInside(one, step);
     }
     whole.report.join(one.report);
-    const lies: number = state.sunk.reduce((deepest, own) => Math.max(deepest, own), Math.max(0, ...state.spots.map(({ sunk }) => sunk)));
-    const spare: boolean = !kept && growth === null && level > coarse && error < SPARE * most && steps.every(({ changed, way }) => !changed && way < 1 / 2);
-    return { start, end, count, states, steps, cases, cuts, growth, one: growth ? { ...one, report: whole.report } : whole, span, depth: Math.max(depth, sinks) + lies, state: { ...state, level: spare ? level - 1 : level, give }, fault: kept };
+    const lies: number = state.sunk.reduce(
+      (deepest, own) => Math.max(deepest, own),
+      Math.max(0, ...state.spots.map(({ sunk }) => sunk)),
+    );
+    const spare: boolean = !kept &&
+      growth === null &&
+      level > coarse &&
+      error < SPARE * most &&
+      steps.every((
+      { changed, way },
+    ) => !changed && way < 1 / 2);
+    return {
+      start,
+      end,
+      count,
+      states,
+      steps,
+      cases,
+      cuts,
+      growth,
+      one: growth ? { ...one, report: whole.report } : whole,
+      span,
+      depth: Math.max(depth, sinks) + lies,
+      state: { ...state, level: spare ? level - 1 : level, give },
+      fault: kept,
+    };
   }
 }

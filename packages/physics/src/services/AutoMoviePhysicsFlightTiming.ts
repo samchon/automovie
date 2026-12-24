@@ -6,8 +6,10 @@ import type { AutoMoviePhysicsFlight } from "./AutoMoviePhysicsFlight";
 /** Tell how long a flight lasts before any other time of a staging is known. */
 export namespace AutoMoviePhysicsFlightTiming {
   /** What is asked. */
-  export interface IProps
-    extends Pick<AutoMoviePhysicsFlight.IProps, "body" | "gravity" | "start" | "wishes" | "outside" | "tolerance"> {
+  export interface IProps extends Pick<
+    AutoMoviePhysicsFlight.IProps,
+    "body" | "gravity" | "start" | "wishes" | "outside" | "tolerance"
+  > {
     /**
      * The second of the staging at which it is assumed to leave. A target that moves
      * and a stream that changes are read from there on.

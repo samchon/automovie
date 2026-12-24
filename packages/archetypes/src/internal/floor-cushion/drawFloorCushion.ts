@@ -55,6 +55,44 @@ const HANDLE_CONSTRAINTS: readonly IAutoMovieModelConstraint<Dimension>[] = [
   },
 ];
 
+/** The dimensions of the floor cushion family. */
+export function drawFloorCushion(
+  params: AutoMovieArchetypeFloorCushion.IParams,
+  seed: number | undefined,
+): IAutoMovieModelDraw<Dimension> {
+  // A dimension of another kind reaches the chosen kind's limits and is
+  // reported.
+  const {
+    location: _location,
+    id: _id,
+    squeeze: _squeeze,
+    colors: _colors,
+    kind,
+    ...stated
+  } = params;
+  const { slump = BEAN_BAG_SLUMP, ...fixed } = {
+    slump: undefined,
+    ...stated,
+  };
+  return {
+    family: "floorCushion",
+    units: FLOOR_CUSHION_UNITS,
+    ...(seed === undefined ? {} : { seed }),
+    fixed,
+    constraints: constraintsOf(slump.at(-1)!.out)[kind],
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          zabuton: { limits: ZABUTON_LIMITS },
+          pouf: { limits: POUF_LIMITS },
+          beanBag: { limits: BEAN_BAG_LIMITS },
+        },
+      },
+    },
+  };
+}
+
 /** @param top A bean bag's flat top, as a share of its largest radius. */
 const constraintsOf = (top: number): Readonly<
   Record<Kind, readonly IAutoMovieModelConstraint<Dimension>[]>
@@ -93,40 +131,3 @@ const constraintsOf = (top: number): Readonly<
     ...HANDLE_CONSTRAINTS,
   ],
 });
-
-/** The dimensions of the floor cushion family. */
-export function drawFloorCushion(
-  params: AutoMovieArchetypeFloorCushion.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<Dimension> {
-  // A dimension of another kind reaches the chosen kind's limits and is
-  // reported.
-  const {
-    location: _location,
-    id: _id,
-    squeeze: _squeeze,
-    colors: _colors,
-    kind,
-    ...stated
-  } = params;
-  const { slump = BEAN_BAG_SLUMP, ...fixed } = {
-    slump: undefined, ...stated,
-  };
-  return {
-    family: "floorCushion",
-    units: FLOOR_CUSHION_UNITS,
-    ...(seed === undefined ? {} : { seed }),
-    fixed,
-    constraints: constraintsOf(slump.at(-1)!.out)[kind],
-    choices: {
-      kind: {
-        value: kind,
-        options: {
-          zabuton: { limits: ZABUTON_LIMITS },
-          pouf: { limits: POUF_LIMITS },
-          beanBag: { limits: BEAN_BAG_LIMITS },
-        },
-      },
-    },
-  };
-}

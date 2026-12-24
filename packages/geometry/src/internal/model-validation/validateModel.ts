@@ -1,6 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryRenderMaterialOperations } from "../../operations/AutoMovieGeometryRenderMaterialOperations";
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinHelperBone,
@@ -15,14 +12,14 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
-import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometryRenderMaterialOperations } from "../../operations/AutoMovieGeometryRenderMaterialOperations";
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { validateAffordance } from "../affordance-admission/validateAffordance";
-
+import { admitBicubicAtlas } from "../bicubic-atlas/admitBicubicAtlas";
 import { validateBody } from "../shape-validation/validateBody";
 import { validateMesh } from "../shape-validation/validateMesh";
-
 import { validateColor } from "../validation-diagnostics/validateColor";
-
 import { validateAffordanceArticulation } from "./validateAffordanceArticulation";
 import { validateExpressionJoints } from "./validateExpressionJoints";
 import { validateExtents } from "./validateExtents";

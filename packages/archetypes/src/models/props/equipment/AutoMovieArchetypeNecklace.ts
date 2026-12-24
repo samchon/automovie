@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { NECKLACE_BANDS } from "../../../internal/handheld-accessories/NECKLACE_BANDS";
 import { NECKLACE_CLASP } from "../../../internal/handheld-accessories/NECKLACE_CLASP";
 import { NECKLACE_SIDE } from "../../../internal/handheld-accessories/NECKLACE_SIDE";
 import { NECKLACE_UNITS } from "../../../internal/handheld-accessories/NECKLACE_UNITS";
 import { createNecklaceArchetype } from "../../../internal/handheld-accessories/createNecklaceArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Constructs a closed chain or ribbon loop with an inside aperture and paired
@@ -48,7 +48,10 @@ export namespace AutoMovieArchetypeNecklace {
   export type Kind = "chain" | "ribbon";
 
   /** Both admitted closed-loop kinds in gallery order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ chain: true, ribbon: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    chain: true,
+    ribbon: true,
+  });
 
   /**
    * Rear `wear` and pendant `front` sockets, inner `opening`, and opposed

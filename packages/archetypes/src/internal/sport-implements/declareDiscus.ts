@@ -10,8 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeDiscus.Dimension;
-
 /**
  * A disc lying flat on the floor, level across its middle and tapering straight
  * from there to a metal rim of a round section.
@@ -86,3 +84,5 @@ export function declareDiscus(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+
+type Dimension = AutoMovieArchetypeDiscus.Dimension;

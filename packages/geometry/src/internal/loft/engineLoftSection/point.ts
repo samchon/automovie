@@ -1,17 +1,20 @@
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import { values as boundaryValues } from "../engineLoftSectionBoundary/values";
-
 import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import { phase } from "./phase";
 import { present } from "./present";
 import { owner } from "./types/owner";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const sectionPoint = AutoMovieGeometryLoftSectionNativeOperations.point;
 const viewValues = AutoMovieGeometryLoftViewReadOperations.values;

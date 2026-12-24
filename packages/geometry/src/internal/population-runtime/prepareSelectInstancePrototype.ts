@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMovieCompiledInstancePrototype,
   IAutoMovieSelectInstancePrototype,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { TellPopulation } from "./TellPopulation";
 import { refusePopulation } from "./refusePopulation";
 

@@ -18,9 +18,17 @@ export function poseGarmentWearer(
   if (!joints.length) return { success: true, value: binding.value.neutral };
   const instance = skin.instantiate();
   try {
-    const result = instance.applyPose({ skeleton: skin.skeleton.id, root: null, joints: [...joints] });
-    if (!result.success) return { success: false, value: null, errors: result.errors };
-    return withHumanWarnings(result.warnings, binding.value.pose(instance, result.value.revision));
+    const result = instance.applyPose({
+      skeleton: skin.skeleton.id,
+      root: null,
+      joints: [...joints],
+    });
+    if (!result.success)
+      return { success: false, value: null, errors: result.errors };
+    return withHumanWarnings(
+      result.warnings,
+      binding.value.pose(instance, result.value.revision),
+    );
   } finally {
     instance.dispose();
   }

@@ -19,8 +19,7 @@ export function mapImportedHumanoidBones(
   const bones: Map<AutoMovieHumanoidBone, THREE.Object3D> = new Map();
   object.traverse((node: THREE.Object3D): void => {
     const slot: AutoMovieHumanoidBone | undefined = resolve(node.name);
-    if (slot !== undefined && bones.has(slot) === false)
-      bones.set(slot, node);
+    if (slot !== undefined && bones.has(slot) === false) bones.set(slot, node);
   });
   return bones;
 }

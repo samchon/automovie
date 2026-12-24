@@ -1,7 +1,11 @@
-import type { IAutoMovieResult, IAutoMovieConstraintError } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IClosurePair } from "../IClosurePair";
 import type { ICommand } from "./ICommand";
 import type { IFrame } from "./IFrame";
-import type { IClosurePair } from "../IClosurePair";
 
 /** The engaged sites and the next stroke. */
 export interface IState {

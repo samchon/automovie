@@ -1,4 +1,7 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
+import {
+  AutoMovieCompiler,
+  type IAutoMovieCompilerStorage,
+} from "@automovie/compiler";
 import { AutoMovieGeometrySha256DigestPattern } from "@automovie/geometry";
 import type * as Esbuild from "esbuild";
 import { randomUUID } from "node:crypto";
@@ -16,34 +19,34 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import * as path from "node:path";
 import { pipeline } from "node:stream/promises";
 
+import type { IStorageLimit } from "../production/IStorageLimit";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { HUMAN_SKIN_PRODUCER } from "./HUMAN_SKIN_PRODUCER";
 import type { IPageArchiveFailure } from "./IPageArchiveFailure";
 import type { IPageArchiveHolds } from "./IPageArchiveHolds";
-import type { IStorageLimit } from "../production/IStorageLimit";
-import type { IPageArchiveProducer } from "./IPageArchiveProducer";
+import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
 import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IPageArchivePluginOptions } from "./IPageArchivePluginOptions";
-import type { IPageArchiveServer } from "./IPageArchiveServer";
-import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
+import type { IPageArchiveProducer } from "./IPageArchiveProducer";
 import type { IPageArchiveRequest } from "./IPageArchiveRequest";
 import type { IPageArchiveRunner } from "./IPageArchiveRunner";
+import type { IPageArchiveServer } from "./IPageArchiveServer";
 import type { IPageArchiveStoreFailure } from "./IPageArchiveStoreFailure";
+import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
+import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
 import { createCompilerStorage } from "./createCompilerStorage";
 import { createPageArchiveHolds } from "./createPageArchiveHolds";
 import { describePageArchiveFailure } from "./describePageArchiveFailure";
-import { runResolvedArchive } from "./runResolvedArchive";
-import { PAGE_ARCHIVE_BYTES } from "./PAGE_ARCHIVE_BYTES";
-import { acceptablePageArchiveSize } from "./acceptablePageArchiveSize";
-import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
 import { loadProductionEsbuild } from "./loadProductionEsbuild";
+import { pageArchiveFailureStatus } from "./pageArchiveFailureStatus";
 import { publishPageArchive } from "./publishPageArchive";
 import { readPageArchiveLimit } from "./readPageArchiveLimit";
 import { resolvePageArchive } from "./resolvePageArchive";
 import { resolvePageArchiveProducer } from "./resolvePageArchiveProducer";
 import { runPageArchivePreparation } from "./runPageArchivePreparation";
+import { runResolvedArchive } from "./runResolvedArchive";
 import { trimPageArchives } from "./trimPageArchives";
 import { verifyPageArchive } from "./verifyPageArchive";
 
@@ -71,10 +74,13 @@ export function createPageArchivePlugin(
 ): IPageArchivePlugin {
   const resolvedRoot: string = path.resolve(root);
   const host: string = `127.0.0.1:${port}`;
-  const storage: IAutoMovieCompilerStorage = createCompilerStorage(resolvedRoot);
+  const storage: IAutoMovieCompilerStorage = createCompilerStorage(
+    resolvedRoot,
+  );
   let compiler: AutoMovieCompiler | undefined;
   const archives = options?.archives;
-  const sdkIdentity = options?.sdkIdentity ?? (() => readProductionSdkIdentity(resolvedRoot, "process"));
+  const sdkIdentity = options?.sdkIdentity ??
+    (() => readProductionSdkIdentity(resolvedRoot, "process"));
   const modulePath: string | undefined = options?.modulePath;
   const bundleCache: Map<string, string> | undefined =
     options?.bundleCache ??
@@ -323,7 +329,11 @@ export function createPageArchivePlugin(
     }
     // The input is read whole, like the archive made from it.
     const length: number = Number(req.headers["content-length"]);
-    if (!Number.isSafeInteger(length) || length <= 0 || length > PAGE_ARCHIVE_BYTES) {
+    if (
+      !Number.isSafeInteger(length) ||
+      length <= 0 ||
+      length > PAGE_ARCHIVE_BYTES
+    ) {
       res.statusCode = 413;
       res.end();
       return;
@@ -368,9 +378,20 @@ export function createPageArchivePlugin(
           replace: record.replace === true,
           storage,
           verify: (bytes: Uint8Array): Promise<string | null> =>
-            refusalOf(producer, bytes, `${version}/${input.slice("sha256:".length)}`),
+            refusalOf(
+              producer,
+              bytes,
+              `${version}/${input.slice("sha256:".length)}`,
+            ),
           run: (cancellation: AbortSignal) =>
-            runResolvedArchive(resolvedRoot, producer, record.preparation, cancellation, timeoutMs, stderr),
+            runResolvedArchive(
+              resolvedRoot,
+              producer,
+              record.preparation,
+              cancellation,
+              timeoutMs,
+              stderr,
+            ),
         });
       signal.throwIfAborted();
       if (!result.success) {
@@ -488,7 +509,10 @@ export function createPageArchivePlugin(
   }
 
   /** Tell the command's reader of a failed preparation. */
-  function tell(producer: IPageArchiveProducer, failure: IPageArchiveFailure): void {
+  function tell(
+    producer: IPageArchiveProducer,
+    failure: IPageArchiveFailure,
+  ): void {
     const line: string = describePageArchiveFailure(producer.name, failure);
     if (stderr === undefined) process.stderr.write(line);
     else stderr(line);
@@ -572,7 +596,14 @@ export function createPageArchivePlugin(
           stage: "report",
           message: `the preparation reported identity ${outcome.identity}, not ${identity}`,
         };
-      await publishPageArchive(producer, staged, file, key, outcome.bytes, signal);
+      await publishPageArchive(
+        producer,
+        staged,
+        file,
+        key,
+        outcome.bytes,
+        signal,
+      );
       archives?.delete(file);
       void trim();
       return outcome;
@@ -626,7 +657,9 @@ function refuse(
 ): void {
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
-  res.end(JSON.stringify(typeof reason === "string" ? { error: reason } : reason));
+  res.end(
+    JSON.stringify(typeof reason === "string" ? { error: reason } : reason),
+  );
 }
 
 /** Name the subject and the stage of a failed preparation. */
@@ -636,7 +669,7 @@ function failureOf(
 ): IPageArchiveFailure {
   return {
     subject,
-    stage: outcome.type === "run" ? outcome.stage ?? "run" : outcome.type,
+    stage: outcome.type === "run" ? (outcome.stage ?? "run") : outcome.type,
     error: outcome.message,
   };
 }
@@ -829,7 +862,11 @@ async function resolvePrepareEntry(
 }
 
 /** What the request of a resolved archive may hold. */
-const RESOLVED_FIELDS: ReadonlySet<string> = new Set(["version", "preparation", "replace"]);
+const RESOLVED_FIELDS: ReadonlySet<string> = new Set([
+  "version",
+  "preparation",
+  "replace",
+]);
 
 /** The identity that a resolved input states. Whoever makes the archive compares it with the content. */
 function identityOf(input: unknown): string | null {
@@ -849,7 +886,13 @@ async function refusalOf(
     yield Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   }
   try {
-    await verifyPageArchive(producer, read, bytes.byteLength, bytes.byteLength, key);
+    await verifyPageArchive(
+      producer,
+      read,
+      bytes.byteLength,
+      bytes.byteLength,
+      key,
+    );
     return null;
   } catch (error) {
     return messageOf(error);

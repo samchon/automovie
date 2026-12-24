@@ -9,6 +9,35 @@ const CCW_ERR_BOUND_B: number = (2 + 12 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const CCW_ERR_BOUND_C: number =
   (9 + 64 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
 
+/**
+ * Exact adaptive-precision 2D orientation predicate (Shewchuk 1997).
+ *
+ * Returns a positive value if `(a, b, c)` is counterclockwise in right-handed
+ * Cartesian coordinates (`det([a - c, b - c]) > 0`), negative if clockwise,
+ * and `0` if collinear. The Stage-A fast filter uses stack-local scalars only
+ * with zero heap allocations and zero module-level mutable scratch arrays.
+ *
+ * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
+ * `src/orient2d.js:1-63`.
+ */
+export function orient2d(
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+  cx: number,
+  cy: number,
+): number {
+  const detleft: number = (ax - cx) * (by - cy);
+  const detright: number = (ay - cy) * (bx - cx);
+  const det: number = detleft - detright;
+
+  const detsum: number = Math.abs(detleft + detright);
+  if (Math.abs(det) >= CCW_ERR_BOUND_A * detsum) return det;
+
+  return orient2dAdapt(ax, ay, bx, by, cx, cy, detsum);
+}
+
 function orient2dAdapt(
   ax: number,
   ay: number,
@@ -42,7 +71,8 @@ function orient2dAdapt(
   if (acxtail === 0 && acytail === 0 && bcxtail === 0 && bcytail === 0)
     return det;
 
-  errbound = CCW_ERR_BOUND_C * detsum + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
+  errbound =
+    CCW_ERR_BOUND_C * detsum + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
   det += acx * bcytail + bcy * acxtail - (acy * bcxtail + bcx * acytail);
   if (det >= errbound || -det >= errbound) return det;
 
@@ -61,33 +91,4 @@ function orient2dAdapt(
   const dLen: number = shewchukSum(c2Len, C2, 4, u, D);
 
   return D[dLen - 1]!;
-}
-
-/**
- * Exact adaptive-precision 2D orientation predicate (Shewchuk 1997).
- *
- * Returns a positive value if `(a, b, c)` is counterclockwise in right-handed
- * Cartesian coordinates (`det([a - c, b - c]) > 0`), negative if clockwise,
- * and `0` if collinear. The Stage-A fast filter uses stack-local scalars only
- * with zero heap allocations and zero module-level mutable scratch arrays.
- *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/orient2d.js:1-63`.
- */
-export function orient2d(
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-  cx: number,
-  cy: number,
-): number {
-  const detleft: number = (ax - cx) * (by - cy);
-  const detright: number = (ay - cy) * (bx - cx);
-  const det: number = detleft - detright;
-
-  const detsum: number = Math.abs(detleft + detright);
-  if (Math.abs(det) >= CCW_ERR_BOUND_A * detsum) return det;
-
-  return orient2dAdapt(ax, ay, bx, by, cx, cy, detsum);
 }

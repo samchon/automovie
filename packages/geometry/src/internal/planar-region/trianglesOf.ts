@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieVector2,
   IAutoMovieRegionRing,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { bridgeHoles } from "./bridgeHoles";

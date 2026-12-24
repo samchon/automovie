@@ -11,17 +11,27 @@ import type { IMomentSolution } from "./IMomentSolution";
  * A bound that was left out stays so when both its moments have passed. Any other one is asked
  * for again, because what comes now may leave room for it.
  */
-export function keepPast(plan: IMomentPlan, { seconds, late, wishes, given, told }: IMomentSolution, second: number): IMomentPlan {
+export function keepPast(
+  plan: IMomentPlan,
+  { seconds, late, wishes, given, told }: IMomentSolution,
+  second: number,
+): IMomentPlan {
   const now: number = Math.max(plan.now ?? 0, second);
   return {
     ...plan,
-    seconds: plan.seconds.map((known: number | null, moment: number): number | null =>
-      known === null && moment !== 1 && seconds[moment] <= now ? seconds[moment] : known),
+    seconds: plan.seconds.map(
+      (known: number | null, moment: number): number | null =>
+        known === null && moment !== 1 && seconds[moment] <= now
+          ? seconds[moment]
+          : known,
+    ),
     late,
     now,
     before: seconds,
     wishes,
-    given: given.filter(({ from, to }: IGivenBound): boolean => seconds[from] <= now && seconds[to] <= now),
+    given: given.filter(
+      ({ from, to }: IGivenBound): boolean => seconds[from] <= now && seconds[to] <= now,
+    ),
     told,
   };
 }

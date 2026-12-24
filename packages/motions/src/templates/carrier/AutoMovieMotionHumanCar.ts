@@ -47,7 +47,12 @@ export namespace AutoMovieMotionHumanCar {
         timing: { type: "input" },
         base: { type: "input", operation: "sided", name: "entry" },
         parts: [
-          { type: "input", operation: "keepClear", name: "door", over: ["base"] },
+          {
+            type: "input",
+            operation: "keepClear",
+            name: "door",
+            over: ["base"],
+          },
         ],
         policy: { decisive: "seated" },
       },
@@ -212,7 +217,9 @@ export namespace AutoMovieMotionHumanCar {
       { name: "cleared", length: seconds.straighten },
     ];
     const swing: IAutoMovieMotionHumanDriveKey<string>[] = [
-      { time: "unlatched", travel: 0 }, { time: "pushed", travel: leaf.pushed }, { time: "opened", travel: leaf.open, stop: true },
+      { time: "unlatched", travel: 0 },
+      { time: "pushed", travel: leaf.pushed },
+      { time: "opened", travel: leaf.open, stop: true },
     ];
     const contacts: Contact[] = [
       { effector: { type: "pelvis" }, end: "lifted" },
@@ -229,28 +236,53 @@ export namespace AutoMovieMotionHumanCar {
       { time: "start", posture: "entered", stop: true },
       { time: "opened", posture: "entered", stop: true },
       { time: "planted", posture: posture.turned, mirrored, facing: outside },
-      { time: "braced", posture: posture.forward, mirrored, facing: outside, stop: true },
+      {
+        time: "braced",
+        posture: posture.forward,
+        mirrored,
+        facing: outside,
+        stop: true,
+      },
       { time: "lifted", posture: posture.forward, mirrored, facing: outside },
       { time: "cleared", posture: posture.stooped, mirrored, facing: outside },
-      { time: "upright", posture: posture.standing, mirrored, facing: outside, stop: true },
+      {
+        time: "upright",
+        posture: posture.standing,
+        mirrored,
+        facing: outside,
+        stop: true,
+      },
     ];
     const work: Operand[] = [
       AutoMovieMotionHumanMechanism.drive<string>({
-        prop: car, articulation: latch,
+        prop: car,
+        articulation: latch,
         keys: [
-          { time: "latchHeld", travel: 0 }, { time: "unlatched", travel: leaf.pull, stop: true },
-          { time: "pushed", travel: leaf.pull, stop: true }, { time: "opened", travel: "rest" },
+          { time: "latchHeld", travel: 0 },
+          { time: "unlatched", travel: leaf.pull, stop: true },
+          { time: "pushed", travel: leaf.pull, stop: true },
+          { time: "opened", travel: "rest" },
         ],
       }),
       AutoMovieMotionHumanGrip.on<string>({
-        target: on(car, latch), side: lead, start: "start", time: "latchHeld", release: "pushed", back: "opened", take: false,
+        target: on(car, latch),
+        side: lead,
+        start: "start",
+        time: "latchHeld",
+        release: "pushed",
+        back: "opened",
+        take: false,
       }),
       AutoMovieMotionHumanClearance.keep<string>({
-        regions: ["crown"], obstacle: AutoMovieMotionHumanObject.aperture(car, `${door}Aperture`), gap,
-        start: "opened", end: "upright",
+        regions: ["crown"],
+        obstacle: AutoMovieMotionHumanObject.aperture(car, `${door}Aperture`),
+        gap,
+        start: "opened",
+        end: "upright",
       }),
     ];
-    if (close === undefined) phases.push({ name: "upright", length: seconds.hold, still: true });
+    if (close === undefined)
+      phases.push({ name: "upright", length: seconds.hold, still: true });
     else {
       const beside: IAutoMovieMotionFrameTarget = close.stance[lead];
       phases.push(
@@ -262,23 +294,68 @@ export namespace AutoMovieMotionHumanCar {
         { name: "doorLeft", length: close.seconds.withdraw },
       );
       contacts.push(
-        { effector: { type: "foot", side: lead }, target: close.stance[lead], start: "leadStepped", lift },
-        { effector: { type: "foot", side: trail }, target: close.stance[trail], start: "stepped", lift },
+        {
+          effector: { type: "foot", side: lead },
+          target: close.stance[lead],
+          start: "leadStepped",
+          lift,
+        },
+        {
+          effector: { type: "foot", side: trail },
+          target: close.stance[trail],
+          start: "stepped",
+          lift,
+        },
       );
       keys.push(
-        { time: "stepped", posture: posture.standing, mirrored, facing: beside, stop: true },
-        { time: "end", posture: posture.standing, mirrored, facing: beside, stop: true },
+        {
+          time: "stepped",
+          posture: posture.standing,
+          mirrored,
+          facing: beside,
+          stop: true,
+        },
+        {
+          time: "end",
+          posture: posture.standing,
+          mirrored,
+          facing: beside,
+          stop: true,
+        },
       );
-      swing.push({ time: "doorHeld", travel: leaf.open, stop: true }, { time: "doorShut", travel: "rest", stop: true });
-      work.push(AutoMovieMotionHumanGrip.on<string>({
-        target: on(car, `${door}DoorHandle`), side: close.hand, start: "stepped", time: "doorHeld",
-        release: "doorLeft", back: "end", take: false,
-      }));
+      swing.push(
+        { time: "doorHeld", travel: leaf.open, stop: true },
+        { time: "doorShut", travel: "rest", stop: true },
+      );
+      work.push(
+        AutoMovieMotionHumanGrip.on<string>({
+          target: on(car, `${door}DoorHandle`),
+          side: close.hand,
+          start: "stepped",
+          time: "doorHeld",
+          release: "doorLeft",
+          back: "end",
+          take: false,
+        }),
+      );
     }
-    work.push(AutoMovieMotionHumanMechanism.drive<string>({ prop: car, articulation: `${door}Door`, keys: swing }));
+    work.push(
+      AutoMovieMotionHumanMechanism.drive<string>({
+        prop: car,
+        articulation: `${door}Door`,
+        keys: swing,
+      }),
+    );
     return workPlay({
-      name: "getOut", decisive: "upright", ...(manner === undefined ? {} : { manner }),
-      base: AutoMovieMotionHumanBase.support<string>({ contacts, keys, balance: "static", ends: "standing" }),
+      name: "getOut",
+      decisive: "upright",
+      ...(manner === undefined ? {} : { manner }),
+      base: AutoMovieMotionHumanBase.support<string>({
+        contacts,
+        keys,
+        balance: "static",
+        ends: "standing",
+      }),
       beats: [{ phases, operations: work }],
     });
   }
@@ -300,16 +377,39 @@ export namespace AutoMovieMotionHumanCar {
     posture: {
       turned: {
         pitch: 5,
-        joints: { leftUpperArm: [0, 5, 0], rightUpperArm: [0, 5, 0], leftLowerArm: { flexion: 12 }, rightLowerArm: { flexion: 12 } },
+        joints: {
+          leftUpperArm: [0, 5, 0],
+          rightUpperArm: [0, 5, 0],
+          leftLowerArm: { flexion: 12 },
+          rightLowerArm: { flexion: 12 },
+        },
       },
-      forward: { pitch: 38, joints: { spine: [18, 0, 0], neck: { flexion: -5 } } },
+      forward: {
+        pitch: 38,
+        joints: { spine: [18, 0, 0], neck: { flexion: -5 } },
+      },
       stooped: {
-        pitch: 45, joints: { spine: [18, 0, 0], neck: { flexion: 0 }, leftLowerLeg: { flexion: 55 }, rightLowerLeg: { flexion: 55 } },
+        pitch: 45,
+        joints: {
+          spine: [18, 0, 0],
+          neck: { flexion: 0 },
+          leftLowerLeg: { flexion: 55 },
+          rightLowerLeg: { flexion: 55 },
+        },
       },
       standing: { trunk: { pitch: 0 } },
     },
     seconds: {
-      reach: 0.6, pull: 0.25, push: 0.5, swing: 0.4, step: 0.7, brace: 0.6, press: 0.25, rise: 0.7, straighten: 0.6, hold: 0.4,
+      reach: 0.6,
+      pull: 0.25,
+      push: 0.5,
+      swing: 0.4,
+      step: 0.7,
+      brace: 0.6,
+      press: 0.25,
+      rise: 0.7,
+      straighten: 0.6,
+      hold: 0.4,
     },
   } as const satisfies Pick<IExit, "leaf" | "lift" | "gap" | "posture" | "seconds">;
 

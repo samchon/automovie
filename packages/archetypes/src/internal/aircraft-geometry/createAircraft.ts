@@ -1,16 +1,16 @@
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
-  IAutoMovieModelLimit,
   IAutoMovieModelElement,
+  IAutoMovieModelLimit,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
-import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { specimenChoice } from "../authored-measures/specimenChoice";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { touching } from "../contact-surfaces/touching";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { fuselageStation } from "../vehicle-structures/fuselageStation";
@@ -91,29 +91,77 @@ export function createAircraft(
   } as const;
   // Stations along +Z from the main axle: the spinner's tip, the propeller's
   // plane, the firewall, the wing's leading and trailing edges and the tail.
-  const tip: Bind<number> = { operator: "*", left: form.spinnerAheadRatio, right: length };
-  const propeller: Bind<number> = { operator: "-", left: tip, right: form.spinnerRadius };
-  const firewall: Bind<number> = { operator: "*", left: form.firewallAheadRatio, right: length };
+  const tip: Bind<number> = {
+    operator: "*",
+    left: form.spinnerAheadRatio,
+    right: length,
+  };
+  const propeller: Bind<number> = {
+    operator: "-",
+    left: tip,
+    right: form.spinnerRadius,
+  };
+  const firewall: Bind<number> = {
+    operator: "*",
+    left: form.firewallAheadRatio,
+    right: length,
+  };
   const chord = { dimension: "chord" } as const;
-  const lead: Bind<number> = { operator: "*", left: form.wingLeadAheadRatio, right: length };
+  const lead: Bind<number> = {
+    operator: "*",
+    left: form.wingLeadAheadRatio,
+    right: length,
+  };
   const trail: Bind<number> = { operator: "-", left: lead, right: chord };
   const tail: Bind<number> = { operator: "-", left: tip, right: length };
 
   // Heights: the propeller's axis clears the ground by the POH's clearance
   // with a blade straight down.
   const axis: number = airscrew.clearance + airscrew.diameter / 2;
-  const bottom: Bind<number> = { operator: "*", left: form.fuselageBottomRatio, right: height };
-  const roof: Bind<number> = { operator: "*", left: form.roofRatio, right: height };
-  const cowl: Bind<number> = { operator: "+", left: axis, right: form.cowlHalfHeight };
-  const chin: Bind<number> = { operator: "-", left: axis, right: form.cowlHalfHeight };
-  const half: Bind<number> = { operator: "*", left: { operator: "/", left: form.fuselageWidthRatio, right: 2 }, right: span };
-  const tailTop: Bind<number> = { operator: "*", left: form.tailTopRatio, right: height };
+  const bottom: Bind<number> = {
+    operator: "*",
+    left: form.fuselageBottomRatio,
+    right: height,
+  };
+  const roof: Bind<number> = {
+    operator: "*",
+    left: form.roofRatio,
+    right: height,
+  };
+  const cowl: Bind<number> = {
+    operator: "+",
+    left: axis,
+    right: form.cowlHalfHeight,
+  };
+  const chin: Bind<number> = {
+    operator: "-",
+    left: axis,
+    right: form.cowlHalfHeight,
+  };
+  const half: Bind<number> = {
+    operator: "*",
+    left: { operator: "/", left: form.fuselageWidthRatio, right: 2 },
+    right: span,
+  };
+  const tailTop: Bind<number> = {
+    operator: "*",
+    left: form.tailTopRatio,
+    right: height,
+  };
   // The strut's station, its chord share back from the wing's leading edge.
-  const strut: Bind<number> = { operator: "-", left: lead, right: { operator: "*", left: form.strutChordRatio, right: chord } };
+  const strut: Bind<number> = {
+    operator: "-",
+    left: lead,
+    right: { operator: "*", left: form.strutChordRatio, right: chord },
+  };
   // The fin stands from the tail's top up to the overall height.
   const fin: Bind<number> = { operator: "-", left: height, right: tailTop };
   // The strut's root above the cabin's floor and its reach along the wing.
-  const root: Bind<number> = { operator: "*", left: form.strutRootRatio, right: { operator: "-", left: roof, right: bottom } };
+  const root: Bind<number> = {
+    operator: "*",
+    left: form.strutRootRatio,
+    right: { operator: "-", left: roof, right: bottom },
+  };
 
   const hulls: Bind<IAutoMovieModelElement>[] = [
     {
@@ -169,11 +217,31 @@ export function createAircraft(
     ),
   ];
   const halfSpan: Bind<number> = { operator: "*", left: 0.5, right: span };
-  const reach: Bind<number> = { operator: "*", left: form.strutReachRatio, right: halfSpan };
-  const halfTrack: Bind<number> = { operator: "*", left: form.trackRatio, right: halfSpan };
-  const halfTyre: Bind<number> = { operator: "*", left: 0.5, right: form.tyreWidth };
-  const inner: Bind<number> = { operator: "-", left: halfTrack, right: halfTyre };
-  const outer: Bind<number> = { operator: "+", left: halfTrack, right: halfTyre };
+  const reach: Bind<number> = {
+    operator: "*",
+    left: form.strutReachRatio,
+    right: halfSpan,
+  };
+  const halfTrack: Bind<number> = {
+    operator: "*",
+    left: form.trackRatio,
+    right: halfSpan,
+  };
+  const halfTyre: Bind<number> = {
+    operator: "*",
+    left: 0.5,
+    right: form.tyreWidth,
+  };
+  const inner: Bind<number> = {
+    operator: "-",
+    left: halfTrack,
+    right: halfTyre,
+  };
+  const outer: Bind<number> = {
+    operator: "+",
+    left: halfTrack,
+    right: halfTyre,
+  };
   const bars: Bind<IBarRow>[] = [
     ...SIDES.flatMap(([side, sign]): Bind<IBarRow>[] => [
       {

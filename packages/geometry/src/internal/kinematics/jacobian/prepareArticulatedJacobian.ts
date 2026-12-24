@@ -19,7 +19,6 @@ import { normalizeClinicalJointAxes } from "../joint-axes/normalizeClinicalJoint
 import { skeletonJointAxes } from "../joint-axes/skeletonJointAxes";
 import { validateClinicalJointAxesBasis } from "../joint-axes/validateClinicalJointAxesBasis";
 import type { IJointComposer } from "../joint-rotation/IJointComposer";
-
 import type { IArticulatedJacobianConfig } from "./IArticulatedJacobianConfig";
 import type { IArticulatedJacobianEvaluation } from "./IArticulatedJacobianEvaluation";
 import type { IArticulatedJacobianMassSegment } from "./IArticulatedJacobianMassSegment";
@@ -57,32 +56,6 @@ const CLINICAL_ORDER_TAF: readonly AutoMovieClinicalAxis[] = [
   "abduction",
   "flexion",
 ];
-
-type IPreparedVar =
-  | {
-      readonly kind: "joint";
-      readonly boneIndex: number;
-      readonly direction: IAutoMovieVector3;
-      readonly hasSuffix: boolean;
-      readonly suffixFlexion: boolean;
-      readonly suffixAbduction: boolean;
-      readonly suffixTwist: boolean;
-      readonly compose: IJointComposer;
-    }
-  | {
-      readonly kind: "rootRotation";
-      readonly axis: IAutoMovieVector3;
-      readonly frame: "world" | "facing" | "root";
-    }
-  | {
-      readonly kind: "rootTranslation";
-      readonly axis: IAutoMovieVector3;
-    }
-  | {
-      readonly kind: "propAxis";
-      readonly axis: IAutoMovieVector3;
-      readonly origin: "prop" | "world";
-    };
 
 /**
  * Prepare an analytic articulated Jacobian reader over one forward-kinematics
@@ -123,7 +96,10 @@ export function prepareArticulatedJacobian(
       const boneIdx: number = BONE_INDEX[variable.bone];
       const given: IAutoMovieJointAxes =
         jointAxesMap[variable.bone] ?? DEFAULT_JOINT_AXES;
-      const issues = validateClinicalJointAxesBasis(given, "articulated jacobian");
+      const issues = validateClinicalJointAxesBasis(
+        given,
+        "articulated jacobian",
+      );
       if (issues.length !== 0)
         throw new RangeError(
           `Invalid clinical joint axes on ${variable.bone}: ${issues[0]!.expected}`,
@@ -203,7 +179,9 @@ export function prepareArticulatedJacobian(
 
   return {
     variableCount: n,
-    evaluate(input: IArticulatedJacobianPoseInput): IArticulatedJacobianEvaluation {
+    evaluate(
+      input: IArticulatedJacobianPoseInput,
+    ): IArticulatedJacobianEvaluation {
       const rootPos: IAutoMovieVector3 = input.root?.position ?? ZERO;
       const rootRot: IAutoMovieQuaternion =
         input.root?.rotation ?? IDENTITY_ROTATION;
@@ -456,3 +434,29 @@ export function prepareArticulatedJacobian(
     },
   };
 }
+
+type IPreparedVar =
+  | {
+      readonly kind: "joint";
+      readonly boneIndex: number;
+      readonly direction: IAutoMovieVector3;
+      readonly hasSuffix: boolean;
+      readonly suffixFlexion: boolean;
+      readonly suffixAbduction: boolean;
+      readonly suffixTwist: boolean;
+      readonly compose: IJointComposer;
+    }
+  | {
+      readonly kind: "rootRotation";
+      readonly axis: IAutoMovieVector3;
+      readonly frame: "world" | "facing" | "root";
+    }
+  | {
+      readonly kind: "rootTranslation";
+      readonly axis: IAutoMovieVector3;
+    }
+  | {
+      readonly kind: "propAxis";
+      readonly axis: IAutoMovieVector3;
+      readonly origin: "prop" | "world";
+    };

@@ -44,10 +44,10 @@ import { prepareHumanHeadHair } from "../scalp-hair/prepareHumanHeadHair";
 import { settleHumanScalpHair } from "../scalp-hair/settleHumanScalpHair";
 import { shadeHumanScalp } from "../scalp-hair/shadeHumanScalp";
 import { thickenHumanHairRibbons } from "../scalp-hair/thickenHumanHairRibbons";
+import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import { copyPreparedMesh } from "../skin-rig/archive/copyPreparedMesh";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
-import type { IHumanTexturedSkin } from "../skin-appearance/IHumanTexturedSkin";
 import type { IHumanAppearanceFinding } from "./IHumanAppearanceFinding";
 import type { IHumanAppearanceLoss } from "./IHumanAppearanceLoss";
 import type { IHumanAppearanceModel } from "./IHumanAppearanceModel";
@@ -110,7 +110,9 @@ export function prepareHumanAppearanceModel(
     const seed: number = appearance.skin?.seed ?? 0;
     let hair: IWornHair | null = null;
     if (appearance.hair !== undefined) {
-      const settled: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(appearance.hair);
+      const settled: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(
+        appearance.hair,
+      );
       hair = cut(settled.hair, seed);
       findings.push(...settled.findings, ...scalp!.findings);
     }
@@ -125,12 +127,14 @@ export function prepareHumanAppearanceModel(
     const materials: IAutoMovieMaterial[] = [...dressed.model.materials];
     const images: IAutoMovieImage[] = [...(dressed.model.images ?? [])];
     if (hair !== null) {
-      parts[parts.findIndex(({ id }: IAutoMovieModelPart): boolean => id === "body")] = scalp!.body!.part;
+      parts[parts.findIndex(({ id }: IAutoMovieModelPart): boolean => id === "body")] =
+        scalp!.body!.part;
       const color: AutoMovieHumanHairColor = appearance.hair!.color;
       parts.push(...hair.parts);
       images.push(...hair.images);
       materials.push(humanHairMaterial(color, true));
-      if (hair.pictures !== null) materials.push(humanHairCardMaterial(color, hair.pictures));
+      if (hair.pictures !== null)
+        materials.push(humanHairCardMaterial(color, hair.pictures));
       for (const { id } of hair.parts)
         losses.push(fibre(id), {
           part: id,
@@ -158,7 +162,8 @@ export function prepareHumanAppearanceModel(
       const { side, color }: IHumanLashSet = set;
       let cards: IHumanLashCards | undefined;
       const cover = (): IHumanLashCards => {
-        cards ??= coverHumanLashes(set, readPreparedMeshBuffers(bodyMesh)?.positions ?? bodyMesh.positions);
+        cards ??=
+          coverHumanLashes(set, readPreparedMeshBuffers(bodyMesh)?.positions ?? bodyMesh.positions);
         return cards;
       };
       attach(
@@ -199,7 +204,9 @@ export function prepareHumanAppearanceModel(
       let entry: IBoundHair | undefined = bindings.get(id);
       // A dye keeps the sampler, so the binding stays.
       if (entry?.sample !== sample || entry?.dye !== dye) {
-        const made: IHumanAttachmentPart = entry !== undefined && entry.sample === sample ? entry.bound : make();
+        const made: IHumanAttachmentPart = entry !== undefined && entry.sample === sample
+          ? entry.bound
+          : make();
         const { width, height, shade }: IHumanHairPicture = paint();
         entry = {
           sample,
@@ -251,11 +258,15 @@ export function prepareHumanAppearanceModel(
   function cut(hair: IAutoMovieHumanScalpHair, seed: number): IWornHair | null {
     // Single dyes share their strands. A mixture dyes each strand by itself.
     const blend: IHumanHairBlend | null = blendHumanHair(hair.color, seed);
-    const key: string = JSON.stringify([{ ...hair, color: blend === null ? null : hair.color }, blend === null ? null : seed]);
+    const key: string = JSON.stringify([
+      { ...hair, color: blend === null ? null : hair.color },
+      blend === null ? null : seed,
+    ]);
     if (scalp?.key === key) {
       // Another dye of the same strands changes only the skin between them.
       if (scalp.prepared !== null && scalp.body?.color !== hair.color)
-        scalp = { ...scalp, body: { color: hair.color, part: shade(scalp.prepared, hair.color) } };
+        scalp =
+          { ...scalp, body: { color: hair.color, part: shade(scalp.prepared, hair.color) } };
       return scalp.worn;
     }
     const prepared: IHumanScalpHair | null = prepareHumanHeadHair(skin, hair);
@@ -274,23 +285,44 @@ export function prepareHumanAppearanceModel(
           rotation: head.worldRotation,
         },
       );
-      function ride(id: string, material: string, mesh: IAutoMovieMesh): IAutoMovieModelPart {
+      function ride(
+        id: string,
+        material: string,
+        mesh: IAutoMovieMesh,
+      ): IAutoMovieModelPart {
         return {
-          id, name: id, material, attachedBone: "head",
-          transform: { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } },
+          id,
+          name: id,
+          material,
+          attachedBone: "head",
+          transform: {
+            translation: position,
+            rotation,
+            scale: { x: 1, y: 1, z: 1 },
+          },
           geometry: { type: "mesh", mesh },
         };
       }
       const { cards, ribbons }: IHumanHairCover = prepared.create(blend);
-      const strands: IAutoMovieModelPart = ride("hair", "hair.strands", thickenHumanHairRibbons(ribbons));
-      if (cards === null) worn = { parts: [strands], images: [], pictures: null };
+      const strands: IAutoMovieModelPart = ride(
+        "hair",
+        "hair.strands",
+        thickenHumanHairRibbons(ribbons),
+      );
+      if (cards === null)
+        worn = { parts: [strands], images: [], pictures: null };
       else {
         const { atlas }: { readonly atlas: IHumanHairAtlas } = cards;
-        const [shadow, flow]: IAutoMovieImage[] = (["shade", "flow"] as const).map((kind): IAutoMovieImage =>
-          carryHumanHairPicture(
-            kind, [revision, key],
-            atlas.size, atlas.size, atlas[kind],
-          ));
+        const [shadow, flow]: IAutoMovieImage[] = (["shade", "flow"] as const).map(
+          (kind): IAutoMovieImage =>
+            carryHumanHairPicture(
+              kind,
+              [revision, key],
+              atlas.size,
+              atlas.size,
+              atlas[kind],
+            ),
+        );
         worn = {
           parts: [strands, ride("hair.cards", "hair.cards", cards.mesh)],
           images: [shadow!, flow!],
@@ -309,11 +341,15 @@ export function prepareHumanAppearanceModel(
   }
 
   /** The body with its vertex colours in the colour of its hair and the light under it. */
-  function shade({ shade: { reach }, strands }: IHumanScalpHair, color: AutoMovieHumanHairColor): IAutoMovieModelPart {
+  function shade(
+    { shade: { reach }, strands }: IHumanScalpHair,
+    color: AutoMovieHumanHairColor,
+  ): IAutoMovieModelPart {
     const part: IAutoMovieModelPart = dressed.model.parts.find(
       ({ id }: IAutoMovieModelPart): boolean => id === "body",
     )!;
-    if (part.geometry.type !== "mesh") throw new Error("Scalp hair needs a meshed body.");
+    if (part.geometry.type !== "mesh")
+      throw new Error("Scalp hair needs a meshed body.");
     const { mesh }: typeof part.geometry = part.geometry;
     // Vertex colours are factors over the colour of the skin's material.
     const base: IAutoMovieColor = dressed.model.materials.find(
@@ -372,8 +408,13 @@ function fibre(part: string): IHumanAppearanceLoss {
   };
 }
 
-function nameLash({ path, row, reason }: IHumanLashDiagnostic): IHumanAppearanceFinding {
-  return { path: path.replace(/^\$(?:input|skin)\./u, ""), reason: `${row === null ? "" : `On the ${row} lid `}${reason}.` };
+function nameLash(
+  { path, row, reason }: IHumanLashDiagnostic,
+): IHumanAppearanceFinding {
+  return {
+    path: path.replace(/^\$(?:input|skin)\./u, ""),
+    reason: `${row === null ? "" : `On the ${row} lid `}${reason}.`,
+  };
 }
 
 /** Identify authored hair, whatever order its fields were written in. */
@@ -385,7 +426,7 @@ function digest(appearance: IHumanAppearanceSource): string {
       (color: AutoMovieHumanHairColor | undefined): boolean =>
         color !== undefined && HUMAN_HAIR_MIXTURES[color] !== undefined,
     )
-      ? skin?.seed ?? 0
+      ? (skin?.seed ?? 0)
       : undefined;
   return AutoMovieGeometryPicture.digestAutoMovieBytes(
     Uint8Array.from(AutoMovieGeometryPicture.utf8Bytes(JSON.stringify({ browPair, hair, lashPair, seed }, sortFields))),
@@ -395,6 +436,8 @@ function digest(appearance: IHumanAppearanceSource): string {
 /** Write the fields of every object in one order. */
 function sortFields(_key: string, value: unknown): unknown {
   return typeof value === "object" && value !== null && !Array.isArray(value)
-    ? Object.fromEntries(Object.entries(value).sort(([a], [b]): number => a < b ? -1 : 1))
+    ? Object.fromEntries(
+        Object.entries(value).sort(([a], [b]): number => a < b ? -1 : 1),
+      )
     : value;
 }

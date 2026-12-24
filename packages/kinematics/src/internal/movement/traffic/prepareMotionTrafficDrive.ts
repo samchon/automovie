@@ -1,5 +1,17 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V, AutoMovieGeometryKeyframeSearch as Search, AutoMovieGeometryMotionSampling as Sampling } from "@automovie/geometry";
-import type { IAutoMovieMotionFrameSample, IAutoMovieVector3, IAutoMovieQuaternion, IAutoMovieMinimumJerk, IAutoMovieMotionMoved as Moved } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryKeyframeSearch as Search,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMinimumJerk,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+  IAutoMovieMotionMoved as Moved,
+} from "@automovie/interface";
 
 import type { ILaneCourse } from "./ILaneCourse";
 import type { ILaneSample } from "./ILaneSample";
@@ -16,10 +28,7 @@ export function prepareMotionTrafficDrive(
   const start: number = keys[0]!.time;
   const end: number = keys[keys.length - 1]!.time;
   const after: (t: number) => number =
-    Search.prepareFirstAfter(
-      keys.length,
-      (i: number): number => keys[i]!.time,
-    );
+    Search.prepareFirstAfter(keys.length, (i: number): number => keys[i]!.time);
   const jerk: Sampling.IMinimumJerk =
     Sampling.prepareMinimumJerk();
   function keyAt(t: number): ITrafficKey {
@@ -47,7 +56,10 @@ export function prepareMotionTrafficDrive(
     const source: ILaneSample = lanes[key.lane]!.path.at(station);
     let position: IAutoMovieVector3 = source.point;
     let velocity: IAutoMovieVector3 = V.scale(source.tangent, speed);
-    let acceleration: IAutoMovieVector3 = V.scale(source.curvature, speed * speed);
+    let acceleration: IAutoMovieVector3 = V.scale(
+      source.curvature,
+      speed * speed,
+    );
     let rotation: IAutoMovieQuaternion = source.rotation;
     let angularVelocity: IAutoMovieVector3 = V.cross(
       source.tangent,
@@ -62,7 +74,10 @@ export function prepareMotionTrafficDrive(
         (time - change.start) / change.duration,
       );
       const across: IAutoMovieVector3 = V.subtract(target.point, source.point);
-      const turn: IAutoMovieVector3 = V.subtract(target.tangent, source.tangent);
+      const turn: IAutoMovieVector3 = V.subtract(
+        target.tangent,
+        source.tangent,
+      );
       position = V.addScaled(position, across, profile.s);
       const ds: number = profile.ds / change.duration;
       const dds: number = profile.dds / change.duration ** 2;
@@ -102,7 +117,10 @@ export function prepareMotionTrafficDrive(
     };
   }
   return {
-    start, end, rate, cycles: [],
+    start,
+    end,
+    rate,
+    cycles: [],
     frame: () => null,
     instants: events.map(({ type, time }) => ({ name: type, time })),
     root: (t) => rate(t).transform,

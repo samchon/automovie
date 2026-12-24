@@ -3,7 +3,10 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedLoose,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsInfluenceMeasuring, AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsInfluenceMeasuring,
+  AutoMoviePhysicsLooseSimulation,
+} from "@automovie/physics";
 
 /**
  * The movement of one request of loose things from one second to a later one.

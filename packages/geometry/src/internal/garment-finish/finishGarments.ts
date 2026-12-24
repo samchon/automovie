@@ -30,11 +30,17 @@ export function finishGarments(
   place: (solved: readonly ArrayLike<number>[]) => Float64Array[];
   shade: (placed: readonly ArrayLike<number>[]) => number[][];
 } {
-  const drawings: IGarmentDrawing[] = layers.map(({ topology }) => prepareGarmentDrawing(topology, levels));
-  const lips: ReturnType<typeof prepareGarmentLips>[] = layers.map(({ thickness }, i) =>
-    prepareGarmentLips(drawings[i]!, thickness, tolerance));
+  const drawings: IGarmentDrawing[] = layers.map(({ topology }) =>
+    prepareGarmentDrawing(topology, levels),
+  );
+  const lips: ReturnType<typeof prepareGarmentLips>[] = layers.map(
+    ({ thickness }, i) => prepareGarmentLips(drawings[i]!, thickness, tolerance),
+  );
   const part: ReturnType<typeof partGarmentDrawings> =
-    partGarmentDrawings(layers.map(({ thickness }, i) => ({ ...drawings[i]!, thickness })), tolerance);
+    partGarmentDrawings(
+      layers.map(({ thickness }, i) => ({ ...drawings[i]!, thickness })),
+      tolerance,
+    );
   const seams: number[][][] = drawings.map(({ surface: { points } }) => {
     const copies: Map<number, number[]> = new Map();
     for (const [vertex, point] of points.entries()) {
@@ -45,9 +51,18 @@ export function finishGarments(
     return [...copies.values()].filter(({ length }) => length > 1);
   });
 
-  return { surfaces: lips.map(({ indices, uvs }) => ({ indices, uvs })), place: (solved) => {
-    const placed: { flat: Float64Array; bent: Float64Array }[] = drawings.map(({ place }, i) => place(solved[i]!));
-    part(placed);
-    return lips.map(({ place }, i) => place(placed[i]!.bent));
-  }, shade: (placed) => placed.map((positions, i) => normalsOf(positions, lips[i]!.indices, seams[i]!)) };
+  return {
+    surfaces: lips.map(({ indices, uvs }) => ({ indices, uvs })),
+    place: (solved) => {
+      const placed: { flat: Float64Array; bent: Float64Array }[] = drawings.map(
+        ({ place }, i) => place(solved[i]!),
+      );
+      part(placed);
+      return lips.map(({ place }, i) => place(placed[i]!.bent));
+    },
+    shade: (placed) =>
+      placed.map((positions, i) =>
+        normalsOf(positions, lips[i]!.indices, seams[i]!),
+      ),
+  };
 }

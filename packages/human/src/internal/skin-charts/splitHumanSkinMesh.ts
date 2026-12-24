@@ -49,7 +49,11 @@ export function splitHumanSkinMesh(
           stride * sources.length,
         )) as T;
     if (stride === 3) {
-      for (let v: number = 0, dst: number = 0; v < sources.length; ++v, dst += 3) {
+      for (
+        let v: number = 0, dst: number = 0;
+        v < sources.length;
+        ++v, dst += 3
+      ) {
         const src: number = 3 * sources[v]!;
         out[dst] = values[src]!;
         out[dst + 1] = values[src + 1]!;

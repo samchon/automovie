@@ -1,8 +1,8 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
+  IAutoMovieVector2,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

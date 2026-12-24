@@ -29,32 +29,40 @@ export function createLoadingTowerArchetype(
   return declareLoadingTower(
     location,
     id,
-    authoredDraw<Dimension>("loading tower", LOADING_TOWER_UNITS, fixed, seed, [
-      {
-        terms: { wheelRadius: 1, hubRadius: -1 },
-        minimum: 0,
-        reason: "The hub is no wider than its wheel.",
-      },
-      {
-        terms: { width: 1, thickness: -2, doorWidth: -1 },
-        minimum: 0,
-        reason: "The doorway opens between the side walls.",
-      },
-      {
-        terms: { platformHeight: 1, boardingHeight: -1, thickness: -1 },
-        minimum: 0,
-        reason: "The platform lies over the boarding floor.",
-      },
-      {
-        terms: { boardingHeight: 1, thickness: -1 },
-        minimum: 0,
-        reason: "The boarding floor lies above the ground.",
-      },
-      {
-        terms: { wheelbase: 1, wheelRadius: -2 },
-        minimum: 0,
-        reason: "The wheels of one side stand apart.",
-      },
-    ], undefined, openLaws<Dimension>(params, WHEEL_LAWS)),
+    authoredDraw<Dimension>(
+      "loading tower",
+      LOADING_TOWER_UNITS,
+      fixed,
+      seed,
+      [
+        {
+          terms: { wheelRadius: 1, hubRadius: -1 },
+          minimum: 0,
+          reason: "The hub is no wider than its wheel.",
+        },
+        {
+          terms: { width: 1, thickness: -2, doorWidth: -1 },
+          minimum: 0,
+          reason: "The doorway opens between the side walls.",
+        },
+        {
+          terms: { platformHeight: 1, boardingHeight: -1, thickness: -1 },
+          minimum: 0,
+          reason: "The platform lies over the boarding floor.",
+        },
+        {
+          terms: { boardingHeight: 1, thickness: -1 },
+          minimum: 0,
+          reason: "The boarding floor lies above the ground.",
+        },
+        {
+          terms: { wheelbase: 1, wheelRadius: -2 },
+          minimum: 0,
+          reason: "The wheels of one side stand apart.",
+        },
+      ],
+      undefined,
+      openLaws<Dimension>(params, WHEEL_LAWS),
+    ),
   );
 }

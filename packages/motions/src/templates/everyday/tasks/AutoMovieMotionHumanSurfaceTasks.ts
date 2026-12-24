@@ -53,13 +53,16 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
       frame: p.on,
       path: { type: "circle", radius: p.radius, turns: p.count, start: "near" },
       contact: { type: "slab", of: p.on, normal: { x: 0, y: -1, z: 0 } },
-      start: "strokeStart", end: "strokeEnd", speed: p.speed,
+      start: "strokeStart",
+      end: "strokeEnd",
+      speed: p.speed,
     });
     const { effector, frame, path, contact, start, end } = trace.props;
     return {
       name: "wipe",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", operation: "stand", name: "stance" },
         parts: [{ type: "inputs", name: "wipe", over: ["base"] }],
         policy: {
@@ -71,7 +74,10 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
         timing: {
           phases: [
             { name: "approach", length: p.approachSeconds, event: false },
-            { name: "strokeStart", length: AutoMovieMotionHumanTrace.length(trace) },
+            {
+              name: "strokeStart",
+              length: AutoMovieMotionHumanTrace.length(trace),
+            },
             { name: "strokeEnd", length: p.recoverSeconds },
           ],
           names: { strokeStart: "ready", strokeEnd: "relax" },
@@ -79,13 +85,25 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
         },
         operands: { stance: AutoMovieMotionHumanBase.stand() },
         groups: {
-          wipe: [AutoMovieMotionHumanReach.arm<string>({
-            side: p.hand, back: "end", recourse: p.recourse ?? ["lean"],
-            stages: [{
-              type: "trace", effector, frame, path, align: "contact",
-              ...(contact === undefined ? {} : { contact }), start, end,
-            }],
-          })],
+          wipe: [
+            AutoMovieMotionHumanReach.arm<string>({
+              side: p.hand,
+              back: "end",
+              recourse: p.recourse ?? ["lean"],
+              stages: [
+                {
+                  type: "trace",
+                  effector,
+                  frame,
+                  path,
+                  align: "contact",
+                  ...(contact === undefined ? {} : { contact }),
+                  start,
+                  end,
+                },
+              ],
+            }),
+          ],
         },
       },
     };
@@ -93,21 +111,6 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
 
   /** One pass over a pane, between a touch and a lift. */
   export type IPanePass = IColumn | ISerpentine | IBuff;
-
-  interface IPanePassShared {
-    /**
-     * Seconds on the pane.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly seconds: number;
-
-    /** The feet step to another place before the pass; they stay when absent. */
-    readonly step?: IPaneStep;
-
-    /** The trunk, the hips, the head, the face and the eyes during the pass; still when absent. */
-    readonly body?: besides.IBody;
-  }
 
   /** One foot and then the other one sets off to its place while the hand is off the pane. */
   export interface IPaneStep {
@@ -207,7 +210,9 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
    * @param props The pane, the hand, the passes and the paces.
    * @returns The play. Water and dirt are not shown.
    */
-  export function wipeVerticalAndGlass(props: IWipePane): IAutoMovieMotionHumanPlay {
+  export function wipeVerticalAndGlass(
+    props: IWipePane,
+  ): IAutoMovieMotionHumanPlay {
     const { on, hand, tool, passes, clear, lift, pace, manner } = props;
     const effector: IAutoMovieMotionHumanEffector = tool === undefined
       ? { type: "hand", side: hand, surface: "palm" }
@@ -215,17 +220,39 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
     const windows = passes.map(({ step }, i) => {
       const name: string = `pass${i + 1}`;
       const opening: string = i === 0 ? "start" : `pass${i}Clear`;
-      return { name, opening, way: step === undefined ? opening : `${name}Way`, left: `${name}Left`, clear: `${name}Clear` };
+      return {
+        name,
+        opening,
+        way: step === undefined ? opening : `${name}Way`,
+        left: `${name}Left`,
+        clear: `${name}Clear`,
+      };
     });
-    const steps = passes.flatMap(({ step }, i): readonly IAutoMovieMotionHumanBase.IFootfall<string>[] => {
-      if (step === undefined) return [];
-      const { name, opening, way } = windows[i]!;
-      const second: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(step.first);
-      return [
-        { side: step.first, leave: opening, time: way, target: step.to[step.first], point: "sole" },
-        { side: second, leave: way, time: name, target: step.to[second], point: "sole" },
-      ];
-    });
+    const steps = passes.flatMap(
+      ({ step }, i): readonly IAutoMovieMotionHumanBase.IFootfall<string>[] => {
+        if (step === undefined) return [];
+        const { name, opening, way } = windows[i]!;
+        const second: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(
+          step.first,
+        );
+        return [
+          {
+            side: step.first,
+            leave: opening,
+            time: way,
+            target: step.to[step.first],
+            point: "sole",
+          },
+          {
+            side: second,
+            leave: way,
+            time: name,
+            target: step.to[second],
+            point: "sole",
+          },
+        ];
+      },
+    );
     return workPlay({
       name: "wipeVerticalAndGlass", decisive: "pass1", ...(manner === undefined ? {} : { manner }),
       ...(steps.length === 0 ? {} : {
@@ -245,7 +272,10 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
         operations: [
           AutoMovieMotionHumanReach.arm<string>({
             side: hand, start: "start", back: "end", ...(tool === undefined ? { shape: "flat" } : {}),
-            stages: passes.flatMap((pass, i): readonly IAutoMovieMotionHumanReach.IStage<string>[] => {
+            stages: passes.flatMap((
+              pass,
+              i,
+            ): readonly IAutoMovieMotionHumanReach.IStage<string>[] => {
               const { name, left, clear: off } = windows[i]!;
               const { frame, path, last } = paneLine(on, pass);
               return [
@@ -266,6 +296,21 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
     });
   }
 
+  interface IPanePassShared {
+    /**
+     * Seconds on the pane.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly seconds: number;
+
+    /** The feet step to another place before the pass; they stay when absent. */
+    readonly step?: IPaneStep;
+
+    /** The trunk, the hips, the head, the face and the eyes during the pass; still when absent. */
+    readonly body?: besides.IBody;
+  }
+
   /** The line of a pass, its frame, and where it ends in that frame. */
   function paneLine(on: IAutoMovieMotionFrameTarget, pass: IPanePass): {
     frame: IAutoMovieMotionFrameTarget;
@@ -274,22 +319,48 @@ export namespace AutoMovieMotionHumanSurfaceTasks {
   } {
     switch (pass.pattern) {
       case "squeegeeVertical":
-        return drawn(on, [{ x: pass.column, y: 0, z: pass.top }, { x: pass.column, y: 0, z: pass.bottom }]);
+        return drawn(on, [
+          { x: pass.column, y: 0, z: pass.top },
+          { x: pass.column, y: 0, z: pass.bottom },
+        ]);
       case "serpentine": {
         const ends = [pass.from, pass.to] as const;
-        return drawn(on, pass.rows.flatMap((z, i) => [{ x: ends[i % 2]!, y: 0, z }, { x: ends[(i + 1) % 2]!, y: 0, z }]));
+        return drawn(
+          on,
+          pass.rows.flatMap((z, i) => [
+            { x: ends[i % 2]!, y: 0, z },
+            { x: ends[(i + 1) % 2]!, y: 0, z },
+          ]),
+        );
       }
       case "circularBuff":
         return {
-          frame: { type: "proportional", of: on, x: { metres: pass.left }, z: { metres: pass.up } },
-          path: { type: "circle", radius: pass.radius, turns: pass.turns, start: 0 },
+          frame: {
+            type: "proportional",
+            of: on,
+            x: { metres: pass.left },
+            z: { metres: pass.up },
+          },
+          path: {
+            type: "circle",
+            radius: pass.radius,
+            turns: pass.turns,
+            start: 0,
+          },
           last: { x: { metres: pass.radius }, z: { metres: 0 } },
         };
     }
   }
 
-  function drawn(frame: IAutoMovieMotionFrameTarget, points: readonly IAutoMovieVector3[]): ReturnType<typeof paneLine> {
+  function drawn(
+    frame: IAutoMovieMotionFrameTarget,
+    points: readonly IAutoMovieVector3[],
+  ): ReturnType<typeof paneLine> {
     const { x, z } = points.at(-1)!;
-    return { frame, path: { type: "polyline", points }, last: { x: { metres: x }, z: { metres: z } } };
+    return {
+      frame,
+      path: { type: "polyline", points },
+      last: { x: { metres: x }, z: { metres: z } },
+    };
   }
 }

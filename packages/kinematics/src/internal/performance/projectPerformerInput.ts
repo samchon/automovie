@@ -1,20 +1,6 @@
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
-function referencesPerformer(value: unknown, performerId: string): boolean {
-  if (typeof value === "string") return value === performerId;
-  if (value === null || typeof value !== "object") return false;
-  if (Array.isArray(value)) {
-    for (let i = 0; i < value.length; ++i)
-      if (referencesPerformer(value[i], performerId)) return true;
-    return false;
-  }
-  const record = value as Record<string, unknown>;
-  for (const key in record)
-    if (Object.hasOwn(record, key) && referencesPerformer(record[key], performerId)) return true;
-  return false;
-}
-
 /**
  * Project the minimal slice of a performance snapshot observed by one performer.
  *
@@ -28,14 +14,25 @@ export function projectPerformerInput(
   const row = snapshot.performers.find((item) => item.id === performerId);
   if (!row) return null;
   const { timing } = snapshot;
-  const ownActions = timing.actions.filter((item) => item.performer === performerId);
+  const ownActions = timing.actions.filter(
+    (item) => item.performer === performerId,
+  );
   const relevantHumans: readonly IHumanAction[] = timing.humans
-    ? timing.humans.filter((item) => item.row.performer === performerId || referencesPerformer(item.parts, performerId))
+    ? timing.humans.filter(
+        (item) => item.row.performer === performerId || referencesPerformer(item.parts, performerId),
+      )
     : [];
-  const ownTracks = timing.tracks.filter((item) => item.performer === performerId);
-  const ownEntities = timing.entities?.filter((item) => item.performer === performerId) ?? [];
-  const ownForces = snapshot.forces.filter((item) => item.subject === performerId);
-  const ownGroupContacts = snapshot.groupContacts.filter((item) => item.members.includes(performerId));
+  const ownTracks = timing.tracks.filter(
+    (item) => item.performer === performerId,
+  );
+  const ownEntities = timing.entities?.filter((item) => item.performer === performerId) ??
+    [];
+  const ownForces = snapshot.forces.filter(
+    (item) => item.subject === performerId,
+  );
+  const ownGroupContacts = snapshot.groupContacts.filter((item) =>
+    item.members.includes(performerId),
+  );
   const ownSimulations = snapshot.simulations.filter((item) =>
     item.kind !== "kinematic" && Object.hasOwn(item.subjects, performerId));
   const ownProps = snapshot.props.filter((item) =>
@@ -44,7 +41,9 @@ export function projectPerformerInput(
   const ownGazes = snapshot.gazes?.filter((item) =>
     item.subject === performerId
     || item.dwells.some((dwell) => dwell.target.kind === "person" && dwell.target.subject === performerId));
-  const keepClearActor = !snapshot.releaseOnly && (timing.humans?.some((action) =>
+  const keepClearActor = !snapshot.releaseOnly && (timing.humans?.some((
+    action,
+  ) =>
     action.parts.some((part) => part.type === "keepClear"
       && (action.row.performer === performerId
         || (part.props.obstacle.type === "entity" && part.props.obstacle.entity === performerId)))) ?? false);
@@ -52,7 +51,9 @@ export function projectPerformerInput(
     selection: snapshot.selection,
     ...(snapshot.releaseOnly ? { releaseOnly: true } : {}),
     row,
-    environment: row.source.type === "placement" ? snapshot.environment : undefined,
+    environment: row.source.type === "placement"
+      ? snapshot.environment
+      : undefined,
     domainActor: snapshot.domainActors?.includes(performerId) ?? false,
     keepClearActor,
     ownActions,
@@ -85,4 +86,22 @@ export namespace projectPerformerInput {
     readonly ownProps: IPerformanceSnapshot["props"];
     readonly ownGazes?: IPerformanceSnapshot["gazes"];
   }
+}
+
+function referencesPerformer(value: unknown, performerId: string): boolean {
+  if (typeof value === "string") return value === performerId;
+  if (value === null || typeof value !== "object") return false;
+  if (Array.isArray(value)) {
+    for (let i = 0; i < value.length; ++i)
+      if (referencesPerformer(value[i], performerId)) return true;
+    return false;
+  }
+  const record = value as Record<string, unknown>;
+  for (const key in record)
+    if (
+      Object.hasOwn(record, key) &&
+      referencesPerformer(record[key], performerId)
+    )
+      return true;
+  return false;
 }

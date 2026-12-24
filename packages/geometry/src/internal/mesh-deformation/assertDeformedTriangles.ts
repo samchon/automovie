@@ -7,6 +7,9 @@ export function assertDeformedTriangles(
   indices: ArrayLike<number>,
   cofactors: readonly (readonly number[])[],
 ): void {
-  for (const { reason } of listDeformedTriangleFaults(source, target, indices, cofactors))
+  for (
+    const { reason } of
+    listDeformedTriangleFaults(source, target, indices, cofactors)
+  )
     throw new Error(reason);
 }

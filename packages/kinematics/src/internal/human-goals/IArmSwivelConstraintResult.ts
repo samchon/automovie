@@ -1,7 +1,7 @@
 import type {
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -16,7 +16,10 @@ export interface IArmSwivelConstraintResult {
     readonly bones: IAutoMovieResolvedBones;
   }[];
   /** World-space elbow bend pole for any subject frame and wrist position using the solved swivel. */
-  readonly poleAt: (owner: Pick<Reader.ISubject, "root" | "bones">, wristPosition: Vector) => Vector | undefined;
+  readonly poleAt: (
+    owner: Pick<Reader.ISubject, "root" | "bones">,
+    wristPosition: Vector,
+  ) => Vector | undefined;
   /** Total LM iterations run (0 on Stage A fast path). */
   readonly lmIterations: number;
 }

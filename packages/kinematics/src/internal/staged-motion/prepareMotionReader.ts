@@ -15,8 +15,6 @@ import { prepareStagedMotion } from "./prepareStagedMotion";
 import { readStagedMotion } from "./readStagedMotion";
 import { stagedFinding } from "./stagedFinding";
 
-type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>;
-
 /**
  * Test a motion, prepare it and give a reader of it.
  *
@@ -26,7 +24,9 @@ type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, I
 export function prepareMotionReader(
   props: AutoMovieKinematicsMotionPlaying.IProps,
 ): IAutoMovieStagingResult<Reader, Reader | null> {
-  const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check({ motion: props.motion });
+  const checked: IAutoMovieStagingResult<IAutoMovieStagedMotion> = AutoMovieKinematicsMotionChecking.check(
+    { motion: props.motion },
+  );
   if (!checked.success) return checked;
   const { bodies } = checked.value;
   const errors: StagedFinding[] = [];
@@ -44,7 +44,16 @@ export function prepareMotionReader(
       }));
 
   const playback: IPlayback = prepareStagedMotion(checked.value, asked);
-  const read = (request: AutoMovieKinematicsMotionPlaying.IRead): IAutoMovieStagedSample =>
-    readStagedMotion(playback, request.second, request.side ?? "right", request.rates ?? false);
+  const read = (
+    request: AutoMovieKinematicsMotionPlaying.IRead,
+  ): IAutoMovieStagedSample =>
+    readStagedMotion(
+      playback,
+      request.second,
+      request.side ?? "right",
+      request.rates ?? false,
+    );
   return answerWith({ read, batch: (requests) => requests.map(read) }, errors);
 }
+
+type Reader = IAutoMovieCompilerReader<AutoMovieKinematicsMotionPlaying.IRead, IAutoMovieStagedSample>;

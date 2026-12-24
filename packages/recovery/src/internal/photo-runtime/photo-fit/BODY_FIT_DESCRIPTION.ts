@@ -1,5 +1,5 @@
-import { PHOTO_MPFB_MODIFIERS } from "../../human-photo/PHOTO_MPFB_MODIFIERS";
 import type { MpfbModifier } from "../../../photo/fit/MpfbModifier";
+import { PHOTO_MPFB_MODIFIERS } from "../../human-photo/PHOTO_MPFB_MODIFIERS";
 import type { IPhotoControl } from "./IPhotoControl";
 import type { IPhotoFit } from "./IPhotoFit";
 import { PHOTO_FIT_VIEWS } from "./PHOTO_FIT_VIEWS";

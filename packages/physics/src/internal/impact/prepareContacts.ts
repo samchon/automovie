@@ -16,7 +16,9 @@ const HELD: number = 1 / 1_099_511_627_776;
 
 /** What a freedom does at its bound: it stops there and gives nothing back. */
 const BOUND: Pick<AutoMoviePhysicsImpact.IResponse, "friction" | "restitution" | "stated"> = {
-  friction: 0, restitution: 0, stated: true,
+  friction: 0,
+  restitution: 0,
+  stated: true,
 };
 
 /**
@@ -49,12 +51,18 @@ export function prepareContacts(
     const response = touch ? touch.source.response : BOUND;
     let greatest: number = 0;
     for (let at: number = 0; at < count; ++at)
-      greatest = Math.max(greatest, whole.inverse[(row + at) * (whole.rows.length + 1)]);
+      greatest =
+        Math.max(greatest, whole.inverse[(row + at) * (whole.rows.length + 1)]);
     if (!response || !(greatest > 0)) continue;
 
     const block: Float64Array = new Float64Array(count * count);
     for (let i: number = 0; i < count; ++i)
-      for (let k: number = 0; k < count; ++k) block[i * count + k] = inverse[(row + i) * free + row + k];
+      for (let k: number = 0; k < count; ++k)
+        block[i * count +
+        k] = inverse[(row +
+        i) * free +
+        row +
+        k];
     const skew: boolean = block.some(
       (value, at) => Math.abs(value - block[(at % count) * count + Math.floor(at / count)]) > STILL * greatest,
     );
@@ -64,8 +72,17 @@ export function prepareContacts(
         `The bodies of touch ${row / 3} answer it on one side and are held to each other on both, so its push does not come back along the same line. It is resolved with the mean of both ways.`,
         "Let both sides answer the touch, or let the join go at this second.",
       ));
-    const slips: boolean = row === struck || (count > 1 && [row + 1, row + 2].some((across) => Math.abs(speeds[across]) > STILL * scales[across]));
-    const contact: IImpactContact = prepareContact(row, block, HELD * greatest, slips ? { ...response, friction: readSliding(response) } : response);
+    const slips: boolean = row === struck ||
+      (count > 1 &&
+      [row + 1, row + 2].some((
+      across,
+    ) => Math.abs(speeds[across]) > STILL * scales[across]));
+    const contact: IImpactContact = prepareContact(
+      row,
+      block,
+      HELD * greatest,
+      slips ? { ...response, friction: readSliding(response) } : response,
+    );
     if (contact.normal > 0) contacts.push(contact);
     else if (speeds[row] < -STILL * scales[row])
       told.push(tellImpact(

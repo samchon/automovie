@@ -29,24 +29,44 @@ export function priceSpan(
   findings: readonly IFinding[],
   time: IAutoMovieMotionInterval,
 ): IAutoMovieStagingResult<number> {
-  const statements: readonly IAutoMovieResolvedStatement[] = [...open.statements].map((number: number) => staging.statements[number]!);
+  const statements: readonly IAutoMovieResolvedStatement[] = [...open.statements].map(
+    (number: number) => staging.statements[number]!,
+  );
   let freedoms: number = 0;
   let links: number = 0;
-  let rows: number = statements.reduce((sum: number, one: IAutoMovieResolvedStatement): number => sum + statementRows(one), 0);
+  let rows: number = statements.reduce(
+    (sum: number, one: IAutoMovieResolvedStatement): number => sum + statementRows(one),
+    0,
+  );
   rows += findings.filter(({ statement }): boolean => statement < 0).length;
   for (const { body, root, coordinates } of unknowns) {
     const { rig } = staging.bodies[body]!;
     freedoms += (root ? 6 : 0) + coordinates.length;
-    links += (root ? 1 : 0) + new Set(Array.from(coordinates, (one: number): number => rig.coordinates[one]!.link)).size;
-    rows += rig.couplings.filter((coupling): boolean => couplingCoordinates(rig, coupling).some((one: number): boolean => coordinates.includes(one))).length;
+    links +=
+      (root ? 1 : 0) + new Set(Array.from(coordinates, (
+      one: number,
+    ): number => rig.coordinates[one]!.link)).size;
+    rows +=
+      rig.couplings.filter((coupling): boolean => couplingCoordinates(rig, coupling).some((
+      one: number,
+    ): boolean => coordinates.includes(one))).length;
   }
   const near: boolean = unknowns.every(({ body }): boolean =>
     staging.statements.some((one: IAutoMovieResolvedStatement): boolean => {
-      const interval: IAutoMovieMotionInterval | null = one.statement.type === "base" && one.bodies[0] === body ? statementInterval(one, schedule) : null;
+      const interval: IAutoMovieMotionInterval | null = one.statement.type === "base" && one.bodies[0] === body
+        ? statementInterval(one, schedule)
+        : null;
       return interval !== null && meetsTime(interval, time);
     }),
   );
   const ranks: number = new Set(statements.map(({ rank }) => rank)).size;
-  const round = AutoMovieKinematicsPosePrice.price({ freedoms, rows, ranks, links });
-  return round.success ? { success: true, value: round.value * (near ? ROUNDS.near : ROUNDS.far) } : round;
+  const round = AutoMovieKinematicsPosePrice.price({
+    freedoms,
+    rows,
+    ranks,
+    links,
+  });
+  return round.success
+    ? { success: true, value: round.value * (near ? ROUNDS.near : ROUNDS.far) }
+    : round;
 }

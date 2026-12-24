@@ -1,6 +1,3 @@
-/** Buffer threshold in UTF-16 code units before flushing a streamed JSON chunk. */
-const FLUSH_CHARS: number = 65_536;
-
 /**
  * Encode a JSON-serializable value into UTF-8 bytes without assembling one
  * monolithic JavaScript string, so records whose text exceeds V8's string
@@ -90,3 +87,6 @@ export function encodeCaptureRecordJson(value: unknown): Uint8Array {
   }
   return output;
 }
+
+/** Buffer threshold in UTF-16 code units before flushing a streamed JSON chunk. */
+const FLUSH_CHARS: number = 65_536;

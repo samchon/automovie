@@ -26,23 +26,32 @@ export function prepareGroupMember(
   const motion: IGroupTrack["groupMotion"] = track.groupMotion;
   if (!motion || !(motion.speed >= 0 && motion.spin >= 0)) return null;
   // A performer shared with a marker group cannot use its marker as a body.
-  if (!marker && rig.human && !rig.profile && !rig.segments && !rig.geometry) return null;
+  if (!marker && rig.human && !rig.profile && !rig.segments && !rig.geometry)
+    return null;
   const entry: IGroupMember["entry"] = track.sample({ filmSecond: start });
   const { bones, root } = entry.subject;
   if (!bones || !entry.shapes.length) return null;
   if (marker && (entry.shapes.length !== 1 || entry.shapes[0]!.partId !== marker.bone ||
       entry.shapes[0]!.geometry.kind !== "sphere" || entry.shapes[0]!.geometry.radius !== marker.radius))
     return null;
-  const world: ReturnType<typeof Rigid.prepareCompose> = Rigid.prepareCompose(root);
+  const world: ReturnType<typeof Rigid.prepareCompose> = Rigid.prepareCompose(
+    root,
+  );
   const solids: IGroupMember["solids"][number][] = [];
   const carriers: Map<string, Bone> = new Map();
   for (const bone of rig.parents.keys()) carriers.set(bone, bone);
   for (const [i, shape] of entry.shapes.entries()) {
-    const bone: Bone | undefined = shape.partId === null ? undefined : carriers.get(shape.partId);
-    const joint: IAutoMovieResolvedBone | undefined = bone && bones[Index[bone]];
+    const bone: Bone | undefined = shape.partId === null
+      ? undefined
+      : carriers.get(shape.partId);
+    const joint: IAutoMovieResolvedBone | undefined = bone &&
+      bones[Index[bone]];
     const physical: IAutoMoviePhysicalShape | null = readPhysicalShape(shape);
     if (!bone || !joint || !physical || shape.entryId !== track.id) return null;
-    const origin: Vector = world({ position: joint.worldPosition, rotation: joint.worldRotation }).position;
+    const origin: Vector = world({
+      position: joint.worldPosition,
+      rotation: joint.worldRotation,
+    }).position;
     const { min, max } = shape.bounds;
     const radius: number = Math.hypot(
       Math.max(Math.abs(min.x - origin.x), Math.abs(max.x - origin.x)),
@@ -74,7 +83,10 @@ export function prepareGroupMember(
   // hpp-core bc815168 src/continuous-validation/solid-solid-collision.cc:215-247,
   // tests/test-continuous-validation.cc:134-153. Each ancestor turns the
   // remaining chain plus the local reach, in metres per radian.
-  function rates(bone: Bone, radius: number): ReturnType<IGroupMember["rates"]> {
+  function rates(
+    bone: Bone,
+    radius: number,
+  ): ReturnType<IGroupMember["rates"]> {
     if (!motion || !bones) return null;
     let speed: number = motion.speed;
     let spin: number = motion.spin;
@@ -97,6 +109,8 @@ export function prepareGroupMember(
       }
       current = parent;
     }
-    return Number.isFinite(speed) && Number.isFinite(spin) ? { speed, spin } : null;
+    return Number.isFinite(speed) && Number.isFinite(spin)
+      ? { speed, spin }
+      : null;
   }
 }

@@ -13,9 +13,6 @@ import { touching } from "../contact-surfaces/touching";
 import { DIVE_MASK_REFERENCE } from "./DIVE_MASK_REFERENCE";
 import { DIVE_MASK_UNITS } from "./DIVE_MASK_UNITS";
 
-type Dimension = AutoMovieArchetypeDiveMask.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
 /**
  * A diving mask over the eyes and nose, its lens on the origin: a hollow skirt
  * behind the lens and a strap from one side of it round the head to the other.
@@ -175,3 +172,6 @@ export function createDiveMaskArchetype(
     physics: { mass: { dimension: "mass" }, material: "rubber" },
   };
 }
+type Dimension = AutoMovieArchetypeDiveMask.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;

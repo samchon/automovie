@@ -7,46 +7,6 @@ import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
 import { readCollisionRoundingBound } from "./readCollisionRoundingBound";
 
-interface IRigidInterpKinematics {
-  /** Largest distance of a point from its snapshot at either end, in metres. */
-  readonly residual: number;
-  readonly c0x: number;
-  readonly c0y: number;
-  readonly c0z: number;
-  readonly vx: number;
-  readonly vy: number;
-  readonly vz: number;
-  readonly lcx: number;
-  readonly lcy: number;
-  readonly lcz: number;
-  readonly sx: number;
-  readonly sy: number;
-  readonly sz: number;
-  readonly hx: number;
-  readonly hy: number;
-  readonly hz: number;
-  readonly radius: number;
-  readonly omega: number;
-  readonly axisX: number;
-  readonly axisY: number;
-  readonly axisZ: number;
-  readonly wx: number;
-  readonly wy: number;
-  readonly wz: number;
-  /** Orthonormal 3x3 column basis of `world0` (9 floats, column-major). */
-  readonly u0: readonly [
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-    number,
-  ];
-}
-
 /**
  * Prove that two rigid closed surface snapshots cannot cross on `[t0, t1]`
  * (whose endpoints are already known clear) using iterative directional
@@ -262,6 +222,46 @@ export function isRigidPairSeparatedOverSpan(
   }
 
   return false;
+}
+
+interface IRigidInterpKinematics {
+  /** Largest distance of a point from its snapshot at either end, in metres. */
+  readonly residual: number;
+  readonly c0x: number;
+  readonly c0y: number;
+  readonly c0z: number;
+  readonly vx: number;
+  readonly vy: number;
+  readonly vz: number;
+  readonly lcx: number;
+  readonly lcy: number;
+  readonly lcz: number;
+  readonly sx: number;
+  readonly sy: number;
+  readonly sz: number;
+  readonly hx: number;
+  readonly hy: number;
+  readonly hz: number;
+  readonly radius: number;
+  readonly omega: number;
+  readonly axisX: number;
+  readonly axisY: number;
+  readonly axisZ: number;
+  readonly wx: number;
+  readonly wy: number;
+  readonly wz: number;
+  /** Orthonormal 3x3 column basis of `world0` (9 floats, column-major). */
+  readonly u0: readonly [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ];
 }
 
 /**
@@ -659,9 +659,15 @@ function hasInvariantRelativePlacement(
   tolerance: number,
 ): boolean {
   const inv: THREE.Matrix4 = new THREE.Matrix4().copy(worldA0).invert();
-  const rel0: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, worldB0);
+  const rel0: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+    inv,
+    worldB0,
+  );
   inv.copy(worldA1).invert();
-  const rel1: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(inv, worldB1);
+  const rel1: THREE.Matrix4 = new THREE.Matrix4().multiplyMatrices(
+    inv,
+    worldB1,
+  );
   return (
     measureAffineDisplacement(boundsB, rel0.elements, rel1.elements) <=
     tolerance

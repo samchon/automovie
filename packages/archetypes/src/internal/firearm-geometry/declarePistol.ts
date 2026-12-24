@@ -16,12 +16,6 @@ import { declareOpenBarrel } from "./declareOpenBarrel";
 import { declarePistolSlide } from "./declarePistolSlide";
 import { placeAlongGun } from "./placeAlongGun";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * A self-loading pistol: the slide over the grip, as long as the pistol and
  * reaching behind the backstrap, with both sights on its top. The barrel lies
@@ -237,3 +231,9 @@ export function declarePistol(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

@@ -13,17 +13,35 @@ import { readMemberPatterns } from "./readMemberPatterns.ts";
  */
 export function readWorkspaceMembers(root: string): IWorkspaceMember[] {
   const members: IWorkspaceMember[] = [];
-  for (const pattern of readMemberPatterns(fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8"))) {
+  for (
+    const pattern of
+    readMemberPatterns(
+      fs.readFileSync(path.join(root, "pnpm-workspace.yaml"), "utf8"),
+    )
+  ) {
     const parent: string = pattern.slice(0, -"/*".length);
     const folders: string[] = pattern.endsWith("/*")
-      ? fs.readdirSync(path.join(root, parent)).map((name: string): string => `${parent}/${name}`)
+      ? fs.readdirSync(path.join(root, parent)).map(
+          (name: string): string => `${parent}/${name}`,
+        )
       : [pattern];
     for (const folder of folders) {
       const file: string = path.join(root, folder, "package.json");
       if (!fs.existsSync(file)) continue;
-      const manifest: { name: string; private?: boolean } = JSON.parse(fs.readFileSync(file, "utf8"));
-      members.push({ name: manifest.name, folder, pattern, private: manifest.private === true });
+      const manifest: { name: string; private?: boolean } = JSON.parse(
+        fs.readFileSync(file, "utf8"),
+      );
+      members.push({
+        name: manifest.name,
+        folder,
+        pattern,
+        private: manifest.private === true,
+      });
     }
   }
-  return members.sort((a: IWorkspaceMember, b: IWorkspaceMember): number => (a.folder < b.folder ? -1 : 1));
+  return members.sort(
+    (a: IWorkspaceMember, b: IWorkspaceMember): number => (a.folder < b.folder
+      ? -1
+      : 1),
+  );
 }

@@ -25,11 +25,19 @@ type Limit = IAutoMovieModelLimit<Dimension>;
 type Row = IAutoMovieModelConstraint<Dimension>;
 
 const length: Limit = {
-  minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  required: true,
   source: "Measure this implement in metres.",
 };
 const mass: Limit = {
-  minimum: 0, maximum: null, open: "minimum", unit: "kg", required: true,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "kg",
+  required: true,
   source: "Weigh the complete implement.",
 };
 
@@ -144,11 +152,18 @@ export function drawLongImplement(
   const swept: Partial<Record<Dimension, Limit>> = {
     ...ground,
     length: { ...length, minimum: "headHeight" },
-    upperGripHeight: { ...length, minimum: "lowerGripHeight", maximum: "length", open: "both" },
+    upperGripHeight: {
+      ...length,
+      minimum: "lowerGripHeight",
+      maximum: "length",
+      open: "both",
+    },
     lowerGripHeight: { ...length, minimum: "headHeight" },
   };
   const bristle: Limit = {
-    ...length, maximum: "headHeight", open: "both",
+    ...length,
+    maximum: "headHeight",
+    open: "both",
     source: "The bristles stand in a block.",
   };
   const rods = figuresLeft(LONG_IMPLEMENT_DRAW_MODELS.fishingRod!, params);
@@ -160,11 +175,13 @@ export function drawLongImplement(
       limits: params.bristle === undefined ? swept : { ...swept, bristle },
     },
     mop: { limits: swept },
-    shovel: { limits: {
-      ...ground,
-      shaftDiameter: { ...length, maximum: "gripHeight", open: "both" },
-      crossbar: length,
-    } },
+    shovel: {
+      limits: {
+        ...ground,
+        shaftDiameter: { ...length, maximum: "gripHeight", open: "both" },
+        crossbar: length,
+      },
+    },
     fishingRod: {
       limits: {
         shaftDiameter: length,
@@ -180,7 +197,11 @@ export function drawLongImplement(
       limits: {
         ...forestAxe.limits,
         pollInset: {
-          required: true, minimum: 0, maximum: "headLength", open: "maximum", unit: "m",
+          required: true,
+          minimum: 0,
+          maximum: "headLength",
+          open: "maximum",
+          unit: "m",
           source: "Measure from the poll to the back of the hickory handle.",
         },
       },
@@ -199,8 +220,16 @@ export function drawLongImplement(
         mass,
         thickness: length,
         spurRise: length,
-        spurLength: { ...length, maximum: "spurSetback", source: "The spur ends on the shaft." },
-        spurWidth: { ...length, maximum: "width", source: "The spur stands on the shaft." },
+        spurLength: {
+          ...length,
+          maximum: "spurSetback",
+          source: "The spur ends on the shaft.",
+        },
+        spurWidth: {
+          ...length,
+          maximum: "width",
+          source: "The spur stands on the shaft.",
+        },
       },
     },
   };

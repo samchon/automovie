@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PLYO_BOX_UNITS } from "../../internal/training-apparatus/PLYO_BOX_UNITS";
 import { createPlyoBoxArchetype } from "../../internal/training-apparatus/createPlyoBoxArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the plyo box archetype from its recipe. */
 export namespace AutoMovieArchetypePlyoBox {

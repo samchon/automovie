@@ -13,11 +13,6 @@ import { sum } from "../authored-measures/sum";
 import type { MachineSeatAffordance } from "./MachineSeatAffordance";
 import type { MachineSeatDimension } from "./MachineSeatDimension";
 
-type Affordance = MachineSeatAffordance;
-type Dimension = MachineSeatDimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * The seat of a machine whose user faces `+Z`, its front edge over the origin
  * line, on a post from the beams on the floor.
@@ -42,17 +37,29 @@ export function declareMachineSeat(form: {
   const half = scaled(0.5, tube);
   const under = difference(q("seatHeight"), q("seatThickness"));
   const middle = scaled(-0.5, q("seatDepth"));
-  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({ part: null, offset: { x, y, z } });
+  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x, y, z },
+  });
   const beam = (
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
-    id, color: STEEL, shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
+    id,
+    color: STEEL,
+    shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
   });
-  const pad: Node<IAutoMovieModelAnchor> = { part: "back-pad", align: { z: "min" } };
+  const pad: Node<IAutoMovieModelAnchor> = {
+    part: "back-pad",
+    align: { z: "min" },
+  };
   /** Straight down from the back to the middle of the beams on the floor. */
   const rear: Node<IAutoMovieModelAnchor> = {
     part: null,
-    cast: { from: pad, toward: { x: 0, y: -1, z: 0 }, stop: { plane: { part: null, offset: { y: half } } } },
+    cast: {
+      from: pad,
+      toward: { x: 0, y: -1, z: 0 },
+      stop: { plane: { part: null, offset: { y: half } } },
+    },
   };
   const sides = form.holds
     ? ([{ name: "left", side: 1, hold: "leftHold" }, { name: "right", side: -1, hold: "rightHold" }] as const)
@@ -143,3 +150,8 @@ export function declareMachineSeat(form: {
     ],
   };
 }
+type Affordance = MachineSeatAffordance;
+type Dimension = MachineSeatDimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

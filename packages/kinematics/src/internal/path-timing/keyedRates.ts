@@ -13,18 +13,38 @@ import type { IKeyedKnot } from "./IKeyedKnot";
  */
 export function keyedRates(knots: readonly IKeyedKnot[]): readonly number[] {
   const last: number = knots.length - 1;
-  const seconds: readonly number[] = knots.slice(1).map(({ second }: IKeyedKnot, piece: number): number => second - knots[piece].second);
-  const slopes: readonly number[] = knots.slice(1).map(({ at }: IKeyedKnot, piece: number): number => (at - knots[piece].at) / seconds[piece]);
-  const rates: number[] = knots.map(({ rate }: IKeyedKnot): number => rate ?? 0);
+  const seconds: readonly number[] = knots.slice(1).map(
+    ({ second }: IKeyedKnot, piece: number): number => second - knots[piece].second,
+  );
+  const slopes: readonly number[] = knots.slice(1).map(
+    ({ at }: IKeyedKnot, piece: number): number => (at - knots[piece].at) / seconds[piece],
+  );
+  const rates: number[] = knots.map(
+    ({ rate }: IKeyedKnot): number => rate ?? 0,
+  );
   const closeness: number = DURATION_CLOSENESS * Math.max(...slopes);
   for (let change: number = Infinity; change > closeness; ) {
     change = 0;
     for (let at: number = 1; at < last; ++at) {
       if (knots[at].rate !== null) continue;
-      const [before, after]: readonly [number, number] = [seconds[at - 1], seconds[at]];
+      const [before, after]: readonly [number, number] = [
+        seconds[at - 1],
+        seconds[at],
+      ];
       const best: number =
-        ((3 * slopes[at - 1] - rates[at - 1]) / before + (3 * slopes[at] - rates[at + 1]) / after) / (2 / before + 2 / after);
-      const rate: number = Math.min(GREATEST_RATE * Math.min(slopes[at - 1], slopes[at]), Math.max(0, best));
+        ((3 * slopes[at -
+          1] -
+          rates[at -
+          1]) / before +
+          (3 * slopes[at] -
+          rates[at +
+          1]) / after) /
+          (2 / before +
+          2 / after);
+      const rate: number = Math.min(
+        GREATEST_RATE * Math.min(slopes[at - 1], slopes[at]),
+        Math.max(0, best),
+      );
       change = Math.max(change, Math.abs(rate - rates[at]));
       rates[at] = rate;
     }

@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionMovementFootfalls,
   IAutoMovieMotionMovementGait,
   IAutoMovieMotionMovementLegged,
-  IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionMovementLeggedAct,
+  IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionMovementSurface,
 } from "@automovie/interface";
 
@@ -21,7 +21,15 @@ export namespace AutoMovieMotionLegged {
   ): IAutoMovieMotionMovementLeggedAct {
     const { model, table, ground, trajectory, start, entry, hold, exit, attention, breath, twitches } = props;
     return {
-      type: "leggedAct", model, table, ground, start, entry, hold, exit, program,
+      type: "leggedAct",
+      model,
+      table,
+      ground,
+      start,
+      entry,
+      hold,
+      exit,
+      program,
       ...(trajectory === undefined ? {} : { trajectory }),
       ...(attention === undefined ? {} : { attention }),
       ...(breath === undefined ? {} : { breath }),
@@ -35,12 +43,18 @@ export namespace AutoMovieMotionLegged {
     keys: Extract<IAutoMovieMotionMovementLeggedAct.IProgram, { type: "keyed" }>["keys"],
     gather?: Omit<IAutoMovieMotionLegged.IPoseKey, "time">,
   ): IAutoMovieMotionMovementLeggedAct {
-    return act(props, { type: "keyed", keys, ...(gather === undefined ? {} : { gather }) });
+    return act(props, {
+      type: "keyed",
+      keys,
+      ...(gather === undefined ? {} : { gather }),
+    });
   }
 
   /** Standalone timing uses measured dimensions and an authored path. */
-  export interface IPlan<Gait extends string, Effector extends string>
-    extends Omit<IAutoMovieMotionLegged.IProps<Gait, Effector, string>, "trajectory"> {
+  export interface IPlan<
+    Gait extends string,
+    Effector extends string,
+  > extends Omit<IAutoMovieMotionLegged.IProps<Gait, Effector, string>, "trajectory"> {
     trajectory: IAutoMovieMotionMovementLegged["trajectory"];
   }
 
@@ -61,7 +75,10 @@ export namespace AutoMovieMotionLegged {
       Pick<IAutoMovieMotionMovementLeggedPose, "model" | "ground" | "trajectory"> {}
 
   /** A movement and the footprints it presses into its ground. */
-  export interface IImprint extends Omit<IAutoMovieMotionImprint, "type" | "contacts"> {
+  export interface IImprint extends Omit<
+    IAutoMovieMotionImprint,
+    "type" | "contacts"
+  > {
     /** The movement whose feet press. */
     source: IAutoMovieMotionMovementLegged;
 

@@ -16,16 +16,9 @@ export function prepareStationHermiteWeights(
   const scale: number = 1 / powBinary64(H, order);
   if (!quintic)
     return (u: number): number[] => {
-      const [h00, h10, h01, h11] = cubicHermiteBasis(u, order);
-      return [
-        h00 * scale,
-        h10 * H * scale,
-        0,
-        0,
-        h11 * H * scale,
-        h01 * scale,
-      ];
-    };
+    const [h00, h10, h01, h11] = cubicHermiteBasis(u, order);
+    return [h00 * scale, h10 * H * scale, 0, 0, h11 * H * scale, h01 * scale];
+  };
   return (u: number): number[] => {
     // Realized construction skins are pinned to the bits of these powers.
     const q: number[] = quinticHermiteBasis(

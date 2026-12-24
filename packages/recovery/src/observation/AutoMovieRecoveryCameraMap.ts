@@ -164,8 +164,8 @@ import {
 import {
   validateRecoveryMapMetricScaleSet,
 } from "../internal/camera-sparse-fit/validateRecoveryMapMetricScaleSet";
-import { readRecoverySolverRefusal } from "../internal/operation-results/readRecoverySolverRefusal";
 import { refineRecoveryLimitedState } from "../internal/least-squares/refineRecoveryLimitedState";
+import { readRecoverySolverRefusal } from "../internal/operation-results/readRecoverySolverRefusal";
 
 /** Estimates and refines calibrated camera maps. */
 export namespace AutoMovieRecoveryCameraMap {
@@ -394,7 +394,9 @@ export namespace AutoMovieRecoveryCameraMap {
    *
    * Ask it before a run to know whether a scene fits into memory.
    */
-  export function estimateMapStorage(size: IRecoveryMapSize): IRecoveryMapStorage {
+  export function estimateMapStorage(
+    size: IRecoveryMapSize,
+  ): IRecoveryMapStorage {
     return estimateRecoveryMapStorage(size);
   }
 
@@ -827,7 +829,12 @@ export namespace AutoMovieRecoveryCameraMap {
     maxIterations: number,
     checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
   ): IAutoMovieResult<IAutoMovieRecoveryLimitedFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
-    return refineRecoveryLimitedState(problem, indifference, maxIterations, checkpoint);
+    return refineRecoveryLimitedState(
+      problem,
+      indifference,
+      maxIterations,
+      checkpoint,
+    );
   }
 
 }

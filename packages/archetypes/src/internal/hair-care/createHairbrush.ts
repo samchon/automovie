@@ -18,10 +18,6 @@ type Dimension = AutoMovieArchetypeHairCare.Dimension;
 type Affordance = AutoMovieArchetypeHairCare.Affordance;
 /** Bristles of each column of a paddle whose author counts none, an oval field. */
 const FIELD: readonly number[] = [5, 7, 9, 9, 9, 7, 5];
-/** Rings of a round brush whose author counts none, and the bristles of each. */
-const RINGS: number = 8;
-const ROUND: number = 12;
-
 /**
  * A hairbrush lying along `+Z` from the butt of its handle: a paddle on its
  * flat back with its bristles up, or a round brush on its butt and bristles.
@@ -151,3 +147,7 @@ export function createHairbrush(
     },
   };
 }
+/** Rings of a round brush whose author counts none, and the bristles of each. */
+const RINGS: number = 8;
+
+const ROUND: number = 12;

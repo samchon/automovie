@@ -12,17 +12,6 @@ import { STREET_FIXTURE_BANDS } from "./STREET_FIXTURE_BANDS";
 import { STREET_FIXTURE_MODELS } from "./STREET_FIXTURE_MODELS";
 import { STREET_FIXTURE_UNITS } from "./STREET_FIXTURE_UNITS";
 
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
-type Row = IAutoMovieModelConstraint<Dimension>;
-
-/** The authored wall of a cone whose author states none, metres. */
-const CONE_WALL: number = 0.004;
-
-/** An optional measure of the author's, which nothing replaces when absent. */
-const optional = (unit: "m" | "degrees", source: string): IAutoMovieModelLimit<Dimension> => ({
-  unit, minimum: 0, maximum: null, open: "minimum", source,
-});
-
 /** Draw one kind of street fixture with the read model it selects from. */
 export function drawStreetFixture(
   params: AutoMovieArchetypeStreetFixture.IParams,
@@ -33,7 +22,11 @@ export function drawStreetFixture(
   const value: AutoMovieArchetypeStreetFixture.Model | undefined = params.model;
   const { trafficCone, bollard, signPost } = STREET_FIXTURE_MODELS;
   const sizes = (kind: AutoMovieArchetypeStreetFixture.Kind) =>
-    statedOrPublished<Dimension>(STREET_FIXTURE_BANDS[kind], STREET_FIXTURE_UNITS, params);
+    statedOrPublished<Dimension>(
+      STREET_FIXTURE_BANDS[kind],
+      STREET_FIXTURE_UNITS,
+      params,
+    );
   const post = sizes("bollard");
   const hydrant = sizes("hydrant");
   const lamp = sizes("lampPost");
@@ -154,9 +147,29 @@ export function drawStreetFixture(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+
+type Row = IAutoMovieModelConstraint<Dimension>;
+
+/** The authored wall of a cone whose author states none, metres. */
+const CONE_WALL: number = 0.004;
+
+/** An optional measure of the author's, which nothing replaces when absent. */
+const optional = (
+  unit: "m" | "degrees",
+  source: string,
+): IAutoMovieModelLimit<Dimension> => ({
+  unit,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  source,
+});
 
 /** The lowest edge of the author's collars lies on the cone, over its plate. */
-function coneRows(params: AutoMovieArchetypeStreetFixture.IParams): readonly Row[] {
+function coneRows(
+  params: AutoMovieArchetypeStreetFixture.IParams,
+): readonly Row[] {
   const last = params.collars?.at(-1);
   return last === undefined
     ? []

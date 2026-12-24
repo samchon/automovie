@@ -51,13 +51,22 @@ export function standHumanHair(
   const { centre, height }: typeof cranium = cranium;
   const { normals }: IHumanHairRoots = roots;
   const starts: Float64Array = new Float64Array(3 * count);
-  for (let i: number = 0; i < starts.length; ++i) starts[i] = roots.positions[i]! - centre[i % 3]!;
+  for (let i: number = 0; i < starts.length; ++i)
+    starts[i] = roots.positions[i]! - centre[i %
+    3]!;
   // The source writes its crown for a vertex 0.1 m over the centre.
   const crown = (y: number, from: number, over: number): number =>
     Math.min(1, Math.max(0, (0.1 * y / height - from) / over));
 
-  const size: number = Math.min(count >> 5, Math.round(LOCKS * (LENGTH / length) ** 2));
-  const leaders: readonly number[] = spreadHumanHairLocks(starts, size, Math.min(count, 8 * size));
+  const size: number = Math.min(
+    count >> 5,
+    Math.round(LOCKS * (LENGTH / length) ** 2),
+  );
+  const leaders: readonly number[] = spreadHumanHairLocks(
+    starts,
+    size,
+    Math.min(count, 8 * size),
+  );
   const random: IHumanHairRandom = createHumanHairRandom(202602);
   const tuftTilts: Float64Array = Float64Array.from({ length: 12 * size }, (): number =>
     0.18 * drawHumanHairNormal(random));
@@ -83,7 +92,10 @@ export function standHumanHair(
     const tuft: number = 4 * lock + Math.floor(4 * random.next());
     tufts[i] = tuft;
     ++members[tuft]!;
-    for (let axis: number = 0; axis < 3; ++axis) middles[3 * tuft + axis]! += starts[3 * i + axis]!;
+    for (let axis: number = 0; axis < 3; ++axis)
+      middles[3 * tuft +
+      axis]! += starts[3 * i +
+      axis]!;
   }
 
   const positions: Float64Array = new Float64Array(3 * points * count);
@@ -101,7 +113,11 @@ export function standHumanHair(
     const nz: number = normals[3 * i + 2]!;
     const top: number = crown(y, 0.022, 0.070);
 
-    const [tx, ty, tz]: AutoMovieVector3Tuple = turnHumanHairWhorl([x, y, z], [nx, ny, nz], height);
+    const [tx, ty, tz]: AutoMovieVector3Tuple = turnHumanHairWhorl(
+      [x, y, z],
+      [nx, ny, nz],
+      height,
+    );
     const rise: number = 0.45 + 0.55 * top;
     // Down and back at the sides, forward over the crown.
     const ahead: number = LAY * (top * CREW[0] - (1 - top) * 0.15);
@@ -110,19 +126,25 @@ export function standHumanHair(
     let dy: number = rise * ny + above + ty + 0.45 * tuftTilts[3 * tuft + 1]!;
     let dz: number = rise * nz + tz + 0.45 * tuftTilts[3 * tuft + 2]!;
     const norm: number = Math.max(1e-6, Math.hypot(dx, dy, dz));
-    const span: number = length * tuftSpans[tuft]! * rangeHumanHair(own, 0.75, 1.20) / 1.20 / norm;
+    const span: number = length * tuftSpans[tuft]! * rangeHumanHair(own, 0.75, 1.20) /
+      1.20 /
+      norm;
     dx *= span;
     dy *= span;
     dz *= span;
     const loose: boolean = own.next() < 0.045;
-    const gather: number = (loose ? 0.12 / 0.68 : 1) * 0.48 * ease(0.005, 0.022, Math.hypot(dx, dy, dz));
+    const gather: number = (loose ? 0.12 / 0.68 : 1) *
+      0.48 *
+      ease(0.005, 0.022, Math.hypot(dx, dy, dz));
     const mx: number = middles[3 * tuft]! / members[tuft]! - x;
     const my: number = middles[3 * tuft + 1]! / members[tuft]! - y;
     const mz: number = middles[3 * tuft + 2]! / members[tuft]! - z;
     tones[i] = 0.72 + 0.56 * own.next();
     // Fewer hairs than the scalp's are as much wider, which keeps the cover.
     // A hair at the line has two thirds of the width of one farther in.
-    const radius: number = rangeHumanHair(own, 34e-6, 46e-6) * scalp / count * (0.67 + 0.33 * ease(0, 0.01, roots.edges[i]!));
+    const radius: number = rangeHumanHair(own, 34e-6, 46e-6) * scalp / count *
+      (0.67 +
+      0.33 * ease(0, 0.01, roots.edges[i]!));
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
       const at: number = 3 * (points * i + k);
@@ -131,7 +153,9 @@ export function standHumanHair(
       positions[at + 1] = y + t * dy + pull * my;
       positions[at + 2] = z + t * dz + pull * mz;
       if (k > 0) shell.clear(positions, at, 0.0022 * Math.min(1, 3 * t));
-      for (let axis: number = 0; axis < 3; ++axis) positions[at + axis]! += centre[axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        positions[at +
+        axis]! += centre[axis]!;
       radii[points * i + k] = radius * (1 - 0.16 * t - 0.76 * t * t * t * t);
     }
   }
@@ -148,4 +172,7 @@ const LENGTH: number = 0.053;
 const LAY: number = 0.65;
 
 /** Comb of the crew cut, forward and up, of unit length. */
-const CREW: readonly [number, number] = [1 / Math.hypot(1, 0.4), 0.4 / Math.hypot(1, 0.4)];
+const CREW: readonly [number, number] = [
+  1 / Math.hypot(1, 0.4),
+  0.4 / Math.hypot(1, 0.4),
+];

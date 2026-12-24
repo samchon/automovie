@@ -1,11 +1,11 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import type {
   IAutoMovieInstanceSetPlacement,
   IAutoMovieInstanceSlot,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import { prepareLocalInstancePoint } from "./prepareLocalInstancePoint";
 import { prepareSeededInstanceRotation } from "./prepareSeededInstanceRotation";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";

@@ -37,7 +37,9 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @param props The hold before release and the landing recovery duration.
    * @returns The drop declaration.
    */
-  export function dropFromBranch({ holdSeconds, recover }: IBranchDrop): IAutoMovieMotionHumanPlay {
+  export function dropFromBranch(
+    { holdSeconds, recover }: IBranchDrop,
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "dropFromBranch",
       law: {
@@ -45,8 +47,19 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
         timing: { type: "input" },
         base: Base.entered({ require: { base: "hanging" } }),
         parts: [
-          { type: "input", name: "fall", operation: "flightFall", over: ["base"], as: "air" },
-          { type: "input", name: "land", operation: "flightLand", over: ["base", "air"] },
+          {
+            type: "input",
+            name: "fall",
+            operation: "flightFall",
+            over: ["base"],
+            as: "air",
+          },
+          {
+            type: "input",
+            name: "land",
+            operation: "flightLand",
+            over: ["base", "air"],
+          },
         ],
         policy: { family: "dropFromBranch", decisive: "release" },
       },
@@ -56,7 +69,10 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
             { name: "hold", length: holdSeconds, fixed: true, event: false },
             {
               name: "release",
-              length: { type: "operation", operation: { type: "input", name: "fall" } },
+              length: {
+                type: "operation",
+                operation: { type: "input", name: "fall" },
+              },
               fixed: true,
             },
             { name: "land", length: recover, fixed: true },
@@ -127,7 +143,9 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @param props The fixed ladder, the landing, the rungs and the seconds.
    * @returns The climb declaration with its `move<n>` arrivals.
    */
-  export function climbLadderAccess({ seconds, ...route }: ILadderAccess): IAutoMovieMotionHumanPlay {
+  export function climbLadderAccess(
+    { seconds, ...route }: ILadderAccess,
+  ): IAutoMovieMotionHumanPlay {
     return course("climbLadderAccess", { type: "ladder", ...route }, seconds);
   }
 
@@ -137,12 +155,10 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @param props The ladder, the rungs, the grips and the seconds.
    * @returns The climb declaration, which ends on the ladder or the floor.
    */
-  export function climbLadder({ seconds, ...route }: ILadderClimb): IAutoMovieMotionHumanPlay {
-    return course(
-      "climbLadder",
-      { type: "ladder", ...route },
-      seconds,
-    );
+  export function climbLadder(
+    { seconds, ...route }: ILadderClimb,
+  ): IAutoMovieMotionHumanPlay {
+    return course("climbLadder", { type: "ladder", ...route }, seconds);
   }
 
   /**
@@ -153,7 +169,9 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
    * @param props The tree, the destination and the seconds.
    * @returns The climb declaration, which ends on both feet.
    */
-  export function climbTree({ tree, to, seconds }: ITreeClimb): IAutoMovieMotionHumanPlay {
+  export function climbTree(
+    { tree, to, seconds }: ITreeClimb,
+  ): IAutoMovieMotionHumanPlay {
     return course("climbTree", { type: "branches", tree, to }, seconds);
   }
 
@@ -173,7 +191,9 @@ export namespace AutoMovieMotionHumanLadderTreeClimb {
       },
       binding: {
         timing: {
-          phases: [{ name: "climb", length: seconds, fixed: true, event: false }],
+          phases: [
+            { name: "climb", length: seconds, fixed: true, event: false },
+          ],
         },
         operands: {
           climb: Base.climb({ route, start: "start", end: "end" }),

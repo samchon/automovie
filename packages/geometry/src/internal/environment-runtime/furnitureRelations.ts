@@ -1,6 +1,10 @@
 import type {
-  IAutoMovieEnvironmentFurnishing, IAutoMovieEnvironmentPiece, IAutoMovieEnvironmentPieceRow, IAutoMovieEnvironmentRelation,
+  IAutoMovieEnvironmentFurnishing,
+  IAutoMovieEnvironmentPiece,
+  IAutoMovieEnvironmentPieceRow,
+  IAutoMovieEnvironmentRelation,
 } from "@automovie/interface";
+
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 
@@ -24,7 +28,8 @@ export function furnitureRelations(
   const rows: IAutoMovieEnvironmentPieceRow[] = [];
   const known = new Set((body.pieces ?? []).map(({ id }) => id));
   if (body.room.type === "size") for (const axis of ["width", "depth"] as const)
-    if (body.room[axis] <= 0) fail(["room", axis], "A room needs positive " + axis);
+    if (body.room[axis] <= 0)
+      fail(["room", axis], "A room needs positive " + axis);
   const seen = new Set<string>();
   for (const piece of body.pieces ?? []) {
     const { id } = piece;
@@ -34,10 +39,13 @@ export function furnitureRelations(
     }
     seen.add(id);
     const path: string[] = ["pieces", id, "relation"];
-    const override = body.overrides && Object.hasOwn(body.overrides, id) ? body.overrides[id] : undefined;
+    const override = body.overrides && Object.hasOwn(body.overrides, id)
+      ? body.overrides[id]
+      : undefined;
     const rel: IAutoMovieEnvironmentRelation = override ?? piece.relation;
     const named: boolean = !("piece" in rel) || known.has(rel.piece);
-    if (!named) fail([...path, "piece"], "Name another piece of this furnishing");
+    if (!named)
+      fail([...path, "piece"], "Name another piece of this furnishing");
     const stood = admitted(rel, path);
     if (override) overrides.set(id, stood);
     if (!named) continue;
@@ -63,7 +71,13 @@ export function furnitureRelations(
       aisle = 0;
     }
     const names = new Set(row.pieces.map((p) => p.id));
-    if (!names.size || names.size !== row.pieces.length || (lead && !names.has(lead))) fail(path, "Invalid group members");
+    if (
+      !names.size ||
+      names.size !== row.pieces.length ||
+      (lead &&
+      !names.has(lead))
+    )
+      fail(path, "Invalid group members");
     if (lead && !names.has(lead)) lead = undefined;
     const members: IAutoMovieEnvironmentPiece[] = [];
     for (const piece of row.pieces) {
@@ -73,20 +87,34 @@ export function furnitureRelations(
         continue;
       }
       const at = [...path, "pieces", piece.id];
-      members.push({ ...piece, relation: admitted(piece.relation, [...at, "relation"]), clear: clear(piece, at) });
+      members.push({
+        ...piece,
+        relation: admitted(piece.relation, [...at, "relation"]),
+        clear: clear(piece, at),
+      });
     }
-    if (count > 0 && members.length) rows.push({ ...row, count, aisle, lead, pieces: members });
+    if (count > 0 && members.length)
+      rows.push({ ...row, count, aisle, lead, pieces: members });
   }
   return { pieces, rows, relations, overrides };
 
   /** The relation with each number that is out of its range at the end of that range. */
-  function admitted(rel: IAutoMovieEnvironmentRelation, path: string[]): IAutoMovieEnvironmentRelation {
+  function admitted(
+    rel: IAutoMovieEnvironmentRelation,
+    path: string[],
+  ): IAutoMovieEnvironmentRelation {
     let stood: IAutoMovieEnvironmentRelation = rel;
     if ("elevation" in stood && (stood.elevation ?? 0) < 0) {
       fail([...path, "elevation"], "Negative elevation");
       stood = { ...stood, elevation: 0 };
     }
-    if ((stood.type === "next" || stood.type === "beside") && (stood.gap ?? 0) < (stood.minimumGap ?? -Infinity)) {
+    if (
+      (stood.type === "next" ||
+      stood.type === "beside") &&
+      (stood.gap ??
+      0) < (stood.minimumGap ??
+      -Infinity)
+    ) {
       fail([...path, "gap"], "Gap below the specified minimum");
       stood = { ...stood, gap: stood.minimumGap };
     }
@@ -96,7 +124,10 @@ export function furnitureRelations(
     }
     return stood;
   }
-  function clear(piece: IAutoMovieEnvironmentPiece, path: string[]): NonNullable<IAutoMovieEnvironmentPiece["clear"]> {
+  function clear(
+    piece: IAutoMovieEnvironmentPiece,
+    path: string[],
+  ): NonNullable<IAutoMovieEnvironmentPiece["clear"]> {
     const used = new Set<string>();
     return (piece.clear ?? []).flatMap((c) => {
       const key = [...path, "clear", c.name];
@@ -105,10 +136,13 @@ export function furnitureRelations(
         return [];
       }
       used.add(c.name);
-      if ((c.width !== undefined && c.minimumWidth !== undefined) || (c.width ?? c.minimumWidth ?? Infinity) <= 0) {
+      if (
+        (c.width !== undefined && c.minimumWidth !== undefined) || (c.width ?? c.minimumWidth ?? Infinity) <= 0
+      ) {
         fail([...key, "width"], "Specify one positive width");
         // Without a positive width it is as wide as its side of the piece.
-        if ((c.width ?? c.minimumWidth ?? Infinity) <= 0) c = { ...c, width: undefined, minimumWidth: undefined };
+        if ((c.width ?? c.minimumWidth ?? Infinity) <= 0)
+          c = { ...c, width: undefined, minimumWidth: undefined };
       }
       if (c.depth > 0) return [c];
       fail([...key, "depth"], "Expected positive clearance");
@@ -116,6 +150,8 @@ export function furnitureRelations(
     });
   }
   function fail(path: string[], reason: string): void {
-    report(new EnvironmentFault(["entries", entry, "content", ...path], reason));
+    report(
+      new EnvironmentFault(["entries", entry, "content", ...path], reason),
+    );
   }
 }

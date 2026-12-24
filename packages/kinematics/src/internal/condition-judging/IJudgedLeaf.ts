@@ -1,4 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { ILeafPart } from "./ILeafPart";
 
@@ -22,5 +25,9 @@ export interface IJudgedLeaf {
   readonly ask: (interval: IAutoMovieMotionInterval) => readonly ILeafPart[];
 
   /** Bound it over one span as it is. `before` is what is known of the span before it. */
-  readonly enclose: (start: number, end: number, before: ILeafPart | null) => ILeafPart;
+  readonly enclose: (
+    start: number,
+    end: number,
+    before: ILeafPart | null,
+  ) => ILeafPart;
 }

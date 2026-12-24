@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryVector3,
-  AutoMovieGeometryQuaternion,
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMath as Math3,
 } from "@automovie/geometry";
@@ -10,6 +10,7 @@ import type {
   AutoMovieHumanoidBone,
   AutoMovieHumanoidSocket,
   IAutoMovieBone,
+  IAutoMovieConstraintError,
   IAutoMovieHumanoidSurfaces,
   IAutoMovieKeyframe,
   IAutoMovieMotion,
@@ -22,27 +23,25 @@ import type {
   IAutoMovieRetargetSiteContact,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
-  IAutoMovieConstraintError,
 } from "@automovie/interface";
 
-import { prepareSampleMotion } from "./prepareSampleMotion";
 import { prepareWindowSampleTimes } from "../keyframes/motion-sampling/prepareWindowSampleTimes";
-
 import { CONTACT_RELEASE_FADE } from "./CONTACT_RELEASE_FADE";
-import { IDENTITY_FRAME } from "./IDENTITY_FRAME";
-import type { ISegmentCursor } from "./ISegmentCursor";
 import type { IContactAim } from "./IContactAim";
 import type { IContactClip } from "./IContactClip";
 import type { IContactRig } from "./IContactRig";
 import type { IContactSite } from "./IContactSite";
 import type { IContactStep } from "./IContactStep";
 import type { IContactTally } from "./IContactTally";
+import { IDENTITY_FRAME } from "./IDENTITY_FRAME";
+import type { ISegmentCursor } from "./ISegmentCursor";
 import { NOOP_EPSILON } from "./NOOP_EPSILON";
 import { contactSiteChain } from "./contactSiteChain";
 import { createContactTally } from "./createContactTally";
 import { prepareContactAim } from "./prepareContactAim";
 import { prepareContactFit } from "./prepareContactFit";
 import { prepareContactLimb } from "./prepareContactLimb";
+import { prepareSampleMotion } from "./prepareSampleMotion";
 import { refineContactPose } from "./refineContactPose";
 import { roundContact } from "./roundContact";
 

@@ -3,8 +3,6 @@ import type { IAutoMovieMotionTrajectory as Motion } from "@automovie/interface"
 
 import type { IEntityClock } from "./IEntityClock";
 
-type Course = Extract<IEntityClock["source"], { type: "legged" }>["trajectory"];
-
 // A constant heading translates a steady course exactly. Each companion
 // keeps the leader's world speed but fits its own cadence and limb lengths.
 // Nested offsets compose from the innermost leader out, with no recursion.
@@ -19,12 +17,18 @@ export function prepareCompanionRoute(course: Course) {
     const { leader } = path;
     if (leader.type === "legged") path = leader.trajectory;
     else if (leader.type === "vehicle" && leader.guide.type === "trajectory" &&
-        leader.guide.trajectory.kind !== "timed") path = leader.guide.trajectory;
+        leader.guide.trajectory.kind !== "timed") path =
+          leader.guide.trajectory;
     else if (leader.type === "entity" && leader.course?.type === "trajectory" &&
-        leader.course.trajectory.kind !== "timed") path = leader.course.trajectory;
+        leader.course.trajectory.kind !== "timed") path =
+          leader.course.trajectory;
     else return null;
   }
-  if (!places.length || path.legs.some((leg) => leg.kind !== "straight" || leg.reverse)) return null;
+  if (
+    !places.length ||
+    path.legs.some((leg) => leg.kind !== "straight" || leg.reverse)
+  )
+    return null;
   const { heading } = path.start;
   const angle = heading * Q.DEG2RAD;
   const cos = Math.cos(angle);
@@ -36,17 +40,35 @@ export function prepareCompanionRoute(course: Course) {
     const hitch = place.type === "hitched";
     if (hitch && (!(place.spacing > 0) || !(place.length >= 0))) return null;
     if (!hitch) {
-      if (!((place.delay ?? 0) >= 0) || (place.reversal && !place.reversal.about.length)) return null;
+      if (
+        !((place.delay ??
+        0) >=
+        0) ||
+        (place.reversal &&
+        !place.reversal.about.length)
+      )
+        return null;
       delay += place.delay ?? 0;
     }
     const lateral = hitch ? place.spacings * place.spacing : place.offset.x;
-    const ahead = hitch ? place.ranks * place.length + place.ahead : place.offset.z;
+    const ahead = hitch
+      ? place.ranks * place.length + place.ahead
+      : place.offset.z;
     const world = !hitch && place.frame === "world";
     x += world ? lateral : lateral * cos + ahead * sin;
     z += world ? ahead : ahead * cos - lateral * sin;
   }
   const time = start + delay;
-  if (![x, z, time].every(Number.isFinite) || (delay && !(time > start))) return null;
-  const trajectory: Motion.ITrajectory = { ...path, time, start: { x, z, heading } };
+  if (![x, z, time].every(Number.isFinite) || (delay &&
+    !(time >
+    start)))
+    return null;
+  const trajectory: Motion.ITrajectory = {
+    ...path,
+    time,
+    start: { x, z, heading },
+  };
   return { trajectory, start, delay };
 }
+
+type Course = Extract<IEntityClock["source"], { type: "legged" }>["trajectory"];

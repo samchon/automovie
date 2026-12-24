@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryKeyframeSearch,
   AutoMovieGeometryQuaternion,
 } from "@automovie/geometry";
+
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";
 import type { IMotionTrajectoryPathPose } from "./IMotionTrajectoryPathPose";
 import type { IMotionTrajectoryPathRow } from "./IMotionTrajectoryPathRow";

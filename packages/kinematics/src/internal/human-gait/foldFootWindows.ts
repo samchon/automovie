@@ -1,8 +1,8 @@
 import {
+  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
-  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -40,12 +40,15 @@ export function foldFootWindows(props: {
     let place: IAutoMovieRigidTransform | null = entry[side].place;
     let until: number = entry[side].bears ? 0 : -1;
     for (const { start, end, socket, target, heading = 0, pivot = 0 } of own) {
-      if (target) place = turnAbout(target, { x: 0, y: 0, z: 0 }, heading, socket);
+      if (target)
+        place = turnAbout(target, { x: 0, y: 0, z: 0 }, heading, socket);
       // Nothing states where a foot that was in the air comes down.
       else if (until < start) place = null;
       until = Math.max(until, end);
       if (place && pivot) {
-        const share: number = Ease.smootherstep(Math3.clamp((second - start) / (end - start), 0, 1));
+        const share: number = Ease.smootherstep(
+          Math3.clamp((second - start) / (end - start), 0, 1),
+        );
         place = turnAbout(place, socket, pivot * share, socket);
       }
     }
@@ -59,6 +62,11 @@ export function foldFootWindows(props: {
 function turnAbout(
   frame: IAutoMovieRigidTransform, point: IAutoMovieVector3, degrees: number, socket: IAutoMovieVector3,
 ): IAutoMovieRigidTransform {
-  const rotation: IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(degrees);
-  return Rigid.prepareCompose(frame)({ position: V.subtract(point, Q.rotateVector(rotation, socket)), rotation });
+  const rotation: IAutoMovieQuaternion = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    degrees,
+  );
+  return Rigid.prepareCompose(frame)({
+    position: V.subtract(point, Q.rotateVector(rotation, socket)),
+    rotation,
+  });
 }

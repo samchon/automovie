@@ -3,6 +3,7 @@ import {
   type IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import type { IHumanoidNeutralBounds } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
 import type { IHumanoidSurfaceRayBounds } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayExit } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayExit";
 import type { IHumanoidSurfaceRayNormal } from "../../internal/humanoid-surfaces/IHumanoidSurfaceRayNormal";
@@ -10,7 +11,6 @@ import type { IHumanoidSurfaceRayTools } from "../../internal/humanoid-surfaces/
 import type { IHumanoidSurfaceSegmentReading } from "../../internal/humanoid-surfaces/IHumanoidSurfaceSegmentReading";
 import type { IHumanoidSurfaceShapeReading } from "../../internal/humanoid-surfaces/IHumanoidSurfaceShapeReading";
 import { prepareHumanoidSurfaceRayTools } from "../../internal/humanoid-surfaces/prepareHumanoidSurfaceRayTools";
-import type { IHumanoidNeutralBounds } from "../../internal/humanoid-body-measure/IHumanoidNeutralBounds";
 
 /**
  * The rest-pose readers a humanoid's surfaces are resolved with

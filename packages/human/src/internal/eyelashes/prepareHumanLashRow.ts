@@ -44,7 +44,9 @@ export function prepareHumanLashRow(
   const away: number = row === "upper" ? 1 : -1;
   const anchor: ReturnType<typeof prepareHumanLashAnchor> =
     prepareHumanLashAnchor(surface, rim, 2 * law.margin);
-  const front: AutoMovieVector3Tuple[] = rim.map((vertex: number): AutoMovieVector3Tuple => anchor([
+  const front: AutoMovieVector3Tuple[] = rim.map((
+    vertex: number,
+  ): AutoMovieVector3Tuple => anchor([
     positions[3 * vertex]! + law.margin, positions[3 * vertex + 1]!, positions[3 * vertex + 2]!,
   ]).point);
   const arcs: number[] = [0];
@@ -52,16 +54,22 @@ export function prepareHumanLashRow(
     arcs.push(arcs[i - 1]! + Math.hypot(
       front[i]![0] - front[i - 1]![0], front[i]![1] - front[i - 1]![1], front[i]![2] - front[i - 1]![2],
     ));
-  const span: number = arcs.at(-1)! - law.medialExclusion - law.lateralExclusion;
+  const span: number = arcs.at(-1)! -
+    law.medialExclusion -
+    law.lateralExclusion;
   if (span <= 0) return null;
 
   const random: IHumanHairRandom = createHumanHairRandom(SEEDS[side][row]);
   // Box and Muller's transform of two uniform draws.
   function normal(): number {
-    return Math.sqrt(-2 * Math.log(1 - random.next())) * Math.cos(2 * Math.PI * random.next());
+    return Math.sqrt(-2 * Math.log(1 - random.next())) *
+      Math.cos(2 * Math.PI * random.next());
   }
   const grown: Set<number> = new Set(
-    Array.from({ length: candidates }, (_: unknown, i: number): [number, number] => [random.next(), i])
+    Array.from({ length: candidates }, (
+      _: unknown,
+      i: number,
+    ): [number, number] => [random.next(), i])
       .sort(([a]: [number, number], [b]: [number, number]): number => a - b)
       .slice(0, active)
       .map(([, i]: [number, number]): number => i),
@@ -72,18 +80,35 @@ export function prepareHumanLashRow(
   for (let i: number = 0; i < candidates; ++i) {
     // Every follicle draws, so that a change of `active` moves no other lash.
     const s: number = (i + random.next()) / candidates;
-    const depth: number = ((i % ranks) + 0.28 + 0.44 * random.next()) / ranks * 0.42;
-    const long: number = length * (0.5 + 0.55 * pow(Math.sin(Math.PI * s), 0.65)) *
+    const depth: number = ((i %
+      ranks) +
+      0.28 +
+      0.44 * random.next()) / ranks *
+      0.42;
+    const long: number = length * (0.5 +
+      0.55 * pow(Math.sin(Math.PI * s), 0.65)) *
       clamp(1 + 0.135 * normal(), 0.56, 1.25);
-    const fan: number = (s - 0.43) * 1.42 + 0.1 * normal() + 0.105 * Math.sin(51 * s);
+    const fan: number = (s -
+      0.43) * 1.42 +
+      0.1 * normal() +
+      0.105 * Math.sin(51 * s);
     const lean: number = angle + angleSpread * normal();
     const turn: number = curl + 0.17 * normal();
-    const thick: number = clamp(diameter + 0.000011 * normal(), 0.000035, 0.000116);
+    const thick: number = clamp(
+      diameter + 0.000011 * normal(),
+      0.000035,
+      0.000116,
+    );
     if (!grown.has(i)) continue;
 
     const along: number = law.medialExclusion + span * s;
     while (segment < front.length - 1 && arcs[segment]! < along) ++segment;
-    const t: number = (along - arcs[segment - 1]!) / (arcs[segment]! - arcs[segment - 1]!);
+    const t: number = (along -
+      arcs[segment -
+      1]!) /
+      (arcs[segment]! -
+      arcs[segment -
+      1]!);
     const from: AutoMovieVector3Tuple = front[segment - 1]!;
     const to: AutoMovieVector3Tuple = front[segment]!;
     const { corners, weights }: IHumanLashAnchor = anchor([
@@ -97,15 +122,31 @@ export function prepareHumanLashRow(
     for (let k: number = 1; k <= law.segments; ++k) {
       const u: number = k / law.segments;
       const a: number = lean + turn * u;
-      const aside: number = fan * (0.4 + 1.08 * u) + 0.14 * Math.sin(62 * s) * u;
+      const aside: number = fan * (0.4 +
+        1.08 * u) +
+        0.14 * Math.sin(62 * s) * u;
       const step: number = long / law.segments / Math.hypot(1, aside);
       x += step * Math.cos(a);
       y += step * away * Math.sin(a);
       z += step * lateral * aside;
       for (let axis: number = 0; axis < 3; ++axis)
-        path[3 * k + axis] = x * frame[3 + 3 * axis]! + y * frame[4 + 3 * axis]! + z * frame[5 + 3 * axis]!;
+        path[3 * k +
+          axis] =
+          x * frame[3 +
+          3 * axis]! + y * frame[4 +
+          3 * axis]! + z * frame[5 +
+          3 * axis]!;
     }
-    roots.push({ side, row, order: roots.length, corners, weights, length: long, path, radius: thick / 2 });
+    roots.push({
+      side,
+      row,
+      order: roots.length,
+      corners,
+      weights,
+      length: long,
+      path,
+      radius: thick / 2,
+    });
   }
   return { side, row, roots };
 }

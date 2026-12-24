@@ -1,7 +1,10 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 const OK_STRUCTURE: IAutoMovieResult<null, IAutoMovieGeometryError> =
   Object.freeze({ success: true, value: null });

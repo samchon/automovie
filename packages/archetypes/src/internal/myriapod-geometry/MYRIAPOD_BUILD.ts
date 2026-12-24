@@ -14,10 +14,7 @@ export const MYRIAPOD_BUILD: AutoMovieArchetypeMyriapod.IBuild = {
     [1.35, 0, -0.8],
   ],
   legRadius: 0.07,
-  legJoints: [
-    {},
-    { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } },
-  ],
+  legJoints: [{}, { abduction: { min: 0, max: 0 }, twist: { min: 0, max: 0 } }],
   feeler: [
     [0.15, 0.7, -0.2],
     [0.9, 0.9, 1.4],

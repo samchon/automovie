@@ -1,4 +1,7 @@
-import type { IAutoMoviePerformanceReader as Reader, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 /** What a touch asks of the trunk of one body, in film seconds. */
 export interface ITouchPull {

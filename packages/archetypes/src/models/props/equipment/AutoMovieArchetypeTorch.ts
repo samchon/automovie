@@ -39,7 +39,6 @@ export namespace AutoMovieArchetypeTorch {
     return createTorchArchetype(params, seed);
   }
 
-
   /** Barrel `grip`, axial `lens` and inward-moving side `switch`. */
   export type Affordance = "grip" | "lens" | "switch";
 

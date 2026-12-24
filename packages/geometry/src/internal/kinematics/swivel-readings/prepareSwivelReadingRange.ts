@@ -1,13 +1,12 @@
+import type { IAutoMovieSwivelArcs } from "@automovie/interface";
+
 import type { AutoMovieGeometryKinematicsOperations } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometryRotationOperations } from "../../../operations/AutoMovieGeometryRotationOperations";
 import { AutoMovieGeometrySwivelArcsOperations } from "../../../operations/AutoMovieGeometrySwivelArcsOperations";
-import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
 const RAD2DEG = AutoMovieGeometryRotationOperations.RAD2DEG;
 const prepareLowestSinusoid = AutoMovieGeometrySwivelArcsOperations.prepareLowestSinusoid;
 const scaledSinusoid = AutoMovieGeometrySwivelArcsOperations.scaledSinusoid;
-type ISwivelJointRead = AutoMovieGeometryKinematicsOperations.ISwivelJointRead;
-
 /**
  * Prepare an axis reading's angle range over swivels `low` to `high` degrees,
  * in the chart's rest-relative degrees, at the alias nearest `centre`.
@@ -64,6 +63,8 @@ export function prepareSwivelReadingRange(
       : aliased(half - most, half - least);
   };
 }
+
+type ISwivelJointRead = AutoMovieGeometryKinematicsOperations.ISwivelJointRead;
 
 /** Prepare a sinusoid's least and greatest values over an interval of swivels. */
 function prepareSinusoidRange(

@@ -18,5 +18,10 @@ export const SCARF_REFERENCE = {
   flat: { drape: "flat", ...CLOTH },
   drapedOpen: { drape: "drapedOpen", ...WORN, leftTailLength: 0.55 },
   singleLoop: { drape: "singleLoop", ...WORN, leftTailLength: 0.26 },
-  parisKnot: { drape: "parisKnot", ...WORN, leftTailLength: 0.2, knotSize: 0.07 },
+  parisKnot: {
+    drape: "parisKnot",
+    ...WORN,
+    leftTailLength: 0.2,
+    knotSize: 0.07,
+  },
 } as const;

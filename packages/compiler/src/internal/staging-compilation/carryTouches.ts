@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IFoundTouch } from "./IFoundTouch";
 
@@ -19,14 +22,31 @@ export function carryTouches(props: {
   readonly second: number;
 }): readonly IFoundTouch[] {
   const { touches, from, to, second } = props;
-  const numbers: ReadonlyMap<string, number> = new Map(to.bodies.map(({ id }, body) => [id, body]));
-  const carry = (frame: IAutoMovieResolvedFrameFixed): IAutoMovieResolvedFrameFixed | null => {
+  const numbers: ReadonlyMap<string, number> = new Map(
+    to.bodies.map(({ id }, body) => [id, body]),
+  );
+  const carry = (
+    frame: IAutoMovieResolvedFrameFixed,
+  ): IAutoMovieResolvedFrameFixed | null => {
     const body: number | undefined = numbers.get(from.bodies[frame.body]!.id);
-    return body === undefined ? null : body === frame.body ? frame : { ...frame, body };
+    return body === undefined
+      ? null
+      : body === frame.body
+        ? frame
+        : { ...frame, body };
   };
   return touches.flatMap((touch): readonly IFoundTouch[] => {
     const [a, b] = [carry(touch.a), carry(touch.b)];
     if (touch.second > second || a === null || b === null) return [];
-    return [{ ...touch, a, b, until: touch.until !== null && touch.until <= second ? touch.until : null }];
+    return [
+      {
+        ...touch,
+        a,
+        b,
+        until: touch.until !== null && touch.until <= second
+          ? touch.until
+          : null,
+      },
+    ];
   });
 }

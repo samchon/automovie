@@ -1,4 +1,7 @@
-import type { IAutoMovieBoneBuffer, IAutoMovieSweepSurface } from "@automovie/interface";
+import type {
+  IAutoMovieBoneBuffer,
+  IAutoMovieSweepSurface,
+} from "@automovie/interface";
 
 /**
  * Live compiled sweep used by cage readers through frame, scale and probe

@@ -13,9 +13,6 @@ import { STAGE_POLE_BLADE_PROP_BLADES } from "./STAGE_POLE_BLADE_PROP_BLADES";
 import { STAGE_POLE_BLADE_PROP_SIDE_BLADE } from "./STAGE_POLE_BLADE_PROP_SIDE_BLADE";
 import type { StagePoleBladePropSection } from "./StagePoleBladePropSection";
 
-type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A flat blade through its authored sections from the shaft's top to the display
  * height, with an ornament beside it on the side blade.
@@ -145,3 +142,6 @@ export function declareStagePoleBladeHead(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

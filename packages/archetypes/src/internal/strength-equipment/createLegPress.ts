@@ -16,11 +16,6 @@ import { touching } from "../contact-surfaces/touching";
 import { LEG_PRESS_UNITS } from "./LEG_PRESS_UNITS";
 import { declareMachineSeat } from "./declareMachineSeat";
 
-type Affordance = AutoMovieArchetypeLegPress.Affordance;
-type Dimension = AutoMovieArchetypeLegPress.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A sled on two sloped rails before a seat, with a plate for the feet and a peg
  * for discs at either side.
@@ -47,21 +42,38 @@ export function createLegPress(
     { name: "right", side: -1, foot: "rightFoot", peg: "pegRight", edge: "max" },
   ] as const;
   /** A place over a rail, `up` square to it and `along` from its low end. */
-  const railed = (x: Length, up: Length, along: Length): Node<IAutoMovieModelAnchor> => ({
+  const railed = (
+    x: Length,
+    up: Length,
+    along: Length,
+  ): Node<IAutoMovieModelAnchor> => ({
     part: null,
     offset: { x, y: q("low"), z: q("ahead") },
     turn: { x: scaled(-1, q("incline")) },
     reach: { y: up, z: along },
   });
   /** Straight down from a place to the middle of the beams on the floor. */
-  const grounded = (from: Node<IAutoMovieModelAnchor>): Node<IAutoMovieModelAnchor> => ({
+  const grounded = (
+    from: Node<IAutoMovieModelAnchor>,
+  ): Node<IAutoMovieModelAnchor> => ({
     part: null,
-    cast: { from, toward: { x: 0, y: -1, z: 0 }, stop: { plane: { part: null, offset: { y: half } } } },
+    cast: {
+      from,
+      toward: { x: 0, y: -1, z: 0 },
+      stop: { plane: { part: null, offset: { y: half } } },
+    },
   });
   const beam = (
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
-  ): Node<IAutoMovieModelElement> => ({ id, color: STEEL, shape: { type: "strut", section, from, to } });
-  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({ part: null, offset: { x, y, z } });
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    color: STEEL,
+    shape: { type: "strut", section, from, to },
+  });
+  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x, y, z },
+  });
   const gauge = scaled(0.5, q("gauge"));
   const behind = sum(q("start"), q("plateThickness"));
 
@@ -90,10 +102,21 @@ export function createLegPress(
   ];
   const stacks = loaded
     ? sides.map(({ name }): Node<IAutoMovieModelElement> => {
-        const wall = { inner: scaled(0.5, q("peg")), outer: scaled(0.5, q("disc")) };
+        const wall = {
+          inner: scaled(0.5, q("peg")),
+          outer: scaled(0.5, q("disc")),
+        };
         return {
-          id: `discs-${name}`, color: "#2c2f33", mass: q("load"),
-          shape: { type: "tube", stations: [{ ...wall, y: 0 }, { ...wall, y: q("stack") }] },
+          id: `discs-${name}`,
+          color: "#2c2f33",
+          mass: q("load"),
+          shape: {
+            type: "tube",
+            stations: [
+              { ...wall, y: 0 },
+              { ...wall, y: q("stack") },
+            ],
+          },
         };
       })
     : [];
@@ -224,7 +247,9 @@ export function createLegPress(
     sites: touching([
       { ...form.seat, footrests: { left: "leftFoot", right: "rightFoot" } },
       ...form.sites,
-      ...sides.flatMap(({ side, foot, peg }): Node<IAutoMovieModelSite<Affordance>>[] => [
+      ...sides.flatMap((
+        { side, foot, peg },
+      ): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
           id: foot, kind: "surface",
           at: {
@@ -251,3 +276,8 @@ export function createLegPress(
     },
   };
 }
+type Affordance = AutoMovieArchetypeLegPress.Affordance;
+type Dimension = AutoMovieArchetypeLegPress.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

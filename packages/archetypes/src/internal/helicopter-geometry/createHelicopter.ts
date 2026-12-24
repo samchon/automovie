@@ -1,4 +1,4 @@
-﻿import type {
+import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
@@ -75,7 +75,10 @@ export function createHelicopter(
     scaled(0.5, tailRotor),
   );
   const nose = share("noseAheadRatio", length);
-  const shoulder = difference<Dimension>(nose, share("shoulderBehindRatio", length));
+  const shoulder = difference<Dimension>(
+    nose,
+    share("shoulderBehindRatio", length),
+  );
   const back = scaled<Dimension>(-1, share("cabinBackRatio", length));
   // The engine's bay narrows from the cabin's back to the boom.
   const stern = difference<Dimension>(back, build.engine);
@@ -109,7 +112,12 @@ export function createHelicopter(
     },
   };
   const beam = (z: HelicopterLength, reach: HelicopterLength) =>
-    fuselageStation<Dimension>(z, difference(boom, reach), sum(boom, reach), reach);
+    fuselageStation<Dimension>(
+      z,
+      difference(boom, reach),
+      sum(boom, reach),
+      reach,
+    );
   const hulls: Bind<IAutoMovieModelElement>[] = [
     {
       // Solid, for the engine and its tanks fill it.

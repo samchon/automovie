@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanWorkDivision } from "../self-contact/IHumanWorkDivision";
-import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 import type { IHumanSkinSubStageProfile } from "./IHumanSkinSubStageProfile";
+import type { IHumanStageKeeper } from "./IHumanStageKeeper";
 
 /** Inputs when preparing a realistic Human skin for posing. */
 export interface IPrepareHumanSkinOptions {

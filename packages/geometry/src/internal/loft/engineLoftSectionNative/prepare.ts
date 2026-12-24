@@ -1,9 +1,12 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { buildNumberConicGeometry } from "../../conic/engineConicPreparation/buildNumberConicGeometry";
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import { buildNumberConicGeometry } from "../../conic/engineConicPreparation/buildNumberConicGeometry";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Prepare a native section's conic geometry.

@@ -20,7 +20,11 @@ export function declareHandheldMicrophone(
   const mass = { dimension: "mass" } as const;
   const tail = { dimension: "tail" } as const;
   const head = { dimension: "head" } as const;
-  const neck = { operator: "-", left: { dimension: "length" }, right: head } as const;
+  const neck = {
+    operator: "-",
+    left: { dimension: "length" },
+    right: head,
+  } as const;
   const axis = { operator: "/", left: head, right: 2 } as const;
   const handle = { operator: "/", left: tail, right: 2 } as const;
   return {

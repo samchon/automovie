@@ -20,7 +20,8 @@ export function fanHumanFacePolygons(
     const start: number = polygonStarts[f]!;
     const sides: number = polygonStarts[f + 1]! - start;
     const at = (k: number): number => polygons[start + ((corner + k) % sides)]!;
-    for (let k: number = 2; k < sides; ++k) triangles.push(at(0), at(k - 1), at(k));
+    for (let k: number = 2; k < sides; ++k)
+      triangles.push(at(0), at(k - 1), at(k));
   }
   return triangles;
 }

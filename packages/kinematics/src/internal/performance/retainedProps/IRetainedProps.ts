@@ -1,13 +1,21 @@
-import type { IAutoMovieGarmentCut, IAutoMovieModelProducts, IAutoMovieMotionHumanProp, IAutoMovieMotionHumanSheath, IAutoMovieMotionMoved, IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieModelProducts,
+  IAutoMovieMotionHumanProp,
+  IAutoMovieMotionHumanSheath,
+  IAutoMovieMotionMoved,
+  IAutoMovieRigidTransform,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
-import type { IDrives } from "../../human-drive/IDrives";
 import type { ApplyGoals } from "../../human-action/ApplyGoals";
+import type { IDrives } from "../../human-drive/IDrives";
+import type { IBearingCourse } from "../../human-support/IBearingCourse";
+import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IFlightBody } from "../../projectile-flight/IFlightBody";
 import type { IPreparedFlights } from "../../projectile-flight/IPreparedFlights";
-import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IPerformanceSnapshot } from "../IPerformanceSnapshot";
-import type { IBearingCourse } from "../../human-support/IBearingCourse";
 
 export interface IRetainedProps {
   readonly actorAffordances?: ReadonlyMap<string, IAutoMovieModelProducts["affordances"]>;
@@ -34,7 +42,10 @@ export interface IRetainedProps {
   readonly spheres?: ReadonlyMap<string, NonNullable<IFlightBody["sphere"]>>;
   readonly releases?: IPreparedFlights["releases"];
   readonly terminal?: number;
-  readonly placed?: (id: string, instant: Reader.IInstant) => IAutoMovieRigidTransform | null;
+  readonly placed?: (
+    id: string,
+    instant: Reader.IInstant,
+  ) => IAutoMovieRigidTransform | null;
   readonly carrier?: (
     subject: string, site: string | undefined, instant: Reader.IInstant, selected?: Reader.ISubject,
   ) => IAutoMovieRigidTransform | undefined;

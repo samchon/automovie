@@ -35,7 +35,9 @@ export function ringsTouch(
     (point: IAutoMovieVector3): boolean =>
       outerPlacement(point.x, point.z) === "boundary",
   )) return true;
-  const holePlacement = AutoMovieGeometrySpace.prepareFootprintRingPlacement(hole);
+  const holePlacement = AutoMovieGeometrySpace.prepareFootprintRingPlacement(
+    hole,
+  );
   return outer.points.some(
     (point: IAutoMovieVector3): boolean =>
       holePlacement(point.x, point.z) === "boundary",

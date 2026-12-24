@@ -1,10 +1,9 @@
 import {
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanCanonicalBody,
@@ -14,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import { humanCanonicalBodyVector } from "./humanCanonicalBodyVector";
 
 /**

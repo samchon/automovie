@@ -15,7 +15,9 @@ export const ballistic: Motion["physics"]["ballistic"] = (input) => constraintRe
   const { time, velocity } = launch;
   const position = Air.prepareProjectile({ origin: input.from, velocity, gravity: AutoMovieGeometryGravity.down() })(time).position;
   // Detect overflow in own projected endpoint coordinates.
-  if (Math3.overflowsBinary64(position.x) || Math3.overflowsBinary64(position.y) || Math3.overflowsBinary64(position.z))
+  if (
+    Math3.overflowsBinary64(position.x) || Math3.overflowsBinary64(position.y) || Math3.overflowsBinary64(position.z)
+  )
     throw new RangeError("The ballistic endpoint must have finite world coordinates.");
   return { time, velocity: { ...velocity }, position };
 });

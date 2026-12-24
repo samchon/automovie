@@ -1,25 +1,27 @@
-import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryViewSectionField } from "../../../geometry/surface/AutoMovieGeometryViewSectionField";
-import { AutoMovieGeometryViewSectionReading } from "../../../geometry/surface/AutoMovieGeometryViewSectionReading";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { Direction } from "./Direction";
-import type { Reader } from "./Reader";
-import { cartesianJet } from "./cartesianJet";
-import { controls } from "./controls";
-
-import { locate } from "./locate";
-import { met } from "./met";
-import { towards } from "./towards";
-import { direction } from "./types/direction";
-import { reader } from "./types/reader";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
-import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
+import { AutoMovieGeometryViewSectionField } from "../../../geometry/surface/AutoMovieGeometryViewSectionField";
+import { AutoMovieGeometryViewSectionReading } from "../../../geometry/surface/AutoMovieGeometryViewSectionReading";
+import { AutoMovieGeometryLoftSectionNativeOperations } from "../../../operations/AutoMovieGeometryLoftSectionNativeOperations";
+import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import type { Direction } from "./Direction";
+import type { Reader } from "./Reader";
+import { cartesianJet } from "./cartesianJet";
+import { controls } from "./controls";
+import { locate } from "./locate";
+import { met } from "./met";
+import { towards } from "./towards";
+import { direction } from "./types/direction";
+import { reader } from "./types/reader";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

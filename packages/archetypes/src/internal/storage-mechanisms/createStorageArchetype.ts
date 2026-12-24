@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
 import { createBookcaseArchetype } from "./createBookcaseArchetype";
 import { createDrawerUnitArchetype } from "./createDrawerUnitArchetype";

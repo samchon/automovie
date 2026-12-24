@@ -8,10 +8,10 @@ import type {
 } from "@automovie/interface";
 
 import { directionLength } from "../internal/direction-admission/directionLength";
-import { toValidation } from "../internal/validation-shared/toValidation";
 import { UNIT_QUATERNION_EPSILON } from "../internal/validation-diagnostics/UNIT_QUATERNION_EPSILON";
 import { describeInvalidValue } from "../internal/validation-diagnostics/describeInvalidValue";
 import { violation } from "../internal/validation-diagnostics/violation";
+import { toValidation } from "../internal/validation-shared/toValidation";
 
 /**
  * Mutable insertion-ordered finding storage shared by validation predicates.

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import { AutoMovieKinematicsRigAdmission } from "@automovie/kinematics";
 
 import type { IMadeRig } from "./IMadeRig";
@@ -8,6 +11,10 @@ import type { IMadeRig } from "./IMadeRig";
  *
  * The admission needs one by its type and reads none, so an empty one is given.
  */
-export function admitMade(rig: IMadeRig): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
-  return AutoMovieKinematicsRigAdmission.admit({ rig: { ...rig, location: { file: "", line: 1, column: 1 } } });
+export function admitMade(
+  rig: IMadeRig,
+): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
+  return AutoMovieKinematicsRigAdmission.admit({
+    rig: { ...rig, location: { file: "", line: 1, column: 1 } },
+  });
 }

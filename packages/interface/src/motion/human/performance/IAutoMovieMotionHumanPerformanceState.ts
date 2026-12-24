@@ -1,4 +1,5 @@
 import type { IAutoMovieInteractionEvent } from "../../../cinematics/IAutoMovieInteractionEvent";
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
@@ -23,7 +24,6 @@ import type { IAutoMovieMotionHumanProp } from "../templates/interaction/IAutoMo
 import type { IAutoMovieMotionHumanSegment } from "../templates/interaction/IAutoMovieMotionHumanSegment";
 import type { IAutoMovieMotionHumanSharedCarry } from "../templates/interaction/IAutoMovieMotionHumanSharedCarry";
 import type { IAutoMovieMotionHumanTether } from "../templates/interaction/IAutoMovieMotionHumanTether";
-import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieMotionHumanPropFlight } from "../templates/locomotion/IAutoMovieMotionHumanPropFlight";
 import type { IAutoMovieMotionHumanPerformance } from "./IAutoMovieMotionHumanPerformance";
 import type { IAutoMovieMotionHumanPerformanceHold } from "./IAutoMovieMotionHumanPerformanceHold";

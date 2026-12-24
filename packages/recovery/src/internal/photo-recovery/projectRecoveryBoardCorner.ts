@@ -24,8 +24,13 @@ export function projectRecoveryBoardCorner(
   const skew: number = lens.matrix[1]!;
   const local: IRecoveryPhotoLensModel.IDerivative | null = lens.distortion === null
     ? null
-    : resolveRecoveryPhotoLensModel(lens.model ?? "brown").differentiate(x, y, lens.distortion);
-  const [xx, xy, yx, yy]: readonly [number, number, number, number] = local?.ray ?? [1, 0, 0, 1];
+    : resolveRecoveryPhotoLensModel(lens.model ?? "brown").differentiate(
+        x,
+        y,
+        lens.distortion,
+      );
+  const [xx, xy, yx, yy]: readonly [number, number, number, number] = local?.ray ??
+    [1, 0, 0, 1];
   const xLens: number[] = freeLens ? [fx * u, 0, v, 1, 0] : [];
   const yLens: number[] = freeLens ? [0, fy * v, 0, 0, 1] : [];
   if (freeLens && local !== null) {

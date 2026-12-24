@@ -1,12 +1,12 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanEffector,
+  AutoMovieHumanoidBone,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanCustody,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionHumanEffector,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface IStrikeLocator {

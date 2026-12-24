@@ -26,23 +26,46 @@ export function locateCompilation(
   answer: IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null>,
 ): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
   if (answer.value === null) return answer;
-  const member: IMember | undefined = seen.forest.collections.get(collectionKey("staging", scope))?.members.get(id);
-  const root: IRoot | undefined = member && seen.forest.roots.get(rootKey(seen.forest.kinds, member.scope[0] ?? member));
-  if (!member || !root) throw new Error("A compiled staging is not declared: " + id);
-  const staging: object = { ...member.data, statements: withPlaces(member.data.statements, root.locations) };
-  const report: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate({
-    report: answer.value.report, staging: staging as IAutoMovieStaging,
-  });
-  const value: IAutoMovieStagingCompilation = { ...answer.value, report: report.value };
+  const member: IMember | undefined = seen.forest.collections.get(collectionKey("staging", scope))?.members.get(
+    id,
+  );
+  const root: IRoot | undefined = member &&
+    seen.forest.roots.get(rootKey(seen.forest.kinds, member.scope[0] ?? member));
+  if (!member || !root)
+    throw new Error("A compiled staging is not declared: " + id);
+  const staging: object = {
+    ...member.data,
+    statements: withPlaces(member.data.statements, root.locations),
+  };
+  const report: IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> = AutoMovieKinematicsReportLocating.locate(
+    {
+      report: answer.value.report,
+      staging: staging as IAutoMovieStaging,
+    },
+  );
+  const value: IAutoMovieStagingCompilation = {
+    ...answer.value,
+    report: report.value,
+  };
   return report.success
     ? { ...answer, value }
-    : { ...answer, success: false, value, errors: [...(answer.success ? [] : answer.errors), ...report.errors] };
+    : {
+        ...answer,
+        success: false,
+        value,
+        errors: [...(answer.success ? [] : answer.errors), ...report.errors],
+      };
 }
 
 /** Copy declared data with the places that were taken out of it when it came in. */
-function withPlaces(value: unknown, locations: WeakMap<object, IAutoMovieCompilerLocation>): unknown {
-  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value)) return value;
-  if (Array.isArray(value)) return value.map((item: unknown): unknown => withPlaces(item, locations));
+function withPlaces(
+  value: unknown,
+  locations: WeakMap<object, IAutoMovieCompilerLocation>,
+): unknown {
+  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value))
+    return value;
+  if (Array.isArray(value))
+    return value.map((item: unknown): unknown => withPlaces(item, locations));
   const location: IAutoMovieCompilerLocation | undefined = locations.get(value);
   return {
     ...Object.fromEntries(Object.entries(value).map(([name, item]) => [name, withPlaces(item, locations)])),

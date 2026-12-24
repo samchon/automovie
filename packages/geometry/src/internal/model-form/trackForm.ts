@@ -15,16 +15,23 @@ import { meshForm } from "./meshForm";
 import { trackSegments } from "./trackSegments";
 
 /** Equal arc runs in each authored span, retaining the exact span endpoints and bank. */
-export function trackForm({ path, section, segments: stated }: IAutoMovieModelShapeTrack): IModelForm {
+export function trackForm(
+  { path, section, segments: stated }: IAutoMovieModelShapeTrack,
+): IModelForm {
   const track = spatialPathTable(path);
   if (!track) throw new RangeError("Invalid spatial path or banking guide");
   const segments: number = stated ?? trackSegments(track, section);
-  if (!(Number.isSafeInteger(segments) && segments > 0)) throw new RangeError("Invalid rail subdivisions");
+  if (!(Number.isSafeInteger(segments) &&
+    segments > 0))
+    throw new RangeError("Invalid rail subdivisions");
   const width = section.length;
   const ends = path.closed ? 0 : 2;
   const walls = (path.points.length - ends / 2) * segments * width * 6;
-  const failure = formCapacityFailure(walls + ends * width, walls + ends * 3 * (width - 2),
-    { vertices: Math.floor(0xffffffff / 3), indices: 0xffffffff });
+  const failure = formCapacityFailure(
+    walls + ends * width,
+    walls + ends * 3 * (width - 2),
+    { vertices: Math.floor(0xffffffff / 3), indices: 0xffffffff },
+  );
   if (failure) throw new FormFailure("model.track", failure.errors);
   const region = triangulateRegion(section, [], "track");
   if (!region.success) throw new FormFailure("model.track", region.errors);
@@ -33,23 +40,32 @@ export function trackForm({ path, section, segments: stated }: IAutoMovieModelSh
   let start = 0;
   append(start);
   for (const end of track.ends) {
-    for (let i = 1; i <= segments; ++i) append(i === segments ? end : start + (end - start) * (i / segments));
+    for (let i = 1; i <= segments; ++i)
+      append(i === segments ? end : start + (end - start) * (i / segments));
     start = end;
   }
-  const caps: ISweepMeshCap[] = path.closed ? [] : [
-    { ring: rings[0]!, outward: -1, triangles }, { ring: rings.at(-1)!, outward: 1, triangles },
-  ];
+  const caps: ISweepMeshCap[] = path.closed
+    ? []
+    : [
+        { ring: rings[0]!, outward: -1, triangles },
+        { ring: rings.at(-1)!, outward: 1, triangles },
+      ];
   const mesh = emitSweepMesh(rings, "flat", caps);
   return { ...meshForm({ type: "mesh", mesh }, false), track };
 
   function append(along: number): void {
     const frame = spatialFrame(track!, along);
     const locate = preparePoint(frame);
-    rings.push({ along, plan, winding: [1],
-      frame: { origin: frame.position,
+    rings.push({
+      along,
+      plan,
+      winding: [1],
+      frame: {
+        origin: frame.position,
         x: rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }),
         y: rotateVector(frame.rotation, { x: 0, y: 1, z: 0 }),
-        normal: rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }) },
+        normal: rotateVector(frame.rotation, { x: 0, y: 0, z: 1 }),
+      },
       points: plan.points.map(({ x, y }) => locate({ x, y, z: 0 })),
     });
   }

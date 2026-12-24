@@ -100,7 +100,9 @@ export function prepareSkinContact(
         outPositions[o + 1] = outPositions[o + 1]! + result.positions[3 * i + 1]!;
         outPositions[o + 2] = outPositions[o + 2]! + result.positions[3 * i + 2]!;
       }
-      if (outNormals !== undefined && result.normalVertices !== undefined && normalsScratch !== undefined) {
+      if (
+        outNormals !== undefined && result.normalVertices !== undefined && normalsScratch !== undefined
+      ) {
         for (let i: number = 0; i < result.normalVertices.length; ++i) {
           const v: number = result.normalVertices[i]!;
           const o: number = 3 * v;

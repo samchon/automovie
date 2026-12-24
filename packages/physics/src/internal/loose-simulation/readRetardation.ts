@@ -9,6 +9,9 @@
  * @param retardation The time `t`, seconds.
  * @param length The time `h` that turns a change into a rate, seconds.
  */
-export function readRetardation(retardation: number | undefined, length: number): number {
+export function readRetardation(
+  retardation: number | undefined,
+  length: number,
+): number {
   return retardation ? retardation / (length + retardation) : 0;
 }

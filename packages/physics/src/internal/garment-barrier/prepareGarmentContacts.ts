@@ -26,28 +26,6 @@ const SELF_VOX_X: number = 8;
 const SELF_VOX_Y: number = 16;
 const SELF_VOX_Z: number = 8;
 const SELF_NUM_CELLS: number = SELF_VOX_X * SELF_VOX_Y * SELF_VOX_Z;
-const SELF_MAX_CELLS: number = 64;
-/**
- * Share within which two impacts count as simultaneous, and which an impact must
- * leave of the travel, libuipc's `ALCandidateTOITolerance` and
- * `ALCandidateTOIUpperBound`.
- */
-const SIMULTANEOUS: number = 1e-6;
-
-interface ISelfGrid {
-  readonly count: number;
-  readonly bounds: Float64Array;
-  readonly cellBoxes: Uint8Array;
-  readonly cellCounts: Int32Array;
-  readonly cellOffsets: Int32Array;
-  readonly cellWrite: Int32Array;
-  entries: Int32Array;
-  readonly overflow: Int32Array;
-  overflowCount: number;
-  readonly queryMark: Uint32Array;
-  queryGen: number;
-}
-
 /**
  * Enumerate the point-triangle and edge-edge pairs of a cloth with itself
  * and with the still surfaces around it.
@@ -89,7 +67,10 @@ export function prepareGarmentContacts(props: {
   const { count, held, indices, rest, obstacles, thickness, activation, sewn, moving = false } = props;
   const meets = (a: number, b: number): boolean =>
     a === b || (sewn !== undefined && sewn[a] === sewn[b]);
-  const length: number = obstacles.reduce((sum, one) => sum + one.positions.length, 3 * count);
+  const length: number = obstacles.reduce(
+    (sum, one) => sum + one.positions.length,
+    3 * count,
+  );
   const positions: Float64Array = new Float64Array(length);
   const clearances: Float64Array = new Float64Array(length / 3);
   let totalObstacleTris: number = 0;
@@ -97,7 +78,11 @@ export function prepareGarmentContacts(props: {
   for (const obstacle of obstacles) {
     positions.set(obstacle.positions, 3 * filled);
     totalObstacleTris += Math.floor(obstacle.indices.length / 3);
-    clearances.fill(obstacle.clearance, filled, filled += obstacle.positions.length / 3);
+    clearances.fill(
+      obstacle.clearance,
+      filled,
+      filled += obstacle.positions.length / 3,
+    );
   }
   const steps: Float64Array = new Float64Array(positions.length);
   const ends: Float64Array = positions.slice();
@@ -110,7 +95,8 @@ export function prepareGarmentContacts(props: {
     still: { position: positions, predicted: positions, inverseMass },
     swept: { position: positions, predicted: ends, inverseMass },
   };
-  const outer: number = Math.max(0, ...obstacles.map(({ clearance }) => clearance)) + activation;
+  const outer: number = Math.max(0, ...obstacles.map(({ clearance }) => clearance)) +
+    activation;
   const inner: number = thickness + activation;
 
   const useSelfGrid: boolean = clothFaces.length > LARGE_SELF_FACES;
@@ -156,12 +142,18 @@ export function prepareGarmentContacts(props: {
     clothEdgeLengths[i] = lengths[i]!;
   }
   const clothPointIds: Int32Array = new Int32Array(clothPoints.length);
-  for (let i: number = 0; i < clothPoints.length; ++i) clothPointIds[i] = clothPoints[i]![0]!;
+  for (let i: number = 0; i < clothPoints.length; ++i)
+    clothPointIds[i] = clothPoints[i]![0]!;
 
-  const selfFaceGrid: ISelfGrid | undefined = useSelfGrid ? createSelfGrid(clothFaces.length) : undefined;
-  const selfEdgeGrid: ISelfGrid | undefined = useSelfGrid ? createSelfGrid(clothEdges.length) : undefined;
+  const selfFaceGrid: ISelfGrid | undefined = useSelfGrid
+    ? createSelfGrid(clothFaces.length)
+    : undefined;
+  const selfEdgeGrid: ISelfGrid | undefined = useSelfGrid
+    ? createSelfGrid(clothEdges.length)
+    : undefined;
 
-  const useStationaryShell: boolean = !moving && totalObstacleTris > LARGE_STATIONARY_TRIS;
+  const useStationaryShell: boolean = !moving &&
+    totalObstacleTris > LARGE_STATIONARY_TRIS;
   const stationaryIndex = useStationaryShell
     ? prepareStationaryObstacleIndex({
         count,
@@ -198,7 +190,13 @@ export function prepareGarmentContacts(props: {
         activation,
         count,
         enumerate: (accept, low, high, strays): void =>
-          search({ position: low, predicted: high, inverseMass }, accept, noopShorten, undefined, strays),
+          search(
+            { position: low, predicted: high, inverseMass },
+            accept,
+            noopShorten,
+            undefined,
+            strays,
+          ),
       })
     : undefined;
 
@@ -218,10 +216,13 @@ export function prepareGarmentContacts(props: {
     const collectedFaces: IndexedClothFeature[] = [];
     let obsOffset: number = count;
     for (const obstacle of obstacles) {
-      for (const face of collectFaces(obstacle.indices, obsOffset)) collectedFaces.push(face);
+      for (const face of collectFaces(obstacle.indices, obsOffset))
+        collectedFaces.push(face);
       obsOffset += obstacle.positions.length / 3;
     }
-    const arrange = (features: readonly IndexedClothFeature[]): readonly IndexedClothFeature[] =>
+    const arrange = (
+      features: readonly IndexedClothFeature[],
+    ): readonly IndexedClothFeature[] =>
       orderGarmentFeatures(features, positions);
     skinFaces = arrange(collectedFaces);
     skinEdges = arrange(collectEdges(collectedFaces));
@@ -231,7 +232,9 @@ export function prepareGarmentContacts(props: {
       (positions[3 * a! + 1]! - positions[3 * b! + 1]!) ** 2 +
       (positions[3 * a! + 2]! - positions[3 * b! + 2]!) ** 2);
     // Only a moving obstacle needs another refit.
-    const skinTree = (features: readonly IndexedClothFeature[]): RefitIndexedClothSweptTree => moving
+    const skinTree = (
+      features: readonly IndexedClothFeature[],
+    ): RefitIndexedClothSweptTree => moving
       ? prepareIndexedClothSweptTree(features, outer)()
       : prepareFrozenGarmentTree(features, outer, positions);
     skinFaceTree = skinTree(skinFaces);
@@ -264,14 +267,28 @@ export function prepareGarmentContacts(props: {
     const a: number = face[0]!;
     const b: number = face[1]!;
     const c: number = face[2]!;
-    if (meets(curP, a) || meets(curP, b) || meets(curP, c) || (curPHeld && clothFaceFree[slot] === 0))
+    if (
+      meets(curP, a) ||
+      meets(curP, b) ||
+      meets(curP, c) ||
+      (curPHeld &&
+      clothFaceFree[slot] === 0)
+    )
       return;
     curAccept(false, curP, a, b, c, thickness, 0);
   };
   const visitClothEdgeSkin = (slot: number): void => {
     const se: IndexedClothFeature = skinEdges[slot]!;
     const c: number = se[0]!;
-    curAccept(true, curA, curB, c, se[1]!, clearances[c]!, curLenScale * skinLengths[slot]!);
+    curAccept(
+      true,
+      curA,
+      curB,
+      c,
+      se[1]!,
+      clearances[c]!,
+      curLenScale * skinLengths[slot]!,
+    );
   };
   const visitClothEdgeSelf = (slot: number): void => {
     const ce: IndexedClothFeature = clothEdges[slot]!;
@@ -346,12 +363,30 @@ export function prepareGarmentContacts(props: {
       if (ey > y1) y1 = ey;
       if (ez < z0) z0 = ez;
       if (ez > z1) z1 = ez;
-      const ix0: number = clampSelfVoxel(Math.floor((x0 - minX) * invX), SELF_VOX_X);
-      const ix1: number = clampSelfVoxel(Math.floor((x1 - minX) * invX), SELF_VOX_X);
-      const iy0: number = clampSelfVoxel(Math.floor((y0 - minY) * invY), SELF_VOX_Y);
-      const iy1: number = clampSelfVoxel(Math.floor((y1 - minY) * invY), SELF_VOX_Y);
-      const iz0: number = clampSelfVoxel(Math.floor((z0 - minZ) * invZ), SELF_VOX_Z);
-      const iz1: number = clampSelfVoxel(Math.floor((z1 - minZ) * invZ), SELF_VOX_Z);
+      const ix0: number = clampSelfVoxel(
+        Math.floor((x0 - minX) * invX),
+        SELF_VOX_X,
+      );
+      const ix1: number = clampSelfVoxel(
+        Math.floor((x1 - minX) * invX),
+        SELF_VOX_X,
+      );
+      const iy0: number = clampSelfVoxel(
+        Math.floor((y0 - minY) * invY),
+        SELF_VOX_Y,
+      );
+      const iy1: number = clampSelfVoxel(
+        Math.floor((y1 - minY) * invY),
+        SELF_VOX_Y,
+      );
+      const iz0: number = clampSelfVoxel(
+        Math.floor((z0 - minZ) * invZ),
+        SELF_VOX_Z,
+      );
+      const iz1: number = clampSelfVoxel(
+        Math.floor((z1 - minZ) * invZ),
+        SELF_VOX_Z,
+      );
       if (ix0 === ix1 && iy0 === iy1 && iz0 === iz1) {
         const cell: number = (ix0 * SELF_VOX_Y + iy0) * SELF_VOX_Z + iz0;
         const end: number = fOff[cell + 1]!;
@@ -367,7 +402,13 @@ export function prepareGarmentContacts(props: {
             const a: number = clothFaceVerts[f3]!;
             const b: number = clothFaceVerts[f3 + 1]!;
             const c: number = clothFaceVerts[f3 + 2]!;
-            if (!(meets(p, a) || meets(p, b) || meets(p, c) || (pHeld && clothFaceFree[slot] === 0)))
+            if (
+              !(meets(p, a) ||
+              meets(p, b) ||
+              meets(p, c) ||
+              (pHeld &&
+              clothFaceFree[slot] === 0))
+            )
               accept(false, p, a, b, c, thickness, 0);
           }
         }
@@ -398,7 +439,13 @@ export function prepareGarmentContacts(props: {
                   const a: number = clothFaceVerts[f3]!;
                   const b: number = clothFaceVerts[f3 + 1]!;
                   const c: number = clothFaceVerts[f3 + 2]!;
-                  if (!(meets(p, a) || meets(p, b) || meets(p, c) || (pHeld && clothFaceFree[slot] === 0)))
+                  if (
+                    !(meets(p, a) ||
+                    meets(p, b) ||
+                    meets(p, c) ||
+                    (pHeld &&
+                    clothFaceFree[slot] === 0))
+                  )
                     accept(false, p, a, b, c, thickness, 0);
                 }
               }
@@ -418,7 +465,13 @@ export function prepareGarmentContacts(props: {
           const a: number = clothFaceVerts[f3]!;
           const b: number = clothFaceVerts[f3 + 1]!;
           const c: number = clothFaceVerts[f3 + 2]!;
-          if (!(meets(p, a) || meets(p, b) || meets(p, c) || (pHeld && clothFaceFree[slot] === 0)))
+          if (
+            !(meets(p, a) ||
+            meets(p, b) ||
+            meets(p, c) ||
+            (pHeld &&
+            clothFaceFree[slot] === 0))
+          )
             accept(false, p, a, b, c, thickness, 0);
         }
       }
@@ -445,12 +498,30 @@ export function prepareGarmentContacts(props: {
       const x1: number = eBounds[b6 + 3]! - inner;
       const y1: number = eBounds[b6 + 4]! - inner;
       const z1: number = eBounds[b6 + 5]! - inner;
-      const ix0: number = clampSelfVoxel(Math.floor((x0 - minX) * invX), SELF_VOX_X);
-      const ix1: number = clampSelfVoxel(Math.floor((x1 - minX) * invX), SELF_VOX_X);
-      const iy0: number = clampSelfVoxel(Math.floor((y0 - minY) * invY), SELF_VOX_Y);
-      const iy1: number = clampSelfVoxel(Math.floor((y1 - minY) * invY), SELF_VOX_Y);
-      const iz0: number = clampSelfVoxel(Math.floor((z0 - minZ) * invZ), SELF_VOX_Z);
-      const iz1: number = clampSelfVoxel(Math.floor((z1 - minZ) * invZ), SELF_VOX_Z);
+      const ix0: number = clampSelfVoxel(
+        Math.floor((x0 - minX) * invX),
+        SELF_VOX_X,
+      );
+      const ix1: number = clampSelfVoxel(
+        Math.floor((x1 - minX) * invX),
+        SELF_VOX_X,
+      );
+      const iy0: number = clampSelfVoxel(
+        Math.floor((y0 - minY) * invY),
+        SELF_VOX_Y,
+      );
+      const iy1: number = clampSelfVoxel(
+        Math.floor((y1 - minY) * invY),
+        SELF_VOX_Y,
+      );
+      const iz0: number = clampSelfVoxel(
+        Math.floor((z0 - minZ) * invZ),
+        SELF_VOX_Z,
+      );
+      const iz1: number = clampSelfVoxel(
+        Math.floor((z1 - minZ) * invZ),
+        SELF_VOX_Z,
+      );
       if (ix0 === ix1 && iy0 === iy1 && iz0 === iz1) {
         const cell: number = (ix0 * SELF_VOX_Y + iy0) * SELF_VOX_Z + iz0;
         const end: number = eOff[cell + 1]!;
@@ -541,13 +612,19 @@ export function prepareGarmentContacts(props: {
       return;
     }
     if (near !== undefined) {
-      const covered: number = near.visit(sweep, accept, initialLimit, onSkinChunk !== undefined);
+      const covered: number = near.visit(
+        sweep,
+        accept,
+        initialLimit,
+        onSkinChunk !== undefined,
+      );
       if (covered >= (sweep ? initialLimit : 0)) return;
       if (covered > 0) {
         // The list held every contact on this first part. Any later one needs a full visit.
         initialLimit = onSkinChunk!();
         if (initialLimit <= covered) return;
-        for (let i: number = 0; i < 3 * count; ++i) ends[i] = positions[i]! + initialLimit * steps[i]!;
+        for (let i: number = 0; i < 3 * count; ++i)
+          ends[i] = positions[i]! + initialLimit * steps[i]!;
       }
     }
     if (stationaryIndex !== undefined) {
@@ -560,7 +637,12 @@ export function prepareGarmentContacts(props: {
           ends[i] = positions[i]! + nextLimit * steps[i]!;
       }
     }
-    search(moments[sweep ? "swept" : "still"], accept, shorten, sweep ? onSkinChunk : undefined);
+    search(
+      moments[sweep ? "swept" : "still"],
+      accept,
+      shorten,
+      sweep ? onSkinChunk : undefined,
+    );
   }
 
   /**
@@ -648,7 +730,10 @@ export function prepareGarmentContacts(props: {
   let batchVerts: Int32Array = new Int32Array(batchCapacity * 4);
   let batchOffsets: Float64Array = new Float64Array(batchCapacity);
   const clearResult = { status: "clear" as const };
-  const hitResult: { readonly status: "hit"; toi: number } = { status: "hit", toi: 0 };
+  const hitResult: { readonly status: "hit"; toi: number } = {
+    status: "hit",
+    toi: 0,
+  };
   const evaluateCandidate = (index: number, tmax: number) => {
     const base: number = index * 4;
     quad[0] = batchVerts[base]!;
@@ -691,7 +776,13 @@ export function prepareGarmentContacts(props: {
       const w: number = y[0]! * y[4]! - y[1]! * y[3]!;
       if (x * x + z * z + w * w < limit) parallel = limit;
     }
-    collectPairs.push({ vertices: [a, b, c, d], edges, type, offset, parallel });
+    collectPairs.push({
+      vertices: [a, b, c, d],
+      edges,
+      type,
+      offset,
+      parallel,
+    });
   };
   let advanceTime: number = 0;
   let advanceBatchCount: number = 0;
@@ -758,7 +849,8 @@ export function prepareGarmentContacts(props: {
       let share: number = 1;
       firsts.fill(1);
       const endCount: number = moving ? ends.length : 3 * count;
-      for (let i: number = 0; i < endCount; ++i) ends[i] = positions[i]! + steps[i]!;
+      for (let i: number = 0; i < endCount; ++i)
+        ends[i] = positions[i]! + steps[i]!;
       visit(true, (edges, a, b, c, d, offset, parallel) => {
         quad[0] = a;
         quad[1] = b;
@@ -806,6 +898,28 @@ export function prepareGarmentContacts(props: {
       return advanceTime;
     },
   };
+}
+const SELF_MAX_CELLS: number = 64;
+
+/**
+ * Share within which two impacts count as simultaneous, and which an impact must
+ * leave of the travel, libuipc's `ALCandidateTOITolerance` and
+ * `ALCandidateTOIUpperBound`.
+ */
+const SIMULTANEOUS: number = 1e-6;
+
+interface ISelfGrid {
+  readonly count: number;
+  readonly bounds: Float64Array;
+  readonly cellBoxes: Uint8Array;
+  readonly cellCounts: Int32Array;
+  readonly cellOffsets: Int32Array;
+  readonly cellWrite: Int32Array;
+  entries: Int32Array;
+  readonly overflow: Int32Array;
+  overflowCount: number;
+  readonly queryMark: Uint32Array;
+  queryGen: number;
 }
 
 function createSelfGrid(count: number): ISelfGrid {
@@ -867,12 +981,30 @@ function binSelfGrid(
   let totalEntries: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const b6: number = 6 * i;
-    const ix0: number = clampSelfVoxel(Math.floor((bounds[b6]! - gMinX) * invX), SELF_VOX_X);
-    const ix1: number = clampSelfVoxel(Math.floor((bounds[b6 + 3]! - gMinX) * invX), SELF_VOX_X);
-    const iy0: number = clampSelfVoxel(Math.floor((bounds[b6 + 1]! - gMinY) * invY), SELF_VOX_Y);
-    const iy1: number = clampSelfVoxel(Math.floor((bounds[b6 + 4]! - gMinY) * invY), SELF_VOX_Y);
-    const iz0: number = clampSelfVoxel(Math.floor((bounds[b6 + 2]! - gMinZ) * invZ), SELF_VOX_Z);
-    const iz1: number = clampSelfVoxel(Math.floor((bounds[b6 + 5]! - gMinZ) * invZ), SELF_VOX_Z);
+    const ix0: number = clampSelfVoxel(
+      Math.floor((bounds[b6]! - gMinX) * invX),
+      SELF_VOX_X,
+    );
+    const ix1: number = clampSelfVoxel(
+      Math.floor((bounds[b6 + 3]! - gMinX) * invX),
+      SELF_VOX_X,
+    );
+    const iy0: number = clampSelfVoxel(
+      Math.floor((bounds[b6 + 1]! - gMinY) * invY),
+      SELF_VOX_Y,
+    );
+    const iy1: number = clampSelfVoxel(
+      Math.floor((bounds[b6 + 4]! - gMinY) * invY),
+      SELF_VOX_Y,
+    );
+    const iz0: number = clampSelfVoxel(
+      Math.floor((bounds[b6 + 2]! - gMinZ) * invZ),
+      SELF_VOX_Z,
+    );
+    const iz1: number = clampSelfVoxel(
+      Math.floor((bounds[b6 + 5]! - gMinZ) * invZ),
+      SELF_VOX_Z,
+    );
     cellBoxes[b6] = ix0;
     cellBoxes[b6 + 1] = ix1;
     cellBoxes[b6 + 2] = iy0;
@@ -936,14 +1068,19 @@ function clampSelfVoxel(index: number, limit: number): number {
   return index < 0 ? 0 : index >= limit ? limit - 1 : index;
 }
 
-function collectFaces(indices: ArrayLike<number>, shift: number): IndexedClothFeature[] {
+function collectFaces(
+  indices: ArrayLike<number>,
+  shift: number,
+): IndexedClothFeature[] {
   const faces: IndexedClothFeature[] = [];
   for (let i: number = 0; i < indices.length; i += 3)
     faces.push([indices[i]! + shift, indices[i + 1]! + shift, indices[i + 2]! + shift]);
   return faces;
 }
 
-function collectEdges(faces: readonly IndexedClothFeature[]): IndexedClothFeature[] {
+function collectEdges(
+  faces: readonly IndexedClothFeature[],
+): IndexedClothFeature[] {
   const edges: Map<string, IndexedClothFeature> = new Map();
   for (const face of faces)
     for (let k: number = 0; k < 3; ++k) {
@@ -954,6 +1091,8 @@ function collectEdges(faces: readonly IndexedClothFeature[]): IndexedClothFeatur
   return [...edges.values()];
 }
 
-function collectPoints(faces: readonly IndexedClothFeature[]): IndexedClothFeature[] {
+function collectPoints(
+  faces: readonly IndexedClothFeature[],
+): IndexedClothFeature[] {
   return [...new Set(faces.flat())].sort((a, b) => a - b).map((i) => [i]);
 }

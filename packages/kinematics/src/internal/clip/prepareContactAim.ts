@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryVector3,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
@@ -9,12 +9,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareInertialValue } from "./prepareInertialValue";
 import { CONTACT_RELEASE_FADE } from "./CONTACT_RELEASE_FADE";
 import type { IContactAim } from "./IContactAim";
 import type { IContactClip } from "./IContactClip";
 import type { IContactSite } from "./IContactSite";
 import { IDENTITY_FRAME } from "./IDENTITY_FRAME";
+import { prepareInertialValue } from "./prepareInertialValue";
 
 /**
  * Open a contact where a limb arrives and aim the limb from then on.

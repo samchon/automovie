@@ -4,7 +4,10 @@ import {
   AutoMovieGeometryTwoBoneReachOperations as Triangle,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanJoints as Joints } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanJoints as Joints,
+} from "@automovie/interface";
 
 import type { ISupportInput } from "../human-support/ISupportInput";
 import type { prepareStanceShin } from "./prepareStanceShin";
@@ -31,20 +34,29 @@ export function prepareKneelStep(
   const target = V.add(station, folded.offset);
   // The former kneel law (aae68a6b2c^, KNEEL_LEG_REACH and
   // KNEEL_FOOT_CLEARANCE) uses 98% extension and 15% shank clearance.
-  const reach = (a: number, b: number, z: number) => Math.sqrt((0.98 * (a + b)) ** 2 - z * z);
-  const trail = Q.rotateVector(Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(folded.knee), { x: 0, y: -rear.b, z: 0 });
+  const reach = (a: number, b: number, z: number) => Math.sqrt(
+    (0.98 * (a + b)) ** 2 - z * z,
+  );
+  const trail = Q.rotateVector(
+    Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(folded.knee),
+    { x: 0, y: -rear.b, z: 0 },
+  );
   const behind = trail.z;
   const ahead = front.ankle.z - station.z;
   const ankleY = trail.y - folded.offset.y;
-  const hipY = Math.min(front.ankle.y + reach(front.a, front.b, ahead),
-    ankleY + reach(rear.a, rear.b, behind));
+  const hipY = Math.min(
+    front.ankle.y + reach(front.a, front.b, ahead),
+    ankleY + reach(rear.a, rear.b, behind),
+  );
   if (!Number.isFinite(hipY)) return undefined;
   const step: Joints.Angles = {};
   for (const [name, chain, z, down, toes] of [
     [side, rear, behind, hipY - ankleY, folded.toe],
     [other, front, ahead, hipY - front.ankle.y, 0],
   ] as const) {
-    const { lift, bend } = Triangle.prepareSolveTwoBoneIK(chain.a, chain.b)(Math.hypot(down, z));
+    const { lift, bend } = Triangle.prepareSolveTwoBoneIK(chain.a, chain.b)(
+      Math.hypot(down, z),
+    );
     const hip = lift + Math.atan2(z, down) / Q.DEG2RAD;
     step[`${name}UpperLeg`] = [hip, 0, 0];
     step[`${name}LowerLeg`] = [180 - bend, 0, 0];

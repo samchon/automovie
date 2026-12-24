@@ -192,8 +192,7 @@ export function buildModelTemplate(
         } else {
           mat = own(buildRenderMaterial(definition, resolveTexture));
           mat.vertexColors = colored;
-          if (weighted && mat.normalMap !== null)
-            applyReliefWeightShading(mat);
+          if (weighted && mat.normalMap !== null) applyReliefWeightShading(mat);
           installVertexDeformations(mat, vertexDeformations);
         }
         materialCache.set(cacheKey, mat);

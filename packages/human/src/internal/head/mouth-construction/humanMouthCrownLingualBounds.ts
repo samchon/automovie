@@ -26,7 +26,10 @@ export function humanMouthCrownLingualBounds(
 ): number[] {
   const bounds: number[] = queries.map((): number => Infinity);
   const cut = (corners: readonly AutoMovieVector3Tuple[]): void =>
-    queries.forEach(({ x, from, to }: IHumanTongueSupportQuery, i: number): void => {
+    queries.forEach((
+      { x, from, to }: IHumanTongueSupportQuery,
+      i: number,
+    ): void => {
       const ends: [y: number, z: number][] = [];
       corners.forEach((a: AutoMovieVector3Tuple, k: number): void => {
         const b: AutoMovieVector3Tuple = corners[(k + 1) % corners.length]!;
@@ -48,8 +51,12 @@ export function humanMouthCrownLingualBounds(
   for (const tooth of teeth) {
     if (!(tooth.neck[2] > 0)) continue;
     const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
-    const rings: AutoMovieVector3Tuple[][] = crown.rows.map(({ above, outline }) =>
-      outline.map((reading): AutoMovieVector3Tuple => crown.at(above, reading)));
+    const rings: AutoMovieVector3Tuple[][] = crown.rows.map(
+      ({ above, outline }) =>
+        outline.map((reading): AutoMovieVector3Tuple =>
+          crown.at(above, reading),
+        ),
+    );
     rings.push(rings[0]!.map((): AutoMovieVector3Tuple => crown.tip));
     for (let r: number = 1; r < rings.length; ++r) {
       const [below, above] = [rings[r - 1]!, rings[r]!];

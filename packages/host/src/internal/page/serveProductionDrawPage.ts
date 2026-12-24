@@ -5,15 +5,15 @@ import type { AutoMovieHostPage } from "../../page/AutoMovieHostPage";
 import type { AutoMovieHostProductionPage } from "../../production/AutoMovieHostProductionPage";
 import type { IFrameBufferSlot } from "./IFrameBufferSlot";
 import type { IFrameTransport } from "./IFrameTransport";
-import type { IPageArchivePlugin } from "./IPageArchivePlugin";
-import type { IPageArchiveMemory } from "./IPageArchiveMemory";
 import type { ILinkedDrawProgram } from "./ILinkedDrawProgram";
+import type { IPageArchiveMemory } from "./IPageArchiveMemory";
+import type { IPageArchivePlugin } from "./IPageArchivePlugin";
 import type { IViteClientEnvironment } from "./IViteClientEnvironment";
 import type { IViteConfigLoader } from "./IViteConfigLoader";
 import { createFrameTransport } from "./createFrameTransport";
-import { createPageArchivePlugin } from "./createPageArchivePlugin";
-import { createPageArchiveMemory } from "./createPageArchiveMemory";
 import { createMotionTrackPlugin } from "./createMotionTrackPlugin";
+import { createPageArchiveMemory } from "./createPageArchiveMemory";
+import { createPageArchivePlugin } from "./createPageArchivePlugin";
 import { createSkinKeyStorePlugin } from "./createSkinKeyStorePlugin";
 import { createSkinWorkerPlugin } from "./createSkinWorkerPlugin";
 import { findAvailableLoopbackPort } from "./findAvailableLoopbackPort";
@@ -54,17 +54,20 @@ export async function serveProductionDrawPage(
     ? writeLinkedDrawProgram(props.root, props.module, writeDrawProgram)
     : undefined;
   const page: AutoMovieHostProductionPage.IWrittenPage =
-    writeProductionModulePage({
-      root: props.root,
-      module: props.module,
-      kind: "draw",
-      title: "draw",
-      body: "",
-      script: (specifier: string): string =>
-        linked === undefined
-          ? writeDrawProgram(specifier)
-          : `import ${JSON.stringify(linked.name)};\n`,
-    }, configFile);
+    writeProductionModulePage(
+      {
+        root: props.root,
+        module: props.module,
+        kind: "draw",
+        title: "draw",
+        body: "",
+        script: (specifier: string): string =>
+          linked === undefined
+            ? writeDrawProgram(specifier)
+            : `import ${JSON.stringify(linked.name)};\n`,
+      },
+      configFile,
+    );
   // Host-owned prepared-skin and bundle reuse: created with the server,
   // released by the returned handle's close or startup failure, never shared
   // beyond this invocation.

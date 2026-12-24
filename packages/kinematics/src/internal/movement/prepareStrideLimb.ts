@@ -20,14 +20,6 @@ import { routeIndex } from "./routeIndex";
 import { sampleRoute } from "./sampleRoute";
 import { stanceStation } from "./stanceStation";
 
-type ApplyResult =
-  | { readonly ok: true; readonly correction: number }
-  | {
-      readonly ok: false;
-      readonly reason: string;
-      readonly residual?: IAutoMovieVector3;
-    };
-
 // Cheetah-Software c71c5a13, convexMPC/ConvexMPCLocomotion.cpp:253-286
 // (steady forward velocity, centred stance), Gait.cpp:39-98, and
 // common/src/Controllers/FootSwingTrajectory.cpp:17-36. As in TOWR
@@ -391,3 +383,11 @@ export function prepareStrideLimb(
     },
   );
 }
+
+type ApplyResult =
+  | { readonly ok: true; readonly correction: number }
+  | {
+      readonly ok: false;
+      readonly reason: string;
+      readonly residual?: IAutoMovieVector3;
+    };

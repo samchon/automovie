@@ -1,4 +1,3 @@
-
 import type { IAutoMovieModel } from "@automovie/interface";
 
 import type { IRenderMaterialCandidate } from "./IRenderMaterialCandidate";

@@ -17,7 +17,9 @@ export function prepareImprintField(
   const { level, material: { spacing, compression, repose } } = props;
   const admitted = admitGroundImprintContacts(props, "redistributed");
   if (!admitted.success) return admitted;
-  const limit: number = repose === 90 ? Infinity : spacing * (Math.tan(repose * Math.PI / 180) / Math.SQRT2);
+  const limit: number = repose === 90
+    ? Infinity
+    : spacing * (Math.tan(repose * Math.PI / 180) / Math.SQRT2);
   const grid = new Map<number, Map<number, IImprintColumn>>();
   function column(x: number, z: number): IImprintColumn {
     let row = grid.get(x);
@@ -26,7 +28,10 @@ export function prepareImprintField(
     if (!node) row.set(z, node = { x, z, height: 0, history: [] });
     return node;
   }
-  function refusal(path: string, value: number): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  function refusal(
+    path: string,
+    value: number,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
     return { success: false, value: null, errors: [{
       domain: "constraint", severity: "error", kind: "physics",
       path: "$input." + path, value, expected: "A representable displacement grid.",
@@ -38,7 +43,10 @@ export function prepareImprintField(
   for (const [i, stamp] of admitted.value.stamps.entries())
     if (!settleImprint(stamp, spacing, compression, limit, column)) {
       const index: number = admitted.value.prints[i]!.contact;
-      return refusal("contacts[" + index + "].load", props.contacts[index]!.load);
+      return refusal(
+        "contacts[" + index + "].load",
+        props.contacts[index]!.load,
+      );
     }
   const rows = new Map<number, Map<number, (t: number) => number>>();
   for (const [x, row] of grid) {
@@ -46,7 +54,8 @@ export function prepareImprintField(
     for (const [z, { history }] of row) {
       if (!history.length) continue;
       // Own elevation addition can overflow binary64 at extreme scale.
-      if (history.some(([, h]) => Math.abs(level + h) === Infinity)) return refusal("level", level);
+      if (history.some(([, h]) => Math.abs(level + h) === Infinity))
+        return refusal("level", level);
       const after = prepareFirstAfter(history.length, (i) => history[i]![0]);
       readers.set(z, (t) => history[after(t) - 1]?.[1] ?? 0);
     }

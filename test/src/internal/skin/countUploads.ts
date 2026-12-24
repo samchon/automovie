@@ -22,7 +22,10 @@ export function countUploads(
       return call.apply(gl, args);
     };
   }
-  for (const name of ["texImage2D", "texSubImage2D", "texImage3D", "texSubImage3D"]) {
+  for (
+    const name of
+    ["texImage2D", "texSubImage2D", "texImage3D", "texSubImage3D"]
+  ) {
     const call: ((...args: never[]) => unknown) | undefined = calls[name];
     if (call === undefined) continue;
     calls[name] = (...args: never[]): unknown => {
@@ -40,7 +43,9 @@ export function countUploads(
 
 /** The bytes a call reads: its array, or the part a start and a length name. */
 function readBytes(args: readonly unknown[]): number {
-  const index: number = args.findIndex((arg: unknown): boolean => ArrayBuffer.isView(arg));
+  const index: number = args.findIndex((arg: unknown): boolean =>
+    ArrayBuffer.isView(arg),
+  );
   if (index < 0) return 0;
   const array: ArrayBufferView & { BYTES_PER_ELEMENT?: number } = args[index] as ArrayBufferView;
   const length: unknown = args[index + 2];

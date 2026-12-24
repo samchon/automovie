@@ -16,8 +16,12 @@ export function inlineOwner(
 ): IAutoMovieCompilerOwner | undefined {
   if (!Object.hasOwn(data, "id") || data.type === "reference") return;
   const id: string = data.id as string;
-  if (located && kinds.has(data.type as string)) return { type: data.type as string, id };
-  const around: IAutoMovieCompilerOwner | undefined = [...scope].reverse().find(({ type }) => kinds.has(type));
-  const rows: IDeclarationRows | undefined = around && rowsOf(kinds, around.type, field);
+  if (located && kinds.has(data.type as string))
+    return { type: data.type as string, id };
+  const around: IAutoMovieCompilerOwner | undefined = [...scope].reverse().find(
+    ({ type }) => kinds.has(type),
+  );
+  const rows: IDeclarationRows | undefined = around &&
+    rowsOf(kinds, around.type, field);
   return rows && { type: rows.type ?? data.type as string, id };
 }

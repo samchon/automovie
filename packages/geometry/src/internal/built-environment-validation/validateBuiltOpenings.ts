@@ -83,7 +83,8 @@ export function validateBuiltOpenings(
         const earlier: IAutoMovieBuiltOpening = environment.openings[other]!;
         const against: [number, number][][] | undefined =
           triangulated.get(other);
-        if (against === undefined || earlier.boundary !== opening.boundary) continue;
+        if (against === undefined || earlier.boundary !== opening.boundary)
+          continue;
         const overlap: ReturnType<typeof polygonTrianglesOverlapInterior> =
           polygonTrianglesOverlapInterior(subject, against);
         if (!overlap.success) {

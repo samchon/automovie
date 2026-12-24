@@ -10,10 +10,6 @@ import type {
 
 import type { AutoMovieArchetypeTurnstile } from "../../models/architecture/interior/AutoMovieArchetypeTurnstile";
 
-type Dimension = AutoMovieArchetypeTurnstile.Dimension;
-type Affordance = AutoMovieArchetypeTurnstile.Affordance;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
 /** One group of a gate's parts with what places, moves and bounds them. */
 export interface ITurnstileAssembly {
   parts: readonly Node<IAutoMovieModelElement>[];
@@ -23,3 +19,7 @@ export interface ITurnstileAssembly {
   constraints: readonly IAutoMovieModelConstraint<Dimension>[];
   relations: readonly Node<IAutoMovieModelRelation<Affordance>>[];
 }
+type Dimension = AutoMovieArchetypeTurnstile.Dimension;
+type Affordance = AutoMovieArchetypeTurnstile.Affordance;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

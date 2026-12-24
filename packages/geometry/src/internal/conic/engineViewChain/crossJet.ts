@@ -1,5 +1,5 @@
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
 
 const AD = AutoMovieGeometryConicOperations.AD;
 

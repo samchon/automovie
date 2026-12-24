@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-
 import { visitSamples } from "./visitSamples";
 
 export function samplePeak(
@@ -19,12 +18,20 @@ export function samplePeak(
     const value = measure(sample, instant);
     if (value === null) return null;
     if (!Number.isFinite(value)) return false;
-    if (!peak || (extremum === "minimum" ? value < peak.value : value > peak.value))
+    if (
+      !peak || (extremum === "minimum" ? value < peak.value : value > peak.value)
+    )
       peak = { value, filmSecond: instant.filmSecond };
     return true;
   });
   if (!result.success) return result;
-  return peak ? { success: true, value: peak } : motionFailure(producer, "range", null,
-    "at least one sample", "The requested interval contains no samples.");
+  return peak
+    ? { success: true, value: peak }
+    : motionFailure(
+        producer,
+        "range",
+        null,
+        "at least one sample",
+        "The requested interval contains no samples.",
+      );
 }
-

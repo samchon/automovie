@@ -35,7 +35,9 @@ export function spaceHumanHairCards(
     for (let k: number = 1; k < points; ++k) {
       const a: number = 3 * (points * hair + k - 1);
       const step: AutoMovieVector3Tuple = [
-        positions[a + 3]! - positions[a]!, positions[a + 4]! - positions[a + 1]!, positions[a + 5]! - positions[a + 2]!,
+        positions[a + 3]! - positions[a]!,
+        positions[a + 4]! - positions[a + 1]!,
+        positions[a + 5]! - positions[a + 2]!,
       ];
       const length: number = Math.hypot(...step);
       if (length === 0) continue;
@@ -43,11 +45,16 @@ export function spaceHumanHairCards(
       for (let part: number = 0; part < parts; ++part) {
         const t: number = (part + 0.5) / parts;
         const position: AutoMovieVector3Tuple = [
-          positions[a]! + t * step[0], positions[a + 1]! + t * step[1], positions[a + 2]! + t * step[2],
+          positions[a]! + t * step[0],
+          positions[a + 1]! + t * step[1],
+          positions[a + 2]! + t * step[2],
         ];
         const key: string = position.map(bin).join();
         const station: IStation = {
-          position, lock, side: locks.sides[hair]!, along: [step[0] / length, step[1] / length, step[2] / length],
+          position,
+          lock,
+          side: locks.sides[hair]!,
+          along: [step[0] / length, step[1] / length, step[2] / length],
         };
         const cell: IStation[] | undefined = cells.get(key);
         if (cell === undefined) cells.set(key, [station]);
@@ -55,7 +62,12 @@ export function spaceHumanHairCards(
       }
     }
   }
-  return (lock, side, point, [across, along, out]): readonly [number, number] => {
+  return (
+    lock,
+    side,
+    point,
+    [across, along, out],
+  ): readonly [number, number] => {
     let left: number = ALONE;
     let right: number = ALONE;
     const [i, j, k]: number[] = point.map(bin);
@@ -63,12 +75,24 @@ export function spaceHumanHairCards(
       for (const other of cells.get(
         `${i! + near % 3 - 1},${j! + Math.floor(near / 3) % 3 - 1},${k! + Math.floor(near / 9) - 1}`,
       ) ?? []) {
-        if (other.lock === lock || !meetHumanHairSides(side, other.side) || Math.abs(dot(other.along, along)) < 0.65) continue;
+        if (
+          other.lock === lock ||
+          !meetHumanHairSides(side, other.side) ||
+          Math.abs(dot(other.along, along)) < 0.65
+        )
+          continue;
         const gap: AutoMovieVector3Tuple = [
-          other.position[0] - point[0], other.position[1] - point[1], other.position[2] - point[2],
+          other.position[0] - point[0],
+          other.position[1] - point[1],
+          other.position[2] - point[2],
         ];
         const aside: number = dot(gap, across);
-        if (Math.abs(aside) <= 0.003 || Math.abs(dot(gap, along)) >= 0.007 || Math.abs(dot(gap, out)) >= 0.006) continue;
+        if (
+          Math.abs(aside) <= 0.003 ||
+          Math.abs(dot(gap, along)) >= 0.007 ||
+          Math.abs(dot(gap, out)) >= 0.006
+        )
+          continue;
         if (aside < 0) left = Math.min(left, -aside);
         else right = Math.min(right, aside);
       }
@@ -79,13 +103,23 @@ export function spaceHumanHairCards(
   function lead(own: readonly number[]): number {
     const at: readonly number[] = [0, Math.floor((points - 1) / 2), points - 1];
     const mean: Float64Array = new Float64Array(9);
-    const read = (hair: number, i: number): number => positions[3 * (points * hair + at[Math.floor(i / 3)]!) + i % 3]!;
-    for (const hair of own) for (let i: number = 0; i < 9; ++i) mean[i]! += read(hair, i) / own.length;
+    const read = (hair: number, i: number): number => positions[3 * (points * hair +
+      at[Math.floor(i / 3)]!) +
+      i % 3]!;
+    for (const hair of own)
+      for (let i: number = 0; i < 9; ++i)
+      mean[i]! += read(hair, i) / own.length;
     let best: number = own[0]!;
     let least: number = Infinity;
     for (const hair of own) {
-      const error: number = mean.reduce((sum: number, value: number, i: number): number => sum + (read(hair, i) - value) ** 2, 0);
-      if (error < least) { least = error; best = hair; }
+      const error: number = mean.reduce(
+        (sum: number, value: number, i: number): number => sum + (read(hair, i) - value) ** 2,
+        0,
+      );
+      if (error < least) {
+        least = error;
+        best = hair;
+      }
     }
     return best;
   }

@@ -2,12 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWindInstrument } from "../../models/music/AutoMovieArchetypeWindInstrument";
 import { authoredKindDraw } from "../device-parts/authoredKindDraw";
-import { declareFlute } from "./declareFlute";
-import { declareSaxophone } from "./declareSaxophone";
-import { declareTrumpet } from "./declareTrumpet";
 import type { IWindBuild } from "./IWindBuild";
 import { WIND_BUILD } from "./WIND_BUILD";
 import { WIND_UNITS } from "./WIND_UNITS";
+import { declareFlute } from "./declareFlute";
+import { declareSaxophone } from "./declareSaxophone";
+import { declareTrumpet } from "./declareTrumpet";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
@@ -121,6 +121,7 @@ export function createWindInstrumentArchetype(
     },
   ]);
   if (params.kind === "flute") return declareFlute(params, build.flute, draw);
-  if (params.kind === "saxophone") return declareSaxophone(params, saxophone, draw);
+  if (params.kind === "saxophone")
+    return declareSaxophone(params, saxophone, draw);
   return declareTrumpet(params, trumpet, draw);
 }

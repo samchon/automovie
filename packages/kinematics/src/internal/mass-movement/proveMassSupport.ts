@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryMath,
+  AutoMovieGeometryCubicPieceOperations as Cubic,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -44,16 +44,6 @@ import { refuseMass } from "./refuseMass";
 /** Part of a phase below which a stretch that no bound has settled is read at its ends. */
 const SHORTEST: number = AutoMovieGeometryMath.pow(2, -12);
 
-/** The reserve at both ends of a stretch, metres. */
-type IEnds = readonly [first: number, last: number];
-
-/** A stretch of the phase that is still open, with the movement at both of its ends. */
-interface IStretch {
-  readonly interval: IAutoMovieMotionInterval;
-  readonly begin: IMassReading;
-  readonly finish: IMassReading;
-}
-
 /**
  * Bound the reserve of a movement over a phase.
  *
@@ -80,77 +70,172 @@ export function proveMassSupport(
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsMassProof.IReserve[]> {
   const { interval } = schedule.phases[phase]!;
   const { gravity } = staging.staging;
-  const read = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies, phase });
+  const read = AutoMovieKinematicsContactReading.read({
+    staging,
+    schedule,
+    pieces,
+    bodies,
+    phase,
+  });
   // Contacts that are only assumed prove nothing.
   if (!read.success) return { ...read, value: null };
   const contacts: readonly AutoMovieKinematicsMassMovement.IContact[] = read.value;
   if (!contacts.length)
     return refuseMass(MASS_PROOF, "missing", phase, "At least one contact", `Nothing bears the bodies in phase ${phase}, and a flight has no reserve.`, "Ask only for a phase in which something bears the bodies.");
-  const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = contacts.find(({ at }) => at.normal && at.friction === null);
+  const unknown: AutoMovieKinematicsMassMovement.IContact | undefined = contacts.find(
+    ({ at }) => at.normal && at.friction === null,
+  );
   if (unknown)
     return refuseMass(MASS_PROOF, "missing", unknown.at.relation, "A coefficient of friction", `Relation ${unknown.at.relation} states no friction, so a push across it cannot be judged.`, "State the friction of the relation, or the materials of both sites.");
-  const listed: IAutoMovieStagingResult<readonly IMassPart[]> = listMassParts(staging, bodies);
+  const listed: IAutoMovieStagingResult<readonly IMassPart[]> = listMassParts(
+    staging,
+    bodies,
+  );
   if (!listed.success) return listed;
   const parts: readonly IMassPart[] = listed.value;
 
-  const way: IAutoMovieStagedCurve | null | undefined = contacts.every((contact) => keepsForces(contact, interval)) ? findCommonWay(contacts) : undefined;
-  const steady: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map((contact) => readContactAt(contact, { begin: interval.start, end: interval.end }, 0));
-  const bearing: IBearingReader = prepareBearingReader(steady, gravity, tolerance);
+  const way: IAutoMovieStagedCurve | null | undefined = contacts.every(
+    (contact) => keepsForces(contact, interval),
+  )
+    ? findCommonWay(contacts)
+    : undefined;
+  const steady: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
+    (contact) =>
+      readContactAt(contact, { begin: interval.start, end: interval.end }, 0),
+  );
+  const bearing: IBearingReader = prepareBearingReader(
+    steady,
+    gravity,
+    tolerance,
+  );
   const corners: readonly Vector[] = contacts.flatMap(({ at }) => at.corners);
   const mass: number = parts.reduce((sum, part) => sum + part.mass, 0);
   const weight: number = V.length(gravity) * mass;
   // One margin serves the whole phase, since the contacts rest in it.
   let found: IMassMargin | null | undefined;
   const margin = (): IMassMargin | null =>
-    (found === undefined ? (found = findMassMargin(bearing, steady, V.scale(gravity, -mass))) : found);
-  const look = (stretch: IAutoMovieMotionInterval, second: number): IAutoMovieStagingResult<IMassReading> =>
-    readMassParts(parts, prepareBodyPlacing(MASS_PROOF, staging, pieces, stretch, second, true));
+    (found === undefined
+      ? (found = findMassMargin(bearing, steady, V.scale(gravity, -mass)))
+      : found);
+  const look = (
+    stretch: IAutoMovieMotionInterval,
+    second: number,
+  ): IAutoMovieStagingResult<IMassReading> =>
+    readMassParts(
+      parts,
+      prepareBodyPlacing(MASS_PROOF, staging, pieces, stretch, second, true),
+    );
 
   const reserves: AutoMovieKinematicsMassProof.IReserve[] = [];
-  const answer = (at: IAutoMovieMotionInterval, reserve: number, [begin, finish]: IEnds, by: "proof" | "samples"): void => {
-    const last: AutoMovieKinematicsMassProof.IReserve | undefined = reserves.at(-1);
+  const answer = (
+    at: IAutoMovieMotionInterval,
+    reserve: number,
+    [begin, finish]: IEnds,
+    by: "proof" | "samples",
+  ): void => {
+    const last: AutoMovieKinematicsMassProof.IReserve | undefined = reserves.at(
+      -1,
+    );
     if (last?.reserve === reserve && last.by === by)
-      reserves[reserves.length - 1] = { ...last, interval: { start: last.interval.start, end: at.end } };
+      reserves[reserves.length -
+        1] =
+        { ...last, interval: { start: last.interval.start, end: at.end } };
     else reserves.push({ interval: at, reserve, worst: begin <= finish ? at.start : at.end, by });
   };
-  const divided = (ends: IEnds): boolean => border !== undefined && Math.min(...ends) < border && Math.max(...ends) >= border;
+  const divided = (ends: IEnds): boolean => border !== undefined &&
+    Math.min(...ends) < border &&
+    Math.max(...ends) >= border;
 
   const more: readonly (IAutoMovieStagedCurve | null | undefined)[] = [
-    ...applied.flatMap(({ force, moment, at }) => [force, moment, at]), ...contacts.flatMap(({ moves, load, slides, passes }) => [moves?.place, moves?.attitude, load, ...(slides ?? []).map(({ against }) => against), passes?.along, passes?.least, passes?.most]),
+    ...applied.flatMap(({ force, moment, at }) => [force, moment, at]),
+    ...contacts.flatMap(({ moves, load, slides, passes }) => [moves?.place, moves?.attitude, load, ...(slides ?? []).map((
+      { against },
+    ) => against), passes?.along, passes?.least, passes?.most]),
   ];
-  const knots: readonly number[] = listMovementKnots(staging, pieces, bodies, more.filter((curve) => !!curve), within ?? interval, cuts);
+  const knots: readonly number[] = listMovementKnots(
+    staging,
+    pieces,
+    bodies,
+    more.filter((curve) => !!curve),
+    within ?? interval,
+    cuts,
+  );
   for (const [index, end] of knots.slice(1).entries()) {
     const whole: IAutoMovieMotionInterval = { start: knots[index]!, end };
-    const opened: IAutoMovieStagingResult<IMassReading> = look(whole, whole.start);
+    const opened: IAutoMovieStagingResult<IMassReading> = look(
+      whole,
+      whole.start,
+    );
     if (!opened.success) return opened;
     const closed: IAutoMovieStagingResult<IMassReading> = look(whole, end);
     if (!closed.success) return closed;
-    const open: IStretch[] = [{ interval: whole, begin: opened.value, finish: closed.value }];
-    for (let stretch: IStretch | undefined = open.pop(); stretch; stretch = open.pop()) {
+    const open: IStretch[] = [
+      { interval: whole, begin: opened.value, finish: closed.value },
+    ];
+    for (
+      let stretch: IStretch | undefined = open.pop();
+      stretch;
+      stretch = open.pop()
+    ) {
       const { interval: at, begin, finish } = stretch;
-      const bounds: IAutoMovieStagingResult<readonly IMassVariation[]> = boundMassVariation(staging, pieces, parts, at);
+      const bounds: IAutoMovieStagingResult<readonly IMassVariation[]> = boundMassVariation(
+        staging,
+        pieces,
+        parts,
+        at,
+      );
       if (!bounds.success) return bounds;
-      const model: IMassLoadModel = modelMassLoad(parts, gravity, applied, at, begin, finish, bounds.value, way ?? null);
+      const model: IMassLoadModel = modelMassLoad(
+        parts,
+        gravity,
+        applied,
+        at,
+        begin,
+        finish,
+        bounds.value,
+        way ?? null,
+      );
       const { controls, about, force, moment, rounding } = model;
 
       // By how far the errors, and the changes between the ends, can move the place that is pressed.
-      const arm: number = Math.max(...corners.map((corner) => V.distance(corner, about)));
+      const arm: number = Math.max(
+        ...corners.map((corner) => V.distance(corner, about)),
+      );
       const left: number = weight - force;
       const loss: number = left > 0 ? (moment + arm * force) / left : Infinity;
       const leave = (from: (order: number) => IMassLoad): number => (left > 0
         ? Math.max(...controls.map((one, order) => V.distance(one.moment, from(order).moment) + arm * V.distance(one.force, from(order).force))) / left
         : Infinity);
-      const [first, last]: readonly [IMassLoad, IMassLoad] = [controls[0]!, controls.at(-1)!];
-      const rounded: number = left > 0 ? (rounding.moment + arm * rounding.force) / left : 0;
-      const shortest: boolean = at.end - at.start <= SHORTEST * (interval.end - interval.start)
+      const [first, last]: readonly [IMassLoad, IMassLoad] = [
+        controls[0]!,
+        controls.at(-1)!,
+      ];
+      const rounded: number = left > 0
+        ? (rounding.moment + arm * rounding.force) / left
+        : 0;
+      const shortest: boolean = at.end - at.start <= SHORTEST * (interval.end -
+        interval.start)
         || (rounded > 0 && rounded >= loss - rounded + leave(() => first));
       if (way === undefined) {
         const straight = (order: number): IMassLoad => {
           const part: number = order / (controls.length - 1);
-          return { force: V.addScaled(V.scale(first.force, 1 - part), last.force, part), moment: V.addScaled(V.scale(first.moment, 1 - part), last.moment, part) };
+          return {
+            force: V.addScaled(V.scale(first.force, 1 - part), last.force, part),
+            moment: V.addScaled(
+              V.scale(first.moment, 1 - part),
+              last.moment,
+              part,
+            ),
+          };
         };
         if (shortest || loss + leave(straight) <= tolerance) {
-          const sampled: IAutoMovieStagingResult<IEnds> = sampleMovingContacts(contacts, gravity, tolerance, at, model);
+          const sampled: IAutoMovieStagingResult<IEnds> = sampleMovingContacts(
+            contacts,
+            gravity,
+            tolerance,
+            at,
+            model,
+          );
           if (!sampled.success) return sampled;
           if (shortest || divided(sampled.value) === false) {
             answer(at, Math.min(...sampled.value), sampled.value, "samples");
@@ -158,31 +243,80 @@ export function proveMassSupport(
           }
         }
       } else {
-        const opens: IAutoMovieStagingResult<number> = proveMassLoads(bearing, [first], about, 0, 0);
+        const opens: IAutoMovieStagingResult<number> = proveMassLoads(
+          bearing,
+          [first],
+          about,
+          0,
+          0,
+        );
         if (!opens.success) return opens;
-        const closes: IAutoMovieStagingResult<number> = proveMassLoads(bearing, [last], about, 0, 0);
+        const closes: IAutoMovieStagingResult<number> = proveMassLoads(
+          bearing,
+          [last],
+          about,
+          0,
+          0,
+        );
         if (!closes.success) return closes;
         const ends: IEnds = [opens.value, closes.value];
         const least: number = Math.min(...ends);
-        if (enough < Infinity && (least === -Infinity ? loss <= tolerance : least + loss < enough)) {
+        if (
+          enough < Infinity &&
+          (least === -Infinity ? loss <= tolerance : least + loss < enough)
+        ) {
           answer(at, least + loss, ends, "proof");
           continue;
         }
         // No second between the ends has more than an end and all that the load can change from there.
-        const below = (line: number): boolean => [first, last].some((load, order): boolean => {
-          const gain: number = loss + leave(() => load);
-          return ends[order] === -Infinity ? gain <= tolerance : ends[order]! + gain < line;
-        });
-        if (loss < Infinity && divided(ends) === false && (border === undefined || least >= border || below(border))) {
+        const below = (line: number): boolean => [first, last].some(
+          (load, order): boolean => {
+            const gain: number = loss + leave(() => load);
+            return ends[order] === -Infinity
+              ? gain <= tolerance
+              : ends[order]! + gain < line;
+          },
+        );
+        if (
+          loss < Infinity &&
+          divided(ends) === false &&
+          (border === undefined ||
+          least >= border ||
+          below(border))
+        ) {
           const near: boolean = loss + leave(() => first) <= tolerance;
           const holds: boolean = least >= enough;
           // With less than this the stretch is halved, so the search ends at the first load that has less.
-          const needed: number = border !== undefined && least >= border ? border
-            : near && !holds ? -Infinity : Math.min(border === undefined || holds ? enough : Infinity, least - tolerance);
-          const proved: IAutoMovieStagingResult<number> = proveMassLoads(bearing, opens.value <= closes.value ? controls : controls.slice().reverse(), about, force, moment, needed, margin);
+          const needed: number = border !== undefined && least >= border
+            ? border
+            : near && !holds
+              ? -Infinity
+              : Math.min(
+                  border === undefined || holds ? enough : Infinity,
+                  least - tolerance,
+                );
+          const proved: IAutoMovieStagingResult<number> = proveMassLoads(
+            bearing,
+            opens.value <= closes.value ? controls : controls.slice().reverse(),
+            about,
+            force,
+            moment,
+            needed,
+            margin,
+          );
           if (!proved.success) return proved;
-          const known: boolean = proved.value === least || least - proved.value <= tolerance || (near && !holds && proved.value > -Infinity);
-          if (border === undefined ? proved.value >= enough || known : least < border ? known : proved.value >= border) {
+          const known: boolean = proved.value === least ||
+            least - proved.value <= tolerance ||
+            (near &&
+            !holds &&
+            proved.value > -Infinity);
+          if (
+            border === undefined
+              ? proved.value >= enough || known
+              : least < border
+                ? known
+                : proved.value >= border
+          ) {
             answer(at, proved.value, ends, "proof");
             continue;
           }
@@ -196,12 +330,30 @@ export function proveMassSupport(
       const between: IAutoMovieStagingResult<IMassReading> = look(at, middle);
       if (!between.success) return between;
       open.push(
-        { interval: { start: middle, end: at.end }, begin: between.value, finish },
-        { interval: { start: at.start, end: middle }, begin, finish: between.value },
+        {
+          interval: { start: middle, end: at.end },
+          begin: between.value,
+          finish,
+        },
+        {
+          interval: { start: at.start, end: middle },
+          begin,
+          finish: between.value,
+        },
       );
     }
   }
   return { success: true, value: reserves };
+}
+
+/** The reserve at both ends of a stretch, metres. */
+type IEnds = readonly [first: number, last: number];
+
+/** A stretch of the phase that is still open, with the movement at both of its ends. */
+interface IStretch {
+  readonly interval: IAutoMovieMotionInterval;
+  readonly begin: IMassReading;
+  readonly finish: IMassReading;
 }
 
 /** Read the reserve over contacts that turn, part from each other or change their forces, at both ends of a stretch. */
@@ -213,20 +365,36 @@ function sampleMovingContacts(
   { controls, about }: IMassLoadModel,
 ): IAutoMovieStagingResult<IEnds> {
   const readEnd = (last: boolean): IAutoMovieStagingResult<number> => {
-    const placed: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map((contact) => {
-      const { moves } = contact;
-      const at: AutoMovieKinematicsMassSupport.IContact = readContactAt(contact, { begin: start, end }, last ? end - start : 0);
-      const read: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
-      if (moves?.place) Cubic.readStagedCurve(moves.place, last ? end : start, last ? "left" : "right", read, undefined, 0);
-      if (moves?.attitude) Cubic.readStagedCurve(moves.attitude, last ? end : start, last ? "left" : "right", read, undefined, 3);
-      const { position, rotation: turned }: IAutoMovieRigidTransform = readLinkFrame(read, 0);
-      const rotation: IAutoMovieQuaternion = Q.normalize(turned);
-      return {
-        ...at, corners: at.corners.map(Rigid.preparePoint({ position, rotation })),
-        habit: at.habit && at.habit.map(Rigid.preparePoint({ position, rotation })), normal: at.normal && Q.rotateVector(rotation, at.normal),
-      };
-    });
-    return prepareBearingReader(placed, gravity, tolerance).read(controls.at(last ? -1 : 0)!, about);
+    const placed: readonly AutoMovieKinematicsMassSupport.IContact[] = contacts.map(
+      (contact) => {
+        const { moves } = contact;
+        const at: AutoMovieKinematicsMassSupport.IContact = readContactAt(
+          contact,
+          { begin: start, end },
+          last ? end - start : 0,
+        );
+        const read: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);
+        if (moves?.place)
+          Cubic.readStagedCurve(moves.place, last ? end : start, last ? "left" : "right", read, undefined, 0);
+        if (moves?.attitude)
+          Cubic.readStagedCurve(moves.attitude, last ? end : start, last ? "left" : "right", read, undefined, 3);
+        const { position, rotation: turned }: IAutoMovieRigidTransform = readLinkFrame(
+          read,
+          0,
+        );
+        const rotation: IAutoMovieQuaternion = Q.normalize(turned);
+        return {
+          ...at,
+          corners: at.corners.map(Rigid.preparePoint({ position, rotation })),
+          habit: at.habit && at.habit.map(Rigid.preparePoint({ position, rotation })),
+          normal: at.normal && Q.rotateVector(rotation, at.normal),
+        };
+      },
+    );
+    return prepareBearingReader(placed, gravity, tolerance).read(
+      controls.at(last ? -1 : 0)!,
+      about,
+    );
   };
   const first: IAutoMovieStagingResult<number> = readEnd(false);
   if (!first.success) return first;

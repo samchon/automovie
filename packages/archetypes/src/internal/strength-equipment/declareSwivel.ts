@@ -28,6 +28,11 @@ export function declareSwivel<Id extends string>(
   return [
     { id: ids.swing, facing: { out: up, along: lift }, ...turn, rides },
     { id: ids.aim, facing: { out: lift, along: up }, ...turn, rides: ids.swing },
-    { id: ids.twist, facing: { out: line, along: lift }, ...turn, rides: ids.aim },
+    {
+      id: ids.twist,
+      facing: { out: line, along: lift },
+      ...turn,
+      rides: ids.aim,
+    },
   ];
 }

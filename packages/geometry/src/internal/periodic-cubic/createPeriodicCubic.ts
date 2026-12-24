@@ -1,10 +1,9 @@
-
+import type { IAutoMoviePeriodicCubic } from "../../geometry/construction/IAutoMoviePeriodicCubic";
 import type { IOutwardInterval } from "../outward-interval/IOutwardInterval";
 import { encloseOutwardInterval } from "../outward-interval/encloseOutwardInterval";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { enclosePeriodicCubicSpan } from "./enclosePeriodicCubicSpan";
 import { periodicCubicCell } from "./periodicCubicCell";
-import type { IAutoMoviePeriodicCubic } from "../../geometry/construction/IAutoMoviePeriodicCubic";
 
 /**
  * Prepare the periodic cubic's cyclic curvatures by Jacobi sweeps, then read

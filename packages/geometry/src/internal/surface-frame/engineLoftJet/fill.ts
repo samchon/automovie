@@ -1,5 +1,5 @@
-import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
+import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { IControls } from "./IControls";
 import type { ILift } from "./ILift";
 import type { IStation } from "./IStation";

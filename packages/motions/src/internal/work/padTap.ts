@@ -14,14 +14,18 @@ import type {
  * @param tap The place and the seconds; nothing is touched when absent.
  * @returns The phases of the touch and the keys of the thumb.
  */
-export function padTap(instants: padTap.IInstants, tap: padTap.ITap | undefined): padTap.ITouch {
+export function padTap(
+  instants: padTap.IInstants,
+  tap: padTap.ITap | undefined,
+): padTap.ITouch {
   if (tap === undefined) return { phases: [], keys: [] };
   const { stem, down, lifted } = instants;
   const released: string = `${stem}Released`;
   const pad = { type: "contact", digit: "thumbPad", target: tap.key } as const;
   return {
     phases: [
-      { name: down, length: tap.dwell, fixed: true }, { name: released, length: tap.lift, fixed: true, event: false },
+      { name: down, length: tap.dwell, fixed: true },
+      { name: released, length: tap.lift, fixed: true, event: false },
     ],
     keys: [
       { time: down, digits: [pad], stop: true },

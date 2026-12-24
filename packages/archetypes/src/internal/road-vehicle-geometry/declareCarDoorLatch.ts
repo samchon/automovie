@@ -11,8 +11,6 @@ import type { ICarDoorFitting } from "./ICarDoorFitting";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * A door's inside latch: a lever along the door on a stem that slides in a cup
  * on the panel. The fingers go behind the lever and pull it into the cabin.
@@ -86,7 +84,10 @@ export function declareCarDoorLatch(door: {
     connections: [
       { parent: at(stand, latch.ahead), child: { part: lever } },
       {
-        parent: { ...at(0, latch.ahead + latch.stemAhead), turn: { z: 90 * sign } },
+        parent: {
+          ...at(0, latch.ahead + latch.stemAhead),
+          turn: { z: 90 * sign },
+        },
         child: { part: cup, align: { y: "min" } },
       },
     ],
@@ -107,3 +108,5 @@ export function declareCarDoorLatch(door: {
     sites: [],
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

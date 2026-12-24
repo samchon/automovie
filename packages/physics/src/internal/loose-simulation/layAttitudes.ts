@@ -24,11 +24,19 @@ export function layAttitudes(
   clamps: ReadonlyMap<number, readonly number[]>,
 ): Float64Array {
   const { cords, curls, pieces } = one;
-  const out: Float64Array = Float64Array.from({ length: 2 * pieces.length }, (_, k) => (k % 4 === 3 ? 1 : 0));
+  const out: Float64Array = Float64Array.from(
+    { length: 2 * pieces.length },
+    (_, k) => (k % 4 === 3 ? 1 : 0),
+  );
   if (curls.length === 0) return out;
-  const curled: ReadonlySet<number> = new Set(curls.flatMap(({ pieces: own }) => own));
+  const curled: ReadonlySet<number> = new Set(
+    curls.flatMap(({ pieces: own }) => own),
+  );
   for (const { first, count, start, pieces: own } of cords) {
-    const numbers: readonly number[] = Array.from({ length: own }, (_, k) => start + k);
+    const numbers: readonly number[] = Array.from(
+      { length: own },
+      (_, k) => start + k,
+    );
     if (!numbers.some((piece) => curled.has(piece))) continue;
     const from: number = numbers.find((piece) => clamps.has(piece)) ?? start;
     function wayOf(all: Float64Array, piece: number): readonly number[] {
@@ -36,13 +44,27 @@ export function layAttitudes(
     }
     const begin: readonly number[] = clamps.get(from)
       ?? fitTurn(bases.subarray(3 * first, 3 * (first + count)), places.subarray(3 * first, 3 * (first + count)), turnBetween(wayOf(bases, from), wayOf(places, from)));
-    for (const row of [numbers.slice(from - start), numbers.slice(0, from - start).reverse()]) {
-      let turn: readonly number[] = alignTurn(begin, wayOf(bases, from), wayOf(places, from));
+    for (
+      const row of
+      [numbers.slice(from - start), numbers.slice(0, from - start).reverse()]
+    ) {
+      let turn: readonly number[] = alignTurn(
+        begin,
+        wayOf(bases, from),
+        wayOf(places, from),
+      );
       for (const piece of row) {
         turn = alignTurn(turn, wayOf(bases, piece), wayOf(places, piece));
         out.set(turn, 4 * piece);
       }
     }
   }
-  return turnPieces(one, bases, out, places, new Float64Array(pieces.length / 2), clamps);
+  return turnPieces(
+    one,
+    bases,
+    out,
+    places,
+    new Float64Array(pieces.length / 2),
+    clamps,
+  );
 }

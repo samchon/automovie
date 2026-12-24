@@ -11,7 +11,12 @@ import { shareTriangle } from "./shareTriangle";
  *   except there, since another fluid has that place.
  * @param width Metres of depth over which a level face of an open surface comes in at least.
  */
-export function readSunk(solid: IFlowSolid, surfaces: readonly IFlowSurface[], inside: boolean, width: number): IFlowSunk {
+export function readSunk(
+  solid: IFlowSolid,
+  surfaces: readonly IFlowSurface[],
+  inside: boolean,
+  width: number,
+): IFlowSunk {
   let [volume, share, change]: [number, number, number] = [0, 0, 0];
   const sum: [number, number, number] = [0, 0, 0];
   for (const { normal, height, speed, turning } of surfaces) {
@@ -30,20 +35,29 @@ export function readSunk(solid: IFlowSolid, surfaces: readonly IFlowSurface[], i
     const part = measureSubmerged(solid, normal, height);
     volume += part.volume;
     share += part.volume / solid.volume;
-    for (let axis: number = 0; axis < 3; ++axis) sum[axis] += part.volume * part.centre[axis];
+    for (let axis: number = 0; axis < 3; ++axis)
+      sum[axis] += part.volume * part.centre[axis];
     const [x, y, z] = part.middle;
-    const sinks: number = normal[0] * (speed[0] + turning[1] * z - turning[2] * y)
-      + normal[1] * (speed[1] + turning[2] * x - turning[0] * z) + normal[2] * (speed[2] + turning[0] * y - turning[1] * x);
+    const sinks: number = normal[0] * (speed[0] + turning[1] * z -
+      turning[2] * y)
+      + normal[1] * (speed[1] + turning[2] * x -
+        turning[0] * z) + normal[2] * (speed[2] + turning[0] * y -
+        turning[1] * x);
     change -= (part.area * sinks) / solid.volume;
   }
   if (!inside) {
     volume = solid.volume - volume;
-    for (let axis: number = 0; axis < 3; ++axis) sum[axis] = solid.volume * solid.centre[axis] - sum[axis];
+    for (let axis: number = 0; axis < 3; ++axis)
+      sum[axis] = solid.volume * solid.centre[axis] - sum[axis];
     share = 1 - share;
     change = -change;
   }
   return {
-    volume, share, change,
-    centre: volume > 0 ? [sum[0] / volume, sum[1] / volume, sum[2] / volume] : solid.centre,
+    volume,
+    share,
+    change,
+    centre: volume > 0
+      ? [sum[0] / volume, sum[1] / volume, sum[2] / volume]
+      : solid.centre,
   };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironment, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironment,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 
 import { placementMatches } from "./placementMatches";
 
@@ -10,7 +13,9 @@ export function placedSubjects(
   for (const subject of subjects) {
     if (!subject.placement) continue;
     const instance: IAutoMovieEnvironment.IPlacement | undefined =
-      placements.find((item): boolean => placementMatches(item, subject.placement));
+      placements.find((item): boolean =>
+        placementMatches(item, subject.placement),
+      );
     if (instance) result.set(subject.id, instance);
   }
   return result;

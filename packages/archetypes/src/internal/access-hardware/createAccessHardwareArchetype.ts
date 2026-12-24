@@ -9,8 +9,6 @@ import { declareKey } from "./declareKey";
 import { declareKeycard } from "./declareKeycard";
 import { declareKeypad } from "./declareKeypad";
 
-type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
-
 /** A key, a keycard, a numeric keypad or a doorbell button. */
 export function createAccessHardwareArchetype(
   params: AutoMovieArchetypeAccessHardware.IParams,
@@ -87,3 +85,5 @@ export function createAccessHardwareArchetype(
   if (params.kind === "accessKeypad") return declareKeypad(params, build, draw);
   return declareDoorbell(params, build, draw);
 }
+
+type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

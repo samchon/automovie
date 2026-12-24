@@ -1,6 +1,6 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { SECTOR_ROUNDOFF } from "./SECTOR_ROUNDOFF";
 
 const DEG2RAD = AutoMovieGeometryQuaternion.DEG2RAD;

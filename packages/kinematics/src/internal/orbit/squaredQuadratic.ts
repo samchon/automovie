@@ -1,6 +1,5 @@
-import type { IAutoMovieVector3 } from "@automovie/interface";
-
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Expand the squared length of a quadratic vector, in ascending powers. */
 export function squaredQuadratic(

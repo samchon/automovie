@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { CHESS_PIECE_KINDS } from "../../../internal/handheld-accessories/CHESS_PIECE_KINDS";
 import { CHESS_PIECE_SIDES } from "../../../internal/handheld-accessories/CHESS_PIECE_SIDES";
 import { createChessPieceArchetype } from "../../../internal/handheld-accessories/createChessPieceArchetype";

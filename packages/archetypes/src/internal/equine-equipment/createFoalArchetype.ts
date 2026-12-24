@@ -37,5 +37,10 @@ export function createFoalArchetype(
       parts: [], physics: null,
     };
   const { withersHeight, girth, mass } = measure;
-  return createEquidArchetype(family, { ...params, withersHeight, girth, mass }, seed, foal);
+  return createEquidArchetype(
+    family,
+    { ...params, withersHeight, girth, mass },
+    seed,
+    foal,
+  );
 }

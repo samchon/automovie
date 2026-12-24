@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
-import type { IAutoMovieCompilerRegistry as Registry, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
+} from "@automovie/interface";
 
 import type { ISpokenPhrase } from "../human-speech/ISpokenPhrase";
 import { spokenPhrases } from "../human-speech/spokenPhrases";
@@ -23,20 +26,33 @@ export function prepareBlinks(
   authored: (second: number) => number,
 ): IAutoMovieResult<(second: number) => number, Registry.IRelative<string>, null> {
   const { performer, seed, eyes, speech, cadences } = source;
-  const phrases: readonly ISpokenPhrase[] = eyes.length ? spokenPhrases(speech) : [];
+  const phrases: readonly ISpokenPhrase[] = eyes.length
+    ? spokenPhrases(speech)
+    : [];
   function waiting(second: number): number {
-    return cadences.find((window) => second >= window.start && second <= window.end)?.waiting ?? 0;
+    return cadences.find((window) => second >= window.start && second <= window.end)?.waiting ??
+      0;
   }
   const blinks: IBlink[] = [];
-  for (const [i, { index, start, end, rate, coupled, doubled, held }] of eyes.entries()) {
-    const path: readonly (string | number)[] = ["performers", performer, "layers", index];
+  for (
+    const [i, { index, start, end, rate, coupled, doubled, held }] of
+    eyes.entries()
+  ) {
+    const path: readonly (string | number)[] = [
+      "performers",
+      performer,
+      "layers",
+      index,
+    ];
     if (seed === undefined)
       return motionFailure("motion.layer", "reference", performer, "a performer with a declared seed",
         `The blinks of ${performer} are drawn, and the performer has no seed.`, ["performers", performer, "seed"]);
     if (rate !== undefined && rate * (1 + doubled) >= scheduleBlinks.FASTEST)
       return motionFailure("motion.layer", "parameter", rate, "a blink rate that leaves the eyes open between blinks",
         `${rate} blinks a minute leave no time between two blinks.`, [...path, "blinkRate"]);
-    if (eyes.slice(0, i).some((other) => start < other.end && other.start < end))
+    if (
+      eyes.slice(0, i).some((other) => start < other.end && other.start < end)
+    )
       return motionFailure("motion.layer", "conflict", index, "one source of blinks at a time",
         `Two layers of ${performer} blink over the same seconds.`, path);
     blinks.push(...scheduleBlinks({

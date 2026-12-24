@@ -1,4 +1,7 @@
-import type { IAutoMovieExportError, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
@@ -114,8 +117,11 @@ export function listExportTracks(
     }
     if (parent === null) root("joint", bone, object);
     else {
-      if (slides.has(bone)) bind("joint", bone, "translation", (): number[] => object.position.toArray());
-      bind("joint", bone, "rotation", (): number[] => object.quaternion.toArray());
+      if (slides.has(bone))
+        bind("joint", bone, "translation", (): number[] => object.position.toArray());
+      bind("joint", bone, "rotation", (): number[] =>
+        object.quaternion.toArray(),
+      );
     }
   }
   for (const { bone } of model.skeleton?.helpers ?? []) {
@@ -161,7 +167,8 @@ export function listExportTracks(
     bind(kind, name, "rotation", (): number[] =>
       rotation.multiplyQuaternions(target.object.quaternion, object.quaternion).normalize().toArray(),
     );
-    if (hides) bind(kind, name, "scale", (): number[] => hides() ? [0, 0, 0] : object.scale.toArray());
+    if (hides)
+      bind(kind, name, "scale", (): number[] => hides() ? [0, 0, 0] : object.scale.toArray());
   }
 
   /** Place a node in the model through the nodes above it. */
@@ -175,9 +182,15 @@ export function listExportTracks(
     const place: THREE.Matrix4 = new THREE.Matrix4();
     function read(): void {
       place.identity();
-      for (let node: THREE.Object3D = object; node !== target.object; node = node.parent!)
+      for (
+        let node: THREE.Object3D = object;
+        node !== target.object;
+        node = node.parent!
+      )
         place.premultiply(step.compose(node.position, node.quaternion, node.scale));
-      place.premultiply(step.compose(target.object.position, target.object.quaternion, UNIT));
+      place.premultiply(
+        step.compose(target.object.position, target.object.quaternion, UNIT),
+      );
       place.decompose(position, rotation, size);
     }
     bind(kind, name, "translation", (): number[] => {
@@ -205,7 +218,8 @@ export function listExportTracks(
       source: owner === undefined
         ? [...source, kind, name]
         : [...source, "part", owner, kind, name],
-      path, read,
+      path,
+      read,
     });
   }
 }

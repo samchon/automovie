@@ -12,8 +12,6 @@ import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
-
 /** A stretcher whose litter lifts, with siderails where its build has them. */
 export function createGurneyArchetype(
   params: AutoMovieArchetypeGurney.IParams,
@@ -93,3 +91,5 @@ export function createGurneyArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeBed.Dimension;

@@ -1,5 +1,5 @@
-import type { IChild, IChildren, IKey, IName } from "../internal/projection";
 import type { IAutoMovieResult } from "../errors";
+import type { IChild, IChildren, IKey, IName } from "../internal/projection";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
 import type { IAutoMovieCompilerRequest } from "./IAutoMovieCompilerRequest";
@@ -35,7 +35,11 @@ export interface IAutoMovieCompilerQueryContext {
   untracked(): void;
 
   /** Record a non-memoized service invocation without changing the query key. */
-  service<Input, Output>(name: string, fn: (input: Input) => Output, input: Input): Output;
+  service<Input, Output>(
+    name: string,
+    fn: (input: Input) => Output,
+    input: Input,
+  ): Output;
 
   /** Time a named stage through the session's observer without changing the query key. */
   observe?<T>(name: string, operation: () => T): T;
@@ -77,10 +81,14 @@ export namespace IAutoMovieCompilerQueryContext {
         : Value;
 
   /** A projection bound to a declaration and the revision of this request. */
-  export interface IMember<Node extends IAutoMovieDeclaration> extends IChildren<Node> {
+  export interface IMember<
+    Node extends IAutoMovieDeclaration,
+  > extends IChildren<Node> {
     readonly id: string;
     /** Absent fields return undefined. A present undefined retains its wrapper. */
-    field<Name extends IKey<Node>>(name: Name): IAutoMovieCompilerQueryContext.IField<IChild<Node, Name>> | undefined;
+    field<Name extends IKey<Node>>(
+      name: Name
+    ): IAutoMovieCompilerQueryContext.IField<IChild<Node, Name>> | undefined;
     /** Canonical SHA-256 digest over all declared fields of this member. */
     digest?(): string;
   }

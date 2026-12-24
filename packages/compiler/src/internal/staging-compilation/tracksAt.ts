@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedFrame } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedFrame,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
 import { isSameFrame } from "./isSameFrame";
@@ -30,7 +33,11 @@ export function tracksAt(
     if (track === undefined) return;
     const { interval: { start, end }, place, attitude } = track;
     // At its first and at its last second it has a velocity on one side alone.
-    const inside: AutoMovieCompilerSide = second <= start ? "right" : second >= end ? "left" : side;
+    const inside: AutoMovieCompilerSide = second <= start
+      ? "right"
+      : second >= end
+        ? "left"
+        : side;
     kept.push({ frame, ...readFrameCurves(place, attitude, second, inside) });
   };
   frames.forEach(walk);

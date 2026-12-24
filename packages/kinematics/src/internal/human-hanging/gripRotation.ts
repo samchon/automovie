@@ -1,5 +1,8 @@
 import { AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 // The socket faces into the support. A half turn about the target's local
 // +Z reverses its outward +Y normal and preserves the authored forward axis.

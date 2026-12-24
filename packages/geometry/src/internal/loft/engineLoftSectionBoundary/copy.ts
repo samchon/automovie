@@ -1,7 +1,6 @@
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
-
 /**
  * Copy exact endpoint inputs, never round-tripping them through the transform.
  */

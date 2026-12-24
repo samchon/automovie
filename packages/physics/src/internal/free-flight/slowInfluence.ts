@@ -13,14 +13,22 @@ import { writeRoot } from "./writeRoot";
  *
  * @param passed Numbers of the solids that it overlaps.
  */
-export function slowInfluence({ body, outside, solids }: Pick<IFlightCase, "body" | "outside" | "solids">, passed: readonly number[]): AutoMoviePhysicsInfluencePreparing.IReader {
-  const own: readonly AutoMoviePhysicsFlight.ISolid[] = passed.map((number) => solids[number]);
+export function slowInfluence(
+  { body, outside, solids }: Pick<IFlightCase, "body" | "outside" | "solids">,
+  passed: readonly number[],
+): AutoMoviePhysicsInfluencePreparing.IReader {
+  const own: readonly AutoMoviePhysicsFlight.ISolid[] = passed.map(
+    (number) => solids[number],
+  );
   return {
     even: false,
     pushes: outside?.pushes ?? [],
     limits: outside?.limits ?? [],
     release: (statement) => slowInfluence({ body, solids, outside: outside && outside.release(statement) }, passed),
-    jumps: [...new Set([...(outside?.jumps ?? []), ...own.flatMap((solid) => listFrameSeconds(solid))])].sort((a, b) => a - b),
+    jumps: [...new Set([...(outside?.jumps ?? []), ...own.flatMap((solid) => listFrameSeconds(solid))])].sort((
+      a,
+      b,
+    ) => a - b),
     read: (second, state, out): void => {
       if (outside) outside.read(second, state, out);
       else out.fill(0);
@@ -32,7 +40,11 @@ export function slowInfluence({ body, outside, solids }: Pick<IFlightCase, "body
         const share: number = -solid.resists! / speed;
         const [fx, fy, fz]: [number, number, number] = [share * u, share * v, share * w];
         const [px, py, pz]: [number, number, number] = [centre[0] - state[0], centre[1] - state[1], centre[2] - state[2]];
-        for (const [axis, value] of [fx, fy, fz, py * fz - pz * fy, pz * fx - px * fz, px * fy - py * fx].entries()) out[axis] += value;
+        for (
+          const [axis, value] of
+          [fx, fy, fz, py * fz - pz * fy, pz * fx - px * fz, px * fy - py * fx].entries()
+        )
+          out[axis] += value;
       }
     },
     carried: (second, state, out): void => {

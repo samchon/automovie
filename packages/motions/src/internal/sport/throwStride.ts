@@ -17,11 +17,21 @@ import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locom
 export function throwStride(
   side: AutoMovieHumanSide, ahead: IAutoMovieMotionFrameTargetProportional.IDistance,
 ): IAutoMovieMotionHumanOperand<string> {
-  const home: IAutoMovieMotionFrameTarget = { type: "site", site: side === "left" ? "soleLeft" : "soleRight" };
+  const home: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    site: side === "left" ? "soleLeft" : "soleRight",
+  };
   return AutoMovieMotionHumanBase.footwork<string>({
-    start: "start", end: "end",
+    start: "start",
+    end: "end",
     steps: [
-      { side, point: "sole", leave: "stride", time: "plant", target: { type: "proportional", of: home, axes: "heading", z: ahead } },
+      {
+        side,
+        point: "sole",
+        leave: "stride",
+        time: "plant",
+        target: { type: "proportional", of: home, axes: "heading", z: ahead },
+      },
       { side, point: "sole", leave: "release", time: "end", target: home },
     ],
   });

@@ -7,7 +7,9 @@ import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
  * every array is copied to its own. Where the environment allows shared memory,
  * all threads read that one copy; otherwise each message copies it again.
  */
-export function shareSkinKeySource(source: AutoMovieGeometrySkinKeys.ISource): AutoMovieGeometrySkinKeys.ISource {
+export function shareSkinKeySource(
+  source: AutoMovieGeometrySkinKeys.ISource,
+): AutoMovieGeometrySkinKeys.ISource {
   const known: Map<object, unknown> = new Map();
   // Each thread prepares its own regions from the mesh.
   const { index: _index, ...plain } = source;
@@ -23,12 +25,16 @@ export function shareSkinKeySource(source: AutoMovieGeometrySkinKeys.ISource): A
       const shared: Float64Array =
         typeof SharedArrayBuffer === "undefined"
           ? new Kind(from.length)
-          : new Kind(new SharedArrayBuffer(from.byteLength) as unknown as ArrayBuffer);
+          : new Kind(
+              new SharedArrayBuffer(from.byteLength) as unknown as ArrayBuffer,
+            );
       shared.set(from);
       known.set(value, shared);
       return shared;
     }
-    const target: unknown[] | Record<string, unknown> = Array.isArray(value) ? [] : {};
+    const target: unknown[] | Record<string, unknown> = Array.isArray(value)
+      ? []
+      : {};
     known.set(value, target);
     if (Array.isArray(target))
       for (const one of value as unknown[]) target.push(copy(one));

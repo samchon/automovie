@@ -8,8 +8,6 @@ import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
 
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-
 /** A loose tamper standing on its face. */
 export function createTamper(
   params: AutoMovieArchetypeBarHospitality.ITamperParams,
@@ -75,3 +73,5 @@ export function createTamper(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;

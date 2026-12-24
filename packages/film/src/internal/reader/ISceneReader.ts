@@ -1,6 +1,11 @@
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape, IAutoMovieFilmView,
-  IAutoMovieMotionPlacement, IAutoMovieRigidTransform, IAutoMovieVector3,
+  AutoMovieCompilerSide,
+  IAutoMovieCompilerFilm,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieFilmView,
+  IAutoMovieMotionPlacement,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -9,7 +14,10 @@ import type { ICameraSample } from "../camera/ICameraSample";
 /** What moves in a scene, whether a performance or a staging says how. */
 export interface ISceneReader {
   /** The state at a film second. Null when the movement does not reach it. */
-  read(second: number, side?: AutoMovieCompilerSide): ISceneReader.ISample | null;
+  read(
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): ISceneReader.ISample | null;
 }
 
 export namespace ISceneReader {

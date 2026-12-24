@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetProportional } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+} from "@automovie/interface";
 
 /**
  * A place on the floor about something in the way, measured from its middle along the way
@@ -14,6 +17,11 @@ export function beyondHazard(
   across: IAutoMovieMotionFrameTargetProportional.IDistance, along?: IAutoMovieMotionFrameTargetProportional.IDistance,
 ): IAutoMovieMotionFrameTarget {
   return {
-    type: "proportional", of: hazard, axes: "heading", toward: to, x: across, ...(along === undefined ? {} : { z: along }),
+    type: "proportional",
+    of: hazard,
+    axes: "heading",
+    toward: to,
+    x: across,
+    ...(along === undefined ? {} : { z: along }),
   };
 }

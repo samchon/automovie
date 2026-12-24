@@ -84,7 +84,8 @@ export namespace AutoMovieArchetypePogoStick {
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
-    extends Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
+    extends
+      Record<Exclude<Dimension, "boreDiameter" | "gripLength">, number>,
       Partial<Record<"boreDiameter" | "gripLength", number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;

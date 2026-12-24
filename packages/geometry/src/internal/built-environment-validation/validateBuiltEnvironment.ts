@@ -7,16 +7,16 @@ import type {
   IAutoMovieConstraintValidation,
   IAutoMovieConstraintViolation,
   IAutoMovieModel,
-  IAutoMovieVector2,
   IAutoMovieValidateBuiltEnvironment,
+  IAutoMovieVector2,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
+import { validateDeclaredReferences } from "../model-validation/validateDeclaredReferences";
 import { validateModel } from "../model-validation/validateModel";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import { validateSpace } from "../production-validation/validateSpace";
-import { validateDeclaredReferences } from "../model-validation/validateDeclaredReferences";
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
 import { appendNested } from "../validation-shared/appendNested";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
@@ -75,11 +75,8 @@ export function validateBuiltEnvironment(
     collector,
   );
   environment.models.forEach((model: IAutoMovieModel, index: number): void =>
-    appendNested(
-      collector,
-      validateModel({ model }),
-      (path: string): string =>
-        path.replace("$input", `${root}.models[${index}]`),
+    appendNested(collector, validateModel({ model }), (path: string): string =>
+      path.replace("$input", `${root}.models[${index}]`),
     ),
   );
   const referencedModelIds: Set<string> = new Set();

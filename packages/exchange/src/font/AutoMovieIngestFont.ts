@@ -1,12 +1,12 @@
 import type { IAutoMovieFont } from "@automovie/interface";
 
 import { takePart } from "../internal/fault/takePart";
+import type { ITrueTypeOptions } from "../internal/truetype/ITrueTypeOptions";
+import type { ITrueTypeTables } from "../internal/truetype/ITrueTypeTables";
 import { chooseTrueTypeName } from "../internal/truetype/chooseTrueTypeName";
 import { decodeTrueTypeFont } from "../internal/truetype/decodeTrueTypeFont";
 import { readTrueTypeNames } from "../internal/truetype/readTrueTypeNames";
 import { readTrueTypeTables } from "../internal/truetype/readTrueTypeTables";
-import type { ITrueTypeOptions } from "../internal/truetype/ITrueTypeOptions";
-import type { ITrueTypeTables } from "../internal/truetype/ITrueTypeTables";
 
 /** Decodes a single TrueType-outline font. */
 export namespace AutoMovieIngestFont {

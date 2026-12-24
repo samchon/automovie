@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmColorLayer, IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type {
+  IAutoMovieFilmColorLayer,
+  IAutoMoviePlaybackLayer,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderDraw } from "../../draw/AutoMovieRenderDraw";
 
@@ -32,5 +35,10 @@ export function composeDrawLayers(
     if (layer === shown) shownDrawing = drawing;
     else beforeShown.push(drawing);
   }
-  return { layers: visible, beforeShown, shown: shownDrawing, ...(backdrop && { backdrop }) };
+  return {
+    layers: visible,
+    beforeShown,
+    shown: shownDrawing,
+    ...(backdrop && { backdrop }),
+  };
 }

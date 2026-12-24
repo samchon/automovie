@@ -13,8 +13,16 @@ export function declarePoolWater(
 ): IAutoMovieModelDeclaration<"water", AutoMovieArchetypePoolWater.Dimension> {
   const width = { dimension: "width" } as const;
   const length = { dimension: "length" } as const;
-  const across = (factor: number) => ({ operator: "*", left: { dimension: "width" }, right: factor } as const);
-  const along = (factor: number) => ({ operator: "*", left: { dimension: "length" }, right: factor } as const);
+  const across = (factor: number) => ({
+    operator: "*",
+    left: { dimension: "width" },
+    right: factor,
+  } as const);
+  const along = (factor: number) => ({
+    operator: "*",
+    left: { dimension: "length" },
+    right: factor,
+  } as const);
   const [left, right] = [across(-0.5), across(0.5)];
   const [near, far] = [along(-0.5), along(0.5)];
   return {

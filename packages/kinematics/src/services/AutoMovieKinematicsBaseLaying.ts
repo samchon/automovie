@@ -84,7 +84,9 @@ export namespace AutoMovieKinematicsBaseLaying {
    * The cost grows with the keys and the passes, and for a root in a moving frame and a
    * ring with the pieces that the tolerance needs.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
+  export function lay(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[], readonly IAutoMovieResolvedPieces[]> {
     return layBases(props);
   }
 }

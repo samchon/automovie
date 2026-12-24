@@ -1,13 +1,22 @@
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+} from "@automovie/interface";
+
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
-
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidRailPartWidth } from "../../geometry/solid/IAutoMovieSolidRailPartWidth";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
 import type { ISolidRailContactCache } from "./ISolidRailContactCache";
 import type { ISolidRailExplainJets } from "./ISolidRailExplainJets";
+import type { ISolidRailSolve } from "./ISolidRailSolve";
+import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
 import { SOLID_RAIL_ROUNDING } from "./SOLID_RAIL_ROUNDING";
 import { SOLID_RAIL_STEPS } from "./SOLID_RAIL_STEPS";
 import { SOLID_RAIL_SWITCHES } from "./SOLID_RAIL_SWITCHES";
@@ -18,13 +27,6 @@ import { solidRailSection } from "./solidRailSection";
 import { solidRailSolveAtlas } from "./solidRailSolveAtlas";
 import { solidRailSolveProject } from "./solidRailSolveProject";
 import { solidRailSquare } from "./solidRailSquare";
-import type { ISolidRailSolve } from "./ISolidRailSolve";
-import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
-import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
-import type { IAutoMovieSolidRailPartWidth } from "../../geometry/solid/IAutoMovieSolidRailPartWidth";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 

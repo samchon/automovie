@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentLimit, IAutoMovieGarmentSite } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentLimit,
+  IAutoMovieGarmentSite,
+} from "@automovie/interface";
 
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
 

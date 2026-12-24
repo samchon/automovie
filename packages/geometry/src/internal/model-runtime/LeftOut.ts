@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieModelReader } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelReader,
+} from "@automovie/interface";
 
 /**
  * Thrown where a statement reads a part or a joint that was left out. That one is told
@@ -9,7 +12,11 @@ export class LeftOut {
   public readonly id: string;
   public readonly cause: IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> | undefined;
 
-  public constructor(what: LeftOut["what"], id: string, cause: LeftOut["cause"]) {
+  public constructor(
+    what: LeftOut["what"],
+    id: string,
+    cause: LeftOut["cause"],
+  ) {
     this.what = what;
     this.id = id;
     this.cause = cause;

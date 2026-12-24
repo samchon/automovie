@@ -6,6 +6,16 @@ import type { AutoMovieArchetypeLandmine } from "../../models/gym/AutoMovieArche
 export const LANDMINE_UNITS: Readonly<
   Record<AutoMovieArchetypeLandmine.Dimension, AutoMovieModelUnit>
 > = {
-  plate: "m", plateThickness: "m", pivot: "m", stem: "m", arm: "m",
-  bore: "m", outer: "m", depth: "m", swing: "degrees", raise: "degrees", lower: "degrees", mass: "kg",
+  plate: "m",
+  plateThickness: "m",
+  pivot: "m",
+  stem: "m",
+  arm: "m",
+  bore: "m",
+  outer: "m",
+  depth: "m",
+  swing: "degrees",
+  raise: "degrees",
+  lower: "degrees",
+  mass: "kg",
 };

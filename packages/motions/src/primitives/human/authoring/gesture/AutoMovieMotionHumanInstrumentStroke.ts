@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionFrameTarget,
   AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanEffectorHeld,
   IAutoMovieMotionHumanInstrumentStroke,
@@ -19,9 +19,6 @@ import { reachLength } from "../../../../internal/play/reachLength";
 
 /** Timed instrument contacts and conducting strokes. */
 export namespace AutoMovieMotionHumanInstrumentStroke {
-  type HumanStickPhase = "raise" | "ready" | "contact1" | "recover";
-  type HumanBowPhase = "ready" | "contact" | "lift";
-
   /** Each hand has its own baton frame. Size and rise describe the rebound path. */
   export interface IBeatFigure extends IAutoMovieMotionHumanInstrumentStroke.IBeatFigure {
     frame: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>>;
@@ -29,7 +26,6 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
     rise: number;
     lead: number;
   }
-
   /**
    * Trace a baton's tip through its ictuses on their beats, rebounding between
    * them.
@@ -92,7 +88,9 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
       },
     };
 
-    function trace(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm {
+    function trace(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanPartReachArm {
       return {
         type: "reachArm",
         props: {
@@ -211,15 +209,31 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
       type: "transport",
       reach: { type: "frames", from: raised, to: surface },
     };
-    const raiseLength: IAutoMovieMotionHumanPhases.Length = reachLength(raise, travel);
-    const fallLength: IAutoMovieMotionHumanPhases.Length = reachLength(fallTiming, fall);
+    const raiseLength: IAutoMovieMotionHumanPhases.Length = reachLength(
+      raise,
+      travel,
+    );
+    const fallLength: IAutoMovieMotionHumanPhases.Length = reachLength(
+      fallTiming,
+      fall,
+    );
     return {
       clock: {
         phases: [
           { name: "raise", length: raiseLength, event: false },
           { name: "ready", length: fallLength },
-          { name: "contact1", length: rebound === undefined ? fallLength : reachLength(rebound, fall) },
-          { name: "recover", length: recover === undefined ? raiseLength : reachLength(recover, travel) },
+          {
+            name: "contact1",
+            length: rebound === undefined
+              ? fallLength
+              : reachLength(rebound, fall),
+          },
+          {
+            name: "recover",
+            length: recover === undefined
+              ? raiseLength
+              : reachLength(recover, travel),
+          },
         ],
       },
       operation: {
@@ -249,4 +263,8 @@ export namespace AutoMovieMotionHumanInstrumentStroke {
       },
     };
   }
+
+  type HumanStickPhase = "raise" | "ready" | "contact1" | "recover";
+
+  type HumanBowPhase = "ready" | "contact" | "lift";
 }

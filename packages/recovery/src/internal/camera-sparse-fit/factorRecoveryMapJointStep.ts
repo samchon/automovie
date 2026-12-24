@@ -29,14 +29,19 @@ export function factorRecoveryMapJointStep(
     prepareRecoveryMapJointBlocks(blocks, minimumRatio, budget, true);
   const original: IAutoMovieRecoveryMapElimination = eliminate(0);
   const qualified: IRecoveryDesignStep | null =
-    cameraWidth === 0 ? null : factorRecoveryDesignStep(original, minimumRatio, budget);
+    cameraWidth === 0
+      ? null
+      : factorRecoveryDesignStep(original, minimumRatio, budget);
   const cameraDesignRatio: number = qualified?.designRatio ?? 1;
   function solve(
     damping: number,
     retainMetric: boolean = false,
   ): IRecoveryLeastSquaresStep<IAutoMovieRecoveryMapJointStep> {
-    if (damping < 0) throw new Error("camera-map: nonnegative damping required");
-    const eliminated: IAutoMovieRecoveryMapElimination = damping > 0 ? eliminate(damping) : original;
+    if (damping < 0)
+      throw new Error("camera-map: nonnegative damping required");
+    const eliminated: IAutoMovieRecoveryMapElimination = damping > 0
+      ? eliminate(damping)
+      : original;
     // The damping rows are part of the eliminated design already.
     const cameras: readonly number[] =
       qualified === null
@@ -44,7 +49,9 @@ export function factorRecoveryMapJointStep(
         : (damping > 0 ? factorRecoveryDesignStep(eliminated, 0, budget) : qualified).solve(0).step;
     let length: number = Math.hypot(...cameras);
     let predicted: number = 0;
-    const cameraStep: number[] = cameras.map((value: number, at: number): number => value / cameraScales[at]!);
+    const cameraStep: number[] = cameras.map(
+      (value: number, at: number): number => value / cameraScales[at]!,
+    );
     const pointSteps: [number, number, number][] = eliminated.triangular.map(
       (rows: number[][], at: number): [number, number, number] => {
         const point: [number, number, number] = [0, 0, 0];
@@ -87,5 +94,10 @@ export function factorRecoveryMapJointStep(
       },
     };
   }
-  return { gradient: gradient!, cameraDesignRatio, minimumPointDesignRatio, solve };
+  return {
+    gradient: gradient!,
+    cameraDesignRatio,
+    minimumPointDesignRatio,
+    solve,
+  };
 }

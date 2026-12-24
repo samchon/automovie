@@ -189,7 +189,10 @@ export function declareHelicopterCabin(props: {
     by: number,
   ): Outline => {
     const [z0, z1] = [sum<Dimension>(from, by), difference<Dimension>(to, by)];
-    const [y0, y1] = [sum<Dimension>(foot, by), difference<Dimension>(head, by)];
+    const [y0, y1] = [
+      sum<Dimension>(foot, by),
+      difference<Dimension>(head, by),
+    ];
     return [
       { x: z0, y: y0 },
       { x: z1, y: y0 },
@@ -236,19 +239,37 @@ export function declareHelicopterCabin(props: {
       // ---- the door
       const name = `${side}-${at}-door`;
       const pane = frame(end, hinge, waist, high, door.rail);
-      plate(name, frame(end, hinge, low, high, door.play), [pane], skin, bodyColor);
+      plate(
+        name,
+        frame(end, hinge, low, high, door.play),
+        [pane],
+        skin,
+        bodyColor,
+      );
       plate(`${name}-window`, pane, [], glass, glassColor);
       const grasp = {
         y: difference<Dimension>(waist, handle.below),
         z: sum<Dimension>(end, handle.inset),
       };
       const lever = [handle.proud, handle.height, handle.length] as const;
-      box(`${name}-handle`, lever, { x, ...grasp }, { x: outer }, {
-        color: trimColor,
-      });
-      box(`${name}-pull`, lever, { x: lining, ...grasp }, { x: inner }, {
-        color: trimColor,
-      });
+      box(
+        `${name}-handle`,
+        lever,
+        { x, ...grasp },
+        { x: outer },
+        {
+          color: trimColor,
+        },
+      );
+      box(
+        `${name}-pull`,
+        lever,
+        { x: lining, ...grasp },
+        { x: inner },
+        {
+          color: trimColor,
+        },
+      );
       joints.push({
         id: `${side}${row}Door`,
         kind: "hinge",
@@ -314,7 +335,11 @@ export function declareHelicopterCabin(props: {
       box(
         `${chair}-base`,
         [seat.base, seat.height - seat.cushion, seat.base],
-        { x: place, y: ground, z: difference<Dimension>(brow, 0.5 * seat.depth) },
+        {
+          x: place,
+          y: ground,
+          z: difference<Dimension>(brow, 0.5 * seat.depth),
+        },
         { y: "min" },
         { color: trimColor },
       );
@@ -351,7 +376,12 @@ export function declareHelicopterCabin(props: {
     const neck = sum<Dimension>(pivot.z, collective.length - collective.grip);
     const tip = sum<Dimension>(pivot.z, collective.length);
     bar(lever, 0.7 * collective.radius, pivot, { ...pivot, z: neck });
-    bar(`${lever}-grip`, collective.radius, { ...pivot, z: neck }, { ...pivot, z: tip });
+    bar(
+      `${lever}-grip`,
+      collective.radius,
+      { ...pivot, z: neck },
+      { ...pivot, z: tip },
+    );
     joints.push({
       id: `${side}Collective`,
       kind: "hinge",

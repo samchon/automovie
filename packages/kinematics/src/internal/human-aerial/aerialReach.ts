@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -28,7 +28,11 @@ export function aerialReach(
 ): Vector | null {
   const { geometry, resolve, skeleton, parents } = rig;
   if (!geometry || !resolve || !skeleton) return null;
-  const bones = resolve({ skeleton: skeleton.id, root: null, joints: [...joints] });
+  const bones = resolve({
+    skeleton: skeleton.id,
+    root: null,
+    joints: [...joints],
+  });
   function side(bone: Bone): string | null {
     for (let at: Bone | null | undefined = bone; at; at = parents.get(at))
       if (at === "leftHand" || at === "rightHand") return at;
@@ -36,9 +40,15 @@ export function aerialReach(
   }
   const lowest: Map<string, Vector> = new Map();
   for (const segment of geometry.segments) {
-    const carrier = skeleton.bones.find(({ bone }) => bone === segment.bone)?.bone;
+    const carrier = skeleton.bones.find(
+      ({ bone }) => bone === segment.bone,
+    )?.bone;
     const bone = carrier && bones[Index[carrier]];
-    const group: string | null = lead === "body" ? lead : carrier ? side(carrier) : null;
+    const group: string | null = lead === "body"
+      ? lead
+      : carrier
+        ? side(carrier)
+        : null;
     if (!bone || !group) continue;
     const place = Rigid.preparePoint(Rigid.bone(bone));
     for (const shape of segment.shapes) {
@@ -46,7 +56,8 @@ export function aerialReach(
       for (const point of core.points) {
         const arm = Q.rotateVector(rotation, V.subtract(place(point), centre));
         const low = lowest.get(group);
-        if (!low || arm.y - core.radius < low.y) lowest.set(group, { ...arm, y: arm.y - core.radius });
+        if (!low || arm.y - core.radius < low.y)
+          lowest.set(group, { ...arm, y: arm.y - core.radius });
       }
     }
   }

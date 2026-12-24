@@ -1,8 +1,9 @@
+import type { IAutoMovieMesh } from "@automovie/interface";
+
 import { createDisjointSet } from "../disjoint-set/createDisjointSet";
 import { findDisjointSet } from "../disjoint-set/findDisjointSet";
 import { joinDisjointSet } from "../disjoint-set/joinDisjointSet";
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import type { IAutoMovieMesh } from "@automovie/interface";
 
 export function countMeshComponents(mesh: IAutoMovieMesh): number {
   const indices: ArrayLike<number> = triangleIndicesOf(mesh, "mesh components");

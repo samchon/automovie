@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import { curveStretch } from "../least-work/curveStretch";
 import { curveVariation } from "../least-work/curveVariation";
@@ -31,14 +35,18 @@ export function carrySpin(
     const curve = pieces.coordinates[c] ?? null;
     const stretch = curve && curveStretch(curve, interval);
     const row: Float64Array | null = stretch && curveVariation(stretch);
-    let [rate, second]: readonly [number, number] = row ? [RADIAN * row[1]!, RADIAN * row[2]!] : [0, 0];
+    let [rate, second]: readonly [number, number] = row
+      ? [RADIAN * row[1]!, RADIAN * row[2]!]
+      : [0, 0];
     if (motion === "swing-x") {
       swing = [rate, second];
       continue;
     }
     if (motion === "swing-y") {
       rate = Math.sqrt(rate * rate + swing[0] * swing[0]);
-      second = Math.sqrt(second * second + swing[1] * swing[1]) + (rate * rate) / 2;
+      second =
+        Math.sqrt(second * second + swing[1] * swing[1]) + (rate *
+        rate) / 2;
     }
     change += speed * rate + second;
     speed += rate;

@@ -1,7 +1,7 @@
+import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieMotionInterval } from "../motion/schedule/IAutoMovieMotionInterval";
 import type { IAutoMovieCompilerContentKey } from "./IAutoMovieCompilerContentKey";
 import type { IAutoMovieCompilerOccurrenceKey } from "./IAutoMovieCompilerOccurrenceKey";
-import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
 import type { IAutoMovieCompilerOwner } from "./IAutoMovieCompilerOwner";
 import type { IAutoMovieCompilerQueryContext } from "./IAutoMovieCompilerQueryContext";
 
@@ -41,7 +41,9 @@ export namespace IAutoMovieCompilerRegistry {
    * The outer request supplies the current use's rendered path, source chain,
    * iteration choices and film witness, including for nested causes.
    */
-  export interface IRelative<Kind extends string> extends IAutoMovieCompilerFinding<Kind> {
+  export interface IRelative<
+    Kind extends string,
+  > extends IAutoMovieCompilerFinding<Kind> {
     /** Resolve offending inputs from segments at publication. Cache measurements only. */
     readonly value: null | boolean | string | number | readonly number[];
     /**
@@ -76,7 +78,13 @@ export namespace IAutoMovieCompilerRegistry {
    * Salsa 72657530fc98 src/function/execute.rs lines 81–99 and
    * tests/accumulated_backdate.rs lines 39–83.
    */
-  export interface IDefinition<Key, Value, Kind extends string, Mode extends "content" | "occurrence", Fallback = null> {
+  export interface IDefinition<
+    Key,
+    Value,
+    Kind extends string,
+    Mode extends "content" | "occurrence",
+    Fallback = null,
+  > {
     readonly name: string;
     /** Placement keys include enclosing calls and each repeat ordinal. */
     readonly keying: Mode;
@@ -90,7 +98,10 @@ export namespace IAutoMovieCompilerRegistry {
      * The seconds in which two answers over time differ. An empty list says that they
      * are equal. Absent, plain answers are compared, and a runtime object always differs.
      */
-    readonly differs?: (before: Value, after: Value) => readonly IAutoMovieMotionInterval[];
+    readonly differs?: (
+      before: Value,
+      after: Value,
+    ) => readonly IAutoMovieMotionInterval[];
     /**
      * Retain compiled in-memory runtime objects (e.g. closures or prepared track tables)
      * inside the session database without structural encoding, cloning, or disk archiving.

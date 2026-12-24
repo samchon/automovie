@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedRelation } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedRelation,
+} from "@automovie/interface";
 
 import type { IMeasureOpen } from "./IMeasureOpen";
 import { holdsAt } from "./holdsAt";
@@ -10,5 +13,11 @@ export function missingRelation(
   second: number,
   side: AutoMovieCompilerSide,
 ): IMeasureOpen | null {
-  return holdsAt(interval, second, side) ? null : { type: "open", missing: `relation ${nameStatement(statement)}`, halve: false };
+  return holdsAt(interval, second, side)
+    ? null
+    : {
+        type: "open",
+        missing: `relation ${nameStatement(statement)}`,
+        halve: false,
+      };
 }

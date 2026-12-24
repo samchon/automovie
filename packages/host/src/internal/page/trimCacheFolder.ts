@@ -9,13 +9,17 @@ import { readErrorCode } from "../file/readErrorCode";
  *
  * @returns The bytes that are left.
  */
-export async function trimCacheFolder(folder: string, limit: number): Promise<number> {
+export async function trimCacheFolder(
+  folder: string,
+  limit: number,
+): Promise<number> {
   const files: { readonly file: string; readonly size: number; readonly at: number }[] = [];
   for (const name of await readdir(folder).catch(absent<string[]>([]))) {
     const file: string = path.join(folder, name);
     // Another process may have dropped it meanwhile.
     const found = await stat(file).catch(absent(undefined));
-    if (found !== undefined) files.push({ file, size: found.size, at: found.mtimeMs });
+    if (found !== undefined)
+      files.push({ file, size: found.size, at: found.mtimeMs });
   }
   let sum: number = files.reduce((total, { size }): number => total + size, 0);
   if (sum <= limit) return sum;

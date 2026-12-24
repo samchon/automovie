@@ -11,8 +11,10 @@ import type { IAutoMovieMotionHumanUseTool } from "./IAutoMovieMotionHumanUseToo
  */
 export namespace IAutoMovieMotionHumanTool {
   /** Cycles of a one-handed tool over a work point. */
-  export interface ICycles
-    extends Omit<IAutoMovieMotionHumanUseTool.IParams, "hand" | "on"> {
+  export interface ICycles extends Omit<
+    IAutoMovieMotionHumanUseTool.IParams,
+    "hand" | "on"
+  > {
     /** The hand that holds the tool. */
     side: AutoMovieHumanSide;
 
@@ -25,8 +27,10 @@ export namespace IAutoMovieMotionHumanTool {
   }
 
   /** Strokes of a long tool guided by both hands. */
-  export interface ITwoHanded
-    extends Omit<IAutoMovieMotionHumanLongTool.IParams, "hand"> {
+  export interface ITwoHanded extends Omit<
+    IAutoMovieMotionHumanLongTool.IParams,
+    "hand"
+  > {
     /** The trailing hand, which holds the tool near the shaft's end. */
     side: AutoMovieHumanSide;
   }

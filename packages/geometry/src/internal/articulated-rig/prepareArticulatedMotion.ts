@@ -1,9 +1,9 @@
+import type { IAutoMovieQuaternion } from "@automovie/interface";
 
 import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
-import type { IAutoMovieQuaternion } from "@automovie/interface";
-
+import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { IArticulatedJoint } from "./IArticulatedJoint";
 import type { IArticulatedMotion } from "./IArticulatedMotion";
@@ -12,8 +12,6 @@ import type { IPreparedArticulation } from "./IPreparedArticulation";
 import { STILL_JOINT } from "./STILL_JOINT";
 import type { TellPose } from "./TellPose";
 import { prepareAdmitArticulatedRotation } from "./prepareAdmitArticulatedRotation";
-
-import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 const prepareJointToQuaternionOnBasis = AutoMovieGeometryKinematicsJointRotation.prepareJointToQuaternionOnBasis;
 const prepareAxisAngle = AutoMovieGeometryQuaternion.prepareAxisAngle;
 const scale = AutoMovieGeometryVector3.scale;
@@ -39,7 +37,11 @@ export function prepareArticulatedMotion<Bone extends string>(
       joint.limit,
       joint.axes,
     );
-    return (rotation: ArticulatedRotation | undefined, _travel: number | undefined, tell?: TellPose): IArticulatedMotion => {
+    return (
+      rotation: ArticulatedRotation | undefined,
+      _travel: number | undefined,
+      tell?: TellPose,
+    ): IArticulatedMotion => {
       const angles: ArticulatedRotation =
         rotation === undefined
           ? { flexion: null, abduction: null, twist: null }

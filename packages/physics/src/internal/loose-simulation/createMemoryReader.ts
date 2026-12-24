@@ -16,7 +16,9 @@ export function createMemoryReader(memory: Float64Array): IMemoryReader {
     // Without a count nothing follows that could be read.
     const [count]: ArrayLike<number> & Iterable<number> = take(1);
     const all: Float64Array = take(width * count);
-    return Array.from({ length: all.length / width }, (_, row) => all.subarray(width * row, width * (row + 1)));
+    return Array.from({ length: all.length / width }, (_, row) =>
+      all.subarray(width * row, width * (row + 1)),
+    );
   }
   return { take, rows, fits: () => whole && at === memory.length };
 }

@@ -12,7 +12,9 @@ import type { IAutoMovieRig } from "@automovie/interface";
  * has no form for them.
  */
 export function digestRig(rig: IAutoMovieRig): string {
-  return AutoMovieGeometryTextDigest.sha256(AutoMovieGeometryCanonicalJson.canonicalize(strip(rig)));
+  return AutoMovieGeometryTextDigest.sha256(
+    AutoMovieGeometryCanonicalJson.canonicalize(strip(rig)),
+  );
 }
 
 function strip(value: unknown): unknown {
@@ -24,5 +26,9 @@ function strip(value: unknown): unknown {
       length: value.length,
       digest: AutoMovieGeometryPicture.digestAutoMovieBytes(new Uint8Array(value.buffer, value.byteOffset, value.byteLength)),
     };
-  return Object.fromEntries(Object.entries(value).flatMap(([key, entry]) => (key === "location" ? [] : [[key, strip(entry)]])));
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, entry]) => (key === "location"
+      ? []
+      : [[key, strip(entry)]])),
+  );
 }

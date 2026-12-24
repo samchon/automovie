@@ -1,9 +1,3 @@
-/** A second and those of some moments. */
-interface IClock {
-  readonly second: number;
-  readonly seconds: Float64Array;
-}
-
 /**
  * Give seconds that stand in the same order, whatever time lies between them.
  *
@@ -12,7 +6,22 @@ interface IClock {
  * A moment that never comes keeps its `NaN`.
  */
 export function orderSeconds({ second, seconds }: IClock): IClock {
-  const all: readonly number[] = [...new Set([second, ...seconds])].filter((one) => !Number.isNaN(one)).sort((a, b) => a - b);
+  const all: readonly number[] = [...new Set([second, ...seconds])].filter((
+    one,
+  ) => !Number.isNaN(one)).sort(
+    (a, b) => a - b,
+  );
   const now: number = all.indexOf(second);
-  return { second: 0, seconds: seconds.map((one) => (Number.isNaN(one) ? one : all.indexOf(one) - now)) };
+  return {
+    second: 0,
+    seconds: seconds.map((one) => (Number.isNaN(one)
+      ? one
+      : all.indexOf(one) - now)),
+  };
+}
+
+/** A second and those of some moments. */
+interface IClock {
+  readonly second: number;
+  readonly seconds: Float64Array;
 }

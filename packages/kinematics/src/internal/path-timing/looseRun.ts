@@ -13,7 +13,10 @@ import { refuseLongTime } from "./refuseLongTime";
  * Without a stated time it takes that of an even change from the speed at the begin to the
  * one at the end, which asks for the least acceleration.
  */
-export function looseRun(tracks: readonly ITimingTrack[], stretch: ITimingStretch): ITimingRun {
+export function looseRun(
+  tracks: readonly ITimingTrack[],
+  stretch: ITimingStretch,
+): ITimingRun {
   const speeds: number = stretch.start + stretch.end;
   return {
     least: 0,
@@ -21,7 +24,11 @@ export function looseRun(tracks: readonly ITimingTrack[], stretch: ITimingStretc
     free: speeds > 0 ? (2 * (stretch.to - stretch.from)) / speeds : 0,
     most: null,
     tight: null,
-    draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => ({ success: true, value: loosePieces(tracks, stretch, duration) }),
-    refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, Infinity),
+    draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => ({
+      success: true,
+      value: loosePieces(tracks, stretch, duration),
+    }),
+    refuse: (duration: number): IAutoMovieStagingResult<never> =>
+      refuseLongTime(duration, Infinity),
   };
 }

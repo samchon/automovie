@@ -1,13 +1,10 @@
-import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import { GROUND_DIVISION_LIMIT } from "./GROUND_DIVISION_LIMIT";
 import { GROUND_LATTICE } from "./GROUND_LATTICE";
-
-import { boundGroundTriangle } from "./boundGroundTriangle";
 import type { IGroundTriangles } from "./IGroundTriangles";
-
-type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
+import { boundGroundTriangle } from "./boundGroundTriangle";
 
 /**
  * Divide a ground until every triangle misses it by at most its tolerance.
@@ -26,7 +23,10 @@ type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
  *
  * @param most The most divided middles that the caller has room for.
  */
-export function divideGround(ground: IGradedGround, most: number = GROUND_DIVISION_LIMIT): IGroundTriangles {
+export function divideGround(
+  ground: IGradedGround,
+  most: number = GROUND_DIVISION_LIMIT,
+): IGroundTriangles {
   const { x, z, width, depth }: IAutoMovieHeightRule.IExtent = ground.extent;
   const n: number = GROUND_LATTICE;
   const cell: number = Math.max(width, depth) / n;
@@ -43,7 +43,14 @@ export function divideGround(ground: IGradedGround, most: number = GROUND_DIVISI
       const v: number = waiting.pop()!;
       const u: number = waiting.pop()!;
       const key: number = u * (2 * n) + v;
-      if (divided.has(key) || chain.has(key) || ((u === 0 || u === n) && (v === 0 || v === n)))
+      if (
+        divided.has(key) ||
+        chain.has(key) ||
+        ((u === 0 ||
+        u === n) &&
+        (v === 0 ||
+        v === n))
+      )
         continue;
       if (divided.size + chain.size >= most) return false;
       chain.add(key);
@@ -76,12 +83,18 @@ export function divideGround(ground: IGradedGround, most: number = GROUND_DIVISI
   ];
   /** Whether a triangle reaches the parcel, which fills a part of the square. */
   function lies([ax, az, bx, bz, cx, cz]: readonly number[]): boolean {
-    return Math.min(ax!, bx!, cx!) * cell < width && Math.min(az!, bz!, cz!) * cell < depth;
+    return Math.min(ax!, bx!, cx!) * cell < width &&
+      Math.min(az!, bz!, cz!) * cell < depth;
   }
-  function halves([ax, az, bx, bz, cx, cz]: readonly number[]): readonly [readonly number[], readonly number[]] {
+  function halves(
+    [ax, az, bx, bz, cx, cz]: readonly number[],
+  ): readonly [readonly number[], readonly number[]] {
     const mx: number = (ax! + bx!) / 2;
     const mz: number = (az! + bz!) / 2;
-    return [[bx!, bz!, cx!, cz!, mx, mz], [cx!, cz!, ax!, az!, mx, mz]];
+    return [
+      [bx!, bz!, cx!, cz!, mx, mz],
+      [cx!, cz!, ax!, az!, mx, mz],
+    ];
   }
   function isDivided([ax, az, bx, bz]: readonly number[]): boolean {
     return divided.has(((ax! + bx!) / 2) * (2 * n) + (az! + bz!) / 2);
@@ -89,7 +102,9 @@ export function divideGround(ground: IGradedGround, most: number = GROUND_DIVISI
   function missOf(corners: readonly number[]): number {
     return boundGroundTriangle(
       ground,
-      corners.map((value: number, k: number): number => (k % 2 === 0 ? x : z) + value * cell),
+      corners.map(
+        (value: number, k: number): number => (k % 2 === 0 ? x : z) + value * cell,
+      ),
     );
   }
 
@@ -133,3 +148,5 @@ export function divideGround(ground: IGradedGround, most: number = GROUND_DIVISI
   }
   return { cell, corners: drawn, miss: miss > ground.tolerance ? miss : null };
 }
+
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;

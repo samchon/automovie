@@ -14,9 +14,6 @@ import { shirtStand } from "./shirtStand";
 
 const SIDES = ["left", "right"] as const;
 
-/** Two cloths with an interlining between them, as the source's cut list states for the stand. */
-const PLIES: number = 3;
-
 /**
  * A standing band with one button and a leaf on top of it, each cut in one piece
  * from the wearer's left end round the back to the right one.
@@ -42,12 +39,17 @@ export function shirtCollar(
   // The turned leaf's edge starts as high above the neck's side points as the band
   // is wide, clear of the shoulders.
   const placement = (above: number) => ({
-    translation: { x: 0, y: { at: leafWidth + above, plus: { shoulderRise: 1 } }, z: GARMENT_STAND.collar.back },
+    translation: {
+      x: 0,
+      y: { at: leafWidth + above, plus: { shoulderRise: 1 } },
+      z: GARMENT_STAND.collar.back,
+    },
     around: "neck" as const,
   });
   const fine = spacing === undefined ? {} : { spacing };
   const end = (side: "left" | "right"): IAutoMovieGarmentDeclaration.IPoint => ({
-    x: { at: 0, plus: { [`${side}.neckline`]: side === "left" ? -1 : 1 } }, y: standHeight / 2,
+    x: { at: 0, plus: { [`${side}.neckline`]: side === "left" ? -1 : 1 } },
+    y: standHeight / 2,
   });
   return {
     // No neckline is longer than the way down the torso and out to the shoulder.
@@ -118,12 +120,20 @@ export function shirtCollar(
   };
 }
 
+/** Two cloths with an interlining between them, as the source's cut list states for the stand. */
+const PLIES: number = 3;
+
 /** Half of the band against the neckline, the left one from its end to the centre back and the right one back. */
-function sewNeckline(side: "left" | "right", lapped: boolean): IAutoMovieGarmentSeam {
+function sewNeckline(
+  side: "left" | "right",
+  lapped: boolean,
+): IAutoMovieGarmentSeam {
   const band: string[] = [...(lapped ? [`lap.${side}`] : []), `bottom.${side}`];
   const neck: [string, string][] = [
     ...(lapped ? [["placket", "lap"] as [string, string]] : []),
-    ["placket", "neck"], ["front", "neck"], ["back", "neck"],
+    ["placket", "neck"],
+    ["front", "neck"],
+    ["back", "neck"],
   ];
   if (side === "right") {
     band.reverse();
@@ -132,6 +142,11 @@ function sewNeckline(side: "left" | "right", lapped: boolean): IAutoMovieGarment
   return {
     id: `${side}.neckline`,
     a: band.map((edge) => ({ panel: "stand", edge, from: 0, to: 1 })),
-    b: neck.map(([name, edge]) => ({ panel: `${side}.${name}`, edge, from: 1, to: 0 })),
+    b: neck.map(([name, edge]) => ({
+      panel: `${side}.${name}`,
+      edge,
+      from: 1,
+      to: 0,
+    })),
   };
 }

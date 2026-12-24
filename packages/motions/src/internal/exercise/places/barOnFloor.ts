@@ -4,9 +4,6 @@ import { weightPlace } from "../weightPlace";
 import { PALMS_TOWARD_BODY } from "./PALMS_TOWARD_BODY";
 import { skinDistance } from "./skinDistance";
 
-/** Half of a full disc of a weightlifting barbell, metres. */
-const DISC_RADIUS = 0.225;
-
 /**
  * A weight that stands on the floor over the middle of the feet.
  *
@@ -16,10 +13,15 @@ const DISC_RADIUS = 0.225;
  * @param rests Metres from the floor to its grips; half a full disc when absent.
  * @returns The place.
  */
-export function barOnFloor(rests: number = DISC_RADIUS): IAutoMovieMotionFrameTarget {
+export function barOnFloor(
+  rests: number = DISC_RADIUS,
+): IAutoMovieMotionFrameTarget {
   return weightPlace({
     up: { from: { type: "root" }, metres: rests },
     ahead: skinDistance("footTopLeft"),
     palms: PALMS_TOWARD_BODY,
   });
 }
+
+/** Half of a full disc of a weightlifting barbell, metres. */
+const DISC_RADIUS = 0.225;

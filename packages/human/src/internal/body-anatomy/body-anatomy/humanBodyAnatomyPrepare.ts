@@ -150,7 +150,10 @@ export function humanBodyAnatomyPrepare(
   // to the wrist tape, and the tape and either measured caliper constrain the
   // result at the same section. The bony bistyloid breadth is a separate
   // observation.
-  const wristTape: number = line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE.wrist, stature);
+  const wristTape: number = line(
+    HUMAN_BODY_ANATOMY_TAPE_ON_STATURE.wrist,
+    stature,
+  );
   const forearmOnWrist: number =
     line(HUMAN_BODY_ANATOMY_TAPE_ON_STATURE.forearm, stature) / wristTape;
   const wristGirth: number | undefined = given.wristCircumference;

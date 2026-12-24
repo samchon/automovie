@@ -35,15 +35,47 @@ export function declareWaterPoloGoal(
     ...params.build,
   };
   // A post's middle stands half a bar outside the mouth.
-  const post = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);
-  const crown = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
-  const half = (side: number) => ({ operator: "*", left: { dimension: "width" }, right: side * 0.5 } as const);
+  const post = (side: number) => ({
+    operator: "+",
+    left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 },
+    right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 },
+  } as const);
+  const crown = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: { operator: "*", left: { dimension: "bar" }, right: 0.5 },
+  } as const);
+  const half = (side: number) => ({
+    operator: "*",
+    left: { dimension: "width" },
+    right: side * 0.5,
+  } as const);
   // The frame's back face and the net's rear, behind the mouth.
-  const behind = ({ operator: "*", left: { dimension: "bar" }, right: -1 } as const);
-  const back = ({ operator: "*", left: { dimension: "depth" }, right: -1 } as const);
-  const span = ({ operator: "+", left: { dimension: "width" }, right: { operator: "*", left: { dimension: "bar" }, right: 2 } } as const);
-  const floating = ({ operator: "+", left: { dimension: "depth" }, right: { dimension: "bar" } } as const);
-  const abeam = ({ operator: "+", left: { operator: "*", left: { dimension: "bar" }, right: 0.5 }, right: { operator: "*", left: { dimension: "depth" }, right: -0.5 } } as const);
+  const behind = ({
+    operator: "*",
+    left: { dimension: "bar" },
+    right: -1,
+  } as const);
+  const back = ({
+    operator: "*",
+    left: { dimension: "depth" },
+    right: -1,
+  } as const);
+  const span = ({
+    operator: "+",
+    left: { dimension: "width" },
+    right: { operator: "*", left: { dimension: "bar" }, right: 2 },
+  } as const);
+  const floating = ({
+    operator: "+",
+    left: { dimension: "depth" },
+    right: { dimension: "bar" },
+  } as const);
+  const abeam = ({
+    operator: "+",
+    left: { operator: "*", left: { dimension: "bar" }, right: 0.5 },
+    right: { operator: "*", left: { dimension: "depth" }, right: -0.5 },
+  } as const);
   const sides = [
     {
       name: "left",
@@ -109,7 +141,9 @@ export function declareWaterPoloGoal(
     name: "floating water polo goal",
     draw,
     parts: [
-      ...sides.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension>[] => [
+      ...sides.flatMap((
+        { name, x },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension>[] => [
         {
           id: `post-${name}`,
           color: WATER_POLO_GOAL_FRAME,
@@ -156,7 +190,9 @@ export function declareWaterPoloGoal(
       // The side cords fan out: each runs from a share of the post's height to
       // the same share of the outer rear column.
       ...sides.map(
-        ({ name, inner, edge }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension> => ({
+        (
+          { name, inner, edge },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWaterPoloGoal.Dimension> => ({
           id: `net-${name}`,
           color: WATER_POLO_GOAL_NET,
           shape: {
@@ -194,7 +230,9 @@ export function declareWaterPoloGoal(
       },
     ],
     connections: [
-      ...sides.flatMap(({ name, mouth, float, inner }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeWaterPoloGoal.Dimension>[] => [
+      ...sides.flatMap((
+        { name, mouth, float, inner },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeWaterPoloGoal.Dimension>[] => [
         {
           parent: { part: null, offset: { x: mouth } },
           child: {

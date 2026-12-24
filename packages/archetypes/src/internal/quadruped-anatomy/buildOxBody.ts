@@ -1,7 +1,7 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import type { IOxLimbSegments } from "./IOxLimbSegments";
 import { OX_BODY_CONSTRUCTION } from "./OX_BODY_CONSTRUCTION";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
-import type { IOxLimbSegments } from "./IOxLimbSegments";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
 
 /**
@@ -14,7 +14,9 @@ import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
  *
  * The caller supplies the control distances directly in metres.
  */
-export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
+export function buildOxBody(
+  rig: IOxLimbSegments,
+): AutoMovieArchetypeQuadrupedBody.IPitchedBody {
   const distal: number =
     OX_BODY_CONSTRUCTION.distalLength * OX_BODY_MEASURES.withers;
   return buildQuadrupedBodyProfile({
@@ -27,18 +29,8 @@ export function buildOxBody(rig: IOxLimbSegments): AutoMovieArchetypeQuadrupedBo
       headRadius: 0.5 * OX_BODY_MEASURES.headWidth,
       tail: OX_BODY_MEASURES.tail,
     },
-    fore: [
-      rig.fore[0],
-      rig.fore[1],
-      rig.fore[2],
-      distal,
-    ],
-    hind: [
-      rig.hind[0],
-      rig.hind[1],
-      rig.hind[2],
-      distal,
-    ],
+    fore: [rig.fore[0], rig.fore[1], rig.fore[2], distal],
+    hind: [rig.hind[0], rig.hind[1], rig.hind[2], distal],
     construction: OX_BODY_CONSTRUCTION,
     colors: { coat: "#aaa398", tail: "#272320" },
   });

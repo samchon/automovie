@@ -52,7 +52,11 @@ export const F_AVERAGE_PARAMETERS: IAutoMovieHumanParameters = {
       },
       intercanthalWidth: 31.3,
       nose: { width: 32.6, height: 54.7, protrusion: 20.2 },
-      mouth: { width: 48.09, upperVermilionHeight: 7.4, lowerVermilionHeight: 8.5 },
+      mouth: {
+        width: 48.09,
+        upperVermilionHeight: 7.4,
+        lowerVermilionHeight: 8.5,
+      },
     },
     earPair: {
       left: { length: 59.76, breadth: 27.4, protrusion: 21.82 },
@@ -61,8 +65,18 @@ export const F_AVERAGE_PARAMETERS: IAutoMovieHumanParameters = {
   },
   extremities: {
     hands: {
-      left: { handLength: 180.45, palmLength: 108.31, handBreadth: 79.4, thumbLength: 63.34 },
-      right: { handLength: 180.45, palmLength: 108.31, handBreadth: 79.4, thumbLength: 63.34 },
+      left: {
+        handLength: 180.45,
+        palmLength: 108.31,
+        handBreadth: 79.4,
+        thumbLength: 63.34,
+      },
+      right: {
+        handLength: 180.45,
+        palmLength: 108.31,
+        handBreadth: 79.4,
+        thumbLength: 63.34,
+      },
     },
     feet: {
       left: { footLength: 244.36, footBreadth: 89.66, ankleHeight: 60.62 },

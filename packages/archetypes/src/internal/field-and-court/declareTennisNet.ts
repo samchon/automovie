@@ -34,8 +34,16 @@ export function declareTennisNet(
   const post = { dimension: "post" } as const;
   const bar = { dimension: "bar" } as const;
   const mass = { dimension: "mass" } as const;
-  const across = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "offset" }, right: side } } as const);
-  const tall = ({ operator: "+", left: { dimension: "post" }, right: above } as const);
+  const across = (side: number) => ({
+    operator: "+",
+    left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 },
+    right: { operator: "*", left: { dimension: "offset" }, right: side },
+  } as const);
+  const tall = ({
+    operator: "+",
+    left: { dimension: "post" },
+    right: above,
+  } as const);
   // The tape hangs from the cord's top, and the netting ends behind it.
   /** A measure of the cord, tape and twine, metres. */
   const fold: number = (cord - band) / 2;
@@ -43,10 +51,26 @@ export function declareTennisNet(
   const foot: number = twine / 2;
   const binding: number = cord + twine;
   const bound: number = binding / 2;
-  const postHem = ({ operator: "+", left: { dimension: "post" }, right: hem } as const);
-  const centreHem = ({ operator: "+", left: { dimension: "height" }, right: hem } as const);
-  const postFold = ({ operator: "+", left: { dimension: "post" }, right: fold } as const);
-  const centreFold = ({ operator: "+", left: { dimension: "height" }, right: fold } as const);
+  const postHem = ({
+    operator: "+",
+    left: { dimension: "post" },
+    right: hem,
+  } as const);
+  const centreHem = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: hem,
+  } as const);
+  const postFold = ({
+    operator: "+",
+    left: { dimension: "post" },
+    right: fold,
+  } as const);
+  const centreFold = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: fold,
+  } as const);
   const sides = [
     { name: "left", site: "leftPost", x: across(1) },
     { name: "right", site: "rightPost", x: across(-1) },
@@ -98,7 +122,9 @@ export function declareTennisNet(
     name: GOAL_BUILD_NAMES.tennisNet,
     draw,
     parts: [
-      ...sides.flatMap(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] => [
+      ...sides.flatMap((
+        { name, x },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] => [
         {
           id: `post-${name}`,
           color: "#2e5d3a",
@@ -165,7 +191,9 @@ export function declareTennisNet(
         { x: 1, y: 0, z: 0 },
       ),
     ],
-    connections: sides.map(({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
+    connections: sides.map((
+      { name, x },
+    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
       parent: { part: null, offset: { x } },
       child: { part: `post-${name}`, align: { y: "min" } },
     })),

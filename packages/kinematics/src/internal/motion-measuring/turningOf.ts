@@ -6,7 +6,13 @@ export function turningOf({ axes, axesRate }: ITrackEnd): Float64Array {
   for (let axis: number = 0; axis < 3; ++axis)
     for (let c: number = 0; c < 3; ++c) {
       const [y, z] = [(c + 1) % 3, (c + 2) % 3];
-      turn[c] = turn[c]! + (axes[3 * axis + y]! * axesRate[3 * axis + z]! - axes[3 * axis + z]! * axesRate[3 * axis + y]!) / 2;
+      turn[c] =
+        turn[c]! + (axes[3 * axis +
+        y]! * axesRate[3 * axis +
+        z]! -
+        axes[3 * axis +
+        z]! * axesRate[3 * axis +
+        y]!) / 2;
     }
   return turn;
 }

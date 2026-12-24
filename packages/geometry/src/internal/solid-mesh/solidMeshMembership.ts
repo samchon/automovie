@@ -1,6 +1,6 @@
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
 
 const solidCycleCentre = AutoMovieGeometrySolidCycleOperations.solidCycleCentre;
 const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;

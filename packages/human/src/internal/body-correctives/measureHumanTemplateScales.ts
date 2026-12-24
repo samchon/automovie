@@ -46,22 +46,31 @@ export function measureHumanTemplateScales(
   function axesOf(places: readonly number[][]): Float64Array {
     const axes: Float64Array = new Float64Array(3 * joints.length);
     const counts: Int32Array = new Int32Array(joints.length);
-    joints.forEach(({ parent }: IHumanBodyWeightSource.IJoint, j: number): void => {
+    joints.forEach((
+      { parent }: IHumanBodyWeightSource.IJoint,
+      j: number,
+    ): void => {
       if (parent < 0) return;
       ++counts[parent]!;
       for (let k: number = 0; k < 3; ++k)
         axes[3 * parent + k] =
           axes[3 * parent + k]! + places[j]![k]! - places[parent]![k]!;
     });
-    joints.forEach(({ parent }: IHumanBodyWeightSource.IJoint, j: number): void => {
-      const from: number = 3 * (counts[j] === 0 ? parent : j);
-      if (from < 0) return;
-      const [x, y, z]: number[] = [axes[from]!, axes[from + 1]!, axes[from + 2]!];
-      const length: number = Math.hypot(x!, y!, z!);
-      if (length === 0) return;
-      axes.set([x! / length, y! / length, z! / length], 3 * j);
-      lines[j] = j;
-    });
+    joints.forEach(
+      ({ parent }: IHumanBodyWeightSource.IJoint, j: number): void => {
+        const from: number = 3 * (counts[j] === 0 ? parent : j);
+        if (from < 0) return;
+        const [x, y, z]: number[] = [
+          axes[from]!,
+          axes[from + 1]!,
+          axes[from + 2]!,
+        ];
+        const length: number = Math.hypot(x!, y!, z!);
+        if (length === 0) return;
+        axes.set([x! / length, y! / length, z! / length], 3 * j);
+        lines[j] = j;
+      },
+    );
     return axes;
   }
 
@@ -79,6 +88,7 @@ export function measureHumanTemplateScales(
     const z: number = points[3 * v + 2]! - origin[2]!;
     const along: number =
       x * axes[3 * j]! + y * axes[3 * j + 1]! + z * axes[3 * j + 2]!;
-    sums[j] = sums[j]! + weight * Math.max(0, x * x + y * y + z * z - along * along);
+    sums[j] =
+      sums[j]! + weight * Math.max(0, x * x + y * y + z * z - along * along);
   }
 }

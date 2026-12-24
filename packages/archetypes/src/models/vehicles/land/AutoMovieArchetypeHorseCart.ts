@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createHorseCartArchetype } from "../../../internal/wheeled-carriages/createHorseCartArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 

@@ -3,11 +3,6 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-type Quantity<Dimension extends string> = IAutoMovieModelDeclaration.IBind<
-  number,
-  Dimension
->;
-
 /**
  * The height of a part straight through one place of it, which the compiler
  * measures between its lower and its upper surface.
@@ -37,3 +32,8 @@ export function thicknessAt<Dimension extends string>(
   });
   return { between: [surface(-1), surface(1)] };
 }
+
+type Quantity<Dimension extends string> = IAutoMovieModelDeclaration.IBind<
+  number,
+  Dimension
+>;

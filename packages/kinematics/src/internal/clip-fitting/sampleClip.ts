@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
@@ -12,12 +16,6 @@ import { joinClipNumbers } from "./joinClipNumbers";
 import { joinClipTurns } from "./joinClipTurns";
 import { measureFrameRate } from "./measureFrameRate";
 import { readClipFrame } from "./readClipFrame";
-
-/** An interval of the recording that begins at `frame`. */
-interface IStretch {
-  readonly frame: IClipFrame;
-  middle: IClipFrame | null;
-}
 
 /**
  * Read the recording at its own seconds and between them until cubics through the samples
@@ -35,12 +33,16 @@ export function sampleClip(
   seconds: readonly IClipSecond[],
   error: IAutoMovieTolerance,
 ): readonly IClipFrame[] {
-  let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({ frame: readClipFrame(links, numbers, time, jumps), middle: null }));
+  let stretches: readonly IStretch[] = seconds.map(({ time, jumps }) => ({
+    frame: readClipFrame(links, numbers, time, jumps),
+    middle: null,
+  }));
   for (;;) {
     const frames: readonly IClipFrame[] = stretches.map(({ frame }) => frame);
     const rates: (IClipRate | undefined)[] = [];
     const rate = (index: number): IClipRate => {
-      const known: IClipRate = rates[index] ?? measureFrameRate(links, frames, index);
+      const known: IClipRate = rates[index] ??
+        measureFrameRate(links, frames, index);
       rates[index] = known;
       return known;
     };
@@ -54,15 +56,26 @@ export function sampleClip(
         return;
       }
       stretch.middle ??= readClipFrame(links, numbers, frame.time + half, false);
-      if (!differs(links, numbers, frame, rate(index), stretch.middle, to, rate(index + 1), error)) {
+      if (
+        !differs(links, numbers, frame, rate(index), stretch.middle, to, rate(index + 1), error)
+      ) {
         next.push(stretch);
         return;
       }
-      next.push({ frame, middle: null }, { frame: stretch.middle, middle: null });
+      next.push(
+        { frame, middle: null },
+        { frame: stretch.middle, middle: null },
+      );
     });
     if (next.length === stretches.length) return frames;
     stretches = next;
   }
+}
+
+/** An interval of the recording that begins at `frame`. */
+interface IStretch {
+  readonly frame: IClipFrame;
+  middle: IClipFrame | null;
 }
 
 /** Whether the cubics between two samples miss the one in their middle. */
@@ -78,9 +91,26 @@ function differs(
 ): boolean {
   const seconds: number = to.time - from.time;
   const at: number = middle.time - from.time;
-  const read: Float64Array = joinClipNumbers(from.numbers, fromRate.numbers, to.numbers, toRate.numbers, seconds, at);
-  if (numbers.some((number, index) => Math.abs(read[index]! - middle.numbers[index]!) > number.error / 2)) return true;
-  const places: Float64Array = joinClipNumbers(from.places, fromRate.places, to.places, toRate.places, seconds, at);
+  const read: Float64Array = joinClipNumbers(
+    from.numbers,
+    fromRate.numbers,
+    to.numbers,
+    toRate.numbers,
+    seconds,
+    at,
+  );
+  if (
+    numbers.some((number, index) => Math.abs(read[index]! - middle.numbers[index]!) > number.error / 2)
+  )
+    return true;
+  const places: Float64Array = joinClipNumbers(
+    from.places,
+    fromRate.places,
+    to.places,
+    toRate.places,
+    seconds,
+    at,
+  );
   return links.some(({ used }, link) =>
     used && (
       V.distance(clipPlaceAt(places, 3 * link), clipPlaceAt(middle.places, 3 * link)) > error.distance / 2 ||

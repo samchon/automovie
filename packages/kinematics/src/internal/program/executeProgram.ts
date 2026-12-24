@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerLocated,
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerLocated,
   IAutoMovieMotionBinding,
   IAutoMovieMotionCall,
   IAutoMovieMotionEmitOutput,
@@ -33,7 +33,10 @@ export function executeProgram(
   const errors: IAutoMovieCompilerLocated<IAutoMovieMotionProgramError>[] = [];
   const supplied: Map<string, Context.IData<IAutoMovieMotionBinding>> = new Map();
   for (const [i, binding] of structuredClone(bindings).entries()) {
-    if (supplied.has(binding.name) || !root.parameters.some((p) => p.name === binding.name))
+    if (
+      supplied.has(binding.name) ||
+      !root.parameters.some((p) => p.name === binding.name)
+    )
       errors.push({
         domain: "constraint", kind: "type", severity: "error", path: "", origin: root.id,
         value: binding.name, expected: "one binding per parameter", reason: "Duplicate or unknown binding.",
@@ -46,18 +49,33 @@ export function executeProgram(
     program: IMotionProgram,
     parent: IAutoMovieMotionOccurrence,
     prefix: readonly (string | number)[],
-    get: (name: string) => Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined,
+    get: (
+      name: string,
+    ) => Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined,
     port?: string,
   ): IAutoMovieMotionOutput[] {
     const values: Map<string, Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput> = new Map();
     const results: Map<string, readonly IAutoMovieMotionOutput[]> = new Map();
-    const selected: readonly string[] = port === undefined ? program.outputs : [port];
-    function input(name: string): Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined {
+    const selected: readonly string[] = port === undefined
+      ? program.outputs
+      : [port];
+    function input(
+      name: string,
+    ): Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined {
       if (values.has(name)) return values.get(name);
-      const param: IAutoMovieMotionParameter | undefined = program.parameters.find((p) => p.name === name);
+      const param: IAutoMovieMotionParameter | undefined = program.parameters.find(
+        (p) => p.name === name,
+      );
       if (!param) return undefined;
-      let value: Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined = get(name);
-      if (!value && (param.type === "scalar" || param.type === "seconds") && param.default !== undefined)
+      let value: Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined = get(
+        name,
+      );
+      if (
+        !value &&
+        (param.type === "scalar" ||
+        param.type === "seconds") &&
+        param.default !== undefined
+      )
         value = param.type === "scalar" ? { type: "scalar", name, value: param.default }
           : { type: "seconds", name, value: param.default };
       if (!value || param.type !== value.type) return undefined;
@@ -71,7 +89,9 @@ export function executeProgram(
         }
         // Only reached arguments are checked. A refused value cannot be
         // treated as an omitted override by a composition's own clock.
-        const index = prefix.length ? -1 : bindings.findIndex((binding) => binding.name === name);
+        const index = prefix.length
+          ? -1
+          : bindings.findIndex((binding) => binding.name === name);
         if (!errors.length) errors.push({
           domain: "constraint", kind: "range", severity: "error", path: "", origin: program.id,
           value: value.value, axis: name, expected: "a value in the declared range",
@@ -104,26 +124,48 @@ export function executeProgram(
     function evaluate(i: number): readonly IAutoMovieMotionOutput[] {
       const command: IMotionProgram["commands"][number] | undefined = program.commands[i];
       if (!command || errors.length) return [];
-      const old: readonly IAutoMovieMotionOutput[] | undefined = results.get(command.id);
+      const old: readonly IAutoMovieMotionOutput[] | undefined = results.get(
+        command.id,
+      );
       if (old) return old;
       const occurrence: IAutoMovieMotionOccurrence = {
-        root: parent.root, path: [...parent.path, command.id], iterations: parent.iterations,
+        root: parent.root,
+        path: [...parent.path, command.id],
+        iterations: parent.iterations,
       };
       const site: (string | number)[] = [...prefix, "commands", i];
       const outputs: IAutoMovieMotionOutput[] = [];
       function append(rows: readonly IAutoMovieMotionOutput[]): void {
         if (outputs.length + rows.length >= 0x1_0000_0000) {
-          fail(rows.length, "an output expansion representable as an array", "range");
+          fail(
+            rows.length,
+            "an output expansion representable as an array",
+            "range",
+          );
           return;
         }
         for (const row of rows) outputs.push(row);
       }
-      function fail(value: unknown, expected: string, kind: IAutoMovieMotionProgramError["kind"] = "type"): void {
+      function fail(
+        value: unknown,
+        expected: string,
+        kind: IAutoMovieMotionProgramError["kind"] = "type",
+      ): void {
         if (errors.length) return;
         errors.push({
-          domain: "constraint", severity: "error", kind, path: "", value, expected, occurrence,
-          origin: command?.source ?? occurrence.path.join("."), reason: "The operation cannot bind its inputs.",
-          fix: "Supply " + expected + ".", sources: [], segments: site, iterations: occurrence.iterations,
+          domain: "constraint",
+          severity: "error",
+          kind,
+          path: "",
+          value,
+          expected,
+          occurrence,
+          origin: command?.source ?? occurrence.path.join("."),
+          reason: "The operation cannot bind its inputs.",
+          fix: "Supply " + expected + ".",
+          sources: [],
+          segments: site,
+          iterations: occurrence.iterations,
         });
       }
       function invoke(
@@ -135,18 +177,31 @@ export function executeProgram(
         prior?: IAutoMovieMotionOutput,
       ): IAutoMovieMotionOutput[] {
         const nested: IMotionProgram = program.children[i]![index]!;
-        const address: IAutoMovieMotionOccurrence = iteration === undefined ? occurrence
+        const address: IAutoMovieMotionOccurrence = iteration === undefined
+          ? occurrence
           : { ...occurrence, iterations: [...occurrence.iterations, iteration] };
-        return run(nested, address, [...site, ...suffix, "definition"], (name) => {
-          if (carry === name && prior) return prior;
-          const arg: typeof call.bindings[number] | undefined = call.bindings.find((a) => a.target === name);
-          if (!arg) return undefined;
-          if (arg.type === "input") return input(arg.source);
-          const source: IAutoMovieMotionOutput | undefined = slot(arg.slot);
-          if (arg.type === "slot") return source;
-          const cut: number | undefined = source?.type === "clock" ? source.value.projected[arg.index] : undefined;
-          return cut === undefined ? undefined : { type: "seconds", value: cut, name };
-        }, call.port);
+        return run(
+          nested,
+          address,
+          [...site, ...suffix, "definition"],
+          (name) => {
+            if (carry === name && prior) return prior;
+            const arg: typeof call.bindings[number] | undefined = call.bindings.find(
+              (a) => a.target === name,
+            );
+            if (!arg) return undefined;
+            if (arg.type === "input") return input(arg.source);
+            const source: IAutoMovieMotionOutput | undefined = slot(arg.slot);
+            if (arg.type === "slot") return source;
+            const cut: number | undefined = source?.type === "clock"
+              ? source.value.projected[arg.index]
+              : undefined;
+            return cut === undefined
+              ? undefined
+              : { type: "seconds", value: cut, name };
+          },
+          call.port,
+        );
       }
       switch (command.type) {
         case "compute":
@@ -165,15 +220,22 @@ export function executeProgram(
             const right: number = number(command.right);
             value = command.operator === "add" ? left + right : left * right;
           }
-          if (!Number.isFinite(value)) fail(command.id, "finite scalar operands", "range");
-          if (!errors.length) outputs.push({ type: "scalar", occurrence, value });
+          if (!Number.isFinite(value))
+            fail(command.id, "finite scalar operands", "range");
+          if (!errors.length)
+            outputs.push({ type: "scalar", occurrence, value });
           break;
         }
         case "emit": {
           const time: number = seconds(command.instant);
           if (!Number.isFinite(time)) fail(command.instant, "a film instant");
           else {
-            const event: IAutoMovieMotionEmitOutput = { type: "emit", occurrence, time, name: command.name };
+            const event: IAutoMovieMotionEmitOutput = {
+              type: "emit",
+              occurrence,
+              time,
+              name: command.name,
+            };
             outputs.push(event);
             onEvent?.(structuredClone(event));
           }
@@ -182,22 +244,30 @@ export function executeProgram(
         case "clock": {
           const placement: ReturnType<typeof input> = input(command.placement);
           const value: IAutoMovieMotionPreparedClock | null = placement?.type === "placement"
-            ? prepareProgramClock(command.cuts.map(seconds), placement.value) : null;
-          if (!value) fail(command.cuts, "increasing local and projected cuts", "temporal");
+            ? prepareProgramClock(command.cuts.map(seconds), placement.value)
+            : null;
+          if (!value)
+            fail(command.cuts, "increasing local and projected cuts", "temporal");
           else outputs.push({ type: "clock", occurrence, value });
           break;
         }
         case "curve":
         case "hold": {
-          const value: IAutoMovieMotionTrack | null = prepareProgramTrack(command, seconds(command.start), seconds(command.end));
+          const value: IAutoMovieMotionTrack | null = prepareProgramTrack(
+            command,
+            seconds(command.start),
+            seconds(command.end),
+          );
           if (!value) fail(command.id, "an ordered film interval", "temporal");
-            else {
-              services.track?.(value, command);
-              outputs.push({ type: "track", occurrence, value });
-            }
+          else {
+            services.track?.(value, command);
+            outputs.push({ type: "track", occurrence, value });
+          }
           break;
         }
-        case "call": append(invoke(command, 0, [])); break;
+        case "call":
+          append(invoke(command, 0, []));
+          break;
         case "choice": {
           const { selector } = command;
           let label: string | undefined;
@@ -205,11 +275,17 @@ export function executeProgram(
             const value: ReturnType<typeof input> = input(selector);
             if (value?.type === "selector") label = value.value;
           } else {
-            const result: IAutoMovieMotionOutput | undefined = slot(selector.slot);
+            const result: IAutoMovieMotionOutput | undefined = slot(
+              selector.slot,
+            );
             if (selector.type === "positive" && result?.type === "scalar")
               label = result.value > 0 ? "positive" : "nonpositive";
-            else if (selector.type === "contact" && result?.type === "flightImpact")
-              label = !result.value.success ? "refused" : result.value.value === null ? "miss" : "hit";
+            else if (
+              selector.type === "contact" &&
+              result?.type === "flightImpact"
+            )
+              label =
+                !result.value.success ? "refused" : result.value.value === null ? "miss" : "hit";
             else if (selector.type === "outcome" && result && "value" in result &&
                 typeof result.value === "object" && "success" in result.value)
               label = result.value.success ? "accepted" : "refused";
@@ -221,16 +297,30 @@ export function executeProgram(
         }
         case "repeat": {
           const count: number = number(command.count);
-          if (!(Number.isSafeInteger(count) && count > 0)) fail(count, "a positive integer count", "range");
-          if (!command.carry && count >= 0x1_0000_0000 && program.children[i]![0]!.outputs.length)
+          if (!(Number.isSafeInteger(count) &&
+            count > 0))
+            fail(count, "a positive integer count", "range");
+          if (
+            !command.carry &&
+            count >= 0x1_0000_0000 &&
+            program.children[i]![0]!.outputs.length
+          )
             fail(count, "a representable repeat output", "range");
           let prior: IAutoMovieMotionOutput | undefined;
           for (let j: number = 0; j < count && !errors.length; j++) {
-            const rows: IAutoMovieMotionOutput[] = invoke(command.body, 0, ["body"], j, command.carry, prior);
+            const rows: IAutoMovieMotionOutput[] = invoke(
+              command.body,
+              0,
+              ["body"],
+              j,
+              command.carry,
+              prior,
+            );
             if (command.carry === undefined) append(rows);
             else {
               prior = rows[0];
-              if (rows.length !== 1 || prior?.type !== "scalar") fail(command.carry, "a scalar repeat port");
+              if (rows.length !== 1 || prior?.type !== "scalar")
+                fail(command.carry, "a scalar repeat port");
             }
           }
           if (prior && !errors.length) outputs.push(prior);
@@ -238,21 +328,33 @@ export function executeProgram(
         }
         case "receive": {
           const value: ReturnType<typeof input> = input(command.input);
-          if (value && value.type === command.kind && "occurrence" in value) outputs.push(value);
+          if (value && value.type === command.kind && "occurrence" in value)
+            outputs.push(value);
           else fail(command.input, "a matching native result");
           break;
         }
         case "capture":
         case "composeFrame": {
-          const frame: ReturnType<typeof prepareProgramFrame> = prepareProgramFrame(command, occurrence, seconds, slot);
-          if (!frame) fail(command.id, "compatible transform channels and overlapping times");
+          const frame: ReturnType<typeof prepareProgramFrame> = prepareProgramFrame(
+            command,
+            occurrence,
+            seconds,
+            slot,
+          );
+          if (!frame)
+            fail(command.id, "compatible transform channels and overlapping times");
           else outputs.push(frame);
           break;
         }
         case "agenda":
         case "compose":
         case "solve": {
-          const result: IAutoMovieMotionOutput | null = services.evaluate(command, occurrence, input, slot);
+          const result: IAutoMovieMotionOutput | null = services.evaluate(
+            command,
+            occurrence,
+            input,
+            slot,
+          );
           if (result) outputs.push(result);
           else fail(command.id, "the declared law and its placement context", "physics");
         }
@@ -267,7 +369,13 @@ export function executeProgram(
     }
     return selected.flatMap((name) => results.get(name) ?? []);
   }
-  const value: IAutoMovieMotionOutput[] = run(root, { root: root.id, path: [], iterations: [] }, [],
-    (name) => supplied.get(name));
-  return errors.length ? { success: false, errors, value: value.length ? value : null } : { success: true, value };
+  const value: IAutoMovieMotionOutput[] = run(
+    root,
+    { root: root.id, path: [], iterations: [] },
+    [],
+    (name) => supplied.get(name),
+  );
+  return errors.length
+    ? { success: false, errors, value: value.length ? value : null }
+    : { success: true, value };
 }

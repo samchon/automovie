@@ -1,8 +1,11 @@
 import {
+  AutoMovieFilmRenderSemanticMask,
+  AutoMovieFilmRenderSubject,
+} from "@automovie/film";
+import {
   AutoMovieGeometryRenderTarget,
   AutoMovieGeometryRenderTexture,
 } from "@automovie/geometry";
-import { AutoMovieFilmRenderSemanticMask, AutoMovieFilmRenderSubject } from "@automovie/film";
 import type {
   IAutoMovieAssessRenderBudgetProps,
   IAutoMovieCompilerFilm,
@@ -87,11 +90,11 @@ export function assessRenderBudget(
     const mask: IAutoMovieSemanticMask = derived.value;
     const measured: ReturnType<IAutoMovieCompilerFilm["inventory"]> =
       statelessFilm().inventory({
-          subject,
-          mask,
-          settings: props.settings,
-          capabilities: { shadowFilters: SHADOW_FILTERS },
-        });
+        subject,
+        mask,
+        settings: props.settings,
+        capabilities: { shadowFilters: SHADOW_FILTERS },
+      });
     const warnings = [
       ...(derived.warnings ?? []),
       ...(measured.warnings ?? []),

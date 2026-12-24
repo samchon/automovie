@@ -1,4 +1,8 @@
-import type { IAutoMovieArticulatedRig, IAutoMovieSite, IAutoMovieMotionSlot } from "@automovie/interface";
+import type {
+  IAutoMovieArticulatedRig,
+  IAutoMovieMotionSlot,
+  IAutoMovieSite,
+} from "@automovie/interface";
 
 /** The links of joints and the sites and slots on them. */
 export interface ILoweredContacts {

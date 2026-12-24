@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { DRILL_MOVES } from "../../../internal/exercise/DRILL_MOVES";
-import { exerciseArms } from "../../../internal/exercise/exerciseArms";
 import type { IDrillMove } from "../../../internal/exercise/IDrillMove";
+import { exerciseArms } from "../../../internal/exercise/exerciseArms";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
@@ -83,11 +83,18 @@ export namespace AutoMovieMotionHumanDrill {
    */
   export function drill(props: IDrill): IAutoMovieMotionHumanPlay {
     const { side, kind, count, manner } = props;
-    const move: IDrillMove = typeof kind === "string" ? DRILL_MOVES[kind] : kind;
-    const { leave: departure, effort, turn: returning, home: rest } = move.instants ?? STRETCHED;
+    const move: IDrillMove = typeof kind === "string"
+      ? DRILL_MOVES[kind]
+      : kind;
+    const { leave: departure, effort, turn: returning, home: rest } = move.instants ??
+      STRETCHED;
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
     const foot = (leg: AutoMovieHumanSide) =>
-      ({ type: "foot", side: leg, ...(move.bears === undefined ? {} : { point: move.bears }) }) as const;
+      ({
+        type: "foot",
+        side: leg,
+        ...(move.bears === undefined ? {} : { point: move.bears }),
+      }) as const;
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
       { name: "enter", length: props.enter },
       { name: departure, length: props.reach },
@@ -104,9 +111,14 @@ export namespace AutoMovieMotionHumanDrill {
       ...(props.effort === undefined && side === "left" ? { mirrored: true as const } : {}),
       stop: true,
     } as const;
-    const cut = [{
-      window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
-    }] as const;
+    const cut = [
+      {
+        window: { start: "relax", end: 1 },
+        kind: "inertialize",
+        entry: 0,
+        keep: ["stanceFoot"],
+      },
+    ] as const;
     return {
       name: "drill",
       law: {
@@ -158,4 +170,9 @@ export namespace AutoMovieMotionHumanDrill {
 }
 
 /** The instants of a drill that names none of its own. */
-const STRETCHED: IDrillMove.IInstants = { leave: "reach", effort: "held", turn: "withdraw", home: "stood" };
+const STRETCHED: IDrillMove.IInstants = {
+  leave: "reach",
+  effort: "held",
+  turn: "withdraw",
+  home: "stood",
+};

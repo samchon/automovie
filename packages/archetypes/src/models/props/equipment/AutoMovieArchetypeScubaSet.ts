@@ -90,7 +90,8 @@ export namespace AutoMovieArchetypeScubaSet {
 
   /** Source location, optional scene identity and positive dimensions. */
   export interface IParams
-    extends Record<CylinderDimension, number>,
+    extends
+      Record<CylinderDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;

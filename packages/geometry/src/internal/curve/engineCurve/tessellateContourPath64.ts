@@ -169,8 +169,7 @@ export function tessellateContourPath64(
       indices.push(...ids);
       report.triangles++;
       for (const id of ids)
-        for (let k: number = 0; k < 3; k++)
-          normals[3 * id + k] += normal[k]!;
+        for (let k: number = 0; k < 3; k++) normals[3 * id + k] += normal[k]!;
       const face: string = [...ids]
         .sort((a: number, b: number): number => a - b)
         .join(":");

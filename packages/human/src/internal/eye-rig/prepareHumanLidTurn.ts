@@ -1,4 +1,5 @@
 import { AutoMovieGeometryEnvelope } from "@automovie/geometry";
+
 import { humanEyelidPrepareSmoothstep } from "../head/eyelid/humanEyelidPrepareSmoothstep";
 import type { IHumanLidPoint } from "./IHumanLidPoint";
 

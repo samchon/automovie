@@ -10,7 +10,9 @@ import type {
 import { contactPlay } from "./contactPlay";
 
 /** One act that moves the whole body on a base of its own, with the work done over it. */
-export function supportedPlay(props: supportedPlay.IProps): IAutoMovieMotionHumanPlay {
+export function supportedPlay(
+  props: supportedPlay.IProps,
+): IAutoMovieMotionHumanPlay {
   const { name, base, work, decisive, cast } = props;
   const sequence = contactPlay.clock(props, props.phases);
   const roles: Record<string, IAutoMovieMotionHumanAgreedRole<string, string>> = {};

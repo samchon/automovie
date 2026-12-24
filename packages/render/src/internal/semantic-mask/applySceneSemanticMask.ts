@@ -44,7 +44,8 @@ export function applySceneSemanticMask(
   >();
   for (const entry of mask.entries) {
     if (entry.slot === null || entry.owner === null) continue;
-    const slots: Map<number, IAutoMovieSemanticMaskEntry> = members.get(entry.owner) ?? new Map();
+    const slots: Map<number, IAutoMovieSemanticMaskEntry> = members.get(entry.owner) ??
+      new Map();
     slots.set(entry.slot.index, entry);
     members.set(entry.owner, slots);
   }

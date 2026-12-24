@@ -19,12 +19,6 @@ import { playMovement } from "./playMovement";
 import { readPose } from "./readPose";
 import { statementInterval } from "./statementInterval";
 
-/** A root at one second. */
-interface IPlace {
-  readonly second: number;
-  readonly root: IAutoMovieResolvedPose.IBody["root"];
-}
-
 /**
  * Lead each root that only its mass will carry straight from one wished place to the next.
  *
@@ -35,7 +29,11 @@ interface IPlace {
  *
  * @param step Number of the step whose bodies are led.
  */
-export function firstWay(timed: ITimed, movement: IMovement, step: number): IAutoMovieStagingResult<IMovement> {
+export function firstWay(
+  timed: ITimed,
+  movement: IMovement,
+  step: number,
+): IAutoMovieStagingResult<IMovement> {
   const { passes, staging, schedule } = timed;
   const stated: IAutoMovieResolvedPieces[] = [...movement.stated];
   const led: IMovement.ILed[] = [...movement.led];
@@ -46,21 +44,43 @@ export function firstWay(timed: ITimed, movement: IMovement, step: number): IAut
       start: schedule.seconds[staging.bodies[body]!.from]!,
       end: schedule.seconds[staging.bodies[body]!.to]!,
     };
-    const read = (second: number, side: "left" | "right"): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
-      readPose({ passes, staging, pieces: movement.pieces, bodies: staging.bodies.keys(), second, side });
-    const begin: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(interval.start, interval.start === life.start ? "right" : "left");
+    const read = (
+      second: number,
+      side: "left" | "right",
+    ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
+      readPose({
+        passes,
+        staging,
+        pieces: movement.pieces,
+        bodies: staging.bodies.keys(),
+        second,
+        side,
+      });
+    const begin: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+      interval.start,
+      interval.start === life.start ? "right" : "left",
+    );
     if (!begin.success) return begin;
-    const places: IPlace[] = [{ second: interval.start, root: rootOf(begin.value, body) }];
+    const places: IPlace[] = [
+      { second: interval.start, root: rootOf(begin.value, body) },
+    ];
 
     for (const { second, wish } of listWishes(timed, section)) {
       if (places.at(-1)!.second === second) continue;
-      const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(second, "left");
+      const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+        second,
+        "left",
+      );
       if (!there.success) return there;
       const { root } = places.at(-1)!;
       const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(
         timed,
         movement.pieces,
-        { bodies: there.value.bodies.map((one) => (one.body === body ? { ...one, root } : one)) },
+        {
+          bodies: there.value.bodies.map((one) => (one.body === body
+            ? { ...one, root }
+            : one)),
+        },
         second,
         wish,
         body,
@@ -69,14 +89,20 @@ export function firstWay(timed: ITimed, movement: IMovement, step: number): IAut
       places.push({ second, root: rootOf(met.value, body) });
     }
     if (interval.end < life.end && places.at(-1)!.second < interval.end) {
-      const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(interval.end, "right");
+      const next: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+        interval.end,
+        "right",
+      );
       if (!next.success) return next;
       places.push({ second: interval.end, root: rootOf(next.value, body) });
     }
 
     const index: number = stated.findIndex((one) => one.body === body);
     const entry: IAutoMovieResolvedPieces = stated[index]!;
-    const write = (kind: "place" | "attitude", numbersOf: (place: IPlace) => readonly number[]): IAutoMovieStagedCurve =>
+    const write = (
+      kind: "place" | "attitude",
+      numbersOf: (place: IPlace) => readonly number[],
+    ): IAutoMovieStagedCurve =>
       overwriteCurve({
         kind,
         before: entry[kind],
@@ -88,8 +114,14 @@ export function firstWay(timed: ITimed, movement: IMovement, step: number): IAut
                   const from: readonly number[] = numbersOf(places[number]!);
                   const goal: readonly number[] = numbersOf(to);
                   // Both signs of all four numbers are one attitude, and the nearer one is the shorter turn.
-                  const sign: number = kind === "attitude" && from.reduce((sum, one, c) => sum + one * goal[c]!, 0) < 0 ? -1 : 1;
-                  return lineCurve(kind, places[number]!.second, to.second, from, goal.map((one) => sign * one));
+                  const sign: number = kind === "attitude" && from.reduce((
+                    sum,
+                    one,
+                    c,
+                  ) => sum + one * goal[c]!, 0) < 0 ? -1 : 1;
+                  return lineCurve(kind, places[number]!.second, to.second, from, goal.map((
+                    one,
+                  ) => sign * one));
                 }),
               ),
         values: Float64Array.from(numbersOf(places[0]!)),
@@ -103,10 +135,21 @@ export function firstWay(timed: ITimed, movement: IMovement, step: number): IAut
     };
     led.push(section);
   }
-  return led.length === movement.led.length ? { success: true, value: movement } : playMovement(timed, { ...movement, stated, led });
+  return led.length === movement.led.length
+    ? { success: true, value: movement }
+    : playMovement(timed, { ...movement, stated, led });
 }
 
-function rootOf({ bodies }: IAutoMovieResolvedPose, body: number): IPlace["root"] {
+/** A root at one second. */
+interface IPlace {
+  readonly second: number;
+  readonly root: IAutoMovieResolvedPose.IBody["root"];
+}
+
+function rootOf(
+  { bodies }: IAutoMovieResolvedPose,
+  body: number,
+): IPlace["root"] {
   return bodies.find((one) => one.body === body)!.root;
 }
 
@@ -118,7 +161,8 @@ function listWishes(
   return staging.statements
     .flatMap((wish, number) => {
       const { statement, frames } = wish;
-      if (statement.type !== "goal" || statement.aim.type !== "frame") return [];
+      if (statement.type !== "goal" || statement.aim.type !== "frame")
+        return [];
       const own = frames[1]!;
       const isOfRoot: boolean =
         own.type === "fixed"

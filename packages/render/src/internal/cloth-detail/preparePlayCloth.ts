@@ -7,20 +7,12 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import { garmentCapture } from "../soft-surface/garmentCapture";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
 import type { IClothFrames } from "../soft-surface/IClothFrames";
+import { garmentCapture } from "../soft-surface/garmentCapture";
 import type { IFilmClothProps } from "./IFilmClothProps";
 import { measureClothActor } from "./measureClothActor";
 import { readClothCamera } from "./readClothCamera";
-
-/** One wearer of the play with the readers of the levels shown so far. */
-interface IDressed {
-  readonly wearer: IAutoMovieRenderFilmProduction.IWearer;
-  /** The largest drift among the levels. */
-  readonly drift: number;
-  readonly opened: Map<number, ReturnType<typeof garmentCapture>>;
-}
 
 /**
  * Prepare the garments of one play, each wearer at the level its second takes.
@@ -46,14 +38,18 @@ export function preparePlayCloth(
     lasting.set(JSON.stringify([fault.code, fault.about]), fault);
   }
   const { lookahead } = garments.detail;
-  const interval: number = garments.interval > 0 ? Math.min(garments.interval, lookahead) : lookahead;
+  const interval: number = garments.interval > 0
+    ? Math.min(garments.interval, lookahead)
+    : lookahead;
   if (interval !== garments.interval) tell({
     code: "garment-interval",
     message: `The levels of the garments are chosen every ${interval} s and not ${garments.interval} s, which has to be more than 0 and at most the lookahead of ${lookahead} s.`,
     category: "warning",
   });
   const levels: Record<string, readonly IAutoMovieGarmentDetail.ILevel[]> = {};
-  const dressed: IDressed[] = garments.wearers(entryId).flatMap((wearer): IDressed[] => {
+  const dressed: IDressed[] = garments.wearers(entryId).flatMap((
+    wearer,
+  ): IDressed[] => {
     if (wearer.levels.length === 0 || Object.hasOwn(levels, wearer.actor)) {
       tell({
         code: "garment-undrawn", about: wearer.actor,
@@ -64,24 +60,40 @@ export function preparePlayCloth(
       return [];
     }
     levels[wearer.actor] = wearer.levels.map(({ id, drift }) => ({ id, drift }));
-    return [{ wearer, drift: Math.max(...wearer.levels.map(({ drift }): number => drift)), opened: new Map() }];
+    return [{ wearer, drift: Math.max(...wearer.levels.map((
+      { drift },
+    ): number => drift)), opened: new Map() }];
   });
-  if (dressed.length === 0) return (): IClothFrames => ({ frames: [], faults: [...lasting.values()] });
+  if (dressed.length === 0)
+    return (): IClothFrames => ({ frames: [], faults: [...lasting.values()] });
 
   const plan: ReturnType<typeof AutoMovieFilmGarmentDetailOperations.prepare> =
-    AutoMovieFilmGarmentDetailOperations.prepare({ ...garments.detail, levels });
+    AutoMovieFilmGarmentDetailOperations.prepare({
+      ...garments.detail,
+      levels,
+    });
   /** Level index of each wearer at each choice. */
   const chosen: number[][] = [];
-  const last: number = interval > 0 ? Math.floor((activeEnd - activeStart) / interval) : 0;
+  const last: number = interval > 0
+    ? Math.floor((activeEnd - activeStart) / interval)
+    : 0;
   let previous: IAutoMovieGarmentDetail.IState | null = null;
   function choose(): void {
     const step: number = chosen.length;
     const seconds: number = activeStart + step * interval;
-    const clock: ReturnType<IAutoMovieProductionReader["layerClock"]> = production.layerClock(entryId, seconds);
-    const placed: ReturnType<IAutoMovieProductionReader["layerCamera"]> = production.layerCamera(entryId, seconds);
+    const clock: ReturnType<IAutoMovieProductionReader["layerClock"]> = production.layerClock(
+      entryId,
+      seconds,
+    );
+    const placed: ReturnType<IAutoMovieProductionReader["layerCamera"]> = production.layerCamera(
+      entryId,
+      seconds,
+    );
     if (!clock.success || !placed.success) {
       tell({
-        code: "garment-level", about: entryId, category: "warning",
+        code: "garment-level",
+        about: entryId,
+        category: "warning",
         message: `The full cloth is drawn in the play "${entryId}" from ${seconds} s to the next choice of a level: ${[...(clock.success ? [] : clock.errors), ...(placed.success ? [] : placed.errors)][0]!.reason}`,
       });
       chosen.push(dressed.map((): number => 0));
@@ -91,7 +103,9 @@ export function preparePlayCloth(
     const second: number = clock.value.filmSecond;
     const { state }: IAutoMovieGarmentDetail.IPlan = plan({
       camera: readClothCamera(placed.value, crop, height),
-      actors: dressed.flatMap(({ wearer, drift }): IAutoMovieGarmentDetail.IActor[] => {
+      actors: dressed.flatMap((
+        { wearer, drift },
+      ): IAutoMovieGarmentDetail.IActor[] => {
         const actor: IAutoMovieGarmentDetail.IActor | null = measureClothActor(
           wearer,
           wearer.positions(second, (garment, reason): void => tell({
@@ -105,14 +119,20 @@ export function preparePlayCloth(
       previous,
       elapsed: step === 0 || previous === null ? 0 : interval,
     });
-    chosen.push(dressed.map(({ wearer }): number => state.actors[wearer.actor]?.level ?? 0));
+    chosen.push(
+      dressed.map(
+        ({ wearer }): number => state.actors[wearer.actor]?.level ?? 0,
+      ),
+    );
     previous = state;
   }
 
   /** The two latest readings, because a check of the motion goes back one frame and returns. */
   let latest: { readonly seconds: number; readonly drawn: IClothFrames }[] = [];
   return (seconds: number): IClothFrames => {
-    const known: (typeof latest)[number] | undefined = latest.find((one): boolean => one.seconds === seconds);
+    const known: (typeof latest)[number] | undefined = latest.find(
+      (one): boolean => one.seconds === seconds,
+    );
     if (known !== undefined) return known.drawn;
     const drawn: IClothFrames = read(seconds);
     latest = [{ seconds, drawn }, ...latest.slice(0, 1)];
@@ -121,10 +141,16 @@ export function preparePlayCloth(
 
   function read(seconds: number): IClothFrames {
     const step: number = interval > 0
-      ? Math.min(last, Math.max(0, Math.floor((seconds - activeStart) / interval)))
+      ? Math.min(
+          last,
+          Math.max(0, Math.floor((seconds - activeStart) / interval)),
+        )
       : 0;
     while (chosen.length <= step) choose();
-    const clock: ReturnType<IAutoMovieProductionReader["layerClock"]> = production.layerClock(entryId, seconds);
+    const clock: ReturnType<IAutoMovieProductionReader["layerClock"]> = production.layerClock(
+      entryId,
+      seconds,
+    );
     if (!clock.success) return {
       frames: [],
       faults: [...lasting.values(), {
@@ -136,9 +162,14 @@ export function preparePlayCloth(
     const faults: IDrawFault[] = [];
     for (const [i, { wearer, opened }] of dressed.entries()) {
       const level: number = chosen[step]![i]!;
-      let surfaces: ReturnType<typeof garmentCapture> | undefined = opened.get(level);
+      let surfaces: ReturnType<typeof garmentCapture> | undefined = opened.get(
+        level,
+      );
       if (surfaces === undefined) {
-        surfaces = garmentCapture(wearer.levels[level]!.layers((garment, reason): void => tell({
+        surfaces = garmentCapture(wearer.levels[level]!.layers((
+          garment,
+          reason,
+        ): void => tell({
           code: "garment-undrawn", about: garment,
           message: `The garment "${garment}" of "${wearer.actor}" is not drawn, because ${reason}`,
         })));
@@ -150,4 +181,12 @@ export function preparePlayCloth(
     }
     return { frames, faults: [...lasting.values(), ...faults] };
   }
+}
+
+/** One wearer of the play with the readers of the levels shown so far. */
+interface IDressed {
+  readonly wearer: IAutoMovieRenderFilmProduction.IWearer;
+  /** The largest drift among the levels. */
+  readonly drift: number;
+  readonly opened: Map<number, ReturnType<typeof garmentCapture>>;
 }

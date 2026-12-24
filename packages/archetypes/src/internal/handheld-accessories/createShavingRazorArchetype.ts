@@ -1,14 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeShavingRazor } from "../../models/props/tool/AutoMovieArchetypeShavingRazor";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
-
-/** An authored tilt and rise of a cartridge's blades, and their number. */
-const PIVOT: number = 40;
-const BLADE_RISE: number = 0.0003;
-const BLADES: number = 3;
 
 /**
  * A razor lying along `+Z` from its butt on a round handle, the cartridge's
@@ -131,3 +127,8 @@ export function createShavingRazorArchetype(
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+/** An authored tilt and rise of a cartridge's blades, and their number. */
+const PIVOT: number = 40;
+const BLADE_RISE: number = 0.0003;
+
+const BLADES: number = 3;

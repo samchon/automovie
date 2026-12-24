@@ -59,8 +59,10 @@ export namespace AutoMovieIngestAudio {
   }
 
   /** What a header with a mask says of its channels, and how they become mono. */
-  export interface IWaveLayout
-    extends Pick<IAutoMovieDecodedProductionAudioAsset.IProps, "matrix"> {
+  export interface IWaveLayout extends Pick<
+    IAutoMovieDecodedProductionAudioAsset.IProps,
+    "matrix"
+  > {
     /**
      * Channel mask of an extensible header. Omit it for the front center of one
      * channel, the front left and right of two, and none for more.
@@ -217,8 +219,10 @@ export namespace AutoMovieIngestAudio {
   }
 
   /** A line, the sound that should hold it, and the receipt that says so. */
-  export interface IRecordingProps
-    extends Pick<ISoundProps, "sampleRate" | "matrix" | "maxBytes"> {
+  export interface IRecordingProps extends Pick<
+    ISoundProps,
+    "sampleRate" | "matrix" | "maxBytes"
+  > {
     /** The line of the screenplay. */
     readonly line: { readonly id: string; readonly text: string };
 

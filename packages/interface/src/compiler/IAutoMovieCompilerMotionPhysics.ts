@@ -22,7 +22,6 @@ import type {
   IAutoMovieVector3,
   IAutoMovieWaterFeatureFrame,
 } from "..";
-
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
 /**
@@ -99,7 +98,9 @@ export interface IAutoMovieCompilerMotionPhysics
   }, IAutoMovieConstraintError, null>;
 
   /** Seconds to fall a finite nonnegative distance in metres from rest under standard gravity. */
-  freeFallTime(drop: number): IAutoMovieResult<number, IAutoMovieConstraintError, null>;
+  freeFallTime(
+    drop: number,
+  ): IAutoMovieResult<number, IAutoMovieConstraintError, null>;
 
   /**
    * Bind a water feature to its domain. Reuse the domain step across views.

@@ -1,5 +1,8 @@
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion } from "@automovie/interface";
 
 import { AutoMovieKinematicsLinkTravel } from "../../services/AutoMovieKinematicsLinkTravel";
 import type { IPlacedUnits } from "./IPlacedUnits";
@@ -16,12 +19,24 @@ const ORIGIN: readonly number[] = [0, 0, 0, 0, 0, 0, 1];
  * unit whose body has no known way stands empty in the world and says why. One with a broken
  * solid is named by the preparation, and the proof answers `untested` for its pairs alone.
  */
-export function placeUnits(motion: IAutoMovieStagedMotion, units: readonly ISolidUnit[], interval: IAutoMovieMotionInterval): IPlacedUnits {
-  const bodies: Int32Array = Int32Array.from(new Set(units.map(({ body }) => body)));
-  const travel = AutoMovieKinematicsLinkTravel.prepare({ movement: { type: "motion", motion }, bodies, interval });
+export function placeUnits(
+  motion: IAutoMovieStagedMotion,
+  units: readonly ISolidUnit[],
+  interval: IAutoMovieMotionInterval,
+): IPlacedUnits {
+  const bodies: Int32Array = Int32Array.from(
+    new Set(units.map(({ body }) => body)),
+  );
+  const travel = AutoMovieKinematicsLinkTravel.prepare({
+    movement: { type: "motion", motion },
+    bodies,
+    interval,
+  });
   const { bend, first, jumps, links, place, vary } = travel.value;
   const count: number = links.length;
-  const parents: readonly number[] = units.map(({ body, link }) => (first[body]! < 0 ? -1 : first[body]! + link));
+  const parents: readonly number[] = units.map(
+    ({ body, link }) => (first[body]! < 0 ? -1 : first[body]! + link),
+  );
   const reason: string = travel.success ? "" : travel.errors[0]!.reason;
   const prepared = AutoMoviePhysicsClearancePreparing.prepare({
     links: [

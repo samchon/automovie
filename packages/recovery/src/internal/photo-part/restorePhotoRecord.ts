@@ -19,24 +19,43 @@ export async function restorePhotoRecord(
   }
   const scale: unknown = readPhotoField(data, "scale");
   const rows: unknown = readPhotoField(data, "fields");
-  if ((scale !== null && scale !== "measured" && scale !== "assumed") || !Array.isArray(rows)) return null;
+  if (
+    (scale !== null &&
+    scale !== "measured" &&
+    scale !== "assumed") ||
+    !Array.isArray(rows)
+  )
+    return null;
   const fields: IPhotoFitEvidence.IField[] = [];
   const seen: Set<string> = new Set();
   function exists(path: unknown): path is string {
-    return typeof path === "string" && readPhotoField(subject.parameters, path) !== undefined;
+    return typeof path === "string" &&
+      readPhotoField(subject.parameters, path) !== undefined;
   }
   for (const row of rows as unknown[]) {
     const field: unknown = readPhotoField(row, "field");
     const source: unknown = readPhotoField(row, "source");
     const base: unknown = readPhotoField(row, "dependsOn");
-    if (typeof field !== "string" || typeof source !== "string" || !Array.isArray(base) || seen.has(field)) return null;
+    if (
+      typeof field !== "string" ||
+      typeof source !== "string" ||
+      !Array.isArray(base) ||
+      seen.has(field)
+    )
+      return null;
     const dependsOn: unknown[] = base;
     // An omitted field can be absent. A measured one and what it rests on cannot.
     if (!dependsOn.every(exists)) return null;
-    if ((source === "projection" || source === "corrected") && !exists(field)) return null;
+    if ((source === "projection" ||
+      source === "corrected") && !exists(field))
+      return null;
     seen.add(field);
     fields.push({ field, source, dependsOn });
   }
-  const record: IPhotoFitEvidence = await digestPhotoRecord(subject.identity, scale, fields);
+  const record: IPhotoFitEvidence = await digestPhotoRecord(
+    subject.identity,
+    scale,
+    fields,
+  );
   return record.document === text ? record : null;
 }

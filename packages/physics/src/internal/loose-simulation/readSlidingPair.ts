@@ -9,13 +9,30 @@ import type { IAutoMovieRigMaterial } from "@automovie/interface";
  * @returns The number, `null` when no side knows any, or both numbers when the two materials state
  *   different ones about each other.
  */
-export function readSlidingPair(a: IAutoMovieRigMaterial | null, b: IAutoMovieRigMaterial | null): number | null | readonly [number, number] {
+export function readSlidingPair(
+  a: IAutoMovieRigMaterial | null,
+  b: IAutoMovieRigMaterial | null,
+): number | null | readonly [number, number] {
   const [near, far]: readonly (IAutoMovieRigMaterial.IPair | undefined)[] = [
-    a?.pairs?.find((pair) => pair.with === b?.id), b?.pairs?.find((pair) => pair.with === a?.id),
+    a?.pairs?.find((pair) => pair.with === b?.id),
+    b?.pairs?.find((pair) => pair.with === a?.id),
   ];
-  if (near?.sliding !== undefined && far?.sliding !== undefined && near.sliding !== far.sliding) return [near.sliding, far.sliding];
-  const stated: number | undefined = near?.sliding ?? far?.sliding ?? near?.friction ?? far?.friction;
+  if (
+    near?.sliding !== undefined &&
+    far?.sliding !== undefined &&
+    near.sliding !== far.sliding
+  )
+    return [near.sliding, far.sliding];
+  const stated: number | undefined = near?.sliding ??
+    far?.sliding ??
+    near?.friction ??
+    far?.friction;
   if (stated !== undefined) return stated;
-  const [own, other]: readonly (number | undefined)[] = [a?.sliding ?? a?.friction, b?.sliding ?? b?.friction];
-  return own === undefined || other === undefined ? own ?? other ?? null : (own + other) / 2;
+  const [own, other]: readonly (number | undefined)[] = [
+    a?.sliding ?? a?.friction,
+    b?.sliding ?? b?.friction,
+  ];
+  return own === undefined || other === undefined
+    ? (own ?? other ?? null)
+    : (own + other) / 2;
 }

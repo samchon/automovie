@@ -8,8 +8,6 @@ import type {
 
 import type { IJointSumFault } from "./IJointSumFault";
 
-type RestFrames = Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
-
 /**
  * Prepare the limits that joints of a skeleton share. One that states none has
  * none.
@@ -110,6 +108,8 @@ export function prepareJointSumLimits(
 
   return { scan, clamp };
 }
+
+type RestFrames = Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>;
 
 function boundsAt(
   bounds: readonly IAutoMovieJointSumLimit.IBound[],

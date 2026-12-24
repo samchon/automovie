@@ -20,12 +20,18 @@ export function humanCarrierTotal(
   readonly total: number | null;
   readonly warnings: readonly IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[];
 } {
-  const known = (mass: number | undefined): mass is number => mass !== undefined && mass > 0 && mass < Infinity;
+  const known = (mass: number | undefined): mass is number => mass !== undefined &&
+    mass > 0 &&
+    mass < Infinity;
   const guess: number | undefined = prior?.type === "bmi"
-    ? stature === undefined ? undefined : prior.bmi * stature ** 2 : prior?.massKg;
+    ? stature === undefined
+      ? undefined
+      : prior.bmi * stature ** 2
+    : prior?.massKg;
   const estimate: number | null = known(guess) ? guess : null;
   const warn = (reason: string): ReturnType<typeof humanFinding> => ({
-    ...humanFinding("human.humanSegments", "range", ["massKg"], "one positive weight in kilograms", reason, massKg), severity: "warning",
+    ...humanFinding("human.humanSegments", "range", ["massKg"], "one positive weight in kilograms", reason, massKg),
+    severity: "warning",
   });
   if (massKg !== undefined && !known(massKg)) return {
     total: estimate,
@@ -34,7 +40,12 @@ export function humanCarrierTotal(
   if (massKg === undefined) return { total: estimate, warnings: [] };
   return {
     total: massKg,
-    warnings: estimate === null || estimate === massKg ? []
-      : [warn(`The prior gives ${estimate} kg. The stated weight of ${massKg} kg counts.`)],
+    warnings: estimate === null || estimate === massKg
+      ? []
+      : [
+          warn(
+            `The prior gives ${estimate} kg. The stated weight of ${massKg} kg counts.`,
+          ),
+        ],
   };
 }

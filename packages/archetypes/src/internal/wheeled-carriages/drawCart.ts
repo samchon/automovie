@@ -14,12 +14,12 @@ import { specimenLimits } from "../authored-measures/specimenLimits";
 import { sum } from "../authored-measures/sum";
 import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { withReference } from "../authored-measures/withReference";
+import { CART_BANDS } from "./CART_BANDS";
 import { CART_CONSTRAINTS } from "./CART_CONSTRAINTS";
 import { CART_KINDS } from "./CART_KINDS";
 import { CART_MODELS } from "./CART_MODELS";
-import { CART_UNITS } from "./CART_UNITS";
-import { CART_BANDS } from "./CART_BANDS";
 import { CART_REFERENCE } from "./CART_REFERENCE";
+import { CART_UNITS } from "./CART_UNITS";
 import type { ICartFigures } from "./ICartFigures";
 
 type Dimension = AutoMovieArchetypeCart.Dimension;
@@ -45,24 +45,52 @@ const LIMITS = {
   trolley: {},
   wheelbarrow: {},
   cart: {
-    girth: LENGTH, seatHeight: LENGTH, mass: MASS,
+    girth: LENGTH,
+    seatHeight: LENGTH,
+    mass: MASS,
     saddleBehind: { ...LENGTH, maximum: "buttockLength", open: "both" },
-    buttockLength: LENGTH, terretX: LENGTH, terretHeight: LENGTH,
-    tugHeight: LENGTH, draftHeight: LENGTH,
-    halfWidthPerGirth: { ...LENGTH, unit: "", maximum: 0.25, open: "both",
-      source: "The closed girth is longer than twice the barrel width." },
-    lineGripHeight: LENGTH, lineGripAhead: LENGTH,
-    singleTreeAhead: { ...LENGTH, minimum: 0.15,
-      source: "The footboard runs from the seat's front edge, 0.15 m ahead of the axle, to the single tree." },
+    buttockLength: LENGTH,
+    terretX: LENGTH,
+    terretHeight: LENGTH,
+    tugHeight: LENGTH,
+    draftHeight: LENGTH,
+    halfWidthPerGirth: {
+      ...LENGTH,
+      unit: "",
+      maximum: 0.25,
+      open: "both",
+      source: "The closed girth is longer than twice the barrel width.",
+    },
+    lineGripHeight: LENGTH,
+    lineGripAhead: LENGTH,
+    singleTreeAhead: {
+      ...LENGTH,
+      minimum: 0.15,
+      source: "The footboard runs from the seat's front edge, 0.15 m ahead of the axle, to the single tree.",
+    },
   },
   rickshaw: {
-    mass: MASS, seatHeight: LENGTH, gripHeight: LENGTH, gripLength: LENGTH, shaftSpacing: LENGTH,
+    mass: MASS,
+    seatHeight: LENGTH,
+    gripHeight: LENGTH,
+    gripLength: LENGTH,
+    shaftSpacing: LENGTH,
   },
   carriage: {
-    mass: MASS, poleLength: LENGTH, floorHeight: LENGTH, boxHeight: LENGTH,
-    seatHeight: { ...LENGTH, minimum: "floorHeight", source: "The seat stands on the body's floor." },
-    doorWidth: LENGTH, doorHeight: LENGTH,
-    lineGripHeight: LENGTH, lineGripAhead: LENGTH, lineGripSpacing: LENGTH,
+    mass: MASS,
+    poleLength: LENGTH,
+    floorHeight: LENGTH,
+    boxHeight: LENGTH,
+    seatHeight: {
+      ...LENGTH,
+      minimum: "floorHeight",
+      source: "The seat stands on the body's floor.",
+    },
+    doorWidth: LENGTH,
+    doorHeight: LENGTH,
+    lineGripHeight: LENGTH,
+    lineGripAhead: LENGTH,
+    lineGripSpacing: LENGTH,
   },
   limber: {},
   wagon: {},
@@ -97,8 +125,14 @@ function noseOf(across: Law, ahead: Law, under: Law): Laws {
   return {
     noseAcross: across,
     noseAlong: difference(ahead, quantity<Dimension>("poleHitch")),
-    noseRise: difference(under, scaled(0.5, quantity<Dimension>("frontWheelDiameter"))),
-    noseReach: { type: "distance", offsets: ["noseAcross", "noseAlong", "noseRise"] },
+    noseRise: difference(
+      under,
+      scaled(0.5, quantity<Dimension>("frontWheelDiameter")),
+    ),
+    noseReach: {
+      type: "distance",
+      offsets: ["noseAcross", "noseAlong", "noseRise"],
+    },
   };
 }
 
@@ -145,23 +179,26 @@ export function drawCart(
   params: Params,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  return withReference<Dimension>(takeStatedSizes<Dimension>({
-    family: "cart",
-    units: CART_UNITS,
-    seed,
-    fixed: params,
-    limits: LIMITS[kind],
-    constraints: CART_CONSTRAINTS[kind] ?? [],
-    ...(LAWS[kind] === undefined ? {} : { laws: LAWS[kind] }),
-    choices: {
-      kind: {
-        value: kind,
-        options: Object.fromEntries(
-          CART_KINDS.map((name) => [name, kindOf(name, params)]),
-        ),
+  return withReference<Dimension>(
+    takeStatedSizes<Dimension>({
+      family: "cart",
+      units: CART_UNITS,
+      seed,
+      fixed: params,
+      limits: LIMITS[kind],
+      constraints: CART_CONSTRAINTS[kind] ?? [],
+      ...(LAWS[kind] === undefined ? {} : { laws: LAWS[kind] }),
+      choices: {
+        kind: {
+          value: kind,
+          options: Object.fromEntries(
+            CART_KINDS.map((name) => [name, kindOf(name, params)]),
+          ),
+        },
       },
-    },
-  }), CART_REFERENCE[kind]);
+    }),
+    CART_REFERENCE[kind],
+  );
 }
 
 /**
@@ -240,12 +277,18 @@ function modelOf(
     case "multiUse":
       return {
         ...read,
-        limits: { withersHeight: { ...ranges.multiUse!.withersHeight!, required: true } },
+        limits: {
+          withersHeight: { ...ranges.multiUse!.withersHeight!, required: true },
+        },
         choices: {
           shaft: { value: params.shaft, options: optionsOf(shafts.multiUse!) },
         },
         laws: {
-          clearance: { operator: "-", left: { dimension: "shaftLength" }, right: buttock },
+          clearance: {
+            operator: "-",
+            left: { dimension: "shaftLength" },
+            right: buttock,
+          },
         },
       };
     case "dennettGig":

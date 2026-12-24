@@ -33,9 +33,17 @@ export function sourceVolume(
 ): IMeasureSource {
   const prepared = prepareVolume(context.staging, of);
   if (typeof prepared === "string") return sourceOpen("m3", prepared);
-  const parts = prepared.map(({ frame, ...part }) => ({ ...part, track: prepareTrack(context, plane, frame, interval) }));
-  const mean = ([least, most]: readonly [number, number]): number => (least + most) / 2;
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+  const parts = prepared.map(({ frame, ...part }) => ({
+    ...part,
+    track: prepareTrack(context, plane, frame, interval),
+  }));
+  const mean = ([least, most]: readonly [number, number]): number => (least +
+    most) /
+    2;
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
     let [least, most]: [number, number] = [0, 0];
     for (const { track, below } of parts) {
       const end: ITrackEnd | IMeasureOpen = track.read(second, side);

@@ -20,11 +20,15 @@ import type { IRig } from "../performance/retainedRigs";
 export function prepareFloorLowest(
   rig: IRig, bears: (bone: Bone) => boolean,
 ): ((root: Frame, bones: Bones) => number) | undefined {
-  const solids = ((rig.geometry ?? rig.segments ?? rig.profile)?.segments ?? []).flatMap((segment) =>
-    bears(segment.bone as Bone) ? segment.shapes.map((shape) => ({
-      index: Index[segment.bone as Bone],
-      lowest: Physics.preparePhysicalShapeBoundsLowest(shape),
-    })) : []);
+  const solids = ((rig.geometry ?? rig.segments ?? rig.profile)?.segments ?? []).flatMap(
+    (segment) =>
+      bears(segment.bone as Bone)
+        ? segment.shapes.map((shape) => ({
+            index: Index[segment.bone as Bone],
+            lowest: Physics.preparePhysicalShapeBoundsLowest(shape),
+          }))
+        : [],
+  );
   if (!solids.length) return undefined;
   return (root: Frame, bones: Bones): number => {
     const world = Rigid.prepareCompose(root);

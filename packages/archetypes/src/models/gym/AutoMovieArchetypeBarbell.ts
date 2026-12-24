@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BARBELL_BANDS } from "../../internal/load-models/BARBELL_BANDS";
 import { BARBELL_RULE } from "../../internal/load-models/BARBELL_RULE";
 import { BARBELL_UNITS } from "../../internal/load-models/BARBELL_UNITS";
 import { createBarbellArchetype } from "../../internal/load-models/createBarbellArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the barbell archetype from its recipe. */
 export namespace AutoMovieArchetypeBarbell {
@@ -100,7 +100,10 @@ export namespace AutoMovieArchetypeBarbell {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ mens: true, womens: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    mens: true,
+    womens: true,
+  });
 
   /**
    * The distance between the inner collars, metres (IWF, the rules on the

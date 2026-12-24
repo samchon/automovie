@@ -1,4 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieStagingOpponentLimit } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieStagingOpponentLimit,
+} from "@automovie/interface";
 
 /** Name a limit of a rig as what stands against a movement. */
 export function limitOf(

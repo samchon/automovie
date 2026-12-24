@@ -12,7 +12,11 @@ import type { IStep } from "./IStep";
  *
  * @param steps The steps by their start.
  */
-export function prepareSteps(steps: readonly IStep[]): (second: number) => number {
+export function prepareSteps(
+  steps: readonly IStep[],
+): (
+  second: number,
+) => number {
   const { share } = Sampling.prepareMinimumJerk();
   // The first step still running when step `i` starts, and all changes before it.
   const running: number[] = [];
@@ -21,7 +25,8 @@ export function prepareSteps(steps: readonly IStep[]): (second: number) => numbe
   let sum: number = 0;
   for (const { start } of steps) {
     // A step that ends early waits behind a longer one that started before it.
-    while (first < running.length && steps[first]!.end <= start) sum += steps[first++]!.change;
+    while (first < running.length && steps[first]!.end <= start)
+      sum += steps[first++]!.change;
     running.push(first);
     settled.push(sum);
   }

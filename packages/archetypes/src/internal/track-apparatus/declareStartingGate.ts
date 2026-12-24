@@ -14,8 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Contact = AutoMovieArchetypeStartingGate.Affordance;
-
 /**
  * Two beams over a row of partitions, each partition between a front and a rear
  * post. Between two partitions hang two front leaves, which open together, and
@@ -45,9 +43,21 @@ export function declareStartingGate(
   const fewer = stalls - 1;
   const spread = scaled(fewer, pitch);
   const more = stalls + 1;
-  const middle = ({ operator: "*", left: { dimension: "depth" }, right: -0.5 } as const);
-  const rear = ({ operator: "*", left: { dimension: "depth" }, right: -1 } as const);
-  const post = ({ operator: "*", left: { dimension: "partition" }, right: 0.5 } as const);
+  const middle = ({
+    operator: "*",
+    left: { dimension: "depth" },
+    right: -0.5,
+  } as const);
+  const rear = ({
+    operator: "*",
+    left: { dimension: "depth" },
+    right: -1,
+  } as const);
+  const post = ({
+    operator: "*",
+    left: { dimension: "partition" },
+    right: 0.5,
+  } as const);
   // A leaf's width to the left of the middle it hangs beside.
   const inward = scaled(-1, leafWidth);
   const total = { dimension: "mass" } as const;
@@ -134,7 +144,9 @@ export function declareStartingGate(
     draw,
     parts: [
       ...ends.map(
-        ({ end }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
+        (
+          { end },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: `beam-${end}`,
           color: white,
           shape: {
@@ -156,7 +168,9 @@ export function declareStartingGate(
         },
       },
       ...ends.map(
-        ({ end, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
+        (
+          { end, z },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: `post-${end}`,
           color: white,
           shape: {
@@ -168,7 +182,9 @@ export function declareStartingGate(
         }),
       ),
       ...repeatedLeaves.map(
-        ({ part }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
+        (
+          { part },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeStartingGate.Dimension> => ({
           id: part,
           color: red,
           shape: frontLeafShape,
@@ -261,7 +277,9 @@ export function declareStartingGate(
     ],
     connections: [
       ...ends.map(
-        ({ end, z }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingGate.Dimension> => ({
+        (
+          { end, z },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingGate.Dimension> => ({
           parent: { part: null, offset: { y: height, z } },
           child: { part: `beam-${end}`, align: { y: "max" } },
         }),
@@ -273,7 +291,9 @@ export function declareStartingGate(
       // A leaf hangs a half clearance to the side of its stall's middle, a
       // rear door in the middle.
       ...repeatedLeaves.map(
-        ({ part, hinge, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingGate.Dimension> => ({
+        (
+          { part, hinge, x },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeStartingGate.Dimension> => ({
           parent: { part: null, offset: { x, y: doorFoot } },
           child: { part, align: { x: hinge, y: "min" } },
         }),
@@ -316,3 +336,5 @@ export function declareStartingGate(
     physics: { mass: total, material: "steel" },
   };
 }
+
+type Contact = AutoMovieArchetypeStartingGate.Affordance;

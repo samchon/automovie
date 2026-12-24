@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { IBaseLimits } from "./IBaseLimits";
 import type { IBaseUse } from "./IBaseUse";

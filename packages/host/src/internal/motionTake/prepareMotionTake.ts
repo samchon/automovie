@@ -1,8 +1,9 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerFilm,
-  IAutoMovieConstraintError,
-  IAutoMovieCompilerMotion,
+import type {
+  IAutoMovieCompilerFilm,
   IAutoMovieCompilerFinding,
+  IAutoMovieCompilerMotion,
+  IAutoMovieConstraintError,
   IAutoMovieMotionTake,
   IAutoMovieMotionTakeAnchor,
   IAutoMovieResult,
@@ -65,7 +66,9 @@ async function prepare(
   const saved: IAutoMovieMotionTake | undefined = artifact?.take;
   const { source, recipe, provenance, changes }: IMotionTakeSourceRecord =
     await readMotionTakeSource(root, props.source, saved);
-  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [...changes];
+  const warnings: (IAutoMovieConstraintError | IAutoMovieCompilerMotion.IFinding)[] = [
+    ...changes,
+  ];
   if (props.create?.mode === "branch" && recipe.branch === undefined)
     return refuse(
       "$input.create.mode",
@@ -200,12 +203,15 @@ async function prepare(
           });
   warnings.push(...(admitted.warnings ?? []));
   if (!admitted.success) {
-    if (artifact === undefined) return { ...admitted, value: { cut }, warnings };
+    if (artifact === undefined)
+      return { ...admitted, value: { cut }, warnings };
     if (!isExplained) warnings.push(...admitted.errors);
   }
   let continuation: IAutoMovieCompilerMotion.IBranch | undefined;
   if (recipe.branch?.edit && parentCut && previous) {
-    const performed = parentCut.production.performance(parentCut.occurrence.entryId);
+    const performed = parentCut.production.performance(
+      parentCut.occurrence.entryId,
+    );
     warnings.push(...(performed.warnings ?? []));
     // Without a continuation the take still plays. Only its editable copy is missing.
     if (!performed.success) warnings.push(...performed.errors);
@@ -219,7 +225,9 @@ async function prepare(
       else warnings.push(...joined.errors);
     }
   }
-  const take: IAutoMovieMotionTake = admitted.success ? admitted.value : artifact!.take;
+  const take: IAutoMovieMotionTake = admitted.success
+    ? admitted.value
+    : artifact!.take;
   return {
     success: true,
     value: {

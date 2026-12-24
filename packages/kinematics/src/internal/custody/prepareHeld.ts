@@ -1,12 +1,12 @@
 import {
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as R,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieQuaternion,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -30,14 +30,19 @@ export function prepareHeld(
       Q.multiply(left.rotation, first.rotation),
       Q.multiply(right.rotation, second.rotation),
     )(0.5);
-    const direction: IAutoMovieVector3 = V.subtract(right.position, left.position);
+    const direction: IAutoMovieVector3 = V.subtract(
+      right.position,
+      left.position,
+    );
     const rotation: IAutoMovieQuaternion =
       V.length(axis) === 0 || V.length(direction) === 0
         ? reference
-        : Q.normalize(Q.multiply(
-            R.shortestArcBetween(Q.rotateVector(reference, axis), direction),
-            reference,
-          ));
+        : Q.normalize(
+            Q.multiply(
+              R.shortestArcBetween(Q.rotateVector(reference, axis), direction),
+              reference,
+            ),
+          );
     return {
       position: V.subtract(
         V.mean([left.position, right.position]),

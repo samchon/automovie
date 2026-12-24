@@ -25,7 +25,10 @@ export function refineSubdivisionStencils(
     if (weight === 0) return;
     for (const [index, value] of input) {
       const prev: number | undefined = row.get(index);
-      row.set(index, prev === undefined ? value * weight : prev + value * weight);
+      row.set(
+        index,
+        prev === undefined ? value * weight : prev + value * weight,
+      );
     }
   }
   const faceOffsets: number[] = topology.faceOffsets;
@@ -55,11 +58,7 @@ export function refineSubdivisionStencils(
     if (smooth !== 0) {
       const face: number = smooth / 4;
       add(row, output[faceBase + cornerFaces[edgeCorners[2 * e]!]!]!, face);
-      add(
-        row,
-        output[faceBase + cornerFaces[edgeCorners[2 * e + 1]!]!]!,
-        face,
-      );
+      add(row, output[faceBase + cornerFaces[edgeCorners[2 * e + 1]!]!]!, face);
     }
   }
   const sharpness: number[] = [];

@@ -21,6 +21,17 @@ export function placeRate(
   rate: Float64Array,
 ): readonly ICurveTerm[] {
   const [done, speed] = readTerm(step, 0.5, "left");
-  const size: Float64Array = rate.map((value) => (value * done) / (0.5 * speed));
-  return [placeStep(step, begin, seconds, 0.5, size), placeStep(step, begin, seconds, 1, size.map((value) => -value))];
+  const size: Float64Array = rate.map(
+    (value) => (value * done) / (0.5 * speed),
+  );
+  return [
+    placeStep(step, begin, seconds, 0.5, size),
+    placeStep(
+      step,
+      begin,
+      seconds,
+      1,
+      size.map((value) => -value),
+    ),
+  ];
 }

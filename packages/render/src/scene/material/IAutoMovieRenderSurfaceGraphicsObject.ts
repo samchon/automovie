@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmOptics, IAutoMovieFilmView } from "@automovie/interface";
+import type {
+  IAutoMovieFilmOptics,
+  IAutoMovieFilmView,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderFilmResponseRenderer } from "../lighting/IAutoMovieRenderFilmResponseRenderer";

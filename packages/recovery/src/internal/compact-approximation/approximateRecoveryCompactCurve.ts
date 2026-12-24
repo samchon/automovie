@@ -15,14 +15,14 @@ import { snapshotRecoveryPlanarPoint } from "../conic-approximation/snapshotReco
 import {
   validateRecoveryConicApproximation,
 } from "../conic-approximation/validateRecoveryConicApproximation";
+import type { IRecoveryCurveSpan } from "./IRecoveryCurveSpan";
+import type { IRecoveryCurveSpans } from "./IRecoveryCurveSpans";
+import type { IRecoveryErrorVerdict } from "./IRecoveryErrorVerdict";
 import { countRecoveryCompactScalars } from "./countRecoveryCompactScalars";
 import { createRecoveryCurveSpans } from "./createRecoveryCurveSpans";
-import type { IRecoveryCurveSpans } from "./IRecoveryCurveSpans";
 import { decideRecoveryConicError } from "./decideRecoveryConicError";
 import { decideRecoveryPolynomialError } from "./decideRecoveryPolynomialError";
 import { fitRecoveryTangentPiece } from "./fitRecoveryTangentPiece";
-import type { IRecoveryCurveSpan } from "./IRecoveryCurveSpan";
-import type { IRecoveryErrorVerdict } from "./IRecoveryErrorVerdict";
 
 /**
  * Fits a chart with tangent-constrained Bernstein pieces.
@@ -86,7 +86,9 @@ export function approximateRecoveryCompactCurve(
     );
   if (
     curve.degree !== undefined &&
-    (!Number.isSafeInteger(curve.degree) || curve.degree < 0 || curve.degree > 11)
+    (!Number.isSafeInteger(curve.degree) ||
+      curve.degree < 0 ||
+      curve.degree > 11)
   )
     diagnostics.push(
       "A declared source degree must be a whole number through eleven, which derivatives through order five at both ends determine.",
@@ -168,7 +170,10 @@ export function approximateRecoveryCompactCurve(
   ].sort((a: number, b: number): number => a - b), curve.degree);
 
   /** The unit direction of the source at one end, or null where it stands still. */
-  function direct(t: number, side: "left" | "right"): Readonly<AutoMovieVector2Tuple> | null {
+  function direct(
+    t: number,
+    side: "left" | "right",
+  ): Readonly<AutoMovieVector2Tuple> | null {
     const d: Readonly<AutoMovieVector2Tuple> = observe(t, 1, side);
     const length: number = Math.hypot(d[0], d[1]);
     return length === 0 ? null : [d[0] / length, d[1] / length];
@@ -179,7 +184,10 @@ export function approximateRecoveryCompactCurve(
     a: number,
     b: number,
     fit: (spans: readonly IRecoveryCurveSpan[]) => Piece | null,
-    decide: (piece: Piece, spans: readonly IRecoveryCurveSpan[]) => IRecoveryErrorVerdict,
+    decide: (
+      piece: Piece,
+      spans: readonly IRecoveryCurveSpan[],
+    ) => IRecoveryErrorVerdict,
   ): Piece | null {
     for (;;) {
       const spans: IRecoveryCurveSpan[] = source.between(a, b);
@@ -187,7 +195,8 @@ export function approximateRecoveryCompactCurve(
       if (piece === null) return null;
       const verdict: IRecoveryErrorVerdict = decide(piece, spans);
       if (verdict.accepted) {
-        piece.maximumSampleErrorMm = Math.max(piece.maximumSampleErrorMm, verdict.sample);
+        piece.maximumSampleErrorMm =
+          Math.max(piece.maximumSampleErrorMm, verdict.sample);
         errorBound = Math.max(errorBound, verdict.bound);
         return piece;
       }
@@ -256,24 +265,40 @@ export function approximateRecoveryCompactCurve(
             ...conic.value.arcs[0]!,
             kind: "conic",
           };
-          accepted = admit(a, b, (): typeof candidate => candidate, (piece: IAutoMovieRegisteredPlanarCurvePieceConic, spans: readonly IRecoveryCurveSpan[]): IRecoveryErrorVerdict =>
+          accepted = admit(a, b, (): typeof candidate => candidate, (
+            piece: IAutoMovieRegisteredPlanarCurvePieceConic,
+            spans: readonly IRecoveryCurveSpan[],
+          ): IRecoveryErrorVerdict =>
             decideRecoveryConicError(piece, spans, options.toleranceMm),
           );
         }
       }
-      const forward: Readonly<AutoMovieVector2Tuple> | null = accepted === null ? direct(a, "right") : null,
-        arriving: Readonly<AutoMovieVector2Tuple> | null = accepted === null ? direct(b, "left") : null;
+      const forward: Readonly<AutoMovieVector2Tuple> | null = accepted === null
+        ? direct(a, "right")
+        : null,
+        arriving: Readonly<AutoMovieVector2Tuple> | null = accepted === null
+          ? direct(b, "left")
+          : null;
       if (forward !== null && arriving !== null)
-        for (let degree: number = lowest; accepted === null && degree <= highest; degree++)
+        for (
+          let degree: number = lowest;
+          accepted === null && degree <= highest;
+          degree++
+        )
           accepted = admit(
             a,
             b,
-            (spans: readonly IRecoveryCurveSpan[]): IAutoMovieRegisteredPlanarCurvePiecePolynomial | null =>
+            (
+              spans: readonly IRecoveryCurveSpan[],
+            ): IAutoMovieRegisteredPlanarCurvePiecePolynomial | null =>
               fitRecoveryTangentPiece(spans, degree, [
                 { point: observe(a), tangent: forward },
                 { point: observe(b), tangent: arriving },
               ]),
-            (piece: IAutoMovieRegisteredPlanarCurvePiecePolynomial, spans: readonly IRecoveryCurveSpan[]): IRecoveryErrorVerdict =>
+            (
+              piece: IAutoMovieRegisteredPlanarCurvePiecePolynomial,
+              spans: readonly IRecoveryCurveSpan[],
+            ): IRecoveryErrorVerdict =>
               decideRecoveryPolynomialError(piece, spans, options.toleranceMm),
           );
       if (accepted !== null) {

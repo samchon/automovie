@@ -12,7 +12,11 @@ const RADIAN: number = Math.PI / 180;
  *   at most.
  * @returns Infinity for a parameter that moves neither part.
  */
-export function resolveRigBox({ rig, coordinates, parameters, still, steepest }: IRigBox, reach: number, slack: number): Float64Array {
+export function resolveRigBox(
+  { rig, coordinates, parameters, still, steepest }: IRigBox,
+  reach: number,
+  slack: number,
+): Float64Array {
   return Float64Array.from(parameters, (parameter) => {
     /** Change of each coordinate for one unit of the parameter, at most. */
     const rates: Float64Array = new Float64Array(still.length);
@@ -22,7 +26,8 @@ export function resolveRigBox({ rig, coordinates, parameters, still, steepest }:
     let speed: number = 0;
     for (const coordinate of coordinates.counted) {
       const { link, unit } = rig.coordinates[coordinate]!;
-      if (link !== -1) speed += rates[coordinate]! * (unit === "deg" ? RADIAN * reach : 1);
+      if (link !== -1)
+        speed += rates[coordinate]! * (unit === "deg" ? RADIAN * reach : 1);
     }
     return (SHARE * slack) / speed;
   });

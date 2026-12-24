@@ -11,7 +11,10 @@ import { jumpPlay } from "../../../internal/play/jumpPlay";
 
 /** Leaps from a stance or a walk onto a chosen spot. */
 export namespace AutoMovieMotionHumanJumping {
-  export interface IJump extends Omit<IAutoMovieMotionHumanJump.IParams, "rotation"> {
+  export interface IJump extends Omit<
+    IAutoMovieMotionHumanJump.IParams,
+    "rotation"
+  > {
     /** The foot bearing the last push. */
     foot: AutoMovieHumanSide | IAutoMovieMotionHumanSideRule;
     /** Rise in metres above the launch support. */

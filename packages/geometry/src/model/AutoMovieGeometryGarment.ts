@@ -10,14 +10,16 @@ import type {
 } from "@automovie/interface";
 
 import { coarsenGarment } from "../internal/garment-cut/coarsenGarment";
-import { finishGarments } from "../internal/garment-finish/finishGarments";
 import { installCut } from "../internal/garment-cut/installCut";
 import { readGarmentSite } from "../internal/garment-cut/readGarmentSite";
+import { finishGarments } from "../internal/garment-finish/finishGarments";
 
 /** Flat garment construction shared with the dressing compiler. */
 export namespace AutoMovieGeometryGarment {
   /** Register the cut once per database and return its request-scoped call. */
-  export function install(registry: IAutoMovieCompilerRegistry): ReturnType<typeof installCut> {
+  export function install(
+    registry: IAutoMovieCompilerRegistry,
+  ): ReturnType<typeof installCut> {
     return installCut(registry);
   }
 

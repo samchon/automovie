@@ -6,7 +6,9 @@ for (let digit: number = 0; digit < 26; ++digit) {
   DIGITS[65 + digit] = digit;
   DIGITS[97 + digit] = 26 + digit;
 }
-for (let digit: number = 0; digit < 10; ++digit) DIGITS[48 + digit] = 52 + digit;
+for (let digit: number = 0; digit < 10; ++digit)
+  DIGITS[48 +
+  digit] = 52 + digit;
 DIGITS[43] = 62;
 DIGITS[47] = 63;
 

@@ -9,5 +9,7 @@ export function repeated(
   start: string,
   end: string,
 ): readonly IAutoMovieMotionHumanOperand<string>[] {
-  return swings.map(({ angles, repeat }) => AutoMovieMotionHumanPose.add<string>({ start, end, angles, repeat }));
+  return swings.map(({ angles, repeat }) =>
+    AutoMovieMotionHumanPose.add<string>({ start, end, angles, repeat }),
+  );
 }

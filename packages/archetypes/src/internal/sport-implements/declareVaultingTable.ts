@@ -10,8 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeVaultingTable.Dimension;
-
 /**
  * A padded top on one column over a heavy base plate. The top is level where the
  * hands come down and curves down toward the gymnast's run at -Z.
@@ -116,3 +114,5 @@ export function declareVaultingTable(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeVaultingTable.Dimension;

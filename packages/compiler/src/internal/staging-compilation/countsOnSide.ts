@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { ITimed } from "./ITimed";
 import { statementInterval } from "./statementInterval";
@@ -14,6 +17,10 @@ export function countsOnSide(
   second: number,
   side: AutoMovieCompilerSide,
 ): boolean {
-  const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, statement);
+  const { start, end }: IAutoMovieMotionInterval = statementInterval(
+    staging,
+    schedule.seconds,
+    statement,
+  );
   return side === "left" ? start < second || start === end : second < end;
 }

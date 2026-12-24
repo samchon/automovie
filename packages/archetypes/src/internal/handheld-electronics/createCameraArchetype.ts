@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCamera } from "../../models/props/instrument/AutoMovieArchetypeCamera";
 import { CAMERA_BUILD } from "./CAMERA_BUILD";
 import { CAMERA_VIEWFINDER } from "./CAMERA_VIEWFINDER";

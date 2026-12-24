@@ -5,8 +5,6 @@ import type {
 
 import { scaled } from "../authored-measures/scaled";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * The outline of a comb: teeth of one width along local Y on a whole bridge, as
  * a fork's tines or a rake's.
@@ -47,3 +45,5 @@ export function combOutline<D extends string>(
     }).flat(),
   ];
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

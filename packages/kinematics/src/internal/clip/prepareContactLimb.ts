@@ -3,13 +3,13 @@ import type {
   IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { prepareInertialTransform } from "./prepareInertialTransform";
 import { CONTACT_RELEASE_FADE } from "./CONTACT_RELEASE_FADE";
 import type { IContactAim } from "./IContactAim";
 import type { IContactClip } from "./IContactClip";
 import type { IContactSite } from "./IContactSite";
 import type { IContactStep } from "./IContactStep";
 import { prepareContactAim } from "./prepareContactAim";
+import { prepareInertialTransform } from "./prepareInertialTransform";
 
 /**
  * String one limb's corrected contacts together over the clip.

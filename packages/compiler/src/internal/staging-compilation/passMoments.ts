@@ -30,16 +30,23 @@ export function passMoments(props: {
   const add = (key: string, second: number): void => {
     if (!passed.has(key)) passed.set(key, second);
   };
-  for (const { moment } of decision.moments) add(keys[moment]!, decision.second);
+  for (const { moment } of decision.moments)
+    add(keys[moment]!, decision.second);
   for (const [moment, key] of keys.entries())
-    if (moment !== 1 && seconds[moment]! <= decision.second) add(key, seconds[moment]!);
+    if (moment !== 1 && seconds[moment]! <= decision.second)
+      add(key, seconds[moment]!);
 
   const durations: readonly string[] = durationKeys(staging, keys);
   const wishes: Map<string, number> = new Map(leg.curved);
   for (const { duration, seconds: wanted } of curved) {
     // A number behind the declared ones is a bound that was found, which has no curve.
     const from: number | undefined = staging.durations[duration]?.from;
-    if (from !== undefined && passed.has(keys[from]!) && !wishes.has(durations[duration]!)) wishes.set(durations[duration]!, wanted);
+    if (
+      from !== undefined &&
+      passed.has(keys[from]!) &&
+      !wishes.has(durations[duration]!)
+    )
+      wishes.set(durations[duration]!, wanted);
   }
   return { passed, curved: wishes };
 }

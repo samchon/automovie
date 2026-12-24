@@ -93,7 +93,8 @@ export namespace AutoMovieArchetypeLoadingTower {
 
   /** Source location, author-supplied dimensions and an optional model id. */
   export interface IParams
-    extends Record<Exclude<Dimension, RunningDimension>, number>,
+    extends
+      Record<Exclude<Dimension, RunningDimension>, number>,
       Partial<Record<RunningDimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;

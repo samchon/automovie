@@ -19,12 +19,6 @@ import { lessAdded } from "./lessAdded";
 import { listArrivals } from "./listArrivals";
 import { rateAlong } from "./rateAlong";
 
-/** The least seconds of one movement, with the limit that asks for them. */
-interface INeed {
-  readonly seconds: number;
-  readonly limit: IAutoMovieStagingOpponentLimit;
-}
-
 /**
  * Bound the time to each target by what the joints on the way to it can do.
  *
@@ -50,21 +44,40 @@ export function boundApproaches(
   const { seconds } = schedule;
   const slowest: Map<string, IAskedDuration> = new Map();
   for (const [index, target] of targets.entries()) {
-    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, movement, targets, plans, index);
+    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
+      timed,
+      movement,
+      targets,
+      plans,
+      index,
+    );
     if (!arrivals.success) return arrivals;
-    const led: IAutoMovieResolvedPose = lessAdded(movement.added, target.knot.pose, target.second);
+    const led: IAutoMovieResolvedPose = lessAdded(
+      movement.added,
+      target.knot.pose,
+      target.second,
+    );
     for (const one of arrivals.value) {
       const { body, freedom } = one;
       const way: number = lengthOfWay(one);
       if (freedom === "root" || way === 0) continue;
       const plan: IApproachPlan = plans.find(
-        (other) => other.body === body && other.freedom === freedom && other.meets.some((meet) => meet.target === index),
+        (other) => other.body === body && other.freedom === freedom && other.meets.some((
+          meet,
+        ) => meet.target === index),
       )!;
-      const place: number = plan.meets.findIndex((meet) => meet.target === index);
+      const place: number = plan.meets.findIndex(
+        (meet) => meet.target === index,
+      );
       const meet: IApproachPlan.IMeet = plan.meets[place]!;
       if (meet.beside.length > 0) continue;
       const rate: number = rateAlong(led, one);
-      const need: IAutoMovieStagingResult<INeed | null> = needOf(one, way, rate, meet.time);
+      const need: IAutoMovieStagingResult<INeed | null> = needOf(
+        one,
+        way,
+        rate,
+        meet.time,
+      );
       if (!need.success) return need;
       if (need.value === null) continue;
 
@@ -81,7 +94,15 @@ export function boundApproaches(
       if (least <= (slowest.get(name)?.bound.least ?? 0)) continue;
       slowest.set(name, {
         statement: meet.statement,
-        bound: { from, to, least, most: Infinity, prefers: null, statement: null, limit: need.value.limit },
+        bound: {
+          from,
+          to,
+          least,
+          most: Infinity,
+          prefers: null,
+          statement: null,
+          limit: need.value.limit,
+        },
       });
     }
   }
@@ -95,19 +116,30 @@ export function boundApproaches(
     { peak, share }: IApproachPlan.IMeet["time"],
   ): IAutoMovieStagingResult<INeed | null> {
     const { id, rig } = staging.bodies[body]!;
-    const { speed, acceleration } = coordinateLimits(id, rig, freedom as number);
+    const { speed, acceleration } = coordinateLimits(
+      id,
+      rig,
+      freedom as number,
+    );
     if (rate !== 0)
       return { success: true, value: speed === null ? null : { seconds: way / speed.limit.value, limit: speed } };
-    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({
-      peak,
-      meets: share === null ? { type: "product", product: 0 } : { type: "share", share },
-    });
+    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+      {
+        peak,
+        meets: share === null
+          ? { type: "product", product: 0 }
+          : { type: "share", share },
+      },
+    );
     if (!step.success) return step;
     const { bends, thirds, greatest, share: met, done } = step.value;
     const whole: number = way / done;
     // The acceleration is straight between the bends, so it is greatest at one of them.
     const rising: number = thirds[0] * bends[0];
-    const steepest: number = Math.max(Math.abs(rising), Math.abs(rising + thirds[1] * (bends[1] - bends[0])));
+    const steepest: number = Math.max(
+      Math.abs(rising),
+      Math.abs(rising + thirds[1] * (bends[1] - bends[0])),
+    );
     const needs: readonly INeed[] = [
       ...(speed === null ? [] : [{ seconds: (met * greatest * whole) / speed.limit.value, limit: speed }]),
       ...(acceleration === null
@@ -116,15 +148,24 @@ export function boundApproaches(
     ];
     return {
       success: true,
-      value: needs.length === 0 ? null : needs.reduce((most, other) => (other.seconds > most.seconds ? other : most)),
+      value: needs.length === 0
+        ? null
+        : needs.reduce((most, other) => (other.seconds > most.seconds
+            ? other
+            : most)),
     };
   }
 
   /** The moment from which the time of a movement counts. */
-  function originOf({ body, freedom, start, meets }: IApproachPlan, place: number): number {
+  function originOf(
+    { body, freedom, start, meets }: IApproachPlan,
+    place: number,
+  ): number {
     const { statement, isBeginStated }: IApproachPlan.IMeet = meets[place]!;
     if (isBeginStated) {
-      const approach: IApproach | null = approachOf(staging.statements[statement]!);
+      const approach: IApproach | null = approachOf(
+        staging.statements[statement]!,
+      );
       const own: IApproach.IOwn | undefined = approach?.own.find(
         (one) => one.body === body && one.coordinates.includes(freedom as number),
       );
@@ -141,7 +182,11 @@ export function boundApproaches(
    * The moment that lies at a second. Several may lie there by chance and part when the times
    * change, so the one that belongs to the movement comes first. An addition leads nobody.
    */
-  function momentAt(second: number, statements: readonly number[], body: number): number {
+  function momentAt(
+    second: number,
+    statements: readonly number[],
+    body: number,
+  ): number {
     const momentsOf = (number: number): readonly number[] => {
       const { from, to, moments } = staging.statements[number]!;
       return [from, to, ...moments];
@@ -150,10 +195,18 @@ export function boundApproaches(
       ...statements.flatMap(momentsOf),
       staging.bodies[body]!.from,
       ...[...staging.statements.keys()]
-        .filter((number) => staging.statements[number]!.statement.type !== "addition" && reads.statements[number]!.may.some((one) => one.body === body))
+        .filter((number) => staging.statements[number]!.statement.type !== "addition" && reads.statements[number]!.may.some((
+          one,
+        ) => one.body === body))
         .flatMap(momentsOf),
       ...staging.moments.keys(),
     ];
     return near.find((moment) => seconds[moment] === second)!;
   }
+}
+
+/** The least seconds of one movement, with the limit that asks for them. */
+interface INeed {
+  readonly seconds: number;
+  readonly limit: IAutoMovieStagingOpponentLimit;
 }

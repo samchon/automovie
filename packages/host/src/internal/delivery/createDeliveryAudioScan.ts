@@ -159,4 +159,3 @@ interface ISampleRange {
   start: number;
   end: number | null;
 }
-

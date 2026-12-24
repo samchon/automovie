@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createDjDeckArchetype } from "../../internal/dj-deck/createDjDeckArchetype";
 import { DJ_BUILD } from "../../internal/dj-deck/DJ_BUILD";
 import { DJ_UNITS } from "../../internal/dj-deck/DJ_UNITS";
+import { createDjDeckArchetype } from "../../internal/dj-deck/createDjDeckArchetype";
 
 /** Declares a two-platter DJ controller. */
 export namespace AutoMovieArchetypeDjDeck {

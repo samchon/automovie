@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentOverlay } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentOverlay,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHoodie as Hoodie } from "../../models/garment/AutoMovieArchetypeHoodie";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
@@ -29,7 +32,11 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
     around: "trunk",
     layer: 1,
   });
-  const run = (id: string, x: number, y: number): Run => ({ id, from: { x, y }, allowance: seam });
+  const run = (id: string, x: number, y: number): Run => ({
+    id,
+    from: { x, y },
+    allowance: seam,
+  });
   const mouth = (side: string, x: number, y: number): Run => ({
     id: `mouth.${side}`,
     from: { x, y },
@@ -82,7 +89,8 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
     ["top", "right.front", placket, narrow, top],
   ] as const;
   const runs: Run[] = rows.map(([edge, piece, from, _to, y]) =>
-    run(`${edge}.${piece}`, piece.startsWith("left") ? from : -from, y));
+    run(`${edge}.${piece}`, piece.startsWith("left") ? from : -from, y),
+  );
   return {
     pieces: [
       {
@@ -97,10 +105,18 @@ export function hoodiePocket(params: Hoodie.IParams): IGarmentPart {
         ],
       },
     ],
-    overlays: rows.map(([edge, piece, from, to, y]): IAutoMovieGarmentOverlay => ({
-      id: `pocket.${edge}.${piece}`,
-      runs: [{ panel: "pocket", edge: `${edge}.${piece}`, from: 0, to: 1 }],
-      onto: { piece, points: [{ x: from, y }, { x: to, y }] },
-    })),
+    overlays: rows.map(
+      ([edge, piece, from, to, y]): IAutoMovieGarmentOverlay => ({
+        id: `pocket.${edge}.${piece}`,
+        runs: [{ panel: "pocket", edge: `${edge}.${piece}`, from: 0, to: 1 }],
+        onto: {
+          piece,
+          points: [
+            { x: from, y },
+            { x: to, y },
+          ],
+        },
+      }),
+    ),
   };
 }

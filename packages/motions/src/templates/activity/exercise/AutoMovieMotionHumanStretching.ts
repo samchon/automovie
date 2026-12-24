@@ -1,7 +1,5 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieMotionHumanStretch,
-  IAutoMovieMotionManner,
   IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanExerciseKey,
   IAutoMovieMotionHumanFloorStretch,
@@ -9,7 +7,9 @@ import type {
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanPose,
   IAutoMovieMotionHumanReachTiming,
+  IAutoMovieMotionHumanStretch,
   IAutoMovieMotionHumanTemplateParams,
+  IAutoMovieMotionManner,
 } from "@automovie/interface";
 
 import { besides } from "../../../internal/gesture/besides";
@@ -25,64 +25,23 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 /** Stretches of a standing body, from an entered long sit and from a supine rest. */
 export namespace AutoMovieMotionHumanStretching {
   /** Retain both heel contacts while folding out of a long sit. */
-  export function seatedFold(props: IAutoMovieMotionHumanFloorStretch.IFold): IAutoMovieMotionHumanPlay {
+  export function seatedFold(
+    props: IAutoMovieMotionHumanFloorStretch.IFold,
+  ): IAutoMovieMotionHumanPlay {
     return fold("seatedFold", props);
   }
 
   /** Place the opposite sole against the extended leg's inner thigh. */
-  export function hurdlerStretch(props: IAutoMovieMotionHumanFloorStretch.IHurdler): IAutoMovieMotionHumanPlay {
+  export function hurdlerStretch(
+    props: IAutoMovieMotionHumanFloorStretch.IHurdler,
+  ): IAutoMovieMotionHumanPlay {
     return fold("hurdlerStretch", props, props);
   }
 
-  function fold(
-    name: string,
-    { bend, enter, hold, release }: IAutoMovieMotionHumanFloorStretch.IFold,
-    hurdle?: IAutoMovieMotionHumanFloorStretch.IHurdler,
-  ): IAutoMovieMotionHumanPlay {
-    const [pitch, lumbar, thoracic] = bend;
-    const bent: AutoMovieHumanSide = hurdle?.side === "left" ? "right" : "left";
-    const posture: IAutoMovieMotionHumanPose.IBodyShape = {
-      pitch,
-      joints: {
-        spine: { flexion: lumbar },
-        chest: { flexion: thoracic },
-        ...(hurdle === undefined
-          ? { leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 } }
-          : { [`${hurdle.side}LowerLeg`]: { flexion: 0 }, [`${bent}UpperLeg`]: { abduction: hurdle.open } }),
-      },
-    };
-    return supported(name, "reached", [
-      { name: "enter", length: enter },
-      { name: "reached", length: hold },
-      { name: "release", length: release },
-    ], {
-      ends: "seated",
-      contacts: [
-        { effector: { type: "pelvis", point: "seat" } },
-        ...(["left", "right"] as const).flatMap(
-          (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] =>
-            hurdle !== undefined && side === bent ? [] : [
-              { effector: { type: "foot", side, point: "heel" } },
-            ],
-        ),
-      ],
-      ...(hurdle === undefined ? {} : {
-        selfContacts: [{
-          effector: { type: "foot", side: bent, point: "sole" },
-          on: { type: "site", site: hurdle.side === "left" ? "thighInnerLeft" : "thighInnerRight" },
-          start: "reached", end: "release",
-        }],
-      }),
-      keys: [
-        { time: "reached", posture, stop: true },
-        ...(hold === 0 ? [] : [{ time: "release", posture, stop: true }]),
-        { time: "end", posture: "entered", stop: true },
-      ],
-    });
-  }
-
   /** The partner takes the calf at reachEnd1 and lets go at release. */
-  export function pnfHamstring(props: IAutoMovieMotionHumanFloorStretch.IPnf): IAutoMovieMotionHumanPlay {
+  export function pnfHamstring(
+    props: IAutoMovieMotionHumanFloorStretch.IPnf,
+  ): IAutoMovieMotionHumanPlay {
     function raised(hip: number): IAutoMovieMotionHumanExerciseKey.IShape {
       return { [props.side]: { hip, knee: 0 } };
     }
@@ -106,31 +65,6 @@ export namespace AutoMovieMotionHumanStretching {
         { time: "end", posture: "entered", stop: true },
       ],
     });
-  }
-
-  function supported(
-    name: string,
-    decisive: string,
-    phases: readonly IAutoMovieMotionHumanPhases.IPhase[],
-    support: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases">,
-    manner?: IAutoMovieMotionManner,
-  ): IAutoMovieMotionHumanPlay {
-    return {
-      name,
-      law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", name: "body", operation: "support" },
-        parts: [],
-        policy: { decisive },
-      },
-      binding: {
-        timing: {
-          phases: manner === undefined ? phases.map((phase) => ({ ...phase, fixed: true })) : phases,
-          ...(manner === undefined ? {} : { manner }),
-        },
-        operands: { body: AutoMovieMotionHumanBase.support<string>(support) },
-      },
-    };
   }
 
   /** Authored range and timing for a standing lateral bend. */
@@ -158,9 +92,14 @@ export namespace AutoMovieMotionHumanStretching {
    * @todo Waits for a full forward raise of an arm that keeps its neutral twist. Then the author
    *   of an overhead bend also chooses whether the arms rise sideways, as now, or ahead.
    */
-  export function stretch(props: IOverhead | (ILateral & { kind: "neckSide" })): IAutoMovieMotionHumanPlay {
+  export function stretch(
+    props: IOverhead | (ILateral & { kind: "neckSide" }),
+  ): IAutoMovieMotionHumanPlay {
     const bend: IAutoMovieMotionHumanPose.IJointShape = {
-      abduction: { type: "jointRange", share: props.side === "left" ? props.share : -props.share },
+      abduction: {
+        type: "jointRange",
+        share: props.side === "left" ? props.share : -props.share,
+      },
     };
     const posture: IAutoMovieMotionHumanPose.IBodyShape = {
       joints: props.kind === "neckSide"
@@ -309,14 +248,18 @@ export namespace AutoMovieMotionHumanStretching {
    * @returns The play. The foot leaves at `lifted`, the stretch stands from `posed` to
    *   `posedLeave`, and the foot lands at `landed`.
    */
-  export function quadricepsStretch(props: IQuadriceps): IAutoMovieMotionHumanPlay {
+  export function quadricepsStretch(
+    props: IQuadriceps,
+  ): IAutoMovieMotionHumanPlay {
     const { side, kneeShare, pointShare, hipDegrees, holdSeconds, pace, body, manner } = props;
     const stands: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
     const posture: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: 0,
       joints: {
         [`${side}UpperLeg`]: { flexion: -hipDegrees, abduction: 0 },
-        [`${side}LowerLeg`]: { flexion: { type: "jointRange", share: kneeShare } },
+        [`${side}LowerLeg`]: {
+          flexion: { type: "jointRange", share: kneeShare },
+        },
         [`${side}Foot`]: { flexion: { type: "jointRange", share: -pointShare } },
         [`${stands}LowerLeg`]: { flexion: 0 },
       },
@@ -336,19 +279,25 @@ export namespace AutoMovieMotionHumanStretching {
       back: "landed",
     });
     return supportedPlay({
-      name: "quadricepsStretch", ...(manner === undefined ? {} : { manner }), decisive: "posed",
+      name: "quadricepsStretch",
+      ...(manner === undefined ? {} : { manner }),
+      decisive: "posed",
       phases: [
-        { name: "shift", length: pace.shift }, { name: "lifted", length: pace.raise },
-        { name: "posed", length: holdSeconds, still: true }, { name: "posedLeave", length: pace.lower },
+        { name: "shift", length: pace.shift },
+        { name: "lifted", length: pace.raise },
+        { name: "posed", length: holdSeconds, still: true },
+        { name: "posedLeave", length: pace.lower },
         { name: "landed", length: pace.settle },
       ],
       base: AutoMovieMotionHumanBase.support<string>({
         contacts: [
           { effector: { type: "foot", side: stands } },
-          { effector: { type: "foot", side }, end: "lifted" }, { effector: { type: "foot", side }, start: "landed" },
+          { effector: { type: "foot", side }, end: "lifted" },
+          { effector: { type: "foot", side }, start: "landed" },
         ],
         keys: [
-          { time: "posed", posture, stop: true }, { time: "posedLeave", posture, stop: true },
+          { time: "posed", posture, stop: true },
+          { time: "posedLeave", posture, stop: true },
           { time: "end", posture: "entered", stop: true },
         ],
         ends: "standing",
@@ -399,28 +348,46 @@ export namespace AutoMovieMotionHumanStretching {
    * @param props The arm, how far across it goes and the times.
    * @returns The play. The stretch stands from `posed` to `posedLeave`.
    */
-  export function crossBodyStretch(props: ICrossBody): IAutoMovieMotionHumanPlay {
+  export function crossBodyStretch(
+    props: ICrossBody,
+  ): IAutoMovieMotionHumanPlay {
     const { side, across, ahead, enter, holdSeconds, release, body, manner } = props;
-    return gesturePlay("crossBodyStretch", handPhrase({
-      beats: [{
-        name: "posed", approach: enter, hold: holdSeconds,
-        hands: [
+    return gesturePlay(
+      "crossBodyStretch",
+      handPhrase({
+        beats: [
           {
-            side, fingers: "eased",
-            at: {
-              from: { side: "shoulder" }, out: -across, up: 0, ahead,
-              fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: -1 },
-            },
-          },
-          {
-            side: AutoMovieMotionHumanSide.other(side), fingers: "eased", touch: true,
-            at: { type: "site", site: sided("elbow", side) },
+            name: "posed",
+            approach: enter,
+            hold: holdSeconds,
+            hands: [
+              {
+                side,
+                fingers: "eased",
+                at: {
+                  from: { side: "shoulder" },
+                  out: -across,
+                  up: 0,
+                  ahead,
+                  fingers: { x: -1, y: 0, z: 0 },
+                  palm: { x: 0, y: 0, z: -1 },
+                },
+              },
+              {
+                side: AutoMovieMotionHumanSide.other(side),
+                fingers: "eased",
+                touch: true,
+                at: { type: "site", site: sided("elbow", side) },
+              },
+            ],
           },
         ],
-      }],
-      retract: release,
-      ...(manner === undefined ? {} : { manner }),
-    }), "posed", besides({ ...body, ...POSED }));
+        retract: release,
+        ...(manner === undefined ? {} : { manner }),
+      }),
+      "posed",
+      besides({ ...body, ...POSED }),
+    );
   }
 
   /** The parameters of {@link crossBodyStretch}. */
@@ -448,10 +415,95 @@ export namespace AutoMovieMotionHumanStretching {
     readonly release: IAutoMovieMotionHumanReachTiming;
   }
 
+  function fold(
+    name: string,
+    { bend, enter, hold, release }: IAutoMovieMotionHumanFloorStretch.IFold,
+    hurdle?: IAutoMovieMotionHumanFloorStretch.IHurdler,
+  ): IAutoMovieMotionHumanPlay {
+    const [pitch, lumbar, thoracic] = bend;
+    const bent: AutoMovieHumanSide = hurdle?.side === "left" ? "right" : "left";
+    const posture: IAutoMovieMotionHumanPose.IBodyShape = {
+      pitch,
+      joints: {
+        spine: { flexion: lumbar },
+        chest: { flexion: thoracic },
+        ...(hurdle === undefined
+          ? { leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 } }
+          : { [`${hurdle.side}LowerLeg`]: { flexion: 0 }, [`${bent}UpperLeg`]: { abduction: hurdle.open } }),
+      },
+    };
+    return supported(name, "reached", [
+      { name: "enter", length: enter },
+      { name: "reached", length: hold },
+      { name: "release", length: release },
+    ], {
+      ends: "seated",
+      contacts: [
+        { effector: { type: "pelvis", point: "seat" } },
+        ...(["left", "right"] as const).flatMap(
+          (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] =>
+            hurdle !== undefined && side === bent ? [] : [
+              { effector: { type: "foot", side, point: "heel" } },
+            ],
+        ),
+      ],
+      ...(hurdle === undefined ? {} : {
+        selfContacts: [{
+          effector: { type: "foot", side: bent, point: "sole" },
+          on: { type: "site", site: hurdle.side === "left" ? "thighInnerLeft" : "thighInnerRight" },
+          start: "reached", end: "release",
+        }],
+      }),
+      keys: [
+        { time: "reached", posture, stop: true },
+        ...(hold === 0 ? [] : [{ time: "release", posture, stop: true }]),
+        { time: "end", posture: "entered", stop: true },
+      ],
+    });
+  }
+
+  function supported(
+    name: string,
+    decisive: string,
+    phases: readonly IAutoMovieMotionHumanPhases.IPhase[],
+    support: Omit<IAutoMovieMotionHumanBase.ISupport<string>, "phases">,
+    manner?: IAutoMovieMotionManner,
+  ): IAutoMovieMotionHumanPlay {
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", name: "body", operation: "support" },
+        parts: [],
+        policy: { decisive },
+      },
+      binding: {
+        timing: {
+          phases: manner === undefined
+            ? phases.map((phase) => ({ ...phase, fixed: true }))
+            : phases,
+          ...(manner === undefined ? {} : { manner }),
+        },
+        operands: { body: AutoMovieMotionHumanBase.support<string>(support) },
+      },
+    };
+  }
+
   /** The sizes of the standing stretches. The numbers are authored choices. */
   export const STANDING = {
-    calf: { backThighs: 1.5, liftMetres: 0.05, kneeDegrees: 45, leanDegrees: 20 },
-    triangle: { strideThighs: 2, liftMetres: 0.05, turnOutDegrees: 80, leanDegrees: 55 },
+    calf: {
+      backThighs: 1.5,
+      liftMetres: 0.05,
+      kneeDegrees: 45,
+      leanDegrees: 20,
+    },
+    triangle: {
+      strideThighs: 2,
+      liftMetres: 0.05,
+      turnOutDegrees: 80,
+      leanDegrees: 55,
+    },
     quadriceps: { kneeShare: 1, pointShare: 1, hipDegrees: 0 },
     crossBody: { across: 2.8, ahead: 0.7 },
   } as const;

@@ -40,17 +40,30 @@ export function seedRecoveryPhotoFocal(
     const image: AutoMovieVector2Tuple = [0, 0];
     model.distort(Math.tan((degrees * Math.PI) / 180), 0, zeros, image);
     const focal: number = farthest / Math.abs(image[0]);
-    return { matrix: [focal, 0, cx, 0, focal, cy, 0, 0, 1], model: policy.model, distortion: zeros };
+    return {
+      matrix: [focal, 0, cx, 0, focal, cy, 0, 0, 1],
+      model: policy.model,
+      distortion: zeros,
+    };
   }
   /** Robust sum of the errors in measured pixels of one homography for every board. */
   function bend(degrees: number): number {
     const lens: IRecoveryPhotoLens = lensAt(degrees);
     let sum: number = 0;
     for (const { anchors } of boards) {
-      const chart: ReturnType<typeof fitRecoveryPhotoChart> = fitRecoveryPhotoChart(anchors, policy, budget, lens);
-      const errors: readonly number[] | undefined = chart?.fit(anchors.map((_: IRecoveryPhotoCorner, k: number): number => k))?.errors;
+      const chart: ReturnType<typeof fitRecoveryPhotoChart> = fitRecoveryPhotoChart(
+        anchors,
+        policy,
+        budget,
+        lens,
+      );
+      const errors: readonly number[] | undefined = chart?.fit(
+        anchors.map((_: IRecoveryPhotoCorner, k: number): number => k),
+      )?.errors;
       if (errors === undefined) return Infinity;
-      for (const error of errors) sum += Math.log1p((error / policy.supportPx) ** 2);
+      for (const error of errors)
+        sum +=
+        Math.log1p((error / policy.supportPx) ** 2);
     }
     return sum;
   }
@@ -63,7 +76,8 @@ export function seedRecoveryPhotoFocal(
       least = value;
     }
   }
-  if (least === Infinity) throw new RecoverySolverRefusal("singular", "photo-board: no focal length shows the boards as planes");
+  if (least === Infinity)
+    throw new RecoverySolverRefusal("singular", "photo-board: no focal length shows the boards as planes");
   const golden: number = (Math.sqrt(5) - 1) / 2;
   let low: number = Math.max(best - 5, 0.1);
   let high: number = Math.min(best + 5, 89);

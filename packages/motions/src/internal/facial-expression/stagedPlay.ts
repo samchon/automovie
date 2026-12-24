@@ -32,7 +32,9 @@ export function stagedPlay(
     law: {
       type: "human",
       timing: { type: "input" },
-      base: AutoMovieMotionHumanBase.entered(free === undefined || free.length === 0 ? {} : { require: { free } }),
+      base: AutoMovieMotionHumanBase.entered(
+        free === undefined || free.length === 0 ? {} : { require: { free } },
+      ),
       parts: [{ type: "inputs", name: "operations", over: ["base"] }],
       policy: {},
     },

@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
 import type { IJerkProfile } from "./IJerkProfile";
 import type { IPathSample } from "./IPathSample";
 

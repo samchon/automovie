@@ -5,88 +5,9 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieFootprintRing,
-  IAutoMovieMotionHumanWalkableFloor as WalkableFloor,
   IAutoMovieVector3 as Vector,
+  IAutoMovieMotionHumanWalkableFloor as WalkableFloor,
 } from "@automovie/interface";
-
-interface IWalkableRouteMeasure {
-  readonly shoulderHalfWidth?: number;
-  readonly upperArmRadius?: number;
-  readonly stature?: number;
-}
-
-type WalkableRoutePlan =
-  | { readonly feasible: true; readonly waypoints: readonly Vector[] }
-  | {
-    readonly feasible: false;
-    readonly prefix: readonly Vector[];
-    readonly stop: Vector;
-    readonly witness: Vector;
-    readonly requested: Vector;
-    readonly reason: string;
-  };
-
-interface IEdge {
-  readonly a: Vector;
-  readonly b: Vector;
-  readonly closest: (p: Vector) => Vector;
-}
-
-const EPS = 1e-6;
-const CORNER_MARGIN = 1e-3;
-const BISECT_STEPS = 36;
-
-function xz(x: number, z: number, y: number): Vector {
-  return { x, y, z };
-}
-
-function distXZ(a: Vector, b: Vector): number {
-  return Math.hypot(b.x - a.x, b.z - a.z);
-}
-
-function cross2(ax: number, az: number, bx: number, bz: number): number {
-  return ax * bz - az * bx;
-}
-
-function segmentsIntersectXZ(a: Vector, b: Vector, c: Vector, d: Vector): boolean {
-  const abx = b.x - a.x, abz = b.z - a.z;
-  const cdx = d.x - c.x, cdz = d.z - c.z;
-  const o1 = cross2(abx, abz, c.x - a.x, c.z - a.z);
-  const o2 = cross2(abx, abz, d.x - a.x, d.z - a.z);
-  const o3 = cross2(cdx, cdz, a.x - c.x, a.z - c.z);
-  const o4 = cross2(cdx, cdz, b.x - c.x, b.z - c.z);
-  if ((o1 > 0 && o2 < 0 || o1 < 0 && o2 > 0) && (o3 > 0 && o4 < 0 || o3 < 0 && o4 > 0)) return true;
-  const on = (p: Vector, q: Vector, r: Vector) =>
-    Math.min(p.x, r.x) - EPS <= q.x && q.x <= Math.max(p.x, r.x) + EPS &&
-    Math.min(p.z, r.z) - EPS <= q.z && q.z <= Math.max(p.z, r.z) + EPS;
-  if (Math.abs(o1) <= EPS && on(a, c, b)) return true;
-  if (Math.abs(o2) <= EPS && on(a, d, b)) return true;
-  if (Math.abs(o3) <= EPS && on(c, a, d)) return true;
-  if (Math.abs(o4) <= EPS && on(c, b, d)) return true;
-  return false;
-}
-
-function segmentEdgeDistanceXZ(a: Vector, b: Vector, edge: IEdge): number {
-  if (segmentsIntersectXZ(a, b, edge.a, edge.b)) return 0;
-  const ab = Geometry.prepareClosestPointOnSegmentXZ(a, b);
-  return Math.min(
-    distXZ(a, edge.closest(a)),
-    distXZ(b, edge.closest(b)),
-    distXZ(edge.a, ab(edge.a)),
-    distXZ(edge.b, ab(edge.b)),
-  );
-}
-
-function ringEdges(points: readonly Vector[], y: number): IEdge[] {
-  const out: IEdge[] = [];
-  for (let i = 0; i < points.length; ++i) {
-    const p = points[i]!, q = points[(i + 1) % points.length]!;
-    if (distXZ(p, q) <= EPS) continue;
-    const a = xz(p.x, p.z, y), b = xz(q.x, q.z, y);
-    out.push({ a, b, closest: Geometry.prepareClosestPointOnSegmentXZ(a, b) });
-  }
-  return out;
-}
 
 /** Plan a clearance-certified 2D path on a walkable floor, or the farthest clear prefix and blocking witness. */
 export function planWalkableRoute(
@@ -98,13 +19,23 @@ export function planWalkableRoute(
   const y = floor.ground ?? entry.y;
   const legacy = floor as WalkableFloor & { readonly radius?: number; readonly height?: number };
   const measuredRadius = measure?.shoulderHalfWidth !== undefined && measure?.upperArmRadius !== undefined
-    ? measure.shoulderHalfWidth + measure.upperArmRadius : undefined;
+    ? measure.shoulderHalfWidth + measure.upperArmRadius
+    : undefined;
   const rawRadius = floor.clearance ?? legacy.radius ?? measuredRadius;
   const height = legacy.height ?? measure?.stature ?? Infinity;
-  if (!(rawRadius !== undefined && rawRadius > 0 && Number.isFinite(rawRadius)) || floor.area.outer.points.length < 3) {
+  if (
+    !(rawRadius !== undefined &&
+    rawRadius > 0 &&
+    Number.isFinite(rawRadius)) ||
+    floor.area.outer.points.length < 3
+  ) {
     const requested = path.at(-1) ?? entry;
     return {
-      feasible: false, prefix: [], stop: entry, witness: { ...entry, y }, requested,
+      feasible: false,
+      prefix: [],
+      stop: entry,
+      witness: { ...entry, y },
+      requested,
       reason: "The walkable floor requires a valid boundary and measured clearance.",
     };
   }
@@ -119,7 +50,9 @@ export function planWalkableRoute(
     if (!(bottom < y + height && top > y)) continue;
     obstacleRings.push(Space.footprintRing(item.footprint));
   }
-  const obstacleTests = obstacleRings.map((ring) => Space.prepareFootprintRingPlacement(ring));
+  const obstacleTests = obstacleRings.map((ring) =>
+    Space.prepareFootprintRingPlacement(ring),
+  );
   const edges: IEdge[] = [
     ...ringEdges(floor.area.outer.points, y),
     ...floor.area.holes.flatMap((hole) => ringEdges(hole.points, y)),
@@ -142,15 +75,22 @@ export function planWalkableRoute(
 
   function pointClear(p: Vector): boolean {
     if (!containsArea(p.x, p.z)) return false;
-    for (const test of obstacleTests) if (test(p.x, p.z) !== "outside") return false;
-    for (const edge of edges) if (distXZ(p, edge.closest(p)) < radius - EPS) return false;
+    for (const test of obstacleTests)
+      if (test(p.x, p.z) !== "outside") return false;
+    for (const edge of edges)
+      if (distXZ(p, edge.closest(p)) < radius - EPS) return false;
     return true;
   }
 
   function segmentClear(a: Vector, b: Vector): boolean {
     if (!pointClear(a) || !pointClear(b)) return false;
     if (distXZ(a, b) <= EPS) return true;
-    for (const edge of edges) if (segmentEdgeDistanceXZ(a, b, edge) < radius - EPS) return false;
+    for (const edge of edges)
+      if (
+      segmentEdgeDistanceXZ(a, b, edge) <
+      radius - EPS
+    )
+      return false;
     return true;
   }
 
@@ -177,10 +117,20 @@ export function planWalkableRoute(
         if (bl > EPS) {
           const halfCos = Math.max(0.25, (n1x * bx + n1z * bz) / bl * s);
           const scale = offset / halfCos;
-          const c = xz(curr.x + (bx / bl) * scale, curr.z + (bz / bl) * scale, y);
+          const c = xz(
+            curr.x + (bx / bl) * scale,
+            curr.z + (bz / bl) * scale,
+            y,
+          );
           if (pointClear(c)) corners.push(c);
         }
-        for (const [nx, nz] of [[s * n1x, s * n1z], [s * n2x, s * n2z]] as const) {
+        for (
+          const [nx, nz] of
+          [
+            [s * n1x, s * n1z],
+            [s * n2x, s * n2z],
+          ] as const
+        ) {
           const c = xz(curr.x + nx * offset, curr.z + nz * offset, y);
           if (pointClear(c)) corners.push(c);
         }
@@ -203,7 +153,11 @@ export function planWalkableRoute(
     let best = from;
     for (let k = 0; k < BISECT_STEPS; ++k) {
       const mid = (lo + hi) / 2;
-      const p = xz(from.x + (to.x - from.x) * mid, from.z + (to.z - from.z) * mid, y);
+      const p = xz(
+        from.x + (to.x - from.x) * mid,
+        from.z + (to.z - from.z) * mid,
+        y,
+      );
       if (segmentClear(from, p)) {
         best = p;
         lo = mid;
@@ -230,9 +184,13 @@ export function planWalkableRoute(
     return out;
   }
 
-  function searchLeg(from: Vector, to: Vector): { reached: boolean; path: Vector[] } {
+  function searchLeg(
+    from: Vector,
+    to: Vector,
+  ): { reached: boolean; path: Vector[] } {
     const canArrive = pointClear(to);
-    if (canArrive && segmentClear(from, to)) return { reached: true, path: [from, to] };
+    if (canArrive && segmentClear(from, to))
+      return { reached: true, path: [from, to] };
     const nodes: Vector[] = [...uniqueCorners, from, to];
     const startIdx = uniqueCorners.length;
     const goalIdx = startIdx + 1;
@@ -270,11 +228,13 @@ export function planWalkableRoute(
 
     function reconstruct(endIdx: number): Vector[] {
       const rev: Vector[] = [];
-      for (let idx = endIdx; idx !== -1; idx = prev[idx]!) rev.push(nodes[idx]!);
+      for (let idx = endIdx; idx !== -1; idx = prev[idx]!)
+        rev.push(nodes[idx]!);
       return rev.reverse();
     }
 
-    if (prev[goalIdx] !== -1) return { reached: true, path: simplify(reconstruct(goalIdx)) };
+    if (prev[goalIdx] !== -1)
+      return { reached: true, path: simplify(reconstruct(goalIdx)) };
 
     // Blocked: find the closest clear point to `to` reachable by a certified segment from any closed node.
     let bestStop = from;
@@ -309,7 +269,9 @@ export function planWalkableRoute(
     const prefix = [...combined, ...leg.path.slice(1)];
     const stop = prefix.at(-1) ?? cursor;
     const nearest = nearestEdgePoint(stop);
-    const witness = nearest.distance <= radius + 0.05 ? nearest.point : nearestEdgePoint(goal).point;
+    const witness = nearest.distance <= radius + 0.05
+      ? nearest.point
+      : nearestEdgePoint(goal).point;
     const reason = !pointClear(goal)
       ? "The requested destination is blocked by an obstacle or floor boundary."
       : "No unobstructed path connects the entry to the requested destination on the walkable floor.";
@@ -323,4 +285,94 @@ export function planWalkableRoute(
     };
   }
   return { feasible: true, waypoints: combined };
+}
+
+interface IWalkableRouteMeasure {
+  readonly shoulderHalfWidth?: number;
+  readonly upperArmRadius?: number;
+  readonly stature?: number;
+}
+
+type WalkableRoutePlan =
+  | { readonly feasible: true; readonly waypoints: readonly Vector[] }
+  | {
+    readonly feasible: false;
+    readonly prefix: readonly Vector[];
+    readonly stop: Vector;
+    readonly witness: Vector;
+    readonly requested: Vector;
+    readonly reason: string;
+  };
+
+interface IEdge {
+  readonly a: Vector;
+  readonly b: Vector;
+  readonly closest: (p: Vector) => Vector;
+}
+const EPS = 1e-6;
+const CORNER_MARGIN = 1e-3;
+
+const BISECT_STEPS = 36;
+
+function xz(x: number, z: number, y: number): Vector {
+  return { x, y, z };
+}
+
+function distXZ(a: Vector, b: Vector): number {
+  return Math.hypot(b.x - a.x, b.z - a.z);
+}
+
+function cross2(ax: number, az: number, bx: number, bz: number): number {
+  return ax * bz - az * bx;
+}
+
+function segmentsIntersectXZ(
+  a: Vector,
+  b: Vector,
+  c: Vector,
+  d: Vector,
+): boolean {
+  const abx = b.x - a.x, abz = b.z - a.z;
+  const cdx = d.x - c.x, cdz = d.z - c.z;
+  const o1 = cross2(abx, abz, c.x - a.x, c.z - a.z);
+  const o2 = cross2(abx, abz, d.x - a.x, d.z - a.z);
+  const o3 = cross2(cdx, cdz, a.x - c.x, a.z - c.z);
+  const o4 = cross2(cdx, cdz, b.x - c.x, b.z - c.z);
+  if (
+    (o1 > 0 && o2 < 0 ||
+    o1 < 0 && o2 > 0) &&
+    (o3 > 0 && o4 < 0 ||
+    o3 < 0 && o4 > 0)
+  )
+    return true;
+  const on = (p: Vector, q: Vector, r: Vector) =>
+    Math.min(p.x, r.x) - EPS <= q.x && q.x <= Math.max(p.x, r.x) + EPS &&
+    Math.min(p.z, r.z) - EPS <= q.z && q.z <= Math.max(p.z, r.z) + EPS;
+  if (Math.abs(o1) <= EPS && on(a, c, b)) return true;
+  if (Math.abs(o2) <= EPS && on(a, d, b)) return true;
+  if (Math.abs(o3) <= EPS && on(c, a, d)) return true;
+  if (Math.abs(o4) <= EPS && on(c, b, d)) return true;
+  return false;
+}
+
+function segmentEdgeDistanceXZ(a: Vector, b: Vector, edge: IEdge): number {
+  if (segmentsIntersectXZ(a, b, edge.a, edge.b)) return 0;
+  const ab = Geometry.prepareClosestPointOnSegmentXZ(a, b);
+  return Math.min(
+    distXZ(a, edge.closest(a)),
+    distXZ(b, edge.closest(b)),
+    distXZ(edge.a, ab(edge.a)),
+    distXZ(edge.b, ab(edge.b)),
+  );
+}
+
+function ringEdges(points: readonly Vector[], y: number): IEdge[] {
+  const out: IEdge[] = [];
+  for (let i = 0; i < points.length; ++i) {
+    const p = points[i]!, q = points[(i + 1) % points.length]!;
+    if (distXZ(p, q) <= EPS) continue;
+    const a = xz(p.x, p.z, y), b = xz(q.x, q.z, y);
+    out.push({ a, b, closest: Geometry.prepareClosestPointOnSegmentXZ(a, b) });
+  }
+  return out;
 }

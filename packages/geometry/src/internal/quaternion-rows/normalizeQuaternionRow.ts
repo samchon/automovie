@@ -1,6 +1,5 @@
 import type { ISweepRotation } from "./ISweepRotation";
 
-
 /** Scale a quaternion to unit length in place; a zero quaternion becomes the identity. */
 export function normalizeQuaternionRow(
   q: ISweepRotation.INormalizeQ,

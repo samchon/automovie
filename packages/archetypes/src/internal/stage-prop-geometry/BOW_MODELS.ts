@@ -30,8 +30,14 @@ export const BOW_MODELS: Readonly<{
     },
   },
   recurve: {
-    hoyt68: { riserLength: 25 * AutoMovieArchetypeUnits.INCH, length: 68 * AutoMovieArchetypeUnits.INCH },
-    hoyt70: { riserLength: 25 * AutoMovieArchetypeUnits.INCH, length: 70 * AutoMovieArchetypeUnits.INCH },
+    hoyt68: {
+      riserLength: 25 * AutoMovieArchetypeUnits.INCH,
+      length: 68 * AutoMovieArchetypeUnits.INCH,
+    },
+    hoyt70: {
+      riserLength: 25 * AutoMovieArchetypeUnits.INCH,
+      length: 70 * AutoMovieArchetypeUnits.INCH,
+    },
   },
   horseBow: {
     warrior: { length: 53 * AutoMovieArchetypeUnits.INCH, mass: 0.33 },

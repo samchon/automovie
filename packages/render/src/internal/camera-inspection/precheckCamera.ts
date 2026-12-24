@@ -6,10 +6,10 @@ import type {
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
+import { CAMERA_PRECHECK_RATE } from "./CAMERA_PRECHECK_RATE";
 import type { ICameraRayScene } from "./ICameraRayScene";
 import type { ICameraThreeRuntime } from "./ICameraThreeRuntime";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
-import { CAMERA_PRECHECK_RATE } from "./CAMERA_PRECHECK_RATE";
 import { STOCK_CAMERA_THREE } from "./STOCK_CAMERA_THREE";
 import { distinctCameraRequirements } from "./distinctCameraRequirements";
 import { groupCameraFindings } from "./groupCameraFindings";
@@ -138,7 +138,9 @@ export async function precheckCamera(
             const meant: AutoMovieRenderInspectionCamera.IPrecheckOcclusion | undefined =
               breached
                 ? occlusions.find(
-                    (occlusion: AutoMovieRenderInspectionCamera.IPrecheckOcclusion): boolean =>
+                    (
+                      occlusion: AutoMovieRenderInspectionCamera.IPrecheckOcclusion,
+                    ): boolean =>
                       occlusion.subject === subject &&
                       occlusion.from <= filmTime &&
                       filmTime <= occlusion.to &&

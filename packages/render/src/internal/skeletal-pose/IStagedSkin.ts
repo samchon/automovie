@@ -8,5 +8,8 @@ export interface IStagedSkin {
   readonly draw: (values: Float64Array) => void;
 
   /** Solve what a motion needs before it plays. Without workers it is done when this returns. */
-  readonly prepare: (motion: IAutoMovieRenderBodyMotion, workers?: IAutoMovieRenderSkinWorkers) => IStagedSkinPlayer;
+  readonly prepare: (
+    motion: IAutoMovieRenderBodyMotion,
+    workers?: IAutoMovieRenderSkinWorkers,
+  ) => IStagedSkinPlayer;
 }

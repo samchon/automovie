@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsFrameVariation } from "../../services/AutoMovieKinematicsFrameVariation";
 import { trackKnots } from "../frame-reading/trackKnots";
@@ -24,12 +28,22 @@ export function prepareTrack(
   interval: IAutoMovieMotionInterval,
 ): ITrack {
   const player: IFramePlayer = prepareFramePlayer(context, [from, to]);
-  const known: Record<AutoMovieCompilerSide, Map<number, ITrackEnd | IMeasureOpen>> = { left: new Map(), right: new Map() };
-  const read = (second: number, side: AutoMovieCompilerSide): ITrackEnd | IMeasureOpen => {
-    const before: ITrackEnd | IMeasureOpen | undefined = known[side].get(second);
+  const known: Record<AutoMovieCompilerSide, Map<number, ITrackEnd | IMeasureOpen>> = {
+    left: new Map(),
+    right: new Map(),
+  };
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ITrackEnd | IMeasureOpen => {
+    const before: ITrackEnd | IMeasureOpen | undefined = known[side].get(
+      second,
+    );
     if (before) return before;
     const placed = player.place([from, to], second, side);
-    const end: ITrackEnd | IMeasureOpen = "type" in placed ? placed : relateFrames(placed[0]!, placed[1]!);
+    const end: ITrackEnd | IMeasureOpen = "type" in placed
+      ? placed
+      : relateFrames(placed[0]!, placed[1]!);
     known[side].set(second, end);
     return end;
   };
@@ -47,9 +61,19 @@ export function prepareTrack(
       if ("type" in begin) return begin;
       if ("type" in last) return last;
       const bound = AutoMovieKinematicsFrameVariation.bound({
-        staging: context.staging, pieces: context.pieces, tracks: context.tracks, frame: to, in: from, interval: { start, end },
+        staging: context.staging,
+        pieces: context.pieces,
+        tracks: context.tracks,
+        frame: to,
+        in: from,
+        interval: { start, end },
       });
-      return spanTrack(begin, last, end - start, bound.success ? bound.value : { place: UNBOUNDED, axes: UNBOUNDED });
+      return spanTrack(
+        begin,
+        last,
+        end - start,
+        bound.success ? bound.value : { place: UNBOUNDED, axes: UNBOUNDED },
+      );
     },
   };
 }

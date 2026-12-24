@@ -68,7 +68,9 @@ export namespace AutoMovieKinematicsStagingReading {
    * The cost grows with the occurrences of the statements. A staging with faults is
    * read again after each round of them.
    */
-  export function read(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
+  export function read(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> {
     return readStaging(props);
   }
 
@@ -87,7 +89,9 @@ export namespace AutoMovieKinematicsStagingReading {
    * Entries that were left out still count in the declaration, so a later finding is
    * told where the author looks for it. Without anything left out both places are one.
    */
-  export function locate({ staging, segments }: ILocateProps): readonly (string | number)[] {
+  export function locate(
+    { staging, segments }: ILocateProps,
+  ): readonly (string | number)[] {
     return locateDeclared(staging.leftOut ?? [], segments);
   }
 }

@@ -8,19 +8,46 @@ import { joinedHands } from "./joinedHands";
  */
 export const BOW_HANDS = {
   sides: [
-    { side: "left", fingers: "saluteFlat", touch: true, at: { type: "site", site: "thighOuterLeft" } },
-    { side: "right", fingers: "saluteFlat", touch: true, at: { type: "site", site: "thighOuterRight" } },
+    {
+      side: "left",
+      fingers: "saluteFlat",
+      touch: true,
+      at: { type: "site", site: "thighOuterLeft" },
+    },
+    {
+      side: "right",
+      fingers: "saluteFlat",
+      touch: true,
+      at: { type: "site", site: "thighOuterRight" },
+    },
   ],
   claspedFront: [
     {
-      side: "left", fingers: "saluteFlat",
+      side: "left",
+      fingers: "saluteFlat",
       at: {
-        from: { region: "abdomen" }, out: 0.1, up: -0.45, ahead: 0.25,
-        fingers: { x: -0.8, y: -0.6, z: 0 }, palm: { x: 0, y: 0, z: -1 },
+        from: { region: "abdomen" },
+        out: 0.1,
+        up: -0.45,
+        ahead: 0.25,
+        fingers: { x: -0.8, y: -0.6, z: 0 },
+        palm: { x: 0, y: 0, z: -1 },
       },
     },
-    { side: "right", fingers: "saluteFlat", touch: true, at: { type: "site", site: "handBackLeft" } },
+    {
+      side: "right",
+      fingers: "saluteFlat",
+      touch: true,
+      at: { type: "site", site: "handBackLeft" },
+    },
   ],
-  overHeart: [{ side: "right", fingers: "saluteFlat", touch: true, at: { type: "site", site: "chestLeft" } }],
+  overHeart: [
+    {
+      side: "right",
+      fingers: "saluteFlat",
+      touch: true,
+      at: { type: "site", site: "chestLeft" },
+    },
+  ],
   palmsTogether: joinedHands(joinedHands.PLACES.sternum),
 } as const satisfies Record<string, readonly IHandPhrase.IHand[]>;

@@ -1,6 +1,6 @@
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
-import type { ILoftSectionBasis } from "./ILoftSectionBasis";
 import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import type { ILoftSectionBasis } from "./ILoftSectionBasis";
 
 /** Read a prepared basis section's point and phase derivatives at a phase. */
 export function phase(

@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -20,8 +20,12 @@ export function incomingFrames(
   for (const cue of row.instants)
     if (cue.filmSecond < time) since = Math.max(since, cue.filmSecond);
   for (const grip of reader.custody)
-    if (grip.prop === prop && grip.interval.end === time) since = Math.max(since, grip.interval.start);
-  const h = Math.min((time - since) / 2, Math.cbrt(Number.EPSILON) * Math.max(1, time - since));
+    if (grip.prop === prop && grip.interval.end === time)
+      since = Math.max(since, grip.interval.start);
+  const h = Math.min(
+    (time - since) / 2,
+    Math.cbrt(Number.EPSILON) * Math.max(1, time - since),
+  );
   const start = time - 2 * h, mid = time - h;
   if (start < reader.interval.start || start >= mid || mid >= time)
     return motionFailure("motion.flight", "timing", time, "an incoming launcher interval",
@@ -30,5 +34,8 @@ export function incomingFrames(
   if (!first.success || !middle.success)
     return motionFailure("motion.flight", "reference", prop, "continuous launcher custody",
       "The launcher's incoming velocity cannot be observed.");
-  return { success: true, value: { start, mid, first: first.value, middle: middle.value } };
+  return {
+    success: true,
+    value: { start, mid, first: first.value, middle: middle.value },
+  };
 }

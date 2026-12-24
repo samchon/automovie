@@ -1,6 +1,6 @@
+import { normalizeSurfaceFrame as internalNormalizeSurfaceFrame } from "../internal/surface-placement/normalizeSurfaceFrame";
 import { placeSurfaceFrame as internalPlaceSurfaceFrame } from "../internal/surface-placement/placeSurfaceFrame";
 import { prepareSurfaceFrame as internalPrepareSurfaceFrame } from "../internal/surface-placement/prepareSurfaceFrame";
-import { normalizeSurfaceFrame as internalNormalizeSurfaceFrame } from "../internal/surface-placement/normalizeSurfaceFrame";
 
 /** Shared surface placement operations. */
 export namespace AutoMovieGeometrySurfacePlacementOperations {

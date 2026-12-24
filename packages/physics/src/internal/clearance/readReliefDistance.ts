@@ -30,8 +30,13 @@ export function readReliefDistance(
   local[13] = 1;
   placePoint(local, 0, a.corners.centre, 0, point);
   const lowest: number = point[1]! - a.corners.reach;
-  const deep: IClearanceSurface = ground.floor !== null && lowest < ground.floor ? sinkGroundFloor(ground, lowest) : ground;
-  if (!readSurfaceDistance("apart", a, 0, deep, 7, local, within + ground.spread, work, out)) return false;
+  const deep: IClearanceSurface = ground.floor !== null && lowest < ground.floor
+    ? sinkGroundFloor(ground, lowest)
+    : ground;
+  if (
+    !readSurfaceDistance("apart", a, 0, deep, 7, local, within + ground.spread, work, out)
+  )
+    return false;
   out.near -= ground.spread;
   out.far += ground.spread;
   return out.near < within;

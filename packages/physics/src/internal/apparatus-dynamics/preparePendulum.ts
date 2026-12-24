@@ -17,7 +17,9 @@ import { incompleteFirstKind } from "./incompleteFirstKind";
  * @returns The swing, or null for a body whose energy just reaches the upright
  *   position, which has no period.
  */
-export function preparePendulum({ length, angle, rate }: IPendulumProps): IPendulum | null {
+export function preparePendulum(
+  { length, angle, rate }: IPendulumProps,
+): IPendulum | null {
   const frequency: number = resolveCenterOfMassFrequency(length);
   const raised: number = Math.sin(angle / 2);
   const driven: number = rate / (2 * frequency);
@@ -35,7 +37,10 @@ export function preparePendulum({ length, angle, rate }: IPendulumProps): IPendu
       bottom: (pass) => (2 * quarter * (passed + pass) - start) / frequency,
       at(second) {
         const { sn, cn, dn } = jacobi(start + frequency * second);
-        return { angle: 2 * Math.atan2(modulus * sn, dn), rate: 2 * modulus * frequency * cn };
+        return {
+          angle: 2 * Math.atan2(modulus * sn, dn),
+          rate: 2 * modulus * frequency * cn,
+        };
       },
     };
   }

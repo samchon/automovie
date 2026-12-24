@@ -1,4 +1,7 @@
-import type { IAutoMovieRigMass, IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  IAutoMovieRigMass,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import { assumeLinkMass } from "../internal/influence/assumeLinkMass";
 

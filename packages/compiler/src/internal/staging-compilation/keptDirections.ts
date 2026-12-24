@@ -3,7 +3,10 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsFrameReading, AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsFrameReading,
+  AutoMovieKinematicsPoseSolve,
+} from "@automovie/kinematics";
 
 import { DIRECTIONS } from "./DIRECTIONS";
 import type { IPasses } from "./IPasses";
@@ -27,18 +30,23 @@ export function keptDirections(props: {
   const six: Float64Array = new Float64Array(6);
   for (const { moment, of } of props.reads.statements[relation]!.values) {
     if (of.type !== "direction") continue;
-    const at: AutoMovieKinematicsPoseSolve.IKept | undefined = props.kept.find((one) => one.moment === moment);
+    const at: AutoMovieKinematicsPoseSolve.IKept | undefined = props.kept.find(
+      (one) => one.moment === moment,
+    );
     if (at === undefined) return { success: true, value: null };
-    const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
-      passes: props.passes,
-      staging,
-      pose: at.pose,
-      frames: staging.statements[relation]!.frames.slice(0, 2),
-      relations: [],
-    });
+    const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
+      {
+        passes: props.passes,
+        staging,
+        pose: at.pose,
+        frames: staging.statements[relation]!.frames.slice(0, 2),
+        relations: [],
+      },
+    );
     if (!placed.success) return placed;
     const index: number = DIRECTIONS.indexOf(of.direction);
-    six[index] = directionsBetween(placed.value[0]!.at, placed.value[1]!.at)[index]!;
+    six[index] =
+      directionsBetween(placed.value[0]!.at, placed.value[1]!.at)[index]!;
   }
   return { success: true, value: six };
 }

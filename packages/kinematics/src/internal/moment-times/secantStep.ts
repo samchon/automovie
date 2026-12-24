@@ -22,14 +22,26 @@ export function secantStep(
   read: readonly number[],
 ): Float64Array {
   const dot = (a: Float64Array, b: Float64Array): number =>
-    read.reduce((sum: number, moment: number): number => sum + a[moment] * b[moment], 0);
-  const take = (from: Float64Array, share: number, what: Float64Array): void => {
-    for (let moment: number = 0; moment < from.length; ++moment) from[moment] -= share * what[moment];
+    read.reduce(
+      (sum: number, moment: number): number => sum + a[moment] * b[moment],
+      0,
+    );
+  const take = (
+    from: Float64Array,
+    share: number,
+    what: Float64Array,
+  ): void => {
+    for (let moment: number = 0; moment < from.length; ++moment)
+      from[moment] -= share * what[moment];
   };
   const known: { readonly turn: Float64Array; readonly way: Float64Array }[] = [];
   for (const { seconds, miss } of taught) {
-    const turn: Float64Array = miss.map((second: number, moment: number): number => second - base.miss[moment]);
-    const way: Float64Array = turn.map((second: number, moment: number): number => second + seconds[moment] - base.seconds[moment]);
+    const turn: Float64Array = miss.map(
+      (second: number, moment: number): number => second - base.miss[moment],
+    );
+    const way: Float64Array = turn.map(
+      (second: number, moment: number): number => second + seconds[moment] - base.seconds[moment],
+    );
     const whole: number = Math.sqrt(dot(turn, turn));
     for (const one of known) {
       const share: number = dot(turn, one.turn);
@@ -38,7 +50,9 @@ export function secantStep(
     }
     const left: number = Math.sqrt(dot(turn, turn));
     if (left > whole * NEW_SHARE)
-      known.push({ turn: turn.map((second: number): number => second / left), way: way.map((second: number): number => second / left) });
+      known.push({ turn: turn.map((second: number): number => second / left), way: way.map((
+        second: number,
+      ): number => second / left) });
   }
   const step: Float64Array = base.miss.slice();
   for (const { turn, way } of known) take(step, dot(base.miss, turn), way);

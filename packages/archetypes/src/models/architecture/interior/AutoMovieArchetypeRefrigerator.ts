@@ -1,7 +1,11 @@
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { REFRIGERATOR_BUILD } from "../../../internal/cabinet-and-appliance/REFRIGERATOR_BUILD";
 import { createRefrigeratorArchetype } from "../../../internal/cabinet-and-appliance/createRefrigeratorArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
 /** Public operations for Auto Movie Archetype Refrigerator. */
 export namespace AutoMovieArchetypeRefrigerator {

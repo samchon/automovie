@@ -1,7 +1,7 @@
 import type {
   IAutoMovieConstraintError,
-  IAutoMovieModel,
   IAutoMovieMeasureRenderSimulation,
+  IAutoMovieModel,
   IAutoMovieRenderSubject,
   IAutoMovieResolveShadowProfile,
 } from "@automovie/interface";

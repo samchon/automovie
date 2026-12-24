@@ -1,14 +1,14 @@
+import {
+  AutoMovieGeometryKeyframesOperations as Clock,
+  AutoMovieGeometryKeyframeSearch as Search,
+} from "@automovie/geometry";
 import type {
   IAutoMovieKeyframe,
   IAutoMovieMotion,
 } from "@automovie/interface";
 
-import {
-  AutoMovieGeometryKeyframeSearch as Search,
-  AutoMovieGeometryKeyframesOperations as Clock,
-} from "@automovie/geometry";
-import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareEasedSegment } from "../keyframes/motion-sampling/prepareEasedSegment";
+import type { ISegmentCursor } from "./ISegmentCursor";
 
 /**
  * Read an authored key directly and ease only between keys.
@@ -34,7 +34,9 @@ export function prepareReadMotion<T>(
   // array and root. A singleton has no interval, and a root or axis reader
   // needs only its own channels.
   const snapshot: boolean = pose === "snapshot" && keys.length > 1;
-  const frames: IAutoMovieKeyframe[] = new Array<IAutoMovieKeyframe>(keys.length);
+  const frames: IAutoMovieKeyframe[] = new Array<IAutoMovieKeyframe>(
+    keys.length,
+  );
   for (let i: number = 0; i < keys.length; ++i) {
     const key: IAutoMovieKeyframe = keys[i]!;
     frames[i] = snapshot ? { ...key, pose: { ...key.pose } } : { ...key };

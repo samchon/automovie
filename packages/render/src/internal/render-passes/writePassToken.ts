@@ -14,9 +14,8 @@ export function writePassToken(
     case "switch":
       return value === true ? "1" : "0";
     case "choice":
-      return String(value).replace(
-        /[%:,;\s]/gu,
-        (character: string): string => encodeURIComponent(character),
+      return String(value).replace(/[%:,;\s]/gu, (character: string): string =>
+        encodeURIComponent(character),
       );
   }
 }

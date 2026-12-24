@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 
 import type { ISolvedKnot } from "./ISolvedKnot";
 import type { IStated } from "./IStated";

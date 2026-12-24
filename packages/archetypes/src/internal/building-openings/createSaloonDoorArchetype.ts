@@ -49,7 +49,9 @@ export function createSaloonDoorArchetype(
         SALOON_DOOR_UNITS,
         undefined,
         {
-          choices: { size: { value: params.size, options: SALOON_DOOR_OPENINGS } },
+          choices: {
+            size: { value: params.size, options: SALOON_DOOR_OPENINGS },
+          },
           fixes: ["opening"],
         },
       ),

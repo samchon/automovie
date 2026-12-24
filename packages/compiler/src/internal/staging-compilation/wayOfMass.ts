@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";

@@ -52,7 +52,9 @@ export namespace AutoMovieKinematicsHolderReading {
    * It needs no pose and has no refusal. The cost grows with the relations of each
    * phase.
    */
-  export function read(props: IProps): IAutoMovieStagingResult<readonly IHeld[]> {
+  export function read(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IHeld[]> {
     return { success: true, value: readHolders(props.staging, props.schedule) };
   }
 }

@@ -14,11 +14,6 @@ import { SOFT_MAX_PARTICLES } from "../soft-body-limits/SOFT_MAX_PARTICLES";
 import { measuredLattice } from "./measuredLattice";
 import { softPlacement } from "./softPlacement";
 
-/** A terminal particle carries half an interval on each terminating axis. */
-function share(index: number, count: number): number {
-  return index === 0 || index === count - 1 ? 0.5 : 1;
-}
-
 /** Read only the measurements used by the chosen lattice, once before subdivision. */
 export function prepareTextile({
   id, textile, root, dimensions, panel, firstEnd, secondEnd,
@@ -41,8 +36,7 @@ export function prepareTextile({
   if (!place || errors.length) return { success: false, errors, value: null };
   const ids: Set<string> = new Set();
   const particles: Set<number> = new Set();
-  for (let column = 0; column < hoist; ++column)
-    ids.add("hoist/" + column);
+  for (let column = 0; column < hoist; ++column) ids.add("hoist/" + column);
   for (const [index, pin] of supplied.entries()) {
     if (!Number.isInteger(pin.particle) || pin.particle < hoist || pin.particle >= columns * rows ||
         ids.has(pin.id) || particles.has(pin.particle))
@@ -62,26 +56,43 @@ export function prepareTextile({
   if (columns === 1) {
     const diameter: number = measure("diameter");
     const linearMass: number = measure("linearMass");
-    if (!firstEnd) errors.push(placementError("firstEnd", firstEnd, "the first terminal"));
-    if (!secondEnd) errors.push(placementError("secondEnd", secondEnd, "the second terminal"));
+    if (!firstEnd)
+      errors.push(placementError("firstEnd", firstEnd, "the first terminal"));
+    if (!secondEnd)
+      errors.push(placementError("secondEnd", secondEnd, "the second terminal"));
     if (firstEnd && secondEnd && V.distance(firstEnd, secondEnd) !== length)
       errors.push(placementError("length", length, "the unstrained distance between terminals"));
-    if (!firstEnd || !secondEnd || errors.length) return { success: false, errors, value: null };
+    if (!firstEnd || !secondEnd || errors.length)
+      return { success: false, errors, value: null };
     const delta: Point = V.subtract(secondEnd, firstEnd);
     const kg: number = length * linearMass / (rows - 1);
     return measuredLattice({
-      id, source: textile, columns, rows, radius: diameter / 2, anchors, place,
-      local: (row) => row === rows - 1 ? secondEnd : V.addScaled(firstEnd, delta, row / (rows - 1)),
+      id,
+      source: textile,
+      columns,
+      rows,
+      radius: diameter / 2,
+      anchors,
+      place,
+      local: (row) =>
+        row === rows - 1
+          ? secondEnd
+          : V.addScaled(firstEnd, delta, row / (rows - 1)),
       mass: (row) => kg * share(row, rows),
     });
   }
   const width: number = measure("width");
   const thickness: number = measure("thickness");
   const arealMass: number = measure("arealMass");
-  if (!panel) errors.push(placementError("panel", panel, "the panel's model-local centre frame"));
+  if (!panel)
+    errors.push(placementError("panel", panel, "the panel's model-local centre frame"));
   const inModel = panel && softPlacement("panel", panel, errors);
   if (!inModel || errors.length) return { success: false, errors, value: null };
-  const cell: number = width * length * arealMass / ((rows - 1) * (columns - 1));
+  const cell: number = width * length * arealMass /
+    ((rows -
+    1) *
+    (columns -
+    1));
   return measuredLattice({
     id, source: textile, columns, rows, radius: thickness / 2, anchors, place,
     local(row, column) {
@@ -98,4 +109,9 @@ export function prepareTextile({
     },
     mass: (row, column) => cell * share(row, rows) * share(column, columns),
   });
+}
+
+/** A terminal particle carries half an interval on each terminating axis. */
+function share(index: number, count: number): number {
+  return index === 0 || index === count - 1 ? 0.5 : 1;
 }

@@ -1,6 +1,5 @@
-
-import { SOLVE_SUBDIVISION_LIMIT_TOLERANCE } from "./SOLVE_SUBDIVISION_LIMIT_TOLERANCE";
 import type { IAutoMovieSolveSubdivisionLimit } from "../../geometry/sweep/IAutoMovieSolveSubdivisionLimit";
+import { SOLVE_SUBDIVISION_LIMIT_TOLERANCE } from "./SOLVE_SUBDIVISION_LIMIT_TOLERANCE";
 
 /**
  * Fit Catmull-Clark controls in place while keeping pinned targets.
@@ -39,7 +38,9 @@ export function solveSubdivisionLimit(
     let error: number = 0;
     for (let i: number = 0; i < count; ++i) {
       if (free[i] === 0) {
-        for (let axis: number = 0; axis < 3; ++axis) residuals[3 * i + axis] = 0;
+        for (let axis: number = 0; axis < 3; ++axis)
+          residuals[3 * i +
+          axis] = 0;
         continue;
       }
       for (let axis: number = 0; axis < 3; ++axis) {
@@ -49,7 +50,9 @@ export function solveSubdivisionLimit(
           k < stencil.offsets[i + 1]!;
           ++k
         )
-          limit += stencil.weights[k]! * positions[3 * stencil.indices[k]! + axis]!;
+          limit +=
+            stencil.weights[k]! * positions[3 * stencil.indices[k]! +
+            axis]!;
         residuals[3 * i + axis] = targets[3 * i + axis]! - limit;
       }
       const miss: number = Math.hypot(
@@ -83,12 +86,22 @@ export function solveSubdivisionLimit(
     return sum;
   }
   // The preconditioned direction and its image under the free rows.
-  function apply(source: Float64Array, scaled: Float64Array, target: Float64Array): void {
-    for (let i: number = 0; i < count; ++i) scaled[i] = source[i]! / diagonal[i]!;
+  function apply(
+    source: Float64Array,
+    scaled: Float64Array,
+    target: Float64Array,
+  ): void {
+    for (let i: number = 0; i < count; ++i)
+      scaled[i] = source[i]! / diagonal[i]!;
     for (let i: number = 0; i < count; ++i) {
       let sum: number = 0;
       if (free[i] !== 0)
-        for (let k: number = stencil.offsets[i]!; k < stencil.offsets[i + 1]!; ++k)
+        for (
+          let k: number = stencil.offsets[i]!;
+          k < stencil.offsets[i +
+          1]!;
+          ++k
+        )
           sum += stencil.weights[k]! * scaled[stencil.indices[k]!]!;
       target[i] = sum;
     }
@@ -100,7 +113,9 @@ export function solveSubdivisionLimit(
     // Two coordinates that miss by half the tolerance and a third keep the
     // length of the miss below it.
     const goal: number = tolerance / 2;
-    for (let i: number = 0; i < count; ++i) residual[i] = residuals[3 * i + axis]!;
+    for (let i: number = 0; i < count; ++i)
+      residual[i] = residuals[3 * i +
+      axis]!;
     if (largest(residual) <= goal) return;
     shadow.set(residual);
     direction.set(residual);
@@ -127,7 +142,9 @@ export function solveSubdivisionLimit(
       const turn: number = (next / along) * (pace / damping);
       if (!Number.isFinite(turn)) return;
       for (let i: number = 0; i < count; ++i)
-        direction[i] = residual[i]! + turn * (direction[i]! - damping * image[i]!);
+        direction[i] =
+          residual[i]! + turn * (direction[i]! -
+          damping * image[i]!);
       along = next;
     }
   }

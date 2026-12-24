@@ -28,15 +28,22 @@ export function smoothCord(curve: ICordCurve, error: number): ICordCurve {
     const p2: IPoint = at(i + 1);
     // The inner control points of the span as a cubic Bezier curve. An open end
     // has no neighbour, so its span bends evenly as a parabola.
-    const from: IPoint | null = closed || i > 0 ? handle(at(i - 1), p1, p2) : null;
-    const to: IPoint | null = closed || i + 1 < last ? handle(at(i + 2), p2, p1) : null;
+    const from: IPoint | null = closed || i > 0
+      ? handle(at(i - 1), p1, p2)
+      : null;
+    const to: IPoint | null = closed || i + 1 < last
+      ? handle(at(i + 2), p2, p1)
+      : null;
     const b1: IPoint = from ?? level(p1, to ?? third(p2, p1), p2);
     const b2: IPoint = to ?? level(p2, from ?? third(p1, p2), p1);
     const bend: number = Math.max(
       Math.hypot(...map((k: number): number => p1[k]! - 2 * b1[k]! + b2[k]!)),
       Math.hypot(...map((k: number): number => b1[k]! - 2 * b2[k]! + p2[k]!)),
     );
-    const chords: number = Math.max(1, Math.ceil(Math.sqrt((0.75 * bend) / error)));
+    const chords: number = Math.max(
+      1,
+      Math.ceil(Math.sqrt((0.75 * bend) / error)),
+    );
     for (let chord: number = 1; chord <= chords; ++chord) {
       const t: number = chord / chords;
       const s: number = 1 - t;

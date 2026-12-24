@@ -14,9 +14,18 @@ const RADIAN: number = Math.PI / 180;
  * Two swings of a ball are apart by an angle of at most the length between their
  * vectors, because the exponential map of rotations stretches nothing.
  */
-export function varyLinks(box: IRigBox, from: Float64Array, to: Float64Array, out: Float64Array): void {
+export function varyLinks(
+  box: IRigBox,
+  from: Float64Array,
+  to: Float64Array,
+  out: Float64Array,
+): void {
   const { rig, coordinates } = box;
-  const { low, high, way }: ICoordinateSpread = spreadCoordinates(box, from, to);
+  const { low, high, way }: ICoordinateSpread = spreadCoordinates(
+    box,
+    from,
+    to,
+  );
   out.fill(0);
   for (const coordinate of coordinates.counted) {
     const { link, unit } = rig.coordinates[coordinate]!;
@@ -29,7 +38,14 @@ export function varyLinks(box: IRigBox, from: Float64Array, to: Float64Array, ou
     out[3 * link]! += way[coordinate]!;
     const { first, joint } = rig.links[link]!;
     const { motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
-    if (motion.type === "axes" && motion.axes.slice(0, coordinate - first).some((axis) => axis.motion === "turn"))
-      out[3 * link + 2]! += Math.max(Math.abs(low[coordinate]!), Math.abs(high[coordinate]!));
+    if (
+      motion.type === "axes" &&
+      motion.axes.slice(0, coordinate - first).some((
+      axis,
+    ) => axis.motion === "turn")
+    )
+      out[3 * link +
+        2]! +=
+        Math.max(Math.abs(low[coordinate]!), Math.abs(high[coordinate]!));
   }
 }

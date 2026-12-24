@@ -1,9 +1,8 @@
-
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import type { ISolidCycleWindingCrossing } from "./ISolidCycleWindingCrossing";
 import { solidCycleShift } from "./solidCycleShift";
 import { solidCycleWindingEnd } from "./solidCycleWindingEnd";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /** Find the stored segments that cross the query's phase ray. */
 export function* solidCycleWindingCrossings(

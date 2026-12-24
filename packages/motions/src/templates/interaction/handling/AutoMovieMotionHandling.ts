@@ -1,5 +1,11 @@
-import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
+import type { IActParts } from "../../../internal/statement/IActParts";
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
 import { act } from "../../../internal/statement/act";
@@ -12,7 +18,6 @@ import { comesLast } from "../../../internal/statement/comesLast";
 import { during } from "../../../internal/statement/during";
 import { facing } from "../../../internal/statement/facing";
 import { follows } from "../../../internal/statement/follows";
-import type { IActParts } from "../../../internal/statement/IActParts";
 import { joined } from "../../../internal/statement/joined";
 import { shifted } from "../../../internal/statement/shifted";
 import { standing } from "../../../internal/statement/standing";
@@ -47,7 +52,10 @@ export namespace AutoMovieMotionHandling {
   }
 
   /** How a holder lets go. */
-  export interface IOpens extends Pick<AutoMovieMotionPosture.IShow, "bends" | "arrives"> {}
+  export interface IOpens extends Pick<
+    AutoMovieMotionPosture.IShow,
+    "bends" | "arrives"
+  > {}
 
   /** What every act takes that takes hold of a thing. */
   export interface ITake extends IAutoMovieMotionStart {
@@ -90,7 +98,9 @@ export namespace AutoMovieMotionHandling {
    */
   export function pickUp(props: IPickUp): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ support, grip, arrives, loads, closes, holds, carry, stays, stance }) => ({
+    return act(props, (
+      { support, grip, arrives, loads, closes, holds, carry, stays, stance },
+    ) => ({
       moments: [
         after("contact", at("way/takes/contact"), 0), after("lifts", at("way/takes/parts"), 0),
         after("end", carry === null ? at("lifts") : at("way/carries/arrival"), 0),
@@ -191,8 +201,12 @@ export namespace AutoMovieMotionHandling {
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`. The places on
    *   the way are `way/passes/arrival0` and so on.
    */
-  export function putDownAperture(props: IPutDownAperture): IAutoMovieStagingGroup {
-    return act(props, ({ through, ...given }) => placing(props, given, through));
+  export function putDownAperture(
+    props: IPutDownAperture,
+  ): IAutoMovieStagingGroup {
+    return act(props, ({ through, ...given }) =>
+      placing(props, given, through),
+    );
   }
 
   /** A thing that is drawn out of what carries it. */
@@ -214,12 +228,28 @@ export namespace AutoMovieMotionHandling {
    *
    * @returns The act with the moments `begin`, `drawn` and `end`.
    */
-  export function drawFromCarrier(props: IDrawFromCarrier): IAutoMovieStagingGroup {
+  export function drawFromCarrier(
+    props: IDrawFromCarrier,
+  ): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ guide, free, carry }) => ({
-      moments: [after("drawn", at("way/draws/arrival"), 0), after("end", carry === null ? at("drawn") : at("way/carries/arrival"), 0)],
+      moments: [
+        after("drawn", at("way/draws/arrival"), 0),
+        after(
+          "end",
+          carry === null ? at("drawn") : at("way/carries/arrival"),
+          0,
+        ),
+      ],
       way: [
-        AutoMovieMotionContact.hold({ ...guide, id: "guides", location, from: at("begin"), lasts: at("draws/arrival"), stance: UNSTATED }),
+        AutoMovieMotionContact.hold({
+          ...guide,
+          id: "guides",
+          location,
+          from: at("begin"),
+          lasts: at("draws/arrival"),
+          stance: UNSTATED,
+        }),
         brought("draws", location, at("begin"), free),
         ...(carry === null ? [] : [brought("carries", location, at("draws/arrival"), carry)]),
       ],
@@ -254,7 +284,10 @@ export namespace AutoMovieMotionHandling {
   }
   export namespace IRam {
     /** A loose thing in the passage. */
-    export interface IPushed extends Pick<IAutoMovieMotionImpact, "between" | "law"> {
+    export interface IPushed extends Pick<
+      IAutoMovieMotionImpact,
+      "between" | "law"
+    > {
       /** The passage, `a`, and the thing in it, `b`. It is free along the passage, and its friction there keeps it where it was left. */
       readonly guide: IAutoMovieMotionJoin;
 
@@ -316,8 +349,22 @@ export namespace AutoMovieMotionHandling {
   export function bring(props: IBring): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ brings, stays }) => ({
-      moments: [comesLast("brought", brings.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/brings${index}/arrival`))), follows("end", at("brought"), stays)],
-      way: brings.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`brings${index}`, location, at("begin"), place, at("end"))),
+      moments: [
+        comesLast(
+          "brought",
+          brings.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) =>
+            at(`way/brings${index}/arrival`),
+          ),
+        ),
+        follows("end", at("brought"), stays),
+      ],
+      way: brings.map(
+        (
+          place: AutoMovieMotionReach.IThrough.IPlace,
+          index: number,
+        ): StatementDraft =>
+          brought(`brings${index}`, location, at("begin"), place, at("end")),
+      ),
     }));
   }
 
@@ -350,7 +397,10 @@ export namespace AutoMovieMotionHandling {
   }
   export namespace IPour {
     /** An attitude. */
-    export interface ITurns extends Pick<IAutoMovieDirections, "turnX" | "turnY" | "turnZ"> {}
+    export interface ITurns extends Pick<
+      IAutoMovieDirections,
+      "turnX" | "turnY" | "turnZ"
+    > {}
 
     /** When each part is over, counted from the one before. */
     export interface ITimes {
@@ -378,8 +428,14 @@ export namespace AutoMovieMotionHandling {
    */
   export function pour(props: IPour): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ lip, mouth, gap, upright, tipped, times: { approach, tip, flow, right }, stance }) => {
-      const over = (hold: IPour.ITurns, arrives: AutoMovieMotionWhen, stands: IAutoMovieMotionStance): AutoMovieMotionReach.IThrough.IPlace =>
+    return act(props, (
+      { lip, mouth, gap, upright, tipped, times: { approach, tip, flow, right }, stance },
+    ) => {
+      const over = (
+        hold: IPour.ITurns,
+        arrives: AutoMovieMotionWhen,
+        stands: IAutoMovieMotionStance,
+      ): AutoMovieMotionReach.IThrough.IPlace =>
         ({ end: lip, target: shifted(mouth, { y: gap }), hold, arrives, stance: stands });
       return {
         moments: [
@@ -413,7 +469,10 @@ export namespace AutoMovieMotionHandling {
   }
   export namespace IPlay {
     /** One end. */
-    export interface IVoice extends Omit<AutoMovieMotionContact.IPress, keyof IAutoMovieMotionStart> {
+    export interface IVoice extends Omit<
+      AutoMovieMotionContact.IPress,
+      keyof IAutoMovieMotionStart
+    > {
       /** Its id among the voices, without a slash. */
       readonly id: string;
     }
@@ -454,7 +513,9 @@ export namespace AutoMovieMotionHandling {
   ): IActParts {
     const [first, ...others] = through;
     const { clear, b, ...bears } = place;
-    const seated: AutoMovieMotionWhen = first === undefined ? arrives : at("seated");
+    const seated: AutoMovieMotionWhen = first === undefined
+      ? arrives
+      : at("seated");
     return {
       moments: [
         after("contact", at("way/places/contact"), 0), after("leaves", at("way/places/parts"), 0),

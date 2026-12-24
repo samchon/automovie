@@ -44,10 +44,7 @@ export function createEaselArchetype(
   const bar: Bind = quantity("bar");
   const half: Bind = scaled(0.5, bar);
   const canvasBack: Bind = scaled(0.5, quantity("depth"));
-  const top: Bind = sum(
-    sum(centre, scaled(0.5, height)),
-    quantity("rise"),
-  );
+  const top: Bind = sum(sum(centre, scaled(0.5, height)), quantity("rise"));
   const crossbar: Anchor = { part: "crossbar", align: { x: "center" } };
   const sole: Bind = scaled(0.5, width);
   return {

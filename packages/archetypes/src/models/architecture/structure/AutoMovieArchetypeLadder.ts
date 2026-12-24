@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LADDER_BANDS } from "../../../internal/building-access/LADDER_BANDS";
 import { LADDER_UNITS } from "../../../internal/building-access/LADDER_UNITS";
 import { createLadderArchetype } from "../../../internal/building-access/createLadderArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Creates upright or leaning ladders with numbered rung and rail grips. */
 export namespace AutoMovieArchetypeLadder {
@@ -41,7 +41,10 @@ export namespace AutoMovieArchetypeLadder {
   export type Kind = "fixed" | "leaning";
 
   /** Accepted ladder kinds in the order `fixed`, `leaning`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ fixed: true, leaning: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    fixed: true,
+    leaning: true,
+  });
 
   /**
    * Names round power-grip contacts for climbing.

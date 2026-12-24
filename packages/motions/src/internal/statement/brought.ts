@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
@@ -17,5 +21,7 @@ export function brought(
   { stance, ...place }: AutoMovieMotionReach.IThrough.IPlace,
   stays?: AutoMovieMotionWhen | null,
 ): IAutoMovieStagingGroup {
-  return AutoMovieMotionReach.bring(stated({ ...place, id, location, from, stays, stance: standing(stance) }));
+  return AutoMovieMotionReach.bring(
+    stated({ ...place, id, location, from, stays, stance: standing(stance) }),
+  );
 }

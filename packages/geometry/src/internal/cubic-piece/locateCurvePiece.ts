@@ -24,7 +24,8 @@ export function locateCurvePiece(
   const begun = (begin: number): boolean =>
     side === "left" ? begin < second : begin <= second;
 
-  if (!begun(times[0]!)) return { piece: 0, pass: 0, seconds: 0, outside: true };
+  if (!begun(times[0]!))
+    return { piece: 0, pass: 0, seconds: 0, outside: true };
   if (begun(curveKnotSecond(times, last, passes - 1)))
     return {
       piece: last - 1,
@@ -38,7 +39,8 @@ export function locateCurvePiece(
     const period: number = times[last]! - times[0]!;
     pass = Math.floor((second - times[0]!) / period);
     pass = Math.max(0, Math.min(passes - 1, pass));
-    while (pass < passes - 1 && begun(curveKnotSecond(times, 0, pass + 1))) ++pass;
+    while (pass < passes - 1 && begun(curveKnotSecond(times, 0, pass + 1)))
+      ++pass;
     while (pass > 0 && !begun(curveKnotSecond(times, 0, pass))) --pass;
   }
 

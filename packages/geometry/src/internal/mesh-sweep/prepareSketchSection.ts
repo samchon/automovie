@@ -4,13 +4,6 @@ import { weldDistance } from "../mesh-topology/weldDistance";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { GAUSS_LEGENDRE_FIVE } from "../surface-rig/GAUSS_LEGENDRE_FIVE";
 
-interface IPreparedSketchSection {
-  readonly segments: number;
-  readonly length: number;
-  sample(v: number): IAutoMovieSweepSectionSketch.ISample;
-  knots(): readonly { readonly v: number; readonly sharpness: number }[];
-}
-
 /**
  * Admit a mixed-degree 2D sketch section and precompute its arc-length table.
  *
@@ -30,9 +23,18 @@ export function prepareSketchSection(
   const count: number = section.segments.length;
   const closure: number = weldDistance(
     section.segments.reduce(
-      (reach: number, segment: IAutoMovieSweepSectionSketch.ISegment): number => {
+      (
+        reach: number,
+        segment: IAutoMovieSweepSectionSketch.ISegment,
+      ): number => {
         const end = endOf(segment);
-        return Math.max(reach, Math.abs(segment.p0.x), Math.abs(segment.p0.y), Math.abs(end.x), Math.abs(end.y));
+        return Math.max(
+          reach,
+          Math.abs(segment.p0.x),
+          Math.abs(segment.p0.y),
+          Math.abs(end.x),
+          Math.abs(end.y),
+        );
       },
       0,
     ),
@@ -128,6 +130,13 @@ export function prepareSketchSection(
         }),
       ),
   };
+}
+
+interface IPreparedSketchSection {
+  readonly segments: number;
+  readonly length: number;
+  sample(v: number): IAutoMovieSweepSectionSketch.ISample;
+  knots(): readonly { readonly v: number; readonly sharpness: number }[];
 }
 
 function endOf(

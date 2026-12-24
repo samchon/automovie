@@ -1,5 +1,10 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieRigLooseMatter, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigLoose,
+  IAutoMovieRigLooseMatter,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
 import { looseLinks } from "./looseLinks";
@@ -25,7 +30,12 @@ export function drawnReach(
   if (loose.type === "joints") {
     const reaches: readonly number[] = looseLinks(rig, part).map((link) => {
       const { parent, last } = rig.links[link]!;
-      return reachOf(passes, rig, parent, Array.from({ length: last - link + 1 }, (_, index) => link + index));
+      return reachOf(
+        passes,
+        rig,
+        parent,
+        Array.from({ length: last - link + 1 }, (_, index) => link + index),
+      );
     });
     return 2 * Math.max(0, ...reaches);
   }
@@ -36,14 +46,23 @@ export function drawnReach(
   for (let more: boolean = true; more; ) {
     more = false;
     for (const [a, b] of edges) {
-      const length: number = AutoMovieGeometryVector3.distance(places[a]!, places[b]!);
-      if (ways[a]! + length < ways[b]!) [ways[b], more] = [ways[a]! + length, true];
-      if (ways[b]! + length < ways[a]!) [ways[a], more] = [ways[b]! + length, true];
+      const length: number = AutoMovieGeometryVector3.distance(
+        places[a]!,
+        places[b]!,
+      );
+      if (ways[a]! + length < ways[b]!)
+        [ways[b], more] = [ways[a]! + length, true];
+      if (ways[b]! + length < ways[a]!)
+        [ways[a], more] = [ways[b]! + length, true];
     }
   }
   const longest: number = Math.max(0, ...ways);
   // Matter without any width where it hangs is bounded by nothing.
-  const strain: number = stretch === null ? 0 : stretch > 0 ? (weight * gravity) / stretch : Infinity;
+  const strain: number = stretch === null
+    ? 0
+    : stretch > 0
+      ? (weight * gravity) / stretch
+      : Infinity;
   return (longest === 0 ? 0 : 2 * longest * (1 + strain)) + thickness;
 }
 
@@ -61,21 +80,45 @@ interface IDrawn {
   readonly weight: number;
 }
 
-function readMatter(loose: Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>): IDrawn {
+function readMatter(
+  loose: Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>,
+): IDrawn {
   const places: readonly IAutoMovieVector3[] = placesOf(loose);
-  const far = (a: number, b: number): number => AutoMovieGeometryVector3.distance(places[a]!, places[b]!);
+  const far = (a: number, b: number): number => AutoMovieGeometryVector3.distance(
+    places[a]!,
+    places[b]!,
+  );
   if (loose.type === "cord") {
     const { closed, radius, stretch, density } = loose;
-    const edges = places.flatMap((_, point): readonly (readonly [number, number])[] =>
-      point + 1 < places.length ? [[point, point + 1]] : closed && point > 0 ? [[point, 0]] : [],
+    const edges = places.flatMap(
+      (_, point): readonly (readonly [number, number])[] =>
+        point + 1 < places.length
+          ? [[point, point + 1]]
+          : closed && point > 0
+            ? [[point, 0]]
+            : [],
     );
-    return { edges, thickness: 2 * radius, stretch, weight: density * edges.reduce((sum, [a, b]) => sum + far(a, b), 0) };
+    return {
+      edges,
+      thickness: 2 * radius,
+      stretch,
+      weight: density * edges.reduce((sum, [a, b]) => sum + far(a, b), 0),
+    };
   }
   const size: 3 | 4 = loose.type === "sheet" ? 3 : 4;
-  const cells: Uint32Array = loose.type === "sheet" ? loose.triangles : loose.tetrahedra;
+  const cells: Uint32Array = loose.type === "sheet"
+    ? loose.triangles
+    : loose.tetrahedra;
   const edges: (readonly [number, number])[] = [];
   for (let cell: number = 0; cell < cells.length; cell += size)
-    for (let one: number = 0; one < size; ++one) for (let other: number = one + 1; other < size; ++other) edges.push([cells[cell + one]!, cells[cell + other]!]);
+    for (let one: number = 0; one < size; ++one)
+      for (
+      let other: number = one +
+      1;
+      other < size;
+      ++other
+    )
+      edges.push([cells[cell + one]!, cells[cell + other]!]);
   const area = (a: number, b: number, c: number): number =>
     AutoMovieGeometryVector3.length(
       AutoMovieGeometryVector3.cross(
@@ -93,21 +136,54 @@ function readMatter(loose: Exclude<IAutoMovieRigLoose, { readonly type: "joints"
       narrowest = Math.min(narrowest, far(a, b), far(b, c), far(c, a));
     }
     const weakest: number | null =
-      stretch === null ? (across ?? null) : across === undefined || across === null ? stretch : Math.min(stretch, across);
+      stretch === null
+        ? (across ?? null)
+        : across === undefined || across === null
+          ? stretch
+          : Math.min(stretch, across);
     // At worst its whole weight hangs on the side of one triangle.
-    return { edges, thickness, stretch: weakest === null || narrowest === Infinity ? null : weakest * narrowest, weight };
+    return {
+      edges,
+      thickness,
+      stretch: weakest === null || narrowest === Infinity
+        ? null
+        : weakest * narrowest,
+      weight,
+    };
   }
   let weight: number = 0;
   let narrowest: number = Infinity;
   for (let cell: number = 0; cell < cells.length; cell += 4) {
-    const [a, b, c, d] = [cells[cell]!, cells[cell + 1]!, cells[cell + 2]!, cells[cell + 3]!];
-    const edge = (point: number): IAutoMovieVector3 => AutoMovieGeometryVector3.subtract(places[point]!, places[a]!);
-    weight += (loose.density * Math.abs(AutoMovieGeometryVector3.dot(edge(b), AutoMovieGeometryVector3.cross(edge(c), edge(d))))) / 6;
-    narrowest = Math.min(narrowest, area(a, b, c), area(a, b, d), area(a, c, d), area(b, c, d));
+    const [a, b, c, d] = [
+      cells[cell]!,
+      cells[cell + 1]!,
+      cells[cell + 2]!,
+      cells[cell + 3]!,
+    ];
+    const edge = (point: number): IAutoMovieVector3 => AutoMovieGeometryVector3.subtract(
+      places[point]!,
+      places[a]!,
+    );
+    weight +=
+      (loose.density *
+      Math.abs(AutoMovieGeometryVector3.dot(edge(b), AutoMovieGeometryVector3.cross(edge(c), edge(d))))) / 6;
+    narrowest =
+      Math.min(narrowest, area(a, b, c), area(a, b, d), area(a, c, d), area(b, c, d));
   }
-  return { edges, thickness: 0, stretch: narrowest === Infinity ? null : loose.stiffness * narrowest, weight };
+  return {
+    edges,
+    thickness: 0,
+    stretch: narrowest === Infinity ? null : loose.stiffness * narrowest,
+    weight,
+  };
 }
 
-function placesOf({ rest }: IAutoMovieRigLooseMatter): readonly IAutoMovieVector3[] {
-  return Array.from({ length: rest.length / 3 }, (_, point) => ({ x: rest[3 * point]!, y: rest[3 * point + 1]!, z: rest[3 * point + 2]! }));
+function placesOf(
+  { rest }: IAutoMovieRigLooseMatter,
+): readonly IAutoMovieVector3[] {
+  return Array.from({ length: rest.length / 3 }, (_, point) => ({
+    x: rest[3 * point]!,
+    y: rest[3 * point + 1]!,
+    z: rest[3 * point + 2]!,
+  }));
 }

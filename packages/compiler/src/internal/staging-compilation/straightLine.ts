@@ -1,5 +1,13 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieResolvedPieces, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
 
 import type { IStraightRun } from "./IStraightRun";
@@ -8,26 +16,6 @@ import { seeFrame } from "./seeFrame";
 
 /** The product from which a movement that rises and falls once cannot arrive any more, less a rounding. */
 const MOST: number = 3 * (1 - AutoMovieGeometryMath.pow(2, -20));
-
-/** What a run is drawn to. */
-interface IStraightLine {
-  /** The second from which on the frame is led to the target. */
-  readonly start: number;
-
-  /** What is wanted at a second between both ends. */
-  readonly at: (second: number) => IAutoMovieStagingResult<IWanted>;
-}
-
-/** What is wanted at one second, as seen from the frame in which the wish is stated. */
-interface IWanted {
-  readonly place: IAutoMovieVector3;
-
-  /** The attitude that the frame has on the way as it is without this. */
-  readonly attitude: IAutoMovieQuaternion;
-
-  /** Metres by which a place lies beside the line, less the part of them that the share leaves. */
-  readonly beside: (place: IAutoMovieVector3) => number;
-}
 
 /**
  * Find the line to which the way of a run is drawn, with its time.
@@ -50,33 +38,64 @@ export function straightLine(
   const { passes, staging } = timed;
   const start: number = Math.min(...movers.map((one) => one.start));
   const seconds: number = second - start;
-  const from: ReturnType<typeof seeFrame> = seeFrame(timed, pieces, statement, start, "right");
+  const from: ReturnType<typeof seeFrame> = seeFrame(
+    timed,
+    pieces,
+    statement,
+    start,
+    "right",
+  );
   if (!from.success) return from;
-  const to: ReturnType<typeof seeFrame> = seeFrame(timed, pieces, statement, second, "left");
+  const to: ReturnType<typeof seeFrame> = seeFrame(
+    timed,
+    pieces,
+    statement,
+    second,
+    "left",
+  );
   if (!to.success) return to;
   const [first, last] = [from.value, to.value];
   const chord: IAutoMovieVector3 = subtract(last.place, first.place);
   const square: number = dot(chord, chord);
-  const hasWay: boolean = Math.sqrt(square) > staging.staging.tolerance.distance;
+  const hasWay: boolean = Math.sqrt(square) >
+    staging.staging.tolerance.distance;
 
   // Where the speed decides the share, it is that of the frame along its way.
-  const product: number = hasWay ? (dot(last.rate, chord) * seconds) / square : 0;
-  const met: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({
-    peak, meets: share === null ? { type: "product", product: Math.min(Math.max(product, 0), MOST) } : { type: "share", share },
-  });
+  const product: number = hasWay
+    ? (dot(last.rate, chord) * seconds) / square
+    : 0;
+  const met: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+    {
+      peak,
+      meets: share === null
+        ? { type: "product", product: Math.min(Math.max(product, 0), MOST) }
+        : { type: "share", share },
+    },
+  );
   if (!met.success) return met;
-  const stepAt = (at: number): IAutoMovieStagingResult<{ readonly done: number; readonly rate: number }> => {
+  const stepAt = (
+    at: number,
+  ): IAutoMovieStagingResult<{ readonly done: number; readonly rate: number }> => {
     if (at <= start) return { success: true, value: { done: 0, rate: 0 } };
     const part: number = Math.min(1, (at - start) / seconds);
-    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({ peak, meets: { type: "share", share: part * met.value.share } });
+    const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+      { peak, meets: { type: "share", share: part * met.value.share } },
+    );
     if (!step.success) return step;
     const done: number = step.value.done / met.value.done;
-    return { success: true, value: { done, rate: (step.value.product * done) / (part * seconds) } };
+    return {
+      success: true,
+      value: { done, rate: (step.value.product * done) / (part * seconds) },
+    };
   };
   const end: ReturnType<typeof stepAt> = stepAt(second);
   if (!end.success) return end;
   const leaves: IAutoMovieVector3 = first.rate;
-  const arrives: IAutoMovieVector3 = addScaled(last.rate, chord, -end.value.rate);
+  const arrives: IAutoMovieVector3 = addScaled(
+    last.rate,
+    chord,
+    -end.value.rate,
+  );
   const across = (place: IAutoMovieVector3): IAutoMovieVector3 => {
     const way: IAutoMovieVector3 = subtract(place, first.place);
     return hasWay ? addScaled(way, chord, -dot(way, chord) / square) : way;
@@ -87,15 +106,29 @@ export function straightLine(
     value: {
       start,
       at: (at) => {
-        const seen: ReturnType<typeof seeFrame> = seeFrame(timed, pieces, statement, at, at <= start ? "right" : "left");
+        const seen: ReturnType<typeof seeFrame> = seeFrame(
+          timed,
+          pieces,
+          statement,
+          at,
+          at <= start ? "right" : "left",
+        );
         if (!seen.success) return seen;
         const step: ReturnType<typeof stepAt> = stepAt(at);
         if (!step.success) return step;
         const { place, attitude } = seen.value;
-        const [past, left]: readonly [number, number] = [(at - start) / seconds, (second - at) / seconds];
+        const [past, left]: readonly [number, number] = [
+          (at - start) / seconds,
+          (second - at) / seconds,
+        ];
         const line: IAutoMovieVector3 = addScaled(
-          addScaled(addScaled(first.place, chord, step.value.done), leaves, seconds * past * left * left * left * (1 + 3 * past)),
-          arrives, -seconds * left * past * past * past * (1 + 3 * left),
+          addScaled(
+            addScaled(first.place, chord, step.value.done),
+            leaves,
+            seconds * past * left * left * left * (1 + 3 * past),
+          ),
+          arrives,
+          -seconds * left * past * past * past * (1 + 3 * left),
         );
         const plain: IAutoMovieVector3 = scale(across(place), 1 - straight);
         return {
@@ -109,4 +142,24 @@ export function straightLine(
       },
     },
   };
+}
+
+/** What a run is drawn to. */
+interface IStraightLine {
+  /** The second from which on the frame is led to the target. */
+  readonly start: number;
+
+  /** What is wanted at a second between both ends. */
+  readonly at: (second: number) => IAutoMovieStagingResult<IWanted>;
+}
+
+/** What is wanted at one second, as seen from the frame in which the wish is stated. */
+interface IWanted {
+  readonly place: IAutoMovieVector3;
+
+  /** The attitude that the frame has on the way as it is without this. */
+  readonly attitude: IAutoMovieQuaternion;
+
+  /** Metres by which a place lies beside the line, less the part of them that the share leaves. */
+  readonly beside: (place: IAutoMovieVector3) => number;
 }

@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WINDOW_COVERING_BANDS } from "../../../internal/window-covering/WINDOW_COVERING_BANDS";
 import { WINDOW_COVERING_REFERENCE } from "../../../internal/window-covering/WINDOW_COVERING_REFERENCE";
 import { WINDOW_COVERING_UNITS } from "../../../internal/window-covering/WINDOW_COVERING_UNITS";
 import { createWindowCoveringArchetype } from "../../../internal/window-covering/createWindowCoveringArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a curtain's rod, its cloth or a venetian blind. */
 export namespace AutoMovieArchetypeWindowCovering {
@@ -207,8 +207,10 @@ export namespace AutoMovieArchetypeWindowCovering {
   }
 
   /** Measurements of one side's cloth. */
-  export interface ICurtainPanelParams
-    extends Record<CurtainPanelDimension, number> {
+  export interface ICurtainPanelParams extends Record<
+    CurtainPanelDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -247,7 +249,11 @@ export namespace AutoMovieArchetypeWindowCovering {
   export type Kind = "curtain" | "curtainPanel" | "blinds";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ curtain: true, curtainPanel: true, blinds: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    curtain: true,
+    curtainPanel: true,
+    blinds: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

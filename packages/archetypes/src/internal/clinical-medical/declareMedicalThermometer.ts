@@ -93,7 +93,10 @@ export function declareMedicalThermometer(
           type: "tube",
           stations: [
             { y: 0, outer: scaled(0.38, thickness) },
-            { y: scaled(build.nose, length), outer: scaled(0.65, probeDiameter) },
+            {
+              y: scaled(build.nose, length),
+              outer: scaled(0.65, probeDiameter),
+            },
           ],
         },
         color: build.caseColor,

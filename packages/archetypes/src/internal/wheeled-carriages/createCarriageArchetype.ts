@@ -24,9 +24,14 @@ type Dimension = AutoMovieArchetypeCart.Dimension;
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 type Value = Bind<number>;
 
-
-const PAINT = { color: CART_COLORS.coachPaint, density: MATERIAL_DENSITIES.pine } as const;
-const IRON = { color: CART_COLORS.metal, density: MATERIAL_DENSITIES.wroughtIron } as const;
+const PAINT = {
+  color: CART_COLORS.coachPaint,
+  density: MATERIAL_DENSITIES.pine,
+} as const;
+const IRON = {
+  color: CART_COLORS.metal,
+  density: MATERIAL_DENSITIES.wroughtIron,
+} as const;
 
 /** Enclosed passenger carriage. */
 export function createCarriageArchetype(
@@ -75,17 +80,26 @@ function declareCarriage(spokes: number): ICartForm[] {
   const inside: Value = sum(bench, scaled(2, benchGap));
   const back: Value = sum(axle, quantity<Dimension>("axleGap"));
   const turnGap = quantity<Dimension>("turnGap");
-  const nose: Value = difference(wheelbase, sum(quantity<Dimension>("turnReach"), turnGap));
+  const nose: Value = difference(
+    wheelbase,
+    sum(quantity<Dimension>("turnReach"), turnGap),
+  );
   const long: Value = difference(nose, back);
   const wall: Value = difference(difference(height, floor), sheet);
   // The door stands ahead of the bench, and a narrow wall ahead of the door.
-  const behindDoor: Value = sum(sum(benchGap, benchDepth), quantity<Dimension>("pillar"));
+  const behindDoor: Value = sum(
+    sum(benchGap, benchDepth),
+    quantity<Dimension>("pillar"),
+  );
   const aheadDoor: Value = difference(long, sum(doorWidth, behindDoor));
   // The boot's underside, over the front wheels, and the driver's places on it.
   const under: Value = sum(quantity<Dimension>("frontWheelDiameter"), turnGap);
   const deck: Value = difference(boxHeight, quantity<Dimension>("boxRise"));
   const boxFront: Value = sum(wheelbase, scaled(0.5, boxDepth));
-  const ahead: Value = sum(quantity<Dimension>("noseAlong"), quantity<Dimension>("poleHitch"));
+  const ahead: Value = sum(
+    quantity<Dimension>("noseAlong"),
+    quantity<Dimension>("poleHitch"),
+  );
   return [
     ...declareCartGear({
       wheelbase,
@@ -382,7 +396,12 @@ function declareCarriage(spokes: number): ICartForm[] {
 }
 
 /** A rectangle's corners, metres. */
-function rectangle(left: Value, right: Value, foot: Value, head: Value): Bind<{ x: number; y: number }>[] {
+function rectangle(
+  left: Value,
+  right: Value,
+  foot: Value,
+  head: Value,
+): Bind<{ x: number; y: number }>[] {
   return [
     { x: left, y: foot },
     { x: right, y: foot },

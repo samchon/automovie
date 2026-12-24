@@ -10,15 +10,6 @@ import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 import { shadeWall } from "./shadeWall";
 
-type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Authored diameter of the shade's wires where the author states none, metres. */
-const SPOKE: number = 0.003;
-
-/** Authored number of those wires where the author states none. */
-const SPOKES: number = 3;
-
 /**
  * A round base plate, a stem up to the lampholder and a hollow shade round it,
  * open above and below, which wires at the stem's top carry.
@@ -141,3 +132,12 @@ export function createStandingLampArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStandingLamp.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Authored diameter of the shade's wires where the author states none, metres. */
+const SPOKE: number = 0.003;
+
+/** Authored number of those wires where the author states none. */
+const SPOKES: number = 3;

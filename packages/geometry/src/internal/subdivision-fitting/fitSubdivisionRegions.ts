@@ -1,6 +1,3 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
-import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieFitSubdivisionRegions,
@@ -8,6 +5,9 @@ import type {
   IAutoMovieSubdivisionLevel,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
+import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
 import { fitSubdivisionDomain } from "./fitSubdivisionDomain";
 
 export function fitSubdivisionRegions(

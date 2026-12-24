@@ -1,4 +1,7 @@
-import type { AutoMovieHumanHairColor, IAutoMovieColor } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieColor,
+} from "@automovie/interface";
 
 import { HUMAN_HAIR_MIXTURES } from "../hair-material/HUMAN_HAIR_MIXTURES";
 import type { IHumanHairMixture } from "../hair-material/IHumanHairMixture";
@@ -30,7 +33,9 @@ export function shadeHumanBrowHairs(
   const mixture: IHumanHairMixture | undefined = HUMAN_HAIR_MIXTURES[color];
   const white: IAutoMovieColor = humanBrowTint(mixture?.white ?? color);
   const base: IAutoMovieColor = humanBrowTint(mixture?.base ?? color);
-  const share: number = mixture === undefined ? 1 : shareHumanWhiteHair(mixture, seed);
+  const share: number = mixture === undefined
+    ? 1
+    : shareHumanWhiteHair(mixture, seed);
   const random: IHumanHairRandom = createHumanHairRandom(0x51ed270b);
   const corners: number = count / shades.length;
   const colors: number[] = new Array<number>(3 * count);

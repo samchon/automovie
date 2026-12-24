@@ -14,11 +14,20 @@ import { readsWithin } from "./readsWithin";
  * @param readings Readings between bodies that would otherwise wait for each other.
  * @returns The ends of the pieces of each body, in order of time.
  */
-export function cutBodies(lives: readonly (IAutoMovieMotionInterval | null)[], readings: readonly IBodyReading[]): readonly (readonly number[])[] {
-  const cuts: readonly Set<number>[] = lives.map((life): Set<number> => new Set<number>(life === null ? [] : [life.end]));
-  const byReader: readonly IBodyReading[][] = lives.map((): IBodyReading[] => []);
+export function cutBodies(
+  lives: readonly (IAutoMovieMotionInterval | null)[],
+  readings: readonly IBodyReading[],
+): readonly (readonly number[])[] {
+  const cuts: readonly Set<number>[] = lives.map(
+    (life): Set<number> => new Set<number>(life === null ? [] : [life.end]),
+  );
+  const byReader: readonly IBodyReading[][] = lives.map(
+    (): IBodyReading[] => [],
+  );
   for (const reading of readings) byReader[reading.reader]!.push(reading);
-  const waiting: (readonly [body: number, second: number])[] = lives.flatMap((life, body: number) => (life === null ? [] : [[body, life.end] as const]));
+  const waiting: (readonly [body: number, second: number])[] = lives.flatMap(
+    (life, body: number) => (life === null ? [] : [[body, life.end] as const]),
+  );
   for (const { reader, body, from, to, closed, at } of readings) {
     if (closed === false) cut(reader, from);
     cut(body, at ?? to);
@@ -30,7 +39,13 @@ export function cutBodies(lives: readonly (IAutoMovieMotionInterval | null)[], r
 
   function cut(body: number, second: number): boolean {
     const life: IAutoMovieMotionInterval | null = lives[body]!;
-    if (life === null || second <= life.start || second >= life.end || cuts[body]!.has(second)) return false;
+    if (
+      life === null ||
+      second <= life.start ||
+      second >= life.end ||
+      cuts[body]!.has(second)
+    )
+      return false;
     cuts[body]!.add(second);
     waiting.push([body, second]);
     return true;
@@ -41,7 +56,14 @@ export function cutBodies(lives: readonly (IAutoMovieMotionInterval | null)[], r
     while (waiting.length > 0) {
       const [reader, second] = waiting.pop()!;
       for (const { body, from, to, closed, at } of byReader[reader]!)
-        if (at === null && second <= to && (second > from || (closed && second === from))) cut(body, second);
+        if (
+          at === null &&
+          second <= to &&
+          (second > from ||
+          (closed &&
+          second === from))
+        )
+          cut(body, second);
     }
   }
 
@@ -51,10 +73,17 @@ export function cutBodies(lives: readonly (IAutoMovieMotionInterval | null)[], r
     for (const reading of readings) {
       const [life, own] = [lives[reading.body]!, lives[reading.reader]!];
       if (life === null || own === null) continue;
-      ordered(cuts[reading.reader]!).forEach((end: number, index: number, all: readonly number[]): void => {
-        const second: number | null = readsWithin(reading, index === 0 ? own.start : all[index - 1]!, end, index === 0);
-        if (second === life.start && cut(reading.body, end)) isCut = true;
-      });
+      ordered(cuts[reading.reader]!).forEach(
+        (end: number, index: number, all: readonly number[]): void => {
+          const second: number | null = readsWithin(
+            reading,
+            index === 0 ? own.start : all[index - 1]!,
+            end,
+            index === 0,
+          );
+          if (second === life.start && cut(reading.body, end)) isCut = true;
+        },
+      );
     }
     return isCut;
   }

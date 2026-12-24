@@ -1,5 +1,6 @@
 import * as path from "node:path";
 
+import { nodeTarget } from "../../bundle/nodeTarget.ts";
 import type { Esbuild } from "./Esbuild";
 import type { EsbuildMessage } from "./EsbuildMessage";
 import type { EsbuildOptions } from "./EsbuildOptions";
@@ -9,7 +10,6 @@ import { defineLocations } from "./defineLocations.ts";
 import { installedPackages } from "./installedPackages.ts";
 import { loadEsbuild } from "./loadEsbuild.ts";
 import { locatedSources } from "./locatedSources.ts";
-import { nodeTarget } from "../../bundle/nodeTarget.ts";
 import { recordBrokenSources } from "./recordBrokenSources.ts";
 import { removeRunFolder } from "./removeRunFolder.ts";
 import { rewrittenSources } from "./rewrittenSources.ts";
@@ -41,7 +41,10 @@ export async function bundleTests(
   const located: Set<string> = new Set();
   const options: EsbuildOptions = {
     absWorkingDir: root,
-    entryPoints: files.map((file: string, index: number): { in: string; out: string } => ({ in: file, out: String(index) })),
+    entryPoints: files.map((
+      file: string,
+      index: number,
+    ): { in: string; out: string } => ({ in: file, out: String(index) })),
     outdir,
     outExtension: { ".js": ".mjs" },
     chunkNames: "chunk-[hash]",
@@ -68,7 +71,9 @@ export async function bundleTests(
     try {
       await build({ ...options, plugins });
     } catch (error) {
-      if (!recordBrokenSources((error as { errors?: EsbuildMessage[] }).errors ?? [], root, broken))
+      if (
+        !recordBrokenSources((error as { errors?: EsbuildMessage[] }).errors ?? [], root, broken)
+      )
         throw error;
       continue;
     }

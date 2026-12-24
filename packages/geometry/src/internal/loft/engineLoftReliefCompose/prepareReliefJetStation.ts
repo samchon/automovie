@@ -1,8 +1,14 @@
-import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
 import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import { applyReliefBearingDisplacement1 } from "./applyReliefBearingDisplacement1";
 import { applyReliefDirectionDisplacement1 } from "./applyReliefDirectionDisplacement1";
@@ -10,8 +16,6 @@ import { composeReliefBearing1 } from "./composeReliefBearing1";
 import { evalPreparedReliefNet } from "./evalPreparedReliefNet";
 import { fillReliefStationBasis } from "./fillReliefStationBasis";
 import { prepareReliefStationEntries } from "./prepareReliefStationEntries";
-import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
-import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 const bearing = AutoMovieGeometryLoftReliefOperations.bearing;
@@ -64,7 +68,10 @@ export function prepareReliefJetStation(
       if ("relief" in entry) {
         preparedEntry = entry;
         relief = entry.relief;
-        const offset: number = positiveModulo(t - entry.phaseStart, 2 * Math.PI);
+        const offset: number = positiveModulo(
+          t - entry.phaseStart,
+          2 * Math.PI,
+        );
         if (offset >= entry.span) continue;
         fillReliefStationBasis(entry);
         const [iv, wv, dv, ev] = second(

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieMesh,
   IAutoMoviePlantingBranch,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { plantingLeaf } from "../planting-mesh/plantingLeaf";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
@@ -31,7 +31,12 @@ export function plantingCanopyBounds(
   const min: IAutoMovieVector3 = { x: Infinity, y: Infinity, z: Infinity };
   const max: IAutoMovieVector3 = { x: -Infinity, y: -Infinity, z: -Infinity };
   /** Enclose a point with its support along each axis. */
-  function enclose(x: number, y: number, z: number, support: IAutoMovieVector3): void {
+  function enclose(
+    x: number,
+    y: number,
+    z: number,
+    support: IAutoMovieVector3,
+  ): void {
     min.x = Math.min(min.x, x - support.x);
     min.y = Math.min(min.y, y - support.y);
     min.z = Math.min(min.z, z - support.z);
@@ -53,7 +58,8 @@ export function plantingCanopyBounds(
       y: radius * Math.sqrt(Math.max(0, 1 - uy * uy)),
       z: radius * Math.sqrt(Math.max(0, 1 - uz * uz)),
     };
-    for (const { x, y, z } of [branch.start, branch.end]) enclose(x, y, z, support);
+    for (const { x, y, z } of [branch.start, branch.end])
+      enclose(x, y, z, support);
   }
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const leaf of leaves)

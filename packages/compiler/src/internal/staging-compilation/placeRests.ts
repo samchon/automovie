@@ -25,16 +25,26 @@ import { settleTurns } from "./settleTurns";
  *
  * @param movement The movement as far as it is known, with the first ways of this step.
  */
-export function placeRests(read: ITimed, movement: IMovement, step: number): IAutoMovieStagingResult<ITimed> {
+export function placeRests(
+  read: ITimed,
+  movement: IMovement,
+  step: number,
+): IAutoMovieStagingResult<ITimed> {
   const { passes, schedule, steps } = read;
-  const isIn = ({ frames, from }: IAutoMovieResolvedStatement, { stretches }: ITimed["steps"][number]): boolean => {
+  const isIn = (
+    { frames, from }: IAutoMovieResolvedStatement,
+    { stretches }: ITimed["steps"][number],
+  ): boolean => {
     const bodies: readonly number[] = frames.slice(0, 2).flatMap(bodiesOfFrame);
     const begin: number = schedule.seconds[from]!;
     return stretches.some(
       (one) => bodies.includes(one.body) && schedule.seconds[one.from]! <= begin && begin <= schedule.seconds[one.to]!,
     );
   };
-  const isNow = (resolved: IAutoMovieResolvedStatement): boolean => isIn(resolved, steps[step]!);
+  const isNow = (resolved: IAutoMovieResolvedStatement): boolean => isIn(
+    resolved,
+    steps[step]!,
+  );
   const turned: IAutoMovieStagingResult<ITimed> = settleTurns(
     read,
     movement.pieces,
@@ -48,12 +58,20 @@ export function placeRests(read: ITimed, movement: IMovement, step: number): IAu
   const { staging } = timed;
   const resting: ReadonlySet<number> = new Set(
     staging.statements.flatMap((resolved, number) =>
-      Object.values(holdOfStatement(resolved)).some((direction) => direction?.type === "rested") && isNow(resolved) ? [number] : [],
+      Object.values(holdOfStatement(resolved)).some((direction) => direction?.type === "rested") && isNow(resolved)
+        ? [number]
+        : [],
     ),
   );
   if (resting.size === 0) return { success: true, value: timed };
-  const places = passes.placeContacts(`${staging.staging.id}/${step}`, { staging, schedule, pieces: movement.pieces });
-  findingsOf(locateFindings(staging, staging.statements, places)).forEach((finding) => passes.tell(finding));
+  const places = passes.placeContacts(`${staging.staging.id}/${step}`, {
+    staging,
+    schedule,
+    pieces: movement.pieces,
+  });
+  findingsOf(locateFindings(staging, staging.statements, places)).forEach(
+    (finding) => passes.tell(finding),
+  );
   return {
     success: true,
     value: {
@@ -61,14 +79,20 @@ export function placeRests(read: ITimed, movement: IMovement, step: number): IAu
       staging: {
         ...staging,
         statements: staging.statements.map((resolved, number) => {
-          const place: AutoMovieKinematicsContactPlacing.IPlace | undefined = places.value.find((one) => one.statement === number);
-          return place === undefined || !resting.has(number) ? resolved : holdRest(resolved, place.values);
+          const place: AutoMovieKinematicsContactPlacing.IPlace | undefined = places.value.find(
+            (one) => one.statement === number,
+          );
+          return place === undefined || !resting.has(number)
+            ? resolved
+            : holdRest(resolved, place.values);
         }),
       },
     },
   };
 }
 
-function holdOfStatement({ statement }: IAutoMovieResolvedStatement): AutoMovieResolvedNumbers<IAutoMovieDirections> {
+function holdOfStatement(
+  { statement }: IAutoMovieResolvedStatement,
+): AutoMovieResolvedNumbers<IAutoMovieDirections> {
   return statement.type === "relation" ? (statement.hold ?? {}) : {};
 }

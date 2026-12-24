@@ -6,8 +6,6 @@ import { withReference } from "../authored-measures/withReference";
 import { PILLOW_REFERENCE } from "./PILLOW_REFERENCE";
 import { PILLOW_UNITS } from "./PILLOW_UNITS";
 
-type Dimension = AutoMovieArchetypePillow.Dimension;
-
 /** The dimensions of a pillow, each its kind's where the author states none. */
 export function drawPillow(
   params: AutoMovieArchetypePillow.IParams,
@@ -48,3 +46,5 @@ export function drawPillow(
     PILLOW_REFERENCE[kind],
   );
 }
+
+type Dimension = AutoMovieArchetypePillow.Dimension;

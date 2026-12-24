@@ -275,7 +275,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
 
   /** The peeler's parameters. */
   export interface IPeelerParams
-    extends IShared,
+    extends
+      IShared,
       Record<PeelerDimension, number>,
       Partial<Record<PeelerOpenDimension, number>> {
     /** Selects the peeler. */
@@ -284,7 +285,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
 
   /** The grater's parameters. */
   export interface IGraterParams
-    extends IShared,
+    extends
+      IShared,
       Record<GraterDimension, number>,
       Partial<Record<GraterOpenDimension, number>> {
     /** Selects the grater. */
@@ -305,7 +307,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
 
   /** The rolling pin's parameters. */
   export interface IRollingPinParams
-    extends IShared,
+    extends
+      IShared,
       Record<RollingPinDimension, number>,
       Partial<Record<RollingPinOpenDimension, number>> {
     /** Selects the rolling pin. */
@@ -314,7 +317,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
 
   /** The spatula's parameters. */
   export interface ISpatulaParams
-    extends IShared,
+    extends
+      IShared,
       Record<SpatulaDimension, number>,
       Partial<Record<SpatulaOpenDimension, number>> {
     /** Selects the spatula. */
@@ -329,8 +333,7 @@ export namespace AutoMovieArchetypeKitchenUtensil {
 
   /** The whisk's parameters. */
   export interface IWhiskParams
-    extends IShared,
-      Record<WhiskDimension, number> {
+    extends IShared, Record<WhiskDimension, number> {
     /** Selects the whisk. */
     kind: "whisk";
     /**
@@ -343,7 +346,8 @@ export namespace AutoMovieArchetypeKitchenUtensil {
 
   /** The tongs' parameters. */
   export interface ITongsParams
-    extends IShared,
+    extends
+      IShared,
       Record<TongsDimension, number>,
       Partial<Record<TongsOpenDimension, number>> {
     /** Selects the tongs. */

@@ -6,4 +6,7 @@ import { hanging } from "./shapes/hanging";
 type Shape = IAutoMovieMotionHumanPose.IBodyShape;
 
 /** Standing with straight arms at the sides. */
-export const STANDING_SHAPE: Shape = { pitch: 0, joints: { ...bothKnees(0), ...hanging(0) } };
+export const STANDING_SHAPE: Shape = {
+  pitch: 0,
+  joints: { ...bothKnees(0), ...hanging(0) },
+};

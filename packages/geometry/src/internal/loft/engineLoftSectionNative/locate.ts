@@ -1,7 +1,11 @@
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { AutoMovieGeometryViewConic } from "../../../geometry/curve/AutoMovieGeometryViewConic";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

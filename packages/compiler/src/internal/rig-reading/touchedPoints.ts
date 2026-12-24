@@ -16,19 +16,35 @@ export function touchedPoints(
 ): Uint32Array {
   const held: Set<number> = new Set();
   for (let first: number = 0; first < triangles.length; first += 3) {
-    const corners: readonly number[] = [triangles[first]!, triangles[first + 1]!, triangles[first + 2]!];
-    if (meet(corners.map((corner) => points[corner]!), shape)) for (const corner of corners) held.add(corner);
+    const corners: readonly number[] = [
+      triangles[first]!,
+      triangles[first + 1]!,
+      triangles[first + 2]!,
+    ];
+    if (meet(corners.map((corner) => points[corner]!), shape))
+      for (
+      const corner of
+      corners
+    )
+      held.add(corner);
   }
   if (held.size === 0)
     for (const corner of shape) {
-      const far: readonly number[] = points.map(({ x, z }) => (x - corner.x) ** 2 + (z - corner.z) ** 2);
-      held.add(far.reduce((best, one, index) => one < far[best]! ? index : best, 0));
+      const far: readonly number[] = points.map(
+        ({ x, z }) => (x - corner.x) ** 2 + (z - corner.z) ** 2,
+      );
+      held.add(
+        far.reduce((best, one, index) => one < far[best]! ? index : best, 0),
+      );
     }
   return Uint32Array.from([...held].sort((a, b) => a - b));
 }
 
 /** Two convex shapes in a plane meet unless a side of one of them has the other beyond it. */
-function meet(one: readonly IAutoMovieVector3[], other: readonly IAutoMovieVector3[]): boolean {
+function meet(
+  one: readonly IAutoMovieVector3[],
+  other: readonly IAutoMovieVector3[],
+): boolean {
   return ![one, other].some((shape) => shape.some((a, index) => {
     const b: IAutoMovieVector3 = shape[(index + 1) % shape.length]!;
     const across = ({ x, z }: IAutoMovieVector3): number => (b.z - a.z) * x - (b.x - a.x) * z;

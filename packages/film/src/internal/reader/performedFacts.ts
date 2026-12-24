@@ -1,12 +1,17 @@
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
-import type { IAutoMovieFilmView, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { locateFrame } from "../camera/locateFrame";
 import type { IFactReader } from "./IFactReader";
 import { eventSubject } from "./eventSubject";
 
 /** Measure facts in a sample of a performance. */
-export function performedFacts(view: Pick<IAutoMovieFilmView, "performance" | "environment">): IFactReader {
+export function performedFacts(
+  view: Pick<IAutoMovieFilmView, "performance" | "environment">,
+): IFactReader {
   // @todo The performance reader gives no value of a channel by its address and
   // no shortest distance between two shapes. Once it gives both, `angle` reads
   // any channel, and a distance may name two shapes in place of two points.
@@ -21,7 +26,8 @@ export function performedFacts(view: Pick<IAutoMovieFilmView, "performance" | "e
     },
     angle(joint): number | string {
       const performer = eventSubject(view, joint.actor)?.performer;
-      if (!performer) return `"${joint.actor}" is absent from the performance or names several performers.`;
+      if (!performer)
+        return `"${joint.actor}" is absent from the performance or names several performers.`;
       if (!performer.motion) return `"${joint.actor}" has no articulated pose.`;
       const posed = performer.motion.pose.joints.find((item): boolean => item.bone === joint.bone);
       if (!posed && !performer.frames.some((frame): boolean =>

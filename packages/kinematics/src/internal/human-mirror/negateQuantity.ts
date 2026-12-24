@@ -16,7 +16,10 @@ export function negateQuantity(value: unknown): unknown {
     next.elite = negateQuantity(value.elite);
     return next;
   }
-  for (const [low, high] of [["min", "max"], ["from", "to"], ["minimum", "maximum"]] as const)
+  for (
+    const [low, high] of
+    [["min", "max"], ["from", "to"], ["minimum", "maximum"]] as const
+  )
     if (typeof value[low] === "number" && typeof value[high] === "number") {
       // `between` is drawn from its first end, so its ends keep their order.
       const drawn: boolean = value.type === "between";
@@ -47,7 +50,10 @@ export function negateQuantity(value: unknown): unknown {
   for (const key of ["shares", "radii"]) {
     const record: unknown = value[key];
     if (isRecord(record))
-      next[key] = Object.fromEntries(Object.entries(record).map(([name, share]) => [name, negateQuantity(share)]));
+      next[key] =
+        Object.fromEntries(Object.entries(record).map((
+        [name, share],
+      ) => [name, negateQuantity(share)]));
   }
   return next;
 }

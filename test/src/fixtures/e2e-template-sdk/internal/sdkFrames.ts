@@ -31,7 +31,10 @@ export const sdkFrames = {
   }),
 
   /** Where a frame was at a moment. */
-  stood: (frame: IAutoMovieFrameReference, at: IAutoMovieInstantReference): IAutoMovieFrameReference =>
+  stood: (
+    frame: IAutoMovieFrameReference,
+    at: IAutoMovieInstantReference,
+  ): IAutoMovieFrameReference =>
     ({ type: "held", frame, at }),
 
   /** A moment of an act, such as `walks/end`, and seconds after it. */

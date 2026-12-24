@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGravity, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { resolveCenterOfMassFrequency } from "./resolveCenterOfMassFrequency";

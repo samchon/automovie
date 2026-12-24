@@ -19,7 +19,8 @@ export function describeRecoverySceneRegistration(
     },
   );
   // The run was ended from outside, so nothing speaks against the other views.
-  const ended: boolean = result.stopReason === "cancelled" || result.stopReason === "budget-exhausted";
+  const ended: boolean = result.stopReason === "cancelled" ||
+    result.stopReason === "budget-exhausted";
   return result.poses.map(
     (
       pose: (typeof result.poses)[number],

@@ -3,7 +3,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieDeliveryCropNdc } from "./IAutoMovieDeliveryCropNdc";
-
 import { resolveDeliveryCrop } from "./resolveDeliveryCrop";
 
 export function deliveryCropNdc(

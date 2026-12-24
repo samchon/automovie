@@ -1,6 +1,6 @@
+import type { IAutoMoviePlanarRegion } from "../geometry/primitive/IAutoMoviePlanarRegion";
 import type { IAutoMovieQuaternion } from "../geometry/primitive/IAutoMovieQuaternion";
 import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMoviePlanarRegion } from "../geometry/primitive/IAutoMoviePlanarRegion";
 
 /**
  * The wall of one boundary face and the openings cut through it, each of any

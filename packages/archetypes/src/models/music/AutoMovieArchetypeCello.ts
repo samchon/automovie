@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createCelloArchetype } from "../../internal/cello/createCelloArchetype";
 import { CELLO_BOW_BUILD } from "../../internal/cello/CELLO_BOW_BUILD";
 import { CELLO_BUILD } from "../../internal/cello/CELLO_BUILD";
 import { CELLO_UNITS } from "../../internal/cello/CELLO_UNITS";
+import { createCelloArchetype } from "../../internal/cello/createCelloArchetype";
 
 /** Declares the seated cello and its bow. */
 export namespace AutoMovieArchetypeCello {

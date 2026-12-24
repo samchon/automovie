@@ -1,36 +1,19 @@
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
-import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
+import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
 import type { ISolidMeshProbeIndex } from "./ISolidMeshProbeIndex";
 import { witnessSolidChartTriangle } from "./witnessSolidChartTriangle";
-import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 const searchSorted = AutoMovieGeometrySortedSearchOperations.searchSorted;
 const orientSolidChart =
   AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
-
-/** Scalar point-to-segment distance matching `probeSolidMeshDistance` bitwise. */
-function segmentDistance(
-  px: number,
-  py: number,
-  ax: number,
-  ay: number,
-  bx: number,
-  by: number,
-): number {
-  const dx: number = bx - ax;
-  const dy: number = by - ay;
-  const length: number = Math.hypot(dx, dy);
-  const x: number = px - ax;
-  const y: number = py - ay;
-  if (length === 0) return Math.hypot(x, y);
-  const u: number = dx / length;
-  const v: number = dy / length;
-  const at: number = Math.max(0, Math.min(length, x * u + y * v));
-  return Math.hypot(x - at * u, y - at * v);
-}
 
 /*
  * A witnessed probe on the left of one boundary edge, null when that edge
@@ -176,4 +159,25 @@ export function probeSolidMeshCorridor(
     clearance /= 2;
   }
   return { success: true, value: null };
+}
+
+/** Scalar point-to-segment distance matching `probeSolidMeshDistance` bitwise. */
+function segmentDistance(
+  px: number,
+  py: number,
+  ax: number,
+  ay: number,
+  bx: number,
+  by: number,
+): number {
+  const dx: number = bx - ax;
+  const dy: number = by - ay;
+  const length: number = Math.hypot(dx, dy);
+  const x: number = px - ax;
+  const y: number = py - ay;
+  if (length === 0) return Math.hypot(x, y);
+  const u: number = dx / length;
+  const v: number = dy / length;
+  const at: number = Math.max(0, Math.min(length, x * u + y * v));
+  return Math.hypot(x - at * u, y - at * v);
 }

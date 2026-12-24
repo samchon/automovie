@@ -8,10 +8,8 @@ export function admitBodies<Link extends string>(
   const parts: Set<string> = new Set();
   for (const body of bodies) {
     const { link } = body;
-    if (!links.has(link))
-      throw new RangeError(`A body names no link ${link}`);
-    if (owners.has(link))
-      throw new RangeError(`Link ${link} has two bodies`);
+    if (!links.has(link)) throw new RangeError(`A body names no link ${link}`);
+    if (owners.has(link)) throw new RangeError(`Link ${link} has two bodies`);
     if (body.body === null) {
       if (body.inertia !== undefined || body.principal !== undefined)
         throw new RangeError(`Driven link ${link} has no independent inertia`);

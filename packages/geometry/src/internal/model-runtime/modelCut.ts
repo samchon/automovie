@@ -1,7 +1,13 @@
 import type {
-  IAutoMovieCompilerFinding, IAutoMovieCompilerModel, IAutoMovieCompilerQueryContext,
-  IAutoMovieCompilerRequest, IAutoMovieGarmentCut, IAutoMovieGarmentDeclaration,
-  IAutoMovieGarmentSection, IAutoMovieModelReader, IAutoMovieResult,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerModel,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRequest,
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSection,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { beside } from "../family/beside";
@@ -15,7 +21,9 @@ export function modelCut(
   IAutoMovieGarmentCut, IAutoMovieCompilerFinding<IAutoMovieModelReader.Finding | "stale">, IAutoMovieGarmentCut | null
 > {
   type Garment = IAutoMovieCompilerQueryContext.IData<IAutoMovieGarmentDeclaration>;
-  const site: IAutoMovieCompilerRequest.ISite = "target" in source ? { selection: source } : { local: source };
+  const site: IAutoMovieCompilerRequest.ISite = "target" in source
+    ? { selection: source }
+    : { local: source };
   const garment = request.run<Garment, "reference">(site, (context) => {
     const member = context.member("garment", source.id, "target" in source ? source.scope : undefined);
     if (!member) return { success: false, value: null, errors: [familyFinding("model.cut", "reference",
@@ -37,14 +45,22 @@ export function modelCut(
   if (demand.dressing) {
     for (const figure of garment.value.figures ?? []) collect(figure.value);
     for (const name of names) {
-      const section = request.model.product(demand.dressing, { type: "section", name });
+      const section = request.model.product(demand.dressing, {
+        type: "section",
+        name,
+      });
       if (!section.success) errors.push(...section.errors);
-      if (section.value === null) return { success: false, value: null, errors };
+      if (section.value === null)
+        return { success: false, value: null, errors };
       sections.set(name, section.value);
     }
   }
-  const answer = request.run(site, (context) => cut(context, garment.value, Object.fromEntries(sections)));
-  return errors.length ? beside({ success: false, value: null, errors }, answer) : answer;
+  const answer = request.run(site, (context) =>
+    cut(context, garment.value, Object.fromEntries(sections)),
+  );
+  return errors.length
+    ? beside({ success: false, value: null, errors }, answer)
+    : answer;
 
   function collect(formula: IAutoMovieGarmentDeclaration.Formula): void {
     if (typeof formula !== "object") return;

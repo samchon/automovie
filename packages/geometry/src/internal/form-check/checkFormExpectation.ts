@@ -1,4 +1,3 @@
-import { buildConvexHull } from "../mesh-building/buildConvexHull";
 import type {
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { buildConvexHull } from "../mesh-building/buildConvexHull";
 import { MUTANTS } from "./MUTANTS";
 import { SHAPE_FIELDS } from "./SHAPE_FIELDS";
 import { boxOf } from "./boxOf";

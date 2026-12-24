@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import * as implementation from "../../internal/curve/engineViewCurves";
 import type { IAutoMovieViewCurves } from "../loft/IAutoMovieViewCurves";

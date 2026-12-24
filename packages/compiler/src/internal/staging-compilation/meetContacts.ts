@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedStatement, IAutoMovieStagingReportRound, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingReportRound,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IMovement } from "./IMovement";
@@ -35,7 +39,9 @@ export function meetContacts(
   const { staging, reads, schedule, steps } = timed;
   const { seconds } = schedule;
   const { time: tolerance } = staging.staging.tolerance;
-  const inStep: ReadonlySet<number> = new Set(steps[step]!.stretches.map(({ body }) => body));
+  const inStep: ReadonlySet<number> = new Set(
+    steps[step]!.stretches.map(({ body }) => body),
+  );
   const found: readonly IAskedDuration[] = listFound(state);
   const counts: Map<string, number> = new Map(state.counts);
   const asked: IAskedDuration[] = [];
@@ -46,14 +52,23 @@ export function meetContacts(
     const [a, b] = sidesOf(staging, resolved);
     if (a === undefined || b === undefined) continue;
     const framed: ReturnType<typeof meetTarget> =
-      bodyOfBoth(a, b) === null ? meetTarget(timed, movement, step, contact, found) : { success: true, value: null };
-    const answer: typeof framed = framed.success && framed.value === null ? meetGap(timed, movement, step, contact, found) : framed;
-    if (!answer.success) answer.errors.forEach((finding) => timed.passes.tell(finding));
+      bodyOfBoth(a, b) === null
+        ? meetTarget(timed, movement, step, contact, found)
+        : { success: true, value: null };
+    const answer: typeof framed = framed.success && framed.value === null
+      ? meetGap(timed, movement, step, contact, found)
+      : framed;
+    if (!answer.success)
+      answer.errors.forEach((finding) => timed.passes.tell(finding));
     if (answer.value === null) continue;
     const { from, to, least } = answer.value.bound;
     const missing: number = least - (seconds[to]! - seconds[from]!);
     if (missing <= tolerance) continue;
-    const goers: readonly number[] = [...new Set(reads.statements[statement]!.may.map(({ body }) => body))].filter((body) => inStep.has(body));
+    const goers: readonly number[] = [...new Set(reads.statements[statement]!.may.map((
+      { body },
+    ) => body))].filter(
+      (body) => inStep.has(body),
+    );
     const key: string = `meeting/${statement}`;
     const done: number = counts.get(key) ?? 0;
     if (done < Math.min(2, goers.length)) {
@@ -71,9 +86,20 @@ export function meetContacts(
   }
   if (asked.length === 0) return { next: null, rounds };
 
-  const next: IPassState = { ...state, counts, durations: [...state.durations, ...markFound(state, asked)] };
+  const next: IPassState = {
+    ...state,
+    counts,
+    durations: [...state.durations, ...markFound(state, asked)],
+  };
   const times: IAutoMovieStagingResult<ITimed> = solve(next);
   // A stated second that forbids the meeting is kept, and the check tells by how much it is missed.
-  if (!times.success || isSameSeconds(seconds, times.value.schedule.seconds, tolerance)) return { next: null, rounds };
-  return { next: { type: "again", timed: times.value, state: next }, rounds: [] };
+  if (
+    !times.success ||
+    isSameSeconds(seconds, times.value.schedule.seconds, tolerance)
+  )
+    return { next: null, rounds };
+  return {
+    next: { type: "again", timed: times.value, state: next },
+    rounds: [],
+  };
 }

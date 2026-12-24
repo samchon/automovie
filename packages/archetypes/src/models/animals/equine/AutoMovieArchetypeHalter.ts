@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { EQUINE_HALTER_BUILD } from "../../../internal/equine-equipment/EQUINE_HALTER_BUILD";
 import { declareHalter } from "../../../internal/equine-equipment/declareHalter";
 

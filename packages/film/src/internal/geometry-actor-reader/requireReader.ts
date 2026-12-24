@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Preserve a refused reader's diagnostic until a selector asks for its sample. */
 export function requireReader<T>(

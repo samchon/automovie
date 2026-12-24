@@ -14,8 +14,6 @@ import { PLAYING_CARD } from "./PLAYING_CARD";
 import { PLAYING_CARD_SUITS } from "./PLAYING_CARD_SUITS";
 import { declareTabletopSites } from "./declareTabletopSites";
 
-type Dimension = AutoMovieArchetypePlayingCard.Dimension;
-
 /**
  * One face-down paper card lying flat with its long edge along `Z`: its printed
  * back up, an ace on its underside.
@@ -108,3 +106,5 @@ export function createPlayingCardArchetype(
     physics: { mass: quantity("mass"), material: "paper" },
   };
 }
+
+type Dimension = AutoMovieArchetypePlayingCard.Dimension;

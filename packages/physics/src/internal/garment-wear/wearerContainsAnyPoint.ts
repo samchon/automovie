@@ -10,11 +10,6 @@ const orient2d = AutoMovieGeometryBinary64Operations.orient2d;
 const orient3d = AutoMovieGeometryBinary64Operations.orient3d;
 
 const onTriangle = AutoMovieGeometryMeshInspectionOperations.onTriangle;
-/** Above this triangle count, use the exact closed-mesh spatial ray-winding path. */
-const LARGE_MESH_TRIANGLES: number = 4096;
-/** 2D YZ grid resolution per axis for binning triangles overlapping candidate points. */
-const GRID_DIM: number = 128;
-
 /**
  * Return true if any XYZ point in `placed` lies strictly inside `wearer`
  * (matching `createMeshWindingQuery(wearer)(point).inside`).
@@ -250,7 +245,20 @@ export function wearerContainsAnyPoint(
         ) {
           continue;
         }
-        const side3d: number = orient3d(ax, ay, az, bx, by, bz, cx, cy, cz, px, py, pz);
+        const side3d: number = orient3d(
+          ax,
+          ay,
+          az,
+          bx,
+          by,
+          bz,
+          cx,
+          cy,
+          cz,
+          px,
+          py,
+          pz,
+        );
         if (side3d > 0) {
           ++winding;
         } else if (side3d === 0) {
@@ -266,7 +274,20 @@ export function wearerContainsAnyPoint(
         ) {
           continue;
         }
-        const side3d: number = orient3d(ax, ay, az, bx, by, bz, cx, cy, cz, px, py, pz);
+        const side3d: number = orient3d(
+          ax,
+          ay,
+          az,
+          bx,
+          by,
+          bz,
+          cx,
+          cy,
+          cz,
+          px,
+          py,
+          pz,
+        );
         if (side3d < 0) {
           --winding;
         } else if (side3d === 0) {
@@ -280,6 +301,11 @@ export function wearerContainsAnyPoint(
   }
   return false;
 }
+/** Above this triangle count, use the exact closed-mesh spatial ray-winding path. */
+const LARGE_MESH_TRIANGLES: number = 4096;
+
+/** 2D YZ grid resolution per axis for binning triangles overlapping candidate points. */
+const GRID_DIM: number = 128;
 
 function clampCell(index: number): number {
   return index < 0 ? 0 : index >= GRID_DIM ? GRID_DIM - 1 : index;
@@ -322,12 +348,28 @@ function isClosedOrientedMesh(
     const a: number = indices[t3]!;
     const b: number = indices[t3 + 1]!;
     const c: number = indices[t3 + 2]!;
-    if (a < 0 || a >= vertCount || b < 0 || b >= vertCount || c < 0 || c >= vertCount) {
+    if (
+      a < 0 ||
+      a >= vertCount ||
+      b < 0 ||
+      b >= vertCount ||
+      c < 0 ||
+      c >= vertCount
+    ) {
       return false;
     }
-    if (a !== b) { ++counts[a < b ? a : b]!; ++edgeTotal; }
-    if (b !== c) { ++counts[b < c ? b : c]!; ++edgeTotal; }
-    if (c !== a) { ++counts[c < a ? c : a]!; ++edgeTotal; }
+    if (a !== b) {
+      ++counts[a < b ? a : b]!;
+      ++edgeTotal;
+    }
+    if (b !== c) {
+      ++counts[b < c ? b : c]!;
+      ++edgeTotal;
+    }
+    if (c !== a) {
+      ++counts[c < a ? c : a]!;
+      ++edgeTotal;
+    }
   }
   const offsets: Int32Array = new Int32Array(vertCount + 1);
   for (let v: number = 0; v < vertCount; ++v) {
@@ -404,7 +446,8 @@ function fallbackContainsAnyPoint(
     skin: null,
   });
   for (let i: number = 0; i < placed.length; i += 3) {
-    if (winding([placed[i]!, placed[i + 1]!, placed[i + 2]!]).inside) return true;
+    if (winding([placed[i]!, placed[i + 1]!, placed[i + 2]!]).inside)
+      return true;
   }
   return false;
 }

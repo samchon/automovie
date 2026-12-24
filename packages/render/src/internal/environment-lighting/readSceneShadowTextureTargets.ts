@@ -9,9 +9,9 @@ import type { ILightKind } from "../light-kinds/ILightKind";
 import { LIGHT_KINDS } from "../light-kinds/LIGHT_KINDS";
 import { readSceneRenderTarget } from "../material-textures/readSceneRenderTarget";
 import type { IShadowTextureTargetRecord } from "./IShadowTextureTargetRecord";
+import { SHADOW_TYPES } from "./SHADOW_TYPES";
 import { matchesShadowTextureProfile } from "./matchesShadowTextureProfile";
 import { planShadowTextureTarget } from "./planShadowTextureTarget";
-import { SHADOW_TYPES } from "./SHADOW_TYPES";
 import { readShadowLightSource } from "./readShadowLightSource";
 
 /**
@@ -70,7 +70,8 @@ export function readSceneShadowTextureTargets(
       rows.push(actual);
       retained.set(role, actual);
     }
-    if (!enabled || !source.castShadow || !kind.filters.includes(type)) continue;
+    if (!enabled || !source.castShadow || !kind.filters.includes(type))
+      continue;
     for (const role of type === "vsm"
       ? (["map", "blur"] as const)
       : (["map"] as const)) {
@@ -93,7 +94,9 @@ export function readSceneShadowTextureTargets(
 }
 
 /** The filter behind a renderer's shadow map type; three.js reads an old one as PCF. */
-function readShadowFilter(type: THREE.ShadowMapType): IAutoMovieSceneShadows["type"] {
+function readShadowFilter(
+  type: THREE.ShadowMapType,
+): IAutoMovieSceneShadows["type"] {
   return (
     (Object.keys(SHADOW_TYPES) as IAutoMovieSceneShadows["type"][]).find(
       (filter: IAutoMovieSceneShadows["type"]): boolean =>

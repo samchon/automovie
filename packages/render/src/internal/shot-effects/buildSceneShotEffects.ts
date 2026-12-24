@@ -47,13 +47,22 @@ export function buildSceneShotEffects(
       for (const feature of declared.waterFeatures ?? []) {
         compiler ??= new AutoMovieCompiler();
         const drawn: IMountedWaterFeature | null =
-          mountWaterFeature(compiler.motion.physics, shot, feature, declared, group, retirements);
+          mountWaterFeature(
+            compiler.motion.physics,
+            shot,
+            feature,
+            declared,
+            group,
+            retirements,
+          );
         if (drawn !== null) water.push(drawn);
       }
       mounted.set(shot, { effects, water });
     }
   } catch (error) {
-    restoreRenderModeState([...retirements, (): void => compiler?.close()], { error });
+    restoreRenderModeState([...retirements, (): void => compiler?.close()], {
+      error,
+    });
   }
   scene.add(group);
   const eye: THREE.Vector3 = new THREE.Vector3();

@@ -30,7 +30,10 @@ export function validateSparseAccessor(
     sparse.indices,
     `${path}.indices`,
   );
-  const values: Record<string, unknown> = object(sparse.values, `${path}.values`);
+  const values: Record<string, unknown> = object(
+    sparse.values,
+    `${path}.values`,
+  );
   integerIndex(
     indices.bufferView,
     bufferViews.length,

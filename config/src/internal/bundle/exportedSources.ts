@@ -8,11 +8,19 @@ import type { IWorkspaceManifest } from "./IWorkspaceManifest";
  *
  * @param manifest The package's manifest.
  */
-export function exportedSources(manifest: IWorkspaceManifest): Map<string, string> {
+export function exportedSources(
+  manifest: IWorkspaceManifest,
+): Map<string, string> {
   const sources: Map<string, string> = new Map();
-  for (const [at, target] of Object.entries(manifest.exports ?? { ".": manifest.main ?? "" })) {
-    const source: string | undefined = typeof target === "string" ? target : target.default;
-    if (source !== undefined && /\.[cm]?tsx?$/u.test(source)) sources.set(at, source);
+  for (
+    const [at, target] of
+    Object.entries(manifest.exports ?? { ".": manifest.main ?? "" })
+  ) {
+    const source: string | undefined = typeof target === "string"
+      ? target
+      : target.default;
+    if (source !== undefined && /\.[cm]?tsx?$/u.test(source))
+      sources.set(at, source);
   }
   return sources;
 }

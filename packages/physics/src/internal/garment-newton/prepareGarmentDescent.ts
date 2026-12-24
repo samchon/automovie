@@ -8,17 +8,6 @@ import { prepareGarmentRelaxation } from "./prepareGarmentRelaxation";
 import { prepareGarmentSystem } from "./prepareGarmentSystem";
 import { stiffenGarmentBarrier } from "./stiffenGarmentBarrier";
 
-/** Root mean square Newton speed in m/s that ends a step, the driver's `PNTol`. */
-const TOLERANCE: number = 1e-3;
-/** Newton steps before the way taken counts, libuipc's `newton/semi_implicit/K_min`. */
-const LEAST: number = 6;
-/** Share of the way that a relaxing step may leave, its `newton/semi_implicit/beta_tol`. */
-const UNTAKEN: number = 1e-3;
-/** Maximum L-BFGS secant pairs retained between exact LDL^T factorizations. */
-const LBFGS_HISTORY: number = 5;
-/** Maximum consecutive lagged-factor L-BFGS steps before refreshing exact LDL^T. */
-const MAX_FACTOR_REUSE: number = 3;
-
 /**
  * Minimize the energy of one implicit Euler step after another.
  *
@@ -66,7 +55,9 @@ export function prepareGarmentDescent(props: {
    * The pairs in contact range now and the barrier's stiffness against the given
    * terms, for a lagged friction.
    */
-  contact: (terms: readonly IGarmentTerm[]) => { pairs: readonly IGarmentPair[]; stiffness: number };
+  contact: (
+    terms: readonly IGarmentTerm[],
+  ) => { pairs: readonly IGarmentPair[]; stiffness: number };
   /** Find the pairs again after the caller moved something. */
   refresh: () => void;
   /**
@@ -114,9 +105,23 @@ export function prepareGarmentDescent(props: {
   const barrier = prepareGarmentBarrier(activation);
   const system = prepareGarmentSystem(still);
   const { clear, add, solve, reuseSolve } = system;
-  const increment = prepareGarmentIncrement({ potential, cloth, masses, still, interval, add });
+  const increment = prepareGarmentIncrement({
+    potential,
+    cloth,
+    masses,
+    still,
+    interval,
+    add,
+  });
   const travel = prepareGarmentRelaxation({
-    increment, system, contacts, potential, masses, still, activation, interval,
+    increment,
+    system,
+    contacts,
+    potential,
+    masses,
+    still,
+    activation,
+    interval,
   });
   const { free } = increment;
   const before: Float64Array = new Float64Array(size);
@@ -124,8 +129,14 @@ export function prepareGarmentDescent(props: {
   const gradient: Float64Array = new Float64Array(size);
   const prevX: Float64Array = new Float64Array(size);
   const prevGrad: Float64Array = new Float64Array(size);
-  const lbfgsS: readonly Float64Array[] = Array.from({ length: LBFGS_HISTORY }, () => new Float64Array(size));
-  const lbfgsY: readonly Float64Array[] = Array.from({ length: LBFGS_HISTORY }, () => new Float64Array(size));
+  const lbfgsS: readonly Float64Array[] = Array.from(
+    { length: LBFGS_HISTORY },
+    () => new Float64Array(size),
+  );
+  const lbfgsY: readonly Float64Array[] = Array.from(
+    { length: LBFGS_HISTORY },
+    () => new Float64Array(size),
+  );
   const lbfgsRho: Float64Array = new Float64Array(LBFGS_HISTORY);
   const lbfgsAlpha: Float64Array = new Float64Array(LBFGS_HISTORY);
   const scaled: Float64Array = new Float64Array(9);
@@ -134,13 +145,22 @@ export function prepareGarmentDescent(props: {
   let linear: number | null = 0;
   const progress = { iterations: 0, speed: 0, share: 0 };
 
-  const addPushForce = (i: number, fx: number, fy: number, fz: number): void => {
+  const addPushForce = (
+    i: number,
+    fx: number,
+    fy: number,
+    fz: number,
+  ): void => {
     if (i >= count || still[i]) return;
     push[3 * i]! += fx;
     push[3 * i + 1]! += fy;
     push[3 * i + 2]! += fz;
   };
-  const addBarrierBlock = (row: number, column: number, values: Float64Array): void => {
+  const addBarrierBlock = (
+    row: number,
+    column: number,
+    values: Float64Array,
+  ): void => {
     if (row >= count || column >= count) return;
     const k: number = stiffness?.value ?? 0;
     for (let i: number = 0; i < 9; ++i) scaled[i] = k * values[i]!;
@@ -166,16 +186,19 @@ export function prepareGarmentDescent(props: {
     free,
     linear: (): number | null => linear,
     progress: () => ({ ...progress }),
-    contact: (terms) => ({ pairs, stiffness: slope(terms) ? stiffness?.value ?? 0 : 0 }),
+    contact: (terms) => ({ pairs, stiffness: slope(terms) ? (stiffness?.value ?? 0) : 0 }),
     refresh: (): void => {
       pairs = contacts.collect();
     },
-    descend: ({ terms, rest, gate, relaxing = false, travelling = false, limit = steps }): boolean | null => {
+    descend: (
+      { terms, rest, gate, relaxing = false, travelling = false, limit = steps },
+    ): boolean | null => {
       if (travelling) {
         // Within contact range of its goal the barrier sees the same pairs.
         const result = travel.solve(terms, (from, to) => {
           let sum: number = 0;
-          for (let i: number = 0; i < size; ++i) sum += (to[i]! - from[i]!) ** 2;
+          for (let i: number = 0; i < size; ++i)
+            sum += (to[i]! - from[i]!) ** 2;
           return sum <= (count - held.size) * activation * activation;
         }, limit);
         progress.iterations += result.iterations;
@@ -215,10 +238,11 @@ export function prepareGarmentDescent(props: {
       let lastFactorPairs: number = 0;
       let lbfgsCount: number = 0;
       let lbfgsHead: number = 0;
-      for (let iteration: number = 0; ; ++iteration) {
+      for (let iteration: number = 0;; ++iteration) {
         if (iteration === limit || !slope(terms)) return false;
         if (iteration === 0) energy = total() ?? NaN;
-        for (let i: number = 0; i < size; ++i) gradient[i]! += (stiffness?.value ?? 0) * push[i]!;
+        for (let i: number = 0; i < size; ++i)
+          gradient[i]! += (stiffness?.value ?? 0) * push[i]!;
         if (iteration === 0 && rest) {
           let peak: number = 0;
           for (let i: number = 0; i < count; ++i)
@@ -266,10 +290,12 @@ export function prepareGarmentDescent(props: {
             const sBuf: Float64Array = lbfgsS[idx]!;
             const yBuf: Float64Array = lbfgsY[idx]!;
             let sq: number = 0;
-            for (let i: number = 0; i < size; ++i) sq += sBuf[i]! * direction[i]!;
+            for (let i: number = 0; i < size; ++i)
+              sq += sBuf[i]! * direction[i]!;
             const ak: number = lbfgsRho[idx]! * sq;
             lbfgsAlpha[k] = ak;
-            for (let i: number = 0; i < size; ++i) direction[i]! -= ak * yBuf[i]!;
+            for (let i: number = 0; i < size; ++i)
+              direction[i]! -= ak * yBuf[i]!;
           }
           if (reuseSolve(direction)) {
             for (let k: number = lbfgsCount - 1; k >= 0; --k) {
@@ -277,9 +303,11 @@ export function prepareGarmentDescent(props: {
               const sBuf: Float64Array = lbfgsS[idx]!;
               const yBuf: Float64Array = lbfgsY[idx]!;
               let yq: number = 0;
-              for (let i: number = 0; i < size; ++i) yq += yBuf[i]! * direction[i]!;
+              for (let i: number = 0; i < size; ++i)
+                yq += yBuf[i]! * direction[i]!;
               const coeff: number = lbfgsAlpha[k]! - lbfgsRho[idx]! * yq;
-              for (let i: number = 0; i < size; ++i) direction[i]! += coeff * sBuf[i]!;
+              for (let i: number = 0; i < size; ++i)
+                direction[i]! += coeff * sBuf[i]!;
             }
             for (const i of held) direction.fill(0, 3 * i, 3 * i + 3);
             let gd: number = 0;
@@ -318,10 +346,12 @@ export function prepareGarmentDescent(props: {
 
         before.set(cloth);
         const move = (part: number): void => {
-          for (let i: number = 0; i < size; ++i) cloth[i] = before[i]! + part * direction[i]!;
+          for (let i: number = 0; i < size; ++i)
+            cloth[i] = before[i]! + part * direction[i]!;
         };
         let alpha: number = 1;
-        for (move(alpha); store() === null && alpha > 0; move(alpha)) alpha /= 2;
+        for (move(alpha); store() === null && alpha > 0; move(alpha))
+          alpha /= 2;
         cloth.set(before);
         alpha = contacts.advance(alpha);
         const feasible: number = alpha;
@@ -350,7 +380,8 @@ export function prepareGarmentDescent(props: {
             stiffness.value = Math.min(stiffness.limit, stiffness.value * 2);
             energy = total()!;
           }
-          if (stiffness.value < stiffness.limit) closing = barrier.trackClosing(pairs, positions);
+          if (stiffness.value < stiffness.limit)
+            closing = barrier.trackClosing(pairs, positions);
         }
 
         let sum: number = 0;
@@ -375,7 +406,8 @@ export function prepareGarmentDescent(props: {
           if (usedReuse) {
             // Reused factor stalled; refresh exact Newton before falling back to gradient.
             hasFactor = false;
-          } else if (!descending && speed < TOLERANCE) record.splice(0, 3, speed, speed, speed);
+          } else if (!descending && speed < TOLERANCE)
+            record.splice(0, 3, speed, speed, speed);
           else descending = true;
         } else descending = false;
         if (!gate) {
@@ -389,3 +421,14 @@ export function prepareGarmentDescent(props: {
     },
   };
 }
+/** Root mean square Newton speed in m/s that ends a step, the driver's `PNTol`. */
+const TOLERANCE: number = 1e-3;
+/** Newton steps before the way taken counts, libuipc's `newton/semi_implicit/K_min`. */
+const LEAST: number = 6;
+/** Share of the way that a relaxing step may leave, its `newton/semi_implicit/beta_tol`. */
+const UNTAKEN: number = 1e-3;
+/** Maximum L-BFGS secant pairs retained between exact LDL^T factorizations. */
+const LBFGS_HISTORY: number = 5;
+
+/** Maximum consecutive lagged-factor L-BFGS steps before refreshing exact LDL^T. */
+const MAX_FACTOR_REUSE: number = 3;

@@ -1,4 +1,8 @@
-import type { IAutoMovieStagedCurve, IAutoMovieStagingResult, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathLaying } from "../../services/AutoMovieKinematicsPathLaying";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -26,9 +30,6 @@ const PRODUCER = "AutoMovieKinematicsPathLaying.lay";
 /** Share of the shorter leg beside a corner in which a frame turns that has no time of its own for it. */
 const TURNING = 1 / 4;
 
-/** The shape of a course, with what a surface or keys tell of its attitude. */
-type Shape = IWayShape & { readonly attitude?: IAutoMovieStagedCurve | null; readonly up?: IUpright };
-
 /**
  * Lay a way in space over its own parameter from 0 to 1, with its attitude and its metres.
  *
@@ -39,11 +40,19 @@ export function layWay(
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid | null> {
   const { way } = props;
   const findings: StagedFinding[] = [];
-  const tolerance: IAutoMovieTolerance = settleTolerance(props.tolerance, PRODUCER, findings);
+  const tolerance: IAutoMovieTolerance = settleTolerance(
+    props.tolerance,
+    PRODUCER,
+    findings,
+  );
   if (way.type === "free") {
     const laid = layFreeEnd(way, tolerance.angle, findings);
     if (!laid.success) return laid;
-    return complete({ place: laid.value.place, passes: [], corners: [], farthest: 0 }, laid.value.attitude, way.seconds !== null);
+    return complete(
+      { place: laid.value.place, passes: [], corners: [], farthest: 0 },
+      laid.value.attitude,
+      way.seconds !== null,
+    );
   }
 
   const { course, start, seconds, heights } = way;
@@ -52,17 +61,52 @@ export function layWay(
   if (!laid.success) return laid;
   const even: boolean = course.type === "points" && seconds !== null;
   const shape: Shape = heights
-    ? { ...laid.value, place: followHeights(laid.value.place, heights, laid.value.corners, tolerance.distance, findings) } : laid.value;
+    ? {
+        ...laid.value,
+        place: followHeights(
+          laid.value.place,
+          heights,
+          laid.value.corners,
+          tolerance.distance,
+          findings,
+        ),
+      }
+    : laid.value;
   if (attitude.type === "free") return complete(shape, null, even);
   if (attitude.type === "keyed") {
-    if (course.type === "points") return complete(shape, shape.attitude ?? null, even);
-    const points = course.type === "route" ? course.pieces.map(() => ({})) : course.places;
-    return complete(shape, keyTurns(attitude, start.at.rotation, { points, passes: shape.passes, keys: null, duration: null }, findings), even);
+    if (course.type === "points")
+      return complete(shape, shape.attitude ?? null, even);
+    const points = course.type === "route"
+      ? course.pieces.map(() => ({}))
+      : course.places;
+    return complete(
+      shape,
+      keyTurns(
+        attitude,
+        start.at.rotation,
+        { points, passes: shape.passes, keys: null, duration: null },
+        findings,
+      ),
+      even,
+    );
   }
 
-  const turns: readonly ICornerTurn[] = findCorners(curveOf(shape.place), shape.backward, tolerance.angle);
-  const opened: IWayShape = turns.length === 0 ? shape : openCorners(shape, turns);
-  const turned = turnAlong(curveOf(opened.place), attitude, start.at.rotation, { backward: opened.backward, up: shape.up ?? null }, tolerance.angle, findings);
+  const turns: readonly ICornerTurn[] = findCorners(
+    curveOf(shape.place),
+    shape.backward,
+    tolerance.angle,
+  );
+  const opened: IWayShape = turns.length === 0
+    ? shape
+    : openCorners(shape, turns);
+  const turned = turnAlong(
+    curveOf(opened.place),
+    attitude,
+    start.at.rotation,
+    { backward: opened.backward, up: shape.up ?? null },
+    tolerance.angle,
+    findings,
+  );
   if (!turned.success) return turned;
   if (!even || turns.length === 0) return complete(opened, turned.value, even);
   findings.push(tellWay({
@@ -72,9 +116,15 @@ export function layWay(
     reason: `The way turns by ${turns[0]!.angle} degrees at ${turns[0]!.at} of its time, and the moments of its points leave the frame none to turn with it. It begins to turn before the corner and ends behind it.`,
     fix: "State the point twice with two moments, or let the way round it.",
   }, ["course", "attitude"]));
-  return complete(shape, turnInPassing(turned.value, turns, opened.corners), even);
+  return complete(
+    shape,
+    turnInPassing(turned.value, turns, opened.corners),
+    even,
+  );
 
-  function layCourse({ course: asked, surface, solid = null, keys = null }: AutoMovieKinematicsPathLaying.ICourse): IAutoMovieStagingResult<Shape> {
+  function layCourse(
+    { course: asked, surface, solid = null, keys = null }: AutoMovieKinematicsPathLaying.ICourse,
+  ): IAutoMovieStagingResult<Shape> {
     if (asked.type !== "surface" && surface)
       findings.push(tellWay({
         kind: "conflict",
@@ -83,7 +133,8 @@ export function layWay(
         reason: "Points and pieces lie in space, and a surface is given beside them. The way does not follow it.",
         fix: "State the way by places on the surface.",
       }, ["course"]));
-    if (asked.type === "points") return { success: true, value: layPoints(asked, start, seconds, keys, tolerance.distance, findings) };
+    if (asked.type === "points")
+      return { success: true, value: layPoints(asked, start, seconds, keys, tolerance.distance, findings) };
     if (asked.type === "route") {
       if (asked.onto && !heights)
         findings.push(tellWay({
@@ -93,9 +144,13 @@ export function layWay(
           reason: "The way follows bodies in height, and no heights are given for them. It keeps the rise of its own pieces.",
           fix: "Name a ground whose heights are known, or state the rise of each piece.",
         }, ["course", "onto"]));
-      return { success: true, value: layRoute(asked, start, tolerance.distance, findings) };
+      return {
+        success: true,
+        value: layRoute(asked, start, tolerance.distance, findings),
+      };
     }
-    if (surface) return laySurface(asked, start, surface, solid, tolerance.distance, findings);
+    if (surface)
+      return laySurface(asked, start, surface, solid, tolerance.distance, findings);
     findings.push(tellWay({
       kind: "missing",
       value: null,
@@ -112,11 +167,20 @@ export function layWay(
    *
    * @param stands Both ends of the stretch for each turn, over the parameter with the stretches.
    */
-  function turnInPassing(attitude: IAutoMovieStagedCurve, corners: readonly ICornerTurn[], stands: readonly number[]): IAutoMovieStagedCurve {
+  function turnInPassing(
+    attitude: IAutoMovieStagedCurve,
+    corners: readonly ICornerTurn[],
+    stands: readonly number[],
+  ): IAutoMovieStagedCurve {
     // A way over its seconds has further corners at which nothing turns, so the stretches are found by their order.
     const opens: (readonly [number, number])[] = [];
     let index: number = 0;
-    for (const at of [...new Set([...shape.corners, ...corners.map((one) => one.at)])].sort((a, b) => a - b)) {
+    for (
+      const at of
+      [...new Set([...shape.corners, ...corners.map((one) => one.at)])].sort(
+        (a, b) => a - b,
+      )
+    ) {
       const turns: boolean = corners.some((one) => one.at === at);
       if (turns) opens.push([stands[index]!, stands[index + 1]!]);
       index += turns ? 2 : 1;
@@ -124,21 +188,47 @@ export function layWay(
     const all: readonly number[] = [0, ...corners.map(({ at }) => at), 1];
     /** The parameter with the stretches, of one that lies on the leg behind a corner. */
     const move = (at: number, leg: number): number => {
-      const [from, to]: readonly [number, number] = [leg === 0 ? 0 : opens[leg - 1]![1], leg === corners.length ? 1 : opens[leg]![0]];
-      return from + ((to - from) * (at - all[leg]!)) / (all[leg + 1]! - all[leg]!);
+      const [from, to]: readonly [number, number] = [
+        leg === 0 ? 0 : opens[leg - 1]![1],
+        leg === corners.length ? 1 : opens[leg]![0],
+      ];
+      return from +
+        ((to -
+        from) *
+        (at -
+        all[leg]!)) / (all[leg +
+        1]! -
+        all[leg]!);
     };
     const borders: (readonly [number, number])[] = [[0, 0]];
     corners.forEach(({ at }, turn) => {
       const reach: number = TURNING * Math.min(at - all[turn]!, all[turn + 2]! - at);
-      borders.push([at - reach, move(at - reach, turn)], [at + reach, move(at + reach, turn + 1)]);
+      borders.push(
+        [at - reach, move(at - reach, turn)],
+        [at + reach, move(at + reach, turn + 1)],
+      );
     });
     borders.push([1, 1]);
-    const { times, coefficients } = remapPart({ times: [...attitude.times], coefficients: [...attitude.coefficients] }, 4, borders);
-    return { kind: "attitude", width: 4, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) };
+    const { times, coefficients } = remapPart(
+      { times: [...attitude.times], coefficients: [...attitude.coefficients] },
+      4,
+      borders,
+    );
+    return {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    };
   }
 
   function curveOf({ times, coefficients }: IWayPart): IAutoMovieStagedCurve {
-    return { kind: "place", width: 3, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) };
+    return {
+      kind: "place",
+      width: 3,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    };
   }
 
   function complete(
@@ -146,9 +236,21 @@ export function layWay(
   ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.ILaid, AutoMovieKinematicsPathLaying.ILaid> {
     const curve: IAutoMovieStagedCurve = curveOf(place);
     const metres: Float64Array = measureWay(curve);
-    return answerWith({
-      place: curve, attitude: turning, even: timed, length: metres.at(-1)!, metres,
-      passes: Float64Array.from(passes), corners: Float64Array.from(corners), farthest,
-    }, findings);
+    return answerWith(
+      {
+        place: curve,
+        attitude: turning,
+        even: timed,
+        length: metres.at(-1)!,
+        metres,
+        passes: Float64Array.from(passes),
+        corners: Float64Array.from(corners),
+        farthest,
+      },
+      findings,
+    );
   }
 }
+
+/** The shape of a course, with what a surface or keys tell of its attitude. */
+type Shape = IWayShape & { readonly attitude?: IAutoMovieStagedCurve | null; readonly up?: IUpright };

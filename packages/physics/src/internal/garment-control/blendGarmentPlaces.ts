@@ -10,6 +10,9 @@ export function blendGarmentPlaces(
   for (const [i, { particles, weights }] of places.entries())
     for (const [k, particle] of particles.entries())
       for (let axis: number = 0; axis < width; ++axis)
-        values[width * i + axis]! += weights[k]! * row[width * particle + axis]!;
+        values[width * i +
+          axis]! +=
+          weights[k]! * row[width * particle +
+          axis]!;
   return values;
 }

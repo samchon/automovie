@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { KETTLEBELL_BANDS } from "../../internal/load-models/KETTLEBELL_BANDS";
 import { KETTLEBELL_UNITS } from "../../internal/load-models/KETTLEBELL_UNITS";
 import { createKettlebellArchetype } from "../../internal/load-models/createKettlebellArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the kettlebell archetype from its recipe. */
 export namespace AutoMovieArchetypeKettlebell {
@@ -45,7 +45,6 @@ export namespace AutoMovieArchetypeKettlebell {
 
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = kindsOf<Kind>({ competition: true });
-
 
   /**
    * The affordance ids. The left one of a pair lies on `+X`, as on the barbell.

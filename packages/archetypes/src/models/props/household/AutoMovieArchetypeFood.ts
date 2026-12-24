@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { FOOD_BANDS } from "../../../internal/handheld-accessories/FOOD_BANDS";
 import { FOOD_KNUCKLE } from "../../../internal/handheld-accessories/FOOD_KNUCKLE";
 import { FOOD_MODELS } from "../../../internal/handheld-accessories/FOOD_MODELS";
 import { FOOD_STALK } from "../../../internal/handheld-accessories/FOOD_STALK";
 import { FOOD_UNITS } from "../../../internal/handheld-accessories/FOOD_UNITS";
 import { createFoodArchetype } from "../../../internal/handheld-accessories/createFoodArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the food archetype from its recipe. */
 export namespace AutoMovieArchetypeFood {
@@ -51,7 +51,11 @@ export namespace AutoMovieArchetypeFood {
   export type Kind = "bread" | "apple" | "drumstick";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bread: true, apple: true, drumstick: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bread: true,
+    apple: true,
+    drumstick: true,
+  });
 
   /** An apple's authored stalk, metres, unless the author states another. */
   export const STALK: Readonly<IStalk> = FOOD_STALK;

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieBone,
   IAutoMovieChainBone,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IProps } from "./IProps";
 import { isDescendant as resolveChainEffectorBaseRotationIsDescendant } from "./isDescendant";
 import { prepareFromPrepared } from "./prepareFromPrepared";

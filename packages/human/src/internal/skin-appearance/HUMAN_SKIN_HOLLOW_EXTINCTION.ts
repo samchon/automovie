@@ -7,4 +7,8 @@
  * @reference Humanoit src/skin/material.js at ab8ca9cf (MIT), `sampleSkin`: the
  *   ratio of the three extinctions.
  */
-export const HUMAN_SKIN_HOLLOW_EXTINCTION: readonly number[] = [0.3 * 0.3, 0.3 * 0.39, 0.3 * 0.45];
+export const HUMAN_SKIN_HOLLOW_EXTINCTION: readonly number[] = [
+  0.3 * 0.3,
+  0.3 * 0.39,
+  0.3 * 0.45,
+];

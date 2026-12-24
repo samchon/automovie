@@ -1,7 +1,6 @@
 import type { IAutoMovieModelConstraint } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
-
 import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
 import { CART_WHEEL_CONSTRAINTS } from "./CART_WHEEL_CONSTRAINTS";
 

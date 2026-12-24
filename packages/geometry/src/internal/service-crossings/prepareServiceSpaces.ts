@@ -1,4 +1,8 @@
-import type { IAutoMovieBuiltEnvironment, IAutoMovieBuiltSpace, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieBuiltSpace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { builtSpaceSubtree } from "../built-space-volume/builtSpaceSubtree";

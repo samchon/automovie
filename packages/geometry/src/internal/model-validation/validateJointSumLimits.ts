@@ -32,7 +32,10 @@ export function validateJointSumLimits(
       );
     if (limit.bounds.length === 0)
       collector.push("range", `${own}.bounds`, "at least one entry", limit.bounds);
-    limit.bounds.forEach((bound: IAutoMovieJointSumLimit.IBound, k: number): void => {
+    limit.bounds.forEach((
+      bound: IAutoMovieJointSumLimit.IBound,
+      k: number,
+    ): void => {
       if (!(bound.min <= bound.max))
         collector.push(
           "range",

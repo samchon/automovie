@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 
 import type { prepareOrbit } from "./prepareOrbit";
 import { prepareTrueOrbitalAnomaly } from "./prepareTrueOrbitalAnomaly";
@@ -13,11 +16,23 @@ export function bindOrbit(plan: NonNullable<ReturnType<typeof prepareOrbit>>) {
     const angle = time <= epoch ? nu : solve ? solve(m) : m;
     const cos = Math.cos(angle), sin = Math.sin(angle);
     const r = p / (1 + e * cos);
-    const position = V.addScaled(V.scale(periapsis, r * cos), quadrature, r * sin);
-    const velocity = V.addScaled(V.scale(periapsis, -speed * sin), quadrature, speed * (e + cos));
+    const position = V.addScaled(
+      V.scale(periapsis, r * cos),
+      quadrature,
+      r * sin,
+    );
+    const velocity = V.addScaled(
+      V.scale(periapsis, -speed * sin),
+      quadrature,
+      speed * (e + cos),
+    );
     const v = V.length(velocity);
     const ahead = V.scale(velocity, 1 / v);
-    const rotation = M.quaternionFromBasis(V.cross(normal, ahead), normal, ahead);
+    const rotation = M.quaternionFromBasis(
+      V.cross(normal, ahead),
+      normal,
+      ahead,
+    );
     return { transform: { position, rotation }, velocity, r, v };
   }
   return {

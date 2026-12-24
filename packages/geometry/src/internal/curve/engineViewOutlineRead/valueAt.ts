@@ -1,7 +1,6 @@
-
 import { AutoMovieGeometryNaturalSpline } from "../../../geometry/curve/AutoMovieGeometryNaturalSpline";
-import { value as valueViewHermite } from "../engineViewHermite/value";
 import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
+import { value as valueViewHermite } from "../engineViewHermite/value";
 
 /**
  * Read the polynomial value at an admitted parameter, keeping exact pole zeros.

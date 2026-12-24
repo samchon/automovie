@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieRegionTriangulation,
   IAutoMovieOrientedPlane,
+  IAutoMovieRegionTriangulation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

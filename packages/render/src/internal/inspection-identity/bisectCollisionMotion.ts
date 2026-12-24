@@ -1,4 +1,5 @@
 import type { IAutoMovieCompilerInspection } from "@automovie/interface";
+
 import type { IAtOutcome } from "./IAtOutcome";
 import type { IBisectPair } from "./IBisectPair";
 import type { IBisectSpan } from "./IBisectSpan";
@@ -32,7 +33,9 @@ export function bisectCollisionMotion(
       return { kind: "limit", reason: "motion-placement-limit" };
     if (!needsSplit(pair, begin, end)) continue;
     // A span left open is reported as not checked, never as clear.
-    const [first, last] = [begin, end].map((instant) => instant.layers.get(pair.id));
+    const [first, last] = [begin, end].map((instant) =>
+      instant.layers.get(pair.id),
+    );
     if (
       span.depth >= pair.depth &&
       !(

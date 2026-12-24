@@ -37,10 +37,17 @@ export function joinRecoveryLevels(input: {
   chordTolerance: number;
 }): IRecoveryLevelJoin {
   const positions: number[] = Array.from(input.positions);
-  const triangles: ITriangle[] = Array.from({ length: input.indices.length / 3 }, (_: unknown, i: number): ITriangle => ({
-    corners: [input.indices[3 * i]!, input.indices[3 * i + 1]!, input.indices[3 * i + 2]!],
-    pieces: [],
-  }));
+  const triangles: ITriangle[] = Array.from(
+    { length: input.indices.length / 3 },
+    (_: unknown, i: number): ITriangle => ({
+      corners: [
+        input.indices[3 * i]!,
+        input.indices[3 * i + 1]!,
+        input.indices[3 * i + 2]!,
+      ],
+      pieces: [],
+    }),
+  );
   const known: Map<string, number[]> = new Map();
   for (let i: number = 0; i < positions.length / 3; i++) {
     const key: string = positions.slice(3 * i, 3 * i + 3).join(",");
@@ -51,7 +58,9 @@ export function joinRecoveryLevels(input: {
   // A point of a cubic comes from three rounds of three means, each rounding its
   // coordinates, on both sides and again in the change of unit.
   const rounding: number =
-    32 * Number.EPSILON * positions.reduce((far: number, x: number): number => Math.max(far, Math.abs(x)), 0);
+    32 *
+      Number.EPSILON *
+      positions.reduce((far: number, x: number): number => Math.max(far, Math.abs(x)), 0);
   const firstBorder: number[] = [];
   let borders: number = 0;
   for (const section of input.loft.sections) {
@@ -63,11 +72,16 @@ export function joinRecoveryLevels(input: {
   const joins: IAutoMovieRecoveryLevelJoin[] = [];
   let emitted: number = 0;
   const bySection: Map<number, number> = new Map(
-    input.loft.sections.map(({ coordinateMm }, i: number): [number, number] => [coordinateMm, i]),
+    input.loft.sections.map(({ coordinateMm }, i: number): [number, number] => [
+      coordinateMm,
+      i,
+    ]),
   );
   function plane(point: number): Readonly<AutoMovieVector2Tuple> {
     return projectRecoveryPlanePoint(input.frame, [
-      positions[3 * point]!, positions[3 * point + 1]!, positions[3 * point + 2]!,
+      positions[3 * point]!,
+      positions[3 * point + 1]!,
+      positions[3 * point + 2]!,
     ]);
   }
   for (const level of input.levels) {
@@ -82,13 +96,18 @@ export function joinRecoveryLevels(input: {
     const places: Map<string, number[]> = new Map();
     function place(p: Readonly<AutoMovieVector3Tuple>): number {
       const same: number[] = known.get(p.join(",")) ?? [];
-      const [x, y]: Readonly<AutoMovieVector2Tuple> = projectRecoveryPlanePoint(input.frame, [...p]);
+      const [x, y]: Readonly<AutoMovieVector2Tuple> = projectRecoveryPlanePoint(
+        input.frame,
+        [...p],
+      );
       const column: number = Math.floor(x / rounding),
         row: number = Math.floor(y / rounding);
       let point: number | undefined;
       for (let i: number = -1; i <= 1 && point === undefined; i++)
         for (let j: number = -1; j <= 1 && point === undefined; j++)
-          point = places.get(`${column + i}:${row + j}`)?.find((candidate: number): boolean => {
+          point = places.get(`${column + i}:${row + j}`)?.find((
+            candidate: number,
+          ): boolean => {
             const [u, v]: Readonly<AutoMovieVector2Tuple> = plane(candidate);
             return Math.hypot(u - x, v - y) <= rounding;
           });
@@ -100,10 +119,17 @@ export function joinRecoveryLevels(input: {
       for (const other of same) if (other !== point) alias.set(other, point);
       return point;
     }
-    for (const [group, incidence] of input.loft.intervals[interval]!.groups.entries()) {
+    for (
+      const [group, incidence] of
+      input.loft.intervals[interval]!.groups.entries()
+    ) {
       if (!incidence.supported) continue;
-      const below: number[][] = incidence.before.map((loop: number): number[] => input.borders[firstBorder[at]! + loop]!.map(place)),
-        above: number[][] = incidence.after.map((loop: number): number[] => input.borders[firstBorder[at + 1]! + loop]!.map(place));
+      const below: number[][] = incidence.before.map((loop: number): number[] =>
+        input.borders[firstBorder[at]! + loop]!.map(place),
+      ),
+        above: number[][] = incidence.after.map((loop: number): number[] =>
+          input.borders[firstBorder[at + 1]! + loop]!.map(place),
+        );
       const splits: Map<string, number[]> = new Map();
       conform(below, above, splits);
       conform(above, below, splits);
@@ -122,7 +148,8 @@ export function joinRecoveryLevels(input: {
         for (const [i, from] of ring.entries()) {
           const to: number = ring[(i + 1) % ring.length]!;
           // The wall above has the same line on its other side.
-          if (open.get(`${from}:${to}`)?.pop() === undefined) lines.push([to, from]);
+          if (open.get(`${from}:${to}`)?.pop() === undefined)
+            lines.push([to, from]);
         }
       for (const list of open.values()) lines.push(...list);
       const first: number = emitted;
@@ -135,7 +162,13 @@ export function joinRecoveryLevels(input: {
           emitted += flat.length;
         }
       }
-      joins.push({ interval, group, firstTriangle: first, triangleCount: emitted - first, reason });
+      joins.push({
+        interval,
+        group,
+        firstTriangle: first,
+        triangleCount: emitted - first,
+        reason,
+      });
     }
   }
   function fill(region: IRecoveryLevelRegion): number[][] | string {
@@ -146,19 +179,31 @@ export function joinRecoveryLevels(input: {
     const cut: ReturnType<typeof AutoMovieGeometryPlanarAreaOperations.triangulateRegion> =
       AutoMovieGeometryPlanarAreaOperations.triangulateRegion(
         region.outer.map(point),
-        region.holes.map((hole: number[]): IAutoMovieVector2[] => hole.map(point)),
+        region.holes.map((hole: number[]): IAutoMovieVector2[] =>
+          hole.map(point),
+        ),
         "flat piece",
       );
-    if (!cut.success) return cut.errors.map(({ reason }): string => reason).join("; ");
+    if (!cut.success)
+      return cut.errors.map(({ reason }): string => reason).join("; ");
     const source: number[] = [region.outer, ...region.holes].flat();
-    const corners: number[] = cut.value.triangles.map((i: number): number => source[cut.value.sourceIndices[i]!]!);
-    return Array.from({ length: corners.length / 3 }, (_: unknown, i: number): number[] => {
-      const [a, b, c]: number[] = corners.slice(3 * i, 3 * i + 3);
-      return region.upward ? [a!, b!, c!] : [a!, c!, b!];
-    });
+    const corners: number[] = cut.value.triangles.map(
+      (i: number): number => source[cut.value.sourceIndices[i]!]!,
+    );
+    return Array.from(
+      { length: corners.length / 3 },
+      (_: unknown, i: number): number[] => {
+        const [a, b, c]: number[] = corners.slice(3 * i, 3 * i + 3);
+        return region.upward ? [a!, b!, c!] : [a!, c!, b!];
+      },
+    );
   }
   /** Give the borders of one side the points that the other side has on a shared line. */
-  function conform(rings: number[][], others: readonly number[][], splits: Map<string, number[]>): void {
+  function conform(
+    rings: number[][],
+    others: readonly number[][],
+    splits: Map<string, number[]>,
+  ): void {
     const steps: Map<number, [number[], number][]> = new Map();
     for (const other of others)
       for (const [i, point] of other.entries()) {
@@ -192,24 +237,38 @@ export function joinRecoveryLevels(input: {
     const x: number = b[0] - a[0],
       y: number = b[1] - a[1],
       square: number = x * x + y * y;
-    const along: number = Math.max(0, Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / square));
-    return Math.hypot(p[0] - a[0] - along * x, p[1] - a[1] - along * y) <= input.chordTolerance;
+    const along: number = Math.max(
+      0,
+      Math.min(1, ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / square),
+    );
+    return Math.hypot(p[0] - a[0] - along * x, p[1] - a[1] - along * y) <=
+      input.chordTolerance;
   }
   /** Divide the wall's triangles where their border line got new points. */
   function divide(splits: ReadonlyMap<string, readonly number[]>): void {
     for (const triangle of triangles)
-      for (const corners of triangle.pieces.length > 0 ? [...triangle.pieces] : [triangle.corners]) {
-        const own: number[] = corners.map((i: number): number => alias.get(i) ?? i);
+      for (
+        const corners of
+        triangle.pieces.length > 0 ? [...triangle.pieces] : [triangle.corners]
+      ) {
+        const own: number[] = corners.map(
+          (i: number): number => alias.get(i) ?? i,
+        );
         for (let k: number = 0; k < 3; k++) {
           const a: number = own[k]!,
             b: number = own[(k + 1) % 3]!,
             apex: number = own[(k + 2) % 3]!;
-          const forward: readonly number[] | undefined = splits.get(`${a}:${b}`),
+          const forward: readonly number[] | undefined = splits.get(
+            `${a}:${b}`,
+          ),
             backward: readonly number[] | undefined = splits.get(`${b}:${a}`);
-          const inner: readonly number[] | undefined = forward ?? (backward === undefined ? undefined : [...backward].reverse());
+          const inner: readonly number[] | undefined = forward ??
+            (backward === undefined ? undefined : [...backward].reverse());
           if (inner === undefined) continue;
           const line: number[] = [a, ...inner, b];
-          const rest: number[][] = triangle.pieces.filter((piece: number[]): boolean => piece !== corners);
+          const rest: number[][] = triangle.pieces.filter(
+            (piece: number[]): boolean => piece !== corners,
+          );
           triangle.pieces = [
             ...rest,
             ...line.slice(1).map((point: number, i: number): number[] => [line[i]!, point, apex]),
@@ -244,10 +303,12 @@ export function joinRecoveryLevels(input: {
       firstTriangle: starts[firstTriangle]!,
       triangleCount: starts[firstTriangle + triangleCount]! - starts[firstTriangle]!,
     })),
-    joins: joins.map((join: IAutoMovieRecoveryLevelJoin): IAutoMovieRecoveryLevelJoin => ({
-      ...join,
-      firstTriangle: join.firstTriangle + walls,
-    })),
+    joins: joins.map(
+      (join: IAutoMovieRecoveryLevelJoin): IAutoMovieRecoveryLevelJoin => ({
+        ...join,
+        firstTriangle: join.firstTriangle + walls,
+      }),
+    ),
   };
 }
 

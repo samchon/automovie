@@ -48,7 +48,8 @@ export function resolveGltfTracks(
       ? getGltfPath(surfaces, channel.source)
       : (getGltfPath(frames, channel.source) ??
           getGltfPath(surfaces, channel.source));
-    if (index === undefined) return invalid(channel, "No written node or mesh has this address.");
+    if (index === undefined)
+      return invalid(channel, "No written node or mesh has this address.");
     const movable: readonly string[] | undefined = asset.movable.get(index);
     if (movable && !movable.includes(path))
       return exportError("binding", JSON.stringify(channel.source), path, `One of ${movable.join(", ")}`,
@@ -58,7 +59,8 @@ export function resolveGltfTracks(
     if (paths === undefined) {
       paths = new Set();
       written.set(index, paths);
-    } else if (paths.has(path)) return invalid(channel, "An earlier channel moves the same property.");
+    } else if (paths.has(path))
+      return invalid(channel, "An earlier channel moves the same property.");
     const node: IGltfNode = asset.nodes[index]!;
     if (!isGltfNodePath(path)) {
       const optics: IGltfOptics | undefined = resolveGltfOptics(
@@ -67,7 +69,8 @@ export function resolveGltfTracks(
         path,
         target.spotPenumbra,
       );
-      if (!optics) return invalid(channel, "The written camera or light has no such property.");
+      if (!optics)
+        return invalid(channel, "The written camera or light has no such property.");
       if (!snapshot && !target.extensions.includes("KHR_animation_pointer"))
         return exportError("loss", JSON.stringify(channel.source), path, "KHR_animation_pointer support",
           "Core glTF cannot animate optical properties. The channel is left out.",
@@ -90,7 +93,8 @@ export function resolveGltfTracks(
       : path === "rotation"
         ? 4
         : 3;
-    if (!width) return invalid(channel, "The written mesh has no morph target.");
+    if (!width)
+      return invalid(channel, "The written mesh has no morph target.");
     if (node.skin !== undefined && path !== "weights")
       return invalid(channel, "The joints of its skin place this surface, and glTF ignores the node's own transform.");
     paths.add(path);
@@ -124,7 +128,10 @@ export function resolveGltfTracks(
     };
   }
 
-  function invalid(channel: IAutoMovieExportSource.IChannel, reason: string): IAutoMovieExportError {
+  function invalid(
+    channel: IAutoMovieExportSource.IChannel,
+    reason: string,
+  ): IAutoMovieExportError {
     return exportError(
       "binding",
       "clips",

@@ -14,7 +14,9 @@ export function loadBeam(
   const cube: Float64Array = new Float64Array(ease.length);
   const loads: IWayLoad[] = held.map((index, k) => {
     const { share, slope }: IWayCondition = conditions[index]!;
-    const jump: Float64Array = slope.map((value, freedom) => forces[k]! * value * ease[freedom]!);
+    const jump: Float64Array = slope.map(
+      (value, freedom) => forces[k]! * value * ease[freedom]!,
+    );
     const rest: number = (1 - share) ** 2;
     for (const [freedom, value] of jump.entries()) {
       square[freedom]! += (value * share * rest) / 2;
@@ -22,5 +24,10 @@ export function loadBeam(
     }
     return { share, jump };
   });
-  return { loads: loads.sort((a, b) => a.share - b.share), square, cube, measure };
+  return {
+    loads: loads.sort((a, b) => a.share - b.share),
+    square,
+    cube,
+    measure,
+  };
 }

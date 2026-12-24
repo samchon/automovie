@@ -15,8 +15,6 @@ import { VRM_EXPRESSION_PRESETS } from "./VRM_EXPRESSION_PRESETS";
 import { openGltfMotion } from "./openGltfMotion";
 import { readGltfMotion } from "./readGltfMotion";
 
-const PATH: string = "extensions.VRMC_vrm_animation";
-
 /**
  * Reads a VRM animation with the meaning that the file gives its nodes.
  *
@@ -196,3 +194,5 @@ export function readVrmaMotion(
     declared: { pairs, channels, gaze },
   };
 }
+
+const PATH: string = "extensions.VRMC_vrm_animation";

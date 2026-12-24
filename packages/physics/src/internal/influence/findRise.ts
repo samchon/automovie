@@ -9,7 +9,10 @@ import { findTurn } from "./findTurn";
  *
  * @param marks Rising seconds, so close that the value turns at most once between two.
  */
-export function findRise(value: (second: number) => number, marks: readonly number[]): number | null {
+export function findRise(
+  value: (second: number) => number,
+  marks: readonly number[],
+): number | null {
   const holds = (second: number): boolean => value(second) > 0;
   for (const [index, to] of marks.entries()) {
     if (index === 0) continue;
@@ -18,7 +21,8 @@ export function findRise(value: (second: number) => number, marks: readonly numb
     if (!before && after) return findCrossing(holds, from, to);
     if (before !== after) continue;
     const turn: number | null = findTurn(value, from, to);
-    if (turn !== null) return before ? findCrossing(holds, turn, to) : findCrossing(holds, from, turn);
+    if (turn !== null)
+      return before ? findCrossing(holds, turn, to) : findCrossing(holds, from, turn);
   }
   return null;
 }

@@ -17,7 +17,9 @@ const ROLL: number = 25;
 const WIDTH: number = 0.1;
 
 /** Flexion of the root, the body and the blade at `press` 1, degrees. */
-const PRESS: readonly [root: number, body: number, blade: number] = [-15, 5, 10];
+const PRESS: readonly [root: number, body: number, blade: number] = [
+  -15, 5, 10,
+];
 
 /**
  * The way of a joint that the two sideways units do not share. Both lift the
@@ -33,7 +35,14 @@ const aside = (row: IHumanTongueLaw.IMotion): IHumanTongueLaw.IMotion => {
   const [f, a, t, i, j, k] = other.values;
   return {
     ...row,
-    values: [(flexion - f) / 2, (abduction - a) / 2, (twist - t) / 2, (x - i) / 2, (y - j) / 2, (z - k) / 2],
+    values: [
+      (flexion - f) / 2,
+      (abduction - a) / 2,
+      (twist - t) / 2,
+      (x - i) / 2,
+      (y - j) / 2,
+      (z - k) / 2,
+    ],
   };
 };
 

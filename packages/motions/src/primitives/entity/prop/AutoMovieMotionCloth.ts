@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionRigidBody,
   IAutoMovieMotionMovementRigid,
+  IAutoMovieMotionRigidBody,
   IAutoMovieMotionRigidCloth,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,

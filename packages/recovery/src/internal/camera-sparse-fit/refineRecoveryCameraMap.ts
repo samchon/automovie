@@ -58,7 +58,10 @@ export function refineRecoveryCameraMap(
   withinPixelLimit: boolean = false,
   freedoms?: readonly AutoMovieRecoveryMapCameraFreedom[] | undefined,
 ): IAutoMovieResult<IAutoMovieRecoveryMapJointResult, IAutoMovieRecoveryError, null> {
-  const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(initialPoses.length, freedoms);
+  const layout: IRecoveryMapCameraBlock[] = layoutRecoveryMapCameras(
+    initialPoses.length,
+    freedoms,
+  );
   if (initialPoses.length < 2 || intrinsics.length !== initialPoses.length)
     throw new Error("camera-map: at least two calibrated cameras required");
   if (initialLandmarks.length > budget.maxTracks)
@@ -83,11 +86,15 @@ export function refineRecoveryCameraMap(
       }),
     ),
     landmarks: initialLandmarks.map(
-      (landmark: IAutoMovieRecoveryMapLandmark): IAutoMovieRecoveryMapLandmark => ({
+      (
+        landmark: IAutoMovieRecoveryMapLandmark,
+      ): IAutoMovieRecoveryMapLandmark => ({
         id: landmark.id,
         point: [...landmark.point],
         observations: landmark.observations.map(
-          (observation: IAutoMovieRecoveryMapObservation): IAutoMovieRecoveryMapObservation => ({
+          (
+            observation: IAutoMovieRecoveryMapObservation,
+          ): IAutoMovieRecoveryMapObservation => ({
             ...observation,
             pixel: [...observation.pixel],
           }),
@@ -118,7 +125,10 @@ export function refineRecoveryCameraMap(
     (sum: number, block: IRecoveryMapCameraBlock): number => sum + block.size,
     0,
   );
-  if (initial.landmarks.length < 1 || 2 * observationCount < cameraWidth + 3 * initial.landmarks.length)
+  if (
+    initial.landmarks.length < 1 ||
+    2 * observationCount < cameraWidth + 3 * initial.landmarks.length
+  )
     throw new RecoverySolverRefusal(
       "missingEvidence",
       "camera-map: fewer pixel coordinates than unknowns of the map",
@@ -157,7 +167,11 @@ export function refineRecoveryCameraMap(
       for (const observation of landmark.observations) {
         const view: number = observation.viewIndex;
         const projected: IAutoMovieRecoveryMapProjection | null =
-          projectRecoveryMapPoint(state.poses[view]!, landmark.point, intrinsics[view]!);
+          projectRecoveryMapPoint(
+            state.poses[view]!,
+            landmark.point,
+            intrinsics[view]!,
+          );
         if (projected === null) return null;
         const residual: number[] = [
           projected.pixel[0] - observation.pixel[0],
@@ -165,22 +179,36 @@ export function refineRecoveryCameraMap(
         ];
         const norm: number = Math.hypot(residual[0]!, residual[1]!);
         if (norm >= limitPx) return null;
-        const loss: IRecoveryPixelLoss = measureRecoveryPixelLoss(residual[0]!, residual[1]!, policy.lossScalePx, limitPx, weight, bend);
+        const loss: IRecoveryPixelLoss = measureRecoveryPixelLoss(
+          residual[0]!,
+          residual[1]!,
+          policy.lossScalePx,
+          limitPx,
+          weight,
+          bend,
+        );
         cost += loss.cost;
         objective += loss.objective;
         squared += norm * norm;
         worst = Math.max(worst, norm);
         const camera: IRecoveryMapCameraBlock = layout[view]!;
-        const local: number[][] = projected.cameraJacobian.map((axis: number[]): number[] =>
-          projectRecoveryMapCameraRow(camera, tangents[view]!, axis));
+        const local: number[][] = projected.cameraJacobian.map(
+          (axis: number[]): number[] =>
+            projectRecoveryMapCameraRow(camera, tangents[view]!, axis),
+        );
         for (let axis: number = 0; axis < 2; axis++) {
           const [x, y]: readonly [number, number] = loss.root[axis]!;
           const row: number[] = new Array<number>(cameraWidth).fill(0);
           for (let column: number = 0; column < camera.size; column++)
-            row[camera.offset + column] = local[0]![column]! * x + local[1]![column]! * y;
+            row[camera.offset +
+              column] =
+              local[0]![column]! * x + local[1]![column]! * y;
           block.cameraRows.push(row);
           block.pointRows.push(
-            projected.pointJacobian[0]!.map((value: number, column: number): number =>
+            projected.pointJacobian[0]!.map((
+              value: number,
+              column: number,
+            ): number =>
               value * x + projected.pointJacobian[1]![column]! * y),
           );
           block.right.push(loss.right[axis]!);
@@ -190,7 +218,12 @@ export function refineRecoveryCameraMap(
     }
     return { cost, objective, squared, worst, blocks };
   }
-  const measured: IRecoveryMapEvaluation | null = evaluate(initial, Infinity, 0, 0);
+  const measured: IRecoveryMapEvaluation | null = evaluate(
+    initial,
+    Infinity,
+    0,
+    0,
+  );
   if (measured === null)
     throw new RecoverySolverRefusal("seed", "camera-map: nonpositive initial landmark depth");
   let minimumCameraDesignRatio: number = Infinity,
@@ -198,9 +231,15 @@ export function refineRecoveryCameraMap(
   type Interruption = Extract<ReturnType<typeof checkpoint>, { success: false }>;
   function qualify({ blocks }: IRecoveryMapEvaluation): IRecoveryMapJointModel {
     const model: IRecoveryMapJointModel =
-      factorRecoveryMapJointStep(blocks, policy.minimumDesignSingularRatio, budget);
-    minimumCameraDesignRatio = Math.min(minimumCameraDesignRatio, model.cameraDesignRatio);
-    minimumPointDesignRatio = Math.min(minimumPointDesignRatio, model.minimumPointDesignRatio);
+      factorRecoveryMapJointStep(
+        blocks,
+        policy.minimumDesignSingularRatio,
+        budget,
+      );
+    minimumCameraDesignRatio =
+      Math.min(minimumCameraDesignRatio, model.cameraDesignRatio);
+    minimumPointDesignRatio =
+      Math.min(minimumPointDesignRatio, model.minimumPointDesignRatio);
     return model;
   }
   type Outcome = IRecoveryLimitedOutcome<IAutoMovieRecoveryMapState, IRecoveryMapEvaluation, Interruption>;
@@ -213,15 +252,28 @@ export function refineRecoveryCameraMap(
   function within(ceilingPx: number): Problem {
     return {
       limits: ceilingPx < Infinity ? observationCount : 0,
-      evaluate: (state: IAutoMovieRecoveryMapState, weight: number, bend: number): IRecoveryMapEvaluation | null =>
+      evaluate: (
+        state: IAutoMovieRecoveryMapState,
+        weight: number,
+        bend: number,
+      ): IRecoveryMapEvaluation | null =>
         evaluate(state, ceilingPx, weight, bend),
       // The barrier outweighs the pixels near the limit, so only their own rows measure the rank.
-      factor: (_: IAutoMovieRecoveryMapState, evaluation: IRecoveryMapEvaluation): IRecoveryMapJointModel =>
+      factor: (
+        _: IAutoMovieRecoveryMapState,
+        evaluation: IRecoveryMapEvaluation,
+      ): IRecoveryMapJointModel =>
         ceilingPx < Infinity ? factorRecoveryMapJointStep(evaluation.blocks, 0, budget) : qualify(evaluation),
-      move: (state: IAutoMovieRecoveryMapState, step: IAutoMovieRecoveryMapJointStep): IAutoMovieRecoveryMapState => ({
+      move: (
+        state: IAutoMovieRecoveryMapState,
+        step: IAutoMovieRecoveryMapJointStep,
+      ): IAutoMovieRecoveryMapState => ({
         poses: moveRecoveryMapCameras(layout, state.poses, step.cameraStep),
         landmarks: state.landmarks.map(
-          (landmark: IAutoMovieRecoveryMapLandmark, at: number): IAutoMovieRecoveryMapLandmark => {
+          (
+            landmark: IAutoMovieRecoveryMapLandmark,
+            at: number,
+          ): IAutoMovieRecoveryMapLandmark => {
             const change: [number, number, number] = step.pointSteps[at]!;
             return {
               ...landmark,
@@ -240,7 +292,11 @@ export function refineRecoveryCameraMap(
       },
     };
   }
-  function refine(from: IAutoMovieRecoveryMapState, ceilingPx: number, maxIterations: number): Outcome | null {
+  function refine(
+    from: IAutoMovieRecoveryMapState,
+    ceilingPx: number,
+    maxIterations: number,
+  ): Outcome | null {
     return refineRecoveryWithinLimits(
       from,
       within(ceilingPx),
@@ -264,7 +320,12 @@ export function refineRecoveryCameraMap(
       const { worst } = at.evaluation;
       const ceiling: number = worst * 1.1;
       const weight: number = ceiling * ceiling;
-      const measured: IRecoveryMapEvaluation = evaluate(at.state, ceiling, weight, weight)!;
+      const measured: IRecoveryMapEvaluation = evaluate(
+        at.state,
+        ceiling,
+        weight,
+        weight,
+      )!;
       at = join(at, {
         ...centerRecoveryBarrier(
           at.state,
@@ -283,7 +344,13 @@ export function refineRecoveryCameraMap(
   }
   const limitPx: number = policy.maximumReprojectionErrorPx;
   let fit: Outcome = {
-    state: initial, evaluation: measured, termination: "gradient", iterations: 0, acceptedSteps: 0, interruption: null, gap: 0,
+    state: initial,
+    evaluation: measured,
+    termination: "gradient",
+    iterations: 0,
+    acceptedSteps: 0,
+    interruption: null,
+    gap: 0,
   };
   if (!withinPixelLimit || measured.worst >= limitPx)
     fit = refine(initial, Infinity, budget.maxRefinementIterations)!;
@@ -299,11 +366,16 @@ export function refineRecoveryCameraMap(
     fit = inside.interruption === null
       ? join(inside, refine(inside.state, limitPx, budget.maxRefinementIterations - inside.iterations)!)
       : inside;
-    if (fit.interruption === null) qualify(evaluate(fit.state, Infinity, 0, 0)!);
+    if (fit.interruption === null)
+      qualify(evaluate(fit.state, Infinity, 0, 0)!);
   }
   if (fit.interruption !== null) return fit.interruption;
   const { termination } = fit;
-  if (termination === "stalled" || termination === "nonfinite" || termination === "interrupted")
+  if (
+    termination === "stalled" ||
+    termination === "nonfinite" ||
+    termination === "interrupted"
+  )
     throw new RecoverySolverRefusal(
       termination === "nonfinite" ? "nonfinite" : "stalled",
       "camera-map: no damped step decreases the pixel objective",

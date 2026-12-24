@@ -66,7 +66,8 @@ const moving: IAutoMovieRenderFilm = {
         const frame: ReturnType<typeof clip.value.read> = clip.value.read(seconds);
         if (!frame.success) throw new Error(JSON.stringify(frame.errors));
         for (const { channel, value } of frame.value) {
-          if (channel.kind !== "node") throw new Error("Expected a node channel");
+          if (channel.kind !== "node")
+            throw new Error("Expected a node channel");
           if (channel.path === "translation") actor.position.fromArray(value);
           if (channel.path === "rotation") actor.quaternion.fromArray(value);
         }

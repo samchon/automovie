@@ -13,6 +13,7 @@ export function prepareToneSampler(
   const last: number = Math.max(1, length - 1);
   return (index: number): number => {
     const share: number = index / last;
-    return tone.sample(index / sampleRate, share, seededNoise(stream, index)) * Math.exp(-5 * share);
+    return tone.sample(index / sampleRate, share, seededNoise(stream, index)) *
+      Math.exp(-5 * share);
   };
 }

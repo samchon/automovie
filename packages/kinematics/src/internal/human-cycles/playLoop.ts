@@ -5,12 +5,12 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieMotionHumanLoop,
   IAutoMovieMotionOccurrence,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -39,44 +39,64 @@ export function playLoop<Output>(
       "The loop has no count, and nothing cuts the action.", ["loop", "count"]);
     if (until.type === "share") return motionFailure("motion.loop", "timing", until.ratio, "a cut at a cue",
       "A loop without a count has no length to take a share of.", ["loop", "count"]);
-    if (until.type === "instant" && until.performer === call.performer && until.anchor === id) {
-      const pass: "first" | "last" | number | undefined = until.iterations?.at(-1);
+    if (
+      until.type === "instant" &&
+      until.performer === call.performer &&
+      until.anchor === id
+    ) {
+      const pass: "first" | "last" | number | undefined = until.iterations?.at(
+        -1,
+      );
       if (pass === undefined || pass === "last") return motionFailure("motion.loop", "timing", pass ?? null,
         "a cut in a pass named by its number", "A loop without a count has no last pass.", ["loop", "count"]);
       named = pass === "first" ? 0 : pass;
     }
   }
   const entered: Frame | undefined = entry();
-  if (root.heading.origin === "origin" || root.height.origin === "origin" || root.ground.origin === "origin") {
+  if (
+    root.heading.origin === "origin" ||
+    root.height.origin === "origin" ||
+    root.ground.origin === "origin"
+  ) {
     const spawn: Frame | undefined = call.entry?.();
     if (!entered || !spawn) return motionFailure("motion.loop", "reference", id, "a resolved entry placement",
       "Nothing says how far the performer stands from where they were placed.", ["loop", "root"]);
-    const { axis, amount, unit } = departed(spawn, entered, ({ origin }) => origin === "origin", root);
+    const { axis, amount, unit } = departed(
+      spawn,
+      entered,
+      ({ origin }) => origin === "origin",
+      root,
+    );
     if (axis) return motionFailure("motion.loop", "conflict", amount, "an entry at the performer's placed frame",
       `The first pass would start ${amount.toFixed(3)} ${unit} away from where the performer stands.`, ["loop", "root", axis, "origin"]);
   }
-  for (let pass = 0; ; ++pass) {
+  for (let pass = 0;; ++pass) {
     const opened: number = cursor();
     const output: Output | null = play(pass);
     if (output === null) return { success: true, value: null };
-    if (!(cursor() > opened)) return motionFailure("motion.loop", "timing", 0, "a pass of a positive length",
+    if (!(cursor() >
+      opened)) return motionFailure("motion.loop", "timing", 0, "a pass of a positive length",
       "A pass that takes no time never reaches the end of the loop.", ["loop"]);
     if (pass === 0) {
       const left: Frame | undefined = entry();
       const { axis, amount, unit } = entered && left
-        ? departed(entered, left, ({ motion }) => motion === "stripped", root) : { axis: null, amount: 0, unit: "m" };
+        ? departed(entered, left, ({ motion }) => motion === "stripped", root)
+        : { axis: null, amount: 0, unit: "m" };
       // The feet stand on the floor of the world, so taking the way out of the root alone would tear them off it.
       if (axis) return motionFailure("motion.loop", "conflict", amount, "a baked movement, or a pass that ends where it began",
         `A pass carries the body ${amount.toFixed(3)} ${unit} on its feet, and none of that can be taken out.`,
         ["loop", "root", axis, "motion"]);
     }
-    if (count !== undefined ? pass + 1 >= count : pass >= named && ended(cursor()))
+    if (
+      count !== undefined ? pass + 1 >= count : pass >= named && ended(cursor())
+    )
       return { success: true, value: output };
   }
 
   function ended(second: number): boolean {
     const cue: ReturnType<typeof cueSecond> = until && until.type !== "share" && until.type !== "proximity"
-      ? cueSecond(call, until, rows, prior, placed) : null;
+      ? cueSecond(call, until, rows, prior, placed)
+      : null;
     return !cue || second >= cue.second;
   }
 }
@@ -91,9 +111,12 @@ function departed(
   const turn: number = Q.angle(from.rotation, to.rotation);
   const rise: number = Math.abs(to.position.y - from.position.y);
   const way: number = V.horizontalDistance(from.position, to.position);
-  if (chosen(root.ground) && way > Film.FILM_REFINEMENT) return { axis: "ground", amount: way, unit: "m" };
-  if (chosen(root.height) && rise > Film.FILM_REFINEMENT) return { axis: "height", amount: rise, unit: "m" };
-  if (chosen(root.heading) && turn > Film.FILM_REFINEMENT_ANGLE) return { axis: "heading", amount: turn, unit: "degrees" };
+  if (chosen(root.ground) && way > Film.FILM_REFINEMENT)
+    return { axis: "ground", amount: way, unit: "m" };
+  if (chosen(root.height) && rise > Film.FILM_REFINEMENT)
+    return { axis: "height", amount: rise, unit: "m" };
+  if (chosen(root.heading) && turn > Film.FILM_REFINEMENT_ANGLE)
+    return { axis: "heading", amount: turn, unit: "degrees" };
   return { axis: null, amount: 0, unit: "m" };
 }
 

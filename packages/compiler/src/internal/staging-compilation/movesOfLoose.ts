@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { ILooseRequest } from "./ILooseRequest";
 import type { IPasses } from "./IPasses";
@@ -33,35 +37,53 @@ export function movesOfLoose(props: {
   const { timed, pieces, body, interval } = props;
   const { id, rig } = timed.staging.bodies[body]!;
   const own = props.members.filter(({ part }) => part.body === body);
-  const loose: ReadonlySet<number> = new Set(own.flatMap(({ part }) => (part.loose === null ? [] : looseLinks(rig, part.loose))));
+  const loose: ReadonlySet<number> = new Set(
+    own.flatMap(({ part }) => (part.loose === null
+      ? []
+      : looseLinks(rig, part.loose))),
+  );
 
   // Each link with the one that carries it, or `null` when nothing between them moves or it is led.
   const carriers: number[] = [];
   const bends: boolean[] = [];
   for (const [link, { parent, count }] of rig.links.entries()) {
     const isLoose: boolean = loose.has(link);
-    carriers.push(isLoose ? link : parent !== -1 ? carriers[parent]! : own.some(({ part }) => part.loose === null) ? link : -1);
+    carriers.push(
+      isLoose
+        ? link
+        : parent !== -1
+          ? carriers[parent]!
+          : own.some(({ part }) => part.loose === null)
+            ? link
+            : -1,
+    );
     bends.push(!isLoose && parent !== -1 && (bends[parent]! || count > 0));
   }
   const moved: Map<number, number[]> = new Map();
   for (const link of rig.links.keys())
-    if (bends[link] && carriers[link] !== -1) moved.set(carriers[link]!, [...(moved.get(carriers[link]!) ?? []), link]);
+    if (bends[link] && carriers[link] !== -1)
+      moved.set(carriers[link]!, [...(moved.get(carriers[link]!) ?? []), link]);
   const moves: (IRootCurves | null)[] = rig.links.map(() => null);
   if (moved.size === 0) return moves;
 
   const tell: IPasses["tell"] = tellAt(props, ["bodies", body]);
   const standing: readonly IAutoMovieResolvedPieces[] = standRoot(pieces, body);
   for (const [carrier, links] of moved) {
-    const tracks: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
-      timed,
-      pieces: standing,
-      frames: links.map((link) => linkFrame(body, link)),
-      within: linkFrame(body, carrier),
-      interval,
-      name: `A link of ${id}`,
-      tell,
-    });
-    if (tracks.success) for (const [index, link] of links.entries()) moves[link] = tracks.value[index]!;
+    const tracks: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames(
+      {
+        timed,
+        pieces: standing,
+        frames: links.map((link) => linkFrame(body, link)),
+        within: linkFrame(body, carrier),
+        interval,
+        name: `A link of ${id}`,
+        tell,
+      },
+    );
+    if (tracks.success)
+      for (const [index, link] of links.entries())
+      moves[link] =
+      tracks.value[index]!;
     else tracks.errors.forEach((error) => tell({ ...error, segments: [] }));
   }
   return moves;

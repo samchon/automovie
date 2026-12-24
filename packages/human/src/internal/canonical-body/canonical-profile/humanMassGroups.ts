@@ -1,10 +1,5 @@
 import type { AutoMovieHumanoidBone } from "@automovie/interface";
 
-interface IBuildGroup {
-  share: number;
-  bones: AutoMovieHumanoidBone[];
-}
-
 /** Dempster's mass fractions (Winter, table 4.1) with the polygon head/neck split. */
 export function humanMassGroups(
   hands: readonly AutoMovieHumanoidBone[][],
@@ -18,7 +13,8 @@ export function humanMassGroups(
     { share: 0.0694, bones: ["head"] },
   ];
   for (const side of ["left", "right"] as const) {
-    const b = (name: string): AutoMovieHumanoidBone => (side + name) as AutoMovieHumanoidBone;
+    const b = (name: string): AutoMovieHumanoidBone => (side +
+      name) as AutoMovieHumanoidBone;
     const hand = hands[side === "left" ? 0 : 1]!;
     groups.push(
       { share: 0.028, bones: [b("UpperArm")] },
@@ -30,4 +26,9 @@ export function humanMassGroups(
     );
   }
   return groups;
+}
+
+interface IBuildGroup {
+  share: number;
+  bones: AutoMovieHumanoidBone[];
 }

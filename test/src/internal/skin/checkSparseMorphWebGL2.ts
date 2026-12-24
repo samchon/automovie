@@ -197,10 +197,13 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       const dict = obj.morphTargetDictionary;
       const inf = obj.morphTargetInfluences;
       if (dict === undefined || inf === undefined) return;
-      if (dict.regionA_lift !== undefined) inf[dict.regionA_lift] = 0.65 * share;
+      if (dict.regionA_lift !== undefined)
+        inf[dict.regionA_lift] = 0.65 * share;
       if (dict.regionA_wide !== undefined) inf[dict.regionA_wide] = 0.4 * share;
-      if (dict.regionB_brow !== undefined) inf[dict.regionB_brow] = 0.75 * share;
-      if (dict.regionB_cheek !== undefined) inf[dict.regionB_cheek] = 0.5 * share;
+      if (dict.regionB_brow !== undefined)
+        inf[dict.regionB_brow] = 0.75 * share;
+      if (dict.regionB_cheek !== undefined)
+        inf[dict.regionB_cheek] = 0.5 * share;
       if (dict.regionB_jaw !== undefined) inf[dict.regionB_jaw] = 0.35 * share;
     });
   }
@@ -233,12 +236,10 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       unaddressed: [],
       digest: "test",
     };
-    const measured = compiler.film.inventory(
-      {
-        subject,
-        mask,
-      },
-    );
+    const measured = compiler.film.inventory({
+      subject,
+      mask,
+    });
     if (!measured.success || measured.value === null)
       throw new Error(
         "Failed to measure render inventory for sparse morph model.",
@@ -515,13 +516,18 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
     }
     drawFrame(bentPose, 1);
     const poseUploads: IUploads = drawFrame(
-      { ...bentPose, joints: [{ bone: "spine", flexion: 10, abduction: 5, twist: 0 }] },
+      {
+        ...bentPose,
+        joints: [{ bone: "spine", flexion: 10, abduction: 5, twist: 0 }],
+      },
       0.5,
     );
     let writtenRestBytes: number = 0;
     let writtenMorphBytes: number = 0;
     instance.applyShape({
-      positions: new Map([["body", posScratch.map((x: number): number => 1.1 * x)]]),
+      positions: new Map([
+        ["body", posScratch.map((x: number): number => 1.1 * x)],
+      ]),
       morphDeltas: new Map([["body", scaledOnlyDeltas]]),
       onDiagnostics: ({ restUploadBytes, morphUploadBytes }): void => {
         writtenRestBytes = restUploadBytes;
@@ -951,7 +957,9 @@ export function checkSparseMorphWebGL2(): ISparseMorphWebGL2Report {
       [lodVerts + 1, Uint32Array.BYTES_PER_ELEMENT],
     ] as const) {
       lod60kLeastMorphBytes += texels * texelBytes;
-      lod60kMostMorphBytes += (texels + Math.ceil(Math.sqrt(texels))) * texelBytes;
+      lod60kMostMorphBytes +=
+        (texels +
+        Math.ceil(Math.sqrt(texels))) * texelBytes;
     }
 
     return {

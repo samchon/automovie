@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieGarmentTopology,
   IAutoMovieGarmentSupport,
+  IAutoMovieGarmentTopology,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -20,9 +20,6 @@ import { resistGarmentSliding } from "../garment-newton/resistGarmentSliding";
 import { tieGarmentParticles } from "../garment-newton/tieGarmentParticles";
 import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { measureGarmentEdges } from "../garment-wear/measureGarmentEdges";
-
-/** Tensile strain that a solve has to tell apart, one percent as stretch limits are written. */
-const READ: number = 0.01;
 
 /**
  * Carry a sewn cloth through time beside moving surfaces.
@@ -93,17 +90,39 @@ export function prepareGarmentMotion(props: {
   const cloth: Float64Array = contacts.positions.subarray(0, size);
   const still: Uint8Array = new Uint8Array(count);
   const system = prepareGarmentSystem(still);
-  const increment = prepareGarmentIncrement({ potential, cloth, masses, still, interval, add: system.add });
+  const increment = prepareGarmentIncrement({
+    potential,
+    cloth,
+    masses,
+    still,
+    interval,
+    add: system.add,
+  });
   const relaxation = prepareGarmentRelaxation({
-    increment, system, contacts, potential, masses, still, activation: GARMENT_ACTIVATION, interval,
+    increment,
+    system,
+    contacts,
+    potential,
+    masses,
+    still,
+    activation: GARMENT_ACTIVATION,
+    interval,
   });
   const { goal } = relaxation;
   const velocities: Float64Array = new Float64Array(size);
   const before: Float64Array = new Float64Array(size);
   let pins: readonly IGarmentPin[] = [];
   const pin = pinGarmentParticles(cloth, masses, () => pins);
-  const tie = tieGarmentParticles(cloth, listGarmentTies(topology, props.fastened), (): number => square * GARMENT_STITCH);
-  const slide = resistGarmentSliding({ positions: contacts.positions, count, interval });
+  const tie = tieGarmentParticles(
+    cloth,
+    listGarmentTies(topology, props.fastened),
+    (): number => square * GARMENT_STITCH,
+  );
+  const slide = resistGarmentSliding({
+    positions: contacts.positions,
+    count,
+    interval,
+  });
   return {
     positions: cloth,
     velocities,
@@ -121,7 +140,11 @@ export function prepareGarmentMotion(props: {
       }
       slide.begin(relaxation.loads(), goal, friction);
       const all: readonly IGarmentTerm[] = [pin, slide, tie, ...terms];
-      const settles = (from: Float64Array, to: Float64Array, balanced: boolean): boolean => {
+      const settles = (
+        from: Float64Array,
+        to: Float64Array,
+        balanced: boolean,
+      ): boolean => {
         if (!balanced) return false;
         let way: number = 0;
         let error: number = 0;
@@ -156,3 +179,6 @@ export function prepareGarmentMotion(props: {
     },
   };
 }
+
+/** Tensile strain that a solve has to tell apart, one percent as stretch limits are written. */
+const READ: number = 0.01;

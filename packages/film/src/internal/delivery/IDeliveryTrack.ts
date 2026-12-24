@@ -1,4 +1,7 @@
-import type { AutoMovieExportMetric, IAutoMovieExportSource } from "@automovie/interface";
+import type {
+  AutoMovieExportMetric,
+  IAutoMovieExportSource,
+} from "@automovie/interface";
 
 export interface IDeliveryTrack {
   readonly channel: IAutoMovieExportSource.IChannel;

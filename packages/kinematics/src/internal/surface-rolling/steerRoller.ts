@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedPieces,
@@ -36,24 +40,6 @@ const HALVINGS: number = 12;
 /** Share of a piece by which a reading goes inward from an end at which nothing moves, and by which a rate is read. */
 const INWARD: number = 1 / 4096;
 
-/** The axis of steering and what moves there at one second. `y` runs along the normal of the touch, `x` and `z` along its plane. */
-interface ILook {
-  /** Unit axis of the coordinate. */
-  readonly axis: IAutoMovieVector3;
-
-  /** Axis about which the round side rolls, as the movement turns it. */
-  readonly rolls: IAutoMovieVector3;
-
-  /** Along the plane from where that axis meets it to where the round side touches, metres. */
-  readonly trail: number;
-
-  /** Velocity of the point where the axis meets the plane, metres per second. */
-  readonly velocity: IAutoMovieVector3;
-
-  /** Value of the coordinate in the movement. */
-  readonly value: number;
-}
-
 /**
  * Lay the turn that a coordinate adds, so that a round side heads where its axis of steering
  * goes, or `null` where it trails behind that axis or nothing moves. A sentence says what is
@@ -79,27 +65,86 @@ export function steerRoller(
   const { add, addScaled, cross, dot, length, scale, subtract } = AutoMovieGeometryVector3;
   const { fromAxisAngleVector, inverse, rotateVector } = AutoMovieGeometryQuaternion;
 
-  const look = (second: number, side: AutoMovieCompilerSide): ILook | string => {
+  const look = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ILook | string => {
     const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-    const flat: IPlaceState | string = placeFixed(staging, pieces, pair.flat, second, side, seen);
+    const flat: IPlaceState | string = placeFixed(
+      staging,
+      pieces,
+      pair.flat,
+      second,
+      side,
+      seen,
+    );
     if (typeof flat === "string") return flat;
-    const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, pair.round.body, second, side, seen);
+    const pose: IAutoMovieResolvedPose.IBody | string = poseBody(
+      staging,
+      pieces,
+      pair.round.body,
+      second,
+      side,
+      seen,
+    );
     if (typeof pose === "string") return pose;
-    const swept = AutoMovieKinematicsTreeSweep.sweep({ rig, pose, want: { velocities: true, derivatives: Int32Array.of(pair.round.link) } });
+    const swept = AutoMovieKinematicsTreeSweep.sweep({
+      rig,
+      pose,
+      want: { velocities: true, derivatives: Int32Array.of(pair.round.link) },
+    });
     if (!swept.success) return swept.errors[0]!.reason;
     const change: Float64Array = swept.value.derivatives![0]!;
-    const [x, y, z]: readonly number[] = [3, 4, 5].map((row: number): number => change[row * width + 6 + steer]!);
-    const axis: IAutoMovieVector3 = rotateVector(inverse(flat.at.rotation), { x: x!, y: y!, z: z! });
-    const round: IPlaceState = placeSeenFrom(flat, placeCarried(sweptLink(swept.value, pair.round.link), { at: pair.round.transform, velocity: REST_VELOCITY }));
-    const carrier: IPlaceState = placeSeenFrom(flat, sweptLink(swept.value, link));
-    const { arm, axis: rolls, up, level: [level, across] } = touchRound(pair, round);
+    const [x, y, z]: readonly number[] = [3, 4, 5].map(
+      (row: number): number => change[row * width + 6 + steer]!,
+    );
+    const axis: IAutoMovieVector3 = rotateVector(inverse(flat.at.rotation), {
+      x: x!,
+      y: y!,
+      z: z!,
+    });
+    const round: IPlaceState = placeSeenFrom(
+      flat,
+      placeCarried(sweptLink(swept.value, pair.round.link), {
+        at: pair.round.transform,
+        velocity: REST_VELOCITY,
+      }),
+    );
+    const carrier: IPlaceState = placeSeenFrom(
+      flat,
+      sweptLink(swept.value, link),
+    );
+    const { arm, axis: rolls, up, level: [level, across] } = touchRound(
+      pair,
+      round,
+    );
     const touch: IAutoMovieVector3 = add(round.at.position, arm);
     const { position } = carrier.at;
-    const ground: IAutoMovieVector3 = addScaled(position, axis, dot(subtract(touch, position), up) / dot(axis, up));
-    const along = (one: IAutoMovieVector3): IAutoMovieVector3 => ({ x: dot(one, level), y: dot(one, up), z: dot(one, across) });
-    const turning: IAutoMovieVector3 = scale(carrier.velocity.angular, AutoMovieGeometryMath.radians(1));
-    const velocity: IAutoMovieVector3 = add(carrier.velocity.linear, cross(turning, subtract(ground, position)));
-    return { axis: along(axis), rolls: along(rolls!), trail: length(subtract(touch, ground)), velocity: { ...along(velocity), y: 0 }, value: pose.values[steer]! };
+    const ground: IAutoMovieVector3 = addScaled(
+      position,
+      axis,
+      dot(subtract(touch, position), up) / dot(axis, up),
+    );
+    const along = (one: IAutoMovieVector3): IAutoMovieVector3 => ({
+      x: dot(one, level),
+      y: dot(one, up),
+      z: dot(one, across),
+    });
+    const turning: IAutoMovieVector3 = scale(
+      carrier.velocity.angular,
+      AutoMovieGeometryMath.radians(1),
+    );
+    const velocity: IAutoMovieVector3 = add(
+      carrier.velocity.linear,
+      cross(turning, subtract(ground, position)),
+    );
+    return {
+      axis: along(axis),
+      rolls: along(rolls!),
+      trail: length(subtract(touch, ground)),
+      velocity: { ...along(velocity), y: 0 },
+      value: pose.values[steer]!,
+    };
   };
   /**
    * What is left of a turn when its search ends, degrees. A rate is read from three turns that lie
@@ -111,7 +156,10 @@ export function steerRoller(
   const aim = ({ axis, rolls, velocity }: ILook, near: number): number => {
     let turn: number = near;
     for (let round: number = 0; round < PARTS; ++round) {
-      const now: IAutoMovieVector3 = rotateVector(fromAxisAngleVector(scale(axis, AutoMovieGeometryMath.radians(turn))), rolls);
+      const now: IAutoMovieVector3 = rotateVector(
+        fromAxisAngleVector(scale(axis, AutoMovieGeometryMath.radians(turn))),
+        rolls,
+      );
       const beside: number = AutoMovieGeometryMath.degrees(
         AutoMovieGeometryMath.atan2(velocity.x, velocity.z) - AutoMovieGeometryMath.atan2(now.x, now.z),
       ) - 90;
@@ -129,16 +177,32 @@ export function steerRoller(
   let near: number = 0;
   const parts: (IAutoMovieStagedCurve | null)[] = [];
   for (let index: number = 1; index < cuts.length; ++index) {
-    const [start, end]: readonly [number, number] = [cuts[index - 1]!, cuts[index]!];
-    const read = (second: number): ILook | string => look(second, second >= end ? "left" : "right");
-    const looks: (ILook | string)[] = Array.from({ length: PARTS + 1 }, (_, part: number) => read(start + ((end - start) * part) / PARTS));
-    const missing: ILook | string | undefined = looks.find((one): boolean => typeof one === "string");
+    const [start, end]: readonly [number, number] = [
+      cuts[index - 1]!,
+      cuts[index]!,
+    ];
+    const read = (second: number): ILook | string => look(
+      second,
+      second >= end ? "left" : "right",
+    );
+    const looks: (ILook | string)[] = Array.from(
+      { length: PARTS + 1 },
+      (_, part: number) => read(start + ((end - start) * part) / PARTS),
+    );
+    const missing: ILook | string | undefined = looks.find(
+      (one): boolean => typeof one === "string",
+    );
     if (typeof missing === "string") return missing;
-    if (looks.every((one): boolean => length((one as ILook).velocity) <= slow)) {
+    if (looks.every(
+      (one): boolean => length((one as ILook).velocity) <= slow,
+    )) {
       parts.push(null);
       continue;
     }
-    const inward = (second: number): number => Math.min(Math.max(second, start + INWARD * (end - start)), end - INWARD * (end - start));
+    const inward = (second: number): number => Math.min(
+      Math.max(second, start + INWARD * (end - start)),
+      end - INWARD * (end - start),
+    );
     /** Turns that are known along the piece, so that each reading finds its half turn. */
     const known: (readonly [second: number, turn: number])[] = [];
     const walk = (to: number, depth: number): string | null => {
@@ -147,13 +211,22 @@ export function steerRoller(
       if (length(there.velocity) === 0) return null;
       const turn: number = aim(there, near);
       const from: readonly [number, number] | undefined = known.at(-1);
-      if (from !== undefined && Math.abs(turn - near) > CERTAIN && depth < HALVINGS) return walk((from[0] + to) / 2, depth + 1) ?? walk(to, depth + 1);
+      if (
+        from !== undefined &&
+        Math.abs(turn - near) > CERTAIN &&
+        depth < HALVINGS
+      )
+        return walk((from[0] + to) / 2, depth + 1) ??
+        walk(to, depth + 1);
       known.push([to, turn]);
       near = turn;
       return null;
     };
     for (let part: number = 0; part <= PARTS; ++part) {
-      const fault: string | null = walk(start + ((end - start) * part) / PARTS, 0);
+      const fault: string | null = walk(
+        start + ((end - start) * part) / PARTS,
+        0,
+      );
       if (fault !== null) return fault;
     }
     const turnAt = (second: number): number | string => {
@@ -162,7 +235,9 @@ export function steerRoller(
       const above: number = known.findIndex(([at]): boolean => at >= second);
       const close: number = above < 0 ? known.at(-1)![1] : above === 0 ? known[0]![1]
         : known[above - 1]![1] + ((known[above]![1] - known[above - 1]![1]) * (second - known[above - 1]![0])) / (known[above]![0] - known[above - 1]![0]);
-      const turn: number = length(there.velocity) === 0 ? close : aim(there, close);
+      const turn: number = length(there.velocity) === 0
+        ? close
+        : aim(there, close);
       return Math.min(Math.max(there.value + turn, least), most) - there.value;
     };
     const step: number = INWARD * (end - start);
@@ -181,10 +256,17 @@ export function steerRoller(
   }
   if (parts.every((part): boolean => part === null)) return null;
 
-  const laid: IAutoMovieStagedCurve[] = parts.map((part, index: number): IAutoMovieStagedCurve => {
+  const laid: IAutoMovieStagedCurve[] = parts.map((
+    part,
+    index: number,
+  ): IAutoMovieStagedCurve => {
     if (part !== null) return part;
-    const before: IAutoMovieStagedCurve | null | undefined = parts.slice(0, index).filter((one): boolean => one !== null).at(-1);
-    const behind: IAutoMovieStagedCurve | null | undefined = parts.slice(index).find((one): boolean => one !== null);
+    const before: IAutoMovieStagedCurve | null | undefined = parts.slice(0, index).filter((
+      one,
+    ): boolean => one !== null).at(-1);
+    const behind: IAutoMovieStagedCurve | null | undefined = parts.slice(index).find((
+      one,
+    ): boolean => one !== null);
     // Several pieces of one stand share its way.
     let [from, to]: [number, number] = [index, index + 1];
     while (from > 0 && parts[from - 1] === null) --from;
@@ -196,7 +278,27 @@ export function steerRoller(
     const whole: IAutoMovieStagedCurve = left !== null && right !== null
       ? knotCurve("scalar", [left, right])
       : knotCurve("scalar", [still((left ?? right)!, start), still((left ?? right)!, end)]);
-    return knotCurve("scalar", [cuts[index]!, cuts[index + 1]!].map((second: number): ICurveKnot => readKnot(whole, second, second >= end ? "left" : "right")));
+    return knotCurve("scalar", [cuts[index]!, cuts[index + 1]!].map((
+      second: number,
+    ): ICurveKnot => readKnot(whole, second, second >= end ? "left" : "right")));
   });
   return chainCurves(laid);
+}
+
+/** The axis of steering and what moves there at one second. `y` runs along the normal of the touch, `x` and `z` along its plane. */
+interface ILook {
+  /** Unit axis of the coordinate. */
+  readonly axis: IAutoMovieVector3;
+
+  /** Axis about which the round side rolls, as the movement turns it. */
+  readonly rolls: IAutoMovieVector3;
+
+  /** Along the plane from where that axis meets it to where the round side touches, metres. */
+  readonly trail: number;
+
+  /** Velocity of the point where the axis meets the plane, metres per second. */
+  readonly velocity: IAutoMovieVector3;
+
+  /** Value of the coordinate in the movement. */
+  readonly value: number;
 }

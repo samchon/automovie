@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanInput, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 type Point = IAutoMovieVector3;
 type Triple = [number, number, number];
@@ -19,7 +22,9 @@ const millimetres: typeof canonical = {
 };
 
 /** An unknown lateral convention cannot establish which hand a point belongs to. */
-export function humanObservationFrame(frame: IAutoMovieHumanInput.IObservation["frame"]): typeof canonical | null {
+export function humanObservationFrame(
+  frame: IAutoMovieHumanInput.IObservation["frame"],
+): typeof canonical | null {
   if (frame === "left-up-forward-m") return canonical;
   if (frame === "forward-up-left-mm") return millimetres;
   return null;

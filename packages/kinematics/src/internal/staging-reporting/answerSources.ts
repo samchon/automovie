@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieStagingAnswer } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingAnswer,
+} from "@automovie/interface";
 
 import { judgeLeaves } from "../condition-judging/judgeLeaves";
 import { judgeSource } from "../condition-judging/judgeSource";
@@ -24,10 +28,24 @@ export function answerSources(
     predicate: {
       type: any ? "any" : "all",
       of: asked.map(({ question: { least, most, tolerance } }, measure) => ({
-        type: "within", measure, bounds: { least, most }, stated: {}, tolerance, holds: true,
+        type: "within",
+        measure,
+        bounds: { least, most },
+        stated: {},
+        tolerance,
+        holds: true,
       })),
     },
-    leaves: asked.map((one, measure) => judgeSource({ ...one, measure, cost: measure, follows: false, side, time })),
+    leaves: asked.map((one, measure) =>
+      judgeSource({
+        ...one,
+        measure,
+        cost: measure,
+        follows: false,
+        side,
+        time,
+      }),
+    ),
     interval,
     first: false,
     time,

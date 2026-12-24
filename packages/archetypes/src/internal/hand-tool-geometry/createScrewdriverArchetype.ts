@@ -1,17 +1,15 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeScrewdriver } from "../../models/props/tool/AutoMovieArchetypeScrewdriver";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
-
-/** The bright steel of the shank and its point. */
-const STEEL: string = "#b9bcc0";
 
 /**
  * A screwdriver, its butt on the origin and its steel shank toward `+Y`.
@@ -113,3 +111,6 @@ export function createScrewdriverArchetype(
     },
   };
 }
+
+/** The bright steel of the shank and its point. */
+const STEEL: string = "#b9bcc0";

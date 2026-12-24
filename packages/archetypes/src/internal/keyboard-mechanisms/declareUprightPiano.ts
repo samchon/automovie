@@ -67,7 +67,11 @@ export function declareUprightPiano(
   const keyHeight = { dimension: "keyHeight" } as const;
   const blackRise = { dimension: "blackRise" } as const;
 
-  const step = { operator: "/", left: { dimension: "octave" }, right: 7 } as const;
+  const step = {
+    operator: "/",
+    left: { dimension: "octave" },
+    right: 7,
+  } as const;
   const body = difference<Dimension>({ dimension: "depth" }, keyLength);
   const between = difference<Dimension>(width, 2 * panel);
   const wall = difference<Dimension>(height, panel);
@@ -99,7 +103,11 @@ export function declareUprightPiano(
     id: string,
     size: Node<{ width: number; height: number; depth: number }>,
     color: string = build.caseColor,
-  ): Node<IAutoMovieModelElement> => ({ id, shape: { type: "box", ...size }, color });
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    shape: { type: "box", ...size },
+    color,
+  });
 
   return {
     type: "model",
@@ -251,7 +259,9 @@ export function declareUprightPiano(
         parent: { ...front, offset: hinged },
         child: { part: "fallboard", align: { y: "min", z: "min" } },
       },
-      ...pedals.flatMap(({ neck, plate, x }): Node<IAutoMovieModelConnection>[] => [
+      ...pedals.flatMap((
+        { neck, plate, x },
+      ): Node<IAutoMovieModelConnection>[] => [
         {
           parent: {
             ...front,
@@ -413,7 +423,10 @@ export function declareUprightPiano(
     const edge = (side: 1 | -1) =>
       scaled<Dimension>(side / 2, difference<Dimension>(step, gap));
     const beside = (side: 1 | -1) =>
-      scaled<Dimension>(side / 2, difference<Dimension>(step, blackWidth + 2 * gap));
+      scaled<Dimension>(
+        side / 2,
+        difference<Dimension>(step, blackWidth + 2 * gap),
+      );
     const near = scaled<Dimension>(0.5, keyLength);
     const far = scaled<Dimension>(-0.5, keyLength);
     const end = difference<Dimension>(sum<Dimension>(blackLength, gap), near);

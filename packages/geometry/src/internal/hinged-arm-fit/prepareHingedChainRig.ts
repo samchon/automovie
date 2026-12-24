@@ -1,5 +1,3 @@
-import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
-import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -8,6 +6,8 @@ import type {
   IAutoMoviePreparedChainPlant,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { prepareFreeEffector } from "../motion-kinematics/prepareFreeEffector";
 import { prepareHingeCharts } from "../motion-kinematics/prepareHingeCharts";

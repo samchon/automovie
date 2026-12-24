@@ -23,7 +23,9 @@ import type { IStance } from "./IStance";
  * stays. A foot that steps out leaves at `loaded`, lands at `stroke` and goes back from
  * `released`.
  */
-export function stancePlay(props: stancePlay.IProps): IAutoMovieMotionHumanPlay {
+export function stancePlay(
+  props: stancePlay.IProps,
+): IAutoMovieMotionHumanPlay {
   const { name, stance, hands, before = [], after = [], arms, more = [] } = props;
   const { approach, hold, retract, feet, body, swings = [], manner } = stance;
   const step: IStance.IStep | undefined = feet?.step;
@@ -46,7 +48,9 @@ export function stancePlay(props: stancePlay.IProps): IAutoMovieMotionHumanPlay 
     name,
     ...(manner === undefined ? {} : { manner }),
     phases: clock.phases,
-    base: feet === undefined ? AutoMovieMotionHumanBase.entered() : standing(feet, stays),
+    base: feet === undefined
+      ? AutoMovieMotionHumanBase.entered()
+      : standing(feet, stays),
     work: [
       ...operations,
       ...more,
@@ -89,10 +93,16 @@ export namespace stancePlay {
  * @todo Waits for a step that takes the weight off its foot by itself. Then the rows that put the
  *   hips over the other foot before each step go, and only the weight of the stance is stated.
  */
-function standing({ step, weight }: IStance.IFeet, stays: boolean): IAutoMovieMotionHumanOperand<string> {
+function standing(
+  { step, weight }: IStance.IFeet,
+  stays: boolean,
+): IAutoMovieMotionHumanOperand<string> {
   const kept = (time: string): IAutoMovieMotionHumanBase.IWeight<string> =>
     ({ time, side: weight?.side ?? "left", share: weight?.share ?? 0 });
-  const over = (time: string, side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.IWeight<string> =>
+  const over = (
+    time: string,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanBase.IWeight<string> =>
     ({ time, side: AutoMovieMotionHumanSide.other(side), share: 1 });
   return AutoMovieMotionHumanBase.footwork<string>({
     start: "start",

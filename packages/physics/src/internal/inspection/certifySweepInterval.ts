@@ -1,7 +1,56 @@
 import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
-import type { IAutoMovieSweptCapsuleCollision as Sweep, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieSweptCapsuleCollision as Sweep,
+} from "@automovie/interface";
 
+export function certifySweepInterval(
+  first: Sweep.ISpan, second: Sweep.ISpan, allowance: number,
+  start: number, end: number, lo: number, hi: number, time: number,
+): "clear" | "violation" | "split" {
+  const grid = Binary.finiteBinary64Grid([
+    first.radius,
+    second.radius,
+    allowance,
+    start,
+    end,
+    lo,
+    hi,
+    time,
+    ...[first, second].flatMap((span) => [span.a0, span.a1, span.b0, span.b1].flatMap(coordinates)),
+  ]);
+  const duration = grid[4]! - grid[3]!;
+  const gap = (grid[0]! + grid[1]! - grid[2]!) * duration;
+  if (gap <= 0n) return "clear";
+  function at(offset: number, t: bigint): Vector {
+    return grid.slice(offset, offset + 3).map((value, i) =>
+      (grid[4]! - t) * value + (t - grid[3]!) * grid[offset + i + 3]!);
+  }
+  const t = grid[7]!;
+  const { direction, denominator } = closest(
+    at(8, t),
+    at(14, t),
+    at(20, t),
+    at(26, t),
+  );
+  const square = dot(direction, direction);
+  if (square < gap * gap * denominator * denominator) return "violation";
+  // JoltPhysics 7f019b73 GJKClosestPoint.h:228-241. Test the support
+  // difference on this axis. Affine endpoint projections attain their
+  // extrema at interval endpoints, and each spine is their convex hull.
+  for (const bound of [grid[5]!, grid[6]!]) {
+    const left = [at(8, bound), at(14, bound)];
+    const right = [at(20, bound), at(26, bound)];
+    for (const a of left) for (const b of right) {
+      const projection = dot(direction, difference(b, a));
+      if (projection < 0n || projection * projection < gap * gap * square)
+        return "split";
+    }
+  }
+  return "clear";
+}
 type Vector = readonly bigint[];
+
 type Fraction = readonly [bigint, bigint];
 
 function difference(a: Vector, b: Vector): Vector {
@@ -40,37 +89,4 @@ function closest(p: Vector, q: Vector, r: Vector, s: Vector) {
 
 function coordinates(point: IAutoMovieVector3): number[] {
   return [point.x, point.y, point.z];
-}
-
-export function certifySweepInterval(
-  first: Sweep.ISpan, second: Sweep.ISpan, allowance: number,
-  start: number, end: number, lo: number, hi: number, time: number,
-): "clear" | "violation" | "split" {
-  const grid = Binary.finiteBinary64Grid([
-    first.radius, second.radius, allowance, start, end, lo, hi, time,
-    ...[first, second].flatMap((span) => [span.a0, span.a1, span.b0, span.b1].flatMap(coordinates)),
-  ]);
-  const duration = grid[4]! - grid[3]!;
-  const gap = (grid[0]! + grid[1]! - grid[2]!) * duration;
-  if (gap <= 0n) return "clear";
-  function at(offset: number, t: bigint): Vector {
-    return grid.slice(offset, offset + 3).map((value, i) =>
-      (grid[4]! - t) * value + (t - grid[3]!) * grid[offset + i + 3]!);
-  }
-  const t = grid[7]!;
-  const { direction, denominator } = closest(at(8, t), at(14, t), at(20, t), at(26, t));
-  const square = dot(direction, direction);
-  if (square < gap * gap * denominator * denominator) return "violation";
-  // JoltPhysics 7f019b73 GJKClosestPoint.h:228-241. Test the support
-  // difference on this axis. Affine endpoint projections attain their
-  // extrema at interval endpoints, and each spine is their convex hull.
-  for (const bound of [grid[5]!, grid[6]!]) {
-    const left = [at(8, bound), at(14, bound)];
-    const right = [at(20, bound), at(26, bound)];
-    for (const a of left) for (const b of right) {
-      const projection = dot(direction, difference(b, a));
-      if (projection < 0n || projection * projection < gap * gap * square) return "split";
-    }
-  }
-  return "clear";
 }

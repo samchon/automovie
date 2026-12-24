@@ -13,7 +13,10 @@ import { bindHumanHairPicture } from "./bindHumanHairPicture";
  * @param surface Surface of one hair.
  * @param shade Id of the picture.
  */
-export function fadeHumanHairMaterial(surface: IAutoMovieMaterial, shade: string): IAutoMovieMaterial {
+export function fadeHumanHairMaterial(
+  surface: IAutoMovieMaterial,
+  shade: string,
+): IAutoMovieMaterial {
   return {
     ...surface,
     doubleSided: true,

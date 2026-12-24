@@ -3,7 +3,10 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGaitFooting } from "./IGaitFooting";
 
@@ -25,8 +28,13 @@ export function readLeadFoot(props: {
   const { footing: { left, right }, heading, ankle } = props;
   if (left.bears !== right.bears) return left.bears ? "right" : "left";
   if (!left.place || !right.place) return null;
-  const ahead: number = V.dot(V.fromHeading(heading),
-    V.subtract(Rigid.preparePoint(left.place)(ankle), Rigid.preparePoint(right.place)(ankle)));
+  const ahead: number = V.dot(
+    V.fromHeading(heading),
+    V.subtract(
+      Rigid.preparePoint(left.place)(ankle),
+      Rigid.preparePoint(right.place)(ankle),
+    ),
+  );
   if (Math.abs(ahead) <= Film.FILM_REFINEMENT) return "level";
   return ahead > 0 ? "left" : "right";
 }

@@ -1,4 +1,8 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieResolvedFrame, IAutoMovieStagingBound } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagingBound,
+} from "@automovie/interface";
 
 import type { IMeasureBounds } from "./IMeasureBounds";
 

@@ -1,18 +1,13 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IDriveInput } from "../human-drive/IDriveInput";
 import type { IDriveModel } from "../human-drive/IDriveModel";
 import { motionFailure } from "../motion/motionFailure";
-
-interface IToolDrive {
-  readonly articulation: string;
-  readonly input: IDriveInput;
-}
 
 /** Bind a held tool's angular turn to the fastener joint carried by the target contact. */
 export function bindToolDrive(
@@ -34,7 +29,9 @@ export function bindToolDrive(
       joint.axes.length !== 1 || joint.axes[0]!.unit !== "deg")
     return motionFailure("motion.drive", "affordance", target.site, "a contact carried by a single-axis angular joint",
       "The contact site does not ride a single angular hinge or crank axis.", [...path, "target", "site"]);
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const close = times.get(time);
   const to = times.get(holdEnd);
   const back = times.get(end);
@@ -43,8 +40,24 @@ export function bindToolDrive(
     // Ordered engage, turn and return instants.
   } else return motionFailure("motion.drive", "timing", row.action, "ordered engage, turn and return instants",
     "The tool must engage before turning and finish before returning.", path);
-  return { success: true, value: {
-    articulation: joint.id,
-    input: { row, path, minimumJerk: true, keys: [{ time, travel: 0 }, { time: holdEnd, travel: angle }] },
-  } };
+  return {
+    success: true,
+    value: {
+      articulation: joint.id,
+      input: {
+        row,
+        path,
+        minimumJerk: true,
+        keys: [
+          { time, travel: 0 },
+          { time: holdEnd, travel: angle },
+        ],
+      },
+    },
+  };
+}
+
+interface IToolDrive {
+  readonly articulation: string;
+  readonly input: IDriveInput;
 }

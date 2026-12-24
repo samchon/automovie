@@ -47,7 +47,9 @@ export async function test_e2e_template_instructions_cite_public_names(): Promis
   try {
     const snapshot: Snapshot = api.createSnapshot({ openProjects: [config] });
     try {
-      const project: Project | undefined = snapshot.getConfiguredProject(config);
+      const project: Project | undefined = snapshot.getConfiguredProject(
+        config,
+      );
       assert.ok(project, `TypeScript did not open ${config}`);
       const additional: string[] = entries.filter(
         (entry: string): boolean => project.program.getSourceFile(entry) === undefined,

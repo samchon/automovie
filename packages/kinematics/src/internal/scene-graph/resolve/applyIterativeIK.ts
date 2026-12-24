@@ -13,12 +13,11 @@ import {
 } from "@automovie/interface";
 
 import { blendVector } from "../../animation-channels/blendVector";
-
+import { TARGET_TOLERANCE } from "./TARGET_TOLERANCE";
 import { iterativeIKChainFinding } from "./iterativeIKChainFinding";
 import { iterativeIKIterationFinding } from "./iterativeIKIterationFinding";
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
-import { TARGET_TOLERANCE } from "./TARGET_TOLERANCE";
 import { validateInfluence } from "./validateInfluence";
 
 const compose = AutoMovieGeometryMatrix4.compose;

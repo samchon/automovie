@@ -14,8 +14,18 @@ const ROUNDING: number = 1 + AutoMovieGeometryMath.pow(2, -40);
  * It has the turns of both after each other, and the difference of both places turned by
  * those of the other. The product rule bounds both.
  */
-export function viewRates(other: IFrameRates, asked: IFrameRates): AutoMovieKinematicsFrameVariation.IVariation {
-  const apart: Float64Array = asked.place.map((value: number, order: number): number => value + other.place[order]!);
-  const rates = (row: Float64Array): Float64Array => row.slice(1).map((value: number): number => value * ROUNDING);
-  return { place: rates(multiplyVariation(other.turn, apart)), axes: rates(multiplyVariation(other.turn, asked.turn)) };
+export function viewRates(
+  other: IFrameRates,
+  asked: IFrameRates,
+): AutoMovieKinematicsFrameVariation.IVariation {
+  const apart: Float64Array = asked.place.map(
+    (value: number, order: number): number => value + other.place[order]!,
+  );
+  const rates = (row: Float64Array): Float64Array => row.slice(1).map(
+    (value: number): number => value * ROUNDING,
+  );
+  return {
+    place: rates(multiplyVariation(other.turn, apart)),
+    axes: rates(multiplyVariation(other.turn, asked.turn)),
+  };
 }

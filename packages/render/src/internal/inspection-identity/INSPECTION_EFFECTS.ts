@@ -15,15 +15,15 @@ export const INSPECTION_EFFECTS: {
     value: IAutoMovieInspectionRequest[Key],
   ) => number;
 } = {
-  parts: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.VISIBILITY),
+  parts: (patterns) =>
+    some(patterns, AutoMovieRenderInspectionEffect.VISIBILITY),
   hide: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.VISIBILITY),
   shade: () => 0,
   settings: () => 0,
   surface: (drawn) => (drawn ? 0 : AutoMovieRenderInspectionEffect.VISIBILITY),
   marks: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.ADDED),
   sliver: () => 0,
-  section: (cut) =>
-    cut === null ? 0 : AutoMovieRenderInspectionEffect.GEOMETRY,
+  section: (cut) => cut === null ? 0 : AutoMovieRenderInspectionEffect.GEOMETRY,
   layers: (patterns) => some(patterns, AutoMovieRenderInspectionEffect.ADDED),
   xray: () => 0,
   stroke: () => 0,

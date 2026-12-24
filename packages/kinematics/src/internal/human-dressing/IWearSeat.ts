@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface IWearSeat {

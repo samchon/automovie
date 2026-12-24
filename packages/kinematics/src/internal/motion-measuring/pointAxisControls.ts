@@ -8,6 +8,9 @@ export function pointAxisControls(
   direction: IAutoMovieVector3,
 ): readonly (readonly number[])[] {
   return [0, 1, 2].map((offset: number): readonly number[] =>
-    mixControls([axes[offset]!, axes[3 + offset]!, axes[6 + offset]!], direction),
+    mixControls(
+      [axes[offset]!, axes[3 + offset]!, axes[6 + offset]!],
+      direction,
+    ),
   );
 }

@@ -3,9 +3,9 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionFrameTarget as Target,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionFrameTarget as Target,
 } from "@automovie/interface";
 
 export function prepareLeggedTarget(
@@ -18,7 +18,8 @@ export function prepareLeggedTarget(
     return (time) => {
       const parent = base(time);
       const result = Rigid.prepareCompose(parent)(target.transform);
-      if (target.axes === "world") result.position = V.add(parent.position, target.transform.position);
+      if (target.axes === "world")
+        result.position = V.add(parent.position, target.transform.position);
       return result;
     };
   }
@@ -33,14 +34,21 @@ export function prepareLeggedTarget(
   return (filmSecond) => {
     const prop = reader.prop(id, { filmSecond }, site);
     if (prop.success) return prop.value;
-    projected ??= site ? read?.({ frames: [{ type: "site", performer: id, path: [site] }] }) : reader;
+    projected ??=
+      site ? read?.({ frames: [{ type: "site", performer: id, path: [site] }] }) : reader;
     const sample = projected?.read({ filmSecond });
-    const actor = sample?.success && sample.value.performers.find((row) => row.id === id);
+    const actor = sample?.success &&
+      sample.value.performers.find((row) => row.id === id);
     if (actor) {
       if (!site) return actor.root;
-      const frame = actor.frames.find((f) => f.type === "site" && f.path.length === 1 && f.path[0] === site);
-      if (frame) return { position: frame.world.translation, rotation: frame.world.rotation };
+      const frame = actor.frames.find(
+        (f) => f.type === "site" && f.path.length === 1 && f.path[0] === site,
+      );
+      if (frame)
+        return { position: frame.world.translation, rotation: frame.world.rotation };
     }
-    throw new RangeError("No target frame for " + id + " at " + filmSecond + ".");
+    throw new RangeError(
+      "No target frame for " + id + " at " + filmSecond + ".",
+    );
   };
 }

@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMotionHumanBase as Base,
-  IAutoMovieMotionHumanSupport as Support,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionHumanSupport as Support,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";

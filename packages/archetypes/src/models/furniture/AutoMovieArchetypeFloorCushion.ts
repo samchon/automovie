@@ -6,12 +6,12 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BEAN_BAG_SLUMP } from "../../internal/floor-cushion/BEAN_BAG_SLUMP";
 import { FLOOR_CUSHION_COLORS } from "../../internal/floor-cushion/FLOOR_CUSHION_COLORS";
 import { FLOOR_CUSHION_REFERENCE } from "../../internal/floor-cushion/FLOOR_CUSHION_REFERENCE";
 import { FLOOR_CUSHION_UNITS } from "../../internal/floor-cushion/FLOOR_CUSHION_UNITS";
 import { createFloorCushionArchetype } from "../../internal/floor-cushion/createFloorCushionArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a zabuton, a pouf or a bean bag. */
 export namespace AutoMovieArchetypeFloorCushion {
@@ -111,24 +111,21 @@ export namespace AutoMovieArchetypeFloorCushion {
 
   /** Authored layout of a zabuton. */
   export interface IZabutonParams
-    extends ICommonParams,
-      Record<ZabutonDimension, number> {
+    extends ICommonParams, Record<ZabutonDimension, number> {
     /** Selects the zabuton. */
     kind: "zabuton";
   }
 
   /** Authored layout of a pouf. */
   export interface IPoufParams
-    extends ICommonParams,
-      Record<PoufDimension, number> {
+    extends ICommonParams, Record<PoufDimension, number> {
     /** Selects the pouf. */
     kind: "pouf";
   }
 
   /** Authored layout of a bean bag. */
   export interface IBeanBagParams
-    extends ICommonParams,
-      Record<BeanBagDimension, number> {
+    extends ICommonParams, Record<BeanBagDimension, number> {
     /** Selects the bean bag. */
     kind: "beanBag";
 
@@ -169,7 +166,11 @@ export namespace AutoMovieArchetypeFloorCushion {
   > = FLOOR_CUSHION_COLORS;
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ zabuton: true, pouf: true, beanBag: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    zabuton: true,
+    pouf: true,
+    beanBag: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

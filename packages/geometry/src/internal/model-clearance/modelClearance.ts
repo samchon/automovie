@@ -1,4 +1,7 @@
-import type { IAutoMovieModelConnection, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelConnection,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
@@ -26,16 +29,25 @@ export function modelClearance(
 ): IAutoMovieVector3 {
   const { gap, parts } = clear;
   const direction: IAutoMovieVector3 = normalize(clear.toward);
-  if (dot(direction, direction) <= 0) throw new RangeError("Clearance requires a nonzero direction");
+  if (dot(direction, direction) <= 0)
+    throw new RangeError("Clearance requires a nonzero direction");
   if (gap < 0) throw new RangeError(`Invalid clearance gap ${gap} m`);
-  if (!moving.length || !parts.length) throw new RangeError("Clearance needs a moving part and a support");
+  if (!moving.length || !parts.length)
+    throw new RangeError("Clearance needs a moving part and a support");
   const names: Set<string> = new Set(moving.map(({ element }) => element.id));
-  const members: IClearanceSolid[] = moving.flatMap((item) => solids(item, item.forms, item.element.id));
+  const members: IClearanceSolid[] = moving.flatMap((item) =>
+    solids(item, item.forms, item.element.id),
+  );
   const obstacles: IClearanceSolid[] = parts.flatMap((part) => {
     const id: string = modelPartName(part)!;
-    if (names.has(id)) throw new RangeError(`Moving part ${id} cannot support its own clearance`);
+    if (names.has(id))
+      throw new RangeError(`Moving part ${id} cannot support its own clearance`);
     const item: IModelPlacement = place(id);
-    return solids(item, modelPartForms(item, part), typeof part === "string" ? part : JSON.stringify(part));
+    return solids(
+      item,
+      modelPartForms(item, part),
+      typeof part === "string" ? part : JSON.stringify(part),
+    );
   });
   const math: GjkEnclosure = new GjkEnclosure();
   let low: number = -Infinity;
@@ -45,7 +57,13 @@ export function modelClearance(
     if (gap === 0 && a.box && b.box) {
       hit = boxClearance(a.box, b.box, direction, math);
     } else {
-      const range: IGjkInterval | null = clearanceRange(a, b, direction, gap, math);
+      const range: IGjkInterval | null = clearanceRange(
+        a,
+        b,
+        direction,
+        gap,
+        math,
+      );
       if (!range || range[1] <= low) continue;
       hit = a.points.length === 1 && b.points.length === 1
         ? sphereClearance(a, b, direction, gap)
@@ -63,17 +81,31 @@ export function modelClearance(
   const travel: IGjkEnclosedVector = math.scale(vector(direction), [low, high]);
   for (const item of moving) {
     const origin: IAutoMovieVector3 = item.frame.translation;
-    const shift: IGjkEnclosedVector = math.difference(vector(add(origin, delta)), vector(origin));
+    const shift: IGjkEnclosedVector = math.difference(
+      vector(add(origin, delta)),
+      vector(origin),
+    );
     const residual: number = math.normUpper(math.difference(shift, travel));
     if (residual > gjkConvergenceGap)
       throw new RangeError(`Clearance of ${item.element.id} in [${low}, ${high}] m has ${residual} m position uncertainty`);
   }
   return delta;
 
-  function solids(item: IModelPlacement, forms: readonly IModelForm[], name: string): IClearanceSolid[] {
-    if (item.element.drawn) throw new RangeError(`Drawing-only part ${name} has no clearance solid`);
-    if (!forms.length) throw new RangeError(`Missing clearance geometry on ${name}`);
+  function solids(
+    item: IModelPlacement,
+    forms: readonly IModelForm[],
+    name: string,
+  ): IClearanceSolid[] {
+    if (item.element.drawn)
+      throw new RangeError(`Drawing-only part ${name} has no clearance solid`);
+    if (!forms.length)
+      throw new RangeError(`Missing clearance geometry on ${name}`);
     return forms.map((form, index) =>
-      clearanceSolid(forms.length === 1 ? name : `${name}[${index}]`, item.frame, form));
+      clearanceSolid(
+        forms.length === 1 ? name : `${name}[${index}]`,
+        item.frame,
+        form,
+      ),
+    );
   }
 }

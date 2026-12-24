@@ -7,4 +7,5 @@
  * Physiopedia, Muscle Activity During Gait). The upper end makes the longest one,
  * 0.78 m at a hip height of 0.93 m.
  */
-export const LONGEST_STEP: number = Math.sin(30 * Math.PI / 180) + Math.sin(20 * Math.PI / 180);
+export const LONGEST_STEP: number = Math.sin(30 * Math.PI / 180) +
+  Math.sin(20 * Math.PI / 180);

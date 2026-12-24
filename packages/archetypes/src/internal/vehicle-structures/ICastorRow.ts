@@ -1,4 +1,7 @@
-import type { AutoMovieModelMaterial, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelMaterial,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 /**
  * One castor under a carrier: a wheel in a fork that trails behind the pin it

@@ -1,7 +1,11 @@
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 
-export function mergeGrips(grips: readonly IGoalTrack[], goals: readonly IGoalTrack[]): IGoalTrack[] {
-  if (!goals.length || !grips.some((grip) => grip.transport)) return [...grips, ...goals];
+export function mergeGrips(
+  grips: readonly IGoalTrack[],
+  goals: readonly IGoalTrack[],
+): IGoalTrack[] {
+  if (!goals.length || !grips.some((grip) => grip.transport))
+    return [...grips, ...goals];
   const starts = new Map<string, Map<string, Map<IGoalTrack["limb"], number[]>>>();
   for (const goal of goals) {
     const prop = goal.held;
@@ -20,7 +24,8 @@ export function mergeGrips(grips: readonly IGoalTrack[], goals: readonly IGoalTr
   for (const grip of grips) {
     const path = grip.transport;
     let close = grip.end;
-    const times = path && starts.get(path.prop)?.get(grip.performer)?.get(grip.limb);
+    const times = path &&
+      starts.get(path.prop)?.get(grip.performer)?.get(grip.limb);
     if (path && times) {
       // Only a passive tail yields. Keep explicit overlaps for conflict admission.
       const earliest = Math.max(path.stop, grip.start);

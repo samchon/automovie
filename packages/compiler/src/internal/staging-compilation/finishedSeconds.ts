@@ -16,14 +16,19 @@ export function finishedSeconds(
   loose: readonly Pick<ILooseLeg, "request">[],
   done: ReadonlySet<number>,
 ): Float64Array {
-  const finished: Float64Array = new Float64Array(staging.bodies.length).fill(Infinity);
+  const finished: Float64Array = new Float64Array(staging.bodies.length).fill(
+    Infinity,
+  );
   const open = (body: number, moment: number): void => {
     finished[body] = Math.min(finished[body]!, seconds[moment]!);
   };
   for (const [step, { stretches, runs }] of steps.entries()) {
     if (done.has(step)) continue;
     for (const { body, from } of stretches) open(body, from);
-    for (const { request, from } of runs) bodiesOfRequest(loose[request]!.request).forEach((body) => open(body, from));
+    for (const { request, from } of runs)
+      bodiesOfRequest(loose[request]!.request).forEach((
+      body,
+    ) => open(body, from));
   }
   return finished;
 }

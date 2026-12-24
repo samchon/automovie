@@ -1,14 +1,14 @@
 import {
   AutoMovieGeometryKinematicsOperations as K,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as R,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionLeggedAttention as Attention,
   IAutoMovieEntity,
   IAutoMovieJointSpherical,
-  IAutoMovieMotionLeggedAttention as Attention,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
@@ -39,7 +39,9 @@ export function prepareLeggedAttention(
     const frame = prepareLeggedTarget(target, performance);
     for (const [i, id] of links.entries()) {
       const bone = bones.get(id);
-      if (bone?.joint.type !== "spherical" || supports.has(id) || (i && bone.parent !== links[i - 1]))
+      if (
+        bone?.joint.type !== "spherical" || supports.has(id) || (i && bone.parent !== links[i - 1])
+      )
         throw new RangeError("Attention requires adjacent spherical links outside the support chains.");
     }
     const read = rig.links!([links[0]!]);
@@ -50,10 +52,15 @@ export function prepareLeggedAttention(
     });
     return {
       peak: start + ease,
-      apply(t: number, root: IAutoMovieRigidTransform, turns: Record<string, IAutoMovieQuaternion>): void {
+      apply(
+        t: number,
+        root: IAutoMovieRigidTransform,
+        turns: Record<string, IAutoMovieQuaternion>,
+      ): void {
         if (t <= start || t >= finish) return;
         const point = frame(t).position;
-        if (!Number.isFinite(V.length(point))) throw new RangeError("Unrepresentable attention target.");
+        if (!Number.isFinite(V.length(point)))
+          throw new RangeError("Unrepresentable attention target.");
         const weight: number = jerk.profile(Math.min(1, (t - start) / ease, (finish - t) / ease)).s;
         const first = read({ root, links: turns, travels: {} })[links[0]!]!;
         let { position, rotation } = first;
@@ -64,13 +71,15 @@ export function prepareLeggedAttention(
             rotation = Q.multiply(Q.multiply(rotation, rest.rotation), base);
           }
           const delta = V.subtract(point, position);
-          if (!(V.length(delta) > 0)) throw new RangeError("Attention target coincides with " + id + ".");
+          if (!(V.length(delta) > 0))
+            throw new RangeError("Attention target coincides with " + id + ".");
           const ray = Q.rotateVector(Q.inverse(rotation), V.normalize(delta));
           const correction = Q.prepareSlerp(Q.identity(), aim(ray))(weight / (chain.length - i));
           const proposal = Q.multiply(base, correction);
           const admitted = project ? project(proposal) : proposal;
           turns[id] = admitted;
-          if (id !== last) rotation = Q.multiply(Q.multiply(rotation, Q.inverse(base)), admitted);
+          if (id !== last)
+            rotation = Q.multiply(Q.multiply(rotation, Q.inverse(base)), admitted);
         }
       },
     };
@@ -84,15 +93,30 @@ function prepareAimRange(joint: IAutoMovieJointSpherical) {
   const { axes } = joint;
   const { constraint } = joint.limit;
   const decode = K.prepareDecomposeJointRotation(axes);
-  const compose = K.prepareAdmitPreparedJointInto({ axes, basis: axes, frame: undefined });
+  const compose = K.prepareAdmitPreparedJointInto({
+    axes,
+    basis: axes,
+    frame: undefined,
+  });
   const values = new Float64Array(4);
-  function limit(axis: "flexion" | "abduction" | "twist", angle: number): number {
+  function limit(
+    axis: "flexion" | "abduction" | "twist",
+    angle: number,
+  ): number {
     const bounds = constraint[axis];
-    return !bounds || joint.locked?.includes(axis) ? 0 : Math.max(bounds.min, Math.min(bounds.max, angle));
+    return !bounds || joint.locked?.includes(axis)
+      ? 0
+      : Math.max(bounds.min, Math.min(bounds.max, angle));
   }
   return (turn: IAutoMovieQuaternion): IAutoMovieQuaternion => {
     const a = decode(turn);
-    compose(values, 0, limit("flexion", a.flexion), limit("abduction", a.abduction), limit("twist", a.twist));
+    compose(
+      values,
+      0,
+      limit("flexion", a.flexion),
+      limit("abduction", a.abduction),
+      limit("twist", a.twist),
+    );
     return { x: values[0]!, y: values[1]!, z: values[2]!, w: values[3]! };
   };
 }

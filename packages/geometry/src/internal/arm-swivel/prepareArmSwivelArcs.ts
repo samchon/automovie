@@ -18,12 +18,6 @@ import { prepareSweptJoint } from "./prepareSweptJoint";
 import { prepareTurnedRotation } from "./prepareTurnedRotation";
 import { sweepJoint } from "./sweepJoint";
 
-/** Degrees past a break at which its limit is clear of rounding. */
-const ROUNDING: number = 1e-9;
-
-/** Degrees within which two excesses count as equal. */
-const EQUAL: number = 1e-6;
-
 /**
  * Prepare the swivels of an arm at which every joint stays within its range.
  *
@@ -50,7 +44,9 @@ export function prepareArmSwivelArcs(
     constraint: lower.constraint,
   });
   const wrist = prepareSweptJoint(hand);
-  const carried = carry === null ? null : prepareCarriedWrist(lower, hand, carry);
+  const carried = carry === null
+    ? null
+    : prepareCarriedWrist(lower, hand, carry);
   return (key): ArmSwivelArcs => {
     const forearm: IAutoMovieQuaternion = multiply(
       multiply(undo[1]!, inverse(key.upper)),
@@ -92,7 +88,8 @@ export function prepareArmSwivelArcs(
     const arcs: IAutoMovieSwivelArcs.IArc[] = complementArcs(
       unionArcs([...refused, ...undecided]),
     );
-    if (arcs.length !== 0) return { type: "feasible", arcs, refused, undecided };
+    if (arcs.length !== 0)
+      return { type: "feasible", arcs, refused, undecided };
     if (unionArcs(refused) !== "all")
       return { type: "undecided", refused, undecided };
     return {
@@ -103,6 +100,12 @@ export function prepareArmSwivelArcs(
     };
   };
 }
+
+/** Degrees past a break at which its limit is clear of rounding. */
+const ROUNDING: number = 1e-9;
+
+/** Degrees within which two excesses count as equal. */
+const EQUAL: number = 1e-6;
 
 /**
  * The candidate swivel whose greatest excess is least.

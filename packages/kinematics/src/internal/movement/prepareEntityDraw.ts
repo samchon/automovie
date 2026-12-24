@@ -4,10 +4,10 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerEntityDraw as Draw,
   IAutoMovieAffordance,
   IAutoMovieAngleRange,
   IAutoMovieArticulatedRig,
-  IAutoMovieCompilerEntityDraw as Draw,
   IAutoMovieConstraintError,
   IAutoMovieEntity,
   IAutoMovieErrorRange,
@@ -39,124 +39,6 @@ const ANGLE_ROUNDOFF: number = 360 * Number.EPSILON;
 const COMPATIBLE_POSITION_TOLERANCE: number = 1e-6;
 const COMPATIBLE_ROTATION_TOLERANCE: number = 1e-6;
 const IMMOBILE: IAutoMovieAngleRange = { min: 0, max: 0 };
-
-function movingIn<Name extends string>(
-  boneMap: ReadonlyMap<Name, IAutoMovieArticulatedRig.IBone<Name>>,
-): (id: Name) => boolean {
-  const driven = new Map<Name, boolean>();
-  function moves(id: Name): boolean {
-    const previous = driven.get(id);
-    if (previous !== undefined) return previous;
-    const bone = boneMap.get(id)!;
-    const active =
-      bone.joint.type !== "fixed" ||
-      (bone.parent !== null && moves(bone.parent));
-    driven.set(id, active);
-    return active;
-  }
-  return moves;
-}
-
-function settleEndpoint(
-  range: IAutoMovieAngleRange | null | undefined,
-): (angle: number) => number {
-  if (range === undefined) return (angle: number): number => angle;
-  const minimum: number = range?.min ?? 0;
-  const maximum: number = range?.max ?? 0;
-  return (angle: number): number => {
-    if (angle < minimum && minimum - angle <= ANGLE_ROUNDOFF) return minimum;
-    if (angle > maximum && angle - maximum <= ANGLE_ROUNDOFF) return maximum;
-    return angle;
-  };
-}
-
-function failConstraint(
-  path: string,
-  value: unknown,
-  kind: IAutoMovieConstraintError["kind"],
-  reason: string,
-  fix: string,
-  feasible?: IAutoMovieErrorRange,
-): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-  return {
-    success: false,
-    value: null,
-    errors: [
-      {
-        domain: "constraint",
-        kind,
-        severity: "error",
-        path,
-        value,
-        reason,
-        fix,
-        expected: fix,
-        ...(feasible === undefined ? {} : { feasible }),
-      },
-    ],
-  };
-}
-
-function prepareSphericalReader(
-  bone: string,
-  joint: IAutoMovieJointSpherical,
-): (
-  rotation: IAutoMovieQuaternion,
-) =>
-  | { readonly success: true; readonly value: IAutoMovieResolvedJointAngles }
-  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-  const decompose = K.prepareDecomposeJointRotation(joint.axes);
-  const constraint =
-    joint.limit.type === "clinical" ? joint.limit.constraint : undefined;
-  const locked = joint.locked ?? [];
-  const flexion = settleEndpoint(
-    locked.includes("flexion") ? null : constraint?.flexion,
-  );
-  const abduction = settleEndpoint(
-    locked.includes("abduction") ? null : constraint?.abduction,
-  );
-  const twist = settleEndpoint(
-    locked.includes("twist") ? null : constraint?.twist,
-  );
-  const linkPath = `$input.links[${JSON.stringify(bone)}]`;
-  return (rotation: IAutoMovieQuaternion) => {
-    const raw = decompose(rotation);
-    const angles: IAutoMovieResolvedJointAngles = {
-      flexion: flexion(raw.flexion),
-      abduction: abduction(raw.abduction),
-      twist: twist(raw.twist),
-    };
-    for (const axis of locked) {
-      if (angles[axis] !== 0) {
-        return failConstraint(
-          `${linkPath}.${axis}`,
-          angles[axis],
-          "range",
-          `Articulated ${bone}.${axis} is locked`,
-          "Keep the locked joint axis at 0 degrees.",
-          { kind: "range", minimum: 0, maximum: 0, unit: "degrees" },
-        );
-      }
-    }
-    if (constraint !== undefined) {
-      for (const axis of ["flexion", "abduction", "twist"] as const) {
-        const value = angles[axis];
-        const allowed = constraint[axis] ?? IMMOBILE;
-        if (value < allowed.min || value > allowed.max) {
-          return failConstraint(
-            `${linkPath}.${axis}`,
-            value,
-            "range",
-            `Articulated ${bone}.${axis} ${value} violates its declared range [${allowed.min}, ${allowed.max}]`,
-            "Set the joint within its declared range.",
-            { kind: "range", minimum: allowed.min, maximum: allowed.max, unit: "degrees" },
-          );
-        }
-      }
-    }
-    return { success: true, value: angles };
-  };
-}
 
 export function prepareEntityDraw<Link extends string>(
   model: IAutoMovieModel,
@@ -444,4 +326,127 @@ export function prepareEntityDraw<Link extends string>(
       },
     };
   });
+}
+
+function movingIn<Name extends string>(
+  boneMap: ReadonlyMap<Name, IAutoMovieArticulatedRig.IBone<Name>>,
+): (id: Name) => boolean {
+  const driven = new Map<Name, boolean>();
+  function moves(id: Name): boolean {
+    const previous = driven.get(id);
+    if (previous !== undefined) return previous;
+    const bone = boneMap.get(id)!;
+    const active =
+      bone.joint.type !== "fixed" ||
+      (bone.parent !== null && moves(bone.parent));
+    driven.set(id, active);
+    return active;
+  }
+  return moves;
+}
+
+function settleEndpoint(
+  range: IAutoMovieAngleRange | null | undefined,
+): (angle: number) => number {
+  if (range === undefined) return (angle: number): number => angle;
+  const minimum: number = range?.min ?? 0;
+  const maximum: number = range?.max ?? 0;
+  return (angle: number): number => {
+    if (angle < minimum && minimum - angle <= ANGLE_ROUNDOFF) return minimum;
+    if (angle > maximum && angle - maximum <= ANGLE_ROUNDOFF) return maximum;
+    return angle;
+  };
+}
+
+function failConstraint(
+  path: string,
+  value: unknown,
+  kind: IAutoMovieConstraintError["kind"],
+  reason: string,
+  fix: string,
+  feasible?: IAutoMovieErrorRange,
+): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  return {
+    success: false,
+    value: null,
+    errors: [
+      {
+        domain: "constraint",
+        kind,
+        severity: "error",
+        path,
+        value,
+        reason,
+        fix,
+        expected: fix,
+        ...(feasible === undefined ? {} : { feasible }),
+      },
+    ],
+  };
+}
+
+function prepareSphericalReader(
+  bone: string,
+  joint: IAutoMovieJointSpherical,
+): (
+  rotation: IAutoMovieQuaternion,
+) =>
+  | { readonly success: true; readonly value: IAutoMovieResolvedJointAngles }
+  | IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  const decompose = K.prepareDecomposeJointRotation(joint.axes);
+  const constraint =
+    joint.limit.type === "clinical" ? joint.limit.constraint : undefined;
+  const locked = joint.locked ?? [];
+  const flexion = settleEndpoint(
+    locked.includes("flexion") ? null : constraint?.flexion,
+  );
+  const abduction = settleEndpoint(
+    locked.includes("abduction") ? null : constraint?.abduction,
+  );
+  const twist = settleEndpoint(
+    locked.includes("twist") ? null : constraint?.twist,
+  );
+  const linkPath = `$input.links[${JSON.stringify(bone)}]`;
+  return (rotation: IAutoMovieQuaternion) => {
+    const raw = decompose(rotation);
+    const angles: IAutoMovieResolvedJointAngles = {
+      flexion: flexion(raw.flexion),
+      abduction: abduction(raw.abduction),
+      twist: twist(raw.twist),
+    };
+    for (const axis of locked) {
+      if (angles[axis] !== 0) {
+        return failConstraint(
+          `${linkPath}.${axis}`,
+          angles[axis],
+          "range",
+          `Articulated ${bone}.${axis} is locked`,
+          "Keep the locked joint axis at 0 degrees.",
+          { kind: "range", minimum: 0, maximum: 0, unit: "degrees" },
+        );
+      }
+    }
+    if (constraint !== undefined) {
+      for (const axis of ["flexion", "abduction", "twist"] as const) {
+        const value = angles[axis];
+        const allowed = constraint[axis] ?? IMMOBILE;
+        if (value < allowed.min || value > allowed.max) {
+          return failConstraint(
+            `${linkPath}.${axis}`,
+            value,
+            "range",
+            `Articulated ${bone}.${axis} ${value} violates its declared range [${allowed.min}, ${allowed.max}]`,
+            "Set the joint within its declared range.",
+            {
+              kind: "range",
+              minimum: allowed.min,
+              maximum: allowed.max,
+              unit: "degrees",
+            },
+          );
+        }
+      }
+    }
+    return { success: true, value: angles };
+  };
 }

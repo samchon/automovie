@@ -138,13 +138,17 @@ export namespace AutoMovieMotionHumanFaceAct {
     MICRO_MASK_RECIPES;
 
   /** The envelope and recipe of the beat that masks a micro-expression. */
-  export interface IMicroMasking<Instant extends string> extends IEnvelope<Instant> {
+  export interface IMicroMasking<
+    Instant extends string,
+  > extends IEnvelope<Instant> {
     /** The masking expression. */
     readonly target: IAutoMovieExpressionRecipe;
   }
 
   /** A brief expression that leaks and is hidden again, with its share and four instants. */
-  export interface IMicroExpress<Instant extends string> extends IEnvelope<Instant> {
+  export interface IMicroExpress<
+    Instant extends string,
+  > extends IEnvelope<Instant> {
     /** The diagnostic part of the concealed affect at its fullest. */
     readonly target: IAutoMovieExpressionRecipe;
 
@@ -196,7 +200,9 @@ export namespace AutoMovieMotionHumanFaceAct {
   }
 
   /** One side's expression, the share that spills onto the other side and its counter movement. */
-  export interface IAsymmetry<Instant extends string> extends IEnvelope<Instant> {
+  export interface IAsymmetry<
+    Instant extends string,
+  > extends IEnvelope<Instant> {
     /** The expression at its fullest. */
     readonly target: IAutoMovieExpressionRecipe;
 
@@ -255,7 +261,9 @@ export namespace AutoMovieMotionHumanFaceAct {
       express({ ...rest, asymmetry: leading }),
     ];
     if (counter !== undefined) {
-      const counterSide: AutoMovieHumanSide = side === "left" ? "right" : "left";
+      const counterSide: AutoMovieHumanSide = side === "left"
+        ? "right"
+        : "left";
       const silent: IAutoMovieFacialAsymmetry = counterSide === "left"
         ? { left: 0, right: -1 }
         : { left: -1, right: 0 };
@@ -314,7 +322,11 @@ export namespace AutoMovieMotionHumanFaceAct {
     };
     return [
       express({ ...common, ...upper, mask: ["upperFace", "eyes"] }),
-      express({ ...common, ...lower, mask: ["midFace", "lowerFace", "jaw", "tongue"] }),
+      express({
+        ...common,
+        ...lower,
+        mask: ["midFace", "lowerFace", "jaw", "tongue"],
+      }),
     ];
   }
 
@@ -365,7 +377,11 @@ export namespace AutoMovieMotionHumanFaceAct {
     return AutoMovieMotionHumanFaceExpression.expression({
       face: {
         type: "keys",
-        keys: keys.map(({ time, recipe, weight }) => ({ time, target: scaled(recipe, intensity), weight })),
+        keys: keys.map(({ time, recipe, weight }) => ({
+          time,
+          target: scaled(recipe, intensity),
+          weight,
+        })),
       },
       ...(asymmetry === undefined ? {} : { asymmetry }),
       ...(priority === undefined ? {} : { priority }),
@@ -438,14 +454,10 @@ export namespace AutoMovieMotionHumanFaceAct {
     readonly mask?: readonly AutoMovieFacialRegion[];
   }
 
-  type Four<T> = readonly [T, T, T, T];
-  type Five<T> = readonly [T, T, T, T, T];
-  type Six<T> = readonly [T, T, T, T, T, T];
-  type Seven<T> = readonly [T, T, T, T, T, T, T];
-
   /** A bite on the lower lip. */
-  export interface IOralHabitLipBite<Instant extends string>
-    extends IOralHabitCommon<Six<IOralHabitStage>> {
+  export interface IOralHabitLipBite<
+    Instant extends string,
+  > extends IOralHabitCommon<Six<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "lipBite";
 
@@ -461,20 +473,20 @@ export namespace AutoMovieMotionHumanFaceAct {
      */
     readonly side?: AutoMovieHumanSide;
   }
-
   /** A pursed mouth. */
-  export interface IOralHabitLipPurse<Instant extends string>
-    extends IOralHabitCommon<Four<IOralHabitStage>> {
+  export interface IOralHabitLipPurse<
+    Instant extends string,
+  > extends IOralHabitCommon<Four<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "lipPurse";
 
     /** The four key instants of the rise, two holds and the rest. */
     readonly times: Four<Instant>;
   }
-
   /** A tongue passed across the lips. */
-  export interface IOralHabitLipLick<Instant extends string>
-    extends IOralHabitCommon<Seven<IOralHabitStage>> {
+  export interface IOralHabitLipLick<
+    Instant extends string,
+  > extends IOralHabitCommon<Seven<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "lipLick";
 
@@ -487,10 +499,10 @@ export namespace AutoMovieMotionHumanFaceAct {
      */
     readonly direction: "leftToRight" | "rightToLeft";
   }
-
   /** A clenched jaw with two pulses. */
-  export interface IOralHabitJawClench<Instant extends string>
-    extends IOralHabitCommon<Five<IOralHabitStage>> {
+  export interface IOralHabitJawClench<
+    Instant extends string,
+  > extends IOralHabitCommon<Five<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "jawClench";
 
@@ -499,8 +511,9 @@ export namespace AutoMovieMotionHumanFaceAct {
   }
 
   /** A swallow with a micro-dip of the head. */
-  export interface IOralHabitGulp<Instant extends string>
-    extends IOralHabitCommon<Five<IOralHabitStage>> {
+  export interface IOralHabitGulp<
+    Instant extends string,
+  > extends IOralHabitCommon<Five<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "gulp";
 
@@ -517,8 +530,9 @@ export namespace AutoMovieMotionHumanFaceAct {
   }
 
   /** Puffed cheeks with an optional release. */
-  export interface IOralHabitCheekPuff<Instant extends string>
-    extends IOralHabitCommon<Five<IOralHabitStage>> {
+  export interface IOralHabitCheekPuff<
+    Instant extends string,
+  > extends IOralHabitCommon<Five<IOralHabitStage>> {
     /** The habit. */
     readonly kind: "cheekPuff";
 
@@ -552,17 +566,23 @@ export namespace AutoMovieMotionHumanFaceAct {
   export function oralHabit<Instant extends string>(
     props: IOralHabit<Instant>,
   ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
-    const authored: readonly IOralHabitStage[] = props.stages ?? ORAL_HABITS[props.kind];
+    const authored: readonly IOralHabitStage[] = props.stages ??
+      ORAL_HABITS[props.kind];
     const stages: readonly IOralHabitStage[] =
       props.kind === "lipLick" && props.direction === "rightToLeft"
         ? swapLickSides(authored)
         : authored;
     const asymmetry: IAutoMovieFacialAsymmetry | undefined =
       props.kind === "lipBite" && props.side !== undefined
-        ? props.side === "left" ? { left: 0, right: -1 } : { left: -1, right: 0 }
+        ? props.side === "left"
+          ? { left: 0, right: -1 }
+          : { left: -1, right: 0 }
         : undefined;
     const face: IAutoMovieMotionHumanPartExpression<Instant> = pass({
-      keys: stages.map((stage, index) => ({ ...stage, time: props.times[index] })),
+      keys: stages.map((stage, index) => ({
+        ...stage,
+        time: props.times[index],
+      })),
       intensity: props.intensity,
       ...(asymmetry === undefined ? {} : { asymmetry }),
       ...(props.priority === undefined ? {} : { priority: props.priority }),
@@ -571,28 +591,18 @@ export namespace AutoMovieMotionHumanFaceAct {
     const parts: IAutoMovieMotionHumanOperand<Instant>[] = [face];
     if (props.kind === "gulp") {
       const [first, second, peak, beforeLast, last] = props.times;
-      parts.push(AutoMovieMotionHumanPose.add<Instant>({
-        angles: { head: [props.dip ?? ORAL_HABIT_GULP_HEAD_DIP, 0, 0] },
-        peak: props.intensity,
-        start: first,
-        end: last,
-        rise: { start: second, end: peak },
-        fall: { start: beforeLast, end: last },
-      }));
+      parts.push(
+        AutoMovieMotionHumanPose.add<Instant>({
+          angles: { head: [props.dip ?? ORAL_HABIT_GULP_HEAD_DIP, 0, 0] },
+          peak: props.intensity,
+          start: first,
+          end: last,
+          rise: { start: second, end: peak },
+          fall: { start: beforeLast, end: last },
+        }),
+      );
     }
     return parts;
-  }
-
-  /** Exchange the left and right stages of a lip lick. */
-  function swapLickSides(
-    stages: readonly IOralHabitStage[],
-  ): readonly IOralHabitStage[] {
-    const result: IOralHabitStage[] = [...stages];
-    const left = result[2];
-    const right = result[3];
-    result[2] = right;
-    result[3] = left;
-    return result;
   }
 
   /** A body operation and the expression shown over the same instants. */
@@ -613,6 +623,26 @@ export namespace AutoMovieMotionHumanFaceAct {
   ): readonly IAutoMovieMotionHumanOperand<Instant>[] {
     const { body, ...face } = props;
     return [body, express(face)];
+  }
+
+  type Four<T> = readonly [T, T, T, T];
+
+  type Five<T> = readonly [T, T, T, T, T];
+
+  type Six<T> = readonly [T, T, T, T, T, T];
+
+  type Seven<T> = readonly [T, T, T, T, T, T, T];
+
+  /** Exchange the left and right stages of a lip lick. */
+  function swapLickSides(
+    stages: readonly IOralHabitStage[],
+  ): readonly IOralHabitStage[] {
+    const result: IOralHabitStage[] = [...stages];
+    const left = result[2];
+    const right = result[3];
+    result[2] = right;
+    result[3] = left;
+    return result;
   }
 
   /** Wrap a recipe so that only the authored share of its channels shows. */

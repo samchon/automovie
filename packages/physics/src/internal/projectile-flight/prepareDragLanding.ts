@@ -1,9 +1,9 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionFlightReader as Flight,
   IAutoMovieMotionFlightImpact as Impact,
   IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieMotionFlightPlane as Plane,
-  IAutoMovieMotionFlightReader as Flight,
   IAutoMovieProjectileState as State,
 } from "@automovie/interface";
 
@@ -28,13 +28,20 @@ export function prepareDragLanding(
     return V.dot(V.subtract(state.position, point), normal) - radius;
   }
   function meet(time: number, before: State): Impact {
-    return { id, normal, time, before, point: V.addScaled(before.position, normal, -radius) };
+    return {
+      id,
+      normal,
+      time,
+      before,
+      point: V.addScaled(before.position, normal, -radius),
+    };
   }
   const { start, end } = arc.interval;
   const initial: State = arc.at(start);
   const entered: number = gap ?? clearance(initial);
   if (entered < 0) return "The sphere already penetrates the plane at launch.";
-  if (entered === 0 && V.dot(initial.velocity, normal) < 0) return meet(start, initial);
+  if (entered === 0 && V.dot(initial.velocity, normal) < 0)
+    return meet(start, initial);
   const last: State = arc.at(end);
   const left: number = clearance(last);
   if (left > 0 || V.dot(last.velocity, normal) >= 0) return null;

@@ -1,8 +1,5 @@
 import type { ITimingProfile } from "./ITimingProfile";
 
-/** Shortest cell that is kept, a share of the way. */
-const SHORTEST_CELL = 1e-12;
-
 /** A profile without the cells that have no length. */
 export function straightProfile(
   places: readonly number[],
@@ -13,7 +10,12 @@ export function straightProfile(
   const kept: number[] = [0];
   const width: number = (places[last] - places[0]) * SHORTEST_CELL;
   for (let at: number = 1; at < last; ++at)
-    if (places[at] - places[kept[kept.length - 1]] > width && places[last] - places[at] > width) kept.push(at);
+    if (
+      places[at] - places[kept[kept.length -
+      1]] > width &&
+      places[last] - places[at] > width
+    )
+      kept.push(at);
   kept.push(last);
   return {
     places: kept.map((at: number): number => places[at]),
@@ -26,3 +28,6 @@ export function straightProfile(
     }),
   };
 }
+
+/** Shortest cell that is kept, a share of the way. */
+const SHORTEST_CELL = 1e-12;

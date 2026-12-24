@@ -14,23 +14,6 @@ import { touching } from "../contact-surfaces/touching";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypePackingTools.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-const FRAME: string = "#b3261e";
-const STEEL: string = "#aeb4bb";
-
-/** Straight edges of the tape's half turn round the roller. */
-const WRAP: number = 24;
-
-/** The authored relative densities of steel and rubber to the plastic frame. */
-const STEEL_DENSITY: number = 7;
-const RUBBER_DENSITY: number = 1.2;
-
-
-
 /**
  * A hand-held packing-tape gun standing on its pistol handle, front to `+Z`.
  *
@@ -450,3 +433,18 @@ export function createPackingTapeDispenser(
     physics: { mass, material: "plastic", rests: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypePackingTools.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+const FRAME: string = "#b3261e";
+
+const STEEL: string = "#aeb4bb";
+
+/** Straight edges of the tape's half turn round the roller. */
+const WRAP: number = 24;
+/** The authored relative densities of steel and rubber to the plastic frame. */
+const STEEL_DENSITY: number = 7;
+
+const RUBBER_DENSITY: number = 1.2;

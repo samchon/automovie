@@ -15,7 +15,6 @@ import type {
 
 import { CLINICAL_AXES } from "../kinematics/joint-axes/CLINICAL_AXES";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
-import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
 import type { IHelperAddition } from "./IHelperAddition";
 import type { IPreparedHelperDriver } from "./IPreparedHelperDriver";
 import { clampHelperPose } from "./clampHelperPose";
@@ -23,6 +22,7 @@ import { findLastHelperPose } from "./findLastHelperPose";
 import { findLastJointPose } from "./findLastJointPose";
 import { prepareCloseHelpers } from "./prepareCloseHelpers";
 import { prepareFloorSeat } from "./prepareFloorSeat";
+import { prepareHelperDriverWeights } from "./prepareHelperDriverWeights";
 import { prepareHelperFloor } from "./prepareHelperFloor";
 import { shareOfFollowTerm } from "./shareOfFollowTerm";
 
@@ -81,7 +81,9 @@ export function prepareResolveHelperFollow(
       return { driver, weights };
     },
   );
-  const close: ReturnType<typeof prepareCloseHelpers> = prepareCloseHelpers(helpers);
+  const close: ReturnType<typeof prepareCloseHelpers> = prepareCloseHelpers(
+    helpers,
+  );
   const stops: readonly ReturnType<typeof prepareHelperFloor>[] = [
     ...(close === null ? [] : [close]),
     ...(skeleton.floors ?? []).map((floor) => prepareHelperFloor(
@@ -111,7 +113,8 @@ export function prepareResolveHelperFollow(
 
   let active: boolean = false;
   return (pose: IAutoMoviePose): IAutoMoviePose => {
-    if (active) return prepareResolveHelperFollow(skeleton, jointAxes, restFrames)(pose);
+    if (active)
+      return prepareResolveHelperFollow(skeleton, jointAxes, restFrames)(pose);
     active = true;
     try {
       return apply(pose);
@@ -228,7 +231,10 @@ export function prepareResolveHelperFollow(
     return { ...pose, helpers: stop(placed, pose) };
   }
 
-  function stop(placed: IAutoMovieHelperPose[], pose: IAutoMoviePose): IAutoMovieHelperPose[] {
+  function stop(
+    placed: IAutoMovieHelperPose[],
+    pose: IAutoMoviePose,
+  ): IAutoMovieHelperPose[] {
     return stops.reduce((helpers, settle) => settle(helpers, pose), placed);
   }
 }

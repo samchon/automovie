@@ -8,9 +8,16 @@ import type { ModelField } from "./ModelField";
 export const MODEL_ROUND_SECTION_FIELD: ModelField.IRecord<IAutoMovieModelRoundSection> = {
   fields: {
     y: MODEL_PLACE.metres,
-    radius: { number: "m", fields: { x: MODEL_PLACE.metres, z: MODEL_PLACE.metres } },
+    radius: {
+      number: "m",
+      fields: { x: MODEL_PLACE.metres, z: MODEL_PLACE.metres },
+    },
     segments: MODEL_PLACE.ratio,
     arc: MODEL_ARC_FIELD,
-    at: { list: { fields: { angle: MODEL_PLACE.degrees, radius: MODEL_PLACE.metres } } },
+    at: {
+      list: {
+        fields: { angle: MODEL_PLACE.degrees, radius: MODEL_PLACE.metres },
+      },
+    },
   },
 };

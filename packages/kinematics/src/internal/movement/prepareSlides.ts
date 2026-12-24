@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryQuaternion as Q,
+} from "@automovie/geometry";
 import type { IAutoMovieMotionVehicleDrive as Drive } from "@automovie/interface";
 
 import type { IRoute } from "./IRoute";
@@ -23,7 +26,10 @@ export function prepareSlides(
     from: number; to: number; width: number; angle: number; radians: number;
     handbrake?: boolean; rate: number; entry: number; total: number; delta: number;
   }[] = [];
-  for (const { from, to, angle, ramp, friction, front, peak, handbrake } of slips) {
+  for (
+    const { from, to, angle, ramp, friction, front, peak, handbrake } of
+    slips
+  ) {
     if (!(previous <= from && from < to && to <= length && ramp >= 0 &&
         friction > 0 && peak > 0 && front > 0 && front <= wheelbase &&
         Math.abs(angle) < 90 && limit.min <= -angle && -angle <= limit.max &&
@@ -36,10 +42,20 @@ export function prepareSlides(
       const end = origin + leg.length;
       if (end > from) {
         const profile = leg.profile;
-        if (leg.curvature || leg.grade || leg.reverse || profile.type !== "profile") return null;
+        if (
+          leg.curvature ||
+          leg.grade ||
+          leg.reverse ||
+          profile.type !== "profile"
+        )
+          return null;
         const { initial, final, peak: speed, ramp: rise, brake } = profile;
-        if ((from < origin + (initial + speed) * rise / 2 && Math.abs(speed - initial) > grip * rise) ||
-            (to > end - (final + speed) * brake / 2 && Math.abs(speed - final) > grip * brake)) return null;
+        if ((from < origin + (initial +
+          speed) * rise / 2 &&
+          Math.abs(speed - initial) > grip * rise) ||
+            (to > end - (final +
+              speed) * brake / 2 &&
+              Math.abs(speed - final) > grip * brake)) return null;
       }
       if (end > to) break;
       ++index;
@@ -50,7 +66,18 @@ export function prepareSlides(
     const entry = radians ? width * Math.sin(radians) / radians : width;
     const rate = Math.cos(radians);
     const total = handbrake ? 0 : 2 * entry + (span - 2 * width) * rate;
-    windows.push({ from, to, width, angle, radians, handbrake, rate, entry, total, delta });
+    windows.push({
+      from,
+      to,
+      width,
+      angle,
+      radians,
+      handbrake,
+      rate,
+      entry,
+      total,
+      delta,
+    });
     delta += total - span;
   }
   return (sample: Pick<IRoute.ISample, "index" | "distance">) => {
@@ -58,15 +85,21 @@ export function prepareSlides(
     const row = windows[routeIndex(windows, s, (window) => window.from)];
     if (!row || s < row.from) return { yaw: 0, delta: 0, rate: 1 };
     const { from, to, width, angle, radians, handbrake, rate, entry, total, delta } = row;
-    if (s >= to) return { yaw: 0, delta: delta + (total - (to - from)), rate: 1 };
+    if (s >= to)
+      return { yaw: 0, delta: delta + (total - (to - from)), rate: 1 };
     const x = s - from;
     const distance = Math.min(x, to - s);
     if (distance >= width) return { yaw: angle, rate: handbrake ? 0 : rate,
       delta: delta + ((handbrake ? 0 : entry + (x - width) * rate) - x) };
     const share = distance / width;
     if (handbrake) return { yaw: angle * share, delta: delta - x, rate: 0 };
-    const rolled = radians ? width * Math.sin(radians * share) / radians : distance;
-    return { yaw: angle * share, delta: delta + ((x < width ? rolled : total - rolled) - x),
-      rate: Math.cos(radians * share) };
+    const rolled = radians
+      ? width * Math.sin(radians * share) / radians
+      : distance;
+    return {
+      yaw: angle * share,
+      delta: delta + ((x < width ? rolled : total - rolled) - x),
+      rate: Math.cos(radians * share),
+    };
   };
 }

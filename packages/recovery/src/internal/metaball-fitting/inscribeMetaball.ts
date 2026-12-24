@@ -27,7 +27,8 @@ export function inscribeMetaball(
   while (true) {
     const center: Point = V.sub(centroid, V.scale(normal, size));
     const deepest: Point = surface.nearest(center);
-    if (size - V.distance(center, deepest) <= tolerance) return { center, size };
+    if (size - V.distance(center, deepest) <= tolerance)
+      return { center, size };
     const chord: Point = V.sub(deepest, centroid);
     size = V.dot(chord, chord) / (-2 * V.dot(normal, chord));
   }

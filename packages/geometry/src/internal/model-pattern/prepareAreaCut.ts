@@ -1,5 +1,8 @@
 import type {
-  IAutoMoviePlanarRegion, IAutoMovieQuaternion, IAutoMovieVector2, IAutoMovieVector3,
+  IAutoMoviePlanarRegion,
+  IAutoMovieQuaternion,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { FormFailure } from "../model-form/FormFailure";
@@ -35,17 +38,22 @@ export function prepareAreaCut(
     throw new RangeError("An area cannot cut an element that stands on edge to it");
   const own: readonly Ring[] = [face.outer, ...(face.holes ?? [])];
   const whole: number = doubledArea(face);
-  const perimeter: number = own.reduce((total: number, ring: Ring): number =>
-    ring.reduce((sum: number, p: IAutoMovieVector2, i: number): number => {
-      const q: IAutoMovieVector2 = ring[(i + 1) % ring.length]!;
-      return sum + Math.hypot(q.x - p.x, q.y - p.y);
-    }, total), 0);
+  const perimeter: number = own.reduce(
+    (total: number, ring: Ring): number =>
+      ring.reduce((sum: number, p: IAutoMovieVector2, i: number): number => {
+        const q: IAutoMovieVector2 = ring[(i + 1) % ring.length]!;
+        return sum + Math.hypot(q.x - p.x, q.y - p.y);
+      }, total),
+    0,
+  );
   return {
     corners: face.outer.map((p: IAutoMovieVector2): IAutoMovieVector2 => ({
       x: u.x * p.x + v.x * p.y, y: u.y * p.x + v.y * p.y,
     })),
     at(place) {
-      const laid = (ring: Ring): IAutoMovieVector2[] => ring.map((p: IAutoMovieVector2): IAutoMovieVector2 => {
+      const laid = (ring: Ring): IAutoMovieVector2[] => ring.map((
+        p: IAutoMovieVector2,
+      ): IAutoMovieVector2 => {
         const x: number = p.x - place.x;
         const y: number = p.y - place.y;
         return { x: (v.y * x - v.x * y) / determinant, y: (u.x * y - u.y * x) / determinant };
@@ -53,12 +61,17 @@ export function prepareAreaCut(
       const outer: IAutoMovieVector2[] = laid(area.outer);
       const holes: IAutoMovieVector2[][] = (area.holes ?? []).map(laid);
       if (![outer, ...holes].some((edge: Ring): boolean =>
-        pointInPlanarRing(edge[0]!, face.outer) || own.some((ring: Ring): boolean => meet(ring, edge))))
+        pointInPlanarRing(edge[0]!, face.outer) || own.some((
+          ring: Ring,
+        ): boolean => meet(ring, edge))))
         return inPlanarRegion(face.outer[0]!, { outer, holes }) ? null : [];
       const cut: ReturnType<typeof combinePlanarRegions> =
         combinePlanarRegions([face], [{ outer, holes }], "intersection");
       if (!cut.success) throw new FormFailure("model.pattern", cut.errors);
-      const left: number = cut.value.reduce((sum: number, part: IAutoMoviePlanarRegion): number => sum + doubledArea(part), 0);
+      const left: number = cut.value.reduce((
+        sum: number,
+        part: IAutoMoviePlanarRegion,
+      ): number => sum + doubledArea(part), 0);
       // An edge of the copy that only lies along the area's moves by the rounding of
       // both, which takes this much off the copy or leaves this much of it.
       const slack: number = 2 * planarRounding([...face.outer, ...outer], "x", "y") * perimeter;
@@ -73,7 +86,10 @@ export function prepareAreaCut(
   }
 
   function meet(a: Ring, b: Ring): boolean {
-    return a.some((p: IAutoMovieVector2, i: number): boolean => b.some((q: IAutoMovieVector2, j: number): boolean =>
-      segmentsTouch(p, a[(i + 1) % a.length]!, q, b[(j + 1) % b.length]!)));
+    return a.some((p: IAutoMovieVector2, i: number): boolean =>
+      b.some((q: IAutoMovieVector2, j: number): boolean =>
+        segmentsTouch(p, a[(i + 1) % a.length]!, q, b[(j + 1) % b.length]!),
+      ),
+    );
   }
 }

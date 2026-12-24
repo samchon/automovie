@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedCoordinateUse,
   IAutoMovieResolvedPart,
@@ -9,14 +12,6 @@ import type {
 
 import type { IStated } from "./IStated";
 import { comfortOf } from "./comfortOf";
-
-/** What a departure costs, and which freedoms nobody has stated. */
-interface IWeighed {
-  /** In the order of the unknowns: a root as three shifts and three turns, then the coordinates. */
-  readonly costs: Float64Array;
-  /** Numbers of the freedoms in this order whose value nobody has stated. */
-  readonly habits: Int32Array;
-}
 
 /**
  * Weigh the freedoms of a part by one rule for every rig.
@@ -42,12 +37,21 @@ export function weighUnknowns(props: {
     const turn: number = meanComfort(rig);
     const shift: number = turn / reachOf(rig) ** 2;
     if (root) {
-      if (!props.stated(body, "root")) habits.push(...[0, 1, 2, 3, 4, 5].map((freedom) => costs.length + freedom));
+      if (!props.stated(body, "root"))
+        habits.push(...[0, 1, 2, 3, 4, 5].map((
+        freedom,
+      ) => costs.length + freedom));
       costs.push(shift, shift, shift, turn, turn, turn);
     }
-    const asked: ReadonlyMap<number, number> = statedCosts(props.staging, props.bases, body);
+    const asked: ReadonlyMap<number, number> = statedCosts(
+      props.staging,
+      props.bases,
+      body,
+    );
     for (const coordinate of coordinates) {
-      const own: number = rig.coordinates[coordinate]!.unit === "deg" ? turn : shift;
+      const own: number = rig.coordinates[coordinate]!.unit === "deg"
+        ? turn
+        : shift;
       if (!props.stated(body, coordinate)) {
         habits.push(costs.length);
         if (comfortOf(rig, coordinate) !== null) eased.push(costs.length);
@@ -58,9 +62,19 @@ export function weighUnknowns(props: {
   // Below a millionth of the greatest cost the sums of the solve lose the small ones.
   const least: number = 1e-6 * Math.max(...costs);
   return {
-    costs: Float64Array.from(costs, (cost, freedom) => (eased.includes(freedom) ? least : Math.max(cost, least))),
+    costs: Float64Array.from(costs, (cost, freedom) => (eased.includes(freedom)
+      ? least
+      : Math.max(cost, least))),
     habits: Int32Array.from(habits),
   };
+}
+
+/** What a departure costs, and which freedoms nobody has stated. */
+interface IWeighed {
+  /** In the order of the unknowns: a root as three shifts and three turns, then the coordinates. */
+  readonly costs: Float64Array;
+  /** Numbers of the freedoms in this order whose value nobody has stated. */
+  readonly habits: Int32Array;
 }
 
 /** Costs that the bases of a body state for its coordinates. */
@@ -75,9 +89,12 @@ function statedCosts(
     if (statement.type !== "base" || bodies[0] !== body) continue;
     const stated = statement.correction?.costs ?? [];
     // The costs are the last coordinates that a base names.
-    const uses: readonly IAutoMovieResolvedCoordinateUse[] = coordinates.slice(coordinates.length - stated.length);
+    const uses: readonly IAutoMovieResolvedCoordinateUse[] = coordinates.slice(
+      coordinates.length - stated.length,
+    );
     stated.forEach(({ cost }, index): void => {
-      for (const coordinate of uses[index]!.coordinates) costs.set(coordinate, cost);
+      for (const coordinate of uses[index]!.coordinates)
+        costs.set(coordinate, cost);
     });
   }
   return costs;
@@ -91,7 +108,9 @@ function statedCosts(
 function sharesOf(rig: IAutoMovieResolvedRig, coordinate: number): number {
   for (const { coordinates, shares } of rig.shares) {
     if (!coordinates.includes(coordinate)) continue;
-    const parts: readonly number[] = shares === null ? Array.from(coordinates, () => 1 / coordinates.length) : [...shares];
+    const parts: readonly number[] = shares === null
+      ? Array.from(coordinates, () => 1 / coordinates.length)
+      : [...shares];
     return 1 / parts.reduce((sum, part) => sum + part * part, 0);
   }
   return 1;
@@ -99,7 +118,10 @@ function sharesOf(rig: IAutoMovieResolvedRig, coordinate: number): number {
 
 /** Mean comfort of the turning freedoms of a rig, or 1 when it states none. */
 function meanComfort(rig: IAutoMovieResolvedRig): number {
-  const stated: readonly number[] = rig.coordinates.flatMap(({ unit }, coordinate): readonly number[] => {
+  const stated: readonly number[] = rig.coordinates.flatMap((
+    { unit },
+    coordinate,
+  ): readonly number[] => {
     const comfort: IAutoMovieRigComfort | null = unit === "deg" ? comfortOf(rig, coordinate) : null;
     if (comfort === null) return [];
     if (comfort.type === "square") return [(comfort.below + comfort.above) / 2];
@@ -121,12 +143,18 @@ function reachOf(rig: IAutoMovieResolvedRig): number {
         ? 0
         : distances[link.parent]! + AutoMovieGeometryVector3.length(rig.rig.joints![link.joint]!.frame.position);
   });
-  const reach: number = rig.sites.reduce((most, { link }, number) => {
-    const site = rig.rig.sites![number]!.on;
-    return link === -1 || site.type !== "link"
-      ? most
-      : Math.max(most, distances[link]! + AutoMovieGeometryVector3.length(site.frame.position));
-  }, Math.max(...distances));
+  const reach: number = rig.sites.reduce(
+    (most, { link }, number) => {
+      const site = rig.rig.sites![number]!.on;
+      return link === -1 || site.type !== "link"
+        ? most
+        : Math.max(
+            most,
+            distances[link]! + AutoMovieGeometryVector3.length(site.frame.position),
+          );
+    },
+    Math.max(...distances),
+  );
   // A body without any extent turns and shifts alike.
   return reach > 0 ? reach : 1;
 }

@@ -42,9 +42,32 @@ export function blendSkinVertex(
     for (let i: number = from; i < to; ++i) {
       const w: number = weights[i]!;
       const o: number = offsets[i]!;
-      x += w * (table[o]! * vx + table[o + 4]! * vy + table[o + 8]! * vz + table[o + 12]! * one);
-      y += w * (table[o + 1]! * vx + table[o + 5]! * vy + table[o + 9]! * vz + table[o + 13]! * one);
-      z += w * (table[o + 2]! * vx + table[o + 6]! * vy + table[o + 10]! * vz + table[o + 14]! * one);
+      x +=
+        w * (table[o]! * vx +
+        table[o +
+        4]! * vy +
+        table[o +
+        8]! * vz +
+        table[o +
+        12]! * one);
+      y +=
+        w * (table[o +
+        1]! * vx +
+        table[o +
+        5]! * vy +
+        table[o +
+        9]! * vz +
+        table[o +
+        13]! * one);
+      z +=
+        w * (table[o +
+        2]! * vx +
+        table[o +
+        6]! * vy +
+        table[o +
+        10]! * vz +
+        table[o +
+        14]! * one);
     }
     out[at] = x;
     out[at + 1] = y;
@@ -61,9 +84,32 @@ export function blendSkinVertex(
       const w: number = weights[i]!;
       const s: number = (offsets[i]! / SKIN_JOINT_STRIDE) * SKIN_STRETCH_STRIDE;
       total += w;
-      x += w * (stretch[s]! * vx + stretch[s + 1]! * vy + stretch[s + 2]! * vz + stretch[s + 3]!);
-      y += w * (stretch[s + 4]! * vx + stretch[s + 5]! * vy + stretch[s + 6]! * vz + stretch[s + 7]!);
-      z += w * (stretch[s + 8]! * vx + stretch[s + 9]! * vy + stretch[s + 10]! * vz + stretch[s + 11]!);
+      x +=
+        w * (stretch[s]! * vx +
+        stretch[s +
+        1]! * vy +
+        stretch[s +
+        2]! * vz +
+        stretch[s +
+        3]!);
+      y +=
+        w * (stretch[s +
+        4]! * vx +
+        stretch[s +
+        5]! * vy +
+        stretch[s +
+        6]! * vz +
+        stretch[s +
+        7]!);
+      z +=
+        w * (stretch[s +
+        8]! * vx +
+        stretch[s +
+        9]! * vy +
+        stretch[s +
+        10]! * vz +
+        stretch[s +
+        11]!);
     }
     px = x / total;
     py = y / total;

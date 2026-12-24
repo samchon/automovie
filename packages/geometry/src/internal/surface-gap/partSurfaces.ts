@@ -10,15 +10,6 @@ import { leastShift } from "./leastShift";
 import { reachSurface } from "./reachSurface";
 import { walkSurfaces } from "./walkSurfaces";
 
-/** Share of the size at which two parted surfaces are held apart while the shift is sought, so that their normal is clear of rounding. */
-const REST: number = 1e-7;
-/** Share of the size below which a shift is not shortened further. */
-const STILL: number = 1e-10;
-/** Share of the size within which two ways out are as short. */
-const LEVEL: number = 1e-8;
-/** Planes that hold a shift back at once. Three fix it. */
-const PLANES: number = 3;
-
 /**
  * Find the least shift of A that parts two surfaces which cut each other or of which one holds the
  * other, and read the gap from it.
@@ -31,7 +22,12 @@ const PLANES: number = 3;
  *
  * Reads `work.placed` and leaves it as it was.
  */
-export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurfaceGapWorkspace, out: ISurfaceGap): void {
+export function partSurfaces(
+  a: ISurfaceGapBody,
+  b: ISurfaceGapBody,
+  work: ISurfaceGapWorkspace,
+  out: ISurfaceGap,
+): void {
   const { placed, asked, best, exits, planes, shifts: [free, trial, least] } = work;
   asked.set(placed.subarray(0, 3));
   const between: number = distanceOfCentres();
@@ -41,10 +37,14 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
   let shortest: number = Infinity;
   let several: boolean = false;
   for (let at: number = 0; at < exits.length; at += 4) {
-    if (!leave(Math.max(exits[at]!, 0) + rest, exits[at + 1]!, exits[at + 2]!, exits[at + 3]!)) continue;
+    if (
+      !leave(Math.max(exits[at]!, 0) + rest, exits[at + 1]!, exits[at + 2]!, exits[at + 3]!)
+    )
+      continue;
     shorten();
     const length: number = lengthOf(free);
-    const other: boolean = free[0]! * least[0]! + free[1]! * least[1]! + free[2]! * least[2]! < SAME_DIRECTION * length * shortest;
+    const other: boolean = free[0]! * least[0]! + free[1]! * least[1]! + free[2]! * least[2]! <
+      SAME_DIRECTION * length * shortest;
     if (length < shortest - LEVEL * size) several = false;
     else if (length <= shortest + LEVEL * size && other) several = true;
     if (length >= shortest) continue;
@@ -55,7 +55,11 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
   move(least);
   gatherNearestSurfaces(a, b, findNearestSurfaces(a, b, Infinity, work), work);
   const { normal: { x: nx, y: ny, z: nz }, pointA } = best;
-  let [x, y, z]: [number, number, number] = [-least[0]! / shortest, -least[1]! / shortest, -least[2]! / shortest];
+  let [x, y, z]: [number, number, number] = [
+    -least[0]! / shortest,
+    -least[1]! / shortest,
+    -least[2]! / shortest,
+  ];
   const lean: number = nx * x + ny * y + nz * z;
   out.distance = Math.min(0, best.distance / Math.max(lean, 0.5) - shortest);
   out.only = best.only && !several;
@@ -90,36 +94,87 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
       walkSurfaces(a, b, work, 0, 0);
     } else {
       const { x: nx, y: ny, z: nz } = best.normal;
-      const wide = (body: ISurfaceGapBody, side: 0 | 1): number => reachSurface(body, side, work, nx, ny, nz) + reachSurface(body, side, work, -nx, -ny, -nz);
-      keepSurfaceExit(work, nearest + Math.min(wide(a, 0), wide(b, 1)), nx, ny, nz);
+      const wide = (body: ISurfaceGapBody, side: 0 | 1): number => reachSurface(body, side, work, nx, ny, nz) +
+        reachSurface(body, side, work, -nx, -ny, -nz);
+      keepSurfaceExit(
+        work,
+        nearest + Math.min(wide(a, 0), wide(b, 1)),
+        nx,
+        ny,
+        nz,
+      );
     }
     // Out of a ground the way is up in its own frame, and one ground leaves another only aside.
     const { relative: m } = work;
-    const ground: 0 | 7 | null = b.floor !== null ? 7 : a.floor !== null ? 0 : null;
+    const ground: 0 | 7 | null = b.floor !== null
+      ? 7
+      : a.floor !== null
+        ? 0
+        : null;
     let [ux, uy, uz]: [number, number, number] = [0, 1, 0];
     if (ground !== null) {
-      const [qx, qy, qz, qw]: readonly [number, number, number, number] = [placed[ground + 3]!, placed[ground + 4]!, placed[ground + 5]!, placed[ground + 6]!];
+      const [qx, qy, qz, qw]: readonly [number, number, number, number] = [
+        placed[ground + 3]!,
+        placed[ground + 4]!,
+        placed[ground + 5]!,
+        placed[ground + 6]!,
+      ];
       const sign: number = ground === 7 ? 1 : -1;
       [ux, uy, uz] = a.floor !== null && b.floor !== null
         ? [1 - 2 * (qy * qy + qz * qz), 2 * (qx * qy + qw * qz), 2 * (qx * qz - qw * qy)]
         : [sign * 2 * (qx * qy - qw * qz), sign * (1 - 2 * (qx * qx + qz * qz)), sign * 2 * (qy * qz + qw * qx)];
     } else if (between > 0) {
-      const [qx, qy, qz, qw]: readonly [number, number, number, number] = [placed[3]!, placed[4]!, placed[5]!, placed[6]!];
-      const [bx, by, bz]: readonly [number, number, number] = [b.centre[0]!, b.centre[1]!, b.centre[2]!];
+      const [qx, qy, qz, qw]: readonly [number, number, number, number] = [
+        placed[3]!,
+        placed[4]!,
+        placed[5]!,
+        placed[6]!,
+      ];
+      const [bx, by, bz]: readonly [number, number, number] = [
+        b.centre[0]!,
+        b.centre[1]!,
+        b.centre[2]!,
+      ];
       // From the middle of B to that of A, turned out of A's frame.
-      const dx: number = (a.centre[0]! - (m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]!)) / between;
-      const dy: number = (a.centre[1]! - (m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]!)) / between;
-      const dz: number = (a.centre[2]! - (m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]!)) / between;
-      const tx: number = 2 * (qy * dz - qz * dy), ty: number = 2 * (qz * dx - qx * dz), tz: number = 2 * (qx * dy - qy * dx);
+      const dx: number = (a.centre[0]! -
+        (m[0]! * bx +
+        m[1]! * by +
+        m[2]! * bz +
+        m[9]!)) /
+        between;
+      const dy: number = (a.centre[1]! -
+        (m[3]! * bx +
+        m[4]! * by +
+        m[5]! * bz +
+        m[10]!)) /
+        between;
+      const dz: number = (a.centre[2]! -
+        (m[6]! * bx +
+        m[7]! * by +
+        m[8]! * bz +
+        m[11]!)) /
+        between;
+      const tx: number = 2 *
+        (qy * dz -
+        qz * dy), ty: number = 2 *
+        (qz * dx -
+        qx * dz), tz: number = 2 *
+        (qx * dy -
+        qy * dx);
       [ux, uy, uz] = [dx + qw * tx + qy * tz - qz * ty, dy + qw * ty + qz * tx - qx * tz, dz + qw * tz + qx * ty - qy * tx];
     }
     // Over the boxes around both this way always ends free, so it is added after the others were chosen.
-    exits.push(reachSurface(b, 1, work, ux, uy, uz) + reachSurface(a, 0, work, -ux, -uy, -uz), ux, uy, uz);
+    exits.push(
+      reachSurface(b, 1, work, ux, uy, uz) + reachSurface(a, 0, work, -ux, -uy, -uz),
+      ux,
+      uy,
+      uz,
+    );
   }
 
   /** Go along a direction until A is free, twice as far each time. Returns whether it is. */
   function leave(way: number, x: number, y: number, z: number): boolean {
-    for (let far: number = way; ; far *= 2) {
+    for (let far: number = way;; far *= 2) {
       free[0] = far * x;
       free[1] = far * y;
       free[2] = far * z;
@@ -138,17 +193,31 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
       planes[at] = nx;
       planes[at + 1] = ny;
       planes[at + 2] = nz;
-      planes[at + 3] = nx * free[0]! + ny * free[1]! + nz * free[2]! + distance - rest;
+      planes[at +
+        3] =
+        nx * free[0]! + ny * free[1]! + nz * free[2]! + distance - rest;
       next = (next + 1) % PLANES;
       count = Math.min(PLANES, count + 1);
       // A surface that is not convex can lie behind a plane that was read elsewhere.
       for (let i: number = count - 1; i >= 0; --i)
-        if (planes[4 * i]! * free[0]! + planes[4 * i + 1]! * free[1]! + planes[4 * i + 2]! * free[2]! > planes[4 * i + 3]! + rest) {
+        if (
+          planes[4 *
+          i]! * free[0]! + planes[4 * i +
+          1]! * free[1]! + planes[4 * i +
+          2]! * free[2]! >
+          planes[4 * i +
+          3]! + rest
+        ) {
           --count;
           planes.copyWithin(4 * i, 4 * count, 4 * count + 4);
           next = count;
         }
-      if (!leastShift(planes, count, STILL * size, trial) || !(lengthOf(trial) < lengthOf(free) - STILL * size)) return;
+      if (
+        !leastShift(planes, count, STILL * size, trial) ||
+        !(lengthOf(trial) <
+        lengthOf(free) - STILL * size)
+      )
+        return;
       while (!isFree(trial)) {
         let way: number = 0;
         for (let k: number = 0; k < 3; ++k) {
@@ -164,14 +233,19 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
   /** Whether the surfaces are apart when A is shifted, and neither holds the other. */
   function isFree(shift: Float64Array): boolean {
     move(shift);
-    return findNearestSurfaces(a, b, Infinity, work) >= rest / 2 && !holdsSurface(a, b, work);
+    return findNearestSurfaces(a, b, Infinity, work) >= rest / 2 &&
+      !holdsSurface(a, b, work);
   }
   function move(shift: Float64Array): void {
     for (let k: number = 0; k < 3; ++k) placed[k] = asked[k]! + shift[k]!;
   }
   function distanceOfCentres(): number {
     const { relative: m } = work;
-    const [bx, by, bz]: readonly [number, number, number] = [b.centre[0]!, b.centre[1]!, b.centre[2]!];
+    const [bx, by, bz]: readonly [number, number, number] = [
+      b.centre[0]!,
+      b.centre[1]!,
+      b.centre[2]!,
+    ];
     return Math.sqrt((m[0]! * bx + m[1]! * by + m[2]! * bz + m[9]! - a.centre[0]!) ** 2 +
       (m[3]! * bx + m[4]! * by + m[5]! * bz + m[10]! - a.centre[1]!) ** 2 + (m[6]! * bx + m[7]! * by + m[8]! * bz + m[11]! - a.centre[2]!) ** 2);
   }
@@ -179,3 +253,12 @@ export function partSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, work: ISurf
     return Math.sqrt(shift[0]! ** 2 + shift[1]! ** 2 + shift[2]! ** 2);
   }
 }
+/** Share of the size at which two parted surfaces are held apart while the shift is sought, so that their normal is clear of rounding. */
+const REST: number = 1e-7;
+/** Share of the size below which a shift is not shortened further. */
+const STILL: number = 1e-10;
+/** Share of the size within which two ways out are as short. */
+const LEVEL: number = 1e-8;
+
+/** Planes that hold a shift back at once. Three fix it. */
+const PLANES: number = 3;

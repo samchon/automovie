@@ -29,16 +29,31 @@ export function drawCareItem(
   seed: number | undefined,
 ): IAutoMovieModelDraw<GroomingPropDrawDimension> {
   const span = {
-    required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+    required: true,
+    unit: "m",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
     source: "Measured specimen span.",
   } as const;
-  const mass = { ...span, unit: "kg", source: "Complete item on the scale." } as const;
-  const sheet = { limits: { length: span, width: span, thickness: span, mass } } as const;
+  const mass = {
+    ...span,
+    unit: "kg",
+    source: "Complete item on the scale.",
+  } as const;
+  const sheet = {
+    limits: { length: span, width: span, thickness: span, mass },
+  } as const;
   // An author's own tube or razor has no catalogue model.
   const own = params.model === undefined && params.length !== undefined &&
     (kind === "razor" || params.width !== undefined);
   const head = {
-    headLength: { ...span, maximum: "length", open: "both", source: "The head leaves a positive handle length." },
+    headLength: {
+      ...span,
+      maximum: "length",
+      open: "both",
+      source: "The head leaves a positive handle length.",
+    },
     headHeight: span,
   } as const;
   const option = (

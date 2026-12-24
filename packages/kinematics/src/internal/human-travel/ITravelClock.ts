@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerMotion as Motion,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 export interface ITravelClock {

@@ -1,4 +1,5 @@
 import { asinBinary64, hypotBinary64 } from "../binary64/binary64Operations";
+import { FINEST } from "./FINEST";
 import type { IRouteBody } from "./IRouteBody";
 import type { IRouteBreach } from "./IRouteBreach";
 import type { IRouteGround } from "./IRouteGround";
@@ -6,12 +7,8 @@ import type { IRouteLeg } from "./IRouteLeg";
 import type { IRoutePiece } from "./IRoutePiece";
 import type { IRouteRoom } from "./IRouteRoom";
 import type { IRouteStand } from "./IRouteStand";
-import { FINEST } from "./FINEST";
 import { crossRouteBorders } from "./crossRouteBorders";
 import { moveRoutePose } from "./moveRoutePose";
-
-/** Metres by which rounding may break a limit. */
-const ROUNDING: number = 1e-9;
 
 /**
  * Prepare the trial of pieces.
@@ -33,7 +30,12 @@ const ROUNDING: number = 1e-9;
  */
 export function prepareRouteLegs(
   body: IRouteBody, ground: IRouteGround, room: IRouteRoom, clearance: number, spacing: number, gap: number,
-): (from: IRouteStand, piece: IRoutePiece, most?: number, swift?: boolean) => IRouteLeg | null {
+): (
+  from: IRouteStand,
+  piece: IRoutePiece,
+  most?: number,
+  swift?: boolean,
+) => IRouteLeg | null {
   const pace: number = gap > 0 ? Math.min(spacing, gap) / 2 : spacing / 2;
 
   interface IMark {
@@ -57,50 +59,96 @@ export function prepareRouteLegs(
   return (from, piece, most, swift = false) => {
     const allowed: number = most ?? ROUNDING;
     const travel: number = piece.length + body.girth * Math.abs(piece.turn);
-    const bend: number | null = piece.length > 0 ? piece.turn / piece.length : null;
+    const bend: number | null = piece.length > 0
+      ? piece.turn / piece.length
+      : null;
     const count: number = Math.max(1, Math.ceil(travel / pace));
     let least: number = Infinity;
     let breach: IRouteBreach | null = null;
     /** Distance beyond the clearance up to which solids are looked for. */
     let sight: number = spacing;
 
-    const crossed: readonly number[] = crossRouteBorders(ground, from.pose, piece, from.feet, FINEST * spacing);
+    const crossed: readonly number[] = crossRouteBorders(
+      ground,
+      from.pose,
+      piece,
+      from.feet,
+      FINEST * spacing,
+    );
     let last: IMark | null = read(0, from, null);
     for (let i: number = 1, k: number = 0; last !== null && i <= count;) {
       while (k < crossed.length && crossed[k]! <= last.share) ++k;
       const border: number = crossed[k] ?? 1;
       if (swift && last.steady)
-        while (i < count && (i + 1) / count <= border && travel * ((i + 1) / count - last.share) <= last.free - clearance) ++i;
+        while (
+          i < count &&
+          (i +
+          1) / count <= border &&
+          travel * ((i +
+          1) / count -
+          last.share) <= last.free - clearance
+        )
+          ++i;
       const share: number = Math.min(i / count, border);
       const next: IMark | null = step(last, share);
-      if (next === null || most === undefined && !clear(last, next)) return null;
+      if (next === null || most === undefined && !clear(last, next))
+        return null;
       last = next;
       if (share === i / count) ++i;
     }
     return last === null ? null : { to: last.stand, room: least, breach };
 
     function step(before: IMark, share: number): IMark | null {
-      return read(share, body.carry(before.stand, moveRoutePose(from.pose, piece, share), piece.course, bend), before);
+      return read(
+        share,
+        body.carry(
+          before.stand,
+          moveRoutePose(from.pose, piece, share),
+          piece.course,
+          bend,
+        ),
+        before,
+      );
     }
 
     /** Read a stand, or null where it breaks a limit by too much. */
-    function read(share: number, stand: IRouteStand, before: IMark | null): IMark | null {
+    function read(
+      share: number,
+      stand: IRouteStand,
+      before: IMark | null,
+    ): IMark | null {
       if (!keep(stand.breach)) return null;
-      const steady: boolean = before !== null && stand.feet.every(({ ground: under }, i) =>
+      const steady: boolean = before !== null && stand.feet.every((
+        { ground: under },
+        i,
+      ) =>
         under >= 0 && under === before.stand.feet[i]!.ground && ground.even(under));
       // Both sides of a border are one place for the solids.
-      if (before !== null && movedBetween(before.stand, stand, share - before.share) <= ROUNDING)
+      if (
+        before !== null &&
+        movedBetween(before.stand, stand, share - before.share) <= ROUNDING
+      )
         return { share, stand, room: before.room, free: before.free, steady };
       const { room: distance, free } = room.read(stand, clearance + sight);
       if (swift && free >= clearance + sight) sight *= 2;
       least = Math.min(least, distance);
-      if (distance < clearance - ROUNDING && (clearance - distance > allowed || !keep(room.miss(stand, clearance)))) return null;
+      if (
+        distance < clearance - ROUNDING &&
+        (clearance - distance > allowed ||
+        !keep(room.miss(stand, clearance)))
+      )
+        return null;
       return { share, stand, room: distance, free, steady };
     }
 
     /** The farthest that a point of the body moves over a share of the piece, metres. */
-    function movedBetween({ up: one, y }: IRouteStand, { up: two, y: to }: IRouteStand, share: number): number {
-      const lean: number = 2 * asinBinary64(Math.min(1, hypotBinary64(one.x - two.x, one.y - two.y, one.z - two.z) / 2));
+    function movedBetween(
+      { up: one, y }: IRouteStand,
+      { up: two, y: to }: IRouteStand,
+      share: number,
+    ): number {
+      const lean: number = 2 *
+        asinBinary64(Math.min(1, hypotBinary64(one.x - two.x, one.y - two.y, one.z - two.z) / 2));
       return travel * share + Math.abs(to - y) + body.reach * lean;
     }
 
@@ -113,7 +161,8 @@ export function prepareRouteLegs(
 
     function clear(a: IMark, b: IMark): boolean {
       const moved: number = movedBetween(a.stand, b.stand, b.share - a.share);
-      if (a.room + b.room - 2 * clearance >= moved || moved <= FINEST * spacing) return true;
+      if (a.room + b.room - 2 * clearance >= moved || moved <= FINEST * spacing)
+        return true;
       // A step of the ground is no longer way to halve.
       if (travel * (b.share - a.share) <= FINEST * spacing) return true;
       const middle: IMark | null = step(a, (a.share + b.share) / 2);
@@ -121,3 +170,6 @@ export function prepareRouteLegs(
     }
   };
 }
+
+/** Metres by which rounding may break a limit. */
+const ROUNDING: number = 1e-9;

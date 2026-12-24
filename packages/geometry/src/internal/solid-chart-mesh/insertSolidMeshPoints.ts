@@ -1,7 +1,13 @@
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { IInsertSolidMeshPointsBoundary } from "./IInsertSolidMeshPointsBoundary";
 import type { IInsertSolidMeshPointsHit } from "./IInsertSolidMeshPointsHit";
@@ -9,8 +15,6 @@ import { incircleSolidChart } from "./incircleSolidChart";
 import { insertSolidMeshPointsAdmitted } from "./insertSolidMeshPointsAdmitted";
 import { insertSolidMeshPointsDescribe } from "./insertSolidMeshPointsDescribe";
 import { insertSolidMeshPointsSide } from "./insertSolidMeshPointsSide";
-import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
-import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -219,15 +223,39 @@ export function insertSolidMeshPoints(
       p1v = p1[1];
       p2v = p2[1];
     }
-    const minU: number = p0u < p1u ? (p0u < p2u ? p0u : p2u) : p1u < p2u ? p1u : p2u;
-    const maxU: number = p0u > p1u ? (p0u > p2u ? p0u : p2u) : p1u > p2u ? p1u : p2u;
+    const minU: number = p0u < p1u
+      ? p0u < p2u
+        ? p0u
+        : p2u
+      : p1u < p2u
+        ? p1u
+        : p2u;
+    const maxU: number = p0u > p1u
+      ? p0u > p2u
+        ? p0u
+        : p2u
+      : p1u > p2u
+        ? p1u
+        : p2u;
     const bu0: number = bucketU(minU);
     const bu1: number = bucketU(maxU);
     let bv0: number = 0;
     let bv1: number = 0;
     if (useGrid2D) {
-      const minV: number = p0v < p1v ? (p0v < p2v ? p0v : p2v) : p1v < p2v ? p1v : p2v;
-      const maxV: number = p0v > p1v ? (p0v > p2v ? p0v : p2v) : p1v > p2v ? p1v : p2v;
+      const minV: number = p0v < p1v
+        ? p0v < p2v
+          ? p0v
+          : p2v
+        : p1v < p2v
+          ? p1v
+          : p2v;
+      const maxV: number = p0v > p1v
+        ? p0v > p2v
+          ? p0v
+          : p2v
+        : p1v > p2v
+          ? p1v
+          : p2v;
       bv0 = bucketV(minV);
       bv1 = bucketV(maxV);
     }
@@ -540,11 +568,17 @@ export function insertSolidMeshPoints(
         const tv2: number = triangle.vertices[2];
         if (vertU !== null) {
           scratchC0[0] = vertU[tv0]!;
-          scratchC0[1] = vertV![tv0]! + (triangle.lifts[0] - lift) * phasePeriod;
+          scratchC0[1] =
+            vertV![tv0]! + (triangle.lifts[0] -
+            lift) * phasePeriod;
           scratchC1[0] = vertU[tv1]!;
-          scratchC1[1] = vertV![tv1]! + (triangle.lifts[1] - lift) * phasePeriod;
+          scratchC1[1] =
+            vertV![tv1]! + (triangle.lifts[1] -
+            lift) * phasePeriod;
           scratchC2[0] = vertU[tv2]!;
-          scratchC2[1] = vertV![tv2]! + (triangle.lifts[2] - lift) * phasePeriod;
+          scratchC2[1] =
+            vertV![tv2]! + (triangle.lifts[2] -
+            lift) * phasePeriod;
         } else {
           const p0: Readonly<AutoMovieVector2Tuple> = vertices.get(tv0)!;
           const p1: Readonly<AutoMovieVector2Tuple> = vertices.get(tv1)!;
@@ -704,8 +738,20 @@ export function insertSolidMeshPoints(
           const nextK: number = k === 2 ? 0 : k + 1;
           const y1: number = hit.chart[k]![1];
           const y2: number = hit.chart[nextK]![1];
-          const minY: number = pv < y1 ? (pv < y2 ? pv : y2) : y1 < y2 ? y1 : y2;
-          const maxY: number = pv > y1 ? (pv > y2 ? pv : y2) : y1 > y2 ? y1 : y2;
+          const minY: number = pv < y1
+            ? pv < y2
+              ? pv
+              : y2
+            : y1 < y2
+              ? y1
+              : y2;
+          const maxY: number = pv > y1
+            ? pv > y2
+              ? pv
+              : y2
+            : y1 > y2
+              ? y1
+              : y2;
           const span: number = maxY - minY;
           if (span > halfPeriod || (indexed && span === halfPeriod)) {
             const triangle: IAutoMovieResult<
@@ -776,8 +822,7 @@ export function insertSolidMeshPoints(
       }
       for (let h: number = 0; h < hits.length; ++h)
         unindexTriangle(hits[h]!.index);
-      for (let a: number = 0; a < made.length; ++a)
-        appendTriangle(made[a]!);
+      for (let a: number = 0; a < made.length; ++a) appendTriangle(made[a]!);
     }
     present.add(id);
   }

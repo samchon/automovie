@@ -61,26 +61,6 @@ export namespace AutoMovieMotionHumanWeather {
     }
   );
 
-  interface ISlid extends IUmbrella {
-    /** The joint of the runner and the site the hand takes it by; both named `runner`, as those of the archetypes' umbrella are, when absent. */
-    runner?: Pick<drivenBeat.IDriven, "articulation" | "handle">;
-
-    /**
-     * Seconds to bring the umbrella before the body, to take the runner, to move it, to
-     * stay on it, to let go, and to raise or lower the umbrella.
-     *
-     * @exclusiveMinimum 0
-     */
-    seconds: { bring: number; take: number; slide: number; settle: number; withdraw: number; raise: number };
-
-    /**
-     * Seconds it is kept there.
-     *
-     * @exclusiveMinimum 0
-     */
-    hold: number;
-  }
-
   /** Keep the canopy over the head, on the spot or on a walk. */
   export interface ICarry extends IUmbrella {
     stage: "carry";
@@ -115,6 +95,26 @@ export namespace AutoMovieMotionHumanWeather {
     seconds: { lower: number; shake: number; back: number };
   }
 
+  interface ISlid extends IUmbrella {
+    /** The joint of the runner and the site the hand takes it by; both named `runner`, as those of the archetypes' umbrella are, when absent. */
+    runner?: Pick<drivenBeat.IDriven, "articulation" | "handle">;
+
+    /**
+     * Seconds to bring the umbrella before the body, to take the runner, to move it, to
+     * stay on it, to let go, and to raise or lower the umbrella.
+     *
+     * @exclusiveMinimum 0
+     */
+    seconds: { bring: number; take: number; slide: number; settle: number; withdraw: number; raise: number };
+
+    /**
+     * Seconds it is kept there.
+     *
+     * @exclusiveMinimum 0
+     */
+    hold: number;
+  }
+
   /**
    * Where the grip of an umbrella is held in each stage: `fingers` is the way up the
    * shaft and `palm` the side of the handle the palm lies on. The numbers are authored
@@ -133,11 +133,18 @@ export namespace AutoMovieMotionHumanWeather {
 
   /** The grip of an umbrella over the head, before the shoulder. The numbers are authored choices. */
   export const UMBRELLA_OVERHEAD: Omit<IHandPlace, "fingers" | "palm"> = {
-    from: { side: "shoulder" }, out: -0.35, up: -0.25, ahead: 0.75,
+    from: { side: "shoulder" },
+    out: -0.35,
+    up: -0.25,
+    ahead: 0.75,
   };
 
   /** A plain bearing under an umbrella. The numbers are authored choices. */
-  export const UNDER_UMBRELLA: ICarriage = { settle: 0.4, release: 0.4, angles: { leftShoulder: [3, 4, 0], rightShoulder: [3, 4, 0] } };
+  export const UNDER_UMBRELLA: ICarriage = {
+    settle: 0.4,
+    release: 0.4,
+    angles: { leftShoulder: [3, 4, 0], rightShoulder: [3, 4, 0] },
+  };
 
   /**
    * Open an umbrella, go or stand under it, shake it dry or close it.
@@ -146,83 +153,18 @@ export namespace AutoMovieMotionHumanWeather {
    * @returns The play. An opened umbrella is over the head at `raised`, a closed one is
    *   down at `lowered`, and the hand keeps it in every stage.
    */
-  export function umbrellaCycle(props: IRunner | ICarry | IShake): IAutoMovieMotionHumanPlay {
+  export function umbrellaCycle(
+    props: IRunner | ICarry | IShake,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.stage) {
-      case "carry": return underUmbrella(props);
-      case "shakeDry": return shaken(props);
+      case "carry":
+        return underUmbrella(props);
+      case "shakeDry":
+        return shaken(props);
       case "open":
-      case "close": return slid(props);
+      case "close":
+        return slid(props);
     }
-  }
-
-  function slid(props: IRunner): IAutoMovieMotionHumanPlay {
-    const { umbrella, hand, runner: { articulation, handle } = { articulation: "runner", handle: "runner" }, seconds, hold } = props;
-    const opens: boolean = props.stage === "open";
-    const ended: string = opens ? "raised" : "lowered";
-    const runner = drivenBeat({
-      name: "runner", prop: umbrella, articulation, handle, hand: AutoMovieMotionHumanSide.other(hand),
-      reach: seconds.take,
-      travels: [{ name: opens ? "opened" : "closed", travel: props.stage === "open" ? props.travel : "rest", seconds: seconds.slide }],
-      settle: seconds.settle, withdraw: seconds.withdraw,
-    }, "ready", "freed");
-    return workPlay({
-      ...sharedOf(props), name: "umbrellaCycle", decisive: opens ? "opened" : "closed",
-      beats: [
-        { phases: [{ name: "start", length: seconds.bring }], operations: [] },
-        runner,
-        {
-          phases: [{ name: "freed", length: seconds.raise }, { name: ended, length: hold, still: true }],
-          operations: [AutoMovieMotionHumanReach.arm<string>({
-            side: hand,
-            stages: [
-              goal(umbrella, "ready", "freed", handPlace(hand, UMBRELLA_PLACES.ready)),
-              goal(umbrella, ended, "end", opens
-                ? tippedPlace({ side: hand, at: UMBRELLA_OVERHEAD }) : handPlace(hand, UMBRELLA_PLACES.down)),
-            ],
-          })],
-        },
-      ],
-    });
-  }
-
-  function underUmbrella(props: ICarry): IAutoMovieMotionHumanPlay {
-    const { umbrella, hand, on, rain, carriage = UNDER_UMBRELLA } = props;
-    const more: readonly Operand[] = [AutoMovieMotionHumanReach.arm<string>({
-      side: hand,
-      stages: [goal(umbrella, "carried", "end", tippedPlace({
-        side: hand, at: UMBRELLA_OVERHEAD, ...(rain === undefined ? {} : { tip: rain }),
-      }))],
-    })];
-    if (on.type === "walk") return carriedWalk({
-      name: "umbrellaCycle", route: { ...on.route, ...sharedOf(props) }, carriage, more,
-    });
-    const { moments: _, ...bearing } = carriage;
-    return idlePlay({
-      ...sharedOf(props), name: "umbrellaCycle", idle: { ...bearing, hold: on.hold }, base: AutoMovieMotionHumanBase.stand<string>({}), besides: more,
-    });
-  }
-
-  function shaken(props: IShake): IAutoMovieMotionHumanPlay {
-    const { umbrella, hand, count, seconds } = props;
-    return workPlay({
-      ...sharedOf(props), name: "umbrellaCycle", decisive: "shaken",
-      beats: [handledBeat({
-        name: "umbrella", prop: umbrella, hand, start: { type: "held" }, back: seconds.back,
-        stops: [{
-          name: "shaken", seconds: seconds.lower, hold: seconds.shake,
-          move: {
-            type: "strokes", site: "grip", count, events: "flick",
-            from: handPlace(hand, UMBRELLA_PLACES.down), to: handPlace(hand, UMBRELLA_PLACES.flicked),
-          },
-        }],
-      }, "start", "end")],
-    });
-  }
-
-  function goal(prop: string, start: string, end: string, target: ReturnType<typeof tippedPlace>) {
-    return {
-      type: "goal", start, end, goal: { effector: { type: "held", prop, site: "grip" }, target, align: "frame" },
-    } as const;
   }
 
   /** Warm oneself on the spot, or walk hunched against the cold. */
@@ -242,20 +184,205 @@ export namespace AutoMovieMotionHumanWeather {
     if (props.variant === "hunchedWalk")
       return carriedWalk({ name: "coldShiverAndWarm", route: props.route, carriage: props.carriage });
     const { variant: _, ...idle } = props;
-    return { ...AutoMovieMotionHumanIdle.coldShiver(idle), name: "coldShiverAndWarm" };
+    return {
+      ...AutoMovieMotionHumanIdle.coldShiver(idle),
+      name: "coldShiverAndWarm",
+    };
+  }
+
+  function slid(props: IRunner): IAutoMovieMotionHumanPlay {
+    const { umbrella, hand, runner: { articulation, handle } = {
+      articulation: "runner",
+      handle: "runner",
+    }, seconds, hold } = props;
+    const opens: boolean = props.stage === "open";
+    const ended: string = opens ? "raised" : "lowered";
+    const runner = drivenBeat(
+      {
+        name: "runner",
+        prop: umbrella,
+        articulation,
+        handle,
+        hand: AutoMovieMotionHumanSide.other(hand),
+        reach: seconds.take,
+        travels: [
+          {
+            name: opens ? "opened" : "closed",
+            travel: props.stage === "open" ? props.travel : "rest",
+            seconds: seconds.slide,
+          },
+        ],
+        settle: seconds.settle,
+        withdraw: seconds.withdraw,
+      },
+      "ready",
+      "freed",
+    );
+    return workPlay({
+      ...sharedOf(props),
+      name: "umbrellaCycle",
+      decisive: opens ? "opened" : "closed",
+      beats: [
+        { phases: [{ name: "start", length: seconds.bring }], operations: [] },
+        runner,
+        {
+          phases: [
+            { name: "freed", length: seconds.raise },
+            { name: ended, length: hold, still: true },
+          ],
+          operations: [
+            AutoMovieMotionHumanReach.arm<string>({
+              side: hand,
+              stages: [
+                goal(
+                  umbrella,
+                  "ready",
+                  "freed",
+                  handPlace(hand, UMBRELLA_PLACES.ready),
+                ),
+                goal(
+                  umbrella,
+                  ended,
+                  "end",
+                  opens
+                    ? tippedPlace({ side: hand, at: UMBRELLA_OVERHEAD })
+                    : handPlace(hand, UMBRELLA_PLACES.down),
+                ),
+              ],
+            }),
+          ],
+        },
+      ],
+    });
+  }
+
+  function underUmbrella(props: ICarry): IAutoMovieMotionHumanPlay {
+    const { umbrella, hand, on, rain, carriage = UNDER_UMBRELLA } = props;
+    const more: readonly Operand[] = [
+      AutoMovieMotionHumanReach.arm<string>({
+        side: hand,
+        stages: [
+          goal(
+            umbrella,
+            "carried",
+            "end",
+            tippedPlace({
+              side: hand,
+              at: UMBRELLA_OVERHEAD,
+              ...(rain === undefined ? {} : { tip: rain }),
+            }),
+          ),
+        ],
+      }),
+    ];
+    if (on.type === "walk") return carriedWalk({
+      name: "umbrellaCycle", route: { ...on.route, ...sharedOf(props) }, carriage, more,
+    });
+    const { moments: _, ...bearing } = carriage;
+    return idlePlay({
+      ...sharedOf(props),
+      name: "umbrellaCycle",
+      idle: { ...bearing, hold: on.hold },
+      base: AutoMovieMotionHumanBase.stand<string>({}),
+      besides: more,
+    });
+  }
+
+  function shaken(props: IShake): IAutoMovieMotionHumanPlay {
+    const { umbrella, hand, count, seconds } = props;
+    return workPlay({
+      ...sharedOf(props),
+      name: "umbrellaCycle",
+      decisive: "shaken",
+      beats: [
+        handledBeat(
+          {
+            name: "umbrella",
+            prop: umbrella,
+            hand,
+            start: { type: "held" },
+            back: seconds.back,
+            stops: [
+              {
+                name: "shaken",
+                seconds: seconds.lower,
+                hold: seconds.shake,
+                move: {
+                  type: "strokes",
+                  site: "grip",
+                  count,
+                  events: "flick",
+                  from: handPlace(hand, UMBRELLA_PLACES.down),
+                  to: handPlace(hand, UMBRELLA_PLACES.flicked),
+                },
+              },
+            ],
+          },
+          "start",
+          "end",
+        ),
+      ],
+    });
+  }
+
+  function goal(
+    prop: string,
+    start: string,
+    end: string,
+    target: ReturnType<typeof tippedPlace>,
+  ) {
+    return {
+      type: "goal",
+      start,
+      end,
+      goal: {
+        effector: { type: "held", prop, site: "grip" },
+        target,
+        align: "frame",
+      },
+    } as const;
   }
 
   const HUNCHED = {
-    chest: [10, 0, 0], neck: [6, 0, 0], head: [8, 0, 0], leftShoulder: [6, 12, 0], rightShoulder: [6, 12, 0],
+    chest: [10, 0, 0],
+    neck: [6, 0, 0],
+    head: [8, 0, 0],
+    leftShoulder: [6, 12, 0],
+    rightShoulder: [6, 12, 0],
   } as const;
-  const TREMOR = { chest: [1.5, 0, 0], leftShoulder: [0, 2, 0], rightShoulder: [0, 2, 0] } as const;
+  const TREMOR = {
+    chest: [1.5, 0, 0],
+    leftShoulder: [0, 2, 0],
+    rightShoulder: [0, 2, 0],
+  } as const;
   const CHATTER = { jaw: [1, 0, 0] } as const;
 
   /** Palms before the breastbone, one against the other, and the far ends of a rub. */
   const PALMS = {
-    near: { from: { region: "sternum" }, out: 0.03, up: -0.2, ahead: 0.7, fingers: { x: 0, y: 0.7, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
-    far: { from: { region: "sternum" }, out: 0.03, up: -0.1, ahead: 0.85, fingers: { x: 0, y: 0.7, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
-    mouth: { from: { region: "mouth" }, out: 0.12, up: -0.12, ahead: 0.25, fingers: { x: -0.3, y: 1, z: 0.3 }, palm: { x: -0.7, y: 0, z: -0.7 } },
+    near: {
+      from: { region: "sternum" },
+      out: 0.03,
+      up: -0.2,
+      ahead: 0.7,
+      fingers: { x: 0, y: 0.7, z: 1 },
+      palm: { x: -1, y: 0, z: 0 },
+    },
+    far: {
+      from: { region: "sternum" },
+      out: 0.03,
+      up: -0.1,
+      ahead: 0.85,
+      fingers: { x: 0, y: 0.7, z: 1 },
+      palm: { x: -1, y: 0, z: 0 },
+    },
+    mouth: {
+      from: { region: "mouth" },
+      out: 0.12,
+      up: -0.12,
+      ahead: 0.25,
+      fingers: { x: -0.3, y: 1, z: 0.3 },
+      palm: { x: -0.7, y: 0, z: -0.7 },
+    },
   } as const satisfies Readonly<Record<string, IHandPlace>>;
 
   /**
@@ -343,18 +470,47 @@ export namespace AutoMovieMotionHumanWeather {
    *   instants. Then the front of the shirt goes with the fingers and falls back at the end.
    */
   export function ventCollar(props: IVentCollar): IAutoMovieMotionHumanPlay {
-    const { side, front = { type: "site", site: "sternum" }, pullMetres, chinDegrees, repeat, body } = props;
+    const { side, front = {
+      type: "site",
+      site: "sternum",
+    }, pullMetres, chinDegrees, repeat, body } = props;
     const off = (metres: number): IAutoMovieMotionFrameTarget => ({
-      type: "offset", of: front, transform: { position: { x: 0, y: metres, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } },
+      type: "offset",
+      of: front,
+      transform: {
+        position: { x: 0, y: metres, z: 0 },
+        rotation: { x: 1, y: 0, z: 0, w: 0 },
+      },
     });
-    return handGesture("ventCollar", {
-      ...props, body: { ...body, angles: { ...body?.angles, head: [-chinDegrees, 0, 0] } },
-    }, [{ side, surface: "indexPad", fingers: PINCHING, at: off(0), to: off(pullMetres), events: "pulse" }], repeat);
+    return handGesture(
+      "ventCollar",
+      {
+        ...props,
+        body: {
+          ...body,
+          angles: { ...body?.angles, head: [-chinDegrees, 0, 0] },
+        },
+      },
+      [
+        {
+          side,
+          surface: "indexPad",
+          fingers: PINCHING,
+          at: off(0),
+          to: off(pullMetres),
+          events: "pulse",
+        },
+      ],
+      repeat,
+    );
   }
 
   /** Three quick pulls of somebody who is hot. The numbers are authored choices. */
   export const HOT_COLLAR = {
-    pullMetres: 0.05, chinDegrees: 8, repeat: { count: 3, cycle: 0.35 }, body: { face: GESTURE_FACES.blowing },
+    pullMetres: 0.05,
+    chinDegrees: 8,
+    repeat: { count: 3, cycle: 0.35 },
+    body: { face: GESTURE_FACES.blowing },
   } as const satisfies Omit<IVentCollar, "side">;
 
   /** A wind that somebody stands or walks against. */
@@ -467,17 +623,37 @@ export namespace AutoMovieMotionHumanWeather {
     });
     const { moments: _, ...idle } = carriage;
     return idlePlay({
-      ...sharedOf(props), name: "braceAgainstWind",
+      ...sharedOf(props),
+      name: "braceAgainstWind",
       idle: {
-        ...idle, hold: on.hold,
-        habits: gusts.map(({ name, after, rise, hold, fall }) => ({ name, after: { minimum: after, maximum: after }, rise, hold, fall })),
+        ...idle,
+        hold: on.hold,
+        habits: gusts.map(({ name, after, rise, hold, fall }) => ({
+          name,
+          after: { minimum: after, maximum: after },
+          rise,
+          hold,
+          fall,
+        })),
       },
       base: AutoMovieMotionHumanBase.footwork<string>({
-        start: "start", end: "end",
-        steps: gusts.flatMap(({ name, step }) => step === undefined ? [] : [{
-          side: step.side, leave: name, time: `${name}Held`, point: "sole" as const, kept: true,
-          target: besideSole(step.side, step.out, step.ahead), stay: step.stay,
-        }]),
+        start: "start",
+        end: "end",
+        steps: gusts.flatMap(({ name, step }) =>
+          step === undefined
+            ? []
+            : [
+                {
+                  side: step.side,
+                  leave: name,
+                  time: `${name}Held`,
+                  point: "sole" as const,
+                  kept: true,
+                  target: besideSole(step.side, step.out, step.ahead),
+                  stay: step.stay,
+                },
+              ],
+        ),
         ...(lift === undefined ? {} : { lift }),
       }),
       besides: more,
@@ -499,7 +675,9 @@ export namespace AutoMovieMotionHumanWeather {
     },
   } as const satisfies Readonly<Record<string, IWind["carriage"]>>;
 
-  function sharedOf({ manner }: IAutoMovieMotionHumanTemplateParams): IAutoMovieMotionHumanTemplateParams {
+  function sharedOf(
+    { manner }: IAutoMovieMotionHumanTemplateParams
+  ): IAutoMovieMotionHumanTemplateParams {
     return manner === undefined ? {} : { manner };
   }
 }

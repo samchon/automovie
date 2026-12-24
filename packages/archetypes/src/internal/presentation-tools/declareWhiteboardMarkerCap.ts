@@ -36,7 +36,13 @@ export function declareWhiteboardMarkerCap(
     draw,
     stands: true,
     parts: [
-      roundPart("wall", radius, capLength, "#1f4fa8", scaled(build.bore, radius)),
+      roundPart(
+        "wall",
+        radius,
+        capLength,
+        "#1f4fa8",
+        scaled(build.bore, radius),
+      ),
       roundPart("end", radius, scaled(build.capEnd, diameter), "#1f4fa8"),
     ],
     connections: [

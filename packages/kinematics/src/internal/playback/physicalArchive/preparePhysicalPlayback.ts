@@ -1,8 +1,8 @@
 import type { IAutoMoviePhysicalPlayback } from "@automovie/interface";
 import type { IAutoMoviePhysicsHistory } from "@automovie/physics";
 
-import { segmentComponents } from "./segmentComponents";
 import { playbackOf } from "./playbackOf";
+import { segmentComponents } from "./segmentComponents";
 
 /** Bind the solver's immutable history without serializing a second copy. */
 export function preparePhysicalPlayback(
@@ -25,6 +25,13 @@ export function preparePhysicalPlayback(
   }
   const events = structuredClone({ contacts, ownership, impulses });
   freeze(events);
-  return playbackOf(identity, end, rate, events, records,
-    ({ body, bone }, index) => structuredClone(frames[index]!.bodies[body]![bone]!));
+  return playbackOf(
+    identity,
+    end,
+    rate,
+    events,
+    records,
+    ({ body, bone }, index) =>
+      structuredClone(frames[index]!.bodies[body]![bone]!),
+  );
 }

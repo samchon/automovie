@@ -1,15 +1,15 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
-import type { IPathTree } from "../../path-tree/IPathTree";
-import { pathNode } from "../../path-tree/pathNode";
-import { pathValue } from "../../path-tree/pathValue";
 import type {
   IAutoMoviePlanContourWalks64Plans,
 } from "../../../geometry/curve/IAutoMoviePlanContourWalks64Plans";
 import type {
   IAutoMoviePlanContourWalks64Ring,
 } from "../../../geometry/curve/IAutoMoviePlanContourWalks64Ring";
+import { AutoMovieGeometryContourSlit64 } from "../../../geometry/surface/AutoMovieGeometryContourSlit64";
+import type { IPathTree } from "../../path-tree/IPathTree";
+import { pathNode } from "../../path-tree/pathNode";
+import { pathValue } from "../../path-tree/pathValue";
 
 /**
  * Freeze branch slit choices and expand them through shared refinements.

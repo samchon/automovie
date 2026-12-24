@@ -27,18 +27,23 @@ export function measureFlatSupport(
 ): ILoadRegion | undefined {
   const normal: Vector | null | undefined = contacts[0]?.normal;
   const base: Vector | undefined = contacts[0]?.corners[0];
-  if (!normal || !base || Math.abs(twist) > near * V.length(force)) return undefined;
+  if (!normal || !base || Math.abs(twist) > near * V.length(force))
+    return undefined;
   for (const contact of contacts)
     if (
-      !contact.normal || V.distance(contact.normal, normal) > ROUNDING || (contact.pull ?? 0) > 0 ||
+      !contact.normal || V.distance(contact.normal, normal) > ROUNDING || (contact.pull ??
+        0) > 0 ||
       !leansWithin(contact, force) ||
       contact.corners.some((corner) => Math.abs(V.dot(normal, V.subtract(corner, base))) > near)
     ) return undefined;
-  return outlineSharedLoad(contacts.map((contact) => ({
-    ...readContactShare(contact, force),
-    corners: contact.corners.map((corner) => {
-      const rise: number = (height - corner.y) / force.y;
-      return { x: corner.x + rise * force.x, z: corner.z + rise * force.z };
-    }),
-  })), near);
+  return outlineSharedLoad(
+    contacts.map((contact) => ({
+      ...readContactShare(contact, force),
+      corners: contact.corners.map((corner) => {
+        const rise: number = (height - corner.y) / force.y;
+        return { x: corner.x + rise * force.x, z: corner.z + rise * force.z };
+      }),
+    })),
+    near,
+  );
 }

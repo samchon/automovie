@@ -15,14 +15,9 @@
 // Copyright 2016 the V8 project authors. All rights reserved.
 // Licensed under the BSD-3-Clause license (https://github.com/v8/v8/blob/13.6.233.17/LICENSE).
 
-
 import { arcSineExcess } from "./arcSineExcess";
 import { highHalf } from "./highHalf";
 import { highWord } from "./highWord";
-
-const PI: number = 3.14159265358979311600; // 0x400921FB, 0x54442D18
-const HALF_PI: number = 1.57079632679489655800; // 0x3FF921FB, 0x54442D18
-const HALF_PI_TAIL: number = 6.12323399573676603587e-17; // 0x3C91A626, 0x33145C07
 
 /**
  * Evaluate the arc cosine of a number identically on every IEEE 754 binary64 host.
@@ -52,3 +47,7 @@ export function acosBinary64(x: number): number {
   const c: number = (z - f * f) / (s + f);
   return 2 * (f + (r * s + c));
 }
+const PI: number = 3.14159265358979311600; // 0x400921FB, 0x54442D18
+const HALF_PI: number = 1.57079632679489655800; // 0x3FF921FB, 0x54442D18
+
+const HALF_PI_TAIL: number = 6.12323399573676603587e-17; // 0x3C91A626, 0x33145C07

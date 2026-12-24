@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetProportional } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+} from "@automovie/interface";
 
 /**
  * A place on the closed lid of one eye, where its lashes are.
@@ -12,8 +16,14 @@ import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionF
  * @todo Waits for a named place of the body on the lid and the lash line. Then that place
  *   replaces the middle of the eye and the authored distance ahead of it.
  */
-export function eyelid(side: AutoMovieHumanSide, across: number = 0): IAutoMovieMotionFrameTargetProportional {
-  const eye: IAutoMovieMotionFrameTarget = { type: "link", link: side === "left" ? "leftEye" : "rightEye" };
+export function eyelid(
+  side: AutoMovieHumanSide,
+  across: number = 0,
+): IAutoMovieMotionFrameTargetProportional {
+  const eye: IAutoMovieMotionFrameTarget = {
+    type: "link",
+    link: side === "left" ? "leftEye" : "rightEye",
+  };
   return {
     type: "proportional",
     of: { type: "link", link: "head" },

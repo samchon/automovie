@@ -35,22 +35,27 @@ export function settleGltfShots(
     // The admission has told a missing stage.
     if (!scene) continue;
     if (!binding) {
-      tell(start, "The segment has no evaluated shot. The delivery goes without it.",
-        "Bind the evaluated opening of the shot.");
+      tell(
+        start,
+        "The segment has no evaluated shot. The delivery goes without it.",
+        "Bind the evaluated opening of the shot.",
+      );
       continue;
     }
     if (!binding.shot.length)
       tell(start, "The shot has no identity.", "Name the shot of this occurrence.", "identity");
     // Only the first shot may open before the requested interval.
     const opens: boolean = Number.isSafeInteger(binding.origin) && binding.origin >= 0 &&
-      (binding.origin === start || (shots.length === 0 && binding.origin < start));
+      (binding.origin === start ||
+        (shots.length === 0 &&
+        binding.origin < start));
     if (!opens)
       tell(start, `The shot opens at frame ${binding.origin}, outside its own segment. It is written from frame ${start}.`,
         "Resolve the original stage before trimming.");
     const origin: number = opens ? binding.origin : start;
     const camera: string | null = scene.cameras.length === 0
       ? null
-      : binding.camera ?? scene.cameras[0]!.id;
+      : (binding.camera ?? scene.cameras[0]!.id);
     if (camera !== binding.camera)
       tell(start, camera === null
         ? `The stage has no camera, although the shot names "${binding.camera}".`
@@ -72,17 +77,30 @@ export function settleGltfShots(
       !placed.success &&
       placed.errors.some(({ path }): boolean => path === "$input.openingSecond")
     ) {
-      tell(start, "The opening second and the opening frame disagree. The shot opens on its frame.",
-        "Bind the original untrimmed opening.", "interval");
+      tell(
+        start,
+        "The opening second and the opening frame disagree. The shot opens on its frame.",
+        "Bind the original untrimmed opening.",
+        "interval",
+      );
       opening = undefined;
     }
-    const begin: number | null = clock.seconds(start, frameRate, origin, opening).value;
+    const begin: number | null = clock.seconds(
+      start,
+      frameRate,
+      origin,
+      opening,
+    ).value;
     const last: number | null = end - 1 === start
       ? begin
       : clock.seconds(end - 1, frameRate, origin, opening).value;
     if (begin === null || last === null || (end - start > 1 && last <= begin)) {
-      tell(start, "The clock cannot resolve the displayed frames. The delivery goes without the shot.",
-        "Use frames whose seconds a binary64 number can tell apart.", "interval");
+      tell(
+        start,
+        "The clock cannot resolve the displayed frames. The delivery goes without the shot.",
+        "Use frames whose seconds a binary64 number can tell apart.",
+        "interval",
+      );
       continue;
     }
     const rate: number = binding.rate ?? 1;
@@ -100,8 +118,12 @@ export function settleGltfShots(
       tell(start, `No usable clip has the ID "${binding.clip}". The shot is written at rest.`,
         "Bind a composed clip covering the complete interval.");
     if (clip && last > clip.duration) {
-      tell(start, `The clip "${clip.id}" ends after ${clip.duration} of ${last} seconds. Its last value is held.`,
-        "Bind a composed clip covering the complete interval.", "interval");
+      tell(
+        start,
+        `The clip "${clip.id}" ends after ${clip.duration} of ${last} seconds. Its last value is held.`,
+        "Bind a composed clip covering the complete interval.",
+        "interval",
+      );
       clips.set(clip.id, holdExportClip(clip, last));
     }
     shots.push({
@@ -113,7 +135,9 @@ export function settleGltfShots(
           ...binding,
           origin,
           camera,
-          aspectRatio: framed ? binding.aspectRatio : EXPORT_FALLBACKS.aspectRatio,
+          aspectRatio: framed
+            ? binding.aspectRatio
+            : EXPORT_FALLBACKS.aspectRatio,
           topology: "constant",
           outputStartSeconds: opening,
           rate: mapped ? rate : 1,
@@ -131,6 +155,15 @@ export function settleGltfShots(
     fix: string,
     kind: IAutoMovieExportError["kind"] = "binding",
   ): void {
-    errors.push(exportError(kind, "production.segments", frame, "A complete hard-cut occurrence", reason, fix));
+    errors.push(
+      exportError(
+        kind,
+        "production.segments",
+        frame,
+        "A complete hard-cut occurrence",
+        reason,
+        fix,
+      ),
+    );
   }
 }

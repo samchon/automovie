@@ -58,14 +58,14 @@ export function drawCartoonLines(
             : body(material);
 
           function body(source: THREE.Material): THREE.Material {
-            return prepareCartoonBodyMaterial(
-              mesh,
-              source,
-              form.form === "mass",
-              numbers,
-              line,
-            );
-          }
+        return prepareCartoonBodyMaterial(
+          mesh,
+          source,
+          form.form === "mass",
+          numbers,
+          line,
+        );
+      }
         }
     scene.traverseVisible((object: THREE.Object3D): void => {
       if (!isDrawn(object) || numbers.has(object)) return;
@@ -97,7 +97,10 @@ export function drawCartoonLines(
     );
     uniforms.uColor!.value.setRGB(style.color.r, style.color.g, style.color.b);
     renderer.autoClear = false;
-    materials.forEach((material: THREE.RawShaderMaterial, index: number): void => {
+    materials.forEach((
+      material: THREE.RawShaderMaterial,
+      index: number,
+    ): void => {
       quad.material = material;
       uniforms.tMarks!.value = index === 0 ? null : marks[(index + 1) % 2]!.texture;
       if (index === materials.length - 1)

@@ -64,7 +64,10 @@ export function hasDirectedCycle(
     rawEdge(b, c);
     rawEdge(c, a);
   }
-  if ((rawBoundaryNum !== null ? rawBoundaryNum.size : rawBoundaryStr!.size) === 0)
+  if (
+    (rawBoundaryNum !== null ? rawBoundaryNum.size : rawBoundaryStr!.size) ===
+    0
+  )
     return true;
 
   const welds: Map<string, number> = new Map();

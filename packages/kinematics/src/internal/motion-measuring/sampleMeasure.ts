@@ -10,14 +10,22 @@ import type { IMeasureRange } from "./IMeasureRange";
  * the reading before.
  */
 export function sampleMeasure(
-  read: (second: number, side: AutoMovieCompilerSide, before: IMeasureRange | null) => IMeasureRange | IMeasureOpen,
+  read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    before: IMeasureRange | null,
+  ) => IMeasureRange | IMeasureOpen,
   start: number,
   end: number,
   before: IMeasureRange | null,
 ): IMeasureRange | IMeasureOpen {
   const first: IMeasureRange | IMeasureOpen = read(start, "right", before);
   if (first.type === "open") return first;
-  const middle: IMeasureRange | IMeasureOpen = read(start + (end - start) / 2, "right", first);
+  const middle: IMeasureRange | IMeasureOpen = read(
+    start + (end - start) / 2,
+    "right",
+    first,
+  );
   if (middle.type === "open") return middle;
   const last: IMeasureRange | IMeasureOpen = read(end, "left", middle);
   if (last.type === "open") return last;

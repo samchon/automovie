@@ -10,8 +10,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { LongImplementDrawDimension as Dimension } from "./LongImplementDrawDimension";
 
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * The round shaft of a tool that stands on its working end, held in two hands
  * over its whole length, and the working face on the ground.
@@ -70,3 +68,5 @@ export function declareGroundTool(
     ],
   };
 }
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

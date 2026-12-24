@@ -10,9 +10,6 @@ import { neverMoments } from "./neverMoments";
 import { orderMoments } from "./orderMoments";
 import { settleSeconds } from "./settleSeconds";
 
-/** Sweeps after which bounds count as pressing each other. */
-const SWEEPS = 8;
-
 /**
  * The seconds of a plan whose wishes follow curves, as if nothing pressed them.
  *
@@ -37,15 +34,27 @@ export function relaxCurves(
   const never: readonly boolean[] = neverMoments(props, plan);
   const rows: readonly IMomentRow[] = askingRows(props, plan, never);
   const order: readonly number[] = orderMoments(moments, rows, never);
-  const wishes: ReadonlyMap<number, ICurveWish> = new Map(curves.map((wish: ICurveWish): [number, ICurveWish] => [wish.index, wish]));
-  const [into, out]: readonly (readonly IMomentRow[][])[] = [moments.map((): IMomentRow[] => []), moments.map((): IMomentRow[] => [])];
+  const wishes: ReadonlyMap<number, ICurveWish> = new Map(
+    curves.map((wish: ICurveWish): [number, ICurveWish] => [wish.index, wish]),
+  );
+  const [into, out]: readonly (readonly IMomentRow[][])[] = [
+    moments.map((): IMomentRow[] => []),
+    moments.map((): IMomentRow[] => []),
+  ];
   for (const row of rows) {
     into[row.to].push(row);
     if (row.most < Infinity) out[row.from].push(row);
   }
-  const start: Float64Array = Float64Array.from(moments, (_, moment: number): number =>
-    never[moment] ? Number.NaN : plan.seconds[moment] ?? plan.now ?? 0);
-  const keys: readonly number[] = [...new Set(curves.flatMap(({ curve }: ICurveWish): number[] => curve.keys.map(({ moment }): number => moment)))]
+  const start: Float64Array = Float64Array.from(
+    moments,
+    (_, moment: number): number =>
+      never[moment] ? Number.NaN : (plan.seconds[moment] ?? plan.now ?? 0),
+  );
+  const keys: readonly number[] = [...new Set(curves.flatMap((
+    { curve }: ICurveWish,
+  ): number[] => curve.keys.map((
+    { moment },
+  ): number => moment)))]
     .filter((moment: number): boolean => !never[moment] && plan.seconds[moment] === null);
   return settleSeconds(start, keys, rest, (seconds: Float64Array) => {
     const laid: Float64Array = lay(curveReader(plan, seconds));
@@ -63,15 +72,26 @@ export function relaxCurves(
   }
 
   /** Bring each open moment behind all that it waits for, and tell whether one moved. */
-  function sweep(at: Float64Array, read: ReturnType<typeof curveReader>, isBounded: boolean): boolean {
+  function sweep(
+    at: Float64Array,
+    read: ReturnType<typeof curveReader>,
+    isBounded: boolean,
+  ): boolean {
     let isMoved: boolean = false;
     for (const moment of order) {
       if (never[moment] || plan.seconds[moment] !== null) continue;
       const between: IAutoMovieResolvedMoment.IBetween | null = moments[moment].between;
-      let second: number = between === null ? at[moment] : (1 - between.share) * at[between.from] + between.share * at[between.to];
+      let second: number = between === null
+        ? at[moment]
+        : (1 - between.share) * at[between.from] + between.share * at[between.to];
       if (between === null) {
-        for (const row of into[moment]) second = Math.max(second, at[row.from] + lengthOf(row, at[row.from], read));
-        if (isBounded) for (const { to, most } of out[moment]) second = Math.max(second, at[to] - most);
+        for (const row of into[moment])
+          second =
+          Math.max(second, at[row.from] + lengthOf(row, at[row.from], read));
+        if (isBounded)
+          for (const { to, most } of out[moment])
+          second =
+          Math.max(second, at[to] - most);
       }
       if (Math.abs(second - at[moment]) > rest) isMoved = true;
       at[moment] = second;
@@ -80,9 +100,16 @@ export function relaxCurves(
   }
 
   /** Seconds that a duration lasts when nothing presses it. */
-  function lengthOf({ duration, least, most, target }: IMomentRow, begin: number, read: ReturnType<typeof curveReader>): number {
+  function lengthOf(
+    { duration, least, most, target }: IMomentRow,
+    begin: number,
+    read: ReturnType<typeof curveReader>,
+  ): number {
     const wish: ICurveWish | undefined = wishes.get(duration);
     const value: number | null = wish === undefined ? null : read(wish, begin);
     return value === null ? target : Math.min(most, Math.max(least, value));
   }
 }
+
+/** Sweeps after which bounds count as pressing each other. */
+const SWEEPS = 8;

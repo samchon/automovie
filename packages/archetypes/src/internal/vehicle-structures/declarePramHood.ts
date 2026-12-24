@@ -7,8 +7,6 @@ import { scaled } from "../authored-measures/scaled";
 import { AXLE } from "./AXLE";
 import { declareFoldingHood } from "./declareFoldingHood";
 
-type Dimension = AutoMovieArchetypePram.Dimension;
-
 /**
  * A folding hood over the front end of the bed, which turns about a line across
  * the tops of the side walls.
@@ -36,3 +34,5 @@ export function declarePramHood(
     "#2e3b57",
   );
 }
+
+type Dimension = AutoMovieArchetypePram.Dimension;

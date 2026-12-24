@@ -8,6 +8,16 @@ import type { IWaySearch } from "./IWaySearch";
  *
  * @param enough Beyond this a lower bound will do.
  */
-export function readWayPair({ props, places, work }: IWaySearch, { pair }: IWayPair, enough: number): IClearanceEnd {
-  return readClearanceEnd(pair, { at: places, places, counts: false }, enough, props.slack, work);
+export function readWayPair(
+  { props, places, work }: IWaySearch,
+  { pair }: IWayPair,
+  enough: number,
+): IClearanceEnd {
+  return readClearanceEnd(
+    pair,
+    { at: places, places, counts: false },
+    enough,
+    props.slack,
+    work,
+  );
 }

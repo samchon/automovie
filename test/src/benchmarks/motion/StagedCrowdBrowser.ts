@@ -20,7 +20,9 @@ const ROW = 8;
 /** What single precision loses of a place within the 150 m of the stage, in metres. */
 const SINGLE = 150 * 2 ** -23;
 
-async function play(options: IMotionWorkload.IPlay): Promise<IMotionWorkload.IPlayed> {
+async function play(
+  options: IMotionWorkload.IPlay,
+): Promise<IMotionWorkload.IPlayed> {
   const representation = options.input.drawing as Representation;
   const canvas = document.querySelector("canvas");
   if (canvas === null) throw new Error("The benchmark canvas is missing");
@@ -51,7 +53,8 @@ async function play(options: IMotionWorkload.IPlay): Promise<IMotionWorkload.IPl
   const { performance: staged, people, groupPeople } = StagedCrowdScenario.buildStagedCrowdPerformance(
     spec,
     representation,
-    contact, true,
+    contact,
+    true,
   );
   const prepared = performance.now();
   const read = (filmSecond: number) => {
@@ -89,7 +92,9 @@ async function play(options: IMotionWorkload.IPlay): Promise<IMotionWorkload.IPl
   }
   const featured = spec.featured.length + groupPeople.length;
   const bound = bind();
-  const crowd = representation === "instanced" ? instance(bound.slice(featured)) : undefined;
+  const crowd = representation === "instanced"
+    ? instance(bound.slice(featured))
+    : undefined;
   const readers = crowd === undefined ? bound : bound.slice(0, featured);
   const formations = representation === "formation"
     ? StagedCrowdScenario.buildStagedFormations(spec)
@@ -337,15 +342,22 @@ async function play(options: IMotionWorkload.IPlay): Promise<IMotionWorkload.IPl
    */
   function instance(walkers: ReturnType<typeof bind>) {
     const orders = walkers.map(({ drawing }) => [...drawing.parts.keys()]);
-    const rows = orders.map((order) => new Float32Array(frames * (order.length + 1) * ROW));
-    const placed = (seconds: number) => read(seconds).slice(featured).map(({ id, polygon }, index) => {
+    const rows = orders.map(
+      (order) => new Float32Array(frames * (order.length + 1) * ROW),
+    );
+    const placed = (seconds: number) => read(seconds).slice(featured).map((
+      { id, polygon },
+      index,
+    ) => {
       if (id !== walkers[index]!.subject || !polygon)
         throw new Error(`Missing polygon for ${walkers[index]!.subject} at ${seconds}`);
       return polygon;
     });
     for (let frame = 0; frame < frames; ++frame)
       for (const [index, polygon] of placed(frame / 60).entries()) {
-        const places = new Map(polygon.map((place) => [place.bone as string, place]));
+        const places = new Map(
+          polygon.map((place) => [place.bone as string, place]),
+        );
         const order = orders[index]!;
         const values = rows[index]!;
         const base = frame * (order.length + 1) * ROW;
@@ -357,11 +369,23 @@ async function play(options: IMotionWorkload.IPlay): Promise<IMotionWorkload.IPl
         values.set([0, 0, 0, 0, 0, 0, 0, 1], base + order.length * ROW);
       }
     const actors = walkers.map(({ subject, body, opening }, index) => ({
-      id: subject, geometryKey: body, opening,
-      track: { rate: 60, start: 0, frames, duration: spec.duration, offsets: [0], order: orders[index]!, values: rows[index]! },
+      id: subject,
+      geometryKey: body,
+      opening,
+      track: {
+        rate: 60,
+        start: 0,
+        frames,
+        duration: spec.duration,
+        offsets: [0],
+        order: orders[index]!,
+        values: rows[index]!,
+      },
     }));
     const handle = AutoMovieRenderHumanPolygon.buildInstancedTracks(actors);
-    const reflection = new THREE.Matrix4().fromArray([...AutoMovieHumanCanonicalBody.REFLECTION]);
+    const reflection = new THREE.Matrix4().fromArray([
+      ...AutoMovieHumanCanonicalBody.REFLECTION,
+    ]);
     const reflected = new THREE.Group();
     reflected.applyMatrix4(reflection);
     reflected.add(handle.object);
@@ -370,18 +394,28 @@ async function play(options: IMotionWorkload.IPlay): Promise<IMotionWorkload.IPl
     let difference = 0;
     let compared = 0;
     const shown = new THREE.Matrix4();
-    for (const seconds of new Set([0, ...spec.formations[0]!.motions.flatMap(({ start, end }) => [(start + end) / 2, end])]))
+    for (
+      const seconds of
+      new Set([0, ...spec.formations[0]!.motions.flatMap((
+      { start, end },
+    ) => [(start + end) / 2, end])])
+    )
       for (const [index, posed] of placed(seconds).entries()) {
         const { drawing, subject } = walkers[index]!;
         drawing.setPose({ posed: [...posed] });
         drawing.object.parent!.updateMatrixWorld(true);
         for (const { bone, position, rotation } of
-          AutoMovieRenderHumanPolygon.evaluateTrackPose(actors[index]!.track, seconds).parts) {
+          AutoMovieRenderHumanPolygon.evaluateTrackPose(
+            actors[index]!.track,
+            seconds,
+          ).parts) {
           shown.compose(
             new THREE.Vector3(...position), new THREE.Quaternion(...rotation), new THREE.Vector3(1, 1, 1),
           ).premultiply(reflection);
           const own = drawing.parts.get(bone)!.matrixWorld.elements;
-          const apart = Math.max(...shown.elements.map((value, at) => Math.abs(value - own[at]!)));
+          const apart = Math.max(
+            ...shown.elements.map((value, at) => Math.abs(value - own[at]!)),
+          );
           if (apart > SINGLE)
             throw new Error(`${subject} ${bone} is drawn ${apart} apart by the two representations at ${seconds}`);
           difference = Math.max(difference, apart);

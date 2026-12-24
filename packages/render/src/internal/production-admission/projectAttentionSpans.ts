@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieInspectionDiagnostics } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieInspectionDiagnostics,
+} from "@automovie/interface";
 
 import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 import { appendProjectedIntervals } from "./appendProjectedIntervals";
@@ -11,7 +14,10 @@ export function projectAttentionSpans(
   frameAt: (second: number) => number,
 ): ReturnType<typeof projectMotionDiagnostics> {
   const coverage: IAutoMovieInspectionDiagnostics.ICoverage[] = [];
-  const intervals = spans.map(({ subject, start, end, point, duration, limit, clipped }, index): IProjectedMotionInterval => {
+  const intervals = spans.map((
+    { subject, start, end, point, duration, limit, clipped },
+    index,
+  ): IProjectedMotionInterval => {
     const key = JSON.stringify([subject, "attention-pose", index]);
     const finding: IAutoMovieInspectionDiagnostics.IFinding = {
       check: "acting-rhythm",
@@ -41,7 +47,14 @@ export function projectAttentionSpans(
   });
   return (filmTime, window, exact = false) => {
     const findings: IAutoMovieInspectionDiagnostics.IFinding[] = [];
-    appendProjectedIntervals(findings, intervals, filmTime, frameAt(filmTime), window, exact);
+    appendProjectedIntervals(
+      findings,
+      intervals,
+      filmTime,
+      frameAt(filmTime),
+      window,
+      exact,
+    );
     return { findings, coverage };
   };
 }

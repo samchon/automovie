@@ -1,6 +1,9 @@
 import type * as Archetypes from "@automovie/archetypes";
 import type * as Compiler from "@automovie/compiler";
-import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 import type * as Kinematics from "@automovie/kinematics";
 import type * as Motions from "@automovie/motions";
 

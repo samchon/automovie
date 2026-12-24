@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieBodyMeasure,
   IAutoMovieJointPose,
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

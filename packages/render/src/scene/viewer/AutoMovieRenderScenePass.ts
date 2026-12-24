@@ -31,12 +31,22 @@ export namespace AutoMovieRenderScenePass {
     delivery?: IAutoMovieSceneEnvironment["toneMapping"],
     passes?: readonly IAutoMovieRenderPass[],
   ): void {
-    renderScenePass(renderer, scene, camera, environment, pass, delivery, passes);
+    renderScenePass(
+      renderer,
+      scene,
+      camera,
+      environment,
+      pass,
+      delivery,
+      passes,
+    );
   }
 
   /** Free the targets and programs that scenes with haze left with a renderer. */
   export function release(renderer: IAutoMovieRenderScenePassRenderer): void {
-    const stage: IFilmResponseStage | undefined = SCENE_PASS_STAGES.get(renderer);
+    const stage: IFilmResponseStage | undefined = SCENE_PASS_STAGES.get(
+      renderer,
+    );
     if (stage === undefined) return;
     SCENE_PASS_STAGES.delete(renderer);
     disposeFilmResponseStage(stage);

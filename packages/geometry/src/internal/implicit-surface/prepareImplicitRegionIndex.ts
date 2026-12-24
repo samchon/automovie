@@ -187,7 +187,8 @@ export function prepareImplicitRegionIndex(
   function networkOf(r: number): IRegionNetwork {
     const known: IRegionNetwork | undefined = networks[r];
     if (known !== undefined) return known;
-    vToPhys ??= weldImplicitRegionVertices(restPositions, vertexRegions.length)[0];
+    vToPhys ??=
+      weldImplicitRegionVertices(restPositions, vertexRegions.length)[0];
     const weld: Int32Array = vToPhys;
     const nodes: Map<number, number> = new Map();
     for (const v of membersOf(r)) {
@@ -210,7 +211,10 @@ export function prepareImplicitRegionIndex(
         restPositions[3 * b + 1]! - restPositions[3 * a + 1]!,
         restPositions[3 * b + 2]! - restPositions[3 * a + 2]!,
       );
-      for (const [u, w] of [[from, end], [end, from]] as const) {
+      for (const [u, w] of [
+        [from, end],
+        [end, from],
+      ] as const) {
         to[edges] = w;
         length[edges] = long;
         next[edges] = head[u]!;

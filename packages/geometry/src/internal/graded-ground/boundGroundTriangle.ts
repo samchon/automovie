@@ -1,13 +1,8 @@
-import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import { groundClipDistance } from "./groundClipDistance";
 import { subtractBed } from "./subtractBed";
-
-type IBedVerge = AutoMovieGeometryGradedGroundOperations.IBedVerge;
-type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
-type IGroundBed = AutoMovieGeometryGradedGroundOperations.IGroundBed;
-type IGroundSlope = AutoMovieGeometryGradedGroundOperations.IGroundSlope;
 
 /**
  * The most by which a flat right triangle can miss the ground, metres.
@@ -120,6 +115,11 @@ export function boundGroundTriangle(
     )
   );
 }
+type IBedVerge = AutoMovieGeometryGradedGroundOperations.IBedVerge;
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
+type IGroundBed = AutoMovieGeometryGradedGroundOperations.IGroundBed;
+
+type IGroundSlope = AutoMovieGeometryGradedGroundOperations.IGroundSlope;
 
 /** What the ground can follow inside one triangle. */
 interface IGroundPiece {
@@ -148,8 +148,7 @@ function readPiece(
   radius: number,
 ): IGroundPiece {
   const flat: IGroundSlope | null = verge.plane(corners);
-  if (flat !== null)
-    return { x: flat.x, z: flat.z, spread: 0, smooth: true };
+  if (flat !== null) return { x: flat.x, z: flat.z, spread: 0, smooth: true };
   const distance: number = bed.distance(x, z);
   if (distance + radius <= bed.margin)
     return { x: 0, z: 0, spread: 0, smooth: true };

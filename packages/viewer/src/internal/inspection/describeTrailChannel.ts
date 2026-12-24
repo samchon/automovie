@@ -18,7 +18,8 @@ export function describeTrailChannel(
   index: number,
   seconds: number,
 ): string {
-  if (channel.invalid?.includes(seconds) === true) return "not a finite number here";
+  if (channel.invalid?.includes(seconds) === true)
+    return "not a finite number here";
   const absent: string = "no value here";
   const { resolution } = channel;
   // The unit of a pure number is not worth printing.
@@ -28,11 +29,15 @@ export function describeTrailChannel(
       return channel.values[index] ?? absent;
     case "scalar": {
       const value: number | null = channel.values[index] ?? null;
-      return value === null ? absent : formatQuantity(value, { unit, resolution });
+      return value === null
+        ? absent
+        : formatQuantity(value, { unit, resolution });
     }
     case "vector": {
       const value: IAutoMovieVector3 | null = channel.values[index] ?? null;
-      return value === null ? absent : `${vector(value)} in ${channel.space} axes`;
+      return value === null
+        ? absent
+        : `${vector(value)} in ${channel.space} axes`;
     }
     case "frame": {
       const value: IAutoMovieInspectionTrailChannel.IPlace | null =

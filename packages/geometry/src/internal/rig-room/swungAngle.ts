@@ -4,8 +4,14 @@ import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeome
 import { atan2Binary64, hypotBinary64 } from "../binary64/binary64Operations";
 
 /** The angle between two unit directions, degrees, and its sine. */
-export function swungAngle(from: IAutoMovieVector3, direction: IAutoMovieVector3): { readonly angle: number; readonly sine: number } {
+export function swungAngle(
+  from: IAutoMovieVector3,
+  direction: IAutoMovieVector3,
+): { readonly angle: number; readonly sine: number } {
   const { x, y, z }: IAutoMovieVector3 = V.cross(from, direction);
   const sine: number = hypotBinary64(x, y, z);
-  return { angle: (atan2Binary64(sine, V.dot(from, direction)) * 180) / Math.PI, sine };
+  return {
+    angle: (atan2Binary64(sine, V.dot(from, direction)) * 180) / Math.PI,
+    sine,
+  };
 }

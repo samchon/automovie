@@ -32,12 +32,20 @@ export function followLed(
   tolerance: number,
   shortest: number,
 ): IAutoMovieStagedCurve | Float64Array | null {
-  const curves: readonly (IAutoMovieStagedCurve | null)[] = leaders.map((leader: number) => coordinates[leader]!);
+  const curves: readonly (IAutoMovieStagedCurve | null)[] = leaders.map(
+    (leader: number) => coordinates[leader]!,
+  );
   const values: Float64Array = Float64Array.from(still);
-  if (life.end <= life.start || curves.every((curve): boolean => curve === null))
+  if (
+    life.end <= life.start ||
+    curves.every((curve): boolean => curve === null)
+  )
     return Float64Array.of(Room.followerOf(rig, coupling, follower, values)!.value);
   const step: Float64Array = new Float64Array(still.length);
-  const written: IAutoMovieStagedCurve | string = fitCurve("scalar", (second: number, side: AutoMovieCompilerSide): ICurveKnot => {
+  const written: IAutoMovieStagedCurve | string = fitCurve("scalar", (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ICurveKnot => {
     // Seen from the left the leaders come from where the time runs back to.
     const sign: 1 | -1 = side === "right" ? 1 : -1;
     for (const [slot, leader] of leaders.entries()) {
@@ -48,7 +56,10 @@ export function followLed(
       step[leader] = sign * rate[0]!;
     }
     const { value, slopes }: Room.IRigFollow = Room.followerOf(rig, coupling, follower, values, step)!;
-    const rate: number = slopes.reduce((sum: number, { leader, falling, growing }): number => sum + sign * step[leader]! * (step[leader]! < 0 ? falling : growing), 0);
+    const rate: number = slopes.reduce((
+      sum: number,
+      { leader, falling, growing },
+    ): number => sum + sign * step[leader]! * (step[leader]! < 0 ? falling : growing), 0);
     return { second, value: [value], rate: [rate] };
   }, cutSeconds(curves, life, []), tolerance, shortest);
   return typeof written === "string" ? null : foldCurve(written);

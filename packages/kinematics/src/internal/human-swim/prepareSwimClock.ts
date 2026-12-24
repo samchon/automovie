@@ -18,13 +18,23 @@ export function prepareSwimClock(
   if (path !== undefined || (turn !== undefined && turn !== 0))
     return motionFailure("motion.swim", "service", props.stroke, "an in-place water rhythm",
       "This rhythm provides no horizontal propulsion or heading change.", ["props", "path"]);
-  if (!cycles || !Number.isSafeInteger(cycles) || cycles < 1 || cycles !== phaseCount)
+  if (
+    !cycles ||
+    !Number.isSafeInteger(cycles) ||
+    cycles < 1 ||
+    cycles !== phaseCount
+  )
     return motionFailure("motion.swim", "range", cycles ?? null, "one phase per complete cycle",
       "The stroke count cannot form a cycle clock.", ["props", "cycles"]);
   let period: number;
   if (rhythm) {
-    if (!(rhythm.period > 0) || !rhythm.joints.length || rhythm.joints.some(({ flexion, abduction, twist }) =>
-      [flexion, abduction, twist].some((signal) => signal?.waves?.some(({ beats }) =>
+    if (!(rhythm.period >
+      0) || !rhythm.joints.length || rhythm.joints.some((
+      { flexion, abduction, twist },
+    ) =>
+      [flexion, abduction, twist].some((signal) => signal?.waves?.some((
+        { beats },
+      ) =>
         !Number.isSafeInteger(beats) || beats < 1))))
       return motionFailure("motion.swim", "range", rhythm.period, "a positive period and moving joints with whole beats",
         "The rhythm does not form a complete cycle.", ["props", "rhythm"]);
@@ -38,7 +48,10 @@ export function prepareSwimClock(
     return motionFailure("motion.swim", "timing", period, "a finite cycle",
       "The swimming period cannot be represented.");
   const anchors: Record<string, number> = Object.create(null);
-  for (let i: number = 0; i < cycles; ++i) anchors["stroke" + (i + 1)] = i * period;
+  for (let i: number = 0; i < cycles; ++i)
+    anchors["stroke" +
+    (i +
+    1)] = i * period;
   anchors.relax = seconds;
   // Use the placed phase boundaries so pace and pins apply to events
   // and playback together, even when summing many periods rounds.
@@ -50,8 +63,14 @@ export function prepareSwimClock(
       t += plan.spans[i]!;
     }
     placed.relax = plan.seconds;
-    return { seconds: plan.seconds, anchors: placed,
-      events: Object.entries(placed).map(([name, filmSecond]) => ({ name, filmSecond })) };
+    return {
+      seconds: plan.seconds,
+      anchors: placed,
+      events: Object.entries(placed).map(([name, filmSecond]) => ({
+        name,
+        filmSecond,
+      })),
+    };
   }
   return { success: true as const, value: { seconds, anchors, cycles, place } };
 }

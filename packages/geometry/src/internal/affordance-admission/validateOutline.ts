@@ -1,12 +1,12 @@
-import { AutoMovieGeometryPlanarAreaOperations } from "../../operations/AutoMovieGeometryPlanarAreaOperations";
-import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 import {
-  type AutoMovieVector2Tuple,
   IAutoMovieAffordance,
   IAutoMovieVector3,
+  type AutoMovieVector2Tuple,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryPlanarAreaOperations } from "../../operations/AutoMovieGeometryPlanarAreaOperations";
+import { AutoMovieGeometryPlanarIntersectionOperations } from "../../operations/AutoMovieGeometryPlanarIntersectionOperations";
 import { weldDistance } from "../mesh-topology/weldDistance";
 
 const measureTuplePlanarArea = AutoMovieGeometryPlanarAreaOperations.measureTuplePlanarArea;
@@ -76,12 +76,7 @@ export function validateOutline(
     for (let j: number = i + 2; j < n; ++j) {
       if (i === 0 && j === n - 1) continue;
       if (
-        tupleSegmentsMeet(
-          plan[i]!,
-          plan[i + 1]!,
-          plan[j]!,
-          plan[(j + 1) % n]!,
-        )
+        tupleSegmentsMeet(plan[i]!, plan[i + 1]!, plan[j]!, plan[(j + 1) % n]!)
       ) {
         collector.push(
           "type",

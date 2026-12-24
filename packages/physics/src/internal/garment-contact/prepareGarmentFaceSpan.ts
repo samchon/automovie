@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
+
 import type { IndexedClothMoment } from "../soft-body-contact/IndexedClothMoment";
 import { readIndexedClothPoint } from "../soft-body-contact/readIndexedClothPoint";
 

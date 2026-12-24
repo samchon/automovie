@@ -33,41 +33,6 @@ interface IShapeReader {
 
 const AXES = ["x", "y", "z"] as const;
 
-function point(positions: ArrayLike<number>, particle: number): IAutoMovieVector3 {
-  const offset = 3 * particle;
-  return {
-    x: positions[offset]!,
-    y: positions[offset + 1]!,
-    z: positions[offset + 2]!,
-  };
-}
-
-function combine(
-  a: IAutoMovieVector3,
-  s: number,
-  b: IAutoMovieVector3,
-  t: number,
-): IAutoMovieVector3 {
-  return { x: a.x * s + b.x * t, y: a.y * s + b.y * t, z: a.z * s + b.z * t };
-}
-
-function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
-  return a.x * b.x + a.y * b.y + a.z * b.z;
-}
-
-function mean(values: readonly number[]): number {
-  let sum = 0;
-  for (let i = 0; i < values.length; ++i) sum += values[i]!;
-  return sum / values.length;
-}
-
-function prepareShape(shape: IAutoMoviePhysicalShape): IShapeReader {
-  return {
-    bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape),
-    distance: AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(shape),
-  };
-}
-
 /**
  * Validate sewn garment topology once and precompute unique thread edges,
  * flat-pattern inverse bases, opening rim particle sets, and physical shape
@@ -133,7 +98,11 @@ export function prepareGarmentInspection(
       v,
       area,
     });
-    for (const [ea, eb] of [[p0, p1], [p1, p2], [p2, p0]] as const) {
+    for (const [ea, eb] of [
+      [p0, p1],
+      [p1, p2],
+      [p2, p0],
+    ] as const) {
       const lo = ea < eb ? ea : eb;
       const hi = ea < eb ? eb : ea;
       edgeMap.set(`${lo}:${hi}`, [lo, hi]);
@@ -175,7 +144,8 @@ export function prepareGarmentInspection(
   const shapeReaders = new Map<IAutoMoviePhysicalShape, IShapeReader>();
 
   function getRim(opening: string): IPreparedRim {
-    return preparedRims.get(opening) ?? { particles: new Set(), rows: [], flatMeanY: NaN };
+    return preparedRims.get(opening) ??
+      { particles: new Set(), rows: [], flatMeanY: NaN };
   }
 
   const reader: IGarmentInspectionReader = {
@@ -215,7 +185,9 @@ export function prepareGarmentInspection(
           const distance = shapeReader.distance(pose);
           for (let i = 0; i < threads.length; ++i) {
             const [a, b] = threads[i]!;
-            if (AXES.every((k) => Math.max(a[k], b[k]) >= min[k] && Math.min(a[k], b[k]) <= max[k])) {
+            if (
+              AXES.every((k) => Math.max(a[k], b[k]) >= min[k] && Math.min(a[k], b[k]) <= max[k])
+            ) {
               least = Math.min(least, distance(a, b));
             }
           }
@@ -312,4 +284,44 @@ export function prepareGarmentInspection(
   };
 
   return { success: true, value: reader };
+}
+
+function point(
+  positions: ArrayLike<number>,
+  particle: number,
+): IAutoMovieVector3 {
+  const offset = 3 * particle;
+  return {
+    x: positions[offset]!,
+    y: positions[offset + 1]!,
+    z: positions[offset + 2]!,
+  };
+}
+
+function combine(
+  a: IAutoMovieVector3,
+  s: number,
+  b: IAutoMovieVector3,
+  t: number,
+): IAutoMovieVector3 {
+  return { x: a.x * s + b.x * t, y: a.y * s + b.y * t, z: a.z * s + b.z * t };
+}
+
+function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {
+  return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+function mean(values: readonly number[]): number {
+  let sum = 0;
+  for (let i = 0; i < values.length; ++i) sum += values[i]!;
+  return sum / values.length;
+}
+
+function prepareShape(shape: IAutoMoviePhysicalShape): IShapeReader {
+  return {
+    bounds: AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape),
+    distance: AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(
+      shape,
+    ),
+  };
 }

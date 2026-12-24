@@ -1,4 +1,3 @@
-
 /**
  * A host's request for a render operation or its observed completion.
  *

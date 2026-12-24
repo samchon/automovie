@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCord } from "../../models/props/equipment/AutoMovieArchetypeCord";
 import { touching } from "../contact-surfaces/touching";
@@ -23,11 +26,36 @@ export function createCord(
     family: "cord",
     units: CORD_UNITS,
     seed,
-    fixed: { length: params.length, diameter: params.diameter, linearMass: params.linearMass },
+    fixed: {
+      length: params.length,
+      diameter: params.diameter,
+      linearMass: params.linearMass,
+    },
     limits: {
-      length: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Unstrained end-to-end length." },
-      diameter: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured line diameter." },
-      linearMass: { required: true, minimum: 0, maximum: null, open: "minimum", unit: "kg/m", source: "Mass of one metre of line." },
+      length: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Unstrained end-to-end length.",
+      },
+      diameter: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "m",
+        source: "Measured line diameter.",
+      },
+      linearMass: {
+        required: true,
+        minimum: 0,
+        maximum: null,
+        open: "minimum",
+        unit: "kg/m",
+        source: "Mass of one metre of line.",
+      },
     },
     choices: { model: { value: params.model, options: { rope: {}, lace: {} } } },
   };
@@ -36,8 +64,14 @@ export function createCord(
   const diameter = { dimension: "diameter" } as const;
   const linearMass = { dimension: "linearMass" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
-  const first = { x: { operator: "*", left: 0.5, right: length }, y: radius } as const;
-  const second = { x: { operator: "*", left: -0.5, right: length }, y: radius } as const;
+  const first = {
+    x: { operator: "*", left: 0.5, right: length },
+    y: radius,
+  } as const;
+  const second = {
+    x: { operator: "*", left: -0.5, right: length },
+    y: radius,
+  } as const;
   return {
     type: "model",
     location: params.location,

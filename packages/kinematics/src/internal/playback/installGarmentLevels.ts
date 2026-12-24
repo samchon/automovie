@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieGarmentControl,
+  IAutoMovieCompilerMotion as Motion,
 } from "@automovie/interface";
 import { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
@@ -11,12 +11,6 @@ import type { IReplayInput } from "./IReplayInput";
 import type { installReplay } from "./installReplay";
 import { layGarment } from "./layGarment";
 import { prepareGarmentLevels } from "./prepareGarmentLevels";
-
-/** One garment's full solve and a coarser one of it. */
-interface IPair {
-  readonly full: IReplayInput;
-  readonly coarse: IReplayInput;
-}
 
 /**
  * Register the certificate of a coarser solve and bind the levels of a performer's outfit.
@@ -46,7 +40,8 @@ export function installGarmentLevels(
         below.push(layer);
       }
       const [reference, shown] = [lay(full), lay(coarse)];
-      if (typeof reference === "string") return { success: true, value: reference };
+      if (typeof reference === "string")
+        return { success: true, value: reference };
       if (typeof shown === "string") return { success: true, value: shown };
       const { domain, boundaries, worn } = coarse;
       if (domain.type !== "indexed-cloth" || !worn?.control)
@@ -60,8 +55,20 @@ export function installGarmentLevels(
     const reader = prepare(performance);
     if (!reader.success) return reader;
     return prepareGarmentLevels(reader.value, props, {
-      solve: (input) => request.run({}, (context) => replay(context, { type: "content", input })),
-      certify: (full, coarse) => request.run({}, (context) => certify(context, { type: "content", input: { full, coarse } })),
+      solve: (input) =>
+        request.run({}, (context) =>
+          replay(context, { type: "content", input }),
+        ),
+      certify: (full, coarse) =>
+        request.run({}, (context) =>
+          certify(context, { type: "content", input: { full, coarse } }),
+        ),
     });
   };
+}
+
+/** One garment's full solve and a coarser one of it. */
+interface IPair {
+  readonly full: IReplayInput;
+  readonly coarse: IReplayInput;
 }

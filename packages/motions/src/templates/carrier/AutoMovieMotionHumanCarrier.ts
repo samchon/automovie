@@ -12,16 +12,16 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { movedLoad } from "../../internal/transit/movedLoad";
+import type { IWorkBeat } from "../../internal/work/IWorkBeat";
+import { handledBeat } from "../../internal/work/handledBeat";
+import { workPlay } from "../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody as Custody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanMechanism as Mechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
+import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach as Reach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
-import { movedLoad } from "../../internal/transit/movedLoad";
-import { handledBeat } from "../../internal/work/handledBeat";
-import type { IWorkBeat } from "../../internal/work/IWorkBeat";
-import { workPlay } from "../../internal/work/workPlay";
 
 /** Approach, grip and move a carrier with the walking body. */
 export namespace AutoMovieMotionHumanCarrier {
@@ -41,7 +41,8 @@ export namespace AutoMovieMotionHumanCarrier {
     return {
       name: "approachCart",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "walk", operation: "travel" },
         parts: [{ type: "inputs", name: "hands", over: ["base"] }],
         policy: { decisive: "handlesOn" },
@@ -49,23 +50,43 @@ export namespace AutoMovieMotionHumanCarrier {
       binding: {
         timing: {
           phases: [
-            { name: "approach", length: { type: "operation", operation: { type: "input", name: "walk" } }, fixed: true },
+            {
+              name: "approach",
+              length: {
+                type: "operation",
+                operation: { type: "input", name: "walk" },
+              },
+              fixed: true,
+            },
             { name: "reachHandles", length: p.reach, fixed: true },
           ],
           names: { end: "handlesOn" },
         },
-        operands: { walk: Base.travel({ target: p.station, steps: p.steps, start: "start", end: "reachHandles" }) },
-        groups: { hands: handles(p.cart, p, { start: "reachHandles", time: "end" }) },
+        operands: {
+          walk: Base.travel({
+            target: p.station,
+            steps: p.steps,
+            start: "start",
+            end: "reachHandles",
+          }),
+        },
+        groups: {
+          hands: handles(p.cart, p, { start: "reachHandles", time: "end" }),
+        },
       },
     };
   }
 
   /** Keep the two hands on their respective moving handles between transitions. */
-  export function holdHandles(p: IAutoMovieMotionHumanHoldHandles): IAutoMovieMotionHumanPlay {
+  export function holdHandles(
+    p: IAutoMovieMotionHumanHoldHandles,
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "holdHandles",
       law: {
-        type: "human", timing: { type: "input" }, base: Base.entered(),
+        type: "human",
+        timing: { type: "input" },
+        base: Base.entered(),
         parts: [{ type: "inputs", name: "hands", over: ["base"] }],
         policy: { decisive: "handlesOn" },
       },
@@ -73,28 +94,37 @@ export namespace AutoMovieMotionHumanCarrier {
         timing: {
           phases: [
             { name: "reach", length: p.transition, fixed: true },
-            { name: "held", length: {
-              type: "split", lead: p.transition, exact: true, take: "rest",
-              of: { type: "split", of: p.duration, lead: p.transition, exact: true, take: "rest" },
-            }, fixed: true },
+            {
+              name: "held",
+              length: {
+                type: "split",
+                lead: p.transition,
+                exact: true,
+                take: "rest",
+                of: {
+                  type: "split",
+                  of: p.duration,
+                  lead: p.transition,
+                  exact: true,
+                  take: "rest",
+                },
+              },
+              fixed: true,
+            },
             { name: "letGo", length: p.transition, fixed: true },
           ],
           names: { held: "handlesOn", letGo: "handlesOff" },
         },
-        groups: { hands: handles(p.on, p, { start: "start", time: "held", release: "letGo", back: "end" }) },
+        groups: {
+          hands: handles(p.on, p, {
+            start: "start",
+            time: "held",
+            release: "letGo",
+            back: "end",
+          }),
+        },
       },
     };
-  }
-
-  function handles(
-    entity: string,
-    sites: { left?: string; right?: string },
-    window: { start: string; time: string; release?: string; back?: string },
-  ): IAutoMovieMotionHumanOperand<string>[] {
-    return (["left", "right"] as const).map((side) => AutoMovieMotionHumanGrip.on({
-      ...window, side, take: false,
-      target: { type: "site", entity, site: sites[side] ?? `${side}Handle` },
-    }));
   }
 
   /** The destination of the walker and carrier, with independent stepping and resistance inputs. */
@@ -114,64 +144,23 @@ export namespace AutoMovieMotionHumanCarrier {
 
   /** Preserve the entry offset relative to the cart unless a separate floor mark is authored. */
   export function pushCart(p: IPushCart): IAutoMovieMotionHumanPlay {
-    return transport("pushCart", { ...p, direction: "push" }, p.to === undefined
-      ? {
-          type: "kept", of: { type: "root" }, from: { type: "root", entity: p.carrier },
-          to: { type: "world", transform: p.arrival },
-        }
-      : floorMark(p.to));
+    return transport(
+      "pushCart",
+      { ...p, direction: "push" },
+      p.to === undefined
+        ? {
+            type: "kept",
+            of: { type: "root" },
+            from: { type: "root", entity: p.carrier },
+            to: { type: "world", transform: p.arrival },
+          }
+        : floorMark(p.to),
+    );
   }
 
   /** Move both bodies to their paired marks on the same travel clock. */
   export function push(p: IParams): IAutoMovieMotionHumanPlay {
     return transport("push", p, floorMark(p.to));
-  }
-
-  function floorMark(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
-    return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
-  }
-
-  function transport(name: string, p: Omit<IParams, "to">, target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanPlay {
-    const { carrier, handles, direction, resistance, arrival, steps, settle = 0, retain } = p;
-    const facing = direction === "pull" ? "entry" : "path";
-    const stop = settle === 0 ? "end" : "stop";
-    return {
-      name,
-      law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", name: "walk", operation: "travel" },
-        parts: [{ type: "input", name: "load", operation: "custodyPush", over: ["base"] }],
-        policy: { decisive: "stop" },
-      },
-      binding: {
-        timing: {
-          phases: [
-            { name: "roll", length: { type: "operation", operation: { type: "input", name: "walk" } }, fixed: true },
-            ...(settle === 0 ? [] : [{ name: "stop", length: settle, fixed: true }]),
-          ],
-          names: { end: [...(settle === 0 ? ["stop"] : []), ...(retain ? [] : ["release"])] },
-        },
-        ...(p.blend === undefined ? {} : {
-          interrupts: retain
-            ? { stand: [{ window: { start: "end", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend, keep: ["grip"] }] }
-            : {
-                stand: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend }],
-                walk: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend }],
-              },
-        }),
-        operands: {
-          walk: Base.travel({ steps, target, facing, arrivalFacing: facing, start: "roll", end: stop }),
-          load: Custody.push({
-            carrier, handles, direction, resistance, start: "roll", end: stop,
-            path: [
-              { time: "roll", pose: { type: "root", entity: carrier } },
-              { time: stop, pose: arrival },
-            ],
-            ...(retain ? {} : { release: "end" }),
-          }),
-        },
-      },
-    };
   }
 
   /** The parameters of {@link pushStrollerOrCart}. */
@@ -280,19 +269,37 @@ export namespace AutoMovieMotionHumanCarrier {
    * @param props The mode, the carrier and where it goes.
    * @returns The play.
    */
-  export function pushStrollerOrCart(props: IStrollerOrCart): IAutoMovieMotionHumanPlay {
+  export function pushStrollerOrCart(
+    props: IStrollerOrCart,
+  ): IAutoMovieMotionHumanPlay {
     const { manner } = props;
-    const shared = { name: "pushStrollerOrCart", ...(manner === undefined ? {} : { manner }) };
+    const shared = {
+      name: "pushStrollerOrCart",
+      ...(manner === undefined ? {} : { manner }),
+    };
     switch (props.mode) {
       case "steer": {
         const { route, settle, pickUp } = props;
         return workPlay({
-          ...shared, base: Base.travel<string>({ ...route, start: "start", end: "stopped" }), decisive: "stopped",
+          ...shared,
+          base: Base.travel<string>({
+            ...route,
+            start: "start",
+            end: "stopped",
+          }),
+          decisive: "stopped",
           beats: [
             ...steered(pickUp),
-            { phases: [{ name: "stopped", length: settle }], operations: [
-              Custody.push<string>({ ...pushed(props, pickUp?.side), start: "start", end: "stopped" }),
-            ] },
+            {
+              phases: [{ name: "stopped", length: settle }],
+              operations: [
+                Custody.push<string>({
+                  ...pushed(props, pickUp?.side),
+                  start: "start",
+                  end: "stopped",
+                }),
+              ],
+            },
           ],
         });
       }
@@ -301,11 +308,31 @@ export namespace AutoMovieMotionHumanCarrier {
         const { phases, steps, sink, path } = movedLoad(moves, "start", settle);
         const last: string = moves[moves.length - 1]!.name;
         return workPlay({
-          ...shared, decisive: last,
-          base: Base.footwork<string>({ start: "start", end: "end", lift, steps, sink }),
-          beats: [{ phases, operations: [Custody.push<string>({
-            ...pushed(props), start: "start", end: last, path: [{ time: "start", pose: { type: "root", entity: carrier } }, ...path],
-          })] }],
+          ...shared,
+          decisive: last,
+          base: Base.footwork<string>({
+            start: "start",
+            end: "end",
+            lift,
+            steps,
+            sink,
+          }),
+          beats: [
+            {
+              phases,
+              operations: [
+                Custody.push<string>({
+                  ...pushed(props),
+                  start: "start",
+                  end: last,
+                  path: [
+                    { time: "start", pose: { type: "root", entity: carrier } },
+                    ...path,
+                  ],
+                }),
+              ],
+            },
+          ],
         });
       }
       case "parkingBrake": {
@@ -339,26 +366,119 @@ export namespace AutoMovieMotionHumanCarrier {
     }
   }
 
+  function handles(
+    entity: string,
+    sites: { left?: string; right?: string },
+    window: { start: string; time: string; release?: string; back?: string },
+  ): IAutoMovieMotionHumanOperand<string>[] {
+    return (["left", "right"] as const).map((side) =>
+      AutoMovieMotionHumanGrip.on({
+        ...window,
+        side,
+        take: false,
+        target: { type: "site", entity, site: sites[side] ?? `${side}Handle` },
+      }),
+    );
+  }
+
+  function floorMark(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+    return {
+      type: "world",
+      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
+  }
+
+  function transport(
+    name: string,
+    p: Omit<IParams, "to">,
+    target: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieMotionHumanPlay {
+    const { carrier, handles, direction, resistance, arrival, steps, settle = 0, retain } = p;
+    const facing = direction === "pull" ? "entry" : "path";
+    const stop = settle === 0 ? "end" : "stop";
+    return {
+      name,
+      law: {
+        type: "human", timing: { type: "input" },
+        base: { type: "input", name: "walk", operation: "travel" },
+        parts: [{ type: "input", name: "load", operation: "custodyPush", over: ["base"] }],
+        policy: { decisive: "stop" },
+      },
+      binding: {
+        timing: {
+          phases: [
+            { name: "roll", length: { type: "operation", operation: { type: "input", name: "walk" } }, fixed: true },
+            ...(settle === 0 ? [] : [{ name: "stop", length: settle, fixed: true }]),
+          ],
+          names: { end: [...(settle === 0 ? ["stop"] : []), ...(retain ? [] : ["release"])] },
+        },
+        ...(p.blend === undefined ? {} : {
+          interrupts: retain
+            ? { stand: [{ window: { start: "end", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend, keep: ["grip"] }] }
+            : {
+                stand: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend }],
+                walk: [{ window: { start: "release", end: 1 }, kind: "inertialize", entry: 0, blend: p.blend }],
+              },
+        }),
+        operands: {
+          walk: Base.travel({ steps, target, facing, arrivalFacing: facing, start: "roll", end: stop }),
+          load: Custody.push({
+            carrier, handles, direction, resistance, start: "roll", end: stop,
+            path: [
+              { time: "roll", pose: { type: "root", entity: carrier } },
+              { time: stop, pose: arrival },
+            ],
+            ...(retain ? {} : { release: "end" }),
+          }),
+        },
+      },
+    };
+  }
+
   /** The hands on the handle, but for the one that is needed elsewhere. */
-  function held(handles: IPushed["handles"], free?: AutoMovieHumanSide): IAutoMovieMotionHumanCustody.IHandle[] {
+  function held(
+    handles: IPushed["handles"],
+    free?: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanCustody.IHandle[] {
     return (["left", "right"] as const).flatMap((side) => {
       const site: string | undefined = handles[side];
       return site === undefined || side === free ? [] : [{ side, site }];
     });
   }
 
-  function pushed({ carrier, handles, resistance }: IPushed, free?: AutoMovieHumanSide): IAutoMovieMotionHumanCustody.IMeasurePush {
-    return { carrier, handles: held(handles, free), direction: "push", resistance };
+  function pushed(
+    { carrier, handles, resistance }: IPushed,
+    free?: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanCustody.IMeasurePush {
+    return {
+      carrier,
+      handles: held(handles, free),
+      direction: "push",
+      resistance,
+    };
   }
 
   /** The walk, and what is taken from a shelf within it. */
   function steered(pickUp: ISteer["pickUp"]): readonly IWorkBeat[] {
-    const walk = { type: "operation", operation: { type: "input", name: "support" } } as const;
-    if (pickUp === undefined) return [{ phases: [{ name: "start", length: walk, fixed: true }], operations: [] }];
+    const walk = {
+      type: "operation",
+      operation: { type: "input", name: "support" },
+    } as const;
+    if (pickUp === undefined)
+      return [{ phases: [{ name: "start", length: walk, fixed: true }], operations: [] }];
     const { prop, grip, side, to, after, reach, bring, withdraw } = pickUp;
-    const item: IWorkBeat = handledBeat({
-      name: "item", prop, hand: side, start: { type: "taken", grip, reach }, stops: [], place: { target: to, seconds: bring, withdraw },
-    }, "reaching", "rollingOn");
+    const item: IWorkBeat = handledBeat(
+      {
+        name: "item",
+        prop,
+        hand: side,
+        start: { type: "taken", grip, reach },
+        stops: [],
+        place: { target: to, seconds: bring, withdraw },
+      },
+      "reaching",
+      "rollingOn",
+    );
     return [
       { phases: [{ name: "start", length: after, fixed: true }], operations: [] },
       // The seconds of the hand lie within the walk, so no manner stretches them apart from it.

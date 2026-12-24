@@ -21,311 +21,6 @@ const hull2D = Math3.prepareConvexHull2D();
 
 const ZERO: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-function subI(a: Interval, b: Interval): Interval {
-  return addI(a, enclose(-b[1], -b[0]));
-}
-
-function sqrtOutward(sq: Interval): Interval {
-  const loRaw: number = sq[0] <= 0 ? 0 : Math.sqrt(sq[0]);
-  const hiRaw: number = sq[1] <= 0 ? 0 : Math.sqrt(sq[1]);
-  // One-ULP outward step around binary64 sqrt (IEEE 754 correctly rounded <= 0.5 ulp).
-  const lo: number =
-    loRaw === 0 ? 0 : Math.max(0, loRaw * (1 - Number.EPSILON));
-  const hi: number =
-    hiRaw === 0 ? 0 : hiRaw * (1 + Number.EPSILON) + Number.MIN_VALUE;
-  return enclose(lo, hi);
-}
-
-function pointDistanceEnclosure(
-  px: number,
-  pz: number,
-  ax: number,
-  az: number,
-): Interval {
-  const dx: Interval = subI(pt(px), pt(ax));
-  const dz: Interval = subI(pt(pz), pt(az));
-  const sq: Interval = addI(mulI(dx, dx), mulI(dz, dz));
-  if (px === ax && pz === az) return pt(0);
-  const raw: Interval = sqrtOutward(sq);
-  return enclose(Math.max(raw[0], Number.MIN_VALUE), raw[1]);
-}
-
-function edgeCrossSign(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  px: number,
-  pz: number,
-): number {
-  // Exact sign of (b.x - a.x)*(pz - a.z) - (b.z - a.z)*(px - a.x)
-  // expanded into 6 un-subtracted binary64 products (no pre-rounding of b - a).
-  return sumSign([
-    [b.x, pz],
-    [-a.x, pz],
-    [-b.x, a.z],
-    [-b.z, px],
-    [a.z, px],
-    [b.z, a.x],
-  ])!;
-}
-
-function segmentDotASign(
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-  px: number,
-  pz: number,
-): number {
-  // Exact sign of (b - a) · (p - a) expanded into 8 un-subtracted binary64 products.
-  return sumSign([
-    [b.x, px],
-    [-a.x, px],
-    [-b.x, a.x],
-    [a.x, a.x],
-    [b.z, pz],
-    [-a.z, pz],
-    [-b.z, a.z],
-    [a.z, a.z],
-  ])!;
-}
-
-function pointToBoxDistanceLo(
-  vx: number,
-  vz: number,
-  xInt: Interval,
-  zInt: Interval,
-): number {
-  const insideX: boolean = vx >= xInt[0] && vx <= xInt[1];
-  const insideZ: boolean = vz >= zInt[0] && vz <= zInt[1];
-  if (insideX && insideZ) return 0;
-  const dxInt: Interval = insideX
-    ? pt(0)
-    : vx < xInt[0]
-      ? subI(pt(xInt[0]), pt(vx))
-      : subI(pt(vx), pt(xInt[1]));
-  const dzInt: Interval = insideZ
-    ? pt(0)
-    : vz < zInt[0]
-      ? subI(pt(zInt[0]), pt(vz))
-      : subI(pt(vz), pt(zInt[1]));
-  const dx: Interval = enclose(Math.max(0, dxInt[0]), Math.max(0, dxInt[1]));
-  const dz: Interval = enclose(Math.max(0, dzInt[0]), Math.max(0, dzInt[1]));
-  const raw: Interval = sqrtOutward(addI(mulI(dx, dx), mulI(dz, dz)));
-  return Math.max(raw[0], Number.MIN_VALUE);
-}
-
-function inwardEdgeDistanceHi(
-  cx: number,
-  cz: number,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): number {
-  const dxInt: Interval = subI(pt(b.x), pt(a.x));
-  const dzInt: Interval = subI(pt(b.z), pt(a.z));
-  const lenInt: Interval = sqrtOutward(
-    addI(mulI(dxInt, dxInt), mulI(dzInt, dzInt)),
-  );
-  if (lenInt[0] <= 0) return Infinity;
-  const crossInt: Interval = subI(
-    mulI(dxInt, subI(pt(cz), pt(a.z))),
-    mulI(dzInt, subI(pt(cx), pt(a.x))),
-  );
-  if (crossInt[1] <= 0) return 0;
-  const hi: number = divI(enclose(Math.max(0, crossInt[0]), crossInt[1]), lenInt)[1];
-  return Math.max(0, hi);
-}
-
-/**
- * Exact distance enclosure from one binary64 XZ point `(px, pz)` to segment
- * `(ax, az) -> (bx, bz)`, certifying exact zero vs non-zero via
- * `binary64SumProductsSign`.
- */
-function pointToSegmentEnclosure(
-  px: number,
-  pz: number,
-  a: IAutoMovieVector3,
-  b: IAutoMovieVector3,
-): {
-  readonly distance: number;
-  readonly enclosure: Interval;
-  readonly nearest: IAutoMovieVector3;
-  readonly outward: IAutoMovieVector3;
-} {
-  const abx: number = b.x - a.x;
-  const abz: number = b.z - a.z;
-  const sA: number = segmentDotASign(a, b, px, pz);
-  if (sA <= 0) {
-    const d: number = Math.hypot(px - a.x, pz - a.z);
-    const enc: Interval = pointDistanceEnclosure(px, pz, a.x, a.z);
-    const outward: IAutoMovieVector3 =
-      d > 0 ? { x: (px - a.x) / d, y: 0, z: (pz - a.z) / d } : ZERO;
-    return {
-      distance: d,
-      enclosure: enclose(Math.min(enc[0], d), Math.max(enc[1], d)),
-      nearest: a,
-      outward,
-    };
-  }
-  const sB: number = segmentDotASign(b, a, px, pz);
-  if (sB <= 0) {
-    const d: number = Math.hypot(px - b.x, pz - b.z);
-    const enc: Interval = pointDistanceEnclosure(px, pz, b.x, b.z);
-    const outward: IAutoMovieVector3 =
-      d > 0 ? { x: (px - b.x) / d, y: 0, z: (pz - b.z) / d } : ZERO;
-    return {
-      distance: d,
-      enclosure: enclose(Math.min(enc[0], d), Math.max(enc[1], d)),
-      nearest: b,
-      outward,
-    };
-  }
-
-  // Projection lies strictly inside segment ab.
-  const lenSq: number = abx * abx + abz * abz;
-  const t: number = ((px - a.x) * abx + (pz - a.z) * abz) / lenSq;
-  const nx: number = a.x + t * abx;
-  const nz: number = a.z + t * abz;
-  const nearest: IAutoMovieVector3 = { x: nx, y: a.y, z: nz };
-
-  const sCross: number = edgeCrossSign(a, b, px, pz);
-  if (sCross === 0) {
-    return {
-      distance: 0,
-      enclosure: pt(0),
-      nearest,
-      outward: ZERO,
-    };
-  }
-
-  const len: number = Math.hypot(abx, abz);
-  const crossNom: number = abx * (pz - a.z) - abz * (px - a.x);
-  const dNom: number = Math.abs(crossNom) / len;
-
-  const dxInt: Interval = subI(pt(b.x), pt(a.x));
-  const dzInt: Interval = subI(pt(b.z), pt(a.z));
-  const lenInt: Interval = sqrtOutward(addI(mulI(dxInt, dxInt), mulI(dzInt, dzInt)));
-  const crossInt: Interval = subI(
-    mulI(dxInt, subI(pt(pz), pt(a.z))),
-    mulI(dzInt, subI(pt(px), pt(a.x))),
-  );
-  const absCrossLo: number =
-    sCross > 0 ? Math.max(0, crossInt[0]) : Math.max(0, -crossInt[1]);
-  const absCrossHi: number = Math.max(
-    Math.abs(crossInt[0]),
-    Math.abs(crossInt[1]),
-  );
-  const divEnc: Interval = divI(enclose(absCrossLo, absCrossHi), lenInt);
-  // sCross !== 0 certifies strictly positive exact distance.
-  const dLo: number = Math.max(
-    Math.min(divEnc[0], dNom),
-    Number.MIN_VALUE,
-  );
-  const dHi: number = Math.max(divEnc[1], dNom);
-  const sign: number = sCross > 0 ? 1 : -1;
-  // Direction from segment toward point: (-abz, 0, abx) * sign / len.
-  const outward: IAutoMovieVector3 = {
-    x: (-abz * sign) / len,
-    y: 0,
-    z: (abx * sign) / len,
-  };
-  return {
-    distance: dNom,
-    enclosure: enclose(dLo, dHi),
-    nearest,
-    outward,
-  };
-}
-
-/**
- * Evaluate exact signed distance from one binary64 XZ point to a CCW polygon
- * hull (`hull.length >= 3`), using `binary64SumProductsSign` to certify inside
- * vs outside without floating-point sign flips near zero.
- */
-function pointToPolygonEnclosure(
-  px: number,
-  pz: number,
-  hull: readonly IAutoMovieVector3[],
-): {
-  readonly margin: number;
-  readonly enclosure: Interval;
-  readonly nearest: IAutoMovieVector3;
-  readonly outward: IAutoMovieVector3;
-} {
-  let allInside: boolean = true;
-  let minInsideNom: number = Infinity;
-  let minInsideLo: number = Infinity;
-  let minInsideHi: number = Infinity;
-  let insideNearest: IAutoMovieVector3 = hull[0]!;
-  let insideOutward: IAutoMovieVector3 = ZERO;
-
-  let minOutsideNom: number = Infinity;
-  let minOutsideLo: number = Infinity;
-  let minOutsideHi: number = Infinity;
-  let outsideNearest: IAutoMovieVector3 = hull[0]!;
-  let outsideOutward: IAutoMovieVector3 = ZERO;
-
-  for (let i: number = 0; i < hull.length; ++i) {
-    const a: IAutoMovieVector3 = hull[i]!;
-    const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
-    const abx: number = b.x - a.x;
-    const abz: number = b.z - a.z;
-    const sCross: number = edgeCrossSign(a, b, px, pz);
-    if (sCross < 0) allInside = false;
-
-    const seg = pointToSegmentEnclosure(px, pz, a, b);
-    if (seg.distance < minOutsideNom) {
-      minOutsideNom = seg.distance;
-      minOutsideLo = seg.enclosure[0];
-      minOutsideHi = seg.enclosure[1];
-      outsideNearest = seg.nearest;
-      const len: number = Math.hypot(abx, abz);
-      outsideOutward =
-        seg.distance > 0
-          ? seg.outward
-          : len > 0
-            ? { x: abz / len, y: 0, z: -abx / len }
-            : ZERO;
-    }
-
-    if (allInside) {
-      const len: number = Math.hypot(abx, abz);
-      const edgeNom: number =
-        sCross === 0 ? 0 : (abx * (pz - a.z) - abz * (px - a.x)) / len;
-      if (edgeNom < minInsideNom) {
-        minInsideNom = edgeNom;
-        if (sCross === 0) {
-          minInsideLo = 0;
-          minInsideHi = 0;
-        } else {
-          minInsideLo = Math.min(seg.enclosure[0], edgeNom);
-          minInsideHi = Math.max(seg.enclosure[1], edgeNom);
-        }
-        insideNearest = seg.nearest;
-        insideOutward = len > 0 ? { x: abz / len, y: 0, z: -abx / len } : ZERO;
-      }
-    }
-  }
-
-  if (allInside) {
-    return {
-      margin: minInsideNom,
-      enclosure: enclose(minInsideLo, minInsideHi),
-      nearest: insideNearest,
-      outward: insideOutward,
-    };
-  }
-  return {
-    margin: -minOutsideNom,
-    enclosure: enclose(-minOutsideHi, -minOutsideLo),
-    nearest: outsideNearest,
-    outward: outsideOutward,
-  };
-}
-
-function isEnclosure(
-  input: ICenterOfMassEnclosure | IAutoMovieVector3,
-): input is ICenterOfMassEnclosure {
-  return "center" in input;
-}
-
 /**
  * Evaluate the certified signed support-hull margin against one declared
  * tolerance shared by both the solver and the admission gate.
@@ -538,4 +233,311 @@ export function evaluateSupportMargin(
     nearestPoint,
     outwardNormal,
   };
+}
+
+function subI(a: Interval, b: Interval): Interval {
+  return addI(a, enclose(-b[1], -b[0]));
+}
+
+function sqrtOutward(sq: Interval): Interval {
+  const loRaw: number = sq[0] <= 0 ? 0 : Math.sqrt(sq[0]);
+  const hiRaw: number = sq[1] <= 0 ? 0 : Math.sqrt(sq[1]);
+  // One-ULP outward step around binary64 sqrt (IEEE 754 correctly rounded <= 0.5 ulp).
+  const lo: number =
+    loRaw === 0 ? 0 : Math.max(0, loRaw * (1 - Number.EPSILON));
+  const hi: number =
+    hiRaw === 0 ? 0 : hiRaw * (1 + Number.EPSILON) + Number.MIN_VALUE;
+  return enclose(lo, hi);
+}
+
+function pointDistanceEnclosure(
+  px: number,
+  pz: number,
+  ax: number,
+  az: number,
+): Interval {
+  const dx: Interval = subI(pt(px), pt(ax));
+  const dz: Interval = subI(pt(pz), pt(az));
+  const sq: Interval = addI(mulI(dx, dx), mulI(dz, dz));
+  if (px === ax && pz === az) return pt(0);
+  const raw: Interval = sqrtOutward(sq);
+  return enclose(Math.max(raw[0], Number.MIN_VALUE), raw[1]);
+}
+
+function edgeCrossSign(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  px: number,
+  pz: number,
+): number {
+  // Exact sign of (b.x - a.x)*(pz - a.z) - (b.z - a.z)*(px - a.x)
+  // expanded into 6 un-subtracted binary64 products (no pre-rounding of b - a).
+  return sumSign([
+    [b.x, pz],
+    [-a.x, pz],
+    [-b.x, a.z],
+    [-b.z, px],
+    [a.z, px],
+    [b.z, a.x],
+  ])!;
+}
+
+function segmentDotASign(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  px: number,
+  pz: number,
+): number {
+  // Exact sign of (b - a) · (p - a) expanded into 8 un-subtracted binary64 products.
+  return sumSign([
+    [b.x, px],
+    [-a.x, px],
+    [-b.x, a.x],
+    [a.x, a.x],
+    [b.z, pz],
+    [-a.z, pz],
+    [-b.z, a.z],
+    [a.z, a.z],
+  ])!;
+}
+
+function pointToBoxDistanceLo(
+  vx: number,
+  vz: number,
+  xInt: Interval,
+  zInt: Interval,
+): number {
+  const insideX: boolean = vx >= xInt[0] && vx <= xInt[1];
+  const insideZ: boolean = vz >= zInt[0] && vz <= zInt[1];
+  if (insideX && insideZ) return 0;
+  const dxInt: Interval = insideX
+    ? pt(0)
+    : vx < xInt[0]
+      ? subI(pt(xInt[0]), pt(vx))
+      : subI(pt(vx), pt(xInt[1]));
+  const dzInt: Interval = insideZ
+    ? pt(0)
+    : vz < zInt[0]
+      ? subI(pt(zInt[0]), pt(vz))
+      : subI(pt(vz), pt(zInt[1]));
+  const dx: Interval = enclose(Math.max(0, dxInt[0]), Math.max(0, dxInt[1]));
+  const dz: Interval = enclose(Math.max(0, dzInt[0]), Math.max(0, dzInt[1]));
+  const raw: Interval = sqrtOutward(addI(mulI(dx, dx), mulI(dz, dz)));
+  return Math.max(raw[0], Number.MIN_VALUE);
+}
+
+function inwardEdgeDistanceHi(
+  cx: number,
+  cz: number,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): number {
+  const dxInt: Interval = subI(pt(b.x), pt(a.x));
+  const dzInt: Interval = subI(pt(b.z), pt(a.z));
+  const lenInt: Interval = sqrtOutward(
+    addI(mulI(dxInt, dxInt), mulI(dzInt, dzInt)),
+  );
+  if (lenInt[0] <= 0) return Infinity;
+  const crossInt: Interval = subI(
+    mulI(dxInt, subI(pt(cz), pt(a.z))),
+    mulI(dzInt, subI(pt(cx), pt(a.x))),
+  );
+  if (crossInt[1] <= 0) return 0;
+  const hi: number = divI(
+    enclose(Math.max(0, crossInt[0]), crossInt[1]),
+    lenInt,
+  )[1];
+  return Math.max(0, hi);
+}
+
+/**
+ * Exact distance enclosure from one binary64 XZ point `(px, pz)` to segment
+ * `(ax, az) -> (bx, bz)`, certifying exact zero vs non-zero via
+ * `binary64SumProductsSign`.
+ */
+function pointToSegmentEnclosure(
+  px: number,
+  pz: number,
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): {
+  readonly distance: number;
+  readonly enclosure: Interval;
+  readonly nearest: IAutoMovieVector3;
+  readonly outward: IAutoMovieVector3;
+} {
+  const abx: number = b.x - a.x;
+  const abz: number = b.z - a.z;
+  const sA: number = segmentDotASign(a, b, px, pz);
+  if (sA <= 0) {
+    const d: number = Math.hypot(px - a.x, pz - a.z);
+    const enc: Interval = pointDistanceEnclosure(px, pz, a.x, a.z);
+    const outward: IAutoMovieVector3 =
+      d > 0 ? { x: (px - a.x) / d, y: 0, z: (pz - a.z) / d } : ZERO;
+    return {
+      distance: d,
+      enclosure: enclose(Math.min(enc[0], d), Math.max(enc[1], d)),
+      nearest: a,
+      outward,
+    };
+  }
+  const sB: number = segmentDotASign(b, a, px, pz);
+  if (sB <= 0) {
+    const d: number = Math.hypot(px - b.x, pz - b.z);
+    const enc: Interval = pointDistanceEnclosure(px, pz, b.x, b.z);
+    const outward: IAutoMovieVector3 =
+      d > 0 ? { x: (px - b.x) / d, y: 0, z: (pz - b.z) / d } : ZERO;
+    return {
+      distance: d,
+      enclosure: enclose(Math.min(enc[0], d), Math.max(enc[1], d)),
+      nearest: b,
+      outward,
+    };
+  }
+
+  // Projection lies strictly inside segment ab.
+  const lenSq: number = abx * abx + abz * abz;
+  const t: number = ((px - a.x) * abx + (pz - a.z) * abz) / lenSq;
+  const nx: number = a.x + t * abx;
+  const nz: number = a.z + t * abz;
+  const nearest: IAutoMovieVector3 = { x: nx, y: a.y, z: nz };
+
+  const sCross: number = edgeCrossSign(a, b, px, pz);
+  if (sCross === 0) {
+    return {
+      distance: 0,
+      enclosure: pt(0),
+      nearest,
+      outward: ZERO,
+    };
+  }
+
+  const len: number = Math.hypot(abx, abz);
+  const crossNom: number = abx * (pz - a.z) - abz * (px - a.x);
+  const dNom: number = Math.abs(crossNom) / len;
+
+  const dxInt: Interval = subI(pt(b.x), pt(a.x));
+  const dzInt: Interval = subI(pt(b.z), pt(a.z));
+  const lenInt: Interval = sqrtOutward(
+    addI(mulI(dxInt, dxInt), mulI(dzInt, dzInt)),
+  );
+  const crossInt: Interval = subI(
+    mulI(dxInt, subI(pt(pz), pt(a.z))),
+    mulI(dzInt, subI(pt(px), pt(a.x))),
+  );
+  const absCrossLo: number =
+    sCross > 0 ? Math.max(0, crossInt[0]) : Math.max(0, -crossInt[1]);
+  const absCrossHi: number = Math.max(
+    Math.abs(crossInt[0]),
+    Math.abs(crossInt[1]),
+  );
+  const divEnc: Interval = divI(enclose(absCrossLo, absCrossHi), lenInt);
+  // sCross !== 0 certifies strictly positive exact distance.
+  const dLo: number = Math.max(Math.min(divEnc[0], dNom), Number.MIN_VALUE);
+  const dHi: number = Math.max(divEnc[1], dNom);
+  const sign: number = sCross > 0 ? 1 : -1;
+  // Direction from segment toward point: (-abz, 0, abx) * sign / len.
+  const outward: IAutoMovieVector3 = {
+    x: (-abz * sign) / len,
+    y: 0,
+    z: (abx * sign) / len,
+  };
+  return {
+    distance: dNom,
+    enclosure: enclose(dLo, dHi),
+    nearest,
+    outward,
+  };
+}
+
+/**
+ * Evaluate exact signed distance from one binary64 XZ point to a CCW polygon
+ * hull (`hull.length >= 3`), using `binary64SumProductsSign` to certify inside
+ * vs outside without floating-point sign flips near zero.
+ */
+function pointToPolygonEnclosure(
+  px: number,
+  pz: number,
+  hull: readonly IAutoMovieVector3[],
+): {
+  readonly margin: number;
+  readonly enclosure: Interval;
+  readonly nearest: IAutoMovieVector3;
+  readonly outward: IAutoMovieVector3;
+} {
+  let allInside: boolean = true;
+  let minInsideNom: number = Infinity;
+  let minInsideLo: number = Infinity;
+  let minInsideHi: number = Infinity;
+  let insideNearest: IAutoMovieVector3 = hull[0]!;
+  let insideOutward: IAutoMovieVector3 = ZERO;
+
+  let minOutsideNom: number = Infinity;
+  let minOutsideLo: number = Infinity;
+  let minOutsideHi: number = Infinity;
+  let outsideNearest: IAutoMovieVector3 = hull[0]!;
+  let outsideOutward: IAutoMovieVector3 = ZERO;
+
+  for (let i: number = 0; i < hull.length; ++i) {
+    const a: IAutoMovieVector3 = hull[i]!;
+    const b: IAutoMovieVector3 = hull[(i + 1) % hull.length]!;
+    const abx: number = b.x - a.x;
+    const abz: number = b.z - a.z;
+    const sCross: number = edgeCrossSign(a, b, px, pz);
+    if (sCross < 0) allInside = false;
+
+    const seg = pointToSegmentEnclosure(px, pz, a, b);
+    if (seg.distance < minOutsideNom) {
+      minOutsideNom = seg.distance;
+      minOutsideLo = seg.enclosure[0];
+      minOutsideHi = seg.enclosure[1];
+      outsideNearest = seg.nearest;
+      const len: number = Math.hypot(abx, abz);
+      outsideOutward =
+        seg.distance > 0
+          ? seg.outward
+          : len > 0
+            ? { x: abz / len, y: 0, z: -abx / len }
+            : ZERO;
+    }
+
+    if (allInside) {
+      const len: number = Math.hypot(abx, abz);
+      const edgeNom: number =
+        sCross === 0 ? 0 : (abx * (pz - a.z) - abz * (px - a.x)) / len;
+      if (edgeNom < minInsideNom) {
+        minInsideNom = edgeNom;
+        if (sCross === 0) {
+          minInsideLo = 0;
+          minInsideHi = 0;
+        } else {
+          minInsideLo = Math.min(seg.enclosure[0], edgeNom);
+          minInsideHi = Math.max(seg.enclosure[1], edgeNom);
+        }
+        insideNearest = seg.nearest;
+        insideOutward = len > 0 ? { x: abz / len, y: 0, z: -abx / len } : ZERO;
+      }
+    }
+  }
+
+  if (allInside) {
+    return {
+      margin: minInsideNom,
+      enclosure: enclose(minInsideLo, minInsideHi),
+      nearest: insideNearest,
+      outward: insideOutward,
+    };
+  }
+  return {
+    margin: -minOutsideNom,
+    enclosure: enclose(-minOutsideHi, -minOutsideLo),
+    nearest: outsideNearest,
+    outward: outsideOutward,
+  };
+}
+
+function isEnclosure(
+  input: ICenterOfMassEnclosure | IAutoMovieVector3,
+): input is ICenterOfMassEnclosure {
+  return "center" in input;
 }

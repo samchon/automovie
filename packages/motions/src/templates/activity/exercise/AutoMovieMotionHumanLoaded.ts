@@ -8,9 +8,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { exerciseClock } from "../../../internal/exercise/exerciseClock";
 import type { IExerciseLayers } from "../../../internal/exercise/IExerciseLayers";
 import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
+import type { exerciseClock } from "../../../internal/exercise/exerciseClock";
 import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
 import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
@@ -121,9 +121,13 @@ export namespace AutoMovieMotionHumanLoaded {
    * @returns The walk, decided at `arrive`. It ends standing with the weights in the hands.
    * @see https://www.acefitness.org/resources/everyone/exercise-library/359/farmer-s-carry
    */
-  export function farmersCarry(props: IFarmersCarry): IAutoMovieMotionHumanPlay {
+  export function farmersCarry(
+    props: IFarmersCarry,
+  ): IAutoMovieMotionHumanPlay {
     const { load, aside = 5, ...walk } = props;
-    const hung = (side: AutoMovieHumanSide): AutoMovieMotionHumanCarrying.IHungLoad =>
+    const hung = (
+      side: AutoMovieHumanSide,
+    ): AutoMovieMotionHumanCarrying.IHungLoad =>
       ({ prop: load.props[side], side, stretch: STRAIGHT, aside });
     return {
       ...AutoMovieMotionHumanCarrying.walkWithLoad({ ...walk, loads: [hung("left"), hung("right")] }),
@@ -142,11 +146,27 @@ export namespace AutoMovieMotionHumanLoaded {
    * @returns The set, decided at the last `bottom<n>`. It ends standing.
    * @see https://www.acefitness.org/resources/everyone/exercise-library/182/overhead-slams/
    */
-  export function medicineBallSlam(props: IMedicineBallSlam): IAutoMovieMotionHumanPlay {
+  export function medicineBallSlam(
+    props: IMedicineBallSlam,
+  ): IAutoMovieMotionHumanPlay {
     const { ball, slam, rebound, depth = 60, leaves, count, release } = props;
-    const layers = ({ first, repetitions, held }: exerciseClock.IClock): IExerciseLayers => {
-      const palm = (place: IBallPlace, start: string, end: string = start): stretchedArm.IProps["places"][number] =>
-        ({ from: "middle", out: 0, beside: ball, palm: IN, ...place, start, end });
+    const layers = (
+      { first, repetitions, held }: exerciseClock.IClock,
+    ): IExerciseLayers => {
+      const palm = (
+        place: IBallPlace,
+        start: string,
+        end: string = start,
+      ): stretchedArm.IProps["places"][number] =>
+        ({
+          from: "middle",
+          out: 0,
+          beside: ball,
+          palm: IN,
+          ...place,
+          start,
+          end,
+        });
       return {
         parts: [{ type: "inputs", name: "ball", over: ["base"], chained: true }],
         groups: { ball: [
@@ -210,18 +230,32 @@ export namespace AutoMovieMotionHumanLoaded {
    * @see https://www.acefitness.org/resources/everyone/exercise-library/388/turkish-get-up/
    * @see https://www.nsca.com/education/articles/kinetic-select/turkish-get-up
    */
-  export function turkishGetUp(props: ITurkishGetUp): IAutoMovieMotionHumanPlay {
+  export function turkishGetUp(
+    props: ITurkishGetUp,
+  ): IAutoMovieMotionHumanPlay {
     const { side, weight, enter, release } = props;
     const free = AutoMovieMotionHumanSide.other(side);
     const at = (posture: Shape): Position =>
-      ({ posture, stop: false, ...(side === "left" ? { mirrored: true as const } : {}) });
+      ({
+        posture,
+        stop: false,
+        ...(side === "left" ? { mirrored: true as const } : {}),
+      });
     const layers = ({ first, closes }: exerciseClock.IClock): IExerciseLayers => ({
       parts: [{ type: "inputs", name: "arm", over: ["base"] }],
-      groups: { arm: [AutoMovieMotionHumanReach.arm<string>({
-        side, start: "start", recourse: [],
-        stages: [{ type: "goal", start: first, end: closes, goal: aloft(side) }],
-        ...(release === undefined ? {} : { back: "end" }),
-      })] },
+      groups: {
+        arm: [
+          AutoMovieMotionHumanReach.arm<string>({
+            side,
+            start: "start",
+            recourse: [],
+            stages: [
+              { type: "goal", start: first, end: closes, goal: aloft(side) },
+            ],
+            ...(release === undefined ? {} : { back: "end" }),
+          }),
+        ],
+      },
     });
     return stagedExercise({
       name: "turkishGetUp", set: props, layers, lowers: "back", ends: "lying", balance: "free",
@@ -278,7 +312,11 @@ export namespace AutoMovieMotionHumanLoaded {
 
   /** The palm straight above its own shoulder, facing ahead, however the trunk lies. */
   function aloft(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
-    const shoulder: IAutoMovieMotionFrameTarget = { type: "place", name: "shoulder", side };
+    const shoulder: IAutoMovieMotionFrameTarget = {
+      type: "place",
+      name: "shoulder",
+      side,
+    };
     const above: IAutoMovieMotionFrameTarget = {
       type: "extended", limb: "arm", side, share: STRAIGHT,
       // The line leaves the shoulder along the +Z of this frame, which points up.
@@ -287,10 +325,12 @@ export namespace AutoMovieMotionHumanLoaded {
     return {
       effector: { type: "hand", side, surface: "palm" },
       target: {
-        type: "proportional", of: { type: "between", a: above, b: above, axes: "root" },
+        type: "proportional",
+        of: { type: "between", a: above, b: above, axes: "root" },
         facing: { y: AHEAD, z: UP, exact: "y" },
       },
-      align: "frame", track: "live",
+      align: "frame",
+      track: "live",
     };
   }
 }
@@ -306,7 +346,11 @@ const IN: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
 /** Where the ball is, seen from midway between the shoulders. */
 type IBallPlace = Pick<stretchedArm.IPlace, "up" | "stretch" | "fingers">;
 
-const BEFORE_CHEST: IBallPlace = { up: -30, stretch: 0.5, fingers: { x: 0, y: 1, z: 1 } };
+const BEFORE_CHEST: IBallPlace = {
+  up: -30,
+  stretch: 0.5,
+  fingers: { x: 0, y: 1, z: 1 },
+};
 
 /** Behind the plumb line of the shoulders. */
 const BETWEEN_LEGS: IBallPlace = { up: -105, stretch: 0.95, fingers: DOWN };
@@ -314,7 +358,11 @@ const RISING: IBallPlace = { up: 0, stretch: 0.95, fingers: AHEAD };
 
 /** Over the head and behind it, on bent elbows. */
 const BEHIND_HEAD: IBallPlace = { up: 115, stretch: 0.8, fingers: UP };
-const DRIVEN: IBallPlace = { up: 40, stretch: 0.95, fingers: { x: 0, y: 1, z: 1 } };
+const DRIVEN: IBallPlace = {
+  up: 40,
+  stretch: 0.95,
+  fingers: { x: 0, y: 1, z: 1 },
+};
 const THROWN: IBallPlace = { up: -65, stretch: 0.95, fingers: DOWN };
 
 /** The share of its length at which an arm is straight without a lock. */
@@ -325,7 +373,12 @@ const FLAT: Shape["joints"] = { spine: { flexion: 0 }, chest: { flexion: 0 } };
 
 /** On the balls of the feet, leaning back a little. */
 const TALL: Shape = {
-  pitch: -5, joints: { ...bothKnees(0), leftFoot: { flexion: rangeShare(-0.75) }, rightFoot: { flexion: rangeShare(-0.75) } },
+  pitch: -5,
+  joints: {
+    ...bothKnees(0),
+    leftFoot: { flexion: rangeShare(-0.75) },
+    rightFoot: { flexion: rangeShare(-0.75) },
+  },
 };
 
 // The positions of a get-up, stated for a weight in the right hand.
@@ -342,43 +395,66 @@ const SUPINE: Shape = {
 
 /** Sitting back on the free hand, the free leg still along the floor. */
 const PROPPED: Shape = {
-  pitch: -50, roll: -10,
+  pitch: -50,
+  roll: -10,
   joints: {
-    rightLowerLeg: { flexion: 110 }, leftUpperLeg: { flexion: 40, abduction: 40 }, leftLowerLeg: { flexion: 0 },
-    leftUpperArm: { flexion: -35, abduction: 35 }, leftLowerArm: { flexion: 0 },
+    rightLowerLeg: { flexion: 110 },
+    leftUpperLeg: { flexion: 40, abduction: 40 },
+    leftLowerLeg: { flexion: 0 },
+    leftUpperArm: { flexion: -35, abduction: 35 },
+    leftLowerArm: { flexion: 0 },
   },
 };
 
 /** One line from the free heel to the free shoulder, between the planted foot, that heel and the hand. */
 const BRIDGED: Shape = {
-  pitch: -60, roll: -15,
+  pitch: -60,
+  roll: -15,
   joints: {
-    ...FLAT, rightLowerLeg: { flexion: 90 }, leftUpperLeg: { flexion: 0 }, leftLowerLeg: { flexion: 0 },
-    leftUpperArm: { flexion: -45, abduction: 40 }, leftLowerArm: { flexion: 0 },
+    ...FLAT,
+    rightLowerLeg: { flexion: 90 },
+    leftUpperLeg: { flexion: 0 },
+    leftLowerLeg: { flexion: 0 },
+    leftUpperArm: { flexion: -45, abduction: 40 },
+    leftLowerArm: { flexion: 0 },
   },
 };
 
 /** The free knee under the hips, the trunk leaning over a hand that hangs plumb from its shoulder. */
 const KNELT: Shape = {
-  pitch: 10, roll: -50,
+  pitch: 10,
+  roll: -50,
   joints: {
-    ...FLAT, rightLowerLeg: { flexion: 90 }, leftUpperLeg: { flexion: 10, abduction: 40 }, leftLowerLeg: { flexion: 100 },
-    leftUpperArm: { flexion: 10, abduction: 50 }, leftLowerArm: { flexion: 0 },
+    ...FLAT,
+    rightLowerLeg: { flexion: 90 },
+    leftUpperLeg: { flexion: 10, abduction: 40 },
+    leftLowerLeg: { flexion: 100 },
+    leftUpperArm: { flexion: 10, abduction: 50 },
+    leftLowerArm: { flexion: 0 },
   },
 };
 
 const HALF_KNELT: Shape = {
   pitch: 0,
   joints: {
-    ...FLAT, rightUpperLeg: { flexion: 90 }, rightLowerLeg: { flexion: 90 }, leftUpperLeg: { flexion: 0 }, leftLowerLeg: { flexion: 90 },
-    leftUpperArm: { flexion: 0, abduction: 5 }, leftLowerArm: { flexion: 0 },
+    ...FLAT,
+    rightUpperLeg: { flexion: 90 },
+    rightLowerLeg: { flexion: 90 },
+    leftUpperLeg: { flexion: 0 },
+    leftLowerLeg: { flexion: 90 },
+    leftUpperArm: { flexion: 0, abduction: 5 },
+    leftLowerArm: { flexion: 0 },
   },
 };
 
 const STOOD: Shape = {
   pitch: 0,
   joints: {
-    ...FLAT, leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 }, ...bothKnees(0),
-    leftUpperArm: { flexion: 0, abduction: 5 }, leftLowerArm: { flexion: 0 },
+    ...FLAT,
+    leftUpperLeg: { flexion: 0 },
+    rightUpperLeg: { flexion: 0 },
+    ...bothKnees(0),
+    leftUpperArm: { flexion: 0, abduction: 5 },
+    leftLowerArm: { flexion: 0 },
   },
 };

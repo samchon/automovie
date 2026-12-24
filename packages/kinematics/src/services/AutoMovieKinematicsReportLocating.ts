@@ -28,7 +28,9 @@ export namespace AutoMovieKinematicsReportLocating {
    * So does each one of a report of another staging that names no statement of this one. The
    * cost grows with the statements.
    */
-  export function locate(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> {
+  export function locate(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagingReport, IAutoMovieStagingReport> {
     return locateReport(props);
   }
 }

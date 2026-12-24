@@ -1,8 +1,9 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeStorage } from "../../models/furniture/AutoMovieArchetypeStorage";
-
-type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeStorage.Dimension>;
 
 /** The exposed side for pushing the cabinet and its upper surface. */
 export function declareStorageFaces(
@@ -33,3 +34,5 @@ export function declareStorageFaces(
     },
   ];
 }
+
+type Value = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeStorage.Dimension>;

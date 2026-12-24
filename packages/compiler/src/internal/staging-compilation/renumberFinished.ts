@@ -1,11 +1,14 @@
-import type { IAutoMovieResolvedPhase, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPhase,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
+import { EMPTY_LAYER } from "./EMPTY_LAYER";
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { IFinished } from "./IFinished";
 import type { ILooseRun } from "./ILooseRun";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IReadingNumbers } from "./IReadingNumbers";
-import { EMPTY_LAYER } from "./EMPTY_LAYER";
-import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 
 /**
  * Write a finished movement in the numbers of another reading and plan.
@@ -23,27 +26,41 @@ export function renumberFinished(
 ): IFinished {
   const { movement } = finished;
   const isSame: boolean = bodies.every((number, body) => number === body);
-  const move = <Entry extends { readonly body: number }>(entries: readonly Entry[]): readonly Entry[] =>
+  const move = <Entry extends { readonly body: number }>(
+    entries: readonly Entry[],
+  ): readonly Entry[] =>
     entries.flatMap((one) => {
       const body: number = bodies[one.body]!;
       return body === -1 ? [] : [body === one.body ? one : { ...one, body }];
     });
-  const movePieces = (entries: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] =>
+  const movePieces = (
+    entries: readonly IAutoMovieResolvedPieces[],
+  ): readonly IAutoMovieResolvedPieces[] =>
     move(entries).flatMap((one) => {
       const holder: number = one.holder === -1 ? -1 : statements[one.holder]!;
       if (one.holder !== -1 && holder === -1) return [];
       return [holder === one.holder ? one : { ...one, holder }];
     });
-  const numberOf = (statement: number): number => (statement === -1 ? -1 : statements[statement]!);
-  const movePart = <Part extends { readonly body: number }>(part: Part): Part => ({ ...part, body: bodies[part.body] ?? -1 });
+  const numberOf = (statement: number): number => (statement === -1
+    ? -1
+    : statements[statement]!);
+  const movePart = <Part extends { readonly body: number }>(part: Part): Part => ({
+    ...part,
+    body: bodies[part.body] ?? -1,
+  });
   const moveRun = (run: ILooseRun): ILooseRun => ({
     ...run,
     pieces: movePieces(run.pieces),
     loose: move(run.loose),
-    loads: move(run.loads).map((one) => ({ ...one, statement: numberOf(one.statement) })),
+    loads: move(run.loads).map((one) => ({
+      ...one,
+      statement: numberOf(one.statement),
+    })),
     events: run.events.flatMap((one) => {
       const [a, b] = [movePart(one.a), one.b === null ? null : movePart(one.b)];
-      return a.body === -1 || b?.body === -1 ? [] : [{ ...one, statement: numberOf(one.statement), a, b }];
+      return a.body === -1 || b?.body === -1
+        ? []
+        : [{ ...one, statement: numberOf(one.statement), a, b }];
     }),
     end: run.end.map((one) => ({ ...one, part: movePart(one.part) })),
     fits: isSame ? run.fits : "",
@@ -57,7 +74,9 @@ export function renumberFinished(
       corrections: movePieces(movement.corrections),
       raised: movePieces(movement.raised),
       moved: movement.moved.flatMap((one) => {
-        const known = <Entry extends { readonly statement: number }>(entries: readonly Entry[]): readonly Entry[] =>
+        const known = <Entry extends { readonly statement: number }>(
+          entries: readonly Entry[],
+        ): readonly Entry[] =>
           entries.flatMap((entry) => (statements[entry.statement] === -1 ? [] : [{ ...entry, statement: statements[entry.statement]! }]));
         const targets: IMovedFrame["targets"] = known(one.targets);
         return targets.length === 0 ? [] : [{ ...one, targets, wanted: known(one.wanted) }];

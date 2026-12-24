@@ -15,7 +15,6 @@ import { deriveSemanticMask as deriveSemanticMaskInternal } from "../internal/se
 import { digestSemanticMask as digestSemanticMaskInternal } from "../internal/semantic-mask/digestSemanticMask";
 import { renderSemanticMaskSidecar as renderSemanticMaskSidecarInternal } from "../internal/semantic-mask/renderSemanticMaskSidecar";
 import { resolveSemanticMask as resolveSemanticMaskInternal } from "../internal/semantic-mask/resolveSemanticMask";
-
 import { verifySemanticMask as verifySemanticMaskInternal } from "../internal/semantic-mask/verifySemanticMask";
 
 const semanticMaskNodeIndexInternal = AutoMovieGeometrySemanticMaskOperations.semanticMaskNodeIndex;

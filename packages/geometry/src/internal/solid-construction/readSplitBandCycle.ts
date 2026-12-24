@@ -1,8 +1,7 @@
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-
 import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 import { mapNeighbourPhase } from "./mapNeighbourPhase";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 const solidCycleFoot = AutoMovieGeometrySolidCycleOperations.solidCycleFoot;
 

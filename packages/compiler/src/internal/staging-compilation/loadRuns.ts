@@ -9,10 +9,22 @@ import { writeOutside } from "./writeOutside";
  *
  * The loads of a run that was played before from the same second are replaced.
  */
-export function loadRuns(timed: ITimed, { pieces, outside }: Pick<IMovement, "pieces" | "outside">, laid: readonly ILaidRun[]): IMovement["outside"] {
+export function loadRuns(
+  timed: ITimed,
+  { pieces, outside }: Pick<IMovement, "pieces" | "outside">,
+  laid: readonly ILaidRun[],
+): IMovement["outside"] {
   const loads: IMovement["outside"]["loads"] = laid.map(({ members, run }) => ({
     of: runName(members, run.interval),
-    forces: run.loads.length === 0 ? [] : writeOutside(timed, pieces, { applied: run.loads, pushes: [] }).forces,
+    forces: run.loads.length === 0
+      ? []
+      : writeOutside(timed, pieces, { applied: run.loads, pushes: [] }).forces,
   }));
-  return { ...outside, loads: [...outside.loads.filter(({ of }) => !loads.some((one) => one.of === of)), ...loads] };
+  return {
+    ...outside,
+    loads: [
+      ...outside.loads.filter(({ of }) => !loads.some((one) => one.of === of)),
+      ...loads,
+    ],
+  };
 }

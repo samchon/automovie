@@ -2,10 +2,18 @@ import type { IHandPhrase } from "./IHandPhrase";
 import type { IHandPlace } from "./IHandPlace";
 
 /** One hand in its place and the other laid palm to palm on it. */
-export function joinedHands({ fingers, at }: joinedHands.IShown, to?: IHandPlace): readonly IHandPhrase.IHand[] {
+export function joinedHands(
+  { fingers, at }: joinedHands.IShown,
+  to?: IHandPlace,
+): readonly IHandPhrase.IHand[] {
   return [
     { side: "left", at, fingers, ...(to === undefined ? {} : { to }) },
-    { side: "right", touch: true, at: { type: "site", site: "palmLeft" }, fingers },
+    {
+      side: "right",
+      touch: true,
+      at: { type: "site", site: "palmLeft" },
+      fingers,
+    },
   ];
 }
 
@@ -19,7 +27,8 @@ export namespace joinedHands {
 
   /** Fingers up and the palms to each other. */
   export const UPRIGHT = {
-    fingers: { x: 0, y: 1, z: 0.25 }, palm: { x: -1, y: 0, z: 0 },
+    fingers: { x: 0, y: 1, z: 0.25 },
+    palm: { x: -1, y: 0, z: 0 },
   } as const satisfies Pick<IHandPlace, "fingers" | "palm">;
 
   /**
@@ -31,12 +40,69 @@ export namespace joinedHands {
    *   the bent digits of `clasped` go.
    */
   export const PLACES = {
-    sternum: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.1, ahead: 0.35 } },
-    chin: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "chin" }, out: 0, up: -0.2, ahead: 0.3 } },
-    nose: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "nose" }, out: 0, up: -0.15, ahead: 0.25 } },
-    forehead: { fingers: "saluteFlat", at: { ...UPRIGHT, from: { region: "noseBridge" }, out: 0, up: -0.05, ahead: 0.25 } },
-    overhead: { fingers: "saluteFlat", at: { ...UPRIGHT, fingers: { x: 0, y: 1, z: 0 }, from: { region: "crown" }, out: 0, up: 0.8 } },
-    clasped: { fingers: "clasped", at: { ...UPRIGHT, from: { region: "sternum" }, out: 0, up: 0.2, ahead: 0.5 } },
-    claspedChin: { fingers: "clasped", at: { ...UPRIGHT, from: { region: "chin" }, out: 0, up: -0.25, ahead: 0.35 } },
+    sternum: {
+      fingers: "saluteFlat",
+      at: {
+        ...UPRIGHT,
+        from: { region: "sternum" },
+        out: 0,
+        up: 0.1,
+        ahead: 0.35,
+      },
+    },
+    chin: {
+      fingers: "saluteFlat",
+      at: { ...UPRIGHT, from: { region: "chin" }, out: 0, up: -0.2, ahead: 0.3 },
+    },
+    nose: {
+      fingers: "saluteFlat",
+      at: {
+        ...UPRIGHT,
+        from: { region: "nose" },
+        out: 0,
+        up: -0.15,
+        ahead: 0.25,
+      },
+    },
+    forehead: {
+      fingers: "saluteFlat",
+      at: {
+        ...UPRIGHT,
+        from: { region: "noseBridge" },
+        out: 0,
+        up: -0.05,
+        ahead: 0.25,
+      },
+    },
+    overhead: {
+      fingers: "saluteFlat",
+      at: {
+        ...UPRIGHT,
+        fingers: { x: 0, y: 1, z: 0 },
+        from: { region: "crown" },
+        out: 0,
+        up: 0.8,
+      },
+    },
+    clasped: {
+      fingers: "clasped",
+      at: {
+        ...UPRIGHT,
+        from: { region: "sternum" },
+        out: 0,
+        up: 0.2,
+        ahead: 0.5,
+      },
+    },
+    claspedChin: {
+      fingers: "clasped",
+      at: {
+        ...UPRIGHT,
+        from: { region: "chin" },
+        out: 0,
+        up: -0.25,
+        ahead: 0.35,
+      },
+    },
   } as const satisfies Record<string, IShown>;
 }

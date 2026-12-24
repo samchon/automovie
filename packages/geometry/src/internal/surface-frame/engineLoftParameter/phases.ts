@@ -1,8 +1,7 @@
-
+import type { IAutoMovieLoftParameter } from "../../../geometry/loft/IAutoMovieLoftParameter";
 import { anchoredPhases } from "./anchoredPhases";
 import { centroid } from "./centroid";
 import { polarPhases } from "./polarPhases";
-import type { IAutoMovieLoftParameter } from "../../../geometry/loft/IAutoMovieLoftParameter";
 
 /**
  * Phase of every polygon vertex under a rule.

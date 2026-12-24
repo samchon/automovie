@@ -1,4 +1,7 @@
-import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePerformanceReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Speed, centre and extent of a body from its joint frames. Without a
@@ -29,13 +32,22 @@ export function measureStep(
     }
     if (!previous) continue;
     const before: IAutoMoviePerformanceReader.IFrame = previous[i]!;
-    if (before.path.length !== frame.path.length || before.path.some((name, k): boolean => name !== frame.path[k])) return null;
+    if (
+      before.path.length !== frame.path.length ||
+      before.path.some((
+      name,
+      k,
+    ): boolean => name !== frame.path[k])
+    )
+      return null;
     const from: IAutoMovieVector3 = before.world.translation;
-    const step: number = Math.hypot(at.x - from.x, at.y - from.y, at.z - from.z) / seconds;
+    const step: number = Math.hypot(at.x - from.x, at.y - from.y, at.z - from.z) /
+      seconds;
     square += step * step;
   }
   return {
-    speed: Math.sqrt(square / frames.length), point,
+    speed: Math.sqrt(square / frames.length),
+    point,
     size: Math.hypot(high.x - low.x, high.y - low.y, high.z - low.z),
   };
 }

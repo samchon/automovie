@@ -40,7 +40,12 @@ const FACTORS: ModelField<readonly IAutoMovieRigFactor[]> = {
 };
 
 const EFFORT: ModelField.IRecord<IAutoMovieRigStrength.IDirection> = {
-  fields: { most: MODEL_PLACE.own, byValue: FACTORS, bySpeed: FACTORS, braking: MODEL_PLACE.own },
+  fields: {
+    most: MODEL_PLACE.own,
+    byValue: FACTORS,
+    bySpeed: FACTORS,
+    braking: MODEL_PLACE.own,
+  },
 };
 
 /** A joint, whose travel is in the unit of its kind. */

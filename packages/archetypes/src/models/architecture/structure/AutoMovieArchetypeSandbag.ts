@@ -1,6 +1,10 @@
-import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createSandbagArchetype } from "../../../internal/mounted-fixtures/createSandbagArchetype";
+import type { AutoMovieArchetypeObstacle } from "./AutoMovieArchetypeObstacle";
 
 /** Public operations for Auto Movie Archetype Sandbag. */
 export namespace AutoMovieArchetypeSandbag {

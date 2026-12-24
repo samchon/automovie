@@ -9,10 +9,6 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
 
-type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;
-
 /** A house about the helm: a glazed front, open sides over their sills and open aft. */
 export function declareShipHouse(): ShipFittings {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
@@ -22,7 +18,10 @@ export function declareShipHouse(): ShipFittings {
   const wall: Expr = own("houseWall");
   const sill: Expr = own("houseSill");
   const opening: Expr = difference<Dimension>(own("houseHeight"), sill);
-  const between: Expr = difference<Dimension>(width, scaled<Dimension>(2, wall));
+  const between: Expr = difference<Dimension>(
+    width,
+    scaled<Dimension>(2, wall),
+  );
   const paint = { color: "#d8dadd" };
   const sides = [
     ["starboard", -1, "min"],
@@ -91,3 +90,7 @@ export function declareShipHouse(): ShipFittings {
     ]),
   ]);
 }
+type Dimension = AutoMovieArchetypeScenicShip.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Row = IAutoMovieModelDeclaration.IBind<IBoxRow, Dimension>;

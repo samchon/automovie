@@ -1,17 +1,19 @@
 import {
+  AutoMovieGeometryViolationCollector,
   AutoMovieGeometryExpressionChannelsOperations as Channels,
   AutoMovieGeometryGazeAimOperations as Gaze,
-  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometrySkinning as Skinning,
-  AutoMovieGeometryViolationCollector,
 } from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
 
 import { constraintResult } from "./constraintResult";
 
-export function prepareRig(input: Motion.IRig): ReturnType<Motion["query"]["prepareRig"]> {
+export function prepareRig(
+  input: Motion.IRig,
+): ReturnType<Motion["query"]["prepareRig"]> {
   const prepared = constraintResult("$input.skeleton", () => {
     const rig = structuredClone(input);
     const { skeleton, jointAxes, restFrames } = rig;
@@ -29,7 +31,9 @@ export function prepareRig(input: Motion.IRig): ReturnType<Motion["query"]["prep
     const locals = Skinning.prepareHelperLocals(helpers, helpers.some((bone) => bone.segmentTwist)
       ? resolve({ skeleton: skeleton.id, root: null, joints: [] }) : undefined);
 
-    function read({ pose, expression = null, visemes, voiceEffort }: Motion.IRigPose): ReturnType<Motion.IRigReader["read"]> {
+    function read(
+      { pose, expression = null, visemes, voiceEffort }: Motion.IRigPose,
+    ): ReturnType<Motion.IRigReader["read"]> {
       return constraintResult("$input.pose", () => {
         const { weights, joints, unmapped } = channels(expression, visemes, voiceEffort);
         const turned = gaze({ expression, pose: add ? add(pose, joints) : pose });
@@ -43,14 +47,22 @@ export function prepareRig(input: Motion.IRig): ReturnType<Motion["query"]["prep
         };
       });
     }
-    return { topology: structuredClone(topology), read, batch: (rows: readonly Motion.IRigPose[]) => rows.map(read) };
+    return { topology: structuredClone(topology), read, batch: (
+      rows: readonly Motion.IRigPose[],
+    ) => rows.map(read) };
   });
   if (!prepared.success) return prepared;
   // The joints whose ranges this rig reads: all, or those that the face turns.
   const { skeleton, clampToRom, expressionJoints = [], visemeJoints = [] } = input;
-  const bound: ReadonlySet<string> = new Set([...expressionJoints, ...visemeJoints].map(({ joint }) => joint));
+  const bound: ReadonlySet<string> = new Set(
+    [...expressionJoints, ...visemeJoints].map(({ joint }) => joint),
+  );
   const told = new AutoMovieGeometryViolationCollector();
-  Rom.tellFreeJoints(skeleton.bones.filter(({ bone }) => clampToRom || bound.has(bone)), "$input.skeleton.bones", told);
+  Rom.tellFreeJoints(
+    skeleton.bones.filter(({ bone }) => clampToRom || bound.has(bone)),
+    "$input.skeleton.bones",
+    told,
+  );
   const { warnings } = told.toValidation();
   return warnings ? { ...prepared, warnings } : prepared;
 }

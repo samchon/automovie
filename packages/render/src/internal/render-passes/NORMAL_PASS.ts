@@ -12,13 +12,11 @@ export const NORMAL_PASS: IAutoMovieRenderPass = {
   description: "The direction each surface faces as colour, in the camera's frame.",
   parameters: [],
   apply: (scene: THREE.Scene): IAutoMovieRenderModeHandle =>
-    applyStructuralMode(
-      scene,
-      (): IAutoMovieRenderModeHandle =>
-        overrideRenderModeMaterials(
-          scene,
-          "normal",
-          (): THREE.MeshNormalMaterial => new THREE.MeshNormalMaterial(),
-        ),
+    applyStructuralMode(scene, (): IAutoMovieRenderModeHandle =>
+      overrideRenderModeMaterials(
+        scene,
+        "normal",
+        (): THREE.MeshNormalMaterial => new THREE.MeshNormalMaterial(),
+      ),
     ),
 };

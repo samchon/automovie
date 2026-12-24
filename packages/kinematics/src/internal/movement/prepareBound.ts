@@ -5,8 +5,11 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionRigidShapeRound, IAutoMovieMotionRigidShapeUpright,
-  IAutoMovieMotionSupportPlane, IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieMotionRigidShapeRound,
+  IAutoMovieMotionRigidShapeUpright,
+  IAutoMovieMotionSupportPlane,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import {
   AutoMoviePhysicsPhysicalAirOperations as Air,
@@ -26,38 +29,73 @@ export function prepareBound(
   const round = shape.type === "round" ? shape : undefined;
   const radius: number = round?.radius ?? 0;
   if (!(e >= 0 && e <= 1 && normal.y > 0 && !normal.x && !normal.z) ||
-      (round && (!(radius > 0 && round.gyration > 0) || round.axis))) return null;
+      (round &&
+        (!(radius > 0 &&
+        round.gyration > 0) ||
+        round.axis))) return null;
   const gravity = Gravity.down();
-  const launch = { origin: from.position, gravity, scope: { start, end }, velocity, radius };
+  const launch = {
+    origin: from.position,
+    gravity,
+    scope: { start, end },
+    velocity,
+    radius,
+  };
   const arc = prepareArc(launch);
   if (!arc) return null;
   const zero: Vector = { x: 0, y: 0, z: 0 };
   const level: number = point.y + radius;
-  const hit = Air.resolvePlaneImpact(launch, arc, { ...plane, id: "floor", velocity: zero }, from.position.y - level);
+  const hit = Air.resolvePlaneImpact(
+    launch,
+    arc,
+    { ...plane, id: "floor", velocity: zero },
+    from.position.y - level,
+  );
   if (typeof hit === "string") return null;
   const flat = { ...velocity, y: 0 };
-  const spin = round ? V.scale({ x: flat.z, y: 0, z: -flat.x }, 1 / radius) : zero;
+  const spin = round
+    ? V.scale({ x: flat.z, y: 0, z: -flat.x }, 1 / radius)
+    : zero;
   const speed = V.length(spin);
   if (!Number.isFinite(speed * (end - start) / Q.DEG2RAD)) return null;
   const turn = speed ? Q.prepareAxisAngle(V.normalize(spin)) : undefined;
-  const rotation = (t: number) => turn ? Q.multiply(turn((t - start) * speed / Q.DEG2RAD), from.rotation) : { ...from.rotation };
+  const rotation = (t: number) => turn
+    ? Q.multiply(turn((t - start) * speed / Q.DEG2RAD), from.rotation)
+    : { ...from.rotation };
   const impact: number = hit?.time ?? Infinity;
   const rise: number = hit ? -hit.before.velocity.y * e : 0;
   const period: number = 2 * rise / Gravity.STANDARD;
   const duration: number = e === 1 ? Infinity : period / (1 - e);
   const settled: number = impact + duration;
-  if (Number.isNaN(settled) || (period && !(impact + period > impact))) return null;
+  if (Number.isNaN(settled) || (period &&
+    !(impact + period >
+    impact)))
+    return null;
   // Without slip there is no tangent impulse. The upright point, unlike
   // the round body, can slide only after an inelastic landing.
   if (!round && e && friction && V.length(flat)) return null;
   const instants = hit ? [{ label: "landing", time: impact }] : [];
   let supported: Plan | undefined;
   if (settled < end) {
-    const contact = { position: { ...V.addScaled(from.position, flat, settled - start), y: level }, rotation: rotation(settled) };
+    const contact = {
+      position: {
+        ...V.addScaled(from.position, flat, settled - start),
+        y: level,
+      },
+      rotation: rotation(settled),
+    };
     if (friction === undefined) instants.push({ label: "rest", time: settled });
     else {
-      const options = { from: contact, velocity: flat, start: settled, end, surface: { point, normal, friction, resistance } };
-      const next = round ? Prop.roll({ ...round, ...options }) : Prop.slide(options);
+      const options = {
+        from: contact,
+        velocity: flat,
+        start: settled,
+        end,
+        surface: { point, normal, friction, resistance },
+      };
+      const next = round
+        ? Prop.roll({ ...round, ...options })
+        : Prop.slide(options);
       if (!next.success) return null;
       supported = next.value;
       instants.push(...supported.instants.filter(({ time }) => time <= end));

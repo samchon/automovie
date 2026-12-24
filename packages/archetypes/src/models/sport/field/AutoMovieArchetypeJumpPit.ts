@@ -6,12 +6,12 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
 import { JUMP_PIT_REFERENCE } from "../../../internal/track-apparatus/JUMP_PIT_REFERENCE";
+import { JUMP_PIT_SHARED } from "../../../internal/track-apparatus/JUMP_PIT_SHARED";
 import { JUMP_PIT_UNITS } from "../../../internal/track-apparatus/JUMP_PIT_UNITS";
 import { createJumpPitArchetype } from "../../../internal/track-apparatus/createJumpPitArchetype";
-import { JUMP_PIT_SHARED } from "../../../internal/track-apparatus/JUMP_PIT_SHARED";
-import { JUMP_PIT_BANDS } from "../../../internal/track-apparatus/JUMP_PIT_BANDS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the jump pit archetype from its recipe. */
 export namespace AutoMovieArchetypeJumpPit {
@@ -51,7 +51,11 @@ export namespace AutoMovieArchetypeJumpPit {
   export type Kind = "longJump" | "tripleJump" | "specimen";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ longJump: true, tripleJump: true, specimen: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    longJump: true,
+    tripleJump: true,
+    specimen: true,
+  });
 
   /** What a size is where its author says nothing, by event. */
   export const REFERENCE: Readonly<

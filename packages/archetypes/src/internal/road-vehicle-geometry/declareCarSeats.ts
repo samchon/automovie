@@ -1,8 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
+
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
@@ -10,17 +11,6 @@ import { shiftCarAnchor } from "./shiftCarAnchor";
 type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 const UP = { x: 0, y: 1, z: 0 };
-
-/**
- * The rear bench's width: between the wheelhouses, which rise beside its back,
- * and in a pickup, whose wheelhouses end at its cab's back, between the belts'
- * reels.
- */
-function bench(l: ICarLayout): Bind<number> {
-  return l.kind === "pickup"
-    ? difference(l.d.bedWidth, 2 * l.build.seat.besideReel)
-    : scaled(2, difference(l.arch.inside.rear, l.build.seat.besideWheelhouse));
-}
 
 /**
  * The front pair of seats and, except in a van, the rear bench, each with its
@@ -63,7 +53,11 @@ export function declareCarSeats(
     },
   ] as const;
   const rows = seats.slice(0, l.kind === "van" ? 2 : 3);
-  const cushionTop: Bind<number> = { operator: "-", left: l.cushion, right: l.floor };
+  const cushionTop: Bind<number> = {
+    operator: "-",
+    left: l.cushion,
+    right: l.floor,
+  };
   return {
     ...declareBoxes<CarDimension>(
       rows.flatMap(({ name, x, at, width }) => [
@@ -131,4 +125,15 @@ export function declareCarSeats(
       },
     ],
   };
+}
+
+/**
+ * The rear bench's width: between the wheelhouses, which rise beside its back,
+ * and in a pickup, whose wheelhouses end at its cab's back, between the belts'
+ * reels.
+ */
+function bench(l: ICarLayout): Bind<number> {
+  return l.kind === "pickup"
+    ? difference(l.d.bedWidth, 2 * l.build.seat.besideReel)
+    : scaled(2, difference(l.arch.inside.rear, l.build.seat.besideWheelhouse));
 }

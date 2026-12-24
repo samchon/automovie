@@ -5,8 +5,8 @@ import type {
   IAutoMovieRecoveryMapPose,
 } from "@automovie/interface";
 
-import { decomposeRecoveryHomography } from "./decomposeRecoveryHomography";
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
+import { decomposeRecoveryHomography } from "./decomposeRecoveryHomography";
 
 /**
  * Find the one or two camera motions behind a pixel homography of a plane.
@@ -23,9 +23,16 @@ export function solveRecoveryPlanarMotions(
   maxSweeps: number,
 ): IAutoMovieRecoveryMapPose[] {
   return decomposeRecoveryHomography(
-    AutoMovieGeometryMatrix3.multiply(charts[1].inverse, AutoMovieGeometryMatrix3.multiply(homography, charts[0].matrix)),
-    first.map((pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(charts[0].inverse, pixel)),
-    second.map((pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(charts[1].inverse, pixel)),
+    AutoMovieGeometryMatrix3.multiply(
+      charts[1].inverse,
+      AutoMovieGeometryMatrix3.multiply(homography, charts[0].matrix),
+    ),
+    first.map((pixel: readonly [number, number]): AutoMovieVector3Tuple =>
+      createRecoveryPixelRay(charts[0].inverse, pixel),
+    ),
+    second.map((pixel: readonly [number, number]): AutoMovieVector3Tuple =>
+      createRecoveryPixelRay(charts[1].inverse, pixel),
+    ),
     maxSweeps,
   );
 }

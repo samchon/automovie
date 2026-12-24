@@ -10,5 +10,14 @@ export function rangeOf(
   state: Float64Array | null = null,
 ): IMeasureRange {
   const at = (value: number): number => value * factor + shift;
-  return { type: "range", least: at(least), most: at(most), first: at(first), last: at(last), by, bend: 0, state };
+  return {
+    type: "range",
+    least: at(least),
+    most: at(most),
+    first: at(first),
+    last: at(last),
+    by,
+    bend: 0,
+    state,
+  };
 }

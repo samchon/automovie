@@ -25,11 +25,15 @@ export function tintHumanSkinMark(
     return humanSkinReflectance(melanin, eumelaninShare, haemoglobin).rgb;
   }
   const own: readonly [number, number, number] = reflect(pigmentation);
-  const marked: readonly [number, number, number] = reflect(changeHumanSkinPigment(pigmentation, ink));
+  const marked: readonly [number, number, number] = reflect(
+    changeHumanSkinPigment(pigmentation, ink),
+  );
   return [marked[0] / own[0], marked[1] / own[1], marked[2] / own[2]];
 }
 
 /** ESTIMATE: pigments behind the prepared skin colour, which declares none. */
 const REFERENCE: Pick<IAutoMovieHumanPigmentation, "melanin" | "eumelaninShare" | "haemoglobin"> = {
-  melanin: 0.05, eumelaninShare: 0.6, haemoglobin: 0.02,
+  melanin: 0.05,
+  eumelaninShare: 0.6,
+  haemoglobin: 0.02,
 };

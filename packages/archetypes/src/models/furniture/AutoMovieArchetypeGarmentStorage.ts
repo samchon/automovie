@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { GARMENT_STORAGE_BANDS } from "../../internal/garment-storage/GARMENT_STORAGE_BANDS";
 import { GARMENT_STORAGE_REFERENCE } from "../../internal/garment-storage/GARMENT_STORAGE_REFERENCE";
 import { GARMENT_STORAGE_UNITS } from "../../internal/garment-storage/GARMENT_STORAGE_UNITS";
 import { createGarmentStorageArchetype } from "../../internal/garment-storage/createGarmentStorageArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a clothes hanger or a freestanding garment rack. */
 export namespace AutoMovieArchetypeGarmentStorage {
@@ -100,8 +100,10 @@ export namespace AutoMovieArchetypeGarmentStorage {
     GARMENT_STORAGE_UNITS;
 
   /** Authored layout of a clothes hanger. */
-  export interface IClothesHangerParams
-    extends Record<ClothesHangerDimension, number> {
+  export interface IClothesHangerParams extends Record<
+    ClothesHangerDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -118,8 +120,10 @@ export namespace AutoMovieArchetypeGarmentStorage {
   }
 
   /** Authored layout of a garment rack. */
-  export interface IGarmentRackParams
-    extends Record<GarmentRackDimension, number> {
+  export interface IGarmentRackParams extends Record<
+    GarmentRackDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -145,7 +149,10 @@ export namespace AutoMovieArchetypeGarmentStorage {
   export type Kind = "clothesHanger" | "garmentRack";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ clothesHanger: true, garmentRack: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    clothesHanger: true,
+    garmentRack: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

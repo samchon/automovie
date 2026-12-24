@@ -17,27 +17,48 @@ export function nearestContourIntervals64(
   const { sections, events, samples }: IAutoMovieNearestContourIntervals64 = input;
   const points: AutoMovieVector3Tuple[][][] = sections.map(
     ({ loops }: IAutoMovieContourLoft64.ISection): AutoMovieVector3Tuple[][] =>
-      loops.map(({ curve }: IAutoMovieContourLoft64.ISectionLoop): AutoMovieVector3Tuple[] =>
-        curve.spans.flatMap((span): AutoMovieVector3Tuple[] => {
-          const controls: AutoMovieVector3Tuple[] = span.map(([x, y, z]): AutoMovieVector3Tuple => [x, y, z]);
-          return Array.from({ length: samples }, (_: unknown, i: number): AutoMovieVector3Tuple =>
-            AutoMovieGeometryBernsteinAlgebra64.value(controls, i / samples));
-        })),
+      loops.map(
+        (
+          { curve }: IAutoMovieContourLoft64.ISectionLoop,
+        ): AutoMovieVector3Tuple[] =>
+          curve.spans.flatMap((span): AutoMovieVector3Tuple[] => {
+            const controls: AutoMovieVector3Tuple[] = span.map(
+              ([x, y, z]): AutoMovieVector3Tuple => [x, y, z],
+            );
+            return Array.from(
+              { length: samples },
+              (_: unknown, i: number): AutoMovieVector3Tuple =>
+                AutoMovieGeometryBernsteinAlgebra64.value(controls, i / samples),
+            );
+          }),
+      ),
   );
-  return sections.slice(1).map((above: IAutoMovieContourLoft64.ISection, k: number): IAutoMovieContourLoft64.IInterval => {
+  return sections.slice(1).map((
+    above: IAutoMovieContourLoft64.ISection,
+    k: number,
+  ): IAutoMovieContourLoft64.IInterval => {
     const below: IAutoMovieContourLoft64.ISection = sections[k]!;
     const groups: IAutoMovieContourLoft64.IIncidenceGroup[] = events
       .filter((event: IAutoMovieContourLoft64.IEvent): boolean =>
         event.beforeMm === below.coordinateMm && event.afterMm === above.coordinateMm)
-      .map(({ before, after }: IAutoMovieContourLoft64.IEvent): IAutoMovieContourLoft64.IIncidenceGroup =>
+      .map((
+        { before, after }: IAutoMovieContourLoft64.IEvent,
+      ): IAutoMovieContourLoft64.IIncidenceGroup =>
         ({ before, after, supported: true, reason: null }));
-    const usedBelow: Set<number> = new Set(groups.flatMap((group): readonly number[] => group.before));
-    const usedAbove: Set<number> = new Set(groups.flatMap((group): readonly number[] => group.after));
+    const usedBelow: Set<number> = new Set(groups.flatMap((
+      group,
+    ): readonly number[] => group.before));
+    const usedAbove: Set<number> = new Set(groups.flatMap((
+      group,
+    ): readonly number[] => group.after));
     const pairs = below.loops
       .flatMap((a, i: number): { i: number; j: number; distance: number }[] =>
         usedBelow.has(i)
           ? []
-          : above.loops.flatMap((b, j: number): { i: number; j: number; distance: number }[] =>
+          : above.loops.flatMap((
+            b,
+            j: number,
+          ): { i: number; j: number; distance: number }[] =>
               usedAbove.has(j) || a.winding !== b.winding
                 ? []
                 : [{ i, j, distance: separation(points[k]![i]!, points[k + 1]![j]!) }]))
@@ -50,19 +71,27 @@ export function nearestContourIntervals64(
     }
     const reason: string = "No loop of the same winding is left on the other section";
     for (let i: number = 0; i < below.loops.length; ++i)
-      if (!usedBelow.has(i)) groups.push({ before: [i], after: [], supported: false, reason });
+      if (!usedBelow.has(i))
+        groups.push({ before: [i], after: [], supported: false, reason });
     for (let j: number = 0; j < above.loops.length; ++j)
-      if (!usedAbove.has(j)) groups.push({ before: [], after: [j], supported: false, reason });
+      if (!usedAbove.has(j))
+        groups.push({ before: [], after: [j], supported: false, reason });
     return { beforeMm: below.coordinateMm, afterMm: above.coordinateMm, groups };
   });
 }
 
 /** Mean distance of either loop's points from the other's closed polyline. */
-function separation(a: AutoMovieVector3Tuple[], b: AutoMovieVector3Tuple[]): number {
+function separation(
+  a: AutoMovieVector3Tuple[],
+  b: AutoMovieVector3Tuple[],
+): number {
   return (directed(a, b) + directed(b, a)) / 2;
 }
 
-function directed(from: AutoMovieVector3Tuple[], to: AutoMovieVector3Tuple[]): number {
+function directed(
+  from: AutoMovieVector3Tuple[],
+  to: AutoMovieVector3Tuple[],
+): number {
   let sum: number = 0;
   for (const point of from) {
     let nearest: number = Infinity;

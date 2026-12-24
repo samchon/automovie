@@ -9,7 +9,9 @@ export const MODEL_YIELD_FIELD: ModelField.IUnion<IAutoMovieModelYield> = {
     squeeze: {
       type: MODEL_PLACE.fixed,
       area: { number: "m2" },
-      readings: { list: { fields: { load: { number: "N" }, depth: MODEL_PLACE.metres } } },
+      readings: {
+        list: { fields: { load: { number: "N" }, depth: MODEL_PLACE.metres } },
+      },
       greatest: MODEL_PLACE.metres,
       source: MODEL_PLACE.word,
     },

@@ -18,7 +18,8 @@ export function compareKeys(left: unknown, right: unknown): number {
   }
   if (typeof left !== typeof right) return typeof left < typeof right ? -1 : 1;
   if (typeof left === "boolean") return left ? 1 : -1;
-  if (typeof left === "bigint" && typeof right === "bigint") return left < right ? -1 : 1;
+  if (typeof left === "bigint" && typeof right === "bigint")
+    return left < right ? -1 : 1;
   if (left === null || right === null) return left === null ? -1 : 1;
   throw new TypeError("Map keys must be identifiers, indices or paths");
 }

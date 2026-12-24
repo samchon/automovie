@@ -33,8 +33,20 @@ const POSTS = [
  * sees them, and each goes toward the other's side.
  */
 const PANES = [
-  { part: "door-left", joint: "leftDoor", grasp: "leftPull", sign: 1, edge: "max" },
-  { part: "door-right", joint: "rightDoor", grasp: "rightPull", sign: -1, edge: "min" },
+  {
+    part: "door-left",
+    joint: "leftDoor",
+    grasp: "leftPull",
+    sign: 1,
+    edge: "max",
+  },
+  {
+    part: "door-right",
+    joint: "rightDoor",
+    grasp: "rightPull",
+    sign: -1,
+    edge: "min",
+  },
 ] as const;
 
 /**
@@ -60,10 +72,7 @@ export function declareShowcase(
     glass,
   );
   const clear: Value = difference(length, scaled(2, post));
-  const pane: Value = scaled(
-    0.5,
-    sum(clear, quantity<Dimension>("overlap")),
-  );
+  const pane: Value = scaled(0.5, sum(clear, quantity<Dimension>("overlap")));
   const slide: Value = scaled(
     0.5,
     difference(clear, quantity<Dimension>("overlap")),

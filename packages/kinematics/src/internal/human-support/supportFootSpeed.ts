@@ -1,23 +1,17 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone as Bone, IAutoMovieBone } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieBone,
+} from "@automovie/interface";
 
 import type { poseKeys } from "../human-action/poseKeys";
 import type { IBearing } from "./IBearing";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
 import type { supportTrajectory } from "./supportTrajectory";
-
-interface IBound {
-  speed: number;
-  spin: number;
-}
-
-// TinySpline bb3b02cd src/tinyspline.c:2053-2067, test/c/derive.c:182-246.
-// Each derivative is a quadratic Bezier. Its three controls are the two
-// endpoint rates and three times the secant minus those rates.
-function rate(delta: number, span: number, a: number, b: number): number {
-  return Math.max(Math.abs(a), Math.abs(b), Math.abs(3 * delta / span - a - b));
-}
 
 export function supportFootSpeed(
   input: ISupportInput,
@@ -28,10 +22,14 @@ export function supportFootSpeed(
   path: NonNullable<ReturnType<typeof supportTrajectory>>,
 ): NonNullable<ISupportTrack["footSpeed"]> {
   const { rig, row } = input;
-  const hierarchy = new Map(rig.skeleton!.bones.map((bone) => [bone.bone, bone]));
+  const hierarchy = new Map(
+    rig.skeleton!.bones.map((bone) => [bone.bone, bone]),
+  );
   const cache = new Map<Bone, readonly (IBound | null)[]>();
   function prepare(bone: Bone): readonly (IBound | null)[] {
-    const foot = bone === "leftFoot" || bone === "leftToes" ? "leftFoot" : "rightFoot";
+    const foot = bone === "leftFoot" || bone === "leftToes"
+      ? "leftFoot"
+      : "rightFoot";
     const plants = bearings.filter((item) => item.part === foot);
     let flight = 0, plant = 0;
     return knots.slice(1).map((end, index) => {
@@ -39,7 +37,10 @@ export function supportFootSpeed(
       while (flights[flight] && flights[flight]!.end <= start) ++flight;
       while (plants[plant] && plants[plant]!.end <= start) ++plant;
       const free = flights[flight] && flights[flight]!.start <= start && flights[flight]!.end >= end;
-      if (!free && !(plants[plant] && plants[plant]!.start <= start && plants[plant]!.end >= end)) return null;
+      if (
+        !free && !(plants[plant] && plants[plant]!.start <= start && plants[plant]!.end >= end)
+      )
+        return null;
       const span = end - start;
       const a = body.read(start, false), b = body.read(end, true);
       const initial = body.jointRates(start, false), final = body.jointRates(end, true);
@@ -74,7 +75,10 @@ export function supportFootSpeed(
     });
   }
   return function footSpeed(bone, radius, start, end) {
-    if ((bone !== "leftFoot" && bone !== "rightFoot" && bone !== "leftToes" && bone !== "rightToes") ||
+    if ((bone !== "leftFoot" &&
+      bone !== "rightFoot" &&
+      bone !== "leftToes" &&
+      bone !== "rightToes") ||
         !(radius >= 0 && radius <= Number.MAX_VALUE && row.interval.start <= start && start < end &&
           end <= row.interval.end)) return null;
     let pieces = cache.get(bone);
@@ -96,4 +100,16 @@ export function supportFootSpeed(
     }
     return Number.isFinite(maximum) ? maximum : null;
   };
+}
+
+interface IBound {
+  speed: number;
+  spin: number;
+}
+
+// TinySpline bb3b02cd src/tinyspline.c:2053-2067, test/c/derive.c:182-246.
+// Each derivative is a quadratic Bezier. Its three controls are the two
+// endpoint rates and three times the secant minus those rates.
+function rate(delta: number, span: number, a: number, b: number): number {
+  return Math.max(Math.abs(a), Math.abs(b), Math.abs(3 * delta / span - a - b));
 }

@@ -44,7 +44,10 @@ export function humanMouthArchCrownSpan(
   const contact: number = humanMouthArchContact(tooth);
 
   // The largest half width of a sketch `above` the neck.
-  function bound(above: number, readings: readonly AutoMovieVector2Tuple[]): number {
+  function bound(
+    above: number,
+    readings: readonly AutoMovieVector2Tuple[],
+  ): number {
     const at: [number, number] = [
       centre[0] + (above - contact) * lean * outward[0],
       centre[1] + (above - contact) * lean * outward[1],
@@ -52,24 +55,36 @@ export function humanMouthArchCrownSpan(
     let half: number = Infinity;
     for (const { point, toward } of planes) {
       const room: number =
-        toward[0] * (point[0] - at[0]) + toward[1] * (point[1] - at[1]) - HUMAN_MOUTH_CLOSED / 2;
-      const across: number = Math.abs(toward[0] * along[0] + toward[1] * along[1]);
-      const facing: number = (toward[0] * outward[0] + toward[1] * outward[1]) * upright;
+        toward[0] * (point[0] -
+          at[0]) + toward[1] * (point[1] -
+          at[1]) -
+          HUMAN_MOUTH_CLOSED / 2;
+      const across: number = Math.abs(
+        toward[0] * along[0] + toward[1] * along[1],
+      );
+      const facing: number = (toward[0] * outward[0] +
+        toward[1] * outward[1]) *
+        upright;
       for (const [side, front] of readings)
         if (side > 0)
-          half = Math.min(half, (room - facing * front * tooth.depth) / (across * side));
+          half =
+            Math.min(half, (room - facing * front * tooth.depth) / (across * side));
     }
     return half;
   }
-  const sketches: ReturnType<typeof humanCrownLawSketches> = humanCrownLawSketches(tooth.kind);
+  const sketches: ReturnType<typeof humanCrownLawSketches> = humanCrownLawSketches(
+    tooth.kind,
+  );
   let half: number = Infinity;
   for (const { at, readings } of sketches)
-    if (at >= law.contact) half = Math.min(half, bound(at * tooth.height, readings));
+    if (at >= law.contact)
+      half = Math.min(half, bound(at * tooth.height, readings));
   let neck: number = tooth.neck / 2;
   for (const { at, readings } of sketches)
     if (at < law.contact) {
       const t: number = at / law.contact;
-      neck = Math.min(neck, (bound(at * tooth.height, readings) - t * half) / (1 - t));
+      neck =
+        Math.min(neck, (bound(at * tooth.height, readings) - t * half) / (1 - t));
     }
   return neck > 0 && half > 0 ? { width: 2 * half, neck: 2 * neck } : null;
 }

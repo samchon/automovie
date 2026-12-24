@@ -1,7 +1,11 @@
-import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { RANGE_BUILD } from "../../../internal/cabinet-and-appliance/RANGE_BUILD";
 import { createRangeArchetype } from "../../../internal/cabinet-and-appliance/createRangeArchetype";
+import type { AutoMovieArchetypeAppliance } from "./AutoMovieArchetypeAppliance";
 
 /** Public operations for Auto Movie Archetype Range. */
 export namespace AutoMovieArchetypeRange {

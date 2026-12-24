@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanBase, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanBase,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import type { FightStepDirection } from "./FightStepDirection";
@@ -13,10 +17,17 @@ import { stepMark } from "./stepMark";
  * @param p The way, how many steps and how long each is.
  * @returns The clock, whose last landing is `set`, and the footfalls on it.
  */
-export function fightSteps(lead: AutoMovieHumanSide, p: fightSteps.IProps): fightSteps.IFeet {
+export function fightSteps(
+  lead: AutoMovieHumanSide,
+  p: fightSteps.IProps,
+): fightSteps.IFeet {
   const first = nearFoot(lead, p.direction);
   const follow = AutoMovieMotionHumanSide.other(first);
-  const sole = (side: AutoMovieHumanSide, step: number) => stepMark(side, p.direction, { shoulderHalfWidth: p.length * step });
+  const sole = (side: AutoMovieHumanSide, step: number) => stepMark(
+    side,
+    p.direction,
+    { shoulderHalfWidth: p.length * step },
+  );
   const steps = Array.from({ length: p.steps }, (_, i) => i + 1);
   return {
     phases: steps.flatMap((step) => [
@@ -24,10 +35,19 @@ export function fightSteps(lead: AutoMovieHumanSide, p: fightSteps.IProps): figh
       { name: `follow${step}`, length: p.seconds, fixed: true, event: false },
     ]),
     footfalls: steps.flatMap((step) => [
-      { side: first, leave: `lead${step}`, time: `follow${step}`, point: "sole", target: sole(first, step) },
       {
-        side: follow, leave: `follow${step}`, time: step === p.steps ? "set" : `lead${step + 1}`,
-        point: "sole", target: sole(follow, step),
+        side: first,
+        leave: `lead${step}`,
+        time: `follow${step}`,
+        point: "sole",
+        target: sole(first, step),
+      },
+      {
+        side: follow,
+        leave: `follow${step}`,
+        time: step === p.steps ? "set" : `lead${step + 1}`,
+        point: "sole",
+        target: sole(follow, step),
       },
     ]),
   };

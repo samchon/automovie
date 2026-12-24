@@ -38,7 +38,10 @@ export function readHumanPhysicalSoleLowering(
   const shank: number = AutoMovieGeometryVector3.length(
     AutoMovieGeometryVector3.subtract(knee, ankle),
   );
-  const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(knee, target);
+  const offset: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    knee,
+    target,
+  );
 
   // |offset - drop ŷ| = shank.
   const discriminant: number =

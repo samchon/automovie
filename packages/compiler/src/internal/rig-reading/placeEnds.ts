@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModelRig,
   IAutoMovieResolvedRig,
@@ -26,13 +29,18 @@ import { rigFinding } from "./rigFinding";
  * fault. If the sweep fails, the ends rest as if all rest values were 0, which a warning
  * tells. An end that names nothing is left out with an error.
  */
-export function placeEnds(rig: IOpenRig): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
+export function placeEnds(
+  rig: IOpenRig,
+): IAutoMovieStagingResult<IMadeRig, IMadeRig> {
   if (rig.ends.every((end) => end.rest !== undefined))
     return { success: true, value: { ...rig, ends: rig.ends.map((end) => ({ ...end, rest: end.rest! })) } };
   const errors: IRigFinding[] = [];
   const warnings: IRigFinding[] = [];
   const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = restFrames();
-  const ends: readonly IAutoMovieRigEnd[] = rig.ends.flatMap((end, index: number): readonly IAutoMovieRigEnd[] => {
+  const ends: readonly IAutoMovieRigEnd[] = rig.ends.flatMap((
+    end,
+    index: number,
+  ): readonly IAutoMovieRigEnd[] => {
     if (end.rest !== undefined) return [{ ...end, rest: end.rest }];
     const from: IAutoMovieRigidTransform | undefined = frames.get(end.from);
     const on = rig.sites?.find((site) => site.id === end.site)?.on;
@@ -51,8 +59,13 @@ export function placeEnds(rig: IOpenRig): IAutoMovieStagingResult<IMadeRig, IMad
 
   /** Frames of all links in the root while every joint has its rest value. */
   function restFrames(): ReadonlyMap<string, IAutoMovieRigidTransform> {
-    if ((rig.joints ?? []).every((joint) => freedomsOf(joint).every((freedom) => freedom.rest === 0))) return framesAtZero(rig);
-    const swept: IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> = sweepRest(rig);
+    if (
+      (rig.joints ?? []).every((joint) => freedomsOf(joint).every((freedom) => freedom.rest === 0))
+    )
+      return framesAtZero(rig);
+    const swept: IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> = sweepRest(
+      rig,
+    );
     if (swept.success) return swept.value;
     errors.push(...swept.errors);
     warnings.push(rigFinding({
@@ -68,7 +81,12 @@ export function placeEnds(rig: IOpenRig): IAutoMovieStagingResult<IMadeRig, IMad
   }
 }
 
-function lost(end: IAutoMovieModelRig.IEnd, index: number, begins: boolean, on: "link" | "loose" | undefined): IRigFinding {
+function lost(
+  end: IAutoMovieModelRig.IEnd,
+  index: number,
+  begins: boolean,
+  on: "link" | "loose" | undefined,
+): IRigFinding {
   if (begins && on === "loose")
     return rigFinding({
       kind: "missing",
@@ -89,8 +107,12 @@ function lost(end: IAutoMovieModelRig.IEnd, index: number, begins: boolean, on: 
 }
 
 /** Frames of all links in the root while every joint stands at 0. */
-function framesAtZero(rig: IOpenRig): ReadonlyMap<string, IAutoMovieRigidTransform> {
-  const frames: Map<string, IAutoMovieRigidTransform> = new Map([[rig.links[0]!.id, still()]]);
+function framesAtZero(
+  rig: IOpenRig,
+): ReadonlyMap<string, IAutoMovieRigidTransform> {
+  const frames: Map<string, IAutoMovieRigidTransform> = new Map([
+    [rig.links[0]!.id, still()],
+  ]);
   for (const joint of rig.joints ?? [])
     frames.set(joint.child, AutoMovieGeometryRigidTransform.prepareCompose(frames.get(joint.parent)!)(joint.frame));
   return frames;
@@ -100,45 +122,67 @@ function framesAtZero(rig: IOpenRig): ReadonlyMap<string, IAutoMovieRigidTransfo
  * Frames of all links in the root at the rest values. What the admission mends is told when
  * the whole rig is admitted.
  */
-function sweepRest(rig: IOpenRig): IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> {
+function sweepRest(
+  rig: IOpenRig,
+): IAutoMovieStagingResult<ReadonlyMap<string, IAutoMovieRigidTransform>> {
   // The admission gives a rig wherever there is a link, and a made one has its root.
   const admitted: IAutoMovieResolvedRig = admitMade({
     ...rig,
-    ends: rig.ends.flatMap((end) => end.rest === undefined ? [] : [{ ...end, rest: end.rest }]),
+    ends: rig.ends.flatMap((end) =>
+      end.rest === undefined ? [] : [{ ...end, rest: end.rest }],
+    ),
     carriers: [],
     symmetries: [],
     habits: [],
     relations: [],
   }).value!;
-  const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep({
-    rig: admitted,
-    pose: {
-      body: 0,
-      root: still(),
-      values: Float64Array.from(admitted.coordinates.map((coordinate) => coordinate.rest)),
-      velocity: null,
-      rates: null,
+  const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = AutoMovieKinematicsTreeSweep.sweep(
+    {
+      rig: admitted,
+      pose: {
+        body: 0,
+        root: still(),
+        values: Float64Array.from(
+          admitted.coordinates.map((coordinate) => coordinate.rest),
+        ),
+        velocity: null,
+        rates: null,
+      },
+      want: {},
     },
-    want: {},
-  });
+  );
   if (!swept.success) return swept;
   const { frames } = swept.value;
   return {
     success: true,
-    value: new Map(admitted.links.map((link, index: number): [string, IAutoMovieRigidTransform] => {
-      const at = (offset: number): number => frames[index * 7 + offset]!;
-      return [link.id, {
-        position: { x: at(0), y: at(1), z: at(2) },
-        rotation: { x: at(3), y: at(4), z: at(5), w: at(6) },
-      }];
-    })),
+    value: new Map(
+      admitted.links.map(
+        (link, index: number): [string, IAutoMovieRigidTransform] => {
+          const at = (offset: number): number => frames[index * 7 + offset]!;
+          return [
+            link.id,
+            {
+              position: { x: at(0), y: at(1), z: at(2) },
+              rotation: { x: at(3), y: at(4), z: at(5), w: at(6) },
+            },
+          ];
+        },
+      ),
+    ),
   };
 }
 
 function still(): IAutoMovieRigidTransform {
-  return { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() };
+  return {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: AutoMovieGeometryQuaternion.identity(),
+  };
 }
 
-function freedomsOf({ motion }: IAutoMovieRigJoint): readonly IAutoMovieRigFreedom[] {
-  return motion.type === "ball" ? [motion.x, motion.y, motion.twist] : motion.axes;
+function freedomsOf(
+  { motion }: IAutoMovieRigJoint,
+): readonly IAutoMovieRigFreedom[] {
+  return motion.type === "ball"
+    ? [motion.x, motion.y, motion.twist]
+    : motion.axes;
 }

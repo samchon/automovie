@@ -1,13 +1,5 @@
 import type { prepareClimbFoot } from "./prepareClimbFoot";
 
-interface IStation {
-  readonly foot: NonNullable<ReturnType<typeof prepareClimbFoot>["value"]>;
-  readonly z: number;
-  readonly y: number;
-  readonly dz: number;
-  readonly dy: number;
-}
-
 // IHMC 4d2cfccb1e23 MovingMidFootZUpGroundFrame.java:47-84 and
 // MovingMidFootZUpGroundFrameTest.java:37-137. Begin at the horizontal
 // midpoint. Each ankle independently caps hip height by its leg reach.
@@ -19,14 +11,23 @@ export function climbPelvis(a: IStation, b: IStation) {
     const offset: number = leg.fore + (p.z - z);
     const depth: number = leg.depth(offset);
     if (depth >= leg.vertical) return { y: p.y, dy: p.dy };
-    return { y: p.y + (depth - leg.vertical), dy: p.dy - offset / depth * (p.dz - dz) };
+    return {
+      y: p.y + (depth - leg.vertical),
+      dy: p.dy - offset / depth * (p.dz - dz),
+    };
   }
   const first = ceiling(a);
   const second = ceiling(b);
   const lower: IStation = first.y <= second.y ? a : b;
   const higher: IStation = lower === a ? b : a;
   const { y, dy } = lower === a ? first : second;
-  const mid = { z, y, dz, dy, regular: first.y !== second.y || first.dy === second.dy };
+  const mid = {
+    z,
+    y,
+    dz,
+    dy,
+    regular: first.y !== second.y || first.dy === second.dy,
+  };
 
   // A trailing foot on a higher tread can require more dorsiflexion
   // than its joint allows. At the limit its knee is fixed relative to
@@ -62,8 +63,26 @@ export function climbPelvis(a: IStation, b: IStation) {
 
   // Relative velocity is tangent to each circle. Project the motion
   // of the knee onto its radius to get the remaining scalar speed.
-  const speed: number = ((rz - u) * (higher.dz - lower.dz) + (ry - v) * (higher.dy - lower.dy)) /
+  const speed: number = ((rz -
+    u) * (higher.dz -
+    lower.dz) +
+    (ry -
+    v) * (higher.dy -
+    lower.dy)) /
     (u * ry - v * rz);
-  return { z: forward, y: height, dz: lower.dz - speed * ry, dy: lower.dy + speed * rz,
-    regular: Math.abs(speed) <= Number.MAX_VALUE };
+  return {
+    z: forward,
+    y: height,
+    dz: lower.dz - speed * ry,
+    dy: lower.dy + speed * rz,
+    regular: Math.abs(speed) <= Number.MAX_VALUE,
+  };
+}
+
+interface IStation {
+  readonly foot: NonNullable<ReturnType<typeof prepareClimbFoot>["value"]>;
+  readonly z: number;
+  readonly y: number;
+  readonly dz: number;
+  readonly dy: number;
 }

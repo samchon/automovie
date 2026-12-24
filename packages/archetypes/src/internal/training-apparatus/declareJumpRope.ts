@@ -35,8 +35,13 @@ export function declareJumpRope(
   const halfSpan = { dimension: "halfSpan" } as const;
   type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeJumpRope.Dimension>;
   const { swing } = params;
-  const thin = scaled(0.5, quantity<AutoMovieArchetypeJumpRope.Dimension>("cord"));
-  const inner = swing === undefined ? { operator: "*" as const, left: 0.5, right: length } : halfSpan;
+  const thin = scaled(
+    0.5,
+    quantity<AutoMovieArchetypeJumpRope.Dimension>("cord"),
+  );
+  const inner = swing === undefined
+    ? { operator: "*" as const, left: 0.5, right: length }
+    : halfSpan;
   const thick = { operator: "*", left: 0.5, right: gripDiameter } as const;
   const level = swing === undefined ? thick : 0;
   const leg = { dimension: "leg" } as const;
@@ -49,16 +54,18 @@ export function declareJumpRope(
     tip: { operator: "*", left: side.sign, right: { operator: "+", left: inner, right: handleLength } } as const,
   }));
   const legs: Part[] = swing?.reach !== undefined
-    ? sides.map(({ sign, end }): Part => ({
-        id: `cordLeg${sign}`,
-        color: "#d4a017",
-        shape: {
-          type: "strut",
-          radius: thin,
-          from: { part: null, offset: { x: end } },
-          to: { part: null, offset: { x: end, y: leg } },
-        },
-      }))
+    ? sides.map(
+        ({ sign, end }): Part => ({
+          id: `cordLeg${sign}`,
+          color: "#d4a017",
+          shape: {
+            type: "strut",
+            radius: thin,
+            from: { part: null, offset: { x: end } },
+            to: { part: null, offset: { x: end, y: leg } },
+          },
+        }),
+      )
     : [];
   return {
     type: "model", location: params.location, id: params.id ?? "jumpRope",

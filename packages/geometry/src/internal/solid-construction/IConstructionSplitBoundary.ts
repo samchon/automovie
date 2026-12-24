@@ -1,4 +1,5 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 

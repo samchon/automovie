@@ -1,7 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySwivelArcs } from "../../../kinematics/inverse/AutoMovieGeometrySwivelArcs";
-import { AutoMovieGeometrySwivelJointReadings } from "../../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
-import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieAxisFrame,
   IAutoMovieQuaternion,
@@ -9,6 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySwivelArcs } from "../../../kinematics/inverse/AutoMovieGeometrySwivelArcs";
+import { AutoMovieGeometrySwivelJointReadings } from "../../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
 
 /**

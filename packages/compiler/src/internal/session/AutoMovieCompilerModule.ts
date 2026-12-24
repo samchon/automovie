@@ -6,7 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
-import type { IAutoMovieCompilerEdit, IAutoMovieCompilerJobRequest, IAutoMovieCompilerPin } from "../../session";
+import type {
+  IAutoMovieCompilerEdit,
+  IAutoMovieCompilerJobRequest,
+  IAutoMovieCompilerPin,
+} from "../../session";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
 import { createSession } from "./createSession";
@@ -19,7 +23,9 @@ export abstract class AutoMovieCompilerModule {
   private readonly binding: IView;
   private readonly owned: boolean;
 
-  protected constructor(props: AutoMovieCompiler.IProps | AutoMovieCompilerModule) {
+  protected constructor(
+    props: AutoMovieCompiler.IProps | AutoMovieCompilerModule,
+  ) {
     if (props instanceof AutoMovieCompilerModule) {
       this.session = props.session;
       this.entry = props.entry;
@@ -81,7 +87,8 @@ export abstract class AutoMovieCompilerModule {
   /** Return a view of another entry without changing this view. */
   protected openEntry(entry: string): this {
     return Object.assign(Object.create(Object.getPrototypeOf(this)), this, {
-      entry, binding: this.session.open(entry),
+      entry,
+      binding: this.session.open(entry),
     });
   }
 

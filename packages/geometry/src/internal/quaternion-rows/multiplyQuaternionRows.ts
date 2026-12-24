@@ -1,6 +1,5 @@
 import type { ISweepRotation } from "./ISweepRotation";
 
-
 /** Write the product `a b`. */
 export function multiplyQuaternionRows(
   a: ArrayLike<number>,

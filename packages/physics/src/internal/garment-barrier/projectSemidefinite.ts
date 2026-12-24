@@ -135,12 +135,17 @@ export function projectSemidefinite(
     const h: number = values[i + 1]!;
     if (h !== 0) {
       const invH: number = 1 / h;
-      for (let k: number = 0; k <= i; ++k) values[k] = vectors[k * n + i + 1]! * invH;
+      for (let k: number = 0; k <= i; ++k)
+        values[k] = vectors[k * n +
+        i +
+        1]! * invH;
       for (let j: number = 0; j <= i; ++j) {
         let g: number = 0;
         for (let k: number = 0; k <= i; ++k)
           g += vectors[k * n + i + 1]! * vectors[k * n + j]!;
-        for (let k: number = 0; k <= i; ++k) vectors[k * n + j]! -= g * values[k]!;
+        for (let k: number = 0; k <= i; ++k)
+          vectors[k * n +
+          j]! -= g * values[k]!;
       }
     }
     for (let k: number = 0; k <= i; ++k) vectors[k * n + i + 1] = 0;

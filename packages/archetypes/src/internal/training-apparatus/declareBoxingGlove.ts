@@ -16,7 +16,14 @@ type Corner = IAutoMovieModelDeclaration.INode<IAutoMovieModelPoint, Dimension>;
 
 /** Corners of a section, half its width and half its height out: an octagon. */
 const CORNERS = [
-  [1, 0.5], [0.5, 1], [-0.5, 1], [-1, 0.5], [-1, -0.5], [-0.5, -1], [0.5, -1], [1, -0.5],
+  [1, 0.5],
+  [0.5, 1],
+  [-0.5, 1],
+  [-1, 0.5],
+  [-1, -0.5],
+  [-0.5, -1],
+  [0.5, -1],
+  [1, -0.5],
 ] as const;
 
 /**
@@ -35,14 +42,21 @@ export function declareBoxingGlove(
   const knuckles = quantity<Dimension>("knuckles");
   /** From the fist's middle to either end of its full section. */
   const full: Length = {
-    operator: "*", left: difference(0.5, quantity<Dimension>("swell")), right: length,
+    operator: "*",
+    left: difference(0.5, quantity<Dimension>("swell")),
+    right: length,
   };
   const thumb = scaled(0.5, quantity<Dimension>("thumb"));
   // Its round ends lie within its length.
-  const straight = difference(quantity<Dimension>("thumbLength"), quantity<Dimension>("thumb"));
+  const straight = difference(
+    quantity<Dimension>("thumbLength"),
+    quantity<Dimension>("thumb"),
+  );
   const along = { x: 1, y: 0, z: 0 };
   const color = "#b3262d";
-  const padding = params.squeeze === undefined ? {} : { yields: params.squeeze };
+  const padding = params.squeeze === undefined
+    ? {}
+    : { yields: params.squeeze };
   // Seen from behind with the palm down, a left hand's thumb lies toward -X.
   const inner = params.hand === "right" ? 1 : -1;
   const section = (z: Length, size: Length): Corner[] =>

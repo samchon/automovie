@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 import { coordinateAllowance } from "../internal/least-work/coordinateAllowance";
 import { coordinateTolerance } from "../internal/least-work/coordinateTolerance";

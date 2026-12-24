@@ -1,19 +1,23 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerBundle, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import { createRequire } from "node:module";
-import { hashText } from "../file/hashText";
-import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
-import { createCompilerStorage } from "./createCompilerStorage";
-import { loadCompilerBundle } from "./loadCompilerBundle";
+import {
+  AutoMovieCompiler,
+  type IAutoMovieCompilerBundle,
+  type IAutoMovieCompilerStorage,
+} from "@automovie/compiler";
 import type * as Esbuild from "esbuild";
 import { readFile, realpath } from "node:fs/promises";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { createRequire } from "node:module";
 import * as path from "node:path";
 import type { Plugin } from "vite";
 
+import { hashText } from "../file/hashText";
 import { isProductionCheckPathWithin } from "../production/imports/isProductionCheckPathWithin";
 import { loadProductionDependency } from "../production/imports/loadProductionDependency";
+import { readProductionSdkIdentity } from "../production/imports/readProductionSdkIdentity";
 import type { IMotionArchive } from "./IMotionArchive";
 import { asksPreparation } from "./asksPreparation";
+import { createCompilerStorage } from "./createCompilerStorage";
+import { loadCompilerBundle } from "./loadCompilerBundle";
 import { loadMotionArchive } from "./loadMotionArchive";
 import { publishMotionArchive } from "./publishMotionArchive";
 import { writeMotionPageModule } from "./writeMotionPageModule";
@@ -100,7 +104,8 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
       try {
         if (closed) throw new Error("The motion server has closed");
         const newer: readonly [number, string] | undefined = addresses.get(entry);
-        if (newer !== undefined && newer[0] > requested) return writeMotionPageModule(archives.get(newer[1])!);
+        if (newer !== undefined && newer[0] > requested)
+          return writeMotionPageModule(archives.get(newer[1])!);
         const esbuild: typeof Esbuild = loadProductionDependency(
           root,
           "esbuild",
@@ -115,7 +120,9 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
                 absWorkingDir: root, entryPoints: [filename], bundle: true, write: false,
                 platform: "node", format: "cjs", metafile: true, logLevel: "silent",
               });
-              watched = Object.keys(output.metafile.inputs).map((file: string): string => path.resolve(root, file));
+              watched = Object.keys(output.metafile.inputs).map((
+                file: string,
+              ): string => path.resolve(root, file));
               return output.outputFiles[0]!.contents;
             },
             active,
@@ -137,7 +144,8 @@ export function createMotionTrackPlugin(root: string, port: number): Plugin {
           compiler?.close();
           compiler = next;
         }
-        if (compiler === undefined) throw new Error("The initial compiler bundle was not supplied");
+        if (compiler === undefined)
+          throw new Error("The initial compiler bundle was not supplied");
         active = { ...refreshed.value, bytes: null };
         inputs = watched;
         for (const input of inputs) this.addWatchFile(input);

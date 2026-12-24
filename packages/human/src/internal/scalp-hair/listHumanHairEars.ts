@@ -16,15 +16,28 @@ export function listHumanHairEars(
   skin: Pick<IHumanHairlineSkin, "bodyMesh" | "coordinates" | "owners">,
   centre: AutoMovieVector3Tuple,
 ): IHumanHairEar[] {
-  const { positions }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
-  const owned: readonly boolean[] = skin.owners.map((owner: string): boolean => HUMAN_EAR_OWNERS.has(owner));
-  const sides: readonly Map<string, AutoMovieVector3Tuple>[] = [new Map(), new Map()];
+  const { positions }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
+    skin.bodyMesh,
+  );
+  const owned: readonly boolean[] = skin.owners.map((owner: string): boolean =>
+    HUMAN_EAR_OWNERS.has(owner),
+  );
+  const sides: readonly Map<string, AutoMovieVector3Tuple>[] = [
+    new Map(),
+    new Map(),
+  ];
   for (let at: number = 0; at < positions.length; at += 3) {
     if (!owned[skin.coordinates[at]!]) continue;
     const point: AutoMovieVector3Tuple =
-      [positions[at]! - centre[0], positions[at + 1]! - centre[1], positions[at + 2]! - centre[2]];
+      [
+        positions[at]! - centre[0],
+        positions[at + 1]! - centre[1],
+        positions[at + 2]! - centre[2],
+      ];
     const cell: string = point.map((value: number): number => Math.floor(value / SPACING)).join();
-    const side: Map<string, AutoMovieVector3Tuple> = sides[point[2] < 0 ? 0 : 1]!;
+    const side: Map<string, AutoMovieVector3Tuple> = sides[point[2] < 0
+      ? 0
+      : 1]!;
     if (!side.has(cell)) side.set(cell, point);
   }
   return sides.filter(({ size }: Map<string, AutoMovieVector3Tuple>): boolean => size > 0)
@@ -33,7 +46,10 @@ export function listHumanHairEars(
       return {
         points: Float64Array.from(points.flat()),
         top: Math.max(...points.map(([, y]: AutoMovieVector3Tuple): number => y)),
-        middle: points.reduce((sum: number, [x]: AutoMovieVector3Tuple): number => sum + x, 0) / points.length,
+        middle: points.reduce((
+          sum: number,
+          [x]: AutoMovieVector3Tuple,
+        ): number => sum + x, 0) / points.length,
       };
     });
 }

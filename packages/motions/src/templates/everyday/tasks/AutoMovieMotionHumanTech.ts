@@ -15,9 +15,9 @@ import type {
 
 import { besides } from "../../../internal/gesture/besides";
 import { sided } from "../../../internal/social-act/sided";
+import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { earFrame } from "../../../internal/work/earFrame";
 import { handWay } from "../../../internal/work/handWay";
-import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { padTap } from "../../../internal/work/padTap";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -211,42 +211,87 @@ export namespace AutoMovieMotionHumanTech {
    */
   export function phoneCallToEar(props: IPhoneCall): IAutoMovieMotionHumanPlay {
     const { phone, hand, view, raise, glance, answer, hangUp, lift, along, body, stretches, withdraw, manner } = props;
-    const screen: IAutoMovieMotionFrameTargetSite = { type: "site", entity: phone, site: "screen" };
+    const screen: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: phone,
+      site: "screen",
+    };
     const ear: IAutoMovieMotionFrameTarget = earFrame(hand, along);
     const atEar: string = opens(stretches[0]!);
-    const first: padTap.ITouch = padTap({ stem: "answer", down: "answered", lifted: "viewLeft" }, answer);
-    const last: padTap.ITouch = padTap({ stem: "hangUp", down: "hungUp", lifted: "viewLeftAgain" }, hangUp);
+    const first: padTap.ITouch = padTap(
+      { stem: "answer", down: "answered", lifted: "viewLeft" },
+      answer,
+    );
+    const last: padTap.ITouch = padTap(
+      { stem: "hangUp", down: "hungUp", lifted: "viewLeftAgain" },
+      hangUp,
+    );
     /** The display before the eyes from one instant to another. */
-    function read(start: string, end: string): IAutoMovieMotionHumanReach.IStage<string> {
+    function read(
+      start: string,
+      end: string,
+    ): IAutoMovieMotionHumanReach.IStage<string> {
       return {
-        type: "goal", start, end,
-        goal: { effector: { type: "held", prop: phone, site: "screen" }, target: view, align: "frame" },
+        type: "goal",
+        start,
+        end,
+        goal: {
+          effector: { type: "held", prop: phone, site: "screen" },
+          target: view,
+          align: "frame",
+        },
       };
     }
     const phases: Phase[] = [
-      handWay({ name: "start", side: hand, to: view, ...(raise === undefined ? {} : { seconds: raise }) }),
-      { name: "viewed", length: glance }, ...first.phases, { name: "viewLeft", length: lift, event: false },
+      handWay({
+        name: "start",
+        side: hand,
+        to: view,
+        ...(raise === undefined ? {} : { seconds: raise }),
+      }),
+      { name: "viewed", length: glance },
+      ...first.phases,
+      { name: "viewLeft", length: lift, event: false },
     ];
     const operations: IAutoMovieMotionHumanOperand<string>[] = [
-      AutoMovieMotionHumanLook.at<string>({ target: screen, recruit: "head", start: "start", end: "viewLeft" }),
-      AutoMovieMotionHumanLook.at<string>({ target: screen, recruit: "head", start: "lowered", end: "viewLeftAgain" }),
+      AutoMovieMotionHumanLook.at<string>({
+        target: screen,
+        recruit: "head",
+        start: "start",
+        end: "viewLeft",
+      }),
+      AutoMovieMotionHumanLook.at<string>({
+        target: screen,
+        recruit: "head",
+        start: "lowered",
+        end: "viewLeftAgain",
+      }),
       ...(body === undefined ? [] : besides({ ...body, start: "viewLeft", reached: atEar, leave: "lowered", end: "viewedAgain" })),
     ];
     // A hold of the phone in the hand ends where a cradle takes it over.
-    let stages: IAutoMovieMotionHumanReach.IStage<string>[] = [read("viewed", "viewLeft")];
+    let stages: IAutoMovieMotionHumanReach.IStage<string>[] = [
+      read("viewed", "viewLeft"),
+    ];
     let taken: string | undefined;
     let from: string = atEar;
     for (const [i, stretch] of stretches.entries()) {
       const { name } = stretch;
       const following: ICallStretch | undefined = stretches[i + 1];
-      const next: string = following === undefined ? "lowered" : opens(following);
+      const next: string = following === undefined
+        ? "lowered"
+        : opens(following);
       if (stretch.type === "talk") {
         phases.push({ name, length: stretch.seconds });
         if (stretch.nods !== undefined) {
           const { count, degrees } = stretch.nods;
-          operations.push(AutoMovieMotionHumanPose.add<string>({
-            start: name, end: next, angles: { head: [degrees, 0, 0] }, repeat: { count },
-          }));
+          operations.push(
+            AutoMovieMotionHumanPose.add<string>({
+              start: name,
+              end: next,
+              angles: { head: [degrees, 0, 0] },
+              repeat: { count },
+            }),
+          );
         }
         continue;
       }
@@ -254,12 +299,20 @@ export namespace AutoMovieMotionHumanTech {
       const back: string = `${name}Back`;
       const retaken: string = `${name}Taken`;
       phases.push(
-        { name: `${name}Pressed`, length: stretch.settle }, { name, length: stretch.hand },
+        { name: `${name}Pressed`, length: stretch.settle },
+        { name, length: stretch.hand },
         {
-          name: away, event: false,
-          length: { type: "split", of: stretch.seconds, lead: { type: "part", of: stretch.hand, share: 2 }, take: "rest" },
+          name: away,
+          event: false,
+          length: {
+            type: "split",
+            of: stretch.seconds,
+            lead: { type: "part", of: stretch.hand, share: 2 },
+            take: "rest",
+          },
         },
-        { name: back, length: stretch.hand, event: false }, { name: retaken, length: stretch.settle },
+        { name: back, length: stretch.hand, event: false },
+        { name: retaken, length: stretch.settle },
       );
       operations.push(
         ...besides({ ...stretch.press, start: `${name}Pressed`, reached: name, leave: retaken, end: next }),
@@ -270,15 +323,23 @@ export namespace AutoMovieMotionHumanTech {
       stages = [];
     }
     phases.push(
-      { name: "lowered", length: lift }, { name: "viewedAgain", length: glance }, ...last.phases,
+      { name: "lowered", length: lift },
+      { name: "viewedAgain", length: glance },
+      ...last.phases,
       { name: "viewLeftAgain", length: withdraw, event: false },
     );
     operations.push(...held(stages, taken, from, undefined, "end"));
-    const taps: readonly IAutoMovieMotionHumanHand.ISequenceKey<string>[] = [...first.keys, ...last.keys];
+    const taps: readonly IAutoMovieMotionHumanHand.ISequenceKey<string>[] = [
+      ...first.keys,
+      ...last.keys,
+    ];
     if (taps.length !== 0)
       operations.push(AutoMovieMotionHumanHand.sequence<string>({ side: hand, keys: taps, back: "end", prop: phone }));
     return workPlay({
-      name: "phoneCallToEar", beats: [{ phases, operations }], decisive: atEar, ...(manner === undefined ? {} : { manner }),
+      name: "phoneCallToEar",
+      beats: [{ phases, operations }],
+      decisive: atEar,
+      ...(manner === undefined ? {} : { manner }),
     });
 
     /**
@@ -293,10 +354,16 @@ export namespace AutoMovieMotionHumanTech {
       end: string,
     ): readonly IAutoMovieMotionHumanOperand<string>[] {
       const listen = {
-        type: "goal" as const, start: grasped, end: cradled ?? "lowered",
+        type: "goal" as const,
+        start: grasped,
+        end: cradled ?? "lowered",
         goal: { effector: { type: "held", prop: phone, site: "earpiece" }, target: ear, align: "frame" } as const,
       };
-      const grip: IAutoMovieMotionFrameTargetSite = { type: "site", entity: phone, site: "grip" };
+      const grip: IAutoMovieMotionFrameTargetSite = {
+        type: "site",
+        entity: phone,
+        site: "grip",
+      };
       if (reach !== undefined)
         return [AutoMovieMotionHumanGrip.on<string>(cradled === undefined
           ? {
@@ -312,16 +379,25 @@ export namespace AutoMovieMotionHumanTech {
         return [AutoMovieMotionHumanReach.arm<string>({
           side: hand, back: end, stages: [...before, listen, read("viewedAgain", "viewLeftAgain")],
         })];
-      return [AutoMovieMotionHumanCustody.place<string>({
-        prop: phone, side: hand, via: "earpiece", setback: 0, stages: before, start: "start", time: grasped, holdEnd: cradled, end,
-        target: { type: "wear", on: { type: "site", site: sided("ear", hand) }, seat: ear },
-      })];
+      return [
+        AutoMovieMotionHumanCustody.place<string>({
+          prop: phone,
+          side: hand,
+          via: "earpiece",
+          setback: 0,
+          stages: before,
+          start: "start",
+          time: grasped,
+          holdEnd: cradled,
+          end,
+          target: {
+            type: "wear",
+            on: { type: "site", site: sided("ear", hand) },
+            seat: ear,
+          },
+        }),
+      ];
     }
-  }
-
-  /** The instant a stretch opens at. */
-  function opens(stretch: ICallStretch): string {
-    return stretch.type === "talk" ? stretch.name : `${stretch.name}Pressed`;
   }
 
   /** The parameters of {@link earbudsAndHeadphones}. */
@@ -449,9 +525,17 @@ export namespace AutoMovieMotionHumanTech {
     readonly band: string;
   }
 
+  /** The instant a stretch opens at. */
+  function opens(stretch: ICallStretch): string {
+    return stretch.type === "talk" ? stretch.name : `${stretch.name}Pressed`;
+  }
+
   /** The places of the archetypes' headphones. A pair of one's own states its {@link IHeadphoneParts}. */
   export const HEADPHONES: IHeadphoneParts = {
-    cups: { left: "leftCup", right: "rightCup" }, head: "headWear", neck: "neckWear", band: "headbandStretch",
+    cups: { left: "leftCup", right: "rightCup" },
+    head: "headWear",
+    neck: "neckWear",
+    band: "headbandStretch",
   };
 
   /** Put headphones on the head, take them off or lay them around the neck. */
@@ -558,27 +642,41 @@ export namespace AutoMovieMotionHumanTech {
    * @param props The device, what is done with it and its places.
    * @returns The play. A case stays in the hand that holds it.
    */
-  export function earbudsAndHeadphones(props: IListen): IAutoMovieMotionHumanPlay {
+  export function earbudsAndHeadphones(
+    props: IListen,
+  ): IAutoMovieMotionHumanPlay {
     return workPlay({
-      name: "earbudsAndHeadphones", ...listened(props), ...(props.manner === undefined ? {} : { manner: props.manner }),
+      name: "earbudsAndHeadphones",
+      ...listened(props),
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
     });
   }
 
-  function listened(props: IListen): { readonly beats: readonly IWorkBeat[]; readonly decisive: string } {
+  function listened(
+    props: IListen,
+  ): { readonly beats: readonly IWorkBeat[]; readonly decisive: string } {
     if (props.kind === "earbuds")
       return { beats: earbuds(props), decisive: `${props.buds[props.buds.length - 1]!.name}Seated` };
-    return { beats: [props.action === "oneEar" ? oneEar(props) : headphones(props)], decisive: "seated" };
+    return {
+      beats: [props.action === "oneEar" ? oneEar(props) : headphones(props)],
+      decisive: "seated",
+    };
   }
 
   function earbuds(props: IEarbuds): readonly IWorkBeat[] {
     const { action, lid, hand, buds, setback, reach, carry, twist, withdraw } = props;
     const holder: AutoMovieHumanSide = hand === "left" ? "right" : "left";
     const thumb = {
-      type: "contact", digit: "thumbPad", target: { type: "site", entity: lid.case, site: lid.pad },
+      type: "contact",
+      digit: "thumbPad",
+      target: { type: "site", entity: lid.case, site: lid.pad },
     } as const;
     return [
       { phases: [{ name: "start", length: lid.reach, event: false }, { name: "lidHeld", length: lid.flick }], operations: [] },
-      ...buds.map(({ name, prop, grip, ear, slot, foot, attitude }, i): IWorkBeat => {
+      ...buds.map((
+        { name, prop, grip, ear, slot, foot, attitude },
+        i,
+      ): IWorkBeat => {
         const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: grip };
         const tip: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop, site: "earWear" };
         const from: string = i === 0 ? "lidOpen" : `${buds[i - 1]!.name}Seated`;
@@ -627,8 +725,16 @@ export namespace AutoMovieMotionHumanTech {
 
   function headphones(props: IHeadphones): IWorkBeat {
     const { action, prop, parts: { cups, head, neck, band } = HEADPHONES, way, seat, stretch, reach, carry, withdraw } = props;
-    const via: string | undefined = action === "on" ? head : action === "aroundNeck" ? neck : undefined;
-    const lead: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: cups.right };
+    const via: string | undefined = action === "on"
+      ? head
+      : action === "aroundNeck"
+        ? neck
+        : undefined;
+    const lead: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: prop,
+      site: cups.right,
+    };
     const last: string = `way${way.length}`;
     return {
       phases: [
@@ -668,16 +774,36 @@ export namespace AutoMovieMotionHumanTech {
 
   function oneEar(props: IOneEar): IWorkBeat {
     const { prop, parts: { cups, head } = HEADPHONES, ear, seat, reach, slip, withdraw } = props;
-    const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: cups[ear] };
+    const target: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: prop,
+      site: cups[ear],
+    };
     return {
       phases: [
-        handWay({ name: "start", side: ear, to: target, ...(reach === undefined ? {} : { seconds: reach }) }),
-        { name: "cupsHeld", length: slip }, { name: "seated", length: withdraw },
+        handWay({
+          name: "start",
+          side: ear,
+          to: target,
+          ...(reach === undefined ? {} : { seconds: reach }),
+        }),
+        { name: "cupsHeld", length: slip },
+        { name: "seated", length: withdraw },
       ],
-      operations: [AutoMovieMotionHumanGrip.on<string>({
-        target, side: ear, start: "start", time: "cupsHeld", release: "seated", back: "end",
-        place: { via: head, target: { type: "wear", on: { type: "site", site: "crown" }, seat } },
-      })],
+      operations: [
+        AutoMovieMotionHumanGrip.on<string>({
+          target,
+          side: ear,
+          start: "start",
+          time: "cupsHeld",
+          release: "seated",
+          back: "end",
+          place: {
+            via: head,
+            target: { type: "wear", on: { type: "site", site: "crown" }, seat },
+          },
+        }),
+      ],
     };
   }
 

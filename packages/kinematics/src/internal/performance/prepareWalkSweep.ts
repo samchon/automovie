@@ -6,10 +6,10 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
-  IAutoMovieEnvironmentCollisionShape as Shape,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieVector3 as Vector,
   IAutoMovieWorldBounds as Bounds,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieEnvironmentCollisionShape as Shape,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import type { ITravelTrack } from "../human-travel/ITravelTrack";
@@ -44,12 +44,21 @@ export function prepareWalkSweep(
     const box = structuredClone(shape.bounds);
     let pivot: Bone | undefined;
     let arm = false;
-    for (let link: Bone | null | undefined = bone; link; link = rig.parents.get(link)) {
+    for (
+      let link: Bone | null | undefined = bone;
+      link;
+      link = rig.parents.get(link)
+    ) {
       if (link === "leftLowerLeg" || link === "rightLowerLeg") {
         pivot = link === "leftLowerLeg" ? "leftFoot" : "rightFoot";
         break;
       }
-      if (link === "leftUpperLeg" || link === "rightUpperLeg" || link === "leftUpperArm" || link === "rightUpperArm") {
+      if (
+        link === "leftUpperLeg" ||
+        link === "rightUpperLeg" ||
+        link === "leftUpperArm" ||
+        link === "rightUpperArm"
+      ) {
         pivot = link;
         arm = link.endsWith("Arm");
         break;
@@ -64,7 +73,8 @@ export function prepareWalkSweep(
       const radius = Math.hypot(...axes.map((axis) =>
         Math.max(Math.abs(box.min[axis] - center[axis]), Math.abs(box.max[axis] - center[axis]))));
       if (arm) {
-        const angle = entry.motion?.pose.joints.find((j) => j.bone === pivot)?.flexion ?? 0;
+        const angle = entry.motion?.pose.joints.find((j) => j.bone === pivot)?.flexion ??
+          0;
         margin = radius * (Math.abs(angle) + swing) * Q.DEG2RAD;
       } else {
         // Both endpoint positions admit the one-millimetre exact fit

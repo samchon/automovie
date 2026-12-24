@@ -5,8 +5,8 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieConstraintError,
   IAutoMoviePlacedContact as Contact,
+  IAutoMovieConstraintError,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -23,9 +23,17 @@ export function measureContact(input: Contact.IProps): Contact.IResult {
       "at most " + limit, value - limit));
   }
   function invalid(): Contact.IResult {
-    return { success: false, value: { type: "invalid" }, errors: [
-      placementError(path, null, "finite measurements and nonnegative contact limits"),
-    ] };
+    return {
+      success: false,
+      value: { type: "invalid" },
+      errors: [
+        placementError(
+          path,
+          null,
+          "finite measurements and nonnegative contact limits",
+        ),
+      ],
+    };
   }
   if (input.kind === "support") {
     const { point, frame, anchor } = input.sample;
@@ -36,15 +44,24 @@ export function measureContact(input: Contact.IProps): Contact.IResult {
         input.maxGap < 0 || input.maxSlip < 0) return invalid();
     check("gap", Math.abs(gap), input.maxGap);
     check("slip", slip, input.maxSlip);
-    return { success: true, value: { type: "measured", kind: "support", gap, slip, local, violations } };
+    return {
+      success: true,
+      value: { type: "measured", kind: "support", gap, slip, local, violations },
+    };
   }
   const { hand, prop, expected } = input.sample;
   const actual: IAutoMovieRigidTransform = Rigid.prepareRelative(hand)(prop);
   const distance: number = V.distance(actual.position, expected.position);
-  const angle: number = Q.angleAfterNormalize(actual.rotation, expected.rotation);
+  const angle: number = Q.angleAfterNormalize(
+    actual.rotation,
+    expected.rotation,
+  );
   if (Math3.overflowsBinary64(distance) || Math3.overflowsBinary64(angle) ||
       input.maxDistance < 0 || input.maxAngle < 0 || input.maxAngle > Math.PI) return invalid();
   check("distance", distance, input.maxDistance);
   check("angle", angle, input.maxAngle);
-  return { success: true, value: { type: "measured", kind: "grip", distance, angle, violations } };
+  return {
+    success: true,
+    value: { type: "measured", kind: "grip", distance, angle, violations },
+  };
 }

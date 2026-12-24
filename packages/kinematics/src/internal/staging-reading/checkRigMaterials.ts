@@ -7,15 +7,21 @@ import { addFinding } from "./addFinding";
 import { checkNumber } from "./checkNumber";
 
 /** Test the responses of all materials, and that two which name each other agree. */
-export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingReport): void {
+export function checkRigMaterials(
+  { rig, names }: IRigLayout,
+  report: IReadingReport,
+): void {
   rig.materials?.forEach((material, index: number): void => {
     const segments: ReadingPath = ["materials", index];
     const { compliance, maximumCompression } = material;
     checkResponse(material, segments);
-    for (const field of ["compliance", "damping", "rolling"] as const) checkNumber(report, [...segments, field], material[field], { least: 0 });
+    for (const field of ["compliance", "damping", "rolling"] as const)
+      checkNumber(report, [...segments, field], material[field], { least: 0 });
     checkNumber(report, [...segments, "scraping"], material.scraping, { most: 0 });
     checkNumber(report, [...segments, "maximumCompression"], maximumCompression, { above: 0, unit: "m" });
-    if (compliance !== undefined && compliance > 0 && maximumCompression === undefined)
+    if (
+      compliance !== undefined && compliance > 0 && maximumCompression === undefined
+    )
       addFinding(report, {
         kind: "missing",
         segments: [...segments, "maximumCompression"],
@@ -44,7 +50,9 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
       seen.set(pair.with, number);
       const other: number | undefined = names.materials.get(pair.with);
       if (other === undefined || other >= index) return;
-      const back: number = rig.materials![other]!.pairs?.findIndex((one): boolean => one.with === material.id) ?? -1;
+      const back: number = rig.materials![other]!.pairs?.findIndex((
+        one,
+      ): boolean => one.with === material.id) ?? -1;
       if (back < 0) return;
       const theirs: IAutoMovieRigMaterial.IPair = rig.materials![other]!.pairs![back]!;
       for (const field of ["friction", "sliding", "restitution"] as const) {
@@ -64,11 +72,17 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
   });
 
   /** Test the rows of an indentation test, which stand in place of one compliance. */
-  function checkPressed({ id, pressed, compliance, maximumCompression }: IAutoMovieRigMaterial, segments: ReadingPath): void {
+  function checkPressed(
+    { id, pressed, compliance, maximumCompression }: IAutoMovieRigMaterial,
+    segments: ReadingPath,
+  ): void {
     if (pressed === undefined) return;
     const { area, rows, greatest } = pressed;
     const place: ReadingPath = [...segments, "pressed"];
-    for (const [field, value] of [["compliance", compliance], ["maximumCompression", maximumCompression]] as const)
+    for (
+      const [field, value] of
+      [["compliance", compliance], ["maximumCompression", maximumCompression]] as const
+    )
       if (value !== undefined)
         addFinding(report, {
           kind: "conflict",
@@ -85,19 +99,36 @@ export function checkRigMaterials({ rig, names }: IRigLayout, report: IReadingRe
         segments: [...place, "rows"],
         expected: "One measured row at least",
         reason: `"${id}" states no force and no depth.`,
-        fix: "State a row, or remove \"pressed\".",
+        fix: 'State a row, or remove "pressed".',
       });
     rows.forEach(({ force, depth }, index: number): void => {
       const before: IAutoMovieRigMaterial.IPressedRow | undefined = rows[index - 1];
-      checkNumber(report, [...place, "rows", index, "force"], force, { above: 0, least: before?.force, unit: "N" });
-      checkNumber(report, [...place, "rows", index, "depth"], depth, { above: before?.depth ?? 0, unit: "m" });
+      checkNumber(report, [...place, "rows", index, "force"], force, {
+        above: 0,
+        least: before?.force,
+        unit: "N",
+      });
+      checkNumber(report, [...place, "rows", index, "depth"], depth, {
+        above: before?.depth ?? 0,
+        unit: "m",
+      });
     });
-    checkNumber(report, [...place, "greatest"], greatest, { above: 0, least: rows[rows.length - 1]?.depth, unit: "m" });
+    checkNumber(report, [...place, "greatest"], greatest, {
+      above: 0,
+      least: rows[rows.length - 1]?.depth,
+      unit: "m",
+    });
   }
 
-  function checkResponse({ friction, sliding, restitution }: Pick<IAutoMovieRigMaterial, "friction" | "sliding" | "restitution">, segments: ReadingPath): void {
+  function checkResponse(
+    { friction, sliding, restitution }: Pick<IAutoMovieRigMaterial, "friction" | "sliding" | "restitution">,
+    segments: ReadingPath,
+  ): void {
     checkNumber(report, [...segments, "friction"], friction, { least: 0 });
     checkNumber(report, [...segments, "sliding"], sliding, { least: 0 });
-    checkNumber(report, [...segments, "restitution"], restitution, { least: 0, most: 1 });
+    checkNumber(report, [...segments, "restitution"], restitution, {
+      least: 0,
+      most: 1,
+    });
   }
 }

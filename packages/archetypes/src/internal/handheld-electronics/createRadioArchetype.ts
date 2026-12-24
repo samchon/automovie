@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeRadio } from "../../models/props/instrument/AutoMovieArchetypeRadio";
 import { difference } from "../authored-measures/difference";
@@ -14,10 +15,6 @@ import { RADIO_BUILD } from "./RADIO_BUILD";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const CASE = "#2c2f33";
 
 /**
  * An upright two-way radio with its `speaker` facing model `+Z`: a slotted front
@@ -190,3 +187,7 @@ export function createRadioArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeDevice.Dimension;
+
+const CASE = "#2c2f33";

@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsStatementMeasuring } from "@automovie/kinematics";
 
 import type { IMovedFrame } from "./IMovedFrame";
@@ -15,8 +18,11 @@ export function movedAt(
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsStatementMeasuring.IMoved[] {
-  const holds = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second && second <= end;
-  return frames.flatMap(({ targets, interval, curves, shift, turn }): readonly AutoMovieKinematicsStatementMeasuring.IMoved[] => {
+  const holds = ({ start, end }: IAutoMovieMotionInterval): boolean => start <= second &&
+    second <= end;
+  return frames.flatMap((
+    { targets, interval, curves, shift, turn },
+  ): readonly AutoMovieKinematicsStatementMeasuring.IMoved[] => {
     const first: IMovedFrame.ITarget | undefined = targets.find((one) => holds(one.interval));
     if (first === undefined || !holds(interval)) return [];
     // At its first and at its last second it has a velocity on one side alone.

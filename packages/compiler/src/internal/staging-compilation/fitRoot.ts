@@ -35,21 +35,41 @@ export function fitRoot(props: {
   readonly interval: IAutoMovieMotionInterval;
   readonly holder: IAutoMovieResolvedFrame;
   readonly within: IAutoMovieResolvedFrame;
-  readonly own: (second: number, side: AutoMovieCompilerSide, bearer: IMoving, within: IMoving) => IMoving;
+  readonly own: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    bearer: IMoving,
+    within: IMoving,
+  ) => IMoving;
   readonly bends: Iterable<number>;
   readonly done: readonly IAutoMovieResolvedPieces[];
 }): IAutoMovieStagingResult<IRootCurves> {
   const { timed, body, interval, holder, within, done } = props;
   const { staging } = timed;
   const { id } = staging.bodies[body]!;
-  const read = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
-    const frames: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, done, [holder, within], second, side);
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
+    const frames: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      done,
+      [holder, within],
+      second,
+      side,
+    );
     if (!frames.success) return frames;
     const [bearer, base] = frames.value as readonly [IMoving, IMoving];
-    return { success: true, value: relativeMotion(bearer, props.own(second, side, bearer, base)) };
+    return {
+      success: true,
+      value: relativeMotion(bearer, props.own(second, side, bearer, base)),
+    };
   };
 
-  const named: ReadonlySet<number> = new Set([...bodiesOfFrame(holder), ...bodiesOfFrame(within)]);
+  const named: ReadonlySet<number> = new Set([
+    ...bodiesOfFrame(holder),
+    ...bodiesOfFrame(within),
+  ]);
   return fitMotion({
     interval,
     bends: [...props.bends, ...bendsOf(staging, done, named)],

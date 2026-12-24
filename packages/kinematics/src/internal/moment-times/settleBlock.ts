@@ -27,28 +27,45 @@ export function settleBlock(
   after: Float64Array,
   slack: number,
 ): readonly (readonly [number, number])[] | null {
-  const members: number[] = [...new Set(block.edges.flatMap((index: number): number[] => [edges[index].from, edges[index].to]))];
+  const members: number[] = [
+    ...new Set(block.edges.flatMap((index: number): number[] => [edges[index].from, edges[index].to])),
+  ];
   const names: ReadonlyMap<number, number> = new Map(
-    members.map((member: number, name: number): [number, number] => [member, name]),
+    members.map((member: number, name: number): [number, number] => [
+      member,
+      name,
+    ]),
   );
-  const inner: IMomentEdge[] = block.edges.map((index: number): IMomentEdge => ({
-    ...edges[index],
-    from: names.get(edges[index].from) as number,
-    to: names.get(edges[index].to) as number,
-  }));
-  const times: Float64Array = Float64Array.from(members, (member: number): number => before[member]);
+  const inner: IMomentEdge[] = block.edges.map(
+    (index: number): IMomentEdge => ({
+      ...edges[index],
+      from: names.get(edges[index].from) as number,
+      to: names.get(edges[index].to) as number,
+    }),
+  );
+  const times: Float64Array = Float64Array.from(
+    members,
+    (member: number): number => before[member],
+  );
   const links: [number, number][] = [];
   if (inner.some(({ share }: IMomentEdge): boolean => share > 0)) {
     const { giving, fine }: IMomentGiving = leastGiving(inner, times, slack);
     if (!fine || giving === Infinity) return null;
     const tight: number[][] = members.map((): number[] => []);
     for (const { from, to, least, share } of inner)
-      if (times[to] - times[from] - least + giving * share <= members.length * slack) tight[to].push(from);
-    AutoMovieGeometryDependency.couple(tight).forEach((first: number, name: number): void => {
-      if (first !== name) links.push([members[first], members[name]]);
-    });
+      if (
+        times[to] - times[from] - least + giving * share <=
+        members.length * slack
+      )
+        tight[to].push(from);
+    AutoMovieGeometryDependency.couple(tight).forEach(
+      (first: number, name: number): void => {
+        if (first !== name) links.push([members[first], members[name]]);
+      },
+    );
   }
-  const moved: number = after[block.root] - times[names.get(block.root) as number];
+  const moved: number = after[block.root] -
+    times[names.get(block.root) as number];
   members.forEach((member: number, name: number): void => {
     if (member !== block.root) after[member] = times[name] + moved;
   });

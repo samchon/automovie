@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { ITimed } from "./ITimed";
 import { placeStarts } from "./placeStarts";
@@ -16,12 +20,26 @@ export function poseBegun(
   second: number,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose.IBody | null> {
   if (second <= seconds[staging.bodies[body]!.from]!) {
-    const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({ passes, staging });
+    const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
+      { passes, staging },
+    );
     if (!starts.success) return starts;
-    const own: IAutoMovieResolvedPose.IBody | undefined = starts.value.bodies.find((one) => one.body === body);
+    const own: IAutoMovieResolvedPose.IBody | undefined = starts.value.bodies.find(
+      (one) => one.body === body,
+    );
     if (own !== undefined) return { success: true, value: own };
   }
-  const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies: [body], second, side: "left" });
+  const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+    passes,
+    staging,
+    pieces,
+    bodies: [body],
+    second,
+    side: "left",
+  });
   if (!read.success) return read;
-  return { success: true, value: read.value.bodies.find((one) => one.body === body) ?? null };
+  return {
+    success: true,
+    value: read.value.bodies.find((one) => one.body === body) ?? null,
+  };
 }

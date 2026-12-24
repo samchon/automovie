@@ -11,7 +11,9 @@ export namespace AutoMovieKinematicsScheduleCut {
    */
   export function normalize(value: unknown): IAutoMovieIntent.IUntil {
     if (isCut(value)) return value;
-    throw new TypeError("Invalid schedule cut: expected one exact tagged variant");
+    throw new TypeError(
+      "Invalid schedule cut: expected one exact tagged variant",
+    );
   }
 
   function isCut(value: unknown): value is IAutoMovieIntent.IUntil {

@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieStagingAnswer } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingAnswer,
+} from "@automovie/interface";
 
 import { judgePredicate } from "../condition-judging/judgePredicate";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -21,9 +25,21 @@ export function askMeasures(
   side: AutoMovieCompilerSide,
 ): readonly IAutoMovieStagingAnswer[] {
   const { windows } = judgePredicate({
-    context, interval, side,
+    context,
+    interval,
+    side,
     readers: asked.map(({ reader }) => reader),
-    predicate: { type: "all", of: asked.map(({ bounds, tolerance }, measure) => ({ type: "within", measure, bounds, stated: {}, tolerance, holds: true })) },
+    predicate: {
+      type: "all",
+      of: asked.map(({ bounds, tolerance }, measure) => ({
+        type: "within",
+        measure,
+        bounds,
+        stated: {},
+        tolerance,
+        holds: true,
+      })),
+    },
     first: false,
     given: () => false,
   });

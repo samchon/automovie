@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createPaymentHardwareArchetype } from "../../../internal/payment-hardware/createPaymentHardwareArchetype";
 import { PAYMENT_BUILD } from "../../../internal/payment-hardware/PAYMENT_BUILD";
 import { PAYMENT_UNITS } from "../../../internal/payment-hardware/PAYMENT_UNITS";
+import { createPaymentHardwareArchetype } from "../../../internal/payment-hardware/createPaymentHardwareArchetype";
 
 /** Declares the card and the terminal of a payment at a counter. */
 export namespace AutoMovieArchetypePaymentHardware {

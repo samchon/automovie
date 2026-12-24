@@ -443,7 +443,9 @@ export function prepareHumanSelfContactDepth(
       const second: IHumanSelfContactPocket | null =
         pocketDepth(positions, normalAt, regions, high, low, highSeeds);
       return {
-        depth: first === null && second === null ? null : Math.max(first?.depth ?? 0, second?.depth ?? 0),
+        depth: first === null && second === null
+          ? null
+          : Math.max(first?.depth ?? 0, second?.depth ?? 0),
         pockets: [first, second],
       };
     };

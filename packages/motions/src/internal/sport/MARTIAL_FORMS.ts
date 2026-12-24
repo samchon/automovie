@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanMartialArt, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanMartialArt,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IMartialForm } from "./IMartialForm";
 import type { stretchedArm } from "./stretchedArm";
@@ -13,15 +16,39 @@ const AHEAD: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
 const IN: IAutoMovieVector3 = { x: -1, y: 0, z: 0 };
 
 /** The fist drawn back to the waist with the palm up. */
-const CHAMBER: stretchedArm.IPlace = { out: 5, up: -70, stretch: 0.5, palm: UP, fingers: AHEAD };
+const CHAMBER: stretchedArm.IPlace = {
+  out: 5,
+  up: -70,
+  stretch: 0.5,
+  palm: UP,
+  fingers: AHEAD,
+};
 
 /** The fist straight ahead on the midline at the height of the chest, palm down. */
-const PUNCH: stretchedArm.IPlace = { out: -10, up: -6, stretch: 0.98, palm: DOWN, fingers: AHEAD };
+const PUNCH: stretchedArm.IPlace = {
+  out: -10,
+  up: -6,
+  stretch: 0.98,
+  palm: DOWN,
+  fingers: AHEAD,
+};
 
 /** Both open palms ahead of the chest, before a push and at its end. */
-const GATHERED: stretchedArm.IPlace = { out: 0, up: -20, stretch: 0.45, palm: AHEAD, fingers: UP };
+const GATHERED: stretchedArm.IPlace = {
+  out: 0,
+  up: -20,
+  stretch: 0.45,
+  palm: AHEAD,
+  fingers: UP,
+};
 
-const PUSHED: stretchedArm.IPlace = { out: -5, up: -5, stretch: 0.92, palm: AHEAD, fingers: UP };
+const PUSHED: stretchedArm.IPlace = {
+  out: -5,
+  up: -5,
+  stretch: 0.92,
+  palm: AHEAD,
+  fingers: UP,
+};
 
 const STEPPING: IMartialForm["raised"] = { hip: { flexion: 30 }, knee: 45 };
 
@@ -33,7 +60,10 @@ const QUICK: IMartialForm["seconds"] = { shift: 0.15, step: 0.3, settle: 0.2 };
 const SLOW: IMartialForm["seconds"] = { shift: 1.5, step: 1.8, settle: 1.5 };
 
 const HORSE: Omit<IMartialForm, "lead" | "rear"> = {
-  step: { out: 4, ahead: 0 }, raised: STEPPING, hands: "fist", seconds: BRISK,
+  step: { out: 4, ahead: 0 },
+  raised: STEPPING,
+  hands: "fist",
+  seconds: BRISK,
   beats: [{ knees: [60, 60], pitch: 4, seconds: 0 }],
 };
 

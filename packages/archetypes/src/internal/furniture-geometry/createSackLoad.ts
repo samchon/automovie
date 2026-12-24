@@ -6,8 +6,6 @@ import { roundedOutline } from "../device-parts/roundedOutline";
 import { LOAD_SACK_BUILD } from "./LOAD_SACK_BUILD";
 import { declareLoad } from "./declareLoad";
 
-type Dimension = AutoMovieArchetypeLoad.Dimension;
-
 /**
  * A filled sack, held at half its thickness across either end.
  *
@@ -28,7 +26,11 @@ export function createSackLoad(
         id: "sack",
         shape: {
           type: "extrusion",
-          outer: roundedOutline(quantity<Dimension>("length"), quantity<Dimension>("height"), edge),
+          outer: roundedOutline(
+            quantity<Dimension>("length"),
+            quantity<Dimension>("height"),
+            edge,
+          ),
           depth,
         },
         color: params.color ?? LOAD_SACK_BUILD.color,
@@ -36,14 +38,21 @@ export function createSackLoad(
         ...(params.squeeze === undefined ? {} : { yields: params.squeeze }),
       },
     ],
-    connections: [{ parent: { part: null }, child: { part: "sack", align: { y: "min" } } }],
+    connections: [
+      { parent: { part: null }, child: { part: "sack", align: { y: "min" } } },
+    ],
     limits: {
       length: [2 * edge, "Both rounded edges fit."],
       height: [2 * edge, "Both rounded edges fit."],
       depth: [0, "The sack has a breadth."],
       mass: "Weighed sack with its contents.",
     },
-    load: { minimum: 0, maximum: 0, unit: "kg", source: "A sack already includes its contents." },
+    load: {
+      minimum: 0,
+      maximum: 0,
+      unit: "kg",
+      source: "A sack already includes its contents.",
+    },
     holds: {
       left: { part: "sack", align: { x: "max" } },
       right: { part: "sack", align: { x: "min" } },
@@ -53,3 +62,5 @@ export function createSackLoad(
     acoustic: "soft",
   });
 }
+
+type Dimension = AutoMovieArchetypeLoad.Dimension;

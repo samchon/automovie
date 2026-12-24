@@ -1,10 +1,3 @@
-import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
-import { AutoMovieGeometryFormationChunkSize } from "../../populationRuntime/AutoMovieGeometryFormationChunkSize";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
-import { AutoMovieGeometryTransform } from "../../math/algebra/AutoMovieGeometryTransform";
 import type {
   IAutoMovieCompiledFormation,
   IAutoMovieCompiledFormationHero,
@@ -17,6 +10,13 @@ import type {
   IAutoMovieSummarizeCompiledSlotChunks,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryTransform } from "../../math/algebra/AutoMovieGeometryTransform";
+import { AutoMovieGeometryFormationChunkSize } from "../../populationRuntime/AutoMovieGeometryFormationChunkSize";
+import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
+import { AutoMovieGeometryCanonicalJson } from "../../text/AutoMovieGeometryCanonicalJson";
+import { AutoMovieGeometryTextDigest } from "../../text/AutoMovieGeometryTextDigest";
 import type { IGroundedFormation } from "./IGroundedFormation";
 import type { TellPopulation } from "./TellPopulation";
 import { admitFormation } from "./admitFormation";
@@ -37,7 +37,10 @@ export function materializeCompiledFormation(
   props: IAutoMovieMaterializeCompiledFormation.IProps,
   tell?: TellPopulation,
 ): IAutoMovieCompiledFormation {
-  const formation: IAutoMovieFormationDesign = admitFormation(props.formation, tell);
+  const formation: IAutoMovieFormationDesign = admitFormation(
+    props.formation,
+    tell,
+  );
   const grounded: IGroundedFormation = groundFormation(
     formation,
     props.surfaces ?? [],
@@ -63,12 +66,15 @@ export function materializeCompiledFormation(
   const summary: IAutoMoviePlacementSummary =
     grounded.footprint ?? measured.summary;
   const representation: IAutoMovieCompiledPopulationRepresentation.IResult =
-    compiledPopulationRepresentation({
-      model: formation.model,
-      tiers: formation.lod ?? [],
-      models: props.models ?? new Map<string, IAutoMovieModel>(),
-      projectionRadii: props.projectionRadii ?? new Map<string, number>(),
-    }, tell);
+    compiledPopulationRepresentation(
+      {
+        model: formation.model,
+        tiers: formation.lod ?? [],
+        models: props.models ?? new Map<string, IAutoMovieModel>(),
+        projectionRadii: props.projectionRadii ?? new Map<string, number>(),
+      },
+      tell,
+    );
   const yaw = prepareAxisAngle({ x: 0, y: 1, z: 0 })(formation.facingDeg);
   const core: Omit<IAutoMovieCompiledFormation, "digest"> = {
     version: 1 as const,

@@ -52,37 +52,67 @@ export function placeHumanNails(
   const around: Set<number>[] = nails.map((): Set<number> => new Set());
   for (let i: number = 0; i < indices.length; i += 3) {
     const corners: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];
-    if (corners.every((v: number): boolean => plate[coordinates[3 * v]!] === 1)) continue;
+    if (corners.every((v: number): boolean => plate[coordinates[3 * v]!] === 1))
+      continue;
     for (const v of corners) border[v] = 1;
     const own: number | undefined = corners.map((v: number): number => coordinates[3 * v]!).find(
-      (owner: number): boolean => plate[owner] === 1);
+      (owner: number): boolean => plate[owner] === 1,
+    );
     if (own !== undefined)
-      for (const v of corners) if (plate[coordinates[3 * v]!] !== 1) around[own]!.add(v);
+      for (const v of corners)
+        if (plate[coordinates[3 *
+        v]!] !== 1)
+        around[own]!.add(v);
   }
   for (const [owner, nail] of nails.entries()) {
-    const stations: number[] = nail.map((v: number): number => coordinates[3 * v + 1]!);
+    const stations: number[] = nail.map(
+      (v: number): number => coordinates[3 * v + 1]!,
+    );
     const root: number = Math.min(...stations);
     const extent: number = Math.max(...stations) - root;
     if (nail.length === 0 || extent <= 0) continue;
-    const along: number[] = stations.map((station: number): number => (station - root) / extent);
-    const edge: number[] = nail.flatMap((v: number, i: number): number[] => border[v] === 1 ? [i] : []);
-    const frame: INailFrame | null = normals === null ? null : frameNail(nail, along, edge, positions, normals);
-    const across: number[] = nail.map((v: number): number => frame?.across(v) ?? 0);
-    const free: [number, number][] = nail.flatMap((v: number, i: number): [number, number][] =>
-      border[v] === 1 && along[i]! > 0.5 && Math.abs(across[i]!) < SIDE ? [[across[i]!, along[i]!]] : []);
+    const along: number[] = stations.map(
+      (station: number): number => (station - root) / extent,
+    );
+    const edge: number[] = nail.flatMap((v: number, i: number): number[] =>
+      border[v] === 1 ? [i] : [],
+    );
+    const frame: INailFrame | null = normals === null
+      ? null
+      : frameNail(nail, along, edge, positions, normals);
+    const across: number[] = nail.map(
+      (v: number): number => frame?.across(v) ?? 0,
+    );
+    const free: [number, number][] = nail.flatMap(
+      (v: number, i: number): [number, number][] =>
+        border[v] === 1 && along[i]! > 0.5 && Math.abs(across[i]!) < SIDE
+          ? [[across[i]!, along[i]!]]
+          : [],
+    );
     const [a, b]: [number, number] = fitArc(free);
-    const behind: number = Math.max(0, ...free.map(([x, y]): number => a - b * x * x - y));
-    const back: [number, number][] = edge.flatMap((i: number): [number, number][] =>
-      along[i]! < 0.5 && Math.abs(across[i]!) < SIDE ? [[across[i]!, -along[i]!]] : []);
+    const behind: number = Math.max(
+      0,
+      ...free.map(([x, y]): number => a - b * x * x - y),
+    );
+    const back: [number, number][] = edge.flatMap(
+      (i: number): [number, number][] =>
+        along[i]! < 0.5 && Math.abs(across[i]!) < SIDE
+          ? [[across[i]!, -along[i]!]]
+          : [],
+    );
     const [c, d]: [number, number] = fitArc(back);
-    const ahead: number = Math.max(0, ...back.map(([x, y]): number => c - d * x * x - y));
+    const ahead: number = Math.max(
+      0,
+      ...back.map(([x, y]): number => c - d * x * x - y),
+    );
     const put = (v: number, at: number, x: number): void => {
       sides[v] = x * x;
       places[v] = at + 1 - (a - behind - b * x * x);
       roots[v] = back.length === 0 ? at + 1 : at + c - d * x * x - ahead;
     };
     nail.forEach((v: number, i: number): void => put(v, along[i]!, across[i]!));
-    if (frame !== null) for (const v of around[owner]!) put(v, frame.along(v), frame.across(v));
+    if (frame !== null)
+      for (const v of around[owner]!) put(v, frame.along(v), frame.across(v));
   }
   if (normals === null) return { places, sides, roots };
   for (let i: number = 0; i < indices.length; ++i) {
@@ -90,9 +120,13 @@ export function placeHumanNails(
     if (plate[coordinates[3 * skin]!] === 1) continue;
     for (let k: number = i - (i % 3); k < i - (i % 3) + 3; ++k) {
       const nail: number = indices[k]!;
-      if (plate[coordinates[3 * nail]!] !== 1 || sides[nail]! >= SIDE * SIDE) continue;
-      if (places[nail]! > 1 - 1e-6) places[skin] = Math.max(places[skin]!, places[nail]! + PAST);
-      if (roots[nail]! < 1e-6) roots[skin] = Math.min(roots[skin]!, roots[nail]! - PAST);
+      if (plate[coordinates[3 *
+        nail]!] !== 1 || sides[nail]! >= SIDE * SIDE)
+        continue;
+      if (places[nail]! > 1 - 1e-6)
+        places[skin] = Math.max(places[skin]!, places[nail]! + PAST);
+      if (roots[nail]! < 1e-6)
+        roots[skin] = Math.min(roots[skin]!, roots[nail]! - PAST);
     }
   }
   return { places, sides, roots };
@@ -125,41 +159,72 @@ function frameNail(
   normals: ArrayLike<number>,
 ): INailFrame {
   const mean = (read: (i: number) => number): number =>
-    nail.reduce((sum: number, _: number, i: number): number => sum + read(i), 0) / nail.length;
-  const vector = (read: (i: number, c: number) => number): AutoMovieVector3Tuple =>
-    [0, 1, 2].map((c: number): number => mean((i: number): number => read(i, c))) as AutoMovieVector3Tuple;
+    nail.reduce((sum: number, _: number, i: number): number => sum + read(i), 0) /
+      nail.length;
+  const vector = (
+    read: (i: number, c: number) => number,
+  ): AutoMovieVector3Tuple =>
+    [0, 1, 2].map((c: number): number =>
+      mean((i: number): number => read(i, c)),
+    ) as AutoMovieVector3Tuple;
   const middle: number = mean((i: number): number => along[i]!);
-  const [ax, ay, az]: AutoMovieVector3Tuple = vector((i, c) => (along[i]! - middle) * positions[3 * nail[i]! + c]!);
-  const [nx, ny, nz]: AutoMovieVector3Tuple = vector((i, c) => normals[3 * nail[i]! + c]!);
-  const side: AutoMovieVector3Tuple = [ny * az - nz * ay, nz * ax - nx * az, nx * ay - ny * ax];
+  const [ax, ay, az]: AutoMovieVector3Tuple = vector(
+    (i, c) => (along[i]! - middle) * positions[3 * nail[i]! + c]!,
+  );
+  const [nx, ny, nz]: AutoMovieVector3Tuple = vector(
+    (i, c) => normals[3 * nail[i]! + c]!,
+  );
+  const side: AutoMovieVector3Tuple = [
+    ny * az - nz * ay,
+    nz * ax - nx * az,
+    nx * ay - ny * ax,
+  ];
   const project = (v: number, [x, y, z]: AutoMovieVector3Tuple): number =>
-    x * positions[3 * v]! + y * positions[3 * v + 1]! + z * positions[3 * v + 2]!;
+    x * positions[3 *
+      v]! +
+      y * positions[3 * v +
+      1]! +
+      z * positions[3 * v +
+      2]!;
   const wide: number[] = nail.map((v: number): number => project(v, side));
   let low: number = Math.min(...wide);
   let high: number = Math.max(...wide);
   // One vertex that stands out would shift the middle and the sides.
-  const flank: number[] = edge.filter((i: number): boolean => along[i]! >= FLANK[0] && along[i]! <= FLANK[1]);
+  const flank: number[] = edge.filter(
+    (i: number): boolean => along[i]! >= FLANK[0] && along[i]! <= FLANK[1],
+  );
   const centre: number = (low + high) / 2;
-  const left: number[] = flank.map((i: number): number => wide[i]!).filter((at: number): boolean => at < centre);
-  const right: number[] = flank.map((i: number): number => wide[i]!).filter((at: number): boolean => at > centre);
+  const left: number[] = flank.map((i: number): number => wide[i]!).filter(
+    (at: number): boolean => at < centre,
+  );
+  const right: number[] = flank.map((i: number): number => wide[i]!).filter(
+    (at: number): boolean => at > centre,
+  );
   if (left.length > 0 && right.length > 0) {
-    low = left.reduce((sum: number, at: number): number => sum + at, 0) / left.length;
-    high = right.reduce((sum: number, at: number): number => sum + at, 0) / right.length;
+    low =
+      left.reduce((sum: number, at: number): number => sum + at, 0) / left.length;
+    high =
+      right.reduce((sum: number, at: number): number => sum + at, 0) / right.length;
   }
   const half: number = (high - low) / 2;
   const axis: AutoMovieVector3Tuple = [ax, ay, az];
   const far: number[] = nail.map((v: number): number => project(v, axis));
   const at: number = mean((i: number): number => far[i]!);
   const spread: number = mean((i: number): number => (far[i]! - at) ** 2);
-  const slope: number = spread > 0 ? mean((i: number): number => (far[i]! - at) * (along[i]! - middle)) / spread : 0;
+  const slope: number = spread > 0
+    ? mean((i: number): number => (far[i]! - at) * (along[i]! - middle)) / spread
+    : 0;
   return {
     along: (v: number): number => middle + slope * (project(v, axis) - at),
-    across: (v: number): number => half > 0 ? (project(v, side) - low) / half - 1 : 0,
+    across: (v: number): number =>
+      half > 0 ? (project(v, side) - low) / half - 1 : 0,
   };
 }
 
 /** Least squares of `y = a - b x^2`, straight at one without an arc. */
-function fitArc(points: readonly (readonly [x: number, y: number])[]): [a: number, b: number] {
+function fitArc(
+  points: readonly (readonly [x: number, y: number])[],
+): [a: number, b: number] {
   if (points.length === 0) return [1, 0];
   let square: number = 0;
   let height: number = 0;

@@ -5,12 +5,18 @@ import { motionFailure } from "../motion/motionFailure";
 import { comparisonFrames } from "./comparisonFrames";
 import { visitSamples } from "./visitSamples";
 
-export const distancePeaks: Motion["audit"]["distancePeaks"] = (reader, { pairs, at, above }) => {
+export const distancePeaks: Motion["audit"]["distancePeaks"] = (
+  reader,
+  { pairs, at, above },
+) => {
   const name = "motion.distancePeaks";
   if (!pairs.length || !Number.isFinite(above))
     return motionFailure(name, "parameter", null, "frame pairs and a finite threshold",
       "The distance observation has no pairs or threshold.");
-  const frames = comparisonFrames(reader, name, pairs.flatMap(({ first, second }, index) =>
+  const frames = comparisonFrames(reader, name, pairs.flatMap((
+    { first, second },
+    index,
+  ) =>
     [[index, first] as const, [index, second] as const]));
   if (!frames.success) return frames;
   const { point } = frames.value;
@@ -26,7 +32,9 @@ export const distancePeaks: Motion["audit"]["distancePeaks"] = (reader, { pairs,
       const distance = V.distance(a, b);
       if (!Number.isFinite(distance)) return false;
       const value = previous[pair];
-      if (value !== undefined && rising[pair] && value >= distance && value > above)
+      if (
+        value !== undefined && rising[pair] && value >= distance && value > above
+      )
         peaks.push({ pair, value, filmSecond: time });
       rising[pair] = value !== undefined && distance > value;
       previous[pair] = distance;

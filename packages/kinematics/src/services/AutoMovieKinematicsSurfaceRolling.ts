@@ -154,7 +154,9 @@ export namespace AutoMovieKinematicsSurfaceRolling {
    * It reads the rig and the relation, and no movement. `null` says that nothing in the
    * statement rolls: both sides are flat, or it leaves both directions of the plane open.
    */
-  export function read(props: IAsked): IAutoMovieStagingResult<IRolling | null> {
+  export function read(
+    props: IAsked,
+  ): IAutoMovieStagingResult<IRolling | null> {
     return readRolling(props);
   }
 

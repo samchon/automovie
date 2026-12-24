@@ -11,9 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeLandingMat.Dimension;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A foam bed on the floor, its length along the jump, with two pads before it
  * that leave the vaulting box free where the layout has them.
@@ -102,3 +99,6 @@ export function declareLandingMat(
     },
   };
 }
+type Dimension = AutoMovieArchetypeLandingMat.Dimension;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

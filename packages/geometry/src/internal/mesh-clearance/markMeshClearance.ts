@@ -1,10 +1,11 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { depthAxes } from "./depthAxes";
 import type {
   IAutoMovieMark,
   IAutoMovieMarkMeshClearance,
   IAutoMovieMeshClearanceWitness,
 } from "@automovie/interface";
+
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { depthAxes } from "./depthAxes";
 
 export function markMeshClearance(
   props: IAutoMovieMarkMeshClearance.IProps,

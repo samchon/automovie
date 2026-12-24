@@ -7,24 +7,6 @@ import { carryFrame } from "./carryFrame";
 import { prepareFrameReader } from "./prepareFrameReader";
 import { writeStillFrame } from "./writeStillFrame";
 
-/** The mean of some frames. */
-interface IMean {
-  /** The frames that count. Their weights sum to 1. */
-  readonly members: readonly AutoMoviePhysicsInfluencePreparing.IFrameMade.IMember[];
-
-  /** Write the made frame in motion, and tell what each member does for it. */
-  readonly read: (second: number, links: readonly Float64Array[], out: Float64Array) => {
-    /** The members in motion. */
-    readonly frames: readonly Float64Array[];
-
-    /** From the mean of the places to the frame, metres in the world. */
-    readonly beside: readonly [number, number, number];
-
-    /** How the attitude follows that of each member, nine numbers row by row. They sum to the unit matrix. */
-    readonly shares: readonly (readonly number[])[];
-  };
-}
-
 /**
  * Prepare the reading of a frame that is made of others.
  *
@@ -37,9 +19,13 @@ export function prepareMean(
   { members: stated, at, undecided }: AutoMoviePhysicsInfluencePreparing.IFrameMade,
   bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[],
 ): IMean | number {
-  const counted: readonly AutoMoviePhysicsInfluencePreparing.IFrameMade.IMember[] = stated.filter(({ weight }) => weight > 0);
+  const counted: readonly AutoMoviePhysicsInfluencePreparing.IFrameMade.IMember[] = stated.filter(
+    ({ weight }) => weight > 0,
+  );
   const whole: number = counted.reduce((sum, { weight }) => sum + weight, 0);
-  const weights: readonly number[] = counted.map(({ weight }) => weight / whole);
+  const weights: readonly number[] = counted.map(
+    ({ weight }) => weight / whole,
+  );
   const readers: IFrameReader[] = [];
   for (const { frame } of counted) {
     const reader: IFrameReader | number = prepareFrameReader(frame, bodies);
@@ -59,7 +45,11 @@ export function prepareMean(
       });
       const { rotation: [a, b, c, d], shares, single } = shareTurns(frames.map(readFrameTurn), weights);
       if (!single) undecided?.(second);
-      const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => frames.reduce((sum, frame, member) => sum + weights[member] * frame[axis], 0));
+      const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => frames.reduce((
+        sum,
+        frame,
+        member,
+      ) => sum + weights[member] * frame[axis], 0));
       writeStillFrame({ position: { x, y, z }, rotation: { x: a, y: b, z: c, w: d } }, mean, 0);
       for (let axis: number = 0; axis < 3; ++axis)
         for (const [member, frame] of frames.entries()) {
@@ -70,5 +60,23 @@ export function prepareMean(
       carryFrame(mean, 0, own, 0, out, 0);
       return { frames, shares, beside: [out[0] - x, out[1] - y, out[2] - z] };
     },
+  };
+}
+
+/** The mean of some frames. */
+interface IMean {
+  /** The frames that count. Their weights sum to 1. */
+  readonly members: readonly AutoMoviePhysicsInfluencePreparing.IFrameMade.IMember[];
+
+  /** Write the made frame in motion, and tell what each member does for it. */
+  readonly read: (second: number, links: readonly Float64Array[], out: Float64Array) => {
+    /** The members in motion. */
+    readonly frames: readonly Float64Array[];
+
+    /** From the mean of the places to the frame, metres in the world. */
+    readonly beside: readonly [number, number, number];
+
+    /** How the attitude follows that of each member, nine numbers row by row. They sum to the unit matrix. */
+    readonly shares: readonly (readonly number[])[];
   };
 }

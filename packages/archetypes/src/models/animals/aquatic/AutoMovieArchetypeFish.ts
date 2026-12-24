@@ -1,4 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { FISH_BANDS } from "../../../internal/fish-geometry/FISH_BANDS";
 import { FISH_BUILD } from "../../../internal/fish-geometry/FISH_BUILD";

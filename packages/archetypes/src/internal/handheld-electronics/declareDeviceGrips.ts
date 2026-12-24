@@ -7,8 +7,6 @@ import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/Aut
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
 /**
  * How one hand holds a phone or a remote: a power grip on the back and a lateral
  * pinch across its width near the bottom.
@@ -50,3 +48,5 @@ export function declareDeviceGrips(
     },
   ];
 }
+
+type Dimension = AutoMovieArchetypeDevice.Dimension;

@@ -77,7 +77,8 @@ export function copyShapePiece(
   /** The triples of the master in the order of the part. */
   function gather(source: Float64Array): number[] {
     const result: number[] = new Array<number>(length);
-    if (vertices === null) for (let i: number = 0; i < length; ++i) result[i] = source[i]!;
+    if (vertices === null)
+      for (let i: number = 0; i < length; ++i) result[i] = source[i]!;
     else
       for (let local: number = 0; local < vertices.length; ++local) {
         const dst: number = 3 * local;

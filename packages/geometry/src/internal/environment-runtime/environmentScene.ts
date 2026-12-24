@@ -13,7 +13,10 @@ export function environmentScene(
   { patches, collisions }: Pick<IEnvironmentState, "patches" | "collisions">, at: number,
   moved: ReadonlyMap<string, readonly IAutoMovieEnvironmentCollisionShape[]>,
 ): readonly IAutoMovieEnvironmentCollisionShape[] {
-  const keyOf = (spaceId: string, surfaceId: string): string => JSON.stringify([spaceId, surfaceId]);
+  const keyOf = (spaceId: string, surfaceId: string): string => JSON.stringify([
+    spaceId,
+    surfaceId,
+  ]);
   const open: ReadonlySet<string> = new Set(patches
     .filter(({ walkable, support }) => walkable && (support.availableStart === null || support.availableStart <= at))
     .map(({ support }) => keyOf(support.spaceId, support.surfaceId)));

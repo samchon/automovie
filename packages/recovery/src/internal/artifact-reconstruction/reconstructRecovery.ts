@@ -20,11 +20,9 @@ import {
 import {
   realizeRecoveryTensorFamilies,
 } from "../atlas-compilation/realizeRecoveryTensorFamilies";
-
 import type { IRecoveryLevelJoin } from "../level-sections/IRecoveryLevelJoin";
 import { joinRecoveryLevels } from "../level-sections/joinRecoveryLevels";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
-
 import { recoveredModel } from "./recoveredModel";
 
 /**
@@ -132,9 +130,14 @@ export function reconstructRecovery(
         (message: string): string => `${report.id}: ${message}`,
       ),
     );
-  function joinLevels(source: IAutoMovieContourLoft64.IResult): IAutoMovieContourLoft64.IResult {
+  function joinLevels(
+    source: IAutoMovieContourLoft64.IResult,
+  ): IAutoMovieContourLoft64.IResult {
     const frame: ReturnType<typeof createRecoveryPlaneFrame> = createRecoveryPlaneFrame(
-      [0, 0, 0], bundle.policy.axis, bundle.policy.reference, "$input.policy.axis",
+      [0, 0, 0],
+      bundle.policy.axis,
+      bundle.policy.reference,
+      "$input.policy.axis",
     );
     if (!frame.success) throw new Error(frame.errors[0]!.reason);
     const result: IRecoveryLevelJoin = joinRecoveryLevels({
@@ -143,15 +146,25 @@ export function reconstructRecovery(
       positions: source.mesh.positions,
       indices: source.mesh.indices!,
       ranges: source.primitiveRanges ?? [],
-      borders: source.construction.map(({ points }): AutoMovieVector3Tuple[] => points),
+      borders: source.construction.map(
+        ({ points }): AutoMovieVector3Tuple[] => points,
+      ),
       frame: frame.value,
       chordTolerance: bundle.loft.chordToleranceMm * 0.001,
     });
     joins.push(...result.joins);
     const triangle = (_: unknown, i: number): [number, number, number] =>
-      [result.indices[3 * i]!, result.indices[3 * i + 1]!, result.indices[3 * i + 2]!];
+      [
+        result.indices[3 * i]!,
+        result.indices[3 * i + 1]!,
+        result.indices[3 * i + 2]!,
+      ];
     const point = (_: unknown, i: number): AutoMovieVector3Tuple =>
-      [result.positions[3 * i]!, result.positions[3 * i + 1]!, result.positions[3 * i + 2]!];
+      [
+        result.positions[3 * i]!,
+        result.positions[3 * i + 1]!,
+        result.positions[3 * i + 2]!,
+      ];
     return {
       ...source,
       mesh: {
@@ -166,7 +179,9 @@ export function reconstructRecovery(
       primitiveRanges: (source.primitiveRanges ?? []).map((range, i: number) => ({ ...range, ...result.ranges[i]! })),
       unresolved: [
         ...source.unresolved,
-        ...result.joins.flatMap(({ interval, group, reason }: IAutoMovieRecoveryLevelJoin): IAutoMovieContourLoft64.IUnresolvedRelationship[] =>
+        ...result.joins.flatMap((
+          { interval, group, reason }: IAutoMovieRecoveryLevelJoin,
+        ): IAutoMovieContourLoft64.IUnresolvedRelationship[] =>
           reason === null
             ? []
             : [{

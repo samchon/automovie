@@ -17,15 +17,6 @@ import { solveMassWishes } from "./solveMassWishes";
 import { stateMassHeight } from "./stateMassHeight";
 
 /**
- * Parts of a phase with contacts whose height changes. Trials with 8 kept 240 of 240
- * random jumps and landings within their loads between the knots too.
- */
-const PARTS: number = 8;
-
-/** Length of the rest behind a free end, in the time constant of the mass. What is left of a speed then is 5 %. */
-const REST: number = 3;
-
-/**
  * Find the height of a mass over all phases.
  *
  * It goes first, because the level movement needs the lever that the height gives, and
@@ -41,25 +32,50 @@ export function solveMassHeight(
   rested: boolean = false,
 ): { readonly spans: readonly IMassSpan[]; readonly findings: readonly StagedFinding[] } {
   const { phases, start, end, repeats } = group;
-  const kept: IMassSpan[] | undefined = keepMassHeight(group, cutMassSpans(group, () => 1), size.length, tolerance);
-  const spans: IMassSpan[] = kept ?? cutMassSpans(group, (phase) => (phases[phase]!.bears ? PARTS : 1));
+  const kept: IMassSpan[] | undefined = keepMassHeight(
+    group,
+    cutMassSpans(group, () => 1),
+    size.length,
+    tolerance,
+  );
+  const spans: IMassSpan[] = kept ??
+    cutMassSpans(group, (phase) => (phases[phase]!.bears ? PARTS : 1));
 
   const last: IMassSpan = spans[spans.length - 1]!;
-  const rests: number = !end && !repeats && phases[last.phase]!.bears ? PARTS : 0;
-  if (kept) return { spans: rested && rests ? [...kept, { ...last, begin: last.end, end: last.end + REST * size.time }] : kept, findings: [] };
+  const rests: number = !end && !repeats && phases[last.phase]!.bears
+    ? PARTS
+    : 0;
+  if (kept)
+    return { spans: rested && rests ? [...kept, { ...last, begin: last.end, end: last.end + REST * size.time }] : kept, findings: [] };
   const part: number = (REST * size.time) / PARTS;
-  const asked: readonly IMassSpan[] = [...spans, ...Array.from({ length: rests }, (_, index): IMassSpan => ({
+  const asked: readonly IMassSpan[] = [...spans, ...Array.from({ length: rests }, (
+    _,
+    index,
+  ): IMassSpan => ({
     phase: last.phase, begin: last.end + index * part, end: last.end + (index + 1) * part, height: [],
   }))];
-  const program: IMassHeightProgram = stateMassHeight(group, asked, size, rests);
+  const program: IMassHeightProgram = stateMassHeight(
+    group,
+    asked,
+    size,
+    rests,
+  );
   const solution: IMassSolution = solveMassWishes(program);
-  const { values, findings } = solution.type === "solved" ? { values: solution.values, findings: [] } : loosenMassHeight(group, asked, program, size, tolerance);
-  if (!values) return { spans: (rested ? asked : spans).map((span) => ({ ...span, height: [start.centre.y] })), findings };
+  const { values, findings } = solution.type === "solved"
+    ? { values: solution.values, findings: [] }
+    : loosenMassHeight(group, asked, program, size, tolerance);
+  if (!values)
+    return { spans: (rested ? asked : spans).map((span) => ({ ...span, height: [start.centre.y] })), findings };
 
   const entry: IMassJump = jumpMassState(phases[0]!, "y");
   let place: number = entry.kept * start.centre.y + entry.place;
-  let speed: number = repeats ? values[1]! : entry.kept * start.velocity.y + entry.speed;
-  return { findings, spans: (rested ? asked : spans).map((span, index): IMassSpan => {
+  let speed: number = repeats
+    ? values[1]!
+    : entry.kept * start.velocity.y + entry.speed;
+  return { findings, spans: (rested ? asked : spans).map((
+    span,
+    index,
+  ): IMassSpan => {
     const pushed: readonly [number, number] | null = program.pushes[index]!;
     const h: number = span.end - span.begin;
     const height: number[] = pushed
@@ -72,3 +88,12 @@ export function solveMassHeight(
     return { ...span, height };
   }) };
 }
+
+/**
+ * Parts of a phase with contacts whose height changes. Trials with 8 kept 240 of 240
+ * random jumps and landings within their loads between the knots too.
+ */
+const PARTS: number = 8;
+
+/** Length of the rest behind a free end, in the time constant of the mass. What is left of a speed then is 5 %. */
+const REST: number = 3;

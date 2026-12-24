@@ -4,5 +4,7 @@ import type { IAutoMovieError, IAutoMovieResult } from "@automovie/interface";
 export function withHumanWarnings<T, Finding extends IAutoMovieError, Fallback>(
   warnings: readonly Finding[] | undefined, result: IAutoMovieResult<T, Finding, Fallback>,
 ): IAutoMovieResult<T, Finding, Fallback> {
-  return warnings?.length ? { ...result, warnings: [...warnings, ...result.warnings ?? []] } : result;
+  return warnings?.length
+    ? { ...result, warnings: [...warnings, ...result.warnings ?? []] }
+    : result;
 }

@@ -10,7 +10,9 @@ export function settleOtioSchemas(
   errors: IAutoMovieExportError[],
 ): Readonly<Record<string, number>> {
   return Object.fromEntries(
-    Object.entries(schemas).filter(([name, version]: [string, number]): boolean => {
+    Object.entries(schemas).filter((
+      [name, version]: [string, number],
+    ): boolean => {
       const known: readonly number[] = Object.hasOwn(OTIO_SCHEMAS, name)
         ? OTIO_SCHEMAS[name]!.map((item: IOtioVersion): number => item.version)
         : [];

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRenderInventoryOperations, AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRenderInventoryOperations,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
@@ -35,16 +38,23 @@ export function measureRenderGeometryBytes(
         if (part.geometry.type !== "mesh") continue;
         const { mesh } = part.geometry;
         const buffers: AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers | undefined =
-          AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(mesh);
-        const colored: boolean = buffers?.colors !== undefined || mesh.colors !== undefined;
-        const weighted: boolean = buffers?.reliefWeights !== undefined || mesh.reliefWeights !== undefined;
+          AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
+            mesh,
+          );
+        const colored: boolean = buffers?.colors !== undefined ||
+          mesh.colors !== undefined;
+        const weighted: boolean = buffers?.reliefWeights !== undefined ||
+          mesh.reliefWeights !== undefined;
         if (!colored && !weighted) continue;
-        const components: number = (buffers?.positions ?? mesh.positions).length;
+        const components: number = (buffers?.positions ??
+          mesh.positions).length;
         if (colored) coloredComponents += components;
         if (weighted) weightedVertices += components / 3;
       }
       if (coloredComponents !== 0)
-        cost.geometryBytes += (cost.vertices * 3 - coloredComponents) * Float32Array.BYTES_PER_ELEMENT;
+        cost.geometryBytes +=
+          (cost.vertices * 3 -
+          coloredComponents) * Float32Array.BYTES_PER_ELEMENT;
       if (weightedVertices !== 0)
         cost.geometryBytes +=
           (cost.vertices - weightedVertices) * Float32Array.BYTES_PER_ELEMENT;

@@ -45,9 +45,9 @@ export async function placeDrawPlacementSecond(
   const retained = prior && prior.production === production && prior.seeks === placement.seeks &&
     Object.is(prior.seconds, seconds) ? prior.planned : undefined;
   const planned = preparedPlacement === undefined
-    ? retained ?? planDrawPicture(name, scene, seconds).placed
+    ? (retained ?? planDrawPicture(name, scene, seconds).placed)
     : undefined;
-  const placed = planned === undefined ? preparedPlacement ?? null : planned;
+  const placed = planned === undefined ? (preparedPlacement ?? null) : planned;
   const trails: IAutoMovieInspectionTrail[] =
     request.trail.length === 0
       ? []

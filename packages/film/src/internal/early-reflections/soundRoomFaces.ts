@@ -1,30 +1,38 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieModelMaterial, IAutoMovieEnvironmentRoomFace, IAutoMovieSoundAbsorption, IAutoMovieSoundRoomFace,
+  AutoMovieModelMaterial,
+  IAutoMovieEnvironmentRoomFace,
+  IAutoMovieSoundAbsorption,
+  IAutoMovieSoundRoomFace,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 const { cross, length, subtract } = AutoMovieGeometryVector3;
 
 /** What an empty passage takes. */
-const OPEN: IAutoMovieSoundAbsorption = { bands: [{ hz: 1000, absorption: 1 }] };
-
-/** A material with the share of an opening that it covers. */
-interface ICovered {
-  readonly share: number;
-  readonly absorption: IAutoMovieSoundAbsorption;
-}
+const OPEN: IAutoMovieSoundAbsorption = {
+  bands: [{ hz: 1000, absorption: 1 }],
+};
 
 /** Take the faces that close a room of a building as those by which it sounds. */
 export function soundRoomFaces(
   faces: readonly IAutoMovieEnvironmentRoomFace[],
-  absorptionOf: (material: AutoMovieModelMaterial) => IAutoMovieSoundAbsorption | null,
+  absorptionOf: (
+    material: AutoMovieModelMaterial,
+  ) => IAutoMovieSoundAbsorption | null,
 ): IAutoMovieSoundRoomFace[] {
-  function known(material: AutoMovieModelMaterial | null): IAutoMovieSoundAbsorption | null {
+  function known(
+    material: AutoMovieModelMaterial | null,
+  ): IAutoMovieSoundAbsorption | null {
     return material === null ? null : absorptionOf(material);
   }
-  function opening({ outline, fill }: IAutoMovieEnvironmentRoomFace.IOpening): IAutoMovieSoundAbsorption | null {
-    const covered: number = fill.reduce((sum, { area }): number => sum + area, 0);
+  function opening(
+    { outline, fill }: IAutoMovieEnvironmentRoomFace.IOpening,
+  ): IAutoMovieSoundAbsorption | null {
+    const covered: number = fill.reduce(
+      (sum, { area }): number => sum + area,
+      0,
+    );
     // Parts that stand before one another cover no more than the opening.
     const whole: number = Math.max(areaOf(outline), covered);
     const parts: ICovered[] = [];
@@ -33,15 +41,25 @@ export function soundRoomFaces(
       if (absorption === null) return null;
       parts.push({ share: area / whole, absorption });
     }
-    return parts.length === 0 ? OPEN : average([...parts, { share: 1 - covered / whole, absorption: OPEN }]);
+    return parts.length === 0
+      ? OPEN
+      : average([...parts, { share: 1 - covered / whole, absorption: OPEN }]);
   }
-  return faces.map(({ id, outline, material, holes, openings }): IAutoMovieSoundRoomFace => ({
+  return faces.map((
+    { id, outline, material, holes, openings },
+  ): IAutoMovieSoundRoomFace => ({
     id, outline, absorption: known(material),
     patches: [
       ...openings.map((place): IAutoMovieSoundRoomFace.IPatch => ({ outline: place.outline, absorption: opening(place) })),
       ...holes.map((hole): IAutoMovieSoundRoomFace.IPatch => ({ outline: hole, absorption: OPEN })),
     ],
   }));
+}
+
+/** A material with the share of an opening that it covers. */
+interface ICovered {
+  readonly share: number;
+  readonly absorption: IAutoMovieSoundAbsorption;
 }
 
 /** The area of a flat outline in square metres. */
@@ -51,7 +69,9 @@ function areaOf(outline: readonly IAutoMovieVector3[]): number {
   let z: number = 0;
   for (let index: number = 2; index < outline.length; ++index) {
     const turn: IAutoMovieVector3 = cross(
-      subtract(outline[index - 1]!, outline[0]!), subtract(outline[index]!, outline[0]!));
+      subtract(outline[index - 1]!, outline[0]!),
+      subtract(outline[index]!, outline[0]!),
+    );
     x += turn.x;
     y += turn.y;
     z += turn.z;
@@ -61,8 +81,15 @@ function areaOf(outline: readonly IAutoMovieVector3[]): number {
 
 /** The shares of several surfaces side by side, at every centre that one of them names. */
 function average(parts: readonly ICovered[]): IAutoMovieSoundAbsorption {
-  const centres: number[] = [...new Set(parts.filter(({ absorption }): boolean => absorption !== OPEN)
-    .flatMap(({ absorption }): number[] => absorption.bands.map(({ hz }): number => hz)))].sort((a, b): number => a - b);
+  const centres: number[] = [...new Set(parts.filter((
+    { absorption },
+  ): boolean => absorption !== OPEN)
+    .flatMap(({ absorption }): number[] => absorption.bands.map((
+      { hz },
+    ): number => hz)))].sort((
+      a,
+      b,
+    ): number => a - b);
   return { bands: centres.map((hz): IAutoMovieSoundAbsorption.IBand => ({
     hz,
     // Shares that add up to one may pass it by a rounding.
@@ -77,6 +104,7 @@ function at({ bands }: IAutoMovieSoundAbsorption, hz: number): number {
   const above: IAutoMovieSoundAbsorption.IBand = bands[next]!;
   const below: IAutoMovieSoundAbsorption.IBand | undefined = bands[next - 1];
   if (!below) return above.absorption;
-  const share: number = Math.log2(hz / below.hz) / Math.log2(above.hz / below.hz);
+  const share: number = Math.log2(hz / below.hz) /
+    Math.log2(above.hz / below.hz);
   return below.absorption + share * (above.absorption - below.absorption);
 }

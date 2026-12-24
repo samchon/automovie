@@ -10,9 +10,9 @@ import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGe
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { outlineHull } from "../planar-outline/outlineHull";
-import { buildSightCone } from "./buildSightCone";
 import type { ISightCone } from "./ISightCone";
 import { SIGHT_SLACK } from "./SIGHT_SLACK";
+import { buildSightCone } from "./buildSightCone";
 
 const ring = prepareVertices("x", "y");
 

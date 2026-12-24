@@ -8,7 +8,6 @@ export namespace AutoMovieArchetypeDonkey {
   export const ARCHETYPE = DONKEY_ARCHETYPE;
   export type IParams = AutoMovieArchetypeEquine.IParams;
 
-
   /** Preserve the authored limb lengths, ears and total mass. */
   export function create(
     params: IParams,

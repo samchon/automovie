@@ -18,17 +18,27 @@ const ROUNDING: number = 64 * Number.EPSILON;
  *
  * @param near Distance below which two places are one, metres.
  */
-export function outlineSharedLoad(contacts: readonly ISharedContact[], near: number): ILoadRegion {
+export function outlineSharedLoad(
+  contacts: readonly ISharedContact[],
+  near: number,
+): ILoadRegion {
   if (contacts.every(({ least, most }) => least === 0 && most >= 1))
     return boundLoadPlaces(contacts.flatMap(({ corners }, index) =>
       corners.map(({ x, z }) => ({ x, z, bearers: [index] }))), near);
   const open: number = 1 - contacts.reduce((sum, { least }) => sum + least, 0);
-  if (open < -ROUNDING || contacts.reduce((sum, { most }) => sum + most, 0) < 1 - ROUNDING)
+  if (
+    open < -ROUNDING ||
+    contacts.reduce((sum, { most }) => sum + most, 0) < 1 - ROUNDING
+  )
     return { bears: false, sides: [], corners: [] };
 
   function reach(x: number, z: number): ILoadPlace {
     let left: number = Math.max(0, open);
-    const place: { x: number; z: number; bearers: number[] } = { x: 0, z: 0, bearers: [] };
+    const place: { x: number; z: number; bearers: number[] } = {
+      x: 0,
+      z: 0,
+      bearers: [],
+    };
     const ways = contacts.map(({ corners, least, most }, index) => {
       const corner = corners.reduce((best, one) => (x * one.x + z * one.z > x * best.x + z * best.z ? one : best));
       return { index, corner, least, most, far: x * corner.x + z * corner.z };
@@ -43,7 +53,12 @@ export function outlineSharedLoad(contacts: readonly ISharedContact[], near: num
     return place;
   }
 
-  const places: ILoadPlace[] = [reach(1, 0), reach(0, 1), reach(-1, 0), reach(0, -1)];
+  const places: ILoadPlace[] = [
+    reach(1, 0),
+    reach(0, 1),
+    reach(-1, 0),
+    reach(0, -1),
+  ];
   for (;;) {
     const region: ILoadRegion = boundLoadPlaces(places, near);
     const farther: ILoadPlace[] = region.sides.flatMap(({ x, z, most }) => {

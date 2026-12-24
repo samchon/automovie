@@ -29,9 +29,11 @@ export function rangedPlay(
       parts: [{ type: "inputs", name: "action", over: ["base"] }],
       policy,
     },
-    binding: typeof by === "string" ? bind(by) : {
-      sided: { by, left: bind("left"), right: bind("right") },
-    },
+    binding: typeof by === "string"
+      ? bind(by)
+      : {
+          sided: { by, left: bind("left"), right: bind("right") },
+        },
   };
 }
 
@@ -47,11 +49,16 @@ export namespace rangedPlay {
     end?: string,
   ): IAutoMovieMotionHumanReachGoalStage<string> {
     return {
-      type: "goal", start, ...(end === undefined ? {} : { end }),
+      type: "goal",
+      start,
+      ...(end === undefined ? {} : { end }),
       goal: {
-        effector, align: "frame", track: "live",
+        effector,
+        align: "frame",
+        track: "live",
         target: {
-          type: "proportional", of: target,
+          type: "proportional",
+          of: target,
           facing: { z: { x: 0, y: 1, z: 0 }, y: { x: 0, y: 0, z: 1 } },
         },
       },
@@ -80,7 +87,9 @@ export namespace rangedPlay {
   }
 
   /** A length as a share of the acting performer's arm from the shoulder to the wrist. */
-  export function arm(share: number): IAutoMovieMotionFrameTargetProportional.ILength {
+  export function arm(
+    share: number,
+  ): IAutoMovieMotionFrameTargetProportional.ILength {
     return { shares: { upperArm: share, forearm: share } };
   }
 
@@ -98,13 +107,25 @@ export namespace rangedPlay {
     holdEnd: string,
     end: string,
   ): readonly IAutoMovieMotionHumanOperand<string>[] {
-    return trigger === null ? [] : [AutoMovieMotionHumanHand.driveHeld<string>({
-      prop, side, by: { digit: "index", site: trigger }, start: "start", time, holdEnd, end,
-    })];
+    return trigger === null
+      ? []
+      : [
+          AutoMovieMotionHumanHand.driveHeld<string>({
+            prop,
+            side,
+            by: { digit: "index", site: trigger },
+            start: "start",
+            time,
+            holdEnd,
+            end,
+          }),
+        ];
   }
 
   export function freeArm(hand: AutoMovieHumanSide): Binding["yields"] {
-    return hand === "right" ? ["head", "leftArm", "leftHand"] : ["head", "rightArm", "rightHand"];
+    return hand === "right"
+      ? ["head", "leftArm", "leftHand"]
+      : ["head", "rightArm", "rightHand"];
   }
 
   /** A frame whose +Z is the world's up, which rolls a line level. */

@@ -6,8 +6,6 @@ import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 
-type Default = Reader.IAction["defaults"][number];
-
 /**
  * The contact limits that the finger laws of an action work to.
  *
@@ -19,9 +17,15 @@ export function contactDefaults(
   stated: readonly Pick<Default, "key">[],
 ): readonly Default[] {
   const point = (value: number, formula: string): Default => ({
-    key: "contact.point", value, unit: "m", overridden: false, source: { type: "derived", formula, from: [] },
+    key: "contact.point",
+    value,
+    unit: "m",
+    overridden: false,
+    source: { type: "derived", formula, from: [] },
   });
-  if (parts.some((part) => part.type === "handFasten" || part.type === "handSeparatingZip")) return [
+  if (
+    parts.some((part) => part.type === "handFasten" || part.type === "handSeparatingZip")
+  ) return [
     point(0.001, "One millimetre endpoint limit from prepareLimbFit"),
     {
       key: "contact.turn", value: Rom.ROM_TOLERANCE, unit: "degrees", overridden: false,
@@ -30,7 +34,16 @@ export function contactDefaults(
   ];
   const touches: boolean = parts.some((part) => part.type === "handSequence" &&
     part.props.keys.some(({ digits }) => digits.some(({ type }) => type === "contact")));
-  const own: boolean = [...stated, ...parts.flatMap((part) => part.type === "add" ? part.defaults ?? [] : [])]
+  const own: boolean = [...stated, ...parts.flatMap((part) => part.type === "add" ? (part.defaults ?? []) : [])]
     .some(({ key }) => key === "contact.point");
-  return touches && !own ? [point(Film.FILM_SITE, "Least distance between a hand and its target that the film shows")] : [];
+  return touches && !own
+    ? [
+        point(
+          Film.FILM_SITE,
+          "Least distance between a hand and its target that the film shows",
+        ),
+      ]
+    : [];
 }
+
+type Default = Reader.IAction["defaults"][number];

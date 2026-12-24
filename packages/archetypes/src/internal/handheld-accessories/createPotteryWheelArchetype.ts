@@ -10,10 +10,6 @@ import { authoredDraw } from "../device-parts/authoredDraw";
 import { roundPart } from "../device-parts/roundPart";
 import { POTTERY_WHEEL_SIZE } from "./POTTERY_WHEEL_SIZE";
 
-type Dimension = AutoMovieArchetypePotteryWheel.Dimension;
-
-const CLAY: string = "#9c6b4a";
-
 /**
  * A wheel head turning on a column, with a centred clay form whose wall rises.
  *
@@ -158,3 +154,7 @@ export function createPotteryWheelArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypePotteryWheel.Dimension;
+
+const CLAY: string = "#9c6b4a";

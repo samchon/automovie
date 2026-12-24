@@ -2,49 +2,6 @@ import type { IIncrementalLdlAddResult } from "./IIncrementalLdlAddResult";
 import type { IIncrementalLdlFactor } from "./IIncrementalLdlFactor";
 import type { IIncrementalLdlOptions } from "./IIncrementalLdlOptions";
 
-const DAQP_DEFAULT_SING_TOL: number = 3.7e-11;
-const DAQP_PIVOT_REFINE_GAIN: number = 1e2;
-const DAQP_PIVOT_REFINE_DECREASE: number = 0.1;
-
-function arsum(x: number): number {
-  return (x * (x + 1)) >> 1;
-}
-
-function dotRows(
-  rows: Float64Array,
-  offsetA: number,
-  offsetB: number,
-  n: number,
-): number {
-  let s0: number = 0;
-  let s1: number = 0;
-  let s2: number = 0;
-  let s3: number = 0;
-  let i: number = 0;
-  for (; i + 3 < n; i += 4) {
-    s0 += rows[offsetA + i]! * rows[offsetB + i]!;
-    s1 += rows[offsetA + i + 1]! * rows[offsetB + i + 1]!;
-    s2 += rows[offsetA + i + 2]! * rows[offsetB + i + 2]!;
-    s3 += rows[offsetA + i + 3]! * rows[offsetB + i + 3]!;
-  }
-  for (; i < n; ++i) s0 += rows[offsetA + i]! * rows[offsetB + i]!;
-  return s0 + s1 + (s2 + s3);
-}
-
-function solveLt(
-  L: Float64Array,
-  x: Float64Array,
-  xOffset: number,
-  n: number,
-): void {
-  for (let i: number = n - 1; i > 0; --i) {
-    const xi: number = x[xOffset + i]!;
-    const liOffset: number = arsum(i);
-    for (let j: number = 0; j < i; ++j)
-      x[xOffset + j] = x[xOffset + j]! - L[liOffset + j]! * xi;
-  }
-}
-
 /**
  * Prepare a caller-owned incremental `L D L^T` active-set Gram factorization
  * workspace with zero module-level state and zero per-pivot heap allocations.
@@ -126,7 +83,9 @@ export function prepareIncrementalLdl(
       for (let i: number = 0; i < k; ++i) {
         const rowIOff: number = i * n;
         let dot: number = 0;
-        for (let j: number = 0; j < n; ++j) dot += rows[rowIOff + j]! * zldl[j]!;
+        for (let j: number = 0; j < n; ++j)
+          dot += rows[rowIOff +
+          j]! * zldl[j]!;
         xldl[i] = -dot;
       }
       solveLeading(k);
@@ -330,4 +289,47 @@ export function prepareIncrementalLdl(
     solve,
     singularDirection,
   };
+}
+const DAQP_DEFAULT_SING_TOL: number = 3.7e-11;
+const DAQP_PIVOT_REFINE_GAIN: number = 1e2;
+
+const DAQP_PIVOT_REFINE_DECREASE: number = 0.1;
+
+function arsum(x: number): number {
+  return (x * (x + 1)) >> 1;
+}
+
+function dotRows(
+  rows: Float64Array,
+  offsetA: number,
+  offsetB: number,
+  n: number,
+): number {
+  let s0: number = 0;
+  let s1: number = 0;
+  let s2: number = 0;
+  let s3: number = 0;
+  let i: number = 0;
+  for (; i + 3 < n; i += 4) {
+    s0 += rows[offsetA + i]! * rows[offsetB + i]!;
+    s1 += rows[offsetA + i + 1]! * rows[offsetB + i + 1]!;
+    s2 += rows[offsetA + i + 2]! * rows[offsetB + i + 2]!;
+    s3 += rows[offsetA + i + 3]! * rows[offsetB + i + 3]!;
+  }
+  for (; i < n; ++i) s0 += rows[offsetA + i]! * rows[offsetB + i]!;
+  return s0 + s1 + (s2 + s3);
+}
+
+function solveLt(
+  L: Float64Array,
+  x: Float64Array,
+  xOffset: number,
+  n: number,
+): void {
+  for (let i: number = n - 1; i > 0; --i) {
+    const xi: number = x[xOffset + i]!;
+    const liOffset: number = arsum(i);
+    for (let j: number = 0; j < i; ++j)
+      x[xOffset + j] = x[xOffset + j]! - L[liOffset + j]! * xi;
+  }
 }

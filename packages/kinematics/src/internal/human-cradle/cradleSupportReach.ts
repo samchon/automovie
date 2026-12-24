@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometrySwivelArcs as Arcs,
+  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 as Point } from "@automovie/interface";
@@ -18,7 +18,8 @@ export function cradleSupportReach(
   const q: Point = V.subtract(shoulder, pivot);
   const peak: number = Math.asin(extent) * Rotation.RAD2DEG;
   const stop: number = cycles < 0.75
-    ? Math.asin(extent * Math.sin(2 * Math.PI * cycles)) * Rotation.RAD2DEG : -peak;
+    ? Math.asin(extent * Math.sin(2 * Math.PI * cycles)) * Rotation.RAD2DEG
+    : -peak;
   const low: number = cycles <= 0.5 ? 0 : stop;
   const high: number = cycles < 0.25 ? stop : peak;
   const a: number = p.x * p.x + p.z * p.z + q.x * q.x + q.z * q.z;

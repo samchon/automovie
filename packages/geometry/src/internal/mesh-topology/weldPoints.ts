@@ -27,7 +27,8 @@ export function weldPoints(
 
   function mix(hash: number, value: number): number {
     real[0] = value;
-    return Math.imul(hash ^ bits[0]!, 0x9e3779b1) ^ Math.imul(bits[1]!, 0x85ebca6b);
+    return Math.imul(hash ^ bits[0]!, 0x9e3779b1) ^
+      Math.imul(bits[1]!, 0x85ebca6b);
   }
   function start(x: number, y: number, z: number): number {
     const hash: number = Math.imul(mix(mix(mix(0, x), y), z), 0xc2b2ae35);
@@ -55,9 +56,20 @@ export function weldPoints(
     let found: number = -1;
     let free: number = -1;
     for (let side: number = 0; side < 8; ++side) {
-      if ((side & 1 && nx === cx) || (side & 2 && ny === cy) || (side & 4 && nz === cz))
+      if (
+        (side & 1 &&
+        nx === cx) ||
+        (side & 2 &&
+        ny === cy) ||
+        (side & 4 &&
+        nz === cz)
+      )
         continue;
-      let slot: number = start(side & 1 ? nx : cx, side & 2 ? ny : cy, side & 4 ? nz : cz);
+      let slot: number = start(
+        side & 1 ? nx : cx,
+        side & 2 ? ny : cy,
+        side & 4 ? nz : cz,
+      );
       for (let id: number = slots[slot]!; id !== -1; id = slots[slot]!) {
         if (
           (found === -1 || id < found) &&

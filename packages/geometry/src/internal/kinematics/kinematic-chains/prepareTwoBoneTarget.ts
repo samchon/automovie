@@ -1,10 +1,10 @@
-import { AutoMovieGeometryTwoBoneReachOperations } from "../../../operations/AutoMovieGeometryTwoBoneReachOperations";
-import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieTwoBoneIK,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryTwoBoneReachOperations } from "../../../operations/AutoMovieGeometryTwoBoneReachOperations";
 import { nestedPointRounding } from "../../scalar-arithmetic/nestedPointRounding";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
 import type { ITwoBoneTarget } from "./ITwoBoneTarget";

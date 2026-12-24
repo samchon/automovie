@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedRig,
@@ -20,7 +23,12 @@ import { turnMoving } from "./turnMoving";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 const WORLD: IMovingFrame = {
-  position: NONE, rotation: { x: 0, y: 0, z: 0, w: 1 }, velocity: NONE, turning: NONE, acceleration: NONE, turningRate: NONE,
+  position: NONE,
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+  velocity: NONE,
+  turning: NONE,
+  acceleration: NONE,
+  turningRate: NONE,
 };
 
 /**
@@ -31,15 +39,27 @@ const WORLD: IMovingFrame = {
  *
  * @returns Reads a body that exists at that second and side. Each is read once.
  */
-export function moveBodies(motion: IAutoMovieStagedMotion, second: number, side: AutoMovieCompilerSide): (body: number) => IMovedBody {
+export function moveBodies(
+  motion: IAutoMovieStagedMotion,
+  second: number,
+  side: AutoMovieCompilerSide,
+): (
+  body: number,
+) => IMovedBody {
   const known: Map<number, IMovedBody> = new Map();
   const read = (number: number): IMovedBody => {
     const before: IMovedBody | undefined = known.get(number);
     if (before) return before;
     const body: IAutoMovieStagedBody = motion.bodies[number]!;
-    const placement = body.placements.find(({ interval }) => holdsAt(interval, second, side))!;
-    const holder: IMovingFrame = placement.type === "held" ? read(placement.body).links[placement.link]! : WORLD;
-    const [place, speed, acceleration] = curveState(motion.curves[placement.place]!, second, side).map(vectorOf);
+    const placement = body.placements.find(({ interval }) =>
+      holdsAt(interval, second, side),
+    )!;
+    const holder: IMovingFrame = placement.type === "held"
+      ? read(placement.body).links[placement.link]!
+      : WORLD;
+    const [place, speed, acceleration] = curveState(motion.curves[placement.place]!, second, side).map(
+      vectorOf,
+    );
     const root: IMovingFrame = turnMoving(
       shiftMoving(holder, place!, speed!, acceleration!),
       spinCurve(curveState(motion.curves[placement.attitude]!, second, side)),
@@ -47,7 +67,11 @@ export function moveBodies(motion: IAutoMovieStagedMotion, second: number, side:
     const moved: IMovedBody = moveLinks(body.rig, root, (coordinate) => {
       const curve: number = body.coordinates[coordinate]!;
       if (curve < 0) return [body.still[coordinate]!, 0, 0];
-      const [value, rate, bend] = curveState(motion.curves[curve]!, second, side);
+      const [value, rate, bend] = curveState(
+        motion.curves[curve]!,
+        second,
+        side,
+      );
       return [value[0]!, rate[0]!, bend[0]!];
     });
     known.set(number, moved);
@@ -72,11 +96,16 @@ function moveLinks(
   for (const { parent, joint, first } of rig.links.slice(1)) {
     const { frame, motion }: IAutoMovieRigJoint = rig.rig.joints![joint]!;
     let moving: IMovingFrame = shiftMoving(links[parent]!, frame.position);
-    moving = turnMoving(moving, { rotation: frame.rotation, turning: NONE, turningRate: NONE });
+    moving =
+      turnMoving(moving, { rotation: frame.rotation, turning: NONE, turningRate: NONE });
     const turn = (coordinate: number, axis: IAutoMovieVector3): void => {
-      const [value, rate, bend] = stateOf(coordinate).map((one) => one * DEG2RAD);
-      freedoms[coordinate] = { slides: false, axis: rotateVector(moving.rotation, axis), point: moving.position, rate: rate! };
-      moving = turnMoving(moving, spinVector(scale(axis, value!), scale(axis, rate!), scale(axis, bend!)));
+      const [value, rate, bend] = stateOf(coordinate).map(
+        (one) => one * DEG2RAD,
+      );
+      freedoms[coordinate] =
+        { slides: false, axis: rotateVector(moving.rotation, axis), point: moving.position, rate: rate! };
+      moving =
+        turnMoving(moving, spinVector(scale(axis, value!), scale(axis, rate!), scale(axis, bend!)));
     };
     if (motion.type === "axes")
       for (const [index, axis] of motion.axes.entries()) {
@@ -86,13 +115,21 @@ function moveLinks(
           continue;
         }
         const [value, rate, bend] = stateOf(coordinate);
-        freedoms[coordinate] = { slides: true, axis: rotateVector(moving.rotation, axis.direction), point: moving.position, rate };
-        moving = shiftMoving(moving, scale(axis.direction, value), scale(axis.direction, rate), scale(axis.direction, bend));
+        freedoms[coordinate] =
+          { slides: true, axis: rotateVector(moving.rotation, axis.direction), point: moving.position, rate };
+        moving =
+          shiftMoving(moving, scale(axis.direction, value), scale(axis.direction, rate), scale(axis.direction, bend));
       }
     else {
       const across: IAutoMovieVector3 = cross(motion.axis, motion.side);
-      const [x, y] = [stateOf(first), stateOf(first + 1)].map((state) => state.map((one) => one * DEG2RAD));
-      const mix = (order: number): IAutoMovieVector3 => addScaled(scale(motion.side, x![order]!), across, y![order]!);
+      const [x, y] = [stateOf(first), stateOf(first + 1)].map((state) =>
+        state.map((one) => one * DEG2RAD),
+      );
+      const mix = (order: number): IAutoMovieVector3 => addScaled(
+        scale(motion.side, x![order]!),
+        across,
+        y![order]!,
+      );
       for (const [index, side] of [motion.side, across].entries())
         freedoms[first + index] = {
           slides: false, point: moving.position, rate: [x, y][index]![1]!,

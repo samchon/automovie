@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanEffectorGoal, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanEffectorGoal,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
 
 import type { ICourtShot } from "./ICourtShot";
 import { stretchedArm } from "./stretchedArm";
@@ -25,12 +29,19 @@ export function courtShot(
   const { until, place } = form.guides;
   return [
     { type: "goal", start: "gather", end: until, goal: onBall(side, prop) },
-    { type: "goal", start: until === "flight" ? "release" : "follow", goal: stretchedArm.goal(side, place) },
+    {
+      type: "goal",
+      start: until === "flight" ? "release" : "follow",
+      goal: stretchedArm.goal(side, place),
+    },
   ];
 }
 
 /** The palm on the ball's side, wherever the other hand brings the ball. */
-function onBall(side: AutoMovieHumanSide, prop: string): IAutoMovieMotionHumanEffectorGoal {
+function onBall(
+  side: AutoMovieHumanSide,
+  prop: string,
+): IAutoMovieMotionHumanEffectorGoal {
   const out: 1 | -1 = side === "left" ? 1 : -1;
   const centre = { type: "centre", entity: prop } as const;
   return {
@@ -39,7 +50,11 @@ function onBall(side: AutoMovieHumanSide, prop: string): IAutoMovieMotionHumanEf
       type: "proportional",
       of: { type: "between", a: centre, b: centre, axes: "root" },
       x: { radii: { [prop]: out } },
-      facing: { y: { x: -out, y: 0, z: 0 }, z: { x: 0, y: 1, z: 0 }, exact: "y" },
+      facing: {
+        y: { x: -out, y: 0, z: 0 },
+        z: { x: 0, y: 1, z: 0 },
+        exact: "y",
+      },
     },
     align: "frame",
     track: "live",

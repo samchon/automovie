@@ -21,8 +21,8 @@ import {
 import {
   scoreRecoveryCameraResiduals,
 } from "../image-calibration/scoreRecoveryCameraResiduals";
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 
 /**
  * Test a homography explanation over the existing epipolar inlier

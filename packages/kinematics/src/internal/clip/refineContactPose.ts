@@ -6,12 +6,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-/** Fits a contact may take before its nearest one stands. */
-const PASSES: number = 16;
-
-/** Twenty micrometres, below what a contact budget names. */
-const TOLERANCE: number = 2e-5;
-
 /**
  * Close the miss a stopped ankle or wrist leaves at the touching point.
  *
@@ -58,6 +52,12 @@ export function refineContactPose(
   }
   return nearest;
 }
+
+/** Fits a contact may take before its nearest one stands. */
+const PASSES: number = 16;
+
+/** Twenty micrometres, below what a contact budget names. */
+const TOLERANCE: number = 2e-5;
 
 /** A fitted pose and its bones. */
 interface IContactFitted {

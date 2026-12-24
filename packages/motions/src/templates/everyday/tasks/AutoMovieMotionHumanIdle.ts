@@ -43,9 +43,6 @@ export namespace AutoMovieMotionHumanIdle {
   /** A bearing with its habits, and how long it lasts. */
   export type IIdle = Idle;
 
-  /** A mood without the time it lasts. */
-  type Mood<Props extends IIdle> = Omit<Props, "hold">;
-
   /** The parameters of {@link standing}. */
   export interface IStanding extends IIdle {
     /** The prop stood on; the one under the entered feet when absent. */
@@ -88,6 +85,9 @@ export namespace AutoMovieMotionHumanIdle {
   export function standing(props: IStanding): IAutoMovieMotionHumanPlay {
     return onFeet("idleStanding", props);
   }
+
+  /** A mood without the time it lasts. */
+  type Mood<Props extends IIdle> = Omit<Props, "hold">;
 
   /** Breaths a minute of somebody spent, in the shoulders as in {@link LAYERS}. An authored choice. */
   const BREATHLESS = 26;
@@ -189,12 +189,18 @@ export namespace AutoMovieMotionHumanIdle {
    * @param props The severity, such as one of {@link COLD}, and the seconds.
    * @returns The play. Each fit is there from `<name>Held` to `<name>Leave`.
    */
-  export function coldShiver(props: IStanding & Required<Pick<IIdle, "hands" | "habits">>): IAutoMovieMotionHumanPlay {
+  export function coldShiver(
+    props: IStanding & Required<Pick<IIdle, "hands" | "habits">>,
+  ): IAutoMovieMotionHumanPlay {
     return onFeet("coldShiver", props);
   }
 
   const HUDDLED = {
-    chest: [10, 0, 0], neck: [6, 0, 0], head: [8, 0, 0], leftShoulder: [6, 12, 0], rightShoulder: [6, 12, 0],
+    chest: [10, 0, 0],
+    neck: [6, 0, 0],
+    head: [8, 0, 0],
+    leftShoulder: [6, 12, 0],
+    rightShoulder: [6, 12, 0],
   } as const;
 
   /**
@@ -295,14 +301,27 @@ export namespace AutoMovieMotionHumanIdle {
    */
   export function seated(props: ISeated): IAutoMovieMotionHumanPlay {
     const { bearing, heel, ...idle } = props;
-    const besides: readonly IAutoMovieMotionHumanOperand<string>[] = heel === undefined ? [] : [
-      AutoMovieMotionHumanFoot.bounce<string>({
-        side: heel.side, start: "carried", end: "carriedEnd", angle: heel.degrees,
-        count: pacedCount(heel.perMinute, idle.hold - idle.settle - idle.release),
-      }),
-    ];
+    const besides: readonly IAutoMovieMotionHumanOperand<string>[] = heel === undefined
+      ? []
+      : [
+          AutoMovieMotionHumanFoot.bounce<string>({
+            side: heel.side,
+            start: "carried",
+            end: "carriedEnd",
+            angle: heel.degrees,
+            count: pacedCount(
+              heel.perMinute,
+              idle.hold - idle.settle - idle.release,
+            ),
+          }),
+        ];
     return bearing === undefined
-      ? idlePlay({ name: "idleSeated", idle, base: AutoMovieMotionHumanBase.requireStationarySeatAndFeet(), besides })
+      ? idlePlay({
+          name: "idleSeated",
+          idle,
+          base: AutoMovieMotionHumanBase.requireStationarySeatAndFeet(),
+          besides,
+        })
       : borne("idleSeated", idle, { ...bearing, base: "seated" }, besides);
   }
 
@@ -472,10 +491,32 @@ export namespace AutoMovieMotionHumanIdle {
    */
   export function sofaLoungeSprawl(props: ISprawl): IAutoMovieMotionHumanPlay {
     const { seat, arm, posture, legs, hands = [], ...idle } = props;
-    return borne("sofaLoungeSprawl", {
-      ...idle,
-      hands: [...hands, { side: arm, fingers: "eased", at: { type: "site", entity: seat, site: "backTopDrape" }, touch: true }],
-    }, { base: "seated", posture, against: [{ effector: { type: "back" }, on: { type: "site", entity: seat, site: "back" } }], feet: legs });
+    return borne(
+      "sofaLoungeSprawl",
+      {
+        ...idle,
+        hands: [
+          ...hands,
+          {
+            side: arm,
+            fingers: "eased",
+            at: { type: "site", entity: seat, site: "backTopDrape" },
+            touch: true,
+          },
+        ],
+      },
+      {
+        base: "seated",
+        posture,
+        against: [
+          {
+            effector: { type: "back" },
+            on: { type: "site", entity: seat, site: "back" },
+          },
+        ],
+        feet: legs,
+      },
+    );
   }
 
   /** Where the legs of a seated body go from the entered soles. The places are authored choices. */
@@ -528,7 +569,8 @@ export namespace AutoMovieMotionHumanIdle {
 
   /** A pillow in the arms. */
   export interface IPillow
-    extends Pick<IAutoMovieMotionHumanCustody.IMove<string>, "prop" | "lead">,
+    extends
+      Pick<IAutoMovieMotionHumanCustody.IMove<string>, "prop" | "lead">,
       Pick<IAutoMovieMotionHumanCustody.IKey<string>, "pose" | "against"> {
     /** The other hand on the pillow, from `carried` to `carriedEnd`; none when absent. */
     readonly support?: Omit<IAutoMovieMotionHumanCustody.ISupport<string>, "start" | "end">;
@@ -546,8 +588,14 @@ export namespace AutoMovieMotionHumanIdle {
     const { bearing, pillow: { prop, lead, support, ...hugged }, ...idle } = props;
     return borne("curlUpWithPillow", idle, { ...bearing, base: "seated" }, [
       AutoMovieMotionHumanCustody.move<string>({
-        prop, lead, frame: { type: "site", site: "sternum" }, recourse: [],
-        path: [{ time: "carried", ...hugged }, { time: "carriedEnd", ...hugged }],
+        prop,
+        lead,
+        frame: { type: "site", site: "sternum" },
+        recourse: [],
+        path: [
+          { time: "carried", ...hugged },
+          { time: "carriedEnd", ...hugged },
+        ],
         ...(support === undefined ? {} : { support: { ...support, start: "carried", end: "carriedEnd" } }),
       }),
     ]);
@@ -571,20 +619,36 @@ export namespace AutoMovieMotionHumanIdle {
    */
   export function floorHugKnees(props: IHugKnees): IAutoMovieMotionHumanPlay {
     const { bearing, chin, ...idle } = props;
-    return borne("floorHugKnees", idle, {
-      ...bearing, base: "seated",
-      wraps: [
-        { side: "left", on: { type: "site", site: "shinRight" } },
-        { side: "right", on: { type: "site", site: "shinLeft" } },
-      ],
-    }, chin === undefined ? [] : [AutoMovieMotionHumanTrunk.head<string>({
-      goal: {
-        effector: { type: "head", point: "chin" },
-        target: { type: "site", site: chin === "left" ? "kneeLeft" : "kneeRight" },
-        align: "contact",
+    return borne(
+      "floorHugKnees",
+      idle,
+      {
+        ...bearing,
+        base: "seated",
+        wraps: [
+          { side: "left", on: { type: "site", site: "shinRight" } },
+          { side: "right", on: { type: "site", site: "shinLeft" } },
+        ],
       },
-      start: "start", time: "carried", holdEnd: "carriedEnd", end: "end",
-    })]);
+      chin === undefined
+        ? []
+        : [
+            AutoMovieMotionHumanTrunk.head<string>({
+              goal: {
+                effector: { type: "head", point: "chin" },
+                target: {
+                  type: "site",
+                  site: chin === "left" ? "kneeLeft" : "kneeRight",
+                },
+                align: "contact",
+              },
+              start: "start",
+              time: "carried",
+              holdEnd: "carriedEnd",
+              end: "end",
+            }),
+          ],
+    );
   }
 
   /** The parameters of {@link officeChairSwivelLean}. */
@@ -610,8 +674,10 @@ export namespace AutoMovieMotionHumanIdle {
   }
 
   /** One turn of a chair: out over `rise`, there for `hold`, on over `fall`. */
-  export interface ITurn
-    extends Pick<AutoMovieMotionHumanFidget.IHabit, "name" | "after" | "rise" | "hold" | "fall"> {
+  export interface ITurn extends Pick<
+    AutoMovieMotionHumanFidget.IHabit,
+    "name" | "after" | "rise" | "hold" | "fall"
+  > {
     /** Degrees from the chair's entered heading, positive to the left, held at `<name>Held`. */
     readonly degrees: number;
 
@@ -625,9 +691,13 @@ export namespace AutoMovieMotionHumanIdle {
    * @param props The chair, its turns, the bearing and the seconds.
    * @returns The play, which stays on the chair wherever the last turn leaves it.
    */
-  export function officeChairSwivelLean(props: ISwivel): IAutoMovieMotionHumanPlay {
+  export function officeChairSwivelLean(
+    props: ISwivel,
+  ): IAutoMovieMotionHumanPlay {
     const { chair, recline, turns, feet, ...idle } = props;
-    const swivel: IAutoMovieMotionHumanDriveKey<string>[] = [{ time: "start", travel: 0 }];
+    const swivel: IAutoMovieMotionHumanDriveKey<string>[] = [
+      { time: "start", travel: 0 },
+    ];
     let heading: number = 0;
     for (const { name, degrees, settled } of turns) {
       swivel.push(
@@ -681,40 +751,86 @@ export namespace AutoMovieMotionHumanIdle {
    */
   export const LAYERS: Readonly<Record<keyof typeof STANDING | "asleep", Layers>> = {
     neutral: [
-      { type: "breath" }, { type: "eyes", blinkRate: 15, fixationScan: "environment" },
-      { type: "idle", sway: { rate: 8, forward: 0.008, sideways: 0.006 }, headDrift: { rate: 8, amplitude: 2 } },
+      { type: "breath" },
+      { type: "eyes", blinkRate: 15, fixationScan: "environment" },
+      {
+        type: "idle",
+        sway: { rate: 8, forward: 0.008, sideways: 0.006 },
+        headDrift: { rate: 8, amplitude: 2 },
+      },
     ],
     listening: [
-      { type: "breath" }, { type: "eyes", blinkRate: 12, fixationScan: "faceTriangle" },
+      { type: "breath" },
+      { type: "eyes", blinkRate: 12, fixationScan: "faceTriangle" },
       { type: "idle", sway: { rate: 6, forward: 0.006, sideways: 0.005 } },
     ],
     waiting: [
-      { type: "breath" }, { type: "eyes", blinkRate: 15, fixationScan: "environment" },
-      { type: "idle", sway: { rate: 9, forward: 0.012, sideways: 0.012 }, headDrift: { rate: 10, amplitude: 4 }, allowGazeDrift: 14 },
+      { type: "breath" },
+      { type: "eyes", blinkRate: 15, fixationScan: "environment" },
+      {
+        type: "idle",
+        sway: { rate: 9, forward: 0.012, sideways: 0.012 },
+        headDrift: { rate: 10, amplitude: 4 },
+        allowGazeDrift: 14,
+      },
     ],
     nervous: [
-      { type: "breath", rate: 20 }, { type: "eyes", blinkRate: 32, doubleBlinks: 0.2, fixationScan: "environment" },
-      { type: "idle", sway: { rate: 20, forward: 0.012, sideways: 0.012 }, headDrift: { rate: 24, amplitude: 3 }, allowGazeDrift: 16 },
+      { type: "breath", rate: 20 },
+      {
+        type: "eyes",
+        blinkRate: 32,
+        doubleBlinks: 0.2,
+        fixationScan: "environment",
+      },
+      {
+        type: "idle",
+        sway: { rate: 20, forward: 0.012, sideways: 0.012 },
+        headDrift: { rate: 24, amplitude: 3 },
+        allowGazeDrift: 16,
+      },
     ],
     bored: [
-      { type: "breath", rate: 11 }, { type: "eyes", blinkRate: 9, fixationScan: "environment" },
-      { type: "idle", sway: { rate: 5, forward: 0.012, sideways: 0.015 }, headDrift: { rate: 5, amplitude: 5 }, allowGazeDrift: 18 },
+      { type: "breath", rate: 11 },
+      { type: "eyes", blinkRate: 9, fixationScan: "environment" },
+      {
+        type: "idle",
+        sway: { rate: 5, forward: 0.012, sideways: 0.015 },
+        headDrift: { rate: 5, amplitude: 5 },
+        allowGazeDrift: 18,
+      },
     ],
     confident: [
-      { type: "breath", rate: 12 }, { type: "eyes", blinkRate: 9, fixationScan: "still" },
+      { type: "breath", rate: 12 },
+      { type: "eyes", blinkRate: 9, fixationScan: "still" },
       { type: "idle", sway: { rate: 5, forward: 0.004, sideways: 0.004 } },
     ],
     exhausted: [
-      { type: "breath", rate: BREATHLESS }, { type: "eyes", blinkRate: 8, fixationScan: "still" },
-      { type: "idle", sway: { rate: 9, forward: 0.018, sideways: 0.012 }, headDrift: { rate: 6, amplitude: 3 } },
+      { type: "breath", rate: BREATHLESS },
+      { type: "eyes", blinkRate: 8, fixationScan: "still" },
+      {
+        type: "idle",
+        sway: { rate: 9, forward: 0.018, sideways: 0.012 },
+        headDrift: { rate: 6, amplitude: 3 },
+      },
     ],
     cold: [
-      { type: "breath", rate: 20 }, { type: "eyes", blinkRate: 20, fixationScan: "still" },
+      { type: "breath", rate: 20 },
+      { type: "eyes", blinkRate: 20, fixationScan: "still" },
       { type: "idle", sway: { rate: 14, forward: 0.008, sideways: 0.01 } },
     ],
     alert: [
-      { type: "breath", rate: 16 }, { type: "eyes", blinkRate: 7, fixationScan: "environment", saccadeBlinkCoupling: true },
-      { type: "idle", sway: { rate: 10, forward: 0.006, sideways: 0.006 }, allowGazeDrift: 12 },
+      { type: "breath", rate: 16 },
+      {
+        type: "eyes",
+        blinkRate: 7,
+        fixationScan: "environment",
+        saccadeBlinkCoupling: true,
+      },
+      {
+        type: "idle",
+        sway: { rate: 10, forward: 0.006, sideways: 0.006 },
+        allowGazeDrift: 12,
+      },
     ],
     asleep: [{ type: "breath", rate: 10 }],
   };
@@ -742,7 +858,10 @@ export namespace AutoMovieMotionHumanIdle {
     besides: readonly IAutoMovieMotionHumanOperand<string>[] = [],
   ): IAutoMovieMotionHumanPlay {
     return idlePlay({
-      name, idle, base: AutoMovieMotionHumanLounge.bear(bearing), besides,
+      name,
+      idle,
+      base: AutoMovieMotionHumanLounge.bear(bearing),
+      besides,
       names: { carried: "lounging", carriedEnd: "leaving" },
     });
   }

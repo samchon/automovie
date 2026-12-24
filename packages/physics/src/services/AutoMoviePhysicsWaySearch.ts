@@ -68,10 +68,20 @@ export namespace AutoMoviePhysicsWaySearch {
   }
 
   /** Write the places of all links, or tell that no pose exists. */
-  export type Pose = (second: number, departures: Float64Array, out: Float64Array) => boolean;
+  export type Pose = (
+    second: number,
+    departures: Float64Array,
+    out: Float64Array,
+  ) => boolean;
 
   /** Write how a point of a link moves with each freedom. */
-  export type Lean = (second: number, departures: Float64Array, link: number, point: IAutoMovieVector3, out: Float64Array) => void;
+  export type Lean = (
+    second: number,
+    departures: Float64Array,
+    link: number,
+    point: IAutoMovieVector3,
+    out: Float64Array,
+  ) => void;
 
   /** Write the least and the greatest departure of each freedom. */
   export type Room = (second: number, out: Float64Array) => void;

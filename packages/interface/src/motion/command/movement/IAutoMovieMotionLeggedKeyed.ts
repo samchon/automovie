@@ -21,8 +21,10 @@ export interface IAutoMovieMotionLeggedKeyed {
 
 export namespace IAutoMovieMotionLeggedKeyed {
   /** A shake follows the selected interval when the movement is retimed. */
-  export interface IShake
-    extends Omit<IAutoMovieMotionLegged.IPoseShake, "start" | "end"> {
+  export interface IShake extends Omit<
+    IAutoMovieMotionLegged.IPoseShake,
+    "start" | "end"
+  > {
     readonly window: "hold" | "act";
   }
 }

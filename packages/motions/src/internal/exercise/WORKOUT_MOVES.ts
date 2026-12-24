@@ -1,3 +1,4 @@
+import type { IExerciseMove } from "./IExerciseMove";
 import { AT_CHEST } from "./hands/AT_CHEST";
 import { BEHIND_NECK } from "./hands/BEHIND_NECK";
 import { CLOSED_HOLD } from "./hands/CLOSED_HOLD";
@@ -7,37 +8,48 @@ import { ON_COLLAR } from "./hands/ON_COLLAR";
 import { ON_YOKE } from "./hands/ON_YOKE";
 import { RISING_BLOCK } from "./hands/RISING_BLOCK";
 import { RISING_BLOCK_GATHERED } from "./hands/RISING_BLOCK_GATHERED";
+import { BAR_AT_THIGHS } from "./places/BAR_AT_THIGHS";
+import { BAR_ON_SHOULDERS } from "./places/BAR_ON_SHOULDERS";
+import { BAR_ON_YOKE } from "./places/BAR_ON_YOKE";
+import { BAR_OVERHEAD } from "./places/BAR_OVERHEAD";
+import { BAR_OVER_FEET } from "./places/BAR_OVER_FEET";
+import { BEFORE_CHEST } from "./places/BEFORE_CHEST";
+import { CHEST } from "./places/CHEST";
+import { YOKE } from "./places/YOKE";
 import { bothArms } from "./shapes/bothArms";
 import { bothKnees } from "./shapes/bothKnees";
 import { hanging } from "./shapes/hanging";
 import { overhead } from "./shapes/overhead";
 import { rangeShare } from "./shapes/rangeShare";
 import { turned } from "./shapes/turned";
-import type { IExerciseMove } from "./IExerciseMove";
-import { BAR_AT_THIGHS } from "./places/BAR_AT_THIGHS";
-import { BAR_ON_SHOULDERS } from "./places/BAR_ON_SHOULDERS";
-import { BAR_ON_YOKE } from "./places/BAR_ON_YOKE";
-import { BAR_OVER_FEET } from "./places/BAR_OVER_FEET";
-import { BAR_OVERHEAD } from "./places/BAR_OVERHEAD";
-import { BEFORE_CHEST } from "./places/BEFORE_CHEST";
-import { CHEST } from "./places/CHEST";
-import { YOKE } from "./places/YOKE";
 
 /** A hinge over nearly straight knees, the arms plumb under the shoulders. */
-const HINGED = { pitch: 65, joints: { ...bothKnees(15), ...hanging(65) } } as const;
+const HINGED = {
+  pitch: 65,
+  joints: { ...bothKnees(15), ...hanging(65) },
+} as const;
 
 /**
  * The start of a deadlift with the bar over the navicular bone: the mean trunk of 77.56
  * degrees and knee of 51.29 degrees of experienced lifters at a bar 0.224 m up (Edington
  * et al. 2018, Sports 6(3):90, table 2, close bar).
  */
-const DEADLIFT_START = { pitch: 78, joints: { ...bothKnees(51), ...hanging(78) } } as const;
+const DEADLIFT_START = {
+  pitch: 78,
+  joints: { ...bothKnees(51), ...hanging(78) },
+} as const;
 
 /** Standing with a load at long arms before the thighs, the palms toward them. */
-const HELD_LOW = { pitch: 0, joints: { ...bothKnees(0), ...hanging(0), ...turned(-0.5, 0) } } as const;
+const HELD_LOW = {
+  pitch: 0,
+  joints: { ...bothKnees(0), ...hanging(0), ...turned(-0.5, 0) },
+} as const;
 
 /** Standing with the palms ahead, as a curl starts. */
-const PALMS_AHEAD = { pitch: 0, joints: { ...bothKnees(0), ...hanging(0), ...turned(0.8, 0) } } as const;
+const PALMS_AHEAD = {
+  pitch: 0,
+  joints: { ...bothKnees(0), ...hanging(0), ...turned(0.8, 0) },
+} as const;
 
 /** Straight arms turned in until the hands meet before the middle of the body. */
 const TOGETHER = -16;

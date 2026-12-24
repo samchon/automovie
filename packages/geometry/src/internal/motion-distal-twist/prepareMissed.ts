@@ -1,11 +1,11 @@
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieJointPose,
   IAutoMoviePrepareJointRotationProjection,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { AutoMovieGeometryMotionJointProjectionReader } from "../../motion/chain/AutoMovieGeometryMotionJointProjectionReader";
 import type { IMiss } from "./IMiss";
 import type { PairReader } from "./PairReader";

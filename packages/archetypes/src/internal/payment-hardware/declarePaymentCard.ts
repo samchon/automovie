@@ -36,10 +36,14 @@ export function declarePaymentCard(
   const film = scaled(build.film, thickness);
   const card = roundedOutline(width, height, scaled(build.corner, height));
   const patch = (on: AutoMovieArchetypePaymentHardware.IPatch) =>
-    rectangleOutline<Dimension>(scaled(on.width, width), scaled(on.height, height), {
-      x: scaled(on.x, width),
-      y: scaled(on.y, height),
-    });
+    rectangleOutline<Dimension>(
+      scaled(on.width, width),
+      scaled(on.height, height),
+      {
+        x: scaled(on.x, width),
+        y: scaled(on.y, height),
+      },
+    );
   const chip = patch(build.chip);
   const stripe = patch(build.stripe);
   const front = { y: scaled(1 - build.film / 2, thickness) };
@@ -52,7 +56,12 @@ export function declarePaymentCard(
     draw,
     stands: true,
     parts: [
-      extrudedPart("card", card, scaled(1 - 2 * build.film, thickness), "#2f4f8f"),
+      extrudedPart(
+        "card",
+        card,
+        scaled(1 - 2 * build.film, thickness),
+        "#2f4f8f",
+      ),
       extrudedPart("front", card, film, "#35589e", [chip]),
       extrudedPart("chip", chip, film, "#d4b25c"),
       extrudedPart("back", card, film, "#35589e", [stripe]),

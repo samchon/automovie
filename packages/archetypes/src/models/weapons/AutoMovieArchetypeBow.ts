@@ -7,6 +7,7 @@ import type {
 
 import { BOW_BANDS } from "../../internal/archery-geometry/BOW_BANDS";
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BOW_BRACE } from "../../internal/stage-prop-geometry/BOW_BRACE";
 import { BOW_BRACES } from "../../internal/stage-prop-geometry/BOW_BRACES";
 import { BOW_CROSSBOW } from "../../internal/stage-prop-geometry/BOW_CROSSBOW";
@@ -17,7 +18,6 @@ import { BOW_UNITS } from "../../internal/stage-prop-geometry/BOW_UNITS";
 import { BOW_WEIGHTS } from "../../internal/stage-prop-geometry/BOW_WEIGHTS";
 import { AutoMovieArchetypeStageHandBowProp } from "./AutoMovieArchetypeStageHandBowProp";
 import { AutoMovieArchetypeStageStockBowProp } from "./AutoMovieArchetypeStageStockBowProp";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the bow archetype from its recipe. */
 export namespace AutoMovieArchetypeBow {
@@ -406,7 +406,6 @@ export namespace AutoMovieArchetypeBow {
 
     /** The trigger handle's diameter, metres. */
     triggerDiameter: number;
-
 
     /** The stirrup tread's width along the foot, metres. */
     stirrup: number;

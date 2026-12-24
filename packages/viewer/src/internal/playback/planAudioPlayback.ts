@@ -14,7 +14,9 @@ export function planAudioPlayback(
     if (!plan.success) return plan;
     const starts: AutoMovieViewerAudio.IStart[] = [];
     const errors: AutoMovieViewerAudio.IFinding[] = [];
-    const warnings: AutoMovieViewerAudio.IFinding[] = [...(plan.warnings ?? [])];
+    const warnings: AutoMovieViewerAudio.IFinding[] = [
+      ...(plan.warnings ?? []),
+    ];
     for (const cue of plan.value) {
       if (cue.warnings) warnings.push(...cue.warnings);
       if (!cue.success) errors.push(...cue.errors);
@@ -22,7 +24,12 @@ export function planAudioPlayback(
     }
     return errors.length === 0
       ? { success: true, value: starts, warnings }
-      : { success: false, value: starts.length === 0 ? null : starts, errors, warnings };
+      : {
+          success: false,
+          value: starts.length === 0 ? null : starts,
+          errors,
+          warnings,
+        };
   } finally {
     compiler.close();
   }

@@ -17,17 +17,25 @@ export function coarsenHumanHairGrid(
   size: readonly [number, number, number],
 ): (x: number, y: number, z: number, width: number) => number {
   const levels: ILevel[] = [{ data, size }];
-  while (Math.max(...levels[levels.length - 1]!.size) > 1) levels.push(halve(levels[levels.length - 1]!));
+  while (Math.max(...levels[levels.length - 1]!.size) > 1)
+    levels.push(halve(levels[levels.length - 1]!));
 
   return (x: number, y: number, z: number, width: number): number => {
-    const margin: number = 0.5 + Math.min(x, y, z, size[0] - 1 - x, size[1] - 1 - y, size[2] - 1 - z);
+    const margin: number = 0.5 +
+      Math.min(x, y, z, size[0] - 1 - x, size[1] - 1 - y, size[2] - 1 - z);
     if (margin <= 0) return 0;
     if (width <= 1) return read(levels[0]!, x, y, z, 1);
     const level: number = Math.min(levels.length - 1, Math.log2(width));
     const low: number = Math.min(levels.length - 2, Math.floor(level));
     const near: number = read(levels[low]!, x, y, z, 1 << low);
     const far: number = read(levels[low + 1]!, x, y, z, 2 << low);
-    return (near + (level - low) * (far - near)) * Math.min(1, 2 * margin / width) / (1 + 0.22 * (width - 1));
+    return (near +
+      (level -
+      low) * (far -
+      near)) * Math.min(1, 2 * margin / width) /
+      (1 +
+      0.22 * (width -
+      1));
   };
 }
 
@@ -39,7 +47,11 @@ interface ILevel {
 
 /** Mean of every two cells each way. Beyond the grid there is no hair. */
 function halve({ data, size: [w, h, l] }: ILevel): ILevel {
-  const size: [number, number, number] = [Math.ceil(w / 2), Math.ceil(h / 2), Math.ceil(l / 2)];
+  const size: [number, number, number] = [
+    Math.ceil(w / 2),
+    Math.ceil(h / 2),
+    Math.ceil(l / 2),
+  ];
   const out: Float32Array = new Float32Array(size[0] * size[1] * size[2]);
   for (let z: number = 0, at: number = 0; z < size[2]; ++z)
     for (let y: number = 0; y < size[1]; ++y)
@@ -57,7 +69,13 @@ function halve({ data, size: [w, h, l] }: ILevel): ILevel {
 }
 
 /** Read between the eight cells around a place of the finest level. */
-function read({ data, size: [w, h, l] }: ILevel, x: number, y: number, z: number, scale: number): number {
+function read(
+  { data, size: [w, h, l] }: ILevel,
+  x: number,
+  y: number,
+  z: number,
+  scale: number,
+): number {
   const a: number = Math.min(w - 1, Math.max(0, (x + 0.5) / scale - 0.5));
   const b: number = Math.min(h - 1, Math.max(0, (y + 0.5) / scale - 0.5));
   const c: number = Math.min(l - 1, Math.max(0, (z + 0.5) / scale - 0.5));
@@ -69,8 +87,16 @@ function read({ data, size: [w, h, l] }: ILevel, x: number, y: number, z: number
     const right: number = corner & 1;
     const over: number = corner >> 1 & 1;
     const ahead: number = corner >> 2;
-    const share: number = (right ? a - i : 1 - a + i) * (over ? b - j : 1 - b + j) * (ahead ? c - k : 1 - c + k);
-    if (share > 0) sum += share * data[i + right + w * (j + over + h * (k + ahead))]!;
+    const share: number = (right ? a - i : 1 - a + i) *
+      (over ? b - j : 1 - b + j) *
+      (ahead ? c - k : 1 - c + k);
+    if (share > 0)
+      sum += share * data[i +
+      right +
+      w * (j +
+      over +
+      h * (k +
+      ahead))]!;
   }
   return sum;
 }

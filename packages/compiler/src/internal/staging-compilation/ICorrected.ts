@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedSpan, IAutoMovieStagingReportRound } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedSpan,
+  IAutoMovieStagingReportRound,
+} from "@automovie/interface";
 
 import type { ILook } from "./ILook";
 import type { IMovement } from "./IMovement";

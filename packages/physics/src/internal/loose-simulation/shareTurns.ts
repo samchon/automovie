@@ -27,24 +27,52 @@ const NONE: readonly number[] = [0, 0, 0, 0, 0, 0, 0, 0, 0];
  *
  * @param turns Unit quaternions.
  */
-export function shareTurns(turns: readonly (readonly [number, number, number, number])[], weights: readonly number[]): ISharedTurn {
-  if (turns.length === 1) return { rotation: turns[0], shares: [WHOLE], single: true };
-  const mean: IAutoMovieQuaternion | null = Quaternion.averageRotationsChordal(turns.map(([x, y, z, w]) => ({ x, y, z, w })), weights);
+export function shareTurns(
+  turns: readonly (readonly [number, number, number, number])[],
+  weights: readonly number[],
+): ISharedTurn {
+  if (turns.length === 1)
+    return { rotation: turns[0], shares: [WHOLE], single: true };
+  const mean: IAutoMovieQuaternion | null = Quaternion.averageRotationsChordal(
+    turns.map(([x, y, z, w]) => ({ x, y, z, w })),
+    weights,
+  );
   if (!mean) {
     const chosen: number = weights.indexOf(Math.max(...weights));
-    return { rotation: turns[chosen], shares: turns.map((_, member) => (member === chosen ? WHOLE : NONE)), single: false };
+    return {
+      rotation: turns[chosen],
+      shares: turns.map((_, member) => (member === chosen ? WHOLE : NONE)),
+      single: false,
+    };
   }
-  const changes: readonly (readonly number[])[] = turns.map(([x, y, z, w], member) => {
-    const turn: IAutoMovieQuaternion = Quaternion.multiply({ x, y, z, w }, { x: -mean.x, y: -mean.y, z: -mean.z, w: mean.w });
-    const [a, b, c] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((axis) => Quaternion.rotateVector(turn, axis));
-    return [b.y + c.z, -b.x, -c.x, -a.y, a.x + c.z, -c.y, -a.z, -b.z, a.x + b.y].map((entry) => entry * weights[member]);
-  });
-  const [xx, xy, xz, yx, yy, yz, zx, zy, zz]: readonly number[] = WHOLE.map((_, entry) => changes.reduce((sum, change) => sum + change[entry], 0));
+  const changes: readonly (readonly number[])[] = turns.map(
+    ([x, y, z, w], member) => {
+      const turn: IAutoMovieQuaternion = Quaternion.multiply(
+        { x, y, z, w },
+        { x: -mean.x, y: -mean.y, z: -mean.z, w: mean.w },
+      );
+      const [a, b, c] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map(
+        (axis) => Quaternion.rotateVector(turn, axis),
+      );
+      return [b.y + c.z, -b.x, -c.x, -a.y, a.x + c.z, -c.y, -a.z, -b.z, a.x + b.y].map(
+        (entry) => entry * weights[member],
+      );
+    },
+  );
+  const [xx, xy, xz, yx, yy, yz, zx, zy, zz]: readonly number[] = WHOLE.map(
+    (_, entry) => changes.reduce((sum, change) => sum + change[entry], 0),
+  );
   // It is symmetric and positive wherever a single rotation is nearest.
   const minors: readonly number[] = [
-    yy * zz - yz * zy, xz * zy - xy * zz, xy * yz - xz * yy,
-    yz * zx - yx * zz, xx * zz - xz * zx, xz * yx - xx * yz,
-    yx * zy - yy * zx, xy * zx - xx * zy, xx * yy - xy * yx,
+    yy * zz - yz * zy,
+    xz * zy - xy * zz,
+    xy * yz - xz * yy,
+    yz * zx - yx * zz,
+    xx * zz - xz * zx,
+    xz * yx - xx * yz,
+    yx * zy - yy * zx,
+    xy * zx - xx * zy,
+    xx * yy - xy * yx,
   ];
   const size: number = xx * minors[0] + xy * minors[3] + xz * minors[6];
   return {

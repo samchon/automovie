@@ -4,10 +4,10 @@ import {
   AutoMovieGeometryRotationOperations as Rotation,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -31,14 +31,32 @@ export function carriedMotion(
   if (centre === null)
     return motionFailure("motion.flight", "reference", prop, "a measured centre of mass",
       "The body turns about an unknown point after its release.");
-  const place = (at: Frame): Vector => centre ? Rigid.preparePoint(at)(centre) : at.position;
+  const place = (at: Frame): Vector => centre
+    ? Rigid.preparePoint(at)(centre)
+    : at.position;
   // For R(t) = exp(r(t)) R(release), r vanishes at the release and the left
   // Jacobian there is the identity, so the derivative of r is the world rate.
   const settled = Q.inverse(frame.rotation);
-  const turn = (at: Frame): Vector => Rotation.rotationVectorLog(Q.multiply(at.rotation, settled));
-  return { success: true, value: {
-    ...(centre && { centre }),
-    velocity: incomingVelocity(start, mid, time, place(first), place(middle), place(frame)),
-    angular: incomingVelocity(start, mid, time, turn(first), turn(middle), { x: 0, y: 0, z: 0 }),
-  } };
+  const turn = (at: Frame): Vector => Rotation.rotationVectorLog(
+    Q.multiply(at.rotation, settled),
+  );
+  return {
+    success: true,
+    value: {
+      ...(centre && { centre }),
+      velocity: incomingVelocity(
+        start,
+        mid,
+        time,
+        place(first),
+        place(middle),
+        place(frame),
+      ),
+      angular: incomingVelocity(start, mid, time, turn(first), turn(middle), {
+        x: 0,
+        y: 0,
+        z: 0,
+      }),
+    },
+  };
 }

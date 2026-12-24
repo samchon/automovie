@@ -15,8 +15,14 @@ export interface IQuery {
   readonly definition: object;
   readonly opaque: boolean;
   readonly identity?: (input: unknown) => string;
-  readonly differs?: (before: unknown, after: unknown) => readonly IAutoMovieMotionInterval[];
-  readonly within?: (answer: unknown, seconds: IAutoMovieMotionInterval) => unknown;
+  readonly differs?: (
+    before: unknown,
+    after: unknown,
+  ) => readonly IAutoMovieMotionInterval[];
+  readonly within?: (
+    answer: unknown,
+    seconds: IAutoMovieMotionInterval,
+  ) => unknown;
   readonly execute: (
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerRegistry.IKey<unknown>,

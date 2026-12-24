@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createEaselArchetype } from "../../../internal/handheld-accessories/createEaselArchetype";
 
 /** Public operations for Auto Movie Archetype Easel. */

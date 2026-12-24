@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieProductionReader, IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieSequenceShot,
+  IAutoMovieProductionReader,
+  IAutoMovieResolvedCoordinate,
+  IAutoMovieResolvedRig,
+  IAutoMovieSequenceShot,
   IAutoMovieStagedSampleBody,
 } from "@automovie/interface";
 
@@ -23,27 +26,40 @@ export function stagedContinuity(
   after: number,
   { node, component, link, tolerance }: IAutoMovieSequenceShot.IContinuity,
 ): Pick<IAutoMovieProductionReader.IContinuity, "compared" | "part" | "change"> | string {
-  if (component === "scale") return `No body of a staging has a scale, so that of "${node}" is not measured.`;
+  if (component === "scale")
+    return `No body of a staging has a scale, so that of "${node}" is not measured.`;
   if (component === "weights" && link !== undefined)
     return `The weights of "${node}" belong to the whole body and not to its link "${link}".`;
-  const [first, second]: readonly [number | null, number | null] = [stagedBody(previous, node), stagedBody(current, node)];
-  if (first === null || second === null) return `"${node}" is no body of the staging ${first === null ? "before" : "after"} the cut.`;
+  const [first, second]: readonly [number | null, number | null] = [
+    stagedBody(previous, node),
+    stagedBody(current, node),
+  ];
+  if (first === null || second === null)
+    return `"${node}" is no body of the staging ${first === null ? "before" : "after"} the cut.`;
   const [one, two]: readonly [IAutoMovieStagedSampleBody, IAutoMovieStagedSampleBody] =
-    [previous.read(before, "left").bodies[first]!, current.read(after).bodies[second]!];
+    [
+      previous.read(before, "left").bodies[first]!,
+      current.read(after).bodies[second]!,
+    ];
   if (one.type === "absent" || two.type === "absent")
     return `"${node}" does not exist ${one.type === "absent" ? `at ${before} s before` : `at ${after} s after`} the cut.`;
   const rig: IAutoMovieResolvedRig = previous.motion.bodies[first]!.rig;
-  if (rig.digest !== current.motion.bodies[second]!.rig.digest) return `"${node}" has another rig after the cut.`;
+  if (rig.digest !== current.motion.bodies[second]!.rig.digest)
+    return `"${node}" has another rig after the cut.`;
   if (component === "weights") {
-    const channels: readonly number[] = rig.coordinates.flatMap(({ motion }, i): number[] => motion === "channel" ? [i] : []);
-    if (!channels.length) return `"${node}" has no channel whose weight could be compared.`;
+    const channels: readonly number[] = rig.coordinates.flatMap(
+      ({ motion }, i): number[] => motion === "channel" ? [i] : [],
+    );
+    if (!channels.length)
+      return `"${node}" has no channel whose weight could be compared.`;
     const { number, change } = compareBodies(one, two, "values", channels);
     const { of: part, unit }: IAutoMovieResolvedCoordinate = rig.coordinates[number]!;
     return change <= tolerance ? { compared: "values", part, change } :
       `The channel "${node}/${part}" changes by ${change} in the unit "${unit}", more than ${tolerance}.`;
   }
-  const only: number[] | undefined = link === undefined ? undefined :
-    rig.links.flatMap(({ id }, i): number[] => id === link ? [i] : []);
+  const only: number[] | undefined = link === undefined
+    ? undefined
+    : rig.links.flatMap(({ id }, i): number[] => id === link ? [i] : []);
   if (only?.length === 0) return `"${node}" has no link "${link}".`;
   const { number, change } = compareBodies(one, two, component, only);
   const part: string = rig.links[number]!.id;

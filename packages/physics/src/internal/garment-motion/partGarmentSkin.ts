@@ -15,31 +15,6 @@ const DEPTH: number = 0.02;
  */
 const [MISSING, MOST]: [number, number] = [1 / 8, 0.0005];
 /**
- * Most repetitions of one pose. An estimate from six poses of a walk: 4.3 mm of 8 mm
- * were missing at most after 36.
- */
-const ROUNDS: number = 40;
-/**
- * Passes over the surface, an even number, that smooth the ways of each repetition. The
- * source names no number. An estimate: a thumb pushed at its tip got edges 3.5 times as
- * long under three weaker passes and 1.5 times as long under these.
- */
-const PASSES: number = 10;
-/**
- * Least cosine between the way to the nearest point of a face and the skin's normal
- * there. An estimate: past 45 degrees the face lies beside the vertex, not across from it.
- */
-const STRAIGHT: number = 0.7;
-/**
- * Times that a part as thin as it is now would have to be thinner than at rest. An
- * estimate: skin that bends thins far less, and a part that another one enters has a
- * place behind its face that lay centimetres away at rest.
- */
-const THIN: number = 4;
-/** Metres from the fitted cloth to the skin that it can meet. An estimate: more than trousers and shirts hang from the skin. */
-const REACH: number = 0.05;
-
-/**
  * Lead the parts of a skin apart where a cloth between them would find no room.
  *
  * A cloth caught between two parts of a body that overlap has no valid place. It
@@ -90,11 +65,18 @@ export function partGarmentSkin(
     const known: ReadonlySet<number> | undefined = patches.get(vertex);
     if (known) return known;
     const ways: Map<number, number> = new Map([[vertex, 0]]);
-    for (const [v, way] of ways) for (let i: number = around.from[v]!; i < around.from[v + 1]!; ++i) {
+    for (const [v, way] of ways) for (
+      let i: number = around.from[v]!;
+      i < around.from[v +
+      1]!;
+      ++i
+    ) {
       const other: number = around.others[i]!;
       const next: number = way + Math.hypot(rest[3 * v]! - rest[3 * other]!,
         rest[3 * v + 1]! - rest[3 * other + 1]!, rest[3 * v + 2]! - rest[3 * other + 2]!);
-      if (next >= 2 * spacing || next >= (ways.get(other) ?? Infinity)) continue;
+      if (next >= 2 * spacing || next >= (ways.get(other) ??
+        Infinity))
+        continue;
       // A shorter way is followed again.
       ways.delete(other);
       ways.set(other, next);
@@ -110,9 +92,23 @@ export function partGarmentSkin(
     const a: number = 3 * indices[face]!;
     const b: number = 3 * indices[face + 1]!;
     const c: number = 3 * indices[face + 2]!;
-    return Math.sqrt(Triangles.closestPointOnTriangle(
-      xyz[p]!, xyz[p + 1]!, xyz[p + 2]!, xyz[a]!, xyz[a + 1]!, xyz[a + 2]!,
-      xyz[b]!, xyz[b + 1]!, xyz[b + 2]!, xyz[c]!, xyz[c + 1]!, xyz[c + 2]!, weights));
+    return Math.sqrt(
+      Triangles.closestPointOnTriangle(
+        xyz[p]!,
+        xyz[p + 1]!,
+        xyz[p + 2]!,
+        xyz[a]!,
+        xyz[a + 1]!,
+        xyz[a + 2]!,
+        xyz[b]!,
+        xyz[b + 1]!,
+        xyz[b + 2]!,
+        xyz[c]!,
+        xyz[c + 1]!,
+        xyz[c + 2]!,
+        weights,
+      ),
+    );
   }
   /** Metres that a vertex is at least away from a face. */
   function apart(xyz: Float64Array, vertex: number, face: number): number {
@@ -120,15 +116,25 @@ export function partGarmentSkin(
     const a: number = 3 * indices[face]!;
     let away: number = 0;
     let long: number = 0;
-    for (let k: number = 0; k < 3; ++k) away += (xyz[p + k]! - xyz[a + k]!) ** 2;
+    for (let k: number = 0; k < 3; ++k)
+      away += (xyz[p +
+      k]! -
+      xyz[a +
+      k]!) ** 2;
     for (let i: number = 1; i < 3; ++i) {
       const b: number = 3 * indices[face + i]!;
-      long = Math.max(long, (xyz[b]! - xyz[a]!) ** 2 + (xyz[b + 1]! - xyz[a + 1]!) ** 2 + (xyz[b + 2]! - xyz[a + 2]!) ** 2);
+      long =
+        Math.max(long, (xyz[b]! - xyz[a]!) ** 2 + (xyz[b + 1]! - xyz[a + 1]!) ** 2 + (xyz[b + 2]! - xyz[a + 2]!) ** 2);
     }
     return Math.sqrt(away) - Math.sqrt(long);
   }
   /** Metres from the point of the weights to a vertex along the skin's normal there. */
-  function along(xyz: Float64Array, normals: Float64Array, vertex: number, face: number): number {
+  function along(
+    xyz: Float64Array,
+    normals: Float64Array,
+    vertex: number,
+    face: number,
+  ): number {
     let sum: number = 0;
     let square: number = 0;
     for (let k: number = 0; k < 3; ++k) {
@@ -149,7 +155,13 @@ export function partGarmentSkin(
     const xyz: Float64Array = positions.slice();
     const normals: Float64Array = prepareNormals(indices, xyz);
     // The repetitions move no part far enough to face another one.
-    const pairs: readonly (readonly [vertex: number, faces: number[]])[] = face(indices, xyz, normals, covered, beside);
+    const pairs: readonly (readonly [vertex: number, faces: number[]])[] = face(
+      indices,
+      xyz,
+      normals,
+      covered,
+      beside,
+    );
     const push: Float64Array = new Float64Array(size);
     const share: Float64Array = new Float64Array(count);
     const near: Int32Array = surround(pairs, indices, around);
@@ -184,20 +196,36 @@ export function partGarmentSkin(
         gap(xyz, vertex, at);
         let square: number = 0;
         for (let i: number = 0; i < 3; ++i) square += weights[i]! ** 2;
-        const own: number = covered[vertex] ? covered[indices[at]!] ? lack / 2 : 0 : lack;
+        const own: number = covered[vertex]
+          ? covered[indices[at]!]
+            ? lack / 2
+            : 0
+          : lack;
         for (let k: number = 0; k < 3; ++k) {
           let normal: number = 0;
-          for (let i: number = 0; i < 3; ++i) normal += weights[i]! * normals[3 * indices[at + i]! + k]!;
+          for (let i: number = 0; i < 3; ++i)
+            normal += weights[i]! * normals[3 * indices[at +
+            i]! +
+            k]!;
           push[3 * vertex + k]! += lack * own * normal;
           for (let i: number = 0; i < 3; ++i)
-            push[3 * indices[at + i]! + k]! -= weights[i]! / square * lack * (lack - own) * normal;
+            push[3 * indices[at +
+              i]! +
+              k]! -=
+              weights[i]! / square * lack * (lack -
+              own) * normal;
         }
         share[vertex]! += lack;
-        for (let i: number = 0; i < 3; ++i) share[indices[at + i]!]! += lack * weights[i]!;
+        for (let i: number = 0; i < 3; ++i)
+          share[indices[at +
+          i]!]! += lack * weights[i]!;
       }
       if (!missing) break;
       for (const v of near)
-        if (share[v]! > 0) for (let k: number = 0; k < 3; ++k) push[3 * v + k]! /= share[v]!;
+        if (share[v]! > 0)
+          for (let k: number = 0; k < 3; ++k)
+          push[3 * v +
+          k]! /= share[v]!;
       for (let pass: number = 0; pass < PASSES; pass += 2) {
         smooth(push, spare, around, near);
         smooth(spare, push, around, near);
@@ -215,12 +243,42 @@ export function partGarmentSkin(
     let square: number = 0;
     for (let k: number = 0; k < 3; ++k) {
       let way: number = rest[3 * vertex + k]!;
-      for (let i: number = 0; i < 3; ++i) way -= weights[i]! * rest[3 * indices[one + i]! + k]!;
+      for (let i: number = 0; i < 3; ++i)
+        way -= weights[i]! * rest[3 * indices[one +
+        i]! +
+        k]!;
       square += way * way;
     }
-    return along(rest, restNormals, vertex, one) < 0 ? -Math.sqrt(square) : Math.sqrt(square);
+    return along(rest, restNormals, vertex, one) < 0
+      ? -Math.sqrt(square)
+      : Math.sqrt(square);
   }
 }
+/**
+ * Most repetitions of one pose. An estimate from six poses of a walk: 4.3 mm of 8 mm
+ * were missing at most after 36.
+ */
+const ROUNDS: number = 40;
+/**
+ * Passes over the surface, an even number, that smooth the ways of each repetition. The
+ * source names no number. An estimate: a thumb pushed at its tip got edges 3.5 times as
+ * long under three weaker passes and 1.5 times as long under these.
+ */
+const PASSES: number = 10;
+/**
+ * Least cosine between the way to the nearest point of a face and the skin's normal
+ * there. An estimate: past 45 degrees the face lies beside the vertex, not across from it.
+ */
+const STRAIGHT: number = 0.7;
+/**
+ * Times that a part as thin as it is now would have to be thinner than at rest. An
+ * estimate: skin that bends thins far less, and a part that another one enters has a
+ * place behind its face that lay centimetres away at rest.
+ */
+const THIN: number = 4;
+
+/** Metres from the fitted cloth to the skin that it can meet. An estimate: more than trousers and shirts hang from the skin. */
+const REACH: number = 0.05;
 
 /** The vertices around each vertex, one row after another. */
 interface IRings {
@@ -229,7 +287,12 @@ interface IRings {
 }
 
 /** Mean the way of every one of the vertices with those of the vertices around it. */
-function smooth(before: Float64Array, after: Float64Array, { from, others }: IRings, vertices: Int32Array): void {
+function smooth(
+  before: Float64Array,
+  after: Float64Array,
+  { from, others }: IRings,
+  vertices: Int32Array,
+): void {
   for (let n: number = 0; n < vertices.length; ++n) {
     const v: number = vertices[n]!;
     let x: number = before[3 * v]!;
@@ -258,12 +321,14 @@ function surround(
   const found: Set<number> = new Set();
   for (const [vertex, faces] of pairs) {
     found.add(vertex);
-    for (const one of faces) for (let i: number = 0; i < 3; ++i) found.add(indices[one + i]!);
+    for (const one of faces)
+      for (let i: number = 0; i < 3; ++i) found.add(indices[one + i]!);
   }
   let edge: number[] = [...found];
   for (let pass: number = 0; pass < PASSES; ++pass) {
     const next: number[] = [];
-    for (const v of edge) for (let i: number = from[v]!; i < from[v + 1]!; ++i) {
+    for (const v of edge) for (let i: number = from[v]!; i < from[v +
+      1]!; ++i) {
       const other: number = others[i]!;
       if (found.has(other)) continue;
       found.add(other);
@@ -283,19 +348,42 @@ function neighbours(indices: readonly number[], count: number): IRings {
     around[b]!.add(a);
   }
   const from: Int32Array = new Int32Array(count + 1);
-  for (const [v, others] of around.entries()) from[v + 1] = from[v]! + others.size;
-  return { from, others: Int32Array.from(around.flatMap((others) => [...others])) };
+  for (const [v, others] of around.entries())
+    from[v +
+    1] =
+    from[v]! + others.size;
+  return {
+    from,
+    others: Int32Array.from(around.flatMap((others) => [...others])),
+  };
 }
 
 /** Unit normals of the vertices, weighed by the faces' areas. */
-function prepareNormals(indices: readonly number[], xyz: Float64Array): Float64Array {
+function prepareNormals(
+  indices: readonly number[],
+  xyz: Float64Array,
+): Float64Array {
   const normals: Float64Array = new Float64Array(xyz.length);
   for (let i: number = 0; i < indices.length; i += 3) {
     const a: number = 3 * indices[i]!;
     const b: number = 3 * indices[i + 1]!;
     const c: number = 3 * indices[i + 2]!;
-    const ux: number = xyz[b]! - xyz[a]!, uy: number = xyz[b + 1]! - xyz[a + 1]!, uz: number = xyz[b + 2]! - xyz[a + 2]!;
-    const wx: number = xyz[c]! - xyz[a]!, wy: number = xyz[c + 1]! - xyz[a + 1]!, wz: number = xyz[c + 2]! - xyz[a + 2]!;
+    const ux: number = xyz[b]! -
+      xyz[a]!, uy: number = xyz[b +
+      1]! -
+      xyz[a +
+      1]!, uz: number = xyz[b +
+      2]! -
+      xyz[a +
+      2]!;
+    const wx: number = xyz[c]! -
+      xyz[a]!, wy: number = xyz[c +
+      1]! -
+      xyz[a +
+      1]!, wz: number = xyz[c +
+      2]! -
+      xyz[a +
+      2]!;
     for (const at of [a, b, c]) {
       normals[at]! += uy * wz - uz * wy;
       normals[at + 1]! += uz * wx - ux * wz;
@@ -303,8 +391,15 @@ function prepareNormals(indices: readonly number[], xyz: Float64Array): Float64A
     }
   }
   for (let i: number = 0; i < normals.length; i += 3) {
-    const length: number = Math.hypot(normals[i]!, normals[i + 1]!, normals[i + 2]!);
-    if (length > 0) for (let k: number = 0; k < 3; ++k) normals[i + k]! /= length;
+    const length: number = Math.hypot(
+      normals[i]!,
+      normals[i + 1]!,
+      normals[i + 2]!,
+    );
+    if (length > 0)
+      for (let k: number = 0; k < 3; ++k)
+      normals[i +
+      k]! /= length;
   }
   return normals;
 }
@@ -327,13 +422,22 @@ function face(
     if (at < least[i % 3]!) least[i % 3] = at;
     if (at > most[i % 3]!) most[i % 3] = at;
   }
-  const [wide, deep]: [number, number] = [most[1] - least[1] + 1, most[2] - least[2] + 1];
-  const key = (x: number, y: number, z: number): number => ((x - least[0]) * wide + y - least[1]) * deep + z - least[2];
+  const [wide, deep]: [number, number] = [
+    most[1] - least[1] + 1,
+    most[2] - least[2] + 1,
+  ];
+  const key = (x: number, y: number, z: number): number => ((x -
+    least[0]) * wide + y -
+    least[1]) * deep + z -
+    least[2];
   /** Where the vertices of each cell begin in `members`. */
-  const from: Int32Array = new Int32Array((most[0] - least[0] + 1) * wide * deep + 1);
+  const from: Int32Array = new Int32Array(
+    (most[0] - least[0] + 1) * wide * deep + 1,
+  );
   const places: Int32Array = new Int32Array(count);
   for (let v: number = 0; v < count; ++v) {
-    places[v] = key(Math.floor(xyz[3 * v]! / cell), Math.floor(xyz[3 * v + 1]! / cell), Math.floor(xyz[3 * v + 2]! / cell));
+    places[v] =
+      key(Math.floor(xyz[3 * v]! / cell), Math.floor(xyz[3 * v + 1]! / cell), Math.floor(xyz[3 * v + 2]! / cell));
     ++from[places[v]! + 1]!;
   }
   for (let i: number = 1; i < from.length; ++i) from[i]! += from[i - 1]!;
@@ -363,14 +467,24 @@ function face(
     }
     for (let x: number = begin[0]; x <= end[0]; ++x)
       for (let y: number = begin[1]; y <= end[1]; ++y)
-        for (let z: number = begin[2], place: number = key(x, y, z); z <= end[2]; ++z, ++place)
+        for (
+          let z: number = begin[2], place: number = key(x, y, z);
+          z <= end[2];
+          ++z, ++place
+        )
           for (let n: number = from[place]!; n < from[place + 1]!; ++n) {
             const v: number = members[n]!;
             if (!clothed && !covered[v]) continue;
             const p: number = 3 * v;
-            if (nx * normals[p]! + ny * normals[p + 1]! + nz * normals[p + 2]! >= 0 ||
-              xyz[p]! < low[0] || xyz[p]! > high[0] || xyz[p + 1]! < low[1] || xyz[p + 1]! > high[1] ||
-              xyz[p + 2]! < low[2] || xyz[p + 2]! > high[2] || beside(v).has(indices[i]!)) continue;
+            if (nx * normals[p]! + ny * normals[p +
+              1]! + nz * normals[p +
+              2]! >= 0 ||
+              xyz[p]! < low[0] || xyz[p]! > high[0] || xyz[p +
+                1]! < low[1] || xyz[p +
+                1]! > high[1] ||
+              xyz[p +
+                2]! < low[2] || xyz[p +
+                2]! > high[2] || beside(v).has(indices[i]!)) continue;
             const list: number[] | undefined = found.get(v);
             if (list) list.push(i);
             else found.set(v, [i]);

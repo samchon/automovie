@@ -30,7 +30,10 @@ export function placementKeys(
     { declared: placement.end, seconds: origin + placement.end, goal: placement.to, path: ["placement", "to"] },
   ];
   return placement.keys.map(({ placement: goal, seconds, easing }, i) => ({
-    declared: seconds, seconds: origin + seconds, goal, path: ["placement", "keys", String(i), "placement"],
+    declared: seconds,
+    seconds: origin + seconds,
+    goal,
+    path: ["placement", "keys", String(i), "placement"],
     ...(easing === undefined ? {} : { easing }),
   }));
 }

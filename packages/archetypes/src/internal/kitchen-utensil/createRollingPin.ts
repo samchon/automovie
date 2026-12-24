@@ -8,11 +8,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-
-const WOOD: string = "#c79a63";
-
 /**
  * A rolling pin lying along `X`, a turned handle at each end of the rod its
  * barrel rolls on.
@@ -199,3 +194,8 @@ export function createRollingPin(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
+
+const WOOD: string = "#c79a63";

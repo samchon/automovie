@@ -50,47 +50,104 @@ export function rateSides(
   const { passes, staging, schedule: { seconds } } = timed;
   const { second } = knot;
   // The first and the last second have one side each.
-  if (second === seconds[0] || second === seconds[1]) return { success: true, value: knot };
-  const read = (side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
-    readPose({ passes, staging, pieces: props.pieces, bodies: knot.pose.bodies.map(({ body }) => body), second, side });
+  if (second === seconds[0] || second === seconds[1])
+    return { success: true, value: knot };
+  const read = (
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
+    readPose({
+      passes,
+      staging,
+      pieces: props.pieces,
+      bodies: knot.pose.bodies.map(({ body }) => body),
+      second,
+      side,
+    });
   const below: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read("left");
   if (!below.success) return below;
   const behind: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read("right");
   if (!behind.success) return behind;
-  const before: IAutoMovieResolvedPose = addJump(knot.pose, below.value, behind.value);
+  const before: IAutoMovieResolvedPose = addJump(
+    knot.pose,
+    below.value,
+    behind.value,
+  );
 
-  const active: readonly number[] = Array.from(activeAt(staging, seconds, second));
-  const [left, right] = (["left", "right"] as const).map((side) => active.filter((one) => countsOnSide(timed, one, second, side)));
+  const active: readonly number[] = Array.from(
+    activeAt(staging, seconds, second),
+  );
+  const [left, right] = (["left", "right"] as const).map((side) =>
+    active.filter((one) => countsOnSide(timed, one, second, side)),
+  );
   const struck: ReadonlySet<number> = strikeBodies(timed, second);
-  const differ: boolean = left!.some((one) => !right!.includes(one)) && right!.some((one) => !left!.includes(one));
-  const isMet: boolean = (timed.touches ?? []).some(({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second);
-  if (struck.size === 0 || (!differ && !isMet)) return { success: true, value: before === knot.pose ? knot : { ...knot, before } };
+  const differ: boolean = left!.some((one) => !right!.includes(one)) &&
+    right!.some((
+    one,
+  ) => !left!.includes(one));
+  const isMet: boolean = (timed.touches ?? []).some(
+    ({ relation }) => relation !== -1 && statementInterval(staging, seconds, relation).start === second,
+  );
+  if (struck.size === 0 || (!differ &&
+    !isMet))
+    return { success: true, value: before === knot.pose ? knot : { ...knot, before } };
 
-  const rate = (near: IAutoMovieResolvedPose, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
+  const rate = (
+    near: IAutoMovieResolvedPose,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> => {
     const one: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
-      ...props, unit: `${props.unit}/${side}`, second, near, stated: () => true, rated: side,
+      ...props,
+      unit: `${props.unit}/${side}`,
+      second,
+      near,
+      stated: () => true,
+      rated: side,
     });
-    return one.success ? { success: true, value: takeRates(near, one.value.pose, struck) } : one;
+    return one.success
+      ? { success: true, value: takeRates(near, one.value.pose, struck) }
+      : one;
   };
   const arrives: IAutoMovieStagingResult<IAutoMovieResolvedPose> = differ
     ? rate(before, "left")
     : { success: true, value: takeRates(knot.pose, below.value, struck) };
   if (!arrives.success) return arrives;
-  const leaves: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(knot.pose, "right");
+  const leaves: IAutoMovieStagingResult<IAutoMovieResolvedPose> = rate(
+    knot.pose,
+    "right",
+  );
   if (!leaves.success) return leaves;
-  return { success: true, value: { ...knot, pose: leaves.value, before: arrives.value } };
+  return {
+    success: true,
+    value: { ...knot, pose: leaves.value, before: arrives.value },
+  };
 }
 
 /** A pose with the rates that it has before the second, when the movement below changes its own there. */
-function addJump(pose: IAutoMovieResolvedPose, left: IAutoMovieResolvedPose, right: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+function addJump(
+  pose: IAutoMovieResolvedPose,
+  left: IAutoMovieResolvedPose,
+  right: IAutoMovieResolvedPose,
+): IAutoMovieResolvedPose {
   let jumps: boolean = false;
-  const bodies: readonly IAutoMovieResolvedPose.IBody[] = pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-    const [from, to] = [left, right].map(({ bodies: all }) => all.find(({ body }) => body === one.body));
-    if (!from?.rates || !to?.rates || !one.rates || !from.velocity || !to.velocity || !one.velocity) return one;
+  const bodies: readonly IAutoMovieResolvedPose.IBody[] = pose.bodies.map((
+    one,
+  ): IAutoMovieResolvedPose.IBody => {
+    const [from, to] = [left, right].map(({ bodies: all }) => all.find((
+      { body },
+    ) => body === one.body));
+    if (
+      !from?.rates || !to?.rates || !one.rates || !from.velocity || !to.velocity || !one.velocity
+    )
+      return one;
     const rates: Float64Array = one.rates.map((rate, coordinate) => rate + (from.rates![coordinate]! - to.rates![coordinate]!));
     const linear = AutoMovieGeometryVector3.subtract(from.velocity.linear, to.velocity.linear);
     const angular = AutoMovieGeometryVector3.subtract(from.velocity.angular, to.velocity.angular);
-    if ([linear, angular].every(({ x, y, z }) => x === 0 && y === 0 && z === 0) && rates.every((rate, coordinate) => rate === one.rates![coordinate]))
+    if (
+      [linear, angular].every(({ x, y, z }) => x === 0 && y === 0 && z === 0) && rates.every((
+      rate,
+      coordinate,
+    ) => rate === one.rates![coordinate])
+    )
       return one;
     jumps = true;
     return {
@@ -102,11 +159,21 @@ function addJump(pose: IAutoMovieResolvedPose, left: IAutoMovieResolvedPose, rig
 }
 
 /** The same places with the rates that some bodies have in another pose. */
-function takeRates(pose: IAutoMovieResolvedPose, rated: IAutoMovieResolvedPose, struck: ReadonlySet<number>): IAutoMovieResolvedPose {
+function takeRates(
+  pose: IAutoMovieResolvedPose,
+  rated: IAutoMovieResolvedPose,
+  struck: ReadonlySet<number>,
+): IAutoMovieResolvedPose {
   return {
     bodies: pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-      const other: IAutoMovieResolvedPose.IBody | undefined = struck.has(one.body) ? rated.bodies.find(({ body }) => body === one.body) : undefined;
-      return other === undefined ? one : { ...one, velocity: other.velocity, rates: other.rates };
+      const other: IAutoMovieResolvedPose.IBody | undefined = struck.has(
+        one.body,
+      )
+        ? rated.bodies.find(({ body }) => body === one.body)
+        : undefined;
+      return other === undefined
+        ? one
+        : { ...one, velocity: other.velocity, rates: other.rates };
     }),
   };
 }

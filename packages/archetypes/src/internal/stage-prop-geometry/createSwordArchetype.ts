@@ -10,16 +10,6 @@ import { CREATE_SWORD_SHAPES_SHAPES } from "./CREATE_SWORD_SHAPES_SHAPES";
 import { SWORD_UNITS } from "./SWORD_UNITS";
 import { declareSword } from "./declareSword";
 
-type Dimension = AutoMovieArchetypeSword.Dimension;
-
-const balanceLimit = (source: string): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  required: true,
-  unit: "m",
-  source,
-});
-
 /**
  * Declare a sword, sabre, dagger or knife. A longsword and an arming sword are
  * one of their maker's swords whole, and a sabre's pattern fixes its weight. A
@@ -114,7 +104,11 @@ export function createSwordArchetype(
                 options: {
                   officer: { figures: sabre!.officer },
                   trooper: { figures: sabre!.trooper },
-                  specimen: { limits: { mass: authoredLimit("kg", "Author-supplied sabre mass") } },
+                  specimen: {
+                    limits: {
+                      mass: authoredLimit("kg", "Author-supplied sabre mass"),
+                    },
+                  },
                 },
               },
             },
@@ -128,3 +122,13 @@ export function createSwordArchetype(
     },
   });
 }
+
+type Dimension = AutoMovieArchetypeSword.Dimension;
+
+const balanceLimit = (source: string): IAutoMovieModelLimit<Dimension> => ({
+  minimum: 0,
+  maximum: null,
+  required: true,
+  unit: "m",
+  source,
+});

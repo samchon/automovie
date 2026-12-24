@@ -1,5 +1,6 @@
-import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 
 /**
  * Bring film-clock role permissions onto a layer's clock at a placed sample

@@ -37,26 +37,44 @@ export function evaluatePhotoFit(
   }
   const shapes: IPhotoSubjectModel.IShape[] = [];
   for (const [index, view] of views.entries()) {
-    const shape: IPhotoSubjectModel.IShape | null = known?.[index] ?? model.evaluate(state.values, index);
+    const shape: IPhotoSubjectModel.IShape | null = known?.[index] ??
+      model.evaluate(state.values, index);
     if (shape === null) return null;
     shapes.push(shape);
     const camera: IPhotoSubjectView.ICamera = state.cameras[index]!;
     for (const { name, pixel, deviationPx } of view.landmarks ?? []) {
-      const place: AutoMovieVector2Tuple | null = projectPhotoSubject(camera, shape.landmarks.get(name) ?? [NaN, NaN, NaN]);
+      const place: AutoMovieVector2Tuple | null = projectPhotoSubject(
+        camera,
+        shape.landmarks.get(name) ?? [NaN, NaN, NaN],
+      );
       if (place === null) return null;
-      put([(place[0] - pixel[0]) / deviationPx, (place[1] - pixel[1]) / deviationPx], problem.outlier);
+      put(
+        [
+          (place[0] - pixel[0]) / deviationPx,
+          (place[1] - pixel[1]) / deviationPx,
+        ],
+        problem.outlier,
+      );
     }
     if (view.outline) {
-      const gaps: number[] | null = shape.surface ? measurePhotoOutline(camera, shape.surface, view.outline.points) : null;
+      const gaps: number[] | null = shape.surface
+        ? measurePhotoOutline(camera, shape.surface, view.outline.points)
+        : null;
       if (gaps === null) return null;
-      for (const gap of gaps) put([gap / view.outline.deviationPx], problem.outlier);
+      for (const gap of gaps)
+        put([gap / view.outline.deviationPx], problem.outlier);
     }
   }
   for (const { from, to, length, deviation } of lengths) {
     const a: readonly number[] | undefined = shapes[0]!.landmarks.get(from);
     const b: readonly number[] | undefined = shapes[0]!.landmarks.get(to);
     if (!a || !b) return null;
-    put([(Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) - length) / deviation], Infinity);
+    put(
+      [
+        (Math.hypot(a[0]! - b[0]!, a[1]! - b[1]!, a[2]! - b[2]!) - length) / deviation,
+      ],
+      Infinity,
+    );
   }
   for (const { row, right } of prior)
     put([row.reduce((sum: number, value: number, k: number): number => sum + value * state.values[k]!, 0) - right], Infinity);

@@ -9,9 +9,9 @@ import type {
 } from "@automovie/interface";
 import { AutoMoviePhysicsImpact } from "@automovie/physics";
 
+import { DIRECTIONS } from "./DIRECTIONS";
 import type { IStrike } from "./IStrike";
 import type { ITimed } from "./ITimed";
-import { DIRECTIONS } from "./DIRECTIONS";
 import { findingsOf } from "./findingsOf";
 import { holdOf } from "./holdOf";
 import { isRunAt } from "./isRunAt";
@@ -35,42 +35,84 @@ export function strikesOf(
 ): readonly IStrike[] {
   const { staging, schedule: { seconds } } = timed;
   const { statement: declared, frames } = staging.statements[statement]!;
-  const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
+  const { start, end }: IAutoMovieMotionInterval = statementInterval(
+    staging,
+    seconds,
+    statement,
+  );
   const found: readonly IStrike[] =
-    declared.type === "goal" ? (start === end ? arrivalOf(declared, start) : [])
-    : declared.type === "relation" ? [...edgesOf(declared), ...touchesOf()]
-    : declared.type === "meeting" ? touchesOf() : [];
-  return found.filter(({ a, b, second }) => ![a, b].some(({ body }) => isRunAt(timed, body, second)));
+    declared.type === "goal"
+      ? start === end
+        ? arrivalOf(declared, start)
+        : []
+      : declared.type === "relation"
+        ? [...edgesOf(declared), ...touchesOf()]
+        : declared.type === "meeting"
+          ? touchesOf()
+          : [];
+  return found.filter(
+    ({ a, b, second }) => ![a, b].some(({ body }) => isRunAt(timed, body, second)),
+  );
 
   function touchesOf(): readonly IStrike[] {
-    return (timed.touches ?? []).flatMap(({ meeting, relation, second, a, b }): readonly IStrike[] => {
-      const { statement: met } = staging.statements[meeting]!;
-      if (statement !== (relation === -1 ? meeting : relation) || met.type !== "meeting") return [];
-      return [{
-        statement, second: relation === -1 ? second : start, kind: "touch", a, b: { body: b.body, link: b.link, frame: b }, target: null,
-        isTurned: true, ...answerTo(met.law, "a", a, { body: b.body, link: b.link, frame: b }), parts: 0, stiff: [],
-      }];
-    });
+    return (timed.touches ?? []).flatMap(
+      ({ meeting, relation, second, a, b }): readonly IStrike[] => {
+        const { statement: met } = staging.statements[meeting]!;
+        if (
+          statement !== (relation === -1 ? meeting : relation) || met.type !== "meeting"
+        )
+          return [];
+        return [
+          {
+            statement,
+            second: relation === -1 ? second : start,
+            kind: "touch",
+            a,
+            b: { body: b.body, link: b.link, frame: b },
+            target: null,
+            isTurned: true,
+            ...answerTo(met.law, "a", a, { body: b.body, link: b.link, frame: b }),
+            parts: 0,
+            stiff: [],
+          },
+        ];
+      },
+    );
   }
 
-  function arrivalOf({ aim }: AutoMovieResolvedNumbers<IAutoMovieStagingGoal>, second: number): readonly IStrike[] {
+  function arrivalOf(
+    { aim }: AutoMovieResolvedNumbers<IAutoMovieStagingGoal>,
+    second: number,
+  ): readonly IStrike[] {
     if (aim.type !== "frame") return [];
     const { hold = {} } = aim;
-    if ((["x", "y", "z"] as const).every((name) => hold[name]?.type === "open")) return [];
+    if ((["x", "y", "z"] as const).every((name) => hold[name]?.type === "open"))
+      return [];
     const a: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[1]!);
     if (a === null || a.body === -1) return [];
     const laws: ReturnType<typeof meetingsOf> = meetingsOf(timed, second, a);
     const b: IStrike.IStruck | null = struckBy(a, laws);
     if (b === null) return [];
-    const met = laws.find(({ others }) => others.some(({ body, link }) => body === b.body && link === b.link));
+    const met = laws.find(({ others }) =>
+      others.some(({ body, link }) => body === b.body && link === b.link),
+    );
     if (met === undefined) return [];
     const { law, isSecond } = met;
     if (law.type === "pass" || law.type === "clear") return [];
-    return [{
-      statement, second, kind: "goal", a, b, target: frames[0]!,
-      isTurned: hold.turnX?.type !== "open" && hold.turnZ?.type !== "open",
-      ...answerTo(law, isSecond ? "b" : "a", a, b), parts: 0, stiff: [],
-    }];
+    return [
+      {
+        statement,
+        second,
+        kind: "goal",
+        a,
+        b,
+        target: frames[0]!,
+        isTurned: hold.turnX?.type !== "open" && hold.turnZ?.type !== "open",
+        ...answerTo(law, isSecond ? "b" : "a", a, b),
+        parts: 0,
+        stiff: [],
+      },
+    ];
   }
 
   /**
@@ -84,32 +126,55 @@ export function strikesOf(
     a: IPart,
     b: IPart,
   ): Pick<IStrike, "response" | "findings" | "answers" | "holds"> {
-    const { friction, rebound, moves } = law.type === "solid" ? law : { friction: undefined, rebound: 0, moves: undefined };
+    const { friction, rebound, moves } = law.type === "solid"
+      ? law
+      : { friction: undefined, rebound: 0, moves: undefined };
     return {
       ...answerOf(a, b, friction, rebound),
-      answers: [moves === undefined || moves === own, moves === undefined || (moves !== "none" && moves !== own)],
+      answers: [
+        moves === undefined || moves === own,
+        moves === undefined || (moves !== "none" && moves !== own),
+      ],
       holds: law.type === "stick" ? DIRECTIONS : [],
     };
   }
 
   /** What the end meets: the link that carries its target, or the only one that a law names. */
-  function struckBy(a: IAutoMovieResolvedFrameFixed, laws: ReturnType<typeof meetingsOf>): IStrike.IStruck | null {
+  function struckBy(
+    a: IAutoMovieResolvedFrameFixed,
+    laws: ReturnType<typeof meetingsOf>,
+  ): IStrike.IStruck | null {
     const frame: IAutoMovieResolvedFrameFixed | null = rigidFrame(frames[0]!);
-    if (frame !== null && frame.body !== -1) return frame.body === a.body ? null : { body: frame.body, link: frame.link, frame };
-    const [part, another] = laws[0]?.others.filter(({ body }) => body !== a.body) ?? [];
-    return part === undefined || another !== undefined ? null : { ...part, frame: null };
+    if (frame !== null && frame.body !== -1)
+      return frame.body === a.body ? null : { body: frame.body, link: frame.link, frame };
+    const [part, another] = laws[0]?.others.filter(({ body }) => body !== a.body) ??
+      [];
+    return part === undefined || another !== undefined
+      ? null
+      : { ...part, frame: null };
   }
 
-  function edgesOf(relation: AutoMovieResolvedNumbers<IAutoMovieStagingRelation>): readonly IStrike[] {
+  function edgesOf(
+    relation: AutoMovieResolvedNumbers<IAutoMovieStagingRelation>,
+  ): readonly IStrike[] {
     const [a, b] = [rigidFrame(frames[0]!), rigidFrame(frames[1]!)];
     if (a === null || b === null) return [];
     const { coordinates } = staging.statements[statement]!;
     const { begin, end: last, friction } = relation;
     // The names stand in the order of the fields, and nothing follows those of the end.
-    const behind: number = coordinates.length - (last?.approach?.own?.length ?? 0);
+    const behind: number = coordinates.length -
+      (last?.approach?.own?.length ??
+      0);
     const before: number = behind - (last?.stiff?.length ?? 0);
     const own: number = before - (begin?.approach?.own?.length ?? 0);
-    const base = { statement, a, b: { body: b.body, link: b.link, frame: b }, target: null, isTurned: true, answers: [true, true] as const };
+    const base = {
+      statement,
+      a,
+      b: { body: b.body, link: b.link, frame: b },
+      target: null,
+      isTurned: true,
+      answers: [true, true] as const,
+    };
     const hold: ReturnType<typeof holdOf> = holdOf(staging, statement);
     const holds: IStrike["holds"] = DIRECTIONS.filter((name) => {
       const direction = hold[name];
@@ -127,19 +192,34 @@ export function strikesOf(
     ];
   }
 
-  function answerOf(a: IPart, b: IPart, friction: number | undefined, rebound: number | undefined): Pick<IStrike, "response" | "findings"> {
-    const answer: ReturnType<typeof AutoMoviePhysicsImpact.respond> = AutoMoviePhysicsImpact.respond({
-      a: materialOf(a), b: materialOf(b), ...(friction === undefined ? {} : { friction }), ...(rebound === undefined ? {} : { rebound }),
-    });
+  function answerOf(
+    a: IPart,
+    b: IPart,
+    friction: number | undefined,
+    rebound: number | undefined,
+  ): Pick<IStrike, "response" | "findings"> {
+    const answer: ReturnType<typeof AutoMoviePhysicsImpact.respond> = AutoMoviePhysicsImpact.respond(
+      {
+        a: materialOf(a),
+        b: materialOf(b),
+        ...(friction === undefined ? {} : { friction }),
+        ...(rebound === undefined ? {} : { rebound }),
+      },
+    );
     return { response: answer.value, findings: findingsOf(answer) };
   }
 
   /** The matter of a site, or else that of the first solid of its link. */
-  function materialOf({ body, link, site, frame }: IPart): IAutoMovieRigMaterial | null {
+  function materialOf(
+    { body, link, site, frame }: IPart,
+  ): IAutoMovieRigMaterial | null {
     if (body === -1) return null;
     const { rig: { rig, links } } = staging.bodies[body]!;
     const number: number = site ?? frame?.site ?? -1;
-    const id: string | undefined = rig.sites?.[number]?.material ?? rig.links.find((one) => one.id === links[link]?.id)?.solids[0]?.material;
+    const id: string | undefined = rig.sites?.[number]?.material ??
+      rig.links.find((
+      one,
+    ) => one.id === links[link]?.id)?.solids[0]?.material;
     return rig.materials?.find((one) => one.id === id) ?? null;
   }
 }

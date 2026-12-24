@@ -4,8 +4,6 @@ import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 import type { ILooseRequest } from "./ILooseRequest";
 import { linksBehind } from "./linksBehind";
 
-type IPart = AutoMoviePhysicsLooseSimulation.IPart;
-
 /**
  * Tell which parts move by themselves while some members do.
  *
@@ -23,3 +21,5 @@ export function movesIn(
       return part.loose === null || linksBehind(bodies[body]!.rig, part.loose).has(link);
     });
 }
+
+type IPart = AutoMoviePhysicsLooseSimulation.IPart;

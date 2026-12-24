@@ -1,5 +1,6 @@
 import type {
-  IAutoMovieCompiledModel, IAutoMovieCompiledModelPose,
+  IAutoMovieCompiledModel,
+  IAutoMovieCompiledModelPose,
 } from "@automovie/interface";
 
 import type { ILinePose } from "../model-lines/ILinePose";

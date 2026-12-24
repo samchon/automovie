@@ -33,7 +33,10 @@ export function declareLimbGuard(
     parts: [half("guard", 0), half("guard-back", 180)],
     connections: [
       {
-        parent: { part: null, offset: { y: { operator: "*", left: -0.5, right: height } } },
+        parent: {
+          part: null,
+          offset: { y: { operator: "*", left: -0.5, right: height } },
+        },
         child: { part: "guard" },
       },
       { parent: { part: "guard" }, child: { part: "guard-back" } },

@@ -7,7 +7,12 @@ import type { ReadingPath } from "./ReadingPath";
  * @param what What the name should name, such as "a link".
  * @param known The names that exist.
  */
-export function describeUnknown(segments: ReadingPath, name: string, what: string, known: Iterable<string>): IReadingFault {
+export function describeUnknown(
+  segments: ReadingPath,
+  name: string,
+  what: string,
+  known: Iterable<string>,
+): IReadingFault {
   return {
     kind: "reference",
     segments,

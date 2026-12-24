@@ -9,12 +9,6 @@ import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { sum as add } from "../authored-measures/sum";
 
-type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Half the free length of the handle, as a share of its span. */
-const FREE = 0.3;
-
 /**
  * A padded carry handle sewn to the `+X` side of a round body at half its
  * height, and the grip on its free length.
@@ -75,3 +69,9 @@ export function carryHandle(color: string): {
     },
   };
 }
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Half the free length of the handle, as a share of its span. */
+const FREE = 0.3;

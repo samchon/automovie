@@ -41,7 +41,9 @@ export function readRig(
       expected: `A declaration of the type ${key.target}`,
       reason: `No ${key.target} "${key.id}" is declared here.`,
       fix: "Name a declaration of this module, or declare this one.",
-      feasible: { kind: "alternatives", values: context.index(key.target, key.scope).map((member) => member.id) },
+      feasible: { kind: "alternatives", values: context.index(key.target, key.scope).map((
+        member,
+      ) => member.id) },
     }));
   const made: IAutoMovieStagingResult<IMadeRig, IMadeRig | null> = make();
   if (made.value === null) return made;
@@ -53,7 +55,8 @@ export function readRig(
   );
 
   function make(): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
-    if (isKeyOf(key, "rig")) return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
+    if (isKeyOf(key, "rig"))
+      return { success: true, value: readDeclaredRig(context.member("rig", key.id, key.scope)!) };
     if (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model") && !isKeyOf(key, "environment") &&
         !isKeyOf(key, "human") && !isKeyOf(key, "skin") && !isKeyOf(key, "dressing"))
       return refuse(rigFinding({
@@ -78,19 +81,29 @@ export function readRig(
         reason: `A ${key.target} is read through the queries of its own family, and this request has none.`,
         fix: "Ask within a session.",
       }));
-    if (isKeyOf(key, "human") || isKeyOf(key, "skin")) return readFigure(request, key);
+    if (isKeyOf(key, "human") || isKeyOf(key, "skin"))
+      return readFigure(request, key);
     if (isKeyOf(key, "environment")) return readEnvironment(request, key);
     if (isKeyOf(key, "dressing")) {
       const layers = request.model.product(key, { type: "layers" });
       const errors: readonly IRigFinding[] = queryErrors([layers]);
       if (layers.value === null) return { success: false, value: null, errors };
       const rig = dressingRig(key.id, layers.value);
-      return rigAnswer(rig.value, [...errors, ...errorsOf(rig)], rig.warnings ?? []);
+      return rigAnswer(
+        rig.value,
+        [...errors, ...errorsOf(rig)],
+        rig.warnings ?? [],
+      );
     }
     const source = readModelSource(request, key);
-    if (source.value === null) return { success: false, value: null, errors: errorsOf(source) };
+    if (source.value === null)
+      return { success: false, value: null, errors: errorsOf(source) };
     const rig = modelRig(source.value);
-    return rigAnswer(rig.value, [...errorsOf(source), ...errorsOf(rig)], rig.warnings ?? []);
+    return rigAnswer(
+      rig.value,
+      [...errorsOf(source), ...errorsOf(rig)],
+      rig.warnings ?? [],
+    );
   }
 }
 
@@ -101,8 +114,11 @@ function readFigure(
 ): IAutoMovieStagingResult<IMadeRig, IMadeRig | null> {
   const rig = request.model.product(key, { type: "rig" });
   const errors: readonly IRigFinding[] = queryErrors([rig]);
-  const warnings: readonly IRigFinding[] = (rig.warnings ?? []).map(relativeFinding);
-  if (rig.value === null) return { success: false, value: null, errors, warnings };
+  const warnings: readonly IRigFinding[] = (rig.warnings ?? []).map(
+    relativeFinding,
+  );
+  if (rig.value === null)
+    return { success: false, value: null, errors, warnings };
   return rigAnswer({ ...rig.value, id: key.id }, errors, warnings);
 }
 
@@ -114,7 +130,11 @@ function readEnvironment(
   const world = request.environment.collisionWorld(key);
   const anchors = request.environment.anchors(key);
   return rigAnswer(
-    environmentRig(key.id, world.value ?? { key: "", anchored: [], movable: [] }, anchors.value ?? []),
+    environmentRig(
+      key.id,
+      world.value ?? { key: "", anchored: [], movable: [] },
+      anchors.value ?? [],
+    ),
     queryErrors([world, anchors]),
     [],
   );

@@ -25,21 +25,33 @@ export function findSteep(
     /** Level speed squared less its least share of the whole, over the share of the piece. */
     const excess: number[] = [0, 0, 0, 0, 0];
     for (let c: number = 0; c < 3; ++c) {
-      const [, a, b, d]: Float64Array = way.coefficients.subarray(4 * (3 * piece + c), 4 * (3 * piece + c) + 4);
-      const speed: readonly number[] = [a!, 2 * b! * length, 3 * d! * length * length];
+      const [, a, b, d]: Float64Array = way.coefficients.subarray(
+        4 * (3 * piece + c),
+        4 * (3 * piece + c) + 4,
+      );
+      const speed: readonly number[] = [
+        a!,
+        2 * b! * length,
+        3 * d! * length * length,
+      ];
       const factor: number = c === 1 ? -least * least : 1 - least * least;
-      speed.forEach((one, i) => speed.forEach((other, j) => (excess[i + j]! += factor * one * other)));
+      speed.forEach((one, i) =>
+        speed.forEach((other, j) => (excess[i + j]! += factor * one * other)),
+      );
     }
     const cuts: readonly number[] = [0, ...rootsBetween(excess, 0, 1), 1];
     for (let cut: number = 1; cut < cuts.length; ++cut) {
       const middle: number = (cuts[cut - 1]! + cuts[cut]!) / 2;
-      if (excess.reduceRight((sum, one) => sum * middle + one, 0) >= 0) continue;
+      if (excess.reduceRight((sum, one) => sum * middle + one, 0) >= 0)
+        continue;
       const [from, to]: readonly [number, number] = [
         cuts[cut - 1] === 0 ? begin : begin + cuts[cut - 1]! * length,
         cuts[cut] === 1 ? way.times[piece + 1]! : begin + cuts[cut]! * length,
       ];
       const before: readonly [number, number] | undefined = stretches.at(-1);
-      if (before && before[1] === from) stretches[stretches.length - 1] = [before[0], to];
+      if (before && before[1] === from)
+        stretches[stretches.length -
+        1] = [before[0], to];
       else stretches.push([from, to]);
     }
   }

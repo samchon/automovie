@@ -1,10 +1,3 @@
-import { powBinary64 } from "../binary64/binary64Operations";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram";
-import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
-import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
-import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
-import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
 import type {
   IAutoMovieFitSubdivisionDomain,
   IAutoMovieQuadraticRow,
@@ -12,10 +5,16 @@ import type {
   IAutoMovieSubdivisionStencil,
 } from "@automovie/interface";
 
-import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
-
-import { subdivisionBendingRows } from "./subdivisionBendingRows";
 import type { IAutoMovieSolveQuadraticProgram } from "../../math/algebra/IAutoMovieSolveQuadraticProgram";
+import { powBinary64 } from "../binary64/binary64Operations";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { prepareEqualityQuadraticProgram } from "../quadratic-program/quadraticProgram";
+import { stencilSubdivisionLimit } from "../subdivision-limit/stencilSubdivisionLimit";
+import { admitSubdivisionCage } from "../subdivision-refinement/admitSubdivisionCage";
+import { refineSubdivisionLevel } from "../subdivision-refinement/refineSubdivisionLevel";
+import type { IFitSubdivisionDomainEquality } from "./IFitSubdivisionDomainEquality";
+import { refineSubdivisionStencils } from "./refineSubdivisionStencils";
+import { subdivisionBendingRows } from "./subdivisionBendingRows";
 
 export function fitSubdivisionDomain(
   props: IAutoMovieFitSubdivisionDomain.IProps,

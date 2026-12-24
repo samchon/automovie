@@ -32,7 +32,9 @@ export namespace AutoMovieRenderSkinWorkers {
    * names a stored key is the one that solved it.
    */
   export function browse(): IAutoMovieRenderSkinWorkers {
-    const program: Promise<string> = request(ROUTE).then((answer): Promise<string> => answer.text());
+    const program: Promise<string> = request(ROUTE).then(
+      (answer): Promise<string> => answer.text(),
+    );
     // Whoever needs the program meets the failure.
     program.catch((): void => undefined);
     let url: Promise<string> | undefined;
@@ -62,20 +64,29 @@ export namespace AutoMovieRenderSkinWorkers {
       },
       store: {
         program,
-        read: async (address: string): Promise<Uint8Array<ArrayBuffer> | null> => {
+        read: async (
+          address: string,
+        ): Promise<Uint8Array<ArrayBuffer> | null> => {
           const answer: Response = await request(STORE + address);
           return answer.status === 204 ? null : new Uint8Array(await answer.arrayBuffer());
         },
-        write: async (address: string, bytes: Uint8Array<ArrayBuffer>): Promise<void> => {
+        write: async (
+          address: string,
+          bytes: Uint8Array<ArrayBuffer>,
+        ): Promise<void> => {
           await request(STORE + address, { method: "PUT", body: bytes });
         },
       },
     });
   }
 
-  async function request(url: string, init: RequestInit = {}): Promise<Response> {
+  async function request(
+    url: string,
+    init: RequestInit = {},
+  ): Promise<Response> {
     const answer: Response = await fetch(url, { cache: "no-store", ...init });
-    if (!answer.ok) throw new Error(`${url} answers with HTTP ${answer.status}.`);
+    if (!answer.ok)
+      throw new Error(`${url} answers with HTTP ${answer.status}.`);
     return answer;
   }
 

@@ -1,11 +1,11 @@
 import { AutoMovieGeometryExpressionChannelsOperations as Channels } from "@automovie/geometry";
 import type {
   AutoMovieFacialControlChannel as Channel,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieHumanVisemeWeights,
   IAutoMovieMotionInterval,
   IAutoMovieMotionSample,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { ISpokenLine } from "../human-speech/ISpokenLine";
@@ -21,7 +21,12 @@ import { prepareFaceWriter } from "./prepareFaceWriter";
 import { prepareTension } from "./prepareTension";
 
 /** The order the tiers are laid over each other. Speech lies beneath the last. */
-const TIERS: readonly IFaceWriter["tier"][] = ["base", "beat", "micro", "override"];
+const TIERS: readonly IFaceWriter["tier"][] = [
+  "base",
+  "beat",
+  "micro",
+  "override",
+];
 
 /** The channels that raise the brows, each with what draws the same brow down. */
 const BROWS: readonly { readonly raised: Channel; readonly lowered: readonly Channel[] }[] = [
@@ -29,12 +34,6 @@ const BROWS: readonly { readonly raised: Channel; readonly lowered: readonly Cha
   { raised: "browOuterUpLeft", lowered: ["browDownLeft"] },
   { raised: "browOuterUpRight", lowered: ["browDownRight"] },
 ];
-
-/** Whether speech moves what a channel moves: the lips, the jaw or the tongue. */
-function voiced(channel: Channel): boolean {
-  const { region } = Channels.FACIAL_CHANNEL_LAYOUT[channel];
-  return region === "jaw" || region === "tongue" || (region === "lowerFace" && !channel.startsWith("neck"));
-}
 
 /**
  * Prepare one performer's face: a reader of the weight of every channel its
@@ -63,33 +62,54 @@ export function prepareFace(
   const { performer, mix } = source;
   const writers: IFaceWriter[] = [];
   for (const expression of source.expressions) {
-    const writer: ReturnType<typeof prepareFaceWriter> = prepareFaceWriter(expression, interval);
+    const writer: ReturnType<typeof prepareFaceWriter> = prepareFaceWriter(
+      expression,
+      interval,
+    );
     if (!writer.success) return writer;
     if (writer.value) writers.push(writer.value);
   }
-  writers.sort((a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || a.start - b.start);
+  writers.sort(
+    (a, b) => TIERS.indexOf(a.tier) - TIERS.indexOf(b.tier) || a.start - b.start,
+  );
   for (const [i, a] of writers.entries()) {
     for (const b of writers.slice(i + 1)) {
-      const shared: Channel | undefined = a.channels.find((channel) => b.channels.includes(channel));
+      const shared: Channel | undefined = a.channels.find((channel) =>
+        b.channels.includes(channel),
+      );
       if (shared === undefined) continue;
       if (a.tier === b.tier && a.start < b.stop && b.start < a.stop)
         return motionFailure("motion.face", "conflict", shared, "one expression per channel at one priority",
           `Actions ${a.action} and ${b.action} of ${performer} both write "${shared}" over the same seconds.`, b.path);
-      if (!mix && b.tier === "micro" && a.tier !== "micro" && a.start < b.end && b.start < a.end)
+      if (
+        !mix &&
+        b.tier === "micro" &&
+        a.tier !== "micro" &&
+        a.start < b.end &&
+        b.start < a.end
+      )
         return motionFailure("motion.face", "parameter", shared, "a facial mix policy on the performer",
           `The trace of ${b.action} meets the expression of ${a.action} on "${shared}" of ${performer}.`,
           ["performers", performer, "face"]);
     }
     if (mix || a.tier === "override") continue;
     const channel: Channel | undefined = a.channels.find(voiced);
-    const line: ISpokenLine | undefined = channel && source.speech.find(({ start, end }) => a.start < end && start < a.end);
+    const line: ISpokenLine | undefined = channel &&
+      source.speech.find((
+      { start, end },
+    ) => a.start < end && start < a.end);
     if (line) return motionFailure("motion.face", "parameter", channel!, "a facial mix policy on the performer",
       `The line "${line.speech.line}" meets the expression of ${a.action} on "${channel}" of ${performer}.`,
       ["performers", performer, "face"]);
   }
 
-  const accented: ((second: number) => number) | null = prepareAccentedBrows(source, interval);
-  const tense: ((second: number) => number) | null = prepareTension(source.tensions);
+  const accented: ((second: number) => number) | null = prepareAccentedBrows(
+    source,
+    interval,
+  );
+  const tense: ((second: number) => number) | null = prepareTension(
+    source.tensions,
+  );
   const named: ReadonlySet<Channel> = new Set([
     ...(tense ? prepareTension.CHANNELS : []),
     ...writers.flatMap((writer) => writer.channels),
@@ -99,38 +119,76 @@ export function prepareFace(
   const channels: readonly Channel[] = (Object.keys(Channels.FACIAL_CHANNEL_LAYOUT) as Channel[])
     .filter((channel) => named.has(channel));
   const slots: readonly (readonly number[])[] =
-    writers.map((writer) => writer.channels.map((channel) => channels.indexOf(channel)));
-  const over: number = writers.filter((writer) => writer.tier !== "override").length;
+    writers.map((writer) =>
+      writer.channels.map((channel) => channels.indexOf(channel)),
+    );
+  const over: number = writers.filter(
+    (writer) => writer.tier !== "override",
+  ).length;
   const spoken: readonly {
     readonly slot: number;
     /** The visemes that let this channel hold no lip apart. */
     readonly closers: readonly ("PP" | "FF")[];
-  }[] = channels.flatMap((channel, slot) => voiced(channel) ? [{ slot,
-    closers: channel === "jawOpen" || channel.startsWith("mouthLowerDown") ? ["PP", "FF"]
-      : channel.startsWith("mouthUpperUp") ? ["PP"] : [] }] : []);
-  const brows: readonly { readonly slot: number; readonly held: readonly number[] }[] = BROWS.map(({ raised, lowered }) =>
-    ({ slot: channels.indexOf(raised), held: lowered.map((channel) => channels.indexOf(channel)).filter((at) => at >= 0) }));
+  }[] = channels.flatMap((channel, slot) =>
+    voiced(channel)
+      ? [
+          {
+            slot,
+            closers: channel === "jawOpen" || channel.startsWith("mouthLowerDown")
+              ? ["PP", "FF"]
+              : channel.startsWith("mouthUpperUp")
+                ? ["PP"]
+                : [],
+          },
+        ]
+      : [],
+  );
+  const brows: readonly { readonly slot: number; readonly held: readonly number[] }[] = BROWS.map((
+    { raised, lowered },
+  ) =>
+    ({ slot: channels.indexOf(raised), held: lowered.map((channel) => channels.indexOf(channel)).filter((
+      at,
+    ) => at >= 0) }));
   const { speechMouthAuthority: authority, emotionCarryThrough: carried } =
     mix ?? { speechMouthAuthority: 1, emotionCarryThrough: 0 };
 
-  function join(tier: IFaceWriter["tier"], beneath: number, presence: number, weight: number): number {
-    if (tier === "micro" && mix?.blendMode === "additive") return 1 - (1 - beneath) * (1 - weight);
-    if (tier === "micro" && mix?.blendMode === "max") return Math.max(beneath, weight);
+  function join(
+    tier: IFaceWriter["tier"],
+    beneath: number,
+    presence: number,
+    weight: number,
+  ): number {
+    if (tier === "micro" && mix?.blendMode === "additive")
+      return 1 -
+      (1 -
+      beneath) * (1 -
+      weight);
+    if (tier === "micro" && mix?.blendMode === "max")
+      return Math.max(beneath, weight);
     return beneath * (1 - presence) + weight;
   }
-  function lay(from: number, to: number, weights: number[], second: number): number {
+  function lay(
+    from: number,
+    to: number,
+    weights: number[],
+    second: number,
+  ): number {
     let mouth: number = 0;
     for (let w: number = from; w < to; ++w) {
       const writer: IFaceWriter = writers[w]!;
       const sample: IFaceWriter.ISample | null = writer.at(second);
       if (!sample) continue;
       for (const [i, slot] of slots[w]!.entries())
-        weights[slot] = Math.min(1, join(writer.tier, weights[slot]!, sample.presence, sample.weights[i]!));
-      if (writer.channels.some(voiced)) mouth = Math.max(mouth, sample.presence);
+        weights[slot] =
+          Math.min(1, join(writer.tier, weights[slot]!, sample.presence, sample.weights[i]!));
+      if (writer.channels.some(voiced))
+        mouth = Math.max(mouth, sample.presence);
     }
     return mouth;
   }
-  const resting: readonly number[] = tense ? prepareTension.CHANNELS.map((channel) => channels.indexOf(channel)) : [];
+  const resting: readonly number[] = tense
+    ? prepareTension.CHANNELS.map((channel) => channels.indexOf(channel))
+    : [];
   /** The face beneath every expression. */
   function rest(second: number): number[] {
     const weights: number[] = channels.map((): number => 0);
@@ -141,13 +199,19 @@ export function prepareFace(
     (["Left", "Right"] as const).map((side) =>
       ({ closed: channels.indexOf(`eyeBlink${side}`), wide: channels.indexOf(`eyeWide${side}`) }));
   // The more closed lid decides: a person who winks does not blink the other eye.
-  const blink: ReturnType<typeof prepareBlinks> = prepareBlinks(source, shifts, (second) => {
-    const weights: number[] = rest(second);
-    lay(0, writers.length, weights, second);
-    return Math.max(...lids.map(({ closed }) => weights[closed]!));
-  });
+  const blink: ReturnType<typeof prepareBlinks> = prepareBlinks(
+    source,
+    shifts,
+    (second) => {
+      const weights: number[] = rest(second);
+      lay(0, writers.length, weights, second);
+      return Math.max(...lids.map(({ closed }) => weights[closed]!));
+    },
+  );
   if (!blink.success) return blink;
-  const voice: ((second: number) => IVoice) | null = source.speech.length ? prepareVoice(source.speech) : null;
+  const voice: ((second: number) => IVoice) | null = source.speech.length
+    ? prepareVoice(source.speech)
+    : null;
 
   function read(second: number): Omit<IAutoMovieMotionSample, "pose"> {
     const weights: number[] = rest(second);
@@ -155,11 +219,23 @@ export function prepareFace(
     // An accent raises the brows as far as the expression beneath leaves them free to.
     if (accented) for (const { slot, held } of brows)
       weights[slot] = weights[slot]! +
-        accented(second) * (1 - weights[slot]!) * (1 - Math.max(0, ...held.map((at) => weights[at]!)));
-    const { visemes, share, effort }: IVoice = voice?.(second) ?? { visemes: new Map(), share: 0, effort: 1 };
+        accented(second) * (1 -
+          weights[slot]!) * (1 -
+          Math.max(0, ...held.map((
+          at,
+        ) => weights[at]!)));
+    const { visemes, share, effort }: IVoice = voice?.(second) ??
+      { visemes: new Map(), share: 0, effort: 1 };
     for (const { slot, closers } of spoken) {
-      const closed: number = closers.reduce((sum, viseme) => sum + (visemes.get(viseme) ?? 0), 0);
-      weights[slot] = weights[slot]! * (1 - share * authority * (1 - carried)) * (1 - closed * authority);
+      const closed: number = closers.reduce(
+        (sum, viseme) => sum + (visemes.get(viseme) ?? 0),
+        0,
+      );
+      weights[slot] =
+        weights[slot]! * (1 -
+        share * authority * (1 -
+        carried)) * (1 -
+        closed * authority);
     }
     // An expression that takes the mouth from every other tier takes it from speech.
     const taken: number = lay(over, writers.length, weights, second);
@@ -181,10 +257,22 @@ export function prepareFace(
       expression: {
         preset: "neutral",
         intensity: 0,
-        blendshapes: channels.map((channel, i) => ({ channel, weight: weights[i]! })),
+        blendshapes: channels.map((channel, i) => ({
+          channel,
+          weight: weights[i]!,
+        })),
       },
       ...(voice && { visemes: { ...mouth, sil: Math.max(0, silence) }, voiceEffort: effort }),
     };
   }
   return { success: true, value: read };
+}
+
+/** Whether speech moves what a channel moves: the lips, the jaw or the tongue. */
+function voiced(channel: Channel): boolean {
+  const { region } = Channels.FACIAL_CHANNEL_LAYOUT[channel];
+  return region === "jaw" ||
+    region === "tongue" ||
+    (region === "lowerFace" &&
+    !channel.startsWith("neck"));
 }

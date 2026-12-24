@@ -1,4 +1,3 @@
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointAxes,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import { ANGLE_PAST_RANGE } from "../joint-rom/ANGLE_PAST_RANGE";
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { ISwingTwistAngles } from "./ISwingTwistAngles";
@@ -35,15 +35,26 @@ export function prepareAdmitArticulatedRotation(
   bone: string,
   limit: IAutoMovieJointLimitRotation,
   axes: IAutoMovieJointAxes,
-): (angles: ArticulatedRotation, turn: IAutoMovieQuaternion, tell?: TellPose) => void {
+): (
+  angles: ArticulatedRotation,
+  turn: IAutoMovieQuaternion,
+  tell?: TellPose,
+) => void {
   if (limit.type === "free") return (): void => {};
   if (limit.type === "clinical") {
     const c: IAutoMovieJointLimitClinical["constraint"] = limit.constraint;
-    return (angles: ArticulatedRotation, _turn: IAutoMovieQuaternion, tell?: TellPose): void => {
+    return (
+      angles: ArticulatedRotation,
+      _turn: IAutoMovieQuaternion,
+      tell?: TellPose,
+    ): void => {
       for (const axis of ["flexion", "abduction", "twist"] as const) {
         const value: number = angles[axis] ?? 0;
         const allowed: IAutoMovieAngleRange = c[axis] ?? IMMOBILE;
-        if (value < allowed.min - ANGLE_PAST_RANGE || value > allowed.max + ANGLE_PAST_RANGE)
+        if (
+          value < allowed.min - ANGLE_PAST_RANGE ||
+          value > allowed.max + ANGLE_PAST_RANGE
+        )
           refuse(bone, axis, value, allowed.min, allowed.max, tell);
       }
       if (c.swingDeg !== undefined && c.swingDeg !== null) {
@@ -62,7 +73,11 @@ export function prepareAdmitArticulatedRotation(
     limit.type === "cone" ? limit.swing : (limit.limit.reach ?? 180);
   const interval: IAutoMovieAngleRange =
     limit.type === "cone" ? limit.twist : limit.limit.twist;
-  return (_angles: ArticulatedRotation, turn: IAutoMovieQuaternion, tell?: TellPose): void => {
+  return (
+    _angles: ArticulatedRotation,
+    turn: IAutoMovieQuaternion,
+    tell?: TellPose,
+  ): void => {
     const { swing, twist }: ISwingTwistAngles = read(turn);
     if (swing > reach + ANGLE_PAST_RANGE)
       refuse(bone, "swing", swing, 0, reach, tell);

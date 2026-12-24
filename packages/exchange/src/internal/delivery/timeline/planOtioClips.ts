@@ -5,9 +5,9 @@ import type {
   IAutoMovieTransition,
 } from "@automovie/interface";
 
+import { roundoff } from "../../roundoff";
 import type { IOtioClip } from "./IOtioClip";
 import { frameAt } from "./frameAt";
-import { roundoff } from "../../roundoff";
 
 /**
  * Lay the settled rows of a cut on whole frames and report every loss of doing so.

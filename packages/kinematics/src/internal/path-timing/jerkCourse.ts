@@ -22,6 +22,10 @@ export function jerkCourse(
   return {
     seconds: first.seconds + even + last.seconds,
     way,
-    segments: [...first.segments, { seconds: even, acceleration: 0, jerk: 0 }, ...last.segments],
+    segments: [
+      ...first.segments,
+      { seconds: even, acceleration: 0, jerk: 0 },
+      ...last.segments,
+    ],
   };
 }

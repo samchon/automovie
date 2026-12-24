@@ -15,8 +15,6 @@ import { VIOLIN_BUILD } from "./VIOLIN_BUILD";
 import { buildBowed } from "./buildBowed";
 import { declareStrings } from "./declareStrings";
 
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
-
 /**
  * A violin lying on its back, its belly up: the hollow body from its tail at
  * `-X` to the neck's root at the origin, the neck to the nut, and the pegbox
@@ -127,3 +125,5 @@ export function declareViolin(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeInstrument.Dimension;

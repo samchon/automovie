@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STICK_BUILD_BANDS } from "../../../internal/sport-implements/STICK_BUILD_BANDS";
 import { STICK_BUILD_UNITS } from "../../../internal/sport-implements/STICK_BUILD_UNITS";
 import { STICK_REFERENCE } from "../../../internal/sport-implements/STICK_REFERENCE";
@@ -12,7 +13,6 @@ import { AutoMovieArchetypeCricketBat } from "./AutoMovieArchetypeCricketBat";
 import { AutoMovieArchetypeFieldHockeyStick } from "./AutoMovieArchetypeFieldHockeyStick";
 import { AutoMovieArchetypeIceHockeyStick } from "./AutoMovieArchetypeIceHockeyStick";
 import { AutoMovieArchetypeLacrosseCrosse } from "./AutoMovieArchetypeLacrosseCrosse";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the stick archetype from its recipe. */
 export namespace AutoMovieArchetypeStick {

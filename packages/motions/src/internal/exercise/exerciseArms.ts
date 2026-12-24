@@ -38,7 +38,8 @@ export function exerciseArms(
     const shape: Arm["shape"] = place.surface === "palm" ? "flat" : "fist";
     const effort: Goal = { ...goal(arm, place), start: reached, ...(leave === reached ? {} : { end: leave }) };
     const rest = rests?.[arm];
-    if (rest === undefined) return [{ side: arm, shape, start, stages: [effort], back }];
+    if (rest === undefined)
+      return [{ side: arm, shape, start, stages: [effort], back }];
     const from = goal(arm, rest);
     return [{
       side: arm, shape, start: "start",
@@ -53,9 +54,11 @@ export function exerciseArms(
   });
   const [first, second] = list;
   if (first === undefined) return [];
-  return [second === undefined
-    ? AutoMovieMotionHumanReach.arm(first)
-    : AutoMovieMotionHumanReach.both({ left: first, right: second })];
+  return [
+    second === undefined
+      ? AutoMovieMotionHumanReach.arm(first)
+      : AutoMovieMotionHumanReach.both({ left: first, right: second }),
+  ];
 }
 
 /** Companion types of {@link exerciseArms}. */

@@ -1,14 +1,14 @@
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
   IAutoMovieFootfallPattern,
   IAutoMovieMeasurePhysicalJointLimits,
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalProfile,
-  IAutoMovieCompilerInspection,
-  IAutoMoviePhysicalSupportWrench,
   IAutoMoviePhysicalSimulationInput,
   IAutoMoviePhysicalSupportPatch,
+  IAutoMoviePhysicalSupportWrench,
   IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -65,7 +65,9 @@ export namespace tracePhysicalSupportOnset {
       body.balance!.reactionDelay = reactionSeconds;
 
     const started: number = performance.now();
-    const solved: ReturnType<typeof inspection.simulation> = inspection.simulation(prefix);
+    const solved: ReturnType<typeof inspection.simulation> = inspection.simulation(
+      prefix,
+    );
     if (!solved.success) {
       console.error(JSON.stringify(solved.errors));
       process.exitCode = 1;
@@ -220,7 +222,10 @@ function observeFrame(
   });
   if (!assessment.success) throw new Error(JSON.stringify(assessment.errors));
   const receiptAssessment = assessment.value;
-  const anchorError: number = Math.max(0, ...readJointGaps(profile, poses).map(({ gap }): number => gap));
+  const anchorError: number = Math.max(
+    0,
+    ...readJointGaps(profile, poses).map(({ gap }): number => gap),
+  );
   let romViolation: number = 0;
   const limitViolations = profile.joints.flatMap(
     (joint: IAutoMoviePhysicalProfile["joints"][number]) => {
@@ -281,7 +286,9 @@ function observeFrame(
  * Group stored solver receipts by their completed output step without reading
  * future samples.
  */
-function indexContacts(result: IAutoMovieCompilerInspection.ISimulation): Contact[][] {
+function indexContacts(
+  result: IAutoMovieCompilerInspection.ISimulation,
+): Contact[][] {
   const contacts: Contact[][] = Array.from(
     { length: result.steps.length },
     (): Contact[] => [],

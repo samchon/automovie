@@ -1,4 +1,3 @@
-import type { IRecordedDisturbance } from "./IRecordedDisturbance";
 import type { PhysicalBalanceTypes } from "../../physics/dynamics/PhysicalBalanceTypes";
 import type { PhysicalDisturbanceFollow } from "../../physics/dynamics/PhysicalDisturbanceFollow";
 import type { PhysicalDisturbanceResponse } from "../../physics/dynamics/PhysicalDisturbanceResponse";
@@ -10,6 +9,7 @@ import { pushPhysicalDisturbanceBranches } from "../physical-disturbance/pushPhy
 import { testPhysicalDisturbanceResponse } from "../physical-disturbance/testPhysicalDisturbanceResponse";
 import { touchdownPhysicalDisturbanceBranches } from "../physical-disturbance/touchdownPhysicalDisturbanceBranches";
 import { triggerPhysicalDisturbanceBranches } from "../physical-disturbance/triggerPhysicalDisturbanceBranches";
+import type { IRecordedDisturbance } from "./IRecordedDisturbance";
 
 export function preparePhysicalBalanceDisturbanceSpan(
   input: PhysicalBalanceTypes.IPrepareDisturbanceSpanInput,
@@ -87,8 +87,9 @@ export function preparePhysicalBalanceDisturbanceSpan(
   let scope: PhysicalDisturbanceResponse.IResponse =
     testPhysicalDisturbanceResponse(createPhysicalDisturbanceResponse(input));
   const { omega, t0, tolerance, across } = scope;
-  for (let guard: number = 0; ; ++guard) {
-    if (guard >= 256) throw new Error("The disturbance exceeded the 256-branch planning budget.");
+  for (let guard: number = 0;; ++guard) {
+    if (guard >= 256)
+      throw new Error("The disturbance exceeded the 256-branch planning budget.");
     const push: number = scope.pushes[0]?.seconds ?? Number.POSITIVE_INFINITY;
     const event: number =
       scope.mode === "single"
@@ -174,12 +175,29 @@ export function preparePhysicalBalanceDisturbanceSpan(
       ? [...scope.branches, { kind: "end", time: settled }]
       : scope.branches;
   return {
-    input, branches, end: settled, ...(footstep && { footstep }), contacts,
-    pieces: pieces.map(({ start, end, phase, saturated, form, errors, c0 }) => ({
-      start, end: end === Infinity ? Number.MAX_VALUE : end, phase, saturated, form, errors, c0,
-    })),
+    input,
+    branches,
+    end: settled,
+    ...(footstep && { footstep }),
+    contacts,
+    pieces: pieces.map(
+      ({ start, end, phase, saturated, form, errors, c0 }) => ({
+        start,
+        end: end === Infinity ? Number.MAX_VALUE : end,
+        phase,
+        saturated,
+        form,
+        errors,
+        c0,
+      }),
+    ),
     swings: swings.map(({ limb, start, end, from, to }) => ({
-      limb, bone: input.feet[limb]!.bone, start, end, from, to,
+      limb,
+      bone: input.feet[limb]!.bone,
+      start,
+      end,
+      from,
+      to,
     })),
   };
 }

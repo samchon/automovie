@@ -6,23 +6,6 @@ import { readGarmentPair } from "../garment-barrier/readGarmentPair";
 import { prepareIndexedClothSweptTree } from "../soft-body-contact/prepareIndexedClothSweptTree";
 import { GARMENT_ACTIVATION } from "./GARMENT_ACTIVATION";
 
-/** Metres that a crossing edge and face move apart in one round, twice the source's contact thickness of 6 mm. */
-const TRAVEL: number = 0.012;
-/** Least share of a face's corner at a crossing, as the source leaves out a hit on its border. */
-const BORDER: number = 1e-2;
-/** How much a crossing counts in a vertex's mean, and features that come too close, the source's `stiff_ef`, `stiff_vf` and `stiff_ee`. */
-const CROSSING: number = 1;
-const CORNER: number = 0.5;
-const SIDE: number = 0.1;
-/** Most rounds over the cloth. */
-const ROUNDS: number = 200;
-
-interface IEdge {
-  readonly ends: readonly [number, number];
-  /** The third corner of each face on the edge. */
-  readonly wings: number[];
-}
-
 /**
  * Take a cloth out of itself before it is solved.
  *
@@ -72,16 +55,33 @@ export function untangleGarmentStart(props: {
     }
   }
   const contacts = prepareGarmentContacts({
-    count, held: new Set(), indices: faces, rest, obstacles, thickness, activation: GARMENT_ACTIVATION,
+    count,
+    held: new Set(),
+    indices: faces,
+    rest,
+    obstacles,
+    thickness,
+    activation: GARMENT_ACTIVATION,
   });
   const refit = prepareIndexedClothSweptTree(triangles, 0)();
-  const moment = { position: points, predicted: points, inverseMass: new Float64Array(0) };
+  const moment = {
+    position: points,
+    predicted: points,
+    inverseMass: new Float64Array(0),
+  };
   const moves: Float64Array = new Float64Array(points.length);
   const shares: Float64Array = new Float64Array(count);
   /** Where the last round read the particles. A pair of which none has moved since crosses as it did. */
   const seen: Float64Array = new Float64Array(points.length).fill(NaN);
-  const move = (i: number, share: number, by: number, way: ArrayLike<number>): void => {
-    for (let k: number = 0; k < 3; ++k) moves[3 * i + k]! += share * by * way[k]!;
+  const move = (
+    i: number,
+    share: number,
+    by: number,
+    way: ArrayLike<number>,
+  ): void => {
+    for (let k: number = 0; k < 3; ++k)
+      moves[3 * i +
+      k]! += share * by * way[k]!;
     shares[i]! += share;
   };
 
@@ -95,7 +95,10 @@ export function untangleGarmentStart(props: {
     for (const [i, share] of shares.entries()) {
       if (!share) continue;
       moved.add(i);
-      for (let k: number = 0; k < 3; ++k) points[3 * i + k]! += moves[3 * i + k]! / share;
+      for (let k: number = 0; k < 3; ++k)
+        points[3 * i +
+        k]! += moves[3 * i +
+        k]! / share;
     }
     clear(moved);
   }
@@ -105,7 +108,8 @@ export function untangleGarmentStart(props: {
     let found: boolean = false;
     const near = refit(moment);
     const fresh: boolean[] = Array.from({ length: count }, (_, i) =>
-      [0, 1, 2].some((k) => points[3 * i + k] !== seen[3 * i + k]));
+      [0, 1, 2].some((k) => points[3 * i + k] !== seen[3 * i + k]),
+    );
     seen.set(points);
     for (const edge of edges.values())
       if (fresh[edge.ends[0]] || fresh[edge.ends[1]])
@@ -124,7 +128,10 @@ export function untangleGarmentStart(props: {
       }
     return found;
 
-    function part({ ends: [a, b], wings }: IEdge, face: readonly number[]): void {
+    function part(
+      { ends: [a, b], wings }: IEdge,
+      face: readonly number[],
+    ): void {
       if (face.includes(a) || face.includes(b)) return;
       const [p, q] = [read(a), read(b)];
       const [x, y, z] = face.map(read) as [number[], number[], number[]];
@@ -141,20 +148,27 @@ export function untangleGarmentStart(props: {
       const way: number[] = [0, 0, 0];
       for (const wing of wings) {
         const off: number[] = minus(read(wing), hit);
-        const own: number[] | null = unit(cross(minus(q, p), minus(read(wing), p)));
+        const own: number[] | null = unit(
+          cross(minus(q, p), minus(read(wing), p)),
+        );
         let line: number[] | null = own && unit(cross(normal, own));
         if (!line) continue;
         // The crossing runs from the edge into the face that hangs on it.
-        if (dot(cross(along, line), cross(along, off)) < 0) line = line.map((v) => -v);
+        if (dot(cross(along, line), cross(along, off)) < 0)
+          line = line.map((
+          v,
+        ) => -v);
         const turn: number = 2 * dot(along, line) / slope;
-        for (let k: number = 0; k < 3; ++k) way[k]! += line[k]! - turn * normal[k]!;
+        for (let k: number = 0; k < 3; ++k)
+          way[k]! += line[k]! - turn * normal[k]!;
       }
       const out: number[] | null = unit(way);
       if (!out) return;
       found = true;
       const all: number[] = [1 - t, t, ...weights.map((w) => -w)];
       const square: number = all.reduce((sum, w) => sum + w * w, 0);
-      for (const [k, i] of [a, b, ...face].entries()) move(i, CROSSING, all[k]! * TRAVEL / square, out);
+      for (const [k, i] of [a, b, ...face].entries())
+        move(i, CROSSING, all[k]! * TRAVEL / square, out);
     }
   }
   /** Move the features of a pair apart that come closer than the cloth is thick. */
@@ -165,7 +179,13 @@ export function untangleGarmentStart(props: {
     let found: boolean = false;
     for (const { vertices, edges, type, offset } of contacts.collect()) {
       readGarmentPair(edges, vertices, contacts.positions, y);
-      const squared: number = differentiateGarmentPair(edges, type, y, gradient, null);
+      const squared: number = differentiateGarmentPair(
+        edges,
+        type,
+        y,
+        gradient,
+        null,
+      );
       const gap: number = Math.sqrt(squared);
       if (!gap) continue;
       // Half of the reach is left over, so that the solver starts with a weak contact.
@@ -177,7 +197,8 @@ export function untangleGarmentStart(props: {
       const square: number = ways.reduce((sum, way) => sum + dot(way, way), 0);
       if (!square) continue;
       for (const [corner, i] of vertices.entries())
-        if (dot(ways[corner]!, ways[corner]!)) move(i, edges ? SIDE : CORNER, (offset + GARMENT_ACTIVATION - gap) / square, ways[corner]!);
+        if (dot(ways[corner]!, ways[corner]!))
+          move(i, edges ? SIDE : CORNER, (offset + GARMENT_ACTIVATION - gap) / square, ways[corner]!);
     }
     return found;
   }
@@ -185,13 +206,44 @@ export function untangleGarmentStart(props: {
     return [points[3 * i]!, points[3 * i + 1]!, points[3 * i + 2]!];
   }
 }
+/** Metres that a crossing edge and face move apart in one round, twice the source's contact thickness of 6 mm. */
+const TRAVEL: number = 0.012;
+/** Least share of a face's corner at a crossing, as the source leaves out a hit on its border. */
+const BORDER: number = 1e-2;
+/** How much a crossing counts in a vertex's mean, and features that come too close, the source's `stiff_ef`, `stiff_vf` and `stiff_ee`. */
+const CROSSING: number = 1;
+const CORNER: number = 0.5;
+const SIDE: number = 0.1;
+
+/** Most rounds over the cloth. */
+const ROUNDS: number = 200;
+
+interface IEdge {
+  readonly ends: readonly [number, number];
+  /** The third corner of each face on the edge. */
+  readonly wings: number[];
+}
 
 /** Shares of a triangle's corners at a point of its plane. */
-function spread(a: readonly number[], b: readonly number[], c: readonly number[], p: readonly number[]): number[] {
+function spread(
+  a: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+  p: readonly number[],
+): number[] {
   const [u, v, w] = [minus(b, a), minus(c, a), minus(p, a)];
-  const [uu, uv, vv, wu, wv] = [dot(u, u), dot(u, v), dot(v, v), dot(w, u), dot(w, v)];
+  const [uu, uv, vv, wu, wv] = [
+    dot(u, u),
+    dot(u, v),
+    dot(v, v),
+    dot(w, u),
+    dot(w, v),
+  ];
   const area: number = uu * vv - uv * uv;
-  const [second, third] = [(vv * wu - uv * wv) / area, (uu * wv - uv * wu) / area];
+  const [second, third] = [
+    (vv * wu - uv * wv) / area,
+    (uu * wv - uv * wu) / area,
+  ];
   return [1 - second - third, second, third];
 }
 function minus(a: readonly number[], b: readonly number[]): number[] {
@@ -201,7 +253,11 @@ function dot(a: readonly number[], b: readonly number[]): number {
   return a[0]! * b[0]! + a[1]! * b[1]! + a[2]! * b[2]!;
 }
 function cross(a: readonly number[], b: readonly number[]): number[] {
-  return [a[1]! * b[2]! - a[2]! * b[1]!, a[2]! * b[0]! - a[0]! * b[2]!, a[0]! * b[1]! - a[1]! * b[0]!];
+  return [
+    a[1]! * b[2]! - a[2]! * b[1]!,
+    a[2]! * b[0]! - a[0]! * b[2]!,
+    a[0]! * b[1]! - a[1]! * b[0]!,
+  ];
 }
 /** The direction of a vector, or null for one too short to have any. */
 function unit(a: readonly number[]): number[] | null {

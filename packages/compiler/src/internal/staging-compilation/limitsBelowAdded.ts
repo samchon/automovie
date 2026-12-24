@@ -5,7 +5,10 @@ import type {
   IAutoMovieResolvedPieces,
   IAutoMovieStagedCurve,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsBaseChecking,
+  AutoMovieKinematicsMotionAddition,
+} from "@automovie/kinematics";
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IPasses } from "./IPasses";
@@ -16,14 +19,6 @@ import { cubicBelowAdded } from "./cubicBelowAdded";
 import { locateStatement } from "./locateStatement";
 import { missingTime } from "./missingTime";
 import { stagingFinding } from "./stagingFinding";
-
-type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
-
-/** The limits for which more time is asked, and those that no time would keep. */
-interface IBelow {
-  readonly violations: readonly IViolation[];
-  readonly findings: readonly IPasses.IFinding[];
-}
 
 /**
  * Take from the passed limits of speed and acceleration what the additions alone have done.
@@ -43,10 +38,15 @@ export function limitsBelowAdded(
   violations: readonly IViolation[],
 ): IBelow {
   const findings: IPasses.IFinding[] = [];
-  const kept: readonly IViolation[] = violations.flatMap((violation): readonly IViolation[] => {
+  const kept: readonly IViolation[] = violations.flatMap((
+    violation,
+  ): readonly IViolation[] => {
     const { of, bodies, interval, remains } = violation;
     const body: number = bodies[0] ?? -1;
-    if (of.type !== "limit" || (of.field !== "speed" && of.field !== "acceleration") || body === -1) return [violation];
+    if (
+      of.type !== "limit" || (of.field !== "speed" && of.field !== "acceleration") || body === -1
+    )
+      return [violation];
     const { field, part, limit } = of;
     const { id, rig } = staging.bodies[body]!;
     const coordinate: number = rig.coordinates.findIndex((_, number) => coordinateLimits(id, rig, number)[field]?.part === part);
@@ -57,7 +57,9 @@ export function limitsBelowAdded(
     if (parts.length === 0) return [violation];
     const power: 1 | 2 = field === "speed" ? 1 : 2;
     const greatest: number = greatestBelow(movement.pieces, parts, interval, power);
-    const longest: number = Math.max(0, ...schedule.phases.filter((one) => touches(one.interval, interval)).map(({ interval: { start, end } }) => end - start));
+    const longest: number = Math.max(0, ...schedule.phases.filter((one) => touches(one.interval, interval)).map((
+      { interval: { start, end } },
+    ) => end - start));
     const lacks = (rate: number): boolean => missingTime(rate, limit.value, power, longest) > staging.staging.tolerance.time;
     if (lacks(greatest)) {
       const every: number = certainBelowAdded(schedule, movement.pieces, parts, interval, power);
@@ -80,9 +82,22 @@ export function limitsBelowAdded(
   return { violations: kept, findings };
 }
 
+type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
+
+/** The limits for which more time is asked, and those that no time would keep. */
+interface IBelow {
+  readonly violations: readonly IViolation[];
+  readonly findings: readonly IPasses.IFinding[];
+}
+
 /** Whether a phase and the time of a violation have more than one second in common, or the one second of a violation. */
-function touches(phase: IAutoMovieMotionInterval, { start, end }: IAutoMovieMotionInterval): boolean {
-  return start === end ? phase.start <= start && end <= phase.end : phase.start < end && start < phase.end;
+function touches(
+  phase: IAutoMovieMotionInterval,
+  { start, end }: IAutoMovieMotionInterval,
+): boolean {
+  return start === end
+    ? phase.start <= start && end <= phase.end
+    : phase.start < end && start < phase.end;
 }
 
 /** The greatest rate or acceleration of a coordinate over a time, without its additions. */
@@ -93,10 +108,23 @@ function greatestBelow(
   order: 1 | 2,
 ): number {
   const { body, coordinate } = parts[0]!;
-  const added: readonly IAutoMovieStagedCurve[] = parts.map(({ curve }) => curve);
+  const added: readonly IAutoMovieStagedCurve[] = parts.map(
+    ({ curve }) => curve,
+  );
   let greatest: number = 0;
-  const look = (played: IAutoMovieStagedCurve | null, second: number, seconds: number, side: AutoMovieCompilerSide): void => {
-    const range = AutoMovieGeometryCubicPieceOperations.cubicRange(cubicBelowAdded(played, added, second, side), 0, 0, seconds, order);
+  const look = (
+    played: IAutoMovieStagedCurve | null,
+    second: number,
+    seconds: number,
+    side: AutoMovieCompilerSide,
+  ): void => {
+    const range = AutoMovieGeometryCubicPieceOperations.cubicRange(
+      cubicBelowAdded(played, added, second, side),
+      0,
+      0,
+      seconds,
+      order,
+    );
     greatest = Math.max(greatest, -range.least, range.greatest);
   };
   for (const own of pieces) {
@@ -109,9 +137,14 @@ function greatestBelow(
       look(played, start, 0, "right");
       continue;
     }
-    const knots: readonly number[] = (played === null ? added : [played, ...added]).flatMap(({ times }) => [...times]);
-    const cuts: readonly number[] = [...new Set([start, ...knots.filter((one) => start < one && one < end), end])].sort((a, b) => a - b);
-    for (let index: number = 1; index < cuts.length; ++index) look(played, cuts[index - 1]!, cuts[index]! - cuts[index - 1]!, "right");
+    const knots: readonly number[] = (played === null ? added : [played, ...added]).flatMap(
+      ({ times }) => [...times],
+    );
+    const cuts: readonly number[] = [...new Set([start, ...knots.filter((one) => start < one && one < end), end])].sort(
+      (a, b) => a - b,
+    );
+    for (let index: number = 1; index < cuts.length; ++index)
+      look(played, cuts[index - 1]!, cuts[index]! - cuts[index - 1]!, "right");
   }
   return greatest;
 }

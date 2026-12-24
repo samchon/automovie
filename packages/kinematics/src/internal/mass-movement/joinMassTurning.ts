@@ -21,11 +21,17 @@ export function joinMassTurning(
   before: { readonly centre: Vector; readonly velocity: Vector },
   centre: Vector,
 ): Vector {
-  const own: number = source.mass - joins.reduce((sum, { mass }) => sum + mass, 0);
-  let sum: Vector = V.add(turning, V.cross(V.subtract(before.centre, centre), V.scale(before.velocity, own)));
+  const own: number = source.mass -
+    joins.reduce((sum, { mass }) => sum + mass, 0);
+  let sum: Vector = V.add(
+    turning,
+    V.cross(V.subtract(before.centre, centre), V.scale(before.velocity, own)),
+  );
   for (const join of joins)
-    sum = V.add(V.add(sum, join.turning), V.cross(V.subtract(join.centre, centre), V.scale(join.velocity, join.mass)));
+    sum =
+      V.add(V.add(sum, join.turning), V.cross(V.subtract(join.centre, centre), V.scale(join.velocity, join.mass)));
   for (const { impulse, at } of source.pushes ?? [])
-    sum = V.add(sum, V.cross(V.subtract(set.enter(at), centre), turn.enter(impulse)));
+    sum =
+      V.add(sum, V.cross(V.subtract(set.enter(at), centre), turn.enter(impulse)));
   return sum;
 }

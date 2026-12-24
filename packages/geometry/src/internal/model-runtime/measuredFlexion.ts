@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieAngleRange, IAutoMovieModelJointLimit, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieAngleRange,
+  IAutoMovieModelJointLimit,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { axis } from "../rigid-transforms/transform/axis";
@@ -19,11 +22,14 @@ export function measuredFlexion(
   spec: IAutoMovieModelJointLimit, lateral: IAutoMovieVector3, frame: IAutoMovieTransform,
   parent?: IAutoMovieTransform,
 ): IAutoMovieAngleRange {
-  if (lateral.y !== 0 || !length(lateral)) throw new RangeError("A measured range needs a level lateral axis");
+  if (lateral.y !== 0 || !length(lateral))
+    throw new RangeError("A measured range needs a level lateral axis");
   const front = cross(normalize(lateral), { x: 0, y: 1, z: 0 });
   const current: number = angle(frame);
-  const relative: boolean = spec.type === "included" || spec.parent !== undefined;
-  if (relative && !parent) throw new RangeError("Missing upper bone for a measured bend");
+  const relative: boolean = spec.type === "included" ||
+    spec.parent !== undefined;
+  if (relative && !parent)
+    throw new RangeError("Missing upper bone for a measured bend");
   // A positive right-handed rotation about lateral turns a downward bone away from front.
   const bend = principal((relative ? angle(parent!) : 0) - current);
   let min: number;
@@ -39,8 +45,10 @@ export function measuredFlexion(
         `Rests at ${shown(side === "cranial" ? 180 + bend : 180 - bend)} degrees, outside its measured ${flexion} to ${extension}`,
       );
   } else {
-    if (spec.range.min > spec.range.max) throw new RangeError("Reversed source rig range");
-    const source = (spec.parent === undefined ? 0 : direction(spec.parent)) - direction(spec.bone);
+    if (spec.range.min > spec.range.max)
+      throw new RangeError("Reversed source rig range");
+    const source = (spec.parent === undefined ? 0 : direction(spec.parent)) -
+      direction(spec.bone);
     const delta = principal(bend - source);
     min = spec.range.min - delta;
     max = spec.range.max - delta;
@@ -49,7 +57,10 @@ export function measuredFlexion(
         `Rests at ${shown(delta)} degrees from the source rig's rest, outside its ${spec.range.min} to ${spec.range.max}`,
       );
   }
-  return { min: Math.max(-180, Math.min(0, min)), max: Math.min(180, Math.max(0, max)) };
+  return {
+    min: Math.max(-180, Math.min(0, min)),
+    max: Math.min(180, Math.max(0, max)),
+  };
 
   /** Six decimals, so that a message shows no rounding of the frames. */
   function shown(value: number): number {
@@ -61,7 +72,8 @@ export function measuredFlexion(
   }
   function direction(value: IAutoMovieModelJointLimit.IDirection): number {
     if (typeof value === "number") return value;
-    if (!value.ahead && !value.down) throw new RangeError("Missing side-view direction");
+    if (!value.ahead && !value.down)
+      throw new RangeError("Missing side-view direction");
     return Math.atan2(value.ahead, value.down) * (180 / Math.PI);
   }
   function principal(value: number): number {

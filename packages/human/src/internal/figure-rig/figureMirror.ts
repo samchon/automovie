@@ -14,21 +14,40 @@ import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
  * @param ids Ids of all links, joints, sites and ends.
  * @param channels Ids of the weights of the face.
  */
-export function figureMirror(ids: Iterable<string>, channels: readonly string[]): IAutoMovieRigSymmetry {
+export function figureMirror(
+  ids: Iterable<string>,
+  channels: readonly string[],
+): IAutoMovieRigSymmetry {
   const { SITES } = AutoMovieHumanRigIds;
   const names: ReadonlySet<string> = new Set(ids);
   return {
     id: AutoMovieHumanRigIds.MIRROR,
-    map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
-    parts: [...names, ...channels].flatMap((id): readonly IAutoMovieRigSymmetry.IPart[] => {
-      if (id === SITES.liver) return [{ from: id, to: SITES.spleen }, { from: SITES.spleen, to: id }];
-      const other: string = id.replace(/^left|Left$/u, (side) => side === "left" ? "right" : "Right");
-      if (other === id) return [];
-      return [{ from: id, to: other }, { from: other, to: id }];
-    }),
+    map: {
+      type: "mirror",
+      point: { x: 0, y: 0, z: 0 },
+      normal: { x: 1, y: 0, z: 0 },
+    },
+    parts: [...names, ...channels].flatMap(
+      (id): readonly IAutoMovieRigSymmetry.IPart[] => {
+        if (id === SITES.liver)
+          return [{ from: id, to: SITES.spleen }, { from: SITES.spleen, to: id }];
+        const other: string = id.replace(/^left|Left$/u, (side) =>
+          side === "left" ? "right" : "Right",
+        );
+        if (other === id) return [];
+        return [
+          { from: id, to: other },
+          { from: other, to: id },
+        ];
+      },
+    ),
     values: [
-      ...["spine", "chest", "neck", "head"].flatMap((of) => ["abduction", "twist"].map((axis) => turned(of, axis))),
-      ...["leftUpperArm", "rightUpperArm"].flatMap((of) => ["y", "twist"].map((axis) => turned(of, axis))),
+      ...["spine", "chest", "neck", "head"].flatMap((of) => ["abduction", "twist"].map((
+        axis,
+      ) => turned(of, axis))),
+      ...["leftUpperArm", "rightUpperArm"].flatMap((of) => ["y", "twist"].map((
+        axis,
+      ) => turned(of, axis))),
       ...["leftEye", "rightEye"].filter((eye) => names.has(eye)).map((eye) => turned(eye, "twist")),
     ],
   };

@@ -1,15 +1,13 @@
 import type { IAutoMovieSceneEnvironment } from "@automovie/interface";
 import * as THREE from "three";
 
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import type { IDrawFault } from "../draw-faults/IDrawFault";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
 import { readDrawFaults } from "../draw-faults/readDrawFaults";
 import { setDrawFault } from "../draw-faults/setDrawFault";
 import { configureEnvironmentTexture } from "./configureEnvironmentTexture";
 import { decodeSrgbTexels } from "./decodeSrgbTexels";
 import { readEnvironmentColorSpace } from "./readEnvironmentColorSpace";
-
-const MISSING: string = "environment-missing";
 
 /**
  * Light and back a scene by its environment. A resolved image drives both with
@@ -29,13 +27,24 @@ export function applySceneEnvironment(
     scene.background = null;
     return;
   }
-  const unread: IDrawFault | undefined = texture && readDrawFaults(texture).find(({ code }): boolean => code === "texture-missing");
-  if (environment.image !== null && (texture === undefined || unread !== undefined))
+  const unread: IDrawFault | undefined = texture &&
+    readDrawFaults(texture).find((
+    { code },
+  ): boolean => code === "texture-missing");
+  if (
+    environment.image !== null &&
+    (texture === undefined ||
+    unread !== undefined)
+  )
     setDrawFault(scene, {
       code: MISSING,
       message: `The scene is drawn without the light and the picture of its environment image "${environment.image}", which was not loaded. ${unread?.message ?? ""}`.trimEnd(),
     });
-  if (environment.image !== null && texture !== undefined && unread === undefined) {
+  if (
+    environment.image !== null &&
+    texture !== undefined &&
+    unread === undefined
+  ) {
     const srgb: boolean =
       readEnvironmentColorSpace(texture, environment.imageColorSpace) ===
       "srgb";
@@ -72,3 +81,5 @@ export function applySceneEnvironment(
     );
   scene.backgroundRotation.copy(scene.environmentRotation);
 }
+
+const MISSING: string = "environment-missing";

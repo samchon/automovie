@@ -1,15 +1,16 @@
-import { inspectPlacement } from "../collision-inspection/inspectPlacement";
-import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
-import type { IAutoMovieCompilerInspection,
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieConstraintError,
   IAutoMovieContactReceipt,
   IAutoMovieMark,
   IAutoMoviePhysicalOwnershipEvent,
   IAutoMovieResult,
 } from "@automovie/interface";
+import { AutoMoviePhysicsCompositionContact } from "@automovie/physics";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type { IPerformanceMark } from "./IPerformanceMark";
 import { listPerformanceMarks } from "./listPerformanceMarks";
 
@@ -63,11 +64,13 @@ export function prepareMarkFilmProduction(
   function prepareSupports(
     supports: IAutoMovieRenderFilmProduction.ISupportHistory,
   ): Prepared {
-    return AutoMoviePhysicsCompositionContact.prepareMarkSupportWrenchesOutcome({
-      wrenches: supports.wrenches,
-      interval: supports.interval,
-      metresPerNewton,
-    });
+    return AutoMoviePhysicsCompositionContact.prepareMarkSupportWrenchesOutcome(
+      {
+        wrenches: supports.wrenches,
+        interval: supports.interval,
+        metresPerNewton,
+      },
+    );
   }
   function read(prepared: Prepared, seconds: number): MarkResult {
     if (!prepared.success) return prepared;

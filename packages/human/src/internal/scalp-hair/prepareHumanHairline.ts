@@ -41,7 +41,9 @@ export function prepareHumanHairline(
   eyes?: number,
   raised: number = 0,
 ): (point: AutoMovieVector3Tuple) => number {
-  const line: IHumanHairline = HUMAN_HAIRLINE[shape === "mShaped" ? "mShaped" : "round"];
+  const line: IHumanHairline = HUMAN_HAIRLINE[shape === "mShaped"
+    ? "mShaped"
+    : "round"];
   const { centre, half, ear }: IFrame = frameHead(skin);
   const bell: number = shape === "bellShaped" ? BELL / half[1] : 0;
   // Register the frontal rise to the same eye plane as the scalp meridians.
@@ -54,31 +56,53 @@ export function prepareHumanHairline(
     const axn: number = Math.abs(point[2] - centre[2]) / half[2];
     const yn: number = (centre[0] - point[0]) / half[0];
     const zn: number = (point[1] - centre[1]) / half[1];
-    const recession: number = line.recession * band((axn - 0.56) / 0.18) * clip((-0.12 - yn) / 0.3);
+    const recession: number = line.recession *
+      band((axn - 0.56) / 0.18) *
+      clip((-0.12 - yn) / 0.3);
     const corner: number = clip(pow(axn / 0.78, 1.75));
-    const front: number = line.front + offset * (1 - corner) - line.corner * corner + recession + retreat +
+    const front: number = line.front + offset * (1 -
+      corner) - line.corner * corner + recession + retreat +
       bell * band(axn / 0.16);
     const anterior: number = front -
       line.peakDepth * band((yn - ear.front - line.peak) / 0.22) * clip((axn - 0.52) / 0.18);
 
-    const bottom: number = ear.bottom + line.sideburnEnd * (ear.top - ear.bottom);
-    const down: number = clip((ear.top + 0.18 - zn) / Math.max(ear.top + 0.18 - bottom, 0.05));
-    const fore: number = ear.front - line.sideburn + line.sideburnTaper * pow(down, 1.15);
+    const bottom: number = ear.bottom +
+      line.sideburnEnd * (ear.top -
+      ear.bottom);
+    const down: number = clip(
+      (ear.top + 0.18 - zn) / Math.max(ear.top + 0.18 - bottom, 0.05),
+    );
+    const fore: number = ear.front - line.sideburn +
+      line.sideburnTaper * pow(down, 1.15);
     const sideburn: number = clip((yn - fore) / 0.065) * clip((ear.front + 0.04 - yn) / 0.045) *
       clip((axn - 0.54) / 0.12) * clip((ear.top + 0.26 - zn) / 0.14);
 
     const back: number = ear.back + line.behindEar;
-    const round: number = pow(clip((yn - back) / Math.max(0.92 - back, 0.2)), 0.75);
-    const nape: number = line.nape + line.napeTaper * clip(pow(axn / 0.65, 1.5));
-    const posterior: number = (1 - round) * (0.35 * ear.top + 0.65 * line.mastoid) + round * nape;
+    const round: number = pow(
+      clip((yn - back) / Math.max(0.92 - back, 0.2)),
+      0.75,
+    );
+    const nape: number = line.nape +
+      line.napeTaper * clip(pow(axn / 0.65, 1.5));
+    const posterior: number = (1 -
+      round) * (0.35 * ear.top +
+      0.65 * line.mastoid) +
+      round * nape;
     const behind: number = clip((yn - ear.back + 0.02) / 0.11);
     const over: number = clip((yn - ear.front + 0.08) / 0.12) * (1 - behind);
 
-    const floor: number = (1 - over - behind) * anterior + over * (ear.top + line.overEar) + behind * posterior;
+    const floor: number = (1 -
+      over -
+      behind) * anterior +
+      over * (ear.top +
+      line.overEar) +
+      behind * posterior;
     return zn - floor * (1 - sideburn) - Math.min(floor, bottom) * sideburn;
   }
 
-  return (point: AutoMovieVector3Tuple): number => half[1] * (rise(point) - EDGE);
+  return (point: AutoMovieVector3Tuple): number => half[1] *
+    (rise(point) -
+    EDGE);
 }
 
 /** The head's box and its ears in that box. */
@@ -100,7 +124,9 @@ interface IFrame {
  * neck, so the box ends at the menton.
  */
 function frameHead(skin: IHumanHairlineSkin): IFrame {
-  const { positions }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
+  const { positions }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
+    skin.bodyMesh,
+  );
   const binding: IAutoMovieMeshSkin | null = skin.bodyMesh.skin;
   if (binding === null) throw new Error("A hairline needs a skinned head.");
   const stride: number = binding.influences ?? 4;
@@ -175,8 +201,10 @@ function frameHead(skin: IHumanHairlineSkin): IFrame {
     centre,
     half,
     ear: {
-      front: quantile(backs, 0.02), back: quantile(backs, 0.98),
-      top: quantile(heights, 0.985), bottom: quantile(heights, 0.015),
+      front: quantile(backs, 0.02),
+      back: quantile(backs, 0.98),
+      top: quantile(heights, 0.985),
+      bottom: quantile(heights, 0.015),
     },
   };
 }

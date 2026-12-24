@@ -21,7 +21,8 @@ import { fitHumanPigment } from "./fitHumanPigment";
 export function pigmentHumanLips(
   { melanin, eumelaninShare, haemoglobin }: Pick<IAutoMovieHumanPigmentation, "eumelaninShare" | "haemoglobin" | "melanin">,
 ): Pick<IAutoMovieHumanPigmentation, "haemoglobin" | "melanin"> & { readonly residuals: readonly number[] } {
-  if (solved === null || solved.share !== eumelaninShare) solved = solve(eumelaninShare);
+  if (solved === null || solved.share !== eumelaninShare)
+    solved = solve(eumelaninShare);
   const { groups, residuals }: ISolved = solved;
   let next: number = 0;
   while (next < groups.length && groups[next]!.skin.melanin < melanin) ++next;
@@ -32,8 +33,14 @@ export function pigmentHumanLips(
   const read = (of: "lip" | "skin", kind: "haemoglobin" | "melanin"): number =>
     below[of][kind] + t * (above[of][kind] - below[of][kind]);
   return {
-    melanin: Math.min(0.5, melanin * read("lip", "melanin") / Math.max(1e-9, read("skin", "melanin"))),
-    haemoglobin: Math.min(0.32, haemoglobin * read("lip", "haemoglobin") / read("skin", "haemoglobin")),
+    melanin: Math.min(
+      0.5,
+      melanin * read("lip", "melanin") / Math.max(1e-9, read("skin", "melanin")),
+    ),
+    haemoglobin: Math.min(
+      0.32,
+      haemoglobin * read("lip", "haemoglobin") / read("skin", "haemoglobin"),
+    ),
     residuals,
   };
 }
@@ -65,7 +72,9 @@ function solve(share: number): ISolved {
   });
   return {
     share,
-    groups: [...groups].sort((a: IGroup, b: IGroup): number => a.skin.melanin - b.skin.melanin),
+    groups: [...groups].sort(
+      (a: IGroup, b: IGroup): number => a.skin.melanin - b.skin.melanin,
+    ),
     residuals: groups.map(({ lip }: IGroup): number => lip.residual),
   };
 }

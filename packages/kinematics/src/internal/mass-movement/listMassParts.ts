@@ -23,18 +23,38 @@ export function listMassParts(
   for (const body of bodies) {
     const { id, rig } = staging.bodies[body]!;
     for (const [link, { id: name }] of rig.links.entries()) {
-      const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === name)?.mass ?? null;
+      const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === name)?.mass ??
+        null;
       if (!stated)
         return refuseMass(MASS_PROOF, "missing", body, `The mass of ${name}`, `The rig of ${id} does not state what ${name} weighs, so nobody can tell whether ${id} stays on its contacts.`, `State the mass of ${name}, 0 kilograms when it has none.`);
       const { mass, centre, moments: { x, y, z }, products } = stated;
       if (mass === 0) continue;
-      const rows: number[][] = [[x, products.z, products.y], [products.z, y, products.x], [products.y, products.x, z]];
-      const turned = x + y + z > 0 ? AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes(rows) : null;
+      const rows: number[][] = [
+        [x, products.z, products.y],
+        [products.z, y, products.x],
+        [products.y, products.x, z],
+      ];
+      const turned = x + y + z > 0
+        ? AutoMovieGeometryPhysicalMassPropertiesOperations.physicalPrincipalAxes(
+            rows,
+          )
+        : null;
       const half: number = (x + y + z) / 2;
       parts.push({
-        body, link, mass,
-        at: { position: centre, rotation: turned?.rotation ?? { x: 0, y: 0, z: 0, w: 1 } },
-        spread: turned ? { x: half - turned.moments.x, y: half - turned.moments.y, z: half - turned.moments.z } : { x: 0, y: 0, z: 0 },
+        body,
+        link,
+        mass,
+        at: {
+          position: centre,
+          rotation: turned?.rotation ?? { x: 0, y: 0, z: 0, w: 1 },
+        },
+        spread: turned
+          ? {
+              x: half - turned.moments.x,
+              y: half - turned.moments.y,
+              z: half - turned.moments.z,
+            }
+          : { x: 0, y: 0, z: 0 },
       });
     }
   }

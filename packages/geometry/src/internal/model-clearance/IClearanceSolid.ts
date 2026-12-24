@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShapeBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicsGjkTypes } from "../../physics/collision/AutoMovieGeometryPhysicsGjkTypes";
 

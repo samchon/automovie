@@ -18,10 +18,27 @@ export const SCENIC_CONTAINER_BANDS: Readonly<
   woodenFishBasket: {},
   plankCoffer: {},
   moldedCrate: {
-    width: AutoMovieArchetypeBand.metres(span, span, SCENIC_CONTAINER_CRATE_SOURCE),
-    depth: AutoMovieArchetypeBand.metres(span, span, SCENIC_CONTAINER_CRATE_SOURCE),
-    height: AutoMovieArchetypeBand.metres(height, height, SCENIC_CONTAINER_CRATE_SOURCE),
-    mass: AutoMovieArchetypeBand.of("kg", mass, mass, SCENIC_CONTAINER_CRATE_SOURCE),
+    width: AutoMovieArchetypeBand.metres(
+      span,
+      span,
+      SCENIC_CONTAINER_CRATE_SOURCE,
+    ),
+    depth: AutoMovieArchetypeBand.metres(
+      span,
+      span,
+      SCENIC_CONTAINER_CRATE_SOURCE,
+    ),
+    height: AutoMovieArchetypeBand.metres(
+      height,
+      height,
+      SCENIC_CONTAINER_CRATE_SOURCE,
+    ),
+    mass: AutoMovieArchetypeBand.of(
+      "kg",
+      mass,
+      mass,
+      SCENIC_CONTAINER_CRATE_SOURCE,
+    ),
   },
   cargoPod: {},
 };

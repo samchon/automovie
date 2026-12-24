@@ -9,7 +9,10 @@
 export function solidCyclePhaseIndex(
   ends: Float64Array,
   period: number,
-): { starts: Uint32Array; offsets: Uint32Array; bucket: (phase: number) => number } | undefined {
+): { starts: Uint32Array; offsets: Uint32Array; bucket: (
+  phase: number,
+) => number
+} | undefined {
   if (period <= 0 || !ends.length || ends.length > 0xffffffff) return undefined;
   const n: number = ends.length / 6;
   const starts: Uint32Array = new Uint32Array(n + 1);
@@ -33,7 +36,8 @@ export function solidCyclePhaseIndex(
       const midpoint: number = ends[k + 3]!;
       const first: number = -Math.round((midpoint + period) / period);
       const last: number = -Math.round((midpoint - period) / period);
-      if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last)) return undefined;
+      if (!Number.isSafeInteger(first) || !Number.isSafeInteger(last))
+        return undefined;
       for (let image: number = first; image <= last; ++image) {
         const a: number = ends[k]! + image * period;
         const b: number = ends[k + 1]! + (ends[k + 2]! + image) * period;

@@ -4,7 +4,6 @@ import type {
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
-
 /**
  * Make a placeable environment prop from a model and its declared affordances.
  *

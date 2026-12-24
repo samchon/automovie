@@ -11,9 +11,9 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 import { ROLLATOR_BUILD } from "./ROLLATOR_BUILD";
 import { ROLLATOR_UNITS } from "./ROLLATOR_UNITS";
+import { mobilityAidConstructionMetal } from "./mobilityAidConstructionMetal";
 
 type Dimension = AutoMovieArchetypeWalker.RollatorDimension;
 
@@ -25,8 +25,20 @@ const FORWARD = { x: 90 } as const;
 
 /** Each side of the frame, and the turn that lays a wheel's own `+Y` outward. */
 const SIDES = [
-  { side: "Left", grip: "leftGrip", brake: "leftBrakeLever", sign: 1, outward: { z: -90 } },
-  { side: "Right", grip: "rightGrip", brake: "rightBrakeLever", sign: -1, outward: { z: 90 } },
+  {
+    side: "Left",
+    grip: "leftGrip",
+    brake: "leftBrakeLever",
+    sign: 1,
+    outward: { z: -90 },
+  },
+  {
+    side: "Right",
+    grip: "rightGrip",
+    brake: "rightBrakeLever",
+    sign: -1,
+    outward: { z: 90 },
+  },
 ] as const;
 
 /**
@@ -79,7 +91,10 @@ export function createRollatorArchetype(
   const gripY = difference(quantity<Dimension>("height"), gripRadius);
   const leverY = difference(gripY, scaled(lever.drop, diameter));
   const leverZ = difference(backZ, diameter);
-  const gripEndZ = difference(difference(backZ, scaled(2, diameter)), gripLength);
+  const gripEndZ = difference(
+    difference(backZ, scaled(2, diameter)),
+    gripLength,
+  );
   const seatZ = sum(backZ, diameter);
   const railZ = sum(seatZ, seatDepth);
   const seatWidth = scaled(2, x);

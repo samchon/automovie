@@ -1,7 +1,4 @@
-import type { IAutoMovieMotionMovementFootfalls } from "./IAutoMovieMotionMovementFootfalls";
-import type { IAutoMovieMotionMovementGait } from "./IAutoMovieMotionMovementGait";
 import type { IAutoMovieMotionGroundSource } from "../../IAutoMovieMotionGroundSource";
-import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
 import type { IAutoMovieMotionLegged } from "../../entity/legged/IAutoMovieMotionLegged";
 import type { IAutoMovieMotionLeggedAttention } from "../../entity/legged/IAutoMovieMotionLeggedAttention";
 import type { IAutoMovieMotionLeggedBreath } from "../../entity/legged/IAutoMovieMotionLeggedBreath";
@@ -10,6 +7,9 @@ import type { IAutoMovieMotionLeggedFooting } from "../../entity/legged/IAutoMov
 import type { IAutoMovieMotionLeggedLameness } from "../../entity/legged/IAutoMovieMotionLeggedLameness";
 import type { IAutoMovieMotionLeggedPull } from "../../entity/legged/IAutoMovieMotionLeggedPull";
 import type { IAutoMovieMotionLeggedTwitch } from "../../entity/legged/IAutoMovieMotionLeggedTwitch";
+import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMotionTrajectory";
+import type { IAutoMovieMotionMovementFootfalls } from "./IAutoMovieMotionMovementFootfalls";
+import type { IAutoMovieMotionMovementGait } from "./IAutoMovieMotionMovementGait";
 import type { IAutoMovieMotionTrajectoryBeside } from "./IAutoMovieMotionTrajectoryBeside";
 import type { IAutoMovieMotionTrajectoryHitched } from "./IAutoMovieMotionTrajectoryHitched";
 

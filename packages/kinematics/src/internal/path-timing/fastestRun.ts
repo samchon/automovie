@@ -29,16 +29,30 @@ export function fastestRun(
   tracks: readonly ITimingTrack[],
   stretch: ITimingStretch,
 ): IAutoMovieStagingResult<ITimingRun> {
-  const slopes: (number | null)[] = tracks.map((track: ITimingTrack): number | null =>
-    constantSlope(track, stretch.from, stretch.to));
-  const known: number[] = slopes.filter((slope: number | null): slope is number => slope !== null);
+  const slopes: (number | null)[] = tracks.map(
+    (track: ITimingTrack): number | null =>
+      constantSlope(track, stretch.from, stretch.to),
+  );
+  const known: number[] = slopes.filter(
+    (slope: number | null): slope is number => slope !== null,
+  );
   if (known.length === tracks.length) {
     const limits: IStraightLimits = straightLimits(tracks, known);
     return limits.jerk < Infinity
-      ? jerkRun(along, limits, stretch, (pieces) => ({ success: true, value: { ...pieces, limited: limitedSpans(pieces, tracks) } }))
-      : straightRun(along, limits, stretch, (profile: ITimingProfile) => ({ success: true, value: profilePieces(profile) }));
+      ? jerkRun(along, limits, stretch, (pieces) => ({
+          success: true,
+          value: { ...pieces, limited: limitedSpans(pieces, tracks) },
+        }))
+      : straightRun(along, limits, stretch, (profile: ITimingProfile) => ({
+          success: true,
+          value: profilePieces(profile),
+        }));
   }
-  if (isOneLength(tracks, stretch.from, stretch.to)) return lengthRun(along, tracks[0], stretch);
-  if (tracks.every(({ jerk }: ITimingTrack): boolean => jerk === Infinity)) return sweepRun(tracks, stretch);
-  return stretch.start === 0 && stretch.end === 0 ? smoothRest(tracks, stretch) : smoothMoving(along, tracks, stretch);
+  if (isOneLength(tracks, stretch.from, stretch.to))
+    return lengthRun(along, tracks[0], stretch);
+  if (tracks.every(({ jerk }: ITimingTrack): boolean => jerk === Infinity))
+    return sweepRun(tracks, stretch);
+  return stretch.start === 0 && stretch.end === 0
+    ? smoothRest(tracks, stretch)
+    : smoothMoving(along, tracks, stretch);
 }

@@ -13,10 +13,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { WRIST_ROLLER_UNITS } from "./WRIST_ROLLER_UNITS";
 
-type Affordance = AutoMovieArchetypeWristRoller.Affordance;
-type Dimension = AutoMovieArchetypeWristRoller.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A bar along `X` with a strap that winds round its middle and lifts a clip.
  *
@@ -138,3 +134,7 @@ export function createWristRoller(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeWristRoller.Affordance;
+type Dimension = AutoMovieArchetypeWristRoller.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

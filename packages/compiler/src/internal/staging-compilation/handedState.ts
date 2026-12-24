@@ -1,5 +1,8 @@
 import type { IAutoMovieResolvedBody } from "@automovie/interface";
-import { AutoMoviePhysicsLooseHanding, type AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
+import {
+  AutoMoviePhysicsLooseHanding,
+  type AutoMoviePhysicsLooseSimulation,
+} from "@automovie/physics";
 
 import type { ITimed } from "./ITimed";
 
@@ -18,7 +21,13 @@ export function handedState(
   const { rig, start, from }: IAutoMovieResolvedBody = staging.bodies[part.body]!;
   const places: Float32Array | undefined = start?.loose?.loose[part.loose];
   // Where nobody had simulated a part, its motion has no points of it.
-  if (places === undefined || places.length === 0 || rig.rig.loose![part.loose]!.type === "joints" || schedule.seconds[from] !== second) return null;
+  if (
+    places === undefined ||
+    places.length === 0 ||
+    rig.rig.loose![part.loose]!.type === "joints" ||
+    schedule.seconds[from] !== second
+  )
+    return null;
   const { looseSpeeds, rest, memory } = start!.loose!;
   return AutoMoviePhysicsLooseHanding.hand({
     // The statements and the seconds of the earlier motion are not those of this staging.

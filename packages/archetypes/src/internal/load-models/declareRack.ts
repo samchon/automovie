@@ -13,10 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Affordance = AutoMovieArchetypeRack.Affordance;
-type Dimension = AutoMovieArchetypeRack.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * Two bored uprights on feet, tied behind, each with a hook toward the lifter at
  * `-Z` and, when asked for, a safety arm below it.
@@ -38,21 +34,33 @@ export function declareRack(
   const safetyReach = quantity<Dimension>("safetyReach");
   const frame = "#5a5f66";
   const metal = "#b8bcc2";
-  const sides = [{ name: "left", side: 0.5 }, { name: "right", side: -0.5 }] as const;
-  const feet = [{ end: "front", side: -0.5 }, { end: "rear", side: 0.5 }] as const;
+  const sides = [
+    { name: "left", side: 0.5 },
+    { name: "right", side: -0.5 },
+  ] as const;
+  const feet = [
+    { end: "front", side: -0.5 },
+    { end: "rear", side: 0.5 },
+  ] as const;
   const half = scaled(0.5, post);
   /** A hook hangs from the hole behind the middle of its plate. */
-  const holes = Array.from({ length: pins }, (_, pin) => [{
-    center: {
-      x: 0,
-      y: difference(
-        sum(quantity<Dimension>("lowest"), scaled(pin, quantity<Dimension>("pitch"))),
-        sum(bar, scaled(0.5, lip)),
-      ),
+  const holes = Array.from({ length: pins }, (_, pin) => [
+    {
+      center: {
+        x: 0,
+        y: difference(
+          sum(
+            quantity<Dimension>("lowest"),
+            scaled(pin, quantity<Dimension>("pitch")),
+          ),
+          sum(bar, scaled(0.5, lip)),
+        ),
+      },
+      radii: { x: bore, y: bore },
+      from: 0,
+      to: 360,
     },
-    radii: { x: bore, y: bore },
-    from: 0, to: 360,
-  }]);
+  ]);
 
   return {
     type: "model", location: params.location, id: params.id ?? "rack",
@@ -166,3 +174,7 @@ export function declareRack(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeRack.Affordance;
+type Dimension = AutoMovieArchetypeRack.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

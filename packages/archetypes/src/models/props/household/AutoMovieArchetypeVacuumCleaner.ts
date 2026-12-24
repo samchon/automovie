@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_BUILD";
 import { VACUUM_CLEANER_UNITS } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_UNITS";
 import { createVacuumCleanerArchetype } from "../../../internal/vacuum-cleaner/createVacuumCleanerArchetype";
-import { VACUUM_CLEANER_BUILD } from "../../../internal/vacuum-cleaner/VACUUM_CLEANER_BUILD";
 
 /** Declares an upright vacuum cleaner. */
 export namespace AutoMovieArchetypeVacuumCleaner {

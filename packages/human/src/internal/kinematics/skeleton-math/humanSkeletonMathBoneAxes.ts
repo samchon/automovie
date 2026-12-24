@@ -149,6 +149,9 @@ function perp(
 ): AutoMovieVector3Tuple {
   return AutoMovieGeometrySolidVector.sub(
     v,
-    AutoMovieGeometrySolidVector.scale(n, AutoMovieGeometrySolidVector.dot(v, n)),
+    AutoMovieGeometrySolidVector.scale(
+      n,
+      AutoMovieGeometrySolidVector.dot(v, n),
+    ),
   );
 }

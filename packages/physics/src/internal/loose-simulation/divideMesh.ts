@@ -31,20 +31,43 @@ export function divideMesh(
 ): IMeshChange & { readonly made: readonly number[] } {
   const width: number = mesh.cells.length / mesh.parents.length;
   const places: number[] = [...blendPoints(mesh, rest)];
-  const origins: (readonly (readonly [number, number])[])[] = Array.from({ length: mesh.count }, (_, point) => [[point, 1]]);
-  const cells: number[][] = Array.from(mesh.parents, (_, cell) => [...mesh.cells.subarray(width * cell, width * (cell + 1))]);
+  const origins: (readonly (readonly [number, number])[])[] = Array.from(
+    { length: mesh.count },
+    (_, point) => [[point, 1]],
+  );
+  const cells: number[][] = Array.from(mesh.parents, (_, cell) => [
+    ...mesh.cells.subarray(width * cell, width * (cell + 1)),
+  ]);
   const from: number[] = cells.map((_, cell) => cell);
   let sides: ILooseMesh.ISide[] = [...mesh.sides];
 
-  function born(corners: readonly number[], weights: readonly number[]): number {
-    for (let axis: number = 0; axis < 3; ++axis) places.push(corners.reduce((sum, corner, k) => sum + weights[k] * places[3 * corner + axis], 0));
+  function born(
+    corners: readonly number[],
+    weights: readonly number[],
+  ): number {
+    for (let axis: number = 0; axis < 3; ++axis)
+      places.push(corners.reduce((
+      sum,
+      corner,
+      k,
+    ) => sum + weights[k] * places[3 * corner + axis], 0));
     const sums: Map<number, number> = new Map();
-    for (const [k, corner] of corners.entries()) for (const [point, weight] of origins[corner]) sums.set(point, (sums.get(point) ?? 0) + weights[k] * weight);
-    return origins.push([...sums].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3)) - 1;
+    for (const [k, corner] of corners.entries())
+      for (
+      const [point, weight] of
+      origins[corner]
+    )
+      sums.set(point, (sums.get(point) ?? 0) + weights[k] * weight);
+    return origins.push([...sums].sort((a, b) => b[1] - a[1] || a[0] - b[0]).slice(0, 3)) -
+      1;
   }
   function splitSide(a: number, b: number, share: number): number {
     const point: number = born([a, b], [1 - share, share]);
-    for (let cell: number = 0, count: number = cells.length; cell < count; ++cell) {
+    for (
+      let cell: number = 0, count: number = cells.length;
+      cell < count;
+      ++cell
+    ) {
       const own: readonly number[] = cells[cell];
       if (!own.includes(a) || !own.includes(b)) continue;
       cells[cell] = own.map((corner) => (corner === b ? point : corner));
@@ -73,10 +96,13 @@ export function divideMesh(
       if (!best || deep > best.deep) best = { cell, weights, deep };
     }
     const { cell, weights } = best!;
-    const own: readonly number[] = weights.flatMap((weight, k) => (weight > SNAP ? [k] : []));
+    const own: readonly number[] = weights.flatMap((weight, k) => (weight > SNAP
+      ? [k]
+      : []));
     const corners: readonly number[] = own.map((k) => cells[cell][k]);
     if (own.length === 1) return corners[0];
-    if (own.length === 2) return splitSide(corners[0], corners[1], weights[own[1]] / (weights[own[0]] + weights[own[1]]));
+    if (own.length === 2)
+      return splitSide(corners[0], corners[1], weights[own[1]] / (weights[own[0]] + weights[own[1]]));
     return insert(cell, weights);
   }
 
@@ -84,7 +110,8 @@ export function divideMesh(
     const [a, b]: readonly number[] = [place(begin), place(to)];
     if (a === b && width > 2) continue;
     // Between both a side lies unless the matter between them was cut already.
-    if (cells.some((own) => own.includes(a) && own.includes(b))) sides.push({ a, b, second, statement });
+    if (cells.some((own) => own.includes(a) && own.includes(b)))
+      sides.push({ a, b, second, statement });
   }
   const made: readonly number[] = spots.map(place);
   const points: Uint32Array = new Uint32Array(3 * origins.length);
@@ -96,7 +123,19 @@ export function divideMesh(
     }
   const rig = joinOrigins(mesh, { points, weights });
   return {
-    points, weights, made, copies: [], cells: Uint32Array.from(from),
-    mesh: { count: origins.length, cells: Uint32Array.from(cells.flat()), parents: Uint32Array.from(from, (cell) => mesh.parents[cell]), ...rig, sides, laid: mesh.laid, parted: mesh.parted },
+    points,
+    weights,
+    made,
+    copies: [],
+    cells: Uint32Array.from(from),
+    mesh: {
+      count: origins.length,
+      cells: Uint32Array.from(cells.flat()),
+      parents: Uint32Array.from(from, (cell) => mesh.parents[cell]),
+      ...rig,
+      sides,
+      laid: mesh.laid,
+      parted: mesh.parted,
+    },
   };
 }

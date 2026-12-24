@@ -21,9 +21,18 @@ export function stateWrenchRow(
   length: number,
   piece: number,
 ): IMassRow {
-  const upper: number = length * direction.reduce((sum, one, row) => sum + one * (rest[row]! - parts[row]!.fixed), 0);
+  const upper: number = length *
+    direction.reduce((sum, one, row) => sum + one * (rest[row]! - parts[row]!.fixed), 0);
   return {
-    on: parts.flatMap(({ on }, row) => (direction[row] === 0 ? [] : on.map(([unknown, factor]) => [unknown, factor * direction[row]! * length] as const))),
-    lower: equal ? upper : -Infinity, upper, unit: length, states: "region", piece,
+    on: parts.flatMap(({ on }, row) => (direction[row] === 0
+      ? []
+      : on.map(
+          ([unknown, factor]) => [unknown, factor * direction[row]! * length] as const,
+        ))),
+    lower: equal ? upper : -Infinity,
+    upper,
+    unit: length,
+    states: "region",
+    piece,
   };
 }

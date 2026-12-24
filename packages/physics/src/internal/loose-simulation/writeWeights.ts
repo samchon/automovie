@@ -1,5 +1,5 @@
-import { readAcceleration } from "../influence/readAcceleration";
 import { pushRod } from "../influence/pushRod";
+import { readAcceleration } from "../influence/readAcceleration";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseSystem } from "./ILooseSystem";
 import type { ILooseWetting } from "./ILooseWetting";
@@ -32,7 +32,10 @@ export function writeWeights(
   wetted: readonly ILooseWetting[],
 ): void {
   const { points, forces } = system;
-  const pulls: readonly (readonly [frame: Float64Array, law: number])[] = laws.flatMap(({ law, mover, own }, number) =>
+  const pulls: readonly (readonly [frame: Float64Array, law: number])[] = laws.flatMap((
+    { law, mover, own },
+    number,
+  ) =>
     (law.type === "field" && second > law.during.start && second <= law.during.end ? [[readMover(movers[mover], own, second, "left"), number] as const] : []));
   const falls: Float64Array = new Float64Array(3 * masses.length);
   // The small steps drive sheets and volumes by themselves.
@@ -41,14 +44,32 @@ export function writeWeights(
     for (const [frame, number] of pulls) {
       const { law, matters: reached } = laws[number];
       if (law.type !== "field" || !reached.includes(owners[point])) continue;
-      const more: [number, number, number] = readAcceleration(law, second, frame, places.subarray(3 * point, 3 * point + 3));
+      const more: [number, number, number] = readAcceleration(
+        law,
+        second,
+        frame,
+        places.subarray(3 * point, 3 * point + 3),
+      );
       for (let axis: number = 0; axis < 3; ++axis) fall[axis] += more[axis];
     }
     falls.set(fall, 3 * point);
     addForce(forces, point, fall, mass);
     const inert: number = mass / (length * length);
-    addBlock(system, points[point], points[point], [1, 0, 0, 0, 1, 0, 0, 0, 1], inert);
-    addForce(forces, point, [0, 1, 2].map((axis) => places[3 * point + axis] - old[3 * point + axis] - length * drive[3 * point + axis]), -inert);
+    addBlock(
+      system,
+      points[point],
+      points[point],
+      [1, 0, 0, 0, 1, 0, 0, 0, 1],
+      inert,
+    );
+    addForce(
+      forces,
+      point,
+      [0, 1, 2].map(
+        (axis) => places[3 * point + axis] - old[3 * point + axis] - length * drive[3 * point + axis],
+      ),
+      -inert,
+    );
   }
   for (const { law: number, piece, share, stream } of wetted) {
     const { law } = laws[number];
@@ -57,20 +78,56 @@ export function writeWeights(
     const { radius } = cords[owners[ends[0]]].cord;
     const wet: number = share * lengths[piece];
     const carried: number = law.density * Math.PI * radius * radius * wet;
-    const way: readonly number[] = [0, 1, 2].map((axis) => old[3 * ends[1] + axis] - old[3 * ends[0] + axis]);
+    const way: readonly number[] = [0, 1, 2].map(
+      (axis) => old[3 * ends[1] + axis] - old[3 * ends[0] + axis],
+    );
     const long: number = Math.sqrt(way[0] ** 2 + way[1] ** 2 + way[2] ** 2);
-    const across: readonly number[] = crossPart(way[0] / long, way[1] / long, way[2] / long);
-    const speeds: readonly (readonly number[])[] = ends.map((point) => [0, 1, 2].map((axis) => (places[3 * point + axis] - old[3 * point + axis]) / length));
-    const against: readonly number[] = [0, 1, 2].map((axis) => (speeds[0][axis] + speeds[1][axis]) / 2 - stream[axis]);
-    const side: readonly number[] = [0, 1, 2].map((row) => across[3 * row] * against[0] + across[3 * row + 1] * against[1] + across[3 * row + 2] * against[2]);
-    const drag: number = wet * pushRod(Math.sqrt(side[0] ** 2 + side[1] ** 2 + side[2] ** 2), 2 * radius, law.density, law.viscosity);
+    const across: readonly number[] = crossPart(
+      way[0] / long,
+      way[1] / long,
+      way[2] / long,
+    );
+    const speeds: readonly (readonly number[])[] = ends.map((point) =>
+      [0, 1, 2].map(
+        (axis) => (places[3 * point + axis] - old[3 * point + axis]) / length,
+      ),
+    );
+    const against: readonly number[] = [0, 1, 2].map(
+      (axis) => (speeds[0][axis] + speeds[1][axis]) / 2 - stream[axis],
+    );
+    const side: readonly number[] = [0, 1, 2].map(
+      (row) => across[3 * row] * against[0] + across[3 * row + 1] * against[1] + across[3 * row + 2] * against[2],
+    );
+    const drag: number = wet *
+      pushRod(Math.sqrt(side[0] ** 2 + side[1] ** 2 + side[2] ** 2), 2 * radius, law.density, law.viscosity);
     for (const [k, point] of ends.entries()) {
-      addForce(forces, point, falls.subarray(3 * point, 3 * point + 3), -carried / 2);
+      addForce(
+        forces,
+        point,
+        falls.subarray(3 * point, 3 * point + 3),
+        -carried / 2,
+      );
       addForce(forces, point, side, -drag / 2);
-      const late: readonly number[] = [0, 1, 2].map((axis) => speeds[k][axis] - drive[3 * point + axis]);
-      addForce(forces, point, [0, 1, 2].map((row) => across[3 * row] * late[0] + across[3 * row + 1] * late[1] + across[3 * row + 2] * late[2]), -carried / 2 / length);
-      addBlock(system, points[point], points[point], across, carried / 2 / (length * length));
-      for (const other of ends) addBlock(system, points[point], points[other], across, drag / 4 / length);
+      const late: readonly number[] = [0, 1, 2].map(
+        (axis) => speeds[k][axis] - drive[3 * point + axis],
+      );
+      addForce(
+        forces,
+        point,
+        [0, 1, 2].map(
+          (row) => across[3 * row] * late[0] + across[3 * row + 1] * late[1] + across[3 * row + 2] * late[2],
+        ),
+        -carried / 2 / length,
+      );
+      addBlock(
+        system,
+        points[point],
+        points[point],
+        across,
+        carried / 2 / (length * length),
+      );
+      for (const other of ends)
+        addBlock(system, points[point], points[other], across, drag / 4 / length);
     }
   }
 }

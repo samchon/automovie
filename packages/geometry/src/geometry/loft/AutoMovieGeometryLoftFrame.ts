@@ -1,4 +1,3 @@
-
 import * as implementation from "../../internal/surface-frame/engineLoftFrame";
 import type { IAutoMovieLoftSectionFrame } from "./IAutoMovieLoftSectionFrame";
 

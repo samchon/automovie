@@ -83,8 +83,7 @@ export function applyInteriorAcousticResponse(
   }
   if (response.type !== "available")
     throw new Error("A successful acoustic response needs consumable room parameters");
-  if (response.path === "outdoor")
-    return accept(props.samples.slice());
+  if (response.path === "outdoor") return accept(props.samples.slice());
   if (response.path === "different-room") {
     const gain: number | null = response.transmissionGain;
     if (gain !== null && gain >= 0 && gain <= 1) {
@@ -94,7 +93,8 @@ export function applyInteriorAcousticResponse(
       return accept(scaled);
     }
     return refuse(
-      "transmissionGain", "A finite gain in [0, 1].",
+      "transmissionGain",
+      "A finite gain in [0, 1].",
       "different-room response needs a transmission gain in [0, 1]",
     );
   }
@@ -118,7 +118,10 @@ export function applyInteriorAcousticResponse(
   const { room, bands }: typeof response = response;
   if (
     room !== undefined &&
-    (room.volumeCubicMeters <= 0 || room.surfaceSquareMeters <= 0 || (room.speedOfSoundMetersPerSecond ?? 1) <= 0)
+    (room.volumeCubicMeters <= 0 ||
+      room.surfaceSquareMeters <= 0 ||
+      (room.speedOfSoundMetersPerSecond ??
+      1) <= 0)
   )
     return refuse(
       "room", "A positive volume, surface and speed of sound.",
@@ -147,7 +150,9 @@ export function applyInteriorAcousticResponse(
   const tails: readonly ILateTail[] = (bands?.map((band): number => band.reverberationTimeSeconds) ?? [reverberation])
     .map((seconds): ILateTail => tail(seconds, sampleRate, channels, freeSeconds));
   const output: Float32Array<ArrayBuffer> =
-    new Float32Array(src.length + Math.max(...tails.map(({ frames }): number => frames)) * channels);
+    new Float32Array(
+      src.length + Math.max(...tails.map(({ frames }): number => frames)) * channels,
+    );
   if (direct) output.set(src);
   if (first === src.length) return accept(output);
   if (bands === undefined) {
@@ -156,17 +161,33 @@ export function applyInteriorAcousticResponse(
   }
   const centres: readonly number[] = bands.map(({ hz }): number => hz);
   const heard: Float32Array<ArrayBuffer> = output.subarray(from * channels);
-  const dry: readonly Float64Array[] = Array.from({ length: channels }, (_, channel): Float64Array =>
-    Float64Array.from({ length: to - from + 1 }, (_sample, frame): number => src[(from + frame) * channels + channel]!));
+  const dry: readonly Float64Array[] = Array.from(
+    { length: channels },
+    (_, channel): Float64Array =>
+      Float64Array.from(
+        { length: to - from + 1 },
+        (_sample, frame): number => src[(from + frame) * channels + channel]!,
+      ),
+  );
   for (const [index, { reverberationTimeSeconds }] of bands.entries()) {
     const parts: readonly Float64Array[] =
-      dry.map((samples): Float64Array => filterMinimumPhase(samples, bandShare(centres, index), sampleRate));
+      dry.map((samples): Float64Array =>
+        filterMinimumPhase(samples, bandShare(centres, index), sampleRate),
+      );
     const length: number = parts[0]!.length;
     const part: Float32Array = new Float32Array(length * channels);
     for (const [channel, samples] of parts.entries())
-      for (let frame: number = 0; frame < length; ++frame) part[frame * channels + channel] = samples[frame]!;
+      for (let frame: number = 0; frame < length; ++frame)
+        part[frame * channels +
+        channel] = samples[frame]!;
     // In a room of steady sound the diffuse energy is proportional to its time.
-    tails[index]!.add(part, 0, length - 1, heard, Math.sqrt(reverberationTimeSeconds / (reverberation * ratio)));
+    tails[index]!.add(
+      part,
+      0,
+      length - 1,
+      heard,
+      Math.sqrt(reverberationTimeSeconds / (reverberation * ratio)),
+    );
   }
   return accept(output);
 }

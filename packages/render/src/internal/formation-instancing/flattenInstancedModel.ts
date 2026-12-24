@@ -53,7 +53,10 @@ export function flattenInstancedModel(
   path?: string,
   resolveTexture?: AutoMovieRenderTextureResolver,
 ): IAutoMovieResult<IInstancedModelRepresentation, IAutoMovieConstraintError, IInstancedModelRepresentation | null> {
-  const built: ReturnType<typeof buildSceneModel> = buildSceneModel(model, resolveTexture);
+  const built: ReturnType<typeof buildSceneModel> = buildSceneModel(
+    model,
+    resolveTexture,
+  );
   const sourceResources: readonly IOwnedResource[] =
     collectOwnedResources(built.object);
 
@@ -163,5 +166,7 @@ export function flattenInstancedModel(
     throw error;
   }
   const value: IInstancedModelRepresentation = { ...representation, cycle };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

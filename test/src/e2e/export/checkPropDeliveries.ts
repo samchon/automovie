@@ -8,7 +8,9 @@ import type { createExportProp } from "./createExportProp";
 import { readExportProp } from "./readExportProp";
 
 /** Exercise prepared transfers in Chromium and reimport each GLB in Node. */
-export async function checkPropDeliveries(props: readonly createExportProp.IExportProp[]): Promise<void> {
+export async function checkPropDeliveries(
+  props: readonly createExportProp.IExportProp[],
+): Promise<void> {
   const script = await build({
     entryPoints: [path.join(__dirname, "readExportProp.ts")],
     platform: "browser",

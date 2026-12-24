@@ -25,7 +25,8 @@ export function jumpPlay(props: jumpPlay.IProps): IAutoMovieMotionHumanPlay {
   return {
     name,
     law: {
-      type: "human", timing: { type: "input" },
+      type: "human",
+      timing: { type: "input" },
       base: { type: "input", name: "push", operation: "flightTakeoff" },
       parts: [{ type: "inputs", name: "leap", over: ["base"], chained: true }],
       policy: { decisive: "takeoff" },
@@ -34,7 +35,11 @@ export function jumpPlay(props: jumpPlay.IProps): IAutoMovieMotionHumanPlay {
       timing: {
         phases: [
           { name: "push", length: push, event: false },
-          { name: "takeoff", length: { type: "operation", operation: parts.flight }, fixed: true },
+          {
+            name: "takeoff",
+            length: { type: "operation", operation: parts.flight },
+            fixed: true,
+          },
           ...(landing === undefined ? [] : [{ name: "touchdown", length: landing.recover }]),
         ],
         names: { end: landing === undefined ? "touchdown" : "settled" },
@@ -101,15 +106,25 @@ export namespace jumpPlay {
   }
 
   /** The push, the flight on the same course and, where it is asked, the landing. */
-  export function parts({ feet, apex, to, turning, depth, descent, arms, landing }: IJump): IParts {
+  export function parts(
+    { feet, apex, to, turning, depth, descent, arms, landing }: IJump,
+  ): IParts {
     const launch: IAutoMovieMotionHumanFlightCourse = {
-      type: "course", start: "support", apex, ...(to === undefined ? {} : { end: to }),
+      type: "course",
+      start: "support",
+      apex,
+      ...(to === undefined ? {} : { end: to }),
     };
     const arc = {
-      start: "takeoff", end: landing === undefined ? "end" : "touchdown", launch, landing: "feet",
+      start: "takeoff",
+      end: landing === undefined ? "end" : "touchdown",
+      launch,
+      landing: "feet",
       ...(to === undefined ? {} : { land: to }),
     } as const;
-    const flight = turning === undefined ? Flight.arc<string>(arc) : Flight.rotate<string>({ ...arc, ...turning });
+    const flight = turning === undefined
+      ? Flight.arc<string>(arc)
+      : Flight.rotate<string>({ ...arc, ...turning });
     return {
       push: Flight.takeoff<string>({
         start: "start", time: "takeoff", feet, launch,

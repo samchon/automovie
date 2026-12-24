@@ -5,28 +5,6 @@ import { multiply } from "../../rotation/quaternion/multiply";
 import { normalize } from "../../rotation/quaternion/normalize";
 import type { IManifoldBlock } from "./IManifoldBlock";
 
-function retractSo3(
-  x: readonly number[],
-  aOff: number,
-  dx: number,
-  dy: number,
-  dz: number,
-  out: number[],
-): void {
-  const q: IAutoMovieQuaternion = {
-    x: x[aOff]!,
-    y: x[aOff + 1]!,
-    z: x[aOff + 2]!,
-    w: x[aOff + 3]!,
-  };
-  const dq: IAutoMovieQuaternion = fromAxisAngleVector({ x: dx, y: dy, z: dz });
-  const next: IAutoMovieQuaternion = normalize(multiply(q, dq));
-  out[aOff] = next.x;
-  out[aOff + 1] = next.y;
-  out[aOff + 2] = next.z;
-  out[aOff + 3] = next.w;
-}
-
 /**
  * Apply Ceres-style manifold retraction `Plus(x, delta)` across all configured
  * manifold blocks, mapping a local tangent displacement `delta` onto the
@@ -54,7 +32,14 @@ export function retractManifold(
         out[aOff + k] = x[aOff + k]! + delta[tOff + k]!;
       tOff += block.size;
     } else if (block.type === "so3") {
-      retractSo3(x, aOff, delta[tOff]!, delta[tOff + 1]!, delta[tOff + 2]!, out);
+      retractSo3(
+        x,
+        aOff,
+        delta[tOff]!,
+        delta[tOff + 1]!,
+        delta[tOff + 2]!,
+        out,
+      );
       tOff += 3;
     } else if (block.type === "se3") {
       out[aOff] = x[aOff]! + delta[tOff]!;
@@ -79,4 +64,26 @@ export function retractManifold(
     }
   }
   return out;
+}
+
+function retractSo3(
+  x: readonly number[],
+  aOff: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  out: number[],
+): void {
+  const q: IAutoMovieQuaternion = {
+    x: x[aOff]!,
+    y: x[aOff + 1]!,
+    z: x[aOff + 2]!,
+    w: x[aOff + 3]!,
+  };
+  const dq: IAutoMovieQuaternion = fromAxisAngleVector({ x: dx, y: dy, z: dz });
+  const next: IAutoMovieQuaternion = normalize(multiply(q, dq));
+  out[aOff] = next.x;
+  out[aOff + 1] = next.y;
+  out[aOff + 2] = next.z;
+  out[aOff + 3] = next.w;
 }

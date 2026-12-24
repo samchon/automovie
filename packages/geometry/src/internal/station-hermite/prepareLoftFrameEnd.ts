@@ -1,7 +1,6 @@
-
-import { flattenSectionFrame } from "./flattenSectionFrame";
-import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieStationHermite } from "../../geometry/curve/IAutoMovieStationHermite";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import { flattenSectionFrame } from "./flattenSectionFrame";
 
 /**
  * A framed layer's plane as nine `[origin, u, v]` numbers with its slopes and

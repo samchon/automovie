@@ -1,44 +1,24 @@
 import {
   AutoMovieGeometryMath,
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryViolationCollector,
+  AutoMovieGeometryQuaternion as Q,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerHarmonicRelease as Swing,
   IAutoMovieConstraintError,
   IAutoMovieVector3,
+  IAutoMovieCompilerHarmonicRelease as Swing,
 } from "@automovie/interface";
 import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
-
-function rangeError(
-  path: string,
-  expected: string,
-  reason: string,
-  fix: string,
-  value: unknown,
-  cause: "invalidInput" | "nonfinite",
-  feasible?: IAutoMovieConstraintError["feasible"],
-): IAutoMovieConstraintError {
-  return {
-    domain: "constraint",
-    kind: "range",
-    severity: "error",
-    path,
-    expected,
-    reason,
-    fix,
-    value,
-    cause,
-    termination: cause,
-    ...(feasible !== undefined ? { feasible } : {}),
-  };
-}
 
 export const harmonicRelease: Swing["harmonicRelease"] = (input) => {
   const { hips, pivot, drop, floorOffset, landingRotation, settle } = input;
   const errors: IAutoMovieConstraintError[] = [];
   const collector: AutoMovieGeometryViolationCollector = new AutoMovieGeometryViolationCollector();
-  collector.unitQuaternion("landingRotation", landingRotation, "landing orientation");
+  collector.unitQuaternion(
+    "landingRotation",
+    landingRotation,
+    "landing orientation",
+  );
   const rotationCheck = collector.toValidation();
   if (!rotationCheck.success) {
     for (const error of rotationCheck.errors)
@@ -119,7 +99,11 @@ export const harmonicRelease: Swing["harmonicRelease"] = (input) => {
       value: null,
     };
 
-  const { distance, below, release, air } = Balance.harmonicRelease(ahead, above, drop);
+  const { distance, below, release, air } = Balance.harmonicRelease(
+    ahead,
+    above,
+    drop,
+  );
   // The flight ends at the hip. Invert its rotated local offset to
   // locate the root, then shift the root along the world floor normal.
   const offset: IAutoMovieVector3 = Q.rotateVector(landingRotation, hips);
@@ -154,3 +138,27 @@ export const harmonicRelease: Swing["harmonicRelease"] = (input) => {
     };
   return { success: true, value: { landing, release, air, seconds } };
 };
+
+function rangeError(
+  path: string,
+  expected: string,
+  reason: string,
+  fix: string,
+  value: unknown,
+  cause: "invalidInput" | "nonfinite",
+  feasible?: IAutoMovieConstraintError["feasible"],
+): IAutoMovieConstraintError {
+  return {
+    domain: "constraint",
+    kind: "range",
+    severity: "error",
+    path,
+    expected,
+    reason,
+    fix,
+    value,
+    cause,
+    termination: cause,
+    ...(feasible !== undefined ? { feasible } : {}),
+  };
+}

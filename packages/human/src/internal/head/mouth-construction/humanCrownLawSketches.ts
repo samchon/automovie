@@ -17,16 +17,32 @@ export function humanCrownLawSketches(
   return SKETCHES[kind];
 }
 
-function read(law: IHumanMouthCrownLaw): ReturnType<typeof humanCrownLawSketches> {
-  return law.sketches.map(({ at, outline: [labial, before, side, behind, lingual] }) => {
-    const mesial = ([x, y]: IHumanMouthCrownLaw.IPoint): AutoMovieVector2Tuple => [-x, y];
-    return {
-      at,
-      readings: readHumanCrownSketch([
-        [...side], [...before], [...labial], mesial(before), mesial(side), mesial(behind), [...lingual], [...behind],
-      ]),
-    };
-  });
+function read(
+  law: IHumanMouthCrownLaw,
+): ReturnType<typeof humanCrownLawSketches> {
+  return law.sketches.map(
+    ({ at, outline: [labial, before, side, behind, lingual] }) => {
+      const mesial = (
+        [x, y]: IHumanMouthCrownLaw.IPoint,
+      ): AutoMovieVector2Tuple => [
+        -x,
+        y,
+      ];
+      return {
+        at,
+        readings: readHumanCrownSketch([
+          [...side],
+          [...before],
+          [...labial],
+          mesial(before),
+          mesial(side),
+          mesial(behind),
+          [...lingual],
+          [...behind],
+        ]),
+      };
+    },
+  );
 }
 
 const SKETCHES: Readonly<Record<keyof typeof HUMAN_MOUTH_PRIOR_CROWN, ReturnType<typeof humanCrownLawSketches>>> = {

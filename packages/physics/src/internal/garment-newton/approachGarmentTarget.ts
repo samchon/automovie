@@ -1,12 +1,3 @@
-/** First penalty that draws nodes to a constraint, in multiples of their inertia, `DBCStiff`. */
-const FIRST: number = 1e6;
-/** The penalty doubles while it lies below this. */
-const LAST: number = 1e8;
-/** Share of the way at which the constraint counts as met, `progress`. */
-const MET: number = 0.99;
-/** Change of that share over a Newton step below which the way is blocked, `stopMDBC`. */
-const STALLED: number = 0.001;
-
 /**
  * Draw nodes to a constraint that contact keeps them from at once.
  *
@@ -46,3 +37,12 @@ export function approachGarmentTarget(gap: () => number): {
     },
   };
 }
+/** First penalty that draws nodes to a constraint, in multiples of their inertia, `DBCStiff`. */
+const FIRST: number = 1e6;
+/** The penalty doubles while it lies below this. */
+const LAST: number = 1e8;
+/** Share of the way at which the constraint counts as met, `progress`. */
+const MET: number = 0.99;
+
+/** Change of that share over a Newton step below which the way is blocked, `stopMDBC`. */
+const STALLED: number = 0.001;

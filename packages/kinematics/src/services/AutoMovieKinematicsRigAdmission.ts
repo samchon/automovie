@@ -43,7 +43,9 @@ export namespace AutoMovieKinematicsRigAdmission {
    * coordinates and the points of loose parts. A rig with faults is read again
    * after each round of them.
    */
-  export function admit(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
+  export function admit(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedRig, IAutoMovieResolvedRig | null> {
     return admitRig(props.rig);
   }
 }

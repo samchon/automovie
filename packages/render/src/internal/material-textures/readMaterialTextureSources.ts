@@ -116,7 +116,10 @@ export function readMaterialTextureSources(
   });
   function visitMaterial(material: THREE.Material): void {
     if (isMeshStandardMaterial(material)) pbr = true;
-    for (const [purpose, texture] of listEffectTextures(material, props.renderer))
+    for (
+      const [purpose, texture] of
+      listEffectTextures(material, props.renderer)
+    )
       observe(purpose, texture);
   }
   if (area && pbr) {

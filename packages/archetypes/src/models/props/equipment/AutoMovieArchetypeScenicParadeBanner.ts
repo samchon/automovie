@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+
 import type { ScenicParadeBannerAffordance } from "../../../internal/handheld-accessories/ScenicParadeBannerAffordance";
 import type { ScenicParadeBannerDimension } from "../../../internal/handheld-accessories/ScenicParadeBannerDimension";
 import { createScenicParadeBannerArchetype } from "../../../internal/handheld-accessories/createScenicParadeBannerArchetype";

@@ -11,8 +11,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { LARIAT_SEGMENTS } from "./LARIAT_SEGMENTS";
 
-type Dimension = AutoMovieArchetypeLariat.Dimension;
-
 /**
  * A loop, the hondo it runs through at its +Z point, the spoke to the swinging
  * hand and, beyond the hand, the rest of the rope wound in coils.
@@ -193,3 +191,5 @@ export function declareLariat(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeLariat.Dimension;

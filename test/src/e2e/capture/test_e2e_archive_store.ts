@@ -2,7 +2,14 @@ import { AutoMovieHostInspect, AutoMovieHostPage } from "@automovie/host";
 import assert from "node:assert/strict";
 import { createHash, randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readFile,
+  rm,
+  symlink,
+  writeFile,
+} from "node:fs/promises";
 import { createRequire } from "node:module";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -25,7 +32,9 @@ import { loadPlainVite } from "./loadPlainVite";
  * 4. A second server reads what the first one stored, without preparing again.
  */
 export async function test_e2e_archive_store(): Promise<void> {
-  const root: string = await mkdtemp(path.join(os.tmpdir(), "automovie-archive-"));
+  const root: string = await mkdtemp(
+    path.join(os.tmpdir(), "automovie-archive-"),
+  );
   try {
     await writeProduction(root);
     const locate = await AutoMovieHostPage.archiveLocator(root, PRODUCER);
@@ -33,13 +42,21 @@ export async function test_e2e_archive_store(): Promise<void> {
     const identity: string = `sha256:${createHash("sha256")
       .update(JSON.stringify(spec))
       .digest("hex")}`;
-    const prepared: Buffer = createSkinArchiveFixture(identity, 7, "1", { producer: PRODUCER });
+    const prepared: Buffer = createSkinArchiveFixture(identity, 7, "1", {
+      producer: PRODUCER,
+    });
     const file: string = locate("v1", identity.slice("sha256:".length));
     const request = (origin: string, fields: object): Promise<Response> =>
       fetch(`${origin}/__automovie/archive/${PRODUCER}/prepare`, {
         method: "POST",
         headers: { "Sec-Fetch-Site": "same-origin", Origin: origin },
-        body: JSON.stringify({ version: "v1", identity, entry: "prepare.ts", spec, ...fields }),
+        body: JSON.stringify({
+          version: "v1",
+          identity,
+          entry: "prepare.ts",
+          spec,
+          ...fields,
+        }),
       });
 
     await serve(root, async (origin: string): Promise<void> => {
@@ -53,7 +70,10 @@ export async function test_e2e_archive_store(): Promise<void> {
       const bytes = new Uint8Array(
         createSkinArchiveFixture(`sha256:${key}`, 3, "1", { producer: PRODUCER }),
       );
-      const put = async (body: Uint8Array<ArrayBuffer>, extra: Record<string, string> = {}): Promise<number> =>
+      const put = async (
+        body: Uint8Array<ArrayBuffer>,
+        extra: Record<string, string> = {},
+      ): Promise<number> =>
         (await fetch(url, { method: "PUT", headers: { ...headers, ...extra }, body })).status;
 
       // 1. What is stored returns, and what is refused changes nothing.
@@ -144,13 +164,15 @@ async function serve(
   root: string,
   work: (origin: string) => Promise<void>,
 ): Promise<void> {
-  const page: AutoMovieHostInspect.IServedPage = await AutoMovieHostInspect.servePage({
-    root,
-    module: "subjects.ts",
-    port: null,
-    props: null,
-    vite: loadPlainVite("host"),
-  });
+  const page: AutoMovieHostInspect.IServedPage = await AutoMovieHostInspect.servePage(
+    {
+      root,
+      module: "subjects.ts",
+      port: null,
+      props: null,
+      vite: loadPlainVite("host"),
+    },
+  );
   try {
     await work(new URL(page.url).origin);
   } finally {

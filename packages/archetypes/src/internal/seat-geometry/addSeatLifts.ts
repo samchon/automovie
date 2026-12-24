@@ -6,12 +6,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { declareLiftSites } from "../furniture-geometry/declareLiftSites";
 
-type Dimension = AutoMovieArchetypeSeat.Dimension;
-type Declaration = IAutoMovieModelDeclaration<
-  AutoMovieArchetypeSeat.Affordance,
-  Dimension
->;
-
 /**
  * Adds the corner lift grips to the seats heavy enough to carry between people.
  *
@@ -86,3 +80,9 @@ export function addSeatLifts(
     sites: [...(declaration.sites ?? []), ...touching(sites)],
   };
 }
+type Dimension = AutoMovieArchetypeSeat.Dimension;
+
+type Declaration = IAutoMovieModelDeclaration<
+  AutoMovieArchetypeSeat.Affordance,
+  Dimension
+>;

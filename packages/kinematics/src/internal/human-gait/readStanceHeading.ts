@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGaitFooting } from "./IGaitFooting";
 import { readLeadFoot } from "./readLeadFoot";
@@ -24,6 +27,8 @@ export function readStanceHeading(props: {
   const lead: AutoMovieHumanSide | "level" | null = readLeadFoot(props);
   if (lead === "level") return heading;
   const line: IAutoMovieVector3 = V.subtract(
-    Rigid.preparePoint(left.place)(ankle), Rigid.preparePoint(right.place)(ankle));
+    Rigid.preparePoint(left.place)(ankle),
+    Rigid.preparePoint(right.place)(ankle),
+  );
   return V.heading(lead === "left" ? line : V.scale(line, -1));
 }

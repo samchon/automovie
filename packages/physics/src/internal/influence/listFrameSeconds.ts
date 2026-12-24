@@ -10,9 +10,16 @@ export function listFrameSeconds(
   if ("times" in source) {
     const { times, repeats } = source;
     const period: number = times[times.length - 1] - times[0];
-    return Array.from({ length: repeats?.count ?? 1 }, (_, pass) => Array.from(times, (time) => time + pass * period)).flat();
+    return Array.from({ length: repeats?.count ?? 1 }, (_, pass) => Array.from(times, (
+      time,
+    ) => time + pass * period)).flat();
   }
   if ("type" in source)
-    return source.type === "moves" ? listFrameSeconds(source.move) : source.type === "made" ? source.members.flatMap(({ frame }) => listFrameSeconds(frame)) : [];
-  return [...listFrameSeconds(source.place), ...listFrameSeconds(source.attitude)];
+    return source.type === "moves" ? listFrameSeconds(source.move) : source.type === "made" ? source.members.flatMap((
+      { frame },
+    ) => listFrameSeconds(frame)) : [];
+  return [
+    ...listFrameSeconds(source.place),
+    ...listFrameSeconds(source.attitude),
+  ];
 }

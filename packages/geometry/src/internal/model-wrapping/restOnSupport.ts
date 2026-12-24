@@ -4,9 +4,6 @@ import { addScaled } from "../vectors/vector3";
 import type { IStrapEnd } from "./IStrapEnd";
 import type { IWrapSurroundings } from "./IWrapSurroundings";
 
-/** Rounds in which a place between several parts is moved out of each in turn. */
-const ROUNDS: number = 32;
-
 /** Where the centre line of a strap passes a place: there, or as near to it as the strap has room. */
 export function restOnSupport(
   place: IAutoMovieVector3, around: IWrapSurroundings, radius: number, tolerance: number,
@@ -16,16 +13,24 @@ export function restOnSupport(
   for (let round: number = 0; round < ROUNDS; ++round) {
     let nearest: number = Infinity;
     let moved: number = 0;
-    around.meet(() => point, () => point, Infinity, (distance, normal) => {
-      if (distance < nearest) {
-        nearest = distance;
-        out = normal;
-      }
-      if (distance >= radius) return;
-      point = addScaled(point, normal, radius - distance);
-      moved = Math.max(moved, radius - distance);
-    });
+    around.meet(
+      () => point,
+      () => point,
+      Infinity,
+      (distance, normal) => {
+        if (distance < nearest) {
+          nearest = distance;
+          out = normal;
+        }
+        if (distance >= radius) return;
+        point = addScaled(point, normal, radius - distance);
+        moved = Math.max(moved, radius - distance);
+      },
+    );
     if (moved <= tolerance) break;
   }
   return { point, out };
 }
+
+/** Rounds in which a place between several parts is moved out of each in turn. */
+const ROUNDS: number = 32;

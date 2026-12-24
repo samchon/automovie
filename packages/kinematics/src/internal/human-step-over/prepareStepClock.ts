@@ -1,12 +1,12 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -21,7 +21,10 @@ export function prepareStepClock({
   const owner: string = "motion.stepOver";
   const errors: Registry.IRelative<string>[] = [];
   const names: Set<string> = new Set();
-  for (const key of ["leadToeOff", "leadContact", "trailToeOff", "trailContact"] as const) {
+  for (
+    const key of
+    ["leadToeOff", "leadContact", "trailToeOff", "trailContact"] as const
+  ) {
     const name: string = times[key];
     if (!name || names.has(name))
       errors.push(motionFinding(owner, "reference", ["props", "times", key], name,
@@ -40,14 +43,19 @@ export function prepareStepClock({
       "timing for all five crossing phases", "The obstacle geometry does not determine a standing stride's tempo.",
       "Declare the crossing times or bind the phase lengths directly."));
   if (needsTiming && timing)
-    for (const key of ["prepare", "leadSwing", "transfer", "trailSwing", "settle"] as const)
+    for (
+      const key of
+      ["prepare", "leadSwing", "transfer", "trailSwing", "settle"] as const
+    )
       if (!(timing[key] > 0 && timing[key] <= Number.MAX_VALUE))
         errors.push(motionFinding(owner, "timing", ["props", "timing", key], timing[key],
           "positive seconds", "The phase has no positive duration.", "Supply its duration in seconds."));
 
   // The ledge is the near edge. Reflect it about the top centre to recover
   // the far edge in the actor's frame, independent of the prop's root.
-  const relative: ReturnType<typeof Rigid.prepareRelative> = Rigid.prepareRelative(entry);
+  const relative: ReturnType<typeof Rigid.prepareRelative> = Rigid.prepareRelative(
+    entry,
+  );
   const front: Frame = relative(edge);
   const centre: Frame = relative(top);
   const near: number = front.position.z;
@@ -75,26 +83,54 @@ export function prepareStepClock({
       advance / 2 < measure.thigh + measure.shank && height <= 0.55 * measure.hipHeight))
     return motionFailure(owner, "reach", obstacle, "a low obstacle between the two footprints",
       "The entered stance and landing cannot span this obstacle.", ["props", "obstacle"]);
-  const exit: Frame = { position: Rigid.preparePoint(entry)({ x: 0, y: 0, z: advance }),
-    rotation: Q.copy(entry.rotation) };
+  const exit: Frame = {
+    position: Rigid.preparePoint(entry)({ x: 0, y: 0, z: advance }),
+    rotation: Q.copy(entry.rotation),
+  };
   if (!(Math.abs(exit.position.x) <= Number.MAX_VALUE && Math.abs(exit.position.z) <= Number.MAX_VALUE &&
-      (exit.position.x !== entry.position.x || exit.position.z !== entry.position.z)))
+      (exit.position.x !== entry.position.x ||
+        exit.position.z !== entry.position.z)))
     return motionFailure(owner, "range", advance, "a distinct landing in world metres",
       "The placement cannot represent this stride.", ["props", "advance"]);
   // IOver specifies the height limit above and 0.1 m of sole clearance
   // independent of obstacle height (Patla and Rietdyk, Gait Posture 1:45).
-  const plan: IStepClock = { entry, exit, times, lead, near, far, advance, height, clearance: 0.1 };
+  const plan: IStepClock = {
+    entry,
+    exit,
+    times,
+    lead,
+    near,
+    far,
+    advance,
+    height,
+    clearance: 0.1,
+  };
   if (!needsTiming || !timing) return { success: true, value: plan };
   const off: number = timing.prepare;
   const land: number = off + timing.leadSwing;
   const trail: number = land + timing.transfer;
   const touch: number = trail + timing.trailSwing;
   const seconds: number = touch + timing.settle;
-  if (!(off < land && land < trail && trail < touch && touch < seconds && seconds <= Number.MAX_VALUE))
+  if (
+    !(off < land &&
+    land < trail &&
+    trail < touch &&
+    touch < seconds &&
+    seconds <= Number.MAX_VALUE)
+  )
     return motionFailure(owner, "timing", obstacle, "representable crossing instants",
       "The action clock loses a crossing phase.", ["props", "timing"]);
-  return { success: true, value: { ...plan, seconds, anchors: {
-    [times.leadToeOff]: off, [times.leadContact]: land,
-    [times.trailToeOff]: trail, [times.trailContact]: touch,
-  } } };
+  return {
+    success: true,
+    value: {
+      ...plan,
+      seconds,
+      anchors: {
+        [times.leadToeOff]: off,
+        [times.leadContact]: land,
+        [times.trailToeOff]: trail,
+        [times.trailContact]: touch,
+      },
+    },
+  };
 }

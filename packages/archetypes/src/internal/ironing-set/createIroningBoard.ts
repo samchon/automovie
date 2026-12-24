@@ -15,14 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { IRONING_BOARD_BUILD } from "./IRONING_BOARD_BUILD";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
-type Dimension = AutoMovieArchetypeIroningSet.Dimension;
-type Affordance = AutoMovieArchetypeIroningSet.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Element = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelElement,
-  Dimension
->;
-
 /**
  * A standing ironing board, its tapered nose toward `+Z`, on two frames crossed
  * at a pin, with a rest plate for the iron behind its square end.
@@ -326,3 +318,11 @@ export function createIroningBoard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeIroningSet.Dimension;
+type Affordance = AutoMovieArchetypeIroningSet.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Element = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelElement,
+  Dimension
+>;

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide as Side, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  AutoMovieHumanSide as Side,
+} from "@automovie/interface";
 
 export interface IBarGrip {
   readonly side: Side;

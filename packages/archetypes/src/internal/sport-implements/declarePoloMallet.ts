@@ -13,11 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypePoloMallet.Dimension;
-type Affordance = AutoMovieArchetypePoloMallet.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A cigar-shaped head lying across the foot of a cane, with a wrapped grip and a
  * wrist sling at the top.
@@ -196,3 +191,8 @@ export function declarePoloMallet(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypePoloMallet.Dimension;
+type Affordance = AutoMovieArchetypePoloMallet.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

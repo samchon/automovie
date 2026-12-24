@@ -1,4 +1,5 @@
 import type { IAutoMovieRandom } from "../../../core/IAutoMovieRandom";
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieMotionError } from "../../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../../errors/IAutoMovieResult";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
@@ -30,7 +31,6 @@ import type { IAutoMovieMotionHumanPerformerReader } from "../templates/interact
 import type { IAutoMovieMotionHumanPlacedAction } from "../templates/interaction/IAutoMovieMotionHumanPlacedAction";
 import type { IAutoMovieMotionHumanPropReader } from "../templates/interaction/IAutoMovieMotionHumanPropReader";
 import type { IAutoMovieMotionHumanWork } from "../templates/interaction/IAutoMovieMotionHumanWork";
-import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieMotionHumanPlaying } from "../templates/performance/IAutoMovieMotionHumanPlaying";
 import type { AutoMovieMotionHumanActionKey } from "./AutoMovieMotionHumanActionKey";
 import type { IAutoMovieMotionHumanActionLaw } from "./IAutoMovieMotionHumanActionLaw";

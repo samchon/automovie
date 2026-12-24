@@ -23,8 +23,6 @@ import { placeRelationSide } from "./placeRelationSide";
 import { prepareBodyPlacing } from "./prepareBodyPlacing";
 import { seeRolling } from "./seeRolling";
 
-type IPlaced = AutoMovieKinematicsFrameReading.IPlaced;
-
 /**
  * Prepare how fast the borne side of a contact passes the bearing one.
  *
@@ -51,20 +49,36 @@ export function prepareContactSlip(
   const { staging, pieces } = source;
   const isKnown = ({ body, slides }: IRelationSide): boolean => {
     if (slides) return false;
-    const own: IAutoMovieResolvedPieces | undefined = body < 0 ? undefined : findBodyPieces(pieces, body, interval);
+    const own: IAutoMovieResolvedPieces | undefined = body < 0
+      ? undefined
+      : findBodyPieces(pieces, body, interval);
     return body < 0 || (own ? own.place !== null : staging.bodies[body]!.fixed);
   };
   if (!isKnown(bearer) || !isKnown(other)) return null;
   if (round)
     return (stretch, at) => {
-      const seen = seeRolling(source, round.pair, stretch, at);
-      return seen && V.scale(seen.slip, round.borne ? 1 : -1);
-    };
+    const seen = seeRolling(source, round.pair, stretch, at);
+    return seen && V.scale(seen.slip, round.borne ? 1 : -1);
+  };
 
-  const place = (stretch: IAutoMovieMotionInterval, at: number): readonly [IPlaced, IPlaced] | null => {
-    const { now }: IBodyPlacing = prepareBodyPlacing(producer, staging, pieces, stretch, at, true);
-    const placed: readonly IAutoMovieStagingResult<IPlaced>[] = [bearer, other].map(({ frame }) => placeRelationSide(producer, source, frame, now));
-    return placed.every((one) => one.success) ? [placed[0]!.value!, placed[1]!.value!] : null;
+  const place = (
+    stretch: IAutoMovieMotionInterval,
+    at: number,
+  ): readonly [IPlaced, IPlaced] | null => {
+    const { now }: IBodyPlacing = prepareBodyPlacing(
+      producer,
+      staging,
+      pieces,
+      stretch,
+      at,
+      true,
+    );
+    const placed: readonly IAutoMovieStagingResult<IPlaced>[] = [bearer, other].map(
+      ({ frame }) => placeRelationSide(producer, source, frame, now),
+    );
+    return placed.every((one) => one.success)
+      ? [placed[0]!.value!, placed[1]!.value!]
+      : null;
   };
   const read = place(interval, second);
   if (!read) return null;
@@ -76,9 +90,18 @@ export function prepareContactSlip(
     if (!placed?.[0].velocity || !placed[1].velocity) return null;
     const point: Vector = Rigid.preparePoint(placed[0].at)(own);
     const [under, over] = placed.map(({ at: { position }, velocity }): Vector =>
-      V.add(velocity!.linear, V.scale(V.cross(velocity!.angular, V.subtract(point, position)), AutoMovieGeometryMath.radians(1))));
+      V.add(
+        velocity!.linear,
+        V.scale(
+          V.cross(velocity!.angular, V.subtract(point, position)),
+          AutoMovieGeometryMath.radians(1),
+        ),
+      ),
+    );
     const up: Vector = Q.rotateVector(placed[0].at.rotation, upright);
     const passed: Vector = V.subtract(over!, under!);
     return V.addScaled(passed, up, -V.dot(passed, up));
   };
 }
+
+type IPlaced = AutoMovieKinematicsFrameReading.IPlaced;

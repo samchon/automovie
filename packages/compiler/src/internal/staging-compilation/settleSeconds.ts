@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedDuration,
   IAutoMovieResolvedPieces,
@@ -15,19 +18,6 @@ import { bodiesOfFrame } from "./bodiesOfFrame";
 import { frameMotion } from "./frameMotion";
 import { isSameSeconds } from "./isSameSeconds";
 import { markFound } from "./markFound";
-
-/** How often the poses of one step give new seconds. */
-const ROUNDS: number = 2;
-
-/** What asks for other seconds, as a report tells it. */
-type Open = Omit<IAutoMovieStagingReportRound, "rounds">;
-
-/** The time that a distance wants now. */
-interface IWish {
-  readonly duration: number;
-  readonly seconds: number;
-  readonly open: Open;
-}
 
 /**
  * Give the times that follow from the poses of a step the seconds that these poses ask for.
@@ -55,25 +45,42 @@ export function settleSeconds(
   bounds: readonly IAskedDuration[],
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
 ): IAutoMovieStagingResult<IRetiming> {
-  if (solve === null) return { success: true, value: { next: null, rounds: [] } };
+  if (solve === null)
+    return { success: true, value: { next: null, rounds: [] } };
   const { staging, schedule, steps } = timed;
   const { seconds } = schedule;
   const { stretches } = steps[step]!;
   const tolerance: number = staging.staging.tolerance.time;
-  const wishes: IAutoMovieStagingResult<readonly IWish[]> = findWishes(timed, state, step, pieces);
+  const wishes: IAutoMovieStagingResult<readonly IWish[]> = findWishes(
+    timed,
+    state,
+    step,
+    pieces,
+  );
   if (!wishes.success) return wishes;
 
   const name: string = `${stretches[0]!.body}/${stretches[0]!.from}`;
   const stored: readonly IAskedDuration[] = state.limits.get(name) ?? [];
-  const isNear = (one: IAutoMovieResolvedDuration["prefers"], other: IAutoMovieResolvedDuration["prefers"]): boolean =>
-    one === other || (typeof one === "number" && typeof other === "number" && Math.abs(one - other) <= tolerance);
+  const isNear = (
+    one: IAutoMovieResolvedDuration["prefers"],
+    other: IAutoMovieResolvedDuration["prefers"],
+  ): boolean =>
+    one === other ||
+      (typeof one === "number" &&
+      typeof other === "number" &&
+      Math.abs(one - other) <= tolerance);
   const isStored = ({ bound }: IAskedDuration): boolean =>
-    stored.some((one) => isSamePair(one, bound) && isNear(one.bound.least, bound.least) && isNear(one.bound.most, bound.most) && isNear(one.bound.prefers, bound.prefers));
+    stored.some(
+      (one) => isSamePair(one, bound) && isNear(one.bound.least, bound.least) && isNear(one.bound.most, bound.most) && isNear(one.bound.prefers, bound.prefers),
+    );
   // One that holds by itself stays out, but one that made the time what it is must stay in.
   const needed: readonly IAskedDuration[] = bounds.filter(
-    ({ bound }) => Math.abs(missingOf(bound)) > tolerance || stored.some((one) => isSamePair(one, bound)),
+    ({ bound }) => Math.abs(missingOf(bound)) > tolerance || stored.some((
+      one,
+    ) => isSamePair(one, bound)),
   );
-  if (wishes.value.length === 0 && needed.every(isStored)) return { success: true, value: { next: null, rounds: [] } };
+  if (wishes.value.length === 0 && needed.every(isStored))
+    return { success: true, value: { next: null, rounds: [] } };
 
   const key: string = `seconds/${name}`;
   const done: number = state.counts.get(key) ?? 0;
@@ -90,8 +97,17 @@ export function settleSeconds(
         remains: { value: missing, unit: "s" },
       }];
     });
-    const open: readonly Open[] = [...wishes.value.map((wish) => wish.open), ...short];
-    return { success: true, value: { next: null, rounds: open.map((one) => ({ ...one, rounds: done })) } };
+    const open: readonly Open[] = [
+      ...wishes.value.map((wish) => wish.open),
+      ...short,
+    ];
+    return {
+      success: true,
+      value: {
+        next: null,
+        rounds: open.map((one) => ({ ...one, rounds: done })),
+      },
+    };
   }
 
   const next: IPassState = {
@@ -105,14 +121,22 @@ export function settleSeconds(
   };
   const times: IAutoMovieStagingResult<ITimed> = solve(next);
   // Without other seconds the poses would be found again as they are.
-  const isChanged: boolean = times.success && !isSameSeconds(seconds, times.value.schedule.seconds, tolerance);
+  const isChanged: boolean = times.success &&
+    !isSameSeconds(seconds, times.value.schedule.seconds, tolerance);
   return {
     success: true,
-    value: { next: times.success && isChanged ? { type: "again", timed: times.value, state: next } : null, rounds: [] },
+    value: {
+      next: times.success && isChanged
+        ? { type: "again", timed: times.value, state: next }
+        : null,
+      rounds: [],
+    },
   };
 
   /** Seconds that are missing for a bound, below zero for those that are too many. */
-  function missingOf({ from, to, least, most, prefers }: IAutoMovieResolvedDuration): number {
+  function missingOf(
+    { from, to, least, most, prefers }: IAutoMovieResolvedDuration,
+  ): number {
     const length: number = seconds[to]! - seconds[from]!;
     if (length < least) return least - length;
     if (length > most) return most - length;
@@ -120,9 +144,29 @@ export function settleSeconds(
   }
 }
 
+/** How often the poses of one step give new seconds. */
+const ROUNDS: number = 2;
+
+/** What asks for other seconds, as a report tells it. */
+type Open = Omit<IAutoMovieStagingReportRound, "rounds">;
+
+/** The time that a distance wants now. */
+interface IWish {
+  readonly duration: number;
+  readonly seconds: number;
+  readonly open: Open;
+}
+
 /** Whether two bounds are of one kind between the same moments. A limit bounds, and a fall wishes. */
-function isSamePair({ bound }: IAskedDuration, { from, to, limit }: IAutoMovieResolvedDuration): boolean {
-  return bound.from === from && bound.to === to && (bound.limit === null) === (limit === null);
+function isSamePair(
+  { bound }: IAskedDuration,
+  { from, to, limit }: IAutoMovieResolvedDuration,
+): boolean {
+  return bound.from === from &&
+    bound.to === to &&
+    (bound.limit ===
+    null) === (limit ===
+    null);
 }
 
 /** The times whose distance this step decides, where the wish is no longer the one that counts. */
@@ -136,23 +180,45 @@ function findWishes(
   const { seconds } = schedule;
   const wishes: IWish[] = [];
   for (const [duration, { from, to, prefers }] of staging.durations.entries()) {
-    if (prefers === null || typeof prefers === "number" || prefers.type !== "reach") continue;
-    const [start, end]: readonly [number, number] = [seconds[from]!, seconds[to]!];
+    if (
+      prefers === null ||
+      typeof prefers === "number" ||
+      prefers.type !== "reach"
+    )
+      continue;
+    const [start, end]: readonly [number, number] = [
+      seconds[from]!,
+      seconds[to]!,
+    ];
     // A moment that never comes has no distance.
     if (Number.isNaN(start) || Number.isNaN(end)) continue;
     if (lastStep(timed, prefers, start, end) !== step) continue;
-    const gone: IAutoMovieStagingResult<number> = distanceOf(timed, pieces, prefers, start, end);
+    const gone: IAutoMovieStagingResult<number> = distanceOf(
+      timed,
+      pieces,
+      prefers,
+      start,
+      end,
+    );
     if (!gone.success) return gone;
-    const wish: number = prefers.seconds * AutoMovieGeometryMath.pow(gone.value / prefers.distance, prefers.power);
-    const before: number = state.wanted.find((one) => one.duration === duration)?.seconds ?? prefers.seconds;
+    const wish: number = prefers.seconds *
+      AutoMovieGeometryMath.pow(gone.value / prefers.distance, prefers.power);
+    const before: number = state.wanted.find((one) => one.duration === duration)?.seconds ??
+      prefers.seconds;
     if (Math.abs(wish - before) <= staging.staging.tolerance.time) continue;
-    const bodies: readonly number[] = [...new Set([...bodiesOfFrame(prefers.frame), ...bodiesOfFrame(prefers.to)])];
+    const bodies: readonly number[] = [
+      ...new Set([...bodiesOfFrame(prefers.frame), ...bodiesOfFrame(prefers.to)]),
+    ];
     wishes.push({
       duration,
       seconds: wish,
       open: {
         work: "seconds",
-        bodies: (bodies.length > 0 ? bodies : steps[step]!.stretches.map(({ body }) => body)).map((body) => staging.bodies[body]!.id),
+        bodies: (bodies.length > 0 ? bodies : steps[step]!.stretches.map((
+          { body },
+        ) => body)).map(
+          (body) => staging.bodies[body]!.id,
+        ),
         interval: { start, end },
         remains: { value: wish - before, unit: "s" },
       },
@@ -168,7 +234,11 @@ function lastStep(
   start: number,
   end: number,
 ): number {
-  const moves = (index: number, bodies: readonly number[], second: number): boolean =>
+  const moves = (
+    index: number,
+    bodies: readonly number[],
+    second: number,
+  ): boolean =>
     steps[index]!.stretches.some(
       (one) => bodies.includes(one.body) && seconds[one.from]! <= second && second <= seconds[one.to]!,
     );
@@ -187,14 +257,29 @@ function distanceOf(
   end: number,
 ): IAutoMovieStagingResult<number> {
   const last: number = timed.schedule.seconds[1]!;
-  const from: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [frame], start, start === last ? "left" : "right");
+  const from: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+    timed,
+    pieces,
+    [frame],
+    start,
+    start === last ? "left" : "right",
+  );
   if (!from.success) return from;
-  const goal: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [to], end, end === 0 ? "right" : "left");
+  const goal: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+    timed,
+    pieces,
+    [to],
+    end,
+    end === 0 ? "right" : "left",
+  );
   if (!goal.success) return goal;
   return {
     success: true,
     value: AutoMovieGeometryVector3.length(
-      AutoMovieGeometryVector3.subtract(goal.value[0]!.at.position, from.value[0]!.at.position),
+      AutoMovieGeometryVector3.subtract(
+        goal.value[0]!.at.position,
+        from.value[0]!.at.position,
+      ),
     ),
   };
 }

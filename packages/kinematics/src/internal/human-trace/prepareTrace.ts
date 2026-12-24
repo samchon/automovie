@@ -8,9 +8,9 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IPreparedTrace } from "./IPreparedTrace";
+import type { TraceEntry } from "./TraceEntry";
 import { prepareTracePath } from "./prepareTracePath";
 import { prepareTraceTrack } from "./prepareTraceTrack";
-import type { TraceEntry } from "./TraceEntry";
 
 export { traceSites } from "./traceSites";
 
@@ -30,7 +30,13 @@ export function prepareTrace(
       const path = prepareTracePath(row, part.props);
       if (!path.success) return path;
       if (path.value.start > row.interval.end) continue;
-      const track = prepareTraceTrack(context, row, part.props, path.value, entered);
+      const track = prepareTraceTrack(
+        context,
+        row,
+        part.props,
+        path.value,
+        entered,
+      );
       if (!track.success) return track;
       arms.push(track.value);
     }

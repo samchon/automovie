@@ -146,9 +146,9 @@ export namespace AutoMovieMotionHumanReach {
     };
     const window: Pick<IAutoMovieMotionHumanReach.IArm<Instant>, "shape"> &
       Partial<Pick<IAutoMovieMotionHumanReach.IArm<Instant>, "back">> = {
-      shape: tips ? "point" : "flat",
-      ...(times.back === undefined ? {} : { back: times.back }),
-    };
+        shape: tips ? "point" : "flat",
+        ...(times.back === undefined ? {} : { back: times.back }),
+      };
     const held: { start: Instant; end?: Instant } = {
       start: times.contact,
       ...(times.release === undefined ? {} : { end: times.release }),
@@ -179,7 +179,11 @@ export namespace AutoMovieMotionHumanReach {
         {
           type: "goal",
           goal: {
-            effector: { type: "hand", side: over, surface: tips ? "indexTip" : "palm" },
+            effector: {
+              type: "hand",
+              side: over,
+              surface: tips ? "indexTip" : "palm",
+            },
             target: { type: "site", site: clasp ? back : tips ? tip : palm },
             align: "contact",
           },
@@ -189,12 +193,16 @@ export namespace AutoMovieMotionHumanReach {
     };
     return {
       type: "reachBoth",
-      props: under === "left" ? { left: first, right: second } : { left: second, right: first },
+      props: under === "left"
+        ? { left: first, right: second }
+        : { left: second, right: first },
     };
   }
 
   /** The inputs of {@link wrap}. */
-  export interface IWrap<Instant extends string> extends IAutoMovieMotionHumanReach.IWrap<Instant> {
+  export interface IWrap<
+    Instant extends string,
+  > extends IAutoMovieMotionHumanReach.IWrap<Instant> {
     /** The region of the partner the palm lies on, such as one side of the chest. */
     on: AutoMovieHumanoidRegion;
   }
@@ -258,7 +266,9 @@ export namespace AutoMovieMotionHumanReach {
   ): IAutoMovieMotionHumanPartReachFace<Instant> | IAutoMovieMotionHumanPartReachArm<Instant | "end"> {
     if (contact === "wipe")
       return wipe<Instant>({ ...props, ...(stroke === undefined ? {} : { stroke }) });
-    const grip: boolean = props.prop !== undefined || contact === "phone" || contact === "drink";
+    const grip: boolean = props.prop !== undefined ||
+      contact === "phone" ||
+      contact === "drink";
     return {
       type: "reachFace",
       props: {
@@ -422,7 +432,12 @@ export namespace AutoMovieMotionHumanReach {
         side,
         stages: [
           { type: "goal", start, goal: rim(0) },
-          { type: "goal", start: tip.start, end: tip.end, goal: rim(tip.degrees) },
+          {
+            type: "goal",
+            start: tip.start,
+            end: tip.end,
+            goal: rim(tip.degrees),
+          },
           { type: "goal", start: end, goal: rim(0) },
         ],
         back: "end",

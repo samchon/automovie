@@ -11,8 +11,8 @@ import { createSkinRestBinding } from "./createSkinRestBinding";
 import { createSkinRestUniforms } from "./createSkinRestUniforms";
 import { createSparseMorphBinding } from "./createSparseMorphBinding";
 import { createSparseMorphUniforms } from "./createSparseMorphUniforms";
-import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
 import { dualQuaternionSkinningVertex } from "./dualQuaternionSkinningVertex";
+import { releaseSparseMorphInfluences } from "./releaseSparseMorphInfluences";
 import { skinRestVertex } from "./skinRestVertex";
 
 /**

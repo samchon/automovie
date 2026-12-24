@@ -1,5 +1,5 @@
-import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import type * as THREE from "three";
+import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 
 import "../scene-assembly/declareThreeTypeFlags";
 

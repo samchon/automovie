@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShapeBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { productGjkUpper } from "../physical-shape/gjk/productGjkUpper";
 import { sumGjkUpper as upper } from "../physical-shape/gjk/sumGjkUpper";
@@ -16,14 +19,22 @@ export function sweepSeparated(
   let reach: number = upper(radius(moving), radius(fixed));
   if (pivot) {
     for (const key of ["x", "y", "z"] as const)
-      reach = upper(reach, upper(Math.max(center[key], pivot[key]), -Math.min(center[key], pivot[key])));
+      reach =
+        upper(reach, upper(Math.max(center[key], pivot[key]), -Math.min(center[key], pivot[key])));
   } else {
-    const norm: number = upper(upper(Math.abs(direction.x), Math.abs(direction.y)), Math.abs(direction.z));
+    const norm: number = upper(
+      upper(Math.abs(direction.x), Math.abs(direction.y)),
+      Math.abs(direction.z),
+    );
     reach = upper(reach, productGjkUpper(norm, travel, norm * travel));
   }
   for (const key of ["x", "y", "z"] as const) {
     const other: number = fixed.transform.position[key];
-    if (upper(Math.min(origin[key], other), reach) < Math.max(origin[key], other)) return true;
+    if (
+      upper(Math.min(origin[key], other), reach) <
+      Math.max(origin[key], other)
+    )
+      return true;
   }
   return false;
 

@@ -86,7 +86,9 @@ export namespace AutoMovieKinematicsLinkTravel {
    * All others are there. An interval that runs backwards is read from its earlier end. A
    * reading costs one step for each link.
    */
-  export function prepare(props: IProps): IAutoMovieStagingResult<ITravel, ITravel> {
+  export function prepare(
+    props: IProps,
+  ): IAutoMovieStagingResult<ITravel, ITravel> {
     return prepareTravel(props);
   }
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCloth } from "../../models/props/household/AutoMovieArchetypeCloth";
 import { touching } from "../contact-surfaces/touching";

@@ -1,7 +1,7 @@
 import {
+  AutoMovieGeometryMath,
   AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryGravity as Gravity,
-  AutoMovieGeometryMath,
 } from "@automovie/geometry";
 import type {
   AutoMovieSolverTermination,
@@ -14,42 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import { freeFallTime } from "./freeFallTime";
-
-function reboundFailure(
-  kind: AutoMovieViolationKind,
-  path: string,
-  expected: string,
-  reason: string,
-  fix: string,
-  value: unknown,
-  cause: Extract<
-    AutoMovieSolverTermination,
-    "invalidInput" | "infeasible" | "exhausted" | "nonfinite"
-  >,
-  witness: IAutoMovieSolverWitness,
-  feasible?: IAutoMovieConstraintError["feasible"],
-): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-  return {
-    success: false,
-    value: null,
-    errors: [
-      {
-        domain: "constraint",
-        kind,
-        severity: "error",
-        path,
-        expected,
-        reason,
-        fix,
-        value,
-        cause,
-        termination: cause,
-        solverWitness: witness,
-        ...(feasible !== undefined ? { feasible } : {}),
-      },
-    ],
-  };
-}
 
 /**
  * Invert one level impact between a descending release and a rising arrival.
@@ -245,7 +209,12 @@ export function solveReboundFlight(
     !AutoMovieGeometryMath.overflowsBinary64(c2) &&
     !AutoMovieGeometryMath.overflowsBinary64(c3)
   ) {
-    const roots: readonly number[] = AutoMovieGeometryMath.polynomialUnitRoots([c0, c1, c2, c3]);
+    const roots: readonly number[] = AutoMovieGeometryMath.polynomialUnitRoots([
+      c0,
+      c1,
+      c2,
+      c3,
+    ]);
     for (const s of roots) {
       const candidate: number = s * duration;
       if (candidate >= lo && candidate <= hi) {
@@ -259,10 +228,16 @@ export function solveReboundFlight(
         let left: number = s0 === 1 ? candidate : lo;
         let right: number = s0 === -1 ? candidate : hi;
         if (s0 === 1) {
-          const stepUp: number = AutoMovieGeometryMath.adjacentFloat64(candidate, true);
+          const stepUp: number = AutoMovieGeometryMath.adjacentFloat64(
+            candidate,
+            true,
+          );
           if (stepUp <= hi && sign(stepUp) === -1) right = stepUp;
         } else if (s0 === -1) {
-          const stepDown: number = AutoMovieGeometryMath.adjacentFloat64(candidate, false);
+          const stepDown: number = AutoMovieGeometryMath.adjacentFloat64(
+            candidate,
+            false,
+          );
           if (stepDown >= lo && sign(stepDown) === 1) left = stepDown;
         }
         lo = left;
@@ -313,7 +288,8 @@ export function solveReboundFlight(
       { task: "reboundVerticalVelocity", measured: y, bound: Number.MAX_VALUE, unit: "m/s" },
     );
 
-  if (gap === 0) return { success: true, value: { time, velocity: { x: 0, y, z: 0 } } };
+  if (gap === 0)
+    return { success: true, value: { time, velocity: { x: 0, y, z: 0 } } };
 
   // Invert the lesser of the sliding impulse and the impulse to roll.
   const rest: number = duration - time;
@@ -335,5 +311,41 @@ export function solveReboundFlight(
   return {
     success: true,
     value: { time, velocity: { x: (x / gap) * speed, y, z: (z / gap) * speed } },
+  };
+}
+
+function reboundFailure(
+  kind: AutoMovieViolationKind,
+  path: string,
+  expected: string,
+  reason: string,
+  fix: string,
+  value: unknown,
+  cause: Extract<
+    AutoMovieSolverTermination,
+    "invalidInput" | "infeasible" | "exhausted" | "nonfinite"
+  >,
+  witness: IAutoMovieSolverWitness,
+  feasible?: IAutoMovieConstraintError["feasible"],
+): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+  return {
+    success: false,
+    value: null,
+    errors: [
+      {
+        domain: "constraint",
+        kind,
+        severity: "error",
+        path,
+        expected,
+        reason,
+        fix,
+        value,
+        cause,
+        termination: cause,
+        solverWitness: witness,
+        ...(feasible !== undefined ? { feasible } : {}),
+      },
+    ],
   };
 }

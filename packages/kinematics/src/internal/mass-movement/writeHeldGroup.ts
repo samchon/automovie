@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedMass, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedMass,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IHeldModel } from "./IHeldModel";
 import type { IHeldPiece } from "./IHeldPiece";
@@ -36,12 +39,19 @@ export function writeHeldGroup(
   for (const [index, piece] of pieces.entries()) {
     if (piece.rest) break;
     const h: number = piece.end - piece.begin;
-    const [x, vx, z, vz]: readonly number[] = [0, 1, 2, 3].map((more) => values[knots[index]! + more]!);
-    const rise = (at: number): readonly [number, number] => [readPolynomial(piece.height, at), readPolynomial(derivePolynomial(piece.height), at)];
+    const [x, vx, z, vz]: readonly number[] = [0, 1, 2, 3].map(
+      (more) => values[knots[index]! + more]!,
+    );
+    const rise = (at: number): readonly [number, number] => [
+      readPolynomial(piece.height, at),
+      readPolynomial(derivePolynomial(piece.height), at),
+    ];
     const own: readonly [number, number, number, number] | null = pushes[index]!;
     if (own) {
       masses.push(...cells[index]!);
-      const [ax, bx, az, bz]: readonly number[] = own.map((unknown) => values[unknown]!);
+      const [ax, bx, az, bz]: readonly number[] = own.map(
+        (unknown) => values[unknown]!,
+      );
       const [y, vy] = rise(h);
       before = {
         centre: { x: x! + h * vx! + ((h * h) / 6) * (2 * ax! + bx!), y, z: z! + h * vz! + ((h * h) / 6) * (2 * az! + bz!) },
@@ -53,14 +63,31 @@ export function writeHeldGroup(
     const last: IHeldPiece | undefined = pieces[index - 1];
     const flight: IMassPiece = stateMassPiece(level, piece);
     if (!piece.sides[0].inside)
-      turning = enterMassFlight(level, last && { ...last, length: last.end - last.begin }, flight, turning, before, { x: x!, y: rise(0)[0], z: z! });
-    const step: IMassLevel = { pieces: [flight], steps: [stepMassPiece(flight, tolerance)], bounds: [null], presses: [null], states: [] };
-    const written: IWrittenPiece = writeMassPiece(level, bodies, step, 0, [x!, vx!, z!, vz!], turning, size.length, tolerance)!;
+      turning =
+        enterMassFlight(level, last && { ...last, length: last.end - last.begin }, flight, turning, before, { x: x!, y: rise(0)[0], z: z! });
+    const step: IMassLevel = {
+      pieces: [flight],
+      steps: [stepMassPiece(flight, tolerance)],
+      bounds: [null],
+      presses: [null],
+      states: [],
+    };
+    const written: IWrittenPiece = writeMassPiece(
+      level,
+      bodies,
+      step,
+      0,
+      [x!, vx!, z!, vz!],
+      turning,
+      size.length,
+      tolerance,
+    )!;
     masses.push(...written.records);
     turning = written.turning;
     const [y, vy] = rise(h);
     const [xe, vxe, ze, vze]: readonly number[] = written.state;
-    before = { centre: { x: xe!, y, z: ze! }, velocity: { x: vxe!, y: vy, z: vze! } };
+    before =
+      { centre: { x: xe!, y, z: ze! }, velocity: { x: vxe!, y: vy, z: vze! } };
   }
   return { masses, turning };
 }

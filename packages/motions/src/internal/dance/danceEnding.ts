@@ -11,22 +11,34 @@ import type { dancePlay } from "./dancePlay";
  * dance asks its clock for an instant that names the choices, which the compiler refuses
  * by that name.
  */
-export function danceEnding({ music, count, whole, stopped }: danceEnding.IProps): danceEnding.IEnding {
+export function danceEnding(
+  { music, count, whole, stopped }: danceEnding.IProps,
+): danceEnding.IEnding {
   const { ending, release, ...open } = music;
   const { cropped, closes }: Pick<danceEnding.IEnding, "cropped" | "closes"> = {
-    cropped: stopped && ending !== "finish", closes: stopped && ending !== "finish" && ending !== "cut",
+    cropped: stopped && ending !== "finish",
+    closes: stopped && ending !== "finish" && ending !== "cut",
   };
   return {
-    cropped, closes,
+    cropped,
+    closes,
     clock: Groove.clock({
-      ...open, count: stopped && ending === "finish" ? whole : count, parts: 4,
+      ...open,
+      count: stopped && ending === "finish" ? whole : count,
+      parts: 4,
       ...(release === undefined || (stopped && ending === "cut") ? {} : { release }),
     }),
     refused: stopped && ending === undefined
-      ? [FaceAct.express<string>({
-        target: { name: "ending", bases: [], channels: {} }, intensity: 1,
-        onset: "start", hold: "beat.1", offset: danceEnding.UNSTATED, end: danceEnding.UNSTATED,
-      })]
+      ? [
+          FaceAct.express<string>({
+            target: { name: "ending", bases: [], channels: {} },
+            intensity: 1,
+            onset: "start",
+            hold: "beat.1",
+            offset: danceEnding.UNSTATED,
+            end: danceEnding.UNSTATED,
+          }),
+        ]
       : [],
   };
 }
@@ -55,7 +67,11 @@ export namespace danceEnding {
    * as the music stops, whichever comes first, and after the music where that leaves it no
    * time.
    */
-  export function closing(landed: number, swing: number, total: number): { readonly leave?: number; readonly time?: number } {
+  export function closing(
+    landed: number,
+    swing: number,
+    total: number,
+  ): { readonly leave?: number; readonly time?: number } {
     const time: number = Math.min(landed + 4, total);
     return time - swing < landed ? {} : { leave: time - swing, time };
   }

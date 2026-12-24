@@ -1,5 +1,9 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModel, IAutoMovieModelDeclaration, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelDeclaration,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import type { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
@@ -16,7 +20,9 @@ export function createExportProp(
   played: sdkPlay.IPlayed,
   parts: Readonly<Record<string, string>>,
 ): createExportProp.IExportProp {
-  const affordances = compiler.model.product(declaration, { type: "affordances" });
+  const affordances = compiler.model.product(declaration, {
+    type: "affordances",
+  });
   if (!affordances.success) assert.fail(JSON.stringify(affordances.errors));
   return {
     model: drawnModel(compiler, declaration).model,

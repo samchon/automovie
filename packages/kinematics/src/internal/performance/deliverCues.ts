@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -15,13 +15,27 @@ export function deliverCues(
 ): readonly Reader.ICue[] {
   const sent: Omit<Reader.ICue, "index">[] = [];
   let receiverSet: ReadonlySet<string> | undefined;
-  for (const { row, cues } of actions) for (const { entity, name, time } of cues ?? []) {
+  for (const { row, cues } of actions) for (
+    const { entity, name, time } of
+    cues ??
+    []
+  ) {
     const filmSecond = row.entry + time;
-    if (filmSecond < row.interval.start || filmSecond >= row.interval.end) continue;
+    if (filmSecond < row.interval.start || filmSecond >= row.interval.end)
+      continue;
     receiverSet ??= new Set(receivers);
     if (!receiverSet.has(entity)) {
-      errors.push(motionFinding("motion.cues", "reference", [...row.occurrence.path, "cue", name],
-        entity, "a placed receiving performer", "The cue has no recipient.", "Name a performer in this performance."));
+      errors.push(
+        motionFinding(
+          "motion.cues",
+          "reference",
+          [...row.occurrence.path, "cue", name],
+          entity,
+          "a placed receiving performer",
+          "The cue has no recipient.",
+          "Name a performer in this performance.",
+        ),
+      );
       continue;
     }
     sent.push({ track: entity, event: name, filmSecond });

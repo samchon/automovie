@@ -15,31 +15,66 @@ import { weighLooseCell } from "./weighLooseCell";
  *
  * @returns `null` where nothing of the matter at the site is left.
  */
-export function carryLooseSite(before: ILooseShape, after: ILooseShape, { points: count, from }: ILooseBlock, { points, weights }: ICarried): ICarried | null {
+export function carryLooseSite(
+  before: ILooseShape,
+  after: ILooseShape,
+  { points: count, from }: ILooseBlock,
+  { points, weights }: ICarried,
+): ICarried | null {
   /** The points of the block before of which a new point is made. */
-  const origins: readonly (readonly number[])[] = Array.from({ length: count }, (_, point) =>
-    from ? [...new Set([0, 1, 2].flatMap((corner) => (from.weights[3 * point + corner]! > 0 ? [from.points[3 * point + corner]!] : [])))] : [point]);
-  const heirsOf = (point: number): readonly number[] => origins.flatMap((one, heir) => (one.length === 1 && one[0] === point ? [heir] : []));
+  const origins: readonly (readonly number[])[] = Array.from(
+    { length: count },
+    (_, point) =>
+      from
+        ? [
+            ...new Set([0, 1, 2].flatMap((corner) => (from.weights[3 * point + corner]! > 0 ? [from.points[3 * point + corner]!] : []))),
+          ]
+        : [point],
+  );
+  const heirsOf = (point: number): readonly number[] => origins.flatMap(
+    (one, heir) => (one.length === 1 && one[0] === point ? [heir] : []),
+  );
   const heirs: readonly (readonly number[])[] = points.map(heirsOf);
-  const kept: ICarried | null = heirs.every((one) => one.length > 0) ? { points: heirs.map((one) => one[0]!), weights } : null;
+  const kept: ICarried | null = heirs.every((one) => one.length > 0)
+    ? { points: heirs.map((one) => one[0]!), weights }
+    : null;
   if (points.length === 1 && kept) return kept;
 
   const all: readonly (readonly number[])[] = listCells(before);
-  const around: readonly (readonly number[])[] = all.filter((cell) => points.every((point) => cell.includes(point)));
-  const near: readonly (readonly number[])[] = around.length ? around : all.filter((cell) => points.some((point) => cell.includes(point)));
+  const around: readonly (readonly number[])[] = all.filter((cell) =>
+    points.every((point) => cell.includes(point)),
+  );
+  const near: readonly (readonly number[])[] = around.length
+    ? around
+    : all.filter((cell) => points.some((point) => cell.includes(point)));
   const cells: readonly (readonly number[])[] = listCells(after);
-  const made: readonly (readonly number[])[] = cells.map((cell) => [...new Set(cell.flatMap((corner) => origins[corner]!))]);
+  const made: readonly (readonly number[])[] = cells.map((cell) => [
+    ...new Set(cell.flatMap((corner) => origins[corner]!)),
+  ]);
   const lasts = (cell: readonly number[]): boolean =>
-    cells.some((one, index) => one.every((corner) => origins[corner]!.length === 1) && made[index]!.length === cell.length && made[index]!.every((point) => cell.includes(point)));
+    cells.some(
+      (one, index) => one.every((corner) => origins[corner]!.length === 1) && made[index]!.length === cell.length && made[index]!.every((
+        point,
+      ) => cell.includes(point)),
+    );
   // The points of a site that spans several cells hold together through the others of these cells.
-  const joints: readonly (readonly number[])[] = around.length ? heirs : [...new Set(near.flat())].map(heirsOf);
-  if (kept && joints.every((one) => one.length === 1) && near.every(lasts)) return kept;
+  const joints: readonly (readonly number[])[] = around.length
+    ? heirs
+    : [...new Set(near.flat())].map(heirsOf);
+  if (kept && joints.every((one) => one.length === 1) && near.every(lasts))
+    return kept;
 
-  const place: readonly number[] = [0, 1, 2].map((axis) => points.reduce((sum, point, index) => sum + weights[index]! * before.rest[3 * point + axis]!, 0));
+  const place: readonly number[] = [0, 1, 2].map((axis) =>
+    points.reduce(
+      (sum, point, index) => sum + weights[index]! * before.rest[3 * point + axis]!,
+      0,
+    ),
+  );
   let best: ICarried | null = null;
   let deepest: number = -Infinity;
   for (const [index, cell] of cells.entries()) {
-    if (!near.some((one) => made[index]!.every((point) => one.includes(point)))) continue;
+    if (!near.some((one) => made[index]!.every((point) => one.includes(point))))
+      continue;
     const found: readonly number[] | null = weighLooseCell(after, cell, place);
     const least: number = found ? Math.min(...found) : -Infinity;
     if (!found || least <= deepest) continue;
@@ -51,6 +86,13 @@ export function carryLooseSite(before: ILooseShape, after: ILooseShape, { points
   return best;
 }
 
-function listCells({ cells, size }: ILooseShape): readonly (readonly number[])[] {
-  return Array.from({ length: cells.length / size }, (_, cell) => Array.from({ length: size }, (_corner, corner) => cells[size * cell + corner]!));
+function listCells(
+  { cells, size }: ILooseShape,
+): readonly (readonly number[])[] {
+  return Array.from({ length: cells.length / size }, (_, cell) =>
+    Array.from(
+      { length: size },
+      (_corner, corner) => cells[size * cell + corner]!,
+    ),
+  );
 }

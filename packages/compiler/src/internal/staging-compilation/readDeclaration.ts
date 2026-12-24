@@ -13,15 +13,6 @@ import type {
 import type { IPasses } from "./IPasses";
 import { findingsOf } from "./findingsOf";
 
-/** A staging in numbers, with what each of its statements depends on. */
-interface IRead {
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly reads: IAutoMovieResolvedReads;
-
-  /** The admitted rig of each declared body, or `null`, for another reading of the same staging. */
-  readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>;
-}
-
 /**
  * Admit the rigs and put numbers in place of names.
  *
@@ -41,7 +32,10 @@ export function readDeclaration(props: {
   const { passes } = props;
   const findings: IPasses.IFinding[] = [];
   const rigs: Record<string, IAutoMovieResolvedRig | null> = {};
-  props.staging.bodies.forEach((body: IAutoMovieStagingBody, index: number): void => {
+  props.staging.bodies.forEach((
+    body: IAutoMovieStagingBody,
+    index: number,
+  ): void => {
     rigs[body.id] = null;
     const here: readonly (string | number)[] = ["bodies", index, "rig"];
     const inPlace: boolean = body.rig.type === "rig";
@@ -59,7 +53,9 @@ export function readDeclaration(props: {
       { rig: found.value },
     );
     // The answer of another declaration holds the errors of its rig already.
-    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter(({ severity }) => inPlace || severity !== "error");
+    const own: readonly IPasses.IFinding[] = findingsOf(admitted).filter((
+      { severity },
+    ) => inPlace || severity !== "error");
     findings.push(...own.map(place));
     rigs[body.id] = admitted.value;
   });
@@ -71,14 +67,31 @@ export function readDeclaration(props: {
   findings.push(...findingsOf(staging));
   let value: IRead | null = null;
   if (staging.value !== null) {
-    const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(props.staging.id, { staging: staging.value });
+    const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(
+      props.staging.id,
+      { staging: staging.value },
+    );
     findings.push(...findingsOf(reads));
-    if (reads.value !== null) value = { staging: staging.value, reads: reads.value, rigs };
+    if (reads.value !== null)
+      value = { staging: staging.value, reads: reads.value, rigs };
   }
-  const errors: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity === "error");
-  const warnings: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity !== "error");
+  const errors: readonly IPasses.IFinding[] = findings.filter(
+    ({ severity }) => severity === "error",
+  );
+  const warnings: readonly IPasses.IFinding[] = findings.filter(
+    ({ severity }) => severity !== "error",
+  );
   const beside = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0 && value !== null
     ? { success: true, value, ...beside }
     : { success: false, value, errors, ...beside };
+}
+
+/** A staging in numbers, with what each of its statements depends on. */
+interface IRead {
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly reads: IAutoMovieResolvedReads;
+
+  /** The admitted rig of each declared body, or `null`, for another reading of the same staging. */
+  readonly rigs: Readonly<Record<string, IAutoMovieResolvedRig | null>>;
 }

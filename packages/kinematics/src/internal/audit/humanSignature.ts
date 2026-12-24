@@ -4,15 +4,19 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";
 import { worldJoints } from "./worldJoints";
 
-export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = worldJoints(subject)) {
+export function humanSignature(
+  subject: Reader.ISubject,
+  rig?: IRig,
+  joints = worldJoints(subject),
+) {
   function point(bone: string): Vector | undefined {
     return joints.get(bone)?.position;
   }
@@ -25,7 +29,9 @@ export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = wo
     }
     const binding = rig?.sites.get(name);
     const carrier = binding && joints.get(binding.bone);
-    return carrier && binding ? Rigid.prepareCompose(carrier)(binding.frame) : undefined;
+    return carrier && binding
+      ? Rigid.prepareCompose(carrier)(binding.frame)
+      : undefined;
   }
   const soles: Partial<Record<"Left" | "Right", Vector[] | null>> = {};
   function sockets(side: "Left" | "Right") {
@@ -34,7 +40,9 @@ export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = wo
     const heel = site("heel" + side);
     const ball = site("ball" + side);
     const toe = site("toe" + side);
-    const points = heel && ball && toe ? [heel.position, ball.position, toe.position] : null;
+    const points = heel && ball && toe
+      ? [heel.position, ball.position, toe.position]
+      : null;
     soles[side] = points;
     return points;
   }
@@ -42,11 +50,16 @@ export function humanSignature(subject: Reader.ISubject, rig?: IRig, joints = wo
   function foot(side: "Left" | "Right"): Vector[] {
     const bone = side === "Left" ? "leftFoot" : "rightFoot";
     const carrier = joints.get(bone);
-    const segment = (rig?.segments ?? rig?.geometry ?? rig?.profile)?.segments.find((item) => item.bone === bone);
+    const segment = (rig?.segments ?? rig?.geometry ?? rig?.profile)?.segments.find(
+      (item) => item.bone === bone,
+    );
     if (!carrier || !segment) return [];
     const world = Rigid.prepareCompose(carrier);
-    return segment.shapes.flatMap((shape) => shape.kind === "hull"
-      ? shape.points.map(Rigid.preparePoint(world(shape.transform))) : []);
+    return segment.shapes.flatMap((shape) =>
+      shape.kind === "hull"
+        ? shape.points.map(Rigid.preparePoint(world(shape.transform)))
+        : [],
+    );
   }
   function flexion(a: string, b: string, c: string): number | null {
     const first = point(a), middle = point(b), last = point(c);

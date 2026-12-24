@@ -1,9 +1,9 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
-import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
+import type { IQuadrupedBodyProfileProps } from "./IQuadrupedBodyProfileProps";
 import type { QuadrupedProportion } from "./QuadrupedProportion";
+import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 
 /**
  * Express a species' reference measures, in metres, as proportions of its height

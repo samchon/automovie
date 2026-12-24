@@ -8,7 +8,11 @@ import { HUMAN_HAIR_TILES } from "./HUMAN_HAIR_TILES";
  * @param v Share along it from the roots.
  * @returns Texture coordinates.
  */
-export function locateHumanHairTile(tile: number, u: number, v: number): readonly [number, number] {
+export function locateHumanHairTile(
+  tile: number,
+  u: number,
+  v: number,
+): readonly [number, number] {
   const { size, across, down, gap }: typeof HUMAN_HAIR_TILES = HUMAN_HAIR_TILES;
   const width: number = Math.floor(size / across);
   const height: number = size / down;

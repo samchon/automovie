@@ -1,17 +1,16 @@
-import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
-import { AutoMovieGeometrySolidMeshTessellate } from "../../geometry/solid/AutoMovieGeometrySolidMeshTessellate";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
 } from "@automovie/interface";
 
-import { AutoMovieGeometrySolidBodyMerge } from "../../geometry/solid/AutoMovieGeometrySolidBodyMerge";
-
-import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import type {
   IAutoMovieConstructionProfileBody,
 } from "../../geometry/construction/IAutoMovieConstructionProfileBody";
+import { AutoMovieGeometrySolidBodyMerge } from "../../geometry/solid/AutoMovieGeometrySolidBodyMerge";
+import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
+import { AutoMovieGeometrySolidMeshTessellate } from "../../geometry/solid/AutoMovieGeometrySolidMeshTessellate";
+import { AutoMovieGeometrySolidMeshWrite } from "../../geometry/solid/AutoMovieGeometrySolidMeshWrite";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 

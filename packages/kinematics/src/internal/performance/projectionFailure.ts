@@ -13,10 +13,16 @@ export function projectionFailure(
   operation: string,
   instant: IAutoMoviePerformanceReader.IInstant,
 ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieMotionError>> {
-  function locate(source: IAutoMovieCompilerFinding): IAutoMovieCompilerLocated<IAutoMovieMotionError> {
+  function locate(
+    source: IAutoMovieCompilerFinding,
+  ): IAutoMovieCompilerLocated<IAutoMovieMotionError> {
     return {
       domain: "motion",
-      kind: source.kind === "reach" ? "reach" : source.kind === "service" ? "service" : "rule",
+      kind: source.kind === "reach"
+        ? "reach"
+        : source.kind === "service"
+          ? "service"
+          : "rule",
       severity: source.severity,
       performer: source.location?.subject ?? subject,
       act: source.location?.act ?? operation,
@@ -35,5 +41,10 @@ export function projectionFailure(
       source,
     };
   }
-  return { success: false, value: null, errors: sample.errors.map(locate), warnings: sample.warnings?.map(locate) };
+  return {
+    success: false,
+    value: null,
+    errors: sample.errors.map(locate),
+    warnings: sample.warnings?.map(locate),
+  };
 }

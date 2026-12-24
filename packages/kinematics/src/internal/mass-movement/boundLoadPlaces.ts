@@ -7,10 +7,16 @@ import type { ILoadRegion } from "./ILoadRegion";
 const hull = PlanarHull.prepareVertices("x", "z");
 
 /** Bound the hull of places, of which two that are as near as `near` count as one. */
-export function boundLoadPlaces(places: readonly ILoadPlace[], near: number): ILoadRegion {
+export function boundLoadPlaces(
+  places: readonly ILoadPlace[],
+  near: number,
+): ILoadRegion {
   const corners: ILoadPlace[] = [];
   for (const place of hull(places))
-    if (corners.every((other) => Math.hypot(other.x - place.x, other.z - place.z) > near)) corners.push(place);
+    if (
+      corners.every((other) => Math.hypot(other.x - place.x, other.z - place.z) > near)
+    )
+      corners.push(place);
   const [only] = corners;
   if (corners.length === 1 && only)
     return {
@@ -22,7 +28,11 @@ export function boundLoadPlaces(places: readonly ILoadPlace[], near: number): IL
     const length: number = Math.hypot(to.x - from.x, to.z - from.z);
     const x: number = (to.z - from.z) / length;
     const z: number = (from.x - to.x) / length;
-    return { x, z, most: Math.max(x * from.x + z * from.z, x * to.x + z * to.z) };
+    return {
+      x,
+      z,
+      most: Math.max(x * from.x + z * from.z, x * to.x + z * to.z),
+    };
   });
   // A line ends in both directions too.
   if (corners.length === 2)

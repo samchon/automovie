@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanBase,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -16,7 +16,9 @@ export function cyclePart(
   index: number,
   errors: Registry.IRelative<string>[],
 ): readonly IHumanAction.Part[] {
-  const root: readonly (string | number)[] = "props" in part ? ["parts", index, "props"] : ["parts", index];
+  const root: readonly (string | number)[] = "props" in part
+    ? ["parts", index, "props"]
+    : ["parts", index];
   type Path = readonly (string | number)[];
   type ISupportContact = Context.IData<IAutoMovieMotionHumanBase.ISupportContact<string>>;
 
@@ -24,9 +26,20 @@ export function cyclePart(
     path: Path, value: Registry.IRelative<string>["value"], expected: string,
     reason: string, kind: string = "reference", pass?: number,
   ): void {
-    const finding: Registry.IRelative<string> = motionFinding("motion.action", kind,
-      [...root, ...path], value, expected, reason, "Provide " + expected + ".");
-    errors.push(pass === undefined ? finding : { ...finding, via: [{ segments: [], iteration: pass }] });
+    const finding: Registry.IRelative<string> = motionFinding(
+      "motion.action",
+      kind,
+      [...root, ...path],
+      value,
+      expected,
+      reason,
+      "Provide " + expected + ".",
+    );
+    errors.push(
+      pass === undefined
+        ? finding
+        : { ...finding, via: [{ segments: [], iteration: pass }] },
+    );
   }
 
   function instant(name: string, path: Path, pass?: number): string {
@@ -46,12 +59,20 @@ export function cyclePart(
   }
 
   function opensInPass(name: string | undefined, field: string): boolean {
-    return name !== undefined && (clock.local.has(name) || (isKeyed(field) && name === clock.boundary));
+    return name !== undefined &&
+      (clock.local.has(name) ||
+      (isKeyed(field) &&
+      name === clock.boundary));
   }
 
   function rows<T>(
     source: readonly T[], field: string, opening: (row: T) => string | undefined,
-    bind: (row: T, path: Path, pass: number | undefined, after: boolean) => NoInfer<T>, base: Path = [],
+    bind: (
+      row: T,
+      path: Path,
+      pass: number | undefined,
+      after: boolean,
+    ) => NoInfer<T>, base: Path = [],
   ): readonly T[] {
     const keyed: boolean = isKeyed(field);
     function local(row: T): boolean {
@@ -66,15 +87,29 @@ export function cyclePart(
         continue;
       }
       if (keyed && after) {
-        reject([...base, field, i, "time"], opening(source[i]!)!, "one contiguous block of local keys",
-          "A global key separates two parts of the cycle.", "timing");
+        reject(
+          [...base, field, i, "time"],
+          opening(source[i]!)!,
+          "one contiguous block of local keys",
+          "A global key separates two parts of the cycle.",
+          "timing",
+        );
         return source;
       }
       const first: number = i;
       while (i < source.length && local(source[i]!)) i++;
-      if (out.length + (i - first) * clock.count + source.length - i > 0xffff_ffff) {
-        reject([...base, field], clock.count, "a representable row count",
-          "The repeated rows exceed the array length limit.", "parameter");
+      if (
+        out.length + (i -
+        first) * clock.count + source.length - i >
+        0xffff_ffff
+      ) {
+        reject(
+          [...base, field],
+          clock.count,
+          "a representable row count",
+          "The repeated rows exceed the array length limit.",
+          "parameter",
+        );
         return source;
       }
       for (let pass: number = 0; pass < clock.count; pass++)
@@ -101,7 +136,11 @@ export function cyclePart(
     };
   }
 
-  function bearing(row: ISupportContact, path: Path, pass?: number): ISupportContact {
+  function bearing(
+    row: ISupportContact,
+    path: Path,
+    pass?: number,
+  ): ISupportContact {
     const { target, load, strideFor } = row;
     return {
       ...row,
@@ -122,7 +161,11 @@ export function cyclePart(
     };
   }
 
-  function timed<T extends { readonly time: string }>(row: T, path: Path, pass?: number): T {
+  function timed<T extends { readonly time: string }>(
+    row: T,
+    path: Path,
+    pass?: number,
+  ): T {
     const time: string = instant(row.time, [...path, "time"], pass);
     return time === row.time ? row : { ...row, time };
   }
@@ -132,10 +175,17 @@ export function cyclePart(
     let repeated: boolean = false;
     if (advance !== undefined && !(Math.abs(advance) <= Number.MAX_VALUE))
       reject(["advance"], advance, "a finite advance", "The travel increment is unbounded.", "parameter");
-    const resolved: typeof keys = rows(keys, "keys", (key) => key.time, (key, path, pass, after) => {
+    const resolved: typeof keys = rows(keys, "keys", (key) => key.time, (
+      key,
+      path,
+      pass,
+      after,
+    ) => {
       if (pass !== undefined) repeated = true;
       const { firstStop, ...value } = timed(key, path, pass);
-      if (firstStop && (pass === undefined || (pass === 0 && key.stop !== undefined)))
+      if (
+        firstStop && (pass === undefined || (pass === 0 && key.stop !== undefined))
+      )
         reject([...path, "firstStop"], firstStop, "a local key without stop",
           "Only a repeated key can stop exclusively on the first pass.", "parameter", pass);
       const ordinal: number = pass ?? (after ? clock.count - 1 : 0);
@@ -158,7 +208,9 @@ export function cyclePart(
     const common: Omit<typeof part.props, "contacts" | "stances"> = {
       ...props,
       ...(keys && { keys: rows(keys, "keys", (key) => key.time, timed) }),
-      ...(selfContacts && { selfContacts: rows(selfContacts, "selfContacts", (row) => row.start, window) }),
+      ...(selfContacts && { selfContacts: rows(selfContacts, "selfContacts", (
+        row,
+      ) => row.start, window) }),
       ...(flights && { flights: rows(flights, "flights", (row) => row.start, window) }),
     };
     if (stances) return [{ type: "support", props: {
@@ -168,18 +220,36 @@ export function cyclePart(
         contacts: row.contacts.map((contact, i) => bearing(contact, [...path, "contacts", i], pass)),
       })),
     } }];
-    return [{ type: "support", props: {
-      ...common,
-      contacts: rows(contacts, "contacts", (row) => row.start, (row, path, pass) =>
-        window(bearing(row, path, pass), path, pass)),
-    } }];
+    return [
+      {
+        type: "support",
+        props: {
+          ...common,
+          contacts: rows(
+            contacts,
+            "contacts",
+            (row) => row.start,
+            (row, path, pass) => window(bearing(row, path, pass), path, pass),
+          ),
+        },
+      },
+    ];
   }
   if (part.type === "custodyMove") {
     const { path, support, upright } = part.props;
-    if (support?.start !== undefined) instant(support.start, ["support", "start"]);
+    if (support?.start !== undefined)
+      instant(support.start, ["support", "start"]);
     if (support?.end !== undefined) instant(support.end, ["support", "end"]);
     if (upright !== undefined) instant(upright, ["upright"]);
-    return [{ ...part, props: { ...part.props, path: rows(path, "path", (key) => key.time, timed) } }];
+    return [
+      {
+        ...part,
+        props: {
+          ...part.props,
+          path: rows(path, "path", (key) => key.time, timed),
+        },
+      },
+    ];
   }
   if (part.type === "custodyCarry" || part.type === "keepClear") {
     instant(part.props.start, ["start"]);
@@ -211,16 +281,25 @@ export function cyclePart(
   /** Whether a value names an instant of the pass outside the rows that open in it. */
   function repeats(value: unknown, field: string): boolean {
     if (typeof value === "string")
-      return INSTANT_FIELDS.has(field) && (value === clock.boundary || clock.local.has(value));
+      return INSTANT_FIELDS.has(field) &&
+        (value === clock.boundary ||
+        clock.local.has(value));
     if (Array.isArray(value))
       return value.some((row: unknown) => !opensInPass(opening(row), field) && repeats(row, field));
-    return isRecord(value) && Object.entries(value).some(([name, held]) => repeats(held, name));
+    return isRecord(value) &&
+      Object.entries(value).some(([name, held]) => repeats(held, name));
   }
 
-  function bind(value: unknown, field: string, path: Path, pass?: number): unknown {
+  function bind(
+    value: unknown,
+    field: string,
+    path: Path,
+    pass?: number,
+  ): unknown {
     if (typeof value === "string") {
       if (!INSTANT_FIELDS.has(field)) return value;
-      if (value === clock.boundary || clock.local.has(value)) return instant(value, path, pass);
+      if (value === clock.boundary || clock.local.has(value))
+        return instant(value, path, pass);
       if (pass === 0 && clock.published.has(value))
         reject(path, value, "an instant of the pass or the boundary",
           "A repeated operation cannot use an instant outside its pass.", "reference", pass);
@@ -228,9 +307,18 @@ export function cyclePart(
     }
     if (Array.isArray(value)) {
       const list: readonly unknown[] = value;
-      if (pass !== undefined || !list.some((row) => opensInPass(opening(row), field)))
+      if (
+        pass !== undefined ||
+        !list.some((row) => opensInPass(opening(row), field))
+      )
         return list.map((row, i) => bind(row, field, [...path, i], pass));
-      return rows(list, field, opening, (row, place, turn) => bind(row, field, place, turn), path.slice(0, -1));
+      return rows(
+        list,
+        field,
+        opening,
+        (row, place, turn) => bind(row, field, place, turn),
+        path.slice(0, -1),
+      );
     }
     if (!isRecord(value)) return value;
     return Object.fromEntries(Object.entries(value).map(([name, held]) =>
@@ -242,7 +330,8 @@ export function cyclePart(
   const { type, ...body } = part;
   const held: unknown = "props" in body ? body.props : body;
   const passes: readonly (number | undefined)[] = repeats(held, type)
-    ? Array.from({ length: clock.count }, (_, pass) => pass) : [undefined];
+    ? Array.from({ length: clock.count }, (_, pass) => pass)
+    : [undefined];
   return passes.map((pass): IHumanAction.Part => {
     const bound: unknown = bind(held, type, [], pass);
     return ("props" in body ? { type, props: bound } : { type, ...(bound as object) }) as IHumanAction.Part;

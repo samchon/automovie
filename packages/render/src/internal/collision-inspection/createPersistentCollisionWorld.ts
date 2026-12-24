@@ -272,7 +272,10 @@ export function createPersistentCollisionWorld(
     const cord: boolean = readBoundCollisionCord(entry.mesh) !== undefined;
     if (!cord && !isInstancedMesh(entry.mesh)) {
       const proxy: IPersistentBodyProxy = addProxy(
-        entry.mesh, entry.path, entry.group, undefined,
+        entry.mesh,
+        entry.path,
+        entry.group,
+        undefined,
       );
       placePersistentProxyGeometry(proxy, readings);
       proxyByMesh.set(entry.mesh, proxy);
@@ -291,7 +294,10 @@ export function createPersistentCollisionWorld(
     syncCollisionBatch(batch, readings);
     for (const [id, read] of batch.fresh) {
       const proxy: IPersistentBodyProxy = addProxy(
-        entry.mesh, id, read.part.group, batch,
+        entry.mesh,
+        id,
+        read.part.group,
+        batch,
       );
       placeCollectedProxy(proxy, read);
       batch.members.set(id, proxy);

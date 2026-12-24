@@ -5,8 +5,8 @@ import type {
 
 import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
-import type { IHingedArmSpanChain } from "./IHingedArmSpanChain";
 import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
+import type { IHingedArmSpanChain } from "./IHingedArmSpanChain";
 
 /**
  * Read a chain's span coefficients.
@@ -19,7 +19,9 @@ export function readHingedArmSpan(
   chain: IHingedArmSpanChain,
 ): IAutoMovieHingedArmSpan.IGeometry | null {
   if (AutoMovieGeometryVector3.length(chain.hinge) === 0) return null;
-  const hinge: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(chain.hinge);
+  const hinge: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+    chain.hinge,
+  );
   const along: number = AutoMovieGeometryVector3.dot(hinge, chain.endOffset);
   const swung: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     chain.endOffset,

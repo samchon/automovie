@@ -1,17 +1,13 @@
 import {
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMath,
   AutoMovieGeometryPhysicalHull,
   AutoMovieGeometryPhysics,
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryJointRomOperations as Rom,
 } from "@automovie/geometry";
-import {
-  AutoMovieHumanDefaultHumanoidRom,
-} from "../../../rom/AutoMovieHumanDefaultHumanoidRom";
-import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCombinePhysicalMassProperties,
@@ -27,6 +23,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import {
+  AutoMovieHumanDefaultHumanoidRom,
+} from "../../../rom/AutoMovieHumanDefaultHumanoidRom";
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type { IHumanJointStrengthPerson } from "../../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import { readHumanJointStrength } from "../../joint/read-human-joint-strength/readHumanJointStrength";
 import { humanDigitAxes } from "../../model/humanDigitAxes";
@@ -230,8 +230,14 @@ export function humanCanonicalProfileBuild(
   }
   const digits: ReadonlyMap<string, IAutoMovieJointAxes> = humanDigitAxes(
     (Object.keys(parentOf) as AutoMovieHumanoidBone[]).map((bone) => ({
-      bone, parent: parentOf[bone]!,
-      rest: { translation: AutoMovieGeometryVector3.subtract(origin(bone), origin(parentOf[bone]!)) },
+      bone,
+      parent: parentOf[bone]!,
+      rest: {
+        translation: AutoMovieGeometryVector3.subtract(
+          origin(bone),
+          origin(parentOf[bone]!),
+        ),
+      },
     })),
   );
   /**
@@ -240,9 +246,13 @@ export function humanCanonicalProfileBuild(
    */
   function turnOf(bone: AutoMovieHumanoidBone): IAutoMovieQuaternion {
     const axes: IAutoMovieJointAxes | undefined = digits.get(bone);
-    return axes === undefined ? identity : AutoMovieGeometryMath.quaternionFromBasis(
-      axes.twist, AutoMovieGeometryVector3.cross(axes.flexion, axes.twist), axes.flexion,
-    );
+    return axes === undefined
+      ? identity
+      : AutoMovieGeometryMath.quaternionFromBasis(
+          axes.twist,
+          AutoMovieGeometryVector3.cross(axes.flexion, axes.twist),
+          axes.flexion,
+        );
   }
   // The moment of inertia of a joint's subtree about one of its axes through
   // its pivot, at the T-pose the axes are read on: each segment's principal
@@ -253,11 +263,14 @@ export function humanCanonicalProfileBuild(
     letter: IAutoMoviePhysicalJointAxis["axis"],
   ): number {
     const pivot: IAutoMovieVector3 = origin(child);
-    const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turnOf(child), {
-      x: letter === "x" ? 1 : 0,
-      y: letter === "y" ? 1 : 0,
-      z: letter === "z" ? 1 : 0,
-    });
+    const axis: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      turnOf(child),
+      {
+        x: letter === "x" ? 1 : 0,
+        y: letter === "y" ? 1 : 0,
+        z: letter === "z" ? 1 : 0,
+      },
+    );
     function of(bone: AutoMovieHumanoidBone): number {
       const s: IAutoMoviePhysicalSegment = segmentByBone.get(bone)!;
       const principal: IAutoMovieVector3 =
@@ -467,7 +480,10 @@ function soleOf(
       AutoMovieGeometryVector3.scale(lateral, lateral.y),
     ),
   );
-  const forward: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(up, lateral);
+  const forward: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+    up,
+    lateral,
+  );
   const vertices: ISoleVertex[] = [];
   const centroids: IAutoMovieVector3[] = [];
   for (const part of parts) {
@@ -593,7 +609,10 @@ function soleOf(
       AutoMovieGeometryVector3.scale(up, h(best.fore) - h(best.heel)),
     ),
   );
-  let normal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(along, lateral);
+  let normal: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+    along,
+    lateral,
+  );
   if (AutoMovieGeometryVector3.dot(normal, up) < 0)
     normal = AutoMovieGeometryVector3.scale(normal, -1);
   const widths: number[] = vertices.map((v: ISoleVertex): number =>
@@ -631,11 +650,14 @@ function soleOf(
     { x: 0, y: 1, z: 0 },
     normal,
   );
-  const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(tilt, {
-    x: 1,
-    y: 0,
-    z: 0,
-  });
+  const turned: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    tilt,
+    {
+      x: 1,
+      y: 0,
+      z: 0,
+    },
+  );
   const rotation: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
     AutoMovieGeometryMath.rotationBetween(
       turned,
@@ -695,7 +717,8 @@ function orderOf(
   bone: AutoMovieHumanoidBone,
 ): Pick<IAutoMoviePhysicalJoint, "order"> {
   const axes: IAutoMovieJointAxes =
-    AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+    AutoMovieGeometryHumanoidJointAxes[bone] ??
+      AutoMovieGeometryDefaultJointAxes;
   const flexion: IAutoMoviePhysicalJointAxis["axis"] = letterOf(axes.flexion);
   const abduction: IAutoMoviePhysicalJointAxis["axis"] = letterOf(
     axes.abduction,
@@ -722,7 +745,8 @@ function axesOf(
 ): IAutoMoviePhysicalJointAxis[] {
   const rom = AutoMovieHumanDefaultHumanoidRom[bone];
   const axes: IAutoMovieJointAxes =
-    AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+    AutoMovieGeometryHumanoidJointAxes[bone] ??
+      AutoMovieGeometryDefaultJointAxes;
   const out: IAutoMoviePhysicalJointAxis[] = [];
   for (const clinical of ["flexion", "abduction", "twist"] as const) {
     const range = rom?.[clinical];

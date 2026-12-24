@@ -1,4 +1,7 @@
-import type { IAutoMovieEditorialMarker, IAutoMovieSequenceDisplay } from "@automovie/interface";
+import type {
+  IAutoMovieEditorialMarker,
+  IAutoMovieSequenceDisplay,
+} from "@automovie/interface";
 
 import type { IRatio } from "./IRatio";
 

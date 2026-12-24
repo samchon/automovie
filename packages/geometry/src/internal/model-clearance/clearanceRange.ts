@@ -14,16 +14,28 @@ export function clearanceRange(
 ): IGjkInterval | null {
   let low: number = -Infinity;
   let high: number = Infinity;
-  const radius: number = math.addUpper(math.addUpper(moving.radius, fixed.radius), gap);
+  const radius: number = math.addUpper(
+    math.addUpper(moving.radius, fixed.radius),
+    gap,
+  );
   for (const key of ["x", "y", "z"] as const) {
     const axis: number = direction[key];
-    const min: number = math.addLower(math.addLower(fixed.min[key], -moving.max[key]), -radius);
-    const max: number = math.addUpper(math.addUpper(fixed.max[key], -moving.min[key]), radius);
+    const min: number = math.addLower(
+      math.addLower(fixed.min[key], -moving.max[key]),
+      -radius,
+    );
+    const max: number = math.addUpper(
+      math.addUpper(fixed.max[key], -moving.min[key]),
+      radius,
+    );
     if (axis === 0) {
       if (min > 0 || max < 0) return null;
       continue;
     }
-    const span: IGjkInterval = math.divide(axis < 0 ? [-max, -min] : [min, max], exact(Math.abs(axis)));
+    const span: IGjkInterval = math.divide(
+      axis < 0 ? [-max, -min] : [min, max],
+      exact(Math.abs(axis)),
+    );
     low = Math.max(low, span[0]);
     high = Math.min(high, span[1]);
     if (low > high) return null;

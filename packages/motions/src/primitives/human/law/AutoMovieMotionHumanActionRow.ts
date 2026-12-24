@@ -19,7 +19,10 @@ export namespace AutoMovieMotionHumanActionRow {
    * @todo Waits for an interruption that is decided by the channels and contacts two
    *   actions use. Then no play carries a family.
    */
-  export function of(name: string, play: IAutoMovieMotionHumanPlay): IAutoMovieMotionHumanPlay {
+  export function of(
+    name: string,
+    play: IAutoMovieMotionHumanPlay,
+  ): IAutoMovieMotionHumanPlay {
     return {
       ...play,
       name,

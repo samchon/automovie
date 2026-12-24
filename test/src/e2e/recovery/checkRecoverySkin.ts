@@ -35,18 +35,28 @@ export function checkRecoverySkin(
       degenerate.push(i / 3);
     }
   const pieces: IAutoMovieMeshPiece[] =
-    AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(surface, false, {
-      indices, corners, degenerate, identities: positions.length / 3,
-    });
+    AutoMovieGeometryMeshInspectionOperations.measureMeshPieces(
+      surface,
+      false,
+      {
+        indices,
+        corners,
+        degenerate,
+        identities: positions.length / 3,
+      },
+    );
   assert.equal(
-    pieces.length, 1,
+    pieces.length,
+    1,
     `The skin has pieces of ${pieces.map(({ faces }): number => faces).join(", ")} triangles.`,
   );
 
   // A joint may also carry an eye or the tongue, which have their own meshes.
   assert.ok(model.skeleton);
   const { bones } = model.skeleton;
-  const inner: Set<string | null> = new Set(bones.map(({ parent }): string | null => parent));
+  const inner: Set<string | null> = new Set(
+    bones.map(({ parent }): string | null => parent),
+  );
   const carrying: Set<string> = new Set();
   for (const { attachedBone, geometry } of model.parts) {
     if (attachedBone) carrying.add(attachedBone);
@@ -69,7 +79,9 @@ function hasArea(
   indices: ArrayLike<number>,
   start: number,
 ): boolean {
-  const [a, b, c]: number[] = [0, 1, 2].map((corner): number => 3 * indices[start + corner]!);
+  const [a, b, c]: number[] = [0, 1, 2].map(
+    (corner): number => 3 * indices[start + corner]!,
+  );
   const x: number = positions[b!]! - positions[a!]!;
   const y: number = positions[b! + 1]! - positions[a! + 1]!;
   const z: number = positions[b! + 2]! - positions[a! + 2]!;

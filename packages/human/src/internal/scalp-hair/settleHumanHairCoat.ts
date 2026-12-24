@@ -40,17 +40,26 @@ export function settleHumanHairCoat(
         const t: number = (part + 0.5) / parts;
         const [x, y, z]: number[] = [0, 1, 2].map((axis: number): number =>
           positions[a + axis]! + t * (positions[b + axis]! - positions[a + axis]!) - centre[axis]!);
-        const bin: number = Math.min(BINS - 1, Math.floor(reach(x!, y!, z!) / BIN));
+        const bin: number = Math.min(
+          BINS - 1,
+          Math.floor(reach(x!, y!, z!) / BIN),
+        );
         around(x!, y!, z!, CELL, (cell: number): void => {
           let counts: Uint32Array | undefined = cells.get(cell);
-          if (counts === undefined) cells.set(cell, counts = new Uint32Array(BINS));
+          if (counts === undefined)
+            cells.set(cell, counts = new Uint32Array(BINS));
           ++counts[bin]!;
         });
       }
     }
   }
-  const surface: Map<number, number> = new Map([...cells].map(([cell, counts]): [number, number] => {
-    const most: number = WITHIN * counts.reduce((sum: number, value: number): number => sum + value, 0);
+  const surface: Map<number, number> = new Map([...cells].map((
+    [cell, counts],
+  ): [number, number] => {
+    const most: number = WITHIN * counts.reduce((
+      sum: number,
+      value: number,
+    ): number => sum + value, 0);
     let bin: number = 0;
     for (let sum: number = counts[0]!; sum < most; sum += counts[bin]!) ++bin;
     return [cell, (bin + 1) * BIN];
@@ -62,7 +71,9 @@ export function settleHumanHairCoat(
     const room: number = locks.singles[hair] === 1 ? LOOSE : CLOSE;
     for (let k: number = 1; k < points; ++k) {
       const at: number = 3 * (points * hair + k);
-      for (let axis: number = 0; axis < 3; ++axis) point[axis] = positions[at + axis]! - centre[axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        point[axis] = positions[at +
+        axis]! - centre[axis]!;
       const [x, y, z]: number[] = [point[0]!, point[1]!, point[2]!];
       let sum: number = 0;
       let seen: number = 0;
@@ -76,12 +87,17 @@ export function settleHumanHairCoat(
       const far: number = reach(x!, y!, z!);
       const over: number = seen === 0 ? 0 : far - sum / seen;
       if (over <= 0) continue;
-      const share: number = (far - over + room * (1 - Math.exp(-over / room))) / far;
+      const share: number = (far - over +
+        room * (1 -
+        Math.exp(-over / room))) /
+        far;
       point[0] = share * x!;
       if (y! > 0) point[1] = share * y!;
       point[2] = share * z!;
       shell.clear(point, 0, 0.0028);
-      for (let axis: number = 0; axis < 3; ++axis) positions[at + axis] = point[axis]! + centre[axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        positions[at +
+        axis] = point[axis]! + centre[axis]!;
     }
   }
   return { ...strands, positions };
@@ -93,16 +109,27 @@ function reach(x: number, y: number, z: number): number {
 }
 
 /** Visit the cells of the nine places around a direction, `step` metres apart on a head. */
-function around(x: number, y: number, z: number, step: number, visit: (cell: number) => void): void {
+function around(
+  x: number,
+  y: number,
+  z: number,
+  step: number,
+  visit: (cell: number) => void,
+): void {
   const turn: number = Math.atan2(z, x);
-  const down: number = y > 0 ? HEAD * Math.atan2(Math.hypot(x, z), y) : HEAD * Math.PI / 2 - y;
+  const down: number = y > 0
+    ? HEAD * Math.atan2(Math.hypot(x, z), y)
+    : HEAD * Math.PI / 2 - y;
   for (let i: number = -1; i <= 1; ++i) {
     const row: number = Math.max(0, Math.floor((down + i * step) / CELL));
     // A row has as many cells as fit around the head there.
-    const girth: number = HEAD * Math.sin(Math.min(Math.PI / 2, (row + 0.5) * CELL / HEAD));
+    const girth: number = HEAD *
+      Math.sin(Math.min(Math.PI / 2, (row + 0.5) * CELL / HEAD));
     const cells: number = Math.max(1, Math.round(2 * Math.PI * girth / CELL));
     for (let j: number = -1; j <= 1; ++j) {
-      const column: number = Math.floor((turn + j * step / girth) / (2 * Math.PI) * cells);
+      const column: number = Math.floor(
+        (turn + j * step / girth) / (2 * Math.PI) * cells,
+      );
       visit(ROW * row + ((column % cells) + cells) % cells);
     }
   }

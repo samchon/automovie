@@ -16,23 +16,42 @@ export function prepareGarmentLips(
   { surface: { points, count, indices: inner, flat }, stacks }: IGarmentDrawing,
   thickness: number,
   tolerance: number,
-): { indices: number[]; uvs: number[]; place: (xyz: Float64Array) => Float64Array } {
+): { indices: number[]; uvs: number[]; place: (
+  xyz: Float64Array,
+) => Float64Array
+} {
   const faces: number[] = [...inner];
   const uvs: number[] = [...flat];
   // A free line belongs to one face, and keeps the cloth on its left.
   const lines: Map<string, [number, number] | null> = new Map();
   for (let i: number = 0; i < inner.length; ++i) {
-    const [a, b]: [number, number] = [inner[i]!, inner[i % 3 === 2 ? i - 2 : i + 1]!];
+    const [a, b]: [number, number] = [
+      inner[i]!,
+      inner[i % 3 === 2 ? i - 2 : i + 1]!,
+    ];
     const key: string = garmentLineKey(points[a]!, points[b]!);
     lines.set(key, lines.has(key) ? null : [a, b]);
   }
-  const free: [number, number][] = [...lines.values()].filter((line) => line !== null);
+  const free: [number, number][] = [...lines.values()].filter(
+    (line) => line !== null,
+  );
   /** Radius of the round at a point, from the middle of the outermost cloth to the inner face. */
-  const radius = (point: number): number => ((stacks.get(point) ?? 1) - 1 / 2) * thickness / 2;
+  const radius = (point: number): number => ((stacks.get(point) ??
+    1) -
+    1 / 2) * thickness /
+    2;
   // A chord over the angle a leaves r (1 - cos(a / 2)) of an arc of radius r uncovered.
-  const widest: number = free.reduce((most, [a]) => Math.max(most, radius(points[a]!)), 0);
-  const turns: number = tolerance < widest ? Math.ceil(Math.PI / 2 / Math.acos(1 - tolerance / widest)) : 1;
-  const round: readonly number[] = Array.from({ length: turns }, (_, i) => (i + 1) / turns);
+  const widest: number = free.reduce(
+    (most, [a]) => Math.max(most, radius(points[a]!)),
+    0,
+  );
+  const turns: number = tolerance < widest
+    ? Math.ceil(Math.PI / 2 / Math.acos(1 - tolerance / widest))
+    : 1;
+  const round: readonly number[] = Array.from(
+    { length: turns },
+    (_, i) => (i + 1) / turns,
+  );
   /** The first vertex of the lip at each point of a free line. */
   const lips: Map<number, number> = new Map();
   const drawn: number = points.length;
@@ -42,7 +61,8 @@ export function prepareGarmentLips(
     if (first === undefined) {
       first = drawn + lips.size * turns;
       lips.set(point, first);
-      for (let i: number = 0; i < turns; ++i) uvs.push(uvs[2 * vertex]!, uvs[2 * vertex + 1]!);
+      for (let i: number = 0; i < turns; ++i)
+        uvs.push(uvs[2 * vertex]!, uvs[2 * vertex + 1]!);
     }
     return first;
   };
@@ -58,7 +78,8 @@ export function prepareGarmentLips(
   return { indices: faces, uvs, place: (xyz) => {
     const positions: Float64Array = new Float64Array(3 * (drawn + lips.size * turns));
     for (let v: number = 0; v < drawn; ++v)
-      for (let axis: number = 0; axis < 3; ++axis) positions[3 * v + axis] = xyz[3 * points[v]! + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        positions[3 * v + axis] = xyz[3 * points[v]! + axis]!;
 
     const normals: Float64Array = new Float64Array(3 * count);
     const tangents: Float64Array = new Float64Array(3 * count);

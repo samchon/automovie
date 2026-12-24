@@ -1,11 +1,14 @@
 import type { IAutoMovieSequenceDisplay } from "../cinematics";
-import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerReader,
 } from "../compiler";
+import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "../motion";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMoviePerformanceReader,
+} from "../motion";
 import type { IAutoMovieProductionFrameRate } from "../production";
 import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
@@ -75,7 +78,9 @@ export interface IAutoMovieProductionReader extends IAutoMovieCompilerReader<
     interval: IAutoMovieMotionInterval,
   ): IAutoMovieResult<IAutoMovieProductionReader.IProjection | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /** Address an encoded frame by integer index without a seconds round trip. */
-  frame(index: number): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
+  frame(
+    index: number,
+  ): IAutoMovieResult<IAutoMovieProductionReader.IFrame, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null>;
   /**
    * The same picture and refusals as read, or present when given a side.
    * Publish only each shot's identity and clock, omitting scene buffers.

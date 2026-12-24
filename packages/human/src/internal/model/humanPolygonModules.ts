@@ -30,13 +30,19 @@ export function humanPolygonModules(
   pose?: IAutoMoviePose,
 ): IAutoMovieResult<IAutoMovieModelProducts["polygonModules"], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const origins = new Map<AutoMovieHumanoidBone, IAutoMovieVector3>();
-  const carriers = new Map(body.joints.map((joint) => [joint.bone, joint.carrier]));
+  const carriers = new Map(
+    body.joints.map((joint) => [joint.bone, joint.carrier]),
+  );
   const frames = new Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone>();
   const modules: IAutoMovieModelProducts.IPolygonModule[] = [];
   try {
     if (pose) {
-      if (pose.skeleton !== body.skeleton.id) throw new Error("The pose names another skeleton.");
-      if (pose.root && Object.values(pose.root.scale).some((axis) => axis !== 1))
+      if (pose.skeleton !== body.skeleton.id)
+        throw new Error("The pose names another skeleton.");
+      if (
+        pose.root &&
+        Object.values(pose.root.scale).some((axis) => axis !== 1)
+      )
         throw new Error("Rigid polygon modules require unit scale.");
       if (pose.helpers?.length || pose.compression)
         throw new Error("Rigid polygon modules cannot express helper or chest deformation.");
@@ -50,13 +56,16 @@ export function humanPolygonModules(
         seen.add(joint.bone);
       }
       const resolve = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
-        body.skeleton, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame,
+        body.skeleton,
+        AutoMovieGeometryHumanoidJointAxes,
+        AutoMovieHumanoidRestFrame,
       );
       for (const frame of resolve(pose)) frames.set(frame.bone, frame);
     }
     for (const part of polygon.parts) {
       const carrier = carriers.get(part.id);
-      if (!carrier || part.geometry.type !== "mesh") throw new Error(`Unbound polygon module ${part.id}.`);
+      if (!carrier || part.geometry.type !== "mesh")
+        throw new Error(`Unbound polygon module ${part.id}.`);
       const mesh = part.geometry.mesh;
       if (!mesh.indices) throw new Error("Missing polygon topology.");
       const positions: number[] = [];
@@ -64,23 +73,50 @@ export function humanPolygonModules(
       const frame = frames.get(carrier);
       if (pose && !frame) throw new Error(`Unreachable carrier ${carrier}.`);
       for (let i = 0; i < mesh.positions.length; i += 3) {
-        const point = { x: mesh.positions[i]!, y: mesh.positions[i + 1]!, z: mesh.positions[i + 2]! };
-        const world = frame ? AutoMovieGeometryVector3.add(frame.worldPosition,
-          AutoMovieGeometryQuaternion.rotateVector(frame.worldRotation,
-            AutoMovieGeometryVector3.subtract(point, origins.get(carrier)!))) : point;
+        const point = {
+          x: mesh.positions[i]!,
+          y: mesh.positions[i + 1]!,
+          z: mesh.positions[i + 2]!,
+        };
+        const world = frame
+          ? AutoMovieGeometryVector3.add(
+              frame.worldPosition,
+              AutoMovieGeometryQuaternion.rotateVector(
+                frame.worldRotation,
+                AutoMovieGeometryVector3.subtract(point, origins.get(carrier)!),
+              ),
+            )
+          : point;
         // Detects arithmetic overflow in posed vertex norm.
-        if (Math.hypot(world.x, world.y, world.z) === Infinity) throw new Error("Nonfinite posed vertex.");
+        if (Math.hypot(world.x, world.y, world.z) === Infinity)
+          throw new Error("Nonfinite posed vertex.");
         positions.push(world.z, world.y, world.x);
       }
       for (let i = 0; i < mesh.indices.length; i += 3)
         indices.push(mesh.indices[i]!, mesh.indices[i + 2]!, mesh.indices[i + 1]!);
-      modules.push({ bone: part.id as AutoMovieHumanJointName, carrier, positions, indices });
+      modules.push({
+        bone: part.id as AutoMovieHumanJointName,
+        carrier,
+        positions,
+        indices,
+      });
     }
   } catch (error) {
-    return { success: false, value: null, errors: [humanFinding(
-      "human.polygonModules", "unsupported", ["pose"], "a rigid pose on the registered humanoid",
-      error instanceof Error ? error.message : "Cannot place the polygon modules.",
-    )] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          "human.polygonModules",
+          "unsupported",
+          ["pose"],
+          "a rigid pose on the registered humanoid",
+          error instanceof Error
+            ? error.message
+            : "Cannot place the polygon modules.",
+        ),
+      ],
+    };
   }
   return { success: true, value: modules };
 }

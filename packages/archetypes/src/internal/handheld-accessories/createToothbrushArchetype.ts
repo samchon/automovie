@@ -19,9 +19,6 @@ const ROWS = [
   ["tuftLeft", 0.32],
 ] as const;
 
-/** A tuft's thickness in shares of the width, which keeps the rows apart. */
-const TUFT: number = 0.25;
-
 /**
  * A toothbrush lying along `+Z`: a round handle from its butt and, as wide as
  * the handle, the head that ends it with three rows of tufts standing up.
@@ -142,3 +139,6 @@ export function createToothbrushArchetype(
     },
   };
 }
+
+/** A tuft's thickness in shares of the width, which keeps the rows apart. */
+const TUFT: number = 0.25;

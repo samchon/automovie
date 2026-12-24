@@ -1,7 +1,7 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
-import { handPlace } from "../../gesture/handPlace";
 import type { IHandPlace } from "../../gesture/IHandPlace";
+import { handPlace } from "../../gesture/handPlace";
 import type { IExerciseMove } from "../IExerciseMove";
 
 /** Both hands at mirrored places, such as on one bar. */

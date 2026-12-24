@@ -20,10 +20,21 @@ export function certifyClearance(
     return { type: "undecided", representation: "proxy", reason };
   }
   function violation(filmTime: number): IAutoMovieCompilerVerdict {
-    return { type: "violation", representation: "proxy", witness: { filmTime } };
+    return {
+      type: "violation",
+      representation: "proxy",
+      witness: { filmTime },
+    };
   }
-  const proof: IAutoMovieCompilerVerdict = { type: "proof", representation: "proxy" };
-  if (!(start <= end && error >= 0 && [start, end, clearance, error].every(Number.isFinite)))
+  const proof: IAutoMovieCompilerVerdict = {
+    type: "proof",
+    representation: "proxy",
+  };
+  if (
+    !(start <= end &&
+    error >= 0 &&
+    [start, end, clearance, error].every(Number.isFinite))
+  )
     return unknown("The interval or distance error is invalid.");
   function classify(d: number | null): number {
     if (d === null || !Number.isFinite(d)) return 0;

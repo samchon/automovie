@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigSymmetry, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSymmetry,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IRigLayout } from "./IRigLayout";
 

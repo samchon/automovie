@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+
 import type { WornPropDrawDimension } from "../../../internal/wearable-geometry/WornPropDrawDimension";
 import { createWatchArchetype } from "../../../internal/wearable-geometry/createWatchArchetype";
 

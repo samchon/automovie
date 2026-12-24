@@ -1,4 +1,3 @@
-import { ANGLE_PAST_RANGE } from "../joint-rom/ANGLE_PAST_RANGE";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieSkinHelperBone,
@@ -9,6 +8,8 @@ import type {
   IAutoMovieVector3,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
+
+import { ANGLE_PAST_RANGE } from "../joint-rom/ANGLE_PAST_RANGE";
 
 /**
  * Prepare the admission of a pose's helper articulation against the
@@ -120,7 +121,10 @@ function checkAngle(
       );
     return;
   }
-  if (angle < range.min - ANGLE_PAST_RANGE || angle > range.max + ANGLE_PAST_RANGE)
+  if (
+    angle < range.min - ANGLE_PAST_RANGE ||
+    angle > range.max + ANGLE_PAST_RANGE
+  )
     collector.push(
       "rom",
       `${at}.${axis}`,

@@ -11,8 +11,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
-
 /**
  * A laid bag, stepped on or over and lifted by the top edges of its ends. Its
  * four long edges are cut back, so that it lies and is stepped on by flat faces
@@ -120,3 +118,5 @@ export function declareSandbag(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeObstacle.Dimension;

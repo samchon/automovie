@@ -61,8 +61,10 @@ export namespace IAutoMovieModelVehicle {
   }
 
   /** A wheel rolling on a spin, its radius measured. */
-  export interface IWheel<Id extends string, Dimension extends string>
-    extends Omit<IAutoMovieVehicle.IWheel<Id>, "radius"> {
+  export interface IWheel<
+    Id extends string,
+    Dimension extends string,
+  > extends Omit<IAutoMovieVehicle.IWheel<Id>, "radius"> {
     /** Rolling radius, metres. */
     radius: IMeasure<Id, Dimension>;
   }
@@ -93,8 +95,10 @@ export namespace IAutoMovieModelVehicle {
   }
 
   /** A vehicle steered by the two wheels' difference of speed. */
-  export interface IDifferential<Id extends string, Dimension extends string>
-    extends Omit<IAutoMovieVehicleDifferential<Id>, "rear" | "wheels"> {
+  export interface IDifferential<
+    Id extends string,
+    Dimension extends string,
+  > extends Omit<IAutoMovieVehicleDifferential<Id>, "rear" | "wheels"> {
     /** The root's distance ahead of the wheels' axle, metres. */
     rear: IMeasure<Id, Dimension>;
 
@@ -122,8 +126,10 @@ export namespace IAutoMovieModelVehicle {
   }
 
   /** A hull and its rowers. */
-  export interface IHull<Id extends string, Dimension extends string>
-    extends Omit<IAutoMovieVehicleHull<Id>, "samples" | "rowers"> {
+  export interface IHull<
+    Id extends string,
+    Dimension extends string,
+  > extends Omit<IAutoMovieVehicleHull<Id>, "samples" | "rowers"> {
     /** The waterline's sample points, each coordinate measured. */
     samples: Record<"x" | "y" | "z", IMeasure<Id, Dimension>>[];
 
@@ -147,8 +153,10 @@ export namespace IAutoMovieModelVehicle {
    * One oar: its joints, and the sites the compiler reads its lock, handle and
    * blade from.
    */
-  export interface IOar<Id extends string, Dimension extends string>
-    extends Pick<IAutoMovieVehicleOar<Id>, "sweep" | "dip" | "feather"> {
+  export interface IOar<
+    Id extends string,
+    Dimension extends string,
+  > extends Pick<IAutoMovieVehicleOar<Id>, "sweep" | "dip" | "feather"> {
     /** The grip's handle site, whose length is the grip's. */
     handle: Id;
 

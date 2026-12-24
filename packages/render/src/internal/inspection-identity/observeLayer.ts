@@ -1,5 +1,3 @@
-import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
-import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -16,11 +14,13 @@ import type { IRigidPairCacheEntry } from "../collision-inspection/IRigidPairCac
 import type { IRigidSurfaceSnapshot } from "../collision-inspection/IRigidSurfaceSnapshot";
 import { contactAllowancesAtLayer } from "../collision-inspection/contactAllowancesAtLayer";
 import { createCollisionFinding } from "../collision-inspection/createCollisionFinding";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { observeSweptCollision } from "../collision-inspection/observeSweptCollision";
 import { prepareCollisionSolidLookup } from "../collision-inspection/prepareCollisionSolidLookup";
 import { readCollisionAllowance } from "../collision-inspection/readCollisionAllowance";
 import { resolveCollisionHit } from "../collision-inspection/resolveCollisionHit";
 import { sameMatrix16 } from "../collision-inspection/sameMatrix16";
+import { spendCollisionWork } from "../collision-inspection/spendCollisionWork";
 import type { IAtOutcome } from "./IAtOutcome";
 import type { IObserveLayerSettled } from "./IObserveLayerSettled";
 
@@ -95,20 +95,25 @@ export function observeLayer(
       layer.localSeconds,
     );
   const result: IAutoMovieSceneCollision.IResult =
-    inspectPlacement((inspection) => inspection.scene(
-      {
-        parts: collected.parts,
-        seconds: layer.localSeconds,
-        allowances,
-        refinement: props.refinement,
-        maxComparisons: budget.comparisons ?? Number.MAX_SAFE_INTEGER,
-      },
-      collected.exclusions.size === 0 ? undefined : collected.exclusions,
-    ));
+    inspectPlacement((inspection) =>
+      inspection.scene(
+        {
+          parts: collected.parts,
+          seconds: layer.localSeconds,
+          allowances,
+          refinement: props.refinement,
+          maxComparisons: budget.comparisons ?? Number.MAX_SAFE_INTEGER,
+        },
+        collected.exclusions.size === 0 ? undefined : collected.exclusions,
+      ),
+    );
   spendCollisionWork(
     budget,
     "comparisons",
-    Object.values(result.compared).reduce((a: number, b: number): number => a + b, 0),
+    Object.values(result.compared).reduce(
+      (a: number, b: number): number => a + b,
+      0,
+    ),
   );
   const layerLimit: string | undefined = collected.truncated
     ? "part-limit"
@@ -183,10 +188,16 @@ export function observeLayer(
       // What an earlier frame found stays for the frame that gets this far.
       stalePairs?.delete(`${layer.id}\u0000${waiting}`);
       settledOutcomes?.set(waiting, { kind: "limit", reason: "time-limit" });
-      report(key("frame", hit.first, hit.second), "deferred", "time-limit", required, {
-        paths: [hit.first, hit.second],
-        basis: "static",
-      });
+      report(
+        key("frame", hit.first, hit.second),
+        "deferred",
+        "time-limit",
+        required,
+        {
+          paths: [hit.first, hit.second],
+          basis: "static",
+        },
+      );
       continue;
     }
     ++done;

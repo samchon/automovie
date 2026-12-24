@@ -1,22 +1,23 @@
-import type { IAutoMovieMotionHumanEffector as Effector, IAutoMovieMotionHumanEffectorHeld as Held } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanEffector as Effector,
+  IAutoMovieMotionHumanEffectorHeld as Held,
+} from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-
-function sameHeldEffector(a: Held, b: Effector | undefined): boolean {
-  if (!b || b.type !== "held") return false;
-  if (a.prop !== b.prop || a.site !== b.site || a.along !== b.along) return false;
-  if (a.axis === b.axis) return true;
-  if (!a.axis || !b.axis) return false;
-  return a.axis.from === b.axis.from && a.axis.to === b.axis.to && a.axis.edge === b.axis.edge;
-}
 
 /** A circular trace follows the shaft of its declared tool unless the
  * reach already specifies another working axis. Bind both ends of the
  * setup/stroke pair so pickup and playback see the same material frame. */
-export function bindToolAxis(parts: readonly IHumanAction.Part[]): readonly IHumanAction.Part[] {
+export function bindToolAxis(
+  parts: readonly IHumanAction.Part[],
+): readonly IHumanAction.Part[] {
   const tools = new Map<string, Extract<IHumanAction.Part, { type: "custodyTool" }>["props"]>();
   for (const part of parts) {
-    if (part.type === "custodyTool" && part.props.from && !tools.has(part.props.prop))
+    if (
+      part.type === "custodyTool" &&
+      part.props.from &&
+      !tools.has(part.props.prop)
+    )
       tools.set(part.props.prop, part.props);
   }
   if (!tools.size) return parts;
@@ -38,4 +39,15 @@ export function bindToolAxis(parts: readonly IHumanAction.Part[]): readonly IHum
       ...rest,
     ] } };
   });
+}
+
+function sameHeldEffector(a: Held, b: Effector | undefined): boolean {
+  if (!b || b.type !== "held") return false;
+  if (a.prop !== b.prop || a.site !== b.site || a.along !== b.along)
+    return false;
+  if (a.axis === b.axis) return true;
+  if (!a.axis || !b.axis) return false;
+  return a.axis.from === b.axis.from &&
+    a.axis.to === b.axis.to &&
+    a.axis.edge === b.axis.edge;
 }

@@ -1,5 +1,8 @@
 import {
-  AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3,
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
@@ -42,7 +45,9 @@ export function sourceTouch(
   shortest: number,
 ): IMeasureSource {
   const { a, b, interval: { start: begun, end: ended } } = relation;
-  if ([...frameParts(a), ...frameParts(b)].some((part) => part.type === "loose" || (part.type === "derived" && part.rule.type !== "offset")))
+  if (
+    [...frameParts(a), ...frameParts(b)].some((part) => part.type === "loose" || (part.type === "derived" && part.rule.type !== "offset"))
+  )
     return sourceOpen(unit, "the speed of a surface whose frame no single link carries");
   const curve: IAutoMovieStagedCurve = context.motion.curves[relation.point]!;
   const player = prepareFramePlayer(context, [a, b]);
@@ -50,27 +55,63 @@ export function sourceTouch(
   const pair = seeRound(context, a, b);
   const plane: 0 | 1 = pair !== null && !("type" in pair) && pair.first ? 1 : 0;
 
-  const speedAt = (second: number, side: AutoMovieCompilerSide): number | IMeasureOpen => {
+  const speedAt = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): number | IMeasureOpen => {
     const placed = player.place([a, b], second, side);
     if ("type" in placed) return placed;
     const values: Float64Array = new Float64Array(3);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values);
-    const point: IAutoMovieVector3 = { x: values[0]!, y: values[1]!, z: values[2]! };
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      side,
+      values,
+    );
+    const point: IAutoMovieVector3 = {
+      x: values[0]!,
+      y: values[1]!,
+      z: values[2]!,
+    };
     const { add, cross, dot, length, addScaled, scale, subtract } = AutoMovieGeometryVector3;
-    const speed = ({ at, velocity }: AutoMovieKinematicsFrameReading.IPlaced): IAutoMovieVector3 =>
+    const speed = (
+      { at, velocity }: AutoMovieKinematicsFrameReading.IPlaced,
+    ): IAutoMovieVector3 =>
       velocity
-        ? add(velocity.linear, cross(scale(velocity.angular, AutoMovieGeometryQuaternion.DEG2RAD), subtract(point, at.position)))
+        ? add(
+            velocity.linear,
+            cross(
+              scale(velocity.angular, AutoMovieGeometryQuaternion.DEG2RAD),
+              subtract(point, at.position),
+            ),
+          )
         : { x: 0, y: 0, z: 0 };
     const under: IAutoMovieRigidTransform = placed[plane]!.at;
-    const up: IAutoMovieVector3 = pair === null || "type" in pair || pair.touch === null ? { x: 0, y: 1, z: 0 }
+    const up: IAutoMovieVector3 = pair === null || "type" in pair || pair.touch === null
+      ? { x: 0, y: 1, z: 0 }
       : meetRound(pair.touch, pair.surface, AutoMovieGeometryRigidTransform.prepareRelative(under)(placed[1 - plane]!.at)).up;
-    const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(under.rotation, up);
-    const passing: IAutoMovieVector3 = subtract(speed(placed[1]!), speed(placed[0]!));
+    const normal: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      under.rotation,
+      up,
+    );
+    const passing: IAutoMovieVector3 = subtract(
+      speed(placed[1]!),
+      speed(placed[0]!),
+    );
     return length(addScaled(passing, normal, -dot(passing, normal)));
   };
   return sourceWay({
-    speed: speedAt, absent: (second, side) => missingRelation(relation, second, side),
-    order, unit, begun, ended, resolution, shortest,
-    edges: [...curveKnots(curve, relation.interval), ...cutFrames(context.motion, a, b, { start: begun, end: Math.min(ended, interval.end) })],
+    speed: speedAt,
+    absent: (second, side) => missingRelation(relation, second, side),
+    order,
+    unit,
+    begun,
+    ended,
+    resolution,
+    shortest,
+    edges: [
+      ...curveKnots(curve, relation.interval),
+      ...cutFrames(context.motion, a, b, { start: begun, end: Math.min(ended, interval.end) }),
+    ],
   });
 }

@@ -1,6 +1,6 @@
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { nestedPointRounding } from "../scalar-arithmetic/nestedPointRounding";
 import type { IStationPose } from "./IStationPose";
 

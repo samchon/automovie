@@ -23,7 +23,9 @@ export function prepareRecoveryImageSupports(
   IAutoMovieRecoveryError.IAdmission,
   IAutoMovieRecoveryImageSupportsPreparation.IResult | null
 > {
-  const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(observation);
+  const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(
+    observation,
+  );
   const measured: ReturnType<typeof measureRecoveryImageSupports> =
     measureRecoveryImageSupports(selected.observation, limits);
   if (measured.success && selected.findings.length === 0) return measured;

@@ -13,8 +13,6 @@ import { DINGHY_REFERENCE } from "./DINGHY_REFERENCE";
 import { DINGHY_RIG_SOURCE } from "./DINGHY_RIG_SOURCE";
 import { DINGHY_UNITS } from "./DINGHY_UNITS";
 
-type Dimension = AutoMovieArchetypeDinghy.Dimension;
-
 /** The dinghy's sizes: the published boat's or its author's, and the authored rest. */
 export function drawDinghy(
   params: AutoMovieArchetypeDinghy.IParams,
@@ -102,3 +100,5 @@ export function drawDinghy(
     DINGHY_REFERENCE,
   );
 }
+
+type Dimension = AutoMovieArchetypeDinghy.Dimension;

@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieConvexSpaceCell, IAutoMovieHalfSpacePlane, IAutoMovieVector2, IAutoMovieVector3,
+  IAutoMovieConvexSpaceCell,
+  IAutoMovieHalfSpacePlane,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { planarCross } from "../planar-intersection/planarCross";
@@ -9,8 +12,14 @@ import { triangulateRegion } from "../planar-region/triangulateRegion";
 export function roomCells(
   id: string, rings: IAutoMovieVector3[][], height: number,
 ): IAutoMovieConvexSpaceCell[] {
-  const plan = (ring: IAutoMovieVector3[]): IAutoMovieVector2[] => ring.map(({ x, z }) => ({ x, y: z }));
-  const region = triangulateRegion(plan(rings[0]!), rings.slice(1).map(plan), id);
+  const plan = (ring: IAutoMovieVector3[]): IAutoMovieVector2[] => ring.map(
+    ({ x, z }) => ({ x, y: z }),
+  );
+  const region = triangulateRegion(
+    plan(rings[0]!),
+    rings.slice(1).map(plan),
+    id,
+  );
   if (!region.success) throw new RangeError(region.errors[0]!.reason);
   const { points, triangles } = region.value;
   const floor: number = rings[0]![0]!.y;
@@ -22,7 +31,10 @@ export function roomCells(
     cells.push(cell([points[triangles[i]!]!, points[triangles[i + 1]!]!, points[triangles[i + 2]!]!], i / 3));
   return cells;
 
-  function cell(loop: readonly IAutoMovieVector2[], index: number): IAutoMovieConvexSpaceCell {
+  function cell(
+    loop: readonly IAutoMovieVector2[],
+    index: number,
+  ): IAutoMovieConvexSpaceCell {
     const planes: IAutoMovieHalfSpacePlane[] = [
       { normal: { x: 0, y: -1, z: 0 }, offset: -floor },
       { normal: { x: 0, y: 1, z: 0 }, offset: floor + height },

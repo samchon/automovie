@@ -28,10 +28,17 @@ export function orderRequests(
   const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
     staging, schedule, reads, requests,
     // A contact whose second a round has found waits for nobody any more.
-    open: open.filter(({ statement, open: { moment } }) => !durations.some((one) => one.statement === statement && one.bound.to === moment)).map((one) => one.open),
+    open: open.filter(({ statement, open: { moment } }) => !durations.some((
+      one,
+    ) => one.statement === statement && one.bound.to === moment)).map((
+      one,
+    ) => one.open),
     ...(begin === 0 ? {} : { begin }),
   });
   if (!steps.success) return steps;
   const ordered: ITimed = { ...timed, steps: steps.value, requests };
-  return { success: true, value: { ...ordered, rolling: leadsOfRolling(ordered) } };
+  return {
+    success: true,
+    value: { ...ordered, rolling: leadsOfRolling(ordered) },
+  };
 }

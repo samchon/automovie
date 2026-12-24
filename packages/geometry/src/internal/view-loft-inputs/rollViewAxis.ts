@@ -5,16 +5,16 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewOutline } from "../../geometry/loft/IAutoMovieViewOutline";
 import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGeometryViewOutline";
 import { AutoMovieGeometryViewOutlineRead } from "../../geometry/surface/AutoMovieGeometryViewOutlineRead";
 import { AutoMovieGeometryViewParameter } from "../../geometry/surface/AutoMovieGeometryViewParameter";
 import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL } from "./ROLL_VIEW_AXIS_MINIMUM_RELATIVE_NORMAL";
-import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
-import type { IAutoMovieViewAxisJet } from "../../geometry/loft/IAutoMovieViewAxisJet";
-import type { IAutoMovieViewOutline } from "../../geometry/loft/IAutoMovieViewOutline";
 
 export function rollViewAxis(
   base: IAutoMovieViewAxis.IAxis,

@@ -1,4 +1,9 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedFrameLoose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrameLoose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
 import type { ILook } from "./ILook";
@@ -35,37 +40,74 @@ export function trackLoose(
   const { passes, staging, schedule: { seconds } } = timed;
   const { pieces, runs } = movement;
   const reads = listLooseReads(timed).flatMap((read) => {
-    const interval: IAutoMovieMotionInterval | null = knownOfLoose(timed, movement, read.frame);
+    const interval: IAutoMovieMotionInterval | null = knownOfLoose(
+      timed,
+      movement,
+      read.frame,
+    );
     return interval === null ? [] : [{ ...read, interval }];
   });
   if (reads.length === 0) return [];
-  if (last !== null && last.runs === runs && last.pieces.length === pieces.length && last.pieces.every((one, index) => one === pieces[index])) return last.followed;
-  const followed: IAutoMovieStagingResult<ILooseFollowed> = followLoose(timed, movement, reads.map(({ frame }) => frame));
+  if (
+    last !== null &&
+    last.runs === runs &&
+    last.pieces.length === pieces.length &&
+    last.pieces.every((
+    one,
+    index,
+  ) => one === pieces[index])
+  )
+    return last.followed;
+  const followed: IAutoMovieStagingResult<ILooseFollowed> = followLoose(
+    timed,
+    movement,
+    reads.map(({ frame }) => frame),
+  );
   // A movement that cannot be written is told where it is written at last.
   if (!followed.success) return [];
   const { bends, placeAt } = followed.value;
 
   const known: Map<string, ReturnType<ILooseFollowed["placeAt"]>> = new Map();
-  const placesAt = (second: number, side: AutoMovieCompilerSide): ReturnType<ILooseFollowed["placeAt"]> => {
+  const placesAt = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ReturnType<ILooseFollowed["placeAt"]> => {
     const key: string = `${side}/${second}`;
-    const places: ReturnType<ILooseFollowed["placeAt"]> = known.get(key) ?? placeAt(second, side);
+    const places: ReturnType<ILooseFollowed["placeAt"]> = known.get(key) ??
+      placeAt(second, side);
     known.set(key, places);
     return places;
   };
-  const motionOf = (frame: IAutoMovieResolvedFrameLoose, second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
+  const motionOf = (
+    frame: IAutoMovieResolvedFrameLoose,
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
     const place = placesAt(second, side).find((one) => one.frame === frame);
-    return place?.velocity ? { success: true, value: relativeMotion(WORLD, { at: place.at, velocity: place.velocity }) } : { success: false, value: null, errors: [] };
+    return place?.velocity
+      ? {
+          success: true,
+          value: relativeMotion(WORLD, {
+            at: place.at,
+            velocity: place.velocity,
+          }),
+        }
+      : { success: false, value: null, errors: [] };
   };
-  return reads.flatMap(({ frame, interval, segments, speeds }): readonly AutoMovieKinematicsFrameReading.ITrack[] => {
-    const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
-      interval,
-      bends: [...seconds, ...bendsOf(staging, pieces, [frame.body]), ...bends],
-      read: (second, side) => motionOf(frame, second, side),
-      tolerance: fineTolerance(staging.staging.tolerance),
-      speeds: fineSpeeds(speeds),
-      name: "A frame on a loose part",
-      tell: tellAt(passes, segments),
-    });
-    return curves.success ? [{ frame, interval, ...curves.value }] : [];
-  });
+  return reads.flatMap(
+    (
+      { frame, interval, segments, speeds },
+    ): readonly AutoMovieKinematicsFrameReading.ITrack[] => {
+      const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
+        interval,
+        bends: [...seconds, ...bendsOf(staging, pieces, [frame.body]), ...bends],
+        read: (second, side) => motionOf(frame, second, side),
+        tolerance: fineTolerance(staging.staging.tolerance),
+        speeds: fineSpeeds(speeds),
+        name: "A frame on a loose part",
+        tell: tellAt(passes, segments),
+      });
+      return curves.success ? [{ frame, interval, ...curves.value }] : [];
+    },
+  );
 }

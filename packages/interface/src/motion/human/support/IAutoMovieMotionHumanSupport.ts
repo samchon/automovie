@@ -3,8 +3,8 @@ import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSi
 import type { IAutoMovieMotionHumanSideRule } from "../../command/IAutoMovieMotionHumanSideRule";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanBalance } from "../balance/IAutoMovieMotionHumanBalance";
-import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanPose } from "../posture/IAutoMovieMotionHumanPose";
+import type { IAutoMovieMotionHumanFitGoals } from "../templates/interaction/IAutoMovieMotionHumanFitGoals";
 import type { IAutoMovieMotionHumanSupportShape } from "./IAutoMovieMotionHumanSupportShape";
 
 /**

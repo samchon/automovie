@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpPit } from "../../models/sport/field/AutoMovieArchetypeJumpPit";
-import { JUMP_PIT_BANDS } from "./JUMP_PIT_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";
+import { JUMP_PIT_BANDS } from "./JUMP_PIT_BANDS";
 import { JUMP_PIT_REFERENCE } from "./JUMP_PIT_REFERENCE";
 import { JUMP_PIT_RULES_SOURCE } from "./JUMP_PIT_RULES_SOURCE";
 import { JUMP_PIT_UNITS } from "./JUMP_PIT_UNITS";
@@ -30,12 +30,27 @@ const LIMITS: Readonly<
 > = {
   longJump: {
     boardDepth: BOARD_DEPTH,
-    reach: ruleLimit("m", 10, null, "World Athletics TR30.4, take-off line to far end of landing area"),
+    reach: ruleLimit(
+      "m",
+      10,
+      null,
+      "World Athletics TR30.4, take-off line to far end of landing area",
+    ),
   },
   tripleJump: {
     boardDepth: BOARD_DEPTH,
-    gap: ruleLimit("m", 11, null, "World Athletics TR31.4, take-off line to near end of landing area"),
-    reach: ruleLimit("m", 21, null, "World Athletics TR31.3, take-off line to far end of landing area"),
+    gap: ruleLimit(
+      "m",
+      11,
+      null,
+      "World Athletics TR31.4, take-off line to near end of landing area",
+    ),
+    reach: ruleLimit(
+      "m",
+      21,
+      null,
+      "World Athletics TR31.3, take-off line to far end of landing area",
+    ),
   },
   specimen: authoredLimits<Dimension>(JUMP_PIT_UNITS, {
     boardLength: "The specimen's board has a length.",

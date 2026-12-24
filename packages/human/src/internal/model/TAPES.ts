@@ -1,4 +1,7 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieHumanBodyAnatomy } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieHumanBodyAnatomy,
+} from "@automovie/interface";
 
 export const TAPES = {
   stature: "stature",

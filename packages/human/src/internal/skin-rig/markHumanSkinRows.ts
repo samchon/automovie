@@ -1,5 +1,8 @@
 /** Mark surviving construction rows for both neutral and bound projections. */
-export function markHumanSkinRows(count: number, indices: readonly number[] | Uint32Array) {
+export function markHumanSkinRows(
+  count: number,
+  indices: readonly number[] | Uint32Array,
+) {
   const remap = new Int32Array(count);
   let used = 0;
   for (const vertex of indices) {

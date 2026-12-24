@@ -10,8 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBarPullSize } from "./IBarPullSize";
 
-type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A straight bar on two feet, on the `+Z` face of a door or a drawer's front.
  *
@@ -106,3 +104,5 @@ export function declareBarPull<D extends string>(
     },
   };
 }
+
+type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

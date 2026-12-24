@@ -44,13 +44,17 @@ export function searchSurface(
     if (count > 0) {
       const first: number = corners + 9 * tree[from + 6]!;
       for (let at: number = first; at < first + 9 * count; at += 9)
-        if (Separation.separateCores(core, places, atA, packTriangle(tree, at), places, atB, Math.min(within, least), separation, found))
+        if (
+          Separation.separateCores(core, places, atA, packTriangle(tree, at), places, atB, Math.min(within, least), separation, found)
+        )
           least = found.distance;
       return;
     }
     const second: number = tree[from + 6]!;
     const one: number = between(node + 1), other: number = between(second);
-    const [near, far]: [number, number] = one <= other ? [node + 1, second] : [second, node + 1];
+    const [near, far]: [number, number] = one <= other
+      ? [node + 1, second]
+      : [second, node + 1];
     if (Math.min(one, other) < Math.min(within, least)) descend(near);
     if (Math.max(one, other) < Math.min(within, least)) descend(far);
   }
@@ -60,7 +64,8 @@ export function searchSurface(
     const from: number = SURFACE_TREE_HEADER + 8 * node;
     let square: number = 0;
     for (let axis: number = 0; axis < 3; ++axis)
-      square += Math.max(tree[from + axis]! - high[axis]!, 0, low[axis]! - tree[from + 3 + axis]!) ** 2;
+      square +=
+        Math.max(tree[from + axis]! - high[axis]!, 0, low[axis]! - tree[from + 3 + axis]!) ** 2;
     return Math.sqrt(square) - core.radius;
   }
 }

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryRandom } from "../../random/AutoMovieGeometryRandom";
 import type {
   IAutoMoviePlantingDetail,
   IAutoMoviePlantingLeaf,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryRandom } from "../../random/AutoMovieGeometryRandom";
 import { SALT_LEAF_RANK } from "../planting-salts/SALT_LEAF_RANK";
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
 
@@ -26,7 +26,9 @@ export function keepPlantingLeaves(
   const leaves: IAutoMoviePlantingLeaf[] =
     detail.leafShare >= 1
       ? [...all]
-      : all.filter((leaf: IAutoMoviePlantingLeaf): boolean => rank(leaf.id) < detail.leafShare);
+      : all.filter(
+          (leaf: IAutoMoviePlantingLeaf): boolean => rank(leaf.id) < detail.leafShare,
+        );
   if (leaves.length === all.length) return { leaves, growth: 1, cover: 1 };
   if (leaves.length === 0) return { leaves, growth: 1, cover: 0 };
   const share: number = area(leaves) / area(all);
@@ -44,6 +46,9 @@ function area(leaves: readonly IAutoMoviePlantingLeaf[]): number {
 /** A leaf's fixed place in [0, 1), from its id alone. */
 function rank(id: string): number {
   // The leading 52 bits of the id's hash, which a number holds exactly.
-  const key: number = Number.parseInt(deriveSeed("planting-leaf", id).slice(0, 13), 16);
+  const key: number = Number.parseInt(
+    deriveSeed("planting-leaf", id).slice(0, 13),
+    16,
+  );
   return seededValue(key, SALT_LEAF_RANK);
 }

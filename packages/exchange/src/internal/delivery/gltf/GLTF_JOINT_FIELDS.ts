@@ -1,4 +1,7 @@
-import type { IAutoMovieBone, IAutoMovieHelperBone } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieHelperBone,
+} from "@automovie/interface";
 
 /**
  * What a glTF file does with each field of a joint.

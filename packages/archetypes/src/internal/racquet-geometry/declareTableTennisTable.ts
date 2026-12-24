@@ -12,9 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeTableTennisTable.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A top on four legs, its net across the middle between two posts, each on an
  * arm clamped to the top's underside.
@@ -224,3 +221,6 @@ export function declareTableTennisTable(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeTableTennisTable.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

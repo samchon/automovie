@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   IAutoMovieCompilerModel,
@@ -34,29 +37,43 @@ export function humanKinematics(
       const field: unknown = entry;
       const path: string = prefix + name;
       if (field === undefined) continue;
-      if (typeof field === "object" && field !== null) collect(field, path + ".");
+      if (typeof field === "object" && field !== null)
+        collect(field, path + ".");
       else if (typeof field === "number") channels.set(path, field);
       else errors.push(humanParameterError("measurement", "$.pose." + path, "a finite coordinate", "Invalid pose."));
     }
   }
   collect(request.pose, "");
-  const selected: Set<AutoMovieHumanJointName> | null = request.joints ? new Set(request.joints) : null;
+  const selected: Set<AutoMovieHumanJointName> | null = request.joints
+    ? new Set(request.joints)
+    : null;
   const posed: IAutoMovieHumanBonePlacement[] = [];
   const clamped: IAutoMovieHumanPoseClamp[] = [];
   const world: Map<AutoMovieHumanJointName, IAutoMovieRigidTransform> = new Map();
   for (const [index, bone] of skeleton.bones.entries()) {
-    const parent: IAutoMovieRigidTransform | undefined = bone.parent === null ? undefined : world.get(bone.parent);
+    const parent: IAutoMovieRigidTransform | undefined = bone.parent === null
+      ? undefined
+      : world.get(bone.parent);
     const position: IAutoMovieVector3 = parent
-      ? AutoMovieGeometryVector3.add(parent.position,
-          AutoMovieGeometryQuaternion.rotateVector(parent.rotation, bone.rest.translation))
+      ? AutoMovieGeometryVector3.add(
+          parent.position,
+          AutoMovieGeometryQuaternion.rotateVector(
+            parent.rotation,
+            bone.rest.translation,
+          ),
+        )
       : bone.rest.translation;
     let rotation: IAutoMovieQuaternion = parent?.rotation ?? bone.rest.rotation;
     for (const axis of table.joints[index]!.axes) {
       if (axis.unit !== "deg" || !axis.range) continue;
       const requested: number = channels.get(axis.path) ?? 0;
       channels.delete(axis.path);
-      const applied: number = Math.max(axis.range.min, Math.min(axis.range.max, requested));
-      if (requested !== applied) clamped.push({ path: axis.path, requested, applied });
+      const applied: number = Math.max(
+        axis.range.min,
+        Math.min(axis.range.max, requested),
+      );
+      if (requested !== applied)
+        clamped.push({ path: axis.path, requested, applied });
       if (applied !== axis.neutral)
         rotation = AutoMovieGeometryQuaternion.multiply(
           rotation,

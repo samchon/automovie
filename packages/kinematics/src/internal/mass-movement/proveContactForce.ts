@@ -5,9 +5,6 @@ import type { ILevelNumbers } from "./ILevelNumbers";
 import { controlLevelNumbers } from "./controlLevelNumbers";
 import { leansWithin } from "./leansWithin";
 
-/** Precision of a force that comes from a solved movement, as a part of the weight. */
-const PRECISION: number = 1e-7;
-
 /**
  * Show that contacts can give a force that changes over time by pushing in its direction.
  *
@@ -28,3 +25,6 @@ export function proveContactForce(
   return controlLevelNumbers(force, rate, length).every((control) =>
     V.length(control) <= PRECISION * weight || contacts.every((contact) => leansWithin(contact, control)));
 }
+
+/** Precision of a force that comes from a solved movement, as a part of the weight. */
+const PRECISION: number = 1e-7;

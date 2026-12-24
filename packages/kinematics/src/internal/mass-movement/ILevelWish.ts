@@ -1,4 +1,7 @@
-import type { AutoMovieStagingRank, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieStagingRank,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** A place that is wanted at one second, in level axes. */
 export interface ILevelWish {

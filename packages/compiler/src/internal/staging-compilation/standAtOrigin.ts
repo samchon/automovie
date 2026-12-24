@@ -1,7 +1,13 @@
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 /** A body that nothing places: at rest at the origin of the world, with its joints at rest. */
-export function standAtOrigin(staging: IAutoMovieResolvedStaging, body: number): IAutoMovieResolvedPose.IBody {
+export function standAtOrigin(
+  staging: IAutoMovieResolvedStaging,
+  body: number,
+): IAutoMovieResolvedPose.IBody {
   const still = { x: 0, y: 0, z: 0 };
   const { coordinates } = staging.bodies[body]!.rig;
   return {

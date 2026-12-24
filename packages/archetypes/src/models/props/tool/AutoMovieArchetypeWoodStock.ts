@@ -107,7 +107,8 @@ export namespace AutoMovieArchetypeWoodStock {
 
   /** Source location, optional scene ID and board measurements. */
   export interface IBoardParams
-    extends Record<Exclude<BoardDimension, "cut" | "hold">, number>,
+    extends
+      Record<Exclude<BoardDimension, "cut" | "hold">, number>,
       Partial<Record<"cut" | "hold", number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;

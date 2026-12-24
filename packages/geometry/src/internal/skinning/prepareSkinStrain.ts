@@ -256,7 +256,10 @@ export function prepareSkinStrain(
         }
       }
       const load: number = solve(rhs, shift);
-      let bounds: Pick<ISkinMiss, "stretched" | "leaned"> = { stretched: false, leaned: false };
+      let bounds: Pick<ISkinMiss, "stretched" | "leaned"> = {
+        stretched: false,
+        leaned: false,
+      };
       if (limit && frames && tangent) {
         for (let f: number = 0; f < areas.length; ++f) {
           if (!areas[f]) continue;
@@ -277,7 +280,9 @@ export function prepareSkinStrain(
         for (let d: number = 0; d < 3; ++d)
           positions[3 * i + d] =
             positions[3 * i + d]! + shift[3 * vertex[i]! + d]!;
-      return load > 0 || bounds.stretched || bounds.leaned ? { load, ...bounds, flat: 0 } : undefined;
+      return load > 0 || bounds.stretched || bounds.leaned
+        ? { load, ...bounds, flat: 0 }
+        : undefined;
     };
   }
 }

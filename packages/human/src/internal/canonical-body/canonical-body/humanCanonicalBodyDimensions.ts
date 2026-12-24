@@ -88,9 +88,12 @@ export function humanCanonicalBodyDimensions(
     // breadth is the measured ball's.
     if (part === "Midfoot")
       return 0.8 * girth(measures.ballOfFootCircumference);
-    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(bone);
+    const toe: RegExpExecArray | null = /^(left|right)(?:Hallux|Toe(\d))/u.exec(
+      bone,
+    );
     if (toe !== null)
-      return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! * scale;
+      return anatomy.toeRadii[toe[1] as "left" | "right"][toe[2] === undefined ? 0 : Number(toe[2]) - 1]! *
+        scale;
     return (bone.startsWith("left") ? left : right)[part]!;
   }
   return anatomy.bones.map(

@@ -1,4 +1,7 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
 import { timesFinding } from "../path-timing/timesFinding";
 

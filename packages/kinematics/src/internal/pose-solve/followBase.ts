@@ -23,19 +23,37 @@ const RADIAN: number = Math.PI / 180;
  *
  * All parts before the last share half of the rounds, and what they leave belongs to it.
  */
-export function followBase(problem: IPoseProblem, start: IPoseState, limit: number): ISolvedSteps {
+export function followBase(
+  problem: IPoseProblem,
+  start: IPoseState,
+  limit: number,
+): ISolvedSteps {
   const { bodies, statements, additions, ranks } = problem;
-  const reach: number = bodies.reduce((least: number, body): number => Math.min(least, body.reach), Infinity);
-  const lacks: Map<number, number[]> = new Map([...statements, ...additions].map((number: number): [number, number[]] => [number, []]));
+  const reach: number = bodies.reduce(
+    (least: number, body): number => Math.min(least, body.reach),
+    Infinity,
+  );
+  const lacks: Map<number, number[]> = new Map(
+    [...statements, ...additions].map((number: number): [number, number[]] => [
+      number,
+      [],
+    ]),
+  );
   let parts: number = 1;
   for (const [rank, own] of start.rows.entries()) {
     const { phase } = ranks[rank]!;
     if (phase !== 1 && phase !== 2) continue;
     // Pairs of solids and common masses count in every part as they are.
-    for (const row of own.filter((one: IPoseRow): boolean => one.statement >= 0 && one.pair < 0)) {
-      const lack: number = row.lower === row.upper ? rowError(row) * row.tolerance : 0;
+    for (
+      const row of
+      own.filter((one: IPoseRow): boolean => one.statement >= 0 && one.pair < 0)
+    ) {
+      const lack: number = row.lower === row.upper
+        ? rowError(row) * row.tolerance
+        : 0;
       lacks.get(row.statement)!.push(lack);
-      parts = Math.max(parts, Math.ceil(Math.abs(row.unit === "deg" ? lack * RADIAN : lack / reach) / PART));
+      parts =
+        Math.max(parts, Math.ceil(Math.abs(row.unit === "deg" ? lack * RADIAN : lack / reach) / PART));
     }
   }
 
@@ -43,7 +61,12 @@ export function followBase(problem: IPoseProblem, start: IPoseState, limit: numb
   let state: IPoseState = start;
   let rounds: number = 0;
   for (let part: number = 1; part < parts && rounds < half; ++part) {
-    const spared: ReadonlyMap<number, readonly number[]> = new Map(Array.from(lacks, ([number, own]) => [number, own.map((lack: number): number => (1 - part / parts) * lack)] as const));
+    const spared: ReadonlyMap<number, readonly number[]> = new Map(
+      Array.from(
+        lacks,
+        ([number, own]) => [number, own.map((lack: number): number => (1 - part / parts) * lack)] as const,
+      ),
+    );
     const here: IPoseState = readState(problem, state.pose, spared);
     const tried = tryDirect(problem, here, half - rounds, spared);
     rounds += tried.rounds;
@@ -63,7 +86,8 @@ export function followBase(problem: IPoseProblem, start: IPoseState, limit: numb
   if (parts > 1) {
     const tried = tryDirect(problem, last, limit - rounds);
     rounds += tried.rounds;
-    if (tried.state !== null) return { state: tried.state, rounds, settled: true, eased: true };
+    if (tried.state !== null)
+      return { state: tried.state, rounds, settled: true, eased: true };
   }
   const stepped: ISolvedSteps = solveSteps(problem, last, limit - rounds);
   return { ...stepped, rounds: rounds + stepped.rounds };

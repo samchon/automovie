@@ -340,8 +340,7 @@ export namespace AutoMovieArchetypeBarHospitality {
 
   /** The shaker's parameters. */
   export interface IShakerParams
-    extends IShared,
-      Record<ShakerDimension, number> {
+    extends IShared, Record<ShakerDimension, number> {
     /** Selects the shaker. */
     kind: "cocktailShaker";
 
@@ -351,8 +350,7 @@ export namespace AutoMovieArchetypeBarHospitality {
 
   /** The cap's parameters. */
   export interface IShakerCapParams
-    extends IShared,
-      Record<ShakerCapDimension, number> {
+    extends IShared, Record<ShakerCapDimension, number> {
     /** Selects the cap. */
     kind: "shakerCap";
 
@@ -382,8 +380,7 @@ export namespace AutoMovieArchetypeBarHospitality {
 
   /** The loose tamper's parameters. */
   export interface ITamperParams
-    extends IShared,
-      Record<TamperDimension, number> {
+    extends IShared, Record<TamperDimension, number> {
     /** Selects the tamper. */
     kind: "tamper";
 

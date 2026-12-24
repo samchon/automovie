@@ -1,9 +1,9 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrames } from "./IPoseFrames";
 import { createPoseFrames } from "./createPoseFrames";

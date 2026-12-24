@@ -9,4 +9,3 @@ export namespace AutoMovieMotionGarmentDressing {
     return { ...props, type: "clothDressing" };
   }
 }
-

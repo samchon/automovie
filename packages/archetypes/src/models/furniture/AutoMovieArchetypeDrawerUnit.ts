@@ -1,7 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createDrawerUnitArchetype } from "../../internal/storage-mechanisms/createDrawerUnitArchetype";
 import { type AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs chests and filing cabinets with separately sliding drawers. */
 export namespace AutoMovieArchetypeDrawerUnit {

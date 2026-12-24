@@ -21,7 +21,9 @@ export function holdRows(
     const span: number = before[row.to] - before[row.from];
     return {
       ...row,
-      least: row.least - span <= tolerance ? Math.min(row.least, span) : row.least,
+      least: row.least - span <= tolerance
+        ? Math.min(row.least, span)
+        : row.least,
       most: span - row.most <= tolerance ? Math.max(row.most, span) : row.most,
     };
   });

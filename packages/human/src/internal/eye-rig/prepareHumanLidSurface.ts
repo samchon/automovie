@@ -3,8 +3,8 @@ import type {
   IAutoMovieConstructionRealization,
 } from "@automovie/interface";
 
-import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 import { humanEyelidPortBand } from "../head/eyelid-port/humanEyelidPortBand";
+import { humanEyelidRule } from "../head/eyelid/humanEyelidRule";
 import type { IHumanHarmonicField } from "../skin-rig/IHumanHarmonicField";
 import type { IHumanHarmonicProfile } from "../skin-rig/IHumanHarmonicProfile";
 import type { IPrepareHumanSkinOptions } from "../skin-rig/IPrepareHumanSkinOptions";
@@ -141,7 +141,8 @@ export function prepareHumanLidSurface(
       const depth = row - margin.posterior;
       if (depth >= humanEyelidRule.band) continue;
       const contact = contacts.get(coordinates[3 * v + 2]!);
-      if (contact === undefined) throw new Error("Missing eyelid return contact");
+      if (contact === undefined)
+        throw new Error("Missing eyelid return contact");
       if (row === station) returns.push([v, contact]);
       else liningBand.push([v, contact, depth / 1000, (1 - depth / humanEyelidRule.band) ** 2]);
     }
@@ -206,7 +207,8 @@ export function prepareHumanLidSurface(
         // drives the pocket through the strip in a full blink. This fit
         // excludes the continuous chart and the prescribed margin itself.
         // See nativeCapture.test.ts.
-        point[key] = values[i]! * (scaled ? Math.cos(point.latitude) : separate ? 0.5 : 1);
+        point[key] =
+          values[i]! * (scaled ? Math.cos(point.latitude) : separate ? 0.5 : 1);
       }
     }
   const cheek: IHumanHarmonicField | null = prepareHumanHarmonicField(
@@ -252,12 +254,21 @@ export function prepareHumanLidSurface(
       }));
     project(samples, side.radius, 1, blinkPitch, new Map());
     const closed: Map<number, AutoMovieVector3Tuple> = new Map(
-      [...samples].map(([v, { point }]): [number, AutoMovieVector3Tuple] => [v, point]));
+      [...samples].map(([v, { point }]): [number, AutoMovieVector3Tuple] => [
+        v,
+        point,
+      ]),
+    );
     const nodes: Map<number, AutoMovieVector3Tuple> = new Map();
-    for (const [v, shift] of meetHumanLidMargins(mesh, indices, outside, closed, side.radius, blink))
+    for (
+      const [v, shift] of
+      meetHumanLidMargins(mesh, indices, outside, closed, side.radius, blink)
+    )
       nodes.set(coincident[v]!, shift);
     for (const v of face.keys()) {
-      const shift: AutoMovieVector3Tuple | undefined = nodes.get(coincident[v]!);
+      const shift: AutoMovieVector3Tuple | undefined = nodes.get(
+        coincident[v]!,
+      );
       if (shift !== undefined) meeting.set(v, shift);
     }
   }
@@ -353,7 +364,9 @@ export function prepareHumanLidSurface(
         const a = samples.get(contact)!.point;
         const p = samples.get(v)!.point;
         const scale = 1 - Math.min(depth, free / 2) / Math.hypot(...a);
-        for (let k = 0; k < 3; ++k) p[k]! += close * weight * (scale * a[k]! - p[k]!);
+        for (let k = 0; k < 3; ++k)
+          p[k]! += close * weight * (scale * a[k]! -
+          p[k]!);
       }
     chords(samples, radius);
     outer?.project(samples, radius, carried);

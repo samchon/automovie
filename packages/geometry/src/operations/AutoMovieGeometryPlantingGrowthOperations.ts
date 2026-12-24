@@ -1,18 +1,18 @@
 import { arrangePlantingCluster as internalArrangePlantingCluster } from "../internal/planting-arrangement/arrangePlantingCluster";
+import { plantingYaw as internalPlantingYaw } from "../internal/planting-arrangement/plantingYaw";
+import { plantingCanopyBounds as internalPlantingCanopyBounds } from "../internal/planting-bounds/plantingCanopyBounds";
+import { plantingBudget as internalPlantingBudget } from "../internal/planting-budget/plantingBudget";
+import { growPlanting as internalGrowPlanting } from "../internal/planting-growth/growPlanting";
+import { perpendicularFrame as internalPerpendicularFrame } from "../internal/planting-growth/perpendicularFrame";
 import { lowerPlantingInstallation as internalLowerPlantingInstallation } from "../internal/planting-installation/lowerPlantingInstallation";
 import { meshPlanting as internalMeshPlanting } from "../internal/planting-mesh/meshPlanting";
+import { prepareMeshPlanting as internalPrepareMeshPlanting } from "../internal/planting-mesh/prepareMeshPlanting";
+import { preparePlantingMesh as internalPreparePlantingMesh } from "../internal/planting-mesh/preparePlantingMesh";
+import { preparePlantingContainsPoint as internalPreparePlantingContainsPoint } from "../internal/planting-pruning/preparePlantingContainsPoint";
+import { preparePlantingPruningDistance as internalPreparePlantingPruningDistance } from "../internal/planting-pruning/preparePlantingPruningDistance";
 import { validatePlantingCluster as internalValidatePlantingCluster } from "../internal/planting-validation/validatePlantingCluster";
 import { validatePlantingDomain as internalValidatePlantingDomain } from "../internal/planting-validation/validatePlantingDomain";
 import { validatePlantingInstallations as internalValidatePlantingInstallations } from "../internal/planting-validation/validatePlantingInstallations";
-import { preparePlantingPruningDistance as internalPreparePlantingPruningDistance } from "../internal/planting-pruning/preparePlantingPruningDistance";
-import { preparePlantingMesh as internalPreparePlantingMesh } from "../internal/planting-mesh/preparePlantingMesh";
-import { preparePlantingContainsPoint as internalPreparePlantingContainsPoint } from "../internal/planting-pruning/preparePlantingContainsPoint";
-import { prepareMeshPlanting as internalPrepareMeshPlanting } from "../internal/planting-mesh/prepareMeshPlanting";
-import { plantingBudget as internalPlantingBudget } from "../internal/planting-budget/plantingBudget";
-import { growPlanting as internalGrowPlanting } from "../internal/planting-growth/growPlanting";
-import { plantingCanopyBounds as internalPlantingCanopyBounds } from "../internal/planting-bounds/plantingCanopyBounds";
-import { plantingYaw as internalPlantingYaw } from "../internal/planting-arrangement/plantingYaw";
-import { perpendicularFrame as internalPerpendicularFrame } from "../internal/planting-growth/perpendicularFrame";
 
 /** Shared planting growth operations. */
 export namespace AutoMovieGeometryPlantingGrowthOperations {

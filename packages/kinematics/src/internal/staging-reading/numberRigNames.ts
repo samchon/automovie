@@ -14,7 +14,10 @@ import { addFinding } from "./addFinding";
  * read under another id, because something hangs on it, and any other second part is left out.
  * All references are read afterwards, so none depends on the order of the lists.
  */
-export function numberRigNames(rig: IAutoMovieRig, report: IReadingReport): IRigNames {
+export function numberRigNames(
+  rig: IAutoMovieRig,
+  report: IReadingReport,
+): IRigNames {
   const frames: Map<string, IRigPart<"link" | "site" | "loose">> = new Map();
   const coordinates: Map<string, IRigPart<"joint" | "share" | "channel">> = new Map();
   const ends: Map<string, number> = new Map();
@@ -24,32 +27,59 @@ export function numberRigNames(rig: IAutoMovieRig, report: IReadingReport): IRig
 
   rig.links.forEach(({ id, solids: own }, link: number): void => {
     add(frames, id, { kind: "link", index: link }, ["links", link]);
-    own.forEach((solid, index: number): void => add(solids, solid.id, { link, index }, ["links", link, "solids", index]));
+    own.forEach((solid, index: number): void =>
+      add(solids, solid.id, { link, index }, ["links", link, "solids", index]),
+    );
   });
   rig.joints?.forEach(({ id, motion }, index: number): void => {
     add(coordinates, id, { kind: "joint", index }, ["joints", index]);
-    if (motion.type === "axes") addAll(motion.axes, ["joints", index, "motion", "axes"]);
+    if (motion.type === "axes")
+      addAll(motion.axes, ["joints", index, "motion", "axes"]);
   });
-  rig.channels?.forEach(({ id }, index: number): void => add(coordinates, id, { kind: "channel", index }, ["channels", index]));
+  rig.channels?.forEach(({ id }, index: number): void =>
+    add(coordinates, id, { kind: "channel", index }, ["channels", index]),
+  );
   addAll(rig.couplings, ["couplings"]);
-  rig.shares?.forEach(({ id }, index: number): void => add(coordinates, id, { kind: "share", index }, ["shares", index]));
-  rig.sites?.forEach(({ id }, index: number): void => add(frames, id, { kind: "site", index }, ["sites", index]));
-  rig.ends?.forEach(({ id }, index: number): void => add(ends, id, index, ["ends", index]));
+  rig.shares?.forEach(({ id }, index: number): void =>
+    add(coordinates, id, { kind: "share", index }, ["shares", index]),
+  );
+  rig.sites?.forEach(({ id }, index: number): void =>
+    add(frames, id, { kind: "site", index }, ["sites", index]),
+  );
+  rig.ends?.forEach(({ id }, index: number): void =>
+    add(ends, id, index, ["ends", index]),
+  );
   addAll(rig.symmetries, ["symmetries"]);
-  rig.loose?.forEach(({ id }, index: number): void => add(frames, id, { kind: "loose", index }, ["loose", index]));
-  rig.materials?.forEach(({ id }, index: number): void => add(materials, id, index, ["materials", index]));
+  rig.loose?.forEach(({ id }, index: number): void =>
+    add(frames, id, { kind: "loose", index }, ["loose", index]),
+  );
+  rig.materials?.forEach(({ id }, index: number): void =>
+    add(materials, id, index, ["materials", index]),
+  );
   addAll(rig.relations, ["relations"]);
   addAll(rig.landmarks, ["landmarks"]);
-  rig.landmarks?.forEach(({ points }, index: number): void => addAll(points, ["landmarks", index, "points"]));
+  rig.landmarks?.forEach(({ points }, index: number): void =>
+    addAll(points, ["landmarks", index, "points"]),
+  );
   addAll(rig.habits, ["habits"]);
   return { frames, coordinates, ends, materials, solids };
 
-  function addAll(parts: readonly { readonly id: string }[] | undefined, segments: ReadingPath): void {
+  function addAll(
+    parts: readonly { readonly id: string }[] | undefined,
+    segments: ReadingPath,
+  ): void {
     const own: Map<string, number> = new Map();
-    parts?.forEach(({ id }, index: number): void => add(own, id, index, [...segments, index]));
+    parts?.forEach(({ id }, index: number): void =>
+      add(own, id, index, [...segments, index]),
+    );
   }
 
-  function add<Part>(names: Map<string, Part>, id: string, part: Part, segments: ReadingPath): void {
+  function add<Part>(
+    names: Map<string, Part>,
+    id: string,
+    part: Part,
+    segments: ReadingPath,
+  ): void {
     const known: Map<string, ReadingPath> = places.get(names) ?? new Map();
     places.set(names, known);
     const first: ReadingPath | undefined = known.get(id);

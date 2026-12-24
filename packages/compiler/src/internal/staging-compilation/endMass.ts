@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 
 import type { IMassGroup } from "./IMassGroup";
@@ -37,27 +40,45 @@ export function endMass(
   const { staging, schedule } = timed;
   const { bodies, interval, contacts, burdens } = phases.at(-1)!;
   const { end } = interval;
-  const stateAt = (side: "left" | "right"): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IState> => {
-    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(end, side);
+  const stateAt = (
+    side: "left" | "right",
+  ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IState> => {
+    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(
+      end,
+      side,
+    );
     if (!state.success) return state;
     const { centre, velocity, turning } = state.value;
-    return { success: true, value: { centre, velocity, turning, acceleration: null } };
+    return {
+      success: true,
+      value: { centre, velocity, turning, acceleration: null },
+    };
   };
   if (isAhead) return { success: true, value: OPEN };
   if (!isLed) {
     const state: ReturnType<typeof stateAt> = stateAt("left");
-    return state.success ? { success: true, value: { state: state.value, wishes: [] } } : state;
+    return state.success
+      ? { success: true, value: { state: state.value, wishes: [] } }
+      : state;
   }
-  if (end === schedule.seconds[staging.bodies[body]!.to]!) return { success: true, value: OPEN };
-  const next: IRootSection | undefined = rootSections(timed, true).find((one) => one.body === body && one.interval.start === end);
+  if (end === schedule.seconds[staging.bodies[body]!.to]!)
+    return { success: true, value: OPEN };
+  const next: IRootSection | undefined = rootSections(timed, true).find(
+    (one) => one.body === body && one.interval.start === end,
+  );
   // A thing that comes to rest on something stays where its flight has left it.
-  if (next === undefined || next.by === "rest") return { success: true, value: OPEN };
+  if (next === undefined || next.by === "rest")
+    return { success: true, value: OPEN };
 
   const state: ReturnType<typeof stateAt> = stateAt("right");
   if (!state.success) return state;
   if (contacts.length > 0 || burdens.length > 0 || isHeld)
     return { success: true, value: { state: state.value, wishes: [] } };
-  const statement: number = typeof next.by === "object" ? next.by.way.statement : next.by === "base" ? -1 : next.by;
+  const statement: number = typeof next.by === "object"
+    ? next.by.way.statement
+    : next.by === "base"
+      ? -1
+      : next.by;
   return {
     success: true,
     value: {

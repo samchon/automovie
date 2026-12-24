@@ -16,11 +16,6 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBoredTube } from "./declareBoredTube";
 import { placeAlongGun } from "./placeAlongGun";
 
-type Dimension = StagePeriodGunConstructionDimension;
-
-/** The sixteen sides of a round hole pass its circle when its corners stand off this share. */
-const CORNER: number = 1.02;
-
 /**
  * An inert period long-arm along `+Z` from its butt plate at the origin, the
  * barrel's line at `y = 0`: the stock, which tapers from the butt to the wrist,
@@ -250,3 +245,8 @@ export function declarePeriodGun<Id extends string>(
     physics: { mass, material: "wood" },
   };
 }
+
+type Dimension = StagePeriodGunConstructionDimension;
+
+/** The sixteen sides of a round hole pass its circle when its corners stand off this share. */
+const CORNER: number = 1.02;

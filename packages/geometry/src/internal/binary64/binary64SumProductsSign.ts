@@ -4,12 +4,6 @@ import type { IBinary64SumProductsSignProduct } from "./IBinary64SumProductsSign
 import { decomposeFiniteBinary64 } from "./binary64Operations/decomposeFiniteBinary64";
 
 /**
- * The least normal binary64 value. A smaller product may have lost bits to
- * gradual underflow, which no relative error bound covers.
- */
-const LEAST_NORMAL: number = 2.2250738585072014e-308;
-
-/**
  * Return the exact sign of a sum of products of finite binary64 factors.
  *
  * Each term lists its factors, and an empty term is one. Never returns
@@ -52,6 +46,12 @@ export function binary64SumProductsSign(
   if (resolved && Math.abs(sum) > error) return sum < 0 ? -1 : 1;
   return exactSign(terms);
 }
+
+/**
+ * The least normal binary64 value. A smaller product may have lost bits to
+ * gradual underflow, which no relative error bound covers.
+ */
+const LEAST_NORMAL: number = 2.2250738585072014e-308;
 
 function exactSign(terms: readonly (readonly number[])[]): -1 | 0 | 1 {
   const products: IBinary64SumProductsSignProduct[] = [];

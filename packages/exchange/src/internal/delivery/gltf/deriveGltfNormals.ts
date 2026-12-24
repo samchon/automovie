@@ -44,7 +44,9 @@ export function deriveGltfNormals(
     normals.set([0, 0, 1], i);
     if (told) continue;
     told = true;
-    tell("The faces around a vertex give it no normal. It is written along +Z.");
+    tell(
+      "The faces around a vertex give it no normal. It is written along +Z.",
+    );
   }
   return normals;
 }

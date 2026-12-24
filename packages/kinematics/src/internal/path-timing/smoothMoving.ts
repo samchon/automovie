@@ -1,12 +1,12 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { averagePieces } from "./averagePieces";
 import { refusePath } from "./refusePath";
 import { sayLimit } from "./sayLimit";
@@ -43,13 +43,20 @@ export function smoothMoving(
   for (let step: number = 0; step < SHARES; ++step) {
     const soft: readonly ITimingTrack[] = softTracks(tracks, stretch, part);
     const unit: number = soft.reduce(
-      (most: number, { gain, braking, jerk }: ITimingTrack): number => (jerk < Infinity ? Math.max(most, (gain + braking) / jerk) : most),
+      (most: number, { gain, braking, jerk }: ITimingTrack): number => (jerk < Infinity
+        ? Math.max(most, (gain + braking) / jerk)
+        : most),
       0,
     );
     let best: { readonly run: ITimingRun; readonly window: number } | null = null;
     for (const share of WINDOWS) {
       const window: number = unit * share;
-      const inner: ITimingStretch = { from: from + (start * window) / 2, to: to - (end * window) / 2, start, end };
+      const inner: ITimingStretch = {
+        from: from + (start * window) / 2,
+        to: to - (end * window) / 2,
+        start,
+        end,
+      };
       if (inner.from >= inner.to) continue;
       const core: IAutoMovieStagingResult<ITimingRun> = sweepRun(soft, inner);
       if (!core.success) {
@@ -57,14 +64,22 @@ export function smoothMoving(
         continue;
       }
       const run: ITimingRun = core.value;
-      if (best !== null && run.least + window >= best.run.least + best.window) continue;
-      const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = run.draw(run.least);
+      if (best !== null && run.least + window >= best.run.least + best.window)
+        continue;
+      const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = run.draw(
+        run.least,
+      );
       if (!course.success) return { ...course, value: null };
-      const reach: ITimingReach | null = worstReach(averagePieces(course.value, stretch, window), tracks);
-      if (reach === null || scaleSeconds(reach) <= 1 + DURATION_CLOSENESS) best = { run, window };
+      const reach: ITimingReach | null = worstReach(
+        averagePieces(course.value, stretch, window),
+        tracks,
+      );
+      if (reach === null || scaleSeconds(reach) <= 1 + DURATION_CLOSENESS)
+        best = { run, window };
       else if (nearest === null || reach.ratio < nearest.ratio) nearest = reach;
     }
-    if (best !== null) return { success: true, value: windowedRun(along, tracks, stretch, best.run, best.window) };
+    if (best !== null)
+      return { success: true, value: windowedRun(along, tracks, stretch, best.run, best.window) };
     part *= Math.SQRT1_2;
   }
   if (nearest === null && refused !== null) return refused;

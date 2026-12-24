@@ -130,8 +130,10 @@ export namespace AutoMovieArchetypeWoodworkingTool {
     | ChiselDimension;
 
   /** Source location, optional scene ID and sanding-block measurements. */
-  export interface ISandingBlockParams
-    extends Record<SandingBlockDimension, number> {
+  export interface ISandingBlockParams extends Record<
+    SandingBlockDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -143,8 +145,10 @@ export namespace AutoMovieArchetypeWoodworkingTool {
   }
 
   /** Source location, optional scene ID and measuring-tape measurements. */
-  export interface IMeasuringTapeParams
-    extends Record<MeasuringTapeDimension, number> {
+  export interface IMeasuringTapeParams extends Record<
+    MeasuringTapeDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

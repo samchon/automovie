@@ -8,7 +8,10 @@ import type {
   IAutoMovieStagedSampleBody,
   IAutoMovieTransform,
 } from "@automovie/interface";
-import { AutoMovieRenderExport, AutoMovieRenderPreparedModel } from "@automovie/render";
+import {
+  AutoMovieRenderExport,
+  AutoMovieRenderPreparedModel,
+} from "@automovie/render";
 import assert from "node:assert/strict";
 import * as THREE from "three";
 
@@ -25,15 +28,24 @@ import { stagedTimes } from "./stagedTimes";
  * The frames are those of the model as the renderer draws it. The clip has a drawn model of its
  * own, so reading one never moves the other.
  */
-export function playStaged({ played, body, model, joints, times = [], duration = played.motion.interval.end }: playStaged.IProps): playStaged.IPlayed {
+export function playStaged(
+  { played, body, model, joints, times = [], duration = played.motion.interval.end }: playStaged.IProps,
+): playStaged.IPlayed {
   const { motion } = played;
-  const number: number = motion.bodies.findIndex(({ id }: IAutoMovieStagedBody): boolean => id === body);
+  const number: number = motion.bodies.findIndex(
+    ({ id }: IAutoMovieStagedBody): boolean => id === body,
+  );
   assert.ok(number >= 0, `The motion has no ${body}.`);
   const { rig } = motion.bodies[number]!;
   const drawn = { rig: rig, ...(joints === undefined ? {} : { joints }) };
-  const read = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagedSampleBody => played.read(second, side).bodies[number]!;
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagedSampleBody => played.read(second, side).bodies[number]!;
 
-  const template: ReturnType<typeof AutoMovieRenderPreparedModel.prepare> = AutoMovieRenderPreparedModel.prepare(model);
+  const template: ReturnType<typeof AutoMovieRenderPreparedModel.prepare> = AutoMovieRenderPreparedModel.prepare(
+    model,
+  );
   const shown: ReturnType<typeof template.instantiate> = template.instantiate();
   const { object, bones, parts } = shown.model;
   const binding: ReturnType<typeof shown.bindBody> = shown.bindBody(drawn);
@@ -47,14 +59,21 @@ export function playStaged({ played, body, model, joints, times = [], duration =
       object.updateMatrixWorld(true);
       const root = { translation: vector(object.position), rotation: turn(object.quaternion) };
       if (model.skeleton)
-        return { root, joints: model.skeleton.bones.map(({ bone }): IAutoMovieQuaternion => turn(bones.get(bone)!.quaternion)) };
+        return { root, joints: model.skeleton.bones.map((
+          { bone },
+        ): IAutoMovieQuaternion => turn(bones.get(bone)!.quaternion)) };
       const back: THREE.Matrix4 = object.matrixWorld.clone().invert();
       return {
         root,
-        parts: model.parts.map((part: IAutoMovieModelPart): IAutoMovieModelPart => {
+        parts: model.parts.map((
+          part: IAutoMovieModelPart,
+        ): IAutoMovieModelPart => {
           const node: THREE.Object3D | undefined = parts.get(part.id);
           // What a skin moves has no place of its own.
-          if (node === undefined || (part.geometry.type === "mesh" && part.geometry.mesh.partSkin)) return part;
+          if (
+            node === undefined || (part.geometry.type === "mesh" && part.geometry.mesh.partSkin)
+          )
+            return part;
           const [position, rotation]: readonly [THREE.Vector3, THREE.Quaternion] = [new THREE.Vector3(), new THREE.Quaternion()];
           back.clone().multiply(node.matrixWorld).decompose(position, rotation, new THREE.Vector3());
           return { ...part, transform: { translation: vector(position), rotation: turn(rotation), scale: part.transform?.scale ?? { x: 1, y: 1, z: 1 } } };
@@ -66,12 +85,28 @@ export function playStaged({ played, body, model, joints, times = [], duration =
     ...one,
     clip(bound: number): modelExport.IMeasuredClip {
       const exported = AutoMovieRenderExport.prepareStaged({
-        id: "take", source: ["model", model.id], model, target: template.instantiate().model, body: drawn,
-        motion: { motion, body: number, interval: { start: 0, end: duration }, read }, times: seconds,
+        id: "take",
+        source: ["model", model.id],
+        model,
+        target: template.instantiate().model,
+        body: drawn,
+        motion: {
+          motion,
+          body: number,
+          interval: { start: 0, end: duration },
+          read,
+        },
+        times: seconds,
       });
       if (!exported.success) assert.fail(JSON.stringify(exported.errors));
       const { id, channels, sample } = exported.value;
-      return { id, duration: exported.value.duration, channels, sample, accuracy: playedAccuracy(one, bound) };
+      return {
+        id,
+        duration: exported.value.duration,
+        channels,
+        sample,
+        accuracy: playedAccuracy(one, bound),
+      };
     },
   };
 }
@@ -109,7 +144,9 @@ export declare namespace playStaged {
   }
 }
 
-function vector({ x, y, z }: THREE.Vector3): IAutoMovieTransform["translation"] {
+function vector(
+  { x, y, z }: THREE.Vector3,
+): IAutoMovieTransform["translation"] {
   return { x, y, z };
 }
 

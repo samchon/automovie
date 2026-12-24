@@ -6,10 +6,10 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
+import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothArms } from "../../../internal/exercise/shapes/bothArms";
 import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
 import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
-import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { AutoMovieMotionHumanBar } from "./AutoMovieMotionHumanBar";
 
@@ -98,7 +98,9 @@ export namespace AutoMovieMotionHumanHang {
    * @returns The set, decided at the last `top<n>`.
    * @see https://catalystathletics.com/exercise/45/Hanging-Leg-Raise/
    */
-  export function hangingLegRaise(props: IHangingLegRaise): IAutoMovieMotionHumanPlay {
+  export function hangingLegRaise(
+    props: IHangingLegRaise,
+  ): IAutoMovieMotionHumanPlay {
     const { raise = 90 } = props;
     return hung("hangingLegRaise", props, onBar(props), {
       pitch: 0,
@@ -153,32 +155,56 @@ export namespace AutoMovieMotionHumanHang {
    * @returns The set, decided at the last `top<n>`.
    * @see https://doi.org/10.1016/j.jelekin.2016.11.004
    */
-  export function neutralPullUp(props: INeutralPullUp): IAutoMovieMotionHumanPlay {
+  export function neutralPullUp(
+    props: INeutralPullUp,
+  ): IAutoMovieMotionHumanPlay {
     const { handles, depth = 125 } = props;
     // The elbows come down ahead of the ribs.
-    return hung("neutralPullUp", props, { left: neutral(handles.left, "left"), right: neutral(handles.right, "right") }, {
-      pitch: 0,
-      joints: { ...LEGS, ...bothArms({ flexion: 45, abduction: 5 }, depth) },
-    });
+    return hung(
+      "neutralPullUp",
+      props,
+      {
+        left: neutral(handles.left, "left"),
+        right: neutral(handles.right, "right"),
+      },
+      {
+        pitch: 0,
+        joints: { ...LEGS, ...bothArms({ flexion: 45, abduction: 5 }, depth) },
+      },
+    );
   }
 
   type Stations = Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>>;
 
   /** Hang from both hands, reach a position and lower to the hang again. */
-  function hung(name: string, props: ISet, at: Stations, top: Shape): IAutoMovieMotionHumanPlay {
+  function hung(
+    name: string,
+    props: ISet,
+    at: Stations,
+    top: Shape,
+  ): IAutoMovieMotionHumanPlay {
     const { enter, release } = props;
     return stagedExercise({
-      name, set: props, lowers: "back", ends: release === undefined ? "hanging" : "standing",
-      rest: { posture: DEAD_HANG }, effort: { posture: top },
-      entering: { posture: REACHING }, leaving: { posture: REACHING },
-      contacts: () => SIDES.flatMap((side): Contact[] => [
-        ...(enter === undefined ? [] : [{ effector: { type: "foot" as const, side }, end: "entering" }]),
-        {
-          effector: { type: "hand", side }, kind: "grip", target: at[side],
-          ...(enter === undefined ? {} : { start: "entering" }), ...(release === undefined ? {} : { end: "leaving" }),
-        },
-        ...(release === undefined ? [] : [{ effector: { type: "foot" as const, side }, start: "leaving" }]),
-      ]),
+      name,
+      set: props,
+      lowers: "back",
+      ends: release === undefined ? "hanging" : "standing",
+      rest: { posture: DEAD_HANG },
+      effort: { posture: top },
+      entering: { posture: REACHING },
+      leaving: { posture: REACHING },
+      contacts: () =>
+        SIDES.flatMap((side): Contact[] => [
+          ...(enter === undefined ? [] : [{ effector: { type: "foot" as const, side }, end: "entering" }]),
+          {
+            effector: { type: "hand", side },
+            kind: "grip",
+            target: at[side],
+            ...(enter === undefined ? {} : { start: "entering" }),
+            ...(release === undefined ? {} : { end: "leaving" }),
+          },
+          ...(release === undefined ? [] : [{ effector: { type: "foot" as const, side }, start: "leaving" }]),
+        ]),
       balance: "free",
     });
   }
@@ -191,12 +217,21 @@ export namespace AutoMovieMotionHumanHang {
    * A hand round a handle that runs ahead, the palm toward the other hand and the thumb
    * back. It is half a turn about the slant between the handle's side and its top.
    */
-  function neutral(handle: IAutoMovieMotionFrameTargetSite, side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+  function neutral(
+    handle: IAutoMovieMotionFrameTargetSite,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionFrameTarget {
     return {
-      type: "offset", of: handle,
+      type: "offset",
+      of: handle,
       transform: {
         position: { x: 0, y: 0, z: 0 },
-        rotation: { x: side === "left" ? -Math.SQRT1_2 : Math.SQRT1_2, y: -Math.SQRT1_2, z: 0, w: 0 },
+        rotation: {
+          x: side === "left" ? -Math.SQRT1_2 : Math.SQRT1_2,
+          y: -Math.SQRT1_2,
+          z: 0,
+          w: 0,
+        },
       },
     };
   }
@@ -204,7 +239,11 @@ export namespace AutoMovieMotionHumanHang {
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-const LEGS: Shape["joints"] = { ...bothKnees(0), leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 } };
+const LEGS: Shape["joints"] = {
+  ...bothKnees(0),
+  leftUpperLeg: { flexion: 0 },
+  rightUpperLeg: { flexion: 0 },
+};
 
 const RAISED = bothArms({ flexion: 0, abduction: 180 }, 0);
 
@@ -215,6 +254,8 @@ const DEAD_HANG: Shape = { pitch: 0, joints: { ...LEGS, ...RAISED } };
 const REACHING: Shape = {
   pitch: 0,
   joints: {
-    ...RAISED, leftShoulder: { abduction: rangeShare(0.8) }, rightShoulder: { abduction: rangeShare(0.8) },
+    ...RAISED,
+    leftShoulder: { abduction: rangeShare(0.8) },
+    rightShoulder: { abduction: rangeShare(0.8) },
   },
 };

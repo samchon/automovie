@@ -15,16 +15,28 @@ export function listJumps(
   source: AutoMoviePhysicsInfluencePreparing.IFrame | AutoMoviePhysicsInfluencePreparing.IMove | IAutoMovieStagedCurve | null,
 ): number[] {
   if (!source) return [];
-  if ("type" in source) return source.type === "moves" ? listJumps(source.move) : source.type === "made" ? source.members.flatMap(({ frame }) => listJumps(frame)) : [];
-  if ("place" in source) return [...listJumps(source.place), ...listJumps(source.attitude)];
+  if ("type" in source)
+    return source.type === "moves" ? listJumps(source.move) : source.type === "made" ? source.members.flatMap((
+    { frame },
+  ) => listJumps(frame)) : [];
+  if ("place" in source)
+    return [...listJumps(source.place), ...listJumps(source.attitude)];
   const { width } = source;
   return listFrameSeconds(source).filter((second) => {
-    const [left, right]: [Float64Array, Float64Array] = [new Float64Array(2 * width), new Float64Array(2 * width)];
-    const [before, after]: [Float64Array, Float64Array] = [new Float64Array(2 * width), new Float64Array(2 * width)];
+    const [left, right]: [Float64Array, Float64Array] = [
+      new Float64Array(2 * width),
+      new Float64Array(2 * width),
+    ];
+    const [before, after]: [Float64Array, Float64Array] = [
+      new Float64Array(2 * width),
+      new Float64Array(2 * width),
+    ];
     Cubic.readStagedCurve(source, second, "left", left, before);
     Cubic.readStagedCurve(source, second, "right", right, after);
     left.set(before.subarray(0, width), width);
     right.set(after.subarray(0, width), width);
-    return left.some((value, at) => Math.abs(value - right[at]) > ROUNDING * Math.max(Math.abs(value), Math.abs(right[at])));
+    return left.some(
+      (value, at) => Math.abs(value - right[at]) > ROUNDING * Math.max(Math.abs(value), Math.abs(right[at])),
+    );
   });
 }

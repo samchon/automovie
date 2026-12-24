@@ -5,9 +5,9 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieMotionHumanVerdicts as Human,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieMotionHumanVerdicts as Human,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { placeFinding } from "./placeFinding";
@@ -32,7 +32,13 @@ export function prepareContinuity(
     }
     return null;
   }
-  function record(check: string, bone: string, time: number, value: number, limit: number): void {
+  function record(
+    check: string,
+    bone: string,
+    time: number,
+    value: number,
+    limit: number,
+  ): void {
     const key = check + "/" + bone;
     if (value > limit && value > (findings.get(key)?.value ?? 0))
       findings.set(key, placeFinding(reader, subject, time, check, bone, value, limit));
@@ -45,9 +51,13 @@ export function prepareContinuity(
       const last = b.get(bone);
       if (!last) return false;
       const distance = V.distance(first.position, last.position);
-      const turn = turns ? Q.angle(first.rotation, last.rotation) / Q.DEG2RAD : 0;
-      if (Math3.overflowsBinary64(distance) || Math3.overflowsBinary64(turn)) return false;
-      if (distance <= Film.FILM_JUMP && turn <= Film.FILM_SITE_ATTITUDE) continue;
+      const turn = turns
+        ? Q.angle(first.rotation, last.rotation) / Q.DEG2RAD
+        : 0;
+      if (Math3.overflowsBinary64(distance) || Math3.overflowsBinary64(turn))
+        return false;
+      if (distance <= Film.FILM_JUMP && turn <= Film.FILM_SITE_ATTITUDE)
+        continue;
       const mid = start + (end - start) / 2;
       if (remaining && start < mid && mid < end) {
         const middle = sample(mid);
@@ -64,7 +74,12 @@ export function prepareContinuity(
   function observe(time: number, joints: Map<string, Frame>): boolean {
     // Five quarterings of a film interval, as defined by the motion audit.
     // Only intervals exceeding the displayed step or turn need refinement.
-    if (!joints.size || (previous && !inspect(from, previous, time, joints, 10))) return false;
+    if (
+      !joints.size ||
+      (previous &&
+      !inspect(from, previous, time, joints, 10))
+    )
+      return false;
     previous = joints;
     from = time;
     return true;

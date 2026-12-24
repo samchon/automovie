@@ -1,5 +1,12 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsStatementMeasuring } from "@automovie/kinematics";
 
 import type { IPlayedWay } from "./IPlayedWay";
@@ -13,7 +20,9 @@ export function waysAt(
 ): readonly AutoMovieKinematicsStatementMeasuring.IWay[] {
   return ways
     .filter(({ interval }) => interval.start <= second && second <= interval.end)
-    .map(({ way, interval, place, attitude }): AutoMovieKinematicsStatementMeasuring.IWay => {
+    .map((
+      { way, interval, place, attitude },
+    ): AutoMovieKinematicsStatementMeasuring.IWay => {
       // At its first and at its last second a way has a velocity on one side alone.
       const inside: AutoMovieCompilerSide = second <= interval.start ? "right" : second >= interval.end ? "left" : side;
       const values: Float64Array = Float64Array.of(0, 0, 0, 0, 0, 0, 1);

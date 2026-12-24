@@ -13,8 +13,12 @@ export function directTouch(
   touch: AutoMoviePhysicsImpact.ITouch,
   bodies: readonly AutoMoviePhysicsImpact.IBody[],
 ): AutoMoviePhysicsImpact.ITouch {
-  const [first, second]: readonly Vector[] = [touch.a, touch.b].map(({ body, link }) => bodies[body]?.links[link]?.centre ?? touch.point);
+  const [first, second]: readonly Vector[] = [touch.a, touch.b].map(
+    ({ body, link }) => bodies[body]?.links[link]?.centre ?? touch.point,
+  );
   const way: Vector = V.subtract(second, first);
   const length: number = V.length(way);
-  return length > 0 ? { ...touch, normal: V.scale(way, 1 / length) } : { ...touch, normal: V.create(0, 1), response: null };
+  return length > 0
+    ? { ...touch, normal: V.scale(way, 1 / length) }
+    : { ...touch, normal: V.create(0, 1), response: null };
 }

@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionCompose,
   IAutoMovieMotionHumanInput,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -15,7 +15,14 @@ export function humanParts(
   law: Context.IData<IAutoMovieMotionCompose["law"]>,
   binding: Context.IData<IAutoMovieMotionHumanInput["binding"]>,
 ): IAutoMovieResult<readonly IHumanAction.Part[], Registry.IRelative<string>, null> {
-  if (law.each?.over?.length || law.each?.at === "beforeBase" || law.stages?.length || binding?.sided || binding?.instead || binding?.against)
+  if (
+    law.each?.over?.length ||
+    law.each?.at === "beforeBase" ||
+    law.stages?.length ||
+    binding?.sided ||
+    binding?.instead ||
+    binding?.against
+  )
     return motionFailure("motion.action", "service", law.base.type, "an admitted selection of the staged operands",
       "The action needs staged or conditional inputs.");
   const parts: IHumanAction.Part[] = [];
@@ -30,7 +37,11 @@ export function humanParts(
     } else if (part.type === "input") {
       const value = binding?.operands?.[part.name];
       if (!value && part.skipEmpty) continue;
-      if (!value || !Object.hasOwn(binding!.operands!, part.name) || value.type !== part.operation)
+      if (
+        !value ||
+        !Object.hasOwn(binding!.operands!, part.name) ||
+        value.type !== part.operation
+      )
         return motionFailure("motion.action", "parameter", part.name,
           "an operand of type " + part.operation, "The operand is absent or has the wrong law.", path);
       parts.push(value);
@@ -55,12 +66,30 @@ export function humanParts(
   for (const part of law.tail ?? []) parts.push(part);
   for (let i = parts.length - 1; i >= 0; --i) {
     const part = parts[i]!;
-    if (part.type === "stand" && part.props.sway !== undefined && !(part.props.sway >= 0)) {
-      const refusal = motionFailure("motion.stand", "parameter", part.props.sway,
-        "a nonnegative sway amplitude in metres", "A root mean square displacement cannot be negative.",
-        ["parts", i, "props", "sway"]);
-      const finding = { ...refusal.errors[0]!, axis: "sway",
-        feasible: { kind: "range" as const, minimum: 0, maximum: null, unit: "m" } };
+    if (
+      part.type === "stand" &&
+      part.props.sway !== undefined &&
+      !(part.props.sway >=
+      0)
+    ) {
+      const refusal = motionFailure(
+        "motion.stand",
+        "parameter",
+        part.props.sway,
+        "a nonnegative sway amplitude in metres",
+        "A root mean square displacement cannot be negative.",
+        ["parts", i, "props", "sway"],
+      );
+      const finding = {
+        ...refusal.errors[0]!,
+        axis: "sway",
+        feasible: {
+          kind: "range" as const,
+          minimum: 0,
+          maximum: null,
+          unit: "m",
+        },
+      };
       return { ...refusal, errors: [finding] };
     }
     if (part.type !== "reachBoth") continue;

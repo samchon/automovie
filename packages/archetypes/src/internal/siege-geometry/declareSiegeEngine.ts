@@ -11,8 +11,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { ISiegeEngineProps } from "./ISiegeEngineProps";
 import { touching } from "../contact-surfaces/touching";
+import type { ISiegeEngineProps } from "./ISiegeEngineProps";
 
 type Dimension = AutoMovieArchetypeSiegeEngine.Dimension;
 type Quantity =

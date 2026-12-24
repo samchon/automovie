@@ -84,17 +84,27 @@ export function hangHumanHair(
   const count: number = roots.count;
   const centre: IHumanHairCranium["centre"] = cranium.centre;
   const level: number = "hem" in cut ? cut.hem - centre[1] : -Infinity;
-  const length: number | null = "length" in cut ? reachHumanHair(cut.length, helix) : null;
+  const length: number | null = "length" in cut
+    ? reachHumanHair(cut.length, helix)
+    : null;
   // From the centre of the head, forward, up and to the right.
   const starts: Float64Array = new Float64Array(3 * count);
-  for (let i: number = 0; i < starts.length; ++i) starts[i] = roots.positions[i]! - centre[i % 3]!;
+  for (let i: number = 0; i < starts.length; ++i)
+    starts[i] = roots.positions[i]! - centre[i %
+    3]!;
   const span: number = spanHumanHair(starts);
 
   const random: IHumanHairRandom = createHumanHairRandom(202601);
   // The first of these stand as far apart as the locks alone would.
-  const leaders: readonly number[] = spreadHumanHairLocks(starts, STRANDS, Math.min(count, 8 * STRANDS));
+  const leaders: readonly number[] = spreadHumanHairLocks(
+    starts,
+    STRANDS,
+    Math.min(count, 8 * STRANDS),
+  );
   const draw = (size: number, low: number, high: number): Float64Array =>
-    Float64Array.from({ length: size }, (): number => rangeHumanHair(random, low, high));
+    Float64Array.from({ length: size }, (): number =>
+      rangeHumanHair(random, low, high),
+    );
   const ends: Float64Array = draw(LOCKS, -0.024, 0.020);
   const lofts: Float64Array = draw(LOCKS, 0.012, 0.018);
   const waves: Float64Array = draw(LOCKS, 0.0025, 0.0075);
@@ -110,8 +120,11 @@ export function hangHumanHair(
   const strandOf: Uint32Array = new Uint32Array(count);
   const middles: Float64Array = new Float64Array(3 * STRANDS);
   const members: Uint32Array = new Uint32Array(STRANDS);
-  const sides: Int8Array = Int8Array.from({ length: count }, (_: unknown, i: number): number =>
-    sideOf(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!));
+  const sides: Int8Array = Int8Array.from(
+    { length: count },
+    (_: unknown, i: number): number =>
+      sideOf(starts[3 * i]!, starts[3 * i + 1]!, starts[3 * i + 2]!),
+  );
   const join = (i: number, among: readonly number[]): number => {
     let nearest: number = 0;
     let least: number = Infinity;
@@ -128,15 +141,26 @@ export function hangHumanHair(
     });
     return nearest;
   };
-  const lockOf: readonly number[] = leaders.map((leader: number): number => join(leader, leaders.slice(0, LOCKS)));
+  const lockOf: readonly number[] = leaders.map((leader: number): number =>
+    join(leader, leaders.slice(0, LOCKS)),
+  );
   for (let i: number = 0; i < count; ++i) {
     const strand: number = join(i, leaders);
     strandOf[i] = strand;
     ++members[strand]!;
-    for (let axis: number = 0; axis < 3; ++axis) middles[3 * strand + axis]! += starts[3 * i + axis]!;
+    for (let axis: number = 0; axis < 3; ++axis)
+      middles[3 * strand +
+      axis]! += starts[3 * i +
+      axis]!;
   }
 
-  const combed: IHumanHairComb = prepareHumanHairComb(starts, roots.normals, shell, ears, crown);
+  const combed: IHumanHairComb = prepareHumanHairComb(
+    starts,
+    roots.normals,
+    shell,
+    ears,
+    crown,
+  );
   const path: Float64Array = new Float64Array(3 * points);
   const positions: Float64Array = new Float64Array(3 * points * count);
   const radii: Float32Array = new Float32Array(points * count);
@@ -152,17 +176,25 @@ export function hangHumanHair(
     const z: number = starts[3 * i + 2]!;
     const sideburn: boolean = ears.some((ear: IHumanHairEar): boolean =>
       ear.points[2]! * z > 0 && y < ear.top && x > ear.middle);
-    const baby: boolean = sideburn || roots.edges[i]! < 0.012 && x > -0.01 && own.next() < 0.28;
+    const baby: boolean = sideburn ||
+      roots.edges[i]! < 0.012 && x > -0.01 && own.next() < 0.28;
     const loose: boolean = !baby && own.next() < 0.035;
 
     const ragged: number = RAGGED * drawHumanHairNormal(own);
     // A hair rooted close over the cut keeps a fall of its own, and so does one under it.
     const room: number = y > level ? y - level : SIDEBURN;
-    const end: number = Math.min(level + steps[strand]! + Math.abs(ragged), y - Math.min(room, 0.045));
+    const end: number = Math.min(
+      level + steps[strand]! + Math.abs(ragged),
+      y - Math.min(room, 0.045),
+    );
     const short: number | null = baby
       ? Math.min(room, rangeHumanHair(own, 0.018, 0.045))
-      : length === null ? null : Math.min(length, length - ends[lock]! - strandEnds[strand]! - ragged);
-    const amplitude: number = loose ? rangeHumanHair(own, 0.003, 0.007) : rangeHumanHair(own, 0.0006, 0.0022);
+      : length === null
+        ? null
+        : Math.min(length, length - ends[lock]! - strandEnds[strand]! - ragged);
+    const amplitude: number = loose
+      ? rangeHumanHair(own, 0.003, 0.007)
+      : rangeHumanHair(own, 0.0006, 0.0022);
     const phase: number = 2 * PI * own.next();
     // Whole locks end thinner or fuller.
     // Scissors that cut a level leave hairs of full width.
@@ -171,26 +203,39 @@ export function hangHumanHair(
     const frequency: number = 1.35 + 0.25 * (lock % 3);
     tones[i] = (0.58 + 0.9 * own.next()) * (loose ? 1.23 : 1);
     // How far the follicle lies from bare skin: the hairline, or the part over the crown.
-    const beside: number = sides[i] === 0 ? Infinity : Math.abs(measureHumanHairPart(x, y, z));
-    const over: boolean = !baby && !loose && own.next() < PARTED * (1 - ease(0.002, 0.012, beside));
+    const beside: number = sides[i] === 0
+      ? Infinity
+      : Math.abs(measureHumanHairPart(x, y, z));
+    const over: boolean = !baby &&
+      !loose &&
+      own.next() < PARTED * (1 -
+      ease(0.002, 0.012, beside));
     // The cards begin among the single hairs of the face, and not at one line behind them.
     const bare: boolean = x > -0.01 && own.next() < 1 - 0.7 * ease(0.2 * SOFT, SOFT, roots.edges[i]!) &&
       roots.edges[i]! < SOFT;
     singles[i] = baby || loose || over || bare ? 1 : 0;
     // A baby hair is too short to reach the surface of the style.
-    const breadth: number = baby ? Math.hypot(x, z) : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.003 : over ? 0.001 : 0);
+    const breadth: number = baby
+      ? Math.hypot(x, z)
+      : span + lofts[lock]! + strandLofts[strand]! + (loose ? 0.003 : over ? 0.001 : 0);
     if (sideburn) {
       path.set([x, y, z]);
       fallHumanHair(path, Math.min(short!, SIDEBURN * own.next()), cranium);
     } else combed.comb(i, partHumanHair(x, y, z), end, breadth, short, path);
     let fall: number = 0;
     for (let at: number = 3; at < path.length; at += 3)
-      fall += Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
+      fall +=
+        Math.hypot(path[at]! - path[at - 3]!, path[at + 1]! - path[at - 2]!, path[at + 2]! - path[at - 1]!);
     const swing: number = Math.min(1, fall / WAVED);
     // A hair at the line has two thirds of the width of one farther in.
     // A part is drawn through hair of full width, so its edge is far narrower.
-    const inside: number = Math.min(ease(0, 0.01, roots.edges[i]!), ease(0, 0.003, beside));
-    const radius: number = RADIUS * (0.67 + 0.33 * inside) * (singles[i] === 1 ? 1 : roots.stands[i]!) * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) / 33.5;
+    const inside: number = Math.min(
+      ease(0, 0.01, roots.edges[i]!),
+      ease(0, 0.003, beside),
+    );
+    const radius: number = RADIUS * (0.67 +
+      0.33 * inside) * (singles[i] === 1 ? 1 : roots.stands[i]!) * (baby ? rangeHumanHair(own, 20, 26) : rangeHumanHair(own, 28, 39)) /
+      33.5;
 
     for (let k: number = 0; k < points; ++k) {
       const t: number = k / (points - 1);
@@ -208,28 +253,53 @@ export function hangHumanHair(
       const px: number = path[3 * k]!;
       const pz: number = path[3 * k + 2]!;
       const away: number = Math.max(1e-4, Math.hypot(px, pz));
-      positions[at] = px - pz / away * wave + pull * (middles[3 * strand]! / members[strand]! - x);
+      positions[at] =
+        px - pz / away * wave + pull * (middles[3 *
+        strand]! / members[strand]! -
+        x);
       positions[at + 1] = path[3 * k + 1]!;
-      positions[at + 2] = pz + px / away * wave + pull * (middles[3 * strand + 2]! / members[strand]! - z);
+      positions[at +
+        2] =
+        pz + px / away * wave + pull * (middles[3 * strand +
+        2]! / members[strand]! -
+        z);
     }
-    if (helix !== null) windHumanHair(positions, 3 * points * i, points, helix, phases[lock]! + 0.22 * drawHumanHairNormal(own));
+    if (helix !== null)
+      windHumanHair(positions, 3 * points * i, points, helix, phases[lock]! + 0.22 * drawHumanHairNormal(own));
     const layer = (t: number): number => 0.00055 + 0.00225 * ease(0, 4 / 23, t);
     if (!sideburn)
-      for (let k: number = 1; k < points; ++k) shell.clear(positions, 3 * (points * i + k), layer(k / (points - 1)));
-    const places: Float64Array = spaceHumanHair(positions.subarray(3 * points * i, 3 * points * (i + 1)));
+      for (let k: number = 1; k < points; ++k)
+        shell.clear(positions, 3 * (points * i + k), layer(k / (points - 1)));
+    const places: Float64Array = spaceHumanHair(
+      positions.subarray(3 * points * i, 3 * points * (i + 1)),
+    );
     for (let k: number = 0; k < points; ++k) {
       const at: number = 3 * (points * i + k);
       const t: number = places[k]! / (points - 1);
-      radii[points * i + k] = radius * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 - 0.95 * ease(1 - thin, 1, t));
+      radii[points * i +
+        k] =
+        radius * (k === 0 ? 0.4 + 0.6 * inside : 1) * (1 -
+        0.95 * ease(1 - thin, 1, t));
       if (k > 0 && sideburn) raiseHumanHair(positions, at, cranium);
       else if (k > 0) shell.clear(positions, at, layer(t));
-      for (let axis: number = 0; axis < 3; ++axis) positions[at + axis]! += centre[axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        positions[at +
+        axis]! += centre[axis]!;
     }
   }
   return {
-    count, points, positions, radii, tones, keys,
+    count,
+    points,
+    positions,
+    radii,
+    tones,
+    keys,
     locks: {
-      of: strandOf, sides, singles, tied: new Uint8Array(count), edges: roots.edges,
+      of: strandOf,
+      sides,
+      singles,
+      tied: new Uint8Array(count),
+      edges: roots.edges,
       side: ([x, y, z]: AutoMovieVector3Tuple): number => sideOf(x, y, z),
     },
   };

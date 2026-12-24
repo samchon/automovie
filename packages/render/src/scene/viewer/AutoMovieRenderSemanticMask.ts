@@ -6,8 +6,8 @@ import type {
 } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { applySceneSemanticMask } from "../../internal/semantic-mask/applySceneSemanticMask";
 import { SCENE_NODE_IDS } from "../../internal/semantic-mask/SCENE_NODE_IDS";
+import { applySceneSemanticMask } from "../../internal/semantic-mask/applySceneSemanticMask";
 import { attachSceneSemanticMask } from "../../internal/semantic-mask/attachSceneSemanticMask";
 import { auditSceneSemanticMask } from "../../internal/semantic-mask/auditSceneSemanticMask";
 import { colorForSemanticMaskIndex } from "../../internal/semantic-mask/colorForSemanticMaskIndex";

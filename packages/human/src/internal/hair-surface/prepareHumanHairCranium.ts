@@ -72,8 +72,7 @@ export function prepareHumanHairCranium(
         const r3: number = 3 * raw;
         const py: number = positions[r3 + 1]!;
         xyz.push(positions[r3]!, py, positions[r3 + 2]!);
-        if (charts.has(skin.coordinates[r3]!) && py > crown)
-          crown = py;
+        if (charts.has(skin.coordinates[r3]!) && py > crown) crown = py;
       }
       faces.push(id);
     }
@@ -81,9 +80,15 @@ export function prepareHumanHairCranium(
   if (faces.length === 0)
     throw new Error("Draped hair found no skin above the neck.");
   const surface: IAutoMovieMesh = {
-    positions: xyz, indices: faces, skin: null, normals: null, uvs: null,
+    positions: xyz,
+    indices: faces,
+    skin: null,
+    normals: null,
+    uvs: null,
   };
-  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(surface);
+  const caster: IAutoMovieDetailedMeshRayCaster = Ray.createMeshRayCaster(
+    surface,
+  );
   function reach(
     origin: AutoMovieVector3Tuple,
     direction: AutoMovieVector3Tuple,

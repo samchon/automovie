@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { IBodyCurves } from "./IBodyCurves";
 

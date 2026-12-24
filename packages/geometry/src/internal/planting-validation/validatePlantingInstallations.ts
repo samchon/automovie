@@ -1,4 +1,3 @@
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieConstraintValidation,
@@ -16,11 +15,11 @@ import type {
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { prepareEnvironmentContainsPoint } from "../built-space-volume/prepareEnvironmentContainsPoint";
 import { arrangePlantingCluster } from "../planting-arrangement/arrangePlantingCluster";
 import { growPlanting } from "../planting-growth/growPlanting";
-
 import type { IFreeSurfaceAtPoint } from "./IFreeSurfaceAtPoint";
 import { prepareCorners } from "./prepareCorners";
 import { prepareFreeSurfaceAt } from "./prepareFreeSurfaceAt";
@@ -86,9 +85,13 @@ export function validatePlantingInstallations(
 
   if (installations.length === 0) return out.toValidation();
   const spaces = new Map(environment.spaces.map((space) => [space.id, space]));
-  const surfaces = new Set(environment.surfaces.map(({ surface }) => surface.id));
+  const surfaces = new Set(
+    environment.surfaces.map(({ surface }) => surface.id),
+  );
   const elements = new Set(environment.elements.map((element) => element.id));
-  const boundaries = new Set(environment.boundaries.map((boundary) => boundary.id));
+  const boundaries = new Set(
+    environment.boundaries.map((boundary) => boundary.id),
+  );
   const fluids = new Map(props.fluidDomains?.map((fluid) => [fluid.id, fluid]));
   const containment = new Map<string, (point: IAutoMovieVector3) => boolean>();
   const levels = new Map<string, (point: IFreeSurfaceAtPoint) => number | null>();
@@ -211,7 +214,9 @@ export function validatePlantingInstallations(
       // per member would report it clean. The recipe is derived once and its
       // corner box is carried through each member's own transform.
       let contains = containment.get(installation.space);
-      if (contains === undefined && space !== undefined && builtSpaceStatesVolume(space)) {
+      if (
+        contains === undefined && space !== undefined && builtSpaceStatesVolume(space)
+      ) {
         contains = prepareEnvironmentContainsPoint(environment, installation.space);
         containment.set(installation.space, contains);
       }
@@ -224,7 +229,7 @@ export function validatePlantingInstallations(
       let canopy = canopies.get(cluster.domain);
       if (contains !== undefined && canopy === undefined) {
         const recipe = recipes.get(cluster.domain);
-        canopy = recipe ? growPlanting(recipe).bounds ?? null : null;
+        canopy = recipe ? (growPlanting(recipe).bounds ?? null) : null;
         canopies.set(cluster.domain, canopy);
       }
       const corners: (

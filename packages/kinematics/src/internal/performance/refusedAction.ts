@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFinding, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 
@@ -14,7 +17,9 @@ export function refusedAction(
   if (visited) return actions.find(({ row }) => row === visited);
   const performers = new Set(actions.map(({ row }) => row.performer));
   for (const { segments } of errors) {
-    const owner = segments.find((segment) => typeof segment === "string" && performers.has(segment));
+    const owner = segments.find(
+      (segment) => typeof segment === "string" && performers.has(segment),
+    );
     const named = actions.find(({ row }) => segments.includes(row.action) &&
       (owner === undefined || row.performer === owner));
     if (named) return named;

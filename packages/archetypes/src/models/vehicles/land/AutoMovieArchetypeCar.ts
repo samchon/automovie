@@ -109,7 +109,6 @@ export namespace AutoMovieArchetypeCar {
    */
   export const WINDOW: number = CAR_RECIPE_WINDOW;
 
-
   /**
    * The front door's lower leading edge behind the front axle, metres: 578.6
    * mm. The 2023 Honda Accord LX's front axle lies 3992.1 mm ahead of its rear
@@ -523,7 +522,8 @@ export namespace AutoMovieArchetypeCar {
    * neither has it, unless `measurements` gives it.
    */
   interface ISharedParams
-    extends Record<Installed, number>,
+    extends
+      Record<Installed, number>,
       Partial<Record<Exclude<Dimension, Installed>, number>> {
     /** Author measurements specific to one offered model; none when absent. */
     readonly measurements?: Partial<Record<Model, Partial<Record<Dimension, number>>>>;

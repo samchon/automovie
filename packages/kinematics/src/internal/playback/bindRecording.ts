@@ -16,7 +16,9 @@ export function bindRecording(
     if (track.joint === "root") groups.push([]);
     groups[groups.length - 1]!.push(track);
   }
-  const playback: ReturnType<typeof bindTracks>[] = groups.map((rows) => bindTracks(rows, rigs?.get(rows[0]!.performer)));
+  const playback: ReturnType<typeof bindTracks>[] = groups.map((rows) =>
+    bindTracks(rows, rigs?.get(rows[0]!.performer)),
+  );
   return (sample, second) => {
     // Replay verifies that every joint and effect uses the same sorted schedule.
     // Effects also supply the clock when the recording has no performers.
@@ -30,12 +32,18 @@ export function bindRecording(
     const row: Motion.IEffects = data.effects[key]!;
     const start: number = row.filmSecond;
     const blend: number | null = second === start || key === data.effects.length - 1
-      ? null : (second - start) / (data.effects[key + 1]!.filmSecond - start);
+      ? null
+      : (second - start) / (data.effects[key + 1]!.filmSecond - start);
     const performers: Reader.ISubject[] = new Array(sample.performers.length);
     for (let i = 0; i < sample.performers.length; ++i)
       performers[i] = playback[i]!(sample.performers[i]!, key, blend);
-    return { ...sample,
-      effects: second === start ? (row.samples.length ? structuredClone(row.samples) : []) : sample.effects,
+    return {
+      ...sample,
+      effects: second === start
+        ? row.samples.length
+          ? structuredClone(row.samples)
+          : []
+        : sample.effects,
       performers,
     };
   };

@@ -6,9 +6,9 @@ import type {
 
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
-import type { exerciseClock } from "./exerciseClock";
 import type { IExerciseLayers } from "./IExerciseLayers";
 import type { IExerciseMachine } from "./IExerciseMachine";
+import type { exerciseClock } from "./exerciseClock";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -29,7 +29,14 @@ export function machineParts(
   const { on, hands, travels } = machine;
   const { repetitions, held, first, closes } = clock;
   const { leaves, elbow } = set;
-  const stop = (time: string, travel: number): IAutoMovieMotionHumanDriveKey<string> => ({ time, travel, stop: true });
+  const stop = (
+    time: string,
+    travel: number,
+  ): IAutoMovieMotionHumanDriveKey<string> => ({
+    time,
+    travel,
+    stop: true,
+  });
   return {
     parts: [
       { type: "inputs", name: "joints", as: "machine" },
@@ -68,6 +75,8 @@ export namespace machineParts {
     readonly leaves: boolean;
 
     /** Where each elbow bends; as it was entered when absent. */
-    readonly elbow?: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanReach.IElbow;
+    readonly elbow?: (
+      side: AutoMovieHumanSide,
+    ) => IAutoMovieMotionHumanReach.IElbow;
   }
 }

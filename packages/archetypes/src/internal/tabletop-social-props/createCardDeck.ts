@@ -13,10 +13,6 @@ import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFEREN
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareStackedCards } from "./declareStackedCards";
 
-type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
 /**
  * A deck lying flat, card on card, its long edges along `+Z` and its backs up.
  *
@@ -153,3 +149,7 @@ export function createCardDeck(
     physics: { mass, material: "paper" },
   };
 }
+type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

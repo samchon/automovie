@@ -6,21 +6,22 @@ import type {
 import type { IModelMeasure } from "./IModelMeasure";
 import { combineModelUnits } from "./combineModelUnits";
 
-type Operand = IAutoMovieCompilerQueryContext.IData<
-  IAutoMovieModelDeclaration.IArithmetic<string>["left"]
->;
-type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
-
 export function modelArithmetic(
   input: Operand,
-  read: (quantity: Quantity, path: readonly (string | number)[]) => IModelMeasure,
+  read: (
+    quantity: Quantity,
+    path: readonly (string | number)[],
+  ) => IModelMeasure,
   path: readonly (string | number)[] = [],
 ): IModelMeasure {
   if (typeof input === "number" || "dimension" in input) {
     return typeof input === "number" ? { value: input } : read(input, path);
   }
   const a: IModelMeasure = modelArithmetic(input.left, read, [...path, "left"]);
-  const b: IModelMeasure = modelArithmetic(input.right, read, [...path, "right"]);
+  const b: IModelMeasure = modelArithmetic(input.right, read, [
+    ...path,
+    "right",
+  ]);
   let unit: string | undefined;
   let value: number;
   switch (input.operator) {
@@ -48,9 +49,15 @@ export function modelArithmetic(
       break;
   }
   // Own arithmetic operation can overflow binary64.
-  if (Math.abs(value) === Infinity) throw new RangeError("Dimension arithmetic overflowed");
+  if (Math.abs(value) === Infinity)
+    throw new RangeError("Dimension arithmetic overflowed");
   return unit === undefined ? { value } : { value, unit };
 }
+type Operand = IAutoMovieCompilerQueryContext.IData<
+  IAutoMovieModelDeclaration.IArithmetic<string>["left"]
+>;
+
+type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
 
 /**
  * Unit of a measure times a literal. A literal beside a plain ratio may be a

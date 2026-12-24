@@ -1,13 +1,4 @@
 /**
- * Volume scale of a blend from which its inverse is exact. A blend halfway
- * across a joint reaches it past a bend of 168 degrees.
- */
-const REGULAR: number = 0.01;
-
-/** Damping of a blend without volume, which bounds the inverse by 16. */
-const DAMPING: number = 1e-3;
-
-/**
  * Add to a vertex's rest offset what its blend turns into a posed displacement.
  *
  * Linear blending flattens a vertex halfway between two joints that part by a
@@ -67,3 +58,12 @@ export function restoreSkinOffset(
   offsets[to + 1] = offsets[to + 1]! + b * u + e * v + h * w;
   offsets[to + 2] = offsets[to + 2]! + c * u + f * v + i * w;
 }
+
+/**
+ * Volume scale of a blend from which its inverse is exact. A blend halfway
+ * across a joint reaches it past a bend of 168 degrees.
+ */
+const REGULAR: number = 0.01;
+
+/** Damping of a blend without volume, which bounds the inverse by 16. */
+const DAMPING: number = 1e-3;

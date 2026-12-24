@@ -1,21 +1,17 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPoint,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeTableKnife } from "../../models/props/tool/AutoMovieArchetypeTableKnife";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
-
-type Bind = IAutoMovieModelDeclaration.IBind<number, HandToolDrawDimension>;
-
-/** Straight steps along the rounded tip. */
-const ROUNDING: number = 5;
 
 /**
  * A table knife, its butt on the origin and its blade toward `+Y`, the back
@@ -120,3 +116,8 @@ export function createTableKnifeArchetype(
     },
   };
 }
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, HandToolDrawDimension>;
+
+/** Straight steps along the rounded tip. */
+const ROUNDING: number = 5;

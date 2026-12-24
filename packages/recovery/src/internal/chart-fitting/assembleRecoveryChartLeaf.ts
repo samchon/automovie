@@ -96,7 +96,10 @@ export function assembleRecoveryChartLeaf(
         offset + edge.controlIds[3],
       ];
       if (edge.line === 0 || edge.line === 1) {
-        const side: RecoveryTensorSide.Index = RecoveryTensorSide.at(edge.axis, edge.line);
+        const side: RecoveryTensorSide.Index = RecoveryTensorSide.at(
+          edge.axis,
+          edge.line,
+        );
         normalFan = `${chart.name}.boundary-bank.${side}`;
         const whole: (typeof chart.boundaries)[number] & {
           pieces?: {

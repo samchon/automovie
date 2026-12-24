@@ -1,4 +1,3 @@
-
 import * as implementation from "../../internal/loft/engineLoftViewSource";
 import type { IAutoMovieLoftViewSource } from "./IAutoMovieLoftViewSource";
 

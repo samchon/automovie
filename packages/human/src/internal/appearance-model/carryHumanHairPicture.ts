@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPicture, AutoMovieGeometryRandom } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryRandom,
+} from "@automovie/geometry";
 import type { IAutoMovieImage } from "@automovie/interface";
 
 /**
@@ -20,6 +23,11 @@ export function carryHumanHairPicture(
   return {
     id: `human.hair.${kind}.${AutoMovieGeometryRandom.deriveSeed(kind, String(width), String(height), ...tokens)}`,
     mimeType: "image/png",
-    data: AutoMovieGeometryPicture.encodeAutoMoviePng({ width, height, channels: 4, pixels }),
+    data: AutoMovieGeometryPicture.encodeAutoMoviePng({
+      width,
+      height,
+      channels: 4,
+      pixels,
+    }),
   };
 }

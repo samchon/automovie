@@ -12,5 +12,9 @@ export function createSphericalBallArchetype(
   AutoMovieArchetypeSphericalBall.Affordance,
   AutoMovieArchetypeSphericalBall.Dimension | "length"
 > {
-  return declareSphericalBall(drawBall(params.kind, params, seed), params, params.kind);
+  return declareSphericalBall(
+    drawBall(params.kind, params, seed),
+    params,
+    params.kind,
+  );
 }

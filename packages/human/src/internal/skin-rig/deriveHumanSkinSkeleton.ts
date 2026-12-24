@@ -138,7 +138,10 @@ export function deriveHumanSkinSkeleton(
     if (knee) {
       // Keep the malleolar frame for skin transport. The hinge is measured
       // independently of tibial torsion, in the same world chart.
-      function local(direction: AutoMovieVector3Tuple, sign: number): IAutoMovieVector3 {
+      function local(
+        direction: AutoMovieVector3Tuple,
+        sign: number,
+      ): IAutoMovieVector3 {
         return {
           x: sign * dot3(tibia.axes[0], direction),
           y: sign * dot3(tibia.axes[1], direction),
@@ -397,10 +400,13 @@ export function deriveHumanSkinSkeleton(
   // Clinical rotations are local to each segment's anatomical frame.
   // A registered rig supplies the origins and ancestry, including any
   // collapsed thoracic links. Rebase against those parents in one pass.
-  const retained = registered ? registered.skeleton.bones.map(({ bone, parent }) => {
+  const retained = registered ? registered.skeleton.bones.map((
+    { bone, parent },
+  ) => {
     const entry = byName.get(bone);
     const origin = registered.jointPositions.get(bone);
-    if (!entry || !origin) throw new Error(`Missing registered frame for ${bone}.`);
+    if (!entry || !origin)
+      throw new Error(`Missing registered frame for ${bone}.`);
     entry.parent = parent;
     entry.frame = { ...entry.frame, origin };
     return entry;
@@ -429,7 +435,10 @@ export function deriveHumanSkinSkeleton(
       [entry.bone, [...entry.frame.origin]]));
 
   const stated: IAutoMovieSkeleton =
-    AutoMovieGeometryHumanoidRomOperations.stateHumanoid({ id: skeletonId, bones });
+    AutoMovieGeometryHumanoidRomOperations.stateHumanoid({
+      id: skeletonId,
+      bones,
+    });
   return {
     skeleton: {
       ...stated,
@@ -760,7 +769,11 @@ export namespace deriveHumanSkinSkeleton {
         head.origin[1] - CHANCEY_OC_C2_INFERIOR_M * headScale,
         head.origin[2],
       ],
-      axes: [[...IDENTITY_AXES[0]], [...IDENTITY_AXES[1]], [...IDENTITY_AXES[2]]],
+      axes: [
+        [...IDENTITY_AXES[0]],
+        [...IDENTITY_AXES[1]],
+        [...IDENTITY_AXES[2]],
+      ],
     };
     // The body law measures its vertebral pivots, neck base and shoulder pivots.
     // Any of them without a frame takes the registered template's place.
@@ -806,8 +819,20 @@ export namespace deriveHumanSkinSkeleton {
     }
     const spineFrame: IAutoMovieHumanSegmentFrame = axialFrame("spine");
     const chestFrame: IAutoMovieHumanSegmentFrame = axialFrame("chest");
-    const upperChestFrame: IAutoMovieHumanSegmentFrame = axialFrame("upperChest");
+    const upperChestFrame: IAutoMovieHumanSegmentFrame = axialFrame(
+      "upperChest",
+    );
     const neckFrame: IAutoMovieHumanSegmentFrame = axialFrame("neck");
-    return { pelvis, left, right, headFrame, spineFrame, chestFrame, upperChestFrame, neckFrame, place };
+    return {
+      pelvis,
+      left,
+      right,
+      headFrame,
+      spineFrame,
+      chestFrame,
+      upperChestFrame,
+      neckFrame,
+      place,
+    };
   }
 }

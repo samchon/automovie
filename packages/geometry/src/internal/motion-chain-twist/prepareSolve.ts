@@ -9,10 +9,13 @@ export function prepareSolve(
   body: AutoMovieGeometryMotionDistalTwist.IBody,
   paired: boolean,
 ): ISolve {
-  if (paired) return AutoMovieGeometryMotionDistalTwist.prepareWithProjection(body);
+  if (paired)
+    return AutoMovieGeometryMotionDistalTwist.prepareWithProjection(body);
   const solve: (
     request: AutoMovieGeometryMotionDistalTwist.IRequest,
-  ) => IAutoMovieJointPose = AutoMovieGeometryMotionDistalTwist.prepareSolve(body);
+  ) => IAutoMovieJointPose = AutoMovieGeometryMotionDistalTwist.prepareSolve(
+    body,
+  );
   return (request: AutoMovieGeometryMotionDistalTwist.IRequest): ISolution => ({
     joint: solve(request),
     projection: undefined,

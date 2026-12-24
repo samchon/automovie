@@ -1,13 +1,17 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IConstructionSplitBandSectionsResultItem } from "./IConstructionSplitBandSectionsResultItem";
-import { constructionSplitBandClamped } from "./constructionSplitBandClamped";
-import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
 import type {
   IAutoMovieConstructionBandProfile64,
 } from "../../geometry/construction/IAutoMovieConstructionBandProfile64";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IConstructionSplitBandSectionsResultItem } from "./IConstructionSplitBandSectionsResultItem";
+import { constructionSplitBandClamped } from "./constructionSplitBandClamped";
+import { weightConstructionSplitBand } from "./weightConstructionSplitBand";
 
 /**
  * Build a profiled band's interior cross sections, in increasing share.
@@ -67,7 +71,10 @@ export function constructionSplitBandSections(
       );
       if (!sampled.success) return sampled;
       const { p, u, uu } = sampled.value;
-      const d1: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(u, L);
+      const d1: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+        u,
+        L,
+      );
       const d2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
         uu,
         lengthSquared,

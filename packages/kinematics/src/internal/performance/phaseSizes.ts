@@ -1,4 +1,7 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieMotionHumanPhasesScaled } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionHumanPhasesScaled,
+} from "@automovie/interface";
 
 import type { IPerformanceCall } from "./IPerformanceCall";
 import type { IPhaseRequest } from "./IPhaseRequest";
@@ -22,21 +25,23 @@ export function phaseSizes(
   }
   const sizes: Partial<Record<IAutoMovieMotionHumanPhasesScaled["by"], number>> = {};
   let hasSizes = false;
-  visitPhaseSizes(sequence, lengths, { need(by) {
-    if (sizes[by] !== undefined) return;
-    if (by === "legLength") {
-      const thigh = measure("thigh"), shank = measure("shank");
-      if (thigh !== undefined && shank !== undefined) {
-        sizes[by] = thigh + shank;
-        hasSizes = true;
+  visitPhaseSizes(sequence, lengths, {
+    need(by) {
+      if (sizes[by] !== undefined) return;
+      if (by === "legLength") {
+        const thigh = measure("thigh"), shank = measure("shank");
+        if (thigh !== undefined && shank !== undefined) {
+          sizes[by] = thigh + shank;
+          hasSizes = true;
+        }
+      } else {
+        const value = measure(by);
+        if (value !== undefined) {
+          sizes[by] = value;
+          hasSizes = true;
+        }
       }
-    } else {
-      const value = measure(by);
-      if (value !== undefined) {
-        sizes[by] = value;
-        hasSizes = true;
-      }
-    }
-  } });
+    },
+  });
   return hasSizes ? { sizes } : {};
 }

@@ -6,19 +6,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeLure.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Declaration = IAutoMovieModelDeclaration<
-  AutoMovieArchetypeLure.Affordance,
-  Dimension
->;
-
-const STEEL: string = "#8d9297";
-const POINTS: number = 3;
-
-/** How far each way a hook swings before it lies against the body, degrees. */
-const SWING: number = 80;
-
 /**
  * A treble hook hanging from an eye under a lure: a shank and three points about
  * it, swinging fore and aft on the joint `id`.
@@ -92,3 +79,16 @@ export function declareTrebleHook(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeLure.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Declaration = IAutoMovieModelDeclaration<
+  AutoMovieArchetypeLure.Affordance,
+  Dimension
+>;
+const STEEL: string = "#8d9297";
+
+const POINTS: number = 3;
+
+/** How far each way a hook swings before it lies against the body, degrees. */
+const SWING: number = 80;

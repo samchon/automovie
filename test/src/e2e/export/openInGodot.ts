@@ -19,10 +19,23 @@ export async function openInGodot<T, O = never>(
   file: string,
   args: readonly string[] = [],
 ): Promise<IGodotScene<T, O>> {
-  const scene: IGodotScene<T, O> = await observeReader(godot, [
-    "--headless", "--path", __dirname, "--script", "res://inspect_godot.gd", "--", file, ...args,
-  ], path.dirname(file));
-  const { meshes = [], nodes = [], animations = [] }: IDocument = readGltfJson(await readFile(file));
+  const scene: IGodotScene<T, O> = await observeReader(
+    godot,
+    [
+      "--headless",
+      "--path",
+      __dirname,
+      "--script",
+      "res://inspect_godot.gd",
+      "--",
+      file,
+      ...args,
+    ],
+    path.dirname(file),
+  );
+  const { meshes = [], nodes = [], animations = [] }: IDocument = readGltfJson(
+    await readFile(file),
+  );
   const details: string = JSON.stringify({
     file,
     editor: scene.editor,
@@ -32,9 +45,21 @@ export async function openInGodot<T, O = never>(
   });
   assert.equal(scene.editor, false, details);
   assert.equal(scene.parsedMeshes, meshes.length, details);
-  assert.equal(scene.classes.includes("ImporterMeshInstance3D"), false, details);
-  assert.equal(scene.meshes.length, nodes.filter(({ mesh }): boolean => mesh !== undefined).length, details);
-  assert.deepEqual(scene.animations, animations.map(({ name }): string | undefined => name), details);
+  assert.equal(
+    scene.classes.includes("ImporterMeshInstance3D"),
+    false,
+    details,
+  );
+  assert.equal(
+    scene.meshes.length,
+    nodes.filter(({ mesh }): boolean => mesh !== undefined).length,
+    details,
+  );
+  assert.deepEqual(
+    scene.animations,
+    animations.map(({ name }): string | undefined => name),
+    details,
+  );
   return scene;
 }
 

@@ -2,7 +2,10 @@ import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface
 
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { preparePerformanceReader } from "../performance/preparePerformanceReader";
-import { type IRetainedProps, retainedPropsOf } from "../performance/retainedProps";
+import {
+  retainedPropsOf,
+  type IRetainedProps,
+} from "../performance/retainedProps";
 import type { IPlayedMaterial } from "./IPlayedMaterial";
 
 /**
@@ -34,7 +37,8 @@ export function playMaterials(
       row.type !== "cloth" || !materials.has(row.subject));
     for (const { id: subject } of props) {
       const played = materials.get(subject);
-      if (played) effects.push({ type: "cloth", subject, surface: played.surface(instant.filmSecond) });
+      if (played)
+        effects.push({ type: "cloth", subject, surface: played.surface(instant.filmSecond) });
     }
     return { success: true, value: { ...result.value, effects } };
   }, base, { declarations: props, sites: new Map(), ...retained, materials: inputs,

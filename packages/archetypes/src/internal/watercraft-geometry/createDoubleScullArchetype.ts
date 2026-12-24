@@ -16,22 +16,6 @@ import { declareHullWall } from "./declareHullWall";
 import { declareSculler } from "./declareSculler";
 import { drawDoubleScull } from "./drawDoubleScull";
 
-type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
-type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** One cross-section of the hull. */
-interface ISection {
-  z: Expr;
-
-  /** Half its width at the chine. */
-  half: Expr;
-
-  /** The bottom and the chine over the water. */
-  keel: Expr;
-  chine: Expr;
-}
-
 /** A two-station racing shell with four articulated sculls. */
 export function createDoubleScullArchetype(
   params: AutoMovieArchetypeDoubleScull.IParams,
@@ -53,7 +37,10 @@ export function createDoubleScullArchetype(
     keel: bottom,
     chine: 0,
   });
-  const quarter = (sign: 1 | -1, { along, half, keel }: AutoMovieArchetypeDoubleScull.IQuarter): ISection => ({
+  const quarter = (
+    sign: 1 | -1,
+    { along, half, keel }: AutoMovieArchetypeDoubleScull.IQuarter,
+  ): ISection => ({
     z: scaled(sign * along, length),
     half: scaled(half, beam),
     keel: scaled(keel, bottom),
@@ -153,4 +140,20 @@ export function createDoubleScullArchetype(
     sites: touching(stations.flatMap((station) => station.sites ?? [])),
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
+}
+type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
+type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
+
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** One cross-section of the hull. */
+interface ISection {
+  z: Expr;
+
+  /** Half its width at the chine. */
+  half: Expr;
+
+  /** The bottom and the chine over the water. */
+  keel: Expr;
+  chine: Expr;
 }

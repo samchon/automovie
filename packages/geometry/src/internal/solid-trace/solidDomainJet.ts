@@ -1,8 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidDomainContains } from "./solidDomainContains";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidDomainJet(
   surface: IAutoMovieSolidSurface,

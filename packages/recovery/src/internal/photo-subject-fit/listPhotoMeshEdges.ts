@@ -12,7 +12,9 @@ interface IEdge {
 const KNOWN: WeakMap<object, readonly IEdge[]> = new WeakMap();
 
 /** List every edge of a triangle mesh with the triangles beside it. */
-export function listPhotoMeshEdges(indices: ArrayLike<number>): readonly IEdge[] {
+export function listPhotoMeshEdges(
+  indices: ArrayLike<number>,
+): readonly IEdge[] {
   const known: readonly IEdge[] | undefined = KNOWN.get(indices);
   if (known) return known;
   const edges: Map<number, IEdge> = new Map();

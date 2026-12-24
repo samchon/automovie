@@ -1,4 +1,10 @@
-import type { IAutoMovieFrameReference, IAutoMovieStagingAddition, IAutoMovieStagingAdditionWave, IAutoMovieStagingGroup, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieStagingAddition,
+  IAutoMovieStagingAdditionWave,
+  IAutoMovieStagingGroup,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -28,7 +34,10 @@ import type { AutoMovieMotionReach } from "../../../primitives/target/AutoMovieM
  */
 export namespace AutoMovieMotionExchange {
   /** What both exchanges take. Bearings and balance are those of both bodies. */
-  export interface IOffer extends IAutoMovieMotionStart, Pick<IAutoMovieMotionStance, "bearings" | "balanced"> {
+  export interface IOffer
+    extends
+      IAutoMovieMotionStart,
+      Pick<IAutoMovieMotionStance, "bearings" | "balanced"> {
     /** Where each end goes when it is over. Empty, further statements or nobody say it. */
     readonly returns: readonly AutoMovieMotionReach.IThrough.IPlace[];
   }
@@ -103,7 +112,9 @@ export namespace AutoMovieMotionExchange {
    */
   export function handOver(props: IHandOver): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grip, offers, answer, receives, dwell, bearings, balanced, returns }) => {
+    return act(props, (
+      { grip, offers, answer, receives, dwell, bearings, balanced, returns },
+    ) => {
       // One moment for all that ends then, so drawn seconds are drawn once.
       const stays: AutoMovieMotionWhen = dwell === 0 ? 0 : at("leaves");
       return {
@@ -155,7 +166,10 @@ export namespace AutoMovieMotionExchange {
   }
   export namespace IClasp {
     /** A movement that both ends make together. */
-    export interface IShake extends Pick<IAutoMovieStagingAdditionWave, "period">, Pick<IAutoMovieStagingAddition, "size"> {
+    export interface IShake
+      extends
+        Pick<IAutoMovieStagingAdditionWave, "period">,
+        Pick<IAutoMovieStagingAddition, "size"> {
       /**
        * The frames that move, one on each body, so that neither pulls the other one.
        *
@@ -224,8 +238,10 @@ export namespace AutoMovieMotionExchange {
    */
   export function handshake(props: IHandshake): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ offers, arrives, answer, receives, bearings, balanced, returns }) => {
-      const shaken = answer.type === "refuses" ? 0 : answer.shake?.lasts ?? 0;
+    return act(props, (
+      { offers, arrives, answer, receives, bearings, balanced, returns },
+    ) => {
+      const shaken = answer.type === "refuses" ? 0 : (answer.shake?.lasts ?? 0);
       const parted = answer.type === "refuses" ? [follows("leaves", at("contact"), answer.dwell)] : [
         follows("closed", at("contact"), answer.loads), follows("shaken", at("closed"), shaken), follows("leaves", at("shaken"), answer.dwell),
       ];
@@ -238,7 +254,10 @@ export namespace AutoMovieMotionExchange {
             AutoMovieMotionContact.hold({
               ...answer.clasp, id: "clasps", location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: standing(receives),
             }),
-            ...answer.closes.map((grasp: AutoMovieMotionClosing.IGrasp, index: number): StatementDraft => AutoMovieMotionClosing.close({
+            ...answer.closes.map((
+              grasp: AutoMovieMotionClosing.IGrasp,
+              index: number,
+            ): StatementDraft => AutoMovieMotionClosing.close({
               ...grasp, id: `closes${index}`, location, from: at("begin"), arrives: at("contact"), closes: at("closed"), lasts: at("leaves"),
             })),
             ...(answer.shake === null ? [] : [shaking(props, answer.shake)]),
@@ -249,19 +268,51 @@ export namespace AutoMovieMotionExchange {
     });
   }
 
-  function shaking({ location }: IOffer, { frames, along, amplitude, period, ramp, size }: IClasp.IShake): StatementDraft {
-    return AutoMovieMotionPosture.layOver(stated({
-      id: "shakes", location, from: at("closed"), lasts: at("shaken"), ramp, size,
-      on: frames.map((frame: IAutoMovieFrameReference) => ({ type: "frame" as const, frame, in: { type: "world" as const }, move: along })),
-      law: { type: "wave" as const, period, sines: [{ amplitude, phase: 0 }] },
-    }));
+  function shaking(
+    { location }: IOffer,
+    { frames, along, amplitude, period, ramp, size }: IClasp.IShake,
+  ): StatementDraft {
+    return AutoMovieMotionPosture.layOver(
+      stated({
+        id: "shakes",
+        location,
+        from: at("closed"),
+        lasts: at("shaken"),
+        ramp,
+        size,
+        on: frames.map((frame: IAutoMovieFrameReference) => ({
+          type: "frame" as const,
+          frame,
+          in: { type: "world" as const },
+          move: along,
+        })),
+        law: { type: "wave" as const, period, sines: [{ amplitude, phase: 0 }] },
+      }),
+    );
   }
 
-  function returning({ location }: IOffer, returns: IOffer["returns"]): readonly StatementDraft[] {
-    return returns.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`returns${index}`, location, at("leaves"), place));
+  function returning(
+    { location }: IOffer,
+    returns: IOffer["returns"],
+  ): readonly StatementDraft[] {
+    return returns.map(
+      (
+        place: AutoMovieMotionReach.IThrough.IPlace,
+        index: number,
+      ): StatementDraft =>
+        brought(`returns${index}`, location, at("leaves"), place),
+    );
   }
 
   function ended(returns: IOffer["returns"]): StatementDraft {
-    return returns.length === 0 ? after("end", at("leaves"), 0) : comesLast("end", returns.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/returns${index}/arrival`)));
+    return returns.length === 0
+      ? after("end", at("leaves"), 0)
+      : comesLast(
+          "end",
+          returns.map(
+            (_: AutoMovieMotionReach.IThrough.IPlace, index: number) =>
+              at(`way/returns${index}/arrival`),
+          ),
+        );
   }
 }

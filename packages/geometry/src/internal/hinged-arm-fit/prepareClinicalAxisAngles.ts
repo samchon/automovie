@@ -1,6 +1,6 @@
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import type { IAutoMovieAxisFrame } from "@automovie/interface";
 
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import type { IClinicalAxis } from "./prepare-clinical-axis/IClinicalAxis";
 
 const prepareToClinicalAngle = AutoMovieGeometryJointRomOperations.prepareToClinicalAngle;

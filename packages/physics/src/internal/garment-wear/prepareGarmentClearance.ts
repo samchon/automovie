@@ -29,7 +29,11 @@ export function prepareGarmentClearance(props: {
   null
 > {
   const { support: { wearer, fabric, clearance }, under, indices, count, sewn } = props;
-  const skin = prepareStationaryGarmentSkin(wearer.positions, wearer.indices, count);
+  const skin = prepareStationaryGarmentSkin(
+    wearer.positions,
+    wearer.indices,
+    count,
+  );
   if (!skin.success) return skin;
   return {
     success: true,
@@ -46,8 +50,17 @@ export function prepareGarmentClearance(props: {
       const result = skin.value.check(trial);
       if (!result.success) return result.errors;
       for (const { positions, indices, clearance } of under) {
-        const wearer = { start: positions, end: positions, indices, deviation: 0 };
-        const layer = garmentContact({ ...trial, wearer, clearance }, undefined, false);
+        const wearer = {
+          start: positions,
+          end: positions,
+          indices,
+          deviation: 0,
+        };
+        const layer = garmentContact(
+          { ...trial, wearer, clearance },
+          undefined,
+          false,
+        );
         if (!layer.success) return layer.errors;
       }
       return null;

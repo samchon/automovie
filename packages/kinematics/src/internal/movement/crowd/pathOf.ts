@@ -1,6 +1,6 @@
+import { AutoMovieGeometryKeyframeSearch as Search } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { AutoMovieGeometryKeyframeSearch as Search } from "@automovie/geometry";
 import type { IAgent } from "./IAgent";
 import type { IPath } from "./IPath";
 import type { IPathSegment } from "./IPathSegment";

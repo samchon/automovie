@@ -1,6 +1,5 @@
 import { addScaled } from "../vectors/vector3";
 import { UP } from "../vectors/vector3/UP";
-
 import type { ISection } from "./ISection";
 import { halfFacetSupport } from "./halfFacetSupport";
 

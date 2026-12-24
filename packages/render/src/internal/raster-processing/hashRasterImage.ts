@@ -4,9 +4,6 @@ import type { IAutoMovieRasterImage } from "@automovie/interface";
 import type { INodeCrypto } from "./INodeCrypto";
 import { readNodeCrypto } from "./readNodeCrypto";
 
-/** Pixels packed per streaming SHA-256 update on Node hosts (48 KiB RGB). */
-const CHUNK_PIXELS: number = 16_384;
-
 /** Hash the size and RGB bytes of a picture as `sha256:` plus lowercase hex. */
 export function hashRasterImage(
   image: IAutoMovieRasterImage,
@@ -64,3 +61,6 @@ export function hashRasterImage(
   }
   return AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
 }
+
+/** Pixels packed per streaming SHA-256 update on Node hosts (48 KiB RGB). */
+const CHUNK_PIXELS: number = 16_384;

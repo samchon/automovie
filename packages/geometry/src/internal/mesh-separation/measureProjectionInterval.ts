@@ -1,6 +1,7 @@
+import type { IAutoMovieVector3 } from "@automovie/interface";
+
 import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
 import { AXES } from "./AXES";
-import type { IAutoMovieVector3 } from "@automovie/interface";
 
 /** Enclose one projection onto a scaled direction using directed rounding. */
 export function measureProjectionInterval(

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { writeKeys } from "../internal/motion-addition/writeKeys";
 
@@ -45,7 +48,9 @@ export namespace AutoMovieKinematicsNumberWriting {
    * The answer is `null` when no key ever comes, so that nothing states the number. The
    * cost grows with the keys.
    */
-  export function write({ scalar, seconds, interval }: IProps): IAutoMovieStagedCurve | null {
+  export function write(
+    { scalar, seconds, interval }: IProps,
+  ): IAutoMovieStagedCurve | null {
     return writeKeys(scalar, seconds, interval.start, interval.end);
   }
 }

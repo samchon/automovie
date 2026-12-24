@@ -1,9 +1,3 @@
-/** Speed below which a particle counts as still, in metres per second. */
-const SPEED: number = 0.03;
-
-/** Seconds of stillness before an island sleeps. */
-const PATIENCE: number = 0.5;
-
 /**
  * Tell which islands of a cloth have come to rest.
  *
@@ -31,7 +25,9 @@ export function prepareClothRest(islands: readonly number[]): {
     if (!members.has(island)) members.set(island, []);
     members.get(island)!.push(particle);
   }
-  const places: Float64Array = new Float64Array(3 * islands.length).fill(Infinity);
+  const places: Float64Array = new Float64Array(3 * islands.length).fill(
+    Infinity,
+  );
   const still: Map<number, number> = new Map();
   const sleeping: Set<number> = new Set();
   const reach: number = SPEED * PATIENCE;
@@ -50,7 +46,14 @@ export function prepareClothRest(islands: readonly number[]): {
           positions[3 * i + 1]! - places[3 * i + 1]!, positions[3 * i + 2]! - places[3 * i + 2]!) <= reach);
         const time: number = stays ? (still.get(island) ?? 0) + seconds : 0;
         still.set(island, time);
-        if (!stays) for (const i of particles) for (let k: number = 3 * i; k < 3 * i + 3; ++k) places[k] = positions[k]!;
+        if (!stays)
+          for (const i of particles)
+          for (
+          let k: number = 3 * i;
+          k < 3 * i + 3;
+          ++k
+        )
+          places[k] = positions[k]!;
         if (time < PATIENCE) continue;
         sleeping.add(island);
         changed = true;
@@ -59,3 +62,9 @@ export function prepareClothRest(islands: readonly number[]): {
     },
   };
 }
+
+/** Speed below which a particle counts as still, in metres per second. */
+const SPEED: number = 0.03;
+
+/** Seconds of stillness before an island sleeps. */
+const PATIENCE: number = 0.5;

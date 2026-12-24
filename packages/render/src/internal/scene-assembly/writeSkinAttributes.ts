@@ -46,7 +46,9 @@ export function writeSkinAttributes(props: IWriteSkinAttributesProps): void {
     for (let slot: number = vertex * width; slot < (vertex + 1) * width; ++slot)
       if (weights[slot] !== 0) slots.push(slot);
     joints[SLOTS * vertex] = boneIndices[vertex * width]!;
-    slots.sort((a: number, b: number): number => weights[b]! - weights[a]! || a - b);
+    slots.sort(
+      (a: number, b: number): number => weights[b]! - weights[a]! || a - b,
+    );
     ranges[2 * vertex] = rest.length / 2;
     slots.forEach((slot: number, rank: number): void => {
       if (rank < SLOTS) {

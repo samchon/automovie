@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionReach } from "../../primitives/target/AutoMovieMotionReach";
 import type { StatementDraft } from "./StatementDraft";
@@ -13,7 +16,16 @@ export function returned(
   returns: readonly AutoMovieMotionReach.IThrough.IPlace[],
 ): { readonly end: StatementDraft; readonly way: readonly StatementDraft[] } {
   return {
-    end: comesLast("end", [from, ...returns.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/returns${index}/arrival`))]),
-    way: returns.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`returns${index}`, location, from, place)),
+    end: comesLast("end", [
+      from,
+      ...returns.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/returns${index}/arrival`)),
+    ]),
+    way: returns.map(
+      (
+        place: AutoMovieMotionReach.IThrough.IPlace,
+        index: number,
+      ): StatementDraft =>
+        brought(`returns${index}`, location, from, place),
+    ),
   };
 }

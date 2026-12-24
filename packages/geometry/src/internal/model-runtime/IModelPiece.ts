@@ -1,4 +1,8 @@
-import type { IAutoMovieModelElement, IAutoMovieModelPart, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelElement,
+  IAutoMovieModelPart,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 

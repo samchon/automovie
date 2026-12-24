@@ -1,7 +1,3 @@
-import type { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryPoseResolutionOperations } from "../../operations/AutoMovieGeometryPoseResolutionOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -12,6 +8,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryPoseResolutionOperations } from "../../operations/AutoMovieGeometryPoseResolutionOperations";
 import { firstJointRecord } from "./firstJointRecord";
 
 const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;

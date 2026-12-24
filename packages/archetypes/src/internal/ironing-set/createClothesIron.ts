@@ -15,15 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { CLOTHES_IRON_BUILD } from "./CLOTHES_IRON_BUILD";
 import { IRONING_SET_UNITS } from "./IRONING_SET_UNITS";
 
-type Dimension = AutoMovieArchetypeIroningSet.Dimension;
-type Affordance = AutoMovieArchetypeIroningSet.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Room under the bar where the author states none, metres. Authored. */
-const GRIP_ROOM: number = 0.035;
-/** Turn of the heat dial where the author states none, degrees. Authored. */
-const DIAL_TURN: number = 270;
-
 /**
  * A steam iron lying on its soleplate, its pointed nose toward `+Z`, under a
  * handle that runs from its heel plate to its body, with a steam button on the
@@ -388,3 +379,12 @@ export function createClothesIron(
     },
   };
 }
+type Dimension = AutoMovieArchetypeIroningSet.Dimension;
+type Affordance = AutoMovieArchetypeIroningSet.Affordance;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+/** Room under the bar where the author states none, metres. Authored. */
+const GRIP_ROOM: number = 0.035;
+
+/** Turn of the heat dial where the author states none, degrees. Authored. */
+const DIAL_TURN: number = 270;

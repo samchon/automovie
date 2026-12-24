@@ -38,17 +38,24 @@ export function fitHumanVertexField(
   ];
   let most: number = 0;
   for (let t: number = 0; t < areas.length; ++t) {
-    const corners: readonly number[] = [indices[3 * t]!, indices[3 * t + 1]!, indices[3 * t + 2]!];
+    const corners: readonly number[] = [
+      indices[3 * t]!,
+      indices[3 * t + 1]!,
+      indices[3 * t + 2]!,
+    ];
     const u: [number, number, number] = edge(corners[0]!, corners[1]!);
     const v: [number, number, number] = edge(corners[0]!, corners[2]!);
     const area: number = 0.5 * Math.hypot(...cross(u, v));
     areas[t] = area;
     const longest: number = Math.max(
-      Math.hypot(...u), Math.hypot(...v), Math.hypot(...edge(corners[1]!, corners[2]!)),
+      Math.hypot(...u),
+      Math.hypot(...v),
+      Math.hypot(...edge(corners[1]!, corners[2]!)),
     );
     const n: number = Math.max(1, Math.ceil(longest / spacing));
     // The samples stand inside, so the corners complete the field's range.
-    most = Math.max(most, field(t, 1, 0, 0), field(t, 0, 1, 0), field(t, 0, 0, 1));
+    most =
+      Math.max(most, field(t, 1, 0, 0), field(t, 0, 1, 0), field(t, 0, 0, 1));
     let [la, lb, lc]: number[] = [0, 0, 0];
     // The centres of n x n equal triangles, standing and then hanging.
     for (let i: number = 0; i < n; ++i)
@@ -75,7 +82,15 @@ export function fitHumanVertexField(
   const kept: number[] = [];
   const slot: Int32Array = new Int32Array(areas.length).fill(-1);
   for (let t: number = 0; t < areas.length; ++t)
-    if (areas[t]! > 0 && (free[indices[3 * t]!] || free[indices[3 * t + 1]!] || free[indices[3 * t + 2]!])) {
+    if (
+      areas[t]! > 0 &&
+      (free[indices[3 *
+      t]!] ||
+      free[indices[3 * t +
+      1]!] ||
+      free[indices[3 * t +
+      2]!])
+    ) {
       slot[t] = kept.length;
       kept.push(t);
     }
@@ -91,7 +106,8 @@ export function fitHumanVertexField(
       const from: number = corners[(c + 1) % 3]!;
       const to: number = corners[(c + 2) % 3]!;
       const rise: [number, number, number] = cross(normal, edge(from, to));
-      for (let axis: number = 0; axis < 3; ++axis) hats[9 * k + 3 * c + axis] = scale * rise[axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        hats[9 * k + 3 * c + axis] = scale * rise[axis]!;
       const key: number = Math.min(from, to) * vertices + Math.max(from, to);
       const other: number | undefined = beside.get(key);
       if (other === undefined) beside.set(key, k);
@@ -123,7 +139,11 @@ export function fitHumanVertexField(
       const l: number = pairs[i + 1]!;
       const weight: number = SMOOTH * (areas[kept[k]!]! + areas[kept[l]!]!);
       for (let axis: number = 0; axis < 3; ++axis) {
-        const push: number = weight * (slopes[3 * k + axis]! - slopes[3 * l + axis]!);
+        const push: number = weight *
+          (slopes[3 * k +
+          axis]! -
+          slopes[3 * l +
+          axis]!);
         pushes[3 * k + axis]! += push;
         pushes[3 * l + axis]! -= push;
       }
@@ -150,7 +170,8 @@ export function fitHumanVertexField(
       r[v]! -= step * q[v]!;
     }
     const next: number = dot(r, r);
-    for (let v: number = 0; v < vertices; ++v) p[v] = r[v]! + next / left * p[v]!;
+    for (let v: number = 0; v < vertices; ++v)
+      p[v] = r[v]! + next / left * p[v]!;
     left = next;
   }
   return x.map((value: number): number => Math.min(most, Math.max(0, value)));

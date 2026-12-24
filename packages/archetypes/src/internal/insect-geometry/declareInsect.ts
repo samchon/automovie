@@ -13,10 +13,6 @@ import { INSECT_BANDS } from "./INSECT_BANDS";
 import { INSECT_BUILD } from "./INSECT_BUILD";
 import { INSECT_UNITS } from "./INSECT_UNITS";
 
-type Dimension = AutoMovieArchetypeInsect.Dimension;
-type Affordance = AutoMovieArchetypeInsect.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** A standing insect: a jointed body with its wings spread level on hinges. */
 export function declareInsect(
   params: AutoMovieArchetypeInsect.IParams,
@@ -56,6 +52,10 @@ export function declareInsect(
     },
   };
 }
+type Dimension = AutoMovieArchetypeInsect.Dimension;
+type Affordance = AutoMovieArchetypeInsect.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 /** A pair of wings, each side's blades under one another on one hinge. */
 function declareWings(wing: AutoMovieArchetypeInsect.IWings): {

@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { IAnswer } from "./IAnswer";
 import type { IEdge } from "./IEdge";

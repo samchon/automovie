@@ -7,8 +7,6 @@ import { PAYMENT_UNITS } from "./PAYMENT_UNITS";
 import { declareCardTerminal } from "./declareCardTerminal";
 import { declarePaymentCard } from "./declarePaymentCard";
 
-type Dimension = AutoMovieArchetypePaymentHardware.Dimension;
-
 /** A payment card or a card terminal. */
 export function createPaymentHardwareArchetype(
   params: AutoMovieArchetypePaymentHardware.IParams,
@@ -61,3 +59,5 @@ export function createPaymentHardwareArchetype(
     ? declarePaymentCard(params, draw, build)
     : declareCardTerminal(params, draw, build);
 }
+
+type Dimension = AutoMovieArchetypePaymentHardware.Dimension;

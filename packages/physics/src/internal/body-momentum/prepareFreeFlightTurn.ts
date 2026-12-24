@@ -1,14 +1,14 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRotationOperations as Rotations,
   AutoMovieGeometrySolidVector as Solid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple as Triple,
   IAutoMovieQuaternion as Rotation,
+  AutoMovieVector3Tuple as Triple,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -125,8 +125,8 @@ export function prepareFreeFlightTurn({
     const miss: Vector = Rotations.rotationVectorLog(
       Q.multiply(Q.inverse(arrival), result.records.at(-1)!.q),
     );
-    const [a, b, c]: Vector[] = result.tangent.map(
-      (rate: Vector): Vector => missRate(miss, rate),
+    const [a, b, c]: Vector[] = result.tangent.map((rate: Vector): Vector =>
+      missRate(miss, rate),
     );
     return {
       records: result.records,
@@ -236,7 +236,11 @@ function missRate(r: Vector, rate: Vector): Vector {
     V.length(r),
   );
   const turned: Vector = V.cross(r, rate);
-  return V.addScaled(V.addScaled(rate, turned, 1 / 2), V.cross(r, turned), second);
+  return V.addScaled(
+    V.addScaled(rate, turned, 1 / 2),
+    V.cross(r, turned),
+    second,
+  );
 }
 
 function triple({ x, y, z }: Vector): Triple {

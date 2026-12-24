@@ -39,7 +39,11 @@ export function clusterRegionMembers(
     }
     // Ties go by the member order, so the nodes follow from the shape alone.
     const half: number = places.length >> 1;
-    halve(places, half, (place: number): number => positions[3 * members[place]! + axis]!);
+    halve(
+      places,
+      half,
+      (place: number): number => positions[3 * members[place]! + axis]!,
+    );
     left[node] = split(places.slice(0, half));
     right[node] = split(places.slice(half));
     return node;
@@ -54,12 +58,22 @@ export function clusterRegionMembers(
  * Hoare 1961, "Algorithm 65: find". The middle one of three divides, so members
  * that lie in order already take no longer.
  */
-function halve(places: Int32Array, half: number, valueOf: (place: number) => number): void {
+function halve(
+  places: Int32Array,
+  half: number,
+  valueOf: (place: number) => number,
+): void {
   let low: number = 0;
   let high: number = places.length - 1;
   while (low < high) {
-    const trio: number[] = [places[low]!, places[(low + high) >> 1]!, places[high]!];
-    const pivot: number = trio.sort((a: number, b: number): number => (less(a, b) ? -1 : 1))[1]!;
+    const trio: number[] = [
+      places[low]!,
+      places[(low + high) >> 1]!,
+      places[high]!,
+    ];
+    const pivot: number = trio.sort(
+      (a: number, b: number): number => (less(a, b) ? -1 : 1),
+    )[1]!;
     const value: number = valueOf(pivot);
     let i: number = low;
     let j: number = high;

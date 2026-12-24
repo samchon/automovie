@@ -25,22 +25,38 @@ import { exportSource } from "./exportSource";
 export function modelExport(props: modelExport.IProps): AutoMovieExport.IProps {
   const { model, clip }: modelExport.IProps = props;
   const revision: string = clip?.id ?? model.id;
-  const meshes: IAutoMovieMesh[] = model.parts.flatMap(({ geometry }: IAutoMovieModelPart): IAutoMovieMesh[] =>
-    geometry.type === "mesh" ? [geometry.mesh] : [],
+  const meshes: IAutoMovieMesh[] = model.parts.flatMap(
+    ({ geometry }: IAutoMovieModelPart): IAutoMovieMesh[] =>
+      geometry.type === "mesh" ? [geometry.mesh] : [],
   );
-  const skinned: boolean = meshes.some(({ skin, partSkin }: IAutoMovieMesh): boolean => Boolean(skin ?? partSkin));
+  const skinned: boolean = meshes.some(
+    ({ skin, partSkin }: IAutoMovieMesh): boolean => Boolean(skin ?? partSkin),
+  );
   const required: AutoMovieExportFeature[] = ["geometry"];
   if (model.materials.length) required.push("material");
   if (model.images?.length) required.push("texture");
   if (skinned) required.push("skin", "influences");
-  if (meshes.some(({ targets }: IAutoMovieMesh): boolean => Boolean(targets?.length))) required.push("morph");
+  if (
+    meshes.some(({ targets }: IAutoMovieMesh): boolean => Boolean(targets?.length))
+  )
+    required.push("morph");
   if (clip) required.push("animation", "timing");
-  const allow: IAutoMovieExportOptions.IGrant[] = [{ source: null, feature: "geometry", loss: "approximated" }];
-  if (skinned) allow.push({ source: null, feature: "skin", loss: "approximated" });
-  if (model.skeleton?.bones.some(({ constraint }): boolean => constraint !== null))
+  const allow: IAutoMovieExportOptions.IGrant[] = [
+    { source: null, feature: "geometry", loss: "approximated" },
+  ];
+  if (skinned)
+    allow.push({ source: null, feature: "skin", loss: "approximated" });
+  if (
+    model.skeleton?.bones.some(({ constraint }): boolean => constraint !== null)
+  )
     allow.push({ source: null, feature: "driver", loss: "unsupported" });
   const budgets: IAutoMovieExportOptions.IBudget[] = [
-    { feature: "geometry", metric: "position-m", maximum: 1e-6, coverage: "sampled" },
+    {
+      feature: "geometry",
+      metric: "position-m",
+      maximum: 1e-6,
+      coverage: "sampled",
+    },
   ];
   if (clip) {
     allow.push(
@@ -49,9 +65,24 @@ export function modelExport(props: modelExport.IProps): AutoMovieExport.IProps {
       { source: null, feature: "timing", loss: "approximated" },
     );
     budgets.push(
-      { feature: "timing", metric: "time-s", maximum: binary32HalfStep(clip.duration), coverage: "sampled" },
-      { feature: "animation", metric: "position-m", maximum: clip.accuracy.position, coverage: "sampled" },
-      { feature: "animation", metric: "angle-rad", maximum: clip.accuracy.angle, coverage: "sampled" },
+      {
+        feature: "timing",
+        metric: "time-s",
+        maximum: binary32HalfStep(clip.duration),
+        coverage: "sampled",
+      },
+      {
+        feature: "animation",
+        metric: "position-m",
+        maximum: clip.accuracy.position,
+        coverage: "sampled",
+      },
+      {
+        feature: "animation",
+        metric: "angle-rad",
+        maximum: clip.accuracy.angle,
+        coverage: "sampled",
+      },
     );
   }
   return {
@@ -60,9 +91,17 @@ export function modelExport(props: modelExport.IProps): AutoMovieExport.IProps {
       model: model.id,
       revision,
       evaluation: clip
-        ? { type: "clips", clips: [{ id: clip.id, start: 0, end: clip.duration }] }
+        ? {
+            type: "clips",
+            clips: [{ id: clip.id, start: 0, end: clip.duration }],
+          }
         : { type: "rest" },
-      target: { format: props.format, recipient: props.recipient, extensions: [], influences: 4 },
+      target: {
+        format: props.format,
+        recipient: props.recipient,
+        extensions: [],
+        influences: 4,
+      },
       required,
       allow,
       budgets,
@@ -73,7 +112,12 @@ export function modelExport(props: modelExport.IProps): AutoMovieExport.IProps {
       },
       ...props.request,
     },
-    source: exportSource({ revision, models: [model], clips: clip ? [clip] : [], ...props.generation }),
+    source: exportSource({
+      revision,
+      models: [model],
+      clips: clip ? [clip] : [],
+      ...props.generation,
+    }),
   };
 }
 

@@ -1,4 +1,8 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath, AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRotationVectorOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   AutoMovieResolvedNumbers,
@@ -13,15 +17,6 @@ import type { IMoving } from "./IMoving";
 import { frameFromDirections } from "./frameFromDirections";
 import { holdOf } from "./holdOf";
 import { restMotion } from "./restMotion";
-
-/** Where the second frame of a relation is in its first one. */
-interface IHold {
-  /** Seconds at which a held number bends. Empty where all six stay as they are. */
-  readonly bends: readonly number[];
-
-  /** Where it is, and how it moves there. */
-  readonly at: (second: number, side: AutoMovieCompilerSide) => IMoving;
-}
 
 /**
  * Read the six numbers at which a relation holds its second frame in the first one.
@@ -40,7 +35,10 @@ export function readHold(
   had: Float64Array | null,
 ): IHold | null {
   const { from, to, moments } = staging.statements[relation]!;
-  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(staging, relation);
+  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(
+    staging,
+    relation,
+  );
   const six: Float64Array = new Float64Array(6);
   const curves: (readonly [index: number, curve: IAutoMovieStagedCurve])[] = [];
   const bends: number[] = [];
@@ -55,13 +53,21 @@ export function readHold(
     } else if (direction.type !== "held") return null;
     else if (typeof direction.value === "number") six[index] = direction.value;
     else {
-      const keys: readonly number[] = Array.from(moments.subarray(next, (next += direction.value.keys.length)), (one) => seconds[one]!);
+      const keys: readonly number[] = Array.from(
+        moments.subarray(next, (next += direction.value.keys.length)),
+        (one) => seconds[one]!,
+      );
       const begin: number = seconds[from]!;
-      const curve: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write({
-        scalar: direction.value,
-        seconds: keys,
-        interval: { start: begin, end: seconds[to]! > begin ? seconds[to]! : begin + 1 },
-      });
+      const curve: IAutoMovieStagedCurve | null = AutoMovieKinematicsNumberWriting.write(
+        {
+          scalar: direction.value,
+          seconds: keys,
+          interval: {
+            start: begin,
+            end: seconds[to]! > begin ? seconds[to]! : begin + 1,
+          },
+        },
+      );
       if (curve === null) return null;
       curves.push([index, curve]);
       bends.push(...curve.times);
@@ -93,4 +99,13 @@ export function readHold(
       };
     },
   };
+}
+
+/** Where the second frame of a relation is in its first one. */
+interface IHold {
+  /** Seconds at which a held number bends. Empty where all six stay as they are. */
+  readonly bends: readonly number[];
+
+  /** Where it is, and how it moves there. */
+  readonly at: (second: number, side: AutoMovieCompilerSide) => IMoving;
 }

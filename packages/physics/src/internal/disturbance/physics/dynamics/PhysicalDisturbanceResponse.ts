@@ -106,7 +106,6 @@ export namespace PhysicalDisturbanceResponse {
     fallen: number | undefined;
   }
 
-
   /** Fixed geometry until the next contact change. */
   export interface IPreparedSupport {
     /** The convex hull of every foot's outline. */
@@ -125,7 +124,6 @@ export namespace PhysicalDisturbanceResponse {
     follow(reference: PhysicalDisturbanceForm.IReference):
       PhysicalDisturbanceFollow.IPreparedFollow;
   }
-
 
   /** The result of `attempt`. */
   export interface IAttemptResult {
@@ -180,7 +178,6 @@ export namespace PhysicalDisturbanceResponse {
     viable: boolean;
   }
 
-
   /** The two sides a plan rides on after a step, by lateral order. */
   export interface IResponsePair {
     /** The left side's foot. */
@@ -192,7 +189,6 @@ export namespace PhysicalDisturbanceResponse {
     /** The final pivot where this pair stands at rest. */
     target: PhysicalIcpPlannerTools.IState;
   }
-
 
   /** One element of `contacts` of `IResponse`. */
   export interface IResponseContact {
@@ -206,7 +202,6 @@ export namespace PhysicalDisturbanceResponse {
     outlines: readonly PhysicalSupportSpanContacts.IContact[];
   }
 
-
   /** The step a fall triggers. */
   export interface IResponseTrigger {
     /** When the step starts, local seconds. */
@@ -215,7 +210,6 @@ export namespace PhysicalDisturbanceResponse {
     /** The swinging limb's place in `IResponse.placed`. */
     swing: number;
   }
-
 
   /** The transfer to standing: its plan and when it ends. */
   export interface IResponseHold {

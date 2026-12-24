@@ -1,7 +1,6 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { add, scale } from "../vectors/vector3";
-
 import type { ISection } from "./ISection";
 
 /**

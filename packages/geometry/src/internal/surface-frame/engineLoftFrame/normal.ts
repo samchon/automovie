@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
 
-
 /** Normal `v × u` of a frame's basis, up for `horizontal`. */
 export function normal(
   frame: IAutoMovieLoftSectionFrame,

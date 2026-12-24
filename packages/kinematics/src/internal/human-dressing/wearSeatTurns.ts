@@ -16,6 +16,7 @@ export function wearSeatTurns(
       angles.unshift((Math.atan2(target.x, target.z) - Math.atan2(grip.x, grip.z)) / Q.DEG2RAD);
   }
   return angles.map((angle) => ({
-    position: opposed.position, rotation: Q.multiply(opposed.rotation, turn(angle)),
+    position: opposed.position,
+    rotation: Q.multiply(opposed.rotation, turn(angle)),
   }));
 }

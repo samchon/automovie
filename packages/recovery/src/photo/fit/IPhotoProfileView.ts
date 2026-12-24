@@ -1,5 +1,5 @@
-import type { IPhotoSilhouette } from "../runtime/structures/IPhotoSilhouette";
 import type { Orientation } from "../Orientation";
+import type { IPhotoSilhouette } from "../runtime/structures/IPhotoSilhouette";
 import type { IPhotoFaceMarks } from "./IPhotoFaceMarks";
 
 /** A single aligned view, without the original file or any UI state. */

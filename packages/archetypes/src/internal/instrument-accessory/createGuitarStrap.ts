@@ -7,11 +7,6 @@ import { touching } from "../contact-surfaces/touching";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
-type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
-
-/** Straight edges of each side of the arch. */
-const SEGMENTS: number = 24;
-
 /**
  * A flat band arched over the shoulder, its two ends hanging level.
  *
@@ -106,3 +101,8 @@ export function createGuitarStrap(
     physics: { mass: { dimension: "mass" }, material: "leather" },
   };
 }
+
+type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
+
+/** Straight edges of each side of the arch. */
+const SEGMENTS: number = 24;

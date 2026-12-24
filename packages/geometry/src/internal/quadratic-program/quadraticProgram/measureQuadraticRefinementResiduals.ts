@@ -1,9 +1,9 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
 
+import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 import type { IQuadraticRefinementResiduals } from "./IQuadraticRefinementResiduals";
 import { readQuadraticRefinementComplementarity } from "./readQuadraticRefinementComplementarity";
 import { readQuadraticRefinementGradient } from "./readQuadraticRefinementGradient";
-import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**
  * Measure residuals in original row units and signed-dual convention.

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 import type { IFinished } from "./IFinished";
 import type { IMovement } from "./IMovement";
@@ -24,8 +27,12 @@ export function joinFinished(props: {
   readonly second: number;
 }): IFinished {
   const { front, behind, timed, bodies, second } = props;
-  const isOfBegun = (statement: number): boolean => timed.reads.statements[statement]!.changes.some((body) => bodies.has(body));
-  const taken: readonly string[] = front.held.map((one) => `${one.statement}/${one.second}`);
+  const isOfBegun = (statement: number): boolean => timed.reads.statements[statement]!.changes.some(
+    (body) => bodies.has(body),
+  );
+  const taken: readonly string[] = front.held.map(
+    (one) => `${one.statement}/${one.second}`,
+  );
   return {
     movement: joinMovement(),
     loose: [...front.loose, ...behind.loose.filter(({ runs }) => runs.length > 0)],
@@ -40,8 +47,13 @@ export function joinFinished(props: {
   };
 
   function joinMovement(): IMovement {
-    const [before, after]: readonly [IMovement, IMovement] = [front.movement, behind.movement];
-    const moves = (one: { readonly targets: IMovement["moved"][number]["targets"] }): readonly string[] =>
+    const [before, after]: readonly [IMovement, IMovement] = [
+      front.movement,
+      behind.movement,
+    ];
+    const moves = (
+      one: { readonly targets: IMovement["moved"][number]["targets"] },
+    ): readonly string[] =>
       one.targets.map(({ statement, target }) => `${statement}/${target}`);
     const anew: ReadonlySet<string> = new Set(after.moved.flatMap(moves));
     return {
@@ -53,32 +65,55 @@ export function joinFinished(props: {
       raised: [...before.raised, ...cut(after.raised)],
       moved: [...before.moved.filter((one) => !moves(one).some((name) => anew.has(name))), ...after.moved],
       // A mass counts its powers from its begin, so one that begins in the leg is taken as it is.
-      masses: [...before.masses, ...after.masses.filter((one) => second < one.interval.end && one.bodies.some((body) => bodies.has(body)))],
+      masses: [...before.masses, ...after.masses.filter((one) => second < one.interval.end && one.bodies.some((
+        body,
+      ) => bodies.has(body)))],
       pieces: joinEntries(before.pieces, cut(after.pieces)),
     };
   }
 
   /** The entries of the bodies that begin in the leg, from its second on. */
-  function cut(pieces: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] {
-    return pieces.flatMap((one) => shorten(one).map(({ interval }) => cutPieces(one, interval)));
+  function cut(
+    pieces: readonly IAutoMovieResolvedPieces[],
+  ): readonly IAutoMovieResolvedPieces[] {
+    return pieces.flatMap((one) =>
+      shorten(one).map(({ interval }) => cutPieces(one, interval)),
+    );
   }
 
-  function shorten<Entry extends { readonly body: number; readonly interval: IAutoMovieMotionInterval }>(one: Entry): readonly Entry[] {
+  function shorten<Entry extends { readonly body: number; readonly interval: IAutoMovieMotionInterval }>(
+    one: Entry,
+  ): readonly Entry[] {
     const { start, end } = one.interval;
     // A body that exists for one second alone has a time without length.
-    if (!bodies.has(one.body) || (start === end ? end < second : end <= second)) return [];
-    return [second <= start ? one : { ...one, interval: { start: second, end } }];
+    if (!bodies.has(one.body) || (start === end ? end < second : end <= second))
+      return [];
+    return [
+      second <= start ? one : { ...one, interval: { start: second, end } },
+    ];
   }
 }
 
 /** Entries in the order of the bodies and of time. Two that follow each other under one holder become one. */
-function joinEntries(before: readonly IAutoMovieResolvedPieces[], after: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] {
+function joinEntries(
+  before: readonly IAutoMovieResolvedPieces[],
+  after: readonly IAutoMovieResolvedPieces[],
+): readonly IAutoMovieResolvedPieces[] {
   const joined: IAutoMovieResolvedPieces[] = [];
   // A sort keeps the order of what is equal, so the front stays before what follows it.
-  for (const one of [...before, ...after].sort((a, b) => a.body - b.body || a.interval.start - b.interval.start)) {
+  for (
+    const one of
+    [...before, ...after].sort(
+      (a, b) => a.body - b.body || a.interval.start - b.interval.start,
+    )
+  ) {
     const last: IAutoMovieResolvedPieces | undefined = joined.at(-1);
     const follows: boolean =
-      last !== undefined && after.includes(one) && last.body === one.body && last.holder === one.holder && last.interval.end === one.interval.start;
+      last !== undefined &&
+        after.includes(one) &&
+        last.body === one.body &&
+        last.holder === one.holder &&
+        last.interval.end === one.interval.start;
     if (follows) joined[joined.length - 1] = followPieces(last!, one);
     else joined.push(one);
   }
@@ -88,15 +123,28 @@ function joinEntries(before: readonly IAutoMovieResolvedPieces[], after: readonl
 /** Times of a root that follow each other are one, because nothing takes it over between them. */
 function joinLed(led: readonly IMovement.ILed[]): readonly IMovement.ILed[] {
   const joined: IMovement.ILed[] = [];
-  for (const one of [...led].sort((a, b) => a.body - b.body || a.interval.start - b.interval.start)) {
+  for (
+    const one of
+    [...led].sort(
+      (a, b) => a.body - b.body || a.interval.start - b.interval.start,
+    )
+  ) {
     const last: IMovement.ILed | undefined = joined.at(-1);
-    if (last !== undefined && last.body === one.body && last.interval.end === one.interval.start)
-      joined[joined.length - 1] = { ...last, interval: { start: last.interval.start, end: one.interval.end } };
+    if (
+      last !== undefined &&
+      last.body === one.body &&
+      last.interval.end === one.interval.start
+    )
+      joined[joined.length -
+        1] =
+        { ...last, interval: { start: last.interval.start, end: one.interval.end } };
     else joined.push(one);
   }
   return joined;
 }
 
 function distinct<Entry>(entries: readonly Entry[]): readonly Entry[] {
-  return [...new Map(entries.map((one) => [JSON.stringify(one), one])).values()];
+  return [
+    ...new Map(entries.map((one) => [JSON.stringify(one), one])).values(),
+  ];
 }

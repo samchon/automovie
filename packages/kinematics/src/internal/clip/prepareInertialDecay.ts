@@ -1,5 +1,5 @@
-import { clampInertialDuration } from "./clampInertialDuration";
 import type { IInertialDecay } from "./IInertialDecay";
+import { clampInertialDuration } from "./clampInertialDuration";
 
 /**
  * Fit the quintic inertialization decay of an offset and velocity.
@@ -15,7 +15,9 @@ export function prepareInertialDecay(
 ): IInertialDecay {
   if (duration <= 0)
     throw new Error("Inertialization needs a positive duration");
-  const end: number = through ? duration : clampInertialDuration(offset, velocity, duration);
+  const end: number = through
+    ? duration
+    : clampInertialDuration(offset, velocity, duration);
   if (end <= 0) return { end: 0, b: 0, c: 0 };
   const end4: number = end * end * end * end;
   return {

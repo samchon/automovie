@@ -1,6 +1,13 @@
 import { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
 import { createHash, randomUUID } from "node:crypto";
-import { mkdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import {
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
 import * as path from "node:path";
 import { Deserializer, Serializer } from "node:v8";
 
@@ -15,13 +22,17 @@ import type { IStageKeeper } from "./IStageKeeper";
  * the input. An entry starts with the digest of its bytes, so a damaged one counts
  * as missing.
  */
-export function keepStageResults({ folder, programs }: IKeptStages): IStageKeeper {
+export function keepStageResults(
+  { folder, programs }: IKeptStages,
+): IStageKeeper {
   return <I, O>(stage: string, run: (input: I) => O, input: I): O => {
     const program: string | undefined = programs[stage];
     if (program === undefined) return run(input);
     const file: string = path.join(
       folder,
-      digest(AutoMovieGeometrySkinKeys.describe([stage, program, process.versions.v8, input])).toString("hex"),
+      digest(AutoMovieGeometrySkinKeys.describe([stage, program, process.versions.v8, input])).toString(
+        "hex",
+      ),
     );
     const bytes: Buffer | undefined = read(file);
     if (bytes !== undefined) {

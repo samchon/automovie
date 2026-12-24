@@ -1,4 +1,3 @@
-export * from "./household";
 export * from "./AutoMovieArchetypeBag";
 export * from "./AutoMovieArchetypeBowl";
 export * from "./AutoMovieArchetypeBox";
@@ -16,3 +15,4 @@ export * from "./AutoMovieArchetypeSqueezeTube";
 export * from "./AutoMovieArchetypeVase";
 export * from "./AutoMovieArchetypeVessel";
 export * from "./AutoMovieArchetypeZipperPouch";
+export * from "./household";

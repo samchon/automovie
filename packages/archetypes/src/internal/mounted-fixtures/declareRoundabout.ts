@@ -7,8 +7,6 @@ import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { ROUNDABOUT_UNITS } from "./ROUNDABOUT_UNITS";
 
-type Dimension = AutoMovieArchetypeRoundabout.Dimension;
-
 /** The spindle a roundabout's disc turns on. */
 export function declareRoundabout(
   params: AutoMovieArchetypeRoundabout.IParams,
@@ -70,3 +68,5 @@ export function declareRoundabout(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeRoundabout.Dimension;

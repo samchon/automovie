@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 import type { AutoMovieArchetypeMattress } from "../../models/furniture/AutoMovieArchetypeMattress";
 import { touching } from "../contact-surfaces/touching";

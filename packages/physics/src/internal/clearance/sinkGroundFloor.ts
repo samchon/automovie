@@ -9,12 +9,27 @@ import { packSurface } from "./packSurface";
  * Only the lower corners of the walls lie at the end, so no other number of the tree
  * changes, and each box still holds what it held.
  */
-export function sinkGroundFloor({ solid, tree }: IClearanceSurface, height: number): IClearanceSurface {
+export function sinkGroundFloor(
+  { solid, tree }: IClearanceSurface,
+  height: number,
+): IClearanceSurface {
   const sunk: Float64Array = tree.slice();
   const nodes: number = SURFACE_TREE_HEADER + 8 * tree[0]!;
   const floor: number = tree[SURFACE_TREE_HEADER + 1]!;
-  for (let at: number = SURFACE_TREE_HEADER + 1; at < nodes; at += 8) if (tree[at] === floor) sunk[at] = height;
-  for (let at: number = nodes + 1; at < tree.length; at += 3) if (tree[at] === floor) sunk[at] = height;
+  for (let at: number = SURFACE_TREE_HEADER +
+    1; at < nodes; at += 8)
+    if (
+    tree[at] ===
+    floor
+  )
+    sunk[at] = height;
+  for (let at: number = nodes +
+    1; at < tree.length; at += 3)
+    if (
+    tree[at] ===
+    floor
+  )
+    sunk[at] = height;
   encloseSurfaceTree(sunk);
   return packSurface(solid, sunk);
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieGeometryError } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieGeometryError,
+} from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import { findingSegments } from "../family/findingSegments";
@@ -7,7 +10,10 @@ import { findingSegments } from "../family/findingSegments";
 export class FormFailure extends RangeError {
   public readonly errors: readonly IAutoMovieCompilerRegistry.IRelative<"closure" | "range">[];
 
-  public constructor(producer: string, errors: readonly IAutoMovieGeometryError[]) {
+  public constructor(
+    producer: string,
+    errors: readonly IAutoMovieGeometryError[],
+  ) {
     super(errors.map((item) => item.reason).join(" / "));
     this.errors = errors.map((item) => familyFinding(producer,
       item.kind === "measurement" || item.kind === "surface" ? "range" : "closure",

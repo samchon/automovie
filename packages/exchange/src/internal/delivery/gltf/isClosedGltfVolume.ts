@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometryMeshTopologyOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometryMeshTopologyOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieMesh, IAutoMovieMeshPiece } from "@automovie/interface";
 
 /**

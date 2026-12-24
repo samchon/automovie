@@ -11,11 +11,6 @@ import type {
   IAutoMovieJointPose,
 } from "@automovie/interface";
 
-type Mutable<T> = { -readonly [K in keyof T]: T[K] };
-type Side = "left" | "right";
-type Finger = "index" | "middle" | "ring" | "little";
-type FingerPose = NonNullable<IAutoMovieHumanHandPose[Finger]>;
-
 /**
  * Project animated joint coordinates in clinical degrees onto an entry clinical
  * pose using the canonical Human pose channel mapping.
@@ -44,7 +39,8 @@ export function projectClinicalPose(
   }
   function handOf(side: Side): Mutable<IAutoMovieHumanHandPose> {
     const arm = armOf(side);
-    if (!arm.hand || arm.hand === base.arms?.[side]?.hand) arm.hand = { ...base.arms?.[side]?.hand };
+    if (!arm.hand || arm.hand === base.arms?.[side]?.hand)
+      arm.hand = { ...base.arms?.[side]?.hand };
     return arm.hand as Mutable<IAutoMovieHumanHandPose>;
   }
   function fingerOf(side: Side, digit: Finger): Mutable<FingerPose> {
@@ -224,10 +220,15 @@ export function projectClinicalPose(
       }
       continue;
     }
-    const digit: Finger | undefined = suffix.startsWith("Index") ? "index"
-      : suffix.startsWith("Middle") ? "middle"
-      : suffix.startsWith("Ring") ? "ring"
-      : suffix.startsWith("Little") ? "little" : undefined;
+    const digit: Finger | undefined = suffix.startsWith("Index")
+      ? "index"
+      : suffix.startsWith("Middle")
+        ? "middle"
+        : suffix.startsWith("Ring")
+          ? "ring"
+          : suffix.startsWith("Little")
+            ? "little"
+            : undefined;
     if (!digit) continue;
     const part = suffix.slice(digit.length);
     if (part === "Proximal") {
@@ -242,3 +243,8 @@ export function projectClinicalPose(
   }
   return pose;
 }
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+type Side = "left" | "right";
+type Finger = "index" | "middle" | "ring" | "little";
+
+type FingerPose = NonNullable<IAutoMovieHumanHandPose[Finger]>;

@@ -31,7 +31,8 @@ export function stopsOfLocks(
   const groups: ILocked[][] = [];
   for (const one of locked) {
     const { link, unit } = staging.bodies[one.body]!.rig.coordinates[one.coordinate]!;
-    if (link < 0 || Math.abs(one.rate) <= (unit === "deg" ? angle : distance)) continue;
+    if (link < 0 || Math.abs(one.rate) <= (unit === "deg" ? angle : distance))
+      continue;
     const same: ILocked[] | undefined = groups.find(
       ([first]) => first!.statement === one.statement && first!.body === one.body && first!.interval.start === one.interval.start,
     );
@@ -41,21 +42,37 @@ export function stopsOfLocks(
   const stops: IStop[] = [];
   for (const group of groups) {
     const { statement, body, interval: { start: second } } = group[0]!;
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces: settled, bodies: [body], second, side: "left" });
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+      passes,
+      staging,
+      pieces: settled,
+      bodies: [body],
+      second,
+      side: "left",
+    });
     if (!pose.success) return pose;
     const own: IAutoMovieResolvedPose.IBody | undefined = pose.value.bodies[0];
     if (own === undefined) continue;
-    const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree({ rig: staging.bodies[body]!.rig, pose: own, want: { mass: true } });
+    const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree(
+      { rig: staging.bodies[body]!.rig, pose: own, want: { mass: true } },
+    );
     if (!swept.success) return swept;
     const { mass, centre, derivative, turning } = swept.value.mass!;
     const width: number = derivative.length / 3;
     /** What the rates that end have given. Behind the six freedoms of the root stand the coordinates. */
     const lost = (matrix: Float64Array, factor: number): IAutoMovieVector3 => {
-      const [x, y, z] = [0, 1, 2].map((row) => group.reduce((sum, { coordinate, rate }) => sum - factor * matrix[row * width + 6 + coordinate]! * rate, 0));
+      const [x, y, z] = [0, 1, 2].map((row) =>
+        group.reduce(
+          (sum, { coordinate, rate }) => sum - factor * matrix[row * width + 6 + coordinate]! * rate,
+          0,
+        ),
+      );
       return { x: x!, y: y!, z: z! };
     };
     stops.push({
-      statement, body, second,
+      statement,
+      body,
+      second,
       coordinates: Int32Array.from(group, ({ coordinate }) => coordinate),
       at: centre,
       impulse: lost(derivative, mass),

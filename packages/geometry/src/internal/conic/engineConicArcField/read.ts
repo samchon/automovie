@@ -1,9 +1,9 @@
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
-import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /** Read quadratic source partials at an already selected numeric clock. */
 export function read(

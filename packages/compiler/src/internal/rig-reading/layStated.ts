@@ -25,16 +25,33 @@ import { rigFinding } from "./rigFinding";
  * or a loose part replaces the made one of its id whole, and a joint that a stated loose
  * part names leaves the made one. Everything else is added.
  */
-export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["statedRig"], report: IRigFinding[]): IOpenRig {
+export function layStated(
+  made: IOpenRig,
+  stated: IAutoMovieModelProducts["statedRig"],
+  report: IRigFinding[],
+): IOpenRig {
   if (stated === null) return made;
   const { coordinates, sites, ends, materials, couplings, loose, ...others } = stated;
-  const swinging: ReadonlySet<string> = new Set((loose ?? []).flatMap((part) => part.type === "joints" ? part.joints : []));
-  const joints: Map<string, IAutoMovieRigJoint> = new Map((made.joints ?? []).map((joint) => [joint.id, joint]));
-  for (const [index, { coordinate, ...freedom }] of (coordinates ?? []).entries()) {
-    const segments: readonly (string | number)[] = ["entity", "rig", "coordinates", index];
+  const swinging: ReadonlySet<string> = new Set(
+    (loose ?? []).flatMap((part) => part.type === "joints" ? part.joints : []),
+  );
+  const joints: Map<string, IAutoMovieRigJoint> = new Map(
+    (made.joints ?? []).map((joint) => [joint.id, joint]),
+  );
+  for (
+    const [index, { coordinate, ...freedom }] of
+    (coordinates ?? []).entries()
+  ) {
+    const segments: readonly (string | number)[] = [
+      "entity",
+      "rig",
+      "coordinates",
+      index,
+    ];
     const joint: IAutoMovieRigJoint | undefined = joints.get(coordinate.of);
     const names: readonly string[] = joint === undefined ? [] : axesOf(joint);
-    const axis: string | undefined = coordinate.axis ?? (names.length === 1 ? names[0] : undefined);
+    const axis: string | undefined = coordinate.axis ??
+      (names.length === 1 ? names[0] : undefined);
     if (joint === undefined || axis === undefined || !names.includes(axis)) {
       report.push(rigFinding({
         kind: "reference",
@@ -52,15 +69,28 @@ export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["state
     const wide: IAutoMovieRigRange | null = freedomOf(joint, axis).range;
     if (
       freedom.range === undefined || wide === null ||
-      (freedom.range !== null && freedom.range.least >= wide.least && freedom.range.most <= wide.most)
+      (freedom.range !== null &&
+        freedom.range.least >= wide.least &&
+        freedom.range.most <= wide.most)
     )
       joints.set(joint.id, withFreedom(joint, axis, freedom));
     else {
-      const within = (value: number): number => Math.min(Math.max(value, wide.least), wide.most);
-      joints.set(joint.id, withFreedom(joint, axis, {
-        ...freedom,
-        range: freedom.range === null ? wide : { least: within(freedom.range.least), most: within(freedom.range.most) },
-      }));
+      const within = (value: number): number => Math.min(
+        Math.max(value, wide.least),
+        wide.most,
+      );
+      joints.set(
+        joint.id,
+        withFreedom(joint, axis, {
+          ...freedom,
+          range: freedom.range === null
+            ? wide
+            : {
+                least: within(freedom.range.least),
+                most: within(freedom.range.most),
+              },
+        }),
+      );
       report.push(rigFinding({
         kind: "range",
         segments: [...segments, "range"],
@@ -77,7 +107,9 @@ export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["state
     joints: [...joints.values()],
     couplings: [...(made.couplings ?? []), ...(couplings ?? [])],
     sites: replace(made.sites ?? [], sites ?? []),
-    ends: replace(made.ends, (ends ?? []).map((end) => ({ ...made.ends.find((one) => one.id === end.id), ...end }))),
+    ends: replace(made.ends, (ends ?? []).map((end) => ({ ...made.ends.find((
+      one,
+    ) => one.id === end.id), ...end }))),
     materials: replace(made.materials ?? [], materials ?? []),
     ...(made.loose === undefined && loose === undefined
       ? {}
@@ -87,30 +119,43 @@ export function layStated(made: IOpenRig, stated: IAutoMovieModelProducts["state
   /** A made group of joints without those that a stated one names. */
   function rest(part: IAutoMovieRigLoose): readonly IAutoMovieRigLoose[] {
     if (part.type !== "joints") return [part];
-    const joints: readonly string[] = part.joints.filter((joint) => !swinging.has(joint));
+    const joints: readonly string[] = part.joints.filter(
+      (joint) => !swinging.has(joint),
+    );
     return joints.length === 0 ? [] : [{ ...part, joints }];
   }
 }
 
 function axesOf(joint: IAutoMovieRigJoint): readonly string[] {
-  return joint.motion.type === "ball" ? ["x", "y", "twist"] : joint.motion.axes.map((axis) => axis.id);
+  return joint.motion.type === "ball"
+    ? ["x", "y", "twist"]
+    : joint.motion.axes.map((axis) => axis.id);
 }
 
-function freedomOf(joint: IAutoMovieRigJoint, axis: string): IAutoMovieRigFreedom {
+function freedomOf(
+  joint: IAutoMovieRigJoint,
+  axis: string,
+): IAutoMovieRigFreedom {
   return joint.motion.type === "ball"
     ? joint.motion[axis as keyof Pick<IAutoMovieRigJointBall, "x" | "y" | "twist">]
     : joint.motion.axes.find((one) => one.id === axis)!;
 }
 
-function withFreedom(joint: IAutoMovieRigJoint, axis: string, freedom: Partial<IAutoMovieRigFreedom>): IAutoMovieRigJoint {
+function withFreedom(
+  joint: IAutoMovieRigJoint,
+  axis: string,
+  freedom: Partial<IAutoMovieRigFreedom>,
+): IAutoMovieRigJoint {
   return {
     ...joint,
     motion: joint.motion.type === "ball"
       ? { ...joint.motion, [axis]: { ...freedomOf(joint, axis), ...freedom } }
       : {
-        ...joint.motion,
-        axes: joint.motion.axes.map((one): IAutoMovieRigAxis => one.id === axis ? { ...one, ...freedom } : one),
-      },
+          ...joint.motion,
+          axes: joint.motion.axes.map((one): IAutoMovieRigAxis =>
+            one.id === axis ? { ...one, ...freedom } : one,
+          ),
+        },
   };
 }
 
@@ -119,7 +164,9 @@ function replace<Member extends Readonly<Record<"id", string>>>(
   old: readonly Member[],
   fresh: readonly Member[],
 ): readonly Member[] {
-  const members: Map<string, Member> = new Map(old.map((member) => [member.id, member]));
+  const members: Map<string, Member> = new Map(
+    old.map((member) => [member.id, member]),
+  );
   for (const member of fresh) members.set(member.id, member);
   return [...members.values()];
 }

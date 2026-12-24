@@ -16,7 +16,6 @@ import type {
   IAutoMoviePinStanceTargets,
   IAutoMovieResult,
 } from "..";
-
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
 /**
@@ -77,7 +76,9 @@ export interface IAutoMovieCompilerMotionAuthor {
   ): IAutoMovieResult<IAutoMovieMotion, IAutoMovieCompilerFinding, null>;
 
   /** Retain a target-valid clip and its contact diagnostics if pinning fails. */
-  retarget(request: IAutoMovieHumanoidRetargetProps): IAutoMovieHumanoidRetargetResult;
+  retarget(
+    request: IAutoMovieHumanoidRetargetProps,
+  ): IAutoMovieHumanoidRetargetResult;
 
   /** Pin each continuous stance run from parallel resolved frames and ground observations. */
   pinStance(

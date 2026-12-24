@@ -5,12 +5,12 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
-  IAutoMovieMotionFrameTarget as Target,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionFrameTarget as Target,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -22,9 +22,10 @@ import { prepareShuffle } from "../human-step-shuffle/prepareShuffle";
 import { prepareStepLunge } from "../human-step-shuffle/prepareStepLunge";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { ISupportInput } from "./ISupportInput";
 import type { ISupportTrack } from "./ISupportTrack";
+import { crossedSurface } from "./crossedSurface";
 import { prepareBearings } from "./prepareBearings";
 import { prepareBracedSteps } from "./prepareBracedSteps";
 import { prepareFootBounce } from "./prepareFootBounce";
@@ -32,7 +33,6 @@ import { prepareFootwork } from "./prepareFootwork";
 import { prepareLegReach } from "./prepareLegReach";
 import { prepareSeating } from "./prepareSeating";
 import { seatStation } from "./seatStation";
-import { crossedSurface } from "./crossedSurface";
 
 export function prepareSupport(
   action: IHumanAction,
@@ -46,23 +46,34 @@ export function prepareSupport(
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row } = action;
   const { performer: id, interval } = row;
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const end = times.get("end");
   if (end === undefined || !(interval.start <= interval.end && interval.end <= end &&
       end - interval.start <= Number.MAX_VALUE))
     return motionFailure("motion.support", "timing", row.action, "a played prefix", "Invalid action interval.");
   if (!rig.resolve || !rig.skeleton)
     return motionFailure("motion.support", "reference", id, "an articulated rig", "Missing entry skeleton.");
-  const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...joints] });
+  const bones = rig.resolve({
+    skeleton: rig.skeleton.id,
+    root: null,
+    joints: [...joints],
+  });
   const actor = { id, root, bones, frames: [] };
   const rigs = new Map([[id, rig]]);
   const world = Rigid.prepareCompose(root);
   const coupled = part.type === "support" && coupledStance(part.props);
-  const held = part.type === "support" ? part.props.contacts?.find((c) => c.effector.type === "held")?.effector : undefined;
+  const held = part.type === "support"
+    ? part.props.contacts?.find((c) => c.effector.type === "held")?.effector
+    : undefined;
   const braced = held?.type === "held";
   const aid = braced && retained?.declarations.find((p) => p.id === held.prop);
   let shared: { entity: string; name?: string; frame: Frame } | undefined;
-  function surface(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+  function surface(
+    entity: string,
+    name?: string,
+  ): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
     if (shared && shared.entity === entity && shared.name === name)
       return { success: true, value: shared.frame };
     const result = locate(entity, name);
@@ -72,23 +83,43 @@ export function prepareSupport(
     if (rotation.x || rotation.z || !(Math.hypot(forward.x, forward.z) > 0))
       return motionFailure("motion.support", "service", entity, "a horizontal face and an entered heading",
         "The shared surface has no horizontal stance frame.");
-    const frame = { position, rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward)) };
+    const frame = {
+      position,
+      rotation: Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(forward)),
+    };
     shared = { entity, name, frame };
     return { success: true, value: frame };
   }
   // Steps offset from the same fixed support share its frame for this action.
   const platform = part.type === "footwork" ? part.props.on : undefined;
   let placement: Frame | undefined;
-  function locate(entity: string, name?: string): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
-    if (aid && entity === aid.id && !aid.held && !aid.worn && !aid.mounted && !aid.mate && !aid.tracks?.length) {
-      const local = name === undefined ? undefined : retained?.sites.get(entity)?.get(name);
+  function locate(
+    entity: string,
+    name?: string,
+  ): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null> {
+    if (
+      aid &&
+      entity === aid.id &&
+      !aid.held &&
+      !aid.worn &&
+      !aid.mounted &&
+      !aid.mate &&
+      !aid.tracks?.length
+    ) {
+      const local = name === undefined
+        ? undefined
+        : retained?.sites.get(entity)?.get(name);
       if (name === undefined || local)
         return { success: true, value: local ? Rigid.prepareCompose(aid.frame)(local) : aid.frame };
     }
     if (placement && entity === platform && name === undefined)
       return { success: true, value: placement };
     const local = entity === id && name ? rigSite(rig, bones, name) : undefined;
-    const frame = entity === id ? (local ? world(local) : undefined) : station?.(entity, name);
+    const frame = entity === id
+      ? local
+        ? world(local)
+        : undefined
+      : station?.(entity, name);
     if (local && frame && (name === "soleLeft" || name === "soleRight")) {
       // A planted sole names the ground beneath it. Construct that plane
       // before applying the declared turn and offset, so rounding in the
@@ -109,8 +140,15 @@ export function prepareSupport(
           "The referenced sole does not bear on the entry plane.");
     }
     if (entity === platform && name === undefined) placement = frame;
-    return frame ? { success: true, value: frame } : motionFailure("motion.support", "reference",
-      name ?? entity, "a fixed contact frame", "The support has no retained stationary placement.");
+    return frame
+      ? { success: true, value: frame }
+      : motionFailure(
+          "motion.support",
+          "reference",
+          name ?? entity,
+          "a fixed contact frame",
+          "The support has no retained stationary placement.",
+        );
   }
   const obstacle = crossedSurface(part);
   const crossing = obstacle && retained?.participants?.get(obstacle);
@@ -146,26 +184,35 @@ export function prepareSupport(
           support = target;
         } else if (target.kind === "point" && target.normal && target.normal.y > 0 &&
             !target.normal.x && !target.normal.z) {
-          if (target.frame === "stature" && rig.stature === undefined) return undefined;
+          if (target.frame === "stature" && rig.stature === undefined)
+            return undefined;
           const position = target.frame === "stature" ? V.scale(target.at, rig.stature!) : target.at;
           frame = target.frame === "world" ? { position, rotation: Q.identity() }
             : world({ position, rotation: Q.identity() });
         } else return undefined;
       } else {
-        if (target.type === "seat") return seatStation(target.seat, rig, bones, station, retained, interval.start);
+        if (target.type === "seat")
+          return seatStation(target.seat, rig, bones, station, retained, interval.start);
         const result = resolveFrame(actor, target, coupled && target.type === "proportional" ? surface : locate, rigs, retained);
         if (!result.success) return undefined;
         frame = result.value;
         let source: Target = target;
-        while (source.type === "offset" || source.type === "proportional" || source.type === "surfacePatch") {
+        while (
+          source.type === "offset" || source.type === "proportional" || source.type === "surfacePatch"
+        ) {
           if (!("type" in source.of)) return undefined;
           source = source.of;
         }
-        if ((source.type === "root" || source.type === "site") && source.entity && source.entity !== id)
+        if (
+          (source.type === "root" || source.type === "site") && source.entity && source.entity !== id
+        )
           support = { kind: "prop", subject: source.entity, point: source.type === "site" ? source.site : undefined };
       }
       const norm = Math.hypot(frame.rotation.w, frame.rotation.x, frame.rotation.y, frame.rotation.z);
-      if (!(V.length(frame.position) <= Number.MAX_VALUE && norm > 0 && norm <= Number.MAX_VALUE)) return undefined;
+      if (
+        !(V.length(frame.position) <= Number.MAX_VALUE && norm > 0 && norm <= Number.MAX_VALUE)
+      )
+        return undefined;
       const handle = support?.kind === "prop" && support.point !== undefined ?
         (retained?.actorAffordances?.get(support.subject) ?? retained?.participants?.get(support.subject)?.affordances)
           ?.find((site) => site.id === support.point) : undefined;
@@ -174,8 +221,11 @@ export function prepareSupport(
     },
   };
   const floorRise = part.type === "support" && part.props.ends === "standing" &&
-    action.standingEntry && (row.entryBase === "lying" || row.entryBase === "seated" || row.entryBase === "kneeling") &&
-    (part.props.stances || part.props.contacts?.some((c) => c.effector.type === "foot"));
+    action.standingEntry && (row.entryBase === "lying" ||
+      row.entryBase === "seated" ||
+      row.entryBase === "kneeling") &&
+    (part.props.stances ||
+      part.props.contacts?.some((c) => c.effector.type === "foot"));
   const seatedSite = part.type === "support" && part.props.ends === "seated" &&
     part.props.contacts?.length === 3 && !part.props.flights?.length && !part.props.selfContacts?.length &&
     part.props.contacts.some(({ effector, target }) =>
@@ -189,7 +239,8 @@ export function prepareSupport(
     : seatedSite
     ? (() => {
         const seated = prepareSeating(input, part);
-        if (seated.success || !seated.errors.every((e) => e.kind === "service")) return seated;
+        if (seated.success || !seated.errors.every((e) => e.kind === "service"))
+          return seated;
         return coupled ? prepareStanceTrack(input, part.props, contacts) : prepareBearings(input, part.props);
       })()
     : part.type === "reachLeg" ? prepareLegReach(input, part)

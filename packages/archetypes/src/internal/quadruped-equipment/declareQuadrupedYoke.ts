@@ -1,4 +1,3 @@
-
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { IQuadrupedFragment } from "../quadruped-anatomy/IQuadrupedFragment";
 import { declareBars } from "../vehicle-structures/declareBars";

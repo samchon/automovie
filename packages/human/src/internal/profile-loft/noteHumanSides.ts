@@ -1,4 +1,7 @@
-import type { IAutoMovieConstructionDiagnostic, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 /**
  * Name every measure of the right side that differs from the left one, for which
@@ -13,7 +16,8 @@ export function noteHumanSides(
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const compare = (node: string, left: unknown, right: unknown): void => {
     if (isRecord(left) && isRecord(right)) {
-      for (const key of new Set([...Object.keys(left), ...Object.keys(right)])) compare(`${node}.${key}`, left[key], right[key]);
+      for (const key of new Set([...Object.keys(left), ...Object.keys(right)]))
+        compare(`${node}.${key}`, left[key], right[key]);
     } else if (!isSame(left, right)) notes.push({
       node, contract: "a skin that follows each side",
       detail: `The skin takes the left side for both: ${JSON.stringify(left) ?? "none"} and not ${JSON.stringify(right) ?? "none"}.`,
@@ -21,10 +25,13 @@ export function noteHumanSides(
   };
   const walk = (node: string, value: unknown): void => {
     if (!isRecord(value)) return;
-    if ("left" in value && "right" in value) compare(node, value.left, value.right);
-    else for (const [key, child] of Object.entries(value)) walk(`${node}.${key}`, child);
+    if ("left" in value && "right" in value)
+      compare(node, value.left, value.right);
+    else for (const [key, child] of Object.entries(value))
+      walk(`${node}.${key}`, child);
   };
-  for (const [name, group] of Object.entries({ body, head, extremities })) walk(name, group);
+  for (const [name, group] of Object.entries({ body, head, extremities }))
+    walk(name, group);
   return notes;
 }
 

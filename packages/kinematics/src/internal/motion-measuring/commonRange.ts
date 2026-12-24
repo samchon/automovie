@@ -1,7 +1,5 @@
 import type { AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
 
-type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
-
 /**
  * What two ranges of one value have in common.
  *
@@ -13,3 +11,5 @@ export function commonRange(a: Range, b: Range): Range {
   const most: number = Math.min(a[1], b[1]);
   return least <= most ? [least, most] : [most, least];
 }
+
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;

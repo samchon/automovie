@@ -13,6 +13,11 @@ export function sourcesOfSection(
   { body, holder, by }: Pick<IRootSection, "body" | "holder" | "by">,
 ): readonly number[] {
   if (typeof by !== "object" && by !== "base") return [];
-  const bearer: number = holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
-  return [...(bearer === -1 ? [] : [bearer]), ...(typeof by === "object" ? bodiesOfFrame(by.way.in) : [])];
+  const bearer: number = holder === -1
+    ? -1
+    : (holderLink(staging, body, holder)?.body ?? -1);
+  return [
+    ...(bearer === -1 ? [] : [bearer]),
+    ...(typeof by === "object" ? bodiesOfFrame(by.way.in) : []),
+  ];
 }

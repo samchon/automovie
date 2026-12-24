@@ -1,10 +1,14 @@
 import {
+  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryUnitStepOperations as Ease,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitContact } from "./IGaitContact";
@@ -19,13 +23,6 @@ import { placeLevel } from "./placeLevel";
 import { prepareMassPath } from "./prepareMassPath";
 import { settleRoot } from "./settleRoot";
 import { soleHeading } from "./soleHeading";
-
-/** The share of a turn one swinging foot adds to the root. */
-interface ITurn {
-  leave: number;
-  land: number;
-  degrees: number;
-}
 
 /**
  * Turn a sequence of steps into bearing windows, a root guide and an end.
@@ -51,7 +48,10 @@ export function assembleGait(props: {
 }): IGaitPlan {
   const { entry, body, steps, seconds, events, arrival, on } = props;
   const contacts: IGaitContact[] = [];
-  const feet: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = { left: entry.feet.left, right: entry.feet.right };
+  const feet: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = {
+    left: entry.feet.left,
+    right: entry.feet.right,
+  };
   const starts: Record<AutoMovieHumanSide, number> = { left: 0, right: 0 };
   function bear(side: AutoMovieHumanSide, end: number): void {
     // A foot that lands at the end bears there for the next action.
@@ -63,7 +63,8 @@ export function assembleGait(props: {
   for (const step of steps) {
     bear(step.side, step.leave);
     // The root stands between both soles, so each carries half of its turn.
-    const degrees: number = Math3.shortestDegrees(soleHeading(step.place) - soleHeading(feet[step.side])) / 2;
+    const degrees: number = Math3.shortestDegrees(soleHeading(step.place) - soleHeading(feet[step.side])) /
+      2;
     turns.push({ leave: step.leave, land: step.land, degrees });
     turned += degrees;
     feet[step.side] = step.place;
@@ -71,15 +72,23 @@ export function assembleGait(props: {
   }
   bear("left", seconds);
   bear("right", seconds);
-  contacts.sort((a: IGaitContact, b: IGaitContact): number => a.start - b.start || a.end - b.end);
+  contacts.sort(
+    (a: IGaitContact, b: IGaitContact): number => a.start - b.start || a.end - b.end,
+  );
 
   // An entry that faces off its soles gives that difference up over the steps.
   const spare: number = arrival && steps.length
-    ? Math3.shortestDegrees(arrival.heading - turned) / steps.length : 0;
+    ? Math3.shortestDegrees(arrival.heading - turned) / steps.length
+    : 0;
   const heading: number = turned + spare * steps.length;
-  const end: IGaitRoot = !steps.length ? entry.root : arrival
-    ? { position: placeLevel(V.mean([feet.left.position, feet.right.position]), heading, arrival.root).position, heading }
-    : settleRoot({ reference: entry, feet, heading })!;
+  const end: IGaitRoot = !steps.length
+    ? entry.root
+    : arrival
+      ? {
+          position: placeLevel(V.mean([feet.left.position, feet.right.position]), heading, arrival.root).position,
+          heading,
+        }
+      : settleRoot({ reference: entry, feet, heading })!;
   const still: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   // A stance without a step holds the entered root, whatever its length.
   const path: (second: number) => IMassState = !steps.length
@@ -93,8 +102,24 @@ export function assembleGait(props: {
   function guide(second: number): IGaitRoot {
     let faced: number = entry.root.heading;
     for (const { leave, land, degrees } of turns)
-      faced += (degrees + spare) * Ease.smootherstep(Math3.clamp((second - leave) / (land - leave), 0, 1));
+      faced +=
+        (degrees +
+        spare) * Ease.smootherstep(Math3.clamp((second - leave) / (land - leave), 0, 1));
     return { position: path(second).position, heading: faced };
   }
-  return { seconds, contacts, guide, end, events, ...(on !== undefined && { on }) };
+  return {
+    seconds,
+    contacts,
+    guide,
+    end,
+    events,
+    ...(on !== undefined && { on }),
+  };
+}
+
+/** The share of a turn one swinging foot adds to the root. */
+interface ITurn {
+  leave: number;
+  land: number;
+  degrees: number;
 }

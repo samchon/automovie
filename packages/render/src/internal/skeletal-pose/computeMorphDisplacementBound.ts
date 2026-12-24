@@ -9,8 +9,6 @@ import { isNonzeroInfluence } from "./isNonzeroInfluence";
 import { readPackedSkinAttribute } from "./readPackedSkinAttribute";
 import { readSkinAttributeVersion } from "./readSkinAttributeVersion";
 
-type IMorphRadiusCache = Pick<ISkinPose, "sparseMorphRadii" | "stockMorphRadii">;
-
 /**
  * Compute an exact conservative upper bound `sum_t |w_t| * max_v ||delta_{t,v}||`
  * on the local morph displacement of any vertex in `geometry` (metres), in
@@ -72,6 +70,8 @@ export function computeMorphDisplacementBound(
   }
   return margin;
 }
+
+type IMorphRadiusCache = Pick<ISkinPose, "sparseMorphRadii" | "stockMorphRadii">;
 
 function readSparseMorphRadii(
   layout: ISparseMorphLayout,

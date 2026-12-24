@@ -21,15 +21,27 @@ export function wayCurves(
   interval: IAutoMovieMotionInterval,
 ): readonly (IAutoMovieStagedCurve | null)[] | string {
   const curves: Set<IAutoMovieStagedCurve | null> = new Set();
-  for (const leaf of frames.flatMap((frame) => frameLeaves(staging, relations, frame))) {
+  for (
+    const leaf of
+    frames.flatMap((frame) => frameLeaves(staging, relations, frame))
+  ) {
     const way: IFrameWay | string = frameWay(staging, pieces, leaf, interval);
     if (typeof way === "string") return way;
     for (const { body, link } of way.nodes) {
-      const own: IAutoMovieResolvedPieces | undefined = piecesDuring(pieces, body, interval);
+      const own: IAutoMovieResolvedPieces | undefined = piecesDuring(
+        pieces,
+        body,
+        interval,
+      );
       if (own === undefined) continue;
       if (link === 0) curves.add(own.place).add(own.attitude);
       const { first, count } = staging.bodies[body]!.rig.links[link]!;
-      for (let coordinate: number = first; coordinate < first + count; ++coordinate) curves.add(own.coordinates[coordinate]!);
+      for (
+        let coordinate: number = first;
+        coordinate < first + count;
+        ++coordinate
+      )
+        curves.add(own.coordinates[coordinate]!);
     }
   }
   return [...curves];

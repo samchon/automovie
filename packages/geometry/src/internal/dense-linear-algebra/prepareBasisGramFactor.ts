@@ -48,8 +48,7 @@ export function prepareBasisGramFactor(
     for (let r: number = k + 1; r < rows; ++r) work[r * cols + k] = 0;
     for (let j: number = k + 1; j < cols; ++j) {
       let dot: number = 0;
-      for (let r: number = k; r < rows; ++r)
-        dot += v[r]! * work[r * cols + j]!;
+      for (let r: number = k; r < rows; ++r) dot += v[r]! * work[r * cols + j]!;
       const factor: number = beta * dot;
       for (let r: number = k; r < rows; ++r)
         work[r * cols + j] = work[r * cols + j]! - factor * v[r]!;

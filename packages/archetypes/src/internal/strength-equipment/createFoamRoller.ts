@@ -12,10 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { FOAM_ROLLER_UNITS } from "./FOAM_ROLLER_UNITS";
 
-type Affordance = AutoMovieArchetypeFoamRoller.Affordance;
-type Dimension = AutoMovieArchetypeFoamRoller.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** A roller lying along `X` on the floor, solid or with a bore through it. */
 export function createFoamRoller(
   params: AutoMovieArchetypeFoamRoller.IParams,
@@ -25,7 +21,10 @@ export function createFoamRoller(
   const diameter = quantity<Dimension>("diameter");
   const radius = scaled(0.5, diameter);
   const bored = params.bore !== undefined;
-  const wall = { inner: scaled(0.5, quantity<Dimension>("bore")), outer: radius } as const;
+  const wall = {
+    inner: scaled(0.5, quantity<Dimension>("bore")),
+    outer: radius,
+  } as const;
   const look = {
     id: "roller",
     color: params.color ?? "#26282b",
@@ -37,13 +36,17 @@ export function createFoamRoller(
         ...look,
         shape: {
           type: "tube",
-          stations: [{ ...wall, y: scaled(-0.5, length) }, { ...wall, y: scaled(0.5, length) }],
+          stations: [
+            { ...wall, y: scaled(-0.5, length) },
+            { ...wall, y: scaled(0.5, length) },
+          ],
         },
       }
     : {
         ...look,
         shape: {
-          type: "strut", radius,
+          type: "strut",
+          radius,
           from: { part: null, offset: { x: scaled(-0.5, length), y: radius } },
           to: { part: null, offset: { x: scaled(0.5, length), y: radius } },
         },
@@ -101,3 +104,7 @@ export function createFoamRoller(
     physics: { mass: quantity<Dimension>("mass"), material: "foam" },
   };
 }
+type Affordance = AutoMovieArchetypeFoamRoller.Affordance;
+type Dimension = AutoMovieArchetypeFoamRoller.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

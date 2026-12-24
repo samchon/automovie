@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { RADIO_BUILD } from "../../../internal/handheld-electronics/RADIO_BUILD";
 import { createRadioArchetype } from "../../../internal/handheld-electronics/createRadioArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
@@ -76,8 +80,7 @@ export namespace AutoMovieArchetypeRadio {
 
   /** A radio of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 

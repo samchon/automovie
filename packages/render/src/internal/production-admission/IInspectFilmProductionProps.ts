@@ -7,8 +7,8 @@ import type { Object3D } from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
-import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { ICustodyWindows } from "./ICustodyWindows";
+import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { projectMotionDiagnostics } from "./projectMotionDiagnostics";
 
 /**
@@ -57,7 +57,9 @@ export interface IInspectFilmProductionProps {
   bodyDiagnostics?: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** Where the bodies of the staged play that is shown touch by a statement. */
-  bodyAllowances?: (root: Object3D) => readonly IAutoMovieSceneCollision.IAllowance[];
+  bodyAllowances?: (
+    root: Object3D,
+  ) => readonly IAutoMovieSceneCollision.IAllowance[];
 
   /**
    * Milliseconds that the checks of a viewer sample may take, a quarter of a

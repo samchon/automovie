@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedCoordinateUse, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { AdditionStatement } from "./AdditionStatement";
 import type { IAdditionUse } from "./IAdditionUse";

@@ -1,23 +1,12 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieMotionHumanPhases as Phases,
   IAutoMovieMotionHumanPhasesScaled,
   IAutoMovieMotionHumanSideRule,
   IAutoMovieMotionPerformance as Performance,
+  IAutoMovieMotionHumanPhases as Phases,
 } from "@automovie/interface";
 
 import type { IPhaseRequest } from "./IPhaseRequest";
-
-type Length = Context.IData<Phases.Length>;
-
-interface IVisitors {
-  need?(by: IAutoMovieMotionHumanPhasesScaled["by"]): void;
-  reference?(key: Performance.IActionKey): void;
-  side?(rule: Context.IData<IAutoMovieMotionHumanSideRule>): void;
-  operation?(length: Extract<Length, { type: "operation" }>): void;
-  entered?(length: Extract<Length, { type: "entered" }>): Length | undefined;
-  choose?(length: Extract<Length, { type: "sided" | "oneFooted" }>): Length | undefined;
-}
 
 /** Visit the inputs of phases without a bound replacement. */
 export function visitPhaseSizes(
@@ -47,22 +36,47 @@ export function visitPhaseSizes(
       case "parameter":
       case "range":
       case "scattered":
-      case "transport": return;
-      case "operation": operation?.(length); break;
-      case "scaled": if (length.duration > 0) need?.(length.by); break;
-      case "longest": length.of.forEach(visit); break;
-      case "part": visit(length.of); visit(length.share); break;
-      case "split": visit(length.of); visit(length.lead); break;
+      case "transport":
+        return;
+      case "operation":
+        operation?.(length);
+        break;
+      case "scaled":
+        if (length.duration > 0) need?.(length.by);
+        break;
+      case "longest":
+        length.of.forEach(visit);
+        break;
+      case "part":
+        visit(length.of);
+        visit(length.share);
+        break;
+      case "split":
+        visit(length.of);
+        visit(length.lead);
+        break;
       case "sided":
         side?.(length.by);
         if (length.by.type === "incoming") reference?.(length.by.against);
         visit(length.left);
         visit(length.right);
         break;
-      case "oneFooted": visit(length.match); visit(length.otherwise); break;
-      case "reaction": reference?.(length.against); visit(length.movement); break;
-      case "film": visit(length.before); break;
-      case "until": reference?.(length.against); visit(length.before); visit(length.after); break;
+      case "oneFooted":
+        visit(length.match);
+        visit(length.otherwise);
+        break;
+      case "reaction":
+        reference?.(length.against);
+        visit(length.movement);
+        break;
+      case "film":
+        visit(length.before);
+        break;
+      case "until":
+        reference?.(length.against);
+        visit(length.before);
+        visit(length.after);
+        break;
       case "entered": {
         visit(length.otherwise);
         if (entered) {
@@ -72,7 +86,8 @@ export function visitPhaseSizes(
         const { interval } = length;
         if (typeof interval === "object" && "limb" in interval) {
           side?.(interval.side);
-          if (interval.side.type === "incoming") reference?.(interval.side.against);
+          if (interval.side.type === "incoming")
+            reference?.(interval.side.against);
           visit(interval.same);
           visit(interval.alternating);
         } else visit(interval);
@@ -80,5 +95,23 @@ export function visitPhaseSizes(
     }
   }
   for (const { name, length } of sequence.phases)
-    if (!lengths || !Object.hasOwn(lengths, name) || lengths[name] === undefined) visit(length);
+    if (
+      !lengths ||
+      !Object.hasOwn(lengths, name) ||
+      lengths[name] === undefined
+    )
+      visit(length);
+}
+
+type Length = Context.IData<Phases.Length>;
+
+interface IVisitors {
+  need?(by: IAutoMovieMotionHumanPhasesScaled["by"]): void;
+  reference?(key: Performance.IActionKey): void;
+  side?(rule: Context.IData<IAutoMovieMotionHumanSideRule>): void;
+  operation?(length: Extract<Length, { type: "operation" }>): void;
+  entered?(length: Extract<Length, { type: "entered" }>): Length | undefined;
+  choose?(
+    length: Extract<Length, { type: "sided" | "oneFooted" }>,
+  ): Length | undefined;
 }

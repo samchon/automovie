@@ -5,7 +5,13 @@ import { curveVariation } from "./curveVariation";
 import { multiplyVariation } from "./multiplyVariation";
 
 /** How many ways lead to order `k` with `j` of them in the first factor, for `j` below `k`. */
-const WAYS: readonly (readonly number[])[] = [[], [1], [1, 2], [1, 3, 3], [1, 4, 6, 4]];
+const WAYS: readonly (readonly number[])[] = [
+  [],
+  [1],
+  [1, 2],
+  [1, 3, 3],
+  [1, 4, 6, 4],
+];
 
 /**
  * Bound the rates of an attitude whose four numbers follow one cubic each.
@@ -18,16 +24,28 @@ const WAYS: readonly (readonly number[])[] = [[], [1], [1, 2], [1, 3, 3], [1, 4,
 export function attitudeVariation(stretch: ICurveStretch): Float64Array {
   const { coefficients, seconds } = stretch;
   const middle: number[] = [0, 4, 8, 12].map((offset: number): number =>
-    AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, offset, seconds / 2),
+    AutoMovieGeometryCubicPieceOperations.cubicValue(
+      coefficients,
+      offset,
+      seconds / 2,
+    ),
   );
   const length: number = Math.hypot(...middle);
-  if (length === 0) return Float64Array.of(1, Infinity, Infinity, Infinity, Infinity);
+  if (length === 0)
+    return Float64Array.of(1, Infinity, Infinity, Infinity, Infinity);
   const along: Float64Array = new Float64Array(4);
   middle.forEach((value: number, c: number): void => {
-    for (let j: number = 0; j < 4; ++j) along[j]! += (value / length) * coefficients[4 * c + j]!;
+    for (let j: number = 0; j < 4; ++j)
+      along[j]! += (value / length) * coefficients[4 * c + j]!;
   });
-  const { least } = AutoMovieGeometryCubicPieceOperations.cubicRange(along, 0, 0, seconds);
-  if (least <= 0) return Float64Array.of(1, Infinity, Infinity, Infinity, Infinity);
+  const { least } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+    along,
+    0,
+    0,
+    seconds,
+  );
+  if (least <= 0)
+    return Float64Array.of(1, Infinity, Infinity, Infinity, Infinity);
 
   const numbers: Float64Array = curveVariation(stretch);
   // The rates of the length of the four numbers, and those of the unit numbers.
@@ -37,12 +55,20 @@ export function attitudeVariation(stretch: ICurveStretch): Float64Array {
     let inner: number = 0;
     let carried: number = 0;
     for (let j: number = 1; j < k; ++j) {
-      inner += WAYS[k]![j]! * (numbers[j]! * numbers[k - j]! + lengths[j]! * lengths[k - j]!);
+      inner +=
+        WAYS[k]![j]! * (numbers[j]! * numbers[k -
+        j]! +
+        lengths[j]! * lengths[k -
+        j]!);
       carried += WAYS[k]![j]! * lengths[j]! * unit[k - j]!;
     }
     lengths.push(numbers[k]! + inner / (2 * least));
     // The first rate is square to the unit numbers, so a change of the length adds nothing to it.
-    unit.push(k === 1 ? numbers[1]! / least : (numbers[k]! + carried + lengths[k]!) / least);
+    unit.push(
+      k === 1
+        ? numbers[1]! / least
+        : (numbers[k]! + carried + lengths[k]!) / least,
+    );
   }
   const row: Float64Array = Float64Array.from(unit);
   return multiplyVariation(row, row);

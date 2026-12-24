@@ -20,33 +20,49 @@ export function fitPanels(
 ): Map<string, ICutChart> {
   const pieces: Map<string, IAutoMovieGarmentDeclaration.IPiece> = new Map();
   for (const piece of garment.pieces) {
-    if (pieces.has(piece.id)) throw new RangeError(`Repeated piece ${piece.id}`);
+    if (pieces.has(piece.id))
+      throw new RangeError(`Repeated piece ${piece.id}`);
     pieces.set(piece.id, piece);
   }
   if (!pieces.size) throw new RangeError("A pattern needs at least one piece");
   const pending: Set<string> = new Set();
   for (const unknown of garment.unknowns ?? []) {
-    if (!unknown.id || values.has(unknown.id)) throw new RangeError(`Invalid unknown ${unknown.id}`);
+    if (!unknown.id || values.has(unknown.id))
+      throw new RangeError(`Invalid unknown ${unknown.id}`);
     values.set(unknown.id, cutAmount(values, unknown.from ?? 0));
     pending.add(unknown.id);
   }
   const cache: Map<string, ICutChart> = new Map();
-  const steps: IAutoMovieGarmentDeclaration.IFitting[] = (garment.solve ?? []).filter(({ when }) => cutPresent(values, when));
-  const fitted: Set<string> = new Set(steps.flatMap(({ unknowns }) => unknowns));
+  const steps: IAutoMovieGarmentDeclaration.IFitting[] = (garment.solve ?? []).filter(
+    ({ when }) => cutPresent(values, when),
+  );
+  const fitted: Set<string> = new Set(
+    steps.flatMap(({ unknowns }) => unknowns),
+  );
   for (const { unknowns } of garment.solve ?? [])
     for (const name of unknowns) if (!fitted.has(name)) pending.delete(name);
   for (const step of steps) {
     const names: readonly string[] = step.unknowns;
-    if (!names.length || !step.lengths.length || (step.first ? names.length !== 1 : names.length !== step.lengths.length))
+    if (
+      !names.length ||
+      !step.lengths.length ||
+      (step.first ? names.length !== 1 : names.length !== step.lengths.length)
+    )
       throw new RangeError("A fitting needs as many equations as unknowns, or one first-fit variable");
     for (const name of names)
-      if (!pending.delete(name)) throw new RangeError(`Unknown ${name} must be solved exactly once`);
-    while (!(step.first ? residuals(step)[0] === 0 || step.lengths.some(holds) : step.lengths.every(holds))) {
+      if (!pending.delete(name))
+        throw new RangeError(`Unknown ${name} must be solved exactly once`);
+    while (
+      !(step.first
+        ? residuals(step)[0] === 0 || step.lengths.some(holds)
+        : step.lengths.every(holds))
+    ) {
       const errors: number[] = residuals(step);
       const rows: number[][] = errors.map((): number[] => []);
       for (const name of names) {
         const initial: number = values.get(name)!;
-        const h: number = Math.sqrt(Number.EPSILON) * Math.max(1, Math.abs(initial));
+        const h: number = Math.sqrt(Number.EPSILON) *
+          Math.max(1, Math.abs(initial));
         values.set(name, initial + h);
         cache.clear();
         const shifted: number[] = residuals(step);
@@ -55,14 +71,19 @@ export function fitPanels(
           row.push((shifted[i]! - errors[i]!) / ((initial + h) - initial));
       }
       const delta: number[] | null = solveDenseSystem(rows, errors);
-      if (!delta) throw new RangeError(`Singular length constraints for ${names.join(", ")}`);
+      if (!delta)
+        throw new RangeError(`Singular length constraints for ${names.join(", ")}`);
       const starts: number[] = names.map((name) => values.get(name)!);
       const size: number = largest(errors);
-      for (let share: number = 1; ; share /= 2) {
-        for (const [i, name] of names.entries()) values.set(name, starts[i]! - share * delta[i]!);
+      for (let share: number = 1;; share /= 2) {
+        for (const [i, name] of names.entries())
+          values.set(name, starts[i]! - share * delta[i]!);
         cache.clear();
-        const moved: boolean = names.some((name, i) => values.get(name) !== starts[i]);
-        if (!moved) throw new RangeError(`Cannot fit ${names.join(", ")}: residuals ${errors.join(", ")} m`);
+        const moved: boolean = names.some(
+          (name, i) => values.get(name) !== starts[i],
+        );
+        if (!moved)
+          throw new RangeError(`Cannot fit ${names.join(", ")}: residuals ${errors.join(", ")} m`);
         if (reaches((1 - share / 2) * size)) break;
       }
     }
@@ -95,7 +116,9 @@ export function fitPanels(
   function chart(name: string): ICutChart {
     const previous: ICutChart | undefined = cache.get(name);
     if (previous) return previous;
-    const piece: IAutoMovieGarmentDeclaration.IPiece | undefined = pieces.get(name);
+    const piece: IAutoMovieGarmentDeclaration.IPiece | undefined = pieces.get(
+      name,
+    );
     if (!piece) throw new RangeError(`Unknown piece ${name}`);
     const current: ICutChart = draftPanel(piece, values);
     cache.set(name, current);
@@ -107,7 +130,8 @@ export function fitPanels(
     for (const ref of runs) {
       if (!cutPresent(values, ref.when)) continue;
       const value: number | undefined = chart(ref.piece).lengths.get(ref.run);
-      if (value === undefined) throw new RangeError(`Unknown fitting run ${ref.piece}.${ref.run}`);
+      if (value === undefined)
+        throw new RangeError(`Unknown fitting run ${ref.piece}.${ref.run}`);
       length += value;
     }
     return length;

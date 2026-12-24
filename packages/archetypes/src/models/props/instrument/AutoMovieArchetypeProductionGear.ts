@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
 import { PRODUCTION_BUILD } from "../../../internal/production-gear/PRODUCTION_BUILD";
 import { PRODUCTION_UNITS } from "../../../internal/production-gear/PRODUCTION_UNITS";
+import { createProductionGearArchetype } from "../../../internal/production-gear/createProductionGearArchetype";
 
 /** Declares the equipment of a film crew: slate, boom pole and camera rig. */
 export namespace AutoMovieArchetypeProductionGear {

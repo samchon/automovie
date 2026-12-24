@@ -41,7 +41,9 @@ export namespace AutoMovieMotionHumanFidget {
       moments: habits.map((habit) => ({
         ...habit,
         after: drawnWait(habit.name, habit.after),
-        hold: typeof habit.hold === "number" ? habit.hold : drawnWait(`${habit.name}.hold`, habit.hold),
+        hold: typeof habit.hold === "number"
+          ? habit.hold
+          : drawnWait(`${habit.name}.hold`, habit.hold),
       })),
     });
   }

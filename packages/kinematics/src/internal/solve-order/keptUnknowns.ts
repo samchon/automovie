@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IReadSource } from "../staging-reading/IReadSource";
 import { addFrameEnds } from "../staging-reading/addFrameEnds";
@@ -21,9 +24,20 @@ export function keptUnknowns(
   statement: number,
   { moment, of }: IAutoMovieResolvedReads.IValue,
 ): ReadonlySet<number> {
-  if (of.type === "direction") return new Set<number>(reads.statements[statement]!.unknowns.flatMap((one) => unknownNumbers(roots, one)));
+  if (of.type === "direction")
+    return new Set<number>(reads.statements[statement]!.unknowns.flatMap((
+    one,
+  ) => unknownNumbers(roots, one)));
   const source: IReadSource = { ends: [], unknowns: [], world: true };
   const named = { loose: new Set<number>(), masses: new Set<number>() };
-  for (const frame of heldFrames(staging.statements[statement]!.frames[of.frame]!, moment)) addFrameEnds(staging, named, source, frame);
-  return findWays(staging, roots, [], { compared: [source], moved: null, lets: "none" }).reads;
+  for (
+    const frame of
+    heldFrames(staging.statements[statement]!.frames[of.frame]!, moment)
+  )
+    addFrameEnds(staging, named, source, frame);
+  return findWays(staging, roots, [], {
+    compared: [source],
+    moved: null,
+    lets: "none",
+  }).reads;
 }

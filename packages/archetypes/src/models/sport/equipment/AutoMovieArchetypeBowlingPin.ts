@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createBowlingPin } from "../../../internal/ball-equipment/createBowlingPin";
 
 /** Public ten-pin bowling-pin producer. */

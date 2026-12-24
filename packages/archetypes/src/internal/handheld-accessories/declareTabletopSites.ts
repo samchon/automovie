@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { TabletopStackContact } from "./TabletopStackContact";
 

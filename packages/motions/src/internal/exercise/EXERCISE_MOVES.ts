@@ -8,8 +8,10 @@ const LUNGED = { pitch: 10, joints: bothKnees(90) } as const;
 
 /** Bent arms that swing against the working leg, the other arm ahead. */
 const RUNNING_ARMS = {
-  leftUpperArm: { flexion: 45, abduction: 10 }, leftLowerArm: { flexion: 85 },
-  rightUpperArm: { flexion: -25, abduction: 10 }, rightLowerArm: { flexion: 85 },
+  leftUpperArm: { flexion: 45, abduction: 10 },
+  leftLowerArm: { flexion: 85 },
+  rightUpperArm: { flexion: -25, abduction: 10 },
+  rightLowerArm: { flexion: 85 },
 } as const;
 
 /** The stepping and jumping exercises, stated for the right side. */

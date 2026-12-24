@@ -7,9 +7,9 @@ import type {
   IAutoMovieTessellation,
 } from "@automovie/interface";
 
+import { canonicalize } from "../canonical-json/canonicalize";
 import type { IGroundDrawing } from "../graded-ground/IGroundDrawing";
 import { prepareGroundTriangles } from "../graded-ground/prepareGroundTriangles";
-import { canonicalize } from "../canonical-json/canonicalize";
 import { tessellateSurface } from "./tessellateSurface";
 
 /**
@@ -28,25 +28,32 @@ export function tessellateSpace(
 ): IAutoMovieResult<IAutoMovieTessellation, IAutoMovieGeometryError, IAutoMovieTessellation | null>[] {
   const drawings: Map<string, IGroundDrawing> = new Map();
   return space.surfaces.map(
-    (surface: IAutoMovieSurface, at: number): ReturnType<typeof tessellateSurface> => {
+    (
+      surface: IAutoMovieSurface,
+      at: number,
+    ): ReturnType<typeof tessellateSurface> => {
       const drawn: ReturnType<typeof tessellateSurface> = draw(surface);
       return drawn.success ? drawn : {
         ...drawn,
-        errors: drawn.errors.map((error: IAutoMovieGeometryError): IAutoMovieGeometryError =>
+        errors: drawn.errors.map((
+          error: IAutoMovieGeometryError,
+        ): IAutoMovieGeometryError =>
           ({ ...error, path: `$input.surfaces[${at}]${error.path.slice("$input".length)}` })),
       };
     },
   );
 
-  function draw(surface: IAutoMovieSurface): ReturnType<typeof tessellateSurface> {
-      if (surface.height.kind !== "graded") return tessellateSurface(surface);
-      const rule: IAutoMovieHeightRule.IGraded = surface.height;
-      const key: string = canonicalize(rule);
-      let drawing: IGroundDrawing | undefined = drawings.get(key);
-      if (drawing === undefined) {
-        drawing = prepareGroundTriangles(rule);
-        drawings.set(key, drawing);
-      }
-      return tessellateSurface(surface, drawing);
+  function draw(
+    surface: IAutoMovieSurface,
+  ): ReturnType<typeof tessellateSurface> {
+    if (surface.height.kind !== "graded") return tessellateSurface(surface);
+    const rule: IAutoMovieHeightRule.IGraded = surface.height;
+    const key: string = canonicalize(rule);
+    let drawing: IGroundDrawing | undefined = drawings.get(key);
+    if (drawing === undefined) {
+      drawing = prepareGroundTriangles(rule);
+      drawings.set(key, drawing);
+    }
+    return tessellateSurface(surface, drawing);
   }
 }

@@ -1,7 +1,4 @@
-import { castShapesNonlinear as internalCastShapesNonlinear } from "../internal/continuous-contact/castShapesNonlinear";
 import type { CollisionFreeCandidateOutcome } from "../internal/continuous-contact/CollisionFreeCandidateOutcome";
-import { collisionFreeStepSize as internalCollisionFreeStepSize } from "../internal/continuous-contact/collisionFreeStepSize";
-import { conservativeNonlinearCcd as internalConservativeNonlinearCcd } from "../internal/continuous-contact/conservativeNonlinearCcd";
 import type { ICastShapesNonlinearProps } from "../internal/continuous-contact/ICastShapesNonlinearProps";
 import type { ICastShapesNonlinearResult } from "../internal/continuous-contact/ICastShapesNonlinearResult";
 import type { ICollisionFreeStepSizeResult } from "../internal/continuous-contact/ICollisionFreeStepSizeResult";
@@ -10,6 +7,9 @@ import type { IConservativeNonlinearCcdResult } from "../internal/continuous-con
 import type { INonlinearRigidMotion } from "../internal/continuous-contact/INonlinearRigidMotion";
 import type { ITightInclusionTolerances } from "../internal/continuous-contact/ITightInclusionTolerances";
 import type { NonlinearShapeCastMode } from "../internal/continuous-contact/NonlinearShapeCastMode";
+import { castShapesNonlinear as internalCastShapesNonlinear } from "../internal/continuous-contact/castShapesNonlinear";
+import { collisionFreeStepSize as internalCollisionFreeStepSize } from "../internal/continuous-contact/collisionFreeStepSize";
+import { conservativeNonlinearCcd as internalConservativeNonlinearCcd } from "../internal/continuous-contact/conservativeNonlinearCcd";
 import { tightInclusionTolerances as internalTightInclusionTolerances } from "../internal/continuous-contact/tightInclusionTolerances";
 
 /**

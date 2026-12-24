@@ -8,9 +8,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-
 /**
  * A slotted turner lying along `+Z`: handle, neck and a flat blade. The neck is
  * fast on the blade's upper side, so the blade alone touches the table.
@@ -183,3 +180,6 @@ export function createSpatula(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;

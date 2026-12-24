@@ -1,11 +1,17 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieCompilerMotion as Motion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieCompilerMotion as Motion,
+} from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
 import { comparisonFrames } from "./comparisonFrames";
 import { visitSamples } from "./visitSamples";
 
-export const peakSpeed: Motion["audit"]["peakSpeed"] = (reader, { frames, at }) => {
+export const peakSpeed: Motion["audit"]["peakSpeed"] = (
+  reader,
+  { frames, at },
+) => {
   const name = "motion.peakSpeed";
   if (!frames.length) return motionFailure(name, "parameter", null, "at least one frame",
     "The speed observation has no frames.");
@@ -32,6 +38,13 @@ export const peakSpeed: Motion["audit"]["peakSpeed"] = (reader, { frames, at }) 
     return true;
   });
   if (!result.success) return result;
-  return peak ? { success: true, value: peak } : motionFailure(name, "range", null,
-    "two consecutive samples", "The interval contains fewer than two samples.");
+  return peak
+    ? { success: true, value: peak }
+    : motionFailure(
+        name,
+        "range",
+        null,
+        "two consecutive samples",
+        "The interval contains fewer than two samples.",
+      );
 };

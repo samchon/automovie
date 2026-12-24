@@ -30,7 +30,9 @@ export function prepareSkinKeyMiss(
     const q: number = share * to.unit;
     const r: number = solved.unit;
     const [a, b, c]: readonly [Int16Array, Int16Array, Int16Array] = [
-      from.corrected, to.corrected, solved.corrected,
+      from.corrected,
+      to.corrected,
+      solved.corrected,
     ];
     if (a.length !== 0)
       for (let i: number = 0; i < reach.length; ++i) {
@@ -40,7 +42,11 @@ export function prepareSkinKeyMiss(
         off[at + 1] = p * a[e + 1]! + q * b[e + 1]! - r * c[e + 1]!;
         off[at + 2] = p * a[e + 2]! + q * b[e + 2]! - r * c[e + 2]!;
       }
-    const pressed = [[from, 1 - share], [to, share], [solved, -1]] as const;
+    const pressed = [
+      [from, 1 - share],
+      [to, share],
+      [solved, -1],
+    ] as const;
     for (const [{ vertices, shifts }, weight] of pressed)
       for (let i: number = 0; i < vertices.length; ++i)
         for (let k: number = 0; k < 3; ++k) {

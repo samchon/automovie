@@ -14,9 +14,6 @@ import type { AutoMovieMotionFixture } from "./AutoMovieMotionFixture";
  * must be true of them.
  */
 export namespace AutoMovieMotionCondition {
-  /** The instants a condition is judged between. */
-  type IBetween = Pick<IAutoMovieMotionConditionStanding, "from" | "to">;
-
   /**
    * Face a target throughout an interval, as a mounted archer must while
    * loosing. A broken condition names the windows in which the body does face
@@ -81,4 +78,7 @@ export namespace AutoMovieMotionCondition {
       ...between,
     };
   }
+
+  /** The instants a condition is judged between. */
+  type IBetween = Pick<IAutoMovieMotionConditionStanding, "from" | "to">;
 }

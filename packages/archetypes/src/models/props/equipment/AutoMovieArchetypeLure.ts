@@ -61,7 +61,8 @@ export namespace AutoMovieArchetypeLure {
    * wire left out are authored shares of the body.
    */
   export interface IParams
-    extends Record<"length" | "mass" | "thickness", number>,
+    extends
+      Record<"length" | "mass" | "thickness", number>,
       Partial<Record<"hook" | "lip" | "wire", number>> {
     location: IAutoMovieCompilerLocation;
     /** A unique scene identifier, defaulting to the family name. */

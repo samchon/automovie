@@ -13,10 +13,6 @@ import { CLAY_WORKPIECE_OPTIONS } from "./CLAY_WORKPIECE_OPTIONS";
 import { CLAY_WORKPIECE_PROFILES } from "./CLAY_WORKPIECE_PROFILES";
 import { CLAY_WORKPIECE_UNITS } from "./CLAY_WORKPIECE_UNITS";
 
-type Affordance = AutoMovieArchetypeClayWorkpiece.Affordance;
-type Dimension = AutoMovieArchetypeClayWorkpiece.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * One lump of clay at one stage of throwing.
  *
@@ -217,3 +213,7 @@ export function createClayWorkpieceArchetype(
     },
   };
 }
+type Affordance = AutoMovieArchetypeClayWorkpiece.Affordance;
+type Dimension = AutoMovieArchetypeClayWorkpiece.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

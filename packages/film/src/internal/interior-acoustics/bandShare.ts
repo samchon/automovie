@@ -1,6 +1,3 @@
-/** Level in decibels where a band has no share left. */
-const FLOOR: number = -80;
-
 /**
  * Prepare the share of one band in a sound, in decibels at any frequency.
  *
@@ -12,14 +9,24 @@ const FLOOR: number = -80;
  * @param centres Centre frequencies in hertz, rising.
  * @param index The band.
  */
-export function bandShare(centres: readonly number[], index: number): (hz: number) => number {
+export function bandShare(
+  centres: readonly number[],
+  index: number,
+): (
+  hz: number,
+) => number {
   const places: number[] = centres.map((hz): number => Math.log2(hz));
   const own: number = places[index]!;
   return (hz: number): number => {
     const place: number = Math.log2(hz);
-    const next: number | undefined = places[place < own ? index - 1 : index + 1];
+    const next: number | undefined = places[place < own
+      ? index - 1
+      : index + 1];
     if (next === undefined) return 0;
     const away: number = Math.min(1, (place - own) / (next - own));
     return Math.max(FLOOR, 20 * Math.log10(Math.cos((away * Math.PI) / 2)));
   };
 }
+
+/** Level in decibels where a band has no share left. */
+const FLOOR: number = -80;

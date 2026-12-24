@@ -2,8 +2,8 @@ import {
   type IAutoMovieApplySoftBodyFriction,
   type IAutoMovieConstraintError,
   type IAutoMovieConstraintValidation,
-  type IAutoMovieGatherSoftBodyCorrections,
   type IAutoMovieGarmentTopology,
+  type IAutoMovieGatherSoftBodyCorrections,
   type IAutoMovieIndexedSoftCloth,
   type IAutoMovieMeshPiece,
   type IAutoMovieModelProducts,
@@ -33,9 +33,9 @@ import {
   type IAutoMovieWearableSoftResult,
 } from "@automovie/interface";
 
+import { bindSoftReplay } from "../internal/soft-body-boundary/bindSoftReplay";
 import { prepareSimulateSoftBodyWithBoundaries as prepareSimulateSoftBodyWithBoundariesInternal } from "../internal/soft-body-boundary/prepareSimulateSoftBodyWithBoundaries";
 import { prepareSoftBodyBoundaryIntegration } from "../internal/soft-body-boundary/prepareSoftBodyBoundaryIntegration";
-import { bindSoftReplay } from "../internal/soft-body-boundary/bindSoftReplay";
 import { prepareSoftReplay } from "../internal/soft-body-boundary/prepareSoftReplay";
 import { prepareSoftBodyContactProjection } from "../internal/soft-body-colliders/prepareSoftBodyContactProjection";
 import { prepareProjectSoftClothSelfContact as prepareProjectSoftClothSelfContactInternal } from "../internal/soft-body-contact/prepareProjectSoftClothSelfContact";
@@ -58,6 +58,8 @@ import { prepareSolveSoftBodyCompliantSweep as prepareSolveSoftBodyCompliantSwee
 import { softBodyStateDigest as softBodyStateDigestInternal } from "../internal/soft-body-solver/softBodyStateDigest";
 import { softBodyTravelNumber as softBodyTravelNumberInternal } from "../internal/soft-body-solver/softBodyTravelNumber";
 import { prepareSoftBodySurfaceGeometry as prepareSoftBodySurfaceGeometryInternal } from "../internal/soft-body-surface/prepareSoftBodySurfaceGeometry";
+import { prepareCord } from "../internal/soft-body-textile/prepareCord";
+import { prepareTextile } from "../internal/soft-body-textile/prepareTextile";
 import { measureSoftDomainPieces as measureSoftDomainPiecesInternal } from "../internal/soft-body-topology/measureSoftDomainPieces";
 import { softBodyBudget as softBodyBudgetInternal } from "../internal/soft-body-validation/softBodyBudget";
 import { validateSoftBodyDomain as validateSoftBodyDomainInternal } from "../internal/soft-body-validation/validateSoftBodyDomain";
@@ -73,8 +75,6 @@ import { productionSoftBodyUsesMovingBoundary as productionSoftBodyUsesMovingBou
 import { readProductionLiveWearableSoftBodies as readProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/readProductionLiveWearableSoftBodies";
 import { selectProductionLiveWearableSoftBodies as selectProductionLiveWearableSoftBodiesInternal } from "../internal/soft-body-wearable/selectProductionLiveWearableSoftBodies";
 import type { IStepHistory } from "../internal/step-history/IStepHistory";
-import { prepareCord } from "../internal/soft-body-textile/prepareCord";
-import { prepareTextile } from "../internal/soft-body-textile/prepareTextile";
 
 /** Public operations for Auto Movie Engine Soft Body. */
 export namespace AutoMoviePhysicsSoftBody {
@@ -125,7 +125,11 @@ export namespace AutoMoviePhysicsSoftBody {
     readonly history: IHistory;
     positions(seconds: number): number[];
     rim(name: string, seconds: number): IAutoMovieVector3[] | null;
-    load(performer: string, side: "left" | "right", seconds: number): IAutoMovieVector3;
+    load(
+      performer: string,
+      side: "left" | "right",
+      seconds: number,
+    ): IAutoMovieVector3;
   }
 
   /** Bind an admitted history to its original clock without advancing the solver. */

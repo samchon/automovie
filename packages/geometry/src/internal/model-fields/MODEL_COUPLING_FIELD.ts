@@ -19,7 +19,9 @@ export const MODEL_COUPLING_FIELD: ModelField.IUnion<IAutoMovieModelCoupling> = 
     ratio: { ...COUPLING, ratio: MODEL_PLACE.own },
     table: {
       ...COUPLING,
-      table: { list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } } },
+      table: {
+        list: { fields: { leader: MODEL_PLACE.own, follower: MODEL_PLACE.own } },
+      },
     },
     "slider-crank": {
       ...COUPLING,

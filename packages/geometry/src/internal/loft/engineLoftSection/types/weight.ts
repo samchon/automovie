@@ -1,12 +1,15 @@
-import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryUnitStepOperations } from "../../../../operations/AutoMovieGeometryUnitStepOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { smootherstepJet } from "../../../unit-step/smootherstepJet";
-import type { Weight } from "../Weight";
 import type {
   IAutoMovieLoftSectionConnectSpanMixed,
 } from "../../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometryUnitStepOperations } from "../../../../operations/AutoMovieGeometryUnitStepOperations";
+import { smootherstepJet } from "../../../unit-step/smootherstepJet";
+import type { Weight } from "../Weight";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;
@@ -42,12 +45,7 @@ export function weight(
     const sign: number = low <= high ? 1 : -1;
     return {
       success: true,
-      value: [
-        q,
-        1 - q,
-        (sign * first) / taper,
-        second / taper / taper,
-      ],
+      value: [q, 1 - q, (sign * first) / taper, second / taper / taper],
     };
   }
   const h: number = span.to - span.from;

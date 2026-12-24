@@ -13,19 +13,41 @@ import { figurePart } from "./figurePart";
  * eyes are the measured ones. Nose and ears follow from them by the proportions of one
  * head, and so do the eyes of a person whose eyes nobody measured.
  */
-export function faceKeypoints({ solids, joints }: Pick<IHumanFigure, "solids" | "joints">): ReadonlyMap<number, IAutoMovieVector3> {
+export function faceKeypoints(
+  { solids, joints }: Pick<IHumanFigure, "solids" | "joints">,
+): ReadonlyMap<number, IAutoMovieVector3> {
   const { origin } = figurePart(solids, "head").carrier;
-  const shoulder = (side: "left" | "right"): IAutoMovieVector3 => figurePart(solids, `${side}UpperArm`).carrier.origin;
-  const neck: IAutoMovieVector3 = V.subtract(origin, V.scale(V.add(shoulder("left"), shoulder("right")), 0.5));
+  const shoulder = (side: "left" | "right"): IAutoMovieVector3 => figurePart(
+    solids,
+    `${side}UpperArm`,
+  ).carrier.origin;
+  const neck: IAutoMovieVector3 = V.subtract(
+    origin,
+    V.scale(V.add(shoulder("left"), shoulder("right")), 0.5),
+  );
   const measured = eyeCentres(joints);
 
-  const across: IAutoMovieVector3 = V.subtract(...(measured ?? [shoulder("left"), shoulder("right")] as const));
+  const across: IAutoMovieVector3 = V.subtract(
+    ...(measured ?? [shoulder("left"), shoulder("right")] as const),
+  );
   const up: IAutoMovieVector3 = V.normalize(neck);
-  const side: IAutoMovieVector3 = V.normalize(V.subtract(across, V.scale(up, V.dot(across, up))));
+  const side: IAutoMovieVector3 = V.normalize(
+    V.subtract(across, V.scale(up, V.dot(across, up))),
+  );
   const forward: IAutoMovieVector3 = V.cross(side, up);
-  const spacing: number = measured ? V.length(across) : V.length(neck) * KEYPOINT_FACE.spacing;
-  const offset = (place: { readonly side: number; readonly up: number; readonly forward: number }): IAutoMovieVector3 =>
-    V.scale(V.add(V.scale(side, place.side), V.add(V.scale(up, place.up), V.scale(forward, place.forward))), spacing);
+  const spacing: number = measured
+    ? V.length(across)
+    : V.length(neck) * KEYPOINT_FACE.spacing;
+  const offset = (
+    place: { readonly side: number; readonly up: number; readonly forward: number },
+  ): IAutoMovieVector3 =>
+    V.scale(
+      V.add(
+        V.scale(side, place.side),
+        V.add(V.scale(up, place.up), V.scale(forward, place.forward)),
+      ),
+      spacing,
+    );
 
   const assumed: IAutoMovieVector3 = offset({ side: 0, ...KEYPOINT_FACE.eyes });
   const half: IAutoMovieVector3 = V.scale(side, spacing / 2);

@@ -86,7 +86,8 @@ export namespace AutoMovieArchetypeWallet {
 
   /** Source location, optional scene ID and the dimensions. */
   export interface IParams
-    extends Record<MainDimension, number>,
+    extends
+      Record<MainDimension, number>,
       Partial<Record<LesserDimension, number>> {
     location: IAutoMovieCompilerLocation;
     id?: string;

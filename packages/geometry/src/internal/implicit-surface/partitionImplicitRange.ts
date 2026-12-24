@@ -19,7 +19,11 @@ export function partitionImplicitRange(
   const worth: number = Math.floor(count / Math.max(1, Math.floor(minGrain)));
   const ranges: IImplicitWorkRange[] = [];
   let start: number = 0;
-  for (let left: number = Math.max(1, Math.min(Math.floor(maxRanges), worth)); left > 0; --left) {
+  for (
+    let left: number = Math.max(1, Math.min(Math.floor(maxRanges), worth));
+    left > 0;
+    --left
+  ) {
     const end: number = start + Math.ceil((count - start) / left);
     ranges.push({ start, end });
     start = end;

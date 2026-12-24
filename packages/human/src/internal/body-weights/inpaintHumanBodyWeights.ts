@@ -506,7 +506,12 @@ export function inpaintHumanBodyWeights(
 
   /** Leave a whole component without a solution, and its joints to the next. */
   function strand(cid: number, joints: number): void {
-    for (let idx: number = compVertexStarts[cid]!; idx < compVertexStarts[cid + 1]!; ++idx)
+    for (
+      let idx: number = compVertexStarts[cid]!;
+      idx < compVertexStarts[cid +
+      1]!;
+      ++idx
+    )
       stranded.push(missing[compVertices[idx]!]!);
     for (let c: number = 0; c < joints; ++c) slotToActive[activeSlots[c]!] = -1;
   }

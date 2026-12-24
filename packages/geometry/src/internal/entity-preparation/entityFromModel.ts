@@ -8,15 +8,13 @@ import type {
   IAutoMovieModelPart,
 } from "@automovie/interface";
 
+import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { identity } from "../rigid-transforms/transform";
-
+import type { ILoweredContacts } from "./ILoweredContacts";
+import type { ILoweredJoint } from "./ILoweredJoint";
 import { clinicalLimit } from "./clinicalLimit";
 import { lowerArticulations } from "./lowerArticulations";
 import { lowerContacts } from "./lowerContacts";
-import type { ILoweredContacts } from "./ILoweredContacts";
-import type { ILoweredJoint } from "./ILoweredJoint";
-
-import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 
 export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
   if (model.entity !== undefined) return model.entity;
@@ -73,8 +71,7 @@ export function entityFromModel(model: IAutoMovieModel): IAutoMovieEntity {
       });
   }
   const carried = new Set<string>();
-  for (const body of bodies)
-    for (const id of body.parts) carried.add(id);
+  for (const body of bodies) for (const id of body.parts) carried.add(id);
   const rootParts: string[] = model.parts
     .filter(
       (part: IAutoMovieModelPart): boolean =>

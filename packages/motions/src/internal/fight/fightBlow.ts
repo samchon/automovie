@@ -23,24 +23,38 @@ import type { IFightDrive } from "./IFightDrive";
  * @param p What the caller chose, which goes before the blow's own.
  * @returns The blow's delivery, its body and its layers.
  */
-export function fightBlow(blow: FightBlowKind, role: "lead" | "rear", p: fightBlow.IChosen): fightBlow.IDelivered {
+export function fightBlow(
+  blow: FightBlowKind,
+  role: "lead" | "rear",
+  p: fightBlow.IChosen,
+): fightBlow.IDelivered {
   const { drive, speed, seconds, telegraph, turn, spin, steps } = FIGHT_BLOWS[blow];
   // A feint shows part of the way and goes nowhere past it.
   const feint = p.outcome.type === "feint";
-  const sided = (declare: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand): IAutoMovieMotionHumanOperand =>
+  const sided = (
+    declare: (side: AutoMovieHumanSide) => IAutoMovieMotionHumanOperand,
+  ): IAutoMovieMotionHumanOperand =>
     p.lead === undefined
-      ? AutoMovieMotionHumanReach.side(AutoMovieMotionHumanGuard.stance(role), declare("left"), declare("right"))
-      : declare(role === "lead" ? p.lead : AutoMovieMotionHumanSide.other(p.lead));
+      ? AutoMovieMotionHumanReach.side(
+          AutoMovieMotionHumanGuard.stance(role),
+          declare("left"),
+          declare("right"),
+        )
+      : declare(
+          role === "lead" ? p.lead : AutoMovieMotionHumanSide.other(p.lead),
+        );
   return {
     drive, telegraph, tracking: "corrected",
     ...(steps === undefined || feint ? {} : { recourse: ["step"] }),
     speed: p.speed ?? speed,
     preparation: p.preparation ?? seconds[0],
     delivery: p.delivery ?? seconds[1],
-    followSeconds: feint ? 0 : p.followSeconds ?? seconds[2],
-    follow: feint || seconds[2] === 0 ? 0 : p.follow ?? 0.04,
+    followSeconds: feint ? 0 : (p.followSeconds ?? seconds[2]),
+    follow: feint || seconds[2] === 0 ? 0 : (p.follow ?? 0.04),
     recovery: p.recovery ?? seconds[3],
-    body: p.body ?? (spin === undefined ? AutoMovieMotionHumanBase.entered() : sided((side) => pivoting(side, spin, blow))),
+    body: p.body ?? (spin === undefined ? AutoMovieMotionHumanBase.entered() : sided((
+      side,
+    ) => pivoting(side, spin, blow))),
     layers: [
       ...(p.layers ?? []),
       ...(turn === undefined ? [] : [sided((side) => AutoMovieMotionHumanTrunk.turn({

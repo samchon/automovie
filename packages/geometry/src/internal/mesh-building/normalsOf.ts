@@ -69,7 +69,13 @@ export function normalsOf(
       normals[index + 2] = Infinity;
       continue;
     }
-    const largest: number = ax >= ay ? (ax >= az ? ax : az) : ay >= az ? ay : az;
+    const largest: number = ax >= ay
+      ? ax >= az
+        ? ax
+        : az
+      : ay >= az
+        ? ay
+        : az;
     const divisor: number = extremeScale(largest);
     const vx: number = divisor === 0 ? x : x / divisor;
     const vy: number = divisor === 0 ? y : y / divisor;

@@ -113,7 +113,10 @@ export function prepareSkinCorrectives(
     for (let i: number = 0; i < moved.length; ++i) displace(i, 3 * moved[i]!);
     if (reflection !== undefined) {
       run((bone) => {
-        const { x, y, z, w }: IAutoMovieQuaternion = rotationOf(bones, opposite(bone));
+        const { x, y, z, w }: IAutoMovieQuaternion = rotationOf(
+          bones,
+          opposite(bone),
+        );
         return { x: -x, y: -y, z, w };
       });
       carry(1);
@@ -182,7 +185,8 @@ export function prepareSkinCorrectives(
     const { carriers }: typeof correctives = correctives;
     let influences: number = 0;
     for (const v of points)
-      influences = Math.max(influences, blend.starts[v + 1]! - blend.starts[v]!);
+      influences =
+        Math.max(influences, blend.starts[v + 1]! - blend.starts[v]!);
     const count: number = sides * points.length;
     const boneIndices: number[] = new Array<number>(count * influences).fill(0);
     const weights: number[] = new Array<number>(count * influences).fill(0);
@@ -202,7 +206,9 @@ export function prepareSkinCorrectives(
       uvs: null,
       indices: null,
       skin: {
-        joints: sides === 1 ? carriers : [...carriers, ...carriers.map(opposite)],
+        joints: sides === 1
+          ? carriers
+          : [...carriers, ...carriers.map(opposite)],
         ...(skin.rollHelpers === undefined ? {} : { rollHelpers: skin.rollHelpers }),
         influences: influences as IAutoMovieMeshSkin["influences"],
         boneIndices,
@@ -212,7 +218,9 @@ export function prepareSkinCorrectives(
   }
 
   /** The network's own displacements, in its template's bind pose. */
-  function run(rotation: (bone: AutoMovieHumanoidBone) => IAutoMovieQuaternion): void {
+  function run(
+    rotation: (bone: AutoMovieHumanoidBone) => IAutoMovieQuaternion,
+  ): void {
     const turned: Map<AutoMovieHumanoidBone, IAutoMovieQuaternion> = new Map();
     swings.forEach(
       (swing: IAutoMovieMeshSkinCorrectives.ISwing, i: number): void => {
@@ -319,7 +327,9 @@ export function prepareSkinCorrectives(
  *   side as a prefix.
  */
 function opposite<Joint extends AutoMovieSkinJoint>(joint: Joint): Joint {
-  return joint.replace(/^(left|right)/u, (side) => (side === "left" ? "right" : "left")) as Joint;
+  return joint.replace(/^(left|right)/u, (side) => (side === "left"
+    ? "right"
+    : "left")) as Joint;
 }
 
 function rotationOf(

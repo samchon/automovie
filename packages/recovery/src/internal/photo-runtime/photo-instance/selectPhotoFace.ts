@@ -15,6 +15,8 @@ export function selectPhotoFace(
     region,
     scaleX,
     scaleY,
-    points: found.points.map(({ x, y }: IPhotoInstancePoint): IPhotoFacePoint => ({ x, y })),
+    points: found.points.map(
+      ({ x, y }: IPhotoInstancePoint): IPhotoFacePoint => ({ x, y }),
+    ),
   };
 }

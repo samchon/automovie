@@ -1,9 +1,13 @@
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { nearestCycle } from "../scalar-arithmetic/scalarArithmetic/nearestCycle";
 
 export function solidMeshAuthoritiesCollect(
   mesh: IAutoMovieSolidMesh.IMesh,

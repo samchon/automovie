@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom as Range, AutoMovieHumanoidRestFrame } from "@automovie/human";
+import {
+  AutoMovieHumanoidRestFrame,
+  AutoMovieHumanDefaultHumanoidRom as Range,
+} from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
@@ -33,7 +36,14 @@ export function prepareCollarReach(
   const collar = `${side}Shoulder` as const;
   const joint = rig?.skeleton?.bones.find((item) => item.bone === collar);
   const range = joint?.constraint ?? Range[collar];
-  if (!actor?.bones || !resolve || !rig?.skeleton || !joint || !range?.flexion || !range.abduction)
+  if (
+    !actor?.bones ||
+    !resolve ||
+    !rig?.skeleton ||
+    !joint ||
+    !range?.flexion ||
+    !range.abduction
+  )
     return motionFailure("motion.reach", "reference", side, "a shoulder girdle and a measured arm",
       "The clavicle-assisted reach needs a complete arm.", [action, side],
       { termination: "missingEvidence", witness: { filmSecond: arrival, task: `collarReach:${side}` } });
@@ -44,9 +54,13 @@ export function prepareCollarReach(
     { termination: "missingEvidence", witness: { filmSecond: arrival, task: `collarReach:${side}` } });
   const goal = target.value;
   const skeletonId = rig.skeleton.id;
-  const basePose = actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
+  const basePose = actor.motion?.pose ??
+    { skeleton: skeletonId, root: null, joints: [] };
   const { flexion, abduction } = range;
-  const clamp = (v: number, lo: number, hi: number): number => Math.max(lo, Math.min(hi, v));
+  const clamp = (v: number, lo: number, hi: number): number => Math.max(
+    lo,
+    Math.min(hi, v),
+  );
   const wristFrame = {
     position: goal.point,
     ...(goal.rotation !== undefined ? { rotation: goal.rotation } : {}),
@@ -70,13 +84,15 @@ export function prepareCollarReach(
     events: [],
     instants: [],
   };
-  const keys = [{
-    instant,
-    owner: actor,
-    wrist: () => ({ success: true as const, value: wristFrame }),
-    contact: goal.contact,
-    limits: goal.limits,
-  }];
+  const keys = [
+    {
+      instant,
+      owner: actor,
+      wrist: () => ({ success: true as const, value: wristFrame }),
+      contact: goal.contact,
+      limits: goal.limits,
+    },
+  ];
 
   let solved = solveArmSwivelConstraint({
     rig,
@@ -108,9 +124,12 @@ export function prepareCollarReach(
   });
   let usedTrunk = false;
   if (!solved.success) {
-    const spineC = rig.skeleton.bones.find((item) => item.bone === "spine")?.constraint ?? Range.spine;
-    const chestC = rig.skeleton.bones.find((item) => item.bone === "chest")?.constraint ?? Range.chest;
-    const upperC = rig.skeleton.bones.find((item) => item.bone === "upperChest")?.constraint ?? Range.upperChest;
+    const spineC = rig.skeleton.bones.find((item) => item.bone === "spine")?.constraint ??
+      Range.spine;
+    const chestC = rig.skeleton.bones.find((item) => item.bone === "chest")?.constraint ??
+      Range.chest;
+    const upperC = rig.skeleton.bones.find((item) => item.bone === "upperChest")?.constraint ??
+      Range.upperChest;
     const spineRange = spineC?.twist;
     const chestRange = chestC?.twist;
     const upperRange = upperC?.twist;
@@ -120,37 +139,81 @@ export function prepareCollarReach(
       const minTwist = spineRange.min + chestRange.min + (upperRange?.min ?? 0);
       const maxTwist = spineRange.max + chestRange.max + (upperRange?.max ?? 0);
       const maxLateral = spineBend && chestBend
-        ? Math.min(18, Math.abs(spineBend.min) + Math.abs(chestBend.min), spineBend.max + chestBend.max)
+        ? Math.min(
+            18,
+            Math.abs(spineBend.min) + Math.abs(chestBend.min),
+            spineBend.max + chestBend.max,
+          )
         : 0;
       const other = side === "left" ? "right" as const : "left" as const;
       const hanging = `${other}UpperArm` as const;
-      const raise = idle ? (rig.skeleton.bones.find((item) => item.bone === hanging)?.constraint ?? Range[hanging])?.abduction?.max : undefined;
-      const applyTrunkPose = (owner: typeof actor, protract: number, lift: number, trunkTwist: number, trunkBend: number) => {
-        const pose = owner.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
-        if (protract === 0 && lift === 0 && trunkTwist === 0 && trunkBend === 0 && owner.bones) {
+      const raise = idle
+        ? (rig.skeleton.bones.find((item) => item.bone === hanging)?.constraint ?? Range[hanging])?.abduction?.max
+        : undefined;
+      const applyTrunkPose = (
+        owner: typeof actor,
+        protract: number,
+        lift: number,
+        trunkTwist: number,
+        trunkBend: number,
+      ) => {
+        const pose = owner.motion?.pose ??
+          { skeleton: skeletonId, root: null, joints: [] };
+        if (
+          protract === 0 &&
+          lift === 0 &&
+          trunkTwist === 0 &&
+          trunkBend === 0 &&
+          owner.bones
+        ) {
           return { pose, bones: owner.bones };
         }
         const spineBase = pose.joints.find((item) => item.bone === "spine");
         const chestBase = pose.joints.find((item) => item.bone === "chest");
-        const upperBase = upperRange ? pose.joints.find((item) => item.bone === "upperChest") : undefined;
+        const upperBase = upperRange
+          ? pose.joints.find((item) => item.bone === "upperChest")
+          : undefined;
         const shareSpine = upperRange ? 0.4 : 0.5;
         const shareChest = upperRange ? 0.35 : 0.5;
-        const spineTwist = clamp((spineBase?.twist ?? 0) + trunkTwist * shareSpine, spineRange.min, spineRange.max);
+        const spineTwist = clamp(
+          (spineBase?.twist ?? 0) + trunkTwist * shareSpine,
+          spineRange.min,
+          spineRange.max,
+        );
         const rem1 = trunkTwist - (spineTwist - (spineBase?.twist ?? 0));
         const chestTarget = upperRange ? trunkTwist * shareChest : rem1;
-        const chestTwist = clamp((chestBase?.twist ?? 0) + chestTarget, chestRange.min, chestRange.max);
+        const chestTwist = clamp(
+          (chestBase?.twist ?? 0) + chestTarget,
+          chestRange.min,
+          chestRange.max,
+        );
         const rem2 = rem1 - (chestTwist - (chestBase?.twist ?? 0));
-        const upperTwist = upperRange ? clamp((upperBase?.twist ?? 0) + rem2, upperRange.min, upperRange.max) : 0;
+        const upperTwist = upperRange
+          ? clamp(
+              (upperBase?.twist ?? 0) + rem2,
+              upperRange.min,
+              upperRange.max,
+            )
+          : 0;
         const spineAbd = spineBend
-          ? clamp((spineBase?.abduction ?? 0) + trunkBend * 0.5, spineBend.min, spineBend.max)
+          ? clamp(
+              (spineBase?.abduction ?? 0) + trunkBend * 0.5,
+              spineBend.min,
+              spineBend.max,
+            )
           : (spineBase?.abduction ?? 0);
         const chestAbd = chestBend
-          ? clamp((chestBase?.abduction ?? 0) + (trunkBend - (spineAbd - (spineBase?.abduction ?? 0))), chestBend.min, chestBend.max)
+          ? clamp(
+              (chestBase?.abduction ?? 0) + (trunkBend - (spineAbd - (spineBase?.abduction ?? 0))),
+              chestBend.min,
+              chestBend.max,
+            )
           : (chestBase?.abduction ?? 0);
         // An idle arm is a pendulum about its shoulder. On the side the trunk
         // tilts to it leaves the ribs and stays plumb; on the other the ribs
         // carry it.
-        const plumb = raise !== undefined && (other === "right" ? trunkBend : -trunkBend) > 0;
+        const plumb = raise !== undefined &&
+          (other === "right" ? trunkBend : -trunkBend) > 0;
         const arm = pose.joints.find((item) => item.bone === hanging);
         const neutral = AutoMovieHumanoidRestFrame[hanging];
         const adjusted = {
@@ -212,33 +275,64 @@ export function prepareCollarReach(
   }
   if (!solved.success) return solved;
 
-  const hasUpperChest = rig.skeleton.bones.some((item) => item.bone === "upperChest");
+  const hasUpperChest = rig.skeleton.bones.some(
+    (item) => item.bone === "upperChest",
+  );
   const trunkBoneList: AutoMovieHumanoidBone[] = usedTrunk
     ? [...(hasUpperChest ? ["spine", "chest", "upperChest"] as const : ["spine", "chest"] as const),
       ...(idle ? [`${side === "left" ? "right" : "left"}UpperArm` as const] : [])]
     : [];
-  const chain = new Set<string>([collar, ...trunkBoneList, `${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
-  const held = solved.value.keyPoses[0]!.pose.joints.filter((item) => chain.has(item.bone));
+  const chain = new Set<string>([
+    collar,
+    ...trunkBoneList,
+    `${side}UpperArm`,
+    `${side}LowerArm`,
+    `${side}Hand`,
+  ]);
+  const held = solved.value.keyPoses[0]!.pose.joints.filter((item) =>
+    chain.has(item.bone),
+  );
   const lowerIndex = Index[`${side}LowerArm`];
   const trunkBones: ReadonlySet<AutoMovieHumanoidBone> | undefined = usedTrunk
-    ? new Set<AutoMovieHumanoidBone>(trunkBoneList) : undefined;
-  return { success: true, value: {
-    ...track, bearing: true,
-    freeArm: {
-      arrival,
-      release,
-      collar: true,
-      ...(trunkBones ? { digits: trunkBones } : {}),
-      base: (time) => context.base(performer, time),
+    ? new Set<AutoMovieHumanoidBone>(trunkBoneList)
+    : undefined;
+  return {
+    success: true,
+    value: {
+      ...track,
+      bearing: true,
+      freeArm: {
+        arrival,
+        release,
+        collar: true,
+        ...(trunkBones ? { digits: trunkBones } : {}),
+        base: (time) => context.base(performer, time),
+      },
+      at(time, owner) {
+        if (time.filmSecond < arrival || time.filmSecond > release)
+          return track.at(time, owner);
+        const base = owner.motion?.pose ?? basePose;
+        const placed = {
+          ...base,
+          joints: [
+            ...base.joints.filter((item) => !chain.has(item.bone)),
+            ...held,
+          ],
+        };
+        const resolvedBones = resolve(placed);
+        const elbowBone = resolvedBones[lowerIndex];
+        const bend = elbowBone
+          ? Rigid.preparePoint(owner.root)(elbowBone.worldPosition)
+          : goal.bend;
+        return {
+          success: true,
+          value: {
+            ...goal,
+            bend,
+            fitted: { pose: placed, bones: resolvedBones },
+          },
+        };
+      },
     },
-    at(time, owner) {
-      if (time.filmSecond < arrival || time.filmSecond > release) return track.at(time, owner);
-      const base = owner.motion?.pose ?? basePose;
-      const placed = { ...base, joints: [...base.joints.filter((item) => !chain.has(item.bone)), ...held] };
-      const resolvedBones = resolve(placed);
-      const elbowBone = resolvedBones[lowerIndex];
-      const bend = elbowBone ? Rigid.preparePoint(owner.root)(elbowBone.worldPosition) : goal.bend;
-      return { success: true, value: { ...goal, bend, fitted: { pose: placed, bones: resolvedBones } } };
-    },
-  } };
+  };
 }

@@ -1,7 +1,7 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
-import type { HandToolDrawKind } from "./HandToolDrawKind";
 import { HAMMER_HEAD } from "./HAMMER_HEAD";
 import { HAND_TOOL_DRAW_GRIP } from "./HAND_TOOL_DRAW_GRIP";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
+import type { HandToolDrawKind } from "./HandToolDrawKind";
 import { PRIMING_WIRE } from "./PRIMING_WIRE";
 
 /** The hold's run on every tool with a handle. */

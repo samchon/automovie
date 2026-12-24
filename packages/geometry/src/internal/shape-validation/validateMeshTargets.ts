@@ -1,4 +1,3 @@
-import { AutoMovieGeometryShapeValidationOperations } from "../../operations/AutoMovieGeometryShapeValidationOperations";
 import {
   AutoMovieMorphTargetDriverFactor,
   IAutoMovieDrivenCurvePoint,
@@ -7,6 +6,7 @@ import {
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryShapeValidationOperations } from "../../operations/AutoMovieGeometryShapeValidationOperations";
 import { validateBufferLength } from "./validateBufferLength";
 import { validateTupleBuffer } from "./validateTupleBuffer";
 
@@ -48,10 +48,12 @@ export function validateMeshTargets(
     ),
   );
   const drivers: Map<string, boolean> = new Map(
-    targets.map(({ name, driver }: IAutoMovieMeshMorphTarget): [string, boolean] => [
-      name,
-      (driver ?? null) !== null,
-    ]),
+    targets.map(
+      ({ name, driver }: IAutoMovieMeshMorphTarget): [string, boolean] => [
+        name,
+        (driver ?? null) !== null,
+      ],
+    ),
   );
   targets.forEach((target: IAutoMovieMeshMorphTarget, i: number): void => {
     const tp: string = `${path}[${i}]`;

@@ -36,13 +36,19 @@ export function prepareShapedPendulum(
 
   const spans: IAutoMovieIntegrateMotionTrajectory.ITrajectory[] = [];
   const bottoms: number[] = [];
-  let state: readonly number[] = [props.angle, props.rate + entered.momentum / scale];
+  let state: readonly number[] = [
+    props.angle,
+    props.rate + entered.momentum / scale,
+  ];
   let from: number = start;
   for (const to of [...props.knots, end]) {
     const begin: number = from;
     // Inside a span the shape's speed is continuous, so the limit from before
     // is the value itself everywhere but at the span's first instant.
-    const read = (second: number): IHangingShape => shape(Math.min(second, to), second > begin);
+    const read = (second: number): IHangingShape => shape(
+      Math.min(second, to),
+      second > begin,
+    );
     const solved = integrateMotionTrajectoryDynamics({
       start: begin,
       end: to,
@@ -55,15 +61,21 @@ export function prepareShapedPendulum(
         return { dx: [turn(body, momentum!), (-Gravity.STANDARD * body.moment * Math.sin(angle! + body.bearing)) / scale] };
       },
     });
-    if (!solved.success) return { success: false, value: null, errors: solved.errors };
+    if (!solved.success)
+      return { success: false, value: null, errors: solved.errors };
     const span: IAutoMovieIntegrateMotionTrajectory.ITrajectory = solved.value;
-    const phase = (second: number): number => span.at(second).x[0]! + read(second).bearing;
+    const phase = (second: number): number => span.at(second).x[0]! +
+      read(second).bearing;
     const { times } = span;
     let before: number = phase(times[0]!);
     for (let i: number = 1; i < times.length; ++i) {
       const after: number = phase(times[i]!);
       const last: number = Math.floor(Math.max(before, after) / (2 * Math.PI));
-      for (let n: number = Math.ceil(Math.min(before, after) / (2 * Math.PI)); n <= last; ++n) {
+      for (
+        let n: number = Math.ceil(Math.min(before, after) / (2 * Math.PI));
+        n <= last;
+        ++n
+      ) {
         const below: number = 2 * Math.PI * n;
         // A step that begins at the bottom left it to the step before.
         if (before !== below)
@@ -82,7 +94,10 @@ export function prepareShapedPendulum(
       bottoms,
       at(second, left) {
         let i: number = 0;
-        while (i < spans.length - 1 && (left ? second > spans[i]!.end : second >= spans[i]!.end)) ++i;
+        while (
+          i < spans.length - 1 && (left ? second > spans[i]!.end : second >= spans[i]!.end)
+        )
+          ++i;
         const [angle, momentum] = spans[i]!.at(second).x;
         return { angle: angle!, rate: turn(shape(second, left), momentum!) };
       },

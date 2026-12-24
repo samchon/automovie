@@ -1,10 +1,13 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import { rootsViewPolynomial } from "../../exact-polynomials/rootsViewPolynomial";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { station as stationViewParameter } from "../engineViewParameter/station";
-import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /** Candidate stations of least squared distance from the graph to a point. */
 export function distanceStations(

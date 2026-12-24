@@ -4,9 +4,6 @@ import type { IManifoldBlock } from "./IManifoldBlock";
 import { differenceManifold } from "./differenceManifold";
 import { retractManifold } from "./retractManifold";
 
-/** Default Ceres relative finite-difference step size (`ceres-solver@70d6efc7c7`, `numeric_diff_options.h:46`). */
-const DEFAULT_RELATIVE_STEP_SIZE: number = 1e-6;
-
 /*
  * Prepare a Jacobian, probing feasible differences only for missing columns.
  * Uses either an explicit absolute half-width `step` or Ceres relative step
@@ -216,3 +213,6 @@ export function prepareJacobian(
     }
   };
 }
+
+/** Default Ceres relative finite-difference step size (`ceres-solver@70d6efc7c7`, `numeric_diff_options.h:46`). */
+const DEFAULT_RELATIVE_STEP_SIZE: number = 1e-6;

@@ -43,16 +43,23 @@ const ZERO: Vector = { x: 0, y: 0, z: 0 };
  *   part is above free fall, and of the twist that the contacts give about the line of
  *   their force, newton metres. Zero is a body at rest.
  */
-export function prepareSupportRegion({ contacts, mass, tolerance }: ISupportRegionProps) {
+export function prepareSupportRegion(
+  { contacts, mass, tolerance }: ISupportRegionProps,
+) {
   const middle: Vector = V.scale(
     contacts.reduce((sum, { point }) => V.add(sum, point), ZERO),
     1 / Math.max(1, contacts.length),
   );
-  const bearings: readonly IBearing[] = contacts.map((contact) => prepareBearing(contact, middle));
+  const bearings: readonly IBearing[] = contacts.map((contact) =>
+    prepareBearing(contact, middle),
+  );
   // Contacts at one place have no extent of their own, and any length measures them.
-  const extent: number = bearings.reduce((most, { arm }) => Math.max(most, V.length(arm)), 0) || 1;
+  const extent: number = bearings.reduce((most, { arm }) => Math.max(most, V.length(arm)), 0) ||
+    1;
   /** Moment of a unit pull of each contact about the mean of all. */
-  const turns: readonly Vector[] = bearings.map(({ arm, normal }) => V.cross(arm, normal));
+  const turns: readonly Vector[] = bearings.map(({ arm, normal }) =>
+    V.cross(arm, normal),
+  );
 
   /** Move a plane from the mean of the contacts to the world. */
   function limit({ moment, force }: ILoadOutcome): ISupportLimit {
@@ -64,22 +71,39 @@ export function prepareSupportRegion({ contacts, mass, tolerance }: ISupportRegi
     };
   }
 
-  return (acceleration: Vector, twist: number = 0): ISupportRegion | IUnbalancedSupport => {
+  return (
+    acceleration: Vector,
+    twist: number = 0,
+  ): ISupportRegion | IUnbalancedSupport => {
     const vertical: number = V.length(Gravity.down()) + acceleration.y;
     const weight: number = mass * vertical;
-    const push: Vector = { x: acceleration.x / vertical, y: 1, z: acceleration.z / vertical };
+    const push: Vector = {
+      x: acceleration.x / vertical,
+      y: 1,
+      z: acceleration.z / vertical,
+    };
     // A turn about the line of the force adds to the moments, and moves the place that they
     // tell by the parts of it along x and z.
     const slant: number = V.length(push);
     const lift: number = twist / (weight * slant);
     // A pull moves the friction cone, so the cone itself carries the pull as well.
     const pulled: Vector = bearings.reduce(
-      (sum, { normal, pull }) => V.addScaled(sum, normal, pull / weight), ZERO);
+      (sum, { normal, pull }) => V.addScaled(sum, normal, pull / weight),
+      ZERO,
+    );
     const turned: Vector = bearings.reduce(
-      (sum, { pull }, i) => V.addScaled(sum, turns[i]!, pull / weight), ZERO);
+      (sum, { pull }, i) => V.addScaled(sum, turns[i]!, pull / weight),
+      ZERO,
+    );
     const search: ReturnType<typeof prepareLoadSearch> = prepareLoadSearch(
-      bearings, push,
-      Float64Array.of(push.x + pulled.x, 1 + pulled.y, push.z + pulled.z, (V.dot(turned, push) + lift * slant * slant) / extent),
+      bearings,
+      push,
+      Float64Array.of(
+        push.x + pulled.x,
+        1 + pulled.y,
+        push.z + pulled.z,
+        (V.dot(turned, push) + lift * slant * slant) / extent,
+      ),
       extent,
     );
 
@@ -93,30 +117,62 @@ export function prepareSupportRegion({ contacts, mass, tolerance }: ISupportRegi
       };
 
     // Half the tolerance is for the sides, the other half for the excess of the searches.
-    const { sides, corners, open } = traceSupportRegion((x, z): IRegionReach => {
-      const outcome: ILoadOutcome = search.reach(x, z);
-      if (outcome.open) {
-        const length: number = Math.hypot(outcome.x, outcome.z);
-        return { ...outcome, x: outcome.x / length, z: outcome.z / length, loads: search.loads() };
-      }
-      return { ...outcome, x: outcome.x - turned.z - lift * push.z, z: outcome.z + turned.x + lift * push.x, loads: search.loads() };
-    }, extent, tolerance / 2);
+    const { sides, corners, open } = traceSupportRegion(
+      (x, z): IRegionReach => {
+        const outcome: ILoadOutcome = search.reach(x, z);
+        if (outcome.open) {
+          const length: number = Math.hypot(outcome.x, outcome.z);
+          return {
+            ...outcome,
+            x: outcome.x / length,
+            z: outcome.z / length,
+            loads: search.loads(),
+          };
+        }
+        return {
+          ...outcome,
+          x: outcome.x - turned.z - lift * push.z,
+          z: outcome.z + turned.x + lift * push.x,
+          loads: search.loads(),
+        };
+      },
+      extent,
+      tolerance / 2,
+    );
 
     return {
       success: true,
       edges: sides.map(({ x, z, offset, proof }) => {
         const normal: Vector = { x, y: -(x * push.x + z * push.z), z };
-        return { normal, offset: offset + V.dot(normal, middle), limit: limit(proof) };
+        return {
+          normal,
+          offset: offset + V.dot(normal, middle),
+          limit: limit(proof),
+        };
       }),
       corners: corners.map(({ x, z, loads }) => ({
         point: { x: middle.x + x, y: middle.y, z: middle.z + z },
-        forces: () => bearings.map(({ normal, pull }, i) => V.addScaled(
-          { x: loads[3 * i]! * weight, y: loads[3 * i + 1]! * weight, z: loads[3 * i + 2]! * weight },
-          normal, -pull)),
+        forces: () =>
+          bearings.map(({ normal, pull }, i) =>
+            V.addScaled(
+              {
+                x: loads[3 * i]! * weight,
+                y: loads[3 * i + 1]! * weight,
+                z: loads[3 * i + 2]! * weight,
+              },
+              normal,
+              -pull,
+            ),
+          ),
       })),
       open: open.map(({ x, z }) => ({ x, y: 0, z })),
-      load: sides.reduce((least, { proof }) => proof.excess > 0
-        ? Math.min(least, (tolerance / 2 / proof.excess) * weight) : least, Infinity),
+      load: sides.reduce(
+        (least, { proof }) =>
+          proof.excess > 0
+            ? Math.min(least, (tolerance / 2 / proof.excess) * weight)
+            : least,
+        Infinity,
+      ),
     };
   };
 }

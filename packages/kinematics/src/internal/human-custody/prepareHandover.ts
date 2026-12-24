@@ -5,12 +5,12 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanMeeting,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -20,19 +20,16 @@ import { placeMeeting } from "../human-goals/placeMeeting";
 import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
 import { solveArmSwivelConstraint } from "../human-goals/solveArmSwivelConstraint";
 import { motionFailure } from "../motion/motionFailure";
-import { gripFrame } from "./gripFrame";
-import { heldFrame } from "./heldFrame";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
 import type { IHold } from "./IHold";
+import { gripFrame } from "./gripFrame";
+import { heldFrame } from "./heldFrame";
 import { prepareApproach } from "./prepareApproach";
 import { prepareHeldStages } from "./prepareHeldStages";
 import { prepareHoldPath } from "./prepareHoldPath";
 import { prepareRigidPath } from "./prepareRigidPath";
 import { selectLiftGrip } from "./selectLiftGrip";
-
-type Give = Extract<IHumanAction.Part, { type: "custodyGive" }>;
-type Receive = Extract<IHumanAction.Part, { type: "custodyReceive" }>;
 
 export function prepareHandover(
   context: ICustodyAction,
@@ -47,17 +44,28 @@ export function prepareHandover(
   const { row: giveRow, times: giveTimes, props, rigs, arms, base } = context;
   const { prop, side: giveSide, meeting } = givePart.props;
   if (prop === undefined) {
-    return motionFailure("motion.custody", "service", giveRow.action,
-      "a staged prop for handover", "A mimed pass has no prop custody to transfer.");
+    return motionFailure(
+      "motion.custody",
+      "service",
+      giveRow.action,
+      "a staged prop for handover",
+      "A mimed pass has no prop custody to transfer.",
+    );
   }
   const outcome = givePart.props.outcome ?? "transfer";
   const recvOutcome = receivePart.props.outcome ?? "transfer";
   if (receivePart.props.prop !== prop || recvOutcome !== outcome) {
-    return motionFailure("motion.custody", "conflict", prop,
+    return motionFailure(
+      "motion.custody",
+      "conflict",
+      prop,
       "matching handover prop and outcome across both roles",
-      "The giver and receiver disagree on the handover prop or outcome.");
+      "The giver and receiver disagree on the handover prop or outcome.",
+    );
   }
-  const recvTimes = new Map(receiveRow.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const recvTimes = new Map(
+    receiveRow.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const giveStart = giveRow.entry;
   const giveContact = giveTimes.get(givePart.props.time ?? "contact");
   const giveRelease = giveTimes.get(givePart.props.release ?? "release");
@@ -70,42 +78,75 @@ export function prepareHandover(
       recvContact === undefined || recvRelease === undefined ||
       giveStart > giveContact || giveContact > giveRelease || giveRelease > giveEnd ||
       recvStart > recvContact || recvContact > recvRelease || recvRelease > recvEnd) {
-    return motionFailure("motion.custody", "timing", prop,
+    return motionFailure(
+      "motion.custody",
+      "timing",
+      prop,
       "ordered handover approach, contact, release and withdrawal instants",
-      "The handover clock is incomplete or reversed.");
+      "The handover clock is incomplete or reversed.",
+    );
   }
-  const lead = hold.grips.find((g) => g.side === giveSide && g.start <= giveStart);
+  const lead = hold.grips.find(
+    (g) => g.side === giveSide && g.start <= giveStart,
+  );
   if (!lead) {
-    return motionFailure("motion.custody", "reference", prop,
-      "a held prop in the giving hand", "The giving hand does not hold this prop at entry.");
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      prop,
+      "a held prop in the giving hand",
+      "The giving hand does not hold this prop at entry.",
+    );
   }
   const giveOwnerStart = base(giveRow.performer, { filmSecond: giveStart });
   const giveOwnerContact = base(giveRow.performer, { filmSecond: giveContact });
   const giveOwnerRelease = base(giveRow.performer, { filmSecond: giveRelease });
-  const entryPose = giveOwnerStart && heldFrame(hold, giveOwnerStart, giveStart, rigs);
+  const entryPose = giveOwnerStart &&
+    heldFrame(hold, giveOwnerStart, giveStart, rigs);
   if (!giveOwnerStart || !giveOwnerContact || !giveOwnerRelease || !entryPose) {
-    return motionFailure("motion.custody", "reference", prop,
-      "a posed giver across the handover", "The giving hand has no measured frame.");
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      prop,
+      "a posed giver across the handover",
+      "The giving hand has no measured frame.",
+    );
   }
 
   const framesList = Object.values(meeting.frames);
   const firstFrame = meeting.frames.giver ?? framesList[0];
   const share = firstFrame?.meeting;
   if (!share || "elbows" in share) {
-    return motionFailure("motion.custody", "service", prop,
-      "an ordinary handover meeting", "The handover meeting has no supported placement law.");
+    return motionFailure(
+      "motion.custody",
+      "service",
+      prop,
+      "an ordinary handover meeting",
+      "The handover meeting has no supported placement law.",
+    );
   }
   const [roleA, roleB] = share.roles;
   if (!roleA || !roleB) {
-    return motionFailure("motion.custody", "reference", prop,
-      "two meeting roles", "The handover meeting does not name both participants.");
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      prop,
+      "two meeting roles",
+      "The handover meeting does not name both participants.",
+    );
   }
   const giverRole = roleA.subject === giveRow.performer ? roleA : roleB;
   const recvRole = giverRole === roleA ? roleB : roleA;
 
   let meetingPropFrame: Frame;
   if (share.at) {
-    const resolved = context.resolve(share.at, entryPose, prop, giveOwnerContact, giveContact);
+    const resolved = context.resolve(
+      share.at,
+      entryPose,
+      prop,
+      giveOwnerContact,
+      giveContact,
+    );
     if (!resolved.success) return resolved;
     meetingPropFrame = resolved.value;
   } else {
@@ -126,20 +167,38 @@ export function prepareHandover(
       facing: share.placement?.facing ?? "medial",
       ...(share.placement?.roll !== undefined ? { roll: share.placement.roll } : {}),
     };
-    const placed = placeMeeting(goalCtx, giveContact, placement, giverRole, recvRole, "grip");
+    const placed = placeMeeting(
+      goalCtx,
+      giveContact,
+      placement,
+      giverRole,
+      recvRole,
+      "grip",
+    );
     if (!placed) {
-      return motionFailure("motion.custody", "reach", prop,
+      return motionFailure(
+        "motion.custody",
+        "reach",
+        prop,
         "two reachable hands on the handover band",
-        "The handover needs two measured arms and a shared reachable height band.");
+        "The handover needs two measured arms and a shared reachable height band.",
+      );
     }
     meetingPropFrame = { position: placed[0].position, rotation: Q.identity() };
   }
 
   const giveRig = rigs.get(giveRow.performer);
-  const giveSocket = giveRig?.sites.get(giveSide === "left" ? "gripLeft" : "gripRight");
+  const giveSocket = giveRig?.sites.get(
+    giveSide === "left" ? "gripLeft" : "gripRight",
+  );
   if (!giveRig || !giveSocket || giveSocket.bone !== `${giveSide}Hand`) {
-    return motionFailure("motion.custody", "reference", giveSide,
-      "a measured grip socket on the giving hand", "The giving hand has no registered grip socket.");
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      giveSide,
+      "a measured grip socket on the giving hand",
+      "The giving hand has no registered grip socket.",
+    );
   }
   const giveParent = Rigid.prepareParent(giveSocket.frame);
 
@@ -147,21 +206,29 @@ export function prepareHandover(
   let giveSwivelDeg = 0;
   let giveReleasePose: IAutoMoviePose | undefined;
   if (giveRig.human && giveRig.skeleton && giveRig.resolve) {
-    const yawCandidates = share.at ? [0] : [0, 90, -90, 180, 45, -45, 135, -135];
+    const yawCandidates = share.at
+      ? [0]
+      : [0, 90, -90, 180, 45, -45, 135, -135];
     const turnY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
     let admitted = false;
     for (const yawDeg of yawCandidates) {
-      const candidateProp: Frame = yawDeg === 0 ? meetingPropFrame : {
-        position: meetingPropFrame.position,
-        rotation: Q.multiply(turnY(yawDeg), meetingPropFrame.rotation),
-      };
-      const targetWrist = giveParent(Rigid.prepareCompose(candidateProp)(lead.local));
-      const keys = [{
-        instant: { filmSecond: giveContact },
-        owner: giveOwnerContact,
-        wrist: () => ({ success: true as const, value: targetWrist }),
-        contact: giveSocket.frame.position,
-      }];
+      const candidateProp: Frame = yawDeg === 0
+        ? meetingPropFrame
+        : {
+            position: meetingPropFrame.position,
+            rotation: Q.multiply(turnY(yawDeg), meetingPropFrame.rotation),
+          };
+      const targetWrist = giveParent(
+        Rigid.prepareCompose(candidateProp)(lead.local),
+      );
+      const keys = [
+        {
+          instant: { filmSecond: giveContact },
+          owner: giveOwnerContact,
+          wrist: () => ({ success: true as const, value: targetWrist }),
+          contact: giveSocket.frame.position,
+        },
+      ];
       if (giveRelease > giveContact) {
         keys.push({
           instant: { filmSecond: giveRelease },
@@ -183,26 +250,40 @@ export function prepareHandover(
         break;
       }
     }
-    const targetWrist = giveParent(Rigid.prepareCompose(meetingPropFrame)(lead.local));
+    const targetWrist = giveParent(
+      Rigid.prepareCompose(meetingPropFrame)(lead.local),
+    );
     const fit = prepareLimbFit(giveRig, `${giveSide}Arm`);
     const elbow = giveOwnerRelease.bones?.[Index[`${giveSide}LowerArm`]];
     if (fit && giveOwnerRelease.bones && elbow) {
       const bend = admitted && giveSwivelDeg !== 0
-        ? rotateSwivelPole(giveOwnerRelease, giveSide, targetWrist.position, giveSwivelDeg)
-          ?? Rigid.preparePoint(giveOwnerRelease.root)(elbow.worldPosition)
+        ? (rotateSwivelPole(giveOwnerRelease, giveSide, targetWrist.position, giveSwivelDeg)
+          ?? Rigid.preparePoint(giveOwnerRelease.root)(elbow.worldPosition))
         : Rigid.preparePoint(giveOwnerRelease.root)(elbow.worldPosition);
-      const fitted = fit(giveOwnerRelease.root,
+      const fitted = fit(
+        giveOwnerRelease.root,
         giveOwnerRelease.motion?.pose ?? { skeleton: giveRig.skeleton.id, root: null, joints: [] },
-        giveOwnerRelease.bones, {
-          point: targetWrist.position, rotation: targetWrist.rotation,
-          bend, reach: "exact", contact: giveSocket.frame.position,
-        }, giveRow.action);
+        giveOwnerRelease.bones,
+        {
+          point: targetWrist.position,
+          rotation: targetWrist.rotation,
+          bend,
+          reach: "exact",
+          contact: giveSocket.frame.position,
+        },
+        giveRow.action,
+      );
       if (fitted.success) giveReleasePose = fitted.value.pose;
     }
   }
   const giveBend = giveSwivelDeg !== 0
     ? (_instant: Reader.IInstant, actor: Reader.ISubject, gripWorld: Frame) =>
-      rotateSwivelPole(actor, giveSide, giveParent(gripWorld).position, giveSwivelDeg)
+        rotateSwivelPole(
+          actor,
+          giveSide,
+          giveParent(gripWorld).position,
+          giveSwivelDeg,
+        )
     : undefined;
 
   if (outcome === "decline" || outcome === "withdraw") {
@@ -210,57 +291,131 @@ export function prepareHandover(
       { time: giveStart, pose: entryPose },
       { time: giveContact, pose: meetingPropFrame },
     ];
-    if (giveRelease > giveContact) giveKeys.push({ time: giveRelease, pose: meetingPropFrame });
-    if (giveEnd > giveRelease) giveKeys.push({ time: giveEnd, pose: entryPose });
-    const moved = prepareHoldPath(hold, giveRow, giveKeys, false, base, undefined, giveBend);
+    if (giveRelease > giveContact)
+      giveKeys.push({ time: giveRelease, pose: meetingPropFrame });
+    if (giveEnd > giveRelease)
+      giveKeys.push({ time: giveEnd, pose: entryPose });
+    const moved = prepareHoldPath(
+      hold,
+      giveRow,
+      giveKeys,
+      false,
+      base,
+      undefined,
+      giveBend,
+    );
     if (!moved.success) return moved;
     hold.requiredUntil = Math.max(hold.requiredUntil, giveEnd);
 
-    if (outcome === "withdraw" && recvStart < recvContact && recvContact < recvEnd) {
+    if (
+      outcome === "withdraw" &&
+      recvStart < recvContact &&
+      recvContact < recvEnd
+    ) {
       const recvSide = receivePart.props.side;
       const recvRig = rigs.get(receiveRow.performer);
-      const recvStartOwner = base(receiveRow.performer, { filmSecond: recvStart });
-      const recvContactOwner = base(receiveRow.performer, { filmSecond: recvContact });
-      const recvEndOwner = base(receiveRow.performer, { filmSecond: recvEnd, side: "left" });
-      const openGrip = recvStartOwner && gripFrame(rigs, recvStartOwner, recvSide);
+      const recvStartOwner = base(receiveRow.performer, {
+        filmSecond: recvStart,
+      });
+      const recvContactOwner = base(receiveRow.performer, {
+        filmSecond: recvContact,
+      });
+      const recvEndOwner = base(receiveRow.performer, {
+        filmSecond: recvEnd,
+        side: "left",
+      });
+      const openGrip = recvStartOwner &&
+        gripFrame(rigs, recvStartOwner, recvSide);
       const closeGrip = recvEndOwner && gripFrame(rigs, recvEndOwner, recvSide);
       const recvShoulder = recvContactOwner?.bones?.[Index[`${recvSide}UpperArm`]];
-      if (recvRig && recvStartOwner && recvContactOwner && recvEndOwner && openGrip && closeGrip && recvShoulder) {
-        const shWorld = Rigid.preparePoint(recvContactOwner.root)(recvShoulder.worldPosition);
+      if (
+        recvRig &&
+        recvStartOwner &&
+        recvContactOwner &&
+        recvEndOwner &&
+        openGrip &&
+        closeGrip &&
+        recvShoulder
+      ) {
+        const shWorld = Rigid.preparePoint(recvContactOwner.root)(
+          recvShoulder.worldPosition,
+        );
         const toShoulder = V.subtract(shWorld, meetingPropFrame.position);
         const dist = V.length(toShoulder);
         const setback = 0.05;
         const stopPos = dist > 1e-6
-          ? V.addScaled(meetingPropFrame.position, V.scale(toShoulder, 1 / dist), setback)
+          ? V.addScaled(
+              meetingPropFrame.position,
+              V.scale(toShoulder, 1 / dist),
+              setback,
+            )
           : meetingPropFrame.position;
-        const stopFrame: Frame = { position: stopPos, rotation: openGrip.rotation };
-        const recvContext: ICustodyAction = { ...context, row: receiveRow, times: recvTimes };
-        const approached = prepareApproach(recvContext, recvSide, recvStart, recvContact, stopFrame, recvContactOwner);
+        const stopFrame: Frame = {
+          position: stopPos,
+          rotation: openGrip.rotation,
+        };
+        const recvContext: ICustodyAction = {
+          ...context,
+          row: receiveRow,
+          times: recvTimes,
+        };
+        const approached = prepareApproach(
+          recvContext,
+          recvSide,
+          recvStart,
+          recvContact,
+          stopFrame,
+          recvContactOwner,
+        );
         if (!approached.success) return approached;
         const backRead = prepareRigidPath([
           { time: recvContact, pose: stopFrame },
           { time: recvEnd, pose: closeGrip },
         ])!;
-        const recvFit = recvRig.human && recvRig.skeleton ? prepareLimbFit(recvRig, `${recvSide}Arm`) : null;
-        const recvGrip = recvRig.sites.get(recvSide === "left" ? "gripLeft" : "gripRight");
+        const recvFit = recvRig.human && recvRig.skeleton
+          ? prepareLimbFit(recvRig, `${recvSide}Arm`)
+          : null;
+        const recvGrip = recvRig.sites.get(
+          recvSide === "left" ? "gripLeft" : "gripRight",
+        );
         const recvElbow = recvContactOwner.bones?.[Index[`${recvSide}LowerArm`]];
         let stopPose: IAutoMoviePose | undefined;
         if (recvFit && recvGrip && recvContactOwner.bones && recvElbow) {
           const w = Rigid.prepareParent(recvGrip.frame)(stopFrame);
-          const fitted = recvFit(recvContactOwner.root,
+          const fitted = recvFit(
+            recvContactOwner.root,
             recvContactOwner.motion?.pose ?? { skeleton: recvRig.skeleton!.id, root: null, joints: [] },
-            recvContactOwner.bones, {
-              point: w.position, rotation: w.rotation,
-              bend: Rigid.preparePoint(recvContactOwner.root)(recvElbow.worldPosition),
-              reach: "exact", contact: recvGrip.frame.position,
-            }, receiveRow.action);
+            recvContactOwner.bones,
+            {
+              point: w.position,
+              rotation: w.rotation,
+              bend: Rigid.preparePoint(recvContactOwner.root)(
+                recvElbow.worldPosition,
+              ),
+              reach: "exact",
+              contact: recvGrip.frame.position,
+            },
+            receiveRow.action,
+          );
           if (fitted.success) stopPose = fitted.value.pose;
         }
-        const exitPose = recvEndOwner.motion?.pose ?? (recvRig.skeleton && { skeleton: recvRig.skeleton.id, root: null, joints: [] });
+        const exitPose = recvEndOwner.motion?.pose ??
+          (recvRig.skeleton &&
+          { skeleton: recvRig.skeleton.id, root: null, joints: [] });
         arms.push({
-          performer: receiveRow.performer, side: recvSide, action: receiveRow.action,
-          start: recvContact, end: recvEnd,
-          carry: stopPose && exitPose ? { start: recvContact, end: recvEnd, opening: stopPose, closure: exitPose } : undefined,
+          performer: receiveRow.performer,
+          side: recvSide,
+          action: receiveRow.action,
+          start: recvContact,
+          end: recvEnd,
+          carry: stopPose && exitPose
+            ? {
+                start: recvContact,
+                end: recvEnd,
+                opening: stopPose,
+                closure: exitPose,
+              }
+            : undefined,
           at: (instant) => backRead(instant.filmSecond),
         });
       }
@@ -273,29 +428,56 @@ export function prepareHandover(
     { time: giveStart, pose: entryPose },
     { time: giveContact, pose: meetingPropFrame },
   ];
-  if (giveRelease > giveContact) giveKeys.push({ time: giveRelease, pose: meetingPropFrame });
-  const movedGive = prepareHoldPath(hold, giveRow, giveKeys, false, base, undefined, giveBend);
+  if (giveRelease > giveContact)
+    giveKeys.push({ time: giveRelease, pose: meetingPropFrame });
+  const movedGive = prepareHoldPath(
+    hold,
+    giveRow,
+    giveKeys,
+    false,
+    base,
+    undefined,
+    giveBend,
+  );
   if (!movedGive.success) return movedGive;
   close(hold, giveRelease);
 
   if (giveEnd > giveRelease) {
-    const giveExitOwner = base(giveRow.performer, { filmSecond: giveEnd, side: "left" });
+    const giveExitOwner = base(giveRow.performer, {
+      filmSecond: giveEnd,
+      side: "left",
+    });
     const exitGrip = giveExitOwner && gripFrame(rigs, giveExitOwner, giveSide);
     if (!giveExitOwner || !exitGrip) {
-      return motionFailure("motion.custody", "reference", giveSide,
-        "a return posture for the giving hand", "The giving hand has no exit frame.");
+      return motionFailure(
+        "motion.custody",
+        "reference",
+        giveSide,
+        "a return posture for the giving hand",
+        "The giving hand has no exit frame.",
+      );
     }
     const releaseGrip = Rigid.prepareCompose(meetingPropFrame)(lead.local);
     const readBack = prepareRigidPath([
       { time: giveRelease, pose: releaseGrip },
       { time: giveEnd, pose: exitGrip },
     ])!;
-    const closure = giveExitOwner.motion?.pose ?? (giveRig.skeleton && { skeleton: giveRig.skeleton.id, root: null, joints: [] });
+    const closure = giveExitOwner.motion?.pose ??
+      (giveRig.skeleton &&
+      { skeleton: giveRig.skeleton.id, root: null, joints: [] });
     arms.push({
-      performer: giveRow.performer, side: giveSide, action: giveRow.action,
-      start: giveRelease, end: giveEnd,
+      performer: giveRow.performer,
+      side: giveSide,
+      action: giveRow.action,
+      start: giveRelease,
+      end: giveEnd,
       carry: giveReleasePose && closure
-        ? { start: giveRelease, end: giveEnd, opening: giveReleasePose, closure }
+        ? {
+            start: giveRelease,
+            end: giveEnd,
+            opening: giveReleasePose,
+            closure,
+          }
         : undefined,
       at: (instant) => readBack(instant.filmSecond),
     });
@@ -305,34 +487,71 @@ export function prepareHandover(
   const recvSide = receivePart.props.side;
   const recvSite = receivePart.props.site;
   if (!recvSite) {
-    return motionFailure("motion.custody", "reference", prop,
-      "a receiving handle site on the prop", "The receiver must name a handle to grasp.");
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      prop,
+      "a receiving handle site on the prop",
+      "The receiver must name a handle to grasp.",
+    );
   }
   const rawRecv = props.sites.get(prop)?.get(recvSite);
   const recvSocketName = recvSide === "left" ? "gripLeft" : "gripRight";
   const recvRig = rigs.get(receiveRow.performer);
   const recvGrip = recvRig?.sites.get(recvSocketName);
   if (!rawRecv || !recvRig || !recvGrip || recvGrip.bone !== `${recvSide}Hand`) {
-    return motionFailure("motion.custody", "reference", recvSite,
-      "an oriented receiving handle and hand socket", "The receiving handle or grip socket is missing.");
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      recvSite,
+      "an oriented receiving handle and hand socket",
+      "The receiving handle or grip socket is missing.",
+    );
   }
-  const recvOwnerContact = base(receiveRow.performer, { filmSecond: recvContact });
-  const recvOwnerRelease = base(receiveRow.performer, { filmSecond: recvRelease });
+  const recvOwnerContact = base(receiveRow.performer, {
+    filmSecond: recvContact,
+  });
+  const recvOwnerRelease = base(receiveRow.performer, {
+    filmSecond: recvRelease,
+  });
   if (!recvOwnerContact || !recvOwnerRelease) {
-    return motionFailure("motion.custody", "reference", receiveRow.performer,
-      "a posed receiver across the handover", "The receiver has no measured posture.");
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      receiveRow.performer,
+      "a posed receiver across the handover",
+      "The receiver has no measured posture.",
+    );
   }
-  const recvContext: ICustodyAction = { ...context, row: receiveRow, times: recvTimes };
+  const recvContext: ICustodyAction = {
+    ...context,
+    row: receiveRow,
+    times: recvTimes,
+  };
   const recvKeys: IFrameKey[] = [{ time: recvContact, pose: meetingPropFrame }];
-  if (recvRelease > recvContact) recvKeys.push({ time: recvRelease, pose: meetingPropFrame });
-  const recvAff = props.participants?.get(prop)?.affordances?.find((a) => a.id === recvSite);
+  if (recvRelease > recvContact)
+    recvKeys.push({ time: recvRelease, pose: meetingPropFrame });
+  const recvAff = props.participants?.get(prop)?.affordances?.find(
+    (a) => a.id === recvSite,
+  );
   const opposed = recvAff?.kind === "handle" && recvAff.symmetry === "none" &&
-    (recvAff.grip === "hook" || recvAff.grip === "two-hand" || recvAff.grip === "precision" || recvAff.grip === "power");
+    (recvAff.grip === "hook" ||
+      recvAff.grip === "two-hand" ||
+      recvAff.grip === "precision" ||
+      recvAff.grip === "power");
   if (receivePart.props.stages?.length) {
-    const staged = prepareHeldStages(recvContext, recvOwnerRelease, prop, meetingPropFrame, recvRelease,
-      receivePart.props.stages, opposed ? recvSite : undefined);
+    const staged = prepareHeldStages(
+      recvContext,
+      recvOwnerRelease,
+      prop,
+      meetingPropFrame,
+      recvRelease,
+      receivePart.props.stages,
+      opposed ? recvSite : undefined,
+    );
     if (!staged.success) return staged;
-    for (let i = 1; i < staged.value.length; ++i) recvKeys.push(staged.value[i]!);
+    for (let i = 1; i < staged.value.length; ++i)
+      recvKeys.push(staged.value[i]!);
   }
 
   let recvHandle: Frame = rawRecv;
@@ -348,24 +567,55 @@ export function prepareHandover(
   const diameter = recvAff?.kind === "handle" && recvAff.symmetry === "round" &&
     recvAff.aperture !== undefined && recvAff.aperture > 0 && !ball
     ? recvAff.aperture : undefined;
-  const precision = (recvAff?.grip === "precision" || recvAff?.grip === "lateral") &&
+  const precision = (recvAff?.grip === "precision" ||
+    recvAff?.grip === "lateral") &&
     (recvAff.symmetry === "round" || recvAff.symmetry === "half");
   const idxBone = recvOwnerContact.bones?.[Index[`${recvSide}IndexProximal`]];
   const litBone = recvOwnerContact.bones?.[Index[`${recvSide}LittleProximal`]];
-  const measuredBreadth = idxBone && litBone ? V.distance(idxBone.worldPosition, litBone.worldPosition) * 1.25 : undefined;
+  const measuredBreadth = idxBone && litBone
+    ? V.distance(idxBone.worldPosition, litBone.worldPosition) * 1.25
+    : undefined;
   const handBreadth = recvRig.measures?.get("handBreadth") ?? measuredBreadth;
   const maxAlong = diameter !== undefined && recvAff?.length !== undefined &&
     handBreadth !== undefined && handBreadth > 0 && recvAff.length > handBreadth
     ? (recvAff.length - handBreadth) / 2 : undefined;
 
   if (recvRig.human && recvRig.skeleton && recvRig.resolve &&
-      (diameter !== undefined || ball || opposed || precision || recvKeys.some((k) => k.carrySocket))) {
-    const choice = selectLiftGrip(recvContext, recvRig, recvSide, recvOwnerContact, recvGrip.frame, rawRecv,
-      recvKeys, !!ball, diameter, !!opposed, precision && recvAff?.symmetry === "round", undefined, maxAlong);
+      (diameter !== undefined ||
+        ball ||
+        opposed ||
+        precision ||
+        recvKeys.some((
+        k,
+      ) => k.carrySocket))) {
+    const choice = selectLiftGrip(
+      recvContext,
+      recvRig,
+      recvSide,
+      recvOwnerContact,
+      recvGrip.frame,
+      rawRecv,
+      recvKeys,
+      !!ball,
+      diameter,
+      !!opposed,
+      precision && recvAff?.symmetry === "round",
+      undefined,
+      maxAlong,
+    );
     if (choice.status === "missingEvidence") {
-      return motionFailure("motion.custody", "reference", choice.target,
-        "complete articulated bones for receiving grip", choice.reason, ["site"],
-        { termination: "missingEvidence", witness: { task: `handoverReceive:${recvSite}` } });
+      return motionFailure(
+        "motion.custody",
+        "reference",
+        choice.target,
+        "complete articulated bones for receiving grip",
+        choice.reason,
+        ["site"],
+        {
+          termination: "missingEvidence",
+          witness: { task: `handoverReceive:${recvSite}` },
+        },
+      );
     }
     if (choice.status === "undecided") {
       return motionFailure("motion.custody", "reach", recvSite,
@@ -389,7 +639,8 @@ export function prepareHandover(
       const lastStage = receivePart.props.stages?.at(-1);
       if (lastStage?.type === "goal" &&
           (lastStage.goal.target.type === "proportional" ||
-            (lastStage.goal.target.type === "place" && lastStage.goal.target.name === "carry")) &&
+            (lastStage.goal.target.type === "place" &&
+              lastStage.goal.target.name === "carry")) &&
           choice.poses.length === recvKeys.length && recvKeys.length >= 2) {
         recvCarry = {
           start: recvKeys.at(-2)!.time,
@@ -403,26 +654,59 @@ export function prepareHandover(
   const recvParent = Rigid.prepareParent(recvGrip.frame);
   const recvBend = recvSwivelDeg !== undefined
     ? (_instant: Reader.IInstant, actor: Reader.ISubject, gripWorld: Frame) =>
-      rotateSwivelPole(actor, recvSide, recvParent(gripWorld).position, recvSwivelDeg!)
+        rotateSwivelPole(
+          actor,
+          recvSide,
+          recvParent(gripWorld).position,
+          recvSwivelDeg!,
+        )
     : undefined;
   const targetRecvFrame = Rigid.prepareCompose(meetingPropFrame)(recvHandle);
-  const approached = prepareApproach(recvContext, recvSide, recvStart, recvContact,
-    targetRecvFrame, recvOwnerContact, recvFitted, recvBend);
+  const approached = prepareApproach(
+    recvContext,
+    recvSide,
+    recvStart,
+    recvContact,
+    targetRecvFrame,
+    recvOwnerContact,
+    recvFitted,
+    recvBend,
+  );
   if (!approached.success) return approached;
 
   const placedKeys = recvKeys.some((k) => k.carrySocket)
-    ? recvKeys.map((k) => k.carrySocket ? { ...k, pose: Rigid.prepareParent(recvHandle)(k.carrySocket) } : k)
+    ? recvKeys.map((k) =>
+        k.carrySocket
+          ? { ...k, pose: Rigid.prepareParent(recvHandle)(k.carrySocket) }
+          : k,
+      )
     : recvKeys;
   const receiverHold: IHold = {
     index: custody.length,
     prop,
     performer: receiveRow.performer,
-    grips: [{ side: recvSide, site: recvSite, local: recvHandle, start: recvContact, end: terminal }],
+    grips: [
+      {
+        side: recvSide,
+        site: recvSite,
+        local: recvHandle,
+        start: recvContact,
+        end: terminal,
+      },
+    ],
     paths: [],
     requiredUntil: recvEnd,
   };
   if (placedKeys.length >= 2) {
-    const movedRecv = prepareHoldPath(receiverHold, receiveRow, placedKeys, false, base, recvCarry, recvBend);
+    const movedRecv = prepareHoldPath(
+      receiverHold,
+      receiveRow,
+      placedKeys,
+      false,
+      base,
+      recvCarry,
+      recvBend,
+    );
     if (!movedRecv.success) return movedRecv;
   }
   custody.push({
@@ -436,3 +720,6 @@ export function prepareHandover(
   });
   return { success: true, value: { receiverHold } };
 }
+type Give = Extract<IHumanAction.Part, { type: "custodyGive" }>;
+
+type Receive = Extract<IHumanAction.Part, { type: "custodyReceive" }>;

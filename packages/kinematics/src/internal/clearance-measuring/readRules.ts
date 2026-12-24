@@ -4,7 +4,9 @@ import type { AutoMovieKinematicsClearanceMeasuring } from "../../services/AutoM
 import { findRigRules } from "../staging-reporting/findRigRules";
 
 /** What the rig of each body states between its own solids. A rig that several bodies have is asked once. */
-export function readRules(rigs: readonly IAutoMovieResolvedRig[]): readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] {
+export function readRules(
+  rigs: readonly IAutoMovieResolvedRig[],
+): readonly (readonly AutoMovieKinematicsClearanceMeasuring.IRule[])[] {
   const known: Map<string, readonly AutoMovieKinematicsClearanceMeasuring.IRule[]> = new Map();
   return rigs.map((rig) => {
     const rules: readonly AutoMovieKinematicsClearanceMeasuring.IRule[] = known.get(rig.digest) ?? findRigRules(rig);

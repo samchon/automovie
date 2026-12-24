@@ -1,11 +1,11 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieGeometryError,
+  IAutoMovieOrientedPlane,
   IAutoMoviePoseSweep,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
-  IAutoMovieOrientedPlane,
   IAutoMovieSweepSpine,
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
@@ -75,11 +75,7 @@ export function poseBoundSweep(
     k: number,
   ): Station {
     const f: IAutoMovieOrientedPlane = rest.frame(station.at);
-    const plane: IAutoMovieQuaternion = quaternionFromBasis(
-      f.x,
-      f.y,
-      f.normal,
-    );
+    const plane: IAutoMovieQuaternion = quaternionFromBasis(f.x, f.y, f.normal);
     const turned: IAutoMovieQuaternion[] = binding.stations[k]!.map(
       (bone: AutoMovieHumanoidBone): IAutoMovieQuaternion =>
         normalize(multiply(motion(bone).rotation, plane)),
@@ -166,9 +162,17 @@ export function poseBoundSweep(
     readSweepVolumeScales(scale, scales);
     return sumSweepVolume(moments, scales, changes);
   }
-  const found: ISettledSweepVolume = settleVolumeFromUnitTrial(target, unitVolume, volume);
+  const found: ISettledSweepVolume = settleVolumeFromUnitTrial(
+    target,
+    unitVolume,
+    volume,
+  );
   const value: IAutoMovieSweep = { ...posed, scale: scaleKnots(found.factor) };
   return found.kept
     ? { success: true, value }
-    : { success: false, value, errors: [missSweepVolume("sweep", found.volume / target)] };
+    : {
+        success: false,
+        value,
+        errors: [missSweepVolume("sweep", found.volume / target)],
+      };
 }

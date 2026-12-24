@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { ModelIssues } from "./ModelIssues";
 
@@ -18,6 +22,10 @@ export function modelResult<Value>(producer: string, read: (issues: ModelIssues)
   } catch (error) {
     issues.collect(error, producer, []);
   }
-  return { success: false, value, errors: issues.errors,
-    ...(issues.warnings.length ? { warnings: issues.warnings } : {}) };
+  return {
+    success: false,
+    value,
+    errors: issues.errors,
+    ...(issues.warnings.length ? { warnings: issues.warnings } : {}),
+  };
 }

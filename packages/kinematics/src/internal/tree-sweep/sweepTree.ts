@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
@@ -39,7 +42,11 @@ export function sweepTree(
     velocity: stated.velocity ?? { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
     rates: stated.rates ?? new Float64Array(rig.coordinates.length),
   };
-  const weighed: ReturnType<typeof weighLinks> | null = want.mass ? (known ? { masses: known, findings: [] } : weighLinks(rig)) : null;
+  const weighed: ReturnType<typeof weighLinks> | null = want.mass
+    ? known
+      ? { masses: known, findings: [] }
+      : weighLinks(rig)
+    : null;
   if (weighed) warnings.push(...weighed.findings);
 
   let skip: Uint8Array | null = null;
@@ -47,10 +54,20 @@ export function sweepTree(
     skip = new Uint8Array(rig.links.length).fill(1);
     for (const asked of [want.links, want.derivatives ?? new Int32Array()])
       for (const link of asked)
-        for (let above: number = link; above >= 0 && skip[above]; above = rig.links[above]!.parent) skip[above] = 0;
+        for (
+          let above: number = link;
+          above >= 0 && skip[above];
+          above = rig.links[above]!.parent
+        )
+          skip[above] = 0;
     skip[0] = 0;
   }
-  const swept: ISweptLinks = sweepFrames(rig, pose, skip, want.velocities === true);
+  const swept: ISweptLinks = sweepFrames(
+    rig,
+    pose,
+    skip,
+    want.velocities === true,
+  );
   const { frames, velocities } = swept;
   if (velocities)
     for (let link: number = 0; link < rig.links.length; ++link)
@@ -61,7 +78,11 @@ export function sweepTree(
     value: {
       frames,
       velocities,
-      derivatives: want.derivatives ? Array.from(want.derivatives, (link: number): Float64Array => writeDerivative(rig, swept, link)) : null,
+      derivatives: want.derivatives
+        ? Array.from(want.derivatives, (link: number): Float64Array =>
+            writeDerivative(rig, swept, link),
+          )
+        : null,
       mass: weighed && sweepMass(rig, swept, weighed.masses),
     },
     ...(warnings.length > 0 && { warnings }),

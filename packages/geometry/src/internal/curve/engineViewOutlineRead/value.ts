@@ -1,10 +1,13 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { at as atViewParameter } from "../engineViewParameter/at";
 import { contains as containsViewParameter } from "../engineViewParameter/contains";
 import { valueAt } from "./valueAt";
-import type { IAutoMovieViewOutline } from "../../../geometry/loft/IAutoMovieViewOutline";
 
 /** Read the scalar value without derivatives or allocation. */
 export function value(

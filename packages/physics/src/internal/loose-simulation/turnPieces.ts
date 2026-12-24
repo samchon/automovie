@@ -29,9 +29,21 @@ export function turnPieces(
   for (const piece of new Set(curls.flatMap(({ pieces: own }) => own))) {
     const [a, b]: [number, number] = [pieces[2 * piece], pieces[2 * piece + 1]];
     const now: readonly number[] = readWay(places, a, b).unit;
-    const turn: readonly number[] = alignTurn(clamps.get(piece) ?? [...attitudes.subarray(4 * piece, 4 * piece + 4)], readWay(bases, a, b).unit, now);
+    const turn: readonly number[] = alignTurn(
+      clamps.get(piece) ?? [...attitudes.subarray(4 * piece, 4 * piece + 4)],
+      readWay(bases, a, b).unit,
+      now,
+    );
     const twist: number = twists[piece];
-    out.set(twist === 0 ? turn : multiplyTurns(turnAbout(twist * now[0], twist * now[1], twist * now[2]), turn), 4 * piece);
+    out.set(
+      twist === 0
+        ? turn
+        : multiplyTurns(
+            turnAbout(twist * now[0], twist * now[1], twist * now[2]),
+            turn,
+          ),
+      4 * piece,
+    );
   }
   return out;
 }

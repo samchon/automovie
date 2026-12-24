@@ -13,11 +13,11 @@ import type {
   IAutoMovieMotionHumanWeaponPresent,
 } from "@automovie/interface";
 
+import { rangedPlay } from "../../../internal/play/rangedPlay";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { rangedPlay } from "../../../internal/play/rangedPlay";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Binding = rangedPlay.Binding;
@@ -89,10 +89,17 @@ export namespace AutoMovieMotionHumanRifle {
     shoulder: IShoulder,
   ): IAutoMovieMotionFrameTargetProportional {
     const { inward, up, ahead, rise } = shoulder;
-    return levelled({
-      type: "proportional", of: { type: "place", name: "shoulder", side },
-      x: arm(side === "left" ? -inward : inward), y: arm(up), z: arm(ahead),
-    }, mark, rise);
+    return levelled(
+      {
+        type: "proportional",
+        of: { type: "place", name: "shoulder", side },
+        x: arm(side === "left" ? -inward : inward),
+        y: arm(up),
+        z: arm(ahead),
+      },
+      mark,
+      rise,
+    );
   }
 
   /** What an action that presses the trigger takes. */
@@ -192,14 +199,6 @@ export namespace AutoMovieMotionHumanRifle {
     return raise("presentRifle", "aim", "presented", p);
   }
 
-  function raise(name: string, approach: string, event: string, p: IRaise): IAutoMovieMotionHumanPlay {
-    return rangedPlay(name, p.hand ?? { type: "dominant", limb: "hand" }, (hand) =>
-      wield(p, hand, event, [
-        { name: approach, length: p.raise, event: false },
-        { name: event, length: p.hold, fixed: true },
-      ], [sight(bore(p.rifle), p.goal, event, "end")]));
-  }
-
   /**
    * Shoot once. The index finger pulls the trigger, which breaks at `break`, and lets it
    * out after the kick. A rate or shared draw replaces the whole discharge, including its
@@ -207,7 +206,9 @@ export namespace AutoMovieMotionHumanRifle {
    */
   export function fireRifle(p: IFireRifle): IAutoMovieMotionHumanPlay {
     const gun: IAutoMovieMotionHumanEffectorHeld = bore(p.rifle);
-    return rangedPlay("fireRifle", p.hand ?? { type: "dominant", limb: "hand" }, (hand) => ({
+    return rangedPlay("fireRifle", p.hand ?? { type: "dominant", limb: "hand" }, (
+      hand,
+    ) => ({
       ...wield(p, hand, "break", [
         { name: "press", length: p.press, event: false },
         { name: "break", length: p.shot?.lock ?? 0, fixed: true },
@@ -231,56 +232,11 @@ export namespace AutoMovieMotionHumanRifle {
 
   /** Pull the trigger of a rifle whose cap fails: the shooter flinches and comes back to the aim. */
   export function misfireRifle(p: IMisfireRifle): IAutoMovieMotionHumanPlay {
-    return rangedPlay("misfireRifle", p.hand ?? { type: "dominant", limb: "hand" },
-      (hand) => fail(p, hand));
-  }
-
-  function fail(p: IMisfireRifle, hand: AutoMovieHumanSide): Binding {
-    const gun: IAutoMovieMotionHumanEffectorHeld = bore(p.rifle);
-    return wield(p, hand, "misfire", [
-      { name: "press", length: p.press, event: false },
-      { name: "misfire", length: p.misfire.recover, fixed: true },
-      { name: "held", length: p.hold, fixed: true, event: false },
-    ], [sight(gun, p.misfire.goal, "misfire"), sight(gun, p.goal, "held", "end")],
-    pull(p.rifle, hand, p.trigger === undefined ? "trigger" : p.trigger, "misfire", "misfire", "held"));
-  }
-
-  function bore(prop: string): IAutoMovieMotionHumanEffectorHeld {
-    return { type: "held", prop, site: "butt", axis: { from: "butt", to: "muzzle" } };
-  }
-
-  function wield(
-    p: IRifleAction, hand: AutoMovieHumanSide, decisive: string,
-    phases: readonly IAutoMovieMotionHumanPhases.IPhase[],
-    stages: readonly IAutoMovieMotionHumanReachGoalStage<string>[],
-    effects: readonly IAutoMovieMotionHumanOperand[] = [],
-  ): Binding {
-    const support: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    return {
-      decisive, yields: ["head"], timing: { phases },
-      interrupts: { any: [{
-        window: { start: 1, end: 1 }, keep: ["stanceFoot", "grip"], kind: "inertialize", entry: 0,
-      }] },
-      groups: { action: [
-        AutoMovieMotionHumanTrunk.turn({
-          start: "start", end: "end", rise: { start: "start", end: decisive }, fall: 0,
-          by: { type: "yaw", degrees: hand === "right" ? -p.blade : p.blade, from: "hips" }, righting: true,
-        }),
-        AutoMovieMotionHumanReach.arm({ side: hand, stages }),
-        AutoMovieMotionHumanCustody.prepareCarry({ prop: p.rifle, sides: [hand], start: "start", end: "end" }),
-        AutoMovieMotionHumanCustody.holdsProp({
-          side: support, prop: p.rifle,
-          operation: AutoMovieMotionHumanCustody.prepareCarry({
-            prop: p.rifle, sides: [support], start: "start", end: "end",
-          }),
-          otherwise: AutoMovieMotionHumanGrip.on({
-            side: support, target: { type: "site", entity: p.rifle, site: p.foreEnd ?? "foreEnd" },
-            time: decisive, take: false,
-          }),
-        }),
-        ...effects,
-      ] },
-    };
+    return rangedPlay(
+      "misfireRifle",
+      p.hand ?? { type: "dominant", limb: "hand" },
+      (hand) => fail(p, hand),
+    );
   }
 
   export function prepareVolleyTrack(props: IVolleyTrack): IVolleyTracked {
@@ -301,6 +257,129 @@ export namespace AutoMovieMotionHumanRifle {
         among: props.soldiers ?? [],
         count: props.misfireCount ?? 0,
         seed: props.seed ?? "line-volley",
+      },
+    };
+  }
+
+  function raise(
+    name: string,
+    approach: string,
+    event: string,
+    p: IRaise,
+  ): IAutoMovieMotionHumanPlay {
+    return rangedPlay(
+      name,
+      p.hand ?? { type: "dominant", limb: "hand" },
+      (hand) =>
+        wield(
+          p,
+          hand,
+          event,
+          [
+            { name: approach, length: p.raise, event: false },
+            { name: event, length: p.hold, fixed: true },
+          ],
+          [sight(bore(p.rifle), p.goal, event, "end")],
+        ),
+    );
+  }
+
+  function fail(p: IMisfireRifle, hand: AutoMovieHumanSide): Binding {
+    const gun: IAutoMovieMotionHumanEffectorHeld = bore(p.rifle);
+    return wield(
+      p,
+      hand,
+      "misfire",
+      [
+        { name: "press", length: p.press, event: false },
+        { name: "misfire", length: p.misfire.recover, fixed: true },
+        { name: "held", length: p.hold, fixed: true, event: false },
+      ],
+      [sight(gun, p.misfire.goal, "misfire"), sight(gun, p.goal, "held", "end")],
+      pull(
+        p.rifle,
+        hand,
+        p.trigger === undefined ? "trigger" : p.trigger,
+        "misfire",
+        "misfire",
+        "held",
+      ),
+    );
+  }
+
+  function bore(prop: string): IAutoMovieMotionHumanEffectorHeld {
+    return {
+      type: "held",
+      prop,
+      site: "butt",
+      axis: { from: "butt", to: "muzzle" },
+    };
+  }
+
+  function wield(
+    p: IRifleAction, hand: AutoMovieHumanSide, decisive: string,
+    phases: readonly IAutoMovieMotionHumanPhases.IPhase[],
+    stages: readonly IAutoMovieMotionHumanReachGoalStage<string>[],
+    effects: readonly IAutoMovieMotionHumanOperand[] = [],
+  ): Binding {
+    const support: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
+    return {
+      decisive,
+      yields: ["head"],
+      timing: { phases },
+      interrupts: {
+        any: [
+          {
+            window: { start: 1, end: 1 },
+            keep: ["stanceFoot", "grip"],
+            kind: "inertialize",
+            entry: 0,
+          },
+        ],
+      },
+      groups: {
+        action: [
+          AutoMovieMotionHumanTrunk.turn({
+            start: "start",
+            end: "end",
+            rise: { start: "start", end: decisive },
+            fall: 0,
+            by: {
+              type: "yaw",
+              degrees: hand === "right" ? -p.blade : p.blade,
+              from: "hips",
+            },
+            righting: true,
+          }),
+          AutoMovieMotionHumanReach.arm({ side: hand, stages }),
+          AutoMovieMotionHumanCustody.prepareCarry({
+            prop: p.rifle,
+            sides: [hand],
+            start: "start",
+            end: "end",
+          }),
+          AutoMovieMotionHumanCustody.holdsProp({
+            side: support,
+            prop: p.rifle,
+            operation: AutoMovieMotionHumanCustody.prepareCarry({
+              prop: p.rifle,
+              sides: [support],
+              start: "start",
+              end: "end",
+            }),
+            otherwise: AutoMovieMotionHumanGrip.on({
+              side: support,
+              target: {
+                type: "site",
+                entity: p.rifle,
+                site: p.foreEnd ?? "foreEnd",
+              },
+              time: decisive,
+              take: false,
+            }),
+          }),
+          ...effects,
+        ],
       },
     };
   }

@@ -9,17 +9,24 @@ import type { ILawSample } from "./ILawSample";
  *
  * @returns The values from `from` to `to`, both included.
  */
-export function sampleLaw(from: number, to: number, read: (at: number) => number, miss: number): readonly ILawSample[] {
+export function sampleLaw(
+  from: number,
+  to: number,
+  read: (at: number) => number,
+  miss: number,
+): readonly ILawSample[] {
   const first: ILawSample = { at: from, value: read(from) };
   const samples: ILawSample[] = [first];
   divide(first, { at: to, value: read(to) });
   return samples;
 
   function divide(low: ILawSample, high: ILawSample): void {
-    const inner: readonly ILawSample[] = [0.25, 0.5, 0.75].map((part): ILawSample => {
-      const at: number = low.at + part * (high.at - low.at);
-      return { at, value: read(at) };
-    });
+    const inner: readonly ILawSample[] = [0.25, 0.5, 0.75].map(
+      (part): ILawSample => {
+        const at: number = low.at + part * (high.at - low.at);
+        return { at, value: read(at) };
+      },
+    );
     const straight: boolean = inner.every(({ value }, index): boolean =>
       Math.abs(value - low.value - ((index + 1) / 4) * (high.value - low.value)) <= miss);
     if (straight || high.at - low.at <= miss) {

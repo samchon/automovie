@@ -134,7 +134,9 @@ export function createPrayerMat(
       { name: "foreheadZone", distance: "foreheadDistance", reason: "The forehead zone lies on the mat." },
     ] as const
   ).filter(({ distance }) => fixed[distance] !== undefined);
-  const zone = ({ name, distance }: (typeof zones)[number]): Node<IAutoMovieModelSite<Affordance>> => ({
+  const zone = (
+    { name, distance }: (typeof zones)[number],
+  ): Node<IAutoMovieModelSite<Affordance>> => ({
     id: name,
     kind: "surface",
     direction: "normal",

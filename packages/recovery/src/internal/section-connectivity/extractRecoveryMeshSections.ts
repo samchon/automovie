@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryPlanarArea } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryPlanarArea,
+} from "@automovie/geometry";
 import type {
   AutoMovieRecoveryBudgetCallback,
   AutoMovieVector2Tuple,
@@ -21,10 +24,10 @@ import type {
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
-import { findRecoveryLevelJunctions } from "../level-sections/findRecoveryLevelJunctions";
 import type { IRecoveryLevelContour } from "../level-sections/IRecoveryLevelContour";
 import type { IRecoveryLevelGroup } from "../level-sections/IRecoveryLevelGroup";
 import type { IRecoveryLevelPlan } from "../level-sections/IRecoveryLevelPlan";
+import { findRecoveryLevelJunctions } from "../level-sections/findRecoveryLevelJunctions";
 import { planRecoveryLevels } from "../level-sections/planRecoveryLevels";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
@@ -34,10 +37,10 @@ import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeigh
 import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
 import { settleRecoveryHeights } from "../mesh-measurement/settleRecoveryHeights";
+import type { IRecoveryTriangleSelection } from "../mesh-observations/IRecoveryTriangleSelection";
 import {
   createRecoveryObservationPolicy,
 } from "../mesh-observations/createRecoveryObservationPolicy";
-import type { IRecoveryTriangleSelection } from "../mesh-observations/IRecoveryTriangleSelection";
 import { selectRecoveryTriangles } from "../mesh-observations/selectRecoveryTriangles";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
@@ -103,7 +106,9 @@ export function extractRecoveryMeshSections(
   if (selection.triangles.length === 0)
     return { success: false, value: null, errors: selection.findings };
   const observeLineage: typeof onSourceLineage = onSourceLineage &&
-    ((record: IAutoMovieRecoverySourceLineage): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
+    ((
+      record: IAutoMovieRecoverySourceLineage,
+    ): AutoMovieRecoveryBudgetCallback.ICheckpointStatus =>
       onSourceLineage(selection.restoreLineage(record)));
   const {
     aliases,
@@ -113,7 +118,10 @@ export function extractRecoveryMeshSections(
     vertexFaces,
   }: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
     prepareRecoveryMeshIncidence(
-      { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+      {
+        triangles: selection.triangles,
+        exactCoordinateAliases: input.exactCoordinateAliases,
+      },
       vertices,
     );
   const scalarHeights: number[] = settleRecoveryHeights(
@@ -188,19 +196,44 @@ export function extractRecoveryMeshSections(
   const cuts: ICut[] = [];
   const levels: IAutoMovieRecoveryLevel[] = [];
   for (const { heightMm, before, after, ended, groups } of plan.stations) {
-    cuts.push({ coordinateMm: heightMm, heightMm, contours: before, ended: ended.before, junctions: new Set() });
+    cuts.push({
+      coordinateMm: heightMm,
+      heightMm,
+      contours: before,
+      ended: ended.before,
+      junctions: new Set(),
+    });
     if (after === null) continue;
     // Both cuts lie in one plane; the next number keeps their order.
-    const aboveMm: number = AutoMovieGeometryMath.adjacentFloat64(heightMm, true);
-    const junctions: Set<number> = findRecoveryLevelJunctions([...before, ...after]);
+    const aboveMm: number = AutoMovieGeometryMath.adjacentFloat64(
+      heightMm,
+      true,
+    );
+    const junctions: Set<number> = findRecoveryLevelJunctions([
+      ...before,
+      ...after,
+    ]);
     cuts[cuts.length - 1]!.junctions = junctions;
-    cuts.push({ coordinateMm: aboveMm, heightMm, contours: after, ended: ended.after, junctions, groups });
-    levels.push({ coordinateMm: heightMm, beforeMm: heightMm, afterMm: aboveMm });
+    cuts.push({
+      coordinateMm: aboveMm,
+      heightMm,
+      contours: after,
+      ended: ended.after,
+      junctions,
+      groups,
+    });
+    levels.push({
+      coordinateMm: heightMm,
+      beforeMm: heightMm,
+      afterMm: aboveMm,
+    });
   }
   const cache: Map<number, IExtractRecoveryMeshSectionsCacheEntry> = new Map();
   let observations: number = 0,
     spans: number = 0;
-  const plannedLevels: number[] = cuts.map((cut: ICut): number => cut.coordinateMm);
+  const plannedLevels: number[] = cuts.map(
+    (cut: ICut): number => cut.coordinateMm,
+  );
   const requestedLevels: ICut[] =
     sectionLimit === undefined ? cuts : cuts.slice(0, sectionLimit);
   const start: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
@@ -210,19 +243,26 @@ export function extractRecoveryMeshSections(
   );
   if (start?.success === false) return start;
   let stopped: IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission> | undefined;
-  for (const { coordinateMm, heightMm, contours, ended, junctions } of requestedLevels) {
+  for (
+    const { coordinateMm, heightMm, contours, ended, junctions } of
+    requestedLevels
+  ) {
     const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, heightMm);
     const observation: ReturnType<typeof observeRecoverySection> = observeRecoverySection(
       {
         coordinateMm,
         plane,
-        contours: contours.map((contour: IRecoveryLevelContour): IAutoMovieMeshPlaneContour => ({
+        contours: contours.map((
+          contour: IRecoveryLevelContour,
+        ): IAutoMovieMeshPlaneContour => ({
           closed: contour.closed,
           pts: contour.points,
           exactSourceTriangleIds: listFaces(contour),
         })),
         level: {
-          faces: contours.map((contour: IRecoveryLevelContour): ReadonlySet<number> => contour.faces),
+          faces: contours.map((
+            contour: IRecoveryLevelContour,
+          ): ReadonlySet<number> => contour.faces),
           breaks: contours.map(({ nodes }: IRecoveryLevelContour): number[] =>
             nodes.flatMap((node: number, i: number): number[] => (junctions.has(node) ? [i] : [])),
           ),
@@ -230,7 +270,10 @@ export function extractRecoveryMeshSections(
         faceEdges,
         vertexFaces,
         // The cut already runs with the material on its left.
-        orientation: (_plane: IAutoMoviePlaneFrame, contour: IAutoMovieMeshPlaneContour): number =>
+        orientation: (
+          _plane: IAutoMoviePlaneFrame,
+          contour: IAutoMovieMeshPlaneContour,
+        ): number =>
           input.sourceOrientationSign *
           AutoMovieGeometryPlanarArea.measureTuples(
             contour.pts.map(
@@ -248,15 +291,21 @@ export function extractRecoveryMeshSections(
     }
     // The record names every curve of the cut, also one that ends in its plane.
     for (const [i, contour] of ended.entries()) {
-      const told: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = observeLineage?.({
-        coordinateMm,
-        contourIndex: contours.length + i,
-        sourceTriangleIds: listFaces(contour),
-        exactSourceTriangleIds: listFaces(contour),
-        publication: contour.points.length === 1
-          ? { success: false, type: "degenerate" }
-          : { success: false, type: "failed", diagnostic: "The curve ends flat at this height, before a ridge" },
-      });
+      const told: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = observeLineage?.(
+        {
+          coordinateMm,
+          contourIndex: contours.length + i,
+          sourceTriangleIds: listFaces(contour),
+          exactSourceTriangleIds: listFaces(contour),
+          publication: contour.points.length === 1
+            ? { success: false, type: "degenerate" }
+            : {
+                success: false,
+                type: "failed",
+                diagnostic: "The curve ends flat at this height, before a ridge",
+              },
+        },
+      );
       if (told?.success === false) {
         stopped = told;
         break;
@@ -283,10 +332,16 @@ export function extractRecoveryMeshSections(
   const unconsumedEvents: IAutoMovieRecoveryMeshSections["unconsumedEvents"] =
     [];
   for (const vertex of plan.unresolved) {
-    const at: number = cuts.findIndex((cut: ICut): boolean => cut.heightMm >= vertex.level);
+    const at: number = cuts.findIndex(
+      (cut: ICut): boolean => cut.heightMm >= vertex.level,
+    );
     const reason: string = `The faces around the vertex at ${vertex.level} mm do not form one closed fan`;
     diagnostics.push(reason);
-    topologyGaps.push({ beforeMm: cuts[at - 1]!.coordinateMm, afterMm: cuts[at]!.coordinateMm, reason });
+    topologyGaps.push({
+      beforeMm: cuts[at - 1]!.coordinateMm,
+      afterMm: cuts[at]!.coordinateMm,
+      reason,
+    });
   }
   const entries: (typeof cache extends Map<number, infer T> ? T : never)[] = [
     ...cache.values(),
@@ -310,7 +365,13 @@ export function extractRecoveryMeshSections(
       intervals.push({
         beforeMm: from.coordinateMm,
         afterMm: cut.coordinateMm,
-        groups: joinLevel(cut.groups, from.contours, cut.contours, before, after),
+        groups: joinLevel(
+          cut.groups,
+          from.contours,
+          cut.contours,
+          before,
+          after,
+        ),
       });
       const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
         "slabs",
@@ -374,7 +435,11 @@ export function extractRecoveryMeshSections(
         regular: true,
         terminal: tip.p,
       };
-      if (group?.supported === true && event.before.length + event.after.length === 1) declaredEvents.push(event);
+      if (
+        group?.supported === true &&
+        event.before.length + event.after.length === 1
+      )
+        declaredEvents.push(event);
       else
         unconsumedEvents.push({
           event,
@@ -384,7 +449,11 @@ export function extractRecoveryMeshSections(
     intervals.push({
       beforeMm: from.coordinateMm,
       afterMm: cut.coordinateMm,
-      groups: groups.map(({ probes: _probes, ...group }: IAutoMovieRecoverySlabConnectivityGroup) => group),
+      groups: groups.map(
+        (
+          { probes: _probes, ...group }: IAutoMovieRecoverySlabConnectivityGroup
+        ) => group,
+      ),
     });
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = progress?.(
       "slabs",
@@ -472,7 +541,9 @@ function joinLevel(
   before: IExtractRecoveryMeshSectionsCacheEntry,
   after: IExtractRecoveryMeshSectionsCacheEntry,
 ): IAutoMovieContourLoft64.IInterval["groups"] {
-  return groups.map((group: IRecoveryLevelGroup): IAutoMovieContourLoft64.IInterval["groups"][number] => {
+  return groups.map((
+    group: IRecoveryLevelGroup
+  ): IAutoMovieContourLoft64.IInterval["groups"][number] => {
     // A curve without a loop was left out by the section observer, with its reason.
     const lower: number[] = group.below.map((i: number): number => before.faces.findIndex(shares(below[i]!)));
     const upper: number[] = group.above.map((i: number): number => after.faces.findIndex(shares(above[i]!)));
@@ -491,7 +562,11 @@ function listFaces({ below, faces }: IRecoveryLevelContour): number[] {
 }
 
 /** Find the published copy of a curve by its faces, of which two curves of one cut share none. */
-function shares(contour: IRecoveryLevelContour): (faces: ReadonlySet<number>) => boolean {
+function shares(
+  contour: IRecoveryLevelContour
+): (
+  faces: ReadonlySet<number>
+) => boolean {
   const [face]: Set<number> = contour.faces;
   return (faces: ReadonlySet<number>): boolean => faces.has(face!);
 }

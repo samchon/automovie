@@ -19,7 +19,12 @@ import { preparePoissonGrid } from "./preparePoissonGrid";
  */
 export function growPoissonDisk(props: IGrowPoissonDiskProps): void {
   const { min, max, distance, points, draw, count = Infinity } = props;
-  const grid = preparePoissonGrid({ min, max, distance, dense: props.count === undefined });
+  const grid = preparePoissonGrid({
+    min,
+    max,
+    distance,
+    dense: props.count === undefined,
+  });
   for (const [i, point] of points.entries()) grid.add(point, i);
   const pool: number[] = points.map((_, i) => i);
   while (pool.length !== 0 && points.length < count) {
@@ -27,7 +32,11 @@ export function growPoissonDisk(props: IGrowPoissonDiskProps): void {
     const center: IAutoMovieVector2 = points[pool[at]!]!;
     pool[at] = pool[pool.length - 1]!;
     pool.pop();
-    for (let k: number = 0; k < POISSON_CANDIDATES && points.length < count; ++k) {
+    for (
+      let k: number = 0;
+      k < POISSON_CANDIDATES && points.length < count;
+      ++k
+    ) {
       // The square root spreads the candidates evenly over the disk's area.
       const radius: number = 2 * distance * Math.sqrt(draw());
       const angle: number = 2 * Math.PI * draw();

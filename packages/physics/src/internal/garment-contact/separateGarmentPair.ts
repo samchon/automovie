@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryVector3,
+  AutoMovieGeometryMath as Math3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import { indexedClothEdgeWeights } from "../soft-body-contact/indexedClothEdgeWeights";
@@ -32,7 +35,10 @@ export function separateGarmentPair(
       for (let i: number = 0; i < 3; ++i)
         for (let j: number = 3; j < 6; ++j) {
           const gap: number = dot(normal, subtract(points[i]!, points[j]!));
-          const rate: number = dot(normal, subtract(velocity[i]!, velocity[j]!));
+          const rate: number = dot(
+            normal,
+            subtract(velocity[i]!, velocity[j]!),
+          );
           if (gap - Math.abs(rate) * halfWidth > margin) continue;
           return false;
         }

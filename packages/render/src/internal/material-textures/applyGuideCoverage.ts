@@ -1,9 +1,9 @@
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
+import { editShader } from "../shader-program/editShader";
 import { isMeshNormalMaterial } from "../three-kinds/isMeshNormalMaterial";
 import { isShaderMaterial } from "../three-kinds/isShaderMaterial";
-import { editShader } from "../shader-program/editShader";
 import type { IBaseColorSource } from "./IBaseColorSource";
 import { addRenderShaderPatch } from "./addRenderShaderPatch";
 import { applyMaskCoverage } from "./applyMaskCoverage";

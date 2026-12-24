@@ -17,10 +17,21 @@ export function leansWithin(
   force: Vector,
 ): boolean {
   const near: number = ROUNDING * V.length(force);
-  if (passes && (Math.abs(V.dot(force, passes.along)) > near || passes.least > 0 || passes.most < 0)) return false;
+  if (
+    passes &&
+    (Math.abs(V.dot(force, passes.along)) > near ||
+    passes.least > 0 ||
+    passes.most < 0)
+  )
+    return false;
   if (!normal) return true;
   const along: number = V.dot(force, normal);
   const aside: Vector = V.addScaled(force, normal, -along);
-  if (slides) return along > 0 && V.length(V.addScaled(aside, slides.against, -slides.friction * along)) <= near;
-  return along > 0 && (friction === Infinity || V.length(aside) <= (friction ?? 0) * along + near);
+  if (slides)
+    return along > 0 &&
+    V.length(V.addScaled(aside, slides.against, -slides.friction * along)) <= near;
+  return along > 0 &&
+    (friction === Infinity ||
+    V.length(aside) <= (friction ??
+    0) * along + near);
 }

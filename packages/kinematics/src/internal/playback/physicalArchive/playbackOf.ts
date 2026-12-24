@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3 as V, AutoMovieGeometryQuaternion as Q } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalFrame,
   IAutoMoviePhysicalPlayback,
@@ -14,7 +17,9 @@ export function playbackOf<Row extends { body: string; bone: string; held: boole
   state: (record: Row, index: number) => State,
 ): IAutoMoviePhysicalPlayback {
   function check(t: number): void {
-    if (!(t >= 0 && t <= end)) throw new RangeError("Time outside physical playback.");
+    if (!(t >= 0 &&
+      t <= end))
+      throw new RangeError("Time outside physical playback.");
   }
   const playback: IAutoMoviePhysicalPlayback = {
     identity, end, rate, ...history, supportWrenches: Object.freeze([]),
@@ -23,7 +28,8 @@ export function playbackOf<Row extends { body: string; bone: string; held: boole
       check(time);
       for (let i = history.ownership.length - 1; i >= 0; i--) {
         const event = history.ownership[i]!;
-        if (event.body === body && event.bone === bone && event.time <= time) return event.kind;
+        if (event.body === body && event.bone === bone && event.time <= time)
+          return event.kind;
       }
       throw new RangeError("No preceding authority event.");
     },

@@ -1,7 +1,11 @@
-import { MOTION_KEY_ZERO, maxMotionKeyFraction, scaleMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { type Scalar } from "./Scalar";
+import {
+  MOTION_KEY_ZERO,
+  maxMotionKeyFraction,
+  scaleMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { type ICorner } from "./ICorner";
 import { type IPoint } from "./IPoint";
+import { type Scalar } from "./Scalar";
 import { dot } from "./dot";
 import { subtract } from "./subtract";
 

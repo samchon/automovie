@@ -11,8 +11,6 @@ import { CRICKET_WICKET_SOURCE } from "./CRICKET_WICKET_SOURCE";
 import { CRICKET_WICKET_UNITS } from "./CRICKET_WICKET_UNITS";
 import { declareCricketWicket } from "./declareCricketWicket";
 
-type Dimension = AutoMovieArchetypeCricketWicket.Dimension;
-
 /** Declare a cricket wicket, the Law's own or its author's. */
 export function createCricketWicketArchetype(
   params: AutoMovieArchetypeCricketWicket.IParams,
@@ -80,3 +78,5 @@ export function createCricketWicketArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeCricketWicket.Dimension;

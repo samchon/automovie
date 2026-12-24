@@ -6,5 +6,8 @@ export const WORLD: IAutoMovieResolvedFrameFixed = {
   body: -1,
   link: -1,
   site: -1,
-  transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
 };

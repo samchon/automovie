@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { fitRecoveryChartPath } from "./fitRecoveryChartPath";
 import type { IRecoveryChartPath } from "./IRecoveryChartPath";
+import { fitRecoveryChartPath } from "./fitRecoveryChartPath";
 import { isReversedRecoveryWord } from "./isReversedRecoveryWord";
 
 /** Create a boundary owner for one fit policy in millimetres. */
@@ -136,13 +136,15 @@ export function createRecoveryChartBoundary(
         ? [...pointsMm].reverse()
         : [...pointsMm];
       const id: string = `boundary.${registrySize}`;
-      const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath({
-        name: id,
-        pointsMm: points,
-        toleranceMm: policy.toleranceMm,
-        cornerDegrees: policy.cornerDegrees,
-        maxSpans: policy.maxSpans,
-      });
+      const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath(
+        {
+          name: id,
+          pointsMm: points,
+          toleranceMm: policy.toleranceMm,
+          cornerDegrees: policy.cornerDegrees,
+          maxSpans: policy.maxSpans,
+        },
+      );
       if (!fitted.success)
         return {
           ...fitted,

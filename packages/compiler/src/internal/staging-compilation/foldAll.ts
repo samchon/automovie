@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
 
@@ -15,17 +19,30 @@ export function foldAll(
   corrections: readonly IAutoMovieResolvedPieces[],
   tolerance: IAutoMovieTolerance,
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
-  let sum: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = { success: true, value: pieces };
-  for (let rest: readonly IAutoMovieResolvedPieces[] = corrections; sum.success && rest.length > 0; ) {
+  let sum: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = {
+    success: true,
+    value: pieces,
+  };
+  for (
+    let rest: readonly IAutoMovieResolvedPieces[] = corrections;
+    sum.success && rest.length > 0;
+  ) {
     const now: IAutoMovieResolvedPieces[] = [];
     const later: IAutoMovieResolvedPieces[] = [];
-    for (const one of rest) (now.some((other) => overlap(one, other)) ? later : now).push(one);
-    sum = passes.foldMotion({ pieces: sum.value, corrections: now, demand: null, tolerance });
+    for (const one of rest)
+      (now.some((other) => overlap(one, other)) ? later : now).push(one);
+    sum =
+      passes.foldMotion({ pieces: sum.value, corrections: now, demand: null, tolerance });
     rest = later;
   }
   return sum;
 }
 
-function overlap(a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces): boolean {
-  return a.body === b.body && a.interval.start < b.interval.end && b.interval.start < a.interval.end;
+function overlap(
+  a: IAutoMovieResolvedPieces,
+  b: IAutoMovieResolvedPieces,
+): boolean {
+  return a.body === b.body &&
+    a.interval.start < b.interval.end &&
+    b.interval.start < a.interval.end;
 }

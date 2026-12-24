@@ -37,7 +37,9 @@ export const TIMELINE_WRITER: AutoMovieExport.IWriter = {
         errors: [
           ...warnings,
           ...losses.map(
-            ({ kind, path, reason }: IAutoMovieExportTimeline.ILoss): IAutoMovieExportError => ({
+            (
+              { kind, path, reason }: IAutoMovieExportTimeline.ILoss,
+            ): IAutoMovieExportError => ({
               domain: "export",
               kind: "loss",
               severity: "error",

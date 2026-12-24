@@ -1,18 +1,20 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
-import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { proficiencyShare } from "../human-selection/proficiencyShare";
 import { readDefence } from "../human-strike/readDefence";
+import type { IPhasePlan } from "../phase-clock/IPhasePlan";
 import { preparePhaseClock } from "../phase-clock/preparePhaseClock";
 import type { IPhaseRequest } from "./IPhaseRequest";
 import { indexBeatCues } from "./indexBeatCues";
 
-function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
+function measure(
+  input: IPhaseRequest,
+): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
   const events = input.cues.length ? indexBeatCues(input.cues) : undefined;
   return preparePhaseClock(input.sequence, {
     start: input.start,
@@ -53,8 +55,10 @@ function measure(input: IPhaseRequest): IAutoMovieResult<IPhasePlan, Registry.IR
 }
 
 const definition: Registry.IDefinition<IPhaseRequest, IPhasePlan, string, "content"> = {
-  name: "motion.phase", keying: "content",
-  execute: (context, { input }) => context.service("motion.time.prepare", measure, input),
+  name: "motion.phase",
+  keying: "content",
+  execute: (context, { input }) =>
+    context.service("motion.time.prepare", measure, input),
 };
 
 export function registerPhaseClock(registry: Registry): (

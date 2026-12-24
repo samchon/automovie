@@ -1,14 +1,17 @@
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import { point as capPoint } from "../engineLoftCapRead/point";
-
-import { point as sectionPoint } from "../engineLoftSection/point";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
+import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import { point as capPoint } from "../engineLoftCapRead/point";
+import { point as sectionPoint } from "../engineLoftSection/point";
 
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
 const place = AutoMovieGeometrySurfaceFrameOperations.place;

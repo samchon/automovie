@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieStagingOpponentLimit } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingOpponentLimit,
+} from "@automovie/interface";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import { missingTime } from "./missingTime";
@@ -29,14 +32,44 @@ export function boundPieces(props: {
 }): readonly IAskedDuration[] {
   const { statement, curve, begin, limit, seconds, tolerance } = props;
   const moments: readonly number[] = Array.from(props.moments).reverse();
-  const knots: readonly (number | undefined)[] = Array.from(curve.times, (second) => moments.find((moment) => Math.abs(seconds[moment]! - begin - second) <= tolerance));
+  const knots: readonly (number | undefined)[] = Array.from(
+    curve.times,
+    (second) =>
+      moments.find(
+        (moment) => Math.abs(seconds[moment]! - begin - second) <= tolerance,
+      ),
+  );
   return knots.slice(1).flatMap((to, piece): readonly IAskedDuration[] => {
     const from: number | undefined = knots[piece];
     if (from === undefined || to === undefined || from === to) return [];
     const duration: number = curve.times[piece + 1]! - curve.times[piece]!;
-    const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(curve.coefficients, 4 * piece, 0, duration, 1);
-    const missing: number = missingTime(Math.max(-least, greatest), limit.limit.value, 1, duration);
+    const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+      curve.coefficients,
+      4 * piece,
+      0,
+      duration,
+      1,
+    );
+    const missing: number = missingTime(
+      Math.max(-least, greatest),
+      limit.limit.value,
+      1,
+      duration,
+    );
     if (missing <= tolerance) return [];
-    return [{ statement, bound: { from, to, least: duration + missing, most: Infinity, prefers: null, statement: null, limit } }];
+    return [
+      {
+        statement,
+        bound: {
+          from,
+          to,
+          least: duration + missing,
+          most: Infinity,
+          prefers: null,
+          statement: null,
+          limit,
+        },
+      },
+    ];
   });
 }

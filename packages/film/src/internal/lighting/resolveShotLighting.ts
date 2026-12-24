@@ -4,8 +4,8 @@ import {
   AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieLight,
   IAutoMovieConstraintError,
+  IAutoMovieLight,
   IAutoMovieLightChannelProperty,
   IAutoMovieLightOverride,
   IAutoMovieLightPointer,

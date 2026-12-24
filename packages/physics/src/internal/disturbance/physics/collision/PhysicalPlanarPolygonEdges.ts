@@ -12,7 +12,6 @@ export namespace PhysicalPlanarPolygonEdges {
     distance: number;
   }
 
-
   /** The result of `prepareBoundary`'s reader. */
   export interface IBoundaryResult {
     /** The nearest boundary point. */
@@ -21,7 +20,6 @@ export namespace PhysicalPlanarPolygonEdges {
     /** Its distance from the point, metres. */
     distance: number;
   }
-
 
   /** The result of `prepareLineOfSight`'s reader. */
   export interface ILineOfSightResult {

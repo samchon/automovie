@@ -1,9 +1,14 @@
-import { AutoMovieGeometryConicFieldJet } from "../../geometry/curve/AutoMovieGeometryConicFieldJet";
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometryConicFieldJet } from "../../geometry/curve/AutoMovieGeometryConicFieldJet";
+import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
 import { CARRY_SOLID_BLEND_RAIL_REPAIR_REACH } from "./CARRY_SOLID_BLEND_RAIL_REPAIR_REACH";
 import { CARRY_SOLID_BLEND_RAIL_TURN } from "./CARRY_SOLID_BLEND_RAIL_TURN";
 import type { CarrySolidBlendRailScalar } from "./CarrySolidBlendRailScalar";
@@ -12,9 +17,7 @@ import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import { carrySolidBlendRailInterval } from "./carrySolidBlendRailInterval";
 import { carrySolidBlendRailPhaseJet } from "./carrySolidBlendRailPhaseJet";
-import { smootherstepJet } from "../unit-step/smootherstepJet";
 import { roundedTangent } from "./roundedTangent";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
 

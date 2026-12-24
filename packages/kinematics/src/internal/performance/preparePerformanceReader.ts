@@ -2,14 +2,17 @@ import type {
   IAutoMovieCompilerLocated,
   IAutoMovieMotionError,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-
-import { retainedProps, retainedPropsOf, type IRetainedProps } from "./retainedProps";
 import { prepareProjections } from "./prepareProjections";
+import {
+  retainedProps,
+  retainedPropsOf,
+  type IRetainedProps,
+} from "./retainedProps";
 import { retainedRigs, rigsOf, type Rigs } from "./retainedRigs";
 
 export function preparePerformanceReader(
@@ -17,7 +20,9 @@ export function preparePerformanceReader(
   interval: IAutoMovieMotionInterval,
   sample: Reader["read"],
   domains?: Reader,
-  props: IRetainedProps | undefined = domains ? retainedPropsOf(domains) : undefined,
+  props: IRetainedProps | undefined = domains
+    ? retainedPropsOf(domains)
+    : undefined,
   join?: number | "replay",
   rigs: Rigs | undefined = domains ? rigsOf(domains) : undefined,
   selected?: ReadonlySet<string>,
@@ -25,7 +30,9 @@ export function preparePerformanceReader(
   const { start, end } = interval;
   function admitted({ filmSecond, side }: Reader.IInstant): boolean {
     return filmSecond >= start && filmSecond <= end &&
-      !(filmSecond === start && side === "left") && !(filmSecond === end && side === "right");
+      !(filmSecond === start &&
+        side === "left") && !(filmSecond === end &&
+        side === "right");
   }
   function read(instant: Reader.IInstant): ReturnType<Reader["read"]> {
     const { filmSecond } = instant;
@@ -34,19 +41,40 @@ export function preparePerformanceReader(
         `an available side in [${start}, ${end}]`, "This instant lies outside the retained playback interval.");
     return sample(instant);
   }
-  function missing(prop: string, instant: Reader.IInstant): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieMotionError>> {
+  function missing(
+    prop: string,
+    instant: Reader.IInstant,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieCompilerLocated<IAutoMovieMotionError>> {
     if (!admitted(instant)) return { success: false, value: null, errors: [{
       domain: "motion", kind: "parameter", severity: "error", performer: prop, act: "soft", instance: 1,
       path: "", segments: ["instant"], sources: [], iterations: [], axis: "instant", value: String(instant.filmSecond),
       feasible: null, expected: "an available one-sided instant", reason: "This material instant lies outside playback.",
       fix: "Select a covered instant.",
     }] };
-    return { success: false, value: null, errors: [{
-      domain: "motion", kind: "participant", severity: "error", performer: prop, act: "soft", instance: 1,
-      path: "", segments: ["props"], sources: [], iterations: [], axis: "prop", value: prop, feasible: null,
-      expected: "a retained material domain", reason: "This prop has no prepared material domain.",
-      fix: "Select a declared deformable prop.",
-    }] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        {
+          domain: "motion",
+          kind: "participant",
+          severity: "error",
+          performer: prop,
+          act: "soft",
+          instance: 1,
+          path: "",
+          segments: ["props"],
+          sources: [],
+          iterations: [],
+          axis: "prop",
+          value: prop,
+          feasible: null,
+          expected: "a retained material domain",
+          reason: "This prop has no prepared material domain.",
+          fix: "Select a declared deformable prop.",
+        },
+      ],
+    };
   }
   const reader: Reader = {
     interval: Object.freeze({ start, end }),

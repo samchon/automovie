@@ -27,18 +27,32 @@ export function checkHolders(
   { bodies, statements }: IAutoMovieResolvedStaging,
   groups: IMomentGroups,
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
-  const spans: readonly (IGroupSpan | null)[] = statements.map((statement: IAutoMovieResolvedStatement): IGroupSpan | null =>
-    holdingSpan(groups, statement));
-  const holders: readonly (readonly [statement: number, span: IGroupSpan])[][] = bodies.map(() => []);
-  statements.forEach(({ statement, frames }: IAutoMovieResolvedStatement, index: number): void => {
-    const span: IGroupSpan | null = spans[index];
-    if (statement.type !== "relation" || span === null) return;
-    const held: Set<number> = new Set(
-      frames.flatMap((frame) => frameNeeds(frame)).filter(([, moment]) => moment < 0).map(([body]) => body),
-    );
-    for (const body of held) holders[body].push([index, span]);
-  });
-  return bodies.flatMap(({ id, fixed, rig }: IAutoMovieResolvedBody, body: number) => {
+  const spans: readonly (IGroupSpan | null)[] = statements.map(
+    (statement: IAutoMovieResolvedStatement): IGroupSpan | null =>
+      holdingSpan(groups, statement),
+  );
+  const holders: readonly (readonly [statement: number, span: IGroupSpan])[][] = bodies.map(
+    () => [],
+  );
+  statements.forEach(
+    (
+      { statement, frames }: IAutoMovieResolvedStatement,
+      index: number,
+    ): void => {
+      const span: IGroupSpan | null = spans[index];
+      if (statement.type !== "relation" || span === null) return;
+      const held: Set<number> = new Set(
+        frames.flatMap((frame) => frameNeeds(frame)).filter(([, moment]) => moment < 0).map(
+          ([body]) => body,
+        ),
+      );
+      for (const body of held) holders[body].push([index, span]);
+    },
+  );
+  return bodies.flatMap((
+    { id, fixed, rig }: IAutoMovieResolvedBody,
+    body: number,
+  ) => {
     if (fixed || rig.coordinates.length > 0) return [];
     const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
     const order = holders[body].sort(([a, one], [b, other]): number => one.from - other.from || a - b);

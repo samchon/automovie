@@ -46,8 +46,9 @@ export namespace IAutoMovieJointMapping {
   }
 
   /** One entry and every node that has its name. */
-  export interface IAmbiguous<Joint extends string = string>
-    extends IEntry<Joint> {
+  export interface IAmbiguous<
+    Joint extends string = string,
+  > extends IEntry<Joint> {
     /**
      * IDs of the nodes.
      *

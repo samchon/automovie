@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -6,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJerseyBarrier } from "../../models/architecture/structure/AutoMovieArchetypeJerseyBarrier";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { touching } from "../contact-surfaces/touching";
 import { JERSEY_BARRIER_LOWER_FACE } from "./JERSEY_BARRIER_LOWER_FACE";
 
@@ -62,8 +62,15 @@ export function declareJerseyBarrier(
     },
   });
   // Half the top's depth, from the barrier's middle to each top edge.
-  const edge = (side: 1 | -1) => ({ operator: "*", left: side * 0.5, right: top } as const);
-  const crown = (x: "min" | "max", side: 1 | -1): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
+  const edge = (side: 1 | -1) => ({
+    operator: "*",
+    left: side * 0.5,
+    right: top,
+  } as const);
+  const crown = (
+    x: "min" | "max",
+    side: 1 | -1,
+  ): IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, AutoMovieArchetypeObstacle.Dimension> => ({
     part: "curb",
     align: { x, y: "min" },
     offset: { y: height, z: edge(side) },

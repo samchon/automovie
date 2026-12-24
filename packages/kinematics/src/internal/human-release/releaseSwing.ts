@@ -6,17 +6,17 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { goalFrame } from "../human-goals/goalFrame";
 import type { IArmSwivelKey } from "../human-goals/IArmSwivelKey";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { goalFrame } from "../human-goals/goalFrame";
 import { prepareReach } from "../human-goals/prepareReach";
 import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
 import { solveArmSwivelConstraint } from "../human-goals/solveArmSwivelConstraint";
@@ -24,8 +24,8 @@ import { heldMaterial } from "../human-held-reach/heldMaterial";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRelease } from "../projectile-flight/IRelease";
 import { prepareLaunch } from "../projectile-flight/prepareLaunch";
-import { followCurve } from "./followCurve";
 import type { IReleaseSwing } from "./IReleaseSwing";
+import { followCurve } from "./followCurve";
 
 export function releaseSwing(
   context: IGoalContext,
@@ -45,15 +45,29 @@ export function releaseSwing(
   if (!point || !follow || follow.from)
     return motionFailure("motion.release", "service", action, "a release frame and forward travel",
       "No law determines the missing release pose or stopping distance.", ["swing"]);
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const start = times.get(swing.start), time = times.get(props.time), end = times.get(swing.end);
   if (start === undefined || time === undefined || end === undefined ||
-      !(row.interval.start <= start && start < time && time <= row.interval.end && time < end))
+      !(row.interval.start <= start &&
+        start < time &&
+        time <= row.interval.end &&
+        time < end))
     return motionFailure("motion.release", "timing", props.time, "a played delivery before recovery",
       "The release is missing or outside its swing.", ["time"]);
-  const material = heldMaterial(context, row, side, {
-    type: "goal", start: swing.start, goal: { effector: { type: "held", prop }, target: point },
-  }, start, time);
+  const material = heldMaterial(
+    context,
+    row,
+    side,
+    {
+      type: "goal",
+      start: swing.start,
+      goal: { effector: { type: "held", prop }, target: point },
+    },
+    start,
+    time,
+  );
   if (!material.success) return material;
   const body = context.props.bodies?.get(prop);
   if (!body) return motionFailure("motion.release", "reference", prop, "a retained flight body",
@@ -67,16 +81,34 @@ export function releaseSwing(
     "The release has no incoming base pose.");
   const mark = goalFrame(context, point, instant, actor);
   if (!mark.success) return mark;
-  const frame = swing.landmark === "wrist" ? Rigid.prepareCompose(mark.value)(material.value) : mark.value;
-  const launch = prepareLaunch({ row, props, prop, time, frame }, prior, releases, body.sphere);
+  const frame = swing.landmark === "wrist"
+    ? Rigid.prepareCompose(mark.value)(material.value)
+    : mark.value;
+  const launch = prepareLaunch(
+    { row, props, prop, time, frame },
+    prior,
+    releases,
+    body.sphere,
+  );
   if (!launch.success) return launch;
   const { velocity } = launch.value;
   const speed: number = Math.hypot(velocity.x, velocity.y, velocity.z);
-  const distance = goalFrame(context, {
-    type: "proportional", of: { type: "world", transform: {
-      position: { x: 0, y: 0, z: 0 }, rotation: Q.identity(),
-    } }, z: follow,
-  }, instant, actor);
+  const distance = goalFrame(
+    context,
+    {
+      type: "proportional",
+      of: {
+        type: "world",
+        transform: {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: Q.identity(),
+        },
+      },
+      z: follow,
+    },
+    instant,
+    actor,
+  );
   if (!distance.success) return distance;
   const onward = followCurve(speed, distance.value.position.z, end - time);
   if (!onward) return motionFailure("motion.release", "range", prop, "positive speed and follow-through",
@@ -90,12 +122,17 @@ export function releaseSwing(
     const leave = last.end ?? last.start;
     const stop = times.get(leave);
     if (stop === undefined || !(start < stop && stop < time) ||
-        (swing.back !== undefined && !stages.some((stage) => stage.type === "goal" && stage.start === swing.back)))
+        (swing.back !== undefined &&
+          !stages.some((stage) => stage.type === "goal" && stage.start === swing.back)))
       return motionFailure("motion.release", "timing", leave, "an ordered wind-up before delivery",
         "The throw has no time to leave its last stage.", ["swing", "stages"]);
     delivery = stop;
-    const reach = prepareReach(context, new Map(), { ...row, interval: { start, end: stop } },
-      { side, start: swing.start, stages });
+    const reach = prepareReach(
+      context,
+      new Map(),
+      { ...row, interval: { start, end: stop } },
+      { side, start: swing.start, stages },
+    );
     if (!reach.success) return reach;
     windup = reach.value;
     const at: Reader.IInstant = { filmSecond: stop, side: "left" };
@@ -111,7 +148,10 @@ export function releaseSwing(
     if (last || swing.back !== undefined)
       return motionFailure("motion.release", "service", action, "a placed wind-up goal",
         "A stroke or an unplaced wind-up has no departure frame.", ["swing", "back"]);
-    const owner = context.base(performer, start > 0 ? { filmSecond: start, side: "left" } : { filmSecond: start });
+    const owner = context.base(
+      performer,
+      start > 0 ? { filmSecond: start, side: "left" } : { filmSecond: start },
+    );
     const wrist = owner?.bones?.[Index[`${side}Hand`]];
     if (!wrist || !owner) return motionFailure("motion.release", "reference", performer, "the entered wrist",
       "The swing has no departure pose.");
@@ -122,15 +162,25 @@ export function releaseSwing(
   // material point in world space before inverting the rigid attachment.
   const centre: Vector = body.sphere?.centre ?? { x: 0, y: 0, z: 0 };
   const contact = Rigid.preparePoint(material.value)(centre);
-  const attachment: Frame = { position: contact, rotation: material.value.rotation };
+  const attachment: Frame = {
+    position: contact,
+    rotation: material.value.rotation,
+  };
   const parent = Rigid.prepareParent(attachment);
   const from: Frame = Rigid.prepareCompose(entered)(attachment);
   const to: Vector = Rigid.preparePoint(frame)(centre);
   const position = V.prepareLerp(from.position, to);
   const rotation = Q.prepareSlerp(from.rotation, frame.rotation);
   const duration: number = time - delivery;
-  const direction: Vector = { x: velocity.x / speed, y: velocity.y / speed, z: velocity.z / speed };
-  if (Math.abs(speed * duration) === Infinity || Math.abs(V.distance(from.position, to)) === Infinity)
+  const direction: Vector = {
+    x: velocity.x / speed,
+    y: velocity.y / speed,
+    z: velocity.z / speed,
+  };
+  if (
+    Math.abs(speed * duration) === Infinity ||
+    Math.abs(V.distance(from.position, to)) === Infinity
+  )
     return motionFailure("motion.release", "range", prop, "a representable delivery",
       "The stroke exceeds the world coordinate range.");
 
@@ -141,8 +191,14 @@ export function releaseSwing(
     if (second >= time) return {
       position: V.addScaled(to, direction, onward(second - time)), rotation: frame.rotation,
     };
-    const [, , share, tangent] = Interpolation.cubicHermiteBasis((second - delivery) / duration, 0);
-    return { position: V.addScaled(position(share), velocity, duration * tangent), rotation: rotation(share) };
+    const [, , share, tangent] = Interpolation.cubicHermiteBasis(
+      (second - delivery) / duration,
+      0,
+    );
+    return {
+      position: V.addScaled(position(share), velocity, duration * tangent),
+      rotation: rotation(share),
+    };
   };
   const stop: number = Math.min(end, row.interval.end);
   let swivelDegrees = 0;
@@ -170,7 +226,12 @@ export function releaseSwing(
       });
     }
     if (swivelKeys.length > 0) {
-      const solved = solveArmSwivelConstraint({ rig, row, side, keys: swivelKeys });
+      const solved = solveArmSwivelConstraint({
+        rig,
+        row,
+        side,
+        keys: swivelKeys,
+      });
       if (solved.success) swivelDegrees = solved.value.swivelDegrees;
     }
   }
@@ -179,7 +240,8 @@ export function releaseSwing(
     at(at, owner) {
       const t = at.filmSecond;
       if (t < start || t > stop) return { success: true, value: null };
-      if (windup && (t < delivery || (t === delivery && at.side === "left"))) return windup.at(at, owner);
+      if (windup && (t < delivery || (t === delivery && at.side === "left")))
+        return windup.at(at, owner);
       const elbow = owner.bones?.[Index[`${side}LowerArm`]];
       if (!elbow) return motionFailure("motion.release", "reference", performer, "a posed elbow",
         "The delivery has no bend plane.");
@@ -198,7 +260,16 @@ export function releaseSwing(
       } };
     },
   };
-  return { success: true, value: {
-    track, prop, centre, time, delivery, velocity, point: to,
-  } };
+  return {
+    success: true,
+    value: {
+      track,
+      prop,
+      centre,
+      time,
+      delivery,
+      velocity,
+      point: to,
+    },
+  };
 }

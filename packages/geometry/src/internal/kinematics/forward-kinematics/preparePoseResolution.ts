@@ -1,5 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -12,17 +10,16 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import { ZERO } from "../../vectors/vector3/ZERO";
-
 import { refusedOnUse } from "../joint-axes/refusedOnUse";
-
 import type { IPoseCompositionTables } from "./IPoseCompositionTables";
 import type { IPoseFrameNode } from "./IPoseFrameNode";
 import type { IPoseFrames } from "./IPoseFrames";
 import type { IPreparedRigJoint } from "./IPreparedRigJoint";
 import { createIdentityArticulations } from "./createIdentityArticulations";
 import { createPoseFrames } from "./createPoseFrames";
-
 import { prepareComposePoseFrames } from "./prepareComposePoseFrames";
 import { preparePoseFrameTables } from "./preparePoseFrameTables";
 

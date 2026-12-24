@@ -29,7 +29,10 @@ export function analyzeProductionSound(
   const sampleFrames: number = Math.floor(pcm.length / channels);
   function loudest(frame: number): number {
     let size: number = 0;
-    for (let at: number = frame * channels; at < (frame + 1) * channels; ++at) size = Math.max(size, Math.abs(pcm[at]!));
+    for (let at: number = frame *
+      channels; at < (frame +
+      1) * channels; ++at)
+      size = Math.max(size, Math.abs(pcm[at]!));
     return size;
   }
   let peak: number = 0;
@@ -48,7 +51,10 @@ export function analyzeProductionSound(
   }
   let measured: typeof measuredMaster = measuredMaster;
   if (measured === undefined) {
-    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(plan.layout?.speakers ?? channels, plan.sampleRate);
+    const meter: IAutoMovieLoudnessMeter = createLoudnessMeter(
+      plan.layout?.speakers ?? channels,
+      plan.sampleRate,
+    );
     meter.push(pcm);
     measured = meter.measure();
   }

@@ -56,10 +56,34 @@ export function declareRing(
   // Each rope runs toward positive X or Z between two corners and faces the canvas.
   const [first, second, third, fourth] = corners;
   const sides = [
-    { name: "north", from: second, to: first, along: x, out: { x: 0, y: 0, z: -1 } },
-    { name: "south", from: third, to: fourth, along: x, out: { x: 0, y: 0, z: 1 } },
-    { name: "east", from: fourth, to: first, along: z, out: { x: -1, y: 0, z: 0 } },
-    { name: "west", from: third, to: second, along: z, out: { x: 1, y: 0, z: 0 } },
+    {
+      name: "north",
+      from: second,
+      to: first,
+      along: x,
+      out: { x: 0, y: 0, z: -1 },
+    },
+    {
+      name: "south",
+      from: third,
+      to: fourth,
+      along: x,
+      out: { x: 0, y: 0, z: 1 },
+    },
+    {
+      name: "east",
+      from: fourth,
+      to: first,
+      along: z,
+      out: { x: -1, y: 0, z: 0 },
+    },
+    {
+      name: "west",
+      from: third,
+      to: second,
+      along: z,
+      out: { x: 1, y: 0, z: 0 },
+    },
   ] as const;
   const highest: number = Math.max(...levels);
   return {
@@ -78,7 +102,9 @@ export function declareRing(
         },
       },
       ...corners.map(
-        (corner): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
+        (
+          corner,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension> => ({
           id: `${corner.id}Post`,
           color: "#c9ccd1",
           shape: {
@@ -90,7 +116,10 @@ export function declareRing(
         }),
       ),
       ...levels.flatMap(
-        (level: number, index: number): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension>[] => {
+        (
+          level: number,
+          index: number,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeRing.Dimension>[] => {
           const height = scaled(level / highest, topRope);
           return [
             ...sides.map((side) => ({

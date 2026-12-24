@@ -3,12 +3,18 @@ import type { IMotionWorkload } from "./IMotionWorkload.ts";
 import type { compareRows } from "./internal/compareRows.ts";
 import type { summarizeCpuProfile } from "./internal/summarizeCpuProfile.ts";
 
-const assert: typeof import("node:assert/strict") = require("node:assert/strict");
-const { execFileSync, spawn }: typeof import("node:child_process") = require("node:child_process");
+const assert: typeof import("node:assert/strict") = require(
+  "node:assert/strict",
+);
+const { execFileSync, spawn }: typeof import("node:child_process") = require(
+  "node:child_process",
+);
 const fs: typeof import("node:fs") = require("node:fs");
 const os: typeof import("node:os") = require("node:os");
 const path: typeof import("node:path") = require("node:path");
-const { createInterface }: typeof import("node:readline") = require("node:readline");
+const { createInterface }: typeof import("node:readline") = require(
+  "node:readline",
+);
 const { parseArgs }: typeof import("node:util") = require("node:util");
 
 type VersionName = "base" | "head";
@@ -73,23 +79,46 @@ async function runTrial(
   options: readonly string[],
   repeat: number,
 ): Promise<ITrial> {
-  const trial = { version: version.name, revision: version.revision, workload, options, repeat };
+  const trial = {
+    version: version.name,
+    revision: version.revision,
+    workload,
+    options,
+    repeat,
+  };
   record({ type: "start", ...trial });
-  const child = spawn(process.execPath, [runner, "--workload", workload, ...options], {
-    env: { ...process.env, AUTOMOVIE_BENCHMARK_SOURCE_ROOT: version.cwd },
-    stdio: ["ignore", "pipe", "inherit"],
-    windowsHide: true,
-  });
+  const child = spawn(
+    process.execPath,
+    [runner, "--workload", workload, ...options],
+    {
+      env: { ...process.env, AUTOMOVIE_BENCHMARK_SOURCE_ROOT: version.cwd },
+      stdio: ["ignore", "pipe", "inherit"],
+      windowsHide: true,
+    },
+  );
   const exit: Promise<string | undefined> = new Promise((resolve) => {
     child.once("error", (error: Error) => resolve(error.message));
     child.once("close", (code: number | null, signal: NodeJS.Signals | null) =>
-      resolve(signal !== null ? `stopped by ${signal}` : code === 0 ? undefined : `exit code ${code}`));
+      resolve(
+        signal !== null
+          ? `stopped by ${signal}`
+          : code === 0
+            ? undefined
+            : `exit code ${code}`,
+      ),
+    );
   });
   const rows: IMotionRow[] = [];
   const errors: string[] = [];
   let counts: ITrial["counts"];
   let profile: ITrial["profile"];
-  for await (const line of createInterface({ input: child.stdout, crlfDelay: Infinity })) {
+  for await (
+    const line of
+    createInterface({
+      input: child.stdout,
+      crlfDelay: Infinity,
+    })
+  ) {
     let printed: { stage?: string; [field: string]: unknown };
     try {
       printed = JSON.parse(line);
@@ -102,7 +131,8 @@ async function runTrial(
     if (stage === "row") rows.push(fields as unknown as IMotionRow);
     if (stage === "error") errors.push(String(fields.message));
     if (stage === "work-counts") counts = fields.counts as ITrial["counts"];
-    if (stage === "cpu-profile") profile = fields as unknown as summarizeCpuProfile.ISummary;
+    if (stage === "cpu-profile")
+      profile = fields as unknown as summarizeCpuProfile.ISummary;
   }
   const status: string | undefined = await exit;
   record({ type: "exit", ...trial, status: status ?? "done" });
@@ -118,9 +148,12 @@ function groupCases(workload: string, trials: readonly ITrial[]): ICase[] {
   const cases: Map<string, ICase> = new Map();
   for (const { version, rows } of trials)
     for (const row of rows) {
-      const label: string = [...Object.values(row.input), ...row.case === undefined ? [] : [row.case]].join(" / ");
+      const label: string = [...Object.values(row.input), ...row.case === undefined ? [] : [row.case]].join(
+        " / ",
+      );
       const key: string = JSON.stringify([row.input, row.case]);
-      const found: ICase = cases.get(key) ?? { workload, label, base: [], head: [] };
+      const found: ICase = cases.get(key) ??
+        { workload, label, base: [], head: [] };
       found[version].push(row);
       cases.set(key, found);
     }
@@ -132,7 +165,12 @@ function numbersOf(row: IMotionRow): Map<string, number> {
   const numbers: Map<string, number> = new Map();
   for (const [name, value] of Object.entries(row))
     if (typeof value === "number") numbers.set(name, value);
-    else if (typeof value === "object" && value !== null && !Array.isArray(value) && name !== "input")
+    else if (
+      typeof value === "object" &&
+      value !== null &&
+      !Array.isArray(value) &&
+      name !== "input"
+    )
       for (const [inner, number] of Object.entries(value))
         if (typeof number === "number") numbers.set(`${name}.${inner}`, number);
   return numbers;
@@ -142,12 +180,20 @@ function numbersOf(row: IMotionRow): Map<string, number> {
 function medians(rows: readonly IMotionRow[]): Map<string, number> {
   const all: Map<string, number[]> = new Map();
   for (const row of rows)
-    for (const [name, value] of numbersOf(row)) all.set(name, [...all.get(name) ?? [], value]);
-  return new Map([...all].map(([name, values]: [string, number[]]): [string, number] => {
-    const sorted: number[] = values.sort((a: number, b: number): number => a - b);
-    const middle: number = (sorted.length - 1) / 2;
-    return [name, (sorted[Math.floor(middle)]! + sorted[Math.ceil(middle)]!) / 2];
-  }));
+    for (const [name, value] of numbersOf(row))
+      all.set(name, [...all.get(name) ?? [], value]);
+  return new Map(
+    [...all].map(([name, values]: [string, number[]]): [string, number] => {
+      const sorted: number[] = values.sort(
+        (a: number, b: number): number => a - b,
+      );
+      const middle: number = (sorted.length - 1) / 2;
+      return [
+        name,
+        (sorted[Math.floor(middle)]! + sorted[Math.ceil(middle)]!) / 2,
+      ];
+    }),
+  );
 }
 
 function show(value: number | undefined): string {
@@ -155,7 +201,11 @@ function show(value: number | undefined): string {
   return Number.isInteger(value) ? String(value) : value.toPrecision(4);
 }
 
-function writeSummary(file: string, summary: ISummary, succeeded: boolean): void {
+function writeSummary(
+  file: string,
+  summary: ISummary,
+  succeeded: boolean,
+): void {
   const { versions, cases, errors, counts, profiles } = summary;
   const [base, latest] = versions;
   const lines: string[] = [
@@ -166,13 +216,23 @@ function writeSummary(file: string, summary: ISummary, succeeded: boolean): void
     `- **Runtime**: Node \`${process.version}\`, V8 \`${process.versions.v8}\`, \`${os.cpus()[0]?.model}\`, ${os.availableParallelism()} threads`,
     "",
   ];
-  if (errors.length !== 0) lines.push("### Errors", "", ...errors.map((error: string): string => `- ${error}`), "");
+  if (errors.length !== 0)
+    lines.push("### Errors", "", ...errors.map((
+    error: string,
+  ): string => `- ${error}`), "");
   for (const { workload, label, verdict, base: former, head: latter } of cases) {
-    lines.push(`### \`${workload}\` ${label}: ${verdict.status}`, "", ...verdict.faults.map((fault: string): string => `- ${fault}`));
+    lines.push(
+      `### \`${workload}\` ${label}: ${verdict.status}`,
+      "",
+      ...verdict.faults.map((fault: string): string => `- ${fault}`),
+    );
     if (verdict.faults.length !== 0) lines.push("");
     const before: Map<string, number> = medians(former);
     const after: Map<string, number> = medians(latter);
-    lines.push("| Number | Base | Head | Change |", "| --- | --- | --- | --- |");
+    lines.push(
+      "| Number | Base | Head | Change |",
+      "| --- | --- | --- | --- |",
+    );
     for (const name of new Set([...before.keys(), ...after.keys()])) {
       const from: number | undefined = before.get(name);
       const to: number | undefined = after.get(name);
@@ -185,14 +245,26 @@ function writeSummary(file: string, summary: ISummary, succeeded: boolean): void
     lines.push("");
   }
   if (counts.length !== 0) {
-    lines.push("### Work of the engine", "", "| Workload | Version | Work | Amount |", "| --- | --- | --- | --- |");
+    lines.push(
+      "### Work of the engine",
+      "",
+      "| Workload | Version | Work | Amount |",
+      "| --- | --- | --- | --- |",
+    );
     for (const { workload, version, counts: amounts } of counts)
-      for (const [name, amount] of Object.entries(amounts)) lines.push(`| \`${workload}\` | ${version} | ${name} | ${amount} |`);
+      for (const [name, amount] of Object.entries(amounts))
+        lines.push(`| \`${workload}\` | ${version} | ${name} | ${amount} |`);
     lines.push("");
   }
   for (const { workload, profile } of profiles) {
-    lines.push(`### Processor profile of \`${workload}\` (head)`, "", "| Member | Self ms |", "| --- | --- |");
-    for (const [member, ms] of Object.entries(profile.members)) lines.push(`| ${member} | ${show(ms)} |`);
+    lines.push(
+      `### Processor profile of \`${workload}\` (head)`,
+      "",
+      "| Member | Self ms |",
+      "| --- | --- |",
+    );
+    for (const [member, ms] of Object.entries(profile.members))
+      lines.push(`| ${member} | ${show(ms)} |`);
     lines.push("", "| Function | Place | Self ms |", "| --- | --- | --- |");
     for (const { name, file: source, line, selfMs } of profile.functions)
       lines.push(`| \`${name}\` | ${source === "" ? "-" : `\`${source}:${line}\``} | ${show(selfMs)} |`);
@@ -214,14 +286,22 @@ async function main(): Promise<void> {
       "summary-file": { type: "string" },
     },
   });
-  assert.ok(values.base, "Name the installed checkout of the older version with --base");
+  assert.ok(
+    values.base,
+    "Name the installed checkout of the older version with --base",
+  );
   const base: string = path.resolve(values.base);
   assert.notEqual(base, head, "The two versions need checkouts of their own");
   const repeats: number = Number(values.repeat);
-  assert.ok(Number.isInteger(repeats) && repeats > 0, "Expected a positive repeat count");
+  assert.ok(
+    Number.isInteger(repeats) && repeats > 0,
+    "Expected a positive repeat count",
+  );
   const { readWorkloads } = await import("./internal/readWorkloads.ts");
   const { compareRows: judge } = await import("./internal/compareRows.ts");
-  const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(path.join(__dirname, "workloads"));
+  const workloads: ReadonlyMap<string, IMotionWorkload> = await readWorkloads(
+    path.join(__dirname, "workloads"),
+  );
   const chosen: string[] = values.workload?.split(",") ?? [...workloads.keys()];
   for (const name of chosen)
     assert.ok(workloads.has(name), `Unknown workload ${name}. There are ${[...workloads.keys()].join(", ")}.`);
@@ -229,7 +309,13 @@ async function main(): Promise<void> {
     { name: "base", cwd: base, revision: revision(base) },
     { name: "head", cwd: head, revision: revision(head) },
   ];
-  const summary: ISummary = { versions, cases: [], errors: [], counts: [], profiles: [] };
+  const summary: ISummary = {
+    versions,
+    cases: [],
+    errors: [],
+    counts: [],
+    profiles: [],
+  };
   record({
     type: "environment",
     versions,
@@ -243,47 +329,83 @@ async function main(): Promise<void> {
     githubRun: process.env.GITHUB_RUN_ID,
     githubAttempt: process.env.GITHUB_RUN_ATTEMPT,
   });
-  const options: string[] = ["--seed", values.seed, ...values.input.flatMap((text: string): string[] => ["--input", text])];
-  const note = (workload: string, { version, repeat, errors }: ITrial): void => {
-    for (const error of errors) summary.errors.push(`\`${workload}\`, ${version}, trial ${repeat}: ${error}`);
+  const options: string[] = [
+    "--seed",
+    values.seed,
+    ...values.input.flatMap((text: string): string[] => ["--input", text]),
+  ];
+  const note = (
+    workload: string,
+    { version, repeat, errors }: ITrial,
+  ): void => {
+    for (const error of errors)
+      summary.errors.push(`\`${workload}\`, ${version}, trial ${repeat}: ${error}`);
   };
   let succeeded: boolean = false;
   try {
     for (const name of chosen) {
       const trials: ITrial[] = [];
       for (let repeat: number = 1; repeat <= repeats; ++repeat)
-        for (const version of repeat % 2 === 1 ? versions : [...versions].reverse())
+        for (
+          const version of
+          repeat % 2 === 1 ? versions : [...versions].reverse()
+        )
           trials.push(await runTrial(version, name, options, repeat));
       for (const trial of trials) note(name, trial);
       for (const found of groupCases(name, trials)) {
-        const verdict: compareRows.IVerdict = judge(workloads.get(name)!, found.base, found.head);
+        const verdict: compareRows.IVerdict = judge(
+          workloads.get(name)!,
+          found.base,
+          found.head,
+        );
         // A trial that lost a case has printed fewer rows than the others.
-        const lost: VersionName[] = (["base", "head"] as const).filter((version: VersionName): boolean =>
+        const lost: VersionName[] = (["base", "head"] as const).filter((
+          version: VersionName,
+        ): boolean =>
           found[version].length !== 0 && found[version].length !== repeats);
-        const faults: string[] = [...verdict.faults, ...lost.map((version: VersionName): string => `a trial of ${version} lost the case`)];
+        const faults: string[] = [
+          ...verdict.faults,
+          ...lost.map((version: VersionName): string => `a trial of ${version} lost the case`),
+        ];
         const compared: ICompared = {
           ...found,
-          verdict: { status: faults.length === 0 ? verdict.status : "fault", faults },
+          verdict: {
+            status: faults.length === 0 ? verdict.status : "fault",
+            faults,
+          },
         };
         summary.cases.push(compared);
         record({ type: "comparison", ...compared });
       }
       if (values.counts)
         for (const version of versions) {
-          const trial: ITrial = await runTrial(version, name, [...options, "--counts"], 0);
+          const trial: ITrial = await runTrial(
+            version,
+            name,
+            [...options, "--counts"],
+            0,
+          );
           note(name, trial);
-          if (trial.counts !== undefined) summary.counts.push({ workload: name, version: version.name, counts: trial.counts });
+          if (trial.counts !== undefined)
+            summary.counts.push({ workload: name, version: version.name, counts: trial.counts });
         }
       if (values.profile) {
-        const trial: ITrial = await runTrial(versions[1]!, name, [...options, "--profile"], 0);
+        const trial: ITrial = await runTrial(
+          versions[1]!,
+          name,
+          [...options, "--profile"],
+          0,
+        );
         note(name, trial);
-        if (trial.profile !== undefined) summary.profiles.push({ workload: name, profile: trial.profile });
+        if (trial.profile !== undefined)
+          summary.profiles.push({ workload: name, profile: trial.profile });
       }
     }
     succeeded = summary.errors.length === 0 && summary.cases.length !== 0 &&
       summary.cases.every(({ verdict }: ICompared): boolean => verdict.status !== "fault");
   } finally {
-    if (values["summary-file"]) writeSummary(values["summary-file"], summary, succeeded);
+    if (values["summary-file"])
+      writeSummary(values["summary-file"], summary, succeeded);
   }
   record({ type: "complete", succeeded });
   if (!succeeded) process.exitCode = 1;

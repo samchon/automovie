@@ -6,8 +6,6 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A bar through rectangular sections square to local Y: a claw, a pick's arm or
  * the flat tip of a screwdriver.
@@ -59,3 +57,5 @@ export function sectionBar<D extends string>(
     color,
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

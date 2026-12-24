@@ -1,4 +1,7 @@
-import { MOTION_KEY_ONE, MOTION_KEY_ZERO } from "../exact-polynomials/motionKeyFraction";
+import {
+  MOTION_KEY_ONE,
+  MOTION_KEY_ZERO,
+} from "../exact-polynomials/motionKeyFraction";
 import { type IPlane } from "./IPlane";
 import { type IPoint } from "./IPoint";
 import { cross } from "./cross";

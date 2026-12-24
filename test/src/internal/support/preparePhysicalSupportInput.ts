@@ -1,9 +1,9 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import { AutoMovieGeometryPhysics } from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieConstraintValidation,
   IAutoMovieFitHumanPhysicalStandingPose,
-  IAutoMovieCompilerInspection,
   IAutoMovieHumanInput,
   IAutoMoviePerformanceReader,
   IAutoMoviePhysicalProfile,
@@ -83,7 +83,10 @@ export function preparePhysicalSupportInput(
   }
 
   const rootBone: string = findRoot(profile);
-  const center: IAutoMovieVector3 = readBodyCentre(profile, initial.segments).position;
+  const center: IAutoMovieVector3 = readBodyCentre(
+    profile,
+    initial.segments,
+  ).position;
   const impulse: number = push * profile.mass * Math.sqrt(9.81 * center.y);
   const input: IAutoMoviePhysicalSimulationInput.IInput =
     createPhysicalBalanceInput(profile, impulse, duration, body);
@@ -198,7 +201,8 @@ export namespace preparePhysicalSupportInput {
     const { location } = human;
     const humanoid = compiler.model.product(human, { type: "humanoid" });
     if (!humanoid.success) throw new Error(JSON.stringify(humanoid.errors));
-    if (!humanoid.value.skeleton) throw new Error("Stand requires an articulated skeleton");
+    if (!humanoid.value.skeleton)
+      throw new Error("Stand requires an articulated skeleton");
     const prepared: ReturnType<typeof compiler.motion.author.prepare> =
       compiler.motion.author.prepare({
         type: "performance",
@@ -234,24 +238,38 @@ export namespace preparePhysicalSupportInput {
     const seconds: number = settled + (film.interval.end - settled) / 2;
     if (!(seconds > settled && seconds < film.interval.end))
       throw new Error("Public Stand has no post-settle interval");
-    const sample: ReturnType<typeof film.read> = film.read({ filmSecond: seconds });
+    const sample: ReturnType<typeof film.read> = film.read({
+      filmSecond: seconds,
+    });
     if (!sample.success) throw new Error(JSON.stringify(sample.errors));
     const actor: IAutoMoviePerformanceReader.ISubject = sample.value.performers[0]!;
-    if (!actor.motion) throw new Error("Public Stand is missing its articulated pose");
-    if (!actor.bones) throw new Error("Public Stand is missing its displayed bones");
+    if (!actor.motion)
+      throw new Error("Public Stand is missing its articulated pose");
+    if (!actor.bones)
+      throw new Error("Public Stand is missing its displayed bones");
     motionHumanFrame(actor.bones, `${profile.id} at ${seconds} s`);
     const poses: Record<string, IAutoMovieRigidTransform> = {};
     for (const bone of actor.bones)
       if (bone)
-        poses[bone.bone] = { position: bone.worldPosition, rotation: bone.worldRotation };
+        poses[bone.bone] =
+          { position: bone.worldPosition, rotation: bone.worldRotation };
     for (const segment of profile.segments)
-      if (!poses[segment.bone]) throw new Error(`Public Stand is missing ${segment.bone}`);
+      if (!poses[segment.bone])
+        throw new Error(`Public Stand is missing ${segment.bone}`);
     const observation: IStand["observation"] = {
       seconds,
       settled,
       duration: film.interval.end,
-      clinical: compiler.motion.audit.validatePose(actor.motion.pose, humanoid.value.skeleton),
-      authored: observePhysicalPose(compiler.motion.audit.inspection, profile, supports, poses),
+      clinical: compiler.motion.audit.validatePose(
+        actor.motion.pose,
+        humanoid.value.skeleton,
+      ),
+      authored: observePhysicalPose(
+        compiler.motion.audit.inspection,
+        profile,
+        supports,
+        poses,
+      ),
     };
     const fit: ReturnType<typeof compiler.motion.author.fitStanding> =
       compiler.motion.author.fitStanding({
@@ -317,7 +335,9 @@ function observePhysicalPose(
   }
   const carrierGaps: IPhysicalPoseObservation["carrierGaps"] = {};
   for (const segment of profile.segments)
-    if (Object.values(supports).some((bones: readonly string[]): boolean => bones.includes(segment.bone)))
+    if (
+      Object.values(supports).some((bones: readonly string[]): boolean => bones.includes(segment.bone))
+    )
       carrierGaps[segment.bone] = Object.fromEntries(
         segment.shapes.map(
           (shape: (typeof segment.shapes)[number]): [string, number] => [

@@ -12,12 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeSnowboard.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
-/** Straight edges a strap's half ellipse is drawn with. */
-const STRAP_EDGES: number = 16;
-
 /**
  * A deck through seven sections, waisted in a curve and turned up at both ends,
  * with a pad, a highback and a hinged strap for each foot. The nose is toward
@@ -63,8 +57,16 @@ export function declareSnowboard(
   const goofy: boolean = params.goofy === true;
   const heel = goofy ? "max" : "min";
   const bindings = [
-    { name: "frontBinding", side: "front", z: scaled(-0.5, quantity<Dimension>("stance")) },
-    { name: "rearBinding", side: "rear", z: scaled(0.5, quantity<Dimension>("stance")) },
+    {
+      name: "frontBinding",
+      side: "front",
+      z: scaled(-0.5, quantity<Dimension>("stance")),
+    },
+    {
+      name: "rearBinding",
+      side: "rear",
+      z: scaled(0.5, quantity<Dimension>("stance")),
+    },
   ] as const;
   const arch = (
     inside: Bind<number>,
@@ -206,3 +208,9 @@ export function declareSnowboard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSnowboard.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+/** Straight edges a strap's half ellipse is drawn with. */
+const STRAP_EDGES: number = 16;

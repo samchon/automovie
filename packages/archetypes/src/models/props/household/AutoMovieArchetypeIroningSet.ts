@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
+import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
 import { IRONING_SET_REFERENCE } from "../../../internal/ironing-set/IRONING_SET_REFERENCE";
 import { IRONING_SET_UNITS } from "../../../internal/ironing-set/IRONING_SET_UNITS";
 import { createClothesIron } from "../../../internal/ironing-set/createClothesIron";
 import { createIroningBoard } from "../../../internal/ironing-set/createIroningBoard";
-import { CLOTHES_IRON_BUILD } from "../../../internal/ironing-set/CLOTHES_IRON_BUILD";
-import { IRONING_BOARD_BUILD } from "../../../internal/ironing-set/IRONING_BOARD_BUILD";
 
 /** Declares a hand iron and a standing ironing board. */
 export namespace AutoMovieArchetypeIroningSet {
@@ -189,7 +189,8 @@ export namespace AutoMovieArchetypeIroningSet {
   }
 
   /** The board's parameters. */
-  export interface IBoardParams extends IShared, Record<BoardDimension, number> {
+  export interface IBoardParams
+    extends IShared, Record<BoardDimension, number> {
     /** How it is made, over {@link BOARD_BUILD}. */
     build?: Partial<IBoardBuild>;
 

@@ -7,7 +7,11 @@ export function appendServiceInsideSpace(
   props: IAutoMovieAppendServiceInsideSpace.IProps,
   spaces = prepareServiceSpaces(props.environment),
 ): void {
-  if (!props.spaceIds.has(props.space) || spaces.contains(props.space, props.point)) return;
+  if (
+    !props.spaceIds.has(props.space) ||
+    spaces.contains(props.space, props.point)
+  )
+    return;
   props.out.push(
     "type",
     props.path,

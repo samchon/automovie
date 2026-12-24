@@ -16,7 +16,9 @@ export function bindSoftReplay(
   const stepAt: (seconds: number) => number = prepareSoftBodyStepAt(domain);
   function at(seconds: number): number {
     const step: number = stepAt(seconds);
-    if (!(seconds >= 0 && step < frames.length)) throw new RangeError("Outside the recorded soft body.");
+    if (!(seconds >= 0 &&
+      step < frames.length))
+      throw new RangeError("Outside the recorded soft body.");
     return step;
   }
   return {

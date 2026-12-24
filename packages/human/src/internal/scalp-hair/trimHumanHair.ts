@@ -22,8 +22,18 @@ export function trimHumanHair(points: Float64Array, length: number): void {
   for (let k: number = 1; k <= last; ++k) {
     const place: number = length * k / last;
     while (passed[from + 1]! < place) ++from;
-    const share: number = (place - passed[from]!) / (passed[from + 1]! - passed[from]!);
+    const share: number = (place -
+      passed[from]!) /
+      (passed[from +
+      1]! -
+      passed[from]!);
     for (let axis: number = 0; axis < 3; ++axis)
-      points[3 * k + axis] = (1 - share) * own[3 * from + axis]! + share * own[3 * from + 3 + axis]!;
+      points[3 * k +
+        axis] =
+        (1 -
+        share) * own[3 * from +
+        axis]! + share * own[3 * from +
+        3 +
+        axis]!;
   }
 }

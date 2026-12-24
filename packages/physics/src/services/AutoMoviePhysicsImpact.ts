@@ -329,7 +329,9 @@ export namespace AutoMoviePhysicsImpact {
    * changes nothing. The cost grows with the freedoms and with the cube
    * of the touches that depend on each other. Nothing is stepped in time.
    */
-  export function resolve(props: IProps): IAutoMovieStagingResult<IImpact, IImpact> {
+  export function resolve(
+    props: IProps,
+  ): IAutoMovieStagingResult<IImpact, IImpact> {
     return resolveImpact(props);
   }
 
@@ -340,7 +342,9 @@ export namespace AutoMoviePhysicsImpact {
    * the mean of both. It is the answer that the same pair has when both move by
    * themselves. A number that nobody tells is assumed and named by a warning.
    */
-  export function respond(pair: IPair): IAutoMovieStagingResult<IResponse, IResponse> {
+  export function respond(
+    pair: IPair,
+  ): IAutoMovieStagingResult<IResponse, IResponse> {
     return readResponse(pair);
   }
 
@@ -348,7 +352,9 @@ export namespace AutoMoviePhysicsImpact {
    * Tell the mass of a link in its own axes: the stated one, or else that of its solids in
    * water, as every solve assumes it. A link without either weighs nothing.
    */
-  export function weigh({ mass, solids }: Pick<IAutoMovieRigLink, "mass" | "solids">): IAutoMovieRigMass {
+  export function weigh(
+    { mass, solids }: Pick<IAutoMovieRigLink, "mass" | "solids">,
+  ): IAutoMovieRigMass {
     return mass ?? assumeLinkMass(solids);
   }
 }

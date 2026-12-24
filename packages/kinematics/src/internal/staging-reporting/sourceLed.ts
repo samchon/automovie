@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
@@ -31,7 +34,8 @@ export function sourceLed(
   const lessAt = (read: (coordinate: number) => number): number => {
     const values: Float64Array = new Float64Array(rig.coordinates.length);
     for (const leader of leaders) values[leader] = read(leader);
-    return read(follower) - Room.followerOf(rig, coupling, follower, values)!.value;
+    return read(follower) -
+      Room.followerOf(rig, coupling, follower, values)!.value;
   };
   return {
     unit: rig.coordinates[follower]!.unit,
@@ -43,7 +47,8 @@ export function sourceLed(
         [follower, ...leaders].map((one) => [one, monomialControls(coordinateCubic(motion, body, one, start), end - start)]),
       );
       const [from, to] = [new Float64Array(rig.coordinates.length), new Float64Array(rig.coordinates.length)];
-      for (const [one, values] of controls) [from[one], to[one]] = controlRange(values);
+      for (const [one, values] of controls)
+        [from[one], to[one]] = controlRange(values);
       const { least, most } = Room.boundsOf(rig, coupling, follower, from, to)!;
       return rangeOf({
         least: from[follower]! - most, most: to[follower]! - least,

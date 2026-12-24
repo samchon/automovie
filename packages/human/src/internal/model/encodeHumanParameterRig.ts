@@ -1,11 +1,6 @@
 import { HUMAN_PARAMETER_RIG_VERSION } from "./HUMAN_PARAMETER_RIG_VERSION";
 import type { IHumanParameterRig } from "./IHumanParameterRig";
 
-const MAGIC_0: number = 0x41; // 'A'
-const MAGIC_1: number = 0x4d; // 'M'
-const MAGIC_2: number = 0x50; // 'P'
-const MAGIC_3: number = 0x52; // 'R'
-
 /**
  * Encode a calibrated Human parameter rig and its provenance header into a
  * canonical little-endian binary envelope.
@@ -118,3 +113,8 @@ export function encodeHumanParameterRig(
   out.set(bytes.subarray(0, offset));
   return out;
 }
+const MAGIC_0: number = 0x41; // 'A'
+const MAGIC_1: number = 0x4d; // 'M'
+const MAGIC_2: number = 0x50; // 'P'
+
+const MAGIC_3: number = 0x52; // 'R'

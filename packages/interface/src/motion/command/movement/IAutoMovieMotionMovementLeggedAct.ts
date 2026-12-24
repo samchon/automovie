@@ -37,8 +37,10 @@ export interface IAutoMovieMotionMovementLeggedAct
 
 export namespace IAutoMovieMotionMovementLeggedAct {
   /** Same rig and ground as absolute poses, with timing supplied by the occurrence. */
-  export interface ISubject
-    extends Omit<IAutoMovieMotionMovementLeggedPose, "type" | "keys" | "shakes"> {
+  export interface ISubject extends Omit<
+    IAutoMovieMotionMovementLeggedPose,
+    "type" | "keys" | "shakes"
+  > {
     /** First film second before any recurring placement. */
     readonly start: number;
   }

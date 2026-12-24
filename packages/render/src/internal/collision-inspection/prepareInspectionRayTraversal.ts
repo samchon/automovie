@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshQueryHierarchyOperations, AutoMovieGeometryMeshRayQueryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshQueryHierarchyOperations,
+  AutoMovieGeometryMeshRayQueryOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMeshQueryHierarchy,
   IAutoMovieSpatialQueryEntry,
@@ -36,7 +39,9 @@ export function prepareInspectionRayTraversal<T extends Pick<IInspectionRaySurfa
     },
   );
   const tree: IAutoMovieMeshQueryHierarchy<IAutoMovieSpatialQueryEntry> =
-    AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
+    AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
+      entries,
+    );
   return function traverse(
     origin: readonly number[],
     direction: readonly number[],

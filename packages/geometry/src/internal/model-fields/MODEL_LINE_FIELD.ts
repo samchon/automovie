@@ -17,7 +17,11 @@ export const MODEL_LINE_FIELD: ModelField.IRecord<IAutoMovieModelLine> = {
     to: END,
     radius: MODEL_PLACE.metres,
     section: {
-      fields: { width: MODEL_PLACE.metres, thickness: MODEL_PLACE.metres, across: modelAxesField(null) },
+      fields: {
+        width: MODEL_PLACE.metres,
+        thickness: MODEL_PLACE.metres,
+        across: modelAxesField(null),
+      },
     },
     length: MODEL_PLACE.metres,
     color: MODEL_PLACE.word,

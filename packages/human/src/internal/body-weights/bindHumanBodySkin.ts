@@ -4,8 +4,8 @@ import { bindHumanBodyCorrectives } from "../body-correctives/bindHumanBodyCorre
 import { deriveHumanSkinFolds } from "../body-correctives/deriveHumanSkinFolds";
 import { reflectHumanBodyCorrectives } from "../body-correctives/reflectHumanBodyCorrectives";
 import { reflectsHumanRest } from "../body-rig/reflectsHumanRest";
-import { registeredBodyCorrectives } from "../skin-rig/registeredBodyCorrectives";
 import type { IHumanSkinStageObserver } from "../skin-rig/IHumanSkinStageObserver";
+import { registeredBodyCorrectives } from "../skin-rig/registeredBodyCorrectives";
 import type { IHumanBodySkin } from "./IHumanBodySkin";
 import type { IHumanBodySkinInput } from "./IHumanBodySkinInput";
 import type { IHumanBodyTemplateRegistration } from "./IHumanBodyTemplateRegistration";
@@ -81,5 +81,11 @@ export function bindHumanBodySkin(
             folds: deriveHumanSkinFolds(binding, restBones),
           }
         : bindHumanBodyCorrectives(binding, restBones, registration);
-  return { boneIndices, weights, borrowed: binding.rows.borrowed, unbound, correctives };
+  return {
+    boneIndices,
+    weights,
+    borrowed: binding.rows.borrowed,
+    unbound,
+    correctives,
+  };
 }

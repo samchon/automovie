@@ -1,9 +1,9 @@
 import type { IAutoMovieCompilerFinding } from "../errors/IAutoMovieCompilerFinding";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
-import type { AutoMovieStagingFindingKind } from "../staging/report/AutoMovieStagingFindingKind";
 import type { IAutoMovieStaging } from "../staging/IAutoMovieStaging";
-import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { IAutoMovieStagingContinuation } from "../staging/compiled/IAutoMovieStagingContinuation";
+import type { AutoMovieStagingFindingKind } from "../staging/report/AutoMovieStagingFindingKind";
+import type { IAutoMovieStagingCompilation } from "../staging/report/IAutoMovieStagingCompilation";
 import type { IAutoMovieCompilerSelection } from "./IAutoMovieCompilerSelection";
 import type { IAutoMovieCompilerStorage } from "./IAutoMovieCompilerStorage";
 

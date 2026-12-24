@@ -32,15 +32,30 @@ export function prepareLateTail(
   const losses: number[] = [];
   for (let i: number = 0; i < count; ++i) {
     // From half to twice the mean, in equal ratios.
-    const wanted: number = Math.round(free * AutoMovieGeometryBinary64Operations.powBinary64(4, i / (count - 1) - 0.5));
+    const wanted: number = Math.round(
+      free * AutoMovieGeometryBinary64Operations.powBinary64(4, i / (count - 1) - 0.5),
+    );
     let length: number = Math.max(wanted, (lengths[i - 1] ?? 0) + 1);
-    while (lengths.some((other): boolean => divisor(other, length) > 1)) ++length;
+    while (lengths.some((other): boolean => divisor(other, length) > 1))
+      ++length;
     lengths.push(length);
-    losses.push(AutoMovieGeometryBinary64Operations.powBinary64(10, -3 * length / (sampleRate * reverberationSeconds)));
+    losses.push(
+      AutoMovieGeometryBinary64Operations.powBinary64(
+        10,
+        -3 * length / (sampleRate * reverberationSeconds),
+      ),
+    );
   }
-  const frames: number = Math.ceil(reverberationSeconds * sampleRate) + lengths[0]!;
-  const entries: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, 1 + c));
-  const exits: readonly Float64Array[] = Array.from({ length: channels }, (_, c): Float64Array => signs(count, count / 2 + c));
+  const frames: number = Math.ceil(reverberationSeconds * sampleRate) +
+    lengths[0]!;
+  const entries: readonly Float64Array[] = Array.from(
+    { length: channels },
+    (_, c): Float64Array => signs(count, 1 + c),
+  );
+  const exits: readonly Float64Array[] = Array.from(
+    { length: channels },
+    (_, c): Float64Array => signs(count, count / 2 + c),
+  );
   for (const [c, entry] of entries.entries()) {
     const impulse: Float32Array = new Float32Array(channels);
     impulse[c] = 1;
@@ -48,31 +63,39 @@ export function prepareLateTail(
     run(impulse, 0, 0, response, 1);
     let energy: number = 0;
     for (const sample of response) energy += sample * sample;
-    for (let i: number = 0; i < count; ++i) entry[i] = entry[i]! / Math.sqrt(energy);
+    for (let i: number = 0; i < count; ++i)
+      entry[i] = entry[i]! / Math.sqrt(energy);
   }
   return { frames, add: run };
 
   function run(
     samples: Float32Array<ArrayBufferLike>, first: number, last: number, output: Float32Array<ArrayBufferLike>, gain: number,
   ): void {
-    const lines: readonly Float64Array[] = lengths.map((length): Float64Array => new Float64Array(length));
+    const lines: readonly Float64Array[] = lengths.map(
+      (length): Float64Array => new Float64Array(length),
+    );
     const places: Int32Array = new Int32Array(count);
     const state: Float64Array = new Float64Array(count);
     const end: number = Math.min(last + frames, output.length / channels - 1);
     for (let frame: number = first; frame <= end; ++frame) {
-      for (let i: number = 0; i < count; ++i) state[i] = lines[i]![places[i]!]! * losses[i]!;
+      for (let i: number = 0; i < count; ++i)
+        state[i] = lines[i]![places[i]!]! * losses[i]!;
       for (let c: number = 0; c < channels; ++c) {
         const exit: Float64Array = exits[c]!;
         let sum: number = 0;
         for (let i: number = 0; i < count; ++i) sum += exit[i]! * state[i]!;
-        output[frame * channels + c] = output[frame * channels + c]! + sum * gain;
+        output[frame * channels +
+          c] =
+          output[frame * channels +
+          c]! + sum * gain;
       }
       mix(state);
       if (frame <= last)
         for (let c: number = 0; c < channels; ++c) {
           const sample: number = samples[frame * channels + c]!;
           const entry: Float64Array = entries[c]!;
-          for (let i: number = 0; i < count; ++i) state[i] = state[i]! + entry[i]! * sample;
+          for (let i: number = 0; i < count; ++i)
+            state[i] = state[i]! + entry[i]! * sample;
         }
       for (let i: number = 0; i < count; ++i) {
         const place: number = places[i]!;
@@ -103,7 +126,8 @@ function mix(state: Float64Array): void {
         state[i] = a + b;
         state[i + half] = a - b;
       }
-  for (let i: number = 0; i < count; ++i) state[i] = state[i]! / Math.sqrt(count);
+  for (let i: number = 0; i < count; ++i)
+    state[i] = state[i]! / Math.sqrt(count);
 }
 
 function divisor(a: number, b: number): number {

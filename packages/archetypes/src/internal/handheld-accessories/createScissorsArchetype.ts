@@ -19,9 +19,6 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 /** Lays an outline of X and Y level, its `+Y` along the model's `+Z`. */
 const LEVEL = { x: 90 } as const;
 
-const STEEL: string = "#c3c8cd";
-const HANDLE: string = "#20262e";
-
 /**
  * A pair of scissors lying flat, closed, its two halves on one screw at the
  * origin. Each half crosses from its ring on one side to its blade on the other,
@@ -165,3 +162,6 @@ export function createScissorsArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+const STEEL: string = "#c3c8cd";
+
+const HANDLE: string = "#20262e";

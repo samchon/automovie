@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
@@ -35,8 +38,13 @@ export function addFrameEnds(
     }
     const { rule, of, bodies } = one;
     switch (rule.type) {
-      case "held": case "base": source.world = true; break;
-      case "offset": of.forEach(add); break;
+      case "held":
+      case "base":
+        source.world = true;
+        break;
+      case "offset":
+        of.forEach(add);
+        break;
       case "between":
         of.forEach((member, index: number): void => {
           if (rule.members[index]!.weight > 0) add(member);
@@ -49,9 +57,12 @@ export function addFrameEnds(
       case "projected":
         of.forEach(add);
         source.world = true;
-        for (const body of bodies) addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), target);
+        for (const body of bodies)
+          addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), target);
         break;
-      case "mass": addMassEnds(staging, masses, source, bodies, target); break;
+      case "mass":
+        addMassEnds(staging, masses, source, bodies, target);
+        break;
     }
   }
 }

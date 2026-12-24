@@ -14,8 +14,6 @@ import { MEDAL_BANDS } from "./MEDAL_BANDS";
 import { MEDAL_REFERENCE } from "./MEDAL_REFERENCE";
 import { MEDAL_UNITS } from "./MEDAL_UNITS";
 
-type Dimension = AutoMovieArchetypeMedal.Dimension;
-
 /** A round medal on a closed loop of ribbon whose top is the origin. */
 export function createMedalArchetype(
   { location, id, sheet, ...stated }: AutoMovieArchetypeMedal.IParams,
@@ -147,3 +145,5 @@ export function createMedalArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeMedal.Dimension;

@@ -3,7 +3,10 @@ import type {
   IAutoMovieMotionPerformance,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
-import { AutoMovieMotionHumanChain, AutoMovieMotionHumanEveryday } from "@automovie/motions";
+import {
+  AutoMovieMotionHumanChain,
+  AutoMovieMotionHumanEveryday,
+} from "@automovie/motions";
 
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 
@@ -16,30 +19,51 @@ import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
  */
 export function archivePerformance(): IAutoMovieMotionPerformance {
   const location: IAutoMovieCompilerLocation = {
-    file: "archivePerformance.ts", line: 12, column: 3,
+    file: "archivePerformance.ts",
+    line: 12,
+    column: 3,
   };
   const frame = (x: number): IAutoMovieRigidTransform => ({
     position: { x, y: 0, z: 0 },
     rotation: { x: 0, y: 0, z: 0, w: 1 },
   });
-  const hold = (id: string, x: number, start: number, end: number): IAutoMovieMotionPerformance.IAction => ({
-    id, location, bindings: [],
+  const hold = (
+    id: string,
+    x: number,
+    start: number,
+    end: number,
+  ): IAutoMovieMotionPerformance.IAction => ({
+    id,
+    location,
+    bindings: [],
     program: {
-      type: "program", id: "hold-" + id, location,
+      type: "program",
+      id: "hold-" + id,
+      location,
       parameters: [
         { type: "seconds", name: "start", clock: "film", default: start },
         { type: "seconds", name: "end", clock: "film", default: end },
       ],
-      commands: [{
-        id: "pose", location, type: "hold", start: "start", end: "end",
-        constant: {
-          type: "transform", value: frame(x),
-          channel: {
-            type: "transform", entity: "ball", name: "root",
-            fromFrame: "ball", toFrame: "world",
+      commands: [
+        {
+          id: "pose",
+          location,
+          type: "hold",
+          start: "start",
+          end: "end",
+          constant: {
+            type: "transform",
+            value: frame(x),
+            channel: {
+              type: "transform",
+              entity: "ball",
+              name: "root",
+              fromFrame: "ball",
+              toFrame: "world",
+            },
           },
         },
-      }],
+      ],
       outputs: ["pose"],
     },
   });

@@ -3,8 +3,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * An open tube along local `+Y` from its rear end at zero: a breech-loader's
  * barrel, bored through, or the fore-end round one.
@@ -34,3 +32,5 @@ export function declareOpenBarrel<D extends string>(
     },
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

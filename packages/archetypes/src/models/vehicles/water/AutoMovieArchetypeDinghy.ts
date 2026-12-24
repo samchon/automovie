@@ -6,11 +6,11 @@ import type {
 } from "@automovie/interface";
 
 import { DINGHY_BANDS } from "../../../internal/watercraft-geometry/DINGHY_BANDS";
+import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
 import { DINGHY_EXTENSION } from "../../../internal/watercraft-geometry/DINGHY_EXTENSION";
 import { DINGHY_REFERENCE } from "../../../internal/watercraft-geometry/DINGHY_REFERENCE";
 import { DINGHY_UNITS } from "../../../internal/watercraft-geometry/DINGHY_UNITS";
 import { createDinghyArchetype } from "../../../internal/watercraft-geometry/createDinghyArchetype";
-import { DINGHY_BUILD } from "../../../internal/watercraft-geometry/DINGHY_BUILD";
 
 /** The canonical producer and authoring contract for a sailing dinghy. */
 export namespace AutoMovieArchetypeDinghy {

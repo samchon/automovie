@@ -1,7 +1,6 @@
-
-import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
+import { prepareSolidMeshTurnKey } from "../solid-mesh/prepareSolidMeshTurnKey";
 
 /**
  * Label each triangle with its region: the triangles joined across sides that

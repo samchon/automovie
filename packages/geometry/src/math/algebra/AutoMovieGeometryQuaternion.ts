@@ -7,7 +7,6 @@ import type {
 import { averageRotationsChordal as averageRotationsChordalQuaternion } from "../../internal/rotation/averageRotationsChordal";
 import { conjugateAxisAngle as conjugateAxisAngleQuaternion } from "../../internal/rotation/conjugateAxisAngle";
 import { fromAxisAngleVector as fromAxisAngleVectorQuaternion } from "../../internal/rotation/fromAxisAngleVector";
-import { unconjugateAxisAngle as unconjugateAxisAngleQuaternion } from "../../internal/rotation/unconjugateAxisAngle";
 import {
   DEG2RAD as DEG2RADQuaternion,
   angleAfterNormalize as angleAfterNormalizeQuaternion,
@@ -26,6 +25,7 @@ import {
   rotateVector as rotateVectorQuaternion,
   rotateVectorY as rotateVectorYQuaternion,
 } from "../../internal/rotation/quaternion";
+import { unconjugateAxisAngle as unconjugateAxisAngleQuaternion } from "../../internal/rotation/unconjugateAxisAngle";
 
 /**
  * Pure quaternion math over {@link IAutoMovieQuaternion}, components `(x, y, z,

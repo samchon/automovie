@@ -15,15 +15,6 @@ import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 import { shadeWall } from "./shadeWall";
 
-type Dimension = AutoMovieArchetypeLantern.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Authored diameter of the air tubes of a lantern whose author states none, metres. */
-const TUBE: number = 0.012;
-
-/** Authored lift of the globe of a lantern whose author states none, metres. */
-const LIFT: number = 0.015;
-
 /**
  * A hurricane lantern standing on its fount, its flame in a hollow glass globe
  * between two air tubes and its bail raised along X, hinged at the fount's rim.
@@ -309,3 +300,12 @@ export function createLanternArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeLantern.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Authored diameter of the air tubes of a lantern whose author states none, metres. */
+const TUBE: number = 0.012;
+
+/** Authored lift of the globe of a lantern whose author states none, metres. */
+const LIFT: number = 0.015;

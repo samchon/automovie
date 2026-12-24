@@ -1,4 +1,7 @@
-import type { AutoMovieHumanJointName, IAutoMovieBodyMeasure } from "@automovie/interface";
+import type {
+  AutoMovieHumanJointName,
+  IAutoMovieBodyMeasure,
+} from "@automovie/interface";
 
 export const STATIONS = {
   hipHeight: ["leftUpperLeg", "rightUpperLeg"],

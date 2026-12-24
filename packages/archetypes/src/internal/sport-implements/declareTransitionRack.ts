@@ -11,8 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { TRANSITION_RACK_STEEL } from "./TRANSITION_RACK_STEEL";
 
-type Dimension = AutoMovieArchetypeTransitionRack.Dimension;
-
 /** A level bar along X on an A-frame at each end. */
 export function declareTransitionRack(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -55,7 +53,9 @@ export function declareTransitionRack(
       },
       ...ends.flatMap(({ name, end }) =>
         legs.map(
-          ({ name: way, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+          (
+            { name: way, side },
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
             id: `${name}-${way}`,
             color: TRANSITION_RACK_STEEL,
             shape: {
@@ -98,3 +98,5 @@ export function declareTransitionRack(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeTransitionRack.Dimension;

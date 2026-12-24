@@ -17,7 +17,11 @@ export function finishFormMesh(
   const indices: ArrayLike<number> = mesh.indices!;
   for (let i: number = 0; i < p.length; i += 3) {
     const j: number = (i / 3) * 2;
-    const magnitude: number = Math.max(Math.abs(n[i]!), Math.abs(n[i + 1]!), Math.abs(n[i + 2]!));
+    const magnitude: number = Math.max(
+      Math.abs(n[i]!),
+      Math.abs(n[i + 1]!),
+      Math.abs(n[i + 2]!),
+    );
     // Generated positions, texture coordinates or normals can overflow binary64.
     if (magnitude <= 0 || Math.max(magnitude, Math.abs(uv[j]!), Math.abs(uv[j + 1]!),
       Math.abs(p[i]!), Math.abs(p[i + 1]!), Math.abs(p[i + 2]!)) === Infinity)
@@ -35,7 +39,11 @@ export function finishFormMesh(
     const u: number = p[c]! - p[a]!;
     const v: number = p[c + 1]! - p[a + 1]!;
     const w: number = p[c + 2]! - p[a + 2]!;
-    const area: number = Math.max(Math.abs(y * w - z * v), Math.abs(z * u - x * w), Math.abs(x * v - y * u));
+    const area: number = Math.max(
+      Math.abs(y * w - z * v),
+      Math.abs(z * u - x * w),
+      Math.abs(x * v - y * u),
+    );
     // Cross-product face area can overflow binary64 on extreme coordinates.
     if (area <= 0 || area === Infinity)
       return refuseGeometry("mesh", "Generated face has no representable area.", { value: i / 3 });

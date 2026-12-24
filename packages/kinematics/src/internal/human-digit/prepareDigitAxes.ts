@@ -17,13 +17,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
-
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";
 import type { IDigitFit } from "./IDigitFit";
 import type { IDigitLink } from "./IDigitLink";
 import type { IDigitVariable } from "./IDigitVariable";
+import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
 
 const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;
 const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;

@@ -6,7 +6,10 @@
  */
 export interface ISourceTransformer {
   /** Write a source as JavaScript, with a text in the place of each free name. */
-  transform(source: string, options: ISourceTransformer.IOptions): Promise<{ code: string }>;
+  transform(
+    source: string,
+    options: ISourceTransformer.IOptions,
+  ): Promise<{ code: string }>;
 }
 export declare namespace ISourceTransformer {
   /** How the source is read and written. */

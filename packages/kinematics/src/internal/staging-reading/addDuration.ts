@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieStagingAddress } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 

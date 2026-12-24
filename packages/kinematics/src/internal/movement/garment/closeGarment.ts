@@ -1,12 +1,15 @@
-import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieMotionMovementClothClosure as Closure,
   IAutoMovieConstraintError,
   IAutoMovieGarmentClosure,
   IAutoMovieGarmentTopology,
-  IAutoMovieMotionMovementClothClosure as Closure,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -38,17 +41,26 @@ export function closeGarment(
   const { strokes, performer, mechanism } = movement;
   const sites: IAutoMovieGarmentClosure[] = [];
   for (const site of movement.sites) {
-    const item = typeof site === "string" ? declared.find((row) => row.id === site) : site;
-    if (!item) return closureError("sites", site, "a retained closure on the selected layer");
+    const item = typeof site === "string"
+      ? declared.find((row) => row.id === site)
+      : site;
+    if (!item)
+      return closureError("sites", site, "a retained closure on the selected layer");
     sites.push(item);
   }
   const worn = source?.input.worn;
-  const bound = prepareGarmentClosures(topology, sites, mechanism, worn?.fastened);
+  const bound = prepareGarmentClosures(
+    topology,
+    sites,
+    mechanism,
+    worn?.fastened,
+  );
   if (!bound.success) return bound;
   if (!strokes.length || strokes.some((stroke, i) => (i > 0 && stroke.start < strokes[i - 1]!.end) ||
       (stroke.type !== "release" && stroke.grip === stroke.brace)))
     return closureError("strokes", performer, "ordered nonoverlapping strokes with distinct hands");
-  const replay = source && replayClosures(source, bound.value, movement, initial);
+  const replay = source &&
+    replayClosures(source, bound.value, movement, initial);
   if (replay && !replay.success) return replay;
   const { keys, solved } = replay?.value ?? { keys: initial, solved: null };
   const rigs = rigsOf(reader);
@@ -69,7 +81,9 @@ export function closeGarment(
   const frames: IGarmentKey[] = [];
   for (const [i, key] of keys.entries()) {
     const { time, positions } = key;
-    const dt: number = i ? time - keys[i - 1]!.time : strokes[0]!.end - strokes[0]!.start;
+    const dt: number = i
+      ? time - keys[i - 1]!.time
+      : strokes[0]!.end - strokes[0]!.start;
     const stroke = strokes[index];
     if (stroke?.type === "button" && time === stroke.end && next) {
       state = next;
@@ -81,11 +95,15 @@ export function closeGarment(
       const contact = hands(previous.time);
       const grip = contact(stroke.grip);
       const brace = contact(stroke.brace);
-      if (!grip || !brace) return closureError("contact", previous.time, "both displayed grip sockets");
+      if (!grip || !brace)
+        return closureError("contact", previous.time, "both displayed grip sockets");
       if (previous.time === stroke.start) origin = state.travel;
       const u: number = (time - stroke.start) / (stroke.end - stroke.start);
-      const travel: number = time === stroke.end ? stroke.travel : origin + (stroke.travel - origin) * u;
-      command = { type: "zip", travel, grip, brace, entry: frames[i - 1]!.positions };
+      const travel: number = time === stroke.end
+        ? stroke.travel
+        : origin + (stroke.travel - origin) * u;
+      command =
+        { type: "zip", travel, grip, brace, entry: frames[i - 1]!.positions };
     }
     const current = state.step(positions, dt, command);
     if (!current.success) return current;
@@ -93,7 +111,12 @@ export function closeGarment(
     state = current.value.next;
     if (stroke?.type === "zip" && time === stroke.end) {
       const end = hands(time)(stroke.grip);
-      if (!end || !current.value.slider || !(V.distance(end, current.value.slider) <= Film.FILM_SLIP))
+      if (
+        !end ||
+        !current.value.slider ||
+        !(V.distance(end, current.value.slider) <=
+        Film.FILM_SLIP)
+      )
         return closureError("contact", time, "the grip at the slider's destination");
     }
     if (stroke && time === stroke.end) ++index;
@@ -105,8 +128,15 @@ export function closeGarment(
       const end = hands(start.end)(start.grip);
       if (!grip || !brace || !end || !start.aperture)
         return closureError("contact", start.id, "two grip sockets, the stroke endpoint and a measured aperture");
-      const button: ICommand = { type: "button", id: start.id, close: start.close,
-        grip, brace, end, aperture: start.aperture };
+      const button: ICommand = {
+        type: "button",
+        id: start.id,
+        close: start.close,
+        grip,
+        brace,
+        end,
+        aperture: start.aperture,
+      };
       const strokeResult = state.step(projected, start.end - time, button);
       if (!strokeResult.success) return strokeResult;
       next = strokeResult.value.next;

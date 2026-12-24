@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieMotionFrameTarget as Target,
   IAutoMovieMotionHumanPhasesAimed,
   IAutoMovieMotionHumanPhasesTransport,
+  IAutoMovieMotionFrameTarget as Target,
 } from "@automovie/interface";
 
 import type { IAimedPoint } from "./IAimedPoint";
@@ -14,13 +14,19 @@ export function aimedFrames(
 ): { from: IAimedPoint; to: IAimedPoint } | undefined {
   const { reach } = length;
   if (typeof reach === "number" || reach.type !== "frames" ||
-      (length.type === "aimed" && typeof length.target !== "number")) return undefined;
+      (length.type === "aimed" &&
+        typeof length.target !== "number")) return undefined;
   function point(target: Context.IData<Target>): IAimedPoint | undefined {
-    if (target.type === "world") return { type: "world", frame: target.transform };
-    if (target.type === "root") return target.entity ? { type: "prop", entity: target.entity } : undefined;
+    if (target.type === "world")
+      return { type: "world", frame: target.transform };
+    if (target.type === "root")
+      return target.entity ? { type: "prop", entity: target.entity } : undefined;
     if (target.type !== "site" || target.along) return undefined;
-    if (target.entity) return { type: "prop", entity: target.entity, site: target.site };
-    return humanSite(target.site) ? { type: "own", site: target.site } : undefined;
+    if (target.entity)
+      return { type: "prop", entity: target.entity, site: target.site };
+    return humanSite(target.site)
+      ? { type: "own", site: target.site }
+      : undefined;
   }
   const from = point(reach.from), to = point(reach.to);
   return from && to && { from, to };

@@ -19,12 +19,6 @@ import { KAYAK_PADDLE_REFERENCE } from "./KAYAK_PADDLE_REFERENCE";
 import { KAYAK_PADDLE_UNITS } from "./KAYAK_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
 
-type Affordance = AutoMovieArchetypeKayakPaddle.Affordance;
-type Dimension = AutoMovieArchetypeKayakPaddle.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
 /** A straight kayak paddle whose two halves turn against each other at a ferrule. */
 export function createKayakPaddleArchetype(
   params: AutoMovieArchetypeKayakPaddle.IParams,
@@ -195,3 +189,9 @@ export function createKayakPaddleArchetype(
     physics: { mass: own("mass"), material: "composite", acoustic: "plastic" },
   };
 }
+type Affordance = AutoMovieArchetypeKayakPaddle.Affordance;
+type Dimension = AutoMovieArchetypeKayakPaddle.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;

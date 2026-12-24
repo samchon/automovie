@@ -12,9 +12,6 @@ import { placeAt } from "../device-parts/placeAt";
 import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import type { ILongGunJoinery } from "./ILongGunJoinery";
 
-type Dimension = AutoMovieArchetypeLongGun.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A long gun's receiver, its outline about the barrel's line.
  *
@@ -113,3 +110,6 @@ export function declareLongGunReceiver(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

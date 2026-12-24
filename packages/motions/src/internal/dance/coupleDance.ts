@@ -34,20 +34,27 @@ type Hold = IAutoMovieMotionHumanMeeting.ILinkHold<string>;
  *
  * @returns The leader's part, and the follower's when there is one.
  */
-export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotionHumanPlay[] {
+export function coupleDance(
+  props: coupleDance.IProps,
+): readonly IAutoMovieMotionHumanPlay[] {
   const { name, music, style, leader, follower } = props;
   const count: number = music.bars * style.meter;
   const danced: { figure: ICoupleFigure; from: number }[] = [];
   let whole: number = 0;
   for (let index = 0; whole < count; ++index) {
-    const figure: ICoupleFigure | undefined = props.figures[index % props.figures.length];
+    const figure: ICoupleFigure | undefined = props.figures[index %
+      props.figures.length];
     if (figure === undefined) break;
     danced.push({ figure, from: whole });
     whole += figure.beats;
   }
   const { clock, cropped, closes, refused } = danceEnding({
-    music, count, whole,
-    stopped: danced.some(({ figure, from }) => figure.steps.some((step) => (from + step.at) * 4 > count * 4 - 2)),
+    music,
+    count,
+    whole,
+    stopped: danced.some(({ figure, from }) =>
+      figure.steps.some((step) => (from + step.at) * 4 > count * 4 - 2),
+    ),
   });
   const { at, windows, last, total } = clock;
   // A hold changes half a beat ahead of the figure that needs it.
@@ -65,9 +72,18 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
     const entity = lead ? { entity: partner } : {};
     const person = lead ? { person: partner } : {};
     const beside: IAutoMovieMotionFrameTarget = {
-      type: "proportional", of: { type: "link", ...entity, link: "chest" }, axes: "heading",
-      x: { ...person, shares: { shoulderHalfWidth: -1, forearm: -style.reach.out } },
-      y: { ...person, from: { type: "site", ...entity, site: "shoulderRight" }, shares: { forearm: style.reach.up } },
+      type: "proportional",
+      of: { type: "link", ...entity, link: "chest" },
+      axes: "heading",
+      x: {
+        ...person,
+        shares: { shoulderHalfWidth: -1, forearm: -style.reach.out },
+      },
+      y: {
+        ...person,
+        from: { type: "site", ...entity, site: "shoulderRight" },
+        shares: { forearm: style.reach.up },
+      },
       z: { ...person, shares: { forearm: style.reach.ahead } },
     };
     const above: IAutoMovieMotionFrameTarget = {
@@ -99,10 +115,18 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
     });
   }
 
-  function part(role: coupleDance.Role, partner: string | undefined, cast?: contactPlay.Cast): IAutoMovieMotionHumanPlay {
+  function part(
+    role: coupleDance.Role,
+    partner: string | undefined,
+    cast?: contactPlay.Cast,
+  ): IAutoMovieMotionHumanPlay {
     const falls = coupleSteps({
-      role, leader: leader.performer, floor: props.floor, figures: danced.map(({ figure }) => figure),
-      stance: { ...style.stance, gapMetres: props.gapMetres }, swing: style.swing,
+      role,
+      leader: leader.performer,
+      floor: props.floor,
+      figures: danced.map(({ figure }) => figure),
+      stance: { ...style.stance, gapMetres: props.gapMetres },
+      swing: style.swing,
       ...(cropped ? { stop: { total, closes } } : {}),
     });
     return supportedPlay({
@@ -111,7 +135,10 @@ export function coupleDance(props: coupleDance.IProps): readonly IAutoMovieMotio
       ...(cast === undefined ? {} : { cast }),
       base: Base.footwork<string>({
         start: "start", end: "end", lift: { stature: style.lift },
-        steps: falls.map(({ side, leave, time, point, target, stay }, index): IAutoMovieMotionHumanBase.IFootfall<string> => ({
+        steps: falls.map((
+          { side, leave, time, point, target, stay },
+          index,
+        ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
           side, point, target, ...(stay === undefined ? {} : { stay }),
           leave: leave === undefined ? last : at(leave), time: time === undefined ? "end" : at(time),
           // The foot that landed on its heel rolls over its ball on the way out.
@@ -160,7 +187,8 @@ function risen(
   const rows = Array.from({ length: Math.ceil(clock.total / bar) }, (_, n) =>
     heels.map((row) => ({ ...row, at: n * bar + row.at }))).flat();
   return falls.flatMap(({ side, time, point, target }, index) => {
-    if (time === undefined || time >= clock.total || point === "heel") return [];
+    if (time === undefined || time >= clock.total || point === "heel")
+      return [];
     const until: number = falls.slice(index + 1).find((fall) => fall.side === side)?.leave ?? clock.total;
     return [Foot.plant<string>({
       side, target, point, start: clock.at(time), end: clock.at(until), fall: 0,
@@ -176,7 +204,13 @@ function spots(
 ): readonly Operand[] {
   const [first, ...others] = steps;
   const [near, home] = others.slice(-2);
-  if (hold !== "arch" || first === undefined || near === undefined || home === undefined) return [];
+  if (
+    hold !== "arch" ||
+    first === undefined ||
+    near === undefined ||
+    home === undefined
+  )
+    return [];
   const beat = (row: ICoupleFigure.IStep): number => (from + row.at) * 4;
   return [{ start: from * 4 - 2, end: beat(first) }, { start: beat(near), end: beat(home) }]
     // A turn that the music stops never comes round to the partner.

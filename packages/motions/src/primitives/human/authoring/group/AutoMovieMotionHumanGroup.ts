@@ -36,7 +36,10 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /** Durations of the lift, supported travel and set-down in seconds. */
-  export interface ICarry extends Omit<Weight, "role" | "start" | "end" | "reach" | "back"> {
+  export interface ICarry extends Omit<
+    Weight,
+    "role" | "start" | "end" | "reach" | "back"
+  > {
     lift: number;
     hold: number;
     setDown: number;
@@ -48,7 +51,10 @@ export namespace AutoMovieMotionHumanGroup {
   }
 
   /** A bearer's coupling is an overlay on the support or gait supplying the feet. */
-  export function bearing(props: ICarry, role: "bearer" | "second"): IAutoMovieMotionHumanPlay {
+  export function bearing(
+    props: ICarry,
+    role: "bearer" | "second",
+  ): IAutoMovieMotionHumanPlay {
     return carry(role, props);
   }
 
@@ -115,7 +121,11 @@ export namespace AutoMovieMotionHumanGroup {
   ): IAutoMovieMotionHumanPlay {
     const { seconds, hand: side, clasp } = props;
     const palm = side === "left" ? "palmLeft" : "palmRight";
-    const target: IAutoMovieMotionFrameTarget = { type: "site", entity: partner, site: palm };
+    const target: IAutoMovieMotionFrameTarget = {
+      type: "site",
+      entity: partner,
+      site: palm,
+    };
     const helper = role === "helper";
     return {
       name: "assistedTransfer",
@@ -183,29 +193,46 @@ export namespace AutoMovieMotionHumanGroup {
     return {
       name: props.reaction,
       law: {
-        type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
-        parts: [{ type: "inputs", name: "response", over: ["base"] }], policy: {},
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "entered", props: {} },
+        parts: [{ type: "inputs", name: "response", over: ["base"] }],
+        policy: {},
       },
       binding: {
         timing: {
           ...props.clock,
           phases: [
-            { name: "waiting", length: props.latency, fixed: true, event: false },
+            {
+              name: "waiting",
+              length: props.latency,
+              fixed: true,
+              event: false,
+            },
             ...props.clock.phases,
           ],
-          names: { ...props.clock.names, prepare: "reaction", end: "reactionSettled" },
-        },
-        groups: { response: [
-          ...props.operations,
-          {
-            type: "lookAt",
-            props: {
-              target: AutoMovieMotionHumanFrame.of({ target: props.target }),
-              ...(props.recruit === undefined ? {} : { recruit: props.recruit }),
-              track: "live", start: "start", end: "end", fall: 0,
-            },
+          names: {
+            ...props.clock.names,
+            prepare: "reaction",
+            end: "reactionSettled",
           },
-        ] },
+        },
+        groups: {
+          response: [
+            ...props.operations,
+            {
+              type: "lookAt",
+              props: {
+                target: AutoMovieMotionHumanFrame.of({ target: props.target }),
+                ...(props.recruit === undefined ? {} : { recruit: props.recruit }),
+                track: "live",
+                start: "start",
+                end: "end",
+                fall: 0,
+              },
+            },
+          ],
+        },
       },
     };
   }
@@ -228,7 +255,8 @@ export namespace AutoMovieMotionHumanGroup {
     props: Omit<IAutoMovieMotionSpacingReforming, "type">,
   ): readonly IAutoMovieMotionHumanManoeuvre.IPart[] {
     return members({ type: "reforming", ...props }).map((frame, member) => ({
-      member, frame,
+      member,
+      frame,
       ...(props.rule.arrive === undefined ? {} : { arrive: props.rule.arrive }),
     }));
   }
@@ -289,30 +317,53 @@ function members(
   spacing: IAutoMovieMotionSpacingAdvancing | IAutoMovieMotionSpacingAvoiding | IAutoMovieMotionSpacingReforming,
 ): readonly IAutoMovieMotionHumanFormationMember[] {
   const group: IAutoMovieMotionMovementGroup = { type: "group", spacing };
-  return spacing.members.map(({ subject }) => ({ kind: "member", group, subject }));
+  return spacing.members.map(({ subject }) => ({
+    kind: "member",
+    group,
+    subject,
+  }));
 }
 
-function carry(role: Weight["role"], props: AutoMovieMotionHumanGroup.ICarry): IAutoMovieMotionHumanPlay {
+function carry(
+  role: Weight["role"],
+  props: AutoMovieMotionHumanGroup.ICarry,
+): IAutoMovieMotionHumanPlay {
   const { lift, hold, setDown, ...coupling } = props;
   return {
     name: role === "borne" ? "borne" : "bearing",
     law: {
-      type: "human", timing: { type: "input" }, base: { type: "entered", props: {} },
-      parts: [{ type: "input", operation: "bearPerson", name: "weight", over: ["base"] }],
+      type: "human",
+      timing: { type: "input" },
+      base: { type: "entered", props: {} },
+      parts: [
+        {
+          type: "input",
+          operation: "bearPerson",
+          name: "weight",
+          over: ["base"],
+        },
+      ],
       policy: {
         ...(role === "borne" ? { yields: ["head"] as const } : { overlay: true }),
-        interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+        interrupts: {
+          any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }],
+        },
       },
     },
     binding: {
-      timing: { phases: [
-        { name: "lift", length: lift, fixed: true },
-        { name: "held", length: hold, fixed: true },
-        { name: "setDown", length: setDown, fixed: true },
-      ] },
+      timing: {
+        phases: [
+          { name: "lift", length: lift, fixed: true },
+          { name: "held", length: hold, fixed: true },
+          { name: "setDown", length: setDown, fixed: true },
+        ],
+      },
       operands: {
         weight: AutoMovieMotionHumanGroup.bearPerson({
-          ...coupling, role, start: "held", end: "setDown",
+          ...coupling,
+          role,
+          start: "held",
+          end: "setDown",
           ...(lift === 0 ? {} : { reach: "start" }),
           ...(setDown === 0 ? {} : { back: "end" }),
         }),

@@ -10,8 +10,6 @@ import { withReference } from "../authored-measures/withReference";
 import { LACE_UP_SHOE_REFERENCE } from "./LACE_UP_SHOE_REFERENCE";
 import { LACE_UP_SHOE_UNITS } from "./LACE_UP_SHOE_UNITS";
 
-type Dimension = AutoMovieArchetypeLaceUpShoe.Dimension;
-
 /**
  * The draw of a lace-up shoe: its footprint and mass are the author's, its
  * heights an authored reference, and its places along and across the sole
@@ -26,8 +24,14 @@ export function drawLaceUpShoe(
   rows: number,
   seed: number | undefined,
 ): IAutoMovieModelDraw<Dimension> {
-  const along = (share: number) => scaled<Dimension>(share, quantity<Dimension>("length"));
-  const across = (share: number) => scaled<Dimension>(share, quantity<Dimension>("width"));
+  const along = (share: number) => scaled<Dimension>(
+    share,
+    quantity<Dimension>("length"),
+  );
+  const across = (share: number) => scaled<Dimension>(
+    share,
+    quantity<Dimension>("width"),
+  );
   return withReference<Dimension>(
     {
       family: "laceUpShoe",
@@ -133,3 +137,5 @@ export function drawLaceUpShoe(
     LACE_UP_SHOE_REFERENCE,
   );
 }
+
+type Dimension = AutoMovieArchetypeLaceUpShoe.Dimension;

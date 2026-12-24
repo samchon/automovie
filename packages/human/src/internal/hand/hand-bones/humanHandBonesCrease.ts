@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { HUMAN_ARM_BONES_STYLION_WRIST } from "../../arm/arm-bones/HUMAN_ARM_BONES_STYLION_WRIST";

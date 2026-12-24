@@ -1,13 +1,17 @@
 import type {
-  AutoMovieExportFeature, AutoMovieExportMetric, IAutoMovieCompilerFilm, IAutoMovieExportOptions,
-  IAutoMovieExportOutcome, IAutoMovieFilmDeliveryPlan,
+  AutoMovieExportFeature,
+  AutoMovieExportMetric,
+  IAutoMovieCompilerFilm,
+  IAutoMovieExportOptions,
+  IAutoMovieExportOutcome,
+  IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
-import type { IDeliveryCapture } from "./IDeliveryCapture";
-import { measureDeliveryTrack } from "./measureDeliveryTrack";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
+import type { IDeliveryCapture } from "./IDeliveryCapture";
 import { deliveryFailure } from "./deliveryFailure";
 import { deliveryTrackError } from "./deliveryTrackError";
+import { measureDeliveryTrack } from "./measureDeliveryTrack";
 import { reportDeliveryDisplacement } from "./reportDeliveryDisplacement";
 
 /**
@@ -24,42 +28,79 @@ export function measureDelivery(
 ): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
   const outcomes: IAutoMovieExportOutcome[] = [...prior];
   const losses: ReturnType<typeof deliveryFailure>["errors"][number][] = [];
-  function fail(...args: Parameters<typeof deliveryFailure>): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
+  function fail(
+    ...args: Parameters<typeof deliveryFailure>
+  ): ReturnType<IAutoMovieCompilerFilm["assessDelivery"]> {
     return { ...deliveryFailure(...args), value: structuredClone(outcomes) };
   }
   function same(a: readonly string[], b: readonly string[]): boolean {
-    return a.length === b.length && a.every((part: string, i: number): boolean => b[i] === part);
+    return a.length === b.length &&
+      a.every((
+      part: string,
+      i: number,
+    ): boolean => b[i] === part);
   }
   function record(feature: AutoMovieExportFeature, metric: AutoMovieExportMetric,
     path: readonly string[], maximum: number, witness: string, bound: number | null): boolean {
-    outcomes.push({ source: path, feature, status: maximum > 0 ? "approximated" : "preserved", destination: null,
-      evidence: [{ type: "measured", metric, maximum, witness: [...path, witness], bound }] });
-    const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
+    outcomes.push({
+      source: path,
+      feature,
+      status: maximum > 0 ? "approximated" : "preserved",
+      destination: null,
+      evidence: [
+        {
+          type: "measured",
+          metric,
+          maximum,
+          witness: [...path, witness],
+          bound,
+        },
+      ],
+    });
+    const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((
+      item,
+    ): boolean =>
       item.feature === feature && item.metric === metric);
     // Own-arithmetic overflow sentinel check on recorded error maximum.
     if (maximum === Infinity || (budget && (maximum > budget.maximum ||
-      (budget.coverage === "continuous" && (bound === null || bound > budget.maximum))))) return false;
+      (budget.coverage === "continuous" &&
+        (bound === null ||
+        bound > budget.maximum))))) return false;
     if (maximum > 0 && !policy.allow.some((item): boolean => item.feature === feature && item.loss === "approximated" &&
       (!item.source || same(item.source, path)))) return false;
     return true;
   }
-  if (actual.resources.length !== expected.resources.length || actual.channels.length !== expected.channels.length)
+  if (
+    actual.resources.length !== expected.resources.length ||
+    actual.channels.length !== expected.channels.length
+  )
     return fail("A static binding or channel was added or omitted.");
   for (const [i, source] of expected.resources.entries()) {
     const decoded: IAutoMovieFilmDeliveryPlan.IResource = actual.resources[i]!;
-    if (source.type !== decoded.type || source.property !== decoded.property || !same(source.path, decoded.path))
+    if (
+      source.type !== decoded.type ||
+      source.property !== decoded.property ||
+      !same(source.path, decoded.path)
+    )
       return fail("A static target changed identity or position.", ["resources", i]);
     const a: typeof source.value = source.value;
     const b: typeof decoded.value = decoded.value;
     if (typeof a !== "object" || typeof b !== "object") {
-      if (a !== b) return fail("A resource link or static attribute changed.", ["resources", i]);
+      if (a !== b)
+        return fail("A resource link or static attribute changed.", ["resources", i]);
       continue;
     }
-    if (a.length !== b.length || (a instanceof Uint8Array) !== (b instanceof Uint8Array))
+    if (
+      a.length !== b.length ||
+      (a instanceof
+      Uint8Array) !== (b instanceof
+      Uint8Array)
+    )
       return fail("A static attribute changed shape.", ["resources", i]);
     const attribute: boolean = source.property.startsWith("attributes/");
     let error: number = 0;
-    const position: boolean = source.property === "attributes/POSITION" || source.property === "translation";
+    const position: boolean = source.property === "attributes/POSITION" ||
+      source.property === "translation";
     if (!attribute) {
       for (let j: number = 0; j < a.length; ++j)
         if (a[j] !== b[j])
@@ -95,7 +136,9 @@ export function measureDelivery(
         if (dx !== 0 || dy !== 0 || dz !== 0) {
           const sq: number = dx * dx + dy * dy + dz * dz;
           const distance: number =
-            sq >= 1e-300 && sq <= 1e300 ? Math.sqrt(sq) : Math.hypot(dx, dy, dz);
+            sq >= 1e-300 && sq <= 1e300
+              ? Math.sqrt(sq)
+              : Math.hypot(dx, dy, dz);
           if (distance > error) error = distance;
         }
       }
@@ -118,12 +161,21 @@ export function measureDelivery(
         if (d > error) error = d;
       }
     }
-    const metric: AutoMovieExportMetric | null = position ? "position-m" :
-      source.property === "attributes/NORMAL" ? "normal-component" :
-        source.property === "attributes/TEXCOORD_0" ? "uv-component" :
-          source.property === "attributes/COLOR_0" ? "linear-rgb" :
-            source.property === "attributes/WEIGHTS" ? "weight" : null;
-    if (!metric || !record(source.type === "skin" ? "influences" : source.type === "morph" ? "morph" : "geometry", metric, source.path, error, source.property, error))
+    const metric: AutoMovieExportMetric | null = position
+      ? "position-m"
+      : source.property === "attributes/NORMAL"
+        ? "normal-component"
+        : source.property === "attributes/TEXCOORD_0"
+          ? "uv-component"
+          : source.property === "attributes/COLOR_0"
+            ? "linear-rgb"
+            : source.property === "attributes/WEIGHTS"
+              ? "weight"
+              : null;
+    if (
+      !metric ||
+      !record(source.type === "skin" ? "influences" : source.type === "morph" ? "morph" : "geometry", metric, source.path, error, source.property, error)
+    )
       losses.push(...deliveryFailure("A static conversion exceeds its authorized loss.", ["resources", i], "loss", error).errors);
   }
   let slot: number = 0;
@@ -133,13 +185,19 @@ export function measureDelivery(
     for (const [i, law] of capture.laws.entries()) {
       const channels: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
       const references: IAutoMovieFilmDeliveryPlan.IChannel[] = [];
-      for (let k: number = 0; k < DELIVERY_PROPERTIES[law.path].streams.length; ++k) {
+      for (
+        let k: number = 0;
+        k < DELIVERY_PROPERTIES[law.path].streams.length;
+        ++k
+      ) {
         const reference: IAutoMovieFilmDeliveryPlan.IChannel = capture.channels[stream++]!;
         const channel: IAutoMovieFilmDeliveryPlan.IChannel = actual.channels[slot++]!;
         if (reference.entryId !== channel.entryId || reference.type !== channel.type ||
           !same(reference.path, channel.path) || reference.pointer !== channel.pointer ||
           reference.node !== channel.node || reference.interpolation !== channel.interpolation ||
-          (reference.type === "node" && (channel.type !== "node" || reference.property !== channel.property)) ||
+          (reference.type === "node" &&
+            (channel.type !== "node" ||
+            reference.property !== channel.property)) ||
           reference.times.length !== channel.times.length || channel.values.length !== channel.times.length)
           return fail("The decoded track has a different target, interpolation or shape.", reference.path);
         const times: readonly number[] = channel.times;
@@ -167,19 +225,35 @@ export function measureDelivery(
         references.push(reference);
       }
       const first: number = outcomes.length;
-      const problem: ReturnType<typeof measureDeliveryTrack> = measureDeliveryTrack(capture, i, channels, references, outcomes);
-      if (problem) losses.push(...deliveryFailure(problem, channels[0]!.path).errors);
-      if (outcomes.length > first && channels[0]!.type === "node" && DELIVERY_PROPERTIES[law.path].measure === "turn" && !capture.snapshot)
+      const problem: ReturnType<typeof measureDeliveryTrack> = measureDeliveryTrack(
+        capture,
+        i,
+        channels,
+        references,
+        outcomes,
+      );
+      if (problem)
+        losses.push(...deliveryFailure(problem, channels[0]!.path).errors);
+      if (
+        outcomes.length > first &&
+        channels[0]!.type === "node" &&
+        DELIVERY_PROPERTIES[law.path].measure === "turn" &&
+        !capture.snapshot
+      )
         rotations.set(channels[0]!.node, outcomes.length - 1);
       for (let j: number = first; j < outcomes.length; ++j) {
         const outcome: IAutoMovieExportOutcome = outcomes[j]!;
         const evidence: IAutoMovieExportOutcome["evidence"][number] = outcome.evidence[0]!;
         // Own-arithmetic overflow sentinel check from track/reduction residuals.
         if (evidence.type !== "measured" || evidence.maximum === Infinity) {
-          losses.push(...deliveryFailure("The decoded sample is not finite.", outcome.source).errors);
+          losses.push(
+            ...deliveryFailure("The decoded sample is not finite.", outcome.source).errors,
+          );
           continue;
         }
-        const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((item): boolean =>
+        const budget: IAutoMovieExportOptions.IBudget | undefined = policy.budgets.find((
+          item,
+        ): boolean =>
           item.feature === outcome.feature && item.metric === evidence.metric);
         if (budget && (evidence.maximum > budget.maximum || (budget.coverage === "continuous" &&
           (evidence.bound === null || evidence.bound > budget.maximum))))
@@ -188,14 +262,25 @@ export function measureDelivery(
             `${budget.coverage} ${budget.metric} at most ${budget.maximum}`,
             "The track exceeds the requested coverage or budget.", "Improve the conversion or change the requested coverage."),
           outcome.source).errors);
-        else if (outcome.status !== "preserved" && !policy.allow.some((item): boolean => item.feature === outcome.feature &&
+        else if (outcome.status !== "preserved" && !policy.allow.some((
+          item,
+        ): boolean => item.feature === outcome.feature &&
           item.loss === outcome.status && (!item.source || same(item.source, outcome.source))))
           losses.push(...deliveryFailure("The track has no matching loss grant.", outcome.source, "loss", outcome.feature).errors);
       }
     }
-    const document: string = capture.segment.source ? capture.segment.entryId : captures[0]!.segment.entryId;
-    if (rotations.size && !reportDeliveryDisplacement(expected.resources, document, capture, rotations, outcomes))
+    const document: string = capture.segment.source
+      ? capture.segment.entryId
+      : captures[0]!.segment.entryId;
+    if (
+      rotations.size &&
+      !reportDeliveryDisplacement(expected.resources, document, capture, rotations, outcomes)
+    )
       losses.push(...deliveryFailure("A rotation cannot be scoped to a finite descendant reach.").errors);
   }
-  return { success: true, value: { type: "accepted", outcomes, losses: [] }, ...(losses.length ? { warnings: losses } : {}) };
+  return {
+    success: true,
+    value: { type: "accepted", outcomes, losses: [] },
+    ...(losses.length ? { warnings: losses } : {}),
+  };
 }

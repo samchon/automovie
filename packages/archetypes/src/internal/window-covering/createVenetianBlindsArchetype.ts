@@ -25,11 +25,6 @@ const LADDER = [
   { id: "ladder-right-back", across: -0.35, edge: -1 },
 ] as const;
 
-/** Colours of the painted slats and rails, of the fittings and of the cords. */
-const PAINT = "#e9edf2";
-const FITTING = "#c0c4ca";
-const CORD = "#d6d3ca";
-
 /**
  * A venetian blind: head rail, tilting slats on ladder cords, bottom bar, tilt
  * wand and lift cord.
@@ -321,3 +316,8 @@ export function createVenetianBlindsArchetype(
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+/** Colours of the painted slats and rails, of the fittings and of the cords. */
+const PAINT = "#e9edf2";
+const FITTING = "#c0c4ca";
+
+const CORD = "#d6d3ca";

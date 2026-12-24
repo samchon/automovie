@@ -16,7 +16,9 @@ export function overlayAdded(
 ): readonly IAutoMovieResolvedPieces[] {
   if (pieces.length === 0) return stated;
   return stated.map((one): IAutoMovieResolvedPieces => {
-    const laid: IAutoMovieResolvedPieces | undefined = pieces.find(({ body }) => body === one.body);
+    const laid: IAutoMovieResolvedPieces | undefined = pieces.find(
+      ({ body }) => body === one.body,
+    );
     return laid === undefined ? one : { ...one, coordinates: laid.coordinates };
   });
 }

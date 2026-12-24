@@ -1,5 +1,3 @@
-import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
-import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMoviePrepareChainRigConstants,
@@ -7,6 +5,8 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
 import { prepareAdmitPreparedSkeletonPoseSource } from "../kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
 import { prepareHingedCandidateModel } from "../motion-kinematics/prepareHingedCandidateModel";
 import { plantingPrepareChainRigConstants } from "../motion-planting/plantingPrepareChainRigConstants";

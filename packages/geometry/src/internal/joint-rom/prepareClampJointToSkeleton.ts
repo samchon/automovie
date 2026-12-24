@@ -8,12 +8,12 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
-import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { refusedOnUse } from "../kinematics/joint-axes/refusedOnUse";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
+import { BONE_INDEX } from "../skeleton-bones/BONE_INDEX";
+import { BONE_NAMES } from "../skeleton-bones/BONE_NAMES";
 import type { IPair } from "./IPair";
 import { declareOwnedClamp } from "./declareOwnedClamp";
 import { prepareConstraintPair } from "./prepareConstraintPair";

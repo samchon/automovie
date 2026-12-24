@@ -14,7 +14,9 @@ export function framePoint(
 ): IAutoMovieVector3 | null {
   if ("staged" in sample) {
     const feature: IStagedFeature | undefined = sample.features.get(key);
-    return feature ? stagedFeature(sample.staged, feature)?.position ?? null : null;
+    return feature
+      ? (stagedFeature(sample.staged, feature)?.position ?? null)
+      : null;
   }
   const selected: ReturnType<typeof inputs.points.get> = inputs.points.get(key);
   return selected ? locateFrame(sample, selected.frame, selected.offset) : null;

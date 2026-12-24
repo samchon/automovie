@@ -1,17 +1,3 @@
-import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovieGeometryLoftCapSource";
-import { AutoMovieGeometryLoftCoefficientSource } from "../../../geometry/loft/AutoMovieGeometryLoftCoefficientSource";
-import { AutoMovieGeometryLoftContract } from "../../../geometry/loft/AutoMovieGeometryLoftContract";
-import { AutoMovieGeometryLoftSectionSource } from "../../../geometry/loft/AutoMovieGeometryLoftSectionSource";
-import { AutoMovieGeometryLoftViewRead } from "../../../geometry/loft/AutoMovieGeometryLoftViewRead";
-import { AutoMovieGeometryLoftViewSource } from "../../../geometry/loft/AutoMovieGeometryLoftViewSource";
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySeamStationOperations } from "../../../operations/AutoMovieGeometrySeamStationOperations";
-import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
-import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import { AutoMovieGeometryUnitStepOperations } from "../../../operations/AutoMovieGeometryUnitStepOperations";
-import { AutoMovieGeometryViewSection } from "../../../geometry/surface/AutoMovieGeometryViewSection";
-import { AutoMovieGeometryViewSectionConic } from "../../../geometry/curve/AutoMovieGeometryViewSectionConic";
 import type {
   IAutoMovieConstructionOutlineParameter,
   IAutoMovieGeometryError,
@@ -19,30 +5,40 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
+import { AutoMovieGeometryViewSectionConic } from "../../../geometry/curve/AutoMovieGeometryViewSectionConic";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovieGeometryLoftCapSource";
+import { AutoMovieGeometryLoftCoefficientSource } from "../../../geometry/loft/AutoMovieGeometryLoftCoefficientSource";
+import { AutoMovieGeometryLoftContract } from "../../../geometry/loft/AutoMovieGeometryLoftContract";
 import { AutoMovieGeometryLoftSectionNative } from "../../../geometry/loft/AutoMovieGeometryLoftSectionNative";
-
+import { AutoMovieGeometryLoftSectionSource } from "../../../geometry/loft/AutoMovieGeometryLoftSectionSource";
+import { AutoMovieGeometryLoftViewRead } from "../../../geometry/loft/AutoMovieGeometryLoftViewRead";
+import { AutoMovieGeometryLoftViewSource } from "../../../geometry/loft/AutoMovieGeometryLoftViewSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
+import type { IAutoMovieViewLoftInputsInputs } from "../../../geometry/loft/IAutoMovieViewLoftInputsInputs";
+import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryViewChain } from "../../../geometry/surface/AutoMovieGeometryViewChain";
-
+import { AutoMovieGeometryViewSection } from "../../../geometry/surface/AutoMovieGeometryViewSection";
+import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
+import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySeamStationOperations } from "../../../operations/AutoMovieGeometrySeamStationOperations";
+import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
+import { AutoMovieGeometryUnitStepOperations } from "../../../operations/AutoMovieGeometryUnitStepOperations";
 import { ringPoints } from "../../conic/engineViewChain/ringPoints";
-
 import { solidChainSurface } from "../../solid-join/solidChainSurface";
-
 import { viewLoftInputs } from "../../view-loft-inputs/viewLoftInputs";
 import { CONTINUITY } from "./CONTINUITY";
 import type { ICreatePole } from "./ICreatePole";
 import type { Row } from "./Row";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
-import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
-import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
-import type { IAutoMovieViewLoft } from "../../../geometry/loft/IAutoMovieViewLoft";
-import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
-import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
-import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
-import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
-import type { IAutoMovieViewLoftInputsInputs } from "../../../geometry/loft/IAutoMovieViewLoftInputsInputs";
-import type { IAutoMovieViewPart } from "../../../geometry/loft/IAutoMovieViewPart";
 
 const radiusValue = AutoMovieGeometryConicOperations.radiusValue;
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
@@ -429,7 +425,9 @@ export function create(part: IAutoMovieViewPart): IAutoMovieViewLoft.IResult {
         continue;
       }
       section = AutoMovieGeometryViewSection.of(box, r);
-      const fault: string | null = AutoMovieGeometryViewSectionConic.fault(section);
+      const fault: string | null = AutoMovieGeometryViewSectionConic.fault(
+        section,
+      );
       if (fault !== null) {
         report(
           "view section",

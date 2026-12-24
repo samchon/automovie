@@ -19,12 +19,23 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
 } {
   if (!Number.isInteger(axes) || axes < 1 || axes > SOBOL_DIRECTIONS.length + 1)
     throw new Error(`Expected 1 to ${SOBOL_DIRECTIONS.length + 1} controls.`);
-  if (!power(training) || !power(validation) || validation > training || !Number.isInteger(pairs) || pairs < 0)
+  if (
+    !power(training) ||
+    !power(validation) ||
+    validation > training ||
+    !Number.isInteger(pairs) ||
+    pairs < 0
+  )
     throw new Error("Expected aligned training and validation blocks and a whole number of pairs.");
-  const bits: number = Math.ceil(Math.log2(training + validation + axes * pairs));
+  const bits: number = Math.ceil(
+    Math.log2(training + validation + axes * pairs),
+  );
   const scale: number = 2 ** bits;
   const directions: number[][] = [
-    Array.from({ length: bits }, (_: unknown, j: number): number => scale >>> (j + 1)),
+    Array.from(
+      { length: bits },
+      (_: unknown, j: number): number => scale >>> (j + 1),
+    ),
   ];
   for (const [polynomial, initial] of SOBOL_DIRECTIONS.slice(0, axes - 1)) {
     const degree: number = initial.length;
@@ -58,7 +69,10 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
   const second: number[][] = Array.from({ length: validation }, next);
   const boundary: number[][] = [];
   for (let mask: number = 0; mask < 2 ** axes; ++mask)
-    boundary.push(Array.from({ length: axes }, (_: unknown, j: number): number => (mask >>> j) & 1));
+    boundary.push(Array.from({ length: axes }, (
+      _: unknown,
+      j: number,
+    ): number => (mask >>> j) & 1));
   // Only the clamped coordinate changes within a pair, isolating its effect
   // even when other factors interact.
   for (let axis: number = 0; axis < axes; ++axis)
@@ -73,5 +87,7 @@ export function samplePhotoControls({ axes, training, validation, pairs }: IPhot
 }
 
 function power(count: number): boolean {
-  return Number.isInteger(count) && count > 0 && Number.isInteger(Math.log2(count));
+  return Number.isInteger(count) &&
+    count > 0 &&
+    Number.isInteger(Math.log2(count));
 }

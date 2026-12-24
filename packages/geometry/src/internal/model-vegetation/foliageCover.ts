@@ -1,4 +1,7 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { exposedFaces } from "../model-form/exposedFaces";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
@@ -10,10 +13,13 @@ export function foliageCover(part: IModelPlacement, index: number, blade: number
   count: number; at: (i: number, u: number, v: number) => IAutoMovieTransform;
 } {
   const triangles: { end: number; a: IAutoMovieVector3; b: IAutoMovieVector3;
-    c: IAutoMovieVector3; normal: IAutoMovieVector3 }[] = [];
+    c: IAutoMovieVector3; normal: IAutoMovieVector3
+  }[] = [];
   let area: number = 0;
-  for (const { loop, normal } of exposedFaces(part.forms,
-    (corner, out, tolerance) => Math.abs(dot(corner, out)) <= tolerance)) {
+  for (const { loop, normal } of exposedFaces(
+    part.forms,
+    (corner, out, tolerance) => Math.abs(dot(corner, out)) <= tolerance,
+  )) {
     const a = loop[0]!;
     for (let k: number = 2; k < loop.length; ++k) {
       const b = subtract(loop[k - 1]!, a);
@@ -23,13 +29,22 @@ export function foliageCover(part: IModelPlacement, index: number, blade: number
     }
   }
   const count = Math.ceil(area * index / blade);
-  if (count <= 0 || !Number.isSafeInteger(count)) throw new RangeError("No measurable bearing area for foliage");
+  if (count <= 0 || !Number.isSafeInteger(count))
+    throw new RangeError("No measurable bearing area for foliage");
   let cursor: number = 0;
-  return { count, at(i, u, v) {
-    const address = (i + 0.5) / count * area;
-    while (cursor + 1 < triangles.length && triangles[cursor]!.end < address) ++cursor;
-    const { a, b, c, normal } = triangles[cursor]!;
-    const radial = Math.sqrt(u);
-    return facing(add(a, add(scale(b, radial * (1 - v)), scale(c, radial * v))), normal, b);
-  } };
+  return {
+    count,
+    at(i, u, v) {
+      const address = (i + 0.5) / count * area;
+      while (cursor + 1 < triangles.length && triangles[cursor]!.end < address)
+        ++cursor;
+      const { a, b, c, normal } = triangles[cursor]!;
+      const radial = Math.sqrt(u);
+      return facing(
+        add(a, add(scale(b, radial * (1 - v)), scale(c, radial * v))),
+        normal,
+        b,
+      );
+    },
+  };
 }

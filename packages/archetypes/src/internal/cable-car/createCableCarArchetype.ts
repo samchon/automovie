@@ -2,13 +2,13 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCableCar } from "../../models/vehicles/rail/AutoMovieArchetypeCableCar";
 import { authoredLimits } from "../authored-measures/authoredLimits";
-import { touching } from "../contact-surfaces/touching";
-import { boxPart } from "../device-parts/boxPart";
 import { difference } from "../authored-measures/difference";
-import { placeAt } from "../device-parts/placeAt";
-import { rodPart } from "../device-parts/rodPart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
+import { boxPart } from "../device-parts/boxPart";
+import { placeAt } from "../device-parts/placeAt";
+import { rodPart } from "../device-parts/rodPart";
 import { CABLE_CAR_BUILD } from "./CABLE_CAR_BUILD";
 import { CABLE_CAR_UNITS } from "./CABLE_CAR_UNITS";
 

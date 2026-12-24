@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelShapeFoliage, IAutoMovieTransform,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelShapeFoliage,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { formCapacityFailure } from "../form-geometry/formCapacityFailure";
@@ -15,24 +17,42 @@ import { scatterCopies } from "./scatterCopies";
 
 /** A part owns one indexed mesh. Each logical blade has a stable counter block, even when crossed. */
 export function foliageForm(
-  id: string, shape: IAutoMovieModelShapeFoliage, part: (name: string) => IModelPlacement,
+  id: string, shape: IAutoMovieModelShapeFoliage, part: (
+    name: string,
+  ) => IModelPlacement,
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): IModelForm {
   const { blade, vary, shade, stem } = shape;
   const { area, stations, profile: buildProfile } = foliageBlade(blade);
-  const { frame, count, unit, read } = scatterCopies(id, shape, area, part, anchor);
+  const { frame, count, unit, read } = scatterCopies(
+    id,
+    shape,
+    area,
+    part,
+    anchor,
+  );
   const copies: number = blade.crossed ? 2 : 1;
   const columns: number = blade.cup ? 3 : 2;
-  const pointed = Number(!blade.widths[0]!.width) + Number(!blade.widths.at(-1)!.width);
+  const pointed = Number(!blade.widths[0]!.width) +
+    Number(!blade.widths.at(-1)!.width);
   const vertices = columns * stations - pointed * (columns - 1);
   const triangles = (2 * (stations - 1) - pointed) * (columns - 1);
-  const failure = formCapacityFailure(count * copies * vertices, count * copies * triangles * 3,
-    { vertices: 0xffffffff, indices: 0xffffffff });
+  const failure = formCapacityFailure(
+    count * copies * vertices,
+    count * copies * triangles * 3,
+    { vertices: 0xffffffff, indices: 0xffffffff },
+  );
   if (failure) throw new FormFailure("model.foliage", failure.errors);
   // Own shade cell squaring `shade.cell ** 2` can overflow binary64.
-  if (shade !== undefined && (shade.cell <= 0 || shade.cell ** 2 <= 0 || shade.cell ** 2 === Infinity))
+  if (
+    shade !== undefined &&
+    (shade.cell <= 0 ||
+    shade.cell ** 2 <= 0 ||
+    shade.cell ** 2 === Infinity)
+  )
     throw new RangeError("Invalid foliage shade cell");
-  if (stem && (stem.length <= 0 || stem.radius <= 0 || (stem.tip ?? stem.radius) <= 0 || stem.stiffness <= 0 ||
+  if (stem && (stem.length <= 0 || stem.radius <= 0 || (stem.tip ??
+    stem.radius) <= 0 || stem.stiffness <= 0 ||
     stem.density <= 0 || stem.damping <= 0 || stem.damping >= 1))
     throw new RangeError("Invalid blade stem");
   const profile = buildProfile();
@@ -42,14 +62,20 @@ export function foliageForm(
   const uvs: number[] = [];
   const tones: number[] = [];
   const cells = new Map<string, { i: number; height: number; projected: number }[]>();
-  const world = preparePoint({ position: frame.translation, rotation: frame.rotation });
+  const world = preparePoint({
+    position: frame.translation,
+    rotation: frame.rotation,
+  });
   for (let i: number = 0; i < count; ++i) {
     const { origin, rotation, size, bend, tone } = read(i);
     const arc = (blade.bend + bend) * (Math.PI / 180);
     if (shade || vary?.tone) tones.push(tone);
     const length = blade.length * size;
     for (let copy = 0; copy < copies; ++copy) {
-      const point = preparePoint({ position: origin, rotation: copy ? multiply(rotation, yaw(90)) : rotation });
+      const point = preparePoint({
+        position: origin,
+        rotation: copy ? multiply(rotation, yaw(90)) : rotation,
+      });
       let previous: number = 0;
       let tip: boolean = false;
       for (const { at, width } of profile) {
@@ -66,8 +92,11 @@ export function foliageForm(
           const x = width * (u - 0.5) * size;
           const rise = (blade.cup ?? 0) * x * x;
           const lift = rise * Math.cos(twist) - x * Math.sin(twist);
-          const p = point({ x: x * Math.cos(twist) + rise * Math.sin(twist),
-            y: y + sin * lift, z: z + cos * lift });
+          const p = point({
+            x: x * Math.cos(twist) + rise * Math.sin(twist),
+            y: y + sin * lift,
+            z: z + cos * lift,
+          });
           positions.push(p.x, p.y, p.z);
           uvs.push(u, at);
         }
@@ -84,18 +113,25 @@ export function foliageForm(
     if (shade) {
       // One column sample per logical blade. The crossed card is a second view of the same area.
       const start = copies * vertices * i;
-      const p = (k: number) => world({ x: positions[3 * k]!, y: positions[3 * k + 1]!, z: positions[3 * k + 2]! });
+      const p = (k: number) => world({
+        x: positions[3 * k]!,
+        y: positions[3 * k + 1]!,
+        z: positions[3 * k + 2]!,
+      });
       let x = 0, y = 0, z = 0, projected = 0;
       for (let k = start; k < start + vertices; ++k) {
         const q = p(k);
-        x += q.x; y += q.y; z += q.z;
+        x += q.x;
+        y += q.y;
+        z += q.z;
       }
       const first = i * copies * triangles * 3;
       for (let k = first; k < first + triangles * 3; k += 3) {
         const a = p(indices[k]!);
         const b = p(indices[k + 1]!);
         const c = p(indices[k + 2]!);
-        projected += Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2;
+        projected +=
+          Math.abs((b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x)) / 2;
       }
       const key = `${Math.floor(x / vertices / shade.cell)},${Math.floor(z / vertices / shade.cell)}`;
       let column = cells.get(key);
@@ -120,7 +156,8 @@ export function foliageForm(
   if (tones.length) {
     const size = 3 * vertices * copies;
     mesh.colors = new Array<number>(positions.length);
-    for (const [i, tone] of tones.entries()) mesh.colors.fill(tone, i * size, (i + 1) * size);
+    for (const [i, tone] of tones.entries())
+      mesh.colors.fill(tone, i * size, (i + 1) * size);
   }
   return { ...plantForm(mesh), frame, ...(stem && { stem: { ...stem, tip: stem.tip ?? stem.radius,
     leaves: area * unit * unit } }) };

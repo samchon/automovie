@@ -14,7 +14,11 @@ const ROUNDING: number = 1 / 1_099_511_627_776;
  * @param coefficients Lowest order first.
  * @param to Infinity searches up to the bound of Cauchy, beyond which no root lies.
  */
-export function findRoots(coefficients: readonly number[], from: number, to: number): number[] {
+export function findRoots(
+  coefficients: readonly number[],
+  from: number,
+  to: number,
+): number[] {
   let degree: number = coefficients.length - 1;
   while (degree > 0 && coefficients[degree] === 0) --degree;
   if (degree <= 0) return [];
@@ -22,13 +26,20 @@ export function findRoots(coefficients: readonly number[], from: number, to: num
   let end: number = to;
   if (to === Infinity) {
     end = 1;
-    for (const one of own.slice(0, degree)) end = Math.max(end, 1 + Math.abs(one / own[degree]));
+    for (const one of own.slice(0, degree))
+      end =
+      Math.max(end, 1 + Math.abs(one / own[degree]));
     if (end <= from) return [];
   }
-  const marks: readonly number[] = [from, ...findRoots(own.slice(1).map((one, order) => (order + 1) * one), from, end), end];
+  const marks: readonly number[] = [
+    from,
+    ...findRoots(own.slice(1).map((one, order) => (order + 1) * one), from, end),
+    end,
+  ];
   const flat = (at: number): boolean => {
     let size: number = 0;
-    for (let order: number = degree; order >= 0; --order) size = size * Math.abs(at) + Math.abs(own[order]);
+    for (let order: number = degree; order >= 0; --order)
+      size = size * Math.abs(at) + Math.abs(own[order]);
     return Math.abs(valuePolynomial(own, at)) <= ROUNDING * size;
   };
   const roots: number[] = [];
@@ -39,7 +50,11 @@ export function findRoots(coefficients: readonly number[], from: number, to: num
     if (index > 0) {
       let [below, above]: [number, number] = [marks[index - 1], high];
       const rises: boolean = valuePolynomial(own, high) > 0;
-      if (!flat(below) && !flat(above) && valuePolynomial(own, below) > 0 !== rises) {
+      if (
+        !flat(below) &&
+        !flat(above) &&
+        valuePolynomial(own, below) > 0 !== rises
+      ) {
         for (;;) {
           const middle: number = (below + above) / 2;
           if (middle <= below || middle >= above) break;

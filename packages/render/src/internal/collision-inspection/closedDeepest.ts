@@ -29,7 +29,8 @@ export function closedDeepest(
   const { triangles, values } = surface;
   const triangleCount: number = triangles.length / 3;
   // Keep the crossing reservation independent of the boxes screened out.
-  if (!spendCollisionWork(budget, "surfaceTriangles", triangleCount)) return "budget";
+  if (!spendCollisionWork(budget, "surfaceTriangles", triangleCount))
+    return "budget";
   ray.direction.divideScalar(length);
   const candidates: readonly IAutoMovieSpatialQueryEntry[] =
     readCrossingCollisionTriangles(surface, a, b, padding);
@@ -37,7 +38,8 @@ export function closedDeepest(
     // Preserve the single-span winding budget reservation; no triangle lies
     // within `padding` of the segment box and endpoint `a` is already strictly
     // outside, so the entire segment lies strictly outside the closed solid.
-    if (!spendCollisionWork(budget, "surfaceTriangles", triangleCount)) return "budget";
+    if (!spendCollisionWork(budget, "surfaceTriangles", triangleCount))
+      return "budget";
     return null;
   }
   const crossings: number[] = [0, 1];
@@ -59,7 +61,9 @@ export function closedDeepest(
   }
   // One winding pass per proposed span bounds the work even when coincident
   // crossings leave some spans empty.
-  if (!spendCollisionWork(budget, "surfaceTriangles", triangleCount * (crossings.length - 1)))
+  if (
+    !spendCollisionWork(budget, "surfaceTriangles", triangleCount * (crossings.length - 1))
+  )
     return "budget";
   crossings.sort((x: number, y: number): number => x - y);
   let best: IDeepestPoint | null = null;

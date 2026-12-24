@@ -223,7 +223,10 @@ export function decomposeSingularMatrix(
       const rOff: number = column * width;
       let reconstructed: number = 0;
       for (let index: number = 0; index < width; index++)
-        reconstructed += scaledLeft[lOff + index]! * orderedRight[rOff + index]!;
+        reconstructed +=
+          scaledLeft[lOff +
+          index]! * orderedRight[rOff +
+          index]!;
       const original: number = scale === 0 ? 0 : srcRow[column]! / scale;
       errorNorm = Math.hypot(errorNorm, reconstructed - original);
       originalNorm = Math.hypot(originalNorm, original);

@@ -1,19 +1,21 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import { AutoMovieGeometryLoftCapSource } from "../../../geometry/loft/AutoMovieGeometryLoftCapSource";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
+import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryViewLoftInputsOperations } from "../../../operations/AutoMovieGeometryViewLoftInputsOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import { prepareReliefJetStation } from "../../loft/engineLoftReliefCompose/prepareReliefJetStation";
-
 import type { IStation } from "./IStation";
 import { fill } from "./fill";
 import { lift } from "./lift";
 import { section } from "./section";
 import { stationOf } from "./stationOf";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
-import type { IAutoMovieLoftSurfaceJet } from "../../../geometry/loft/IAutoMovieLoftSurfaceJet";
-import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const loftWorldJet = AutoMovieGeometryViewLoftInputsOperations.loftWorldJet;

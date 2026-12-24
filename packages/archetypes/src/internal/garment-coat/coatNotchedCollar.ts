@@ -4,8 +4,6 @@ import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMo
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { coatGorge } from "./coatGorge";
 
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * A collar from one lapel round the neck to the other, seen from behind with the centre
  * back at the chart's origin and the wearer's right at positive `X`: the runs
@@ -26,8 +24,14 @@ export function coatNotchedCollar(
   const allowance: number = params.allowance.neck;
   const open = { allowance, opening: "neck" };
   /** A place on the neckline by the stretches between it and the centre back. */
-  const out = (side: "left" | "right", ...stretches: readonly string[]): Coordinate => ({
-    at: 0, plus: Object.fromEntries(stretches.map((name) => [`${side}.${name}`, side === "left" ? -1 : 1])),
+  const out = (
+    side: "left" | "right",
+    ...stretches: readonly string[]
+  ): Coordinate => ({
+    at: 0,
+    plus: Object.fromEntries(
+      stretches.map((name) => [`${side}.${name}`, side === "left" ? -1 : 1]),
+    ),
   });
   return {
     id: "collar",
@@ -37,24 +41,47 @@ export function coatNotchedCollar(
       turn: { y: 180 },
       around: "neck",
     },
-    points: (["left", "right"] as const).flatMap((side) => coatGorge({
-      prefix: `${side}.`,
-      edge: out(side, "neckBack", "neckSide", "neckFront"),
-      start: out(side, "neckBack", "neckSide"),
-      shoulder: out(side, "neckBack"),
-      way: side === "left" ? 1 : -1,
-      lap, halfNeck: params.halfNeck, torso: params.torso, standHeight, lapel, notch,
-    })),
+    points: (["left", "right"] as const).flatMap((side) =>
+      coatGorge({
+        prefix: `${side}.`,
+        edge: out(side, "neckBack", "neckSide", "neckFront"),
+        start: out(side, "neckBack", "neckSide"),
+        shoulder: out(side, "neckBack"),
+        way: side === "left" ? 1 : -1,
+        lap,
+        halfNeck: params.halfNeck,
+        torso: params.torso,
+        standHeight,
+        lapel,
+        notch,
+      }),
+    ),
     runs: [
       { id: "bottom.left.front", from: "left.gorge", allowance },
-      { id: "bottom.left", from: { x: out("left", "neckBack"), y: 0 }, allowance },
+      {
+        id: "bottom.left",
+        from: { x: out("left", "neckBack"), y: 0 },
+        allowance,
+      },
       { id: "bottom.right", from: { x: 0, y: 0 }, allowance },
-      { id: "bottom.right.front", from: { x: out("right", "neckBack"), y: 0 }, allowance },
+      {
+        id: "bottom.right.front",
+        from: { x: out("right", "neckBack"), y: 0 },
+        allowance,
+      },
       { id: "right", from: "right.gorge", allowance },
       { id: "right.notch", from: "right.notch", ...open },
-      { id: "top", from: "right.tip", bend: { middle: { x: 0, y: width } }, segments: params.segments, ...open },
+      {
+        id: "top",
+        from: "right.tip",
+        bend: { middle: { x: 0, y: width } },
+        segments: params.segments,
+        ...open,
+      },
       { id: "left.notch", from: "left.tip", ...open },
       { id: "left", from: "left.notch", allowance },
     ],
   };
 }
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

@@ -7,12 +7,6 @@ import type { AutoMovieArchetypeRetailCheckout } from "../../models/furniture/Au
 import { touching } from "../contact-surfaces/touching";
 import { drawRetailCheckout } from "./drawRetailCheckout";
 
-type Dimension = AutoMovieArchetypeRetailCheckout.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /** A pistol-grip barcode scanner: tapered head, scan window, leaning grip, foot and trigger. */
 export function createBarcodeScannerArchetype(
   params: AutoMovieArchetypeRetailCheckout.IBarcodeScannerParams,
@@ -40,14 +34,22 @@ export function createBarcodeScannerArchetype(
   const halfFoot = { operator: "/", left: footDiameter, right: 2 } as const;
   const halfHeadDepth = { operator: "/", left: headDepth, right: 2 } as const;
   const footZ = { operator: "*", left: -1, right: handleLean } as const;
-  const handleTopY = { operator: "+", left: footHeight, right: handleLength } as const;
+  const handleTopY = {
+    operator: "+",
+    left: footHeight,
+    right: handleLength,
+  } as const;
   const section = (
     width: Quantity,
     z: Quantity,
   ): readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>[] => {
     const half = { operator: "/", left: width, right: 2 } as const;
     const inner = { operator: "-", left: half, right: headChamfer } as const;
-    const upper = { operator: "-", left: headHeight, right: headChamfer } as const;
+    const upper = {
+      operator: "-",
+      left: headHeight,
+      right: headChamfer,
+    } as const;
     const negativeHalf = { operator: "*", left: -1, right: half } as const;
     const negativeInner = { operator: "*", left: -1, right: inner } as const;
     return [
@@ -229,3 +231,9 @@ export function createBarcodeScannerArchetype(
     physics: { mass: { dimension: "mass" }, material: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypeRetailCheckout.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

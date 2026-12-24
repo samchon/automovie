@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedCoordinateUse } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCoordinate,
+  IAutoMovieResolvedCoordinateUse,
+} from "@automovie/interface";
 
 import type { INamedParts } from "./INamedParts";
 import type { IReading } from "./IReading";
@@ -24,7 +27,9 @@ export function checkValues(
           kind: "duplicate", segments: place, value: of, expected: "Each coordinate once in a key", reason: `This key already states "${of}".`, fix: "Remove one of both.",
         });
       own.forEach((one: number): void => void seen.add(one));
-      const parts: readonly IAutoMovieResolvedCoordinate[] = Array.from(own, (one: number) => reading.rigs[body]!.coordinates[one]!);
+      const parts: readonly IAutoMovieResolvedCoordinate[] = Array.from(own, (
+        one: number,
+      ) => reading.rigs[body]!.coordinates[one]!);
       const least: number = parts.reduce((sum: number, part): number => sum + part.least, 0);
       const most: number = parts.reduce((sum: number, part): number => sum + part.most, 0);
       if (value < least || value > most)

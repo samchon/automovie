@@ -31,7 +31,9 @@ export function prepareHumanTongueWeights(
   sections: readonly IHumanTongueSection[],
   joints: readonly IHumanTongueLaw.IJoint[],
 ): IHumanTongueRig["weigh"] {
-  const chain: IHumanTongueLaw.IJoint[] = joints.filter(({ lateral }) => lateral === 0);
+  const chain: IHumanTongueLaw.IJoint[] = joints.filter(
+    ({ lateral }) => lateral === 0,
+  );
   const links: ILink[] = chain.map(({ helper, station }, i): ILink => {
     const before: number | undefined = chain[i - 1]?.station;
     const after: number | undefined = chain[i + 1]?.station;
@@ -46,7 +48,10 @@ export function prepareHumanTongueWeights(
   });
   return (point: readonly number[]): Map<AutoMovieSkinJoint, number> => {
     const share: number = (1000 * point[0]! - back) / length;
-    const { half }: IHumanTongueSection = readHumanTongueSection(sections, share);
+    const { half }: IHumanTongueSection = readHumanTongueSection(
+      sections,
+      share,
+    );
     const across: number = 1000 * point[2]!;
     const edge: number = half === 0 ? 0 : smoothstep5(Math.abs(across) / half);
     const weights: Map<AutoMovieSkinJoint, number> = new Map();
@@ -57,8 +62,13 @@ export function prepareHumanTongueWeights(
     let holder: ILink | undefined = undefined;
     const settle = (next: number): void => {
       const own: number = held - next;
-      const margin: AutoMovieSkinJoint | undefined = holder?.margins?.[across < 0 ? 0 : 1];
-      add(holder?.helper ?? "tongueBase", margin === undefined ? own : own * (1 - edge));
+      const margin: AutoMovieSkinJoint | undefined = holder?.margins?.[across < 0
+        ? 0
+        : 1];
+      add(
+        holder?.helper ?? "tongueBase",
+        margin === undefined ? own : own * (1 - edge),
+      );
       if (margin !== undefined) add(margin, own * edge);
       held = next;
     };

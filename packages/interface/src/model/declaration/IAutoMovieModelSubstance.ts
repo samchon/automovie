@@ -1,5 +1,5 @@
-import type { IAutoMovieModelFriction } from "./IAutoMovieModelFriction";
 import type { AutoMovieAcousticMaterial } from "../../material/AutoMovieAcousticMaterial";
+import type { IAutoMovieModelFriction } from "./IAutoMovieModelFriction";
 
 /**
  * What a body or a surface is made of, by its measured properties.

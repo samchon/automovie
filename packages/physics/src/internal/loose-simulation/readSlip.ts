@@ -12,14 +12,23 @@ import type { ILooseSpot } from "./ILooseSpot";
  * @reference Shepard, A two-dimensional interpolation function for irregularly-spaced data,
  *   Proceedings of the 23rd ACM national conference, 1968.
  */
-export function readSlip(spots: readonly ILooseSpot[], place: readonly [number, number, number]): readonly [number, number, number] {
+export function readSlip(
+  spots: readonly ILooseSpot[],
+  place: readonly [number, number, number],
+): readonly [number, number, number] {
   const sum: [number, number, number] = [0, 0, 0];
   let whole: number = 0;
   for (const { slip, foot } of spots) {
-    const square: number = (place[0] - foot[0]) ** 2 + (place[1] - foot[1]) ** 2 + (place[2] - foot[2]) ** 2;
+    const square: number = (place[0] -
+      foot[0]) ** 2 +
+      (place[1] -
+      foot[1]) ** 2 +
+      (place[2] -
+      foot[2]) ** 2;
     if (square === 0) return slip;
     whole += 1 / square;
-    for (let axis: number = 0; axis < 3; ++axis) sum[axis] += slip[axis] / square;
+    for (let axis: number = 0; axis < 3; ++axis)
+      sum[axis] += slip[axis] / square;
   }
   return whole > 0 ? [sum[0] / whole, sum[1] / whole, sum[2] / whole] : sum;
 }

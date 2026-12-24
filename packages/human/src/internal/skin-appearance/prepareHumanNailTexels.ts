@@ -36,14 +36,27 @@ export function prepareHumanNailTexels(
   const plate: Uint8Array = new Uint8Array(nailPlaces.length);
   for (const { vertices } of [nail, edge])
     for (let i: number = 0; i < vertices.length; ++i) plate[vertices[i]!] = 1;
-  const around: Map<number, readonly number[]> = averageSkin(plate, corners, coordinates, factors);
+  const around: Map<number, readonly number[]> = averageSkin(
+    plate,
+    corners,
+    coordinates,
+    factors,
+  );
   const bareOf = (vertex: number, c: number): number => {
-    const beside: number | undefined = plate[vertex] === 1 ? around.get(coordinates[3 * vertex]!)?.[c] : undefined;
+    const beside: number | undefined = plate[vertex] === 1
+      ? around.get(coordinates[3 * vertex]!)?.[c]
+      : undefined;
     if (beside !== undefined) return beside;
     return factors[3 * vertex + c]!;
   };
-  function locate(triangle: number, weights: readonly [number, number, number]): { share: number; bed: number; whole: number } {
-    const whole: number = weights.reduce((sum: number, weight: number): number => sum + Math.max(0, weight), 0);
+  function locate(
+    triangle: number,
+    weights: readonly [number, number, number],
+  ): { share: number; bed: number; whole: number } {
+    const whole: number = weights.reduce(
+      (sum: number, weight: number): number => sum + Math.max(0, weight),
+      0,
+    );
     let own: number = 0;
     let place: number = 0;
     let side: number = 0;
@@ -99,18 +112,23 @@ function averageSkin(
   const sums: Map<number, number[]> = new Map();
   for (let i: number = 0; i < corners.length; i += 3) {
     const own: number | undefined = [0, 1, 2].map((k: number): number => corners[i + k]!).find(
-      (v: number): boolean => plate[v] === 1);
+      (v: number): boolean => plate[v] === 1,
+    );
     if (own === undefined) continue;
     for (let k: number = 0; k < 3; ++k) {
       const v: number = corners[i + k]!;
       if (plate[v] === 1) continue;
       const sum: number[] = sums.get(coordinates[3 * own]!) ?? [0, 0, 0, 0];
-      for (let c: number = 0; c < 3; ++c) sum[c] = sum[c]! + factors[3 * v + c]!;
+      for (let c: number = 0; c < 3; ++c)
+        sum[c] = sum[c]! + factors[3 * v +
+        c]!;
       sum[3] = sum[3]! + 1;
       sums.set(coordinates[3 * own]!, sum);
     }
   }
-  return new Map([...sums].map(([owner, [r, g, b, count]]): [number, readonly number[]] =>
+  return new Map([...sums].map((
+    [owner, [r, g, b, count]],
+  ): [number, readonly number[]] =>
     [owner, [r! / count!, g! / count!, b! / count!]]));
 }
 

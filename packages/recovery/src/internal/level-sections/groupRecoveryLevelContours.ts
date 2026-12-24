@@ -25,7 +25,10 @@ export function groupRecoveryLevelContours(
   flat: readonly number[],
 ): IRecoveryLevelGroup[] {
   const size: number = below.length + above.length + flat.length;
-  const parent: Int32Array = Int32Array.from({ length: size }, (_: unknown, i: number): number => i);
+  const parent: Int32Array = Int32Array.from(
+    { length: size },
+    (_: unknown, i: number): number => i,
+  );
   const rank: Uint8Array = new Uint8Array(size);
   const owners: Map<number, number> = new Map();
   function claim(node: number, item: number): void {
@@ -33,9 +36,11 @@ export function groupRecoveryLevelContours(
     if (owner === undefined) owners.set(node, item);
     else joinRecoveryComponents(parent, rank, item, owner);
   }
-  [...below, ...above].forEach((contour: IRecoveryLevelContour, item: number): void => {
-    for (const node of contour.nodes) claim(node, item);
-  });
+  [...below, ...above].forEach(
+    (contour: IRecoveryLevelContour, item: number): void => {
+      for (const node of contour.nodes) claim(node, item);
+    },
+  );
   flat.forEach((face: number, i: number): void => {
     for (const vertex of skin.triangles[face]!)
       claim(keyRecoveryMeshEdge(skin.canon[vertex]!, skin.canon[vertex]!), below.length + above.length + i);
@@ -49,7 +54,8 @@ export function groupRecoveryLevelContours(
       groups.set(root, group);
     }
     if (item < below.length) group.below.push(item);
-    else if (item < below.length + above.length) group.above.push(item - below.length);
+    else if (item < below.length + above.length)
+      group.above.push(item - below.length);
     else group.faces.push(flat[item - below.length - above.length]!);
   }
   for (const group of groups.values()) {
@@ -60,7 +66,11 @@ export function groupRecoveryLevelContours(
     if (group.faces.length > 0) continue;
     if (curves.length === 1 && curves[0]!.closed)
       group.kind = curves[0]!.nodes.length === 1 ? "tip" : "change";
-    else if (group.below.length === 1 && group.above.length === 1 && same(curves[0]!, curves[1]!))
+    else if (
+      group.below.length === 1 &&
+      group.above.length === 1 &&
+      same(curves[0]!, curves[1]!)
+    )
       group.kind = "pass";
   }
   return [...groups.values()];

@@ -1,5 +1,9 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
-import type { IAutoMovieMotionMoved as Moved, IAutoMovieMotionRigidWatch, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionRigidWatch,
+  IAutoMovieMotionMoved as Moved,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
 
 import { retainedPropsOf } from "../performance/retainedProps";
 
@@ -10,11 +14,14 @@ export function watchGoals(
 ): boolean {
   const props = performance && retainedPropsOf(performance);
   for (const watch of watches) {
-    if (watch.type !== "crossing" || watch.bodies.some((name) => name !== id)) return false;
+    if (watch.type !== "crossing" || watch.bodies.some((name) => name !== id))
+      return false;
     if (!watch.bodies.length) continue;
     for (const mouth of watch.mouths) {
       if (mouth.type !== "aperture") return false;
-      const goal = props?.declarations.find((prop) => prop.fixed && prop.id === mouth.prop);
+      const goal = props?.declarations.find(
+        (prop) => prop.fixed && prop.id === mouth.prop,
+      );
       const site = props?.sites.get(mouth.prop)?.get("mouth");
       const clear = props?.apertures?.get(mouth.prop);
       if (!goal || !site || !clear) return false;
@@ -34,7 +41,11 @@ export function watchGoals(
         else high = mid;
       }
       const p = point(high);
-      if (Math.abs(p.x) + radius <= clear.width / 2 && p.y >= radius && p.y + radius <= clear.height)
+      if (
+        Math.abs(p.x) + radius <= clear.width / 2 &&
+        p.y >= radius &&
+        p.y + radius <= clear.height
+      )
         body.instants.push({ name: "cross:" + id + ":" + mouth.prop, time: high });
     }
   }

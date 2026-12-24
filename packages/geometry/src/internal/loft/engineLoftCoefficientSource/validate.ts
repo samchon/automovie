@@ -1,7 +1,6 @@
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
 
-
 /**
  * Require present interpolation metadata to be complete.
  *

@@ -3,9 +3,9 @@ import type {
   IAutoMovieCompilerModel,
   IAutoMovieGarmentCut,
   IAutoMovieMotionPerformance,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieSoftAnchor,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
@@ -24,34 +24,6 @@ import { readGarmentLayer } from "./readGarmentLayer";
 import { resolveMaterial } from "./resolveMaterial";
 import { softBindingOwner } from "./softBindingOwner";
 
-type Binding = IAutoMovieResult<Reader, Finding, Reader | null>;
-
-/** A staged layer of a dressing, solved after every layer under it. */
-interface IWearing {
-  readonly prop: string;
-  readonly wearer: string;
-  readonly dressing: string;
-  readonly layer: string;
-  /** Ids of the layers under it, from the skin outward. */
-  inner: readonly string[];
-  input?: IReplayInput;
-  /** What it is sewn from, once it has been read. */
-  cut?: IAutoMovieGarmentCut;
-  /** Its solved surface, once it has one. */
-  surface?: Garment.ILayer;
-  /** The solved layers under it, from the next inward to the skin. */
-  below: readonly Garment.ILayer[];
-}
-
-/** One material whose boundaries are ready. */
-interface ITask {
-  readonly prop: string;
-  readonly path: (string | number)[];
-  readonly input: IReplayInput;
-  readonly wearer: string | undefined;
-  readonly wearing: IWearing | undefined;
-}
-
 /**
  * Integrate every soft prop of a performance and read it back at any instant.
  *
@@ -62,7 +34,10 @@ export function prepareMaterials(
   base: Reader,
   props: IPerformanceSnapshot["props"],
   performers: readonly string[],
-  query?: (input: IReplayInput, path: (string | number)[]) => IAutoMovieResult<ReturnType<typeof integrateReplay>, Finding, null>,
+  query?: (
+    input: IReplayInput,
+    path: (string | number)[],
+  ) => IAutoMovieResult<ReturnType<typeof integrateReplay>, Finding, null>,
   unavailable?: ReadonlySet<string>,
   source?: { model: Pick<IAutoMovieCompilerModel, "product">; selection: IPerformanceSnapshot["selection"] },
 ): Binding {
@@ -83,10 +58,19 @@ export function prepareMaterials(
     }
     if (!prop.soft) continue;
     const path = ["props", i, "soft"];
-    const soft = structuredClone(prop.soft) as NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
+    const soft = structuredClone(
+      prop.soft,
+    ) as NonNullable<IAutoMovieMotionPerformance.IProp["soft"]>;
     const wearer = soft.type === "clothFollow" ? soft.wearer : undefined;
     const wearing: IWearing | undefined = soft.type === "clothFollow" && soft.cloth.type === "layer"
-      ? { prop: prop.id, wearer: soft.wearer, dressing: soft.cloth.dressing.id, layer: soft.cloth.layer, inner: [], below: [] }
+      ? {
+          prop: prop.id,
+          wearer: soft.wearer,
+          dressing: soft.cloth.dressing.id,
+          layer: soft.cloth.layer,
+          inner: [],
+          below: [],
+        }
       : undefined;
     if (wearing) worns.push(wearing);
     if (wearer !== undefined && !performerSet.has(wearer)) {
@@ -107,12 +91,15 @@ export function prepareMaterials(
       if (contact.kind !== "grip" || contact.support.kind !== "prop"
           || contact.support.subject !== prop.id
           || contact.support.materialParticle === undefined
-          || (contact.part !== "leftHand" && contact.part !== "rightHand")) continue;
+          || (contact.part !== "leftHand" &&
+            contact.part !== "rightHand")) continue;
       const particle = contact.support.materialParticle;
       const socket = contact.part === "leftHand" ? "gripLeft" : "gripRight";
       const site = rigs?.get(contact.performer)?.sites.get(socket);
       const pos = site?.frame.position;
-      const offset = pos ? { x: pos.x, y: pos.y, z: pos.z } : { x: 0, y: 0, z: 0 };
+      const offset = pos
+        ? { x: pos.x, y: pos.y, z: pos.z }
+        : { x: 0, y: 0, z: 0 };
       grips ??= new Map();
       let list = grips.get(particle);
       if (!list) {
@@ -178,29 +165,59 @@ export function prepareMaterials(
         if (unavailableGrip) break;
       }
     }
-    if (unavailable?.size && (unavailableGrip || (wearer !== undefined && unavailable.has(wearer)) ||
+    if (unavailable?.size && (unavailableGrip || (wearer !== undefined &&
+      unavailable.has(wearer)) ||
         domain.anchors.some(({ binding }) => binding && unavailable.has(softBindingOwner(binding))) ||
         domain.colliders.some((row) => row.kind === "body-capsule" && unavailable.has(row.actor)) ||
-        (domain.type === "lattice" && domain.skin && unavailable.has(domain.skin.actor)))) {
+        (domain.type === "lattice" &&
+          domain.skin &&
+          unavailable.has(domain.skin.actor)))) {
       errors.push(...motionFailure("motion.soft", "reference", prop.id, "a completed physical boundary",
         "A participant in this material failed physical preparation.", path).errors);
       continue;
     }
-    const boundaries = boundariesFor(domain, base, path, performers, span, undefined, grips);
+    const boundaries = boundariesFor(
+      domain,
+      base,
+      path,
+      performers,
+      span,
+      undefined,
+      grips,
+    );
     if (!boundaries.success) {
       errors.push(...boundaries.errors);
       continue;
     }
     const input: IReplayInput = { domain, boundaries: boundaries.value };
-    if (wearing && soft.type === "clothFollow" && soft.cloth.type === "layer" && source && domain.type === "indexed-cloth") {
+    if (
+      wearing &&
+      soft.type === "clothFollow" &&
+      soft.cloth.type === "layer" &&
+      source &&
+      domain.type === "indexed-cloth"
+    ) {
       const { scope } = resolved.value;
-      const fitted = readGarmentLayer(source.model, soft.cloth, [...path, "cloth"], scope);
+      const fitted = readGarmentLayer(
+        source.model,
+        soft.cloth,
+        [...path, "cloth"],
+        scope,
+      );
       if (!fitted.success) {
         errors.push(...fitted.errors);
         continue;
       }
-      const worn = prepareWornGarment({ model: source.model, reader: base, wearer: soft.wearer, fit: soft.cloth,
-        domain, boundaries: boundaries.value, path: [...path, "cloth"], scope });
+      const worn = prepareWornGarment({
+        model: source.model,
+        reader: base,
+        wearer: soft.wearer,
+        fit: soft.cloth,
+        domain,
+        boundaries: boundaries.value,
+        path: [...path, "cloth"],
+        scope,
+      });
       if (!worn.success) {
         errors.push(...worn.errors);
         continue;
@@ -212,7 +229,9 @@ export function prepareMaterials(
     }
     tasks.push({ prop: prop.id, path, input, wearer, wearing });
   }
-  tasks.sort((a, b) => (a.wearing?.inner.length ?? 0) - (b.wearing?.inner.length ?? 0));
+  tasks.sort(
+    (a, b) => (a.wearing?.inner.length ?? 0) - (b.wearing?.inner.length ?? 0),
+  );
   for (const { prop, path, input, wearer, wearing } of tasks) {
     const { domain } = input;
     if (wearing) {
@@ -226,7 +245,9 @@ export function prepareMaterials(
         continue;
       }
       const dt = domain.solver.fixedStepDuration;
-      const uneven = under.find((row) => row.input!.domain.solver.fixedStepDuration !== dt);
+      const uneven = under.find(
+        (row) => row.input!.domain.solver.fixedStepDuration !== dt,
+      );
       if (uneven) {
         errors.push(...motionFailure("motion.soft", "range", dt,
           `the step of ${uneven.prop}, ${uneven.input!.domain.solver.fixedStepDuration} s`,
@@ -237,7 +258,9 @@ export function prepareMaterials(
       if (under.length) input.under = under[0]!.input;
     }
     const below = wearing?.below ?? [];
-    const result = query ? query(input, path) : { success: true as const, value: integrateReplay(input, below) };
+    const result = query
+      ? query(input, path)
+      : { success: true as const, value: integrateReplay(input, below) };
     if (!result.success) {
       errors.push(...result.errors);
       continue;
@@ -246,17 +269,62 @@ export function prepareMaterials(
     if (!history.success) {
       for (const issue of history.errors) {
         const index = /^boundaries\[(\d+)\]/.exec(issue.path);
-        errors.push({ ...issue, domain: "compiler", producer: "motion.soft", segments: [...path, issue.path],
-          sources: [], iterations: [], feasible: issue.feasible ?? undefined,
-          location: { subject: prop, filmTime: index ? Number(index[1]) * domain.solver.fixedStepDuration : 0 } });
+        errors.push({
+          ...issue,
+          domain: "compiler",
+          producer: "motion.soft",
+          segments: [...path, issue.path],
+          sources: [],
+          iterations: [],
+          feasible: issue.feasible ?? undefined,
+          location: {
+            subject: prop,
+            filmTime: index
+              ? Number(index[1]) * domain.solver.fixedStepDuration
+              : 0,
+          },
+        });
       }
       continue;
     }
-    if (wearing) wearing.surface = layGarment(input, history.value) ?? undefined;
+    if (wearing)
+      wearing.surface = layGarment(input, history.value) ?? undefined;
     materials.set(prop, bindMaterial(input, history.value, wearer));
-    if (domain.type === "indexed-cloth") inputs.set(prop, { input, below, ...(wearing?.cut && { cut: wearing.cut }) });
+    if (domain.type === "indexed-cloth")
+      inputs.set(prop, { input, below, ...(wearing?.cut && { cut: wearing.cut }) });
   }
-  if (!materials.size) return errors.length ? { success: false, value: base, errors } : { success: true, value: base };
+  if (!materials.size)
+    return errors.length ? { success: false, value: base, errors } : { success: true, value: base };
   const value = playMaterials(base, props, performerSet, materials, inputs);
-  return errors.length ? { success: false, value, errors } : { success: true, value };
+  return errors.length
+    ? { success: false, value, errors }
+    : { success: true, value };
+}
+
+type Binding = IAutoMovieResult<Reader, Finding, Reader | null>;
+
+/** A staged layer of a dressing, solved after every layer under it. */
+interface IWearing {
+  readonly prop: string;
+  readonly wearer: string;
+  readonly dressing: string;
+  readonly layer: string;
+  /** Ids of the layers under it, from the skin outward. */
+  inner: readonly string[];
+  input?: IReplayInput;
+  /** What it is sewn from, once it has been read. */
+  cut?: IAutoMovieGarmentCut;
+  /** Its solved surface, once it has one. */
+  surface?: Garment.ILayer;
+  /** The solved layers under it, from the next inward to the skin. */
+  below: readonly Garment.ILayer[];
+}
+
+/** One material whose boundaries are ready. */
+interface ITask {
+  readonly prop: string;
+  readonly path: (string | number)[];
+  readonly input: IReplayInput;
+  readonly wearer: string | undefined;
+  readonly wearing: IWearing | undefined;
 }

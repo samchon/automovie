@@ -21,8 +21,8 @@ import { AutoMovieViewerInspectorPlayhead } from "../../inspector/AutoMovieViewe
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
 import type { IAutoMovieViewerInspectorProps } from "../../inspector/IAutoMovieViewerInspectorProps";
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
-import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import type { IInspectorReportStore } from "../inspection/IInspectorReportStore";
+import { INSPECTOR_REPORTS } from "../inspection/INSPECTOR_REPORTS";
 import { UNDRAWN_INSPECTOR_VIEW } from "../inspection/UNDRAWN_INSPECTOR_VIEW";
 import { createInspectorReport } from "../inspection/createInspectorReport";
 import { createInspectorReportStore } from "../inspection/createInspectorReportStore";

@@ -1,8 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeVessel } from "../../models/props/container/AutoMovieArchetypeVessel";
-import type { IVesselInputs } from "./IVesselInputs";
 import { touching } from "../contact-surfaces/touching";
+import type { IVesselInputs } from "./IVesselInputs";
 import { VESSEL_BUILDS } from "./VESSEL_BUILDS";
 import { declareVesselWell } from "./declareVesselWell";
 import { drawVessel } from "./drawVessel";

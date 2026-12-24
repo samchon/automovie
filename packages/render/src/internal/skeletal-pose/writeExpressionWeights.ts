@@ -15,7 +15,8 @@ export function writeExpressionWeights(
   for (const mesh of meshes)
     applyExpressionMorphTargetsToMesh(mesh, weights, compiled);
   for (const sink of target.expressionTargets ?? []) {
-    for (const name of EXPRESSION_SINK_CHANNELS) sink.setExpressionValue(name, 0);
+    for (const name of EXPRESSION_SINK_CHANNELS)
+      sink.setExpressionValue(name, 0);
     for (const [name, weight] of weights) sink.setExpressionValue(name, weight);
   }
 }

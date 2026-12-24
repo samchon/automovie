@@ -10,8 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { TAP_BANDS } from "./TAP_BANDS";
 import { TAP_UNITS } from "./TAP_UNITS";
 
-type Dimension = AutoMovieArchetypeTap.Dimension;
-
 /** A single-lever mixer tap of a sink or a basin. */
 export function createTapArchetype(
   params: AutoMovieArchetypeTap.IParams,
@@ -154,3 +152,5 @@ export function createTapArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeTap.Dimension;

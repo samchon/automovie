@@ -6,9 +6,9 @@ import type {
   IAutoMovieHumanToothPlacement,
 } from "@automovie/interface";
 
+import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
 import { humanSkeletonMathFromAxisAngle } from "../kinematics/skeleton-math/humanSkeletonMathFromAxisAngle";
 import { humanSkeletonMathRotate } from "../kinematics/skeleton-math/humanSkeletonMathRotate";
-import { HUMAN_HEAD_ANATOMY_FACE } from "../head/head-anatomy/HUMAN_HEAD_ANATOMY_FACE";
 import { HUMAN_CONDYLE_LAW } from "./HUMAN_CONDYLE_LAW";
 import { HUMAN_JAW_LAW } from "./HUMAN_JAW_LAW";
 import type { IHumanJawLaw } from "./IHumanJawLaw";
@@ -108,9 +108,13 @@ export function deriveHumanJawRig(
   const centre: AutoMovieVector3Tuple = carry(law.pivot);
   centre[0] += eye[0]!;
   centre[1] += eye[1]!;
-  const pivot: AutoMovieVector3Tuple = observedPivot ? [
-    observedPivot[0] * 1000, observedPivot[1] * 1000, observedPivot[2] * 1000,
-  ] : centre;
+  const pivot: AutoMovieVector3Tuple = observedPivot
+    ? [
+        observedPivot[0] * 1000,
+        observedPivot[1] * 1000,
+        observedPivot[2] * 1000,
+      ]
+    : centre;
   const lever: AutoMovieVector3Tuple = [
     incisor[0] - pivot[0],
     incisor[1] - pivot[1],

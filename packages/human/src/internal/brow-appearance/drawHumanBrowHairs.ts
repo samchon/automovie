@@ -30,8 +30,10 @@ export function drawHumanBrowHairs(
       const y0: number = (paths[at - 3]! + paths[at - 1]!) / 2;
       const x1: number = (paths[at]! + paths[at + 2]!) / 2;
       const y1: number = (paths[at + 1]! + paths[at + 3]!) / 2;
-      const h0: number = Math.hypot(paths[at - 2]! - paths[at - 4]!, paths[at - 1]! - paths[at - 3]!) / 2;
-      const h1: number = Math.hypot(paths[at + 2]! - paths[at]!, paths[at + 3]! - paths[at + 1]!) / 2;
+      const h0: number = Math.hypot(paths[at - 2]! - paths[at - 4]!, paths[at - 1]! - paths[at - 3]!) /
+        2;
+      const h1: number = Math.hypot(paths[at + 2]! - paths[at]!, paths[at + 3]! - paths[at + 1]!) /
+        2;
       const length: number = Math.hypot(x1 - x0, y1 - y0);
       if (length === 0) continue;
       const dx: number = (x1 - x0) / length;
@@ -39,18 +41,32 @@ export function drawHumanBrowHairs(
       const reach: number = Math.max(h0, h1) + 1;
       const bottom: number = Math.min(height, Math.max(y0, y1) + reach);
       const right: number = Math.min(width, Math.max(x0, x1) + reach);
-      for (let v: number = Math.max(0, Math.floor(Math.min(y0, y1) - reach)); v < bottom; ++v)
-        for (let u: number = Math.max(0, Math.floor(Math.min(x0, x1) - reach)); u < right; ++u) {
+      for (
+        let v: number = Math.max(0, Math.floor(Math.min(y0, y1) - reach));
+        v < bottom;
+        ++v
+      )
+        for (
+          let u: number = Math.max(0, Math.floor(Math.min(x0, x1) - reach));
+          u < right;
+          ++u
+        ) {
           const px: number = u + 0.5 - x0;
           const py: number = v + 0.5 - y0;
           const along: number = px * dx + py * dy;
           if (along < 0 || along >= length) continue;
           const across: number = px * dy - py * dx;
           const half: number = h0 + (h1 - h0) * along / length;
-          const share: number = Math.min(across + 0.5, half) - Math.max(across - 0.5, -half);
+          const share: number = Math.min(across + 0.5, half) -
+            Math.max(across - 0.5, -half);
           if (share <= 0) continue;
           const cell: number = 4 * (width * v + u);
-          for (let c: number = 0; c < 3; ++c) cells[cell + c]! += share * (colors[3 * hair + c]! - cells[cell + c]!);
+          for (let c: number = 0; c < 3; ++c)
+            cells[cell +
+            c]! += share * (colors[3 * hair +
+            c]! -
+            cells[cell +
+            c]!);
           cells[cell + 3]! += share * (1 - cells[cell + 3]!);
         }
     }
@@ -61,7 +77,9 @@ export function drawHumanBrowHairs(
   for (let at: number = 0; at < cells.length; at += 4) {
     const cover: number = cells[at + 3]!;
     for (let c: number = 0; c < 3; ++c)
-      shade[at + c] = encodeHumanHairShade(cover > 0.02 ? cells[at + c]! / cover : mean[c]! / (mean[3]! || 1));
+      shade[at +
+        c] =
+        encodeHumanHairShade(cover > 0.02 ? cells[at + c]! / cover : mean[c]! / (mean[3]! || 1));
     shade[at + 3] = Math.round(255 * cover);
   }
   return { width, height, shade };

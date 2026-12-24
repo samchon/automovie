@@ -14,15 +14,6 @@ import { touching } from "../contact-surfaces/touching";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
-type Dimension = AutoMovieArchetypeHandFan.Dimension;
-type Affordance = AutoMovieArchetypeHandFan.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-
-
-/** Share of the radius where a blade reaches its full width. */
-const SHOULDER = 0.85;
-
 /**
  * Rigid blades stacked on a rivet, each turning about its foot and wide enough
  * at its tip to cover part of its neighbour when the fan is open.
@@ -200,3 +191,10 @@ export function createFoldingFan(
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeHandFan.Dimension;
+type Affordance = AutoMovieArchetypeHandFan.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Share of the radius where a blade reaches its full width. */
+const SHOULDER = 0.85;

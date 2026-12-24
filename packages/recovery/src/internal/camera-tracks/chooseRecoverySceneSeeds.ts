@@ -10,8 +10,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { initializeRecoverySceneSeed } from "./initializeRecoverySceneSeed";
 import type { IRecoverySceneSeed } from "./IRecoverySceneSeed";
+import { initializeRecoverySceneSeed } from "./initializeRecoverySceneSeed";
 
 /**
  * Measure the view pairs from which a scene can start and put the pair first
@@ -44,12 +44,27 @@ export function chooseRecoverySceneSeeds(
   checkpoint: AutoMovieRecoveryBudgetCallback.Progress,
 ): IAutoMovieResult<IRecoverySceneSeed[], IAutoMovieRecoveryError, IRecoverySceneSeed[]> {
   const seeds: IRecoverySceneSeed[] = [];
-  for (const views of input.seedViews === undefined ? listPairs(input, pairs, tracks, open) : [input.seedViews]) {
+  for (
+    const views of
+    input.seedViews === undefined
+      ? listPairs(input, pairs, tracks, open)
+      : [input.seedViews]
+  ) {
     const key: string = views.join();
-    let estimate: IAutoMovieRecoveryCameraPairEstimate | undefined = measured.get(key);
+    let estimate: IAutoMovieRecoveryCameraPairEstimate | undefined = measured.get(
+      key,
+    );
     if (estimate === undefined) {
       const result: ReturnType<typeof initializeRecoverySceneSeed> =
-        initializeRecoverySceneSeed(input, features, charts, pairs, tracks, checkpoint, views);
+        initializeRecoverySceneSeed(
+          input,
+          features,
+          charts,
+          pairs,
+          tracks,
+          checkpoint,
+          views,
+        );
       if (!result.success)
         return {
           ...result,
@@ -86,11 +101,16 @@ function listPairs(
         }
   const candidates: { views: readonly [number, number]; count: number }[] = pairs
     .filter(({ first, second }: IAutoMovieRecoveryTrackPair): boolean => open.has(first) && open.has(second))
-    .map(({ first, second }: IAutoMovieRecoveryTrackPair): (typeof candidates)[number] => ({
+    .map((
+      { first, second }: IAutoMovieRecoveryTrackPair,
+    ): (typeof candidates)[number] => ({
       views: [first, second],
       count: shared.get(`${first}:${second}`) ?? 0,
     }))
-    .sort((one: (typeof candidates)[number], other: (typeof candidates)[number]): number => other.count - one.count);
+    .sort((
+      one: (typeof candidates)[number],
+      other: (typeof candidates)[number],
+    ): number => other.count - one.count);
   const able: typeof candidates = candidates.filter(
     ({ count }: (typeof candidates)[number]): boolean => count >= input.seedPolicy.minimumInliers,
   );

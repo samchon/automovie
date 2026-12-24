@@ -1,4 +1,3 @@
-import type { IAutoMovieMotionEvent } from "../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
@@ -23,6 +22,7 @@ import type {
   IAutoMovieMotionFrameTargetSurface,
 } from "../../frame/IAutoMovieMotionFrameTargetSurface";
 import type { IAutoMovieMotionManner } from "../../profile/IAutoMovieMotionManner";
+import type { IAutoMovieMotionEvent } from "../../schedule/IAutoMovieMotionEvent";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieMotionHumanActionLaw } from "../action/IAutoMovieMotionHumanActionLaw";
 import type { IAutoMovieMotionHumanTrunk } from "../body/IAutoMovieMotionHumanTrunk";
@@ -59,7 +59,6 @@ import type { IAutoMovieMotionHumanRopeTraverseRope } from "../templates/interac
 import type { IAutoMovieMotionHumanCrabWalk } from "../templates/locomotion/IAutoMovieMotionHumanCrabWalk";
 import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoMovieMotionHumanSeated";
 import type { IAutoMovieMotionHumanTravelAvoidance } from "../templates/locomotion/IAutoMovieMotionHumanTravelAvoidance";
-import type { IAutoMovieMotionHumanWalkableFloor } from "../templates/locomotion/IAutoMovieMotionHumanWalkableFloor";
 import type { IAutoMovieMotionHumanWalkCadence } from "../templates/locomotion/IAutoMovieMotionHumanWalkCadence";
 import type { IAutoMovieMotionHumanWalkFacing } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacing";
 import type {
@@ -67,9 +66,9 @@ import type {
 } from "../templates/locomotion/IAutoMovieMotionHumanWalkFacingYaw";
 import type { IAutoMovieMotionHumanWalkGait } from "../templates/locomotion/IAutoMovieMotionHumanWalkGait";
 import type { IAutoMovieMotionHumanWalkParams } from "../templates/locomotion/IAutoMovieMotionHumanWalkParams";
+import type { IAutoMovieMotionHumanWalkableFloor } from "../templates/locomotion/IAutoMovieMotionHumanWalkableFloor";
 import type { IAutoMovieMotionHumanPhases } from "../timing/IAutoMovieMotionHumanPhases";
 import type { IAutoMovieMotionHumanBaseBounce } from "./IAutoMovieMotionHumanBaseBounce";
-import type { IAutoMovieMotionHumanQuantity } from "./IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanBaseClimbBranches } from "./IAutoMovieMotionHumanBaseClimbBranches";
 import type { IAutoMovieMotionHumanBaseClimbHands } from "./IAutoMovieMotionHumanBaseClimbHands";
 import type { IAutoMovieMotionHumanBaseClimbLadder } from "./IAutoMovieMotionHumanBaseClimbLadder";
@@ -87,6 +86,7 @@ import type {
 } from "./IAutoMovieMotionHumanBaseSeated";
 import type { IAutoMovieMotionHumanBaseSupportRegion } from "./IAutoMovieMotionHumanBaseSupportRegion";
 import type { IAutoMovieMotionHumanBaseSupportSeat } from "./IAutoMovieMotionHumanBaseSupportSeat";
+import type { IAutoMovieMotionHumanQuantity } from "./IAutoMovieMotionHumanQuantity";
 import type { IAutoMovieMotionHumanTravelLoad } from "./IAutoMovieMotionHumanTravelLoad";
 import type { IAutoMovieMotionHumanVariation } from "./IAutoMovieMotionHumanVariation";
 
@@ -314,23 +314,23 @@ export namespace IAutoMovieMotionHumanBase {
     posture: "seat" | "astride" | "stand" | "hang";
 
       /** A transfer between the floor and a stopped seat. Absent during continuous riding. */
-      transfer?: {
+    transfer?: {
         /** Direction of the support change. */
-        mode: "mount" | "dismount";
+      mode: "mount" | "dismount";
         /** Boundary line in world metres with heading in degrees about +Y. */
-        line: IAutoMovieMotionHumanBikeTransfer.ILine;
+      line: IAutoMovieMotionHumanBikeTransfer.ILine;
         /** Last foot on the floor when mounting, first when dismounting. */
-        pivot: AutoMovieHumanSide;
+      pivot: AutoMovieHumanSide;
         /** Instant the first foot arrives and the second leaves. */
-        switchAt: Instant;
+      switchAt: Instant;
         /**
          * Sole clearance above the higher endpoint in metres.
          * @exclusiveMinimum 0
          */
-        lift: number;
+      lift: number;
         /** Grounded destination in world metres and heading degrees for dismount only. */
-        stance?: IAutoMovieMotionHumanBikeTransfer.ILine;
-      };
+      stance?: IAutoMovieMotionHumanBikeTransfer.ILine;
+    };
 
     /**
      * The share of the inverted-pendulum balance angle `atan(a_h / g)` the

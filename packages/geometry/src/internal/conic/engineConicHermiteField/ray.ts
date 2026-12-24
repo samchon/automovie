@@ -1,12 +1,11 @@
-
+import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { direction } from "./direction";
 import { logSum } from "./logSum";
 import { polarGeometry } from "./polarGeometry";
-import type { IAutoMovieConicHermiteField } from "../../../geometry/curve/IAutoMovieConicHermiteField";
-import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
-import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
-import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 
 /**
  * Read the numeric phase geometry of a shared projective reading.

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import {
   IAutoMovieAffordance,
   type IAutoMovieAffordanceCoupling,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import { affordanceLeadingTravel } from "../affordance-admission/affordanceLeadingTravel";
 
 const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;

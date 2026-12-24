@@ -8,10 +8,26 @@ import type { AutoMovieArchetypeBoat } from "../../models/vehicles/water/AutoMov
 type Affordance = AutoMovieArchetypeBoat.Affordance;
 type Dimension = AutoMovieArchetypeBoat.Dimension;
 
-const STEM = { operator: "*", left: 0.5, right: { dimension: "length" } } as const;
-const STERN = { operator: "*", left: -0.5, right: { dimension: "length" } } as const;
-const PORT = { operator: "*", left: 0.5, right: { dimension: "beam" } } as const;
-const STARBOARD = { operator: "*", left: -0.5, right: { dimension: "beam" } } as const;
+const STEM = {
+  operator: "*",
+  left: 0.5,
+  right: { dimension: "length" },
+} as const;
+const STERN = {
+  operator: "*",
+  left: -0.5,
+  right: { dimension: "length" },
+} as const;
+const PORT = {
+  operator: "*",
+  left: 0.5,
+  right: { dimension: "beam" },
+} as const;
+const STARBOARD = {
+  operator: "*",
+  left: -0.5,
+  right: { dimension: "beam" },
+} as const;
 
 /** The boat's waterline at the stem, the stern and either side amidships. */
 export const BOAT_VEHICLE: IAutoMovieModelDeclaration.INode<

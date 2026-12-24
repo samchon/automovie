@@ -41,11 +41,25 @@ export function dampPoints(
   const inertia: Float64Array = new Float64Array(9);
   const turning: Float64Array = new Float64Array(3);
   for (const point of points) {
-    const [x, y, z]: readonly number[] = centre.map((one, axis) => places[3 * point + axis] - one);
-    const [u, v, w]: readonly number[] = mean.map((one, axis) => speeds[3 * point + axis] - one);
+    const [x, y, z]: readonly number[] = centre.map(
+      (one, axis) => places[3 * point + axis] - one,
+    );
+    const [u, v, w]: readonly number[] = mean.map(
+      (one, axis) => speeds[3 * point + axis] - one,
+    );
     const own: number = masses[point];
     const square: number = x * x + y * y + z * z;
-    const rows: readonly number[] = [square - x * x, -x * y, -x * z, -y * x, square - y * y, -y * z, -z * x, -z * y, square - z * z];
+    const rows: readonly number[] = [
+      square - x * x,
+      -x * y,
+      -x * z,
+      -y * x,
+      square - y * y,
+      -y * z,
+      -z * x,
+      -z * y,
+      square - z * z,
+    ];
     for (let k: number = 0; k < 9; ++k) inertia[k] += own * rows[k];
     turning[0] += own * (y * w - z * v);
     turning[1] += own * (z * u - x * w);
@@ -57,8 +71,14 @@ export function dampPoints(
   const kept: number = Math3.pow(1 - damping, length);
   for (const point of points) {
     if (led[point]) continue;
-    const [x, y, z]: readonly number[] = centre.map((one, axis) => places[3 * point + axis] - one);
-    const whole: readonly number[] = [mean[0] + b * z - c * y, mean[1] + c * x - a * z, mean[2] + a * y - b * x];
+    const [x, y, z]: readonly number[] = centre.map(
+      (one, axis) => places[3 * point + axis] - one,
+    );
+    const whole: readonly number[] = [
+      mean[0] + b * z - c * y,
+      mean[1] + c * x - a * z,
+      mean[2] + a * y - b * x,
+    ];
     for (let axis: number = 0; axis < 3; ++axis) {
       const at: number = 3 * point + axis;
       speeds[at] = whole[axis] + kept * (speeds[at] - whole[axis]);

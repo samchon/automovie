@@ -18,7 +18,13 @@ export function findBoxes(
   const at: number = 6 * asked;
   function meets(all: Float64Array, box: number): boolean {
     const own: number = 6 * box;
-    return all[own] <= others[at + 3] && all[own + 3] >= others[at] && all[own + 1] <= others[at + 4] && all[own + 4] >= others[at + 1]
+    return all[own] <= others[at +
+      3] && all[own +
+      3] >= others[at] && all[own +
+      1] <= others[at +
+      4] && all[own +
+      4] >= others[at +
+      1]
       && all[own + 2] <= others[at + 5] && all[own + 5] >= others[at + 2];
   }
   const found: number[] = [];
@@ -27,8 +33,13 @@ export function findBoxes(
       node = nexts[node];
       continue;
     }
-    for (let place: number = firsts[node]; place >= 0 && place < firsts[node] + counts[node]; ++place)
-      if (order[place] >= from && meets(boxes, order[place])) found.push(order[place]);
+    for (
+      let place: number = firsts[node];
+      place >= 0 && place < firsts[node] + counts[node];
+      ++place
+    )
+      if (order[place] >= from && meets(boxes, order[place]))
+        found.push(order[place]);
     ++node;
   }
   return found.sort((a, b) => a - b);

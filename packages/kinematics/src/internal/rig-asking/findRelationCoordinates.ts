@@ -1,5 +1,9 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRigJointMotion, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigJointMotion,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import type { ICoordinateRule } from "./ICoordinateRule";
 import type { IRelationCoordinates } from "./IRelationCoordinates";
@@ -20,7 +24,12 @@ import { walkBetweenLinks } from "./walkBetweenLinks";
  *
  * @param ranges The range of every coordinate, narrowed by the request.
  */
-export function findRelationCoordinates(rig: IAutoMovieResolvedRig, a: number, b: number, ranges: readonly IAutoMovieRigRange[]): IRelationCoordinates {
+export function findRelationCoordinates(
+  rig: IAutoMovieResolvedRig,
+  a: number,
+  b: number,
+  ranges: readonly IAutoMovieRigRange[],
+): IRelationCoordinates {
   const { followersOf, leadersOf } = AutoMovieGeometryRigRoomOperations;
   const { couplings, coordinates } = rig;
   const counted: Set<number> = new Set(ofLinks(walkBetweenLinks(rig, a, b)));
@@ -28,9 +37,12 @@ export function findRelationCoordinates(rig: IAutoMovieResolvedRig, a: number, b
   for (let before: number = -1; before !== counted.size + loops.size; ) {
     before = counted.size + loops.size;
     for (const [index, coupling] of couplings.entries()) {
-      for (const follower of followersOf(coupling)) tie([...leadersOf(coupling, follower), follower]);
+      for (const follower of followersOf(coupling))
+        tie([...leadersOf(coupling, follower), follower]);
       if (coupling.type !== "loop") continue;
-      const around: readonly number[] = ofLinks(walkBetweenLinks(rig, coupling.a.link, coupling.b.link));
+      const around: readonly number[] = ofLinks(
+        walkBetweenLinks(rig, coupling.a.link, coupling.b.link),
+      );
       if (!around.some((coordinate) => counted.has(coordinate))) continue;
       loops.set(index, coupling);
       tie(around);
@@ -43,15 +55,27 @@ export function findRelationCoordinates(rig: IAutoMovieResolvedRig, a: number, b
   // What can follow in one way alone goes first, and a sum chooses among the rest.
   for (const coupling of couplings)
     if (coupling.type !== "sum")
-      for (const coordinate of followersOf(coupling)) if (counted.has(coordinate)) rules.push({ coordinate, leaders: leadersOf(coupling, coordinate), coupling });
+      for (const coordinate of followersOf(coupling))
+        if (
+        counted.has(coordinate)
+      )
+        rules.push({ coordinate, leaders: leadersOf(coupling, coordinate), coupling });
   for (const coupling of couplings) {
-    if (coupling.type !== "sum" || !coupling.coordinates.some((coordinate) => counted.has(coordinate))) continue;
+    if (
+      coupling.type !== "sum" ||
+      !coupling.coordinates.some((coordinate) => counted.has(coordinate))
+    )
+      continue;
     const rule: IRule | null = solveSum(coupling);
     if (rule === null) sums.push(coupling);
     else rules.push(rule);
   }
-  const following: ReadonlySet<number> = new Set(rules.map(({ coordinate }) => coordinate));
-  const list: readonly number[] = [...counted].sort((one, other) => one - other);
+  const following: ReadonlySet<number> = new Set(
+    rules.map(({ coordinate }) => coordinate),
+  );
+  const list: readonly number[] = [...counted].sort(
+    (one, other) => one - other,
+  );
   return {
     counted: list,
     free: list.filter((coordinate) => !following.has(coordinate)),
@@ -70,17 +94,31 @@ export function findRelationCoordinates(rig: IAutoMovieResolvedRig, a: number, b
 
   /** Take in all of some coordinates that belong together when one of them counts. */
   function tie(group: readonly number[]): void {
-    if (group.some((coordinate) => counted.has(coordinate))) for (const coordinate of group) counted.add(coordinate);
+    if (group.some((coordinate) => counted.has(coordinate)))
+      for (
+      const coordinate of
+      group
+    )
+      counted.add(coordinate);
   }
 
   /** Let the term with the widest range follow the others, the first of equal ones. */
   function solveSum(coupling: IAutoMovieResolvedRig.ISum): IRule | null {
     let widest: number = -1;
     for (const coordinate of followersOf(coupling)) {
-      if (rules.some((rule) => rule.coordinate === coordinate) || leadersOf(coupling, coordinate).some((other) => follows(other, coordinate))) continue;
-      if (widest === -1 || width(coordinate) > width(widest)) widest = coordinate;
+      if (
+        rules.some((rule) => rule.coordinate === coordinate) ||
+        leadersOf(coupling, coordinate).some((
+        other,
+      ) => follows(other, coordinate))
+      )
+        continue;
+      if (widest === -1 || width(coordinate) > width(widest))
+        widest = coordinate;
     }
-    return widest === -1 ? null : { coordinate: widest, leaders: leadersOf(coupling, widest), coupling };
+    return widest === -1
+      ? null
+      : { coordinate: widest, leaders: leadersOf(coupling, widest), coupling };
   }
 
   function width(coordinate: number): number {
@@ -88,28 +126,47 @@ export function findRelationCoordinates(rig: IAutoMovieResolvedRig, a: number, b
   }
 
   function follows(coordinate: number, leader: number): boolean {
-    const rule: IRule | undefined = rules.find((one) => one.coordinate === coordinate);
-    return rule !== undefined && rule.leaders.some((one) => one === leader || follows(one, leader));
+    const rule: IRule | undefined = rules.find(
+      (one) => one.coordinate === coordinate,
+    );
+    return rule !== undefined &&
+      rule.leaders.some((one) => one === leader || follows(one, leader));
   }
 
   /** Every rule behind those whose values it reads. No rule reads itself. */
   function order(): readonly ICoordinateRule[] {
-    const known: Set<number> = new Set(list.filter((coordinate) => !following.has(coordinate)));
+    const known: Set<number> = new Set(
+      list.filter((coordinate) => !following.has(coordinate)),
+    );
     const ordered: ICoordinateRule[] = [];
     while (ordered.length < rules.length)
       for (const rule of rules) {
-        if (known.has(rule.coordinate) || !rule.leaders.every((leader) => known.has(leader))) continue;
-        ordered.push({ ...rule, alone: rule.leaders.length === 1 && !following.has(rule.leaders[0]!) });
+        if (
+          known.has(rule.coordinate) ||
+          !rule.leaders.every((leader) => known.has(leader))
+        )
+          continue;
+        ordered.push({
+          ...rule,
+          alone: rule.leaders.length === 1 && !following.has(rule.leaders[0]!),
+        });
         known.add(rule.coordinate);
       }
     return ordered;
   }
 
   /** Whether a coupling leaves a coordinate fewer values than its range. A latch does not. */
-  function binds(coupling: IAutoMovieResolvedRig.ICoupling, coordinate: number): boolean {
-    if (coupling.type === "sum") return coupling.coordinates.includes(coordinate);
-    if (coupling.type === "loop") return ofLinks(walkBetweenLinks(rig, coupling.a.link, coupling.b.link)).includes(coordinate);
-    return followersOf(coupling).some((follower) => follower === coordinate || leadersOf(coupling, follower).includes(coordinate));
+  function binds(
+    coupling: IAutoMovieResolvedRig.ICoupling,
+    coordinate: number,
+  ): boolean {
+    if (coupling.type === "sum")
+      return coupling.coordinates.includes(coordinate);
+    if (coupling.type === "loop")
+      return ofLinks(walkBetweenLinks(rig, coupling.a.link, coupling.b.link)).includes(coordinate);
+    return followersOf(coupling).some(
+      (follower) => follower === coordinate || leadersOf(coupling, follower).includes(coordinate),
+    );
   }
 
   /**
@@ -122,16 +179,21 @@ export function findRelationCoordinates(rig: IAutoMovieResolvedRig, a: number, b
       ...list.flatMap((coordinate) => coordinates[coordinate]!.by?.coordinate ?? []),
     ].filter((coordinate) => !counted.has(coordinate));
     const twice: number | undefined = outside.find((coordinate, index) =>
-      outside.indexOf(coordinate) !== index || coordinates[coordinate]!.by !== null || couplings.some((coupling) => !(coupling.type === "sum" && sums.includes(coupling)) && binds(coupling, coordinate)));
-    if (twice !== undefined) return `the value of "${coordinates[twice]!.of}", which binds them in more than one way`;
+      outside.indexOf(coordinate) !== index || coordinates[coordinate]!.by !== null || couplings.some((
+        coupling,
+      ) => !(coupling.type === "sum" && sums.includes(coupling)) && binds(coupling, coordinate)));
+    if (twice !== undefined)
+      return `the value of "${coordinates[twice]!.of}", which binds them in more than one way`;
     for (const coordinate of list) {
       const { of, link, motion } = coordinates[coordinate]!;
       if (motion !== "twist") continue;
       const ball: IAutoMovieRigJointMotion = rig.rig.joints![rig.links[link]!.joint]!.motion;
-      if (ball.type === "ball" && ball.twistBySwing !== undefined) return `the range of the twist of "${of}" at each swing`;
+      if (ball.type === "ball" && ball.twistBySwing !== undefined)
+        return `the range of the twist of "${of}" at each swing`;
     }
     for (const [index, { hold }] of loops)
-      if (readTurnHold(hold) === null) return `the turns that "${rig.rig.couplings![index]!.id}" holds, two of them in ranges or away from 0 while another one is free`;
+      if (readTurnHold(hold) === null)
+        return `the turns that "${rig.rig.couplings![index]!.id}" holds, two of them in ranges or away from 0 while another one is free`;
     return null;
   }
 }

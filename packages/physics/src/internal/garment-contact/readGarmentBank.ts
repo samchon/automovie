@@ -1,4 +1,5 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+
 import type { AutoMoviePhysicsGarmentContact as Contact } from "../../garment/AutoMoviePhysicsGarmentContact";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -15,8 +16,7 @@ export function readGarmentBank(
   const maximum: number = powBinary64(Number.MAX_VALUE, 1 / 8) / 16;
   let scale: number = 1;
   const { start, end, indices, deviation } = motion;
-  if (deviation < 0)
-    reject(path + ".deviation", "Invalid chord error.");
+  if (deviation < 0) reject(path + ".deviation", "Invalid chord error.");
   const local = motion.vertexDeviations;
   if (local !== undefined) {
     if (local.length !== start.length / 3)

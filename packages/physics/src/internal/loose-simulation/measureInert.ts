@@ -24,7 +24,9 @@ export function measureInert(
   let gives: number = 0;
   for (const [side, solid] of [a, b].entries()) {
     const { rigid } = solids[solid];
-    if (rigid >= 0 && side !== still) gives += yieldOfRigid(rigids[rigid], states.subarray(STATE * rigid, STATE * (rigid + 1)), second, place, normal);
+    if (rigid >= 0 && side !== still)
+      gives +=
+        yieldOfRigid(rigids[rigid], states.subarray(STATE * rigid, STATE * (rigid + 1)), second, place, normal);
   }
   return 1 / gives;
 }

@@ -15,10 +15,10 @@ import type { IPlacedDeformation } from "../vertex-deformation/IPlacedDeformatio
 import { bindVertexDeformations } from "../vertex-deformation/bindVertexDeformations";
 import { castVertexDeformations } from "../vertex-deformation/castVertexDeformations";
 import { readVertexDeformations } from "../vertex-deformation/readVertexDeformations";
-import type { ILeafFlutter } from "./ILeafFlutter";
-import { createLeafFlutterDeformation } from "./createLeafFlutterDeformation";
-import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
 import type { ILeafBlades } from "./ILeafBlades";
+import type { ILeafFlutter } from "./ILeafFlutter";
+import { LEAF_FLUTTER_GUSTS } from "./LEAF_FLUTTER_GUSTS";
+import { createLeafFlutterDeformation } from "./createLeafFlutterDeformation";
 import { readLeafBlades } from "./readLeafBlades";
 
 /**
@@ -52,7 +52,10 @@ export function prepareLeafFlutter(
     for (const { mesh, beam } of props.leaves) {
       const { customDepthMaterial, customDistanceMaterial }: THREE.Mesh = mesh;
       function stand(reason: string): void {
-        setDrawFault(mesh, { code: STILL, message: `The leaves "${mesh.name}" stand still in the wind, because ${reason}.` });
+        setDrawFault(mesh, {
+          code: STILL,
+          message: `The leaves "${mesh.name}" stand still in the wind, because ${reason}.`,
+        });
       }
       for (const code of [STILL, GUSTS]) clearDrawFaults(mesh, code);
       if (
@@ -60,10 +63,14 @@ export function prepareLeafFlutter(
         isBatchedMesh(mesh) ||
         hasGeometryMorphTargets(mesh.geometry) ||
         readVertexDeformations(mesh).length !== 0 ||
-        (customDepthMaterial ?? BLENDED_PROJECTIONS.depth) !== BLENDED_PROJECTIONS.depth ||
-        (customDistanceMaterial ?? BLENDED_PROJECTIONS.distance) !== BLENDED_PROJECTIONS.distance
+        (customDepthMaterial ??
+          BLENDED_PROJECTIONS.depth) !== BLENDED_PROJECTIONS.depth ||
+        (customDistanceMaterial ??
+          BLENDED_PROJECTIONS.distance) !== BLENDED_PROJECTIONS.distance
       ) {
-        stand("their mesh is skinned, morphed, batched, marching, already turned or projects its own shadow");
+        stand(
+          "their mesh is skinned, morphed, batched, marching, already turned or projects its own shadow",
+        );
         continue;
       }
       const result: ReturnType<typeof AutoMoviePhysicsWind.leaves> =
@@ -82,15 +89,24 @@ export function prepareLeafFlutter(
       }
       const harmonics: readonly AutoMoviePhysicsWind.IGust[] = leaves.harmonics.length <= LEAF_FLUTTER_GUSTS
         ? leaves.harmonics
-        : [...leaves.harmonics].sort((a, b): number => Math.abs(b.gain) - Math.abs(a.gain)).slice(0, LEAF_FLUTTER_GUSTS);
+        : [...leaves.harmonics].sort((a, b): number => Math.abs(b.gain) - Math.abs(a.gain)).slice(
+            0,
+            LEAF_FLUTTER_GUSTS,
+          );
       if (harmonics !== leaves.harmonics) setDrawFault(mesh, {
         code: GUSTS,
         category: "warning",
         message: `The leaves "${mesh.name}" turn in the ${LEAF_FLUTTER_GUSTS} strongest of ${leaves.harmonics.length} gusts, which is as many as their shader sums.`,
       });
       undo.push((): void => clearDrawFaults(mesh, GUSTS));
-      geometry.setAttribute("automovieLeafBase", new THREE.BufferAttribute(blades.base, 3));
-      geometry.setAttribute("automovieLeafTip", new THREE.BufferAttribute(blades.tip, 3));
+      geometry.setAttribute(
+        "automovieLeafBase",
+        new THREE.BufferAttribute(blades.base, 3),
+      );
+      geometry.setAttribute(
+        "automovieLeafTip",
+        new THREE.BufferAttribute(blades.tip, 3),
+      );
       undo.push((): void => {
         geometry.deleteAttribute("automovieLeafBase");
         geometry.deleteAttribute("automovieLeafTip");
@@ -107,7 +123,10 @@ export function prepareLeafFlutter(
           automovieLeafMean: { value: vector(leaves.mean) },
           automovieLeafDirection: { value: vector(leaves.direction) },
           automovieLeafShear: {
-            value: new THREE.Vector2(leaves.shear?.height ?? 1, leaves.shear?.exponent ?? 0),
+            value: new THREE.Vector2(
+              leaves.shear?.height ?? 1,
+              leaves.shear?.exponent ?? 0,
+            ),
           },
           automovieLeafSlope: { value: leaves.slope },
           automovieLeafLength: { value: beam.length },
@@ -116,7 +135,11 @@ export function prepareLeafFlutter(
               { length: LEAF_FLUTTER_GUSTS },
               (_: unknown, i: number): THREE.Vector3 => {
                 const gust: AutoMoviePhysicsWind.IGust | undefined = harmonics[i];
-                return new THREE.Vector3(gust?.gain ?? 0, gust?.wavenumber ?? 0, gust?.phase ?? 0);
+                return new THREE.Vector3(
+                  gust?.gain ?? 0,
+                  gust?.wavenumber ?? 0,
+                  gust?.phase ?? 0,
+                );
               },
             ),
           },
@@ -174,7 +197,10 @@ export function prepareLeafFlutter(
   return {
     apply: (seconds: number): void => {
       for (const [{ uniforms }, harmonics] of bound)
-        harmonics.forEach(({ phase, rate }: AutoMoviePhysicsWind.IGust, i: number): void => {
+        harmonics.forEach((
+          { phase, rate }: AutoMoviePhysicsWind.IGust,
+          i: number,
+        ): void => {
           // Reduce in double precision, so a long shot keeps the phase a float holds.
           const advanced: number = (phase - rate * seconds) % TURN;
           uniforms.automovieLeafGusts.value[i]!.z = advanced < 0 ? advanced + TURN : advanced;
@@ -221,7 +247,9 @@ function spread(place: THREE.Matrix4): number {
   return Math.max(s0, s1, s2) / Math.min(s0, s1, s2);
 }
 
-function vector({ x, y, z }: { x: number; y: number; z: number }): THREE.Vector3 {
+function vector(
+  { x, y, z }: { x: number; y: number; z: number },
+): THREE.Vector3 {
   return new THREE.Vector3(x, y, z);
 }
 

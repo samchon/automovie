@@ -1,14 +1,14 @@
 import type { IAutoMovieResult } from "@automovie/interface";
 
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { IRealizationFamilyProfile } from "../solid-construction/IRealizationFamilyProfile";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import type { ISolidMeshAppendCursor } from "../solid-mesh/ISolidMeshAppendCursor";
 import { solidMeshFace } from "../solid-mesh/solidMeshFace";
-import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidBodyDraw(
   body: IAutoMovieSolidBody.IBody,

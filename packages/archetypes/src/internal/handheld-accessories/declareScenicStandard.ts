@@ -30,7 +30,11 @@ export function declareScenicStandard(
   const drop = { operator: "*", left: -1, right: radius } as const;
   const half = { operator: "*", left: 0.5, right: headSpan } as const;
   const center = { operator: "-", left: drop, right: half } as const;
-  const clear = { operator: "-", left: { operator: "-", left: length, right: radius }, right: headSpan } as const;
+  const clear = {
+    operator: "-",
+    left: { operator: "-", left: length, right: radius },
+    right: headSpan,
+  } as const;
   const front = { part: "shaft", align: { y: "max", z: "max" } } as const;
   return {
     type: "model", id: params.id ?? "scenicStandard", location: params.location,

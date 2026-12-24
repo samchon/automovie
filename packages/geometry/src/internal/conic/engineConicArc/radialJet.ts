@@ -1,7 +1,6 @@
-
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 import { guide } from "./guide";
 import { half } from "./half";
-import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 
 /**
  * Read only the polar radial jet `[r, dr/dphi, d2r/dphi2]` of a rational

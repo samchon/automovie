@@ -4,7 +4,11 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieStagingResult, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathPlaying } from "../../services/AutoMovieKinematicsPathPlaying";
 import { unrollPieces } from "../motion-addition/unrollPieces";
@@ -27,18 +31,6 @@ import { leanWay } from "./leanWay";
 import { playFinest } from "./playFinest";
 import { turnWay } from "./turnWay";
 
-const PRODUCER = "AutoMovieKinematicsPathPlaying.play";
-
-/** Rounding of a progress, whose numbers lie between 0 and 1, and of its seconds. */
-const ROUNDING = 1e-9;
-
-/** The attitude over time, with what it adds to the error and how fast it rolls. */
-interface ITurned {
-  readonly curve: IAutoMovieStagedCurve;
-  readonly angle: number;
-  readonly roll: number | null;
-}
-
 /**
  * Write a way that is passed in a known time as cubics of the seconds.
  *
@@ -54,12 +46,24 @@ export function playWay(
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathPlaying.IPlayed, AutoMovieKinematicsPathPlaying.IPlayed> {
   const { heading, balance, begin } = props;
   // The turn onto the support holds the lean of a bend already.
-  const bank: typeof props.bank = balance && props.bank && "type" in props.bank ? null : props.bank;
+  const bank: typeof props.bank = balance && props.bank && "type" in props.bank
+    ? null
+    : props.bank;
   const findings: StagedFinding[] = [];
-  const tell = (finding: Parameters<typeof refuseWay>[1], segments: readonly (string | number)[], severity: StagedFinding["severity"] = "error"): void => {
-    findings.push(...refuseWay(PRODUCER, finding, segments).errors.map((one) => ({ ...one, severity })));
+  const tell = (
+    finding: Parameters<typeof refuseWay>[1],
+    segments: readonly (string | number)[],
+    severity: StagedFinding["severity"] = "error",
+  ): void => {
+    findings.push(
+      ...refuseWay(PRODUCER, finding, segments).errors.map((one) => ({ ...one, severity })),
+    );
   };
-  const tolerance: IAutoMovieTolerance = settleTolerance(props.tolerance, PRODUCER, findings);
+  const tolerance: IAutoMovieTolerance = settleTolerance(
+    props.tolerance,
+    PRODUCER,
+    findings,
+  );
   if ((heading || bank) && !props.attitude)
     tell({
       kind: "conflict",
@@ -85,10 +89,16 @@ export function playWay(
       fix: "Leave the balanced bank out.",
     }, ["course", "attitude", "bank"], "warning");
   const place: IAutoMovieStagedCurve = unrollPieces(props.place);
-  const attitude: IAutoMovieStagedCurve | null = props.attitude && keepAway(unrollPieces(props.attitude));
-  const progress: IAutoMovieStagedCurve = keepOnWay(unrollPieces(props.progress));
+  const attitude: IAutoMovieStagedCurve | null = props.attitude &&
+    keepAway(unrollPieces(props.attitude));
+  const progress: IAutoMovieStagedCurve = keepOnWay(
+    unrollPieces(props.progress),
+  );
 
-  const played = playFinest((allowed) => composeWay(place, progress, begin, allowed), tolerance.distance)!;
+  const played = playFinest(
+    (allowed) => composeWay(place, progress, begin, allowed),
+    tolerance.distance,
+  )!;
   if (played.coarse) tellCount("distance", played.answer.error);
   const turned: ITurned | null = attitude && turn(attitude);
   return answerWith({
@@ -100,7 +110,9 @@ export function playWay(
 
   /** The progress, at rest at the end of the way where it would pass it. */
   function keepOnWay(asked: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
-    const ways: readonly IAutoMovieStagedCurve[] = attitude ? [place, attitude] : [place];
+    const ways: readonly IAutoMovieStagedCurve[] = attitude
+      ? [place, attitude]
+      : [place];
     const first: number = Math.max(...ways.map((way) => way.times[0]!));
     const last: number = Math.min(...ways.map((way) => way.times.at(-1)!));
     const held = holdProgress(asked, first, last, ROUNDING);
@@ -130,7 +142,9 @@ export function playWay(
   }
 
   function turn(along: IAutoMovieStagedCurve): ITurned {
-    const axes: IFrameAxes | null = heading || bank ? findFrameAxes(place, along, sineOf(2 * Math.min(45, tolerance.angle))) : null;
+    const axes: IFrameAxes | null = heading || bank
+      ? findFrameAxes(place, along, sineOf(2 * Math.min(45, tolerance.angle)))
+      : null;
     if ((heading || bank) && axes === null)
       tell({
         kind: "conflict",
@@ -141,27 +155,54 @@ export function playWay(
       }, ["course", "attitude", heading ? "heading" : "bank"]);
     const balanced: boolean = bank !== null && "type" in bank;
     const leaning: ILean | null = axes && lean(along, axes);
-    const headed: readonly IWayTurn[] = axes && heading ? [{ axis: axes.up, angle: cover("heading", heading) }] : [];
-    const banked: readonly IWayTurn[] = axes && leaning ? [{ axis: axes.forward, angle: leaning.curve }] : [];
+    const headed: readonly IWayTurn[] = axes && heading
+      ? [{ axis: axes.up, angle: cover("heading", heading) }]
+      : [];
+    const banked: readonly IWayTurn[] = axes && leaning
+      ? [{ axis: axes.forward, angle: leaning.curve }]
+      : [];
     // A balanced lean is about the direction of travel, whatever way the frame faces. A stated
     // one is about the axis that points forward after the heading.
-    const turns: readonly IWayTurn[] = balanced ? [...banked, ...headed] : [...headed, ...banked];
+    const turns: readonly IWayTurn[] = balanced
+      ? [...banked, ...headed]
+      : [...headed, ...banked];
     const support = balance && rest(balance.fall);
-    const shares: number = 1 + (balanced && leaning ? 1 : 0) + (support ? 1 : 0);
+    const shares: number = 1 +
+      (balanced && leaning ? 1 : 0) +
+      (support ? 1 : 0);
     const written = playFinest(
       (allowed) => (turns.length === 0 && !support
         ? composeWay(along, progress, begin, allowed)
-        : turnWay(along, support && support.curve, turns, progress, begin, allowed)),
+        : turnWay(
+            along,
+            support && support.curve,
+            turns,
+            progress,
+            begin,
+            allowed,
+          )),
       sineOf(tolerance.angle / shares),
     )!;
-    const angle: number = angleOf(written.answer.error) + (leaning?.error ?? 0) + (support ? angleOf(support.error) : 0);
+    const angle: number = angleOf(written.answer.error) +
+      (leaning?.error ??
+      0) +
+      (support ? angleOf(support.error) : 0);
     if (written.coarse) tellCount("angle", angle);
-    return { curve: written.answer.curve, angle, roll: leaning && fastest(leaning.curve) };
+    return {
+      curve: written.answer.curve,
+      angle,
+      roll: leaning && fastest(leaning.curve),
+    };
   }
 
   /** The turn that keeps the frame on its support. */
-  function rest(fall: number): { readonly curve: IAutoMovieStagedCurve; readonly error: number } {
-    const { answer: found, coarse } = playFinest((allowed) => balanceWay(place, progress, fall, allowed), sineOf(tolerance.angle / 2))!;
+  function rest(
+    fall: number,
+  ): { readonly curve: IAutoMovieStagedCurve; readonly error: number } {
+    const { answer: found, coarse } = playFinest(
+      (allowed) => balanceWay(place, progress, fall, allowed),
+      sineOf(tolerance.angle / 2),
+    )!;
     if (coarse) tellCount("angle", angleOf(found.error));
     if (found.loose !== null)
       tell({
@@ -172,7 +213,9 @@ export function playWay(
         fix: "Give the way more time there, or state the attitude by keys alone.",
       }, ["course", "attitude", "balanced"], "warning");
     if (found.jumps.length > 0) {
-      const greatest = found.jumps.reduce((most, one) => (one.off > most.off ? one : most));
+      const greatest = found.jumps.reduce((most, one) => (one.off > most.off
+        ? one
+        : most));
       tell({
         kind: "missed",
         value: greatest.off,
@@ -185,10 +228,20 @@ export function playWay(
   }
 
   /** A stated turn over all seconds of the progress. It stays as it is at its own ends. */
-  function cover(name: "heading" | "bank", stated: IAutoMovieStagedCurve): IAutoMovieStagedCurve {
+  function cover(
+    name: "heading" | "bank",
+    stated: IAutoMovieStagedCurve,
+  ): IAutoMovieStagedCurve {
     const angle: IAutoMovieStagedCurve = unrollPieces(stated);
-    const [from, to]: readonly [number, number] = [progress.times[0]!, progress.times.at(-1)!];
-    if (angle.times[0]! <= from + ROUNDING && angle.times.at(-1)! >= to - ROUNDING) return angle;
+    const [from, to]: readonly [number, number] = [
+      progress.times[0]!,
+      progress.times.at(-1)!,
+    ];
+    if (
+      angle.times[0]! <= from + ROUNDING &&
+      angle.times.at(-1)! >= to - ROUNDING
+    )
+      return angle;
     tell({
       kind: "missing",
       value: angle.times.at(-1)! - angle.times[0]!,
@@ -199,7 +252,10 @@ export function playWay(
     return coverSeconds(angle, from, to);
   }
 
-  function lean(along: IAutoMovieStagedCurve, { forward }: IFrameAxes): ILean | null {
+  function lean(
+    along: IAutoMovieStagedCurve,
+    { forward }: IFrameAxes,
+  ): ILean | null {
     if (bank === null) return null;
     if (!("type" in bank)) return { curve: cover("bank", bank), error: 0 };
     const { fall } = bank;
@@ -214,14 +270,39 @@ export function playWay(
       return null;
     }
     const directionOf = (parameter: number): number => {
-      const [turning, going]: readonly [Float64Array, Float64Array] = [new Float64Array(4), new Float64Array(3)];
-      AutoMovieGeometryCubicPieceOperations.readStagedCurve(along, parameter, "right", turning, null, 0);
-      AutoMovieGeometryCubicPieceOperations.readStagedCurve(place, parameter, "right", new Float64Array(3), going, 0);
+      const [turning, going]: readonly [Float64Array, Float64Array] = [
+        new Float64Array(4),
+        new Float64Array(3),
+      ];
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        along,
+        parameter,
+        "right",
+        turning,
+        null,
+        0,
+      );
+      AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+        place,
+        parameter,
+        "right",
+        new Float64Array(3),
+        going,
+        0,
+      );
       const [x, y, z, w]: Float64Array = turning;
-      const ahead = AutoMovieGeometryQuaternion.rotateVector({ x: x!, y: y!, z: z!, w: w! }, forward);
-      return AutoMovieGeometryVector3.dot(ahead, { x: going[0]!, y: going[1]!, z: going[2]! }) < 0 ? -1 : 1;
+      const ahead = AutoMovieGeometryQuaternion.rotateVector(
+        { x: x!, y: y!, z: z!, w: w! },
+        forward,
+      );
+      return AutoMovieGeometryVector3.dot(ahead, { x: going[0]!, y: going[1]!, z: going[2]! }) < 0
+        ? -1
+        : 1;
     };
-    const { answer: found, coarse } = playFinest((allowed) => leanWay(place, progress, fall, directionOf, allowed), tolerance.angle / 2)!;
+    const { answer: found, coarse } = playFinest(
+      (allowed) => leanWay(place, progress, fall, directionOf, allowed),
+      tolerance.angle / 2,
+    )!;
     if (coarse) tellCount("angle", found.error);
     if (found.upward !== null)
       tell({
@@ -232,7 +313,9 @@ export function playWay(
         fix: "State the bank as an angle.",
       }, ["course", "attitude", "bank"]);
     if (found.jumps.length === 0) return found;
-    const greatest = found.jumps.reduce((most, one) => (Math.abs(one.value) > Math.abs(most.value) ? one : most));
+    const greatest = found.jumps.reduce(
+      (most, one) => (Math.abs(one.value) > Math.abs(most.value) ? one : most),
+    );
     tell({
       kind: "conflict",
       value: Math.abs(greatest.value),
@@ -247,18 +330,27 @@ export function playWay(
   function fastest({ times, coefficients }: IAutoMovieStagedCurve): number {
     let most: number = 0;
     for (let piece: number = 0; piece < times.length - 1; ++piece) {
-      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, times[piece + 1]! - times[piece]!, 1);
+      const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+        coefficients,
+        4 * piece,
+        0,
+        times[piece + 1]! - times[piece]!,
+        1,
+      );
       most = Math.max(most, -least, greatest);
     }
     return most;
   }
 
   function sineOf(degrees: number): number {
-    return AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(Math.min(180, degrees) / 2));
+    return AutoMovieGeometryMath.sin(
+      AutoMovieGeometryMath.radians(Math.min(180, degrees) / 2),
+    );
   }
 
   function angleOf(sine: number): number {
-    return 2 * AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(sine, Math.sqrt(Math.max(0, 1 - sine * sine))));
+    return 2 *
+      AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(sine, Math.sqrt(Math.max(0, 1 - sine * sine))));
   }
 
   function tellCount(unit: "distance" | "angle", error: number): void {
@@ -270,4 +362,16 @@ export function playWay(
       fix: "State a greater tolerance.",
     }, ["tolerance", unit]);
   }
+}
+
+const PRODUCER = "AutoMovieKinematicsPathPlaying.play";
+
+/** Rounding of a progress, whose numbers lie between 0 and 1, and of its seconds. */
+const ROUNDING = 1e-9;
+
+/** The attitude over time, with what it adds to the error and how fast it rolls. */
+interface ITurned {
+  readonly curve: IAutoMovieStagedCurve;
+  readonly angle: number;
+  readonly roll: number | null;
 }

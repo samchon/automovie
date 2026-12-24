@@ -9,7 +9,6 @@ import { declareAircraftSurface } from "./declareAircraftSurface";
 
 type Dimension = AutoMovieArchetypeAircraft.Dimension;
 
-
 const SIDES = [
   { side: "left", sign: 1 },
   { side: "right", sign: -1 },

@@ -15,17 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
-type Affordance = AutoMovieArchetypeWoodworkingTool.Affordance;
-type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-const CASE: string = "#d7b52c";
-
-/** The slot round the lock button, as a share of the button's length. */
-const SLOT: number = 1.04;
-
 /**
  * A retractable measuring tape standing on its narrow side, its mouth at the
  * bottom of its `+Z` front.
@@ -381,3 +370,14 @@ export function createMeasuringTape(
     physics: { mass, material: "plastic" },
   };
 }
+type Affordance = AutoMovieArchetypeWoodworkingTool.Affordance;
+type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+
+const CASE: string = "#d7b52c";
+
+/** The slot round the lock button, as a share of the button's length. */
+const SLOT: number = 1.04;

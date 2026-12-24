@@ -24,8 +24,13 @@ export function boundRegion(
 
   function add(x: number, z: number, way?: IOpenWay): void {
     sides.push({
-      x, z, way,
-      offset: places.reduce((most, place) => Math.max(most, x * place.x + z * place.z), -Infinity),
+      x,
+      z,
+      way,
+      offset: places.reduce(
+        (most, place) => Math.max(most, x * place.x + z * place.z),
+        -Infinity,
+      ),
     });
   }
   /** Whether every open direction leaves a side by at least a share. */
@@ -40,9 +45,20 @@ export function boundRegion(
       const z: number = sign * way.x;
       if (!leaves(x, z, -SUPPORT_RESOLUTION)) continue;
       // The angle of the opening leaves room for the sides at its two rims.
-      const angle: number = open.reduce((most, other) => Math.max(most, Math.atan2(
-        Math.max(0, -(x * other.x + z * other.z)), way.x * other.x + way.z * other.z)), 0);
-      const inward: number = way.curved ? Math.min(lean, (Math.PI - angle) / 2) : 0;
+      const angle: number = open.reduce(
+        (most, other) =>
+          Math.max(
+            most,
+            Math.atan2(
+              Math.max(0, -(x * other.x + z * other.z)),
+              way.x * other.x + way.z * other.z,
+            ),
+          ),
+        0,
+      );
+      const inward: number = way.curved
+        ? Math.min(lean, (Math.PI - angle) / 2)
+        : 0;
       const sideX: number = Math.cos(inward) * x - Math.sin(inward) * way.x;
       const sideZ: number = Math.cos(inward) * z - Math.sin(inward) * way.z;
       const same: boolean = sides.some((side) =>
@@ -74,12 +90,17 @@ export function boundRegion(
   sides.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));
   // Where two sides turn back on each other, the region ends between them unless
   // it is open. Sides that lean in from the two rims of one direction meet at last.
-  const back: number = open.some(({ curved }) => curved) ? 2 * lean : SUPPORT_RESOLUTION;
+  const back: number = open.some(({ curved }) => curved)
+    ? 2 * lean
+    : SUPPORT_RESOLUTION;
   const around: readonly IRegionSide[] = [...sides];
   for (const [i, side] of around.entries()) {
     const next: IRegionSide = around[(i + 1) % around.length]!;
     if (side.x * next.z - side.z * next.x > back) continue;
-    if (side.x * next.x + side.z * next.z < 0 && leaves(-side.z, side.x, SUPPORT_RESOLUTION))
+    if (
+      side.x * next.x + side.z * next.z < 0 &&
+      leaves(-side.z, side.x, SUPPORT_RESOLUTION)
+    )
       add(-side.z, side.x);
   }
   return sides.sort((a, b) => Math.atan2(a.z, a.x) - Math.atan2(b.z, b.x));

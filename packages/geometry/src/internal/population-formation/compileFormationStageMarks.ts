@@ -45,7 +45,12 @@ export function compileFormationStageMarks(
     const path: string = `sets[${index}]`;
     let id: string = set.id;
     if (ids.has(id)) {
-      tell({ kind: "type", path: `${path}.id`, message: "Formation stage mark set ids must be unique.", value: id });
+      tell({
+        kind: "type",
+        path: `${path}.id`,
+        message: "Formation stage mark set ids must be unique.",
+        value: id,
+      });
       while (ids.has(id)) id = `${id}.${index}`;
     }
     ids.add(id);

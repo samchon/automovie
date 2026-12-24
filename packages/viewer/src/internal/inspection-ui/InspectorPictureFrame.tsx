@@ -8,7 +8,9 @@ import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieV
  * of it and, when it stands beside others, why it could not be drawn and its
  * caption, which shows it alone.
  */
-export function InspectorPictureFrame(props: IInspectorPictureFrameProps): JSX.Element {
+export function InspectorPictureFrame(
+  props: IInspectorPictureFrameProps,
+): JSX.Element {
   const { picture, caption, picks, show }: typeof props = props;
   return (
     <div

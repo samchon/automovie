@@ -17,7 +17,10 @@ import { AutoMovieMotionHumanPhases } from "./AutoMovieMotionHumanPhases";
  */
 export namespace AutoMovieMotionHumanRepeat {
   /** The bones and signed shares of their clinical excursion. */
-  export interface IJointOrbit extends Omit<IAutoMovieMotionHumanRepeatOrbit, "type"> {}
+  export interface IJointOrbit extends Omit<
+    IAutoMovieMotionHumanRepeatOrbit,
+    "type"
+  > {}
 
   /**
    * Declare a stroke repeated `count` times from `start` to `end`.

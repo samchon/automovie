@@ -6,6 +6,10 @@ import type { IAutoMovieStagingChoice } from "@automovie/interface";
  * Without a seed the first group is taken, so a condition of a later one never counts when
  * the first has none.
  */
-export function isLateChoice({ seed, groups }: IAutoMovieStagingChoice): boolean {
-  return groups.some(({ when }, group: number): boolean => when !== undefined && (seed !== undefined || group === 0));
+export function isLateChoice(
+  { seed, groups }: IAutoMovieStagingChoice,
+): boolean {
+  return groups.some(
+    ({ when }, group: number): boolean => when !== undefined && (seed !== undefined || group === 0),
+  );
 }

@@ -6,8 +6,8 @@ import {
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanCustody,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -25,7 +25,8 @@ export function looseRelease(
   reader: Reader,
 ): IAutoMovieResult<IRelease, IAutoMovieCompilerFinding, null> {
   const { prop, side, speed } = request;
-  const line = request.line ?? { type: "own" as const, from: request.from, to: request.to };
+  const line = request.line ??
+    { type: "own" as const, from: request.from, to: request.to };
   if (speed < 0)
     return motionFailure("motion.flight", "range", speed, "a finite nonnegative release speed",
       "The speed cannot describe the relative motion.", ["speed"]);
@@ -43,8 +44,16 @@ export function looseRelease(
   }
   let axis: Vector | undefined;
   if (line.type === "mouth") {
-    const site = sampleProp(reader, sample.value, instant, line.prop, line.site);
-    if (site) axis = "rotation" in site ? Q.rotateVector(site.rotation, { x: 0, y: 1, z: 0 }) : site.normal;
+    const site = sampleProp(
+      reader,
+      sample.value,
+      instant,
+      line.prop,
+      line.site,
+    );
+    if (site)
+      axis =
+        "rotation" in site ? Q.rotateVector(site.rotation, { x: 0, y: 1, z: 0 }) : site.normal;
   } else {
     const from = point(line.from), to = point(line.to);
     if (from && to) axis = V.subtract(to, from);
@@ -56,13 +65,36 @@ export function looseRelease(
   const incoming = incomingFrames(row, prop, time, reader);
   if (!incoming.success) return incoming;
   const { start, mid, first, middle } = incoming.value;
-  const drift = incomingVelocity(start, mid, time, first.position, middle.position, frame.position);
-  const velocity = V.addScaled(drift, { x: axis.x / length, y: axis.y / length, z: axis.z / length }, speed);
+  const drift = incomingVelocity(
+    start,
+    mid,
+    time,
+    first.position,
+    middle.position,
+    frame.position,
+  );
+  const velocity = V.addScaled(
+    drift,
+    { x: axis.x / length, y: axis.y / length, z: axis.z / length },
+    speed,
+  );
   // Detect overflow in own summed world velocity.
   if (Math3.overflowsBinary64(V.length(velocity)))
     return motionFailure("motion.flight", "range", prop, "finite world velocity",
       "The launcher and relative speeds exceed the available range.");
-  return { success: true, value: { prop, row, time, frame,
-    props: { prop, time: request.time, sides: side ? [side] : [], aim: { type: "velocity", velocity } },
-  } };
+  return {
+    success: true,
+    value: {
+      prop,
+      row,
+      time,
+      frame,
+      props: {
+        prop,
+        time: request.time,
+        sides: side ? [side] : [],
+        aim: { type: "velocity", velocity },
+      },
+    },
+  };
 }

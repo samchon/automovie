@@ -4,9 +4,9 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";
 import type { IPoseFrameSelection } from "./IPoseFrameSelection";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 type IPoseFrames = SharedKinematics.IPoseFrames;
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";

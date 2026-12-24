@@ -12,8 +12,12 @@ export function passEvent(
   const kept: IMomentPlan = keepPast(plan, solution, second);
   return {
     ...kept,
-    seconds: kept.seconds.map((known: number | null, moment: number): number | null =>
-      moment === event ? second : known),
-    never: new Set([...kept.never].filter((moment: number): boolean => moment !== event)),
+    seconds: kept.seconds.map(
+      (known: number | null, moment: number): number | null =>
+        moment === event ? second : known,
+    ),
+    never: new Set(
+      [...kept.never].filter((moment: number): boolean => moment !== event),
+    ),
   };
 }

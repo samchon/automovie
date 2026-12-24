@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createPenArchetype } from "../../../internal/handheld-accessories/createPenArchetype";
 
 /** Constructs a pen with a precision grasp, an axial tip and an optional click button. */

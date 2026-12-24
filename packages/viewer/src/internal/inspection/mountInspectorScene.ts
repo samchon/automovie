@@ -45,10 +45,10 @@ import { chooseInspectorPass } from "./chooseInspectorPass";
 import { createInspectorDiagnosticLog } from "./createInspectorDiagnosticLog";
 import { createInspectorSound } from "./createInspectorSound";
 import { createInspectorStages } from "./createInspectorStages";
+import { differsBeyondInspectorTrails } from "./differsBeyondInspectorTrails";
 import { disposeInspectorDiagnosticLog } from "./disposeInspectorDiagnosticLog";
 import { disposeInspectorStages } from "./disposeInspectorStages";
 import { disposeInspectorTransition } from "./disposeInspectorTransition";
-import { differsBeyondInspectorTrails } from "./differsBeyondInspectorTrails";
 import { drawInspectorFiller } from "./drawInspectorFiller";
 import { drawInspectorPass } from "./drawInspectorPass";
 import { dropInspectorTrails } from "./dropInspectorTrails";
@@ -258,7 +258,10 @@ export function mountInspectorScene(
           instance,
         );
         if (!first.success) {
-          report.error(first.errors.map(({ reason }) => reason).join("\n"), first.errors);
+          report.error(
+            first.errors.map(({ reason }) => reason).join("\n"),
+            first.errors,
+          );
           instance.dispose();
           return;
         }

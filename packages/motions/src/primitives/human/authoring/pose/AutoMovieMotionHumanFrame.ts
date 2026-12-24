@@ -17,7 +17,11 @@ export namespace AutoMovieMotionHumanFrame {
       return { type: "site", entity: target.subject, site: target.point };
     if (target.kind === "person" && target.tangent === undefined)
       return { type: "site", entity: target.subject, site: target.region };
-    if (target.kind === "point" && target.normal === undefined && facing !== "entry") {
+    if (
+      target.kind === "point" &&
+      target.normal === undefined &&
+      facing !== "entry"
+    ) {
       const { at, frame } = target;
       if (frame === "stature")
         return {
@@ -32,7 +36,8 @@ export namespace AutoMovieMotionHumanFrame {
         : { type: "offset", of: { type: "root" }, transform };
     }
     const patch = surfacePatch({
-      of: target, placement: { type: "offset", up: 0, out: 0 },
+      of: target,
+      placement: { type: "offset", up: 0, out: 0 },
     });
     return target.kind === "point" && facing === "entry"
       ? { type: "between", a: patch, b: patch, axes: "root" }
@@ -44,9 +49,17 @@ export namespace AutoMovieMotionHumanFrame {
     performer: string,
     target: IAutoMovieMotionTarget,
   ): IAutoMovieMotionFrameTarget {
-    if (target.kind === "person" && target.subject === performer && target.tangent === undefined)
+    if (
+      target.kind === "person" &&
+      target.subject === performer &&
+      target.tangent === undefined
+    )
       return { type: "site", site: target.region };
-    if (target.kind === "none" && target.line === undefined && target.range === undefined)
+    if (
+      target.kind === "none" &&
+      target.line === undefined &&
+      target.range === undefined
+    )
       return { type: "place", name: "ahead" };
     return of({ target });
   }

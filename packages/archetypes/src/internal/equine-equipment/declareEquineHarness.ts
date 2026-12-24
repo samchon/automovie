@@ -5,6 +5,9 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
+import { scaled } from "../authored-measures/scaled";
+import { sum } from "../authored-measures/sum";
+import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
@@ -21,16 +24,15 @@ import { placeEquineBeside } from "./placeEquineBeside";
 import { placeEquineFlank } from "./placeEquineFlank";
 import { placeEquineMouth } from "./placeEquineMouth";
 import { placeEquineRump } from "./placeEquineRump";
-import { scaled } from "../authored-measures/scaled";
-import { sum } from "../authored-measures/sum";
-import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 
 /**
  * The driving harness: breast collar and neck strap, driving saddle with tugs,
  * terrets and girth, backstrap and crupper, breeching on its hip straps, and the
  * bridle with blinkers and a bit.
  */
-export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): IEquineTackForm {
+export function declareEquineHarness(
+  d: IEquineTackProps<"harness" | "both">,
+): IEquineTackForm {
   const { body } = d;
   const {
     strap: radius,
@@ -43,7 +45,10 @@ export function declareEquineHarness(d: IEquineTackProps<"harness" | "both">): I
   const strap = { color: EQUINE_HARNESS_LEATHER, share: 0 } as const;
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   // From the head's middle to the strap that lies on its side.
-  const beside = sum(measureQuadruped(body.head.radius, d.withersHeight), radius);
+  const beside = sum(
+    measureQuadruped(body.head.radius, d.withersHeight),
+    radius,
+  );
   const last: number = segments - 1;
   const { blinker: blinkerThickness, neckStrap, girth } = d.fit.harness;
   /** The collar's facets below the neck strap on each side, at least one. */

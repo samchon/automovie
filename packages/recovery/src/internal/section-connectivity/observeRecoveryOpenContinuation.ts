@@ -19,8 +19,8 @@ import type {
 import {
   prepareRecoveryMeshIncidence,
 } from "../chart-topology/prepareRecoveryMeshIncidence";
-import { cutRecoveryMeshLevel } from "../level-sections/cutRecoveryMeshLevel";
 import type { IRecoveryLevelContour } from "../level-sections/IRecoveryLevelContour";
+import { cutRecoveryMeshLevel } from "../level-sections/cutRecoveryMeshLevel";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
 import {
   findRecoveryCriticalVertices,
@@ -86,29 +86,49 @@ export function observeRecoveryOpenContinuation(
     mesh.triangles,
     heights,
   );
-  const slice: ReturnType<typeof prepareCutExact> = prepareCutExact(mesh, heights);
+  const slice: ReturnType<typeof prepareCutExact> = prepareCutExact(
+    mesh,
+    heights,
+  );
   const settled: number[] = settleRecoveryHeights(heights, vertices);
-  const settledIndex: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(mesh.triangles, settled);
+  const settledIndex: IAutoMovieRecoveryScalarIndex.ICreateResult = createRecoveryScalarIndex(
+    mesh.triangles,
+    settled,
+  );
   /** Cut a saved station again, and find its open curves. */
-  function recut(level: number, curves: readonly IAutoMovieCubicBezierCurve64[]): IRecut {
-    function limit(height: number, side: "below" | "above"): IAutoMovieMeshPlaneContour[] {
+  function recut(
+    level: number,
+    curves: readonly IAutoMovieCubicBezierCurve64[],
+  ): IRecut {
+    function limit(
+      height: number,
+      side: "below" | "above",
+    ): IAutoMovieMeshPlaneContour[] {
       return cutRecoveryMeshLevel(mesh, settled, settledIndex.cut(height), height, side).map(
-        ({ closed, points }: IRecoveryLevelContour): IAutoMovieMeshPlaneContour => ({ closed, pts: points }),
+        (
+          { closed, points }: IRecoveryLevelContour,
+        ): IAutoMovieMeshPlaneContour => ({
+          closed,
+          pts: points,
+        }),
       );
     }
     let best: IRecut | undefined;
     // A station can be the plane itself or one side of a height where the shape
     // changes, whose upper side is saved under the next number.
     for (const cut of [
-      (): IAutoMovieMeshPlaneContour[] => slice(moveRecoveryPlaneFrame(frame, level), level, index.cut(level)),
+      (): IAutoMovieMeshPlaneContour[] =>
+        slice(moveRecoveryPlaneFrame(frame, level), level, index.cut(level)),
       (): IAutoMovieMeshPlaneContour[] => limit(level, "below"),
       (): IAutoMovieMeshPlaneContour[] => limit(level, "above"),
-      (): IAutoMovieMeshPlaneContour[] => limit(AutoMovieGeometryMath.adjacentFloat64(level, false), "above"),
+      (): IAutoMovieMeshPlaneContour[] =>
+        limit(AutoMovieGeometryMath.adjacentFloat64(level, false), "above"),
     ]) {
       const contours: IAutoMovieMeshPlaneContour[] = cut();
       const arcs: IRecut["arcs"] = findRecoverySavedArcs(contours, curves);
       const count: number = arcs.filter((arc): boolean => arc !== null).length;
-      if (best === undefined || count > best.count) best = { contours, arcs, count };
+      if (best === undefined || count > best.count)
+        best = { contours, arcs, count };
       if (count === curves.length) break;
     }
     return best!;
@@ -150,9 +170,13 @@ export function observeRecoveryOpenContinuation(
         "Matching reports and strictly increasing coordinates in millimetres.", "Increasing aligned saved stations required",
         "Load the reports in the original ascending section order."));
     const curves: IAutoMovieCubicBezierCurve64[] = bundle.reports[i]!.open.map(
-      (fit: (typeof bundle.reports)[number]["open"][number]): IAutoMovieCubicBezierCurve64 => fit.curve,
+      (
+        fit: (typeof bundle.reports)[number]["open"][number],
+      ): IAutoMovieCubicBezierCurve64 => fit.curve,
     );
-    const empty: number = curves.findIndex(({ spans }: IAutoMovieCubicBezierCurve64): boolean => spans.length === 0);
+    const empty: number = curves.findIndex(
+      ({ spans }: IAutoMovieCubicBezierCurve64): boolean => spans.length === 0,
+    );
     if (empty >= 0)
       return retain(refuseRecoveryAdmission(`$input.bundle.reports[${i}].open[${empty}].curve.spans`, 0,
         "A saved open curve with at least one cubic span.", "The saved open curve has no endpoint geometry",
@@ -171,7 +195,8 @@ export function observeRecoveryOpenContinuation(
     for (let ci: number = 0; ci < contours.length; ci++) {
       const contour: (typeof contours)[number] = contours[ci]!;
       const arc: IRecut["arcs"][number] = arcs[ci]!;
-      const points: IAutoMovieMeshPlaneContour["pts"] = arc?.points ?? contour.pts;
+      const points: IAutoMovieMeshPlaneContour["pts"] = arc?.points ??
+        contour.pts;
       const pointFaces: Set<number>[] = points.map(
         (p: (typeof points)[number]): Set<number> =>
           p.a === p.b

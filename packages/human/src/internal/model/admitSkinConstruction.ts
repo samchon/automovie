@@ -10,7 +10,15 @@ import { humanFinding } from "./humanFinding";
 export function admitSkinConstruction(
   construction: IAutoMovieModelProducts.ISkinPreparation["construction"],
 ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>[] {
-  if (construction.piecesChord > 0 && Number.isFinite(construction.piecesChord)) return [];
-  return [humanFinding("human.skinPreparation", "range", ["piecesChord"],
-    "a positive finite value", "Invalid construction tolerance.")];
+  if (construction.piecesChord > 0 && Number.isFinite(construction.piecesChord))
+    return [];
+  return [
+    humanFinding(
+      "human.skinPreparation",
+      "range",
+      ["piecesChord"],
+      "a positive finite value",
+      "Invalid construction tolerance.",
+    ),
+  ];
 }

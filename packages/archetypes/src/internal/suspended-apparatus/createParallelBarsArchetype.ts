@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeParallelBars } from "../../models/gym/AutoMovieArchetypeParallelBars";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
@@ -11,12 +12,6 @@ import { PARALLEL_BARS_FORMS } from "./PARALLEL_BARS_FORMS";
 import { PARALLEL_BARS_UNITS } from "./PARALLEL_BARS_UNITS";
 import { declareParallelBars } from "./declareParallelBars";
 
-type Dimension = AutoMovieArchetypeParallelBars.Dimension;
-
-/** Authored side of a girder and length of a foot, in post radii, where none is stated. */
-const GIRDER_RADII: number = 2.4;
-const FOOT_RADII: number = 6;
-
 /** Declare gymnastics' parallel bars or a gym's dip station. */
 export function createParallelBarsArchetype(
   params: AutoMovieArchetypeParallelBars.IParams,
@@ -26,14 +21,21 @@ export function createParallelBarsArchetype(
   const stated: Readonly<Partial<Record<Dimension, number>>> = fixed;
   const form = PARALLEL_BARS_FORMS[kind];
   const bands = PARALLEL_BARS_BANDS[kind];
-  const published = statedOrPublished<Dimension>(bands, PARALLEL_BARS_UNITS, stated);
+  const published = statedOrPublished<Dimension>(
+    bands,
+    PARALLEL_BARS_UNITS,
+    stated,
+  );
   /** A norm measures the rail's upper edge; without one the author measures its axis. */
   const edged = bands.top !== undefined;
   const measured = "Measured assembly dimension.";
   const lacking = {
     limits: foreignLimits<Dimension>(
       PARALLEL_BARS_UNITS,
-      [...(edged ? ["top" as const] : []), ...(form.feet ? ["foot" as const] : [])],
+      [
+        ...(edged ? ["top" as const] : []),
+        ...(form.feet ? ["foot" as const] : []),
+      ],
       ["top", "foot"],
       "Only the other apparatus has this size.",
     ),
@@ -75,3 +77,9 @@ export function createParallelBarsArchetype(
     },
   }, params, form);
 }
+
+type Dimension = AutoMovieArchetypeParallelBars.Dimension;
+/** Authored side of a girder and length of a foot, in post radii, where none is stated. */
+const GIRDER_RADII: number = 2.4;
+
+const FOOT_RADII: number = 6;

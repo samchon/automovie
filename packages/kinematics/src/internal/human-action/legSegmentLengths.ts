@@ -3,8 +3,8 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide as Side,
   IAutoMovieResolvedBones as Bones,
+  AutoMovieHumanSide as Side,
 } from "@automovie/interface";
 
 /**

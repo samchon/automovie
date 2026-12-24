@@ -1,4 +1,7 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
 import { refuseWay } from "../path-laying/refuseWay";
 
@@ -7,5 +10,9 @@ export function refuseAsking(
   segments: readonly (string | number)[],
   finding: Parameters<typeof refuseWay>[1],
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
-  return refuseWay("AutoMovieKinematicsRigAsking.ask", finding, segments).errors[0]!;
+  return refuseWay(
+    "AutoMovieKinematicsRigAsking.ask",
+    finding,
+    segments,
+  ).errors[0]!;
 }

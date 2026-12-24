@@ -1,9 +1,14 @@
-import type { IAutoMovieModelEllipticArc, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieModelEllipticArc,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { secondKind } from "../special-functions/ellipticIntegrals/secondKind";
 
 /** Invert the strictly increasing perimeter for a known horizontal radius. */
-export function ellipseAxes({ radii }: Pick<IAutoMovieModelEllipticArc, "radii">): IAutoMovieVector2 {
+export function ellipseAxes(
+  { radii }: Pick<IAutoMovieModelEllipticArc, "radii">,
+): IAutoMovieVector2 {
   const x: number = radii.x;
   if (x <= 0) throw new RangeError("Expected a positive X radius");
   if ("y" in radii) {

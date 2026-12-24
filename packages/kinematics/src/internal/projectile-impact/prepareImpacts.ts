@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerRequest,
+  IAutoMovieResult,
   IAutoMovieMotionPropLaunch as Launch,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -30,11 +30,15 @@ export function prepareImpacts(
   type Release = Parameters<typeof prepareLaunch>[0];
   const humans: readonly IHumanAction[] = snapshot.timing.humans ?? [];
   type Prop = IPerformanceSnapshot["props"][number];
-  const props: Map<string, Prop> = new Map(snapshot.props.map((item) => [item.id, item]));
+  const props: Map<string, Prop> = new Map(
+    snapshot.props.map((item) => [item.id, item]),
+  );
   const retained: ReturnType<typeof retainedPropsOf> = retainedPropsOf(reader);
   const controlled: Set<string> = new Set();
   const incoming = new Set<string>();
-  for (const { launch } of retained?.releases?.values() ?? []) incoming.add(launch.prop);
+  for (const { launch } of retained?.releases?.values() ??
+    [])
+    incoming.add(launch.prop);
   for (const { parts } of humans) for (const part of parts)
     if (part.type === "drive") controlled.add(part.props.prop);
   // Strike and custody share the scheduled row, including its repeat occurrence.
@@ -45,20 +49,28 @@ export function prepareImpacts(
   const contacts: Reader.IContact[] = [];
   const errors: IAutoMovieCompilerFinding[] = [];
 
-  function bind(row: Reader.IAction, strike: Strike): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+  function bind(
+    row: Reader.IAction,
+    strike: Strike,
+  ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
     const { prop, aim, contact } = strike;
-    const time: number | undefined = row.instants.find((item) => item.name === strike.time)?.filmSecond;
+    const time: number | undefined = row.instants.find(
+      (item) => item.name === strike.time,
+    )?.filmSecond;
     if (time === undefined || time < row.interval.start)
       return motionFailure("motion.impact", "reference", strike.time, "a placed impact instant",
         "The strike has no played anchor.", ["time"]);
-    if (time > row.interval.end || time === reader.interval.end) return { success: true, value: null };
+    if (time > row.interval.end || time === reader.interval.end)
+      return { success: true, value: null };
     const staged: Prop | undefined = props.get(prop);
     if (!staged) return motionFailure("motion.impact", "reference", prop, "a staged prop",
       "The strike names no declared object.", ["prop"]);
     const moving = incoming.has(prop);
     const instant: Reader.IInstant = { filmSecond: time, side: "left" };
-    if (staged.fixed || (staged.held && !moving) || staged.worn || staged.mounted || staged.mate ||
-        controlled.has(prop) || releases.has(prop) || (moving && contact !== "sphere") ||
+    if (staged.fixed || (staged.held &&
+      !moving) || staged.worn || staged.mounted || staged.mate ||
+        controlled.has(prop) || releases.has(prop) || (moving &&
+          contact !== "sphere") ||
         reader.custody.some((item) => item.prop === prop && (!moving || item.interval.end >= time)) ||
         (!moving && retained?.placed?.(prop, instant)))
       return motionFailure("motion.impact", "conflict", prop, "a free sphere or independently stationary prop",
@@ -76,7 +88,10 @@ export function prepareImpacts(
         "The action has no matching strike contact.", ["time"]);
     if (landing.taken) return motionFailure("motion.impact", "conflict", prop,
       "a free strike", "The partner's blade takes this landing.", ["prop"]);
-    const part: Reader.IContact["part"] | null = strikingPart(strike, landing.point);
+    const part: Reader.IContact["part"] | null = strikingPart(
+      strike,
+      landing.point,
+    );
     if (!part) return motionFailure("motion.impact", "conflict", strike.effector.type,
       "the same striking surface and carrying hand", "The landing uses another effector.", ["effector"]);
     if (!targetsProp(landing.struck, prop, contact === "sphere"))
@@ -90,26 +105,49 @@ export function prepareImpacts(
       const sample = reader.read(instant);
       if (!sample.success) return sample;
       if (moving) {
-        const flights = sample.value.flights.filter((item) => item.prop === prop);
+        const flights = sample.value.flights.filter(
+          (item) => item.prop === prop,
+        );
         const state = flights[0]?.state;
         if (flights.length !== 1 || !state?.rotation)
           return motionFailure("motion.impact", "reference", prop, "one incoming sphere at impact",
             "The strike has no unique incoming flight.", ["time"]);
         frame = { position: state.position, rotation: state.rotation };
       }
-      const touch: ReturnType<typeof sphereTouch> = sphereTouch(sample.value, row, landing.point, frame, sphere);
+      const touch: ReturnType<typeof sphereTouch> = sphereTouch(
+        sample.value,
+        row,
+        landing.point,
+        frame,
+        sphere,
+      );
       if (!touch.success) return touch;
     }
     landings.set(row, null);
-    releases.set(prop, { row, time, prop, frame: structuredClone(frame), props: { aim } });
+    releases.set(prop, {
+      row,
+      time,
+      prop,
+      frame: structuredClone(frame),
+      props: { aim },
+    });
     contacts.push({
-      performer: row.performer, action: row.action, counterpart: prop, part, kind: "strike",
-      start: time, end: time, support: { kind: "prop", subject: prop, carries: false },
+      performer: row.performer,
+      action: row.action,
+      counterpart: prop,
+      part,
+      kind: "strike",
+      start: time,
+      end: time,
+      support: { kind: "prop", subject: prop, carries: false },
     });
     return { success: true, value: null };
   }
 
-  for (const { row, parts } of humans) for (const [index, part] of parts.entries()) {
+  for (const { row, parts } of humans) for (
+    const [index, part] of
+    parts.entries()
+  ) {
     // The errors of a later action may only follow from those of this one.
     if (errors.length && !index) break;
     if (part.type !== "custodyStrike") continue;
@@ -122,7 +160,18 @@ export function prepareImpacts(
   }
   if (errors.length) return { success: false, errors, value: null };
   visit?.(undefined);
-  const paths: ReturnType<typeof preparePaths> = preparePaths(snapshot, reader, request, releases);
+  const paths: ReturnType<typeof preparePaths> = preparePaths(
+    snapshot,
+    reader,
+    request,
+    releases,
+  );
   if (!paths.success) return paths;
-  return { success: true, value: { ...paths.value, contacts: contacts.sort((a, b) => a.start - b.start) } };
+  return {
+    success: true,
+    value: {
+      ...paths.value,
+      contacts: contacts.sort((a, b) => a.start - b.start),
+    },
+  };
 }

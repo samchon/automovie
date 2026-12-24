@@ -1,4 +1,7 @@
-import { AutoMovieGeometryResultOperations, AutoMovieGeometryTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieBone,
   IAutoMovieGeometryActorReader,
@@ -68,7 +71,10 @@ export function prepareActorSelector(
       spatial.poseRoot === null
         ? bone.worldPosition
         : placeTransformedPoint(
-            AutoMovieGeometryTransform.of(spatial.poseRoot.translation, spatial.poseRoot.rotation),
+            AutoMovieGeometryTransform.of(
+              spatial.poseRoot.translation,
+              spatial.poseRoot.rotation,
+            ),
             bone.worldPosition,
           );
     return {

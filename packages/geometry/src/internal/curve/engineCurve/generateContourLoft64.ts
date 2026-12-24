@@ -5,6 +5,19 @@ import {
   type IAutoMovieContourLoftSink64,
 } from "@automovie/interface";
 
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
+import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
+import type {
+  IAutoMoviePlanContourWalks64Plans,
+} from "../../../geometry/curve/IAutoMoviePlanContourWalks64Plans";
+import type {
+  IAutoMoviePrepareContourBoundaries64,
+} from "../../../geometry/curve/IAutoMoviePrepareContourBoundaries64";
+import type {
+  IAutoMoviePrepareContourDocument64Document,
+} from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Document";
+import type { IAutoMovieSampleContourRing64 } from "../../../geometry/curve/IAutoMovieSampleContourRing64";
+import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import { AutoMovieGeometryText } from "../../../text/AutoMovieGeometryText";
 import type { IPathTree } from "../../path-tree/IPathTree";
@@ -15,6 +28,7 @@ import type { GenerateContourLoft64Observation } from "./GenerateContourLoft64Ob
 import type { GenerateContourLoft64Slice } from "./GenerateContourLoft64Slice";
 import type { GenerateContourLoft64StripObservation } from "./GenerateContourLoft64StripObservation";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
+import type { IContourLoftWork64 } from "./IContourLoftWork64";
 import { measureContourFace64 } from "./measureContourFace64";
 import { planContourSlabs64 } from "./planContourSlabs64";
 import { planContourWalks64 } from "./planContourWalks64";
@@ -23,20 +37,6 @@ import { prepareContourDocument64 } from "./prepareContourDocument64";
 import { sampleContourRing64 } from "./sampleContourRing64";
 import { splitContourLeaf64 } from "./splitContourLeaf64";
 import { tessellateContourStrip64 } from "./tessellateContourStrip64";
-import type {
-  IAutoMoviePlanContourWalks64Plans,
-} from "../../../geometry/curve/IAutoMoviePlanContourWalks64Plans";
-import type {
-  IAutoMoviePrepareContourBoundaries64,
-} from "../../../geometry/curve/IAutoMoviePrepareContourBoundaries64";
-import type {
-  IAutoMoviePrepareContourDocument64Document,
-} from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Document";
-import type { IAutoMovieMeasureContourFace64 } from "../../../geometry/curve/IAutoMovieMeasureContourFace64";
-import type { IAutoMovieSplitContourLeaf64 } from "../../../geometry/curve/IAutoMovieSplitContourLeaf64";
-import type { IContourLoftWork64 } from "./IContourLoftWork64";
-import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
-import type { IAutoMovieSampleContourRing64 } from "../../../geometry/curve/IAutoMovieSampleContourRing64";
 
 /**
  * Generate indexed loft strips from cubic sections and declared topology.
@@ -330,7 +330,9 @@ export function generateContourLoft64(
       let omitted: number = 0;
       let observation: GenerateContourLoft64StripObservation | undefined;
       const pendingFaces: IPathTree<string, true> = { next: new Map() };
-      const pendingEdges: IPathTree<string, IContourEdgeUse> = { next: new Map() };
+      const pendingEdges: IPathTree<string, IContourEdgeUse> = {
+        next: new Map(),
+      };
       function stage(
         p: AutoMovieVector3Tuple,
         q: AutoMovieVector3Tuple,
@@ -399,12 +401,8 @@ export function generateContourLoft64(
                 : e.lowerLinkComponents === 0),
           );
           const rings: IContourLoftWork64.IRing[] = upward
-            ? group.a.map(
-                (i: number): IContourLoftWork64.IRing => a[i],
-              )
-            : group.b.map(
-                (i: number): IContourLoftWork64.IRing => b[i],
-              );
+            ? group.a.map((i: number): IContourLoftWork64.IRing => a[i])
+            : group.b.map((i: number): IContourLoftWork64.IRing => b[i]);
           if (extrema.length === 1 && rings.length === 1) {
             const p: AutoMovieVector3Tuple = extrema[0].point!;
             keys.set(p, `critical.${document.events!.indexOf(extrema[0])}`);

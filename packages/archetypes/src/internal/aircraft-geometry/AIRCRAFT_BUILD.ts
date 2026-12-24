@@ -45,7 +45,13 @@ export const AIRCRAFT_BUILD: AutoMovieArchetypeAircraft.IBuild = {
   fittings: {
     leaf: { play: 0.005, rail: 0.06 },
     glass: { windshield: 0.006, window: 0.004 },
-    handle: { proud: 0.03, height: 0.025, length: 0.12, below: 0.04, ahead: 0.14 },
+    handle: {
+      proud: 0.03,
+      height: 0.025,
+      length: 0.12,
+      below: 0.04,
+      ahead: 0.14,
+    },
     seat: { cushion: 0.12, back: 0.08, base: { width: 0.294, depth: 0.315 } },
     yoke: {
       column: 0.024,

@@ -4,20 +4,6 @@ import { trackPiece } from "./trackPiece";
 import { trackRanges } from "./trackRanges";
 import { trackTurns } from "./trackTurns";
 
-/** Cells into which the whole way is divided at least. */
-const CELLS = 100;
-
-/** Shortest distance of two knots of the grid. */
-const NEAREST_KNOTS = 1e-7;
-
-/**
- * Greatest difference of the slopes along a length in one cell, a share of the greatest.
- *
- * A cell has one acceleration of the parameter, so that along the length differs in it by
- * about this share.
- */
-const SLOPE_SPREAD = 0.03;
-
 /**
  * Places between which the parameter has one acceleration.
  *
@@ -28,7 +14,11 @@ const SLOPE_SPREAD = 0.03;
  *
  * @reference TOPP-RA 8a2a9252, python/toppra/interpolator.py, `propose_gridpoints`: at least 100 places, and more where the way asks for them. Departure: even cells between the knots and turning places of the curves, halved by the change of a slope.
  */
-export function timingGrid(tracks: readonly ITimingTrack[], from: number, to: number): readonly number[] {
+export function timingGrid(
+  tracks: readonly ITimingTrack[],
+  from: number,
+  to: number,
+): readonly number[] {
   const knots: number[] = [
     from,
     ...tracks.flatMap(trackTurns).filter((knot: number): boolean => knot > from + NEAREST_KNOTS && knot < to - NEAREST_KNOTS),
@@ -36,8 +26,12 @@ export function timingGrid(tracks: readonly ITimingTrack[], from: number, to: nu
     .sort((a: number, b: number): number => a - b)
     .filter((knot: number, at: number, all: readonly number[]): boolean => at === 0 || knot - all[at - 1] > NEAREST_KNOTS);
   knots.push(to);
-  const lengths: readonly ITimingTrack[] = tracks.filter(({ along }: ITimingTrack): boolean => along);
-  const uneven = (begin: number, end: number): boolean => lengths.some((track: ITimingTrack): boolean => {
+  const lengths: readonly ITimingTrack[] = tracks.filter(
+    ({ along }: ITimingTrack): boolean => along,
+  );
+  const uneven = (begin: number, end: number): boolean => lengths.some((
+    track: ITimingTrack,
+  ): boolean => {
     const piece: number = trackPiece(track.knots, (begin + end) / 2);
     const slopes: IPlainRange = trackRanges(track, piece, begin - track.knots[piece], end - track.knots[piece]).first;
     return slopes.greatest - slopes.least > SLOPE_SPREAD * slopes.greatest;
@@ -47,7 +41,9 @@ export function timingGrid(tracks: readonly ITimingTrack[], from: number, to: nu
     const width: number = knots[at + 1] - knots[at];
     const count: number = Math.ceil(width * CELLS);
     for (let cell: number = 1; cell <= count; ++cell) {
-      const open: number[] = [cell === count ? knots[at + 1] : knots[at] + (width * cell) / count];
+      const open: number[] = [
+        cell === count ? knots[at + 1] : knots[at] + (width * cell) / count,
+      ];
       while (open.length > 0) {
         const begin: number = places[places.length - 1];
         const end: number = open[open.length - 1];
@@ -61,3 +57,17 @@ export function timingGrid(tracks: readonly ITimingTrack[], from: number, to: nu
   }
   return places;
 }
+
+/** Cells into which the whole way is divided at least. */
+const CELLS = 100;
+
+/** Shortest distance of two knots of the grid. */
+const NEAREST_KNOTS = 1e-7;
+
+/**
+ * Greatest difference of the slopes along a length in one cell, a share of the greatest.
+ *
+ * A cell has one acceleration of the parameter, so that along the length differs in it by
+ * about this share.
+ */
+const SLOPE_SPREAD = 0.03;

@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
-import { describeStagedBodies } from "./describeStagedBodies";
 import type { IMotionTakeSubjects } from "./IMotionTakeSubjects";
+import { describeStagedBodies } from "./describeStagedBodies";
 
 /**
  * State where everything in a take stands at its saved second.

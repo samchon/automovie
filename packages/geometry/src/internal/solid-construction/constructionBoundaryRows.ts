@@ -1,9 +1,12 @@
-import { AutoMovieGeometryLoftSectionSource } from "../../geometry/loft/AutoMovieGeometryLoftSectionSource";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryLoftSection } from "../../geometry/loft/AutoMovieGeometryLoftSection";
+import { AutoMovieGeometryLoftSectionSource } from "../../geometry/loft/AutoMovieGeometryLoftSectionSource";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -28,7 +31,11 @@ export function constructionBoundaryRows(
           value: row?.length,
         });
     }
-    const source = AutoMovieGeometryLoftSectionSource.validate(chain, index, index);
+    const source = AutoMovieGeometryLoftSectionSource.validate(
+      chain,
+      index,
+      index,
+    );
     if (!source.success) return source;
   }
   if (!AutoMovieGeometryLoftSection.regular(chain))

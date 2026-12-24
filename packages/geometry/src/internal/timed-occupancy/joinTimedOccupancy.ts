@@ -25,7 +25,10 @@ export function joinTimedOccupancy(
 ): IAutoMovieTimedOccupancy.IResult {
   admit(items);
   const sorted: IAutoMovieTimedOccupancy.IItem[] = [...items].sort(
-    (a: IAutoMovieTimedOccupancy.IItem, b: IAutoMovieTimedOccupancy.IItem): number =>
+    (
+      a: IAutoMovieTimedOccupancy.IItem,
+      b: IAutoMovieTimedOccupancy.IItem,
+    ): number =>
       a.start - b.start || compare(a.id, b.id),
   );
   const pairs: IAutoMovieTimedOccupancy.IPair[] = [];
@@ -47,10 +50,15 @@ export function joinTimedOccupancy(
     }
   }
   pairs.sort(
-    (x: IAutoMovieTimedOccupancy.IPair, y: IAutoMovieTimedOccupancy.IPair): number =>
+    (
+      x: IAutoMovieTimedOccupancy.IPair,
+      y: IAutoMovieTimedOccupancy.IPair,
+    ): number =>
       compare(x.a, y.a) || compare(x.b, y.b),
   );
-  const all: number = items.length < 2 ? 0 : (items.length * (items.length - 1)) / 2;
+  const all: number = items.length < 2
+    ? 0
+    : (items.length * (items.length - 1)) / 2;
   return { pairs, counts: { tested, skipped: all - tested } };
 }
 

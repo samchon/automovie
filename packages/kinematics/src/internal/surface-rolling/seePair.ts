@@ -1,5 +1,13 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedStaging,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
 import { anchorFrame } from "../motion-measuring/anchorFrame";
@@ -15,15 +23,26 @@ import type { IRollingPair } from "./IRollingPair";
  * A site that rolls about an axis turns about its own origin, through which that axis runs.
  * Any other round surface turns about the middle of its points, which is the centre of a ball.
  */
-export function seePair(staging: IAutoMovieResolvedStaging, a: IAutoMovieResolvedFrame, b: IAutoMovieResolvedFrame): IRollingPair | string | null {
+export function seePair(
+  staging: IAutoMovieResolvedStaging,
+  a: IAutoMovieResolvedFrame,
+  b: IAutoMovieResolvedFrame,
+): IRollingPair | string | null {
   const seen = seeRound({ staging }, a, b);
   if (seen === null) return null;
   if ("type" in seen) return `It needs a ${seen.missing}.`;
   const { surface, first, touch } = seen;
-  const [flat, round]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [anchorFrame(seen.flat), anchorFrame(seen.round)];
-  if (!flat || !round) return "It needs two frames that links or the world carry.";
-  const on = surface.rolls === null ? null : findSite(staging.bodies[round.body]!.rig, round.site).on;
-  if (on?.type === "loose") return "It needs a round surface on a link. This one lies on a loose part, which has no axis of its own.";
+  const [flat, round]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [
+    anchorFrame(seen.flat),
+    anchorFrame(seen.round),
+  ];
+  if (!flat || !round)
+    return "It needs two frames that links or the world carry.";
+  const on = surface.rolls === null
+    ? null
+    : findSite(staging.bodies[round.body]!.rig, round.site).on;
+  if (on?.type === "loose")
+    return "It needs a round surface on a link. This one lies on a loose part, which has no axis of its own.";
   const { add, scale, subtract } = AutoMovieGeometryVector3;
   const { transform } = round;
   const pivot: IAutoMovieVector3 = on === null
@@ -32,7 +51,12 @@ export function seePair(staging: IAutoMovieResolvedStaging, a: IAutoMovieResolve
         AutoMovieGeometryQuaternion.inverse(transform.rotation),
         subtract(on.frame.position, transform.position),
       );
-  const moved: ISurfacePoints = { ...surface, points: surface.points.map((point: IAutoMovieVector3): IAutoMovieVector3 => subtract(point, pivot)) };
+  const moved: ISurfacePoints = {
+    ...surface,
+    points: surface.points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+      subtract(point, pivot),
+    ),
+  };
   return {
     flat, pivot, surface: moved, first,
     // The upper surface never is a ground, so its axes are those of its frame.

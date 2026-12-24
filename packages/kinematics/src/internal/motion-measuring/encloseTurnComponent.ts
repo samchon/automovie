@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryOutwardIntervalOperations,
+} from "@automovie/geometry";
 
 import type { IEnclosed } from "./IEnclosed";
 import type { ITrackSpan } from "./ITrackSpan";
@@ -6,11 +9,6 @@ import { commonRange } from "./commonRange";
 import { cubicControlRange } from "./cubicControlRange";
 import { readTurnVector } from "./readTurnVector";
 import { speedRange } from "./speedRange";
-
-type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
-
-const lengthOf = (v: Float64Array): number => Math.sqrt(v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!);
-const stretch = (turn: number): number => (turn > 0 ? turn / AutoMovieGeometryMath.sin(turn) : 1);
 
 /**
  * Enclose one component of the rotation vector from the first frame to the second, in
@@ -39,15 +37,33 @@ export function encloseTurnComponent(
 
   const [first, last] = [begin[axis]!, vector[axis]!];
   const wide: Range = speedRange(first, last, reach);
-  if (high >= Math.PI || error === Infinity) return { least: wide[0], most: wide[1], first, last, vector };
+  if (high >= Math.PI || error === Infinity)
+    return { least: wide[0], most: wide[1], first, last, vector };
 
   // Half of the skew part of the rotation is the vector times sin(turn) / turn.
-  const [plus, minus] = [axes[3 * ((axis + 1) % 3) + ((axis + 2) % 3)]!, axes[3 * ((axis + 2) % 3) + ((axis + 1) % 3)]!];
-  const skew: Range = cubicControlRange(plus.map((value, index) => (value - minus[index]!) / 2), seconds, 0, error);
-  const tight: Range = AutoMovieGeometryOutwardIntervalOperations.multiplyOutwardIntervals(skew, [
-    stretch(Math.max(0, low)),
-    stretch(high),
-  ]);
+  const [plus, minus] = [
+    axes[3 * ((axis + 1) % 3) + ((axis + 2) % 3)]!,
+    axes[3 * ((axis + 2) % 3) + ((axis + 1) % 3)]!,
+  ];
+  const skew: Range = cubicControlRange(
+    plus.map((value, index) => (value - minus[index]!) / 2),
+    seconds,
+    0,
+    error,
+  );
+  const tight: Range = AutoMovieGeometryOutwardIntervalOperations.multiplyOutwardIntervals(
+    skew,
+    [stretch(Math.max(0, low)), stretch(high)],
+  );
   const [least, most] = commonRange(wide, tight);
   return { least, most, first, last, vector };
 }
+
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
+const lengthOf = (v: Float64Array): number => Math.sqrt(
+  v[0]! * v[0]! + v[1]! * v[1]! + v[2]! * v[2]!,
+);
+
+const stretch = (turn: number): number => (turn > 0
+  ? turn / AutoMovieGeometryMath.sin(turn)
+  : 1);

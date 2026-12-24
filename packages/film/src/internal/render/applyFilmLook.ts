@@ -4,11 +4,6 @@ import type {
   IAutoMovieFilmOptics,
 } from "@automovie/interface";
 
-type IColor = [number, number, number];
-
-/** The light that stands for none, whose stop is below every range. */
-const DARK: number = 1e-37;
-
 /**
  * The picture value a look gives a colour. The colour is the encoded picture of
  * a look indexed by the picture, and light with display white at 1 of a look
@@ -74,9 +69,18 @@ export function applyFilmLook(
   return out;
 }
 
+type IColor = [number, number, number];
+
+/** The light that stands for none, whose stop is below every range. */
+const DARK: number = 1e-37;
+
 /** Where a colour falls in a table, in entries from its first. */
 function placeInTable(table: IAutoMovieFilmLook.ITable, color: IColor): IColor {
-  const channels: readonly (keyof IAutoMovieFilmOptics.IChannels)[] = ["r", "g", "b"];
+  const channels: readonly (keyof IAutoMovieFilmOptics.IChannels)[] = [
+    "r",
+    "g",
+    "b",
+  ];
   return color.map((value: number, index: number): number => {
     const first: number = table.minimum?.[channels[index]!] ?? 0;
     const last: number = table.maximum?.[channels[index]!] ?? 1;

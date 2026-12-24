@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding as Finding,
+  IAutoMovieRigidTransform as Frame,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -28,16 +28,6 @@ import { prepareMountLeg } from "./prepareMountLeg";
 export { isMount } from "./isMount";
 export { mountSites } from "./mountSites";
 
-interface IMount extends IRide {
-  readonly footfalls: readonly Reader.IFootfall[];
-}
-
-interface ISpan {
-  readonly start: number;
-  readonly end: number;
-  readonly read: DriveStation;
-}
-
 export function prepareMount(
   snapshot: IPerformanceSnapshot,
   context: IGoalContext,
@@ -56,7 +46,8 @@ export function prepareMount(
   const entries = new Map<string, Map<number, Reader.IContact[]>>();
   for (const item of prior) {
     if (!riders.has(item.performer) || !(item.start < item.end)) continue;
-    const times = entries.get(item.performer) ?? new Map<number, Reader.IContact[]>();
+    const times = entries.get(item.performer) ??
+      new Map<number, Reader.IContact[]>();
     const list = times.get(item.end) ?? [];
     list.push(item);
     times.set(item.end, list);
@@ -66,13 +57,24 @@ export function prepareMount(
     const { row, parts } = action;
     context.visit?.(row);
     const { performer, interval: { start, end } } = row;
-    const fail = (kind: string, reason: string) => motionFailure("motion.mount", kind, row.action,
-      "one entered pelvis on an independently carried seat", reason, [performer, row.action, "seat"]);
+    const fail = (kind: string, reason: string) => motionFailure(
+      "motion.mount",
+      kind,
+      row.action,
+      "one entered pelvis on an independently carried seat",
+      reason,
+      [performer, row.action, "seat"],
+    );
     const list: ISpan[] = spans.get(performer) ?? [];
     const bases = parts.filter((part) => part.type === "support" || part.type === "travel" ||
       part.type === "ride" || part.type === "stand" || part.type === "footwork");
     const part = bases[0];
-    if (bases.length !== 1 || part?.type !== "support" || (list.length && list.at(-1)!.end > start))
+    if (
+      bases.length !== 1 ||
+      part?.type !== "support" ||
+      (list.length &&
+      list.at(-1)!.end > start)
+    )
       return fail("conflict", "Another base controls this rider during the transfer.");
     const plan = mountWindows(row, part);
     if (!plan.success) return plan;
@@ -86,9 +88,17 @@ export function prepareMount(
     const rig = context.rigs.get(performer);
     const owner = context.base(performer, { filmSecond: start, side: "left" });
     const local = rig && owner?.bones && rigSite(rig, owner.bones, "seat");
-    const station = !riders.has(seat.entity!) && rideStation(snapshot, context, seat);
+    const station = !riders.has(seat.entity!) &&
+      rideStation(snapshot, context, seat);
     const entry = station && station({ filmSecond: start, side: "right" });
-    if (!rig || !owner || !local || rig.sites.get("seat")?.bone !== "hips" || !station || !entry)
+    if (
+      !rig ||
+      !owner ||
+      !local ||
+      rig.sites.get("seat")?.bone !== "hips" ||
+      !station ||
+      !entry
+    )
       return fail("reference", "Missing seated body or independent carrying frame.");
     if (!rideMeets(Rigid.prepareCompose(owner.root)(local), entry.root))
       return fail("contact", "The entered seat point or normal misses the carrier.");
@@ -104,13 +114,29 @@ export function prepareMount(
       const { velocity, angularVelocity } = live;
       const linear = velocity && angularVelocity &&
         V.add(velocity, V.cross(angularVelocity, V.subtract(root.position, live.root.position)));
-      if (!(V.length(root.position) <= Number.MAX_VALUE && (!linear || V.length(linear) <= Number.MAX_VALUE)))
+      if (
+        !(V.length(root.position) <= Number.MAX_VALUE &&
+        (!linear ||
+        V.length(linear) <= Number.MAX_VALUE))
+      )
         return undefined;
       return { root, velocity: linear, angularVelocity };
     };
     contacts.push({ ...held, action: row.action, start, end });
     for (const leg of legs) {
-      const result = prepareMountLeg(snapshot, context, row, owner, rig, read, entered, leg, contacts, arms, footfalls);
+      const result = prepareMountLeg(
+        snapshot,
+        context,
+        row,
+        owner,
+        rig,
+        read,
+        entered,
+        leg,
+        contacts,
+        arms,
+        footfalls,
+      );
       if (!result.success) return result;
     }
     consumed.add(part);
@@ -133,6 +159,24 @@ export function prepareMount(
         "a live seat frame", "The seat disappeared or its motion exceeded the representable range.");
     });
   }
-  return { success: true, value: { roots, arms, contacts, consumed,
-    footfalls: footfalls.sort((a, b) => a.filmSecond - b.filmSecond) } };
+  return {
+    success: true,
+    value: {
+      roots,
+      arms,
+      contacts,
+      consumed,
+      footfalls: footfalls.sort((a, b) => a.filmSecond - b.filmSecond),
+    },
+  };
+}
+
+interface IMount extends IRide {
+  readonly footfalls: readonly Reader.IFootfall[];
+}
+
+interface ISpan {
+  readonly start: number;
+  readonly end: number;
+  readonly read: DriveStation;
 }

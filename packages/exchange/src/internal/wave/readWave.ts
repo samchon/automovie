@@ -132,7 +132,12 @@ export function readWave(path: string, bytes: Uint8Array): IWaveSource {
   const extensible: boolean = declaredTag === WAVE_FORMAT_EXTENSIBLE;
   const extension: IExtension = extensible
     ? readExtension(format)
-    : { tag: declaredTag, validBits: declaredBits, mask: null, subFormatGuid: null };
+    : {
+        tag: declaredTag,
+        validBits: declaredBits,
+        mask: null,
+        subFormatGuid: null,
+      };
   const { tag, mask, subFormatGuid }: IExtension = extension;
   // A legacy header may state 12 bits, which fill the upper part of two bytes.
   const containerBits: number = Math.ceil(declaredBits / 8) * 8;
@@ -145,8 +150,7 @@ export function readWave(path: string, bytes: Uint8Array): IWaveSource {
       "unsupported-wave-precision",
       `carries WAVE sample format 0x${hex4(tag)} in a ${containerBits}-bit container. ${SUPPORTED_AUDIO}`,
     );
-  if (channels === 0)
-    return refuse("wave-channels", "declares no channels.");
+  if (channels === 0) return refuse("wave-channels", "declares no channels.");
   if (extensible && declaredBits !== containerBits)
     tell(
       "bits-per-sample",

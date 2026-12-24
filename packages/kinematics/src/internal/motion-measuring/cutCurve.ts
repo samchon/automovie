@@ -5,7 +5,11 @@ import type { IAutoMovieStagedCurve } from "@automovie/interface";
  * The four coefficients of one component of a curve from a second on, in seconds since
  * it. They hold up to the next knot. Outside its times the curve is constant.
  */
-export function cutCurve(curve: IAutoMovieStagedCurve, component: number, second: number): Float64Array {
+export function cutCurve(
+  curve: IAutoMovieStagedCurve,
+  component: number,
+  second: number,
+): Float64Array {
   const { cubicValue, locateCurvePiece, restartCubicPiece } = AutoMovieGeometryCubicPieceOperations;
   const spot: AutoMovieGeometryCubicPieceOperations.ICurveSpot = locateCurvePiece(
     curve.times,
@@ -14,9 +18,12 @@ export function cutCurve(curve: IAutoMovieStagedCurve, component: number, second
     curve.repeats?.count ?? 1,
   );
   const offset: number = 4 * (curve.width * spot.piece + component);
-  const rise: number = curve.repeats === undefined ? 0 : spot.pass * curve.repeats.rise[component]!;
+  const rise: number = curve.repeats === undefined
+    ? 0
+    : spot.pass * curve.repeats.rise[component]!;
   const cubic: Float64Array = new Float64Array(4);
-  if (spot.outside) cubic[0] = cubicValue(curve.coefficients, offset, spot.seconds);
+  if (spot.outside)
+    cubic[0] = cubicValue(curve.coefficients, offset, spot.seconds);
   else restartCubicPiece(cubic, 0, curve.coefficients, offset, spot.seconds);
   cubic[0] = cubic[0]! + rise;
   return cubic;

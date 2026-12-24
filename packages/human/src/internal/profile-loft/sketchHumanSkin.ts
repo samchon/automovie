@@ -22,5 +22,12 @@ export function sketchHumanSkin(
 ): { readonly sketches: Readonly<Record<string, IHumanSkinSketch>>; readonly face: IHumanFace; readonly notes: readonly IAutoMovieConstructionDiagnostic[] } {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const face: IHumanFace = drawHumanFace(joints, measures, head, notes);
-  return { face, notes, sketches: { ...face.sketches, ...sketchHumanBody(joints, measures, face.sketches.head!, notes) } };
+  return {
+    face,
+    notes,
+    sketches: {
+      ...face.sketches,
+      ...sketchHumanBody(joints, measures, face.sketches.head!, notes),
+    },
+  };
 }

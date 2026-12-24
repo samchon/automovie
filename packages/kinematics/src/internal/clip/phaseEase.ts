@@ -1,4 +1,7 @@
-import type { AutoMovieEasing, IAutoMovieCubicBezierControlPoints } from "@automovie/interface";
+import type {
+  AutoMovieEasing,
+  IAutoMovieCubicBezierControlPoints,
+} from "@automovie/interface";
 
 // Godot 7c97c297 scene/animation/easing_equations.h:141-162 and
 // scene/resources/animation.cpp:3773-3805. Invert the time coordinate,
@@ -11,10 +14,14 @@ export function phaseEase(
   if (t <= 0) return 0;
   if (t >= 1) return 1;
   switch (curve) {
-    case "step": return 0;
-    case "easeIn": return t * t;
-    case "easeOut": return t * (2 - t);
-    case "easeInOut": return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
+    case "step":
+      return 0;
+    case "easeIn":
+      return t * t;
+    case "easeOut":
+      return t * (2 - t);
+    case "easeInOut":
+      return t < 0.5 ? 2 * t * t : 1 - 2 * (1 - t) * (1 - t);
     case "cubicBezier": {
       if (!controls) return t;
       const { x1, y1, x2, y2 } = controls;
@@ -33,6 +40,7 @@ export function phaseEase(
       }
     }
     case undefined:
-    case "linear": return t;
+    case "linear":
+      return t;
   }
 }

@@ -22,8 +22,17 @@ export function refuseWay(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "compiler", producer, severity: "error", segments, path: "", sources: [], iterations: [], ...finding,
-    }],
+    errors: [
+      {
+        domain: "compiler",
+        producer,
+        severity: "error",
+        segments,
+        path: "",
+        sources: [],
+        iterations: [],
+        ...finding,
+      },
+    ],
   };
 }

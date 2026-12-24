@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { DEER_ANTLERS } from "../../../internal/quadruped-anatomy/DEER_ANTLERS";
 import { DEER_ANTLER_FORM } from "../../../internal/quadruped-anatomy/DEER_ANTLER_FORM";
 import { DEER_CONSTRUCTION } from "../../../internal/quadruped-anatomy/DEER_CONSTRUCTION";

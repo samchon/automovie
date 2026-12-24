@@ -9,8 +9,6 @@ import { CLUB_BUILD_UNITS } from "./CLUB_BUILD_UNITS";
 import { CLUB_REFERENCE } from "./CLUB_REFERENCE";
 import { declarePracticeBaton } from "./declarePracticeBaton";
 
-type Dimension = AutoMovieArchetypeClub.Dimension;
-
 /** Declare a practice baton. */
 export function createPracticeBatonArchetype(
   params: AutoMovieArchetypePracticeBaton.IParams,
@@ -62,3 +60,5 @@ export function createPracticeBatonArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeClub.Dimension;

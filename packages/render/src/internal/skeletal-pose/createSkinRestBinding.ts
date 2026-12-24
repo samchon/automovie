@@ -14,7 +14,10 @@ import type { createSkinRestUniforms } from "./createSkinRestUniforms";
 export function createSkinRestBinding(
   uniforms: ReturnType<typeof createSkinRestUniforms>,
 ): DrawBinding {
-  return (_renderer: THREE.WebGLRenderer, geometry: THREE.BufferGeometry): void => {
+  return (
+    _renderer: THREE.WebGLRenderer,
+    geometry: THREE.BufferGeometry,
+  ): void => {
     const rest: ISkinRest | undefined = readSkinRest(geometry);
     uniforms.automovieSkinRestPairs.value =
       rest?.texture ?? SPARSE_MORPH_SENTINEL_TEXTURES.posEntries;

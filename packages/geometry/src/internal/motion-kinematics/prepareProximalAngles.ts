@@ -1,5 +1,3 @@
-import type { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -8,6 +6,8 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type { IProximal } from "./IProximal";
 import type { IProximalAngles } from "./IProximalAngles";
 

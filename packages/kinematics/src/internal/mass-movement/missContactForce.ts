@@ -32,7 +32,11 @@ export function missContactForce(
   if (slides && pull !== Infinity) {
     const { against, friction } = slides;
     const along: number = V.dot(sum, against);
-    misses.push(V.length(V.addScaled(V.addScaled(sum, normal, -pressed), against, -along)), friction * pressed - along, along - friction * (pressed + (pull ?? 0)));
+    misses.push(
+      V.length(V.addScaled(V.addScaled(sum, normal, -pressed), against, -along)),
+      friction * pressed - along,
+      along - friction * (pressed + (pull ?? 0)),
+    );
   }
   return Math.max(...misses);
 }

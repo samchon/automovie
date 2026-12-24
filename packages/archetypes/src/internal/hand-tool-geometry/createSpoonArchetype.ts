@@ -1,9 +1,10 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSpoon } from "../../models/props/household/AutoMovieArchetypeSpoon";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { touching } from "../contact-surfaces/touching";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareCutleryBowl } from "./declareCutleryBowl";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";

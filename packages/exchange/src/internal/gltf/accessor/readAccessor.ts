@@ -56,7 +56,8 @@ export function readAccessor(
           view,
           from + column * columnBytes + row * component.bytes,
         );
-        values[to++] = maximum === null ? stored : Math.max(stored / maximum, -1);
+        values[to++] =
+          maximum === null ? stored : Math.max(stored / maximum, -1);
       }
   }
 

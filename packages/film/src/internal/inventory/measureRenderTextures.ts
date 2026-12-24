@@ -45,11 +45,16 @@ export function measureRenderTextures(
   for (const id of drawnModels) {
     const definition: IAutoMovieModel = byId.get(id)!;
     const catalog: Map<string, IAutoMovieMaterial> = new Map(
-      definition.materials.map((material): [string, IAutoMovieMaterial] => [material.id, material]),
+      definition.materials.map((material): [string, IAutoMovieMaterial] => [
+        material.id,
+        material,
+      ]),
     );
     for (const part of definition.parts) {
       if (part.material === null || materials.has(part.material)) continue;
-      const material: IAutoMovieMaterial | undefined = catalog.get(part.material);
+      const material: IAutoMovieMaterial | undefined = catalog.get(
+        part.material,
+      );
       if (material !== undefined) materials.set(material.id, material);
     }
   }

@@ -3,8 +3,8 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieGroundQueryPoint,
   IAutoMovieModel,
-  IAutoMovieVector2,
   IAutoMovieResult,
+  IAutoMovieVector2,
   IAutoMovieVector3,
   IAutoMovieWorldBlock,
   IAutoMovieWorldGroundSample,
@@ -77,7 +77,10 @@ export namespace AutoMovieGeometryWorld {
       throw new Error(
         `World block "${input.id}" needs a representable center above its base and below its top.`,
       );
-    if (Math.abs(bounds.min.y - input.base.y) > AutoMovieGeometrySupportTolerance)
+    if (
+      Math.abs(bounds.min.y - input.base.y) >
+      AutoMovieGeometrySupportTolerance
+    )
       throw new Error(
         `World block "${input.id}" cannot place its bottom within ${AutoMovieGeometrySupportTolerance} m of its base.`,
       );

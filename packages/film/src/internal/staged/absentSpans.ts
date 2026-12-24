@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 /**
  * The parts of an interval in which a body has no state.

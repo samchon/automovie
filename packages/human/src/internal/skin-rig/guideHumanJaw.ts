@@ -38,7 +38,11 @@ export function guideHumanJaw(
   const level: number = condyles.end - condyles.straight;
   const inward: number = Math.tan(condyles.inward / DEGREES);
   // The incisors and the opening's centre from the condyles' midpoint.
-  const centre: AutoMovieVector3Tuple = [-condyles.centre[0], -condyles.centre[1], 0];
+  const centre: AutoMovieVector3Tuple = [
+    -condyles.centre[0],
+    -condyles.centre[1],
+    0,
+  ];
   const incisor: AutoMovieVector3Tuple = [
     law.incisor[0] - law.pivot[0] + centre[0],
     law.incisor[1] - law.pivot[1] + centre[1],
@@ -58,17 +62,30 @@ export function guideHumanJaw(
       (level / slope) * (Math.cos(angle) - Math.cos(slope));
     // The axis through the condyles, from the left one to the right.
     const yaw: number = Math.asin((side * forward) / condyles.width);
-    const roll: number = Math.asin((side * down) / (condyles.width * Math.cos(yaw)));
+    const roll: number = Math.asin(
+      (side * down) / (condyles.width * Math.cos(yaw)),
+    );
     const rotation: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(
       humanSkeletonMathFromAxisAngle([1, 0, 0], roll * DEGREES),
       humanSkeletonMathFromAxisAngle([0, 1, 0], yaw * DEGREES),
     );
-    const goal: AutoMovieVector3Tuple = [forward, -down, side * (half - forward * inward)];
-    const [x, y, z]: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, [0, 0, side * half]);
+    const goal: AutoMovieVector3Tuple = [
+      forward,
+      -down,
+      side * (half - forward * inward),
+    ];
+    const [x, y, z]: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, [
+      0,
+      0,
+      side * half,
+    ]);
     return {
       rotation,
       place: (p: AutoMovieVector3Tuple): AutoMovieVector3Tuple => {
-        const [px, py, pz]: AutoMovieVector3Tuple = humanSkeletonMathRotate(rotation, p);
+        const [px, py, pz]: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+          rotation,
+          p,
+        );
         return [px + goal[0] - x, py + goal[1] - y, pz + goal[2] - z];
       },
     };
@@ -76,9 +93,12 @@ export function guideHumanJaw(
 
   return {
     ...law,
-    channels: law.channels.map((row: IHumanJawLaw["channels"][number]): typeof row => {
+    channels: law.channels.map((
+      row: IHumanJawLaw["channels"][number],
+    ): typeof row => {
       const { channel, axis, degrees, slide } = row;
-      if (slide[2] === 0 || degrees !== 0) return { channel, axis, degrees, slide };
+      if (slide[2] === 0 || degrees !== 0)
+        return { channel, axis, degrees, slide };
       // The incisors move away from the gliding condyle, further with its glide.
       const side: 1 | -1 = slide[2] < 0 ? 1 : -1;
       const aside: number = Math.abs(slide[2]);

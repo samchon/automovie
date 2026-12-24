@@ -1,14 +1,22 @@
-import type { IAutoMovieModelDraw, IAutoMovieModelLimit } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedEquipment } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedEquipment";
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
 
 const LENGTH: IAutoMovieModelLimit = {
-  unit: "m", minimum: 0, maximum: null, open: "minimum",
+  unit: "m",
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
   source: "A physical part has positive length",
 };
 const CLEARANCE: IAutoMovieModelLimit = {
-  unit: "m", minimum: 0, maximum: null,
+  unit: "m",
+  minimum: 0,
+  maximum: null,
   source: "An equipment clearance cannot be negative",
 };
 

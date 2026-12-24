@@ -48,7 +48,8 @@ export function prepareFabricTangent(
   const emitted: Float64Array = new Float64Array(9);
 
   // Every block is accumulated in one place, so each is emitted once.
-  const stride: number = 1 + elements.reduce((most, { vertices }) => Math.max(most, ...vertices), 0);
+  const stride: number = 1 +
+    elements.reduce((most, { vertices }) => Math.max(most, ...vertices), 0);
   const slots: Map<number, number> = new Map();
   const slotOf = (row: number, column: number): number => {
     const key: number = row * stride + column;
@@ -74,10 +75,19 @@ export function prepareFabricTangent(
         bases[filled++] = slotOf(vertices[i]!, vertices[j]!);
       }
   }
-  const bend = !fabric.bending ? undefined : flat ? boundFlatBending() : prepareBending();
+  const bend = !fabric.bending
+    ? undefined
+    : flat
+      ? boundFlatBending()
+      : prepareBending();
   const accum: Float64Array = new Float64Array(9 * slots.size);
-  const rows: Int32Array = Int32Array.from(slots.keys(), (key) => Math.floor(key / stride));
-  const columns: Int32Array = Int32Array.from(slots.keys(), (key) => key % stride);
+  const rows: Int32Array = Int32Array.from(slots.keys(), (key) =>
+    Math.floor(key / stride),
+  );
+  const columns: Int32Array = Int32Array.from(
+    slots.keys(),
+    (key) => key % stride,
+  );
 
   return (xyz, block): void => {
     accum.fill(0);
@@ -122,7 +132,12 @@ export function prepareFabricTangent(
       const nz: number = u0 * v1 - u1 * v0;
       const square: number = nx * nx + ny * ny + nz * nz;
       if (square < packed[index]! * packed[index]! && square > 0) {
-        packingPenalty(packed[index]!, Math.max(fabric.warp, fabric.weft), square, stress);
+        packingPenalty(
+          packed[index]!,
+          Math.max(fabric.warp, fabric.weft),
+          square,
+          stress,
+        );
         const push: number = -stress[0]!;
         const rise: number = stress[1]!;
         s -= push * vv;
@@ -188,7 +203,11 @@ export function prepareFabricTangent(
       }
     }
     bend?.(xyz);
-    for (let slot: number = 0, base: number = 0; slot < rows.length; ++slot, base += 9) {
+    for (
+      let slot: number = 0, base: number = 0;
+      slot < rows.length;
+      ++slot, base += 9
+    ) {
       for (let k: number = 0; k < 9; ++k) emitted[k] = accum[base + k]!;
       block(rows[slot]!, columns[slot]!, emitted);
     }
@@ -241,11 +260,17 @@ export function prepareFabricTangent(
       };
     });
     const modes: Float64Array = new Float64Array(
-      9 * supports.reduce((most, { size }) => Math.max(most, size), 0));
+      9 * supports.reduce((most, { size }) => Math.max(most, size), 0),
+    );
     return (xyz): void => {
       for (let i: number = 0; i < bends.length; ++i) {
-        const result: ArrayLike<number> | null = bends[i]!.gradient(xyz, scratch);
-        for (let k: number = 0; k < 12; ++k) slopes[12 * i + k] = result === null ? 0 : result[k]!;
+        const result: ArrayLike<number> | null = bends[i]!.gradient(
+          xyz,
+          scratch,
+        );
+        for (let k: number = 0; k < 12; ++k)
+          slopes[12 * i +
+          k] = result === null ? 0 : result[k]!;
       }
       for (let face: number = 0; face < supports.length; ++face) {
         const { size, stiffness, rows, bases } = supports[face]!;
@@ -255,7 +280,11 @@ export function prepareFabricTangent(
           for (let i: number = 0; i < 4; ++i)
             for (let m: number = 0; m < 3; ++m) {
               const at: number = 9 * places[i]! + 3 * m;
-              for (let k: number = 0; k < 3; ++k) modes[at + k]! += parts[m]! * slopes[12 * bend + 3 * i + k]!;
+              for (let k: number = 0; k < 3; ++k)
+                modes[at +
+                k]! += parts[m]! * slopes[12 * bend +
+                3 * i +
+                k]!;
             }
         }
         let at: number = 0;

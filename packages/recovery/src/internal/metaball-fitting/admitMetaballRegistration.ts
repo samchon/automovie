@@ -13,11 +13,14 @@ export function admitMetaballRegistration(
   registration: IAutoMovieRecoveryRegistration,
   ids: string[],
 ): IMetaballRegistration {
-  if (ids.length === 0) throw new RangeError("Expected at least one component.");
+  if (ids.length === 0)
+    throw new RangeError("Expected at least one component.");
   const diagnostics: string[] = [];
   function name(value: string, role: "source" | "frame" | "pose"): string {
     if (value.trim() !== "") return value;
-    diagnostics.push(`The ${role} has no name and is called "unnamed-${role}".`);
+    diagnostics.push(
+      `The ${role} has no name and is called "unnamed-${role}".`,
+    );
     return `unnamed-${role}`;
   }
   const names: string[] = nameRecoveryMembers(ids, "part");

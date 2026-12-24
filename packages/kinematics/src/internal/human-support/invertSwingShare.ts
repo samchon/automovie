@@ -1,7 +1,13 @@
-import { type AutoMovieGeometryMotionSampling as Sampling, AutoMovieGeometryUnitStepOperations as Unit } from "@automovie/geometry";
+import {
+  AutoMovieGeometryUnitStepOperations as Unit,
+  type AutoMovieGeometryMotionSampling as Sampling,
+} from "@automovie/geometry";
 
 /** The first normalized time at which a rest-to-rest swing has covered a share of its span. */
-export function invertSwingShare(ratio: number, rest?: Sampling.IMinimumJerk): number {
+export function invertSwingShare(
+  ratio: number,
+  rest?: Sampling.IMinimumJerk,
+): number {
   if (ratio > 0 && ratio < 1) {
     if (rest) {
       let lo: number = 0;

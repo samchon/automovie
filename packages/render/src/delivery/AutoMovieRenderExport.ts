@@ -147,7 +147,10 @@ export namespace AutoMovieRenderExport {
   }
 
   /** A body of a compiled staging and a dedicated model object that draws it. */
-  export interface IStaged extends Pick<IMotion, "source" | "model" | "target"> {
+  export interface IStaged extends Pick<
+    IMotion,
+    "source" | "model" | "target"
+  > {
     /** Unique clip identity in the pinned generation. */
     readonly id: string;
     /** Rig and joints of the body, from the same declaration as the model. */
@@ -159,7 +162,10 @@ export namespace AutoMovieRenderExport {
   }
 
   /** The clip of a staged body and what of its movement it does not carry. */
-  export interface IStagedClip extends IAutoMovieExportSource.IClip, Pick<IAutoMovieRenderBodyBinding, "bare" | "silent"> {
+  export interface IStagedClip
+    extends
+      IAutoMovieExportSource.IClip,
+      Pick<IAutoMovieRenderBodyBinding, "bare" | "silent"> {
     /** Loose parts, by id. They stay in the file as the model has them. */
     readonly loose: readonly string[];
   }

@@ -1,4 +1,8 @@
-import type { IAutoMovieResult, IAutoMovieRouteError, IAutoMovieRoutePlan } from "@automovie/interface";
+import type {
+  IAutoMovieResult,
+  IAutoMovieRouteError,
+  IAutoMovieRoutePlan,
+} from "@automovie/interface";
 
 import { planRoute } from "../internal/route-plan/planRoute";
 

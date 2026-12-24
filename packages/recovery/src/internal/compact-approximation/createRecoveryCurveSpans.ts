@@ -22,12 +22,18 @@ import type { IRecoveryCurveSpans } from "./IRecoveryCurveSpans";
  * @param degree The declared polynomial degree of every interval.
  */
 export function createRecoveryCurveSpans(
-  observe: (t: number, order?: 1 | 2 | 3 | 4 | 5, side?: "left" | "right") => Readonly<AutoMovieVector2Tuple>,
+  observe: (
+    t: number,
+    order?: 1 | 2 | 3 | 4 | 5,
+    side?: "left" | "right",
+  ) => Readonly<AutoMovieVector2Tuple>,
   support: readonly number[],
   degree: number | undefined,
 ): IRecoveryCurveSpans {
   const ends: number[] = [...support];
-  const known: (IRecoveryCurveSpan | undefined)[] = new Array<undefined>(support.length - 1).fill(undefined);
+  const known: (IRecoveryCurveSpan | undefined)[] = new Array<undefined>(support.length - 1).fill(
+    undefined,
+  );
   const n: number = degree === undefined ? 5 : Math.max(1, degree);
 
   /** The interval that contains `t`; at a support, the one that starts there. */
@@ -48,7 +54,10 @@ export function createRecoveryCurveSpans(
     const start: number = ends[at]!,
       end: number = ends[at + 1]!,
       width: number = end - start;
-    const nets: [number[], number[]] = [new Array<number>(n + 1).fill(0), new Array<number>(n + 1).fill(0)];
+    const nets: [number[], number[]] = [
+      new Array<number>(n + 1).fill(0),
+      new Array<number>(n + 1).fill(0),
+    ];
     // The first half of the coefficients follows from the derivatives at the
     // start, the other half from those at the end.
     for (const [t, side, count] of [
@@ -59,23 +68,37 @@ export function createRecoveryCurveSpans(
       let factor: number = 1;
       for (let order: number = 0; order < count; order++) {
         const value: Readonly<AutoMovieVector2Tuple> =
-          order === 0 ? observe(t) : observe(t, order as 1 | 2 | 3 | 4 | 5, side);
+          order === 0
+            ? observe(t)
+            : observe(t, order as 1 | 2 | 3 | 4 | 5, side);
         differences.push([value[0] * factor, value[1] * factor]);
         factor *= ((side === "right" ? 1 : -1) * width) / (n - order);
       }
       for (let k: number = 0; k < count; k++)
         for (let j: number = 0; j <= k; j++) {
-          const choose: number = AutoMovieGeometryBernsteinAlgebra64.choose(k, j);
+          const choose: number = AutoMovieGeometryBernsteinAlgebra64.choose(
+            k,
+            j,
+          );
           for (const axis of [0, 1] as const) {
             const place: number = side === "right" ? k : n - k;
-            nets[axis][place] = nets[axis][place]! + choose * differences[j]![axis];
+            nets[axis][place] =
+              nets[axis][place]! + choose * differences[j]![axis];
           }
         }
     }
-    const span: IRecoveryCurveSpan = { start, end, x: nets[0], y: nets[1], residual: 0 };
+    const span: IRecoveryCurveSpan = {
+      start,
+      end,
+      x: nets[0],
+      y: nets[1],
+      residual: 0,
+    };
     if (degree === undefined)
       for (const part of [1 / 2, 1 / 4, 3 / 4]) {
-        const p: Readonly<AutoMovieVector2Tuple> = observe(start + part * width);
+        const p: Readonly<AutoMovieVector2Tuple> = observe(
+          start + part * width,
+        );
         span.residual = Math.max(
           span.residual,
           Math.hypot(

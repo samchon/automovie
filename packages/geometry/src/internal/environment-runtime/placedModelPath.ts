@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieEnvironmentModelSource } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieEnvironmentModelSource,
+} from "@automovie/interface";
 
 import { ownerPath } from "../path-tree/ownerPath";
 
@@ -6,6 +9,12 @@ import { ownerPath } from "../path-tree/ownerPath";
 export function placedModelPath(
   entry: string, model: IAutoMovieCompilerQueryContext.IData<IAutoMovieEnvironmentModelSource>,
 ): string[] {
-  if (model.type !== "reference") return [entry, model.type, model.id, "inline"];
-  return [entry, model.target, model.id, ...(model.scope ? ["scoped", ...ownerPath(model.scope)] : ["lexical"])];
+  if (model.type !== "reference")
+    return [entry, model.type, model.id, "inline"];
+  return [
+    entry,
+    model.target,
+    model.id,
+    ...(model.scope ? ["scoped", ...ownerPath(model.scope)] : ["lexical"]),
+  ];
 }

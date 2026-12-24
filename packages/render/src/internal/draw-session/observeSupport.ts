@@ -1,8 +1,8 @@
-import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderMotionTrailSource } from "../../draw/IAutoMovieRenderMotionTrailSource";
 import { PLACED_FRAME_TOLERANCE } from "../collision-inspection/PLACED_FRAME_TOLERANCE";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { readNativeRigidFrame } from "../collision-inspection/readNativeRigidFrame";
 import type { ITrailSupport } from "../diagnostic-overlays/ITrailSupport";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
@@ -23,13 +23,15 @@ export function observeSupport(
   const observed: THREE.Vector3 = new THREE.Vector3().setFromMatrixPosition(
     socket,
   );
-  const result = inspectPlacement((inspection) => inspection.contact({
-    kind: "support",
-    path: "motion-trail-support",
-    sample: { point: pointOf(observed), frame, anchor: binding.anchor },
-    maxGap: 0,
-    maxSlip: 0,
-  }));
+  const result = inspectPlacement((inspection) =>
+    inspection.contact({
+      kind: "support",
+      path: "motion-trail-support",
+      sample: { point: pointOf(observed), frame, anchor: binding.anchor },
+      maxGap: 0,
+      maxSlip: 0,
+    }),
+  );
   if (result.value.type !== "measured" || result.value.kind !== "support")
     return { success: false };
   return {

@@ -17,16 +17,6 @@ type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 /** Authored gear case of the reel, metres, and its middle above the grip. */
 const CASE = { width: 0.02, height: 0.05, depth: 0.03, rise: 0.05 } as const;
 
-/** Authored radii of the reel's rods and of the rotor's wire, metres. */
-const ROD: number = 0.004;
-const WIRE: number = 0.002;
-
-/** Rings the line runs through, the last at the tip. */
-const GUIDES: number = 6;
-
-/** Share of a guide ring's inner diameter that its wire is thick. */
-const GUIDE_WIRE: number = 0.1;
-
 /**
  * A spinning rod standing on its butt along `+Y`, with its reel toward `-Z`
  * just above the grip. The blank narrows from the grip to the tip. The reel's
@@ -61,8 +51,14 @@ export function createSpinningRodArchetype(
   // The guides stand under the rod, the last one level with its tip.
   const under: Bind = sum(blank, scaled(0.5 + GUIDE_WIRE, guide));
   const end: Bind = difference(length, scaled(0.5 * GUIDE_WIRE, guide));
-  const spacing: Bind = scaled(1 / GUIDES, difference(length, quantity<Dimension>("reelTop")));
-  const size = authoredLimit<Dimension>("m", "Positive measured specimen dimension.");
+  const spacing: Bind = scaled(
+    1 / GUIDES,
+    difference(length, quantity<Dimension>("reelTop")),
+  );
+  const size = authoredLimit<Dimension>(
+    "m",
+    "Positive measured specimen dimension.",
+  );
   return {
     type: "model",
     id: id ?? "spinningRod",
@@ -338,3 +334,13 @@ export function createSpinningRodArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "plastic" },
   };
 }
+/** Authored radii of the reel's rods and of the rotor's wire, metres. */
+const ROD: number = 0.004;
+
+const WIRE: number = 0.002;
+
+/** Rings the line runs through, the last at the tip. */
+const GUIDES: number = 6;
+
+/** Share of a guide ring's inner diameter that its wire is thick. */
+const GUIDE_WIRE: number = 0.1;

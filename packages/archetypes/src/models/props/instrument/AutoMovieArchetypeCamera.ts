@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { CAMERA_BUILD } from "../../../internal/handheld-electronics/CAMERA_BUILD";
 import { createCameraArchetype } from "../../../internal/handheld-electronics/createCameraArchetype";
 
@@ -84,8 +88,7 @@ export namespace AutoMovieArchetypeCamera {
 
   /** A camera of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 

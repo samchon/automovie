@@ -1,15 +1,15 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieMotionEntityVerdicts as Entity,
   IAutoMovieMotionHumanVerdicts as Human,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerMotion as Motion,
   IAutoMovieProductionFrameRate as Rate,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -27,21 +27,35 @@ export function entityVerdicts(
   ground: (x: number, z: number) => number,
 ): ReturnType<Motion["audit"]["humanVerdicts"]> {
   const grid = auditTimes(reader, rate, reader.interval);
-  const missing = (reason: string) => motionFailure("motion.entityVerdicts", "uncertain", subject,
-    "posed colliders, links and declared effector sites over at least three observations", reason);
+  const missing = (reason: string) => motionFailure(
+    "motion.entityVerdicts",
+    "uncertain",
+    subject,
+    "posed colliders, links and declared effector sites over at least three observations",
+    reason,
+  );
   if (!grid) return missing("The frame schedule is unavailable.");
   const times = new Set(grid);
   for (const stance of stances) {
-    if (!(stance.start <= stance.end)) return missing("An effector window is invalid.");
+    if (!(stance.start <=
+      stance.end))
+      return missing("An effector window is invalid.");
     for (const t of [stance.start, stance.end])
       if (reader.interval.start <= t && t <= reader.interval.end) times.add(t);
   }
-  if (times.size < 3) return missing("Downward acceleration requires three positions.");
+  if (times.size < 3)
+    return missing("Downward acceleration requires three positions.");
   const path = prepareContinuity(reader, subject, false);
   const anchors = new Map<Entity.IStance, Vector>();
   const worst = new Map<string, Map<string, Human.IFinding>>();
   let valid = true;
-  function record(check: string, where: string, time: number, value: number, limit: number): void {
+  function record(
+    check: string,
+    where: string,
+    time: number,
+    value: number,
+    limit: number,
+  ): void {
     if (!Number.isFinite(value)) {
       valid = false;
       return;
@@ -50,7 +64,16 @@ export function entityVerdicts(
     const prior = byWhere?.get(where);
     if (value > limit && value > (prior?.value ?? 0)) {
       if (!byWhere) worst.set(check, byWhere = new Map());
-      byWhere.set(where, { check, subject, where, time, value, limit, act: "", instance: 0 });
+      byWhere.set(where, {
+        check,
+        subject,
+        where,
+        time,
+        value,
+        limit,
+        act: "",
+        instance: 0,
+      });
     }
   }
   let previous: { time: number; y: number } | undefined;
@@ -78,8 +101,17 @@ export function entityVerdicts(
       ++solidCount;
       const solid = readPhysicalShape(shape);
       if (!solid) return missing("The moving part has no physical shape.");
-      const low = Geometry.preparePhysicalShapeSupport(solid)(shape.frame, down);
-      record("floor", shape.partId ?? shape.id, time, ground(low.x, low.z) - low.y, Film.FILM_RIGID);
+      const low = Geometry.preparePhysicalShapeSupport(solid)(
+        shape.frame,
+        down,
+      );
+      record(
+        "floor",
+        shape.partId ?? shape.id,
+        time,
+        ground(low.x, low.z) - low.y,
+        Film.FILM_RIGID,
+      );
     }
     if (!solidCount) return missing("The entity has no retained solids.");
     const frames = row.frames;
@@ -90,17 +122,35 @@ export function entityVerdicts(
       let matchCount = 0;
       for (let i = 0; i < frames.length; ++i) {
         const f = frames[i]!;
-        if (f.type === "site" && f.performer === subject && f.path.length === 1 && f.path[0] === stance.effector) {
+        if (
+          f.type === "site" &&
+          f.performer === subject &&
+          f.path.length === 1 &&
+          f.path[0] === stance.effector
+        ) {
           match = f;
           if (++matchCount > 1) break;
         }
       }
-      if (matchCount !== 1 || !match) return missing("A planted effector lacks a unique retained site.");
+      if (matchCount !== 1 || !match)
+        return missing("A planted effector lacks a unique retained site.");
       const p = match.world.translation;
       let start = anchors.get(stance);
       if (!start) anchors.set(stance, start = p);
-      record("slip", stance.effector, time, V.horizontalDistance(start, p), Film.FILM_SLIP);
-      record("lift", stance.effector, time, p.y - ground(p.x, p.z), Film.FILM_SLIP);
+      record(
+        "slip",
+        stance.effector,
+        time,
+        V.horizontalDistance(start, p),
+        Film.FILM_SLIP,
+      );
+      record(
+        "lift",
+        stance.effector,
+        time,
+        p.y - ground(p.x, p.z),
+        Film.FILM_SLIP,
+      );
     }
     // Second difference of root height. The two secants are centred a
     // half-sum of the adjacent frame durations apart, including stance cuts.
@@ -115,7 +165,8 @@ export function entityVerdicts(
     previous = { time, y };
   }
   if (!valid) return missing("An entity measurement is unrepresentable.");
-  for (const row of path.findings.values()) record(row.check, row.where, row.time, row.value, row.limit);
+  for (const row of path.findings.values())
+    record(row.check, row.where, row.time, row.value, row.limit);
   const findings: Human.IFinding[] = [];
   for (const byWhere of worst.values())
     for (const finding of byWhere.values()) findings.push(finding);

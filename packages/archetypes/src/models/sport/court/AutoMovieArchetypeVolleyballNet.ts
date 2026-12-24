@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { VOLLEYBALL_NET_BUILD } from "../../../internal/field-and-court/VOLLEYBALL_NET_BUILD";
 import { createVolleyballNetArchetype } from "../../../internal/field-and-court/createVolleyballNetArchetype";
 import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
@@ -86,7 +90,8 @@ export namespace AutoMovieArchetypeVolleyballNet {
      * size, such as a children's one, whose sizes and `height` the author states
      * in place of a class.
      */
-    sizes?: "published" | "specimen"; } & Pick<
+    sizes?: "published" | "specimen";
+  } & Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "board" | "offset" | "post" | "mass" | "net"
   >;

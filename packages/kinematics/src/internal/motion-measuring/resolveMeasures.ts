@@ -15,7 +15,10 @@ import { walkPredicate } from "./walkPredicate";
  *
  * @param seconds The second of each moment, for bounds that change over time.
  */
-export function resolveMeasures(resolved: IAutoMovieResolvedStatement, seconds: Float64Array): IStatementMeasures {
+export function resolveMeasures(
+  resolved: IAutoMovieResolvedStatement,
+  seconds: Float64Array,
+): IStatementMeasures {
   const { statement } = resolved;
   const walk: StatementWalk = new StatementWalk(resolved);
   const readers: IMeasureReader[] = [];
@@ -28,7 +31,12 @@ export function resolveMeasures(resolved: IAutoMovieResolvedStatement, seconds: 
     }
     case "instant": {
       if (statement.at?.type !== "event") return { readers, ...none };
-      const predicate = walkPredicate(walk, seconds, statement.at.that, readers);
+      const predicate = walkPredicate(
+        walk,
+        seconds,
+        statement.at.that,
+        readers,
+      );
       return { readers, predicate, aim: null };
     }
     case "goal": {
@@ -36,7 +44,15 @@ export function resolveMeasures(resolved: IAutoMovieResolvedStatement, seconds: 
       walk.window();
       walkMeasure(walk, statement.aim.measure, readers);
       const bounds = walkBounds(walk, seconds, statement.aim.within);
-      return { readers, predicate: null, aim: { ...bounds, stated: statement.aim.within, tolerance: statement.aim.tolerance ?? null } };
+      return {
+        readers,
+        predicate: null,
+        aim: {
+          ...bounds,
+          stated: statement.aim.within,
+          tolerance: statement.aim.tolerance ?? null,
+        },
+      };
     }
     case "addition": {
       if (!statement.follows) return { readers, ...none };
@@ -57,7 +73,11 @@ export function resolveMeasures(resolved: IAutoMovieResolvedStatement, seconds: 
       statement.coordinates.forEach(() => {
         walk.coordinate();
       });
-      return { readers, predicate: walkPredicate(walk, seconds, statement.while, readers), aim: null };
+      return {
+        readers,
+        predicate: walkPredicate(walk, seconds, statement.while, readers),
+        aim: null,
+      };
     }
     case "base":
     case "cut":

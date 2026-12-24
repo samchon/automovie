@@ -6,8 +6,15 @@
  *
  * @param share 0 for the first set and 1 for the second one.
  */
-export function between<Name extends string>(first: Readonly<Record<Name, number>>, second: Readonly<Record<Name, number>>, share: number): Readonly<Record<Name, number>> {
+export function between<Name extends string>(
+  first: Readonly<Record<Name, number>>,
+  second: Readonly<Record<Name, number>>,
+  share: number,
+): Readonly<Record<Name, number>> {
   const mixed: Record<Name, number> = { ...first };
-  for (const name in first) mixed[name] = (1 - share) * first[name] + share * second[name];
+  for (const name in first)
+    mixed[name] =
+    (1 -
+    share) * first[name] + share * second[name];
   return mixed;
 }

@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
 import { CLINICAL_BUILDS } from "../../../internal/clinical-medical/CLINICAL_BUILDS";
 import { CLINICAL_UNITS } from "../../../internal/clinical-medical/CLINICAL_UNITS";
+import { createClinicalMedicalArchetype } from "../../../internal/clinical-medical/createClinicalMedicalArchetype";
 
 /** Declares the equipment of a clinical examination and first aid. */
 export namespace AutoMovieArchetypeClinicalMedical {

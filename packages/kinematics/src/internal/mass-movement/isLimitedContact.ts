@@ -13,5 +13,16 @@ export function isLimitedContact(
   { normal, most, share, force, pull, corners, slides, passes, slid, passed }:
     Pick<AutoMovieKinematicsMassSupport.IContact, "normal" | "most" | "share" | "force" | "pull" | "corners" | "slides" | "passes"> & Partial<IContactCurves>,
 ): boolean {
-  return share !== null || !!slides || !!passes || !!slid?.length || !!passed || (normal !== null && (most !== null || force !== null || (pull !== null && pull > 0 && pull < Infinity && corners.length > 1)));
+  return share !== null ||
+    !!slides ||
+    !!passes ||
+    !!slid?.length ||
+    !!passed ||
+    (normal !== null &&
+    (most !== null ||
+    force !== null ||
+    (pull !== null &&
+    pull > 0 &&
+    pull < Infinity &&
+    corners.length > 1)));
 }

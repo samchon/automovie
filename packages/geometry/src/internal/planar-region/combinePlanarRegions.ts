@@ -2,8 +2,8 @@ import type {
   AutoMoviePlanarRegionRule,
   IAutoMovieGeometryError,
   IAutoMoviePlanarRegion,
-  IAutoMovieVector2,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import {

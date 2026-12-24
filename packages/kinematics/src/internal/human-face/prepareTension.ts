@@ -11,8 +11,13 @@ export function prepareTension(
   tensions: readonly IFaceSource.ITension[],
 ): ((second: number) => number) | null {
   if (!tensions.length) return null;
-  return (second) => Math.min(1, tensions.reduce(
-    (sum, window) => sum + window.activation * carriageShare(window, window.blend, second), 0));
+  return (second) => Math.min(
+    1,
+    tensions.reduce(
+      (sum, window) => sum + window.activation * carriageShare(window, window.blend, second),
+      0,
+    ),
+  );
 }
 
 export namespace prepareTension {

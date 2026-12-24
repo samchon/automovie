@@ -10,8 +10,6 @@ import { PELL_REFERENCE } from "./PELL_REFERENCE";
 import { PELL_UNITS } from "./PELL_UNITS";
 import { declarePell } from "./declarePell";
 
-type Dimension = AutoMovieArchetypePell.Dimension;
-
 /** Declare a pell on its own stand or let into the ground. */
 export function createPellArchetype(
   params: AutoMovieArchetypePell.IParams,
@@ -79,3 +77,5 @@ export function createPellArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypePell.Dimension;

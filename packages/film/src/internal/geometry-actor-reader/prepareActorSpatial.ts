@@ -1,9 +1,9 @@
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type {
   IAutoMovieGeometryActorReader,
   IAutoMoviePose,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 
 import type { IPreparedActorSample } from "./IPreparedActorSample";
 import { actorPosition } from "./actorPosition";

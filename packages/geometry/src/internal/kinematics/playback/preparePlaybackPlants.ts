@@ -1,20 +1,9 @@
-import { normalizeQuaternionRow } from "../../quaternion-rows/normalizeQuaternionRow";
+import { acosBinary64, hypotBinary64 } from "../../binary64/binary64Operations";
 import { conjugateQuaternionRow } from "../../quaternion-rows/conjugateQuaternionRow";
+import { normalizeQuaternionRow } from "../../quaternion-rows/normalizeQuaternionRow";
 import { rotateVectorByQuaternionRow } from "../../quaternion-rows/rotateVectorByQuaternionRow";
 import { slerpQuaternionRows } from "../../quaternion-rows/slerpQuaternionRows";
-import { acosBinary64, hypotBinary64 } from "../../binary64/binary64Operations";
 import type { IPlaybackJointSpec } from "./IPlaybackJointSpec";
-
-/** One articulated tree with what holds it in each interval. */
-interface IGroup {
-  /** Joint that is held, `-1` for none and `-2` for evidence that conflicts. */
-  readonly slots: Int32Array;
-  /** Packed entry that carries the held joint, or `-1` for the world. */
-  readonly carriers: Int32Array;
-  /** The held joint in its carrier's frame at both ends of each interval, metres. */
-  readonly origins: Float64Array;
-  readonly members: readonly number[];
-}
 
 /**
  * Choose a translation origin for each articulated tree and interval.
@@ -37,8 +26,18 @@ export function preparePlaybackPlants(
   positionScale: number,
   clock: { fps: number; frames: number; duration?: number },
 ): {
-  place(frame: number, t: number, positions: Float64Array, rotations: Float64Array): void;
-  bound(frame: number, padding: Float64Array, turns: Float64Array, maximum: number): number;
+  place(
+    frame: number,
+    t: number,
+    positions: Float64Array,
+    rotations: Float64Array,
+  ): void;
+  bound(
+    frame: number,
+    padding: Float64Array,
+    turns: Float64Array,
+    maximum: number,
+  ): number;
 } {
   const trees: Map<number, number[]> = new Map();
   const roots: Int32Array = new Int32Array(specs.length);
@@ -49,7 +48,8 @@ export function preparePlaybackPlants(
   const point: Float64Array = new Float64Array(3);
   const ends: Float64Array = new Float64Array(6);
   const time = (frame: number): number => frame === clock.frames - 1 && clock.duration !== undefined
-    ? clock.duration : frame / clock.fps;
+    ? clock.duration
+    : frame / clock.fps;
   for (const { index, parent } of sorted) {
     const root: number = parent < 0 ? index : roots[parent]!;
     roots[index] = root;
@@ -68,7 +68,9 @@ export function preparePlaybackPlants(
         f + 1 < first + count && time(f + 1) <= end; ++f) {
         if (time(f) < start) continue;
         const i: number = f - first;
-        const free: boolean = slots[i] === -1 || (slots[i] === index && carriers[i] === carrier);
+        const free: boolean = slots[i] === -1 ||
+          (slots[i] === index &&
+          carriers[i] === carrier);
         slots[i] = free && holds(index, carrier, f) ? index : -2;
         carriers[i] = carrier;
         origins.set(ends, 6 * i);
@@ -77,7 +79,9 @@ export function preparePlaybackPlants(
   }
   const groups: readonly IGroup[] = [...anchors.values()];
   for (let i: number = 0; i + 1 < count; ++i) {
-    const circular: readonly IGroup[] = groups.filter((group) => circles(group, i));
+    const circular: readonly IGroup[] = groups.filter((group) =>
+      circles(group, i),
+    );
     for (const { slots } of circular) slots[i] = -2;
   }
   const settled: Set<IGroup> = new Set();
@@ -92,16 +96,20 @@ export function preparePlaybackPlants(
           point[axis] = origins[6 * i + axis]! + t * (origins[6 * i + 3 + axis]! - origins[6 * i + axis]!);
         if (carrier >= 0) {
           if (carrier < specs.length) {
-            for (let axis: number = 0; axis < 3; ++axis) carried[axis] = positions[3 * carrier + axis]!;
-            for (let part: number = 0; part < 4; ++part) carried[3 + part] = rotations[4 * carrier + part]!;
+            for (let axis: number = 0; axis < 3; ++axis)
+              carried[axis] = positions[3 * carrier + axis]!;
+            for (let part: number = 0; part < 4; ++part)
+              carried[3 + part] = rotations[4 * carrier + part]!;
           } else read(carrier, frame, t);
           face(anchor, carrier);
           rotateVectorByQuaternionRow(carried, 3, point, 0, point, 0);
-          for (let axis: number = 0; axis < 3; ++axis) point[axis] = point[axis]! + carried[axis]!;
+          for (let axis: number = 0; axis < 3; ++axis)
+            point[axis] = point[axis]! + carried[axis]!;
         }
         for (let axis: number = 0; axis < 3; ++axis) {
           const delta: number = point[axis]! - positions[anchor * 3 + axis]!;
-          for (const member of members) positions[member * 3 + axis] = positions[member * 3 + axis]! + delta;
+          for (const member of members)
+            positions[member * 3 + axis] = positions[member * 3 + axis]! + delta;
         }
       });
     },
@@ -144,7 +152,13 @@ export function preparePlaybackPlants(
         ends[3 + axis] = place;
       }
       return values[at] === values[at + width] &&
-        values[at + 1] === values[at + width + 1] && values[at + 2] === values[at + width + 2];
+        values[at +
+          1] === values[at +
+          width +
+          1] && values[at +
+          2] === values[at +
+          width +
+          2];
     }
     // Half a stored unit on every coordinate of both places at both ends.
     let slack: number = 2 * Math.sqrt(3) / positionScale;
@@ -152,7 +166,10 @@ export function preparePlaybackPlants(
       read(carrier, frame + end, 0);
       face(index, carrier);
       for (let axis: number = 0; axis < 3; ++axis)
-        point[axis] = values[at + end * width + axis]! / positionScale - carried[axis]!;
+        point[axis] =
+          values[at +
+          end * width +
+          axis]! / positionScale - carried[axis]!;
       conjugateQuaternionRow(carried, 3, inverse, 0);
       rotateVectorByQuaternionRow(inverse, 0, point, 0, ends, 3 * end);
       // Half a unit on each of four components turns a unit quaternion by at most
@@ -161,7 +178,8 @@ export function preparePlaybackPlants(
       slack += 2 * hypotBinary64(point[0]!, point[1]!, point[2]!) /
         hypotBinary64(values[row]!, values[row + 1]!, values[row + 2]!, values[row + 3]!);
     }
-    return hypotBinary64(ends[3]! - ends[0]!, ends[4]! - ends[1]!, ends[5]! - ends[2]!) <= slack;
+    return hypotBinary64(ends[3]! - ends[0]!, ends[4]! - ends[1]!, ends[5]! - ends[2]!) <=
+      slack;
   }
 
   /** Read a packed entry between two frames, on a line and along the shorter arc. */
@@ -169,11 +187,24 @@ export function preparePlaybackPlants(
     const from: number = frame * width + entry * entrySize;
     const to: number = t === 0 ? from : from + width;
     for (let axis: number = 0; axis < 3; ++axis)
-      carried[axis] = (values[from + axis]! + t * (values[to + axis]! - values[from + axis]!)) / positionScale;
-    for (let part: number = 0; part < 4; ++part) carried[3 + part] = values[from + 3 + part]!;
+      carried[axis] =
+        (values[from +
+        axis]! +
+        t * (values[to +
+        axis]! -
+        values[from +
+        axis]!)) / positionScale;
+    for (let part: number = 0; part < 4; ++part)
+      carried[3 +
+      part] = values[from +
+      3 +
+      part]!;
     normalizeQuaternionRow(carried, 3);
     if (t === 0) return;
-    for (let part: number = 0; part < 4; ++part) inverse[part] = values[to + 3 + part]!;
+    for (let part: number = 0; part < 4; ++part)
+      inverse[part] = values[to +
+      3 +
+      part]!;
     normalizeQuaternionRow(inverse, 0);
     slerpQuaternionRows(carried, 3, inverse, 0, t, carried, 3);
   }
@@ -183,7 +214,10 @@ export function preparePlaybackPlants(
     const from: number = frame * width + entry * entrySize + 3;
     const to: number = from + width;
     let dot: number = 0;
-    for (let part: number = 0; part < 4; ++part) dot += values[from + part]! * values[to + part]!;
+    for (let part: number = 0; part < 4; ++part)
+      dot += values[from +
+      part]! * values[to +
+      part]!;
     const lengths: number = hypotBinary64(values[from]!, values[from + 1]!, values[from + 2]!, values[from + 3]!) *
       hypotBinary64(values[to]!, values[to + 1]!, values[to + 2]!, values[to + 3]!);
     return 2 * acosBinary64(Math.min(1, Math.abs(dot) / lengths));
@@ -191,7 +225,8 @@ export function preparePlaybackPlants(
 
   /** Turn the carrier's reading into the space the held joint is stored in. */
   function face(joint: number, carrier: number): void {
-    if (Boolean(specs[joint]!.reflected) === Boolean(specs[carrier]?.reflected)) return;
+    if (Boolean(specs[joint]!.reflected) === Boolean(specs[carrier]?.reflected))
+      return;
     const [x, , z, qx, qy, qz] = carried;
     carried[0] = z!;
     carried[2] = x!;
@@ -203,7 +238,8 @@ export function preparePlaybackPlants(
   /** The tree that carries a held tree in an interval, if it is held itself. */
   function under({ slots, carriers }: IGroup, i: number): IGroup | undefined {
     const carrier: number = carriers[i]!;
-    if (slots[i]! < 0 || carrier < 0 || carrier >= specs.length) return undefined;
+    if (slots[i]! < 0 || carrier < 0 || carrier >= specs.length)
+      return undefined;
     return anchors.get(roots[carrier]!);
   }
 
@@ -227,4 +263,15 @@ export function preparePlaybackPlants(
       if (group.slots[i]! >= 0) visit(group);
     }
   }
+}
+
+/** One articulated tree with what holds it in each interval. */
+interface IGroup {
+  /** Joint that is held, `-1` for none and `-2` for evidence that conflicts. */
+  readonly slots: Int32Array;
+  /** Packed entry that carries the held joint, or `-1` for the world. */
+  readonly carriers: Int32Array;
+  /** The held joint in its carrier's frame at both ends of each interval, metres. */
+  readonly origins: Float64Array;
+  readonly members: readonly number[];
 }

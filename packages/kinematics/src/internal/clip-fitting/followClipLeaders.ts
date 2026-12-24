@@ -11,10 +11,17 @@ import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
  *
  * @param below Only leaders and followers of links with a smaller number are read. Absent, all.
  */
-export function followClipLeaders(rig: IAutoMovieResolvedRig, values: Float64Array, below: number = Infinity): void {
-  const led: readonly ILedCoordinate[] = listLedCoordinates(rig).filter(({ follower, leaders }) =>
+export function followClipLeaders(
+  rig: IAutoMovieResolvedRig,
+  values: Float64Array,
+  below: number = Infinity,
+): void {
+  const led: readonly ILedCoordinate[] = listLedCoordinates(rig).filter((
+    { follower, leaders },
+  ) =>
     leaders.every((leader) => rig.coordinates[leader]!.link < below) && rig.coordinates[follower]!.link <= below);
   for (let round: number = 0; round < led.length; ++round)
     for (const { coupling, follower } of led)
-      values[follower] = AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!.value;
+      values[follower] =
+        AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!.value;
 }

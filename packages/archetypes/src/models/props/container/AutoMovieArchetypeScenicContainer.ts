@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SCENIC_CONTAINER_BANDS } from "../../../internal/container-geometry/SCENIC_CONTAINER_BANDS";
 import { SCENIC_CONTAINER_UNITS } from "../../../internal/container-geometry/SCENIC_CONTAINER_UNITS";
 import { createScenicContainer } from "../../../internal/container-geometry/createScenicContainer";
@@ -12,7 +13,6 @@ import { AutoMovieArchetypeCargoPod } from "./AutoMovieArchetypeCargoPod";
 import { AutoMovieArchetypeMoldedCrate } from "./AutoMovieArchetypeMoldedCrate";
 import { AutoMovieArchetypePlankCoffer } from "./AutoMovieArchetypePlankCoffer";
 import { AutoMovieArchetypeScenicBasket } from "./AutoMovieArchetypeScenicBasket";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Replays the saved scenic container shapes and their supported placement

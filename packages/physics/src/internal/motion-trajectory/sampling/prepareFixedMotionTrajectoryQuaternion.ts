@@ -8,7 +8,6 @@ import type {
 } from "@automovie/interface";
 
 import { inverseRotationVectorJacobian } from "../../rotation/inverseRotationVectorJacobian";
-
 import { scaleMotionTrajectoryRotationVector } from "../rotation/scaleMotionTrajectoryRotationVector";
 import { turnMotionTrajectoryQuaternion } from "../rotation/turnMotionTrajectoryQuaternion";
 import type { IFixedTurn } from "./IFixedTurn";
@@ -22,7 +21,10 @@ export function prepareFixedMotionTrajectoryQuaternion(
   const { start, end, from, to, first, last }: IFixedTurn = step;
   const duration: number = end - start;
   const vector: IAutoMovieVector3 = rotationVectorLog(
-    AutoMovieGeometryQuaternion.multiply(AutoMovieGeometryQuaternion.inverse(from), to),
+    AutoMovieGeometryQuaternion.multiply(
+      AutoMovieGeometryQuaternion.inverse(from),
+      to,
+    ),
   );
   const slope: IAutoMovieVector3 | null = inverseRotationVectorJacobian(
     vector,

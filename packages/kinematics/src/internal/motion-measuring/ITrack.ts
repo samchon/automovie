@@ -10,7 +10,10 @@ export interface ITrack {
   readonly cuts: readonly number[];
 
   /** Read it at one second and side. */
-  readonly read: (second: number, side: AutoMovieCompilerSide) => ITrackEnd | IMeasureOpen;
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => ITrackEnd | IMeasureOpen;
 
   /**
    * Bound it between two neighbouring cuts. Where no bound of the motion exists, its speeds

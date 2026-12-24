@@ -1,9 +1,10 @@
-import { AutoMovieGeometryBoneIndex } from "../../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryBoneIndex } from "../../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
 
 /**
  * Whether one root-reachable bone lies strictly below another in the same

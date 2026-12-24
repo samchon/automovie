@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanReach } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanReach,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanBend } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { stretchedArm } from "../sport/stretchedArm";
@@ -19,9 +22,17 @@ const UNDER = Math.sin((25 * Math.PI) / 180);
 const STEEP = Math.cos((25 * Math.PI) / 180);
 
 /** Across the target toward the other side of the striking limb, or back toward its own. */
-const inward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? -ALONG : ALONG, y: -INTO, z: 0 });
+const inward = (side: AutoMovieHumanSide) => ({
+  x: side === "left" ? -ALONG : ALONG,
+  y: -INTO,
+  z: 0,
+});
 
-const outward = (side: AutoMovieHumanSide) => ({ x: side === "left" ? ALONG : -ALONG, y: -INTO, z: 0 });
+const outward = (side: AutoMovieHumanSide) => ({
+  x: side === "left" ? ALONG : -ALONG,
+  y: -INTO,
+  z: 0,
+});
 
 /** Up under the target, or down onto it. */
 const RISING = { x: 0, y: -UNDER, z: STEEP };
@@ -35,18 +46,37 @@ const WOUND: IFightBlow["seconds"] = [0.12, 0.25, 0.04, 0.35];
 const KICK: IFightBlow["seconds"] = [0.22, 0.11, 0.05, 0.65];
 
 /** An arm staged at a place before the blow. */
-const wound = (place: Parameters<typeof stretchedArm.point>[1], through: (side: AutoMovieHumanSide) => IFightDrive["through"], bend?: IAutoMovieMotionHumanReach.IElbow) =>
+const wound = (
+  place: Parameters<typeof stretchedArm.point>[1],
+  through: (side: AutoMovieHumanSide) => IFightDrive["through"],
+  bend?: IAutoMovieMotionHumanReach.IElbow,
+) =>
   (side: AutoMovieHumanSide): IFightDrive => ({
-    through: through(side)!, windup: { target: stretchedArm.point(side, place) }, ...(bend === undefined ? {} : { bend }),
+    through: through(side)!,
+    windup: { target: stretchedArm.point(side, place) },
+    ...(bend === undefined ? {} : { bend }),
   });
 
 /** An elbow staged where the upper arm points, then brought through. */
-const elbow = (out: number, up: number, through: (side: AutoMovieHumanSide) => IFightDrive["through"]) =>
-  (side: AutoMovieHumanSide): IFightDrive => ({ through: through(side)!, windup: { target: fightPlaces.elbow(side, out, up) } });
+const elbow = (
+  out: number,
+  up: number,
+  through: (side: AutoMovieHumanSide) => IFightDrive["through"],
+) =>
+  (side: AutoMovieHumanSide): IFightDrive => ({
+    through: through(side)!,
+    windup: { target: fightPlaces.elbow(side, out, up) },
+  });
 
 /** A foot staged beside the hip before the kick. */
-const foot = (place: fightPlaces.IByHip, through: (side: AutoMovieHumanSide) => IFightDrive["through"]) =>
-  (side: AutoMovieHumanSide): IFightDrive => ({ through: through(side)!, windup: { target: fightPlaces.byHip(side, place) } });
+const foot = (
+  place: fightPlaces.IByHip,
+  through: (side: AutoMovieHumanSide) => IFightDrive["through"],
+) =>
+  (side: AutoMovieHumanSide): IFightDrive => ({
+    through: through(side)!,
+    windup: { target: fightPlaces.byHip(side, place) },
+  });
 
 const strain = (): IFightDrive => {
   const bend = AutoMovieMotionHumanBend.solve();

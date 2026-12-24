@@ -12,9 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeSki.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
 /**
  * One body through seven sections from the turned-up tip to the tail, narrowest
  * and highest under the boot, with a toe and a heel piece on it. The tip is
@@ -33,7 +30,10 @@ export function declareSki(
   const contact = quantity<Dimension>("contact");
   // Where the snow is met before and behind the boot.
   const front = sum(scaled(-0.5, length), quantity<Dimension>("tipLength"));
-  const rear = difference(scaled(0.5, length), quantity<Dimension>("tailLength"));
+  const rear = difference(
+    scaled(0.5, length),
+    quantity<Dimension>("tailLength"),
+  );
   const section = (
     z: Bind<number>,
     width: Bind<number>,
@@ -179,3 +179,6 @@ export function declareSki(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSki.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;

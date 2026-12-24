@@ -37,7 +37,6 @@ export namespace PhysicalIcpPlannerSegments {
     sole: PhysicalPlanarPolygon.IFrame;
   }
 
-
   /** The initialized trajectory. */
   export interface ISegments {
     /** The pendulum's rate, per second. */

@@ -14,16 +14,6 @@ import { TABLETOP_SOCIAL_PROPS_REFERENCE } from "./TABLETOP_SOCIAL_PROPS_REFEREN
 import { TABLETOP_SOCIAL_PROPS_UNITS } from "./TABLETOP_SOCIAL_PROPS_UNITS";
 import { declareMatch } from "./declareMatch";
 
-type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
-const CARD: string = "#b83c2e";
-const BOARD: string = "#d9c7a0";
-const STRIP: string = "#4b3626";
-
 /**
  * A box of matches lying flat along `+Z`: an open-ended sleeve with a striking
  * strip on each side, a tray that slides out of its front, and a layer of
@@ -296,3 +286,13 @@ export function createMatchbox(
     physics: { mass, material: "paper" },
   };
 }
+type Affordance = AutoMovieArchetypeTabletopSocialProps.Affordance;
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+const CARD: string = "#b83c2e";
+const BOARD: string = "#d9c7a0";
+
+const STRIP: string = "#4b3626";

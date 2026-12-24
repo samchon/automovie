@@ -4,9 +4,6 @@ import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garmen
 import { FREESEWING_BODY } from "../garment-pattern/FREESEWING_BODY";
 import { TITAN_BLOCK } from "./TITAN_BLOCK";
 
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The construction points of one quarter of trousers: the centre line at `X =
  * 0`, the side outward from it and the fork along `Y = 0`.
@@ -187,6 +184,9 @@ export function trouserPoints(
     ...waistHandles(params, quarter, id, ".fit"),
   ];
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
  * The handles of the waist curve, `designs/penelope/src/shape.mjs`

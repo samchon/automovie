@@ -19,7 +19,9 @@ import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose
  * @param props The instants and whatever moves; a member left out adds nothing.
  * @returns The operations.
  */
-export function besides(props: besides.IProps): readonly IAutoMovieMotionHumanOperand<string>[] {
+export function besides(
+  props: besides.IProps,
+): readonly IAutoMovieMotionHumanOperand<string>[] {
   const { start = "start", end = "end", reached, leave, angles, lean, shift, face, priority, gaze } = props;
   const window = {
     start,

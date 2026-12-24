@@ -12,7 +12,6 @@ import type {
 
 import { prepareBallisticProjectileKinematics } from "../projectile-flight/prepareBallisticProjectileKinematics";
 import { prepareProjectileDragFlight } from "../projectile-flight/prepareProjectileDragFlight";
-
 import { PROJECTILE_FORWARD } from "./PROJECTILE_FORWARD";
 
 const identity = AutoMovieGeometryQuaternion.identity;

@@ -37,10 +37,20 @@ export function prepareHumanBrowHairs(
 ): IHumanBrowHairs | null {
   const { segments }: typeof HUMAN_BROW_HAIRS = HUMAN_BROW_HAIRS;
   const rows: number = segments + 1;
-  const { places, shades }: IHumanBrowLayout = layoutHumanBrowHairs(line, side, thickness, density);
+  const { places, shades }: IHumanBrowLayout = layoutHumanBrowHairs(
+    line,
+    side,
+    thickness,
+    density,
+  );
   const count: number = places.length / 3;
   const sign: number = side === "right" ? 1 : -1;
-  const support: IHumanBrowSupport = bindHumanBrowHairs(surface, places, sign, line.front);
+  const support: IHumanBrowSupport = bindHumanBrowHairs(
+    surface,
+    places,
+    sign,
+    line.front,
+  );
   if (support.missing === count) return null;
   const uvs: Float32Array = new Float32Array(2 * count);
   const indices: Uint32Array = new Uint32Array(6 * shades.length * segments);
@@ -52,12 +62,18 @@ export function prepareHumanBrowHairs(
     uvs[2 * vertex + 2] = 1;
     if (row === 0) continue;
     // Hairs run outward, so the two sides wind in opposite orders.
-    indices.set(sign > 0
-      ? [vertex - 2, vertex - 1, vertex, vertex - 1, vertex + 1, vertex]
-      : [vertex - 2, vertex, vertex - 1, vertex - 1, vertex, vertex + 1], entry);
+    indices.set(
+      sign > 0
+        ? [vertex - 2, vertex - 1, vertex, vertex - 1, vertex + 1, vertex]
+        : [vertex - 2, vertex, vertex - 1, vertex - 1, vertex, vertex + 1],
+      entry,
+    );
     entry += 6;
   }
-  const rest: IHumanBrowDraw = { positions: new Float32Array(3 * count), normals: new Float32Array(3 * count) };
+  const rest: IHumanBrowDraw = {
+    positions: new Float32Array(3 * count),
+    normals: new Float32Array(3 * count),
+  };
   placeHumanBrowHairs(support, surface.positions, rest);
   return {
     cards: coverHumanBrow(surface, rest.positions, support, rows, sign, line.front),

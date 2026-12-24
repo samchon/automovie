@@ -28,9 +28,6 @@ import * as THREE from "three";
 import type { IWarmArchiveWebGL2Report } from "./IWarmArchiveWebGL2Report";
 
 const MAX_DECODE_BYTES: number = 1024 * 1024 * 1024;
-const APPLY_SHAPE_STEPS: number = 10;
-const APPLY_POSE_FRAMES: number = 10;
-
 /**
  * Specimen-agnostic WebGL2 verifier for any already-prepared warm human skin
  * archive (#5149, #5152).
@@ -55,7 +52,11 @@ export async function checkWarmArchiveWebGL2(
 
   const decodeStart: number = performance.now();
   const preparedSkin: IAutoMovieHumanPreparedSkin =
-    AutoMovieHumanPreparedSkin.decode(bytes, expectedIdentity, MAX_DECODE_BYTES);
+    AutoMovieHumanPreparedSkin.decode(
+      bytes,
+      expectedIdentity,
+      MAX_DECODE_BYTES,
+    );
   const decodeMs: number = performance.now() - decodeStart;
 
   // Reading a mesh's numbers boxes them for good, so they come from a second
@@ -267,7 +268,12 @@ export async function checkWarmArchiveWebGL2(
         root: null,
         joints: [
           { bone: "leftLowerArm", flexion: 45 + 30 * t, abduction: 0, twist: 0 },
-          { bone: "rightLowerArm", flexion: 25 + 25 * t, abduction: 0, twist: 0 },
+          {
+            bone: "rightLowerArm",
+            flexion: 25 + 25 * t,
+            abduction: 0,
+            twist: 0,
+          },
         ],
       });
       const elapsed: number = performance.now() - frameStart;
@@ -280,7 +286,9 @@ export async function checkWarmArchiveWebGL2(
     // via applyPose + updateMatrixWorld + renderer.render, with separate CPU,
     // GPU submission, and out-of-loop readback boundaries.
     const posScratch: Float32Array = new Float32Array(baseBodyPositions.length);
-    const baseBodyNormals: Float32Array | undefined = copy.normals ? Float32Array.from(copy.normals) : undefined;
+    const baseBodyNormals: Float32Array | undefined = copy.normals
+      ? Float32Array.from(copy.normals)
+      : undefined;
     const spineBone:
       | IAutoMovieHumanPreparedSkin["skeleton"]["bones"][number]
       | undefined = preparedSkin.skeleton.bones.find(
@@ -452,10 +460,14 @@ export async function checkWarmArchiveWebGL2(
       preparedSkin.model,
     );
 
-    const device: WEBGL_debug_renderer_info | null = gl.getExtension("WEBGL_debug_renderer_info");
+    const device: WEBGL_debug_renderer_info | null = gl.getExtension(
+      "WEBGL_debug_renderer_info",
+    );
 
     return {
-      device: String(gl.getParameter(device?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER)),
+      device: String(
+        gl.getParameter(device?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER),
+      ),
       archiveBytes,
       decodeMs,
       prepareMs,
@@ -498,6 +510,9 @@ export async function checkWarmArchiveWebGL2(
     renderer.dispose();
   }
 }
+const APPLY_SHAPE_STEPS: number = 10;
+
+const APPLY_POSE_FRAMES: number = 10;
 
 function pickSparseTargetForUpdate(
   mesh: IAutoMovieMesh,

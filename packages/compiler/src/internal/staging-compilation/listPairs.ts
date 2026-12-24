@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPart,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsClearanceMeasuring } from "@automovie/kinematics";
 
 import type { IKeptGap } from "./IKeptGap";
@@ -6,17 +9,6 @@ import type { ITimed } from "./ITimed";
 import { decidingSeconds } from "./decidingSeconds";
 import { overlapInTime } from "./overlapInTime";
 import { stretchesOf } from "./stretchesOf";
-
-type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
-
-/** How often one pair may be asked for in one time, the first time included. */
-const MOST: number = 3;
-
-/** The pairs of a step that keep a gap, and whether a look has added to them. */
-interface IListed {
-  readonly gaps: readonly IKeptGap[];
-  readonly grown: boolean;
-}
 
 /**
  * Add the pairs that a look has found too near to those that are known.
@@ -44,44 +36,85 @@ export function listPairs(
   const { staging } = timed;
   const { clearance, tolerance } = staging.staging;
   const slack: number = (clearance?.tolerance ?? tolerance.distance) / 2;
-  const own: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = stretchesOf(timed, step);
+  const own: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = stretchesOf(
+    timed,
+    step,
+  );
   const gaps: IKeptGap[] = [...known];
   let grown: boolean = false;
   for (const { away, yields: side, clearance: found } of measured) {
-    if (!away || found.answer !== "below" || found.worst === null || found.least === null) continue;
+    if (
+      !away ||
+      found.answer !== "below" ||
+      found.worst === null ||
+      found.least === null
+    )
+      continue;
     const { a, b, statement, gap, least, worst } = found;
     const stretchOf = (body: number): IAutoMovieMotionInterval | null => {
       const { fixed, rig } = staging.bodies[body]!;
       if (fixed && rig.coordinates.length === 0) return null;
-      return own.find((one) => one.body === body && one.interval.start <= worst && worst <= one.interval.end)?.interval ?? null;
+      return own.find((one) => one.body === body && one.interval.start <= worst && worst <= one.interval.end)?.interval ??
+        null;
     };
-    const movers: readonly number[] = [...new Set([a.body, b.body])].filter((body) => body >= 0 && stretchOf(body) !== null);
+    const movers: readonly number[] = [...new Set([a.body, b.body])].filter(
+      (body) => body >= 0 && stretchOf(body) !== null,
+    );
     if (movers.length === 0) continue;
-    const stated: number | null = side === "a" ? a.body : side === "b" ? b.body : null;
+    const stated: number | null = side === "a"
+      ? a.body
+      : side === "b"
+        ? b.body
+        : null;
     const yields: number =
-      side === "both" && movers.length > 1 ? -1 : stated !== null && movers.includes(stated) ? stated : Math.max(...movers);
+      side === "both" && movers.length > 1
+        ? -1
+        : stated !== null && movers.includes(stated)
+          ? stated
+          : Math.max(...movers);
     const yielding: readonly number[] = yields === -1 ? movers : [yields];
-    const seconds: readonly number[] = decidingSeconds(timed, [a, b].filter(({ body }) => yielding.includes(body)).map(jointsTo));
-    const within: readonly IAutoMovieMotionInterval[] = yielding.map((body) => stretchOf(body)!);
+    const seconds: readonly number[] = decidingSeconds(
+      timed,
+      [a, b].filter(({ body }) => yielding.includes(body)).map(jointsTo),
+    );
+    const within: readonly IAutoMovieMotionInterval[] = yielding.map(
+      (body) => stretchOf(body)!,
+    );
     const interval: IAutoMovieMotionInterval = {
-      start: Math.max(...within.map(({ start }) => start), ...seconds.filter((second) => second < worst)),
-      end: Math.min(...within.map(({ end }) => end), ...seconds.filter((second) => second > worst)),
+      start: Math.max(
+        ...within.map(({ start }) => start),
+        ...seconds.filter((second) => second < worst),
+      ),
+      end: Math.min(
+        ...within.map(({ end }) => end),
+        ...seconds.filter((second) => second > worst),
+      ),
     };
-    if (seconds.includes(worst) || interval.start >= worst || interval.end <= worst) continue;
+    if (
+      seconds.includes(worst) ||
+      interval.start >= worst ||
+      interval.end <= worst
+    )
+      continue;
 
     const at: number = gaps.findIndex(
       (one) => isSameLink(one.a, a) && isSameLink(one.b, b) && one.statement === statement && one.yields === yields && overlapInTime(one.interval, interval),
     );
     const before: IKeptGap | undefined = gaps[at];
-    if (before === undefined) gaps.push({ a, b, statement, interval, gap, found: 1, yields });
-    else if (isLed && before.found < MOST) gaps[at] = { ...before, gap: before.gap + Math.max(gap - least, 0) + slack, found: before.found + 1 };
+    if (before === undefined)
+      gaps.push({ a, b, statement, interval, gap, found: 1, yields });
+    else if (isLed && before.found < MOST)
+      gaps[at] =
+        { ...before, gap: before.gap + Math.max(gap - least, 0) + slack, found: before.found + 1 };
     else continue;
     grown = true;
   }
   return { gaps, grown };
 
   /** The joints that move a link, or the root where none does. */
-  function jointsTo({ body, link }: IKeptGap["a"]): IAutoMovieResolvedPart.IUnknown {
+  function jointsTo(
+    { body, link }: IKeptGap["a"],
+  ): IAutoMovieResolvedPart.IUnknown {
     const { rig } = staging.bodies[body]!;
     const coordinates: Int32Array = Int32Array.from(
       [...rig.coordinates.keys()].filter((coordinate) => {
@@ -91,6 +124,17 @@ export function listPairs(
     );
     return { body, root: coordinates.length === 0, coordinates };
   }
+}
+
+type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
+
+/** How often one pair may be asked for in one time, the first time included. */
+const MOST: number = 3;
+
+/** The pairs of a step that keep a gap, and whether a look has added to them. */
+interface IListed {
+  readonly gaps: readonly IKeptGap[];
+  readonly grown: boolean;
 }
 
 function isSameLink(one: IKeptGap["a"], other: IKeptGap["a"]): boolean {

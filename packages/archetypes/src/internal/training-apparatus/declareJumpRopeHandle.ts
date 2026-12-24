@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
-import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
 import { touching } from "../contact-surfaces/touching";
+import type { JumpRopeHandleDimension } from "./JumpRopeHandleDimension";
 
 /** A round barrel along Z that takes the cord at its `+Z` tip. */
 export function declareJumpRopeHandle(
@@ -16,8 +16,11 @@ export function declareJumpRopeHandle(
   const gripDiameter = { dimension: "gripDiameter" } as const;
   const radius = { operator: "*", left: 0.5, right: gripDiameter } as const;
   return {
-    type: "model", location: params.location, id: params.id ?? "jumpRopeHandle",
-    name: "skipping rope handle", draw,
+    type: "model",
+    location: params.location,
+    id: params.id ?? "jumpRopeHandle",
+    name: "skipping rope handle",
+    draw,
     parts: [
       {
         id: "barrel",
@@ -25,8 +28,14 @@ export function declareJumpRopeHandle(
         shape: {
           type: "strut",
           radius,
-          from: { part: null, offset: { z: { operator: "*", left: -0.5, right: length } } },
-          to: { part: null, offset: { z: { operator: "*", left: 0.5, right: length } } },
+          from: {
+            part: null,
+            offset: { z: { operator: "*", left: -0.5, right: length } },
+          },
+          to: {
+            part: null,
+            offset: { z: { operator: "*", left: 0.5, right: length } },
+          },
         },
       },
     ],
@@ -55,6 +64,10 @@ export function declareJumpRopeHandle(
         },
       },
     ]),
-    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "plastic" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "plastic",
+    },
   };
 }

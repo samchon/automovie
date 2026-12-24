@@ -46,7 +46,9 @@ export function settleSeconds<T>(
   start: Float64Array,
   read: readonly number[],
   rest: number,
-  next: (seconds: Float64Array) => { readonly seconds: Float64Array; readonly answer: T },
+  next: (
+    seconds: Float64Array,
+  ) => { readonly seconds: Float64Array; readonly answer: T },
 ): SettledSeconds<T> {
   const taught: ISecondsTry<T>[] = [];
   let base: ISecondsTry<T> | null = null;
@@ -57,8 +59,15 @@ export function settleSeconds<T>(
   for (;;) {
     const at: Float64Array = seconds;
     const { seconds: after, answer } = next(at);
-    const miss: Float64Array = after.map((second: number, moment: number): number => second - at[moment]);
-    const size: number = Math.sqrt(read.reduce((sum: number, moment: number): number => sum + miss[moment] * miss[moment], 0));
+    const miss: Float64Array = after.map(
+      (second: number, moment: number): number => second - at[moment],
+    );
+    const size: number = Math.sqrt(
+      read.reduce(
+        (sum: number, moment: number): number => sum + miss[moment] * miss[moment],
+        0,
+      ),
+    );
     const tried: ISecondsTry<T> = { seconds: at, miss, size, answer };
     ++tries;
     if (base === null || size < base.size * (1 - GAIN * share)) {
@@ -80,11 +89,21 @@ export function settleSeconds<T>(
     if (isSettled) return { type: "settled", answer: best.answer };
     if (tries === TRIES) {
       const moment: number = read.reduce((worst: number, one: number): number =>
-        Math.abs(best.miss[one]) > Math.abs(best.miss[worst]) ? one : worst);
-      return { type: "open", answer: best.answer, moment, second: best.seconds[moment], miss: best.miss[moment] };
+        Math.abs(best.miss[one]) > Math.abs(best.miss[worst]) ? one : worst,
+      );
+      return {
+        type: "open",
+        answer: best.answer,
+        moment,
+        second: best.seconds[moment],
+        miss: best.miss[moment],
+      };
     }
-    const part: number = failures < 2 ? 1 : AutoMovieGeometryMath.pow(2, 1 - failures);
+    const part: number = failures < 2
+      ? 1
+      : AutoMovieGeometryMath.pow(2, 1 - failures);
     share = part;
-    seconds = best.seconds.map((second: number, moment: number): number => Math.max(0, second + part * step[moment]));
+    seconds =
+      best.seconds.map((second: number, moment: number): number => Math.max(0, second + part * step[moment]));
   }
 }

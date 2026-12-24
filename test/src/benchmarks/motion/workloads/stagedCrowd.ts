@@ -94,58 +94,97 @@ function performed(
   inputHash: string,
 ): IAutoMoviePerformanceReader {
   const bodies = scenario.prepareStagedCrowdBodies();
-  const cold = measure(() => scenario.buildStagedCrowdPerformance(
-    specification, input.drawing as "individual" | "formation", bodies,
-  ));
+  const cold = measure(() =>
+    scenario.buildStagedCrowdPerformance(
+      specification,
+      input.drawing as "individual" | "formation",
+      bodies,
+    ),
+  );
   const { performance: staged, people, groupPeople, groups, articulated } = cold.value;
   function read(filmSecond: number): IAutoMoviePerformanceReader.ISample {
     const result = staged.read({ filmSecond });
     if (!result.success) throw new Error(JSON.stringify(result.errors));
-    assert.deepEqual(result.value.performers.map(({ id }) => id), people.map(({ subject }) => subject));
+    assert.deepEqual(
+      result.value.performers.map(({ id }) => id),
+      people.map(({ subject }) => subject),
+    );
     return result.value;
   }
   const { AutoMovieGeometryBoneIndex, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } = geometry;
   const { NODDED } = scenario;
   const opening: IAutoMoviePerformanceReader.ISample = read(0);
   const nodded: IAutoMoviePerformanceReader.ISample = read(NODDED.filmSecond);
-  const shapes: number = opening.shapes.filter(({ entryId }) => entryId === groupPeople[0]!.subject).length;
-  assert.ok(specification.groupMaterial === "markers" ? shapes === 1 : shapes > 0);
+  const shapes: number = opening.shapes.filter(
+    ({ entryId }) => entryId === groupPeople[0]!.subject,
+  ).length;
+  assert.ok(
+    specification.groupMaterial === "markers" ? shapes === 1 : shapes > 0,
+  );
   for (const subject of articulated) {
     const head = (frame: IAutoMoviePerformanceReader.ISample) =>
-      frame.performers.find(({ id }) => id === subject)!.bones![AutoMovieGeometryBoneIndex.head]!.worldRotation;
-    const turned: number = AutoMovieGeometryQuaternion.angle(head(opening), head(nodded));
+      frame.performers.find(
+        ({ id }) => id === subject,
+      )!.bones![AutoMovieGeometryBoneIndex.head]!.worldRotation;
+    const turned: number = AutoMovieGeometryQuaternion.angle(
+      head(opening),
+      head(nodded),
+    );
     assert.ok(
       Math.abs(turned - NODDED.degrees * Math.PI / 180) <= 1e-8,
       `${subject} turned the head by ${turned} rad`,
     );
   }
   const windows = groups.flatMap(({ contacts }, group: number) =>
-    contacts.map(({ start, end }, contact: number) => ({ start, end, group, contact })));
-  const edges: number[] = [...new Set(windows.flatMap(({ start, end }) => [start, end]))];
+    contacts.map(({ start, end }, contact: number) => ({
+      start,
+      end,
+      group,
+      contact,
+    })),
+  );
+  const edges: number[] = [
+    ...new Set(windows.flatMap(({ start, end }) => [start, end])),
+  ];
   let widest: number = 0;
-  for (const time of new Set([...edges, ...windows.map(({ start, end }) => (start + end) / 2)])) {
+  for (
+    const time of
+    new Set([...edges, ...windows.map(({ start, end }) => (start + end) / 2)])
+  ) {
     const active = read(time).groupContacts;
     assert.deepEqual(
       active.map(({ group, contact }) => [group, contact]),
-      windows.filter(({ start, end }) => start <= time && time < end).map(({ group, contact }) => [group, contact]),
+      windows.filter(({ start, end }) => start <= time && time < end).map(
+        ({ group, contact }) => [group, contact],
+      ),
     );
     for (const { a, b, gap } of active) {
       const apart: number = AutoMovieGeometryVector3.distance(a.point, b.point);
-      assert.ok(apart <= FILM && gap <= FILM, `two members stand ${apart} m apart at ${time} s`);
+      assert.ok(
+        apart <= FILM && gap <= FILM,
+        `two members stand ${apart} m apart at ${time} s`,
+      );
       assert.ok(AutoMovieGeometryVector3.dot(a.normal, b.normal) < 0);
       widest = Math.max(widest, apart);
     }
   }
-  const sample = measureFrames(read, playbackTimes(specification.duration, FPS));
+  const sample = measureFrames(
+    read,
+    playbackTimes(specification.duration, FPS),
+  );
   const { actions, events, contacts, footfalls } = staged;
-  const featured: ReadonlySet<string> = new Set(specification.featured.map(({ subject }) => subject));
+  const featured: ReadonlySet<string> = new Set(
+    specification.featured.map(({ subject }) => subject),
+  );
   const verify = measure(() => digest([
     { actions, events, contacts, footfalls },
     verifySeekOrder(
       (time: number): string => digest(read(time)),
       specification.duration,
       [
-        ...actions.filter(({ performer }) => featured.has(performer)).flatMap(({ entry, interval }) => [entry, interval.end]),
+        ...actions.filter(({ performer }) => featured.has(performer)).flatMap((
+          { entry, interval },
+        ) => [entry, interval.end]),
         ...edges,
         ...specification.formations[0]!.motions.flatMap(({ start, end }) => [start, end]),
       ],
@@ -178,22 +217,38 @@ function background(
   inputHash: string,
 ): void {
   const built = measure(() => scenario.buildStagedFormations(specification));
-  const camera: THREE.PerspectiveCamera = new three.PerspectiveCamera(45, 16 / 9, 0.1, 150);
+  const camera: THREE.PerspectiveCamera = new three.PerspectiveCamera(
+    45,
+    16 / 9,
+    0.1,
+    150,
+  );
   camera.position.set(12, 49, 70);
   camera.lookAt(12, 0, 14);
   camera.updateMatrixWorld();
   try {
     const matrices = built.value.flatMap(({ object }) =>
-      object.children.filter(isInstancedMesh).map(({ instanceMatrix }) => instanceMatrix));
-    const textures = built.value.flatMap((formation) => formation.describeTextureSources());
-    assert.ok(textures.length > 0 && matrices.length > 0, "The background must draw animated instance tiers");
+      object.children.filter(isInstancedMesh).map(
+        ({ instanceMatrix }) => instanceMatrix,
+      ),
+    );
+    const textures = built.value.flatMap((formation) =>
+      formation.describeTextureSources(),
+    );
+    assert.ok(
+      textures.length > 0 && matrices.length > 0,
+      "The background must draw animated instance tiers",
+    );
     const update = (time: number): void => {
       for (const runtime of built.value) runtime.update(camera, 1080, time);
     };
     const { motions } = specification.formations[0]!;
     const verify = measure(() => verifySeekOrder((time: number): string => {
       update(time);
-      for (const [index, { stats: { culled, removed, visible } }] of built.value.entries())
+      for (
+        const [index, { stats: { culled, removed, visible } }] of
+        built.value.entries()
+      )
         assert.equal(
           culled + removed + visible.hero + visible.near + visible.far,
           specification.formations[index]!.design.count,
@@ -203,13 +258,19 @@ function background(
         matrices.map(({ array }) => digest(array)),
       ]);
     }, specification.duration, motions.map(({ start }) => start), seed));
-    const versions = (): number => matrices.reduce((sum: number, { version }): number => sum + version, 0);
+    const versions = (): number => matrices.reduce(
+      (sum: number, { version }): number => sum + version,
+      0,
+    );
     report({
       case: "background",
       outcome: "measured",
       inputHash,
       outputHash: verify.value,
-      members: specification.formations.reduce((sum: number, { design }): number => sum + design.count, 0),
+      members: specification.formations.reduce((
+        sum: number,
+        { design },
+      ): number => sum + design.count, 0),
       build: built.timing,
       verify: verify.timing,
       instanceBuffers: matrices.length,

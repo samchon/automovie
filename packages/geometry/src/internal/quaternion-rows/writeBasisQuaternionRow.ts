@@ -1,6 +1,5 @@
-
-import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
 import type { ISweepRotation } from "./ISweepRotation";
+import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
 
 /** Write and normalize the completed X/Y/Z/W components at the offset. */
 export function writeBasisQuaternionRow(

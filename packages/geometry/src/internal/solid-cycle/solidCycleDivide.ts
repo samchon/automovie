@@ -1,6 +1,5 @@
-
-import { solidCyclePiece } from "./solidCyclePiece";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import { solidCyclePiece } from "./solidCyclePiece";
 
 export function solidCycleDivide(
   cycle: IAutoMovieSolidCycle.ICycle,

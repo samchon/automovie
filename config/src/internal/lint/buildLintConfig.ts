@@ -18,7 +18,9 @@ export function buildLintConfig(
   members: readonly IWorkspaceMember[],
   current: string,
 ): ITtscLintConfig {
-  const hidden: readonly IWorkspaceMember[] = members.filter((member: IWorkspaceMember): boolean => member.private);
+  const hidden: readonly IWorkspaceMember[] = members.filter(
+    (member: IWorkspaceMember): boolean => member.private,
+  );
   const groups: readonly string[] = [
     ...new Set(
       members

@@ -14,12 +14,19 @@ export function projectPropsInput(
   let hasHeldSupport = false;
   for (const { parts } of snapshot.timing.humans ?? []) {
     for (const part of parts) {
-      if (part.type === "gripOn" && part.props.take && part.props.target.type === "site" && part.props.target.entity) {
+      if (
+        part.type === "gripOn" &&
+        part.props.take &&
+        part.props.target.type === "site" &&
+        part.props.target.entity
+      ) {
         taken.push(part.props.target.entity);
         if (!part.props.use && !part.props.freedom)
           pickups.push({ entity: part.props.target.entity, site: part.props.target.site });
       }
-      const entity = part.type === "handClose" ? part.props.target.entity : crossedSurface(part);
+      const entity = part.type === "handClose"
+        ? part.props.target.entity
+        : crossedSurface(part);
       if (entity) physical.push(entity);
       if (part.type === "support") {
         for (const c of part.props.contacts ?? []) {

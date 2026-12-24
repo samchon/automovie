@@ -1,12 +1,12 @@
-import type { AutoMovieHumanoidBone, IAutoMovieModelProducts, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieModelProducts,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
-interface ICarrier {
-  readonly bone: AutoMovieHumanoidBone;
-  readonly parent: AutoMovieHumanoidBone | null;
-  readonly origin: IAutoMovieVector3;
-}
-
-export function humanSegmentLayout(body: IAutoMovieModelProducts.IHumanoid): ICarrier[] {
+export function humanSegmentLayout(
+  body: IAutoMovieModelProducts.IHumanoid,
+): ICarrier[] {
   const links = new Map<AutoMovieHumanoidBone, AutoMovieHumanoidBone | null>();
   const layout: ICarrier[] = [];
   // humanHumanoid emits a carrier at its first anatomical station in
@@ -25,4 +25,10 @@ export function humanSegmentLayout(body: IAutoMovieModelProducts.IHumanoid): ICa
     links.set(bone, bone);
   }
   return layout;
+}
+
+interface ICarrier {
+  readonly bone: AutoMovieHumanoidBone;
+  readonly parent: AutoMovieHumanoidBone | null;
+  readonly origin: IAutoMovieVector3;
 }

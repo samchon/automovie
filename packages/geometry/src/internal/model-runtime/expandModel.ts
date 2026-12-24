@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelElement, IAutoMovieModelJoint,
-  IAutoMovieModelRepeat, IAutoMovieModelSite, IAutoMovieTransform,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+  IAutoMovieModelJoint,
+  IAutoMovieModelRepeat,
+  IAutoMovieModelSite,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelField } from "../model-fields/IModelField";
@@ -32,7 +37,10 @@ import { modelPartName } from "./modelPartName";
  */
 export function expandModel(input: IModelInput, issues: ModelIssues): {
   model: IModelInput;
-  frame(node: object, resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform): IAutoMovieTransform | undefined;
+  frame(
+    node: object,
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): IAutoMovieTransform | undefined;
   path(node: object): readonly (string | number)[];
 } {
   type Course = ReturnType<typeof modelCourse>;
@@ -44,10 +52,15 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     path: Path;
   }
   const paths: Map<object, Path> = new Map();
-  for (const field of ["bends", "connections", "fragments", "joints", "lines", "sites"] as const)
-    for (const [i, node] of (input[field] ?? []).entries()) paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
+  for (
+    const field of
+    ["bends", "connections", "fragments", "joints", "lines", "sites"] as const
+  )
+    for (const [i, node] of (input[field] ?? []).entries())
+      paths.set(node, [field, input.indices?.[field]?.[i] ?? i]);
   const path = (node: object): Path => paths.get(node) ?? [];
-  if (!input.repeats?.length) return { model: input, frame: () => undefined, path };
+  if (!input.repeats?.length)
+    return { model: input, frame: () => undefined, path };
   const owners: Map<string, Row> = new Map();
   const frames: WeakMap<object, { course: Course; index: number }> = new WeakMap();
   const templates = new Map(input.parts.map((part) => [part.id, part]));
@@ -56,12 +69,16 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   for (const [i, spec] of input.repeats.entries()) {
     const at: Path = ["repeats", input.indices?.repeats?.[i] ?? i];
     const from: number = issues.errors.length;
-    const course = issues.attempt("model.assembly", at, () => modelCourse(spec));
+    const course = issues.attempt("model.assembly", at, () =>
+      modelCourse(spec),
+    );
     if (!course) {
       for (const name of spec.parts ?? []) issues.block(name, from);
       continue;
     }
-    const contacts = new Set([...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id));
+    const contacts = new Set(
+      [...(spec.joints ?? []), ...(spec.sites ?? [])].map((node) => node.id),
+    );
     const row: Row = { spec, course, contacts, path: at };
     for (const [j, name] of (spec.parts ?? []).entries()) {
       if (issues.blocked.has(name)) continue;
@@ -70,13 +87,20 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     }
     if (spec.mass !== undefined && spec.mass < 0)
       issues.tell("model.assembly", "range", [...at, "mass"], "Negative copy mass", spec.mass);
-    else if (spec.mass !== undefined) mass = (mass ?? 0) + spec.mass * course.count;
+    else if (spec.mass !== undefined)
+      mass = (mass ??
+      0) + spec.mass * course.count;
     rows.push(row);
   }
   let physics = input.physics;
   if (mass !== undefined) {
     // The mass that the model states for itself, or the lack of matter, stands.
-    if (!physics || physics.mass !== undefined || physics.density !== undefined || physics.massPer)
+    if (
+      !physics ||
+      physics.mass !== undefined ||
+      physics.density !== undefined ||
+      physics.massPer
+    )
       issues.tell("model.assembly", "unsupported", ["physics"],
         "Repeated mass requires one physical material and no other mass basis", mass);
     else physics = { ...physics, mass };
@@ -92,15 +116,22 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     const from: number = issues.errors.length;
     if (!row) {
       const node = external(element, MODEL_ELEMENT_FIELD, ["parts", index]);
-      if (!node) { issues.block(element.id, from); continue; }
+      if (!node) {
+        issues.block(element.id, from);
+        continue;
+      }
       parts.push(node);
       partIndices.push(index);
       continue;
     }
     for (let k: number = 0; k < row.course.count; ++k) {
       const id = partName(row, element.id, k);
-      const node = stopped(from) ? undefined
-        : attempt({ ...element, id }, MODEL_ELEMENT_FIELD, row, k, ["parts", index]);
+      const node = stopped(from)
+        ? undefined
+        : attempt({ ...element, id }, MODEL_ELEMENT_FIELD, row, k, [
+            "parts",
+            index,
+          ]);
       if (!node) {
         skipped.add(id);
         if (stopped(from)) issues.block(id, from);
@@ -113,15 +144,22 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   }
   // A site may list all copies of a part, so the copies a course leaves out are known first.
   const sites: IAutoMovieModelSite[] = externals(input.sites, MODEL_SITE_FIELD);
-  const joints: IAutoMovieModelJoint[] = externals(input.joints, MODEL_JOINT_FIELD);
+  const joints: IAutoMovieModelJoint[] = externals(
+    input.joints,
+    MODEL_JOINT_FIELD,
+  );
   for (const link of input.connections) {
     const child = modelPartName(link.child.part);
     const row = child === null ? undefined : owners.get(child);
-    if (!row || link.child.copy) { connections.push(...externals([link], MODEL_CONNECTION_FIELD)); continue; }
+    if (!row || link.child.copy) {
+      connections.push(...externals([link], MODEL_CONNECTION_FIELD));
+      continue;
+    }
     const from: number = issues.errors.length;
     for (let k: number = 0; k < row.course.count && !stopped(from); ++k) {
       const node = attempt(link, MODEL_CONNECTION_FIELD, row, k, path(link));
-      if (node && !skipped.has(modelPartName(node.child.part)!)) connections.push(node);
+      if (node && !skipped.has(modelPartName(node.child.part)!))
+        connections.push(node);
     }
   }
   for (const row of rows) {
@@ -134,27 +172,51 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
         contact(site, MODEL_SITE_FIELD, sites, row, k, [...row.path, "sites", n], failed);
     }
   }
-  const origin = input.origin && external(input.origin, MODEL_ANCHOR_FIELD, ["origin"]);
+  const origin = input.origin &&
+    external(input.origin, MODEL_ANCHOR_FIELD, ["origin"]);
   const { origin: _origin, ...rest } = input;
-  return { model: { ...rest, parts, partIndices, connections, sites, joints, physics,
-    lines: externals(input.lines, MODEL_LINE_FIELD), ...(origin && { origin }) },
+  return {
+    model: {
+      ...rest,
+      parts,
+      partIndices,
+      connections,
+      sites,
+      joints,
+      physics,
+      lines: externals(input.lines, MODEL_LINE_FIELD),
+      ...(origin && { origin }),
+    },
     frame(node, resolve) {
       const value = frames.get(node);
       return value?.course.frame(value.index, resolve);
-    }, path };
+    },
+    path,
+  };
 
   /** Whether an error was told since there were `from` of them. */
   function stopped(from: number): boolean {
     return issues.errors.length > from;
   }
 
-  function partName({ spec, course }: Row, name: string, index: number): string {
+  function partName(
+    { spec, course }: Row,
+    name: string,
+    index: number,
+  ): string {
     return copyPartName(spec, course, name, index);
   }
-  function contactName({ spec, course }: Row, name: string, index: number): string {
+  function contactName(
+    { spec, course }: Row,
+    name: string,
+    index: number,
+  ): string {
     return copyContactName(spec, course, name, index);
   }
-  function externals<T extends object>(nodes: readonly T[], field: ModelField<T>): T[] {
+  function externals<T extends object>(
+    nodes: readonly T[],
+    field: ModelField<T>,
+  ): T[] {
     const kept: T[] = [];
     for (const node of nodes) {
       const value = external(node, field, path(node));
@@ -162,16 +224,29 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     }
     return kept;
   }
-  function external<T extends object>(node: T, field: ModelField<T>, at: Path): T | undefined {
+  function external<T extends object>(
+    node: T,
+    field: ModelField<T>,
+    at: Path,
+  ): T | undefined {
     return issues.attempt("model.assembly", at, () => {
       const value = copy(node, field, undefined, 0);
-      if (!value) throw new RangeError("An external reference needs an existing copy");
+      if (!value)
+        throw new RangeError("An external reference needs an existing copy");
       paths.set(value, at);
       return value;
     });
   }
-  function attempt<T extends object>(node: T, field: ModelField<T>, row: Row, k: number, at: Path): T | undefined {
-    const value = issues.attempt("model.assembly", at, () => copy(node, field, row, k));
+  function attempt<T extends object>(
+    node: T,
+    field: ModelField<T>,
+    row: Row,
+    k: number,
+    at: Path,
+  ): T | undefined {
+    const value = issues.attempt("model.assembly", at, () =>
+      copy(node, field, row, k),
+    );
     if (value) paths.set(value, at);
     return value;
   }
@@ -180,21 +255,47 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
   ): void {
     if (failed.has(node)) return;
     const from: number = issues.errors.length;
-    const value = attempt({ ...node, id: contactName(row, node.id, k) }, field, row, k, at);
+    const value = attempt(
+      { ...node, id: contactName(row, node.id, k) },
+      field,
+      row,
+      k,
+      at,
+    );
     if (value) output.push(value);
     if (stopped(from)) failed.add(node);
   }
-  function copy<T extends object>(source: T, field: ModelField<T>, row: Row | undefined, k: number): T | undefined;
-  function copy(source: object, field: IModelField.Reference, row: Row | undefined, k: number): unknown {
+  function copy<T extends object>(
+    source: T,
+    field: ModelField<T>,
+    row: Row | undefined,
+    k: number,
+  ): T | undefined;
+  function copy(
+    source: object,
+    field: IModelField.Reference,
+    row: Row | undefined,
+    k: number,
+  ): unknown {
     let absent: boolean = false;
     const node: unknown = rewrite(source, field, undefined);
     return absent ? undefined : node;
 
     /** `which` is the copy a part's name asks for, as the record around it says. */
-    function rewrite(value: unknown, reference: IModelField.Reference, which: unknown): unknown {
+    function rewrite(
+      value: unknown,
+      reference: IModelField.Reference,
+      which: unknown,
+    ): unknown {
       const field: IModelField = readModelField(reference);
       if (typeof value === "string") return name(value, field, which);
-      if (typeof value !== "object" || value === null || ArrayBuffer.isView(value) || field.record) return value;
+      if (
+        typeof value !== "object" ||
+        value === null ||
+        ArrayBuffer.isView(value) ||
+        field.record
+      )
+        return value;
       if (Array.isArray(value)) {
         const items: readonly unknown[] = value;
         return items.flatMap((item, i): unknown[] => {
@@ -204,13 +305,25 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
             .filter((id) => !skipped.has(id)) : [rewrite(item, each, which)];
         });
       }
-      const fields: IModelField.Fields | undefined = modelFieldsOf(field, value);
-      const own: unknown = fields && Object.hasOwn(fields, "part") ? "copy" in value ? value.copy : undefined : which;
+      const fields: IModelField.Fields | undefined = modelFieldsOf(
+        field,
+        value,
+      );
+      const own: unknown = fields && Object.hasOwn(fields, "part")
+        ? "copy" in value
+          ? value.copy
+          : undefined
+        : which;
       const node: Record<string, unknown> = {};
       for (const [key, item] of Object.entries(value)) {
         const stated: IModelField.Reference | undefined = fields?.[key];
         node[key] = rewrite(item, (field.entries ?? stated)!, own);
-        if (row && item === "copy" && readModelField(stated ?? {}).text === "copy") node["count"] = row.course.count;
+        if (
+          row &&
+          item === "copy" &&
+          readModelField(stated ?? {}).text === "copy"
+        )
+          node["count"] = row.course.count;
       }
       if (row && "part" in value && value.part === null)
         frames.set(node, { course: row.course, index: indexOf(row, own) });
@@ -219,11 +332,13 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
 
     function name(item: string, field: IModelField, which: unknown): unknown {
       if (field.text === "copy" && row && item === "copy") return k;
-      if (field.text === "contact") return row?.contacts.has(item) ? contactName(row, item, k) : item;
+      if (field.text === "contact")
+        return row?.contacts.has(item) ? contactName(row, item, k) : item;
       const owner = field.text === "part" ? owners.get(item) : undefined;
       if (!owner) return item;
       const index = indexOf(owner, which);
-      if (index < 0) throw new RangeError("A named part cannot select the course base");
+      if (index < 0)
+        throw new RangeError("A named part cannot select the course base");
       if (index < owner.course.count) return partName(owner, item, index);
       absent = true;
       return item;
@@ -232,9 +347,14 @@ export function expandModel(input: IModelInput, issues: ModelIssues): {
     function indexOf(owner: Row, which: unknown): number {
       if (which === "first") return 0;
       if (which === "last") return owner.course.count - 1;
-      if (owner !== row) throw new RangeError("A repeated part needs an explicit copy");
+      if (owner !== row)
+        throw new RangeError("A repeated part needs an explicit copy");
       if (which === "base") return -1;
-      return which === "next" ? owner.course.closed ? (k + 1) % owner.course.count : k + 1 : k;
+      return which === "next"
+        ? owner.course.closed
+          ? (k + 1) % owner.course.count
+          : k + 1
+        : k;
     }
   }
 }

@@ -16,14 +16,30 @@ export function lessAdded(
   pose: IAutoMovieResolvedPose,
   second: number,
 ): IAutoMovieResolvedPose {
-  const bodies: readonly IAutoMovieResolvedPose.IBody[] = pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-    const sum: ReturnType<typeof sumAdded> = sumAdded(added, one.body, second, "left");
-    if (sum === null || [...sum.values, ...sum.rates].every((number) => number === 0)) return one;
-    return {
-      ...one,
-      values: one.values.map((value, coordinate) => value - sum.values[coordinate]!),
-      rates: one.rates === null ? null : one.rates.map((rate, coordinate) => rate - sum.rates[coordinate]!),
-    };
-  });
-  return bodies.every((one, index) => one === pose.bodies[index]) ? pose : { bodies };
+  const bodies: readonly IAutoMovieResolvedPose.IBody[] = pose.bodies.map(
+    (one): IAutoMovieResolvedPose.IBody => {
+      const sum: ReturnType<typeof sumAdded> = sumAdded(
+        added,
+        one.body,
+        second,
+        "left",
+      );
+      if (
+        sum === null || [...sum.values, ...sum.rates].every((number) => number === 0)
+      )
+        return one;
+      return {
+        ...one,
+        values: one.values.map(
+          (value, coordinate) => value - sum.values[coordinate]!,
+        ),
+        rates: one.rates === null
+          ? null
+          : one.rates.map((rate, coordinate) => rate - sum.rates[coordinate]!),
+      };
+    },
+  );
+  return bodies.every((one, index) => one === pose.bodies[index])
+    ? pose
+    : { bodies };
 }

@@ -1,4 +1,7 @@
-import type { AutoMovieEnvironmentFindingKind, IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  AutoMovieEnvironmentFindingKind,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
 import type { EnvironmentFault } from "./EnvironmentFault";

@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 
 import type { IMassGroup } from "./IMassGroup";
@@ -25,8 +29,15 @@ export function joinsBetween(
   const { staging, holders } = timed;
   const { start } = after.interval;
   const joins: AutoMovieKinematicsMassMovement.IJoin[] = [];
-  const add = (body: number, sign: 1 | -1, phase: number): IAutoMovieStagingResult<null> => {
-    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, [body])(start, "left");
+  const add = (
+    body: number,
+    sign: 1 | -1,
+    phase: number,
+  ): IAutoMovieStagingResult<null> => {
+    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, [body])(
+      start,
+      "left",
+    );
     if (!state.success) return state;
     const { mass, centre, velocity, turning } = state.value;
     // What moves by itself follows its weight, whatever loose thing holds it.

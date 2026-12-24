@@ -3,9 +3,9 @@ import type {
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 
-import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareInterpolateKeys } from "../keyframes/motion-sampling/prepareInterpolateKeys";
 import { prepareMotionSample } from "../keyframes/motion-sampling/prepareMotionSample";
+import type { ISegmentCursor } from "./ISegmentCursor";
 import { prepareReadMotion } from "./prepareReadMotion";
 
 /**

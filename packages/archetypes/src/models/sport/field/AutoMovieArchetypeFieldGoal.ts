@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { FIELD_GOAL_KINDS } from "../../../internal/field-and-court/FIELD_GOAL_KINDS";
 import { createFieldGoalArchetype } from "../../../internal/field-and-court/createFieldGoalArchetype";
 import type { AutoMovieArchetypeGoal } from "./AutoMovieArchetypeGoal";

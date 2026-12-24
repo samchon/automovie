@@ -19,9 +19,16 @@ export function carlsonFirst(x: number, y: number, z: number): number {
       const r: number = -p - q;
       const second: number = p * q - r * r;
       const third: number = p * q * r;
-      return (1 - second / 10 + third / 14 + (second * second) / 24 - (3 * second * third) / 44) / Math.sqrt(mean);
+      return (1 - second / 10 + third / 14 + (second *
+        second) / 24 -
+        (3 *
+        second *
+        third) / 44) /
+        Math.sqrt(mean);
     }
-    const shift: number = Math.sqrt(a * b) + Math.sqrt(b * c) + Math.sqrt(c * a);
+    const shift: number = Math.sqrt(a * b) +
+      Math.sqrt(b * c) +
+      Math.sqrt(c * a);
     a = (a + shift) / 4;
     b = (b + shift) / 4;
     c = (c + shift) / 4;

@@ -57,7 +57,6 @@ export namespace AutoMovieArchetypeCareItem {
   /** The six accepted saved selectors in gallery order. */
   export const KINDS: readonly Kind[] = GROOMING_PROP_DRAW_KINDS;
 
-
   /**
    * The affordance ids across the six kinds; each kind's own producer documents
    * its places:

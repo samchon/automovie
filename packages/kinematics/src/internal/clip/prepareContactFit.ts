@@ -1,9 +1,9 @@
 import {
-  AutoMovieGeometryVector3,
-  AutoMovieGeometryChainPlant as Plant,
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryVector3,
   AutoMovieGeometryChainFitOperations as Fit,
   AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryChainPlant as Plant,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,

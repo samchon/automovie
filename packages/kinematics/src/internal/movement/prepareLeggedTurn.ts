@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieEntity,
-  IAutoMovieMotionMovementLeggedPose as Pose,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieEntity,
   IAutoMovieVector3,
+  IAutoMovieMotionMovementLeggedPose as Pose,
 } from "@automovie/interface";
 
 // Turn about the authored feet. Each foot changes station only on its
@@ -27,18 +27,32 @@ export function prepareLeggedTurn(
     (i !== index && key.heading) || key.posture !== "stand" || key.pitch || key.shift ||
     key.planted || key.reaches?.length)) return null;
   const { degrees, steps, about, round } = keys[index]!.heading!;
-  const rounds: number = round === undefined ? 1 : Math.ceil(Math.abs(degrees) / round);
+  const rounds: number = round === undefined
+    ? 1
+    : Math.ceil(Math.abs(degrees) / round);
   const count: number = rounds * steps.length;
   if (!(Number.isFinite(degrees) && Number.isSafeInteger(count) && count > 0) ||
       steps.length !== table.limbs.length || new Set(steps).size !== steps.length ||
-      !about.length || new Set(about).size !== about.length || about.some((id) => !steps.includes(id))) return null;
+      !about.length || new Set(about).size !== about.length || about.some((
+        id,
+      ) => !steps.includes(id))) return null;
   const heights = new Map<string, number>();
   for (const limb of table.limbs) {
     const height: number = gait.lift[limb.pair] * withers;
-    if (!steps.includes(limb.effector) || !(height > 0 && Number.isFinite(height))) return null;
+    if (
+      !steps.includes(limb.effector) ||
+      !(height > 0 &&
+      Number.isFinite(height))
+    )
+      return null;
     heights.set(limb.effector, height);
   }
-  const centre = V.scale(about.map((id) => rest.effectors[id]!.position).reduce((a, b) => V.add(a, b)), 1 / about.length);
+  const centre = V.scale(
+    about.map((id) => rest.effectors[id]!.position).reduce((a, b) =>
+      V.add(a, b),
+    ),
+    1 / about.length,
+  );
   const start: number = keys[index - 1]!.time;
   const end: number = keys[index]!.time;
   const duration: number = end - start;
@@ -49,7 +63,10 @@ export function prepareLeggedTurn(
   }
   function root(t: number): Frame {
     const rotation = rotate(degrees * jerk.profile(progress(t)).s);
-    return { rotation, position: V.subtract(centre, Q.rotateVector(rotation, centre)) };
+    return {
+      rotation,
+      position: V.subtract(centre, Q.rotateVector(rotation, centre)),
+    };
   }
   function foot(id: string): (t: number) => IAutoMovieVector3 {
     const slot: number = steps.indexOf(id);
@@ -58,7 +75,10 @@ export function prepareLeggedTurn(
     return (t) => {
       const phase: number = progress(t) * rounds;
       const cycle: number = Math.floor(phase);
-      const u: number = Math.max(0, Math.min(1, (phase - cycle) * steps.length - slot));
+      const u: number = Math.max(
+        0,
+        Math.min(1, (phase - cycle) * steps.length - slot),
+      );
       const turn = rotate(degrees * ((cycle + jerk.profile(u).s) / rounds));
       const delta = V.subtract(Q.rotateVector(turn, arm), arm);
       return { ...delta, y: height * jerk.profile(2 * Math.min(u, 1 - u)).s };

@@ -6,6 +6,9 @@ import { solveMassProgram } from "./solveMassProgram";
 export function meetMassWishes(program: IMassProgram): IMassSolution {
   return solveMassProgram({
     ...program,
-    rows: [...program.rows, ...program.wishes.map(({ on, value, slack, unit }) => ({ on, lower: value - slack, upper: value + slack, unit }))],
+    rows: [
+      ...program.rows,
+      ...program.wishes.map(({ on, value, slack, unit }) => ({ on, lower: value - slack, upper: value + slack, unit })),
+    ],
   });
 }

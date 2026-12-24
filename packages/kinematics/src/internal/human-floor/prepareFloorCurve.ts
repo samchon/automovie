@@ -2,12 +2,6 @@ import { AutoMovieGeometryFilmToleranceOperations as Film } from "@automovie/geo
 
 import { routeIndex } from "../movement/routeIndex";
 
-interface IPoint {
-  readonly angle: number;
-  readonly height: number;
-  readonly abduction?: number;
-}
-
 // Midpoint subdivision in unit progress, as in prepareStanceSpan. Reuse
 // the solved endpoints. Only the compiled segments are read during playback.
 export function prepareFloorCurve(solve: (progress: number) => IPoint) {
@@ -34,8 +28,18 @@ export function prepareFloorCurve(solve: (progress: number) => IPoint) {
     const a = points[i]!, b = points[i + 1];
     if (!b || time <= a.time) return a;
     const u = (time - a.time) / (b.time - a.time);
-    return { angle: a.angle + u * (b.angle - a.angle), height: a.height + u * (b.height - a.height),
+    return {
+      angle: a.angle + u * (b.angle - a.angle),
+      height: a.height + u * (b.height - a.height),
       abduction: a.abduction !== undefined && b.abduction !== undefined
-        ? a.abduction + u * (b.abduction - a.abduction) : undefined };
+        ? a.abduction + u * (b.abduction - a.abduction)
+        : undefined,
+    };
   };
+}
+
+interface IPoint {
+  readonly angle: number;
+  readonly height: number;
+  readonly abduction?: number;
 }

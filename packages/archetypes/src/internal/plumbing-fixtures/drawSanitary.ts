@@ -11,9 +11,6 @@ import { SANITARY_ADA } from "./SANITARY_ADA";
 import { SANITARY_BANDS } from "./SANITARY_BANDS";
 import { SANITARY_UNITS } from "./SANITARY_UNITS";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
-type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
-
 /** The dimensions of a bathroom fixture, a published one or a measured one. */
 export function drawSanitary(
   kind: AutoMovieArchetypeSanitary.Kind,
@@ -143,6 +140,9 @@ export function drawSanitary(
     constraints: ROWS[kind],
   };
 }
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+
+type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
 /** The most that the rule for a transfer shower allows, metres. */
 const STALL: Limits = {
@@ -265,6 +265,5 @@ const ROWS: Readonly<
       minimum: 0,
       reason: "The stall has room between its seat and its valve.",
     },
-
   ],
 };

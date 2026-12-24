@@ -1,9 +1,9 @@
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { quantity } from "../authored-measures/quantity";
+import { scaled } from "../authored-measures/scaled";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import type { DogCohort } from "./DogCohort";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
-import { quantity } from "../authored-measures/quantity";
-import { scaled } from "../authored-measures/scaled";
 
 /**
  * A Husky's upright ears, as wide apart as its eyes and as thick as its forefoot

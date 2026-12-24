@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import type { IKendoPiece } from "./IKendoPiece";
 import { kendoPad } from "./kendoPad";
 
 type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
@@ -11,7 +11,12 @@ type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
 const PANELS = [
   { panel: "beltLeft", flap: "leftFlap", hang: "hangLeft", wrap: "wrapLeft" },
   { panel: "belt", flap: "middleFlap", hang: "hangMiddle", wrap: null },
-  { panel: "beltRight", flap: "rightFlap", hang: "hangRight", wrap: "wrapRight" },
+  {
+    panel: "beltRight",
+    flap: "rightFlap",
+    hang: "hangRight",
+    wrap: "wrapRight",
+  },
 ] as const;
 
 /** The two side panels, each with the rear flap under it. */

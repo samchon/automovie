@@ -1,9 +1,12 @@
-import type { IAutoMovieModelShapeOval, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelShapeOval,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
+import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { facing } from "../rigid-transforms/transform/facing";
 import { add, length, scale, subtract } from "../vectors/vector3";
 import type { IModelForm } from "./IModelForm";
-import { FILM_REFINEMENT } from "../film-tolerance/FILM_REFINEMENT";
 import { convexForm } from "./convexForm";
 import { ovalSection } from "./ovalSection";
 import { radialDirections } from "./radialDirections";
@@ -17,11 +20,17 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
   const direction = subtract(b, a);
   const span = length(direction);
   const { across, along } = ovalSection(shape);
-  const depths = [shape.start, shape.end].map((end): number => typeof end === "object" ? end.share * span : end ?? 0);
+  const depths = [shape.start, shape.end].map((end): number =>
+    typeof end === "object" ? end.share * span : (end ?? 0),
+  );
   // A dome curves both ways, so its facets share the error between the two.
-  const within: number = depths.some(Boolean) ? FILM_REFINEMENT / 2 : FILM_REFINEMENT;
-  const sides: number = shape.sides ?? roundSegments(Math.max(across, along), 360, { within });
-  const latitudes: number = shape.latitudes ?? roundSegments(Math.max(across, along, ...depths), 90, { within });
+  const within: number = depths.some(Boolean)
+    ? FILM_REFINEMENT / 2
+    : FILM_REFINEMENT;
+  const sides: number = shape.sides ??
+    roundSegments(Math.max(across, along), 360, { within });
+  const latitudes: number = shape.latitudes ??
+    roundSegments(Math.max(across, along, ...depths), 90, { within });
   if (from.part !== null || to.part !== null || !Math.hypot(direction.y, direction.z) ||
     sides < 3 || !Number.isSafeInteger(latitudes) || latitudes < 1 || sides * latitudes * 6 > 0xffffffff)
     throw new RangeError("An oval needs resolved ends, a transverse X axis and a representable angular resolution");
@@ -30,12 +39,14 @@ export function ovalForm(shape: IAutoMovieModelShapeOval): IModelForm {
   for (const sign of [-1, 1]) {
     const depth: number = depths[sign < 0 ? 0 : 1]!;
     // Own dome depth product `share * span` can overflow binary64.
-    if (depth < 0 || depth === Infinity) throw new RangeError("Invalid dome length");
+    if (depth < 0 || depth === Infinity)
+      throw new RangeError("Invalid dome length");
     for (let k: number = 0; k < (depth ? latitudes : 1); ++k) {
       const angle = (Math.PI / 2) * (k / latitudes);
       const factor = Math.cos(angle);
       const y = sign * (span / 2 + depth * Math.sin(angle));
-      for (const d of ring) points.push({ x: across * factor * d.x, y, z: along * factor * d.y });
+      for (const d of ring)
+        points.push({ x: across * factor * d.x, y, z: along * factor * d.y });
     }
     if (depth) points.push({ x: 0, y: sign * (span / 2 + depth), z: 0 });
   }

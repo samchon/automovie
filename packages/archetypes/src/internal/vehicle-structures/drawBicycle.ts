@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDraw, IAutoMovieModelLimit } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBicycle } from "../../models/vehicles/land/AutoMovieArchetypeBicycle";
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -11,12 +14,13 @@ import { BICYCLE_UNITS } from "./BICYCLE_UNITS";
 type Dimension = AutoMovieArchetypeBicycle.Dimension;
 
 const ANGLE: IAutoMovieModelLimit<Dimension> = {
-  minimum: 0, maximum: 90, open: "both", required: true,
-  unit: "degrees", source: "Forward road geometry measured from horizontal and turns from the straight or upright bicycle.",
+  minimum: 0,
+  maximum: 90,
+  open: "both",
+  required: true,
+  unit: "degrees",
+  source: "Forward road geometry measured from horizontal and turns from the straight or upright bicycle.",
 };
-
-/** Lengths of a frame's seat tube over its saddle's height, for a post above it. */
-const SEAT_TUBE: number = 0.72;
 
 /** A bicycle's draw: the author's sizes over an authored road bicycle's. */
 export function drawBicycle(
@@ -96,3 +100,6 @@ export function drawBicycle(
     BICYCLE_REFERENCE,
   );
 }
+
+/** Lengths of a frame's seat tube over its saddle's height, for a post above it. */
+const SEAT_TUBE: number = 0.72;

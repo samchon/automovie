@@ -16,9 +16,14 @@ export function orderGarmentFeatures(
   const centres: Float64Array = new Float64Array(3 * features.length);
   for (const [i, feature] of features.entries())
     for (const v of feature)
-      for (let k: number = 0; k < 3; ++k) centres[3 * i + k]! += positions[3 * v + k]! / feature.length;
+      for (let k: number = 0; k < 3; ++k)
+        centres[3 * i +
+        k]! += positions[3 * v +
+        k]! / feature.length;
   const order: Uint32Array = Uint32Array.from(features, (_, i) => i);
-  const open: [from: number, to: number, leaves: number][] = [[0, order.length, 1 << Math.ceil(Math.log2(Math.max(1, order.length)))]];
+  const open: [from: number, to: number, leaves: number][] = [
+    [0, order.length, 1 << Math.ceil(Math.log2(Math.max(1, order.length)))],
+  ];
   for (let span = open.pop(); span !== undefined; span = open.pop()) {
     const [from, to, leaves] = span;
     if (to - from < 3) continue;
@@ -32,7 +37,9 @@ export function orderGarmentFeatures(
       }
     const sizes: number[] = low.map((x, k) => high[k]! - x);
     const axis: number = sizes.indexOf(Math.max(...sizes));
-    part.sort((a, b) => centres[3 * a + axis]! - centres[3 * b + axis]! || a - b);
+    part.sort(
+      (a, b) => centres[3 * a + axis]! - centres[3 * b + axis]! || a - b,
+    );
     // The tree fills its left half with leaves before its right one.
     const middle: number = from + leaves / 2;
     if (middle >= to) open.push([from, to, leaves / 2]);

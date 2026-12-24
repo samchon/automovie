@@ -7,6 +7,8 @@ import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotion
  *   constraints, follows paths and applies forces. Then those operations over
  *   declared sites replace this operand.
  */
-export interface IAutoMovieMotionHumanThreadTrouser<Instant extends string = string> extends Pick<IAutoMovieMotionHumanReach.IThreadTrouser<Instant>, "cuff" | "crossing"> {
+export interface IAutoMovieMotionHumanThreadTrouser<
+  Instant extends string = string,
+> extends Pick<IAutoMovieMotionHumanReach.IThreadTrouser<Instant>, "cuff" | "crossing"> {
   readonly type: "trouser";
 }

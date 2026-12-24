@@ -3,11 +3,11 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieEffector,
   IAutoMovieEntity,
-  IAutoMovieQuaternion as Rotation,
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3,
+  IAutoMovieQuaternion as Rotation,
 } from "@automovie/interface";
 
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
@@ -22,7 +22,8 @@ export function prepareStandingLeg(
 ) {
   const { chain, id } = foot;
   const offset: number = chain.length === 5 ? 1 : 0;
-  if (![2, 4, 5].includes(chain.length) || chain.at(-1) !== foot.link) return null;
+  if (![2, 4, 5].includes(chain.length) || chain.at(-1) !== foot.link)
+    return null;
   const upper: string = chain[offset]!;
   const lower: string = chain[offset + 1]!;
   const top: Frame = rest.links[upper]!;
@@ -37,10 +38,17 @@ export function prepareStandingLeg(
   function local(turn: Rotation, basis: Rotation): Rotation {
     return Q.multiply(Q.multiply(Q.inverse(basis), turn), basis);
   }
-  return (body: Frame, offset: IAutoMovieVector3, links: Record<string, Rotation>): void => {
+  return (
+    body: Frame,
+    offset: IAutoMovieVector3,
+    links: Record<string, Rotation>,
+  ): void => {
     const target = V.add(sole, offset);
     target.y = offset.y;
-    const relative = Q.rotateVector(Q.inverse(body.rotation), V.subtract(target, body.position));
+    const relative = Q.rotateVector(
+      Q.inverse(body.rotation),
+      V.subtract(target, body.position),
+    );
     if (clinical) {
       const residual = clinical(relative, links);
       if (residual) throw new RangeError("Unreachable standing contact for " +

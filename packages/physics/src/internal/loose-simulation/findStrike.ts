@@ -28,11 +28,29 @@ export function findStrike(
   lasts: number | null,
 ): ILooseStep | number {
   let [low, high]: [number, number] = [second, end];
-  let found: ILooseStep | number = stepLoose(one, span, from, second, end, true, budget, lasts);
+  let found: ILooseStep | number = stepLoose(
+    one,
+    span,
+    from,
+    second,
+    end,
+    true,
+    budget,
+    lasts,
+  );
   while (typeof found !== "number") {
     if (high - low <= KNOWN) return found;
     const middle: number = (low + high) / 2;
-    const read: ILooseStep | number = stepLoose(one, span, from, second, middle, true, budget, lasts);
+    const read: ILooseStep | number = stepLoose(
+      one,
+      span,
+      from,
+      second,
+      middle,
+      true,
+      budget,
+      lasts,
+    );
     if (typeof read !== "number" && !read.hits.some(({ strikes }) => strikes)) {
       low = middle;
       continue;

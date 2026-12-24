@@ -22,12 +22,18 @@ export function measurePhotoPart<Condition extends string>(
 ): IPhotoPartFit<Condition> {
   const { mmPerPixel, known, limits, correction } = options;
   const tilt: number = options.tiltDegrees ?? part.tiltDegrees;
-  const places: ReadonlyMap<string, IPhotoFacePoint> = readPhotoSites(sites, points);
+  const places: ReadonlyMap<string, IPhotoFacePoint> = readPhotoSites(
+    sites,
+    points,
+  );
   const turn: IPhotoPartTurn | null = estimatePhotoPartPose(part.shape, places);
   const names: Condition[] = Object.keys(part.conditions) as Condition[];
-  const conditions: Record<Condition, number | null> = Object.fromEntries(names.map(
-    (name: Condition): [Condition, number | null] => [name, measurePhotoCondition(part.conditions[name], places)],
-  )) as Record<Condition, number | null>;
+  const conditions: Record<Condition, number | null> = Object.fromEntries(
+    names.map((name: Condition): [Condition, number | null] => [
+      name,
+      measurePhotoCondition(part.conditions[name], places),
+    ]),
+  ) as Record<Condition, number | null>;
   function met(name: Condition): boolean {
     const gap: number | null = conditions[name];
     return gap !== null && gap <= part.conditions[name].maximum;
@@ -45,7 +51,8 @@ export function measurePhotoPart<Condition extends string>(
   } else {
     const field: string = part.scale;
     const span: IPhotoPart.ISpan<Condition> | undefined = part.spans.find(
-      (item: IPhotoPart.ISpan<Condition>): boolean => item.field === field);
+      (item: IPhotoPart.ISpan<Condition>): boolean => item.field === field,
+    );
     const length: number | undefined = known?.[field];
     if (span && length !== undefined) {
       const seen: IPhotoPartSpan = project(span);
@@ -53,21 +60,36 @@ export function measurePhotoPart<Condition extends string>(
         ? length / seen.pixels
         : NaN;
       // Plain positive acceptance rejects an unseen span and arithmetic overflow.
-      if (implied > 0 && implied < Infinity) scale = { type: "assumed", field, length, mmPerPixel: implied };
+      if (implied > 0 && implied < Infinity)
+        scale = { type: "assumed", field, length, mmPerPixel: implied };
     }
   }
 
   const corrections: Readonly<Record<string, number | null>> | null =
-    correction && front && scale !== null && names.every(met) ? correction.read() : null;
+    correction && front && scale !== null && names.every(met)
+      ? correction.read()
+      : null;
   const estimates: IPhotoPartEstimate[] = [];
   const omissions: IPhotoPartOmission<Condition>[] = [];
-  function admit(field: string, pixels: number, foreshortening: number, learned: boolean): boolean {
+  function admit(
+    field: string,
+    pixels: number,
+    foreshortening: number,
+    learned: boolean,
+  ): boolean {
     const value: number = pixels * scale!.mmPerPixel;
     const range: { readonly minimum: number; readonly maximum: number } | undefined = limits?.[field];
     // Detects arithmetic overflow and underflow of the scaled length.
     if (!(value > 0 && value < Infinity)) return false;
-    if (range && !(value >= range.minimum && value <= range.maximum)) return false;
-    estimates.push({ field, value, foreshortening, ...(learned ? { learned } : {}) });
+    if (range && !(value >= range.minimum &&
+      value <= range.maximum))
+      return false;
+    estimates.push({
+      field,
+      value,
+      foreshortening,
+      ...(learned ? { learned } : {}),
+    });
     return true;
   }
   for (const span of part.spans) {
@@ -77,22 +99,33 @@ export function measurePhotoPart<Condition extends string>(
     if (field === part.scale && mmPerPixel === undefined) continue;
     if (span.corrected && !supplied) continue;
     const seen: IPhotoPartSpan = project(span);
-    const failed: Condition | undefined = span.conditions?.find((name: Condition): boolean => !met(name));
+    const failed: Condition | undefined = span.conditions?.find(
+      (name: Condition): boolean => !met(name),
+    );
     const reason: IPhotoPartOmission<Condition>["reason"] | null =
       seen.lean > tilt && !(visible && seen.tilt <= tilt)
         ? "depth"
         : !visible || !(seen.tilt <= tilt) || (span.corrected && !front)
           ? "view"
-          : failed ?? (scale === null ? "scale" : null);
+          : (failed ?? (scale === null ? "scale" : null));
     if (reason !== null) {
       omissions.push({ field, reason });
       continue;
     }
-    const pixels: number | null | undefined = supplied ? corrections?.[field] : null;
-    if (typeof pixels === "number" && admit(field, pixels / seen.foreshortening, seen.foreshortening, true)) continue;
-    if (span.corrected) omissions.push({ field, reason: corrections === null ? "landmarks" : "domain" });
-    else if (seen.pixels === null) omissions.push({ field, reason: "landmarks" });
-    else if (!admit(field, seen.pixels, seen.foreshortening, false)) omissions.push({ field, reason: "domain" });
+    const pixels: number | null | undefined = supplied
+      ? corrections?.[field]
+      : null;
+    if (
+      typeof pixels === "number" &&
+      admit(field, pixels / seen.foreshortening, seen.foreshortening, true)
+    )
+      continue;
+    if (span.corrected)
+      omissions.push({ field, reason: corrections === null ? "landmarks" : "domain" });
+    else if (seen.pixels === null)
+      omissions.push({ field, reason: "landmarks" });
+    else if (!admit(field, seen.pixels, seen.foreshortening, false))
+      omissions.push({ field, reason: "domain" });
   }
   return { scale, pose: turn?.pose ?? null, conditions, estimates, omissions };
 }

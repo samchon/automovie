@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingAddress } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
 import type { IRigLayout } from "./IRigLayout";
 import type { ReadingPath } from "./ReadingPath";
@@ -15,8 +18,14 @@ export interface IFrameNames {
   readonly layoutOf: (body: number) => IRigLayout | null;
 
   /** The number of a moment, -1 with the fault in the report. */
-  readonly momentOf: (moment: IAutoMovieInstantReference, segments: ReadingPath) => number;
+  readonly momentOf: (
+    moment: IAutoMovieInstantReference,
+    segments: ReadingPath,
+  ) => number;
 
   /** The numbers of the statements that ids of statements and groups mean. */
-  readonly statementsOf: (ids: readonly string[], segments: ReadingPath) => readonly number[];
+  readonly statementsOf: (
+    ids: readonly string[],
+    segments: ReadingPath,
+  ) => readonly number[];
 }

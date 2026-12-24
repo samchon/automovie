@@ -29,12 +29,6 @@ const CHEEK: number = 0.45;
 /** The lips are closed over the first share of that depth and have parted at the second. */
 const OPEN = { from: 0.4, to: 0.7 } as const;
 
-/** Breadth of the skin of the lips round their red, and where it starts to go under the skin of the head, in millimetres. */
-const BREADTH: number = 7.5;
-const LAP: number = 3;
-/** Points of a border at which the distance to it is looked for. */
-const POINTS: number = 24;
-
 /**
  * Lay the lips of one person on the skin of the head by the height of their red,
  * the width of the mouth and the height of the line between them.
@@ -42,24 +36,45 @@ const POINTS: number = 24;
  * ESTIMATE: the courses were read on one woman. The bow is that of an average
  * upper lip, which hers lacks.
  */
-export function closeHumanLips(head: IHumanHead, { face: { mouth } }: IAutoMovieHumanHeadIdentity): IHumanMouth {
+export function closeHumanLips(
+  head: IHumanHead,
+  { face: { mouth } }: IAutoMovieHumanHeadIdentity,
+): IHumanMouth {
   const half: number = mouth.width / 2;
   const { stomion } = head;
   const above: number = head.landmarks.labraleSuperius[1] - stomion;
   const below: number = head.landmarks.labraleInferius[1] - stomion;
-  const middle = (side: number): number => stomion - half * (FALL * side * side + TUBERCLE.low * (Math.exp(-((side / TUBERCLE.wide) ** 2)) - 1));
-  const course = (side: number, { power, fullness }: { readonly power: number; readonly fullness: number }): number =>
-    AutoMovieGeometryMath.pow(Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)), fullness);
+  const middle = (side: number): number => stomion -
+    half * (FALL * side * side +
+    TUBERCLE.low * (Math.exp(-((side / TUBERCLE.wide) ** 2)) -
+    1));
+  const course = (
+    side: number,
+    { power, fullness }: { readonly power: number; readonly fullness: number },
+  ): number =>
+    AutoMovieGeometryMath.pow(
+      Math.max(0, 1 - AutoMovieGeometryMath.pow(Math.min(1, side), power)),
+      fullness,
+    );
   const border: IHumanMouth["border"] = (side, lip) => {
-    const bow: number = BOW.rise * (Math.exp(-(((side - BOW.side) / BOW.wide) ** 2)) - Math.exp(-((BOW.side / BOW.wide) ** 2)));
-    const up: number = lip === "upper" ? above * (1 + bow) * course(side, UPPER) : below * course(side, LOWER);
+    const bow: number = BOW.rise *
+      (Math.exp(-(((side - BOW.side) / BOW.wide) ** 2)) -
+      Math.exp(-((BOW.side / BOW.wide) ** 2)));
+    const up: number = lip === "upper"
+      ? above * (1 + bow) * course(side, UPPER)
+      : below * course(side, LOWER);
     const height: number = middle(side) + up;
     return [height, head.front(side * half, height)];
   };
-  const rim = (lip: "upper" | "lower"): readonly (readonly [left: number, up: number])[] => Array.from({ length: POINTS + 1 }, (_, i) => {
-    const side: number = Math.sin(Math.PI / 2 * i / POINTS);
-    return [side * half, border(side, lip)[0]];
-  });
+  const rim = (
+    lip: "upper" | "lower",
+  ): readonly (readonly [left: number, up: number])[] => Array.from(
+    { length: POINTS + 1 },
+    (_, i) => {
+      const side: number = Math.sin(Math.PI / 2 * i / POINTS);
+      return [side * half, border(side, lip)[0]];
+    },
+  );
   const [upper, lower] = [rim("upper"), rim("lower")];
   return {
     half, border, breadth: BREADTH, lap: LAP,
@@ -79,7 +94,10 @@ export function closeHumanLips(head: IHumanHead, { face: { mouth } }: IAutoMovie
         const [off, over]: [number, number] = [left - x - share * across, height - y - share * up];
         // Between the border and the line lies the red.
         const rise: number = y + up * (left - x) / (across || 1);
-        if (left >= x && left < to && Math.abs(height - line) <= Math.abs(rise - line)) return 0;
+        if (
+          left >= x && left < to && Math.abs(height - line) <= Math.abs(rise - line)
+        )
+          return 0;
         least = Math.min(least, Math.hypot(off, over));
       }
       return least;
@@ -91,3 +109,9 @@ export function closeHumanLips(head: IHumanHead, { face: { mouth } }: IAutoMovie
     },
   };
 }
+/** Breadth of the skin of the lips round their red, and where it starts to go under the skin of the head, in millimetres. */
+const BREADTH: number = 7.5;
+const LAP: number = 3;
+
+/** Points of a border at which the distance to it is looked for. */
+const POINTS: number = 24;

@@ -37,7 +37,8 @@ export function parseMetaballArtifact(
     return record(value) && typeof value.toleranceMm === "number" &&
       typeof value.maxElements === "number" && typeof value.maxIterations === "number" &&
       typeof value.maxSamples === "number" &&
-      (value.hardness === undefined || typeof value.hardness === "number") && typeof value.exactCoordinateAliases === "boolean" &&
+      (value.hardness === undefined ||
+        typeof value.hardness === "number") && typeof value.exactCoordinateAliases === "boolean" &&
       (value.sourceOrientationSign === 1 || value.sourceOrientationSign === -1);
   }
   const data: unknown = JSON.parse(json);
@@ -48,7 +49,8 @@ export function parseMetaballArtifact(
     throw new RangeError("Malformed registration or fit policy.");
   const policy: Artifact.IPolicy = admitMetaballPolicy(data.policy);
   const parts: Artifact.IPart[] = data.parts.map(
-    (part: unknown): Artifact.IPart => parseMetaballPart(part, policy.maxIterations),
+    (part: unknown): Artifact.IPart =>
+      parseMetaballPart(part, policy.maxIterations),
   );
   const named: IMetaballRegistration = admitMetaballRegistration(
     data.source,
@@ -61,10 +63,12 @@ export function parseMetaballArtifact(
     units: "m",
     source: named.source,
     policy,
-    parts: parts.map((part: Artifact.IPart, index: number): Artifact.IPart => ({
-      ...part,
-      id: named.ids[index]!,
-    })),
+    parts: parts.map(
+      (part: Artifact.IPart, index: number): Artifact.IPart => ({
+        ...part,
+        id: named.ids[index]!,
+      }),
+    ),
     registration: named.registration,
   };
 }

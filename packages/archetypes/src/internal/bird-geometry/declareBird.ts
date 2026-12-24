@@ -13,9 +13,6 @@ import type { AutoMovieArchetypeBird } from "../../models/animals/wildlife/AutoM
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { BIRD_BUILD } from "./BIRD_BUILD";
 
-type Dim = AutoMovieArchetypeBird.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
-
 /**
  * A standing pigeon with its wings spread level on four hinges. Each leg has
  * three ball joints and a sole under the base of its toes. The body hides the
@@ -28,7 +25,10 @@ export function declareBird(
   const length = { dimension: "length" } as const;
   const span = { dimension: "span" } as const;
   const mass = { dimension: "mass" } as const;
-  const build: AutoMovieArchetypeBird.IBuild = { ...BIRD_BUILD, ...params.build };
+  const build: AutoMovieArchetypeBird.IBuild = {
+    ...BIRD_BUILD,
+    ...params.build,
+  };
   const { colors } = build;
   const lengthOf = (factor: number): Bind<number> => ({
     operator: "*",
@@ -57,7 +57,9 @@ export function declareBird(
   const hand = (x: number): Bind<number> => ({
     operator: "+",
     left: spanOf(0.5 * x),
-    right: lengthOf(-x * (build.shoulderInset * build.trunkRadius + (build.humerus + build.ulna) * BONE)),
+    right: lengthOf(
+      -x * (build.shoulderInset * build.trunkRadius + (build.humerus + build.ulna) * BONE),
+    ),
   });
   const leg: Bind<number> = lengthOf(build.legRadius);
 
@@ -358,11 +360,18 @@ export function declareBird(
     connections,
     joints,
     entity: stateLeggedRig<Dim>({
-      entity: { effectors }, joints, sites: [], feet: effectors.map(({ id }) => id), hangs: true,
+      entity: { effectors },
+      joints,
+      sites: [],
+      feet: effectors.map(({ id }) => id),
+      hangs: true,
     }),
     physics: { mass, material: "skin", acoustic: "soft" },
   };
 }
+type Dim = AutoMovieArchetypeBird.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
 
 /** As far one way from rest as the other, degrees. */
 function either(degrees: number): IAutoMovieAngleRange {

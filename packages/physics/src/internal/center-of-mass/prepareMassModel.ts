@@ -4,7 +4,6 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { AutoMoviePhysicsMomentumOperations as Momentum } from "../../operations/AutoMoviePhysicsMomentumOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCombinePhysicalMassProperties,
@@ -14,6 +13,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMoviePhysicsMomentumOperations as Momentum } from "../../operations/AutoMoviePhysicsMomentumOperations";
 import type { IPreparedMassModel } from "./IPreparedMassModel";
 
 const copyQuaternion = AutoMovieGeometryQuaternion.copy;
@@ -59,7 +59,11 @@ export function prepareMassModel(
     0,
   );
   // Summing large finite segment masses can overflow binary64.
-  if (mass <= 0 || AutoMovieGeometryMath.overflowsBinary64(mass) || !Object.is(mass, source.mass))
+  if (
+    mass <= 0 ||
+    AutoMovieGeometryMath.overflowsBinary64(mass) ||
+    !Object.is(mass, source.mass)
+  )
     throw new Error(
       "The prepared mass model needs its positive segment mass sum",
     );

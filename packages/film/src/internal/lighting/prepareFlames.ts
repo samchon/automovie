@@ -1,7 +1,13 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide, IAutoMovieAffordance, IAutoMovieCompilerEnvironment, IAutoMovieEnvironment,
-  IAutoMovieEnvironmentLightSet, IAutoMovieFilmView, IAutoMovieFlameCue, IAutoMovieMotionPlacement,
+  AutoMovieCompilerSide,
+  IAutoMovieAffordance,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentLightSet,
+  IAutoMovieFilmView,
+  IAutoMovieFlameCue,
+  IAutoMovieMotionPlacement,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
@@ -45,11 +51,14 @@ export function prepareFlames(
   });
   return (second, side, moved) => {
     const intensities: Map<string, number> = new Map();
-    const flames: IAutoMovieFilmView.IFlame[] = prepared.map(({ cue, surface, site, light, emission, placement }) => {
+    const flames: IAutoMovieFilmView.IFlame[] = prepared.map((
+      { cue, surface, site, light, emission, placement },
+    ) => {
       const { mesh, area } = surface.read(second);
       const visible: boolean = !cue.on || (side === "left" ?
         cue.on.start < second && second <= cue.on.end : cue.on.start <= second && second < cue.on.end);
-      if (light) intensities.set(light.id, visible ? light.intensity * area / surface.mean : 0);
+      if (light)
+        intensities.set(light.id, visible ? light.intensity * area / surface.mean : 0);
       const root: IAutoMovieRigidTransform | undefined = placement &&
         (moved.find((item): boolean => placementMatches(placement, item.placement))?.root ?? placement.frame);
       return {
@@ -59,11 +68,23 @@ export function prepareFlames(
         emission: { color: emission.color, luminance: emission.luminance },
       };
     });
-    return { flames, lighting: !intensities.size ? lighting : {
-      ...lighting!, lights: lighting!.lights.map((item): IAutoMovieEnvironmentLightSet.IEmitter => {
-        const intensity: number | undefined = intensities.get(item.light.id);
-        return intensity === undefined ? item : { ...item, light: { ...item.light, intensity } };
-      }),
-    } };
+    return {
+      flames,
+      lighting: !intensities.size
+        ? lighting
+        : {
+            ...lighting!,
+            lights: lighting!.lights.map(
+              (item): IAutoMovieEnvironmentLightSet.IEmitter => {
+                const intensity: number | undefined = intensities.get(
+                  item.light.id,
+                );
+                return intensity === undefined
+                  ? item
+                  : { ...item, light: { ...item.light, intensity } };
+              },
+            ),
+          },
+    };
   };
 }

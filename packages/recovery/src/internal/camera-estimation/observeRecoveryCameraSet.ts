@@ -10,11 +10,11 @@ import type {
 } from "@automovie/interface";
 
 import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageFeatures";
+import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";
 import {
   countRecoveryImageDescriptorComparisons,
 } from "../image-descriptors/countRecoveryImageDescriptorComparisons";
 import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecoveryImageFeatures";
-import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 
 /**

@@ -12,11 +12,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { handPhrase } from "../../../internal/gesture/handPhrase";
 import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
-import { handledBeat } from "../../../internal/work/handledBeat";
-import { handWay } from "../../../internal/work/handWay";
+import { handPhrase } from "../../../internal/gesture/handPhrase";
 import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
+import { handWay } from "../../../internal/work/handWay";
+import { handledBeat } from "../../../internal/work/handledBeat";
 import { pourStops } from "../../../internal/work/pourStops";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
@@ -290,21 +290,42 @@ export namespace AutoMovieMotionHumanAnimalCare {
     const { reach, lower, rise } = seconds;
     const low: string = carry[carry.length - 1]!.name;
     return workPlay({
-      name: "feedAndPetCompanion", decisive: "bowlPlaced", base: AutoMovieMotionHumanBase.stand<string>(),
+      name: "feedAndPetCompanion",
+      decisive: "bowlPlaced",
+      base: AutoMovieMotionHumanBase.stand<string>(),
       ...(manner === undefined ? {} : { manner }),
       beats: [
         served(food, bowl),
-        handledBeat({
-          name: "bowl", prop: bowl, hand, start: { type: "taken", grip: "rimGrip", ...(reach === undefined ? {} : { reach }) },
-          stops: carry.map((stop) => ({ name: stop.name, seconds: stop.seconds, move: { type: "at", target: stop.bowl } })),
-          place: { target: floor, seconds: lower, withdraw: rise },
-        }, "served", "end"),
+        handledBeat(
+          {
+            name: "bowl",
+            prop: bowl,
+            hand,
+            start: {
+              type: "taken",
+              grip: "rimGrip",
+              ...(reach === undefined ? {} : { reach }),
+            },
+            stops: carry.map((stop) => ({
+              name: stop.name,
+              seconds: stop.seconds,
+              move: { type: "at", target: stop.bowl },
+            })),
+            place: { target: floor, seconds: lower, withdraw: rise },
+          },
+          "served",
+          "end",
+        ),
         {
           phases: [],
           operations: [
             AutoMovieMotionHumanTrunk.crouch<string>({
-              depth: { type: "knee", degrees: bend.knees }, pitch: bend.pitch, start: low, end: "end",
-              rise: { start: low, end: "bowlPlaced" }, fall: { start: "bowlPlaced", end: "end" },
+              depth: { type: "knee", degrees: bend.knees },
+              pitch: bend.pitch,
+              start: low,
+              end: "end",
+              rise: { start: low, end: "bowlPlaced" },
+              fall: { start: "bowlPlaced", end: "end" },
             }),
             gazeAt({ type: "site", entity: bowl, site: "inside" }),
           ],
@@ -316,25 +337,54 @@ export namespace AutoMovieMotionHumanAnimalCare {
   function served(food: IFeed["food"], bowl: string): IWorkBeat {
     const { hand, rest, reach, way, withdraw } = food;
     const bag: boolean = food.type === "bag";
-    return handledBeat({
-      name: "food", prop: food.type === "bag" ? food.bag : food.scoop, hand,
-      start: { type: "taken", grip: bag ? "bagGrip" : "grip", ...(reach === undefined ? {} : { reach }) },
-      stops: food.type === "bag"
-        ? pourStops({ ...food.pour, name: "food", prop: food.bag, lip: "mouth", mouth: { type: "site", entity: bowl, site: "inside" } })
-        : food.strokes.map(({ name, cup, seconds, hold }) => ({
-            name, seconds, ...(hold === undefined ? {} : { hold }), move: { type: "at", site: "cup", target: cup },
-          })),
-      place: { target: rest, seconds: way, withdraw },
-    }, "start", "served");
+    return handledBeat(
+      {
+        name: "food",
+        prop: food.type === "bag" ? food.bag : food.scoop,
+        hand,
+        start: {
+          type: "taken",
+          grip: bag ? "bagGrip" : "grip",
+          ...(reach === undefined ? {} : { reach }),
+        },
+        stops: food.type === "bag"
+          ? pourStops({
+              ...food.pour,
+              name: "food",
+              prop: food.bag,
+              lip: "mouth",
+              mouth: { type: "site", entity: bowl, site: "inside" },
+            })
+          : food.strokes.map(({ name, cup, seconds, hold }) => ({
+              name,
+              seconds,
+              ...(hold === undefined ? {} : { hold }),
+              move: { type: "at", site: "cup", target: cup },
+            })),
+        place: { target: rest, seconds: way, withdraw },
+      },
+      "start",
+      "served",
+    );
   }
 
   function petted(props: IPet): IAutoMovieMotionHumanPlay {
     const { hand, posture, coat, strokes, pace, reach, withdraw, manner } = props;
     const { frame, along, over } = coat;
-    const palm: IAutoMovieMotionHumanEffectorHand = { type: "hand", side: hand, surface: "palm" };
+    const palm: IAutoMovieMotionHumanEffectorHand = {
+      type: "hand",
+      side: hand,
+      surface: "palm",
+    };
     const first: IAutoMovieMotionFrameTarget = placeIn(frame, along[0]!);
-    const last: IAutoMovieMotionFrameTarget = placeIn(frame, along[along.length - 1]!);
-    const rounds: readonly number[] = Array.from({ length: strokes }, (_, i) => i + 1);
+    const last: IAutoMovieMotionFrameTarget = placeIn(
+      frame,
+      along[along.length - 1]!,
+    );
+    const rounds: readonly number[] = Array.from(
+      { length: strokes },
+      (_, i) => i + 1,
+    );
     return workPlay({
       name: "feedAndPetCompanion", decisive: "petting1", base: baseOf(posture), ...(manner === undefined ? {} : { manner }),
       beats: [
@@ -348,7 +398,9 @@ export namespace AutoMovieMotionHumanAnimalCare {
           ],
           operations: [AutoMovieMotionHumanReach.arm<string>({
             side: hand, start: "start", back: "end", shape: "relaxed",
-            stages: rounds.flatMap((i): readonly IAutoMovieMotionHumanReach.IStage<string>[] => [
+            stages: rounds.flatMap((
+              i,
+            ): readonly IAutoMovieMotionHumanReach.IStage<string>[] => [
               {
                 type: "trace", effector: palm, frame, align: "contact", contact: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
                 path: { type: "polyline", points: along }, start: `petting${i}`, end: `stroked${i}`,
@@ -362,7 +414,9 @@ export namespace AutoMovieMotionHumanAnimalCare {
             ]),
           })],
         },
-        lowered(posture, "petting1", `stroked${strokes}`, [first, last].map((target) => ({ effector: palm, target, align: "contact" }))),
+        lowered(posture, "petting1", `stroked${strokes}`, [first, last].map((
+          target,
+        ) => ({ effector: palm, target, align: "contact" }))),
         { phases: [], operations: [gazeAt(first)] },
       ],
     });
@@ -371,19 +425,44 @@ export namespace AutoMovieMotionHumanAnimalCare {
   function scratched(props: IScratch): IAutoMovieMotionHumanPlay {
     const { hand, posture, spot, repeat, reach, withdraw, manner } = props;
     const { clock, operations } = handPhrase({
-      beats: [{
-        name: "scratching", repeat, ...(reach === undefined ? {} : { approach: reach }),
-        hands: [{ side: hand, surface: "middlePad", at: spot.from, to: spot.to, touch: true, touchTo: true, fingers: "claw", events: "scratch" }],
-      }],
+      beats: [
+        {
+          name: "scratching",
+          repeat,
+          ...(reach === undefined ? {} : { approach: reach }),
+          hands: [
+            {
+              side: hand,
+              surface: "middlePad",
+              at: spot.from,
+              to: spot.to,
+              touch: true,
+              touchTo: true,
+              fingers: "claw",
+              events: "scratch",
+            },
+          ],
+        },
+      ],
       retract: withdraw,
     });
     return workPlay({
-      name: "feedAndPetCompanion", decisive: "scratching", base: baseOf(posture), ...(manner === undefined ? {} : { manner }),
+      name: "feedAndPetCompanion",
+      decisive: "scratching",
+      base: baseOf(posture),
+      ...(manner === undefined ? {} : { manner }),
       beats: [
         { phases: clock.phases, operations },
-        lowered(posture, "scratching", "scratchingEnd", [spot.from, spot.to].map((target) => ({
-          effector: { type: "hand", side: hand, surface: "middlePad" }, target, align: "contact",
-        }))),
+        lowered(
+          posture,
+          "scratching",
+          "scratchingEnd",
+          [spot.from, spot.to].map((target) => ({
+            effector: { type: "hand", side: hand, surface: "middlePad" },
+            target,
+            align: "contact",
+          })),
+        ),
         { phases: [], operations: [gazeAt(spot.from)] },
       ],
     });
@@ -407,20 +486,45 @@ export namespace AutoMovieMotionHumanAnimalCare {
     posture: IPosture, there: string, leave: string,
     within: NonNullable<Parameters<typeof AutoMovieMotionHumanTrunk.lean<string>>[0]["within"]>,
   ): IWorkBeat {
-    const window = { start: "start", end: "end", rise: { start: "start", end: there }, fall: { start: leave, end: "end" } };
+    const window = {
+      start: "start",
+      end: "end",
+      rise: { start: "start", end: there },
+      fall: { start: leave, end: "end" },
+    };
     return {
       phases: [],
-      operations: [posture.type === "crouch"
-        ? AutoMovieMotionHumanTrunk.crouch<string>({ ...window, depth: { type: "knee", degrees: posture.knees }, pitch: posture.pitch })
-        : AutoMovieMotionHumanTrunk.lean<string>({ ...window, within })],
+      operations: [
+        posture.type === "crouch"
+          ? AutoMovieMotionHumanTrunk.crouch<string>({
+              ...window,
+              depth: { type: "knee", degrees: posture.knees },
+              pitch: posture.pitch,
+            })
+          : AutoMovieMotionHumanTrunk.lean<string>({ ...window, within }),
+      ],
     };
   }
 
-  function gazeAt(target: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanOperand<string> {
-    return AutoMovieMotionHumanLook.at<string>({ target, recruit: "head", start: "start", end: "end" });
+  function gazeAt(
+    target: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieMotionHumanOperand<string> {
+    return AutoMovieMotionHumanLook.at<string>({
+      target,
+      recruit: "head",
+      start: "start",
+      end: "end",
+    });
   }
 
-  function placeIn(of: IAutoMovieMotionFrameTarget, position: IAutoMovieVector3): IAutoMovieMotionFrameTargetOffset {
-    return { type: "offset", of, transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  function placeIn(
+    of: IAutoMovieMotionFrameTarget,
+    position: IAutoMovieVector3,
+  ): IAutoMovieMotionFrameTargetOffset {
+    return {
+      type: "offset",
+      of,
+      transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    };
   }
 }

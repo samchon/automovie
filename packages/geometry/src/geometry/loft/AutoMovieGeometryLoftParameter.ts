@@ -1,4 +1,3 @@
-
 import * as implementation from "../../internal/surface-frame/engineLoftParameter";
 import type { IAutoMovieLoftParameter } from "./IAutoMovieLoftParameter";
 

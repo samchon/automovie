@@ -29,7 +29,10 @@ export namespace AutoMovieRenderBody {
    *
    * @throws If a joint is a node that does not belong to the model.
    */
-  export function bind(target: IAutoMovieRenderModelObject, body: IAutoMovieRenderBody): IAutoMovieRenderBodyBinding {
+  export function bind(
+    target: IAutoMovieRenderModelObject,
+    body: IAutoMovieRenderBody,
+  ): IAutoMovieRenderBodyBinding {
     return bindStagedBody(target, body);
   }
 }

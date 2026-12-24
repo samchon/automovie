@@ -30,20 +30,35 @@ export function boundFaults(
   boundsOver: (ranges: readonly IAutoMovieRigRange[]) => IAutoMovieRigRange,
 ): readonly IFault[] {
   const over = (from: number, to: number): IAutoMovieRigRange =>
-    boundsOver(curves.map((curve: Float64Array): IAutoMovieRigRange => {
-      const [low, high] = controlRange(monomialControls(restartCubic(curve, from - start), to - from));
-      return { least: low, most: high };
-    }));
-  const beyond = (range: IAutoMovieRigRange): number => Math.max(range.most - most, least - range.least);
+    boundsOver(
+      curves.map((curve: Float64Array): IAutoMovieRigRange => {
+        const [low, high] = controlRange(
+          monomialControls(restartCubic(curve, from - start), to - from),
+        );
+        return { least: low, most: high };
+      }),
+    );
+  const beyond = (range: IAutoMovieRigRange): number => Math.max(
+    range.most - most,
+    least - range.least,
+  );
   return searchFaults({
     seconds: seconds > 0 ? [start, start + seconds] : [start],
     shortest,
     side: "right",
-    read: (second: number): ISampled => weighRows(second, [sizeRow("", unit, over(second, second).most, [least, most], tolerance)]),
+    read: (second: number): ISampled =>
+      weighRows(second, [
+        sizeRow("", unit, over(second, second).most, [least, most], tolerance),
+      ]),
     enclose: (first: ISampled, last: ISampled): IEnclosed => {
       const whole: number = beyond(over(first.second, last.second));
-      const read: number = Math.max(...[first, last].map(({ rows: [row] }: ISampled): number => beyond({ least: row!.value, most: row!.value })));
-      return { holds: whole <= tolerance, slack: Math.max(0, whole - read) / tolerance };
+      const read: number = Math.max(
+        ...[first, last].map(({ rows: [row] }: ISampled): number => beyond({ least: row!.value, most: row!.value })),
+      );
+      return {
+        holds: whole <= tolerance,
+        slack: Math.max(0, whole - read) / tolerance,
+      };
     },
   }).faults;
 }

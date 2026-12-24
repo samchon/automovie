@@ -1,4 +1,8 @@
-import type { IAutoMovieBone, IAutoMovieJointAxes, IAutoMovieJointConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieJointAxes,
+  IAutoMovieJointConstraint,
+} from "@automovie/interface";
 
 import { prepareSwingTwistRange } from "../kinematics/swing-twist/prepareSwingTwistRange";
 import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
@@ -23,5 +27,9 @@ export function prepareScanBoneRom(
   const frame = swingTwistRangeFromAxes(bone, axes ?? given);
   if (frame === undefined)
     throw new Error(`Bone ${bone} states a range of swing and twist, and no axes to read it by.`);
-  return prepareScanJointRom(bone, constraint, prepareSwingTwistRange(bone, frame, constraint));
+  return prepareScanJointRom(
+    bone,
+    constraint,
+    prepareSwingTwistRange(bone, frame, constraint),
+  );
 }

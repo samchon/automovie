@@ -23,11 +23,19 @@ export function checkRising(
       expected: `At least ${count} rows`,
       reason: `The table has ${values.length} rows.`,
       fix: "State the missing rows.",
-      feasible: { kind: "range", minimum: count, maximum: null, unit: "", whole: true },
+      feasible: {
+        kind: "range",
+        minimum: count,
+        maximum: null,
+        unit: "",
+        whole: true,
+      },
     });
     return false;
   }
-  const at: number = values.findIndex((value: number, index: number): boolean => index > 0 && value <= values[index - 1]!);
+  const at: number = values.findIndex(
+    (value: number, index: number): boolean => index > 0 && value <= values[index - 1]!,
+  );
   if (at < 0) return true;
   addFinding(report, {
     kind: "range",
@@ -36,7 +44,13 @@ export function checkRising(
     expected: `A value above ${values[at - 1]!}, that of the row before`,
     reason: `The rows do not rise in ${field}.`,
     fix: "List the rows in rising order, each value once.",
-    feasible: { kind: "range", minimum: values[at - 1]!, maximum: null, unit: "", open: "minimum" },
+    feasible: {
+      kind: "range",
+      minimum: values[at - 1]!,
+      maximum: null,
+      unit: "",
+      open: "minimum",
+    },
   });
   return false;
 }

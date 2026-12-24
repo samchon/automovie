@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { solidBodyMergeAtlas } from "../../internal/solid-body/solidBodyMergeAtlas";
 import { solidBodyMergeKept } from "../../internal/solid-body/solidBodyMergeKept";

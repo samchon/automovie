@@ -1,5 +1,8 @@
 import { AutoMovieHumanoidBoneParents } from "@automovie/human";
-import type { AutoMovieHumanoidBone, IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
 import type { Bone, Mesh, Object3D } from "three";
 
 import { isDisplayed } from "../camera-inspection/isDisplayed";
@@ -12,14 +15,6 @@ import { isInstancedMesh } from "../three-kinds/isInstancedMesh";
 import { isSkinnedMesh } from "../three-kinds/isSkinnedMesh";
 import { DRAWN_CONTACT_DEPTH } from "./DRAWN_CONTACT_DEPTH";
 import type { ICustodyWindows } from "./ICustodyWindows";
-
-interface ICarrierPart {
-  readonly mesh: Mesh;
-  readonly joints?: readonly string[];
-}
-
-/** Name of the group that a body of rigid modules draws a bone in, before the bone. */
-const MODULE: string = "human.polygon.";
 
 /**
  * Permit a carried prop to touch what carries it while it does.
@@ -81,7 +76,9 @@ export function collectCustodyAllowances(
     bone: AutoMovieHumanoidBone | null,
   ): readonly ICarrierPart[] {
     const cacheKey: string = `${subject}\u0000${bone}`;
-    const existing: readonly ICarrierPart[] | undefined = carrierCache.get(cacheKey);
+    const existing: readonly ICarrierPart[] | undefined = carrierCache.get(
+      cacheKey,
+    );
     if (existing !== undefined) return existing;
     const actorRoot: Object3D | undefined =
       actorsById.get(subject) ?? root.getObjectByName(subject);
@@ -101,7 +98,10 @@ export function collectCustodyAllowances(
     while (walk.length > 0) {
       const node: Object3D = walk.pop()!;
       if (!node.visible || readCollisionIntangible(node)) continue;
-      if (node.name.startsWith(MODULE) && hangsFrom(node.name.slice(MODULE.length), bone)) {
+      if (
+        node.name.startsWith(MODULE) &&
+        hangsFrom(node.name.slice(MODULE.length), bone)
+      ) {
         const direct: Mesh | undefined = POLYGON_CONTACT_PARTS.get(node);
         if (
           direct !== undefined &&
@@ -151,7 +151,10 @@ export function collectCustodyAllowances(
   }
 
   const out: IAutoMovieSceneCollision.IAllowance[] = [];
-  for (const { carrier, prop, bone, start, end, endInclusive } of source.windows) {
+  for (
+    const { carrier, prop, bone, start, end, endInclusive } of
+    source.windows
+  ) {
     const propNode = propsById.get(prop);
     if (propNode === undefined) continue;
     const propMeshes: readonly Mesh[] = resolveContactMeshes(
@@ -165,7 +168,11 @@ export function collectCustodyAllowances(
       readRenderInspectionEntityPath({ root, object: mesh, frontiers }),
     );
     for (const part of carrierPartsOf(carrier, bone)) {
-      const path: string = readRenderInspectionEntityPath({ root, object: part.mesh, frontiers });
+      const path: string = readRenderInspectionEntityPath({
+        root,
+        object: part.mesh,
+        frontiers,
+      });
       for (const propPath of propPaths) {
         if (path === propPath) continue;
         out.push({
@@ -182,6 +189,14 @@ export function collectCustodyAllowances(
   }
   return out;
 }
+
+interface ICarrierPart {
+  readonly mesh: Mesh;
+  readonly joints?: readonly string[];
+}
+
+/** Name of the group that a body of rigid modules draws a bone in, before the bone. */
+const MODULE: string = "human.polygon.";
 
 /** Whether a bone is another one or hangs from it. */
 function hangsFrom(name: string, bone: AutoMovieHumanoidBone): boolean {

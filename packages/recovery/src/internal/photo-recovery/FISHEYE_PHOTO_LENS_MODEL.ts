@@ -12,16 +12,26 @@ import type { IRecoveryPhotoLensModel } from "./IRecoveryPhotoLensModel";
 export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
   coefficients: ["k1", "k2", "k3", "k4"],
   straight: false,
-  distort(x: number, y: number, c: readonly number[], out: AutoMovieVector2Tuple): void {
+  distort(
+    x: number,
+    y: number,
+    c: readonly number[],
+    out: AutoMovieVector2Tuple,
+  ): void {
     const radius: number = Math.hypot(x, y);
     const angle: number = Math.atan(radius);
     const factor: number = radius === 0 ? 1 : (angle * polynomial(angle * angle, [1, ...c])) / radius;
     out[0] = x * factor;
     out[1] = y * factor;
   },
-  differentiate(x: number, y: number, c: readonly number[]): IRecoveryPhotoLensModel.IDerivative {
+  differentiate(
+    x: number,
+    y: number,
+    c: readonly number[],
+  ): IRecoveryPhotoLensModel.IDerivative {
     const radius: number = Math.hypot(x, y);
-    if (radius === 0) return { ray: [1, 0, 0, 1], coefficients: [[0, 0, 0, 0], [0, 0, 0, 0]] };
+    if (radius === 0)
+      return { ray: [1, 0, 0, 1], coefficients: [[0, 0, 0, 0], [0, 0, 0, 0]] };
     const nx: number = x / radius;
     const ny: number = y / radius;
     const angle: number = Math.atan(radius);
@@ -37,7 +47,9 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
         (along - across) * nx * ny,
         across + (along - across) * ny * ny,
       ],
-      coefficients: [powers.map((p: number): number => nx * p), powers.map((p: number): number => ny * p)],
+      coefficients: [powers.map((p: number): number => nx * p), powers.map((
+        p: number,
+      ): number => ny * p)],
     };
   },
   /**
@@ -54,9 +66,16 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
     const terms: number[] = slopes(c).map((value: number, k: number): number => value * end ** k);
     // Power to Bernstein coefficients on [0, 1].
     const start: number[] = terms.map((_: number, j: number): number =>
-      terms.slice(0, j + 1).reduce((sum: number, value: number, i: number): number => sum + (value * choose(j, i)) / choose(4, i), 0),
+      terms.slice(0, j + 1).reduce((
+        sum: number,
+        value: number,
+        i: number,
+      ): number => sum + (value * choose(j, i)) / choose(4, i), 0),
     );
-    const rounding: number = 64 * Number.EPSILON * terms.reduce((sum: number, value: number): number => sum + Math.abs(value), 0);
+    const rounding: number = 64 * Number.EPSILON * terms.reduce((
+      sum: number,
+      value: number,
+    ): number => sum + Math.abs(value), 0);
     const pending: { from: number; to: number; controls: number[] }[] = [{ from: 0, to: 1, controls: start }];
     let bound: number = Infinity;
     while (pending.length !== 0) {
@@ -79,11 +98,17 @@ export const FISHEYE_PHOTO_LENS_MODEL: IRecoveryPhotoLensModel = {
 
 /** Coefficients of the derivative of t (1 + k1 t^2 + ...) as a polynomial in t^2. */
 function slopes(c: readonly number[]): number[] {
-  return [1, ...c.map((value: number, k: number): number => (2 * k + 3) * value)];
+  return [
+    1,
+    ...c.map((value: number, k: number): number => (2 * k + 3) * value),
+  ];
 }
 
 function polynomial(at: number, c: readonly number[]): number {
-  return c.reduceRight((sum: number, value: number): number => sum * at + value, 0);
+  return c.reduceRight(
+    (sum: number, value: number): number => sum * at + value,
+    0,
+  );
 }
 
 function shrink(squaredAngle: number): number {

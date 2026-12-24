@@ -13,7 +13,10 @@ import type { IAutoMovieRenderFilmProduction } from "./IAutoMovieRenderFilmProdu
 /** Supply the same world-space layers to a film and to a preview. */
 export namespace AutoMovieRenderGarment {
   /** A wearer's garments and the performances that move them at each level. */
-  export interface IWearerProps extends Pick<IAutoMovieGarmentDetail.IActor, "actor" | "priority"> {
+  export interface IWearerProps extends Pick<
+    IAutoMovieGarmentDetail.IActor,
+    "actor" | "priority"
+  > {
     /** The garments worn, whose material is their finish's id. */
     readonly garments: readonly AutoMovieRenderGarment.IGarment[];
 
@@ -27,7 +30,8 @@ export namespace AutoMovieRenderGarment {
 
   /** One garment as the performance records it, with its finish. */
   export interface IGarment
-    extends Pick<IAutoMovieGarmentHistory, "subject" | "item" | "cut">,
+    extends
+      Pick<IAutoMovieGarmentHistory, "subject" | "item" | "cut">,
       Pick<IAutoMovieGarmentLayer, "finish"> {}
 
   /** Reads the garments of a second, and says what it lacked. */

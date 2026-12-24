@@ -54,7 +54,9 @@ export function declareTightrope(
           to: { part: null, offset: { x: axis, y: height } },
         },
       },
-      ...posts.map(({ id, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => ({
+      ...posts.map((
+        { id, side },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTightrope.Dimension> => ({
         id,
         color: "#6b5a46",
         shape: {

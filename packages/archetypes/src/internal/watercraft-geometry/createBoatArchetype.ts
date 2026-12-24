@@ -25,10 +25,22 @@ type Choices = Readonly<Record<string, IAutoMovieModelChoice<Dimension>>>;
 type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
 /** A read rowboat's hull; a dimension its designer leaves out is measured. */
-const ROWBOAT: readonly Dimension[] = ["length", "beam", "depth", "draft", "mass"];
+const ROWBOAT: readonly Dimension[] = [
+  "length",
+  "beam",
+  "depth",
+  "draft",
+  "mass",
+];
 
 /** An own canoe's hull; its draft and seats are the kind's. */
-const CANOE: readonly Dimension[] = ["length", "beam", "depth", "endHeight", "mass"];
+const CANOE: readonly Dimension[] = [
+  "length",
+  "beam",
+  "depth",
+  "endHeight",
+  "mass",
+];
 
 /** What a part's size may be where it is more than "above zero". */
 const SPECIAL: Limits = {
@@ -109,14 +121,18 @@ function form(
   );
   const authored: Limits = { ...limits };
   const fixed: Partial<Record<Dimension, number>> = {};
-  for (const [key, size] of Object.entries(BOAT_REFERENCE[kind]) as [Dimension, number][]) {
+  for (
+    const [key, size] of
+    Object.entries(BOAT_REFERENCE[kind]) as [Dimension, number][]
+  ) {
     authored[key] =
       SPECIAL[key] ?? authoredLimit<Dimension>(BOAT_RECIPE_UNITS[key], `The boat has a ${key}.`);
     if (params[key] === undefined) fixed[key] = size;
   }
   for (const key of Object.keys(BOAT_LAWS[kind]) as Dimension[])
     if (params[key] !== undefined)
-      authored[key] = authoredLimit<Dimension>(BOAT_RECIPE_UNITS[key], `The boat has a ${key}.`);
+      authored[key] =
+        authoredLimit<Dimension>(BOAT_RECIPE_UNITS[key], `The boat has a ${key}.`);
   return {
     bands,
     limits: authored,
@@ -126,7 +142,9 @@ function form(
 }
 
 /** The read rowboats, or the author's own hull when it is asked for. */
-function listRowboats(params: AutoMovieArchetypeBoat.IParams): Record<string, Option> {
+function listRowboats(
+  params: AutoMovieArchetypeBoat.IParams,
+): Record<string, Option> {
   if (params.model === "specimen")
     return {
       specimen: {
@@ -150,7 +168,9 @@ function listRowboats(params: AutoMovieArchetypeBoat.IParams): Record<string, Op
 }
 
 /** The read canoes with their layups, or the author's own hull. */
-function listCanoes(params: AutoMovieArchetypeBoat.IParams): Record<string, Option> {
+function listCanoes(
+  params: AutoMovieArchetypeBoat.IParams,
+): Record<string, Option> {
   if (params.model === "specimen")
     return {
       specimen: { limits: required(CANOE), choices: lacking("layup", params.layup) },
@@ -165,7 +185,10 @@ function listCanoes(params: AutoMovieArchetypeBoat.IParams): Record<string, Opti
           layup: {
             value: params.layup,
             options: Object.fromEntries(
-              Object.entries(layups).map(([layup, mass]) => [layup, { figures: { mass } }]),
+              Object.entries(layups).map(([layup, mass]) => [
+                layup,
+                { figures: { mass } },
+              ]),
             ),
           },
         },

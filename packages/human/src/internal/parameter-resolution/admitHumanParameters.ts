@@ -36,6 +36,10 @@ export function admitHumanParameters(
     humanParameterExtraFields(envelope, { schema: true, parameters: true }, "$", errors);
   if (record === undefined) return { success: false, value: null, errors };
   // External JSON passed the mapped grammar. Typed callers supply its shape.
-  const value: AutoMovieHumanParameters.IAdmission = describeHumanAuthor(record as IAutoMovieHumanParameters);
-  return errors.length !== 0 ? { success: false, value, errors } : { success: true, value };
+  const value: AutoMovieHumanParameters.IAdmission = describeHumanAuthor(
+    record as IAutoMovieHumanParameters,
+  );
+  return errors.length !== 0
+    ? { success: false, value, errors }
+    : { success: true, value };
 }

@@ -1,5 +1,9 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IConstructionPortBandJet1 } from "../construction-port/IConstructionPortBandJet1";
 import { extendKeptSideConstructionPortBand1 } from "../construction-port/extendKeptSideConstructionPortBand1";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
@@ -8,7 +12,6 @@ import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import type { ICarrySolidBlendRailCurve } from "./ICarrySolidBlendRailCurve";
 import { carrySolidBlendRailInside } from "./carrySolidBlendRailInside";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * First-order (`D1`) kept-side sweep matching `carrySolidBlendRailRibbon`

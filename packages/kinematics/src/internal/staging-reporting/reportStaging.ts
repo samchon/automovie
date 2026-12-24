@@ -8,8 +8,8 @@ import type {
   IAutoMovieStagingStatement,
 } from "@automovie/interface";
 
-import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import type { AutoMovieKinematicsStagingReporting } from "../../services/AutoMovieKinematicsStagingReporting";
+import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
 import { findDeclared } from "../condition-judging/findDeclared";
 import { judgeFinding } from "../condition-judging/judgeFinding";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -34,7 +34,9 @@ import { untestedAnswer } from "./untestedAnswer";
  * Nothing that is handed on changes a number. It names causes and decisions, and what the work
  * before could not test where nothing here tests it either.
  */
-export function reportStaging(props: AutoMovieKinematicsStagingReporting.IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
+export function reportStaging(
+  props: AutoMovieKinematicsStagingReporting.IProps,
+): IAutoMovieStagingResult<IAutoMovieStagingReport> {
   const { assumed, held, laid, masses, motion, rounds, schedule, staging, tracks = [], untested } = props;
   const { id } = staging.staging;
   if (motion.staging !== id)
@@ -50,29 +52,64 @@ export function reportStaging(props: AutoMovieKinematicsStagingReporting.IProps)
         fix: "Give the motion of this staging, or the staging of this motion.",
       })],
     };
-  const read: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find({ staging });
+  const read: IAutoMovieStagingResult<IAutoMovieResolvedReads> = AutoMovieKinematicsStatementReads.find(
+    { staging },
+  );
   if (!read.success) return read;
   const reads: IAutoMovieResolvedReads = read.value;
-  const context: IMeasureContext = createContext({ staging, schedule, motion, tracks }, laid);
+  const context: IMeasureContext = createContext(
+    { staging, schedule, motion, tracks },
+    laid,
+  );
   const basis: IReportBasis = { context, masses, held };
-  const corrections: readonly IAutoMovieStagingReportCorrection[] = reportCorrections(basis, reads);
-  const removed: ReturnType<typeof reportRemoved> = reportRemoved(context, props);
-  const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(({ address, location }, number) => {
-    const found: readonly IAutoMovieStagingAnswer[] = reportHeld(basis, number, reads.statements[number]!.unknowns, reportStatement(basis, number));
-    const missing: string | null = removed.get(number)?.missing ?? null;
-    const own: readonly IAutoMovieStagingAnswer[] = missing === null ? found : [...found, untestedAnswer(motion.interval, "removed", missing)];
-    const handed: readonly IAutoMovieStagingAnswer[] = untested.flatMap(({ interval, missing: lacks, of }) =>
-      of.type === "statement" && sameAddress(of.statement, address) ? [untestedAnswer(interval, null, lacks)] : []);
-    const declared: IAutoMovieStagingStatement | null = findDeclared(staging.staging.statements, address.path);
-    return {
-      statement: address,
-      location,
-      answers: own.length > 0 ? own : handed,
-      unread: declared === null ? [] : reportUnread(declared),
-      assumed: reportAssumed(context, number, reads, corrections, assumed.filter(({ statement }) => statement === number).map(({ what }) => what)),
-      removed: removed.get(number)?.removed ?? null,
-    };
-  });
+  const corrections: readonly IAutoMovieStagingReportCorrection[] = reportCorrections(
+    basis,
+    reads,
+  );
+  const removed: ReturnType<typeof reportRemoved> = reportRemoved(
+    context,
+    props,
+  );
+  const statements: readonly IAutoMovieStagingReportStatement[] = staging.statements.map(
+    ({ address, location }, number) => {
+      const found: readonly IAutoMovieStagingAnswer[] = reportHeld(
+        basis,
+        number,
+        reads.statements[number]!.unknowns,
+        reportStatement(basis, number),
+      );
+      const missing: string | null = removed.get(number)?.missing ?? null;
+      const own: readonly IAutoMovieStagingAnswer[] = missing === null
+        ? found
+        : [...found, untestedAnswer(motion.interval, "removed", missing)];
+      const handed: readonly IAutoMovieStagingAnswer[] = untested.flatMap(
+        ({ interval, missing: lacks, of }) =>
+          of.type === "statement" && sameAddress(of.statement, address)
+            ? [untestedAnswer(interval, null, lacks)]
+            : [],
+      );
+      const declared: IAutoMovieStagingStatement | null = findDeclared(
+        staging.staging.statements,
+        address.path,
+      );
+      return {
+        statement: address,
+        location,
+        answers: own.length > 0 ? own : handed,
+        unread: declared === null ? [] : reportUnread(declared),
+        assumed: reportAssumed(
+          context,
+          number,
+          reads,
+          corrections,
+          assumed.filter(({ statement }) => statement === number).map(
+            ({ what }) => what,
+          ),
+        ),
+        removed: removed.get(number)?.removed ?? null,
+      };
+    },
+  );
   return {
     success: true,
     value: {

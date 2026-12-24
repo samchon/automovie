@@ -1,4 +1,7 @@
-import { AutoMovieGeometryKeyframeSearch, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKeyframeSearch,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieSpeedProfile } from "@automovie/interface";
 
 import type { IMotionTrajectoryJerkArea } from "./IMotionTrajectoryJerkArea";

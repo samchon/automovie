@@ -1,5 +1,10 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
-import type { IAutoMovieResult, IAutoMoviePhysicalProfile, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMovieResult,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { simulateDeck } from "../../internal/dynamics/simulateDeck";
 
@@ -30,12 +35,25 @@ export namespace AutoMoviePhysicsDeck {
       return { success: true, value: simulateDeck(rows, floor, duration) };
     } catch (error) {
       if (!(error instanceof RangeError)) throw error;
-      return { success: false, value: null, errors: [{
-        domain: "constraint", kind: "physics", severity: "error", cause: "deck", axis: "bodies",
-        path: "$input.bodies", value: rows.length, feasible: null, reason: error.message,
-        expected: "a rigid deck on whole 120 Hz intervals",
-        fix: "Check profile dimensions, material coefficients and release times.",
-      }] };
+      return {
+        success: false,
+        value: null,
+        errors: [
+          {
+            domain: "constraint",
+            kind: "physics",
+            severity: "error",
+            cause: "deck",
+            axis: "bodies",
+            path: "$input.bodies",
+            value: rows.length,
+            feasible: null,
+            reason: error.message,
+            expected: "a rigid deck on whole 120 Hz intervals",
+            fix: "Check profile dimensions, material coefficients and release times.",
+          },
+        ],
+      };
     }
   }
 }

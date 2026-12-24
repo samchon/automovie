@@ -5,9 +5,6 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { drawWindowCovering } from "./drawWindowCovering";
 
-type Affordance = AutoMovieArchetypeWindowCovering.Affordance;
-type Dimension = AutoMovieArchetypeWindowCovering.Dimension;
-
 /**
  * The cloth of one side of a curtain, hanging flat from its heading.
  *
@@ -81,3 +78,6 @@ export function createCurtainPanelArchetype(
     },
   };
 }
+type Affordance = AutoMovieArchetypeWindowCovering.Affordance;
+
+type Dimension = AutoMovieArchetypeWindowCovering.Dimension;

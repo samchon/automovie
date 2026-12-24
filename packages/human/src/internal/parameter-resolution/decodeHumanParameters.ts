@@ -17,14 +17,20 @@ export function decodeHumanParameters(
   text: string,
   format: "raw" | "auto" = "raw",
 ): ReturnType<typeof admitHumanParameters> {
-  const parsed: IAutoMovieResult<unknown, IAutoMovieHumanError, null> = parseHumanDocument(text);
+  const parsed: IAutoMovieResult<unknown, IAutoMovieHumanError, null> = parseHumanDocument(
+    text,
+  );
   if (!parsed.success) return parsed;
   const input: unknown = parsed.value;
   if (format === "raw" || typeof input !== "object" || input === null || Array.isArray(input) ||
     (!Object.hasOwn(input, "schema") && !Object.hasOwn(input, "parameters")))
     return admitHumanParameters(input, true);
   const envelope: Record<string, unknown> = input as Record<string, unknown>;
-  const admission: ReturnType<typeof admitHumanParameters> = admitHumanParameters(envelope.parameters, true, envelope);
+  const admission: ReturnType<typeof admitHumanParameters> = admitHumanParameters(
+    envelope.parameters,
+    true,
+    envelope,
+  );
   if (envelope.schema === HUMAN_PARAMETER_SCHEMA_VERSION) return admission;
   const value: AutoMovieHumanParameters.IAdmission | null = admission.value;
   return {
@@ -32,7 +38,9 @@ export function decodeHumanParameters(
     value,
     errors: [
       humanParameterError(
-        "syntax", "$.schema", `schema ${HUMAN_PARAMETER_SCHEMA_VERSION}`,
+        "syntax",
+        "$.schema",
+        `schema ${HUMAN_PARAMETER_SCHEMA_VERSION}`,
         "The measurement schema is missing or incompatible.",
       ),
       ...(admission.success ? [] : admission.errors),

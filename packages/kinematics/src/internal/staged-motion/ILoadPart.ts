@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedMass, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** What a relation bears over a part of its time, as one record of a common mass tells it. */
 export interface ILoadPart {

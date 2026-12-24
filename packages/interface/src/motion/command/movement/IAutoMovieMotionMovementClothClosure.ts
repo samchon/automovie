@@ -1,6 +1,6 @@
-import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieGarmentClosure } from "../../../garment/IAutoMovieGarmentClosure";
 import type { IAutoMovieGarmentTopology } from "../../../garment/IAutoMovieGarmentTopology";
+import type { AutoMovieHumanSide } from "../../../human/anatomy/AutoMovieHumanSide";
 import type { IAutoMovieMotionGarmentLayer } from "./IAutoMovieMotionGarmentLayer";
 import type { IAutoMovieMotionMovementClothClosureButton } from "./IAutoMovieMotionMovementClothClosureButton";
 import type { IAutoMovieMotionMovementClothClosureButtons } from "./IAutoMovieMotionMovementClothClosureButtons";

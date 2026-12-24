@@ -1,4 +1,8 @@
-import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieFrameOffset,
+  IAutoMovieFrameReference,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 /** Where a frame of a body is while the act meets its target. It gives way to that. */
 export interface IAutoMovieMotionPlacing {

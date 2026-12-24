@@ -15,8 +15,6 @@ import { SPHERICAL_BALL_HARD } from "./SPHERICAL_BALL_HARD";
 import { SPHERICAL_BALL_HOLLOW } from "./SPHERICAL_BALL_HOLLOW";
 import { declareBallSites } from "./declareBallSites";
 
-type Dimension = AutoMovieArchetypeSphericalBall.Dimension | "length";
-
 /** A sphere resting on the floor. */
 export function declareSphericalBall(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -24,7 +22,8 @@ export function declareSphericalBall(
   kind: AutoMovieArchetypeSphericalBall.Kind,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSphericalBall.Affordance, Dimension> {
   const diameter = { dimension: "diameter" } as const;
-  const walled: boolean = params.wall !== undefined || BALL_BUILD_WALLS[kind] !== undefined;
+  const walled: boolean = params.wall !== undefined ||
+    BALL_BUILD_WALLS[kind] !== undefined;
   const rebound = BALL_BUILD_REBOUNDS[kind];
   return {
     type: "model",
@@ -64,3 +63,5 @@ export function declareSphericalBall(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSphericalBall.Dimension | "length";

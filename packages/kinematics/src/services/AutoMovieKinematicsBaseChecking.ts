@@ -92,7 +92,10 @@ export namespace AutoMovieKinematicsBaseChecking {
   }
 
   /** What was handed at a look, with what it found. */
-  export interface ILast extends Pick<IProps, "pieces" | "masses" | "wanted" | "tracks" | "forces"> {
+  export interface ILast extends Pick<
+    IProps,
+    "pieces" | "masses" | "wanted" | "tracks" | "forces"
+  > {
     /** Its answer. */
     readonly checked: IChecked;
   }

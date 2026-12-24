@@ -17,15 +17,6 @@ type Option = IAutoMovieModelOption<AutoMovieArchetypeBed.Dimension>;
 
 const OPTIONS = furnitureOptions(BED_BANDS);
 
-/** The published sizes of a kind; an estimate is the author's to state. */
-function publishedBands(
-  of: AutoMovieArchetypeBed.Kind,
-): Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand>> {
-  return Object.fromEntries(
-    Object.entries(BED_BANDS[of]).filter(([, band]) => !("provisional" in band && band.provisional)),
-  );
-}
-
 /**
  * The dimensions of the bed family, published or a specimen's, and a loose
  * mattress's catalogue size. `build` says what a raised platform leaves under its
@@ -144,4 +135,15 @@ export function drawBed(
       },
     },
   };
+}
+
+/** The published sizes of a kind; an estimate is the author's to state. */
+function publishedBands(
+  of: AutoMovieArchetypeBed.Kind,
+): Partial<Record<AutoMovieArchetypeBed.Dimension, IAutoMovieModelBand>> {
+  return Object.fromEntries(
+    Object.entries(BED_BANDS[of]).filter(
+      ([, band]) => !("provisional" in band && band.provisional),
+    ),
+  );
 }

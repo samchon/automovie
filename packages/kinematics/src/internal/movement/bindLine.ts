@@ -19,8 +19,22 @@ export function bindLine(
   performance?: IAutoMoviePerformanceReader,
 ): IAutoMovieMotionMovementOutput {
   const line = prepareLine(movement, performance);
-  return { type: "movement", occurrence, value: line
-    ? { success: true, value: { bodies: [], line } }
-    : { success: false, value: null, errors: [movementFinding(occurrence, movement.type, movement.id,
-      "Use reachable world or placed guides, enough cord and ordered halter hitch passes.")] } };
+  return {
+    type: "movement",
+    occurrence,
+    value: line
+      ? { success: true, value: { bodies: [], line } }
+      : {
+          success: false,
+          value: null,
+          errors: [
+            movementFinding(
+              occurrence,
+              movement.type,
+              movement.id,
+              "Use reachable world or placed guides, enough cord and ordered halter hitch passes.",
+            ),
+          ],
+        },
+  };
 }

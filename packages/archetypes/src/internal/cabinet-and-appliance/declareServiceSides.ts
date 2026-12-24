@@ -7,8 +7,6 @@ import type { AutoMovieArchetypeMachine } from "../../models/architecture/interi
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeMachine.Dimension;
-
 /**
  * The surfaces a person leans on or pushes: the cabinet's front and its `+X`
  * side, each at the middle of its face.
@@ -45,3 +43,5 @@ export function declareServiceSides(): readonly IAutoMovieModelDeclaration.INode
     },
   ];
 }
+
+type Dimension = AutoMovieArchetypeMachine.Dimension;

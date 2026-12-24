@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompilerQueryContext, IAutoMovieCompilerReference, IAutoMovieCompilerSelection, IAutoMovieStaging,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerReference,
+  IAutoMovieCompilerSelection,
+  IAutoMovieStaging,
   IAutoMovieStagingBody,
 } from "@automovie/interface";
 
@@ -9,11 +12,13 @@ import { findScope } from "./findScope";
 
 /** Every family of declaration whose picture a body can have. */
 const DRAWN: { readonly [Family in IBinding.Subject]: true } =
-  { human: true, skin: true, model: true, "supplied-model": true, dressing: true };
-
-function isDrawn(rig: { readonly type: string; readonly target?: string }): rig is IAutoMovieCompilerReference<IBinding.Subject> {
-  return rig.type === "reference" && rig.target !== undefined && rig.target in DRAWN;
-}
+  {
+    human: true,
+    skin: true,
+    model: true,
+    "supplied-model": true,
+    dressing: true,
+  };
 
 /**
  * Read the bodies of a staging as the subjects of a shot.
@@ -29,10 +34,30 @@ export function projectStaging(
   const performers: string[] = [];
   const models: IBinding["models"][number][] = [];
   const replaces: Map<string, IAutoMovieStagingBody.IPlacement> = new Map();
-  for (const { id, rig, replaces: placement } of member.field("bodies")!.value) {
+  for (const { id, rig, replaces: placement } of member.field(
+    "bodies",
+  )!.value) {
     performers.push(id);
-    if (isDrawn(rig)) models.push({ id, selection: findScope(context, rig.target, rig, eachOwner(selection)) });
+    if (isDrawn(rig))
+      models.push({ id, selection: findScope(context, rig.target, rig, eachOwner(selection)) });
     if (placement) replaces.set(id, placement);
   }
-  return { performers, props: [], models, staging: { selection, replaces, tolerance: member.field("tolerance")!.value } };
+  return {
+    performers,
+    props: [],
+    models,
+    staging: {
+      selection,
+      replaces,
+      tolerance: member.field("tolerance")!.value,
+    },
+  };
+}
+
+function isDrawn(
+  rig: { readonly type: string; readonly target?: string }
+): rig is IAutoMovieCompilerReference<IBinding.Subject> {
+  return rig.type === "reference" &&
+    rig.target !== undefined &&
+    rig.target in DRAWN;
 }

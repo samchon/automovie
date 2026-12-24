@@ -1,6 +1,6 @@
-import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { clampViewerSecond } from "../playback/clampViewerSecond";
 import { moveViewerClock } from "../playback/moveViewerClock";
+import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
 /**

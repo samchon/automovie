@@ -113,14 +113,18 @@ export function createBunkBedArchetype(
     draw: drawBed("bunk", params, seed),
     parts: [
       ...BED_CORNERS.map(
-        ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
+        (
+          [k],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
           color: build.frameColor,
           surface: "wood",
         }),
       ),
-      ...["lower", "upper"].flatMap((level): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
+      ...["lower", "upper"].flatMap((
+        level,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
         {
           id: `base-${level}`,
           shape: { type: "box", width, height: BASE, depth: length },
@@ -162,7 +166,9 @@ export function createBunkBedArchetype(
     repeats: [rungs],
     connections: [
       ...BED_CORNERS.map(
-        ([k, sx, x, sz, z]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
+        (
+          [k, sx, x, sz, z],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: {
             part: null,
             offset: {
@@ -182,7 +188,9 @@ export function createBunkBedArchetype(
         child: { part: "base-upper" },
       },
       ...["lower", "upper"].map(
-        (level): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
+        (
+          level,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: { part: `base-${level}`, align: { y: "max" } },
           child: { part: `mattress-${level}`, align: { y: "min" } },
         }),

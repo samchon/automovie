@@ -30,7 +30,14 @@ export function certifyGarmentControl(
   // A garment that is cut is solved in full at any level, so both have the same cloth in the end.
   const { indices } = shown.cut?.domain ?? domain;
   const flat = measureGarmentEdges(shown.cut?.topology ?? worn.topology);
-  const beside = prepareGarmentSurfaces(domain, boundaries, worn, Float64Array.from(domain.rest), worn.control.spacing, below);
+  const beside = prepareGarmentSurfaces(
+    domain,
+    boundaries,
+    worn,
+    Float64Array.from(domain.rest),
+    worn.control.spacing,
+    below,
+  );
   if (!beside.success) return beside;
 
   const gaps: number[] = [];
@@ -38,18 +45,30 @@ export function certifyGarmentControl(
   let intersections: number = 0;
   for (const [step, frame] of shown.frames.entries()) {
     const reference: Float64Array = full.frames[step]!;
-    const apart = (a: Float64Array, i: number, b: Float64Array, j: number): number =>
-      Math.hypot(a[3 * i]! - b[3 * j]!, a[3 * i + 1]! - b[3 * j + 1]!, a[3 * i + 2]! - b[3 * j + 2]!);
-    for (let i: number = 0; 3 * i < frame.length; ++i) gaps.push(apart(frame, i, reference, i));
+    const apart = (
+      a: Float64Array,
+      i: number,
+      b: Float64Array,
+      j: number,
+    ): number =>
+      Math.hypot(
+        a[3 * i]! - b[3 * j]!,
+        a[3 * i + 1]! - b[3 * j + 1]!,
+        a[3 * i + 2]! - b[3 * j + 2]!,
+      );
+    for (let i: number = 0; 3 * i < frame.length; ++i)
+      gaps.push(apart(frame, i, reference, i));
     for (let i: number = 0; i < indices.length; ++i) {
       const [a, b] = [indices[i]!, indices[i % 3 === 2 ? i - 2 : i + 1]!];
-      extension = Math.max(extension, apart(frame, a, frame, b) / flat(a, b) - 1);
+      extension =
+        Math.max(extension, apart(frame, a, frame, b) / flat(a, b) - 1);
     }
     const places: Float64Array = beside.value.at(worn.frames[step]!, step);
     const cloth: Crossing = Crossing.prepare(mesh(frame, indices));
     let from: number = 0;
     for (const { positions, indices: faces } of beside.value.surfaces) {
-      intersections += cloth.measure(mesh(places.subarray(from, from + positions.length), faces), { allPairs: true }).length;
+      intersections +=
+        cloth.measure(mesh(places.subarray(from, from + positions.length), faces), { allPairs: true }).length;
       from += positions.length;
     }
   }
@@ -64,6 +83,15 @@ export function certifyGarmentControl(
   } };
 }
 
-function mesh(positions: Float64Array, indices: ArrayLike<number>): IAutoMovieMesh {
-  return { positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null };
+function mesh(
+  positions: Float64Array,
+  indices: ArrayLike<number>,
+): IAutoMovieMesh {
+  return {
+    positions: Array.from(positions),
+    indices: Array.from(indices),
+    normals: null,
+    uvs: null,
+    skin: null,
+  };
 }

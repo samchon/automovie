@@ -11,5 +11,6 @@ export function boundPairTravel(
   moves: Float64Array,
   scratch: Float64Array,
 ): number {
-  return boundPartTravel(links, a, common, first, last, moves, scratch) + boundPartTravel(links, b, common, first, last, moves, scratch);
+  return boundPartTravel(links, a, common, first, last, moves, scratch) +
+    boundPartTravel(links, b, common, first, last, moves, scratch);
 }

@@ -31,7 +31,10 @@ export function declareLungeWhip(
   const first: number = -(stockRadius + lashRadius);
   const second: number = first - 2 * lashRadius;
   const third: number = second - lashRadius - popperRadius;
-  const at = (y: number, z: number) => ({ part: null, offset: { y, z } }) as const;
+  const at = (y: number, z: number) => ({
+    part: null,
+    offset: { y, z },
+  }) as const;
   const cord = (
     id: string,
     radius: number,
@@ -65,7 +68,12 @@ export function declareLungeWhip(
   const positive = (
     source: string,
   ): IAutoMovieModelLimit<AutoMovieArchetypeLungeWhip.Dimension> => ({
-    required: true, unit: "m", minimum: 0, open: "minimum", maximum: null, source,
+    required: true,
+    unit: "m",
+    minimum: 0,
+    open: "minimum",
+    maximum: null,
+    source,
   });
   return {
     type: "model",
@@ -78,7 +86,10 @@ export function declareLungeWhip(
       fixed: { handle, shaft, lash, popper },
       limits: {
         handle: positive("The handle's length up from the butt."),
-        shaft: { ...positive("The stock runs on beyond the handle."), minimum: "handle" },
+        shaft: {
+          ...positive("The stock runs on beyond the handle."),
+          minimum: "handle",
+        },
         lash: positive("The lash's length from the stock's tip."),
         popper: positive("The popper's length from the lash's end."),
       },

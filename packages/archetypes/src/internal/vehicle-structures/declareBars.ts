@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { IBarRow } from "./IBarRow";
 

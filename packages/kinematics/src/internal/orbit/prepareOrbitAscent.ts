@@ -26,18 +26,17 @@ export function prepareOrbitAscent(
   const { start, payload, stages, pitch, pitchTime }: Ascent =
     props;
   const coast: number = props.coast ?? 0;
-  if (stages.length === 0 || ![start, payload, pitch, pitchTime, coast, props.heading].every(Number.isFinite))
+  if (
+    stages.length === 0 ||
+    ![start, payload, pitch, pitchTime, coast, props.heading].every(Number.isFinite)
+  )
     return null;
-  if (payload < 0)
-    return null;
-  if (coast < 0)
-    return null;
-  if (pitch <= 0 || pitch >= 90)
-    return null;
+  if (payload < 0) return null;
+  if (coast < 0) return null;
+  if (pitch <= 0 || pitch >= 90) return null;
   const pitchStart: number = start + pitchTime;
   const pitchEnd: number = pitchStart + pitch;
-  if (pitchTime < 0)
-    return null;
+  if (pitchTime < 0) return null;
   if ((pitchTime > 0 && pitchStart <= start) || pitchEnd <= pitchStart)
     return null;
 
@@ -46,19 +45,20 @@ export function prepareOrbitAscent(
   let stack: number = payload;
   for (let index: number = stages.length - 1; index >= 0; --index) {
     const { dry, propellant, impulse, thrust }: Ascent.IStage = stages[index]!;
-    if (dry <= 0 || propellant <= 0 || ![dry, propellant, impulse, thrust].every(Number.isFinite)) {
+    if (
+      dry <= 0 ||
+      propellant <= 0 ||
+      ![dry, propellant, impulse, thrust].every(Number.isFinite)
+    ) {
       return null;
     }
-    if (impulse <= 0)
-      return null;
+    if (impulse <= 0) return null;
     spent[index] = stack + dry;
     stack = spent[index]! + propellant;
     const weight: number = stack * gravity;
     // The stack weight and the thrust per mass can overflow.
-    if (weight === Infinity || thrust / spent[index]! === Infinity)
-      return null;
-    if (thrust < weight)
-      return null;
+    if (weight === Infinity || thrust / spent[index]! === Infinity) return null;
+    if (thrust < weight) return null;
   }
 
   const burns: IOrbitAscentBurn[] = [];
@@ -99,8 +99,7 @@ export function prepareOrbitAscent(
     next = separation;
   }
   const end: number = next;
-  if (pitchStart >= end)
-    return null;
+  if (pitchStart >= end) return null;
   instants.sort(
     (
       a: IAutoMovieMotionTrajectory.IPlanInstant,
@@ -141,8 +140,16 @@ export function prepareOrbitAscent(
         return null;
       let lowest: number;
       if (to <= pitchStart) {
-        const phase: IOrbitAscentPhase = { type: "vertical", start: from, end: to, burn, initial };
-        const read: (t: number) => IOrbitAscentFlight = readOrbitAscentPhase(phase);
+        const phase: IOrbitAscentPhase = {
+          type: "vertical",
+          start: from,
+          end: to,
+          burn,
+          initial,
+        };
+        const read: (t: number) => IOrbitAscentFlight = readOrbitAscentPhase(
+          phase,
+        );
         const terminal: IOrbitAscentFlight = read(duration);
         lowest =
           from === start
@@ -152,8 +159,7 @@ export function prepareOrbitAscent(
         phases.push(phase);
       } else {
         steps += Math.ceil(duration / step);
-        if (steps > limit)
-          return null;
+        if (steps > limit) return null;
         const trajectory: IAutoMovieIntegrateMotionTrajectory.ITrajectory =
           Trajectory.integrate({
             start: 0,
@@ -180,16 +186,30 @@ export function prepareOrbitAscent(
           }).value;
         lowest = orbitAscentIntegratedMinimum(trajectory, from === start);
         const [distance, height, ahead, up] = trajectory.at(duration).x;
-        state = { distance: distance!, height: height!, ahead: ahead!, up: up! };
-        phases.push({ type: "steered", start: from, end: to, burn, knots: orbitAscentKnots(trajectory) });
+        state =
+          { distance: distance!, height: height!, ahead: ahead!, up: up! };
+        phases.push({
+          type: "steered",
+          start: from,
+          end: to,
+          burn,
+          knots: orbitAscentKnots(trajectory),
+        });
       }
       if (!abovePad(state, lowest)) return null;
     }
     if (burn.separation > burn.end) {
       const initial: IOrbitAscentFlight = state;
       const duration: number = burn.separation - burn.end;
-      const phase: IOrbitAscentPhase = { type: "coast", start: burn.end, end: burn.separation, initial };
-      const read: (t: number) => IOrbitAscentFlight = readOrbitAscentPhase(phase);
+      const phase: IOrbitAscentPhase = {
+        type: "coast",
+        start: burn.end,
+        end: burn.separation,
+        initial,
+      };
+      const read: (t: number) => IOrbitAscentFlight = readOrbitAscentPhase(
+        phase,
+      );
       if (
         burn.end <= pitchStart &&
         pitchStart < burn.separation &&
@@ -202,5 +222,14 @@ export function prepareOrbitAscent(
     }
   }
 
-  return { start, end, instants, pad, heading: props.heading % 360, pitch: program, phases, cutoff: state };
+  return {
+    start,
+    end,
+    instants,
+    pad,
+    heading: props.heading % 360,
+    pitch: program,
+    phases,
+    cutoff: state,
+  };
 }

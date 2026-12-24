@@ -1,8 +1,14 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
 import type { IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieHumanConstructionInput } from "../human/IAutoMovieHumanConstructionInput";
 import type { IAutoMovieHumanInput } from "../human/IAutoMovieHumanInput";
-import type { IAutoMovieModelDeclaration, IAutoMovieSuppliedModel } from "../model";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieSuppliedModel,
+} from "../model";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieDressingSurface } from "./IAutoMovieDressingSurface";
 import type { IAutoMovieGarmentDeclaration } from "./IAutoMovieGarmentDeclaration";
@@ -39,7 +45,10 @@ export namespace IAutoMovieDressing {
   }
 
   /** Support geometry and attachment are resolved against this dressing's wearer. */
-  export interface ILayer extends IAutoMovieCompilerNode, Omit<IAutoMovieGarmentSupport, "wearer" | "at"> {
+  export interface ILayer
+    extends
+      IAutoMovieCompilerNode,
+      Omit<IAutoMovieGarmentSupport, "wearer" | "at"> {
     /** Opaque sRGB colour, if the pattern carries a display material. */
     readonly color?: IAutoMovieGarmentStretchSet.ILayer["color"];
     readonly garment: IAutoMovieCompilerUse<IAutoMovieGarmentDeclaration>;

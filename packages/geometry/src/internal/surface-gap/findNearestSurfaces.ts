@@ -11,7 +11,12 @@ import { walkSurfaces } from "./walkSurfaces";
  * @returns Their distance, 0 or less where they cut each other, or `Infinity` where nothing is
  *   nearer than `within`. `work.best` holds the pair.
  */
-export function findNearestSurfaces(a: ISurfaceGapBody, b: ISurfaceGapBody, within: number, work: ISurfaceGapWorkspace): number {
+export function findNearestSurfaces(
+  a: ISurfaceGapBody,
+  b: ISurfaceGapBody,
+  within: number,
+  work: ISurfaceGapWorkspace,
+): number {
   relatePlaced(work.placed, work.relative);
   sinkSurfaceFloors(a, b, work);
   work.mode = "nearest";

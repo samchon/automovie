@@ -23,13 +23,18 @@ import { witness } from "./witness";
  * centimetre through a sheet is a centimetre deep, however wide the sheet is.
  * Surfaces that only touch have a side of no depth and are clear.
  */
-export function searchCrossing(props: ISearchCrossingProps): CollisionWitnessOutcome {
+export function searchCrossing(
+  props: ISearchCrossingProps,
+): CollisionWitnessOutcome {
   const { first, second, allowance, budget, observeAllowed }: ISearchCrossingProps = props;
   const [firstTree, secondTree]: ITriangleHierarchy[] = [first, second].map(
     ({ surface }: ISearchCrossingProps.IPart): ITriangleHierarchy =>
       surface[POSED_TRIANGLES]?.() ?? buildTriangleHierarchy(surface),
   );
-  if (first.surface.triangles.length === 0 || second.surface.triangles.length === 0)
+  if (
+    first.surface.triangles.length === 0 ||
+    second.surface.triangles.length === 0
+  )
     return { success: true, type: "clear" };
   if (
     !spendCollisionWork(
@@ -57,8 +62,28 @@ export function searchCrossing(props: ISearchCrossingProps): CollisionWitnessOut
   if (cut.point === null) return { success: true, type: "clear" };
   const spend = (): boolean => spendCollisionWork(budget, "comparisons", 1);
   const parts = [
-    { mover: first, holder: second, measured: measureCutSides(first.surface, cut.edges[0], second.surface, secondTree!, spend) },
-    { mover: second, holder: first, measured: measureCutSides(second.surface, cut.edges[1], first.surface, firstTree!, spend) },
+    {
+      mover: first,
+      holder: second,
+      measured: measureCutSides(
+        first.surface,
+        cut.edges[0],
+        second.surface,
+        secondTree!,
+        spend,
+      ),
+    },
+    {
+      mover: second,
+      holder: first,
+      measured: measureCutSides(
+        second.surface,
+        cut.edges[1],
+        first.surface,
+        firstTree!,
+        spend,
+      ),
+    },
   ];
   const known: { mover: ISearchCrossingProps.IPart; holder: ISearchCrossingProps.IPart; parted: boolean; sides: readonly ICutSide[] }[] = [];
   for (const { mover, holder, measured } of parts) {
@@ -73,7 +98,10 @@ export function searchCrossing(props: ISearchCrossingProps): CollisionWitnessOut
   const { mover, holder, sides }: typeof chosen = chosen;
   for (const { depth, vertex, nearest } of sides) {
     const point: THREE.Vector3 = mover.surface.values[vertex]!;
-    const error: number = tolerance(mover.surface.error + holder.surface.error, point);
+    const error: number = tolerance(
+      mover.surface.error + holder.surface.error,
+      point,
+    );
     const joint: string | undefined = mover.surface.label?.(vertex);
     const other: string | undefined = holder.surface.label?.(nearest);
     const allowed: number = allowance(mover.id, joint, other);

@@ -15,7 +15,9 @@ import type { handDigits } from "../hand/handDigits";
  * @param props The hand, the sign, the places and the seconds.
  * @returns The beats for a hand phrase.
  */
-export function signRound(props: signRound.IProps): readonly [...IHandPhrase.IBeat[], IHandPhrase.IBeat] {
+export function signRound(
+  props: signRound.IProps,
+): readonly [...IHandPhrase.IBeat[], IHandPhrase.IBeat] {
   const { side, sign, pumps, raised, lowered, anvil, fist = SIGN_FINGERS.rock, signs, seconds } = props;
   const { fingers, palm } = raised;
   return [

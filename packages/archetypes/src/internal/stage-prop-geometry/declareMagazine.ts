@@ -13,13 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeMagazine.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const SHELL = "#2c2f33";
-
 /**
  * A hollow box upright on its base plate, two lips over its open top and a
  * follower between them, under an inert round where it is full. The box bends
@@ -149,7 +142,10 @@ export function declareMagazine(
         stations: [
           { y: 0, outer: round },
           { y: difference(roundLength, nose), outer: round },
-          { y: difference(roundLength, scaled(0.4, nose)), outer: scaled(0.75, round) },
+          {
+            y: difference(roundLength, scaled(0.4, nose)),
+            outer: scaled(0.75, round),
+          },
           { y: roundLength, outer: scaled(0.2, round) },
         ],
       },
@@ -210,7 +206,13 @@ export function declareMagazine(
       },
     ]),
     relations: loaded
-      ? [{ type: "apart", things: ["round"], from: ["leftLip", "rightLip", "follower", "body"] }]
+      ? [
+          {
+            type: "apart",
+            things: ["round"],
+            from: ["leftLip", "rightLip", "follower", "body"],
+          },
+        ]
       : [],
     physics: {
       mass: loaded ? sum(mass, quantity<Dimension>("rounds")) : mass,
@@ -219,3 +221,10 @@ export function declareMagazine(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMagazine.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+const SHELL = "#2c2f33";

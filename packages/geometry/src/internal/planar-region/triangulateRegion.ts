@@ -1,8 +1,8 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieVector2,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { canonicalRegion } from "./canonicalRegion";

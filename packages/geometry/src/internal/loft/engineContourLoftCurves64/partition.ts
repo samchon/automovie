@@ -1,11 +1,14 @@
-import type { AutoMovieBernsteinPolynomial64, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieBernsteinPolynomial64,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { powBinary64 } from "../../binary64/binary64Operations";
 import { closest } from "../engineContourSlit64/closest";
 import { controls } from "./controls";
-import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /**
  * Subdivide a Bézier leaf until each piece is flat within a chord tolerance.

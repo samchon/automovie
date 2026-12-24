@@ -135,7 +135,9 @@ export namespace AutoMovieKinematicsStretchOrder {
    * laid. Every body is covered over the time in which it exists behind `begin`. It has
    * no refusal. The cost grows with the readings between bodies.
    */
-  export function order(props: IProps): IAutoMovieStagingResult<readonly IStep[]> {
+  export function order(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IStep[]> {
     return orderStretches(props);
   }
 }

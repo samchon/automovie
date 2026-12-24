@@ -1,8 +1,8 @@
 import type { IAutoMovieMotion, IAutoMoviePose } from "@automovie/interface";
 
+import { prepareReadMotion } from "../../clip/prepareReadMotion";
 import { prepareInterpolatePose } from "./prepareInterpolatePose";
 import { preparePoseAtKey } from "./preparePoseAtKey";
-import { prepareReadMotion } from "../../clip/prepareReadMotion";
 
 /**
  * Prepare the clinical pose of admitted motion by clip-local seconds. This

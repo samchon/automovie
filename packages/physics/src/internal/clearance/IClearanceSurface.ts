@@ -1,4 +1,7 @@
-import type { IAutoMovieRigSolidGround, IAutoMovieRigSolidMesh } from "@automovie/interface";
+import type {
+  IAutoMovieRigSolidGround,
+  IAutoMovieRigSolidMesh,
+} from "@automovie/interface";
 
 import type { IClearanceCorners } from "./IClearanceCorners";
 
@@ -12,7 +15,12 @@ export interface IClearanceSurface {
   /** Whether it bounds a volume. */
   readonly closed: boolean;
   /** Whether a point in the frame of the triangles lies in that volume. */
-  readonly holds: (tree: Float64Array, x: number, y: number, z: number) => boolean;
+  readonly holds: (
+    tree: Float64Array,
+    x: number,
+    y: number,
+    z: number,
+  ) => boolean;
   /** Metres between the triangles and the surface they stand for at most. */
   readonly spread: number;
   /**

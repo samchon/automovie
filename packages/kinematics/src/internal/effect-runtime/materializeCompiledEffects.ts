@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryCanonicalJson,
-  AutoMovieGeometryTextDigest,
   AutoMovieGeometryText,
+  AutoMovieGeometryTextDigest,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompiledEffect,
@@ -16,9 +16,12 @@ export function materializeCompiledEffects(
 ): IAutoMovieCompiledEffect[] {
   if (!Number.isFinite(props.fixedStepSeconds) || props.fixedStepSeconds <= 0)
     throw new RangeError("A finite positive effect step is required.");
-  function index<T extends { id: string }>(rows: readonly T[]): Map<string, T | null> {
+  function index<T extends { id: string }>(
+    rows: readonly T[],
+  ): Map<string, T | null> {
     const result = new Map<string, T | null>();
-    for (const item of rows) result.set(item.id, result.has(item.id) ? null : item);
+    for (const item of rows)
+      result.set(item.id, result.has(item.id) ? null : item);
     return result;
   }
   const zones = index(props.world.effectZones);
@@ -33,10 +36,14 @@ export function materializeCompiledEffects(
       if (seen.has(cue.id)) throw new Error("Duplicate effect cue " + cue.id);
       seen.add(cue.id);
       const zone = zones.get(cue.zone);
-      if (!zone) throw new Error("Missing or ambiguous effect zone " + cue.zone);
+      if (!zone)
+        throw new Error("Missing or ambiguous effect zone " + cue.zone);
       const recipe = recipes.get(zone.recipe);
-      if (!recipe) throw new Error("Missing or ambiguous effect recipe " + zone.recipe);
-      if (!Number.isFinite(cue.start) || !Number.isFinite(cue.end) || cue.end <= cue.start)
+      if (!recipe)
+        throw new Error("Missing or ambiguous effect recipe " + zone.recipe);
+      if (
+        !Number.isFinite(cue.start) || !Number.isFinite(cue.end) || cue.end <= cue.start
+      )
         throw new RangeError("Expected a nonempty interval for " + cue.id);
       admitEffectTransport(recipe);
       const seedDigest: string = AutoMovieGeometryTextDigest.sha256(

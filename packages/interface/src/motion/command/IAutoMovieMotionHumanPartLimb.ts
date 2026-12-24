@@ -10,14 +10,19 @@ import type { IAutoMovieMotionHumanPosture } from "../human/posture/IAutoMovieMo
  *   constraints, follows paths and applies forces. Then those operations over
  *   declared sites replace this operand.
  */
-export interface IAutoMovieMotionHumanPartLimb<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartLimb<
+  Instant extends string = string,
+> {
   readonly type: "limb";
   readonly props: IAutoMovieMotionHumanPartLimb.IProps<Instant>;
 }
 
 export namespace IAutoMovieMotionHumanPartLimb {
   /** Keyed and settled goals share the same boundary as an individual reach. */
-  export interface IPosture extends Omit<IAutoMovieMotionHumanPosture, "limbs"> {
+  export interface IPosture extends Omit<
+    IAutoMovieMotionHumanPosture,
+    "limbs"
+  > {
     readonly limbs: Partial<Record<AutoMovieHumanLimb, IAutoMovieMotionHumanPartLimb.IPositionedGoal>>;
   }
 

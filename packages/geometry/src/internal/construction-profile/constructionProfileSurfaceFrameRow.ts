@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 
-
 /*
  * Copy actual frame value/first/second operands without manufacturing absent
  * data.

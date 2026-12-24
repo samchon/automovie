@@ -12,5 +12,7 @@ export function digestPart(
   kept: { get(item: object): { readonly digest: string | null } | undefined },
 ): string | null {
   const { bytes }: ReturnType<typeof encode> = encode(value, undefined, kept);
-  return bytes.length < LARGE ? null : AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
+  return bytes.length < LARGE
+    ? null
+    : AutoMovieGeometryPicture.digestAutoMovieBytes(bytes);
 }

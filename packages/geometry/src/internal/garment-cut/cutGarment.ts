@@ -48,18 +48,43 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     for (const limit of garment.limits ?? []) {
       const value = limit.value;
       if (sources.has(limit.path)) continue;
-      if (typeof value === "number" ? !Number.isFinite(value)
+      if (typeof value === "number"
+        ? !Number.isFinite(value)
         : "plus" in value && Object.keys(value.plus ?? {}).some((id) => figures.has(id))) {
         sources.add(limit.path);
-        errors.push(familyFinding("garment.cut", "range", fieldPath(limit.path), null,
-          "The declared measurement is not finite.", "Supply a finite value for " + limit.path + "."));
-      } else if (!limit.when && typeof value === "number" && outside(limit, value)) {
+        errors.push(
+          familyFinding(
+            "garment.cut",
+            "range",
+            fieldPath(limit.path),
+            null,
+            "The declared measurement is not finite.",
+            "Supply a finite value for " + limit.path + ".",
+          ),
+        );
+      } else if (
+        !limit.when &&
+        typeof value === "number" &&
+        outside(limit, value)
+      ) {
         sources.add(limit.path);
-        errors.push(familyFinding("garment.cut", "range", fieldPath(limit.path), value,
-          limit.reason, `Adjust ${limit.path} to the specified range.`));
+        errors.push(
+          familyFinding(
+            "garment.cut",
+            "range",
+            fieldPath(limit.path),
+            value,
+            limit.reason,
+            `Adjust ${limit.path} to the specified range.`,
+          ),
+        );
       }
     }
-    return { success: false, value: null, errors: errors.length ? errors : invalid };
+    return {
+      success: false,
+      value: null,
+      errors: errors.length ? errors : invalid,
+    };
   }
   const figures: ReturnType<typeof evaluateFigures> = evaluateFigures(input);
   if (!figures.success) return figures;
@@ -79,7 +104,14 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     }
     for (const field of ["density", "spacing"] as const) {
       const value = garment[field];
-      if (value !== undefined && value !== null && value <= 0 && !errors.some((error) => error.segments[0] === field))
+      if (
+        value !== undefined &&
+        value !== null &&
+        value <= 0 &&
+        !errors.some((
+        error,
+      ) => error.segments[0] === field)
+      )
         errors.push(familyFinding("garment.cut", "range", [field], value,
           "Invalid material " + field + ".", "Choose a positive " + field + "."));
     }
@@ -97,11 +129,15 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     for (const limit of pending) check(limit, charts);
     if (errors.length) return { success: false, value: null, errors };
 
-    function check(limit: IAutoMovieGarmentLimit, fitted?: Map<string, ICutChart>): void {
+    function check(
+      limit: IAutoMovieGarmentLimit,
+      fitted?: Map<string, ICutChart>,
+    ): void {
       path = fieldPath(limit.path);
       if (!cutPresent(values, limit.when)) return;
       const value: number = typeof limit.value === "object" && "across" in limit.value
-        ? cutWidth(limit.value, fitted!, values) : read(limit.value);
+        ? cutWidth(limit.value, fitted!, values)
+        : read(limit.value);
       if (outside(limit, value, values))
         // Computed figure or span expression can overflow to Infinity.
         errors.push(familyFinding("garment.cut", "range", path, Math.abs(value) === Infinity ? null : value,
@@ -118,12 +154,24 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
       if (chart.placement) placements.set(id, chart.placement);
       for (const edge of chart.panel.edges)
         if (edge.opening !== undefined) {
-          const length: number = (openings.get(edge.opening) ?? 0) + chart.lengths.get(edge.id)!;
+          const length: number = (openings.get(edge.opening) ??
+            0) +
+            chart.lengths.get(edge.id)!;
           // Sum of run lengths on an opening can overflow to Infinity.
           if (Math.abs(length) === Infinity) {
-            const run: number = garment.pieces[panels.length - 1]!.runs.findIndex((r) => r.id === edge.id);
-            errors.push(familyFinding("garment.cut", "range", [...path, run, "opening"], edge.opening,
-              "The total rim length overflowed.", "Reduce the lengths of the runs on this opening."));
+            const run: number = garment.pieces[panels.length - 1]!.runs.findIndex(
+              (r) => r.id === edge.id,
+            );
+            errors.push(
+              familyFinding(
+                "garment.cut",
+                "range",
+                [...path, run, "opening"],
+                edge.opening,
+                "The total rim length overflowed.",
+                "Reduce the lengths of the runs on this opening.",
+              ),
+            );
           }
           openings.set(edge.opening, length);
         }
@@ -137,15 +185,26 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
         errors.push(familyFinding("garment.cut", "reference", ["holds", i], hold.opening,
           "The support has no matching rim or has negative depth.", "Select a cut opening and a nonnegative depth."));
     }
-    for (const [i, { opening, girth, stretch }] of (garment.passages ?? []).entries())
+    for (
+      const [i, { opening, girth, stretch }] of
+      (garment.passages ?? []).entries()
+    )
       if (stretch && stretch.share <= 0)
         errors.push(familyFinding("garment.cut", "range", ["passages", i, "stretch", "share"], stretch.share,
           "An edge that stretches has a positive extension.", "State the measured extension, or leave out the stretch."));
-      else if (girth <= 0 || (openings.get(opening) ?? 0) * (1 + (stretch?.share ?? 0)) < girth)
+      else if (
+        girth <= 0 ||
+        (openings.get(opening) ??
+        0) * (1 +
+        (stretch?.share ??
+        0)) < girth
+      )
         errors.push(familyFinding("garment.cut", "range", ["passages", i], openings.get(opening) ?? null,
           "The finished rim does not admit the specified girth.",
           "Provide a positive girth and an opening that reaches it, at its measured stretch if it has one."));
-    const mirrored: Set<string> = new Set(garment.pieces.filter((piece) => piece.mirror).map((piece) => piece.id));
+    const mirrored: Set<string> = new Set(
+      garment.pieces.filter((piece) => piece.mirror).map((piece) => piece.id),
+    );
     const reversed = (piece: string): boolean => mirrored.has(piece);
     const folds: Map<string, IAutoMovieGarmentCut.IFold> = new Map();
     for (const [i, fold] of (garment.folds ?? []).entries()) {
@@ -176,7 +235,13 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     }
     const finishes: readonly IAutoMovieGarmentFinish[] = garment.finishes ?? [];
     for (const [i, { opening, plies }] of finishes.entries()) {
-      if ((!openings.has(opening) && !overlays.has(opening)) || finishes.findIndex((one) => one.opening === opening) !== i)
+      if (
+        (!openings.has(opening) &&
+        !overlays.has(opening)) ||
+        finishes.findIndex((
+        one,
+      ) => one.opening === opening) !== i
+      )
         errors.push(familyFinding("garment.cut", "reference", ["finishes", i, "opening"], opening,
           "The finish names no edge of this cut, or one that is finished already.", "Name each finished opening or overlay once."));
       if (plies < 1)
@@ -186,12 +251,18 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     if (errors.length) return { success: false, value: null, errors };
     const seams: IAutoMovieGarmentSeam[] = garment.seams.map(
       (seam: IAutoMovieGarmentSeam): IAutoMovieGarmentSeam => ({
-        ...seam, a: seam.a.filter(active), b: seam.b.filter(active),
+        ...seam,
+        a: seam.a.filter(active),
+        b: seam.b.filter(active),
       }),
     );
     path = ["closures"];
-    const site = ({ panel, point }: IAutoMovieGarmentDeclaration.IClosureSite): IAutoMovieGarmentClosure.ISite => {
-      const { x, y } = cutCoordinates(values, charts.get(panel)?.landmarks ?? new Map()).point(point);
+    const site = (
+      { panel, point }: IAutoMovieGarmentDeclaration.IClosureSite,
+    ): IAutoMovieGarmentClosure.ISite => {
+      const { x, y } = cutCoordinates(values, charts.get(panel)?.landmarks ?? new Map()).point(
+        point,
+      );
       return { panel, point: { x: reversed(panel) ? -x : x, y } };
     };
     const closures: IAutoMovieGarmentClosure[] = (garment.closures ?? []).map(
@@ -199,28 +270,58 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
     );
     path = ["seams"];
     const sewn: ReturnType<typeof sewPanels> = sewPanels(
-      panels, seams, [...overlays.values()], [...folds.values()], closures, finishes, garment.density, garment.spacing,
+      panels,
+      seams,
+      [...overlays.values()],
+      [...folds.values()],
+      closures,
+      finishes,
+      garment.density,
+      garment.spacing,
     );
     const places: IAutoMovieGarmentTopology.ISite[] = [];
     if (sewn.topology) for (const [id, site] of sites) {
-      path = ["sites", garment.sites!.findIndex((row) => row.id === id && cutPresent(values, row.when))];
+      path =
+        ["sites", garment.sites!.findIndex((row) => row.id === id && cutPresent(values, row.when))];
       places.push(cutPlace(site, sewn.topology, panels, near));
     }
-    return { success: true, value: {
-      name: garment.name, pattern: { panels: sewn.panels }, outlines, solution: Object.fromEntries(values),
-      seams, overlays: [...overlays.values()], folds: [...folds.values()], closures,
-      density: garment.density,
-      topology: sewn.topology && { ...sewn.topology, ...(places.length && { sites: places }) },
-      holds, sites: [...sites.values()], placements: Object.fromEntries(placements),
-    } };
+    return {
+      success: true,
+      value: {
+        name: garment.name,
+        pattern: { panels: sewn.panels },
+        outlines,
+        solution: Object.fromEntries(values),
+        seams,
+        overlays: [...overlays.values()],
+        folds: [...folds.values()],
+        closures,
+        density: garment.density,
+        topology: sewn.topology && { ...sewn.topology, ...(places.length && { sites: places }) },
+        holds,
+        sites: [...sites.values()],
+        placements: Object.fromEntries(placements),
+      },
+    };
   } catch (error) {
     if (!(error instanceof RangeError) && !(error instanceof Error &&
       error.message === "polygon triangulation could not find a valid ear")) throw error;
-    errors.push(familyFinding("garment.cut", "range", path, null, error.message,
-      path[0] === "sites" ? "Place the site on a cut piece, by a run, a line with its cloth to the left or an opening in one part."
-        : path[0] === "folds" ? "Draw the fold on a cut piece and state the angle that it rests at."
-        : path[0] === "overlays" ? "Draw the line on a cut piece other than the one sewn onto it."
-        : "Adjust the named dimensions or runs to make the stitch lines and seam correspondences consistent."));
+    errors.push(
+      familyFinding(
+        "garment.cut",
+        "range",
+        path,
+        null,
+        error.message,
+        path[0] === "sites"
+          ? "Place the site on a cut piece, by a run, a line with its cloth to the left or an opening in one part."
+          : path[0] === "folds"
+            ? "Draw the fold on a cut piece and state the angle that it rests at."
+            : path[0] === "overlays"
+              ? "Draw the line on a cut piece other than the one sewn onto it."
+              : "Adjust the named dimensions or runs to make the stitch lines and seam correspondences consistent.",
+      ),
+    );
     return { success: false, value: null, errors };
   }
 
@@ -230,13 +331,24 @@ export function cutGarment(input: ICutInput): IAutoMovieResult<
 }
 
 /** Before all figures are available, check independent numeric bounds only. */
-function outside(limit: IAutoMovieGarmentLimit, value: number, values?: ReadonlyMap<string, number>): boolean {
+function outside(
+  limit: IAutoMovieGarmentLimit,
+  value: number,
+  values?: ReadonlyMap<string, number>,
+): boolean {
   const bound = (amount: string | number): number | undefined => typeof amount === "number"
-    ? amount : values ? cutAmount(values, amount) : undefined;
+    ? amount
+    : values
+      ? cutAmount(values, amount)
+      : undefined;
   const above = limit.above !== undefined ? bound(limit.above) : undefined;
   const below = limit.below !== undefined ? bound(limit.below) : undefined;
-  const minimum = limit.minimum !== undefined ? bound(limit.minimum) : undefined;
-  const maximum = limit.maximum !== undefined ? bound(limit.maximum) : undefined;
+  const minimum = limit.minimum !== undefined
+    ? bound(limit.minimum)
+    : undefined;
+  const maximum = limit.maximum !== undefined
+    ? bound(limit.maximum)
+    : undefined;
   // Computed figure or span expression can overflow to Infinity.
   return Math.abs(value) === Infinity
     || (above !== undefined && value <= above)
@@ -248,5 +360,6 @@ function outside(limit: IAutoMovieGarmentLimit, value: number, values?: Readonly
 /** Resolve authored fields such as darts[0].depth in the compiler's path syntax. */
 function fieldPath(path: string): (string | number)[] {
   return Array.from(path.matchAll(/[^.[\]]+|\[(\d+)\]/g), ([part, index]) =>
-    index === undefined ? part : Number(index));
+    index === undefined ? part : Number(index),
+  );
 }

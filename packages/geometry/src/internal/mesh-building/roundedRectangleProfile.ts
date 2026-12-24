@@ -1,13 +1,10 @@
-import { type AutoMovieGeometryMeshBuildingOperations } from "../../operations/AutoMovieGeometryMeshBuildingOperations";
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
+import { type AutoMovieGeometryMeshBuildingOperations } from "../../operations/AutoMovieGeometryMeshBuildingOperations";
 import { positive } from "../geometry-admission/positive";
 import { meshWeldDistance } from "../mesh-topology/meshWeldDistance";
 import { weldPoints } from "../mesh-topology/weldPoints";
 import { PROGRAM_HEAP_BYTES } from "../program-memory/PROGRAM_HEAP_BYTES";
-
-/** Bytes of one ring point with its weld, rounded up from its fields. */
-const POINT_BYTES: number = 128;
 
 /**
  * Sample one quarter circle and reflect it across both axes.
@@ -67,7 +64,9 @@ export function roundedRectangleProfile(
   // Check the ordered ring in linear time before a consumer builds a hull.
   // A turn can survive in binary64 while a mesh welds its two endpoints.
   const flat: number[] = ring.flatMap(({ x, y }): number[] => [x, y, 0]);
-  if (weldPoints(flat, weld).some((point: number, i: number): boolean => point !== i))
+  if (
+    weldPoints(flat, weld).some((point: number, i: number): boolean => point !== i)
+  )
     throw new Error("rounded profile points coincide within the mesh weld distance");
   let a: IAutoMovieVector2 = ring[ring.length - 2]!;
   let b: IAutoMovieVector2 = ring[ring.length - 1]!;
@@ -81,3 +80,6 @@ export function roundedRectangleProfile(
   }
   return ring;
 }
+
+/** Bytes of one ring point with its weld, rounded up from its fields. */
+const POINT_BYTES: number = 128;

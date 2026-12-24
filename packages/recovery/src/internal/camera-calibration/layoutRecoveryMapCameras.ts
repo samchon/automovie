@@ -16,7 +16,10 @@ export function layoutRecoveryMapCameras(
   if (freedoms !== undefined && freedoms.length !== cameras)
     throw new Error("camera-map: one freedom per camera required");
   let offset: number = 0;
-  return Array.from({ length: cameras }, (_: unknown, view: number): IRecoveryMapCameraBlock => {
+  return Array.from({ length: cameras }, (
+    _: unknown,
+    view: number,
+  ): IRecoveryMapCameraBlock => {
     const freedom: AutoMovieRecoveryMapCameraFreedom =
       freedoms?.[view] ?? (view === 0 ? "fixed" : view === 1 ? "direction" : "free");
     const block: IRecoveryMapCameraBlock = { freedom, offset, size: RECOVERY_MAP_CAMERA_SIZES[freedom] };

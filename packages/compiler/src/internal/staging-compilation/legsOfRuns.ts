@@ -16,15 +16,26 @@ export function legsOfRuns(
   laid: readonly ILaidRun[],
   leg: Pick<IOpenedLeg, "loose"> | null,
 ): readonly ILooseLeg[] {
-  const earlier: ReadonlySet<ILooseRun> = new Set((leg?.loose ?? []).flatMap(({ runs }) => runs));
+  const earlier: ReadonlySet<ILooseRun> = new Set(
+    (leg?.loose ?? []).flatMap(({ runs }) => runs),
+  );
   const second: number = seconds[begin]!;
   return requests.map((request): ILooseLeg => {
     const members: string = looseKey(staging, request);
-    const [start, end]: readonly [number, number] = [seconds[request.from]!, seconds[request.to]!];
+    const [start, end]: readonly [number, number] = [
+      seconds[request.from]!,
+      seconds[request.to]!,
+    ];
     return {
       request,
-      before: leg === null || second < start ? null : continueRuns(leg.loose, request, second),
-      runs: laid.flatMap((one) => (one.members === members && !earlier.has(one.run) && start <= one.run.interval.start && one.run.interval.end <= end ? [one.run] : [])),
+      before: leg === null || second < start
+        ? null
+        : continueRuns(leg.loose, request, second),
+      runs: laid.flatMap(
+        (one) => (one.members === members && !earlier.has(one.run) && start <= one.run.interval.start && one.run.interval.end <= end
+          ? [one.run]
+          : []),
+      ),
     };
   });
 }

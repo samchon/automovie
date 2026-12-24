@@ -1,11 +1,3 @@
-import type { AutoMovieGeometryDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieGeometryDistalTwistSwivelRange";
-import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRomTolerance } from "../../rom/AutoMovieGeometryRomTolerance";
-import { AutoMovieGeometrySwivelArcs } from "../../kinematics/inverse/AutoMovieGeometrySwivelArcs";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -21,8 +13,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieGeometryDistalTwistSwivelRange";
+import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometrySwivelArcs } from "../../kinematics/inverse/AutoMovieGeometrySwivelArcs";
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
-
+import { AutoMovieGeometryRomTolerance } from "../../rom/AutoMovieGeometryRomTolerance";
 import { prepareDistalTwistRange } from "../distal-twist/prepareDistalTwistRange";
 import { prepareHingedArmArticulation } from "../hinged-arm-articulation/prepareHingedArmArticulation";
 import type { IRequest as IFitHingedClosedRootsRequest } from "../hinged-arm-fit/fit-hinged-closed-roots/IRequest";
@@ -41,7 +40,6 @@ import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwi
 import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
 import { prepareHingedSwivelRank } from "../kinematics/hinged-swivel/prepareHingedSwivelRank";
 import { clinicalDeviation } from "../pose-resolution/clinicalDeviation";
-
 import type { IFitHingedChainCandidateRange } from "./IFitHingedChainCandidateRange";
 import type { IFitHingedChainCandidateScoreResult } from "./IFitHingedChainCandidateScoreResult";
 import type { IHingedAngles } from "./IHingedAngles";
@@ -187,7 +185,10 @@ export function kinematicsPrepareFitHingedChainCandidate(
     const v: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(p, root);
     return AutoMovieGeometryVector3.subtract(
       v,
-      AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.dot(v, axis)),
+      AutoMovieGeometryVector3.scale(
+        axis,
+        AutoMovieGeometryVector3.dot(v, axis),
+      ),
     );
   }
   const hintPoint: IAutoMovieVector3 =
@@ -399,10 +400,16 @@ export function kinematicsPrepareFitHingedChainCandidate(
       (strain !== undefined && referencePose === undefined);
     const turnedUpper: IAutoMovieQuaternion | undefined =
       needsMid || needsAbove
-        ? AutoMovieGeometryQuaternion.multiply(prepared.upper.worldRotation, upper)
+        ? AutoMovieGeometryQuaternion.multiply(
+            prepared.upper.worldRotation,
+            upper,
+          )
         : undefined;
     const above: IAutoMovieQuaternion | undefined = needsAbove
-      ? AutoMovieGeometryQuaternion.multiply(turnedUpper!, prepared.lowerRotation)
+      ? AutoMovieGeometryQuaternion.multiply(
+          turnedUpper!,
+          prepared.lowerRotation,
+        )
       : undefined;
     const lowerWorld: IAutoMovieQuaternion | undefined =
       obstruction === undefined

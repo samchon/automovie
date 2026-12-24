@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { KENDO_ARMOUR_REFERENCE } from "../../../internal/sport-implements/KENDO_ARMOUR_REFERENCE";
 import { KENDO_ARMOUR_UNITS } from "../../../internal/sport-implements/KENDO_ARMOUR_UNITS";
 import { createKendoArmourArchetype } from "../../../internal/sport-implements/createKendoArmourArchetype";
 import { KENDO_ARMOUR_FIK_SOURCE } from "../../../internal/wearable-geometry/KENDO_ARMOUR_FIK_SOURCE";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the kendo armour archetype from its recipe. */
 export namespace AutoMovieArchetypeKendoArmour {
@@ -56,7 +56,12 @@ export namespace AutoMovieArchetypeKendoArmour {
   export type Kind = "men" | "do" | "kote" | "tare";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, do: true, kote: true, tare: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    men: true,
+    do: true,
+    kote: true,
+    tare: true,
+  });
 
   /** What a piece's parts are made of: quilted cotton, metal bars, the plate. */
   export type Material = "pad" | "grille" | "plate";

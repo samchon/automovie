@@ -82,7 +82,9 @@ export function inspectExportSubjects(
       for (const node of scene.nodes) {
         claim(node.id, "placement");
         nodes.set(node.id, node);
-        const prefix: string = AutoMovieGeometryProductionModelOperations.placementNodePrefix(node.id);
+        const prefix: string = AutoMovieGeometryProductionModelOperations.placementNodePrefix(
+          node.id,
+        );
         for (const { name, kind } of listPlacementJoints(
           models.get(node.model),
           props.get(node.model),
@@ -138,7 +140,9 @@ export function inspectExportSubjects(
       catalog,
       request.detail,
     ),
-    writable: request.type === "scene" || request.type === "production" ? staged : chosen,
+    writable: request.type === "scene" || request.type === "production"
+      ? staged
+      : chosen,
   };
 
   function missing(path: string, id: string): void {

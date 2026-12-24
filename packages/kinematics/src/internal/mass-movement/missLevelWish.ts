@@ -14,7 +14,9 @@ export function missLevelWish(
   tolerance: number,
 ): { readonly missed: number; readonly rises: boolean } {
   const rise: number = height === null ? 0 : height - place.y;
-  const left: readonly number[] = lines.map((line) => line.value - V.dot(line, place));
+  const left: readonly number[] = lines.map(
+    (line) => line.value - V.dot(line, place),
+  );
   return {
     missed: Math.sqrt(left.reduce((sum, one) => sum + one * one, rise * rise)),
     rises: Math.abs(rise) > tolerance || lines.some(({ y }, index) => y !== 0 && Math.abs(left[index]!) > tolerance),

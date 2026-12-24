@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { DESKTOP_KEYBOARD_BUILD } from "../../../internal/handheld-electronics/DESKTOP_KEYBOARD_BUILD";
 import { createDesktopKeyboardArchetype } from "../../../internal/handheld-electronics/createDesktopKeyboardArchetype";
 import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
@@ -78,7 +82,8 @@ export namespace AutoMovieArchetypeDesktopKeyboard {
 
   /** A keyboard of the author's own sizes, metres and kilograms. */
   export interface ISpecimenParams
-    extends ICommonParams,
+    extends
+      ICommonParams,
       Record<"width" | "depth" | "height" | "mass", number> {
     sizes: "specimen";
   }

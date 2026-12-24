@@ -18,7 +18,9 @@ export function measureGeometryGround(
   props: IAutoMovieGeometryMeasurementInput,
   request: IAutoMovieGeometryQueryGround,
 ): IAutoMovieResult<IAutoMovieGeometryResult, IAutoMovieGeometryError, null> {
-  const surfaces: IAutoMovieGeometryResultGround.ISurface[] = listGeometryGround(props.design.world)(request.point);
+  const surfaces: IAutoMovieGeometryResultGround.ISurface[] = listGeometryGround(props.design.world)(
+    request.point,
+  );
   return {
     success: true,
     value: {

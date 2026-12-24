@@ -18,7 +18,8 @@ export function humanPolygonBind(
   observations: readonly IAutoMovieHumanInput.IObservation[],
 ): IAutoMovieResult<readonly IAutoMovieHumanBindBone[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const measured: Map<AutoMovieHumanJointName, IAutoMovieHumanInput.IObservation> = new Map();
-  for (const item of observations) if (item.posture === "T") measured.set(item.joint, item);
+  for (const item of observations)
+    if (item.posture === "T") measured.set(item.joint, item);
   const parents: Map<AutoMovieHumanJointName, AutoMovieHumanJointName | null> = new Map();
   for (const bone of rig.bones) parents.set(bone.bone, bone.parent);
   const bones: IAutoMovieHumanBindBone[] = [];
@@ -26,25 +27,45 @@ export function humanPolygonBind(
   for (const line of rig.centerlines)
     for (const [i, station] of line.stations.entries())
       for (const joint of station.joints) {
-        const item: IAutoMovieHumanInput.IObservation | undefined = measured.get(joint);
-        const next: IAutoMovieHumanSharedSkeleton.IStation | undefined = line.stations[i + 1];
+        const item: IAutoMovieHumanInput.IObservation | undefined = measured.get(
+          joint,
+        );
+        const next: IAutoMovieHumanSharedSkeleton.IStation | undefined = line.stations[i +
+          1];
         if (!item || !next || !positive(item.radius) ||
             (["hips", "spine", "chest"].includes(joint) && !item.section) ||
             (item.section && (!positive(item.section.depth) || !positive(item.section.breadth) ||
-              (item.section.height !== undefined && !Number.isFinite(item.section.height)))) ||
+              (item.section.height !== undefined &&
+                !Number.isFinite(item.section.height)))) ||
             (item.foot && [item.foot.heel, item.foot.heelMiddle, item.foot.ballMiddle].some(
               (p) => !Number.isFinite(Math.hypot(p.x, p.y, p.z)))) ||
             (joint.endsWith("Hand") && !positive(item.wristRadius)) ||
             (joint.endsWith("Foot") && !item.foot) ||
-            (item.foot && (!positive(item.foot.heelBreadth) || !positive(item.foot.ballBreadth)))) {
-          errors.push(humanFinding("human.polygonBind", "unsupported", ["observations"],
-            "a positive radius and applicable trunk, wrist or foot measurements", `Incomplete T section for ${joint}.`));
+            (item.foot &&
+              (!positive(item.foot.heelBreadth) ||
+              !positive(item.foot.ballBreadth)))) {
+          errors.push(
+            humanFinding(
+              "human.polygonBind",
+              "unsupported",
+              ["observations"],
+              "a positive radius and applicable trunk, wrist or foot measurements",
+              `Incomplete T section for ${joint}.`,
+            ),
+          );
           continue;
         }
         const frame = humanObservationFrame(item.frame);
         if (!frame) {
-          errors.push(humanFinding("human.polygonBind", "unsupported", ["observations"],
-            "left-up-forward-m or forward-up-left-mm", `Unknown observation frame on ${joint}.`));
+          errors.push(
+            humanFinding(
+              "human.polygonBind",
+              "unsupported",
+              ["observations"],
+              "left-up-forward-m or forward-up-left-mm",
+              `Unknown observation frame on ${joint}.`,
+            ),
+          );
           continue;
         }
         const unit: number = frame.unitsPerMetre;

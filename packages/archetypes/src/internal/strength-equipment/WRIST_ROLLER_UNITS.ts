@@ -6,6 +6,14 @@ import type { AutoMovieArchetypeWristRoller } from "../../models/gym/AutoMovieAr
 export const WRIST_ROLLER_UNITS: Readonly<
   Record<AutoMovieArchetypeWristRoller.Dimension, AutoMovieModelUnit>
 > = {
-  length: "m", diameter: "m", hand: "m", core: "m", strap: "m", cord: "m", clip: "m", mass: "kg",
-  middle: "m", rise: "m",
+  length: "m",
+  diameter: "m",
+  hand: "m",
+  core: "m",
+  strap: "m",
+  cord: "m",
+  clip: "m",
+  mass: "kg",
+  middle: "m",
+  rise: "m",
 };

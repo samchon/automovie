@@ -1,7 +1,7 @@
 import type {
   IAutoMovieExportError,
-  IAutoMovieFilmDeliveryGeneration,
   IAutoMovieExportObservation,
+  IAutoMovieFilmDeliveryGeneration,
   IAutoMovieGeometry,
   IAutoMovieImage,
 } from "@automovie/interface";
@@ -32,7 +32,6 @@ export interface IGltfEvaluation {
   /** Refuse any further access when a provider invalidates its lease. */
   readonly interruption: () => IAutoMovieExportError | null;
 
-
   /**
    * Morph weights and hidden nodes of the file at rest. They are read before the static
    * record of the file is taken, which the written file is compared with.
@@ -40,5 +39,7 @@ export interface IGltfEvaluation {
   readonly defaults: (() => void)[];
 
   /** One independent evaluation per clip or snapshot, in request order. */
-  readonly clips: ((plan: ReturnType<typeof indexGltfAnimation>) => IAutoMovieExportError | null)[];
+  readonly clips: ((
+    plan: ReturnType<typeof indexGltfAnimation>,
+  ) => IAutoMovieExportError | null)[];
 }

@@ -149,6 +149,13 @@ export function displaceSurface(
         },
       ),
     );
-  const value: IAutoMovieSubdivisionSurface = { ...surface, positions, limitPositions, normals };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  const value: IAutoMovieSubdivisionSurface = {
+    ...surface,
+    positions,
+    limitPositions,
+    normals,
+  };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

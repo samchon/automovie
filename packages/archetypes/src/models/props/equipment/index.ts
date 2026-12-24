@@ -1,5 +1,3 @@
-export * from "./devices";
-export * from "./worn";
 export * from "./AutoMovieArchetypeAxillaryCrutch";
 export * from "./AutoMovieArchetypeBanknote";
 export * from "./AutoMovieArchetypeCane";
@@ -67,3 +65,5 @@ export * from "./AutoMovieArchetypeToothbrush";
 export * from "./AutoMovieArchetypeTorch";
 export * from "./AutoMovieArchetypeWalker";
 export * from "./AutoMovieArchetypeWearable";
+export * from "./devices";
+export * from "./worn";

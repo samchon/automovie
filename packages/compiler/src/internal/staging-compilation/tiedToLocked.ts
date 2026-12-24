@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieTolerance } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieTolerance,
+} from "@automovie/interface";
 
 /**
  * List the coordinates that can no longer move when some others are locked, with these.
@@ -27,23 +30,38 @@ export function tiedToLocked(
       for (const follower of followersOf(coupling)) {
         /** Whether one leader alone moves the follower somewhere between two values. */
         const moves = (leader: number, from: number, to: number): boolean => {
-          const [low, high]: readonly [number[], number[]] = [Array.from(values), Array.from(values)];
-          low[leader] = from;
-          high[leader] = to;
-          return boundsOf(rig, coupling, follower, low, high)!.leaders.some((one) => one.leader === leader && one.way > 0);
-        };
-        const open: readonly number[] = leadersOf(coupling, follower).filter((leader) => {
-          const { least, most } = rig.coordinates[leader]!;
-          return !all.has(leader) && moves(leader, least, most);
-        });
+        const [low, high]: readonly [number[], number[]] = [
+          Array.from(values),
+          Array.from(values),
+        ];
+        low[leader] = from;
+        high[leader] = to;
+        return boundsOf(rig, coupling, follower, low, high)!.leaders.some(
+          (one) => one.leader === leader && one.way > 0,
+        );
+      };
+        const open: readonly number[] = leadersOf(coupling, follower).filter(
+          (leader) => {
+            const { least, most } = rig.coordinates[leader]!;
+            return !all.has(leader) && moves(leader, least, most);
+          },
+        );
         if (open.length === 0) all.add(follower);
         if (open.length !== 1 || !all.has(follower)) continue;
         const [leader] = open as readonly [number];
         const { unit, least, most } = rig.coordinates[leader]!;
-        const step: number = unit === "deg" ? tolerance.angle : tolerance.distance;
+        const step: number = unit === "deg"
+          ? tolerance.angle
+          : tolerance.distance;
         const at: number = values[leader]!;
         // At an end of its range a coordinate has no way on that side.
-        if ((at <= least || moves(leader, at - step, at)) && (at >= most || moves(leader, at, at + step))) all.add(leader);
+        if (
+          (at <= least ||
+          moves(leader, at - step, at)) &&
+          (at >= most ||
+          moves(leader, at, at + step))
+        )
+          all.add(leader);
       }
   }
   return all;

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanCustody, IAutoMovieMotionHumanPlay } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanCustody,
+  IAutoMovieMotionHumanPlay,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -35,12 +38,23 @@ export namespace AutoMovieMotionHumanJuggling {
         timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered(),
         parts: [
-          { type: "input", name: "pattern", operation: "custodyJuggle", over: ["base"] },
+          {
+            type: "input",
+            name: "pattern",
+            operation: "custodyJuggle",
+            over: ["base"],
+          },
         ],
         policy: {
           decisive: "relax",
           interrupts: {
-            any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }],
+            any: [
+              {
+                window: { start: "relax", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+              },
+            ],
           },
         },
       },
@@ -54,7 +68,10 @@ export namespace AutoMovieMotionHumanJuggling {
           names: { end: "relax" },
         },
         operands: {
-          pattern: AutoMovieMotionHumanCustody.juggle({ ...pattern, start: "juggling" }),
+          pattern: AutoMovieMotionHumanCustody.juggle({
+            ...pattern,
+            start: "juggling",
+          }),
         },
       },
     };

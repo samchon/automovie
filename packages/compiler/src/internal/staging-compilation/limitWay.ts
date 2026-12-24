@@ -7,7 +7,10 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsPathLaying,
+  AutoMovieKinematicsPathTiming,
+} from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
 import type { IWay } from "./IWay";
@@ -29,8 +32,11 @@ export function limitWay(props: {
   readonly laid: AutoMovieKinematicsPathLaying.ILaid;
 }): IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> {
   const { staging, way, laid } = props;
-  const tracks: AutoMovieKinematicsPathTiming.ITrack[] = [limitTrack(laid.place, {}, null)];
-  if (way.frame.type !== "fixed" || way.frame.body === -1) return { success: true, value: tracks };
+  const tracks: AutoMovieKinematicsPathTiming.ITrack[] = [
+    limitTrack(laid.place, {}, null),
+  ];
+  if (way.frame.type !== "fixed" || way.frame.body === -1)
+    return { success: true, value: tracks };
 
   const { frame } = way;
   const body: IAutoMovieResolvedBody = staging.bodies[frame.body]!;
@@ -44,20 +50,43 @@ export function limitWay(props: {
   ): void => {
     if (curve === null || value === undefined) return;
     tracks.push(
-      limitTrack(curve, { [kind]: value }, { type: "limit", body: body.id, part, field, limit: { value, unit } }),
+      limitTrack(
+        curve,
+        { [kind]: value },
+        { type: "limit", body: body.id, part, field, limit: { value, unit } },
+      ),
     );
   };
   body.rig.carriers.forEach((carrier, number): void => {
     if (carrier.link !== frame.link) return;
     const stated: IAutoMovieRigCarrier = body.rig.rig.carriers![number]!;
     add(laid.place, stated.link, "speed", "speed", stated.speed, "m/s");
-    add(laid.place, stated.link, "acceleration", "acceleration", stated.acceleration, "m/s2");
+    add(
+      laid.place,
+      stated.link,
+      "acceleration",
+      "acceleration",
+      stated.acceleration,
+      "m/s2",
+    );
     add(laid.place, stated.link, "braking", "braking", stated.braking, "m/s2");
     add(laid.attitude, stated.link, "turn", "speed", stated.turn, "deg/s");
-    add(laid.attitude, stated.link, "turnAcceleration", "acceleration", stated.turnAcceleration, "deg/s2");
+    add(
+      laid.attitude,
+      stated.link,
+      "turnAcceleration",
+      "acceleration",
+      stated.turnAcceleration,
+      "deg/s2",
+    );
   });
 
-  if (way.path.pace.type !== "fastest" || frame.link === 0) return { success: true, value: tracks };
-  const joints: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = wayTracks(props);
-  return joints.success ? { success: true, value: [...tracks, ...joints.value] } : joints;
+  if (way.path.pace.type !== "fastest" || frame.link === 0)
+    return { success: true, value: tracks };
+  const joints: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = wayTracks(
+    props,
+  );
+  return joints.success
+    ? { success: true, value: [...tracks, ...joints.value] }
+    : joints;
 }

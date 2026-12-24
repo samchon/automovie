@@ -1,5 +1,11 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieResolvedStaging, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IContactSides } from "./IContactSides";
 import type { IPlanePoint } from "./IPlanePoint";
@@ -28,22 +34,37 @@ export function listTaken(
   tolerance: { readonly distance: number; readonly angle: number },
 ): readonly ITakenPlace[] {
   if (ground.type !== "fixed") return [];
-  const relate = AutoMovieGeometryRigidTransform.prepareRelative(ground.transform);
-  const level: number = AutoMovieGeometryMath.cos(AutoMovieGeometryMath.radians(tolerance.angle));
+  const relate = AutoMovieGeometryRigidTransform.prepareRelative(
+    ground.transform,
+  );
+  const level: number = AutoMovieGeometryMath.cos(
+    AutoMovieGeometryMath.radians(tolerance.angle),
+  );
   return standing.flatMap((one): readonly ITakenPlace[] => {
     const { frames, statement, address } = staging.statements[one.statement]!;
     const faces: boolean = (statement as RelationStatement).meet === "surfaces";
     return [true, false].flatMap((first): readonly ITakenPlace[] => {
       const [other, under] = first ? [frames[0]!, frames[1]!] : [frames[1]!, frames[0]!];
-      if (other.type !== "fixed" || under.type !== "fixed" || under.body !== ground.body || under.link !== ground.link) return [];
-      if ((other.body === ground.body && other.link === ground.link) || (other.body === tip.body && isOneLimb(other.link))) return [];
+      if (
+        other.type !== "fixed" || under.type !== "fixed" || under.body !== ground.body || under.link !== ground.link
+      )
+        return [];
+      if (
+        (other.body === ground.body && other.link === ground.link) || (other.body === tip.body && isOneLimb(other.link))
+      )
+        return [];
       const seat: IAutoMovieRigidTransform = relate(under.transform);
       const { x, y, z, w } = seat.rotation;
-      if (Math.abs(seat.position.y) > tolerance.distance || w * w + y * y - x * x - z * z < level) return [];
+      if (
+        Math.abs(seat.position.y) > tolerance.distance || w * w + y * y - x * x - z * z < level
+      )
+        return [];
       const yaw: number = Number.isFinite(one.turn) ? AutoMovieGeometryMath.radians(first && !faces ? -one.turn : one.turn) : 0;
       const at: IPlanePoint = placeOnGround(first, faces, yaw, one);
       const turned: number = turnAbout(seat.rotation, UP) ?? 0;
-      return (readOutline(staging, other, tolerance.distance) ?? []).map((part) => ({
+      return (readOutline(staging, other, tolerance.distance) ?? []).map((
+        part,
+      ) => ({
         outline: turnOutline(turnOutline(part, faces, yaw).map((corner) => ({ x: at.x + corner.x, z: at.z + corner.z })), false, turned)
           .map((corner): IPlanePoint => ({ x: seat.position.x + corner.x, z: seat.position.z + corner.z })),
         by: { type: "statement", statement: address },
@@ -55,7 +76,12 @@ export function listTaken(
   function isOneLimb(link: number): boolean {
     const { links } = staging.bodies[tip.body]!.rig;
     if (link === tip.link || chain.links.includes(link)) return true;
-    for (let at: number = link; at >= 0; at = links[at]!.parent) if (at === tip.link) return true;
+    for (let at: number = link; at >= 0; at = links[at]!.parent)
+      if (
+      at ===
+      tip.link
+    )
+      return true;
     return false;
   }
 }

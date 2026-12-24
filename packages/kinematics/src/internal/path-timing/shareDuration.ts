@@ -20,10 +20,16 @@ export function shareDuration(
   const parts: number[] = runs.map(({ least }: ITimingRun): number => least);
   const open: Set<number> = new Set(runs.keys());
   while (open.size > 0) {
-    const left: number = duration - parts.reduce((total: number, part: number): number => total + part, 0);
+    const left: number = duration -
+      parts.reduce((
+      total: number,
+      part: number,
+    ): number => total + part, 0);
     let sum: number = 0;
     for (const run of open) sum += weights[run];
-    const partOf = (run: number): number => runs[run].least + (Math.max(0, left) * weights[run]) / sum;
+    const partOf = (run: number): number => runs[run].least +
+      (Math.max(0, left) *
+      weights[run]) / sum;
     const full: readonly number[] = [...open].filter((run: number): boolean => {
       const { most }: ITimingRun = runs[run];
       return most !== null && partOf(run) >= most;

@@ -1,8 +1,5 @@
 import type { AutoMovieViewerInspector } from "../../inspector/AutoMovieViewerInspector";
 
-/** An argument `fish` passes on without quotes. */
-const PLAIN: RegExp = /^[\w+,./:=@-]+$/u;
-
 /** Write a command for `fish`: inside single quotes `\` escapes itself and the quote. */
 export function formatFishCommand(
   argv: readonly string[],
@@ -18,3 +15,6 @@ export function formatFishCommand(
     note: null,
   };
 }
+
+/** An argument `fish` passes on without quotes. */
+const PLAIN: RegExp = /^[\w+,./:=@-]+$/u;

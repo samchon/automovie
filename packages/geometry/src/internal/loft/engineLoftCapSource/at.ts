@@ -1,7 +1,6 @@
 import type { IAutoMovieLoftCapSource } from "../../../geometry/loft/IAutoMovieLoftCapSource";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
-
 /**
  * Find the retained cap source whose interval holds a station.
  *

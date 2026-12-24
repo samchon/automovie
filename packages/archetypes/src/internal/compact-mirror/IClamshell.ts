@@ -7,9 +7,6 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
-type Dimension = "diameter" | "thickness";
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** The parts, joints and places of a pocket clamshell with a mirrored lid. */
 export interface IClamshell<Id extends string> {
   /** What the closed case's two sizes must leave for its hinge and its lid. */
@@ -27,3 +24,6 @@ export interface IClamshell<Id extends string> {
   /** The grip, the mirror face, the opening tab and the powder pan. */
   sites: Node<IAutoMovieModelSite<Id>>[];
 }
+type Dimension = "diameter" | "thickness";
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -24,8 +24,9 @@ export interface IAutoMovieMotionHumanPartJointLimits<
 }
 
 export namespace IAutoMovieMotionHumanPartJointLimits {
-  export interface IProps<Instant extends string>
-    extends Pick<IAutoMovieMotionHumanLimits.INarrow<Instant>, "start" | "end"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Pick<IAutoMovieMotionHumanLimits.INarrow<Instant>, "start" | "end"> {
     readonly joints: Readonly<Partial<Record<AutoMovieHumanJointName, Partial<IAutoMovieMotionHumanLimits.IJoint>>>>;
   }
 }

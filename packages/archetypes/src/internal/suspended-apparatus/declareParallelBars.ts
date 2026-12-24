@@ -10,11 +10,8 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IParallelBarsForm } from "./IParallelBarsForm";
 import { touching } from "../contact-surfaces/touching";
-
-type Dimension = AutoMovieArchetypeParallelBars.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+import type { IParallelBarsForm } from "./IParallelBarsForm";
 
 /**
  * Two level bars side by side, each on two uprights that stand on a girder.
@@ -41,7 +38,10 @@ export function declareParallelBars(
     { name: "left", bar: "barLeft", side: 1 },
     { name: "right", bar: "barRight", side: -1 },
   ] as const;
-  const ends = [{ name: "front", ahead: 1 }, { name: "back", ahead: -1 }] as const;
+  const ends = [
+    { name: "front", ahead: 1 },
+    { name: "back", ahead: -1 },
+  ] as const;
   const across = scaled(0.5, diameter);
   const along = scaled(0.5, quantity<Dimension>("rise"));
   const under = scaled(-0.5, quantity<Dimension>("rise"));
@@ -151,3 +151,6 @@ export function declareParallelBars(
     },
   };
 }
+type Dimension = AutoMovieArchetypeParallelBars.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

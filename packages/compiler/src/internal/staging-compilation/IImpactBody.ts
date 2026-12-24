@@ -1,4 +1,7 @@
-import type { IAutoMovieQuaternion, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsImpact } from "@automovie/physics";
 
 /** A body at the second of an impact, with what leads its new speeds back to its coordinates. */

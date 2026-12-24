@@ -1,9 +1,9 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointCoupling,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { asinBinary64 } from "../binary64/binary64Operations/asinBinary64";
 import { prepareApplyCoupling } from "./prepareApplyCoupling";
 

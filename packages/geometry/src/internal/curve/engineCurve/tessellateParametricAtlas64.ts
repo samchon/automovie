@@ -483,9 +483,7 @@ export function tessellateParametricAtlas64(
         }
         const id: number = counts.vertices++;
         positions.push(...scale64(source.point, 0.001));
-        normals.push(
-          ...(length > 0 ? scale64(normal, 1 / length) : [0, 0, 0]),
-        );
+        normals.push(...(length > 0 ? scale64(normal, 1 / length) : [0, 0, 0]));
         uvs.push(u, v);
         mesh.physicalVertices!.vertices.push(source.id);
         local.set(localKey, id);

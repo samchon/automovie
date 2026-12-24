@@ -1,17 +1,16 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { productionTimeline } from "./productionTimeline";
-import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import type {
   IAutoMovieCompilerFilm,
-  IAutoMovieProductionReader,
   IAutoMovieFilmOptics,
   IAutoMovieFilmShading,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieMark,
   IAutoMovieMixFilmSound,
   IAutoMoviePlaybackEvent,
+  IAutoMovieProductionReader,
   IAutoMovieRenderSoftPropFrame,
 } from "@automovie/interface";
+import { AutoMoviePhysicsPhysicalGeometry } from "@automovie/physics";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
@@ -27,25 +26,25 @@ import { bindDrawSceneSoftProps } from "../draw-session/bindDrawSceneSoftProps";
 import { stockDrawInspectors } from "../draw-session/stockDrawInspectors";
 import type { IFilmProductionCollisionCache } from "../production-admission/IFilmProductionCollisionCache";
 import { createFilmProductionCollisionCache } from "../production-admission/createFilmProductionCollisionCache";
-import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
 import { inspectFilmProduction } from "../production-admission/inspectFilmProduction";
 import { listPerformanceMarks } from "../production-admission/listPerformanceMarks";
 import { prepareDiagnosticFrame } from "../production-admission/prepareDiagnosticFrame";
 import { prepareMarkFilmProduction } from "../production-admission/prepareMarkFilmProduction";
+import { preparePerformanceInspection } from "../production-admission/preparePerformanceInspection";
 import { projectInspectionRefusal } from "../production-admission/projectInspectionRefusal";
 import { projectMotionDiagnostics } from "../production-admission/projectMotionDiagnostics";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 import type { IClothFrames } from "../soft-surface/IClothFrames";
-import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import type { IFilmBodies } from "./IFilmBodies";
+import { bindFilmShotEffects } from "./bindFilmShotEffects";
 import { clampProductionSeconds } from "./clampProductionSeconds";
 import { describeFilmEvent } from "./describeFilmEvent";
 import { lowerFilmEventSound } from "./lowerFilmEventSound";
 import { playedCue } from "./playedCue";
 import { prepareFilmBodies } from "./prepareFilmBodies";
+import { productionTimeline } from "./productionTimeline";
 import { readFilmRaster } from "./readFilmRaster";
 import { refuseFilmMount } from "./refuseFilmMount";
-
 
 /**
  * Wrap a named film for playback, capture and delivery through the same draw
@@ -67,7 +66,9 @@ export function selectFilmSubject<VerdictSource>(
     source: VerdictSource,
   ) => IAutoMovieRenderFilmProduction.IVerdicts["motionDiagnostics"],
   readEvents: (film: IAutoMovieCompilerFilm, reader: IAutoMovieProductionReader) =>
-    ReturnType<IAutoMovieCompilerFilm["events"]> = (film, reader) => film.events(reader),
+    ReturnType<IAutoMovieCompilerFilm["events"]> = (film, reader) => film.events(
+      reader,
+    ),
 ): IAutoMovieRenderDrawSubject {
   return {
     create: async (): Promise<IAutoMovieRenderDrawScene> => {
@@ -359,10 +360,14 @@ export function selectFilmSubject<VerdictSource>(
               height: subject.height,
             });
       let clothFaults: readonly IDrawFault[] = [];
-      function readCloth(seconds: number, placed: IShotEffectPlacement | undefined): readonly IAutoMovieRenderSoftPropFrame[] {
+      function readCloth(
+        seconds: number,
+        placed: IShotEffectPlacement | undefined,
+      ): readonly IAutoMovieRenderSoftPropFrame[] {
         if (cloth === undefined) return [];
         const { frames, faults }: IClothFrames = cloth(seconds, placed);
-        for (const { code } of clothFaults) clearDrawFaults(production.scene, code);
+        for (const { code } of clothFaults)
+          clearDrawFaults(production.scene, code);
         for (const fault of faults) setDrawFault(production.scene, fault);
         clothFaults = faults;
         return frames;

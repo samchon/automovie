@@ -1,5 +1,9 @@
 import type {
-  AutoMovieCompilerSide, IAutoMovieEnvironment, IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieStagingReport,
+  AutoMovieCompilerSide,
+  IAutoMovieEnvironment,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
+  IAutoMovieStagingReport,
   IAutoMovieTolerance,
 } from "@automovie/interface";
 import type { AutoMovieKinematicsMotionNaming } from "@automovie/kinematics";
@@ -32,5 +36,9 @@ export interface IStagedScene {
    * @param side From which side a change at this second is read. Absent, from the right.
    * @param rates Whether velocities are read too. Absent, not.
    */
-  read(second: number, side?: AutoMovieCompilerSide, rates?: boolean): IAutoMovieStagedSample;
+  read(
+    second: number,
+    side?: AutoMovieCompilerSide,
+    rates?: boolean,
+  ): IAutoMovieStagedSample;
 }

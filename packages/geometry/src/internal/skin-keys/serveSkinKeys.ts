@@ -1,5 +1,5 @@
-import type { ISkinKeySolver } from "./ISkinKeySolver";
 import type { ISkinKeyScope } from "./ISkinKeyScope";
+import type { ISkinKeySolver } from "./ISkinKeySolver";
 import type { ISkinKeyWorkerInput } from "./ISkinKeyWorkerInput";
 import type { ISkinKeyWorkerOutput } from "./ISkinKeyWorkerOutput";
 import type { ISkinSurface } from "./ISkinSurface";
@@ -44,11 +44,16 @@ export function serveSkinKeys(scope: ISkinKeyScope): void {
     }
   });
 
-  function answer(output: ISkinKeyWorkerOutput, values: readonly unknown[]): void {
+  function answer(
+    output: ISkinKeyWorkerOutput,
+    values: readonly unknown[],
+  ): void {
     scope.post(
       output,
       listMovedBuffers(
-        values.filter((value): value is ArrayBufferView => ArrayBuffer.isView(value)),
+        values.filter((value): value is ArrayBufferView =>
+          ArrayBuffer.isView(value),
+        ),
       ),
     );
   }

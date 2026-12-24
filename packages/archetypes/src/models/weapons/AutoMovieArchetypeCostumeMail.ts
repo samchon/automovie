@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createCostumeMailArchetype } from "../../internal/costume-fittings/createCostumeMailArchetype";
 import { type AutoMovieArchetypeArmour } from "./AutoMovieArchetypeArmour";
 

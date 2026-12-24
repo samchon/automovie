@@ -28,10 +28,20 @@ export function bindRegisteredHumanSkin(
   identity: string,
 ): IRegisteredHumanSkin {
   const { skeleton, bind, mesh, frames, options } = construction;
-  const rig: IRegisteredHumanSkinRig = registeredHumanSkinRig(skeleton, bind, options.skeletonId ?? identity);
+  const rig: IRegisteredHumanSkinRig = registeredHumanSkinRig(
+    skeleton,
+    bind,
+    options.skeletonId ?? identity,
+  );
   let remap: Int32Array | null = null;
   const bound: IAutoMovieHumanPreparedSkin = prepareHumanSkin(
-    mesh, frames, options, (map: Int32Array | null): void => { remap = map; }, rig,
+    mesh,
+    frames,
+    options,
+    (map: Int32Array | null): void => {
+      remap = map;
+    },
+    rig,
   );
   if (!bound.bodyMesh.skin) throw new Error("Missing registered body weights.");
   const notes: IAutoMovieConstructionDiagnostic[] = [];
@@ -44,13 +54,20 @@ export function bindRegisteredHumanSkin(
   // The drawing and its archive address normalized motion channels. The
   // anatomical binding additionally identifies which toe each row follows.
   // Share all base buffers and weights. Only the joint indices change.
-  const skin: IAutoMovieMeshSkin = registeredToePalette(bound.bodyMesh.skin, {
-    owners: bound.owners,
-    coordinates: bound.coordinates,
-    bodyMesh: viewPreparedMesh(bound.bodyMesh),
-  }, notes);
+  const skin: IAutoMovieMeshSkin = registeredToePalette(
+    bound.bodyMesh.skin,
+    {
+      owners: bound.owners,
+      coordinates: bound.coordinates,
+      bodyMesh: viewPreparedMesh(bound.bodyMesh),
+    },
+    notes,
+  );
   const prepared: IAutoMovieHumanPreparedSkin = notes.length
-    ? { ...bound, constructionDiagnostics: [...bound.constructionDiagnostics, ...notes] }
+    ? {
+        ...bound,
+        constructionDiagnostics: [...bound.constructionDiagnostics, ...notes],
+      }
     : bound;
   const { model, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics } = prepared;
   const bodyMesh: IAutoMovieMesh = registeredBodyMesh(prepared.bodyMesh, skin);
@@ -62,8 +79,15 @@ export function bindRegisteredHumanSkin(
   return {
     prepared,
     skin: {
-      model, bodyMesh, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics,
-      skeleton, bind: identity, meshes,
+      model,
+      bodyMesh,
+      eyeMeshes,
+      mouthMeshes,
+      constructionDiagnostics,
+      pieceDiagnostics,
+      skeleton,
+      bind: identity,
+      meshes,
       joints: registeredSkinJoints(rig, prepared, skin.joints),
       coordinates: { coordinate: prepared.coordinate, locate: prepared.locate },
     },

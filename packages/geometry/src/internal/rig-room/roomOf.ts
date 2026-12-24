@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigJointMotion, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigJointMotion,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import type { IRigBound } from "./IRigBound";
 import type { IRigRoom } from "./IRigRoom";
@@ -17,7 +21,11 @@ import { twistRoom } from "./twistRoom";
  * @param values The value of each coordinate of the rig. Only those on which this one depends
  *   are read, and they may lie outside of their own ranges.
  */
-export function roomOf({ rig, links, coordinates }: IAutoMovieResolvedRig, coordinate: number, values: ArrayLike<number>): IRigRoom {
+export function roomOf(
+  { rig, links, coordinates }: IAutoMovieResolvedRig,
+  coordinate: number,
+  values: ArrayLike<number>,
+): IRigRoom {
   const { link, motion, by, ...whole } = coordinates[coordinate]!;
   let [least, most]: [IRigBound, IRigBound] = [
     { value: whole.least, reason: "range", slopes: [] },
@@ -29,19 +37,41 @@ export function roomOf({ rig, links, coordinates }: IAutoMovieResolvedRig, coord
   if (by !== null) {
     on.push(by.coordinate);
     const bound = (column: number): IRigBound => {
-      const { value, falling, growing }: IRigRow = readRigRow(by.rows, 3, values[by.coordinate]!, column);
-      return { value, reason: "rangeBy", slopes: [[by.coordinate, (falling + growing) / 2]] };
+      const { value, falling, growing }: IRigRow = readRigRow(
+        by.rows,
+        3,
+        values[by.coordinate]!,
+        column,
+      );
+      return {
+        value,
+        reason: "rangeBy",
+        slopes: [[by.coordinate, (falling + growing) / 2]],
+      };
     };
     narrow(bound(1), bound(2));
   }
   if (motion === "twist") {
     const { joint, first } = links[link]!;
     const ball: IAutoMovieRigJointMotion = rig.joints![joint]!.motion;
-    if (ball.type === "ball" && ball.twistBySwing !== undefined && ball.twistBySwing.length > 0) {
+    if (
+      ball.type === "ball" &&
+      ball.twistBySwing !== undefined &&
+      ball.twistBySwing.length > 0
+    ) {
       on.push(first, first + 1);
-      const { range, byX, byY } = twistRoom(ball.twistBySwing, values[first]!, values[first + 1]!);
+      const { range, byX, byY } = twistRoom(
+        ball.twistBySwing,
+        values[first]!,
+        values[first + 1]!,
+      );
       const bound = (side: keyof IAutoMovieRigRange): IRigBound => ({
-        value: range[side], reason: "twistBySwing", slopes: [[first, byX[side]], [first + 1, byY[side]]],
+        value: range[side],
+        reason: "twistBySwing",
+        slopes: [
+          [first, byX[side]],
+          [first + 1, byY[side]],
+        ],
       });
       narrow(bound("least"), bound("most"));
     }
@@ -49,7 +79,13 @@ export function roomOf({ rig, links, coordinates }: IAutoMovieResolvedRig, coord
   return {
     least: least.value,
     most: most.value,
-    slopes: [...new Set(on)].map((other): IRigRoom.ISlope => ({ coordinate: other, least: slopeOf(least, other), most: slopeOf(most, other) })),
+    slopes: [...new Set(on)].map(
+      (other): IRigRoom.ISlope => ({
+        coordinate: other,
+        least: slopeOf(least, other),
+        most: slopeOf(most, other),
+      }),
+    ),
     binds: { least: least.reason, most: most.reason },
   };
 

@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
@@ -10,14 +14,6 @@ import { placeFinding } from "./placeFinding";
 import { stagingFinding } from "./stagingFinding";
 import { statementInterval } from "./statementInterval";
 import { trackEdge } from "./trackEdge";
-
-/** The changes of some loose parts, with what of them cannot be made. */
-interface IChanges {
-  readonly changes: readonly AutoMoviePhysicsLooseSimulation.IChange[];
-
-  /** To be told once, however often the parts are moved. */
-  readonly findings: readonly IPasses.IFinding[];
-}
 
 /**
  * Write the cuts and the new shapes of loose parts as their simulation takes them.
@@ -46,15 +42,30 @@ export function changesOfLoose(
     if (change.type !== "cut" && change.type !== "shape") continue;
     const body: number = resolved.bodies[0]!;
     const { rig, from, to } = staging.bodies[body]!;
-    const loose: number = (rig.rig.loose ?? []).findIndex(({ id }) => id === change.loose);
-    if (!parts.some((one) => one.body === body && one.loose.includes(loose))) continue;
+    const loose: number = (rig.rig.loose ?? []).findIndex(
+      ({ id }) => id === change.loose,
+    );
+    if (!parts.some((one) => one.body === body && one.loose.includes(loose)))
+      continue;
     const tell = (finding: IPasses.IFinding): void => {
       findings.push(placeFinding(staging, statement, finding));
     };
-    const whole: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, statement);
+    const whole: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      schedule.seconds,
+      statement,
+    );
     // Nothing changes a part that does not exist.
-    if (whole.end < schedule.seconds[from]! || schedule.seconds[to]! < whole.start) continue;
-    const part: AutoMoviePhysicsLooseSimulation.IPart = { body, link: null, loose };
+    if (
+      whole.end < schedule.seconds[from]! ||
+      schedule.seconds[to]! < whole.start
+    )
+      continue;
+    const part: AutoMoviePhysicsLooseSimulation.IPart = {
+      body,
+      link: null,
+      loose,
+    };
 
     // @todo Let the joint have no rows from the second of the cut on. The link behind it is free then, and a
     // stored motion places each link by its joint, so it needs a place for a link that has come off.
@@ -73,8 +84,11 @@ export function changesOfLoose(
     }
 
     if (change.type === "shape") {
-      const other = changes.find((one) => one.type === "shape" && one.part.body === body && one.part.loose === loose && overlapInTime(one.during, whole));
-      if (other === undefined) changes.push({ type: "shape", statement, part, rest: Float64Array.from(change.rest), during: whole });
+      const other = changes.find(
+        (one) => one.type === "shape" && one.part.body === body && one.part.loose === loose && overlapInTime(one.during, whole),
+      );
+      if (other === undefined)
+        changes.push({ type: "shape", statement, part, rest: Float64Array.from(change.rest), during: whole });
       else
         tell(
           stagingFinding({
@@ -87,12 +101,22 @@ export function changesOfLoose(
           }),
         );
     } else if (change.along.type === "line") {
-      const line: ReturnType<typeof timeLine> = timeLine(change.along.places, whole, distance);
-      if (line !== null) changes.push({ type: "cut", statement, part, ...line });
+      const line: ReturnType<typeof timeLine> = timeLine(
+        change.along.places,
+        whole,
+        distance,
+      );
+      if (line !== null)
+        changes.push({ type: "cut", statement, part, ...line });
       else tellNoLength(tell, change.loose);
     } else {
       const [a, b] = resolved.frames;
-      const during: IAutoMovieMotionInterval | null = lifeOfFrames(staging, schedule.seconds, [a!, b!], whole);
+      const during: IAutoMovieMotionInterval | null = lifeOfFrames(
+        staging,
+        schedule.seconds,
+        [a!, b!],
+        whole,
+      );
       if (during === null) {
         tell(
           stagingFinding({
@@ -106,13 +130,27 @@ export function changesOfLoose(
         );
         continue;
       }
-      const edge: ReturnType<typeof trackEdge> = trackEdge(timed, pieces, [a!, b!], during, tell);
+      const edge: ReturnType<typeof trackEdge> = trackEdge(
+        timed,
+        pieces,
+        [a!, b!],
+        during,
+        tell,
+      );
       if (!edge.success) edge.errors.forEach(tell);
       else if (edge.value === null) tellNoLength(tell, change.loose);
       else changes.push({ type: "edge", statement, part, from: { x: 0, y: 0, z: 0 }, to: edge.value.to, move: edge.value.move, during });
     }
   }
   return { changes, findings };
+}
+
+/** The changes of some loose parts, with what of them cannot be made. */
+interface IChanges {
+  readonly changes: readonly AutoMoviePhysicsLooseSimulation.IChange[];
+
+  /** To be told once, however often the parts are moved. */
+  readonly findings: readonly IPasses.IFinding[];
 }
 
 /** Give each place of a line its second. A place no farther than the tolerance from the one before it adds nothing. */
@@ -122,10 +160,16 @@ function timeLine(
   near: number,
 ): Pick<AutoMoviePhysicsLooseSimulation.ICut, "path" | "seconds"> | null {
   const kept: IAutoMovieVector3[] = [];
-  for (const place of places) if (kept.length === 0 || AutoMovieGeometryVector3.distance(place, kept.at(-1)!) > near) kept.push(place);
+  for (const place of places)
+    if (
+    kept.length === 0 ||
+    AutoMovieGeometryVector3.distance(place, kept.at(-1)!) > near
+  )
+    kept.push(place);
   if (kept.length < 2) return null;
   const ways: number[] = [0];
-  for (const [index, place] of kept.slice(1).entries()) ways.push(ways[index]! + AutoMovieGeometryVector3.distance(kept[index]!, place));
+  for (const [index, place] of kept.slice(1).entries())
+    ways.push(ways[index]! + AutoMovieGeometryVector3.distance(kept[index]!, place));
   const length: number = ways.at(-1)!;
   return {
     path: Float64Array.from(kept.flatMap(({ x, y, z }) => [x, y, z])),

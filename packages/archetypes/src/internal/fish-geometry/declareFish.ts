@@ -12,8 +12,6 @@ import { FISH_BANDS } from "./FISH_BANDS";
 import { FISH_BUILD } from "./FISH_BUILD";
 import { FISH_UNITS } from "./FISH_UNITS";
 
-type Dimension = AutoMovieArchetypeFish.Dimension;
-
 /**
  * A straight fish: a chain of eight-sided links between its sections, each on a
  * hinge at its joint with the link ahead, with the fins on the links under them.
@@ -51,7 +49,11 @@ export function declareFish(
         type: "loft",
         outer: [
           { y: 0, radius: { x: widths[i]!, z: depths[i]! }, segments: 8 },
-          { y: step, radius: { x: widths[i + 1]!, z: depths[i + 1]! }, segments: 8 },
+          {
+            y: step,
+            radius: { x: widths[i + 1]!, z: depths[i + 1]! },
+            segments: 8,
+          },
         ],
       },
     });
@@ -85,7 +87,11 @@ export function declareFish(
 
   // The median fins' outlines run back from their roots and up.
   const peduncle: number = depths[links]!;
-  const tail = { operator: "-", left: length, right: { dimension: "peduncle" } } as const;
+  const tail = {
+    operator: "-",
+    left: length,
+    right: { dimension: "peduncle" },
+  } as const;
   const spread: number = params.caudalSpread / 2;
   parts.push(
     {
@@ -212,6 +218,8 @@ export function declareFish(
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFish.Dimension;
 
 /** The two sides, left at +X. */
 const SIDES = [

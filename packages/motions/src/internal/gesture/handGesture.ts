@@ -30,17 +30,23 @@ export function handGesture(
 ): IAutoMovieMotionHumanPlay {
   const { approach, hold, retract, manner, body } = props;
   const phrase = handPhrase({
-    beats: [{
-      name: "stroke",
-      hands,
-      ...(approach === undefined ? {} : { approach }),
-      ...(repeat === undefined ? {} : { repeat }),
-      ...(hold === undefined ? {} : { hold }),
-    }],
+    beats: [
+      {
+        name: "stroke",
+        hands,
+        ...(approach === undefined ? {} : { approach }),
+        ...(repeat === undefined ? {} : { repeat }),
+        ...(hold === undefined ? {} : { hold }),
+      },
+    ],
     ...(retract === undefined ? {} : { retract }),
     ...(manner === undefined ? {} : { manner }),
   });
-  const leave: string = hold !== undefined ? "strokeLeave" : repeat !== undefined ? "strokeEnd" : "stroke";
+  const leave: string = hold !== undefined
+    ? "strokeLeave"
+    : repeat !== undefined
+      ? "strokeEnd"
+      : "stroke";
   return gesturePlay(name, phrase, "stroke", [
     ...besides({ ...body, reached: "stroke", leave }),
     ...more,

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPhysicalInertiaTensor, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysicalInertiaTensor,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMovieRigMass,
@@ -13,18 +16,31 @@ import type {
  *
  * @reference MuJoCo da8449a12f, src/user/user_objects.cc, mjCBody::InertiaFromGeom.
  */
-export function linkMass(parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[]): IAutoMovieRigMass {
+export function linkMass(
+  parts: readonly IAutoMovieCombinePhysicalMassProperties.IPart[],
+): IAutoMovieRigMass {
   let mass: number = 0;
   let sum: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const part of parts) {
     mass += part.mass;
-    sum = AutoMovieGeometryVector3.add(sum, AutoMovieGeometryVector3.scale(part.centerOfMass, part.mass));
+    sum =
+      AutoMovieGeometryVector3.add(sum, AutoMovieGeometryVector3.scale(part.centerOfMass, part.mass));
   }
-  const centre: IAutoMovieVector3 = mass === 0 ? { x: 0, y: 0, z: 0 } : AutoMovieGeometryVector3.scale(sum, 1 / mass);
-  const [x, y, z] = AutoMovieGeometryPhysicalInertiaTensor.prepareCompute(parts)(parts, centre) as [
+  const centre: IAutoMovieVector3 = mass === 0
+    ? { x: 0, y: 0, z: 0 }
+    : AutoMovieGeometryVector3.scale(sum, 1 / mass);
+  const [x, y, z] = AutoMovieGeometryPhysicalInertiaTensor.prepareCompute(parts)(
+    parts,
+    centre,
+  ) as [
     [number, number, number],
     [number, number, number],
     [number, number, number],
   ];
-  return { mass, centre, moments: { x: x[0], y: y[1], z: z[2] }, products: { x: y[2], y: z[0], z: x[1] } };
+  return {
+    mass,
+    centre,
+    moments: { x: x[0], y: y[1], z: z[2] },
+    products: { x: y[2], y: z[0], z: x[1] },
+  };
 }

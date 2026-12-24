@@ -33,10 +33,13 @@ export function placeHumanJaw(
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     notes.push({
-      node: "jaw", contract: "the registered jaw",
+      node: "jaw",
+      contract: "the registered jaw",
       detail: `${error.message} The jaw is drawn by the jaw's law.`,
     });
   }
-  const middle: AutoMovieVector3Tuple = left ? [(right[0] + left[0]) / 2, (right[1] + left[1]) / 2, 0] : right;
+  const middle: AutoMovieVector3Tuple = left
+    ? [(right[0] + left[0]) / 2, (right[1] + left[1]) / 2, 0]
+    : right;
   return deriveHumanJawRig(middle, mouth, undefined, pivot, notes);
 }

@@ -15,16 +15,25 @@ export function resolveSpeech(
   const at: (frame: number) => number = speechClock({ speech, start });
   function seconds(): readonly number[] {
     switch (anchor) {
-      case "start": return [start];
-      case "end": return [end];
-      case "word": return words.map((word) => at(word.startFrame));
-      case "stress": return words.flatMap(({ stress }) => stress ? [at(stress.frame)] : []);
-      case "phraseStart": return phrases.map((phrase) => at(phrase.startFrame));
-      case "phraseEnd": return phrases.map((phrase) => at(phrase.endFrame));
-      case "pause": return phrases.slice(1).flatMap((phrase, i) => {
-        const { endFrame } = phrases[i]!;
-        return phrase.startFrame > endFrame ? [at((endFrame + phrase.startFrame) / 2)] : [];
-      });
+      case "start":
+        return [start];
+      case "end":
+        return [end];
+      case "word":
+        return words.map((word) => at(word.startFrame));
+      case "stress":
+        return words.flatMap(({ stress }) => stress ? [at(stress.frame)] : []);
+      case "phraseStart":
+        return phrases.map((phrase) => at(phrase.startFrame));
+      case "phraseEnd":
+        return phrases.map((phrase) => at(phrase.endFrame));
+      case "pause":
+        return phrases.slice(1).flatMap((phrase, i) => {
+          const { endFrame } = phrases[i]!;
+          return phrase.startFrame > endFrame
+            ? [at((endFrame + phrase.startFrame) / 2)]
+            : [];
+        });
     }
   }
   const second: number | undefined = seconds()[index];

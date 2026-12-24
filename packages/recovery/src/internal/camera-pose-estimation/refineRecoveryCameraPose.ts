@@ -53,7 +53,8 @@ export function refineRecoveryCameraPose(
     let cost: number = 0;
     for (const error of errors) {
       if (error === null) return null;
-      cost += measureRecoverySoftLoss(Math.abs(error.signedSampsonPx), policy.lossScalePx).cost;
+      cost +=
+        measureRecoverySoftLoss(Math.abs(error.signedSampsonPx), policy.lossScalePx).cost;
     }
     return { model, cost };
   }
@@ -61,7 +62,11 @@ export function refineRecoveryCameraPose(
   const length: number = Math.hypot(...initial.translation);
   const pose: IPose = {
     rotation: initial.rotation.slice(),
-    translation: [initial.translation[0] / length, initial.translation[1] / length, initial.translation[2] / length],
+    translation: [
+      initial.translation[0] / length,
+      initial.translation[1] / length,
+      initial.translation[2] / length,
+    ],
   };
   const measured: IEvaluation | null = evaluate(pose);
   if (measured === null)
@@ -81,7 +86,10 @@ export function refineRecoveryCameraPose(
         );
         const design: IRecoveryDesignStep = factorRecoveryDesignStep(
           {
-            rows: linear.jacobian.map((row: readonly number[], at: number): number[] =>
+            rows: linear.jacobian.map((
+              row: readonly number[],
+              at: number,
+            ): number[] =>
               row.map((value: number): number => value * weights[at]!),
             ),
             right: linear.residuals.map((value: number, at: number): number => -value * weights[at]!),
@@ -101,7 +109,11 @@ export function refineRecoveryCameraPose(
     RECOVERY_LEAST_SQUARES_RULES,
   );
   const { termination } = fit;
-  if (termination === "stalled" || termination === "nonfinite" || termination === "interrupted")
+  if (
+    termination === "stalled" ||
+    termination === "nonfinite" ||
+    termination === "interrupted"
+  )
     throw new RecoverySolverRefusal(
       termination === "nonfinite" ? "nonfinite" : "stalled",
       "camera-refinement: no damped step decreases the pixel objective",

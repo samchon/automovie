@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanCustody as Custody,
+  IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget,
   IAutoMovieResult,
 } from "@automovie/interface";
@@ -10,16 +10,16 @@ import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
-import { bindTool } from "./bindTool";
 import type { IPreparedStrike } from "./IPreparedStrike";
 import type { IStrikeLocator } from "./IStrikeLocator";
+import { bindTool } from "./bindTool";
 import { prepareOfferBlocks } from "./prepareOfferBlocks";
 import { strikeMaterial } from "./strikeMaterial";
 import { strikePlan } from "./strikePlan";
 import { strikeTrack } from "./strikeTrack";
 
-export type { IStrikeLocator } from "./IStrikeLocator";
 export type { IPreparedStrike } from "./IPreparedStrike";
+export type { IStrikeLocator } from "./IStrikeLocator";
 
 export function prepareStrike(
   snapshot: IPerformanceSnapshot,
@@ -54,12 +54,29 @@ export function prepareStrike(
       const plan = request.value;
       consumed.add(part);
       if (plan.start > plan.end) continue;
-      if (plan.taken && (plan.goal.effector.type !== "held" || !tool?.from || tool.prop !== plan.goal.effector.prop))
+      if (
+        plan.taken &&
+        (plan.goal.effector.type !== "held" ||
+        !tool?.from ||
+        tool.prop !== plan.goal.effector.prop)
+      )
         return motionFailure("motion.strike", "reference", row.action, "the held blade and its working line",
           "The permitted parry has no wielded blade.", [row.action, "taken"]);
-      const material = strikeMaterial(context, row, plan, tool, part.props.start);
+      const material = strikeMaterial(
+        context,
+        row,
+        plan,
+        tool,
+        part.props.start,
+      );
       if (!material.success) return material;
-      const track = strikeTrack(context, row, plan, material.value, offers.value.blocks.get(part));
+      const track = strikeTrack(
+        context,
+        row,
+        plan,
+        material.value,
+        offers.value.blocks.get(part),
+      );
       if (!track.success) return track;
       arms.push(track.value.track);
       if (plan.feint !== undefined || plan.contact > plan.end) continue;
@@ -70,7 +87,8 @@ export function prepareStrike(
       point = track.value.point;
       taken = plan.taken;
     }
-    if (tool || struck) locators.push({ row, tool, struck, contact, taken, point });
+    if (tool || struck)
+      locators.push({ row, tool, struck, contact, taken, point });
   }
   return { success: true, value: { arms, consumed, locators } };
 }

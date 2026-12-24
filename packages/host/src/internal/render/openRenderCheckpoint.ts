@@ -138,8 +138,14 @@ export async function openRenderCheckpoint(
     const keptFlows: ReadonlySet<number> = listKept("flow");
     /** The native frame at `seconds`, refusing a second off the clock. */
     function indexOf(seconds: number): number {
-      const index: number | null = seconds === 0 ? 0 : clock.frameCount(seconds, rate!, "exact").value;
-      if (index === null || (subject.schedule && subject.schedule.frames[index]?.productionSecond !== seconds))
+      const index: number | null = seconds === 0
+        ? 0
+        : clock.frameCount(seconds, rate!, "exact").value;
+      if (
+        index === null ||
+        (subject.schedule &&
+        subject.schedule.frames[index]?.productionSecond !== seconds)
+      )
         throw new Error(
           `Render checkpoint time ${seconds} is outside the native clock`,
         );

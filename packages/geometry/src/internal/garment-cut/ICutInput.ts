@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentSection } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSection,
+} from "@automovie/interface";
 
 export interface ICutInput {
   readonly garment: Omit<IAutoMovieGarmentDeclaration, "location" | "id" | "type">;

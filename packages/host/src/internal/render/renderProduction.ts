@@ -52,7 +52,9 @@ export async function renderProduction(
   // Both are recorded beside the control channels. Without a channel the film is
   // rendered alone.
   const hasPasses: boolean = passes.length !== 0;
-  const tracks: AutoMovieHostRender.IOptions["tracks"] = hasPasses ? options.tracks : undefined;
+  const tracks: AutoMovieHostRender.IOptions["tracks"] = hasPasses
+    ? options.tracks
+    : undefined;
   const flow: boolean = hasPasses && options.flow === true;
   if (!hasPasses && options.tracks !== undefined)
     console.error(

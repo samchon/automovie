@@ -1,4 +1,3 @@
-import { affordsCollisionWork } from "./affordsCollisionWork";
 import type {
   IAutoMoviePreparePhysicalGeometry,
   IAutoMovieSceneCollision,
@@ -18,6 +17,7 @@ import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudge
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IInstanceSurface } from "./IInstanceSurface";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import { cycleBounds } from "./cycleBounds";
 import { cyclePose } from "./cyclePose";
 import { explainUnreadInstances } from "./explainUnreadInstances";
@@ -59,7 +59,10 @@ export function readCollisionInstances(
   const cycle: IAutoMovieRenderFormationCycle | undefined =
     mesh.userData.automovieFormationCycle;
   const take: IAutoMovieRenderFormationCycleTake | undefined = cycle?.active;
-  const unread: string | undefined = explainUnreadInstances(mesh, cycle !== undefined);
+  const unread: string | undefined = explainUnreadInstances(
+    mesh,
+    cycle !== undefined,
+  );
   let localBox: THREE.Box3 | null | undefined;
   let surface: IInstanceSurface | undefined;
   const instance: THREE.Matrix4 = new THREE.Matrix4();

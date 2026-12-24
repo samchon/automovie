@@ -1,21 +1,19 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { foreignLimits } from "../authored-measures/foreignLimits";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { withReference } from "../authored-measures/withReference";
 import { touching } from "../contact-surfaces/touching";
 import { CRAFT_TOOL_CONSTRAINTS } from "./CRAFT_TOOL_CONSTRAINTS";
 import { CRAFT_TOOL_KINDS } from "./CRAFT_TOOL_KINDS";
-import { craftToolEnds } from "./craftToolEnds";
 import { CRAFT_TOOL_SIZES } from "./CRAFT_TOOL_SIZES";
 import { CRAFT_TOOL_UNITS } from "./CRAFT_TOOL_UNITS";
-
-type Dimension = AutoMovieArchetypeCraftTool.Dimension;
+import { craftToolEnds } from "./craftToolEnds";
 
 /**
  * A slender hand tool along `+Z`, its butt on the origin: an artist's
@@ -168,3 +166,5 @@ export function createCraftTool(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeCraftTool.Dimension;

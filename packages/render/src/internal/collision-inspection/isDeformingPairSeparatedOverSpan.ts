@@ -201,7 +201,9 @@ function buildSweptTriangleHierarchy(
       ],
     );
   }
-  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
+  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
+    entries,
+  );
 }
 
 function boxesOverlap(

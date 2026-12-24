@@ -56,30 +56,54 @@ export function limitGoer(
   may: readonly IAutoMovieResolvedPart.IUnknown[],
   look: ILook = { unit: "m", around: 0 },
 ): IAutoMovieStagingResult<IGoerLimits> {
-  const own: IAutoMovieResolvedPart.IUnknown | undefined = may.find((one) => one.body === body);
-  if (own === undefined || own.root || frame.type !== "fixed" || frame.body !== body) return { success: true, value: UNBOUNDED };
+  const own: IAutoMovieResolvedPart.IUnknown | undefined = may.find(
+    (one) => one.body === body,
+  );
+  if (
+    own === undefined ||
+    own.root ||
+    frame.type !== "fixed" ||
+    frame.body !== body
+  )
+    return { success: true, value: UNBOUNDED };
   const { id, rig } = staging.bodies[body]!;
   const chain: Set<number> = new Set();
-  for (let link: number = frame.link; link > 0; link = rig.links[link]!.parent) chain.add(link);
-  const joints: readonly number[] = Array.from(own.coordinates).filter((coordinate) => chain.has(rig.coordinates[coordinate]!.link));
+  for (let link: number = frame.link; link > 0; link = rig.links[link]!.parent)
+    chain.add(link);
+  const joints: readonly number[] = Array.from(own.coordinates).filter(
+    (coordinate) => chain.has(rig.coordinates[coordinate]!.link),
+  );
   if (joints.length === 0) return { success: true, value: UNBOUNDED };
 
   let speed: number = 0;
   let acceleration: number | null = null;
   let greatest: { readonly part: number; readonly limit: IAutoMovieStagingOpponentLimit } | null = null;
   for (const coordinate of joints) {
-    const limits: ReturnType<typeof coordinateLimits> = coordinateLimits(id, rig, coordinate);
-    const lever: IAutoMovieStagingResult<number> = leverOf(rig, coordinate, frame);
+    const limits: ReturnType<typeof coordinateLimits> = coordinateLimits(
+      id,
+      rig,
+      coordinate,
+    );
+    const lever: IAutoMovieStagingResult<number> = leverOf(
+      rig,
+      coordinate,
+      frame,
+    );
     if (!lever.success) return lever;
     // A joint that cannot move the frame bounds nothing and needs no limit.
     if (lever.value === 0) continue;
     if (limits.speed === null) return { success: true, value: UNBOUNDED };
     const part: number = limits.speed.limit.value * lever.value;
     speed += part;
-    if (greatest === null || part > greatest.part) greatest = { part, limit: limits.speed };
-    if (joints.length === 1 && limits.acceleration !== null) acceleration = limits.acceleration.limit.value * lever.value;
+    if (greatest === null || part > greatest.part)
+      greatest = { part, limit: limits.speed };
+    if (joints.length === 1 && limits.acceleration !== null)
+      acceleration = limits.acceleration.limit.value * lever.value;
   }
-  return { success: true, value: { speed, acceleration, limit: greatest?.limit ?? null } };
+  return {
+    success: true,
+    value: { speed, acceleration, limit: greatest?.limit ?? null },
+  };
 
   /** Metres or degrees by which a coordinate moves the frame at most for each of its units. */
   function leverOf(
@@ -88,15 +112,29 @@ export function limitGoer(
     { link, transform }: Extract<IAutoMovieResolvedFrame, { readonly type: "fixed" }>,
   ): IAutoMovieStagingResult<number> {
     const { link: moved, unit } = coordinates[coordinate]!;
-    if (look.unit === "deg") return { success: true, value: unit === "deg" ? 1 : 0 };
+    if (look.unit === "deg")
+      return { success: true, value: unit === "deg" ? 1 : 0 };
     if (unit !== "deg") return { success: true, value: 1 };
-    const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach({
-      rig,
-      from: { link: moved, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      to: { link, transform },
-      free: null,
-      values: Float64Array.from(coordinates, ({ rest }) => rest),
-    });
-    return reach.success ? { success: true, value: AutoMovieGeometryMath.radians(1) * (reach.value.most + look.around) } : reach;
+    const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach(
+      {
+        rig,
+        from: {
+          link: moved,
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+        to: { link, transform },
+        free: null,
+        values: Float64Array.from(coordinates, ({ rest }) => rest),
+      },
+    );
+    return reach.success
+      ? {
+          success: true,
+          value: AutoMovieGeometryMath.radians(1) * (reach.value.most + look.around),
+        }
+      : reach;
   }
 }

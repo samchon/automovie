@@ -40,5 +40,9 @@ export const INSPECTION_KINDS: Readonly<
 
   grid: { label: "floor grid line", color: 0x26c6da, request: "grid" },
   "grid/axis": { label: "floor grid axis", color: 0x00c853, request: "grid" },
-  "grid/origin": { label: "floor grid origin", color: 0x000000, request: "grid" },
+  "grid/origin": {
+    label: "floor grid origin",
+    color: 0x000000,
+    request: "grid",
+  },
 };

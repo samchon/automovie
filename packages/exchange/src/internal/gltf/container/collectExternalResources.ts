@@ -30,7 +30,8 @@ export function collectExternalResources(
       | IAutoMovieExternalModelResource.IBuffer
       | IAutoMovieExternalModelResource.IImage,
   ): void {
-    if (typeof uri !== "string" || uri === "" || uri.startsWith("data:")) return;
+    if (typeof uri !== "string" || uri === "" || uri.startsWith("data:"))
+      return;
     const prior: IAutoMovieExternalModelResource | undefined = byUri.get(uri);
     if (prior === undefined) byUri.set(uri, { uri, ...facts });
     else if (prior.kind !== facts.kind || prior.byteLength !== facts.byteLength)

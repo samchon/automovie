@@ -6,12 +6,12 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide as Side,
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
   IAutoMovieVector3 as Point,
+  IAutoMoviePerformanceReader as Reader,
+  AutoMovieHumanSide as Side,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -43,7 +43,9 @@ export function prepareCradle(
       "The crook must belong to the hand already holding the prop.", ["prop"]);
   if (held === start) return motionFailure("motion.custody", "parameter", time, "a positive approach",
     "The two arms cannot enter a cradle instantaneously.", ["time"]);
-  if (held === undefined || !(row.interval.start <= start && start < held && held <= end) ||
+  if (held === undefined || !(row.interval.start <= start &&
+    start < held &&
+    held <= end) ||
       (previous && previous.stop > start))
     return motionFailure("motion.custody", "timing", time, "a placed cradle after the preceding move",
       "The cradle overlaps another move or leaves its action clock.", ["time"]);
@@ -59,7 +61,8 @@ export function prepareCradle(
   const bearing = rig.sites.get(other === "left" ? "palmLeft" : "palmRight");
   const instant: Reader.IInstant = { filmSecond: start, side: "left" };
   const owner: Reader.ISubject | undefined = context.base(performer, instant);
-  const entry: Frame | null | undefined = owner && heldFrame(hold, owner, start, rigs);
+  const entry: Frame | null | undefined = owner &&
+    heldFrame(hold, owner, start, rigs);
   const bones = owner?.bones;
   const shoulder = bones?.[Index[`${crook}UpperArm`]]?.worldPosition;
   const elbow = bones?.[Index[`${crook}LowerArm`]]?.worldPosition;
@@ -73,7 +76,14 @@ export function prepareCradle(
       "The two measured contact frames and entering arm are required.", ["crook"]);
 
   const wrist: Frame = Rigid.prepareParent(carrying.frame)(grip.local);
-  const pose = cradlePose(crook, shoulder, elbow, hand.worldPosition, wrist, nape);
+  const pose = cradlePose(
+    crook,
+    shoulder,
+    elbow,
+    hand.worldPosition,
+    wrist,
+    nape,
+  );
   if (!pose) return motionFailure("motion.custody", "reach", prop, "a nape over a forward elbow",
     "The held offset and measured arm do not admit the level cradle.", ["prop"]);
   if (sway && sway.amplitude > pose.radius) return motionFailure("motion.custody", "reach",
@@ -84,7 +94,8 @@ export function prepareCradle(
   // from its fixed attachment so even a rotating approach keeps the grip.
   const local = Rigid.prepareRelative(owner.root);
   const opened: Frame = local(entry);
-  const from: Frame = previous ? Rigid.prepareCompose(opened)(wrist)
+  const from: Frame = previous
+    ? Rigid.prepareCompose(opened)(wrist)
     : { position: hand.worldPosition, rotation: hand.worldRotation };
   const toPalm: Frame = Rigid.prepareCompose(pose.bundle)(pose.palm);
   const toHand: Frame = Rigid.prepareParent(bearing.frame)(toPalm);
@@ -96,12 +107,33 @@ export function prepareCradle(
         sway ? (end - held) / sway.period : 0)))
     return motionFailure("motion.custody", "reach", prop, "a nape within the opposite arm's reach",
       "The supporting wrist cannot keep its bend plane and reach throughout the hold.", ["prop"]);
-  const entered = previous?.bend?.(instant, owner, Rigid.prepareCompose(entry)(grip.local));
-  const pole: Point = entered ? local({ ...entry, position: entered }).position : elbow;
-  const transfer = prepareCradleReach(start, held, shoulder, from, pole, pose.hand, pose.middle);
+  const entered = previous?.bend?.(
+    instant,
+    owner,
+    Rigid.prepareCompose(entry)(grip.local),
+  );
+  const pole: Point = entered
+    ? local({ ...entry, position: entered }).position
+    : elbow;
+  const transfer = prepareCradleReach(
+    start,
+    held,
+    shoulder,
+    from,
+    pole,
+    pose.hand,
+    pose.middle,
+  );
   const freePole: Point = { ...opposite, y: opposite.y - upper };
-  const reach = prepareCradleReach(start, held, opposite,
-    { position: support.worldPosition, rotation: support.worldRotation }, joint, toHand, freePole);
+  const reach = prepareCradleReach(
+    start,
+    held,
+    opposite,
+    { position: support.worldPosition, rotation: support.worldRotation },
+    joint,
+    toHand,
+    freePole,
+  );
   if (!transfer || !reach) return motionFailure("motion.custody", "reach", prop, "two resolved bend planes",
     "A shoulder-to-wrist ray or its cradle bend plane is singular.", ["crook"]);
   const parent = Rigid.prepareParent(wrist);
@@ -118,26 +150,46 @@ export function prepareCradle(
     return { rotation, position: V.subtract(shoulder, Q.rotateVector(rotation, shoulder)) };
   });
   hold.paths.push({
-    action, start, stop: end,
+    action,
+    start,
+    stop: end,
     at(second, subject) {
-      const target: Frame = second <= start ? opened : second < held ? parent(transfer.wrist(second))
-        : rock ? Rigid.prepareCompose(rock(second))(pose.bundle) : pose.bundle;
+      const target: Frame = second <= start
+        ? opened
+        : second < held
+          ? parent(transfer.wrist(second))
+          : rock
+            ? Rigid.prepareCompose(rock(second))(pose.bundle)
+            : pose.bundle;
       return Rigid.prepareCompose(subject.root)(target);
     },
     bend({ filmSecond }, subject) {
-      const point: Point = filmSecond < held ? transfer.pole(filmSecond)
-        : rock ? Rigid.preparePoint(rock(filmSecond))(pose.middle) : pose.middle;
+      const point: Point = filmSecond < held
+        ? transfer.pole(filmSecond)
+        : rock
+          ? Rigid.preparePoint(rock(filmSecond))(pose.middle)
+          : pose.middle;
       return Rigid.preparePoint(subject.root)(point);
     },
   });
   hold.requiredUntil = Math.max(hold.requiredUntil, end);
   context.arms.push({
-    performer, action, side: other, site: "palm", start, end,
-    bend: ({ filmSecond }, subject) => Rigid.preparePoint(subject.root)(
-      filmSecond < held ? reach.pole(filmSecond) : freePole),
+    performer,
+    action,
+    side: other,
+    site: "palm",
+    start,
+    end,
+    bend: ({ filmSecond }, subject) =>
+      Rigid.preparePoint(subject.root)(
+        filmSecond < held ? reach.pole(filmSecond) : freePole,
+      ),
     at({ filmSecond }, subject) {
-      const target: Frame = filmSecond < held ? Rigid.prepareCompose(reach.wrist(filmSecond))(bearing.frame)
-        : rock ? Rigid.prepareCompose(rock(filmSecond))(toPalm) : toPalm;
+      const target: Frame = filmSecond < held
+        ? Rigid.prepareCompose(reach.wrist(filmSecond))(bearing.frame)
+        : rock
+          ? Rigid.prepareCompose(rock(filmSecond))(toPalm)
+          : toPalm;
       return Rigid.prepareCompose(subject.root)(target);
     },
   });

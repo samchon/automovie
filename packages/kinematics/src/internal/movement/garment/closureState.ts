@@ -10,10 +10,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type * as Closures from "./contracts";
 import type { IClosurePair } from "./IClosurePair";
 import { buttonPassage } from "./buttonPassage";
 import { closureError } from "./closureError";
+import type * as Closures from "./contracts";
 
 /** Advance only after the entire requested change passes its contact checks. */
 export function closureState(
@@ -24,7 +24,13 @@ export function closureState(
   travel: number,
 ): Closures.IState {
   const stop: number = track.at(-1)!.distance;
-  const state: Closures.IState = { track, engaged: [...held], travel, stop, step };
+  const state: Closures.IState = {
+    track,
+    engaged: [...held],
+    travel,
+    stop,
+    step,
+  };
   return state;
 
   function step(
@@ -38,18 +44,27 @@ export function closureState(
     if (input.length < size)
       return closureError("positions", input.length, `${size} physical coordinates or more`);
     const positions: Float64Array = Float64Array.from(input);
-    function point(index: number, rows: ArrayLike<number> = positions): IAutoMovieVector3 {
+    function point(
+      index: number,
+      rows: ArrayLike<number> = positions,
+    ): IAutoMovieVector3 {
       return V.create(
         rows[3 * index]!,
         rows[3 * index + 1]!,
         rows[3 * index + 2]!,
       );
     }
-    function slider(at: number, rows: ArrayLike<number> = positions): IAutoMovieVector3 {
+    function slider(
+      at: number,
+      rows: ArrayLike<number> = positions,
+    ): IAutoMovieVector3 {
       const i: number = track.findIndex((pair) => pair.distance >= at);
       const b: IClosurePair = track[i]!;
       function middle(pair: IClosurePair): IAutoMovieVector3 {
-        return V.scale(V.add(point(pair.left, rows), point(pair.right, rows)), 0.5);
+        return V.scale(
+          V.add(point(pair.left, rows), point(pair.right, rows)),
+          0.5,
+        );
       }
       if (at === b.distance) return middle(b);
       const a: IClosurePair = track[i - 1]!;
@@ -104,9 +119,13 @@ export function closureState(
       if (mechanism.type === "zipper" &&
           (held.has(pair.id) || active.has(pair.id) ||
             (command.type === "zip" &&
-              (i === 0 || track[i - 1]!.distance < Math.max(target, travel)))) &&
-          (!(V.distance(a, b) <= mechanism.width) || (command.type === "zip" && command.entry &&
-            !(V.distance(point(pair.left, command.entry), point(pair.right, command.entry)) <= mechanism.width))))
+              (i === 0 ||
+                track[i -
+                1]!.distance < Math.max(target, travel)))) &&
+          (!(V.distance(a, b) <=
+            mechanism.width) || (command.type === "zip" && command.entry &&
+            !(V.distance(point(pair.left, command.entry), point(pair.right, command.entry)) <=
+              mechanism.width))))
         return closureError("track", pair.id, "attached teeth within the slider width");
       if (!active.has(pair.id)) continue;
       // Müller et al., Position Based Dynamics (2007), distance constraint

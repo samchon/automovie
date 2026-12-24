@@ -11,9 +11,9 @@ import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import type { IWindBuild } from "./IWindBuild";
 import { flareBell } from "./flareBell";
 import { hangKey } from "./hangKey";
-import type { IWindBuild } from "./IWindBuild";
 
 type Dimension = AutoMovieArchetypeWindInstrument.Dimension;
 
@@ -75,7 +75,10 @@ export function declareSaxophone(
   const strapRadius = scaled(strap.radius, neckDiameter);
   const rodAt = (share: number) => ({
     ...wallAt(share, 1),
-    offset: { x: scaled(key.reach, keyDiameter), z: scaled(pad.out, keyDiameter) },
+    offset: {
+      x: scaled(key.reach, keyDiameter),
+      z: scaled(pad.out, keyDiameter),
+    },
   });
   const keys = rows.map(({ id, share }) =>
     hangKey({

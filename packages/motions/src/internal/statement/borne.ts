@@ -17,11 +17,18 @@ import { keptFrom } from "./keptFrom";
  * @param end Until when an end that stays does so and the balance is kept, `null` to the end
  *   of the staging.
  */
-export function borne({ bearings, balanced }: Pick<IAutoMovieMotionStance, "bearings" | "balanced">, end: IAutoMovieInstantReference | null): readonly StatementDraft[] {
+export function borne(
+  { bearings, balanced }: Pick<IAutoMovieMotionStance, "bearings" | "balanced">,
+  end: IAutoMovieInstantReference | null,
+): readonly StatementDraft[] {
   return [
-    ...bearings.flatMap((bearing: IAutoMovieMotionBearing, index: number): readonly StatementDraft[] => {
+    ...bearings.flatMap((
+      bearing: IAutoMovieMotionBearing,
+      index: number,
+    ): readonly StatementDraft[] => {
       const id: string = `bearing${index}`;
-      if (bearing.type === "on") return [joined(id, during(bearing.since, bearing.until), bearing.on, facing(bearing.end), { hold: bearing.hold })];
+      if (bearing.type === "on")
+        return [joined(id, during(bearing.since, bearing.until), bearing.on, facing(bearing.end), { hold: bearing.hold })];
       return bearing.type === "stays" ? [joined(id, during(at("begin"), end), bearing.on, facing(bearing.end), { hold: keptFrom(at("begin")) })] : [];
     }),
     ...balancing(balanced, during(at("begin"), end)),

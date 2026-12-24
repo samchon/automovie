@@ -13,7 +13,10 @@ import { sharedFollowers } from "./sharedFollowers";
  * follows another coordinate gets its value last. A pose that is admitted keeps every bit, and
  * so does every known coordinate.
  */
-export function settleValues(body: IPoseProblem.IBody, values: Float64Array): void {
+export function settleValues(
+  body: IPoseProblem.IBody,
+  values: Float64Array,
+): void {
   const { rig, columns } = body;
   const cut = (coordinate: number): void => {
     const { least, most } = Room.roomOf(rig, coordinate, values);
@@ -23,19 +26,34 @@ export function settleValues(body: IPoseProblem.IBody, values: Float64Array): vo
   const dependent: number[] = [];
   columns.forEach((column: number, coordinate: number): void => {
     if (column < 0) return;
-    if (Room.roomOf(rig, coordinate, values).slopes.length > 0) dependent.push(coordinate);
+    if (Room.roomOf(rig, coordinate, values).slopes.length > 0)
+      dependent.push(coordinate);
     else cut(coordinate);
   });
   columns.forEach((column: number, coordinate: number): void => {
-    if (rig.coordinates[coordinate]!.motion !== "swing-x" || (column < 0 && columns[coordinate + 1]! < 0)) return;
-    const bounds: Room.ISwingBounds = { x: Room.roomOf(rig, coordinate, values), y: Room.roomOf(rig, coordinate + 1, values) };
-    const [x, y] = Room.holdSwing(ballOfSwing(rig, coordinate), bounds, values[coordinate]!, values[coordinate + 1]!);
+    if (
+      rig.coordinates[coordinate]!.motion !== "swing-x" || (column < 0 && columns[coordinate + 1]! < 0)
+    )
+      return;
+    const bounds: Room.ISwingBounds = {
+      x: Room.roomOf(rig, coordinate, values),
+      y: Room.roomOf(rig, coordinate + 1, values),
+    };
+    const [x, y] = Room.holdSwing(
+      ballOfSwing(rig, coordinate),
+      bounds,
+      values[coordinate]!,
+      values[coordinate + 1]!,
+    );
     if (column >= 0) values[coordinate] = x;
     if (columns[coordinate + 1]! >= 0) values[coordinate + 1] = y;
   });
   // A range may depend on a coordinate whose own range depends on a third one.
-  for (let pass: number = 0; pass < dependent.length; ++pass) dependent.forEach(cut);
-  for (const { follower, value } of sharedFollowers(body, values)) values[follower] = value;
+  for (let pass: number = 0; pass < dependent.length; ++pass)
+    dependent.forEach(cut);
+  for (const { follower, value } of sharedFollowers(body, values))
+    values[follower] =
+    value;
   // A follower may lead the next one, so they are read again until none changes.
   for (let pass: number = 0; pass < rig.couplings.length; ++pass) {
     let changed: boolean = false;

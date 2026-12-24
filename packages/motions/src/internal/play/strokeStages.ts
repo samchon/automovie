@@ -4,7 +4,9 @@ import type {
 } from "@automovie/interface";
 
 /** The stages of one arm that arrives at a place and strokes from it to another and back. */
-export function strokeStages(props: strokeStages.IProps): readonly strokeStages.Stage[] {
+export function strokeStages(
+  props: strokeStages.IProps,
+): readonly strokeStages.Stage[] {
   const { from, to, count, start, end, touch } = props;
   return [
     { type: "goal", start, goal: from, ...(touch ? { touch: true } : {}) },

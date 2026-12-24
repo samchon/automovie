@@ -1,9 +1,8 @@
-
 import { AutoMovieGeometryViewLoft } from "../../geometry/loft/AutoMovieGeometryViewLoft";
-import type { IRealizationProfiler } from "./IRealizationProfiler";
-import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
 import type { IAutoMovieViewLoft } from "../../geometry/loft/IAutoMovieViewLoft";
 import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
+import type { IRealizationProfiler } from "./IRealizationProfiler";
+import type { IRealizeConstructionProps } from "./IRealizeConstructionProps";
 
 /** Share the exact caller-owned loft or count and build one generating chart. */
 export function resolveConstructionLoft(

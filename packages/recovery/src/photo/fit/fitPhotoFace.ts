@@ -44,6 +44,8 @@ export function fitPhotoFace(
     },
   });
   let result: IAutoMovieHumanHeadIdentity = head;
-  for (const { field, value } of fit.estimates) result = writePhotoField(result, field, value);
+  for (const { field, value } of fit.estimates)
+    result =
+    writePhotoField(result, field, value);
   return { head: result, ...fit };
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSled } from "../../models/gym/AutoMovieArchetypeSled";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { figuresLeft } from "../authored-measures/figuresLeft";
@@ -15,7 +16,10 @@ export function createSledArchetype(
   AutoMovieArchetypeSled.Dimension
 > {
   const { id, location, model, ...fixed } = params;
-  const options = figuresLeft<AutoMovieArchetypeSled.Model, AutoMovieArchetypeSled.Dimension>(SLED_MODELS, fixed);
+  const options = figuresLeft<AutoMovieArchetypeSled.Model, AutoMovieArchetypeSled.Dimension>(
+    SLED_MODELS,
+    fixed,
+  );
   return declareSled({
     family: "sled",
     units: SLED_UNITS,

@@ -12,11 +12,19 @@ export function readMaterialPair(
   field: "friction" | "restitution",
 ): number | null | readonly [number, number] {
   if (!a || !b) return null;
-  const first: number | undefined = a.pairs?.find((pair) => pair.with === b.id)?.[field];
-  const second: number | undefined = b.pairs?.find((pair) => pair.with === a.id)?.[field];
-  if (first !== undefined && second !== undefined && first !== second) return [first, second];
+  const first: number | undefined = a.pairs?.find(
+    (pair) => pair.with === b.id,
+  )?.[field];
+  const second: number | undefined = b.pairs?.find(
+    (pair) => pair.with === a.id,
+  )?.[field];
+  if (first !== undefined && second !== undefined && first !== second)
+    return [first, second];
   const stated: number | undefined = first ?? second;
   if (stated !== undefined) return stated;
-  const [own, other]: [number | undefined, number | undefined] = [a[field], b[field]];
+  const [own, other]: [number | undefined, number | undefined] = [
+    a[field],
+    b[field],
+  ];
   return own === undefined || other === undefined ? null : (own + other) / 2;
 }

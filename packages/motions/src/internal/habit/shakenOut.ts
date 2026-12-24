@@ -12,10 +12,20 @@ export function shakenOut(
   side: AutoMovieHumanSide, shake: shakenOut.IShake, start: string, end: string,
 ): readonly IAutoMovieMotionHumanReach.IStage<string>[] {
   const goal = (place: IHandPlace): IAutoMovieMotionHumanEffectorGoal =>
-    ({ effector: { type: "hand", side, surface: "palm" }, target: handPlace(side, place), align: "frame" });
+    ({
+      effector: { type: "hand", side, surface: "palm" },
+      target: handPlace(side, place),
+      align: "frame",
+    });
   return [
     { type: "goal", start, goal: goal(shake.at) },
-    { type: "stroke", start, end, count: shake.count, stroke: { type: "between", from: goal(shake.at), to: goal(shake.to) } },
+    {
+      type: "stroke",
+      start,
+      end,
+      count: shake.count,
+      stroke: { type: "between", from: goal(shake.at), to: goal(shake.to) },
+    },
   ];
 }
 

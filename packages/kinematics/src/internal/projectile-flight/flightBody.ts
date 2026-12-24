@@ -10,8 +10,8 @@ import type {
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
-import type { IFlightBody } from "./IFlightBody";
 import { withoutValue } from "../query-answer/withoutValue";
+import type { IFlightBody } from "./IFlightBody";
 
 export function flightBody(
   { props, selection }: IPerformanceSnapshot,
@@ -21,7 +21,9 @@ export function flightBody(
   type Product<K extends keyof IAutoMovieModelProducts> = IAutoMovieResult<
     IAutoMovieModelProducts[K], IAutoMovieCompilerFinding, IAutoMovieModelProducts[K] | null
   >;
-  const prop: IPerformanceSnapshot["props"][number] | undefined = props.find((item) => item.id === id);
+  const prop: IPerformanceSnapshot["props"][number] | undefined = props.find(
+    (item) => item.id === id,
+  );
   if (!prop) return motionFailure("motion.flight", "reference", id, "a declared released prop",
     "No prop owns the release.");
   if (prop.soft || prop.softSpan || prop.tethers?.length || prop.tracks?.length)
@@ -33,16 +35,28 @@ export function flightBody(
     "The body and collision geometry cannot be read.");
   const model: IAutoMovieCompilerModel.ISource = subject.type === "reference"
     ? { target: subject.target, id: subject.id, scope: subject.scope }
-    : { target: subject.type, id: subject.id, scope: [...(selection.scope ?? []),
-      { type: "performance", id: selection.id }, { type: "prop", id }] };
-  const result: Product<"body"> = request.model.product(model, { type: "body" });
+    : {
+        target: subject.type,
+        id: subject.id,
+        scope: [
+          ...(selection.scope ?? []),
+          { type: "performance", id: selection.id },
+          { type: "prop", id },
+        ],
+      };
+  const result: Product<"body"> = request.model.product(model, {
+    type: "body",
+  });
   if (!result.success) return withoutValue(result);
   const body: IAutoMovieModelProducts["body"] = result.value;
-  const solids: Product<"solids"> = request.model.product(model, { type: "solids" });
+  const solids: Product<"solids"> = request.model.product(model, {
+    type: "solids",
+  });
   if (!solids.success) return withoutValue(solids);
   const shapes: IAutoMoviePhysicalShape[] = Object.values(solids.value).flat();
   const shape: IAutoMoviePhysicalShape | undefined = shapes[0];
-  if (shapes.length !== 1 || shape?.kind !== "sphere") return { success: true, value: { body } };
+  if (shapes.length !== 1 || shape?.kind !== "sphere")
+    return { success: true, value: { body } };
   const centre: IAutoMovieVector3 = shape.transform.position;
   if (shape.radius <= 0)
     return motionFailure("motion.flight", "range", id, "a finite positive collision radius",

@@ -23,17 +23,24 @@ const THIN: number = 1 / 8192;
  *   that moves along, 339 for the slow resistance.
  * @reference Happel and Brenner, Low Reynolds Number Hydrodynamics, 1965, chapter 5, for the slow turning.
  */
-export function prepareEllipsoid(half: readonly [number, number, number], volume: number): IFlowEllipsoid {
+export function prepareEllipsoid(
+  half: readonly [number, number, number],
+  volume: number,
+): IFlowEllipsoid {
   const greatest: number = Math.max(...half);
   const [x, y, z] = half.map((one) => Math.max(one, THIN * greatest));
-  const size: number = volume > 0 ? Math3.pow(volume / ((4 / 3) * Math.PI * x * y * z), 1 / 3) : 1;
+  const size: number = volume > 0
+    ? Math3.pow(volume / ((4 / 3) * Math.PI * x * y * z), 1 / 3)
+    : 1;
   const squares: readonly number[] = [x, y, z].map((one) => (one * size) ** 2);
   const product: number = x * y * z * size * size * size;
   const first: number = 2 * carlsonFirst(squares[0], squares[1], squares[2]);
   const parts: readonly number[] = [0, 1, 2].map((axis) =>
     (2 / 3) * carlsonSecond(squares[(axis + 1) % 3], squares[(axis + 2) % 3], squares[axis]));
 
-  const each = (read: (axis: number, next: number, last: number) => number): [number, number, number] =>
+  const each = (
+    read: (axis: number, next: number, last: number) => number,
+  ): [number, number, number] =>
     [read(0, 1, 2), read(1, 2, 0), read(2, 0, 1)];
   return {
     resists: each((a) => (16 * Math.PI) / (first + parts[a] * squares[a])),

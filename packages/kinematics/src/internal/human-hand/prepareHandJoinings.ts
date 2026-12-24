@@ -24,7 +24,9 @@ export function prepareHandJoinings(
 ): IHandJoinings {
   const hands: Map<string, IAutoMovieResult<IJoiningHand, IAutoMovieCompilerFinding, null>> = new Map();
   const laid: Map<string, { readonly hold: IAutoMovieMotionInterval; readonly cores: readonly IJoiningCore[] }[]> = new Map();
-  const name = (performer: string, side: AutoMovieHumanSide): string => JSON.stringify([performer, side]);
+  const name = (performer: string, side: AutoMovieHumanSide): string => JSON.stringify(
+    [performer, side],
+  );
   return {
     measure(performer, side) {
       const key: string = name(performer, side);
@@ -38,11 +40,20 @@ export function prepareHandJoinings(
       return hand;
     },
     stated(performer, side, hold) {
-      for (const { row, parts } of actions) if (row.performer === performer) for (const part of parts) {
-        if (part.type !== "handClose" || part.props.side !== side || !part.props.fingers) continue;
+      for (const { row, parts } of actions) if (row.performer === performer) for (
+        const part of
+        parts
+      ) {
+        if (
+          part.type !== "handClose" || part.props.side !== side || !part.props.fingers
+        )
+          continue;
         const start = row.instants.find((instant) => instant.name === part.props.start)?.filmSecond;
         const end = row.instants.find((instant) => instant.name === (part.props.end ?? "end"))?.filmSecond;
-        if (start !== undefined && end !== undefined && shares({ start, end }, hold)) return part.props.fingers;
+        if (
+          start !== undefined && end !== undefined && shares({ start, end }, hold)
+        )
+          return part.props.fingers;
       }
       return undefined;
     },
@@ -57,6 +68,9 @@ export function prepareHandJoinings(
   };
 }
 
-function shares(a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): boolean {
+function shares(
+  a: IAutoMovieMotionInterval,
+  b: IAutoMovieMotionInterval,
+): boolean {
   return a.start < b.end && b.start < a.end;
 }

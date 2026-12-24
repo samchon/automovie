@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface IHandStage {
@@ -21,7 +21,9 @@ export interface IHandStage {
   readonly decisive?: readonly number[];
   /** Solved free contact spin angle in degrees, used to preserve continuity across multi-stage reaches. */
   readonly solvedSpin?: number;
-  readonly independent?: (instant: Reader.IInstant) => ReturnType<IHandStage["wrist"]>;
+  readonly independent?: (
+    instant: Reader.IInstant,
+  ) => ReturnType<IHandStage["wrist"]>;
   wrist(
     instant: Reader.IInstant,
     owner: Reader.ISubject,

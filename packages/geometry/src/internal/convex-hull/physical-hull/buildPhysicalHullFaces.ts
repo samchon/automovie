@@ -13,13 +13,6 @@ import { physicalHullPlanes } from "./physicalHullPlanes";
 import { preparePhysicalHullLoop } from "./preparePhysicalHullLoop";
 import { summarizePhysicalHullFaces } from "./summarizePhysicalHullFaces";
 
-interface ITripledFace {
-  readonly t0: number;
-  readonly t1: number;
-  readonly t2: number;
-  readonly face: IAutoMoviePhysicalHullFaces.IFace;
-}
-
 /**
  * The faces of the convex hull of a point set: each face's outward unit
  * normal, its plane offset along that normal and its vertex loop, counter
@@ -352,6 +345,13 @@ export function buildPhysicalHullFaces(
     tolerance,
     includeTables,
   );
+}
+
+interface ITripledFace {
+  readonly t0: number;
+  readonly t1: number;
+  readonly t2: number;
+  readonly face: IAutoMoviePhysicalHullFaces.IFace;
 }
 
 /**

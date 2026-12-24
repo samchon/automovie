@@ -1,19 +1,19 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsOperations as K,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryTwoBoneReachOperations as Triangle,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -58,8 +58,13 @@ export function prepareLegReach(
   if (!hipBone || !shank || !ankle || !radius || radius <= 0)
     return fail("reference", "Missing shank dimensions.");
 
-  const distal = Rigid.prepareLocalPoint(Rigid.bone(shank))(ankle.worldPosition);
-  const thighLen: number = V.distance(hipBone.worldPosition, shank.worldPosition);
+  const distal = Rigid.prepareLocalPoint(Rigid.bone(shank))(
+    ankle.worldPosition,
+  );
+  const thighLen: number = V.distance(
+    hipBone.worldPosition,
+    shank.worldPosition,
+  );
   const shankLen: number = V.distance(shank.worldPosition, ankle.worldPosition);
   const model = prepareStanceJoints(input, new Set([upper, lower]));
   // The first two stance coordinates are pelvis pitch and roll. Both
@@ -122,7 +127,13 @@ export function prepareLegReach(
     const a = times.get(stage.start);
     const b = stage.end === undefined ? a : times.get(stage.end);
     const prior = knots.at(-1)!;
-    if (a === undefined || b === undefined || prior.time >= a || a > b || b > end)
+    if (
+      a === undefined ||
+      b === undefined ||
+      prior.time >= a ||
+      a > b ||
+      b > end
+    )
       return fail("timing", "Invalid leg contact window.");
     const fraction = stage.goal.effector.at;
     if (fraction === undefined)
@@ -248,7 +259,8 @@ export function prepareLegReach(
       });
       const candMiss = candidate.metrics.primaryNorm;
       const candValid =
-        candMiss <= Film.FILM_REFINEMENT && model.valid(unpack(candidate.values));
+        candMiss <= Film.FILM_REFINEMENT &&
+          model.valid(unpack(candidate.values));
       if (!bestResult || candValid || candMiss < bestMiss) {
         bestResult = candidate;
         bestMiss = candMiss;

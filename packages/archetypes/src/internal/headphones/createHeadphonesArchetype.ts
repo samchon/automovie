@@ -24,7 +24,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 /** Colours of the frame, the cup shells and the padding. */
 const COLORS = { band: "#1d1f22", cup: "#2c2f36", pad: "#14161a" } as const;
 
-
 /** The two sides, the wearer's left toward `+X`. */
 const SIDES = [
   { side: "Left", sign: 1 },

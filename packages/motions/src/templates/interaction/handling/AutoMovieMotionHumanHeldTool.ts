@@ -27,7 +27,12 @@ export namespace AutoMovieMotionHumanHeldTool {
     const times = ["start", "strokeStart"];
     const points = [p.ready, { ...p.first, y: 0 }];
     for (const [i, segment] of p.segments.entries()) {
-      phases.push({ name: times[i + 1]!, length: segment.seconds, fixed: true, event: i === 0 });
+      phases.push({
+        name: times[i + 1]!,
+        length: segment.seconds,
+        fixed: true,
+        event: i === 0,
+      });
       times.push(i + 1 === p.segments.length ? "strokeEnd" : `vertex${i + 1}`);
       points.push({ ...segment.point, y: 0 });
     }
@@ -37,9 +42,19 @@ export namespace AutoMovieMotionHumanHeldTool {
     return {
       name: "write",
       law: {
-        type: "human", timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered({ require: { held: [{ prop: p.tool, side: p.side }] } }),
-        parts: [{ type: "input", name: "stroke", operation: "traceAlong", over: ["base"] }],
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: { held: [{ prop: p.tool, side: p.side }] },
+        }),
+        parts: [
+          {
+            type: "input",
+            name: "stroke",
+            operation: "traceAlong",
+            over: ["base"],
+          },
+        ],
         policy: { decisive: "strokeStart" },
       },
       binding: {
@@ -47,8 +62,12 @@ export namespace AutoMovieMotionHumanHeldTool {
         operands: {
           stroke: Trace.tool({
             effector: { type: "held", prop: p.tool, site: p.tip },
-            path: { type: "polyline", points }, frame: p.surface,
-            start: "start", end: "end", times, touch: ["strokeStart", "strokeEnd"],
+            path: { type: "polyline", points },
+            frame: p.surface,
+            start: "start",
+            end: "end",
+            times,
+            touch: ["strokeStart", "strokeEnd"],
           }),
         },
       },
@@ -61,7 +80,12 @@ export namespace AutoMovieMotionHumanHeldTool {
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     if (position !== undefined) {
-      phases.push({ name: "position", length: position.seconds, fixed: true, event: false });
+      phases.push({
+        name: "position",
+        length: position.seconds,
+        fixed: true,
+        event: false,
+      });
       parts.push(Custody.move({
         prop: tool, lead: side, frame: position.frame,
         path: [
@@ -78,15 +102,28 @@ export namespace AutoMovieMotionHumanHeldTool {
       { name: "actuated", length: p.dwell, fixed: true },
       { name: "release", length: p.release, fixed: true },
     );
-    parts.push(Hand.driveHeld({
-      prop: tool, side, by, start: "squeeze", time: "actuated", holdEnd: "release", end: "end",
-    }));
+    parts.push(
+      Hand.driveHeld({
+        prop: tool,
+        side,
+        by,
+        start: "squeeze",
+        time: "actuated",
+        holdEnd: "release",
+        end: "end",
+      }),
+    );
     return {
       name: "workHeld",
       law: {
-        type: "human", timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered({ require: { held: [{ prop: tool, side }] } }),
-        parts: [{ type: "inputs", name: "operation", over: ["base"], chained: true }],
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: { held: [{ prop: tool, side }] },
+        }),
+        parts: [
+          { type: "inputs", name: "operation", over: ["base"], chained: true },
+        ],
         policy: { decisive: "actuated" },
       },
       binding: { timing: { phases }, groups: { operation: parts } },

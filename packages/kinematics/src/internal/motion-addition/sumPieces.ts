@@ -12,8 +12,14 @@ import { scalarPieces } from "./scalarPieces";
  *
  * @param stated Seconds that keep every bit when another knot lies on them.
  */
-export function sumPieces(curves: readonly IAutoMovieStagedCurve[], stated: Iterable<number>): IAutoMovieStagedCurve {
-  const times: readonly number[] = joinKnots(curves.map((curve) => curve.times), stated);
+export function sumPieces(
+  curves: readonly IAutoMovieStagedCurve[],
+  stated: Iterable<number>,
+): IAutoMovieStagedCurve {
+  const times: readonly number[] = joinKnots(
+    curves.map((curve) => curve.times),
+    stated,
+  );
   const sums: Float64Array = new Float64Array(4 * (times.length - 1));
   const at: number[] = curves.map((): number => 0);
   const cubic: Float64Array = new Float64Array(4);
@@ -23,8 +29,16 @@ export function sumPieces(curves: readonly IAutoMovieStagedCurve[], stated: Iter
     for (const row of powers) row.length = 0;
     for (const [index, { times: own, coefficients }] of curves.entries()) {
       if (middle < own[0]! || middle > own[own.length - 1]!) continue;
-      while (at[index]! < own.length - 2 && own[at[index]! + 1]! <= middle) ++at[index]!;
-      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(cubic, 0, coefficients, 4 * at[index]!, times[piece]! - own[at[index]!]!);
+      while (at[index]! < own.length - 2 && own[at[index]! +
+        1]! <= middle)
+        ++at[index]!;
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
+        cubic,
+        0,
+        coefficients,
+        4 * at[index]!,
+        times[piece]! - own[at[index]!]!,
+      );
       powers.forEach((row, power) => row.push(cubic[power]!));
     }
     powers.forEach((row, power) => {

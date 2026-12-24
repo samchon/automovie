@@ -1,4 +1,5 @@
 import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry";
+
 import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
 
 const readTextureFormatBytes = AutoMovieGeometryRenderInventoryOperations.readTextureFormatBytes;

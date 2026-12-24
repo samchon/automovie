@@ -189,7 +189,9 @@ export namespace AutoMovieMotionHumanFoot {
   export function pattern<Instant extends string>(
     props: IAutoMovieMotionHumanFoot.IPattern<Instant>,
   ): Pick<IAutoMovieMotionHumanBase.IFootwork<Instant>, "steps" | "lift"> {
-    const follow: AutoMovieHumanSide = props.lead === "right" ? "left" : "right";
+    const follow: AutoMovieHumanSide = props.lead === "right"
+      ? "left"
+      : "right";
     return {
       steps: props.windows.map(
         (window, index): IAutoMovieMotionHumanBase.IFootfall<Instant> => {

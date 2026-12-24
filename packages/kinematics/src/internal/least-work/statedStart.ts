@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingValue } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingValue,
+} from "@automovie/interface";
 
 /**
  * Tell whether the author stated the value and the rate with which a coordinate begins.
@@ -17,11 +20,13 @@ export function statedStart(
   const declared = staging.bodies[body]!.start;
   if (declared === undefined) return { value: true, rate: true };
   const { of, axis } = rig.coordinates[coordinate]!;
-  const named: IAutoMovieStagingValue | undefined = declared.values?.find((one: IAutoMovieStagingValue): boolean => {
-    const share: number = rig.rig.shares?.findIndex(({ id }): boolean => id === one.of) ?? -1;
-    return share >= 0
-      ? rig.shares[share]!.coordinates.includes(coordinate)
-      : one.of === of && (one.axis === undefined || one.axis === axis);
-  });
+  const named: IAutoMovieStagingValue | undefined = declared.values?.find(
+    (one: IAutoMovieStagingValue): boolean => {
+      const share: number = rig.rig.shares?.findIndex(({ id }): boolean => id === one.of) ?? -1;
+      return share >= 0
+        ? rig.shares[share]!.coordinates.includes(coordinate)
+        : one.of === of && (one.axis === undefined || one.axis === axis);
+    },
+  );
   return { value: named !== undefined, rate: named?.rate !== undefined };
 }

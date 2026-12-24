@@ -47,7 +47,8 @@ export function drawWithSubsurface(
   const view: THREE.Vector4 = gl.getCurrentViewport(new THREE.Vector4());
   const follows: boolean = scene.matrixWorldAutoUpdate;
   if (follows) scene.updateMatrixWorld();
-  if (camera.parent === null && camera.matrixWorldAutoUpdate) camera.updateMatrixWorld();
+  if (camera.parent === null && camera.matrixWorldAutoUpdate)
+    camera.updateMatrixWorld();
   const seen: Set<THREE.Object3D> = new Set(
     meshes.filter(
       (mesh: THREE.Mesh): boolean =>
@@ -142,14 +143,20 @@ export function drawWithSubsurface(
     }
 
     /** Take an object out of the picture's list, or its other materials. */
-    function hide(object: THREE.Object3D & { material: THREE.Material | THREE.Material[] }): void {
+    function hide(
+      object: THREE.Object3D & { material: THREE.Material | THREE.Material[] },
+    ): void {
       const { material }: typeof object = object;
       if (!seen.has(object)) {
         const mask: number = object.layers.mask;
-        shown.push((): void => { object.layers.mask = mask; });
+        shown.push((): void => {
+          object.layers.mask = mask;
+        });
         object.layers.mask = 0;
       } else if (Array.isArray(material)) {
-        shown.push((): void => { object.material = material; });
+        shown.push((): void => {
+          object.material = material;
+        });
         object.material = material.map((one: THREE.Material): THREE.Material =>
           readSubsurfaceRadius(one) > 0 ? one : HIDDEN,
         );

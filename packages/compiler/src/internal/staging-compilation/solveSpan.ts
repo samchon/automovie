@@ -17,8 +17,8 @@ import { isSamePose } from "./isSamePose";
 import { joinSpan } from "./joinSpan";
 import { nameSecond } from "./nameSecond";
 import { placeMasses } from "./placeMasses";
-import { rateSides } from "./rateSides";
 import { playMovement } from "./playMovement";
+import { rateSides } from "./rateSides";
 import { readPose } from "./readPose";
 import { solidsAt } from "./solidsAt";
 import { solveSecond } from "./solveSecond";
@@ -71,32 +71,63 @@ export function solveSpan(
     before: readonly ISolvedKnot[] = [],
   ): IAutoMovieStagingResult<readonly ISolvedKnot[]> => {
     const { pieces } = movement;
-    const solids: ReturnType<typeof solidsAt> = solidsAt(timed, pieces, below.gaps ?? []);
+    const solids: ReturnType<typeof solidsAt> = solidsAt(
+      timed,
+      pieces,
+      below.gaps ?? [],
+    );
     const knots: ISolvedKnot[] = [];
-    const add = (unit: string, knot: ISolvedKnot): IAutoMovieStagingResult<ISolvedKnot> => {
-      const rated: IAutoMovieStagingResult<ISolvedKnot> = rateSides(timed, {
-        unit, pieces, open: span.unknowns, solved: firsts ?? [...before, ...knots],
-        ...(layer === "raised" ? { moved: below.moved } : {}),
-      }, knot);
+    const add = (
+      unit: string,
+      knot: ISolvedKnot,
+    ): IAutoMovieStagingResult<ISolvedKnot> => {
+      const rated: IAutoMovieStagingResult<ISolvedKnot> = rateSides(
+        timed,
+        {
+          unit,
+          pieces,
+          open: span.unknowns,
+          solved: firsts ?? [...before, ...knots],
+          ...(layer === "raised" ? { moved: below.moved } : {}),
+        },
+        knot,
+      );
       if (rated.success) knots.push(rated.value);
       return rated;
     };
     for (const second of seconds) {
-      const stands: ISolvedKnot | undefined = known.find((knot) => knot.second === second);
+      const stands: ISolvedKnot | undefined = known.find(
+        (knot) => knot.second === second,
+      );
       if (stands !== undefined) {
         knots.push(stands);
         continue;
       }
       const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}`;
-      const masses: ReturnType<typeof placeMasses> = placeMasses(timed, movement, second);
+      const masses: ReturnType<typeof placeMasses> = placeMasses(
+        timed,
+        movement,
+        second,
+      );
       if (!masses.success) return masses;
-      const target: IPosedTarget | undefined = targets.find((one) => one.second === second);
+      const target: IPosedTarget | undefined = targets.find(
+        (one) => one.second === second,
+      );
       let near: IAutoMovieResolvedPose | null = null;
       if (target !== undefined) {
-        const side: AutoMovieCompilerSide = second === schedule.seconds[1] ? "left" : "right";
-        const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-          passes, staging, pieces, bodies: target.knot.pose.bodies.map(({ body }) => body), second, side,
-        });
+        const side: AutoMovieCompilerSide = second === schedule.seconds[1]
+          ? "left"
+          : "right";
+        const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose(
+          {
+            passes,
+            staging,
+            pieces,
+            bodies: target.knot.pose.bodies.map(({ body }) => body),
+            second,
+            side,
+          },
+        );
         if (!there.success) return there;
         const isHeard: boolean =
           masses.value.every(({ edges }) => edges.length === 0) ||
@@ -108,8 +139,15 @@ export function solveSpan(
         const isAnswered: boolean = span.statements.every((statement) =>
           target.knot.asked.some((part) => part.statements.includes(statement)) || !holdsAt(statement, second),
         );
-        if (isAnswered && fits.value && isSamePose(staging, target.knot.pose, there.value)) {
-          const taken: IAutoMovieStagingResult<ISolvedKnot> = add(unit, { ...target.knot, pose: there.value });
+        if (
+          isAnswered &&
+          fits.value &&
+          isSamePose(staging, target.knot.pose, there.value)
+        ) {
+          const taken: IAutoMovieStagingResult<ISolvedKnot> = add(unit, {
+            ...target.knot,
+            pose: there.value,
+          });
           if (!taken.success) return taken;
           continue;
         }
@@ -133,10 +171,20 @@ export function solveSpan(
     }
     return { success: true, value: knots };
   };
-  const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(timed, span, below.pieces, all);
+  const join = (all: readonly ISolvedKnot[]): ReturnType<typeof joinSpan> => joinSpan(
+    timed,
+    span,
+    below.pieces,
+    all,
+  );
 
-  const grow = (all: ReturnType<typeof joinSpan>): IAutoMovieStagingResult<IMovement> =>
-    playMovement(timed, { ...below, [layer]: [...below[layer], ...all.corrections] });
+  const grow = (
+    all: ReturnType<typeof joinSpan>,
+  ): IAutoMovieStagingResult<IMovement> =>
+    playMovement(timed, {
+      ...below,
+      [layer]: [...below[layer], ...all.corrections],
+    });
   const first: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solveFirst();
   if (!first.success) return first;
   let knots: readonly ISolvedKnot[] = first.value;
@@ -144,9 +192,14 @@ export function solveSpan(
   if (work.between.length > 0) {
     const grown: IAutoMovieStagingResult<IMovement> = grow(joined);
     if (!grown.success) return grown;
-    const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(work.between, grown.value, first.value);
+    const others: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
+      work.between,
+      grown.value,
+      first.value,
+    );
     if (!others.success) return others;
-    knots = [...first.value, ...others.value].sort((a, b) => a.second - b.second);
+    knots =
+      [...first.value, ...others.value].sort((a, b) => a.second - b.second);
     joined = join(knots);
   }
   return {
@@ -156,23 +209,34 @@ export function solveSpan(
 
   /** Solve the seconds that are asked first, those outside of every lock before the others. */
   function solveFirst(): IAutoMovieStagingResult<readonly ISolvedKnot[]> {
-    const locked: readonly ILocked[] = holdLocks(timed, below.pieces).filter((one) =>
-      span.unknowns.some(({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate)),
+    const locked: readonly ILocked[] = holdLocks(timed, below.pieces).filter(
+      (one) =>
+        span.unknowns.some(
+          ({ body, coordinates }) => body === one.body && coordinates.includes(one.coordinate),
+        ),
     );
     /** The last begin of the locks in which a second lies. */
     const begunAt = (second: number): number =>
       Math.max(
         -Infinity,
-        ...locked.filter(({ interval: { start, end } }) => start < second && second <= end).map(({ interval }) => interval.start),
+        ...locked.filter(({ interval: { start, end } }) => start < second && second <= end).map((
+          { interval },
+        ) => interval.start),
       );
     const seconds: readonly number[] = [...span.seconds];
     const done: ISolvedKnot[] = [];
-    for (const begun of [...new Set(seconds.map(begunAt))].sort((a, b) => a - b)) {
+    for (
+      const begun of
+      [...new Set(seconds.map(begunAt))].sort((a, b) => a - b)
+    ) {
       const there: IAutoMovieStagingResult<IMovement> =
         done.length === 0 ? { success: true, value: below } : grow(join(done));
       if (!there.success) return there;
       const own: IAutoMovieStagingResult<readonly ISolvedKnot[]> = solve(
-        seconds.filter((second) => begunAt(second) === begun), there.value, null, done,
+        seconds.filter((second) => begunAt(second) === begun),
+        there.value,
+        null,
+        done,
       );
       if (!own.success) return own;
       done.push(...own.value);
@@ -181,25 +245,42 @@ export function solveSpan(
   }
 
   function holdsAt(statement: number, second: number): boolean {
-    const { start, end } = statementInterval(staging, schedule.seconds, statement);
+    const { start, end } = statementInterval(
+      staging,
+      schedule.seconds,
+      statement,
+    );
     return start <= second && second <= end;
   }
 }
 
 /** The movement with what the target gave a value put back to where that solve counted from. */
-function nearAgain({ laid, near }: IPosedTarget, there: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+function nearAgain(
+  { laid, near }: IPosedTarget,
+  there: IAutoMovieResolvedPose,
+): IAutoMovieResolvedPose {
   return {
     bodies: there.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-      const first: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find(({ body }) => body === one.body);
+      const first: IAutoMovieResolvedPose.IBody | undefined = near.bodies.find((
+        { body },
+      ) => body === one.body);
       if (first === undefined) return one;
       const values: Float64Array = one.values.slice();
       for (const { body, coordinates } of laid)
-        if (body === one.body) for (const coordinate of coordinates) values[coordinate] = first.values[coordinate]!;
+        if (body === one.body)
+          for (const coordinate of coordinates)
+          values[coordinate] = first.values[coordinate]!;
       return { ...one, values };
     }),
   };
 }
 
-function isLaid({ laid }: IPosedTarget, body: number, freedom: "root" | number): boolean {
-  return laid.some((one) => one.body === body && freedom !== "root" && one.coordinates.includes(freedom));
+function isLaid(
+  { laid }: IPosedTarget,
+  body: number,
+  freedom: "root" | number,
+): boolean {
+  return laid.some(
+    (one) => one.body === body && freedom !== "root" && one.coordinates.includes(freedom),
+  );
 }

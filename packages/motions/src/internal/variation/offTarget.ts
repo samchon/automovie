@@ -1,4 +1,8 @@
-import type { IAutoMovieFrameOffset, IAutoMovieFrameReference, IAutoMovieNumberDrawn } from "@automovie/interface";
+import type {
+  IAutoMovieFrameOffset,
+  IAutoMovieFrameReference,
+  IAutoMovieNumberDrawn,
+} from "@automovie/interface";
 
 import { shifted } from "../statement/shifted";
 import { drawnOff } from "./drawnOff";
@@ -13,12 +17,19 @@ import { drawnOff } from "./drawnOff";
  *   met exactly.
  * @param key Equal for places that the body misses by the same habit.
  */
-export function offTarget(target: IAutoMovieFrameReference, by: offTarget.IDeviation, key: string): IAutoMovieFrameOffset {
-  const drawn = (per: IAutoMovieNumberDrawn["per"]): IAutoMovieFrameOffset.IShift => {
+export function offTarget(
+  target: IAutoMovieFrameReference,
+  by: offTarget.IDeviation,
+  key: string,
+): IAutoMovieFrameOffset {
+  const drawn = (
+    per: IAutoMovieNumberDrawn["per"],
+  ): IAutoMovieFrameOffset.IShift => {
     const shift: { -readonly [axis in keyof IAutoMovieFrameOffset.IShift]: IAutoMovieFrameOffset.IShift[axis] } = {};
     for (const axis of ["x", "y", "z"] as const) {
       const deviation: number | undefined = by[axis];
-      if (deviation !== undefined) shift[axis] = drawnOff(deviation, per, `${key} ${axis}`);
+      if (deviation !== undefined)
+        shift[axis] = drawnOff(deviation, per, `${key} ${axis}`);
     }
     return shift;
   };

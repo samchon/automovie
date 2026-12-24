@@ -26,13 +26,11 @@ import {
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
-import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
 import {
   compileFormationStageMarks as compileFormationStageMarksImplementation,
 } from "../internal/population-formation/compileFormationStageMarks";
-import { formationCycleStride as formationCycleStrideImplementation } from "../internal/population-formation/formationCycleStride";
 import { formationCyclePosition as formationCyclePositionImplementation } from "../internal/population-formation/formationCyclePosition";
-import { prepareFormationCadenceSegment as prepareFormationCadenceSegmentImplementation } from "../internal/population-formation/prepareFormationCadenceSegment";
+import { formationCycleStride as formationCycleStrideImplementation } from "../internal/population-formation/formationCycleStride";
 import {
   formationGroundRelief as formationGroundReliefImplementation,
 } from "../internal/population-formation/formationGroundRelief";
@@ -48,6 +46,7 @@ import {
 import {
   prepareComposeFormationHeroTransform as prepareComposeFormationHeroTransformImplementation,
 } from "../internal/population-formation/prepareComposeFormationHeroTransform";
+import { prepareFormationCadenceSegment as prepareFormationCadenceSegmentImplementation } from "../internal/population-formation/prepareFormationCadenceSegment";
 import {
   prepareFormationCadenceSegments as prepareFormationCadenceSegmentsImplementation,
 } from "../internal/population-formation/prepareFormationCadenceSegments";
@@ -81,6 +80,7 @@ import {
 import {
   selectFormationLod as selectFormationLodImplementation,
 } from "../internal/population-formation/selectFormationLod";
+import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
 
 /** Public operations for Auto Movie Engine Population Formation. */
 export namespace AutoMovieGeometryPopulationFormation {
@@ -109,7 +109,9 @@ export namespace AutoMovieGeometryPopulationFormation {
     design: IAutoMovieFormationDesign,
     sets: readonly IAutoMovieFormationStageMarkSet[],
   ): IAutoMovieResult<IAutoMovieFormationSlotMotion[], IAutoMovieConstraintError, IAutoMovieFormationSlotMotion[]> {
-    return gatherPopulations((tell) => compileFormationStageMarksImplementation(design, sets, tell));
+    return gatherPopulations((tell) =>
+      compileFormationStageMarksImplementation(design, sets, tell),
+    );
   }
 
   /**

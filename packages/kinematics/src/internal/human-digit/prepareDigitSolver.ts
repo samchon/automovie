@@ -43,7 +43,12 @@ export function prepareDigitSolver(
   const fit = prepareFitDigitToTarget({
     skeleton,
     bones,
-    rig: prepareDigitRig(skeleton, bones, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame),
+    rig: prepareDigitRig(
+      skeleton,
+      bones,
+      AutoMovieGeometryHumanoidJointAxes,
+      AutoMovieHumanoidRestFrame,
+    ),
     restFrames: AutoMovieHumanoidRestFrame,
     effector: {
       bone,

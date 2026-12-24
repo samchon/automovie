@@ -37,9 +37,16 @@ export function readHumanMouthRimSides(
   );
   if (band === -1) {
     if (!positions || !lining.includes(1)) return sides;
-    const links: Map<number, number[]> = traceHumanOpeningRim(indices, (v) => lining[coordinates[3 * v]!] === 0);
+    const links: Map<number, number[]> = traceHumanOpeningRim(
+      indices,
+      (v) => lining[coordinates[3 * v]!] === 0,
+    );
     if (!links.size) return sides;
-    const paths: [number[], number[]] | null = splitHumanOpeningRim(positions, links, [...links.keys()]);
+    const paths: [number[], number[]] | null = splitHumanOpeningRim(
+      positions,
+      links,
+      [...links.keys()],
+    );
     if (!paths) {
       notes?.push({
         node: "mouth",
@@ -48,7 +55,9 @@ export function readHumanMouthRimSides(
       });
       return sides;
     }
-    const [a, b] = paths.map((path) => path.reduce((sum, v) => sum + positions[3 * v + 1]!, 0) / path.length);
+    const [a, b] = paths.map(
+      (path) => path.reduce((sum, v) => sum + positions[3 * v + 1]!, 0) / path.length,
+    );
     const [upper, lower] = a! >= b! ? paths : [paths[1], paths[0]];
     for (const v of lower) sides[v] = -1;
     for (const v of upper) sides[v] = 1;

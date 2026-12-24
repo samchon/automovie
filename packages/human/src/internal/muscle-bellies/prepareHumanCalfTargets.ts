@@ -20,9 +20,6 @@ const BAND: number = 0.042;
 /** Places between which the shin's skin follows the bellies. */
 const [ANKLE, KNEE]: readonly [number, number] = [0.085, 0.94];
 
-/** Metres below which a shift is not stored. */
-const LEAST: number = 1e-5;
-
 /**
  * Thicken the calf where its muscles shorten.
  *
@@ -54,6 +51,9 @@ export function prepareHumanCalfTargets(skin: {
   );
 }
 
+/** Metres below which a shift is not stored. */
+const LEAST: number = 1e-5;
+
 function legOf(
   skin: Parameters<typeof prepareHumanCalfTargets>[0],
   side: "left" | "right",
@@ -74,7 +74,9 @@ function legOf(
   const samples: ISample[] = [];
   for (let v: number = 0; v < positions.length / 3; ++v) {
     const point: AutoMovieVector3Tuple = [
-      positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!,
+      positions[3 * v]!,
+      positions[3 * v + 1]!,
+      positions[3 * v + 2]!,
     ];
     if (sign * point[2] <= 0) continue;
     const from: AutoMovieVector3Tuple = minus(point, ankle!);
@@ -94,12 +96,20 @@ function legOf(
     if (near.length === 0) return [];
     const [x0, x1, z0, z1]: number[] = near.reduce(
       ([a, b, c, d]: number[], { x, z }: ISample): number[] => [
-        Math.min(a!, x), Math.max(b!, x), Math.min(c!, z), Math.max(d!, z),
+        Math.min(a!, x),
+        Math.max(b!, x),
+        Math.min(c!, z),
+        Math.max(d!, z),
       ],
       [Infinity, -Infinity, Infinity, -Infinity],
     );
     if (!(x1! > x0! && z1! > z0!)) return [];
-    measured.push([(x0! + x1!) / 2, (z0! + z1!) / 2, (x1! - x0!) / 2, (z1! - z0!) / 2]);
+    measured.push([
+      (x0! + x1!) / 2,
+      (z0! + z1!) / 2,
+      (x1! - x0!) / 2,
+      (z1! - z0!) / 2,
+    ]);
   }
   const rows: number[][] = measured.map((row: number[], i: number): number[] =>
     row.map(
@@ -125,7 +135,8 @@ function legOf(
     const reach: number = Math.hypot(u!, w!);
     if (reach < 0.2) continue;
     const [a, b]: number[] = [u! / reach, w! / reach];
-    const edge: number = rampBetween(ANKLE, 0.24, at) * rampBetween(KNEE, 0.8, at);
+    const edge: number = rampBetween(ANKLE, 0.24, at) *
+      rampBetween(KNEE, 0.8, at);
     const height: number = (at - 0.38) / 0.24;
     points.set(v, {
       at,
@@ -149,14 +160,17 @@ function legOf(
     if (!corners.some((v: number): boolean => points.has(v))) continue;
     const [p, q, r]: AutoMovieVector3Tuple[] = corners.map(
       (v: number): AutoMovieVector3Tuple => [
-        positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!,
+        positions[3 * v]!,
+        positions[3 * v + 1]!,
+        positions[3 * v + 2]!,
       ],
     );
     const normal: AutoMovieVector3Tuple = cross(minus(q!, p!), minus(r!, p!));
     for (const v of corners) {
       const point: IPoint | undefined = points.get(v);
       if (point === undefined) continue;
-      const share: number = dot(normal, out) * point.a + dot(normal, front) * point.b;
+      const share: number = dot(normal, out) * point.a +
+        dot(normal, front) * point.b;
       point.flux += share;
       whole += share * point.balance;
     }
@@ -166,7 +180,9 @@ function legOf(
   const shape: ReturnType<typeof prepareHumanSkinTargetShape> =
     prepareHumanSkinTargetShape(skin, points.keys());
   const shift: Float64Array = new Float64Array(positions.length);
-  return HUMAN_CALF_BELLIES.map((belly: IHumanMuscleBelly): IAutoMovieMeshMorphTarget => {
+  return HUMAN_CALF_BELLIES.map((
+    belly: IHumanMuscleBelly,
+  ): IAutoMovieMeshMorphTarget => {
     const lifts: Map<number, number> = new Map();
     let added: number = 0;
     for (const [v, point] of points) {
@@ -213,7 +229,10 @@ function transfer(belly: IHumanMuscleBelly, point: IPoint): number {
   );
 }
 
-function minus(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+function minus(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
   return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 }
 
@@ -225,7 +244,10 @@ function dot(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-function cross(a: AutoMovieVector3Tuple, b: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
+function cross(
+  a: AutoMovieVector3Tuple,
+  b: AutoMovieVector3Tuple,
+): AutoMovieVector3Tuple {
   return [
     a[1] * b[2] - a[2] * b[1],
     a[2] * b[0] - a[0] * b[2],

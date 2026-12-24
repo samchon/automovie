@@ -29,7 +29,10 @@ import { stiffLoose } from "./stiffLoose";
  *
  * @param staging The staging as it was tried last, with nothing left that asks for something.
  */
-export function standStaging(passes: IPasses, staging: IAutoMovieResolvedStaging): IDrawn {
+export function standStaging(
+  passes: IPasses,
+  staging: IAutoMovieResolvedStaging,
+): IDrawn {
   const { id, tolerance } = staging.staging;
   const findings: IPasses.IFinding[] = [
     stagingFinding({
@@ -48,53 +51,97 @@ export function standStaging(passes: IPasses, staging: IAutoMovieResolvedStaging
     wanted: [],
   }).value;
   const settled: IAutoMovieResolvedStaging = settleMoments(staging, seconds);
-  const cut: ReturnType<IPasses["cutPhases"]> = passes.cutPhases({ staging: settled, seconds, missed });
+  const cut: ReturnType<IPasses["cutPhases"]> = passes.cutPhases({
+    staging: settled,
+    seconds,
+    missed,
+  });
   const schedule: IAutoMovieResolvedSchedule = cut.value;
   if (!cut.success) findings.push(...cut.errors);
 
-  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({ passes, staging: settled });
-  if (!starts.success) findings.push(...starts.errors);
-  const pieces: readonly IAutoMovieResolvedPieces[] = settled.bodies.flatMap(({ from, to, start }, body): readonly IAutoMovieResolvedPieces[] => {
-    if (from === to) return [];
-    const interval: IAutoMovieMotionInterval = { start: seconds[from]!, end: seconds[to]! };
-    const placed: IAutoMovieResolvedPose.IBody | undefined = starts.success
-      ? starts.value.bodies.find((one) => one.body === body)
-      : undefined;
-    const origin: IAutoMovieResolvedPose.IBody = standAtOrigin(settled, body);
-    const { root, values } = placed ?? (start === null ? origin : { root: start.place, values: start.values });
-    const { position, rotation } = root;
-    return [{
-      body,
-      interval,
-      holder: -1,
-      place: standCurve("place", [position.x, position.y, position.z], interval),
-      attitude: standCurve("attitude", [rotation.x, rotation.y, rotation.z, rotation.w], interval),
-      coordinates: Array.from(values, () => null),
-      still: values,
-    }];
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({
+    passes,
+    staging: settled,
   });
+  if (!starts.success) findings.push(...starts.errors);
+  const pieces: readonly IAutoMovieResolvedPieces[] = settled.bodies.flatMap(
+    ({ from, to, start }, body): readonly IAutoMovieResolvedPieces[] => {
+      if (from === to) return [];
+      const interval: IAutoMovieMotionInterval = {
+        start: seconds[from]!,
+        end: seconds[to]!,
+      };
+      const placed: IAutoMovieResolvedPose.IBody | undefined = starts.success
+        ? starts.value.bodies.find((one) => one.body === body)
+        : undefined;
+      const origin: IAutoMovieResolvedPose.IBody = standAtOrigin(settled, body);
+      const { root, values } = placed ?? (start === null ? origin : { root: start.place, values: start.values });
+      const { position, rotation } = root;
+      return [
+        {
+          body,
+          interval,
+          holder: -1,
+          place: standCurve(
+            "place",
+            [position.x, position.y, position.z],
+            interval,
+          ),
+          attitude: standCurve(
+            "attitude",
+            [rotation.x, rotation.y, rotation.z, rotation.w],
+            interval,
+          ),
+          coordinates: Array.from(values, () => null),
+          still: values,
+        },
+      ];
+    },
+  );
 
   const written: IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> = locateFindings(
     settled,
     settled.statements,
     passes.writeMotion(`${id}/standing`, {
-      staging: settled, schedule, pieces, masses: [], loose: stiffLoose(settled, schedule), events: [],
+      staging: settled,
+      schedule,
+      pieces,
+      masses: [],
+      loose: stiffLoose(settled, schedule),
+      events: [],
     }),
   );
   const motion: IAutoMovieStagedMotion = written.value;
   if (!written.success) findings.push(...written.errors);
-  const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(`${id}/standing`, {
-    staging: settled, schedule, motion, masses: [], laid: null, held: [], rounds: [], untested: [], assumed: [],
-  });
+  const report: IAutoMovieStagingResult<IAutoMovieStagingReport> = passes.reportStaging(
+    `${id}/standing`,
+    {
+      staging: settled,
+      schedule,
+      motion,
+      masses: [],
+      laid: null,
+      held: [],
+      rounds: [],
+      untested: [],
+      assumed: [],
+    },
+  );
   if (!report.success) findings.push(...report.errors);
   return {
-    compilation: { motion, report: report.success ? report.value : untestedReport(settled, motion) },
+    compilation: {
+      motion,
+      report: report.success ? report.value : untestedReport(settled, motion),
+    },
     findings,
   };
 }
 
 /** A report that says of every statement that nobody looked at it. */
-function untestedReport(staging: IAutoMovieResolvedStaging, motion: IAutoMovieStagedMotion): IAutoMovieStagingReport {
+function untestedReport(
+  staging: IAutoMovieResolvedStaging,
+  motion: IAutoMovieStagedMotion,
+): IAutoMovieStagingReport {
   return {
     type: "staging-report",
     staging: staging.staging.id,
@@ -102,12 +149,14 @@ function untestedReport(staging: IAutoMovieResolvedStaging, motion: IAutoMovieSt
     statements: staging.statements.map(({ address, location }) => ({
       statement: address,
       location,
-      answers: [{
-        interval: motion.interval,
-        part: null,
-        outcome: { type: "untested", missing: "a movement of this staging" },
-        worst: null,
-      }],
+      answers: [
+        {
+          interval: motion.interval,
+          part: null,
+          outcome: { type: "untested", missing: "a movement of this staging" },
+          worst: null,
+        },
+      ],
       unread: [],
       assumed: [],
       removed: null,

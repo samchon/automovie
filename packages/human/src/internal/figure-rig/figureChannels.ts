@@ -1,4 +1,7 @@
-import { AutoMovieGeometryArkitChannels, AutoMovieGeometryExpressionChannelsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryArkitChannels,
+  AutoMovieGeometryExpressionChannelsOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieRigChannel } from "@automovie/interface";
 
 /**

@@ -54,18 +54,24 @@ export function layKeys(
     const rate: number | null = keys
       .filter(({ moment, use }) => schedule.seconds[moment] === second && use.coordinates.length === 1 && use.coordinates[0] === coordinate)
       .at(-1)?.rate ?? null;
-    return rate === null ? null : rate - (sumAdded(props.added, now.body, second, "left")?.rates[coordinate] ?? 0);
+    return rate === null
+      ? null
+      : rate - (sumAdded(props.added, now.body, second, "left")?.rates[coordinate] ?? 0);
   };
 
   const body = staging.bodies[now.body]!;
   const { start: _start, ...declared } = staging.staging.bodies[now.body]!;
   const at = { type: "instant", id: "" } as const;
-  const bases: readonly IAutoMovieResolvedStatement[] = props.coordinates.map((coordinate) => {
+  const bases: readonly IAutoMovieResolvedStatement[] = props.coordinates.map((
+    coordinate,
+  ) => {
     const { of, axis } = body.rig.coordinates[coordinate]!;
     const states: readonly (readonly [value: number, rate: number | null])[] = [
       [now.values[coordinate]!, rateAt(start, coordinate)],
       ...targets.map(({ second, knot }) => {
-        const posed: IAutoMovieResolvedPose.IBody = knot.pose.bodies.find((one) => one.body === now.body)!;
+        const posed: IAutoMovieResolvedPose.IBody = knot.pose.bodies.find((
+          one,
+        ) => one.body === now.body)!;
         return [posed.values[coordinate]!, posed.rates?.[coordinate] ?? rateAt(second, coordinate)] as const;
       }),
     ];
@@ -100,7 +106,8 @@ export function layKeys(
 
   // Where the body begins, nothing came before a key that states a rate.
   const isFirst: boolean = start === schedule.seconds[body.from];
-  const rates: Float64Array = now.rates?.slice() ?? new Float64Array(now.values.length);
+  const rates: Float64Array = now.rates?.slice() ??
+    new Float64Array(now.values.length);
   if (isFirst)
     for (const coordinate of props.coordinates) {
       const rate: number | null = rateAt(start, coordinate);
@@ -134,12 +141,19 @@ export function layKeys(
         choices: [],
         cycles: [],
       },
-      schedule: { seconds: Float64Array.of(start, until, ...targets.map(({ second }) => second)), phases: [], missed: [] },
+      schedule: { seconds: Float64Array.of(start, until, ...targets.map((
+        { second },
+      ) => second)), phases: [], missed: [] },
       carried: [],
     },
   );
   // The base was made here, so no place in it is one of the author.
-  const here: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
-  findingsOf(laid).forEach((finding) => passes.tell({ ...finding, segments: here }));
+  const here: readonly (string | number)[] = locateStatement(
+    staging.staging.statements,
+    address,
+  );
+  findingsOf(laid).forEach((finding) =>
+    passes.tell({ ...finding, segments: here }),
+  );
   return { success: true, value: laid.value[0]! };
 }

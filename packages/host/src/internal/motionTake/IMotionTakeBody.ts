@@ -21,7 +21,10 @@ export namespace IMotionTakeBody {
   export type ILink = IAutoMovieRigidTransform;
 
   /** A named coordinate with its value. */
-  export interface ICoordinate extends Pick<IAutoMovieResolvedCoordinate, "of" | "axis" | "unit"> {
+  export interface ICoordinate extends Pick<
+    IAutoMovieResolvedCoordinate,
+    "of" | "axis" | "unit"
+  > {
     /** Its value in its unit. */
     readonly value: number;
   }

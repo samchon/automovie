@@ -52,21 +52,39 @@ export namespace AutoMovieCompilerRigReading {
    */
   export function install(props: IProps): IRead {
     // The place that names the declaration is no part of the key, so all uses share one record.
-    const identity = (key: IDeclarationKey): string => JSON.stringify([key.target, key.id, key.scope ?? []]);
-    const read = props.records.record({ name: "rigReading.rig", identity, compute: readRig });
+    const identity = (key: IDeclarationKey): string => JSON.stringify([
+      key.target,
+      key.id,
+      key.scope ?? [],
+    ]);
+    const read = props.records.record({
+      name: "rigReading.rig",
+      identity,
+      compute: readRig,
+    });
     // The drawing changes without the rig, so what is measured on it has a record of its own.
     const drawn = props.records.record({
       name: "rigReading.drawn",
       identity,
-      compute: (context, key: IDeclarationKey) => readDrawn(context, key, read(context, key).value),
+      compute: (context, key: IDeclarationKey) =>
+        readDrawn(context, key, read(context, key).value),
     });
     return (context, { target, id, scope, location }) => {
-      const key: IDeclarationKey = { target, id, ...(scope === undefined ? {} : { scope }) };
+      const key: IDeclarationKey = {
+        target,
+        id,
+        ...(scope === undefined ? {} : { scope }),
+      };
       const made = read(context, key);
-      if (made.value === null) return { success: false, value: null, errors: errorsOf(made), warnings: made.warnings ?? [] };
+      if (made.value === null)
+        return { success: false, value: null, errors: errorsOf(made), warnings: made.warnings ?? [] };
       const far = drawn(context, key);
       return rigAnswer(
-        { ...made.value, links: layDrawn(made.value.links, far.value), location },
+        {
+          ...made.value,
+          links: layDrawn(made.value.links, far.value),
+          location,
+        },
         distinctFindings([...errorsOf(made), ...errorsOf(far)]),
         made.warnings ?? [],
       );

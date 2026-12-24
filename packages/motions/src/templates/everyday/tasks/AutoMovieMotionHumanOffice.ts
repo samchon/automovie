@@ -17,9 +17,9 @@ import { besides } from "../../../internal/gesture/besides";
 import { heldDrive } from "../../../internal/play/heldDrive";
 import { reachLength } from "../../../internal/play/reachLength";
 import { sided } from "../../../internal/social-act/sided";
+import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { drawnMarks } from "../../../internal/work/drawnMarks";
 import { handWay } from "../../../internal/work/handWay";
-import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { mouseBeat } from "../../../internal/work/mouseBeat";
 import { trackpadBeat } from "../../../internal/work/trackpadBeat";
 import { workPlay } from "../../../internal/work/workPlay";
@@ -72,14 +72,30 @@ export namespace AutoMovieMotionHumanOffice {
    * @returns The play. The lid is held from `lidHeld`, turns from `turnStart` and
    *   has turned at `lidTurned`, where both hands let go.
    */
-  export function openCloseLaptop(props: IOpenCloseLaptop): IAutoMovieMotionHumanPlay {
+  export function openCloseLaptop(
+    props: IOpenCloseLaptop,
+  ): IAutoMovieMotionHumanPlay {
     const { laptop, hand, edge = "lidGrip", steady, gripClosed, turn, move } = props;
     const other: AutoMovieHumanSide = hand === "right" ? "left" : "right";
-    const lid: IAutoMovieMotionFrameTargetSite = { type: "site", entity: laptop, site: edge };
-    const pinch: IAutoMovieMotionHumanEffectorHand = { type: "hand", side: hand, surface: "grip" };
+    const lid: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: laptop,
+      site: edge,
+    };
+    const pinch: IAutoMovieMotionHumanEffectorHand = {
+      type: "hand",
+      side: hand,
+      surface: "grip",
+    };
     const reach: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed",
-      reach: { type: "effector", limb: hand === "right" ? "rightArm" : "leftArm", side: hand, target: lid, effector: pinch },
+      reach: {
+        type: "effector",
+        limb: hand === "right" ? "rightArm" : "leftArm",
+        side: hand,
+        target: lid,
+        effector: pinch,
+      },
       target: { type: "grip", target: lid, side: hand, mechanism: "swing" },
     };
     return {
@@ -259,41 +275,68 @@ export namespace AutoMovieMotionHumanOffice {
    * @param props The beats.
    * @returns The play, over the posture the performer sits or stands in.
    */
-  export function mouseAndKeyboardWorkflow(props: IWorkflow): IAutoMovieMotionHumanPlay {
+  export function mouseAndKeyboardWorkflow(
+    props: IWorkflow,
+  ): IAutoMovieMotionHumanPlay {
     const { beats } = props;
-    return worked("mouseAndKeyboardWorkflow", props, beats.map((beat, i) => {
-      const from: string = i === 0 ? "start" : `${beats[i - 1]!.name}Done`;
-      const after: string = i === beats.length - 1 ? "end" : `${beat.name}Done`;
-      switch (beat.type) {
-        case "mouse":
-          return mouseBeat(beat, from, after);
-        case "trackpad":
-          return trackpadBeat(beat, from, after);
-        case "type": {
-          const operation = AutoMovieMotionHumanHand.type<string>({
-            keyboard: beat.keyboard, text: beat.text, start: from,
-          });
-          return {
-            phases: [{ name: from, length: { type: "operation", operation }, fixed: true }],
-            operations: [operation],
-          };
+    return worked(
+      "mouseAndKeyboardWorkflow",
+      props,
+      beats.map((beat, i) => {
+        const from: string = i === 0 ? "start" : `${beats[i - 1]!.name}Done`;
+        const after: string = i === beats.length - 1
+          ? "end"
+          : `${beat.name}Done`;
+        switch (beat.type) {
+          case "mouse":
+            return mouseBeat(beat, from, after);
+          case "trackpad":
+            return trackpadBeat(beat, from, after);
+          case "type": {
+            const operation = AutoMovieMotionHumanHand.type<string>({
+              keyboard: beat.keyboard,
+              text: beat.text,
+              start: from,
+            });
+            return {
+              phases: [
+                {
+                  name: from,
+                  length: { type: "operation", operation },
+                  fixed: true,
+                },
+              ],
+              operations: [operation],
+            };
+          }
+          case "pause": {
+            const reached: string = `${beat.name}Held`;
+            const leave: string = `${beat.name}Left`;
+            return {
+              phases: [
+                { name: from, length: beat.settle },
+                { name: reached, length: beat.hold },
+                { name: leave, length: beat.settle },
+              ],
+              operations: besides({
+                ...beat.body,
+                start: from,
+                reached,
+                leave,
+                end: after,
+              }),
+            };
+          }
         }
-        case "pause": {
-          const reached: string = `${beat.name}Held`;
-          const leave: string = `${beat.name}Left`;
-          return {
-            phases: [
-              { name: from, length: beat.settle }, { name: reached, length: beat.hold }, { name: leave, length: beat.settle },
-            ],
-            operations: besides({ ...beat.body, start: from, reached, leave, end: after }),
-          };
-        }
-      }
-    }));
+      }),
+    );
   }
 
   /** The parameters of {@link sketchAndFlipNotebook}. */
-  export interface ISketch extends IAutoMovieMotionHumanTemplateParams, Omit<drawnMarks.IDrawing, "tool"> {
+  export interface ISketch
+    extends
+      IAutoMovieMotionHumanTemplateParams,
+      Omit<drawnMarks.IDrawing, "tool"> {
     /** The pen, pencil or stylus that `hand` holds as the action is entered. */
     readonly pen: string;
 
@@ -380,7 +423,9 @@ export namespace AutoMovieMotionHumanOffice {
    * @param props The pen, the page and the marks, such as those of {@link MARKS}.
    * @returns The play. The pen is still held at its end.
    */
-  export function sketchAndFlipNotebook(props: ISketch): IAutoMovieMotionHumanPlay {
+  export function sketchAndFlipNotebook(
+    props: ISketch,
+  ): IAutoMovieMotionHumanPlay {
     const { pen, hand, anchor, click, flip } = props;
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
     const from: string = click === undefined ? "start" : "penReady";
@@ -451,7 +496,10 @@ export namespace AutoMovieMotionHumanOffice {
   export type IWhiteboard = IBoardWrite | IBoardErase | ILaserPoint;
 
   /** Write on a board, walking along it. */
-  export interface IBoardWrite extends IAutoMovieMotionHumanTemplateParams, Omit<drawnMarks.IDrawing, "tool"> {
+  export interface IBoardWrite
+    extends
+      IAutoMovieMotionHumanTemplateParams,
+      Omit<drawnMarks.IDrawing, "tool"> {
     readonly mode: "write";
 
     /** The marker that `hand` holds as the action is entered, its tip bare. */
@@ -619,7 +667,9 @@ export namespace AutoMovieMotionHumanOffice {
    * @param props The mode and its places and seconds.
    * @returns The play. A marker or a pointer is still held at its end.
    */
-  export function whiteboardPresentAndErase(props: IWhiteboard): IAutoMovieMotionHumanPlay {
+  export function whiteboardPresentAndErase(
+    props: IWhiteboard,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.mode) {
       case "write":
         return boardWrite(props);
@@ -628,92 +678,6 @@ export namespace AutoMovieMotionHumanOffice {
       case "laserPoint":
         return laserPoint(props);
     }
-  }
-
-  function boardWrite(props: IBoardWrite): IAutoMovieMotionHumanPlay {
-    const { marker, steps, lift, glance } = props;
-    return worked("whiteboardPresentAndErase", props, [
-      drawnMarks({ ...props, tool: marker }, "start", "end"),
-      ...(glance === undefined ? [] : [{
-        phases: [],
-        operations: [AutoMovieMotionHumanLook.at<string>({
-          target: glance.at, recruit: "head", start: glance.start, end: glance.end,
-        })],
-      }]),
-    ], "marks", steps === undefined ? undefined : AutoMovieMotionHumanBase.footwork<string>({
-      start: "start", end: "end", steps, ...(lift === undefined ? {} : { lift }),
-    }));
-  }
-
-  function boardErase(props: IBoardErase): IAutoMovieMotionHumanPlay {
-    const { eraser, hand, surface, sweep, rest, reach, carry, wipe, withdraw } = props;
-    const grip: IAutoMovieMotionFrameTargetSite = { type: "site", entity: eraser, site: "grip" };
-    const felt: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop: eraser, site: "feltFace" };
-    return worked("whiteboardPresentAndErase", props, [{
-      phases: [
-        handWay({ name: "start", side: hand, to: grip, ...(reach === undefined ? {} : { seconds: reach }) }),
-        { name: "eraserHeld", length: carry }, { name: "wipe", length: wipe },
-        { name: "wiped", length: carry }, { name: "eraserLeft", length: withdraw },
-      ],
-      operations: [AutoMovieMotionHumanGrip.on<string>({
-        target: grip, side: hand, start: "start", time: "eraserHeld", release: "eraserLeft", back: "end",
-        stages: [
-          {
-            type: "goal", start: "wipe",
-            goal: {
-              effector: felt, align: "contact",
-              target: { type: "offset", of: surface, transform: { position: sweep[0]!, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-            },
-          },
-          {
-            type: "trace", effector: felt, frame: surface, align: "contact", start: "wipe", end: "wiped",
-            path: { type: "polyline", points: sweep },
-            contact: { type: "slab", of: surface, normal: { x: 0, y: -1, z: 0 } },
-          },
-        ],
-        place: { target: { type: "rest", on: rest } },
-      })],
-    }], "wipe");
-  }
-
-  function laserPoint(props: ILaserPoint): IAutoMovieMotionHumanPlay {
-    const { pointer, hand, from, raise, spots, buttonTravel, press, withdraw } = props;
-    const mouth: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop: pointer, site: "emitterAxis" };
-    const last: string = `${spots[spots.length - 1]!.name}Left`;
-    return worked("whiteboardPresentAndErase", props, [{
-      phases: [
-        {
-          name: "start", event: false,
-          length: reachLength(raise, {
-            type: "transport",
-            reach: { type: "frames", from: { type: "site", entity: pointer, site: "emitterAxis" }, to: from },
-          }),
-        },
-        ...spots.flatMap(({ name, hold, travel }, i): Phase[] => [
-          ...(i === 0 ? [{ name: "pressed", length: press, fixed: true, event: false }] : []),
-          { name, length: hold },
-          { name: `${name}Left`, length: i === spots.length - 1 ? press : travel },
-        ]),
-        { name: "lowered", length: withdraw, event: false },
-      ],
-      operations: [
-        AutoMovieMotionHumanReach.arm<string>({
-          side: hand, back: "end",
-          stages: spots.map(({ name, at }, i) => ({
-            type: "goal", start: i === 0 ? "pressed" : name, end: i === spots.length - 1 ? "lowered" : `${name}Left`,
-            goal: {
-              effector: mouth, align: "frame",
-              // Out of the mouth is toward the place, and the roll is the performer's own.
-              target: { type: "aimed", at: from, toward: at, roll: { type: "root" } },
-            },
-          })),
-        }),
-        AutoMovieMotionHumanHand.press<string>({
-          side: hand, digit: "thumbTip", target: { type: "site", entity: pointer, site: "thumbButton" },
-          travel: buttonTravel, drive: "thumbButton", start: "pressed", time: spots[0]!.name, holdEnd: last, end: "lowered",
-        }),
-      ],
-    }], spots[0]!.name);
   }
 
   /** The parameters of {@link readDocumentOrBook}. */
@@ -819,18 +783,33 @@ export namespace AutoMovieMotionHumanOffice {
   export function readDocumentOrBook(props: IRead): IAutoMovieMotionHumanPlay {
     const { prop, hand, grip, support, place, page, raise, stretches } = props;
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    const beats: IWorkBeat[] = [{ phases: [{ name: "start", length: raise, event: false }], operations: [] }];
+    const beats: IWorkBeat[] = [
+      {
+        phases: [{ name: "start", length: raise, event: false }],
+        operations: [],
+      },
+    ];
     /** When the other hand is on the prop. */
     const holds: { start: string; end: string }[] = [];
     let held: string = stretches[0]!.name;
-    for (const [i, { name, seconds, lines, sweep, turn }] of stretches.entries()) {
+    for (
+      const [i, { name, seconds, lines, sweep, turn }] of
+      stretches.entries()
+    ) {
       const next: string = stretches[i + 1]?.name ?? "lowered";
       const read: string = turn === undefined ? next : `${turn.name}Reach`;
       beats.push({
         phases: [{ name, length: seconds }],
-        operations: sweep === 0 ? [] : [AutoMovieMotionHumanPose.add<string>({
-          start: name, end: read, angles: { head: [0, 0, sweep] }, repeat: { count: lines, opposite: true },
-        })],
+        operations: sweep === 0
+          ? []
+          : [
+              AutoMovieMotionHumanPose.add<string>({
+                start: name,
+                end: read,
+                angles: { head: [0, 0, sweep] },
+                repeat: { count: lines, opposite: true },
+              }),
+            ],
       });
       if (turn === undefined) continue;
       holds.push({ start: held, end: read });
@@ -861,8 +840,148 @@ export namespace AutoMovieMotionHumanOffice {
     ], stretches[0]!.name);
   }
 
+  function boardWrite(props: IBoardWrite): IAutoMovieMotionHumanPlay {
+    const { marker, steps, lift, glance } = props;
+    return worked("whiteboardPresentAndErase", props, [
+      drawnMarks({ ...props, tool: marker }, "start", "end"),
+      ...(glance === undefined ? [] : [{
+        phases: [],
+        operations: [AutoMovieMotionHumanLook.at<string>({
+          target: glance.at, recruit: "head", start: glance.start, end: glance.end,
+        })],
+      }]),
+    ], "marks", steps === undefined ? undefined : AutoMovieMotionHumanBase.footwork<string>({
+      start: "start", end: "end", steps, ...(lift === undefined ? {} : { lift }),
+    }));
+  }
+
+  function boardErase(props: IBoardErase): IAutoMovieMotionHumanPlay {
+    const { eraser, hand, surface, sweep, rest, reach, carry, wipe, withdraw } = props;
+    const grip: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: eraser,
+      site: "grip",
+    };
+    const felt: IAutoMovieMotionHumanEffectorHeld = {
+      type: "held",
+      prop: eraser,
+      site: "feltFace",
+    };
+    return worked(
+      "whiteboardPresentAndErase",
+      props,
+      [
+        {
+          phases: [
+            handWay({
+              name: "start",
+              side: hand,
+              to: grip,
+              ...(reach === undefined ? {} : { seconds: reach }),
+            }),
+            { name: "eraserHeld", length: carry },
+            { name: "wipe", length: wipe },
+            { name: "wiped", length: carry },
+            { name: "eraserLeft", length: withdraw },
+          ],
+          operations: [
+            AutoMovieMotionHumanGrip.on<string>({
+              target: grip,
+              side: hand,
+              start: "start",
+              time: "eraserHeld",
+              release: "eraserLeft",
+              back: "end",
+              stages: [
+                {
+                  type: "goal",
+                  start: "wipe",
+                  goal: {
+                    effector: felt,
+                    align: "contact",
+                    target: {
+                      type: "offset",
+                      of: surface,
+                      transform: {
+                        position: sweep[0]!,
+                        rotation: { x: 0, y: 0, z: 0, w: 1 },
+                      },
+                    },
+                  },
+                },
+                {
+                  type: "trace",
+                  effector: felt,
+                  frame: surface,
+                  align: "contact",
+                  start: "wipe",
+                  end: "wiped",
+                  path: { type: "polyline", points: sweep },
+                  contact: {
+                    type: "slab",
+                    of: surface,
+                    normal: { x: 0, y: -1, z: 0 },
+                  },
+                },
+              ],
+              place: { target: { type: "rest", on: rest } },
+            }),
+          ],
+        },
+      ],
+      "wipe",
+    );
+  }
+
+  function laserPoint(props: ILaserPoint): IAutoMovieMotionHumanPlay {
+    const { pointer, hand, from, raise, spots, buttonTravel, press, withdraw } = props;
+    const mouth: IAutoMovieMotionHumanEffectorHeld = {
+      type: "held",
+      prop: pointer,
+      site: "emitterAxis",
+    };
+    const last: string = `${spots[spots.length - 1]!.name}Left`;
+    return worked("whiteboardPresentAndErase", props, [{
+      phases: [
+        {
+          name: "start", event: false,
+          length: reachLength(raise, {
+            type: "transport",
+            reach: { type: "frames", from: { type: "site", entity: pointer, site: "emitterAxis" }, to: from },
+          }),
+        },
+        ...spots.flatMap(({ name, hold, travel }, i): Phase[] => [
+          ...(i === 0 ? [{ name: "pressed", length: press, fixed: true, event: false }] : []),
+          { name, length: hold },
+          { name: `${name}Left`, length: i === spots.length - 1 ? press : travel },
+        ]),
+        { name: "lowered", length: withdraw, event: false },
+      ],
+      operations: [
+        AutoMovieMotionHumanReach.arm<string>({
+          side: hand, back: "end",
+          stages: spots.map(({ name, at }, i) => ({
+            type: "goal", start: i === 0 ? "pressed" : name, end: i === spots.length - 1 ? "lowered" : `${name}Left`,
+            goal: {
+              effector: mouth, align: "frame",
+              // Out of the mouth is toward the place, and the roll is the performer's own.
+              target: { type: "aimed", at: from, toward: at, roll: { type: "root" } },
+            },
+          })),
+        }),
+        AutoMovieMotionHumanHand.press<string>({
+          side: hand, digit: "thumbTip", target: { type: "site", entity: pointer, site: "thumbButton" },
+          travel: buttonTravel, drive: "thumbButton", start: "pressed", time: spots[0]!.name, holdEnd: last, end: "lowered",
+        }),
+      ],
+    }], spots[0]!.name);
+  }
+
   /** The frame of the world. */
-  const ORIGIN = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } as const;
+  const ORIGIN = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  } as const;
 
   /** The parameters of {@link zipAndSlingBag}. */
   export type IBag = IBagZip | IBagRetrieve | IBagSling;
@@ -1033,36 +1152,116 @@ export namespace AutoMovieMotionHumanOffice {
       }
       case "retrieve": {
         const { hand, item, mouth, out, reach, dip, bring } = props;
-        const held: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop: item.entity, site: item.site };
-        return worked("zipAndSlingBag", props, [{
-          phases: [
-            handWay({ name: "start", side: hand, to: mouth, ...(reach === undefined ? {} : { seconds: reach }) }),
-            { name: "mouth", length: dip, event: false }, { name: "itemHeld", length: dip }, { name: "itemOut", length: bring },
+        const held: IAutoMovieMotionHumanEffectorHeld = {
+          type: "held",
+          prop: item.entity,
+          site: item.site,
+        };
+        return worked(
+          "zipAndSlingBag",
+          props,
+          [
+            {
+              phases: [
+                handWay({
+                  name: "start",
+                  side: hand,
+                  to: mouth,
+                  ...(reach === undefined ? {} : { seconds: reach }),
+                }),
+                { name: "mouth", length: dip, event: false },
+                { name: "itemHeld", length: dip },
+                { name: "itemOut", length: bring },
+              ],
+              operations: [
+                AutoMovieMotionHumanGrip.on<string>({
+                  target: item,
+                  side: hand,
+                  start: "start",
+                  time: "itemHeld",
+                  take: true,
+                  stages: [
+                    {
+                      type: "goal",
+                      start: "mouth",
+                      goal: {
+                        effector: { type: "hand", side: hand, surface: "grip" },
+                        target: mouth,
+                      },
+                    },
+                    {
+                      type: "goal",
+                      start: "itemOut",
+                      goal: { effector: held, target: mouth },
+                    },
+                    {
+                      type: "goal",
+                      start: "end",
+                      goal: { effector: held, target: out },
+                    },
+                  ],
+                }),
+              ],
+            },
           ],
-          operations: [AutoMovieMotionHumanGrip.on<string>({
-            target: item, side: hand, start: "start", time: "itemHeld", take: true,
-            stages: [
-              { type: "goal", start: "mouth", goal: { effector: { type: "hand", side: hand, surface: "grip" }, target: mouth } },
-              { type: "goal", start: "itemOut", goal: { effector: held, target: mouth } },
-              { type: "goal", start: "end", goal: { effector: held, target: out } },
-            ],
-          })],
-        }], "itemHeld");
+          "itemHeld",
+        );
       }
       case "sling": {
         const { bag, strap, hand, shoulder, over, seat, reach, lift, lower, withdraw } = props;
-        const target: IAutoMovieMotionFrameTargetSite = { type: "site", entity: bag, site: strap };
-        return worked("zipAndSlingBag", props, [{
-          phases: [
-            handWay({ name: "start", side: hand, to: target, ...(reach === undefined ? {} : { seconds: reach }) }),
-            { name: "strapHeld", length: lift }, { name: "over", length: lower, event: false }, { name: "slung", length: withdraw },
+        const target: IAutoMovieMotionFrameTargetSite = {
+          type: "site",
+          entity: bag,
+          site: strap,
+        };
+        return worked(
+          "zipAndSlingBag",
+          props,
+          [
+            {
+              phases: [
+                handWay({
+                  name: "start",
+                  side: hand,
+                  to: target,
+                  ...(reach === undefined ? {} : { seconds: reach }),
+                }),
+                { name: "strapHeld", length: lift },
+                { name: "over", length: lower, event: false },
+                { name: "slung", length: withdraw },
+              ],
+              operations: [
+                AutoMovieMotionHumanGrip.on<string>({
+                  target,
+                  side: hand,
+                  start: "start",
+                  time: "strapHeld",
+                  release: "slung",
+                  back: "end",
+                  stages: [
+                    {
+                      type: "goal",
+                      start: "over",
+                      goal: {
+                        effector: { type: "held", prop: bag, site: strap },
+                        target: over,
+                      },
+                    },
+                  ],
+                  place: {
+                    via: strap,
+                    target: {
+                      type: "wear",
+                      on: { type: "site", site: sided("shoulder", shoulder) },
+                      seat,
+                    },
+                  },
+                }),
+              ],
+            },
           ],
-          operations: [AutoMovieMotionHumanGrip.on<string>({
-            target, side: hand, start: "start", time: "strapHeld", release: "slung", back: "end",
-            stages: [{ type: "goal", start: "over", goal: { effector: { type: "held", prop: bag, site: strap }, target: over } }],
-            place: { via: strap, target: { type: "wear", on: { type: "site", site: sided("shoulder", shoulder) }, seat } },
-          })],
-        }], "slung");
+          "slung",
+        );
       }
     }
   }
@@ -1317,7 +1516,9 @@ export namespace AutoMovieMotionHumanOffice {
    * @param props The mode and its places and seconds.
    * @returns The play.
    */
-  export function deskPaperworkAndStamp(props: IPaperwork): IAutoMovieMotionHumanPlay {
+  export function deskPaperworkAndStamp(
+    props: IPaperwork,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.mode) {
       case "jogStack":
         return jogStack(props);
@@ -1333,34 +1534,64 @@ export namespace AutoMovieMotionHumanOffice {
   function jogStack(props: IJogStack): IAutoMovieMotionHumanPlay {
     const { stack, holds, lying, edges, laid, reach, turn } = props;
     const phases: Phase[] = [
-      { name: "start", length: reach, event: false }, { name: "stackHeld", length: turn },
+      { name: "start", length: reach, event: false },
+      { name: "stackHeld", length: turn },
     ];
-    const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [{ time: "stackHeld", pose: lying }];
+    const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [
+      { time: "stackHeld", pose: lying },
+    ];
     for (const { name, down, up, taps, tap } of edges) {
       phases.push({ name: `${name}Up`, length: tap, event: false });
       path.push({ time: `${name}Up`, pose: up });
       for (let i = 1; i <= taps; ++i) {
         phases.push(
           { name: `${name}${i}`, length: tap },
-          { name: `${name}${i}Up`, length: i === taps ? turn : tap, event: false },
+          {
+            name: `${name}${i}Up`,
+            length: i === taps ? turn : tap,
+            event: false,
+          },
         );
-        path.push({ time: `${name}${i}`, pose: down }, { time: `${name}${i}Up`, pose: up });
+        path.push(
+          { time: `${name}${i}`, pose: down },
+          { time: `${name}${i}Up`, pose: up },
+        );
       }
     }
     phases.push({ name: "laid", length: reach });
     path.push({ time: "laid", pose: laid });
-    return worked("deskPaperworkAndStamp", props, [{
-      phases,
-      operations: [AutoMovieMotionHumanCustody.share<string>({
-        prop: stack, approach: "together", frame: { type: "world", transform: ORIGIN }, path,
-        holders: (["left", "right"] as const).map((side) => ({ side, ...holds[side], start: "stackHeld", end: "laid" })),
-      })],
-    }], `${edges[0]!.name}1`);
+    return worked(
+      "deskPaperworkAndStamp",
+      props,
+      [
+        {
+          phases,
+          operations: [
+            AutoMovieMotionHumanCustody.share<string>({
+              prop: stack,
+              approach: "together",
+              frame: { type: "world", transform: ORIGIN },
+              path,
+              holders: (["left", "right"] as const).map((side) => ({
+                side,
+                ...holds[side],
+                start: "stackHeld",
+                end: "laid",
+              })),
+            }),
+          ],
+        },
+      ],
+      `${edges[0]!.name}1`,
+    );
   }
 
   function staple(props: IStaple): IAutoMovieMotionHumanPlay {
     const {
-      stapler, arm: { articulation, pad } = { articulation: "pressTop", pad: "pressPad" }, hand, paper, inserted, align, degrees, press, dwell, withdraw,
+      stapler, arm: { articulation, pad } = {
+        articulation: "pressTop",
+        pad: "pressPad",
+      }, hand, paper, inserted, align, degrees, press, dwell, withdraw,
     } = props;
     return worked("deskPaperworkAndStamp", props, [{
       phases: [
@@ -1400,26 +1631,70 @@ export namespace AutoMovieMotionHumanOffice {
 
   function stamp(props: IStamp): IAutoMovieMotionHumanPlay {
     const { stamp: prop, hand, ink, mark, over, rest, reach, carry, dab, dwell, withdraw } = props;
-    const handle: IAutoMovieMotionFrameTargetSite = { type: "site", entity: prop, site: "handle" };
-    const face: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop, site: "stampFace" };
-    return worked("deskPaperworkAndStamp", props, [{
-      phases: [
-        handWay({ name: "start", side: hand, to: handle, ...(reach === undefined ? {} : { seconds: reach }) }),
-        { name: "stampHeld", length: carry }, { name: "inked", length: dab },
-        { name: "inkLeft", length: carry, event: false }, { name: "over", length: carry, event: false },
-        { name: "stamped", length: dwell }, { name: "lifted", length: carry },
-        { name: "stampLeft", length: withdraw },
+    const handle: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: prop,
+      site: "handle",
+    };
+    const face: IAutoMovieMotionHumanEffectorHeld = {
+      type: "held",
+      prop,
+      site: "stampFace",
+    };
+    return worked(
+      "deskPaperworkAndStamp",
+      props,
+      [
+        {
+          phases: [
+            handWay({
+              name: "start",
+              side: hand,
+              to: handle,
+              ...(reach === undefined ? {} : { seconds: reach }),
+            }),
+            { name: "stampHeld", length: carry },
+            { name: "inked", length: dab },
+            { name: "inkLeft", length: carry, event: false },
+            { name: "over", length: carry, event: false },
+            { name: "stamped", length: dwell },
+            { name: "lifted", length: carry },
+            { name: "stampLeft", length: withdraw },
+          ],
+          operations: [
+            AutoMovieMotionHumanGrip.on<string>({
+              target: handle,
+              side: hand,
+              start: "start",
+              time: "stampHeld",
+              release: "stampLeft",
+              back: "end",
+              stages: [
+                {
+                  type: "goal",
+                  start: "inked",
+                  end: "inkLeft",
+                  goal: { effector: face, target: ink, align: "contact" },
+                },
+                {
+                  type: "goal",
+                  start: "over",
+                  goal: { effector: face, target: over, align: "contact" },
+                },
+                {
+                  type: "goal",
+                  start: "stamped",
+                  end: "lifted",
+                  goal: { effector: face, target: mark, align: "contact" },
+                },
+              ],
+              place: { target: { type: "rest", on: rest } },
+            }),
+          ],
+        },
       ],
-      operations: [AutoMovieMotionHumanGrip.on<string>({
-        target: handle, side: hand, start: "start", time: "stampHeld", release: "stampLeft", back: "end",
-        stages: [
-          { type: "goal", start: "inked", end: "inkLeft", goal: { effector: face, target: ink, align: "contact" } },
-          { type: "goal", start: "over", goal: { effector: face, target: over, align: "contact" } },
-          { type: "goal", start: "stamped", end: "lifted", goal: { effector: face, target: mark, align: "contact" } },
-        ],
-        place: { target: { type: "rest", on: rest } },
-      })],
-    }], "stamped");
+      "stamped",
+    );
   }
 
   function fileInDrawer(props: IFileInDrawer): IAutoMovieMotionHumanPlay {
@@ -1448,28 +1723,49 @@ export namespace AutoMovieMotionHumanOffice {
   }
 
   /** Press the button of a pen with the thumb of the hand that holds it. */
-  function clicked(pen: string, hand: AutoMovieHumanSide, how: IClickPen, after: string): IWorkBeat {
+  function clicked(
+    pen: string,
+    hand: AutoMovieHumanSide,
+    how: IClickPen,
+    after: string,
+  ): IWorkBeat {
     const { button, travel, press, hold } = how;
     return {
       phases: [
-        { name: "start", length: press, fixed: true, event: false }, { name: "clicked", length: hold, fixed: true },
+        { name: "start", length: press, fixed: true, event: false },
+        { name: "clicked", length: hold, fixed: true },
         { name: "unclicked", length: press, fixed: true, event: false },
       ],
-      operations: [AutoMovieMotionHumanHand.press<string>({
-        side: hand, digit: "thumbTip", target: { type: "site", entity: pen, site: button }, travel, drive: button,
-        start: "start", time: "clicked", holdEnd: "unclicked", end: after,
-      })],
+      operations: [
+        AutoMovieMotionHumanHand.press<string>({
+          side: hand,
+          digit: "thumbTip",
+          target: { type: "site", entity: pen, site: button },
+          travel,
+          drive: button,
+          start: "start",
+          time: "clicked",
+          holdEnd: "unclicked",
+          end: after,
+        }),
+      ],
     };
   }
 
   /** Turn a leaf by its edge, and back again when it is a fold that is only snapped. */
-  function turned(leaf: ILeaf & Pick<IFlip, "book" | "hand">, from: string, after: string): IWorkBeat {
+  function turned(
+    leaf: ILeaf & Pick<IFlip, "book" | "hand">,
+    from: string,
+    after: string,
+  ): IWorkBeat {
     const { name, book, site, hand, degrees, pinch, turn, back, hinge = "fold", withdraw } = leaf;
     const held: string = `${name}Held`;
     const open: string = `${name}Turned`;
     const left: string = back === undefined ? open : `${name}Back`;
     const grip = {
-      target: { type: "site", entity: book, site }, effector: { type: "hand", side: hand, surface: "grip" }, start: from,
+      target: { type: "site", entity: book, site },
+      effector: { type: "hand", side: hand, surface: "grip" },
+      start: from,
     } as const;
     return {
       phases: [
@@ -1503,8 +1799,11 @@ export namespace AutoMovieMotionHumanOffice {
     base?: IAutoMovieMotionHumanOperand<string>,
   ): IAutoMovieMotionHumanPlay {
     return workPlay({
-      name, beats, ...(decisive === undefined ? {} : { decisive }),
-      ...(base === undefined ? {} : { base }), ...(manner === undefined ? {} : { manner }),
+      name,
+      beats,
+      ...(decisive === undefined ? {} : { decisive }),
+      ...(base === undefined ? {} : { base }),
+      ...(manner === undefined ? {} : { manner }),
     });
   }
 }

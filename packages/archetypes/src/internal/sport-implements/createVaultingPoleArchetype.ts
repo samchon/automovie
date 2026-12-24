@@ -16,26 +16,39 @@ export function createVaultingPoleArchetype(
   AutoMovieArchetypeVaultingPole.Affordance,
   AutoMovieArchetypeVaultingPole.Dimension
 > {
-  const own: boolean = params.series === undefined && params.length !== undefined;
-  return declareVaultingPole(takeStatedSizes<AutoMovieArchetypeVaultingPole.Dimension>({
-    family: "vaultingPole",
-    units: VAULTING_POLE_UNITS,
-    seed,
-    limits: {
-      mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
-      ...(own ? { length: authoredLimit("m", "The pole has a length.") } : {}),
-    },
-    fixed: params,
-    bands: VAULTING_POLE_BANDS,
-    choices: own ? undefined : {
-      series: {
-        value: params.series,
-        options: {
-          "235": { figures: VAULTING_POLE_SERIES["235"] },
-          "305": { figures: VAULTING_POLE_SERIES["305"] },
-          "520": { figures: VAULTING_POLE_SERIES["520"] },
+  const own: boolean = params.series === undefined &&
+    params.length !== undefined;
+  return declareVaultingPole(
+    takeStatedSizes<AutoMovieArchetypeVaultingPole.Dimension>({
+      family: "vaultingPole",
+      units: VAULTING_POLE_UNITS,
+      seed,
+      limits: {
+        mass: {
+          unit: "kg",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Weigh the complete assembly in kilograms.",
         },
+        ...(own ? { length: authoredLimit("m", "The pole has a length.") } : {}),
       },
-    },
-  }), params);
+      fixed: params,
+      bands: VAULTING_POLE_BANDS,
+      choices: own
+        ? undefined
+        : {
+            series: {
+              value: params.series,
+              options: {
+                "235": { figures: VAULTING_POLE_SERIES["235"] },
+                "305": { figures: VAULTING_POLE_SERIES["305"] },
+                "520": { figures: VAULTING_POLE_SERIES["520"] },
+              },
+            },
+          },
+    }),
+    params,
+  );
 }

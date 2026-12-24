@@ -8,14 +8,14 @@ import type {
   IAutoMovieEnvironmentTerrain,
 } from "@automovie/interface";
 
-import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
-import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import { declareEnvironment } from "../internal/environment-declaration/declareEnvironment";
 import { declareEnvironmentBuilding } from "../internal/environment-declaration/declareEnvironmentBuilding";
 import { declareEnvironmentLift } from "../internal/environment-declaration/declareEnvironmentLift";
 import { declareEnvironmentModel } from "../internal/environment-declaration/declareEnvironmentModel";
 import { declareEnvironmentPassage } from "../internal/environment-declaration/declareEnvironmentPassage";
 import { declareTreeSpecies } from "../internal/environment-declaration/declareTreeSpecies";
+import type { AutoMovieArchetypeDoor } from "../models/architecture/building/AutoMovieArchetypeDoor";
+import type { AutoMovieArchetypeElevator } from "../models/architecture/building/AutoMovieArchetypeElevator";
 import type { AutoMovieArchetypeTree } from "../models/nature/AutoMovieArchetypeTree";
 import type { IAutoMovieArchetypeEnvironmentBuildingFootprint } from "./IAutoMovieArchetypeEnvironmentBuildingFootprint";
 import type { IAutoMovieArchetypeEnvironmentBuildingPoint } from "./IAutoMovieArchetypeEnvironmentBuildingPoint";

@@ -7,9 +7,13 @@ export function joinUnproven(
 ): AutoMoviePhysicsClearanceProof.ISpan[] {
   const joined: AutoMoviePhysicsClearanceProof.ISpan[] = [];
   for (const span of spans) {
-    const before: AutoMoviePhysicsClearanceProof.ISpan | undefined = joined[joined.length - 1];
-    if (before === undefined || before.to[0] !== span.from[0]) joined.push(span);
-    else joined[joined.length - 1] = { from: before.from, to: span.to, worst: deeperBreach(before.worst, span.worst) };
+    const before: AutoMoviePhysicsClearanceProof.ISpan | undefined = joined[joined.length -
+      1];
+    if (before === undefined || before.to[0] !== span.from[0])
+      joined.push(span);
+    else joined[joined.length -
+      1] =
+      { from: before.from, to: span.to, worst: deeperBreach(before.worst, span.worst) };
   }
   return joined;
 }

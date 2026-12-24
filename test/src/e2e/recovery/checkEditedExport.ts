@@ -116,11 +116,7 @@ export async function checkEditedExport(
       // Float32 positions and inverse binds at metre scale allow a micrometre of error.
       const joint = mesh.geometry.getAttribute("skinIndex").getX(1);
       const inverse = mesh.skeleton.boneInverses[joint]!;
-      const expected = new THREE.Matrix4().makeTranslation(
-        0,
-        -spineHeight,
-        0,
-      );
+      const expected = new THREE.Matrix4().makeTranslation(0, -spineHeight, 0);
       for (const [i, value] of expected.elements.entries())
         assert.ok(Math.abs(inverse.elements[i]! - value) < 1e-6, `inverse bind component ${i}`);
       assert.ok(
@@ -137,11 +133,7 @@ export async function checkEditedExport(
       );
       mesh.skeleton.bones[joint]!.rotation.z = Math.PI / 2;
       scene.updateMatrixWorld(true);
-      const rotated = new THREE.Vector3(
-        spineHeight - 1.5,
-        spineHeight + x,
-        0,
-      );
+      const rotated = new THREE.Vector3(spineHeight - 1.5, spineHeight + x, 0);
       assert.ok(mesh.getVertexPosition(1, point).distanceTo(rotated) < 1e-6);
     } finally {
       mesh.skeleton.dispose();

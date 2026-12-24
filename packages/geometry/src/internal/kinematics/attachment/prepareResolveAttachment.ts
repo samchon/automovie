@@ -1,7 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
-import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAttachment,
@@ -13,6 +9,11 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieTransform,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 
 const prepareResolvePose = SharedKinematics.prepareResolvePose;
 

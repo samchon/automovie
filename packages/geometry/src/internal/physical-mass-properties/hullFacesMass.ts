@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMoviePhysicalHullMass } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalHullMass,
+} from "@automovie/interface";
 
 import { solidHullMass } from "./solidHullMass";
 

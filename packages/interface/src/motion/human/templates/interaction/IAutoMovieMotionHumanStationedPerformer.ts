@@ -7,8 +7,10 @@ import type { IAutoMovieMotionHumanPerformer } from "./IAutoMovieMotionHumanPerf
  * @todo Waits for the engine to play constraints between frames of any bodies.
  *   Then a declaration written with those general types replaces this template.
  */
-export interface IAutoMovieMotionHumanStationedPerformer
-  extends Omit<IAutoMovieMotionHumanPerformer, "at" | "yaw"> {
+export interface IAutoMovieMotionHumanStationedPerformer extends Omit<
+  IAutoMovieMotionHumanPerformer,
+  "at" | "yaw"
+> {
   /** The formation and the slot, read at the first film second. */
   station: Pick<
     IAutoMovieMotionHumanFormation.IStation,

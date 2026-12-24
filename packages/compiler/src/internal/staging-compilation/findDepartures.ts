@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsClearanceMeasuring } from "@automovie/kinematics";
 import type { AutoMoviePhysicsWaySearch } from "@automovie/physics";
 
@@ -22,13 +26,10 @@ import { writeDeparture } from "./writeDeparture";
 type IMeasured = AutoMovieKinematicsClearanceMeasuring.IMeasured;
 
 /** Most poses of one search. One that leads held links back costs several sweeps. */
-const POSES: Readonly<Record<"free" | "tied", number>> = { free: 20_000, tied: 5_000 };
-
-/** A known pair with the breach that was read of it. */
-interface IBreach extends IKeptGap {
-  /** Least distance that was read, metres. */
-  readonly least: number;
-}
+const POSES: Readonly<Record<"free" | "tied", number>> = {
+  free: 20_000,
+  tied: 5_000,
+};
 
 /**
  * Lead the bodies around what they come too near to, as differences from the movement.
@@ -54,38 +55,78 @@ export function findDepartures(
   // A pair that keeps its gap already is led nowhere.
   const open: readonly IBreach[] = gaps.flatMap((gap): readonly IBreach[] => {
     const found: readonly number[] = measured.flatMap(({ clearance: one }) =>
-      one.answer === "below" && isSamePair(one, gap) && overlapInTime(one.interval, gap.interval) ? [one.least ?? one.gap] : []);
+      one.answer === "below" && isSamePair(one, gap) && overlapInTime(one.interval, gap.interval)
+        ? [one.least ?? one.gap]
+        : [],
+    );
     return found.length === 0 ? [] : [{ ...gap, least: Math.min(...found) }];
   });
   if (open.length === 0) return { success: true, value: [] };
 
   const { prepared: { bodies, first, rules } } = prepareSolids(timed);
-  const reader: AutoMovieKinematicsClearanceMeasuring.IReader = passes.readClearances({ staging, schedule, pieces, prepared: { bodies, first, rules } });
+  const reader: AutoMovieKinematicsClearanceMeasuring.IReader = passes.readClearances(
+    { staging, schedule, pieces, prepared: { bodies, first, rules } },
+  );
   const findings: IPasses.IFinding[] = [];
   const departures: IAutoMovieResolvedPieces[] = [];
   for (const { body, interval, gaps: own } of groupGaps(open)) {
-    const links: readonly number[] = [...new Set(own.flatMap(({ a, b }) => [a, b]).filter((one) => one.body === body).map(({ link }) => link))];
-    const stages: readonly AutoMoviePhysicsWaySearch.IStage[] = stagesOf(body, interval, own as readonly IBreach[]);
-    for (const departing of listDeparting(timed, pieces, body, links, interval)) {
-      const found: AutoMoviePhysicsWaySearch.IFound | null = search(departing, stages);
+    const links: readonly number[] = [
+      ...new Set(own.flatMap(({ a, b }) => [a, b]).filter((one) => one.body === body).map((
+        { link },
+      ) => link)),
+    ];
+    const stages: readonly AutoMoviePhysicsWaySearch.IStage[] = stagesOf(
+      body,
+      interval,
+      own as readonly IBreach[],
+    );
+    for (const departing of listDeparting(
+      timed,
+      pieces,
+      body,
+      links,
+      interval,
+    )) {
+      const found: AutoMoviePhysicsWaySearch.IFound | null = search(
+        departing,
+        stages,
+      );
       if (found?.type !== "found") continue;
-      departures.push(...writeDeparture(staging.bodies[body]!.rig, departing, found.departures));
+      departures.push(
+        ...writeDeparture(staging.bodies[body]!.rig, departing, found.departures),
+      );
       break;
     }
   }
   return answerWith(departures, findings);
 
-  function search(departing: IDeparting, stages: readonly AutoMoviePhysicsWaySearch.IStage[]): AutoMoviePhysicsWaySearch.IFound | null {
+  function search(
+    departing: IDeparting,
+    stages: readonly AutoMoviePhysicsWaySearch.IStage[],
+  ): AutoMoviePhysicsWaySearch.IFound | null {
     const { body, coordinates, interval, root, tied } = departing;
-    const { findings: unread, ...ways } = prepareDeparture(timed, pieces, departing, first);
+    const { findings: unread, ...ways } = prepareDeparture(
+      timed,
+      pieces,
+      departing,
+      first,
+    );
     const { costs } = weighUnknowns({
       staging,
-      part: { unknowns: [{ body, root, coordinates: Int32Array.from(coordinates) }] },
+      part: {
+        unknowns: [{ body, root, coordinates: Int32Array.from(coordinates) }],
+      },
       stated: () => true,
-      bases: basesAt(staging, schedule.seconds, (interval.start + interval.end) / 2),
+      bases: basesAt(
+        staging,
+        schedule.seconds,
+        (interval.start + interval.end) / 2,
+      ),
     });
     // The costs begin with three shifts and three turns of a root. Its shifts come last here, and no turn is searched.
-    const freedoms: readonly AutoMoviePhysicsWaySearch.IFreedom[] = (root ? [...costs.slice(6), ...costs.slice(0, 3)] : [...costs]).map((cost) => ({ cost }));
+    const freedoms: readonly AutoMoviePhysicsWaySearch.IFreedom[] = (root ? [...costs.slice(6), ...costs.slice(0, 3)] : [...costs]).map(
+      (cost) => ({ cost }),
+    );
     const answer: ReturnType<IPasses["findWay"]> = passes.findWay({
       ...ways,
       bodies,
@@ -96,21 +137,37 @@ export function findDepartures(
       extra: [],
       most: POSES[tied.length > 0 ? "tied" : "free"],
     });
-    findings.push(...[...findingsOf(answer), ...unread].map((one) => ({ ...one, segments: ["bodies", body] })));
+    findings.push(
+      ...[...findingsOf(answer), ...unread].map((one) => ({ ...one, segments: ["bodies", body] })),
+    );
     return answer.value;
   }
 
   /** The pairs that a way of one body may bring near, each with what it has to keep. */
-  function stagesOf(body: number, interval: IAutoMovieMotionInterval, own: readonly IBreach[]): readonly AutoMoviePhysicsWaySearch.IStage[] {
+  function stagesOf(
+    body: number,
+    interval: IAutoMovieMotionInterval,
+    own: readonly IBreach[],
+  ): readonly AutoMoviePhysicsWaySearch.IStage[] {
     const moved: ReadonlySet<number> = bodiesOn(body, interval);
-    const isPair = ({ a, b }: Pick<IKeptGap, "a" | "b">, one: number, other: number): boolean => {
-      const [from, to]: readonly [number, number] = [first[a.body]! + a.link, first[b.body]! + b.link];
+    const isPair = (
+      { a, b }: Pick<IKeptGap, "a" | "b">,
+      one: number,
+      other: number,
+    ): boolean => {
+      const [from, to]: readonly [number, number] = [
+        first[a.body]! + a.link,
+        first[b.body]! + b.link,
+      ];
       return (from === one && to === other) || (from === other && to === one);
     };
     return reader.during(interval).map(({ until, pairs }) => ({
       until,
       pairs: pairs.flatMap(({ away, pair }) => {
-        if (!away || (!moved.has(bodyOfLink(first, pair.a)) && !moved.has(bodyOfLink(first, pair.b)))) return [];
+        if (
+          !away || (!moved.has(bodyOfLink(first, pair.a)) && !moved.has(bodyOfLink(first, pair.b)))
+        )
+          return [];
         const asked: readonly number[] = own
           .filter((one) => isPair(one, pair.a, pair.b))
           .map(({ gap, least, yields }) => (yields === -1 ? (gap + Math.min(least, gap)) / 2 : gap));
@@ -127,17 +184,38 @@ export function findDepartures(
   }
 
   /** A body with all that hangs on it at some time. */
-  function bodiesOn(body: number, time: IAutoMovieMotionInterval): ReadonlySet<number> {
+  function bodiesOn(
+    body: number,
+    time: IAutoMovieMotionInterval,
+  ): ReadonlySet<number> {
     const found: Set<number> = new Set([body]);
     // A set is read on while it grows.
     for (const holder of found)
       for (const one of pieces)
-        if (one.holder !== -1 && overlapInTime(one.interval, time) && staging.statements[one.holder]!.frames.some((frame) => frame.type === "fixed" && frame.body === holder))
+        if (
+          one.holder !== -1 &&
+          overlapInTime(one.interval, time) &&
+          staging.statements[one.holder]!.frames.some((
+          frame,
+        ) => frame.type === "fixed" && frame.body === holder)
+        )
           found.add(one.body);
     return found;
   }
 }
 
-function isSamePair(one: Pick<IKeptGap, "a" | "b">, other: Pick<IKeptGap, "a" | "b">): boolean {
-  return one.a.body === other.a.body && one.a.link === other.a.link && one.b.body === other.b.body && one.b.link === other.b.link;
+/** A known pair with the breach that was read of it. */
+interface IBreach extends IKeptGap {
+  /** Least distance that was read, metres. */
+  readonly least: number;
+}
+
+function isSamePair(
+  one: Pick<IKeptGap, "a" | "b">,
+  other: Pick<IKeptGap, "a" | "b">,
+): boolean {
+  return one.a.body === other.a.body &&
+    one.a.link === other.a.link &&
+    one.b.body === other.b.body &&
+    one.b.link === other.b.link;
 }

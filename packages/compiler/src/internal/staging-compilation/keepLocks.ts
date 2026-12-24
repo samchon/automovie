@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { ILocked } from "./ILocked";
 import type { ITimed } from "./ITimed";
@@ -18,5 +21,7 @@ export function keepLocks(
   pieces: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> {
   const locked: readonly ILocked[] = holdLocks(timed, pieces);
-  return locked.length === 0 ? { success: true, value: pieces } : releaseLocks(timed, pieces, locked);
+  return locked.length === 0
+    ? { success: true, value: pieces }
+    : releaseLocks(timed, pieces, locked);
 }

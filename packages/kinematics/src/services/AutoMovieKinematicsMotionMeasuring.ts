@@ -85,7 +85,10 @@ export namespace AutoMovieKinematicsMotionMeasuring {
   }
 
   /** What is asked for a curve. */
-  export interface ITraceProps extends Pick<IProps, "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"> {
+  export interface ITraceProps extends Pick<
+    IProps,
+    "staging" | "schedule" | "motion" | "tracks" | "statement" | "measure"
+  > {
     /** Seconds over which it is written. They have to last. */
     readonly interval: IAutoMovieMotionInterval;
 
@@ -121,7 +124,9 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * what is missing. Only a measure that has no value at any second of the interval, or that
    * the statement does not have, gives no curve.
    */
-  export function trace(props: ITraceProps): IAutoMovieStagingResult<ITraced, ITraced | null> {
+  export function trace(
+    props: ITraceProps,
+  ): IAutoMovieStagingResult<ITraced, ITraced | null> {
     return traceMotion(props);
   }
 
@@ -146,7 +151,9 @@ export namespace AutoMovieKinematicsMotionMeasuring {
    * It changes nothing and reads no picture. The cost grows with the pieces of the
    * curves that move the measure and with the logarithm of the resolution.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
+  export function measure(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieMeasured, IAutoMovieMeasured | null> {
     return measureMotion(props);
   }
 }

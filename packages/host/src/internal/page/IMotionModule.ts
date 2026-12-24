@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieCompilerStaging, IAutoMovieDeclaration, IAutoMovieProductionFrameRate,
+  IAutoMovieCompilerStaging,
+  IAutoMovieDeclaration,
+  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
 /** What a prepared module exports. */

@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";

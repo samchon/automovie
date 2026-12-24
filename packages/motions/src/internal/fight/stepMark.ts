@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
 import type { FightStepDirection } from "./FightStepDirection";
 
@@ -19,7 +22,11 @@ export function stepMark(
     of: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
     axes: "stance",
     [direction === "forward" || direction === "back" ? "z" : "x"]: {
-      shares: { shoulderHalfWidth: way * shoulderHalfWidth, thigh: way * thigh, shank: way * shank },
+      shares: {
+        shoulderHalfWidth: way * shoulderHalfWidth,
+        thigh: way * thigh,
+        shank: way * shank,
+      },
     },
   };
 }

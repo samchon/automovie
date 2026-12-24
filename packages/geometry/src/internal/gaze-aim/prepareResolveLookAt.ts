@@ -8,15 +8,15 @@ import type {
   IAutoMovieMotionSample,
 } from "@automovie/interface";
 
-import { GAZE_CHANNELS } from "./GAZE_CHANNELS";
+import { addTurn } from "../joint-motions/addTurn";
 import { clampUnitInterval } from "../scalar-arithmetic/scalarArithmetic/clampUnitInterval";
+import { GAZE_CHANNELS } from "./GAZE_CHANNELS";
 import { GAZE_PRESETS } from "./GAZE_PRESETS";
 import type { IEyeChannels } from "./IEyeChannels";
 import type { IGazePreset } from "./IGazePreset";
 import type { IGazeTurn } from "./IGazeTurn";
 import { LEFT_EYE } from "./LEFT_EYE";
 import { RIGHT_EYE } from "./RIGHT_EYE";
-import { addTurn } from "../joint-motions/addTurn";
 
 export function prepareResolveLookAt(
   lookAt: IAutoMovieLookAt | undefined,
@@ -109,7 +109,9 @@ export function prepareResolveLookAt(
 
     // The eyes have taken the gaze presets over, so the face keeps the others.
     function gazes(name: AutoMovieExpressionPreset): boolean {
-      return GAZE_PRESETS.some((entry: IGazePreset): boolean => entry.preset === name);
+      return GAZE_PRESETS.some(
+        (entry: IGazePreset): boolean => entry.preset === name,
+      );
     }
     return {
       pose: { ...sample.pose, joints },

@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
 import type { IAutoMovieStaging } from "../staging";
 

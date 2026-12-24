@@ -90,29 +90,41 @@ export namespace IAutoMovieMotionHumanFrame {
     /** Whether all prop conditions hold. */
     affords: boolean;
     /** World up agreement. */
-    level: (t: number) => IAutoMovieResult<boolean, IAutoMovieMotionError, null>;
+    level: (
+      t: number
+    ) => IAutoMovieResult<boolean, IAutoMovieMotionError, null>;
     /** Opening if the contact exposes one. */
-    face: (t: number) => IAutoMovieResult<IFace | null, IAutoMovieMotionError, null>;
+    face: (
+      t: number
+    ) => IAutoMovieResult<IFace | null, IAutoMovieMotionError, null>;
     /** Target transform in the reference frame. */
     relative: (t: number) => IPlaceResult;
     /** World frame of the target. */
     at: (t: number) => IPlaceResult;
     /** World frame of the target with its velocity, angular velocity and acceleration. */
-    sample: (t: number) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
+    sample: (
+      t: number
+    ) => IAutoMovieResult<IAutoMovieMotionFrameSample, IAutoMovieMotionError, null>;
     /** Metres between the two origins. */
-    separation: (t: number) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
+    separation: (
+      t: number
+    ) => IAutoMovieResult<number, IAutoMovieMotionError, null>;
     /** Contact frame from the supplied ray. */
     hit: (ray: Pick<IHit, "from" | "direction" | "time">) => IPlaceResult;
     /** Positioned passage. */
     doorway: IDoorwayResult;
     /** Containment on the support. */
-    onTop: (query: IOnTopQuery) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null>;
+    onTop: (
+      query: IOnTopQuery
+    ) => IAutoMovieResult<boolean, IAutoMovieMotionError, boolean | null>;
     /** Paired bindings at one time. */
     binding: IBindingResult;
     /** Paired bindings retaining their entry assignment. */
     bindings: (t: number) => IBindingResult;
     /** Whether the chosen edge bites at the stated snow level. */
-    boardEdge: (query: IBoardEdgeQuery) => IAutoMovieResult<boolean, IAutoMovieMotionError, null>;
+    boardEdge: (
+      query: IBoardEdgeQuery
+    ) => IAutoMovieResult<boolean, IAutoMovieMotionError, null>;
     /** Bar contact in world space. */
     bar: IPlaceResult;
     /** Wall contact in world space. */

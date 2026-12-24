@@ -11,5 +11,8 @@ import type { IGaitManner } from "./IGaitManner";
  */
 export function resolveGaitSpeed(gait: IGaitManner, hipHeight: number): number {
   const { pace = 1, effort } = gait.manner ?? {};
-  return Math.sqrt(gait.froude * Gravity.STANDARD * hipHeight) * pace / (1 - 0.3 * (effort?.time ?? 0));
+  return Math.sqrt(gait.froude * Gravity.STANDARD * hipHeight) * pace /
+    (1 -
+    0.3 * (effort?.time ??
+    0));
 }

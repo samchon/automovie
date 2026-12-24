@@ -11,5 +11,8 @@ export function springOf(
   behaviour: { readonly frequency: number; readonly dampingRatio: number },
 ): { readonly stiffness: number; readonly damping: number } {
   const { frequency, dampingRatio } = behaviour;
-  return { stiffness: mass * frequency ** 2, damping: 2 * dampingRatio * mass * frequency };
+  return {
+    stiffness: mass * frequency ** 2,
+    damping: 2 * dampingRatio * mass * frequency,
+  };
 }

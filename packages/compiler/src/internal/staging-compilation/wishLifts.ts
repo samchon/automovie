@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieStagingRank,
   IAutoMovieResolvedFrame,
@@ -18,17 +21,6 @@ import { OPEN_DIRECTIONS } from "./OPEN_DIRECTIONS";
 import { askFrames } from "./askFrames";
 import { frameMotion } from "./frameMotion";
 import { liftAt } from "./liftAt";
-
-/** Rank of a distance that is kept, as the ranks of a staging have it. */
-const CLEARANCE_RANK: AutoMovieStagingRank = 200;
-
-/** A staging that asks for the height of some lifts at one second. */
-interface IWished {
-  readonly timed: ITimed;
-
-  /** For each lift the number of the statement that asks for its height, or -1 where it adds nothing. */
-  readonly statements: readonly number[];
-}
 
 /**
  * State the lifts that act at a second as goals of that second, in a staging of their own.
@@ -57,14 +49,23 @@ export function wishLifts(
     }
     const relation: IAutoMovieResolvedStatement = staging.statements[lift.statement]!;
     const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
-      timed, pieces, [lift.frames[0]!, lift.frames[lift.moving]!], second, second === schedule.seconds[1] ? "left" : "right",
+      timed,
+      pieces,
+      [lift.frames[0]!, lift.frames[lift.moving]!],
+      second,
+      second === schedule.seconds[1] ? "left" : "right",
     );
     if (!placed.success) return placed;
     const [{ at: { rotation } }, { at }] = placed.value as readonly [IMoving, IMoving];
     // The first frame goes away against its own normal.
     const way: number = lift.moving === 1 ? height : -height;
-    const shift: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: way, z: 0 });
-    const asked = (place: IAutoMovieRigidTransform): Pick<IAskedFrame, "statement" | "in" | "frame"> => ({
+    const shift: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      rotation,
+      { x: 0, y: way, z: 0 },
+    );
+    const asked = (
+      place: IAutoMovieRigidTransform,
+    ): Pick<IAskedFrame, "statement" | "in" | "frame"> => ({
       statement: lift.statement,
       in: { type: "fixed", body: -1, link: -1, site: -1, transform: place } satisfies IAutoMovieResolvedFrameFixed,
       frame: relation.frames[lift.moving]!,
@@ -72,7 +73,12 @@ export function wishLifts(
     numbers.push(staging.statements.length + wishes.length);
     wishes.push({
       ...asked({ position: at.position, rotation }),
-      hold: { ...OPEN_DIRECTIONS, y: way > 0 ? { type: "bounded", least: way } : { type: "bounded", most: way } },
+      hold: {
+        ...OPEN_DIRECTIONS,
+        y: way > 0
+          ? { type: "bounded", least: way }
+          : { type: "bounded", most: way },
+      },
       rank: Math.max(CLEARANCE_RANK, relation.rank ?? 0),
     });
     // Of two lifts of one link the higher one says where the link goes.
@@ -82,11 +88,34 @@ export function wishLifts(
     if (isLeading)
       wishes.push({ ...asked({ position: AutoMovieGeometryVector3.add(at.position, shift), rotation: at.rotation }), hold: {}, rank: null });
   }
-  const wished: IAutoMovieStagingResult<ITimed> = askFrames(timed, second, wishes, "lift");
-  return wished.success ? { success: true, value: { timed: wished.value, statements: numbers } } : wished;
+  const wished: IAutoMovieStagingResult<ITimed> = askFrames(
+    timed,
+    second,
+    wishes,
+    "lift",
+  );
+  return wished.success
+    ? { success: true, value: { timed: wished.value, statements: numbers } }
+    : wished;
 
   function movesSame(one: IEdgeLift, other: IEdgeLift): boolean {
-    const [a, b]: readonly IAutoMovieResolvedFrame[] = [one, other].map(({ statement, moving }) => staging.statements[statement]!.frames[moving]!);
-    return a?.type === "fixed" && b?.type === "fixed" && a.body === b.body && a.link === b.link;
+    const [a, b]: readonly IAutoMovieResolvedFrame[] = [one, other].map(
+      ({ statement, moving }) => staging.statements[statement]!.frames[moving]!,
+    );
+    return a?.type === "fixed" &&
+      b?.type === "fixed" &&
+      a.body === b.body &&
+      a.link === b.link;
   }
+}
+
+/** Rank of a distance that is kept, as the ranks of a staging have it. */
+const CLEARANCE_RANK: AutoMovieStagingRank = 200;
+
+/** A staging that asks for the height of some lifts at one second. */
+interface IWished {
+  readonly timed: ITimed;
+
+  /** For each lift the number of the statement that asks for its height, or -1 where it adds nothing. */
+  readonly statements: readonly number[];
 }

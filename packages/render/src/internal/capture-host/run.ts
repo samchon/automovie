@@ -12,13 +12,13 @@ import type {
   IAutoMovieRunCaptureProps,
 } from "@automovie/interface";
 
+import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
 import type { CaptureJournalDrawnRow } from "../capture-evidence/CaptureJournalDrawnRow";
 import type { ICaptureJournal } from "../capture-evidence/ICaptureJournal";
 import type { ICaptureJournalReuse } from "../capture-evidence/ICaptureJournalReuse";
-import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
-import { openCaptureJournal } from "../capture-evidence/openCaptureJournal";
 import { markCaptureCell } from "../capture-layout/markCaptureCell";
 import { scaleCaptureLabels } from "../capture-layout/scaleCaptureLabels";
 import { reduceInspectionEpisodes } from "../diagnostic-overlays/reduceInspectionEpisodes";
@@ -121,8 +121,7 @@ export async function run(
   });
   const sheetNames: string[] = Array.from(
     { length: layout.sheets },
-    (_: unknown, index: number): string =>
-      framePath(sheetFiles, index),
+    (_: unknown, index: number): string => framePath(sheetFiles, index),
   );
   await folder.claim([
     ...plan.cells.map(

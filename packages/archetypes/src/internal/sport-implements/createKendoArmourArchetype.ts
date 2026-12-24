@@ -38,13 +38,25 @@ const hollow = (
 const BOUNDS: Readonly<Record<AutoMovieArchetypeKendoArmour.Kind, IBounds>> = {
   men: {
     limits: {
-      shoulderSpread: angleLimit(0, 90, "A shoulder flap hangs between straight down and level."),
+      shoulderSpread: angleLimit(
+        0,
+        90,
+        "A shoulder flap hangs between straight down and level.",
+      ),
     },
     constraints: [
       hollow({ width: 1, padThickness: -2 }, "the head's breadth"),
-      hollow({ depth: 1, grilleBulge: -1, padThickness: -2 }, "the head's length"),
+      hollow(
+        { depth: 1, grilleBulge: -1, padThickness: -2 },
+        "the head's length",
+      ),
       {
-        terms: { height: 1, crownHeight: -1, grilleHeight: -1, barDiameter: -0.5 },
+        terms: {
+          height: 1,
+          crownHeight: -1,
+          grilleHeight: -1,
+          barDiameter: -0.5,
+        },
         minimum: 0,
         reason: "The throat flap hangs below the grille.",
       },
@@ -57,7 +69,11 @@ const BOUNDS: Readonly<Record<AutoMovieArchetypeKendoArmour.Kind, IBounds>> = {
   },
   do: {
     limits: {
-      chestArc: angleLimit(1, 180, "The chest covers a part of the plate's half round."),
+      chestArc: angleLimit(
+        1,
+        180,
+        "The chest covers a part of the plate's half round.",
+      ),
     },
     constraints: [
       hollow({ width: 1, padThickness: -2 }, "the trunk's breadth"),
@@ -71,8 +87,16 @@ const BOUNDS: Readonly<Record<AutoMovieArchetypeKendoArmour.Kind, IBounds>> = {
   },
   kote: {
     limits: {
-      thumbSpread: angleLimit(0, 90, "The thumb points between the fingers' way and square to it."),
-      thumbGap: angleLimit(1, 179, "The thumb's opening takes less than half the mitten."),
+      thumbSpread: angleLimit(
+        0,
+        90,
+        "The thumb points between the fingers' way and square to it.",
+      ),
+      thumbGap: angleLimit(
+        1,
+        179,
+        "The thumb's opening takes less than half the mitten.",
+      ),
     },
     constraints: [
       hollow({ width: 1, padThickness: -2 }, "the hand's breadth"),
@@ -81,7 +105,12 @@ const BOUNDS: Readonly<Record<AutoMovieArchetypeKendoArmour.Kind, IBounds>> = {
       hollow({ thumbDiameter: 1, padThickness: -2 }, "the thumb"),
       hollow({ thumbLength: 1, padThickness: -1 }, "the thumb's length"),
       {
-        terms: { height: 1, cuffLength: -1, thumbDiameter: -1, padThickness: -1 },
+        terms: {
+          height: 1,
+          cuffLength: -1,
+          thumbDiameter: -1,
+          padThickness: -1,
+        },
         minimum: 0,
         reason: "The mitten closes over the fingers above the thumb's opening.",
       },
@@ -94,10 +123,17 @@ const BOUNDS: Readonly<Record<AutoMovieArchetypeKendoArmour.Kind, IBounds>> = {
   },
   tare: {
     limits: {
-      beltTurn: angleLimit(0, 90, "A side of the belt turns at most back along the hip."),
+      beltTurn: angleLimit(
+        0,
+        90,
+        "A side of the belt turns at most back along the hip.",
+      ),
     },
     constraints: [
-      hollow({ depth: 1, padThickness: -1 }, "the abdomen behind the rear flaps"),
+      hollow(
+        { depth: 1, padThickness: -1 },
+        "the abdomen behind the rear flaps",
+      ),
       {
         terms: { width: 1, flapWidth: -3 },
         minimum: 0,

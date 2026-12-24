@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionOccurrence,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -40,9 +40,21 @@ export function cutAction(
     const self: boolean = until.type === "instant" && until.performer === call.performer &&
       until.anchor === call.action.id;
     const time: number | null = self
-      ? resolveInstant({ ...prior, actions: rows }, until, (row) => { selected = row; })
-      : resolveInstant(until.type === "speech"
-        ? { ...prior, speech: [...[...placed.values()].flatMap(spokenBy), ...prior.speech ?? []] } : prior, until);
+      ? resolveInstant({ ...prior, actions: rows }, until, (row) => {
+          selected = row;
+        })
+      : resolveInstant(
+          until.type === "speech"
+            ? {
+                ...prior,
+                speech: [
+                  ...[...placed.values()].flatMap(spokenBy),
+                  ...prior.speech ?? [],
+                ],
+              }
+            : prior,
+          until,
+        );
     if (time === null)
       return motionFailure("motion.schedule", "reference", until.type === "instant" ? until.name : until.type,
         "one resolved occurrence and instant", "The cut cue is missing or ambiguous.", ["until"]);
@@ -57,21 +69,28 @@ export function cutAction(
   function covers(row: Reader.IAction): boolean {
     return row.interval.start <= cut && cut <= row.interval.end;
   }
-  const source: Reader.IAction | undefined = selected && covers(selected) ? selected :
-    rows.find((row) => covers(row) && placed.has(row.occurrence));
+  const source: Reader.IAction | undefined = selected && covers(selected)
+    ? selected
+    : rows.find((row) => covers(row) && placed.has(row.occurrence));
   if (interruptedBy) {
     const human = source && placed.get(source.occurrence);
     if (!source || !human) return motionFailure("motion.interruption", "reference", call.action.id,
       "a human composition at the cut", "The source has no active cut policy.", ["interruptedBy"]);
-    const result: ReturnType<typeof admitInterruption> = admitInterruption(context, call,
-      { source, policy: human.policy, cut }, successor);
+    const result: ReturnType<typeof admitInterruption> = admitInterruption(
+      context,
+      call,
+      { source, policy: human.policy, cut },
+      successor,
+    );
     if (!result.success) return result;
   }
   let count: number = 0;
   for (const row of rows) {
     if (row.interval.start > cut || (row.interval.start === cut && source && source !== row &&
         placed.has(row.occurrence))) continue;
-    const events: Reader.IAction["events"] = row.events.filter((event) => event.filmSecond < cut);
+    const events: Reader.IAction["events"] = row.events.filter(
+      (event) => event.filmSecond < cut,
+    );
     rows[count++] = row.interval.end <= cut ? { ...row, events } : {
       ...row, interval: { ...row.interval, end: cut }, events,
       decisive: row.decisive !== null && row.decisive <= cut ? row.decisive : null,

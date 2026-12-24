@@ -3,8 +3,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHalter } from "../../models/animals/equine/AutoMovieArchetypeHalter";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { touching } from "../contact-surfaces/touching";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { EQUINE_HALTER_BUILD } from "./EQUINE_HALTER_BUILD";
 import { EQUINE_TACK_METAL } from "./EQUINE_TACK_METAL";

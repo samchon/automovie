@@ -1,9 +1,3 @@
-import type { AutoMovieGeometryDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieGeometryDistalTwistSwivelRange";
-import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
-import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -13,13 +7,18 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieGeometryDistalTwistSwivelRange";
+import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
+import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
+import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import { prepareDistalTwistRange } from "../distal-twist/prepareDistalTwistRange";
 import type { IPrepared as IPrepareHingedChainSourcePrepared } from "../hinged-arm-fit/prepare-hinged-chain-source/IPrepared";
 import type { ISource as IPrepareHingedChainSourceSource } from "../hinged-arm-fit/prepare-hinged-chain-source/ISource";
 import { prepareDistalEndSwivelAdmitted } from "../joint-rom/prepareDistalEndSwivelAdmitted";
 import { prepareDistalEndSwivelNearest } from "../joint-rom/prepareDistalEndSwivelNearest";
-
 import type { IAdmittedHingedChain } from "./IAdmittedHingedChain";
 import type { IHingedCandidateModel } from "./IHingedCandidateModel";
 import type { IHingedPoser } from "./IHingedPoser";
@@ -128,7 +127,10 @@ export function prepareHingedChainAdmitted(
     return boxArcs((swivel: number): IAutoMovieVector3 =>
       AutoMovieGeometryQuaternion.rotateVector(
         back,
-        AutoMovieGeometryQuaternion.rotateVector(lowerWorld(posed, swivel), along),
+        AutoMovieGeometryQuaternion.rotateVector(
+          lowerWorld(posed, swivel),
+          along,
+        ),
       ),
     );
   }

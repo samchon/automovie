@@ -25,14 +25,23 @@ const POSTURE: MirrorRow = {
   about: { local: "vector" },
   contact: "vector",
   yaw: "localNegate",
-  turn: (value, _, { local }) => isRecord(value) && "w" in value
-    ? local ? reflectMeasure("rotation", value) : value : negateQuantity(value),
+  turn: (value, _, { local }) =>
+    isRecord(value) && "w" in value
+      ? local
+        ? reflectMeasure("rotation", value)
+        : value
+      : negateQuantity(value),
 };
 
 /** The change of posture over a seat states its own side, the left when absent. */
 const SEAT: MirrorRow = {
-  offset: (value) => isRecord(value)
-    ? { ...value, side: exchangeSide((value.side as string | undefined) ?? "left") } : value,
+  offset: (value) =>
+    isRecord(value)
+      ? {
+          ...value,
+          side: exchangeSide((value.side as string | undefined) ?? "left"),
+        }
+      : value,
 };
 
 /**
@@ -44,7 +53,14 @@ export const PART_SIGNS: Readonly<Record<IHumanAction.Part["type"], MirrorRow>> 
   add: {},
   aim: { axis: reflectEffectorAxis },
   answerForce: { on: "side" },
-  bearPerson: { on: "side", turn: "negate", arms: "swap", clings: "swap", holds: "swap", fingers: "vector" },
+  bearPerson: {
+    on: "side",
+    turn: "negate",
+    arms: "swap",
+    clings: "swap",
+    holds: "swap",
+    fingers: "vector",
+  },
   bearingBear: {},
   bearingCompress: {},
   board: {},
@@ -81,8 +97,11 @@ export const PART_SIGNS: Readonly<Record<IHumanAction.Part["type"], MirrorRow>> 
   expression: {},
   fingerOverlay: {},
   flight: {
-    twists: "negate", push: "vector", spin: "axial",
-    somersaults: (value, { axis }) => axis === "sagittal" ? negateQuantity(value) : value,
+    twists: "negate",
+    push: "vector",
+    spin: "axial",
+    somersaults: (value, { axis }) =>
+      axis === "sagittal" ? negateQuantity(value) : value,
   },
   flightBounce: {},
   flightFall: {},
@@ -162,7 +181,13 @@ export const PART_SIGNS: Readonly<Record<IHumanAction.Part["type"], MirrorRow>> 
   stepOver: { lead: { absent: "right" } },
   stepShuffle: { turn: "negate" },
   strike: { through: "vector" },
-  support: { on: "side", heading: "negate", point: "vector", normal: "vector", turn: negateBeside("contacts") },
+  support: {
+    on: "side",
+    heading: "negate",
+    point: "vector",
+    normal: "vector",
+    turn: negateBeside("contacts"),
+  },
   swim: { turn: "negate" },
   swing: {},
   together: {},
@@ -173,7 +198,11 @@ export const PART_SIGNS: Readonly<Record<IHumanAction.Part["type"], MirrorRow>> 
   trunkHead: { turn: "negate" },
   trunkLean: { shift: "negate", azimuth: "negate" },
   trunkTurn: { degrees: "negate" },
-  tumble: { on: "side", turns: (value, { axis }) => axis === "transverse" ? value : negateQuantity(value) },
+  tumble: {
+    on: "side",
+    turns: (value, { axis }) =>
+      axis === "transverse" ? value : negateQuantity(value),
+  },
   typing: {},
   voice: { stop: { absent: "left", of: ["type", "fretted"] } },
   walkSchedule: {},

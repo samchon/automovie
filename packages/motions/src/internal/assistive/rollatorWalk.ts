@@ -13,7 +13,9 @@ import { supportedPlay } from "../play/supportedPlay";
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Walk behind a frame on wheels that never leave the floor, and squeeze both brakes to stop. */
-export function rollatorWalk(props: rollatorWalk.IProps): IAutoMovieMotionHumanPlay {
+export function rollatorWalk(
+  props: rollatorWalk.IProps,
+): IAutoMovieMotionHumanPlay {
   const { rollator, route, style, seconds, retain, manner } = props;
   return supportedPlay({
     name: "crutchAndWalkerNuances", decisive: "stop", ...(manner === undefined ? {} : { manner }),

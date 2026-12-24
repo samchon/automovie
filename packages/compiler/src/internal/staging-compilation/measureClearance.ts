@@ -27,11 +27,28 @@ export function measureClearance(
   const { passes, staging, schedule } = timed;
   const moving: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] =
     step === null
-      ? staging.bodies.map(({ from, to }, body) => ({ body, interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! } }))
+      ? staging.bodies.map(({ from, to }, body) => ({
+          body,
+          interval: {
+            start: schedule.seconds[from]!,
+            end: schedule.seconds[to]!,
+          },
+        }))
       : stretchesOf(timed, step);
-  const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null ? [] : laterStretches(timed, step);
+  const later: readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] = step === null
+    ? []
+    : laterStretches(timed, step);
   const measured = passes.measureClearances(staging.staging.id, {
-    staging, schedule, pieces, prepared: prepareSolids(timed).prepared, moving, later, last,
+    staging,
+    schedule,
+    pieces,
+    prepared: prepareSolids(timed).prepared,
+    moving,
+    later,
+    last,
   });
-  return answerWith({ pieces, moving, later, measured: measured.value ?? [] }, findingsOf(measured));
+  return answerWith(
+    { pieces, moving, later, measured: measured.value ?? [] },
+    findingsOf(measured),
+  );
 }

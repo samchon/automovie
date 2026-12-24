@@ -1,9 +1,12 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import { ring as readRing } from "../engineLoftChain/ring";
 import { PROBES } from "./PROBES";
 import type { Ring } from "./Ring";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
 const PROBES_PHASES: readonly number[] = Array.from(
   { length: PROBES },

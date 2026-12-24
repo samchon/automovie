@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { ICarriedBases } from "./ICarriedBases";
 import type { IPasses } from "./IPasses";
@@ -30,23 +33,39 @@ export function carryBases(
   laid: readonly IAutoMovieResolvedPieces[] = [],
 ): IAutoMovieStagingResult<ICarriedBases, ICarriedBases> {
   const { staging } = timed;
-  const bases: readonly ReturnType<typeof basesOfRoot>[] = staging.bodies.map((_, body) => basesOfRoot(staging, body));
-  if (!bases.some(({ any }) => any)) return { success: true, value: { carried: [], rounds: 0 } };
+  const bases: readonly ReturnType<typeof basesOfRoot>[] = staging.bodies.map(
+    (_, body) => basesOfRoot(staging, body),
+  );
+  if (!bases.some(({ any }) => any))
+    return { success: true, value: { carried: [], rounds: 0 } };
 
-  const read: ReadonlySet<number> = new Set(bases.flatMap(({ beside }) => [...beside]));
+  const read: ReadonlySet<number> = new Set(
+    bases.flatMap(({ beside }) => [...beside]),
+  );
   // A body that rests in the world stands where it begins, which its bases find by themselves.
   const led: ReadonlySet<number> = new Set(
-    rootSections(timed, false).flatMap(({ body, holder, by }) => (holder !== -1 || by !== "rest" ? [body] : [])),
+    rootSections(timed, false).flatMap(
+      ({ body, holder, by }) => (holder !== -1 || by !== "rest" ? [body] : []),
+    ),
   );
   const wanted: readonly number[] = [...staging.bodies.keys()].filter((body) =>
-    bases[body]!.any ? waysOfRoot(timed, body).length > 0 : read.has(body) && led.has(body),
+    bases[body]!.any
+      ? waysOfRoot(timed, body).length > 0
+      : read.has(body) && led.has(body),
   );
   const carried: IAutoMovieResolvedPieces[] = [];
   const findings: IPasses.IFinding[] = [];
   for (const body of wanted) {
-    const way: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = wayBelowBases(timed, body, laid);
+    const way: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = wayBelowBases(
+      timed,
+      body,
+      laid,
+    );
     findings.push(...findingsOf(way));
     if (way.success) carried.push(way.value);
   }
-  return answerWith({ carried, rounds: roundsOfBases(timed, wanted) }, findings);
+  return answerWith(
+    { carried, rounds: roundsOfBases(timed, wanted) },
+    findings,
+  );
 }

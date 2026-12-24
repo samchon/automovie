@@ -1,8 +1,8 @@
 import {
-  type AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
+  AutoMovieGeometryRigOperations as Rig,
+  type AutoMovieGeometryImplicitSkinning,
 } from "@automovie/geometry";
 import type {
   AutoMovieViseme,
@@ -71,14 +71,17 @@ export function prepareHumanTongueContacts(
     "coordinate" | "locate" | "instantiate"
   > = prepared;
   const resolve: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
-    AutoMovieGeometryKinematicsOperations.prepareResolvePose(skeleton, jointAxes, restFrames);
-  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(skeleton, model);
-  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
-    Rig.prepareResolveHelperFollow(
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
       skeleton,
       jointAxes,
       restFrames,
     );
+  const express: ReturnType<typeof prepareHumanExpression> = prepareHumanExpression(
+    skeleton,
+    model,
+  );
+  const follow: ReturnType<typeof Rig.prepareResolveHelperFollow> =
+    Rig.prepareResolveHelperFollow(skeleton, jointAxes, restFrames);
   const neutral: IAutoMovieMotionSample = {
     pose: { skeleton: skeleton.id, root: null, joints: [] },
     expression: null,
@@ -170,7 +173,9 @@ export function prepareHumanTongueContacts(
     AutoMovieViseme, IHumanVisemeTongueContact,
   ][]) {
     const name: string = `viseme_${viseme}`;
-    const pose: IAutoMoviePose = follow(express(neutral, { [viseme]: 1 }).sample.pose);
+    const pose: IAutoMoviePose = follow(
+      express(neutral, { [viseme]: 1 }).sample.pose,
+    );
     const bones: readonly IAutoMovieResolvedBone[] = resolve(pose);
     const posed: Float64Array = surface(pose, bones, name);
     liningQuery.refit(posed);
@@ -179,28 +184,33 @@ export function prepareHumanTongueContacts(
     );
     // The reader borrows one output buffer. Retain the rigid jaw sample
     // before reading the same mesh with the articulated helper chain.
-    const base = (pose.helpers ?? []).filter(({ bone }) => bone === "tongueBase");
+    const base = (pose.helpers ?? []).filter(
+      ({ bone }) => bone === "tongueBase",
+    );
     carried.set(articulate({ ...pose, helpers: base }, bones, index));
     const teethPosed: Float64Array | undefined =
       contact.place === "edge" ? incisors?.(pose, bones, name) : undefined;
     const tonguePosed: Float64Array = articulate(pose, bones, index, project);
-    const fitted: IAutoMovieMeshMorphTarget = fitHumanTongueContact({
-      tongue,
-      name,
-      shape,
-      vertices,
-      original: targets[index],
-      carried,
-      tip: contact.point === "tip",
-      teeth: teethPosed,
-      posed: tonguePosed,
-      matrices,
-      point: points[contact.point],
-      target: places[contact.place],
-      radius,
-      query: liningQuery.query,
-      isAdmissible: liningQuery.isAdmissible,
-    }, notes);
+    const fitted: IAutoMovieMeshMorphTarget = fitHumanTongueContact(
+      {
+        tongue,
+        name,
+        shape,
+        vertices,
+        original: targets[index],
+        carried,
+        tip: contact.point === "tip",
+        teeth: teethPosed,
+        posed: tonguePosed,
+        matrices,
+        point: points[contact.point],
+        target: places[contact.place],
+        radius,
+        query: liningQuery.query,
+        isAdmissible: liningQuery.isAdmissible,
+      },
+      notes,
+    );
     if (index < 0) targets.push(fitted);
     else targets[index] = fitted;
   }

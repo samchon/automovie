@@ -14,12 +14,20 @@ export function entryPolicy(
   type Policy = Context.IData<Pick<IAutoMovieMotionHumanPrepared, "family" | "accepts">>;
   // Follow the first composition that executeProgram would enter. Only
   // forwarded inputs are available before the successor has been placed.
-  function first(program: IMotionProgram, read: Read, port?: string): Policy | null | undefined {
+  function first(
+    program: IMotionProgram,
+    read: Read,
+    port?: string,
+  ): Policy | null | undefined {
     for (const [index, command] of program.commands.entries()) {
       if (command.type === "compose") {
-        if (port === undefined ? !program.outputs.includes(command.id) : port !== command.id) continue;
+        if (
+          port === undefined ? !program.outputs.includes(command.id) : port !== command.id
+        )
+          continue;
         const input: ReturnType<Read> = read(command.input);
-        if (input?.type !== "human" || input.performer !== call.performer) return null;
+        if (input?.type !== "human" || input.performer !== call.performer)
+          return null;
         const { policy } = command.law;
         return {
           family: input.binding?.family ?? policy.family,
@@ -38,13 +46,20 @@ export function entryPolicy(
       } else if (command.type === "repeat") child = command.body;
       else if (command.type === "call") child = command;
       else continue;
-      const entry: Policy | null | undefined = first(program.children[index]![branch]!, (name) => {
-        const arg: typeof child.bindings[number] | undefined = child.bindings.find((item) => item.target === name);
-        return arg?.type === "input" ? read(arg.source) : undefined;
-      }, child.port);
+      const entry: Policy | null | undefined = first(
+        program.children[index]![branch]!,
+        (name) => {
+          const arg: typeof child.bindings[number] | undefined = child.bindings.find(
+            (item) => item.target === name,
+          );
+          return arg?.type === "input" ? read(arg.source) : undefined;
+        },
+        child.port,
+      );
       if (entry !== undefined) return entry;
     }
     return undefined;
   }
-  return first(call.program, (name) => call.action.bindings.find((item) => item.name === name)) ?? null;
+  return first(call.program, (name) => call.action.bindings.find((item) => item.name === name)) ??
+    null;
 }

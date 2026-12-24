@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieVector2,
   IAutoMoviePolygonBounds,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 export function polygonBounds(

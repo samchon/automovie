@@ -1,9 +1,5 @@
 import type { IPoseMiss } from "./IPoseMiss";
 
-/** Squared tolerances that count as no difference, and the same as a part of what is missed. */
-const EQUAL: number = 1e-4;
-const EQUAL_PART: number = 1e-3;
-
 /**
  * Tell which of two poses misses less.
  *
@@ -14,13 +10,20 @@ const EQUAL_PART: number = 1e-3;
  * @param gathered How many of the first ranks count together, or 0 to go by their order.
  * @returns Above 0 when `a` is better, below 0 when `b` is.
  */
-export function compareMisses(a: readonly IPoseMiss[], b: readonly IPoseMiss[], gathered: number): number {
+export function compareMisses(
+  a: readonly IPoseMiss[],
+  b: readonly IPoseMiss[],
+  gathered: number,
+): number {
   const compare = (first: number, second: number): number => {
     const equal: number = Math.max(EQUAL, EQUAL_PART * second);
     return second - first > equal ? 1 : first - second > equal ? -1 : 0;
   };
   if (gathered > 0) {
-    const sum = (misses: readonly IPoseMiss[]): number => misses.slice(0, gathered).reduce((all: number, one: IPoseMiss): number => all + one.sum, 0);
+    const sum = (misses: readonly IPoseMiss[]): number => misses.slice(0, gathered).reduce(
+      (all: number, one: IPoseMiss): number => all + one.sum,
+      0,
+    );
     return compare(sum(a), sum(b));
   }
   for (const [rank, one] of a.entries()) {
@@ -29,3 +32,7 @@ export function compareMisses(a: readonly IPoseMiss[], b: readonly IPoseMiss[], 
   }
   return 0;
 }
+/** Squared tolerances that count as no difference, and the same as a part of what is missed. */
+const EQUAL: number = 1e-4;
+
+const EQUAL_PART: number = 1e-3;

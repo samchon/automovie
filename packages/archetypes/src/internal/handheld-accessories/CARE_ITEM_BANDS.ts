@@ -8,7 +8,11 @@ import { CARE_ITEM_LIPSTICK_SOURCE } from "./CARE_ITEM_LIPSTICK_SOURCE";
  * within its size.
  */
 export const CARE_ITEM_BANDS: typeof AutoMovieArchetypeCareItem.BANDS = {
-  tissue: {}, comb: {}, toothbrush: {}, tube: {}, razor: {},
+  tissue: {},
+  comb: {},
+  toothbrush: {},
+  tube: {},
+  razor: {},
   lipstick: {
     caseLength: AutoMovieArchetypeBand.metres(
       0.074,

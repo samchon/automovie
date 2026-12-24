@@ -21,7 +21,9 @@ export function garmentSurfaces(
   layers: readonly IAutoMovieGarmentLayer[],
   times?: readonly number[],
 ): AutoMovieExport.ISurface[] {
-  return layers.map(({ history, finish }: IAutoMovieGarmentLayer): AutoMovieExport.ISurface => {
+  return layers.map((
+    { history, finish }: IAutoMovieGarmentLayer,
+  ): AutoMovieExport.ISurface => {
     const { subject, item, cut, start, end } = history;
     const recorded: readonly number[] | undefined = times ?? history.times;
     return {
@@ -38,7 +40,8 @@ export function garmentSurfaces(
       times: recorded ?? [...new Set([start, end])],
       sample(t: number): AutoMovieExport.ISurfaceSample | null {
         const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
-        if (!frame || frame.time !== t || frame.surface.domain !== subject) return null;
+        if (!frame || frame.time !== t || frame.surface.domain !== subject)
+          return null;
         const path: string[] = [
           "garment", subject, "item", item, "cut", cut, "support", frame.support, "time", String(t),
         ];
@@ -63,7 +66,10 @@ function lose(
   reason: string,
 ): IAutoMovieExportOutcome {
   return {
-    source: [...path, feature], feature, status: "unsupported", destination: null,
+    source: [...path, feature],
+    feature,
+    status: "unsupported",
+    destination: null,
     evidence: [{ type: "unknown", metric: null, reason }],
   };
 }

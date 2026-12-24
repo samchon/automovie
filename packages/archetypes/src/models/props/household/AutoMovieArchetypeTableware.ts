@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { TABLEWARE_MODELS } from "../../../internal/tableware-geometry/TABLEWARE_MODELS";
 import { TABLEWARE_REFERENCE } from "../../../internal/tableware-geometry/TABLEWARE_REFERENCE";
 import { TABLEWARE_UNITS } from "../../../internal/tableware-geometry/TABLEWARE_UNITS";
 import { createTablewareArchetype } from "../../../internal/tableware-geometry/createTablewareArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Constructs ceramic plates, platters and saucers with stacking and carrying
@@ -48,7 +48,11 @@ export namespace AutoMovieArchetypeTableware {
   export type Kind = "plate" | "platter" | "saucer";
 
   /** Admitted shapes in plate, platter and saucer gallery order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ plate: true, platter: true, saucer: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    plate: true,
+    platter: true,
+    saucer: true,
+  });
 
   /**
    * The affordance ids. The piece rests on its underside at the origin:

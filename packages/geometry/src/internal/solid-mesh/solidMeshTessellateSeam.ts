@@ -5,13 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidMeshTessellatePoint } from "./solidMeshTessellatePoint";
 import { solidMeshWriteEmit } from "./solidMeshWriteEmit";
 import { solidMeshWriteOwner } from "./solidMeshWriteOwner";
 import { solidMeshWriteVertex } from "./solidMeshWriteVertex";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function solidMeshTessellateSeam(
   mesh: IAutoMovieSolidMesh.IMesh,

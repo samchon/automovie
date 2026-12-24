@@ -2,7 +2,10 @@ import type * as Archetypes from "@automovie/archetypes";
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
 import type * as Human from "@automovie/human";
-import type { IAutoMovieCompilerLocation, IAutoMovieHumanInput } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieHumanInput,
+} from "@automovie/interface";
 import type * as Render from "@automovie/render";
 import assert from "node:assert/strict";
 import type * as THREE from "three";
@@ -31,7 +34,9 @@ interface IFigure {
 type Stamp = () => IFigure;
 
 const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/workloads/collisionWorld.ts", line: 1, column: 1,
+  file: "test/src/benchmarks/motion/workloads/collisionWorld.ts",
+  line: 1,
+  column: 1,
 };
 
 const FRAMES = 40;
@@ -60,12 +65,16 @@ const STAMPS: Readonly<Record<string, (source: ISource) => Stamp>> = {
   },
   /** A person of rigid parts, whose jointed body carries its own contact profile. */
   person: ({ compiler: source, human, person, render }: ISource): Stamp => {
-    const { model, contacts } = withCompiler(source, (compiler: AutoMovieCompiler) => {
+    const { model, contacts } = withCompiler(source, (
+      compiler: AutoMovieCompiler,
+    ) => {
       const polygon = compiler.model.product(person, { type: "polygon" });
       if (!polygon.success) throw new Error(JSON.stringify(polygon.errors));
       const profile = compiler.model.product(person, { type: "profile" });
       if (!profile.success) throw new Error(JSON.stringify(profile.errors));
-      const pairs = human.AutoMovieHumanModel.polygonContacts(profile.value, polygon.value.parts.map(({ id }) => id));
+      const pairs = human.AutoMovieHumanModel.polygonContacts(profile.value, polygon.value.parts.map((
+        { id },
+      ) => id));
       if (!pairs.success) throw new Error(JSON.stringify(pairs.errors));
       return { model: polygon.value, contacts: pairs.value };
     });
@@ -101,13 +110,19 @@ export const collisionWorld: IMotionWorkload<ISource> = {
       "../../fixtures/e2e-template-sdk/internal/sdkBody.ts",
     ).sdkBody("person"),
   }),
-  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    source: ISource,
+    { input, seed, report }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const { three, render } = source;
     const count: number = Number(input.count);
     const stamp: Stamp = STAMPS[input.subject!]!(source);
     const columns: number = Math.ceil(Math.sqrt(count));
     // Golden-ratio phases offset by the seed, so neighbours never sway together.
-    const phases: number[] = Array.from({ length: count }, (_: unknown, index: number): number =>
+    const phases: number[] = Array.from({ length: count }, (
+      _: unknown,
+      index: number,
+    ): number =>
       2 * Math.PI * (((index + 1) * 0.6180339887498949 + seed / 0x100000000) % 1));
     const film: Render.IAutoMovieRenderFilm = {
       durationSeconds: DURATION,
@@ -118,7 +133,10 @@ export const collisionWorld: IMotionWorkload<ISource> = {
         camera.position.set(0, 1.5, columns * SPACING + 4);
         camera.lookAt(0, 1, 0);
         const figures: IFigure[] = phases.map((): IFigure => stamp());
-        const actors: THREE.Group[] = figures.map(({ object }: IFigure, index: number): THREE.Group => {
+        const actors: THREE.Group[] = figures.map((
+          { object }: IFigure,
+          index: number,
+        ): THREE.Group => {
           const actor: THREE.Group = new three.Group();
           actor.name = `actor-${index}`;
           actor.add(object);

@@ -192,7 +192,10 @@ export async function test_e2e_human_skin_store(): Promise<void> {
     const hostRoot: string = path.join(repositoryRoot(), "packages", "host");
     const childVersions: readonly string[] = ["v999999998", "v999999999"];
     const locateChild = await AutoMovieHostPage.skinArchiveLocator(hostRoot);
-    const childStore = (version: string): string => locateChild(version, identity.slice(7));
+    const childStore = (version: string): string => locateChild(
+      version,
+      identity.slice(7),
+    );
     const childPage: AutoMovieHostInspect.IServedPage =
       await AutoMovieHostInspect.servePage({
         root: hostRoot,

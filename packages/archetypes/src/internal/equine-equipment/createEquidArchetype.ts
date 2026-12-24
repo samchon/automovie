@@ -1,10 +1,13 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelLimit } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelLimit,
+} from "@automovie/interface";
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import type { AutoMovieArchetypeEquine } from "../../models/animals/equine/AutoMovieArchetypeEquine";
 import { touching } from "../contact-surfaces/touching";
-import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
+import { EQUINE_JOINT_ANGLES } from "../equine-body-placement/EQUINE_JOINT_ANGLES";
 import { declareQuadrupedBody } from "../quadruped-anatomy/declareQuadrupedBody";
 import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { declareEquineSites } from "./declareEquineSites";
@@ -22,7 +25,9 @@ export function createEquidArchetype(
   const worn = { ...params, fit: fitEquineTack(params.fittings) };
   const forms = [declareEquineSites(worn), ...declareEquineTack(worn)];
   const animal = declareQuadrupedBody({
-    body, withers: withersHeight, foot: "hoof",
+    body,
+    withers: withersHeight,
+    foot: "hoof",
     angles: { ...EQUINE_JOINT_ANGLES, ...params.angles },
     ranges: params.ranges,
     muzzleRadius: measureQuadruped(body.head.radius, withersHeight),
@@ -37,14 +42,25 @@ export function createEquidArchetype(
   });
   const { ears } = body.head;
   const length = {
-    required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+    required: true,
+    unit: "m",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
     source: "Positive specimen measurement",
   } as const;
   const limits: Record<string, IAutoMovieModelLimit> = {
-    withersHeight: length, girth: length, saddleBehind: length,
+    withersHeight: length,
+    girth: length,
+    saddleBehind: length,
     mass: { ...length, unit: "kg", source: "Complete weighed equid and tack" },
   };
-  const fixed: Record<string, number | undefined> = { withersHeight, girth, mass, saddleBehind };
+  const fixed: Record<string, number | undefined> = {
+    withersHeight,
+    girth,
+    mass,
+    saddleBehind,
+  };
   fixed.torsoAcross = body.section.across;
   fixed.torsoAlong = body.section.along;
   const torsoProportions = {
@@ -57,12 +73,14 @@ export function createEquidArchetype(
   if (params.udder) {
     fixed.udderStation = params.udder.station;
     fixed.udderDrop = params.udder.drop;
-    limits.udderStation = { required: true, unit: "", minimum: 0, maximum: 1, source: "Station along the barrel" };
+    limits.udderStation =
+      { required: true, unit: "", minimum: 0, maximum: 1, source: "Station along the barrel" };
     limits.udderDrop = length;
   }
   if (foal) {
     fixed.age = foal.age;
-    limits.age = { unit: "", required: true, minimum: 0, maximum: foal.maximum, source: "Days from birth through weaning" };
+    limits.age =
+      { unit: "", required: true, minimum: 0, maximum: foal.maximum, source: "Days from birth through weaning" };
   }
   if ("seatSize" in params) {
     fixed.seatSize = params.seatSize;
@@ -89,21 +107,37 @@ export function createEquidArchetype(
     limits.leadGrip = length;
   }
   if ("stirrupDrop" in params) {
-    for (const key of ["stirrupDrop", "stirrupWidth", "letOut", "takeUp", "saddleMass", "swing"] as const) {
+    for (
+      const key of
+      [
+        "stirrupDrop",
+        "stirrupWidth",
+        "letOut",
+        "takeUp",
+        "saddleMass",
+        "swing",
+      ] as const
+    ) {
       fixed[key] = params[key];
       limits[key] = length;
     }
-    limits.saddleMass = { ...length, unit: "kg", maximum: "mass", open: "both" };
+    limits.saddleMass =
+      { ...length, unit: "kg", maximum: "mass", open: "both" };
     limits.swing = { ...length, unit: "degrees" };
-    limits.takeUp = { ...length, minimum: 0, maximum: "stirrupDrop", open: "maximum" };
-    limits.letOut = { required: true, minimum: 0, maximum: null, unit: "m", source: "Available leather travel" };
+    limits.takeUp =
+      { ...length, minimum: 0, maximum: "stirrupDrop", open: "maximum" };
+    limits.letOut =
+      { required: true, minimum: 0, maximum: null, unit: "m", source: "Available leather travel" };
   }
   if ("breechingDrop" in params) {
     fixed.breechingDrop = params.breechingDrop;
     limits.breechingDrop = length;
   }
   if (params.tack === "pack") {
-    for (const key of ["along", "across", "thickness", "croupClearance"] as const) {
+    for (
+      const key of
+      ["along", "across", "thickness", "croupClearance"] as const
+    ) {
       fixed[key] = params[key];
       limits[key] = length;
     }
@@ -116,33 +150,63 @@ export function createEquidArchetype(
     limits.earWidth = length;
     limits.earThickness = length;
   }
-  const joints = [...animal.joints, ...forms.flatMap(({ joints }) => joints ?? [])];
+  const joints = [
+    ...animal.joints,
+    ...forms.flatMap(({ joints }) => joints ?? []),
+  ];
   const sites = forms.flatMap(({ sites }) => sites ?? []);
   return {
-    type: "model", id: params.id ?? family, name: family, location: params.location,
+    type: "model",
+    id: params.id ?? family,
+    name: family,
+    location: params.location,
     draw: {
-      family, seed, fixed, limits,
+      family,
+      seed,
+      fixed,
+      limits,
       units: {
         ...Object.fromEntries(Object.entries(limits).map(([key, limit]) => [key, limit.unit])),
-        barrelWidthRadius: "m", barrelDepthRadius: "m",
+        barrelWidthRadius: "m",
+        barrelDepthRadius: "m",
         ...(ears ? { earDiagonal: "m" as const } : {}),
       },
       laws: {
-        barrelWidthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "across" },
-        barrelDepthRadius: { type: "ellipse-radius", girth: "girth", across: "torsoAcross", along: "torsoAlong", axis: "along" },
+        barrelWidthRadius: {
+          type: "ellipse-radius",
+          girth: "girth",
+          across: "torsoAcross",
+          along: "torsoAlong",
+          axis: "across",
+        },
+        barrelDepthRadius: {
+          type: "ellipse-radius",
+          girth: "girth",
+          across: "torsoAcross",
+          along: "torsoAlong",
+          axis: "along",
+        },
         ...(ears ? { earDiagonal: { type: "distance" as const, offsets: ["earWidth", "earThickness"] as const } } : {}),
       },
     },
     parts: [...animal.parts, ...forms.flatMap(({ parts }) => parts ?? [])],
-    connections: [...animal.connections, ...forms.flatMap(({ connections }) => connections ?? [])],
+    connections: [
+      ...animal.connections,
+      ...forms.flatMap(({ connections }) => connections ?? []),
+    ],
     joints,
     sites: touching(sites),
     lines: forms.flatMap(({ lines }) => lines ?? []),
     entity: stateLeggedRig({
-      entity: animal.entity, joints, sites, feet: AutoMovieArchetypeQuadrupedBody.LIMBS, hangs: true,
+      entity: animal.entity,
+      joints,
+      sites,
+      feet: AutoMovieArchetypeQuadrupedBody.LIMBS,
+      hangs: true,
     }),
     physics: {
-      mass: { dimension: "mass" }, material: "skin",
+      mass: { dimension: "mass" },
+      material: "skin",
       ...(body.foot === undefined ? {} : { rests: body.foot }),
     },
   };

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTargetProportional } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTargetProportional,
+} from "@automovie/interface";
 
 import type { IWindKey } from "./IWindKey";
 

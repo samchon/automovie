@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieLightBase,
   IAutoMovieLight,
-  IAutoMovieTransform,
+  IAutoMovieLightBase,
   IAutoMovieLightOverride,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 /**

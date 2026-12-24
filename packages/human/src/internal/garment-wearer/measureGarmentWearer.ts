@@ -44,8 +44,15 @@ const LEVEL: IPlane = {
  * `WAIST_HEIGHT_PCT`).
  */
 const CLAD = {
-  sweep: 0.002, trace: 0.005, arc: 30, tape: 0.025, acromion: 0.015,
-  hip: 0.46, hipBone: 0.54, ribs: 0.68, bust: 0.76,
+  sweep: 0.002,
+  trace: 0.005,
+  arc: 30,
+  tape: 0.025,
+  acromion: 0.015,
+  hip: 0.46,
+  hipBone: 0.54,
+  ribs: 0.68,
+  bust: 0.76,
 } as const;
 
 const hullOf = AutoMovieGeometryPlanarHull.prepareVertices("x", "y");
@@ -88,15 +95,19 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   const cut = prepareHumanSkinContours(wearer);
   const joint = (name: AutoMovieHumanoidBone): IAutoMovieVector3 => {
     const found: IAutoMovieVector3 | undefined = wearer.joints[name];
-    if (!found) throw new Missing(`joints.${name}`, "The measures stand on this joint.");
+    if (!found)
+      throw new Missing(`joints.${name}`, "The measures stand on this joint.");
     return found;
   };
   // The registered chain goes straight from chest to neck. Retain the
   // intermediate pivot only when the source skeleton actually has it.
   const spine: IAutoMovieVector3[] = [
-    joint("hips"), joint("spine"), joint("chest"),
+    joint("hips"),
+    joint("spine"),
+    joint("chest"),
     ...(wearer.joints.upperChest ? [wearer.joints.upperChest] : []),
-    joint("neck"), joint("head"),
+    joint("neck"),
+    joint("head"),
   ];
   const trunk = (y: number): IAutoMovieVector3 => follow(spine, y);
   const limb = (
@@ -136,15 +147,26 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       else if (last === null) break;
       else return { separate: y, joined: last };
     }
-    if (last === null) throw new Missing(path, "No joined contour lies between the limb stations.");
-    throw new Missing(path, "The limbs do not stand apart from each other there.");
+    if (last === null)
+      throw new Missing(path, "No joined contour lies between the limb stations.");
+    throw new Missing(
+      path,
+      "The limbs do not stand apart from each other there.",
+    );
   };
   const { separate: crotch, joined: bridge } = part(
-    "crotch", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y),
-    Math.min(joint("leftUpperLeg").y, joint("rightUpperLeg").y), ...legs);
+    "crotch",
+    Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y),
+    Math.min(joint("leftUpperLeg").y, joint("rightUpperLeg").y),
+    ...legs,
+  );
   const { separate: armpit } = part(
-    "armpit", Math.max(joint("leftLowerArm").y, joint("rightLowerArm").y),
-    Math.min(joint("leftUpperArm").y, joint("rightUpperArm").y), trunk, ...arms);
+    "armpit",
+    Math.max(joint("leftLowerArm").y, joint("rightLowerArm").y),
+    Math.min(joint("leftUpperArm").y, joint("rightUpperArm").y),
+    trunk,
+    ...arms,
+  );
 
   /** The level between two others where the trunk's contour scores highest. */
   const peak = (
@@ -158,7 +180,8 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
       const value: number = score(y);
       if (!best || value > best.score) best = { y, score: value };
     }
-    if (!best) throw new Missing(path, "The skin leaves no level to measure there.");
+    if (!best)
+      throw new Missing(path, "The skin leaves no level to measure there.");
     return best.y;
   };
   const girth = (y: number): number => level(y, trunk)[0]!.girth;
@@ -174,23 +197,48 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   // `mhr.py` finds both on a skin that marks neither: the greatest girth of
   // `REGIONS` "hip" above the legs and "bust" below the arms.
   const seat: number = peak(
-    "seat", Math.max(crotch, share(CLAD.hip)), share(CLAD.hipBone), girth);
+    "seat",
+    Math.max(crotch, share(CLAD.hip)),
+    share(CLAD.hipBone),
+    girth,
+  );
   // "Around the narrowest part of your waist", between the hip bone and the ribs.
-  const waist: number = peak("waist", share(CLAD.hipBone), share(CLAD.ribs), (y) => -girth(y));
+  const waist: number = peak(
+    "waist",
+    share(CLAD.hipBone),
+    share(CLAD.ribs),
+    (y) => -girth(y),
+  );
   const chest: number = peak(
-    "chest", share(CLAD.ribs), Math.min(armpit, share(CLAD.bust)), girth);
+    "chest",
+    share(CLAD.ribs),
+    Math.min(armpit, share(CLAD.bust)),
+    girth,
+  );
   // The top hip girth of ISO 8559-1 5.3.12, between the waist and the hip.
   const hips: number = (waist + seat) / 2;
   // `_circumferences.py` `measure_thigh`. No tape goes around one of two thighs that
   // the cut shows as joined.
   const thigh = (y: number): number => {
     const [one, other] = level(y, ...legs);
-    return one!.contour === other!.contour ? -Infinity : (one!.girth + other!.girth) / 2;
+    return one!.contour === other!.contour
+      ? -Infinity
+      : (one!.girth + other!.girth) / 2;
   };
   const upperLeg: number = peak(
-    "upperLeg", Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y), crotch, thigh);
+    "upperLeg",
+    Math.max(joint("leftLowerLeg").y, joint("rightLowerLeg").y),
+    crotch,
+    thigh,
+  );
 
-  const { neck, shoulder, slope, high } = measureShoulders(wearer, joint, trunk, cut, level);
+  const { neck, shoulder, slope, high } = measureShoulders(
+    wearer,
+    joint,
+    trunk,
+    cut,
+    level,
+  );
   const seam = traceCrossSeam(trunk, level, waist, bridge);
   const belt: ITape = level(waist, trunk)[0]!;
   const middle = (axis: "x" | "y"): number => {
@@ -199,7 +247,10 @@ function measure(wearer: IAutoMovieGarmentWearer): Wearer.IMeasurement {
   };
   const centre: IAutoMovieVector3 = trunk(waist);
   const side: number = centre.x + middle("y");
-  const back = (y: number): number => arcBehind(level(y, trunk)[0]!, side - trunk(y).x);
+  const back = (y: number): number => arcBehind(
+    level(y, trunk)[0]!,
+    side - trunk(y).x,
+  );
   return {
     waist: { x: side, y: waist, z: centre.z - middle("x") },
     measures: {
@@ -255,22 +306,37 @@ function measureShoulders(
   const lateral: number[] = collar.flat.map(({ x }) => x);
   const sides = [Math.max(...lateral), Math.min(...lateral)] as const;
 
-  const tips = (["left", "right"] as const).map((side) => acromion(
-    wearer, joint(`${side}UpperArm`), joint(`${side}LowerArm`), side === "left" ? 1 : -1));
+  const tips = (["left", "right"] as const).map((side) =>
+    acromion(
+      wearer,
+      joint(`${side}UpperArm`),
+      joint(`${side}LowerArm`),
+      side === "left" ? 1 : -1,
+    ),
+  );
   // `_lengths.py` `_shoulder_arc_polyline`, through the skin over the seventh cervical vertebra.
   const way: readonly IAutoMovieVector3[] =
     [tips[1]!, { x: trunk(base.y).x + back, y: base.y, z: base.z }, tips[0]!];
   const marks: number[] = [0];
   for (let i: number = 1; i < way.length; ++i)
     marks.push(marks[i - 1]! + V.distance(way[i]!, way[i - 1]!));
-  const splines: IAutoMovieNaturalCubicSpline[] = (["x", "y", "z"] as const).map((axis) =>
-    AutoMovieGeometryNaturalSpline.create(marks, way.map((point) => point[axis])));
+  const splines: IAutoMovieNaturalCubicSpline[] = (["x", "y", "z"] as const).map(
+    (axis) =>
+      AutoMovieGeometryNaturalSpline.create(
+        marks,
+        way.map((point) => point[axis]),
+      ),
+  );
   let shoulder: number = 0;
   let prior: number[] | null = null;
   for (let i: number = 0; i < CLAD.arc; ++i) {
     const at: number = marks[2]! * i / (CLAD.arc - 1);
-    const next: number[] = splines.map((one) => AutoMovieGeometryNaturalSpline.evaluate(one, at));
-    if (prior) shoulder += Math.hypot(...next.map((value, axis) => value - prior![axis]!));
+    const next: number[] = splines.map((one) =>
+      AutoMovieGeometryNaturalSpline.evaluate(one, at),
+    );
+    if (prior)
+      shoulder +=
+        Math.hypot(...next.map((value, axis) => value - prior![axis]!));
     prior = next;
   }
 
@@ -297,7 +363,9 @@ function acromion(
 ): IAutoMovieVector3 {
   const arm: IAutoMovieVector3 = V.normalize(V.subtract(elbow, ball));
   const out: IAutoMovieVector3 = V.scale(LEVEL.left, side);
-  const ray: IAutoMovieVector3 = V.normalize(V.addScaled(out, arm, -V.dot(out, arm)));
+  const ray: IAutoMovieVector3 = V.normalize(
+    V.addScaled(out, arm, -V.dot(out, arm)),
+  );
   let best: IAutoMovieVector3 | null = null;
   for (let i: number = 0; i < positions.length; i += 3) {
     const point: IAutoMovieVector3 =
@@ -306,7 +374,8 @@ function acromion(
     if (along > 0 && V.distance(point, V.addScaled(ball, ray, along)) < CLAD.acromion &&
         (!best || point.y > best.y)) best = point;
   }
-  if (!best) throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
+  if (!best)
+    throw new Missing("shoulder", "No skin lies beside the shoulder joint.");
   return best;
 }
 
@@ -341,9 +410,15 @@ function traceCrossSeam(
     };
   });
   const under: number[] = crossings(level(bridge, trunk)[0]!, 0);
-  const fork: number = trunk(bridge).x + (Math.min(...under) + Math.max(...under)) / 2;
+  const fork: number = trunk(bridge).x +
+    (Math.min(...under) +
+    Math.max(...under)) / 2;
   traces[traces.length - 1] = { y: bridge, front: fork, back: fork };
-  const run = (side: "front" | "back"): number => traces.slice(1).reduce((sum, one, i) =>
+  const run = (side: "front" | "back"): number => traces.slice(1).reduce((
+    sum,
+    one,
+    i,
+  ) =>
     sum + Math.hypot(one[side] - traces[i]![side], one.y - traces[i]!.y), 0);
   return { front: run("front"), back: run("back") };
 }
@@ -357,8 +432,10 @@ function traceSide(
 ): number {
   let length: number = 0;
   let prior: { y: number; left: number; right: number } | undefined;
-  for (let y: number = from; ; y = Math.max(to, y - CLAD.trace)) {
-    const across: number[] = level(y, trunk)[0]!.flat.map(({ x }) => x - trunk(y).z);
+  for (let y: number = from;; y = Math.max(to, y - CLAD.trace)) {
+    const across: number[] = level(y, trunk)[0]!.flat.map(
+      ({ x }) => x - trunk(y).z,
+    );
     const next = { y, left: Math.max(...across), right: Math.min(...across) };
     if (prior) length += (Math.hypot(next.left - prior.left, next.y - prior.y) +
       Math.hypot(next.right - prior.right, next.y - prior.y)) / 2;
@@ -372,8 +449,15 @@ function arcBehind({ flat }: ITape, front: number): number {
   const hull: IAutoMovieVector2[] = hullOf(flat);
   return hull.reduce((sum, a, i) => {
     const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
-    const [low, high]: [number, number] = [Math.min(a.y, b.y), Math.max(a.y, b.y)];
-    const share: number = high <= front ? 1 : low >= front ? 0 : (front - low) / (high - low);
+    const [low, high]: [number, number] = [
+      Math.min(a.y, b.y),
+      Math.max(a.y, b.y),
+    ];
+    const share: number = high <= front
+      ? 1
+      : low >= front
+        ? 0
+        : (front - low) / (high - low);
     return sum + share * Math.hypot(b.x - a.x, b.y - a.y);
   }, 0);
 }
@@ -384,9 +468,11 @@ function crossings({ contour, flat }: ITape, left: number): number[] {
     const a: IAutoMovieVector2 = flat[i]!;
     const b: IAutoMovieVector2 = flat[j]!;
     return a.x < left === b.x < left
-      ? [] : [a.y + (left - a.x) / (b.x - a.x) * (b.y - a.y)];
+      ? []
+      : [a.y + (left - a.x) / (b.x - a.x) * (b.y - a.y)];
   });
-  if (!found.length) throw new Missing("section", "The skin does not reach the measuring plane.");
+  if (!found.length)
+    throw new Missing("section", "The skin does not reach the measuring plane.");
   return found;
 }
 
@@ -414,19 +500,28 @@ function nearest(
       const b: IAutoMovieVector2 = hull[(i + 1) % hull.length]!;
       return a.x * b.y - a.y * b.x;
     });
-    const around: boolean = turns.every((turn) => turn > 0) || turns.every((turn) => turn < 0);
+    const around: boolean = turns.every((turn) => turn > 0) ||
+      turns.every((
+      turn,
+    ) => turn < 0);
     // Contours that lie one in another are told apart by the outer one's girth.
-    const distance: number = around ? -lengthOf(hull) : Math.hypot(mean("x"), mean("y"));
+    const distance: number = around
+      ? -lengthOf(hull)
+      : Math.hypot(mean("x"), mean("y"));
     if (distance >= least) continue;
     least = distance;
     best = { contour, flat, girth: lengthOf(hull) };
   }
-  if (!best) throw new Missing("section", "The skin has no section at this level.");
+  if (!best)
+    throw new Missing("section", "The skin has no section at this level.");
   return best;
 }
 
 /** The point of an upward line of joints at a level, held straight past its ends. */
-function follow(line: readonly IAutoMovieVector3[], y: number): IAutoMovieVector3 {
+function follow(
+  line: readonly IAutoMovieVector3[],
+  y: number,
+): IAutoMovieVector3 {
   let i: number = 1;
   while (i < line.length - 1 && line[i]!.y < y) ++i;
   const a: IAutoMovieVector3 = line[i - 1]!;

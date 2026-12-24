@@ -16,7 +16,11 @@ export function humanCanonicalFeet(
   limbs: IAutoMovieHumanLimbRest.IOutput,
 ): Omit<AutoMovieHumanCanonicalBind.IOutput, "bones" | "stature" | "earRayOffset"> {
   /** A point on the floor at `[a, u]` of the foot. */
-  function floorAt(side: "left" | "right", a: number, u: number): AutoMovieVector3Tuple {
+  function floorAt(
+    side: "left" | "right",
+    a: number,
+    u: number,
+  ): AutoMovieVector3Tuple {
     const leg: IAutoMovieHumanLimbRest.ILeg = limbs.leg(side);
     const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf(
       original.limbs.feet[side],

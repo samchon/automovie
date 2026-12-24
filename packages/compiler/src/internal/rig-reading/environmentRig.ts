@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentAnchor,
   IAutoMovieEnvironmentCollisionShape,
@@ -11,12 +14,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IMadeRig } from "./IMadeRig";
-
-/** The one link of an environment. */
-const GROUND: string = "ground";
-
-/** The material of all things that state none. */
-const UNKNOWN: string = "unknown";
 
 /**
  * Make the rig of an environment: one link that never moves, with a solid for each fixed
@@ -38,13 +35,17 @@ export function environmentRig(
     position: { x: 0, y: 0, z: 0 },
     rotation: AutoMovieGeometryQuaternion.identity(),
   };
-  const materials: ReadonlySet<string> = new Set(world.anchored.map((shape) => shape.material ?? UNKNOWN));
+  const materials: ReadonlySet<string> = new Set(
+    world.anchored.map((shape) => shape.material ?? UNKNOWN),
+  );
   return {
     type: "rig",
     id,
     links: [{ id: GROUND, mass: null, solids: world.anchored.map(solidOf) }],
     sites: [
-      ...world.anchored.flatMap(({ id: solid, material, geometry }): readonly IAutoMovieRigSite[] => {
+      ...world.anchored.flatMap((
+        { id: solid, material, geometry },
+      ): readonly IAutoMovieRigSite[] => {
         if (geometry.kind !== "ground") return [];
         const named: Pick<IAutoMovieRigSite, "material"> = { material: material ?? UNKNOWN };
         const flat: Pick<IAutoMovieRigSite, "on" | "surface"> | null = flatGround(geometry);
@@ -63,20 +64,41 @@ export function environmentRig(
   };
 }
 
-function solidOf({ id, material, frame, geometry }: IAutoMovieEnvironmentCollisionShape): IAutoMovieRigSolid {
-  const named: Pick<IAutoMovieRigSolid, "id" | "material"> = { id, material: material ?? UNKNOWN };
-  if (geometry.kind === "ground") return { ...named, kind: "terrain", ground: geometry };
-  if (geometry.kind === "hull") return { ...named, kind: "hull", points: [...geometry.points], transform: frame };
+/** The one link of an environment. */
+const GROUND: string = "ground";
+
+/** The material of all things that state none. */
+const UNKNOWN: string = "unknown";
+
+function solidOf(
+  { id, material, frame, geometry }: IAutoMovieEnvironmentCollisionShape,
+): IAutoMovieRigSolid {
+  const named: Pick<IAutoMovieRigSolid, "id" | "material"> = {
+    id,
+    material: material ?? UNKNOWN,
+  };
+  if (geometry.kind === "ground")
+    return { ...named, kind: "terrain", ground: geometry };
+  if (geometry.kind === "hull")
+    return { ...named, kind: "hull", points: [...geometry.points], transform: frame };
   return { ...geometry, ...named, transform: frame };
 }
 
 /** The patch of a ground whose rule is one plane, with its frame in the middle of its bounds. */
-function flatGround(ground: IAutoMovieEnvironmentGroundGeometry): Pick<IAutoMovieRigSite, "on" | "surface"> | null {
+function flatGround(
+  ground: IAutoMovieEnvironmentGroundGeometry,
+): Pick<IAutoMovieRigSite, "on" | "surface"> | null {
   const { rule, boundary, holes } = ground;
-  if (holes.length > 0 || (rule.kind !== "constant" && rule.kind !== "plane")) return null;
-  const [slopeX, slopeZ] = rule.kind === "plane" ? [rule.slopeX, rule.slopeZ] : [0, 0];
+  if (holes.length > 0 || (rule.kind !== "constant" &&
+    rule.kind !== "plane"))
+    return null;
+  const [slopeX, slopeZ] = rule.kind === "plane"
+    ? [rule.slopeX, rule.slopeZ]
+    : [0, 0];
   const height = ({ x, z }: IAutoMovieEnvironmentPlanPoint): number =>
-    (rule.kind === "plane" ? rule.originHeight : rule.value) + slopeX * x + slopeZ * z;
+    (rule.kind === "plane" ? rule.originHeight : rule.value) +
+      slopeX * x +
+      slopeZ * z;
   const x: number = middle(boundary.map((corner) => corner.x));
   const z: number = middle(boundary.map((corner) => corner.z));
   const frame: IAutoMovieRigidTransform = {

@@ -1,23 +1,23 @@
 import {
+  AutoMovieGeometryViolationCollector,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
-  AutoMovieGeometryViolationCollector,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerLocated,
+  IAutoMovieSoftBodyBoundarySample as Boundary,
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerLocated,
   IAutoMovieConstraintError,
   IAutoMovieEntity,
   IAutoMovieIndexedSoftCloth,
-  IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionMovementRigid,
   IAutoMovieMotionOccurrence,
-  IAutoMovieRigidTransform as Frame,
-  IAutoMovieSoftBodyBoundarySample as Boundary,
   IAutoMovieSoftBodyObserver,
   IAutoMovieSoftBodyResolvedAnchor,
+  IAutoMovieMotionMoved as Moved,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
@@ -41,10 +41,17 @@ export function prepareCapsuleExchange(
   type Result = IAutoMovieMotionMovementOutput["value"];
   const warnings: IAutoMovieCompilerLocated<IAutoMovieConstraintError>[] = [];
   function fail(axis: string, value: unknown, reason: string): Result {
-    return { success: false, value: null, warnings, errors: [movementFinding(occurrence, axis, value, reason)] };
+    return {
+      success: false,
+      value: null,
+      warnings,
+      errors: [movementFinding(occurrence, axis, value, reason)],
+    };
   }
   function finite(point: Vector): boolean {
-    return Number.isFinite(point.x) && Number.isFinite(point.y) && Number.isFinite(point.z);
+    return Number.isFinite(point.x) &&
+      Number.isFinite(point.y) &&
+      Number.isFinite(point.z);
   }
   const { cloth, bodies, end } = movement;
   const source = bodies[0];
@@ -52,9 +59,14 @@ export function prepareCapsuleExchange(
     return fail("cloth.domain", cloth?.domain.type, "The exchange requires world-space indexed cloth.");
   const { start, pins } = cloth;
   if (!source || bodies.length !== 1 || source.shape.type !== "entity" ||
-      !("position" in source.from) || (source.start ?? start) !== start || source.fixed ||
+      !("position" in
+        source.from) || (source.start ??
+        start) !== start || source.fixed ||
       (source.velocity && !("x" in source.velocity)) ||
-      (source.spin && (source.spin.x !== 0 || source.spin.y !== 0 || source.spin.z !== 0)) ||
+      (source.spin &&
+        (source.spin.x !== 0 ||
+        source.spin.y !== 0 ||
+        source.spin.z !== 0)) ||
       movement.breaks || movement.planes?.length || movement.targets?.length || movement.wind || movement.watch?.length)
     return fail("bodies", bodies.length, "Supply one freely translating capsule at the cloth's start.");
   const [bone] = entity.rig.bones;
@@ -78,24 +90,43 @@ export function prepareCapsuleExchange(
     return fail("bodies.0", entity.id, "Use finite motion and unit root and capsule rotations.");
   const domain = structuredClone(cloth.domain) as IAutoMovieIndexedSoftCloth;
   const validation = Soft.prepareIndexedSoftClothDomain(domain);
-  function locate(issue: IAutoMovieConstraintError): IAutoMovieCompilerLocated<IAutoMovieConstraintError> {
-    return { ...issue, sources: [], iterations: occurrence.iterations,
-      segments: [...occurrence.path, "cloth", "domain", issue.path] };
+  function locate(
+    issue: IAutoMovieConstraintError,
+  ): IAutoMovieCompilerLocated<IAutoMovieConstraintError> {
+    return {
+      ...issue,
+      sources: [],
+      iterations: occurrence.iterations,
+      segments: [...occurrence.path, "cloth", "domain", issue.path],
+    };
   }
   for (const issue of validation.warnings ?? []) warnings.push(locate(issue));
   if (!validation.success)
     return { success: false, value: null, warnings, errors: validation.errors.map(locate) };
-  if (domain.anchors.length || domain.states.length || domain.colliders.length || domain.contact)
+  if (
+    domain.anchors.length ||
+    domain.states.length ||
+    domain.colliders.length ||
+    domain.contact
+  )
     return fail("cloth.domain", domain.id, "Only exchange pins and the frictionless capsule can constrain this patch.");
   const { fixedStepDuration: dt, maxSteps } = domain.solver;
   const until: number = end ?? start + maxSteps * dt;
-  if (!(Number.isFinite(start) && Number.isFinite(until) && until > start && until <= start + maxSteps * dt))
+  if (
+    !(Number.isFinite(start) &&
+    Number.isFinite(until) &&
+    until > start &&
+    until <= start + maxSteps * dt)
+  )
     return fail("end", until, "The exchange must fit the cloth clock.");
   const times: number[] = [start];
   for (let step: number = 1; step <= maxSteps; ++step) {
     const time: number = start + step * dt;
     if (time > until) break;
-    if (!(time > times[step - 1]!)) return fail("cloth.start", start, "Adjacent steps need distinct film times.");
+    if (!(time >
+      times[step -
+      1]!))
+      return fail("cloth.start", start, "Adjacent steps need distinct film times.");
     times.push(time);
   }
   const anchors: IAutoMovieSoftBodyResolvedAnchor[] = [];
@@ -104,13 +135,15 @@ export function prepareCapsuleExchange(
     return fail("cloth.pins", pins.length, "Leave at least one particle held and one free.");
   for (const [i, { particle, target }] of pins.entries()) {
     if (typeof particle !== "number" || !Number.isInteger(particle) || particle < 0 ||
-        particle >= domain.mass.length || held.has(particle) || (target && target.type !== "world"))
+        particle >= domain.mass.length || held.has(particle) || (target &&
+          target.type !== "world"))
       return fail("cloth.pins." + i, particle, "Each fixed pin needs a distinct particle and a world or rest target.");
     held.add(particle);
     const offset: number = particle * 3;
     const point: Vector = target?.transform.position ??
       { x: domain.rest[offset]!, y: domain.rest[offset + 1]!, z: domain.rest[offset + 2]! };
-    if (!finite(point)) return fail("cloth.pins." + i, point, "A pin needs a finite position.");
+    if (!finite(point))
+      return fail("cloth.pins." + i, point, "A pin needs a finite position.");
     anchors.push({ particle, position: point });
   }
   const frames: Moved.ICloth[] = [];
@@ -119,58 +152,79 @@ export function prepareCapsuleExchange(
     return routeIndex(times, time, (key: number): number => key);
   }
   function root(time: number): Frame {
-    return { rotation: { ...rotation }, position: { ...positions[index(time)]! } };
+    return {
+      rotation: { ...rotation },
+      position: { ...positions[index(time)]! },
+    };
   }
   const prop = rigidReader(entity, start, until, [], root);
   // Measure the fixed offset about the origin before applying any translation.
   const link = prop?.frame("link", bone.bone, start);
-  if (!prop || !link) return fail("bodies.0.model", entity.id, "The capsule root must resolve in its rig.");
+  if (!prop || !link)
+    return fail("bodies.0.model", entity.id, "The capsule root must resolve in its rig.");
   const place = Rigid.preparePoint(Rigid.prepareCompose(link)(shape.transform));
   const a: Vector = place({ ...zero, y: -shape.halfLength });
   const b: Vector = place({ ...zero, y: shape.halfLength });
-  if (!finite(a) || !finite(b)) return fail("bodies.0.model", entity.id, "The capsule endpoints must be finite.");
+  if (!finite(a) || !finite(b))
+    return fail("bodies.0.model", entity.id, "The capsule endpoints must be finite.");
   const { radius, id } = shape;
   positions[0] = initial;
   let position: Vector = initial;
   function boundary(step: number): Boundary {
     const from: Vector = V.add(position, a);
     const to: Vector = V.add(position, b);
-    if (!finite(from) || !finite(to)) throw new RangeError("The capsule endpoints overflowed.");
+    if (!finite(from) || !finite(to))
+      throw new RangeError("The capsule endpoints overflowed.");
     return { step, anchors, capsules: [{ id, from, to, radius }] };
   }
   const observer: IAutoMovieSoftBodyObserver = {
     step(step, points) {
-      if (!points.every(Number.isFinite)) throw new RangeError("The cloth positions overflowed.");
+      if (!points.every(Number.isFinite))
+        throw new RangeError("The cloth positions overflowed.");
       frames.push({ step, positions: Object.freeze(Array.from(points)) });
     },
     capsuleImpulses(_step, reactions) {
       // Box2D 8c661469c9 src/body.c L912-931, ApplyLinearImpulseToCenter.
       const impulse = reactions[0]?.impulse;
-      if (impulse) velocity = V.add(velocity, { x: impulse.x / mass, y: impulse.y / mass, z: impulse.z / mass });
+      if (impulse)
+        velocity = V.add(velocity, { x: impulse.x / mass, y: impulse.y / mass, z: impulse.z / mass });
     },
   };
   try {
     const distance = Math3.preparePointSegmentDistance(a, b);
-    const run = validation.value.prepareStepWithBoundaries(null, [id])(boundary(0));
+    const run = validation.value.prepareStepWithBoundaries(null, [id])(
+      boundary(0),
+    );
     const points = run.read().positions;
     for (let i: number = 0; i < points.length; i += 3)
-      if (!(distance(V.subtract({ x: points[i]!, y: points[i + 1]!, z: points[i + 2]! }, position)) >= radius))
+      if (
+        !(distance(V.subtract({ x: points[i]!, y: points[i + 1]!, z: points[i + 2]! }, position)) >=
+        radius)
+      )
         return fail("bodies.0.from", i / 3, "The capsule starts inside a cloth particle.");
     frames.push({ step: 0, positions: Object.freeze(points) });
     for (let step: number = 1; step < times.length; ++step) {
       position = V.addScaled(position, velocity, dt);
-      if (!finite(position)) return fail("bodies.0", step, "The capsule position overflowed.");
+      if (!finite(position))
+        return fail("bodies.0", step, "The capsule position overflowed.");
       for (const pin of anchors)
         if (!(distance(V.subtract(pin.position, position)) >= radius))
           return fail("cloth.pins", pin.particle, "The capsule intersects a fixed pin.");
       run.advance(boundary(step), observer);
-      if (!finite(velocity)) return fail("bodies.0", step, "The capsule reaction overflowed.");
+      if (!finite(velocity))
+        return fail("bodies.0", step, "The capsule reaction overflowed.");
       positions.push(position);
     }
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return fail("cloth", domain.id, error.message);
   }
-  return { success: true, warnings, value: { bodies: [prop],
-    cloth: (time: number): Moved.ICloth => ({ ...frames[index(time)]! }) } };
+  return {
+    success: true,
+    warnings,
+    value: {
+      bodies: [prop],
+      cloth: (time: number): Moved.ICloth => ({ ...frames[index(time)]! }),
+    },
+  };
 }

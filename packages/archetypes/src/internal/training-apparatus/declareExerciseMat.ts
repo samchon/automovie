@@ -31,7 +31,9 @@ export function declareExerciseMat(
       : { inner: scaled(0.5, quantity<AutoMovieArchetypeExerciseMat.Dimension>("core")) }),
   };
   return {
-    type: "model", location: params.location, id: params.id ?? "exerciseMat",
+    type: "model",
+    location: params.location,
+    id: params.id ?? "exerciseMat",
     name: size === undefined ? look.name : `${look.name} ${size}`,
     draw,
     parts: [
@@ -40,37 +42,54 @@ export function declareExerciseMat(
         color: params.color ?? look.color,
         shape: rolled === undefined
           ? { type: "box", width, height: thickness, depth: length }
-          : { type: "tube", stations: [{ y: 0, ...round }, { y: width, ...round }] },
+          : {
+              type: "tube",
+              stations: [
+                { y: 0, ...round },
+                { y: width, ...round },
+              ],
+            },
         ...(squeeze === undefined ? {} : { yields: squeeze }),
       },
     ],
     connections: [
       rolled === undefined
-        ? { parent: { part: null }, child: { part: "mat", align: { y: "min" } } }
+        ? {
+            parent: { part: null },
+            child: { part: "mat", align: { y: "min" } },
+          }
         : {
-            parent: { part: null, offset: { y: scaled(0.5, roll) }, turn: { z: -90 } },
+            parent: {
+              part: null,
+              offset: { y: scaled(0.5, roll) },
+              turn: { z: -90 },
+            },
             child: { part: "mat", align: { y: "center" } },
           },
     ],
-    sites: touching(rolled !== undefined ? [
-      {
-        id: "roll",
-        kind: "handle",
-        symmetry: "round",
-        at: { part: null, offset: { y: scaled(0.5, roll) } },
-        grip: "power",
-        aperture: roll,
-        length: width,
-      },
-    ] : [
-      {
-        id: "surface",
-        kind: "surface",
-        at: { part: "mat", align: { y: "max" } },
-        width,
-        depth: length,
-      },
-    ]),
+    sites: touching(
+      rolled !== undefined
+        ? [
+            {
+              id: "roll",
+              kind: "handle",
+              symmetry: "round",
+              at: { part: null, offset: { y: scaled(0.5, roll) } },
+              grip: "power",
+              aperture: roll,
+              length: width,
+            },
+          ]
+        : [
+            {
+              id: "surface",
+              kind: "surface",
+              at: { part: "mat", align: { y: "max" } },
+              width,
+              depth: length,
+            },
+          ],
+    ),
     physics: { mass, material: "foam" },
   };
 }

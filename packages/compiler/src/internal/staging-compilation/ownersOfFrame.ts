@@ -6,7 +6,11 @@ import type { IAutoMovieResolvedFrame } from "@automovie/interface";
  * One that stays where it was at another second is moved by none, although it is read from
  * bodies.
  */
-export function ownersOfFrame(frame: IAutoMovieResolvedFrame): readonly number[] {
+export function ownersOfFrame(
+  frame: IAutoMovieResolvedFrame,
+): readonly number[] {
   if (frame.type !== "derived") return frame.body === -1 ? [] : [frame.body];
-  return frame.rule.type === "held" ? [] : [...frame.bodies, ...frame.of.flatMap(ownersOfFrame)];
+  return frame.rule.type === "held"
+    ? []
+    : [...frame.bodies, ...frame.of.flatMap(ownersOfFrame)];
 }

@@ -73,13 +73,17 @@ export function createCribArchetype(
         density: build.mattressDensity,
       },
       ...BED_CORNERS.map(
-        ([k]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
+        (
+          [k],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension> => ({
           id: `post-${k}`,
           shape: { type: "box", width: POST, height, depth: POST },
           color: build.frameColor,
         }),
       ),
-      ...SIDES.flatMap(([tag, side, sign]): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
+      ...SIDES.flatMap((
+        [tag, side, sign],
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBed.Dimension>[] => [
         declareBar(
           BAR,
           build.frameColor,
@@ -125,7 +129,9 @@ export function createCribArchetype(
       ]),
     ],
     repeats: SIDES.flatMap(
-      ([tag]): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension>[] => [
+      (
+        [tag],
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeBed.Dimension>[] => [
         declareSlatRow(pitch, `slat-side-${tag}`, `base-side-${tag}`, "z", length),
         declareSlatRow(pitch, `slat-end-${tag}`, `base-end-${tag}`, "x", width),
       ],
@@ -140,7 +146,9 @@ export function createCribArchetype(
         child: { part: "mattress", align: { y: "min" } },
       },
       ...BED_CORNERS.map(
-        ([k, sx, , sz]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
+        (
+          [k, sx, , sz],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension> => ({
           parent: {
             part: null,
             offset: {
@@ -160,7 +168,9 @@ export function createCribArchetype(
       ),
       // The flat lower rails share the support's faces and meet its four edges.
       ...SIDES.flatMap(
-        ([tag, , , edge, inner]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension>[] => [
+        (
+          [tag, , , edge, inner],
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeBed.Dimension>[] => [
           {
             parent: { part: "support", align: { x: edge } },
             child: { part: `base-side-${tag}`, align: { x: inner } },

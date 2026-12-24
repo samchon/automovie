@@ -27,5 +27,10 @@ export function measureSubject<Field extends string>(
   views: readonly (IPhotoMarks | IAutoMovieRecoveryPhotoView)[],
   known?: Readonly<Partial<Record<Field, number>>>,
 ): IAutoMovieResult<IAutoMovieRecoveryPhotoMeasurement<Field>, IAutoMovieRecoveryError.IAdmission> {
-  return measurePhotoMarks(subject, views, known, (field: string): string => `$input.known.${field}`);
+  return measurePhotoMarks(
+    subject,
+    views,
+    known,
+    (field: string): string => `$input.known.${field}`,
+  );
 }

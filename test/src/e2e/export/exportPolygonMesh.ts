@@ -5,13 +5,6 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-interface IModule {
-  readonly bone: string;
-  readonly carrier: AutoMovieHumanoidBone;
-  readonly positions: readonly number[];
-  readonly indices: readonly number[];
-}
-
 /**
  * Reflect registered modules into the independent recipient's skinned fixture.
  *
@@ -44,5 +37,18 @@ export function exportPolygonMesh(
     for (let i = 0; i < faces.length; i += 3)
       indices.push(offset + faces[i]!, offset + faces[i + 2]!, offset + faces[i + 1]!);
   }
-  return { positions, indices, normals: null, uvs: null, skin: { joints, boneIndices, weights } };
+  return {
+    positions,
+    indices,
+    normals: null,
+    uvs: null,
+    skin: { joints, boneIndices, weights },
+  };
+}
+
+interface IModule {
+  readonly bone: string;
+  readonly carrier: AutoMovieHumanoidBone;
+  readonly positions: readonly number[];
+  readonly indices: readonly number[];
 }

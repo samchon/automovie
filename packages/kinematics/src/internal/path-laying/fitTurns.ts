@@ -3,12 +3,6 @@ import { fitSpline } from "./fitSpline";
 import { readPart } from "./readPart";
 import { turnBetween } from "./turnBetween";
 
-/** Most knots of an attitude on one stretch. */
-const MOST_KNOTS = 4096;
-
-/** Rounding of a turn that is read from the direction of a way, degrees. */
-const ROUNDING = 1e-4;
-
 /**
  * Join exact attitudes by a spline of their four numbers.
  *
@@ -42,17 +36,45 @@ export function fitTurns(
     let last: readonly number[] | null = before;
     const points = spots.map((at, index) => {
       const turn: readonly number[] = read(at);
-      const side: number = last !== null && last.reduce((sum, value, c) => sum + value * turn[c]!, 0) < 0 ? -1 : 1;
-      const slope: readonly number[] | null = index === 0 ? slopes[0] : index === spots.length - 1 ? slopes[1] : null;
+      const side: number = last !== null && last.reduce((sum, value, c) => sum + value * turn[c]!, 0) < 0
+        ? -1
+        : 1;
+      const slope: readonly number[] | null = index === 0
+        ? slopes[0]
+        : index === spots.length - 1
+          ? slopes[1]
+          : null;
       last = turn.map((value) => side * value);
-      return { at, value: last, slope: slope && slope.map((value) => side * value), bend: null, hard: false };
+      return {
+        at,
+        value: last,
+        slope: slope && slope.map((value) => side * value),
+        bend: null,
+        hard: false,
+      };
     });
     const part: IWayPart = fitSpline(points);
-    const middles: readonly number[] = spots.slice(1).map((at, index) => (at + spots[index]!) / 2);
-    const misses: readonly number[] = middles.map((at) => turnBetween(read(at), readPart(part, 4, at)));
-    const added: readonly number[] = middles.filter((_, index) => misses[index]! > allowed);
+    const middles: readonly number[] = spots.slice(1).map(
+      (at, index) => (at + spots[index]!) / 2,
+    );
+    const misses: readonly number[] = middles.map((at) =>
+      turnBetween(read(at), readPart(part, 4, at)),
+    );
+    const added: readonly number[] = middles.filter(
+      (_, index) => misses[index]! > allowed,
+    );
     if (added.length === 0) return { part, missed: 0 };
-    if (spots.length + added.length > MOST_KNOTS) return { part, missed: misses.reduce((most, one) => Math.max(most, one), 0) };
+    if (spots.length + added.length > MOST_KNOTS)
+      return { part, missed: misses.reduce((
+      most,
+      one,
+    ) => Math.max(most, one), 0) };
     spots = [...spots, ...added].sort((a, b) => a - b);
   }
 }
+
+/** Most knots of an attitude on one stretch. */
+const MOST_KNOTS = 4096;
+
+/** Rounding of a turn that is read from the direction of a way, degrees. */
+const ROUNDING = 1e-4;

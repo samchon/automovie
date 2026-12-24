@@ -1,11 +1,11 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import { add } from "../../curve/engineCurveMath64/add";
 import { scale } from "../../curve/engineCurveMath64/scale";
 import { sub } from "../../curve/engineCurveMath64/sub";
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../../sorted-search/locateSpan";
-import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /**
  * Read the point at a phase along a closed polyline, by arc length.

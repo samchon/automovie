@@ -1,6 +1,9 @@
-import { AutoMovieGeometryObservationOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryResultOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import { prepareResolveCameraAt } from "./camera-moves/prepareResolveCameraAt";
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
+import {
+  AutoMovieGeometryObservationOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
@@ -13,20 +16,16 @@ import {
   type IAutoMovieResolvedCamera,
   type IAutoMovieResult,
 } from "@automovie/interface";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 
-import { createGeometryActorReader } from "./createGeometryActorReader";
+import { prepareResolveCameraAt } from "./camera-moves/prepareResolveCameraAt";
 import { projectToNdc } from "./camera-projection/projectToNdc";
 import { resolveDeliveryCrop } from "./camera-projection/resolveDeliveryCrop";
+import { createGeometryActorReader } from "./createGeometryActorReader";
 import { prepareBodyPoints } from "./geometry-actor-reader/prepareBodyPoints";
 import { prepareParticleTransmittance } from "./geometry-sight/prepareParticleTransmittance";
 import { PARTICLE_PROFILE } from "./particle-profile/PARTICLE_PROFILE";
 import { findParticleProfileFault } from "./particle-profile/findParticleProfileFault";
-
-/** Sight lines to one subject, spread evenly over its vertices. */
-const SIGHT_LINES: number = 256;
-
-/** Rows of sight lines over the picture; the columns follow its shape. */
-const PICTURE_ROWS: number = 18;
 
 /**
  * Sample one compiled effect cue at shot-local seconds and report its
@@ -313,6 +312,12 @@ export function measureGeometryEffect(
     },
   };
 }
+
+/** Sight lines to one subject, spread evenly over its vertices. */
+const SIGHT_LINES: number = 256;
+
+/** Rows of sight lines over the picture; the columns follow its shape. */
+const PICTURE_ROWS: number = 18;
 
 function meanOf(values: readonly number[]): number {
   return (

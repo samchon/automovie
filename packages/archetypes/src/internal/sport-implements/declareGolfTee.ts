@@ -12,12 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeGolfTee.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const WOOD: string = "#dca96c";
-
 /**
  * A stem from the turf that flares to a level seat, a low lip round the seat,
  * and the spike below the turf where the author states one.
@@ -117,3 +111,9 @@ export function declareGolfTee(
     physics: { density: params.density, material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeGolfTee.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+const WOOD: string = "#dca96c";

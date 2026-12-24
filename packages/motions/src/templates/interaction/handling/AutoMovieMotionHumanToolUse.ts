@@ -7,13 +7,16 @@ import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/lo
 /** Repeated work from the entered support with the working hand already occupied. */
 export namespace AutoMovieMotionHumanToolUse {
   /** Keep the tool gripped from approach through recovery, including every contact. */
-  export function useTool(props: AutoMovieMotionHumanTool.ICycles): IAutoMovieMotionHumanPlay {
+  export function useTool(
+    props: AutoMovieMotionHumanTool.ICycles,
+  ): IAutoMovieMotionHumanPlay {
     const { side, prop } = props;
     const { clock, operation } = AutoMovieMotionHumanTool.cycles(props);
     return {
       name: "useTool",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"], chained: true }],
         policy: { decisive: "ready" },
@@ -22,8 +25,18 @@ export namespace AutoMovieMotionHumanToolUse {
         timing: clock,
         groups: {
           work: [
-            AutoMovieMotionHumanCustody.tool({ prop, side, tip: props.site ?? "face", from: "grip" }),
-            AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" }),
+            AutoMovieMotionHumanCustody.tool({
+              prop,
+              side,
+              tip: props.site ?? "face",
+              from: "grip",
+            }),
+            AutoMovieMotionHumanCustody.prepareCarry({
+              prop,
+              sides: [side],
+              start: "start",
+              end: "end",
+            }),
             operation,
           ],
         },

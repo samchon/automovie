@@ -1,4 +1,3 @@
-import { liveLayer } from "../draw-session/liveLayer";
 import type {
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -11,6 +10,7 @@ import { isDisplayed } from "../camera-inspection/isDisplayed";
 import { collectCollisionParts } from "../collision-inspection/collectCollisionParts";
 import { prepareSettledCollisionPartsReader } from "../collision-inspection/prepareSettledCollisionPartsReader";
 import { readCollisionInstances } from "../collision-inspection/readCollisionInstances";
+import { liveLayer } from "../draw-session/liveLayer";
 import type { ICollisionMotionInstant } from "../inspection-identity/ICollisionMotionInstant";
 import type { IHeldMotionStart } from "../inspection-identity/IHeldMotionStart";
 import type { IObserveLayerSettled } from "../inspection-identity/IObserveLayerSettled";
@@ -18,8 +18,8 @@ import { observePlacedScene } from "../inspection-identity/observePlacedScene";
 import { observePlacedSceneCollisionMotion } from "../inspection-identity/observePlacedSceneCollisionMotion";
 import { observePlacedSceneCollisions } from "../inspection-identity/observePlacedSceneCollisions";
 import { readInstant } from "../inspection-identity/readInstant";
-import { samePlacedParts } from "../inspection-identity/samePlacedParts";
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
+import { samePlacedParts } from "../inspection-identity/samePlacedParts";
 import { selectPlacedContactRoles } from "../inspection-identity/selectPlacedContactRoles";
 import type { IFilmProductionCollisionCache } from "./IFilmProductionCollisionCache";
 import type { IInspectFilmProductionProps } from "./IInspectFilmProductionProps";
@@ -108,7 +108,10 @@ export function inspectFilmProduction(
     const roles: IAutoMovieRenderObservePlacedSceneCheck.IContactAllowance[] =
       current || contactRoles === undefined
         ? placedRoles
-        : selectPlacedContactRoles({ scene: sample.scene, ...contactRoles }, seconds);
+        : selectPlacedContactRoles(
+            { scene: sample.scene, ...contactRoles },
+            seconds,
+          );
     const resolved: AutoMovieRenderInspection.IPlacedSceneCollisionProps["layers"] =
       roles.length === 0 && custody === undefined && props.bodyAllowances === undefined ? layers : layers.map((
         layer,

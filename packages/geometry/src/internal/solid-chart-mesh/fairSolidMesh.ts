@@ -1,18 +1,16 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IAutoMovieFairSolidMesh } from "../../geometry/solid/IAutoMovieFairSolidMesh";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometryShortestPathOperations } from "../../operations/AutoMovieGeometryShortestPathOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
-import type { IAutoMovieFairSolidMesh } from "../../geometry/solid/IAutoMovieFairSolidMesh";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;
 const searchShortestPaths = AutoMovieGeometryShortestPathOperations.searchShortestPaths;
-
-function nextPow2(value: number): number {
-  let size: number = 16;
-  while (size < value) size <<= 1;
-  return size;
-}
 
 export function fairSolidMesh(
   mesh: IAutoMovieSolidMesh.IMesh,
@@ -419,8 +417,7 @@ export function fairSolidMesh(
     const s0: number = start[i]!;
     const s1: number = start[i + 1]!;
     let diag: number = (s1 - s0) * (s1 - s0);
-    for (let k: number = s0; k < s1; ++k)
-      if (column[k]! < nRows) diag += 1;
+    for (let k: number = s0; k < s1; ++k) if (column[k]! < nRows) diag += 1;
     diagonal[i] = diag;
   }
 
@@ -466,7 +463,11 @@ export function fairSolidMesh(
       rr += ri * ri;
     }
     const goal: number = rr * 1e-20;
-    for (let iteration: number = 0; iteration < maxIter && rr > goal; ++iteration) {
+    for (
+      let iteration: number = 0;
+      iteration < maxIter && rr > goal;
+      ++iteration
+    ) {
       full.set(p);
       apply(full, q);
       let pq: number = 0;
@@ -486,8 +487,7 @@ export function fairSolidMesh(
         rr += ri * ri;
       }
       const beta: number = next / rs;
-      for (let i: number = 0; i < nFree; ++i)
-        p[i] = s[i]! + beta * p[i]!;
+      for (let i: number = 0; i < nFree; ++i) p[i] = s[i]! + beta * p[i]!;
       rs = next;
     }
     for (let i: number = 0; i < nFree; ++i) x[i] = x[i]! + d[i]!;
@@ -506,4 +506,10 @@ export function fairSolidMesh(
     }
   }
   return { success: true, value: nFree };
+}
+
+function nextPow2(value: number): number {
+  let size: number = 16;
+  while (size < value) size <<= 1;
+  return size;
 }

@@ -19,7 +19,10 @@ const SHUT: readonly [number, number] = [0.01, 0.03];
 const REOPENING: readonly [number, number] = [0.12, 0.2];
 
 /** The mean of the whole, taken from the mean time between two blinks. */
-const BLINK_SECONDS: number = [CLOSING, SHUT, REOPENING].reduce((sum, [a, b]) => sum + (a + b) / 2, 0);
+const BLINK_SECONDS: number = [CLOSING, SHUT, REOPENING].reduce(
+  (sum, [a, b]) => sum + (a + b) / 2,
+  0,
+);
 
 /**
  * The spread of the logarithm of the time between two blinks, from the
@@ -56,7 +59,12 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
     }
     const shut: number = from + take(CLOSING, 0);
     const opening: number = shut + take(SHUT, 1);
-    return { start: from, closed: shut, opening, end: opening + take(REOPENING, 2) };
+    return {
+      start: from,
+      closed: shut,
+      opening,
+      end: opening + take(REOPENING, 2),
+    };
   }
   function free(item: IBlink, others: readonly IBlink[]): boolean {
     return item.start >= start && item.end <= end && !closed(item) &&
@@ -65,7 +73,8 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
   /** The second itself when nothing is spoken then, or the end of what is. */
   function pauseFrom(second: number): number {
     let at: number = second;
-    for (const phrase of phrases) if (at >= phrase.start && at < phrase.end) at = phrase.end;
+    for (const phrase of phrases)
+      if (at >= phrase.start && at < phrase.end) at = phrase.end;
     return at;
   }
 
@@ -74,10 +83,22 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
   const shiftShape: IAutoMovieRandom = random.stream("shiftShape");
   if (brings) for (const [i, { onset, degrees }] of shifts.entries()) {
     if (degrees < COUPLED.from) continue;
-    const u: number = Math.min(1, (degrees - COUPLED.from) / (COUPLED.to - COUPLED.from));
-    if (shiftDraws.float(2 * i) >= COUPLED.least + (COUPLED.most - COUPLED.least) * u) continue;
+    const u: number = Math.min(
+      1,
+      (degrees - COUPLED.from) / (COUPLED.to - COUPLED.from),
+    );
+    if (
+      shiftDraws.float(2 * i) >=
+      COUPLED.least + (COUPLED.most -
+      COUPLED.least) * u
+    )
+      continue;
     const [a, b] = COUPLED_DELAY;
-    const item: IBlink = blink(onset + a + (b - a) * shiftDraws.float(2 * i + 1), shiftShape, i);
+    const item: IBlink = blink(
+      onset + a + (b - a) * shiftDraws.float(2 * i + 1),
+      shiftShape,
+      i,
+    );
     if (free(item, coupled)) coupled.push(item);
   }
 
@@ -85,7 +106,8 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
   if (rate !== undefined) {
     const gaps: IAutoMovieRandom = random.stream("gap");
     const shape: IAutoMovieRandom = random.stream("shape");
-    const mean: number = Math.log(60 / rate - BLINK_SECONDS * (1 + doubled)) - LOG_VARIANCE / 2;
+    const mean: number = Math.log(60 / rate - BLINK_SECONDS * (1 + doubled)) -
+      LOG_VARIANCE / 2;
     function normal(i: number): number {
       return Draw.drawNormal(1 - gaps.float(2 * i), gaps.float(2 * i + 1))[0];
     }
@@ -98,9 +120,13 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
     const pairs: IAutoMovieRandom = random.stream("double");
     const secondShape: IAutoMovieRandom = random.stream("doubleShape");
     for (let i = 1; from < end; ++i) {
-      let at: number = patience.float(i) < waiting(from) ? pauseFrom(from) : from;
+      let at: number = patience.float(i) < waiting(from)
+        ? pauseFrom(from)
+        : from;
       if (load.float(2 * i) < held) {
-        const next: IGazeShift | undefined = shifts.find(({ onset }) => onset >= from);
+        const next: IGazeShift | undefined = shifts.find(
+          ({ onset }) => onset >= from,
+        );
         if (!next) {
           from += Math.exp(mean + Math.sqrt(LOG_VARIANCE) * normal(i));
           continue;
@@ -109,12 +135,16 @@ export function scheduleBlinks(props: scheduleBlinks.IProps): IBlink[] {
         at = next.onset + a + (b - a) * load.float(2 * i + 1);
       }
       const item: IBlink = blink(at, shape, i);
-      const second: IBlink | null = pairs.float(i) < doubled ? blink(item.end, secondShape, i) : null;
+      const second: IBlink | null = pairs.float(i) < doubled
+        ? blink(item.end, secondShape, i)
+        : null;
       if (free(item, coupled)) {
         own.push(item);
         if (second && free(second, coupled)) own.push(second);
       }
-      from = (second ?? item).end + Math.exp(mean + Math.sqrt(LOG_VARIANCE) * normal(i));
+      from =
+        (second ??
+        item).end + Math.exp(mean + Math.sqrt(LOG_VARIANCE) * normal(i));
     }
   }
   return [...coupled, ...own].sort((a, b) => a.start - b.start);

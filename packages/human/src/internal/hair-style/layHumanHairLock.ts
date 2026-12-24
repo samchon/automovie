@@ -43,7 +43,8 @@ export function layHumanHairLock(
     highest = Math.max(highest, ways[4 * k - 1]!, ways[4 * k + 3]!);
   }
   const end: number = arcs[WAYS - 1]!;
-  const base: number = Math.hypot(start[0]!, start[1]!, start[2]!) - shell.radius(start[0]!, start[1]!, start[2]!);
+  const base: number = Math.hypot(start[0]!, start[1]!, start[2]!) -
+    shell.radius(start[0]!, start[1]!, start[2]!);
   const heading: Float64Array = new Float64Array(3);
   let angle: number = 0;
   let segment: number = 1;
@@ -56,18 +57,33 @@ export function layHumanHairLock(
       const read = (t: number, axis: number): number =>
         (1 - t) * ways[4 * segment - 4 + axis]! + t * ways[4 * segment + axis]!;
       const span: number = Math.max(1e-9, arcs[segment]! - arcs[segment - 1]!);
-      const off: number = Math.max(LEAST, read(Math.min(1, (angle - arcs[segment - 1]!) / span), 3));
-      const next: number = off * (1 - Math.exp(-k * step * Math.sin(rise) / Math.min(highest, 1.6 * off)));
-      const up: number = Math.min(0.985 * step, Math.max(-0.7 * step, next - height));
+      const off: number = Math.max(
+        LEAST,
+        read(Math.min(1, (angle - arcs[segment - 1]!) / span), 3),
+      );
+      const next: number = off *
+        (1 -
+        Math.exp(-k * step * Math.sin(rise) / Math.min(highest, 1.6 * off)));
+      const up: number = Math.min(
+        0.985 * step,
+        Math.max(-0.7 * step, next - height),
+      );
       height += up;
-      const far: number = shell.radius(path[at - 3]!, path[at - 2]!, path[at - 1]!) + height;
+      const far: number = shell.radius(path[at - 3]!, path[at - 2]!, path[at - 1]!) +
+        height;
       angle += Math.sqrt(step * step - up * up) / far;
       if (angle >= end) break;
       while (segment < WAYS - 1 && arcs[segment]! < angle) ++segment;
-      const t: number = (angle - arcs[segment - 1]!) / Math.max(1e-9, arcs[segment]! - arcs[segment - 1]!);
+      const t: number = (angle -
+        arcs[segment -
+        1]!) /
+        Math.max(1e-9, arcs[segment]! - arcs[segment - 1]!);
       const [x, y, z]: number[] = [read(t, 0), read(t, 1), read(t, 2)];
       // The root stands on the skin and the shell a little off it.
-      const reach: number = (shell.radius(x!, y!, z!) + height + base * Math.exp(-k * step / 0.01)) / Math.hypot(x!, y!, z!);
+      const reach: number = (shell.radius(x!, y!, z!) +
+        height +
+        base * Math.exp(-k * step / 0.01)) /
+        Math.hypot(x!, y!, z!);
       heading[0] = x! * reach - path[at - 3]!;
       heading[1] = y! * reach - path[at - 2]!;
       heading[2] = z! * reach - path[at - 1]!;
@@ -81,10 +97,14 @@ export function layHumanHairLock(
     // Without a way the hair leans down the skin.
     const lean: number = Math.cos(rise);
     const flat: number = Math.max(1e-6, Math.hypot(normal[0]!, normal[2]!));
-    heading[0] = Math.sin(rise) * normal[0]! + lean * normal[1]! * normal[0]! / flat;
+    heading[0] =
+      Math.sin(rise) * normal[0]! + lean * normal[1]! * normal[0]! / flat;
     heading[1] = Math.sin(rise) * normal[1]! - lean * flat;
-    heading[2] = Math.sin(rise) * normal[2]! + lean * normal[1]! * normal[2]! / flat;
-    for (let axis: number = 0; axis < 3; ++axis) path[3 + axis] = path[axis]! + step * heading[axis]!;
+    heading[2] =
+      Math.sin(rise) * normal[2]! + lean * normal[1]! * normal[2]! / flat;
+    for (let axis: number = 0; axis < 3; ++axis)
+      path[3 +
+      axis] = path[axis]! + step * heading[axis]!;
     k = 2;
   }
   const held: number = (k - 1) * step;
@@ -92,20 +112,44 @@ export function layHumanHairLock(
   const back: number = Math.min(k - 1, Math.floor(STRAIGHT / step));
   if (back > 1) {
     for (let axis: number = 0; axis < 3; ++axis)
-      heading[axis] = path[3 * (k - 1) + axis]! - path[3 * (k - 1 - back) + axis]!;
+      heading[axis] =
+        path[3 * (k -
+        1) +
+        axis]! - path[3 * (k -
+        1 -
+        back) +
+        axis]!;
     const size: number = Math.hypot(heading[0]!, heading[1]!, heading[2]!) || 1;
     for (let axis: number = 0; axis < 3; ++axis) heading[axis]! /= size;
   }
   // Hair led over an ear does not stand out behind it, unless it holds itself.
-  const flat: number = Math.max(1e-6, Math.hypot(path[3 * k - 3]!, path[3 * k - 1]!));
-  const out: number = (heading[0]! * path[3 * k - 3]! + heading[2]! * path[3 * k - 1]!) / flat;
+  const flat: number = Math.max(
+    1e-6,
+    Math.hypot(path[3 * k - 3]!, path[3 * k - 1]!),
+  );
+  const out: number = (heading[0]! * path[3 * k -
+    3]! +
+    heading[2]! * path[3 * k -
+    1]!) /
+    flat;
   if (heading[1]! < 0 && out > 0)
-    for (const axis of [0, 2]) heading[axis]! -= (1 - lead.hold) * out * path[3 * k - 3 + axis]! / flat;
+    for (const axis of [0, 2])
+      heading[axis]! -=
+      (1 -
+      lead.hold) * out * path[3 * k - 3 +
+      axis]! / flat;
   const side: number = k < points
     ? dropHumanHair(
-      path, k, step, heading, shell, body, Math.max(LEAST, 0.5 * Math.min(height, THICK)), lead.turn,
-      Math.ceil(lead.hold * (points - 1)),
-    )
+        path,
+        k,
+        step,
+        heading,
+        shell,
+        body,
+        Math.max(LEAST, 0.5 * Math.min(height, THICK)),
+        lead.turn,
+        Math.ceil(lead.hold * (points - 1)),
+      )
     : 0;
   return { path, held, side };
 }

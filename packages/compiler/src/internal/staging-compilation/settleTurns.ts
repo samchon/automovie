@@ -17,20 +17,6 @@ import { readPose } from "./readPose";
 import { turnSite } from "./turnSite";
 import { waysAt } from "./waysAt";
 
-/** Which of the places that fit alike both frames of a relation take. */
-type Turned = readonly [a: number, b: number];
-
-/** How far a pose is from what a relation asks with one choice of these places. */
-interface IMiss {
-  readonly turned: Turned;
-
-  /** Degrees over all turns that it holds. */
-  readonly angle: number;
-
-  /** Metres over all shifts that it holds. */
-  readonly distance: number;
-}
-
 /**
  * Give both frames of some relations the nearest of the places at which their sites fit alike.
  *
@@ -54,7 +40,12 @@ export function settleTurns(
   const { statements } = staging;
   const begins = (number: number): number => schedule.seconds[statements[number]!.from]!;
   const settled: Map<number, Turned> = new Map();
-  for (const number of [...relations].sort((one, other) => begins(one) - begins(other) || one - other)) {
+  for (
+    const number of
+    [...relations].sort(
+      (one, other) => begins(one) - begins(other) || one - other,
+    )
+  ) {
     const resolved: IAutoMovieResolvedStatement = statements[number]!;
     if (listPlaces(staging, resolved).length === 1) continue;
     const before: Turned | undefined = [...settled].find(([one]) => {
@@ -66,37 +57,86 @@ export function settleTurns(
       settled.set(number, before);
       continue;
     }
-    const nearest: IAutoMovieStagingResult<Turned> = findNearest(timed, pieces, number, begins(number));
+    const nearest: IAutoMovieStagingResult<Turned> = findNearest(
+      timed,
+      pieces,
+      number,
+      begins(number),
+    );
     if (!nearest.success) return nearest;
     settled.set(number, nearest.value);
   }
-  if ([...settled.values()].every(([a, b]) => a === 0 && b === 0)) return { success: true, value: timed };
+  if ([...settled.values()].every(([a, b]) => a === 0 && b === 0))
+    return { success: true, value: timed };
   return {
     success: true,
     value: {
       ...timed,
-      staging: { ...staging, statements: statements.map((one, number) => turnFrames(staging, one, settled.get(number) ?? [0, 0])) },
+      staging: {
+        ...staging,
+        statements: statements.map((one, number) =>
+          turnFrames(staging, one, settled.get(number) ?? [0, 0]),
+        ),
+      },
     },
   };
 }
 
-function findNearest(timed: ITimed, pieces: IMovement["pieces"], number: number, second: number): IAutoMovieStagingResult<Turned> {
+/** Which of the places that fit alike both frames of a relation take. */
+type Turned = readonly [a: number, b: number];
+
+/** How far a pose is from what a relation asks with one choice of these places. */
+interface IMiss {
+  readonly turned: Turned;
+
+  /** Degrees over all turns that it holds. */
+  readonly angle: number;
+
+  /** Metres over all shifts that it holds. */
+  readonly distance: number;
+}
+
+function findNearest(
+  timed: ITimed,
+  pieces: IMovement["pieces"],
+  number: number,
+  second: number,
+): IAutoMovieStagingResult<Turned> {
   const { passes, staging, schedule } = timed;
   const resolved: IAutoMovieResolvedStatement = staging.statements[number]!;
   const bodies: readonly number[] = resolved.frames.flatMap(bodiesOfFrame);
   // From its first second on the relation itself says where such a body is, so its pieces tell nothing.
   const starting: ReadonlySet<number> = new Set(
-    bodies.filter((body) => schedule.seconds[staging.bodies[body]!.from] === second && findPieces(pieces, body, second, "right")?.holder === number),
+    bodies.filter(
+      (body) => schedule.seconds[staging.bodies[body]!.from] === second && findPieces(pieces, body, second, "right")?.holder === number,
+    ),
   );
-  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = starting.size === 0 ? { success: true, value: { bodies: [] } } : placeStarts({ passes, staging });
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = starting.size === 0
+    ? { success: true, value: { bodies: [] } }
+    : placeStarts({ passes, staging });
   if (!starts.success) return starts;
   const read: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-    passes, staging, pieces, bodies: bodies.filter((body) => !starting.has(body)), second, side: "left",
+    passes,
+    staging,
+    pieces,
+    bodies: bodies.filter((body) => !starting.has(body)),
+    second,
+    side: "left",
   });
   if (!read.success) return read;
-  const pose: IAutoMovieResolvedPose = { bodies: [...read.value.bodies, ...starts.value.bodies.filter(({ body }) => starting.has(body))] };
-  const misses: readonly IMiss[] = listPlaces(staging, resolved).map((turned): IMiss => {
-    const statements: readonly IAutoMovieResolvedStatement[] = staging.statements.map((one, index) =>
+  const pose: IAutoMovieResolvedPose = {
+    bodies: [
+      ...read.value.bodies,
+      ...starts.value.bodies.filter(({ body }) => starting.has(body)),
+    ],
+  };
+  const misses: readonly IMiss[] = listPlaces(staging, resolved).map((
+    turned,
+  ): IMiss => {
+    const statements: readonly IAutoMovieResolvedStatement[] = staging.statements.map((
+      one,
+      index,
+    ) =>
       index === number ? turnFrames(staging, one, turned) : one,
     );
     // What it cannot read is told by whoever solves the relation.
@@ -109,30 +149,79 @@ function findNearest(timed: ITimed, pieces: IMovement["pieces"], number: number,
     return { turned, angle: missOf("deg"), distance: missOf("m") };
   });
   const { statement } = resolved;
-  const { angle, distance } = { ...staging.staging.tolerance, ...(statement.type === "relation" ? statement.tolerance : {}) };
+  const { angle, distance } = {
+    ...staging.staging.tolerance,
+    ...(statement.type === "relation" ? statement.tolerance : {}),
+  };
   const leastAngle: number = Math.min(...misses.map((one) => one.angle));
-  const turnedLeast: readonly IMiss[] = misses.filter((one) => one.angle <= leastAngle + angle);
-  const leastDistance: number = Math.min(...turnedLeast.map((one) => one.distance));
-  return { success: true, value: turnedLeast.find((one) => one.distance <= leastDistance + distance)!.turned };
+  const turnedLeast: readonly IMiss[] = misses.filter(
+    (one) => one.angle <= leastAngle + angle,
+  );
+  const leastDistance: number = Math.min(
+    ...turnedLeast.map((one) => one.distance),
+  );
+  return {
+    success: true,
+    value: turnedLeast.find((one) => one.distance <= leastDistance + distance)!.turned,
+  };
 }
 
 /** Every choice for both frames, the lower numbers first. */
-function listPlaces(staging: IAutoMovieResolvedStaging, { frames }: IAutoMovieResolvedStatement): readonly Turned[] {
-  const [a, b] = [placesOfSite(staging, frames[0]!), placesOfSite(staging, frames[1]!)];
-  return Array.from({ length: a * b }, (_, index): Turned => [Math.floor(index / b), index % b]);
+function listPlaces(
+  staging: IAutoMovieResolvedStaging,
+  { frames }: IAutoMovieResolvedStatement,
+): readonly Turned[] {
+  const [a, b] = [
+    placesOfSite(staging, frames[0]!),
+    placesOfSite(staging, frames[1]!),
+  ];
+  return Array.from(
+    { length: a * b },
+    (_, index): Turned => [Math.floor(index / b), index % b],
+  );
 }
 
-function turnFrames(staging: IAutoMovieResolvedStaging, resolved: IAutoMovieResolvedStatement, turned: Turned): IAutoMovieResolvedStatement {
+function turnFrames(
+  staging: IAutoMovieResolvedStaging,
+  resolved: IAutoMovieResolvedStatement,
+  turned: Turned,
+): IAutoMovieResolvedStatement {
   if (turned[0] === 0 && turned[1] === 0) return resolved;
-  return { ...resolved, frames: resolved.frames.map((frame, side) => (side < 2 ? turnSite(staging, frame, turned[side]!) : frame)) };
+  return {
+    ...resolved,
+    frames: resolved.frames.map((frame, side) => (side < 2
+      ? turnSite(staging, frame, turned[side]!)
+      : frame)),
+  };
 }
 
 /** Whether two frames are rigid in one site at one place. */
-function isSame(a: IAutoMovieResolvedFrame, b: IAutoMovieResolvedFrame): boolean {
-  if (a.type === "derived" || b.type === "derived" || a.type !== b.type || a.body !== b.body || a.site !== b.site) return false;
-  if (a.type === "fixed" && b.type === "fixed" && a.link !== b.link) return false;
-  const numbers = ({ transform: { position, rotation } }: typeof a | typeof b): readonly number[] =>
-    [position.x, position.y, position.z, rotation.x, rotation.y, rotation.z, rotation.w];
+function isSame(
+  a: IAutoMovieResolvedFrame,
+  b: IAutoMovieResolvedFrame,
+): boolean {
+  if (
+    a.type === "derived" ||
+    b.type === "derived" ||
+    a.type !== b.type ||
+    a.body !== b.body ||
+    a.site !== b.site
+  )
+    return false;
+  if (a.type === "fixed" && b.type === "fixed" && a.link !== b.link)
+    return false;
+  const numbers = (
+    { transform: { position, rotation } }: typeof a | typeof b,
+  ): readonly number[] =>
+    [
+      position.x,
+      position.y,
+      position.z,
+      rotation.x,
+      rotation.y,
+      rotation.z,
+      rotation.w,
+    ];
   const others: readonly number[] = numbers(b);
   return numbers(a).every((value, index) => value === others[index]);
 }

@@ -1,31 +1,29 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
-import { poseCurve } from "./poseCurve";
 import { plantedLeg } from "./plantedLeg";
-import { prepareLimbFit } from "./prepareLimbFit";
+import { poseCurve } from "./poseCurve";
 import type { poseKeys } from "./poseKeys";
-
-type Keys = NonNullable<ReturnType<typeof poseKeys>>;
+import { prepareLimbFit } from "./prepareLimbFit";
 
 /** Rotate about the hip line and translate by the change of a planted leg's vertical and forward projections. */
 export function prepareTrunkPivot(
@@ -37,9 +35,15 @@ export function prepareTrunkPivot(
   yaw = 0,
   shiftX = 0,
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
-  const bones = rig.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
-  const stance = () => motionFailure("motion.trunk", "base", "hips", "parallel straight planted legs",
-    "This posture needs an independent fit of each leg.");
+  const bones = rig.skeleton &&
+    rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
+  const stance = () => motionFailure(
+    "motion.trunk",
+    "base",
+    "hips",
+    "parallel straight planted legs",
+    "This posture needs an independent fit of each leg.",
+  );
   if (!bones) return stance();
   const posedLegs = entered.some((j) => (/Leg|Foot/.test(j.bone) || j.bone === "hips") &&
     (j.flexion || j.abduction || j.twist));
@@ -70,9 +74,26 @@ export function prepareTrunkPivot(
       const length = thigh + calf;
       if (!(thigh > 0 && calf > 0 && Number.isFinite(length))) return stance();
       const ankleWorld = world(Rigid.bone(f));
-      const bend = Rigid.preparePoint(root)({ ...s.worldPosition, z: s.worldPosition.z + length });
-      legs.push({ side, hip: h.worldPosition, knee: s.worldPosition, foot: f.worldPosition, thigh, calf, length,
-        goal: { point: ankleWorld.position, rotation: ankleWorld.rotation, bend, planted: true, reach: "exact" } });
+      const bend = Rigid.preparePoint(root)({
+        ...s.worldPosition,
+        z: s.worldPosition.z + length,
+      });
+      legs.push({
+        side,
+        hip: h.worldPosition,
+        knee: s.worldPosition,
+        foot: f.worldPosition,
+        thigh,
+        calf,
+        length,
+        goal: {
+          point: ankleWorld.position,
+          rotation: ankleWorld.rotation,
+          bend,
+          planted: true,
+          reach: "exact",
+        },
+      });
     }
     const pivot = V.scale(V.add(legs[0]!.hip, legs[1]!.hip), 0.5);
     let targetDrop = drop;
@@ -88,11 +109,17 @@ export function prepareTrunkPivot(
       if (!drops.every(Number.isFinite)) return stance();
       targetDrop = (drops[0]! + drops[1]!) / 2;
     }
-    const weight = poseCurve(track.times.map((second) => ({
-      second, value: second >= full && second <= release ? 1 : 0,
-    })), Sampling.prepareMinimumJerk());
+    const weight = poseCurve(
+      track.times.map((second) => ({
+        second,
+        value: second >= full && second <= release ? 1 : 0,
+      })),
+      Sampling.prepareMinimumJerk(),
+    );
     const rise = full - track.start;
-    const ratio = recoil === undefined ? 1 : recoil * rise / (2 * Math.abs(pitch));
+    const ratio = recoil === undefined
+      ? 1
+      : recoil * rise / (2 * Math.abs(pitch));
     const maxLen = Math.max(legs[0]!.length, legs[1]!.length);
     if (!(ratio > 0 && Number.isFinite(ratio) &&
         Number.isFinite((weight.speed + (recoil ?? 0)) * (maxLen + Math.abs(shift) + Math.abs(shiftX) + Math.abs(pitch) + Math.abs(yaw) + knee))))
@@ -112,10 +139,20 @@ export function prepareTrunkPivot(
         ? { x: pitchSpin, y: 0, z: 0 }
         : pitch === 0
           ? { x: 0, y: yawSpin, z: 0 }
-          : V.add({ x: 0, y: yawSpin, z: 0 }, Q.rotateVector(turnY(yaw * u), { x: pitchSpin, y: 0, z: 0 }));
+          : V.add(
+              { x: 0, y: yawSpin, z: 0 },
+              Q.rotateVector(turnY(yaw * u), { x: pitchSpin, y: 0, z: 0 }),
+            );
       const rotated = Q.rotateVector(rotation, pivot);
-      const position = V.add(V.subtract(pivot, rotated), { x: shiftX * u, y: -targetDrop * u, z: shift * u });
-      const linear = V.subtract({ x: shiftX, y: -targetDrop, z: shift }, V.cross(omega, rotated));
+      const position = V.add(V.subtract(pivot, rotated), {
+        x: shiftX * u,
+        y: -targetDrop * u,
+        z: shift * u,
+      });
+      const linear = V.subtract(
+        { x: shiftX, y: -targetDrop, z: shift },
+        V.cross(omega, rotated),
+      );
       let extraDrop = 0, extraSlope = 0;
       for (const leg of legs) {
         const hipOff = Q.rotateVector(rotation, leg.hip);
@@ -131,8 +168,14 @@ export function prepareTrunkPivot(
         extraDrop = excess;
       }
       return {
-        frame: world({ position: { ...position, y: position.y - extraDrop }, rotation }),
-        velocity: Q.rotateVector(root.rotation, V.scale({ ...linear, y: linear.y - extraSlope }, rate)),
+        frame: world({
+          position: { ...position, y: position.y - extraDrop },
+          rotation,
+        }),
+        velocity: Q.rotateVector(
+          root.rotation,
+          V.scale({ ...linear, y: linear.y - extraSlope }, rate),
+        ),
         angularVelocity: Q.rotateVector(root.rotation, V.scale(omega, rate)),
       };
     }
@@ -180,11 +223,21 @@ export function prepareTrunkPivot(
       let resolved = resolve!(pose);
       for (let i = 0; i < 2; ++i) {
         const leg = legs[i]!;
-        const goal = yaw === 0 ? leg.goal : {
-          ...leg.goal,
-          bend: Rigid.preparePoint(root)(V.add(leg.knee,
-            Q.rotateVector(turnY(yaw * u * 0.5), { x: 0, y: 0, z: leg.length }))),
-        };
+        const goal = yaw === 0
+          ? leg.goal
+          : {
+              ...leg.goal,
+              bend: Rigid.preparePoint(root)(
+                V.add(
+                  leg.knee,
+                  Q.rotateVector(turnY(yaw * u * 0.5), {
+                    x: 0,
+                    y: 0,
+                    z: leg.length,
+                  }),
+                ),
+              ),
+            };
         const fitted = fits[i]!(k.frame, pose, resolved, goal, "trunk");
         if (!fitted.success) return undefined;
         pose = fitted.value.pose;
@@ -258,7 +311,10 @@ export function prepareTrunkPivot(
             maxDrift = Infinity;
             break;
           }
-          const drift = V.distance(toWorld(footBone.worldPosition), leg.goal.point);
+          const drift = V.distance(
+            toWorld(footBone.worldPosition),
+            leg.goal.point,
+          );
           if (drift > maxDrift) maxDrift = drift;
         }
         if (maxDrift > Film.FILM_REFINEMENT) {
@@ -281,7 +337,13 @@ export function prepareTrunkPivot(
     function read(second: number, left: boolean) {
       const sample = track.read(second, left);
       let { value: u, rate } = weight.at(second, left);
-      if (recoil !== undefined && second < full && (second > track.start || (second === track.start && !left))) {
+      if (
+        recoil !== undefined &&
+        second < full &&
+        (second > track.start ||
+        (second === track.start &&
+        !left))
+      ) {
         const t = (second - track.start) / rise;
         const denominator = 1 - t + ratio * t;
         const progress = ratio * t / denominator;
@@ -325,7 +387,10 @@ export function prepareTrunkPivot(
         angularVelocity: k.angularVelocity,
       };
     }
-    return { success: true, value: { ...track, read, directTurn: () => false } };
+    return {
+      success: true,
+      value: { ...track, read, directTurn: () => false },
+    };
   }
   const hip = bones[Index.leftUpperLeg]?.worldPosition;
   const shin = bones[Index.leftLowerLeg]?.worldPosition;
@@ -333,12 +398,19 @@ export function prepareTrunkPivot(
   if (!hip || !shin || !foot) return stance();
   const thigh: number = hip.y - shin.y, calf: number = shin.y - foot.y;
   const height: number = thigh + calf;
-  if (!(thigh > 0 && calf > 0 && Math.abs(shift) < height && Number.isFinite(height))) return stance();
+  if (
+    !(thigh > 0 &&
+    calf > 0 &&
+    Math.abs(shift) < height &&
+    Number.isFinite(height))
+  )
+    return stance();
   const lean: number = Math.asin(shift / height) / Q.DEG2RAD;
   const sides = ["left", "right"] as const;
   function flexion(bone: Bone) {
     const item = rig.skeleton?.bones.find((b) => b.bone === bone);
-    return (item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : null))?.flexion;
+    return (item?.constraint ??
+      (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : null))?.flexion;
   }
   function fits(bone: Bone, degrees: number): boolean {
     const range = flexion(bone);
@@ -355,8 +427,12 @@ export function prepareTrunkPivot(
         "The legs cannot fold to the requested height.");
     const angle = 2 * Math.asin(sinHalf);
     knee = angle / Q.DEG2RAD;
-    ankle = Math.atan2(thigh * Math.sin(angle), calf + thigh * Math.cos(angle)) / Q.DEG2RAD;
-    const limit = Math.min(flexion("leftFoot")?.max ?? NaN, flexion("rightFoot")?.max ?? NaN);
+    ankle =
+      Math.atan2(thigh * Math.sin(angle), calf + thigh * Math.cos(angle)) / Q.DEG2RAD;
+    const limit = Math.min(
+      flexion("leftFoot")?.max ?? NaN,
+      flexion("rightFoot")?.max ?? NaN,
+    );
     if (ankle > limit) {
       ankle = limit;
       const projection = h - calf * Math.cos(limit * Q.DEG2RAD);
@@ -396,11 +472,17 @@ export function prepareTrunkPivot(
       return motionFailure("motion.trunk", "range", side, "a planted inclination within leg travel",
         "The requested depth or shift exceeds the leg's flexion range.");
   }
-  const weight = poseCurve(track.times.map((second) => ({
-    second, value: second >= full && second <= release ? 1 : 0,
-  })), Sampling.prepareMinimumJerk());
+  const weight = poseCurve(
+    track.times.map((second) => ({
+      second,
+      value: second >= full && second <= release ? 1 : 0,
+    })),
+    Sampling.prepareMinimumJerk(),
+  );
   const rise = full - track.start;
-  const ratio = recoil === undefined ? 1 : recoil * rise / (2 * Math.abs(pitch));
+  const ratio = recoil === undefined
+    ? 1
+    : recoil * rise / (2 * Math.abs(pitch));
   if (!(ratio > 0 && Number.isFinite(ratio) &&
       Number.isFinite((weight.speed + (recoil ?? 0)) * (height + Math.abs(pitch) + knee))))
     return motionFailure("motion.trunk", "range", pitch, "a representable posture rate", "The ramps are too short.");
@@ -410,7 +492,13 @@ export function prepareTrunkPivot(
   function read(second: number, left: boolean) {
     const sample = track.read(second, left);
     let { value: u, rate } = weight.at(second, left);
-    if (recoil !== undefined && second < full && (second > track.start || (second === track.start && !left))) {
+    if (
+      recoil !== undefined &&
+      second < full &&
+      (second > track.start ||
+      (second === track.start &&
+      !left))
+    ) {
       // Constant braking on a rational clock, as for the striking hand.
       // The left limit stays at rest. The right derivative is recoil.
       const t = (second - track.start) / rise;
@@ -427,7 +515,9 @@ export function prepareTrunkPivot(
     const spin = pitch * Q.DEG2RAD;
     let { vy, vz } = leg;
     const excess = shank * u - ankle;
-    const share = blend > 0 ? Math.min(1, Math.max(0, (excess + blend) / (2 * blend))) : Number(excess > 0);
+    const share = blend > 0
+      ? Math.min(1, Math.max(0, (excess + blend) / (2 * blend)))
+      : Number(excess > 0);
     const heel = share === 1 ? excess : blend * share * share;
     if (lever && heel > 0) {
       const rotated = Q.rotateVector(turn(heel), lever);
@@ -443,10 +533,23 @@ export function prepareTrunkPivot(
       { bone: `${side}LowerLeg`, flexion: knee * u, abduction: 0, twist: 0 },
       { bone: `${side}Foot`, flexion: shank * u - heel + tilt, abduction: 0, twist: 0 },
     );
-    return { joints: sample.joints, frame: compose({ position, rotation }),
-      velocity: Q.rotateVector(root.rotation, { x: 0, y: rate * (vy + spin * tilted.z), z: rate * (vz - spin * tilted.y) }),
-      angularVelocity: Q.rotateVector(root.rotation, { x: rate * spin, y: 0, z: 0 }) };
+    return {
+      joints: sample.joints,
+      frame: compose({ position, rotation }),
+      velocity: Q.rotateVector(root.rotation, {
+        x: 0,
+        y: rate * (vy + spin * tilted.z),
+        z: rate * (vz - spin * tilted.y),
+      }),
+      angularVelocity: Q.rotateVector(root.rotation, {
+        x: rate * spin,
+        y: 0,
+        z: 0,
+      }),
+    };
   }
   // The translated pivot is not a direct root rotation for group bounds.
   return { success: true, value: { ...track, read, directTurn: () => false } };
 }
+
+type Keys = NonNullable<ReturnType<typeof poseKeys>>;

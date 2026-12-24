@@ -1,4 +1,8 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieQuaternion,
@@ -25,7 +29,10 @@ import { readFrameCurves } from "./readFrameCurves";
 import { standCurve } from "./standCurve";
 import { standingFrame } from "./standingFrame";
 
-const STILL: IMoving["velocity"] = { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } };
+const STILL: IMoving["velocity"] = {
+  linear: { x: 0, y: 0, z: 0 },
+  angular: { x: 0, y: 0, z: 0 },
+};
 
 /**
  * Give a root its curves while a way leads it or another frame of its link.
@@ -53,20 +60,38 @@ export function rootOnWay(props: {
 }): IAutoMovieStagingResult<IRootCurves> {
   const { interval, way, holder, turned } = props;
   const frame: IAutoMovieResolvedFrame = way.way.frame;
-  const point: IAutoMovieRigidTransform = frame.type === "fixed" ? frame.transform : holder.transform;
-  const offset: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(point);
+  const point: IAutoMovieRigidTransform = frame.type === "fixed"
+    ? frame.transform
+    : holder.transform;
+  const offset: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
+    point,
+  );
   const { position: beside, rotation: twisted } = offset;
   const isRoot: boolean =
-    Math.max(...[beside.x, beside.y, beside.z, twisted.x, twisted.y, twisted.z].map((number) => Math.abs(number))) === 0;
+    Math.max(...[beside.x, beside.y, beside.z, twisted.x, twisted.y, twisted.z].map((
+      number,
+    ) => Math.abs(number))) ===
+      0;
 
-  const resting: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = restIn(props);
+  const resting: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = restIn(
+    props,
+  );
   if (!resting.success) return resting;
   if (resting.value !== null && (way.attitude === null || isRoot)) {
     const within: IAutoMovieRigidTransform = resting.value;
     const write = (curve: IAutoMovieStagedCurve): IAutoMovieStagedCurve =>
-      moveCurve(interval.end > interval.start ? cutCurve(curve, interval.start, interval.end) : curve, within);
-    if (way.attitude !== null) return { success: true, value: { place: write(way.place), attitude: write(way.attitude) } };
-    const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turned, point.position);
+      moveCurve(
+        interval.end > interval.start
+          ? cutCurve(curve, interval.start, interval.end)
+          : curve,
+        within,
+      );
+    if (way.attitude !== null)
+      return { success: true, value: { place: write(way.place), attitude: write(way.attitude) } };
+    const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      turned,
+      point.position,
+    );
     return {
       success: true,
       value: {
@@ -74,7 +99,11 @@ export function rootOnWay(props: {
           position: AutoMovieGeometryVector3.scale(arm, -1),
           rotation: AutoMovieGeometryQuaternion.identity(),
         }),
-        attitude: standCurve("attitude", [turned.x, turned.y, turned.z, turned.w], interval),
+        attitude: standCurve(
+          "attitude",
+          [turned.x, turned.y, turned.z, turned.w],
+          interval,
+        ),
       },
     };
   }
@@ -84,15 +113,31 @@ export function rootOnWay(props: {
     within: way.way.in,
     bends: way.bends,
     own: (second, side, bearer, within) => {
-      const led: IMoving = carryMotion(within, readFrameCurves(way.place, way.attitude, second, side));
-      if (way.attitude !== null) return carryMotion(led, { at: offset, velocity: STILL });
+      const led: IMoving = carryMotion(
+        within,
+        readFrameCurves(way.place, way.attitude, second, side),
+      );
+      if (way.attitude !== null)
+        return carryMotion(led, { at: offset, velocity: STILL });
       return carryMotion(
         {
-          at: { position: led.at.position, rotation: AutoMovieGeometryQuaternion.multiply(bearer.at.rotation, turned) },
-          velocity: { linear: led.velocity.linear, angular: bearer.velocity.angular },
+          at: {
+            position: led.at.position,
+            rotation: AutoMovieGeometryQuaternion.multiply(
+              bearer.at.rotation,
+              turned,
+            ),
+          },
+          velocity: {
+            linear: led.velocity.linear,
+            angular: bearer.velocity.angular,
+          },
         },
         {
-          at: { position: AutoMovieGeometryVector3.scale(point.position, -1), rotation: AutoMovieGeometryQuaternion.identity() },
+          at: {
+            position: AutoMovieGeometryVector3.scale(point.position, -1),
+            rotation: AutoMovieGeometryQuaternion.identity(),
+          },
           velocity: STILL,
         },
       );
@@ -110,13 +155,25 @@ function restIn({
   bearer,
 }: Parameters<typeof rootOnWay>[0]): IAutoMovieStagingResult<IAutoMovieRigidTransform | null> {
   const within: IAutoMovieResolvedFrame = way.way.in;
-  if (within.type === "fixed" && within.body === holder.body && within.link === holder.link)
+  if (
+    within.type === "fixed" &&
+    within.body === holder.body &&
+    within.link === holder.link
+  )
     return { success: true, value: within.transform };
-  if (holder.link > 0 || !isStanding(timed.staging, sections, holder.body, interval)) return { success: true, value: null };
-  const standing: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame({ timed, sections, frame: within, interval });
+  if (
+    holder.link > 0 ||
+    !isStanding(timed.staging, sections, holder.body, interval)
+  )
+    return { success: true, value: null };
+  const standing: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
+    { timed, sections, frame: within, interval },
+  );
   if (!standing.success || standing.value === null) return standing;
   return {
     success: true,
-    value: AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.inverse(bearer))(standing.value),
+    value: AutoMovieGeometryRigidTransform.prepareCompose(AutoMovieGeometryRigidTransform.inverse(bearer))(
+      standing.value,
+    ),
   };
 }

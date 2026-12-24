@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPhysics, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 

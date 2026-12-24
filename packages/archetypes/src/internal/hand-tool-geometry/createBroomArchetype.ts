@@ -1,11 +1,12 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBroom } from "../../models/props/tool/AutoMovieArchetypeBroom";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
 import { sweptGrips } from "./sweptGrips";

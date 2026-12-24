@@ -68,7 +68,14 @@ export const WIND_BUILD: Readonly<IWindBuild> = {
       { along: 0.85, open: 0.42 },
       { along: 0.96, open: 0.73 },
     ],
-    mouthpiece: { length: 5, shank: 1.2, throat: 0.9, back: 2.2, rim: 2.3, cup: 1.4 },
+    mouthpiece: {
+      length: 5,
+      shank: 1.2,
+      throat: 0.9,
+      back: 2.2,
+      rim: 2.3,
+      cup: 1.4,
+    },
     hook: { radius: 0.8, wire: 0.15, arc: 270, above: 1.4, ahead: 2 },
     valve: {
       bore: 0.84,

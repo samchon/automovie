@@ -39,7 +39,12 @@ export function prepareDeliveryReductionProbe(
       cursor += DELIVERY_PROPERTIES[law.path].streams.length;
       if (binding.type !== "node") continue;
       const index: number = binding.node;
-      if (!nodes[index] || (nodes[index]!.matrix && binding.property !== "weights")) return false;
+      if (
+        !nodes[index] ||
+        (nodes[index]!.matrix &&
+        binding.property !== "weights")
+      )
+        return false;
       if (nodes[index] === defaults[index]) nodes[index] = { ...nodes[index]! };
       targets.push({ node: nodes[index]!, property: binding.property, slot });
     }
@@ -53,8 +58,13 @@ export function prepareDeliveryReductionProbe(
         target.node[target.property] = frame[target.slot]!;
       }
       const side: string | undefined = capture.segment.probes[i]!.side;
-      probe(["clip", clipLabel, "second", String(capture.instants[i]),
-        side === "left" ? "before" : side === "right" ? "after" : "at"]);
+      probe([
+        "clip",
+        clipLabel,
+        "second",
+        String(capture.instants[i]),
+        side === "left" ? "before" : side === "right" ? "after" : "at",
+      ]);
     }
     return true;
     function probe(witness: readonly string[]): void {
@@ -126,7 +136,13 @@ export function prepareDeliveryReductionProbe(
       }
       for (let si: number = 0; si < studies.length; ++si) {
         const study: IDeliveryReduction = studies[si]!;
-        measureDeliveryReduction(study, world, nodes[study.node]!.weights, witness, scratch);
+        measureDeliveryReduction(
+          study,
+          world,
+          nodes[study.node]!.weights,
+          witness,
+          scratch,
+        );
       }
     }
   };

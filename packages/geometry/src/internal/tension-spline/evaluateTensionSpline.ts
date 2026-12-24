@@ -1,4 +1,7 @@
-import { periodicWidth, positiveModulo } from "../scalar-arithmetic/scalarArithmetic";
+import {
+  periodicWidth,
+  positiveModulo,
+} from "../scalar-arithmetic/scalarArithmetic";
 import { locateSpan } from "../sorted-search/locateSpan";
 import { evaluateTensionSegment } from "./evaluateTensionSegment";
 

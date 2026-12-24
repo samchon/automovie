@@ -1,4 +1,7 @@
-import type { IAutoMovieModelBand, IAutoMovieModelConstraint } from "@automovie/interface";
+import type {
+  IAutoMovieModelBand,
+  IAutoMovieModelConstraint,
+} from "@automovie/interface";
 
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
 

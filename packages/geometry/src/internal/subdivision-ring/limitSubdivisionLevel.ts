@@ -1,7 +1,3 @@
-import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
-import { refineSubdivisionPoints } from "../subdivision-refinement/refineSubdivisionPoints";
-import { type SubdivisionRingEigenbasisReader } from "./SubdivisionRingEigenbasisReader";
-import { prepareSubdivisionRingEigenbasis } from "./prepareSubdivisionRingEigenbasis";
 import type {
   IAutoMovieLimitSubdivisionLevel,
   IAutoMovieSubdivisionLevel,
@@ -10,8 +6,11 @@ import type {
   IAutoMovieSubdivisionTopology,
 } from "@automovie/interface";
 
+import { decaySubdivisionSharpness } from "../subdivision-refinement/decaySubdivisionSharpness";
+import { refineSubdivisionPoints } from "../subdivision-refinement/refineSubdivisionPoints";
 import type { ILimitSubdivisionLevelLimit } from "./ILimitSubdivisionLevelLimit";
-
+import { type SubdivisionRingEigenbasisReader } from "./SubdivisionRingEigenbasisReader";
+import { prepareSubdivisionRingEigenbasis } from "./prepareSubdivisionRingEigenbasis";
 import { readSubdivisionRingLimit } from "./readSubdivisionRingLimit";
 import { stepSubdivisionRing } from "./stepSubdivisionRing";
 

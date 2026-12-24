@@ -17,9 +17,6 @@ import type { IStagedOutputs } from "./IStagedOutputs";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareStagedAngles } from "./prepareStagedAngles";
 
-/** Reads a number off the values of all coordinates and the angles of the joints that a shape follows. */
-type Read = (values: Float64Array, angles: readonly IAutoMovieResolvedJointAngles[]) => number;
-
 /**
  * Bind the channels of a rig and the shapes that follow its joints to the outputs
  * of a model, and return what writes one sample.
@@ -43,11 +40,15 @@ export function prepareStagedOutputs(
   joints: readonly IStagedJoint[],
   rests: Readonly<Record<string, IAutoMovieRestFrame | undefined>>,
 ): IStagedOutputs {
-  const channels: readonly (readonly [id: string, number: number])[] = rig.coordinates.flatMap(({ of, motion }, i) =>
-    motion === "channel" ? [[of, i] as const] : []);
+  const channels: readonly (readonly [id: string, number: number])[] = rig.coordinates.flatMap(
+    ({ of, motion }, i) => motion === "channel" ? [[of, i] as const] : [],
+  );
   const shown: Set<number> = new Set();
   /** Numbers of the channels that drive an output, by its name among the names of its owner. */
-  function driving(name: string, names: ReadonlySet<string>): readonly number[] {
+  function driving(
+    name: string,
+    names: ReadonlySet<string>,
+  ): readonly number[] {
     const numbers: readonly number[] = channels
       .filter(([id]): boolean => id === name || (!names.has(id) && id.toLowerCase() === name.toLowerCase()))
       .map(([, number]): number => number);
@@ -55,7 +56,10 @@ export function prepareStagedOutputs(
     return numbers;
   }
   function sum(numbers: readonly number[]): Read {
-    return (values): number => numbers.reduce((total, number): number => total + values[number]!, 0);
+    return (values): number => numbers.reduce(
+      (total, number): number => total + values[number]!,
+      0,
+    );
   }
 
   const turns: ((frames: Float64Array) => IAutoMovieResolvedJointAngles)[] = [];
@@ -64,14 +68,23 @@ export function prepareStagedOutputs(
   function placeOf(bone: string): number {
     const known: number | undefined = places.get(bone);
     if (known !== undefined) return known;
-    const joint: IStagedJoint | undefined = joints.find(({ id }): boolean => id === bone);
-    const turn: ReturnType<typeof prepareStagedAngles> = joint ? prepareStagedAngles(rig, joint, rests[bone]) : null;
+    const joint: IStagedJoint | undefined = joints.find(
+      ({ id }): boolean => id === bone,
+    );
+    const turn: ReturnType<typeof prepareStagedAngles> = joint
+      ? prepareStagedAngles(rig, joint, rests[bone])
+      : null;
     const place: number = turn ? turns.push(turn) - 1 : -1;
     places.set(bone, place);
     return place;
   }
-  function factor(declared: AutoMovieMorphTargetDriverFactor, names: ReadonlySet<string>): Read {
-    const curve: (value: number) => number = AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(declared.curve);
+  function factor(
+    declared: AutoMovieMorphTargetDriverFactor,
+    names: ReadonlySet<string>,
+  ): Read {
+    const curve: (value: number) => number = AutoMovieGeometrySceneGraphOperations.prepareEvaluateDrivenCurve(
+      declared.curve,
+    );
     if (declared.type === "expression") {
       const weight: Read = sum(driving(declared.target, names));
       return (values, angles): number => curve(weight(values, angles));
@@ -79,19 +92,26 @@ export function prepareStagedOutputs(
     const place: number = placeOf(declared.bone);
     const { axis } = declared;
     // A joint that does not turn about this axis reads 0, as the driver states.
-    return place === -1 ? (): number => curve(0) : (_, angles): number => curve(angles[place]![axis]);
+    return place === -1
+      ? (): number => curve(0)
+      : (_, angles): number => curve(angles[place]![axis]);
   }
 
   const outputs: { readonly read: Read; readonly write: (value: number) => void }[] = [];
   /** The targets that channels weigh, which a skin reads before it is solved. */
   const weighed: { readonly read: Read; readonly influences: number[]; readonly index: number }[] = [];
   object.traverse((node: THREE.Object3D): void => {
-    if (!isMesh(node) || !node.morphTargetDictionary || !node.morphTargetInfluences) return;
+    if (
+      !isMesh(node) || !node.morphTargetDictionary || !node.morphTargetInfluences
+    )
+      return;
     const { morphTargetDictionary: dictionary, morphTargetInfluences: influences } = node;
     const drivers: readonly Pick<IAutoMovieMeshMorphTarget, "name" | "driver">[] = morphTargetDriversOf(node) ?? [];
     const names: ReadonlySet<string> = new Set(Object.keys(dictionary));
     for (const [name, index] of Object.entries(dictionary)) {
-      const driver: IAutoMovieMeshMorphTarget["driver"] = drivers.find((item): boolean => item.name === name)?.driver;
+      const driver: IAutoMovieMeshMorphTarget["driver"] = drivers.find((
+        item,
+      ): boolean => item.name === name)?.driver;
       function write(value: number): void {
         influences[index] = value;
       }
@@ -99,7 +119,10 @@ export function prepareStagedOutputs(
         // The solver of a skin sets the targets that follow its joints itself.
         if ((node as IContactMesh)[CONTACT_BINDING] !== undefined) continue;
         const factors: readonly Read[] = driver.factors.map((one): Read => factor(one, names));
-        outputs.push({ write, read: (values, angles): number => factors.reduce((product, read): number => product * read(values, angles), 1) });
+        outputs.push({ write, read: (values, angles): number => factors.reduce((
+          product,
+          read,
+        ): number => product * read(values, angles), 1) });
         continue;
       }
       const numbers: readonly number[] = driving(name, names);
@@ -117,23 +140,40 @@ export function prepareStagedOutputs(
       if (!sink.names.has(id)) continue;
       shown.add(number);
     }
-    outputs.push({ write: (value): void => sink.setExpressionValue(id, value), read: (values): number => values[number]! });
+    outputs.push({
+      write: (value): void => sink.setExpressionValue(id, value),
+      read: (values): number => values[number]!,
+    });
   }
   return {
-    silent: channels.filter(([, number]): boolean => !shown.has(number)).map(([id]): string => id),
+    silent: channels.filter(([, number]): boolean => !shown.has(number)).map(
+      ([id]): string => id,
+    ),
     write: ({ frames, values }): void => {
-      const angles: readonly IAutoMovieResolvedJointAngles[] = turns.map((turn): IAutoMovieResolvedJointAngles => turn(frames));
+      const angles: readonly IAutoMovieResolvedJointAngles[] = turns.map(
+        (turn): IAutoMovieResolvedJointAngles => turn(frames),
+      );
       for (const { read, write } of outputs) write(read(values, angles));
     },
     during: (values, run): ReturnType<typeof run> => {
-      const drawn: readonly number[] = weighed.map(({ influences, index }): number => influences[index]!);
-      for (const { read, influences, index } of weighed) influences[index] = read(values, []);
+      const drawn: readonly number[] = weighed.map(
+        ({ influences, index }): number => influences[index]!,
+      );
+      for (const { read, influences, index } of weighed)
+        influences[index] = read(values, []);
       try {
         return run();
       } finally {
-        for (const [i, { influences, index }] of weighed.entries()) influences[index] = drawn[i]!;
+        for (const [i, { influences, index }] of weighed.entries())
+          influences[index] = drawn[i]!;
       }
     },
     channelsOf: driving,
   };
 }
+
+/** Reads a number off the values of all coordinates and the angles of the joints that a shape follows. */
+type Read = (
+  values: Float64Array,
+  angles: readonly IAutoMovieResolvedJointAngles[],
+) => number;

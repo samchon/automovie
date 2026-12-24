@@ -43,7 +43,9 @@ import { sdkWalk } from "./internal/sdkWalk";
 export function test_sdk_motion_compose(): void {
   const { moment, near, on, stood, UNSTATED } = sdkFrames;
   const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_motion_compose.ts", line: 43, column: 1,
+    file: "test_sdk_motion_compose.ts",
+    line: 43,
+    column: 1,
   };
   const within: number = AutoMovieGeometryFilmToleranceOperations.FILM_SITE;
   const beat: number = (2 * 60) / 90;
@@ -55,12 +57,28 @@ export function test_sdk_motion_compose(): void {
   const hangs = (side: AutoMovieHumanSide) => ({
     end: on("a", `${side}Palm`),
     target: stood(on("a", `${side}Palm`), moment("closes/end")),
-    arrives: 0.5, stance: UNSTATED,
+    arrives: 0.5,
+    stance: UNSTATED,
   });
-  const turnsHead = (id: string, from: IAutoMovieInstantReference, axis: string, degrees: readonly number[]): IAutoMovieStagingGroup => {
-    const [first, ...others] = [0, ...degrees, 0].map((value, index): AutoMovieMotionPosture.IPlay.IKey =>
+  const turnsHead = (
+    id: string,
+    from: IAutoMovieInstantReference,
+    axis: string,
+    degrees: readonly number[],
+  ): IAutoMovieStagingGroup => {
+    const [first, ...others] = [0, ...degrees, 0].map((
+      value,
+      index,
+    ): AutoMovieMotionPosture.IPlay.IKey =>
       ({ when: index === 0 ? 0 : 0.3, values: [{ of: "head", axis, value }] }));
-    return AutoMovieMotionPosture.play({ id, location, from, body: "b", pace: { type: "keyed" }, keys: [first!, ...others] });
+    return AutoMovieMotionPosture.play({
+      id,
+      location,
+      from,
+      body: "b",
+      pace: { type: "keyed" },
+      keys: [first!, ...others],
+    });
   };
 
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
@@ -112,9 +130,19 @@ export function test_sdk_motion_compose(): void {
         turnsHead("refuses", moment("offers/contact"), "twist", [15, -15]),
       ],
     });
-    const played: sdkPlay.IPlayed = sdkPlay("walk, touch, breath, score and a refused offer", compiler, staging);
-    const near6 = (left: string, right: string | number, message: string): void => {
-      const other: number = typeof right === "number" ? right : played.second(right);
+    const played: sdkPlay.IPlayed = sdkPlay(
+      "walk, touch, breath, score and a refused offer",
+      compiler,
+      staging,
+    );
+    const near6 = (
+      left: string,
+      right: string | number,
+      message: string,
+    ): void => {
+      const other: number = typeof right === "number"
+        ? right
+        : played.second(right);
       assert.ok(Math.abs(played.second(left) - other) <= 1e-6, message);
     };
     near6("closes/begin", 0.5, "The stand is cut after half a second");
@@ -122,21 +150,49 @@ export function test_sdk_motion_compose(): void {
     near6("palms/begin", "closes/end", "The gesture follows the walk");
     near6("raises/arrival", "palms/contact", "Both palms arrive together");
     near6("offers/begin", "palms/end", "The offer follows the gesture");
-    near6("refuses/begin", "offers/contact", "The answer comes with the offered hand");
-    const order: readonly number[] = ["begin", "contact", "leaves", "end"].map((name) => played.second(`offers/${name}`));
-    assert.deepEqual(order, [...order].sort((a, b) => a - b));
+    near6(
+      "refuses/begin",
+      "offers/contact",
+      "The answer comes with the offered hand",
+    );
+    const order: readonly number[] = ["begin", "contact", "leaves", "end"].map(
+      (name) => played.second(`offers/${name}`),
+    );
+    assert.deepEqual(
+      order,
+      [...order].sort((a, b) => a - b),
+    );
     assert.equal(new Set(order).size, order.length);
 
     // The palms are on each other, and later one of them is offered alone.
-    const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
-    const palm = (person: string, side: AutoMovieHumanSide, id: string): IAutoMovieVector3 =>
+    const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number => Math.hypot(
+      a.x - b.x,
+      a.y - b.y,
+      a.z - b.z,
+    );
+    const palm = (
+      person: string,
+      side: AutoMovieHumanSide,
+      id: string,
+    ): IAutoMovieVector3 =>
       played.place(person, `${side}Palm`, played.second(id)).position;
-    assert.ok(distance(palm("a", "left", "palms/contact"), palm("a", "right", "palms/contact")) <= within);
-    assert.ok(distance(palm("a", "right", "offers/contact"), offered.position) <= within);
-    assert.ok(distance(palm("b", "right", "offers/begin"), palm("b", "right", "offers/leaves")) <= 0.05, "The partner keeps the hand down");
-    const [one, other] = ["a", "b"].map((person) => played.motion.bodies.findIndex(({ id }) => id === person));
+    assert.ok(
+      distance(palm("a", "left", "palms/contact"), palm("a", "right", "palms/contact")) <= within,
+    );
+    assert.ok(
+      distance(palm("a", "right", "offers/contact"), offered.position) <= within,
+    );
+    assert.ok(
+      distance(palm("b", "right", "offers/begin"), palm("b", "right", "offers/leaves")) <= 0.05,
+      "The partner keeps the hand down",
+    );
+    const [one, other] = ["a", "b"].map((person) =>
+      played.motion.bodies.findIndex(({ id }) => id === person),
+    );
     assert.ok(!played.motion.relations.some(({ a, b }) =>
-      a.type === "fixed" && b.type === "fixed" && [[one, other], [other, one]].some(([left, right]) => a.body === left && b.body === right),
+      a.type === "fixed" && b.type === "fixed" && [[one, other], [other, one]].some((
+        [left, right],
+      ) => a.body === left && b.body === right),
     ), "Nothing joins both persons");
   } finally {
     compiler.close();

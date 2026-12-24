@@ -7,17 +7,17 @@ import {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { clone as clone64 } from "../engineCurveMath64/clone";
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import type { IBicubicAtlasVertex64Owner } from "./IBicubicAtlasVertex64Owner";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 import type {
   IAutoMovieBicubicAtlasRegistry64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
 import type {
   IAutoMovieBicubicAtlasVertex64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasVertex64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { clone as clone64 } from "../engineCurveMath64/clone";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import type { IBicubicAtlasVertex64Owner } from "./IBicubicAtlasVertex64Owner";
 
 /**
  * Create a patch vertex owner.

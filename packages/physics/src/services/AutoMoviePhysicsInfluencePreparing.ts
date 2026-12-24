@@ -242,7 +242,11 @@ export namespace AutoMoviePhysicsInfluencePreparing {
     }
 
     /** A fluid around bodies. */
-    export interface IFluid extends IBase, IOn, Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
+    export interface IFluid
+      extends
+        IBase,
+        IOn,
+        Pick<IAutoMovieStagingInfluenceFluid, "bounded" | "density" | "viscosity" | "flow" | "shear" | "gusts"> {
       /** The variant. */
       readonly type: "fluid";
 
@@ -287,7 +291,11 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    * A state is thirteen numbers of the root in the world: place, attitude, speed in
    * metres per second and turning speed in radians per second.
    */
-  export type Read = (second: number, state: Float64Array, out: Float64Array) => void;
+  export type Read = (
+    second: number,
+    state: Float64Array,
+    out: Float64Array,
+  ) => void;
 
   /** Tell how far a state is beyond a bound: newtons or metres above 0, and not above 0 before. */
   export type Over = (second: number, state: Float64Array) => number;
@@ -370,7 +378,9 @@ export namespace AutoMoviePhysicsInfluencePreparing {
    * The functions keep nothing between calls. Preparing costs a walk over the faces, a
    * reading costs one over the faces that are wetted.
    */
-  export function prepare(props: IProps): IAutoMovieStagingResult<IReader, IReader> {
+  export function prepare(
+    props: IProps,
+  ): IAutoMovieStagingResult<IReader, IReader> {
     return prepareInfluence(props);
   }
 }

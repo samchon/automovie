@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareBodyWave } from "./prepareBodyWave";
 import { transverseJointReach } from "./transverseJointReach";
@@ -13,10 +16,14 @@ export function prepareTransverse(
   if (!lengths.length || !(wavelength > 0 && Number.isFinite(wavelength)) ||
       !Number.isFinite(phase) || !Number.isFinite(frequency * 2 * Math.PI) ||
       !Number.isFinite(start) || !(end > start) || side.z !== 0 ||
-      !(Math.abs(Math.hypot(side.x, side.y) - 1) <= Number.EPSILON)) return null;
+      !(Math.abs(Math.hypot(side.x, side.y) - 1) <=
+        Number.EPSILON)) return null;
   const axis = { x: -side.y, y: side.x, z: 0 };
   const total = lengths.reduce((sum, length) => sum + length, 0);
-  if (typeof envelope === "number" ? !(envelope >= 0) : envelope.length !== lengths.length + 1) return null;
+  if (
+    typeof envelope === "number" ? !(envelope >= 0) : envelope.length !== lengths.length + 1
+  )
+    return null;
   const links: { length: number; fixed: number; cos: number; sin: number }[] = [];
   const turns: { fixed: number; cos: number; sin: number; swing: number }[] = [];
   const still = frequency === 0;
@@ -25,20 +32,30 @@ export function prepareTransverse(
   let leadSin = 0;
   let leadCos = 0;
   for (let i = 0; i <= lengths.length; ++i) {
-    const amplitude = typeof envelope === "number" ? envelope * distance * (distance / total) : envelope[i]!;
+    const amplitude = typeof envelope === "number"
+      ? envelope * distance * (distance / total)
+      : envelope[i]!;
     if (!(amplitude >= 0 && Number.isFinite(amplitude))) return null;
     const angle = 2 * Math.PI * ((distance % wavelength) / wavelength);
     const sin = amplitude * Math.sin(angle);
     const cos = amplitude * Math.cos(angle);
     if (i > 0) {
       const length = lengths[i - 1]!;
-      const chord = { length, fixed: 0, sin: (leadCos - cos) / length, cos: (sin - leadSin) / length };
-      if (!Number.isFinite(chord.sin) || !Number.isFinite(chord.cos)) return null;
+      const chord = {
+        length,
+        fixed: 0,
+        sin: (leadCos - cos) / length,
+        cos: (sin - leadSin) / length,
+      };
+      if (!Number.isFinite(chord.sin) || !Number.isFinite(chord.cos))
+        return null;
       const ahead = links.at(-1);
       if (ahead) {
         const fixed = still ? (Math.atan(chord.sin * Math.sin(offset) + chord.cos * Math.cos(offset)) -
           Math.atan(ahead.sin * Math.sin(offset) + ahead.cos * Math.cos(offset))) * Rotation.RAD2DEG : 0;
-        const swing = still ? 0 : transverseJointReach(chord, ahead) * Rotation.RAD2DEG;
+        const swing = still
+          ? 0
+          : transverseJointReach(chord, ahead) * Rotation.RAD2DEG;
         if (!(Math.abs(fixed) + swing < 180)) return null;
         turns.push({ fixed, swing, sin: 0, cos: 0 });
       }
@@ -52,5 +69,15 @@ export function prepareTransverse(
       distance = next;
     }
   }
-  return prepareBodyWave(links, turns, axis, placement, start, end, frequency, phase, true);
+  return prepareBodyWave(
+    links,
+    turns,
+    axis,
+    placement,
+    start,
+    end,
+    frequency,
+    phase,
+    true,
+  );
 }

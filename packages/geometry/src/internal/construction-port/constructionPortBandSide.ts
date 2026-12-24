@@ -1,12 +1,16 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { ConstructionPortBandV2 } from "./ConstructionPortBandV2";
 import type { IConstructionPortBandCurve2 } from "./IConstructionPortBandCurve2";
 import type { IConstructionPortBandJet2 } from "./IConstructionPortBandJet2";
 import { constructionPortBandAdd } from "./constructionPortBandAdd";
 import { constructionPortBandScale } from "./constructionPortBandScale";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Read a side `sum kappa F(x(c) + lambda t m(c))` with its `(t, c)` 2-jet.

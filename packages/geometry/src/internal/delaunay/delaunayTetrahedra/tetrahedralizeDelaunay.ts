@@ -576,8 +576,7 @@ export function tetrahedralizeDelaunay(
     const c1: number = cells[base + 1]!;
     const c2: number = cells[base + 2]!;
     const c3: number = cells[base + 3]!;
-    if (c0 < n && c1 < n && c2 < n && c3 < n)
-      tetrahedra.push([c0, c1, c2, c3]);
+    if (c0 < n && c1 < n && c2 < n && c3 < n) tetrahedra.push([c0, c1, c2, c3]);
   }
   return { tetrahedra, points: exact };
 }

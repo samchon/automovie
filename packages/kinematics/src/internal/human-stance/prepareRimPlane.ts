@@ -1,11 +1,11 @@
 import {
-  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
-  IAutoMoviePhysicalShape as Shape,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePhysicalShape as Shape,
 } from "@automovie/interface";
 
 // The wire depth saturates halfway through the slab. Find a separating
@@ -33,13 +33,15 @@ export function prepareRimPlane(
       return gap;
     const place = Rigid.preparePoint(relative(frame));
     let bottom = Infinity, near = Infinity, far = -Infinity;
-    const section = hull(points.points.map((point) => {
-      const { y, z } = place(point);
-      bottom = Math.min(bottom, y);
-      near = Math.min(near, z);
-      far = Math.max(far, z);
-      return { x: z, y: 0, z: y };
-    }));
+    const section = hull(
+      points.points.map((point) => {
+        const { y, z } = place(point);
+        bottom = Math.min(bottom, y);
+        near = Math.min(near, z);
+        far = Math.max(far, z);
+        return { x: z, y: 0, z: y };
+      }),
+    );
     let best = Math.max(bottom - max.y, near - max.z, -far - max.z);
     // The endpoints of each convex edge already minimize the inward
     // projection. No second scan of the hull is needed for that axis.
@@ -47,9 +49,11 @@ export function prepareRimPlane(
       const q = section[(i + 1) % section.length]!;
       const y = q.x - p.x, z = p.z - q.z;
       if (y <= 0) continue;
-      best = Math.max(best, (y * (p.z - max.y) + z * p.x - Math.abs(z) * max.z) / Math.hypot(y, z));
+      best =
+        Math.max(best, (y * (p.z - max.y) + z * p.x - Math.abs(z) * max.z) / Math.hypot(y, z));
     }
-    prior = { position: { ...frame.position }, rotation: { ...frame.rotation } };
+    prior =
+      { position: { ...frame.position }, rotation: { ...frame.rotation } };
     gap = Math.max(0, points.radius - best);
     return gap;
   };

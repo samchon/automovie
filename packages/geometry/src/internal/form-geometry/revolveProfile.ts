@@ -1,9 +1,9 @@
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
-  IAutoMovieVector2,
   IAutoMovieResult,
   IAutoMovieRevolveProfile,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
@@ -38,7 +38,8 @@ export function revolveProfile(
         path: `$input.profile[${i}]`, value: point,
       });
     vertices += point.x === 0 ? 1 : segments + 1;
-    if (previous) triangles += previous.x === 0 || point.x === 0 ? segments : 2 * segments;
+    if (previous)
+      triangles += previous.x === 0 || point.x === 0 ? segments : 2 * segments;
   }
   const failure: ReturnType<typeof formCapacityFailure> =
     formCapacityFailure(vertices, 3 * triangles, budget);
@@ -55,7 +56,8 @@ export function revolveProfile(
   for (const [i, point] of profile.entries()) {
     const previous: IAutoMovieVector2 | undefined = profile[i - 1];
     const base: number = positions.length / 3;
-    if (previous) length += Math.hypot(point.x - previous.x, point.y - previous.y);
+    if (previous)
+      length += Math.hypot(point.x - previous.x, point.y - previous.y);
     if (point.x === 0) {
       positions.push(0, point.y, 0);
       uvs.push(0, length);

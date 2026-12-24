@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypePullUpBar } from "../../models/gym/AutoMovieArchetypePullUpBar";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
@@ -8,14 +9,6 @@ import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { PULL_UP_BAR_BANDS } from "./PULL_UP_BAR_BANDS";
 import { PULL_UP_BAR_UNITS } from "./PULL_UP_BAR_UNITS";
 import { declarePullUpBar } from "./declarePullUpBar";
-
-type Dimension = AutoMovieArchetypePullUpBar.Dimension;
-
-/** Authored thickness of the floor plates whose author states none, metres. */
-const PLATE_THICKNESS: number = 0.01;
-
-/** Authored side of a floor plate whose author states none, in post radii. */
-const PLATE_RADII: number = 4;
 
 /** Declare a gym's pull-up bar or gymnastics' horizontal bar. */
 export function createPullUpBarArchetype(
@@ -30,12 +23,19 @@ export function createPullUpBarArchetype(
   const guyed = [guySpan ?? bands.guySpan, guyDepth ?? bands.guyDepth, guyDiameter ?? bands.guyDiameter]
     .some((one) => one !== undefined);
   // A norm measures the bar's upper edge. An author may state its axis instead.
-  const edged = top !== undefined || (height === undefined && bands.top !== undefined);
+  const edged = top !== undefined ||
+    (height === undefined &&
+    bands.top !== undefined);
   const published = statedOrPublished<Dimension>(
-    { ...bands, ...(edged ? {} : { top: undefined }) }, PULL_UP_BAR_UNITS, params,
+    { ...bands, ...(edged ? {} : { top: undefined }) },
+    PULL_UP_BAR_UNITS,
+    params,
   );
   /** Why the author states a size, or nothing where a norm gives it. */
-  const unlessNormed = (dimension: Dimension, reason: string): string | undefined =>
+  const unlessNormed = (
+    dimension: Dimension,
+    reason: string,
+  ): string | undefined =>
     bands[dimension] === undefined ? reason : undefined;
   return declarePullUpBar({
     family: "pullUpBar",
@@ -73,3 +73,11 @@ export function createPullUpBarArchetype(
     choices: { kind: { value: params.kind, options: { gym: {}, horizontalBar: {} } } },
   }, params, guyed);
 }
+
+type Dimension = AutoMovieArchetypePullUpBar.Dimension;
+
+/** Authored thickness of the floor plates whose author states none, metres. */
+const PLATE_THICKNESS: number = 0.01;
+
+/** Authored side of a floor plate whose author states none, in post radii. */
+const PLATE_RADII: number = 4;

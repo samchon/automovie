@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import type { IFittedGarmentLayer } from "./IFittedGarmentLayer";
 import { withoutValue } from "../query-answer/withoutValue";
+import type { IFittedGarmentLayer } from "./IFittedGarmentLayer";
 
 /** Resolve a layer of a dressing in the lexical scope of the prop that wears it. */
 export function readGarmentLayer(
@@ -20,7 +20,9 @@ export function readGarmentLayer(
 ): IAutoMovieResult<IFittedGarmentLayer, IAutoMovieCompilerFinding, null> {
   const { dressing } = fit;
   const selection: IAutoMovieCompilerSelection<"dressing"> = {
-    target: "dressing", id: dressing.id, scope: dressing.type === "reference" ? dressing.scope ?? scope : scope,
+    target: "dressing",
+    id: dressing.id,
+    scope: dressing.type === "reference" ? (dressing.scope ?? scope) : scope,
   };
   const layers = model.product(selection, { type: "layers" });
   if (!layers.success) return withoutValue(layers);
@@ -33,9 +35,18 @@ export function readGarmentLayer(
     "The selected layer lacks physical particles or their fabric law.", [...path, "layer"]);
   const wearer = model.product(selection, { type: "wearer" });
   if (!wearer.success) return withoutValue(wearer);
-  return { success: true, value: {
-    layer, topology, rest, joints: wearer.value.joints, frames: wearer.value.frames,
-    inner: layers.value.slice(0, layers.value.indexOf(layer)).map(({ id }) => id),
-    nearest: Math.min(...layers.value.map(({ support }) => support.clearance)),
-  } };
+  return {
+    success: true,
+    value: {
+      layer,
+      topology,
+      rest,
+      joints: wearer.value.joints,
+      frames: wearer.value.frames,
+      inner: layers.value.slice(0, layers.value.indexOf(layer)).map(
+        ({ id }) => id,
+      ),
+      nearest: Math.min(...layers.value.map(({ support }) => support.clearance)),
+    },
+  };
 }

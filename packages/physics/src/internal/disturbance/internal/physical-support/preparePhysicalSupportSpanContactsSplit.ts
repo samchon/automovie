@@ -104,12 +104,10 @@ export function preparePhysicalSupportSpanContactsSplit(
   }
 
   if (det > 1e-12 * trace * trace) {
-    const locals: PhysicalPlanarPolygon.IPoint[] = points.map(
-      (p) => toPhysicalSupportSpanContactsLocal(p),
+    const locals: PhysicalPlanarPolygon.IPoint[] = points.map((p) =>
+      toPhysicalSupportSpanContactsLocal(p),
     );
-    const polygon: PhysicalPlanarPolygon.IPoint[] = planarPolygonHull(
-      locals,
-    );
+    const polygon: PhysicalPlanarPolygon.IPoint[] = planarPolygonHull(locals);
     const within: (
       p: PhysicalPlanarPolygon.IPoint,
     ) => boolean = preparePlanarPolygonInside(polygon);

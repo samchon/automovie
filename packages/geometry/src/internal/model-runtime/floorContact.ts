@@ -1,4 +1,7 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { acosBinary64 } from "../binary64/binary64Operations/acosBinary64";
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
@@ -25,20 +28,28 @@ import { modelSolidCore } from "./modelSolidCore";
  */
 export function floorContact(
   frame: IAutoMovieTransform, forms: readonly IModelForm[], about: IAutoMovieTransform, most: number = 360,
-  tell: (reason: string) => void = (reason) => { throw new RangeError(reason); },
+  tell: (reason: string) => void = (reason) => {
+  throw new RangeError(reason);
+},
 ): IAutoMovieTransform {
   if (most <= 0 || most > 360) throw new RangeError("Invalid floor turn");
   const direction: IAutoMovieVector3 = axis(about, "x");
-  const solids = forms.flatMap(({ solid, frame: own }) => solid ? [{ solid, own }] : []);
+  const solids = forms.flatMap(({ solid, frame: own }) =>
+    solid ? [{ solid, own }] : [],
+  );
   if (!solids.length) throw new RangeError("A floor contact needs a solid");
-  if (solids.length < forms.length) tell("A shape without a solid cannot touch the floor, so the others do");
+  if (solids.length < forms.length)
+    tell("A shape without a solid cannot touch the floor, so the others do");
   let first: number = Infinity;
   let deepest: number = Infinity;
   let touching: { point: IAutoMovieVector3; radius: number } | undefined;
   const period: number = Math.PI * 2;
   for (const { solid, own } of solids) {
     const placed: IAutoMovieTransform = compose(frame, own);
-    const point = preparePoint({ position: placed.translation, rotation: placed.rotation });
+    const point = preparePoint({
+      position: placed.translation,
+      rotation: placed.rotation,
+    });
     const { points, radius } = modelSolidCore(solid);
     for (const local of points) {
       const p: IAutoMovieVector3 = point(local);
@@ -59,7 +70,9 @@ export function floorContact(
       const phase: number = atan2Binary64(b, a);
       const offset: number = acosBinary64(c / reach);
       for (const root of [phase - offset, phase + offset]) {
-        const angle: number = (root < 0 ? root + period : root) * (180 / Math.PI);
+        const angle: number = (root < 0 ? root + period : root) *
+          (180 /
+          Math.PI);
         if (angle <= most && angle < first) {
           touching = { point: p, radius };
           first = angle;
@@ -67,10 +80,18 @@ export function floorContact(
       }
     }
   }
-  if (!touching) throw new NoFloorContact("Nothing reaches the floor in the declared turn");
+  if (!touching)
+    throw new NoFloorContact("Nothing reaches the floor in the declared turn");
   // Placing a part on the floor may round it as far under as a mesh welds.
   if (deepest < -placeWeldDistance([touching.point]))
     tell(`The part lies ${-deepest} m under the floor before it turns, so its lowest point answers`);
-  const out: IAutoMovieVector3 = rotateVector(prepareAxisAngle(direction)(-first), { x: 0, y: -1, z: 0 });
-  return facing(addScaled(touching.point, out, touching.radius), out, direction);
+  const out: IAutoMovieVector3 = rotateVector(
+    prepareAxisAngle(direction)(-first),
+    { x: 0, y: -1, z: 0 },
+  );
+  return facing(
+    addScaled(touching.point, out, touching.radius),
+    out,
+    direction,
+  );
 }

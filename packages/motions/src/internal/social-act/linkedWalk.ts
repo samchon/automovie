@@ -15,17 +15,40 @@ export function linkedWalk(
   const participants = [lead, follow];
   const window = { start: "walk", end: "release" };
   return [
-    contactPlay(name, props, [
-      AutoMovieMotionHumanBase.travel({ ...props.route, ...window }),
-      Meeting.link({ role: "lead", partner: follow.performer, ...window, holds: held }),
-      ...(leading ?? []),
-    ], "walk", "release", { role: lead.role, participants }),
-    contactPlay(name, props, [
-      Meeting.link({
-        role: "follow", partner: lead.performer, anchor: lead.action, ...window, holds,
-      }),
-      ...(following ?? []),
-    ], "walk", "release", { role: follow.role, participants }),
+    contactPlay(
+      name,
+      props,
+      [
+        AutoMovieMotionHumanBase.travel({ ...props.route, ...window }),
+        Meeting.link({
+          role: "lead",
+          partner: follow.performer,
+          ...window,
+          holds: held,
+        }),
+        ...(leading ?? []),
+      ],
+      "walk",
+      "release",
+      { role: lead.role, participants },
+    ),
+    contactPlay(
+      name,
+      props,
+      [
+        Meeting.link({
+          role: "follow",
+          partner: lead.performer,
+          anchor: lead.action,
+          ...window,
+          holds,
+        }),
+        ...(following ?? []),
+      ],
+      "walk",
+      "release",
+      { role: follow.role, participants },
+    ),
   ];
 }
 

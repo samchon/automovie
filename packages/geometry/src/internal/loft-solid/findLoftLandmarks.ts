@@ -14,24 +14,42 @@ export function findLoftLandmarks(
   { rows, start, end }: ILoftSolidSketch, prominence: number,
 ): { rows: number[]; points: number[] } {
   const radii: number[][] = rows.map((row) => {
-    const middle: AutoMovieVector3Tuple = V.combine(row.map((point) => [1 / row.length, point] as const));
+    const middle: AutoMovieVector3Tuple = V.combine(
+      row.map((point) => [1 / row.length, point] as const),
+    );
     return row.map((point) => V.distance(point, middle));
   });
-  const mean = (values: readonly number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const mean = (values: readonly number[]): number => values.reduce((
+    sum,
+    value,
+  ) => sum + value, 0) /
+    values.length;
   const girths: number[] = rows.map((row) =>
     mean(row.map((point, j) => V.distance(point, row[(j + 1) % row.length]!))) * row.length / (2 * Math.PI));
   const wide: number[] = radii.map((row) => Math.max(...row));
   const narrow: number[] = radii.map((row) => Math.min(...row));
   const closed: boolean = !(start && end);
-  const stations: Set<number> = new Set([girths, wide, narrow].flatMap((line) => findTurns(line, prominence, closed)));
+  const stations: Set<number> = new Set(
+    [girths, wide, narrow].flatMap((line) =>
+      findTurns(line, prominence, closed),
+    ),
+  );
   return {
     rows: [...stations].sort((a, b) => a - b),
-    points: findTurns(rows[0]!.map((_, j) => mean(radii.map((row) => row[j]!))), prominence, true),
+    points: findTurns(
+      rows[0]!.map((_, j) => mean(radii.map((row) => row[j]!))),
+      prominence,
+      true,
+    ),
   };
 }
 
 /** Indices of the maxima and minima that stand out on both sides. */
-function findTurns(line: readonly number[], prominence: number, closed: boolean): number[] {
+function findTurns(
+  line: readonly number[],
+  prominence: number,
+  closed: boolean,
+): number[] {
   const n: number = line.length;
   // A closed line is read from its highest place, once round.
   const origin: number = closed ? line.indexOf(Math.max(...line)) : 0;

@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { ISettledSweepVolume } from "./ISettledSweepVolume";
 import { missSweepVolume } from "./missSweepVolume";
@@ -9,8 +12,16 @@ export function settleSweepVolume(
   target: number,
   volume: (factor: number) => number,
 ): IAutoMovieResult<number, IAutoMovieGeometryError> {
-  const found: ISettledSweepVolume = settleVolumeFromUnitTrial(target, volume(1), volume);
+  const found: ISettledSweepVolume = settleVolumeFromUnitTrial(
+    target,
+    volume(1),
+    volume,
+  );
   return found.kept
     ? { success: true, value: found.factor }
-    : { success: false, value: found.factor, errors: [missSweepVolume("target", found.volume / target)] };
+    : {
+        success: false,
+        value: found.factor,
+        errors: [missSweepVolume("target", found.volume / target)],
+      };
 }

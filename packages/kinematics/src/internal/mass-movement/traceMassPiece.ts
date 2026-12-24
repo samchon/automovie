@@ -24,18 +24,31 @@ export function traceMassPiece(
   const rates = [carry, press, arm, height].map(derivePolynomial);
   return (at) => {
     const { place, speed, placed, sped }: IMassStep = steps[index]!(at);
-    const [ratio, over]: readonly [number, number] = [at / length, mass / read(arm, at)];
+    const [ratio, over]: readonly [number, number] = [
+      at / length,
+      mass / read(arm, at),
+    ];
     const [grown, loaded, longer, risen] = rates.map((rate) => read(rate, at));
     const level = (["x", "z"] as const).map((axis, number) => {
-      const [x, v]: readonly [number, number] = [begin[2 * number]!, begin[2 * number + 1]!];
-      const [from, to]: readonly [number, number] = own ? [own[0][number]!, own[1][number]!] : [0, 0];
+      const [x, v]: readonly [number, number] = [
+        begin[2 * number]!,
+        begin[2 * number + 1]!,
+      ];
+      const [from, to]: readonly [number, number] = own
+        ? [own[0][number]!, own[1][number]!]
+        : [0, 0];
       const e: number = from + (to - from) * ratio;
       const sum = (factors: readonly number[]): number => factors[0]! * x + factors[1]! * v + factors[2]! * from + factors[3]! * to;
-      const [own0, own1]: readonly [number, number] = [sum(place) + placed[number], sum(speed) + sped[number]];
+      const [own0, own1]: readonly [number, number] = [
+        sum(place) + placed[number],
+        sum(speed) + sped[number],
+      ];
       const drive: number = read(carry, at) * own0 - read(press, at) * e + read(aside[axis], at);
       const change: number = grown! * own0 + read(carry, at) * own1 - loaded! * e - (read(press, at) * (to - from)) / length + read(derivePolynomial(aside[axis]), at);
       return {
-        place: own0, speed: own1, point: own ? e + read(drift[axis], at) : own0,
+        place: own0,
+        speed: own1,
+        point: own ? e + read(drift[axis], at) : own0,
         force: drive * over - read(outer[axis], at),
         rate: (change - (drive * longer! * over) / mass) * over - read(derivePolynomial(outer[axis]), at),
       };
@@ -46,7 +59,11 @@ export function traceMassPiece(
       speed: { x: x.speed, y: risen!, z: z.speed },
       force: { x: x.force, y: own ? read(press, at) : 0, z: z.force },
       rate: { x: x.rate, y: own ? loaded! : 0, z: z.rate },
-      point: { x: x.point, y: own ? read(plane, at) : read(height, at), z: z.point },
+      point: {
+        x: x.point,
+        y: own ? read(plane, at) : read(height, at),
+        z: z.point,
+      },
     };
   };
 }

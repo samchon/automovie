@@ -1,12 +1,12 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
-import { AutoMovieGeometrySwivelJointReadings } from "../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySwivelJointReadings } from "../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import type { IImmobileAxisSwivelsProps } from "./IImmobileAxisSwivelsProps";
 
 type ISwivelJointRead = AutoMovieGeometryKinematicsOperations.ISwivelJointRead;

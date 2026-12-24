@@ -1,7 +1,7 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
 import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { measureTuplePlanarArea } from "../planar-area/measureTuplePlanarArea";
 import type { IRadialIntegral } from "./IRadialIntegral";
 import type { Point } from "./Point";
 import { clip } from "./clip";

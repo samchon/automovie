@@ -14,6 +14,7 @@ export function findPoseHolder(
 ): IPoseHolder | null | undefined {
   if (relation === -1) return null;
   for (const frame of staging.statements[relation]?.frames.slice(0, 2) ?? [])
-    if (frame.type === "fixed" && frame.body !== body) return frame.body === -1 ? null : { body: frame.body, link: frame.link };
+    if (frame.type === "fixed" && frame.body !== body)
+      return frame.body === -1 ? null : { body: frame.body, link: frame.link };
   return undefined;
 }

@@ -1,10 +1,9 @@
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalProfile,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
-
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "@automovie/geometry";
 const prepareResolvePose = SharedKinematics.prepareResolvePose;
 import { massModelFromRest } from "./massModelFromRest";
 

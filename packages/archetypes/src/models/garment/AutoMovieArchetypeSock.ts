@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import { declareSock } from "../../internal/garment-sock/declareSock";
 

@@ -28,25 +28,34 @@ export function measureValue(store: IStore, value: unknown): {
     if (typeof item === "function" || typeof item === "symbol")
       throw new TypeError("A compiler value cannot retain a function or symbol");
     if (item === null || typeof item !== "object") return item;
-    if (store.handles.has(item)) throw new Error("A query handle escaped its request");
+    if (store.handles.has(item))
+      throw new Error("A query handle escaped its request");
     const kept: IKept | undefined = store.kept.get(item);
     if (kept) {
       for (const [owner, size] of kept.owners) owners.set(owner, size);
       return item;
     }
-    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer) return visitBinary(item);
+    if (ArrayBuffer.isView(item) || item instanceof ArrayBuffer)
+      return visitBinary(item);
     if (active.has(item)) throw new TypeError("Recursive compiler data");
     active.add(item);
-    const own: unknown = Array.isArray(item) ? visitList(item) : item instanceof Map ? visitMap(item) : visitRecord(item);
+    const own: unknown = Array.isArray(item)
+      ? visitList(item)
+      : item instanceof Map
+        ? visitMap(item)
+        : visitRecord(item);
     active.delete(item);
     return own;
   }
 
   function visitBinary(item: ArrayBuffer | ArrayBufferView): unknown {
     const whole: boolean = !ArrayBuffer.isView(item)
-      || (item.buffer instanceof ArrayBuffer && item.byteLength === item.buffer.byteLength);
+      || (item.buffer instanceof ArrayBuffer &&
+        item.byteLength === item.buffer.byteLength);
     const own: unknown = whole ? item : ownBinary(item);
-    const buffer: ArrayBufferLike = ArrayBuffer.isView(own) ? own.buffer : own as ArrayBuffer;
+    const buffer: ArrayBufferLike = ArrayBuffer.isView(own)
+      ? own.buffer
+      : own as ArrayBuffer;
     owners.set(buffer, buffer.byteLength);
     return own;
   }
@@ -64,7 +73,9 @@ export function measureValue(store: IStore, value: unknown): {
     return own ?? item;
   }
 
-  function visitMap(item: ReadonlyMap<unknown, unknown>): ReadonlyMap<unknown, unknown> {
+  function visitMap(
+    item: ReadonlyMap<unknown, unknown>,
+  ): ReadonlyMap<unknown, unknown> {
     const keys: unknown[] = [...item.keys()];
     const own: Map<unknown, unknown> = new Map();
     let same: boolean = true;
@@ -80,7 +91,8 @@ export function measureValue(store: IStore, value: unknown): {
 
   function visitRecord(item: object): object {
     const prototype: unknown = Object.getPrototypeOf(item);
-    if (prototype !== null && prototype !== Object.prototype) throw new TypeError("Expected plain compiler data");
+    if (prototype !== null && prototype !== Object.prototype)
+      throw new TypeError("Expected plain compiler data");
     let own: Record<string, unknown> | undefined;
     for (const [name, part] of Object.entries(item)) {
       const next: unknown = visit(part);

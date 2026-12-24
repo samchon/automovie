@@ -7,6 +7,16 @@ import { looseLinks } from "./looseLinks";
  *
  * @param part Number of one loose part, or `null` for all of the rig.
  */
-export function linksBehind(rig: IAutoMovieResolvedRig, part: number | null = null): ReadonlySet<number> {
-  return new Set(looseLinks(rig, part).flatMap((link) => Array.from({ length: rig.links[link]!.last - link + 1 }, (_, index) => link + index)));
+export function linksBehind(
+  rig: IAutoMovieResolvedRig,
+  part: number | null = null,
+): ReadonlySet<number> {
+  return new Set(
+    looseLinks(rig, part).flatMap((link) =>
+      Array.from(
+        { length: rig.links[link]!.last - link + 1 },
+        (_, index) => link + index,
+      ),
+    ),
+  );
 }

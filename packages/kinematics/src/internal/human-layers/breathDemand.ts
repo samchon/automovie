@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanBreath as Breath,
+  IAutoMovieCompilerQueryContext as Context,
 } from "@automovie/interface";
 
 /** Seconds of the rise, and of a recovery that states none: Whipp and Ward 1990, Med. Sci. Sports Exerc. 22:62. */
@@ -11,7 +11,10 @@ export function breathDemand(
   exertion: readonly Context.IData<Breath.IExertion>[],
   second: number,
 ): breathDemand.IOutput {
-  const drive: number = Math.max(0, ...exertion.map((bout) => readDrive(bout, second)));
+  const drive: number = Math.max(
+    0,
+    ...exertion.map((bout) => readDrive(bout, second)),
+  );
   return { drive, depth: 1 + (breathDemand.DEEPEST - 1) * drive };
 }
 
@@ -37,7 +40,9 @@ function readDrive(
   second: number,
 ): number {
   if (start !== undefined && second <= start) return 0;
-  const missing: number = start === undefined ? 0 : Math.max(0, 1 - (Math.min(second, end) - start) / ONSET_SECONDS);
+  const missing: number = start === undefined
+    ? 0
+    : Math.max(0, 1 - (Math.min(second, end) - start) / ONSET_SECONDS);
   const left: number = Math.max(0, 1 - Math.max(0, second - end) / recovery);
   return level * (1 - missing * missing * missing) * left * left * left;
 }

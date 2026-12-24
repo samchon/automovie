@@ -1,4 +1,3 @@
-import { AutoMovieGeometryBoneIndex } from "../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
@@ -8,8 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryBoneIndex } from "../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
 import { AutoMovieGeometryKinematicsChains } from "../../motion/chain/AutoMovieGeometryKinematicsChains";
-
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { lastChainJoints } from "./lastChainJoints";
 import type { IArticulation } from "./prepare-chain-fit/IArticulation";

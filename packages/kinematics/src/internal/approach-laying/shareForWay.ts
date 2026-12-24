@@ -7,7 +7,11 @@ import { shareForRate } from "./shareForRate";
  *
  * @param rate Wanted rates times the seconds of the movement.
  */
-export function shareForWay(step: IUnitStep, way: Float64Array, rate: Float64Array): number {
+export function shareForWay(
+  step: IUnitStep,
+  way: Float64Array,
+  rate: Float64Array,
+): number {
   let along: number = 0;
   let length: number = 0;
   for (let c: number = 0; c < way.length; ++c) {

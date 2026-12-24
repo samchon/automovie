@@ -42,7 +42,8 @@ export function stillSpans(
       return most <= limit || Math.max(speed(start), speed(middle), speed(end)) + most - bound(middle, middle) <= limit;
     });
     if (still) open = open ? { start: open.start, end } : { start, end };
-    else if (end - start > shortest / 8 && middle > start && middle < end) stack.push({ start: middle, end }, { start, end: middle });
+    else if (end - start > shortest / 8 && middle > start && middle < end)
+      stack.push({ start: middle, end }, { start, end: middle });
     else close();
   }
   close();

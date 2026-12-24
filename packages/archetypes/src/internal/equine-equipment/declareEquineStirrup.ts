@@ -58,7 +58,11 @@ export function declareEquineStirrup({
     });
   /** The middle of the tread's top, clear of the barrel. */
   const tread = (z: number): IAutoMovieModelAnchor =>
-    placeEquineBeside(placeEquineBack(saddleBehind, { y: treadHeight, z }), sign, clear);
+    placeEquineBeside(
+      placeEquineBack(saddleBehind, { y: treadHeight, z }),
+      sign,
+      clear,
+    );
   const metal = { color: EQUINE_TACK_METAL, share: 0 } as const;
   const leather = { color, share: 0 } as const;
   const last: number = segments - 1;

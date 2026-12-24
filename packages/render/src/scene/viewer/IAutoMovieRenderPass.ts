@@ -32,8 +32,10 @@ import type { IAutoMovieRenderModeHandle } from "./IAutoMovieRenderModeHandle";
  * };
  * ```
  */
-export interface IAutoMovieRenderPass
-  extends Omit<IAutoMovieInspectionPass, "colors" | "binds"> {
+export interface IAutoMovieRenderPass extends Omit<
+  IAutoMovieInspectionPass,
+  "colors" | "binds"
+> {
   /**
    * Whether a subject's pass takes the place of the built-in one of its id,
    * whose every setting and value it keeps, as `AutoMovieRenderPass.pose` does.

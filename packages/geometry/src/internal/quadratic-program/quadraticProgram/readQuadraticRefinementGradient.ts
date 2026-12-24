@@ -1,4 +1,5 @@
 import type { IAutoMovieQuadraticRow } from "@automovie/interface";
+
 import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
 /**

@@ -14,7 +14,10 @@ import { declareBriefs } from "./declareBriefs";
 const GARMENTS: Readonly<
   Record<
     "bra" | "briefs" | "boxerBriefs",
-    (location: IAutoMovieCompilerLocation, params: Underwear.IParams) => IAutoMovieGarmentDeclaration
+    (
+      location: IAutoMovieCompilerLocation,
+      params: Underwear.IParams,
+    ) => IAutoMovieGarmentDeclaration
   >
 > = {
   bra: declareBra,

@@ -1,10 +1,10 @@
 export { axis } from "./engineLoftChain/axis";
 export { center } from "./engineLoftChain/center";
+export { closed } from "./engineLoftChain/closed";
 export { local } from "./engineLoftChain/local";
 export { placement } from "./engineLoftChain/placement";
 export { ring } from "./engineLoftChain/ring";
 export { station } from "./engineLoftChain/station";
-export { closed } from "./engineLoftChain/closed";
 export { readLoftChainCoefficients as coefficients } from "./loftChainSampling/readLoftChainCoefficients";
 export { readLoftChainDerivative as derivative } from "./loftChainSampling/readLoftChainDerivative";
 export { readLoftChainFrame as frame } from "./loftChainSampling/readLoftChainFrame";

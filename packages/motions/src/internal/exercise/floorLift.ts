@@ -9,12 +9,12 @@ import type {
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { sided } from "../social-act/sided";
-import { exerciseLoad } from "./exerciseLoad";
-import type { IFloorLift } from "./IFloorLift";
 import type { IExerciseMove } from "./IExerciseMove";
-import type { repeatedExercise } from "./repeatedExercise";
-import { barOnFloor } from "./places/barOnFloor";
+import type { IFloorLift } from "./IFloorLift";
+import { exerciseLoad } from "./exerciseLoad";
 import { BETWEEN_SHOULDERS } from "./places/BETWEEN_SHOULDERS";
+import { barOnFloor } from "./places/barOnFloor";
+import type { repeatedExercise } from "./repeatedExercise";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
@@ -22,7 +22,14 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * The shares of the way up and of the way down that each phase takes. They are authored;
  * the pull quickens, the catch is brief and the recovery is slow.
  */
-const UP = { firstPull: 0.3, transition: 0.11, secondPull: 0.11, flight: 0.06, catch: 0.12, recovery: 0.3 } as const;
+const UP = {
+  firstPull: 0.3,
+  transition: 0.11,
+  secondPull: 0.11,
+  flight: 0.06,
+  catch: 0.12,
+  recovery: 0.3,
+} as const;
 const DOWN = { toThighs: 0.45, toFloor: 0.55 } as const;
 
 /**
@@ -46,7 +53,9 @@ export function floorLift(props: floorLift.IProps): IAutoMovieMotionHumanPlay {
   const { pulled, power, caught } = lift.weight;
   /** The start position is taken here for the first time. */
   const opens: string = enter === undefined ? "start" : "concentricStart1";
-  const grounded: string = tempo.bottomPauseDuration === 0 ? opens : "concentricStart";
+  const grounded: string = tempo.bottomPauseDuration === 0
+    ? opens
+    : "concentricStart";
   const held = exerciseLoad(load, inBoth === undefined ? undefined : {
     frame: BETWEEN_SHOULDERS,
     keys: [
@@ -61,13 +70,23 @@ export function floorLift(props: floorLift.IProps): IAutoMovieMotionHumanPlay {
       ...(release === undefined ? [] : [{ time: "end", at: "entered" as const }]),
     ],
   });
-  const part = (of: number, share: number): IAutoMovieMotionHumanPhases.Length => ({ type: "part", of, share });
+  const part = (
+    of: number,
+    share: number,
+  ): IAutoMovieMotionHumanPhases.Length => ({
+    type: "part",
+    of,
+    share,
+  });
   const up = (share: number) => part(tempo.concentricDuration, share);
   const down = (share: number) => part(tempo.eccentricDuration, share);
   const feet = (
     point: "sole" | "ball", more: (side: AutoMovieHumanSide) => object = () => ({}),
   ): IAutoMovieMotionHumanPartSupport.IStance<string>["contacts"] =>
-    SIDES.map((side) => ({ effector: { type: "foot" as const, side, point }, ...more(side) }));
+    SIDES.map((side) => ({
+      effector: { type: "foot" as const, side, point },
+      ...more(side),
+    }));
   const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [
     ...(enter === undefined ? [] : [{ time: "start", posture: "entered" as const, stop: true }]),
     { time: grounded, posture: lift.start, stop: true },
@@ -85,19 +104,33 @@ export function floorLift(props: floorLift.IProps): IAutoMovieMotionHumanPlay {
       { time: "end", posture: "entered" as const, stop: true },
     ]),
   ];
-  const cut = [{
-    window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
-  }] as const;
+  const cut = [
+    {
+      window: { start: "relax", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      keep: ["stanceFoot"],
+    },
+  ] as const;
   return {
     name,
     law: {
-      type: "human", timing: { type: "input" },
+      type: "human",
+      timing: { type: "input" },
       base: { type: "input", name: "stance", operation: "support" },
       parts: held.parts,
-      policy: { decisive: `top${count}`, interrupts: { stand: cut, walk: cut, workout: cut, exercise: cut } },
+      policy: {
+        decisive: `top${count}`,
+        interrupts: { stand: cut, walk: cut, workout: cut, exercise: cut },
+      },
     },
     binding: {
-      cycle: { count, first: "concentricStart", last: "bottom", boundary: "next" },
+      cycle: {
+        count,
+        first: "concentricStart",
+        last: "bottom",
+        boundary: "next",
+      },
       timing: {
         phases: [
           ...(enter === undefined ? [] : [{ name: "prepare", length: enter }]),
@@ -113,7 +146,12 @@ export function floorLift(props: floorLift.IProps): IAutoMovieMotionHumanPlay {
           { name: "bottom", length: tempo.bottomPauseDuration, still: true },
           ...(release === undefined ? [] : [{ name: "release", length: release }]),
         ],
-        names: { start: "enter", eccentricStart: "lower", concentricStart: "rise", end: "relax" },
+        names: {
+          start: "enter",
+          eccentricStart: "lower",
+          concentricStart: "rise",
+          end: "relax",
+        },
         ...(manner === undefined ? {} : { manner }),
       },
       operands: {
@@ -122,7 +160,10 @@ export function floorLift(props: floorLift.IProps): IAutoMovieMotionHumanPlay {
             { time: "start", contacts: feet("sole") },
             { time: "power", contacts: feet("ball", () => ({ kind: "pivot" })) },
             { time: "extended", contacts: [] },
-            { time: "received", contacts: feet("sole", (side) => ({ target: wider(side) })) },
+            {
+              time: "received",
+              contacts: feet("sole", (side) => ({ target: wider(side) })),
+            },
           ],
           keys,
           flights: [{ start: "extended", end: "received" }],
@@ -137,7 +178,10 @@ export function floorLift(props: floorLift.IProps): IAutoMovieMotionHumanPlay {
 
 /** Companion types of {@link floorLift}. */
 export namespace floorLift {
-  export interface IProps extends Omit<repeatedExercise.IProps, "move" | "side"> {
+  export interface IProps extends Omit<
+    repeatedExercise.IProps,
+    "move" | "side"
+  > {
     /** The positions of the lift. */
     lift: IFloorLift;
   }
@@ -145,10 +189,16 @@ export namespace floorLift {
 
 /** A sole a little wider than the shoulder, as far ahead as it stands. */
 function wider(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
-  const from: IAutoMovieMotionFrameTarget = { type: "site", site: sided("sole", side) };
+  const from: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    site: sided("sole", side),
+  };
   return {
-    type: "proportional", of: { type: "root" }, axes: "heading",
+    type: "proportional",
+    of: { type: "root" },
+    axes: "heading",
     x: { shares: { shoulderHalfWidth: side === "left" ? 1.1 : -1.1 } },
-    y: { from }, z: { from },
+    y: { from },
+    z: { from },
   };
 }

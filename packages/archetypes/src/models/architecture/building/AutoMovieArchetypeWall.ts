@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WALL_MASONRY_MODULE } from "../../../internal/mounted-fixtures/WALL_MASONRY_MODULE";
 import { WALL_UNITS } from "../../../internal/mounted-fixtures/WALL_UNITS";
 import { createWallArchetype } from "../../../internal/mounted-fixtures/createWallArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the wall archetype from its recipe. */
 export namespace AutoMovieArchetypeWall {
@@ -47,7 +47,10 @@ export namespace AutoMovieArchetypeWall {
   export type Kind = "full" | "low";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ full: true, low: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    full: true,
+    low: true,
+  });
 
   /**
    * The affordance ids:
@@ -74,7 +77,10 @@ export namespace AutoMovieArchetypeWall {
   > = WALL_UNITS;
 
   /** Measured span, height, depth and complete mass, before any impact. */
-  export interface IParams extends Record<Exclude<Dimension, "fractureEnergy">, number> {
+  export interface IParams extends Record<
+    Exclude<Dimension, "fractureEnergy">,
+    number
+  > {
     location: IAutoMovieCompilerLocation;
     /** Which wall. */
     kind: Kind;

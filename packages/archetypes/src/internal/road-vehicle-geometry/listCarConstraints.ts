@@ -10,7 +10,11 @@ type Row = IAutoMovieModelConstraint<CarDimension>;
 const ARCH = { wheelDiameter: -0.5, wheelClearance: -1 } as const;
 
 /** The top of an arch above the ground, over a wheel at full bump. */
-const CROWN = { wheelDiameter: -1, bumpTravel: -1, wheelClearance: -1 } as const;
+const CROWN = {
+  wheelDiameter: -1,
+  bumpTravel: -1,
+  wheelClearance: -1,
+} as const;
 
 /**
  * The rows that keep each wheel arch between the parts beside it. A front wheel
@@ -22,7 +26,10 @@ export function listCarConstraints(
   build: ICarBuild,
   engine: boolean,
 ): readonly Row[] {
-  const wheelhouse = (id: "frontWheelhouse" | "rearWheelhouse", end: string): Row => ({
+  const wheelhouse = (
+    id: "frontWheelhouse" | "rearWheelhouse",
+    end: string,
+  ): Row => ({
     terms: { [id]: 1, wheelInset: -1, tyreWidth: -1 },
     minimum: build.hub.cap + build.sheet.liner,
     reason: `The ${end} wheelhouse is deeper than its tyre is wide.`,

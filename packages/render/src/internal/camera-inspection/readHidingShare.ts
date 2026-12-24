@@ -13,6 +13,8 @@ export function readHidingShare(material: THREE.Material): number {
     material.blending === THREE.SubtractiveBlending
   )
     return 0;
-  const through: number = isMeshPhysicalMaterial(material) ? material.transmission : 0;
+  const through: number = isMeshPhysicalMaterial(material)
+    ? material.transmission
+    : 0;
   return (material.transparent ? material.opacity : 1) * (1 - through);
 }

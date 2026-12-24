@@ -34,7 +34,11 @@ function flatten(
   }
   for (const base of recipe.bases) {
     if (base.type === "preset") {
-      for (const [channel, factor] of EXPRESSION_PRESET_CHANNELS[base.preset] ?? [])
+      for (
+        const [channel, factor] of
+        EXPRESSION_PRESET_CHANNELS[base.preset] ??
+        []
+      )
         add(channel, factor * base.weight);
       continue;
     }

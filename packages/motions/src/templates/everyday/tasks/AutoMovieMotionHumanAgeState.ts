@@ -51,46 +51,6 @@ export namespace AutoMovieMotionHumanAgeState {
   /** The parameters of {@link elderlyCarefulTransitions}. */
   export type ICareful = ICarefulRise | ICarefulSit;
 
-  /** What both ways between the seat and the feet state. */
-  interface ICarefulChange extends IAutoMovieMotionHumanTemplateParams {
-    /**
-     * The place each hand bears on, +Y out of the surface, such as an armrest. A
-     * place on the performer's own thigh belongs to `thighs`.
-     */
-    readonly hands: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>> | IThighs;
-
-    /**
-     * Seconds until both hands bear.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly brace: number;
-
-    /** The posture as the seat is left or met, the trunk bent over the feet. */
-    readonly bent: Posture;
-
-    /**
-     * Seconds the hips travel between the seat and the stance.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly travel: number;
-
-    /**
-     * Seconds the body steadies itself on its new support before the hands let go.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly balancePause: number;
-
-    /**
-     * Seconds from the release of the hands to the end.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly recover: number;
-  }
-
   /** Both palms on the performer's own thighs. */
   export interface IThighs {
     /**
@@ -170,11 +130,15 @@ export namespace AutoMovieMotionHumanAgeState {
    *   descent stand the performer with their back to the seat.
    * @returns The play, which ends standing or seated.
    */
-  export function elderlyCarefulTransitions(props: ICareful): IAutoMovieMotionHumanPlay {
+  export function elderlyCarefulTransitions(
+    props: ICareful,
+  ): IAutoMovieMotionHumanPlay {
     const { hands, brace, bent, travel, balancePause, recover, manner } = props;
     const phases: Phase[] = [{ name: "reach", length: brace, event: false }];
     const keys: Key[] = [{ time: "start", posture: "entered", stop: true }];
-    const contacts: Contact[] = SIDES.map((side) => ({ effector: { type: "foot", side } }));
+    const contacts: Contact[] = SIDES.map((side) => ({
+      effector: { type: "foot", side },
+    }));
     if (props.mode === "carefulRise") {
       const { rocks, risen } = props;
       contacts.push({ effector: { type: "pelvis" }, end: "seatOff" });
@@ -203,7 +167,11 @@ export namespace AutoMovieMotionHumanAgeState {
       );
     } else {
       const { seat, reaching, seated, settle } = props;
-      contacts.push({ effector: { type: "pelvis" }, target: { type: "seat", seat }, start: "seatContact" });
+      contacts.push({
+        effector: { type: "pelvis" },
+        target: { type: "seat", seat },
+        start: "seatContact",
+      });
       phases.push(
         { name: "braced", length: travel },
         { name: "seatContact", length: settle },
@@ -219,7 +187,8 @@ export namespace AutoMovieMotionHumanAgeState {
     }
     const bearing = { start: "braced", end: "released" } as const;
     if (!("thighs" in hands))
-      for (const side of SIDES) contacts.push({ effector: { type: "hand", side }, target: hands[side], ...bearing });
+      for (const side of SIDES)
+        contacts.push({ effector: { type: "hand", side }, target: hands[side], ...bearing });
     return supportedPlay({
       name: props.mode,
       phases,
@@ -242,16 +211,73 @@ export namespace AutoMovieMotionHumanAgeState {
     });
   }
 
+  /** What both ways between the seat and the feet state. */
+  interface ICarefulChange extends IAutoMovieMotionHumanTemplateParams {
+    /**
+     * The place each hand bears on, +Y out of the surface, such as an armrest. A
+     * place on the performer's own thigh belongs to `thighs`.
+     */
+    readonly hands: Readonly<Record<AutoMovieHumanSide, IAutoMovieMotionFrameTarget>> | IThighs;
+
+    /**
+     * Seconds until both hands bear.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly brace: number;
+
+    /** The posture as the seat is left or met, the trunk bent over the feet. */
+    readonly bent: Posture;
+
+    /**
+     * Seconds the hips travel between the seat and the stance.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly travel: number;
+
+    /**
+     * Seconds the body steadies itself on its new support before the hands let go.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly balancePause: number;
+
+    /**
+     * Seconds from the release of the hands to the end.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly recover: number;
+  }
+
   /** Old age between the seat and the feet. The numbers are authored choices. */
   export const CAREFUL = {
     rise: {
-      mode: "carefulRise", brace: 0.9, travel: 1.8, balancePause: 1, recover: 0.9,
-      rocks: { count: 2, seconds: 0.5, ahead: { pitch: 26, joints: {} }, back: { pitch: 10, joints: {} } },
-      bent: { pitch: 42, joints: {} }, risen: { pitch: 22, joints: {} },
+      mode: "carefulRise",
+      brace: 0.9,
+      travel: 1.8,
+      balancePause: 1,
+      recover: 0.9,
+      rocks: {
+        count: 2,
+        seconds: 0.5,
+        ahead: { pitch: 26, joints: {} },
+        back: { pitch: 10, joints: {} },
+      },
+      bent: { pitch: 42, joints: {} },
+      risen: { pitch: 22, joints: {} },
     },
     sit: {
-      mode: "carefulSit", brace: 1.1, travel: 1.9, settle: 0.8, balancePause: 0.6, recover: 0.6,
-      reaching: { pitch: 28, joints: {} }, bent: { pitch: 34, joints: {} }, seated: { pitch: 2, joints: {} },
+      mode: "carefulSit",
+      brace: 1.1,
+      travel: 1.9,
+      settle: 0.8,
+      balancePause: 0.6,
+      recover: 0.6,
+      reaching: { pitch: 28, joints: {} },
+      bent: { pitch: 34, joints: {} },
+      seated: { pitch: 2, joints: {} },
     },
   } as const satisfies {
     rise: Omit<ICarefulRise, "hands">;
@@ -336,7 +362,8 @@ export namespace AutoMovieMotionHumanAgeState {
   }
 
   /** A spin on both feet, step by step. */
-  export interface ITwirl extends IAutoMovieMotionHumanTemplateParams, Pick<besides.IBody, "face"> {
+  export interface ITwirl
+    extends IAutoMovieMotionHumanTemplateParams, Pick<besides.IBody, "face"> {
     readonly mode: "twirl";
 
     /**
@@ -381,7 +408,8 @@ export namespace AutoMovieMotionHumanAgeState {
   }
 
   /** A pull at somebody's sleeve. */
-  export interface ITugSleeve extends IAutoMovieMotionHumanTemplateParams, ITugs {
+  export interface ITugSleeve
+    extends IAutoMovieMotionHumanTemplateParams, ITugs {
     readonly mode: "tugSleeve";
 
     /** The hand that pulls. */
@@ -429,7 +457,9 @@ export namespace AutoMovieMotionHumanAgeState {
    * @param props The game and its numbers, such as those of {@link PLAYFUL}.
    * @returns The play, which ends standing.
    */
-  export function childPlayfulLocomotion(props: IPlayful): IAutoMovieMotionHumanPlay {
+  export function childPlayfulLocomotion(
+    props: IPlayful,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.mode) {
       case "hop":
         return hop(props);
@@ -440,19 +470,95 @@ export namespace AutoMovieMotionHumanAgeState {
     }
   }
 
+  /** The parameters of {@link sleeveTugged}. */
+  export interface ISleeveTugged
+    extends IAutoMovieMotionHumanTemplateParams, ITugs {
+    /** What each pull adds at the joints of the arm whose sleeve is pulled, clinical degrees. */
+    readonly give: IAutoMovieMotionHumanPose.Angles;
+
+    /**
+     * Seconds after the last pull.
+     *
+     * @exclusiveMinimum 0
+     */
+    readonly recover: number;
+  }
+
+  /**
+   * Let an arm be pulled at the sleeve.
+   *
+   * Start it at the `tug` of the child's {@link childPlayfulLocomotion}, with the same
+   * `tugs` and `cycle`.
+   *
+   * @param props What gives and the pulls.
+   * @returns The play, over whatever bears the body.
+   */
+  export function sleeveTugged(
+    props: ISleeveTugged,
+  ): IAutoMovieMotionHumanPlay {
+    const { tugs, cycle, give, recover, manner } = props;
+    const pulled: IAutoMovieMotionHumanOperand<string> = AutoMovieMotionHumanPose.add<string>(
+      {
+        start: "start",
+        end: "tugged",
+        angles: give,
+        repeat: { count: tugs },
+      },
+    );
+    return gesturePlay(
+      "sleeveTugged",
+      {
+        clock: {
+          phases: [
+            {
+              name: "pulled",
+              length: {
+                type: "paced",
+                amount: tugs,
+                pace: { amount: 1, seconds: cycle },
+              },
+              fixed: true,
+              event: false,
+            },
+            { name: "tugged", length: recover },
+          ],
+          ...(manner === undefined ? {} : { manner }),
+        },
+        operations: [pulled],
+      },
+      "tugged",
+      [],
+    );
+  }
+
   function hop(props: IHop): IAutoMovieMotionHumanPlay {
     const { foot, marks, gather, tuck, push, absorb, flight, recover, posture, bent, lift, manner } = props;
     const effector = { type: "foot", side: foot } as const;
-    const other = { type: "foot", side: foot === "left" ? "right" : "left" } as const;
-    const mirrored: Pick<Key, "mirrored"> = foot === "left" ? { mirrored: true } : {};
+    const other = {
+      type: "foot",
+      side: foot === "left" ? "right" : "left",
+    } as const;
+    const mirrored: Pick<Key, "mirrored"> = foot === "left"
+      ? { mirrored: true }
+      : {};
     const phases: Phase[] = [
       { name: "gather", length: gather, event: false },
       { name: "tuck", length: tuck },
       { name: "bent0", length: push, fixed: true, event: false },
     ];
-    const contacts: Contact[] = [{ effector: other, end: "tuck" }, { effector, end: "leave1" }];
-    const low = (index: number): Key => ({ time: `bent${index}`, posture: bent, ...mirrored });
-    const keys: Key[] = [{ time: "start", posture: "entered", stop: true }, low(0)];
+    const contacts: Contact[] = [
+      { effector: other, end: "tuck" },
+      { effector, end: "leave1" },
+    ];
+    const low = (index: number): Key => ({
+      time: `bent${index}`,
+      posture: bent,
+      ...mirrored,
+    });
+    const keys: Key[] = [
+      { time: "start", posture: "entered", stop: true },
+      low(0),
+    ];
     const flights: IAutoMovieMotionHumanBase.ISupportFlight<string>[] = [];
     for (const [i, target] of marks.entries()) {
       const leave: string = `leave${i + 1}`;
@@ -461,18 +567,38 @@ export namespace AutoMovieMotionHumanAgeState {
       phases.push(
         { name: leave, length: flight, fixed: true },
         { name: land, length: absorb, fixed: true },
-        { name: `bent${i + 1}`, length: last ? recover : push, fixed: !last, event: false },
+        {
+          name: `bent${i + 1}`,
+          length: last ? recover : push,
+          fixed: !last,
+          event: false,
+        },
       );
       flights.push({ start: leave, end: land });
-      contacts.push({ effector, target, start: land, ...(last ? {} : { end: `leave${i + 2}` }) });
-      keys.push({ time: leave, posture, ...mirrored }, { time: land, posture, ...mirrored }, low(i + 1));
+      contacts.push({
+        effector,
+        target,
+        start: land,
+        ...(last ? {} : { end: `leave${i + 2}` }),
+      });
+      keys.push(
+        { time: leave, posture, ...mirrored },
+        { time: land, posture, ...mirrored },
+        low(i + 1),
+      );
     }
     contacts.push({ effector: other, start: "end", lift });
     keys.push({ time: "end", posture: { pitch: 0, joints: {} }, stop: true });
     return supportedPlay({
       name: "childHop",
       phases,
-      base: AutoMovieMotionHumanBase.support<string>({ contacts, keys, flights, balance: "free", ends: "standing" }),
+      base: AutoMovieMotionHumanBase.support<string>({
+        contacts,
+        keys,
+        flights,
+        balance: "free",
+        ends: "standing",
+      }),
       work: [],
       decisive: "leave1",
       ...(manner === undefined ? {} : { manner }),
@@ -482,7 +608,9 @@ export namespace AutoMovieMotionHumanAgeState {
   function twirl(props: ITwirl): IAutoMovieMotionHumanPlay {
     const { steps, recover, lift, arms, face, manner } = props;
     const middle: IAutoMovieMotionFrameTarget = {
-      type: "between", a: { type: "site", site: "soleLeft" }, b: { type: "site", site: "soleRight" },
+      type: "between",
+      a: { type: "site", site: "soleLeft" },
+      b: { type: "site", site: "soleRight" },
     };
     const last: string = `step${steps.length}`;
     return supportedPlay({
@@ -523,48 +651,17 @@ export namespace AutoMovieMotionHumanAgeState {
       }],
       ...(manner === undefined ? {} : { manner }),
     });
-    return gesturePlay("tugSleeve", phrase, "tug", besides({
-      reached: "tug", leave: "tugEnd", gaze: { target: face, recruit: "head" }, face: GESTURE_FACES.imploring,
-    }));
-  }
-
-  /** The parameters of {@link sleeveTugged}. */
-  export interface ISleeveTugged extends IAutoMovieMotionHumanTemplateParams, ITugs {
-    /** What each pull adds at the joints of the arm whose sleeve is pulled, clinical degrees. */
-    readonly give: IAutoMovieMotionHumanPose.Angles;
-
-    /**
-     * Seconds after the last pull.
-     *
-     * @exclusiveMinimum 0
-     */
-    readonly recover: number;
-  }
-
-  /**
-   * Let an arm be pulled at the sleeve.
-   *
-   * Start it at the `tug` of the child's {@link childPlayfulLocomotion}, with the same
-   * `tugs` and `cycle`.
-   *
-   * @param props What gives and the pulls.
-   * @returns The play, over whatever bears the body.
-   */
-  export function sleeveTugged(props: ISleeveTugged): IAutoMovieMotionHumanPlay {
-    const { tugs, cycle, give, recover, manner } = props;
-    const pulled: IAutoMovieMotionHumanOperand<string> = AutoMovieMotionHumanPose.add<string>({
-      start: "start", end: "tugged", angles: give, repeat: { count: tugs },
-    });
-    return gesturePlay("sleeveTugged", {
-      clock: {
-        phases: [
-          { name: "pulled", length: { type: "paced", amount: tugs, pace: { amount: 1, seconds: cycle } }, fixed: true, event: false },
-          { name: "tugged", length: recover },
-        ],
-        ...(manner === undefined ? {} : { manner }),
-      },
-      operations: [pulled],
-    }, "tugged", []);
+    return gesturePlay(
+      "tugSleeve",
+      phrase,
+      "tug",
+      besides({
+        reached: "tug",
+        leave: "tugEnd",
+        gaze: { target: face, recruit: "head" },
+        face: GESTURE_FACES.imploring,
+      }),
+    );
   }
 
   /** Children at play. The numbers are authored choices. */
@@ -614,7 +711,9 @@ export namespace AutoMovieMotionHumanAgeState {
    *   {@link plopDown} for a sudden end on the seat.
    * @returns The play.
    */
-  export function toddlerWalk(props: Gait.IStyledWalk): IAutoMovieMotionHumanPlay {
+  export function toddlerWalk(
+    props: Gait.IStyledWalk,
+  ): IAutoMovieMotionHumanPlay {
     return { ...Gait.timidWalk(props), name: "toddlerWalk" };
   }
 

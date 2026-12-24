@@ -1,4 +1,4 @@
-﻿import type { IGarmentSheet } from "./IGarmentSheet";
+import type { IGarmentSheet } from "./IGarmentSheet";
 import { measureGarmentFace } from "./measureGarmentFace";
 
 /**
@@ -12,7 +12,9 @@ import { measureGarmentFace } from "./measureGarmentFace";
  */
 export function spreadGarmentSheet(
   sheet: IGarmentSheet, positions: ArrayLike<number>, from: number,
-  [x, y, z]: readonly [number, number, number], radius: number, see: (face: number) => boolean,
+  [x, y, z]: readonly [number, number, number], radius: number, see: (
+    face: number,
+  ) => boolean,
 ): boolean {
   const seen: Set<number> = new Set([from]);
   const shares: Float64Array = new Float64Array(3);
@@ -20,9 +22,13 @@ export function spreadGarmentSheet(
     if (see(face)) return true;
     for (let corner: number = 0; corner < 3; ++corner) {
       const row: number = sheet.indices[3 * face + corner]!;
-      for (let i: number = sheet.starts[row]!; i < sheet.starts[row + 1]!; ++i) {
+      for (let i: number = sheet.starts[row]!; i < sheet.starts[row +
+        1]!; ++i) {
         const next: number = sheet.faces[i]!;
-        if (!seen.has(next) && measureGarmentFace(sheet.indices, positions, next, x, y, z, shares) <= radius ** 2)
+        if (
+          !seen.has(next) &&
+          measureGarmentFace(sheet.indices, positions, next, x, y, z, shares) <= radius ** 2
+        )
           seen.add(next);
       }
     }

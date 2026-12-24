@@ -1,5 +1,3 @@
-import { readLayerTime } from "../draw-session/readLayerTime";
-import { productionTimeline } from "../production-scheduling/productionTimeline";
 import type {
   IAutoMovieCameraError,
   IAutoMoviePlaybackEntry,
@@ -12,8 +10,10 @@ import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRender
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import { statelessFilm } from "../compiler-services/statelessFilm";
 import { placeDrawLayer } from "../draw-session/placeDrawLayer";
-import { readFilmRaster } from "../production-scheduling/readFilmRaster";
+import { readLayerTime } from "../draw-session/readLayerTime";
 import { updateInspectionTransforms } from "../draw-session/updateInspectionTransforms";
+import { productionTimeline } from "../production-scheduling/productionTimeline";
+import { readFilmRaster } from "../production-scheduling/readFilmRaster";
 import { precheckCamera } from "./precheckCamera";
 import { prepareFilmCameraTargets } from "./prepareFilmCameraTargets";
 
@@ -32,7 +32,8 @@ export async function precheckFilmCamera<Source>(
     const rate = reader?.rate ?? clock.rate(film.fps).value;
     if (!rate) throw new RangeError("Invalid precheck frame rate");
     const layout = reader?.layout;
-    const cut: IAutoMovieRenderDrawScene["cut"] = layout && productionTimeline(layout);
+    const cut: IAutoMovieRenderDrawScene["cut"] = layout &&
+      productionTimeline(layout);
     const seekShot: IAutoMovieRenderFilmProduction<Source>["seekShot"] = production.seekShot?.bind(
       production,
     );

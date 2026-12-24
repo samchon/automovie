@@ -5,7 +5,9 @@ export function clipCell(
   corners: readonly (readonly [number, number])[],
   { left, right }: ITimingRow,
 ): readonly (readonly [number, number])[] {
-  const over: number[] = corners.map(([x, y]: readonly [number, number]): number => left * x + right * y - 1);
+  const over: number[] = corners.map(
+    ([x, y]: readonly [number, number]): number => left * x + right * y - 1,
+  );
   if (over.every((excess: number): boolean => excess <= 0)) return corners;
   const kept: (readonly [number, number])[] = [];
   corners.forEach((corner: readonly [number, number], at: number): void => {

@@ -1,13 +1,13 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieVector2,
   IAutoMoviePlanarRegion,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { planarRingFailure } from "./planarRingFailure";
 
 /**

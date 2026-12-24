@@ -7,10 +7,10 @@ import type {
   IAutoMovieVector2,
 } from "@automovie/interface";
 
-import type * as Closures from "./contracts";
 import type { IClosurePair } from "./IClosurePair";
 import { closureError } from "./closureError";
 import { closureState } from "./closureState";
+import type * as Closures from "./contracts";
 
 /**
  * Bind by chart and retained flat vertex, never by a coincident world point.
@@ -22,7 +22,7 @@ export function prepareGarmentClosures(
   sites: readonly IAutoMovieGarmentClosure[],
   mechanism: IAutoMovieMotionMovementClothClosure.IMechanism,
   fastened: readonly string[] = [],
-):IAutoMovieResult<Closures.IState, IAutoMovieConstraintError, null> {
+): IAutoMovieResult<Closures.IState, IAutoMovieConstraintError, null> {
   const zip: boolean = mechanism.type === "zipper";
   const dimension: number = mechanism.type === "zipper"
     ? mechanism.width
@@ -54,11 +54,15 @@ export function prepareGarmentClosures(
   for (const [i, site] of sites.entries()) {
     // The cut names the vertices of its own closures. It places them along an
     // edge, which need not return the declared coordinates bit for bit.
-    const sewn: IAutoMovieGarmentTopology.IClosure | undefined = mesh.closures?.find(({ id }) => id === site.id);
-    const left: number = sewn ? mesh.particles[sewn.left]!
-      : vertices.get(key(site.left.panel, site.left.point)) ?? -1;
-    const right: number = sewn ? mesh.particles[sewn.right]!
-      : vertices.get(key(site.right.panel, site.right.point)) ?? -1;
+    const sewn: IAutoMovieGarmentTopology.IClosure | undefined = mesh.closures?.find(
+      ({ id }) => id === site.id,
+    );
+    const left: number = sewn
+      ? mesh.particles[sewn.left]!
+      : (vertices.get(key(site.left.panel, site.left.point)) ?? -1);
+    const right: number = sewn
+      ? mesh.particles[sewn.right]!
+      : (vertices.get(key(site.right.panel, site.right.point)) ?? -1);
     const path: string = `sites[${i}]`;
     if (!site.id || names.has(site.id) || left < 0 || right < 0 || left === right ||
         used.has(left) || used.has(right))
@@ -113,7 +117,12 @@ export function prepareGarmentClosures(
     return closureError("sites", track[open]!.id, "teeth shut without a gap from the lower stop to the slider");
   return {
     success: true,
-    value: closureState(track, mechanism, 3 * mesh.masses.length, new Set(shut.map(({ id }) => id)),
-      zip ? shut.at(-1)?.distance ?? 0 : 0),
+    value: closureState(
+      track,
+      mechanism,
+      3 * mesh.masses.length,
+      new Set(shut.map(({ id }) => id)),
+      zip ? (shut.at(-1)?.distance ?? 0) : 0,
+    ),
   };
 }

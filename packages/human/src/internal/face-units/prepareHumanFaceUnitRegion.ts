@@ -17,9 +17,9 @@ import type { IHumanFaceUnitsRegion } from "./IHumanFaceUnitsRegion";
 import type { IHumanFaceUnitsSubdivision } from "./IHumanFaceUnitsSubdivision";
 import { bindHumanFaceUnits } from "./bindHumanFaceUnits";
 import { decodeHumanFaceUnits } from "./decodeHumanFaceUnits";
+import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 import { spreadHumanRimSides } from "./spreadHumanRimSides";
 import { subdivideHumanFaceUnits } from "./subdivideHumanFaceUnits";
-import { fanHumanFacePolygons } from "./fanHumanFacePolygons";
 
 /**
  * Register HM08's face region onto a prepared skin's face and bind the face's
@@ -220,7 +220,10 @@ export function prepareHumanFaceUnitRegion(input: {
   const pNeg2: number = planeNeg[2]!;
   const pNeg3: number = planeNeg[3]!;
   const besideMouth = (x: number, y: number, z: number): boolean =>
-    x >= tragionX && Math.abs(z) <= cheilionZ && y >= sublabialeY && y <= subnasaleY;
+    x >= tragionX &&
+      Math.abs(z) <= cheilionZ &&
+      y >= sublabialeY &&
+      y <= subnasaleY;
   const lipSides: Int8Array = spreadHumanRimSides(
     inPositions, input.indices, inRimSides, input.coincident,
     (v: number): boolean => ownerLining[inCoords[3 * v]!] === 0 &&

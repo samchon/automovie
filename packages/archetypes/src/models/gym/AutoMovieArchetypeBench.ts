@@ -6,10 +6,10 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BENCH_BANDS } from "../../internal/load-models/BENCH_BANDS";
 import { BENCH_UNITS } from "../../internal/load-models/BENCH_UNITS";
 import { createBenchArchetype } from "../../internal/load-models/createBenchArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the bench archetype from its recipe. */
 export namespace AutoMovieArchetypeBench {
@@ -48,8 +48,10 @@ export namespace AutoMovieArchetypeBench {
   export type Kind = "flat" | "adjustable";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ flat: true, adjustable: true });
-
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    flat: true,
+    adjustable: true,
+  });
 
   /**
    * The affordance ids:

@@ -6,16 +6,11 @@ import type { IRound } from "./IRound";
 import { compareScores } from "./compareScores";
 
 /** How often each kind may ask for a round of one step at one set of seconds. */
-const MOST: Readonly<Record<IRound.Kind, number>> = { momentum: 2, clearance: 2, load: 1 };
-
-/** The best movement of a step. */
-interface IBest<Round> {
-  readonly type: "best";
-  readonly round: Round;
-
-  /** Kinds that could not go on although something of them was still open. */
-  readonly ended: readonly IRound.IEnded[];
-}
+const MOST: Readonly<Record<IRound.Kind, number>> = {
+  momentum: 2,
+  clearance: 2,
+  load: 1,
+};
 
 /**
  * Work a movement out again until nothing is missed or nothing further would mend it, and keep
@@ -39,15 +34,23 @@ interface IBest<Round> {
  */
 export function runRounds<Lists, Round extends IRound<Lists>>(props: {
   readonly lists: Lists;
-  readonly play: (best: Round | null, lists: Lists) => IAutoMovieStagingResult<Round | IRetimed>;
+  readonly play: (
+    best: Round | null,
+    lists: Lists,
+  ) => IAutoMovieStagingResult<Round | IRetimed>;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<IBest<Round> | IRetimed> {
   const counts: Map<IRound.Kind, number> = new Map();
-  const isLeft = (kind: IRound.Kind): boolean => (counts.get(kind) ?? 0) < MOST[kind];
+  const isLeft = (kind: IRound.Kind): boolean => (counts.get(kind) ??
+    0) <
+    MOST[kind];
   let { lists } = props;
   let best: Round | null = null;
   for (;;) {
-    const played: IAutoMovieStagingResult<Round | IRetimed> = props.play(best, lists);
+    const played: IAutoMovieStagingResult<Round | IRetimed> = props.play(
+      best,
+      lists,
+    );
     if (!played.success) {
       if (best === null) return played;
       played.errors.forEach((finding) => props.tell(finding));
@@ -56,21 +59,42 @@ export function runRounds<Lists, Round extends IRound<Lists>>(props: {
     if (isRetimed(played.value)) return { success: true, value: played.value };
     const round: Round = played.value;
     ({ lists } = round);
-    const isTaken: boolean = best === null || compareScores(round.score, best.score) < 0;
+    const isTaken: boolean = best === null ||
+      compareScores(round.score, best.score) < 0;
     const kept: Round = best === null || isTaken ? round : best;
     best = kept;
     // Without something new a round from the same best movement would give the same again.
-    if (kept.score.length === 0 || (!isTaken && round.grown.length === 0)) return settled(kept, []);
-    const open: readonly IRound.Kind[] = [...new Set([...kept.open, ...round.grown])];
-    if (!open.some(isLeft)) return settled(kept, open.map((kind) => ({ kind, rounds: counts.get(kind) ?? 0 })));
-    for (const kind of open) counts.set(kind, Math.min(MOST[kind], (counts.get(kind) ?? 0) + 1));
+    if (kept.score.length === 0 || (!isTaken &&
+      round.grown.length === 0))
+      return settled(kept, []);
+    const open: readonly IRound.Kind[] = [
+      ...new Set([...kept.open, ...round.grown]),
+    ];
+    if (!open.some(isLeft))
+      return settled(kept, open.map((kind) => ({ kind, rounds: counts.get(kind) ?? 0 })));
+    for (const kind of open)
+      counts.set(kind, Math.min(MOST[kind], (counts.get(kind) ?? 0) + 1));
   }
 }
 
-function settled<Round>(round: Round, ended: readonly IRound.IEnded[]): IAutoMovieStagingResult<IBest<Round>> {
+/** The best movement of a step. */
+interface IBest<Round> {
+  readonly type: "best";
+  readonly round: Round;
+
+  /** Kinds that could not go on although something of them was still open. */
+  readonly ended: readonly IRound.IEnded[];
+}
+
+function settled<Round>(
+  round: Round,
+  ended: readonly IRound.IEnded[],
+): IAutoMovieStagingResult<IBest<Round>> {
   return { success: true, value: { type: "best", round, ended } };
 }
 
-function isRetimed<Round extends object>(value: Round | IRetimed): value is IRetimed {
+function isRetimed<Round extends object>(
+  value: Round | IRetimed,
+): value is IRetimed {
   return "type" in value && value.type === "again";
 }

@@ -17,7 +17,9 @@ export function holdExportClip(
     sample: sample && ((seconds, side) =>
       held(seconds, side) ? sample(end, "at") : sample(seconds, side)),
     channels: channels?.map(
-      (channel: IAutoMovieExportSource.IChannel): IAutoMovieExportSource.IChannel => ({
+      (
+        channel: IAutoMovieExportSource.IChannel,
+      ): IAutoMovieExportSource.IChannel => ({
         ...channel,
         times: [...channel.times.filter((time: number): boolean => time < end), end],
         derivative: channel.derivative && ((seconds, side): ArrayLike<number> =>

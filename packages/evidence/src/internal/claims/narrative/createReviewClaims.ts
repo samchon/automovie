@@ -151,9 +151,7 @@ function selectReviewRoot(
   const latest: IReviewRound | undefined = rounds
     .filter(({ number }: IReviewRound): boolean => number > 0)
     .sort((a: IReviewRound, b: IReviewRound): number => b.number - a.number)[0];
-  return latest === undefined
-    ? null
-    : { root: latest.name, files: [...files] };
+  return latest === undefined ? null : { root: latest.name, files: [...files] };
 }
 
 /** One numbered round of the older review layout. */

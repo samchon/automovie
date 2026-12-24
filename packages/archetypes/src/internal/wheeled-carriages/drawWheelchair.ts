@@ -17,8 +17,12 @@ type Row = IAutoMovieModelConstraint<Dimension>;
 
 /** An angle a chair may have none of, short of a quarter turn, degrees. */
 const LEAN = {
-  required: true, minimum: 0, maximum: 90, open: "maximum",
-  unit: "degrees", source: "A slope from level or from upright.",
+  required: true,
+  minimum: 0,
+  maximum: 90,
+  open: "maximum",
+  unit: "degrees",
+  source: "A slope from level or from upright.",
 } as const;
 
 /** What a chair of no read model states of itself. */
@@ -49,7 +53,11 @@ const CHAIR: readonly Row[] = [
   },
   {
     terms: {
-      seatHeight: 1, seatThickness: -1, frameTube: -2, casterRise: -1, casterDiameter: -1,
+      seatHeight: 1,
+      seatThickness: -1,
+      frameTube: -2,
+      casterRise: -1,
+      casterDiameter: -1,
     },
     minimum: 0,
     reason: "The seat's rails run over the lower ones, which lie on the casters.",
@@ -81,7 +89,13 @@ const beside = (rims: boolean): readonly Row[] => {
       reason: "The rear wheels stand beside the seat inside the overall width.",
     },
     {
-      terms: { width: 1, seatWidth: -1, tyreWidth: -1, hubLength: -1, ...outside },
+      terms: {
+        width: 1,
+        seatWidth: -1,
+        tyreWidth: -1,
+        hubLength: -1,
+        ...outside,
+      },
       minimum: 0,
       reason: "The rear wheels' hubs turn beside the frame.",
     },
@@ -154,7 +168,9 @@ function modelsOf(
         value,
         options: {
           ...Object.fromEntries(
-            Object.entries(WHEELCHAIR_RECIPE_MODELS[kind]).map(([model, figures]) => [
+            Object.entries(WHEELCHAIR_RECIPE_MODELS[kind]).map((
+              [model, figures],
+            ) => [
               model,
               { figures, bands: WHEELCHAIR_RECIPE_RANGES[kind][model] },
             ]),

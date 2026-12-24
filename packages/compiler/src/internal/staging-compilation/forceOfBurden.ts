@@ -26,7 +26,10 @@ import { fitTurning } from "./fitTurning";
 export function forceOfBurden(props: {
   readonly relation: number;
   readonly seconds: readonly number[];
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<IMassState>;
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagingResult<IMassState>;
   readonly gravity: IAutoMovieVector3;
   readonly fall: number;
   readonly tolerance: number;
@@ -56,7 +59,13 @@ export function forceOfBurden(props: {
     tell,
   });
   if (!at.success) return at;
-  const turning: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(seconds, read, fall, tolerance, tell);
+  const turning: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitTurning(
+    seconds,
+    read,
+    fall,
+    tolerance,
+    tell,
+  );
   if (!turning.success) return turning;
   const pull: readonly number[] = [gravity.x, gravity.y, gravity.z];
   return {
@@ -69,7 +78,12 @@ export function forceOfBurden(props: {
         0,
         0,
       ]),
-      moment: mapPieces(turning.value, ([, linear, square, cube]) => [-linear, -2 * square, -3 * cube, 0]),
+      moment: mapPieces(turning.value, ([, linear, square, cube]) => [
+        -linear,
+        -2 * square,
+        -3 * cube,
+        0,
+      ]),
       at: at.value,
     },
   };
@@ -78,8 +92,13 @@ export function forceOfBurden(props: {
 type Four = readonly [number, number, number, number];
 
 /** Write a curve whose cubics follow from those of another one. */
-function mapPieces(curve: IAutoMovieStagedCurve, write: (piece: Four, component: number) => Four): IAutoMovieStagedCurve {
-  const coefficients: Float64Array = new Float64Array(curve.coefficients.length);
+function mapPieces(
+  curve: IAutoMovieStagedCurve,
+  write: (piece: Four, component: number) => Four,
+): IAutoMovieStagedCurve {
+  const coefficients: Float64Array = new Float64Array(
+    curve.coefficients.length,
+  );
   for (let at: number = 0; at < coefficients.length; at += 4) {
     const [a, b, c, d] = curve.coefficients.subarray(at, at + 4);
     coefficients.set(write([a!, b!, c!, d!], (at / 4) % curve.width), at);

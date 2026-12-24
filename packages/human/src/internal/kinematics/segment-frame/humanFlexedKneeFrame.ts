@@ -1,5 +1,8 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieHumanSegmentFrame } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanSegmentFrame,
+} from "@automovie/interface";
 
 import { humanSegmentFrameFromYZ } from "./humanSegmentFrameFromYZ";
 
@@ -15,5 +18,9 @@ export function humanFlexedKneeFrame(
   ankle: AutoMovieVector3Tuple,
 ): IAutoMovieHumanSegmentFrame {
   const proximal = V.sub(knee, ankle);
-  return humanSegmentFrameFromYZ(knee, proximal, V.cross(proximal, V.sub(hip, knee)));
+  return humanSegmentFrameFromYZ(
+    knee,
+    proximal,
+    V.cross(proximal, V.sub(hip, knee)),
+  );
 }

@@ -1,5 +1,5 @@
-﻿import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 import { AutoMovieGeometryMeshQueryHierarchyOperations } from "@automovie/geometry";
+import type { IAutoMovieMeshQueryHierarchy } from "@automovie/interface";
 
 import type { IGarmentPlace } from "./IGarmentPlace";
 import type { boxGarmentSheet } from "./boxGarmentSheet";
@@ -25,7 +25,10 @@ export function findGarmentPlace(
   visit(root, boundMeshQueryPoint(root, point));
   return found < 0 ? null : { face: found, shares, distance: least };
 
-  function visit(node: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry>, bound: number): void {
+  function visit(
+    node: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry>,
+    bound: number,
+  ): void {
     if (bound >= least) return;
     if (node.type === "branch") {
       const left: number = boundMeshQueryPoint(node.left, point);
@@ -41,7 +44,13 @@ export function findGarmentPlace(
     }
     for (const entry of node.triangles) {
       if (boundMeshQueryPoint(entry, point, least) >= least) continue;
-      const distance: number = measureGarmentFace(indices, positions, entry.face, ...point, weights);
+      const distance: number = measureGarmentFace(
+        indices,
+        positions,
+        entry.face,
+        ...point,
+        weights,
+      );
       if (distance >= least) continue;
       [least, found] = [distance, entry.face];
       shares = [weights[0]!, weights[1]!, weights[2]!];

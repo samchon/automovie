@@ -43,39 +43,66 @@ export function layBody(
 ): IAutoMovieResolvedPieces {
   const { staging, schedule } = ground;
   const { id, rig, start, from, to } = staging.bodies[body]!;
-  const second = (moment: number): number => (Number.isNaN(schedule.seconds[moment]!) ? schedule.seconds[1]! : schedule.seconds[moment]!);
-  const life: IAutoMovieMotionInterval = { start: second(from), end: second(to) };
+  const second = (moment: number): number => (Number.isNaN(
+    schedule.seconds[moment]!,
+  )
+    ? schedule.seconds[1]!
+    : schedule.seconds[moment]!);
+  const life: IAutoMovieMotionInterval = {
+    start: second(from),
+    end: second(to),
+  };
   const axes: IRootAxes = rootAxes(ground, body, way, life.start);
   const bases: IBodyBases = readBases(staging, schedule, body, axes, findings);
 
-  const still: Float64Array = Float64Array.from(rig.coordinates, (one, index: number): number => start?.values[index] ?? one.rest);
-  const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map((one, index: number): IAutoMovieStagedCurve | null => {
-    const stated = statedStart(staging, body, index);
-    const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, index);
-    const laid = layTrack({
-      name: `${id} ${one.of}${one.axis === null ? "" : ` ${one.axis}`}`,
-      kind: "scalar",
-      life,
-      value: stated.value ? [start!.values[index]!] : null,
-      rate: stated.rate ? [start!.rates[index]!] : null,
-      open: !stated.rate,
-      limits: { speed: freedom?.speed ?? null, acceleration: freedom?.acceleration ?? null },
-      tolerance: coordinateTolerance(rig, index, staging.staging.tolerance),
-      time: staging.staging.tolerance.time,
-      uses: bases.coordinates[index]!,
-    }, findings);
-    if (laid === null) return null;
-    if (laid instanceof Float64Array) {
-      still[index] = laid[0]!;
-      return null;
-    }
-    still[index] = readKnot(laid, life.start, "right").value[0]!;
-    return laid;
-  });
+  const still: Float64Array = Float64Array.from(
+    rig.coordinates,
+    (one, index: number): number => start?.values[index] ?? one.rest,
+  );
+  const coordinates: (IAutoMovieStagedCurve | null)[] = rig.coordinates.map(
+    (one, index: number): IAutoMovieStagedCurve | null => {
+      const stated = statedStart(staging, body, index);
+      const freedom: IAutoMovieRigFreedom | null = coordinateFreedom(rig, index);
+      const laid = layTrack(
+        {
+          name: `${id} ${one.of}${one.axis === null ? "" : ` ${one.axis}`}`,
+          kind: "scalar",
+          life,
+          value: stated.value ? [start!.values[index]!] : null,
+          rate: stated.rate ? [start!.rates[index]!] : null,
+          open: !stated.rate,
+          limits: {
+            speed: freedom?.speed ?? null,
+            acceleration: freedom?.acceleration ?? null,
+          },
+          tolerance: coordinateTolerance(rig, index, staging.staging.tolerance),
+          time: staging.staging.tolerance.time,
+          uses: bases.coordinates[index]!,
+        },
+        findings,
+      );
+      if (laid === null) return null;
+      if (laid instanceof Float64Array) {
+        still[index] = laid[0]!;
+        return null;
+      }
+      still[index] = readKnot(laid, life.start, "right").value[0]!;
+      return laid;
+    },
+  );
   const root = layRoot(staging, body, life, bases, axes, way, findings);
 
   const named: ReadonlySet<number> = new Set(
-    bases.coordinates.flatMap((uses: readonly IBaseUse[], index: number): number[] => (uses.length > 0 ? [index] : [])),
+    bases.coordinates.flatMap(
+      (uses: readonly IBaseUse[], index: number): number[] => (uses.length > 0
+        ? [index]
+        : []),
+    ),
   );
-  return { body, interval: life, ...root, ...followCouplings(staging, body, life, named, { coordinates, still }) };
+  return {
+    body,
+    interval: life,
+    ...root,
+    ...followCouplings(staging, body, life, named, { coordinates, still }),
+  };
 }

@@ -1,8 +1,7 @@
 import {
-  AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryKinematicsOperations,
 } from "@automovie/geometry";
-import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import type {
   IAutoMovieHumanBindBone,
   IAutoMovieHumanCanonicalBody,
@@ -11,6 +10,7 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import { AutoMovieHumanoidRestFrame } from "../../../rom/AutoMovieHumanoidRestFrame";
 import { humanCanonicalBodyFlip } from "./humanCanonicalBodyFlip";
 import { prepareHumanDisplay } from "./prepareHumanDisplay";
 
@@ -51,6 +51,8 @@ export function humanCanonicalBodyPrepareDisplay(
       AutoMovieHumanoidRestFrame,
       topology,
     );
-  const display = prepareHumanDisplay(body, bones, (name) => topology.reachableBones.indexOf(name));
+  const display = prepareHumanDisplay(body, bones, (name) =>
+    topology.reachableBones.indexOf(name),
+  );
   return { bones, posed: (pose) => display.posed(resolvePose(pose)) };
 }

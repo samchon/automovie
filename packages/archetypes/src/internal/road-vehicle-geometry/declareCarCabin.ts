@@ -31,7 +31,10 @@ export function declareCarCabin(
   const mirrorFoot: Bind<number> = difference(roof, mirror.below);
   const onConsole = { part: "console", align: { y: "max" } } as const;
   const gearFoot = { ...onConsole, offset: { z: gear.ahead } } as const;
-  const gearHead = { ...onConsole, offset: { y: gear.height, z: gear.ahead } } as const;
+  const gearHead = {
+    ...onConsole,
+    offset: { y: gear.height, z: gear.ahead },
+  } as const;
   // The lever rises forward, so that its sleeve stands off the console.
   const brakeFoot = {
     ...onConsole,

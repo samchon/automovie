@@ -11,11 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IStageWeaponHead } from "./IStageWeaponHead";
 
-type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const PADDING = "#53575b";
-
 /**
  * An upright head with round ends, up to the display height. A halberd has an
  * axe toward `+X` and a hook opposite, both from the head's middle.
@@ -120,3 +115,8 @@ export function declareStageShaftHead(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+const PADDING = "#53575b";

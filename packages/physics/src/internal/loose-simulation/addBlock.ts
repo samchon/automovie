@@ -14,5 +14,7 @@ export function addBlock(
 ): void {
   if (row < 0 || column < 0) return;
   const at: number = offsets.get(row * sizes.length + column)!;
-  for (let k: number = 0; k < sizes[row] * sizes[column]; ++k) values[at + k] += factor * block[k];
+  for (let k: number = 0; k < sizes[row] * sizes[column]; ++k)
+    values[at +
+    k] += factor * block[k];
 }

@@ -85,7 +85,11 @@ export function createMoldedCrateArchetype(
     left: { operator: "-", left: height, right: rail },
     right: down,
   } as const);
-  const short = (size: typeof width | typeof depth, walls: number) => ({ operator: "-", left: size, right: { operator: "*", left: walls, right: wall } } as const);
+  const short = (size: typeof width | typeof depth, walls: number) => ({
+    operator: "-",
+    left: size,
+    right: { operator: "*", left: walls, right: wall },
+  } as const);
   return {
     type: "model",
     location: params.location,
@@ -115,7 +119,9 @@ export function createMoldedCrateArchetype(
         shape: { type: "box", width, height: floor, depth },
         color: build.color,
       },
-      ...SIDES.flatMap(({ sign }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
+      ...SIDES.flatMap((
+        { sign },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
         {
           id: `rim-x-${sign}`,
           shape: { type: "box", width, height: rail, depth: wall },
@@ -151,7 +157,9 @@ export function createMoldedCrateArchetype(
           : []),
       ]),
     ],
-    repeats: SIDES.flatMap(({ sign, edge }): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
+    repeats: SIDES.flatMap((
+      { sign, edge },
+    ): IAutoMovieModelDeclaration.INode<IAutoMovieModelRepeat, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
       {
         parts: [`rib-x-${sign}`],
         at: { part: "floor", align: { y: "max", z: edge } },
@@ -179,7 +187,9 @@ export function createMoldedCrateArchetype(
     ]),
     connections: [
       { parent: { part: null }, child: { part: "floor", align: { y: "min" } } },
-      ...SIDES.flatMap(({ sign, edge }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
+      ...SIDES.flatMap((
+        { sign, edge },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeMoldedCrate.Dimension>[] => [
         {
           parent: {
             part: "floor",
@@ -209,7 +219,9 @@ export function createMoldedCrateArchetype(
               [`post-z-${sign}`, 0],
               [`sill-z-${sign}`, hold.height],
             ] as const).map(
-              ([part, down]): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeMoldedCrate.Dimension> => ({
+              (
+                [part, down],
+              ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeMoldedCrate.Dimension> => ({
                 parent: {
                   part: "floor",
                   align: { x: edge, y: "min" },

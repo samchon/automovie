@@ -1,7 +1,14 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
@@ -15,10 +22,6 @@ import { prepareSplitForkSkinMultiply } from "./prepareSplitForkSkinMultiply";
 import { prepareSplitForkSkinPlaneWindow } from "./prepareSplitForkSkinPlaneWindow";
 import { replaceConstructionSurfaceJet } from "./replaceConstructionSurfaceJet";
 import { stationWindow } from "./stationWindow";
-import type {
-  IAutoMovieConstructionSplitSeam,
-} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
 

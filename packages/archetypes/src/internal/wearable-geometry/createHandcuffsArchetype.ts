@@ -118,7 +118,13 @@ export function createHandcuffsArchetype(
     shape: {
       type: "path",
       points: [
-        { center: { x: 0, y: 0 }, radii: { x: ring, y: ring }, from, to, segments: PIECES },
+        {
+          center: { x: 0, y: 0 },
+          radii: { x: ring, y: ring },
+          from,
+          to,
+          segments: PIECES,
+        },
       ],
       radius,
       round: true,
@@ -235,7 +241,9 @@ export function createHandcuffsArchetype(
       HANDCUFFS_REFERENCE,
     ),
     parts: CUFFS.flatMap(
-      ({ box, double, under, single, pin, sign, far }): Node<IAutoMovieModelElement>[] => [
+      (
+        { box, double, under, single, pin, sign, far },
+      ): Node<IAutoMovieModelElement>[] => [
         half(double, cheek, 180, 360),
         half(under, cheek, 180, 360),
         half(single, strand, 0, 180),
@@ -257,7 +265,9 @@ export function createHandcuffsArchetype(
       ],
     ),
     connections: CUFFS.flatMap(
-      ({ box, double, under, single, sign, near, far }): Node<IAutoMovieModelConnection>[] => [
+      (
+        { box, double, under, single, sign, near, far },
+      ): Node<IAutoMovieModelConnection>[] => [
         {
           parent: { part: null, offset: { x: scaled<Dimension>(-0.5 * sign, chain) } },
           child: { part: box, align: { x: near, y: "min" } },
@@ -280,7 +290,9 @@ export function createHandcuffsArchetype(
       ],
     ),
     joints: CUFFS.map(
-      ({ box, single, swing, sign, far }): Node<IAutoMovieModelJoint<Affordance>> => ({
+      (
+        { box, single, swing, sign, far },
+      ): Node<IAutoMovieModelJoint<Affordance>> => ({
         id: swing,
         kind: "hinge",
         // A positive travel swings the toothed end out of the box toward +Z.
@@ -300,7 +312,9 @@ export function createHandcuffsArchetype(
     ),
     sites: touching([
       ...CUFFS.flatMap(
-        ({ box, wear, keyhole, sign, far }): Node<IAutoMovieModelSite<Affordance>>[] => [
+        (
+          { box, wear, keyhole, sign, far },
+        ): Node<IAutoMovieModelSite<Affordance>>[] => [
           {
             id: wear,
             kind: "socket",
@@ -339,7 +353,9 @@ export function createHandcuffsArchetype(
       },
     ]),
     relations: CUFFS.map(
-      ({ box, double, under, single }): Node<IAutoMovieModelRelation<Affordance>> => ({
+      (
+        { box, double, under, single },
+      ): Node<IAutoMovieModelRelation<Affordance>> => ({
         type: "apart",
         things: [single],
         from: [box, double, under],

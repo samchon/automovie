@@ -4,10 +4,10 @@ import type { CollisionWitnessOutcome } from "./CollisionWitnessOutcome";
 import type { ICollisionDepth } from "./ICollisionDepth";
 import type { IEdgeQueryResult } from "./IEdgeQueryResult";
 import type { ISearchDirection } from "./ISearchDirection";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import { readDrawnCollisionEdges } from "./readDrawnCollisionEdges";
 import { readSurfaceComponents } from "./readSurfaceComponents";
 import { spendCollisionWork } from "./spendCollisionWork";
-import { affordsCollisionWork } from "./affordsCollisionWork";
 import { tolerance } from "./tolerance";
 import { witness } from "./witness";
 

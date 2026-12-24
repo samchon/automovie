@@ -1,6 +1,9 @@
 import type {
-  IAutoMovieCompiledModel, IAutoMovieMeshTarget, IAutoMoviePhysicalHullFaces,
-  IAutoMoviePhysicalHullMass, IAutoMovieVector3,
+  IAutoMovieCompiledModel,
+  IAutoMovieMeshTarget,
+  IAutoMoviePhysicalHullFaces,
+  IAutoMoviePhysicalHullMass,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
@@ -15,30 +18,59 @@ import type { IModelForm } from "./IModelForm";
  *
  * The same face loops determine the display, contact planes and mass integral.
  */
-export function convexCell(points: readonly IAutoMovieVector3[]): IModelForm | null {
-  const hull: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces(points);
+export function convexCell(
+  points: readonly IAutoMovieVector3[],
+): IModelForm | null {
+  const hull: IAutoMoviePhysicalHullFaces.IHull = buildPhysicalHullFaces(
+    points,
+  );
   const mass: IAutoMoviePhysicalHullMass.IResult | null = solidHullMass(hull);
   if (mass === null) return null;
   const target: IAutoMovieMeshTarget = emptyMeshTarget();
   for (const { loop, normal } of hull.faces) {
-    const major: number = Math.max(Math.abs(normal.x), Math.abs(normal.y), Math.abs(normal.z));
+    const major: number = Math.max(
+      Math.abs(normal.x),
+      Math.abs(normal.y),
+      Math.abs(normal.z),
+    );
     const u: "x" | "z" = major === Math.abs(normal.x) ? "z" : "x";
     const v: "y" | "z" = major === Math.abs(normal.y) ? "z" : "y";
     for (let i: number = 2; i < loop.length; ++i) {
       const a: IAutoMovieVector3 = loop[0]!;
       const b: IAutoMovieVector3 = loop[i - 1]!;
       const c: IAutoMovieVector3 = loop[i]!;
-      pushFlatTriangle(target, [[a, a[u], a[v]], [b, b[u], b[v]], [c, c[u], c[v]]]);
+      pushFlatTriangle(target, [
+        [a, a[u], a[v]],
+        [b, b[u], b[v]],
+        [c, c[u], c[v]],
+      ]);
     }
   }
   const cell: IAutoMovieCompiledModel.ICell = {
-    points: hull.vertices, hull, volume: mass.volume, centroid: mass.centerOfMass,
-    unit: mass.inertia, inertiaRotation: mass.inertiaRotation,
+    points: hull.vertices,
+    hull,
+    volume: mass.volume,
+    centroid: mass.centerOfMass,
+    unit: mass.inertia,
+    inertiaRotation: mass.inertiaRotation,
     geometry: { type: "mesh", mesh: { ...target, skin: null } },
   };
   const frame = identity();
-  return { geometry: cell.geometry, frame, cell,
-    volume: cell.volume, centroid: cell.centroid, unit: cell.unit, inertiaRotation: cell.inertiaRotation,
-    solid: { id: "", material: "", kind: "hull", points: hull.vertices, hull,
-      transform: { position: frame.translation, rotation: frame.rotation } } };
+  return {
+    geometry: cell.geometry,
+    frame,
+    cell,
+    volume: cell.volume,
+    centroid: cell.centroid,
+    unit: cell.unit,
+    inertiaRotation: cell.inertiaRotation,
+    solid: {
+      id: "",
+      material: "",
+      kind: "hull",
+      points: hull.vertices,
+      hull,
+      transform: { position: frame.translation, rotation: frame.rotation },
+    },
+  };
 }

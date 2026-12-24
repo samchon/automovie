@@ -27,11 +27,17 @@ export function observeRecoveryImageFeatures(
   IAutoMovieRecoveryError.ICameraBudget | IAutoMovieRecoveryError.IAdmission,
   null
 > {
-  const extracted: ReturnType<typeof extractor.extract> = extractor.extract(view, policy, budget);
+  const extracted: ReturnType<typeof extractor.extract> = extractor.extract(
+    view,
+    policy,
+    budget,
+  );
   if (!extracted.success)
     return {
       ...extracted,
-      errors: extracted.errors.map((error: IAutoMovieRecoveryError.ICameraBudget): IAutoMovieRecoveryError.ICameraBudget => ({
+      errors: extracted.errors.map((
+        error: IAutoMovieRecoveryError.ICameraBudget,
+      ): IAutoMovieRecoveryError.ICameraBudget => ({
         ...error,
         path: error.path.replace(/^\$input\.budget/u, (): string => budgetPath),
       })),

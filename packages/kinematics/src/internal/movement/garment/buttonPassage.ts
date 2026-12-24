@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import type * as Closures from "./contracts";
 import type { IClosurePair } from "./IClosurePair";
+import type * as Closures from "./contracts";
 
 /**
  * Bound the spherical button's swept section in the moving aperture plane.

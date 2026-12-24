@@ -5,6 +5,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type {
+  IAutoMoviePreparedConstructionProfile,
+} from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
+import type {
+  IAutoMovieConstructionProfileGrid,
+} from "../../geometry/curve/IAutoMovieConstructionProfileGrid";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { CREATE_CONSTRUCTION_PROFILE_GRID_CELLS } from "./CREATE_CONSTRUCTION_PROFILE_GRID_CELLS";
 import { CREATE_CONSTRUCTION_PROFILE_GRID_DEPTH } from "./CREATE_CONSTRUCTION_PROFILE_GRID_DEPTH";
@@ -12,13 +19,6 @@ import { createConstructionProfileGridDeviation } from "./createConstructionProf
 import { createConstructionProfileGridInterleave } from "./createConstructionProfileGridInterleave";
 import { createConstructionProfileGridMiddle } from "./createConstructionProfileGridMiddle";
 import { createConstructionProfileGridSame } from "./createConstructionProfileGridSame";
-import type {
-  IAutoMovieConstructionProfileGrid,
-} from "../../geometry/curve/IAutoMovieConstructionProfileGrid";
-import type {
-  IAutoMoviePreparedConstructionProfile,
-} from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** Grid one loop on its own, so its scratch dies before the next. */
 export function createConstructionProfileGridGrid(
@@ -71,7 +71,9 @@ export function createConstructionProfileGridGrid(
       if (guide.piece === piece.id) {
         const phase: number = (guide.clock - start) / scale;
         // A guide on a line that is there already differs by its rounding.
-        if ([...marks].every((mark) => Math.abs(mark - phase) > 64 * Number.EPSILON))
+        if (
+          [...marks].every((mark) => Math.abs(mark - phase) > 64 * Number.EPSILON)
+        )
           marks.add(phase);
       }
     phases.set(

@@ -1,4 +1,8 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingAddress, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingAddress,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 
 import type { IMomentReader } from "./IMomentReader";
 import type { IReading } from "./IReading";
@@ -26,24 +30,53 @@ import { ownMomentKey } from "./ownMomentKey";
  *
  * @returns -1 when it was not found, with the fault in the report.
  */
-export function findMoment(reading: IReading, reader: IMomentReader, reference: IAutoMovieInstantReference, segments: ReadingPath): number {
+export function findMoment(
+  reading: IReading,
+  reader: IMomentReader,
+  reference: IAutoMovieInstantReference,
+  segments: ReadingPath,
+): number {
   const { report } = reading;
   if (reference.type === "between") {
-    const from: number = findMoment(reading, reader, reference.from, [...segments, "from"]);
-    const to: number = findMoment(reading, reader, reference.to, [...segments, "to"]);
-    const sound: boolean = checkNumber(report, [...segments, "share"], reference.share, { least: 0, most: 1 });
-    return sound && from >= 0 && to >= 0 ? shareMoment(from, to, reference.share, reader.address, segments) : -1;
+    const from: number = findMoment(reading, reader, reference.from, [
+      ...segments,
+      "from",
+    ]);
+    const to: number = findMoment(reading, reader, reference.to, [
+      ...segments,
+      "to",
+    ]);
+    const sound: boolean = checkNumber(
+      report,
+      [...segments, "share"],
+      reference.share,
+      { least: 0, most: 1 },
+    );
+    return sound && from >= 0 && to >= 0
+      ? shareMoment(from, to, reference.share, reader.address, segments)
+      : -1;
   }
-  const found = findEntry(reading, [...segments, reference.type === "instant" ? "id" : "statement"], reader.scope,
-    reference.type === "instant" ? reference.id : reference.statement, reference);
+  const found = findEntry(
+    reading,
+    [...segments, reference.type === "instant" ? "id" : "statement"],
+    reader.scope,
+    reference.type === "instant" ? reference.id : reference.statement,
+    reference,
+  );
   if (found === null) return -1;
   if (found.beyond !== null) return cycleEdge(found.entry.cycle!, found.beyond);
-  const base: number = reference.type === "instant" ? instantMoment(found.entry) : edgeMoment(found.entry, reference.side);
+  const base: number = reference.type === "instant"
+    ? instantMoment(found.entry)
+    : edgeMoment(found.entry, reference.side);
   const { offset = 0 } = reference;
   if (base < 0 || offset === 0) return base;
   return derive(`${base} ${offset}`, segments, (): number => {
     const owner: IAutoMovieStagingAddress | null = reading.moments[base]!.statement;
-    const moment: number = addMoment(reading, owner, reading.moments[base]!.side);
+    const moment: number = addMoment(
+      reading,
+      owner,
+      reading.moments[base]!.side,
+    );
     addDuration(reading, owner, base, moment, offset, offset);
     reading.bases.set(moment, base);
     return moment;
@@ -51,30 +84,60 @@ export function findMoment(reading: IReading, reader: IMomentReader, reference: 
 
   function instantMoment({ node, moment }: IReadingEntry): number {
     if (node.type === "instant") return moment;
-    refuse("id", node.id, "The id of an instant", `"${node.id}" is a ${node.type}.`, "Name one of its edges.");
+    refuse(
+      "id",
+      node.id,
+      "The id of an instant",
+      `"${node.id}" is a ${node.type}.`,
+      "Name one of its edges.",
+    );
     return -1;
   }
 
   function edgeMoment(entry: IReadingEntry, side: "begin" | "end"): number {
     const { node } = entry;
     if (node.type === "instant" || node.type === "group") {
-      refuse("statement", node.id, "A statement that lasts", `"${node.id}" is ${node.type === "instant" ? "an instant" : "a group"} and has no edge.`,
-        node.type === "instant" ? "Name the instant itself." : "Name one of its statements.");
+      refuse(
+        "statement",
+        node.id,
+        "A statement that lasts",
+        `"${node.id}" is ${node.type === "instant" ? "an instant" : "a group"} and has no edge.`,
+        node.type === "instant"
+          ? "Name the instant itself."
+          : "Name one of its statements.",
+      );
       return -1;
     }
     if (node.type === "choice" && side === "end") return entry.moment;
     if (node.type === "cycle") {
       if (entry.cycle === null) return -1;
       const pass: IReadingScope | null = passAround(entry.cycle);
-      return pass === null ? cycleEdge(entry.cycle, side) : passMoment(entry.cycle, pass.pass + (side === "begin" ? 0 : 1), reader.phase);
+      return pass === null
+        ? cycleEdge(entry.cycle, side)
+        : passMoment(
+            entry.cycle,
+            pass.pass + (side === "begin" ? 0 : 1),
+            reader.phase,
+          );
     }
     const stated = momentFields(node);
     const [name, own] = stated[side === "begin" ? 0 : 1];
-    const named: number = own === null ? 1 : guard(ownMomentKey(entry.address, name.join(".")), node.id, (): number => findMoment(reading, entry, own, [...entry.segments, ...name]));
+    const named: number = own === null
+      ? 1
+      : guard(
+          ownMomentKey(entry.address, name.join(".")),
+          node.id,
+          (): number =>
+            findMoment(reading, entry, own, [...entry.segments, ...name]),
+        );
     const late: boolean = node.type === "choice" && isLateChoice(node);
-    if (named < 0 || (late === false && findCallers(entry).length === 0)) return named;
+    if (named < 0 || (late === false &&
+      findCallers(entry).length === 0))
+      return named;
     // What is called off must not take the moment of another statement with it.
-    const one: "begin" | "end" = own !== null && stated[0][1] === stated[1][1] ? "begin" : side;
+    const one: "begin" | "end" = own !== null && stated[0][1] === stated[1][1]
+      ? "begin"
+      : side;
     return derive(ownMomentKey(entry.address, one), segments, (): number => {
       const moment: number = addMoment(reading, entry.address, one);
       addDuration(reading, entry.address, named, moment, 0, 0);
@@ -88,30 +151,65 @@ export function findMoment(reading: IReading, reader: IMomentReader, reference: 
     const { until } = entry.node as Extract<IAutoMovieStagingStatement, { readonly type: "cycle" }>;
     if (side === "begin" || passes.length === 0) return beginOf(cycle, 0);
     return until.type === "moment" && until.pass === "cut"
-      ? guard(ownMomentKey(entry.address, "until"), entry.node.id, (): number => findMoment(reading, entry, until.at, [...entry.segments, "until", "at"]))
+      ? guard(ownMomentKey(entry.address, "until"), entry.node.id, (): number =>
+          findMoment(reading, entry, until.at, [
+            ...entry.segments,
+            "until",
+            "at",
+          ]),
+        )
       : passMoment(cycle, passes.length, phase);
   }
 
-  function passMoment(cycle: IReadingCycle, pass: number, phase: number): number {
+  function passMoment(
+    cycle: IReadingCycle,
+    pass: number,
+    phase: number,
+  ): number {
     const from: number = beginOf(cycle, pass);
     if (phase === 0 || from < 0) return from;
     const to: number = beginOf(cycle, pass + 1);
-    return to < 0 ? -1 : shareMoment(from, to, phase, cycle.entry.address, segments);
+    return to < 0
+      ? -1
+      : shareMoment(from, to, phase, cycle.entry.address, segments);
   }
 
   function beginOf({ entry, begins }: IReadingCycle, pass: number): number {
     const node = entry.node as Extract<IAutoMovieStagingStatement, { readonly type: "cycle" }>;
-    return pass > 0 ? begins[pass - 1]! : guard(ownMomentKey(entry.address, "from"), node.id, (): number => findMoment(reading, entry, node.from, [...entry.segments, "from"]));
+    return pass > 0
+      ? begins[pass - 1]!
+      : guard(ownMomentKey(entry.address, "from"), node.id, (): number =>
+          findMoment(reading, entry, node.from, [...entry.segments, "from"]),
+        );
   }
 
   function passAround(cycle: IReadingCycle): IReadingScope | null {
-    for (let at: IReadingScope | null = reader.scope; at !== null; at = at.parent) if (at.cycle === cycle) return at;
+    for (
+      let at: IReadingScope | null = reader.scope;
+      at !== null;
+      at = at.parent
+    )
+      if (
+      at.cycle ===
+      cycle
+    )
+      return at;
     return null;
   }
 
-  function shareMoment(from: number, to: number, share: number, owner: IAutoMovieStagingAddress, place: ReadingPath): number {
+  function shareMoment(
+    from: number,
+    to: number,
+    share: number,
+    owner: IAutoMovieStagingAddress,
+    place: ReadingPath,
+  ): number {
     if (share === 0 || from === to) return from;
-    return share === 1 ? to : derive(`${from} ${to} ${share}`, place, (): number => addMoment(reading, owner, "at", null, { from, to, share }));
+    return share === 1
+      ? to
+      : derive(`${from} ${to} ${share}`, place, (): number =>
+          addMoment(reading, owner, "at", null, { from, to, share }),
+        );
   }
 
   function derive(key: string, place: ReadingPath, make: () => number): number {
@@ -119,8 +217,11 @@ export function findMoment(reading: IReading, reader: IMomentReader, reference: 
     if (known !== undefined) return known;
     if (reading.closed) {
       addFinding(report, {
-        kind: "reference", segments: place, expected: "A moment that the staging has",
-        reason: "No statement of the staging names this moment, so it has no second.", fix: "Name a moment of the staging.",
+        kind: "reference",
+        segments: place,
+        expected: "A moment that the staging has",
+        reason: "No statement of the staging names this moment, so it has no second.",
+        fix: "Name a moment of the staging.",
       });
       return -1;
     }
@@ -134,7 +235,10 @@ export function findMoment(reading: IReading, reader: IMomentReader, reference: 
     const at: number = open.indexOf(key);
     if (at >= 0) {
       addFinding(report, {
-        kind: "cycle", segments, value: name, expected: "A moment that does not depend on itself",
+        kind: "cycle",
+        segments,
+        value: name,
+        expected: "A moment that does not depend on itself",
         reason: `The moment follows from itself through ${open.slice(at).map((one: string): string => `"${one.split(" ")[0]}"`).join(", ")}.`,
         fix: "Name an instant instead.",
       });
@@ -146,7 +250,20 @@ export function findMoment(reading: IReading, reader: IMomentReader, reference: 
     return moment;
   }
 
-  function refuse(field: string, value: string, expected: string, reason: string, fix: string): void {
-    addFinding(report, { kind: "reference", segments: [...segments, field], value, expected, reason, fix });
+  function refuse(
+    field: string,
+    value: string,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    addFinding(report, {
+      kind: "reference",
+      segments: [...segments, field],
+      value,
+      expected,
+      reason,
+      fix,
+    });
   }
 }

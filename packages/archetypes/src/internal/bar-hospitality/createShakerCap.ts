@@ -9,9 +9,6 @@ import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
-
 /** A shaker's hollow cap standing on its open rim. */
 export function createShakerCap(
   params: AutoMovieArchetypeBarHospitality.IShakerCapParams,
@@ -113,3 +110,6 @@ export function createShakerCap(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+
+type Affordance = AutoMovieArchetypeBarHospitality.Affordance;

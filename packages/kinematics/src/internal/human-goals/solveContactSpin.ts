@@ -18,7 +18,10 @@ export function solveContactSpin(
   let distance = Infinity;
   for (const direction of [1, -1]) {
     const limit = Math.min(360, direction > 0 ? to - bias : bias - from);
-    const at = (offset: number) => Math.max(from, Math.min(to, bias + direction * offset));
+    const at = (offset: number) => Math.max(
+      from,
+      Math.min(to, bias + direction * offset),
+    );
     for (let start = 0; start < Math.min(limit, distance); start += 90) {
       let lo = start, hi = Math.min(start + 90, limit, distance);
       const end = hi;

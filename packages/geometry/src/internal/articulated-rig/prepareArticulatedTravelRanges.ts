@@ -50,7 +50,10 @@ export function prepareArticulatedTravelRanges<Bone extends string>(
       prepareCouplingRange(coupling);
     const invert: ReturnType<typeof prepareInvertCoupling> | null =
       coupling.reversible === true ? prepareInvertCoupling(coupling) : null;
-    const stroke: IAutoMovieAngleRange = range({ min: -Infinity, max: Infinity });
+    const stroke: IAutoMovieAngleRange = range({
+      min: -Infinity,
+      max: Infinity,
+    });
     followers.set(at, {
       range,
       lead:
@@ -76,7 +79,8 @@ export function prepareArticulatedTravelRanges<Bone extends string>(
     for (const [bone, range] of driven) {
       const at: number = places.get(bone)!;
       const lead = followers.get(at)?.lead;
-      if (lead !== undefined && lead !== null) given.set(leaders[at]!, lead(range));
+      if (lead !== undefined && lead !== null)
+        given.set(leaders[at]!, lead(range));
     }
     const ranges: Map<Bone, IAutoMovieAngleRange> = new Map();
     for (const at of resolution)

@@ -1,5 +1,5 @@
-import { buildRayHierarchy as internalBuildRayHierarchy } from "../internal/spatial-search/buildRayHierarchy";
 import type { IRayHierarchy as internalIRayHierarchy } from "../internal/spatial-search/IRayHierarchy";
+import { buildRayHierarchy as internalBuildRayHierarchy } from "../internal/spatial-search/buildRayHierarchy";
 import { partitionMeshOrdinals as internalPartitionMeshOrdinals } from "../internal/spatial-search/partitionMeshOrdinals";
 
 /** Shared spatial search operations. */

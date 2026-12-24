@@ -9,5 +9,9 @@ export function mirrorFacing(
   left: IAutoMovieMotionFrameTargetProportional.IFacing,
 ): IAutoMovieMotionFrameTargetProportional.IFacing {
   if (side === "left") return left;
-  return { ...left, y: { ...left.y, x: -left.y.x }, z: { ...left.z, x: -left.z.x } };
+  return {
+    ...left,
+    y: { ...left.y, x: -left.y.x },
+    z: { ...left.z, x: -left.z.x },
+  };
 }

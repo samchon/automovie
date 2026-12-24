@@ -25,17 +25,24 @@ export function aimTurn(
   guide: { readonly type: "up" | "rest"; readonly direction: IAutoMovieVector3 },
 ): number {
   if (way === 0) return 0;
-  const line: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, origin);
+  const line: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    target,
+    origin,
+  );
   const distance: number = AutoMovieGeometryVector3.length(line) - way;
   if (distance <= 0) return Infinity;
   const turn: number = way / distance;
   const angle: number = Math.atan2(
-    AutoMovieGeometryVector3.length(AutoMovieGeometryVector3.cross(line, guide.direction)),
+    AutoMovieGeometryVector3.length(
+      AutoMovieGeometryVector3.cross(line, guide.direction),
+    ),
     AutoMovieGeometryVector3.dot(line, guide.direction),
   );
   if (guide.type === "up") {
     const nearest: number = Math.min(angle, Math.PI - angle) - turn;
     return nearest > 0 ? turn / Math.sin(nearest) : Infinity;
   }
-  return angle + turn < Math.PI ? turn / Math.cos((angle + turn) / 2) : Infinity;
+  return angle + turn < Math.PI
+    ? turn / Math.cos((angle + turn) / 2)
+    : Infinity;
 }

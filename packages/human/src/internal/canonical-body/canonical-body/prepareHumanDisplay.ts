@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieHumanBindBone,
@@ -50,12 +53,15 @@ export function prepareHumanDisplay(
       offset.x !== 0 || offset.y !== 0 || offset.z !== 0 ? 1 : 0;
   }
   return {
-    posed: (resolved: IAutoMovieResolvedBones): IAutoMovieHumanBonePlacement[] => {
+    posed: (
+      resolved: IAutoMovieResolvedBones,
+    ): IAutoMovieHumanBonePlacement[] => {
       const out: IAutoMovieHumanBonePlacement[] =
         new Array<IAutoMovieHumanBonePlacement>(count);
       for (let i: number = 0; i < count; ++i) {
         const r = resolved[carrierIndices[i]!];
-        if (!r || r.bone !== carriers[i]) throw new Error(`Missing resolved carrier for ${jointNames[i]}.`);
+        if (!r || r.bone !== carriers[i])
+          throw new Error(`Missing resolved carrier for ${jointNames[i]}.`);
         const wp: IAutoMovieVector3 = r.worldPosition;
         const wr: IAutoMovieQuaternion = r.worldRotation;
         let px: number = wp.x;

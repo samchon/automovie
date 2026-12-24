@@ -1,6 +1,7 @@
+import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
+
 import { AutoMovieGeometryMatrix4 } from "../../math/algebra/AutoMovieGeometryMatrix4";
 import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
-import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
 const transformPoint = AutoMovieGeometryMatrix4.transformPoint;
 const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndicesOf;

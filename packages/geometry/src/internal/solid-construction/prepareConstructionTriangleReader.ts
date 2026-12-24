@@ -1,10 +1,10 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
-  IAutoMovieGeometryError,
   IAutoMovieConstructionRealization,
+  IAutoMovieGeometryError,
 } from "@automovie/interface";
 
 import type { IAutoMovieGeometryRealization } from "../../geometry/construction/IAutoMovieGeometryRealization";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type { IConstructionVertexTrace } from "./IConstructionVertexTrace";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -14,7 +14,9 @@ export function prepareConstructionTriangleReader(
   mesh: IAutoMovieConstructionRealization.IMesh,
   read: NonNullable<IConstructionVertexTrace["read"]>,
 ): IAutoMovieGeometryRealization.ITriangleReader {
-  return (ordinal: number): ReturnType<IAutoMovieGeometryRealization.ITriangleReader> => {
+  return (
+    ordinal: number,
+  ): ReturnType<IAutoMovieGeometryRealization.ITriangleReader> => {
     if (
       !Number.isSafeInteger(ordinal) ||
       ordinal < 0 ||
@@ -23,7 +25,9 @@ export function prepareConstructionTriangleReader(
       return refuseGeometry("mesh", "No such emitted triangle", { path: "$input.ordinal", value: ordinal });
     const start: number = ordinal * 3;
     const errors: IAutoMovieGeometryError[] = [];
-    function corner(offset: number): IAutoMovieGeometryRealization.IVertex | null {
+    function corner(
+      offset: number,
+    ): IAutoMovieGeometryRealization.IVertex | null {
       const raw: number = mesh.indices[start + offset]!;
       const value: IAutoMovieGeometryRealization.IVertex | null = read(raw);
       if (value === null)

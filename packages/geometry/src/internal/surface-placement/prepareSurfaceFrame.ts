@@ -1,15 +1,22 @@
-import { cross, dot, length, normalize, scale, subtract } from "../vectors/vector3";
-import type { ISurfaceNormalFit } from "./ISurfaceNormalFit";
-import { fitSurfaceNormal } from "./fitSurfaceNormal";
-import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import type {
+  IAutoMovieOrientedPlane,
   IAutoMoviePreparedSurfaceFrame,
   IAutoMovieSurfaceFrame,
-  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { representableVector } from "../geometry-admission/representableVector";
+import {
+  cross,
+  dot,
+  length,
+  normalize,
+  scale,
+  subtract,
+} from "../vectors/vector3";
+import type { ISurfaceNormalFit } from "./ISurfaceNormalFit";
+import { fitSurfaceNormal } from "./fitSurfaceNormal";
+import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 
 export function prepareSurfaceFrame(
   points: readonly IAutoMovieVector3[],
@@ -40,9 +47,8 @@ export function prepareSurfaceFrame(
     normal = cross(normalize(first), normalize(edges[1]!));
   else {
     const fit: ISurfaceNormalFit | undefined = fitSurfaceNormal(
-      points.map(
-        (point: IAutoMovieVector3): IAutoMovieVector3 =>
-          subtract(point, origin),
+      points.map((point: IAutoMovieVector3): IAutoMovieVector3 =>
+        subtract(point, origin),
       ),
     );
     if (fit === undefined)

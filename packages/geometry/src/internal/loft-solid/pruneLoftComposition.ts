@@ -31,19 +31,31 @@ export function pruneLoftComposition(
     };
     let root: number | null = touches(tree.root) ? tree.root : null;
     while (root !== null && solid.nodes[2 * root + 1]! > 0) {
-      const [first, second]: [number, number] = [solid.nodes[2 * root]!, solid.nodes[2 * root + 1]!];
+      const [first, second]: [number, number] = [
+        solid.nodes[2 * root]!,
+        solid.nodes[2 * root + 1]!,
+      ];
       const one: boolean = touches(first);
       if (one && touches(second)) break;
       root = one ? first : second;
     }
     const turns: number = windLoftSolid(tree, px, y, z);
-    return root !== null || turns > 0 ? { ...tree, root, middle: { x: px, y, z, turns } } : null;
+    return root !== null || turns > 0
+      ? { ...tree, root, middle: { x: px, y, z, turns } }
+      : null;
   }
   // Two readings farther apart than the radius do not blend.
   const children: ILoftComposition[] = [];
   const { radius } = tree;
   for (const [order, child] of tree.children.entries()) {
-    const kept: ILoftComposition | null = pruneLoftComposition(child, x, y, z, spread, limit + radius);
+    const kept: ILoftComposition | null = pruneLoftComposition(
+      child,
+      x,
+      y,
+      z,
+      spread,
+      limit + radius,
+    );
     const full: boolean = kept?.type === "part" && kept.root === null;
     if (tree.type === "union") {
       if (kept && full) return kept;

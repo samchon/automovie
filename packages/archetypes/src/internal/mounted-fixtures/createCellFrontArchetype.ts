@@ -8,8 +8,6 @@ import { CELL_FRONT_FLAT_WIDTH } from "./CELL_FRONT_FLAT_WIDTH";
 import { CELL_FRONT_UNITS } from "./CELL_FRONT_UNITS";
 import { declareCellFront } from "./declareCellFront";
 
-type Dimension = AutoMovieArchetypeCellFront.Dimension;
-
 /** Declare a barred front across a prison cell's width. */
 export function createCellFrontArchetype(
   params: AutoMovieArchetypeCellFront.IParams,
@@ -57,3 +55,5 @@ export function createCellFrontArchetype(
     ],
   });
 }
+
+type Dimension = AutoMovieArchetypeCellFront.Dimension;

@@ -11,9 +11,6 @@ import { openLaws } from "../authored-measures/openLaws";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { KITCHEN_UTENSIL_UNITS } from "./KITCHEN_UTENSIL_UNITS";
 
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Kind = AutoMovieArchetypeKitchenUtensil.Kind;
-
 /**
  * The draw of one utensil kind: its authored dimensions as required limits, its
  * open ones by their law or the author's own size, and the other kinds'
@@ -75,3 +72,6 @@ export function declareKitchenDraw(props: {
     constraints: props.constraints,
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Kind = AutoMovieArchetypeKitchenUtensil.Kind;

@@ -1,15 +1,15 @@
+import type { IPatchGauss } from "./IPatchGauss";
 import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchRim } from "./IPatchRim";
 import type { IPatchStep } from "./IPatchStep";
+import type { IPatchSums } from "./IPatchSums";
 import { assemblePatchOperators } from "./assemblePatchOperators";
 import { movePatch } from "./movePatch";
 import { multiplyPatchRows } from "./multiplyPatchRows";
 import { preparePatchSolver } from "./preparePatchSolver";
 import { readPatchChange } from "./readPatchChange";
-import type { IPatchGauss } from "./IPatchGauss";
 import { readPatchGauss } from "./readPatchGauss";
 import { readPatchShape } from "./readPatchShape";
-import type { IPatchSums } from "./IPatchSums";
 import { readPatchSums } from "./readPatchSums";
 import { readPatchTurn } from "./readPatchTurn";
 

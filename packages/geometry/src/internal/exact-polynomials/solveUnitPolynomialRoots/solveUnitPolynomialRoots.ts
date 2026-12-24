@@ -75,7 +75,7 @@ export function solveUnitPolynomialRoots<T>(
   )
     intervals = [{ low: MOTION_KEY_ZERO, high: MOTION_KEY_ONE, count: total }];
 
-  for (let splits: number = 0; ; ++splits) {
+  for (let splits: number = 0;; ++splits) {
     if (splits % 8 === 0) {
       const result: T | undefined = accept(intervals);
       if (result !== undefined) return result;

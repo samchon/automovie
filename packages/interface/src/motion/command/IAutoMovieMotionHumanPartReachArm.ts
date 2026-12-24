@@ -19,8 +19,9 @@ export interface IAutoMovieMotionHumanPartReachArm<
 }
 
 export namespace IAutoMovieMotionHumanPartReachArm {
-  export interface IProps<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases" | "beneath"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanReach.IArm<Instant>, "phases" | "beneath"> {
     /** Earlier slot on this clock, or an earlier command's admitted part. */
     readonly beneath?: string | IAutoMovieMotionHumanPartPrepared;
   }

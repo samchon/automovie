@@ -11,14 +11,6 @@ import { SAFE_REFERENCE } from "./SAFE_REFERENCE";
 import { SAFE_UNITS } from "./SAFE_UNITS";
 import { declareSafe } from "./declareSafe";
 
-type Dimension = AutoMovieArchetypeSafe.Dimension;
-
-/** A turn above zero, up to where the door or the handle ends. */
-const turn = (maximum: number, reason: string): IAutoMovieModelLimit<Dimension> => ({
-  ...angleLimit<Dimension>(0, maximum, reason),
-  open: "minimum",
-});
-
 /** A steel safe whose door opens. */
 export function createSafeArchetype(
   params: AutoMovieArchetypeSafe.IParams,
@@ -42,3 +34,14 @@ export function createSafeArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeSafe.Dimension;
+
+/** A turn above zero, up to where the door or the handle ends. */
+const turn = (
+  maximum: number,
+  reason: string,
+): IAutoMovieModelLimit<Dimension> => ({
+  ...angleLimit<Dimension>(0, maximum, reason),
+  open: "minimum",
+});

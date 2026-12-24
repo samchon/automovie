@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingPaceEased, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingPaceEased,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IEasedStep } from "./IEasedStep";
 import type { ITimingLaw } from "./ITimingLaw";
@@ -11,9 +14,6 @@ import { easedShare } from "./easedShare";
 import { easedStep } from "./easedStep";
 import { forwardPieces } from "./forwardPieces";
 import { refusePath } from "./refusePath";
-
-/** Greatest speed at the end, times the time over the way, of a movement that only goes forward. */
-const GREATEST_PRODUCT = 3;
 
 /**
  * The eased pace of one stretch: a part of one step, up to where its end is met.
@@ -31,9 +31,13 @@ export function easedLaw(
   stretch: ITimingStretch,
 ): IAutoMovieStagingResult<ITimingLaw> {
   const { from, to, start, end }: ITimingStretch = stretch;
-  const step: IEasedStep = easedStep(typeof pace.peak === "number" ? pace.peak : 0.5);
+  const step: IEasedStep = easedStep(
+    typeof pace.peak === "number" ? pace.peak : 0.5,
+  );
   const length: number = to - from;
-  const stated: number | null = typeof pace.passes === "number" ? pace.passes : null;
+  const stated: number | null = typeof pace.passes === "number"
+    ? pace.passes
+    : null;
   const beginning: number | null = start > 0 ? (2 * length) / start : null;
   if (stated === 1 && end > 0)
     return refusePath({
@@ -44,17 +48,23 @@ export function easedLaw(
       fix: "Leave out the share or the speed.",
     });
   const product: number = stated === null ? 0 : easedProduct(step, stated);
-  const fixed: number | null = stated === null || end === 0 ? null : (product * length) / (end + (product * start) / 2);
-  const most: number | null = fixed ?? (end > 0 ? (GREATEST_PRODUCT * length) / (end + 1.5 * start) : beginning);
+  const fixed: number | null = stated === null || end === 0
+    ? null
+    : (product * length) / (end + (product * start) / 2);
+  const most: number | null = fixed ??
+    (end > 0 ? (GREATEST_PRODUCT * length) / (end + 1.5 * start) : beginning);
   return {
     success: true,
     value: {
       least: fixed ?? 0,
       most,
       scales: start === 0 && end === 0,
-      draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> => {
+      draw: (
+        duration: number,
+      ): Pick<ITimingPieces, "times" | "coefficients"> => {
         const way: number = length - (start * duration) / 2;
-        if (way < -SPEED_ROUNDING * length) return forwardPieces(stretch, duration);
+        if (way < -SPEED_ROUNDING * length)
+          return forwardPieces(stretch, duration);
         const share: number = stated ?? (end === 0 ? 1 : easedShare(step, Math.min(GREATEST_PRODUCT, (end * duration) / way)));
         return easedPieces(step, from, length, start, share, duration);
       },
@@ -77,3 +87,6 @@ export function easedLaw(
     },
   };
 }
+
+/** Greatest speed at the end, times the time over the way, of a movement that only goes forward. */
+const GREATEST_PRODUCT = 3;

@@ -7,5 +7,8 @@ export interface ILooseFollowed {
   readonly bends: readonly number[];
 
   /** Tells where the frames are at a second. One that has no place there has no entry. */
-  readonly placeAt: (second: number, side: AutoMovieCompilerSide) => readonly AutoMovieKinematicsFrameReading.ILoose[];
+  readonly placeAt: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => readonly AutoMovieKinematicsFrameReading.ILoose[];
 }

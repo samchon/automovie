@@ -33,7 +33,11 @@ export function reduceQrDesign(
     throw new SolverRefusal("singular", "qr-design: fewer rows than columns");
   if (right.length !== rowCount)
     throw new Error("qr-design: one right-hand value per row required");
-  if (rowCount * width > budget.maxEntries || retainedEntries > budget.maxEntries || work > budget.maxWork)
+  if (
+    rowCount * width > budget.maxEntries ||
+    retainedEntries > budget.maxEntries ||
+    work > budget.maxWork
+  )
     throw new SolverRefusal("exhausted", "qr-design: work budget exhausted");
   for (let at: number = 0; at < rowCount; at++)
     if (rows[at]!.length !== width)

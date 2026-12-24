@@ -1,8 +1,16 @@
-import type { IAutoMovieMotionPropLaunch, IAutoMoviePerformanceReader as Reader, IAutoMovieBodyMeasure, IAutoMovieModelProducts, IAutoMovieSkeleton, AutoMovieHumanoidBone, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieBodyMeasure,
+  IAutoMovieModelProducts,
+  IAutoMovieMotionPropLaunch,
+  IAutoMovieSkeleton,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
 
-import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IBodyGeometry } from "./IBodyGeometry";
 import type { IClockAttachment } from "./IClockAttachment";
+import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
 export interface IClockFacts {
   readonly attachments?: readonly IClockAttachment[];

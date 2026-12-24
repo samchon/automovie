@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryHumanoidRomOperations as Rom,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -24,7 +24,15 @@ export function prepareTravelLeg(
   const hip: IAutoMovieVector3 | undefined = bones[Index[`${side}UpperLeg`]]?.worldPosition;
   const knee: IAutoMovieVector3 | undefined = bones[Index[`${side}LowerLeg`]]?.worldPosition;
   const ankle: IAutoMovieVector3 | undefined = bones[Index[`${side}Foot`]]?.worldPosition;
-  if (!hip || !knee || !ankle || !(hip.y > knee.y && knee.y > ankle.y && ankle.y > 0)) return null;
+  if (
+    !hip ||
+    !knee ||
+    !ankle ||
+    !(hip.y > knee.y &&
+    knee.y > ankle.y &&
+    ankle.y > 0)
+  )
+    return null;
   const thigh: number = V.distance(hip, knee);
   const shank: number = V.distance(knee, ankle);
   const reach: number = thigh + shank;

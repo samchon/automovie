@@ -4,7 +4,10 @@ import type { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerModule } from "./internal/session";
 
 /** Compile motion in a standalone session or the supplied compiler's entry. */
-export class AutoMovieCompilerMotion extends AutoMovieCompilerModule implements IAutoMovieCompilerMotion {
+export class AutoMovieCompilerMotion
+  extends AutoMovieCompilerModule
+  implements IAutoMovieCompilerMotion
+{
   public constructor(props: AutoMovieCompiler.IProps | AutoMovieCompiler = {}) {
     super(props);
   }

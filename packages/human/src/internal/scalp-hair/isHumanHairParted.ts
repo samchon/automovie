@@ -9,7 +9,9 @@ import { reachHumanHair } from "./reachHumanHair";
  *
  * @param hair Authored hair.
  */
-export function isHumanHairParted(hair: Pick<IAutoMovieHumanScalpHair, "style" | "length" | "curl">): boolean {
+export function isHumanHairParted(
+  hair: Pick<IAutoMovieHumanScalpHair, "style" | "length" | "curl">,
+): boolean {
   return hair.style === "bob" ||
     hair.style === "crop" && reachHumanHair(hair.length / 1000, HUMAN_HAIR_HELICES[hair.curl]!) > FALLING;
 }

@@ -1,15 +1,17 @@
-import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
-import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { jet } from "../engineLoftSectionNative/jet";
-
-import { withSectionReading } from "../withSectionReading";
 import type {
   IAutoMovieLoftSectionConnectSpanMixed,
 } from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
+import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
+import { jet } from "../engineLoftSectionNative/jet";
+import { withSectionReading } from "../withSectionReading";
 
 const read = AutoMovieGeometryLoftSectionBoundaryOperations.read;
 const jets = AutoMovieGeometryLoftViewReadOperations.jets;

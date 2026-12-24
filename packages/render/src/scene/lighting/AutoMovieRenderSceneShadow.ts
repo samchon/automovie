@@ -5,8 +5,8 @@ import type {
 import type * as THREE from "three";
 
 import { applyShadowParticipation } from "../../internal/environment-lighting/applyShadowParticipation";
-import { nameUndrawnShadows } from "../../internal/environment-lighting/nameUndrawnShadows";
 import { invalidateShadowPrograms } from "../../internal/environment-lighting/invalidateShadowPrograms";
+import { nameUndrawnShadows } from "../../internal/environment-lighting/nameUndrawnShadows";
 import { readSceneShadowTextureTargets } from "../../internal/environment-lighting/readSceneShadowTextureTargets";
 import { resetSceneShadowTargets } from "../../internal/environment-lighting/resetSceneShadowTargets";
 import type { IAutoMovieRenderShadowTextureHost } from "./IAutoMovieRenderShadowTextureHost";

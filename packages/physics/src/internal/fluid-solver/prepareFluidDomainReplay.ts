@@ -1,9 +1,9 @@
-import { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieFluidState,
 } from "@automovie/interface";
 
+import { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import type { IFluidCheckpoint } from "./IFluidCheckpoint";
 import type { IFluidReplay } from "./IFluidReplay";
 import { advanceFluidReplay } from "./advanceFluidReplay";

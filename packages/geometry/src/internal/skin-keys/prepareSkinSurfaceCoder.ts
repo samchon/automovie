@@ -18,7 +18,9 @@ import type { ISkinSurfaceCoder } from "./ISkinSurfaceCoder";
  *
  * @reference https://github.com/zeux/meshoptimizer/blob/master/src/vertexcodec.cpp, encodeVertexBlock: changes from the vertex before, by byte columns
  */
-export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource, "reach" | "shading">): ISkinSurfaceCoder {
+export function prepareSkinSurfaceCoder(
+  { reach, shading }: Pick<ISkinKeySource, "reach" | "shading">,
+): ISkinSurfaceCoder {
   const count: number = reach.length;
   /** Each vertex's rest normal, in the steps of a surface's shading. */
   const rest: Int16Array = new Int16Array(3 * count);
@@ -27,29 +29,47 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
   for (let i: number = 0; i < count; ++i) {
     for (let k: number = 0; k < 3; ++k) {
       rest[3 * i + k] = Math.round(shading[3 * reach[i]! + k]! * INT16_STEPS);
-      if (Math.abs(rest[3 * i + k]!) > Math.abs(rest[3 * i + lead[i]!]!)) lead[i] = k;
+      if (Math.abs(rest[3 * i + k]!) > Math.abs(rest[3 * i + lead[i]!]!))
+        lead[i] = k;
     }
   }
 
   /** The third component of vertex `i` that its other two leave to a unit vector. */
   function third(i: number, a: number, b: number): number {
-    const size: number = Math.round(Math.sqrt(Math.max(0, INT16_STEPS * INT16_STEPS - a * a - b * b)));
+    const size: number = Math.round(
+      Math.sqrt(Math.max(0, INT16_STEPS * INT16_STEPS - a * a - b * b)),
+    );
     return rest[3 * i + lead[i]!]! < 0 ? -size : size;
   }
 
-  function encode({ unit, corrected, shading: normals, vertices, shifts, shaded, turns, missed }: ISkinSurface): Uint8Array<ArrayBuffer> {
+  function encode(
+    { unit, corrected, shading: normals, vertices, shifts, shaded, turns, missed }: ISkinSurface,
+  ): Uint8Array<ArrayBuffer> {
     const plain: readonly ArrayBufferView[] = [shifts, vertices, shaded, turns];
-    const lengths: readonly number[] = [...plain, corrected, normals].map(({ byteLength }): number => byteLength);
-    const whole: number = lengths.reduce((sum, length): number => sum + length, HEADER);
-    const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(whole + (missed === undefined ? 0 : MISS));
+    const lengths: readonly number[] = [...plain, corrected, normals].map(
+      ({ byteLength }): number => byteLength,
+    );
+    const whole: number = lengths.reduce(
+      (sum, length): number => sum + length,
+      HEADER,
+    );
+    const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(
+      whole + (missed === undefined ? 0 : MISS),
+    );
     const header: DataView = new DataView(bytes.buffer);
     if (missed !== undefined) {
       header.setFloat64(whole, missed.load, true);
       header.setUint32(whole + 8, missed.flat, true);
-      header.setUint32(whole + 12, (missed.stretched ? 1 : 0) + (missed.leaned ? 2 : 0), true);
+      header.setUint32(
+        whole + 12,
+        (missed.stretched ? 1 : 0) + (missed.leaned ? 2 : 0),
+        true,
+      );
     }
     header.setFloat64(0, unit, true);
-    lengths.forEach((length: number, i: number): void => header.setUint32(8 + 4 * i, length, true));
+    lengths.forEach((length: number, i: number): void =>
+      header.setUint32(8 + 4 * i, length, true),
+    );
     let at: number = HEADER;
     for (const { buffer, byteOffset, byteLength } of plain) {
       bytes.set(new Uint8Array(buffer, byteOffset, byteLength), at);
@@ -84,7 +104,11 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
         const byB: number = normals[b]! - rest[b]!;
         put(at + i, at + count + i, byA - lastA);
         put(at + 2 * count + i, at + 3 * count + i, byB - lastB);
-        put(at + 4 * count + i, at + 5 * count + i, normals[3 * i + axis]! - third(i, normals[a]!, normals[b]!));
+        put(
+          at + 4 * count + i,
+          at + 5 * count + i,
+          normals[3 * i + axis]! - third(i, normals[a]!, normals[b]!),
+        );
         lastA = byA;
         lastB = byB;
       }
@@ -93,9 +117,19 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
   }
 
   function decode(bytes: Uint8Array): ISkinSurface {
-    const header: DataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const lengths: number[] = Array.from({ length: 6 }, (_: unknown, i: number): number => header.getUint32(8 + 4 * i, true));
-    const whole: number = lengths.reduce((sum, length): number => sum + length, HEADER);
+    const header: DataView = new DataView(
+      bytes.buffer,
+      bytes.byteOffset,
+      bytes.byteLength,
+    );
+    const lengths: number[] = Array.from(
+      { length: 6 },
+      (_: unknown, i: number): number => header.getUint32(8 + 4 * i, true),
+    );
+    const whole: number = lengths.reduce(
+      (sum, length): number => sum + length,
+      HEADER,
+    );
     const missing: boolean = bytes.byteLength === whole + MISS;
     if (
       (whole !== bytes.byteLength && !missing) ||
@@ -139,7 +173,9 @@ export function prepareSkinSurfaceCoder({ reach, shading }: Pick<ISkinKeySource,
         lastB += read(at + 2 * count + i, at + 3 * count + i);
         normals[a] = rest[a]! + lastA;
         normals[b] = rest[b]! + lastB;
-        normals[3 * i + axis] = third(i, normals[a]!, normals[b]!) + read(at + 4 * count + i, at + 5 * count + i);
+        normals[3 * i +
+          axis] =
+          third(i, normals[a]!, normals[b]!) + read(at + 4 * count + i, at + 5 * count + i);
       }
     }
     const flags: number = missing ? header.getUint32(whole + 12, true) : 0;

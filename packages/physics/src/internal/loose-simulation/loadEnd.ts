@@ -5,9 +5,6 @@ import { readMade } from "./readMade";
 import { turnEndSite } from "./turnEndSite";
 import { turnSwing } from "./turnSwing";
 
-/** What an end receives. */
-type IPush = Pick<ILooseLoad, "statement" | "force" | "point"> & { readonly moment: readonly [number, number, number] };
-
 /**
  * Hand a push on an end of a hold to what carries it.
  *
@@ -25,12 +22,24 @@ export function loadEnd(
 ): readonly ILooseLoad[] {
   const { statement, force, moment, point } = push;
   if (made) {
-    const { reading, beside, places: seats, more } = readMade(one, { made, own }, places, states, second);
+    const { reading, beside, places: seats, more } = readMade(
+      one,
+      { made, own },
+      places,
+      states,
+      second,
+    );
     /** From the end to the place of the push, which goes with it. */
-    const ahead: readonly number[] = point.map((value, axis) => value - reading.place[axis]);
-    const [x, y, z]: readonly number[] = beside.map((value, axis) => value + ahead[axis]);
+    const ahead: readonly number[] = point.map(
+      (value, axis) => value - reading.place[axis],
+    );
+    const [x, y, z]: readonly number[] = beside.map(
+      (value, axis) => value + ahead[axis],
+    );
     const turns: readonly [number, number, number] = [
-      moment[0] + y * force[2] - z * force[1], moment[1] + z * force[0] - x * force[2], moment[2] + x * force[1] - y * force[0],
+      moment[0] + y * force[2] - z * force[1],
+      moment[1] + z * force[0] - x * force[2],
+      moment[2] + x * force[1] - y * force[0],
     ];
     return made.members.flatMap(({ end, weight }, member) => {
       const share: readonly number[] | null = more[member];
@@ -43,9 +52,26 @@ export function loadEnd(
   if (rigid >= 0) return [{ ...push, mover: -1, rigid }];
   if (mover >= 0) return [{ ...push, mover, rigid: -1 }];
   if (!site?.site.tangent) return [];
-  const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => point[axis] - points.reduce((sum, number, k) => sum + weights[k] * places[3 * number + axis], 0));
-  return [{
-    statement, mover: site.root.rigid >= 0 ? -1 : site.root.mover, rigid: site.root.rigid, point, force: [0, 0, 0],
-    moment: turnSwing({ turn: turnEndSite(one, site, places, states, second).root, arm: [x, y, z] }, [...force, ...moment]),
-  }];
+  const [x, y, z]: readonly number[] = [0, 1, 2].map(
+    (axis) => point[axis] - points.reduce((sum, number, k) => sum + weights[k] * places[3 * number + axis], 0),
+  );
+  return [
+    {
+      statement,
+      mover: site.root.rigid >= 0 ? -1 : site.root.mover,
+      rigid: site.root.rigid,
+      point,
+      force: [0, 0, 0],
+      moment: turnSwing(
+        {
+          turn: turnEndSite(one, site, places, states, second).root,
+          arm: [x, y, z],
+        },
+        [...force, ...moment],
+      ),
+    },
+  ];
 }
+
+/** What an end receives. */
+type IPush = Pick<ILooseLoad, "statement" | "force" | "point"> & { readonly moment: readonly [number, number, number] };

@@ -9,8 +9,6 @@ import { touching } from "../contact-surfaces/touching";
 import { FEEDING_BOTTLE_BUILD } from "./FEEDING_BOTTLE_BUILD";
 import { FEEDING_BOTTLE_UNITS } from "./FEEDING_BOTTLE_UNITS";
 
-type Dimension = AutoMovieArchetypeFeedingBottle.Dimension;
-
 /** A hollow round plastic bottle, with milk in it or empty, under a hollow teat. */
 export function createFeedingBottleArchetype(
   params: AutoMovieArchetypeFeedingBottle.IParams,
@@ -30,7 +28,10 @@ export function createFeedingBottleArchetype(
   const barrel = difference<Dimension>(height, teatLength);
   const outer = scaled<Dimension>(0.5, diameter);
   const inner = difference<Dimension>(outer, wall);
-  const teatRadius = scaled<Dimension>(0.5, quantity<Dimension>("teatDiameter"));
+  const teatRadius = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("teatDiameter"),
+  );
   const mouth = scaled(neck, teatRadius);
   const rest = difference<Dimension>(mass, teatMass);
   const span = authoredLimit<Dimension>(
@@ -187,3 +188,5 @@ export function createFeedingBottleArchetype(
     physics: { mass, material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFeedingBottle.Dimension;

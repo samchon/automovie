@@ -1,24 +1,24 @@
 import {
-  AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryPhysics as Geometry,
-  type AutoMovieGeometryPhysicsGjkTypes as Gjk,
+  AutoMovieGeometryKinematicsOperations as Kinematics,
   AutoMovieGeometryTransform as Transform,
   AutoMovieGeometryVector3 as V,
+  type AutoMovieGeometryPhysicsGjkTypes as Gjk,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone as Bone,
   AutoMovieHumanoidRegion,
-  IAutoMovieEnvironmentCollisionShape as Shape,
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePhysicalShape,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieEnvironmentCollisionShape as Shape,
 } from "@automovie/interface";
 
 import type { IBodyGeometry } from "../performance/IBodyGeometry";
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 import { readPhysicalShape } from "../performance/readPhysicalShape";
+import { rigsOf, type IRig } from "../performance/retainedRigs";
 import { shapeId } from "../performance/shapeId";
-import { type IRig, rigsOf } from "../performance/retainedRigs";
 import type { IClearanceBody } from "./IClearanceBody";
 import type { IClearanceEnvelope } from "./IClearanceEnvelope";
 
@@ -42,10 +42,13 @@ export function prepareClearanceBody(
     for (const region of regions) {
       // Clearance needs the whole carrier. A ray exit or a measured
       // plantar point is unnecessary for the socket's enclosing solids.
-      const bone: Bone | undefined = region === "seat" ? "hips"
-        : region === "soleLeft" || region === "heelLeft" ? "leftFoot"
-        : region === "soleRight" || region === "heelRight" ? "rightFoot"
-        : Kinematics.HUMANOID_SURFACE_REGION_TABLE[region]?.station.bone;
+      const bone: Bone | undefined = region === "seat"
+        ? "hips"
+        : region === "soleLeft" || region === "heelLeft"
+          ? "leftFoot"
+          : region === "soleRight" || region === "heelRight"
+            ? "rightFoot"
+            : Kinematics.HUMANOID_SURFACE_REGION_TABLE[region]?.station.bone;
       if (!bone) return null;
       selected.add(bone);
       if (region === "soleLeft" || region === "soleRight") {
@@ -65,7 +68,14 @@ export function prepareClearanceBody(
         if (required.has(key)) return null;
         required.set(key, shape);
       }
-      if (!bound && !whole && (bone === "leftFoot" || bone === "leftToes" || bone === "rightFoot" || bone === "rightToes")) {
+      if (
+        !bound &&
+        !whole &&
+        (bone === "leftFoot" ||
+        bone === "leftToes" ||
+        bone === "rightFoot" ||
+        bone === "rightToes")
+      ) {
         // hpp-core bc815168 solid-solid-collision.cc:215-247. The speed
         // bound needs the farthest material point about the bone origin.
         // A core vertex has norm at most sqrt(3) times its largest component.
@@ -76,18 +86,23 @@ export function prepareClearanceBody(
           const core: Gjk.ISolid = Geometry.modelSolidCore(shape);
           reach = Math.max(reach, core.radius);
           for (const point of core.points)
-            reach = Math.max(reach, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
+            reach =
+              Math.max(reach, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
         }
         if (!(reach > 0 && Number.isFinite(4 * reach))) return null;
         feet.set(bone, 4 * reach);
       }
     }
     for (const bone of selected)
-      if (!body.segments.some((s) => s.bone === bone && s.shapes.length)) return null;
+      if (!body.segments.some((s) => s.bone === bone && s.shapes.length))
+        return null;
   }
 
-  const times: number[] = bound?.boundaries.map((entry) => entry.filmSecond) ?? [];
-  for (const piece of bound?.pieces ?? []) times.push(piece.interval.start, piece.interval.end);
+  const times: number[] = bound?.boundaries.map((entry) => entry.filmSecond) ??
+    [];
+  for (const piece of bound?.pieces ??
+    [])
+    times.push(piece.interval.start, piece.interval.end);
   const shapes: Map<string, Shape> = new Map();
   return {
     id, times,
@@ -98,11 +113,17 @@ export function prepareClearanceBody(
         for (const key of shapes.keys()) {
           const piece: Reader.IPiece | undefined = bound.pieces.find((p) =>
             p.body === id && p.shape === key && p.interval.start <= start && end <= p.interval.end);
-          if (!piece || piece.maximumSpeed === null || !(piece.maximumSpeed >= 0)) return null;
+          if (
+            !piece || piece.maximumSpeed === null || !(piece.maximumSpeed >= 0)
+          )
+            return null;
           maximum = Math.max(maximum, piece.maximumSpeed);
         }
       } else {
-        if (!envelope.footSpeed || !regions || whole || !selected.size || feet.size !== selected.size) return null;
+        if (
+          !envelope.footSpeed || !regions || whole || !selected.size || feet.size !== selected.size
+        )
+          return null;
         for (const [bone, radius] of feet) {
           const speed: number | null = envelope.footSpeed(id, bone, radius, start, end);
           if (speed === null || !(speed >= 0)) return null;
@@ -127,25 +148,38 @@ export function prepareClearanceBody(
         const prev: Shape | undefined = shapes.get(shape.id);
         if (regions && (!original || shape.partId === null || shape.id !== shapeId(id, shape.partId, original.id) ||
             !sameGeometry(original, shape.geometry))) return null;
-        if (!regions && !first && (!prev || prev.partId !== shape.partId || !sameGeometry(prev.geometry, shape.geometry))) return null;
+        if (
+          !regions && !first && (!prev || prev.partId !== shape.partId || !sameGeometry(prev.geometry, shape.geometry))
+        )
+          return null;
         const physical: IAutoMoviePhysicalShape | null = readPhysicalShape(shape);
         if (!physical) return null;
         solids.push(Geometry.modelSolidCore(physical, Transform.of(shape.frame.position, shape.frame.rotation)));
       }
       if (!solids.length || (regions && solids.length !== required.size) ||
           (!first && solids.length !== shapes.size)) return null;
-      if (first) for (const row of rows) if (!regions || required.has(row.id)) shapes.set(row.id, row);
+      if (first)
+        for (const row of rows)
+        if (!regions || required.has(row.id)) shapes.set(row.id, row);
       return solids;
     },
   };
 
   function sameGeometry(a: Shape["geometry"], b: Shape["geometry"]): boolean {
     switch (a.kind) {
-      case "ground": return false;
-      case "sphere": return b.kind === "sphere" && a.radius === b.radius;
-      case "capsule": return b.kind === "capsule" && a.radius === b.radius && a.halfLength === b.halfLength;
-      case "box": return b.kind === "box" && V.equals(a.halfExtents, b.halfExtents);
-      case "hull": return b.kind === "hull" && a.points.length === b.points.length &&
+      case "ground":
+        return false;
+      case "sphere":
+        return b.kind === "sphere" && a.radius === b.radius;
+      case "capsule":
+        return b.kind === "capsule" &&
+        a.radius === b.radius &&
+        a.halfLength === b.halfLength;
+      case "box":
+        return b.kind === "box" &&
+        V.equals(a.halfExtents, b.halfExtents);
+      case "hull":
+        return b.kind === "hull" && a.points.length === b.points.length &&
         a.points.every((point, i) => V.equals(point, b.points[i]!));
     }
   }

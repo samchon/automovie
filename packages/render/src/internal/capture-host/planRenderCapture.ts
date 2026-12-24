@@ -218,7 +218,10 @@ export function planRenderCapture(
   const labels: Map<number, string> = new Map();
   const near: number = captureTimeDigits([], subject.fps);
   for (const instant of subject.instants ?? []) {
-    const nearest: IAutoMovieCaptureTime | undefined = nearestTime(times, instant);
+    const nearest: IAutoMovieCaptureTime | undefined = nearestTime(
+      times,
+      instant,
+    );
     if (nearest?.seconds.toFixed(near) === instant.seconds.toFixed(near))
       labels.set(nearest.seconds, instant.label);
   }

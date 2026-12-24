@@ -309,7 +309,10 @@ export namespace AutoMovieMotionHumanHand {
           rotation: { x: 0, y: 0, z: 0, w: 1 },
         },
       },
-      roll: { type: "root", ...(subject === undefined ? {} : { entity: subject }) },
+      roll: {
+        type: "root",
+        ...(subject === undefined ? {} : { entity: subject }),
+      },
     };
   }
 

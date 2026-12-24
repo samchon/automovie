@@ -1,13 +1,13 @@
+import type { SubdivisionRingEigenbasisReader as internalSubdivisionRingEigenbasisReader } from "../internal/subdivision-ring/SubdivisionRingEigenbasisReader";
 import { limitSubdivisionLevel as internalLimitSubdivisionLevel } from "../internal/subdivision-ring/limitSubdivisionLevel";
 import { limitSubdivisionRing as internalLimitSubdivisionRing } from "../internal/subdivision-ring/limitSubdivisionRing";
-import { stepSubdivisionRing as internalStepSubdivisionRing } from "../internal/subdivision-ring/stepSubdivisionRing";
-import { subdivisionRingEigenbasis as internalSubdivisionRingEigenbasis } from "../internal/subdivision-ring/subdivisionRingEigenbasis";
 import { limitSubdivisionRingCross as internalLimitSubdivisionRingCross } from "../internal/subdivision-ring/limitSubdivisionRingCross";
 import { limitSubdivisionRingPoint as internalLimitSubdivisionRingPoint } from "../internal/subdivision-ring/limitSubdivisionRingPoint";
 import { prepareSubdivisionRingEigenbasis as internalPrepareSubdivisionRingEigenbasis } from "../internal/subdivision-ring/prepareSubdivisionRingEigenbasis";
 import { prepareSubdivisionRingStep as internalPrepareSubdivisionRingStep } from "../internal/subdivision-ring/prepareSubdivisionRingStep";
 import { smoothLimit as internalSmoothLimit } from "../internal/subdivision-ring/smoothLimit";
-import type { SubdivisionRingEigenbasisReader as internalSubdivisionRingEigenbasisReader } from "../internal/subdivision-ring/SubdivisionRingEigenbasisReader";
+import { stepSubdivisionRing as internalStepSubdivisionRing } from "../internal/subdivision-ring/stepSubdivisionRing";
+import { subdivisionRingEigenbasis as internalSubdivisionRingEigenbasis } from "../internal/subdivision-ring/subdivisionRingEigenbasis";
 
 /** Shared subdivision ring operations. */
 export namespace AutoMovieGeometrySubdivisionRingOperations {

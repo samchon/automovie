@@ -1,12 +1,12 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanEffectorGoal as Goal,
-  IAutoMovieMotionHumanWeapon as Weapon,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
+  IAutoMovieMotionHumanWeapon as Weapon,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -55,10 +55,16 @@ export function strikePlan(
     };
   }
   const { limb, speed, windup, bend, swing, taken, outcome } = strike;
-  const feint: number | undefined = outcome.type === "feint" ? outcome.share : undefined;
-  const clearance: number | undefined = outcome.type === "miss" ? outcome.clearance : undefined;
+  const feint: number | undefined = outcome.type === "feint"
+    ? outcome.share
+    : undefined;
+  const clearance: number | undefined = outcome.type === "miss"
+    ? outcome.clearance
+    : undefined;
   const stop: true | undefined = outcome.type === "stop" ? true : undefined;
-  const follow: number | undefined = feint !== undefined ? 0 : strike.follow ?? (strike.throughTime === undefined ? 0 : undefined);
+  const follow: number | undefined = feint !== undefined
+    ? 0
+    : (strike.follow ?? (strike.throughTime === undefined ? 0 : undefined));
   if (!limb || speed === undefined || strike.peak || strike.impact !== undefined || follow === undefined ||
       (bend && bend.type !== "pole") || windup?.bend)
     return motionFailure("motion.strike", "service", row.action, "contact speed, travel and an optional bend pole",
@@ -75,7 +81,9 @@ export function strikePlan(
       "A braced wrist needs an elbow pole, chamber point and no conflicting rotation.", [...path, "brace"]);
   if (("side" in effector && side !== effector.side) ||
       (effector.type === "foot" && !limb.endsWith("Leg")) ||
-      ((effector.type === "hand" || effector.type === "held") && !limb.endsWith("Arm")))
+      ((effector.type === "hand" ||
+        effector.type === "held") &&
+        !limb.endsWith("Arm")))
     return motionFailure("motion.strike", "side", limb, "a matching effector and limb",
       "The declared effector cannot be driven by this chain.", path);
   const direction: Vector = strike.through ?? { x: 0, y: -1, z: 0 };
@@ -88,23 +96,54 @@ export function strikePlan(
       (swing !== undefined && effector.type !== "held"))
     return motionFailure("motion.strike", "range", row.action, "unit direction and valid stroke distances and speed",
       "The strike parameters are outside their domains.", path);
-  const times: Map<string, number> = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times: Map<string, number> = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const start: number | undefined = times.get(strike.start);
   const contact: number | undefined = times.get(strike.time);
-  const back: number | undefined = strike.end === undefined ? undefined : times.get(strike.end);
+  const back: number | undefined = strike.end === undefined
+    ? undefined
+    : times.get(strike.end);
   const delivery: number | undefined = strike.windupTime === undefined
-    ? windup || swing ? undefined : start : times.get(strike.windupTime);
+    ? windup || swing
+      ? undefined
+      : start
+    : times.get(strike.windupTime);
   const turn: number | undefined = strike.throughTime === undefined
-    ? follow === 0 ? contact : undefined : times.get(strike.throughTime);
+    ? follow === 0
+      ? contact
+      : undefined
+    : times.get(strike.throughTime);
   if (start === undefined || contact === undefined || delivery === undefined || turn === undefined ||
       row.entry > start || start > delivery || delivery >= contact ||
       (follow === 0 ? turn !== contact : turn <= contact) ||
       (strike.end !== undefined && (back === undefined || turn >= back)))
     return motionFailure("motion.strike", "timing", row.action, "ordered launch, windup, contact, turn and return",
       "The stroke is missing an instant or lacks time for the declared travel.", path);
-  return { success: true, value: {
-    limb, side, goal, start, delivery, contact, turn, back, end: Math.min(back ?? row.interval.end, row.interval.end),
-    speed, direction, follow, brace: strike.brace, swing, windup, pole: bend?.target,
-    taken, feint, clearance, stop, launch: strike.tracking === "launch",
-  } };
+  return {
+    success: true,
+    value: {
+      limb,
+      side,
+      goal,
+      start,
+      delivery,
+      contact,
+      turn,
+      back,
+      end: Math.min(back ?? row.interval.end, row.interval.end),
+      speed,
+      direction,
+      follow,
+      brace: strike.brace,
+      swing,
+      windup,
+      pole: bend?.target,
+      taken,
+      feint,
+      clearance,
+      stop,
+      launch: strike.tracking === "launch",
+    },
+  };
 }

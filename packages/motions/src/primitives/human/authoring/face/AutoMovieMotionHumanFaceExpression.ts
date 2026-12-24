@@ -43,7 +43,11 @@ export namespace AutoMovieMotionHumanFaceExpression {
   export function composeFace(props: IComposition): IAutoMovieExpressionRecipe {
     return {
       name: props.name,
-      bases: props.recipes.map(({ recipe, weight }) => ({ type: "recipe", recipe, weight })),
+      bases: props.recipes.map(({ recipe, weight }) => ({
+        type: "recipe",
+        recipe,
+        weight,
+      })),
       channels: {},
     };
   }

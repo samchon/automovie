@@ -35,11 +35,20 @@ export function readPhotoInstance(
   const scaleY: number = region.height / size.height;
   const named: [string, number][] = spec.points
     ? Object.entries(spec.points)
-    : raw.points.map(({ name }: IPhotoEnginePoint, i: number): [string, number] => [name ?? String(i), i]);
+    : raw.points.map(
+        ({ name }: IPhotoEnginePoint, i: number): [string, number] => [
+          name ?? String(i),
+          i,
+        ],
+      );
   const points: IPhotoInstancePoint[] = [];
   for (const [name, index] of named) {
     const point: IPhotoEnginePoint | undefined = raw.points[index];
-    if (point === undefined || !Number.isFinite(point.x) || !Number.isFinite(point.y))
+    if (
+      point === undefined ||
+      !Number.isFinite(point.x) ||
+      !Number.isFinite(point.y)
+    )
       return {
         success: false,
         reason: "detector",

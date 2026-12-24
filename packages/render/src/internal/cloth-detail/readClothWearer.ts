@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentLayer, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentLayer,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 
 import type { AutoMovieRenderGarment } from "../../film/AutoMovieRenderGarment";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
@@ -26,7 +29,9 @@ export function readClothWearer(
       drift,
       layers: (tell): IAutoMovieGarmentLayer[] => {
         const reader: IAutoMoviePerformanceReader = performance();
-        return garments.flatMap(({ subject, item, cut, finish }): IAutoMovieGarmentLayer[] => {
+        return garments.flatMap((
+          { subject, item, cut, finish },
+        ): IAutoMovieGarmentLayer[] => {
           const history: ReturnType<IAutoMoviePerformanceReader["garment"]> =
             reader.garment({ subject, item, cut, material: finish.id });
           if (history.success) return [{ history: history.value, finish }];

@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
@@ -36,16 +36,26 @@ export function openPalmThumb(
   const handBone: Bone = `${side}Hand`;
   const romOf = (bone: Bone) => {
     const rec = skeleton.bones.find((b) => b.bone === bone);
-    const constraint = rec?.constraint ?? (rig.human ? Range[bone] : undefined) ?? null;
-    return { constraint, scan: constraint ? Rom.prepareScanJointRom(bone, constraint) : null };
+    const constraint = rec?.constraint ??
+      (rig.human ? Range[bone] : undefined) ??
+      null;
+    return {
+      constraint,
+      scan: constraint ? Rom.prepareScanJointRom(bone, constraint) : null,
+    };
   };
   const metaRom = romOf(meta);
   const proxRom = romOf(prox);
   const distRom = romOf(dist);
-  const valid = (scan: ReturnType<typeof Rom.prepareScanJointRom> | null, j: IAutoMovieJointPose): boolean => {
+  const valid = (
+    scan: ReturnType<typeof Rom.prepareScanJointRom> | null,
+    j: IAutoMovieJointPose,
+  ): boolean => {
     if (!scan) return true;
     let ok = true;
-    scan(j, (_axis, _actual, excess) => { if (excess > Rom.ROM_TOLERANCE) ok = false; });
+    scan(j, (_axis, _actual, excess) => {
+      if (excess > Rom.ROM_TOLERANCE) ok = false;
+    });
     return ok;
   };
   const thumbSegments = (rig.geometry ?? rig.segments ?? rig.profile)?.segments
@@ -100,13 +110,32 @@ export function openPalmThumb(
     for (let i = 0; i <= steps; ++i) out.push(lo + (hi - lo) * (i / steps));
     return out;
   };
-  const proxCand = valid(proxRom.scan, { bone: prox, flexion: pfMin, abduction: 0, twist: 0 }) ? pfMin : 0;
-  const distCand = valid(distRom.scan, { bone: dist, flexion: dfMin, abduction: 0, twist: 0 }) ? dfMin : 0;
+  const proxCand = valid(proxRom.scan, {
+    bone: prox,
+    flexion: pfMin,
+    abduction: 0,
+    twist: 0,
+  })
+    ? pfMin
+    : 0;
+  const distCand = valid(distRom.scan, {
+    bone: dist,
+    flexion: dfMin,
+    abduction: 0,
+    twist: 0,
+  })
+    ? dfMin
+    : 0;
 
   for (const mf of sample(mfMin, mfMax, 6)) {
     for (const ma of sample(maMin, maMax, 6)) {
       for (const mt of [mtMin, 0, mtMax]) {
-        const mj: IAutoMovieJointPose = { bone: meta, flexion: mf, abduction: ma, twist: mt };
+        const mj: IAutoMovieJointPose = {
+          bone: meta,
+          flexion: mf,
+          abduction: ma,
+          twist: mt,
+        };
         if (!valid(metaRom.scan, mj)) continue;
         const cand: IAutoMovieJointPose[] = [
           mj,

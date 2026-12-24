@@ -96,7 +96,10 @@ export function prepareRecoveryDiskChart(
     return [n[0] / length, n[1] / length, n[2] / length];
   }
   const { edges, cycles, components, normals }: IAutoMovieRecoveryObservedMeshTopology =
-    inspectRecoveryFeatureChartTopology(fail)(input.verticesMm, input.triangles);
+    inspectRecoveryFeatureChartTopology(fail)(
+      input.verticesMm,
+      input.triangles,
+    );
   if (components.length !== 1)
     fail("source faces are not one edge-connected disk", "not-connected");
   if (

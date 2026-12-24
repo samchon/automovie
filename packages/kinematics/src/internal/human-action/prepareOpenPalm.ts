@@ -1,15 +1,15 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanPosture,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { handSite } from "../human-goals/handSite";
@@ -49,22 +49,60 @@ export function prepareOpenPalm(
     angles[bone] = [0, 0, 0];
   }
   const wrist = Rigid.prepareParent(palm.frame)(target.transform);
-  const result = fit(root, pose, bones, {
-    point: wrist.position, rotation: wrist.rotation, reach: "exact",
-    bend: Rigid.preparePoint(root)(elbow.worldPosition), contact: palm.frame.position,
-  }, row.action);
+  const result = fit(
+    root,
+    pose,
+    bones,
+    {
+      point: wrist.position,
+      rotation: wrist.rotation,
+      reach: "exact",
+      bend: Rigid.preparePoint(root)(elbow.worldPosition),
+      contact: palm.frame.position,
+    },
+    row.action,
+  );
   if (!result.success) return { ...result, value: null };
   const arm = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const;
   for (const { bone, flexion, abduction, twist } of result.value.pose.joints)
     if (bone === arm[0] || bone === arm[1] || bone === arm[2])
       angles[bone] = [flexion ?? 0, abduction ?? 0, twist ?? 0];
   const key = (time: string, joints: IAutoMovieMotionHumanPosture["joints"]) => ({
-    time, stop: true, posture: { root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints },
+    time,
+    stop: true,
+    posture: {
+      root: { x: 0, y: 0, z: 0 },
+      yaw: 0,
+      pitch: 0,
+      roll: 0,
+      limbs: {},
+      joints,
+    },
   });
-  const keys = poseKeys(row, {
-    frame: "entry", channels: [`${side}Arm`, `${side}Hand`],
-    keys: [key("start", {}), key(time, angles), key(holdEnd, angles), key("end", {})],
-  }, root, pose.joints, [...arm, ...digits], Sampling.prepareMinimumJerk());
-  return keys ? { success: true, value: keys } : motionFailure("motion.palm", "timing", time,
-    "ordered approach, hold and return intervals", "The hand has no complete return clock.");
+  const keys = poseKeys(
+    row,
+    {
+      frame: "entry",
+      channels: [`${side}Arm`, `${side}Hand`],
+      keys: [
+        key("start", {}),
+        key(time, angles),
+        key(holdEnd, angles),
+        key("end", {}),
+      ],
+    },
+    root,
+    pose.joints,
+    [...arm, ...digits],
+    Sampling.prepareMinimumJerk(),
+  );
+  return keys
+    ? { success: true, value: keys }
+    : motionFailure(
+        "motion.palm",
+        "timing",
+        time,
+        "ordered approach, hold and return intervals",
+        "The hand has no complete return clock.",
+      );
 }

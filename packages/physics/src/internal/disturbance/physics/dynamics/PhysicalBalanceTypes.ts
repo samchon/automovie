@@ -48,7 +48,6 @@ export namespace PhysicalBalanceTypes {
     floor: number;
   }
 
-
   /** The prepared span. */
   export interface IPrepareDisturbanceSpanResult {
     /** Its branch points in time order. */
@@ -76,7 +75,6 @@ export namespace PhysicalBalanceTypes {
     sample(t: number): IPrepareDisturbanceSpanSample;
   }
 
-
   /** A branch point of the span. */
   export interface IPrepareDisturbanceSpanBranch {
     /** What happens there. */
@@ -88,7 +86,6 @@ export namespace PhysicalBalanceTypes {
     /** The stepping foot, at a trigger or touchdown. */
     bone?: string;
   }
-
 
   /** A planted foot. */
   export interface IPrepareDisturbanceSpanFoot {
@@ -113,7 +110,6 @@ export namespace PhysicalBalanceTypes {
      */
     leg?: IPrepareDisturbanceSpanFootLeg;
   }
-
 
   /** The response at a time. */
   export interface IPrepareDisturbanceSpanSample {
@@ -148,7 +144,6 @@ export namespace PhysicalBalanceTypes {
     loads: Record<string, number>;
   }
 
-
   /** A later push of the stated disturbance. */
   export interface IPrepareDisturbanceSpanPush {
     /** When, local seconds. */
@@ -158,7 +153,6 @@ export namespace PhysicalBalanceTypes {
     velocity: IAutoMovieVector3;
   }
 
-
   /** The authored object of {@link IPrepareDisturbanceSpanInput}. */
   export interface IPrepareDisturbanceSpanInputAuthored {
     /** The authored capture point, world x and z, metres. */
@@ -166,7 +160,6 @@ export namespace PhysicalBalanceTypes {
     /** Its horizontal velocity, metres per second. */
     velocity: IPrepareDisturbanceSpanInputAuthoredVelocity;
   }
-
 
   /** The footstep object of {@link IPrepareDisturbanceSpanResult}. */
   export interface IPrepareDisturbanceSpanResultFootstep {
@@ -178,7 +171,6 @@ export namespace PhysicalBalanceTypes {
     viable: boolean;
   }
 
-
   /** The frame object of {@link IPrepareDisturbanceSpanFoot}. */
   export interface IPrepareDisturbanceSpanFootFrame {
     /** The sole origin, world x and z. */
@@ -187,7 +179,6 @@ export namespace PhysicalBalanceTypes {
     forward: IPrepareDisturbanceSpanFootFrameForward;
   }
 
-
   /** One element of `polygon` of `IPrepareDisturbanceSpanFoot`. */
   export interface IPrepareDisturbanceSpanFootPolygonItem {
     /** The forward coordinate in the sole frame, metres. */
@@ -195,7 +186,6 @@ export namespace PhysicalBalanceTypes {
     /** The lateral coordinate in the sole frame, metres. */
     y: number;
   }
-
 
   /** The leg object of {@link IPrepareDisturbanceSpanFoot}. */
   export interface IPrepareDisturbanceSpanFootLeg {
@@ -207,7 +197,6 @@ export namespace PhysicalBalanceTypes {
     length: number;
   }
 
-
   /** The capture object of {@link IPrepareDisturbanceSpanSample}. */
   export interface IPrepareDisturbanceSpanSampleCapture {
     /** The world x coordinate, metres. */
@@ -215,7 +204,6 @@ export namespace PhysicalBalanceTypes {
     /** The world z coordinate, metres. */
     z: number;
   }
-
 
   /** The captureVelocity object of {@link IPrepareDisturbanceSpanSample}. */
   export interface IPrepareDisturbanceSpanSampleCaptureVelocity {
@@ -225,7 +213,6 @@ export namespace PhysicalBalanceTypes {
     z: number;
   }
 
-
   /** The pivot object of {@link IPrepareDisturbanceSpanSample}. */
   export interface IPrepareDisturbanceSpanSamplePivot {
     /** The world x coordinate, metres. */
@@ -233,7 +220,6 @@ export namespace PhysicalBalanceTypes {
     /** The world z coordinate, metres. */
     z: number;
   }
-
 
   /** The reaction object of {@link IPrepareDisturbanceSpanSample}. */
   export interface IPrepareDisturbanceSpanSampleReaction {
@@ -243,7 +229,6 @@ export namespace PhysicalBalanceTypes {
     force: IAutoMovieVector3;
   }
 
-
   /** The authored capture point, world x and z, metres. */
   export interface IPrepareDisturbanceSpanInputAuthoredPosition {
     /** The world x coordinate, metres. */
@@ -251,7 +236,6 @@ export namespace PhysicalBalanceTypes {
     /** The world z coordinate, metres. */
     z: number;
   }
-
 
   /** The authored capture point's horizontal velocity, metres per second. */
   export interface IPrepareDisturbanceSpanInputAuthoredVelocity {
@@ -261,7 +245,6 @@ export namespace PhysicalBalanceTypes {
     z: number;
   }
 
-
   /** The recovery footstep, world x and z, metres. */
   export interface IPrepareDisturbanceSpanResultFootstepPosition {
     /** The world x coordinate, metres. */
@@ -269,7 +252,6 @@ export namespace PhysicalBalanceTypes {
     /** The world z coordinate, metres. */
     z: number;
   }
-
 
   /** The sole frame's origin, world x and z, metres. */
   export interface IPrepareDisturbanceSpanFootFrameOrigin {
@@ -279,7 +261,6 @@ export namespace PhysicalBalanceTypes {
     z: number;
   }
 
-
   /** The sole frame's horizontal forward direction, x and z. */
   export interface IPrepareDisturbanceSpanFootFrameForward {
     /** The x component. */
@@ -287,7 +268,6 @@ export namespace PhysicalBalanceTypes {
     /** The z component. */
     z: number;
   }
-
 
   /** The hip anchor, horizontal world x and z, metres. */
   export interface IPrepareDisturbanceSpanFootLegHip {

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetProportional } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+} from "@automovie/interface";
 
 /**
  * A place at the lips, or some metres straight ahead of them, that goes and turns with the head.
@@ -13,8 +16,12 @@ export function besideMouth(props: {
   const { facing, ahead }: typeof props = props;
   const from: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
   return {
-    type: "proportional", of: { type: "link", link: "head" }, axes: "of",
-    x: { from }, y: { from }, z: { from, ...(ahead === undefined ? {} : { metres: ahead }) },
+    type: "proportional",
+    of: { type: "link", link: "head" },
+    axes: "of",
+    x: { from },
+    y: { from },
+    z: { from, ...(ahead === undefined ? {} : { metres: ahead }) },
     facing,
   };
 }

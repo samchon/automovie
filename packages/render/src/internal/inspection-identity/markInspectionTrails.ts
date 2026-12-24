@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { NOW } from "./NOW";
-
 import { TRAIL_KIND } from "./TRAIL_KIND";
 
 /**

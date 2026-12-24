@@ -1,9 +1,9 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -20,7 +20,10 @@ export function prepareHoldPath(
   row: Reader.IAction,
   keys: readonly IFrameKey[],
   relative: boolean,
-  base: (performer: string, instant: Reader.IInstant) => Reader.ISubject | undefined,
+  base: (
+    performer: string,
+    instant: Reader.IInstant,
+  ) => Reader.ISubject | undefined,
   carry?: IHold["paths"][number]["carry"],
   bend?: IArmTrack["bend"],
   collar?: IArmTrack["collar"],
@@ -34,12 +37,19 @@ export function prepareHoldPath(
     return motionFailure("motion.custody", "timing", hold.prop,
       "strictly ordered keys inside the action", "The prop path overlaps another move or leaves its clock.");
   const last: Frame = keys[keys.length - 1]!.pose;
-  const root = relative ? undefined : base(row.performer, { filmSecond: stop, side: "left" })?.root;
+  const root = relative
+    ? undefined
+    : base(row.performer, { filmSecond: stop, side: "left" })?.root;
   if (!relative && !root) return motionFailure("motion.custody", "reference", hold.prop,
     "the performer frame at the last key", "A carried pose needs its moving frame.");
   const carried: Frame = root ? Rigid.prepareRelative(root)(last) : last;
   hold.paths.push({
-    action: row.action, start, stop, carry, bend, collar,
+    action: row.action,
+    start,
+    stop,
+    carry,
+    bend,
+    collar,
     at(second, owner) {
       if (second > stop) return Rigid.prepareCompose(owner.root)(carried);
       const pose: Frame = read(second);

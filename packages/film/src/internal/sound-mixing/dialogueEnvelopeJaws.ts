@@ -11,5 +11,7 @@ export function dialogueEnvelopeJaws(
   levels: ArrayLike<number>,
   range?: IAutoMovieDialogueActivityRange,
 ): number[] {
-  return dialogueActivity(levels, range).map((activity): number => activity * DIALOGUE_JAW_OPENING_MM);
+  return dialogueActivity(levels, range).map(
+    (activity): number => activity * DIALOGUE_JAW_OPENING_MM,
+  );
 }

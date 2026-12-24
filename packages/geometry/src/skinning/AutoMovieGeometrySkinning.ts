@@ -27,8 +27,8 @@ import { prepareSkinMesh as prepareSkinMeshOwner } from "../internal/skinning/pr
 import { prepareSkinMeshInto as prepareSkinMeshIntoOwner } from "../internal/skinning/prepareSkinMeshInto";
 import { prepareSkinNormals as prepareSkinNormalsOwner } from "../internal/skinning/prepareSkinNormals";
 import { prepareSkinOffsets as prepareSkinOffsetsOwner } from "../internal/skinning/prepareSkinOffsets";
-import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal/skinning/resolveSmoothVertices";
 import { resolveSkinRollHelperRotation as resolveSkinRollHelperRotationOwner } from "../internal/skinning/resolveSkinRollHelperRotation";
+import { resolveSmoothVertices as resolveSmoothVerticesOwner } from "../internal/skinning/resolveSmoothVertices";
 
 /** Public pose-driven mesh deformation operations. */
 export namespace AutoMovieGeometrySkinning {

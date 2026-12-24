@@ -92,7 +92,12 @@ export function createDjDeckArchetype(
       sideways: false,
     },
     { id: "channelFaderRight", x: mixerX, z: channelZ, sideways: false },
-    { id: "crossfader", x: 0, z: scaled(layout.crossfader, depth), sideways: true },
+    {
+      id: "crossfader",
+      x: 0,
+      z: scaled(layout.crossfader, depth),
+      sideways: true,
+    },
   ] as const;
   const cues = SIDES.map(({ side, sign }) => ({
     id: `cue${side}` as const,
@@ -107,10 +112,15 @@ export function createDjDeckArchetype(
       scaled(form.slot[0], buttonSize),
       sum(faderTravel, scaled(form.slot[1], buttonSize)),
     );
-    return roundedOutline<Dimension>(size.x, size.z, scaled(form.slotCorner, buttonSize), {
-      x,
-      y: z,
-    });
+    return roundedOutline<Dimension>(
+      size.x,
+      size.z,
+      scaled(form.slotCorner, buttonSize),
+      {
+        x,
+        y: z,
+      },
+    );
   };
   const feet = ([-1, 1] as const).flatMap((x) =>
     ([-1, 1] as const).map((z) => ({

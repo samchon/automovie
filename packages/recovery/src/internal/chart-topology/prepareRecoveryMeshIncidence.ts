@@ -64,7 +64,14 @@ export function prepareRecoveryMeshIncidence(
     addEdge(b, c, ti);
     addEdge(c, a, ti);
   }
-  return { aliases, canon, mesh, faceEdges, vertexFaces, edgeKey: keyRecoveryMeshEdge };
+  return {
+    aliases,
+    canon,
+    mesh,
+    faceEdges,
+    vertexFaces,
+    edgeKey: keyRecoveryMeshEdge,
+  };
 }
 
 interface IPrepareRecoveryMeshIncidenceMesh {

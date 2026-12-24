@@ -56,21 +56,33 @@ export function runLoose(
   let state: ILooseState = given;
   let ended: boolean = false;
   for (let number: number = 0; number + 1 < seconds.length; ++number) {
-    const [start, end]: [number, number] = [seconds[number], seconds[number + 1]];
-    const opened: ILooseSevered | null = ended ? null : openLines(one, state, start);
+    const [start, end]: [number, number] = [
+      seconds[number],
+      seconds[number + 1],
+    ];
+    const opened: ILooseSevered | null = ended
+      ? null
+      : openLines(one, state, start);
     if (opened) ({ one, state } = opened);
     let span: ILooseSpan = prepareSpan(one, start, end, state);
     // A request that goes on where nothing changes keeps everything, as one request would.
-    if (!ended && (number > 0 || begins || opened || isKnownSecond(one, start))) {
+    if (!ended && (number > 0 ||
+      begins ||
+      opened ||
+      isKnownSecond(one, start))) {
       if (begins && number === 0)
         // The holds have to know which turn they keep. What touches is read where everything then lies.
-        state = layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
+        state =
+          layLengths(one, { ...state, bonds: turnMarks({ ...one, report: one.report.open() }, span, state, start, true).bonds }, start, budget);
       const marks = turnMarks(one, span, state, start, begins && number === 0);
       // A law or a hold that begins makes the forces jump, so nothing before counts. A fluid
       // that begins to move along gets its momentum here and takes none from the body.
-      const rigids: Float64Array = begins && number === 0 ? state.rigids : keepTurning(one, state, start);
+      const rigids: Float64Array = begins && number === 0
+        ? state.rigids
+        : keepTurning(one, state, start);
       const momenta: Float64Array = readMomenta(one.rigids, rigids, start);
-      state = { ...state, ...marks, laps: turnLaps(one, span, state, start, begins && number === 0), rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
+      state =
+        { ...state, ...marks, laps: turnLaps(one, span, state, start, begins && number === 0), rigids, momenta, momentaBefore: momenta, step: 0, rest: state.places, rigidsRest: rigids, since: start };
     }
 
     const frames: ILooseFrame[] = [];
@@ -80,23 +92,43 @@ export function runLoose(
         frames.push(standFrame(one, span, state, from, to));
         continue;
       }
-      let rests: boolean = watchRest(one, state, from).rests && span.shape === null && isQuiet(one, from, to);
+      let rests: boolean = watchRest(one, state, from).rests &&
+        span.shape === null &&
+        isQuiet(one, from, to);
       if (rests && !kept && !isStopped(state)) {
         rests = checkBalance(one, state, from, budget);
-        if (!rests) state = { ...state, rest: state.places, rigidsRest: state.rigids, since: from };
+        if (!rests)
+          state =
+            { ...state, rest: state.places, rigidsRest: state.rigids, since: from };
       }
       if (rests && kept) {
         const [still] = kept.states;
-        frames.push({ ...kept, start: from, end: to, states: [{ ...still, second: from }, { ...still, second: to }], fault: null });
+        frames.push({
+          ...kept,
+          start: from,
+          end: to,
+          states: [
+            { ...still, second: from },
+            { ...still, second: to },
+          ],
+          fault: null,
+        });
         continue;
       }
       const own: Float64Array = state.lengths;
       const wide: Float64Array = fitReach(one, span, state, [from, to]);
       const laid: ILooseState = { ...state, lengths: wide };
-      const read: ILooseFrame | null = (rests ? null : flyFrame(one, span, laid, from, to, budget)) ?? stepFrame(one, span, laid, from, to, false, budget);
+      const read: ILooseFrame | null = (rests ? null : flyFrame(one, span, laid, from, to, budget)) ??
+        stepFrame(one, span, laid, from, to, false, budget);
       if (!read) {
         ended = true;
-        one.report.tell("undecided", from, `at most ${one.props.most} operations`, `The operations were used up at second ${from}, and the next round alone lacks ${-budget.left}. Everything that is loose stands from there on.`, "Allow more of them, or ask for a shorter time.");
+        one.report.tell(
+          "undecided",
+          from,
+          `at most ${one.props.most} operations`,
+          `The operations were used up at second ${from}, and the next round alone lacks ${-budget.left}. Everything that is loose stands from there on.`,
+          "Allow more of them, or ask for a shorter time.",
+        );
         state = stopState(one, state, from);
         frames.push(standFrame(one, span, state, from, to));
         continue;
@@ -104,8 +136,12 @@ export function runLoose(
       if (rests && read.growth === null) {
         // The step only tells what is borne. The places stay as they are.
         state = stopState(one, state, from);
-        const still = { ...sampleState(one, state, from, "right"), swings: new Float64Array(state.turns.length) };
-        kept = { ...read, start: from, end: to, count: 1, states: [still, { ...still, second: to }], state };
+        const still = {
+          ...sampleState(one, state, from, "right"),
+          swings: new Float64Array(state.turns.length),
+        };
+        kept =
+          { ...read, start: from, end: to, count: 1, states: [still, { ...still, second: to }], state };
         frames.push(kept);
         continue;
       }
@@ -113,10 +149,16 @@ export function runLoose(
       frames.push(read);
       ({ one, span } = read);
       const { growth } = read;
-      const [had, made]: readonly Float64Array[] = growth ? [own, wide].map((all) => Float64Array.from(growth.pieces, (piece) => all[piece])) : [own, wide];
+      const [had, made]: readonly Float64Array[] = growth
+        ? [own, wide].map((all) =>
+            Float64Array.from(growth.pieces, (piece) => all[piece]),
+          )
+        : [own, wide];
       ({ state } = watchRest(one, { ...read.state, lengths: restoreLengths(read.state.lengths, had, made) }, to));
     }
-    if (opened) frames[0] = { ...frames[0], growth: joinGrowth(opened.growth, frames[0].growth), cuts: [...opened.cuts, ...frames[0].cuts] };
+    if (opened)
+      frames[0] =
+        { ...frames[0], growth: joinGrowth(opened.growth, frames[0].growth), cuts: [...opened.cuts, ...frames[0].cuts] };
     spans.push(frames);
     state = { ...state, bases: endBase(one, state.bases, end) };
   }
@@ -126,5 +168,10 @@ export function runLoose(
 
 /** Whether a request goes on with what was found at rest before. */
 function isStopped({ step, speeds, rigids }: ILooseState): boolean {
-  return step === 0 && speeds.every((value) => value === 0) && rigids.every((value, k) => k % STATE < 7 || value === 0);
+  return step === 0 &&
+    speeds.every((value) => value === 0) &&
+    rigids.every((
+    value,
+    k,
+  ) => k % STATE < 7 || value === 0);
 }

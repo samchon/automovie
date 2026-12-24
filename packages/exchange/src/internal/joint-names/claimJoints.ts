@@ -1,9 +1,6 @@
 import type { IAutoMovieJointNaming } from "../../motion/IAutoMovieJointNaming";
 import type { IAutoMovieJointRig } from "../../motion/IAutoMovieJointRig";
 
-/** Each node's joint under one convention. */
-type Reading<Joint extends string> = readonly (Joint | undefined)[];
-
 /**
  * Reads which nodes name which joints of a rig under the convention that
  * describes the hierarchy best.
@@ -82,6 +79,9 @@ export function claimJoints<Joint extends string>(
   return claims;
 }
 
+/** Each node's joint under one convention. */
+type Reading<Joint extends string> = readonly (Joint | undefined)[];
+
 function readNames<Joint extends string>(
   names: readonly (string | null)[],
   canonical: readonly (string | null)[],
@@ -107,7 +107,8 @@ function countPlaced<Joint extends string>(
   for (const [node, joint] of reading.entries()) {
     if (joint === undefined || !scored[node]) continue;
     let expected: Joint | null = rig[joint];
-    while (expected !== null && !present.has(expected)) expected = rig[expected];
+    while (expected !== null && !present.has(expected))
+      expected = rig[expected];
     let ancestor: number | undefined = parents[node];
     while (ancestor !== undefined && reading[ancestor] === undefined)
       ancestor = parents[ancestor];

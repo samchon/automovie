@@ -24,5 +24,7 @@ export interface IBedBout {
    * legs make; and the bed. In flight the legs bend for the next contact, and
    * the bed is at rest.
    */
-  at(second: number): { drop: number; fall: number; crouch: number; bed: IBedState };
+  at(
+    second: number,
+  ): { drop: number; fall: number; crouch: number; bed: IBedState };
 }

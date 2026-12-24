@@ -16,5 +16,9 @@ export interface ILooseSurface {
   readonly coordinates?: Float32Array;
 
   /** Write the place and the normal of each vertex for the places of the points. */
-  readonly place: (points: Float32Array, positions: Float32Array, normals: Float32Array) => void;
+  readonly place: (
+    points: Float32Array,
+    positions: Float32Array,
+    normals: Float32Array,
+  ) => void;
 }

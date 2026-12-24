@@ -12,8 +12,6 @@ import { SNAKE_BANDS } from "./SNAKE_BANDS";
 import { SNAKE_BUILD } from "./SNAKE_BUILD";
 import { SNAKE_UNITS } from "./SNAKE_UNITS";
 
-type Dimension = AutoMovieArchetypeSnake.Dimension;
-
 /**
  * A straight snake on the floor: a ball head and a chain of round links, each
  * on a hinge at its joint with the link ahead. A ball covers each joint.
@@ -102,7 +100,10 @@ export function declareSnake(
       },
       fixed: { length: params.length, mass: params.mass },
       limits: {
-        mass: authoredLimit<Dimension>("kg", "A living specimen has positive mass."),
+        mass: authoredLimit<Dimension>(
+          "kg",
+          "A living specimen has positive mass.",
+        ),
       },
     },
     parts,
@@ -112,3 +113,5 @@ export function declareSnake(
     physics: { mass: { dimension: "mass" }, material: "skin", acoustic: "soft" },
   };
 }
+
+type Dimension = AutoMovieArchetypeSnake.Dimension;

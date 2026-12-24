@@ -30,8 +30,6 @@ export function planarPolygonHull(
 
   // The monotone chain runs counter-clockwise; Euclid's polygons run
   // clockwise.
-  const ccw: PhysicalPlanarPolygon.IPoint[] = walkFloorHull(
-    unique,
-  );
+  const ccw: PhysicalPlanarPolygon.IPoint[] = walkFloorHull(unique);
   return ccw.length >= 3 ? ccw.reverse() : unique.slice(0, 2);
 }

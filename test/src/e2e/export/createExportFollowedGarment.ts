@@ -17,14 +17,6 @@ import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverE
 import { sdkBody } from "../../fixtures/e2e-template-sdk/internal/sdkBody";
 
 /**
- * The film second the delivery samples, inside the one-second stand. A record
- * interpolates the solve's fixed steps, and a step pins the anchor at the
- * displayed bone, so the anchored vertex equals the neck only at a whole
- * number of steps: here 60 steps of 1/120 s.
- */
-const SECOND: number = 0.5;
-
-/**
  * Stage a one-triangle cape on a standing man as followed cloth, record the
  * performance's own solve, check that the draw page draws that record, and
  * bind the same recorded surface for export.
@@ -36,13 +28,19 @@ const SECOND: number = 0.5;
  * @returns The displayed neck and the recorded cape at {@link SECOND}, which
  *   the recipient's vertices must match, and a writer per format.
  */
-export function createExportFollowedGarment(compiler: AutoMovieCompiler, recipient: string) {
+export function createExportFollowedGarment(
+  compiler: AutoMovieCompiler,
+  recipient: string,
+) {
   const subject: string = "ann";
   const human = sdkBody(subject);
   const { location } = human;
   const cloth: IAutoMovieIndexedSoftCloth = cape(subject);
   const steps: number = SECOND / cloth.solver.fixedStepDuration;
-  assert.ok(Math.abs(steps - Math.round(steps)) <= 1e-9, `${steps} solver steps`);
+  assert.ok(
+    Math.abs(steps - Math.round(steps)) <= 1e-9,
+    `${steps} solver steps`,
+  );
   const performance = compiler.motion.author.prepare({
     type: "performance", id: "export-followed-garment", location,
     performers: [{
@@ -66,7 +64,10 @@ export function createExportFollowedGarment(compiler: AutoMovieCompiler, recipie
   if (!performance.success) assert.fail(JSON.stringify(performance.errors));
   assert.ok(performance.value.interval.end > SECOND);
   const recorded = performance.value.garment({
-    subject: "cape", item: "cape", cut: "cape-1", material: "wool",
+    subject: "cape",
+    item: "cape",
+    cut: "cape-1",
+    material: "wool",
   });
   if (!recorded.success) assert.fail(JSON.stringify(recorded.errors));
   const history: IAutoMovieGarmentHistory = recorded.value;
@@ -90,15 +91,28 @@ export function createExportFollowedGarment(compiler: AutoMovieCompiler, recipie
   // The draw page reads the same recorded history, with no second solve.
   const drawn = AutoMovieRenderGarment.prepare([layer])(SECOND)[0];
   assert.ok(drawn !== undefined);
-  assert.deepEqual(Array.from(drawn.surface.mesh.positions), Array.from(frame.surface.mesh.positions));
+  assert.deepEqual(
+    Array.from(drawn.surface.mesh.positions),
+    Array.from(frame.surface.mesh.positions),
+  );
   assert.deepEqual(Array.from(drawn.surface.mesh.indices ?? []), [0, 1, 2]);
   return {
     neck: [x, y, z],
     vertices: Array.from(frame.surface.mesh.positions),
-    deliver: (format: "glb" | "gltf"): Promise<readonly IAutoMovieExportFile[]> =>
+    deliver: (
+      format: "glb" | "gltf",
+    ): Promise<readonly IAutoMovieExportFile[]> =>
       deliver(layer, format, recipient),
   };
 }
+
+/**
+ * The film second the delivery samples, inside the one-second stand. A record
+ * interpolates the solve's fixed steps, and a step pins the anchor at the
+ * displayed bone, so the anchored vertex equals the neck only at a whole
+ * number of steps: here 60 steps of 1/120 s.
+ */
+const SECOND: number = 0.5;
 
 /** A cape of one triangle hung from the wearer's neck at its first particle. */
 function cape(actor: string): IAutoMovieIndexedSoftCloth {
@@ -119,12 +133,19 @@ function cape(actor: string): IAutoMovieIndexedSoftCloth {
       maxSteps: 1200,
       stretchCompliance: 0,
     },
-    anchors: [{
-      id: "neck",
-      particle: 0,
-      position: null,
-      binding: { kind: "actor-bone", actor, bone: "neck", offset: { x: 0, y: 0, z: 0 } },
-    }],
+    anchors: [
+      {
+        id: "neck",
+        particle: 0,
+        position: null,
+        binding: {
+          kind: "actor-bone",
+          actor,
+          bone: "neck",
+          offset: { x: 0, y: 0, z: 0 },
+        },
+      },
+    ],
     states: [],
     colliders: [],
     wind: null,
@@ -150,7 +171,14 @@ async function deliver(
         samples: Number.MAX_SAFE_INTEGER,
       },
       required: ["geometry"],
-      budgets: [{ feature: "geometry", metric: "position-m", maximum: 1e-6, coverage: "sampled" }],
+      budgets: [
+        {
+          feature: "geometry",
+          metric: "position-m",
+          maximum: 1e-6,
+          coverage: "sampled",
+        },
+      ],
       allow: [
         { feature: "geometry", loss: "approximated", source: null },
         { feature: "animation", loss: "unsupported", source: null },

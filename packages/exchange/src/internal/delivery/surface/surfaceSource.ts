@@ -26,26 +26,50 @@ import { simplifySurfaceMotion } from "./simplifySurfaceMotion";
  * what it can write. It returns null for another subject or revision, for a spent budget
  * and when no surface is left.
  */
-export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExportSource {
+export function surfaceSource(
+  props: AutoMovieExport.ISurfaces,
+): IAutoMovieExportSource {
   const { model: id, revision, second } = props;
   const faults: IAutoMovieExportError[] = [];
-  const ids: Set<string> = new Set(props.surfaces.map((surface: AutoMovieExport.ISurface): string => surface.id));
+  const ids: Set<string> = new Set(
+    props.surfaces.map(
+      (surface: AutoMovieExport.ISurface): string => surface.id,
+    ),
+  );
   const used: Set<string> = new Set();
   const materials: Map<string, IAutoMovieMaterial> = new Map();
   const surfaces: AutoMovieExport.ISurface[] = [];
   for (const surface of props.surfaces) {
     const { interval } = surface;
-    if (!(interval.start <= interval.end && interval.end - interval.start < Infinity)) {
-      faults.push(exportError("interval", "surfaces", surface.id, "A first second and a later or equal last one.",
-        `The surface is recorded from ${interval.start} to ${interval.end}. The delivery goes without it.`,
-        "State the recorded interval of the surface."));
+    if (
+      !(interval.start <= interval.end &&
+      interval.end - interval.start < Infinity)
+    ) {
+      faults.push(
+        exportError(
+          "interval",
+          "surfaces",
+          surface.id,
+          "A first second and a later or equal last one.",
+          `The surface is recorded from ${interval.start} to ${interval.end}. The delivery goes without it.`,
+          "State the recorded interval of the surface.",
+        ),
+      );
       continue;
     }
     let name: string = surface.id;
     if (!name.trim() || used.has(name)) {
       name = distinct(name.trim() || "surface", ids);
-      faults.push(exportError("identity", "surfaces", surface.id, "A distinct name for each surface.",
-        `The identifier is blank or repeats. The surface is written as "${name}".`, "Name each surface once."));
+      faults.push(
+        exportError(
+          "identity",
+          "surfaces",
+          surface.id,
+          "A distinct name for each surface.",
+          `The identifier is blank or repeats. The surface is written as "${name}".`,
+          "Name each surface once.",
+        ),
+      );
     }
     used.add(name);
     let material: IAutoMovieMaterial = structuredClone(surface.material);
@@ -58,8 +82,13 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
         "Use distinct identifiers."));
     }
     materials.set(material.id, material);
-    surfaces.push({ ...surface, id: name, material, sample: (time: number): AutoMovieExport.ISurfaceSample | null =>
-      surface.sample(time) });
+    surfaces.push({
+      ...surface,
+      id: name,
+      material,
+      sample: (time: number): AutoMovieExport.ISurfaceSample | null =>
+        surface.sample(time),
+    });
   }
   const origin: number = surfaces.reduce(
     (first: number, { interval }: AutoMovieExport.ISurface): number =>
@@ -92,7 +121,9 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
       evaluation.type === "clips"
         ? evaluation.clips
             .filter((span: IAutoMovieExportClips.IClip): boolean => span.id === props.clip)
-            .map((span: IAutoMovieExportClips.IClip): IAutoMovieExportClips.IClip => ({
+            .map((
+              span: IAutoMovieExportClips.IClip,
+            ): IAutoMovieExportClips.IClip => ({
               ...span,
               start: Math.max(0, span.start),
               end: Math.min(span.end, duration),
@@ -138,7 +169,8 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
           "The surface is read outside its recorded interval. It keeps its nearest recorded shape there.",
           "Shorten the clip or record the surface longer."));
       const own: number[] = ends.map((time: number): number =>
-        time >= opening ? Math.min(time, closing) : opening);
+        time >= opening ? Math.min(time, closing) : opening,
+      );
       // The recorded second itself is read, since the sum of a difference may round.
       const recorded: Map<number, number> = new Map(
         [interval.start, interval.end, second, ...surface.times].map(
@@ -171,7 +203,11 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
           const starts: number[] = spans
             .filter(({ start, end }): boolean => start < following.time && end > last)
             .map(({ start }): number => start);
-          const chosen: number | null = placeSurfaceSwitch(last, following.time, starts);
+          const chosen: number | null = placeSurfaceSwitch(
+            last,
+            following.time,
+            starts,
+          );
           if (chosen === null) {
             const start: number = starts[0] ?? 0;
             until = Math.max(from, start + Math.fround(following.time - start));
@@ -181,7 +217,10 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
               "Start the clip at a second with a short binary fraction, or record the change farther apart."));
           } else until = chosen;
         }
-        const motion: ISurfaceMotion = simplifySurfaceMotion(moments, tolerance(input));
+        const motion: ISurfaceMotion = simplifySurfaceMotion(
+          moments,
+          tolerance(input),
+        );
         let part: string = surface.id;
         for (let n: number = order + 1; order > 0 && names.has(part); ++n)
           part = `${surface.id}#${n}`;
@@ -207,14 +246,21 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
             source: path,
             path: "scale",
             interpolation: "STEP",
-            times: [...new Set([start, end])].filter((time: number): boolean => Math.abs(time) !== Infinity),
+            times: [...new Set([start, end])].filter(
+              (time: number): boolean => Math.abs(time) !== Infinity,
+            ),
           });
-          samplers.push((time: number, side: "before" | "at" | "after"): readonly number[] => {
-            const shown: boolean = side === "before"
-              ? time > start && time <= end
-              : time >= start && time < end;
-            return shown ? [1, 1, 1] : [0, 0, 0];
-          });
+          samplers.push(
+            (
+              time: number,
+              side: "before" | "at" | "after",
+            ): readonly number[] => {
+              const shown: boolean = side === "before"
+                ? time > start && time <= end
+                : time >= start && time < end;
+              return shown ? [1, 1, 1] : [0, 0, 0];
+            },
+          );
         }
         if (motion.evidence.length)
           outcomes.push({
@@ -229,7 +275,13 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
       outcomes.push(
         ...lost.filter(({ feature }): boolean => !moving || feature !== "animation"),
       );
-      if (!moving && surface.times.length > 1 && !lost.some(({ feature }): boolean => feature === "animation"))
+      if (
+        !moving &&
+        surface.times.length > 1 &&
+        !lost.some((
+        { feature },
+      ): boolean => feature === "animation")
+      )
         outcomes.push({
           source: ["surface", surface.id], feature: "animation", status: "unsupported", destination: null,
           evidence: [{ type: "unknown", metric: null, reason: "One second omits the recorded motion of the surface." }],
@@ -251,7 +303,10 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
             id: props.clip,
             duration,
             channels,
-            sample: (seconds: number, side: "before" | "at" | "after"): readonly (readonly number[])[] =>
+            sample: (
+              seconds: number,
+              side: "before" | "at" | "after",
+            ): readonly (readonly number[])[] =>
               samplers.map((sample): readonly number[] => sample(seconds, side)),
           }],
       outcomes,
@@ -270,16 +325,27 @@ export function surfaceSource(props: AutoMovieExport.ISurfaces): IAutoMovieExpor
     function charge(bytes: number): boolean {
       captureBytes += bytes;
       if (captureBytes <= input.limits.captureBytes) return true;
-      tell(exportError("capacity", "captureBytes", captureBytes, "A bounded capture.",
-        "The arrays of the surfaces exceed the capture budget.",
-        "Reduce the selection or the interval, or increase the capture budget."));
+      tell(
+        exportError(
+          "capacity",
+          "captureBytes",
+          captureBytes,
+          "A bounded capture.",
+          "The arrays of the surfaces exceed the capture budget.",
+          "Reduce the selection or the interval, or increase the capture budget.",
+        ),
+      );
       return false;
     }
   }
 
-  function distinct(wanted: string, taken: ReadonlySet<string> | ReadonlyMap<string, unknown>): string {
+  function distinct(
+    wanted: string,
+    taken: ReadonlySet<string> | ReadonlyMap<string, unknown>,
+  ): string {
     let name: string = wanted;
-    for (let n: number = 2; taken.has(name) || used.has(name); ++n) name = `${wanted}#${n}`;
+    for (let n: number = 2; taken.has(name) || used.has(name); ++n)
+      name = `${wanted}#${n}`;
     return name;
   }
 }

@@ -10,8 +10,6 @@ import { BELL_FRAME_UNITS } from "./BELL_FRAME_UNITS";
 import { BELL_PROFILE } from "./BELL_PROFILE";
 import { declareBellFrame } from "./declareBellFrame";
 
-type Dimension = AutoMovieArchetypeBellFrame.Dimension;
-
 /** Declare a civic bell in an open timber frame. */
 export function createBellFrameArchetype(
   params: AutoMovieArchetypeBellFrame.IParams,
@@ -131,3 +129,5 @@ export function createBellFrameArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeBellFrame.Dimension;

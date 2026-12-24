@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPart } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPart,
+} from "@automovie/interface";
 
 import type { IBodyChanges } from "./IBodyChanges";
 
@@ -16,9 +19,17 @@ export function readsChange(
   times: readonly IAutoMovieMotionInterval[],
 ): boolean {
   const touches = (changed: readonly IAutoMovieMotionInterval[]): boolean =>
-    changed.some((one: IAutoMovieMotionInterval): boolean => times.some(({ start, end }: IAutoMovieMotionInterval): boolean => one.start <= end && one.end >= start));
-  return reads.some(({ body, root, coordinates }: IAutoMovieResolvedPart.IUnknown): boolean => {
+    changed.some((one: IAutoMovieMotionInterval): boolean =>
+      times.some(
+        ({ start, end }: IAutoMovieMotionInterval): boolean => one.start <= end && one.end >= start,
+      ),
+    );
+  return reads.some((
+    { body, root, coordinates }: IAutoMovieResolvedPart.IUnknown,
+  ): boolean => {
     const own: IBodyChanges = changes[body]!;
-    return (root && touches(own.root)) || coordinates.some((coordinate: number): boolean => touches(own.coordinates[coordinate]!));
+    return (root && touches(own.root)) || coordinates.some((
+      coordinate: number,
+    ): boolean => touches(own.coordinates[coordinate]!));
   });
 }

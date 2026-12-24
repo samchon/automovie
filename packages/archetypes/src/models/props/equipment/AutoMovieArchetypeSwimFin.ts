@@ -88,7 +88,8 @@ export namespace AutoMovieArchetypeSwimFin {
 
   /** Source location, optional scene ID and positive fin dimensions. */
   export interface IParams
-    extends Record<BladeDimension, number>,
+    extends
+      Record<BladeDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;

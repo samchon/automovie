@@ -1,10 +1,10 @@
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
-import { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
+import { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
 import { castRayHierarchy } from "./castRayHierarchy";
 import { prepareRayRefitTopology } from "./prepareRayRefitTopology";

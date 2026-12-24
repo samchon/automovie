@@ -1,9 +1,12 @@
 import {
-  type IMotionKeyFraction as F, MOTION_KEY_ONE as one,
-  addMotionKeyFractions as add, divideMotionKeyFractions as divide,
-  makeMotionKeyFraction, roundMotionKeyFraction as round,
-  subtractMotionKeyFractions as sub,
+  addMotionKeyFractions as add,
+  divideMotionKeyFractions as divide,
   toMotionKeyFraction as fraction,
+  makeMotionKeyFraction,
+  MOTION_KEY_ONE as one,
+  roundMotionKeyFraction as round,
+  subtractMotionKeyFractions as sub,
+  type IMotionKeyFraction as F,
 } from "../exact-polynomials/motionKeyFraction";
 import type { ISweepRoot } from "./ISweepRoot";
 import { SWEEP_PI } from "./SWEEP_PI";
@@ -21,12 +24,25 @@ export function turnPhase(
     const exact: F = divide(add(offset, fraction(90 * root.low)), travel);
     return { low: round(exact, -1), high: round(exact, 1), exact };
   }
-  const left: F = bound(root.exact ?? root.refined?.[0] ?? fraction(root.low), -1);
-  const right: F = bound(root.exact ?? root.refined?.[1] ?? fraction(root.high), 1);
-  const key: string = root.exact ? `${root.exact.numerator}/${root.exact.denominator}`
-    : root.low === root.high ? String(root.low) : `${root.equation}@${root.low}`;
-  return { low: round(left, -1), high: round(right, 1), refined: [left, right],
-    equation: `${from}:${to}:${quarter}:${key}` };
+  const left: F = bound(
+    root.exact ?? root.refined?.[0] ?? fraction(root.low),
+    -1,
+  );
+  const right: F = bound(
+    root.exact ?? root.refined?.[1] ?? fraction(root.high),
+    1,
+  );
+  const key: string = root.exact
+    ? `${root.exact.numerator}/${root.exact.denominator}`
+    : root.low === root.high
+      ? String(root.low)
+      : `${root.equation}@${root.low}`;
+  return {
+    low: round(left, -1),
+    high: round(right, 1),
+    refined: [left, right],
+    equation: `${from}:${to}:${quarter}:${key}`,
+  };
 
   function bound(u: F, side: -1 | 1): F {
     // atan(t) = pi/4 - atan((1-t)/(1+t)) keeps the series argument
@@ -43,10 +59,12 @@ export function turnPhase(
     // Enclose each positive power on the same grid so the integers
     // do not grow with the number of terms.
     let lower: bigint = x.numerator * SWEEP_SCALE / x.denominator;
-    let upper: bigint = (x.numerator * SWEEP_SCALE + x.denominator - 1n) / x.denominator;
+    let upper: bigint = (x.numerator * SWEEP_SCALE + x.denominator -
+      1n) /
+      x.denominator;
     let angle: bigint = 0n;
     let positive: boolean = true;
-    for (let k: bigint = 1n; ; k += 2n) {
+    for (let k: bigint = 1n;; k += 2n) {
       const up: boolean = positive === (direction > 0);
       if (upper <= k) {
         if (up && upper !== 0n) angle += BigInt(direction);
@@ -60,6 +78,9 @@ export function turnPhase(
     }
     const pi: bigint = SWEEP_PI + (direction > 0 ? 0n : 1n);
     const degrees: F = makeMotionKeyFraction(angle * 360n, pi);
-    return divide(add(offset, reduced ? sub(fraction(90), degrees) : degrees), travel);
+    return divide(
+      add(offset, reduced ? sub(fraction(90), degrees) : degrees),
+      travel,
+    );
   }
 }

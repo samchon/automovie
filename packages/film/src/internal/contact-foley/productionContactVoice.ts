@@ -34,10 +34,14 @@ export function productionContactVoice(
   const modes: IProductionContactMode[] = [];
   let burstSeconds: number = 0;
   for (const participant of participants) {
-    const row: ContactModeMaterial = resolveContactMaterial(participant.material);
+    const row: ContactModeMaterial = resolveContactMaterial(
+      participant.material,
+    );
     burstSeconds = Math.max(burstSeconds, row.contactSeconds);
     if (row.kind === "modes") {
-      modes.push(...row.modes.filter(({ hz }): boolean => hz >= CONTACT_MODES.audibleHz && hz < nyquistHz));
+      modes.push(
+        ...row.modes.filter(({ hz }): boolean => hz >= CONTACT_MODES.audibleHz && hz < nyquistHz),
+      );
       continue;
     }
     CONTACT_MODES.beamRoots.forEach(

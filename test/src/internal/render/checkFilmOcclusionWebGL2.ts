@@ -29,9 +29,6 @@ const CYLINDERS: readonly number[] = [0.002, 0.008, 0.03, 0.12, 0.5];
 /** Step counts of the search, each twice the one before. */
 const REFINEMENT: readonly number[] = [4, 8, 16, 32, 64];
 
-/** Half the side of the block over which the blur mixes pixels. */
-const BLUR: number = 2;
-
 /**
  * Draw the film's occlusion shaders over real depth and normals and read the
  * visibility back.
@@ -48,7 +45,9 @@ const BLUR: number = 2;
  * camera, the walls and the radius grow together, so the three must agree.
  */
 export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
-  const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({ antialias: false });
+  const renderer: THREE.WebGLRenderer = new THREE.WebGLRenderer({
+    antialias: false,
+  });
   const gl: WebGLRenderingContext | WebGL2RenderingContext = renderer.getContext();
   function target(depth: boolean): THREE.WebGLRenderTarget {
     return new THREE.WebGLRenderTarget(SIZE, SIZE, {
@@ -63,7 +62,10 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
   const normal: THREE.WebGLRenderTarget = target(true);
   const raw: THREE.WebGLRenderTarget = target(false);
   const visibility: THREE.WebGLRenderTarget = target(false);
-  function pass(fragmentShader: string, uniforms: Record<string, THREE.IUniform>): THREE.RawShaderMaterial {
+  function pass(
+    fragmentShader: string,
+    uniforms: Record<string, THREE.IUniform>,
+  ): THREE.RawShaderMaterial {
     return new THREE.RawShaderMaterial({
       glslVersion: THREE.GLSL3,
       vertexShader: VERTEX,
@@ -80,33 +82,62 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       },
     });
   }
-  const occlusion: THREE.RawShaderMaterial = pass(AutoMovieRenderFilmOcclusionShaders.occlusion, {
-    uRadius: { value: RADIUS },
-    uFalloff: { value: FALLOFF },
-    uThin: { value: THIN },
-    uDirections: { value: DIRECTIONS },
-    uSteps: { value: STEPS },
-    uSample: { value: 0 },
-  });
-  const blur: THREE.RawShaderMaterial = pass(AutoMovieRenderFilmOcclusionShaders.blur, {
-    tVisibility: { value: raw.texture },
-  });
-  const quad: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), occlusion);
+  const occlusion: THREE.RawShaderMaterial = pass(
+    AutoMovieRenderFilmOcclusionShaders.occlusion,
+    {
+      uRadius: { value: RADIUS },
+      uFalloff: { value: FALLOFF },
+      uThin: { value: THIN },
+      uDirections: { value: DIRECTIONS },
+      uSteps: { value: STEPS },
+      uSample: { value: 0 },
+    },
+  );
+  const blur: THREE.RawShaderMaterial = pass(
+    AutoMovieRenderFilmOcclusionShaders.blur,
+    {
+      tVisibility: { value: raw.texture },
+    },
+  );
+  const quad: THREE.Mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2, 2),
+    occlusion,
+  );
   quad.frustumCulled = false;
   const frame: THREE.Scene = new THREE.Scene();
   frame.add(quad);
-  const screen: THREE.OrthographicCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const screen: THREE.OrthographicCamera = new THREE.OrthographicCamera(
+    -1,
+    1,
+    1,
+    -1,
+    0,
+    1,
+  );
 
-  function draw(scene: THREE.Scene, camera: THREE.PerspectiveCamera): Float32Array {
+  function draw(
+    scene: THREE.Scene,
+    camera: THREE.PerspectiveCamera,
+  ): Float32Array {
     camera.updateMatrixWorld(true);
     scene.overrideMaterial = normals;
     renderer.setRenderTarget(normal);
     renderer.render(scene, camera);
     occlusion.uniforms.uProjection!.value.copy(camera.projectionMatrix);
-    occlusion.uniforms.uInverseProjection!.value.copy(camera.projectionMatrixInverse);
+    occlusion.uniforms.uInverseProjection!.value.copy(
+      camera.projectionMatrixInverse,
+    );
     blur.uniforms.uProjection!.value.copy(camera.projectionMatrix);
-    blur.uniforms.uInverseProjection!.value.copy(camera.projectionMatrixInverse);
-    for (const [material, into] of [[occlusion, raw], [blur, visibility]] as const) {
+    blur.uniforms.uInverseProjection!.value.copy(
+      camera.projectionMatrixInverse,
+    );
+    for (
+      const [material, into] of
+      [
+        [occlusion, raw],
+        [blur, visibility],
+      ] as const
+    ) {
       quad.material = material;
       renderer.setRenderTarget(into);
       renderer.render(frame, screen);
@@ -118,22 +149,34 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
 
   const normals: THREE.MeshNormalMaterial = new THREE.MeshNormalMaterial();
   const floor: THREE.Mesh = new THREE.Mesh(new THREE.PlaneGeometry(40, 40));
-  const cylinder: THREE.Mesh = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 40, 256));
+  const cylinder: THREE.Mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(1, 1, 40, 256),
+  );
   const bare: THREE.Scene = new THREE.Scene();
   const laid: THREE.Scene = new THREE.Scene();
   try {
-    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 1, 0.1, 20);
+    const camera: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+      30,
+      1,
+      0.1,
+      20,
+    );
     bare.add(floor);
     const planes: IFilmOcclusionReport.IPlane[] = [];
     for (const tilt of [0, 40, 70])
       for (const distance of [1, 3]) {
         const angle: number = (tilt * Math.PI) / 180;
-        camera.position.set(0, -distance * Math.sin(angle), distance * Math.cos(angle));
+        camera.position.set(
+          0,
+          -distance * Math.sin(angle),
+          distance * Math.cos(angle),
+        );
         camera.up.set(0, 1, 0);
         camera.lookAt(0, 0, 0);
         const drawn: Float32Array = draw(bare, camera);
         let least: number = 1;
-        for (let i: number = 0; i < drawn.length; i += 4) least = Math.min(least, drawn[i]!);
+        for (let i: number = 0; i < drawn.length; i += 4)
+          least = Math.min(least, drawn[i]!);
         planes.push({ tilt, distance, least });
       }
 
@@ -145,14 +188,25 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       // From the side at 45 degrees, so that the cylinder's side is seen. The
       // columns run along the cylinder, each at one distance from it.
       const away: number = 40 * radius;
-      const eye: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 1, away / 10, away * 10);
-      eye.position.set(1.5 * radius + away * Math.SQRT1_2, 0, away * Math.SQRT1_2);
+      const eye: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+        30,
+        1,
+        away / 10,
+        away * 10,
+      );
+      eye.position.set(
+        1.5 * radius + away * Math.SQRT1_2,
+        0,
+        away * Math.SQRT1_2,
+      );
       eye.lookAt(1.5 * radius, 0, 0);
       eye.updateMatrixWorld(true);
       const ray: THREE.Vector3 = new THREE.Vector3();
       const columns: { column: number; distance: number; law: number; mixed: number }[] = [];
       function distanceOf(column: number): number {
-        ray.set((2 * column + 1) / SIZE - 1, 0, 0.5).unproject(eye).sub(eye.position);
+        ray.set((2 * column + 1) / SIZE - 1, 0, 0.5).unproject(eye).sub(
+          eye.position,
+        );
         return eye.position.x - (eye.position.z / ray.z) * ray.x;
       }
       for (let column: number = BLUR; column < SIZE - BLUR; ++column) {
@@ -160,7 +214,9 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
         if (distance < radius) continue;
         const law: number = traceCylinder(distance, radius);
         // The blur mixes neighbours, over which the law itself changes.
-        const mixed: number = Math.max(...[-BLUR, BLUR].map((side: number): number =>
+        const mixed: number = Math.max(...[-BLUR, BLUR].map((
+          side: number,
+        ): number =>
           Math.abs(traceCylinder(Math.max(distanceOf(column + side), 0), radius) - law)));
         columns.push({ column, distance, law, mixed });
       }
@@ -171,18 +227,32 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
         const crease: number[] = [];
         const open: number[] = [];
         for (const { column, distance, law, mixed } of columns)
-          for (let row: number = SIZE / 2 - BLUR; row < SIZE / 2 + BLUR; ++row) {
+          for (let row: number = SIZE / 2 -
+            BLUR; row < SIZE / 2 + BLUR; ++row) {
             const visible: number = drawn[4 * (row * SIZE + column)]!;
             const error: number = visible - law;
-            pixels.push({ column, row, distance: distance / radius, drawn: visible, law, mixed });
+            pixels.push({
+              column,
+              row,
+              distance: distance / radius,
+              drawn: visible,
+              law,
+              mixed,
+            });
             if (distance < 4 * radius) crease.push(error);
             else if (distance > 12 * radius) open.push(error);
           }
         const worst: IFilmOcclusionReport.IPixel = pixels.reduce((one, other) =>
-          excessOf(other) > excessOf(one) ? other : one);
+          excessOf(other) > excessOf(one) ? other : one,
+        );
         contact.push({
-          radius, steps, film: steps === STEPS, excess: Math.max(0, excessOf(worst)), worst,
-          crease: mean(crease), open: mean(open),
+          radius,
+          steps,
+          film: steps === STEPS,
+          excess: Math.max(0, excessOf(worst)),
+          worst,
+          crease: mean(crease),
+          open: mean(open),
         });
       }
     }
@@ -196,7 +266,12 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       ground.scale.setScalar(size);
       wall.scale.setScalar(size);
       corner.add(ground, wall);
-      const eye: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(30, 1, 0.1 * size, 20 * size);
+      const eye: THREE.PerspectiveCamera = new THREE.PerspectiveCamera(
+        30,
+        1,
+        0.1 * size,
+        20 * size,
+      );
       eye.position.set(0, -1.4 * size, 1.4 * size);
       eye.lookAt(0, 0, 0);
       occlusion.uniforms.uRadius!.value = RADIUS * size;
@@ -205,17 +280,23 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
       let sum: number = 0;
       let count: number = 0;
       for (let row: number = 8; row < SIZE - 8; row += 8) {
-        ray.set(1 / SIZE, (2 * row + 1) / SIZE - 1, 0.5).unproject(eye).sub(eye.position);
+        ray.set(1 / SIZE, (2 * row + 1) / SIZE - 1, 0.5).unproject(eye).sub(
+          eye.position,
+        );
         // The ray meets the ground at z = 0 or the wall at y = 0 first.
         const down: number = ray.z < 0 ? -eye.position.z / ray.z : Infinity;
         const ahead: number = ray.y > 0 ? -eye.position.y / ray.y : Infinity;
         const other: number = down < ahead
           ? -(eye.position.y + down * ray.y)
           : eye.position.z + ahead * ray.z;
-        sum += Math.abs(drawn[4 * (row * SIZE + SIZE / 2)]! - traceCorner(other, RADIUS * size));
+        sum +=
+          Math.abs(drawn[4 * (row * SIZE + SIZE / 2)]! - traceCorner(other, RADIUS * size));
         ++count;
       }
-      corners.push({ distance: size * Math.hypot(1.4, 1.4), error: sum / count });
+      corners.push({
+        distance: size * Math.hypot(1.4, 1.4),
+        error: sum / count,
+      });
     }
     let glErrors: number = 0;
     while (gl.getError() !== gl.NO_ERROR) ++glErrors;
@@ -227,13 +308,17 @@ export function checkFilmOcclusionWebGL2(): IFilmOcclusionReport {
   }
 }
 
+/** Half the side of the block over which the blur mixes pixels. */
+const BLUR: number = 2;
+
 /** How far a pixel is off its rays beyond what the blur may mix. */
 function excessOf({ drawn, law, mixed }: IFilmOcclusionReport.IPixel): number {
   return Math.abs(drawn - law) - mixed;
 }
 
 function mean(values: readonly number[]): number {
-  return values.reduce((sum: number, value: number): number => sum + value, 0) / values.length;
+  return values.reduce((sum: number, value: number): number => sum + value, 0) /
+    values.length;
 }
 
 /**
@@ -271,7 +356,8 @@ function traceCorner(other: number, radius: number): number {
   for (let i: number = 0; i < edge; ++i)
     for (let j: number = 0; j < edge; ++j) {
       const across: number =
-        Math.sqrt((i + 0.5) / edge) * Math.cos((2 * Math.PI * (j + 0.5)) / edge);
+        Math.sqrt((i + 0.5) / edge) *
+          Math.cos((2 * Math.PI * (j + 0.5)) / edge);
       if (across <= 0) continue;
       const left: number = (radius - other / across) / (radius * FALLOFF);
       hidden += Math.min(1, Math.max(0, left));

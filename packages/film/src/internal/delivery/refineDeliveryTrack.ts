@@ -4,11 +4,11 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import { deliveryTrackError } from "./deliveryTrackError";
-import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import { trackResidual } from "./trackResidual";
+import type { IDeliveryTrack } from "./IDeliveryTrack";
+import { deliveryTrackError } from "./deliveryTrackError";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
+import { trackResidual } from "./trackResidual";
 
 /**
  * Refine a continuous sampled channel in source seconds. Check the quarter
@@ -37,7 +37,8 @@ export function refineDeliveryTrack(
   // Recomputing its seconds via the rounded pivot can differ by an ulp.
   const stack: [number, number, number, number[] | undefined][] = [];
   const width: number = track.width;
-  const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure === "turn";
+  const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
+    "turn";
   const estimate: number[] = new Array<number>(width);
   const a32: Float64Array = new Float64Array(width);
   const d32: Float64Array = new Float64Array(width);
@@ -178,7 +179,11 @@ export function refineDeliveryTrack(
           const key: number[] = track.keys.get(cut)!;
           for (let i: number = 0; i < track.width; ++i)
             estimate[i] = Math.fround(key[i]!);
-          const distance: number = trackResidual(track.channel.path, estimate, reference);
+          const distance: number = trackResidual(
+            track.channel.path,
+            estimate,
+            reference,
+          );
           if (distance > tolerance)
             tell(deliveryTrackError("loss", address(), distance, `Sampled ${track.metric} at most ${tolerance}`,
               `The turn at ${cut} seconds exceeds its budget at the encoded knot ${encoded}.`,

@@ -7,11 +7,8 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
 import type { IHairbrushHead } from "./IHairbrushHead";
 import { declareHairbrushPin } from "./declareHairbrushPin";
-
-type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
 /**
  * A round barrel with rings of bristles all round it. Its axis rises from the
@@ -112,3 +109,5 @@ export function declareRoundHead(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeHairCare.Dimension;

@@ -178,8 +178,7 @@ export function measureCameraFrameEdgeSurface(
           src = dst;
           dst = next;
         }
-        if (kept >= 3)
-          inside += projectedArea(src, kept, projection, dst);
+        if (kept >= 3) inside += projectedArea(src, kept, projection, dst);
       }
     }
   }

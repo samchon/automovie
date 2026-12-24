@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /**
  * Give the cubic of a coordinate without its additions, from a second on as seen from one side.
@@ -15,12 +18,26 @@ export function cubicBelowAdded(
   side: AutoMovieCompilerSide,
 ): Float64Array {
   const difference: Float64Array = new Float64Array(4);
-  const add = ({ times, coefficients }: IAutoMovieStagedCurve, sign: 1 | -1): void => {
-    const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(times, second, side);
+  const add = (
+    { times, coefficients }: IAutoMovieStagedCurve,
+    sign: 1 | -1,
+  ): void => {
+    const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+      times,
+      second,
+      side,
+    );
     if (spot.outside) return;
     const cubic: Float64Array = new Float64Array(4);
-    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(cubic, 0, coefficients, 4 * spot.piece, spot.seconds);
-    for (let power: number = 0; power < 4; ++power) difference[power]! += sign * cubic[power]!;
+    AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
+      cubic,
+      0,
+      coefficients,
+      4 * spot.piece,
+      spot.seconds,
+    );
+    for (let power: number = 0; power < 4; ++power)
+      difference[power]! += sign * cubic[power]!;
   };
   if (played !== null) add(played, 1);
   for (const curve of added) add(curve, -1);

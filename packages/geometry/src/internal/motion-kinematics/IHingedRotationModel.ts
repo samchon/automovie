@@ -1,4 +1,3 @@
-import type { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type { AutoMovieGeometryMotionDistalTwist } from "../../motion/chain/AutoMovieGeometryMotionDistalTwist";
 import type { ISolution } from "../motion-distal-twist/ISolution";
 

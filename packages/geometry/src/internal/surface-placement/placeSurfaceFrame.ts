@@ -1,11 +1,11 @@
-import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import type {
+  IAutoMovieOrientedPlane,
   IAutoMoviePreparedSurfaceFrame,
   IAutoMovieSurfaceFrame,
-  IAutoMovieOrientedPlane,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { normalizeSurfaceFrame } from "./normalizeSurfaceFrame";
 import { place } from "./place";
 
 export function placeSurfaceFrame(

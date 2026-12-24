@@ -1,73 +1,38 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryChainFitOperations as Fit,
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryChainFitOperations as Fit,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsJointRotation as Joint,
   AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
+import {
+  AutoMovieHumanDefaultHumanoidRom,
+  AutoMovieHumanoidRestFrame,
+} from "@automovie/human";
 import type {
   AutoMovieHumanLimb,
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieResolvedBones as Bones,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieHumanLimbGoal as Goal,
   IAutoMovieBone,
   IAutoMovieCompilerFinding,
-  IAutoMovieHumanLimbGoal as Goal,
   IAutoMovieJointPose,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
-  IAutoMovieQuaternion as Rotation,
-  IAutoMovieResolvedBones as Bones,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieQuaternion as Rotation,
 } from "@automovie/interface";
 
 import { prepareLimbIK } from "../limb-ik/prepareLimbIK";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
-
-/** Degrees a composed rotation can leave on a locked elbow axis by rounding alone. */
-const ROUNDING = 1e-9;
-
-/** Degrees of swivel that clear a joint of the tolerance at the end of its arc. */
-const CLEARANCE = 1;
-
-interface IFit {
-  readonly pose: IAutoMoviePose;
-  readonly bones: Bones;
-  readonly observation: Reader.ILimb;
-  /** The fit at the goal's bend as a key of `swivels`, or null where the chord vanishes. */
-  readonly key: Fit.IArmSwivelKey | null;
-}
-
-function decoder(item: IAutoMovieBone, human: boolean) {
-  const { bone, rest } = item;
-  const axes = item.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
-  const basis = AutoMovieHumanoidRestFrame[bone];
-  const constraint = item.constraint ?? (human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined) ?? null;
-  const angles = Joint.prepareDecomposeJointRotation(axes, basis, { bone, constraint });
-  const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
-  const undo = Q.inverse(rest.rotation);
-  function admit(joint: IAutoMovieJointPose, limits: Reader.ILimit[], rotation?: Rotation) {
-    scan?.(joint, (axis, actual, excess) => limits.push({ joint: bone, axis, requestedDegrees: actual,
-      appliedDegrees: actual, actualDegrees: actual, excessDegrees: excess }), rotation);
-    return joint;
-  }
-  return {
-    axes, constraint, undo, admit,
-    axis: V.scale(axes.flexion, basis?.flexion?.sign ?? 1),
-    hinge: !!constraint?.flexion && !constraint.abduction,
-    decode(parent: Rotation, world: Rotation, limits: Reader.ILimit[]): IAutoMovieJointPose {
-      const rotation = Q.multiply(undo, Q.multiply(Q.inverse(parent), world));
-      return admit({ bone, ...angles(rotation) }, limits, rotation);
-    },
-  };
-}
 
 /** Fit the two links, convert to the rig's clinical convention and measure the displayed FK. */
 export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
@@ -80,7 +45,8 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
   const first = rig.skeleton?.bones.find((row) => row.bone === upper);
   const second = rig.skeleton?.bones.find((row) => row.bone === lower);
   const tip = rig.skeleton?.bones.find((row) => row.bone === end);
-  if (!first || second?.parent !== upper || tip?.parent !== lower || !resolve) return null;
+  if (!first || second?.parent !== upper || tip?.parent !== lower || !resolve)
+    return null;
   const a = decoder(first, !!rig.human);
   const b = decoder(second, !!rig.human);
   const c = decoder(tip, !!rig.human);
@@ -97,14 +63,29 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     c.axes.twistPlacement !== "distal" && c.axes.rotationOrder !== "flexion-abduction-twist" &&
     V.length(V.cross(tip.rest.translation, axis)) <= coaxial * V.length(tip.rest.translation) &&
     V.length(V.cross(wrist, axis)) <= coaxial;
-  const split = transfer ? Joint.prepareDecomposeJointRotation(c.axes, AutoMovieHumanoidRestFrame[end]) : null;
+  const split = transfer
+    ? Joint.prepareDecomposeJointRotation(
+        c.axes,
+        AutoMovieHumanoidRestFrame[end],
+      )
+    : null;
   const sense = V.dot(wrist, axis) < 0 ? -1 : 1;
   const joint = (item: IAutoMovieBone, reader: ReturnType<typeof decoder>) => ({
-    bone: item.bone, axes: reader.axes, frame: AutoMovieHumanoidRestFrame[item.bone],
-    constraint: reader.constraint, rest: item.rest.rotation });
-  const chain = { upper: joint(first, a), lower: joint(second, b), hand: joint(tip, c) };
+    bone: item.bone,
+    axes: reader.axes,
+    frame: AutoMovieHumanoidRestFrame[item.bone],
+    constraint: reader.constraint,
+    rest: item.rest.rotation,
+  });
+  const chain = {
+    upper: joint(first, a),
+    lower: joint(second, b),
+    hand: joint(tip, c),
+  };
   const plain = Fit.prepareArmSwivelArcs({ ...chain, carry: null });
-  const swivels = transfer ? Fit.prepareArmSwivelArcs({ ...chain, carry: sense }) : plain;
+  const swivels = transfer
+    ? Fit.prepareArmSwivelArcs({ ...chain, carry: sense })
+    : plain;
   return Object.assign(function fit(
     root: Frame, pose0: IAutoMoviePose, bones: Bones,
     goal: Pick<Goal, "point" | "bend" | "rotation" | "contact" | "limits" | "reach">,
@@ -112,7 +93,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     regular: boolean = false,
   ): IAutoMovieResult<IFit, IAutoMovieCompilerFinding, IFit | null> {
     const start = bones[Index[upper]], middle = bones[Index[lower]], finish = bones[Index[end]];
-    const parent = first.parent === null ? pose0.root?.rotation ?? Q.identity() : bones[Index[first.parent]]?.worldRotation;
+    const parent = first.parent === null ? (pose0.root?.rotation ?? Q.identity()) : bones[Index[first.parent]]?.worldRotation;
     if (!start || !middle || !finish || !parent) return motionFailure("motion.fit", "reference", limb,
       "a complete posed chain", "The limb has an absent joint or parent.");
     const origin = start.worldPosition;
@@ -210,7 +191,10 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     const actual = Rigid.prepareCompose(root)({ position: tipPose.worldPosition, rotation: tipPose.worldRotation });
     const requested = { position: goal.point, rotation: goal.rotation ?? actual.rotation };
     const contacts: Reader.IGoalContact[] = [];
-    function contact(point: Frame["position"], boundMetres: number | null): void {
+    function contact(
+      point: Frame["position"],
+      boundMetres: number | null,
+    ): void {
       const want = Rigid.preparePoint(requested)(point);
       const got = Rigid.preparePoint(actual)(point);
       contacts.push({ requested: want, actual: got, errorMetres: V.distance(want, got), boundMetres });
@@ -224,7 +208,8 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
           entry.point.z === point.z,
       );
       if (!known) points.push({ point, bound });
-      else if (bound !== null) known.bound = known.bound === null ? bound : Math.min(known.bound, bound);
+      else if (bound !== null)
+        known.bound = known.bound === null ? bound : Math.min(known.bound, bound);
     }
     if (goal.contact) include(goal.contact, null);
     for (const limit of goal.limits ?? []) {
@@ -236,7 +221,7 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     const error = V.distance(actual.position, requested.position);
     const observation: Reader.ILimb = {
       limb, action, reach: goal.reach ?? "toward", branch: hinge?.branch ?? 0, swivel,
-      twist: goal.rotation ? joints.get(lower)?.twist ?? 0 : null, requested, actual, positionErrorMetres: error,
+      twist: goal.rotation ? (joints.get(lower)?.twist ?? 0) : null, requested, actual, positionErrorMetres: error,
       orientationErrorDegrees: goal.rotation ? Q.angle(actual.rotation, goal.rotation) / Q.DEG2RAD : null,
       contacts, limits,
     };
@@ -256,6 +241,73 @@ export function prepareLimbFit(rig: IRig, limb: AutoMovieHumanLimb) {
     /** The swivels that keep every joint within its range, measured from the key's bend. */
     swivels,
   });
+}
+
+/** Degrees a composed rotation can leave on a locked elbow axis by rounding alone. */
+const ROUNDING = 1e-9;
+
+/** Degrees of swivel that clear a joint of the tolerance at the end of its arc. */
+const CLEARANCE = 1;
+
+interface IFit {
+  readonly pose: IAutoMoviePose;
+  readonly bones: Bones;
+  readonly observation: Reader.ILimb;
+  /** The fit at the goal's bend as a key of `swivels`, or null where the chord vanishes. */
+  readonly key: Fit.IArmSwivelKey | null;
+}
+
+function decoder(item: IAutoMovieBone, human: boolean) {
+  const { bone, rest } = item;
+  const axes = item.axes ??
+    AutoMovieGeometryHumanoidJointAxes[bone] ??
+    AutoMovieGeometryDefaultJointAxes;
+  const basis = AutoMovieHumanoidRestFrame[bone];
+  const constraint = item.constraint ??
+    (human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined) ??
+    null;
+  const angles = Joint.prepareDecomposeJointRotation(axes, basis, {
+    bone,
+    constraint,
+  });
+  const scan = constraint && Rom.prepareScanJointRom(bone, constraint);
+  const undo = Q.inverse(rest.rotation);
+  function admit(
+    joint: IAutoMovieJointPose,
+    limits: Reader.ILimit[],
+    rotation?: Rotation,
+  ) {
+    scan?.(
+      joint,
+      (axis, actual, excess) =>
+        limits.push({
+          joint: bone,
+          axis,
+          requestedDegrees: actual,
+          appliedDegrees: actual,
+          actualDegrees: actual,
+          excessDegrees: excess,
+        }),
+      rotation,
+    );
+    return joint;
+  }
+  return {
+    axes,
+    constraint,
+    undo,
+    admit,
+    axis: V.scale(axes.flexion, basis?.flexion?.sign ?? 1),
+    hinge: !!constraint?.flexion && !constraint.abduction,
+    decode(
+      parent: Rotation,
+      world: Rotation,
+      limits: Reader.ILimit[],
+    ): IAutoMovieJointPose {
+      const rotation = Q.multiply(undo, Q.multiply(Q.inverse(parent), world));
+      return admit({ bone, ...angles(rotation) }, limits, rotation);
+    },
+  };
 }
 
 function sameTurn(a: Rotation, b: Rotation): boolean {

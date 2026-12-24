@@ -1,5 +1,10 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRigLink, IAutoMovieRigMass, IAutoMovieStagedBound } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigLink,
+  IAutoMovieRigMass,
+  IAutoMovieStagedBound,
+} from "@automovie/interface";
 
 /**
  * Speed that `bodySpeed` does not exceed over the interval of the bounds.
@@ -19,10 +24,14 @@ export function bodySpeedBound(
   let fastest: number = 0;
   let known: boolean = true;
   for (const [i, { id }] of rig.links.entries()) {
-    const bound: Pick<IAutoMovieStagedBound, "link" | "speed" | "turn"> | undefined = bounds.find(({ link }): boolean => link === i);
+    const bound: Pick<IAutoMovieStagedBound, "link" | "speed" | "turn"> | undefined = bounds.find(
+      ({ link }): boolean => link === i,
+    );
     if (!bound) return Infinity;
     fastest = Math.max(fastest, bound.speed);
-    const link: IAutoMovieRigLink = rig.rig.links.find((declared): boolean => declared.id === id)!;
+    const link: IAutoMovieRigLink = rig.rig.links.find(
+      (declared): boolean => declared.id === id,
+    )!;
     const mass: IAutoMovieRigMass | null = link.mass;
     if (!mass) {
       known = false;
@@ -31,7 +40,11 @@ export function bodySpeedBound(
     const turn: number = AutoMovieGeometryMath.radians(bound.turn);
     const { centre: c, moments: m } = mass;
     // No principal moment exceeds the sum of all three.
-    energy += mass.mass * (bound.speed + turn * Math.hypot(c.x, c.y, c.z)) ** 2 + (m.x + m.y + m.z) * turn ** 2;
+    energy +=
+      mass.mass * (bound.speed +
+      turn * Math.hypot(c.x, c.y, c.z)) ** 2 + (m.x +
+      m.y +
+      m.z) * turn ** 2;
     total += mass.mass;
   }
   return known && total > 0 ? Math.sqrt(energy / total) : fastest;

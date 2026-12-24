@@ -19,8 +19,13 @@ export function publishHold(
       const end: number = Math.min(grip.end, row.interval.end);
       if (start >= end) continue;
       const contact: Reader.IContact = {
-        performer, action: row.action, start, end, counterpart: prop,
-        part: grip.side === "left" ? "leftHand" : "rightHand", kind: "grip",
+        performer,
+        action: row.action,
+        start,
+        end,
+        counterpart: prop,
+        part: grip.side === "left" ? "leftHand" : "rightHand",
+        kind: "grip",
         support: { kind: "prop", subject: prop, point: grip.site },
       };
       let cursor: number = start;
@@ -28,11 +33,13 @@ export function publishHold(
         const from: number = Math.max(start, load.start);
         const to: number = Math.min(end, load.end);
         if (from >= to) continue;
-        if (from > cursor) contacts.push({ ...contact, start: cursor, end: from });
+        if (from > cursor)
+          contacts.push({ ...contact, start: cursor, end: from });
         contacts.push({ ...contact, start: from, end: to, load: load.share });
         cursor = to;
       }
-      if (cursor < end) contacts.push(cursor === start ? contact : { ...contact, start: cursor });
+      if (cursor < end)
+        contacts.push(cursor === start ? contact : { ...contact, start: cursor });
     }
     for (const [i, path] of paths.entries()) {
       if (grip.supporting && path.start <= grip.start) continue;

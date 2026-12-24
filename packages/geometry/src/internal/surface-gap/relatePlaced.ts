@@ -20,8 +20,17 @@ export function relatePlaced(placed: Float64Array, out: Float64Array): void {
   out[6] = 2 * (x * z - w * y);
   out[7] = 2 * (y * z + w * x);
   out[8] = 1 - 2 * (x * x + y * y);
-  const px: number = placed[7]! - placed[0]!, py: number = placed[8]! - placed[1]!, pz: number = placed[9]! - placed[2]!;
-  const hx: number = 2 * (ay * pz - az * py), hy: number = 2 * (az * px - ax * pz), hz: number = 2 * (ax * py - ay * px);
+  const px: number = placed[7]! -
+    placed[0]!, py: number = placed[8]! -
+    placed[1]!, pz: number = placed[9]! -
+    placed[2]!;
+  const hx: number = 2 *
+    (ay * pz -
+    az * py), hy: number = 2 *
+    (az * px -
+    ax * pz), hz: number = 2 *
+    (ax * py -
+    ay * px);
   out[9] = px + aw * hx + ay * hz - az * hy;
   out[10] = py + aw * hy + az * hx - ax * hz;
   out[11] = pz + aw * hz + ax * hy - ay * hx;

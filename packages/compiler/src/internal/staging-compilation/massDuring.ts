@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedMass } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedMass,
+} from "@automovie/interface";
 
 /**
  * Find the record that tells how the common mass of a body moves at a second, or `null`.

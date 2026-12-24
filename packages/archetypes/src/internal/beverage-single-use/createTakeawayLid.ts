@@ -10,8 +10,6 @@ import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 import { declareTakeawayLid } from "./declareTakeawayLid";
 
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
-
 /** The lid of a takeaway cup by itself, its skirt standing at `Y` zero. */
 export function createTakeawayLid(
   params: AutoMovieArchetypeBeverageSingleUse.ILidParams,
@@ -89,3 +87,5 @@ export function createTakeawayLid(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;

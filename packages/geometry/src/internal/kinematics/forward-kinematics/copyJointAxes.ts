@@ -1,5 +1,6 @@
-import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 import type { IAutoMovieJointAxes } from "@automovie/interface";
+
+import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 
 const copy = AutoMovieGeometryVector3.copy;
 

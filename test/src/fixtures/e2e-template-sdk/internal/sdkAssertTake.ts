@@ -5,9 +5,6 @@ import type {
 } from "@automovie/interface";
 import assert from "node:assert/strict";
 
-/** Pictures per second at which a take is read and judged. */
-const RATE: number = 30;
-
 /**
  * Assert what every installed-SDK take must show, through the performance's
  * public reads only, and print its real-time ratio.
@@ -38,7 +35,8 @@ export function sdkAssertTake(
   assert.equal(take.interval.start, 0, label);
   assert.ok(take.interval.end > 0 && subjects.length > 0, label);
   const times: Set<number> = new Set([take.interval.end]);
-  for (let i: number = 0; i / RATE < take.interval.end; ++i) times.add(i / RATE);
+  for (let i: number = 0; i / RATE < take.interval.end; ++i)
+    times.add(i / RATE);
   // Schedule events retain the full plan even when a cut ends the action early.
   for (const entry of take.actions) {
     const start: number = Math.max(0, entry.interval.start);
@@ -60,7 +58,10 @@ export function sdkAssertTake(
       assert.equal(sample.value.performers.length, subjects.length);
       for (const performer of sample.value.performers) {
         assert.ok(subjects.includes(performer.id));
-        assert.ok(performer.motion || performer.clinical || others.includes(performer.id), performer.id);
+        assert.ok(
+          performer.motion || performer.clinical || others.includes(performer.id),
+          performer.id,
+        );
         poses.set(performer.id + "@" + filmSecond, JSON.stringify(performer));
       }
     }
@@ -116,11 +117,23 @@ export function sdkAssertTake(
     if (verdict.type !== "proof" && verdict.type !== "sampled") {
       // A dense cast can have millions of per-pair witnesses. Report a
       // representative witness of the failing kind and retain the counts.
-      const witness = check.evidence.find((item) => item.verdict.type === verdict.type);
-      assert.fail(JSON.stringify({
-        label, condition: check.condition, interval: check.interval, verdict,
-        samples: check.samples.length, evidence: check.evidence.length, witness,
-      }));
+      const witness = check.evidence.find(
+        (item) => item.verdict.type === verdict.type,
+      );
+      assert.fail(
+        JSON.stringify({
+          label,
+          condition: check.condition,
+          interval: check.interval,
+          verdict,
+          samples: check.samples.length,
+          evidence: check.evidence.length,
+          witness,
+        }),
+      );
     }
   }
 }
+
+/** Pictures per second at which a take is read and judged. */
+const RATE: number = 30;

@@ -25,7 +25,10 @@ export function writeCoordinates(
   report: ReportFinding,
 ): Pick<IAutoMovieStagedBody, "coordinates" | "still"> {
   const still: Float64Array = new Float64Array(rig.coordinates.length);
-  const coordinates: Int32Array = Int32Array.from(rig.coordinates, ({ of, axis }, index) => {
+  const coordinates: Int32Array = Int32Array.from(rig.coordinates, (
+    { of, axis },
+    index,
+  ) => {
     if (!entries.length) return -1;
     const curve: IAutoMovieStagedCurve = joinCurves(gatherParts(
       entries,

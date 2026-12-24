@@ -1,13 +1,22 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 /** The same staging with some statements asking for no speed at their moments. */
 export function stillStaging(
   staging: IAutoMovieResolvedStaging,
   statements: readonly number[],
 ): IAutoMovieResolvedStaging {
-  const still = (resolved: IAutoMovieResolvedStatement): IAutoMovieResolvedStatement => {
+  const still = (
+    resolved: IAutoMovieResolvedStatement,
+  ): IAutoMovieResolvedStatement => {
     const { statement } = resolved;
-    if (statement.type === "goal" && statement.aim.type === "frame" && statement.aim.velocity !== undefined) {
+    if (
+      statement.type === "goal" &&
+      statement.aim.type === "frame" &&
+      statement.aim.velocity !== undefined
+    ) {
       const { linear, angular } = statement.aim.velocity;
       return {
         ...resolved,
@@ -46,6 +55,8 @@ export function stillStaging(
   };
   return {
     ...staging,
-    statements: staging.statements.map((one, number) => (statements.includes(number) ? still(one) : one)),
+    statements: staging.statements.map(
+      (one, number) => (statements.includes(number) ? still(one) : one),
+    ),
   };
 }

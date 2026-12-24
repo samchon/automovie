@@ -16,12 +16,19 @@ export function readLayerGarment(
   const ref: typeof layer.garment = layer.garment;
   if (ref.type === "garment") return ref;
   const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieGarmentDeclaration> | undefined =
-    readHumanScope([...owners, { type: "layer", id: layer.id }], ref.scope,
-      (scope: readonly IAutoMovieCompilerOwner[]) => context.member("garment", ref.id, scope));
+    readHumanScope(
+      [...owners, { type: "layer", id: layer.id }],
+      ref.scope,
+      (scope: readonly IAutoMovieCompilerOwner[]) =>
+        context.member("garment", ref.id, scope),
+    );
   if (!member) return undefined;
   return {
-    type: "garment", id: member.id, name: member.field("name")!.value,
-    pieces: member.field("pieces")!.value, seams: member.field("seams")!.value,
+    type: "garment",
+    id: member.id,
+    name: member.field("name")!.value,
+    pieces: member.field("pieces")!.value,
+    seams: member.field("seams")!.value,
     density: member.field("density")!.value,
     figures: member.field("figures")?.value,
     unknowns: member.field("unknowns")?.value,

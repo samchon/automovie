@@ -25,7 +25,10 @@ export function prepareCrankSliderTravel(
     return (turn: number): number => {
       const rise = r * sinBinary64(turn);
       const projection = Math.sqrt((l - rise) * (l + rise));
-      return 0 - (2 * r * sinBinary64(turn / 2) ** 2 + rise * rise / (l + projection));
+      return 0 -
+        (2 * r * sinBinary64(turn / 2) ** 2 +
+        rise * rise / (l +
+        projection));
     };
   }
   const dead: number = asinBinary64(e / (l + r));

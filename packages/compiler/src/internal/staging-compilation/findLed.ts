@@ -34,20 +34,28 @@ export function findLed(timed: ITimed): readonly IMovement.ILed[] {
     if (!isJointed && !isAlone) continue;
     const driven: readonly IMovement.ILed[] = [
       ...rolling.led,
-      ...requests.flatMap(({ members }) => members.flatMap(({ part, from, to }) =>
+      ...requests.flatMap(({ members }) => members.flatMap((
+        { part, from, to },
+      ) =>
         part.loose === null ? [{ body: part.body, interval: { start: schedule.seconds[from]!, end: schedule.seconds[to]! } }] : [])),
     ].filter((one) => one.body === body);
     for (const { start, end } of driven.reduce(without, [interval])) {
-      const before: number = found.findIndex((one) => one.body === body && one.interval.end === start);
+      const before: number = found.findIndex(
+        (one) => one.body === body && one.interval.end === start,
+      );
       if (before === -1) found.push({ body, interval: { start, end } });
-      else found[before] = { body, interval: { start: found[before]!.interval.start, end } };
+      else found[before] =
+        { body, interval: { start: found[before]!.interval.start, end } };
     }
   }
   return found;
 }
 
 /** What is left of some times without another one. */
-function without(times: readonly IAutoMovieMotionInterval[], { interval }: IMovement.ILed): readonly IAutoMovieMotionInterval[] {
+function without(
+  times: readonly IAutoMovieMotionInterval[],
+  { interval }: IMovement.ILed,
+): readonly IAutoMovieMotionInterval[] {
   return times.flatMap(({ start, end }) =>
     [
       { start, end: Math.min(end, interval.start) },

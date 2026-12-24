@@ -20,7 +20,8 @@ export function createDrumstick(
   params: AutoMovieArchetypeDrumstick.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeDrumstick.Affordance, never> {
   const length: number = params.length ?? 16 * AutoMovieArchetypeUnits.INCH;
-  const diameter: number = params.diameter ?? 0.565 * AutoMovieArchetypeUnits.INCH;
+  const diameter: number = params.diameter ??
+    0.565 * AutoMovieArchetypeUnits.INCH;
   const { bead } = params;
   const shaft: number = params.shaftFraction * length;
   const color: string = params.color ?? "#c58b54";

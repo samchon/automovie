@@ -16,15 +16,6 @@ import { touching } from "../contact-surfaces/touching";
 import { FRYING_PAN_BUILD } from "./FRYING_PAN_BUILD";
 import { FRYING_PAN_UNITS } from "./FRYING_PAN_UNITS";
 
-type Dimension = AutoMovieArchetypeFryingPan.Dimension;
-type Affordance = AutoMovieArchetypeFryingPan.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelAnchor,
-  Dimension
->;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A sloped skillet. Its long handle stands on a tang behind a bracket on the
  * wall; both ends of the optional helper loop run into the wall opposite.
@@ -334,3 +325,12 @@ export function createFryingPanArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeFryingPan.Dimension;
+type Affordance = AutoMovieArchetypeFryingPan.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  Dimension
+>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -1,15 +1,16 @@
 import type {
-  IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry, IAutoMovieModelBand, IAutoMovieModelChoice,
-  IAutoMovieModelDraw, IAutoMovieModelOption, IAutoMovieModelReader,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelBand,
+  IAutoMovieModelChoice,
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+  IAutoMovieModelReader,
 } from "@automovie/interface";
 
-import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { familyFinding } from "../family/familyFinding";
+import { compareCodeUnits } from "../text-order/compareCodeUnits";
 import { modelBand } from "./modelBand";
-
-type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
-type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
-type Option = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelOption>;
 
 // Prove eligibility using only declared intervals, owners and authored values.
 // A future axis may replace a band. Stop at the first compatible completion
@@ -35,18 +36,32 @@ export function chooseModelOptions(
   collect(pending);
   // Only dimensions a pending choice can change affect eligibility.
   // Validate invariant measurements once at their source in drawModel.
-  const keys: string[] = Object.keys(draw.units).filter((key: string) => variable.has(key)).sort(compareCodeUnits);
+  const keys: string[] = Object.keys(draw.units).filter((key: string) => variable.has(key)).sort(
+    compareCodeUnits,
+  );
   while (pending.length) {
     const [axis, choice] = pending.shift()!;
     const names: string[] = Object.keys(choice.options).sort(compareCodeUnits);
     if (chosen.has(axis) || !names.length) {
       // Two axes of one name leave the first, and one without options has none to draw.
       block(choice);
-      errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
-        "A draw needs unique axes with at least one option.", "Give each axis its own name and options."));
+      errors.push(
+        familyFinding(
+          "model.draw",
+          "range",
+          ["choices", axis],
+          null,
+          "A draw needs unique axes with at least one option.",
+          "Give each axis its own name and options.",
+        ),
+      );
       continue;
     }
-    if (choice.value === undefined && draw.seed === undefined && draw.unseeded !== "midpoint")
+    if (
+      choice.value === undefined &&
+      draw.seed === undefined &&
+      draw.unseeded !== "midpoint"
+    )
       errors.push(familyFinding("model.draw", "range", ["choices", axis], null,
         "The axis has no selection policy.", "Supply a choice, a seed or the unseeded midpoint policy."));
     let name: string | undefined = choice.value;
@@ -59,14 +74,18 @@ export function chooseModelOptions(
     let fits: boolean = true;
     if (name === undefined) {
       // Only an axis left open to the seed is drawn by it.
-      const seeded: boolean = choice.value === undefined && draw.seed !== undefined;
+      const seeded: boolean = choice.value === undefined &&
+        draw.seed !== undefined;
       const reasons: string[] = [];
       const eligible: string[] = [];
       conflicts.clear();
       // An invalid sibling has its own finding. It cannot disqualify every
       // option of this axis merely because it follows in sorted order.
-      const rest = pending.filter(([, sibling]) => sibling.value === undefined
-        ? Object.keys(sibling.options).length > 0 : Object.hasOwn(sibling.options, sibling.value));
+      const rest = pending.filter(([, sibling]) =>
+        sibling.value === undefined
+          ? Object.keys(sibling.options).length > 0
+          : Object.hasOwn(sibling.options, sibling.value),
+      );
       for (const candidate of names) {
         const reason = check(axis, candidate, choice.options[candidate]!, rest);
         if (reason) reasons.push(`${candidate}: ${reason}`);
@@ -80,11 +99,21 @@ export function chooseModelOptions(
         block(choice);
         const key = conflicts.size === 1 ? [...conflicts][0] : undefined;
         const value = key === undefined ? undefined : draw.fixed?.[key];
-        errors.push(familyFinding("model.draw", "range",
-          key !== undefined && value !== undefined ? ["fixed", key] : ["choices", axis], value ?? null,
-          reasons.join(". "), "Supply measurements compatible with an available option."));
+        errors.push(
+          familyFinding(
+            "model.draw",
+            "range",
+            key !== undefined && value !== undefined
+              ? ["fixed", key]
+              : ["choices", axis],
+            value ?? null,
+            reasons.join(". "),
+            "Supply measurements compatible with an available option.",
+          ),
+        );
       }
-      name = fits ? eligible[seeded ? Math.floor(random("axis", axis) * eligible.length) : 0]! : names[0]!;
+      name =
+        fits ? eligible[seeded ? Math.floor(random("axis", axis) * eligible.length) : 0]! : names[0]!;
     }
     const option = choice.options[name]!;
     chosen.set(axis, { name, option });
@@ -96,26 +125,40 @@ export function chooseModelOptions(
 
   function block(choice: Choice): void {
     for (const option of Object.values(choice.options)) {
-      for (const group of [option.limits, option.figures, option.bands, option.laws, option.fixed, option.narrows])
+      for (
+        const group of
+        [option.limits, option.figures, option.bands, option.laws, option.fixed, option.narrows]
+      )
         for (const key of Object.keys(group ?? {})) unavailable.add(key);
       for (const child of Object.values(option.choices ?? {})) block(child);
     }
   }
 
   function axes(choices: Option["choices"]): Axis[] {
-    return Object.entries(choices ?? {}).sort(([a], [b]) => a < b ? -1 : a === b ? 0 : 1);
+    return Object.entries(choices ?? {}).sort(([a], [b]) =>
+      a < b ? -1 : a === b ? 0 : 1,
+    );
   }
 
   function collect(rows: Axis[], conditional: boolean = false): void {
-    for (const [, choice] of rows) for (const [name, option] of Object.entries(choice.options)) {
-      const varies: boolean = conditional || choice.value === undefined || !Object.hasOwn(choice.options, choice.value);
+    for (const [, choice] of rows) for (
+      const [name, option] of
+      Object.entries(choice.options)
+    ) {
+      const varies: boolean = conditional ||
+        choice.value === undefined ||
+        !Object.hasOwn(choice.options, choice.value);
       const possible: boolean = varies || choice.value === name;
-      for (const group of [option.limits, option.figures, option.bands, option.laws, option.fixed])
+      for (
+        const group of
+        [option.limits, option.figures, option.bands, option.laws, option.fixed]
+      )
         for (const key of Object.keys(group ?? {})) {
           local.add(key);
           if (varies) variable.add(key);
         }
-      if (varies) for (const key of Object.keys(option.narrows ?? {})) variable.add(key);
+      if (varies)
+        for (const key of Object.keys(option.narrows ?? {})) variable.add(key);
       if (possible) collect(axes(option.choices), varies);
     }
   }
@@ -127,18 +170,26 @@ export function chooseModelOptions(
     return reason;
   }
 
-  function check(axis: string, name: string, option: Option, rest: Axis[]): string | null {
+  function check(
+    axis: string,
+    name: string,
+    option: Option,
+    rest: Axis[],
+  ): string | null {
     if (selected.has(axis)) return reject(`repeated choice ${axis}`);
     selected.set(axis, { name, option });
     try {
       const [head, ...tail] = [...axes(option.choices), ...rest];
       if (!head) return conflict();
       const [next, choice] = head;
-      const keys: string[] = choice.value === undefined ? Object.keys(choice.options).sort(compareCodeUnits) : [choice.value];
+      const keys: string[] = choice.value === undefined
+        ? Object.keys(choice.options).sort(compareCodeUnits)
+        : [choice.value];
       const reasons: Set<string> = new Set();
       if (!keys.length) return reject(`empty choice ${next}`);
       for (const key of keys) {
-        if (!Object.hasOwn(choice.options, key)) return reject(`unknown ${next} option ${key}`);
+        if (!Object.hasOwn(choice.options, key))
+          return reject(`unknown ${next} option ${key}`);
         const reason = check(next, key, choice.options[key]!, tail);
         if (!reason) return null;
         reasons.add(reason);
@@ -154,22 +205,32 @@ export function chooseModelOptions(
 
   function conflict(): string | null {
     for (const key of keys) {
-      let fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, key) ? draw.fixed?.[key] : undefined;
-      let spec = Object.hasOwn(draw.bands ?? {}, key) ? draw.bands?.[key] : undefined;
-      let limit = Object.hasOwn(draw.limits ?? {}, key) ? draw.limits?.[key] : undefined;
+      let fixed: number | undefined = Object.hasOwn(draw.fixed ?? {}, key)
+        ? draw.fixed?.[key]
+        : undefined;
+      let spec = Object.hasOwn(draw.bands ?? {}, key)
+        ? draw.bands?.[key]
+        : undefined;
+      let limit = Object.hasOwn(draw.limits ?? {}, key)
+        ? draw.limits?.[key]
+        : undefined;
       let law = Object.hasOwn(draw.laws ?? {}, key);
       let figure: number | undefined;
       let supplied: boolean = false;
       const narrows: IAutoMovieModelBand[] = [];
       for (const { option } of selected.values()) {
-        const value = Object.hasOwn(option.fixed ?? {}, key) ? option.fixed?.[key] : undefined;
+        const value = Object.hasOwn(option.fixed ?? {}, key)
+          ? option.fixed?.[key]
+          : undefined;
         if (value !== undefined) {
-          if (fixed !== undefined && fixed !== value) return reject(`conflicting values for ${key}`);
+          if (fixed !== undefined && fixed !== value)
+            return reject(`conflicting values for ${key}`);
           fixed = value;
           supplied = true;
         }
         if (Object.hasOwn(option.figures ?? {}, key)) {
-          if (figure !== undefined) return reject(`multiple figures for ${key}`);
+          if (figure !== undefined)
+            return reject(`multiple figures for ${key}`);
           figure = option.figures?.[key];
         }
         if (Object.hasOwn(option.limits ?? {}, key)) {
@@ -178,20 +239,29 @@ export function chooseModelOptions(
         }
         if (Object.hasOwn(option.bands ?? {}, key)) spec = option.bands?.[key];
         if (Object.hasOwn(option.laws ?? {}, key)) law = true;
-        if (Object.hasOwn(option.narrows ?? {}, key)) narrows.push(option.narrows![key]!);
+        if (Object.hasOwn(option.narrows ?? {}, key))
+          narrows.push(option.narrows![key]!);
       }
       if (Object.hasOwn(draw.wearer ?? {}, key)) {
         if (supplied || spec || law || figure !== undefined || narrows.length)
           return reject(`conflicting wearer source for ${key}`);
         supplied = true;
       }
-      if (limit && (spec || law || figure !== undefined)) return reject(`conflicting sources for ${key}`);
-      if (fixed !== undefined && (figure !== undefined || (law && !spec))) return reject(`derived ${key}`, key);
+      if (limit && (spec ||
+        law ||
+        figure !== undefined))
+        return reject(`conflicting sources for ${key}`);
+      if (fixed !== undefined && (figure !== undefined ||
+        (law &&
+        !spec)))
+        return reject(`derived ${key}`, key);
       if (limit) {
-        if (fixed === undefined && limit.required) return reject(`missing ${key} from ${limit.source}`);
+        if (fixed === undefined && limit.required)
+          return reject(`missing ${key} from ${limit.source}`);
         if (fixed === undefined) continue;
         const { minimum, maximum, open, whole } = limit;
-        if ((whole && !Number.isSafeInteger(fixed)) || (typeof minimum === "number" && (fixed < minimum ||
+        if ((whole &&
+          !Number.isSafeInteger(fixed)) || (typeof minimum === "number" && (fixed < minimum ||
             (fixed === minimum && (open === "minimum" || open === "both")))) ||
           (typeof maximum === "number" && (fixed > maximum ||
             (fixed === maximum && (open === "maximum" || open === "both")))))
@@ -211,8 +281,13 @@ export function chooseModelOptions(
           (whole && !Number.isSafeInteger(fixed))))) {
           return reject(`${key} outside ${band.source}`, key);
         }
-      } else if (fixed !== undefined && !supplied && local.has(key)) return reject(`inactive ${key}`);
+      } else if (fixed !== undefined && !supplied && local.has(key))
+        return reject(`inactive ${key}`);
     }
     return null;
   }
 }
+type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
+type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+
+type Option = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelOption>;

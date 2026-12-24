@@ -1,4 +1,3 @@
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointRotationDomain,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieSolvePreparedChainPlantProps,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../operations/AutoMovieGeometryKinematicsOperations";
 const prepareDecomposeJointRotation = SharedKinematics.prepareDecomposeJointRotation;

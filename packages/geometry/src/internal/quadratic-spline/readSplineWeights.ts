@@ -1,5 +1,5 @@
-import { findSplineSpan } from "./findSplineSpan";
 import type { ISplineWeights } from "./ISplineWeights";
+import { findSplineSpan } from "./findSplineSpan";
 
 /**
  * Read the quadratic B-spline weights at a parameter inside the knots, and
@@ -15,7 +15,11 @@ import type { ISplineWeights } from "./ISplineWeights";
  * @param knots Knots that never decrease.
  * @param left Whether to read the span that ends at a knot, not the next one.
  */
-export function readSplineWeights(knots: readonly number[], time: number, left: boolean): ISplineWeights {
+export function readSplineWeights(
+  knots: readonly number[],
+  time: number,
+  left: boolean,
+): ISplineWeights {
   const span: number = findSplineSpan(knots, time, left);
   const b: number = knots[span]!, c: number = knots[span + 1]!;
   // Without a knot there, the weight that reads it belongs to no control.

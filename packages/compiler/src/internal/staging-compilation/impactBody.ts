@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedPose,
@@ -14,7 +18,11 @@ import type { IImpactBody } from "./IImpactBody";
 import type { ITimed } from "./ITimed";
 import { WORLD } from "./WORLD";
 
-const AXES: readonly IAutoMovieVector3[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+const AXES: readonly IAutoMovieVector3[] = [
+  { x: 1, y: 0, z: 0 },
+  { x: 0, y: 1, z: 0 },
+  { x: 0, y: 0, z: 1 },
+];
 
 /**
  * Write a body as an impact takes it: its masses, its speeds and what its joints let move.
@@ -31,14 +39,32 @@ export function impactBody(
 ): IAutoMovieStagingResult<IImpactBody> {
   const { rig, fixed } = staging.bodies[one.body]!;
   const { distance, angle } = staging.staging.tolerance;
-  const pose: IImpactBody["pose"] = { ...one, velocity: one.velocity ?? WORLD.velocity, rates: one.rates ?? new Float64Array(one.values.length) };
-  const jointed: readonly number[] = rig.links.flatMap(({ count }, link) => (count > 0 ? [link] : []));
-  const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree({
-    rig, pose, want: { velocities: true, derivatives: Int32Array.from(jointed) },
-  });
+  const pose: IImpactBody["pose"] = {
+    ...one,
+    velocity: one.velocity ?? WORLD.velocity,
+    rates: one.rates ?? new Float64Array(one.values.length),
+  };
+  const jointed: readonly number[] = rig.links.flatMap(
+    ({ count }, link) => (count > 0 ? [link] : []),
+  );
+  const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree(
+    {
+      rig,
+      pose,
+      want: { velocities: true, derivatives: Int32Array.from(jointed) },
+    },
+  );
   if (!swept.success) return swept;
   const { frames, velocities, derivatives } = swept.value;
-  const vectorAt = (list: Float64Array, at: number, step: number = 1): IAutoMovieVector3 => ({ x: list[at]!, y: list[at + step]!, z: list[at + 2 * step]! });
+  const vectorAt = (
+    list: Float64Array,
+    at: number,
+    step: number = 1,
+  ): IAutoMovieVector3 => ({
+    x: list[at]!,
+    y: list[at + step]!,
+    z: list[at + 2 * step]!,
+  });
 
   const links: readonly IImpactBody.ILink[] = rig.links.map(({ id }, link) => {
     const rotation: IAutoMovieQuaternion = { x: frames[7 * link + 3]!, y: frames[7 * link + 4]!, z: frames[7 * link + 5]!, w: frames[7 * link + 6]! };
@@ -56,16 +82,25 @@ export function impactBody(
     };
   });
 
-  const followers: ReadonlySet<number> = new Set(rig.couplings.flatMap((one) => ("follower" in one ? [one.follower] : [])));
+  const followers: ReadonlySet<number> = new Set(
+    rig.couplings.flatMap((one) => ("follower" in one ? [one.follower] : [])),
+  );
   const width: number = 6 + rig.coordinates.length;
   const joints: IImpactBody.IJoint[] = [];
   const freedoms: AutoMoviePhysicsImpact.IFreedom[] = [];
-  for (const [coordinate, { link, least, most, unit }] of rig.coordinates.entries()) {
+  for (
+    const [coordinate, { link, least, most, unit }] of
+    rig.coordinates.entries()
+  ) {
     if (link === -1) continue;
     const matrix: Float64Array = derivatives![jointed.indexOf(link)]!;
     const way: IAutoMovieVector3 = vectorAt(matrix, 6 + coordinate, width);
     // The rows of a turn are in degrees, so its length is the share of the coordinate in the turn.
-    const turn: IAutoMovieVector3 = vectorAt(matrix, 3 * width + 6 + coordinate, width);
+    const turn: IAutoMovieVector3 = vectorAt(
+      matrix,
+      3 * width + 6 + coordinate,
+      width,
+    );
     const turns: boolean = AutoMovieGeometryVector3.length(turn) > 0;
     const scale: number = AutoMovieGeometryVector3.length(turns ? turn : way);
     // Two axes that lie on each other can leave one of them without an effect.
@@ -73,31 +108,65 @@ export function impactBody(
     const { origin } = links[link]!;
     const value: number = pose.values[coordinate]!;
     const near: number = unit === "deg" ? angle : distance;
-    const isStiff: boolean = least === most || followers.has(coordinate) || isFirm(coordinate);
+    const isStiff: boolean = least === most ||
+      followers.has(coordinate) ||
+      isFirm(coordinate);
     joints.push({ coordinate, scale });
     freedoms.push({
-      link, last: rig.links[link]!.last, turns,
+      link,
+      last: rig.links[link]!.last,
+      turns,
       axis: AutoMovieGeometryVector3.scale(turns ? turn : way, 1 / scale),
       place: turns
-        ? AutoMovieGeometryVector3.addScaled(origin, AutoMovieGeometryVector3.cross(turn, way), 1 / (AutoMovieGeometryMath.radians(1) * scale ** 2))
+        ? AutoMovieGeometryVector3.addScaled(
+            origin,
+            AutoMovieGeometryVector3.cross(turn, way),
+            1 / (AutoMovieGeometryMath.radians(1) * scale ** 2),
+          )
         : origin,
-      state: isStiff ? "stiff" : value <= least + near ? "least" : value >= most - near ? "most" : "free",
+      state: isStiff
+        ? "stiff"
+        : value <= least + near
+          ? "least"
+          : value >= most - near
+            ? "most"
+            : "free",
     });
   }
   return {
     success: true,
-    value: { pose, links, joints, body: { body: one.body, root: fixed ? "keeps" : "answers", links, freedoms } },
+    value: {
+      pose,
+      links,
+      joints,
+      body: {
+        body: one.body,
+        root: fixed ? "keeps" : "answers",
+        links,
+        freedoms,
+      },
+    },
   };
 }
 
 /** An inertia in the axes of a link, seen in those of the world: xx, yy, zz, yz, zx, xy. */
-function turnInertia({ moments, products }: IAutoMovieRigMass, rotation: IAutoMovieQuaternion): Float64Array {
-  const inward: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(rotation);
-  const axes: readonly IAutoMovieVector3[] = AXES.map((axis) => AutoMovieGeometryQuaternion.rotateVector(inward, axis));
+function turnInertia(
+  { moments, products }: IAutoMovieRigMass,
+  rotation: IAutoMovieQuaternion,
+): Float64Array {
+  const inward: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
+    rotation,
+  );
+  const axes: readonly IAutoMovieVector3[] = AXES.map((axis) =>
+    AutoMovieGeometryQuaternion.rotateVector(inward, axis),
+  );
   const spun: readonly IAutoMovieVector3[] = axes.map(({ x, y, z }) => ({
     x: moments.x * x + products.z * y + products.y * z,
     y: products.z * x + moments.y * y + products.x * z,
     z: products.y * x + products.x * y + moments.z * z,
   }));
-  return Float64Array.from([[0, 0], [1, 1], [2, 2], [1, 2], [2, 0], [0, 1]] as const, ([row, column]) => AutoMovieGeometryVector3.dot(axes[row]!, spun[column]!));
+  return Float64Array.from(
+    [[0, 0], [1, 1], [2, 2], [1, 2], [2, 0], [0, 1]] as const,
+    ([row, column]) => AutoMovieGeometryVector3.dot(axes[row]!, spun[column]!),
+  );
 }

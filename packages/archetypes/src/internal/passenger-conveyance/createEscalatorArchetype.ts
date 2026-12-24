@@ -17,11 +17,6 @@ import { ESCALATOR_PITCH } from "./ESCALATOR_PITCH";
 import { ESCALATOR_UNITS } from "./ESCALATOR_UNITS";
 import { inclinesEscalator } from "./inclinesEscalator";
 
-type Dimension = AutoMovieArchetypeEscalator.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Place = (x: Value, y: Value) => Anchor;
-
 /** Fixed plates, step runs and rail centre lines for a storey. */
 export function createEscalatorArchetype(
   params: AutoMovieArchetypeEscalator.IParams,
@@ -40,7 +35,9 @@ export function createEscalatorArchetype(
   // Below a level step: its plate, and half its depth, which outdoes the rise of an
   // incline up to 45 degrees over the half of the step that lies downhill of its middle.
   const drop: number =
-    params.moving === true ? plate + (ESCALATOR_PITCH / 2) * Math.max(1, Math.tan(slope)) : 0;
+    params.moving === true
+      ? plate + (ESCALATOR_PITCH / 2) * Math.max(1, Math.tan(slope))
+      : 0;
 
   // The ray tangent to both transitions meets the upper centre's height.
   const centre: Anchor = {
@@ -55,12 +52,17 @@ export function createEscalatorArchetype(
       stop: {
         plane: {
           part: null,
-          offset: { y: { operator: "-", left: { dimension: "rise" }, right: upper } },
+          offset: {
+            y: { operator: "-", left: { dimension: "rise" }, right: upper },
+          },
         },
       },
     },
   };
-  const low = (z: Value): Place => (x, y) => ({ part: null, offset: { x, y, z } });
+  const low = (z: Value): Place => (x, y) => ({
+    part: null,
+    offset: { x, y, z },
+  });
   const high = (z: Value): Place => (x, y) => ({
     ...centre,
     offset: { x, y: { operator: "+", left: upper, right: y }, z },
@@ -138,7 +140,9 @@ export function createEscalatorArchetype(
     parts: [
       ...landings.parts,
       ...runs.map(
-        ({ run, from, to }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+        (
+          { run, from, to },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
           id: `${run}Steps`,
           // The incline meets the level runs vertically, not square to the slope.
           shape: run === "incline"
@@ -171,7 +175,9 @@ export function createEscalatorArchetype(
     connections: [
       ...landings.connections,
       ...runs.filter(({ run }) => run !== "incline").map(
-        ({ run, from }): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension> => ({
+        (
+          { run, from },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension> => ({
           parent: from(0, -drop),
           child: { part: `${run}Steps`, align: { y: "max", z: "min" } },
         }),
@@ -211,3 +217,8 @@ export function createEscalatorArchetype(
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeEscalator.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Place = (x: Value, y: Value) => Anchor;

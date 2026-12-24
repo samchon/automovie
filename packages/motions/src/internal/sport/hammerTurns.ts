@@ -28,23 +28,43 @@ export function hammerTurns(props: hammerTurns.IProps): hammerTurns.ITurning {
   const seconds: hammerTurns.ISeconds = { ...form.seconds, ...props.seconds };
   const free = AutoMovieMotionHumanSide.other(pivot);
   const way: 1 | -1 = pivot === "left" ? 1 : -1;
-  const site = (point: "heel" | "ball" | "sole", side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget =>
+  const site = (
+    point: "heel" | "ball" | "sole",
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionFrameTarget =>
     ({ type: "site", site: `${point}${side === "left" ? "Left" : "Right"}` });
   const entered = site("heel", pivot);
   const firstBall = about(entered, site("ball", pivot), way * form.onHeel);
   const secondHeel = about(firstBall, entered, way * (360 - form.onHeel));
   /** Where a place of the stance is after so many whole turns. */
-  const carried = (of: IAutoMovieMotionFrameTarget, turned: number): IAutoMovieMotionFrameTarget => {
+  const carried = (
+    of: IAutoMovieMotionFrameTarget,
+    turned: number,
+  ): IAutoMovieMotionFrameTarget => {
     let place = of;
-    for (let i = 0; i < turned; i++) place = { type: "kept", of: place, from: entered, to: secondHeel, axes: "world" };
+    for (let i = 0; i < turned; i++)
+      place =
+        { type: "kept", of: place, from: entered, to: secondHeel, axes: "world" };
     return place;
   };
-  const posture = (yaw: number, pitch: number, joints: IAutoMovieMotionHumanPose.IBodyShape["joints"]) =>
+  const posture = (
+    yaw: number,
+    pitch: number,
+    joints: IAutoMovieMotionHumanPose.IBodyShape["joints"],
+  ) =>
     ({ yaw: way * yaw, pitch, joints });
-  const bent = (flexion: number, other: number = flexion): IAutoMovieMotionHumanPose.IBodyShape["joints"] =>
-    ({ [`${pivot}LowerLeg`]: { flexion }, [`${free}LowerLeg`]: { flexion: other } });
+  const bent = (
+    flexion: number,
+    other: number = flexion,
+  ): IAutoMovieMotionHumanPose.IBodyShape["joints"] =>
+    ({
+      [`${pivot}LowerLeg`]: { flexion },
+      [`${free}LowerLeg`]: { flexion: other },
+    });
   const last = `turn${turns}`;
-  const hands: readonly AutoMovieHumanSide[] = props.hand === undefined ? ["left", "right"] : [props.hand];
+  const hands: readonly AutoMovieHumanSide[] = props.hand === undefined
+    ? ["left", "right"]
+    : [props.hand];
   return {
     windup: { seconds: seconds.windup, posture: posture(0, form.pitch.windup, bent(form.knees.both)) },
     turns: Array.from({ length: turns }, (_, index) => {
@@ -84,12 +104,24 @@ export function hammerTurns(props: hammerTurns.IProps): hammerTurns.ITurning {
 }
 
 /** A place turned about the upright line through another one. */
-function about(pivot: IAutoMovieMotionFrameTarget, of: IAutoMovieMotionFrameTarget, degrees: number): IAutoMovieMotionFrameTarget {
+function about(
+  pivot: IAutoMovieMotionFrameTarget,
+  of: IAutoMovieMotionFrameTarget,
+  degrees: number,
+): IAutoMovieMotionFrameTarget {
   return {
-    type: "turn", degrees, of, from: pivot,
+    type: "turn",
+    degrees,
+    of,
+    from: pivot,
     to: {
-      type: "offset", of: pivot, axes: "world",
-      transform: { position: { x: 0, y: 1, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      type: "offset",
+      of: pivot,
+      axes: "world",
+      transform: {
+        position: { x: 0, y: 1, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
     },
   };
 }

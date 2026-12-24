@@ -7,8 +7,8 @@ import type {
 } from "@automovie/interface";
 
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { createRecoveryColumnRank } from "../sparse-rank/createRecoveryColumnRank";
 import type { IRecoveryColumnRank } from "../sparse-rank/IRecoveryColumnRank";
+import { createRecoveryColumnRank } from "../sparse-rank/createRecoveryColumnRank";
 import { streamRecoveryChartFitRows } from "./streamRecoveryChartFitRows";
 
 /**
@@ -113,7 +113,8 @@ export function createRecoveryChartFitSystem(
       if (weight <= 0) {
         for (let i: number = 0; i < termCount; i++) termMark[termIds[i]!] = 0;
         return refuseRecoveryAdmission(
-          `$input.observations[${index}].weight`, sample.weight,
+          `$input.observations[${index}].weight`,
+          sample.weight,
           "A positive representable normalized observation weight.",
           "An observation weight cannot be represented after normalization",
           "Adjust the observation weights to a common representable scale.",
@@ -156,10 +157,13 @@ export function createRecoveryChartFitSystem(
     );
   // The rows are factored instead of H = A^T W A, which squares the condition.
   const cliques: Set<number>[] = input.patches.map(
-    (patch: IAutoMovieRecoveryChartFit.IInput["patches"][number]): Set<number> => {
+    (
+      patch: IAutoMovieRecoveryChartFit.IInput["patches"][number],
+    ): Set<number> => {
       const clique: Set<number> = new Set();
       for (const id of patch.controlIds)
-        for (const term of reduced.expressions[id]!.terms) clique.add(slots[term.id]!);
+        for (const term of reduced.expressions[id]!.terms)
+          clique.add(slots[term.id]!);
       return clique;
     },
   );
@@ -167,7 +171,9 @@ export function createRecoveryChartFitSystem(
     Number.EPSILON *
     Math.max(1, unknowns, input.observations.length + physicalJetRows);
   const reader: ReturnType<typeof createRecoveryColumnRank> = createRecoveryColumnRank(
-    diagonal.map(Math.sqrt), cliques, rounding,
+    diagonal.map(Math.sqrt),
+    cliques,
+    rounding,
   );
   for (let index: number = 0; index < input.observations.length; index++) {
     const sample = input.observations[index]!;
@@ -194,7 +200,8 @@ export function createRecoveryChartFitSystem(
   const measured: IRecoveryColumnRank = reader.measure(rankTolerance);
   const observationRank: number = unknowns - measured.weak.length;
   const dataRowRank: number =
-    unknowns - measured.weak.filter((ratio: number): boolean => ratio <= rounding).length;
+    unknowns -
+      measured.weak.filter((ratio: number): boolean => ratio <= rounding).length;
   if (observationRank !== unknowns)
     diagnostics.push(
       `Numerical observation rank ${observationRank} is below ${unknowns} unknown controls; ${measured.unresolved.length} controls take part in the open directions`,
@@ -215,7 +222,9 @@ export function createRecoveryChartFitSystem(
       rankTolerance,
       observationRank,
       conditionRatio: measured.ratio,
-      unresolvedControls: measured.unresolved.map((slot: number): number => reduced.independent[slot]!),
+      unresolvedControls: measured.unresolved.map(
+        (slot: number): number => reduced.independent[slot]!,
+      ),
     },
   };
 }

@@ -6,8 +6,8 @@ import type {
 import * as THREE from "three";
 
 import type { AutoMovieRenderPicture } from "../../picture/AutoMovieRenderPicture";
-import { readRasterLabelBox } from "../raster-processing/readRasterLabelBox";
 import { readCameraLens } from "../camera-inspection/readCameraLens";
+import { readRasterLabelBox } from "../raster-processing/readRasterLabelBox";
 import type { IPlaceInspectionLabelsProps } from "./IPlaceInspectionLabelsProps";
 
 /**

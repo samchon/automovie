@@ -12,52 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeStick.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** A size of the full blade where the blade measures `size` instead of `full`. */
-const share = (part: Dimension, size: Bind, full: Dimension): Bind => ({
-  operator: "/",
-  left: {
-    operator: "*",
-    left: quantity<Dimension>(part),
-    right: size,
-  },
-  right: quantity<Dimension>(full),
-});
-
-/**
- * One level section of the blade: a face that falls back a little from its flat
- * middle, two upright edges, and a back that rises from them to the spine.
- *
- * @param y Its height over the toe.
- * @param front The face's middle along Z.
- */
-const section = (
-  y: Bind,
-  front: Bind,
-  width: Bind,
-  depth: Bind,
-): Node<IAutoMovieVector3>[] => {
-  const spine = scaled(0.5, share("ridge", width, "width"));
-  const flat = scaled(0.5, share("crown", width, "width"));
-  const half = scaled(0.5, width);
-  const back = difference(front, depth);
-  const corner = difference(front, share("camber", width, "width"));
-  const behind = difference(corner, share("edge", depth, "depth"));
-  return [
-    { x: scaled(-1, spine), y, z: back },
-    { x: spine, y, z: back },
-    { x: half, y, z: behind },
-    { x: half, y, z: corner },
-    { x: flat, y, z: front },
-    { x: scaled(-1, flat), y, z: front },
-    { x: scaled(-1, half), y, z: corner },
-    { x: scaled(-1, half), y, z: behind },
-  ];
-};
-
 /**
  * A blade standing on its toe, with a rounded face, a spine that swells toward
  * the middle and shoulders that draw in to a round handle. The face bows back
@@ -167,3 +121,49 @@ export function declareCricketBat(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStick.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** A size of the full blade where the blade measures `size` instead of `full`. */
+const share = (part: Dimension, size: Bind, full: Dimension): Bind => ({
+  operator: "/",
+  left: {
+    operator: "*",
+    left: quantity<Dimension>(part),
+    right: size,
+  },
+  right: quantity<Dimension>(full),
+});
+
+/**
+ * One level section of the blade: a face that falls back a little from its flat
+ * middle, two upright edges, and a back that rises from them to the spine.
+ *
+ * @param y Its height over the toe.
+ * @param front The face's middle along Z.
+ */
+const section = (
+  y: Bind,
+  front: Bind,
+  width: Bind,
+  depth: Bind,
+): Node<IAutoMovieVector3>[] => {
+  const spine = scaled(0.5, share("ridge", width, "width"));
+  const flat = scaled(0.5, share("crown", width, "width"));
+  const half = scaled(0.5, width);
+  const back = difference(front, depth);
+  const corner = difference(front, share("camber", width, "width"));
+  const behind = difference(corner, share("edge", depth, "depth"));
+  return [
+    { x: scaled(-1, spine), y, z: back },
+    { x: spine, y, z: back },
+    { x: half, y, z: behind },
+    { x: half, y, z: corner },
+    { x: flat, y, z: front },
+    { x: scaled(-1, flat), y, z: front },
+    { x: scaled(-1, half), y, z: corner },
+    { x: scaled(-1, half), y, z: behind },
+  ];
+};

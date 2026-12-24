@@ -1,4 +1,5 @@
 import { AutoMovieGeometryRandom } from "@automovie/geometry";
+
 import type { IHumanHairMixture } from "./IHumanHairMixture";
 
 /**

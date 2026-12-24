@@ -14,7 +14,9 @@ import type { IAutoMovieMotionHumanHand } from "../human/hand/IAutoMovieMotionHu
  *   constraints, follows paths and applies forces. Then those operations over
  *   declared sites replace this operand.
  */
-export interface IAutoMovieMotionHumanPartVoice<Instant extends string = string> {
+export interface IAutoMovieMotionHumanPartVoice<
+  Instant extends string = string,
+> {
   /** Selects instrument fingering and contact scheduling. */
   readonly type: "voice";
 

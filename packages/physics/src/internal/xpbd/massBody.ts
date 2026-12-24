@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IBody } from "./IBody";
@@ -13,7 +16,8 @@ export function massBody(
   issues.unitQuaternion("orientation", orientation, "principal frame");
   if (issues.items.length || friction < 0)
     throw new RangeError("Invalid centre, friction or principal frame.");
-  if (source.restitution !== 0) throw new RangeError("This XPBD contact pass requires zero restitution.");
+  if (source.restitution !== 0)
+    throw new RangeError("This XPBD contact pass requires zero restitution.");
   // Box inertia computation can overflow binary64 for large extents, and
   // subnormal masses or moments overflow their reciprocals.
   if (mass !== null && (
@@ -24,9 +28,18 @@ export function massBody(
   )) throw new RangeError("Mass, principal moments and their reciprocals must be positive and representable.");
   const zero: Vector = { x: 0, y: 0, z: 0 };
   return {
-    ...structuredClone(source), index, axes: [], inertia: { ...inertia },
-    inverseInertia: mass === null ? zero : { x: 1 / inertia.x, y: 1 / inertia.y, z: 1 / inertia.z },
+    ...structuredClone(source),
+    index,
+    axes: [],
+    inertia: { ...inertia },
+    inverseInertia: mass === null
+      ? zero
+      : { x: 1 / inertia.x, y: 1 / inertia.y, z: 1 / inertia.z },
     inverseMass: mass === null ? 0 : 1 / mass,
-    velocity: zero, spin: zero, count: 0, torque: zero, change: zero,
+    velocity: zero,
+    spin: zero,
+    count: 0,
+    torque: zero,
+    change: zero,
   };
 }

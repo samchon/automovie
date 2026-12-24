@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
@@ -10,15 +11,17 @@ import { JUMP_ROPE_ROGUE } from "./JUMP_ROPE_ROGUE";
 import { JUMP_ROPE_UNITS } from "./JUMP_ROPE_UNITS";
 import { declareJumpRope } from "./declareJumpRope";
 
-type Dimension = AutoMovieArchetypeJumpRope.Dimension;
-
 /** Declare a skipping rope, straight or opened into a staged loop. */
 export function createJumpRopeArchetype(
   params: AutoMovieArchetypeJumpRope.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeJumpRope.Affordance, Dimension> {
   const { swing, mass, gripDiameter, stock: cable, handleLength, cord } = params;
-  const { bands, limits } = statedOrPublished<Dimension>(JUMP_ROPE_BANDS, JUMP_ROPE_UNITS, { gripDiameter });
+  const { bands, limits } = statedOrPublished<Dimension>(
+    JUMP_ROPE_BANDS,
+    JUMP_ROPE_UNITS,
+    { gripDiameter },
+  );
   const half = { dimension: "halfSpan" } as const;
   const reach = { dimension: "reach" } as const;
   const stock = { dimension: "stock" } as const;
@@ -86,3 +89,5 @@ export function createJumpRopeArchetype(
     }],
   }, { cord: JUMP_ROPE_ROGUE.cord }), params);
 }
+
+type Dimension = AutoMovieArchetypeJumpRope.Dimension;

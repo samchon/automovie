@@ -1,8 +1,7 @@
-
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { IConstructionSplitRealizeChildRailPublication } from "./IConstructionSplitRealizeChildRailPublication";
 import type { ISplitRailVertices } from "./ISplitRailVertices";
 import { constructionSplitRealizeEnds } from "./constructionSplitRealizeEnds";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /*
  * The band's end cycle over its own copy of the child-rail vertices: charted

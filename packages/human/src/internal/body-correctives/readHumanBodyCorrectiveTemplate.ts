@@ -24,9 +24,11 @@ export function readHumanBodyCorrectiveTemplate(
     ({ carrier }: IHumanBodyWeightSource.IJoint, i: number): number =>
       /Twist\d$/u.test(carrier) ? -1 : kept.push(i) - 1,
   );
-  source.forEach(({ parent }: IHumanBodyWeightSource.IJoint, i: number): void => {
-    if (folds[i] === -1) folds[i] = folds[parent]!;
-  });
+  source.forEach(
+    ({ parent }: IHumanBodyWeightSource.IJoint, i: number): void => {
+      if (folds[i] === -1) folds[i] = folds[parent]!;
+    },
+  );
   const template: IHumanBodyWeightTemplate =
     decodedTemplate ?? decodeHumanBodyWeightSource(HUMAN_BODY_WEIGHTS_SOMA);
   const rows: IHumanBodyWeightRows = foldHumanBodyWeightRows(

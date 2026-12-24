@@ -1,12 +1,3 @@
-import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
-import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
-import type { IClamp } from "../joint-rom/IClamp";
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -20,9 +11,14 @@ import type {
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryMotionWristChord } from "../../motion/chain/AutoMovieGeometryMotionWristChord";
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { AutoMovieGeometryMotionJointProjection } from "../../motion/chain/AutoMovieGeometryMotionJointProjection";
 import type { AutoMovieGeometryMotionJointProjectionPairReader } from "../../motion/chain/AutoMovieGeometryMotionJointProjectionPairReader";
+import type { AutoMovieGeometryMotionWristChord } from "../../motion/chain/AutoMovieGeometryMotionWristChord";
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
 import { prepareCardinalWristChord } from "../distal-twist/prepareCardinalWristChord";
 import type { IJointClamp } from "../joint-projection/IJointClamp";
 import type { IJointProjectionClamp } from "../joint-projection/IJointProjectionClamp";
@@ -37,12 +33,14 @@ import { prepareJointRotationCoefficientDots } from "../joint-projection/prepare
 import { preparePairJointProjection } from "../joint-projection/preparePairJointProjection";
 import { prepareReadJointProjectionClamp } from "../joint-projection/prepareReadJointProjectionClamp";
 import { prepareSolveJointByCoordinateSweep } from "../joint-projection/prepareSolveJointByCoordinateSweep";
-
+import type { IClamp } from "../joint-rom/IClamp";
+import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
+import { clampJointToSkeletonOwnsConstraint } from "../joint-rom/clampJointToSkeletonOwnsConstraint";
 import {
   prepareBilinearAngleBoxCandidates,
   type IPreparedBilinearAngleBoxCandidates,
 } from "../rotation/bilinearAngleBoxCandidates/index";
-
 import type { ICoordinate } from "./ICoordinate";
 
 const prepareFlexedCeiling = AutoMovieGeometryJointRomOperations.prepareFlexedCeiling;
@@ -162,13 +160,7 @@ export function jointProjectionPrepare(
   const compose: AutoMovieGeometryKinematicsJointRotation.IComposer = (
     joint: Pick<IAutoMovieJointPose, AutoMovieClinicalAxis>,
   ): IAutoMovieQuaternion => {
-    composeInto(
-      composeScratch,
-      0,
-      joint.flexion,
-      joint.abduction,
-      joint.twist,
-    );
+    composeInto(composeScratch, 0, joint.flexion, joint.abduction, joint.twist);
     return {
       x: composeScratch[0]!,
       y: composeScratch[1]!,

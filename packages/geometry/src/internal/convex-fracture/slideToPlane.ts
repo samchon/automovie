@@ -1,4 +1,8 @@
-import { compareMotionKeyFractions, divideMotionKeyFractions, subtractMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
+import {
+  compareMotionKeyFractions,
+  divideMotionKeyFractions,
+  subtractMotionKeyFractions,
+} from "../exact-polynomials/motionKeyFraction";
 import { type IPlane } from "./IPlane";
 import { type IPoint } from "./IPoint";
 import { type Scalar } from "./Scalar";

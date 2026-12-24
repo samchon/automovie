@@ -1,4 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureQuestion } from "./IMeasureQuestion";
@@ -37,7 +40,10 @@ export function sourceMeasure(
 ): IMeasureSource | null {
   let [inner, rates]: [IMeasureReader, number] = [reader, 0];
   for (; inner.type === "rate"; ++rates) inner = inner.of;
-  const unit: AutoMovieStagingUnit | null = measureUnit(context.staging, reader);
+  const unit: AutoMovieStagingUnit | null = measureUnit(
+    context.staging,
+    reader,
+  );
   if (unit === null || rates > 2) return null;
   const order = rates as 0 | 1 | 2;
   const shortest: number = context.staging.staging.tolerance.time;
@@ -49,21 +55,60 @@ export function sourceMeasure(
     case "distance":
     case "angle":
     case "speed":
-      return sourceTrack(prepareTrack(context, inner.from, inner.to, interval), inner, order, unit, near, shortest);
+      return sourceTrack(
+        prepareTrack(context, inner.from, inner.to, interval),
+        inner,
+        order,
+        unit,
+        near,
+        shortest,
+      );
     case "direction":
       return inner.surfaces < 0
-        ? sourceTrack(prepareTrack(context, inner.from, inner.to, interval), inner, order, unit, near, shortest)
-        : sourceSurfaces(context, inner, order, unit, interval, near, resolution, shortest);
+        ? sourceTrack(
+            prepareTrack(context, inner.from, inner.to, interval),
+            inner,
+            order,
+            unit,
+            near,
+            shortest,
+          )
+        : sourceSurfaces(
+            context,
+            inner,
+            order,
+            unit,
+            interval,
+            near,
+            resolution,
+            shortest,
+          );
     case "coordinate":
       return sourceCoordinate(context.motion, inner.use, interval, order, unit);
     case "slip":
       if (order === 2) return sourceOpen(unit, "a second rate of a slip");
-      return sourceSlip(context, inner.relation, order, unit, interval, resolution, shortest);
+      return sourceSlip(
+        context,
+        inner.relation,
+        order,
+        unit,
+        interval,
+        resolution,
+        shortest,
+      );
     case "solids":
-      return order === 0 ? sourceSolids(context, inner.a, inner.b, inner.inside, interval) : sourceOpen(unit, "a rate of the distance of two solids");
+      return order === 0
+        ? sourceSolids(context, inner.a, inner.b, inner.inside, interval)
+        : sourceOpen(unit, "a rate of the distance of two solids");
     case "support":
       return order === 0
-        ? sourceSupport(context, inner.bodies, interval, question !== null && question.most === null && question.tolerance >= 0, resolution)
+        ? sourceSupport(
+            context,
+            inner.bodies,
+            interval,
+            question !== null && question.most === null && question.tolerance >= 0,
+            resolution,
+          )
         : sourceOpen(unit, "a rate of the support");
     case "load":
       return sourceLoad(context, inner.relation, inner.part, interval);

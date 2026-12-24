@@ -9,5 +9,9 @@ export function stretchesOf(
   to: number = from + 1,
 ): readonly AutoMovieKinematicsClearanceMeasuring.ISpan[] {
   return steps.slice(from, to).flatMap(({ stretches }) =>
-    stretches.map((one) => ({ body: one.body, interval: { start: seconds[one.from]!, end: seconds[one.to]! } })));
+    stretches.map((one) => ({
+      body: one.body,
+      interval: { start: seconds[one.from]!, end: seconds[one.to]! },
+    })),
+  );
 }

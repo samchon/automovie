@@ -9,8 +9,8 @@ import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { touching } from "../contact-surfaces/touching";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareCastors } from "../vehicle-structures/declareCastors";
 import type { IWheelchairFittings } from "./IWheelchairFittings";
@@ -104,7 +104,11 @@ export function createWheelchairArchetype(
       swivel,
       roll,
       finish: {
-        tread: { color: "#22262b", density: MATERIAL_DENSITIES.rubber, surface: "rubber" },
+        tread: {
+          color: "#22262b",
+          density: MATERIAL_DENSITIES.rubber,
+          surface: "rubber",
+        },
         fork: { color: "#55595f", density: MATERIAL_DENSITIES.aluminium },
       },
     })),

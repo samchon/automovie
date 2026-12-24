@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { ITimed } from "./ITimed";
@@ -22,7 +25,9 @@ export function resumeLaid(
   const stated: IAutoMovieResolvedPieces[] = [];
   for (const entry of laid) {
     const { body, interval } = entry;
-    const front: IAutoMovieResolvedPieces | undefined = finished.stated.find((one) => one.body === body);
+    const front: IAutoMovieResolvedPieces | undefined = finished.stated.find(
+      (one) => one.body === body,
+    );
     if (front === undefined) stated.push(entry);
     else if (!bodies.has(body) || interval.end <= second) stated.push(front);
     else if (second <= interval.start) stated.push(entry);
@@ -30,7 +35,13 @@ export function resumeLaid(
       const isLed: boolean =
         finished.led.some((one) => one.body === body && one.interval.start < second && second <= one.interval.end) ||
         sections.some((one) => one.body === body && one.by === "base" && one.interval.start < second && second <= one.interval.end);
-      const resumed: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = resumeStated(timed, front, entry, second, isLed);
+      const resumed: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = resumeStated(
+        timed,
+        front,
+        entry,
+        second,
+        isLed,
+      );
       if (!resumed.success) return resumed;
       stated.push(resumed.value);
     }

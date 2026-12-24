@@ -1,4 +1,7 @@
-import type { IAutoMovieRigMass, IAutoMovieRigSolid } from "@automovie/interface";
+import type {
+  IAutoMovieRigMass,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import { assumeMass } from "./assumeMass";
 import { readSolidSphere } from "./readSolidSphere";
@@ -7,11 +10,25 @@ import { readSolidSphere } from "./readSolidSphere";
 const BALL: number = 2 / 5;
 
 /** Assume the mass of a link whose rig states none: its solids in water, as an even ball around their middle. */
-export function assumeLinkMass(solids: readonly IAutoMovieRigSolid[]): IAutoMovieRigMass {
-  const spheres = solids.map(readSolidSphere).filter((sphere) => sphere !== null);
+export function assumeLinkMass(
+  solids: readonly IAutoMovieRigSolid[],
+): IAutoMovieRigMass {
+  const spheres = solids.map(readSolidSphere).filter(
+    (sphere) => sphere !== null,
+  );
   const mass: number = spheres.length > 0 ? assumeMass(solids) : 0;
-  const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => spheres.reduce((sum, sphere) => sum + sphere[axis], 0) / Math.max(1, spheres.length));
-  const radius: number = Math.max(0, ...spheres.map(([a, b, c, wide]) => wide + Math.sqrt((a - x) ** 2 + (b - y) ** 2 + (c - z) ** 2)));
+  const [x, y, z]: readonly number[] = [0, 1, 2].map(
+    (axis) => spheres.reduce((sum, sphere) => sum + sphere[axis], 0) / Math.max(1, spheres.length),
+  );
+  const radius: number = Math.max(
+    0,
+    ...spheres.map(([a, b, c, wide]) => wide + Math.sqrt((a - x) ** 2 + (b - y) ** 2 + (c - z) ** 2)),
+  );
   const even: number = BALL * mass * radius * radius;
-  return { mass, centre: { x, y, z }, moments: { x: even, y: even, z: even }, products: { x: 0, y: 0, z: 0 } };
+  return {
+    mass,
+    centre: { x, y, z },
+    moments: { x: even, y: even, z: even },
+    products: { x: 0, y: 0, z: 0 },
+  };
 }

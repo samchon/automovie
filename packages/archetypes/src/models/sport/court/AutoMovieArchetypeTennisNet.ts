@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { TENNIS_NET_BUILD } from "../../../internal/field-and-court/TENNIS_NET_BUILD";
 import { createTennisNetArchetype } from "../../../internal/field-and-court/createTennisNetArchetype";
 import type { AutoMovieArchetypeGoal } from "../field/AutoMovieArchetypeGoal";
@@ -91,7 +95,8 @@ export namespace AutoMovieArchetypeTennisNet {
      * `published`, the rules' court and heights, when absent; a `specimen` is a
      * net for a short court, whose sizes the author states.
      */
-    sizes?: "published" | "specimen"; } & Pick<
+    sizes?: "published" | "specimen";
+  } & Pick<
     AutoMovieArchetypeGoal.IParams,
     "id" | "width" | "height" | "post" | "offset" | "bar" | "mass"
   >;

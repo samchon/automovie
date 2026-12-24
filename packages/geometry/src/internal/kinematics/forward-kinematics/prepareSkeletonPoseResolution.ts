@@ -1,6 +1,3 @@
-import type { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -15,8 +12,10 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import { preparePoseOverlay } from "../../pose-overlay/preparePoseOverlay";
-
 import type { IPreparedPoseDemand } from "./IPreparedPoseDemand";
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;

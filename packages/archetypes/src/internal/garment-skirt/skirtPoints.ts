@@ -1,7 +1,5 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The construction points of one quarter of a skirt.
  *
@@ -137,6 +135,8 @@ export function skirtPoints(
     },
   ];
 }
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /**
  * The mouth, tip and handles of a quarter's dart in a curved waist. Each handle

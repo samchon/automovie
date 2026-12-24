@@ -36,15 +36,22 @@ export function proveMassLoads(
   const turn: number = 2 * Math.sqrt(3) * moment;
   let least: number = Infinity;
   const exact: boolean = push === 0 && turn === 0;
-  const held: IMassMargin | null = exact || needed === -Infinity ? null : margin();
+  const held: IMassMargin | null = exact || needed === -Infinity
+    ? null
+    : margin();
   for (const load of loads) {
-    const borrowed: number = held ? borrowMassMargin(bearing, held, load, about, force, moment) : -Infinity;
+    const borrowed: number = held
+      ? borrowMassMargin(bearing, held, load, about, force, moment)
+      : -Infinity;
     if (borrowed > -Infinity && borrowed >= needed) {
       least = Math.min(least, borrowed);
       continue;
     }
     for (const near of exact ? [load] : surround(load, push, turn)) {
-      const reserve: IAutoMovieStagingResult<number> = bearing.read(near, about);
+      const reserve: IAutoMovieStagingResult<number> = bearing.read(
+        near,
+        about,
+      );
       if (!reserve.success || reserve.value === -Infinity) return reserve;
       least = Math.min(least, reserve.value);
       if (least < needed) return { success: true, value: least };
@@ -53,9 +60,15 @@ export function proveMassLoads(
   return { success: true, value: least };
 }
 
-function surround({ force, moment }: IMassLoad, push: number, turn: number): readonly IMassLoad[] {
-  return (["x", "y", "z"] as const).flatMap((axis) => [-1, 1].flatMap((side) => [
-    { force: { ...force, [axis]: force[axis] + side * push }, moment },
-    { force, moment: { ...moment, [axis]: moment[axis] + side * turn } },
-  ]));
+function surround(
+  { force, moment }: IMassLoad,
+  push: number,
+  turn: number,
+): readonly IMassLoad[] {
+  return (["x", "y", "z"] as const).flatMap((axis) =>
+    [-1, 1].flatMap((side) => [
+      { force: { ...force, [axis]: force[axis] + side * push }, moment },
+      { force, moment: { ...moment, [axis]: moment[axis] + side * turn } },
+    ]),
+  );
 }

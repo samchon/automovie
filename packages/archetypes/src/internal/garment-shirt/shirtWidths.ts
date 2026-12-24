@@ -1,7 +1,6 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeShirt as Shirt } from "../../models/garment/AutoMovieArchetypeShirt";
-
 import { sectionArc } from "../garment-pattern/sectionArc";
 
 type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -41,13 +40,18 @@ export function shirtWidths(
     arcs: Shirt.IParams["chest"],
     ease: Shirt.IQuarters,
     face: "front" | "back",
-  ): Formula => ({ type: "sum", values: [sectionArc(arcs, quarter[face]), ease[quarter[face]]] });
+  ): Formula => ({
+    type: "sum",
+    values: [sectionArc(arcs, quarter[face]), ease[quarter[face]]],
+  });
   // What both faces have over the chest together, halved.
   const run = (arcs: Shirt.IParams["chest"], ease: Shirt.IQuarters): Formula => ({
-    type: "product", values: [
+    type: "product",
+    values: [
       0.5,
       {
-        type: "sum", values: FACES.flatMap((face): Formula[] => [
+        type: "sum",
+        values: FACES.flatMap((face): Formula[] => [
           eased(arcs, ease, face),
           { type: "product", values: [-1, `${side}.chest.${face}`] },
         ]),
@@ -63,13 +67,15 @@ export function shirtWidths(
   // @todo Waits for the engine to cut a side that is at least as wide as every level asks.
   //   Then each level states its width alone, and no level is chosen here.
   const narrowest = (value: "out" | "height"): Formula => ({
-    type: "leastBy", values: levels.map(({ id }) => ({
+    type: "leastBy",
+    values: levels.map(({ id }) => ({
       by: `${id}.out`,
       value: `${id}.${value}`,
     })),
   });
   const widened = (out: string, face: "front" | "back"): Formula => ({
-    type: "sum", values: [`${side}.chest.${face}`, out],
+    type: "sum",
+    values: [`${side}.chest.${face}`, out],
   });
   return [
     ...FACES.map((face) => ({

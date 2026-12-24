@@ -43,7 +43,9 @@ export function pickHumanHairStrips(
   let spare: number = spend(1, layers[0]!, 0.35 * rest);
   spare += spend(2, layers[1]!, 0.45 * rest);
   spare += spend(3, layers[2]!, 0.2 * rest);
-  for (const layer of [2, 1, 3]) spare = spend(layer, layers[layer - 1]!, spare);
+  for (const layer of [2, 1, 3])
+    spare =
+    spend(layer, layers[layer - 1]!, spare);
   return out.flat();
 
   /** Hairs of every lock from the inside outward, dealt to the three layers. */
@@ -52,13 +54,19 @@ export function pickHumanHairStrips(
     for (const hair of hairs) {
       let light: number = 0;
       for (let k: number = 0; k < points; ++k) light += sky[points * hair + k]!;
-      const own: { hair: number; light: number }[] | undefined = members.get(bed.locks.of[hair]!);
-      if (own === undefined) members.set(bed.locks.of[hair]!, [{ hair, light }]);
+      const own: { hair: number; light: number }[] | undefined = members.get(
+        bed.locks.of[hair]!,
+      );
+      if (own === undefined)
+        members.set(bed.locks.of[hair]!, [{ hair, light }]);
       else own.push({ hair, light });
     }
     const dealt: number[][] = [[], [], []];
     for (const own of members.values())
-      own.sort((a, b): number => a.light - b.light).forEach(({ hair }, i: number): void => {
+      own.sort((a, b): number => a.light - b.light).forEach((
+        { hair },
+        i: number,
+      ): void => {
         const rank: number = (i + 0.5) / own.length;
         dealt[rank < 0.35 ? 0 : rank < 0.8 ? 1 : 2]!.push(hair);
       });
@@ -66,7 +74,11 @@ export function pickHumanHairStrips(
   }
 
   /** Lay cards of one layer and return the triangles that are left. */
-  function spend(layer: number, among: readonly number[], budget: number): number {
+  function spend(
+    layer: number,
+    among: readonly number[],
+    budget: number,
+  ): number {
     let left: number = Math.floor(budget);
     const heap: IEntry[] = [];
     for (const hair of among) push(heap, { hair, score: rate(hair, layer) });
@@ -79,10 +91,19 @@ export function pickHumanHairStrips(
         continue;
       }
       if (score < (layer === 0 ? TWICE : 0)) break;
-      const strip: IHumanHairStrip | null = fitHumanHairStrip(bed, hair, layer, left);
+      const strip: IHumanHairStrip | null = fitHumanHairStrip(
+        bed,
+        hair,
+        layer,
+        left,
+      );
       if (strip === null) continue;
-      const middle: number = 3 * HUMAN_HAIR_STRIP_COLUMNS * Math.floor(strip.rows / 2);
-      const place: string = [layer, ...[0, 1, 2, middle, middle + 1, middle + 2].map((at: number): number =>
+      const middle: number = 3 *
+        HUMAN_HAIR_STRIP_COLUMNS *
+        Math.floor(strip.rows / 2);
+      const place: string = [layer, ...[0, 1, 2, middle, middle + 1, middle + 2].map((
+        at: number,
+      ): number =>
         Math.floor((strip.positions[at]! + strip.positions[at + 3 * (HUMAN_HAIR_STRIP_COLUMNS - 1)]!) / 2 / CLOSE))].join();
       const count: number = doubled.get(place) ?? 0;
       if (count >= 2) continue;
@@ -105,13 +126,19 @@ export function pickHumanHairStrips(
     if (way === undefined) {
       // The lining covers only the beginning of a hair.
       const last: number = layer === 0 ? measure(hair) : points - 1;
-      way = [...new Set(Array.from({ length: 9 }, (_: unknown, i: number): number[] => {
+      way = [...new Set(Array.from({ length: 9 }, (
+        _: unknown,
+        i: number,
+      ): number[] => {
         const at: number = 3 * (points * hair + Math.round(i * last / 8));
         return cell([positions[at]!, positions[at + 1]!, positions[at + 2]!]);
       }))];
       ways.set(hair, way);
     }
-    const fresh: number = way.reduce((sum: number, hits: readonly number[]): number =>
+    const fresh: number = way.reduce((
+      sum: number,
+      hits: readonly number[],
+    ): number =>
       sum + 1 / (1 + 0.62 * hits[ALL]! + 1.7 * hits[layer]!), 0);
     return fresh / Math.sqrt(way.length + 2);
   }
@@ -165,7 +192,9 @@ function pop(heap: IEntry[]): IEntry {
   let at: number = 0;
   while (2 * at + 1 < heap.length) {
     let below: number = 2 * at + 1;
-    if (below + 1 < heap.length && heap[below + 1]!.score > heap[below]!.score) ++below;
+    if (below + 1 < heap.length && heap[below +
+      1]!.score > heap[below]!.score)
+      ++below;
     if (heap[below]!.score <= last.score) break;
     heap[at] = heap[below]!;
     at = below;

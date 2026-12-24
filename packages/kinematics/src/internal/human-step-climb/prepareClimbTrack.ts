@@ -1,15 +1,15 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -23,21 +23,6 @@ import { climbPelvis } from "./climbPelvis";
 import { prepareClimbFoot } from "./prepareClimbFoot";
 import { prepareClimbSwing } from "./prepareClimbSwing";
 
-type Station = Parameters<typeof climbPelvis>[0];
-type Foot = Station["foot"];
-
-interface IPlant extends Station {
-  readonly contact: Vector;
-  readonly start: number;
-}
-
-interface IStep {
-  readonly swing: NonNullable<ReturnType<typeof prepareClimbSwing>["value"]>;
-  readonly from: IPlant;
-  readonly to: IPlant;
-  readonly other: IPlant;
-}
-
 export function prepareClimbTrack(
   clock: IClimbClock, rig: IRig, { row }: IHumanAction,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
@@ -49,10 +34,19 @@ export function prepareClimbTrack(
       arrival < row.entry + clock.seconds && row.entry + clock.seconds <= Number.MAX_VALUE))
     return motionFailure(owner, "timing", clock.end, "a placed landing followed by settling",
       "The phase clock changed the stair operation.", ["props", "end"]);
-  if (!rig.human || !rig.resolve || !rig.skeleton || row.entryBase !== "standing")
+  if (
+    !rig.human ||
+    !rig.resolve ||
+    !rig.skeleton ||
+    row.entryBase !== "standing"
+  )
     return motionFailure(owner, "base", performer, "a measured standing Human",
       "The stair flight requires both legs and the entered sole frames.");
-  const bones: IAutoMovieResolvedBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+  const bones: IAutoMovieResolvedBones = rig.resolve({
+    skeleton: rig.skeleton.id,
+    root: null,
+    joints: [],
+  });
   const left = prepareClimbFoot(clock, rig, bones, "left");
   if (!left.success) return left;
   const right = prepareClimbFoot(clock, rig, bones, "right");
@@ -73,13 +67,26 @@ export function prepareClimbTrack(
     const start: number = Math.max(item.start, interval.start);
     const end: number = Math.min(stop, interval.end);
     if (start > end) return;
-    contacts.push({ performer, action, part: `${item.foot.side}Foot`, kind: "plant", counterpart: null,
-      start, end, socket: { type: "point", point: item.contact },
-      support: { kind: "ground", height: entry.position.y + item.y } });
+    contacts.push({
+      performer,
+      action,
+      part: `${item.foot.side}Foot`,
+      kind: "plant",
+      counterpart: null,
+      start,
+      end,
+      socket: { type: "point", point: item.contact },
+      support: { kind: "ground", height: entry.position.y + item.y },
+    });
   }
   function initial(foot: Foot): IPlant | undefined {
-    const contact: Vector | undefined = foot.contact(0, -Infinity, steps[0]!.nosing);
-    return contact && { foot, contact, start: row.entry, z: 0, y: 0, dz: 0, dy: 0 };
+    const contact: Vector | undefined = foot.contact(
+      0,
+      -Infinity,
+      steps[0]!.nosing,
+    );
+    return contact &&
+      { foot, contact, start: row.entry, z: 0, y: 0, dz: 0, dy: 0 };
   }
   const a = initial(left.value);
   const b = initial(right.value);
@@ -103,28 +110,61 @@ export function prepareClimbTrack(
         "The film origin collapses a stair swing.", ["props", "steps"]);
     previous = touch;
     const next = steps[i + 1]?.nosing === nosing ? steps[i + 2] : steps[i + 1];
-    const contact: Vector | undefined = foot.contact(station, nosing, next?.nosing ?? Infinity);
+    const contact: Vector | undefined = foot.contact(
+      station,
+      nosing,
+      next?.nosing ?? Infinity,
+    );
     if (!contact || (height > 0 && next && station + foot.toe > next.nosing) ||
         (height < 0 && station + foot.heel < nosing))
       return motionFailure(owner, "support", i + 1, "a bearing point on the tread and no uphill overhang",
         "The measured sole cannot rest on this tread.", ["props", "tread"]);
-    const to: IPlant = { foot, contact, start: touch, z: station, y: height, dz: 0, dy: 0 };
+    const to: IPlant = {
+      foot,
+      contact,
+      start: touch,
+      z: station,
+      y: height,
+      dz: 0,
+      dy: 0,
+    };
     const high: number = Math.max(from.y, height);
-    if (!(high + lift > high && foot.leg.vertical - drop - (high - other.y + lift) > foot.leg.minimum &&
-        other.foot.leg.vertical - drop - (other.y - Math.min(from.y, height)) > other.foot.leg.minimum))
+    if (!(high + lift > high && foot.leg.vertical - drop - (high - other.y +
+      lift) > foot.leg.minimum &&
+        other.foot.leg.vertical - drop - (other.y -
+          Math.min(from.y, height)) > other.foot.leg.minimum))
       return motionFailure(owner, "reach", i + 1, "a swing inside the measured leg span",
         "The rise and clearance exceed the folded leg bound.", ["props", "riser"]);
     const swing = prepareClimbSwing(clock, i, foot, leave, touch, lift);
     if (!swing.success) return swing;
     plan.push({ from, other, to, swing: swing.value });
-    for (const time of swing.value.times) if (interval.start <= time && time <= interval.end) knots.add(time);
+    for (const time of swing.value.times)
+      if (
+      interval.start <= time &&
+      time <= interval.end
+    )
+      knots.add(time);
     plant(from, leave);
     standing[side] = to;
     if (interval.start <= touch && touch <= interval.end) {
       const position: Vector = V.add(step.position, foot.leg.ankle);
-      footfalls.push({ performer, foot: `${side}Foot`, filmSecond: touch, velocity: zero,
-        point: Rigid.preparePoint({ position, rotation: foot.rotation })(contact),
-        id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "stepClimb", i]) });
+      footfalls.push({
+        performer,
+        foot: `${side}Foot`,
+        filmSecond: touch,
+        velocity: zero,
+        point: Rigid.preparePoint({ position, rotation: foot.rotation })(
+          contact,
+        ),
+        id: JSON.stringify([
+          performer,
+          action,
+          row.occurrence.path,
+          row.occurrence.iterations,
+          "stepClimb",
+          i,
+        ]),
+      });
     }
   }
   plant(standing.left, interval.end);
@@ -152,30 +192,85 @@ export function prepareClimbTrack(
     const velocity: Vector = V.scale(heading, pelvis.dz);
     velocity.y = pelvis.dy;
     function goal(p: Station, contact?: Vector): IAutoMovieHumanLimbGoal {
-      return { point: V.add(point(p.z, p.y), p.foot.leg.ankle), bend: V.add(position, p.foot.leg.pole),
-        rotation: p.foot.rotation, limits: p.foot.limits, reach: "exact", planted: !!contact, contact };
+      return {
+        point: V.add(point(p.z, p.y), p.foot.leg.ankle),
+        bend: V.add(position, p.foot.leg.pole),
+        rotation: p.foot.rotation,
+        limits: p.foot.limits,
+        reach: "exact",
+        planted: !!contact,
+        contact,
+      };
     }
-    const flying: boolean = before ? swing.leave < t && t <= swing.touch : swing.leave <= t && t < swing.touch;
-    const active = goal(moving, flying ? undefined : t >= swing.touch ? to.contact : from.contact);
+    const flying: boolean = before
+      ? swing.leave < t && t <= swing.touch
+      : swing.leave <= t && t < swing.touch;
+    const active = goal(
+      moving,
+      flying ? undefined : t >= swing.touch ? to.contact : from.contact,
+    );
     const fixed = goal(other, other.contact);
-    return { root: { position, rotation: entry.rotation }, velocity: pelvis.regular ? velocity : null,
-      angularVelocity: zero, joints: [], limbs: moving.foot.side === "left"
-        ? { leftLeg: active, rightLeg: fixed } : { leftLeg: fixed, rightLeg: active } };
+    return {
+      root: { position, rotation: entry.rotation },
+      velocity: pelvis.regular ? velocity : null,
+      angularVelocity: zero,
+      joints: [],
+      limbs: moving.foot.side === "left"
+        ? { leftLeg: active, rightLeg: fixed }
+        : { leftLeg: fixed, rightLeg: active },
+    };
   }
-  const footSpeed: NonNullable<ISupportTrack["footSpeed"]> = (bone, radius, start, end) => {
+  const footSpeed: NonNullable<ISupportTrack["footSpeed"]> = (
+    bone,
+    radius,
+    start,
+    end,
+  ) => {
     if (!(interval.start <= start && start < end && end <= interval.end && radius >= 0 &&
         radius <= Number.MAX_VALUE)) return null;
-    const side = bone === "leftFoot" || bone === "leftToes" ? "left"
-      : bone === "rightFoot" || bone === "rightToes" ? "right" : null;
+    const side = bone === "leftFoot" || bone === "leftToes"
+      ? "left"
+      : bone === "rightFoot" || bone === "rightToes"
+        ? "right"
+        : null;
     if (!side) return null;
     // Both toe and foot keep their rest attitude. Every point therefore
     // has the same speed as the ankle, independent of the lever arm.
     let speed: number = 0;
-    for (let i = locate(start); i < plan.length && plan[i]!.swing.leave < end; ++i) {
+    for (
+      let i = locate(start);
+      i < plan.length && plan[i]!.swing.leave < end;
+      ++i
+    ) {
       const { from, swing } = plan[i]!;
-      if (from.foot.side === side && swing.touch > start) speed = Math.max(speed, swing.speed);
+      if (from.foot.side === side && swing.touch > start)
+        speed = Math.max(speed, swing.speed);
     }
     return speed;
   };
-  return { success: true, value: { at, contacts, footfalls, footSpeed, knots: [...knots].sort((x, y) => x - y) } };
+  return {
+    success: true,
+    value: {
+      at,
+      contacts,
+      footfalls,
+      footSpeed,
+      knots: [...knots].sort((x, y) => x - y),
+    },
+  };
+}
+type Station = Parameters<typeof climbPelvis>[0];
+
+type Foot = Station["foot"];
+
+interface IPlant extends Station {
+  readonly contact: Vector;
+  readonly start: number;
+}
+
+interface IStep {
+  readonly swing: NonNullable<ReturnType<typeof prepareClimbSwing>["value"]>;
+  readonly from: IPlant;
+  readonly to: IPlant;
+  readonly other: IPlant;
 }

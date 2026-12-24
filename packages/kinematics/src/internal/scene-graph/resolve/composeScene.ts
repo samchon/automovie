@@ -16,7 +16,8 @@ export function composeScene(
 ): Map<string, number[]> {
   const byId = new Map<string, number>();
   for (const [index, node] of nodes.entries()) {
-    if (byId.has(node.id)) throw new Error(`node id "${node.id}" is duplicated at nodes[${index}].id`);
+    if (byId.has(node.id))
+      throw new Error(`node id "${node.id}" is duplicated at nodes[${index}].id`);
     byId.set(node.id, index);
   }
   const compose = prepareSceneComposition(nodes, byId);

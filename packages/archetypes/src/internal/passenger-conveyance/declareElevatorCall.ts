@@ -7,8 +7,6 @@ import type { AutoMovieArchetypeElevator } from "../../models/architecture/build
 import { quantity } from "../authored-measures/quantity";
 import { declareElevatorButton } from "./declareElevatorButton";
 
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-
 /**
  * A landing call station: a faceplate whose back is centred on a wall's face, and the
  * button in it.
@@ -28,3 +26,5 @@ export function declareElevatorCall(
     travel: quantity("callTravel"),
   });
 }
+
+type Dimension = AutoMovieArchetypeElevator.Dimension;

@@ -19,19 +19,28 @@ export function beatTime(
   if (source.type === "tempo") {
     if (!(source.bpm > 0 && Number.isFinite(source.bpm))) return null;
     const period: number = 60 / source.bpm;
-    const offset: number = source.offset === "interval" ? period : source.offset ?? 0;
+    const offset: number = source.offset === "interval"
+      ? period
+      : (source.offset ?? 0);
     beat = offset + index * period;
     previous = index ? offset + (index - 1) * period : 0;
   } else {
-    const times: readonly number[] | null | undefined = read?.(source.entity, source.event ?? "beat", count);
+    const times: readonly number[] | null | undefined = read?.(
+      source.entity,
+      source.event ?? "beat",
+      count,
+    );
     if (!times) return null;
     const regularized = source.mode === "regularized";
     const first: number = times[0]! - inputs.start;
     const last: number = times[count - 1]! - inputs.start;
     const step: number = count === 1
-      ? closing !== undefined && closing > 0 && Number.isFinite(closing) ? 60 / closing : NaN
-      : regularized ? (last - first) / (count - 1)
-      : times[count - 1]! - times[count - 2]!;
+      ? closing !== undefined && closing > 0 && Number.isFinite(closing)
+        ? 60 / closing
+        : NaN
+      : regularized
+        ? (last - first) / (count - 1)
+        : times[count - 1]! - times[count - 2]!;
     function at(i: number): number {
       if (i === count) return last + step;
       if (i === count - 1) return last;

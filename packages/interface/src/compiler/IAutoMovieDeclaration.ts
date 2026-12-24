@@ -1,9 +1,21 @@
 import type { IAutoMovieSequence, IAutoMovieShot } from "../cinematics";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
-import type { IAutoMovieDressing, IAutoMovieGarmentDeclaration } from "../garment";
-import type { IAutoMovieHumanConstructionInput, IAutoMovieHumanInput } from "../human";
-import type { IAutoMovieModelDeclaration, IAutoMovieSuppliedModel } from "../model";
-import type { IAutoMovieMotionDefinition, IAutoMovieMotionPerformance } from "../motion";
+import type {
+  IAutoMovieDressing,
+  IAutoMovieGarmentDeclaration,
+} from "../garment";
+import type {
+  IAutoMovieHumanConstructionInput,
+  IAutoMovieHumanInput,
+} from "../human";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieSuppliedModel,
+} from "../model";
+import type {
+  IAutoMovieMotionDefinition,
+  IAutoMovieMotionPerformance,
+} from "../motion";
 import type { IAutoMovieRig } from "../rig";
 import type { IAutoMovieScene } from "../scene";
 import type { IAutoMovieStaging } from "../staging";

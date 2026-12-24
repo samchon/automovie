@@ -14,8 +14,8 @@ import { matchRecoveryImageFeatures } from "../camera-tracks/matchRecoveryImageF
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
 import { recoveryCancellation } from "../cancellation/recoveryCancellation";
-import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecoveryImageFeatures";
 import { RECOVERY_SCALE_SPACE_EXTRACTOR } from "../image-descriptors/RECOVERY_SCALE_SPACE_EXTRACTOR";
+import { observeRecoveryImageFeatures } from "../image-descriptors/observeRecoveryImageFeatures";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
@@ -75,7 +75,8 @@ export function estimateRecoveryCameraPair(
       failure: IAutoMovieResult.IFailure<IAutoMovieRecoveryCameraPairEstimate | null, IAutoMovieRecoveryError>,
     ): IAutoMovieRecoveryResult<IAutoMovieRecoveryCameraPairEstimate> {
       return interruptedRecovery<IAutoMovieRecoveryCameraPairEstimate>(
-        operator, { ...failure, errors: [...findings, ...failure.errors] },
+        operator,
+        { ...failure, errors: [...findings, ...failure.errors] },
       );
     }
     const chosen: IAutoMovieRecoveryCameraPairInput = {
@@ -127,7 +128,12 @@ export function estimateRecoveryCameraPair(
     if (start?.success === false) return stop(start);
     for (const view of stable.views) {
       const extracted: ReturnType<typeof observeRecoveryImageFeatures> =
-        observeRecoveryImageFeatures(view, stable.policy, stable.budget, options.extractor ?? RECOVERY_SCALE_SPACE_EXTRACTOR);
+        observeRecoveryImageFeatures(
+          view,
+          stable.policy,
+          stable.budget,
+          options.extractor ?? RECOVERY_SCALE_SPACE_EXTRACTOR,
+        );
       if (!extracted.success) return stop(extracted);
       features.push(extracted.value);
       const polled: ReturnType<typeof checkpoint> = checkpoint(

@@ -1,4 +1,7 @@
-import type { IAutoMovieRigFactor, IAutoMovieRigFreedom } from "@automovie/interface";
+import type {
+  IAutoMovieRigFactor,
+  IAutoMovieRigFreedom,
+} from "@automovie/interface";
 
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
@@ -26,22 +29,39 @@ export function checkFreedom(
     checkNumber(report, [...segments, "rest"], rest, range);
   if (rangeBy) {
     const rows: ReadingPath = [...segments, "rangeBy", "rows"];
-    const rising: boolean = checkRising(report, rows, "at", rangeBy.rows.map(({ at }): number => at), 2);
+    const rising: boolean = checkRising(
+      report,
+      rows,
+      "at",
+      rangeBy.rows.map(({ at }): number => at),
+      2,
+    );
     let sound: boolean = rising;
     rangeBy.rows.forEach((row, index: number): void => {
       if (checkRange(report, [...rows, index], row) === false) sound = false;
       else if (range)
         for (const side of ["least", "most"] as const)
-          if (checkNumber(report, [...rows, index, side], row[side], range) === false) sound = false;
+          if (
+            checkNumber(report, [...rows, index, side], row[side], range) === false
+          )
+            sound = false;
     });
-    other = findRigCoordinate(layout, report, [...segments, "rangeBy", "coordinate"], rangeBy.coordinate);
+    other =
+      findRigCoordinate(layout, report, [...segments, "rangeBy", "coordinate"], rangeBy.coordinate);
     if (other !== null && sound) {
       const at: number = layout.coordinates[other]!.rest;
-      const next: number = rangeBy.rows.findIndex((row): boolean => row.at >= at);
+      const next: number = rangeBy.rows.findIndex(
+        (row): boolean => row.at >= at,
+      );
       const high = rangeBy.rows[next < 0 ? rangeBy.rows.length - 1 : next]!;
       const low = next <= 0 ? high : rangeBy.rows[next - 1]!;
-      const part: number = low === high ? 0 : (at - low.at) / (high.at - low.at);
-      const [least, most] = [low.least + part * (high.least - low.least), low.most + part * (high.most - low.most)];
+      const part: number = low === high
+        ? 0
+        : (at - low.at) / (high.at - low.at);
+      const [least, most] = [
+        low.least + part * (high.least - low.least),
+        low.most + part * (high.most - low.most),
+      ];
       const inside: boolean = rest >= least && rest <= most;
       if (inside === false)
         addFinding(report, {
@@ -57,15 +77,30 @@ export function checkFreedom(
     }
   }
   if (comfort?.type === "square")
-    for (const side of ["below", "above"] as const) checkNumber(report, [...segments, "comfort", side], comfort[side], { least: 0 });
+    for (const side of ["below", "above"] as const)
+      checkNumber(report, [...segments, "comfort", side], comfort[side], { least: 0 });
   if (comfort?.type === "rows") {
     const rows: ReadingPath = [...segments, "comfort", "rows"];
     const { rows: slopes } = comfort;
-    if (checkRising(report, rows, "at", slopes.map(({ at }): number => at), 2)) {
-      const falls: number = slopes.findIndex(({ slope }, index: number): boolean => index > 0 && slope < slopes[index - 1]!.slope);
+    if (checkRising(
+      report,
+      rows,
+      "at",
+      slopes.map(({ at }): number => at),
+      2,
+    )) {
+      const falls: number = slopes.findIndex(
+        ({ slope }, index: number): boolean => index > 0 && slope < slopes[index - 1]!.slope,
+      );
       const [first, second] = slopes;
-      const [last, before] = [slopes[slopes.length - 1]!, slopes[slopes.length - 2]!];
-      const meets: boolean = (first!.slope <= 0 || second!.slope > first!.slope) && (last.slope >= 0 || last.slope > before.slope);
+      const [last, before] = [
+        slopes[slopes.length - 1]!,
+        slopes[slopes.length - 2]!,
+      ];
+      const meets: boolean = (first!.slope <= 0 ||
+        second!.slope > first!.slope) &&
+        (last.slope >= 0 ||
+        last.slope > before.slope);
       if (falls >= 0 || meets === false)
         addFinding(report, {
           kind: "range",
@@ -77,18 +112,29 @@ export function checkFreedom(
         });
     }
   }
-  for (const field of ["stiffness", "damping", "friction"] as const) checkNumber(report, [...segments, field], freedom[field], { least: 0 });
-  for (const field of ["speed", "acceleration"] as const) checkNumber(report, [...segments, field], freedom[field], { above: 0 });
+  for (const field of ["stiffness", "damping", "friction"] as const)
+    checkNumber(report, [...segments, field], freedom[field], { least: 0 });
+  for (const field of ["speed", "acceleration"] as const)
+    checkNumber(report, [...segments, field], freedom[field], { above: 0 });
   if (strength)
     for (const direction of ["raising", "lowering"] as const) {
       const place: ReadingPath = [...segments, "strength", direction];
-      for (const field of ["most", "braking"] as const) checkNumber(report, [...place, field], strength[direction][field], { least: 0 });
+      for (const field of ["most", "braking"] as const)
+        checkNumber(report, [...place, field], strength[direction][field], { least: 0 });
       for (const field of ["byValue", "bySpeed"] as const) {
         const rows: readonly IAutoMovieRigFactor[] | undefined = strength[direction][field];
         if (rows === undefined) continue;
-        checkRising(report, [...place, field], "at", rows.map(({ at }): number => at), 1);
+        checkRising(
+          report,
+          [...place, field],
+          "at",
+          rows.map(({ at }): number => at),
+          1,
+        );
         rows.forEach(({ factor }, index: number): void => {
-          checkNumber(report, [...place, field, index, "factor"], factor, { least: 0 });
+          checkNumber(report, [...place, field, index, "factor"], factor, {
+            least: 0,
+          });
         });
       }
     }

@@ -30,14 +30,27 @@ export function gatherSpeech(
       if (part.type !== "speak") continue;
       const { start, speech } = part.props;
       const path: readonly (string | number)[] =
-        ["performers", row.performer, "actions", row.action, "parts", index, "props"];
-      const second: number | undefined = row.instants.find(({ name }) => name === start)?.filmSecond;
+        [
+          "performers",
+          row.performer,
+          "actions",
+          row.action,
+          "parts",
+          index,
+          "props",
+        ];
+      const second: number | undefined = row.instants.find(
+        ({ name }) => name === start,
+      )?.filmSecond;
       if (second === undefined)
         errors.push(motionFinding("motion.speech", "reference", [...path, "start"], start,
           "an instant of the enclosing action", `Action ${row.action} of ${row.performer} names no instant "${start}".`,
           "Start the line on an instant of its action."));
       // Less than half a frame of the line's own clock loses no part of it.
-      else if (second + speechSeconds(speech) - 0.5 / speech.fps > row.interval.end && !cut(row))
+      else if (
+        second + speechSeconds(speech) - 0.5 / speech.fps > row.interval.end &&
+        !cut(row)
+      )
         errors.push(motionFinding("motion.speech", "timing", [...path, "speech"], second + speechSeconds(speech),
           `a line that ends by ${row.interval.end} film seconds`,
           `Action ${row.action} of ${row.performer} ends before its line "${speech.line}".`,
@@ -50,7 +63,10 @@ export function gatherSpeech(
   const named: Map<string, Set<string>> = new Map();
   for (const spoken of lines) {
     const { performer, speech, start, path } = spoken;
-    const malformed: Registry.IRelative<string> | null = admitSpeech(speech, path);
+    const malformed: Registry.IRelative<string> | null = admitSpeech(
+      speech,
+      path,
+    );
     if (malformed) errors.push(malformed);
     const own: Set<string> = named.get(performer) ?? new Set();
     if (own.has(speech.line))

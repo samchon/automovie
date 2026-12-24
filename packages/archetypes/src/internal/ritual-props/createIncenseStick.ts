@@ -7,9 +7,6 @@ import { touching } from "../contact-surfaces/touching";
 import { RITUAL_PROPS_OPTIONS } from "./RITUAL_PROPS_OPTIONS";
 import { RITUAL_PROPS_UNITS } from "./RITUAL_PROPS_UNITS";
 
-type Affordance = AutoMovieArchetypeRitualProps.Affordance;
-type Dimension = AutoMovieArchetypeRitualProps.Dimension;
-
 /**
  * A stick of incense along `+Y`: a bamboo core, a scented coating above the
  * bare end and the glowing ember at the top.
@@ -115,3 +112,6 @@ export function createIncenseStick(
     physics: { mass, material: "wood" },
   };
 }
+type Affordance = AutoMovieArchetypeRitualProps.Affordance;
+
+type Dimension = AutoMovieArchetypeRitualProps.Dimension;

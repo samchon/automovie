@@ -11,8 +11,6 @@ import { humanHeadLandmarksOf } from "../../head/head-landmarks/humanHeadLandmar
 import { HUMAN_HEAD_PROPORTIONS } from "../../head/head-prior/HUMAN_HEAD_PROPORTIONS";
 import type { IHumanHead } from "./IHumanHead";
 
-type ISites = IHumanHead["landmarks"];
-
 /**
  * Places of the landmarks of one person's head by the person's own measures: the
  * midline by the law of the head's landmarks, the vault by its length and height,
@@ -30,19 +28,35 @@ type ISites = IHumanHead["landmarks"];
 export function measureHumanHead(
   own: ISites, eye: number, measures: IAutoMovieHumanBodyMeasures, head: IAutoMovieHumanHeadIdentity,
 ): { readonly goals: Partial<ISites>; readonly stomion: number; readonly tragion: AutoMovieVector3Tuple } {
-  const joints: IAutoMovieHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
-  const { landmarks }: Pick<IAutoMovieHumanHeadLayout, "landmarks"> = humanHeadLandmarksOf(measures, head, joints);
+  const joints: IAutoMovieHumanSkeletonLaw.IHead = humanHeadJointsOf(
+    measures,
+    head,
+  );
+  const { landmarks }: Pick<IAutoMovieHumanHeadLayout, "landmarks"> = humanHeadLandmarksOf(
+    measures,
+    head,
+    joints,
+  );
   const height: number = eye + landmarks.nasion[1] - joints.eyes.left.centre[1];
   const [, , ahead]: AutoMovieVector3Tuple = own.nasion;
-  const put = ([forward, up]: readonly [number, number]): AutoMovieVector3Tuple =>
-    [0, height + up - landmarks.nasion[1], ahead + forward - landmarks.nasion[0]];
+  const put = (
+    [forward, up]: readonly [number, number],
+  ): AutoMovieVector3Tuple =>
+    [
+      0,
+      height + up - landmarks.nasion[1],
+      ahead + forward - landmarks.nasion[0],
+    ];
   const glabella: AutoMovieVector3Tuple = put(landmarks.glabella);
   const subnasale: AutoMovieVector3Tuple = put(landmarks.subnasale);
   const menton: AutoMovieVector3Tuple = put(landmarks.menton);
   const back: number = glabella[2] - head.length;
   /** The own heights and those of the person, from below. */
   const levels: (readonly [own: number, person: number])[] = [
-    [own.menton[1], menton[1]], [own.subnasale[1], subnasale[1]], [own.nasion[1], height], [own.vertex[1], menton[1] + head.height],
+    [own.menton[1], menton[1]],
+    [own.subnasale[1], subnasale[1]],
+    [own.nasion[1], height],
+    [own.vertex[1], menton[1] + head.height],
   ];
   const level = (y: number): number => {
     let i: number = 1;
@@ -50,21 +64,44 @@ export function measureHumanHead(
     const [[from, low], [to, high]] = [levels[i - 1]!, levels[i]!];
     return low + (high - low) * (y - from) / (to - from);
   };
-  const beside = (half: number, [, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple =>
-    [half, level(y), back + head.length * (z - own.opisthocranion[2]) / (own.glabella[2] - own.opisthocranion[2])];
+  const beside = (
+    half: number,
+    [, y, z]: AutoMovieVector3Tuple,
+  ): AutoMovieVector3Tuple =>
+    [
+      half,
+      level(y),
+      back + head.length * (z - own.opisthocranion[2]) / (own.glabella[2] - own.opisthocranion[2]),
+    ];
   const [, stomion] = put(landmarks.stomion);
   const [, up, forward] = put(landmarks.tragion);
   const bitragion: number = head.bitragionBreadth ??
     HUMAN_HEAD_PROPORTIONS.bitragion[measures.sex === "female" ? 0 : 1] * head.length * head.cephalicIndex / 100;
-  return { stomion, tragion: [bitragion / 2, up, forward], goals: {
-    vertex: beside(0, own.vertex), opisthocranion: beside(0, own.opisthocranion),
-    eurion: beside(head.length * head.cephalicIndex / 200, own.eurion),
-    glabella, nasion: [0, height, ahead], pronasale: put(landmarks.pronasale), subnasale,
-    alare: [head.face.nose.width / 2, subnasale[1] + own.alare[1] - own.subnasale[1], subnasale[2] + own.alare[2] - own.subnasale[2]],
-    labraleSuperius: put(landmarks.labraleSuperius), labraleInferius: put(landmarks.labraleInferius),
-    pogonion: put(landmarks.pogonion), menton,
-    zygion: beside(head.faceWidth / 2, own.zygion),
-    frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
-    gonion: beside(head.mandibularWidth / 2, own.gonion),
-  } };
+  return {
+    stomion,
+    tragion: [bitragion / 2, up, forward],
+    goals: {
+      vertex: beside(0, own.vertex),
+      opisthocranion: beside(0, own.opisthocranion),
+      eurion: beside(head.length * head.cephalicIndex / 200, own.eurion),
+      glabella,
+      nasion: [0, height, ahead],
+      pronasale: put(landmarks.pronasale),
+      subnasale,
+      alare: [
+        head.face.nose.width / 2,
+        subnasale[1] + own.alare[1] - own.subnasale[1],
+        subnasale[2] + own.alare[2] - own.subnasale[2],
+      ],
+      labraleSuperius: put(landmarks.labraleSuperius),
+      labraleInferius: put(landmarks.labraleInferius),
+      pogonion: put(landmarks.pogonion),
+      menton,
+      zygion: beside(head.faceWidth / 2, own.zygion),
+      frontotemporale: beside(head.minimumFrontalWidth / 2, own.frontotemporale),
+      gonion: beside(head.mandibularWidth / 2, own.gonion),
+    },
+  };
 }
+
+type ISites = IHumanHead["landmarks"];

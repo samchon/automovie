@@ -24,11 +24,19 @@ export function agreeFreeFlightRecords(
 }
 
 /** The middle of the cubic Hermite curve between two attitudes and their spins. */
-function middle(a: IFreeFlightRotationRecord, b: IFreeFlightRotationRecord): Rotation {
+function middle(
+  a: IFreeFlightRotationRecord,
+  b: IFreeFlightRotationRecord,
+): Rotation {
   const from: Rotation = Q.multiply({ ...a.spin, w: 0 }, a.q);
   const to: Rotation = Q.multiply({ ...b.spin, w: 0 }, b.q);
   const eighth: number = (b.time - a.time) / 16;
   const value = (key: keyof Rotation): number =>
     (a.q[key] + b.q[key]) / 2 + eighth * (from[key] - to[key]);
-  return Q.normalize({ x: value("x"), y: value("y"), z: value("z"), w: value("w") });
+  return Q.normalize({
+    x: value("x"),
+    y: value("y"),
+    z: value("z"),
+    w: value("w"),
+  });
 }

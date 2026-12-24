@@ -77,7 +77,10 @@ export function readTrueTypeTables(
       record + 12,
       "table record",
     );
-    const present: number = Math.max(0, Math.min(length, bytes.length - offset));
+    const present: number = Math.max(
+      0,
+      Math.min(length, bytes.length - offset),
+    );
     if (present < length)
       findings.push({
         path: name,

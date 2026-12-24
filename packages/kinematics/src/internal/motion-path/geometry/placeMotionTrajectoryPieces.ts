@@ -1,4 +1,5 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
+
 import type { IMotionTrajectoryPathCursor } from "./IMotionTrajectoryPathCursor";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import type { IMotionTrajectoryPathPiece } from "./IMotionTrajectoryPathPiece";

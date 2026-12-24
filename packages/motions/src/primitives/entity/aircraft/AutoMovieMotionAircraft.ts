@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieMotionTravelRate,
   IAutoMovieMotionCourseFlight,
   IAutoMovieMotionCourseTrajectory,
   IAutoMovieMotionMovementEntity,
+  IAutoMovieMotionTravelRate,
 } from "@automovie/interface";
 
 /** Fixed-wing aircraft and glider actions on the film clock. */
@@ -23,8 +23,10 @@ export namespace AutoMovieMotionAircraft {
   }
 
   /** A fixed-wing entity on an authored trajectory. */
-  export interface IAlong
-    extends Omit<IAutoMovieMotionCourseTrajectory, "type"> {
+  export interface IAlong extends Omit<
+    IAutoMovieMotionCourseTrajectory,
+    "type"
+  > {
     /** The rig whose origin follows the trajectory, with +Y up and +Z forward. */
     model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 

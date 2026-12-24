@@ -1,6 +1,10 @@
-import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createLampPostArchetype } from "../../../internal/street-fixtures/createLampPostArchetype";
+import type { AutoMovieArchetypeStreetFixture } from "./AutoMovieArchetypeStreetFixture";
 
 /** Public operations for Auto Movie Archetype Lamp Post. */
 export namespace AutoMovieArchetypeLampPost {

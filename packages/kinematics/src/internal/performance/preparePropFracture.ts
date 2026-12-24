@@ -4,11 +4,11 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionHumanPropFracture as Fracture,
   IAutoMovieCompiledModel,
-  IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerRequest,
   IAutoMovieModelReader,
-  IAutoMovieMotionHumanPropFracture as Fracture,
+  IAutoMovieCompilerModel as Model,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
@@ -45,15 +45,26 @@ export function preparePropFracture(
     const prop = snapshot.props[i]!;
     if (!targets.has(prop.id) || !prop.subject) continue;
     const source: Model.ISource = prop.subject.type === "reference"
-      ? { target: prop.subject.target, id: prop.subject.id, scope: prop.subject.scope }
+      ? {
+          target: prop.subject.target,
+          id: prop.subject.id,
+          scope: prop.subject.scope,
+        }
       : {
-        target: prop.subject.type,
-        id: prop.subject.id,
-        scope: [...(snapshot.selection.scope ?? []),
-          { type: "performance", id: snapshot.selection.id }, { type: "prop", id: prop.id }],
-      };
-    const prepared = request.model.prepare(source, { tables: ["broken"], sites: [] });
-    if (prepared.success) breakable.set(prop.id, { prop, reader: prepared.value });
+          target: prop.subject.type,
+          id: prop.subject.id,
+          scope: [
+            ...(snapshot.selection.scope ?? []),
+            { type: "performance", id: snapshot.selection.id },
+            { type: "prop", id: prop.id },
+          ],
+        };
+    const prepared = request.model.prepare(source, {
+      tables: ["broken"],
+      sites: [],
+    });
+    if (prepared.success)
+      breakable.set(prop.id, { prop, reader: prepared.value });
   }
   if (!breakable.size) return undefined;
   const gravity = Gravity.down();
@@ -61,7 +72,11 @@ export function preparePropFracture(
     const entry = breakable.get(fractureReq.subject);
     if (!entry) return motionFailure("motion.fracture", "service", fractureReq.subject,
       "a retained breakable model", "The struck subject lacks a retained fracture projection.");
-    const broken = entry.reader.read({ type: "broken", state: {}, hit: fractureReq.budget });
+    const broken = entry.reader.read({
+      type: "broken",
+      state: {},
+      hit: fractureReq.budget,
+    });
     if (!broken.success) return withoutValue(broken);
     const split = broken.value.split;
     if (!split) return { success: true, value: null };
@@ -75,13 +90,17 @@ export function preparePropFracture(
       z: worldVel.z * dt + gravity.z * halfDt2,
     };
     const placed: Fracture.IPlaced<IAutoMovieCompiledModel>[] = [];
-    if (split.remainder) placed.push({ fragment: null, model: split.remainder, frame: baseFrame });
+    if (split.remainder)
+      placed.push({ fragment: null, model: split.remainder, frame: baseFrame });
     for (let i = 0; i < split.fragments.length; ++i) {
       const fragment = split.fragments[i]!;
       placed.push({
         fragment: fragment.id,
         model: fragment.model,
-        frame: { position: V.add(baseFrame.position, disp), rotation: baseFrame.rotation },
+        frame: {
+          position: V.add(baseFrame.position, disp),
+          rotation: baseFrame.rotation,
+        },
       });
     }
     return { success: true, value: placed };

@@ -1,4 +1,3 @@
-
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import { CAR_CIVIC_BODY } from "./CAR_CIVIC_BODY";

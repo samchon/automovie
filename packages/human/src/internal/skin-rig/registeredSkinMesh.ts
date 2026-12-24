@@ -31,7 +31,8 @@ export function registeredSkinMesh(
       const reference: number | null = aliases.vertices[v]!;
       if (reference === null) return raw;
       const source: IAutoMovieMeshPhysicalSource | undefined = aliases.sources[reference];
-      if (!source) throw new Error(`Missing physical source for ${part} row ${raw}.`);
+      if (!source)
+        throw new Error(`Missing physical source for ${part} row ${raw}.`);
       let first: Map<number, number> | undefined = domains.get(source.domain);
       if (!first) {
         first = new Map();
@@ -44,7 +45,10 @@ export function registeredSkinMesh(
     });
   }
   return {
-    mesh: part, part, rows, physicalVertices,
+    mesh: part,
+    part,
+    rows,
+    physicalVertices,
     corrections: mesh.targets?.map((target): string => target.name) ?? [],
   };
 }

@@ -15,5 +15,7 @@ export function bodyGap(
   material: AutoMovieAcousticMaterial,
 ): IContactGap | null {
   if (!known) return { missing: "model", subject };
-  return !measured && resolveContactMaterial(material).kind === "beam" ? { missing: "size", subject } : null;
+  return !measured && resolveContactMaterial(material).kind === "beam"
+    ? { missing: "size", subject }
+    : null;
 }

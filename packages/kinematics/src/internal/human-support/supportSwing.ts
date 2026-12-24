@@ -1,10 +1,13 @@
 import {
-  type AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
+  type AutoMovieGeometryMotionSampling as Sampling,
 } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import { FOOT_BEARING } from "./FOOT_BEARING";
 import { invertSwingShare } from "./invertSwingShare";
@@ -22,7 +25,9 @@ export function supportSwing(
 ) {
   const span: number = end - start;
   const delta: Vector = V.subtract(to.position, from.position);
-  const higher: number = rest ? Math.max(from.position.y, to.position.y) : from.position.y;
+  const higher: number = rest
+    ? Math.max(from.position.y, to.position.y)
+    : from.position.y;
   const apex: number = higher + lift;
   const rise: number = rest ? apex - from.position.y : lift;
   const drop: number = apex - to.position.y;
@@ -32,13 +37,19 @@ export function supportSwing(
   // so horizontal translation and sole rotation stay strictly outside the
   // FOOT_BEARING band for both cubic and quintic minimum-jerk trajectories.
   const waitStart: number = (pass || clearFloor) && rise > FOOT_BEARING
-    ? invertSwingShare(FOOT_BEARING / rise, rest) : 0;
+    ? invertSwingShare(FOOT_BEARING / rise, rest)
+    : 0;
   const waitEnd: number = (pass || clearFloor) && drop > FOOT_BEARING
-    ? invertSwingShare(FOOT_BEARING / drop, rest) : 0;
+    ? invertSwingShare(FOOT_BEARING / drop, rest)
+    : 0;
   const transferStart: number = clearFloor && !pass ? waitStart / 2 : 0;
-  const transfer: number = clearFloor && !pass ? 1 - (waitStart + waitEnd) / 2 : 1;
-  const out = pass && [V.subtract(pass.before, from.position), V.subtract(pass.apex, pass.before)] as const;
-  const back = pass && [V.subtract(pass.after, pass.apex), V.subtract(to.position, pass.after)] as const;
+  const transfer: number = clearFloor && !pass
+    ? 1 - (waitStart + waitEnd) / 2
+    : 1;
+  const out = pass &&
+    [V.subtract(pass.before, from.position), V.subtract(pass.apex, pass.before)] as const;
+  const back = pass &&
+    [V.subtract(pass.after, pass.apex), V.subtract(to.position, pass.after)] as const;
   if (out && back) {
     const passClear: number = Math.min(1 - waitStart, 1 - waitEnd);
     if (passClear <= 0) return undefined;
@@ -75,25 +86,38 @@ export function supportSwing(
     // Each vertical half-swing has duration span / 2. Restrict the horizontal
     // transfer and rotation to [waitStart / 2, 1 - waitEnd / 2] where the sole
     // is strictly above FOOT_BEARING at both takeoff and landing.
-    const w: number = transfer === 1 ? u : Math.max(0, Math.min(1, (u - transferStart) / transfer));
+    const w: number = transfer === 1
+      ? u
+      : Math.max(0, Math.min(1, (u - transferStart) / transfer));
     const phase: number = rest ? rest.share(w) : Unit.smoothstep(w);
     const position: Vector = V.addScaled(from.position, delta, phase);
     const v: number = u < 0.5 ? 2 * u : 2 * u - 1;
     const height: number = u < 0.5 ? rise : to.position.y - apex;
-    position.y = (u < 0.5 ? from.position.y : apex) + (rest ? rest.share(v) : Unit.smoothstep(v)) * height;
-    const velocity: Vector = V.scale(delta, (rest ? rest.rate(w) : 6 * w * (1 - w)) / (span * transfer));
-    velocity.y = rest ? height * (2 * rest.rate(v)) / span : height * 12 * v * (1 - v) / span;
+    position.y =
+      (u < 0.5 ? from.position.y : apex) + (rest ? rest.share(v) : Unit.smoothstep(v)) * height;
+    const velocity: Vector = V.scale(
+      delta,
+      (rest ? rest.rate(w) : 6 * w * (1 - w)) / (span * transfer),
+    );
+    velocity.y =
+      rest ? height * (2 * rest.rate(v)) / span : height * 12 * v * (1 - v) / span;
     if (pass && out && back) {
       const firstHalf: boolean = u < 0.5;
       const [a, b] = firstHalf ? out : back;
       const origin = firstHalf ? from.position : pass.apex;
       const halfWait: number = firstHalf ? waitStart : waitEnd;
-      const pw: number = Math.max(0, Math.min(1, (firstHalf ? v - halfWait : v) / (1 - halfWait)));
+      const pw: number = Math.max(
+        0,
+        Math.min(1, (firstHalf ? v - halfWait : v) / (1 - halfWait)),
+      );
       const share = Unit.smoothstep(pw);
       const rate = 12 * pw * (1 - pw) / ((1 - halfWait) * span);
       // Quadratic Bezier in edge form, differentiated on the same clock.
       for (const axis of ["x", "z"] as const) {
-        position[axis] = origin[axis] + share * ((2 - share) * a[axis] + share * b[axis]);
+        position[axis] =
+          origin[axis] + share * ((2 -
+          share) * a[axis] +
+          share * b[axis]);
         velocity[axis] = 2 * rate * ((1 - share) * a[axis] + share * b[axis]);
       }
       // Clear the bearing band vertically first. Lift the trailing foot
@@ -105,7 +129,9 @@ export function supportSwing(
           position.y = from.position.y + FOOT_BEARING * Unit.smoothstep(r);
           velocity.y = FOOT_BEARING * 12 * r * (1 - r) / (span * waitStart);
         } else {
-          position.y = from.position.y + FOOT_BEARING + (rise - FOOT_BEARING) * share * share;
+          position.y =
+            from.position.y + FOOT_BEARING + (rise -
+            FOOT_BEARING) * share * share;
           velocity.y = 2 * (rise - FOOT_BEARING) * share * rate;
         }
       }

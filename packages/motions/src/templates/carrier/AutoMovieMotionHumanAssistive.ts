@@ -13,13 +13,13 @@ import type {
 
 import { CANE_WALK_STYLE } from "../../internal/assistive/CANE_WALK_STYLE";
 import { caneWalk } from "../../internal/assistive/caneWalk";
-import { workPlay } from "../../internal/work/workPlay";
 import { drivenBeat } from "../../internal/work/drivenBeat";
-import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
+import { workPlay } from "../../internal/work/workPlay";
 import { AutoMovieMotionHumanMechanism as Mechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanReach as Reach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanTrunk as Trunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach as Reach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
 type Operand = IAutoMovieMotionHumanOperand<string>;
@@ -108,9 +108,15 @@ export namespace AutoMovieMotionHumanAssistive {
    * @param props The cane, the hand, the technique, the steps and the seconds.
    * @returns The play. The cane stays in the hand at its end.
    */
-  export function whiteCaneSweepWalk(props: ISweepWalk): IAutoMovieMotionHumanPlay {
+  export function whiteCaneSweepWalk(
+    props: ISweepWalk,
+  ): IAutoMovieMotionHumanPlay {
     const { technique, style = CANE_WALK_STYLE, ...walk } = props;
-    return caneWalk({ ...walk, style, touching: technique === "twoPointTouch" });
+    return caneWalk({
+      ...walk,
+      style,
+      touching: technique === "twoPointTouch",
+    });
   }
 
   /** What the rider of a self-propelled wheelchair does with the hands. */
@@ -274,15 +280,26 @@ export namespace AutoMovieMotionHumanAssistive {
    * @param props The chair, the mode and its strokes or throws.
    * @returns The play. The hands are back at its end.
    */
-  export function wheelchairSelfPropel(props: IWheelchair): IAutoMovieMotionHumanPlay {
+  export function wheelchairSelfPropel(
+    props: IWheelchair,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.mode) {
       case "propel":
-        return stroked(props, pushed(props, "left", "forward"), pushed(props, "right", "forward"), "left");
+        return stroked(
+          props,
+          pushed(props, "left", "forward"),
+          pushed(props, "right", "forward"),
+          "left",
+        );
       case "turn": {
         const outer: AutoMovieHumanSide = other(props.toward);
-        const inner: Arm = props.inner === "pull" ? pushed({ ...props, catch: props.grip }, props.toward, "backward") : braked(props);
+        const inner: Arm = props.inner === "pull"
+          ? pushed({ ...props, catch: props.grip }, props.toward, "backward")
+          : braked(props);
         const push: Arm = pushed(props, outer, "forward");
-        return outer === "left" ? stroked(props, push, inner, outer) : stroked(props, inner, push, outer);
+        return outer === "left"
+          ? stroked(props, push, inner, outer)
+          : stroked(props, inner, push, outer);
       }
       case "engageLocks":
       case "releaseLocks":
@@ -291,10 +308,24 @@ export namespace AutoMovieMotionHumanAssistive {
   }
 
   /** Both hands on the rims, by the wheel of the side `clock`. */
-  function stroked(props: IPropel | ITurn, left: Arm, right: Arm, clock: AutoMovieHumanSide): IAutoMovieMotionHumanPlay {
+  function stroked(
+    props: IPropel | ITurn,
+    left: Arm,
+    right: Arm,
+    clock: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPlay {
     const { mode, wheelchair, pushes, perTurn, arc, lean, reach, withdraw, manner } = props;
-    const spun = (start: number, end: number): IAutoMovieMotionHumanPhases.Length =>
-      ({ type: "cycle", entity: wheelchair, cycle: `${clock}Spin`, start, end });
+    const spun = (
+      start: number,
+      end: number,
+    ): IAutoMovieMotionHumanPhases.Length =>
+      ({
+        type: "cycle",
+        entity: wheelchair,
+        cycle: `${clock}Spin`,
+        start,
+        end,
+      });
     const phases: Phase[] = [{ name: "start", length: reach, fixed: true }];
     const leans: Operand[] = [];
     for (let k = 1; k <= pushes; ++k) {
@@ -303,20 +334,35 @@ export namespace AutoMovieMotionHumanAssistive {
       const next: number = caught + 1 / perTurn;
       const last: boolean = k === pushes;
       phases.push({ name: `catch${k}`, length: spun(caught, released) });
-      if (last) phases.push({ name: `release${k}`, length: withdraw, fixed: true });
+      if (last)
+        phases.push({ name: `release${k}`, length: withdraw, fixed: true });
       else {
         const midway: number = (released + next) / 2;
-        phases.push({ name: `release${k}`, length: spun(released, midway) }, { name: `return${k}`, length: spun(midway, next) });
+        phases.push(
+          { name: `release${k}`, length: spun(released, midway) },
+          { name: `return${k}`, length: spun(midway, next) },
+        );
       }
       const after: string = last ? "end" : `catch${k + 1}`;
-      leans.push(Trunk.lean<string>({
-        toward: { type: "heading", azimuth: 0 }, angle: lean.angle, start: `catch${k}`, end: after,
-        rise: { start: `catch${k}`, end: `release${k}` }, fall: { start: `release${k}`, end: after },
-      }));
+      leans.push(
+        Trunk.lean<string>({
+          toward: { type: "heading", azimuth: 0 },
+          angle: lean.angle,
+          start: `catch${k}`,
+          end: after,
+          rise: { start: `catch${k}`, end: `release${k}` },
+          fall: { start: `release${k}`, end: after },
+        }),
+      );
     }
     return workPlay({
-      name: mode === "propel" ? "wheelchairPropel" : "wheelchairTurn", base: riding(wheelchair),
-      beats: [{ phases, operations: [...leans, Reach.both<string>({ left, right })] }], decisive: "release1", ...(manner === undefined ? {} : { manner }),
+      name: mode === "propel" ? "wheelchairPropel" : "wheelchairTurn",
+      base: riding(wheelchair),
+      beats: [
+        { phases, operations: [...leans, Reach.both<string>({ left, right })] },
+      ],
+      decisive: "release1",
+      ...(manner === undefined ? {} : { manner }),
     });
   }
 
@@ -326,15 +372,25 @@ export namespace AutoMovieMotionHumanAssistive {
   }
 
   /** One hand that catches the rim, goes with it and comes back, over and over. */
-  function pushed(props: IStrokes, side: AutoMovieHumanSide, way: "forward" | "backward"): Arm {
+  function pushed(
+    props: IStrokes,
+    side: AutoMovieHumanSide,
+    way: "forward" | "backward",
+  ): Arm {
     const { pushes, perTurn } = props;
     const stages: IAutoMovieMotionHumanReach.IStage<string>[] = [];
     for (let k = 1; k <= pushes; ++k) {
       // The wheel has turned since the start, so another point of the rim is there now.
       const turned: number = opening(k, perTurn) * 360;
       stages.push({
-        type: "goal", start: `catch${k}`, end: `release${k}`,
-        goal: rimmed(props, side, way === "forward" ? props.catch - turned : props.catch + turned),
+        type: "goal",
+        start: `catch${k}`,
+        end: `release${k}`,
+        goal: rimmed(
+          props,
+          side,
+          way === "forward" ? props.catch - turned : props.catch + turned,
+        ),
       });
       if (k < pushes) stages.push({
         type: "goal", start: `return${k}`, end: `return${k}`,
@@ -347,13 +403,26 @@ export namespace AutoMovieMotionHumanAssistive {
   /** The inner hand holds one point of a rim that stands. */
   function braked(props: ITurn): Arm {
     return {
-      side: props.toward, start: "start", back: "end",
-      stages: [{ type: "goal", start: "catch1", end: `release${props.pushes}`, goal: rimmed(props, props.toward, props.grip) }],
+      side: props.toward,
+      start: "start",
+      back: "end",
+      stages: [
+        {
+          type: "goal",
+          start: "catch1",
+          end: `release${props.pushes}`,
+          goal: rimmed(props, props.toward, props.grip),
+        },
+      ],
     };
   }
 
   /** The palm on the point of the rim that stood `ahead` degrees before the top at the start. */
-  function rimmed({ wheelchair, rimRadius }: IStrokes, side: AutoMovieHumanSide, ahead: number): IAutoMovieMotionHumanEffectorGoal {
+  function rimmed(
+    { wheelchair, rimRadius }: IStrokes,
+    side: AutoMovieHumanSide,
+    ahead: number,
+  ): IAutoMovieMotionHumanEffectorGoal {
     const rim = site(wheelchair, `${side}Rim`);
     return {
       effector: { type: "hand", side, surface: "grip" }, align: "contact", track: "live",
@@ -371,11 +440,18 @@ export namespace AutoMovieMotionHumanAssistive {
   }
 
   /** A place beside the wheel that goes with the chair and not with the wheel. */
-  function passed({ wheelchair: entity, rimRadius, recovery: { up, ahead, out } }: IStrokes, side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
+  function passed(
+    { wheelchair: entity, rimRadius, recovery: { up, ahead, out } }: IStrokes,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionFrameTarget {
     const rim = site(entity, `${side}Rim`);
     return {
-      type: "proportional", of: { type: "root", entity }, axes: "of",
-      x: { from: rim, metres: side === "left" ? out : -out }, y: { from: rim, metres: up * rimRadius }, z: { from: rim, metres: ahead * rimRadius },
+      type: "proportional",
+      of: { type: "root", entity },
+      axes: "of",
+      x: { from: rim, metres: side === "left" ? out : -out },
+      y: { from: rim, metres: up * rimRadius },
+      z: { from: rim, metres: ahead * rimRadius },
     };
   }
 
@@ -384,17 +460,44 @@ export namespace AutoMovieMotionHumanAssistive {
     const engage: boolean = mode === "engageLocks";
     const done: string = engage ? "Locked" : "Freed";
     const lever = (side: AutoMovieHumanSide) => ({
-      hand: side, articulation: `${side}WheelLock`, handle: `${side}WheelLockGrip`,
+      hand: side,
+      articulation: `${side}WheelLock`,
+      handle: `${side}WheelLockGrip`,
     });
-    const reached = (side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal => ({
-      effector: { type: "hand", side, surface: "grip" }, target: site(wheelchair, `${side}WheelLockGrip`), track: "live",
+    const reached = (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanEffectorGoal => ({
+      effector: { type: "hand", side, surface: "grip" },
+      target: site(wheelchair, `${side}WheelLockGrip`),
+      track: "live",
     });
-    const beat = (name: string, side: AutoMovieHumanSide, from: string, after: string, both: boolean) => {
-      const { phases, operations } = drivenBeat({
-        name, prop: wheelchair, ...lever(side), ...(both ? { also: lever(other(side)) } : {}),
-        reach: seconds.reach, settle: seconds.settle, withdraw: seconds.withdraw,
-        travels: [{ name: `${name}${done}`, travel: engage ? travel : "rest", seconds: seconds.throw }],
-      }, from, after);
+    const beat = (
+      name: string,
+      side: AutoMovieHumanSide,
+      from: string,
+      after: string,
+      both: boolean,
+    ) => {
+      const { phases, operations } = drivenBeat(
+        {
+          name,
+          prop: wheelchair,
+          ...lever(side),
+          ...(both ? { also: lever(other(side)) } : {}),
+          reach: seconds.reach,
+          settle: seconds.settle,
+          withdraw: seconds.withdraw,
+          travels: [
+            {
+              name: `${name}${done}`,
+              travel: engage ? travel : "rest",
+              seconds: seconds.throw,
+            },
+          ],
+        },
+        from,
+        after,
+      );
       return { phases, operations: [
         // As far down as the levers ask, and up again as they are let go.
         Trunk.lean<string>({
@@ -410,16 +513,27 @@ export namespace AutoMovieMotionHumanAssistive {
       return workPlay({ name: mode, base, beats: [beat("levers", "left", "start", "end", true)], decisive: `levers${done}`, ...rest });
     const second: AutoMovieHumanSide = other(order);
     return workPlay({
-      name: mode, base, decisive: `${second}${done}`, ...rest,
-      beats: [beat(order, order, "start", second, false), beat(second, second, second, "end", false)],
+      name: mode,
+      base,
+      decisive: `${second}${done}`,
+      ...rest,
+      beats: [
+        beat(order, order, "start", second, false),
+        beat(second, second, second, "end", false),
+      ],
     });
   }
 
   /** The seated body and both soles go with the chair. */
   function riding(wheelchair: string): Operand {
     return Base.ride<string>({
-      site: site(wheelchair, "seat"), posture: "seat", share: 0,
-      feet: { left: site(wheelchair, "leftFootplate"), right: site(wheelchair, "rightFootplate") },
+      site: site(wheelchair, "seat"),
+      posture: "seat",
+      share: 0,
+      feet: {
+        left: site(wheelchair, "leftFootplate"),
+        right: site(wheelchair, "rightFootplate"),
+      },
     });
   }
 
@@ -489,8 +603,6 @@ export namespace AutoMovieMotionHumanAssistive {
     readonly hand: IAutoMovieMotionFrameTarget;
   }
 
-  type Posture = IAutoMovieMotionHumanBase.ISupportKey["posture"];
-
   /** The postures of a move to the left; one to the right takes their reflection. */
   export interface ITransferPosture {
     /** The trunk low over the knees with the hips still on the seat. */
@@ -542,23 +654,44 @@ export namespace AutoMovieMotionHumanAssistive {
    * @param props The two seats, the places of hands and feet, the postures and the seconds.
    * @returns The play, which ends seated on the other seat.
    */
-  export function wheelchairIndependentTransfer(props: ITransfer): IAutoMovieMotionHumanPlay {
+  export function wheelchairIndependentTransfer(
+    props: ITransfer,
+  ): IAutoMovieMotionHumanPlay {
     const { wheelchair, direction, transferSide, destination, edge, stance, lift, footplates, posture, seconds, manner } = props;
     const out: boolean = direction === "outOfChair";
     const chair: IAutoMovieMotionFrameTarget = site(wheelchair, "seat");
-    const [from, to] = out ? [chair, destination.seat] : [destination.seat, chair];
-    const chairHand: AutoMovieHumanSide = out ? other(transferSide) : transferSide;
+    const [from, to] = out
+      ? [chair, destination.seat]
+      : [destination.seat, chair];
+    const chairHand: AutoMovieHumanSide = out
+      ? other(transferSide)
+      : transferSide;
     const phases: Phase[] = [];
     const work: Operand[] = [];
     const contacts: Contact[] = [
-      { effector: { type: "pelvis" }, end: "forward", travel: { type: "glide" } },
-      { effector: { type: "pelvis" }, target: behind(from, edge), start: "forward", end: "lifted" },
+      {
+        effector: { type: "pelvis" },
+        end: "forward",
+        travel: { type: "glide" },
+      },
+      {
+        effector: { type: "pelvis" },
+        target: behind(from, edge),
+        start: "forward",
+        end: "lifted",
+      },
       { effector: { type: "pelvis" }, target: to, start: "landed" },
     ];
     // The foot on the side of the new seat goes first.
-    const feet: readonly AutoMovieHumanSide[] = [transferSide, other(transferSide)];
+    const feet: readonly AutoMovieHumanSide[] = [
+      transferSide,
+      other(transferSide),
+    ];
     if (footplates !== undefined) {
-      phases.push({ name: "start", length: footplates.seconds }, { name: "swung", length: seconds.step });
+      phases.push(
+        { name: "start", length: footplates.seconds },
+        { name: "swung", length: seconds.step },
+      );
       for (const side of SIDES) work.push(Mechanism.drive<string>({
         prop: wheelchair, articulation: side === "left" ? "footplateHingeLeft" : "footplateHingeRight",
         keys: [{ time: "start", travel: 0 }, { time: "swung", travel: footplates.degrees }],
@@ -570,9 +703,16 @@ export namespace AutoMovieMotionHumanAssistive {
       const effector: Contact["effector"] = { type: "foot", side };
       const rested: string = `${side}Rested`;
       contacts.push(
-        { effector, end: i === 0 ? leaves : "firstPlanted", ...(footplates !== undefined ? { target: site(wheelchair, `${side}Footplate`) } : {}) },
         {
-          effector, target: stance[side], start: i === 0 ? "firstPlanted" : "planted", lift,
+          effector,
+          end: i === 0 ? leaves : "firstPlanted",
+          ...(footplates !== undefined ? { target: site(wheelchair, `${side}Footplate`) } : {}),
+        },
+        {
+          effector,
+          target: stance[side],
+          start: i === 0 ? "firstPlanted" : "planted",
+          lift,
           ...(out ? {} : { end: i === 0 ? "settledUp" : `${feet[0]}Rested` }),
         },
         ...(out ? [] : [{ effector, target: site(wheelchair, `${side}Footplate`), start: rested, lift }]),
@@ -599,27 +739,58 @@ export namespace AutoMovieMotionHumanAssistive {
       { time: "braced", posture: posture.forward, mirrored, stop: true },
       { time: "lifted", posture: posture.forward, mirrored },
       { time: "across", posture: posture.lifted, mirrored },
-      { time: "landed", posture: posture.forward, mirrored, facing: to, stop: true },
-      { time: "settled", posture: posture.forward, mirrored, facing: to, stop: true },
+      {
+        time: "landed",
+        posture: posture.forward,
+        mirrored,
+        facing: to,
+        stop: true,
+      },
+      {
+        time: "settled",
+        posture: posture.forward,
+        mirrored,
+        facing: to,
+        stop: true,
+      },
     ];
-    if (out) keys.push({ time: "end", posture: posture.seated, mirrored, facing: to, stop: true });
+    if (out)
+      keys.push({ time: "end", posture: posture.seated, mirrored, facing: to, stop: true });
     else {
       phases.push(
         { name: "settledUp", length: seconds.step, event: false },
         { name: `${feet[0]!}Rested`, length: seconds.step },
         { name: `${feet[1]!}Rested`, length: seconds.settle },
       );
-      keys.push({ time: "settledUp", posture: posture.seated, mirrored, facing: to, stop: true });
+      keys.push({
+        time: "settledUp",
+        posture: posture.seated,
+        mirrored,
+        facing: to,
+        stop: true,
+      });
     }
     return workPlay({
       name: "wheelchairTransfer",
-      base: Base.support<string>({ contacts, keys, balance: "static", ends: "seated" }),
-      beats: [{ phases, operations: work }], decisive: "landed", ...(manner === undefined ? {} : { manner }),
+      base: Base.support<string>({
+        contacts,
+        keys,
+        balance: "static",
+        ends: "seated",
+      }),
+      beats: [{ phases, operations: work }],
+      decisive: "landed",
+      ...(manner === undefined ? {} : { manner }),
     });
   }
 
+  type Posture = IAutoMovieMotionHumanBase.ISupportKey["posture"];
+
   /** The seat's own frame, this far behind its front edge. */
-  function behind(of: IAutoMovieMotionFrameTarget, metres: number): IAutoMovieMotionFrameTarget {
+  function behind(
+    of: IAutoMovieMotionFrameTarget,
+    metres: number,
+  ): IAutoMovieMotionFrameTarget {
     return { type: "proportional", of, axes: "of", z: { metres: -metres } };
   }
 

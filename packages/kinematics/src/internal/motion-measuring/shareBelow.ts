@@ -13,8 +13,11 @@ export function shareBelow(heights: readonly number[]): number {
   if (below!.length === 0) return 0;
   if (above!.length === 0) return 1;
   const cut = (from: number, to: number): number => from / (from - to);
-  if (below!.length === 1) return above!.reduce((share, one) => share * cut(below![0]!, one), 1);
-  if (above!.length === 1) return 1 - below!.reduce((share, one) => share * cut(above![0]!, one), 1);
+  if (below!.length === 1)
+    return above!.reduce((share, one) => share * cut(below![0]!, one), 1);
+  if (above!.length === 1)
+    return 1 -
+    below!.reduce((share, one) => share * cut(above![0]!, one), 1);
   const [a, b] = below!;
   const [c, d] = above!;
   const [ac, ad, bc, bd] = [cut(a!, c!), cut(a!, d!), cut(b!, c!), cut(b!, d!)];

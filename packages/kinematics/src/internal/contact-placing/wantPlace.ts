@@ -1,5 +1,13 @@
-import { AutoMovieGeometryRigidTransform, AutoMovieGeometryRotationVectorOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryRotationVectorOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsContactPlacing } from "../../services/AutoMovieKinematicsContactPlacing";
 import { refuseWay } from "../path-laying/refuseWay";
@@ -13,8 +21,6 @@ import type { IWantedPlace } from "./IWantedPlace";
 import { placeLinks } from "./placeLinks";
 import { placeSide } from "./placeSide";
 import { turnAbout } from "./turnAbout";
-
-const PRODUCER = "AutoMovieKinematicsContactPlacing.place";
 
 /**
  * Place an end under its carrier in the middle of its contact, or at a stated second, seen from the
@@ -39,26 +45,47 @@ export function wantPlace(
   const { staging, pieces } = props;
   const { id, rig } = staging.bodies[tip.body]!;
   const declared = rig.rig.ends![end]!;
-  const compose = (parent: IAutoMovieRigidTransform, local: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+  const compose = (
+    parent: IAutoMovieRigidTransform,
+    local: IAutoMovieRigidTransform,
+  ): IAutoMovieRigidTransform =>
     AutoMovieGeometryRigidTransform.prepareCompose(parent)(local);
-  const relative = (parent: IAutoMovieRigidTransform, world: IAutoMovieRigidTransform): IAutoMovieRigidTransform =>
+  const relative = (
+    parent: IAutoMovieRigidTransform,
+    world: IAutoMovieRigidTransform,
+  ): IAutoMovieRigidTransform =>
     AutoMovieGeometryRigidTransform.prepareRelative(parent)(world);
   const middle: number = at ?? (from + to) / 2;
   // Where an end is compared at another second, the chain is still long enough in the middle of its contact.
-  const seconds: readonly number[] = [from, middle, to, ...(at === null ? [] : [(from + to) / 2])];
+  const seconds: readonly number[] = [
+    from,
+    middle,
+    to,
+    ...(at === null ? [] : [(from + to) / 2]),
+  ];
   const bodies: IPlacedLinks[] = [];
   const grounds: IAutoMovieRigidTransform[] = [];
   for (const second of seconds) {
-    const body: IPlacedLinks | null = takeStaged(placeLinks(props, tip.body, [chain.from, tip.link], second), findings);
-    const under: IAutoMovieRigidTransform | null = takeStaged(placeSide(props, ground, second), findings);
+    const body: IPlacedLinks | null = takeStaged(
+      placeLinks(props, tip.body, [chain.from, tip.link], second),
+      findings,
+    );
+    const under: IAutoMovieRigidTransform | null = takeStaged(
+      placeSide(props, ground, second),
+      findings,
+    );
     if (!body || !under) return null;
     bodies.push(body);
     grounds.push(under);
   }
-  const carriers: readonly IAutoMovieRigidTransform[] = bodies.map(({ links }, index) => relative(grounds[index]!, links[0]!));
+  const carriers: readonly IAutoMovieRigidTransform[] = bodies.map(
+    ({ links }, index) => relative(grounds[index]!, links[0]!),
+  );
   const joint = rig.rig.joints![rig.links[chain.links[0]!]!.joint]!;
   const complete = (place: IAutoMovieRigidTransform): IWantedPlace => ({
-    tip: place, carrier: carriers[1]!, values: bodies[1]!.values,
+    tip: place,
+    carrier: carriers[1]!,
+    values: bodies[1]!.values,
     spots: carriers.flatMap((carrier, index) => {
       if (index === 1 && at !== null) return [];
       const { x, y, z } = compose(carrier, joint.frame).position;
@@ -66,15 +93,29 @@ export function wantPlace(
     }),
   });
 
-  const entry: IAutoMovieResolvedPieces | null = findPieces(pieces, tip.body, middle, "right");
-  if (entry && chain.coordinates.some((coordinate) => entry.coordinates[coordinate] !== null)) {
-    const based: readonly IAutoMovieRigidTransform[] = bodies.map(({ links }, index) => relative(grounds[index]!, compose(links[1]!, tip.transform)));
-    if (based.some(({ position }) => Math.abs(position.y) < near)) return complete(based[1]!);
+  const entry: IAutoMovieResolvedPieces | null = findPieces(
+    pieces,
+    tip.body,
+    middle,
+    "right",
+  );
+  if (
+    entry &&
+    chain.coordinates.some((coordinate) => entry.coordinates[coordinate] !== null)
+  ) {
+    const based: readonly IAutoMovieRigidTransform[] = bodies.map(
+      ({ links }, index) =>
+        relative(grounds[index]!, compose(links[1]!, tip.transform)),
+    );
+    if (based.some(({ position }) => Math.abs(position.y) < near))
+      return complete(based[1]!);
   }
 
   // The rest place is that of the site, and the relation may name an offset from it.
   const site = rig.rig.sites![tip.site]!.on;
-  const rest: IAutoMovieRigidTransform = site.type === "link" ? compose(declared.rest, relative(site.frame, tip.transform)) : declared.rest;
+  const rest: IAutoMovieRigidTransform = site.type === "link"
+    ? compose(declared.rest, relative(site.frame, tip.transform))
+    : declared.rest;
   let carrier: IAutoMovieRigidTransform = bodies[1]!.links[0]!;
   if (declared.hangs) {
     const { x, y, z } = staging.staging.gravity;
@@ -89,7 +130,10 @@ export function wantPlace(
       }, ["gravity"]).errors.map((one): StagedFinding => ({ ...one, severity: "warning" })));
       return complete(relative(grounds[1]!, compose(carrier, rest)));
     }
-    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale({ x, y, z }, -1 / weight);
+    const up: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+      { x, y, z },
+      -1 / weight,
+    );
     const heading: number | null = turnAbout(carrier.rotation, up);
     if (heading === null)
       findings.push(...refuseWay(PRODUCER, {
@@ -101,8 +145,17 @@ export function wantPlace(
       }, ["bodies", tip.body]).errors);
     const angle: number = heading ?? 0;
     const turn: Float64Array = new Float64Array(4);
-    AutoMovieGeometryRotationVectorOperations.turnOfVector(angle * up.x, angle * up.y, angle * up.z, turn, 0);
-    carrier = { position: carrier.position, rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! } };
+    AutoMovieGeometryRotationVectorOperations.turnOfVector(
+      angle * up.x,
+      angle * up.y,
+      angle * up.z,
+      turn,
+      0,
+    );
+    carrier =
+      { position: carrier.position, rotation: { x: turn[0]!, y: turn[1]!, z: turn[2]!, w: turn[3]! } };
   }
   return complete(relative(grounds[1]!, compose(carrier, rest)));
 }
+
+const PRODUCER = "AutoMovieKinematicsContactPlacing.place";

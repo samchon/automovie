@@ -9,6 +9,10 @@ export interface IHumanParameterVariant<
   readonly values: Readonly<Record<T, true>>;
 
   /** Copy and freeze the data, and add an error for each fault in it. */
-  readonly read: (input: object, path: string, errors: IAutoMovieHumanError[]) => unknown;
+  readonly read: (
+    input: object,
+    path: string,
+    errors: IAutoMovieHumanError[],
+  ) => unknown;
   readonly optional?: Optional;
 }

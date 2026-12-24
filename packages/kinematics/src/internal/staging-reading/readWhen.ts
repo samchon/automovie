@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedStatement, IAutoMovieStagingChoice, IAutoMovieStagingPredicate } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingChoice,
+  IAutoMovieStagingPredicate,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
@@ -19,15 +23,34 @@ export function readWhen(
 ): IAutoMovieResolvedStatement | null {
   const report: IReadingReport = openReport(reading.report.producer);
   const segments: ReadingPath = [...choice.segments, "groups", group];
-  const read: IAutoMovieResolvedStatement | null = readStatement({ ...reading, report }, {
-    ...choice, node: { type: "condition", id, location, when: { type: "moment", at }, that }, segments, number: -1, moment: -1, inside: [], open: false,
-  });
+  const read: IAutoMovieResolvedStatement | null = readStatement(
+    { ...reading, report },
+    {
+      ...choice,
+      node: {
+        type: "condition",
+        id,
+        location,
+        when: { type: "moment", at },
+        that,
+      },
+      segments,
+      number: -1,
+      moment: -1,
+      inside: [],
+      open: false,
+    },
+  );
   for (const kind of ["errors", "told", "warnings"] as const)
     for (const finding of report[kind]) {
-      const placed: IReadingFinding = { ...finding, segments: place(finding.segments) };
+      const placed: IReadingFinding = {
+        ...finding,
+        segments: place(finding.segments),
+      };
       reading.report[kind].push(placed);
       const remedy: IReadingRemedy | undefined = report.remedies.get(finding);
-      if (remedy !== undefined) reading.report.remedies.set(placed, { ...remedy, at: place(remedy.at) });
+      if (remedy !== undefined)
+        reading.report.remedies.set(placed, { ...remedy, at: place(remedy.at) });
     }
   return read;
 

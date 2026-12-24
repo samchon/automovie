@@ -45,9 +45,7 @@ export function frameInspectorView(
   const framed: string | null = AutoMovieRenderInspectionCamera.frame({
     record,
     bounds,
-    sizes: point
-      ? [...ownersOf(inspection), ...wholeOf(instance.scene)]
-      : [],
+    sizes: point ? [...ownersOf(inspection), ...wholeOf(instance.scene)] : [],
     width: instance.width,
     height: instance.height,
     delivery: AutoMovieRenderInspectionCamera.readLens(instance.camera),

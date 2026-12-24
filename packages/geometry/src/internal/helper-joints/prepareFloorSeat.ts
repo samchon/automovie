@@ -16,7 +16,12 @@ import type {
 
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
-import { identity, inverse, multiply, rotateVector } from "../rotation/quaternion";
+import {
+  identity,
+  inverse,
+  multiply,
+  rotateVector,
+} from "../rotation/quaternion";
 import { findLastHelperPose } from "./findLastHelperPose";
 import { findLastJointPose } from "./findLastJointPose";
 
@@ -51,15 +56,23 @@ export function prepareFloorSeat(
   }
   const base = joint as AutoMovieHumanoidBone;
   const turn: IJointComposer = prepareJointToQuaternion(
-    skeleton.bones.find(({ bone }) => bone === base)?.axes ?? jointAxes?.[base], restFrames?.[base],
+    skeleton.bones.find(({ bone }) => bone === base)?.axes ?? jointAxes?.[base],
+    restFrames?.[base],
   );
 
   /** The joint's frame on the resting bone. */
-  function lay(rotation: IAutoMovieQuaternion, placed: readonly IAutoMovieHelperPose[]): ISeat {
+  function lay(
+    rotation: IAutoMovieQuaternion,
+    placed: readonly IAutoMovieHelperPose[],
+  ): ISeat {
     let translation: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
     for (const { helper: { bone, rest }, compose } of mounts) {
-      const own: IAutoMovieHelperPose | undefined = placed[findLastHelperPose(placed, bone)];
-      translation = add(translation, rotateVector(rotation, add(rest.translation, own?.translation ?? ZERO)));
+      const own: IAutoMovieHelperPose | undefined = placed[findLastHelperPose(
+        placed,
+        bone,
+      )];
+      translation =
+        add(translation, rotateVector(rotation, add(rest.translation, own?.translation ?? ZERO)));
       rotation = multiply(rotation, rest.rotation);
       if (own !== undefined) rotation = multiply(rotation, compose(own));
     }
@@ -68,13 +81,24 @@ export function prepareFloorSeat(
   const rest: ISeat = lay(identity(), []);
   const back: IAutoMovieQuaternion = inverse(rest.rotation);
   return (placed, { joints }) => {
-    const own: IAutoMovieJointPose | undefined = findLastJointPose(joints, base);
-    const { rotation, translation } = lay(own === undefined ? identity() : turn(own), placed);
+    const own: IAutoMovieJointPose | undefined = findLastJointPose(
+      joints,
+      base,
+    );
+    const { rotation, translation } = lay(
+      own === undefined ? identity() : turn(own),
+      placed,
+    );
     return {
       rotation: multiply(back, rotation),
-      translation: rotateVector(back, add(translation, {
-        x: -rest.translation.x, y: -rest.translation.y, z: -rest.translation.z,
-      })),
+      translation: rotateVector(
+        back,
+        add(translation, {
+          x: -rest.translation.x,
+          y: -rest.translation.y,
+          z: -rest.translation.z,
+        }),
+      ),
     };
   };
 }

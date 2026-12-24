@@ -16,7 +16,9 @@ import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRen
  */
 export interface IRebindableApplyPose {
   /** Write one resolved expression, pose and helper sample together. */
-  readonly play: (input: IAutoMovieCompilerMotion.IRigPose) => IAutoMovieCompilerMotion.IRigSample;
+  readonly play: (
+    input: IAutoMovieCompilerMotion.IRigPose,
+  ) => IAutoMovieCompilerMotion.IRigSample;
 
   /**
    * Solve a motion's skin before it plays, and return its player.
@@ -29,7 +31,10 @@ export interface IRebindableApplyPose {
     motion: IAutoMovieRenderModelMotion,
     workers?: IAutoMovieRenderSkinWorkers,
   ) => {
-    readonly play: (input: IAutoMovieCompilerMotion.IRigPose, second: number) => void;
+    readonly play: (
+      input: IAutoMovieCompilerMotion.IRigPose,
+      second: number,
+    ) => void;
     readonly done: Promise<void>;
 
     /** Wait for the part up to a second. */

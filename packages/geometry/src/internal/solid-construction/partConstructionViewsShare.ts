@@ -1,8 +1,8 @@
 import type { IAutoMovieConstructionOutline } from "@automovie/interface";
 
+import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGeometryViewOutline";
 import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
-import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
 
 /**
  * Convert a dimensionless outline's stations to millimetres.
@@ -13,5 +13,9 @@ import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart"
 export function partConstructionViewsShare(
   outline: IAutoMovieConstructionOutline,
 ): IAutoMovieViewPart.IOutline {
-  return AutoMovieGeometryViewOutline.scale(outline, CONSTRUCTION_VIEWS_SCALE, 1);
+  return AutoMovieGeometryViewOutline.scale(
+    outline,
+    CONSTRUCTION_VIEWS_SCALE,
+    1,
+  );
 }

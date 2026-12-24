@@ -115,7 +115,13 @@ export function mountModelTemplate(
 
   for (const tpl of template.parts) {
     if (tpl.geometry === null) {
-      placeUndrawnModelPart(tpl.part, group, bones, parts, template.geometryFindings.get(tpl.part.id) ?? []);
+      placeUndrawnModelPart(
+        tpl.part,
+        group,
+        bones,
+        parts,
+        template.geometryFindings.get(tpl.part.id) ?? [],
+      );
       continue;
     }
     const deformation:

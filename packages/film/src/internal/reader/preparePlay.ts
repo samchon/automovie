@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieCompilerRequest } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRequest,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -26,11 +29,29 @@ export function preparePlay(
   if (binding.shot.clearance.type === "push") {
     // A check may sample a different grid. The camera still moves on the
     // production grid, starting with the play's own opening pose.
-    const grid: ReturnType<typeof gridSamples> = gridSamples({ rate: edit.display.rate, origin: 0 },
-      [span.entry.activeStart, span.entry.activeEnd], { edit, span });
-    for (const sample of gather(found, grid) ?? []) samples.push(sample.filmSecond);
+    const grid: ReturnType<typeof gridSamples> = gridSamples(
+      { rate: edit.display.rate, origin: 0 },
+      [span.entry.activeStart, span.entry.activeEnd],
+      { edit, span },
+    );
+    for (const sample of gather(found, grid) ??
+      [])
+      samples.push(sample.filmSecond);
   }
-  return conclude<IShotReader | null>(gather(found, prepareShot(request, queries, binding, samples, filmInterval(span),
-    !check || check.representation === "display", !check,
-    !check || check.check === "clearance" || check.check === "visibility")), found);
+  return conclude<IShotReader | null>(
+    gather(
+      found,
+      prepareShot(
+        request,
+        queries,
+        binding,
+        samples,
+        filmInterval(span),
+        !check || check.representation === "display",
+        !check,
+        !check || check.check === "clearance" || check.check === "visibility",
+      ),
+    ),
+    found,
+  );
 }

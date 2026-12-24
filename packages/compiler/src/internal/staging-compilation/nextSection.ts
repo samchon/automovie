@@ -1,21 +1,13 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IRootSection } from "./IRootSection";
 import { holderLink } from "./holderLink";
 import { overlapInTime } from "./overlapInTime";
 import { sourcesOfSection } from "./sourcesOfSection";
-
-/** The section that is worked on next. */
-interface INext {
-  /** Its place in the list. */
-  readonly index: number;
-
-  /** The section, with the axes in which it is written. */
-  readonly section: IRootSection;
-
-  /** Numbers of the bodies that it reads and whose place nobody knows yet. */
-  readonly late: readonly number[];
-}
 
 /**
  * Choose the section that is worked on next, so that everything that it reads is finished.
@@ -37,12 +29,22 @@ export function nextSection(
   const waiting: INext[] = [];
   for (const [index, section] of sections.entries()) {
     if (section.interval.start !== start) break;
-    const late: readonly number[] = [...new Set(sourcesOfSection(staging, section))].filter((body) => !isKnown(body, section.interval, [section.body]));
+    const late: readonly number[] = [...new Set(sourcesOfSection(staging, section))].filter(
+      (body) => !isKnown(body, section.interval, [section.body]),
+    );
     if (late.length === 0) return { index, section, late };
     waiting.push({ index, section, late });
   }
-  const based: INext | undefined = waiting.find(({ section }) => section.by === "base");
-  return based === undefined ? waiting[0]! : { index: based.index, section: { ...based.section, holder: -1 }, late: [] };
+  const based: INext | undefined = waiting.find(
+    ({ section }) => section.by === "base",
+  );
+  return based === undefined
+    ? waiting[0]!
+    : {
+        index: based.index,
+        section: { ...based.section, holder: -1 },
+        late: [],
+      };
 
   /**
    * Whether the place of a body in the world is known all along a time. What bears it has to be known
@@ -50,10 +52,20 @@ export function nextSection(
    *
    * @param open Bodies that ask. One that hangs on them is not known without them.
    */
-  function isKnown(body: number, interval: IAutoMovieMotionInterval, open: readonly number[]): boolean {
+  function isKnown(
+    body: number,
+    interval: IAutoMovieMotionInterval,
+    open: readonly number[],
+  ): boolean {
     if (open.includes(body)) return false;
-    const own: readonly IAutoMovieResolvedPieces[] = done.filter((entry) => entry.body === body);
-    if (Math.max(-Infinity, ...own.map((entry) => entry.interval.end)) < interval.end) return false;
+    const own: readonly IAutoMovieResolvedPieces[] = done.filter(
+      (entry) => entry.body === body,
+    );
+    if (
+      Math.max(-Infinity, ...own.map((entry) => entry.interval.end)) <
+      interval.end
+    )
+      return false;
     return own
       .filter((entry) => overlapInTime(entry.interval, interval))
       .every((entry) => {
@@ -64,4 +76,16 @@ export function nextSection(
         }, [...open, body]);
       });
   }
+}
+
+/** The section that is worked on next. */
+interface INext {
+  /** Its place in the list. */
+  readonly index: number;
+
+  /** The section, with the axes in which it is written. */
+  readonly section: IRootSection;
+
+  /** Numbers of the bodies that it reads and whose place nobody knows yet. */
+  readonly late: readonly number[];
 }

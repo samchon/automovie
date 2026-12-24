@@ -1,4 +1,7 @@
-import type { IAutoMoviePlaybackLayer, IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMoviePlaybackLayer,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 
 /**
  * The second and shot a placement's last own seek left the subject at, and the

@@ -1,7 +1,12 @@
 import type { ITravelClock } from "./ITravelClock";
 
 /** Horizontal running distance in metres, including the two rest transitions. */
-export function runningDistance(clock: ITravelClock, duty: number, index: number, time: number): number {
+export function runningDistance(
+  clock: ITravelClock,
+  duty: number,
+  index: number,
+  time: number,
+): number {
   const { period, advance, seconds, footfalls } = clock;
   const last: number = footfalls.length - 1;
   const stance: number = 2 * duty * period;

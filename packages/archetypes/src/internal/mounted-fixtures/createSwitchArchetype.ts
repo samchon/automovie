@@ -35,8 +35,14 @@ export function createSwitchArchetype(
           bands: SWITCH_BANDS.rocker,
           limits: {
             ...BUILD,
-            size: authoredLimit<Dimension>("m", "The rocker's face has a height."),
-            width: authoredLimit<Dimension>("m", "The rocker's face has a width."),
+            size: authoredLimit<Dimension>(
+              "m",
+              "The rocker's face has a height.",
+            ),
+            width: authoredLimit<Dimension>(
+              "m",
+              "The rocker's face has a width.",
+            ),
             tilt: authoredLimit<Dimension>("degrees", "The rocker tilts."),
           },
         },
@@ -54,43 +60,51 @@ export function createSwitchArchetype(
   };
   const draw = { family: "switch", units: SWITCH_UNITS, seed, fixed, choices };
   return kind === "rocker"
-    ? declareRockerSwitch(location, id, takeStatedSizes<Dimension>({
-        ...draw,
-        laws: {
-          tiltLean: difference<Dimension>(90, quantity<Dimension>("tilt")),
-          tiltDip: {
-            type: "projection",
-            length: "size",
-            angle: "tiltLean",
+    ? declareRockerSwitch(
+        location,
+        id,
+        takeStatedSizes<Dimension>({
+          ...draw,
+          laws: {
+            tiltLean: difference<Dimension>(90, quantity<Dimension>("tilt")),
+            tiltDip: {
+              type: "projection",
+              length: "size",
+              angle: "tiltLean",
+            },
           },
-        },
-        constraints: [
-          {
-            terms: { plateDepth: 1, tiltDip: -0.5 },
-            minimum: 0,
-            reason: "A pressed end stays off the wall.",
-          },
-        ],
-      }))
-    : declarePushButton(location, id, takeStatedSizes<Dimension>({
-        ...draw,
-        constraints: [
-          {
-            terms: { plateDepth: 1, travel: -1 },
-            minimum: 0,
-            reason: "A pressed button stays off the wall.",
-          },
-          {
-            terms: { faceDepth: 1, travel: -1 },
-            minimum: 0,
-            reason: "A pressed button stays proud of its plate.",
-          },
-          {
-            terms: { size: 1, width: -1 },
-            minimum: 0,
-            maximum: 0,
-            reason: "A round button is as wide as it is high.",
-          },
-        ],
-      }));
+          constraints: [
+            {
+              terms: { plateDepth: 1, tiltDip: -0.5 },
+              minimum: 0,
+              reason: "A pressed end stays off the wall.",
+            },
+          ],
+        }),
+      )
+    : declarePushButton(
+        location,
+        id,
+        takeStatedSizes<Dimension>({
+          ...draw,
+          constraints: [
+            {
+              terms: { plateDepth: 1, travel: -1 },
+              minimum: 0,
+              reason: "A pressed button stays off the wall.",
+            },
+            {
+              terms: { faceDepth: 1, travel: -1 },
+              minimum: 0,
+              reason: "A pressed button stays proud of its plate.",
+            },
+            {
+              terms: { size: 1, width: -1 },
+              minimum: 0,
+              maximum: 0,
+              reason: "A round button is as wide as it is high.",
+            },
+          ],
+        }),
+      );
 }

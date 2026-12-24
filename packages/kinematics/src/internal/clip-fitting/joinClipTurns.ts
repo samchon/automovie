@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { clipTurnAt } from "./clipTurnAt";
 import { joinClipNumbers } from "./joinClipNumbers";
@@ -19,8 +25,25 @@ export function joinClipTurns(
   at: number,
 ): IAutoMovieQuaternion {
   const sign: number = Q.dot(from, to) < 0 ? -1 : 1;
-  const end: IAutoMovieQuaternion = { x: sign * to.x, y: sign * to.y, z: sign * to.z, w: sign * to.w };
-  return Q.normalize(clipTurnAt(joinClipNumbers(row(from), rate(from, fromSpeed), row(end), rate(end, toSpeed), seconds, at), 0));
+  const end: IAutoMovieQuaternion = {
+    x: sign * to.x,
+    y: sign * to.y,
+    z: sign * to.z,
+    w: sign * to.w,
+  };
+  return Q.normalize(
+    clipTurnAt(
+      joinClipNumbers(
+        row(from),
+        rate(from, fromSpeed),
+        row(end),
+        rate(end, toSpeed),
+        seconds,
+        at,
+      ),
+      0,
+    ),
+  );
 }
 
 function row({ x, y, z, w }: IAutoMovieQuaternion): Float64Array {
@@ -28,6 +51,9 @@ function row({ x, y, z, w }: IAutoMovieQuaternion): Float64Array {
 }
 
 /** Half of the product of the turning speed and the attitude. */
-function rate(turn: IAutoMovieQuaternion, speed: IAutoMovieVector3): Float64Array {
+function rate(
+  turn: IAutoMovieQuaternion,
+  speed: IAutoMovieVector3,
+): Float64Array {
   return row(Q.multiply({ ...V.scale(speed, 0.5), w: 0 }, turn));
 }

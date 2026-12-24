@@ -9,7 +9,8 @@ import type { IAutoMovieMotionHumanSimulationWindow } from "./human/performance/
  *   that one record replaces this type.
  */
 export interface IAutoMovieMotionKinematicWindow
-  extends Readonly<IAutoMoviePerformanceModeKinematic>,
+  extends
+    Readonly<IAutoMoviePerformanceModeKinematic>,
     Pick<IAutoMovieMotionHumanSimulationWindow, "start" | "end"> {
   readonly step?: never;
   readonly world?: never;

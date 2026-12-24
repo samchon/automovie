@@ -42,7 +42,9 @@ interface IActs {
 }
 
 const LOCATION: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/internal/createCast.ts", line: 1, column: 1,
+  file: "test/src/benchmarks/motion/internal/createCast.ts",
+  line: 1,
+  column: 1,
 };
 
 /** Subjects in a row before the next row begins. */
@@ -89,7 +91,8 @@ export function createCast(
 ): IMotionStage {
   const names: string[] = kinds.split("+");
   const cast = names.map((name: string): IMember => {
-    if (!Object.hasOwn(KINDS, name)) throw new Error(`No subject ${name}. There are ${Object.keys(KINDS).join(", ")}.`);
+    if (!Object.hasOwn(KINDS, name))
+      throw new Error(`No subject ${name}. There are ${Object.keys(KINDS).join(", ")}.`);
     const kind: IKind = KINDS[name as keyof typeof KINDS];
     return { name, kind, model: kind.model?.(modules) ?? null };
   });
@@ -97,25 +100,51 @@ export function createCast(
     x: Math.max(...cast.map(({ kind }: IMember): number => kind.spacing.x)),
     z: Math.max(...cast.map(({ kind }: IMember): number => kind.spacing.z)),
   };
-  const subjects = Array.from({ length: count }, (_: unknown, index: number): ISubject => {
-    const member: IMember = cast[index % cast.length]!;
-    return { ...member, id: `${member.name}-${index}`, at: { x: spacing.x * (index % COLUMNS), z: spacing.z * Math.floor(index / COLUMNS) } };
-  });
+  const subjects = Array.from(
+    { length: count },
+    (_: unknown, index: number): ISubject => {
+      const member: IMember = cast[index % cast.length]!;
+      return {
+        ...member,
+        id: `${member.name}-${index}`,
+        at: {
+          x: spacing.x * (index % COLUMNS),
+          z: spacing.z * Math.floor(index / COLUMNS),
+        },
+      };
+    },
+  );
   const { sdkCruise, sdkFrames, sdkStage, sdkTrot, person } = modules;
   const seconds: number = STRIDES * sdkTrot.STRIDE;
   const staging = sdkStage(compiler, {
-    id: "cast", location: LOCATION, end: sdkFrames.moment("start", seconds),
+    id: "cast",
+    location: LOCATION,
+    end: sdkFrames.moment("start", seconds),
     floor: 10 + Math.max(...subjects.flatMap(({ at }: ISubject): number[] => [at.x, at.z])) + spacing.z,
-    people: subjects.flatMap(({ id, model, at }: ISubject) => model === null ? [{ id, human: person, at }] : []),
-    things: subjects.flatMap(({ id, model, at }: ISubject) => model === null ? [] : [{ id, model, at: { ...at, y: 0 } }]),
-    statements: subjects.flatMap(({ id, kind, model, at }: ISubject): readonly IAutoMovieStagingStatement[] => kind.acts({ compiler, modules, id, model, at })),
+    people: subjects.flatMap(({ id, model, at }: ISubject) =>
+      model === null ? [{ id, human: person, at }] : [],
+    ),
+    things: subjects.flatMap(({ id, model, at }: ISubject) =>
+      model === null ? [] : [{ id, model, at: { ...at, y: 0 } }],
+    ),
+    statements: subjects.flatMap(
+      (
+        { id, kind, model, at }: ISubject,
+      ): readonly IAutoMovieStagingStatement[] =>
+        kind.acts({ compiler, modules, id, model, at }),
+    ),
   });
   return {
-    declarations: [...new Set(subjects.map(({ model }: ISubject) => model ?? person))],
-    staging: sdkCruise(staging, subjects.flatMap(({ id, kind }: ISubject) => {
-      const speed: number | undefined = kind.speed?.(modules);
-      return speed === undefined ? [] : [{ body: id, speed, seconds }];
-    })),
+    declarations: [
+      ...new Set(subjects.map(({ model }: ISubject) => model ?? person)),
+    ],
+    staging: sdkCruise(
+      staging,
+      subjects.flatMap(({ id, kind }: ISubject) => {
+        const speed: number | undefined = kind.speed?.(modules);
+        return speed === undefined ? [] : [{ body: id, speed, seconds }];
+      }),
+    ),
   };
 }
 

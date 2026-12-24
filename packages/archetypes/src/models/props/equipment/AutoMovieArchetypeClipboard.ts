@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import type { StationeryDrawModel } from "../../../internal/handheld-accessories/StationeryDrawModel";
 import { createClipboardArchetype } from "../../../internal/handheld-accessories/createClipboardArchetype";
 

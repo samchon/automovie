@@ -1,6 +1,15 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedRig, IAutoMovieResolvedStaging, IAutoMovieStagedCurve } from "@automovie/interface";
-import { AutoMovieKinematicsCoordinateTolerance, AutoMovieKinematicsPathTiming, AutoMovieKinematicsRigAsking } from "@automovie/kinematics";
+import type {
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieResolvedRig,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsCoordinateTolerance,
+  AutoMovieKinematicsPathTiming,
+  AutoMovieKinematicsRigAsking,
+} from "@automovie/kinematics";
 
 import type { IRateRun } from "./IRateRun";
 
@@ -20,18 +29,45 @@ export function runShares(
   if (coordinates.length === 1) return [1];
   if (shares !== null) return Array.from(shares);
   const { rig }: { readonly rig: IAutoMovieResolvedRig } = staging.bodies[body]!;
-  const covered: IAutoMovieStagedCurve = AutoMovieKinematicsPathTiming.integrate({
-    rate, interval, ramp, value: 0, speed: 0,
-    tolerance: AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate: coordinates[0]!, tolerance: staging.staging.tolerance }),
-  });
+  const covered: IAutoMovieStagedCurve = AutoMovieKinematicsPathTiming.integrate(
+    {
+      rate,
+      interval,
+      ramp,
+      value: 0,
+      speed: 0,
+      tolerance: AutoMovieKinematicsCoordinateTolerance.read({
+        rig,
+        coordinate: coordinates[0]!,
+        tolerance: staging.staging.tolerance,
+      }),
+    },
+  );
   const value: Float64Array = new Float64Array(1);
   let farthest: number = 0;
   for (const second of covered.times) {
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(covered, second, "left", value, null, 0);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      covered,
+      second,
+      "left",
+      value,
+      null,
+      0,
+    );
     if (Math.abs(value[0]!) > Math.abs(farthest)) farthest = value[0]!;
   }
-  if (farthest === 0) return Array.from(coordinates, () => 1 / coordinates.length);
-  const rest: number = coordinates.reduce((sum, coordinate) => sum + rig.coordinates[coordinate]!.rest, 0);
-  const [before, behind] = [rest, rest + farthest].map((total) => AutoMovieKinematicsRigAsking.divide({ rig, use: { coordinates, shares }, total }));
+  if (farthest === 0)
+    return Array.from(coordinates, () => 1 / coordinates.length);
+  const rest: number = coordinates.reduce(
+    (sum, coordinate) => sum + rig.coordinates[coordinate]!.rest,
+    0,
+  );
+  const [before, behind] = [rest, rest + farthest].map((total) =>
+    AutoMovieKinematicsRigAsking.divide({
+      rig,
+      use: { coordinates, shares },
+      total,
+    }),
+  );
   return behind!.map((one, part) => (one - before![part]!) / farthest);
 }

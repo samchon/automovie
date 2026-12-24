@@ -24,7 +24,6 @@ import { validateSoftSkin } from "../soft-body-skin/validateSoftSkin";
 import {
   prepareSoftBodyEmbedded,
 } from "../soft-body-surface/prepareSoftBodyEmbedded";
-
 import { softVectorMagnitude } from "./softVectorMagnitude";
 import { validateSoftAerodynamics } from "./validateSoftAerodynamics";
 import { validateSoftCompliance } from "./validateSoftCompliance";

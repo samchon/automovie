@@ -13,17 +13,6 @@ import type { ITimed } from "./ITimed";
 import { findSwings } from "./findSwings";
 import { findingsOf } from "./findingsOf";
 
-/** The difference that a span lays on the movement. */
-interface IJoined {
-  readonly corrections: readonly IAutoMovieResolvedPieces[];
-
-  /** Where it leaves the way between nothing and its first or last pose. */
-  readonly swings: readonly ISwing[];
-
-  /** What was joined otherwise than it was solved. */
-  readonly findings: readonly IPasses.IFinding[];
-}
-
 /**
  * Join the solved seconds of a span to the difference from the movement below it.
  *
@@ -50,7 +39,9 @@ export function joinSpan(
   const corrections: IAutoMovieResolvedPieces[] = [];
   const swings: ISwing[] = [];
   const findings: IPasses.IFinding[] = [];
-  const knots: readonly ISolvedKnot[] = [...solved].sort((a, b) => a.second - b.second);
+  const knots: readonly ISolvedKnot[] = [...solved].sort(
+    (a, b) => a.second - b.second,
+  );
   for (const { body, root, coordinates } of unknowns) {
     const life: IAutoMovieMotionInterval = {
       start: schedule.seconds[staging.bodies[body]!.from]!,
@@ -66,13 +57,19 @@ export function joinSpan(
     ];
     for (const [unknown, time, holder] of parts) {
       // A border between two holders keeps its whole difference when it is a solved second.
-      const grows: boolean = time.start === within.start && (time.start !== life.start || violated.start > time.start);
-      const fades: boolean = time.end === within.end && (time.end !== life.end || violated.end < time.end);
+      const grows: boolean = time.start === within.start &&
+        (time.start !== life.start ||
+        violated.start > time.start);
+      const fades: boolean = time.end === within.end &&
+        (time.end !== life.end ||
+        violated.end < time.end);
       const own: readonly ISolvedKnot[] = knots.filter(
         ({ second }) => (grows ? second > time.start : second >= time.start) && (fades ? second < time.end : second <= time.end),
       );
       if (own.length === 0) continue;
-      const holders: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
+      const holders: Int32Array = new Int32Array(staging.bodies.length).fill(
+        -1,
+      );
       holders[body] = holder;
       const ends: AutoMovieKinematicsPoseJoining.IProps["ends"] = [
         endOf(own[0]!.second, time.start),
@@ -89,10 +86,23 @@ export function joinSpan(
       });
       findings.push(...findingsOf(one));
       corrections.push(...one.value);
-      swings.push(...one.value.flatMap((pieces) => findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")));
+      swings.push(
+        ...one.value.flatMap((pieces) => findSwings(pieces, ends[0].type === "nothing", ends[1].type === "nothing")),
+      );
     }
   }
   return { corrections, swings, findings };
+}
+
+/** The difference that a span lays on the movement. */
+interface IJoined {
+  readonly corrections: readonly IAutoMovieResolvedPieces[];
+
+  /** Where it leaves the way between nothing and its first or last pose. */
+  readonly swings: readonly ISwing[];
+
+  /** What was joined otherwise than it was solved. */
+  readonly findings: readonly IPasses.IFinding[];
 }
 
 /** A knot at the end of the time keeps its difference. Behind any other one it runs out. */
@@ -100,7 +110,10 @@ function endOf(knot: number, end: number): AutoMovieKinematicsPoseJoining.IEnd {
   return knot === end ? { type: "kept" } : { type: "nothing", second: end };
 }
 
-function covers(outer: IAutoMovieMotionInterval, inner: IAutoMovieMotionInterval): boolean {
+function covers(
+  outer: IAutoMovieMotionInterval,
+  inner: IAutoMovieMotionInterval,
+): boolean {
   return outer.start <= inner.start && inner.end <= outer.end;
 }
 

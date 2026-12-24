@@ -47,7 +47,13 @@ export function hoodString(
       };
     }),
     seams: SIDES.map(([side]) =>
-      sewRuns(`${side}.string`, `${side}.string`, `${side}.hood`, ["top"], ["eyelet"]),
+      sewRuns(
+        `${side}.string`,
+        `${side}.string`,
+        `${side}.hood`,
+        ["top"],
+        ["eyelet"],
+      ),
     ),
     folds: SIDES.map(([side]) => ({
       id: `${side}.string`,

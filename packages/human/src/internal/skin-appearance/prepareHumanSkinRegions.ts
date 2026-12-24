@@ -3,10 +3,10 @@ import type {
   IAutoMovieResolvedBone,
 } from "@automovie/interface";
 
-import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import { HUMAN_EAR_OWNERS } from "../hair-surface/HUMAN_EAR_OWNERS";
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { locateHumanFaceLandmarks } from "../skin-relief/locateHumanFaceLandmarks";
+import { HUMAN_MOUTH_LINING_OWNERS } from "../skin-rig/HUMAN_MOUTH_LINING_OWNERS";
 import type { IPreparedMeshBuffers } from "../skin-rig/archive/IPreparedMeshBuffers";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import type { IHumanLipWeight } from "./IHumanLipWeight";
@@ -70,13 +70,22 @@ export function prepareHumanSkinRegions(
   const lining: number[] = [];
   for (let v: number = 0; v < count; ++v)
     if (inLining[skin.coordinates[3 * v]!] === 1) lining.push(v);
-  const vermilion: IHumanLipWeight | null = prepareHumanLipWeight(skin, positions, indices, inLining);
+  const vermilion: IHumanLipWeight | null = prepareHumanLipWeight(
+    skin,
+    positions,
+    indices,
+    inLining,
+  );
   return {
     lining: Uint32Array.from(lining),
     vermilion,
-    lip: vermilion === null ? mask([], []) : weighLip(positions, vermilion, (v: number): number =>
+    lip: vermilion === null ? mask([], []) : weighLip(positions, vermilion, (
+      v: number,
+    ): number =>
       vermilion.owners[skin.coordinates[3 * v]!]!),
-    wet: vermilion === null ? mask([], []) : weighLip(positions, vermilion, (v: number): number => vermilion.wet[v]!),
+    wet: vermilion === null ? mask([], []) : weighLip(positions, vermilion, (
+      v: number,
+    ): number => vermilion.wet[v]!),
     palm: glabrous(skin, positions, normals, count),
     ...complexion(skin, positions, indices, normals, inLining, seed),
     ...nails(skin, positions, normals, indices),
@@ -114,22 +123,33 @@ function complexion(
         });
   if (face === null || normals === null)
     return { flush: mask([], []), tan: mask([], []), shade: mask([], []) };
-  const joints: readonly IAutoMovieResolvedBone[] = skin.restBones.filter((bone: IAutoMovieResolvedBone): boolean =>
-    /(Thumb|Index|Middle|Ring|Little)(Metacarpal|Proximal|Intermediate|Distal)$/u.test(bone.bone));
+  const joints: readonly IAutoMovieResolvedBone[] = skin.restBones.filter(
+    (bone: IAutoMovieResolvedBone): boolean =>
+      /(Thumb|Index|Middle|Ring|Little)(Metacarpal|Proximal|Intermediate|Distal)$/u.test(
+        bone.bone,
+      ),
+  );
   const ears: Uint8Array = Uint8Array.from(
     skin.owners,
     (name: string): number => Number(HUMAN_EAR_OWNERS.has(name)),
   );
   const free: Float32Array = weighHumanEars(
-    positions, indices,
-    Uint8Array.from({ length: positions.length / 3 }, (_: unknown, v: number): number => ears[skin.coordinates[3 * v]!]!),
+    positions,
+    indices,
+    Uint8Array.from(
+      { length: positions.length / 3 },
+      (_: unknown, v: number): number => ears[skin.coordinates[3 * v]!]!,
+    ),
   );
   const flush: [number[], number[]] = [[], []];
   const tan: [number[], number[]] = [[], []];
   const shade: [number[], number[]] = [[], []];
   const weights: [number, number] = [0, 0];
   const lids: Float32Array = weighHumanLidMargins(skin);
-  const plates: readonly (readonly [number, number, number])[] = Array.from(lids, (_: number, v: number): number => v)
+  const plates: readonly (readonly [number, number, number])[] = Array.from(lids, (
+    _: number,
+    v: number,
+  ): number => v)
     .filter((v: number): boolean => skin.owners[skin.coordinates[3 * v]!]!.endsWith(".nail"))
     .map((v: number): readonly [number, number, number] => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
   for (let v: number = 0; v < positions.length / 3; ++v) {
@@ -137,18 +157,32 @@ function complexion(
     const owner: number = skin.coordinates[v3]!;
     if (inLining[owner] === 1) continue;
     weighHumanFaceTone(
-      face, positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!, normals[v3]!, weights,
+      face,
+      positions[v3]!,
+      positions[v3 + 1]!,
+      positions[v3 + 2]!,
+      normals[v3]!,
+      weights,
     );
-    const at: [number, number, number] = [positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!];
+    const at: [number, number, number] = [
+      positions[v3]!,
+      positions[v3 + 1]!,
+      positions[v3 + 2]!,
+    ];
     const joint: number = nearJoint(joints, at);
     const red: number = Math.max(
       weights[0] + free[v]! * (EAR - weights[0]), JOINT * joint, LID * lids[v]!,
       // The last joint of a finger lies within three of its reaches from the nail.
-      joint > 1e-4 ? FOLD * weighHumanNailFold(Math.sqrt(plates.reduce((least: number, [x, y, z]: readonly [number, number, number]): number =>
+      joint > 1e-4 ? FOLD * weighHumanNailFold(Math.sqrt(plates.reduce((
+        least: number,
+        [x, y, z]: readonly [number, number, number],
+      ): number =>
         Math.min(least, (at[0] - x) ** 2 + (at[1] - y) ** 2 + (at[2] - z) ** 2), Infinity))) : 0,
     );
     flush[0].push(v);
-    flush[1].push(Math.min(1, red + BLOOD * (0.5 + red) * mottleHumanSkin(...at, seed)));
+    flush[1].push(
+      Math.min(1, red + BLOOD * (0.5 + red) * mottleHumanSkin(...at, seed)),
+    );
     tan[0].push(v);
     tan[1].push(MELANIN * mottleHumanSkin(...at, seed + STREAM));
     if (weights[1] !== 0) {
@@ -160,10 +194,14 @@ function complexion(
 }
 
 /** How near a rest point lies to a joint of a finger, from zero to one. */
-function nearJoint(joints: readonly IAutoMovieResolvedBone[], [x, y, z]: readonly [number, number, number]): number {
+function nearJoint(
+  joints: readonly IAutoMovieResolvedBone[],
+  [x, y, z]: readonly [number, number, number],
+): number {
   let square: number = Infinity;
   for (const { worldPosition } of joints)
-    square = Math.min(square, (x - worldPosition.x) ** 2 + (y - worldPosition.y) ** 2 + (z - worldPosition.z) ** 2);
+    square =
+      Math.min(square, (x - worldPosition.x) ** 2 + (y - worldPosition.y) ** 2 + (z - worldPosition.z) ** 2);
   return Math.exp(-square / (KNUCKLE * KNUCKLE));
 }
 
@@ -190,7 +228,13 @@ function nails(
     edge[0].push(v);
     edge[1].push(1 - bed);
   }
-  return { nail: mask(...nail), edge: mask(...edge), nailPlaces: places, nailSides: sides, nailRoots: roots };
+  return {
+    nail: mask(...nail),
+    edge: mask(...edge),
+    nailPlaces: places,
+    nailSides: sides,
+    nailRoots: roots,
+  };
 }
 
 /** ESTIMATE: share of the full flush that an ear takes. */
@@ -241,7 +285,8 @@ function weighLip(
   for (let v3: number = 0; v3 < positions.length; v3 += 3) {
     const part: number = held(v3 / 3);
     if (part === 0) continue;
-    const weight: number = part * weigh(positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!);
+    const weight: number = part *
+      weigh(positions[v3]!, positions[v3 + 1]!, positions[v3 + 2]!);
     if (weight === 0) continue;
     vertices.push(v3 / 3);
     weights.push(weight);
@@ -273,8 +318,16 @@ function glabrous(
       return 0;
     },
   );
-  const leftPalm: [number, number, number] | null = palm(skin.restBones, "left", -1);
-  const rightPalm: [number, number, number] | null = palm(skin.restBones, "right", 1);
+  const leftPalm: [number, number, number] | null = palm(
+    skin.restBones,
+    "left",
+    -1,
+  );
+  const rightPalm: [number, number, number] | null = palm(
+    skin.restBones,
+    "right",
+    1,
+  );
   const stride: number = binding.influences ?? 4;
   const boneIndices: ArrayLike<number> = binding.boneIndices;
   const skinWeights: ArrayLike<number> = binding.weights;
@@ -297,10 +350,22 @@ function glabrous(
     }
     let group: number = 0;
     let bestSum: number = 0;
-    if (s1 > bestSum) { group = 1; bestSum = s1; }
-    if (s2 > bestSum) { group = 2; bestSum = s2; }
-    if (s3 > bestSum) { group = 3; bestSum = s3; }
-    if (s4 > bestSum) { group = 4; bestSum = s4; }
+    if (s1 > bestSum) {
+      group = 1;
+      bestSum = s1;
+    }
+    if (s2 > bestSum) {
+      group = 2;
+      bestSum = s2;
+    }
+    if (s3 > bestSum) {
+      group = 3;
+      bestSum = s3;
+    }
+    if (s4 > bestSum) {
+      group = 4;
+      bestSum = s4;
+    }
     if (group === 0) continue;
     const v3: number = 3 * v;
     const nx: number = normals[v3]!;
@@ -311,7 +376,9 @@ function glabrous(
     let facing: number;
     if (group >= 3) facing = -ny / length;
     else {
-      const axis: [number, number, number] | null = group === 1 ? leftPalm : rightPalm;
+      const axis: [number, number, number] | null = group === 1
+        ? leftPalm
+        : rightPalm;
       if (axis === null) continue;
       facing = (nx * axis[0] + ny * axis[1] + nz * axis[2]) / length;
     }

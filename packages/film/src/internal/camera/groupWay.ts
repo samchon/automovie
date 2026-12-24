@@ -14,10 +14,13 @@ export function groupWay(
   way: number,
 ): number {
   const [left, right, bottom, top]: readonly number[] =
-    [projection.left, projection.right, projection.bottom, projection.top].map((edge: number): number => edge / projection.near);
+    [projection.left, projection.right, projection.bottom, projection.top].map(
+      (edge: number): number => edge / projection.near,
+    );
   const across: number = Math.hypot(1, left!) + Math.hypot(1, right!);
   const upward: number = Math.hypot(1, bottom!) + Math.hypot(1, top!);
-  const depth: number = way * Math.max(across / (right! - left!), upward / (top! - bottom!));
+  const depth: number = way *
+    Math.max(across / (right! - left!), upward / (top! - bottom!));
   return Math.hypot(
     (way * across + (Math.abs(left!) + Math.abs(right!)) * depth) / 2,
     (way * upward + (Math.abs(bottom!) + Math.abs(top!)) * depth) / 2,

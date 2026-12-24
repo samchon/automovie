@@ -12,9 +12,21 @@ import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IDatabase } from "../records/IDatabase";
 
 export interface IServices {
-  model(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModel;
-  environment(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerEnvironment;
-  motion(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerMotion;
+  model(
+    registry: IAutoMovieCompilerRegistry,
+  ): (
+    request: IAutoMovieCompilerRequest,
+  ) => IAutoMovieCompilerModel;
+  environment(
+    registry: IAutoMovieCompilerRegistry,
+  ): (
+    request: IAutoMovieCompilerRequest,
+  ) => IAutoMovieCompilerEnvironment;
+  motion(
+    registry: IAutoMovieCompilerRegistry,
+  ): (
+    request: IAutoMovieCompilerRequest,
+  ) => IAutoMovieCompilerMotion;
   staging(
     registry: IAutoMovieCompilerRegistry,
     session: {
@@ -22,5 +34,9 @@ export interface IServices {
       readonly identity: AutoMovieCompiler.IProps["identity"];
     },
   ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging;
-  film(registry: IAutoMovieCompilerRegistry): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerFilm;
+  film(
+    registry: IAutoMovieCompilerRegistry,
+  ): (
+    request: IAutoMovieCompilerRequest,
+  ) => IAutoMovieCompilerFilm;
 }

@@ -15,6 +15,11 @@ export function placeClipSpot(
   if (link < 0) return at;
   const mirror: number = mirrors[link]!;
   return Rigid.prepareCompose({ position: clipPlaceAt(places, 3 * link), rotation: clipTurnAt(turns, 4 * link) })(
-    mirror > 0 ? at : { position: { ...at.position, x: -at.position.x }, rotation: mirrorClipTurn(at.rotation, mirror) },
+    mirror > 0
+      ? at
+      : {
+          position: { ...at.position, x: -at.position.x },
+          rotation: mirrorClipTurn(at.rotation, mirror),
+        },
   );
 }

@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieCompilerModelProvider, IAutoMovieTransform,
+  IAutoMovieAffordance,
+  IAutoMovieCompilerModelProvider,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
@@ -20,16 +22,27 @@ export function mountFrame(
   const local = rigid(frame);
   if (target === "site" && !surface) {
     const matches = sites.filter((site) => site.id === id);
-    if (matches.length !== 1) throw new RangeError(`Missing or ambiguous wearer site ${id}`);
+    if (matches.length !== 1)
+      throw new RangeError(`Missing or ambiguous wearer site ${id}`);
     return rigid(compose(rigid(matches[0]!.frame), local));
   }
   const byName = new Map<string, { parent: string | null; rest: IAutoMovieTransform }>();
   for (const row of bones) {
     const name = "bone" in row ? row.bone : row.id;
-    if (byName.has(name)) throw new RangeError(`Duplicate wearer joint ${name}`);
+    if (byName.has(name))
+      throw new RangeError(`Duplicate wearer joint ${name}`);
     byName.set(name, row);
   }
-  let result = surface ? compose(facing(surface.point, surface.normal, cross(surface.normal, surface.forward)), local) : local;
+  let result = surface
+    ? compose(
+        facing(
+          surface.point,
+          surface.normal,
+          cross(surface.normal, surface.forward),
+        ),
+        local,
+      )
+    : local;
   let name: string | null = surface?.bone ?? id;
   while (name !== null) {
     const row = byName.get(name);

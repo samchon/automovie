@@ -25,7 +25,10 @@ export namespace IAutoMovieCompilerEntityDraw {
     /** Parts moved by a joint on their path to the root, in model order. */
     readonly drivenParts: readonly string[];
     /** Both sides share the entity plan's continuous pose. Invalid times or joint values refuse. */
-    read(filmSecond: number, side?: "left" | "right"): IAutoMovieResult<ISample, IAutoMovieConstraintError, null>;
+    read(
+      filmSecond: number,
+      side?: "left" | "right",
+    ): IAutoMovieResult<ISample, IAutoMovieConstraintError, null>;
   }
 
   export interface ISample {

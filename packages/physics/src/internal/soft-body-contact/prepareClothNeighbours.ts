@@ -197,9 +197,13 @@ export function prepareClothNeighbours({
           start.position[at] = Math.min(position[at]!, predicted[at]!);
           start.predicted[at] = Math.max(position[at]!, predicted[at]!);
         }
-      bank.search!(feature, bank.later ? owner + 1 : 0, (slot: number): void => {
-        if (!shares(feature, bank.features[slot]!)) visit(slot);
-      });
+      bank.search!(
+        feature,
+        bank.later ? owner + 1 : 0,
+        (slot: number): void => {
+          if (!shares(feature, bank.features[slot]!)) visit(slot);
+        },
+      );
     }
 
     return {

@@ -1,4 +1,9 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieDirections, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieDirections,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
@@ -21,7 +26,10 @@ import { AutoMovieMotionHandling } from "./AutoMovieMotionHandling";
 /** Fine work of small members on small places and light things. */
 export namespace AutoMovieMotionFingerActs {
   /** Taps on a screen or a pad of keys. */
-  export interface IText extends Omit<AutoMovieMotionHandling.IPlay, "supports"> {
+  export interface IText extends Omit<
+    AutoMovieMotionHandling.IPlay,
+    "supports"
+  > {
     /**
      * Frames that are brought somewhere before the first tap and stay there while the taps
      * last: the thing that is tapped, where another end holds it, or the wrist of the end
@@ -44,12 +52,33 @@ export namespace AutoMovieMotionFingerActs {
     return act(props, ({ voices, stance, places, returns }) => ({
       moments: [
         after("typed", at("way/taps/end"), 0),
-        returns.length === 0 ? after("end", at("typed"), 0) : comesLast("end", returns.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/returns${index}/arrival`))),
+        returns.length === 0
+          ? after("end", at("typed"), 0)
+          : comesLast(
+              "end",
+              returns.map(
+                (_: AutoMovieMotionReach.IThrough.IPlace, index: number) =>
+                  at(`way/returns${index}/arrival`),
+              ),
+            ),
       ],
       way: [
-        AutoMovieMotionHandling.play({ id: "taps", location, from: at("begin"), voices, supports: [], stance }),
-        ...places.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`places${index}`, location, at("begin"), place, at("taps/end"))),
-        ...returns.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`returns${index}`, location, at("taps/end"), place)),
+        AutoMovieMotionHandling.play({
+          id: "taps",
+          location,
+          from: at("begin"),
+          voices,
+          supports: [],
+          stance,
+        }),
+        ...places.map((
+          place: AutoMovieMotionReach.IThrough.IPlace,
+          index: number,
+        ): StatementDraft => brought(`places${index}`, location, at("begin"), place, at("taps/end"))),
+        ...returns.map((
+          place: AutoMovieMotionReach.IThrough.IPlace,
+          index: number,
+        ): StatementDraft => brought(`returns${index}`, location, at("taps/end"), place)),
       ],
     }));
   }
@@ -88,17 +117,36 @@ export namespace AutoMovieMotionFingerActs {
    */
   export function turnPage(props: ITurnPage): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ grip, hinge, angle, arrives, turns, pace, stance, returns }) => ({
-      moments: [after("held", at("way/turns/contact"), 0), after("turned", at("way/turns/end"), 0), after("end", returns === null ? at("turned") : at("way/returns/arrival"), 0)],
-      lasting: borne(stance, at("end")),
-      way: [
-        AutoMovieMotionContact.drive({
-          ...grip, id: "turns", location, from: at("begin"), arrives, lasts: 0, stance: standing(stance),
-          coordinate: hinge, values: [{ value: angle, when: turns }], pace,
-        }),
-        ...(returns === null ? [] : [brought("returns", location, at("turns/end"), returns)]),
-      ],
-    }));
+    return act(
+      props,
+      ({ grip, hinge, angle, arrives, turns, pace, stance, returns }) => ({
+        moments: [
+          after("held", at("way/turns/contact"), 0),
+          after("turned", at("way/turns/end"), 0),
+          after(
+            "end",
+            returns === null ? at("turned") : at("way/returns/arrival"),
+            0,
+          ),
+        ],
+        lasting: borne(stance, at("end")),
+        way: [
+          AutoMovieMotionContact.drive({
+            ...grip,
+            id: "turns",
+            location,
+            from: at("begin"),
+            arrives,
+            lasts: 0,
+            stance: standing(stance),
+            coordinate: hinge,
+            values: [{ value: angle, when: turns }],
+            pace,
+          }),
+          ...(returns === null ? [] : [brought("returns", location, at("turns/end"), returns)]),
+        ],
+      }),
+    );
   }
 
   /**
@@ -108,7 +156,9 @@ export namespace AutoMovieMotionFingerActs {
    *
    * @returns The act with the moments `begin`, `contact`, `leaves` and `end`.
    */
-  export function dealCard(props: AutoMovieMotionHandling.IPutDown): IAutoMovieStagingGroup {
+  export function dealCard(
+    props: AutoMovieMotionHandling.IPutDown,
+  ): IAutoMovieStagingGroup {
     return AutoMovieMotionHandling.putDown(props);
   }
 
@@ -124,7 +174,10 @@ export namespace AutoMovieMotionFingerActs {
   }
   export namespace ICountMoney {
     /** One note, coin or chip. */
-    export interface IPiece extends Omit<AutoMovieMotionHandling.IPutDown, keyof IAutoMovieMotionStart> {}
+    export interface IPiece extends Omit<
+      AutoMovieMotionHandling.IPutDown,
+      keyof IAutoMovieMotionStart
+    > {}
   }
 
   /**
@@ -140,9 +193,15 @@ export namespace AutoMovieMotionFingerActs {
         ...pieces.map((_: ICountMoney.IPiece, index: number): StatementDraft => after(`counted${index}`, at(`way/piece${index}/leaves`), 0)),
         after("end", at(`way/piece${pieces.length - 1}/end`), 0),
       ],
-      way: pieces.map((piece: ICountMoney.IPiece, index: number): StatementDraft => AutoMovieMotionHandling.putDown({
-        ...piece, id: `piece${index}`, location, from: index === 0 ? at("begin") : at(`piece${index - 1}/end`),
-      })),
+      way: pieces.map(
+        (piece: ICountMoney.IPiece, index: number): StatementDraft =>
+          AutoMovieMotionHandling.putDown({
+            ...piece,
+            id: `piece${index}`,
+            location,
+            from: index === 0 ? at("begin") : at(`piece${index - 1}/end`),
+          }),
+      ),
     }));
   }
 

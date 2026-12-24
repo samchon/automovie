@@ -16,5 +16,7 @@ export function addFinding(report: IReadingReport, fault: IReadingFault): void {
     ...rest,
   };
   if (remedy !== undefined) report.remedies.set(finding, remedy);
-  (remedy !== undefined ? report.errors : warning ? report.warnings : told ? report.told : report.errors).push(finding);
+  (remedy !== undefined ? report.errors : warning ? report.warnings : told ? report.told : report.errors).push(
+    finding,
+  );
 }

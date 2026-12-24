@@ -1,13 +1,13 @@
-import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   IAutoMovieBone,
   IAutoMovieJointRotationDomain,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
 import type { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
 
 import { plantingPrepareChainRigConstants } from "./plantingPrepareChainRigConstants";

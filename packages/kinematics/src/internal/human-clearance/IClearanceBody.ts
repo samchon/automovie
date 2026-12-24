@@ -6,6 +6,13 @@ export interface IClearanceBody {
   readonly id: string;
   readonly times: readonly number[];
   speed(start: number, end: number): number | null;
-  read(instant: Reader.IInstant, sample: Reader.ISample): readonly Gjk.ISolid[] | null;
-  distance?(solid: Gjk.ISolid, instant: Reader.IInstant, sample: Reader.ISample): { readonly lower: number; readonly upper: number } | null;
+  read(
+    instant: Reader.IInstant,
+    sample: Reader.ISample,
+  ): readonly Gjk.ISolid[] | null;
+  distance?(
+    solid: Gjk.ISolid,
+    instant: Reader.IInstant,
+    sample: Reader.ISample,
+  ): { readonly lower: number; readonly upper: number } | null;
 }

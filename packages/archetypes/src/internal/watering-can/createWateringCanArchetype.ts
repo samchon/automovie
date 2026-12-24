@@ -86,7 +86,10 @@ export function createWateringCanArchetype(
     spoutRoot,
     scaled(OUTLET_HEIGHT, rootRadius),
   );
-  const outletTop = sum<Dimension>(spoutRoot, scaled(OUTLET_HEIGHT, rootRadius));
+  const outletTop = sum<Dimension>(
+    spoutRoot,
+    scaled(OUTLET_HEIGHT, rootRadius),
+  );
   // The spout's end, `+Y` out along the spout and `+X` to the can's left.
   const mouth: Anchor = {
     part: null,
@@ -123,7 +126,10 @@ export function createWateringCanArchetype(
   const tip = (radius: Bind): Anchor[] =>
     ROUND.map((angle) => {
       const [x, down] = around(angle);
-      return { ...mouth, reach: { x: scaled(x, radius), z: scaled(down, radius) } };
+      return {
+        ...mouth,
+        reach: { x: scaled(x, radius), z: scaled(down, radius) },
+      };
     });
   const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
     {
@@ -182,7 +188,10 @@ export function createWateringCanArchetype(
         type: "loft",
         closed: true,
         outer: [root(rootRadius), tip(tipRadius)],
-        inner: [root(difference(rootRadius, wall)), tip(difference(tipRadius, wall))],
+        inner: [
+          root(difference(rootRadius, wall)),
+          tip(difference(tipRadius, wall)),
+        ],
       },
       color: BODY,
       surface: "plastic",
@@ -308,10 +317,7 @@ export function createWateringCanArchetype(
       },
       grip: "power",
       aperture: handle,
-      length: difference<Dimension>(
-        scaled(2, halfSpan),
-        scaled(2, handle),
-      ),
+      length: difference<Dimension>(scaled(2, halfSpan), scaled(2, handle)),
     },
     {
       id: "spout",

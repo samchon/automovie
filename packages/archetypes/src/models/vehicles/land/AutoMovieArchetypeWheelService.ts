@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { IWheelServiceDimensions } from "../../../internal/wheel-service/IWheelServiceDimensions";
 import { WHEEL_SERVICE_COLORS } from "../../../internal/wheel-service/WHEEL_SERVICE_COLORS";
 import { WHEEL_SERVICE_SIZE } from "../../../internal/wheel-service/WHEEL_SERVICE_SIZE";

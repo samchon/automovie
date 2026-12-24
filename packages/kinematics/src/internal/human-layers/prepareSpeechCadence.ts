@@ -40,14 +40,22 @@ export function prepareSpeechCadence(
   const { layer: { headScale }, start, end } = span;
   const nods: IStep[] = [];
   /** Turn the head by some degrees at a second and take it back. */
-  function turn(from: number, second: number, to: number, change: number): void {
+  function turn(
+    from: number,
+    second: number,
+    to: number,
+    change: number,
+  ): void {
     if (holdsWhole(span, interval, { start: from, end: to }))
       nods.push({ start: from, end: second, change }, { start: second, end: to, change: -change });
   }
   if (headScale !== undefined) {
     for (const { second, strength } of spokenAccents(lines))
       turn(second - NOD.to, second, second + NOD.back, headScale * strength);
-    for (const phrase of spokenPhrases(lines)) if (phrase.ending === "falling" || phrase.ending === "rising")
+    for (const phrase of spokenPhrases(lines)) if (
+      phrase.ending === "falling" ||
+      phrase.ending === "rising"
+    )
       turn(Math.max(phrase.start, phrase.end - CLOSE.to), phrase.end, phrase.end + CLOSE.back,
         phrase.ending === "falling" ? headScale : -headScale);
   }
@@ -57,10 +65,19 @@ export function prepareSpeechCadence(
 
   const nod: (second: number) => number = prepareSteps(nods);
   const filled: (second: number) => number = prepareSteps(air);
-  const turns: ReadonlySet<number> = new Set([...nods, ...air].flatMap((step) => [step.start, step.end]));
+  const turns: ReadonlySet<number> = new Set(
+    [...nods, ...air].flatMap((step) => [step.start, step.end]),
+  );
   return {
-    performer, start, end, yields: false,
-    keys: [start, ...[...turns].filter((at) => at > start && at < end).sort((a, b) => a - b), end],
+    performer,
+    start,
+    end,
+    yields: false,
+    keys: [
+      start,
+      ...[...turns].filter((at) => at > start && at < end).sort((a, b) => a - b),
+      end,
+    ],
     at: (second) => {
       const shown: number = layerShare(span, second);
       const flexion: number = shown * nod(second) / NECK.length;

@@ -1,5 +1,3 @@
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
-import type { AutoMovieGeometryPhysicalShapeRay } from "../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
 import type {
   IAutoMovieArticulatedRig,
   IAutoMovieLinkBody,
@@ -13,12 +11,13 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import type { AutoMovieGeometryPhysicalShapeRay } from "../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
 import type { IPlacedEntity } from "../entity-preparation/IPlacedEntity";
 import type { IPlacedFrames } from "../entity-preparation/IPlacedFrames";
 import { prepareCompose } from "../entity-preparation/prepareCompose";
 import { preparePlacedEntity } from "../entity-preparation/preparePlacedEntity";
 import { preparePhysicalShapeSurface } from "../physical-shape/ray/preparePhysicalShapeSurface";
-
 import type { ILinkReading } from "./ILinkReading";
 import type { IPlacedPart } from "./IPlacedPart";
 import type { ISegmentEnds } from "./ISegmentEnds";

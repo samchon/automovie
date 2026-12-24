@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -20,29 +20,53 @@ export function bindReleases(
   releaseOnly: boolean = false,
   visit?: IGoalContext["visit"],
 ): IAutoMovieResult<{ releases: Map<string, IRelease>; returns: IRelease[] }, IAutoMovieCompilerFinding, null> {
-  function holds(grip: Reader.ICustody, side: AutoMovieHumanSide, time: number): boolean {
+  function holds(
+    grip: Reader.ICustody,
+    side: AutoMovieHumanSide,
+    time: number,
+  ): boolean {
     if (grip.site === (side === "left" ? "gripLeft" : "gripRight")) return true;
-    return reader.contacts.some(({ performer, part, support, kind, start, end }) =>
+    return reader.contacts.some((
+      { performer, part, support, kind, start, end },
+    ) =>
       performer === grip.carrier && part === `${side}Hand` && kind === "grip" &&
       support.kind === "prop" && support.subject === grip.prop && support.carries !== false &&
       start < time && end === time);
   }
   const releases: Map<string, IRelease> = new Map();
   const returns: IRelease[] = [];
-  for (const { row, parts } of humans) for (const [index, part] of parts.entries()) {
+  for (const { row, parts } of humans) for (
+    const [index, part] of
+    parts.entries()
+  ) {
     if (part.type !== "custodyLaunch" && part.type !== "custodyLoose") continue;
     if (part.type === "custodyLaunch" && part.props.prop === undefined &&
         !part.props.holding && part.props.aim.type !== "inherit") continue;
     visit?.(row);
-    const path: (string | number)[] = [...row.occurrence.path, "parts", index, "props"];
-    const time = row.instants.find((item) => item.name === part.props.time)?.filmSecond;
+    const path: (string | number)[] = [
+      ...row.occurrence.path,
+      "parts",
+      index,
+      "props",
+    ];
+    const time = row.instants.find(
+      (item) => item.name === part.props.time,
+    )?.filmSecond;
     if (time === undefined || time < row.interval.start)
       return motionFailure("motion.flight", "reference", part.props.time, "a placed release instant",
         "The launch has no played anchor.", [...path, "time"]);
-    if (time > row.interval.end || (!releaseOnly && time === reader.interval.end)) continue;
+    if (
+      time > row.interval.end ||
+      (!releaseOnly &&
+      time === reader.interval.end)
+    )
+      continue;
     if (part.type === "custodyLoose") {
       const { prop } = part.props;
-      if (releases.has(prop) || reader.custody.some((other) => other.prop === prop && other.interval.end > time))
+      if (
+        releases.has(prop) ||
+        reader.custody.some((other) => other.prop === prop && other.interval.end > time)
+      )
         return motionFailure("motion.flight", "conflict", prop, "one release followed by uninterrupted flight",
           "Another grip or launch requires an admitted handover.", path);
       const loose = looseRelease(row, part.props, time, reader);
@@ -61,28 +85,54 @@ export function bindReleases(
           : "The requested swing has no measured release fit.", path);
     const grips: Reader.ICustody[] = reader.custody.filter((grip) => grip.carrier === row.performer &&
       (prop === undefined || grip.prop === prop) && grip.interval.start < time && grip.interval.end === time);
-    const selected: Reader.ICustody[] = grips.filter((grip) => sides.some((side) => holds(grip, side, time)));
+    const selected: Reader.ICustody[] = grips.filter((grip) =>
+      sides.some((side) => holds(grip, side, time)),
+    );
     if ((prop !== undefined && !holding && !selected.length) ||
-        (!holding && prop !== undefined && sides.some((side) => !selected.some((grip) => holds(grip, side, time)))))
+        (!holding &&
+          prop !== undefined &&
+          sides.some((side) => !selected.some((
+          grip,
+        ) => holds(grip, side, time)))))
       return motionFailure("motion.flight", "reference", prop ?? row.performer, "a closing grip for each releasing hand",
         "The left limit does not establish the declared hold.", [...path, "sides"]);
     for (const grip of selected) {
       const id: string = grip.prop;
-      const take = props.start === undefined ? undefined : row.instants.find((mark) => mark.name === props.start)?.filmSecond;
-      const caught = aim.type === "rebound" ? row.instants.find((mark) => mark.name === aim.time)?.filmSecond : undefined;
-      const next = reader.custody.find((other) => other.prop === id && other.interval.end > time);
+      const take = props.start === undefined
+        ? undefined
+        : row.instants.find((mark) => mark.name === props.start)?.filmSecond;
+      const caught = aim.type === "rebound"
+        ? row.instants.find((mark) => mark.name === aim.time)?.filmSecond
+        : undefined;
+      const next = reader.custody.find(
+        (other) => other.prop === id && other.interval.end > time,
+      );
       if (aim.type === "rebound" && (!next || next.interval.start !== caught || next.carrier !== grip.carrier ||
           next.site !== grip.site || !(caught > time)))
         return motionFailure("motion.flight", "reference", id, "the returning hand registration",
           "A rebound requires the same socket at its named reception.", path);
-      if ((releases.has(id) ? take !== grip.interval.start : props.start !== undefined) || (next && !caught))
+      if (
+        (releases.has(id) ? take !== grip.interval.start : props.start !== undefined) ||
+        (next &&
+        !caught)
+      )
         return motionFailure("motion.flight", "conflict", id, "one release followed by uninterrupted flight",
           "Another grip or launch requires an admitted handover.", path);
-      const frame: ReturnType<Reader["prop"]> = reader.prop(id, { filmSecond: time, side: "left" });
+      const frame: ReturnType<Reader["prop"]> = reader.prop(id, {
+        filmSecond: time,
+        side: "left",
+      });
       if (!frame.success) return motionFailure("motion.flight", "reference", id, "a measured left limit of the prop",
         frame.errors[0]!.reason, path);
-      const release: IRelease = { row, prop: id, time, frame: frame.value,
-        props: velocity ? { ...props, aim: { type: "velocity", velocity } } : props };
+      const release: IRelease = {
+        row,
+        prop: id,
+        time,
+        frame: frame.value,
+        props: velocity
+          ? { ...props, aim: { type: "velocity", velocity } }
+          : props,
+      };
       if (releases.has(id)) returns.push(release);
       else releases.set(id, release);
     }

@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IPhotoModel } from "./IPhotoModel";
 
 /**
@@ -16,10 +17,14 @@ export function solveWeights(
 ): number[][] | null {
   const solve = AutoMovieGeometryMath.prepareLinearSystem(
     columns.map((i: number): number[] =>
-      columns.map((j: number): number => model.gram[i]![j]! + (i === j ? penalty : 0)),
+      columns.map(
+        (j: number): number => model.gram[i]![j]! + (i === j ? penalty : 0),
+      ),
     ),
   );
   return solve
-    ? model.cross.map((axis: number[]): number[] => solve(columns.map((j: number): number => axis[j]!)))
+    ? model.cross.map((axis: number[]): number[] =>
+        solve(columns.map((j: number): number => axis[j]!)),
+      )
     : null;
 }

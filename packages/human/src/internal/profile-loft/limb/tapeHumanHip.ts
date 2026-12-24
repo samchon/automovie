@@ -9,7 +9,10 @@ import { tapeHumanPoints } from "./tapeHumanPoints";
  * @param level Height of the tape in millimetres.
  * @param parts Sketches of the trunk and of the left leg. The right side reflects the left.
  */
-export function tapeHumanHip(level: number, parts: readonly (readonly (readonly AutoMovieVector3Tuple[])[])[]): number {
+export function tapeHumanHip(
+  level: number,
+  parts: readonly (readonly (readonly AutoMovieVector3Tuple[])[])[],
+): number {
   const points: (readonly [number, number])[] = [];
   for (const rows of parts)
     for (let i: number = 1; i < rows.length; ++i)

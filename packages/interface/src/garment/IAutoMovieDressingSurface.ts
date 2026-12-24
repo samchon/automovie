@@ -2,7 +2,10 @@ import type { IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieGarmentWearer } from "../human";
 
 /** Neutral geometry supplied independently of a model generator. */
-export interface IAutoMovieDressingSurface extends Omit<IAutoMovieGarmentWearer, "accepts"> {
+export interface IAutoMovieDressingSurface extends Omit<
+  IAutoMovieGarmentWearer,
+  "accepts"
+> {
   readonly type: "surface";
   /**
    * Observed section centres in neutral wearer metres.

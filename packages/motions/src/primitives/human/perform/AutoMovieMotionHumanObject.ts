@@ -54,7 +54,11 @@ export namespace AutoMovieMotionHumanObject {
     subject: string,
     id?: string,
   ): IAutoMovieMotionHumanPartKeepClear.IAperture {
-    return { type: "aperture", entity: subject, ...(id === undefined ? {} : { id }) };
+    return {
+      type: "aperture",
+      entity: subject,
+      ...(id === undefined ? {} : { id }),
+    };
   }
 
   /** Select a seat by id or require the carrier to have exactly one. */
@@ -72,7 +76,11 @@ export namespace AutoMovieMotionHumanObject {
   ): IAutoMovieMotionFrameTarget {
     const owner = performer === undefined ? {} : { entity: performer };
     return grip.bone === undefined
-      ? { type: "site", ...owner, site: grip.side === "left" ? "gripLeft" : "gripRight" }
+      ? {
+          type: "site",
+          ...owner,
+          site: grip.side === "left" ? "gripLeft" : "gripRight",
+        }
       : { type: "link", ...owner, link: grip.bone };
   }
 }

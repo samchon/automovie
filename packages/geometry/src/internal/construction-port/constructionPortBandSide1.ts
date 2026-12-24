@@ -1,9 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { IConstructionPortBandCurve2 } from "./IConstructionPortBandCurve2";
 import type { IConstructionPortBandJet1 } from "./IConstructionPortBandJet1";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /**
  * Read a side `sum kappa F(x(c) + lambda t m(c))` with its first-order `(t, c)`

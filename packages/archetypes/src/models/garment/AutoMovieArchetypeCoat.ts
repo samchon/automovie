@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import { coatStyle } from "../../internal/garment-coat/coatStyle";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";
@@ -67,8 +70,10 @@ export namespace AutoMovieArchetypeCoat {
    * Dimensions every kind has. The torso's length decides between a coat to the
    * hip, the thigh and the knee, and `stations` are its buttons or teeth.
    */
-  export interface IBase
-    extends Omit<AutoMovieArchetypeShirt.IParams, "collar" | "breastPocket"> {
+  export interface IBase extends Omit<
+    AutoMovieArchetypeShirt.IParams,
+    "collar" | "breastPocket"
+  > {
     readonly pocket: IPocket;
     /**
      * Close the front with a zipper, whose lowest tooth is the first station.

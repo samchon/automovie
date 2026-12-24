@@ -10,10 +10,18 @@ import { addressKey } from "./addressKey";
  *
  * @param moments The names of the moments, by `momentKeys`.
  */
-export function durationKeys({ durations }: Pick<IAutoMovieResolvedStaging, "durations">, moments: readonly string[]): readonly string[] {
+export function durationKeys(
+  { durations }: Pick<IAutoMovieResolvedStaging, "durations">,
+  moments: readonly string[],
+): readonly string[] {
   const counts: Map<string, number> = new Map();
   return durations.map(({ statement, limit, from, to }) => {
-    const key: string = JSON.stringify([addressKey(statement), limit, moments[from], moments[to]]);
+    const key: string = JSON.stringify([
+      addressKey(statement),
+      limit,
+      moments[from],
+      moments[to],
+    ]);
     const count: number = counts.get(key) ?? 0;
     counts.set(key, count + 1);
     return `${key}${count}`;

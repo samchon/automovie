@@ -52,8 +52,9 @@ export namespace IAutoMovieMotionHumanPartCrawl {
   }
 
   /** A crawl along the entry heading, counted in cycles. */
-  export interface IFaceDown<Instant extends string = string>
-    extends IWindow<Instant> {
+  export interface IFaceDown<
+    Instant extends string = string,
+  > extends IWindow<Instant> {
     /** Forward travel per full cycle in metres. */
     stride: number;
 

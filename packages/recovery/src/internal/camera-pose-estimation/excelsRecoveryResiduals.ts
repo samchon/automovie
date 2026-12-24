@@ -7,6 +7,9 @@ export function excelsRecoveryResiduals(
 ): boolean {
   return (
     a.indices.length > b.indices.length ||
-    (a.indices.length === b.indices.length && (a.medianPx ?? Infinity) < (b.medianPx ?? Infinity))
+    (a.indices.length === b.indices.length &&
+      (a.medianPx ??
+      Infinity) < (b.medianPx ??
+      Infinity))
   );
 }

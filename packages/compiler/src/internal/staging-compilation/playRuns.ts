@@ -36,12 +36,25 @@ export function playRuns(
     const request: ILooseRequest = requests[number]!;
     const members: string = looseKey(staging, request);
     const start: number = seconds[from]!;
-    const own: ILaidRun | undefined = played.runs.filter((one) => one.members === members && one.run.interval.end === start).at(-1);
-    const before: ILooseRun | null = own?.run ?? (leg !== null && start === seconds[begin] ? continueRuns(leg.loose, request, start) : null);
-    const answer: ReturnType<typeof simulateLoose> = simulateLoose(timed, played, request, seconds[to]!, before, begin === 0 ? "" : momentKeys(staging)[begin]!);
+    const own: ILaidRun | undefined = played.runs.filter((one) => one.members === members && one.run.interval.end === start).at(
+      -1,
+    );
+    const before: ILooseRun | null = own?.run ??
+      (leg !== null && start === seconds[begin] ? continueRuns(leg.loose, request, start) : null);
+    const answer: ReturnType<typeof simulateLoose> = simulateLoose(
+      timed,
+      played,
+      request,
+      seconds[to]!,
+      before,
+      begin === 0 ? "" : momentKeys(staging)[begin]!,
+    );
     findingsOf(answer).forEach((finding) => passes.tell(finding));
     const laid: ILaidRun = { members, run: answer.value };
-    const next: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...played, runs: [...played.runs, laid] });
+    const next: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+      ...played,
+      runs: [...played.runs, laid],
+    });
     if (!next.success) return next;
     played = { ...next.value, outside: loadRuns(timed, next.value, [laid]) };
   }

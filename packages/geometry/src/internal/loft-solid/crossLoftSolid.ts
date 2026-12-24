@@ -19,7 +19,11 @@ export function crossLoftSolid(
   fx: number, fy: number, fz: number, tx: number, ty: number, tz: number,
 ): number {
   const [dx, dy, dz]: [number, number, number] = [tx - fx, ty - fy, tz - fz];
-  const [wx, wy, wz]: [number, number, number] = [Math.abs(dx), Math.abs(dy), Math.abs(dz)];
+  const [wx, wy, wz]: [number, number, number] = [
+    Math.abs(dx),
+    Math.abs(dy),
+    Math.abs(dz),
+  ];
   // The longest direction becomes the depth. The other two follow it in turn.
   const depth: number = wx >= wy && wx >= wz ? 0 : wy >= wz ? 1 : 2;
   const long: number = depth === 0 ? dx : depth === 1 ? dy : dz;
@@ -28,7 +32,11 @@ export function crossLoftSolid(
   const v: number = depth === 0 ? 2 : depth - 1;
   const from: readonly [number, number, number] = [fx, fy, fz];
   const along: readonly [number, number, number] = [dx, dy, dz];
-  const [ou, ov, od]: [number, number, number] = [from[u]!, from[v]!, from[depth]!];
+  const [ou, ov, od]: [number, number, number] = [
+    from[u]!,
+    from[v]!,
+    from[depth]!,
+  ];
   const [su, sv]: [number, number] = [along[u]! / long, along[v]! / long];
   const [ix, iy, iz]: [number, number, number] = [1 / dx, 1 / dy, 1 / dz];
   let sum: number = 0;
@@ -40,8 +48,18 @@ export function crossLoftSolid(
     const [ax, bx] = [(bounds[k6]! - fx) * ix, (bounds[k6 + 3]! - fx) * ix];
     const [ay, by] = [(bounds[k6 + 1]! - fy) * iy, (bounds[k6 + 4]! - fy) * iy];
     const [az, bz] = [(bounds[k6 + 2]! - fz) * iz, (bounds[k6 + 5]! - fz) * iz];
-    const enter: number = Math.max(0, Math.min(ax, bx), Math.min(ay, by), Math.min(az, bz));
-    const leave: number = Math.min(1, Math.max(ax, bx), Math.max(ay, by), Math.max(az, bz));
+    const enter: number = Math.max(
+      0,
+      Math.min(ax, bx),
+      Math.min(ay, by),
+      Math.min(az, bz),
+    );
+    const leave: number = Math.min(
+      1,
+      Math.max(ax, bx),
+      Math.max(ay, by),
+      Math.max(az, bz),
+    );
     // Rounding must not lose a box. A segment within a side of it has no number
     // here and goes on as well.
     if (enter > leave + 1e-12) continue;
@@ -69,7 +87,12 @@ export function crossLoftSolid(
       const eb: number = cu * av - cv * au;
       const ec: number = au * bv - av * bu;
       const side: number = Math.sign(ea || bv - cv || cu - bu);
-      if (side === 0 || side !== Math.sign(eb || cv - av || au - cu) || side !== Math.sign(ec || av - bv || bu - au)) continue;
+      if (
+        side === 0 ||
+        side !== Math.sign(eb || cv - av || au - cu) ||
+        side !== Math.sign(ec || av - bv || bu - au)
+      )
+        continue;
       const area: number = ea + eb + ec;
       const share: number = (ea * ad + eb * bd + ec * cd) / area / long;
       if (share > 0 && share <= 1) sum += long > 0 ? side : -side;

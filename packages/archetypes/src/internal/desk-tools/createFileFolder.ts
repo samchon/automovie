@@ -10,9 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 import { FOLDER_COLOR } from "./FOLDER_COLOR";
 
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
-
 /**
  * A file folder lying flat, its spine at `-X`, its front cover opening from the
  * spine's top until its edge lies on the desk, and a tab on the back cover's
@@ -211,3 +208,6 @@ export function createFileFolder(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;

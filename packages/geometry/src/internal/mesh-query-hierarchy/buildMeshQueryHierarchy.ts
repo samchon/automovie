@@ -5,105 +5,6 @@ const RADIX_THRESHOLD: number = 256;
 const LITTLE_ENDIAN: boolean =
   new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 
-function sortAxisMerge(
-  centres: Float64Array,
-  n: number,
-  out: Int32Array,
-  tmp: Int32Array,
-): void {
-  for (let i: number = 0; i < n; ++i) out[i] = i;
-  let src: Int32Array = out;
-  let dst: Int32Array = tmp;
-  for (let width: number = 1; width < n; width <<= 1) {
-    for (let left: number = 0; left < n; left += width << 1) {
-      const mid: number = left + width < n ? left + width : n;
-      const right: number =
-        left + (width << 1) < n ? left + (width << 1) : n;
-      let i: number = left;
-      let j: number = mid;
-      let k: number = left;
-      while (i < mid && j < right) {
-        const a: number = src[i]!;
-        const b: number = src[j]!;
-        if (centres[a]! <= centres[b]!) {
-          dst[k++] = a;
-          ++i;
-        } else {
-          dst[k++] = b;
-          ++j;
-        }
-      }
-      while (i < mid) dst[k++] = src[i++]!;
-      while (j < right) dst[k++] = src[j++]!;
-    }
-    const swap: Int32Array = src;
-    src = dst;
-    dst = swap;
-  }
-  if (src !== out) out.set(src);
-}
-
-function sortAxisRadix(
-  centres: Float64Array,
-  n: number,
-  out: Int32Array,
-  tmp: Int32Array,
-  keysLo: Uint32Array,
-  keysHi: Uint32Array,
-  counts: Int32Array,
-): void {
-  const raw: Uint32Array = new Uint32Array(
-    centres.buffer,
-    centres.byteOffset,
-    2 * n,
-  );
-  for (let i: number = 0; i < n; ++i) {
-    const u0: number = raw[2 * i]!;
-    const u1: number = raw[2 * i + 1]!;
-    const lo: number = LITTLE_ENDIAN ? u0 : u1;
-    const hi: number = LITTLE_ENDIAN ? u1 : u0;
-    if ((hi & 0x80000000) !== 0) {
-      keysHi[i] = ~hi >>> 0;
-      keysLo[i] = ~lo >>> 0;
-    } else {
-      keysHi[i] = (hi ^ 0x80000000) >>> 0;
-      keysLo[i] = lo;
-    }
-    out[i] = i;
-  }
-
-  let src: Int32Array = out;
-  let dst: Int32Array = tmp;
-  for (let pass: number = 0; pass < 8; ++pass) {
-    const keys: Uint32Array = pass < 4 ? keysLo : keysHi;
-    const shift: number = (pass & 3) << 3;
-    counts.fill(0);
-    for (let i: number = 0; i < n; ++i) {
-      const b: number = (keys[src[i]!]! >>> shift) & 0xff;
-      counts[b] = counts[b]! + 1;
-    }
-    const firstB: number = (keys[src[0]!]! >>> shift) & 0xff;
-    if (counts[firstB] === n) continue;
-    let sum: number = 0;
-    for (let b: number = 0; b < 256; ++b) {
-      const c: number = counts[b]!;
-      counts[b] = sum;
-      sum += c;
-    }
-    for (let i: number = 0; i < n; ++i) {
-      const idx: number = src[i]!;
-      const b: number = (keys[idx]! >>> shift) & 0xff;
-      const pos: number = counts[b]!;
-      dst[pos] = idx;
-      counts[b] = pos + 1;
-    }
-    const swap: Int32Array = src;
-    src = dst;
-    dst = swap;
-  }
-  if (src !== out) out.set(src);
-}
-
 export function buildMeshQueryHierarchy<
   T extends IAutoMovieMeshQueryHierarchy.IEntry,
 >(entries: T[]): IAutoMovieMeshQueryHierarchy<T> {
@@ -344,4 +245,103 @@ export function buildMeshQueryHierarchy<
     rootMaxZ,
     0,
   );
+}
+
+function sortAxisMerge(
+  centres: Float64Array,
+  n: number,
+  out: Int32Array,
+  tmp: Int32Array,
+): void {
+  for (let i: number = 0; i < n; ++i) out[i] = i;
+  let src: Int32Array = out;
+  let dst: Int32Array = tmp;
+  for (let width: number = 1; width < n; width <<= 1) {
+    for (let left: number = 0; left < n; left += width << 1) {
+      const mid: number = left + width < n ? left + width : n;
+      const right: number =
+        left + (width << 1) < n ? left + (width << 1) : n;
+      let i: number = left;
+      let j: number = mid;
+      let k: number = left;
+      while (i < mid && j < right) {
+        const a: number = src[i]!;
+        const b: number = src[j]!;
+        if (centres[a]! <= centres[b]!) {
+          dst[k++] = a;
+          ++i;
+        } else {
+          dst[k++] = b;
+          ++j;
+        }
+      }
+      while (i < mid) dst[k++] = src[i++]!;
+      while (j < right) dst[k++] = src[j++]!;
+    }
+    const swap: Int32Array = src;
+    src = dst;
+    dst = swap;
+  }
+  if (src !== out) out.set(src);
+}
+
+function sortAxisRadix(
+  centres: Float64Array,
+  n: number,
+  out: Int32Array,
+  tmp: Int32Array,
+  keysLo: Uint32Array,
+  keysHi: Uint32Array,
+  counts: Int32Array,
+): void {
+  const raw: Uint32Array = new Uint32Array(
+    centres.buffer,
+    centres.byteOffset,
+    2 * n,
+  );
+  for (let i: number = 0; i < n; ++i) {
+    const u0: number = raw[2 * i]!;
+    const u1: number = raw[2 * i + 1]!;
+    const lo: number = LITTLE_ENDIAN ? u0 : u1;
+    const hi: number = LITTLE_ENDIAN ? u1 : u0;
+    if ((hi & 0x80000000) !== 0) {
+      keysHi[i] = ~hi >>> 0;
+      keysLo[i] = ~lo >>> 0;
+    } else {
+      keysHi[i] = (hi ^ 0x80000000) >>> 0;
+      keysLo[i] = lo;
+    }
+    out[i] = i;
+  }
+
+  let src: Int32Array = out;
+  let dst: Int32Array = tmp;
+  for (let pass: number = 0; pass < 8; ++pass) {
+    const keys: Uint32Array = pass < 4 ? keysLo : keysHi;
+    const shift: number = (pass & 3) << 3;
+    counts.fill(0);
+    for (let i: number = 0; i < n; ++i) {
+      const b: number = (keys[src[i]!]! >>> shift) & 0xff;
+      counts[b] = counts[b]! + 1;
+    }
+    const firstB: number = (keys[src[0]!]! >>> shift) & 0xff;
+    if (counts[firstB] === n) continue;
+    let sum: number = 0;
+    for (let b: number = 0; b < 256; ++b) {
+      const c: number = counts[b]!;
+      counts[b] = sum;
+      sum += c;
+    }
+    for (let i: number = 0; i < n; ++i) {
+      const idx: number = src[i]!;
+      const b: number = (keys[idx]! >>> shift) & 0xff;
+      const pos: number = counts[b]!;
+      dst[pos] = idx;
+      counts[b] = pos + 1;
+    }
+    const swap: Int32Array = src;
+    src = dst;
+    dst = swap;
+  }
+  if (src !== out) out.set(src);
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentDeclaration, IAutoMovieGarmentSite } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDeclaration,
+  IAutoMovieGarmentSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
 import type { IGarmentPart } from "../garment-pattern/IGarmentPart";
@@ -11,9 +14,6 @@ import { coatLapel } from "./coatLapel";
 import { coatNotchedCollar } from "./coatNotchedCollar";
 
 const SIDES = ["left", "right"] as const;
-
-/** The cloth, its facing and the canvas between them, as the source's cut lists state. */
-const PLIES: number = 3;
 
 /**
  * What a coat has sewn to its neck. A casual jacket has the shirt's collar. The
@@ -30,12 +30,23 @@ const PLIES: number = 3;
  */
 export function coatCollar(params: Coat.IParams): IGarmentPart {
   const lap: number = params.zip ? 0 : params.placket;
-  if (params.kind === "casualJacket") return shirtCollar(params, params.collar, lap);
+  if (params.kind === "casualJacket")
+    return shirtCollar(params, params.collar, lap);
   const { width, standHeight } = params.collar;
-  const notched: Coat.ITailored | null = params.kind === "cardigan" ? null : params;
-  const { figures, unknowns, solve, seams } = fitCollar(params, "lapel", "collar", !!notched);
-  const behind = (side: "left" | "right"): IAutoMovieGarmentDeclaration.IPoint => ({
-    x: { at: 0, plus: { [`${side}.neckBack`]: side === "left" ? -1 : 1 } }, y: standHeight,
+  const notched: Coat.ITailored | null = params.kind === "cardigan"
+    ? null
+    : params;
+  const { figures, unknowns, solve, seams } = fitCollar(
+    params,
+    "lapel",
+    "collar",
+    !!notched,
+  );
+  const behind = (
+    side: "left" | "right",
+  ): IAutoMovieGarmentDeclaration.IPoint => ({
+    x: { at: 0, plus: { [`${side}.neckBack`]: side === "left" ? -1 : 1 } },
+    y: standHeight,
   });
   return {
     figures: [
@@ -130,3 +141,6 @@ export function coatCollar(params: Coat.IParams): IGarmentPart {
     ],
   };
 }
+
+/** The cloth, its facing and the canvas between them, as the source's cut lists state. */
+const PLIES: number = 3;

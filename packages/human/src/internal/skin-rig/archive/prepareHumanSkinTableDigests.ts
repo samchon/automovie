@@ -1,7 +1,8 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryText,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
+
 import { HUMAN_BODY_CORRECTIVES_SOMA } from "../../body-correctives/HUMAN_BODY_CORRECTIVES_SOMA";
 import { HUMAN_TWIST_SEGMENTS } from "../../body-rig/HUMAN_TWIST_SEGMENTS";
 import { HUMAN_BODY_WEIGHTS_SOMA } from "../../body-weights/HUMAN_BODY_WEIGHTS_SOMA";

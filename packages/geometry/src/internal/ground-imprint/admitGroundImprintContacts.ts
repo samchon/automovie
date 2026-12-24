@@ -8,11 +8,11 @@ import type {
 import type { AutoMovieGeometryGroundImprint } from "../../space/AutoMovieGeometryGroundImprint";
 import { prepareFirstContaining } from "../keyframes/keyframeSearch/prepareFirstContaining";
 import type { IGroundImprintBounds } from "./IGroundImprintBounds";
+import type { IGroundImprintContacts } from "./IGroundImprintContacts";
 import type { IGroundImprintStamp } from "./IGroundImprintStamp";
 import { admitGroundImprintRectangle } from "./admitGroundImprintRectangle";
 import { groundImprintStampOverlaps } from "./groundImprintStampOverlaps";
 import { prepareGroundImprintGrid } from "./prepareGroundImprintGrid";
-import type { IGroundImprintContacts } from "./IGroundImprintContacts";
 import { prepareGroundImprintStamp } from "./prepareGroundImprintStamp";
 import { readNoGroundImprint } from "./readNoGroundImprint";
 
@@ -178,8 +178,14 @@ export function admitGroundImprintContacts(
       grid?.area ?? (bounds.right - bounds.left) * (bounds.far - bounds.near);
     // Own area product can overflow binary64 on large footprints.
     if (area <= 0 || area === Infinity) {
-      report("range", prefix + ".outline", outline, "Finite positive area.",
-        "The press area cannot be represented.", "Rescale the outline and spacing.");
+      report(
+        "range",
+        prefix + ".outline",
+        outline,
+        "Finite positive area.",
+        "The press area cannot be represented.",
+        "Rescale the outline and spacing.",
+      );
       continue;
     }
     const penetration: number = Math.min(depth, compliance * (load / area));
@@ -209,7 +215,10 @@ export function admitGroundImprintContacts(
         "The outline overlaps the interior of an earlier positive-depth press.",
         "Separate the positive-depth imprint interiors.",
       );
-    if (mode === "compressed" && Math.SQRT2 * penetration * inverseSpacing > slope)
+    if (
+      mode === "compressed" &&
+      Math.SQRT2 * penetration * inverseSpacing > slope
+    )
       report(
         "physics",
         prefix + ".load",
@@ -222,7 +231,9 @@ export function admitGroundImprintContacts(
     if (mode === "compressed") {
       const holds: (t: number) => IAutoMovieMotionInterval | undefined =
         prepareFirstContaining([{ start, end }]);
-      sinks.push((t: number): number => holds(t) === undefined ? 0 : penetration);
+      sinks.push((t: number): number =>
+        holds(t) === undefined ? 0 : penetration,
+      );
     }
     if (grid === null)
       stamps.push({

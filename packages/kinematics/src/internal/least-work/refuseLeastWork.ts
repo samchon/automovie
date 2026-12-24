@@ -6,5 +6,9 @@ import { leastWorkFinding } from "./leastWorkFinding";
 export function refuseLeastWork(
   ...finding: Parameters<typeof leastWorkFinding>
 ): IAutoMovieStagingResult<never> {
-  return { success: false, value: null, errors: [leastWorkFinding(...finding)] };
+  return {
+    success: false,
+    value: null,
+    errors: [leastWorkFinding(...finding)],
+  };
 }

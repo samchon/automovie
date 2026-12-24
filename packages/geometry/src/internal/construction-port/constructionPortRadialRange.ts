@@ -1,11 +1,12 @@
-import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionPortLoop,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const constructionPortAddress = AutoMovieGeometryConstructionPortOperations.constructionPortAddress;

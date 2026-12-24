@@ -1,9 +1,9 @@
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
+import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 import { appendProjectedIntervals } from "./appendProjectedIntervals";
 import { prepareDiagnosticFrame } from "./prepareDiagnosticFrame";
-import type { IProjectedMotionInterval } from "./IProjectedMotionInterval";
 
 /** Prepare film-time findings once and expose the ones active at a sample. */
 export function projectMotionDiagnostics(
@@ -102,7 +102,14 @@ export function projectMotionDiagnostics(
         findings.push(finding);
       }
     }
-    appendProjectedIntervals(findings, intervals, filmTime, frame, window, exact);
+    appendProjectedIntervals(
+      findings,
+      intervals,
+      filmTime,
+      frame,
+      window,
+      exact,
+    );
     return {
       findings,
       coverage: findings.map((

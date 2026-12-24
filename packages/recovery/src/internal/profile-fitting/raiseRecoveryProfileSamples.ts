@@ -12,7 +12,9 @@ export function raiseRecoveryProfileSamples<Values extends number[]>(
   if (samples.length >= 4 || samples.length < 2) return samples;
   const first: number = samples[0]!.yMm;
   const last: number = samples[samples.length - 1]!.yMm;
-  return [0, 1, 2, 3].map((k: number): IAutoMovieRecoveryImageProfileSample<Values> => {
+  return [0, 1, 2, 3].map((
+    k: number,
+  ): IAutoMovieRecoveryImageProfileSample<Values> => {
     const yMm: number = k === 3 ? last : first + ((last - first) * k) / 3;
     const weights: number[] = samples.map((sample, i: number): number =>
       samples.reduce(

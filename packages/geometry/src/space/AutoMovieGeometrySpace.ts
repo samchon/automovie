@@ -8,14 +8,15 @@ import {
   type IAutoMovieFootprintRing,
   type IAutoMovieHeightRule,
   type IAutoMovieHeightSurface,
-  type IAutoMovieVector2,
   type IAutoMoviePreparedSpace,
   type IAutoMoviePreparedSurface,
   type IAutoMovieSpace,
   type IAutoMovieTransform,
+  type IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryPlanarGeometry } from "../architecture/AutoMovieGeometryPlanarGeometry";
+import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 import { planarCross } from "../internal/planar-intersection/planarCross";
 import { planarRegionFailure } from "../internal/planar-region/planarRegionFailure";
 import { footprintRing as footprintRingOf } from "../internal/space-footprint/footprintRing";
@@ -24,7 +25,6 @@ import { slopeBetween as internalSlopeBetween } from "../internal/surface-ground
 import { AutoMovieGeometryMath } from "../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryQuaternion } from "../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryVector3 } from "../math/algebra/AutoMovieGeometryVector3";
-import { placeWeldDistance } from "../internal/mesh-topology/placeWeldDistance";
 
 /** Canonical operations over authored space footprints. */
 export namespace AutoMovieGeometrySpace {
@@ -164,7 +164,9 @@ export namespace AutoMovieGeometrySpace {
         Math.abs(maxX),
         Math.abs(maxZ),
       ) <= safeMagnitude;
-    const rim: number = placeWeldDistance(ring.points.map(({ x, z }) => ({ x, z })));
+    const rim: number = placeWeldDistance(
+      ring.points.map(({ x, z }) => ({ x, z })),
+    );
     return (x: number, z: number): AutoMovieRingPlacement => {
       const near: number = Math.max(rim, placeWeldDistance([{ x, z }]));
       const missesRim: boolean =
@@ -181,7 +183,10 @@ export namespace AutoMovieGeometrySpace {
           if (Math.hypot(x - foot.x, z - foot.z) <= near) return "boundary";
         }
       }
-      return AutoMovieGeometryPlanarGeometry.pointInPolygon({ x, y: z }, ring.plan)
+      return AutoMovieGeometryPlanarGeometry.pointInPolygon(
+        { x, y: z },
+        ring.plan,
+      )
         ? "inside"
         : "outside";
     };
@@ -246,7 +251,10 @@ export namespace AutoMovieGeometrySpace {
         );
         return AutoMovieGeometryVector3.add(
           parentWorld.translation,
-          AutoMovieGeometryQuaternion.rotateVector(parentWorld.rotation, inModel),
+          AutoMovieGeometryQuaternion.rotateVector(
+            parentWorld.rotation,
+            inModel,
+          ),
         );
       },
     );
@@ -265,7 +273,9 @@ export namespace AutoMovieGeometrySpace {
    */
   export function prepareHeightAt(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(space),
+    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(
+      space,
+    ),
   ): (x: number, z: number) => number | null {
     const topmost: (x: number, z: number) => ITopmostSurface<boolean> | null =
       prepareTopmostSurface(prepared, (surface: IAutoMovieSurface): boolean =>
@@ -282,7 +292,9 @@ export namespace AutoMovieGeometrySpace {
    */
   export function prepareIsWalkable(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(space),
+    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(
+      space,
+    ),
   ): (x: number, z: number) => boolean {
     const height: (x: number, z: number) => number | null = prepareHeightAt(
       space,
@@ -352,7 +364,9 @@ export namespace AutoMovieGeometrySpace {
    */
   export function prepareSurfaceAt(
     space: IAutoMovieSpace,
-    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(space),
+    prepared: IAutoMoviePreparedSpace = AutoMovieGeometrySpace.prepareSpace(
+      space,
+    ),
   ): (x: number, z: number) => IAutoMovieSurface | null {
     const topmost: (x: number, z: number) => ITopmostSurface<null> | null =
       prepareTopmostSurface(prepared, (): null => null);

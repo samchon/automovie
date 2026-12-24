@@ -168,7 +168,9 @@ export function compileRecoveryEventDomain(
     const previous: AutoMovieCubicBezierControls3 | undefined =
       derivedControls.get(p);
     if (previous) return previous;
-    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(p);
+    const net: AutoMovieCubicBezierControls3 = readRecoveryEventCurveControls(
+      p,
+    );
     derivedControls.set(p, net);
     return net;
   }
@@ -333,13 +335,15 @@ export function compileRecoveryEventDomain(
           controlIds: net.map(add),
         };
       recipe.patches.push(patch);
-      function edge(side: RecoveryTensorSide.Index): Readonly<AutoMovieVector3Tuple>[] {
-        return Array.from(
+      function edge(
+        side: RecoveryTensorSide.Index,
+      ): Readonly<AutoMovieVector3Tuple>[] {
+      return Array.from(
           { length: 4 },
           (_: unknown, k: number): Readonly<AutoMovieVector3Tuple> =>
             net[RecoveryTensorSide.control(side, 4, 4, k)]!,
         );
-      }
+    }
       const names: [string, string][] = [
         [pointName(i, j), pointName(i + 1, j)],
         [pointName(i + 1, j), pointName(i + 1, j + 1)],

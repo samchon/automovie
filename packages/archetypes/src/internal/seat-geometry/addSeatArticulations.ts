@@ -11,21 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeSeat.Dimension;
-type Affordance = AutoMovieArchetypeSeat.Affordance;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Joint = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelJoint<Affordance>,
-  Dimension
->;
-type Site = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelSite<Affordance>,
-  Dimension
->;
-
-/** Half a turn each way, degrees: the two ends meet, so the seat turns freely. */
-const SWIVEL: number = 180;
-
 /**
  * Adds the office chair's swivel and recline joints and the sofa's and
  * armchair's corner and back-top contacts. The column stays with the base.
@@ -46,6 +31,21 @@ export function addSeatArticulations(
     };
   return declaration;
 }
+type Dimension = AutoMovieArchetypeSeat.Dimension;
+type Affordance = AutoMovieArchetypeSeat.Affordance;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Joint = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelJoint<Affordance>,
+  Dimension
+>;
+
+type Site = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<Affordance>,
+  Dimension
+>;
+
+/** Half a turn each way, degrees: the two ends meet, so the seat turns freely. */
+const SWIVEL: number = 180;
 
 function declareOfficeJoints(): readonly Joint[] {
   return [

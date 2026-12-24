@@ -16,7 +16,9 @@ export function eliminateBlocks(
   right: Float64Array,
 ): boolean {
   const nodes: number = sizes.length;
-  const share: Float64Array = new Float64Array(sizes.reduce((most, size) => Math.max(most, size * size), 1));
+  const share: Float64Array = new Float64Array(
+    sizes.reduce((most, size) => Math.max(most, size * size), 1),
+  );
   for (const node of order) {
     const size: number = sizes[node];
     const own: number = offsets.get(node * nodes + node)!;
@@ -27,18 +29,33 @@ export function eliminateBlocks(
       for (let a: number = 0; a < tall; ++a)
         for (let b: number = 0; b < size; ++b) {
           let sum: number = 0;
-          for (let c: number = 0; c < size; ++c) sum += values[side + size * a + c] * values[own + size * c + b];
+          for (let c: number = 0; c < size; ++c)
+            sum += values[side +
+            size * a +
+            c] * values[own +
+            size * c +
+            b];
           share[size * a + b] = sum;
         }
       for (let a: number = 0; a < tall; ++a)
-        for (let b: number = 0; b < size; ++b) right[starts[row] + a] -= share[size * a + b] * right[starts[node] + b];
+        for (let b: number = 0; b < size; ++b)
+          right[starts[row] +
+          a] -= share[size * a +
+          b] * right[starts[node] +
+          b];
       for (const column of later[node]) {
         const wide: number = sizes[column];
         const top: number = offsets.get(node * nodes + column)!;
         const to: number = offsets.get(row * nodes + column)!;
         for (let a: number = 0; a < tall; ++a)
           for (let b: number = 0; b < wide; ++b)
-            for (let c: number = 0; c < size; ++c) values[to + wide * a + b] -= share[size * a + c] * values[top + wide * c + b];
+            for (let c: number = 0; c < size; ++c)
+              values[to +
+              wide * a +
+              b] -= share[size * a +
+              c] * values[top +
+              wide * c +
+              b];
       }
     }
   }
@@ -50,12 +67,21 @@ export function eliminateBlocks(
       const wide: number = sizes[column];
       const top: number = offsets.get(node * nodes + column)!;
       for (let a: number = 0; a < size; ++a)
-        for (let b: number = 0; b < wide; ++b) right[from + a] -= values[top + wide * a + b] * right[starts[column] + b];
+        for (let b: number = 0; b < wide; ++b)
+          right[from +
+          a] -= values[top +
+          wide * a +
+          b] * right[starts[column] +
+          b];
     }
     const own: number = offsets.get(node * nodes + node)!;
     for (let a: number = 0; a < size; ++a) {
       share[a] = 0;
-      for (let b: number = 0; b < size; ++b) share[a] += values[own + size * a + b] * right[from + b];
+      for (let b: number = 0; b < size; ++b)
+        share[a] += values[own +
+        size * a +
+        b] * right[from +
+        b];
     }
     for (let a: number = 0; a < size; ++a) right[from + a] = share[a];
   }

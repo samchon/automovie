@@ -25,7 +25,9 @@ import { encodeHumanHairShade } from "./encodeHumanHairShade";
  *
  * @param blend Pigmented strands of a mixture, null for a single colour.
  */
-export function drawHumanHairTiles(blend: IHumanHairBlend | null): IHumanHairAtlas {
+export function drawHumanHairTiles(
+  blend: IHumanHairBlend | null,
+): IHumanHairAtlas {
   return blend === null ? plain ??= draw(null) : draw(blend);
 }
 
@@ -48,12 +50,14 @@ function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
   const high: number = size / down - 2 * gap;
   const counts: Uint32Array = new Uint32Array(256);
   let covered: number = 0;
-  const tiles: { x: number; y: number; width: number; height: number }[] = COUNTS.map((_: number, tile: number) => ({
-    x: Math.floor(size / across) * (tile % across) + gap,
-    y: size / down * Math.floor(tile / across) + gap,
-    width: wide,
-    height: high,
-  }));
+  const tiles: { x: number; y: number; width: number; height: number }[] = COUNTS.map(
+    (_: number, tile: number) => ({
+      x: Math.floor(size / across) * (tile % across) + gap,
+      y: size / down * Math.floor(tile / across) + gap,
+      width: wide,
+      height: high,
+    }),
+  );
   tiles.forEach(({ x, y }, tile: number): void => {
     const hairs: readonly IHair[] = grow(tile, blend);
     const cells: Float32Array = new Float32Array(CELL * wide * SAMPLES);
@@ -76,14 +80,19 @@ function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
         );
         const span: number = wide * SAMPLES;
         const last: number = Math.min(span - 1, Math.floor((middle + half) * span - 0.5));
-        for (let j: number = Math.max(0, Math.ceil((middle - half) * span - 0.5)); j <= last; ++j) {
+        for (
+          let j: number = Math.max(0, Math.ceil((middle - half) * span - 0.5));
+          j <= last;
+          ++j
+        ) {
           const side: number = ((j + 0.5) / span - middle) / half;
           const alpha: number = cover * ease(0, 1, (1 - Math.abs(side)) * 4.8);
           if (alpha <= 0) continue;
           const at: number = CELL * j;
           cells[at]! += alpha * (1 - cells[at]!);
           const light: number = hair.shade * (0.78 + 0.22 * (1 - side * side)) * (0.77 + 0.23 * ease(0, 1, 2.2 * along));
-          for (let c: number = 0; c < 3; ++c) cells[at + 1 + c]! += alpha * (light * hair.dye[c]! - cells[at + 1 + c]!);
+          for (let c: number = 0; c < 3; ++c)
+            cells[at + 1 + c]! += alpha * (light * hair.dye[c]! - cells[at + 1 + c]!);
           cells[at + 4]! += alpha * (lean - cells[at + 4]!);
           cells[at + 5]! += alpha * (0.55 + 0.38 * hair.depth + 0.07 * (1 - Math.abs(side)) - cells[at + 5]!);
         }
@@ -91,7 +100,8 @@ function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
       for (let column: number = 0; column < wide; ++column) {
         const sum: number[] = [0, 0, 0, 0, 0, 0];
         for (let s: number = 0; s < SAMPLES; ++s)
-          for (let c: number = 0; c < CELL; ++c) sum[c]! += cells[CELL * (SAMPLES * column + s) + c]! / SAMPLES;
+          for (let c: number = 0; c < CELL; ++c)
+            sum[c]! += cells[CELL * (SAMPLES * column + s) + c]! / SAMPLES;
         const cover: number = sum[0]!;
         const alpha: number = Math.round(255 * cover);
         ++counts[alpha]!;
@@ -99,7 +109,8 @@ function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
         const to: number = 4 * (size * (y + row) + x + column);
         shade[to + 3] = alpha;
         if (cover < 0.02) continue;
-        for (let c: number = 0; c < 3; ++c) shade[to + c] = encodeHumanHairShade(sum[1 + c]! / cover);
+        for (let c: number = 0; c < 3; ++c)
+          shade[to + c] = encodeHumanHairShade(sum[1 + c]! / cover);
         flow[to] = Math.round(127.5 + 127.5 * Math.cos(sum[4]! / cover));
         flow[to + 1] = Math.round(127.5 - 127.5 * Math.sin(sum[4]! / cover));
         flow[to + 3] = Math.round(255 * sum[5]! / cover);
@@ -127,7 +138,9 @@ interface IHair {
 }
 
 function grow(tile: number, blend: IHumanHairBlend | null): readonly IHair[] {
-  const random: IHumanHairRandom = createHumanHairRandom(Math.imul(tile + 1, 0x9e3779b9));
+  const random: IHumanHairRandom = createHumanHairRandom(
+    Math.imul(tile + 1, 0x9e3779b9),
+  );
   const next = (): number => random.next();
   next();
   const count: number = COUNTS[tile]!;

@@ -288,7 +288,9 @@ export namespace AutoMovieKinematicsPoseSolve {
    * reads. The cost of a round grows with the cube of the unknowns of the part,
    * and with the links above the frames that are read.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ISolved, ISolved> {
+  export function solve(
+    props: IProps,
+  ): IAutoMovieStagingResult<ISolved, ISolved> {
     return solvePose(props);
   }
 }

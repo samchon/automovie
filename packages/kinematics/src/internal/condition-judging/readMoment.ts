@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
@@ -28,7 +31,10 @@ export function readMoment(
 ): (leaf: IPredicateLeaf) => boolean {
   const { choices, statements } = context.staging;
   const { seconds } = context.schedule;
-  if (!choices.some(({ when }) => when.some((one) => one !== null && sameAddress(one.address, asked.address)))) return () => false;
+  if (
+    !choices.some(({ when }) => when.some((one) => one !== null && sameAddress(one.address, asked.address)))
+  )
+    return () => false;
   const instant: IAutoMovieMotionInterval = { start: second, end: second };
   const made = statements
     .filter(({ from, statement }) => statement.type === "instant" && statement.at?.type === "event" && seconds[from] === second)
@@ -38,7 +44,14 @@ export function readMoment(
         .filter((leaf) => answerMiss(prepareLeaf(context, own, leaf, instant, "right").ask(instant)[0]!.miss) === true)
         .map((leaf) => ({ leaf, own }));
     });
-  const names = (leaf: IPredicateLeaf, from: readonly IMeasureReader[]): unknown =>
-    leaf.type === "within" ? { stated: leaf.stated, holds: leaf.holds, reader: from[leaf.measure]! } : leaf;
-  return (leaf) => made.some(({ leaf: one, own }) => sameValue(names(one, own), names(leaf, readers)));
+  const names = (
+    leaf: IPredicateLeaf,
+    from: readonly IMeasureReader[],
+  ): unknown =>
+    leaf.type === "within"
+      ? { stated: leaf.stated, holds: leaf.holds, reader: from[leaf.measure]! }
+      : leaf;
+  return (leaf) => made.some(({ leaf: one, own }) =>
+    sameValue(names(one, own), names(leaf, readers)),
+  );
 }

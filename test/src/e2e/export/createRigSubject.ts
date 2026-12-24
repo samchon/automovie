@@ -190,7 +190,9 @@ export function createRigSubject(
   };
 
   /** Edit the shape with one control that lifts the outermost vertex, at three quarters. */
-  function captureLift(model: IAutoMovieModel): Partial<IAutoMovieExportSource.IGeneration> {
+  function captureLift(
+    model: IAutoMovieModel,
+  ): Partial<IAutoMovieExportSource.IGeneration> {
     const edit: ReturnType<typeof AutoMovieExport.captureShape> = AutoMovieExport.captureShape(
       {
         revision: "rig-v1",

@@ -23,9 +23,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
-
 import { prepareHumanoidNeutralBounds } from "../kinematics/rest-geometry/prepareHumanoidNeutralBounds";
-
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayBounds } from "./IHumanoidSurfaceRayBounds";
 import type { IHumanoidSurfaceRayNormal } from "./IHumanoidSurfaceRayNormal";

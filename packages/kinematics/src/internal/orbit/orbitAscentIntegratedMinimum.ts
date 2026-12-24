@@ -1,9 +1,8 @@
+import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionTrajectoryInterval,
 } from "@automovie/interface";
-
-import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 /** Check each displayed Hermite height at its endpoints and stationary points. */
 export function orbitAscentIntegratedMinimum(

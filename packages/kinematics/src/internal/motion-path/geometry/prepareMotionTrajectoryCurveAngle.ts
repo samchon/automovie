@@ -1,4 +1,5 @@
 import { AutoMovieGeometryUnitStepOperations } from "@automovie/geometry";
+
 import type { IMotionTrajectoryPathBloss } from "./IMotionTrajectoryPathBloss";
 import type { IMotionTrajectoryPathCurve } from "./IMotionTrajectoryPathCurve";
 import { blossShareIntegral } from "./blossShareIntegral";

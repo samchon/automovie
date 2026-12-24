@@ -104,7 +104,12 @@ export function prepareHumanSkinMarks(
   const weights: readonly Float64Array[] = fields.map((
     field: IHumanSkinMarkField,
   ): Float64Array => admitWeights(field.weights, vertexCount, field.name));
-  const surface: IHumanSkinMarkSurface = orderTriangles(input, rest, corners, weights);
+  const surface: IHumanSkinMarkSurface = orderTriangles(
+    input,
+    rest,
+    corners,
+    weights,
+  );
 
   const draws: readonly IHumanSkinMarkDraws[] = fields.map((
     field: IHumanSkinMarkField, f: number,
@@ -120,7 +125,9 @@ export function prepareHumanSkinMarks(
   const shares: Float32Array = new Float32Array(markCount);
   const holding: Int32Array = new Int32Array(markCount);
   const reach: Float64Array = new Float64Array(markCount);
-  const outlined: boolean = draws.some((drawn: IHumanSkinMarkDraws): boolean => drawn.outline.length > 0);
+  const outlined: boolean = draws.some(
+    (drawn: IHumanSkinMarkDraws): boolean => drawn.outline.length > 0,
+  );
   const outlines: Float32Array = new Float32Array(outlined ? 3 * markCount : 0);
   const invMmPerM: number = 1 / MM_PER_M;
   const tables: IHumanSkinMarkTable[] = [];
@@ -137,23 +144,31 @@ export function prepareHumanSkinMarks(
     owner.fill(f, first, first + count);
     for (let m: number = first; m < first + count; ++m) {
       const r: number = radii[m]!;
-      reach[m] = (r * (1 + irregularity) + blur(widest, softness, r)) * invMmPerM;
+      reach[m] =
+        (r * (1 +
+        irregularity) +
+        blur(widest, softness, r)) * invMmPerM;
     }
     const address: Uint32Array = Uint32Array.from(drawn.address);
     const ordinal: Uint32Array = Uint32Array.from(drawn.ordinal);
     const bound: Float64Array = Float64Array.from(drawn.weights);
     columnBytes += address.byteLength + ordinal.byteLength + bound.byteLength;
-    tables.push(table({
-      count,
-      contrast,
-      address,
-      ordinal,
-      triangle: holding.subarray(first, first + count),
-      weights: bound,
-      centre: centres.subarray(3 * first, 3 * (first + count)),
-      radiusMm: radii.subarray(first, first + count),
-      share: shares.subarray(first, first + count),
-    }, corners));
+    tables.push(
+      table(
+        {
+          count,
+          contrast,
+          address,
+          ordinal,
+          triangle: holding.subarray(first, first + count),
+          weights: bound,
+          centre: centres.subarray(3 * first, 3 * (first + count)),
+          radiusMm: radii.subarray(first, first + count),
+          share: shares.subarray(first, first + count),
+        },
+        corners,
+      ),
+    );
     first += count;
   }
   const physical: readonly number[] = AutoMovieGeometryMath.resolveMeshPhysicalVertices({
@@ -181,9 +196,15 @@ export function prepareHumanSkinMarks(
         raised[t] = 1;
         break;
       }
-  const contrasts: readonly number[] = fields.map((field: IHumanSkinMarkField): number => field.contrast);
-  const softnesses: readonly number[] = fields.map((field: IHumanSkinMarkField): number => field.softness);
-  const irregularities: readonly number[] = fields.map((field: IHumanSkinMarkField): number => field.irregularity);
+  const contrasts: readonly number[] = fields.map(
+    (field: IHumanSkinMarkField): number => field.contrast,
+  );
+  const softnesses: readonly number[] = fields.map(
+    (field: IHumanSkinMarkField): number => field.softness,
+  );
+  const irregularities: readonly number[] = fields.map(
+    (field: IHumanSkinMarkField): number => field.irregularity,
+  );
   return {
     tables,
     filterRadiusMm: filter,
@@ -208,7 +229,9 @@ export function prepareHumanSkinMarks(
       w2: number,
       out: number[] | Float64Array,
     ): void {
-      if (!Number.isInteger(triangle) || triangle < 0 || triangle >= triangleCount)
+      if (
+        !Number.isInteger(triangle) || triangle < 0 || triangle >= triangleCount
+      )
         throw new RangeError(
           `IHumanSkinMarks.sample: triangle ${triangle} outside the mesh`,
         );
@@ -252,7 +275,8 @@ export function prepareHumanSkinMarks(
           out[f] = out[f]! * (1 - shares[m]! * coverHumanSkinMark(rMm, kernel, distance));
         }
       }
-      for (let f: number = 0; f < contrasts.length; ++f) out[f] = contrasts[f]! * (1 - out[f]!);
+      for (let f: number = 0; f < contrasts.length; ++f)
+        out[f] = contrasts[f]! * (1 - out[f]!);
     },
     hasMarks(triangle: number): boolean {
       return offsets[triangle]! < offsets[triangle + 1]!;
@@ -277,7 +301,9 @@ function orderTriangles(
     const a: number = corners[3 * t]!;
     const b: number = corners[3 * t + 1]!;
     const c: number = corners[3 * t + 2]!;
-    if (weights.some((values: Float64Array): boolean => values[a]! + values[b]! + values[c]! > 0))
+    if (
+      weights.some((values: Float64Array): boolean => values[a]! + values[b]! + values[c]! > 0)
+    )
       listed.push(t);
   }
   const triangles: Int32Array = Int32Array.from(listed);
@@ -345,7 +371,9 @@ function emptyMarks(
   fields: readonly IHumanSkinMarkField[],
 ): IHumanSkinMarks {
   return {
-    tables: fields.map(({ contrast }: IHumanSkinMarkField): IHumanSkinMarkTable => table({
+    tables: fields.map((
+      { contrast }: IHumanSkinMarkField,
+    ): IHumanSkinMarkTable => table({
       count: 0,
       contrast,
       address: new Uint32Array(0),
@@ -369,7 +397,9 @@ function emptyMarks(
       _w2: number,
       out: number[] | Float64Array,
     ): void {
-      if (!Number.isInteger(triangle) || triangle < 0 || triangle >= triangleCount)
+      if (
+        !Number.isInteger(triangle) || triangle < 0 || triangle >= triangleCount
+      )
         throw new RangeError(
           `IHumanSkinMarks.sample: triangle ${triangle} outside the mesh`,
         );

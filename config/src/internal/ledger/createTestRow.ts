@@ -10,7 +10,10 @@ export function createTestRow(test: TestCase): IUnitRow {
   const ms: number | undefined = test.diagnostic()?.duration;
   const state: IUnitRow["state"] = translateState(test.result().state);
   // A waiting test is failed by Vitest's own timer when its limit is over.
-  const late: boolean = (test.options.timeout ?? 0) > 0 && (ms ?? 0) >= test.options.timeout!;
+  const late: boolean = (test.options.timeout ??
+    0) > 0 &&
+    (ms ??
+    0) >= test.options.timeout!;
   return {
     file: relativeFile(test.project.config.root, test.module.moduleId),
     id: test.id,

@@ -9,10 +9,7 @@ type Dimension = AutoMovieArchetypePetBowl.Dimension;
 export const BOWL_LIMITS: Readonly<
   Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>
 > = {
-  baseDiameter: authoredLimit(
-    "m",
-    "The wide base is the bowl's widest round.",
-  ),
+  baseDiameter: authoredLimit("m", "The wide base is the bowl's widest round."),
   rimDiameter: authoredLimit("m", "The rim opening is a positive diameter."),
   floorDiameter: authoredLimit(
     "m",

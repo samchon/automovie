@@ -23,7 +23,8 @@ export const BUFFERS: ReadonlyMap<string, IBufferKind> = new Map<string, IBuffer
     },
     settle(view, begin, end): void {
       for (let at: number = begin; at < end; at += 2)
-        if ((view.getUint16(at, true) & 0x7fff) > 0x7c00) view.setUint16(at, 0x7e00, true);
+        if ((view.getUint16(at, true) & 0x7fff) > 0x7c00)
+          view.setUint16(at, 0x7e00, true);
     },
   }],
   ["Float32Array", {
@@ -31,7 +32,8 @@ export const BUFFERS: ReadonlyMap<string, IBufferKind> = new Map<string, IBuffer
     create: (buffer) => new Float32Array(buffer),
     settle(view, begin, end): void {
       for (let at: number = begin; at < end; at += 4)
-        if ((view.getUint32(at, true) & 0x7fffffff) > 0x7f800000) view.setUint32(at, 0x7fc00000, true);
+        if ((view.getUint32(at, true) & 0x7fffffff) > 0x7f800000)
+          view.setUint32(at, 0x7fc00000, true);
     },
   }],
   ["Float64Array", {
@@ -39,7 +41,8 @@ export const BUFFERS: ReadonlyMap<string, IBufferKind> = new Map<string, IBuffer
     create: (buffer) => new Float64Array(buffer),
     settle(view, begin, end): void {
       for (let at: number = begin; at < end; at += 8)
-        if (Number.isNaN(view.getFloat64(at, true))) view.setBigUint64(at, 0x7ff8000000000000n, true);
+        if (Number.isNaN(view.getFloat64(at, true)))
+          view.setBigUint64(at, 0x7ff8000000000000n, true);
     },
   }],
 ]);

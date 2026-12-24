@@ -1,6 +1,11 @@
 import type {
-  AutoMovieModelMaterial, IAutoMovieCombinePhysicalMassProperties, IAutoMovieCompiledModel, IAutoMovieModel,
-  IAutoMovieModelProducts, IAutoMovieModelVehicle, IAutoMoviePhysicalShape,
+  AutoMovieModelMaterial,
+  IAutoMovieCombinePhysicalMassProperties,
+  IAutoMovieCompiledModel,
+  IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMovieModelVehicle,
+  IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
 import type { ILineDrive } from "./ILineDrive";

@@ -7,7 +7,13 @@ import type { IAutoMovieMotionFrameTarget as Target } from "@automovie/interface
  */
 export function carriedBy(target: Target, performer: string): string | null {
   if (target.type === "world") return null;
-  if (target.type === "offset" || target.type === "proportional" || target.type === "extended")
+  if (
+    target.type === "offset" ||
+    target.type === "proportional" ||
+    target.type === "extended"
+  )
     return carriedBy(target.of, performer);
-  return "entity" in target && typeof target.entity === "string" ? target.entity : performer;
+  return "entity" in target && typeof target.entity === "string"
+    ? target.entity
+    : performer;
 }

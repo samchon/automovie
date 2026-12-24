@@ -23,7 +23,9 @@ import { DEFAULT_HUMANOID_SUM_LIMITS } from "./DEFAULT_HUMANOID_SUM_LIMITS";
  * @returns The stated skeleton. A bone that the table of ranges leaves out, as the
  *   hips, stays free. A shared limit names the present bones only.
  */
-export function stateHumanoid(skeleton: IAutoMovieSkeleton): IAutoMovieSkeleton {
+export function stateHumanoid(
+  skeleton: IAutoMovieSkeleton,
+): IAutoMovieSkeleton {
   const present: ReadonlySet<AutoMovieHumanoidBone> = new Set(
     skeleton.bones.map(({ bone }): AutoMovieHumanoidBone => bone),
   );

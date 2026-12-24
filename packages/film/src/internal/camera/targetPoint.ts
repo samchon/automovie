@@ -11,6 +11,8 @@ export function targetPoint(
   target: Exclude<IBinding["shot"]["focus"], { type: "keys" }>,
 ): IAutoMovieVector3 | null {
   if (target.type === "point") return target.point;
-  if (target.type === "path") return inputs.paths.get(target)?.(sample.filmSecond, sample.side)?.position ?? null;
+  if (target.type === "path")
+    return inputs.paths.get(target)?.(sample.filmSecond, sample.side)?.position ??
+    null;
   return framePoint(inputs, sample, target);
 }

@@ -19,14 +19,20 @@ export function describeStagedBodies(
   staged: IAutoMovieFilmView.IStaged,
 ): Record<string, IMotionTakeBody | null> {
   return Object.fromEntries(
-    staged.motion.bodies.map(({ id, rig }: IAutoMovieStagedBody, body: number): [string, IMotionTakeBody | null] => {
+    staged.motion.bodies.map((
+      { id, rig }: IAutoMovieStagedBody,
+      body: number,
+    ): [string, IMotionTakeBody | null] => {
       const state: IAutoMovieStagedSampleBody = staged.sample.bodies[body]!;
       if (state.type === "absent") return [id, null];
       return [
         id,
         {
           links: Object.fromEntries(
-            rig.links.map((link: IAutoMovieResolvedLink, number: number): [string, IMotionTakeBody.ILink] => {
+            rig.links.map((
+              link: IAutoMovieResolvedLink,
+              number: number,
+            ): [string, IMotionTakeBody.ILink] => {
               const [x, y, z, qx, qy, qz, qw]: Float64Array = state.frames.subarray(7 * number, 7 * number + 7);
               return [
                 link.id,
@@ -35,12 +41,18 @@ export function describeStagedBodies(
             }),
           ),
           coordinates: rig.coordinates.map(
-            ({ of, axis, unit }: IAutoMovieResolvedCoordinate, number: number): IMotionTakeBody.ICoordinate => ({
+            (
+              { of, axis, unit }: IAutoMovieResolvedCoordinate,
+              number: number,
+            ): IMotionTakeBody.ICoordinate => ({
               of, axis, unit, value: state.values[number]!,
             }),
           ),
           loose: Object.fromEntries(
-            (rig.rig.loose ?? []).flatMap((part: IAutoMovieRigLoose, number: number): [string, IMotionTakeBody.ILoose][] =>
+            (rig.rig.loose ?? []).flatMap((
+              part: IAutoMovieRigLoose,
+              number: number,
+            ): [string, IMotionTakeBody.ILoose][] =>
               // Loose joints have no points. Their state is that of their coordinates.
               part.type === "joints" ? [] : [[part.id, enclose(state.loose[number]!)]],
             ),

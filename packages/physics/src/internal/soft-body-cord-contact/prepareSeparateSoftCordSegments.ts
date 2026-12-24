@@ -1,4 +1,5 @@
 import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
+
 import type { ISoftCordBuffers } from "./ISoftCordBuffers";
 
 const closestPackedSegments = AutoMovieGeometrySegmentGeometryOperations.closestPackedSegments;

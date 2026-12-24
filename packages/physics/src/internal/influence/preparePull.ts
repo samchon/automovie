@@ -1,15 +1,12 @@
-import type { IAutoMovieRigSolid, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigSolid,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFlowSolid } from "./IFlowSolid";
 import type { IPull } from "./IPull";
 import { integrateFaceDistance } from "./integrateFaceDistance";
 import { prepareFlowSolid } from "./prepareFlowSolid";
-
-/**
- * Lengths of a link from which on it is pulled as a point. The shape then changes the pull by the square
- * of its inverse, which is less than a ten thousandth, and its faces need not be read.
- */
-const FAR: number = 128;
 
 /**
  * Prepare how the solids of a link are pulled to a place, outside of them and inside.
@@ -21,15 +18,27 @@ const FAR: number = 128;
  *
  * @param centre Centre of mass in the axes of the link, metres.
  */
-export function preparePull(solids: readonly IAutoMovieRigSolid[], centre: IAutoMovieVector3): IPull {
+export function preparePull(
+  solids: readonly IAutoMovieRigSolid[],
+  centre: IAutoMovieVector3,
+): IPull {
   const parts: readonly IFlowSolid[] = solids.flatMap((solid) => {
     const part: IFlowSolid | null = prepareFlowSolid(solid, 0);
     return part && part.volume > 0 ? [part] : [];
   });
   const volume: number = parts.reduce((sum, part) => sum + part.volume, 0);
   const own: readonly [number, number, number] = [centre.x, centre.y, centre.z];
-  const middle: readonly number[] = [0, 1, 2].map((axis) => (volume === 0 ? own[axis] : parts.reduce((sum, part) => sum + part.volume * part.centre[axis], 0) / volume));
-  const reach: number = Math.max(0, ...parts.map((part) => part.reach + Math.sqrt(part.middle.reduce((sum, one, axis) => sum + (one - middle[axis]) ** 2, 0))));
+  const middle: readonly number[] = [0, 1, 2].map((axis) => (volume === 0
+    ? own[axis]
+    : parts.reduce((sum, part) => sum + part.volume * part.centre[axis], 0) / volume));
+  const reach: number = Math.max(
+    0,
+    ...parts.map((part) => part.reach + Math.sqrt(part.middle.reduce((
+      sum,
+      one,
+      axis,
+    ) => sum + (one - middle[axis]) ** 2, 0))),
+  );
   return {
     solid: volume > 0,
     read: (x, y, z) => {
@@ -63,3 +72,9 @@ export function preparePull(solids: readonly IAutoMovieRigSolid[], centre: IAuto
     },
   };
 }
+
+/**
+ * Lengths of a link from which on it is pulled as a point. The shape then changes the pull by the square
+ * of its inverse, which is less than a ten thousandth, and its faces need not be read.
+ */
+const FAR: number = 128;

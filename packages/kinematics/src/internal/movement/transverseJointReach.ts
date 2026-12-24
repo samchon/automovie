@@ -1,6 +1,4 @@
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
-interface ITransverseChord { sin: number; cos: number }
-
 /**
  * A chord has slope p sin(t) + q cos(t). The derivative of the
  * difference of the two arctangents vanishes at a cubic in tan(t).
@@ -41,4 +39,9 @@ export function transverseJointReach(
     );
   }
   return reach;
+}
+
+interface ITransverseChord {
+  sin: number;
+  cos: number;
 }

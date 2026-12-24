@@ -1,4 +1,3 @@
-import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationFrame,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../../numeric-search/bracketedSearch/bracketedBisection";
 import { prepareAxisAngle } from "../../rotation/quaternion";
 import { RAD2DEG } from "../../rotation/quaternion/RAD2DEG";

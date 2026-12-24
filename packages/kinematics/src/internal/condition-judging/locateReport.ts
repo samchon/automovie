@@ -12,8 +12,6 @@ import { answerWith } from "../staged-answers/answerWith";
 import { findDeclared } from "./findDeclared";
 import { judgeFinding } from "./judgeFinding";
 
-const PRODUCER: string = "AutoMovieKinematicsReportLocating.locate";
-
 /**
  * Give each entry of a report the place at which its statement stands now.
  *
@@ -36,8 +34,12 @@ export function locateReport(
 
   const statements: IAutoMovieStagingReportStatement[] = [];
   for (const [index, entry] of report.statements.entries()) {
-    const declared: IAutoMovieStagingStatement | null = findDeclared(staging.statements, entry.statement.path);
-    if (declared !== null) statements.push({ ...entry, location: declared.location });
+    const declared: IAutoMovieStagingStatement | null = findDeclared(
+      staging.statements,
+      entry.statement.path,
+    );
+    if (declared !== null)
+      statements.push({ ...entry, location: declared.location });
     else {
       statements.push(entry);
       const name: string = entry.statement.path.join("/");
@@ -53,3 +55,5 @@ export function locateReport(
   }
   return answerWith({ ...report, statements }, errors);
 }
+
+const PRODUCER: string = "AutoMovieKinematicsReportLocating.locate";

@@ -11,7 +11,6 @@ export namespace PhysicalPlanarPolygon {
     y: number;
   }
 
-
   /** The `point` argument of `prepareLocal`'s reader. */
   export interface ILocalPoint {
     /** The world x coordinate, metres. */
@@ -21,7 +20,6 @@ export namespace PhysicalPlanarPolygon {
     z: number;
   }
 
-
   /** A floor frame by its origin and forward unit direction. */
   export interface IFrame {
     /** The origin's world x and z. */
@@ -30,7 +28,6 @@ export namespace PhysicalPlanarPolygon {
     /** The forward direction's world x and z, unit length. */
     forward: PhysicalIcpPlannerTools.IFloor;
   }
-
 
   /** The result of `prepareWorld`'s reader. */
   export interface IWorldResult {

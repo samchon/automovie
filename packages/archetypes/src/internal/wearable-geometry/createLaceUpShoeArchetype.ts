@@ -75,7 +75,10 @@ export function createLaceUpShoeArchetype(
   const rear = scaled<Dimension>(-1, quantity<Dimension>("eyeletBack"));
   const row = scaled<Dimension>(rows - 1, pitch);
   // The foot goes in between the heel's wall and the tongue's rear end.
-  const throat = difference<Dimension>(sum<Dimension>(vamp, wall), tongueLength);
+  const throat = difference<Dimension>(
+    sum<Dimension>(vamp, wall),
+    tongueLength,
+  );
   const heelInside = difference<Dimension>(wall, halfLength);
   /** The heel's round, from the right side to the left. */
   const heel = {
@@ -106,7 +109,10 @@ export function createLaceUpShoeArchetype(
     return {
       y: scaled<Dimension>(-1, z),
       radius: inner
-        ? { x: difference<Dimension>(half, wall), z: difference<Dimension>(high, wall) }
+        ? {
+            x: difference<Dimension>(half, wall),
+            z: difference<Dimension>(high, wall),
+          }
         : { x: half, z: high },
       arc: { from: 0, to: 180 },
       segments: 12,
@@ -140,7 +146,13 @@ export function createLaceUpShoeArchetype(
   );
   const uprights = [
     { id: "heel-counter", run: [heel] },
-    { id: "left-quarter", run: [{ x: halfHeel, y: heelLine }, { x: halfWidth, y: vamp }] },
+    {
+      id: "left-quarter",
+      run: [
+        { x: halfHeel, y: heelLine },
+        { x: halfWidth, y: vamp },
+      ],
+    },
     {
       id: "right-quarter",
       run: [

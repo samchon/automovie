@@ -261,10 +261,13 @@ export function buildHumanCartoonFace(
   /** Half the width of the drawn lip line. */
   const line: number = extent.y * 0.015;
   // A full smile raises the corners to the resting eyes at most, one line width below them.
-  const smileRise: number = Math.max(0, Math.min(
-    extent.y * 0.17,
-    ...eyeRims.map((rim: number): number => rim - mouthY - 3 * line),
-  ));
+  const smileRise: number = Math.max(
+    0,
+    Math.min(
+      extent.y * 0.17,
+      ...eyeRims.map((rim: number): number => rim - mouthY - 3 * line),
+    ),
+  );
   const writeMouth: ReturnType<typeof prepareCartoonMarkWriter> =
     prepareCartoonMarkWriter(mouth, head);
   // A sided centreline carries the corners; opening fills the mouth with ink.

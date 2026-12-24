@@ -10,8 +10,13 @@ export function patternForms(
   tell: (field: string, reason: string) => void,
 ): IModelForm[] {
   switch (rule.type) {
-    case "lattice": return latticeForms(element, rule, physical, forms);
-    case "growth": return grownForms(rule, physical, forms, tell);
-    case "scatter": throw new RangeError("Scattered copies lie on another part or an axis and cannot stand by themselves");
+    case "lattice":
+      return latticeForms(element, rule, physical, forms);
+    case "growth":
+      return grownForms(rule, physical, forms, tell);
+    case "scatter":
+      throw new RangeError(
+      "Scattered copies lie on another part or an axis and cannot stand by themselves",
+    );
   }
 }

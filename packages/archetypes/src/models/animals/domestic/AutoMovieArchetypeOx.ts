@@ -1,9 +1,13 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { IOxLimbSegments } from "../../../internal/quadruped-anatomy/IOxLimbSegments";
-import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SEGMENTS";
 import { OX_CONSTRUCTION } from "../../../internal/quadruped-anatomy/OX_CONSTRUCTION";
 import { OX_EARS } from "../../../internal/quadruped-anatomy/OX_EARS";
 import { OX_HORNS } from "../../../internal/quadruped-anatomy/OX_HORNS";
+import { OX_LIMB_SEGMENTS } from "../../../internal/quadruped-anatomy/OX_LIMB_SEGMENTS";
 import { createOxArchetype } from "../../../internal/quadruped-anatomy/createOxArchetype";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { ICreateCohortQuadrupedParams as IcreateCohortQuadrupedParams } from "../../../internal/quadruped-placement/ICreateCohortQuadrupedParams";

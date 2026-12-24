@@ -6,5 +6,12 @@ import type { AutoMovieArchetypeSphericalBall } from "../../models/sport/equipme
  * of the radius. Each turns as a thin shell until its author states a `wall`.
  */
 export const SPHERICAL_BALL_HOLLOW: readonly AutoMovieArchetypeSphericalBall.Kind[] = [
-  "basketball", "football", "futsal", "handball", "padel", "tableTennis", "tennis", "volleyball",
+  "basketball",
+  "football",
+  "futsal",
+  "handball",
+  "padel",
+  "tableTennis",
+  "tennis",
+  "volleyball",
 ];

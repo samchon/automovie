@@ -1,5 +1,11 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import type {
+  AutoMovieKinematicsPathLaying,
+  AutoMovieKinematicsPathTiming,
+} from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
 import type { IWay } from "./IWay";
@@ -36,7 +42,9 @@ export function timeWay(props: {
       props.end ??
       slopeOnWay(laid.place, 1, course.type === "points" ? speedAt(course.points.length - 1) : null),
     duration: props.duration,
-    marks: props.marks.map(([point, second]): AutoMovieKinematicsPathTiming.IMark => {
+    marks: props.marks.map((
+      [point, second],
+    ): AutoMovieKinematicsPathTiming.IMark => {
       const at: number = laid.passes[point]!;
       const velocity: IAutoMovieVector3 | undefined = speedAt(point);
       return { at, second, rate: velocity === undefined ? null : slopeOnWay(laid.place, at, velocity) };

@@ -30,12 +30,15 @@ export namespace AutoMovieMotionHumanGymnastics {
     return {
       name: "handstand",
       law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", name: "balance", operation: "support" }, parts: [],
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", name: "balance", operation: "support" },
+        parts: [],
         policy: { decisive: "inverted" },
       },
       binding: {
-        family: "gymnastics", yields: ["head"],
+        family: "gymnastics",
+        yields: ["head"],
         timing: {
           ...(manner === undefined ? {} : { manner }),
           phases: [
@@ -51,9 +54,19 @@ export namespace AutoMovieMotionHumanGymnastics {
           balance: AutoMovieMotionHumanBase.support<string>({
             contacts: (["left", "right"] as const).flatMap(
               (side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-                { ...AutoMovieMotionHumanFoot.entryContact(side), end: "handsDown" },
-                { effector: { type: "hand", side, surface: "palm" }, start: "handsDown", end: "release" },
-                { ...AutoMovieMotionHumanFoot.entryContact(side), start: "release" },
+                {
+                  ...AutoMovieMotionHumanFoot.entryContact(side),
+                  end: "handsDown",
+                },
+                {
+                  effector: { type: "hand", side, surface: "palm" },
+                  start: "handsDown",
+                  end: "release",
+                },
+                {
+                  ...AutoMovieMotionHumanFoot.entryContact(side),
+                  start: "release",
+                },
               ],
             ),
             keys: [
@@ -71,11 +84,15 @@ export namespace AutoMovieMotionHumanGymnastics {
   }
 
   /** Travel through the palms with the skill's own order of hand and foot contacts. */
-  export function tumble(p: IAutoMovieMotionHumanGymnastics.Tumble & { blend: number }): IAutoMovieMotionHumanPlay {
+  export function tumble(
+    p: IAutoMovieMotionHumanGymnastics.Tumble & { blend: number },
+  ): IAutoMovieMotionHumanPlay {
     const vault: boolean = p.kind === "handspringVault";
     const wheel: boolean = p.kind === "cartwheel";
     const sideways: boolean = wheel || p.kind === "roundOff";
-    const lead: AutoMovieHumanSide = p.kind === "handspringVault" ? "left" : p.lead;
+    const lead: AutoMovieHumanSide = p.kind === "handspringVault"
+      ? "left"
+      : p.lead;
     const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
     const beats: readonly (readonly [string, IAutoMovieMotionHumanGymnastics.IBeat])[] = [
       ["kick", p.kick],
@@ -132,8 +149,10 @@ export namespace AutoMovieMotionHumanGymnastics {
     return {
       name: p.kind,
       law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", name: "course", operation: "support" }, parts: [],
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", name: "course", operation: "support" },
+        parts: [],
         policy: { decisive: wheel ? "inverted" : "feetDown" },
       },
       binding: {
@@ -141,7 +160,9 @@ export namespace AutoMovieMotionHumanGymnastics {
         timing: {
           phases: beats.map(([, { seconds }], index) => ({
             name: beats[index - 1]?.[0] ?? "approach",
-            length: seconds, fixed: true, event: index !== 0,
+            length: seconds,
+            fixed: true,
+            event: index !== 0,
           })),
           names: { end: "relax" },
         },
@@ -152,10 +173,16 @@ export namespace AutoMovieMotionHumanGymnastics {
   }
 
   /** Draw to the first turning point, then let the bar and gravity time each half period. */
-  export function barSwing(props: IAutoMovieMotionHumanGymnastics.IBarSwing & { blend: number }): IAutoMovieMotionHumanPlay {
+  export function barSwing(
+    props: IAutoMovieMotionHumanGymnastics.IBarSwing & { blend: number },
+  ): IAutoMovieMotionHumanPlay {
     const { holds, amplitude, count, draw, toward, blend } = props;
     const swing = AutoMovieMotionHumanBase.swing<string>({
-      holds, amplitude, draw: toward, start: "swing1", end: "end",
+      holds,
+      amplitude,
+      draw: toward,
+      start: "swing1",
+      end: "end",
     });
     const half = AutoMovieMotionHumanBase.measureSwing(swing);
     return {
@@ -170,7 +197,10 @@ export namespace AutoMovieMotionHumanGymnastics {
         timing: {
           phases: [
             { name: "draw", length: draw, fixed: true, event: false },
-            ...Array.from({ length: 2 * count }, (_, index): IAutoMovieMotionHumanPhases.IPhase => ({
+            ...Array.from({ length: 2 * count }, (
+              _,
+              index,
+            ): IAutoMovieMotionHumanPhases.IPhase => ({
               name: `swing${index + 1}`, length: half, fixed: true, event: false,
             })),
           ],
@@ -183,6 +213,11 @@ export namespace AutoMovieMotionHumanGymnastics {
   }
 
   function fromRelax(blend: number): IAutoMovieMotionHumanInterruptRow {
-    return { window: { start: "relax", end: 1 }, entry: 0, kind: "inertialize", blend };
+    return {
+      window: { start: "relax", end: 1 },
+      entry: 0,
+      kind: "inertialize",
+      blend,
+    };
   }
 }

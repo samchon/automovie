@@ -6,7 +6,9 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
  * It keeps its number and its moments, so every other statement and every duration still
  * names what it named.
  */
-export function muteStatement(resolved: IAutoMovieResolvedStatement): IAutoMovieResolvedStatement {
+export function muteStatement(
+  resolved: IAutoMovieResolvedStatement,
+): IAutoMovieResolvedStatement {
   const { id, location } = resolved.statement;
   return {
     ...resolved,

@@ -5,7 +5,10 @@ import type {
   IAutoMovieStagedCurve,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import { AutoMovieKinematicsCoordinateTolerance, AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsCoordinateTolerance,
+  AutoMovieKinematicsPathTiming,
+} from "@automovie/kinematics";
 
 import type { IRateRun } from "./IRateRun";
 import type { ITimed } from "./ITimed";
@@ -41,15 +44,24 @@ export function layRates(
     .sort((a, b) => a.interval.start - b.interval.start);
   if (runs.length === 0) return { success: true, value: pieces };
 
-  const bases: readonly IAutoMovieMotionInterval[] = staging.statements.flatMap(({ statement }, number) =>
-    statement.type === "base" && statedBy(staging, [number])(body, coordinate) ? [statementInterval(staging, schedule.seconds, number)] : [],
+  const bases: readonly IAutoMovieMotionInterval[] = staging.statements.flatMap(
+    ({ statement }, number) =>
+      statement.type === "base" && statedBy(staging, [number])(body, coordinate)
+        ? [statementInterval(staging, schedule.seconds, number)]
+        : [],
   );
   let entry: IAutoMovieResolvedPieces = pieces;
   for (const { interval, rate, ramp } of runs) {
-    const time: IAutoMovieMotionInterval = { start: Math.max(life.start, interval.start), end: Math.min(life.end, interval.end) };
+    const time: IAutoMovieMotionInterval = {
+      start: Math.max(life.start, interval.start),
+      end: Math.min(life.end, interval.end),
+    };
     if (!(time.start < time.end)) continue;
     const before: IAutoMovieStagedCurve | null = entry.coordinates[coordinate]!;
-    const [values, speeds]: readonly [Float64Array, Float64Array] = [Float64Array.of(entry.still[coordinate]!), new Float64Array(1)];
+    const [values, speeds]: readonly [Float64Array, Float64Array] = [
+      Float64Array.of(entry.still[coordinate]!),
+      new Float64Array(1),
+    ];
     const isFirst: boolean = time.start === life.start;
     if (before !== null)
       AutoMovieGeometryCubicPieceOperations.readStagedCurve(before, time.start, isFirst ? "right" : "left", values, speeds, 0);
@@ -62,14 +74,27 @@ export function layRates(
       speed: isFirst ? (start?.rates[coordinate] ?? 0) : speeds[0]!,
       tolerance: AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance: staging.staging.tolerance }),
     });
-    const until: number = Math.min(life.end, ...bases.filter(({ end }) => end > time.end).map((base) => Math.max(base.start, time.end)));
+    const until: number = Math.min(
+      life.end,
+      ...bases.filter(({ end }) => end > time.end).map((base) => Math.max(base.start, time.end)),
+    );
     const written: IAutoMovieStagedCurve = overwriteCurve({
-      kind: "scalar", before, curve, values, time: { start: time.start, end: until }, life,
+      kind: "scalar",
+      before,
+      curve,
+      values,
+      time: { start: time.start, end: until },
+      life,
     });
     const over: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = takeOver({
       passes,
       staging,
-      pieces: { ...entry, coordinates: entry.coordinates.map((one, index) => (index === coordinate ? written : one)) },
+      pieces: {
+        ...entry,
+        coordinates: entry.coordinates.map((one, index) => (index === coordinate
+          ? written
+          : one)),
+      },
       freedom: coordinate,
       second: until,
       ramp: rampAt(timed, body, until),

@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import { holdsAt } from "../motion-measuring/holdsAt";
 import type { IJudgedLeaf } from "./IJudgedLeaf";
@@ -10,18 +13,41 @@ import type { ILeafPart } from "./ILeafPart";
  * @param times Half-open intervals in any order.
  * @param holds False when it shall not be there.
  */
-export function judgeTimes(times: readonly IAutoMovieMotionInterval[], holds: boolean, side: AutoMovieCompilerSide): IJudgedLeaf {
+export function judgeTimes(
+  times: readonly IAutoMovieMotionInterval[],
+  holds: boolean,
+  side: AutoMovieCompilerSide,
+): IJudgedLeaf {
   const enclose = (start: number, end: number): ILeafPart => {
-    const isThere: boolean = times.some((one) => holdsAt(one, start, start < end ? "right" : side));
+    const isThere: boolean = times.some((one) =>
+      holdsAt(one, start, start < end ? "right" : side),
+    );
     const miss: number = isThere === holds ? 0 : Infinity;
-    return { interval: { start, end }, miss: { least: miss, most: miss, first: miss, last: miss }, by: "proof", missing: null, value: null };
+    return {
+      interval: { start, end },
+      miss: { least: miss, most: miss, first: miss, last: miss },
+      by: "proof",
+      missing: null,
+      value: null,
+    };
   };
   return {
-    measure: null, unit: "s", tolerance: 1, cost: 0, follows: false, enclose,
+    measure: null,
+    unit: "s",
+    tolerance: 1,
+    cost: 0,
+    follows: false,
+    enclose,
     ask: ({ start, end }) => {
       if (start === end) return [enclose(start, end)];
-      const inside: readonly number[] = times.flatMap((one) => [one.start, one.end]).filter((one) => one > start && one < end);
-      const borders: readonly number[] = [start, ...[...new Set(inside)].sort((a, b) => a - b), end];
+      const inside: readonly number[] = times.flatMap((one) => [one.start, one.end]).filter(
+        (one) => one > start && one < end,
+      );
+      const borders: readonly number[] = [
+        start,
+        ...[...new Set(inside)].sort((a, b) => a - b),
+        end,
+      ];
       return borders.slice(1).map((to, index) => enclose(borders[index]!, to));
     },
   };

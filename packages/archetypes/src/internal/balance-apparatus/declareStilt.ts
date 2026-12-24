@@ -11,9 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeStilt.Dimension;
-
-
 /**
  * A foot platform on an upright pole that stands on its tip.
  *
@@ -44,7 +41,10 @@ export function declareStilt(
   const cuffHeight = quantity<Dimension>("cuffHeight");
   /** Half the cuff's gap, which lies in front, a quarter turn from `+X`. */
   const gap = scaled(0.5, quantity<Dimension>("cuffOpening"));
-  const calf = { part: null, offset: { y: sum(height, quantity<Dimension>("brace")) } } as const;
+  const calf = {
+    part: null,
+    offset: { y: sum(height, quantity<Dimension>("brace")) },
+  } as const;
 
   return {
     type: "model", location: params.location, id: params.id ?? "stilt",
@@ -139,3 +139,5 @@ export function declareStilt(
     physics: { mass, material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeStilt.Dimension;

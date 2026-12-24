@@ -20,7 +20,10 @@ export function prepareAccentedBrows(
 ): ((second: number) => number) | null {
   const readers = cadences.flatMap((window) => {
     const steps: IStep[] = [];
-    if (window.brow > 0) for (const { second, strength } of spokenAccents(speech)) {
+    if (window.brow > 0) for (
+      const { second, strength } of
+      spokenAccents(speech)
+    ) {
       const start: number = second - RAISE.to;
       const end: number = second + RAISE.back;
       const change: number = window.brow * strength;
@@ -30,5 +33,11 @@ export function prepareAccentedBrows(
     return steps.length ? [{ window, read: prepareSteps(steps.sort((a, b) => a.start - b.start)) }] : [];
   });
   if (!readers.length) return null;
-  return (second) => Math.min(1, readers.reduce((sum, { window, read }) => sum + layerShare(window, second) * read(second), 0));
+  return (second) => Math.min(
+    1,
+    readers.reduce(
+      (sum, { window, read }) => sum + layerShare(window, second) * read(second),
+      0,
+    ),
+  );
 }

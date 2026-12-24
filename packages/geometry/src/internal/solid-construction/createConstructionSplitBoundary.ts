@@ -1,10 +1,3 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import { AutoMovieGeometryConstructionSkinOperations } from "../../operations/AutoMovieGeometryConstructionSkinOperations";
-import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
-import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplit,
@@ -12,7 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
+import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import type {
   IAutoMovieConstructionSkinCut,
 } from "../../geometry/construction/IAutoMovieConstructionSkinCut";
@@ -20,9 +13,16 @@ import type {
   IAutoMovieConstructionSplitCompose,
 } from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import { AutoMovieGeometryConstructionSkinOperations } from "../../operations/AutoMovieGeometryConstructionSkinOperations";
+import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import type { IConstructionSplitBoundary } from "./IConstructionSplitBoundary";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const createConstructionSkinCut = AutoMovieGeometryConstructionSkinOperations.createConstructionSkinCut;

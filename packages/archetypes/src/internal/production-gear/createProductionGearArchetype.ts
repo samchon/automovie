@@ -8,8 +8,6 @@ import { declareBoomPole } from "./declareBoomPole";
 import { declareClapperboard } from "./declareClapperboard";
 import { declareTripodCameraRig } from "./declareTripodCameraRig";
 
-type Dimension = AutoMovieArchetypeProductionGear.Dimension;
-
 /** A clapperboard, a boom pole or an operator's tripod camera rig. */
 export function createProductionGearArchetype(
   params: AutoMovieArchetypeProductionGear.IParams,
@@ -111,3 +109,5 @@ export function createProductionGearArchetype(
   if (params.kind === "boomPole") return declareBoomPole(params, draw, build);
   return declareTripodCameraRig(params, draw, build);
 }
+
+type Dimension = AutoMovieArchetypeProductionGear.Dimension;

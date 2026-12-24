@@ -2,8 +2,8 @@ import type {
   IAutoMovieContactReceipt as Contact,
   IAutoMoviePhysicalImpulseEvent,
   IAutoMoviePhysicalOwnershipEvent,
-  IAutoMoviePhysicalPlayback as Playback,
   IAutoMovieVector3,
+  IAutoMoviePhysicalPlayback as Playback,
 } from "@automovie/interface";
 
 export function readHistory(
@@ -36,7 +36,12 @@ export function readHistory(
     return Object.freeze({ x: number(), y: number(), z: number() });
   }
   function side(): Contact.IA {
-    return Object.freeze({ body: text(), bone: text(), shape: text(), material: text() });
+    return Object.freeze({
+      body: text(),
+      bone: text(),
+      shape: text(),
+      material: text(),
+    });
   }
   function applied(): Contact.ISampleAppliedImpulse {
     const a = number();
@@ -59,8 +64,12 @@ export function readHistory(
       const kind = text();
       const time = number();
       const key = segKey(body, bone);
-      if (!ids.has(key) || (kind !== "dynamic" && kind !== "authored" && kind !== "return") ||
-          time < (ownership[ownership.length - 1]?.time ?? 0) || time > end) return null;
+      if (!ids.has(key) || (kind !== "dynamic" &&
+        kind !== "authored" &&
+        kind !== "return") ||
+          time < (ownership[ownership.length -
+            1]?.time ??
+            0) || time > end) return null;
       if (time === 0) entered.add(key);
       ownership.push(Object.freeze({ body, bone, kind, time }));
     }
@@ -90,9 +99,23 @@ export function readHistory(
         const separation = number();
         const compression = number();
         const impulse = number();
-        if (!(start >= 0 && start < stop && stop <= end && impulse >= 0 && compression >= 0) ||
-            (samples.length && samples[samples.length - 1]!.end !== start)) return null;
-        const sample: Contact.ISample = { start, end: stop, point, normal, separation, compression, impulse };
+        if (!(start >= 0 &&
+          start < stop &&
+          stop <= end &&
+          impulse >= 0 &&
+          compression >= 0) ||
+            (samples.length &&
+              samples[samples.length -
+              1]!.end !== start)) return null;
+        const sample: Contact.ISample = {
+          start,
+          end: stop,
+          point,
+          normal,
+          separation,
+          compression,
+          impulse,
+        };
         const transferred = count();
         if (transferred > 1) return null;
         if (transferred) sample.appliedImpulse = applied();
@@ -108,13 +131,30 @@ export function readHistory(
       const first = samples[0];
       if (!first || !Number.isFinite(total)) return null;
       Object.freeze(samples);
-      contacts.push(Object.freeze({ id, a, b, start: first.start, end: samples[samples.length - 1]!.end,
-        point: first.point, normal: first.normal, separation: least, compression: peak,
-        samples, impulse: total, source: "solver" }));
+      contacts.push(
+        Object.freeze({
+          id,
+          a,
+          b,
+          start: first.start,
+          end: samples[samples.length - 1]!.end,
+          point: first.point,
+          normal: first.normal,
+          separation: least,
+          compression: peak,
+          samples,
+          impulse: total,
+          source: "solver",
+        }),
+      );
     }
   } catch {
     return null;
   }
   if (offset !== bytes.length) return null;
-  return { contacts: Object.freeze(contacts), ownership: Object.freeze(ownership), impulses: Object.freeze(impulses) };
+  return {
+    contacts: Object.freeze(contacts),
+    ownership: Object.freeze(ownership),
+    impulses: Object.freeze(impulses),
+  };
 }

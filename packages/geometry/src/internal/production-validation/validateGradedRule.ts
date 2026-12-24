@@ -3,8 +3,8 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import type { IGroundBed } from "../graded-ground/IGroundBed";
 import type { IBedConflict } from "../graded-ground/IBedConflict";
+import type { IGroundBed } from "../graded-ground/IGroundBed";
 import { groundClipDistance } from "../graded-ground/groundClipDistance";
 import { measureBedConflict } from "../graded-ground/measureBedConflict";
 import { prepareGroundBed } from "../graded-ground/prepareGroundBed";
@@ -130,9 +130,7 @@ function isConvex(
       { x: c!.x, y: c!.z },
     );
     const cross: number =
-      Math.abs(turn) <= clip * Math.hypot(c!.x - a!.x, c!.z - a!.z)
-        ? 0
-        : turn;
+      Math.abs(turn) <= clip * Math.hypot(c!.x - a!.x, c!.z - a!.z) ? 0 : turn;
     if (cross !== 0 && sign !== 0 && Math.sign(cross) !== sign) return false;
     if (cross !== 0) sign = Math.sign(cross);
     turned += Math.atan2(

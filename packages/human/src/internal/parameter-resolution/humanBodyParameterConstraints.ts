@@ -39,13 +39,15 @@ export function humanBodyParameterConstraints(
     body.posteriorCrotchLength >= body.crotchLength
   ) {
     contradictions.push(["crotchLength", "posteriorCrotchLength"]);
-    errors.push(humanParameterError(
-      "constraint",
-      `${path}.posteriorCrotchLength`,
-      "a length below crotchLength",
-      "The posterior arc is only part of crotchLength.",
-      body.posteriorCrotchLength,
-    ));
+    errors.push(
+      humanParameterError(
+        "constraint",
+        `${path}.posteriorCrotchLength`,
+        "a length below crotchLength",
+        "The posterior arc is only part of crotchLength.",
+        body.posteriorCrotchLength,
+      ),
+    );
   }
   return contradictions;
 
@@ -56,7 +58,11 @@ export function humanBodyParameterConstraints(
     through: "waistDepth" | "wristDepth",
     protocol: string,
   ): void {
-    const [girth, width, depth]: (number | undefined)[] = [body[key], body[across], body[through]];
+    const [girth, width, depth]: (number | undefined)[] = [
+      body[key],
+      body[across],
+      body[through],
+    ];
     if (girth === undefined || (width === undefined &&
       depth === undefined))
       return;
@@ -66,14 +72,22 @@ export function humanBodyParameterConstraints(
       depth ?? 0,
     );
     if (complete ? girth < min || girth > max : girth <= min) {
-      contradictions.push([key, ...(width === undefined ? [] : [across]), ...(depth === undefined ? [] : [through])]);
-      errors.push(humanParameterError(
-        "constraint",
-        `${path}.${key}`,
-        complete ? `a girth in [${min}, ${max}] mm` : `a girth above ${min} mm`,
-        `The tape must enclose ${protocol}.`,
-        girth,
-      ));
+      contradictions.push([
+        key,
+        ...(width === undefined ? [] : [across]),
+        ...(depth === undefined ? [] : [through]),
+      ]);
+      errors.push(
+        humanParameterError(
+          "constraint",
+          `${path}.${key}`,
+          complete
+            ? `a girth in [${min}, ${max}] mm`
+            : `a girth above ${min} mm`,
+          `The tape must enclose ${protocol}.`,
+          girth,
+        ),
+      );
     }
   }
 }

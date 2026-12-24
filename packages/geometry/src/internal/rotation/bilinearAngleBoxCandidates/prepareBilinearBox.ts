@@ -1,7 +1,7 @@
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryRotationOperations } from "../../../operations/AutoMovieGeometryRotationOperations";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryRotationOperations } from "../../../operations/AutoMovieGeometryRotationOperations";
 import type { IBilinearBoundary } from "./IBilinearBoundary";
 import type { IPreparedBilinearAngleBoxCandidates } from "./IPreparedBilinearAngleBoxCandidates";
 import { appendBilinearPair } from "./appendBilinearPair";

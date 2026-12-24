@@ -19,14 +19,26 @@ const film: IAutoMovieRenderFilm = {
   height: 400,
   create: async () => {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
-    const clip: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip({
-      id: "obstruction", name: "obstruction", loop: "none", duration: 1.5,
-      tracks: [{
-        channel: { kind: "pointer", pointer: "/nodes/hoop.post/visible", valueType: "scalar" },
-        interpolation: "step",
-        times: [0, 1], values: [1, 0],
-      }],
-    });
+    const clip: ReturnType<typeof compiler.motion.query.prepareClip> = compiler.motion.query.prepareClip(
+      {
+        id: "obstruction",
+        name: "obstruction",
+        loop: "none",
+        duration: 1.5,
+        tracks: [
+          {
+            channel: {
+              kind: "pointer",
+              pointer: "/nodes/hoop.post/visible",
+              valueType: "scalar",
+            },
+            interpolation: "step",
+            times: [0, 1],
+            values: [1, 0],
+          },
+        ],
+      },
+    );
     compiler.close();
     if (!clip.success) throw new Error(JSON.stringify(clip.errors));
     const scene: Scene = new Scene();
@@ -44,7 +56,9 @@ const film: IAutoMovieRenderFilm = {
       scene,
       camera,
       seek: (filmTime: number): void => {
-        const frame: ReturnType<typeof clip.value.read> = clip.value.read(filmTime);
+        const frame: ReturnType<typeof clip.value.read> = clip.value.read(
+          filmTime,
+        );
         if (!frame.success) throw new Error(JSON.stringify(frame.errors));
         post.visible = frame.value[0]!.value[0] === 1;
       },

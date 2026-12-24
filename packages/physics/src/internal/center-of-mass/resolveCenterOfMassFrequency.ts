@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGravity, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 const STANDARD_GRAVITY = AutoMovieGeometryGravity.STANDARD;
 
 export function resolveCenterOfMassFrequency(

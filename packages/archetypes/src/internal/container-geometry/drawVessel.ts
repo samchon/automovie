@@ -11,8 +11,6 @@ import { VESSEL_BANDS } from "./VESSEL_BANDS";
 import { VESSEL_MODELS } from "./VESSEL_MODELS";
 import { VESSEL_UNITS } from "./VESSEL_UNITS";
 
-type Dimension = AutoMovieArchetypeVessel.Dimension;
-
 /**
  * The dimensions of the vessel family. A published bowl or ashtray is one of the
  * read models whole; cooking pots and vases require explicit author measurements
@@ -92,3 +90,5 @@ export function drawVessel(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeVessel.Dimension;

@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionHumanPhases,
 } from "@automovie/interface";
 
-import type { ICarriage as Carriage } from "../../../../internal/carriage/ICarriage";
 import { CARRIAGE_FACES } from "../../../../internal/carriage/CARRIAGE_FACES";
+import type { ICarriage as Carriage } from "../../../../internal/carriage/ICarriage";
 import { carriedAttitude } from "../../../../internal/carriage/carriedAttitude";
 import type { handPhrase } from "../../../../internal/gesture/handPhrase";
 import { AutoMovieMotionHumanStep } from "../foot/AutoMovieMotionHumanStep";
@@ -52,7 +52,10 @@ export namespace AutoMovieMotionHumanCarriage {
   export function prepareWalk(props: IWalk): IPreparedWalk {
     const { carriage, ...route } = props;
     const { operation } = AutoMovieMotionHumanStep.prepareWalk(route);
-    return { operation, ...carriedAttitude({ type: "operation", operation }, carriage) };
+    return {
+      operation,
+      ...carriedAttitude({ type: "operation", operation }, carriage),
+    };
   }
 
   /** How a body carries itself. */

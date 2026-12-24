@@ -14,5 +14,8 @@ export function measureRecoverySoftLoss(
 ): { cost: number; weight: number } {
   const hypotenuse: number = Math.hypot(1, norm / scale);
   // Rationalizing √(1 + z²) − 1 preserves the loss of a small residual.
-  return { cost: norm * (norm / (hypotenuse + 1)), weight: 1 / Math.sqrt(hypotenuse) };
+  return {
+    cost: norm * (norm / (hypotenuse + 1)),
+    weight: 1 / Math.sqrt(hypotenuse),
+  };
 }

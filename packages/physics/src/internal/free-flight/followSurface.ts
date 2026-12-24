@@ -13,22 +13,6 @@ import { writeRoot } from "./writeRoot";
 /** Longest step beside forces that change by themselves, seconds. A gust is longer. */
 const GUST: number = 1 / 64;
 
-/** What acts on a ball on a surface. */
-interface IGrip {
-  /** Push of the surface, newtons. Below 0 the ball lifts off. */
-  readonly press: number;
-
-  /** Forces along the surface without friction, and the moment beside them. */
-  readonly pull: readonly [number, number, number];
-  readonly moment: readonly [number, number, number];
-
-  /** Its mass with that of the fluid that moves along. */
-  readonly heavy: number;
-
-  /** Speed of its lowest point along the surface. */
-  readonly slip: readonly [number, number, number];
-}
-
 /**
  * Follow a ball on an even surface at rest until what it does changes.
  *
@@ -63,18 +47,31 @@ export function followSurface(
   const shape: Float64Array = new Float64Array(15);
   body.read(start, shape);
   const inertia: number = shape[6];
-  const size = (one: ArrayLike<number>): number => Math.sqrt(one[0] * one[0] + one[1] * one[1] + one[2] * one[2]);
+  const size = (one: ArrayLike<number>): number => Math.sqrt(
+    one[0] * one[0] + one[1] * one[1] + one[2] * one[2],
+  );
   const flat = (one: ArrayLike<number>): [number, number, number] => {
     const over: number = one[0] * nx + one[1] * ny + one[2] * nz;
     return [one[0] - over * nx, one[1] - over * ny, one[2] - over * nz];
   };
-  const cross = (a: ArrayLike<number>, b: ArrayLike<number>): [number, number, number] =>
-    [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const cross = (
+    a: ArrayLike<number>,
+    b: ArrayLike<number>,
+  ): [number, number, number] =>
+    [
+      a[1] * b[2] - a[2] * b[1],
+      a[2] * b[0] - a[0] * b[2],
+      a[0] * b[1] - a[1] * b[0],
+    ];
   const force: Float64Array = new Float64Array(6);
   const carried: Float64Array = new Float64Array(36);
 
   function grip(second: number, now: Float64Array): IGrip {
-    let sum: readonly number[] = [mass * gravity.x, mass * gravity.y, mass * gravity.z];
+    let sum: readonly number[] = [
+      mass * gravity.x,
+      mass * gravity.y,
+      mass * gravity.z,
+    ];
     let moment: [number, number, number] = [0, 0, 0];
     let heavy: number = mass;
     if (outside) {
@@ -83,34 +80,73 @@ export function followSurface(
       outside.carried(second, root, carried);
       heavy += carried[0];
       sum = sum.map((one, axis) => one + force[axis]);
-      const arm: readonly number[] = [root[0] - now[0], root[1] - now[1], root[2] - now[2]];
-      moment = cross(arm, force).map((one, axis) => one + force[3 + axis]) as [number, number, number];
+      const arm: readonly number[] = [
+        root[0] - now[0],
+        root[1] - now[1],
+        root[2] - now[2],
+      ];
+      moment =
+        cross(arm, force).map((one, axis) => one + force[3 + axis]) as [number, number, number];
     }
     const [x, y, z] = flat(now.subarray(7, 10));
-    const [a, b, c] = cross(now.subarray(10, 13), [-radius * nx, -radius * ny, -radius * nz]);
-    return { press: -(sum[0] * nx + sum[1] * ny + sum[2] * nz), pull: flat(sum), moment, heavy, slip: [x + a, y + b, z + c] };
+    const [a, b, c] = cross(now.subarray(10, 13), [
+      -radius * nx,
+      -radius * ny,
+      -radius * nz,
+    ]);
+    return {
+      press: -(sum[0] * nx + sum[1] * ny + sum[2] * nz),
+      pull: flat(sum),
+      moment,
+      heavy,
+      slip: [x + a, y + b, z + c],
+    };
   }
   /** The friction that keeps the lowest point still, with the moment that slows a roll. */
-  function hold({ press, pull, moment, heavy }: IGrip, way: readonly number[]): { readonly friction: [number, number, number]; readonly moment: [number, number, number] } {
-    const drag: readonly number[] = cross([nx, ny, nz], way).map((one) => -press * rolling * one);
-    const whole: readonly number[] = moment.map((one, axis) => one + drag[axis]);
-    const turned: readonly number[] = cross(whole, [-radius * nx, -radius * ny, -radius * nz]);
+  function hold(
+    { press, pull, moment, heavy }: IGrip,
+    way: readonly number[],
+  ): { readonly friction: [number, number, number]; readonly moment: [number, number, number] } {
+    const drag: readonly number[] = cross([nx, ny, nz], way).map(
+      (one) => -press * rolling * one,
+    );
+    const whole: readonly number[] = moment.map(
+      (one, axis) => one + drag[axis],
+    );
+    const turned: readonly number[] = cross(whole, [
+      -radius * nx,
+      -radius * ny,
+      -radius * nz,
+    ]);
     const share: number = 1 / heavy + (radius * radius) / inertia;
-    return { friction: flat(pull.map((one, axis) => -(one / heavy + turned[axis] / inertia) / share)), moment: whole as [number, number, number] };
+    return {
+      friction: flat(
+        pull.map((one, axis) => -(one / heavy + turned[axis] / inertia) / share),
+      ),
+      moment: whole as [number, number, number],
+    };
   }
 
   const first: IGrip = grip(start, state);
   // A speed that shifts the place by less than the error over all that is left is none.
   const still: number = distance / (end - start);
   const speed: readonly number[] = flat(state.subarray(7, 10));
-  let direction: readonly number[] = size(first.slip) > still ? first.slip.map((one) => one / size(first.slip)) : [0, 0, 0];
+  let direction: readonly number[] = size(first.slip) > still
+    ? first.slip.map((one) => one / size(first.slip))
+    : [0, 0, 0];
   let kind: AutoMoviePhysicsFlight.IStretch["kind"] = "slides";
-  let course: readonly number[] = size(speed) > still ? speed.map((one) => one / size(speed)) : [0, 0, 0];
+  let course: readonly number[] = size(speed) > still
+    ? speed.map((one) => one / size(speed))
+    : [0, 0, 0];
   if (size(direction) === 0) {
-    const rests: boolean = size(course) === 0 && size(first.pull) * radius <= first.press * rolling;
-    if (!rests && size(course) === 0) course = first.pull.map((one) => one / size(first.pull));
+    const rests: boolean = size(course) === 0 &&
+      size(first.pull) * radius <= first.press * rolling;
+    if (!rests && size(course) === 0)
+      course = first.pull.map((one) => one / size(first.pull));
     const { friction: needed } = hold(first, rests ? [0, 0, 0] : course);
-    if (rests) kind = Math.abs(state[10] * nx + state[11] * ny + state[12] * nz) * radius > still ? "spins" : "rests";
+    if (rests)
+      kind =
+        Math.abs(state[10] * nx + state[11] * ny + state[12] * nz) * radius > still ? "spins" : "rests";
     else if (size(needed) <= friction * first.press) kind = "rolls";
     else direction = needed.map((one) => -one / size(needed));
   }
@@ -121,7 +157,8 @@ export function followSurface(
       // What is left of a slip or a speed below that bound is taken away.
       const own: Float64Array = state.slice();
       const over: number = own[7] * nx + own[8] * ny + own[9] * nz;
-      for (const [axis, one] of [nx, ny, nz].entries()) own[7 + axis] -= over * one;
+      for (const [axis, one] of [nx, ny, nz].entries())
+        own[7 + axis] -= over * one;
       if (kind === "rests" || kind === "spins") {
         const twist: number = kind === "rests" ? 0 : own[10] * nx + own[11] * ny + own[12] * nz;
         own.set([0, 0, 0, twist * nx, twist * ny, twist * nz], 7);
@@ -141,7 +178,8 @@ export function followSurface(
       // A touch with a known firmness is a disk, whose friction brakes a spin about the normal.
       const patch: number = (2 / 3) * sliding * held.press * wide(held.press);
       const brake: number = twist === 0 ? 0 : (-Math.sign(twist) * patch) / inertia;
-      if (kind === "rests" || kind === "spins") return void out.set([brake * nx, brake * ny, brake * nz], 10);
+      if (kind === "rests" || kind === "spins")
+        return void out.set([brake * nx, brake * ny, brake * nz], 10);
       let [grasp, turn]: [readonly number[], readonly number[]] = [[0, 0, 0], held.moment];
       if (kind === "slides") {
         const length: number = size(held.slip);
@@ -167,7 +205,10 @@ export function followSurface(
       const held: IGrip = grip(second, now);
       const most: number = outside ? GUST : Infinity;
       if (held.press <= 0) return 0;
-      const until = (value: readonly number[], change: ArrayLike<number>): number => {
+      const until = (
+        value: readonly number[],
+        change: ArrayLike<number>,
+      ): number => {
         const length: number = size(value);
         const loss: number = -value.reduce((sum, one, axis) => sum + one * change[axis], 0) / length;
         return length <= still ? 0 : loss > 0 ? Math.min(most, length / loss) : most;
@@ -175,13 +216,18 @@ export function followSurface(
       const pace: Float64Array = rate.subarray(7, 10);
       if (kind === "slides") {
         const [a, b, c] = cross(rate.subarray(10, 13), [-radius * nx, -radius * ny, -radius * nz]);
-        if (second === start && size(held.slip) <= still) return most === Infinity ? end - start : most;
+        if (second === start && size(held.slip) <= still)
+          return most === Infinity ? end - start : most;
         return until(held.slip, [pace[0] + a, pace[1] + b, pace[2] + c]);
       }
       if (kind === "rolls") {
-        if (second > start && size(hold(held, course).friction) > friction * held.press) return 0;
+        if (
+          second > start && size(hold(held, course).friction) > friction * held.press
+        )
+          return 0;
         const own: readonly number[] = flat(now.subarray(7, 10));
-        if (size(own) <= still) return second === start && size(pace) > 0 ? most : 0;
+        if (size(own) <= still)
+          return second === start && size(pace) > 0 ? most : 0;
         return size(held.pull) * radius <= held.press * rolling ? until(own, pace) : most;
       }
       if (size(held.pull) * radius > held.press * rolling) return 0;
@@ -198,13 +244,33 @@ export function followSurface(
     kind,
     lifts: grip(path.end, own).press <= 0,
     way: {
-      start, end: path.end, knots: outside?.jumps ?? [],
+      start,
+      end: path.end,
+      knots: outside?.jumps ?? [],
       read: (second, out): void => {
         path.read(second, own);
-        const length: number = Math.sqrt(own[3] ** 2 + own[4] ** 2 + own[5] ** 2 + own[6] ** 2);
+        const length: number = Math.sqrt(
+          own[3] ** 2 + own[4] ** 2 + own[5] ** 2 + own[6] ** 2,
+        );
         for (let k: number = 3; k < 7; ++k) own[k] /= length;
         out.set(own);
       },
     },
   };
+}
+
+/** What acts on a ball on a surface. */
+interface IGrip {
+  /** Push of the surface, newtons. Below 0 the ball lifts off. */
+  readonly press: number;
+
+  /** Forces along the surface without friction, and the moment beside them. */
+  readonly pull: readonly [number, number, number];
+  readonly moment: readonly [number, number, number];
+
+  /** Its mass with that of the fluid that moves along. */
+  readonly heavy: number;
+
+  /** Speed of its lowest point along the surface. */
+  readonly slip: readonly [number, number, number];
 }

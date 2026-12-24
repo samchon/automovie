@@ -25,7 +25,10 @@ export function wrapEnd(
   if (best <= 0) {
     const p: IAutoMovieVector3 = addScaled(point, normals[nearest]!, -best);
     const a: IAutoMovieVector3 = ring[nearest]!;
-    const d: IAutoMovieVector3 = subtract(ring[(nearest + 1) % ring.length]!, a);
+    const d: IAutoMovieVector3 = subtract(
+      ring[(nearest + 1) % ring.length]!,
+      a,
+    );
     const share: number = dot(subtract(p, a), d) / dot(d, d);
     const at: number = nearest + Math.min(1, Math.max(0, share));
     return { point: p, entry: at, exit: at, exterior: false };
@@ -37,6 +40,7 @@ export function wrapEnd(
     if (before && !visible[i]) entry = i;
     if (!before && visible[i]) exit = i;
   }
-  if (entry < 0 || exit < 0) throw new RangeError("Cannot resolve the strap's tangents to the cut");
+  if (entry < 0 || exit < 0)
+    throw new RangeError("Cannot resolve the strap's tangents to the cut");
   return { point, entry, exit, exterior: true };
 }

@@ -14,8 +14,8 @@ import type { IMeasureSource } from "./IMeasureSource";
 import type { ISurfacePoints } from "./ISurfacePoints";
 import type { ITrack } from "./ITrack";
 import type { ITrackSpan } from "./ITrackSpan";
-import { flipTrack } from "./flipTrack";
 import { discRange } from "./discRange";
+import { flipTrack } from "./flipTrack";
 import { heightRange } from "./heightRange";
 import { prepareTrack } from "./prepareTrack";
 import { rangeOf } from "./rangeOf";
@@ -50,39 +50,106 @@ export function sourceSurfaces(
   shortest: number,
 ): IMeasureSource {
   const { from, to, direction } = reader;
-  const track = (a: typeof from, b: typeof to): ITrack => prepareTrack(context, a, b, interval);
-  if (direction.startsWith("turn")) return sourceTrack(flipTrack(track(from, to)), reader, order, unit, near, shortest);
+  const track = (a: typeof from, b: typeof to): ITrack => prepareTrack(
+    context,
+    a,
+    b,
+    interval,
+  );
+  if (direction.startsWith("turn"))
+    return sourceTrack(flipTrack(track(from, to)), reader, order, unit, near, shortest);
 
-  const both: ReturnType<typeof pairSurfaces> = pairSurfaces(context.staging, from, to);
-  if (both.type === "none") return sourceOpen(unit, "surface of a site of the relation");
-  if (both.type === "grounds") return sourceOpen(unit, "side of the relation that is no ground");
+  const both: ReturnType<typeof pairSurfaces> = pairSurfaces(
+    context.staging,
+    from,
+    to,
+  );
+  if (both.type === "none")
+    return sourceOpen(unit, "surface of a site of the relation");
+  if (both.type === "grounds")
+    return sourceOpen(unit, "side of the relation that is no ground");
   const pair: ReturnType<typeof seeRound> = seeRound(context, from, to);
   if (pair !== null && "type" in pair) return sourceOpen(unit, pair.missing);
   if (direction !== "y") {
     if (pair !== null) {
-      if (order > 1 || direction !== "x" && direction !== "z") return sourceOpen(unit, "a second rate of a slip");
-      const whole: IAutoMovieMotionInterval = { start: context.schedule.seconds[reader.surfaces]!, end: interval.end };
-      return sourceRound(context, pair, () => null, direction, order === 0 ? 0 : 1, unit, whole, resolution, shortest);
+      if (order > 1 || direction !== "x" && direction !== "z")
+        return sourceOpen(unit, "a second rate of a slip");
+      const whole: IAutoMovieMotionInterval = {
+        start: context.schedule.seconds[reader.surfaces]!,
+        end: interval.end,
+      };
+      return sourceRound(
+        context,
+        pair,
+        () => null,
+        direction,
+        order === 0 ? 0 : 1,
+        unit,
+        whole,
+        resolution,
+        shortest,
+      );
     }
-    const plain: IMeasureSource = sourceTrack(track(from, to), reader, order, unit, near, shortest);
+    const plain: IMeasureSource = sourceTrack(
+      track(from, to),
+      reader,
+      order,
+      unit,
+      near,
+      shortest,
+    );
     if (order > 0) return plain;
-    const begun: IMeasureRange | IMeasureOpen = plain.read(context.schedule.seconds[reader.surfaces]!, "right");
-    if (begun.type === "open") return { ...plain, enclose: () => begun, read: () => begun };
-    const less = (value: IMeasureRange | IMeasureOpen): IMeasureRange | IMeasureOpen =>
-      value.type === "open" ? value : { ...value, ...rangeOf(value, value.by, 1, -begun.first), bend: value.bend };
-    return { ...plain, enclose: (start, end) => less(plain.enclose(start, end, null)), read: (second, side) => less(plain.read(second, side)) };
+    const begun: IMeasureRange | IMeasureOpen = plain.read(
+      context.schedule.seconds[reader.surfaces]!,
+      "right",
+    );
+    if (begun.type === "open")
+      return { ...plain, enclose: () => begun, read: () => begun };
+    const less = (
+      value: IMeasureRange | IMeasureOpen,
+    ): IMeasureRange | IMeasureOpen =>
+      value.type === "open"
+        ? value
+        : {
+            ...value,
+            ...rangeOf(value, value.by, 1, -begun.first),
+            bend: value.bend,
+          };
+    return {
+      ...plain,
+      enclose: (start, end) => less(plain.enclose(start, end, null)),
+      read: (second, side) => less(plain.read(second, side)),
+    };
   }
 
-  if (order > 0) return sourceOpen(unit, "rate of the distance of two surfaces");
-  const [plane, points]: readonly [ITrack, ISurfacePoints] = both.type === "round" && both.first ? [track(to, from), both.over] : [track(from, to), both.over];
-  if (pair !== null && pair.touch !== null) return sourceGap(plane, points, pair.touch, unit);
+  if (order > 0)
+    return sourceOpen(unit, "rate of the distance of two surfaces");
+  const [plane, points]: readonly [ITrack, ISurfacePoints] = both.type === "round" && both.first
+    ? [track(to, from), both.over]
+    : [track(from, to), both.over];
+  if (pair !== null && pair.touch !== null)
+    return sourceGap(plane, points, pair.touch, unit);
   const height = (span: ITrackSpan): IEnclosed => {
-    const all: readonly IEnclosed[] = points.points.map((point) => heightRange(span, point));
+    const all: readonly IEnclosed[] = points.points.map((point) =>
+      heightRange(span, point),
+    );
     const rim: IEnclosed = discRange(span, points.disc);
-    const least = (key: keyof IEnclosed, below: number): number => Math.min(...all.map((one) => one[key])) - points.radius - below;
-    return { least: least("least", rim.most), most: least("most", rim.least), first: least("first", rim.first), last: least("last", rim.last) };
+    const least = (key: keyof IEnclosed, below: number): number => Math.min(...all.map((
+      one,
+    ) => one[key])) -
+      points.radius -
+      below;
+    return {
+      least: least("least", rim.most),
+      most: least("most", rim.least),
+      first: least("first", rim.first),
+      last: least("last", rim.last),
+    };
   };
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
     const end = plane.read(second, side);
     return "type" in end ? end : rangeOf(height(stillSpan(end)), "proof");
   };
@@ -93,7 +160,9 @@ export function sourceSurfaces(
       const span = plane.span(start, end);
       if ("type" in span) return span;
       const found: IEnclosed = height(span);
-      return found.most - found.least < Infinity ? rangeOf(found, "proof") : sampleMeasure(read, start, end, null);
+      return found.most - found.least < Infinity
+        ? rangeOf(found, "proof")
+        : sampleMeasure(read, start, end, null);
     },
     read,
   };

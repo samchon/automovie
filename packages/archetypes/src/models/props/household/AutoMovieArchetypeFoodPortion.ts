@@ -4,8 +4,8 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
-import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { createFoodPortionArchetype } from "../../../internal/handheld-accessories/createFoodPortionArchetype";
 
 /** Public operations for Auto Movie Archetype Food Portion. */
 export namespace AutoMovieArchetypeFoodPortion {
@@ -41,7 +41,11 @@ export namespace AutoMovieArchetypeFoodPortion {
   export type Kind = "steak" | "piece" | "morsel";
 
   /** Every kind. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ steak: true, piece: true, morsel: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    steak: true,
+    piece: true,
+    morsel: true,
+  });
 
   /**
    * The affordance ids. The portion is a slab standing on its underside at the

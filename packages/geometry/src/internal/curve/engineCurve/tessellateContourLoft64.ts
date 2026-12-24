@@ -5,12 +5,12 @@ import {
   type IAutoMovieContourLoftSink64,
 } from "@automovie/interface";
 
-import { scale as scale64 } from "../engineCurveMath64/scale";
-import { computeContourNormals64 } from "./computeContourNormals64";
-import { generateContourLoft64 } from "./generateContourLoft64";
 import type {
   IAutoMoviePrepareContourDocument64Document,
 } from "../../../geometry/curve/IAutoMoviePrepareContourDocument64Document";
+import { scale as scale64 } from "../engineCurveMath64/scale";
+import { computeContourNormals64 } from "./computeContourNormals64";
+import { generateContourLoft64 } from "./generateContourLoft64";
 
 /**
  * Tessellate the contour kernel into its memory result.

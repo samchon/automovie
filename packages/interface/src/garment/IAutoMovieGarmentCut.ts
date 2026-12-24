@@ -51,7 +51,10 @@ export interface IAutoMovieGarmentCut {
 }
 export namespace IAutoMovieGarmentCut {
   /** An opening held at its level on the support. */
-  export interface IHold extends Omit<IAutoMovieGarmentDeclaration.IHold, "level"> {
+  export interface IHold extends Omit<
+    IAutoMovieGarmentDeclaration.IHold,
+    "level"
+  > {
     /** Metres above the support's point. Absent: at that point. */
     readonly level?: number;
   }

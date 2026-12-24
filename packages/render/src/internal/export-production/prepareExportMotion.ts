@@ -66,7 +66,9 @@ export function prepareExportMotion(
     success: true,
     value: {
       id: motion.id, duration: motion.duration,
-      channels: tracks.map(({ source: address, path }): IAutoMovieExportSource.IChannel =>
+      channels: tracks.map((
+        { source: address, path },
+      ): IAutoMovieExportSource.IChannel =>
         ({ source: address, path, times, interpolation: step ? "STEP" : "sampled" })),
       sample(
         time: number,

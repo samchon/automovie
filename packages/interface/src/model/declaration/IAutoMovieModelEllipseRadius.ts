@@ -1,5 +1,7 @@
 /** Semi-axis of an ellipse with a measured perimeter and known proportions. */
-export interface IAutoMovieModelEllipseRadius<Dimension extends string = string> {
+export interface IAutoMovieModelEllipseRadius<
+  Dimension extends string = string,
+> {
   readonly type: "ellipse-radius";
   /** Positive perimeter in metres. */
   readonly girth: Dimension;

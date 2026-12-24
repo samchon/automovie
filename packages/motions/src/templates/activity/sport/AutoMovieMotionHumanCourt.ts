@@ -25,9 +25,9 @@ import { stretchedArm } from "../../../internal/sport/stretchedArm";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
+import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanThrowing } from "./AutoMovieMotionHumanThrowing";
@@ -89,7 +89,10 @@ export namespace AutoMovieMotionHumanCourt {
    * hands for the flight solver. A new throw can enter from `secured`.
    */
   export function stageCatch(props: IStageCatch): IAutoMovieMotionHumanPlay {
-    return { ...AutoMovieMotionHumanThrowing.catchObject(props), name: "stageCatch" };
+    return {
+      ...AutoMovieMotionHumanThrowing.catchObject(props),
+      name: "stageCatch",
+    };
   }
 
   /**
@@ -131,7 +134,6 @@ export namespace AutoMovieMotionHumanCourt {
       track: "live",
     };
   }
-
 
   /** The pace and the posture of a planted skill of both hands; its own form's when a part is absent. */
   export interface IStroke {
@@ -178,7 +180,8 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** Palms that press the ball from its two sides with the fingers forward. */
   export const PASS_PALM = {
-    y: { x: -1, y: 0, z: 0 }, z: { x: 0, y: 0, z: 1 },
+    y: { x: -1, y: 0, z: 0 },
+    z: { x: 0, y: 0, z: 1 },
   } as const satisfies IAutoMovieMotionFrameTargetProportional.IFacing;
 
   /**
@@ -195,15 +198,35 @@ export namespace AutoMovieMotionHumanCourt {
     const arms: Operand[] = [];
     for (const side of SIDES) {
       const form = COURT_STROKES.chestPass;
-      const keys = props.marks ?? { ready: form.ready, stroke: form.stroke, strokeEnd: form.strokeEnd ?? form.stroke };
+      const keys = props.marks ??
+        { ready: form.ready, stroke: form.stroke, strokeEnd: form.strokeEnd ?? form.stroke };
       const facing = mirrorFacing(side, props.palm ?? PASS_PALM);
       function reach(held: boolean): Operand {
         return AutoMovieMotionHumanReach.arm({
-          side, recourse: [], elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
+          side,
+          recourse: [],
+          elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
           stages: [
-            { type: "goal", goal: palm(side, keys.ready, facing, props.prop, held), start: "ready", end: "ready", touch: true },
-            { type: "goal", goal: palm(side, keys.stroke, facing, props.prop, held), start: "stroke", end: "stroke", touch: true },
-            { type: "goal", goal: palm(side, keys.strokeEnd, facing, props.prop, false), start: "strokeEnd", end: "relax" },
+            {
+              type: "goal",
+              goal: palm(side, keys.ready, facing, props.prop, held),
+              start: "ready",
+              end: "ready",
+              touch: true,
+            },
+            {
+              type: "goal",
+              goal: palm(side, keys.stroke, facing, props.prop, held),
+              start: "stroke",
+              end: "stroke",
+              touch: true,
+            },
+            {
+              type: "goal",
+              goal: palm(side, keys.strokeEnd, facing, props.prop, false),
+              start: "strokeEnd",
+              end: "relax",
+            },
           ],
           back: "end",
         });
@@ -215,7 +238,9 @@ export namespace AutoMovieMotionHumanCourt {
           operation: AutoMovieMotionHumanHand.sequence({
             side, start: "ready", keys: [{
               time: "stroke", stop: true,
-              digits: (["thumb", "index", "middle", "ring", "little"] as const).map((digit) =>
+              digits: (["thumb", "index", "middle", "ring", "little"] as const).map((
+                digit,
+              ) =>
                 ({ type: "pose", digit, flexion: [0, 0, 0] })),
             }],
           }),
@@ -223,12 +248,23 @@ export namespace AutoMovieMotionHumanCourt {
         }),
       );
     }
-    arms.push(AutoMovieMotionHumanCustody.prepareLaunch({
-      prop: props.prop, sides: SIDES, holding: true, time: "stroke",
-      aim: { type: "target", target: world(props.at), duration: props.flightDuration, tolerance: 0 },
-    }));
+    arms.push(
+      AutoMovieMotionHumanCustody.prepareLaunch({
+        prop: props.prop,
+        sides: SIDES,
+        holding: true,
+        time: "stroke",
+        aim: {
+          type: "target",
+          target: world(props.at),
+          duration: props.flightDuration,
+          tolerance: 0,
+        },
+      }),
+    );
     return stroke("chestPass", props, arms, {
-      relaxed: ["stand", "ballSport", "walk"], names: { stroke: "release" },
+      relaxed: ["stand", "ballSport", "walk"],
+      names: { stroke: "release" },
       ...(props.moving === undefined ? {} : { moving: props.moving }),
     });
   }
@@ -255,7 +291,8 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** An open palm held to the shooter with the fingers up. */
   export const CONTEST_PALM = {
-    y: { x: 0, y: 0, z: 1 }, z: { x: 0, y: 1, z: 0 },
+    y: { x: 0, y: 0, z: 1 },
+    z: { x: 0, y: 1, z: 0 },
   } as const satisfies IAutoMovieMotionFrameTargetProportional.IFacing;
 
   /**
@@ -271,19 +308,36 @@ export namespace AutoMovieMotionHumanCourt {
   export function highHandContest(props: IContest): IAutoMovieMotionHumanPlay {
     const { elbow = { x: 0.35, y: -0.25, z: 0.15 } } = props;
     const { ready: low = COURT_STROKES.highHandContest.ready, raised: high = COURT_STROKES.highHandContest.stroke } = props;
-    return stroke("highHandContest", props, SIDES.map((side) =>
-      AutoMovieMotionHumanReach.arm({
-        side, recourse: [], shape: "flat",
-        elbow: {
-          type: "pole",
-          target: shoulderMark(side, elbow),
-        },
-        stages: [
-          { type: "goal", goal: raised(side, low, props.palm), start: "ready" },
-          { type: "goal", goal: raised(side, high, props.palm), start: "stroke", end: "relax" },
-        ],
-        back: "end",
-      })), { relaxed: ["any"] });
+    return stroke(
+      "highHandContest",
+      props,
+      SIDES.map((side) =>
+        AutoMovieMotionHumanReach.arm({
+          side,
+          recourse: [],
+          shape: "flat",
+          elbow: {
+            type: "pole",
+            target: shoulderMark(side, elbow),
+          },
+          stages: [
+            {
+              type: "goal",
+              goal: raised(side, low, props.palm),
+              start: "ready",
+            },
+            {
+              type: "goal",
+              goal: raised(side, high, props.palm),
+              start: "stroke",
+              end: "relax",
+            },
+          ],
+          back: "end",
+        }),
+      ),
+      { relaxed: ["any"] },
+    );
   }
 
   /** The ball, the hand and how often it bounces. */
@@ -330,7 +384,13 @@ export namespace AutoMovieMotionHumanCourt {
     const { hand: side, count, ball, period = 0.8, contact = 0.3, palm, stroke } = props;
     const out: 1 | -1 = side === "left" ? 1 : -1;
     const pushes = Array.from({ length: count }, (_, index) => index + 1);
-    const away = { type: "split", of: period, lead: contact, exact: true, take: "rest" } as const;
+    const away = {
+      type: "split",
+      of: period,
+      lead: contact,
+      exact: true,
+      take: "rest",
+    } as const;
     function ride(down: boolean): Goal {
       return {
         effector: { type: "hand", side, surface: "palm" },
@@ -340,7 +400,7 @@ export namespace AutoMovieMotionHumanCourt {
           x: palm === undefined ? { shares: { shoulderHalfWidth: 1.15 * out } } : { metres: palm.x },
           y: {
             shares: { hipHeight: (palm === undefined ? 1.2 : 1) - (down && stroke === undefined ? 0.2 : 0) },
-            metres: (palm?.y ?? 0) - (down ? stroke ?? 0 : 0),
+            metres: (palm?.y ?? 0) - (down ? (stroke ?? 0) : 0),
           },
           z: palm === undefined ? { shares: { thigh: 0.5 } } : { metres: palm.z },
           // The palm lies on top of the ball.
@@ -422,8 +482,13 @@ export namespace AutoMovieMotionHumanCourt {
 
   /** Pace the opponent and turn the head toward the moving chest. */
   export function guard(props: IGuard): IAutoMovieMotionHumanPlay {
-    const attacker: IAutoMovieMotionFrameTarget = { type: "root", entity: props.opponent };
-    const { gap, bias = 0, reactionLag = 0.18, gait = { froude: 0.08 }, armSwing = 0.5, contest = 0.4, recover = 0.4 } = props;
+    const attacker: IAutoMovieMotionFrameTarget = {
+      type: "root",
+      entity: props.opponent,
+    };
+    const { gap, bias = 0, reactionLag = 0.18, gait = {
+      froude: 0.08,
+    }, armSwing = 0.5, contest = 0.4, recover = 0.4 } = props;
     return {
       name: "guard",
       law: {
@@ -607,20 +672,40 @@ export namespace AutoMovieMotionHumanCourt {
     const { arms, grab = COURT_REBOUND.grab } = props;
     const places = COURT_REBOUND.hands;
     const hands = (side: AutoMovieHumanSide): { grab: Goal; secure: Goal } => arms === undefined || arms === "yield"
-      ? { grab: stretchedArm.goal(side, places.grab), secure: stretchedArm.goal(side, places.secure) }
+      ? {
+          grab: stretchedArm.goal(side, places.grab),
+          secure: stretchedArm.goal(side, places.secure),
+        }
       : arms[side];
-    return jump("rebound", "rebound", { ...spring(COURT_REBOUND), ...props }, "both", "grab", [
-      ["flight", grab], ["grab", { after: grab }],
-    ], arms === "yield" ? [] : SIDES.flatMap((side) => [
-      AutoMovieMotionHumanReach.arm({
-        side, recourse: [],
-        stages: [
-          { type: "goal", goal: hands(side).grab, start: "grab" },
-          { type: "goal", goal: hands(side).secure, start: "touchdown" },
-        ],
-      }),
-      AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
-    ]), arms === "yield");
+    return jump(
+      "rebound",
+      "rebound",
+      { ...spring(COURT_REBOUND), ...props },
+      "both",
+      "grab",
+      [
+        ["flight", grab],
+        ["grab", { after: grab }],
+      ],
+      arms === "yield"
+        ? []
+        : SIDES.flatMap((side) => [
+            AutoMovieMotionHumanReach.arm({
+              side,
+              recourse: [],
+              stages: [
+                { type: "goal", goal: hands(side).grab, start: "grab" },
+                { type: "goal", goal: hands(side).secure, start: "touchdown" },
+              ],
+            }),
+            AutoMovieMotionHumanHand.shape({
+              side,
+              shape: "flat",
+              start: "start",
+            }),
+          ]),
+      arms === "yield",
+    );
   }
 }
 
@@ -635,18 +720,37 @@ function shoot(
   const jumped = { ...spring(form), ...props };
   const { air = form.air, hands } = props;
   for (const side of SIDES) {
-    function arm(key: AutoMovieMotionHumanCourt.IShotArm | undefined, touch: boolean): Operand {
+    function arm(
+      key: AutoMovieMotionHumanCourt.IShotArm | undefined,
+      touch: boolean,
+    ): Operand {
       if (key === undefined) return AutoMovieMotionHumanReach.arm({
         side, recourse: [], elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
         stages: courtShot(form, side, props.prop, touch),
         ...(jumped.recover === 0 ? {} : { back: "end" }),
       });
       return AutoMovieMotionHumanReach.arm({
-        side, recourse: [],
+        side,
+        recourse: [],
         stages: [
-          { type: "goal", goal: key.gather, start: "gather", ...(touch ? { touch: true as const } : {}) },
-          { type: "goal", goal: key.lift, start: "flight", ...(touch ? { touch: true as const } : {}) },
-          { type: "goal", goal: key.release, start: "release", ...(touch ? { touch: true as const } : {}) },
+          {
+            type: "goal",
+            goal: key.gather,
+            start: "gather",
+            ...(touch ? { touch: true as const } : {}),
+          },
+          {
+            type: "goal",
+            goal: key.lift,
+            start: "flight",
+            ...(touch ? { touch: true as const } : {}),
+          },
+          {
+            type: "goal",
+            goal: key.release,
+            start: "release",
+            ...(touch ? { touch: true as const } : {}),
+          },
           { type: "goal", goal: key.follow, start: "follow" },
         ],
         ...(jumped.recover === 0 ? {} : { back: "end" }),
@@ -654,29 +758,63 @@ function shoot(
     }
     actions.push(
       AutoMovieMotionHumanCustody.holdsProp({
-        side, prop: props.prop,
-        operation: arm(hands?.[side].held, true), otherwise: arm(hands?.[side].open, false),
+        side,
+        prop: props.prop,
+        operation: arm(hands?.[side].held, true),
+        otherwise: arm(hands?.[side].open, false),
       }),
       AutoMovieMotionHumanCustody.holdsProp({
-        side, prop: props.prop,
-        operation: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "release" }),
-        otherwise: AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "start" }),
+        side,
+        prop: props.prop,
+        operation: AutoMovieMotionHumanHand.shape({
+          side,
+          shape: "flat",
+          start: "release",
+        }),
+        otherwise: AutoMovieMotionHumanHand.shape({
+          side,
+          shape: "flat",
+          start: "start",
+        }),
       }),
     );
   }
-  actions.push(AutoMovieMotionHumanCustody.prepareLaunch({
-    prop: props.prop, sides: SIDES, holding: true, time: "release", aim: props.aim,
-  }));
-  return jump(name, family, jumped, feet, "release", [
-    ["flight", air[0]], ["release", air[1]], ["follow", air[2]],
-  ], actions, false);
+  actions.push(
+    AutoMovieMotionHumanCustody.prepareLaunch({
+      prop: props.prop,
+      sides: SIDES,
+      holding: true,
+      time: "release",
+      aim: props.aim,
+    }),
+  );
+  return jump(
+    name,
+    family,
+    jumped,
+    feet,
+    "release",
+    [
+      ["flight", air[0]],
+      ["release", air[1]],
+      ["follow", air[2]],
+    ],
+    actions,
+    false,
+  );
 }
 
 /** The parts of a jump that a form decides, straight up by a share of the leg's length. */
 type Spring = Required<Pick<AutoMovieMotionHumanCourt.IJump, "launch" | "depth" | "load" | "gather" | "recover">>;
 
-function spring(form: { depth: number; seconds: { load: number; gather: number; recover: number } }): Spring {
-  return { launch: { type: "course", apex: { type: "leg-length", share: 0.4 } }, depth: form.depth, ...form.seconds };
+function spring(
+  form: { depth: number; seconds: { load: number; gather: number; recover: number } },
+): Spring {
+  return {
+    launch: { type: "course", apex: { type: "leg-length", share: 0.4 } },
+    depth: form.depth,
+    ...form.seconds,
+  };
 }
 
 function jump(
@@ -691,7 +829,10 @@ function jump(
 ): IAutoMovieMotionHumanPlay {
   const { launch, depth, load, gather, recover, at, manner } = props;
   const flight = AutoMovieMotionHumanFlight.arc({
-    start: "flight", end: "touchdown", launch, landing: "feet",
+    start: "flight",
+    end: "touchdown",
+    launch,
+    landing: "feet",
   });
   const whole = { type: "operation", operation: flight } as const;
   return {
@@ -758,7 +899,9 @@ function stance(
   const { set = form.seconds.set, hold = form.seconds.hold, relax = form.seconds.relax } = props;
   const gaze: Operand[] = opponent !== undefined
     ? [watch({ type: "site", entity: opponent, site: "sternum" }, "live")]
-    : at === undefined ? [] : [watch(world(at))];
+    : at === undefined
+      ? []
+      : [watch(world(at))];
   return {
     name,
     law: {
@@ -811,11 +954,15 @@ function stroke(
 ): IAutoMovieMotionHumanPlay {
   const form = COURT_STROKES[name];
   const { depth = form.depth, pitch = form.pitch, at, manner } = props;
-  const { prepare, attack, follow, hold, relax } = { ...form.seconds, ...props };
+  const { prepare, attack, follow, hold, relax } = {
+    ...form.seconds,
+    ...props,
+  };
   return {
     name,
     law: {
-      type: "human", timing: { type: "input" },
+      type: "human",
+      timing: { type: "input" },
       base: AutoMovieMotionHumanBase.enteredStanding(),
       parts: [{ type: "inputs", name: "stroke", over: ["base"], chained: true }],
       policy: {
@@ -839,33 +986,51 @@ function stroke(
         ...(names === undefined ? {} : { names }),
         ...(manner === undefined ? {} : { manner }),
       },
-      groups: { stroke: [
-        ...(moving ? [] : [crouch(depth, pitch, true)]),
-        watch(world(at)),
-        ...arms,
-      ] },
+      groups: {
+        stroke: [
+          ...(moving ? [] : [crouch(depth, pitch, true)]),
+          watch(world(at)),
+          ...arms,
+        ],
+      },
     },
   };
 }
 
 function crouch(depth: number, pitch: number, rises: boolean): Operand {
   return AutoMovieMotionHumanTrunk.crouch({
-    start: "start", end: "end",
+    start: "start",
+    end: "end",
     rise: { start: "start", end: "ready" },
     fall: rises ? { start: "relax", end: "end" } : 0,
-    depth: { shares: { stature: depth } }, pitch,
+    depth: { shares: { stature: depth } },
+    pitch,
   });
 }
 
-function watch(target: IAutoMovieMotionFrameTarget, track: "live" | "frozen" = "frozen"): Operand {
-  return AutoMovieMotionHumanLook.at({ target, recruit: "head", track, start: "start", end: "end" });
+function watch(
+  target: IAutoMovieMotionFrameTarget,
+  track: "live" | "frozen" = "frozen",
+): Operand {
+  return AutoMovieMotionHumanLook.at({
+    target,
+    recruit: "head",
+    track,
+    start: "start",
+    end: "end",
+  });
 }
 
 function world(position: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
-  return { type: "world", transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
+  return {
+    type: "world",
+    transform: { position, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  };
 }
 
-function armLengths(share: number): IAutoMovieMotionFrameTargetProportional.IDistance {
+function armLengths(
+  share: number,
+): IAutoMovieMotionFrameTargetProportional.IDistance {
   return { shares: { upperArm: share, forearm: share } };
 }
 
@@ -908,7 +1073,8 @@ function palm(
   const pose: IAutoMovieMotionFrameTarget = {
     type: "proportional",
     of: {
-      type: "between", axes: "root",
+      type: "between",
+      axes: "root",
       a: { type: "place", name: "shoulder", side: "left" },
       b: { type: "place", name: "shoulder", side: "right" },
     },
@@ -916,12 +1082,15 @@ function palm(
       ...armLengths(key.x * outward),
       ...(held ? {} : { radii: { [ball]: outward } }),
     },
-    y: armLengths(key.y), z: armLengths(key.z),
+    y: armLengths(key.y),
+    z: armLengths(key.z),
     facing,
   };
   return {
     effector: { type: "hand", side },
-    target: held ? { type: "proportional", of: pose, y: { radii: { [ball]: -1 } } } : pose,
+    target: held
+      ? { type: "proportional", of: pose, y: { radii: { [ball]: -1 } } }
+      : pose,
     freedom: { type: "sphere", normal: { x: 0, y: 1, z: 0 } },
     track: "live",
   };
@@ -931,7 +1100,10 @@ function cuts(
   start: number | string,
   targets: readonly string[],
 ): Record<string, IAutoMovieMotionHumanInterruptRow[]> {
-  return Object.fromEntries(targets.map((target) => [
-    target, [{ window: { start, end: 1 }, kind: "inertialize", entry: 0 }],
-  ]));
+  return Object.fromEntries(
+    targets.map((target) => [
+      target,
+      [{ window: { start, end: 1 }, kind: "inertialize", entry: 0 }],
+    ]),
+  );
 }

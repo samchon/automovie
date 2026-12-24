@@ -1,9 +1,9 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import {
   IAutoMovieAffordance,
   type IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import { admitFollows } from "./admitFollows";
 
 const ARTICULATION_KINDS = AutoMovieGeometryAffordanceAdmissionOperations.ARTICULATION_KINDS;

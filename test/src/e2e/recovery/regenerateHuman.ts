@@ -27,7 +27,9 @@ export function regenerateHuman(
       }
     : parameters;
   const input: IAutoMovieHumanInput = {
-    type: "human", id: "subject", parameters: compiled,
+    type: "human",
+    id: "subject",
+    parameters: compiled,
     location: { file: "regenerateHuman.ts", line: 16, column: 3 },
   };
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();

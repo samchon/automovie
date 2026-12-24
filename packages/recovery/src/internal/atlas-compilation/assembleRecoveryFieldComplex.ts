@@ -18,8 +18,8 @@ import { joinRecoveryComponents } from "../connectivity/joinRecoveryComponents";
 import {
   readRecoveryFullParentControls,
 } from "../event-curves/readRecoveryFullParentControls";
-import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 import { compileRecoveryNativeNamedChart } from "./compileRecoveryNativeNamedChart";
 
 /**

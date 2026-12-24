@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedSchedule, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 /** A staging whose time is divided. */
 export interface ICut {

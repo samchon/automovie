@@ -15,5 +15,10 @@ export interface ISubmergible {
    * @param height Height of its origin.
    * @param x Height that one metre along its own `+X` adds, then the same for `+Y` and `+Z`.
    */
-  readonly below: (height: number, x: number, y: number, z: number) => readonly [number, number];
+  readonly below: (
+    height: number,
+    x: number,
+    y: number,
+    z: number,
+  ) => readonly [number, number];
 }

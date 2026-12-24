@@ -13,7 +13,9 @@ import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoMo
  */
 export async function prepareFaceAsset(directory: string): Promise<void> {
   const bytes: Uint8Array<ArrayBuffer> =
-    new Uint8Array(await readFile(path.resolve("src/internal/photo-install", FACE_FIT_PIN.name)));
+    new Uint8Array(
+      await readFile(path.resolve("src/internal/photo-install", FACE_FIT_PIN.name)),
+    );
   if (!(await verifyPhotoModelFile(FACE_FIT_PIN, bytes.buffer)))
     throw new Error("The packaged preview differs from the trained face projection.");
   await decodeFaceFit(bytes.buffer, "preview");

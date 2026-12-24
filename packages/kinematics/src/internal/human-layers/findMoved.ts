@@ -2,9 +2,9 @@ import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieJointPose,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { FRAMES } from "./FRAMES";
@@ -13,8 +13,6 @@ import { FRAMES } from "./FRAMES";
 const ROUNDING: number = 1e-6;
 
 const AXES = ["flexion", "abduction", "twist"] as const;
-const LEG: RegExp = /^hips$|(?:Leg|Foot|Toes)$/;
-
 /**
  * Find the spans over which the actions move each of these bones, and those
  * over which they move the pelvis or a leg.
@@ -32,26 +30,43 @@ export function findMoved(
   events: readonly number[],
   read: (instant: Reader.IInstant) => Reader.ISubject | null,
 ): { readonly bones: ReadonlyMap<Bone, readonly IAutoMovieMotionInterval[]>; readonly pelvis: readonly IAutoMovieMotionInterval[] } {
-  const looks: Set<number> = new Set([start, end, ...events.filter((second) => second > start && second < end)]);
-  for (let frame: number = Math.ceil(start * FRAMES); frame / FRAMES < end; ++frame) looks.add(frame / FRAMES);
+  const looks: Set<number> = new Set([
+    start,
+    end,
+    ...events.filter((second) => second > start && second < end),
+  ]);
+  for (
+    let frame: number = Math.ceil(start * FRAMES);
+    frame / FRAMES < end;
+    ++frame
+  )
+    looks.add(frame / FRAMES);
   const seconds: readonly number[] = [...looks].sort((a, b) => a - b);
-  const moved: Map<Bone, IAutoMovieMotionInterval[]> = new Map(bones.map((bone) => [bone, []]));
+  const moved: Map<Bone, IAutoMovieMotionInterval[]> = new Map(
+    bones.map((bone) => [bone, []]),
+  );
   const pelvis: IAutoMovieMotionInterval[] = [];
   let before: Reader.ISubject | null = null;
   for (const [i, second] of seconds.entries()) {
     const now: Reader.ISubject | null = read({ filmSecond: second });
     if (before && now) {
-      const span: IAutoMovieMotionInterval = { start: seconds[i - 1]!, end: second };
+      const span: IAutoMovieMotionInterval = {
+        start: seconds[i - 1]!,
+        end: second,
+      };
       const [old, current] = [before, now].map((subject) =>
         new Map(subject!.motion?.pose.joints.map((joint) => [joint.bone, joint]))) as
         [Map<Bone, IAutoMovieJointPose>, Map<Bone, IAutoMovieJointPose>];
       function turned(bone: Bone): boolean {
         const a: IAutoMovieJointPose | undefined = old.get(bone);
         const b: IAutoMovieJointPose | undefined = current.get(bone);
-        return a !== b && AXES.some((axis) => Math.abs((a?.[axis] ?? 0) - (b?.[axis] ?? 0)) > ROUNDING);
+        return a !== b &&
+          AXES.some((axis) => Math.abs((a?.[axis] ?? 0) - (b?.[axis] ?? 0)) > ROUNDING);
       }
       for (const [bone, spans] of moved) if (turned(bone)) spans.push(span);
-      const legs: readonly Bone[] = [...new Set([...old.keys(), ...current.keys()])].filter((bone) => LEG.test(bone));
+      const legs: readonly Bone[] = [...new Set([...old.keys(), ...current.keys()])].filter(
+        (bone) => LEG.test(bone),
+      );
       if (displaced(before.root, now.root) || legs.some(turned) ||
           displaced(carriage(before), carriage(now))) pelvis.push(span);
     }
@@ -59,6 +74,8 @@ export function findMoved(
   }
   return { bones: moved, pelvis };
 }
+
+const LEG: RegExp = /^hips$|(?:Leg|Foot|Toes)$/;
 
 interface IPlace {
   readonly position: IAutoMovieVector3;

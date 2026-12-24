@@ -8,12 +8,6 @@ import type {
 import type { AutoMovieArchetypeBar } from "../../models/architecture/structure/AutoMovieArchetypeBar";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeBar.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * A level round bar whose top is at `height`, held at both ends by a post to
  * the floor or, for a grab bar, by a stub back to the wall.
@@ -110,6 +104,12 @@ export function declareBar(
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeBar.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 const NAMES: Readonly<Record<AutoMovieArchetypeBar.Kind, string>> = {
   high: "high bar",

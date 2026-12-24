@@ -1,14 +1,14 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { custodyProps } from "../human-custody/custodyProps";
 import { joinedActions } from "../human-goals/joinedActions";
-import { bindKinematicReader } from "./bindKinematicReader";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
+import { bindKinematicReader } from "./bindKinematicReader";
 import { refusedAction } from "./refusedAction";
 
 /**
@@ -35,7 +35,13 @@ export function bindSoundActions(
   let pending = binding.pending;
   for (;;) {
     let visited: Reader.IAction | undefined;
-    const result = bindKinematicReader(bound, demand, { ...binding, pending, visit(row) { visited = row; } });
+    const result = bindKinematicReader(bound, demand, {
+      ...binding,
+      pending,
+      visit(row) {
+        visited = row;
+      },
+    });
     if (result.success)
       return { success: true, value: { reader: result.value, snapshot: bound, pending, errors } };
     const humans = bound.timing.humans ?? [];
@@ -44,7 +50,8 @@ export function bindSoundActions(
     errors.push(...explain(action, refused, result.errors));
     const left = new Set([action, ...joinedActions(action, humans)]);
     refused.push(...left);
-    bound = { ...snapshot, timing: { ...timing, humans: humans.filter((item) => !left.has(item)) } };
+    bound =
+      { ...snapshot, timing: { ...timing, humans: humans.filter((item) => !left.has(item)) } };
     const parts = new Set([...left].flatMap((item) => [...item.parts]));
     pending = new Set([...pending].filter((part) => !parts.has(part)));
   }
@@ -71,7 +78,11 @@ function explain(
     : custodyProps(other.parts).filter((prop) => props.has(prop)).map((prop) =>
       `The refused action "${other.row.action}" of ${other.row.performer} leaves "${prop}" where it was.`));
   return errors.map((error) => {
-    const owner = error.segments.includes(row.action) ? [] : [`Action "${row.action}" of ${row.performer} is refused.`];
-    return owner.length || causes.length ? { ...error, reason: [...owner, error.reason, ...causes].join(" ") } : error;
+    const owner = error.segments.includes(row.action)
+      ? []
+      : [`Action "${row.action}" of ${row.performer} is refused.`];
+    return owner.length || causes.length
+      ? { ...error, reason: [...owner, error.reason, ...causes].join(" ") }
+      : error;
   });
 }

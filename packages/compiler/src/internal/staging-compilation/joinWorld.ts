@@ -10,6 +10,18 @@ import { joinBehind } from "./joinBehind";
  *
  * @param second The second from which on it was played.
  */
-export function joinWorld({ timed, movement, loose }: IWorld, begun: IBegunLeg | null, second: number): IFinished {
-  return joinBehind(begun, timed, second, { movement, loose, held: [], rounds: [], assumed: [], untested: [], told: [] });
+export function joinWorld(
+  { timed, movement, loose }: IWorld,
+  begun: IBegunLeg | null,
+  second: number,
+): IFinished {
+  return joinBehind(begun, timed, second, {
+    movement,
+    loose,
+    held: [],
+    rounds: [],
+    assumed: [],
+    untested: [],
+    told: [],
+  });
 }

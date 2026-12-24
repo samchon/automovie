@@ -11,8 +11,12 @@ export function prepareEquinePackLoadArchetype(
 ): AutoMovieArchetypeEquinePackLoad.IPrepared {
   const { id, length, height, thickness, mass } = load;
   const positive = {
-    required: true, minimum: 0, open: "minimum", maximum: null,
-    unit: "m", source: "Pack load dimensions",
+    required: true,
+    minimum: 0,
+    open: "minimum",
+    maximum: null,
+    unit: "m",
+    source: "Pack load dimensions",
   } as const;
   const box: IAutoMovieModelDeclaration<"base"> = {
     type: "model",
@@ -24,8 +28,16 @@ export function prepareEquinePackLoadArchetype(
       units: { length: "m", height: "m", thickness: "m", mass: "kg" },
       fixed: { length, height, thickness, mass },
       limits: {
-        length: { ...positive, maximum: pad.along, source: "Pad length along the back" },
-        height: { ...positive, maximum: pad.across / 2, source: "One side of the pad" },
+        length: {
+          ...positive,
+          maximum: pad.along,
+          source: "Pad length along the back",
+        },
+        height: {
+          ...positive,
+          maximum: pad.across / 2,
+          source: "One side of the pad",
+        },
         thickness: positive,
         mass: { ...positive, unit: "kg", source: "Mass of one loaded box" },
       },
@@ -41,7 +53,9 @@ export function prepareEquinePackLoadArchetype(
         },
       },
     ],
-    connections: [{ parent: { part: null }, child: { part: "load", align: { y: "min" } } }],
+    connections: [
+      { parent: { part: null }, child: { part: "load", align: { y: "min" } } },
+    ],
     sites: touching([{ id: "base", kind: "surface", at: { part: null } }]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };

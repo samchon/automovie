@@ -1,13 +1,16 @@
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
 import type { Direction } from "./Direction";
 import { locate } from "./locate";
 import { polarPhase } from "./polarPhase";
 import { direction } from "./types/direction";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

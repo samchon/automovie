@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { SIDE_DRUM_BUILD } from "../../internal/instrument-construction/SIDE_DRUM_BUILD";
 import { createSideDrumArchetype } from "../../internal/instrument-construction/createSideDrumArchetype";
 import type { AutoMovieArchetypeDrumKit } from "./AutoMovieArchetypeDrumKit";

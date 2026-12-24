@@ -8,12 +8,6 @@ import { scaleSeconds } from "./scaleSeconds";
 import { timingCells } from "./timingCells";
 import { trackLimits } from "./trackLimits";
 
-/** Greatest share by which the factor of time may lie above the true one. */
-const CLOSENESS = 3e-5;
-
-/** Shortest part of a cell that is divided, a share of its length. */
-const SHORTEST_PART = 1e-12;
-
 /**
  * The limit that asks for the most time, with a bound of the share that is reached.
  *
@@ -28,11 +22,17 @@ export function worstReach(
   pieces: Pick<ITimingPieces, "times" | "coefficients">,
   tracks: readonly ITimingTrack[],
 ): ITimingReach | null {
-  const cubics: readonly Float64Array[] = pieces.times.slice(1).map((_, piece: number): Float64Array =>
-    Float64Array.from(pieces.coefficients.slice(4 * piece, 4 * piece + 4)));
+  const cubics: readonly Float64Array[] = pieces.times.slice(1).map(
+    (_, piece: number): Float64Array =>
+      Float64Array.from(pieces.coefficients.slice(4 * piece, 4 * piece + 4)),
+  );
   let worst: ITimingReach | null = null;
   let factor: number = 0;
-  const meet = (track: ITimingTrack, by: PathLimitKind, ratio: number): void => {
+  const meet = (
+    track: ITimingTrack,
+    by: PathLimitKind,
+    ratio: number,
+  ): void => {
     const asked: number = scaleSeconds({ by, ratio });
     if (asked <= factor) return;
     factor = asked;
@@ -58,18 +58,35 @@ export function worstReach(
   const bounds: { readonly track: ITimingTrack; readonly by: PathLimitKind; readonly ratio: number }[] = [];
   for (const { track, by, cell, from, to } of open) {
     const cubic: Float64Array = cubics[cell.piece];
-    const ratio: number = Math.max(0, limitShare(track, cell, by, cubic, from, to));
+    const ratio: number = Math.max(
+      0,
+      limitShare(track, cell, by, cubic, from, to),
+    );
     const asked: number = scaleSeconds({ by, ratio });
     if (asked <= factor) continue;
-    if (asked <= factor * (1 + CLOSENESS) || to - from <= SHORTEST_PART * (cell.to - cell.from)) {
+    if (
+      asked <= factor * (1 +
+      CLOSENESS) ||
+      to - from <= SHORTEST_PART * (cell.to -
+      cell.from)
+    ) {
       bounds.push({ track, by, ratio });
       continue;
     }
     const middle: number = (from + to) / 2;
     for (const second of [(from + middle) / 2, (middle + to) / 2])
       meet(track, by, limitShare(track, cell, by, cubic, second, second));
-    open.push({ track, by, cell, from, to: middle }, { track, by, cell, from: middle, to });
+    open.push(
+      { track, by, cell, from, to: middle },
+      { track, by, cell, from: middle, to },
+    );
   }
   for (const { track, by, ratio } of bounds) meet(track, by, ratio);
   return worst;
 }
+
+/** Greatest share by which the factor of time may lie above the true one. */
+const CLOSENESS = 3e-5;
+
+/** Shortest part of a cell that is divided, a share of its length. */
+const SHORTEST_PART = 1e-12;

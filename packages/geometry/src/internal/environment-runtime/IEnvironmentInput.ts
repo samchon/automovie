@@ -1,6 +1,10 @@
 import type {
-  IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext, IAutoMovieEnvironmentDeclaration,
-  IAutoMovieModel, IAutoMovieModelProducts, IAutoMovieModelPublication,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieEnvironmentDeclaration,
+  IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMovieModelPublication,
 } from "@automovie/interface";
 
 import type { IPathTree } from "../path-tree/IPathTree";

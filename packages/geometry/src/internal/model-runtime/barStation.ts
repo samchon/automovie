@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelAnchor,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { ovalSection } from "../model-form/ovalSection";
@@ -10,7 +12,8 @@ import type { IModelPlacement } from "./IModelPlacement";
 export function barStation(
   { element: { shape }, forms, frame }: IModelPlacement, { at, angle }: IAutoMovieModelAnchor.IShare,
 ): IAutoMovieTransform {
-  if (at < 0 || at > 1) throw new RangeError("A station needs a share in [0,1]");
+  if (at < 0 || at > 1)
+    throw new RangeError("A station needs a share in [0,1]");
   const x = { x: 1, y: 0, z: 0 };
   const y = { x: 0, y: 1, z: 0 };
   const z = { x: 0, y: 0, z: 1 };
@@ -36,13 +39,21 @@ export function barStation(
     throw new RangeError("A straight strut or plate takes no station angle");
   const ordinal = Math.min(Math.floor(at * forms.length), forms.length - 1);
   const segment = forms[ordinal]!;
-  if (segment.geometry.type !== "primitive" || !("height" in segment.geometry.shape))
+  if (
+    segment.geometry.type !== "primitive" ||
+    !("height" in
+    segment.geometry.shape)
+  )
     throw new RangeError("Expected a bar with measurable length");
   const solid = segment.geometry.shape;
   const base = compose(frame, segment.frame);
   if (shape.type === "plate" && solid.type === "box")
     return compose(base, facing({ x: 0, y: 0, z: (at - 0.5) * solid.depth }, y, z));
-  const point = { x: 0, y: (at * forms.length - ordinal - 0.5) * solid.height, z: 0 };
+  const point = {
+    x: 0,
+    y: (at * forms.length - ordinal - 0.5) * solid.height,
+    z: 0,
+  };
   let normal: IAutoMovieVector3 = x;
   if (angle !== undefined && solid.type === "box") {
     const radians = (angle % 360) * Math.PI / 180;

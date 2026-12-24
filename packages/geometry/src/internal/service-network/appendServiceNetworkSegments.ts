@@ -1,4 +1,3 @@
-import { prepareServiceSpaces } from "../service-crossings/prepareServiceSpaces";
 import type {
   IAutoMovieAppendServiceNetworkSegments,
   IAutoMovieServicePenetration,
@@ -7,13 +6,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
 import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { weldDistance } from "../mesh-topology/weldDistance";
+import { planarRegionFailure } from "../planar-region/planarRegionFailure";
 import {
   appendServiceCrossings,
 } from "../service-crossings/appendServiceCrossings";
-import { planarRegionFailure } from "../planar-region/planarRegionFailure";
-import { readGeometryFailureReason } from "../geometry-result/readGeometryFailureReason";
+import { prepareServiceSpaces } from "../service-crossings/prepareServiceSpaces";
 import { routeDistanceSquared } from "../service-geometry/routeDistanceSquared";
 import { serviceReach } from "../service-geometry/serviceReach";
 
@@ -53,7 +53,8 @@ export function appendServiceNetworkSegments(
           out.push("type", `${path}.profile`, "a run has a radius or a profile, and this one has both. It is taken as round", radius);
       } else {
         const failure = planarRegionFailure({ outer: segment.profile.outline }, "service profile");
-        if (failure !== null) out.push("range", size, readGeometryFailureReason(failure), segment.profile.outline);
+        if (failure !== null)
+          out.push("range", size, readGeometryFailureReason(failure), segment.profile.outline);
       }
       positive(segment.section, `${path}.section`, "segment section", out);
 
@@ -130,7 +131,9 @@ export function appendServiceNetworkSegments(
         if ([point.x, point.y, point.z].some((value) => Math.abs(value) + radius === Infinity) ||
             (length !== undefined && length === Infinity))
           out.push("range", `${path}.route[${at}]`, "the padded route point and span must be finite", point);
-        else if (previous !== undefined && length !== undefined && length <= placeWeldDistance([previous, point]))
+        else if (
+          previous !== undefined && length !== undefined && length <= placeWeldDistance([previous, point])
+        )
           out.push(
             "range",
             `${path}.route[${at}]`,

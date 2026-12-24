@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerModel as Model, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerModel as Model,
+} from "@automovie/interface";
 
 /** One end of a reach that the clock can measure before the action is placed. */
 export type IAimedPoint =

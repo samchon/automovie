@@ -60,13 +60,30 @@ export namespace AutoMovieMotionHumanGestureTouch {
    */
   export function shush(props: IShush): IAutoMovieMotionHumanPlay {
     const { side, glanceDegrees } = props;
-    return handGesture("shush", props, [{
-      side, surface: "indexPad", fingers: "count1", touch: true,
-      at: faceFrame("mouth", { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }),
-    }], undefined, glanceDegrees === undefined ? [] : [AutoMovieMotionHumanPose.add<string>({
-      angles: { head: [0, 0, glanceDegrees] }, start: "stroke", end: "strokeLeave",
-      repeat: { count: 1, opposite: true },
-    })]);
+    return handGesture(
+      "shush",
+      props,
+      [
+        {
+          side,
+          surface: "indexPad",
+          fingers: "count1",
+          touch: true,
+          at: faceFrame("mouth", { x: 0, y: 0, z: 1 }, { x: 0, y: 1, z: 0 }),
+        },
+      ],
+      undefined,
+      glanceDegrees === undefined
+        ? []
+        : [
+            AutoMovieMotionHumanPose.add<string>({
+              angles: { head: [0, 0, glanceDegrees] },
+              start: "stroke",
+              end: "strokeLeave",
+              repeat: { count: 1, opposite: true },
+            }),
+          ],
+    );
   }
 
   /** The parameters of {@link shush}. */
@@ -81,7 +98,11 @@ export namespace AutoMovieMotionHumanGestureTouch {
   export const SHUSHES = {
     gentle: { hold: 1.2, body: { lean: 5, face: GESTURE_FACES.hush } },
     urgent: { hold: 1.2, body: { lean: 8, face: GESTURE_FACES.hushUrgent } },
-    conspiratorial: { hold: 1.2, glanceDegrees: 18, body: { lean: 5, face: GESTURE_FACES.hushConspiratorial } },
+    conspiratorial: {
+      hold: 1.2,
+      glanceDegrees: 18,
+      body: { lean: 5, face: GESTURE_FACES.hushConspiratorial },
+    },
   } as const satisfies Record<string, Omit<IShush, "side">>;
 
   /**
@@ -127,7 +148,9 @@ export namespace AutoMovieMotionHumanGestureTouch {
 
   /** Straining to hear. The numbers are authored choices. */
   export const EAR_CUP = {
-    turnDegrees: 28, hold: 1.5, body: { lean: 8, face: GESTURE_FACES.listening },
+    turnDegrees: 28,
+    hold: 1.5,
+    body: { lean: 8, face: GESTURE_FACES.listening },
   } as const satisfies Omit<IEarCup, "side">;
 
   /**
@@ -142,21 +165,41 @@ export namespace AutoMovieMotionHumanGestureTouch {
       type: "proportional", of: { type: "site", site: sided("handBack", wrist) }, axes: "of",
       z: { from: { type: "site", site: sided("wrist", wrist) } },
     };
-    return handGesture("watchTap", props, [
-      {
-        side: wrist, fingers: "eased",
-        at: {
-          out: -0.1, up: 0.1, ahead: 0.85, fingers: { x: -1, y: 0.1, z: 0.1 }, palm: { x: 0, y: -0.7, z: -1 }, ...props.at,
+    return handGesture(
+      "watchTap",
+      props,
+      [
+        {
+          side: wrist,
+          fingers: "eased",
+          at: {
+            out: -0.1,
+            up: 0.1,
+            ahead: 0.85,
+            fingers: { x: -1, y: 0.1, z: 0.1 },
+            palm: { x: 0, y: -0.7, z: -1 },
+            ...props.at,
+          },
         },
-      },
-      {
-        side: other(wrist), surface: "indexTip", fingers: "count1", to: dial, touchTo: true, events: "tap",
-        at: {
-          type: "offset", of: dial,
-          transform: { position: { x: 0, y: liftMetres, z: 0 }, rotation: DOWNWARD },
+        {
+          side: other(wrist),
+          surface: "indexTip",
+          fingers: "count1",
+          to: dial,
+          touchTo: true,
+          events: "tap",
+          at: {
+            type: "offset",
+            of: dial,
+            transform: {
+              position: { x: 0, y: liftMetres, z: 0 },
+              rotation: DOWNWARD,
+            },
+          },
         },
-      },
-    ], repeat);
+      ],
+      repeat,
+    );
   }
 
   /** The parameters of {@link watchTap}. */
@@ -183,7 +226,10 @@ export namespace AutoMovieMotionHumanGestureTouch {
 
   /** Out of time. The numbers are authored choices. */
   export const WATCH_TAP = {
-    liftMetres: 0.03, repeat: { count: 2, cycle: 0.22 }, hold: 0.4, body: { face: GESTURE_FACES.impatient },
+    liftMetres: 0.03,
+    repeat: { count: 2, cycle: 0.22 },
+    hold: 0.4,
+    body: { face: GESTURE_FACES.impatient },
   } as const satisfies Omit<IWatchTap, "wrist">;
 
   /** Half a turn about +X: a finger over a surface points into it. */
@@ -198,27 +244,59 @@ export namespace AutoMovieMotionHumanGestureTouch {
    */
   export function chefsKiss(props: IChefsKiss): IAutoMovieMotionHumanPlay {
     const { side, kissing, delighted } = props;
-    return twoStepGesture("chefsKiss", props,
-      [{ side, surface: "indexTip", fingers: "chefKiss", touch: true, at: { type: "site", site: "mouth" } }],
-      [{
-        side, fingers: "count5",
-        at: {
-          from: { region: "mouth" }, out: 1.2, up: 0.3, ahead: 1,
-          fingers: { x: 0.35, y: 1, z: 0.2 }, palm: { x: 0, y: 0.3, z: 1 }, ...props.to,
+    return twoStepGesture(
+      "chefsKiss",
+      props,
+      [
+        {
+          side,
+          surface: "indexTip",
+          fingers: "chefKiss",
+          touch: true,
+          at: { type: "site", site: "mouth" },
         },
-      }],
+      ],
+      [
+        {
+          side,
+          fingers: "count5",
+          at: {
+            from: { region: "mouth" },
+            out: 1.2,
+            up: 0.3,
+            ahead: 1,
+            fingers: { x: 0.35, y: 1, z: 0.2 },
+            palm: { x: 0, y: 0.3, z: 1 },
+            ...props.to,
+          },
+        },
+      ],
       [
         AutoMovieMotionHumanFaceAct.express<string>({
-          target: kissing, intensity: 1, onset: "start", hold: "open", offset: "openLeave", end: "stroke",
+          target: kissing,
+          intensity: 1,
+          onset: "start",
+          hold: "open",
+          offset: "openLeave",
+          end: "stroke",
         }),
         AutoMovieMotionHumanFaceAct.express<string>({
-          target: delighted, intensity: 1, onset: "openLeave", hold: "stroke", offset: "strokeLeave", end: "end",
+          target: delighted,
+          intensity: 1,
+          onset: "openLeave",
+          hold: "stroke",
+          offset: "strokeLeave",
+          end: "end",
         }),
         AutoMovieMotionHumanPose.add<string>({
-          angles: { head: [-props.liftDegrees, 0, 0] }, start: "openLeave", end: "end",
-          rise: { start: "openLeave", end: "stroke" }, fall: { start: "strokeLeave", end: "end" },
+          angles: { head: [-props.liftDegrees, 0, 0] },
+          start: "openLeave",
+          end: "end",
+          rise: { start: "openLeave", end: "stroke" },
+          fall: { start: "strokeLeave", end: "end" },
         }),
-      ]);
+      ],
+    );
   }
 
   /** The parameters of {@link chefsKiss}. */
@@ -243,7 +321,12 @@ export namespace AutoMovieMotionHumanGestureTouch {
 
   /** Delicious. The numbers are authored choices. */
   export const CHEFS_KISS = {
-    rest: 0.25, move: 0.25, hold: 0.6, liftDegrees: 6, kissing: GESTURE_FACES.kiss, delighted: GESTURE_FACES.grin,
+    rest: 0.25,
+    move: 0.25,
+    hold: 0.6,
+    liftDegrees: 6,
+    kissing: GESTURE_FACES.kiss,
+    delighted: GESTURE_FACES.grin,
   } as const satisfies Omit<IChefsKiss, "side">;
 
   /**
@@ -253,10 +336,22 @@ export namespace AutoMovieMotionHumanGestureTouch {
    * @returns The play. The strokes run from `stroke` to `strokeEnd`.
    */
   export function chinStroke(props: IStroked): IAutoMovieMotionHumanPlay {
-    return handGesture("chinStroke", props, [{
-      side: props.side, surface: "indexPad", fingers: CRADLING, touch: true, touchTo: true,
-      at: { type: "site", site: sided("jaw", props.side) }, to: { type: "site", site: "chin" },
-    }], props.repeat);
+    return handGesture(
+      "chinStroke",
+      props,
+      [
+        {
+          side: props.side,
+          surface: "indexPad",
+          fingers: CRADLING,
+          touch: true,
+          touchTo: true,
+          at: { type: "site", site: sided("jaw", props.side) },
+          to: { type: "site", site: "chin" },
+        },
+      ],
+      props.repeat,
+    );
   }
 
   /** Deep in thought, the eyes up. The numbers are authored choices. */
@@ -265,8 +360,13 @@ export namespace AutoMovieMotionHumanGestureTouch {
     body: {
       angles: { head: [-3, 4, 0] },
       face: {
-        name: "gesturePondering", bases: [],
-        channels: { ...GESTURE_FACES.thoughtful.channels, eyeLookUpLeft: 0.45, eyeLookUpRight: 0.45 },
+        name: "gesturePondering",
+        bases: [],
+        channels: {
+          ...GESTURE_FACES.thoughtful.channels,
+          eyeLookUpLeft: 0.45,
+          eyeLookUpRight: 0.45,
+        },
       },
     },
   } as const satisfies Omit<IStroked, "side">;
@@ -280,10 +380,28 @@ export namespace AutoMovieMotionHumanGestureTouch {
    */
   export function templeRub(props: ITempleRub): IAutoMovieMotionHumanPlay {
     const { sides, radius, repeat } = props;
-    return handGesture("templeRub", props, sides.map((side): Hand => ({
-      side, surface: "middlePad", fingers: TWO_PADS, touch: true, at: { type: "site", site: sided("temple", side) },
-      trace: { path: { type: "circle", radius, start: 0, turns: side === "left" ? repeat.count : -repeat.count } },
-    })), repeat);
+    return handGesture(
+      "templeRub",
+      props,
+      sides.map(
+        (side): Hand => ({
+          side,
+          surface: "middlePad",
+          fingers: TWO_PADS,
+          touch: true,
+          at: { type: "site", site: sided("temple", side) },
+          trace: {
+            path: {
+              type: "circle",
+              radius,
+              start: 0,
+              turns: side === "left" ? repeat.count : -repeat.count,
+            },
+          },
+        }),
+      ),
+      repeat,
+    );
   }
 
   /** The parameters of {@link templeRub}. */
@@ -309,7 +427,8 @@ export namespace AutoMovieMotionHumanGestureTouch {
 
   /** A headache. The numbers are authored choices. */
   export const TEMPLE_RUB = {
-    radius: 0.012, repeat: { count: 3, cycle: 0.83 },
+    radius: 0.012,
+    repeat: { count: 3, cycle: 0.83 },
     body: { angles: { head: [8, 0, 0] }, face: GESTURE_FACES.aching },
   } as const satisfies Omit<ITempleRub, "sides">;
 
@@ -321,13 +440,33 @@ export namespace AutoMovieMotionHumanGestureTouch {
    */
   export function neckRub(props: INeckRub): IAutoMovieMotionHumanPlay {
     const { side, repeat, squeeze } = props;
-    return handGesture("neckRub", props, [{
-      side, fingers: "eased", touch: true, touchTo: true,
-      at: { type: "site", site: "nape" }, to: { type: "site", site: sided("neck", side) },
-    }], repeat, [AutoMovieMotionHumanPose.add<string>({
-      angles: digitBend([side], ["Index", "Middle", "Ring", "Little"], squeeze),
-      start: "stroke", end: "strokeEnd", repeat: { count: repeat.count },
-    })]);
+    return handGesture(
+      "neckRub",
+      props,
+      [
+        {
+          side,
+          fingers: "eased",
+          touch: true,
+          touchTo: true,
+          at: { type: "site", site: "nape" },
+          to: { type: "site", site: sided("neck", side) },
+        },
+      ],
+      repeat,
+      [
+        AutoMovieMotionHumanPose.add<string>({
+          angles: digitBend(
+            [side],
+            ["Index", "Middle", "Ring", "Little"],
+            squeeze,
+          ),
+          start: "stroke",
+          end: "strokeEnd",
+          repeat: { count: repeat.count },
+        }),
+      ],
+    );
   }
 
   /** The parameters of {@link neckRub}. */
@@ -339,11 +478,13 @@ export namespace AutoMovieMotionHumanGestureTouch {
   /** Embarrassed, or strained. The numbers are authored choices. */
   export const NECK_RUBS = {
     awkward: {
-      repeat: { count: 2, cycle: 0.7 }, squeeze: [12, 10, 5],
+      repeat: { count: 2, cycle: 0.7 },
+      squeeze: [12, 10, 5],
       body: { angles: { head: [8, 6, 0] }, face: GESTURE_FACES.sheepish },
     },
     stress: {
-      repeat: { count: 3, cycle: 0.9 }, squeeze: [18, 15, 8],
+      repeat: { count: 3, cycle: 0.9 },
+      squeeze: [18, 15, 8],
       body: { angles: { head: [12, 8, 0] }, face: GESTURE_FACES.aching },
     },
   } as const satisfies Record<string, Omit<INeckRub, "side">>;

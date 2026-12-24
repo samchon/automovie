@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieMesh, IAutoMovieModelShapePattern, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieMesh,
+  IAutoMovieModelShapePattern,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { formCapacityFailure } from "../form-geometry/formCapacityFailure";
@@ -34,9 +37,11 @@ export function grownForms(
 ): IModelForm[] {
   const growth: IGrowthRule = { ...rule, levels: growthLevels(rule.levels) };
   const limbs: readonly number[] = growthLimbs(growth);
-  const solid: boolean = physical && forms.every((form: IModelForm): boolean => form.solid !== undefined);
+  const solid: boolean = physical &&
+    forms.every((form: IModelForm): boolean => form.solid !== undefined);
   const meshes: readonly IAutoMovieMesh[] = solid
-    ? forms.map((form: IModelForm): IAutoMovieMesh => formsMesh([form])) : [formsMesh(forms)];
+    ? forms.map((form: IModelForm): IAutoMovieMesh => formsMesh([form]))
+    : [formsMesh(forms)];
   let low: number = Infinity;
   let high: number = -Infinity;
   let widest: number = 0;
@@ -48,14 +53,22 @@ export function grownForms(
     for (let i: number = 0; i < mesh.positions.length; i += 3) {
       low = Math.min(low, mesh.positions[i + 1]!);
       high = Math.max(high, mesh.positions[i + 1]!);
-      widest = Math.max(widest, Math.hypot(mesh.positions[i]!, mesh.positions[i + 2]!));
+      widest =
+        Math.max(widest, Math.hypot(mesh.positions[i]!, mesh.positions[i + 2]!));
     }
   }
   if (low >= high || widest <= 0)
     throw new RangeError("An element that grows needs a length along its Y axis and a width across it");
-  const sections: number = limbs.reduce((sum: number, count: number, i: number): number =>
+  const sections: number = limbs.reduce((
+    sum: number,
+    count: number,
+    i: number,
+  ): number =>
     sum + count * growth.levels[i]!.sections, 0);
-  const failure = formCapacityFailure(sections * vertices, sections * indices, { vertices: 0xffffffff, indices: 0xffffffff });
+  const failure = formCapacityFailure(sections * vertices, sections * indices, {
+    vertices: 0xffffffff,
+    indices: 0xffffffff,
+  });
   if (failure) throw new FormFailure("model.pattern", failure.errors);
   const copies: IAutoMovieMesh[] = [];
   const branches: IAutoMovieTransform[][] = [];
@@ -64,10 +77,16 @@ export function grownForms(
       branches.push(rows.map(({ translation, rotation }): IAutoMovieTransform => of(translation, rotation)));
     for (let i: number = 1; i < rows.length; ++i) {
       const { translation, rotation, radius } = rows[i - 1]!;
-      const along: number = distance(translation, rows[i]!.translation) / (high - low);
+      const along: number = distance(translation, rows[i]!.translation) /
+        (high -
+        low);
       const across: number = radius / widest;
       const placed = {
-        translation: add(translation, rotateVector(rotation, { x: 0, y: -low * along, z: 0 })), rotation,
+        translation: add(
+          translation,
+          rotateVector(rotation, { x: 0, y: -low * along, z: 0 }),
+        ),
+        rotation,
         scale: { x: across, y: along, z: across },
       };
       for (const mesh of meshes) copies.push(transformMesh(mesh, placed));

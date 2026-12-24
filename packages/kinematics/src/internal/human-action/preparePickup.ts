@@ -1,17 +1,21 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as DefaultRom } from "@automovie/human";
-import type { AutoMovieHumanoidBone as Bone, IAutoMoviePose, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePose,
+} from "@automovie/interface";
 
 import { preparePairs } from "../audit/preparePairs";
 import type { IArmTrack } from "../human-custody/IArmTrack";
-import { digitChains } from "../human-hand/digitChains";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { digitChains } from "../human-hand/digitChains";
 import type { IRig } from "../performance/retainedRigs";
 import { prepareArmPath } from "./prepareArmPath";
 import type { prepareLimbFit } from "./prepareLimbFit";
@@ -36,10 +40,19 @@ export function preparePickup(
     const fit = bind(rig, `${side}Arm`);
     if (!middle || !closure.bones || !target || !fit) return;
     const wrist = Rigid.prepareParent(grip)(target);
-    const result = fit(closure.root, closure.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] },
-      closure.bones, { point: wrist.position, rotation: wrist.rotation, reach: "exact",
+    const result = fit(
+      closure.root,
+      closure.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] },
+      closure.bones,
+      {
+        point: wrist.position,
+        rotation: wrist.rotation,
+        reach: "exact",
         bend: track.bend?.({ filmSecond: end }, closure, target) ?? Rigid.preparePoint(closure.root)(middle.worldPosition),
-        contact: grip.position }, action);
+        contact: grip.position,
+      },
+      action,
+    );
     // An unavailable closure cannot authorize a joint path. Preserve the
     // original world-space request and its diagnostic at the sampled time.
     if (!result.success) return;
@@ -50,7 +63,11 @@ export function preparePickup(
   const geometry = rig.geometry ?? rig.segments ?? rig.profile;
   const hasClearProp = !!(clearProp && clearProp.shapes.length > 0);
   if (geometry && geometry.segments.length > 0) {
-    const armBones = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+    const armBones = new Set<string>([
+      `${side}UpperArm`,
+      `${side}LowerArm`,
+      `${side}Hand`,
+    ]);
     for (const chain of Object.values(digitChains(side))) {
       for (const bone of chain) armBones.add(bone);
     }
@@ -72,20 +89,39 @@ export function preparePickup(
     const upperBone: Bone = `${side}UpperArm`;
     const upperItem = skeleton.bones.find((b) => b.bone === upperBone);
     const upperConstraint = upperItem?.constraint ?? DefaultRom[upperBone];
-    const upperScan = upperConstraint ? Rom.prepareScanJointRom(upperBone, upperConstraint) : null;
-    const basePose = opening.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+    const upperScan = upperConstraint
+      ? Rom.prepareScanJointRom(upperBone, upperConstraint)
+      : null;
+    const basePose = opening.motion?.pose ??
+      { skeleton: skeleton.id, root: null, joints: [] };
     const toWorld = Rigid.prepareCompose(opening.root);
     const margin = Film.FILM_RIGID * 0.9;
     const steps = hasClearProp ? 32 : 8;
     const isClear = (abduction: number, flexion: number): boolean => {
-      const candidate = abduction !== 0 || flexion !== 0 ? { abduction, flexion } : undefined;
-      const path = prepareArmPath(side, rig, start, end, opening.motion?.pose, closurePose,
-        grip.position, false, false, false, undefined, candidate);
+      const candidate = abduction !== 0 || flexion !== 0
+        ? { abduction, flexion }
+        : undefined;
+      const path = prepareArmPath(
+        side,
+        rig,
+        start,
+        end,
+        opening.motion?.pose,
+        closurePose,
+        grip.position,
+        false,
+        false,
+        false,
+        undefined,
+        candidate,
+      );
       for (let k = 1; k < steps; ++k) {
         const t = start + (end - start) * (k / steps);
         const sample = path(t, basePose, opening.root);
         if (upperScan) {
-          const upperJoint = sample.pose.joints.find((j) => j.bone === upperBone);
+          const upperJoint = sample.pose.joints.find(
+            (j) => j.bone === upperBone,
+          );
           if (upperJoint) {
             let romFail = false;
             upperScan(upperJoint, (_axis, _actual, excess) => {
@@ -155,6 +191,18 @@ export function preparePickup(
       }
     }
   }
-  return prepareArmPath(side, rig, start, end, opening.motion?.pose, closurePose,
-    grip.position, false, false, false, undefined, bow);
+  return prepareArmPath(
+    side,
+    rig,
+    start,
+    end,
+    opening.motion?.pose,
+    closurePose,
+    grip.position,
+    false,
+    false,
+    false,
+    undefined,
+    bow,
+  );
 }

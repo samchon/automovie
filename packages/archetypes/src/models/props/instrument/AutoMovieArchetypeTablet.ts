@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { TABLET_BUILD } from "../../../internal/handheld-electronics/TABLET_BUILD";
 import { createTabletArchetype } from "../../../internal/handheld-electronics/createTabletArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
@@ -72,8 +76,7 @@ export namespace AutoMovieArchetypeTablet {
 
   /** A tablet of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 

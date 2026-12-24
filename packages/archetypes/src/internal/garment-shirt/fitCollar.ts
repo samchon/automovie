@@ -22,9 +22,22 @@ export function fitCollar(
 ): Required<Pick<IGarmentPart, "figures" | "unknowns" | "solve" | "seams">> {
   // Each stretch of the neckline with the run of the collar and those of the body, from the front's edge on.
   const stretches = (side: "left" | "right"): readonly IStretch[] => [
-    { unknown: "neckFront", piece: `${side}.${front}`, run: "bottom", neck: [["placket", "neck"], ["front", down ? "neck.lapel" : "neck"]] },
+    {
+      unknown: "neckFront",
+      piece: `${side}.${front}`,
+      run: "bottom",
+      neck: [
+        ["placket", "neck"],
+        ["front", down ? "neck.lapel" : "neck"],
+      ],
+    },
     ...(down ? [{ unknown: "neckSide", piece: back, run: `bottom.${side}.front`, neck: [["front", "neck"]] as const }] : []),
-    { unknown: "neckBack", piece: back, run: `bottom.${side}`, neck: [["back", "neck"]] },
+    {
+      unknown: "neckBack",
+      piece: back,
+      run: `bottom.${side}`,
+      neck: [["back", "neck"]],
+    },
   ];
   return {
     // No neckline is longer than the way down the torso and out to the shoulder.

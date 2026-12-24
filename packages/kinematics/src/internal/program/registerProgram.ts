@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieCompilerSelection,
   IAutoMovieMotionDefinition,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";

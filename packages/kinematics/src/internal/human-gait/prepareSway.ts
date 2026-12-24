@@ -40,5 +40,8 @@ export function prepareSway(velocity: IAutoMovieVector3, frequency: number): {
       low: peak, high, tolerance: 1e-9,
     }).high;
   }
-  return { read: (second: number): IAutoMovieVector3 => V.scale(velocity, lean(second)), seconds };
+  return {
+    read: (second: number): IAutoMovieVector3 => V.scale(velocity, lean(second)),
+    seconds,
+  };
 }

@@ -14,7 +14,10 @@ type Dimension = AutoMovieArchetypePolearm.Dimension;
 export const POLEARM_LAWS: Readonly<
   Partial<Record<Dimension, IAutoMovieModelDeclaration.IArithmetic<Dimension>>>
 > = {
-  headThickness: scaled(POLEARM_HEAD_THICKNESS, quantity<Dimension>("headWidth")),
+  headThickness: scaled(
+    POLEARM_HEAD_THICKNESS,
+    quantity<Dimension>("headWidth"),
+  ),
   socketLength: scaled(0.3, quantity<Dimension>("headLength")),
   neckWidth: scaled(0.4, quantity<Dimension>("headWidth")),
   bladeWidest: scaled(0.45, quantity<Dimension>("headLength")),

@@ -24,7 +24,11 @@ export namespace AutoMovieMotionHumanCue {
     source: IAutoMovieMotionHumanCue.IInstants,
     names?: readonly string[],
   ): IAutoMovieMotionHumanCueTrack.IInstants {
-    return { type: "instants", source, ...(names === undefined ? {} : { names }) };
+    return {
+      type: "instants",
+      source,
+      ...(names === undefined ? {} : { names }),
+    };
   }
 
   /** Mark every beat and the first beat of each bar. */

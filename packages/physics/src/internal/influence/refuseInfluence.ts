@@ -16,9 +16,21 @@ export function refuseInfluence(
   return {
     success: false,
     value: null,
-    errors: [{
-      domain: "compiler", producer, kind, severity: "error", segments: [], path: "",
-      sources: [], iterations: [], value, expected, reason, fix,
-    }],
+    errors: [
+      {
+        domain: "compiler",
+        producer,
+        kind,
+        severity: "error",
+        segments: [],
+        path: "",
+        sources: [],
+        iterations: [],
+        value,
+        expected,
+        reason,
+        fix,
+      },
+    ],
   };
 }

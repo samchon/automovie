@@ -1,5 +1,6 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 
 const inverse = AutoMovieGeometryQuaternion.inverse;
 const multiply = AutoMovieGeometryQuaternion.multiply;

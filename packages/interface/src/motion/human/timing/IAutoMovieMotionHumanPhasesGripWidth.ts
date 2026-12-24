@@ -7,8 +7,10 @@ import type { IAutoMovieMotionHumanGrip } from "../hand/IAutoMovieMotionHumanGri
  *   constraints and a law of time between them. Then that schedule, and a
  *   seeded distribution of any parameter, replace this type.
  */
-export interface IAutoMovieMotionHumanPhasesGripWidth
-  extends Pick<IAutoMovieMotionHumanGrip.IWidth, "target" | "side" | "mechanism"> {
+export interface IAutoMovieMotionHumanPhasesGripWidth extends Pick<
+  IAutoMovieMotionHumanGrip.IWidth,
+  "target" | "side" | "mechanism"
+> {
   /** Measure the width across the grip. */
   type: "grip";
 }

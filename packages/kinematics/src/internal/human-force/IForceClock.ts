@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerRegistry, IAutoMoviePerformanceReader as Reader, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsPhysicalBalance as Balance } from "@automovie/physics";
 
 export interface IForceClock {

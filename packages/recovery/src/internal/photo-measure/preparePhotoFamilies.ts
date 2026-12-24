@@ -7,10 +7,10 @@ import type {
 
 import { refuseRecoveryHumanPhoto } from "../human-photo/refuseRecoveryHumanPhoto";
 import { checkPhotoRotation } from "../photo-recovery/checkPhotoRotation";
-import { createPhotoAxes } from "./createPhotoAxes";
 import type { IPhotoFamily } from "./IPhotoFamily";
 import type { IPhotoPreparedSubject } from "./IPhotoPreparedSubject";
 import { PHOTO_ROTATION_ERROR } from "./PHOTO_ROTATION_ERROR";
+import { createPhotoAxes } from "./createPhotoAxes";
 
 /**
  * Read a subject and join the measures that one oblique mark can mix.
@@ -24,22 +24,35 @@ export function preparePhotoFamilies(
   errors: IAutoMovieRecoveryError.IAdmission[],
 ): IPhotoPreparedSubject {
   const known: Set<string> = new Set();
-  function refuse(path: string, value: unknown, expected: string, fix: string): void {
-    errors.push(refuseRecoveryHumanPhoto("$input.subject." + path, value, expected, fix));
+  function refuse(
+    path: string,
+    value: unknown,
+    expected: string,
+    fix: string,
+  ): void {
+    errors.push(
+      refuseRecoveryHumanPhoto("$input.subject." + path, value, expected, fix),
+    );
   }
   function name(path: string, value: string): boolean {
     const free: boolean = !known.has(value);
-    if (!free) refuse(path, value, "a name of its own for each measure and section", "Rename one of them.");
+    if (!free)
+      refuse(path, value, "a name of its own for each measure and section", "Rename one of them.");
     known.add(value);
     return free;
   }
   /** The direction in unit length, or null where it has none. */
-  function unit(path: string, value: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple | null {
+  function unit(
+    path: string,
+    value: Readonly<AutoMovieVector3Tuple>,
+  ): AutoMovieVector3Tuple | null {
     const [x, y, z] = value;
     const length: number = Math.hypot(x, y, z);
     if (Math.abs(length - 1) <= PHOTO_ROTATION_ERROR) return [x, y, z];
     refuse(path, value, "a unit vector", "Divide the direction by its length.");
-    return length > 0 && length < Infinity ? [x / length, y / length, z / length] : null;
+    return length > 0 && length < Infinity
+      ? [x / length, y / length, z / length]
+      : null;
   }
   /** Keep up to three directions that are perpendicular to those before them. */
   function square<Measure extends { readonly direction: Readonly<AutoMovieVector3Tuple> }>(
@@ -59,14 +72,18 @@ export function preparePhotoFamilies(
 
   for (const [view, rotation] of Object.entries(subject.views)) {
     const problem: string | null = checkPhotoRotation(rotation);
-    if (problem !== null) refuse(`views.${view}`, rotation, problem, "Supply a rotation in row-major order.");
+    if (problem !== null)
+      refuse(`views.${view}`, rotation, problem, "Supply a rotation in row-major order.");
   }
   // Without an upward direction no order and no level can be judged.
   const up: AutoMovieVector3Tuple = unit("up", subject.up) ?? [0, 0, 0];
   const pairs: Map<string, IAutoMovieRecoveryPhotoSubject.IDistance[]> = new Map();
   for (const [i, distance] of subject.distances.entries()) {
     const free: boolean = name(`distances[${i}].field`, distance.field);
-    const direction: AutoMovieVector3Tuple | null = unit(`distances[${i}].direction`, distance.direction);
+    const direction: AutoMovieVector3Tuple | null = unit(
+      `distances[${i}].direction`,
+      distance.direction,
+    );
     if (distance.from === distance.to)
       refuse(`distances[${i}].to`, distance.to, "two different landmarks", "Name the other end.");
     if (!free || direction === null || distance.from === distance.to) continue;
@@ -78,8 +95,14 @@ export function preparePhotoFamilies(
     const free: boolean = name(`sections[${i}].name`, section.name);
     const measures: IAutoMovieRecoveryPhotoSubject.ISection["measures"][number][] = [];
     for (const [k, measure] of section.measures.entries()) {
-      const own: boolean = name(`sections[${i}].measures[${k}].field`, measure.field);
-      const direction: AutoMovieVector3Tuple | null = unit(`sections[${i}].measures[${k}].direction`, measure.direction);
+      const own: boolean = name(
+        `sections[${i}].measures[${k}].field`,
+        measure.field,
+      );
+      const direction: AutoMovieVector3Tuple | null = unit(
+        `sections[${i}].measures[${k}].direction`,
+        measure.direction,
+      );
       if (own && direction !== null) measures.push({ ...measure, direction });
     }
     if (section.measures.length === 0)
@@ -89,30 +112,60 @@ export function preparePhotoFamilies(
     if (free && measures.length > 0) sections.push({ ...section, measures });
   }
   function measured(field: string): boolean {
-    return known.has(field) && !subject.sections.some((section: IAutoMovieRecoveryPhotoSubject.ISection): boolean => section.name === field);
+    return known.has(field) &&
+      !subject.sections.some((
+      section: IAutoMovieRecoveryPhotoSubject.ISection,
+    ): boolean => section.name === field);
   }
-  for (const field of [...subject.scales, ...(subject.height === undefined ? [] : [subject.height])])
-    if (!measured(field)) refuse("scales", field, "measures that the subject declares", "Declare the measure or drop its name.");
+  for (
+    const field of
+    [...subject.scales, ...(subject.height === undefined ? [] : [subject.height])]
+  )
+    if (!measured(field))
+      refuse("scales", field, "measures that the subject declares", "Declare the measure or drop its name.");
 
   const families: IPhotoFamily[] = [];
   const distances: IAutoMovieRecoveryPhotoSubject.IDistance[] = [];
   for (const group of pairs.values()) {
-    const kept: IAutoMovieRecoveryPhotoSubject.IDistance[] = square("distances", group);
+    const kept: IAutoMovieRecoveryPhotoSubject.IDistance[] = square(
+      "distances",
+      group,
+    );
     const { from, to } = kept[0]!;
     distances.push(...kept);
     families.push({
-      name: `${from} - ${to}`, power: 1, axes: createPhotoAxes(kept.map(({ direction }) => direction)),
-      fields: kept.map(({ field }) => field), ends: { from, to }, section: null,
+      name: `${from} - ${to}`,
+      power: 1,
+      axes: createPhotoAxes(kept.map(({ direction }) => direction)),
+      fields: kept.map(({ field }) => field),
+      ends: { from, to },
+      section: null,
     });
   }
   for (const section of sections) {
     const kept: IAutoMovieRecoveryPhotoSubject.ISection["measures"][number][] = square(
-      `sections[${subject.sections.findIndex(({ name: other }) => other === section.name)}].measures`, section.measures);
+      `sections[${subject.sections.findIndex(({ name: other }) => other === section.name)}].measures`,
+      section.measures,
+    );
     families.push({
-      name: section.name, power: section.outline !== undefined && section.outline >= 1 ? section.outline : 2,
+      name: section.name,
+      power: section.outline !== undefined && section.outline >= 1
+        ? section.outline
+        : 2,
       axes: createPhotoAxes(kept.map(({ direction }) => direction)),
-      fields: kept.map(({ field }) => field), ends: null, section,
+      fields: kept.map(({ field }) => field),
+      ends: null,
+      section,
     });
   }
-  return { families, subject: { ...subject, up, distances, sections, scales: subject.scales.filter(measured) } };
+  return {
+    families,
+    subject: {
+      ...subject,
+      up,
+      distances,
+      sections,
+      scales: subject.scales.filter(measured),
+    },
+  };
 }

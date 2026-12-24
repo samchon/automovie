@@ -11,21 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
-type Dimension = LongImplementDrawDimension;
-type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-const IRON: string = "#4a4d52";
-
-/** Straight pieces of one branch and the turn of each, degrees. */
-const PIECES: number = 18;
-const TURN: number = 30;
-
-/** Height the branches wind up to, as a share of their room below the socket. */
-const WOUND: number = 0.85;
-
-/** Thickness of a branch over its point, as a share of its greatest. */
-const POINT: number = 0.25;
-
 /**
  * One of the two iron branches of a worm, wound up from its point to the neck.
  *
@@ -46,8 +31,14 @@ export function declareWormBranch(
 } {
   const thick = quantity<Dimension>("branchDiameter");
   const tip = scaled<Dimension>(2, thick);
-  const room = difference<Dimension>(quantity("ironLength"), quantity("socketLength"));
-  const out = scaled<Dimension>(0.5, difference(quantity("coilDiameter"), thick));
+  const room = difference<Dimension>(
+    quantity("ironLength"),
+    quantity("socketLength"),
+  );
+  const out = scaled<Dimension>(
+    0.5,
+    difference(quantity("coilDiameter"), thick),
+  );
   const radius = (piece: number) =>
     scaled<Dimension>(0.5 * (POINT + ((1 - POINT) * piece) / PIECES), thick);
   /** The place a stated number of pieces up the branch. */
@@ -105,3 +96,18 @@ export function declareWormBranch(
     },
   };
 }
+type Dimension = LongImplementDrawDimension;
+
+type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+const IRON: string = "#4a4d52";
+/** Straight pieces of one branch and the turn of each, degrees. */
+const PIECES: number = 18;
+
+const TURN: number = 30;
+
+/** Height the branches wind up to, as a share of their room below the socket. */
+const WOUND: number = 0.85;
+
+/** Thickness of a branch over its point, as a share of its greatest. */
+const POINT: number = 0.25;

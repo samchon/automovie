@@ -20,21 +20,43 @@ export function placeMiddle(
 ): readonly IAutoMovieRigidTransform[] | string {
   const second: number = (interval.start + interval.end) / 2;
   const mass: boolean = frames.some(readsMass);
-  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map((): null => null);
+  const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = staging.bodies.map(
+    (): null => null,
+  );
   const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-  for (const { body } of frames.flatMap((frame) => frameLeaves(staging, relations, frame))) {
+  for (
+    const { body } of
+    frames.flatMap((frame) => frameLeaves(staging, relations, frame))
+  ) {
     if (body < 0 || links[body] !== null) continue;
-    const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, "right", seen);
+    const pose: IAutoMovieResolvedPose.IBody | string = poseBody(
+      staging,
+      pieces,
+      body,
+      second,
+      "right",
+      seen,
+    );
     if (typeof pose === "string") return pose;
     const swept = AutoMovieKinematicsTreeSweep.sweep({
-      rig: staging.bodies[body]!.rig, pose, want: { mass: mass && massCentres(staging, body) !== null },
+      rig: staging.bodies[body]!.rig,
+      pose,
+      want: { mass: mass && massCentres(staging, body) !== null },
     });
     if (!swept.success) return swept.errors[0]!.reason;
     links[body] = swept.value;
   }
   const placed = AutoMovieKinematicsFrameReading.place({
-    bodies: staging.bodies, relations: relations ?? [], loose: [], frames, links, bases: null, kept: readTracks(tracks, frames, second, "right"),
+    bodies: staging.bodies,
+    relations: relations ?? [],
+    loose: [],
+    frames,
+    links,
+    bases: null,
+    kept: readTracks(tracks, frames, second, "right"),
     tolerance: staging.staging.tolerance.distance,
   });
-  return placed.success ? placed.value.map(({ at }): IAutoMovieRigidTransform => at) : placed.errors[0]!.reason;
+  return placed.success
+    ? placed.value.map(({ at }): IAutoMovieRigidTransform => at)
+    : placed.errors[0]!.reason;
 }

@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MACHINE_UNITS } from "../../../internal/cabinet-and-appliance/MACHINE_UNITS";
 import { SERVICE_CABINET_BANDS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_BANDS";
 import { SERVICE_CABINET_MODELS } from "../../../internal/cabinet-and-appliance/SERVICE_CABINET_MODELS";
@@ -12,7 +13,6 @@ import { createMachineArchetype } from "../../../internal/cabinet-and-appliance/
 import { AutoMovieArchetypeAtm } from "../structure/AutoMovieArchetypeAtm";
 import { AutoMovieArchetypePayStation } from "../structure/AutoMovieArchetypePayStation";
 import { AutoMovieArchetypeVendingMachine } from "./AutoMovieArchetypeVendingMachine";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the machine archetype from its recipe. */
 export namespace AutoMovieArchetypeMachine {
@@ -46,7 +46,11 @@ export namespace AutoMovieArchetypeMachine {
   export type Kind = "vendingMachine" | "payStation" | "atm";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ vendingMachine: true, payStation: true, atm: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    vendingMachine: true,
+    payStation: true,
+    atm: true,
+  });
 
   /**
    * The affordance ids:

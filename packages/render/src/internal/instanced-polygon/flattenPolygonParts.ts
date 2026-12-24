@@ -1,5 +1,5 @@
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 

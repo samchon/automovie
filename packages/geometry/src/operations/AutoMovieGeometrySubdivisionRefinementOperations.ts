@@ -1,11 +1,11 @@
-import { evaluateSubdivisionLevel as internalEvaluateSubdivisionLevel } from "../internal/subdivision-refinement/evaluateSubdivisionLevel";
-import { subdivideSurface as internalSubdivideSurface } from "../internal/subdivision-refinement/subdivideSurface";
 import { admitSubdivisionCage as internalAdmitSubdivisionCage } from "../internal/subdivision-refinement/admitSubdivisionCage";
 import { buildSubdivisionTopology as internalBuildSubdivisionTopology } from "../internal/subdivision-refinement/buildSubdivisionTopology";
 import { decaySubdivisionSharpness as internalDecaySubdivisionSharpness } from "../internal/subdivision-refinement/decaySubdivisionSharpness";
+import { evaluateSubdivisionLevel as internalEvaluateSubdivisionLevel } from "../internal/subdivision-refinement/evaluateSubdivisionLevel";
 import { refineSubdivisionLevel as internalRefineSubdivisionLevel } from "../internal/subdivision-refinement/refineSubdivisionLevel";
 import { refineSubdivisionPoints as internalRefineSubdivisionPoints } from "../internal/subdivision-refinement/refineSubdivisionPoints";
 import { refineSubdivisionUvs as internalRefineSubdivisionUvs } from "../internal/subdivision-refinement/refineSubdivisionUvs";
+import { subdivideSurface as internalSubdivideSurface } from "../internal/subdivision-refinement/subdivideSurface";
 import { subdivisionEdgeSmoothness as internalSubdivisionEdgeSmoothness } from "../internal/subdivision-refinement/subdivisionEdgeSmoothness";
 import { subdivisionVertexMask as internalSubdivisionVertexMask } from "../internal/subdivision-refinement/subdivisionVertexMask";
 

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigRoomOperations as Room } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import type { ILedCoordinate } from "../rig-asking/ILedCoordinate";
 import type { IFault } from "./IFault";
@@ -20,10 +23,19 @@ export function ledFaults(
   tolerance: number,
   shortest: number,
 ): readonly IFault[] {
-  const [from, to]: readonly [Float64Array, Float64Array] = [new Float64Array(rig.coordinates.length), new Float64Array(rig.coordinates.length)];
-  return boundFaults(stretch, { least: 0, most: 0, tolerance, unit: rig.coordinates[follower]!.unit }, shortest, ([own, ...others]): IAutoMovieRigRange => {
-    for (const [slot, { least, most }] of others.entries()) [from[leaders[slot]!], to[leaders[slot]!]] = [least, most];
-    const given: Room.IRigFollowBounds = Room.boundsOf(rig, coupling, follower, from, to)!;
-    return { least: own!.least - given.most, most: own!.most - given.least };
-  });
+  const [from, to]: readonly [Float64Array, Float64Array] = [
+    new Float64Array(rig.coordinates.length),
+    new Float64Array(rig.coordinates.length),
+  ];
+  return boundFaults(
+    stretch,
+    { least: 0, most: 0, tolerance, unit: rig.coordinates[follower]!.unit },
+    shortest,
+    ([own, ...others]): IAutoMovieRigRange => {
+      for (const [slot, { least, most }] of others.entries())
+        [from[leaders[slot]!], to[leaders[slot]!]] = [least, most];
+      const given: Room.IRigFollowBounds = Room.boundsOf(rig, coupling, follower, from, to)!;
+      return { least: own!.least - given.most, most: own!.most - given.least };
+    },
+  );
 }

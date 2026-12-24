@@ -15,12 +15,17 @@ export function readFluid(
   second: number,
   place: readonly number[],
 ): [number, number, number] {
-  const [x, y, z]: readonly number[] = place.map((one, axis) => one - frame[axis]);
-  const speed: number = Math.sqrt(flow.x * flow.x + flow.y * flow.y + flow.z * flow.z);
+  const [x, y, z]: readonly number[] = place.map(
+    (one, axis) => one - frame[axis],
+  );
+  const speed: number = Math.sqrt(
+    flow.x * flow.x + flow.y * flow.y + flow.z * flow.z,
+  );
   let share: number = readSize(size, second);
   if (vary && speed > 0) {
     const [a, b, c] = turnVector(frame, flow, 1 / speed);
-    share *= vary(a * x + b * y + c * z, frame[4] * x + frame[7] * y + frame[10] * z, second);
+    share *=
+      vary(a * x + b * y + c * z, frame[4] * x + frame[7] * y + frame[10] * z, second);
   }
   const [vx, vy, vz] = turnVector(frame, flow, share);
   return [

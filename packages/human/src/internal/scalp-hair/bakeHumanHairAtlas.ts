@@ -47,20 +47,29 @@ export function bakeHumanHairAtlas(
   }
   const counts: Uint32Array = new Uint32Array(256);
   let covered: number = 0;
-  cards.forEach((card: IHumanHairCard, i: number): void => draw(card, tiles[i]!));
+  cards.forEach((card: IHumanHairCard, i: number): void =>
+    draw(card, tiles[i]!),
+  );
 
   return { size, tiles, shade, flow, cutoff: cutHumanHair(counts, covered) };
 
-  function draw(card: IHumanHairCard, { x, y, width: w, height: h }: IHumanHairTile): void {
+  function draw(
+    card: IHumanHairCard,
+    { x, y, width: w, height: h }: IHumanHairTile,
+  ): void {
     const { group: { members }, paths, along, rails, columns, length }: IHumanHairCard = card;
     const { points, radii, keys }: IHumanHairStrands = strands;
     // Shade, coverage, doubled direction and open light of every texel.
     const cells: Float32Array = new Float32Array(CELL * w * h);
-    const depths: Float64Array = Float64Array.from(members, (_: number, m: number): number => {
-      let sum: number = 0;
-      for (let j: number = 0; j < points; ++j) sum += paths[3 * (points * m + j) + 2]!;
-      return sum;
-    });
+    const depths: Float64Array = Float64Array.from(
+      members,
+      (_: number, m: number): number => {
+        let sum: number = 0;
+        for (let j: number = 0; j < points; ++j)
+          sum += paths[3 * (points * m + j) + 2]!;
+        return sum;
+      },
+    );
     const order: number[] = members.map((_: number, m: number): number => m)
       .sort((a: number, b: number): number => depths[a]! - depths[b]!);
     // Half the width of the strip at each station, metres.
@@ -73,8 +82,13 @@ export function bakeHumanHairAtlas(
     });
     for (const m of order) {
       const member: number = members[m]!;
-      const random: IHumanHairRandom = createHumanHairRandom(keys[member]! ^ COPIES);
-      const copies: number = Math.max(1, Math.min(4, Math.round(radii[points * member]! / hair)));
+      const random: IHumanHairRandom = createHumanHairRandom(
+        keys[member]! ^ COPIES,
+      );
+      const copies: number = Math.max(
+        1,
+        Math.min(4, Math.round(radii[points * member]! / hair)),
+      );
       for (let copy: number = 0; copy < copies; ++copy) {
         const aside: number = copy === 0 ? 0 : random.signed();
         const start: number = paths[3 * points * m + 1]!;
@@ -96,23 +110,47 @@ export function bakeHumanHairAtlas(
           const sine: number = 2 * over * down / (norm * norm);
           const from: number = points * member + j - 1;
           const last: number = Math.min(h, Math.ceil(v1 * h - 0.5));
-          for (let row: number = Math.max(0, Math.ceil(v0 * h - 0.5)); row < last; ++row) {
+          for (
+            let row: number = Math.max(0, Math.ceil(v0 * h - 0.5));
+            row < last;
+            ++row
+          ) {
             const v: number = (row + 0.5) / h;
             const t: number = (v - v0) / (v1 - v0);
             const q: number = (v - start) / (tip - start);
             if (q >= end) break;
             const scale: number = w / (2 * wing);
-            const place: number = ((paths[a]! + t * (paths[b]! - paths[a]!)) + 1) * w / 2 +
+            const place: number = ((paths[a]! +
+              t * (paths[b]! -
+              paths[a]!)) +
+              1) * w / 2 +
               aside * SPREAD * (0.45 + 0.55 * q) * scale;
-            const half: number = slant * scale * (radii[from]! + t * (radii[from + 1]! - radii[from]!)) / copies;
-            const open: number = dimHumanHair(sky[from]! + t * (sky[from + 1]! - sky[from]!));
+            const half: number = slant * scale * (radii[from]! +
+              t * (radii[from +
+              1]! -
+              radii[from]!)) /
+              copies;
+            const open: number = dimHumanHair(
+              sky[from]! + t * (sky[from + 1]! - sky[from]!),
+            );
             const low: number = place - half;
             const high: number = place + half;
-            for (let column: number = Math.max(0, Math.floor(low)); column < Math.min(w, high); ++column) {
-              const share: number = Math.min(column + 1, high) - Math.max(column, low);
+            for (
+              let column: number = Math.max(0, Math.floor(low));
+              column < Math.min(w, high);
+              ++column
+            ) {
+              const share: number = Math.min(column + 1, high) -
+                Math.max(column, low);
               const at: number = CELL * (w * row + column);
               for (let c: number = 0; c < 3; ++c) {
-                const colour: number = colours[3 * from + c]! + t * (colours[3 * from + 3 + c]! - colours[3 * from + c]!);
+                const colour: number = colours[3 * from +
+                  c]! +
+                  t * (colours[3 * from +
+                  3 +
+                  c]! -
+                  colours[3 * from +
+                  c]!);
                 cells[at + c]! += share * (colour - cells[at + c]!);
               }
               cells[at + 3]! += share * (1 - cells[at + 3]!);
@@ -136,11 +174,18 @@ export function bakeHumanHairAtlas(
     for (let row: number = -GAP; row < h + GAP; ++row)
       for (let column: number = -GAP; column < w + GAP; ++column) {
         const to: number = size * (y + row) + x + column;
-        const inside: boolean = row >= 0 && row < h && column >= 0 && column < w;
-        const at: number = CELL * (w * Math.max(0, Math.min(h - 1, row)) + Math.max(0, Math.min(w - 1, column)));
+        const inside: boolean = row >= 0 &&
+          row < h &&
+          column >= 0 &&
+          column < w;
+        const at: number = CELL *
+          (w * Math.max(0, Math.min(h - 1, row)) +
+          Math.max(0, Math.min(w - 1, column)));
         const cover: number = cells[at + 3]!;
         for (let c: number = 0; c < 3; ++c)
-          shade[4 * to + c] = encodeHumanHairShade(cover > 0.02 ? cells[at + c]! / cover : mean[c]!);
+          shade[4 * to +
+            c] =
+            encodeHumanHairShade(cover > 0.02 ? cells[at + c]! / cover : mean[c]!);
         const alpha: number = inside ? Math.round(255 * cover) : 0;
         shade[4 * to + 3] = alpha;
         if (inside) ++counts[alpha]!;
@@ -148,11 +193,17 @@ export function bakeHumanHairAtlas(
         const sine: number = cells[at + 5]!;
         const agreement: number = Math.hypot(cosine, sine);
         // Half the doubled angle, then a quarter turn to across the hair.
-        const angle: number = agreement > 1e-6 ? Math.atan2(sine, cosine) / 2 : 0;
+        const angle: number = agreement > 1e-6
+          ? Math.atan2(sine, cosine) / 2
+          : 0;
         flow[4 * to] = Math.round(127.5 + 127.5 * Math.cos(angle));
         flow[4 * to + 1] = Math.round(127.5 - 127.5 * Math.sin(angle));
-        flow[4 * to + 2] = Math.round(255 * Math.min(1, cover > 0.02 ? agreement / cover : 1));
-        flow[4 * to + 3] = Math.round(255 * (cover > 0.02 ? cells[at + 6]! / cover : 1));
+        flow[4 * to +
+          2] =
+          Math.round(255 * Math.min(1, cover > 0.02 ? agreement / cover : 1));
+        flow[4 * to +
+          3] =
+          Math.round(255 * (cover > 0.02 ? cells[at + 6]! / cover : 1));
       }
   }
 }

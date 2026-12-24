@@ -1,7 +1,6 @@
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 
-
 /** Copy one prepared patch's primal values without repeating preparation. */
 export function projectedPatch<T>(
   ops: IAutoMovieConicFieldJet.IAlgebra<T>,

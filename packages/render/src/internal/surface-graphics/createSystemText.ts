@@ -73,7 +73,10 @@ export function createSystemText(
         "System surface text needs positive box and font sizes",
         "Give the text box and the line spacing a size.",
       );
-  const measuring: OffscreenCanvasRenderingContext2D | null = createContext(1, 1);
+  const measuring: OffscreenCanvasRenderingContext2D | null = createContext(
+    1,
+    1,
+  );
   if (measuring === null)
     return refuse("text", layer.text, "A browser with a 2D OffscreenCanvas.",
       "System surface text is left out, because this host has no canvas to draw it on",
@@ -82,7 +85,12 @@ export function createSystemText(
 
   // A wider box in the measuring em is a smaller letter on the face.
   let shrink: number = 1;
-  let laid: ISystemTextLines = layLines(layer.text, boxWidth, lineHeight, measuring);
+  let laid: ISystemTextLines = layLines(
+    layer.text,
+    boxWidth,
+    lineHeight,
+    measuring,
+  );
   while (laid.widest > boxWidth * shrink || laid.height > boxHeight * shrink) {
     shrink *= SHRINK_STEP;
     laid = layLines(layer.text, boxWidth * shrink, lineHeight, measuring);
@@ -105,7 +113,11 @@ export function createSystemText(
     const align: "start" | "center" | "end" = layer.align ?? "start";
     context.textAlign =
       align === "start" ? "left" : align === "end" ? "right" : "center";
-    const x: number = align === "start" ? 0 : align === "end" ? width : width / 2;
+    const x: number = align === "start"
+      ? 0
+      : align === "end"
+        ? width
+        : width / 2;
     context.fillStyle = ink;
     lines.forEach(({ text, direction }: ITextLine, index: number): void => {
       context.direction = direction;
@@ -153,7 +165,10 @@ interface ISystemTextLines {
   readonly height: number;
 }
 
-function createContext(width: number, height: number): OffscreenCanvasRenderingContext2D | null {
+function createContext(
+  width: number,
+  height: number,
+): OffscreenCanvasRenderingContext2D | null {
   if (typeof OffscreenCanvas === "undefined") return null;
   const context: OffscreenCanvasRenderingContext2D | null =
     new OffscreenCanvas(width, height).getContext("2d");
@@ -190,5 +205,11 @@ function layLines(
   }
   const lineSize: number = ascent + descent;
   const pitch: number = lineSize * lineHeight;
-  return { lines, ascent, pitch, widest, height: lineSize + (lines.length - 1) * pitch };
+  return {
+    lines,
+    ascent,
+    pitch,
+    widest,
+    height: lineSize + (lines.length - 1) * pitch,
+  };
 }

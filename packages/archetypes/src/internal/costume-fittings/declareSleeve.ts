@@ -4,8 +4,6 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * An upright wall round a rectangular opening that runs through its height, as
  * the leather of a pouch or the wood of a scabbard stands round what it holds.
@@ -32,6 +30,8 @@ export function declareSleeve<D extends string>(
     },
   };
 }
+
+type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 
 /** The four corners of a rectangle about the origin. */
 function rectangle<D extends string>(

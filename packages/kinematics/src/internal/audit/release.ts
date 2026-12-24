@@ -24,14 +24,20 @@ export const release: Motion["audit"]["release"] = (reader, request) => {
       "The release is missing, ambiguous or outside playback.");
   const { x, y, z } = event.velocity;
   const speed = Math.hypot(x, y, z);
-  if (!(speed > 0 && Number.isFinite(speed))) return motionFailure("motion.release", "range", interaction,
+  if (!(speed > 0 &&
+    Number.isFinite(speed))) return motionFailure("motion.release", "range", interaction,
     "a finite positive launch speed", "The launch has no representable direction or speed.");
   const elevation = Math.atan2(y, Math.hypot(x, z)) * (180 / Math.PI);
   let result: Motion.IRelease = { speed, elevation };
   if (request.crossing || request.incoming) {
     const path = retainedPropsOf(reader)?.releases?.get(interaction);
     const launch = path?.launch;
-    if (!path || !launch?.sphere || !launch.rotation || launch.prop !== event.object)
+    if (
+      !path ||
+      !launch?.sphere ||
+      !launch.rotation ||
+      launch.prop !== event.object
+    )
       return motionFailure("motion.release", "reference", interaction, "a retained sphere and release pose",
         "The displayed sphere centre cannot be established.");
     const { centre } = launch.sphere;
@@ -39,7 +45,9 @@ export const release: Motion["audit"]["release"] = (reader, request) => {
       if (path.dragSpeedBound !== undefined)
         return motionFailure("motion.release", "service", interaction, "a gravity-only first leg",
           "Air resistance changes horizontal velocity.", ["crossing"]);
-      const origin = Rigid.preparePoint({ position: launch.point, rotation: launch.rotation })(centre);
+      const origin = Rigid.preparePoint({ position: launch.point, rotation: launch.rotation })(
+        centre,
+      );
       const elapsed = crossing(origin, event.velocity, request.crossing);
       if (elapsed === null || event.filmSecond + elapsed <= event.filmSecond ||
           event.filmSecond + elapsed > Math.min(path.end, reader.interval.end))
@@ -48,7 +56,13 @@ export const release: Motion["audit"]["release"] = (reader, request) => {
       result = { ...result, crossing: elapsed };
     }
     if (request.incoming) {
-      const incoming = incomingRelease(reader, launch.prop, centre, event.filmSecond, request.incoming);
+      const incoming = incomingRelease(
+        reader,
+        launch.prop,
+        centre,
+        event.filmSecond,
+        request.incoming,
+      );
       if (!incoming) return motionFailure("motion.release", "reference", interaction,
         "three distinct incoming observations under one grip and a covered prediction time",
         "The displayed trajectory cannot establish the requested incoming measurement.", ["incoming"]);

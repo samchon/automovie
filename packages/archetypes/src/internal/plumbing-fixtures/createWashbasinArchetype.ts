@@ -14,21 +14,6 @@ import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CH
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { drawSanitary } from "./drawSanitary";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/**
- * The mixer lever's turn to either side of the middle, degrees.
- *
- * @reference GROHE Eurosmart basin mixer 23993003, technical guide, p. 1,
- *   https://digitalassets.reecegroup.com.au/m/17e34382c958ae5c/original/Technical-Guide-GROHE-Eurosmart-New-Basin-Mixer-Chrome-Plated-5-Star.pdf:
- *   the 50 degrees drawn on each side in plan.
- */
-const TURN: number = 50;
-
-/** The mixer lever's authored lift from closed to full flow, degrees. */
-const LIFT: number = 39;
-
 /** A wall-backed washbasin with a rim, tap lever and spout contact. */
 export function createWashbasinArchetype(
   params: AutoMovieArchetypeWashbasin.IParams,
@@ -199,6 +184,21 @@ export function createWashbasinArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/**
+ * The mixer lever's turn to either side of the middle, degrees.
+ *
+ * @reference GROHE Eurosmart basin mixer 23993003, technical guide, p. 1,
+ *   https://digitalassets.reecegroup.com.au/m/17e34382c958ae5c/original/Technical-Guide-GROHE-Eurosmart-New-Basin-Mixer-Chrome-Plated-5-Star.pdf:
+ *   the 50 degrees drawn on each side in plan.
+ */
+const TURN: number = 50;
+
+/** The mixer lever's authored lift from closed to full flow, degrees. */
+const LIFT: number = 39;
 
 /** The corners of a rectangle round the origin, as shares of its sides. */
 const CORNERS = [

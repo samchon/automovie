@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieGeometryPhysicalShapeRay } from "../../../physics/collision/AutoMovieGeometryPhysicalShapeRay";
 import { ORIGIN_RIGID_TRANSFORM } from "../../entity-preparation/ORIGIN_RIGID_TRANSFORM";
@@ -29,7 +32,10 @@ export function preparePhysicalShapeSurface(
     try {
       if (!enclosesVolume(shape)) throw new RangeError("it encloses no volume");
       const bounds = preparePhysicalShapeBounds(shape)(ORIGIN_RIGID_TRANSFORM);
-      casts.push({ shape: shape.id, cast: preparePhysicalShapeCast(shape)(ORIGIN_RIGID_TRANSFORM) });
+      casts.push({
+        shape: shape.id,
+        cast: preparePhysicalShapeCast(shape)(ORIGIN_RIGID_TRANSFORM),
+      });
       for (const axis of AXES) {
         min[axis] = Math.min(min[axis], bounds.min[axis]);
         max[axis] = Math.max(max[axis], bounds.max[axis]);
@@ -54,7 +60,10 @@ export function preparePhysicalShapeSurface(
       let travelled: number = radius;
       for (const { shape, cast } of casts) {
         const hit = cast(start, inward, travelled);
-        if (hit === undefined || (first !== undefined && hit.distance >= travelled)) continue;
+        if (
+          hit === undefined || (first !== undefined && hit.distance >= travelled)
+        )
+          continue;
         travelled = hit.distance;
         first = { shape, distance: radius - hit.distance, point: hit.point, normal: hit.normal };
       }

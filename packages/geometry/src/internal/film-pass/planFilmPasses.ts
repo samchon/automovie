@@ -12,9 +12,6 @@ import { planFilmProbeTargets } from "./planFilmProbeTargets";
 import { planFilmResponseTargets } from "./planFilmResponseTargets";
 import { planFilmSampleTargets } from "./planFilmSampleTargets";
 
-/** Scene renders per probe: six faces of radiance and six of back faces. */
-const PROBE_RENDERS: number = 12;
-
 /**
  * List the film stage's passes at a raster, each with its targets and the
  * scenes and quads it draws in one frame of `samples` beauty renders.
@@ -85,3 +82,6 @@ export function planFilmPasses(
     });
   return { passes };
 }
+
+/** Scene renders per probe: six faces of radiance and six of back faces. */
+const PROBE_RENDERS: number = 12;

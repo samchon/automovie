@@ -30,7 +30,9 @@ export const PARTY_GROOVES = {
       { type: "bounce", knee: 10, pitch: 0 },
       Groove.nod({ degrees: 5, pattern: [0.5, 1] }),
     ],
-    hands: (["left", "right"] as const).flatMap((side): readonly IDanceRoutine.IHand[] => [
+    hands: (["left", "right"] as const).flatMap((
+      side,
+    ): readonly IDanceRoutine.IHand[] => [
       { at: 0, until: 1, side, place: DANCE_HANDS.low },
       { at: 4, until: 5, side, place: DANCE_HANDS.high, emblem: "snap" },
       { at: 8, until: 9, side, place: DANCE_HANDS.low },

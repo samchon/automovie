@@ -15,7 +15,9 @@ export function reduceClipKeys(
   error: (from: number, to: number, at: number) => number,
 ): readonly number[] {
   const kept: Set<number> = new Set(firm);
-  const open: (readonly [from: number, to: number])[] = firm.slice(1).map((to, index) => [firm[index]!, to]);
+  const open: (readonly [from: number, to: number])[] = firm.slice(1).map(
+    (to, index) => [firm[index]!, to],
+  );
   for (let pair = open.pop(); pair; pair = open.pop()) {
     const [from, to] = pair;
     let greatest: number = 1;

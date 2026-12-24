@@ -5,14 +5,6 @@ import type {
 
 import { difference } from "../authored-measures/difference";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
-/**
- * Flat sectors of a shade or globe. A multiple of twelve sets a corner on each
- * axis and at each third of the circle, where a carrying wire meets it.
- */
-const SECTORS: number = 48;
-
 /**
  * The thin round wall of a lampshade or a lamp's globe, open at both ends, from
  * its foot at the part's origin up along `+Y`.
@@ -32,3 +24,11 @@ export function shadeWall<D extends string>(
     segments: SECTORS,
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+/**
+ * Flat sectors of a shade or globe. A multiple of twelve sets a corner on each
+ * axis and at each third of the circle, where a carrying wire meets it.
+ */
+const SECTORS: number = 48;

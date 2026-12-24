@@ -9,7 +9,10 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 export function humanSkinFaceAxes(
   jaw: IHumanJawRig,
 ): Record<"jaw" | "leftEye" | "rightEye", IAutoMovieJointAxes> {
-  function direction(v: AutoMovieVector3Tuple, sign: number): IAutoMovieVector3 {
+  function direction(
+    v: AutoMovieVector3Tuple,
+    sign: number,
+  ): IAutoMovieVector3 {
     return { x: sign * v[0], y: sign * v[1], z: sign * v[2] };
   }
   const jawAxes: IAutoMovieJointAxes = jaw.registration

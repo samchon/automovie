@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieShotMoment, IAutoMovieStagedMotion, IAutoMovieStagingAddress, IAutoMovieStagingReport,
+  IAutoMovieShotMoment,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingAddress,
+  IAutoMovieStagingReport,
 } from "@automovie/interface";
 
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -21,23 +24,41 @@ export function stagedInstant(
   moment: Pick<IAutoMovieShotMoment, "path" | "passes" | "side">,
 ): IFilmResult<number> {
   const listed: readonly { readonly statement: IAutoMovieStagingAddress; readonly second: number | null }[] =
-    moment.side === "at" ? motion.instants : motion.events.filter(({ kind }): boolean => kind === moment.side);
-  const named: typeof listed = listed.filter(({ statement }): boolean => samePath(statement.path, moment.path));
-  let found: typeof listed = named.filter(({ statement }): boolean => statement.passes.length === moment.passes.length);
+    moment.side === "at"
+      ? motion.instants
+      : motion.events.filter(({ kind }): boolean => kind === moment.side);
+  const named: typeof listed = listed.filter(({ statement }): boolean =>
+    samePath(statement.path, moment.path),
+  );
+  let found: typeof listed = named.filter(
+    ({ statement }): boolean => statement.passes.length === moment.passes.length,
+  );
   for (const [level, pass] of moment.passes.entries()) {
-    const wanted: number = pass < 0 ?
-      Math.max(...found.map(({ statement }): number => statement.passes[level]!)) + 1 + pass : pass;
-    found = found.filter(({ statement }): boolean => statement.passes[level] === wanted);
+    const wanted: number = pass < 0
+      ? Math.max(...found.map(({ statement }): number => statement.passes[level]!)) + 1 + pass
+      : pass;
+    found =
+      found.filter(({ statement }): boolean => statement.passes[level] === wanted);
   }
   const [first] = found;
   if (!first) {
     const last: string = moment.path[moment.path.length - 1]!;
-    const near: typeof listed = named.length ? named :
-      listed.filter(({ statement }): boolean => statement.path[statement.path.length - 1] === last);
-    return refuse("film.bind", "edit", [], addressText(moment), "The address of one declared moment",
-      near.length ? `The motion has no such moment. It has ${near.map(({ statement }): string => addressText(statement)).join(", ")}.` :
-        "The motion has no moment with this name.",
-      "Name the ids from outside to inside, and one pass for each enclosing cycle.");
+    const near: typeof listed = named.length
+      ? named
+      : listed.filter(
+          ({ statement }): boolean => statement.path[statement.path.length - 1] === last,
+        );
+    return refuse(
+      "film.bind",
+      "edit",
+      [],
+      addressText(moment),
+      "The address of one declared moment",
+      near.length
+        ? `The motion has no such moment. It has ${near.map(({ statement }): string => addressText(statement)).join(", ")}.`
+        : "The motion has no moment with this name.",
+      "Name the ids from outside to inside, and one pass for each enclosing cycle.",
+    );
   }
   if (first.second !== null) return { success: true, value: first.second };
   const missed: string[] = (report?.statements ?? [])

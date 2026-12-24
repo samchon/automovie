@@ -13,18 +13,63 @@ export function createRaceRailArchetype(
   AutoMovieArchetypeRaceRail.Affordance,
   AutoMovieArchetypeRaceRail.Dimension
 > {
-  return declareRaceRail({
+  return declareRaceRail(
+    {
       family: "raceRail",
       units: RACE_RAIL_UNITS,
       seed,
       limits: {
-        lap: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure once round the rail in metres." },
-        mass: { unit: "kg", minimum: 0, open: "minimum", maximum: null, required: true, source: "Weigh the complete assembly in kilograms." },
-        radius: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure radius in metres." },
-        height: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure height in metres." },
-        post: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure post in metres." },
-        spacing: { unit: "m", minimum: 0, open: "minimum", maximum: null, required: true, source: "Measure spacing in metres." },
+        lap: {
+          unit: "m",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Measure once round the rail in metres.",
+        },
+        mass: {
+          unit: "kg",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Weigh the complete assembly in kilograms.",
+        },
+        radius: {
+          unit: "m",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Measure radius in metres.",
+        },
+        height: {
+          unit: "m",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Measure height in metres.",
+        },
+        post: {
+          unit: "m",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Measure post in metres.",
+        },
+        spacing: {
+          unit: "m",
+          minimum: 0,
+          open: "minimum",
+          maximum: null,
+          required: true,
+          source: "Measure spacing in metres.",
+        },
       },
       fixed: { ...params, lap: params.lap ?? RACE_RAIL_LAP },
-    }, params);
+    },
+    params,
+  );
 }

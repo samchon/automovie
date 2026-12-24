@@ -15,15 +15,32 @@ import { TENSION_CUBIC_BELOW } from "./TENSION_CUBIC_BELOW";
  * @param m0 Second derivative at its start.
  * @param m1 Second derivative at its end.
  */
-export function tensionSegmentTurns(h: number, rise: number, m0: number, m1: number, tension: number): number[] {
+export function tensionSegmentTurns(
+  h: number,
+  rise: number,
+  m0: number,
+  m1: number,
+  tension: number,
+): number[] {
   if (tension < TENSION_CUBIC_BELOW) {
     const scale: number = (h * h) / 6;
-    return interiorQuadraticRoots(3 * scale * (m1 - m0), 6 * scale * m0, rise - scale * (2 * m0 + m1));
+    return interiorQuadraticRoots(
+      3 * scale * (m1 - m0),
+      6 * scale * m0,
+      rise - scale * (2 * m0 + m1),
+    );
   }
   const scale: number = (h * h) / (tension * tension);
   // The unknown is the exponential of minus the tension times the share left to the end.
   const least: number = expBinary64(-tension);
-  const middle: number = (2 * (rise - scale * (m1 - m0)) * sinhBinary64(tension) * least) / (scale * tension);
+  const middle: number = (2 *
+    (rise -
+    scale * (m1 -
+    m0)) *
+    sinhBinary64(tension) *
+    least) /
+    (scale *
+    tension);
   return interiorQuadraticRoots(m1 - m0 * least, middle, least * (m1 * least - m0))
     .map((share) => 1 + logBinary64(share) / tension)
     .filter((t) => t > 0);

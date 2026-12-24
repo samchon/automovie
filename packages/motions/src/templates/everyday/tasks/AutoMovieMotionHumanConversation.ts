@@ -15,10 +15,10 @@ import { pacedCount } from "../../../internal/carriage/pacedCount";
 import { faceEnvelope } from "../../../internal/facial-expression/faceEnvelope";
 import { facialRecipe } from "../../../internal/facial-expression/facialRecipe";
 import { stagedPlay } from "../../../internal/facial-expression/stagedPlay";
+import { AutoMovieMotionHumanSpeech } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanSpeech";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanSpeech } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanSpeech";
 
 /** Directs a participant's attention during conversation. */
 export namespace AutoMovieMotionHumanConversation {
@@ -91,7 +91,10 @@ export namespace AutoMovieMotionHumanConversation {
    * the attitude. Each part stated here takes the place of the same part of it, and
    * `null` leaves that part out.
    */
-  export interface ITalk extends IAutoMovieMotionHumanTemplateParams, Partial<Pick<IAttitude, "ease" | "lean">> {
+  export interface ITalk
+    extends
+      IAutoMovieMotionHumanTemplateParams,
+      Partial<Pick<IAttitude, "ease" | "lean">> {
     readonly tilt?: IAttitude["tilt"] | null;
     readonly nod?: IAttitude["nod"] | null;
     readonly beat?: IAttitude["beat"] | null;
@@ -115,7 +118,11 @@ export namespace AutoMovieMotionHumanConversation {
 
   /** Easy talk with an open forearm now and then. */
   export function speakConversational(props: ITalk): IAutoMovieMotionHumanPlay {
-    return attitude("speakConversational", SPEECH_ATTITUDES.conversational, props);
+    return attitude(
+      "speakConversational",
+      SPEECH_ATTITUDES.conversational,
+      props,
+    );
   }
 
   /** Explaining with both forearms framing the point. */
@@ -168,10 +175,17 @@ export namespace AutoMovieMotionHumanConversation {
   export function boredListen(props: IBoredListen): IAutoMovieMotionHumanPlay {
     const { propped, ...talk } = props;
     const { bored, boredPropped } = LISTEN_ATTITUDES;
-    return attitude("boredListen", propped === undefined ? bored : {
-      ...boredPropped,
-      tilt: { ...boredPropped.tilt, toward: propped }, hand: { ...boredPropped.hand, side: propped },
-    }, talk);
+    return attitude(
+      "boredListen",
+      propped === undefined
+        ? bored
+        : {
+            ...boredPropped,
+            tilt: { ...boredPropped.tilt, toward: propped },
+            hand: { ...boredPropped.hand, side: propped },
+          },
+      talk,
+    );
   }
 
   /** The parameters of {@link ponderingThink}. */
@@ -221,7 +235,10 @@ export namespace AutoMovieMotionHumanConversation {
 
   /** Authored face of a thought that finds its answer. */
   export const PONDER_FACE = {
-    aside: 0.55, up: 0.55, frown: 0.25, raise: 0.5,
+    aside: 0.55,
+    up: 0.55,
+    frown: 0.25,
+    raise: 0.5,
   } as const satisfies IPonderFace;
 
   /** Think it over with the eyes up and aside, then lift the chin with the answer. */
@@ -253,17 +270,28 @@ export namespace AutoMovieMotionHumanConversation {
     ], manner);
   }
 
-  function attitude(name: string, form: IAttitude, props: ITalk): IAutoMovieMotionHumanPlay {
+  function attitude(
+    name: string,
+    form: IAttitude,
+    props: ITalk,
+  ): IAutoMovieMotionHumanPlay {
     const { partner, duration, speech, manner, ease = form.ease, lean = form.lean } = props;
     const { tilt = form.tilt, nod = form.nod, beat = form.beat, hand = form.hand, face = form.face } = props;
-    const times = ({ count, perMinute }: Pace): number => count ?? pacedCount(perMinute, duration);
+    const times = ({ count, perMinute }: Pace): number => count ??
+      pacedCount(perMinute, duration);
     const operations: IAutoMovieMotionHumanOperand<string>[] = [
       AutoMovieMotionHumanLook.at<string>({
-        target: partner, start: "start", end: "end", recruit: "head",
+        target: partner,
+        start: "start",
+        end: "end",
+        recruit: "head",
       }),
       AutoMovieMotionHumanPose.add<string>({
-        angles: { chest: [lean, 0, 0] }, start: "start", end: "end",
-        rise: { start: "start", end: "talk" }, fall: { start: "release", end: "end" },
+        angles: { chest: [lean, 0, 0] },
+        start: "start",
+        end: "end",
+        rise: { start: "start", end: "talk" },
+        fall: { start: "release", end: "end" },
       }),
     ];
     if (tilt)
@@ -278,12 +306,18 @@ export namespace AutoMovieMotionHumanConversation {
       }));
     if (beat) {
       const arm = [beat.degrees, 0, 0] as const;
-      operations.push(AutoMovieMotionHumanPose.add<string>({
-        angles: beat.hands === "both"
-          ? { leftLowerArm: arm, rightLowerArm: arm }
-          : beat.hands === "left" ? { leftLowerArm: arm } : { rightLowerArm: arm },
-        start: "talk", end: "release", repeat: { count: times(beat) },
-      }));
+      operations.push(
+        AutoMovieMotionHumanPose.add<string>({
+          angles: beat.hands === "both"
+            ? { leftLowerArm: arm, rightLowerArm: arm }
+            : beat.hands === "left"
+              ? { leftLowerArm: arm }
+              : { rightLowerArm: arm },
+          start: "talk",
+          end: "release",
+          repeat: { count: times(beat) },
+        }),
+      );
     }
     if (hand)
       operations.push(AutoMovieMotionHumanReach.face<string>({
@@ -293,11 +327,16 @@ export namespace AutoMovieMotionHumanConversation {
       operations.push(faceEnvelope(face, 1, "start", "talk", "release", "end"));
     if (speech !== undefined)
       operations.push(AutoMovieMotionHumanSpeech.speak({ start: "talk", speech }));
-    return stagedPlay(name, [
-      { name: "settle", length: ease },
-      { name: "talk", length: duration },
-      { name: "release", length: ease },
-    ], operations, manner);
+    return stagedPlay(
+      name,
+      [
+        { name: "settle", length: ease },
+        { name: "talk", length: duration },
+        { name: "release", length: ease },
+      ],
+      operations,
+      manner,
+    );
   }
 
   /**
@@ -306,29 +345,56 @@ export namespace AutoMovieMotionHumanConversation {
    */
   export const SPEECH_ATTITUDES = {
     conversational: {
-      ease: 0.5, lean: 2, nod: { degrees: 4, perMinute: 40 },
+      ease: 0.5,
+      lean: 2,
+      nod: { degrees: 4, perMinute: 40 },
       beat: { degrees: 18, perMinute: 40, hands: "right" },
     },
     explaining: {
-      ease: 0.5, lean: 3, nod: { degrees: 4, perMinute: 40 },
+      ease: 0.5,
+      lean: 3,
+      nod: { degrees: 4, perMinute: 40 },
       beat: { degrees: 25, perMinute: 80, hands: "both" },
     },
     emphatic: {
-      ease: 0.4, lean: 8, nod: { degrees: 7, perMinute: 80 },
+      ease: 0.4,
+      lean: 8,
+      nod: { degrees: 7, perMinute: 80 },
       beat: { degrees: 30, perMinute: 80, hands: "right" },
-      face: facialRecipe("emphatic", { browDownLeft: 0.3, browDownRight: 0.3, mouthStretchLeft: 0.15, mouthStretchRight: 0.15 }),
+      face: facialRecipe("emphatic", {
+        browDownLeft: 0.3,
+        browDownRight: 0.3,
+        mouthStretchLeft: 0.15,
+        mouthStretchRight: 0.15,
+      }),
     },
     arguing: {
-      ease: 0.3, lean: 10, nod: { degrees: 8, perMinute: 100 },
+      ease: 0.3,
+      lean: 10,
+      nod: { degrees: 8, perMinute: 100 },
       beat: { degrees: 32, perMinute: 100, hands: "both" },
-      face: facialRecipe("arguing", { browDownLeft: 0.6, browDownRight: 0.6, noseSneerLeft: 0.2, noseSneerRight: 0.2, neckTensionLeft: 0.35, neckTensionRight: 0.35 }),
+      face: facialRecipe("arguing", {
+        browDownLeft: 0.6,
+        browDownRight: 0.6,
+        noseSneerLeft: 0.2,
+        noseSneerRight: 0.2,
+        neckTensionLeft: 0.35,
+        neckTensionRight: 0.35,
+      }),
     },
     confidential: {
-      ease: 0.6, lean: 9, hand: { side: "right", region: "cheekRight" },
-      face: facialRecipe("confidential", { browDownLeft: 0.25, browDownRight: 0.25 }),
+      ease: 0.6,
+      lean: 9,
+      hand: { side: "right", region: "cheekRight" },
+      face: facialRecipe("confidential", {
+        browDownLeft: 0.25,
+        browDownRight: 0.25,
+      }),
     },
     formal: {
-      ease: 0.8, lean: -1, nod: { degrees: 2, perMinute: 40 },
+      ease: 0.8,
+      lean: -1,
+      nod: { degrees: 2, perMinute: 40 },
       beat: { degrees: 15, perMinute: 60, hands: "both" },
     },
   } as const satisfies Record<string, IAttitude>;
@@ -339,24 +405,61 @@ export namespace AutoMovieMotionHumanConversation {
    */
   export const LISTEN_ATTITUDES = {
     active: {
-      ease: 0.7, lean: 6, nod: { degrees: 6, perMinute: 60 },
-      face: facialRecipe("attentive", { mouthSmileLeft: 0.2, mouthSmileRight: 0.2, eyeWideLeft: 0.1, eyeWideRight: 0.1 }),
+      ease: 0.7,
+      lean: 6,
+      nod: { degrees: 6, perMinute: 60 },
+      face: facialRecipe("attentive", {
+        mouthSmileLeft: 0.2,
+        mouthSmileRight: 0.2,
+        eyeWideLeft: 0.1,
+        eyeWideRight: 0.1,
+      }),
     },
     skeptical: {
-      ease: 0.8, lean: -4, tilt: { degrees: 10, toward: "right" }, nod: { degrees: 5, perMinute: 20 },
-      face: facialRecipe("skeptical", { browOuterUpLeft: 0.7, browInnerUpLeft: 0.3, browDownRight: 0.4, eyeSquintRight: 0.4, mouthPressLeft: 0.3, mouthPressRight: 0.3 }),
+      ease: 0.8,
+      lean: -4,
+      tilt: { degrees: 10, toward: "right" },
+      nod: { degrees: 5, perMinute: 20 },
+      face: facialRecipe("skeptical", {
+        browOuterUpLeft: 0.7,
+        browInnerUpLeft: 0.3,
+        browDownRight: 0.4,
+        eyeSquintRight: 0.4,
+        mouthPressLeft: 0.3,
+        mouthPressRight: 0.3,
+      }),
     },
     empathetic: {
-      ease: 0.8, lean: 4, tilt: { degrees: 8, toward: "left" }, nod: { degrees: 4, perMinute: 60 },
-      face: facialRecipe("sympathy", { browInnerUp: 0.55, mouthSmileLeft: 0.15, mouthSmileRight: 0.15 }),
+      ease: 0.8,
+      lean: 4,
+      tilt: { degrees: 8, toward: "left" },
+      nod: { degrees: 4, perMinute: 60 },
+      face: facialRecipe("sympathy", {
+        browInnerUp: 0.55,
+        mouthSmileLeft: 0.15,
+        mouthSmileRight: 0.15,
+      }),
     },
     bored: {
-      ease: 1, lean: 8, tilt: { degrees: 8, toward: "right" },
-      face: facialRecipe("listlessness", { eyeDroopLeft: 0.45, eyeDroopRight: 0.45, mouthShrugLower: 0.2 }),
+      ease: 1,
+      lean: 8,
+      tilt: { degrees: 8, toward: "right" },
+      face: facialRecipe("listlessness", {
+        eyeDroopLeft: 0.45,
+        eyeDroopRight: 0.45,
+        mouthShrugLower: 0.2,
+      }),
     },
     boredPropped: {
-      ease: 1, lean: 14, tilt: { degrees: 10, toward: "right" }, hand: { side: "right", region: "chin" },
-      face: facialRecipe("listlessness", { eyeDroopLeft: 0.45, eyeDroopRight: 0.45, mouthShrugLower: 0.2 }),
+      ease: 1,
+      lean: 14,
+      tilt: { degrees: 10, toward: "right" },
+      hand: { side: "right", region: "chin" },
+      face: facialRecipe("listlessness", {
+        eyeDroopLeft: 0.45,
+        eyeDroopRight: 0.45,
+        mouthShrugLower: 0.2,
+      }),
     },
   } as const satisfies Record<string, IAttitude>;
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createIcePatchArchetype } from "../../../internal/sport-implements/createIcePatchArchetype";
 
 /** A level patch of ice with a finite contact surface. */

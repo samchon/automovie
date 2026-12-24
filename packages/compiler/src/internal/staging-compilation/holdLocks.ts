@@ -31,47 +31,95 @@ export function holdLocks(
 ): readonly ILocked[] {
   const asked = staging.statements.flatMap((resolved, statement) => {
     if (resolved.statement.type !== "lock") return [];
-    const whole: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, statement);
-    const times: readonly IAutoMovieMotionInterval[] = resolved.statement.while === undefined ? [whole] : (opened.get(statement) ?? []);
-    const bodies: ReadonlySet<number> = new Set(resolved.coordinates.map(({ body }) => body));
+    const whole: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      schedule.seconds,
+      statement,
+    );
+    const times: readonly IAutoMovieMotionInterval[] = resolved.statement.while === undefined
+      ? [whole]
+      : (opened.get(statement) ?? []);
+    const bodies: ReadonlySet<number> = new Set(
+      resolved.coordinates.map(({ body }) => body),
+    );
     return [...bodies].flatMap((body) => {
       const { from, to } = staging.bodies[body]!;
-      const coordinates: readonly number[] = resolved.coordinates.filter((use) => use.body === body).flatMap((use) => Array.from(use.coordinates));
+      const coordinates: readonly number[] = resolved.coordinates.filter((
+        use,
+      ) => use.body === body).flatMap(
+        (use) => Array.from(use.coordinates),
+      );
       return times.flatMap((time) => {
-        const start: number = Math.max(whole.start, time.start, schedule.seconds[from]!);
+        const start: number = Math.max(
+          whole.start,
+          time.start,
+          schedule.seconds[from]!,
+        );
         const end: number = Math.min(whole.end, time.end, schedule.seconds[to]!);
-        return start < end ? [{ statement, body, coordinates, interval: { start, end } }] : [];
+        return start < end
+          ? [{ statement, body, coordinates, interval: { start, end } }]
+          : [];
       });
     });
   });
-  asked.sort((a, b) => a.interval.start - b.interval.start || a.statement - b.statement || a.body - b.body);
+  asked.sort(
+    (a, b) => a.interval.start - b.interval.start || a.statement - b.statement || a.body - b.body,
+  );
 
   const locked: ILocked[] = [];
   for (const { statement, body, coordinates, interval } of asked) {
-    const pieces: IAutoMovieResolvedPieces | null = findPieces(settled, body, interval.start, "left");
+    const pieces: IAutoMovieResolvedPieces | null = findPieces(
+      settled,
+      body,
+      interval.start,
+      "left",
+    );
     // The step of this body has not come yet, so nobody knows its values.
     if (pieces === null) continue;
     const { start } = interval;
     const values: Float64Array = pieces.still.slice();
     const rates: Float64Array = new Float64Array(values.length);
     // A body that begins together with the lock has its values on the right side alone.
-    const side: "left" | "right" = pieces.interval.start < start ? "left" : "right";
-    pieces.coordinates.forEach((curve: IAutoMovieStagedCurve | null, coordinate: number): void => {
-      if (curve !== null) AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, start, side, values, rates, coordinate);
+    const side: "left" | "right" = pieces.interval.start < start
+      ? "left"
+      : "right";
+    pieces.coordinates.forEach((
+      curve: IAutoMovieStagedCurve | null,
+      coordinate: number,
+    ): void => {
+      if (curve !== null)
+        AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, start, side, values, rates, coordinate);
     });
     const { rig } = staging.bodies[body]!;
     // What an earlier lock holds here counts for the couplings and for the value.
     const earlier: ReadonlyMap<number, ILocked> = new Map(
-      locked.filter((one) => one.body === body && one.interval.start <= start && start <= one.interval.end).map((one) => [one.coordinate, one]),
+      locked.filter((one) => one.body === body && one.interval.start <= start && start <= one.interval.end).map(
+        (one) => [one.coordinate, one],
+      ),
     );
     earlier.forEach((one, coordinate): void => {
       values[coordinate] = one.value;
       rates[coordinate] = 0;
     });
-    const held: readonly number[] = [...earlier.values()].filter((one) => start < one.interval.end).map(({ coordinate }) => coordinate);
-    for (const coordinate of [...tiedToLocked(rig, [...coordinates, ...held], values, staging.staging.tolerance)].sort((a, b) => a - b)) {
-      if (held.includes(coordinate) && !coordinates.includes(coordinate)) continue;
-      locked.push({ statement, body, coordinate, interval, value: values[coordinate]!, rate: rates[coordinate]! });
+    const held: readonly number[] = [...earlier.values()].filter((one) => start < one.interval.end).map(
+      ({ coordinate }) => coordinate,
+    );
+    for (
+      const coordinate of
+      [...tiedToLocked(rig, [...coordinates, ...held], values, staging.staging.tolerance)].sort(
+        (a, b) => a - b,
+      )
+    ) {
+      if (held.includes(coordinate) && !coordinates.includes(coordinate))
+        continue;
+      locked.push({
+        statement,
+        body,
+        coordinate,
+        interval,
+        value: values[coordinate]!,
+        rate: rates[coordinate]!,
+      });
     }
   }
   return locked;

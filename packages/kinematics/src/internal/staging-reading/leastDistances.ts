@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+} from "@automovie/interface";
 
 /**
  * The seconds that every moment lies at least after one of them, by the bounds alone.
@@ -9,8 +12,14 @@ import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment } from "@auto
  * says that nothing is known. Bounds that contradict each other end after as many rounds as
  * there are moments, because `AutoMovieKinematicsMomentTimes` reports them.
  */
-export function leastDistances(moments: readonly IAutoMovieResolvedMoment[], durations: readonly IAutoMovieResolvedDuration[], source: number): Float64Array {
-  const distances: Float64Array = new Float64Array(moments.length).fill(-Infinity);
+export function leastDistances(
+  moments: readonly IAutoMovieResolvedMoment[],
+  durations: readonly IAutoMovieResolvedDuration[],
+  source: number,
+): Float64Array {
+  const distances: Float64Array = new Float64Array(moments.length).fill(
+    -Infinity,
+  );
   distances[source] = 0;
   let moved: boolean = true;
   for (let round: number = 0; moved && round < moments.length; ++round) {
@@ -24,7 +33,8 @@ export function leastDistances(moments: readonly IAutoMovieResolvedMoment[], dur
         raise(moment, distances[0]! + second);
         raise(0, distances[moment]! - second);
       }
-      if (between !== null) raise(moment, (1 - between.share) * distances[between.from]! + between.share * distances[between.to]!);
+      if (between !== null)
+        raise(moment, (1 - between.share) * distances[between.from]! + between.share * distances[between.to]!);
     });
   }
   return distances;

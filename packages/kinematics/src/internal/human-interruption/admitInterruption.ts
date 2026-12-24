@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieMotionHumanInterruptRow as Rule,
   IAutoMovieMotionHumanPreparedCuts as Cuts,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieMotionHumanInterruptRow as Rule,
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
@@ -21,12 +21,34 @@ export function admitInterruption(
   const key: typeof call.action.interruptedBy = call.action.interruptedBy;
   if (!key) return { success: true, value: true };
   const { source, policy, cut } = rows;
-  function refuse(kind: string, value: string | number, expected: string, reason: string): Result {
-    const finding: Registry.IRelative<string> = motionFinding("motion.interruption", kind,
-      ["interruptedBy"], value, expected, reason, "Provide " + expected + ".");
-    return { success: false, value: null, errors: [{
-      ...finding, via: source.occurrence.iterations.map((iteration) => ({ segments: [], iteration })),
-    }] };
+  function refuse(
+    kind: string,
+    value: string | number,
+    expected: string,
+    reason: string,
+  ): Result {
+    const finding: Registry.IRelative<string> = motionFinding(
+      "motion.interruption",
+      kind,
+      ["interruptedBy"],
+      value,
+      expected,
+      reason,
+      "Provide " + expected + ".",
+    );
+    return {
+      success: false,
+      value: null,
+      errors: [
+        {
+          ...finding,
+          via: source.occurrence.iterations.map((iteration) => ({
+            segments: [],
+            iteration,
+          })),
+        },
+      ],
+    };
   }
   if (!successor || call.action.overlay !== undefined || successor.action.overlay !== undefined ||
       key.performer !== call.performer || successor.performer !== call.performer ||
@@ -34,16 +56,30 @@ export function admitInterruption(
     return refuse("reference", key.action, "the next base action of this performer",
       "The interruption does not identify the consecutive base actions.");
 
-  const target: ReturnType<typeof entryPolicy> = context.service("motion.interruption", entryPolicy, successor);
+  const target: ReturnType<typeof entryPolicy> = context.service(
+    "motion.interruption",
+    entryPolicy,
+    successor,
+  );
   if (!target) return refuse("service", key.action, "a resolved human composition at entry",
     "The successor's opening policy cannot be determined before placement.");
-  function select(table: Cuts, name: string, family?: string): readonly Rule[] | undefined {
+  function select(
+    table: Cuts,
+    name: string,
+    family?: string,
+  ): readonly Rule[] | undefined {
     if (Object.hasOwn(table, name)) return table[name];
-    if (family !== undefined && Object.hasOwn(table, family)) return table[family];
+    if (family !== undefined && Object.hasOwn(table, family))
+      return table[family];
     return Object.hasOwn(table, "any") ? table.any : undefined;
   }
-  const outgoing: readonly Rule[] | undefined = select(policy.interrupts, successor.program.id, target.family);
-  const incoming: readonly Rule[] | undefined = target.accepts && select(target.accepts, call.program.id, policy.family);
+  const outgoing: readonly Rule[] | undefined = select(
+    policy.interrupts,
+    successor.program.id,
+    target.family,
+  );
+  const incoming: readonly Rule[] | undefined = target.accepts &&
+    select(target.accepts, call.program.id, policy.family);
   if (target.accepts && !incoming)
     return refuse("constraint", call.program.id, "a source admitted by the successor",
       "The successor's accepts table excludes this action.");
@@ -53,11 +89,15 @@ export function admitInterruption(
 
   const { start, end } = source.interval;
   function instant(point: string | number): number | undefined {
-    if (typeof point === "string") return source.instants.find((a) => a.name === point)?.filmSecond;
+    if (typeof point === "string")
+      return source.instants.find((a) => a.name === point)?.filmSecond;
     if (!(point >= 0 && point <= 1)) return undefined;
     return point === 1 ? end : start + (end - start) * point;
   }
-  function eligible(rules: readonly Rule[], side: string): readonly Rule[] | Result {
+  function eligible(
+    rules: readonly Rule[],
+    side: string,
+  ): readonly Rule[] | Result {
     const matches: Rule[] = [];
     const windows: string[] = [];
     for (const rule of rules) {
@@ -95,6 +135,10 @@ export function admitInterruption(
         "An internal entry requires the successor's resolved phase clock.");
     return { success: true, value: true };
   }
-  return refuse("constraint", cut, "compatible transition and entry rules",
-    "The source and successor disagree at this cut.");
+  return refuse(
+    "constraint",
+    cut,
+    "compatible transition and entry rules",
+    "The source and successor disagree at this cut.",
+  );
 }

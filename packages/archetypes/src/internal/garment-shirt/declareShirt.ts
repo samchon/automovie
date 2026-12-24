@@ -50,7 +50,10 @@ export function declareShirt(
   style: IShirtStyle = shirtStyle(params),
 ): IAutoMovieGarmentDeclaration {
   const { name, neck, closed, lapped, plies } = style;
-  const parts: readonly IGarmentPart[] = [...(neck ? [neck] : []), ...(style.parts ?? [])];
+  const parts: readonly IGarmentPart[] = [
+    ...(neck ? [neck] : []),
+    ...(style.parts ?? []),
+  ];
   return {
     type: "garment",
     location,
@@ -199,8 +202,13 @@ function figures(
   lapped: IShirtStyle["lapped"],
 ): readonly IAutoMovieGarmentDeclaration.IFigure[] {
   const { torso, depth, frontDrop, backDrop, band } = params;
-  const below = (length: IAutoMovieGarmentDeclaration.Amount, share: number, part: number): IAutoMovieGarmentDeclaration.Formula => ({
-    type: "sum", values: [length, { type: "product", values: [-share, part] }],
+  const below = (
+    length: IAutoMovieGarmentDeclaration.Amount,
+    share: number,
+    part: number,
+  ): IAutoMovieGarmentDeclaration.Formula => ({
+    type: "sum",
+    values: [length, { type: "product", values: [-share, part] }],
   });
   return [
     { id: "hemLevel", value: { type: "product", values: [-1, torso] } },
@@ -291,7 +299,9 @@ function rolled(params: Shirt.IParams, side: Side): IAutoMovieGarmentFold[] {
 
 /** The face whose chart is not mirrored walks the side up. */
 function sewSide(params: Shirt.IParams, side: Side): IAutoMovieGarmentSeam {
-  const [a, b]: readonly Face[] = side === "left" ? FACES : [...FACES].reverse();
+  const [a, b]: readonly Face[] = side === "left"
+    ? FACES
+    : [...FACES].reverse();
   return sewRuns(
     `${side}.side`,
     `${side}.${a}`,
@@ -356,13 +366,23 @@ function pieces(
       y: 0,
       z: GARMENT_STAND.sleeve[face],
     },
-    turn: { x: -s.forward, y: face === "front" ? 0 : 180, z: figure(`${side}.roll`) },
+    turn: {
+      x: -s.forward,
+      y: face === "front" ? 0 : 180,
+      z: figure(`${side}.roll`),
+    },
     around: `${side}Arm` as const,
   });
   // What a bent arm does not take of the sleeve's length starts above the shoulder.
   const slack: number = s.reach === undefined ? 0 : s.length - s.reach;
   const curve = { segments, allowance: seam };
-  const front = shirtNeck(params, s.shoulder, "front", style.lapped === "lapel" ? lap : 0, !!style.lapel);
+  const front = shirtNeck(
+    params,
+    s.shoulder,
+    "front",
+    style.lapped === "lapel" ? lap : 0,
+    !!style.lapel,
+  );
   const gorge: number | undefined = style.lapel?.gorge;
   const half: IAutoMovieGarmentDeclaration.Coordinate = figure(
     `${side}.cuffHalf`,
@@ -376,7 +396,9 @@ function pieces(
   });
   const wrist: IAutoMovieGarmentDeclaration.Coordinate = above(0);
   // A roll within the cuff folds the cuff and leaves the sleeve whole.
-  const past: number | undefined = s.rolled !== undefined && s.rolled > band ? s.rolled - band : undefined;
+  const past: number | undefined = s.rolled !== undefined && s.rolled > band
+    ? s.rolled - band
+    : undefined;
   // A height on the side seam, shares of the narrowest level's and the
   // underarm's.
   const height = (
@@ -412,7 +434,9 @@ function pieces(
           id: "front",
           ...(lap
             ? { from: style.lapped === "stand" ? { x: -lap, y: figure("front.neck") } : "neckline" }
-            : { from: "neckline", through: [...params.stations].reverse().map((y) => ({ x: 0, y })) }),
+            : { from: "neckline", through: [...params.stations].reverse().map((
+              y,
+            ) => ({ x: 0, y })) }),
           allowance: seam,
           ...edge,
         },
@@ -583,12 +607,29 @@ function pieces(
 
 function limits(params: Shirt.IParams): IAutoMovieGarmentLimit[] {
   const { torso, depth, halfNeck, placket, stations, frontDrop, backDrop } = params;
-  const necklines = (drops: Readonly<Record<string, number>>): IAutoMovieGarmentLimit[] => Object.entries(drops).flatMap(([path, drop]) => [
-    { path, value: drop, above: 0, reason: "a neckline lies below the sides of the neck" },
-    { path, value: { at: drop, plus: { shoulderRise: -1 } }, below: depth, reason: "the neck ends above the armhole" },
-  ]);
+  const necklines = (
+    drops: Readonly<Record<string, number>>,
+  ): IAutoMovieGarmentLimit[] => Object.entries(drops).flatMap(
+    ([path, drop]) => [
+      {
+        path,
+        value: drop,
+        above: 0,
+        reason: "a neckline lies below the sides of the neck",
+      },
+      {
+        path,
+        value: { at: drop, plus: { shoulderRise: -1 } },
+        below: depth,
+        reason: "the neck ends above the armhole",
+      },
+    ],
+  );
   const eases = { reason: "an ease is a finite length" };
-  const cuts = { minimum: 0, reason: "a cut line lies outside its stitch line" };
+  const cuts = {
+    minimum: 0,
+    reason: "a cut line lies outside its stitch line",
+  };
   return [
     ...garmentLimits("", params, ["torso", "halfNeck", "band", "density"], {
       above: 0,

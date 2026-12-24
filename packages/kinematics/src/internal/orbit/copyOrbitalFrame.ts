@@ -4,7 +4,6 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieMotionFrameSample } from "@automovie/interface";
 
-
 /** Return an owned copy of an orbital boundary pose and its derivatives. */
 
 export function copyOrbitalFrame(

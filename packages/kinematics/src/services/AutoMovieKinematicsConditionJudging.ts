@@ -11,7 +11,10 @@ import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMo
 /** Tell when a predicate is true in a motion. */
 export namespace AutoMovieKinematicsConditionJudging {
   /** What is asked. */
-  export interface IProps extends Pick<AutoMovieKinematicsMotionMeasuring.IProps, "staging" | "schedule" | "motion" | "tracks" | "side"> {
+  export interface IProps extends Pick<
+    AutoMovieKinematicsMotionMeasuring.IProps,
+    "staging" | "schedule" | "motion" | "tracks" | "side"
+  > {
     /**
      * A condition, or an instant that is the first moment of a predicate: its number
      * in the staging, or one that was resolved against it afterwards.
@@ -44,7 +47,9 @@ export namespace AutoMovieKinematicsConditionJudging {
    *
    * It reads one motion and changes nothing. The cost is that of its measures.
    */
-  export function judge(props: IProps): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
+  export function judge(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
     return judgeCondition(props);
   }
 }

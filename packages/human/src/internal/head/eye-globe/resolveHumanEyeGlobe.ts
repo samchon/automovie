@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanEyeGlobe, IAutoMovieHumanEyeGlobeMeasures } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEyeGlobe,
+  IAutoMovieHumanEyeGlobeMeasures,
+} from "@automovie/interface";
 
 import { HUMAN_EYE_GLOBE_MEAN } from "./HUMAN_EYE_GLOBE_MEAN";
 
@@ -11,7 +14,9 @@ import { HUMAN_EYE_GLOBE_MEAN } from "./HUMAN_EYE_GLOBE_MEAN";
 export function resolveHumanEyeGlobe(
   { diameter, irisDiameter, pupilDiameter, axialLength, cornealRadius }: IAutoMovieHumanEyeGlobeMeasures = {},
 ): IAutoMovieHumanEyeGlobe.IDimensions {
-  const half = (whole: number | undefined, mean: number): number => (whole === undefined ? mean : whole / 2);
+  const half = (whole: number | undefined, mean: number): number => (whole === undefined
+    ? mean
+    : whole / 2);
   const globe: IAutoMovieHumanEyeGlobe.IDimensions = {
     radial: half(diameter, HUMAN_EYE_GLOBE_MEAN.radial),
     axialLength: axialLength ?? HUMAN_EYE_GLOBE_MEAN.axialLength,
@@ -19,7 +24,10 @@ export function resolveHumanEyeGlobe(
     limbusRadius: half(irisDiameter, HUMAN_EYE_GLOBE_MEAN.limbusRadius),
     pupilRadius: half(pupilDiameter, HUMAN_EYE_GLOBE_MEAN.pupilRadius),
   };
-  if (!(globe.limbusRadius < Math.min(globe.cornealRadius, globe.radial) && globe.pupilRadius < globe.limbusRadius))
+  if (
+    !(globe.limbusRadius < Math.min(globe.cornealRadius, globe.radial) &&
+    globe.pupilRadius < globe.limbusRadius)
+  )
     throw new RangeError("The pupil, the iris and the cornea of an eye do not fit into each other.");
   return globe;
 }

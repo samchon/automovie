@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieCompiledEnvironment, IAutoMovieCompilerEnvironment, IAutoMovieModelReader,
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieModelReader,
 } from "@automovie/interface";
-
-type Placement = IAutoMovieCompiledEnvironment["placements"][number];
 
 /**
  * Select the joint state that holds for each moved placement at a second.
@@ -20,11 +20,15 @@ export function environmentStates(
   for (const { path, state, from = -Infinity } of states) {
     const placement: Placement | undefined = placements.find((candidate) =>
       candidate.path.length === path.length && candidate.path.every((name, i) => name === path[i]));
-    if (placement === undefined) throw new RangeError(`Unknown placement ${path.join("/")}`);
-    if (placement.model === null) throw new RangeError(`Placement ${path.join("/")} has no joints`);
+    if (placement === undefined)
+      throw new RangeError(`Unknown placement ${path.join("/")}`);
+    if (placement.model === null)
+      throw new RangeError(`Placement ${path.join("/")} has no joints`);
     if (from > at || from < (since.get(placement) ?? -Infinity)) continue;
     since.set(placement, from);
     held.set(placement, state);
   }
   return held;
 }
+
+type Placement = IAutoMovieCompiledEnvironment["placements"][number];

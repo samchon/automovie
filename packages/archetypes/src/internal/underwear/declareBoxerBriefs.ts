@@ -1,9 +1,12 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeUnderwear as Underwear } from "../../models/garment/AutoMovieArchetypeUnderwear";
-import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { garmentLimits } from "../garment-pattern/garmentLimits";
+import { sectionGirth } from "../garment-pattern/sectionGirth";
 import { sewRuns } from "../garment-pattern/sewRuns";
 import { BRUCE_BLOCK } from "./BRUCE_BLOCK";
 import { sewMirrored } from "./sewMirrored";
@@ -148,7 +151,10 @@ function fit(
 }
 
 /** A sum of shares of declared figures and unknowns, on a fixed part. */
-function of(plus: Readonly<Record<string, number>>, at: number = 0): Coordinate {
+function of(
+  plus: Readonly<Record<string, number>>,
+  at: number = 0,
+): Coordinate {
   return { at, plus };
 }
 

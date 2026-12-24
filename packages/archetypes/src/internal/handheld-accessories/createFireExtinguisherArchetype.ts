@@ -23,9 +23,6 @@ const HEAD_KEYS = Object.keys(
   FIRE_EXTINGUISHER_HEAD,
 ) as AutoMovieArchetypeFireExtinguisher.HeadDimension[];
 
-const BLACK: string = "#2a2a2a";
-const METAL: string = "#c9ccd0";
-
 /**
  * A stored-pressure fire extinguisher standing on its base: a cylinder, a valve
  * on its shoulder, the carrying handle and the lever over it, the safety pin
@@ -50,7 +47,10 @@ export function createFireExtinguisherArchetype(
   const bar: Bind = sum(reach, scaled(0.5, q("valveDepth")));
   const shoulder: Anchor = { part: "cylinder", align: { y: "max" } };
   // The pin lies on the handle, and the lever's web on the pin.
-  const pinAt: Bind = sum(sum(q("valveHeight"), q("handleThickness")), pinRadius);
+  const pinAt: Bind = sum(
+    sum(q("valveHeight"), q("handleThickness")),
+    pinRadius,
+  );
   const palm: Anchor = {
     part: "lever",
     align: { y: "max", z: "max" },
@@ -360,3 +360,6 @@ export function createFireExtinguisherArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
+const BLACK: string = "#2a2a2a";
+
+const METAL: string = "#c9ccd0";

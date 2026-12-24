@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, IAutoMovieFont } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieFont,
+} from "@automovie/interface";
 
 import { formatCount } from "../text/formatCount";
 import type { IGlyphComponent } from "./IGlyphComponent";

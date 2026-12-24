@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import { touching } from "../contact-surfaces/touching";
 import type { IStandingFittings } from "./IStandingFittings";
 import { STANDING_BUILD } from "./STANDING_BUILD";
 import type { StandingRailAffordance } from "./StandingRailAffordance";
-import { touching } from "../contact-surfaces/touching";
 
 /**
  * An overhead rail along the vehicle with straps that hang from it. The rail

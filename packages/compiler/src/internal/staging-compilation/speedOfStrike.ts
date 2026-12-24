@@ -19,15 +19,6 @@ import { stagingFinding } from "./stagingFinding";
 import { strikesOf } from "./strikesOf";
 import { writeImpact } from "./writeImpact";
 
-/** The speed with which a striking point has to arrive. */
-interface INeeded {
-  /** Metres per second in the world. */
-  readonly velocity: IAutoMovieVector3;
-
-  /** The normal when nothing but the speed along it counts, because the touch has no friction, else `null`. */
-  readonly along: IAutoMovieVector3 | null;
-}
-
 /**
  * Tell with which speed a strike has to arrive so that what it strikes leaves as it is stated.
  *
@@ -48,7 +39,9 @@ export function speedOfStrike(
   pushed: IPushed,
 ): IAutoMovieStagingResult<INeeded | null, INeeded | null> {
   const { passes, staging, schedule: { seconds } } = timed;
-  const strike: IStrike | undefined = strikesOf(timed, statement).find(({ kind }) => kind !== "end");
+  const strike: IStrike | undefined = strikesOf(timed, statement).find(
+    ({ kind }) => kind !== "end",
+  );
   if (strike === undefined) return { success: true, value: null };
   const { a, b, second, response } = strike;
   if (isArrivalStated())
@@ -62,26 +55,61 @@ export function speedOfStrike(
     }))]);
 
   // Of the struck body the speed counts too, and that of its finished movement is known.
-  const struck: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies: [b.body], second, side: "left" });
+  const struck: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+    passes,
+    staging,
+    pieces,
+    bodies: [b.body],
+    second,
+    side: "left",
+  });
   if (!struck.success) return struck;
   const known: IAutoMovieResolvedPose.IBody | undefined = struck.value.bodies[0];
-  const before: IAutoMovieResolvedPose = known === undefined ? pose : { bodies: [...pose.bodies.filter(({ body }) => body !== b.body), known] };
-  const written: ReturnType<typeof writeImpact> = writeImpact(timed, pieces, before, [strike], [pushed.normal]);
+  const before: IAutoMovieResolvedPose = known === undefined
+    ? pose
+    : { bodies: [...pose.bodies.filter(({ body }) => body !== b.body), known] };
+  const written: ReturnType<typeof writeImpact> = writeImpact(
+    timed,
+    pieces,
+    before,
+    [strike],
+    [pushed.normal],
+  );
   if (!written.success) return written;
   const { request } = written.value;
-  const impact: ReturnType<typeof AutoMoviePhysicsImpact.resolve> = AutoMoviePhysicsImpact.resolve({
-    ...request, wanted: { touch: 0, linear: pushed.linear, angular: pushed.angular },
-  });
-  const findings: readonly IPasses.IFinding[] = findingsOf(impact).map((finding) => placeFinding(staging, statement, { ...finding, segments: [] }));
+  const impact: ReturnType<typeof AutoMoviePhysicsImpact.resolve> = AutoMoviePhysicsImpact.resolve(
+    {
+      ...request,
+      wanted: { touch: 0, linear: pushed.linear, angular: pushed.angular },
+    },
+  );
+  const findings: readonly IPasses.IFinding[] = findingsOf(impact).map(
+    (finding) => placeFinding(staging, statement, { ...finding, segments: [] }),
+  );
   const velocity: IAutoMovieVector3 | null = impact.value?.needed ?? null;
-  return answerWith(velocity && { velocity, along: response.friction === 0 ? request.touches[0]!.normal : null }, findings);
+  return answerWith(
+    velocity && { velocity, along: response.friction === 0 ? request.touches[0]!.normal : null },
+    findings,
+  );
 
   /** Whether a goal states how fast the striking body moves at the contact. */
   function isArrivalStated(): boolean {
     return staging.statements.some(({ statement: goal, frames, from }) => {
       if (goal.type !== "goal" || seconds[from] !== second) return false;
-      if (goal.aim.type === "frame") return goal.aim.velocity?.linear !== undefined && rigidFrame(frames[1]!)?.body === a.body;
-      return goal.aim.type === "measure" && goal.aim.measure.type === "rate" && frames.some((frame) => rigidFrame(frame)?.body === a.body);
+      if (goal.aim.type === "frame")
+        return goal.aim.velocity?.linear !== undefined && rigidFrame(frames[1]!)?.body === a.body;
+      return goal.aim.type === "measure" && goal.aim.measure.type === "rate" && frames.some((
+        frame,
+      ) => rigidFrame(frame)?.body === a.body);
     });
   }
+}
+
+/** The speed with which a striking point has to arrive. */
+interface INeeded {
+  /** Metres per second in the world. */
+  readonly velocity: IAutoMovieVector3;
+
+  /** The normal when nothing but the speed along it counts, because the touch has no friction, else `null`. */
+  readonly along: IAutoMovieVector3 | null;
 }

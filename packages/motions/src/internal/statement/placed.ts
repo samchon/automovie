@@ -17,5 +17,10 @@ export function placed(
   target: IAutoMovieFrameReference,
   hold?: IAutoMovieDirections,
 ): Omit<IAutoMovieStagingGoal, "location"> {
-  return { type: "goal", id, when: windowOf(when), aim: { type: "frame", in: target, frame, hold: { ...OPEN_TURNS, ...hold } } };
+  return {
+    type: "goal",
+    id,
+    when: windowOf(when),
+    aim: { type: "frame", in: target, frame, hold: { ...OPEN_TURNS, ...hold } },
+  };
 }

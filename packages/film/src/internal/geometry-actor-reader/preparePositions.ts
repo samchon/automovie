@@ -1,5 +1,4 @@
 import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryError,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 
 import type { IObjectRows } from "./IObjectRows";
 import type { ObjectRowReader } from "./ObjectRowReader";

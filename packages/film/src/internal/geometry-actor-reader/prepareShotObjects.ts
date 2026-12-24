@@ -1,6 +1,6 @@
 import { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type { IAutoMovieCompiledShotSource } from "@automovie/interface";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 
 import type { IShotObjects } from "./IShotObjects";
 import { requireReader } from "./requireReader";
@@ -14,10 +14,18 @@ export function prepareShotObjects(
 ): IShotObjects {
   try {
     const sequence: ReturnType<typeof AutoMovieGeometryKeyframesOperations.prepareClipSequence> =
-      AutoMovieGeometryKeyframesOperations.prepareClipSequence(compiled.shot.objectMotions);
+      AutoMovieGeometryKeyframesOperations.prepareClipSequence(
+        compiled.shot.objectMotions,
+      );
     return {
       keys: sequence.keys,
-      project: (places) => requireReader(AutoMovieKinematicsSequence.prepareProjectClipSequence(sequence, places)),
+      project: (places) =>
+        requireReader(
+          AutoMovieKinematicsSequence.prepareProjectClipSequence(
+            sequence,
+            places,
+          ),
+        ),
     };
   } catch (error) {
     return {

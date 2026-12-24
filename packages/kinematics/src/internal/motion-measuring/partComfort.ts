@@ -9,7 +9,11 @@ import type { IComfortPart } from "./IComfortPart";
  * coordinate, so the numbers here are for its own unit. Rows state the slope of the cost,
  * and the cost is 0 where the slope is, so it is added up from there to both sides.
  */
-export function partComfort(comfort: IAutoMovieRigComfort, rest: number, unit: number): readonly IComfortPart[] {
+export function partComfort(
+  comfort: IAutoMovieRigComfort,
+  rest: number,
+  unit: number,
+): readonly IComfortPart[] {
   if (comfort.type === "square") {
     const { below, above } = comfort;
     const part = { origin: rest, value: 0, slope: 0 };
@@ -25,13 +29,19 @@ export function partComfort(comfort: IAutoMovieRigComfort, rest: number, unit: n
     const next = rows[index + 1]!;
     const bend: number = (unit * (next.slope - slope)) / (next.at - at) / 2;
     parts.push({
-      least: index === 0 ? -Infinity : at, most: index === rows.length - 2 ? Infinity : next.at,
-      origin: at, value, slope: unit * slope, bend,
+      least: index === 0 ? -Infinity : at,
+      most: index === rows.length - 2 ? Infinity : next.at,
+      origin: at,
+      value,
+      slope: unit * slope,
+      bend,
     });
     value += (unit * (slope + next.slope) * (next.at - at)) / 2;
   }
   // The least cost lies where the slope is 0, and it is the zero of the scale.
-  const least: number = Math.min(...parts.map(({ least: from, most: to, origin, value: begin, slope, bend }) => {
+  const least: number = Math.min(...parts.map((
+    { least: from, most: to, origin, value: begin, slope, bend },
+  ) => {
     const x: number = bend > 0 ? Math.min(to - origin, Math.max(from - origin, -slope / (2 * bend))) : 0;
     return begin + (slope + bend * x) * x;
   }));

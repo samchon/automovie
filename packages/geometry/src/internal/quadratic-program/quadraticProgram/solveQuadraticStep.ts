@@ -1,4 +1,5 @@
-
+import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 import type { IQuadraticStepSchur } from "./IQuadraticStepSchur";
 import type { IQuadraticStepWorkspace } from "./IQuadraticStepWorkspace";
 import type { QuadraticData } from "./QuadraticData";
@@ -6,8 +7,6 @@ import { createQuadraticStepWorkspace } from "./createQuadraticStepWorkspace";
 import { multiplyHessian } from "./multiplyHessian";
 import { prepareQuadraticStepSchur } from "./prepareQuadraticStepSchur";
 import { solveQuadraticStepWithSchur } from "./solveQuadraticStepWithSchur";
-import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
-import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
 /**
  * Compute an affine or combined homogeneous Newton direction.

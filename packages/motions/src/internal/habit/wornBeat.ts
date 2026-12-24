@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanGrip,
 } from "@automovie/interface";
@@ -19,20 +19,49 @@ import { handledBeat } from "../work/handledBeat";
  * @param from The instant the hand sets out.
  * @param after The instant the hand is back.
  */
-export function wornBeat(props: wornBeat.IWorn, from: string, after: string): IWorkBeat {
+export function wornBeat(
+  props: wornBeat.IWorn,
+  from: string,
+  after: string,
+): IWorkBeat {
   const { name, prop, hand, grip, digits, second, on, seat, reach, seconds, withdraw, stops = [] } = props;
-  const { phases, operations } = handledBeat({
-    name, prop, hand, stops,
-    start: { type: "taken", grip, ...(digits === undefined ? {} : { digits }), ...(reach === undefined ? {} : { reach }) },
-    place: { target: { type: "wear", on: { type: "site", site: on }, seat }, via: "wear", seconds, withdraw },
-  }, from, after);
+  const { phases, operations } = handledBeat(
+    {
+      name,
+      prop,
+      hand,
+      stops,
+      start: {
+        type: "taken",
+        grip,
+        ...(digits === undefined ? {} : { digits }),
+        ...(reach === undefined ? {} : { reach }),
+      },
+      place: {
+        target: { type: "wear", on: { type: "site", site: on }, seat },
+        via: "wear",
+        seconds,
+        withdraw,
+      },
+    },
+    from,
+    after,
+  );
   if (second === undefined) return { phases, operations };
   return {
     phases,
-    operations: [...operations, AutoMovieMotionHumanGrip.on<string>({
-      target: { type: "site", entity: prop, site: second }, side: hand === "left" ? "right" : "left",
-      start: from, time: `${name}Taken`, release: `${name}Placed`, back: after, take: false,
-    })],
+    operations: [
+      ...operations,
+      AutoMovieMotionHumanGrip.on<string>({
+        target: { type: "site", entity: prop, site: second },
+        side: hand === "left" ? "right" : "left",
+        start: from,
+        time: `${name}Taken`,
+        release: `${name}Placed`,
+        back: after,
+        take: false,
+      }),
+    ],
   };
 }
 

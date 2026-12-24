@@ -6,8 +6,6 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A gun's tube along local `+Y` from its closed breech at zero to its muzzle, its
  * bore ending in a cone a quarter of its width deep.
@@ -45,3 +43,5 @@ export function declareBoredTube<D extends string>(
     },
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

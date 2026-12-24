@@ -13,9 +13,20 @@ export function boundContactLift(
   { normal, friction, pull, most, force }: ILevelContact,
   tilts: readonly [low: number, high: number] | null,
 ): readonly [least: number, most: number] {
-  if (!normal || (pull ?? 0) > 0 || (!tilts && (friction === null || friction === Infinity))) return [-Infinity, Infinity];
-  const aside: number = (friction ?? 0) * Math.sqrt(Math.max(0, 1 - normal.y * normal.y));
+  if (
+    !normal ||
+    (pull ??
+    0) > 0 ||
+    (!tilts &&
+    (friction === null ||
+    friction === Infinity))
+  )
+    return [-Infinity, Infinity];
+  const aside: number = (friction ??
+    0) *
+    Math.sqrt(Math.max(0, 1 - normal.y * normal.y));
   const push: number = Math.min(most ?? Infinity, force ?? Infinity);
-  const [low, high]: readonly [number, number] = tilts ?? [normal.y - aside, normal.y + aside];
+  const [low, high]: readonly [number, number] = tilts ??
+    [normal.y - aside, normal.y + aside];
   return [low < 0 ? low * push : 0, high > 0 ? high * push : 0];
 }

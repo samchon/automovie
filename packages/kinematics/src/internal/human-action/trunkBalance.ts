@@ -1,39 +1,31 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMath as Geometry,
-  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone as Bone,
-  IAutoMovieJointPose,
   IAutoMovieResolvedBones as Bones,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieJointPose,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 
 import { prepareSupportBalanceModel } from "../human-support/prepareSupportBalanceModel";
 import type { IRig } from "../performance/retainedRigs";
-import { enteredLimbPole } from "./enteredLimbPole";
 import type { ITrunkBalanceState } from "./ITrunkBalanceState";
+import { enteredLimbPole } from "./enteredLimbPole";
 import { legSegmentLengths } from "./legSegmentLengths";
 import { lumbopelvicRhythm } from "./lumbopelvicRhythm";
 import { prepareArmPath } from "./prepareArmPath";
 import { prepareLimbFit } from "./prepareLimbFit";
 import { prepareTrunkPosture } from "./prepareTrunkPosture";
-
-interface ITrunkBalanceResult {
-  readonly bendDeg?: number;
-  /** Worst capture-point distance outside the 2D foot support convex hull beyond tolerance (0 = balanced). */
-  readonly excess: number;
-  /** Largest sagittal displacement from the mean footprint station, metres. */
-  readonly spread: number;
-}
 
 /**
  * Rank trunk candidates by sampled capture-point excursion using Physics'
@@ -53,30 +45,50 @@ export function trunkBalance(
   const balance = prepareSupportBalanceModel(rig);
   const resolve = rig.resolve;
   const skeleton = rig.skeleton;
-  if (!balance || !resolve || !skeleton || tRise <= 0 || tFall <= 0) return undefined;
+  if (!balance || !resolve || !skeleton || tRise <= 0 || tFall <= 0)
+    return undefined;
   const posture = prepareTrunkPosture(rig, entered, bones);
   const legs = legSegmentLengths(bones, "left");
   if (!posture || !legs) return undefined;
 
-  const soleNames = ["heelLeft", "ballLeft", "toeLeft", "heelRight", "ballRight", "toeRight"] as const;
+  const soleNames = [
+    "heelLeft",
+    "ballLeft",
+    "toeLeft",
+    "heelRight",
+    "ballRight",
+    "toeRight",
+  ] as const;
   const solePoints: Vector[] = [];
   for (const name of soleNames) {
     const site = rig.sites.get(name);
     const carrier = site && bones[Index[site.bone]];
-    if (site && carrier) solePoints.push(Rigid.preparePoint(Rigid.bone(carrier))(site.frame.position));
+    if (site && carrier)
+      solePoints.push(Rigid.preparePoint(Rigid.bone(carrier))(site.frame.position));
   }
   if (solePoints.length < 3) return undefined;
   const floorY = solePoints.reduce((min, pt) => Math.min(min, pt.y), Infinity);
   const flatPoints = solePoints.map((pt) => ({ x: pt.x, y: floorY, z: pt.z }));
   const hull = Geometry.prepareConvexHull2D()(flatPoints);
-  const centerZ = (Math.min(...flatPoints.map((p) => p.z)) + Math.max(...flatPoints.map((p) => p.z))) / 2;
+  const centerZ = (Math.min(...flatPoints.map((p) => p.z)) +
+    Math.max(...flatPoints.map((
+    p,
+  ) => p.z))) /
+    2;
 
   const armBones = reachingArm
-    ? new Set<Bone>([`${reachingArm.side}UpperArm`, `${reachingArm.side}LowerArm`, `${reachingArm.side}Hand`])
+    ? new Set<Bone>([
+        `${reachingArm.side}UpperArm`,
+        `${reachingArm.side}LowerArm`,
+        `${reachingArm.side}Hand`,
+      ])
     : undefined;
-  const shoulderBone: Bone | undefined = reachingArm ? `${reachingArm.side}UpperArm` : undefined;
+  const shoulderBone: Bone | undefined = reachingArm
+    ? `${reachingArm.side}UpperArm`
+    : undefined;
   const shoulder = shoulderBone && bones[Index[shoulderBone]]?.worldPosition;
-  const hand = reachingArm && bones[Index[`${reachingArm.side}Hand`]]?.worldPosition;
+  const hand = reachingArm &&
+    bones[Index[`${reachingArm.side}Hand`]]?.worldPosition;
   let armMass = 0;
   let armFraction = 0;
   const armSegments = armBones
@@ -90,14 +102,16 @@ export function trunkBalance(
       const link = bones[Index[segment.bone]];
       if (!link) return undefined;
       const centroid = Rigid.preparePoint(Rigid.bone(link))(segment.point);
-      armFraction += segment.mass * V.dot(V.subtract(centroid, shoulder), chord);
+      armFraction +=
+        segment.mass * V.dot(V.subtract(centroid, shoulder), chord);
       armMass += segment.mass;
     }
     if (armMass > 0) armFraction /= armMass * length2;
   } else if (reachingArm) return undefined;
 
   const invMass = 1 / balance.totalMass;
-  const fit = reachingArm?.rotation && prepareLimbFit(rig, `${reachingArm.side}Arm`);
+  const fit = reachingArm?.rotation &&
+    prepareLimbFit(rig, `${reachingArm.side}Arm`);
 
   function comAt(
     state: ITrunkBalanceState,
@@ -111,7 +125,8 @@ export function trunkBalance(
     const resolved = path ? path(t, pose, frame).bones : resolve!(pose);
     const full = balance!.enclosure(frame, resolved);
     if (!full) return undefined;
-    if (path || !reachingArm || !shoulderBone || armMass <= 0) return full.center;
+    if (path || !reachingArm || !shoulderBone || armMass <= 0)
+      return full.center;
     const shBone = resolved[Index[shoulderBone]];
     if (!shBone) return full.center;
     const toWorld = Rigid.prepareCompose(frame);
@@ -160,8 +175,14 @@ export function trunkBalance(
         excess = Infinity;
         return;
       }
-      const marginEval = Balance.evaluateSupportMargin(cp, hull, Film.FILM_REFINEMENT);
-      const out = marginEval.status === "supported" ? 0 : Math.max(0, -marginEval.margin);
+      const marginEval = Balance.evaluateSupportMargin(
+        cp,
+        hull,
+        Film.FILM_REFINEMENT,
+      );
+      const out = marginEval.status === "supported"
+        ? 0
+        : Math.max(0, -marginEval.margin);
       if (out > excess) excess = out;
       const dist = Math.abs(cp.z - centerZ);
       if (dist > spread) spread = dist;
@@ -187,7 +208,10 @@ export function trunkBalance(
     .filter((t) => t < 1)
     .map((t) => ({ t, u: share(t), du: rate(t) }));
   const height = legs.total;
-  return function score(state: ITrunkBalanceState, refine = false): ITrunkBalanceResult {
+  return function score(
+    state: ITrunkBalanceState,
+    refine = false,
+  ): ITrunkBalanceResult {
     // All intermediate ankle corrections share the same fitted wrist and peak centre.
     let path: ReturnType<typeof prepareArmPath> | undefined;
     if (fit && reachingArm?.rotation) {
@@ -195,17 +219,26 @@ export function trunkBalance(
       if (!sample) return { excess: Infinity, spread: Infinity };
       const { frame, pose } = sample;
       const posed = resolve!(pose);
-      const bend = enteredLimbPole({ root: frame, bones: posed }, `${reachingArm.side}Arm`);
+      const bend = enteredLimbPole(
+        { root: frame, bones: posed },
+        `${reachingArm.side}Arm`,
+      );
       if (!bend) return { excess: Infinity, spread: Infinity };
       const result = fit(
         frame,
         pose,
         posed,
-        { point: reachingArm.wrist, rotation: reachingArm.rotation, bend, reach: "exact" },
+        {
+          point: reachingArm.wrist,
+          rotation: reachingArm.rotation,
+          bend,
+          reach: "exact",
+        },
         "trunk",
       );
       if (!result.success) return { excess: Infinity, spread: Infinity };
-      path = prepareArmPath(reachingArm.side, rig, 0, 1, pose, result.value.pose);
+      path =
+        prepareArmPath(reachingArm.side, rig, 0, 1, pose, result.value.pose);
     }
     const c1 = comAt(state, 1, path);
     if (!c1) return { excess: Infinity, spread: Infinity };
@@ -222,9 +255,22 @@ export function trunkBalance(
       for (const bendDeg of [base - step, base + step]) {
         if (Math.abs(bendDeg) > limit) continue;
         const next = evaluate({ ...state, bendDeg }, c1, path, true);
-        if (next.excess < best.excess || (next.excess === best.excess && next.spread < best.spread)) best = next;
+        if (
+          next.excess < best.excess ||
+          (next.excess === best.excess &&
+          next.spread < best.spread)
+        )
+          best = next;
       }
     }
     return best;
   };
+}
+
+interface ITrunkBalanceResult {
+  readonly bendDeg?: number;
+  /** Worst capture-point distance outside the 2D foot support convex hull beyond tolerance (0 = balanced). */
+  readonly excess: number;
+  /** Largest sagittal displacement from the mean footprint station, metres. */
+  readonly spread: number;
 }

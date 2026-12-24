@@ -1,5 +1,7 @@
 import type {
-  AutoMovieCompilerSide, IAutoMoviePerformanceReader, IAutoMovieStagedSample,
+  AutoMovieCompilerSide,
+  IAutoMoviePerformanceReader,
+  IAutoMovieStagedSample,
 } from "@automovie/interface";
 
 import type { IStagedFeature } from "../staged/IStagedFeature";

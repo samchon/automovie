@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 import { AutoMovieMotionPassage } from "@automovie/motions";
 
 import { sdkFrames } from "./sdkFrames";

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanGrip } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanGrip,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanGroove as Groove } from "../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
 import type { besides } from "../gesture/besides";

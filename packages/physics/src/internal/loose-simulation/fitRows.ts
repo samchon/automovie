@@ -3,15 +3,6 @@ import { AutoMovieGeometryCubicPieceOperations as Cubic } from "@automovie/geome
 /** Seconds that are one. An impact leaves two rows of one second. */
 const SAME: number = 1 / 1_073_741_824;
 
-/** Cubics between a few of the computed seconds. */
-interface IFitted {
-  /** Seconds, one more than there are pieces. */
-  readonly times: Float64Array;
-
-  /** Four coefficients for each number of each piece. */
-  readonly pieces: readonly Float64Array[];
-}
-
 /**
  * Lay as few cubics through computed rows as stay near all of them.
  *
@@ -23,7 +14,11 @@ interface IFitted {
  * @param rows Values and then rates of each second.
  * @param near Whether the numbers of a cubic are near those of a row.
  */
-export function fitRows(seconds: readonly number[], rows: readonly Float64Array[], near: (found: Float64Array, row: Float64Array) => boolean): IFitted {
+export function fitRows(
+  seconds: readonly number[],
+  rows: readonly Float64Array[],
+  near: (found: Float64Array, row: Float64Array) => boolean,
+): IFitted {
   const width: number = rows[0].length / 2;
   const times: number[] = [seconds[0]];
   const pieces: Float64Array[] = [];
@@ -36,7 +31,8 @@ export function fitRows(seconds: readonly number[], rows: readonly Float64Array[
   function holds(piece: Float64Array, from: number, to: number): boolean {
     for (let at: number = from + 1; at < to; ++at) {
       const found: Float64Array = new Float64Array(width);
-      for (let k: number = 0; k < width; ++k) found[k] = Cubic.cubicValue(piece, 4 * k, seconds[at] - seconds[from]);
+      for (let k: number = 0; k < width; ++k)
+        found[k] = Cubic.cubicValue(piece, 4 * k, seconds[at] - seconds[from]);
       if (!near(found, rows[at])) return false;
     }
     return true;
@@ -46,7 +42,11 @@ export function fitRows(seconds: readonly number[], rows: readonly Float64Array[
     if (row < rows.length && seconds[row] - seconds[row - 1] > SAME) continue;
     // All rows from `first` to the one before belong to one smooth stretch.
     const open: [number, number][] = row - 1 > first ? [[first, row - 1]] : [];
-    for (let own: [number, number] | undefined = open.pop(); own; own = open.pop()) {
+    for (
+      let own: [number, number] | undefined = open.pop();
+      own;
+      own = open.pop()
+    ) {
       const [from, to] = own;
       const piece: Float64Array = lay(from, to);
       if (to - from > 1 && !holds(piece, from, to)) {
@@ -60,4 +60,13 @@ export function fitRows(seconds: readonly number[], rows: readonly Float64Array[
     first = row;
   }
   return { times: Float64Array.from(times), pieces };
+}
+
+/** Cubics between a few of the computed seconds. */
+interface IFitted {
+  /** Seconds, one more than there are pieces. */
+  readonly times: Float64Array;
+
+  /** Four coefficients for each number of each piece. */
+  readonly pieces: readonly Float64Array[];
 }

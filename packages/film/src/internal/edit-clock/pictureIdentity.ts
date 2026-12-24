@@ -31,17 +31,25 @@ export function pictureIdentity(active: readonly ISpan[], time: IRatio, left: bo
     const before: ISpan = active[i - 1]!;
     const span: ISpan = active[i]!;
     const duration: IRatio = subtractTime(before.activeEnd, span.activeStart);
-    const progress: number = displayTime(scaleTime(subtractTime(time, span.activeStart), { n: duration.d, d: duration.n }));
+    const progress: number = displayTime(
+      scaleTime(subtractTime(time, span.activeStart), {
+        n: duration.d,
+        d: duration.n,
+      }),
+    );
     const joint = before.entry.play!.transition!;
     const [outgoing, incoming] = transitionWeights(joint, progress);
-    weights = [...weights.map((weight: number): number => weight * outgoing), incoming];
-    transition = active.length === 2 && !layers.length ? { kind: joint.kind, progress } : null;
+    weights =
+      [...weights.map((weight: number): number => weight * outgoing), incoming];
+    transition =
+      active.length === 2 && !layers.length ? { kind: joint.kind, progress } : null;
     const cut: bigint = subtractTime(time, before.end).n;
     if (cut > 0n || (cut === 0n && !left)) central = i;
   }
   for (const span of layers) {
     const cover: number = layerWeight(span, time);
-    weights = [...weights.map((weight: number): number => weight * (1 - cover)), cover];
+    weights =
+      [...weights.map((weight: number): number => weight * (1 - cover)), cover];
   }
   const all: readonly ISpan[] = [...active, ...layers];
   // A clip over a gap is shown, however little it covers.

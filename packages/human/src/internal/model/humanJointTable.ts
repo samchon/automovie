@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanJointTable, IAutoMovieHumanSharedSkeleton, IAutoMovieJointAxes } from "@automovie/interface";
+import type {
+  IAutoMovieHumanJointTable,
+  IAutoMovieHumanSharedSkeleton,
+  IAutoMovieJointAxes,
+} from "@automovie/interface";
 
 import { humanJointAxes } from "./humanJointAxes";
 
@@ -13,9 +17,14 @@ import { humanJointAxes } from "./humanJointAxes";
 export function humanJointTable(
   skeleton: { readonly bones: readonly (Pick<IAutoMovieHumanSharedSkeleton.IBone, "bone"> & { readonly axes?: IAutoMovieJointAxes })[] },
 ): IAutoMovieHumanJointTable {
-  const byBone = humanJointAxes(new Map(
-    skeleton.bones.flatMap(({ bone, axes }): [string, IAutoMovieJointAxes][] => axes ? [[bone, axes]] : []),
-  ));
+  const byBone = humanJointAxes(
+    new Map(
+      skeleton.bones.flatMap(
+        ({ bone, axes }): [string, IAutoMovieJointAxes][] =>
+          axes ? [[bone, axes]] : [],
+      ),
+    ),
+  );
   return {
     joints: skeleton.bones.map(
       (bone): IAutoMovieHumanJointTable.IJoint => ({

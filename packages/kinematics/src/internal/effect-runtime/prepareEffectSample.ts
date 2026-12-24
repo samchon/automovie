@@ -6,14 +6,11 @@ import type {
   IAutoMovieEffectSample,
 } from "@automovie/interface";
 
-import { effectValue } from "./effectValue";
 import type { IEffectParticleState } from "./IEffectParticleState";
+import { effectValue } from "./effectValue";
 import { prepareEffectParticleState } from "./prepareEffectParticleState";
 
 const prepareLerp = AutoMovieGeometryKeyframesOperations.prepareLerp;
-
-/** Beyond the distance of its recipe a stream keeps one spawn in so many, unless the recipe states it. */
-const LOD_STRIDE: number = 4;
 
 /**
  * Bind a compiled stream once and sample it at any second, in any order.
@@ -92,7 +89,8 @@ export function prepareEffectSample(
     const omitted: IAutoMovieEffectSample.IOmitted = { distance: 0, budget: 0 };
     const burst = recipe.emission.burst;
     const stop = burst + regularSpawned;
-    if (!Number.isSafeInteger(stop)) throw new RangeError("Unrepresentable particle ordinal.");
+    if (!Number.isSafeInteger(stop))
+      throw new RangeError("Unrepresentable particle ordinal.");
     // Visit the original stream in order. Skip the expired prefix without
     // constructing arrays proportional to the entire emission history.
     const stride = cameraDistance > recipe.budget.lodDistance
@@ -149,3 +147,6 @@ export function prepareEffectSample(
     return { time: sampledTime, active: true, intensity, particles, omitted };
   }
 }
+
+/** Beyond the distance of its recipe a stream keeps one spawn in so many, unless the recipe states it. */
+const LOD_STRIDE: number = 4;

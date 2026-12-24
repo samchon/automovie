@@ -1,5 +1,8 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
-import type { AutoMovieKinematicsApproachLaying, AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsApproachLaying,
+  AutoMovieKinematicsEasedStep,
+} from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
 
@@ -29,11 +32,14 @@ export function stopBehind(
 ): IAutoMovieStagingResult<number | null> {
   const { time, second, way, value } = props;
   const seconds: number = second - time.begin;
-  if (time.share === null || seconds <= 0) return { success: true, value: null };
-  const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({
-    peak: time.peak,
-    meets: { type: "share", share: time.share },
-  });
+  if (time.share === null || seconds <= 0)
+    return { success: true, value: null };
+  const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+    {
+      peak: time.peak,
+      meets: { type: "share", share: time.share },
+    },
+  );
   if (!step.success) return step;
   const { done, product } = step.value;
   const rate: number = props.rate ?? (product * way) / seconds;
@@ -41,5 +47,8 @@ export function stopBehind(
   if (speed === 0 || product === 0) return { success: true, value: null };
   const run: number = (speed * seconds * (1 - done)) / (done * product);
   const room: number = rate > 0 ? props.most - value : value - props.least;
-  return { success: true, value: room <= 0 || run <= room ? null : (2 * room) / speed };
+  return {
+    success: true,
+    value: room <= 0 || run <= room ? null : (2 * room) / speed,
+  };
 }

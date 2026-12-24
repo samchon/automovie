@@ -12,7 +12,10 @@ import type {
  * Bring a hand to it with `touch`. Directions are on the heading of `link`: `x` to the
  * acting hand's own side, `y` up and `z` ahead.
  */
-export function laidPlace(side: AutoMovieHumanSide, props: laidPlace.IProps): IAutoMovieMotionFrameTarget {
+export function laidPlace(
+  side: AutoMovieHumanSide,
+  props: laidPlace.IProps,
+): IAutoMovieMotionFrameTarget {
   const { region, link, normal, fingers } = props;
   const skin: IAutoMovieMotionFrameTarget = { type: "site", site: region };
   const own = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 =>

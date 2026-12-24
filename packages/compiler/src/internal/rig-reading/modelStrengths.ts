@@ -1,4 +1,8 @@
-import type { IAutoMovieRigAxis, IAutoMovieRigJoint, IAutoMovieRigStrength } from "@automovie/interface";
+import type {
+  IAutoMovieRigAxis,
+  IAutoMovieRigJoint,
+  IAutoMovieRigStrength,
+} from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IRigFinding } from "./IRigFinding";
@@ -16,15 +20,35 @@ export function modelStrengths(
   joints: readonly IAutoMovieRigJoint[],
   report: IRigFinding[],
 ): readonly IAutoMovieRigJoint[] {
-  const strengths: Map<string, IAutoMovieRigStrength> = new Map(source.affordances.flatMap(
-    ({ id, strength }): readonly (readonly [string, IAutoMovieRigStrength])[] => strength === undefined ? [] : [[id, strength]],
-  ));
-  const driven: readonly IAutoMovieRigJoint[] = joints.map((joint): IAutoMovieRigJoint => {
-    const strength: IAutoMovieRigStrength | undefined = strengths.get(joint.id);
-    if (strength === undefined || joint.motion.type !== "axes" || joint.motion.axes.length !== 1) return joint;
-    strengths.delete(joint.id);
-    return { ...joint, motion: { ...joint.motion, axes: joint.motion.axes.map((axis): IAutoMovieRigAxis => ({ ...axis, strength })) } };
-  });
+  const strengths: Map<string, IAutoMovieRigStrength> = new Map(
+    source.affordances.flatMap(
+      (
+        { id, strength },
+      ): readonly (readonly [string, IAutoMovieRigStrength])[] =>
+        strength === undefined ? [] : [[id, strength]],
+    ),
+  );
+  const driven: readonly IAutoMovieRigJoint[] = joints.map(
+    (joint): IAutoMovieRigJoint => {
+      const strength: IAutoMovieRigStrength | undefined = strengths.get(
+        joint.id,
+      );
+      if (
+        strength === undefined || joint.motion.type !== "axes" || joint.motion.axes.length !== 1
+      )
+        return joint;
+      strengths.delete(joint.id);
+      return {
+        ...joint,
+        motion: {
+          ...joint.motion,
+          axes: joint.motion.axes.map(
+            (axis): IAutoMovieRigAxis => ({ ...axis, strength }),
+          ),
+        },
+      };
+    },
+  );
   if (strengths.size > 0)
     report.push(rigFinding({
       kind: "unsupported",

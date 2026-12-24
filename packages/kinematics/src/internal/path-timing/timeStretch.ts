@@ -28,23 +28,44 @@ export function timeStretch(
   last: boolean,
 ): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> {
   const { along, pace, tolerance }: AutoMovieKinematicsPathTiming.IProps = props;
-  const follow = (law: IAutoMovieStagingResult<ITimingLaw, ITimingLaw | null>): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> => {
+  const follow = (
+    law: IAutoMovieStagingResult<ITimingLaw, ITimingLaw | null>,
+  ): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> => {
     if (law.success) return lawRun(along, tracks, law.value);
     if (law.value === null) return { ...law, value: null };
-    const run: IAutoMovieStagingResult<ITimingRun, ITimingRun | null> = lawRun(along, tracks, law.value);
-    return { success: false, value: run.value, errors: [...law.errors, ...(run.success ? [] : run.errors)] };
+    const run: IAutoMovieStagingResult<ITimingRun, ITimingRun | null> = lawRun(
+      along,
+      tracks,
+      law.value,
+    );
+    return {
+      success: false,
+      value: run.value,
+      errors: [...law.errors, ...(run.success ? [] : run.errors)],
+    };
   };
   switch (pace.type) {
     case "fastest": {
-      const run: IAutoMovieStagingResult<ITimingRun> = fastestRun(along, tracks, stretch);
+      const run: IAutoMovieStagingResult<ITimingRun> = fastestRun(
+        along,
+        tracks,
+        stretch,
+      );
       if (!run.success) return run;
       const rests: boolean = stretch.start === 0 && stretch.end === 0;
-      return { success: true, value: rests ? restRun(run.value, tracks) : movingRun(run.value, tracks, stretch) };
+      return {
+        success: true,
+        value: rests
+          ? restRun(run.value, tracks)
+          : movingRun(run.value, tracks, stretch),
+      };
     }
     case "even":
       return follow(evenLaw(pace, stretch));
     case "eased":
-      return follow(easedLaw(last ? pace : { type: "eased", peak: pace.peak }, stretch));
+      return follow(
+        easedLaw(last ? pace : { type: "eased", peak: pace.peak }, stretch),
+      );
     case "damped":
       return follow(dampedLaw(pace, stretch, tolerance));
     case "keyed":

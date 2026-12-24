@@ -8,9 +8,19 @@ import type { IFabricStrainLimit } from "./IFabricStrainLimit";
  * the maximum singular value with the exact authored bound. A face beyond it is led
  * back to the middle of the interval, which leaves a solve room to end inside.
  */
-export function fabricStrainLimit(stretch: number, modulus: number, approach: number): IFabricStrainLimit {
+export function fabricStrainLimit(
+  stretch: number,
+  modulus: number,
+  approach: number,
+): IFabricStrainLimit {
   const start = (1 + Math.max(0, stretch - approach)) ** 2;
   const end = (1 + stretch) ** 2;
-  return { start, target: (start + end) / 2, end, stiffness: end > start && Number.isFinite(end)
-    ? modulus * ((end - 1) / (end - start)) ** 2 : 0 };
+  return {
+    start,
+    target: (start + end) / 2,
+    end,
+    stiffness: end > start && Number.isFinite(end)
+      ? modulus * ((end - 1) / (end - start)) ** 2
+      : 0,
+  };
 }

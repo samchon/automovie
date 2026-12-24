@@ -1,27 +1,27 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as DefaultRom } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { preparePairs } from "../audit/preparePairs";
 import type { IArmTrack } from "../human-custody/IArmTrack";
-import { digitChains } from "../human-hand/digitChains";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { digitChains } from "../human-hand/digitChains";
 import { motionFailure } from "../motion/motionFailure";
 import type { Rigs } from "../performance/retainedRigs";
-import { preparePickup } from "./preparePickup";
 import { prepareArmPath } from "./prepareArmPath";
 import { prepareLimbFit } from "./prepareLimbFit";
+import { preparePickup } from "./preparePickup";
 
 /** Invert the measured hand-to-grip transform once for each moving grip. */
 export function prepareGripGoals(
@@ -58,7 +58,9 @@ export function prepareGripGoals(
         const clavicle = track.collar?.(instant);
         let fitted: { pose: NonNullable<typeof owner.motion>["pose"]; bones: NonNullable<typeof owner.bones> } | undefined;
         let poleOwner = owner;
-        if (clavicle && (clavicle.flexion !== 0 || clavicle.abduction !== 0) && rig?.skeleton && rig.resolve) {
+        if (
+          clavicle && (clavicle.flexion !== 0 || clavicle.abduction !== 0) && rig?.skeleton && rig.resolve
+        ) {
           const collarBone = `${side}Shoulder` as const;
           const basePose = owner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
           const adjusted = {
@@ -82,11 +84,21 @@ export function prepareGripGoals(
       },
     };
     const { carry } = track;
-    if (carry && rig?.resolve && start <= carry.start && carry.end <= end && carry.start < carry.end) {
+    if (
+      carry &&
+      rig?.resolve &&
+      start <= carry.start &&
+      carry.end <= end &&
+      carry.start < carry.end
+    ) {
       let carryBow: { readonly abduction?: number; readonly flexion?: number } | undefined;
       const geometry = rig.geometry ?? rig.segments ?? rig.profile;
       if (geometry && geometry.segments.length > 0 && rig.skeleton) {
-        const armBones = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`]);
+        const armBones = new Set<string>([
+          `${side}UpperArm`,
+          `${side}LowerArm`,
+          `${side}Hand`,
+        ]);
         for (const chain of Object.values(digitChains(side))) {
           for (const bone of chain) armBones.add(bone);
         }
@@ -96,18 +108,40 @@ export function prepareGripGoals(
           .map(({ bone }) => ({ bone, index: Index[bone as Bone] }));
         const selfLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
         const upperBone: Bone = `${side}UpperArm`;
-        const upperConstraint = rig.skeleton.bones.find((b) => b.bone === upperBone)?.constraint ?? DefaultRom[upperBone];
-        const upperScan = upperConstraint ? Rom.prepareScanJointRom(upperBone, upperConstraint) : null;
-        const origin: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
+        const upperConstraint = rig.skeleton.bones.find((b) => b.bone === upperBone)?.constraint ??
+          DefaultRom[upperBone];
+        const upperScan = upperConstraint
+          ? Rom.prepareScanJointRom(upperBone, upperConstraint)
+          : null;
+        const origin: Frame = {
+          position: { x: 0, y: 0, z: 0 },
+          rotation: Q.identity(),
+        };
         const isClear = (abduction: number, flexion: number): boolean => {
-          const candidate = abduction !== 0 || flexion !== 0 ? { abduction, flexion } : undefined;
-          const path = prepareArmPath(side, rig, carry.start, carry.end,
-            carry.opening, carry.closure, grip.frame.position, false, !!carry.collar, false, undefined, candidate);
+          const candidate = abduction !== 0 || flexion !== 0
+            ? { abduction, flexion }
+            : undefined;
+          const path = prepareArmPath(
+            side,
+            rig,
+            carry.start,
+            carry.end,
+            carry.opening,
+            carry.closure,
+            grip.frame.position,
+            false,
+            !!carry.collar,
+            false,
+            undefined,
+            candidate,
+          );
           for (let k = 1; k < 16; ++k) {
             const t = carry.start + (carry.end - carry.start) * (k / 16);
             const sample = path(t, carry.opening, origin);
             if (upperScan) {
-              const upperJoint = sample.pose.joints.find((j) => j.bone === upperBone);
+              const upperJoint = sample.pose.joints.find(
+                (j) => j.bone === upperBone,
+              );
               if (upperJoint) {
                 let romFail = false;
                 upperScan(upperJoint, (_axis, _actual, excess) => {
@@ -121,7 +155,9 @@ export function prepareGripGoals(
               const b = sample.bones[index];
               if (b) frames.set(bone, Rigid.bone(b));
             }
-            if ((selfPairs(frames, frames)?.depth ?? 0) > selfLimit) return false;
+            if ((selfPairs(frames, frames)?.depth ??
+              0) > selfLimit)
+              return false;
           }
           return true;
         };
@@ -136,7 +172,11 @@ export function prepareGripGoals(
           probes.sort((x, y) => x.norm - y.norm);
           let found: { readonly abduction: number; readonly flexion: number } | undefined;
           for (const probe of probes) {
-            if (isClear(probe.abduction, probe.flexion)) { found = probe; break; }
+            if (isClear(probe.abduction, probe.flexion)) {
+              found =
+              probe;
+              break;
+            }
           }
           if (found !== undefined) {
             let lo = 0;
@@ -146,29 +186,60 @@ export function prepareGripGoals(
               const mid = (lo + hi) / 2;
               const a = found.abduction * mid;
               const f = found.flexion * mid;
-              if (isClear(a, f)) { best = { abduction: a, flexion: f }; hi = mid; }
-              else lo = mid;
+              if (isClear(a, f)) {
+                best =
+                { abduction: a, flexion: f };
+                hi =
+                mid;
+              } else lo = mid;
             }
             carryBow = best;
           }
         }
       }
       if (start < carry.start) goals.push({ ...goal, end: carry.start });
-      goals.push({ ...goal, start: carry.start, end: carry.end, keepPickupEnd: true,
-        pickup: prepareArmPath(side, rig, carry.start, carry.end,
-          carry.opening, carry.closure, grip.frame.position, false, !!carry.collar, false, undefined, carryBow) });
+      goals.push({
+        ...goal,
+        start: carry.start,
+        end: carry.end,
+        keepPickupEnd: true,
+        pickup: prepareArmPath(
+          side,
+          rig,
+          carry.start,
+          carry.end,
+          carry.opening,
+          carry.closure,
+          grip.frame.position,
+          false,
+          !!carry.collar,
+          false,
+          undefined,
+          carryBow,
+        ),
+      });
       if (carry.end < end) {
         const carryBones = rig.resolve(carry.closure);
         const carryElbow = carryBones[elbow]?.worldPosition;
-        goals.push(carryElbow ? {
-          ...goal,
-          start: carry.end,
-          at(instant, owner) {
-            const res = goal.at(instant, owner);
-            if (!res.success || !res.value) return res;
-            return { success: true, value: { ...res.value, bend: Rigid.preparePoint(owner.root)(carryElbow) } };
-          },
-        } : { ...goal, start: carry.end });
+        goals.push(
+          carryElbow
+            ? {
+                ...goal,
+                start: carry.end,
+                at(instant, owner) {
+                  const res = goal.at(instant, owner);
+                  if (!res.success || !res.value) return res;
+                  return {
+                    success: true,
+                    value: {
+                      ...res.value,
+                      bend: Rigid.preparePoint(owner.root)(carryElbow),
+                    },
+                  };
+                },
+              }
+            : { ...goal, start: carry.end },
+        );
       }
     } else goals.push(goal);
   }

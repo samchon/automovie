@@ -44,7 +44,10 @@ export namespace AutoMovieMotionHumanGestureTemplates {
    * @returns The play. Its stroke runs from `strokeStart` to `strokeEnd`.
    */
   export function nod(props: INod): IAutoMovieMotionHumanPlay {
-    return { ...AutoMovieMotionHumanEveryday.gesture({ ...props, kind: "nod" }), name: "nod" };
+    return {
+      ...AutoMovieMotionHumanEveryday.gesture({ ...props, kind: "nod" }),
+      name: "nod",
+    };
   }
 
   /**
@@ -56,7 +59,10 @@ export namespace AutoMovieMotionHumanGestureTemplates {
    * @returns The play. Its stroke runs from `strokeStart` to `strokeEnd`.
    */
   export function shakeHead(props: IShakeHead): IAutoMovieMotionHumanPlay {
-    return { ...AutoMovieMotionHumanEveryday.gesture({ ...props, kind: "shakeHead" }), name: "shakeHead" };
+    return {
+      ...AutoMovieMotionHumanEveryday.gesture({ ...props, kind: "shakeHead" }),
+      name: "shakeHead",
+    };
   }
 
   /**
@@ -66,7 +72,10 @@ export namespace AutoMovieMotionHumanGestureTemplates {
    * @returns The play. The chin is up from `strokeStart` to `retract`.
    */
   export function chinLift(props: IChinLift): IAutoMovieMotionHumanPlay {
-    return { ...AutoMovieMotionHumanEveryday.gesture({ ...props, kind: "chinLift" }), name: "chinLift" };
+    return {
+      ...AutoMovieMotionHumanEveryday.gesture({ ...props, kind: "chinLift" }),
+      name: "chinLift",
+    };
   }
 
   /** The parameters of {@link nod}. */

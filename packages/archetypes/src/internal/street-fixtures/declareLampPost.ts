@@ -11,8 +11,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
-
 /**
  * A round base, a shaft that tapers up to the mounting height and a luminaire
  * on it.
@@ -98,3 +96,5 @@ export function declareLampPost(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;

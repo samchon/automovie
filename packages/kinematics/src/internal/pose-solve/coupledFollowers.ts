@@ -12,15 +12,25 @@ import type { IPoseProblem } from "./IPoseProblem";
  * @todo Take followers out of the unknowns and write them from their leaders. The answer is the
  *   same, and the system that is solved is smaller.
  */
-export function coupledFollowers({ rig, columns }: Pick<IPoseProblem.IBody, "rig" | "columns">, values: Float64Array): readonly IFollower[] {
-  return rig.couplings.flatMap((coupling, index: number): readonly IFollower[] =>
+export function coupledFollowers(
+  { rig, columns }: Pick<IPoseProblem.IBody, "rig" | "columns">,
+  values: Float64Array,
+): readonly IFollower[] {
+  return rig.couplings.flatMap((
+    coupling,
+    index: number,
+  ): readonly IFollower[] =>
     coupling.type === "sum" ? [] : Room.followersOf(coupling)
-      .filter((follower: number): boolean => [follower, ...Room.leadersOf(coupling, follower)].some((one: number): boolean => columns[one]! >= 0))
+      .filter((follower: number): boolean => [follower, ...Room.leadersOf(coupling, follower)].some((
+        one: number,
+      ): boolean => columns[one]! >= 0))
       .map((follower: number): IFollower => ({
         follower,
         value: Room.followerOf(rig, coupling, follower, values)!.value,
         part: rig.rig.couplings![index]!.id,
-        slopes: (step) => Room.followerOf(rig, coupling, follower, values, step)!.slopes.map(({ leader, falling, growing }): IFollower.ISlope =>
+        slopes: (step) => Room.followerOf(rig, coupling, follower, values, step)!.slopes.map((
+          { leader, falling, growing },
+        ): IFollower.ISlope =>
           ({ leader, slope: step !== null && step[leader]! > 0 ? growing : falling })),
       })));
 }

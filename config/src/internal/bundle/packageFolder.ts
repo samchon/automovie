@@ -2,7 +2,10 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 /** The nearest folder at or above a source with a manifest of its own. */
-export function packageFolder(folder: string, known: Map<string, string>): string {
+export function packageFolder(
+  folder: string,
+  known: Map<string, string>,
+): string {
   let found: string | undefined = known.get(folder);
   if (found === undefined) {
     const parent: string = path.dirname(folder);

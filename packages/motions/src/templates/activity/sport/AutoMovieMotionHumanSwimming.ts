@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanSwimImmersed } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanSwimImmersed,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanWater } from "../../../primitives/human/perform/AutoMovieMotionHumanWater";
 import { AutoMovieMotionHumanAquatic } from "./AutoMovieMotionHumanAquatic";
@@ -21,10 +24,16 @@ export namespace AutoMovieMotionHumanSwimming {
       },
       binding: {
         timing: {
-          phases: [{ name: "immersion", length: duration, fixed: true, event: false }],
+          phases: [
+            { name: "immersion", length: duration, fixed: true, event: false },
+          ],
         },
         operands: {
-          water: AutoMovieMotionHumanWater.immersed({ ...motion, start: "start", end: "end" }),
+          water: AutoMovieMotionHumanWater.immersed({
+            ...motion,
+            start: "start",
+            end: "end",
+          }),
         },
       },
     };

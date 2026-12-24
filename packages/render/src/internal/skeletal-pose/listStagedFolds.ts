@@ -25,7 +25,11 @@ export function listStagedFolds(
   function add(from: number, to: number, radius: number): void {
     if (from === to) return;
     const key: string = `${from}:${to}`;
-    folds.set(key, { from, to, radius: Math.max(radius, folds.get(key)?.radius ?? 0) });
+    folds.set(key, {
+      from,
+      to,
+      radius: Math.max(radius, folds.get(key)?.radius ?? 0),
+    });
   }
   if (contact) {
     const { carriers, pairs } = contact;

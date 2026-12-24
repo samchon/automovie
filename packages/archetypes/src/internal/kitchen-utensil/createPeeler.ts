@@ -10,9 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-
 /**
  * A Y-shaped peeler lying along `+Z`: a handle, two arms and a slotted blade
  * across their ends whose cutting face looks out along `+Z`.
@@ -186,3 +183,6 @@ export function createPeeler(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;

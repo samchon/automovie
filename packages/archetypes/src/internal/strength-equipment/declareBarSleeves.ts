@@ -13,9 +13,6 @@ import { sum } from "../authored-measures/sum";
 import type { BarSleeveAffordance } from "./BarSleeveAffordance";
 import type { BarSleeveDimension } from "./BarSleeveDimension";
 
-type Dimension = BarSleeveDimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A sleeve at each end of a bar along `X`, turning on a bearing with the discs or
  * the loose plates on it.
@@ -32,7 +29,10 @@ export function declareBarSleeves(loaded: boolean): {
   const shoulder = sum(inner, quantity<Dimension>("collar"));
   const stack = quantity<Dimension>("stack");
   const radius = scaled(0.5, quantity<Dimension>("sleeve"));
-  const wall = { inner: radius, outer: scaled(0.5, quantity<Dimension>("disc")) } as const;
+  const wall = {
+    inner: radius,
+    outer: scaled(0.5, quantity<Dimension>("disc")),
+  } as const;
   const sides = [
     { name: "left", sleeve: "sleeveLeft", spin: "spinLeft", side: 1 },
     { name: "right", sleeve: "sleeveRight", spin: "spinRight", side: -1 },
@@ -57,7 +57,9 @@ export function declareBarSleeves(loaded: boolean): {
       parent: { part: null, offset: { x: scaled(side, shoulder) }, turn: { z: -90 * side } },
       child: { part: `discs-${name}`, align: { y: "min" as const } },
     })),
-    joints: sides.map(({ name, spin, side }): Node<IAutoMovieModelJoint<BarSleeveAffordance>> => ({
+    joints: sides.map((
+      { name, spin, side },
+    ): Node<IAutoMovieModelJoint<BarSleeveAffordance>> => ({
       id: spin, kind: "crank",
       at: {
         part: null, offset: { x: scaled(side, inner) },
@@ -68,7 +70,9 @@ export function declareBarSleeves(loaded: boolean): {
       carries: [`sleeve-${name}`, ...(loaded ? [`discs-${name}`] : [])],
       rides: null,
     })),
-    sites: sides.map(({ sleeve, spin, side }): Node<IAutoMovieModelSite<BarSleeveAffordance>> => ({
+    sites: sides.map((
+      { sleeve, spin, side },
+    ): Node<IAutoMovieModelSite<BarSleeveAffordance>> => ({
       id: sleeve, kind: "socket",
       at: {
         part: null, offset: { x: scaled(side, loaded ? sum(shoulder, stack) : shoulder) },
@@ -79,3 +83,6 @@ export function declareBarSleeves(loaded: boolean): {
     })),
   };
 }
+type Dimension = BarSleeveDimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

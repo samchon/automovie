@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeBow } from "../../models/weapons/AutoMovieArchetypeBow";
 import type { AutoMovieArchetypeStageHandBowProp } from "../../models/weapons/AutoMovieArchetypeStageHandBowProp";
 import { specimenChoice } from "../authored-measures/specimenChoice";
@@ -31,7 +35,11 @@ export function createBowArchetype(
   const { longbow, recurve, horseBow } = BOW_MODELS;
   const weights = BOW_WEIGHTS.horseBow!;
   const measure = {
-    minimum: 0, maximum: null, open: "minimum", unit: "m", required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    required: true,
     source: "Supply the measured stage prop dimension in metres.",
   } as const;
   const riser = { ...measure, maximum: "length", open: "both" } as const;

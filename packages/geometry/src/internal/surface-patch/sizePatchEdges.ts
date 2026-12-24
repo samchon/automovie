@@ -4,9 +4,6 @@ import type { IPatchRim } from "./IPatchRim";
 import { patchNormals } from "./patchNormals";
 import { readPatchEdges } from "./readPatchEdges";
 
-/** Change of the wanted edge length for each unit of distance. */
-const GROWTH: number = 0.5;
-
 /**
  * Edge length wanted at every vertex of a patch.
  *
@@ -82,3 +79,6 @@ export function sizePatchEdges(
     }
   return sizes;
 }
+
+/** Change of the wanted edge length for each unit of distance. */
+const GROWTH: number = 0.5;

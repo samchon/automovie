@@ -56,18 +56,27 @@ export function swingHumanPhysicalShank(
       ) - shank,
     ) > REACH_ROUNDOFF
   ) {
-    const reach: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, hip);
+    const reach: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      target,
+      hip,
+    );
     const distance: number = AutoMovieGeometryVector3.length(reach);
     if (distance <= 0 || distance > thigh + shank) return false;
     const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       reach,
       1 / distance,
     );
-    const bend: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(knee, hip);
+    const bend: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      knee,
+      hip,
+    );
     const across = (v: IAutoMovieVector3): IAutoMovieVector3 =>
       AutoMovieGeometryVector3.subtract(
         v,
-        AutoMovieGeometryVector3.scale(axis, AutoMovieGeometryVector3.dot(v, axis)),
+        AutoMovieGeometryVector3.scale(
+          axis,
+          AutoMovieGeometryVector3.dot(v, axis),
+        ),
       );
     const residual: IAutoMovieVector3 = across(bend);
     // A straight leg has no current bend plane: its residual is then only the

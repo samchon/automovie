@@ -21,8 +21,6 @@ type Dimension = AutoMovieArchetypeHairClip.Dimension;
 type Affordance = AutoMovieArchetypeHairClip.Affordance;
 type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
-
-
 /** Colour and material of every moulded part. */
 const LOOK = { color: "#6b3f2a", surface: "plastic" } as const;
 
@@ -92,7 +90,9 @@ export function createClawClip(
       surface: "steel",
     },
     ...JAWS.flatMap(
-      ({ side, sign, teeth, arc, beam, lies }): Node<IAutoMovieModelElement>[] => [
+      (
+        { side, sign, teeth, arc, beam, lies },
+      ): Node<IAutoMovieModelElement>[] => [
         ...teeth.map(
           (_, i): Node<IAutoMovieModelElement> => ({
             id: `tooth${side}${i}`,

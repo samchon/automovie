@@ -26,13 +26,28 @@ export function dressingCuts(
     target: IAutoMovieCompilerQueryContext.IData<IAutoMovieDressing["wearer"]> | undefined,
   ) => IAutoMovieResult<IAutoMovieGarmentSection, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
 ): IAutoMovieResult<IAutoMovieGarmentCut[], IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
-  const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers(layers);
+  const errors: ReturnType<typeof admitDressingLayers> = admitDressingLayers(
+    layers,
+  );
   const cuts: IAutoMovieGarmentCut[] = [];
   for (const [index, layer] of layers.entries()) {
-    const garment: ReturnType<typeof readLayerGarment> = readLayerGarment(context, layer, owners);
+    const garment: ReturnType<typeof readLayerGarment> = readLayerGarment(
+      context,
+      layer,
+      owners,
+    );
     const path: (string | number)[] = ["layers", index, "garment"];
     if (!garment) {
-      errors.push(humanFinding("human.layers", "reference", path, "a declared cut", "Missing garment.", layer.garment.id));
+      errors.push(
+        humanFinding(
+          "human.layers",
+          "reference",
+          path,
+          "a declared cut",
+          "Missing garment.",
+          layer.garment.id,
+        ),
+      );
       continue;
     }
     const names: Set<string> = new Set();
@@ -67,7 +82,11 @@ export function dressingCuts(
       else errors.push(...result.errors);
     }
     if (sections.size !== names.size) continue;
-    const result: ReturnType<typeof cut> = cut(context, garment, Object.fromEntries(sections));
+    const result: ReturnType<typeof cut> = cut(
+      context,
+      garment,
+      Object.fromEntries(sections),
+    );
     if (!result.success) {
       for (const error of result.errors)
         errors.push({ ...error, segments: [...path, ...error.segments] });
@@ -80,5 +99,7 @@ export function dressingCuts(
       errors.push(humanFinding("human.layers", "closure", path, "a sewn topology", "A flat pattern cannot be worn."));
     cuts.push(result.value);
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: cuts };
+  return errors.length
+    ? { success: false, value: null, errors }
+    : { success: true, value: cuts };
 }

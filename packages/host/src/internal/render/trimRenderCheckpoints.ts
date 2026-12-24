@@ -111,7 +111,9 @@ async function drop({
     const code: string | undefined = readErrorCode(error);
     if (code === "ENOENT") gone = true;
     // Another render holds it, or Windows holds one of its files open.
-    else if (!["AUTOMOVIE_RESERVED", "EBUSY", "EPERM", "EACCES"].includes(code ?? ""))
+    else if (
+      !["AUTOMOVIE_RESERVED", "EBUSY", "EPERM", "EACCES"].includes(code ?? "")
+    )
       throw error;
   } finally {
     if (ticket !== undefined) await releaseRenderOutput(lock, ticket);
@@ -121,7 +123,9 @@ async function drop({
   if (gone)
     await fs.rmdir(folder).catch((error: unknown): void => {
       // A file that is not the host's, or a render that begins again there.
-      if (!["ENOENT", "ENOTEMPTY", "EEXIST", "EBUSY", "EPERM"].includes(readErrorCode(error) ?? ""))
+      if (
+        !["ENOENT", "ENOTEMPTY", "EEXIST", "EBUSY", "EPERM"].includes(readErrorCode(error) ?? "")
+      )
         throw error;
     });
   return gone;

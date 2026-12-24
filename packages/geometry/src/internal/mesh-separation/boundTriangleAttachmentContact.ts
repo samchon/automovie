@@ -1,13 +1,13 @@
-import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { cross } from "../vectors/vector3/cross";
-import { subtract } from "../vectors/vector3/subtract";
 import type {
   IAutoMovieProjectionIntervals,
   IAutoMovieTriangleAttachmentContactBound,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { adjacentFloat64 } from "../binary64/binary64Operations/adjacentFloat64";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { cross } from "../vectors/vector3/cross";
+import { subtract } from "../vectors/vector3/subtract";
 import { measureProjectionIntervals } from "./measureProjectionIntervals";
 
 /**

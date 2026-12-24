@@ -27,7 +27,8 @@ export function readModelSource(
   const asked: IAutoMovieResult<unknown, IAutoMovieCompilerFinding, unknown>[] = [];
   const joints = ask(model.product(key, { type: "joints" })).value;
   // Where the model itself has no value no product has one, so the first tells.
-  if (joints === null) return { success: false, value: null, errors: queryErrors(asked) };
+  if (joints === null)
+    return { success: false, value: null, errors: queryErrors(asked) };
   const fixedParts = take(model.product(key, { type: "fixedParts" }), []);
   const solids = take(model.product(key, { type: "solids" }), {});
   const affordances = take(model.product(key, { type: "affordances" }), []);
@@ -36,7 +37,10 @@ export function readModelSource(
   const restLinks = take(model.product(key, { type: "restLinks" }), null);
   const masses = take(model.product(key, { type: "masses" }), {});
   const moments = take(model.product(key, { type: "moments" }), {});
-  const unweighed = take(model.product(key, { type: "unweighed" }), [...fixedParts, ...joints.flatMap((joint) => joint.parts)]);
+  const unweighed = take(model.product(key, { type: "unweighed" }), [
+    ...fixedParts,
+    ...joints.flatMap((joint) => joint.parts),
+  ]);
   const features = take(model.product(key, { type: "features" }), []);
   const lines = take(model.product(key, { type: "lines" }), []);
   const beams = take(model.product(key, { type: "beams" }), {});
@@ -49,8 +53,28 @@ export function readModelSource(
   const statedRig = take(model.product(key, { type: "statedRig" }), null);
   const gear = take(model.product(key, { type: "runningGear" }), null);
   const source: IModelSource = {
-    id: key.id, joints, solids, affordances, contacts, masses, moments, unweighed, fixedParts, features, lines, beams, yields,
-    substances, frictions, entity, restLinks, drag, outcome, restitution, statedRig, gear,
+    id: key.id,
+    joints,
+    solids,
+    affordances,
+    contacts,
+    masses,
+    moments,
+    unweighed,
+    fixedParts,
+    features,
+    lines,
+    beams,
+    yields,
+    substances,
+    frictions,
+    entity,
+    restLinks,
+    drag,
+    outcome,
+    restitution,
+    statedRig,
+    gear,
   };
   return rigAnswer(source, queryErrors(asked), []);
 
@@ -61,7 +85,10 @@ export function readModelSource(
     return result;
   }
 
-  function take<Value>(result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, Value | null>, empty: NoInfer<Value>): Value {
+  function take<Value>(
+    result: IAutoMovieResult<Value, IAutoMovieCompilerFinding, Value | null>,
+    empty: NoInfer<Value>,
+  ): Value {
     return ask(result).value ?? empty;
   }
 }

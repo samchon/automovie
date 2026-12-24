@@ -1,7 +1,6 @@
-
-import { find } from "./find";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionSource } from "../../../geometry/loft/IAutoMovieLoftSectionSource";
+import { find } from "./find";
 
 /** Tell whether every layer has a section source or available view row. */
 export function regular(chain: IAutoMovieLoftChain): boolean {

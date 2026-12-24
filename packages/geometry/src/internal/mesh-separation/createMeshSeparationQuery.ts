@@ -1,4 +1,3 @@
-import { admitTriangleIndicesOf } from "../mesh-topology/admitTriangleIndicesOf";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { admitTriangleIndicesOf } from "../mesh-topology/admitTriangleIndicesOf";
 import { buildMeshSeparationQuery } from "./buildMeshSeparationQuery";
 
 /**

@@ -25,7 +25,11 @@ export function bounceFlight(
   stick: boolean,
 ): { readonly state: Float64Array; readonly impulses: readonly IAutoMovieVector3[] } {
   const [{ second }] = touches;
-  const vector = (from: ArrayLike<number>, at: number, share: number = 1): IAutoMovieVector3 =>
+  const vector = (
+    from: ArrayLike<number>,
+    at: number,
+    share: number = 1,
+  ): IAutoMovieVector3 =>
     ({ x: share * from[at], y: share * from[at + 1], z: share * from[at + 2] });
   const degrees: number = Math3.degrees(1);
   const root: Float64Array = writeRoot(body, second, state, 1);
@@ -38,9 +42,16 @@ export function bounceFlight(
     readMoveFrame(solids[solid], second, out, 0);
     return out;
   });
-  const flyer: AutoMoviePhysicsImpact.ISide = { body: 0, link: 0, answers: true };
+  const flyer: AutoMoviePhysicsImpact.ISide = {
+    body: 0,
+    link: 0,
+    answers: true,
+  };
   const point: IAutoMovieVector3 = vector(touches[0].point, 0);
-  const rows: Float64Array = Float64Array.from({ length: 36 }, (_, k) => (k % 7 === 0 ? 1 : 0));
+  const rows: Float64Array = Float64Array.from(
+    { length: 36 },
+    (_, k) => (k % 7 === 0 ? 1 : 0),
+  );
   const met: AutoMoviePhysicsImpact.IImpact = report.take(AutoMoviePhysicsImpact.resolve({
     bodies: [{
       body: 0, root: "answers", freedoms: [],
@@ -67,9 +78,21 @@ export function bounceFlight(
   }));
   const [{ linear, angular }] = met.bodies;
   const after: Float64Array = root.slice();
-  after.set([linear.x, linear.y, linear.z, angular.x / degrees, angular.y / degrees, angular.z / degrees], 7);
+  after.set(
+    [
+      linear.x,
+      linear.y,
+      linear.z,
+      angular.x / degrees,
+      angular.y / degrees,
+      angular.z / degrees,
+    ],
+    7,
+  );
   return {
     state: writeRoot(body, second, after, -1),
-    impulses: stick ? met.joins.map((row) => vector(row, 3)) : met.touches.map(({ impulse }) => impulse),
+    impulses: stick
+      ? met.joins.map((row) => vector(row, 3))
+      : met.touches.map(({ impulse }) => impulse),
   };
 }

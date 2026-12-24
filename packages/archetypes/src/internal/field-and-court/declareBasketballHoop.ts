@@ -34,16 +34,48 @@ export function declareBasketballHoop(
   const offset = { dimension: "offset" } as const;
   const mass = { dimension: "mass" } as const;
   // The rods' middles stand half a rod's thickness below the ring's height.
-  const level = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: -0.5 } } as const);
+  const level = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: { operator: "*", left: { dimension: "bar" }, right: -0.5 },
+  } as const);
   // The circle through the rods' middles clears the inside by half a rod.
-  const around = ({ operator: "+", left: { operator: "*", left: { dimension: "ring" }, right: 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
-  const rod = ({ operator: "*", left: { dimension: "bar" }, right: 0.5 } as const);
-  const opening = ({ operator: "*", left: { dimension: "ring" }, right: 0.5 } as const);
-  const reach = ({ operator: "+", left: { dimension: "offset" }, right: { operator: "*", left: { dimension: "ring" }, right: 0.5 } } as const);
-  const foot = ({ operator: "+", left: { dimension: "height" }, right: -(params.drop ?? BASKETBALL_HOOP_BOARD_BELOW_RING) } as const);
+  const around = ({
+    operator: "+",
+    left: { operator: "*", left: { dimension: "ring" }, right: 0.5 },
+    right: { operator: "*", left: { dimension: "bar" }, right: 0.5 },
+  } as const);
+  const rod = ({
+    operator: "*",
+    left: { dimension: "bar" },
+    right: 0.5,
+  } as const);
+  const opening = ({
+    operator: "*",
+    left: { dimension: "ring" },
+    right: 0.5,
+  } as const);
+  const reach = ({
+    operator: "+",
+    left: { dimension: "offset" },
+    right: { operator: "*", left: { dimension: "ring" }, right: 0.5 },
+  } as const);
+  const foot = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: -(params.drop ?? BASKETBALL_HOOP_BOARD_BELOW_RING),
+  } as const);
   // The board's middle, where the pole's arm holds it, and the ring's underside.
-  const middle = ({ operator: "+", left: foot, right: { operator: "*", left: { dimension: "board" }, right: 0.5 } } as const);
-  const under = ({ operator: "-", left: { dimension: "height" }, right: { dimension: "bar" } } as const);
+  const middle = ({
+    operator: "+",
+    left: foot,
+    right: { operator: "*", left: { dimension: "board" }, right: 0.5 },
+  } as const);
+  const under = ({
+    operator: "-",
+    left: { dimension: "height" },
+    right: { dimension: "bar" },
+  } as const);
   /** The ring's turn, degrees, `rods` rod sectors on from `start`. */
   const turn = (start: number, rods: number): number =>
     start + 360 * rods / BASKETBALL_HOOP_RING_RODS;
@@ -54,7 +86,9 @@ export function declareBasketballHoop(
    */
   const hold: number = params.hold ?? BASKETBALL_HOOP_HOLD;
   const basket =
-    params.basket === null ? null : { ...BASKETBALL_HOOP_BASKET, ...params.basket };
+    params.basket === null
+      ? null
+      : { ...BASKETBALL_HOOP_BASKET, ...params.basket };
   const { pole } = params;
   /** Half a flat panel's width and its distance from the middle, of a radius. */
   const flat = basket === null ? 0 : Math.PI / basket.loops;

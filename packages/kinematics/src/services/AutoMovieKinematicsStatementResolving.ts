@@ -33,7 +33,9 @@ export namespace AutoMovieKinematicsStatementResolving {
    * staging does not have, because nothing gives that moment a second. The cost
    * is that of one statement.
    */
-  export function resolve(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
+  export function resolve(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
     return resolveStatement(props);
   }
 }

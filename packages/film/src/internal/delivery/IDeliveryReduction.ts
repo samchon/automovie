@@ -1,4 +1,7 @@
-import type { IAutoMovieExportObservation, IAutoMovieFilmDeliveryGeneration } from "@automovie/interface";
+import type {
+  IAutoMovieExportObservation,
+  IAutoMovieFilmDeliveryGeneration,
+} from "@automovie/interface";
 
 export interface IDeliveryReduction extends Pick<IAutoMovieFilmDeliveryGeneration.IInfluence,
   "source" | "joints" | "node" | "positions" | "inverse" | "targets"> {

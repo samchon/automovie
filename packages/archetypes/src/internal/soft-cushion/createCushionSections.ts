@@ -8,15 +8,6 @@ import { sum as add } from "../authored-measures/sum";
 import { CUSHION_SWELLING } from "./CUSHION_SWELLING";
 import type { ICushionSwelling } from "./ICushionSwelling";
 
-type Quantity<Dimension extends string> = IAutoMovieModelDeclaration.IBind<
-  number,
-  Dimension
->;
-type Point<Dimension extends string> = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelPoint,
-  Dimension
->;
-
 /**
  * Loft sections of a stuffed cushion centred on its part, with its width along
  * `X`, length along `Z` and thickness along `Y`. The two broad faces swell from
@@ -59,3 +50,12 @@ export function createCushionSections<Dimension extends string>(
     return [...whole.map(face(-1)), ...[...whole].reverse().map(face(1))];
   });
 }
+type Quantity<Dimension extends string> = IAutoMovieModelDeclaration.IBind<
+  number,
+  Dimension
+>;
+
+type Point<Dimension extends string> = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelPoint,
+  Dimension
+>;

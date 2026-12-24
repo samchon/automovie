@@ -20,9 +20,14 @@ export function wholeLeaders(
   rows: readonly IRelationShareRow[],
 ): Int32Array {
   const leaders: Int32Array = new Int32Array(staging.bodies.length).fill(-1);
-  const holders: (readonly number[])[] = staging.bodies.map((): readonly number[] => []);
+  const holders: (readonly number[])[] = staging.bodies.map(
+    (): readonly number[] => [],
+  );
   const names: Map<number, string | null> = new Map<number, string | null>();
-  for (const { relation, share } of [...rows].sort((a, b): number => a.relation - b.relation)) {
+  for (
+    const { relation, share } of
+    [...rows].sort((a, b): number => a.relation - b.relation)
+  ) {
     if (share !== 0 && share !== 1) continue;
     const { frames } = staging.statements[relation]!;
     const followers: readonly number[] = frameBodies(frames[share]!);
@@ -43,7 +48,8 @@ export function wholeLeaders(
     const rings: readonly number[] = Dependency.couple(holders);
     const greatest: Map<number, number> = new Map<number, number>();
     rings.forEach((ring: number, body: number): void => {
-      if (ring !== body || holders[body]!.includes(body)) greatest.set(ring, body);
+      if (ring !== body || holders[body]!.includes(body))
+        greatest.set(ring, body);
     });
     if (greatest.size === 0) return leaders;
     for (const body of greatest.values()) {

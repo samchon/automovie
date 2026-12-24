@@ -27,17 +27,36 @@ export function registerHumanSkinFace(
   notes: IAutoMovieConstructionDiagnostic[] = [],
 ): { faceLandmarks: IAutoMovieHumanFaceLandmarks; mouth: IAutoMovieHumanOralAnatomy } {
   if (!joints.jaw) throw new RangeError("Missing joint: jaw");
-  const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [z, y, 0 - x];
-  const place = (name: HumanFaceLandmark): AutoMovieVector3Tuple => turn(landmarks[name]);
+  const turn = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    z,
+    y,
+    0 - x,
+  ];
+  const place = (name: HumanFaceLandmark): AutoMovieVector3Tuple => turn(
+    landmarks[name],
+  );
   const [jaw, eye] = [turn(joints.jaw), joints.leftEye!];
   const left: NonNullable<IAutoMovieHumanFaceLandmarks["leftEye"]> = {
-    globe: turn(eye), endocanthion: place("endocanthion"), exocanthion: place("exocanthion"),
+    globe: turn(eye),
+    endocanthion: place("endocanthion"),
+    exocanthion: place("exocanthion"),
   };
-  const reflect = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [x, y, -z];
+  const reflect = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    x,
+    y,
+    -z,
+  ];
   /** A border from the left corner to the right one. */
-  const line = (points: readonly AutoMovieVector3Tuple[]): AutoMovieVector3Tuple[] => points.map(turn).sort((a, b) => a[2] - b[2]);
+  const line = (
+    points: readonly AutoMovieVector3Tuple[],
+  ): AutoMovieVector3Tuple[] => points.map(turn).sort((a, b) => a[2] - b[2]);
   const [stomion, upper, lower, menton, cervical, cheilion] = [
-    place("stomion"), place("labraleSuperius"), place("labraleInferius"), place("menton"), place("cervical"), place("cheilion"),
+    place("stomion"),
+    place("labraleSuperius"),
+    place("labraleInferius"),
+    place("menton"),
+    place("cervical"),
+    place("cheilion"),
   ];
 
   const { mouth } = humanMouthCreate({
@@ -58,13 +77,25 @@ export function registerHumanSkinFace(
     front: (y) => (y === stomion[1] ? stomion[0] : upper[0]),
   }, notes);
   return {
-    mouth: { ...mouth, vermilion: { upper: line(vermilion.upper), lower: line(vermilion.lower) } },
+    mouth: {
+      ...mouth,
+      vermilion: { upper: line(vermilion.upper), lower: line(vermilion.lower) },
+    },
     faceLandmarks: {
-      globe: reflect(left.globe), endocanthion: reflect(left.endocanthion), exocanthion: reflect(left.exocanthion),
+      globe: reflect(left.globe),
+      endocanthion: reflect(left.endocanthion),
+      exocanthion: reflect(left.exocanthion),
       leftEye: left,
-      nasion: place("nasion"), pronasale: place("pronasale"), subnasale: place("subnasale"),
-      stomion, labraleInferius: lower, sublabiale: place("sublabiale"), pogonion: place("pogonion"), menton,
-      cheilion: reflect(cheilion), tragion: reflect(place("tragion")),
+      nasion: place("nasion"),
+      pronasale: place("pronasale"),
+      subnasale: place("subnasale"),
+      stomion,
+      labraleInferius: lower,
+      sublabiale: place("sublabiale"),
+      pogonion: place("pogonion"),
+      menton,
+      cheilion: reflect(cheilion),
+      tragion: reflect(place("tragion")),
     },
   };
 }

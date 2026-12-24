@@ -6,8 +6,13 @@ import { createClearanceReadout } from "./createClearanceReadout";
 import { packTriangle } from "./packTriangle";
 
 /** Create buffers for every pair of the given solids. */
-export function createClearanceWorkspace(solids: readonly IClearanceSolid[]): IClearanceWorkspace {
-  const triangle: Separation.ISeparationCore = packTriangle(Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0), 0);
+export function createClearanceWorkspace(
+  solids: readonly IClearanceSolid[],
+): IClearanceWorkspace {
+  const triangle: Separation.ISeparationCore = packTriangle(
+    Float64Array.of(0, 0, 0, 1, 0, 0, 0, 1, 0),
+    0,
+  );
   return {
     separation: Separation.createSeparationWorkspace([
       triangle,

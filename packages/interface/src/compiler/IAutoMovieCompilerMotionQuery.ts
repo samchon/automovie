@@ -16,7 +16,6 @@ import type {
   IAutoMovieResult,
   IAutoMovieRigidTransform,
 } from "..";
-
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
 /**

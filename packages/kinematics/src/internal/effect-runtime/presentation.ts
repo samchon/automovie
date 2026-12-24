@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerReader,
   IAutoMovieResult,
+  IAutoMovieCompilerMotion as Motion,
 } from "@automovie/interface";
 import { AutoMoviePhysicsFluid } from "@automovie/physics";
 
@@ -17,8 +17,13 @@ function admit<T>(producer: string, read: () => T): Result<T> {
   try {
     return { success: true, value: read() };
   } catch (error) {
-    return motionFailure(producer, "parameter", null, "a bound stream within its declared budget",
-      error instanceof Error ? error.message : String(error));
+    return motionFailure(
+      producer,
+      "parameter",
+      null,
+      "a bound stream within its declared budget",
+      error instanceof Error ? error.message : String(error),
+    );
   }
 }
 

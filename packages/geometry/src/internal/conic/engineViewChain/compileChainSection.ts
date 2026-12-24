@@ -1,7 +1,5 @@
-import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
-
-type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
+import type { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
 
 /**
  * Pack each arc's data for the readers of one section.
@@ -42,3 +40,5 @@ export function compileChainSection(
     sidedJoin,
   };
 }
+
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;

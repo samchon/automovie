@@ -52,7 +52,9 @@ export function declareDoor(
   const grip = { dimension: "grip" } as const;
   const sliding = kind === "sliding";
   const turns = hardware === "lever" || hardware === "knob";
-  const grasp: Length = hardware === "plate" ? pull.y : { dimension: "hardwareHeight" };
+  const grasp: Length = hardware === "plate"
+    ? pull.y
+    : { dimension: "hardwareHeight" };
   const above: Length = {
     operator: "+",
     left: grasp,
@@ -86,7 +88,11 @@ export function declareDoor(
 
   // From the latch edge toward the hinges: the backset, and there a lever's arm.
   const axis: Length = { operator: "*", left: side.sign, right: backset };
-  const tip: Length = { operator: "*", left: side.sign, right: { operator: "+", left: backset, right: grip } };
+  const tip: Length = {
+    operator: "*",
+    left: side.sign,
+    right: { operator: "+", left: backset, right: grip },
+  };
 
   // What the jamb beside the latch edge is cut out for, by its middle's height.
   const strikes = [
@@ -189,7 +195,11 @@ export function declareDoor(
   for (const { id: face, edge, out } of faces) {
     const outward: IAutoMovieVector3 = { x: 0, y: 0, z: out };
     if (turns) {
-      const off: Length = { operator: "*", left: out, right: { dimension: "projection" } };
+      const off: Length = {
+        operator: "*",
+        left: out,
+        right: { dimension: "projection" },
+      };
       latched.push(`${face}-stem`, `${face}-grip`);
       parts.push({
         id: `${face}-stem`,

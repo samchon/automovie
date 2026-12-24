@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagingAnswer, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingAnswer,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ILevelGroup } from "./ILevelGroup";
 import type { IMassLevel } from "./IMassLevel";
@@ -9,9 +13,6 @@ import { derivePolynomial } from "./derivePolynomial";
 import { readPolynomial } from "./readPolynomial";
 import { traceMassPiece } from "./traceMassPiece";
 import { turnMassForces } from "./turnMassForces";
-
-/** Precision of a moment that comes from a solved movement, as a part of the weight times the size. */
-const PRECISION: number = 1e-7;
 
 /**
  * List what the movement leaves out of the balance.
@@ -23,26 +24,52 @@ const PRECISION: number = 1e-7;
  *
  * @param length Size of the movement, metres.
  */
-export function listMassUntested(group: ILevelGroup, level: IMassLevel, length: number): IAutoMovieStagingAnswer[] {
+export function listMassUntested(
+  group: ILevelGroup,
+  level: IMassLevel,
+  length: number,
+): IAutoMovieStagingAnswer[] {
   const { phases, turn, gravity } = group;
   const answers: IAutoMovieStagingAnswer[] = [];
-  const add = (interval: IAutoMovieMotionInterval, part: string, missing: string): void => {
-    answers.push({ interval, part, outcome: { type: "untested", missing }, worst: null });
+  const add = (
+    interval: IAutoMovieMotionInterval,
+    part: string,
+    missing: string,
+  ): void => {
+    answers.push({
+      interval,
+      part,
+      outcome: { type: "untested", missing },
+      worst: null,
+    });
   };
   for (const [index, { source, contacts }] of phases.entries()) {
     if (!contacts.length) continue;
     const { inner, interval, applied, phase, mass } = source;
-    if (!inner) add(interval, "inner", `The angular momentum of the parts against each other in phase ${phase}. It counts as 0.`);
+    if (!inner)
+      add(interval, "inner", `The angular momentum of the parts against each other in phase ${phase}. It counts as 0.`);
     if (!inner && !applied.length) continue;
     let most: number = 0;
     for (const [number, piece] of level.pieces.entries()) {
       if (piece.phase !== index) continue;
-      const trace: (at: number) => IMassTrace = traceMassPiece(level, number, level.states[number]!);
+      const trace: (at: number) => IMassTrace = traceMassPiece(
+        level,
+        number,
+        level.states[number]!,
+      );
       for (const at of [0, piece.length]) {
         const { place, force, point }: IMassTrace = trace(at);
         const outer: Vector = turnMassForces(group, piece, at, place);
-        const change: number = inner ? readPolynomial(derivePolynomial(cutLevelCurve(inner, { begin: piece.begin, end: piece.begin + piece.length }, turn).y), at) : 0;
-        most = Math.max(most, Math.abs(change - outer.y - V.cross(V.subtract(point, place), force).y));
+        const change: number = inner
+          ? readPolynomial(
+              derivePolynomial(
+                cutLevelCurve(inner, { begin: piece.begin, end: piece.begin + piece.length }, turn).y,
+              ),
+              at,
+            )
+          : 0;
+        most =
+          Math.max(most, Math.abs(change - outer.y - V.cross(V.subtract(point, place), force).y));
       }
     }
     if (most > PRECISION * mass * gravity * length)
@@ -50,3 +77,6 @@ export function listMassUntested(group: ILevelGroup, level: IMassLevel, length: 
   }
   return answers;
 }
+
+/** Precision of a moment that comes from a solved movement, as a part of the weight times the size. */
+const PRECISION: number = 1e-7;

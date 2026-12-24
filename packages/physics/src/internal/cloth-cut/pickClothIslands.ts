@@ -6,11 +6,20 @@ export function pickClothIslands(topology: IAutoMovieGarmentTopology, kept: (par
   /** The whole cloth's particle for each one of the pieces. */
   particles: readonly number[];
 } {
-  const particles: number[] = topology.masses.flatMap((_, particle) => kept(particle) ? [particle] : []);
-  if (particles.length === topology.masses.length) return { topology, particles };
-  const slots: Map<number, number> = new Map(particles.map((particle, slot) => [particle, slot]));
-  const draws: number[] = topology.particles.flatMap((particle, draw) => slots.has(particle) ? [draw] : []);
-  const rows: Map<number, number> = new Map(draws.map((draw, row) => [draw, row]));
+  const particles: number[] = topology.masses.flatMap((_, particle) =>
+    kept(particle) ? [particle] : [],
+  );
+  if (particles.length === topology.masses.length)
+    return { topology, particles };
+  const slots: Map<number, number> = new Map(
+    particles.map((particle, slot) => [particle, slot]),
+  );
+  const draws: number[] = topology.particles.flatMap((particle, draw) =>
+    slots.has(particle) ? [draw] : [],
+  );
+  const rows: Map<number, number> = new Map(
+    draws.map((draw, row) => [draw, row]),
+  );
   const row = (draw: number): number => rows.get(draw)!;
   return {
     particles,
@@ -23,7 +32,9 @@ export function pickClothIslands(topology: IAutoMovieGarmentTopology, kept: (par
       indices: topology.indices.filter((draw) => rows.has(draw)).map(row),
       seams: [], rims: [],
       folds: topology.folds?.map((fold) => ({
-        ...fold, edges: fold.edges.filter(([a]) => rows.has(a)).map(([a, b]): [number, number] => [row(a), row(b)]),
+        ...fold, edges: fold.edges.filter(([a]) => rows.has(a)).map((
+          [a, b],
+        ): [number, number] => [row(a), row(b)]),
       })),
       overlays: topology.overlays?.map((overlay) => ({
         ...overlay, above: overlay.above.filter((draw) => rows.has(draw)).map(row),

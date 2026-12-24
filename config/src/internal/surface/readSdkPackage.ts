@@ -1,6 +1,6 @@
+import { minimatch } from "minimatch";
 import assert from "node:assert/strict";
 import path from "node:path";
-import { minimatch } from "minimatch";
 
 import type { ISdkManifest } from "./ISdkManifest";
 import type { ISdkPackage } from "./ISdkPackage";
@@ -58,5 +58,7 @@ export function readSdkPackage(built: boolean, source: string): ISdkPackage {
 
 /** Whether a pattern names a file, or a folder above it. */
 function covers(pattern: string, file: string): boolean {
-  return file === pattern || file.startsWith(pattern + "/") || minimatch(file, pattern, { dot: true });
+  return file === pattern ||
+    file.startsWith(pattern + "/") ||
+    minimatch(file, pattern, { dot: true });
 }

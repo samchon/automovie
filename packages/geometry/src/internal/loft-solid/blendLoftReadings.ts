@@ -23,7 +23,11 @@ export function blendLoftReadings(
   if (apart >= radius) return low;
   const [ax, ay, az]: [number, number, number] = slope(low);
   const [bx, by, bz]: [number, number, number] = slope(high);
-  const cosine: number = (ax * bx + ay * by + az * bz) / (Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz) || 1);
+  const cosine: number = (ax * bx +
+    ay * by +
+    az * bz) /
+    (Math.hypot(ax, ay, az) * Math.hypot(bx, by, bz) ||
+    1);
   const crossing: number = Math.max(0, 1 - cosine * cosine);
   const running: number = cosine > 0 ? 1 - crossing : 0;
   const h: number = 1 - apart / radius;
@@ -33,7 +37,10 @@ export function blendLoftReadings(
   const other: number = passing ? high.hold : 1;
   const both: number = own * other;
   const over: number = other * (1 - own) * h * h * (3 - 2 * h);
-  const weight: number = both * (crossing * share + running * h * (1.5 * h - 1)) + over;
+  const weight: number = both * (crossing * share +
+    running * h * (1.5 * h -
+    1)) +
+    over;
   return {
     distance: low.distance + both * (running * share * apart - crossing * h * share * radius / 3) + over * apart,
     hold: own + h * (1 - own) * other,

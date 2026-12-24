@@ -24,9 +24,7 @@ export function preparePhysicalFootstepAdjustorAdjust(
 
   // The region's boundary beyond its centroid, away from the support
   // (l.120-147).
-  const centroid: PhysicalPlanarPolygon.IPoint = planarPolygonCentroid(
-    region,
-  );
+  const centroid: PhysicalPlanarPolygon.IPoint = planarPolygonCentroid(region);
   const dx: number = centroid.x - support.x;
   const dy: number = centroid.y - support.y;
   const length: number = Math.hypot(dx, dy);

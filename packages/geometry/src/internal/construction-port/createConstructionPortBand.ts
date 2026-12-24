@@ -1,8 +1,19 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type {
+  IAutoMovieConstructionBandEdge,
+} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryConstructionPortOperations } from "../../operations/AutoMovieGeometryConstructionPortOperations";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import { invertConstructionRailPhase } from "../solid-construction/invertConstructionRailPhase";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import { CONSTRUCTION_PORT_BAND_REFLECTED } from "./CONSTRUCTION_PORT_BAND_REFLECTED";
@@ -22,13 +33,6 @@ import { constructionPortBandSigma } from "./constructionPortBandSigma";
 import { createConstructionPortBandWeigh } from "./createConstructionPortBandWeigh";
 import { createConstructionPortBandWeigh1 } from "./createConstructionPortBandWeigh1";
 import { crossConstructionPortSpeed } from "./crossConstructionPortSpeed";
-import type {
-  IAutoMovieConstructionBandEdge,
-} from "../../geometry/construction/IAutoMovieConstructionBandEdge";
-import type {
-  IAutoMovieConstructionPortField,
-} from "../../geometry/construction/IAutoMovieConstructionPortField";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const periodicConstructionPortField = AutoMovieGeometryConstructionPortOperations.periodicConstructionPortField;
@@ -407,24 +411,24 @@ export function createConstructionPortBand(
       u: number,
       c: number,
     ): IAutoMovieResult<ISolidSurfaceJet1, IAutoMovieGeometryError, null> {
-      const s: number = u / L;
-      let px: number = 0;
-      let py: number = 0;
-      let pz: number = 0;
-      let sx: number = 0;
-      let sy: number = 0;
-      let sz: number = 0;
-      let vx: number = 0;
-      let vy: number = 0;
-      let vz: number = 0;
-      if (s !== 1) {
-        const edge: ICreateConstructionPortBandEdge = curve.at(c);
-        const x: IConstructionPortBandCurve2 = {
-          p: edge.point,
-          d1: edge.first,
-          d2: edge.second,
-        };
-        const source: IAutoMovieResult<
+    const s: number = u / L;
+    let px: number = 0;
+    let py: number = 0;
+    let pz: number = 0;
+    let sx: number = 0;
+    let sy: number = 0;
+    let sz: number = 0;
+    let vx: number = 0;
+    let vy: number = 0;
+    let vz: number = 0;
+    if (s !== 1) {
+      const edge: ICreateConstructionPortBandEdge = curve.at(c);
+      const x: IConstructionPortBandCurve2 = {
+        p: edge.point,
+        d1: edge.first,
+        d2: edge.second,
+      };
+      const source: IAutoMovieResult<
           IConstructionPortBandJet1,
           IAutoMovieGeometryError,
           null
@@ -438,24 +442,24 @@ export function createConstructionPortBand(
                 CREATE_CONSTRUCTION_PORT_BAND_DIRECT,
               )
             : creased1(crease, x, c, constructionPortBandSigma(s)[0]);
-        if (!source.success) return source;
-        const w: IConstructionPortBandJet1 = createConstructionPortBandWeigh1(
-          source.value,
-          s,
-          1,
-        );
-        px += w.p[0];
-        py += w.p[1];
-        pz += w.p[2];
-        sx += w.s[0];
-        sy += w.s[1];
-        sz += w.s[2];
-        vx += w.v[0];
-        vy += w.v[1];
-        vz += w.v[2];
-      }
-      if (s !== 0) {
-        const source: IAutoMovieResult<
+      if (!source.success) return source;
+      const w: IConstructionPortBandJet1 = createConstructionPortBandWeigh1(
+        source.value,
+        s,
+        1,
+      );
+      px += w.p[0];
+      py += w.p[1];
+      pz += w.p[2];
+      sx += w.s[0];
+      sy += w.s[1];
+      sz += w.s[2];
+      vx += w.v[0];
+      vy += w.v[1];
+      vz += w.v[2];
+    }
+    if (s !== 0) {
+      const source: IAutoMovieResult<
           IConstructionPortBandJet1,
           IAutoMovieGeometryError,
           null
@@ -466,31 +470,31 @@ export function createConstructionPortBand(
           constructionPortBandSigma(1 - s)[0],
           CONSTRUCTION_PORT_BAND_REFLECTED,
         );
-        if (!source.success) return source;
-        const w: IConstructionPortBandJet1 = createConstructionPortBandWeigh1(
-          source.value,
-          1 - s,
-          -1,
-        );
-        px += w.p[0];
-        py += w.p[1];
-        pz += w.p[2];
-        sx += w.s[0];
-        sy += w.s[1];
-        sz += w.s[2];
-        vx += w.v[0];
-        vy += w.v[1];
-        vz += w.v[2];
-      }
-      return {
-        success: true,
-        value: {
-          p: [px, py, pz],
-          u: constructionPortBandScale([sx, sy, sz], 1 / L),
-          v: [vx, vy, vz],
-        },
-      };
+      if (!source.success) return source;
+      const w: IConstructionPortBandJet1 = createConstructionPortBandWeigh1(
+        source.value,
+        1 - s,
+        -1,
+      );
+      px += w.p[0];
+      py += w.p[1];
+      pz += w.p[2];
+      sx += w.s[0];
+      sy += w.s[1];
+      sz += w.s[2];
+      vx += w.v[0];
+      vy += w.v[1];
+      vz += w.v[2];
     }
+    return {
+      success: true,
+      value: {
+        p: [px, py, pz],
+        u: constructionPortBandScale([sx, sy, sz], 1 / L),
+        v: [vx, vy, vz],
+      },
+    };
+  }
   const value: IAutoMovieConstructionBandEdge = {
     surface,
     rail: (c: number): ReturnType<IAutoMovieConstructionBandEdge["rail"]> => {

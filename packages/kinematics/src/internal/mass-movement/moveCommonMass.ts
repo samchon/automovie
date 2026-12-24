@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedMass, IAutoMovieStagingAnswer, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedMass,
+  IAutoMovieStagingAnswer,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ILevelGroup } from "./ILevelGroup";
 import type { IMassLevel } from "./IMassLevel";
@@ -41,7 +45,12 @@ export function moveCommonMass(
   const size: IMassSize = sizeMassGroup(group);
   const heights = solveMassHeight(group, size, tolerance);
   if (heights.findings.length) return null;
-  const level: IMassLevel | null = solveMassLevel(group, heights.spans, size, tolerance);
+  const level: IMassLevel | null = solveMassLevel(
+    group,
+    heights.spans,
+    size,
+    tolerance,
+  );
   if (!level) return null;
   const { pieces, states } = level;
 
@@ -54,14 +63,26 @@ export function moveCommonMass(
     const { phase, height, length } = piece;
     const enters: boolean = phase !== pieces[index - 1]?.phase;
     // Before the first contact everything follows from the start alone.
-    if (!free) state = pieces[index - 1]?.bears === false && !enters ? state : states[index]!;
+    if (!free)
+      state =
+        pieces[index - 1]?.bears === false && !enters ? state : states[index]!;
     else if (enters) state = (["x", "z"] as const).flatMap((axis) => {
       const { kept, place, speed } = jumpMassState(phases[phase]!, axis);
       return [kept * before.centre[axis] + place, kept * before.velocity[axis] + speed];
     });
     if (enters && !piece.bears)
-      turning = enterMassFlight(group, pieces[index - 1], piece, turning, before, { x: state[0]!, y: height[0]!, z: state[2]! });
-    const written: IWrittenPiece | null = writeMassPiece(group, bodies, level, index, state, piece.bears ? null : turning, size.length, tolerance);
+      turning =
+        enterMassFlight(group, pieces[index - 1], piece, turning, before, { x: state[0]!, y: height[0]!, z: state[2]! });
+    const written: IWrittenPiece | null = writeMassPiece(
+      group,
+      bodies,
+      level,
+      index,
+      state,
+      piece.bears ? null : turning,
+      size.length,
+      tolerance,
+    );
     if (!written) return null;
     masses.push(...written.records);
     ({ state, turning } = written);
@@ -73,12 +94,26 @@ export function moveCommonMass(
   }
 
   const ended = checkEndTurning(group, turning, size, tolerance);
-  const untested: readonly IAutoMovieStagingAnswer[] = [...listMassUntested(group, level, size.length), ...ended.untested];
+  const untested: readonly IAutoMovieStagingAnswer[] = [
+    ...listMassUntested(group, level, size.length),
+    ...ended.untested,
+  ];
 
   const whole = boundMassPress(group, pieces, false, tolerance);
   if (!whole) return null;
-  const { reserves, held }: IMassReserves = measureMassReserves(group, { ...level, bounds: whole }, tolerance);
-  const spans = pieces.map(({ phase, begin, length, height }): IMassSpan => ({ phase, begin, end: begin + length, height }));
+  const { reserves, held }: IMassReserves = measureMassReserves(
+    group,
+    { ...level, bounds: whole },
+    tolerance,
+  );
+  const spans = pieces.map(
+    ({ phase, begin, length, height }): IMassSpan => ({
+      phase,
+      begin,
+      end: begin + length,
+      height,
+    }),
+  );
   const missed: Float64Array = new Float64Array(wishes.length);
   const against: Int32Array[] = wishes.map((wish, index) => {
     const knot: number = findMassKnot(spans, wish.second);
@@ -91,7 +126,9 @@ export function moveCommonMass(
     if (!miss.rises) return held;
     const reached = phases.flatMap(({ source, contacts }, phase) => {
       const [least, most]: readonly [number, number] = source.heights ?? [-Infinity, Infinity];
-      const met: boolean = pieces.some((piece) => piece.phase === phase && [0, piece.length].some((at) => {
+      const met: boolean = pieces.some((piece) => piece.phase === phase && [0, piece.length].some((
+        at,
+      ) => {
         const own: number = readPolynomial(piece.height, at);
         return own - least <= tolerance || most - own <= tolerance;
       }));
@@ -99,5 +136,8 @@ export function moveCommonMass(
     });
     return Int32Array.from(new Set([...held, ...reached]));
   });
-  return { movement: { masses, missed, held: against, reserves, untested }, findings: ended.findings };
+  return {
+    movement: { masses, missed, held: against, reserves, untested },
+    findings: ended.findings,
+  };
 }

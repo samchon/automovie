@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieCompiledModelPose, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieCompiledModelPose,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 export interface IResolvedLine {

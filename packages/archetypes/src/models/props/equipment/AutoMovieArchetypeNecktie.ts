@@ -93,17 +93,10 @@ export namespace AutoMovieArchetypeNecktie {
     | BowtieDimension
     | BowtieOpenDimension;
 
-  interface IBase {
-    /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
-
-    /** Scene object ID, defaulting to the kind's name. */
-    id?: string;
-  }
-
   /** The necktie's parameters. */
   export interface INecktieParams
-    extends IBase,
+    extends
+      IBase,
       Record<NecktieDimension, number>,
       Partial<Record<NecktieOpenDimension, number>> {
     /** Selects the necktie. */
@@ -118,7 +111,8 @@ export namespace AutoMovieArchetypeNecktie {
 
   /** The bow tie's parameters. */
   export interface IBowtieParams
-    extends IBase,
+    extends
+      IBase,
       Record<BowtieDimension, number>,
       Partial<Record<BowtieOpenDimension, number>> {
     /** Selects the bow tie. */
@@ -133,6 +127,14 @@ export namespace AutoMovieArchetypeNecktie {
 
   /** Parameters of either kind. */
   export type IParams = INecktieParams | IBowtieParams;
+
+  interface IBase {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to the kind's name. */
+    id?: string;
+  }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

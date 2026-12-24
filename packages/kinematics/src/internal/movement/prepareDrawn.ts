@@ -5,12 +5,12 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieEntity,
-  IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionMovementDrawn as Drawn,
-  IAutoMovieMotionPose,
-  IAutoMovieQuaternion as Quaternion,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieEntity,
+  IAutoMovieMotionPose,
+  IAutoMovieMotionMoved as Moved,
+  IAutoMovieQuaternion as Quaternion,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -29,16 +29,24 @@ export function prepareDrawn(
   while (owner.type === "drawn" && !owner.ground) owner = owner.leader;
   const ground = movement.ground ?? (owner.type === "vehicle" ? owner.guide.surface :
     "ground" in owner ? owner.ground : undefined);
-  if (ground?.type !== "plane" || !Number.isFinite(ground.height)) throw new RangeError("Supply a level support.");
+  if (ground?.type !== "plane" || !Number.isFinite(ground.height))
+    throw new RangeError("Supply a level support.");
   const floor: number = ground.height;
-  if (!(length > 0 && Number.isFinite(length))) throw new RangeError("The draught needs a positive finite length.");
+  if (!(length > 0 &&
+    Number.isFinite(length)))
+    throw new RangeError("The draught needs a positive finite length.");
   const rig = prepareEntityRig(entity, new Set());
-  const neutral: IAutoMovieMotionPose = { root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
-    links: {}, travels: {} };
-  if (!rig?.admits(neutral)) throw new RangeError("The load has no valid rest pose.");
+  const neutral: IAutoMovieMotionPose = {
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+    links: {},
+    travels: {},
+  };
+  if (!rig?.admits(neutral))
+    throw new RangeError("The load has no valid rest pose.");
   const sites = rig.prepared.pose(neutral).sites;
   function local(id: string): Vector {
-    if (!Object.hasOwn(sites, id)) throw new RangeError("Missing load site " + id + ".");
+    if (!Object.hasOwn(sites, id))
+      throw new RangeError("Missing load site " + id + ".");
     return sites[id]!.position;
   }
   const coupling: Vector = local(movement.coupling);
@@ -59,7 +67,9 @@ export function prepareDrawn(
   const restY: number = Q.rotateVector(roll, first).y;
   for (const point of rests) {
     // Two rotated coordinates each use two quaternion cross products.
-    const bound: number = 16 * Number.EPSILON * Math.max(Math.hypot(point.x, point.y), Math.hypot(first.x, first.y));
+    const bound: number = 16 *
+      Number.EPSILON *
+      Math.max(Math.hypot(point.x, point.y), Math.hypot(first.x, first.y));
     if (!(Math.abs(Q.rotateVector(roll, point).y - restY) <= bound))
       throw new RangeError("The resting sites cannot share a horizontal support by rolling.");
   }
@@ -79,7 +89,9 @@ export function prepareDrawn(
     if (!hitch) throw new RangeError("Missing leader site " + site + ".");
     const carrier: Frame = leaderRoot(t);
     const axis: Vector = V.horizontal(Q.rotateVector(carrier.rotation, front));
-    if (!(V.length(axis) > 0)) throw new RangeError("The leader needs a horizontal heading.");
+    if (!(V.length(axis) >
+      0))
+      throw new RangeError("The leader needs a horizontal heading.");
     const forward: Vector = V.normalize(axis);
     const yaw: Quaternion = Rotation.aimPlane(front, up, forward, up, 0);
     const work = works[routeIndex(works, t, (row) => row.start)];
@@ -91,10 +103,18 @@ export function prepareDrawn(
     const hook: Vector = Q.rotateVector(rotation, coupling);
     // Pythagoras in metres, factored to avoid squaring the line length.
     const rise: number = Math.abs(hitch.position.y - (y + hook.y));
-    if (!(rise <= length)) throw new RangeError("The draught cannot span the height difference.");
-    const run: number = length * Math.sqrt((length - rise) / length * (1 + rise / length));
-    const position = V.addScaled(V.subtract(hitch.position, hook), forward, -run);
-    if (![position.x, y, position.z].every(Number.isFinite)) throw new RangeError("The load exceeds coordinate range.");
+    if (!(rise <=
+      length))
+      throw new RangeError("The draught cannot span the height difference.");
+    const run: number = length *
+      Math.sqrt((length - rise) / length * (1 + rise / length));
+    const position = V.addScaled(
+      V.subtract(hitch.position, hook),
+      forward,
+      -run,
+    );
+    if (![position.x, y, position.z].every(Number.isFinite))
+      throw new RangeError("The load exceeds coordinate range.");
     return { position: { ...position, y }, rotation };
   }
   function pose(t: number): IAutoMovieMotionPose {
@@ -106,6 +126,15 @@ export function prepareDrawn(
     root(work.start);
     root(work.end);
   }
-  return { entity, start, end, root, pose, cycles: [], instants: [], rate: () => null,
-    frame: (type, id, t) => rig.frame(pose(t), type, id) };
+  return {
+    entity,
+    start,
+    end,
+    root,
+    pose,
+    cycles: [],
+    instants: [],
+    rate: () => null,
+    frame: (type, id, t) => rig.frame(pose(t), type, id),
+  };
 }

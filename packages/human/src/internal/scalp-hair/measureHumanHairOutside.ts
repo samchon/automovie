@@ -30,7 +30,9 @@ export function measureHumanHairOutside(
     const far: number = Math.hypot(x, y, z);
     if (far === 0) continue;
     reach[point] = far;
-    const [a, b, c]: number[] = [x, y, z].map((value: number): number => Math.round(value / far / CELL) + SIDE / 2);
+    const [a, b, c]: number[] = [x, y, z].map(
+      (value: number): number => Math.round(value / far / CELL) + SIDE / 2,
+    );
     const cell: number = a! + SIDE * (b! + SIDE * c!);
     const held: number | undefined = outer.get(cell);
     if (held === undefined || reach[held]! < far) outer.set(cell, point);

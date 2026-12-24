@@ -18,9 +18,9 @@ export function preparePhysicalDisturbanceFollowReentry(
   d: PhysicalIcpPlannerTools.IFloor,
   split: readonly PhysicalDisturbanceFollow.IReentrySplitItem[],
 ) => number {
-  const centre: PhysicalPlanarPolygon.IPoint = planarPolygonCentroid(
-    [...support],
-  );
+  const centre: PhysicalPlanarPolygon.IPoint = planarPolygonCentroid([
+    ...support,
+  ]);
   const edges: IPhysicalDisturbanceFollowReentryEdge[] = support.map(
     (
       a: PhysicalPlanarPolygon.IPoint,

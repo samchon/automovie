@@ -15,7 +15,10 @@ export function declareTorsoArmour(
   build: AutoMovieArchetypeArmour.IBuild,
 ): IArmourShell {
   const { neck, shoulder, arm, spread } = build.torso;
-  const share = (of: IArmourShell.Length, factor: number): IArmourShell.Length =>
+  const share = (
+    of: IArmourShell.Length,
+    factor: number,
+  ): IArmourShell.Length =>
     ({ operator: "*", left: factor, right: of });
   const height = { dimension: "height" } as const;
   const width = share({ dimension: "width" }, mail && !fitted ? spread : 1);

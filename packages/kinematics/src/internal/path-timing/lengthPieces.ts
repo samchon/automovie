@@ -14,18 +14,13 @@ import { slopeAt } from "./slopeAt";
 import { trackPiece } from "./trackPiece";
 
 /** Shares of a piece at which its speed and acceleration are compared. */
-const PROBES: readonly number[] = [0, (1 - 1 / Math.sqrt(3)) / 2, 0.5, (1 + 1 / Math.sqrt(3)) / 2, 1];
-
-/** Greatest number of times a piece is halved. */
-const HALVINGS = 20;
-
-/**
- * Longest piece that is written from the derivatives at its begin, a share of the time.
- *
- * Places have rounding, which a division by the third power of a shorter time would blow
- * up. What such a piece misses at its end grows by the fourth power and is below rounding.
- */
-const SHORT_PIECE = 1e-4;
+const PROBES: readonly number[] = [
+  0,
+  (1 - 1 / Math.sqrt(3)) / 2,
+  0.5,
+  (1 + 1 / Math.sqrt(3)) / 2,
+  1,
+];
 
 /**
  * Write a course over the length of a way as cubics of its parameter.
@@ -48,11 +43,16 @@ export function lengthPieces(
 ): IAutoMovieStagingResult<Pick<ITimingPieces, "times" | "coefficients">> {
   const { cubicAcceleration, cubicRange, cubicRate, cubicValue, writeCubicPiece }: typeof AutoMovieGeometryCubicPieceOperations =
     AutoMovieGeometryCubicPieceOperations;
-  const cubics: readonly Float64Array[] = law.times.slice(1).map((_, cell: number): Float64Array =>
-    Float64Array.from(law.coefficients.slice(4 * cell, 4 * cell + 4)));
+  const cubics: readonly Float64Array[] = law.times.slice(1).map(
+    (_, cell: number): Float64Array =>
+      Float64Array.from(law.coefficients.slice(4 * cell, 4 * cell + 4)),
+  );
   const top: number = cubics.reduce(
     (most: number, cubic: Float64Array, cell: number): number =>
-      Math.max(most, cubicRange(cubic, 0, 0, law.times[cell + 1] - law.times[cell], 1).greatest),
+      Math.max(
+        most,
+        cubicRange(cubic, 0, 0, law.times[cell + 1] - law.times[cell], 1).greatest,
+      ),
     0,
   );
   const pull: number = Math.min(limits.gain, limits.braking);
@@ -62,23 +62,48 @@ export function lengthPieces(
   for (const [cell, wanted] of cubics.entries()) {
     const begin: number = law.times[cell];
     const open: [number, number, number][] = knotSeconds(table, wanted, law.times[cell + 1] - begin)
-      .map((second: number, at: number, all: readonly number[]): [number, number, number] => [second, all[at + 1], 0])
+      .map((
+        second: number,
+        at: number,
+        all: readonly number[],
+      ): [number, number, number] => [second, all[at + 1], 0])
       .slice(0, -1)
       .reverse();
     for (let next = open.pop(); next !== undefined; next = open.pop()) {
       const [from, to, depth]: [number, number, number] = next;
-      const ends = [from, to].map((second: number): readonly [number, number] => {
-        const [place, piece] = placeAtLength(track, table, cubicValue(wanted, 0, second));
-        return [place, cubicRate(wanted, 0, second) / slopeAt(track, piece, place)[0]];
-      });
-      const part: number = trackPiece(track.knots, (ends[0][0] + ends[1][0]) / 2);
+      const ends = [from, to].map(
+        (second: number): readonly [number, number] => {
+          const [place, piece] = placeAtLength(
+            track,
+            table,
+            cubicValue(wanted, 0, second),
+          );
+          return [
+            place,
+            cubicRate(wanted, 0, second) / slopeAt(track, piece, place)[0],
+          ];
+        },
+      );
+      const part: number = trackPiece(
+        track.knots,
+        (ends[0][0] + ends[1][0]) / 2,
+      );
       const time: number = to - from;
       const [begins, rate]: readonly [number, number] = ends[0];
-      if (time > SHORT_PIECE * law.times[law.times.length - 1]) writeCubicPiece(cubic, 0, time, begins, rate, ...ends[1]);
+      if (time > SHORT_PIECE * law.times[law.times.length -
+        1])
+        writeCubicPiece(cubic, 0, time, begins, rate, ...ends[1]);
       else {
         const [slope, change, bend] = slopeAt(track, part, begins);
-        const push: number = (cubicAcceleration(wanted, 0, from) - change * rate ** 2) / slope;
-        cubic.set([begins, rate, push / 2, (6 * wanted[3] - 3 * change * rate * push - bend * rate * rate ** 2) / (6 * slope)]);
+        const push: number = (cubicAcceleration(wanted, 0, from) -
+          change * rate ** 2) /
+          slope;
+        cubic.set([
+          begins,
+          rate,
+          push / 2,
+          (6 * wanted[3] - 3 * change * rate * push - bend * rate * rate ** 2) / (6 * slope),
+        ]);
       }
       const good: boolean = PROBES.every((share: number): boolean => {
         const second: number = share * (to - from);
@@ -111,3 +136,14 @@ export function lengthPieces(
   }
   return { success: true, value: { times, coefficients } };
 }
+
+/** Greatest number of times a piece is halved. */
+const HALVINGS = 20;
+
+/**
+ * Longest piece that is written from the derivatives at its begin, a share of the time.
+ *
+ * Places have rounding, which a division by the third power of a shorter time would blow
+ * up. What such a piece misses at its end grows by the fourth power and is below rounding.
+ */
+const SHORT_PIECE = 1e-4;

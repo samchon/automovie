@@ -11,8 +11,12 @@ import { muteStatement } from "./muteStatement";
  *
  * @param seconds The second of each moment. Not a number for one that never comes.
  */
-export function settleMoments(staging: IAutoMovieResolvedStaging, seconds: Float64Array): IAutoMovieResolvedStaging {
-  const isNever = (moment: number): boolean => moment >= 0 && Number.isNaN(seconds[moment]!);
+export function settleMoments(
+  staging: IAutoMovieResolvedStaging,
+  seconds: Float64Array,
+): IAutoMovieResolvedStaging {
+  const isNever = (moment: number): boolean => moment >= 0 &&
+    Number.isNaN(seconds[moment]!);
   return {
     ...staging,
     bodies: staging.bodies.map((body) => {
@@ -20,9 +24,11 @@ export function settleMoments(staging: IAutoMovieResolvedStaging, seconds: Float
       return isNever(body.to) ? { ...body, to: 1 } : body;
     }),
     statements: staging.statements.map((one) => {
-      if (isNever(one.from)) return { ...muteStatement(one), from: -1, to: -1, cuts: new Int32Array(0), moments: new Int32Array(0) };
+      if (isNever(one.from))
+        return { ...muteStatement(one), from: -1, to: -1, cuts: new Int32Array(0), moments: new Int32Array(0) };
       // What asks for nothing needs no time, and may not be refused for having none.
-      if (one.statement.type === "instant") return one.to === one.from ? one : { ...one, to: one.from };
+      if (one.statement.type === "instant")
+        return one.to === one.from ? one : { ...one, to: one.from };
       return isNever(one.to) ? { ...one, to: 1 } : one;
     }),
   };

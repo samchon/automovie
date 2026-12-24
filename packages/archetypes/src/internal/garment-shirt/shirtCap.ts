@@ -2,9 +2,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { BRIAN_BLOCK } from "./BRIAN_BLOCK";
 
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The cap of a sleeve cut in two along its centre line, `X = 0`, from the
  * underarm at `Y = 0` up to the `crown` on that line. The half's own side lies
@@ -166,3 +163,6 @@ export function shirtCap(
           ],
   };
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

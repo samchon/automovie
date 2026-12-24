@@ -7,12 +7,12 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanGraspUse,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
@@ -22,8 +22,8 @@ import { solveContactSpin } from "../human-goals/solveContactSpin";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { CoupledGripManifold } from "./CoupledGripManifold";
-import type { ICustodyAction } from "./ICustodyAction";
 import type { ICoupledGripKey } from "./ICoupledGripKey";
+import type { ICustodyAction } from "./ICustodyAction";
 import type { IFrameKey } from "./IFrameKey";
 import { handleWraps } from "./handleWraps";
 import { solveCoupledGrip } from "./solveCoupledGrip";
@@ -62,18 +62,33 @@ export function prepareUseHandle(
   if (!fit || !bones || !rig.skeleton || !shoulder || !elbow || !hand)
     return motionFailure("motion.custody", "service", use.line, "a measured arm presenting a tool",
       "The requested presentation needs another placement law.", ["use"]);
-  const at = typeof use.at === "object" ? use.at.region ?? use.at.type : use.at;
+  const at = typeof use.at === "object"
+    ? (use.at.region ?? use.at.type)
+    : use.at;
   const place = at && at !== "ahead" ? rigSite(rig, bones, at) : undefined;
-  if ((at && at !== "ahead" && !place) || ((use.line === "worn" || use.line === "along") && !place))
+  if (
+    (at &&
+    at !== "ahead" &&
+    !place) ||
+    ((use.line === "worn" ||
+    use.line === "along") &&
+    !place)
+  )
     return motionFailure("motion.custody", "reference", at ?? "worn", "a measured use site on the wearer",
       "The presentation site is unavailable.", ["use", "at"]);
   const up = { x: 0, y: 1, z: 0 };
   const ahead = { x: 0, y: 0, z: 1 };
   const level = place ? V.scale(ahead, -1) : ahead;
-  const direction = use.line === "forearm" ? level : use.line === "square" ? up :
-    use.line === "oblique" ? V.normalize(V.add(level, up)) : { x: side === "right" ? 1 : -1, y: 0, z: 0 };
+  const direction = use.line === "forearm"
+    ? level
+    : use.line === "square"
+      ? up
+      : use.line === "oblique"
+        ? V.normalize(V.add(level, up))
+        : { x: side === "right" ? 1 : -1, y: 0, z: 0 };
   const shaft = V.normalize(V.subtract(tip.position, handle.position));
-  const pose = owner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+  const pose = owner.motion?.pose ??
+    { skeleton: rig.skeleton.id, root: null, joints: [] };
   const toWorld = Rigid.prepareCompose(root);
   const point = Rigid.preparePoint(root);
   const joint = Rigid.prepareParent(grip);
@@ -84,15 +99,25 @@ export function prepareUseHandle(
   const bend = V.addScaled(shoulder, up, -upper);
   const presented = V.addScaled(bend, ahead, lower);
   const forearm = V.normalize(V.subtract(hand.worldPosition, elbow));
-  const neutral = Q.multiply(Rotation.prepareShortestArcFrom(forearm)(ahead), hand.worldRotation);
+  const neutral = Q.multiply(
+    Rotation.prepareShortestArcFrom(forearm)(ahead),
+    hand.worldRotation,
+  );
   const close = Rigid.prepareCompose(entry);
-  const axis = Rigid.prepareRelative(close(handle))({ position: point(shoulder), rotation: root.rotation }).position;
+  const axis = Rigid.prepareRelative(close(handle))({
+    position: point(shoulder),
+    rotation: root.rotation,
+  }).position;
   const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
-  const turn = symmetry === "round" ? Math.atan2(axis.z, axis.y) / Q.DEG2RAD : 0;
+  const turn = symmetry === "round"
+    ? Math.atan2(axis.z, axis.y) / Q.DEG2RAD
+    : 0;
   // Strictly respect declared handle symmetry: no off-axis roll on symmetry: "none".
-  const rotations = symmetry === "none" ? [0]
-    : symmetry === "round" ? [turn, turn + 180, turn + 90, turn - 90]
-    : [0, 180];
+  const rotations = symmetry === "none"
+    ? [0]
+    : symmetry === "round"
+      ? [turn, turn + 180, turn + 90, turn - 90]
+      : [0, 180];
   const approach = Rigid.prepareCompose(handle);
   const pole = point(elbow);
   const usePole = point(bend);
@@ -100,13 +125,19 @@ export function prepareUseHandle(
   const entered = V.subtract(pole, shoulderWorld);
   const elbowIndex = Index[`${side}LowerArm`];
   const stageFrames = keys && context
-    ? keys.filter(({ time }) => time <= context.row.interval.end).map(({ time, pose: frame, carrySocket }, index) => ({
-      place: Rigid.prepareCompose(frame),
-      carrySocket, actor: index === 0 ? owner : context.base(owner.id, { filmSecond: time, side: "left" }),
-    }))
+    ? keys.filter(({ time }) => time <= context.row.interval.end).map(
+        ({ time, pose: frame, carrySocket }, index) => ({
+          place: Rigid.prepareCompose(frame),
+          carrySocket,
+          actor: index === 0
+            ? owner
+            : context.base(owner.id, { filmSecond: time, side: "left" }),
+        }),
+      )
     : undefined;
   const placeNormal = place && Q.rotateVector(place.rotation, up);
-  const opposedPlace = place && { position: place.position, rotation: Q.multiply(place.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
+  const opposedPlace = place &&
+    { position: place.position, rotation: Q.multiply(place.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
   const acrossProp = use.line === "across" && place && opposedPlace && placeNormal ? (() => {
     const tipNormal = Q.rotateVector(tip.rotation, up);
     if (V.length(V.cross(tipNormal, up)) > 1e-6) {
@@ -121,7 +152,10 @@ export function prepareUseHandle(
   // (symmetry: "none"), test the 4 cardinal palm-inward wraps plus the
   // closed-form forearm-aligned tangent wraps at closure, use and carry.
   const transverse = [transverseWrap(1), transverseWrap(-1)];
-  const axial = [{ x: 1, y: 0, z: 0, w: 0 }, { x: 0, y: 0, z: 1, w: 0 }];
+  const axial = [
+    { x: 1, y: 0, z: 0, w: 0 },
+    { x: 0, y: 0, z: 1, w: 0 },
+  ];
   const wraps = symmetry === "round" && use.line === "forearm"
     ? [...axial, ...transverse]
     : symmetry === "none"
@@ -132,7 +166,10 @@ export function prepareUseHandle(
         }).map(({ rotation }) => rotation);
         if (acrossProp) {
           const useHandleWorld = toWorld(Rigid.prepareCompose(acrossProp)(handle));
-          for (const frame of handleWraps(side, identityHandle, { world: useHandleWorld, elbow: usePole }).slice(4))
+          for (
+            const frame of
+            handleWraps(side, identityHandle, { world: useHandleWorld, elbow: usePole }).slice(4)
+          )
             baseWraps.push(frame.rotation);
           // Closed-form midpoint between the closure and presentation forearm rays
           // in the handle's tangent plane (strictly 0° normal error, 0 mm offset).
@@ -153,7 +190,10 @@ export function prepareUseHandle(
           const lastElbow = last.actor?.bones?.[elbowIndex]
             ? Rigid.preparePoint(last.actor.root)(last.actor.bones[elbowIndex]!.worldPosition)
             : pole;
-          for (const frame of handleWraps(side, identityHandle, { world: last.place(handle), elbow: lastElbow }).slice(4))
+          for (
+            const frame of
+            handleWraps(side, identityHandle, { world: last.place(handle), elbow: lastElbow }).slice(4)
+          )
             baseWraps.push(frame.rotation);
         }
         return baseWraps;
@@ -161,10 +201,13 @@ export function prepareUseHandle(
       : transverse;
   const extras = context && extraFrames?.length
     ? extraFrames.map(({ time, pose: frame, carrySocket, spin, opening }) => ({
-      time,
-      place: Rigid.prepareCompose(frame),
-      spin, opening, carrySocket, actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
-    }))
+        time,
+        place: Rigid.prepareCompose(frame),
+        spin,
+        opening,
+        carrySocket,
+        actor: context.base(owner.id, { filmSecond: time, side: "left" }) ?? context.base(owner.id, { filmSecond: time }),
+      }))
     : [];
   if (symmetry === "round") {
     // The wrist centre is offset from the palm's contact radius. Project
@@ -175,20 +218,29 @@ export function prepareUseHandle(
       const upper = stage.actor?.bones?.[Index[`${side}UpperArm`]];
       if (!upper || !stage.actor || stage.carrySocket) continue;
       const world = stage.place(handle);
-      const delta = V.subtract(Rigid.preparePoint(stage.actor.root)(upper.worldPosition), world.position);
+      const delta = V.subtract(
+        Rigid.preparePoint(stage.actor.root)(upper.worldPosition),
+        world.position,
+      );
       const local = Q.rotateVector(Q.inverse(world.rotation), delta);
-      if (Math.hypot(local.y, local.z) > 0) aims.push(Math.atan2(local.z, local.y) / Q.DEG2RAD);
+      if (Math.hypot(local.y, local.z) > 0)
+        aims.push(Math.atan2(local.z, local.y) / Q.DEG2RAD);
     }
     const ends = aims.length;
     for (let i = 1; i < ends; ++i) {
       for (const from of new Set([aims[0]!, aims[i - 1]!])) {
         const delta = (aims[i]! - from) * Q.DEG2RAD;
-        aims.push(from + Math.atan2(Math.sin(delta), Math.cos(delta)) / (2 * Q.DEG2RAD));
+        aims.push(
+          from + Math.atan2(Math.sin(delta), Math.cos(delta)) / (2 * Q.DEG2RAD),
+        );
       }
     }
     const angles = new Set(rotations);
     for (const rotation of wraps) {
-      const offset = joint({ position: { x: 0, y: diameter / 2, z: 0 }, rotation }).position;
+      const offset = joint({
+        position: { x: 0, y: diameter / 2, z: 0 },
+        rotation,
+      }).position;
       const phase = Math.atan2(offset.z, offset.y) / Q.DEG2RAD;
       for (const aim of aims) {
         angles.add(aim - phase);
@@ -213,8 +265,23 @@ export function prepareUseHandle(
           seats.push(...wearSeatTurns(opposedPlace, Rigid.prepareRelative(tip)(attachment).position, shoulder, true));
         for (const seat of seats) {
           const propAtWear = Rigid.prepareParent(tip)(seat);
-          const key = toWorld(joint(Rigid.prepareCompose(propAtWear)(attachment)));
-          if (fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole, reach: "exact" }, action).success) {
+          const key = toWorld(
+            joint(Rigid.prepareCompose(propAtWear)(attachment)),
+          );
+          if (
+            fit(
+              root,
+              pose,
+              bones,
+              {
+                rotation: key.rotation,
+                point: key.position,
+                bend: usePole,
+                reach: "exact",
+              },
+              action,
+            ).success
+          ) {
             reachesUse = true;
             break;
           }
@@ -229,26 +296,54 @@ export function prepareUseHandle(
         const along = use.line === "along";
         const localAxis = along ? normal : line;
         const worldAxis = along ? V.scale(placeNormal!, -1) : direction;
-        const aligned = Q.multiply(Rotation.prepareShortestArcFrom(Q.rotateVector(neutral, localAxis))(worldAxis), neutral);
+        const aligned = Q.multiply(
+          Rotation.prepareShortestArcFrom(Q.rotateVector(neutral, localAxis))(
+            worldAxis,
+          ),
+          neutral,
+        );
         const orientations = [aligned];
         if (place) {
           // Match a second measured ray in the plane normal to the constrained
           // axis. A degenerate projection supplies no further roll information.
           const aim = (local: Frame["position"], target: Frame["position"]) => {
-            if (V.length(V.cross(localAxis, local)) > 1e-6 && V.length(V.cross(worldAxis, target)) > 1e-6)
+            if (
+              V.length(V.cross(localAxis, local)) > 1e-6 &&
+              V.length(V.cross(worldAxis, target)) > 1e-6
+            )
               orientations.push(Rotation.aimPlane(localAxis, local, worldAxis, target, 0));
           };
           if (!along && placeNormal) aim(normal, V.scale(placeNormal, -1));
-          for (const anchor of [bend, shoulder]) aim(working.position, V.subtract(place.position, anchor));
+          for (const anchor of [bend, shoulder])
+            aim(working.position, V.subtract(place.position, anchor));
 
-          const enteredLocal = Q.multiply(Q.inverse(root.rotation), wrist.rotation);
+          const enteredLocal = Q.multiply(
+            Q.inverse(root.rotation),
+            wrist.rotation,
+          );
           aim(working.position, Q.rotateVector(enteredLocal, working.position));
         }
         for (const orientation of orientations) {
-          const target = place ? V.subtract(place.position, Q.rotateVector(orientation, working.position)) : presented;
+          const target = place
+            ? V.subtract(
+                place.position,
+                Q.rotateVector(orientation, working.position),
+              )
+            : presented;
           const key = toWorld({ position: target, rotation: orientation });
-          if (fit(root, pose, bones, { rotation: key.rotation, point: key.position, bend: usePole,
-            reach: "exact", contact: working.position }, action).success) {
+          if (fit(
+            root,
+            pose,
+            bones,
+            {
+              rotation: key.rotation,
+              point: key.position,
+              bend: usePole,
+              reach: "exact",
+              contact: working.position,
+            },
+            action,
+          ).success) {
             reachesUse = true;
             break;
           }
@@ -260,8 +355,19 @@ export function prepareUseHandle(
       // In that case retain the bend plane of the presentation.
       const ray = V.subtract(wrist.position, shoulderWorld);
       const closurePole = V.length(V.cross(ray, entered)) > 0 ? pole : usePole;
-      const closure = fit(root, pose, bones, { point: wrist.position, rotation: wrist.rotation, bend: closurePole,
-        reach: "exact", contact: grip.position }, action);
+      const closure = fit(
+        root,
+        pose,
+        bones,
+        {
+          point: wrist.position,
+          rotation: wrist.rotation,
+          bend: closurePole,
+          reach: "exact",
+          contact: grip.position,
+        },
+        action,
+      );
       if (!closure.success) continue;
       ++closures;
       const poses: IAutoMoviePose[] = [closure.value.pose];
@@ -269,25 +375,50 @@ export function prepareUseHandle(
       for (const stage of stageFrames?.slice(1) ?? []) {
         const { actor } = stage;
         const middle = actor?.bones?.[elbowIndex];
-        if (!actor?.bones || !middle) { valid = false; break; }
+        if (!actor?.bones || !middle) {
+          valid = false;
+          break;
+        }
         const stageWrist = joint(stage.carrySocket ?? stage.place(attachment));
-        const result = fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-          actor.bones, { point: stageWrist.position, rotation: stageWrist.rotation, reach: "exact",
-            bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action);
-        if (!result.success) { valid = false; break; }
+        const result = fit(
+          actor.root,
+          actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+          actor.bones,
+          {
+            point: stageWrist.position,
+            rotation: stageWrist.rotation,
+            reach: "exact",
+            bend: Rigid.preparePoint(actor.root)(middle.worldPosition),
+            contact: grip.position,
+          },
+          action,
+        );
+        if (!result.success) {
+          valid = false;
+          break;
+        }
         poses.push(result.value.pose);
       }
       if (!valid) continue;
       ++carries;
       let solvedSpins: Map<object, number> | undefined;
-      for (const { place: extraPlace, actor, carrySocket, spin, opening } of extras) {
+      for (
+        const { place: extraPlace, actor, carrySocket, spin, opening } of
+        extras
+      ) {
         const middle = actor?.bones?.[elbowIndex];
-        if (!actor?.bones || !middle) { valid = false; break; }
+        if (!actor?.bones || !middle) {
+          valid = false;
+          break;
+        }
         if (spin) {
           const bones = actor.bones;
           const bend = Rigid.preparePoint(actor.root)(middle.worldPosition);
-          const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
-          const chosen = solveContactSpin(spin.from, spin.to, spin.bias, (angle) => {
+          const base = actor.motion?.pose ??
+            { skeleton: rig.skeleton.id, root: null, joints: [] };
+          const chosen = solveContactSpin(spin.from, spin.to, spin.bias, (
+            angle,
+          ) => {
             let worst = 0;
             for (const frame of spin.poses(angle)) {
               const wrist = joint(Rigid.prepareCompose(frame)(attachment));
@@ -297,7 +428,10 @@ export function prepareUseHandle(
             }
             return worst;
           });
-          if (chosen === undefined) { valid = false; break; }
+          if (chosen === undefined) {
+            valid = false;
+            break;
+          }
           if (spin.stage) {
             solvedSpins ??= new Map();
             solvedSpins.set(spin.stage, chosen);
@@ -307,9 +441,12 @@ export function prepareUseHandle(
         if (opening) {
           const bones = actor.bones;
           const bend = Rigid.preparePoint(actor.root)(middle.worldPosition);
-          const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
+          const base = actor.motion?.pose ??
+            { skeleton: rig.skeleton.id, root: null, joints: [] };
           const midDeg = (opening.minDeg + opening.maxDeg) / 2;
-          const chosen = solveContactSpin(opening.minDeg, opening.maxDeg, midDeg, (deg) => {
+          const chosen = solveContactSpin(opening.minDeg, opening.maxDeg, midDeg, (
+            deg,
+          ) => {
             let worst = 0;
             for (const frame of opening.posesAt(deg)) {
               const wrist = joint(Rigid.prepareCompose(frame)(attachment));
@@ -319,7 +456,10 @@ export function prepareUseHandle(
             }
             return worst;
           });
-          if (chosen === undefined) { valid = false; break; }
+          if (chosen === undefined) {
+            valid = false;
+            break;
+          }
           if (opening.stage) {
             solvedSpins ??= new Map();
             solvedSpins.set(opening.stage, chosen);
@@ -327,14 +467,25 @@ export function prepareUseHandle(
           continue;
         }
         const extraWrist = joint(carrySocket ?? extraPlace(attachment));
-        if (!fit(actor.root, actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
-          actor.bones, { point: extraWrist.position, rotation: extraWrist.rotation, reach: "exact",
-            bend: Rigid.preparePoint(actor.root)(middle.worldPosition), contact: grip.position }, action).success) {
+        if (!fit(
+          actor.root,
+          actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] },
+          actor.bones,
+          {
+            point: extraWrist.position,
+            rotation: extraWrist.rotation,
+            reach: "exact",
+            bend: Rigid.preparePoint(actor.root)(middle.worldPosition),
+            contact: grip.position,
+          },
+          action,
+        ).success) {
           valid = false;
           break;
         }
       }
-      if (valid) return { success: true, value: { handle: attachment, pose: closure.value.pose, poses, solvedSpins } };
+      if (valid)
+        return { success: true, value: { handle: attachment, pose: closure.value.pose, poses, solvedSpins } };
     }
   }
   // Stage 1: Coupled G1 projected LM over declared attachment manifold,
@@ -352,16 +503,18 @@ export function prepareUseHandle(
       };
   const liftKeys: ICoupledGripKey[] = stageFrames && stageFrames.length > 0
     ? stageFrames.filter((s) => s.actor !== undefined).map((s, idx) => ({
-      time: keys?.[idx]?.time ?? context?.row.entry ?? 0,
-      actor: s.actor!,
-      place: s.place,
-      carrySocket: s.carrySocket,
-    }))
-    : [{
-      time: context?.row.entry ?? 0,
-      actor: owner,
-      place: close,
-    }];
+        time: keys?.[idx]?.time ?? context?.row.entry ?? 0,
+        actor: s.actor!,
+        place: s.place,
+        carrySocket: s.carrySocket,
+      }))
+    : [
+        {
+          time: context?.row.entry ?? 0,
+          actor: owner,
+          place: close,
+        },
+      ];
   const coupledKeys: ICoupledGripKey[] = [
     ...liftKeys,
     ...extras.filter((e) => e.actor !== undefined).map((e) => ({
@@ -389,9 +542,15 @@ export function prepareUseHandle(
       wristAt(attachment: Frame, gammaDeg: number) {
         if (use.line === "worn" && opposedPlace) {
           const seatRot = use.round && placeNormal
-            ? Q.multiply(Q.prepareAxisAngle(V.normalize(placeNormal))(gammaDeg), opposedPlace.rotation)
+            ? Q.multiply(
+                Q.prepareAxisAngle(V.normalize(placeNormal))(gammaDeg),
+                opposedPlace.rotation,
+              )
             : opposedPlace.rotation;
-          const seat: Frame = { position: opposedPlace.position, rotation: seatRot };
+          const seat: Frame = {
+            position: opposedPlace.position,
+            rotation: seatRot,
+          };
           const propAtWear = Rigid.prepareParent(tip)(seat);
           return {
             wrist: toWorld(joint(Rigid.prepareCompose(propAtWear)(attachment))),
@@ -405,9 +564,19 @@ export function prepareUseHandle(
         const along = use.line === "along";
         const localAxis = along ? normal : line;
         const worldAxis = along ? V.scale(placeNormal!, -1) : direction;
-        const aligned = Q.multiply(Rotation.prepareShortestArcFrom(Q.rotateVector(neutral, localAxis))(worldAxis), neutral);
-        const rolled = Q.multiply(Q.prepareAxisAngle(V.normalize(worldAxis))(gammaDeg), aligned);
-        const target = place ? V.subtract(place.position, Q.rotateVector(rolled, working.position)) : presented;
+        const aligned = Q.multiply(
+          Rotation.prepareShortestArcFrom(Q.rotateVector(neutral, localAxis))(
+            worldAxis,
+          ),
+          neutral,
+        );
+        const rolled = Q.multiply(
+          Q.prepareAxisAngle(V.normalize(worldAxis))(gammaDeg),
+          aligned,
+        );
+        const target = place
+          ? V.subtract(place.position, Q.rotateVector(rolled, working.position))
+          : presented;
         return {
           wrist: toWorld({ position: target, rotation: rolled }),
           contact: working.position,
@@ -428,11 +597,26 @@ export function prepareUseHandle(
     };
   }
   if (coupled.status === "missingEvidence") {
-    return motionFailure("motion.custody", "reference", coupled.target,
-      "complete articulated bones for tool presentation", coupled.reason, ["use"],
-      { termination: "missingEvidence", witness: { task: `useHandle:${use.line}` } });
+    return motionFailure(
+      "motion.custody",
+      "reference",
+      coupled.target,
+      "complete articulated bones for tool presentation",
+      coupled.reason,
+      ["use"],
+      {
+        termination: "missingEvidence",
+        witness: { task: `useHandle:${use.line}` },
+      },
+    );
   }
-  return motionFailure("motion.custody", "reach", use.tip, "one grasp reaching both closure and presentation",
-    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets; ${coupled.reason}).`, ["use"],
-    { termination: coupled.termination, witness: coupled.witness });
+  return motionFailure(
+    "motion.custody",
+    "reach",
+    use.tip,
+    "one grasp reaching both closure and presentation",
+    `No shared grip for ${use.line} use (${presentations} presentations, ${closures} closures, ${carries} carries, ${extras.length} subsequent targets; ${coupled.reason}).`,
+    ["use"],
+    { termination: coupled.termination, witness: coupled.witness },
+  );
 }

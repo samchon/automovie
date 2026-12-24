@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createLipstickArchetype } from "../../../internal/handheld-accessories/createLipstickArchetype";
 import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 

@@ -41,24 +41,47 @@ export function packMemory(
   const { matters, cords, masses, solids, holds, gives, rigids: bodies, groups, joints: hinges, relations } = one;
   const shape: Float64Array = readBase(one, state.bases, second);
   const count: number = solids.length;
-  const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : [])).concat(state.gone);
+  const gone: readonly number[] = holds.flatMap(({ statement }, hold) => (state.parted[hold] > 0 ? [statement] : [])).concat(
+    state.gone,
+  );
   const joined: number = gives.length + HELD * holds.length;
   const head: readonly number[] = [
-    state.step, state.calm, state.level, state.give, state.since, count, holds.length, gone.length, masses.length, bodies.length,
-    ...gone, ...state.bonds, ...state.pulls.subarray(gives.length, joined), ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
+    state.step,
+    state.calm,
+    state.level,
+    state.give,
+    state.since,
+    count,
+    holds.length,
+    gone.length,
+    masses.length,
+    bodies.length,
+    ...gone,
+    ...state.bonds,
+    ...state.pulls.subarray(gives.length, joined),
+    ...state.pulls.subarray(joined + HELD * hinges.length, joined + HELD * hinges.length + relations.length),
   ];
-  const lines = matters.map((matter, number): AutoMoviePhysicsLooseSimulation.IState => {
+  const lines = matters.map((
+    matter,
+    number,
+  ): AutoMoviePhysicsLooseSimulation.IState => {
     const { part, first, count: own } = matter;
     const { start, pieces }: Pick<ILooseCord, "start" | "pieces"> = number < cords.length ? cords[number] : { start: gives.length, pieces: 0 };
     function points(all: Float64Array): Float64Array {
       return all.slice(3 * first, 3 * (first + own));
     }
     const items: readonly number[] = [
-      ...Array.from({ length: own }, (_, point) => first + point), ...Array.from({ length: pieces }, (_, piece) => masses.length + start + piece),
+      ...Array.from({ length: own }, (_, point) => first + point), ...Array.from({ length: pieces }, (
+        _,
+        piece,
+      ) => masses.length + start + piece),
     ];
     const [now, declared]: readonly Float64Array[] = [points(shape), points(one.rest)];
     return {
-      part, places: points(state.places), speeds: points(state.speeds), rest: now.some((value, k) => value !== declared[k]) ? now : null,
+      part, places: points(state.places), speeds: points(state.speeds), rest: now.some((
+        value,
+        k,
+      ) => value !== declared[k]) ? now : null,
       memory: Float64Array.from([
         ...packMesh(matter), ...head, ...points(state.before), ...points(state.past), ...points(state.rates), ...points(state.rest), ...points(state.bases),
         ...state.lengths.subarray(start, start + pieces), ...state.pulls.subarray(start, start + pieces),
@@ -68,7 +91,9 @@ export function packMemory(
     };
   });
   const degrees: number = Math3.degrees(1);
-  return [...lines, ...groups.map(({ part, first, count: own, joint, joints, coordinate, coordinates }): AutoMoviePhysicsLooseSimulation.IState => {
+  return [...lines, ...groups.map((
+    { part, first, count: own, joint, joints, coordinate, coordinates },
+  ): AutoMoviePhysicsLooseSimulation.IState => {
     const roots: readonly Float64Array[] = Array.from({ length: own }, (_, k) =>
       writeRoot(bodies[first + k].shape, second, state.rigids.subarray(STATE * (first + k), STATE * (first + k + 1)), 1));
     function take(all: Float64Array, size: number): Float64Array {
@@ -80,17 +105,25 @@ export function packMemory(
     function owns(solid: number): boolean {
       return solids[solid].rigid >= first && solids[solid].rigid < first + own;
     }
-    const loosed: readonly number[] = [...state.loosed].filter((pair) => owns(Math.floor(pair / count))).sort((a, b) => a - b);
+    const loosed: readonly number[] = [...state.loosed].filter((pair) => owns(Math.floor(pair / count))).sort((
+      a,
+      b,
+    ) => a - b);
     const spots: readonly ILooseSpot[] = state.spots.filter(({ a }) => owns(a));
     return {
       part, rest: null,
       places: Float64Array.from(roots.flatMap((root) => [...root.subarray(0, 7)])),
-      speeds: Float64Array.from(roots.flatMap((root) => [...root.subarray(7)].map((value, k) => (k < 3 ? value : degrees * value)))),
+      speeds: Float64Array.from(roots.flatMap((root) => [...root.subarray(7)].map((
+        value,
+        k,
+      ) => (k < 3 ? value : degrees * value)))),
       memory: Float64Array.from([
         ...head, ...take(state.rigids, STATE), ...take(state.rigidsBefore, STATE), ...take(state.momenta, MOMENTA), ...take(state.momentaBefore, MOMENTA),
         ...take(state.gains, 6), ...take(state.rigidsRest, STATE), ...state.pulls.subarray(joined + HELD * joint, joined + HELD * (joint + joints)),
         ...turns(state.turns), ...turns(state.turnsBefore), ...turns(state.grips),
-        loosed.length, ...loosed, spots.length, ...spots.flatMap(({ a, b, id, kind, slip, foot, sunk, slides }) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot, sunk, Number(slides)]),
+        loosed.length, ...loosed, spots.length, ...spots.flatMap((
+          { a, b, id, kind, slip, foot, sunk, slides },
+        ) => [a, b, id, SPOTS.indexOf(kind), ...slip, ...foot, sunk, Number(slides)]),
       ]),
     };
   })];

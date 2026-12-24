@@ -1,8 +1,8 @@
 import { AutoMovieHostMotionTake } from "@automovie/host";
 import type {
   IAutoMovieCompilerMotion,
-  IAutoMoviePerformanceReader,
   IAutoMovieMotionTake,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 import { build } from "esbuild";
 import assert from "node:assert/strict";
@@ -68,8 +68,8 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       branch
         ? '  const tail = { id: "new-tail", location, ...template({ hold: 1, sway: 0.04 }) };'
         : '  const tail = { id: "old-tail", location, ...template({ hold: 1, sway: 0 }) };',
-      '  const actions = first.play(tail).actions;',
-      '  const declarations = timeline(rig, actions);',
+      "  const actions = first.play(tail).actions;",
+      "  const declarations = timeline(rig, actions);",
       '  return { production, sequence: "edit", declarations, assets: [], bindings, seeds: [],',
       branch
         ? '    take: "replacement", branch: { artifact: "saved.json", source: "authoring/source.ts", edit: { after: { performer: "actor", action: "first" }, suffix: [{ performer: "actor", actions: actor.play(tail).actions }] } },'
@@ -189,11 +189,19 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     const changed: Awaited<ReturnType<typeof AutoMovieHostMotionTake.open>> =
       await AutoMovieHostMotionTake.open({ root, ...REOPEN });
     assert(changed.success);
-    assert.deepEqual(changed.value.replay.sample.performers.map(({ id }) => id), ["actor"]);
+    assert.deepEqual(
+      changed.value.replay.sample.performers.map(({ id }) => id),
+      ["actor"],
+    );
     const reasons: string[] = (changed.warnings ?? []).map(({ reason }) => reason)
       .filter((reason) => reason.startsWith("take-provenance: "));
     assert.equal(reasons.length, 1, JSON.stringify(reasons));
-    assert.ok(reasons[0]!.startsWith(`take-provenance: ${input} changed since save from `), reasons[0]);
+    assert.ok(
+      reasons[0]!.startsWith(
+        `take-provenance: ${input} changed since save from `,
+      ),
+      reasons[0],
+    );
   }
 
   try {
@@ -231,7 +239,10 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       reopenedResult.value;
     assert.equal(take.take, "original");
     assert.equal(replay.sample.filmSecond, take.anchor.sourceSeconds);
-    assert.deepEqual(replay.sample.performers.map(({ id }) => id), ["actor"]);
+    assert.deepEqual(
+      replay.sample.performers.map(({ id }) => id),
+      ["actor"],
+    );
     const actor: IAutoMoviePerformanceReader.ISubject = replay.sample.performers[0]!;
     assert.ok(actor.motion || actor.clinical);
 
@@ -259,19 +270,38 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
       alternative.replay.continuation;
     assert.ok(continuation);
     assert.ok(Math.abs(continuation.branchStart - 1) <= 1e-12);
-    assert.deepEqual(continuation.source.actions.map(({ action }) => action), ["first", "old-tail"]);
-    assert.deepEqual(continuation.branch.actions.map(({ action }) => action), ["first", "new-tail"]);
-    assert.equal(continuation.branch.actions[1]!.entry, continuation.branchStart);
-    const prefix: ReturnType<typeof continuation.branch.read> = continuation.branch.read({ filmSecond: 0.5 });
-    const original: ReturnType<typeof continuation.source.read> = continuation.source.read({ filmSecond: 0.5 });
+    assert.deepEqual(
+      continuation.source.actions.map(({ action }) => action),
+      ["first", "old-tail"],
+    );
+    assert.deepEqual(
+      continuation.branch.actions.map(({ action }) => action),
+      ["first", "new-tail"],
+    );
+    assert.equal(
+      continuation.branch.actions[1]!.entry,
+      continuation.branchStart,
+    );
+    const prefix: ReturnType<typeof continuation.branch.read> = continuation.branch.read(
+      { filmSecond: 0.5 },
+    );
+    const original: ReturnType<typeof continuation.source.read> = continuation.source.read(
+      { filmSecond: 0.5 },
+    );
     assert.ok(prefix.success && original.success);
     assert.deepEqual(prefix.value, original.value);
-    const joined: ReturnType<typeof continuation.branch.read> = continuation.branch.read({ filmSecond: 1 });
+    const joined: ReturnType<typeof continuation.branch.read> = continuation.branch.read(
+      { filmSecond: 1 },
+    );
     assert.ok(joined.success);
 
     // Refuses a duplicate destination, and names a changed install or source when reopened.
     const installed: string = path.join(
-      root, "node_modules", "@automovie", "motions", "index.cjs",
+      root,
+      "node_modules",
+      "@automovie",
+      "motions",
+      "index.cjs",
     );
     const motions: string = await fs.readFile(installed, "utf8");
     const identity: string = path.join(root, "authoring", "identity.ts");
@@ -282,7 +312,9 @@ export async function test_e2e_motion_take_save_open_branch(): Promise<void> {
     );
     try {
       await fs.appendFile(installed, "\n// changed install\n");
-      await reopenChanged("provenance.providers[npm:@automovie/motions].version");
+      await reopenChanged(
+        "provenance.providers[npm:@automovie/motions].version",
+      );
       await fs.writeFile(installed, motions);
       await fs.appendFile(identity, "\n// changed\n");
       await reopenChanged("provenance.files[authoring/identity.ts].sha256");

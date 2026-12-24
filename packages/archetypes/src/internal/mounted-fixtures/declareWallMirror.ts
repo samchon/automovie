@@ -12,8 +12,6 @@ import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 
-type Dimension = AutoMovieArchetypeMirror.Dimension;
-
 /** A glass in an open frame on the wall at `z = 0`, both facing `+Z`. */
 export function declareWallMirror(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -88,3 +86,5 @@ export function declareWallMirror(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeMirror.Dimension;

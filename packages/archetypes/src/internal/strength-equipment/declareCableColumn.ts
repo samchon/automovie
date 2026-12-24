@@ -15,10 +15,6 @@ import type { ICableColumnIds } from "./ICableColumnIds";
 import type { ICableMachineForm } from "./ICableMachineForm";
 import { declareSwivel } from "./declareSwivel";
 
-type Affordance = AutoMovieArchetypeCableMachine.Affordance;
-type Dimension = AutoMovieArchetypeCableMachine.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * One column with its weight stack, its pulley and the handle that hangs from
  * it.
@@ -62,49 +58,87 @@ export function declareCableColumn(
   const moves = params.high !== params.low;
   const whole = params.selected === params.stackMass;
   const id = (part: string): string => `${part}${name}`;
-  const facing = { out: { x: 0, y: 0, z: -1 }, along: { x: 1, y: 0, z: 0 } } as const;
+  const facing = {
+    out: { x: 0, y: 0, z: -1 },
+    along: { x: 1, y: 0, z: 0 },
+  } as const;
   const carried = moves ? ids.carriage : null;
   const carriage = [id("carriage"), id("pulley-arm")];
 
   const post = (part: string): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-    id: id(part), color: STEEL,
-    shape: { type: "box", width: tube, height: difference(height, scaled(2, tube)), depth: tube },
+    id: id(part),
+    color: STEEL,
+    shape: {
+      type: "box",
+      width: tube,
+      height: difference(height, scaled(2, tube)),
+      depth: tube,
+    },
   });
   const beam = (part: string): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-    id: id(part), color: STEEL,
+    id: id(part),
+    color: STEEL,
     shape: { type: "box", width: tube, height: tube, depth },
   });
-  const plates = (part: string, tall: Length): ICableMachineForm.Node<IAutoMovieModelElement> => ({
-    id: id(part), color: "#55595f",
-    shape: { type: "box", width: stackWidth, height: tall, depth: quantity<Dimension>("stackDepth") },
+  const plates = (
+    part: string,
+    tall: Length,
+  ): ICableMachineForm.Node<IAutoMovieModelElement> => ({
+    id: id(part),
+    color: "#55595f",
+    shape: {
+      type: "box",
+      width: stackWidth,
+      height: tall,
+      depth: quantity<Dimension>("stackDepth"),
+    },
   });
-  const rod = (part: string, side: 1 | -1): ICableMachineForm.Node<IAutoMovieModelElement> => {
+  const rod = (
+    part: string,
+    side: 1 | -1,
+  ): ICableMachineForm.Node<IAutoMovieModelElement> => {
     const at = sum(x, scaled(side * 0.5, quantity<Dimension>("rodSpacing")));
     return {
-      id: id(part), color: BRIGHT,
+      id: id(part),
+      color: BRIGHT,
       shape: {
-        type: "strut", radius: scaled(0.5, quantity<Dimension>("rod")),
+        type: "strut",
+        radius: scaled(0.5, quantity<Dimension>("rod")),
         from: { part: null, offset: { x: at, y: tube, z: between } },
-        to: { part: null, offset: { x: at, y: difference(height, tube), z: between } },
+        to: {
+          part: null,
+          offset: { x: at, y: difference(height, tube), z: between },
+        },
       },
     };
   };
   const grips = params.hands === undefined
     ? [{ id: ids.grip, at: 0 as Length, length: handleLength }]
     : [
-        { id: "leftGrip" as const, at: scaled(0.5, quantity<Dimension>("hands")), length: quantity<Dimension>("hand") },
-        { id: "rightGrip" as const, at: scaled(-0.5, quantity<Dimension>("hands")), length: quantity<Dimension>("hand") },
+        {
+          id: "leftGrip" as const,
+          at: scaled(0.5, quantity<Dimension>("hands")),
+          length: quantity<Dimension>("hand"),
+        },
+        {
+          id: "rightGrip" as const,
+          at: scaled(-0.5, quantity<Dimension>("hands")),
+          length: quantity<Dimension>("hand"),
+        },
       ];
   /** The cable's end, `yoke` before the handle's axis. */
   const end = {
-    part: id("handle"), axes: "model",
+    part: id("handle"),
+    axes: "model",
     offset: { y: params.yoke === undefined ? 0 : quantity<Dimension>("yoke") },
   } as const;
 
   return {
     parts: [
       beam("base"), beam("top"), post("post-front"), post("post-rear"),
-      ...["foot-front", "foot-rear"].map((part): ICableMachineForm.Node<IAutoMovieModelElement> => ({
+      ...["foot-front", "foot-rear"].map((
+        part,
+      ): ICableMachineForm.Node<IAutoMovieModelElement> => ({
         id: id(part), color: STEEL,
         shape: { type: "box", width, height: tube, depth: tube },
       })),
@@ -180,7 +214,9 @@ export function declareCableColumn(
         : []),
       // At rest the cable hangs. The pulley swivels with it about the vertical.
       ...declareSwivel<Affordance>(ids, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, carried).map(
-        ({ facing: turned, ...hinge }): ICableMachineForm.Node<IAutoMovieModelJoint<Affordance>> => ({
+        (
+          { facing: turned, ...hinge },
+        ): ICableMachineForm.Node<IAutoMovieModelJoint<Affordance>> => ({
           ...hinge, kind: "hinge",
           at: { part: null, offset: axle, facing: turned },
           carries: hinge.id === ids.swing ? [id("pulley")] : [],
@@ -229,15 +265,23 @@ export function declareCableColumn(
       { id: id("cable-hand"), color: BRIGHT, radius: cable, from: { part: id("pulley") }, to: end },
       ...(params.yoke === undefined
         ? []
-        : (["min", "max"] as const).map((side): ICableMachineForm.Node<IAutoMovieModelLine> => ({
+        : (["min", "max"] as const).map((
+          side,
+        ): ICableMachineForm.Node<IAutoMovieModelLine> => ({
             id: id(`yoke-${side}`), color: "#1d1f22", radius: cable,
             from: end, to: { part: id("handle"), align: { y: side } },
           }))),
     ],
-    sites: grips.map((grip): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
+    sites: grips.map((
+      grip,
+    ): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
       id: grip.id, kind: "handle", symmetry: "round",
       at: { part: id("handle"), axes: "model", offset: { x: grip.at }, facing },
       grip: "power", aperture: handleDiameter, length: grip.length,
     })),
   };
 }
+type Affordance = AutoMovieArchetypeCableMachine.Affordance;
+type Dimension = AutoMovieArchetypeCableMachine.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

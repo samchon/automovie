@@ -1,7 +1,15 @@
-import type { IAutoMovieRigJointBall, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigJointBall,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
-import { atan2Binary64, cosBinary64, hypotBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import {
+  atan2Binary64,
+  cosBinary64,
+  hypotBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import type { IBorderPlace } from "./IBorderPlace";
 import type { ISwingBounds } from "./ISwingBounds";
 import type { ISwingShare } from "./ISwingShare";
@@ -19,17 +27,40 @@ const RADIAN: number = Math.PI / 180;
  * met in one place. A swing within the border keeps every bit. The bounds of both values alone
  * are left to the caller, because a swing that is cut at them can lie beyond the border again.
  */
-export function holdSwing(ball: IAutoMovieRigJointBall, bounds: ISwingBounds, x: number, y: number): readonly [x: number, y: number] {
+export function holdSwing(
+  ball: IAutoMovieRigJointBall,
+  bounds: ISwingBounds,
+  x: number,
+  y: number,
+): readonly [x: number, y: number] {
   const { share }: ISwingShare = swingOf(ball, bounds, x, y);
   if (share <= 1) return [x, y];
   const { border } = ball;
   if (border === undefined) return [x / share, y / share];
-  const { first, second, out, azimuth }: IBorderPlace = placeAtBorder(border, swingAxis(ball, x, y).direction);
+  const { first, second, out, azimuth }: IBorderPlace = placeAtBorder(
+    border,
+    swingAxis(ball, x, y).direction,
+  );
   const angle: number = readBorderRow(border.rows, azimuth).most * RADIAN;
   // Opposite to the pole every way back is as long, and the azimuth 0 is taken.
-  const [toFirst, toSecond]: readonly [number, number] = out === 0 ? [1, 0] : [first / out, second / out];
-  const outward: IAutoMovieVector3 = V.addScaled(V.scale(border.from, toFirst), V.cross(border.pole, border.from), toSecond);
-  return swingToward(ball, V.addScaled(V.scale(border.pole, cosBinary64(angle)), outward, sinBinary64(angle)), x, y);
+  const [toFirst, toSecond]: readonly [number, number] = out === 0
+    ? [1, 0]
+    : [first / out, second / out];
+  const outward: IAutoMovieVector3 = V.addScaled(
+    V.scale(border.from, toFirst),
+    V.cross(border.pole, border.from),
+    toSecond,
+  );
+  return swingToward(
+    ball,
+    V.addScaled(
+      V.scale(border.pole, cosBinary64(angle)),
+      outward,
+      sinBinary64(angle),
+    ),
+    x,
+    y,
+  );
 }
 
 /**
@@ -38,8 +69,16 @@ export function holdSwing(ball: IAutoMovieRigJointBall, bounds: ISwingBounds, x:
  * @param x First value of a swing that decides which way is taken to the opposite of the axis.
  * @param y Its second value.
  */
-function swingToward({ axis, side }: IAutoMovieRigJointBall, direction: IAutoMovieVector3, x: number, y: number): readonly [number, number] {
-  const [first, second]: readonly [number, number] = [-V.dot(direction, V.cross(axis, side)), V.dot(direction, side)];
+function swingToward(
+  { axis, side }: IAutoMovieRigJointBall,
+  direction: IAutoMovieVector3,
+  x: number,
+  y: number,
+): readonly [number, number] {
+  const [first, second]: readonly [number, number] = [
+    -V.dot(direction, V.cross(axis, side)),
+    V.dot(direction, side),
+  ];
   const out: number = hypotBinary64(first, second);
   const along: number = V.dot(direction, axis);
   if (out > 0) {

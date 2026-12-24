@@ -13,7 +13,9 @@ export function damageExportFiles(
   target: "accessor" | "bind" | "images" | "pointer" | "tangent" | "weights",
   asset: string = files[0]!.name,
 ): IAutoMovieExportFile[] {
-  const main: IAutoMovieExportFile = files.find(({ name }): boolean => name === asset)!;
+  const main: IAutoMovieExportFile = files.find(
+    ({ name }): boolean => name === asset,
+  )!;
   const folder: string = asset.slice(0, asset.lastIndexOf("/") + 1);
   const glb: boolean = asset === folder + "scene.glb";
   assert.ok(glb || asset === folder + "scene.gltf");

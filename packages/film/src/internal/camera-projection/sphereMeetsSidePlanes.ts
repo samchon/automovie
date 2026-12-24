@@ -3,14 +3,7 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieDeliveryCropNdc } from "./IAutoMovieDeliveryCropNdc";
-
 import type { ISphereSideScales } from "./ISphereSideScales";
-
-function planeScale(slope: number): number {
-  return slope >= -1e150 && slope <= 1e150
-    ? Math.sqrt(1 + slope * slope)
-    : Math.hypot(1, slope);
-}
 
 export function sphereMeetsSidePlanes(
   local: IAutoMovieVector3,
@@ -35,4 +28,10 @@ export function sphereMeetsSidePlanes(
     bottomDistance <=
       radius * (scales?.bottom ?? planeScale(halfY * crop.bottom))
   );
+}
+
+function planeScale(slope: number): number {
+  return slope >= -1e150 && slope <= 1e150
+    ? Math.sqrt(1 + slope * slope)
+    : Math.hypot(1, slope);
 }

@@ -22,23 +22,47 @@ import { encloseUpright } from "./encloseUpright";
  *
  * @param shortest Seconds of that shortest span.
  */
-export function sourceTravel(track: ITrack, of: "gain" | "turn" | "turnGain" | "roll", shortest: number): IMeasureSource {
+export function sourceTravel(
+  track: ITrack,
+  of: "gain" | "turn" | "turnGain" | "roll",
+  shortest: number,
+): IMeasureSource {
   const read = (span: ITrackSpan): IEnclosed => {
     if (of === "gain") return encloseGain(span);
-    return of === "roll" ? encloseRoll(span) : encloseUpright(span, of === "turn" ? 1 : 2);
+    return of === "roll"
+      ? encloseRoll(span)
+      : encloseUpright(span, of === "turn" ? 1 : 2);
   };
-  const factor: number = of === "gain" ? 1 : AutoMovieGeometryRotationOperations.RAD2DEG;
+  const factor: number = of === "gain"
+    ? 1
+    : AutoMovieGeometryRotationOperations.RAD2DEG;
   const isBounded = ({ axesErrors, placeErrors }: ITrackSpan): boolean =>
-    (of === "gain" ? placeErrors[2] : of === "turnGain" ? axesErrors[2] : of === "turn" ? axesErrors[1] : placeErrors[1] + axesErrors[1]) < Infinity;
-  const enclose = (start: number, end: number): IMeasureRange | IMeasureOpen => {
+    (of === "gain" ? placeErrors[2] : of === "turnGain" ? axesErrors[2] : of === "turn" ? axesErrors[1] : placeErrors[1] + axesErrors[1]) <
+      Infinity;
+  const enclose = (
+    start: number,
+    end: number,
+  ): IMeasureRange | IMeasureOpen => {
     const span: ITrackSpan | IMeasureOpen = track.span(start, end);
     if ("type" in span) return span;
     if (isBounded(span)) return rangeOf(read(span), "proof", factor);
-    if (of === "gain" || of === "turnGain") return { type: "open", missing: "a bound of the acceleration of what bears it", halve: false };
-    const { first, last }: IEnclosed = read({ ...span, axesErrors: [0, 0, 0], placeErrors: [0, 0, 0] });
-    const middle: ITrackSpan | IMeasureOpen = track.span(start, start + (end - start) / 2);
+    if (of === "gain" || of === "turnGain")
+      return { type: "open", missing: "a bound of the acceleration of what bears it", halve: false };
+    const { first, last }: IEnclosed = read({
+      ...span,
+      axesErrors: [0, 0, 0],
+      placeErrors: [0, 0, 0],
+    });
+    const middle: ITrackSpan | IMeasureOpen = track.span(
+      start,
+      start + (end - start) / 2,
+    );
     if ("type" in middle) return middle;
-    const half: number = read({ ...middle, axesErrors: [0, 0, 0], placeErrors: [0, 0, 0] }).last;
+    const half: number = read({
+      ...middle,
+      axesErrors: [0, 0, 0],
+      placeErrors: [0, 0, 0],
+    }).last;
     const values: readonly number[] = [first, half, last];
     return {
       ...rangeOf({ least: Math.min(...values), most: Math.max(...values), first, last }, "samples", factor),
@@ -50,10 +74,19 @@ export function sourceTravel(track: ITrack, of: "gain" | "turn" | "turnGain" | "
     cuts: track.cuts,
     enclose,
     read: (second: number, side: AutoMovieCompilerSide) => {
-      const beside: IMeasureRange | IMeasureOpen = side === "right" ? enclose(second, second + shortest) : enclose(second - shortest, second);
+      const beside: IMeasureRange | IMeasureOpen = side === "right"
+        ? enclose(second, second + shortest)
+        : enclose(second - shortest, second);
       if (beside.type === "open") return beside;
       const value: number = side === "right" ? beside.first : beside.last;
-      return { ...beside, least: value, most: value, first: value, last: value, bend: 0 };
+      return {
+        ...beside,
+        least: value,
+        most: value,
+        first: value,
+        last: value,
+        bend: 0,
+      };
     },
   };
 }

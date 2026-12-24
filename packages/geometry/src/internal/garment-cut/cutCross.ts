@@ -30,7 +30,9 @@ export function cutCross(
       const share: number = (px * v - py * u) / det;
       const along: number = (px * y - py * x) / det * Math.hypot(u, v);
       if (along < -2 * near || along > Math.hypot(u, v) + 2 * near) continue;
-      if (share * length > 2 * near && (1 - share) * length > 2 * near) shares.push(share);
+      if (share * length > 2 * near && (1 -
+        share) * length > 2 * near)
+        shares.push(share);
     }
   return shares.sort((s: number, t: number): number => s - t);
 }

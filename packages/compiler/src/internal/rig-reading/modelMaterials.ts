@@ -30,15 +30,34 @@ export function modelMaterials(
   loose: readonly IAutoMovieRigLoose[],
   sites: readonly IAutoMovieRigSite[],
 ): readonly IAutoMovieRigMaterial[] {
-  const ids: Set<string> = new Set(links.flatMap((link) => link.solids.map((solid) => solid.material)));
+  const ids: Set<string> = new Set(
+    links.flatMap((link) => link.solids.map((solid) => solid.material)),
+  );
   for (const part of loose) if (part.type !== "joints") ids.add(part.material);
-  for (const { material } of sites) if (material !== undefined) ids.add(material);
-  const pressed: ReadonlyMap<string, IAutoMovieRigMaterial.IPressed> = new Map(Object.entries(source.yields).flatMap(
-    ([part, give]): readonly (readonly [string, IAutoMovieRigMaterial.IPressed])[] => give.type !== "squeeze" ? [] : [[
-      `${part}#surface`,
-      { area: give.area, rows: give.readings.map(({ load, depth }) => ({ force: load, depth })), greatest: give.greatest },
-    ]],
-  ));
+  for (const { material } of sites)
+    if (material !== undefined) ids.add(material);
+  const pressed: ReadonlyMap<string, IAutoMovieRigMaterial.IPressed> = new Map(
+    Object.entries(source.yields).flatMap(
+      (
+        [part, give],
+      ): readonly (readonly [string, IAutoMovieRigMaterial.IPressed])[] =>
+        give.type !== "squeeze"
+          ? []
+          : [
+              [
+                `${part}#surface`,
+                {
+                  area: give.area,
+                  rows: give.readings.map(({ load, depth }) => ({
+                    force: load,
+                    depth,
+                  })),
+                  greatest: give.greatest,
+                },
+              ],
+            ],
+    ),
+  );
   const radius: number | null = soleSphere(links);
   const share: number | undefined = source.outcome?.rolling;
   const stated: Set<string> = new Set();
@@ -66,6 +85,8 @@ export function modelMaterials(
 }
 
 /** Both coefficients of a measured pair. */
-function frictionOf({ static: friction, kinetic }: IAutoMovieModelFriction): Pick<IAutoMovieRigMaterial.IPair, "friction" | "sliding"> {
+function frictionOf(
+  { static: friction, kinetic }: IAutoMovieModelFriction,
+): Pick<IAutoMovieRigMaterial.IPair, "friction" | "sliding"> {
   return { friction, ...(kinetic === friction ? {} : { sliding: kinetic }) };
 }

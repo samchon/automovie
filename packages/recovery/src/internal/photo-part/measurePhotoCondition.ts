@@ -15,7 +15,8 @@ export function measurePhotoCondition(
     const b: IPhotoFacePoint | undefined = places.get(to);
     return a && b ? Math.hypot(a.x - b.x, a.y - b.y) : NaN;
   }
-  const ratio: number = Math.max(0, ...condition.pairs.map(distance)) / distance(condition.unit);
+  const ratio: number = Math.max(0, ...condition.pairs.map(distance)) /
+    distance(condition.unit);
   // Plain acceptance rejects a missing point, coincident unit points and overflow.
   return ratio >= 0 && ratio < Infinity ? ratio : null;
 }

@@ -13,7 +13,9 @@ const preparePointInHull = AutoMovieGeometryMath.preparePointInHull;
  */
 export function prepareExit(
   hull: readonly IAutoMovieVector3[],
-  margin: (point: IAutoMovieVector3) => number = Articulation.prepareHullMargin(hull),
+  margin: (point: IAutoMovieVector3) => number = Articulation.prepareHullMargin(
+    hull,
+  ),
 ): (point: IAutoMovieVector3, direction: IAutoMovieVector3) => number {
   const inside: (point: IAutoMovieVector3) => boolean =
     preparePointInHull(hull);

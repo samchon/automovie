@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryMath,
-  type AutoMovieGeometryPhysics,
   AutoMovieGeometryPlanarGeometry,
   AutoMovieGeometryVector3 as V,
+  type AutoMovieGeometryPhysics,
 } from "@automovie/geometry";
 import type {
   IAutoMovieEnvironmentGroundGeometry,
@@ -16,11 +16,17 @@ export function prepareGroundDistance(
 ): AutoMovieGeometryPhysics.SegmentDistance | null {
   const { rule } = ground;
   if (rule.kind !== "constant" && rule.kind !== "plane") return null;
-  const height: number = rule.kind === "constant" ? rule.value : rule.originHeight;
+  const height: number = rule.kind === "constant"
+    ? rule.value
+    : rule.originHeight;
   const x: number = rule.kind === "constant" ? 0 : rule.slopeX;
   const z: number = rule.kind === "constant" ? 0 : rule.slopeZ;
   const length: number = Math.hypot(x, 1, z);
-  const normal: IAutoMovieVector3 = { x: -x / length, y: 1 / length, z: -z / length };
+  const normal: IAutoMovieVector3 = {
+    x: -x / length,
+    y: 1 / length,
+    z: -z / length,
+  };
   const rings: IAutoMoviePlanarPoint[][] = [ground.boundary, ...ground.holes]
     .map((loop) => loop.map((p) => ({ x: p.x, y: p.z })));
   const edges: IAutoMovieVector3[][] = rings.map((ring) => ring.map((p) =>
@@ -28,7 +34,11 @@ export function prepareGroundDistance(
   function inside(p: IAutoMovieVector3): boolean {
     const point: IAutoMoviePlanarPoint = { x: p.x, y: p.z };
     for (let i: number = 0; i < rings.length; i++)
-      if (AutoMovieGeometryPlanarGeometry.pointInPolygon(point, rings[i]!) !== (i === 0))
+      if (
+        AutoMovieGeometryPlanarGeometry.pointInPolygon(point, rings[i]!) !==
+        (i ===
+        0)
+      )
         return false;
     return true;
   }
@@ -40,7 +50,8 @@ export function prepareGroundDistance(
     const db: number = offset(b);
     let best: number = Infinity;
     if (inside(V.add(a, V.scale(normal, -da)))) best = Math.abs(da);
-    if (inside(V.add(b, V.scale(normal, -db)))) best = Math.min(best, Math.abs(db));
+    if (inside(V.add(b, V.scale(normal, -db))))
+      best = Math.min(best, Math.abs(db));
     // A linear height difference has an interior minimum in absolute
     // value only at a crossing. The rest of the boundary consists of edges.
     if ((da < 0 && db > 0) || (da > 0 && db < 0)) {

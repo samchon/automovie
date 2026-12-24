@@ -76,7 +76,9 @@ export namespace AutoMovieKinematicsMotionWriting {
    * The digest covers everything that a player reads, so equal motions have equal digests.
    * The cost grows with the size of the curves.
    */
-  export function write(props: IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
+  export function write(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
     return writeStagedMotion(props);
   }
 }

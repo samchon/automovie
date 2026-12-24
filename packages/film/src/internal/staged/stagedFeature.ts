@@ -1,5 +1,9 @@
 import { AutoMovieGeometryRigidTransform } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform, IAutoMovieStagedSample, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
+} from "@automovie/interface";
 
 import type { IStagedFeature } from "./IStagedFeature";
 import { linkFrame } from "./linkFrame";
@@ -10,6 +14,9 @@ export function stagedFeature(
   feature: IStagedFeature,
 ): IAutoMovieRigidTransform | null {
   const body: IAutoMovieStagedSampleBody = sample.bodies[feature.body]!;
-  return body.type === "present" ?
-    AutoMovieGeometryRigidTransform.prepareCompose(linkFrame(body, feature.link))(feature.local) : null;
+  return body.type === "present"
+    ? AutoMovieGeometryRigidTransform.prepareCompose(linkFrame(body, feature.link))(
+        feature.local,
+      )
+    : null;
 }

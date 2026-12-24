@@ -1,4 +1,7 @@
-import type { IAutoMovieJointCoupling, IAutoMovieRigCoupling } from "@automovie/interface";
+import type {
+  IAutoMovieJointCoupling,
+  IAutoMovieRigCoupling,
+} from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
@@ -36,8 +39,16 @@ export function modelCouplings(
     for (const { id, follows } of source.affordances) {
       if (follows === undefined) continue;
       const both: Pick<IAutoMovieJointCoupling, "leader" | "reversible"> =
-        { leader: follows.id, ...(follows.reversible === undefined ? {} : { reversible: follows.reversible }) };
-      join(id, follows.type === "ratio" ? { type: "ratio", ...both, ratio: follows.ratio } : { type: "table", ...both, points: follows.table });
+        {
+          leader: follows.id,
+          ...(follows.reversible === undefined ? {} : { reversible: follows.reversible }),
+        };
+      join(
+        id,
+        follows.type === "ratio"
+          ? { type: "ratio", ...both, ratio: follows.ratio }
+          : { type: "table", ...both, points: follows.table },
+      );
     }
   for (const { bone, joint } of source.entity?.rig.bones ?? []) {
     if (joint.type === "fixed" || joint.type === "spherical") continue;
@@ -55,13 +66,26 @@ export function modelCouplings(
 
   function join(follower: string, law: IAutoMovieJointCoupling): void {
     if (!single(follower, law.leader)) return;
-    const both = { id: `${follower}#follows`, leader: { of: law.leader }, follower: { of: follower } };
-    const holds: { readonly holds?: true } = law.reversible === false ? { holds: true } : {};
-    if (law.type === "table") couplings.push({ type: "table", ...both, rows: law.points, ...holds });
+    const both = {
+      id: `${follower}#follows`,
+      leader: { of: law.leader },
+      follower: { of: follower },
+    };
+    const holds: { readonly holds?: true } = law.reversible === false
+      ? { holds: true }
+      : {};
+    if (law.type === "table")
+      couplings.push({ type: "table", ...both, rows: law.points, ...holds });
     else if (law.type === "crankSlider") {
       const { crank, rod, offset, dead } = law;
       couplings.push({
-        type: "rod", ...both, crank, rod, ...(offset === undefined ? {} : { offset }), ...(dead === undefined ? {} : { dead }), ...holds,
+        type: "rod",
+        ...both,
+        crank,
+        rod,
+        ...(offset === undefined ? {} : { offset }),
+        ...(dead === undefined ? {} : { dead }),
+        ...holds,
       });
     } else {
       const offset: number = law.offset ?? 0;
@@ -81,7 +105,9 @@ export function modelCouplings(
 
   /** Whether both joints of a coupling have one coordinate. One that has not is named. */
   function single(bound: string, other: string): boolean {
-    const wrong: readonly string[] = [bound, other].filter((id) => !moving.has(id));
+    const wrong: readonly string[] = [bound, other].filter(
+      (id) => !moving.has(id),
+    );
     if (wrong.length > 0)
       report.push(rigFinding({
         kind: "unsupported",

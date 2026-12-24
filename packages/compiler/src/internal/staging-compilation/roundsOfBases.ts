@@ -10,18 +10,31 @@ import { bodiesBelow } from "./bodiesBelow";
  * rate move it, they have to be laid first, on a way that may need another body in the same
  * manner. Bodies that lead each other in a ring count no further than there are bodies.
  */
-export function roundsOfBases(timed: ITimed, wanted: readonly number[]): number {
+export function roundsOfBases(
+  timed: ITimed,
+  wanted: readonly number[],
+): number {
   const { staging, rates } = timed;
   const moving: ReadonlySet<number> = new Set([
     ...rates.map(({ body }) => body),
-    ...staging.statements.flatMap(({ statement: { type }, bodies }): readonly number[] =>
+    ...staging.statements.flatMap((
+      { statement: { type }, bodies },
+    ): readonly number[] =>
       type === "base" || type === "addition" || type === "manner" ? [...bodies] : [],
     ),
   ]);
-  const below: readonly ReadonlySet<number>[] = staging.bodies.map((_, body) => bodiesBelow(timed, body));
-  const beside: readonly ReadonlySet<number>[] = staging.bodies.map((_, body) => basesOfRoot(staging, body).beside);
+  const below: readonly ReadonlySet<number>[] = staging.bodies.map((_, body) =>
+    bodiesBelow(timed, body),
+  );
+  const beside: readonly ReadonlySet<number>[] = staging.bodies.map(
+    (_, body) => basesOfRoot(staging, body).beside,
+  );
   const rounds: number[] = staging.bodies.map(() => 0);
-  for (let pass: number = 0, changed: boolean = true; changed && pass < rounds.length; ++pass) {
+  for (
+    let pass: number = 0, changed: boolean = true;
+    changed && pass < rounds.length;
+    ++pass
+  ) {
     changed = false;
     for (const body of rounds.keys()) {
       const needed: number = Math.max(

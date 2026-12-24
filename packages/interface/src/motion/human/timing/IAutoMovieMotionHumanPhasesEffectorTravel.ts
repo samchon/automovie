@@ -9,8 +9,10 @@ import type { IAutoMovieMotionHumanReach } from "../reach/IAutoMovieMotionHumanR
  *   constraints and a law of time between them. Then that schedule, and a
  *   seeded distribution of any parameter, replace this type.
  */
-export interface IAutoMovieMotionHumanPhasesEffectorTravel
-  extends Pick<IAutoMovieMotionHumanReach.IMeasure, "limb" | "side" | "target" | "effector"> {
+export interface IAutoMovieMotionHumanPhasesEffectorTravel extends Pick<
+  IAutoMovieMotionHumanReach.IMeasure,
+  "limb" | "side" | "target" | "effector"
+> {
   /** Measure the effector's travel to its goal. */
   type: "effector";
 }

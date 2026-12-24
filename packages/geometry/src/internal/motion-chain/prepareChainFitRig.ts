@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieHingedArmSwivel,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
 import type { IReference } from "./prepare-chain-fit/IReference";
 import type { IStage } from "./prepare-chain-fit/IStage";

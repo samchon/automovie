@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieResolvedBody,
   IAutoMovieResolvedPose,
@@ -27,7 +31,14 @@ export function placeStarts(props: {
   for (let more: boolean = true; more; ) {
     more = false;
     for (const [body, { start }] of staging.bodies.entries()) {
-      if (start === null || placed.has(body) || bodiesOfFrame(start.in).some((other) => !placed.has(other))) continue;
+      if (
+        start === null ||
+        placed.has(body) ||
+        bodiesOfFrame(start.in).some((
+        other,
+      ) => !placed.has(other))
+      )
+        continue;
       const pose: IAutoMovieResolvedPose = { bodies: [...placed.values()] };
       const found: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
         passes,
@@ -47,7 +58,12 @@ export function placeStarts(props: {
       more = true;
     }
   }
-  return { success: true, value: { bodies: staging.bodies.flatMap((_, body) => placed.get(body) ?? []) } };
+  return {
+    success: true,
+    value: {
+      bodies: staging.bodies.flatMap((_, body) => placed.get(body) ?? []),
+    },
+  };
 }
 
 function startIn(
@@ -56,7 +72,10 @@ function startIn(
   frame: AutoMovieKinematicsFrameReading.IPlaced,
 ): IAutoMovieResolvedPose.IBody {
   const zero: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
-  const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(frame.at.rotation, start.place.position);
+  const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    frame.at.rotation,
+    start.place.position,
+  );
   const turning: IAutoMovieVector3 = frame.velocity?.angular ?? zero;
   // What is not stated moves with the frame in which the body is placed.
   const carried: IAutoMovieVector3 = AutoMovieGeometryVector3.addScaled(
@@ -69,11 +88,17 @@ function startIn(
     root: {
       position: AutoMovieGeometryVector3.add(frame.at.position, arm),
       rotation: AutoMovieGeometryQuaternion.normalize(
-        AutoMovieGeometryQuaternion.multiply(frame.at.rotation, start.place.rotation),
+        AutoMovieGeometryQuaternion.multiply(
+          frame.at.rotation,
+          start.place.rotation,
+        ),
       ),
     },
     values: start.values,
-    velocity: { linear: start.velocity?.linear ?? carried, angular: start.velocity?.angular ?? turning },
+    velocity: {
+      linear: start.velocity?.linear ?? carried,
+      angular: start.velocity?.angular ?? turning,
+    },
     rates: start.rates,
   };
 }

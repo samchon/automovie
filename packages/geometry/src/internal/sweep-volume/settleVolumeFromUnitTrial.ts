@@ -76,11 +76,19 @@ export function settleVolumeFromUnitTrial(
 
   /** Try the nearest volume again, so that it is the last. */
   function nearest(): ISettledSweepVolume {
-    let best: ISettledSweepVolume = { factor: 1, volume: unitVolume, kept: false };
+    let best: ISettledSweepVolume = {
+      factor: 1,
+      volume: unitVolume,
+      kept: false,
+    };
     let miss: number = Math.abs(unitVolume - target);
     for (const each of trials.slice().sort((x, y) => apart(x) - apart(y))) {
       const now: number = Math.abs(each.volume - target);
-      if (!(miss - now > Math.max(permitted, SETTLE_SWEEP_VOLUME_TOLERANCE * miss))) continue;
+      if (
+        !(miss - now >
+        Math.max(permitted, SETTLE_SWEEP_VOLUME_TOLERANCE * miss))
+      )
+        continue;
       best = each;
       miss = now;
     }

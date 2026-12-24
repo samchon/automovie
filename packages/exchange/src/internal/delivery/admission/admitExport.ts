@@ -69,7 +69,13 @@ export function admitExport(
     const { revision, basis, metersPerUnit, captureBytes } = generation;
     const header = compiler.film.admitDelivery({
       request,
-      capture: { revision, basis, metersPerUnit, captureBytes, production: null },
+      capture: {
+        revision,
+        basis,
+        metersPerUnit,
+        captureBytes,
+        production: null,
+      },
       resources: [],
       outcomes: [],
     });
@@ -87,7 +93,8 @@ export function admitExport(
     const settled: ISettledExport | null = header.success
       ? settleExportRequest(request, generation, errors, catalog)
       : null;
-    const clock: IAutoMovieExportSource.IProduction | null = settled && settled.clock;
+    const clock: IAutoMovieExportSource.IProduction | null = settled &&
+      settled.clock;
     let writable: boolean = settled !== null;
     if (settled !== null) {
       for (const outcome of generation.outcomes) outcomes.push(outcome);
@@ -98,7 +105,13 @@ export function admitExport(
       outcomes.sort(compareExportOutcomes);
       const admitted = compiler.film.admitDelivery({
         request,
-        capture: { revision, basis, metersPerUnit, captureBytes, production: clock },
+        capture: {
+          revision,
+          basis,
+          metersPerUnit,
+          captureBytes,
+          production: clock,
+        },
         resources,
         outcomes,
       });
@@ -113,7 +126,8 @@ export function admitExport(
     if (!pinned)
       errors.push(exportError("revision", "revision", revision, "An immutable generation",
         "The generation changed during capture.", "Pin the generation until release."));
-    if (settled === null || !writable || !pinned) return { success: false, value: report, errors };
+    if (settled === null || !writable || !pinned)
+      return { success: false, value: report, errors };
     const value: IAutoMovieExportAdmission = createExportAdmission(
       report,
       settled,
@@ -124,7 +138,11 @@ export function admitExport(
       errors,
     );
     transferred = true;
-    return { success: true, value, ...(errors.length ? { warnings: errors } : {}) };
+    return {
+      success: true,
+      value,
+      ...(errors.length ? { warnings: errors } : {}),
+    };
   } catch (cause) {
     try {
       dispose();
@@ -160,7 +178,10 @@ export function admitExport(
   function tell(
     result: IAutoMovieResult<unknown, IAutoMovieExportError, unknown>,
   ): void {
-    for (const error of [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]) {
+    for (
+      const error of
+      [...(result.success ? [] : result.errors), ...(result.warnings ?? [])]
+    ) {
       const key: string = JSON.stringify(error);
       if (told.has(key)) continue;
       told.add(key);

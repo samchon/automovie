@@ -34,7 +34,10 @@ export function motionHumanFrame(
       ["local", shown.localRotation],
       ["world", shown.worldRotation],
     ] as const)
-      if (!(Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) <= UNIT_ROUNDING))
+      if (
+        !(Math.abs(Math.hypot(rotation.x, rotation.y, rotation.z, rotation.w) - 1) <=
+        UNIT_ROUNDING)
+      )
         throw new Error(
           `${label} ${bone}: a nonfinite or nonunit ${channel} rotation`,
         );

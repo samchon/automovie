@@ -24,10 +24,6 @@ type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
 
 const SLOTS = ["noteSlot", "cardReader", "coinSlot"] as const;
 
-/** A list of the numbers from one. */
-const counted = (count: number): readonly number[] =>
-  Array.from({ length: count }, (_, index) => index + 1);
-
 /**
  * A snack vending machine: trays of packets behind a window, the controls beside
  * it, and a bin under the trays behind a flap that swings in.
@@ -73,7 +69,10 @@ export function createVendingMachineArchetype(
   const bayMiddle = scaled<Dimension>(0.5, wall - controls);
   const pane = difference<Dimension>(width, window.margin + controls);
   const paneMiddle = scaled<Dimension>(0.5, window.margin - controls);
-  const paneHeight = difference<Dimension>(height, window.bottom + window.margin);
+  const paneHeight = difference<Dimension>(
+    height,
+    window.bottom + window.margin,
+  );
   const paneUp = scaled<Dimension>(
     0.5,
     sum<Dimension>(height, window.bottom - window.margin),
@@ -456,3 +455,7 @@ export function createVendingMachineArchetype(
     },
   };
 }
+
+/** A list of the numbers from one. */
+const counted = (count: number): readonly number[] =>
+  Array.from({ length: count }, (_, index) => index + 1);

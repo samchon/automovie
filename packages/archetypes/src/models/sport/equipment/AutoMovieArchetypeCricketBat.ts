@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createCricketBatArchetype } from "../../../internal/sport-implements/createCricketBatArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 

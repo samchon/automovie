@@ -32,20 +32,56 @@ export function pullSheet(
   lag: number,
 ): ILooseStrain {
   const { first, areas, slopes, mesh: { cells: corners } } = shape;
-  const out: ILooseStrain = { cells: new Float64Array(3 * areas.length), threads: shape.threads.map(({ lengths }) => new Float64Array(lengths.length)) };
-  function solve(cell: number, rows: readonly number[], gives: Float64Array): void {
-    const points: readonly number[] = [first + corners[3 * cell], first + corners[3 * cell + 1], first + corners[3 * cell + 2]];
-    const { values, moves } = strainFacet(sweep.places, slopes, wear, cell, points);
-    const ways: Float64Array = rows.length === 3 ? moves : moves.slice(9 * rows[0], 9 * rows[0] + 9);
-    const misses: Float64Array = Float64Array.from(rows, (row, k) => values[row] + (lag > 0 ? lag * readDrift(sweep, points, ways, k) : 0));
-    const forces: Float64Array = moveRows(sweep, points, ways, misses, gives, lag);
-    for (const [k, row] of rows.entries()) out.cells[3 * cell + row] = forces[k];
+  const out: ILooseStrain = {
+    cells: new Float64Array(3 * areas.length),
+    threads: shape.threads.map(
+      ({ lengths }) => new Float64Array(lengths.length),
+    ),
+  };
+  function solve(
+    cell: number,
+    rows: readonly number[],
+    gives: Float64Array,
+  ): void {
+    const points: readonly number[] = [
+      first + corners[3 * cell],
+      first + corners[3 * cell + 1],
+      first + corners[3 * cell + 2],
+    ];
+    const { values, moves } = strainFacet(
+      sweep.places,
+      slopes,
+      wear,
+      cell,
+      points,
+    );
+    const ways: Float64Array = rows.length === 3
+      ? moves
+      : moves.slice(9 * rows[0], 9 * rows[0] + 9);
+    const misses: Float64Array = Float64Array.from(
+      rows,
+      (row, k) => values[row] + (lag > 0 ? lag * readDrift(sweep, points, ways, k) : 0),
+    );
+    const forces: Float64Array = moveRows(
+      sweep,
+      points,
+      ways,
+      misses,
+      gives,
+      lag,
+    );
+    for (const [k, row] of rows.entries())
+      out.cells[3 * cell +
+      row] =
+      forces[k];
   }
   for (const cell of cells) {
     if (areas[cell] === 0) continue;
     const fabric: ILooseFabric = own.fabrics[cell];
-    if (fabric.contraction !== null) solve(cell, [0, 1, 2], readGives(fabric, areas[cell]));
-    else if (fabric.shear !== 0) solve(cell, [2], Float64Array.of(fabric.shear === null ? 0 : 1 / (fabric.shear * areas[cell])));
+    if (fabric.contraction !== null)
+      solve(cell, [0, 1, 2], readGives(fabric, areas[cell]));
+    else if (fabric.shear !== 0)
+      solve(cell, [2], Float64Array.of(fabric.shear === null ? 0 : 1 / (fabric.shear * areas[cell])));
   }
   for (const across of [false, true]) {
     const alone: ReadonlySet<number> = new Set(shape.single[Number(across)]);
@@ -53,21 +89,43 @@ export function pullSheet(
       for (const cell of cells) {
         const { contraction, stretch, across: other }: ILooseFabric = own.fabrics[cell];
         const stiff: number | null = across ? other : stretch;
-        if (alone.has(cell) && contraction === null) solve(cell, [Number(across)], Float64Array.of(stiff === null ? 0 : 1 / (stiff * areas[cell])));
+        if (alone.has(cell) && contraction === null)
+          solve(cell, [Number(across)], Float64Array.of(stiff === null ? 0 : 1 / (stiff * areas[cell])));
       }
     for (const number of threads) {
       const thread = shape.threads[number];
-      if (thread.across !== across || thread.facets.every((beside) => beside.every((cell) => own.fabrics[cell].contraction !== null))) continue;
+      if (
+        thread.across !== across ||
+        thread.facets.every((beside) => beside.every((
+        cell,
+      ) => own.fabrics[cell].contraction !== null))
+      )
+        continue;
       const { gives, wear: stays } = readThreadMatter(own, shape, thread, wear);
-      out.threads[number].set(pullThread(sweep, thread, first, stays, gives, lag));
+      out.threads[number].set(
+        pullThread(sweep, thread, first, stays, gives, lag),
+      );
     }
   }
   return out;
 }
 
 /** How the three strains of even matter give way for the forces of a triangle. */
-function readGives({ stretch, shear, contraction }: ILooseFabric, area: number): Float64Array {
+function readGives(
+  { stretch, shear, contraction }: ILooseFabric,
+  area: number,
+): Float64Array {
   if (stretch === null) return new Float64Array(9);
   const own: number = 1 / (stretch * area);
-  return Float64Array.of(own, -contraction! * own, 0, -contraction! * own, own, 0, 0, 0, 1 / (shear! * area));
+  return Float64Array.of(
+    own,
+    -contraction! * own,
+    0,
+    -contraction! * own,
+    own,
+    0,
+    0,
+    0,
+    1 / (shear! * area),
+  );
 }

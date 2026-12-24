@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieBone,
   IAutoMovieChainBone,
@@ -8,6 +7,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import { prepareComposer } from "../resolve-prepared-chain-lower/prepareComposer";
 import type { IProps } from "./IProps";
 
@@ -79,7 +79,9 @@ export function prepareFromPrepared(
     for (const candidate of pose.joints)
       if (candidate.bone === effector) joint = candidate;
     const articulation: IAutoMovieQuaternion =
-      joint === undefined ? AutoMovieGeometryQuaternion.identity() : compose(joint);
+      joint === undefined
+        ? AutoMovieGeometryQuaternion.identity()
+        : compose(joint);
     return AutoMovieGeometryQuaternion.multiply(
       AutoMovieGeometryQuaternion.multiply(
         inverseLower ??

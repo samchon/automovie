@@ -19,7 +19,11 @@ const WHEEL: ModelField.IRecord<IAutoMovieModelVehicle.IWheel<string, string>> =
 };
 
 const ROTATION: ModelField.IRecord<IAutoMovieMotionSuspension.IRotation> = {
-  fields: { frequency: MODEL_PLACE.hertz, damping: MODEL_PLACE.ratio, gradient: MODEL_PLACE.degrees },
+  fields: {
+    frequency: MODEL_PLACE.hertz,
+    damping: MODEL_PLACE.ratio,
+    gradient: MODEL_PLACE.degrees,
+  },
 };
 
 const PEDAL: ModelField.IRecord<IAutoMovieVehicle.IPedal> = {
@@ -42,7 +46,12 @@ function measure(
         fields: {
           source: MODEL_PLACE.word,
           inputs: {
-            list: { fields: { variable: MODEL_PLACE.word, dimension: MODEL_PLACE.word } },
+            list: {
+              fields: {
+                variable: MODEL_PLACE.word,
+                dimension: MODEL_PLACE.word,
+              },
+            },
           },
         },
       },
@@ -69,14 +78,22 @@ export const MODEL_VEHICLE_FIELD: ModelField.IUnion<IAutoMovieModelVehicle> = {
         fields: {
           pitch: ROTATION,
           roll: ROTATION,
-          heave: { fields: { frequency: MODEL_PLACE.hertz, damping: MODEL_PLACE.ratio } },
+          heave: {
+            fields: { frequency: MODEL_PLACE.hertz, damping: MODEL_PLACE.ratio },
+          },
         },
       },
-      resistance: { fields: { rolling: MODEL_PLACE.ratio, drag: { number: "1/m" } } },
+      resistance: {
+        fields: { rolling: MODEL_PLACE.ratio, drag: { number: "1/m" } },
+      },
       accelerator: PEDAL,
       brake: PEDAL,
     },
-    differential: { type: MODEL_PLACE.fixed, rear: measure("m"), wheels: { list: WHEEL } },
+    differential: {
+      type: MODEL_PLACE.fixed,
+      rear: measure("m"),
+      wheels: { list: WHEEL },
+    },
     "two-wheel": {
       type: MODEL_PLACE.fixed,
       wheelbase: measure("m"),
@@ -84,14 +101,23 @@ export const MODEL_VEHICLE_FIELD: ModelField.IUnion<IAutoMovieModelVehicle> = {
       caster: measure("degrees"),
       fork: MODEL_PLACE.contact,
       lean: MODEL_PLACE.degrees,
-      tyre: { fields: { crown: MODEL_PLACE.metres, height: MODEL_PLACE.metres } },
+      tyre: {
+        fields: { crown: MODEL_PLACE.metres, height: MODEL_PLACE.metres },
+      },
       height: MODEL_PLACE.metres,
       wheels: { list: WHEEL },
       chain: {
         fields: {
           crank: MODEL_PLACE.contact,
           driven: MODEL_PLACE.contact,
-          gears: { list: { fields: { chainring: MODEL_PLACE.ratio, sprocket: MODEL_PLACE.ratio } } },
+          gears: {
+            list: {
+              fields: {
+                chainring: MODEL_PLACE.ratio,
+                sprocket: MODEL_PLACE.ratio,
+              },
+            },
+          },
           strike: MODEL_PLACE.degrees,
         },
       },
@@ -101,7 +127,12 @@ export const MODEL_VEHICLE_FIELD: ModelField.IUnion<IAutoMovieModelVehicle> = {
       rear: MODEL_PLACE.metres,
       track: MODEL_PLACE.metres,
       belts: {
-        list: { fields: { path: { list: modelAxesField("m") }, shoes: MODEL_PLACE.contacts } },
+        list: {
+          fields: {
+            path: { list: modelAxesField("m") },
+            shoes: MODEL_PLACE.contacts,
+          },
+        },
       },
       wheels: {
         list: {
@@ -116,7 +147,9 @@ export const MODEL_VEHICLE_FIELD: ModelField.IUnion<IAutoMovieModelVehicle> = {
     },
     hull: {
       type: MODEL_PLACE.fixed,
-      samples: { list: { fields: { x: measure("m"), y: measure("m"), z: measure("m") } } },
+      samples: {
+        list: { fields: { x: measure("m"), y: measure("m"), z: measure("m") } },
+      },
       rowers: {
         list: {
           fields: {
@@ -142,7 +175,9 @@ export const MODEL_VEHICLE_FIELD: ModelField.IUnion<IAutoMovieModelVehicle> = {
           stroke: MODEL_PLACE.metres,
           catch: MODEL_PLACE.degrees,
           finish: MODEL_PLACE.degrees,
-          slip: { fields: { catch: MODEL_PLACE.degrees, finish: MODEL_PLACE.degrees } },
+          slip: {
+            fields: { catch: MODEL_PLACE.degrees, finish: MODEL_PLACE.degrees },
+          },
           rhythm: {
             fields: {
               slope: MODEL_PLACE.own,

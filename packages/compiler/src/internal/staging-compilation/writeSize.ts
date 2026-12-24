@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 
 /**
@@ -16,7 +20,9 @@ export function writeSize(
   return AutoMovieKinematicsNumberWriting.write({
     scalar,
     // Both moments of its time stand before those of the keys.
-    seconds: typeof scalar === "number" ? [] : Array.from(moments.subarray(2, 2 + scalar.keys.length), (moment) => seconds[moment]!),
+    seconds: typeof scalar === "number" ? [] : Array.from(moments.subarray(2, 2 + scalar.keys.length), (
+      moment,
+    ) => seconds[moment]!),
     interval: { start, end: start < end ? end : start + 1 },
   });
 }

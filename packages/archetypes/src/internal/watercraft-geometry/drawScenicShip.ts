@@ -17,7 +17,10 @@ type Limits = Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>;
 
 /** The four sizes that every author states. */
 const CHIEF: readonly AutoMovieArchetypeScenicShip.ChiefDimension[] = [
-  "length", "beam", "draft", "freeboard",
+  "length",
+  "beam",
+  "draft",
+  "freeboard",
 ];
 
 /**
@@ -55,9 +58,14 @@ function form(
 ): IAutoMovieModelOption<Dimension> {
   const stated: Readonly<Partial<Record<Dimension, number>>> = params;
   const laws = listShipLaws(kind, stated.mass !== undefined);
-  const limits: Limits = Object.fromEntries(CHIEF.map((key) => [key, positive(key)]));
+  const limits: Limits = Object.fromEntries(
+    CHIEF.map((key) => [key, positive(key)]),
+  );
   const fixed: Partial<Record<Dimension, number>> = {};
-  for (const [key, size] of Object.entries(SCENIC_SHIP_REFERENCE[kind]) as [Dimension, number][]) {
+  for (
+    const [key, size] of
+    Object.entries(SCENIC_SHIP_REFERENCE[kind]) as [Dimension, number][]
+  ) {
     // A sail hangs flat where no wind fills it.
     limits[key] =
       key === "sailBelly"
@@ -76,5 +84,8 @@ function form(
 }
 
 function positive(key: Dimension): IAutoMovieModelLimit<Dimension> {
-  return authoredLimit<Dimension>(SCENIC_SHIP_UNITS[key], `The ship has a ${key}.`);
+  return authoredLimit<Dimension>(
+    SCENIC_SHIP_UNITS[key],
+    `The ship has a ${key}.`,
+  );
 }

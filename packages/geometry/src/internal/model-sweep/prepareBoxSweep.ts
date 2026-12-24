@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelProducts, IAutoMoviePhysicalShapeBox, IAutoMovieTransform,
+  IAutoMovieModelProducts,
+  IAutoMoviePhysicalShapeBox,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
@@ -11,13 +13,17 @@ import { turnPhase } from "./turnPhase";
 export function prepareBoxSweep(
   frame: IAutoMovieTransform, axis: Pick<IAutoMovieModelProducts.IAxis, "direction" | "unit">,
   start: number, end: number,
-): (moving: Parameters<typeof prepareBoxProjections>[0], fixed: IAutoMoviePhysicalShapeBox) => ISweepRoot | null {
+): (
+  moving: Parameters<typeof prepareBoxProjections>[0],
+  fixed: IAutoMoviePhysicalShapeBox,
+) => ISweepRoot | null {
   if (axis.unit === "m") return (moving, fixed): ISweepRoot | null => {
     const project = prepareBoxProjections(moving, fixed, frame, axis.direction);
     return boxIntervals(project(0, start), project(0, end))[0]?.[0] ?? null;
   };
   const { x, y, z } = axis.direction;
-  if (x || z || y !== 1) throw new RangeError("Expected a single local Y hinge");
+  if (x || z || y !== 1)
+    throw new RangeError("Expected a single local Y hinge");
   const sign: number = end > start ? 1 : -1;
   const from: number = sign * start;
   const to: number = sign * end;
@@ -38,7 +44,8 @@ export function prepareBoxSweep(
         if (q === first && from !== q * 90) {
           const exit: ISweepRoot = turnPhase(b, q, from, to);
           if (exit.high < 0) continue;
-          if (exit.low < 0) throw new RangeError("Unresolved contact at the initial angle");
+          if (exit.low < 0)
+            throw new RangeError("Unresolved contact at the initial angle");
         }
         const entry: ISweepRoot = turnPhase(a, q, from, to);
         if (entry.low > 1) return null;

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, AutoMovieHumanSide, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieRigidTransform as Frame,
+} from "@automovie/interface";
 
 /** A carried prop's initial placement and the sites the clock measures on it. */
 export interface IClockAttachment {

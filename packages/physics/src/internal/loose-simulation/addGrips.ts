@@ -12,7 +12,13 @@ import { addGripBlocks } from "./addGripBlocks";
  * @param stiffness The 3 by 3 rise of the force against the way of the place, or `null` for none.
  * @param pushed What gets the force, when that is not all that moves the place. The system is then lopsided.
  */
-export function addGrips(system: ILooseSystem, grips: readonly ILooseGrip[], force: readonly number[], stiffness: readonly number[] | null, pushed: readonly ILooseGrip[] = grips): void {
+export function addGrips(
+  system: ILooseSystem,
+  grips: readonly ILooseGrip[],
+  force: readonly number[],
+  stiffness: readonly number[] | null,
+  pushed: readonly ILooseGrip[] = grips,
+): void {
   const { right, forces, elimination: { starts } } = system;
   for (const { node, point, share, arm } of pushed) {
     if (point >= 0) {
@@ -20,7 +26,9 @@ export function addGrips(system: ILooseSystem, grips: readonly ILooseGrip[], for
       continue;
     }
     const at: number = starts[node];
-    for (let axis: number = 0; axis < 3; ++axis) right[at + axis] += share * force[axis];
+    for (let axis: number = 0; axis < 3; ++axis)
+      right[at +
+      axis] += share * force[axis];
     const [x, y, z]: readonly number[] = arm!;
     right[at + 3] += share * (y * force[2] - z * force[1]);
     right[at + 4] += share * (z * force[0] - x * force[2]);

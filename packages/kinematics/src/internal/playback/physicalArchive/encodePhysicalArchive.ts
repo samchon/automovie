@@ -1,14 +1,17 @@
-import { AutoMovieGeometryViolationCollector, AutoMovieGeometryPicture } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPicture,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion as Motion,
   IAutoMoviePhysicalPlaybackError,
   IAutoMoviePhysicalSimulation,
   IAutoMovieResult,
+  IAutoMovieCompilerMotion as Motion,
 } from "@automovie/interface";
 import type { IAutoMoviePhysicsHistory } from "@automovie/physics";
 
-import { writeHistory } from "../writeHistory";
 import { playbackError } from "../playbackError";
+import { writeHistory } from "../writeHistory";
 import { archiveLayout } from "./archiveLayout";
 import { segmentComponents } from "./segmentComponents";
 import { validSegment } from "./validSegment";
@@ -32,7 +35,10 @@ export function encodePhysicalArchive(
   const collector = new AutoMovieGeometryViolationCollector();
   const records: { name: Uint8Array; link: Uint8Array; body: string; bone: string; held: boolean }[] = [];
   let length: number = headerLength + digestLength;
-  for (const [body, bones] of Object.entries(frames[0]!.bodies)) for (const [bone, state] of Object.entries(bones)) {
+  for (const [body, bones] of Object.entries(frames[0]!.bodies)) for (
+    const [bone, state] of
+    Object.entries(bones)
+  ) {
     const name = encoder.encode(body);
     const link = encoder.encode(bone);
     const first = segmentComponents(state);
@@ -53,7 +59,8 @@ export function encodePhysicalArchive(
       }
     }
     records.push({ name, link, body, bone, held });
-    length += 9 + name.length + link.length + recordLength * (held ? 1 : frames.length);
+    length +=
+      9 + name.length + link.length + recordLength * (held ? 1 : frames.length);
   }
   if (!records.length || frames.some((frame) => Object.values(frame.bodies).reduce(
     (n, bones) => n + Object.keys(bones).length, 0) !== records.length))
@@ -107,6 +114,13 @@ export function encodePhysicalArchive(
     }
   }
   offset += writeHistory(evidence, bytes.subarray(offset));
-  put(encoder.encode(AutoMovieGeometryPicture.digestAutoMovieBytes(bytes.subarray(0, offset))));
-  return { success: true, value: { bytes, header: { identity, protocol, end, rate } } };
+  put(
+    encoder.encode(
+      AutoMovieGeometryPicture.digestAutoMovieBytes(bytes.subarray(0, offset)),
+    ),
+  );
+  return {
+    success: true,
+    value: { bytes, header: { identity, protocol, end, rate } },
+  };
 }

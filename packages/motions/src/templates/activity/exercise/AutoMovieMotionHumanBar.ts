@@ -93,17 +93,23 @@ export namespace AutoMovieMotionHumanBar {
     const overhand: boolean = props.grip === "overhand";
     return {
       left: {
-        type: "offset", of: props.bar,
+        type: "offset",
+        of: props.bar,
         transform: {
           position: { x: width / 2, y: 0, z: 0 },
-          rotation: overhand ? { x: -0.5, y: -0.5, z: 0.5, w: 0.5 } : { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
+          rotation: overhand
+            ? { x: -0.5, y: -0.5, z: 0.5, w: 0.5 }
+            : { x: 0.5, y: 0.5, z: 0.5, w: 0.5 },
         },
       },
       right: {
-        type: "offset", of: props.bar,
+        type: "offset",
+        of: props.bar,
         transform: {
           position: { x: -width / 2, y: 0, z: 0 },
-          rotation: overhand ? { x: -0.5, y: 0.5, z: -0.5, w: 0.5 } : { x: 0.5, y: -0.5, z: -0.5, w: 0.5 },
+          rotation: overhand
+            ? { x: -0.5, y: 0.5, z: -0.5, w: 0.5 }
+            : { x: 0.5, y: -0.5, z: -0.5, w: 0.5 },
         },
       },
     };
@@ -112,23 +118,44 @@ export namespace AutoMovieMotionHumanBar {
   /** Pull up until the chin is over the bar, the elbows flared or forward, then lower to straight arms. */
   export function pullUp(props: IPullUp): IAutoMovieMotionHumanPlay {
     const arm = { flexion: props.shoulder, abduction: props.spread };
-    return set("pullUp", props, { kind: "grip", at: grips(props) }, "top", "bottom", {
-      joints: {
-        leftUpperArm: arm, rightUpperArm: arm,
-        leftLowerArm: { flexion: props.elbow }, rightLowerArm: { flexion: props.elbow },
+    return set(
+      "pullUp",
+      props,
+      { kind: "grip", at: grips(props) },
+      "top",
+      "bottom",
+      {
+        joints: {
+          leftUpperArm: arm,
+          rightUpperArm: arm,
+          leftLowerArm: { flexion: props.elbow },
+          rightLowerArm: { flexion: props.elbow },
+        },
       },
-    });
+    );
   }
 
   /** Raise both thighs to horizontal in a straight-arm hang. */
-  export function hangingKneeRaise(props: IOverhead & { knee: number }): IAutoMovieMotionHumanPlay {
-    return set("hangingKneeRaise", props, {
-      kind: "grip", at: grips({ bar: props.bar, width: props.width, grip: "overhand" }),
-    }, "raised", "lowered", knees(props.knee));
+  export function hangingKneeRaise(
+    props: IOverhead & { knee: number },
+  ): IAutoMovieMotionHumanPlay {
+    return set(
+      "hangingKneeRaise",
+      props,
+      {
+        kind: "grip",
+        at: grips({ bar: props.bar, width: props.width, grip: "overhand" }),
+      },
+      "raised",
+      "lowered",
+      knees(props.knee),
+    );
   }
 
   /** Lower between the bars to square elbows, then press to straight arms. */
-  export function dip(props: IParallel & { pitch: number }): IAutoMovieMotionHumanPlay {
+  export function dip(
+    props: IParallel & { pitch: number },
+  ): IAutoMovieMotionHumanPlay {
     return set("dip", props, { kind: "bear", at: props }, "bottom", "top", {
       pitch: props.pitch,
       joints: { leftLowerArm: { flexion: 90 }, rightLowerArm: { flexion: 90 } },
@@ -136,16 +163,28 @@ export namespace AutoMovieMotionHumanBar {
   }
 
   /** Keep both palms bearing while raising and lowering the knees. */
-  export function supportedKneeRaise(props: IParallel & { knee: number }): IAutoMovieMotionHumanPlay {
-    return set("supportedKneeRaise", props, { kind: "bear", at: props }, "raised", "lowered", knees(props.knee));
+  export function supportedKneeRaise(
+    props: IParallel & { knee: number },
+  ): IAutoMovieMotionHumanPlay {
+    return set(
+      "supportedKneeRaise",
+      props,
+      { kind: "bear", at: props },
+      "raised",
+      "lowered",
+      knees(props.knee),
+    );
   }
 
   function knees(knee: number): IShape {
     return {
       joints: {
-        leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
-        leftLowerLeg: { flexion: knee }, rightLowerLeg: { flexion: knee },
-        leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
+        leftUpperLeg: { flexion: 90 },
+        rightUpperLeg: { flexion: 90 },
+        leftLowerLeg: { flexion: knee },
+        rightLowerLeg: { flexion: knee },
+        leftLowerArm: { flexion: 0 },
+        rightLowerArm: { flexion: 0 },
       },
     };
   }
@@ -163,25 +202,32 @@ export namespace AutoMovieMotionHumanBar {
     const suspended: boolean = stations.kind === "grip";
     const rest: string = suspended ? "hang" : "support";
     // Straight up, as far as the width of the grip lets both arms.
-    const overhead = suspended ? {
-      leftUpperArm: { abduction: 180, flexion: 0 },
-      rightUpperArm: { abduction: 180, flexion: 0 },
-    } : {};
+    const overhead = suspended
+      ? {
+          leftUpperArm: { abduction: 180, flexion: 0 },
+          rightUpperArm: { abduction: 180, flexion: 0 },
+        }
+      : {};
     const shoulder = (share: number) => ({
-      leftShoulder: { abduction: rangeShare(share) }, rightShoulder: { abduction: rangeShare(share) },
+      leftShoulder: { abduction: rangeShare(share) },
+      rightShoulder: { abduction: rangeShare(share) },
     });
     const elevated = (share: number): IShape => ({
       joints: {
         ...overhead,
-        leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
+        leftLowerArm: { flexion: 0 },
+        rightLowerArm: { flexion: 0 },
         ...shoulder(share),
       },
     });
     const straight: IShape = {
       joints: {
-        leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
-        leftUpperLeg: { flexion: 0 }, rightUpperLeg: { flexion: 0 },
-        leftLowerLeg: { flexion: 0 }, rightLowerLeg: { flexion: 0 },
+        leftLowerArm: { flexion: 0 },
+        rightLowerArm: { flexion: 0 },
+        leftUpperLeg: { flexion: 0 },
+        rightUpperLeg: { flexion: 0 },
+        leftLowerLeg: { flexion: 0 },
+        rightLowerLeg: { flexion: 0 },
         ...overhead,
         ...(mount?.shrug === undefined && exit?.shrug === undefined ? {} : shoulder(0)),
       },

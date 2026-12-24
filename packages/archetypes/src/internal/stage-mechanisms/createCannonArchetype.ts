@@ -14,8 +14,6 @@ import { CANNON_BANDS } from "./CANNON_BANDS";
 import { CANNON_MODELS } from "./CANNON_MODELS";
 import { CANNON_UNITS } from "./CANNON_UNITS";
 
-type Dimension = AutoMovieArchetypeCannon.Dimension;
-
 /**
  * Declare a field gun, a naval gun, a mortar or a swivel gun. A mortar is one
  * of the manual's two, piece and bed.
@@ -58,7 +56,11 @@ export function createCannonArchetype(
           },
           navalGun: {
             choices: {
-              sizes: specimenChoice(params.sizes, CANNON_BANDS.navalGun, CANNON_UNITS),
+              sizes: specimenChoice(
+                params.sizes,
+                CANNON_BANDS.navalGun,
+                CANNON_UNITS,
+              ),
             },
             limits: {
               frontWheelDiameter: authoredLimit(
@@ -74,26 +76,39 @@ export function createCannonArchetype(
           },
           mortar: {
             choices: {
-              sizes: specimenChoice<Dimension>(params.sizes, {}, CANNON_UNITS, undefined, {
-                choices: {
-                  model: {
-                    value: params.model,
-                    options: {
-                      siege10: { figures: siege10 },
-                      coehorn24: { figures: coehorn24 },
+              sizes: specimenChoice<Dimension>(
+                params.sizes,
+                {},
+                CANNON_UNITS,
+                undefined,
+                {
+                  choices: {
+                    model: {
+                      value: params.model,
+                      options: {
+                        siege10: { figures: siege10 },
+                        coehorn24: { figures: coehorn24 },
+                      },
                     },
                   },
+                  fixes: ["bore", "length", "bedLength", "bedWidth", "mass"],
                 },
-                fixes: ["bore", "length", "bedLength", "bedWidth", "mass"],
-              }),
+              ),
             },
           },
           swivelGun: {
             choices: {
-              sizes: specimenChoice(params.sizes, CANNON_BANDS.swivelGun, CANNON_UNITS),
+              sizes: specimenChoice(
+                params.sizes,
+                CANNON_BANDS.swivelGun,
+                CANNON_UNITS,
+              ),
             },
             limits: {
-              length: authoredLimit("m", "Author-supplied swivel gun tube length"),
+              length: authoredLimit(
+                "m",
+                "Author-supplied swivel gun tube length",
+              ),
               mass: authoredLimit("kg", "Author-supplied swivel gun mass"),
             },
           },
@@ -111,3 +126,5 @@ export function createCannonArchetype(
     ? declareMortar(location, id, draw, params.build)
     : declareSwivelGun(location, id, draw, params.build);
 }
+
+type Dimension = AutoMovieArchetypeCannon.Dimension;

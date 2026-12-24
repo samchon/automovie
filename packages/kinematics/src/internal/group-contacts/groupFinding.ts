@@ -11,9 +11,19 @@ export function groupFinding(
 ): IAutoMovieCompilerFinding & { readonly axis: string } {
   const axis: string = `groupContacts[${group}]`;
   return {
-    domain: "compiler", producer: "motion.groupContacts", kind, severity: "error",
-    segments: ["groupContacts", group, ...segments], path: axis, axis, sources: [], iterations: [],
-    value, expected, reason, fix: "Provide " + expected + ".",
+    domain: "compiler",
+    producer: "motion.groupContacts",
+    kind,
+    severity: "error",
+    segments: ["groupContacts", group, ...segments],
+    path: axis,
+    axis,
+    sources: [],
+    iterations: [],
+    value,
+    expected,
+    reason,
+    fix: "Provide " + expected + ".",
     ...(time === undefined ? {} : { location: { filmTime: time } }),
   };
 }

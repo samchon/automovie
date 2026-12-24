@@ -33,14 +33,22 @@ type Anchor = Bind<IAutoMovieModelAnchor>;
 type WheelParts = ReturnType<typeof declareSpokedWheel<Dimension>>;
 
 const LENGTH = {
-  required: true, minimum: 0, maximum: null, open: "minimum",
-  unit: "m", source: "Positive rider contact and frame dimensions.",
+  required: true,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  source: "Positive rider contact and frame dimensions.",
 } as const;
 
 /** A turn that stops short of a quarter turn, as a lock, a lean and a rake do. */
 const TURN = {
-  required: true, minimum: 0, maximum: 90, open: "both",
-  unit: "degrees", source: "A turn from the straight or upright machine.",
+  required: true,
+  minimum: 0,
+  maximum: 90,
+  open: "both",
+  unit: "degrees",
+  source: "A turn from the straight or upright machine.",
 } as const;
 
 /** What a machine of no read maker states of itself. */
@@ -69,13 +77,26 @@ const SPECIMEN = {
 const BODY: number = 1000;
 
 const STEEL = { color: "#55595f", density: MATERIAL_DENSITIES.steel } as const;
-const LEGS = { color: "#8a8d91", density: MATERIAL_DENSITIES.aluminium } as const;
-const PAINTED = { color: "#a33a2c", density: MATERIAL_DENSITIES.steel } as const;
+const LEGS = {
+  color: "#8a8d91",
+  density: MATERIAL_DENSITIES.aluminium,
+} as const;
+const PAINTED = {
+  color: "#a33a2c",
+  density: MATERIAL_DENSITIES.steel,
+} as const;
 const COVER = { color: "#a33a2c", density: MATERIAL_DENSITIES.abs } as const;
 
 /** The parts that turn with the handlebar beside the front wheel. */
 const STEERED = [
-  "front-axle", "fork-left", "fork-right", "yoke", "yoke-stem", "stem", "riser", "handlebar",
+  "front-axle",
+  "fork-left",
+  "fork-right",
+  "yoke",
+  "yoke-stem",
+  "stem",
+  "riser",
+  "handlebar",
 ] as const;
 
 /** Declare the selected vehicle and its rider contacts. */
@@ -215,7 +236,11 @@ export function createMotorcycleArchetype(
   const wheelbase = { dimension: "wheelbase" } as const;
   const seatHeight = { dimension: "seatHeight" } as const;
   const peg = { dimension: "pegRadius" } as const;
-  const rearRadius = { operator: "*", left: 0.5, right: { dimension: "wheelDiameter" } } as const;
+  const rearRadius = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "wheelDiameter" },
+  } as const;
   const seatStation = scaled(-1, { dimension: "seatBack" } as const);
   const tyreGap = { dimension: "tyreGap" } as const;
   const bodyWidth = { dimension: "bodyWidth" } as const;
@@ -225,7 +250,11 @@ export function createMotorcycleArchetype(
   const lock = { dimension: "steeringLock" } as const;
   // The body ends the stated gap off either tyre. A scooter's board and shield
   // take the span between the seat's pedestal and the front tyre.
-  const frontRadius = { operator: "*", left: 0.5, right: { dimension: "frontWheelDiameter" } } as const;
+  const frontRadius = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "frontWheelDiameter" },
+  } as const;
   const axle = { operator: "*", left: 0.5, right: wheelbase } as const;
   const rearAxle = { operator: "*", left: -0.5, right: wheelbase } as const;
   const footrestHeight = { dimension: "footrestHeight" } as const;
@@ -233,20 +262,40 @@ export function createMotorcycleArchetype(
   const seatWidth = { dimension: "seatWidth" } as const;
   const seatDepth = { dimension: "seatDepth" } as const;
   const rear = {
-    operator: "+", left: rearAxle, right: { operator: "+", left: rearRadius, right: tyreGap },
+    operator: "+",
+    left: rearAxle,
+    right: { operator: "+", left: rearRadius, right: tyreGap },
   } as const;
   const frontLimit = {
-    operator: "-", left: axle, right: { operator: "+", left: frontRadius, right: tyreGap },
+    operator: "-",
+    left: axle,
+    right: { operator: "+", left: frontRadius, right: tyreGap },
   } as const;
   const front: Bind<number> = scooter
     ? sum(seatStation, { dimension: "pedestal" } as const)
     : frontLimit;
   const boardDepth = difference(difference(frontLimit, front), shieldThickness);
   const under = { dimension: "groundClearance" } as const;
-  const handle = { operator: "+", left: seatHeight, right: { dimension: "forkRise" } } as const;
-  const reach = { operator: "-", left: axle, right: { dimension: "forkBack" } } as const;
-  const halfbar = { operator: "*", left: 0.5, right: { dimension: "width" } } as const;
-  const pegHeight = { operator: "-", left: footrestHeight, right: peg } as const;
+  const handle = {
+    operator: "+",
+    left: seatHeight,
+    right: { dimension: "forkRise" },
+  } as const;
+  const reach = {
+    operator: "-",
+    left: axle,
+    right: { dimension: "forkBack" },
+  } as const;
+  const halfbar = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "width" },
+  } as const;
+  const pegHeight = {
+    operator: "-",
+    left: footrestHeight,
+    right: peg,
+  } as const;
   const pegStation = sum(seatStation, { dimension: "pegAhead" } as const);
   const sides = [
     { side: "left", sign: 1, end: "max" },
@@ -264,7 +313,11 @@ export function createMotorcycleArchetype(
     turn: raked,
   };
   // Square to that axis, the plane of the handlebar.
-  const bridge: Anchor = { part: null, offset: { y: handle, z: reach }, turn: raked };
+  const bridge: Anchor = {
+    part: null,
+    offset: { y: handle, z: reach },
+    turn: raked,
+  };
   // A place on the axis, so far along it from that plane.
   const steerer = (along: Bind<number>): Anchor => ({
     part: null,
@@ -286,7 +339,13 @@ export function createMotorcycleArchetype(
     part: null,
     cast: {
       from: ground,
-      stop: { plane: { part: null, offset: { z: sum(frontLimit, quantity<Dimension>("shieldGap")) }, turn: { x: 90 } } },
+      stop: {
+        plane: {
+          part: null,
+          offset: { z: sum(frontLimit, quantity<Dimension>("shieldGap")) },
+          turn: { x: 90 },
+        },
+      },
     },
   };
   const shieldStation = difference(frontLimit, scaled(0.5, shieldThickness));
@@ -294,7 +353,10 @@ export function createMotorcycleArchetype(
   // How far a leg's middle stands to the side of its tyre's.
   const beside = (end: "front" | "rear"): Bind<number> =>
     sum(
-      scaled(0.5, { dimension: end === "front" ? "frontTyreWidth" : "tyreWidth" } as const),
+      scaled(
+        0.5,
+        { dimension: end === "front" ? "frontTyreWidth" : "tyreWidth" } as const,
+      ),
       sum(tyreGap, stay),
     );
   // Tyres on their rims, whose hubs stand between the legs, as wide as the tyre.

@@ -84,27 +84,36 @@ export function renderProductionSound(
         severity: "warning",
       });
       if (placed.success) {
-        const heard: Float32Array = standInCue(cue, placed.value, props.plan.sampleRate);
+        const heard: Float32Array = standInCue(
+          cue,
+          placed.value,
+          props.plan.sampleRate,
+        );
         cues.push({
           cue,
           range: { ...placed.value, source: { start: 0, end: heard.length } },
           source: heard,
         });
       }
-    } else if (placed.success)
-      cues.push({ cue, range: placed.value, source });
+    } else if (placed.success) cues.push({ cue, range: placed.value, source });
     warnings.push(...(placed.warnings ?? []));
   }
   for (const { cue, source } of cues)
     assertProductionPcm(source, `audio asset "${cue.asset}"`);
-  function recordingOf(event: IAutoMovieProductionSoundEvent): Float32Array<ArrayBufferLike> | undefined {
+  function recordingOf(
+    event: IAutoMovieProductionSoundEvent,
+  ): Float32Array<ArrayBufferLike> | undefined {
     const source: AutoMovieEventSoundSource | undefined = event.sound?.source;
-    return source?.type === "recording" ? props.assets?.get(source.asset) : undefined;
+    return source?.type === "recording"
+      ? props.assets?.get(source.asset)
+      : undefined;
   }
   for (const [index, event] of props.plan.events.entries()) {
     const source: AutoMovieEventSoundSource | undefined = event.sound?.source;
     if (source?.type !== "recording") continue;
-    const recording: Float32Array<ArrayBufferLike> | undefined = recordingOf(event);
+    const recording: Float32Array<ArrayBufferLike> | undefined = recordingOf(
+      event,
+    );
     if (recording) {
       assertProductionPcm(recording, `audio asset "${source.asset}"`);
       continue;
@@ -183,22 +192,33 @@ export function renderProductionSound(
       sampleFrames,
       clock,
     );
-  const pcm: Float32Array<ArrayBuffer> = new Float32Array(sampleFrames * channels);
+  const pcm: Float32Array<ArrayBuffer> = new Float32Array(
+    sampleFrames * channels,
+  );
   let dryScratch: Float32Array<ArrayBuffer> | undefined;
   // A room sounds from the full-range loudspeakers alone.
-  const full: number[] = [...everywhere.keys()].filter((channel): boolean => everywhere[channel]! > 0);
+  const full: number[] = [...everywhere.keys()].filter(
+    (channel): boolean => everywhere[channel]! > 0,
+  );
   const roomStage: ISoundStage = full.length === channels
     ? stage
-    : prepareSoundStage({ speakers: full.map((channel) => props.plan.layout!.speakers[channel]!) });
+    : prepareSoundStage({
+        speakers: full.map((channel) => props.plan.layout!.speakers[channel]!),
+      });
   const rooms: ISoundRooms = prepareSoundRooms(props.plan, full, errors);
   // Distance and air change the direct sound alone. A source fills its room as
   // it does at its reference distance.
   const law = props.plan.propagationProfile?.distanceGain;
-  const reference: number = law?.kind === "inverse-distance-v1" ? law.referenceMeters : 1;
+  const reference: number = law?.kind === "inverse-distance-v1"
+    ? law.referenceMeters
+    : 1;
   const tails: Map<string, ReturnType<typeof prepareLateTail>> = new Map();
-  function tail(...room: Parameters<typeof prepareLateTail>): ReturnType<typeof prepareLateTail> {
+  function tail(
+    ...room: Parameters<typeof prepareLateTail>
+  ): ReturnType<typeof prepareLateTail> {
     const key: string = room.join();
-    const prepared: ReturnType<typeof prepareLateTail> = tails.get(key) ?? prepareLateTail(...room);
+    const prepared: ReturnType<typeof prepareLateTail> = tails.get(key) ??
+      prepareLateTail(...room);
     tails.set(key, prepared);
     return prepared;
   }
@@ -206,9 +226,20 @@ export function renderProductionSound(
     const room: IAutoMovieProductionAcousticResponse | undefined =
       event.acousticResponse;
     if (room === undefined) {
-      mixEvent(pcm, props.plan.sampleRate, event, sampleAtFrame, stage, recordingOf(event));
+      mixEvent(
+        pcm,
+        props.plan.sampleRate,
+        event,
+        sampleAtFrame,
+        stage,
+        recordingOf(event),
+      );
       const home: string | null = roomOfEvent(event, props.plan.rooms ?? []);
-      const echoes: IRoomEchoes | null = rooms.echoes(home, event.emitter, event.listener);
+      const echoes: IRoomEchoes | null = rooms.echoes(
+        home,
+        event.emitter,
+        event.listener,
+      );
       if (echoes)
         mixEventEchoes(pcm, props.plan.sampleRate, event, echoes,
           (event.propagation && law) ?? { kind: "inverse-distance-v1", referenceMeters: 1 },
@@ -227,14 +258,24 @@ export function renderProductionSound(
       if (dryScratch === undefined)
         dryScratch = new Float32Array(sampleFrames * full.length);
       else dryScratch.fill(0);
-      mixEvent(dryScratch, props.plan.sampleRate, event, sampleAtFrame, roomStage, recordingOf(event));
+      mixEvent(
+        dryScratch,
+        props.plan.sampleRate,
+        event,
+        sampleAtFrame,
+        roomStage,
+        recordingOf(event),
+      );
       const responded: ReturnType<typeof applyInteriorAcousticResponse> =
-        applyInteriorAcousticResponse({
-          samples: dryScratch,
-          channels: full.length,
-          sampleRate: props.plan.sampleRate,
-          response: room,
-        }, tail);
+        applyInteriorAcousticResponse(
+          {
+            samples: dryScratch,
+            channels: full.length,
+            sampleRate: props.plan.sampleRate,
+            response: room,
+          },
+          tail,
+        );
       if (!responded.success || responded.warnings?.length) {
         const filmTime: number = sampleAtFrame(event.frame) /
           props.plan.sampleRate;
@@ -254,18 +295,37 @@ export function renderProductionSound(
       const wet: Float32Array<ArrayBufferLike> = responded.value;
       for (let index: number = 0; index < dryScratch.length; ++index) {
         const sample: number = wet[index]!;
-        const at: number = Math.floor(index / full.length) * channels + full[index % full.length]!;
+        const at: number = Math.floor(index / full.length) * channels +
+          full[index %
+          full.length]!;
         if (sample !== 0) pcm[at] = pcm[at]! + sample;
       }
     }
   }
   for (const { cue, range, source } of cues) {
-    const envelope: Float32Array | undefined = cue.bus === "music" ? scoreEnvelope : undefined;
+    const envelope: Float32Array | undefined = cue.bus === "music"
+      ? scoreEnvelope
+      : undefined;
     mixCue(pcm, cue, range, source, envelope, sampleAtFrame, stage);
-    rooms.send(cue.room, `$input.plan.cues[${props.plan.cues.indexOf(cue)}].room`, cue.place?.referenceMeters ?? 1,
-      (bus, gain): void => mixCue(bus,
-        { ...cue, gain: cue.gain * gain, ...(cue.place && { place: { keys: cue.place.keys } }) },
-        range, source, envelope, sampleAtFrame, roomStage));
+    rooms.send(
+      cue.room,
+      `$input.plan.cues[${props.plan.cues.indexOf(cue)}].room`,
+      cue.place?.referenceMeters ?? 1,
+      (bus, gain): void =>
+        mixCue(
+          bus,
+          {
+            ...cue,
+            gain: cue.gain * gain,
+            ...(cue.place && { place: { keys: cue.place.keys } }),
+          },
+          range,
+          source,
+          envelope,
+          sampleAtFrame,
+          roomStage,
+        ),
+    );
   }
   warnings.push(...mixProductionRoomTone(pcm, props.plan, stage));
   const lines: IAutoMovieRenderedProductionSound.ILoudness["lines"] = [];
@@ -273,13 +333,30 @@ export function renderProductionSound(
     // The line is measured and mixed from the same faded samples in the same
     // place, so its level follows what is heard rather than whatever level its
     // generator wrote. How far away it is counts only after that.
-    const rise: number = (line.fadeInSeconds ?? SPEECH_EDGE_SECONDS) * props.plan.sampleRate;
-    const fall: number = (line.fadeOutSeconds ?? SPEECH_EDGE_SECONDS) * props.plan.sampleRate;
-    const shaped: Float32Array = source.map((value: number, at: number): number =>
+    const rise: number = (line.fadeInSeconds ??
+      SPEECH_EDGE_SECONDS) *
+      props.plan.sampleRate;
+    const fall: number = (line.fadeOutSeconds ??
+      SPEECH_EDGE_SECONDS) *
+      props.plan.sampleRate;
+    const shaped: Float32Array = source.map((
+      value: number,
+      at: number,
+    ): number =>
       value * edgeEnvelope(at, source.length, rise, fall));
     const levelled: ReturnType<typeof levelProductionDialogueLine> =
-      levelProductionDialogueLine(shaped, props.plan.sampleRate, targets.dialogueLufs, stage,
-        preparePlacedGains(stage, line.place && { keys: line.place.keys }, line.startFrame, sampleAtFrame));
+      levelProductionDialogueLine(
+        shaped,
+        props.plan.sampleRate,
+        targets.dialogueLufs,
+        stage,
+        preparePlacedGains(
+          stage,
+          line.place && { keys: line.place.keys },
+          line.startFrame,
+          sampleAtFrame,
+        ),
+      );
     if (levelled === null) {
       errors.push(productionSoundFinding(
         "range", `$input.plan.dialogue[${index}]`, line.id,
@@ -292,8 +369,18 @@ export function renderProductionSound(
     lines.push({ id: line.id, ...levelled });
     const gain: number = powBinary64(10, levelled.gainDb / 20);
     speak(pcm, stage, line.place, gain);
-    rooms.send(line.room, `$input.plan.dialogue[${index}].room`, line.place?.referenceMeters ?? 1,
-      (bus, share): void => speak(bus, roomStage, line.place && { keys: line.place.keys }, gain * share));
+    rooms.send(
+      line.room,
+      `$input.plan.dialogue[${index}].room`,
+      line.place?.referenceMeters ?? 1,
+      (bus, share): void =>
+        speak(
+          bus,
+          roomStage,
+          line.place && { keys: line.place.keys },
+          gain * share,
+        ),
+    );
     function speak(
       out: Float32Array<ArrayBufferLike>, heard: ISoundStage, place: IAutoMovieSoundPlace | undefined, level: number,
     ): void {

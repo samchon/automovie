@@ -12,8 +12,8 @@ import { bodiesOfFrame } from "./bodiesOfFrame";
 import { placeFramesIn } from "./placeFramesIn";
 import { placeStarts } from "./placeStarts";
 import { relativeTo } from "./relativeTo";
-import { standAtOrigin } from "./standAtOrigin";
 import { stagingFinding } from "./stagingFinding";
+import { standAtOrigin } from "./standAtOrigin";
 
 /**
  * Read one frame in another one while every body stands where it begins.
@@ -26,10 +26,17 @@ export function placeAtStart(props: {
   readonly frame: IAutoMovieResolvedFrame;
   readonly within: IAutoMovieResolvedFrame;
 }): IAutoMovieStagingResult<IAutoMovieRigidTransform> {
-  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(props);
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
+    props,
+  );
   if (!starts.success) return starts;
-  const named: ReadonlySet<number> = new Set([...bodiesOfFrame(props.frame), ...bodiesOfFrame(props.within)]);
-  const missing: readonly number[] = [...named].filter((body) => !starts.value.bodies.some((one) => one.body === body));
+  const named: ReadonlySet<number> = new Set([
+    ...bodiesOfFrame(props.frame),
+    ...bodiesOfFrame(props.within),
+  ]);
+  const missing: readonly number[] = [...named].filter(
+    (body) => !starts.value.bodies.some((one) => one.body === body),
+  );
   for (const body of missing) {
     const { id } = props.staging.bodies[body]!;
     props.passes.tell(
@@ -44,8 +51,12 @@ export function placeAtStart(props: {
       }),
     );
   }
-  const origins: readonly IAutoMovieResolvedPose.IBody[] = missing.map((body) => standAtOrigin(props.staging, body));
-  const pose: IAutoMovieResolvedPose = { bodies: [...starts.value.bodies, ...origins] };
+  const origins: readonly IAutoMovieResolvedPose.IBody[] = missing.map((body) =>
+    standAtOrigin(props.staging, body),
+  );
+  const pose: IAutoMovieResolvedPose = {
+    bodies: [...starts.value.bodies, ...origins],
+  };
   const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
     passes: props.passes,
     staging: props.staging,
@@ -56,5 +67,8 @@ export function placeAtStart(props: {
     relations: [],
   });
   if (!placed.success) return placed;
-  return { success: true, value: relativeTo(placed.value[1]!.at, placed.value[0]!.at) };
+  return {
+    success: true,
+    value: relativeTo(placed.value[1]!.at, placed.value[0]!.at),
+  };
 }

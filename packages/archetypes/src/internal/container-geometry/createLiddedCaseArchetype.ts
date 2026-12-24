@@ -43,9 +43,15 @@ export function createLiddedCaseArchetype(
   const wall = { dimension: "wall" } as const;
   const mass = { dimension: "mass" } as const;
   const within = (size: Value): Value => ({
-    operator: "-", left: size, right: { operator: "*", left: 2, right: wall },
+    operator: "-",
+    left: size,
+    right: { operator: "*", left: 2, right: wall },
   });
-  const inner = { width: within(width), depth: within(depth), height: within(height) };
+  const inner = {
+    width: within(width),
+    depth: within(depth),
+    height: within(height),
+  };
   const board = (
     id: string,
     size: { width: Value; height: Value; depth: Value },
@@ -60,7 +66,8 @@ export function createLiddedCaseArchetype(
       width: inside + 2 * gauge,
       height: 0.4 + 2 * gauge,
       depth: 0.4 + 2 * gauge,
-      wall: gauge, mass: kilograms,
+      wall: gauge,
+      mass: kilograms,
     },
   });
   return {
@@ -174,7 +181,9 @@ export function createLiddedCaseArchetype(
       },
       ...fittings.sites,
       ...SIDES.map(
-        (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeLiddedCase.Affordance>, Dimension> => ({
           id: side.id,
           kind: "handle",
           symmetry: "none",

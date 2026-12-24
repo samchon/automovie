@@ -1,13 +1,13 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { admitSubdivisionCage } from "./admitSubdivisionCage";
-import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
 import type {
   IAutoMovieSubdivideSurface,
   IAutoMovieSubdivisionLevel,
   IAutoMovieSubdivisionSurface,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { admitSubdivisionCage } from "./admitSubdivisionCage";
 import { evaluateSubdivisionLevel } from "./evaluateSubdivisionLevel";
+import { refineSubdivisionLevel } from "./refineSubdivisionLevel";
 
 export function subdivideSurface(
   props: IAutoMovieSubdivideSurface.IProps,

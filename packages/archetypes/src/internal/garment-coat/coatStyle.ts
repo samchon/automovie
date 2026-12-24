@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentLimit, IAutoMovieGarmentSite } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentLimit,
+  IAutoMovieGarmentSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMovieArchetypeCoat";
 import { garmentLimits } from "../garment-pattern/garmentLimits";

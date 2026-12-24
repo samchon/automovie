@@ -4,18 +4,16 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import { CART_COLORS } from "./CART_COLORS";
-import { CART_SIDES } from "./CART_SIDES";
 import { AXLE } from "../vehicle-structures/AXLE";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 import { declareBars } from "../vehicle-structures/declareBars";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import type { ICartGear } from "./ICartGear";
 import { declareCartWheels } from "./declareCartWheels";
 import { placeCart } from "./placeCart";
 import { reachCartPole } from "./reachCartPole";
-
-type Dimension = AutoMovieArchetypeCart.Dimension;
 
 /**
  * The rear wheels under the origin and, one wheelbase ahead, a steering front
@@ -140,3 +138,5 @@ export function declareCartGear(gear: ICartGear): ICartForm[] {
     },
   ];
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

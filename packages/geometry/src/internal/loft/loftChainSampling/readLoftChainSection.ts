@@ -1,4 +1,3 @@
-
 import { AutoMovieGeometryHarmonicCurve } from "../../../geometry/curve/AutoMovieGeometryHarmonicCurve";
 import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";

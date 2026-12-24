@@ -1,5 +1,9 @@
 import type {
-  AutoMovieAcousticMaterial, IAutoMovieResolvedRig, IAutoMovieRigSolid, IAutoMovieStagedSamplePresent, IAutoMovieVector3,
+  AutoMovieAcousticMaterial,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSolid,
+  IAutoMovieStagedSamplePresent,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { nearestSolid } from "./nearestSolid";
@@ -14,5 +18,6 @@ export function touchedMaterial(
   point: IAutoMovieVector3,
 ): AutoMovieAcousticMaterial | null {
   const solid: IAutoMovieRigSolid | null = nearestSolid(rig)(sample, point);
-  return rig.rig.materials?.find(({ id }): boolean => id === solid?.material)?.acoustic ?? null;
+  return rig.rig.materials?.find(({ id }): boolean => id === solid?.material)?.acoustic ??
+    null;
 }

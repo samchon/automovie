@@ -7,6 +7,25 @@ interface ISpan {
 
 const turn = 2 * Math.PI;
 
+/** For no slip the root's tangential advance per radian equals its signed height. */
+export function rollEnvelope(points: readonly IRollPoint[]) {
+  function hull(begin: number, end: number): ISpan[] {
+    if (end === begin + 1) return [{ point: points[begin]!, end: turn }];
+    const mid = Math.floor((begin + end) / 2);
+    return merge(hull(begin, mid), hull(mid, end));
+  }
+  let start = 0, distance = 0;
+  const spans = points.length ? hull(0, points.length).map(({ point, end }) => {
+    const { cosine, sine, radius } = point;
+    const primitive = (a: number) => cosine * Math.sin(a) - sine * Math.cos(a) + radius * a;
+    const offset = distance - primitive(start);
+    distance = offset + primitive(end);
+    start = end;
+    return { point, end, offset };
+  }) : [];
+  return { spans, distance };
+}
+
 /** Merge upper envelopes of projected sphere supports. Each overlap has at most two crossings. */
 function merge(a: ISpan[], b: ISpan[]): ISpan[] {
   const out: ISpan[] = [];
@@ -39,23 +58,4 @@ function merge(a: ISpan[], b: ISpan[]): ISpan[] {
     start = end;
   }
   return out;
-}
-
-/** For no slip the root's tangential advance per radian equals its signed height. */
-export function rollEnvelope(points: readonly IRollPoint[]) {
-  function hull(begin: number, end: number): ISpan[] {
-    if (end === begin + 1) return [{ point: points[begin]!, end: turn }];
-    const mid = Math.floor((begin + end) / 2);
-    return merge(hull(begin, mid), hull(mid, end));
-  }
-  let start = 0, distance = 0;
-  const spans = points.length ? hull(0, points.length).map(({ point, end }) => {
-    const { cosine, sine, radius } = point;
-    const primitive = (a: number) => cosine * Math.sin(a) - sine * Math.cos(a) + radius * a;
-    const offset = distance - primitive(start);
-    distance = offset + primitive(end);
-    start = end;
-    return { point, end, offset };
-  }) : [];
-  return { spans, distance };
 }

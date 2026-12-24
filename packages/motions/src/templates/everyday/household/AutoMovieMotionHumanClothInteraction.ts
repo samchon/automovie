@@ -34,16 +34,24 @@ export namespace AutoMovieMotionHumanClothInteraction {
   }
 
   /** Take the blanket's edge in both hands, draw it over and let go. */
-  export function pullBlanketOver(props: IPullBlanket): IAutoMovieMotionHumanPlay {
+  export function pullBlanketOver(
+    props: IPullBlanket,
+  ): IAutoMovieMotionHumanPlay {
     const { blanket, grasp, to, tuck, partner } = props;
-    const parts: IAutoMovieMotionHumanOperand<string>[] = SIDES.map((side) => materialGrip({
-      side, prop: blanket, particle: grasp[side].particle, release: "relax", back: "end",
-      stages: [
-        { time: "gripped", to: grasp[side].at },
-        { time: "drawn", to: to[side] },
-        ...(tuck === undefined ? [] : [{ time: "tucked", to: tuck.to[side] }]),
-      ],
-    }));
+    const parts: IAutoMovieMotionHumanOperand<string>[] = SIDES.map((side) =>
+      materialGrip({
+        side,
+        prop: blanket,
+        particle: grasp[side].particle,
+        release: "relax",
+        back: "end",
+        stages: [
+          { time: "gripped", to: grasp[side].at },
+          { time: "drawn", to: to[side] },
+          ...(tuck === undefined ? [] : [{ time: "tucked", to: tuck.to[side] }]),
+        ],
+      }),
+    );
     if (partner !== undefined)
       parts.push(AutoMovieMotionHumanLook.at({
         target: { type: "site", entity: partner, site: "face" },

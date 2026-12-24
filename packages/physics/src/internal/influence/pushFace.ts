@@ -11,7 +11,18 @@
  * @reference Fage and Johansen, Proceedings of the Royal Society A 116, 1927, which quotes the
  *   law of Kirchhoff and Rayleigh, 1876.
  */
-export function pushFace(across: number, speed: number, weight: number): number {
+export function pushFace(
+  across: number,
+  speed: number,
+  weight: number,
+): number {
   if (speed === 0) return 0;
-  return (-weight * (4 + Math.PI) * speed * speed * across) / (4 * speed + Math.PI * Math.abs(across));
+  return (-weight *
+    (4 +
+    Math.PI) *
+    speed *
+    speed *
+    across) /
+    (4 * speed +
+    Math.PI * Math.abs(across));
 }

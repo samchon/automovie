@@ -50,7 +50,10 @@ import { trim } from "./trim";
  *
  * @param kinds The kinds of declaration that it takes. Nothing below names one.
  */
-export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: DeclarationKinds = DECLARATION_KINDS): IDatabase {
+export function createDatabase(
+  props: AutoMovieCompiler.IProps = {},
+  kinds: DeclarationKinds = DECLARATION_KINDS,
+): IDatabase {
   const store: IStore = createStore(props);
   const lifetime: AbortController = new AbortController();
   const entries: Map<string, IForest> = new Map();
@@ -74,11 +77,18 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
       return bytes;
     }
     const inputs: number = count(entries.values());
-    return { retained: store.bytes, peak: store.peak, inputs, pinned: count(snapshots), snapshots: snapshots.size };
+    return {
+      retained: store.bytes,
+      peak: store.peak,
+      inputs,
+      pinned: count(snapshots),
+      snapshots: snapshots.size,
+    };
   }
 
   function idle(): void {
-    if (active || writing) throw new Error("Compiler operation during an active transaction");
+    if (active || writing)
+      throw new Error("Compiler operation during an active transaction");
   }
 
   function snapshot(entry: string): IForest | undefined {
@@ -112,7 +122,11 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
     };
     writing = true;
     try {
-      const next: ReturnType<typeof stage> = stage(current, change, ++store.stamps);
+      const next: ReturnType<typeof stage> = stage(
+        current,
+        change,
+        ++store.stamps,
+      );
       entries.set(entry, next.value);
       return { ...next, value: next.value !== current };
     } finally {
@@ -135,9 +149,18 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
     return source;
   }
 
-  function bind(source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[]): IBinding {
+  function bind(
+    source: string | ISourcePin,
+    locals: readonly IAutoMovieDeclaration[],
+  ): IBinding {
     const admission: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [];
-    return bindRoots(source, locals.map((node): IRoot => snapshotRoot(kinds, new Map(), node, [], admission)), admission);
+    return bindRoots(
+      source,
+      locals.map((node): IRoot =>
+        snapshotRoot(kinds, new Map(), node, [], admission),
+      ),
+      admission,
+    );
   }
 
   function bindRoots(
@@ -155,18 +178,27 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
     ): IAutoMovieResult<Value, IAutoMovieCompilerFinding<Kind | AutoMovieCompilerFindingKind | "stale">, Fallback | null> {
       if (writing) idle();
       const current: IForest | undefined = snapshot(entry);
-      const base: IForest | undefined = typeof source === "string" ? current : pins.get(source);
+      const base: IForest | undefined = typeof source === "string"
+        ? current
+        : pins.get(source);
       if (!base || !current) return {
         success: false, value: null, errors: [finding("stale", site.segments ?? [], site.sources ?? [], entry,
           "A live compiler source", "This source was released.", "Open a fresh session or pin the current source.")],
       };
-      const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone([...admission]);
-      const local: IRoot | undefined = site.local && snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors);
+      const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = structuredClone(
+        [...admission],
+      );
+      const local: IRoot | undefined = site.local &&
+        snapshotRoot(kinds, new Map(), site.local, site.segments ?? [], errors);
       if (errors.length) return { success: false, value: null, errors };
       const laid: readonly IRoot[] = local ? [...bound, local] : bound;
       const place: IPlace = {
-        entry, view: `${entry.length}:${entry}:${base === current ? "" : base.stamp}`,
-        base, forest: base, chain: [], owner,
+        entry,
+        view: `${entry.length}:${entry}:${base === current ? "" : base.stamp}`,
+        base,
+        forest: base,
+        chain: [],
+        owner,
       };
       const outer: IRequest | undefined = active;
       if (outer?.frame?.edges) {
@@ -184,7 +216,13 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
       request.bases.add(base);
       try {
         const seen: IPlace = layOver(request, place, laid);
-        const frame: IFrame = { ...seen, start: seen, inner: [], edges: null, called: new Map() };
+        const frame: IFrame = {
+          ...seen,
+          start: seen,
+          inner: [],
+          edges: null,
+          called: new Map(),
+        };
         return report(frame.forest, site, enter(request, frame, operation));
       } catch (error) {
         if (request.refusal && error === request.refusal)
@@ -197,25 +235,44 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
 
     return Object.assign(run, {
       extend(local: IAutoMovieDeclaration): IBinding {
-        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [...admission];
-        return bindRoots(source, [...bound, snapshotRoot(kinds, new Map(), local, [], errors)], errors);
+        const errors: IAutoMovieCompilerFinding<AutoMovieCompilerFindingKind>[] = [
+          ...admission,
+        ];
+        return bindRoots(
+          source,
+          [...bound, snapshotRoot(kinds, new Map(), local, [], errors)],
+          errors,
+        );
       },
       setOwner(next: IAutoMovieCompilerRequest): void {
         owner = next;
       },
       observe<T>(name: string, operation: () => T): T {
-        const forest: IForest | undefined = typeof source === "string" ? entries.get(entry) : pins.get(source);
-        return observeWork(store, { type: "service", name, entry, revision: forest?.revision ?? 0 }, operation);
+        const forest: IForest | undefined = typeof source === "string"
+          ? entries.get(entry)
+          : pins.get(source);
+        return observeWork(
+          store,
+          { type: "service", name, entry, revision: forest?.revision ?? 0 },
+          operation,
+        );
       },
     });
   }
 
   /** Run an operation in a frame and go back to the one before. */
   function enter<Result>(
-    request: IRequest, frame: IFrame, operation: (context: IAutoMovieCompilerQueryContext) => Result,
+    request: IRequest, frame: IFrame, operation: (
+      context: IAutoMovieCompilerQueryContext,
+    ) => Result,
   ): Result {
     const { frame: before, context }: IRequest = request;
-    if (context && before?.forest === frame.forest && before.view === frame.view) return operation(context);
+    if (
+      context &&
+      before?.forest === frame.forest &&
+      before.view === frame.view
+    )
+      return operation(context);
     try {
       request.frame = frame;
       request.context = createContext(request, frame);
@@ -260,12 +317,18 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
     if (writing) idle();
     // A family may be asked for the first time after the session closed. Its request
     // tells that before anything is called.
-    if (closed) return (): never => { throw new Error("Closed compiler session"); };
+    if (closed)
+      return (): never => {
+      throw new Error("Closed compiler session");
+    };
     return register(store, (): IRequest | undefined => active, definition);
   }
 
-  function openOf(context: IAutoMovieCompilerQueryContext): { readonly request: IRequest; readonly frame: IFrame } {
-    if (!active?.frame || active.context !== context) throw new Error("Foreign or expired compiler context");
+  function openOf(
+    context: IAutoMovieCompilerQueryContext,
+  ): { readonly request: IRequest; readonly frame: IFrame } {
+    if (!active?.frame || active.context !== context)
+      throw new Error("Foreign or expired compiler context");
     return { request: active, frame: active.frame };
   }
 
@@ -275,30 +338,55 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
     return query;
   }
 
-  function inputsOf(context: IAutoMovieCompilerQueryContext, name: string, input: unknown): readonly IRead[] {
+  function inputsOf(
+    context: IAutoMovieCompilerQueryContext,
+    name: string,
+    input: unknown,
+  ): readonly IRead[] {
     const { frame } = openOf(context);
     const query: IQuery = queryOf(name);
     const record: IRecord | undefined =
-      findRecord(store, query, frame, readInput(store, query, { type: "content", input }));
+      findRecord(
+        store,
+        query,
+        frame,
+        readInput(store, query, { type: "content", input }),
+      );
     if (!record) throw new Error("Nothing was computed: " + name);
     return collectInputs(record);
   }
 
-  function adopt(context: IAutoMovieCompilerQueryContext, props: Parameters<IDatabase["adopt"]>[1]): boolean {
+  function adopt(
+    context: IAutoMovieCompilerQueryContext,
+    props: Parameters<IDatabase["adopt"]>[1],
+  ): boolean {
     const { request, frame } = openOf(context);
     const query: IQuery = queryOf(props.name);
-    if (!props.reads.every((read) => inputHolds(frame.forest, read, request))) return false;
+    if (!props.reads.every((read) => inputHolds(frame.forest, read, request)))
+      return false;
     const answer: IAnswer | undefined = props.answer();
     if (!answer) return false;
     placeAnswer(request, query, frame, {
-      asked: readInput(store, query, { type: "content", input: props.input }), answer, reads: props.reads,
+      asked: readInput(store, query, { type: "content", input: props.input }),
+      answer,
+      reads: props.reads,
     });
     return true;
   }
 
   return {
-    store, signal: lifetime.signal, memory, submit, bind, snapshot, pin, close, register: install,
-    seen: (context): IPlace => openOf(context).frame, inputsOf, adopt,
+    store,
+    signal: lifetime.signal,
+    memory,
+    submit,
+    bind,
+    snapshot,
+    pin,
+    close,
+    register: install,
+    seen: (context): IPlace => openOf(context).frame,
+    inputsOf,
+    adopt,
   };
 }
 
@@ -307,11 +395,25 @@ export function createDatabase(props: AutoMovieCompiler.IProps = {}, kinds: Decl
  * same computation. It sees what the computation saw when it began, with the inline
  * declarations over it that are new, so a kept answer can be tested without it.
  */
-function openInside(request: IRequest, frame: IFrame, place: IPlace, laid: readonly IRoot[]): IFrame {
+function openInside(
+  request: IRequest,
+  frame: IFrame,
+  place: IPlace,
+  laid: readonly IRoot[],
+): IFrame {
   const { start }: IFrame = frame;
   if (start.view !== place.view && !start.view.startsWith(`${place.view}|`))
     throw new Error("A computation may read only the declarations of its own request");
-  const inner: readonly IRoot[] = laid.filter((root) => !start.chain.includes(root));
+  const inner: readonly IRoot[] = laid.filter(
+    (root) => !start.chain.includes(root),
+  );
   const seen: IPlace = layOver(request, start, inner);
-  return { ...seen, owner: place.owner ?? start.owner, start, inner, edges: frame.edges, called: frame.called };
+  return {
+    ...seen,
+    owner: place.owner ?? start.owner,
+    start,
+    inner,
+    edges: frame.edges,
+    called: frame.called,
+  };
 }

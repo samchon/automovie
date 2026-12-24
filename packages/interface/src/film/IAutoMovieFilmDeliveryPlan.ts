@@ -1,6 +1,10 @@
 import type { AutoMovieCompilerSide } from "../compiler";
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieExportObservation, IAutoMovieExportOptions, IAutoMovieExportOutcome } from "../export";
+import type {
+  IAutoMovieExportObservation,
+  IAutoMovieExportOptions,
+  IAutoMovieExportOutcome,
+} from "../export";
 import type { AutoMovieFilmFindingKind } from "./AutoMovieFilmFindingKind";
 import type { IAutoMovieFilmDeliveryGarment } from "./IAutoMovieFilmDeliveryGarment";
 import type { IAutoMovieFilmDeliveryGeneration } from "./IAutoMovieFilmDeliveryGeneration";
@@ -109,7 +113,9 @@ export namespace IAutoMovieFilmDeliveryPlan {
      */
     readonly bytes: number;
     /** Only this entry's probes are valid. Copy borrowed rows before the next read. */
-    capture(probe: IAutoMovieFilmDeliveryPlan.IProbe): IAutoMovieResult<readonly Float64Array[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind | "stale">, null>;
+    capture(
+      probe: IAutoMovieFilmDeliveryPlan.IProbe,
+    ): IAutoMovieResult<readonly Float64Array[], IAutoMovieCompilerFinding<AutoMovieFilmFindingKind | "stale">, null>;
   }
 
   /**

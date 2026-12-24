@@ -35,48 +35,126 @@ export function prepareSpan(
   const middle: number = (start + end) / 2;
   const fixed: Set<number> = new Set(ties.map(({ point }) => point));
   const pairs: ILoosePair[] = [];
-  for (const [cord, { part, material, first, count, start: from, pieces: own }] of cords.entries())
-    for (const [solid, { part: side, solid: { id }, material: other, rigid }] of solids.entries()) {
-      const rule: ILooseRule = readLooseRule(contacts, part, { ...side, solids: [id] }, material, other, middle);
-      if ((rule.kind === "passes" && rule.resists === 0) || (rule.still === 0 && rigid < 0)) continue;
+  for (
+    const [cord, { part, material, first, count, start: from, pieces: own }] of
+    cords.entries()
+  )
+    for (
+      const [solid, { part: side, solid: { id }, material: other, rigid }] of
+      solids.entries()
+    ) {
+      const rule: ILooseRule = readLooseRule(
+        contacts,
+        part,
+        { ...side, solids: [id] },
+        material,
+        other,
+        middle,
+      );
+      if (
+        (rule.kind === "passes" &&
+        rule.resists === 0) ||
+        (rule.still === 0 &&
+        rigid < 0)
+      )
+        continue;
       function add(item: number, points: readonly number[]): void {
-        if (points.every((point) => fixed.has(point))) return;
-        pairs.push({ item, points, solid, cord, rule, slot: item * solids.length + solid });
-      }
-      for (let point: number = first; point < first + count; ++point) add(point, [point]);
+      if (points.every((point) => fixed.has(point))) return;
+      pairs.push({
+        item,
+        points,
+        solid,
+        cord,
+        rule,
+        slot: item * solids.length + solid,
+      });
+    }
+      for (let point: number = first; point < first + count; ++point)
+        add(point, [point]);
       if (rule.kind === "meets")
-        for (let piece: number = from; piece < from + own; ++piece) add(masses.length + piece, [pieces[2 * piece], pieces[2 * piece + 1]]);
+        for (let piece: number = from; piece < from + own; ++piece)
+          add(masses.length + piece, [pieces[2 * piece], pieces[2 * piece + 1]]);
     }
 
   function base(second: number): Float64Array {
     return readBase(one, bases, second);
   }
-  const shaped: boolean = changes.some((change) => change.type === "shape" && change.during.start < end && change.during.end > start);
+  const shaped: boolean = changes.some(
+    (change) => change.type === "shape" && change.during.start < end && change.during.end > start,
+  );
   /** A piece that kept a stretch keeps the same share of it in another rest shape. */
-  function shape(from: number, second: number, lengths: Float64Array): Float64Array {
-    const [before, after]: readonly Float64Array[] = [from, second].map((at) => measurePieces(pieces, base(at)));
-    return lengths.map((length, piece) => (length * after[piece]) / before[piece]);
+  function shape(
+    from: number,
+    second: number,
+    lengths: Float64Array,
+  ): Float64Array {
+    const [before, after]: readonly Float64Array[] = [from, second].map((at) =>
+      measurePieces(pieces, base(at)),
+    );
+    return lengths.map(
+      (length, piece) => (length * after[piece]) / before[piece],
+    );
   }
 
-  const acts: readonly boolean[] = holds.map(({ during }, hold) => parted[hold] === 0 && middle >= during.start && middle < during.end);
-  const strung: readonly boolean[] = holds.map((hold, number) => acts[number] && listHeld(hold).every((point) => point < one.strung));
+  const acts: readonly boolean[] = holds.map(
+    ({ during }, hold) => parted[hold] === 0 && middle >= during.start && middle < during.end,
+  );
+  const strung: readonly boolean[] = holds.map(
+    (hold, number) => acts[number] && listHeld(hold).every((point) => point < one.strung),
+  );
   const system: ILooseSystem = prepareSystem(one, strung, []);
-  let last: { readonly key: string; readonly system: ILooseSystem } = { key: "", system };
+  let last: { readonly key: string; readonly system: ILooseSystem } = {
+    key: "",
+    system,
+  };
   function arrange(couplings: readonly ILooseCoupling[]): ILooseSystem {
-    const keys: readonly string[] = couplings.map(({ points, rigids }) => `${points.join(",")}/${rigids.join(",")}`);
-    const key: string = [...new Set(keys)].sort((a, b) => (a < b ? -1 : 1)).join(";");
+    const keys: readonly string[] = couplings.map(
+      ({ points, rigids }) => `${points.join(",")}/${rigids.join(",")}`,
+    );
+    const key: string = [...new Set(keys)].sort((a, b) => (a < b ? -1 : 1)).join(
+      ";",
+    );
     if (key === "") return system;
-    if (key !== last.key) last = { key, system: prepareSystem(one, strung, couplings) };
+    if (key !== last.key)
+      last = { key, system: prepareSystem(one, strung, couplings) };
     return last.system;
   }
-  const outside = rigids.map((rigid) => gone.reduce((reader, statement) => reader && reader.release(statement), rigid.outside));
+  const outside = rigids.map((rigid) =>
+    gone.reduce(
+      (reader, statement) => reader && reader.release(statement),
+      rigid.outside,
+    ),
+  );
   const pushes: ILooseSpan["pushes"] = rigids.flatMap((rigid, number) =>
-    (rigid.outside?.pushes ?? []).flatMap((push) => (Math.abs(push.second - start) <= SAME ? [{
-      rigid: number,
-      push: { ...push, read: (state: Float64Array, out: Float64Array): void => {
-        rigid.watch?.(states);
-        push.read(state, out);
-      } },
-    }] : [])));
-  return { start, end, pairs, meets: listMeets(one, middle), weave: prepareWeave(one, middle), meshes: prepareMeshSpan(one, middle, acts, base), outside, pushes, base, shape: shaped ? shape : null, system, arrange };
+    (rigid.outside?.pushes ?? []).flatMap(
+      (push) => (Math.abs(push.second - start) <= SAME
+        ? [
+            {
+              rigid: number,
+              push: {
+                ...push,
+                read: (state: Float64Array, out: Float64Array): void => {
+                  rigid.watch?.(states);
+                  push.read(state, out);
+                },
+              },
+            },
+          ]
+        : []),
+    ),
+  );
+  return {
+    start,
+    end,
+    pairs,
+    meets: listMeets(one, middle),
+    weave: prepareWeave(one, middle),
+    meshes: prepareMeshSpan(one, middle, acts, base),
+    outside,
+    pushes,
+    base,
+    shape: shaped ? shape : null,
+    system,
+    arrange,
+  };
 }

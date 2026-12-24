@@ -11,8 +11,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeUnevenBars.Dimension>;
-
 /**
  * A low and a high bar whose inner diagonal decides how far apart they stand.
  *
@@ -40,20 +38,30 @@ export function declareUnevenBars(
   type Anchor = IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, AutoMovieArchetypeUnevenBars.Dimension>;
   // Both heights measure the tops. The diagonal spans the space between rails.
   const high: Anchor = {
-    part: null, offset: { y: { operator: "-", left: highHeight, right: radius } },
+    part: null,
+    offset: { y: { operator: "-", left: highHeight, right: radius } },
   };
   const low: Anchor = {
     part: null,
     cast: {
-      from: { part: null, offset: { y: { operator: "-", left: lowHeight, right: radius } } },
+      from: {
+        part: null,
+        offset: { y: { operator: "-", left: lowHeight, right: radius } },
+      },
       toward: { x: 0, y: 0, z: -1 },
-      stop: { distance: { operator: "+", left: diagonal, right: diameter }, from: high },
+      stop: {
+        distance: { operator: "+", left: diagonal, right: diameter },
+        from: high,
+      },
     },
   };
   const foot = quantity<AutoMovieArchetypeUnevenBars.Dimension>("foot");
   const overhang = quantity<AutoMovieArchetypeUnevenBars.Dimension>("overhang");
   const between = quantity<AutoMovieArchetypeUnevenBars.Dimension>("between");
-  const guy = scaled(0.5, quantity<AutoMovieArchetypeUnevenBars.Dimension>("guyDiameter"));
+  const guy = scaled(
+    0.5,
+    quantity<AutoMovieArchetypeUnevenBars.Dimension>("guyDiameter"),
+  );
   const ends = [
     { name: "right", side: -1, x: scaled(-0.5, between) },
     { name: "left", side: 1, x: scaled(0.5, between) },
@@ -85,7 +93,10 @@ export function declareUnevenBars(
   const middle: Anchor = {
     part: null,
     cast: {
-      from: { part: "highBar", spread: { index: 0, count: 1, to: { part: "lowBar" }, space: "around" } },
+      from: {
+        part: "highBar",
+        spread: { index: 0, count: 1, to: { part: "lowBar" }, space: "around" },
+      },
       toward: { x: 0, y: -1, z: 0 },
       stop: { plane: { part: null } },
     },
@@ -100,7 +111,9 @@ export function declareUnevenBars(
     },
     parts: [
       ...ends.map(
-        (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension> => ({
+        (
+          side,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension> => ({
           id: `foot-${side.name}`,
           color: "#535969",
           shape: {
@@ -113,7 +126,9 @@ export function declareUnevenBars(
           },
         }),
       ),
-      ...bars.flatMap((bar): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension>[] => [
+      ...bars.flatMap((
+        bar,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension>[] => [
         {
           id: bar.id,
           color: "#b8905d",
@@ -125,7 +140,9 @@ export function declareUnevenBars(
           },
         },
         ...ends.map(
-          (side): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension> => ({
+          (
+            side,
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeUnevenBars.Dimension> => ({
             id: `${bar.id}-post-${side.name}`,
             color: "#8a9399",
             shape: {
@@ -146,7 +163,9 @@ export function declareUnevenBars(
       ]),
     ],
     lines: bars.flatMap((bar) =>
-      ends.map((side): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeUnevenBars.Dimension> => ({
+      ends.map((
+        side,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeUnevenBars.Dimension> => ({
         id: `guy-${bar.id}-${side.name}`,
         color: "#8b9096",
         radius: guy,
@@ -178,3 +197,5 @@ export function declareUnevenBars(
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, AutoMovieArchetypeUnevenBars.Dimension>;

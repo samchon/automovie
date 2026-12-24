@@ -12,12 +12,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const STEEL: string = "#cfd2d6";
-
 /**
  * Spring tongs lying on their long edges along `+Z`: one bent steel strip whose
  * two arms face each other and close together about the ends of its bend.
@@ -225,3 +219,9 @@ export function createTongs(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+const STEEL: string = "#cfd2d6";

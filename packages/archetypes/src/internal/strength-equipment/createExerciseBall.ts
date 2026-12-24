@@ -10,9 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { EXERCISE_BALL_UNITS } from "./EXERCISE_BALL_UNITS";
 
-type Affordance = AutoMovieArchetypeExerciseBall.Affordance;
-type Dimension = AutoMovieArchetypeExerciseBall.Dimension;
-
 /** A ball resting on the floor, filled with air or solid through. */
 export function createExerciseBall(
   params: AutoMovieArchetypeExerciseBall.IParams,
@@ -54,7 +51,9 @@ export function createExerciseBall(
     sites: touching([
       { id: "grip", kind: "handle", symmetry: "round", at: { part: "ball" }, aperture: diameter },
       // Both hands close on the whole ball, each from its own side.
-      ...hands.map(({ id, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, Dimension> => ({
+      ...hands.map((
+        { id, side },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<Affordance>, Dimension> => ({
         id,
         kind: "handle",
         symmetry: "none",
@@ -84,3 +83,6 @@ export function createExerciseBall(
     },
   };
 }
+type Affordance = AutoMovieArchetypeExerciseBall.Affordance;
+
+type Dimension = AutoMovieArchetypeExerciseBall.Dimension;

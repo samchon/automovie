@@ -25,7 +25,10 @@ export function checkPolygonMarks(
     },
   ])
     for (const id of ids) {
-      assert.ok(height !== undefined && depth !== undefined && breadth !== undefined, id);
+      assert.ok(
+        height !== undefined && depth !== undefined && breadth !== undefined,
+        id,
+      );
       const vertices: number[] = parts[id]!;
       const forward: number[] = [];
       const left: number[] = [];

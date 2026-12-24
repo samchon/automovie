@@ -25,17 +25,33 @@ export function measureRecoveryFeatureOrientations(
   const window: number = orientationSigma * sigma;
   const radius: number = orientationReach * window;
   const raw: Float64Array = new Float64Array(bins);
-  for (let row: number = Math.max(1, Math.ceil(y - radius)); row <= Math.min(height - 2, y + radius); row++)
-    for (let column: number = Math.max(1, Math.ceil(x - radius)); column <= Math.min(width - 2, x + radius); column++) {
+  for (
+    let row: number = Math.max(1, Math.ceil(y - radius));
+    row <= Math.min(height - 2, y + radius);
+    row++
+  )
+    for (
+      let column: number = Math.max(1, Math.ceil(x - radius));
+      column <= Math.min(width - 2, x + radius);
+      column++
+    ) {
       const distance: number = (column - x) ** 2 + (row - y) ** 2;
       if (distance > radius ** 2) continue;
       const at: number = row * width + column;
       const gx: number = layer[at + 1]! - layer[at - 1]!,
         gy: number = layer[at + width]! - layer[at - width]!;
-      const bin: number = Math.round((Math.atan2(gy, gx) * bins) / (2 * Math.PI));
-      raw[(bin + bins) % bins]! += Math.exp(-distance / (2 * window ** 2)) * Math.hypot(gx, gy);
+      const bin: number = Math.round(
+        (Math.atan2(gy, gx) * bins) / (2 * Math.PI),
+      );
+      raw[(bin +
+        bins) %
+        bins]! +=
+        Math.exp(-distance / (2 * window ** 2)) * Math.hypot(gx, gy);
     }
-  const histogram: number[] = Array.from(raw, (_: number, at: number): number => {
+  const histogram: number[] = Array.from(raw, (
+    _: number,
+    at: number,
+  ): number => {
     function near(offset: number): number {
       return raw[(at + offset + bins) % bins]!;
     }
@@ -47,7 +63,8 @@ export function measureRecoveryFeatureOrientations(
     const before: number = histogram[(at + bins - 1) % bins]!,
       after: number = histogram[(at + 1) % bins]!;
     // Two equal bins are one peak between them.
-    if (value <= before || value < after || value < orientationPeak * highest) return;
+    if (value <= before || value < after || value < orientationPeak * highest)
+      return;
     const angle: number = ((at + (before - after) / (2 * (before - 2 * value + after))) * 2 * Math.PI) / bins;
     orientations.push(angle > Math.PI ? angle - 2 * Math.PI : angle);
   });

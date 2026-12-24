@@ -1,7 +1,3 @@
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryPoseResolutionOperations } from "../../operations/AutoMovieGeometryPoseResolutionOperations";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieJointAxes,
   IAutoMovieJointPose,
@@ -10,8 +6,11 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
-
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryPoseResolutionOperations } from "../../operations/AutoMovieGeometryPoseResolutionOperations";
 import type { IHingeCharts } from "./IHingeCharts";
 
 const prepareToClinicalAngle = AutoMovieGeometryJointRomOperations.prepareToClinicalAngle;
@@ -31,7 +30,9 @@ export function prepareHingeCharts(
   frame: IAutoMovieRestFrame | undefined,
 ): IHingeCharts {
   const decompose: (q: IAutoMovieQuaternion) => IAutoMovieResolvedJointAngles =
-    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(basis);
+    AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
+      basis,
+    );
 
   // Right-handedness of the basis, as the decomposition reads it.
   const handed: 1 | -1 =

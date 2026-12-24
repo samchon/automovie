@@ -17,22 +17,32 @@ export function oneSidedArea(forms: readonly IModelForm[]): number {
   let area: number = 0;
   if (forms.every((form: IModelForm): boolean => form.cell !== undefined)) {
     for (const { loop } of exposedFaces(forms))
-      for (let k: number = 2; k < loop.length; ++k) area += triangle(loop[0]!, loop[k - 1]!, loop[k]!) / 2;
+      for (let k: number = 2; k < loop.length; ++k)
+        area += triangle(loop[0]!, loop[k - 1]!, loop[k]!) / 2;
     return area;
   }
   for (const form of forms) {
     const mesh: IAutoMovieMesh = formsMesh([form]);
     const at = (i: number): IAutoMovieVector3 => {
       const k: number = 3 * mesh.indices![i]!;
-      return { x: mesh.positions[k]!, y: mesh.positions[k + 1]!, z: mesh.positions[k + 2]! };
+      return {
+        x: mesh.positions[k]!,
+        y: mesh.positions[k + 1]!,
+        z: mesh.positions[k + 2]!,
+      };
     };
     let own: number = 0;
-    for (let i: number = 0; i < mesh.indices!.length; i += 3) own += triangle(at(i), at(i + 1), at(i + 2));
+    for (let i: number = 0; i < mesh.indices!.length; i += 3)
+      own += triangle(at(i), at(i + 1), at(i + 2));
     area += inspectMeshTopology(mesh).watertight ? own / 2 : own;
   }
   return area;
 
-  function triangle(a: IAutoMovieVector3, b: IAutoMovieVector3, c: IAutoMovieVector3): number {
+  function triangle(
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+    c: IAutoMovieVector3,
+  ): number {
     return length(cross(subtract(b, a), subtract(c, a))) / 2;
   }
 }

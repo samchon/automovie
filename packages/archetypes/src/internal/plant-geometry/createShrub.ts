@@ -8,8 +8,6 @@ import { SHRUB_PROPORTIONS } from "./SHRUB_PROPORTIONS";
 import { SHRUB_UNITS } from "./SHRUB_UNITS";
 import { declareShrub } from "./declareShrub";
 
-type Dimension = AutoMovieArchetypeShrub.Dimension;
-
 /** Declare a common boxwood, or a rounded shrub of the author's sizes. */
 export function createShrub(
   params: AutoMovieArchetypeShrub.IParams,
@@ -48,3 +46,5 @@ export function createShrub(
     { ...SHRUB_COLORS, ...colors },
   );
 }
+
+type Dimension = AutoMovieArchetypeShrub.Dimension;

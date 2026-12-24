@@ -29,9 +29,21 @@ export function humanMalleolarLine(
   const breadth: number = foot
     ? foot.footBreadth / foot.footLength
     : expected.breadth[sex === "female" ? 0 : 1];
-  const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf({ length: 1, breadth, ankle: 1 });
-  const [toeAhead, , toeOutward]: AutoMovieVector3Tuple = humanFootHeadsOf(frame).heads[1]!;
-  const [lateral, medial] = [frame.at(...malleoli.lateral, 0), frame.at(...malleoli.medial, 0)];
+  const frame: IAutoMovieHumanFootFrame.IFrame = humanFootFrameOf({
+    length: 1,
+    breadth,
+    ankle: 1,
+  });
+  const [toeAhead, , toeOutward]: AutoMovieVector3Tuple = humanFootHeadsOf(
+    frame,
+  ).heads[1]!;
+  const [lateral, medial] = [
+    frame.at(...malleoli.lateral, 0),
+    frame.at(...malleoli.medial, 0),
+  ];
   const [ahead, outward] = [lateral[0] - medial[0], lateral[2] - medial[2]];
-  return [ahead * toeAhead + outward * toeOutward, outward * toeAhead - ahead * toeOutward];
+  return [
+    ahead * toeAhead + outward * toeOutward,
+    outward * toeAhead - ahead * toeOutward,
+  ];
 }

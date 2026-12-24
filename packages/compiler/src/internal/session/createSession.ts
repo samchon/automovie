@@ -11,16 +11,19 @@ import type {
 
 import type { AutoMovieCompiler } from "../../AutoMovieCompiler";
 import type { IAutoMovieCompilerPin } from "../../session";
+import { createJobQueue } from "../job/createJobQueue";
 import type { IBinding } from "../records/IBinding";
 import type { IDatabase } from "../records/IDatabase";
 import type { ISourcePin } from "../records/ISourcePin";
-import { createJobQueue } from "../job/createJobQueue";
 import { createDatabase } from "../records/createDatabase";
 import type { IServices } from "./IServices";
 import type { ISession } from "./ISession";
 import type { IView } from "./IView";
 
-export function createSession(props: AutoMovieCompiler.IProps, services: IServices): ISession {
+export function createSession(
+  props: AutoMovieCompiler.IProps,
+  services: IServices,
+): ISession {
   const database: IDatabase = createDatabase(props);
   const registry: IAutoMovieCompilerRegistry = { register: database.register };
   let geometry: ReturnType<IServices["model"]> | undefined;
@@ -69,11 +72,21 @@ export function createSession(props: AutoMovieCompiler.IProps, services: IServic
     const source: ISourcePin = database.pin(entry);
     const view: IView = bind(database.bind(source, []));
     return {
-      get model(): IAutoMovieCompilerModel { return view.model; },
-      get environment(): IAutoMovieCompilerEnvironment { return view.environment; },
-      get motion(): IAutoMovieCompilerMotion { return view.motion; },
-      get staging(): IAutoMovieCompilerStaging { return view.staging; },
-      get film(): IAutoMovieCompilerFilm { return view.film; },
+      get model(): IAutoMovieCompilerModel {
+        return view.model;
+      },
+      get environment(): IAutoMovieCompilerEnvironment {
+        return view.environment;
+      },
+      get motion(): IAutoMovieCompilerMotion {
+        return view.motion;
+      },
+      get staging(): IAutoMovieCompilerStaging {
+        return view.staging;
+      },
+      get film(): IAutoMovieCompilerFilm {
+        return view.film;
+      },
       release: source.release,
     };
   }

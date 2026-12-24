@@ -31,7 +31,8 @@ export function filterRecoveryImageGaussian(
     gaussian[offset + radius] = value;
     total += value;
   }
-  for (let at: number = 0; at < kernelSize; at++) gaussian[at] = gaussian[at]! / total;
+  for (let at: number = 0; at < kernelSize; at++)
+    gaussian[at] = gaussian[at]! / total;
   let differentiated: Float64Array = gaussian;
   if (derivative !== "none") {
     differentiated = new Float64Array(kernelSize);
@@ -77,7 +78,9 @@ export function filterRecoveryImageGaussian(
     }
   }
   const leftEnd: number = radius < width ? radius : width;
-  const rightStart: number = width - radius > leftEnd ? width - radius : leftEnd;
+  const rightStart: number = width - radius > leftEnd
+    ? width - radius
+    : leftEnd;
   for (let y: number = 0; y < height; y++) {
     const rowOff: number = y * width;
     for (let x: number = 0; x < leftEnd; x++) {

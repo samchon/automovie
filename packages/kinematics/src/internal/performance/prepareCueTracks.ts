@@ -1,11 +1,14 @@
-import { AutoMovieGeometryRandom as Random, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRandom as Random,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieMotionPerformance as Performance,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieVector3,
+  IAutoMovieMotionPerformance as Performance,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
@@ -21,9 +24,18 @@ export function prepareCueTracks(
     function add(event: string, filmSecond: number): void {
       // Detect arithmetic overflow in a computed cue time.
       if (Math.abs(filmSecond) === Infinity) {
-        errors.push(motionFinding("motion.cues", "timing", ["cues", track], event,
-          "a representable cue", "The event cannot be placed.", "Check the track time and rate.",
-          { termination: "nonfinite" }));
+        errors.push(
+          motionFinding(
+            "motion.cues",
+            "timing",
+            ["cues", track],
+            event,
+            "a representable cue",
+            "The event cannot be placed.",
+            "Check the track time and rate.",
+            { termination: "nonfinite" },
+          ),
+        );
         return;
       }
       const index: number = counts.get(event) ?? 0;
@@ -34,9 +46,22 @@ export function prepareCueTracks(
       for (const cue of source) add(cue.name, cue.time);
       continue;
     }
-    function reject(segments: (string | number)[], value: string | number | null, reason: string): void {
-      errors.push(motionFinding("motion.cues", "timing", ["cues", track, ...segments], value,
-        "ordered cues", reason, "Check the track timing and names."));
+    function reject(
+      segments: (string | number)[],
+      value: string | number | null,
+      reason: string,
+    ): void {
+      errors.push(
+        motionFinding(
+          "motion.cues",
+          "timing",
+          ["cues", track, ...segments],
+          value,
+          "ordered cues",
+          reason,
+          "Check the track timing and names.",
+        ),
+      );
     }
     switch (source.type) {
       case "sectionWave": {
@@ -47,14 +72,24 @@ export function prepareCueTracks(
         }
         const name = wave.distances === undefined ? "times" : "distances";
         const list = wave.distances ?? wave.times;
-        if (!list.length) reject(["wave", name], null, "A wave needs at least one section.");
+        if (!list.length)
+          reject(["wave", name], null, "A wave needs at least one section.");
         for (let i = 0; i < list.length; ++i) {
           const value = list[i]!;
           if (value >= 0 && (!i || value >= list[i - 1]!)) {
-            add("section", wave.distances === undefined ? value : wave.start + value / wave.speed);
+            add(
+              "section",
+              wave.distances === undefined
+                ? value
+                : wave.start + value / wave.speed,
+            );
             continue;
           }
-          reject(["wave", name, i], value, "A section cannot precede its predecessor.");
+          reject(
+            ["wave", name, i],
+            value,
+            "A section cannot precede its predecessor.",
+          );
           break;
         }
         break;
@@ -62,7 +97,11 @@ export function prepareCueTracks(
       case "beats": {
         const { start = 0, bpm, count, meter = 4 } = source.beats;
         if (count + Math.ceil(count / meter) >= 0x1_0000_0000) {
-          reject(["beats", "count"], count, "The grid has more cues than an array can hold.");
+          reject(
+            ["beats", "count"],
+            count,
+            "The grid has more cues than an array can hold.",
+          );
           break;
         }
         const lastBeat = start + 60 * (count - 1) / bpm;
@@ -79,18 +118,35 @@ export function prepareCueTracks(
               add("beat", time);
               continue;
             }
-            reject(["beats", "bpm"], bpm, "Consecutive beats collapse to one film second.");
+            reject(
+              ["beats", "bpm"],
+              bpm,
+              "Consecutive beats collapse to one film second.",
+            );
             break;
           }
           break;
         }
-        errors.push(motionFinding("motion.cues", "timing", ["cues", track], track, "a positive tempo and count",
-          "The beat grid is not representable and increasing.", "Check bpm, count and meter."));
+        errors.push(
+          motionFinding(
+            "motion.cues",
+            "timing",
+            ["cues", track],
+            track,
+            "a positive tempo and count",
+            "The beat grid is not representable and increasing.",
+            "Check bpm, count and meter.",
+          ),
+        );
         break;
       }
       case "instants":
-        for (const row of [...source.source.instants].sort((a, b) => a.time - b.time))
-          if (!source.names || source.names.includes(row.label)) add(row.label, row.time);
+        for (
+          const row of
+          [...source.source.instants].sort((a, b) => a.time - b.time)
+        )
+          if (!source.names || source.names.includes(row.label))
+            add(row.label, row.time);
         break;
       case "dialogue": {
         const rows: [string, number][] = [];
@@ -99,12 +155,20 @@ export function prepareCueTracks(
           const line = source.lines[i]!;
           const marks: Set<string> = new Set();
           if (line.end < line.start) {
-            reject(["lines", i, "end"], line.end, "A dialogue line requires an ordered interval.");
+            reject(
+              ["lines", i, "end"],
+              line.end,
+              "A dialogue line requires an ordered interval.",
+            );
             break;
           }
           if (line.id !== undefined) {
             if (ids.has(line.id) || line.id.includes("/") || !line.id.length) {
-              reject(["lines", i, "id"], line.id, "A line needs a unique name without slashes.");
+              reject(
+                ["lines", i, "id"],
+                line.id,
+                "A line needs a unique name without slashes.",
+              );
               break;
             }
             ids.add(line.id);
@@ -118,14 +182,22 @@ export function prepareCueTracks(
               break lines;
             }
             if (marks.has(mark.name) || !mark.name || mark.name.includes("/")) {
-              reject([...path, "name"], mark.name, "A mark must be unique within its line.");
+              reject(
+                [...path, "name"],
+                mark.name,
+                "A mark must be unique within its line.",
+              );
               break lines;
             }
             if (mark.time >= line.start && mark.time <= line.end) {
               marks.add(mark.name);
               continue;
             }
-            reject([...path, "time"], mark.time, "A mark must lie within its line.");
+            reject(
+              [...path, "time"],
+              mark.time,
+              "A mark must lie within its line.",
+            );
             break lines;
           }
           for (const key of ["accents", "phrases"] as const) {
@@ -133,7 +205,11 @@ export function prepareCueTracks(
             if (values) for (let j = 0; j < values.length; ++j) {
               const value = values[j]!;
               if (value >= line.start && value <= line.end) continue;
-              reject(["lines", i, key, j], value, "The event lies outside its line.");
+              reject(
+                ["lines", i, key, j],
+                value,
+                "The event lies outside its line.",
+              );
               break lines;
             }
           }
@@ -143,10 +219,15 @@ export function prepareCueTracks(
           }
           named("lineStart", line.start);
           if (lineMarks) for (let j = 0; j < lineMarks.length; ++j) {
-            if (line.id !== undefined) rows.push([line.id + "/mark/" + lineMarks[j]!.name, lineMarks[j]!.time]);
+            if (line.id !== undefined)
+              rows.push([line.id + "/mark/" + lineMarks[j]!.name, lineMarks[j]!.time]);
           }
-          if (line.accents) for (let j = 0; j < line.accents.length; ++j) named("accent", line.accents[j]!);
-          if (line.phrases) for (let j = 0; j < line.phrases.length; ++j) named("phraseEnd", line.phrases[j]!);
+          if (line.accents)
+            for (let j = 0; j < line.accents.length; ++j)
+            named("accent", line.accents[j]!);
+          if (line.phrases)
+            for (let j = 0; j < line.phrases.length; ++j)
+            named("phraseEnd", line.phrases[j]!);
           named("lineEnd", line.end);
         }
         rows.sort((a, b) => a[1] - b[1]);
@@ -156,7 +237,10 @@ export function prepareCueTracks(
       case "orders": {
         const rows: [string, number][] = [];
         let previous: number = -Infinity;
-        for (const [i, order] of [...source.orders.entries()].sort((a, b) => a[1].time - b[1].time)) {
+        for (
+          const [i, order] of
+          [...source.orders.entries()].sort((a, b) => a[1].time - b[1].time)
+        ) {
           if (order.caution !== undefined) {
             if (order.caution > 0 && order.time - order.caution >= previous) {
               previous = order.time;
@@ -164,7 +248,11 @@ export function prepareCueTracks(
               rows.push([order.word, order.time]);
               continue;
             }
-            reject(["orders", i, "caution"], order.caution, "A positive caution must follow the preceding order.");
+            reject(
+              ["orders", i, "caution"],
+              order.caution,
+              "A positive caution must follow the preceding order.",
+            );
             break;
           }
           previous = order.time;
@@ -176,15 +264,25 @@ export function prepareCueTracks(
       }
       case "passing": {
         const { speed, width, from, direction, time } = source;
-        const at = "x" in source.at ? source.at :
-          source.at.entity === undefined ? undefined : opening?.(source.at.entity);
+        const at = "x" in source.at
+          ? source.at
+          : source.at.entity === undefined
+            ? undefined
+            : opening?.(source.at.entity);
         if (!at) {
-          reject(["at"], "entity" in source.at ? source.at.entity ?? null : null,
-            "The passing front needs a performer with an opening position or a world point.");
+          reject(
+            ["at"],
+            "entity" in source.at ? (source.at.entity ?? null) : null,
+            "The passing front needs a performer with an opening position or a world point.",
+          );
           break;
         }
         if (speed <= 0) {
-          reject(["speed"], speed, "The front must travel at a positive speed.");
+          reject(
+            ["speed"],
+            speed,
+            "The front must travel at a positive speed.",
+          );
           break;
         }
         if (width <= 0) {
@@ -203,39 +301,68 @@ export function prepareCueTracks(
           add("down", down);
           break;
         }
-        reject(["time"], time, "The passing front needs three distinct representable instants.");
+        reject(
+          ["time"],
+          time,
+          "The passing front needs three distinct representable instants.",
+        );
         break;
       }
       case "pulse": {
         const { start, end, shared, own, seed, key } = source;
         if (end <= start) {
-          reject(["end"], end, "The pulse window needs an end after its start.");
+          reject(
+            ["end"],
+            end,
+            "The pulse window needs an end after its start.",
+          );
           break;
         }
         if (shared.chance < 0 || shared.chance > 1) {
-          reject(["shared", "chance"], shared.chance, "A probability must lie between zero and one.");
+          reject(
+            ["shared", "chance"],
+            shared.chance,
+            "A probability must lie between zero and one.",
+          );
           break;
         }
         if (shared.rate <= 0) {
-          reject(["shared", "rate"], shared.rate, "The shared rate must be positive.");
+          reject(
+            ["shared", "rate"],
+            shared.rate,
+            "The shared rate must be positive.",
+          );
           break;
         }
         if (own.minimum <= 0 || own.minimum > own.maximum) {
           const field = own.minimum > 0 ? "maximum" : "minimum";
-          reject(["own", field], own[field], "The personal rates must be positive and ordered.");
+          reject(
+            ["own", field],
+            own[field],
+            "The personal rates must be positive and ordered.",
+          );
           break;
         }
         let rate = shared.rate;
         let first = start;
-        if (Random.createRandom(Random.deriveSeed(seed, key, "join")).float(0) >= shared.chance) {
-          const solo = Random.createRandom(Random.deriveSeed(seed, key, "solo"));
+        if (
+          Random.createRandom(Random.deriveSeed(seed, key, "join")).float(0) >=
+          shared.chance
+        ) {
+          const solo = Random.createRandom(
+            Random.deriveSeed(seed, key, "solo"),
+          );
           rate = own.minimum + (own.maximum - own.minimum) * solo.float(0);
           if (source.staggered) first += solo.float(1) / rate;
         }
         if (first >= end) break;
         const count = Math.ceil((end - first) * rate);
         if (count + cues.length >= 0x1_0000_0000) {
-          reject(["end"], end, "The pulse window has more beats than an array can hold.");
+          reject(
+            ["end"],
+            end,
+            "The pulse window has more beats than an array can hold.",
+          );
           break;
         }
         let previous = -Infinity;
@@ -247,12 +374,18 @@ export function prepareCueTracks(
             previous = instant;
             continue;
           }
-          reject(["end"], end, "Consecutive pulses collapse to one film second.");
+          reject(
+            ["end"],
+            end,
+            "Consecutive pulses collapse to one film second.",
+          );
           break;
         }
         break;
       }
     }
   }
-  return errors.length ? { success: false, value: cues.length ? cues : null, errors } : { success: true, value: cues };
+  return errors.length
+    ? { success: false, value: cues.length ? cues : null, errors }
+    : { success: true, value: cues };
 }

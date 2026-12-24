@@ -1,18 +1,18 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
-  IAutoMovieJointPose,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResolvedBone,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieJointPose,
+  IAutoMovieResolvedBone,
   IAutoMovieSkeleton,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 /** Read joint angles from displayed parent-child rotations on the rig's clinical basis. */
@@ -34,7 +34,10 @@ export function prepareDisplayedPose(skeleton: IAutoMovieSkeleton) {
   const rowCount = rows.length;
   return {
     names,
-    project(owner: Reader.ISubject, world: ReadonlyMap<string, Frame>): Reader.ISubject {
+    project(
+      owner: Reader.ISubject,
+      world: ReadonlyMap<string, Frame>,
+    ): Reader.ISubject {
       const joints: IAutoMovieJointPose[] = [];
       // The live placement is only a coordinate basis for the reader's
       // attachment lookups. It contributes no joint rotations to the scan.
@@ -46,7 +49,8 @@ export function prepareDisplayedPose(skeleton: IAutoMovieSkeleton) {
         const local = relative(frame);
         const localRotation = parent === null ? local.rotation :
           Q.multiply(Q.inverse(world.get(parent)!.rotation), frame.rotation);
-        if (angles) joints.push({ bone, ...angles(Q.multiply(undo, localRotation)) });
+        if (angles)
+          joints.push({ bone, ...angles(Q.multiply(undo, localRotation)) });
         bones[boneIndex] = { bone, localRotation, worldPosition: local.position, worldRotation: local.rotation };
       }
       return {

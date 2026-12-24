@@ -9,11 +9,11 @@ import type {
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
-import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
 
 type Cast = contactPlay.Cast;
 type Operand = contactPlay.Operand;
@@ -42,8 +42,11 @@ export namespace AutoMovieMotionHumanGrappling {
   export function grapple(props: ICue): IAutoMovieMotionHumanPlay {
     const { blocking, contact, approach: rise, withdraw: fall } = props;
     const parts: Operand[] = [];
-    const moves: readonly Move[] = blocking.type === "denied" ? []
-      : blocking.type === "together" ? blocking.moves : [blocking];
+    const moves: readonly Move[] = blocking.type === "denied"
+      ? []
+      : blocking.type === "together"
+        ? blocking.moves
+        : [blocking];
     for (const move of moves)
       parts.push(move.type === "turn"
         ? AutoMovieMotionHumanTrunk.turn({
@@ -63,14 +66,25 @@ export namespace AutoMovieMotionHumanGrappling {
           },
         }],
       }));
-    return contactSequence("grapple", {
-      phases: [
-        { name: "approach", length: props.approach, fixed: true, event: false },
-        { name: "accent", length: props.hold, fixed: true },
-        { name: "release", length: props.withdraw, fixed: true },
-      ],
-      names: { end: "settled" },
-    }, parts, "accent", props);
+    return contactSequence(
+      "grapple",
+      {
+        phases: [
+          {
+            name: "approach",
+            length: props.approach,
+            fixed: true,
+            event: false,
+          },
+          { name: "accent", length: props.hold, fixed: true },
+          { name: "release", length: props.withdraw, fixed: true },
+        ],
+        names: { end: "settled" },
+      },
+      parts,
+      "accent",
+      props,
+    );
   }
 
   export interface IClinch extends Timing {
@@ -86,9 +100,15 @@ export namespace AutoMovieMotionHumanGrappling {
       parts.push(AutoMovieMotionHumanTrunk.crouch({
         ...props.under, start: "start", end: "end", rise: props.approach, fall: props.withdraw,
       }));
-    parts.push(AutoMovieMotionHumanMeeting.link({
-      partner: props.partner, holds: props.holds, role: "lead", start: "ready", end: "relax",
-    }));
+    parts.push(
+      AutoMovieMotionHumanMeeting.link({
+        partner: props.partner,
+        holds: props.holds,
+        role: "lead",
+        start: "ready",
+        end: "relax",
+      }),
+    );
     return contactPlay("clinch", props, parts, "ready", "relax");
   }
 
@@ -133,28 +153,50 @@ export namespace AutoMovieMotionHumanGrappling {
    *   partner's head, and `hairPulled` states only how far it gives.
    */
   export function hairPull(props: IHairPull): IAutoMovieMotionHumanPlay {
-    return contactSequence("hairPull", {
-      phases: [
-        { name: "approach", length: props.approach, fixed: true, event: false },
-        { name: "ready", length: props.hold, fixed: true },
-        { name: "relax", length: props.withdraw, fixed: true },
-      ],
-      names: { relax: "strokeEnd" },
-    }, [AutoMovieMotionHumanReach.arm({
-      side: props.side, back: "end",
-      stages: [
-        {
-          type: "goal", touch: true, start: "ready",
-          goal: {
-            effector: { type: "hand", side: props.side, surface: "palm" },
-            target: props.target, align: "contact", track: "live",
+    return contactSequence(
+      "hairPull",
+      {
+        phases: [
+          {
+            name: "approach",
+            length: props.approach,
+            fixed: true,
+            event: false,
           },
-        },
-        ...(props.pull ? [props.pull] : []),
+          { name: "ready", length: props.hold, fixed: true },
+          { name: "relax", length: props.withdraw, fixed: true },
+        ],
+        names: { relax: "strokeEnd" },
+      },
+      [
+        AutoMovieMotionHumanReach.arm({
+          side: props.side,
+          back: "end",
+          stages: [
+            {
+              type: "goal",
+              touch: true,
+              start: "ready",
+              goal: {
+                effector: { type: "hand", side: props.side, surface: "palm" },
+                target: props.target,
+                align: "contact",
+                track: "live",
+              },
+            },
+            ...(props.pull ? [props.pull] : []),
+          ],
+        }),
+        AutoMovieMotionHumanHand.close({
+          side: props.side,
+          target: props.target,
+          start: "ready",
+          end: "relax",
+          open: { start: "start" },
+        }),
       ],
-    }), AutoMovieMotionHumanHand.close({
-      side: props.side, target: props.target, start: "ready", end: "relax", open: { start: "start" },
-    })], "ready");
+      "ready",
+    );
   }
 
   export interface IHairPull extends IGrab {
@@ -175,31 +217,73 @@ export namespace AutoMovieMotionHumanGrappling {
 
   /** The partner of a {@link hairPull}, on its clock: the head goes where it is drawn and comes back. */
   export function hairPulled(props: IHairPulled): IAutoMovieMotionHumanPlay {
-    return contactSequence("hairPulled", {
-      phases: [
-        { name: "approach", length: props.approach, fixed: true, event: false },
-        { name: "ready", length: props.draw, fixed: true },
-        { name: "drawn", length: props.hold - props.draw, fixed: true },
-        { name: "relax", length: props.withdraw, fixed: true },
+    return contactSequence(
+      "hairPulled",
+      {
+        phases: [
+          {
+            name: "approach",
+            length: props.approach,
+            fixed: true,
+            event: false,
+          },
+          { name: "ready", length: props.draw, fixed: true },
+          { name: "drawn", length: props.hold - props.draw, fixed: true },
+          { name: "relax", length: props.withdraw, fixed: true },
+        ],
+      },
+      [
+        AutoMovieMotionHumanTrunk.head({
+          goal: {
+            effector: { type: "head", point: props.point },
+            target: props.to,
+            align: "frame",
+            track: "frozen",
+          },
+          start: "ready",
+          time: "drawn",
+          holdEnd: "relax",
+          end: "end",
+          lean: true,
+        }),
       ],
-    }, [AutoMovieMotionHumanTrunk.head({
-      goal: { effector: { type: "head", point: props.point }, target: props.to, align: "frame", track: "frozen" },
-      start: "ready", time: "drawn", holdEnd: "relax", end: "end", lean: true,
-    })], "drawn");
+      "drawn",
+    );
   }
 
-  function grip(name: string, props: IGrab, stages: readonly IAutoMovieMotionHumanReach.IStage<string>[]): IAutoMovieMotionHumanPlay {
-    return contactSequence(name, {
-      phases: [
-        { name: "approach", length: props.approach, fixed: true, event: false },
-        { name: "ready", length: props.hold, fixed: true },
-        { name: "relax", length: props.withdraw, fixed: true },
+  function grip(
+    name: string,
+    props: IGrab,
+    stages: readonly IAutoMovieMotionHumanReach.IStage<string>[],
+  ): IAutoMovieMotionHumanPlay {
+    return contactSequence(
+      name,
+      {
+        phases: [
+          {
+            name: "approach",
+            length: props.approach,
+            fixed: true,
+            event: false,
+          },
+          { name: "ready", length: props.hold, fixed: true },
+          { name: "relax", length: props.withdraw, fixed: true },
+        ],
+        names: { relax: "strokeEnd" },
+      },
+      [
+        AutoMovieMotionHumanGrip.on({
+          side: props.side,
+          target: props.target,
+          start: "start",
+          time: "ready",
+          freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
+          release: "relax",
+          back: "end",
+          stages,
+        }),
       ],
-      names: { relax: "strokeEnd" },
-    }, [AutoMovieMotionHumanGrip.on({
-      side: props.side, target: props.target, start: "start", time: "ready",
-      freedom: { type: "slab", normal: { x: 0, y: 1, z: 0 } },
-      release: "relax", back: "end", stages,
-    })], "ready");
+      "ready",
+    );
   }
 }

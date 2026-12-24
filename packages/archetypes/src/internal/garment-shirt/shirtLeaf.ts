@@ -19,32 +19,95 @@ export function shirtLeaf(props: {
 }): Pick<IAutoMovieGarmentDeclaration.IPiece, "id" | "grain" | "points" | "runs"> {
   const { width, allowance, segments } = props;
   const origin = { x: 0, y: 0 };
-  const share = (side: "left" | "right", part: number): IAutoMovieGarmentDeclaration.Coordinate =>
+  const share = (
+    side: "left" | "right",
+    part: number,
+  ): IAutoMovieGarmentDeclaration.Coordinate =>
     ({ at: 0, plus: { [`${side}.leaf`]: side === "left" ? -part : part } });
   const curve = { allowance, segments };
   const edge = { ...curve, opening: "neck" };
   return {
     id: "leaf",
     grain: { x: 0, y: 1 },
-    points: (["left", "right"] as const).flatMap((side): IAutoMovieGarmentDeclaration.Construction[] => {
-      const turn = (degrees: number): number => side === "left" ? 180 - degrees : degrees;
-      return [
-        { type: "point", id: `${side}.end`, x: share(side, 1), y: { at: 0, plus: { [`${side}.leaf`]: -SIMON_COLLAR.bend } } },
-        { type: "point", id: `${side}.handle`, x: share(side, SIMON_COLLAR.handle), y: 0 },
-        { type: "point", id: `${side}.hinge`, x: share(side, SIMON_COLLAR.hinge), y: width },
-        { type: "point", id: `${side}.roll`, x: share(side, SIMON_COLLAR.hinge + SIMON_COLLAR.roll), y: width },
-        { type: "shift", id: `${side}.flare`, from: `${side}.hinge`, degrees: turn(SIMON_COLLAR.flare), length: width },
-        { type: "shift", id: `${side}.lean`, from: `${side}.end`, degrees: turn(SIMON_COLLAR.angle), length: width },
-        { type: "meet", id: `${side}.tip`, a: [`${side}.hinge`, `${side}.flare`], b: [`${side}.end`, `${side}.lean`] },
-      ];
-    }),
+    points: (["left", "right"] as const).flatMap(
+      (side): IAutoMovieGarmentDeclaration.Construction[] => {
+        const turn = (degrees: number): number =>
+          side === "left" ? 180 - degrees : degrees;
+        return [
+          {
+            type: "point",
+            id: `${side}.end`,
+            x: share(side, 1),
+            y: { at: 0, plus: { [`${side}.leaf`]: -SIMON_COLLAR.bend } },
+          },
+          {
+            type: "point",
+            id: `${side}.handle`,
+            x: share(side, SIMON_COLLAR.handle),
+            y: 0,
+          },
+          {
+            type: "point",
+            id: `${side}.hinge`,
+            x: share(side, SIMON_COLLAR.hinge),
+            y: width,
+          },
+          {
+            type: "point",
+            id: `${side}.roll`,
+            x: share(side, SIMON_COLLAR.hinge + SIMON_COLLAR.roll),
+            y: width,
+          },
+          {
+            type: "shift",
+            id: `${side}.flare`,
+            from: `${side}.hinge`,
+            degrees: turn(SIMON_COLLAR.flare),
+            length: width,
+          },
+          {
+            type: "shift",
+            id: `${side}.lean`,
+            from: `${side}.end`,
+            degrees: turn(SIMON_COLLAR.angle),
+            length: width,
+          },
+          {
+            type: "meet",
+            id: `${side}.tip`,
+            a: [`${side}.hinge`, `${side}.flare`],
+            b: [`${side}.end`, `${side}.lean`],
+          },
+        ];
+      },
+    ),
     runs: [
-      { id: "bottom.left", from: "left.end", bend: ["left.end", "left.handle"], ...curve },
-      { id: "bottom.right", from: origin, bend: ["right.handle", "right.end"], ...curve },
+      {
+        id: "bottom.left",
+        from: "left.end",
+        bend: ["left.end", "left.handle"],
+        ...curve,
+      },
+      {
+        id: "bottom.right",
+        from: origin,
+        bend: ["right.handle", "right.end"],
+        ...curve,
+      },
       { id: "right", from: "right.end", allowance, opening: "neck" },
-      { id: "top.right", from: "right.tip", bend: ["right.tip", "right.roll"], ...edge },
+      {
+        id: "top.right",
+        from: "right.tip",
+        bend: ["right.tip", "right.roll"],
+        ...edge,
+      },
       { id: "top", from: "right.hinge", allowance, opening: "neck" },
-      { id: "top.left", from: "left.hinge", bend: ["left.roll", "left.tip"], ...edge },
+      {
+        id: "top.left",
+        from: "left.hinge",
+        bend: ["left.roll", "left.tip"],
+        ...edge,
+      },
       { id: "left", from: "left.tip", allowance, opening: "neck" },
     ],
   };

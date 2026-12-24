@@ -2,8 +2,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The back of a band round the neck, from shoulder to shoulder with the centre
  * back at the chart's origin and the right shoulder at positive `X`: the runs
@@ -42,3 +40,5 @@ export function collarBack(props: {
     ],
   };
 }
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

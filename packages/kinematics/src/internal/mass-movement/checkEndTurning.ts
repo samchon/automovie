@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagingAnswer, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieStagingAnswer,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import type { ILevelGroup } from "./ILevelGroup";
@@ -19,7 +22,8 @@ export function checkEndTurning(
   tolerance: number,
 ): { readonly untested: readonly IAutoMovieStagingAnswer[]; readonly findings: readonly StagedFinding[] } {
   if (!end?.turning) return { untested: [], findings: [] };
-  const { source: { interval, phase, mass }, index } = phases[phases.length - 1]!;
+  const { source: { interval, phase, mass }, index } = phases[phases.length -
+    1]!;
   if (!turning)
     return {
       findings: [],

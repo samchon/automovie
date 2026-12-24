@@ -59,7 +59,10 @@ export function createMeshDeformer(
     const { physicalVertices, ...plain }: IAutoMovieMesh = mesh;
     let lineage: IAutoMovieMesh["physicalVertices"] = physicalVertices;
     /** Leave out a source correspondence that does not hold at these points. */
-    function admitLineage(positions: IAutoMovieMesh["positions"], when: string): void {
+    function admitLineage(
+      positions: IAutoMovieMesh["positions"],
+      when: string,
+    ): void {
       if (lineage === undefined) return;
       try {
         resolveMeshPhysicalVertices({ positions, physicalVertices: lineage });
@@ -107,7 +110,9 @@ export function createMeshDeformer(
         );
     }
     const positions: number[] = [];
-    const normals: number[] | null = mesh.normals === null || !aligned ? null : [];
+    const normals: number[] | null = mesh.normals === null || !aligned
+      ? null
+      : [];
     // Store the analytic cofactor matrix even when shading normals are absent.
     // Topological orientation belongs to each source face's winding, not to
     // smooth normals supplied by a caller or reconstructed from the result.
@@ -192,7 +197,8 @@ export function createMeshDeformer(
       }
       const { matrix, determinant }: IAutoMovieJacobianCofactor =
         readJacobianCofactor(jacobian);
-      if (!representableBinary64(determinant) || determinant <= 0) folded.push(vertex / 3);
+      if (!representableBinary64(determinant) || determinant <= 0)
+        folded.push(vertex / 3);
       positions.push(target[0]!, target[1]!, target[2]!);
       cofactors.push(matrix);
       if (normals !== null) {
@@ -262,12 +268,16 @@ export function createMeshDeformer(
         : {
             physicalVertices: {
               sources: lineage.sources.map(
-                (source: IAutoMovieMeshPhysicalSource): IAutoMovieMeshPhysicalSource => ({ ...source }),
+                (
+                  source: IAutoMovieMeshPhysicalSource,
+                ): IAutoMovieMeshPhysicalSource => ({ ...source }),
               ),
               vertices: lineage.vertices.slice(),
             },
           }),
     };
-    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+    return errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors };
   };
 }

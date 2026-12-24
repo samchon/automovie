@@ -7,13 +7,10 @@ import type {
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedProportionsChain } from "./IQuadrupedProportionsChain";
-import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { QUADRUPED_SCAPULA_BONES } from "./QUADRUPED_SCAPULA_BONES";
-import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
+import type { QuadrupedProportionsLimbValues } from "./QuadrupedProportionsLimbValues";
 import { measureQuadruped } from "./measureQuadruped";
-
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
+import { soleQuadrupedLimb } from "./soleQuadrupedLimb";
 
 /**
  * One limb: a bar for each of its four bones from its uppermost joint down, and
@@ -132,3 +129,6 @@ export function declareQuadrupedLimb(
     ...bars,
   ];
 }
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;

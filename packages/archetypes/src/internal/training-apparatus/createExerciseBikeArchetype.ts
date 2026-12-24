@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeExerciseBike } from "../../models/gym/AutoMovieArchetypeExerciseBike";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { quantity } from "../authored-measures/quantity";
@@ -10,21 +11,27 @@ import { EXERCISE_BIKE_FOOTPRINT } from "./EXERCISE_BIKE_FOOTPRINT";
 import { EXERCISE_BIKE_UNITS } from "./EXERCISE_BIKE_UNITS";
 import { declareExerciseBike } from "./declareExerciseBike";
 
-type Dimension = AutoMovieArchetypeExerciseBike.Dimension;
-
-/** Authored radius of a sliding pin whose author states none, in radii of its post. */
-const PIN_SHARE: number = 0.8;
-
 /** Declare a stationary exercise bike (an indoor cycle). */
 export function createExerciseBikeArchetype(
   params: AutoMovieArchetypeExerciseBike.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeExerciseBike.Affordance, Dimension> {
   const { location, id, flywheel, saddleSlide, barSlide, ...sizes } = params;
-  const mass = statedOrPublished<Dimension>(EXERCISE_BIKE_BANDS, EXERCISE_BIKE_UNITS, sizes);
-  const pinned = [saddleSlide?.rise, barSlide?.rise, barSlide?.shift].some((one) => one !== undefined);
+  const mass = statedOrPublished<Dimension>(
+    EXERCISE_BIKE_BANDS,
+    EXERCISE_BIKE_UNITS,
+    sizes,
+  );
+  const pinned = [saddleSlide?.rise, barSlide?.rise, barSlide?.shift].some(
+    (one) => one !== undefined,
+  );
   const measured = {
-    required: true, minimum: 0, maximum: null, open: "minimum", unit: "m", source: "Measured ExerciseBike geometry.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measured ExerciseBike geometry.",
   } as const;
   return declareExerciseBike(withReference<Dimension>({
     family: "exerciseBike",
@@ -100,3 +107,8 @@ export function createExerciseBikeArchetype(
     bands: mass.bands,
   }, EXERCISE_BIKE_FOOTPRINT), params);
 }
+
+type Dimension = AutoMovieArchetypeExerciseBike.Dimension;
+
+/** Authored radius of a sliding pin whose author states none, in radii of its post. */
+const PIN_SHARE: number = 0.8;

@@ -8,16 +8,14 @@ import type { BoatOars } from "./BoatOars";
 import type { IBoatOarStation } from "./IBoatOarStation";
 import { declareOar } from "./declareOar";
 
-type Affordance = AutoMovieArchetypeBoat.Affordance;
-type Dimension = AutoMovieArchetypeBoat.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * The oars at rest in their locks on the gunwales, a pair at each station.
  *
  * One rower pulls the pair, or each oar has its own at a shared thwart.
  */
-export function declareBoatOars(stations: readonly IBoatOarStation[]): BoatOars {
+export function declareBoatOars(
+  stations: readonly IBoatOarStation[],
+): BoatOars {
   const pairs = stations.map(({ bench, at }) =>
     (
       [
@@ -64,3 +62,7 @@ export function declareBoatOars(stations: readonly IBoatOarStation[]): BoatOars 
     ),
   };
 }
+type Affordance = AutoMovieArchetypeBoat.Affordance;
+type Dimension = AutoMovieArchetypeBoat.Dimension;
+
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

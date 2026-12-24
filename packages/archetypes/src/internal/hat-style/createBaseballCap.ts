@@ -13,8 +13,6 @@ import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
 
-type Dimension = AutoMovieArchetypeHat.Dimension;
-
 /**
  * A baseball cap standing on its crown's rim, an arched visor toward `+Z`.
  *
@@ -45,7 +43,10 @@ export function createBaseballCap(
     build.outline[build.pinch] ?? middle;
   const climb = (rise: number) => scaled(build.arch * rise, visor);
   const edge = (reach: number) => sum(rim, scaled(reach, visor));
-  const round = (y: typeof height | typeof wall | 0, radius: typeof rim | typeof inside) =>
+  const round = (
+    y: typeof height | typeof wall | 0,
+    radius: typeof rim | typeof inside,
+  ) =>
     ({ y, radius });
   const look = { color: "#27496d", surface: "fabric" } as const;
   return {
@@ -122,7 +123,10 @@ export function createBaseballCap(
               const low = climb(rise);
               const high = sum(low, thickness);
               const tip = edge(reach);
-              const at = (z: typeof seam | typeof tip, y: typeof low | typeof high) =>
+              const at = (
+                z: typeof seam | typeof tip,
+                y: typeof low | typeof high,
+              ) =>
                 ({ part: null, turn: { y: turn }, reach: { y, z } }) as const;
               return [at(seam, low), at(tip, low), at(tip, high), at(seam, high)];
             },
@@ -161,3 +165,5 @@ export function createBaseballCap(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeHat.Dimension;

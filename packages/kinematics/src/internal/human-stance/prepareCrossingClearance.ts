@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
@@ -22,23 +22,35 @@ export function prepareCrossingClearance(input: ISupportInput) {
   const prop = input.crossing;
   if (!body || !prop?.shapes?.length) return;
   const self = preparePairs(body, null);
-  const obstacle = preparePairs(body, { segments: [{ bone: prop.subject, shapes: prop.shapes }], joints: [] });
+  const obstacle = preparePairs(body, {
+    segments: [{ bone: prop.subject, shapes: prop.shapes }],
+    joints: [],
+  });
   const fixed = new Map([[prop.subject, prop.frame]]);
   const placement = prop.frame;
-  const top = Math.max(...prop.shapes.map((shape) => Geometry.preparePhysicalShapeBounds(shape)(placement).max.y));
+  const top = Math.max(
+    ...prop.shapes.map((shape) => Geometry.preparePhysicalShapeBounds(shape)(placement).max.y),
+  );
   const low = new Map(body.segments.filter(({ bone }) => bone.endsWith("Foot") || bone.endsWith("Toes"))
     .map(({ bone, shapes }) => [bone, shapes.map((shape) => Geometry.preparePhysicalShapeBoundsLowest(shape))]));
-  const carriers = body.segments.filter((s) => s.shapes.length).map(({ bone }) =>
+  const carriers = body.segments.filter((s) => s.shapes.length).map((
+    { bone },
+  ) =>
     ({ bone, index: Index[bone as Bone] }));
   const frames = new Map<string, Frame>();
   return function constraints() {
-    const active = new Map<number | string, (frame: Frame, bones: Bones) => number>();
+    const active = new Map<number | string, (
+      frame: Frame,
+      bones: Bones,
+    ) => number>();
     function inspect(root: Frame, bones: Bones): boolean | undefined {
       const place = Rigid.prepareCompose(root);
-      for (const { bone, index } of carriers) frames.set(bone, place(Rigid.bone(bones[index]!)));
+      for (const { bone, index } of carriers)
+        frames.set(bone, place(Rigid.bone(bones[index]!)));
       const size = active.size;
       const human = self(frames, frames, (key, a, b, depth, distance) => {
-        if (depth <= Film.FILM_SELF - Film.FILM_REFINEMENT || active.has(key)) return;
+        if (depth <= Film.FILM_SELF - Film.FILM_REFINEMENT || active.has(key))
+          return;
         const i = Index[a as Bone], j = Index[b as Bone];
         // Match the activation margin (FILM_SELF - FILM_REFINEMENT) so newly
         // activated pairs are C^0 continuous across the span boundary while
@@ -46,11 +58,22 @@ export function prepareCrossingClearance(input: ISupportInput) {
         active.set(key, (_, pose) => Math.max(0, -distance(Rigid.bone(pose[i]!), Rigid.bone(pose[j]!)) -
           (Film.FILM_SELF - Film.FILM_REFINEMENT)));
       });
-      const rigid = obstacle(frames, fixed, (key, a, _b, depth, distance, limb, solid) => {
+      const rigid = obstacle(frames, fixed, (
+        key,
+        a,
+        _b,
+        depth,
+        distance,
+        limb,
+        solid,
+      ) => {
         const i = Index[a as Bone];
         const feet = low.get(a);
         const rigidKey = feet ? a : -key - 1;
-        if (depth <= Film.FILM_RIGID - Film.FILM_REFINEMENT || active.has(rigidKey)) return;
+        if (
+          depth <= Film.FILM_RIGID - Film.FILM_REFINEMENT || active.has(rigidKey)
+        )
+          return;
         // A foot inside a thin slab can have constant signed wire depth.
         // A step crosses over the top. Use its supporting plane to direct
         // the correction, including every solid carried by this foot.

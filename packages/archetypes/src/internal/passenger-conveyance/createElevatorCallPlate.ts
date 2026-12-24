@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { declareElevatorCall } from "./declareElevatorCall";
 

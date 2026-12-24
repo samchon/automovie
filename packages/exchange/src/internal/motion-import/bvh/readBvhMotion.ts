@@ -65,7 +65,11 @@ export function readBvhMotion(
       z: v.z * metersPerUnit,
     });
     // Detect overflow of scaled BVH point coordinates.
-    if (Math.abs(p.x) === Infinity || Math.abs(p.y) === Infinity || Math.abs(p.z) === Infinity)
+    if (
+      Math.abs(p.x) === Infinity ||
+      Math.abs(p.y) === Infinity ||
+      Math.abs(p.z) === Infinity
+    )
       throw new ImportFault("BVH point", "It exceeds the metre range.");
     return p;
   }
@@ -123,7 +127,8 @@ export function readBvhMotion(
         reason: `${step} seconds for each row exceed any clock. Thirty rows a second were assumed.`,
       });
       for (const track of tracks)
-        track.times = times.map((_: number, row: number): number => row * FRAME_TIME);
+        track.times =
+          times.map((_: number, row: number): number => row * FRAME_TIME);
     }
     return [
       {

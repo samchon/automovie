@@ -21,17 +21,34 @@ export function placeAnswer(request: IRequest, query: IQuery, place: IPlace, pro
   readonly reads: readonly IRead[];
 }): void {
   const { asked, answer, reads }: typeof props = props;
-  const known: IRecord | undefined = findRecord(request.store, query, place, asked);
+  const known: IRecord | undefined = findRecord(
+    request.store,
+    query,
+    place,
+    asked,
+  );
   // The answer of this session is right and knows more about how it was made.
-  if (known?.answer && known.version === asked.version && known.verified === place.forest.stamp) return;
+  if (
+    known?.answer &&
+    known.version === asked.version &&
+    known.verified === place.forest.stamp
+  )
+    return;
   const key: IRecord["key"] = asked.own();
-  const record: IRecord = known ?? createRecord(query, place.entry, asked.version, key);
+  const record: IRecord = known ??
+    createRecord(query, place.entry, asked.version, key);
   if (!known) {
     record.address = placeOf(query, place.view, asked);
     request.store.records.set(record.address, record);
   }
   keepAnswer(request, record, place, {
-    answer, input: { version: asked.version, key },
-    edges: reads.map((read) => ({ ...read, type: "input", inner: [], field: undefined })),
+    answer,
+    input: { version: asked.version, key },
+    edges: reads.map((read) => ({
+      ...read,
+      type: "input",
+      inner: [],
+      field: undefined,
+    })),
   });
 }

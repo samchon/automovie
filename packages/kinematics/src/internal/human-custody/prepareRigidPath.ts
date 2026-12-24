@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type { IAutoMovieRigidTransform as Frame } from "@automovie/interface";
@@ -43,6 +43,7 @@ export function prepareRigidPath(
       else low = mid + 1;
     }
     return low === spans.length || keys[low]!.time === second
-      ? keys[low]!.pose : spans[low]!(second);
+      ? keys[low]!.pose
+      : spans[low]!(second);
   };
 }

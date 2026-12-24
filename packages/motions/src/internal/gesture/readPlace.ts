@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
 import type { IHandPlace } from "./IHandPlace";
 import { handPlace } from "./handPlace";
@@ -16,6 +19,15 @@ export function readPlace(
   side: AutoMovieHumanSide,
   place: Omit<IHandPlace, "palm">,
 ): IAutoMovieMotionFrameTarget {
-  const at: IAutoMovieMotionFrameTarget = handPlace(side, { ...place, palm: { x: 0, y: -1, z: 0 } }, "handBack");
-  return { type: "aimed", at, toward: { type: "site", site: "noseBridge" }, roll: at };
+  const at: IAutoMovieMotionFrameTarget = handPlace(
+    side,
+    { ...place, palm: { x: 0, y: -1, z: 0 } },
+    "handBack",
+  );
+  return {
+    type: "aimed",
+    at,
+    toward: { type: "site", site: "noseBridge" },
+    roll: at,
+  };
 }

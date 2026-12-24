@@ -23,7 +23,9 @@ export async function bundlePageArchivePreparation(
   sentinel: string,
 ): Promise<string> {
   const listed: string = entry.replace(/(?=\.[cm]?[jt]sx?$)/u, ".stages");
-  const stages: string[] = listed !== entry && existsSync(listed) ? await readExports() : [];
+  const stages: string[] = listed !== entry && existsSync(listed)
+    ? await readExports()
+    : [];
   const { outputFiles } = await esbuild.build({
     absWorkingDir: root,
     stdin: {
@@ -45,8 +47,12 @@ export async function bundlePageArchivePreparation(
         name: "automovie-stages",
         setup(build): void {
           // esbuild reads a filter as a Go expression, and Go has no flag `u`.
-          build.onResolve({ filter: new RegExp(`^${STAGE}`) }, ({ path: name }) => ({ path: name, namespace: "automovie-stage" }));
-          build.onLoad({ filter: /./, namespace: "automovie-stage" }, ({ path: name }) => ({
+          build.onResolve({ filter: new RegExp(`^${STAGE}`) }, (
+            { path: name },
+          ) => ({ path: name, namespace: "automovie-stage" }));
+          build.onLoad({ filter: /./, namespace: "automovie-stage" }, (
+            { path: name },
+          ) => ({
             contents: `export { ${name.slice(STAGE.length)} } from ${specify(listed)};`,
             resolveDir: root,
           }));
@@ -59,7 +65,8 @@ export async function bundlePageArchivePreparation(
   for (const { path: file, text } of outputFiles) {
     const name: string = path.basename(file, ".js");
     if (name.startsWith(STAGE_OUTPUT))
-      programs[name.slice(STAGE_OUTPUT.length)] = createHash("sha256").update(text).digest("hex");
+      programs[name.slice(STAGE_OUTPUT.length)] =
+        createHash("sha256").update(text).digest("hex");
     else script = text;
   }
   return `${script}\nmodule.exports.start(${JSON.stringify(programs)});\n`;
@@ -74,14 +81,20 @@ export async function bundlePageArchivePreparation(
       metafile: true,
       logLevel: "silent",
     });
-    return Object.values(metafile.outputs).flatMap(({ exports }): string[] => exports);
+    return Object.values(metafile.outputs).flatMap(
+      ({ exports }): string[] => exports,
+    );
   }
 }
 
 /**
  * Import the named preparation entry so esbuild reports a missing export.
  */
-function harnessSource(entry: string, prepares: string, sentinel: string): string {
+function harnessSource(
+  entry: string,
+  prepares: string,
+  sentinel: string,
+): string {
   return [
     `import { ${prepares} as prepare } from ${specify(entry)};`,
     `import * as entry from ${specify(entry)};`,

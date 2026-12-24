@@ -17,9 +17,13 @@ import { trackFrame } from "./trackFrame";
  *
  * @param declared The staging at its seconds, before any contact has got its place.
  */
-export function groundTracks(declared: ITimed): readonly AutoMovieKinematicsFrameReading.ITrack[] {
+export function groundTracks(
+  declared: ITimed,
+): readonly AutoMovieKinematicsFrameReading.ITrack[] {
   const { tell } = declared.passes;
-  const reads: readonly IBaseRead[] = listBaseReads(declared).filter(({ frame: { rule } }) => rule.type === "base" && rule.without === undefined);
+  const reads: readonly IBaseRead[] = listBaseReads(declared).filter(
+    ({ frame: { rule } }) => rule.type === "base" && rule.without === undefined,
+  );
   if (reads.length === 0) return [];
   const ground: IAutoMovieStagingResult<IWorld> = groundMovement(declared);
   if (!ground.success) {

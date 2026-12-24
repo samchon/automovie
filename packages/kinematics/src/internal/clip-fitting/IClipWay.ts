@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameReference, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFrameReference,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** Where one end of the rig goes, seen from the link at which it begins. */
 export interface IClipWay {

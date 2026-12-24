@@ -62,8 +62,7 @@ export const RACKET_BANDS: Readonly<
       "Yonex weight grades 4U, 80 to 84.9 g, and 3U, 85 to 89.9 g (https://centralsports.co.uk/products/yonex-astrox-100-tour-kurenai)",
     ),
   },
-  squash: {
-  },
+  squash: {},
   tableTennis: {
     length: AutoMovieArchetypeBand.metres(
       0.257,

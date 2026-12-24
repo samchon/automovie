@@ -4,26 +4,26 @@ import type { IArmSwivelKey as IArmSwivelKeyOwner } from "../../internal/arm-swi
 import type { IArmSwivelProps as IArmSwivelPropsOwner } from "../../internal/arm-swivel/IArmSwivelProps";
 import { intersectArmSwivelArcs as intersectArmSwivelArcsOwner } from "../../internal/arm-swivel/intersectArmSwivelArcs";
 import { prepareArmSwivelArcs as prepareArmSwivelArcsOwner } from "../../internal/arm-swivel/prepareArmSwivelArcs";
-import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose-resolution/clinicalDeviation";
+import { prepareHingedArmArticulation as prepareHingedArmArticulationOwner } from "../../internal/hinged-arm-articulation/prepareHingedArmArticulation";
 import type { IDistalEndSwivelArcsProps as IDistalEndSwivelArcsPropsOwner } from "../../internal/joint-rom/IDistalEndSwivelArcsProps";
-import type { IHingedArmSolve as IHingedArmSolveOwner } from "../../internal/two-bone-reach/IHingedArmSolve";
 import type { IImmobileAxisSwivelsProps as IImmobileAxisSwivelsPropsOwner } from "../../internal/joint-rom/IImmobileAxisSwivelsProps";
-import type { IPreparedRigReaders as IPreparedRigReadersOwner } from "../../internal/kinematics/forward-kinematics/IPreparedRigReaders";
 import type { ISwivelJoint as ISwivelJointOwner } from "../../internal/joint-rom/ISwivelJoint";
-import type { NeutralChildDirection as NeutralChildDirectionOwner } from "../../internal/kinematics/forward-kinematics/NeutralChildDirection";
-import { prepareAdmitPreparedSkeletonPoseSource as prepareAdmitPreparedSkeletonPoseSourceOwner } from "../../internal/kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
-import { prepareBoneMap as prepareBoneMapOwner } from "../../internal/motion-retargeting/prepareBoneMap";
 import { prepareBoxExcludedSwivels as prepareBoxExcludedSwivelsOwner } from "../../internal/joint-rom/prepareBoxExcludedSwivels";
 import { prepareBoxLeastSwivels as prepareBoxLeastSwivelsOwner } from "../../internal/joint-rom/prepareBoxLeastSwivels";
-import { prepareChainFitWorkspace as prepareChainFitWorkspaceOwner } from "../../internal/motion-chain/prepareChainFitWorkspace";
 import { prepareDistalEndSwivelArcs as prepareDistalEndSwivelArcsOwner } from "../../internal/joint-rom/prepareDistalEndSwivelArcs";
 import { prepareDistalEndSwivelMiss as prepareDistalEndSwivelMissOwner } from "../../internal/joint-rom/prepareDistalEndSwivelMiss";
 import { prepareDistalEndSwivelNearest as prepareDistalEndSwivelNearestOwner } from "../../internal/joint-rom/prepareDistalEndSwivelNearest";
-import { prepareHingedArmArticulation as prepareHingedArmArticulationOwner } from "../../internal/hinged-arm-articulation/prepareHingedArmArticulation";
 import { prepareHingedSwivelFeasible as prepareHingedSwivelFeasibleOwner } from "../../internal/joint-rom/prepareHingedSwivelFeasible";
 import { prepareImmobileAxisSwivels as prepareImmobileAxisSwivelsOwner } from "../../internal/joint-rom/prepareImmobileAxisSwivels";
 import { prepareRotatedJointRomScan as prepareRotatedJointRomScanOwner } from "../../internal/joint-rom/prepareRotatedJointRomScan";
+import type { IPreparedRigReaders as IPreparedRigReadersOwner } from "../../internal/kinematics/forward-kinematics/IPreparedRigReaders";
+import type { NeutralChildDirection as NeutralChildDirectionOwner } from "../../internal/kinematics/forward-kinematics/NeutralChildDirection";
+import { prepareAdmitPreparedSkeletonPoseSource as prepareAdmitPreparedSkeletonPoseSourceOwner } from "../../internal/kinematics/forward-kinematics/prepareAdmitPreparedSkeletonPoseSource";
+import { prepareChainFitWorkspace as prepareChainFitWorkspaceOwner } from "../../internal/motion-chain/prepareChainFitWorkspace";
 import { prepareSolveChainFit as prepareSolveChainFitOwner } from "../../internal/motion-chain/prepareSolveChainFit";
+import { prepareBoneMap as prepareBoneMapOwner } from "../../internal/motion-retargeting/prepareBoneMap";
+import { clinicalDeviation as clinicalDeviationOwner } from "../../internal/pose-resolution/clinicalDeviation";
+import type { IHingedArmSolve as IHingedArmSolveOwner } from "../../internal/two-bone-reach/IHingedArmSolve";
 
 /** Shared frame, swivel and range operations used by chain fitting and pose resolution. */
 export namespace AutoMovieGeometryChainFitOperations {

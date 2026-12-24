@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrame,
@@ -8,7 +11,10 @@ import type {
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import { type AutoMoviePhysicsFlight, AutoMoviePhysicsFlightTiming } from "@automovie/physics";
+import {
+  AutoMoviePhysicsFlightTiming,
+  type AutoMoviePhysicsFlight,
+} from "@automovie/physics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { IFlightAsked } from "./IFlightAsked";
@@ -34,29 +40,6 @@ import { rootSections } from "./rootSections";
 import { shapeOver } from "./shapeOver";
 import { statementInterval } from "./statementInterval";
 import { tellAt } from "./tellAt";
-
-type IWish = AutoMoviePhysicsFlight.IWish;
-
-/** The last place of a flight that something else than the flight tells. */
-interface IArrived {
-  /** Number of its moment. */
-  readonly moment: number;
-
-  /** Whether something else leads the body from there on. */
-  readonly isTaken: boolean;
-
-  /** Number of the statement that asks for the place, or -1. */
-  readonly statement: number;
-
-  /** The frame with which the place moves, or `null` when it stands. */
-  readonly in: IAutoMovieResolvedFrame | null;
-}
-
-/** The mass of what flies at one second. */
-interface IReached {
-  readonly root: IAutoMovieResolvedPose.IBody["root"];
-  readonly mass: IMassState;
-}
 
 /**
  * Bound the time of each flight whose length nobody states, by where it leads and what is stated of
@@ -90,12 +73,17 @@ export function timeFlights(
   const free: ReadonlySet<number> = listFree(staging);
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const weight: number = AutoMovieGeometryVector3.length(gravity);
-  const heightOf = (one: IAutoMovieVector3): number => (weight === 0 ? 0 : -AutoMovieGeometryVector3.dot(one, gravity) / weight);
-  const answer: IAskedDuration[] = flightsOf(timed).filter(isAsked).flatMap(timeFlight);
+  const heightOf = (one: IAutoMovieVector3): number => (weight === 0
+    ? 0
+    : -AutoMovieGeometryVector3.dot(one, gravity) / weight);
+  const answer: IAskedDuration[] = flightsOf(timed).filter(isAsked).flatMap(
+    timeFlight,
+  );
   return answerWith(answer, findings);
 
   function isAsked({ body, interval: { end } }: IFlightAsked): boolean {
-    return step === null || steps[step]!.stretches.some((one) => one.body === body && seconds[one.from]! < end && end <= seconds[one.to]!);
+    return step === null ||
+      steps[step]!.stretches.some((one) => one.body === body && seconds[one.from]! < end && end <= seconds[one.to]!);
   }
 
   function timeFlight(flight: IFlightAsked): readonly IAskedDuration[] {
@@ -110,49 +98,106 @@ export function timeFlights(
     if ((!free.has(from) && !free.has(to)) || !(start < end)) return [];
 
     /** Take an answer, or tell why there is none. */
-    const take = <Value>(result: IAutoMovieStagingResult<Value>): Value | null => {
+    const take = <Value>(
+      result: IAutoMovieStagingResult<Value>,
+    ): Value | null => {
       if (result.success) return result.value;
       result.errors.forEach(tell);
       return null;
     };
-    const isThere = (one: number, second: number): boolean => seconds[staging.bodies[one]!.from]! <= second && second <= seconds[staging.bodies[one]!.to]!;
-    const carried: readonly number[] = carriedBy(timed, [body], flight.phase).filter((one) => isThere(one, start) && isThere(one, end));
+    const isThere = (one: number, second: number): boolean => seconds[staging.bodies[one]!.from]! <= second &&
+      second <= seconds[staging.bodies[one]!.to]!;
+    const carried: readonly number[] = carriedBy(timed, [body], flight.phase).filter(
+      (one) => isThere(one, start) && isThere(one, end),
+    );
     /** Where the mass is and how it moves, with all bodies of which something is known at both ends. */
-    const reach = (second: number, side: AutoMovieCompilerSide, bodies: readonly number[]): IReached | null => {
-      const pose: IAutoMovieResolvedPose | null = take(readPose({ passes, staging, pieces, bodies, second, side }));
+    const reach = (
+      second: number,
+      side: AutoMovieCompilerSide,
+      bodies: readonly number[],
+    ): IReached | null => {
+      const pose: IAutoMovieResolvedPose | null = take(
+        readPose({ passes, staging, pieces, bodies, second, side }),
+      );
       if (pose === null || pose.bodies.length < bodies.length) return null;
-      const mass: IMassState | null = take(massAt(passes, staging, pose, bodies));
-      return mass === null ? null : { root: pose.bodies.find((one) => one.body === body)!.root, mass };
+      const mass: IMassState | null = take(
+        massAt(passes, staging, pose, bodies),
+      );
+      return mass === null
+        ? null
+        : { root: pose.bodies.find((one) => one.body === body)!.root, mass };
     };
-    const sides: readonly [AutoMovieCompilerSide, AutoMovieCompilerSide] = [seconds[born] === start ? "right" : "left", arrives.isTaken ? "right" : "left"];
+    const sides: readonly [AutoMovieCompilerSide, AutoMovieCompilerSide] = [
+      seconds[born] === start ? "right" : "left",
+      arrives.isTaken ? "right" : "left",
+    ];
     const group: readonly number[] = [body, ...carried];
-    const own: readonly number[] = reach(start, sides[0], group) !== null && reach(end, sides[1], group) !== null ? group : [body];
+    const own: readonly number[] = reach(start, sides[0], group) !== null && reach(end, sides[1], group) !== null
+      ? group
+      : [body];
     const begun: IReached | null = reach(start, sides[0], own);
     const ended: IReached | null = reach(end, sides[1], own);
     // Nothing tells yet where it is, which another part tells when it stays so.
     if (begun === null || ended === null) return [];
 
-    const [first, last]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [begun.mass.centre, ended.mass.centre];
+    const [first, last]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
+      begun.mass.centre,
+      ended.mass.centre,
+    ];
     const leaving = take(leavingSpeed(heard, pieces, flight, first));
     if (leaving === null) return [];
     const top: { readonly statement: number; readonly moment: number; readonly above: number } | null =
-      leaving.linear === null ? highestOf({ body, interval: { start, end } }, reachIn, heightOf(first), heightOf(last)) : null;
-    if (leaving.linear === null && top === null && AutoMovieGeometryVector3.distance(first, last) <= tolerance.distance) return [];
+      leaving.linear === null
+        ? highestOf(
+            { body, interval: { start, end } },
+            reachIn,
+            heightOf(first),
+            heightOf(last),
+          )
+        : null;
+    if (
+      leaving.linear === null &&
+      top === null &&
+      AutoMovieGeometryVector3.distance(first, last) <= tolerance.distance
+    )
+      return [];
 
-    const shape = take(shapeOver({ timed: heard, pieces, body, bodies: own, seconds: [start, start] }));
+    const shape = take(
+      shapeOver({
+        timed: heard,
+        pieces,
+        body,
+        bodies: own,
+        seconds: [start, start],
+      }),
+    );
     if (shape === null) return [];
-    const speed: IAutoMovieVector3 | null = arrives.in === null ? WORLD.velocity.linear : take(speedAt(heard, arrives.in, end, sides[1], last));
+    const speed: IAutoMovieVector3 | null = arrives.in === null
+      ? WORLD.velocity.linear
+      : take(speedAt(heard, arrives.in, end, sides[1], last));
     if (speed === null) return [];
     // The holder is taken to go on evenly, before and behind the second at which it stands there now.
     const goes = (seconds: number): readonly number[] => {
-      const { x, y, z } = AutoMovieGeometryVector3.addScaled(last, speed, seconds);
+      const { x, y, z } = AutoMovieGeometryVector3.addScaled(
+        last,
+        speed,
+        seconds,
+      );
       return [x, y, z];
     };
     const wishes: readonly IWish[] = [
       ...(top === null ? [] : [{ type: "height" as const, statement: top.statement, above: top.above }]),
       {
-        type: "place", statement: arrives.statement, second: null,
-        at: lineCurve("place", start, 2 * end - start, goes(start - end), goes(end - start)),
+        type: "place",
+        statement: arrives.statement,
+        second: null,
+        at: lineCurve(
+          "place",
+          start,
+          2 * end - start,
+          goes(start - end),
+          goes(end - start),
+        ),
       },
     ];
     const timing = AutoMoviePhysicsFlightTiming.time({
@@ -165,7 +210,8 @@ export function timeFlights(
       outside: forcesOnFlight({ timed: heard, pieces, flight, root: begun.root, centre: first, carried: own.slice(1), repeats: true, tell }),
       begins: start,
     });
-    for (const finding of findingsOf(timing)) tell({ ...finding, segments: [] });
+    for (const finding of findingsOf(timing))
+      tell({ ...finding, segments: [] });
     const { least, most, prefers } = timing.value;
     if (!(prefers > 0 && prefers < Infinity)) return [];
     const bound = { from, statement: null, limit: null };
@@ -190,21 +236,31 @@ export function timeFlights(
     /** What tells where the flight ends, or `null` when only the flight itself does. */
     function arrivalOf(asked: IFlightAsked): IArrived | null {
       const taken = { moment: asked.to, isTaken: true };
-      const next: IRootSection | undefined = sections.find((one) => one.body === asked.body && one.interval.start === asked.interval.end);
-      if (next !== undefined && next.by === "base") return { ...taken, statement: -1, in: null };
-      if (next !== undefined && typeof next.by === "object") return { ...taken, statement: next.by.way.statement, in: next.by.way.in };
-      if (next !== undefined && typeof next.by === "number") return { ...taken, statement: next.by, in: otherOf(staging.statements[next.by]!, asked.body) };
+      const next: IRootSection | undefined = sections.find(
+        (one) => one.body === asked.body && one.interval.start === asked.interval.end,
+      );
+      if (next !== undefined && next.by === "base")
+        return { ...taken, statement: -1, in: null };
+      if (next !== undefined && typeof next.by === "object")
+        return { ...taken, statement: next.by.way.statement, in: next.by.way.in };
+      if (next !== undefined && typeof next.by === "number")
+        return { ...taken, statement: next.by, in: otherOf(staging.statements[next.by]!, asked.body) };
       // A thing without joints lies where its flight has brought it, whatever it lies on.
       const isJointed: boolean = rig.links.some(({ count }) => count > 0);
-      const asks: readonly number[] = [...staging.statements.keys()].filter((number) => {
+      const asks: readonly number[] = [...staging.statements.keys()].filter((
+        number,
+      ) => {
         const { type } = staging.statements[number]!.statement;
-        if (type !== "goal" && !(type === "relation" && isJointed)) return false;
+        if (type !== "goal" && !(type === "relation" && isJointed))
+          return false;
         const { start: begins, end: ends } = statementInterval(staging, seconds, number);
         const isIn: boolean = asked.interval.start < begins && begins <= asked.interval.end;
         return isIn && (type === "goal" || asked.interval.end <= ends) && mayMove(number, asked.body);
       });
       const secondOf = (number: number): number => seconds[staging.statements[number]!.from]!;
-      const latest: number | undefined = [...asks].sort((a, b) => secondOf(b) - secondOf(a) || rankOf(a) - rankOf(b) || a - b)[0];
+      const latest: number | undefined = [...asks].sort(
+        (a, b) => secondOf(b) - secondOf(a) || rankOf(a) - rankOf(b) || a - b,
+      )[0];
       if (latest === undefined) return null;
       const isLast: boolean = secondOf(latest) === asked.interval.end;
       return {
@@ -225,13 +281,22 @@ export function timeFlights(
   ): { readonly statement: number; readonly moment: number; readonly above: number } | null {
     if (weight === 0) return null;
     let best: { readonly statement: number; readonly moment: number; readonly above: number } | null = null;
-    for (const [statement, { statement: { type }, from, to }] of staging.statements.entries()) {
+    for (
+      const [statement, { statement: { type }, from, to }] of
+      staging.statements.entries()
+    ) {
       if (type !== "goal" || !mayMove(statement, body)) continue;
       for (const moment of new Set([from, to])) {
         const second: number = seconds[moment]!;
         if (!(interval.start < second && second < interval.end)) continue;
         const height: number | null = read(second);
-        if (height === null || height <= Math.max(begins, ends) + tolerance.distance || height - begins <= (best?.above ?? 0)) continue;
+        if (
+          height === null ||
+          height <= Math.max(begins, ends) + tolerance.distance ||
+          height - begins <= (best?.above ??
+          0)
+        )
+          continue;
         best = { statement, moment, above: height - begins };
       }
     }
@@ -246,16 +311,34 @@ export function timeFlights(
     side: AutoMovieCompilerSide,
     point: IAutoMovieVector3,
   ): IAutoMovieStagingResult<IAutoMovieVector3> {
-    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(heard, pieces, [frame], second, side);
+    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      heard,
+      pieces,
+      [frame],
+      second,
+      side,
+    );
     if (!read.success) return read;
     const { at, velocity: { linear, angular } }: IMoving = read.value[0]!;
-    const swing: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(angular, AutoMovieGeometryVector3.subtract(point, at.position));
-    return { success: true, value: AutoMovieGeometryVector3.addScaled(linear, swing, AutoMovieGeometryMath.radians(1)) };
+    const swing: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(
+      angular,
+      AutoMovieGeometryVector3.subtract(point, at.position),
+    );
+    return {
+      success: true,
+      value: AutoMovieGeometryVector3.addScaled(
+        linear,
+        swing,
+        AutoMovieGeometryMath.radians(1),
+      ),
+    };
   }
 
   /** Whether a statement moves the root of a body for itself. */
   function mayMove(statement: number, body: number): boolean {
-    return reads.statements[statement]!.may.some((one) => one.body === body && one.root);
+    return reads.statements[statement]!.may.some(
+      (one) => one.body === body && one.root,
+    );
   }
 
   function rankOf(statement: number): number {
@@ -263,7 +346,34 @@ export function timeFlights(
   }
 }
 
+type IWish = AutoMoviePhysicsFlight.IWish;
+
+/** The last place of a flight that something else than the flight tells. */
+interface IArrived {
+  /** Number of its moment. */
+  readonly moment: number;
+
+  /** Whether something else leads the body from there on. */
+  readonly isTaken: boolean;
+
+  /** Number of the statement that asks for the place, or -1. */
+  readonly statement: number;
+
+  /** The frame with which the place moves, or `null` when it stands. */
+  readonly in: IAutoMovieResolvedFrame | null;
+}
+
+/** The mass of what flies at one second. */
+interface IReached {
+  readonly root: IAutoMovieResolvedPose.IBody["root"];
+  readonly mass: IMassState;
+}
+
 /** The frame of a statement that is none of a body, or `null` when it has none. */
-function otherOf({ frames }: IAutoMovieResolvedStatement, body: number): IAutoMovieResolvedFrame | null {
-  return frames.slice(0, 2).find((frame) => !ownersOfFrame(frame).includes(body)) ?? null;
+function otherOf(
+  { frames }: IAutoMovieResolvedStatement,
+  body: number,
+): IAutoMovieResolvedFrame | null {
+  return frames.slice(0, 2).find((frame) => !ownersOfFrame(frame).includes(body)) ??
+    null;
 }

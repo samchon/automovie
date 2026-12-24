@@ -1,26 +1,30 @@
-import { summarizeCompiledSlotRange as internalSummarizeCompiledSlotRange } from "../internal/population-runtime/summarizeCompiledSlotRange";
-import { prepareInstanceSlot as internalPrepareInstanceSlot } from "../internal/population-runtime/prepareInstanceSlot";
-import { materializeCompiledInstanceSet as internalMaterializeCompiledInstanceSet } from "../internal/population-runtime/materializeCompiledInstanceSet";
-import { summarizeCompiledSlotChunks as internalSummarizeCompiledSlotChunks } from "../internal/population-runtime/summarizeCompiledSlotChunks";
-import { prepareSelectInstancePrototype as internalPrepareSelectInstancePrototype } from "../internal/population-runtime/prepareSelectInstancePrototype";
+import type {
+  IAutoMovieCompiledInstancePrototype,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+  IAutoMovieSelectInstancePrototype,
+} from "@automovie/interface";
+
+import { compiledFormationSlot as internalCompiledFormationSlot } from "../internal/population-runtime/compiledFormationSlot";
+import { compiledLodModelDigest as internalCompiledLodModelDigest } from "../internal/population-runtime/compiledLodModelDigest";
 import { compiledPopulationRepresentation as internalCompiledPopulationRepresentation } from "../internal/population-runtime/compiledPopulationRepresentation";
 import { createCompiledSlotSummary as internalCreateCompiledSlotSummary } from "../internal/population-runtime/createCompiledSlotSummary";
-import { compiledLodModelDigest as internalCompiledLodModelDigest } from "../internal/population-runtime/compiledLodModelDigest";
-import { materializeCompiledFormation as internalMaterializeCompiledFormation } from "../internal/population-runtime/materializeCompiledFormation";
-import { compiledFormationSlot as internalCompiledFormationSlot } from "../internal/population-runtime/compiledFormationSlot";
-import { prepareCompiledFormationSlot as internalPrepareCompiledFormationSlot } from "../internal/population-runtime/prepareCompiledFormationSlot";
-import { maximumInstanceScale as bound } from "../internal/population-runtime/maximumInstanceScale";
+import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
 import { instanceAddress as address } from "../internal/population-runtime/instanceAddress";
 import { instanceAddressSlot as slot } from "../internal/population-runtime/instanceAddressSlot";
-import { preparePopulationQueries as queries } from "../internal/population-runtime/preparePopulationQueries";
+import { materializeCompiledFormation as internalMaterializeCompiledFormation } from "../internal/population-runtime/materializeCompiledFormation";
 import { materializeCompiledFormationInventory as formations } from "../internal/population-runtime/materializeCompiledFormationInventory";
+import { materializeCompiledInstanceSet as internalMaterializeCompiledInstanceSet } from "../internal/population-runtime/materializeCompiledInstanceSet";
 import { materializeCompiledInstanceSetInventory as instances } from "../internal/population-runtime/materializeCompiledInstanceSetInventory";
+import { maximumInstanceScale as bound } from "../internal/population-runtime/maximumInstanceScale";
+import { prepareCompiledFormationSlot as internalPrepareCompiledFormationSlot } from "../internal/population-runtime/prepareCompiledFormationSlot";
+import { prepareInstanceSlot as internalPrepareInstanceSlot } from "../internal/population-runtime/prepareInstanceSlot";
+import { preparePopulationQueries as queries } from "../internal/population-runtime/preparePopulationQueries";
+import { prepareSelectInstancePrototype as internalPrepareSelectInstancePrototype } from "../internal/population-runtime/prepareSelectInstancePrototype";
 import { selectInstancePrototype as choose } from "../internal/population-runtime/selectInstancePrototype";
-import { gatherPopulations } from "../internal/population-runtime/gatherPopulations";
+import { summarizeCompiledSlotChunks as internalSummarizeCompiledSlotChunks } from "../internal/population-runtime/summarizeCompiledSlotChunks";
+import { summarizeCompiledSlotRange as internalSummarizeCompiledSlotRange } from "../internal/population-runtime/summarizeCompiledSlotRange";
 import { evaluateConstraint } from "../internal/validation-diagnostics/evaluateConstraint";
-import type {
-  IAutoMovieCompiledInstancePrototype, IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieSelectInstancePrototype,
-} from "@automovie/interface";
 
 /** Seeded population layouts and their retained slot readers. */
 export namespace AutoMovieGeometryPopulationRuntime {
@@ -54,7 +58,9 @@ export namespace AutoMovieGeometryPopulationRuntime {
     source: IAutoMovieSelectInstancePrototype.IInstanceSet<T>, index: number, explicit?: string,
   ): IAutoMovieResult<T, IAutoMovieConstraintError, T | null> {
     return source.prototypes.length === 0
-      ? evaluateConstraint("$input.prototypes", () => choose(source, index, explicit))
+      ? evaluateConstraint("$input.prototypes", () =>
+          choose(source, index, explicit),
+        )
       : gatherPopulations((tell) => choose(source, index, explicit, tell));
   }
   export const maximumInstanceScale = bound;

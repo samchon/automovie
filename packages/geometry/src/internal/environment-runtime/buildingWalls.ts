@@ -1,6 +1,10 @@
 import type {
-  IAutoMovieEnvironmentBuilding, IAutoMovieEnvironmentFinish, IAutoMovieEnvironmentLevel,
-  IAutoMovieEnvironmentPlanPoint, IAutoMovieEnvironmentWallReference, IAutoMovieVector3,
+  IAutoMovieEnvironmentBuilding,
+  IAutoMovieEnvironmentFinish,
+  IAutoMovieEnvironmentLevel,
+  IAutoMovieEnvironmentPlanPoint,
+  IAutoMovieEnvironmentWallReference,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
@@ -49,12 +53,21 @@ export function buildingWalls(
     thickness: number;
     finish: IAutoMovieEnvironmentFinish;
   }[];
-  inset: (id: string, ring: IAutoMovieVector3[], side?: number) => IAutoMovieVector3[];
+  inset: (
+    id: string,
+    ring: IAutoMovieVector3[],
+    side?: number,
+  ) => IAutoMovieVector3[];
 } {
   type Point = IAutoMovieEnvironmentPlanPoint;
   interface IRun {
-    a: Point; b: Point; from: string; to: string | null; length: number;
-    thickness: number; finish: IAutoMovieEnvironmentFinish;
+    a: Point;
+    b: Point;
+    from: string;
+    to: string | null;
+    length: number;
+    thickness: number;
+    finish: IAutoMovieEnvironmentFinish;
   }
   const path = ["entries", entry, "content", "levels", level.id];
   const rooms: Map<string, IAutoMovieVector3[][]> = new Map();
@@ -66,9 +79,11 @@ export function buildingWalls(
   const reported = new Set<string>();
   /** Half the thickness along each side of a ring, and its outward normal. */
   const lines: Map<IAutoMovieVector3[], { x: number; z: number; distance: number }[]> = new Map();
-  if (!level.rooms.length) builder.report(new EnvironmentFault([...path, "rooms"], "A storey needs a room"));
+  if (!level.rooms.length)
+    builder.report(new EnvironmentFault([...path, "rooms"], "A storey needs a room"));
   for (const room of level.rooms) builder.attempt([...path, "rooms", room.id, "outline"], () => {
-    if (rooms.has(room.id)) throw new EnvironmentFault([...path, "rooms", room.id], "Duplicate room");
+    if (rooms.has(room.id))
+      throw new EnvironmentFault([...path, "rooms", room.id], "Duplicate room");
     const { boundary, holes } = environmentOutline(room.outline, environmentFrame());
     // A corner stated twice in a row has no side between.
     const rings = [boundary, ...holes].map((ring) => ring.filter((p, i) => {
@@ -76,23 +91,32 @@ export function buildingWalls(
       return p.x !== last.x || p.z !== last.z;
     }));
     for (const [i, ring] of rings.entries()) {
-      const area: number = ring.reduce((sum: number, p: Point, j: number): number => {
+      const area: number = ring.reduce((
+        sum: number,
+        p: Point,
+        j: number,
+      ): number => {
         const q = ring[(j + 1) % ring.length]!;
         return sum + p.x * q.z - p.z * q.x;
       }, 0);
       // Signed polygon area sum can overflow to Infinity on huge coordinates.
-      if (!area || Math.abs(area) === Infinity) throw new RangeError("Invalid room area");
+      if (!area || Math.abs(area) === Infinity)
+        throw new RangeError("Invalid room area");
       if ((area > 0) === (i === 0)) ring.reverse();
     }
     for (const ring of rings) vertices.push(...ring);
     const inside = interior(rings);
     for (const other of rooms.values()) {
       const previous = interior(other);
-      if (rings[0]!.some(previous) || other[0]!.some(inside)) conflict(room.id, "Overlapping room interiors");
+      if (rings[0]!.some(previous) || other[0]!.some(inside))
+        conflict(room.id, "Overlapping room interiors");
     }
     rooms.set(room.id, rings);
   });
-  for (const [id, rings] of rooms) for (const ring of rings) for (const [i, start] of ring.entries()) {
+  for (const [id, rings] of rooms) for (const ring of rings) for (
+    const [i, start] of
+    ring.entries()
+  ) {
     const end = ring[(i + 1) % ring.length]!;
     const ordered = vertices.filter((p) => contains(start, end, p))
       .sort((a, b) => distance(start, a) - distance(start, b));
@@ -103,7 +127,9 @@ export function buildingWalls(
       if (!length) continue;
       const prior = pathValue(drawn, [b.x, b.z, a.x, a.z]);
       const node = pathNode(drawn, [a.x, a.z, b.x, b.z]);
-      const doubled: boolean = !!node.value || !!prior?.to || prior?.from === id;
+      const doubled: boolean = !!node.value ||
+        !!prior?.to ||
+        prior?.from === id;
       if (doubled) conflict(id, "Overlapping room interiors");
       else if (prior) {
         prior.to = id;
@@ -111,15 +137,24 @@ export function buildingWalls(
       }
       if (walls.some((other) => orientation(a, b, other.a) * orientation(a, b, other.b) < 0 &&
         orientation(other.a, other.b, a) * orientation(other.a, other.b, b) < 0)) conflict(id, "Crossing room boundaries");
-      const run: IRun = { a, b, from: id, to: null, length,
-        thickness: building.wallThickness, finish: building.finish };
+      const run: IRun = {
+        a,
+        b,
+        from: id,
+        to: null,
+        length,
+        thickness: building.wallThickness,
+        finish: building.finish,
+      };
       walls.push(run);
       node.value ??= run;
     }
   }
   for (const [i, spec] of (level.walls ?? []).entries()) {
     const matches = find(spec);
-    const thickness: number | undefined = spec.thickness !== undefined && spec.thickness <= 0 ? undefined : spec.thickness;
+    const thickness: number | undefined = spec.thickness !== undefined && spec.thickness <= 0
+      ? undefined
+      : spec.thickness;
     if (!matches.length || thickness !== spec.thickness)
       builder.report(new EnvironmentFault([...path, "walls", i], "Invalid wall reference or thickness"));
     for (const wall of matches) {
@@ -132,7 +167,9 @@ export function buildingWalls(
   function conflict(id: string, reason: string): void {
     if (reported.has(id)) return;
     reported.add(id);
-    builder.report(new EnvironmentFault([...path, "rooms", id, "outline"], reason));
+    builder.report(
+      new EnvironmentFault([...path, "rooms", id, "outline"], reason),
+    );
   }
 
   function find(ref: IAutoMovieEnvironmentWallReference): IRun[] {
@@ -156,16 +193,27 @@ export function buildingWalls(
    * Half the thickness along each side of a ring. Where walls in one line differ, the
    * whole line keeps clear of the thickest.
    */
-  function sides(id: string, ring: IAutoMovieVector3[]): { x: number; z: number; distance: number }[] {
+  function sides(
+    id: string,
+    ring: IAutoMovieVector3[],
+  ): { x: number; z: number; distance: number }[] {
     const known = lines.get(ring);
     if (known) return known;
     const rows = ring.map((p, i) => {
       const q = ring[(i + 1) % ring.length]!;
       const length = distance(p, q);
       const runs = along(id, p, q);
-      const thickness: number = runs.reduce((most, wall) => Math.max(most, wall.thickness), 0);
-      if (runs.some((wall) => wall.thickness !== thickness)) conflict(id, "Split the wall at each thickness change");
-      return { x: (q.z - p.z) / length, z: (p.x - q.x) / length, distance: thickness / 2 };
+      const thickness: number = runs.reduce(
+        (most, wall) => Math.max(most, wall.thickness),
+        0,
+      );
+      if (runs.some((wall) => wall.thickness !== thickness))
+        conflict(id, "Split the wall at each thickness change");
+      return {
+        x: (q.z - p.z) / length,
+        z: (p.x - q.x) / length,
+        distance: thickness / 2,
+      };
     });
     // Twice around, a line that runs over the first corner has met its thickest wall.
     for (let i: number = 0; i < 4 * rows.length; ++i) {
@@ -181,15 +229,23 @@ export function buildingWalls(
   }
 
   // Pascal Editor d1a23f1d packages/core/src/systems/wall/wall-mitering.ts:316-365.
-  function inset(id: string, ring: IAutoMovieVector3[], side: number = 1): IAutoMovieVector3[] {
+  function inset(
+    id: string,
+    ring: IAutoMovieVector3[],
+    side: number = 1,
+  ): IAutoMovieVector3[] {
     const rows = sides(id, ring);
     return ring.map((p, i) => {
       const a = rows[(i + ring.length - 1) % ring.length]!;
       const b = rows[i]!;
       const d: number = a.x * b.z - a.z * b.x;
-      if (!d && (a.x !== b.x || a.z !== b.z)) conflict(id, "Inconsistent adjacent walls");
-      return { x: p.x + side * (d ? (a.distance * b.z - b.distance * a.z) / d : a.distance * a.x), y: 0,
-        z: p.z + side * (d ? (b.distance * a.x - a.distance * b.x) / d : a.distance * a.z) };
+      if (!d && (a.x !== b.x || a.z !== b.z))
+        conflict(id, "Inconsistent adjacent walls");
+      return {
+        x: p.x + side * (d ? (a.distance * b.z - b.distance * a.z) / d : a.distance * a.x),
+        y: 0,
+        z: p.z + side * (d ? (b.distance * a.x - a.distance * b.x) / d : a.distance * a.z),
+      };
     });
   }
 
@@ -205,7 +261,9 @@ export function buildingWalls(
   }
   function interior(rings: IAutoMovieVector3[][]): (p: Point) => boolean {
     const outer = prepareSurfaceContainsPoint(rings[0]!, false);
-    const holes = rings.slice(1).map((ring) => prepareSurfaceContainsPoint(ring));
+    const holes = rings.slice(1).map((ring) =>
+      prepareSurfaceContainsPoint(ring),
+    );
     return (p: Point): boolean => outer(p) && !holes.some((hole) => hole(p));
   }
 }

@@ -24,7 +24,10 @@ export function measureGarmentNormals(
       for (let k: number = 0; k < 3; ++k) {
         const [p, q] = [(k + 1) % 3, (k + 2) % 3];
         normals[particles[draw]!]![k]! += u[p]! * w[q]! - u[q]! * w[p]!;
-        inner[particles[draw]!]![k]! += (a[k]! + b[k]! + c[k]!) / 3 - points[draw]![k]!;
+        inner[particles[draw]!]![k]! +=
+          (a[k]! +
+          b[k]! +
+          c[k]!) / 3 - points[draw]![k]!;
       }
   }
   const unit = (v: readonly number[]): GarmentPoint => {
@@ -37,5 +40,8 @@ export function measureGarmentNormals(
     const off: number = v.reduce((sum, e, k) => sum + e * n[k]!, 0);
     return unit(v.map((e, k) => e - off * n[k]!));
   });
-  return { normals: particles.map((i) => outer[i]!), inward: particles.map((i) => along[i]!) };
+  return {
+    normals: particles.map((i) => outer[i]!),
+    inward: particles.map((i) => along[i]!),
+  };
 }

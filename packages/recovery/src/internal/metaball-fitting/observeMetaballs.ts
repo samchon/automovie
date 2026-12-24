@@ -67,7 +67,9 @@ export function observeMetaballs(
             0.001,
           );
           const fitted: Artifact.IPart =
-            fitMetaballComponent(id, surface, policy, () => pollRecoveryCancellation(stop));
+            fitMetaballComponent(id, surface, policy, () =>
+              pollRecoveryCancellation(stop),
+            );
           part = {
             ...fitted,
             diagnostics: [...surface.diagnostics, ...fitted.diagnostics],

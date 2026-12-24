@@ -27,9 +27,15 @@ export function solveDiskFriction(
   radius: number,
 ): IDiskFriction {
   if (!(radius > 0)) return { push: [0, 0], slip: 0 };
-  const [x, y] = [0, 1].map((side) => (values[side] > 0 ? -speeds[side] / values[side] : 0));
-  const held: boolean = [0, 1].every((side) => values[side] > 0 || speeds[side] === 0);
-  if (radius === Infinity || (held && Math.sqrt(x * x + y * y) <= radius)) return { push: [x, y], slip: 0 };
+  const [x, y] = [0, 1].map((side) => (values[side] > 0
+    ? -speeds[side] / values[side]
+    : 0));
+  const held: boolean = [0, 1].every(
+    (side) => values[side] > 0 || speeds[side] === 0,
+  );
+  if (radius === Infinity || (held &&
+    Math.sqrt(x * x + y * y) <= radius))
+    return { push: [x, y], slip: 0 };
 
   const [first, second] = speeds;
   let slip: number = Math.max(
@@ -39,10 +45,23 @@ export function solveDiskFriction(
     Math.abs(second) / radius - values[1],
   );
   for (;;) {
-    const [a, b]: [number, number] = [first / (values[0] + slip), second / (values[1] + slip)];
+    const [a, b]: [number, number] = [
+      first / (values[0] + slip),
+      second / (values[1] + slip),
+    ];
     const length: number = Math.sqrt(a * a + b * b);
-    const fall: number = (a * a) / (values[0] + slip) + (b * b) / (values[1] + slip);
-    const next: number = slip + (length * length * (length - radius)) / (radius * fall);
+    const fall: number = (a *
+      a) / (values[0] +
+      slip) +
+      (b *
+      b) / (values[1] +
+      slip);
+    const next: number = slip +
+      (length *
+      length *
+      (length -
+      radius)) / (radius *
+      fall);
     if (!(next > slip * (1 + SETTLED))) return { push: [-a, -b], slip };
     slip = next;
   }

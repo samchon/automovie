@@ -9,10 +9,14 @@ import { refusePath } from "./refusePath";
 export function refuseKeyedRate(
   knots: readonly IKeyedKnot[],
 ): Extract<IAutoMovieStagingResult<never>, { readonly success: false }> | null {
-  const slopes: readonly number[] = knots.slice(1).map(({ at, second }: IKeyedKnot, piece: number): number =>
+  const slopes: readonly number[] = knots.slice(1).map((
+    { at, second }: IKeyedKnot,
+    piece: number,
+  ): number =>
     (at - knots[piece].at) / (second - knots[piece].second));
   for (const [index, { at, second, rate }] of knots.entries()) {
-    const greatest: number = GREATEST_RATE * Math.min(slopes[index - 1] ?? Infinity, slopes[index] ?? Infinity);
+    const greatest: number = GREATEST_RATE *
+      Math.min(slopes[index - 1] ?? Infinity, slopes[index] ?? Infinity);
     if (rate === null || rate <= greatest * (1 + DURATION_CLOSENESS)) continue;
     return refusePath({
       kind: "conflict",

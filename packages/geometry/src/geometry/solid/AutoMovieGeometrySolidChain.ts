@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { solidChainFramed } from "../../internal/solid-join/solidChainFramed";
 import { solidChainSurface } from "../../internal/solid-join/solidChainSurface";

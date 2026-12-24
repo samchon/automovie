@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform, IAutoMovieStagedSamplePresent } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieStagedSamplePresent,
+} from "@automovie/interface";
 
 import { linkFrame } from "./linkFrame";
 
@@ -20,21 +26,27 @@ export function compareBodies(
   component: "rotation" | "translation" | "values",
   only?: readonly number[],
 ): { readonly number: number; readonly change: number } {
-  const count: number = only?.length ?? (component === "values" ? before.values.length : before.frames.length / 7);
+  const count: number = only?.length ??
+    (component === "values" ? before.values.length : before.frames.length / 7);
   let number: number = -1;
   let change: number = 0;
   for (let n: number = 0; n < count; ++n) {
     const i: number = only ? only[n]! : n;
-    const step: number = component === "values" ? Math.abs(after.values[i]! - before.values[i]!) :
-      between(linkFrame(before, i), linkFrame(after, i));
+    const step: number = component === "values"
+      ? Math.abs(after.values[i]! - before.values[i]!)
+      : between(linkFrame(before, i), linkFrame(after, i));
     if (number !== -1 && step <= change) continue;
     number = i;
     change = step;
   }
   return { number, change };
 
-  function between(a: IAutoMovieRigidTransform, b: IAutoMovieRigidTransform): number {
-    return component === "rotation" ? AutoMovieGeometryQuaternion.angleAfterNormalize(a.rotation, b.rotation) :
-      AutoMovieGeometryVector3.distance(a.position, b.position);
+  function between(
+    a: IAutoMovieRigidTransform,
+    b: IAutoMovieRigidTransform,
+  ): number {
+    return component === "rotation"
+      ? AutoMovieGeometryQuaternion.angleAfterNormalize(a.rotation, b.rotation)
+      : AutoMovieGeometryVector3.distance(a.position, b.position);
   }
 }

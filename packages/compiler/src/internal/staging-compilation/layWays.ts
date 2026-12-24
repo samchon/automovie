@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieStagingFindingKind,
   IAutoMovieCompilerRegistry,
@@ -6,12 +9,15 @@ import type {
   IAutoMovieResolvedReads,
   IAutoMovieResolvedStaging,
   IAutoMovieResolvedStatement,
-  IAutoMovieRigidTransform,
   IAutoMovieRigSurface,
+  IAutoMovieRigidTransform,
   IAutoMovieStagingResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsPathLaying,
+  AutoMovieKinematicsPathTiming,
+} from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
 import type { IWay } from "./IWay";
@@ -24,8 +30,6 @@ import { placeFinding } from "./placeFinding";
 import { slopeOnWay } from "./slopeOnWay";
 import { timeWay } from "./timeWay";
 import { unitOf } from "./unitOf";
-
-type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
 
 /**
  * Lay every declared path in space and find its least seconds.
@@ -49,18 +53,39 @@ export function layWays(props: {
 }): IAutoMovieStagingResult<readonly IWay[]> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const ways: IWay[] = [];
-  props.staging.statements.forEach((resolved: IAutoMovieResolvedStatement, statement: number): void => {
-    if (resolved.statement.type !== "path" || resolved.statement.course.type === "rate") return;
-    const passes: IPasses = { ...props.passes, tell: (finding) => props.passes.tell(placeFinding(props.staging, statement, finding)) };
-    const way: IAutoMovieStagingResult<IWay> = layWay({ ...props, passes }, statement, resolved, resolved.statement, resolved.statement.course);
-    if (way.success) {
-      ways.push(way.value);
-      return;
-    }
-    errors.push(...way.errors.map((error) => placeFinding(props.staging, statement, error)));
-  });
-  return errors.length > 0 ? { success: false, value: null, errors } : { success: true, value: ways };
+  props.staging.statements.forEach(
+    (resolved: IAutoMovieResolvedStatement, statement: number): void => {
+      if (
+        resolved.statement.type !== "path" || resolved.statement.course.type === "rate"
+      )
+        return;
+      const passes: IPasses = {
+        ...props.passes,
+        tell: (finding) =>
+          props.passes.tell(placeFinding(props.staging, statement, finding)),
+      };
+      const way: IAutoMovieStagingResult<IWay> = layWay(
+        { ...props, passes },
+        statement,
+        resolved,
+        resolved.statement,
+        resolved.statement.course,
+      );
+      if (way.success) {
+        ways.push(way.value);
+        return;
+      }
+      errors.push(
+        ...way.errors.map((error) => placeFinding(props.staging, statement, error)),
+      );
+    },
+  );
+  return errors.length > 0
+    ? { success: false, value: null, errors }
+    : { success: true, value: ways };
 }
+
+type Course = AutoMovieKinematicsPathLaying.ICourse["course"];
 
 function layWay(
   { passes, staging, reads }: Parameters<typeof layWays>[0],
@@ -70,14 +95,25 @@ function layWay(
   whole: Course,
 ): IAutoMovieStagingResult<IWay> {
   const [frame, within] = resolved.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
-  const start: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> = beginOf(passes, staging, frame, within, whole);
+  const start: IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> = beginOf(
+    passes,
+    staging,
+    frame,
+    within,
+    whole,
+  );
   if (!start.success) return start;
 
   // The first of several points is the begin and no longer a point of the course.
   const leads: boolean = whole.type === "points" && whole.points.length > 1;
-  const stated: readonly (number | null)[] = momentsOf(resolved, whole).slice(leads ? 1 : 0);
+  const stated: readonly (number | null)[] = momentsOf(resolved, whole).slice(
+    leads ? 1 : 0,
+  );
   // Only a keyed pace leaves the time to the points. The end of the way is known without.
-  const all: boolean = path.pace.type === "keyed" && stated.slice(0, -1).every((moment) => moment !== null);
+  const all: boolean = path.pace.type === "keyed" &&
+    stated.slice(0, -1).every((
+    moment,
+  ) => moment !== null);
   const open: IWay = {
     statement,
     path,
@@ -85,15 +121,22 @@ function layWay(
     in: within,
     course: {
       type: "course",
-      course: leads && whole.type === "points" ? { ...whole, points: whole.points.slice(1) } : whole,
+      course: leads && whole.type === "points"
+        ? { ...whole, points: whole.points.slice(1) }
+        : whole,
       start: start.value,
       seconds: null,
       surface: surfaceOf(staging, whole, within),
       heights: null,
     },
-    moments: all ? Int32Array.from(stated.map((moment) => moment ?? resolved.to)) : null,
-    marks: stated.flatMap((moment, point): readonly (readonly [number, number])[] =>
-      moment === null || (point === stated.length - 1 && moment === resolved.to) ? [] : [[point, moment]],
+    moments: all
+      ? Int32Array.from(stated.map((moment) => moment ?? resolved.to))
+      : null,
+    marks: stated.flatMap(
+      (moment, point): readonly (readonly [number, number])[] =>
+        moment === null || (point === stated.length - 1 && moment === resolved.to)
+          ? []
+          : [[point, moment]],
     ),
     laid: null,
     along: [],
@@ -109,36 +152,60 @@ function layWay(
     tolerance: staging.staging.tolerance,
   });
   const laid: AutoMovieKinematicsPathLaying.ILaid | null = answer.value;
-  if (laid === null) return { success: false, value: null, errors: [...findingsOf(answer)] };
+  if (laid === null)
+    return { success: false, value: null, errors: [...findingsOf(answer)] };
   findingsOf(answer).forEach((finding) => passes.tell(finding));
-  const along: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = limitWay({
-    passes,
-    staging,
-    reads,
-    way: open,
-    laid,
-  });
+  const along: IAutoMovieStagingResult<readonly AutoMovieKinematicsPathTiming.ITrack[]> = limitWay(
+    {
+      passes,
+      staging,
+      reads,
+      way: open,
+      laid,
+    },
+  );
   findingsOf(along).forEach((finding) => passes.tell(finding));
-  const way: IWay = { ...open, laid, along: along.value ?? [limitTrack(laid.place, {}, null)] };
+  const way: IWay = {
+    ...open,
+    laid,
+    along: along.value ?? [limitTrack(laid.place, {}, null)],
+  };
   const time = (duration: number | null): ReturnType<IPasses["timeWay"]> =>
     timeWay({ passes, staging, way, laid, duration, marks: [] });
   if (path.pace.type !== "fastest" && !way.along.some(isLimited)) {
     const { place } = laid;
-    const last: IAutoMovieVector3 | null = whole.type === "points" ? (whole.points.at(-1)!.velocity ?? null) : null;
-    const speed: number = slopeOnWay(place, 0, way.course.start.rate) + slopeOnWay(place, 1, last);
+    const last: IAutoMovieVector3 | null = whole.type === "points"
+      ? (whole.points.at(-1)!.velocity ?? null)
+      : null;
+    const speed: number = slopeOnWay(place, 0, way.course.start.rate) +
+      slopeOnWay(place, 1, last);
     // Without a limit and a speed at an end the way takes the time it is given. A keyed one is
     // bounded by its marks, which have no seconds yet.
-    if (speed === 0 || path.pace.type === "keyed") return { success: true, value: way };
+    if (speed === 0 || path.pace.type === "keyed")
+      return { success: true, value: way };
     // Nothing then gives a least time. Any time that both speeds allow tells the greatest one, and
     // the way at their sum is one. What refuses a pace here refuses it at its own seconds, too.
     const least: ReturnType<IPasses["timeWay"]> = time(null);
-    const bounded: ReturnType<IPasses["timeWay"]> = least.success ? least : time(1 / speed);
-    return { success: true, value: { ...way, shortest: bounded.success ? bounded.value : null } };
+    const bounded: ReturnType<IPasses["timeWay"]> = least.success
+      ? least
+      : time(1 / speed);
+    return {
+      success: true,
+      value: { ...way, shortest: bounded.success ? bounded.value : null },
+    };
   }
   const shortest: ReturnType<IPasses["timeWay"]> = time(null);
   // What forbids a part of a timing is told where the way is played, at the seconds that it then has.
-  if (shortest.success || shortest.value === null) findingsOf(shortest).forEach((finding) => passes.tell(finding));
-  return { success: true, value: shortest.value === null ? freeWay(way) : { ...way, shortest: shortest.value } };
+  if (shortest.success || shortest.value === null)
+    findingsOf(shortest).forEach((
+    finding,
+  ) => passes.tell(finding));
+  return {
+    success: true,
+    value: shortest.value === null
+      ? freeWay(way)
+      : { ...way, shortest: shortest.value },
+  };
 }
 
 /** Where a course begins, in the frame in which it is stated. */
@@ -150,12 +217,26 @@ function beginOf(
   course: Course,
 ): IAutoMovieStagingResult<AutoMovieKinematicsPathLaying.IEnd> {
   if (course.type !== "points" || course.points.length === 1) {
-    const at: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeAtStart({ passes, staging, frame, within });
-    return at.success ? { success: true, value: { at: at.value, along: null, bend: null, rate: null } } : at;
+    const at: IAutoMovieStagingResult<IAutoMovieRigidTransform> = placeAtStart({
+      passes,
+      staging,
+      frame,
+      within,
+    });
+    return at.success
+      ? {
+          success: true,
+          value: { at: at.value, along: null, bend: null, rate: null },
+        }
+      : at;
   }
   const first: (typeof course.points)[number] = course.points[0]!;
-  const speed: number = first.velocity === undefined ? 0 : AutoMovieGeometryVector3.length(first.velocity);
-  const rate: IAutoMovieVector3 | null = first.velocity !== undefined && speed > 0 ? first.velocity : null;
+  const speed: number = first.velocity === undefined
+    ? 0
+    : AutoMovieGeometryVector3.length(first.velocity);
+  const rate: IAutoMovieVector3 | null = first.velocity !== undefined && speed > 0
+    ? first.velocity
+    : null;
   return {
     success: true,
     value: {
@@ -172,20 +253,35 @@ function beginOf(
 }
 
 /** The moment of each point in the order of the course, `null` where it states none. */
-function momentsOf(resolved: IAutoMovieResolvedStatement, course: Course): readonly (number | null)[] {
+function momentsOf(
+  resolved: IAutoMovieResolvedStatement,
+  course: Course,
+): readonly (number | null)[] {
   if (course.type === "route") return course.pieces.map(() => null);
-  const points: readonly { readonly at?: unknown }[] = course.type === "points" ? course.points : course.places;
+  const points: readonly { readonly at?: unknown }[] = course.type === "points"
+    ? course.points
+    : course.places;
   // Both moments of the interval stand before those of the course. A point without one has
   // no place in that list.
   let next: number = 2;
-  return points.map(({ at }) => (at === undefined ? null : resolved.moments[next++]!));
+  return points.map(({ at }) => (at === undefined
+    ? null
+    : resolved.moments[next++]!));
 }
 
-function surfaceOf(staging: IAutoMovieResolvedStaging, course: Course, on: IAutoMovieResolvedFrame): IAutoMovieRigSurface | null {
-  if (course.type !== "surface" || on.type !== "fixed" || on.site === -1) return null;
+function surfaceOf(
+  staging: IAutoMovieResolvedStaging,
+  course: Course,
+  on: IAutoMovieResolvedFrame,
+): IAutoMovieRigSurface | null {
+  if (course.type !== "surface" || on.type !== "fixed" || on.site === -1)
+    return null;
   return (staging.bodies[on.body]!.rig.rig.sites ?? [])[on.site]!.surface;
 }
 
 function isLimited(track: AutoMovieKinematicsPathTiming.ITrack): boolean {
-  return track.speed !== null || track.acceleration !== null || track.braking !== null || track.jerk !== null;
+  return track.speed !== null ||
+    track.acceleration !== null ||
+    track.braking !== null ||
+    track.jerk !== null;
 }

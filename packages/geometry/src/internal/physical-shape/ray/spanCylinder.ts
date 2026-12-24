@@ -1,7 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { addScaled } from "../../vectors/vector3/addScaled";
 import { ZERO } from "../../vectors/vector3/ZERO";
+import { addScaled } from "../../vectors/vector3/addScaled";
 import { dot } from "../../vectors/vector3/dot";
 import { length } from "../../vectors/vector3/length";
 import { scale } from "../../vectors/vector3/scale";

@@ -43,7 +43,10 @@ export interface IDatabase {
   pin(entry: string): ISourcePin;
 
   /** Ask an entry or a pin, with these declarations laid over it. They are copied now. */
-  bind(source: string | ISourcePin, locals: readonly IAutoMovieDeclaration[]): IBinding;
+  bind(
+    source: string | ISourcePin,
+    locals: readonly IAutoMovieDeclaration[],
+  ): IBinding;
 
   /**
    * Make a computation callable. A call that names seconds gets only this part of
@@ -64,7 +67,11 @@ export interface IDatabase {
    * List what an answer rests on in the declarations. The operation has called the
    * computation with this input before.
    */
-  inputsOf(context: IAutoMovieCompilerQueryContext, name: string, input: unknown): readonly IRead[];
+  inputsOf(
+    context: IAutoMovieCompilerQueryContext,
+    name: string,
+    input: unknown,
+  ): readonly IRead[];
 
   /**
    * Take an answer that another process made, if everything that it read there is

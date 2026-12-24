@@ -1,9 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+} from "@automovie/interface";
 
-import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
 import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
+import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
 
 /**
  * Width-invariant contact-point reads and last-width rail solves cached per

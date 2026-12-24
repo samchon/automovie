@@ -1,5 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMoviePose,
@@ -8,6 +6,9 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
 
 type IPoseCompositionTables = SharedKinematics.IPoseCompositionTables;
 import type { IPoseFrameReaders } from "./IPoseFrameReaders";

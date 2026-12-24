@@ -1,6 +1,3 @@
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
@@ -13,9 +10,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryKinematicsChains } from "../../motion/chain/AutoMovieGeometryKinematicsChains";
-
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
+import type { AutoMovieGeometryKinematicsChains } from "../../motion/chain/AutoMovieGeometryKinematicsChains";
 import type { IFitHingedChainBendResult as IPrepareFitHingedChainBendFitHingedChainBendResult } from "../hinged-arm-fit/prepare-fit-hinged-chain-bend/IFitHingedChainBendResult";
 import { prepareFitHingedChainBend } from "../hinged-arm-fit/prepareFitHingedChainBend";
 import type { IPlantBendCandidate } from "./fit-chain-bend/IPlantBendCandidate";

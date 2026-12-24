@@ -1,4 +1,3 @@
-export * from "./hobby";
 export * from "./AutoMovieArchetypeBroom";
 export * from "./AutoMovieArchetypeCraftTool";
 export * from "./AutoMovieArchetypeFishingRod";
@@ -17,3 +16,4 @@ export * from "./AutoMovieArchetypeSpinningRod";
 export * from "./AutoMovieArchetypeStageHammerProp";
 export * from "./AutoMovieArchetypeTableKnife";
 export * from "./AutoMovieArchetypeTool";
+export * from "./hobby";

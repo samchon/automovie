@@ -9,8 +9,6 @@ import { declareLaserPointer } from "./declareLaserPointer";
 import { declareWhiteboardMarker } from "./declareWhiteboardMarker";
 import { declareWhiteboardMarkerCap } from "./declareWhiteboardMarkerCap";
 
-type Dimension = AutoMovieArchetypePresentationTools.Dimension;
-
 /** A whiteboard marker, its cap, a board eraser or a laser pointer. */
 export function createPresentationToolsArchetype(
   params: AutoMovieArchetypePresentationTools.IParams,
@@ -83,3 +81,5 @@ export function createPresentationToolsArchetype(
       return declareLaserPointer(params, draw, build);
   }
 }
+
+type Dimension = AutoMovieArchetypePresentationTools.Dimension;

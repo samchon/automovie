@@ -11,9 +11,9 @@ import type {
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
-import { MARTIAL_FORMS } from "./MARTIAL_FORMS";
 import type { IMartialArm } from "./IMartialArm";
 import type { IMartialBeat } from "./IMartialBeat";
+import { MARTIAL_FORMS } from "./MARTIAL_FORMS";
 import { stretchedArm } from "./stretchedArm";
 
 /**
@@ -28,23 +28,47 @@ export function martialForm(props: martialForm.IProps): martialForm.IPlayed {
   const rear = AutoMovieMotionHumanSide.other(lead);
   const out: 1 | -1 = lead === "left" ? 1 : -1;
   const seconds: Required<martialForm.ISeconds> = {
-    ...form.seconds, beat: form.beats[1]?.seconds ?? 0, back: form.beats[2]?.seconds ?? 0, hold: 0.2, ...props.seconds,
+    ...form.seconds,
+    beat: form.beats[1]?.seconds ?? 0,
+    back: form.beats[2]?.seconds ?? 0,
+    hold: 0.2,
+    ...props.seconds,
   };
   const played = beats(props, seconds);
-  const shape = ({ knees, pitch, blade = 0 }: IMartialBeat): IAutoMovieMotionHumanPose.IBodyShape => ({
-    pitch, yaw: -out * blade,
-    joints: { [`${lead}LowerLeg`]: { flexion: knees[0] }, [`${rear}LowerLeg`]: { flexion: knees[1] } },
+  const shape = (
+    { knees, pitch, blade = 0 }: IMartialBeat,
+  ): IAutoMovieMotionHumanPose.IBodyShape => ({
+    pitch,
+    yaw: -out * blade,
+    joints: {
+      [`${lead}LowerLeg`]: { flexion: knees[0] },
+      [`${rear}LowerLeg`]: { flexion: knees[1] },
+    },
   });
   // Halfway out and halfway back, the bent leg passes clear of the floor.
   const raised: IAutoMovieMotionHumanPose.IBodyShape = {
     pitch: 0,
-    joints: { [`${lead}UpperLeg`]: form.raised.hip, [`${lead}LowerLeg`]: { flexion: form.raised.knee } },
+    joints: {
+      [`${lead}UpperLeg`]: form.raised.hip,
+      [`${lead}LowerLeg`]: { flexion: form.raised.knee },
+    },
   };
-  const arm = (side: AutoMovieHumanSide, { elbow, places }: IMartialArm, role: "lead" | "rear") =>
-    AutoMovieMotionHumanReach.arm(stretchedArm(side, {
-      elbow, shape: props.hands ?? form.hands,
-      places: played.map((beat) => ({ ...places[beat[role]]!, start: beat.at, ...(beat.to === undefined ? {} : { end: beat.to }) })),
-    }));
+  const arm = (
+    side: AutoMovieHumanSide,
+    { elbow, places }: IMartialArm,
+    role: "lead" | "rear",
+  ) =>
+    AutoMovieMotionHumanReach.arm(
+      stretchedArm(side, {
+        elbow,
+        shape: props.hands ?? form.hands,
+        places: played.map((beat) => ({
+          ...places[beat[role]]!,
+          start: beat.at,
+          ...(beat.to === undefined ? {} : { end: beat.to }),
+        })),
+      }),
+    );
   return {
     phases: [
       { name: "shift", length: seconds.shift, event: false },
@@ -186,17 +210,31 @@ interface IPlayedBeat {
   rear: number;
 }
 
-function beats(props: martialForm.IProps, seconds: Required<martialForm.ISeconds>): IPlayedBeat[] {
+function beats(
+  props: martialForm.IProps,
+  seconds: Required<martialForm.ISeconds>,
+): IPlayedBeat[] {
   const [set, second, last] = MARTIAL_FORMS[props.kind].beats;
   if (second === undefined)
     return [{ at: "ready", to: "relax", held: props.hold, seconds: 0, body: set!, lead: 0, rear: 0 }];
   if (last === undefined) {
     // The fist of the standing side goes first and the hands take turns.
-    const punches = Array.from({ length: props.count }, (_, i): IPlayedBeat => ({
-      at: `stroke${i + 1}`, to: i + 1 === props.count ? "relax" : `draw${i + 1}`,
-      held: seconds.hold, seconds: seconds.beat, body: second, lead: i % 2, rear: 1 - i % 2,
-    }));
-    return [{ at: "ready", seconds: 0, body: set!, lead: 0, rear: 0 }, ...punches];
+    const punches = Array.from(
+      { length: props.count },
+      (_, i): IPlayedBeat => ({
+        at: `stroke${i + 1}`,
+        to: i + 1 === props.count ? "relax" : `draw${i + 1}`,
+        held: seconds.hold,
+        seconds: seconds.beat,
+        body: second,
+        lead: i % 2,
+        rear: 1 - i % 2,
+      }),
+    );
+    return [
+      { at: "ready", seconds: 0, body: set!, lead: 0, rear: 0 },
+      ...punches,
+    ];
   }
   return [
     { at: "ready", seconds: 0, body: set!, lead: 0, rear: 0 },

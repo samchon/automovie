@@ -14,7 +14,9 @@ export function addWrench(
   out: Float64Array,
 ): void {
   const [x, y, z]: [number, number, number] = [
-    place[0] - frames[FRAME * link], place[1] - frames[FRAME * link + 1], place[2] - frames[FRAME * link + 2],
+    place[0] - frames[FRAME * link],
+    place[1] - frames[FRAME * link + 1],
+    place[2] - frames[FRAME * link + 2],
   ];
   const at: number = 6 * link;
   out[at] += force[0];

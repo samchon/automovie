@@ -12,10 +12,19 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
  *
  * @param out Receives three numbers from `at` on.
  */
-export function vectorOfTurn(x: number, y: number, z: number, w: number, out: Float64Array, at: number): void {
+export function vectorOfTurn(
+  x: number,
+  y: number,
+  z: number,
+  w: number,
+  out: Float64Array,
+  at: number,
+): void {
   const length: number = Math.sqrt(x * x + y * y + z * z);
   const sign: number = w < 0 ? -1 : 1;
-  const factor: number = length > 0 ? (2 * sign * AutoMovieGeometryMath.atan2(length, sign * w)) / length : 2 * sign;
+  const factor: number = length > 0
+    ? (2 * sign * AutoMovieGeometryMath.atan2(length, sign * w)) / length
+    : 2 * sign;
   out[at] = factor * x;
   out[at + 1] = factor * y;
   out[at + 2] = factor * z;

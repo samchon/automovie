@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieModelPart, IAutoMovieModelReader, IAutoMovieTransform,
+  IAutoMovieAffordance,
+  IAutoMovieModelPart,
+  IAutoMovieModelReader,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { ILinePose } from "../model-lines/ILinePose";
@@ -11,16 +14,25 @@ import { scale } from "../vectors/vector3";
 import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 
-export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.IState) => ILinePose {
+export function poseModel(
+  record: IModelRecord,
+): (
+  state: IAutoMovieModelReader.IState,
+) => ILinePose {
   const model = record.model;
-  const lines = model.spans.length ? prepareLines(model.spans, model.parts, model.affordances) : undefined;
+  const lines = model.spans.length
+    ? prepareLines(model.spans, model.parts, model.affordances)
+    : undefined;
   const atRest: ILinePose = {
-    parts: model.parts, affordances: model.affordances,
+    parts: model.parts,
+    affordances: model.affordances,
     span: lines ? lines((part) => part, (site) => site).span : missing,
   };
   const rest: Map<string, IAutoMovieTransform> = new Map();
   const steps = record.joints.map((joint) => {
-    const frame: IAutoMovieTransform = joint.parent ? compose(rest.get(joint.parent)!, joint.rest) : joint.rest;
+    const frame: IAutoMovieTransform = joint.parent
+      ? compose(rest.get(joint.parent)!, joint.rest)
+      : joint.rest;
     rest.set(joint.id, frame);
     const turns = joint.axes.map((axis) => prepareAxisAngle(axis.direction));
     return { joint, frame, inverse: invertFrame(frame), turns };
@@ -59,13 +71,19 @@ export function poseModel(record: IModelRecord): (state: IAutoMovieModelReader.I
     };
 
     function movePart(part: IAutoMovieModelPart): IAutoMovieModelPart {
-      const delta: IAutoMovieTransform | undefined = deltas.get(record.links[part.id]!);
-      return delta ? { ...part, transform: compose(delta, part.transform ?? identity()) } : part;
+      const delta: IAutoMovieTransform | undefined = deltas.get(
+        record.links[part.id]!,
+      );
+      return delta
+        ? { ...part, transform: compose(delta, part.transform ?? identity()) }
+        : part;
     }
 
     function moveSite(site: IAutoMovieAffordance): IAutoMovieAffordance {
       const delta = deltas.get(site.id);
-      return delta ? { ...site, frame: compose(delta, site.frame) } : moveBase(site);
+      return delta
+        ? { ...site, frame: compose(delta, site.frame) }
+        : moveBase(site);
     }
 
     function moveBase(site: IAutoMovieAffordance): IAutoMovieAffordance {

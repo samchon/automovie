@@ -7,9 +7,6 @@ import type {
 import type { IDriveModel } from "./IDriveModel";
 import type { IDriveTrack } from "./IDriveTrack";
 
-type Rate = (state: IAutoMovieModelReader.IState, rates: ReadonlyMap<string, ReturnType<IDriveTrack["sample"]>>,
-  side: "left" | "right") => number;
-
 export function prepareDriveRates(
   model: IDriveModel,
   tracks: ReadonlyMap<string, IDriveTrack>,
@@ -27,7 +24,8 @@ export function prepareDriveRates(
   }
   // Model admission has selected exactly one input per transmission.
   const rates: Map<string, Rate> = new Map();
-  for (const id of tracks.keys()) bind(id, (_state, samples, side) => samples.get(id)![side]);
+  for (const id of tracks.keys())
+    bind(id, (_state, samples, side) => samples.get(id)![side]);
   return rates;
 
   function bind(id: string, rate: Rate): void {
@@ -39,7 +37,10 @@ export function prepareDriveRates(
       const reverse: boolean = edge.id === next;
       if (edge.type === "ratio") {
         const factor: number = reverse ? 1 / edge.ratio : edge.ratio;
-        bind(next, (state, samples, side) => factor * rate(state, samples, side));
+        bind(
+          next,
+          (state, samples, side) => factor * rate(state, samples, side),
+        );
         continue;
       }
       // Differentiate the declared piecewise-linear coupling. The incoming
@@ -47,7 +48,8 @@ export function prepareDriveRates(
       const x = reverse ? "follower" : "leader";
       const y = reverse ? "leader" : "follower";
       const table: Coupling.IPoint[] = edge.table[0]![x] < edge.table.at(-1)![x]
-        ? edge.table : [...edge.table].reverse();
+        ? edge.table
+        : [...edge.table].reverse();
       const slopes: number[] = table.slice(1).map((b, i) =>
         (b[y] - table[i]![y]) / (b[x] - table[i]![x]));
       const after = Search.prepareFirstAfter(table.length, (i) => table[i]![x]);
@@ -56,9 +58,13 @@ export function prepareDriveRates(
         if (speed === 0) return 0;
         const value: number = state[id]![0]!;
         let index: number = after(value) - 1;
-        if (table[index]?.[x] === value && (speed > 0) === (side === "left")) --index;
+        if (table[index]?.[x] === value && (speed > 0) === (side === "left"))
+          --index;
         return speed * slopes[index]!;
       });
     }
   }
 }
+
+type Rate = (state: IAutoMovieModelReader.IState, rates: ReadonlyMap<string, ReturnType<IDriveTrack["sample"]>>,
+  side: "left" | "right") => number;

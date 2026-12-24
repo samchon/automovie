@@ -89,8 +89,7 @@ export function subdivisionBendingRows(
   let scale: number = 0;
   for (let i: number = 0; i < count; ++i) {
     const m: number = mass[i]!;
-    if (m <= 0)
-      throw new Error(`fitting metric vertex ${i} has no area`);
+    if (m <= 0) throw new Error(`fitting metric vertex ${i} has no area`);
     for (const weight of rows[i]!.values())
       scale += (weight * weight) / m / count;
   }

@@ -7,9 +7,6 @@ import { stepTogether } from "./stepTogether";
 /** Share of the terms of a speed below which a sweep has changed nothing. */
 const SETTLED: number = 1 / 17_179_869_184;
 
-/** Newton steps in one trial. The first ones may lead away while touches change. */
-const STEPS: number = 8;
-
 /**
  * Find the pushes with which several touches reach their aims together.
  *
@@ -42,9 +39,19 @@ export function pushTogether(
       const own: [number, number, number] = [0, 0, 0];
       for (let i: number = 0; i < count; ++i) {
         own[i] = speeds[row + i];
-        for (let k: number = 0; k < count; ++k) own[i] -= inverse[(row + i) * size + row + k] * pushes[row + k];
+        for (let k: number = 0; k < count; ++k)
+          own[i] -= inverse[(row +
+          i) * size +
+          row +
+          k] * pushes[row +
+          k];
       }
-      const next: [number, number, number] = solveTouch(contact, own, aim, fixed);
+      const next: [number, number, number] = solveTouch(
+        contact,
+        own,
+        aim,
+        fixed,
+      );
       for (let k: number = 0; k < count; ++k) {
         const more: number = next[k] - pushes[row + k];
         if (more === 0) continue;
@@ -64,11 +71,17 @@ export function pushTogether(
   function move(pushes: Float64Array): IImpactPush {
     const speeds: Float64Array = begin.slice();
     for (const [k, push] of pushes.entries())
-      if (push !== 0) for (let l: number = 0; l < size; ++l) speeds[l] += inverse[l * size + k] * push;
+      if (push !== 0)
+        for (let l: number = 0; l < size; ++l)
+        speeds[l] += inverse[l * size +
+        k] * push;
     return { pushes, speeds };
   }
 
-  let state: IImpactPush = { pushes: new Float64Array(size), speeds: begin.slice() };
+  let state: IImpactPush = {
+    pushes: new Float64Array(size),
+    speeds: begin.slice(),
+  };
   let change: number = sweep(state);
   if (aims.length === 1) return state;
   let wait: number = 1;
@@ -76,7 +89,12 @@ export function pushTogether(
     if (change <= SETTLED) return state;
     let trial: IImpactPush = state;
     let after: number = change;
-    for (let step: number = 0; step < STEPS && !(after < change); ++step, ++count) {
+    for (
+      let step: number = 0;
+      step < STEPS && !(after <
+      change);
+      ++step, ++count
+    ) {
       trial = move(stepTogether(inverse, aims, trial.pushes, trial.speeds));
       after = sweep(trial);
     }
@@ -86,8 +104,12 @@ export function pushTogether(
       wait = 1;
       continue;
     }
-    for (let one: number = 0; one < wait && change > SETTLED; ++one, ++count) change = sweep(state);
+    for (let one: number = 0; one < wait && change > SETTLED; ++one, ++count)
+      change = sweep(state);
     wait *= 2;
   }
   return null;
 }
+
+/** Newton steps in one trial. The first ones may lead away while touches change. */
+const STEPS: number = 8;

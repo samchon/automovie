@@ -35,7 +35,9 @@ export function preparePhotoCalibration(
     return refuse("$input.width", "Use a representable pixel grid.");
   if (!mode.trim())
     errors.push(...refuse("$input.mode", "Identify the capture mode.").errors);
-  const invertible: boolean = tolerancePx > 0 && Number.isSafeInteger(maxIterations) && maxIterations > 0;
+  const invertible: boolean = tolerancePx > 0 &&
+    Number.isSafeInteger(maxIterations) &&
+    maxIterations > 0;
   if (!invertible)
     errors.push(...refuse("$input", "Specify a positive finite inversion tolerance and a positive integer iteration limit.").errors);
   const result: ReturnType<typeof calibrateRecoveryPhotoBoards> =
@@ -51,7 +53,9 @@ export function preparePhotoCalibration(
     distortion: fitted.distortion === null ? null : [...fitted.distortion],
   };
   const invert: ReturnType<typeof prepareRecoveryPhotoCorrection> =
-    invertible ? prepareRecoveryPhotoCorrection(lens, radius, tolerancePx, maxIterations) : null;
+    invertible
+      ? prepareRecoveryPhotoCorrection(lens, radius, tolerancePx, maxIterations)
+      : null;
   if (invertible && !invert)
     errors.push(...refuse("$input.boards", "The fitted lens has no certified inverse on the observed disk.").errors);
   const k: readonly number[] = lens.matrix;
@@ -108,5 +112,7 @@ export function preparePhotoCalibration(
         : { ...refuse("$input.labels", "Label each pixel as background 0, foreground 1 or excluded 255."), value: output };
     },
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

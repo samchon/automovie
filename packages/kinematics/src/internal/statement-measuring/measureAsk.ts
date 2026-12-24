@@ -27,11 +27,13 @@ export function measureAsk(
     case "place":
       return takeStaged(measurePlace(scene, ask), findings) ?? [];
     case "measure":
-      return takeStaged(measureAim(staging, scene, ask, statement), findings) ?? [];
+      return takeStaged(measureAim(staging, scene, ask, statement), findings) ??
+        [];
     case "seen":
       return takeStaged(measureSeen(scene, ask), findings) ?? [];
     case "comfort":
-      return takeStaged(measureComfort(staging, scene, ask, statement), findings) ?? [];
+      return takeStaged(measureComfort(staging, scene, ask, statement), findings) ??
+        [];
     case "values":
       return measureValues(staging, scene, ask, statement, findings);
     case "solids":

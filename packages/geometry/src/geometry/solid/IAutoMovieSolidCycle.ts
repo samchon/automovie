@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** Data and callback contracts shared by the SolidCycle operations. */
 export namespace IAutoMovieSolidCycle {

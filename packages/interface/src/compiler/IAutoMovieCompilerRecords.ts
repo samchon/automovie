@@ -30,7 +30,12 @@ export interface IAutoMovieCompilerRecords {
 }
 export namespace IAutoMovieCompilerRecords {
   /** One computation. */
-  export interface IDefinition<Input, Output, Kind extends string, Fallback = null> {
+  export interface IDefinition<
+    Input,
+    Output,
+    Kind extends string,
+    Fallback = null,
+  > {
     /** Name of the service, unique in the session. */
     readonly name: string;
 
@@ -55,7 +60,10 @@ export namespace IAutoMovieCompilerRecords {
      * says that they are equal, which nobody else can tell of a runtime object.
      * Absent, plain answers are compared, and a runtime object always differs.
      */
-    readonly differs?: (before: Output, after: Output) => readonly IAutoMovieMotionInterval[];
+    readonly differs?: (
+      before: Output,
+      after: Output,
+    ) => readonly IAutoMovieMotionInterval[];
 
     /** Keep a runtime object that is no plain data, as the registry defines it. */
     readonly opaque?: boolean;

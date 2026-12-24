@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
+
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { touching } from "../contact-surfaces/touching";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
@@ -22,8 +26,13 @@ export function createElevatorLiftCar(
 > {
   const cab = declareElevatorCab(params.wall);
   const leaves = declareElevatorLeaves(params.leaf, { side: "min", z: 0 });
-  const boxes = declareBoxes<AutoMovieArchetypeElevator.Dimension>([...cab.rows, ...leaves.rows]);
-  const panel = params.panel === undefined ? undefined : declareElevatorPanel(params.panel);
+  const boxes = declareBoxes<AutoMovieArchetypeElevator.Dimension>([
+    ...cab.rows,
+    ...leaves.rows,
+  ]);
+  const panel = params.panel === undefined
+    ? undefined
+    : declareElevatorPanel(params.panel);
   return {
     type: "model",
     location: params.location,
@@ -44,6 +53,10 @@ export function createElevatorLiftCar(
         depth: { dimension: "depth" },
       },
     ]),
-    physics: { mass: { dimension: "mass" }, material: "composite", acoustic: "metal" },
+    physics: {
+      mass: { dimension: "mass" },
+      material: "composite",
+      acoustic: "metal",
+    },
   };
 }

@@ -4,8 +4,8 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { IAutoMovieAdmitContourEvents64 } from "../../../geometry/curve/IAutoMovieAdmitContourEvents64";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Admit saved contour event addresses, quarantining defective declarations.

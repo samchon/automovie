@@ -19,8 +19,9 @@ export interface IAutoMovieMotionHumanPartStepLocomote<
 }
 
 export namespace IAutoMovieMotionHumanPartStepLocomote {
-  export interface IProps<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases" | "ground"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanStep.ILocomote<Instant>, "phases" | "ground"> {
     /** Omit to use the support of this placement. Refuse an unavailable surface. */
     readonly ground?: IAutoMovieMotionGroundSource;
   }

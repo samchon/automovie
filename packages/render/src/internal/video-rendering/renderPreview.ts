@@ -1,4 +1,3 @@
-import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type {
   IAutoMovieDrawnPicture,
   IAutoMovieDrawnVideoResult,
@@ -11,6 +10,7 @@ import type {
 
 import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderPreviewProps } from "../../draw/IAutoMovieRenderPreviewProps";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { readInspectionView } from "../inspection-identity/readInspectionView";
 import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { planVideoRawPipeEncoding } from "./planVideoRawPipeEncoding";

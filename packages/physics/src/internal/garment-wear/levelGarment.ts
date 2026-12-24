@@ -3,8 +3,8 @@ import type {
   IAutoMovieGarmentTopology,
 } from "@automovie/interface";
 
-import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
 import { prepareNearestOnSegment } from "../disturbance/internal/planar-polygon-edges/prepareNearestOnSegment";
+import type { IGarmentLevel } from "../garment-newton/IGarmentLevel";
 
 /**
  * List the particles the support holds, each with its height.
@@ -24,15 +24,22 @@ export function levelGarment(
   for (const { opening, depth } of cut.holds) {
     if (depth !== undefined)
       for (const { id, edges } of cut.pattern.panels) {
-        const readers = edges.flatMap((edge) => edge.opening !== opening ? []
-          : edge.points.slice(1).map((point, i) =>
-            prepareNearestOnSegment(edge.points[i]!, point)));
+        const readers = edges.flatMap((edge) =>
+          edge.opening !== opening
+            ? []
+            : edge.points.slice(1).map((point, i) =>
+                prepareNearestOnSegment(edge.points[i]!, point),
+              ),
+        );
         if (readers.length)
           for (const [i, point] of topology.flat.entries()) {
             if (topology.panels[i] !== id) continue;
-            const below: number = readers.reduce((least, read) =>
-              Math.min(least, read(point).distance), Infinity);
-            if (below <= depth) levels.set(topology.particles[i]!, level - below);
+            const below: number = readers.reduce(
+              (least, read) => Math.min(least, read(point).distance),
+              Infinity,
+            );
+            if (below <= depth)
+              levels.set(topology.particles[i]!, level - below);
           }
       }
     // An opening's last run also ends on the rim.

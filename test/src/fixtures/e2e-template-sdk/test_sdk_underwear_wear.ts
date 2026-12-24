@@ -28,7 +28,9 @@ export function test_sdk_underwear_wear(): void {
       },
       layers: [],
     };
-    const taken = compiler.model.product(dressing, { type: "garmentMeasurements" });
+    const taken = compiler.model.product(dressing, {
+      type: "garmentMeasurements",
+    });
     if (!taken.success) assert.fail(JSON.stringify(taken.errors));
     const set: IAutoMovieGarmentStretchSet = AutoMovieArchetypeUnderwear.draft(
       dressing.location,
@@ -65,7 +67,9 @@ export function test_sdk_underwear_wear(): void {
         { bone: "leftUpperLeg", abduction: 10, flexion: null, twist: null },
         { bone: "rightUpperLeg", abduction: 10, flexion: null, twist: null },
       ],
-      layers: set.layers.map(({ name, garment, color, support }): IAutoMovieDressing.ILayer => ({
+      layers: set.layers.map((
+        { name, garment, color, support },
+      ): IAutoMovieDressing.ILayer => ({
         id: name,
         location: dressing.location,
         garment,

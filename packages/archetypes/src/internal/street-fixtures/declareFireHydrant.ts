@@ -13,12 +13,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-
-const RED: string = "#c8102e";
-
 /**
  * A barrel under its operating nut, with the pumper nozzle toward `+Z` and a
  * hose nozzle to either side, all three from the barrel's axis.
@@ -163,3 +157,9 @@ export function declareFireHydrant(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+const RED: string = "#c8102e";

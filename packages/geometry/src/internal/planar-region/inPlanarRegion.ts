@@ -1,4 +1,7 @@
-import type { IAutoMoviePlanarRegion, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMoviePlanarRegion,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
 

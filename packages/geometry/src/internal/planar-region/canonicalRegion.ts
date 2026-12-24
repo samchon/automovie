@@ -1,9 +1,9 @@
 import type {
   IAutoMovieGeometryError,
-  IAutoMovieVector2,
   IAutoMovieRegionRing,
   IAutoMovieRegionTriangulation,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { measurePlanarArea } from "../planar-area/measurePlanarArea";

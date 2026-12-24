@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
 import type { AutoMovieArchetypeTablet } from "../../models/props/instrument/AutoMovieArchetypeTablet";
 import { difference } from "../authored-measures/difference";
@@ -14,10 +15,6 @@ import { TABLET_BUILD } from "./TABLET_BUILD";
 import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { deviceOutline } from "./deviceOutline";
 import { drawHandheldDevice } from "./drawHandheldDevice";
-
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const METAL = "#b4b8be";
 
 /**
  * An upright tablet with its `screen` facing model `+Z`: a metal shell under one
@@ -87,7 +84,12 @@ export function createTabletArchetype(
     name: "tablet",
     draw: drawHandheldDevice("tablet", params, seed),
     parts: [
-      extrudedPart("body", deviceOutline(build.corner, { "y-max": key }), shell, METAL),
+      extrudedPart(
+        "body",
+        deviceOutline(build.corner, { "y-max": key }),
+        shell,
+        METAL,
+      ),
       extrudedPart("glass", deviceOutline(build.corner), plate, "#17191d"),
       ...key.parts,
       ...marks.map(({ part }) => part),
@@ -164,3 +166,7 @@ export function createTabletArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeDevice.Dimension;
+
+const METAL = "#b4b8be";

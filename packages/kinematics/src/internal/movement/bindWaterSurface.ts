@@ -32,6 +32,12 @@ export function bindWaterSurface(
         }),
       },
     };
-  const surface = "frame" in result.value ? { at: result.value.frame } : result.value;
-  return { type: "movement", occurrence, value: { success: true, value: { bodies: [], surface } } };
+  const surface = "frame" in result.value
+    ? { at: result.value.frame }
+    : result.value;
+  return {
+    type: "movement",
+    occurrence,
+    value: { success: true, value: { bodies: [], surface } },
+  };
 }

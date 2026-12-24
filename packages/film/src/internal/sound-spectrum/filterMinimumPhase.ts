@@ -2,12 +2,6 @@ import type { IFourier } from "./IFourier";
 import { prepareFourier } from "./prepareFourier";
 
 /**
- * Samples that the filter may ring on after the signal. The levels change
- * smoothly over the frequency, so the ring of the lowest octave has died away.
- */
-const RING: number = 8192;
-
-/**
  * Give each frequency of a signal its declared level, without a delay.
  *
  * The filter is the one of minimum phase: its answer starts with the signal and
@@ -35,7 +29,9 @@ export function filterMinimumPhase(
   const filterRe: Float64Array = new Float64Array(size);
   const filterIm: Float64Array = new Float64Array(size);
   for (let k: number = 0; k <= size / 2; ++k) {
-    const logarithm: number = (decibels((k * sampleRate) / size) * Math.LN10) / 20;
+    const logarithm: number = (decibels((k * sampleRate) / size) *
+      Math.LN10) /
+      20;
     filterRe[k] = logarithm;
     filterRe[(size - k) % size] = logarithm;
   }
@@ -61,3 +57,9 @@ export function filterMinimumPhase(
   fourier.inverse(re, im);
   return re.slice(0, samples.length + RING);
 }
+
+/**
+ * Samples that the filter may ring on after the signal. The levels change
+ * smoothly over the frequency, so the ring of the lowest octave has died away.
+ */
+const RING: number = 8192;

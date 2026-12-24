@@ -1,10 +1,13 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { carriedConstructionSplitEdge } from "../../internal/construction-split/carriedConstructionSplitEdge";
 import { carrySurfaceConstructionSplitEdge } from "../../internal/construction-split/carrySurfaceConstructionSplitEdge";
-import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
-import type { IAutoMovieConstructionBandEdge } from "./IAutoMovieConstructionBandEdge";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionBandEdge } from "./IAutoMovieConstructionBandEdge";
+import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
 
 /**
  * A split band whose end edge is its child's rail curve at every clock, not

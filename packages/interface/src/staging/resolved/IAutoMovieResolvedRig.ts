@@ -1,7 +1,7 @@
 import type { IAutoMovieRigidTransform } from "../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieRig } from "../../rig/IAutoMovieRig";
+import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieResolvedCoordinate } from "./IAutoMovieResolvedCoordinate";
 import type { IAutoMovieResolvedLink } from "./IAutoMovieResolvedLink";
 import type { IAutoMovieResolvedSite } from "./IAutoMovieResolvedSite";

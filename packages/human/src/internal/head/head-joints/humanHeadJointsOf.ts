@@ -86,7 +86,8 @@ export function humanHeadJointsOf(
   const own: 0 | 1 = measures.sex === AutoMovieHumanSex.Female ? 0 : 1;
   const cervicale: number = humanBodyPlacesCervicale(measures);
 
-  const forward: number = SUPRASTERNALE_FORWARD * measures.neckBaseCircumference;
+  const forward: number = SUPRASTERNALE_FORWARD *
+    measures.neckBaseCircumference;
   const down: number = measures.cervicaleHeight - measures.suprasternaleHeight;
   const cos: number = Math.cos(NECK_RISE);
   const sin: number = Math.sin(NECK_RISE);
@@ -96,13 +97,16 @@ export function humanHeadJointsOf(
     0,
   ];
 
-  const ear: number = measures.stature - humanHeadArcsTragionDrop(head, measures.sex);
+  const ear: number = measures.stature -
+    humanHeadArcsTragionDrop(head, measures.sex);
   const tragion: AutoMovieVector3Tuple = [
     cervicale + (ear - measures.cervicaleHeight) / Math.tan(measures.craniovertebralAngle * DEGREE),
     ear,
     0,
   ];
-  const reach: number = SKULL_SHARE * FACE.infraorbitaleForward[own] * head.length;
+  const reach: number = SKULL_SHARE *
+    FACE.infraorbitaleForward[own] *
+    head.length;
   const skull: AutoMovieVector3Tuple = [
     tragion[0] + reach * Math.cos(SKULL_DROP),
     tragion[1] - reach * Math.sin(SKULL_DROP),

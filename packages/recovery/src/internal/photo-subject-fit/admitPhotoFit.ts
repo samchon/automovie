@@ -23,19 +23,45 @@ export function admitPhotoFit(
   errors: IAutoMovieRecoveryError.IAdmission[],
 ): IPhotoFitProblem | null {
   const { lengths = [], outlierDeviations = Infinity, maxIterations } = options;
-  function check(valid: boolean, path: string, value: unknown, expected: string, fix: string): boolean {
-    if (!valid) errors.push(refuseRecoveryHumanPhoto(path, value, expected, fix));
+  function check(
+    valid: boolean,
+    path: string,
+    value: unknown,
+    expected: string,
+    fix: string,
+  ): boolean {
+    if (!valid)
+      errors.push(refuseRecoveryHumanPhoto(path, value, expected, fix));
     return valid;
   }
   function positive(value: number, path: string): boolean {
-    return check(value > 0 && value < Infinity, path, value, "a finite positive number", "Supply a positive number.");
+    return check(
+      value > 0 && value < Infinity,
+      path,
+      value,
+      "a finite positive number",
+      "Supply a positive number.",
+    );
   }
-  function finite(values: readonly number[], count: number, path: string): boolean {
-    return check(values.length === count && values.every(Number.isFinite), path, values, `${count} finite numbers`, "Supply finite numbers.");
+  function finite(
+    values: readonly number[],
+    count: number,
+    path: string,
+  ): boolean {
+    return check(
+      values.length === count && values.every(Number.isFinite),
+      path,
+      values,
+      `${count} finite numbers`,
+      "Supply finite numbers.",
+    );
   }
   const paths: Set<string> = new Set();
   const parameters: IPhotoSubjectModel.IParameter[] = model.parameters.map(
-    (parameter: IPhotoSubjectModel.IParameter, j: number): IPhotoSubjectModel.IParameter => {
+    (
+      parameter: IPhotoSubjectModel.IParameter,
+      j: number,
+    ): IPhotoSubjectModel.IParameter => {
       const { path, start, step, minimum = -Infinity, maximum = Infinity } = parameter;
       const { prior, ...rest } = parameter;
       const at: string = `$input.model.parameters[${j}]`;
@@ -57,8 +83,17 @@ export function admitPhotoFit(
       };
     },
   );
-  check(views.length > 0, "$input.views", 0, "at least one view", "Supply a photo.");
-  const seen: IPhotoSubjectView[] = views.map((view: IPhotoSubjectView, i: number): IPhotoSubjectView => {
+  check(
+    views.length > 0,
+    "$input.views",
+    0,
+    "at least one view",
+    "Supply a photo.",
+  );
+  const seen: IPhotoSubjectView[] = views.map((
+    view: IPhotoSubjectView,
+    i: number,
+  ): IPhotoSubjectView => {
     const { camera, landmarks = [], outline } = view;
     const at: string = `$input.views[${i}]`;
     const placed: boolean = (camera.type === "perspective"
@@ -74,36 +109,72 @@ export function admitPhotoFit(
         ]).every((valid: boolean): boolean => valid);
     if (!placed)
       return { camera: camera.type === "perspective" ? { ...camera, free: [] } : { ...camera, free: [] } };
-    const marks: NonNullable<IPhotoSubjectView["landmarks"]> = landmarks.filter(({ pixel, deviationPx }, k: number): boolean =>
+    const marks: NonNullable<IPhotoSubjectView["landmarks"]> = landmarks.filter((
+      { pixel, deviationPx },
+      k: number,
+    ): boolean =>
       [finite(pixel, 2, `${at}.landmarks[${k}].pixel`), positive(deviationPx, `${at}.landmarks[${k}].deviationPx`)]
         .every((valid: boolean): boolean => valid));
     if (!outline) return { camera, landmarks: marks };
-    const points: typeof outline.points = outline.points.filter((point, k: number): boolean =>
+    const points: typeof outline.points = outline.points.filter((
+      point,
+      k: number,
+    ): boolean =>
       finite(point, 2, `${at}.outline.points[${k}]`));
     return positive(outline.deviationPx, at + ".outline.deviationPx")
       ? { camera, landmarks: marks, outline: { ...outline, points } }
       : { camera, landmarks: marks };
   });
-  const measured: IPhotoSubjectOptions.ILength[] = lengths.filter(({ length, deviation }: IPhotoSubjectOptions.ILength, i: number): boolean =>
+  const measured: IPhotoSubjectOptions.ILength[] = lengths.filter((
+    { length, deviation }: IPhotoSubjectOptions.ILength,
+    i: number,
+  ): boolean =>
     [positive(length, `$input.options.lengths[${i}].length`), positive(deviation, `$input.options.lengths[${i}].deviation`)]
       .every((valid: boolean): boolean => valid));
-  const outlier: number = check(outlierDeviations > 0, "$input.options.outlierDeviations", outlierDeviations, "a positive number",
-    "Supply standard deviations or omit it.") ? outlierDeviations : Infinity;
+  const outlier: number = check(
+    outlierDeviations > 0,
+    "$input.options.outlierDeviations",
+    outlierDeviations,
+    "a positive number",
+    "Supply standard deviations or omit it.",
+  )
+    ? outlierDeviations
+    : Infinity;
   const iterations: number | null = maxIterations !== undefined && check(Number.isSafeInteger(maxIterations) && maxIterations >= 0,
     "$input.options.maxIterations", maxIterations, "a nonnegative integer", "Supply a count or omit it.") ? maxIterations : null;
-  function evaluate(values: readonly number[], view: number): IPhotoSubjectModel.IShape | null {
+  function evaluate(
+    values: readonly number[],
+    view: number,
+  ): IPhotoSubjectModel.IShape | null {
     return model.evaluate(values, view);
   }
   // The rows and columns of a prior that was left out go with it.
-  const declared: number[] = model.parameters.flatMap(({ prior }: IPhotoSubjectModel.IParameter, j: number): number[] => (prior ? [j] : []));
+  const declared: number[] = model.parameters.flatMap(
+    ({ prior }: IPhotoSubjectModel.IParameter, j: number): number[] => (prior
+      ? [j]
+      : []),
+  );
   function keep<T>(list: readonly T[]): readonly T[] {
-    return list.length === declared.length ? list.filter((_: T, k: number): boolean => parameters[declared[k]!]!.prior !== undefined) : list;
+    return list.length === declared.length
+      ? list.filter(
+          (_: T, k: number): boolean => parameters[declared[k]!]!.prior !== undefined,
+        )
+      : list;
   }
   const priorCovariance: readonly (readonly number[])[] | undefined =
     model.priorCovariance && keep(model.priorCovariance.map(keep));
-  const joint: IPhotoFitProblem["prior"] | null = preparePhotoFitPrior({ parameters, evaluate, ...(priorCovariance ? { priorCovariance } : {}) });
-  check(joint !== null, "$input.model.priorCovariance", priorCovariance,
-    "a symmetric positive definite matrix over the parameters with a prior", "Correct the covariance or omit it.");
+  const joint: IPhotoFitProblem["prior"] | null = preparePhotoFitPrior({
+    parameters,
+    evaluate,
+    ...(priorCovariance ? { priorCovariance } : {}),
+  });
+  check(
+    joint !== null,
+    "$input.model.priorCovariance",
+    priorCovariance,
+    "a symmetric positive definite matrix over the parameters with a prior",
+    "Correct the covariance or omit it.",
+  );
   if (views.length === 0) return null;
   return {
     model: { parameters, evaluate },

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedFrameFixed } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameFixed,
+} from "@automovie/interface";
 
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
@@ -12,17 +15,29 @@ import { rootSections } from "./rootSections";
  * Whatever turns one of them turns the frame. A frame that is made of others, or lies on a loose part,
  * has none.
  */
-export function framesBelow(timed: ITimed, frame: IAutoMovieResolvedFrame, second: number): readonly IAutoMovieResolvedFrameFixed[] {
+export function framesBelow(
+  timed: ITimed,
+  frame: IAutoMovieResolvedFrame,
+  second: number,
+): readonly IAutoMovieResolvedFrameFixed[] {
   const sections: readonly IRootSection[] = rootSections(timed, true);
   const found: IAutoMovieResolvedFrameFixed[] = [];
-  let next: IAutoMovieResolvedFrameFixed | null = frame.type === "fixed" ? frame : null;
-  while (next !== null && next.body !== -1 && !found.some(({ body }) => body === next!.body)) {
+  let next: IAutoMovieResolvedFrameFixed | null = frame.type === "fixed"
+    ? frame
+    : null;
+  while (
+    next !== null &&
+    next.body !== -1 &&
+    !found.some(({ body }) => body === next!.body)
+  ) {
     const own: IAutoMovieResolvedFrameFixed = next;
     found.push(own);
     const by: IRootSection["by"] | undefined = sections.find(
       ({ body, interval: { start, end } }) => body === own.body && start <= second && second <= end,
     )?.by;
-    const link: ReturnType<typeof holderLink> = typeof by === "number" ? holderLink(timed.staging, own.body, by) : null;
+    const link: ReturnType<typeof holderLink> = typeof by === "number"
+      ? holderLink(timed.staging, own.body, by)
+      : null;
     next = link && { ...own, ...link, site: -1 };
   }
   return found;

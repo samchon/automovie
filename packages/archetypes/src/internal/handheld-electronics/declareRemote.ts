@@ -13,11 +13,6 @@ import { roundPart } from "../device-parts/roundPart";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { deviceOutline } from "./deviceOutline";
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-/** A cap's radius in its opening's, clear of the opening's flat sides. */
-const CAP = 0.94;
-
 /**
  * A case with a front plate whose round keys press into it: one large button and
  * a block of smaller keys under it, all flush with the front.
@@ -116,3 +111,8 @@ export function declareRemote(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeDevice.Dimension;
+
+/** A cap's radius in its opening's, clear of the opening's flat sides. */
+const CAP = 0.94;

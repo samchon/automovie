@@ -34,22 +34,40 @@ export function relationShares(
   const { seconds } = schedule;
   const { relations, interval }: IAutoMovieResolvedPhase = schedule.phases[phase]!;
   /** An end that never comes is that of the staging. */
-  const endOf = (moment: number): number => (seconds[moment]! <= seconds[1]! ? seconds[moment]! : seconds[1]!);
+  const endOf = (moment: number): number => (seconds[moment]! <= seconds[1]!
+    ? seconds[moment]!
+    : seconds[1]!);
   /** The moment at which a statement ends, which is the first that calls it off. */
   const lastOf = ({ to, cuts }: IAutoMovieResolvedStatement): number =>
-    cuts.reduce((last: number, cut: number): number => (seconds[cut]! < endOf(last) ? cut : last), to);
+    cuts.reduce(
+      (last: number, cut: number): number => (seconds[cut]! < endOf(last)
+        ? cut
+        : last),
+      to,
+    );
   const still: boolean = interval.start === interval.end;
-  const meanwhile: number[] = staging.statements.flatMap((statement, index): readonly number[] => {
-    const { from }: IAutoMovieResolvedStatement = statement;
-    if (from < 0) return [];
-    const to: number = lastOf(statement);
-    const begins: boolean = still ? seconds[from]! <= interval.end : seconds[from]! < interval.end;
-    const ends: boolean = still ? endOf(to) >= interval.start : endOf(to) > interval.start;
-    return begins && ends ? [index] : [];
-  });
+  const meanwhile: number[] = staging.statements.flatMap(
+    (statement, index): readonly number[] => {
+      const { from }: IAutoMovieResolvedStatement = statement;
+      if (from < 0) return [];
+      const to: number = lastOf(statement);
+      const begins: boolean = still
+        ? seconds[from]! <= interval.end
+        : seconds[from]! < interval.end;
+      const ends: boolean = still
+        ? endOf(to) >= interval.start
+        : endOf(to) > interval.start;
+      return begins && ends ? [index] : [];
+    },
+  );
   const holdOf = (statement: IAutoMovieResolvedStatement): ILeadSpan => {
     const to: number = lastOf(statement);
-    return { from: statement.from, to, begin: seconds[statement.from]!, end: endOf(to) };
+    return {
+      from: statement.from,
+      to,
+      begin: seconds[statement.from]!,
+      end: endOf(to),
+    };
   };
   const spanOf = ({ relations: own, link, body }: ILeadGroup): ILeadSpan => {
     const alike: readonly ILeadSpan[] = staging.statements
@@ -63,7 +81,12 @@ export function relationShares(
     for (let grows: boolean = true; grows;) {
       grows = false;
       for (const { from, to, begin, end } of alike) {
-        if (begin <= span.end && end >= span.begin && (begin < span.begin || end > span.end)) {
+        if (
+          begin <= span.end &&
+          end >= span.begin &&
+          (begin < span.begin ||
+          end > span.end)
+        ) {
           grows = true;
           span = {
             ...(begin < span.begin ? { from, begin } : { from: span.from, begin: span.begin }),
@@ -74,5 +97,9 @@ export function relationShares(
     }
     return span;
   };
-  return settleLeaders(staging, readLeads(staging, relations, findRootWays(staging, meanwhile)), (groups) => followLeads(groups.map(spanOf)));
+  return settleLeaders(
+    staging,
+    readLeads(staging, relations, findRootWays(staging, meanwhile)),
+    (groups) => followLeads(groups.map(spanOf)),
+  );
 }

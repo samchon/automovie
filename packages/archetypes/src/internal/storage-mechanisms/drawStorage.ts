@@ -27,25 +27,6 @@ const SWING: IAutoMovieModelLimit<Dimension> = {
   open: "minimum",
 };
 
-const limitsOf = (keys: readonly Dimension[], of: string): Limits =>
-  Object.fromEntries(
-    keys.map((key) => [
-      key,
-      key === "swing"
-        ? SWING
-        : authoredLimit(STORAGE_UNITS[key], `State the ${of}'s ${key}.`),
-    ]),
-  );
-
-const sizesOf = (kind: Kind): Dimension[] => [
-  ...(Object.keys(STORAGE_REFERENCE[kind]) as Dimension[]),
-  ...STORAGE_OPEN[kind].stated,
-  ...STORAGE_OPEN[kind].modelled,
-  ...(kind === "chest" || kind === "filingCabinet"
-    ? (["slideLength"] as const)
-    : []),
-];
-
 /**
  * The dimensions and catalogue models of the storage family.
  *
@@ -126,3 +107,22 @@ export function drawStorage(
     STORAGE_REFERENCE[kind],
   );
 }
+
+const limitsOf = (keys: readonly Dimension[], of: string): Limits =>
+  Object.fromEntries(
+    keys.map((key) => [
+      key,
+      key === "swing"
+        ? SWING
+        : authoredLimit(STORAGE_UNITS[key], `State the ${of}'s ${key}.`),
+    ]),
+  );
+
+const sizesOf = (kind: Kind): Dimension[] => [
+  ...(Object.keys(STORAGE_REFERENCE[kind]) as Dimension[]),
+  ...STORAGE_OPEN[kind].stated,
+  ...STORAGE_OPEN[kind].modelled,
+  ...(kind === "chest" || kind === "filingCabinet"
+    ? (["slideLength"] as const)
+    : []),
+];

@@ -8,8 +8,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IRadialLimbs } from "./IRadialLimbs";
 
-type Node<Value, D extends string> = IAutoMovieModelDeclaration.INode<Value, D>;
-
 /**
  * Soft limbs as chains of round links, each on a ball joint at its root.
  *
@@ -75,3 +73,5 @@ export function declareRadialLimbs<D extends string, Id extends string>(
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
   };
 }
+
+type Node<Value, D extends string> = IAutoMovieModelDeclaration.INode<Value, D>;

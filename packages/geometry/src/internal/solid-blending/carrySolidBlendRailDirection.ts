@@ -1,10 +1,9 @@
 import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { CarrySolidBlendRailV2 } from "./CarrySolidBlendRailV2";
 import type { ICarrySolidBlendRailAcross } from "./ICarrySolidBlendRailAcross";
 import type { ICarrySolidBlendRailChart } from "./ICarrySolidBlendRailChart";
 import { prepareBlendRailChart } from "./prepareBlendRailChart";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** The traced transverse field scaled by the local chord between the rails. */
 export function carrySolidBlendRailDirection(

@@ -38,12 +38,16 @@ export function decideAt(props: {
   const { staging, timed, motion, decision } = props;
   const { second } = decision;
   const errors: IPasses.IFinding[] = [];
-  const isDecided = (kind: IDecision.Kind, number: number): boolean => decision.moments.some(({ type, moment }) => type === kind && moment === number);
+  const isDecided = (kind: IDecision.Kind, number: number): boolean => decision.moments.some(
+    ({ type, moment }) => type === kind && moment === number,
+  );
 
   // The plan of the leg holds no event that has come just now, and the choice has to know of it.
   const schedule: IAutoMovieResolvedSchedule = {
     ...timed.schedule,
-    seconds: timed.schedule.seconds.map((one, moment) => (isDecided("event", moment) ? second : one)),
+    seconds: timed.schedule.seconds.map(
+      (one, moment) => (isDecided("event", moment) ? second : one),
+    ),
   };
   const known: IAutoMovieResolvedStaging = {
     ...timed.staging,
@@ -66,11 +70,18 @@ export function decideAt(props: {
         passes: begins.slice(0, passes).filter((begin) => timed.schedule.seconds[begin]! < second - staging.staging.tolerance.time).length,
       })),
   ];
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 
   /** Numbers of the groups that can be taken. */
-  function groupsOf({ address, when }: IAutoMovieResolvedChoice): readonly number[] {
-    const segments: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
+  function groupsOf(
+    { address, when }: IAutoMovieResolvedChoice,
+  ): readonly number[] {
+    const segments: readonly (string | number)[] = locateStatement(
+      staging.staging.statements,
+      address,
+    );
     const name: string = address.path.join("/");
     const taken: number[] = [];
     let isOpen: boolean = false;
@@ -105,7 +116,9 @@ export function decideAt(props: {
     return taken;
   }
 
-  function outcomeOf(condition: IAutoMovieResolvedStatement): IAutoMovieJudgement.IWindow["outcome"]["type"] {
+  function outcomeOf(
+    condition: IAutoMovieResolvedStatement,
+  ): IAutoMovieJudgement.IWindow["outcome"]["type"] {
     const { windows } = AutoMovieKinematicsConditionJudging.judge({
       staging: known,
       schedule,

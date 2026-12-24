@@ -13,8 +13,6 @@ import { keyBladeOutline } from "../device-parts/keyBladeOutline";
 import { placeAt } from "../device-parts/placeAt";
 import { roundedOutline } from "../device-parts/roundedOutline";
 
-type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
-
 /** A flat key lying along `+X`, the middle of its bow at the origin. */
 export function declareKey(
   params: AutoMovieArchetypeAccessHardware.IParams,
@@ -110,3 +108,5 @@ export function declareKey(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

@@ -11,17 +11,6 @@ import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CH
 import { SANITARY_CONSTRUCTION_CHROME as CHROME } from "./SANITARY_CONSTRUCTION_CHROME";
 import { drawSanitary } from "./drawSanitary";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
-
-/**
- * The valve handle's turn from closed to full hot, degrees.
- *
- * @reference Newport Brass, installation instructions NWP-1-684,
- *   https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf: the
- *   cartridge stem's turn of about 150 degrees.
- */
-const TURN: number = 150;
-
 /**
  * A front-entry transfer shower with a threshold, a drained floor, a wall seat,
  * and a valve and a head on the wall opposite.
@@ -253,3 +242,14 @@ export function createShowerArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+
+/**
+ * The valve handle's turn from closed to full hot, degrees.
+ *
+ * @reference Newport Brass, installation instructions NWP-1-684,
+ *   https://www.newportbrass.com/documents/dynamicdocuments/NWP-1-684.pdf: the
+ *   cartridge stem's turn of about 150 degrees.
+ */
+const TURN: number = 150;

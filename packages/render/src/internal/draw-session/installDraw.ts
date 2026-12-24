@@ -28,6 +28,7 @@ import { holdBeautyLayer } from "../film-compositing/holdBeautyLayer";
 import { sampleDrawBeauty } from "../film-compositing/sampleDrawBeauty";
 import { disposeFlowState } from "../optical-flow/disposeFlowState";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
 import { DRAW_GLOBALS } from "./DRAW_GLOBALS";
 import type { IDrawPlacement } from "./IDrawPlacement";
 import type { ILoaded } from "./ILoaded";
@@ -40,7 +41,6 @@ import { drawCall } from "./drawCall";
 import { drawCallToEndpoint } from "./drawCallToEndpoint";
 import { measureDrawDepth } from "./measureDrawDepth";
 import { restoreDrawPlacement } from "./restoreDrawPlacement";
-import { sortTransparentByDepth } from "../render-order/sortTransparentByDepth";
 import { selectDrawSubject } from "./selectDrawSubject";
 import { sendDrawFlow } from "./sendDrawFlow";
 import { speakDrawPlacement } from "./speakDrawPlacement";
@@ -269,7 +269,8 @@ export function installDraw<Props = unknown>(
               loaded.shadeDraw?.dispose();
             },
             (): void => {
-              if (loaded.flow !== undefined) disposeFlowState(loaded.flow.state);
+              if (loaded.flow !== undefined)
+                disposeFlowState(loaded.flow.state);
             },
             (): void => {
               loaded.depth?.target?.dispose();

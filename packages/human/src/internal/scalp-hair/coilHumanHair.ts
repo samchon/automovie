@@ -10,8 +10,14 @@ import type { IHumanHairHelix } from "./IHumanHairHelix";
  *   laid flat.
  * @param waves Waves on 5 cm of hair.
  */
-export function coilHumanHair(diameter: number, waves: number): IHumanHairHelix {
+export function coilHumanHair(
+  diameter: number,
+  waves: number,
+): IHumanHairHelix {
   const size: number = 0.05 / (2 * Math.PI * waves);
   const radius: number = 2 * size * size / diameter;
-  return { radius, pitch: 2 * Math.PI * Math.sqrt(size * size - radius * radius) };
+  return {
+    radius,
+    pitch: 2 * Math.PI * Math.sqrt(size * size - radius * radius),
+  };
 }

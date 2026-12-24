@@ -21,7 +21,11 @@ function long(pitch: number, spread: number): Shape["joints"] {
 }
 
 /** Everything a pull has in common, for the arms' spread on the bar. */
-function pull(pitch: number, knee: number, spread: number): Omit<IFloorLift, "received" | "caught" | "stood" | "weight"> {
+function pull(
+  pitch: number,
+  knee: number,
+  spread: number,
+): Omit<IFloorLift, "received" | "caught" | "stood" | "weight"> {
   return {
     start: { pitch, joints: { ...bothKnees(knee), ...long(pitch, spread) } },
     pulled: { pitch, joints: { ...bothKnees(20), ...long(pitch, spread) } },
@@ -29,9 +33,12 @@ function pull(pitch: number, knee: number, spread: number): Omit<IFloorLift, "re
     extended: {
       pitch: -5,
       joints: {
-        ...bothKnees(0), ...long(0, spread),
-        leftShoulder: { abduction: rangeShare(0.8) }, rightShoulder: { abduction: rangeShare(0.8) },
-        leftFoot: { flexion: rangeShare(-0.75) }, rightFoot: { flexion: rangeShare(-0.75) },
+        ...bothKnees(0),
+        ...long(0, spread),
+        leftShoulder: { abduction: rangeShare(0.8) },
+        rightShoulder: { abduction: rangeShare(0.8) },
+        leftFoot: { flexion: rangeShare(-0.75) },
+        rightFoot: { flexion: rangeShare(-0.75) },
       },
     },
     lowered: { pitch: 15, joints: { ...bothKnees(25), ...long(15, spread) } },
@@ -50,13 +57,24 @@ const WIDE = 35;
  */
 const WIDE_SHARE = 0.8;
 
-function wide(share: number, ahead: "thighs" | "feet" | "shoulders"): IExerciseMove.Place {
+function wide(
+  share: number,
+  ahead: "thighs" | "feet" | "shoulders",
+): IExerciseMove.Place {
   const shoulder = { type: "place", name: "shoulder", side: "left" } as const;
   return weightPlace({
-    up: { from: shoulder, shares: { upperArm: share, forearm: share, hand: share * 0.4 } },
-    ahead: ahead === "shoulders" ? { from: shoulder }
-      : ahead === "feet" ? { from: { type: "site", site: "footTopLeft" } }
-      : { from: { type: "site", site: "thighFrontLeft" }, shares: { handBreadth: 0.2 } },
+    up: {
+      from: shoulder,
+      shares: { upperArm: share, forearm: share, hand: share * 0.4 },
+    },
+    ahead: ahead === "shoulders"
+      ? { from: shoulder }
+      : ahead === "feet"
+        ? { from: { type: "site", site: "footTopLeft" } }
+        : {
+            from: { type: "site", site: "thighFrontLeft" },
+            shares: { handBreadth: 0.2 },
+          },
     palms: share < 0 ? { x: 0, y: 0, z: -1 } : { x: 0, y: 0.7, z: 0.7 },
   });
 }

@@ -24,7 +24,14 @@ export function findFilmLookFault(look: IAutoMovieFilmLook): string | null {
     const count: number = 3 * (name === "lattice" ? size * size * size : size);
     if (values.length !== count)
       return `The look's ${name} of size ${size} needs ${count} values, but it has ${values.length}`;
-    for (const channel of ["r", "g", "b"] as const satisfies readonly (keyof IAutoMovieFilmOptics.IChannels)[]) {
+    for (
+      const channel of
+      [
+        "r",
+        "g",
+        "b",
+      ] as const satisfies readonly (keyof IAutoMovieFilmOptics.IChannels)[]
+    ) {
       const first: number = table.minimum?.[channel] ?? 0;
       const last: number = table.maximum?.[channel] ?? 1;
       if (first >= last)

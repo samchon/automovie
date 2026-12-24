@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { curveValue } from "./curveValue";
 import { holdValue } from "./holdValue";
@@ -12,12 +15,17 @@ import { unrollCurve } from "./unrollCurve";
  * A curve that lies outside keeps the value of its nearer end, as a player reads it. An
  * interval without an end on one side cuts nothing there.
  */
-export function cutCurve(curve: IAutoMovieStagedCurve, during: IAutoMovieMotionInterval): IAutoMovieStagedCurve {
+export function cutCurve(
+  curve: IAutoMovieStagedCurve,
+  during: IAutoMovieMotionInterval,
+): IAutoMovieStagedCurve {
   const { start, end } = during;
   const { kind, width, times, coefficients } = unrollCurve(curve, during);
   const pieces: number = times.length - 1;
-  if (start >= end || start >= times[pieces]!) return holdValue(kind, curveValue(curve, start, "right"), { start, end: end < Infinity ? end : start });
-  if (end <= times[0]!) return holdValue(kind, curveValue(curve, end, "left"), { start: start > -Infinity ? start : end - 1, end });
+  if (start >= end || start >= times[pieces]!)
+    return holdValue(kind, curveValue(curve, start, "right"), { start, end: end < Infinity ? end : start });
+  if (end <= times[0]!)
+    return holdValue(kind, curveValue(curve, end, "left"), { start: start > -Infinity ? start : end - 1, end });
   const size: number = 4 * width;
   let first: number = 0;
   while (times[first + 1]! <= start) ++first;

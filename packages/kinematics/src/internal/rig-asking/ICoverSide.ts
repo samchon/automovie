@@ -23,5 +23,8 @@ export interface ICoverSide {
    * wholly above it, and `null` where it does not. It is given where the side has more
    * than one part.
    */
-  readonly above: ((corners: readonly IAutoMovieVector3[], closed: boolean) => number | null) | null;
+  readonly above: ((
+    corners: readonly IAutoMovieVector3[],
+    closed: boolean,
+  ) => number | null) | null;
 }

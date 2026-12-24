@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySegmentGeometryOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySegmentGeometryOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 const segmentShare = AutoMovieGeometrySegmentGeometryOperations.segmentShare;
@@ -15,9 +18,5 @@ export function prepareNearest(
 ): (point: IAutoMovieVector3) => IAutoMovieVector3 {
   const span: number = dot(axis, axis);
   return (point: IAutoMovieVector3): IAutoMovieVector3 =>
-    addScaled(
-      from,
-      axis,
-      segmentShare(dot(subtract(point, from), axis), span),
-    );
+    addScaled(from, axis, segmentShare(dot(subtract(point, from), axis), span));
 }

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import type {
   IAutoMovieFormationDesign,
   IAutoMoviePlacementSummary,
   IAutoMovieWorldSurface,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryPopulationFormation } from "../../populationRuntime/AutoMovieGeometryPopulationFormation";
 import type { IGroundedFormation } from "./IGroundedFormation";
 import { reachesFootprint } from "./reachesFootprint";
 import { summarizeCompiledSlotRange } from "./summarizeCompiledSlotRange";

@@ -1,16 +1,16 @@
-import { displaceSurface as internalDisplaceSurface } from "../internal/mesh-building/displaceSurface";
-import { extrudePlanarRegion as internalExtrudePlanarRegion } from "../internal/planar-region/extrudePlanarRegion";
-import { mergeMeshParts as internalMergeMeshParts } from "../internal/mesh-building/mergeMeshParts";
-import { mergeMeshes as internalMergeMeshes } from "../internal/mesh-building/mergeMeshes";
-import { roundedRectangleProfile as internalRoundedRectangleProfile } from "../internal/mesh-building/roundedRectangleProfile";
-import { transformMesh as internalTransformMesh } from "../internal/mesh-building/transformMesh";
 import { revolveProfile as internalRevolveProfile } from "../internal/form-geometry/revolveProfile";
 import { buildConvexHull as internalBuildConvexHull } from "../internal/mesh-building/buildConvexHull";
 import { buildPolyhedron as internalBuildPolyhedron } from "../internal/mesh-building/buildPolyhedron";
+import { displaceSurface as internalDisplaceSurface } from "../internal/mesh-building/displaceSurface";
 import { emptyMeshTarget as internalEmptyMeshTarget } from "../internal/mesh-building/emptyMeshTarget";
+import { mergeMeshParts as internalMergeMeshParts } from "../internal/mesh-building/mergeMeshParts";
+import { mergeMeshes as internalMergeMeshes } from "../internal/mesh-building/mergeMeshes";
 import { meshOf as internalMeshOf } from "../internal/mesh-building/meshOf";
 import { pushFlatTriangle as internalPushFlatTriangle } from "../internal/mesh-building/pushFlatTriangle";
 import { revolveMeridians as internalRevolveMeridians } from "../internal/mesh-building/revolveMeridians";
+import { roundedRectangleProfile as internalRoundedRectangleProfile } from "../internal/mesh-building/roundedRectangleProfile";
+import { transformMesh as internalTransformMesh } from "../internal/mesh-building/transformMesh";
+import { extrudePlanarRegion as internalExtrudePlanarRegion } from "../internal/planar-region/extrudePlanarRegion";
 
 /** Shared mesh building operations. */
 export namespace AutoMovieGeometryMeshBuildingOperations {

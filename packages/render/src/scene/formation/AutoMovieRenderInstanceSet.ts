@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { buildInstancedInstanceSet as buildInstancedInstanceSetInternal } from "../../internal/formation-instancing/buildInstancedInstanceSet";
-
 import type { IAutoMovieRenderBuildInstancedInstanceSetProps } from "./IAutoMovieRenderBuildInstancedInstanceSetProps";
 import type { IAutoMovieRenderInstanceSetViewerObject } from "./IAutoMovieRenderInstanceSetViewerObject";
 

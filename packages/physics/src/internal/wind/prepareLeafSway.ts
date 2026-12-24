@@ -9,7 +9,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import type { IBranchBeam } from "./IBranchBeam";
 import type { IPreparedWindField } from "./IPreparedWindField";
@@ -35,7 +34,9 @@ export function prepareLeafSway(
   | IKernelRefusal<"gusts" | "branch"> {
   const field: ReturnType<typeof prepareWindField> = prepareWindField(wind);
   if (!field.success) return field;
-  const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(beam);
+  const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(
+    beam,
+  );
   if (!measured.success) return measured;
   const shaped: IBranchBeam = measured.value;
   const shear: IAutoMovieWind.IShear | null =

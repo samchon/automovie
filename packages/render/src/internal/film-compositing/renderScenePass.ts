@@ -79,7 +79,8 @@ export function renderScenePass(
     );
     // Structural passes ignore a medium, as they ignore fog.
     if (!lit) drawStructuralScene(renderer, scene, camera, pass, passes);
-    else if (readSceneMedium(scene) !== null) drawSceneMedium(renderer, scene, camera);
+    else if (readSceneMedium(scene) !== null)
+      drawSceneMedium(renderer, scene, camera);
     else drawBeautyScene(renderer, scene, camera);
   } catch (error) {
     failures.push(error);

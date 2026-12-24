@@ -27,14 +27,17 @@ export function prepareFrameLoad(
       links: [link],
       add: (_, links, place, force, moment, out): void => {
         addWrench(links[body], link, place, force, out);
-        for (let axis: number = 0; axis < 3; ++axis) out[6 * link + 3 + axis] += moment[axis];
+        for (let axis: number = 0; axis < 3; ++axis)
+          out[6 * link + 3 + axis] += moment[axis];
       },
     };
   }
   if (frame.type !== "made") return NONE;
   const mean: ReturnType<typeof prepareMean> = prepareMean(frame, bodies);
   if (typeof mean === "number") return NONE;
-  const loads: readonly IFrameLoad[] = mean.members.map((member) => prepareFrameLoad(member.frame, bodies, body));
+  const loads: readonly IFrameLoad[] = mean.members.map((member) =>
+    prepareFrameLoad(member.frame, bodies, body),
+  );
   const made: Float64Array = new Float64Array(FRAME);
   return {
     links: [...new Set(loads.flatMap(({ links }) => links))],

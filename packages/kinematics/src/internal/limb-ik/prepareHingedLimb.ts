@@ -4,7 +4,10 @@ import {
   AutoMovieGeometryTwoBoneReachOperations as Triangle,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILimbCandidate } from "./ILimbCandidate";
 import type { ILimbFailure } from "./ILimbFailure";
@@ -38,10 +41,16 @@ export function prepareHingedLimb(
   const maximum: number = Math.hypot(axial, a + b);
   if (!(minimum < maximum && maximum <= Number.MAX_VALUE))
     return { success: false, type: "uncertain" };
-  const triangular: ReturnType<typeof Triangle.prepareSolveTwoBoneIK> = Triangle.prepareSolveTwoBoneIK(a, b);
+  const triangular: ReturnType<typeof Triangle.prepareSolveTwoBoneIK> = Triangle.prepareSolveTwoBoneIK(
+    a,
+    b,
+  );
   const from: IAutoMovieVector3 = V.normalize(u);
   const to: IAutoMovieVector3 = V.normalize(v);
-  const entry: number = Math.atan2(V.dot(axis, V.cross(from, to)), V.dot(from, to));
+  const entry: number = Math.atan2(
+    V.dot(axis, V.cross(from, to)),
+    V.dot(from, to),
+  );
   const bend: ReturnType<typeof Q.prepareAxisAngle> = Q.prepareAxisAngle(axis);
   const flat: boolean = firstAxial === 0 && secondAxial === 0;
   const reference: IAutoMovieVector3 = V.scale(axis, -branch);
@@ -79,9 +88,25 @@ export function prepareHingedLimb(
       ? reference
       : V.normalize(V.cross(V.normalize(ray), V.normalize(first)));
     if (!(V.length(current) > 0)) return { success: false, type: "pole" };
-    const root: IAutoMovieQuaternion = R.aimPlane(ray, current, direction, normal, target.twistRadians);
-    const measured = measureLimb(first, second, root, elbow, target, reachError, applied !== angle);
-    return measured.success && target.weight === 1 ? { ...measured, hingeDegrees } : measured;
+    const root: IAutoMovieQuaternion = R.aimPlane(
+      ray,
+      current,
+      direction,
+      normal,
+      target.twistRadians,
+    );
+    const measured = measureLimb(
+      first,
+      second,
+      root,
+      elbow,
+      target,
+      reachError,
+      applied !== angle,
+    );
+    return measured.success && target.weight === 1
+      ? { ...measured, hingeDegrees }
+      : measured;
   }
   return { success: true, minimum, maximum, place };
 }

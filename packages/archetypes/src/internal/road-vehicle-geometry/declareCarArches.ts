@@ -13,8 +13,6 @@ import { declareCarPanel } from "./declareCarPanel";
 import { outlineCarArch } from "./outlineCarArch";
 import { thickenCarFlank } from "./thickenCarFlank";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * The four wheelhouses: a lining bent over each wheel, from the side panel in to
  * its inner wall. A load bed and a cargo bay have theirs boxed on the outside.
@@ -87,3 +85,5 @@ export function declareCarArches(l: ICarLayout): ICarGroup {
     connections: sheets.map(({ connection }) => connection),
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

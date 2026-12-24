@@ -22,7 +22,8 @@ export function locatePiece(
   let high: number = count - 1;
   while (low < high) {
     const middle: number = (low + high + 1) >> 1;
-    if (side === "right" ? begins[middle]! <= second : begins[middle]! < second) low = middle;
+    if (side === "right" ? begins[middle]! <= second : begins[middle]! < second)
+      low = middle;
     else high = middle - 1;
   }
   return low;

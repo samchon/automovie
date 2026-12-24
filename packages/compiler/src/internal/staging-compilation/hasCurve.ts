@@ -3,6 +3,7 @@
  * much time lies between its keys. Every number of that kind states a list of `keys`.
  */
 export function hasCurve(value: unknown): boolean {
-  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value)) return false;
+  if (value === null || typeof value !== "object" || ArrayBuffer.isView(value))
+    return false;
   return "keys" in value || Object.values(value).some(hasCurve);
 }

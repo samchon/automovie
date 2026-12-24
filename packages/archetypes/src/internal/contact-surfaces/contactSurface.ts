@@ -6,10 +6,6 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { roundFace } from "./roundFace";
 
-type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
-type Bind = IAutoMovieModelDeclaration.IBind<number, string>;
-type Size = IAutoMovieModelDeclaration.IBind<IAutoMovieModelSite.Size, string>;
-
 /**
  * The surface at which a site touches, from the sizes its author states, in the
  * site's own frame with `+Y` outward.
@@ -34,14 +30,17 @@ export function contactSurface(
     case "rein":
     case "ledge": {
       const length: Size | undefined =
-        site.length ?? (site.to === undefined ? undefined : { between: [site.at, site.to] });
+        site.length ??
+          (site.to === undefined ? undefined : { between: [site.at, site.to] });
       if (length === undefined) return {};
       if (site.kind === "bar" && radius !== undefined)
         return { surface: { type: "span", length, radius } };
       if (site.aperture === undefined)
         return "limb" in site.at ? {} : { surface: { type: "span", length } };
       const thick: Size | undefined = halved(site.aperture);
-      return thick === undefined ? {} : { surface: { type: "span", length, radius: thick } };
+      return thick === undefined
+        ? {}
+        : { surface: { type: "span", length, radius: thick } };
     }
     case "surface":
     case "stirrup":
@@ -53,7 +52,8 @@ export function contactSurface(
         ? {}
         : { surface: { type: "rectangle", width, depth } };
     case "seat": {
-      if (width === undefined || depth === undefined || !stated(depth)) return {};
+      if (width === undefined || depth === undefined || !stated(depth))
+        return {};
       // A measured width has no halves to state corners by.
       if (!stated(width))
         return {
@@ -69,7 +69,12 @@ export function contactSurface(
       return {
         surface: {
           type: "patch",
-          outline: [{ x: left, z: back }, { x: right, z: back }, { x: right, z: 0 }, { x: left, z: 0 }],
+          outline: [
+            { x: left, z: back },
+            { x: right, z: back },
+            { x: right, z: 0 },
+            { x: left, z: 0 },
+          ],
         },
       };
     }
@@ -86,11 +91,17 @@ export function contactSurface(
     case "socket":
     case "circular-aperture":
     case "hook":
-      return radius === undefined || !stated(radius) ? {} : { surface: roundFace(radius) };
+      return radius === undefined || !stated(radius)
+        ? {}
+        : { surface: roundFace(radius) };
     case "stack-top":
       return {};
   }
 }
+type Site = IAutoMovieModelDeclaration.INode<IAutoMovieModelSite, string>;
+type Bind = IAutoMovieModelDeclaration.IBind<number, string>;
+
+type Size = IAutoMovieModelDeclaration.IBind<IAutoMovieModelSite.Size, string>;
 
 /** Whether the author states a size, so that it needs no part to be measured. */
 function stated(size: Size): size is Bind {

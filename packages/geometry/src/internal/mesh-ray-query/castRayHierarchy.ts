@@ -1,6 +1,3 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMovieDetailedMeshRayCaster,
   IAutoMovieDetailedMeshRayHit,
@@ -8,6 +5,9 @@ import type {
   IAutoMovieMeshRayQueryOptions,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import { assertRayTrial } from "./assertRayTrial";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
@@ -19,76 +19,6 @@ type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
 const SLAB_GUARD: number = 4 * Number.EPSILON;
 const SLAB_NEAR_SCALE: number = 1 - SLAB_GUARD;
 const SLAB_FAR_SCALE: number = 1 + SLAB_GUARD;
-
-function slabBoxEntry(
-  box: Float64Array,
-  base: number,
-  ox: number,
-  oy: number,
-  oz: number,
-  dx: number,
-  dy: number,
-  dz: number,
-  ix: number,
-  iy: number,
-  iz: number,
-  ixInf: boolean,
-  iyInf: boolean,
-  izInf: boolean,
-  minimumTravel: number,
-  maximum: number,
-): number {
-  let near: number = minimumTravel;
-  let far: number = maximum;
-  if (dx === 0) {
-    if (ox < box[base]! || ox > box[base + 3]!) return -1;
-  } else {
-    const da: number = box[base]! - ox;
-    const db: number = box[base + 3]! - ox;
-    const a: number = ixInf ? da / dx : da * ix;
-    const b: number = ixInf ? db / dx : db * ix;
-    if (a < b) {
-      if (a > near) near = a;
-      if (b < far) far = b;
-    } else {
-      if (b > near) near = b;
-      if (a < far) far = a;
-    }
-  }
-  if (dy === 0) {
-    if (oy < box[base + 1]! || oy > box[base + 4]!) return -1;
-  } else {
-    const da: number = box[base + 1]! - oy;
-    const db: number = box[base + 4]! - oy;
-    const a: number = iyInf ? da / dy : da * iy;
-    const b: number = iyInf ? db / dy : db * iy;
-    if (a < b) {
-      if (a > near) near = a;
-      if (b < far) far = b;
-    } else {
-      if (b > near) near = b;
-      if (a < far) far = a;
-    }
-  }
-  if (dz === 0) {
-    if (oz < box[base + 2]! || oz > box[base + 5]!) return -1;
-  } else {
-    const da: number = box[base + 2]! - oz;
-    const db: number = box[base + 5]! - oz;
-    const a: number = izInf ? da / dz : da * iz;
-    const b: number = izInf ? db / dz : db * iz;
-    if (a < b) {
-      if (a > near) near = a;
-      if (b < far) far = b;
-    } else {
-      if (b > near) near = b;
-      if (a < far) far = a;
-    }
-  }
-  const scaledNear: number = near * SLAB_NEAR_SCALE;
-  const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
-  return start <= far * SLAB_FAR_SCALE ? start : -1;
-}
 
 /** Share leaf tests across visibility, nearest and exhaustive queries. */
 export function castRayHierarchy(
@@ -464,4 +394,74 @@ export function castRayHierarchy(
     ): boolean =>
       cast(origin, direction, maximum, minimum, "any", options) !== null,
   };
+}
+
+function slabBoxEntry(
+  box: Float64Array,
+  base: number,
+  ox: number,
+  oy: number,
+  oz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ix: number,
+  iy: number,
+  iz: number,
+  ixInf: boolean,
+  iyInf: boolean,
+  izInf: boolean,
+  minimumTravel: number,
+  maximum: number,
+): number {
+  let near: number = minimumTravel;
+  let far: number = maximum;
+  if (dx === 0) {
+    if (ox < box[base]! || ox > box[base + 3]!) return -1;
+  } else {
+    const da: number = box[base]! - ox;
+    const db: number = box[base + 3]! - ox;
+    const a: number = ixInf ? da / dx : da * ix;
+    const b: number = ixInf ? db / dx : db * ix;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  if (dy === 0) {
+    if (oy < box[base + 1]! || oy > box[base + 4]!) return -1;
+  } else {
+    const da: number = box[base + 1]! - oy;
+    const db: number = box[base + 4]! - oy;
+    const a: number = iyInf ? da / dy : da * iy;
+    const b: number = iyInf ? db / dy : db * iy;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  if (dz === 0) {
+    if (oz < box[base + 2]! || oz > box[base + 5]!) return -1;
+  } else {
+    const da: number = box[base + 2]! - oz;
+    const db: number = box[base + 5]! - oz;
+    const a: number = izInf ? da / dz : da * iz;
+    const b: number = izInf ? db / dz : db * iz;
+    if (a < b) {
+      if (a > near) near = a;
+      if (b < far) far = b;
+    } else {
+      if (b > near) near = b;
+      if (a < far) far = a;
+    }
+  }
+  const scaledNear: number = near * SLAB_NEAR_SCALE;
+  const start: number = scaledNear > minimumTravel ? scaledNear : minimumTravel;
+  return start <= far * SLAB_FAR_SCALE ? start : -1;
 }

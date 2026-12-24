@@ -6,7 +6,8 @@ const parts: StatementField = { type: "list", of: { type: "predicate" } };
 /** What the fields of every predicate hold. */
 export const PREDICATE_FIELDS: Readonly<Record<string, StatementFields>> = {
   within: {
-    measure: { type: "measure" }, within: { type: "bounds" },
+    measure: { type: "measure" },
+    within: { type: "bounds" },
     tolerance: { type: "number", bounds: { above: 0 } },
   },
   active: { statement: { type: "statement" } },

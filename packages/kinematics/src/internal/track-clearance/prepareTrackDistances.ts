@@ -5,18 +5,12 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMoviePhysicalShapeBounds as Bounds,
   IAutoMovieCompilerTrackClearance as Clearance,
   IAutoMovieMotionHumanColliders as Colliders,
-  IAutoMoviePhysicalShapeBounds as Bounds,
   IAutoMovieRigidTransform as Pose,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
-
-interface IReader {
-  row: number;
-  reach: number;
-  distance(pose: Pose, time: number, record: (sample: Clearance.IWitness) => void): number;
-}
 
 export function prepareTrackDistances(
   input: Clearance.IInput,
@@ -24,7 +18,10 @@ export function prepareTrackDistances(
 ): IReader[] {
   const obstacles = input.obstacles.flatMap(({ subject, shapes, pose }) =>
     shapes.map((shape) => ({
-      subject, shape, pose, bounds: Physics.preparePhysicalShapeBounds(shape)(pose),
+      subject,
+      shape,
+      pose,
+      bounds: Physics.preparePhysicalShapeBounds(shape)(pose),
     })),
   );
   return input.segments.map((segment: Colliders.ISegment): IReader => {
@@ -71,6 +68,16 @@ export function prepareTrackDistances(
       },
     };
   });
+}
+
+interface IReader {
+  row: number;
+  reach: number;
+  distance(
+    pose: Pose,
+    time: number,
+    record: (sample: Clearance.IWitness) => void,
+  ): number;
 }
 
 function boxGap(point: Vector, { min, max }: Bounds.IResult): number {

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createGurneyArchetype } from "../../internal/bed-geometry/createGurneyArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 

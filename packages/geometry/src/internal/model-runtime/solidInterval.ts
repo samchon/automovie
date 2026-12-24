@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readPhysicalShapeHull } from "../convex-hull/physical-hull/readPhysicalShapeHull";
 import { quadraticRoots } from "../polynomial-roots/quadraticRoots";
@@ -21,7 +24,11 @@ export function solidInterval(
     for (const axis of ["x", "y", "z"] as const) {
       const normal = { x: 0, y: 0, z: 0 };
       normal[axis] = 1;
-      if (!clip(normal, shape.halfExtents[axis]) || !clip(scale(normal, -1), shape.halfExtents[axis])) return null;
+      if (
+        !clip(normal, shape.halfExtents[axis]) ||
+        !clip(scale(normal, -1), shape.halfExtents[axis])
+      )
+        return null;
     }
   } else {
     const half = shape.kind === "sphere" ? 0 : shape.halfLength;
@@ -30,21 +37,33 @@ export function solidInterval(
     exit = -Infinity;
     if (half) {
       const { x, z } = direction;
-      for (const t of quadraticRoots(x * x + z * z, 2 * (origin.x * x + origin.z * z),
-        origin.x ** 2 + origin.z ** 2 - radius2)) {
+      for (const t of quadraticRoots(
+        x * x + z * z,
+        2 * (origin.x * x + origin.z * z),
+        origin.x ** 2 + origin.z ** 2 - radius2,
+      )) {
         const p = add(origin, scale(direction, t));
         if (Math.abs(p.y) <= half) keep(t, { ...p, y: 0 });
       }
     }
     for (const end of half ? [-half, half] : [0]) {
       const p = { ...origin, y: origin.y - end };
-      for (const t of quadraticRoots(dot(direction, direction), 2 * dot(p, direction), dot(p, p) - radius2)) {
+      for (
+        const t of
+        quadraticRoots(
+          dot(direction, direction),
+          2 * dot(p, direction),
+          dot(p, p) - radius2,
+        )
+      ) {
         const offset = add(p, scale(direction, t));
         if (end * offset.y >= 0) keep(t, offset);
       }
     }
   }
-  return enter < exit && exit >= 0 ? { enter, exit, entryNormal, exitNormal } : null;
+  return enter < exit && exit >= 0
+    ? { enter, exit, entryNormal, exitNormal }
+    : null;
 
   function clip(normal: IAutoMovieVector3, offset: number): boolean {
     const slope: number = dot(normal, direction);

@@ -22,15 +22,10 @@ const THREE: readonly (readonly [number, number, number])[] = [
   [Math.SQRT1_2, -Math.SQRT1_2, 0],
   [1 / Math.sqrt(6), 1 / Math.sqrt(6), -2 / Math.sqrt(6)],
 ];
-const TWO: readonly (readonly [number, number])[] = [[Math.SQRT1_2, -Math.SQRT1_2]];
+const TWO: readonly (readonly [number, number])[] = [
+  [Math.SQRT1_2, -Math.SQRT1_2],
+];
 const EVERY: readonly number[] = [0, 1, 2, 3];
-
-interface IProjection {
-  readonly active: readonly number[];
-  readonly basisFlat: Float64Array;
-  readonly chunks: number;
-  readonly frameFlat: Float64Array;
-}
 
 /**
  * The incremental potential contact barrier of Codim-IPC 9c6cbe3a
@@ -44,7 +39,10 @@ interface IProjection {
  */
 export function prepareGarmentBarrier(activation: number): {
   /** Stored energy over the pairs, or null once a pair meets its offset. */
-  energy: (pairs: readonly IGarmentPair[], positions: ArrayLike<number>) => number | null;
+  energy: (
+    pairs: readonly IGarmentPair[],
+    positions: ArrayLike<number>,
+  ) => number | null;
   /**
    * Emit each pair's vertex gradients and projected Hessian blocks, per unit
    * stiffness. Return false when a projection does not converge.
@@ -57,7 +55,10 @@ export function prepareGarmentBarrier(activation: number): {
     freeCount?: number,
   ) => boolean;
   /** Remember nearly touching pairs and report whether any has moved closer on the next step. */
-  trackClosing: (pairs: readonly IGarmentPair[], positions: ArrayLike<number>) => () => boolean;
+  trackClosing: (
+    pairs: readonly IGarmentPair[],
+    positions: ArrayLike<number>,
+  ) => () => boolean;
 } {
   const y: Float64Array = new Float64Array(9);
   const gradient: Float64Array = new Float64Array(9);
@@ -74,8 +75,12 @@ export function prepareGarmentBarrier(activation: number): {
   // two vertices give 3 coordinates, three give 6 and four give 9. The source
   // projects the same subspaces as its 6 by 6, 9 by 9 and 12 by 12 blocks.
   const projections = {
-    point: garmentPairShapes.point.map(({ vertices }) => projection(false, vertices)),
-    edges: garmentPairShapes.edges.map(({ vertices }) => projection(true, vertices)),
+    point: garmentPairShapes.point.map(({ vertices }) =>
+      projection(false, vertices),
+    ),
+    edges: garmentPairShapes.edges.map(({ vertices }) =>
+      projection(true, vertices),
+    ),
   };
   const parallelProjection = {
     point: projection(false, EVERY),
@@ -112,7 +117,11 @@ export function prepareGarmentBarrier(activation: number): {
   function square(pair: IGarmentPair, positions: ArrayLike<number>): number {
     readGarmentPair(pair.edges, pair.vertices, positions, y);
     // A pair kept from an earlier pose can change its closest feature.
-    return measureGarmentPair(pair.edges, classifyGarmentPair(pair.edges, y), y);
+    return measureGarmentPair(
+      pair.edges,
+      classifyGarmentPair(pair.edges, y),
+      y,
+    );
   }
 
   return {
@@ -183,9 +192,15 @@ export function prepareGarmentBarrier(activation: number): {
           if (v0 < vertexLimit) block(v0, v0, emitted);
           if (v1 < vertexLimit) block(v1, v1, emitted);
           if (v0 < vertexLimit && v1 < vertexLimit) {
-            emitted[0] = -e00; emitted[1] = -e01; emitted[2] = -e02;
-            emitted[3] = -e01; emitted[4] = -e11; emitted[5] = -e12;
-            emitted[6] = -e02; emitted[7] = -e12; emitted[8] = -e22;
+            emitted[0] = -e00;
+            emitted[1] = -e01;
+            emitted[2] = -e02;
+            emitted[3] = -e01;
+            emitted[4] = -e11;
+            emitted[5] = -e12;
+            emitted[6] = -e02;
+            emitted[7] = -e12;
+            emitted[8] = -e22;
             if (v0 > v1) block(v0, v1, emitted);
             else block(v1, v0, emitted);
           }
@@ -288,7 +303,8 @@ export function prepareGarmentBarrier(activation: number): {
             emitted[dst + 1] = s1 * w0 + s4 * w1 + s7 * w2;
             emitted[dst + 2] = s2 * w0 + s5 * w1 + s8 * w2;
           }
-          if (!projectSemidefinite(3, emitted, vectors, values, true)) return false;
+          if (!projectSemidefinite(3, emitted, vectors, values, true))
+            return false;
           const v0: number = vertices[fIdx0]!;
           block(v0, v0, emitted);
           continue;
@@ -330,33 +346,59 @@ export function prepareGarmentBarrier(activation: number): {
               }
             }
           }
-          if (!projectSemidefinite(6, relative, vectors, values, true)) return false;
+          if (!projectSemidefinite(6, relative, vectors, values, true))
+            return false;
           const v0: number = vertices[fIdx0]!;
           const v1: number = vertices[fIdx1]!;
-          emitted[0] = relative[0]!; emitted[1] = relative[1]!; emitted[2] = relative[2]!;
-          emitted[3] = relative[6]!; emitted[4] = relative[7]!; emitted[5] = relative[8]!;
-          emitted[6] = relative[12]!; emitted[7] = relative[13]!; emitted[8] = relative[14]!;
+          emitted[0] = relative[0]!;
+          emitted[1] = relative[1]!;
+          emitted[2] = relative[2]!;
+          emitted[3] = relative[6]!;
+          emitted[4] = relative[7]!;
+          emitted[5] = relative[8]!;
+          emitted[6] = relative[12]!;
+          emitted[7] = relative[13]!;
+          emitted[8] = relative[14]!;
           block(v0, v0, emitted);
-          emitted[0] = relative[21]!; emitted[1] = relative[22]!; emitted[2] = relative[23]!;
-          emitted[3] = relative[27]!; emitted[4] = relative[28]!; emitted[5] = relative[29]!;
-          emitted[6] = relative[33]!; emitted[7] = relative[34]!; emitted[8] = relative[35]!;
+          emitted[0] = relative[21]!;
+          emitted[1] = relative[22]!;
+          emitted[2] = relative[23]!;
+          emitted[3] = relative[27]!;
+          emitted[4] = relative[28]!;
+          emitted[5] = relative[29]!;
+          emitted[6] = relative[33]!;
+          emitted[7] = relative[34]!;
+          emitted[8] = relative[35]!;
           block(v1, v1, emitted);
           if (v0 > v1) {
-            emitted[0] = relative[3]!; emitted[1] = relative[4]!; emitted[2] = relative[5]!;
-            emitted[3] = relative[9]!; emitted[4] = relative[10]!; emitted[5] = relative[11]!;
-            emitted[6] = relative[15]!; emitted[7] = relative[16]!; emitted[8] = relative[17]!;
+            emitted[0] = relative[3]!;
+            emitted[1] = relative[4]!;
+            emitted[2] = relative[5]!;
+            emitted[3] = relative[9]!;
+            emitted[4] = relative[10]!;
+            emitted[5] = relative[11]!;
+            emitted[6] = relative[15]!;
+            emitted[7] = relative[16]!;
+            emitted[8] = relative[17]!;
             block(v0, v1, emitted);
           } else {
-            emitted[0] = relative[18]!; emitted[1] = relative[19]!; emitted[2] = relative[20]!;
-            emitted[3] = relative[24]!; emitted[4] = relative[25]!; emitted[5] = relative[26]!;
-            emitted[6] = relative[30]!; emitted[7] = relative[31]!; emitted[8] = relative[32]!;
+            emitted[0] = relative[18]!;
+            emitted[1] = relative[19]!;
+            emitted[2] = relative[20]!;
+            emitted[3] = relative[24]!;
+            emitted[4] = relative[25]!;
+            emitted[5] = relative[26]!;
+            emitted[6] = relative[30]!;
+            emitted[7] = relative[31]!;
+            emitted[8] = relative[32]!;
             block(v1, v0, emitted);
           }
           continue;
         }
         restrict(selected.frameFlat, chunks);
         const dimension: number = 3 * chunks;
-        if (!projectSemidefinite(dimension, relative, vectors, values, true)) return false;
+        if (!projectSemidefinite(dimension, relative, vectors, values, true))
+          return false;
         for (let i: number = 0; i < activeLen; ++i) {
           const row: number = selected.active[i]!;
           const vRow: number = vertices[row]!;
@@ -390,9 +432,15 @@ export function prepareGarmentBarrier(activation: number): {
                 e22 += weight * relative[kRow2 + l3 + 2]!;
               }
             }
-            emitted[0] = e00; emitted[1] = e01; emitted[2] = e02;
-            emitted[3] = e10; emitted[4] = e11; emitted[5] = e12;
-            emitted[6] = e20; emitted[7] = e21; emitted[8] = e22;
+            emitted[0] = e00;
+            emitted[1] = e01;
+            emitted[2] = e02;
+            emitted[3] = e10;
+            emitted[4] = e11;
+            emitted[5] = e12;
+            emitted[6] = e20;
+            emitted[7] = e21;
+            emitted[8] = e22;
             block(vRow, vCol, emitted);
           }
         }
@@ -407,7 +455,8 @@ export function prepareGarmentBarrier(activation: number): {
       for (const pair of pairs) {
         readGarmentPair(pair.edges, pair.vertices, positions, y);
         const distance2: number = measureGarmentPair(pair.edges, pair.type, y);
-        if (distance2 < (pair.offset + 1e-9) ** 2) near.push({ pair, distance2 });
+        if (distance2 < (pair.offset + 1e-9) ** 2)
+          near.push({ pair, distance2 });
       }
       return (): boolean => near.some(({ pair, distance2 }) => square(pair, positions) < distance2);
     },
@@ -432,7 +481,10 @@ export function prepareGarmentBarrier(activation: number): {
         const h2: number = 9 * (6 + p);
         for (let j: number = 0; j < 9; ++j)
           scratch[dstRow + j] =
-            f0k * hessian[h0 + j]! + f1k * hessian[h1 + j]! + f2k * hessian[h2 + j]!;
+            f0k * hessian[h0 +
+              j]! + f1k * hessian[h1 +
+              j]! + f2k * hessian[h2 +
+              j]!;
       }
     }
     const dimension: number = 3 * chunks;
@@ -453,4 +505,11 @@ export function prepareGarmentBarrier(activation: number): {
         }
       }
   }
+}
+
+interface IProjection {
+  readonly active: readonly number[];
+  readonly basisFlat: Float64Array;
+  readonly chunks: number;
+  readonly frameFlat: Float64Array;
 }

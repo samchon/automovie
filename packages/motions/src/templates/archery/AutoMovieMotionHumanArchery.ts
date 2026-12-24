@@ -13,15 +13,15 @@ import type {
   IAutoMovieMotionHumanSideRule,
 } from "@automovie/interface";
 
+import { rangedPlay } from "../../internal/play/rangedPlay";
+import { sided } from "../../internal/social-act/sided";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
+import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { sided } from "../../internal/social-act/sided";
-import { rangedPlay } from "../../internal/play/rangedPlay";
-import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 
 const { freeArm } = rangedPlay;
@@ -144,7 +144,11 @@ export namespace AutoMovieMotionHumanArchery {
   }
 
   /** Low before the breastbone, where both hands and the string are in view. The shares are authored choices. */
-  export const NOCKING = { out: 0.08, up: 0.04, ahead: 0.34 } as const satisfies INockPlace;
+  export const NOCKING = {
+    out: 0.08,
+    up: 0.04,
+    ahead: 0.34,
+  } as const satisfies INockPlace;
 
   /** Where a drawing hand comes to rest beside the face. */
   export interface IAnchor {
@@ -275,7 +279,7 @@ export namespace AutoMovieMotionHumanArchery {
       (hand: AutoMovieHumanSide) => {
         const clear: IAutoMovieMotionFrameTarget =
           quiver === undefined
-            ? p.carry ?? { type: "place", name: "carry", side: hand }
+            ? (p.carry ?? { type: "place", name: "carry", side: hand })
             : {
                 type: "proportional",
                 of: { type: "site", entity: quiver, site: "socket" },
@@ -466,7 +470,8 @@ export namespace AutoMovieMotionHumanArchery {
 
   export function drawBow(p: IDrawBow): IAutoMovieMotionHumanPlay {
     const { bow, line, draw, hold, drawTravel, curl = 55 } = p;
-    return rangedPlay("drawBow",
+    return rangedPlay(
+      "drawBow",
       p.hand ?? drawing(bow),
       (hand: AutoMovieHumanSide) => ({
         decisive: "drawn",
@@ -477,29 +482,33 @@ export namespace AutoMovieMotionHumanArchery {
             { name: "drawn", length: hold, fixed: true },
           ],
         },
-        groups: { action: [
-          sideOn(hand, p, "draw"), sight(line, "draw"), aimBow(bow, hand, p, "draw"),
-          keep(bow, hand),
-          AutoMovieMotionHumanGrip.drive({
-            target: { type: "site", entity: bow, site: "string" },
-            effector: { type: "hand", side: hand, surface: "grip" },
-            mechanism: {
-              type: "slide",
-              travel: drawTravel ?? { to: shot(hand, p) },
-            },
-            start: "start",
-            time: "draw",
-            holdEnd: "drawn",
-            release: "end",
-          }),
-          AutoMovieMotionHumanHand.shape<"draw" | "end">({
-            side: hand,
-            shape: "relaxed",
-            curl,
-            start: "draw",
-            end: "end",
-          }),
-        ] },
+        groups: {
+          action: [
+            sideOn(hand, p, "draw"),
+            sight(line, "draw"),
+            aimBow(bow, hand, p, "draw"),
+            keep(bow, hand),
+            AutoMovieMotionHumanGrip.drive({
+              target: { type: "site", entity: bow, site: "string" },
+              effector: { type: "hand", side: hand, surface: "grip" },
+              mechanism: {
+                type: "slide",
+                travel: drawTravel ?? { to: shot(hand, p) },
+              },
+              start: "start",
+              time: "draw",
+              holdEnd: "drawn",
+              release: "end",
+            }),
+            AutoMovieMotionHumanHand.shape<"draw" | "end">({
+              side: hand,
+              shape: "relaxed",
+              curl,
+              start: "draw",
+              end: "end",
+            }),
+          ],
+        },
       }),
       { overlay: true },
     );
@@ -507,68 +516,80 @@ export namespace AutoMovieMotionHumanArchery {
 
   export function loose(p: ILoose): IAutoMovieMotionHumanPlay {
     const { bow, arrow, speed, line, follow = 0.5 } = p;
-    return rangedPlay("loose", p.hand ?? drawing(bow), (hand) => ({
-      decisive: "release",
-      timing: {
-        phases: [
-          {
-            name: "aim",
-            length: p.delay,
-            event: false,
-            fixed: true,
-          },
-          { name: "release", length: p.release, fixed: true },
-          {
-            name: "followThrough",
-            length: p.followThrough,
-            fixed: true,
-          },
-        ],
-      },
-      groups: { action: [
-        sideOn(hand, p, "release"), sight(line, "release"),
-        aimBow(bow, hand, p, "release"),
-        AutoMovieMotionHumanReach.arm({
-          side: hand,
-          start: "release",
-          stages: [
+    return rangedPlay(
+      "loose",
+      p.hand ?? drawing(bow),
+      (hand) => ({
+        decisive: "release",
+        timing: {
+          phases: [
             {
-              type: "goal",
-              goal: {
-                effector: { type: "hand", side: hand },
-                target: { type: "proportional", of: shot(hand, p), y: { shares: { hand: -follow } } },
-                align: "frame",
-                track: "live",
-              },
-              start: "end",
+              name: "aim",
+              length: p.delay,
+              event: false,
+              fixed: true,
+            },
+            { name: "release", length: p.release, fixed: true },
+            {
+              name: "followThrough",
+              length: p.followThrough,
+              fixed: true,
             },
           ],
-          carrierRecourse: [],
-        }),
-        keep(bow, hand),
-        AutoMovieMotionHumanCustody.loose({
-          prop: arrow,
-          side: hand,
-          time: "release",
-          line: { type: "own", from: "nock", to: "tip" },
-          speed,
-        }),
-        AutoMovieMotionHumanMechanism.drive({
-          prop: bow,
-          articulation: "string",
-          keys: [
-            { time: "release", travel: 0, stop: true },
-            { time: "followThrough", travel: "rest", stop: true },
+        },
+        groups: {
+          action: [
+            sideOn(hand, p, "release"),
+            sight(line, "release"),
+            aimBow(bow, hand, p, "release"),
+            AutoMovieMotionHumanReach.arm({
+              side: hand,
+              start: "release",
+              stages: [
+                {
+                  type: "goal",
+                  goal: {
+                    effector: { type: "hand", side: hand },
+                    target: {
+                      type: "proportional",
+                      of: shot(hand, p),
+                      y: { shares: { hand: -follow } },
+                    },
+                    align: "frame",
+                    track: "live",
+                  },
+                  start: "end",
+                },
+              ],
+              carrierRecourse: [],
+            }),
+            keep(bow, hand),
+            AutoMovieMotionHumanCustody.loose({
+              prop: arrow,
+              side: hand,
+              time: "release",
+              line: { type: "own", from: "nock", to: "tip" },
+              speed,
+            }),
+            AutoMovieMotionHumanMechanism.drive({
+              prop: bow,
+              articulation: "string",
+              keys: [
+                { time: "release", travel: 0, stop: true },
+                { time: "followThrough", travel: "rest", stop: true },
+              ],
+            }),
+            AutoMovieMotionHumanHand.shape<"release" | "end">({
+              side: hand,
+              shape: "flat",
+              start: "release",
+              end: "end",
+            }),
           ],
-        }),
-        AutoMovieMotionHumanHand.shape<"release" | "end">({
-          side: hand,
-          shape: "flat",
-          start: "release",
-          end: "end",
-        }),
-      ] },
-    }), { overlay: true });
+        },
+      }),
+      { overlay: true },
+    );
   }
 
   /** The bow hand keeps the bow through the act. */
@@ -628,8 +649,14 @@ export namespace AutoMovieMotionHumanArchery {
   type IShot = IForm & Pick<IDrawBow, "line">;
 
   /** The line of the arrow at full draw: from the anchor, +Y toward the mark and +Z up. */
-  function shot(hand: AutoMovieHumanSide, { line, anchor = ANCHORS.mouth }: IShot): IAutoMovieMotionFrameTargetAimed {
-    const site: IAutoMovieMotionFrameTargetSite = { type: "site", site: sided(anchor.region, hand) };
+  function shot(
+    hand: AutoMovieHumanSide,
+    { line, anchor = ANCHORS.mouth }: IShot,
+  ): IAutoMovieMotionFrameTargetAimed {
+    const site: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      site: sided(anchor.region, hand),
+    };
     return {
       type: "aimed",
       at: {
@@ -684,7 +711,9 @@ export namespace AutoMovieMotionHumanArchery {
     });
   }
 
-  function armLengths(share: number): IAutoMovieMotionFrameTargetProportional.ILength {
+  function armLengths(
+    share: number,
+  ): IAutoMovieMotionFrameTargetProportional.ILength {
     return { shares: { upperArm: share, forearm: share } };
   }
 
@@ -693,5 +722,8 @@ export namespace AutoMovieMotionHumanArchery {
   }
 
   /** The dominant hand. */
-  const DOMINANT: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
+  const DOMINANT: IAutoMovieMotionHumanSideRule = {
+    type: "dominant",
+    limb: "hand",
+  };
 }

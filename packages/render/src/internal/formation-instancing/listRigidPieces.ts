@@ -21,27 +21,42 @@ export function listRigidPieces(
 ): readonly IRigidPiece[] {
   const { geometry, material }: THREE.Mesh = mesh;
   if (isBatchedMesh(mesh)) {
-    tell("geometry", mesh.name, "has a nested batch of several shapes, which is left out.",
-      "Supply its shapes as parts of their own.");
+    tell(
+      "geometry",
+      mesh.name,
+      "has a nested batch of several shapes, which is left out.",
+      "Supply its shapes as parts of their own.",
+    );
     return [];
   }
-  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute("position");
+  const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(
+    "position",
+  );
   if (position === undefined) {
-    tell("geometry.position", mesh.name, "has a source mesh with no vertex positions, which is left out.",
-      "Supply a source mesh with its vertex positions.");
+    tell(
+      "geometry.position",
+      mesh.name,
+      "has a source mesh with no vertex positions, which is left out.",
+      "Supply a source mesh with its vertex positions.",
+    );
     return [];
   }
   const skinned: boolean = isSkinnedMesh(mesh);
   if (skinned)
     tell("skin", mesh.name, "has a skinned source mesh, which is drawn at rest and does not bend.",
       "Choose a model of rigid parts for this instanced tier.");
-  const morphed: boolean = hasGeometryMorphTargets(geometry) || readSparseMorphLayout(geometry) !== undefined;
+  const morphed: boolean = hasGeometryMorphTargets(geometry) ||
+    readSparseMorphLayout(geometry) !== undefined;
   if (morphed)
     tell("geometry.morphAttributes", mesh.name, "has morph-target source geometry, which is drawn without its targets.",
       "Bake the shape of the mesh before it is instanced.");
-  const color: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute("color");
+  const color: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined = geometry.getAttribute(
+    "color",
+  );
   const colorless: boolean = color !== undefined &&
-    ((color.itemSize !== 3 && color.itemSize !== 4) || color.count !== position.count);
+    ((color.itemSize !== 3 &&
+      color.itemSize !== 4) ||
+      color.count !== position.count);
   if (colorless)
     tell("geometry.color", { components: color!.itemSize, vertices: color!.count },
       "needs one RGB or RGBA colour per vertex, and is drawn without them.",
@@ -60,13 +75,20 @@ export function listRigidPieces(
 
   const total: number = geometry.index?.count ?? position.count;
   const from: number = Math.max(geometry.drawRange.start, 0);
-  const to: number = Math.min(geometry.drawRange.start + geometry.drawRange.count, total);
-  const draws: readonly Pick<IRigidPiece, "material" | "range">[] = Array.isArray(material)
+  const to: number = Math.min(
+    geometry.drawRange.start + geometry.drawRange.count,
+    total,
+  );
+  const draws: readonly Pick<IRigidPiece, "material" | "range">[] = Array.isArray(
+    material,
+  )
     ? geometry.groups.flatMap(({ start, count, materialIndex = 0 }) => {
         const own: THREE.Material | undefined = material[materialIndex];
         const first: number = Math.max(start, from);
         const last: number = Math.min(start + count, to);
-        return own === undefined || last <= first ? [] : [{ material: own, range: { start: first, count: last - first } }];
+        return own === undefined || last <= first
+          ? []
+          : [{ material: own, range: { start: first, count: last - first } }];
       })
     : [{ material }];
   if (draws.length === 0)

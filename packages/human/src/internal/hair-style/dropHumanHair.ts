@@ -37,7 +37,10 @@ export function dropHumanHair(
   stiff: number,
 ): number {
   const last: number = path.length / 3 - 1;
-  const bent: number = Math.max(1, Math.min(last - from + 1, Math.round(last / 3)));
+  const bent: number = Math.max(
+    1,
+    Math.min(last - from + 1, Math.round(last / 3)),
+  );
   const way: Float64Array = new Float64Array(3);
   let side: number = 0;
   let rests: boolean = false;
@@ -49,7 +52,9 @@ export function dropHumanHair(
     const y: number = path[at - 2]!;
     const z: number = path[at - 1]!;
     const below: number = (last - k + 1) * step;
-    const share: number = k < stiff ? 0 : 1 - Math.exp(-step * below * below / (Math.PI * AutoMovieGeometryMath.pow(BENDING, 3)));
+    const share: number = k < stiff
+      ? 0
+      : 1 - Math.exp(-step * below * below / (Math.PI * AutoMovieGeometryMath.pow(BENDING, 3)));
     heading[0]! *= 1 - share;
     heading[1] = (1 - share) * heading[1]! - share;
     heading[2]! *= 1 - share;
@@ -57,7 +62,10 @@ export function dropHumanHair(
     const far: number = Math.hypot(x, y, z);
     // Near the skin nothing goes into it.
     if (far - shell.radius(x, y, z) < 1.5 * margin && y > NECK) {
-      const inward: number = (heading[0]! * x + heading[1]! * y + heading[2]! * z) / far;
+      const inward: number = (heading[0]! * x +
+        heading[1]! * y +
+        heading[2]! * z) /
+        far;
       if (inward < 0) {
         heading[0]! -= inward * x / far;
         heading[1]! -= inward * y / far;
@@ -65,8 +73,13 @@ export function dropHumanHair(
       }
     }
     unit(heading);
-    for (let axis: number = 0; axis < 3; ++axis) path[at + axis] = path[at - 3 + axis]! + step * heading[axis]!;
-    if (side === 0 && path[at + 1]! < body.roof + 0.03) side = body.side(path[at]!, path[at + 2]!);
+    for (let axis: number = 0; axis < 3; ++axis)
+      path[at +
+      axis] = path[at - 3 +
+      axis]! + step * heading[axis]!;
+    if (side === 0 && path[at +
+      1]! < body.roof + 0.03)
+      side = body.side(path[at]!, path[at + 2]!);
     way.set(heading);
     const flat: number = Math.max(1e-6, Math.hypot(x, z));
     const out: number = Math.max(0, (heading[0]! * x + heading[2]! * z) / flat);
@@ -78,11 +91,20 @@ export function dropHumanHair(
         rests = true;
         // On the shoulder the hair slides to its side, ever less. At one pace long
         // hair would open like a fan and bare the middle.
-        path[at]! += 0.5 * step * side * (CREEP + (1 - CREEP) * Math.max(0, 1 - rested / SLIDE));
+        path[at]! +=
+          0.5 * step * side * (CREEP +
+          (1 -
+          CREEP) * Math.max(0, 1 - rested / SLIDE));
       }
-      for (let axis: number = 0; axis < 3; ++axis) way[axis] = path[at + axis]! - path[at - 3 + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        way[axis] = path[at +
+        axis]! - path[at - 3 +
+        axis]!;
       unit(way);
-      for (let axis: number = 0; axis < 3; ++axis) path[at + axis] = path[at - 3 + axis]! + step * way[axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        path[at +
+        axis] = path[at - 3 +
+        axis]! + step * way[axis]!;
     }
     // The body only holds the hair off. It gives it no way of its own. An ear
     // likewise, or a short end would stand out below it.
@@ -107,7 +129,12 @@ export function dropHumanHair(
 }
 
 /** Turn a heading about the level line round the head, from down toward the head. */
-function curlIn(heading: Float64Array, x: number, z: number, angle: number): void {
+function curlIn(
+  heading: Float64Array,
+  x: number,
+  z: number,
+  angle: number,
+): void {
   const away: number = Math.max(1e-6, Math.hypot(x, z));
   // The axis is the ground's direction crossed with the way to the head.
   const ax: number = z / away;

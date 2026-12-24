@@ -8,9 +8,6 @@ import type { AutoMovieArchetypeTrampoline } from "../../models/gym/AutoMovieArc
 import { touching } from "../contact-surfaces/touching";
 import { TRAMPOLINE_MARGIN } from "./TRAMPOLINE_MARGIN";
 
-/** Authored radius of a spring's coil, metres. */
-const SPRING: number = 0.006;
-
 /**
  * A bed hung by a row of springs along each side inside a frame of four rails on
  * four legs.
@@ -32,7 +29,11 @@ export function declareTrampoline(
   const railRadius = { dimension: "railRadius" } as const;
   const floor = { operator: "*", left: -1, right: height } as const;
   // The regulation margin runs to the outside of the rail, not its axis.
-  const inset = { operator: "-", left: TRAMPOLINE_MARGIN, right: railRadius } as const;
+  const inset = {
+    operator: "-",
+    left: TRAMPOLINE_MARGIN,
+    right: railRadius,
+  } as const;
   const rails = [
     { name: "left", from: "leg-3", to: "leg-1" },
     { name: "right", from: "leg-4", to: "leg-2" },
@@ -95,7 +96,9 @@ export function declareTrampoline(
       },
       ...springs,
       ...rails.map(
-        ({ name, from, to }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
+        (
+          { name, from, to },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
           id: `rail-${name}`,
           color: "#3c6fb4",
           shape: {
@@ -107,7 +110,9 @@ export function declareTrampoline(
         }),
       ),
       ...legs.map(
-        ({ name, x, z, out }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
+        (
+          { name, x, z, out },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeTrampoline.Dimension> => ({
           id: name,
           color: "#3c6fb4",
           shape: {
@@ -152,3 +157,6 @@ export function declareTrampoline(
     physics: { mass, material: "steel" },
   };
 }
+
+/** Authored radius of a spring's coil, metres. */
+const SPRING: number = 0.006;

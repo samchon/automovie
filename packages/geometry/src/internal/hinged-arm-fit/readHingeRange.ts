@@ -1,6 +1,3 @@
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieFitChainToTargetProps,
@@ -10,6 +7,10 @@ import type {
   IAutoMovieResolvedJointAngles,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 
 /**
  * The mid joint's flexion range as rotation about its own hinge, radians: what

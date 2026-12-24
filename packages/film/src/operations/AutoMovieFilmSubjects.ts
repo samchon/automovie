@@ -13,6 +13,9 @@ export namespace AutoMovieFilmSubjects {
     props: IAutoMovieLowerServiceNetwork.IProps,
   ): IAutoMovieLowerServiceNetwork.IResult {
     const staged = AutoMovieGeometryService.lowerServiceNetwork(props);
-    return { ...staged, value: { ...staged.value, serviceNetworks: [props.network] } };
+    return {
+      ...staged,
+      value: { ...staged.value, serviceNetworks: [props.network] },
+    };
   }
 }

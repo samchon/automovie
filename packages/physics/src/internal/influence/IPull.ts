@@ -11,5 +11,9 @@ export interface IPull {
    * `whole` tells whether it is that on a point at the centre of mass. Otherwise it is the pull on the
    * shape, whose line runs through the place itself.
    */
-  readonly read: (x: number, y: number, z: number) => { readonly mean: readonly [number, number, number]; readonly whole: boolean };
+  readonly read: (
+    x: number,
+    y: number,
+    z: number,
+  ) => { readonly mean: readonly [number, number, number]; readonly whole: boolean };
 }

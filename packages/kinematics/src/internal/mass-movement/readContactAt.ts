@@ -10,5 +10,8 @@ export function readContactAt(
   span: Pick<IMassSpan, "begin" | "end">,
   at: number,
 ): AutoMovieKinematicsMassSupport.IContact {
-  return { ...contact.at, ...readContactForces({ ...contact.at, ...takeContactCurves(contact) }, span, at) };
+  return {
+    ...contact.at,
+    ...readContactForces({ ...contact.at, ...takeContactCurves(contact) }, span, at),
+  };
 }

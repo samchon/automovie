@@ -6,7 +6,9 @@ import { kindsOf } from "../authored-measures/kindsOf";
  * no builder imports the owner that imports it.
  */
 /** Every kind. */
-export const WHEELCHAIR_RECIPE_KINDS: readonly AutoMovieArchetypeWheelchair.Kind[] = kindsOf<AutoMovieArchetypeWheelchair.Kind>({
-  selfPropelled: true,
-  transport: true,
-});
+export const WHEELCHAIR_RECIPE_KINDS: readonly AutoMovieArchetypeWheelchair.Kind[] = kindsOf<AutoMovieArchetypeWheelchair.Kind>(
+  {
+    selfPropelled: true,
+    transport: true,
+  },
+);

@@ -9,12 +9,6 @@ import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
 
-type Dimension = StationeryDrawDimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** How far inside the near edge a loose sheet is pinched unless stated, metres. */
-const PINCH: number = 0.02;
-
 /**
  * A loose sheet or a folded map lying flat, its head toward `-Z`.
  *
@@ -31,6 +25,12 @@ export function createPaperArchetype(
     ? createMap(params, seed)
     : createSheet(params, seed);
 }
+type Dimension = StationeryDrawDimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** How far inside the near edge a loose sheet is pinched unless stated, metres. */
+const PINCH: number = 0.02;
 
 function createSheet(
   params: AutoMovieArchetypePaper.ISheetParams,

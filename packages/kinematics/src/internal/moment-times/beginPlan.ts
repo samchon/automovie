@@ -7,7 +7,9 @@ import { passBegin } from "./passBegin";
  *
  * What has passed keeps its seconds, and every other moment comes behind it.
  */
-export function beginPlan(props: AutoMovieKinematicsMomentTimes.IProps): IMomentPlan {
+export function beginPlan(
+  props: AutoMovieKinematicsMomentTimes.IProps,
+): IMomentPlan {
   const { moments, events, cuts, past = null }: AutoMovieKinematicsMomentTimes.IProps = props;
   const plan: IMomentPlan = {
     seconds: moments.map(({ second }): number | null => second),

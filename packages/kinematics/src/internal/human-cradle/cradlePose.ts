@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRotationOperations as R,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -30,11 +30,17 @@ export function cradlePose(
   const ray: Point = V.subtract(nape.position, wrist.position);
   const span: number = V.length(ray);
   if (!(lower > 0 && span > lower && span <= Number.MAX_VALUE)) return null;
-  const rise: number = span * Math.sqrt((span - lower) / span * (1 + lower / span));
+  const rise: number = span *
+    Math.sqrt((span - lower) / span * (1 + lower / span));
   const drop: number = shoulder.y - elbow.y + rise;
   if (!(drop > 0 && drop < upper && upper <= Number.MAX_VALUE)) return null;
-  const radius: number = upper * Math.sqrt((upper - drop) / upper * (1 + drop / upper));
-  const middle: Point = { x: shoulder.x, y: shoulder.y - drop, z: shoulder.z + radius };
+  const radius: number = upper *
+    Math.sqrt((upper - drop) / upper * (1 + drop / upper));
+  const middle: Point = {
+    x: shoulder.x,
+    y: shoulder.y - drop,
+    z: shoulder.z + radius,
+  };
   const across: number = side === "left" ? lower : -lower;
   const target: Point = { x: middle.x - across, y: middle.y, z: middle.z };
 
@@ -46,17 +52,41 @@ export function cradlePose(
   const axis: Point = V.normalize(ray);
   const tangent: Point = V.cross(axis, normal);
   const direction: Point = V.normalize({ x: across, y: rise, z: 0 });
-  if (!(V.length(tangent) > 0 && radius > 0 && V.length(target) <= Number.MAX_VALUE)) return null;
-  const rotation: Frame["rotation"] = R.aimPlane(axis, V.normalize(tangent), direction,
-    V.normalize(V.cross(up, direction)), 0);
+  if (
+    !(V.length(tangent) > 0 &&
+    radius > 0 &&
+    V.length(target) <= Number.MAX_VALUE)
+  )
+    return null;
+  const rotation: Frame["rotation"] = R.aimPlane(
+    axis,
+    V.normalize(tangent),
+    direction,
+    V.normalize(V.cross(up, direction)),
+    0,
+  );
   if (!(Q.rotateVector(rotation, normal).y < 0)) return null;
-  const bundle: Frame = { rotation, position: V.subtract(target, Q.rotateVector(rotation, wrist.position)) };
+  const bundle: Frame = {
+    rotation,
+    position: V.subtract(target, Q.rotateVector(rotation, wrist.position)),
+  };
   // The palm's +Y opposes the surface. Its +Z (fingers) points headward
   // along the tangent, leaving the supporting wrist on the seat side.
   const palm: Frame = {
     position: nape.position,
-    rotation: R.aimPlane(up, { x: 0, y: 0, z: 1 }, V.scale(normal, -1),
-      V.normalize(V.cross(normal, tangent)), 0),
+    rotation: R.aimPlane(
+      up,
+      { x: 0, y: 0, z: 1 },
+      V.scale(normal, -1),
+      V.normalize(V.cross(normal, tangent)),
+      0,
+    ),
   };
-  return { bundle, middle, radius, palm, hand: Rigid.prepareCompose(bundle)(wrist) };
+  return {
+    bundle,
+    middle,
+    radius,
+    palm,
+    hand: Rigid.prepareCompose(bundle)(wrist),
+  };
 }

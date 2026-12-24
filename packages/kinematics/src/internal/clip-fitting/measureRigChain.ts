@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { clipPlaceAt } from "./clipPlaceAt";
 import { listRigChain } from "./listRigChain";
@@ -11,10 +14,17 @@ import { placeRigSite } from "./placeRigSite";
  *
  * @param frames The links as a sweep returns them, seven numbers for each.
  */
-export function measureRigChain(rig: IAutoMovieResolvedRig, frames: Float64Array, end: number): number {
+export function measureRigChain(
+  rig: IAutoMovieResolvedRig,
+  frames: Float64Array,
+  end: number,
+): number {
   const places: readonly IAutoMovieVector3[] = [
     ...listRigChain(rig, end).map((link) => clipPlaceAt(frames, 7 * link)),
     placeRigSite(rig, frames, rig.ends[end]!.site).position,
   ];
-  return places.slice(1).reduce((sum, place, index) => sum + V.distance(place, places[index]!), 0);
+  return places.slice(1).reduce(
+    (sum, place, index) => sum + V.distance(place, places[index]!),
+    0,
+  );
 }

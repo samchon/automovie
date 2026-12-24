@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { RETAIL_CHECKOUT_BANDS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_BANDS";
 import { RETAIL_CHECKOUT_REFERENCE } from "../../internal/retail-checkout/RETAIL_CHECKOUT_REFERENCE";
 import { RETAIL_CHECKOUT_UNITS } from "../../internal/retail-checkout/RETAIL_CHECKOUT_UNITS";
 import { createRetailCheckoutArchetype } from "../../internal/retail-checkout/createRetailCheckoutArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Declares a handheld barcode scanner or a retail checkout counter. */
 export namespace AutoMovieArchetypeRetailCheckout {
@@ -122,8 +122,10 @@ export namespace AutoMovieArchetypeRetailCheckout {
     RETAIL_CHECKOUT_UNITS;
 
   /** Authored layout of a barcode scanner. */
-  export interface IBarcodeScannerParams
-    extends Record<BarcodeScannerDimension, number> {
+  export interface IBarcodeScannerParams extends Record<
+    BarcodeScannerDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -138,8 +140,10 @@ export namespace AutoMovieArchetypeRetailCheckout {
   }
 
   /** Authored layout of a checkout counter. */
-  export interface ICheckoutCounterParams
-    extends Record<CheckoutCounterDimension, number> {
+  export interface ICheckoutCounterParams extends Record<
+    CheckoutCounterDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -165,7 +169,10 @@ export namespace AutoMovieArchetypeRetailCheckout {
   export type Kind = "barcodeScanner" | "checkoutCounter";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ barcodeScanner: true, checkoutCounter: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    barcodeScanner: true,
+    checkoutCounter: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<{

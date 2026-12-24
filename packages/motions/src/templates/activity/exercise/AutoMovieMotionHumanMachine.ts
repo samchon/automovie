@@ -9,8 +9,8 @@ import type {
   IAutoMovieMotionHumanReach,
 } from "@automovie/interface";
 
-import { exerciseClock } from "../../../internal/exercise/exerciseClock";
 import type { IExerciseMachine } from "../../../internal/exercise/IExerciseMachine";
+import { exerciseClock } from "../../../internal/exercise/exerciseClock";
 import { machineParts } from "../../../internal/exercise/machineParts";
 import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
@@ -190,21 +190,34 @@ export namespace AutoMovieMotionHumanMachine {
   export function legPress(props: ILegPress): IAutoMovieMotionHumanPlay {
     const { on, seat, feet, release, manner } = props;
     const clock = exerciseClock({ ...props, lowers: "back" });
-    const machine = machineParts(props, clock, { leaves: release !== undefined });
-    const site = (name: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: on, site: name });
+    const machine = machineParts(props, clock, {
+      leaves: release !== undefined,
+    });
+    const site = (name: string): IAutoMovieMotionFrameTargetSite => ({
+      type: "site",
+      entity: on,
+      site: name,
+    });
     return {
       name: "legPress",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "seat", operation: "ride" },
         parts: machine.parts,
         policy: { decisive: clock.decisive },
       },
       binding: {
-        timing: { phases: clock.phases, names: clock.names, ...(manner === undefined ? {} : { manner }) },
+        timing: {
+          phases: clock.phases,
+          names: clock.names,
+          ...(manner === undefined ? {} : { manner }),
+        },
         operands: {
           seat: AutoMovieMotionHumanBase.ride<string>({
-            site: site(seat), posture: "seat", feet: { left: site(feet.left), right: site(feet.right) },
+            site: site(seat),
+            posture: "seat",
+            feet: { left: site(feet.left), right: site(feet.right) },
           }),
         },
         groups: machine.groups,
@@ -228,40 +241,73 @@ export namespace AutoMovieMotionHumanMachine {
   export function legCurl(props: ILegCurl): IAutoMovieMotionHumanPlay {
     const { on, lever, knees, body, hands, release } = props;
     const machine: IExerciseMachine = {
-      on, hands, travels: [{ joint: lever, effort: knees.effort - knees.start }],
+      on,
+      hands,
+      travels: [{ joint: lever, effort: knees.effort - knees.start }],
     };
-    const planted = (from: string, back: string): Contact[] => SIDES.flatMap((side): Contact[] => [
+    const planted = (from: string, back: string): Contact[] => SIDES.flatMap((
+      side,
+    ): Contact[] => [
       { effector: { type: "foot", side }, end: from },
       ...(release === undefined ? [] : [{ effector: { type: "foot" as const, side }, target: entered(side), start: back }]),
     ]);
     const common = {
-      name: "legCurl", set: props, lowers: "back", balance: "free",
-      layers: (clock: exerciseClock.IClock) => machineParts(machine, clock, { leaves: release !== undefined }),
+      name: "legCurl",
+      set: props,
+      lowers: "back",
+      balance: "free",
+      layers: (clock: exerciseClock.IClock) =>
+        machineParts(machine, clock, { leaves: release !== undefined }),
     } as const;
     if (body.type === "seated") {
       const { back, lean = 0 } = body;
       // Level thighs under a trunk that leans back.
       const bent = (flexion: number): stagedExercise.IPosition => ({
-        posture: { pitch: -lean, joints: { ...FLAT, ...bothHips(90 - lean), ...bothKnees(flexion) } },
+        posture: {
+          pitch: -lean,
+          joints: { ...FLAT, ...bothHips(90 - lean), ...bothKnees(flexion) },
+        },
       });
       return stagedExercise({
-        ...common, ends: "seated", rest: bent(knees.start), effort: bent(knees.effort),
+        ...common,
+        ends: "seated",
+        rest: bent(knees.start),
+        effort: bent(knees.effort),
         contacts: ({ first, closes }) => [
           ...planted("entering", "leaving"),
           { effector: { type: "pelvis", point: "seat" } },
-          { effector: { type: "back" }, target: back, start: first, ...(release === undefined ? {} : { end: closes }) },
+          {
+            effector: { type: "back" },
+            target: back,
+            start: first,
+            ...(release === undefined ? {} : { end: closes }),
+          },
         ],
       });
     }
     const flat = (flexion: number): stagedExercise.IPosition =>
-      ({ posture: { pitch: 90, joints: { ...FLAT, ...bothHips(0), ...bothKnees(flexion) } } });
+      ({
+        posture: {
+          pitch: 90,
+          joints: { ...FLAT, ...bothHips(0), ...bothKnees(flexion) },
+        },
+      });
     /** On the pad, ahead of its end by lengths of the performer's own body. */
-    const along = (x: number, z?: IAutoMovieMotionFrameTargetProportional.ILength["shares"]): IAutoMovieMotionFrameTarget => ({
-      type: "proportional", of: { type: "root" }, axes: "heading",
-      x: { from: body.pad, shares: { hipHalfWidth: x } }, y: { from: body.pad },
+    const along = (
+      x: number,
+      z?: IAutoMovieMotionFrameTargetProportional.ILength["shares"],
+    ): IAutoMovieMotionFrameTarget => ({
+      type: "proportional",
+      of: { type: "root" },
+      axes: "heading",
+      x: { from: body.pad, shares: { hipHalfWidth: x } },
+      y: { from: body.pad },
       z: { from: body.pad, ...(z === undefined ? {} : { shares: z }) },
     });
-    const lain = { start: "entering", ...(release === undefined ? {} : { end: "leaving" }) };
+    const lain = {
+      start: "entering",
+      ...(release === undefined ? {} : { end: "leaving" }),
+    };
     return stagedExercise({
       ...common, ends: release === undefined ? "lying" : "standing",
       rest: flat(knees.start), effort: flat(knees.effort),
@@ -279,11 +325,23 @@ export namespace AutoMovieMotionHumanMachine {
   }
 
   /** Pull with both arms from a seat. */
-  function seated(name: string, props: IHandled, lean: number): IAutoMovieMotionHumanPlay {
-    const sits: stagedExercise.IPosition = { posture: { pitch: -lean, joints: FLAT } };
+  function seated(
+    name: string,
+    props: IHandled,
+    lean: number,
+  ): IAutoMovieMotionHumanPlay {
+    const sits: stagedExercise.IPosition = {
+      posture: { pitch: -lean, joints: FLAT },
+    };
     return stagedExercise({
-      name, set: props, layers: moves(props, towardHip), lowers: "back", ends: "seated", balance: "free",
-      rest: sits, effort: sits,
+      name,
+      set: props,
+      layers: moves(props, towardHip),
+      lowers: "back",
+      ends: "seated",
+      balance: "free",
+      rest: sits,
+      effort: sits,
       contacts: () => [...FEET, { effector: { type: "pelvis", point: "seat" } }],
     });
   }
@@ -292,17 +350,29 @@ export namespace AutoMovieMotionHumanMachine {
   function standing(
     name: string, props: IHandled, knees: number, elbow: machineParts.ISet["elbow"],
   ): IAutoMovieMotionHumanPlay {
-    const stands: stagedExercise.IPosition = { posture: { pitch: 0, joints: { ...FLAT, ...bothKnees(knees) } } };
+    const stands: stagedExercise.IPosition = {
+      posture: { pitch: 0, joints: { ...FLAT, ...bothKnees(knees) } },
+    };
     return stagedExercise({
-      name, set: props, layers: moves(props, elbow), lowers: "back", ends: "standing",
-      rest: stands, effort: stands, contacts: () => FEET,
+      name,
+      set: props,
+      layers: moves(props, elbow),
+      lowers: "back",
+      ends: "standing",
+      rest: stands,
+      effort: stands,
+      contacts: () => FEET,
     });
   }
 
   /** The machine that the hands of a set hold. */
-  function moves(props: IHandled, elbow: machineParts.ISet["elbow"]): NonNullable<stagedExercise.IProps["layers"]> {
+  function moves(
+    props: IHandled,
+    elbow: machineParts.ISet["elbow"],
+  ): NonNullable<stagedExercise.IProps["layers"]> {
     return (clock) => machineParts(props, clock, {
-      leaves: props.release !== undefined, ...(elbow === undefined ? {} : { elbow }),
+      leaves: props.release !== undefined,
+      ...(elbow === undefined ? {} : { elbow }),
     });
   }
 
@@ -315,7 +385,9 @@ export namespace AutoMovieMotionHumanMachine {
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Both feet stay where they were entered. */
-const FEET: readonly Contact[] = SIDES.map((side) => ({ effector: { type: "foot", side } }));
+const FEET: readonly Contact[] = SIDES.map((side) => ({
+  effector: { type: "foot", side },
+}));
 
 /** The trunk in its own rest, neither bent nor arched. */
 const FLAT: Shape["joints"] = { spine: { flexion: 0 }, chest: { flexion: 0 } };
@@ -324,6 +396,8 @@ const FLAT: Shape["joints"] = { spine: { flexion: 0 }, chest: { flexion: 0 } };
 const SOFT = 15;
 
 /** An elbow that points to the hip of its own side stays beside the trunk. */
-function towardHip(side: AutoMovieHumanSide): IAutoMovieMotionHumanReach.IElbow {
+function towardHip(
+  side: AutoMovieHumanSide,
+): IAutoMovieMotionHumanReach.IElbow {
   return { type: "pole", target: { type: "place", name: "hipSeat", side } };
 }

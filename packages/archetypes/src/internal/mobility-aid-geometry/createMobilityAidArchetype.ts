@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeMobilityAid } from "../../models/props/equipment/AutoMovieArchetypeMobilityAid";
 import { createCaneArchetype } from "./createCaneArchetype";
 import { createInfusionStandArchetype } from "./createInfusionStandArchetype";

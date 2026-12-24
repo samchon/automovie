@@ -16,9 +16,6 @@ import type { IOarSites } from "./IOarSites";
 import type { OarDimension } from "./OarDimension";
 import { declareOarlock } from "./declareOarlock";
 
-type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;
-type Bind<T, D extends string> = IAutoMovieModelDeclaration.IBind<T, D>;
-
 /**
  * One oar at rest in its lock, square to the boat with the blade at its working
  * depth.
@@ -47,14 +44,18 @@ export function declareOar<Id extends string, D extends string>({
   };
 } {
   type Size = D | OarDimension;
-  const own = (dimension: OarDimension): Bind<number, Size> => quantity<Size>(dimension);
+  const own = (dimension: OarDimension): Bind<number, Size> => quantity<Size>(
+    dimension,
+  );
   const outboard = difference<Size>(own("oarLength"), own("oarInboard"));
   const root = difference<Size>(outboard, own("bladeLength"));
   const gripStart = scaled<Size>(-1, own("oarInboard"));
   const gripEnd = difference<Size>(own("gripLength"), own("oarInboard"));
   // A place along the oar, metres outboard of the lock. The oar is lowered
   // until the blade's upper root corner meets the water.
-  const along = (distance: Bind<number, Size>): Bind<IAutoMovieModelAnchor, Size> => ({
+  const along = (
+    distance: Bind<number, Size>,
+  ): Bind<IAutoMovieModelAnchor, Size> => ({
     ...about(0, 0),
     until: {
       about: { x: 0, y: 0, z: -sign },
@@ -184,3 +185,6 @@ export function declareOar<Id extends string, D extends string>({
     pulled: { ...ids, blade: own("bladeLength") },
   };
 }
+type Node<T, D extends string> = IAutoMovieModelDeclaration.INode<T, D>;
+
+type Bind<T, D extends string> = IAutoMovieModelDeclaration.IBind<T, D>;

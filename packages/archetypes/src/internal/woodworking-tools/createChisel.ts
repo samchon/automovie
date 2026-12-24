@@ -9,10 +9,6 @@ import { touching } from "../contact-surfaces/touching";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = Readonly<{ x: Value; y: Value; z: Value }>;
-
 /**
  * A wood chisel with its butt on the origin and everything on one axis
  * toward `+Y`: turned handle, ferrule round its front end, tapered neck, a
@@ -180,10 +176,7 @@ export function createChisel(
         id: "blade",
         shape: {
           type: "loft",
-          outer: [
-            bladeProfile(scaled(-1, halfWidth)),
-            bladeProfile(halfWidth),
-          ],
+          outer: [bladeProfile(scaled(-1, halfWidth)), bladeProfile(halfWidth)],
         },
         color: "#c4c9ce",
         density: MATERIAL_DENSITIES.steel,
@@ -234,3 +227,7 @@ export function createChisel(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = Readonly<{ x: Value; y: Value; z: Value }>;

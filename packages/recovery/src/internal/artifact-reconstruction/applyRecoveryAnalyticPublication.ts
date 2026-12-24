@@ -53,7 +53,10 @@ export function applyRecoveryAnalyticPublication(
       continue;
     }
     curves.set(name, row.curve);
-    accepted.push({ curveName: name, dataUpperEstimateMm: row.dataUpperEstimateMm });
+    accepted.push({
+      curveName: name,
+      dataUpperEstimateMm: row.dataUpperEstimateMm,
+    });
   }
   return {
     ...bundle,

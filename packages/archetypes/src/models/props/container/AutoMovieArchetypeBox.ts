@@ -143,8 +143,10 @@ export namespace AutoMovieArchetypeBox {
   export const BUILD: Readonly<IBuild> = BOX_BUILD;
 
   /** Box dimensions, load and the optional supported side handles. */
-  export interface IParams
-    extends Record<"width" | "height" | "depth" | "mass", number> {
+  export interface IParams extends Record<
+    "width" | "height" | "depth" | "mass",
+    number
+  > {
     location: IAutoMovieCompilerLocation;
 
     /**

@@ -8,8 +8,6 @@ import { scaled } from "../authored-measures/scaled";
 import type { CarDimension } from "./CarDimension";
 import type { ICarSheet } from "./ICarSheet";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * A level sheet, whose outline runs in the car's plan: X along the car from the
  * middle of the wheelbase and Y across it.
@@ -49,3 +47,5 @@ export function declareCarDeck(
     },
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

@@ -13,10 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeCueTable.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A cabinet with a bag hung in each of its six holes, the bed on it cut back at
  * the pockets, and round the bed one rail per stretch of cushion between two
@@ -42,18 +38,46 @@ export function declareCueTable(
   const tray = difference(quantity<Dimension>("height"), drop);
   const upstand = {
     operator: "+",
-    left: { operator: "*", left: { dimension: "nose" }, right: { dimension: "ballDiameter" } },
+    left: {
+      operator: "*",
+      left: { dimension: "nose" },
+      right: { dimension: "ballDiameter" },
+    },
     right: drop,
   } as const;
   // One stretch of side cushion, from the corner pocket to the side pocket.
   const run = difference(scaled(0.5, length), sum(corner, scaled(0.5, side)));
-  const across = ({ operator: "-", left: { dimension: "width" }, right: { operator: "*", left: 2, right: corner } } as const);
-  const outerWidth = ({ operator: "+", left: { dimension: "width" }, right: { operator: "*", left: { dimension: "rail" }, right: 2 } } as const);
-  const outerLength = ({ operator: "+", left: { dimension: "length" }, right: { operator: "*", left: { dimension: "rail" }, right: 2 } } as const);
+  const across = ({
+    operator: "-",
+    left: { dimension: "width" },
+    right: { operator: "*", left: 2, right: corner },
+  } as const);
+  const outerWidth = ({
+    operator: "+",
+    left: { dimension: "width" },
+    right: { operator: "*", left: { dimension: "rail" }, right: 2 },
+  } as const);
+  const outerLength = ({
+    operator: "+",
+    left: { dimension: "length" },
+    right: { operator: "*", left: { dimension: "rail" }, right: 2 },
+  } as const);
   // Each pocket's place to one side or end of the bed's middle.
-  const sideX = (toward: number) => ({ operator: "*", left: { dimension: "width" }, right: toward * 0.5 } as const);
-  const cornerX = (toward: number) => ({ operator: "*", left: toward * 0.5, right: { operator: "-", left: width, right: corner } } as const);
-  const cornerZ = (toward: number) => ({ operator: "*", left: toward * 0.5, right: { operator: "-", left: length, right: corner } } as const);
+  const sideX = (toward: number) => ({
+    operator: "*",
+    left: { dimension: "width" },
+    right: toward * 0.5,
+  } as const);
+  const cornerX = (toward: number) => ({
+    operator: "*",
+    left: toward * 0.5,
+    right: { operator: "-", left: width, right: corner },
+  } as const);
+  const cornerZ = (toward: number) => ({
+    operator: "*",
+    left: toward * 0.5,
+    right: { operator: "-", left: length, right: corner },
+  } as const);
   // Each stretch begins at its side pocket's mouth and ends at the corner
   // pocket's.
   const quarters = [
@@ -168,7 +192,9 @@ export function declareCueTable(
         color: cloth,
         shape: { type: "box", width: across, height: drop, depth: length },
       },
-      ...quarters.flatMap((quarter): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeCueTable.Dimension>[] => [
+      ...quarters.flatMap((
+        quarter,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeCueTable.Dimension>[] => [
         {
           id: quarter.bed,
           color: cloth,
@@ -181,7 +207,9 @@ export function declareCueTable(
         },
       ]),
       ...ends.map(
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeCueTable.Dimension> => ({
+        (
+          { name },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeCueTable.Dimension> => ({
           id: name,
           color: wood,
           shape: { type: "box", width: across, height: upstand, depth: rail },
@@ -210,7 +238,9 @@ export function declareCueTable(
         parent: { part: null, offset: { y: tray } },
         child: { part: "bed-center", align: { y: "min" } },
       },
-      ...quarters.flatMap((quarter): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeCueTable.Dimension>[] => [
+      ...quarters.flatMap((
+        quarter,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeCueTable.Dimension>[] => [
         {
           // The rail stands on the cabinet's edge, its stretch beginning at the
           // side pocket's mouth.
@@ -319,3 +349,7 @@ export function declareCueTable(
     physics: { mass, material: "composite", acoustic: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeCueTable.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -62,7 +62,8 @@ function decode<T extends Uint16Array | Float32Array>(
   const decoded: T = data.slice() as T;
   for (let i: number = 0; i < decoded.length; ++i)
     if (i % channels !== 3)
-      decoded[i] = write(THREE.MathUtils.clamp(toLinear(read(data[i]!)), 0, 65504));
+      decoded[i] =
+        write(THREE.MathUtils.clamp(toLinear(read(data[i]!)), 0, 65504));
   return decoded;
 }
 

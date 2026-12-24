@@ -1,15 +1,15 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -35,20 +35,41 @@ export function prepareRepeatStroke(
     return motionFailure("motion.reach", "service", stroke.type, "a repeated hand stroke between two hand frames",
       "The standalone stroke requires two matching hand goals.", [action, "of"]);
   const side = stroke.from.effector.side;
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const startName = props.start ?? "start";
   const endName = props.end ?? "end";
   const start = props.start === undefined ? row.entry : times.get(props.start);
-  const stop = props.end === undefined ? row.interval.end : times.get(props.end);
-  if (start === undefined || stop === undefined || !(stop > start) || stop > row.interval.end ||
+  const stop = props.end === undefined
+    ? row.interval.end
+    : times.get(props.end);
+  if (start === undefined || stop === undefined || !(stop >
+    start) || stop > row.interval.end ||
       !Number.isSafeInteger(count) || count <= 0)
     return motionFailure("motion.reach", "timing", action, "ordered positive stroke cycles",
       "The standalone stroke needs positive integer cycles on an ordered window.", [action, side]);
-  const from = prepareHandStage(context, meetings, row, side,
-    { type: "goal", start: startName, end: endName, goal: stroke.from }, start, stop, start);
+  const from = prepareHandStage(
+    context,
+    meetings,
+    row,
+    side,
+    { type: "goal", start: startName, end: endName, goal: stroke.from },
+    start,
+    stop,
+    start,
+  );
   if (!from.success) return from;
-  const to = prepareHandStage(context, meetings, row, side,
-    { type: "goal", start: startName, end: endName, goal: stroke.to }, start, stop, start);
+  const to = prepareHandStage(
+    context,
+    meetings,
+    row,
+    side,
+    { type: "goal", start: startName, end: endName, goal: stroke.to },
+    start,
+    stop,
+    start,
+  );
   if (!to.success) return to;
   const end = row.interval.end;
   const { share } = Sampling.prepareMinimumJerk();

@@ -1,36 +1,46 @@
 import type {
-  IAutoMovieCompilerMotion as Motion,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieCompilerRequest as Request,
   IAutoMovieCompilerSelection,
   IAutoMovieFormationPoseTake,
   IAutoMovieMotion,
+  IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieCompilerRequest as Request,
 } from "@automovie/interface";
 
 import { adoptClip } from "../clip/adoptClip";
 import { retargetMotion } from "../clip/retargetMotion";
 import { sampleGait } from "../clip/sampleGait";
 import { prepareMovementLaws } from "../movement/prepareMovementLaws";
-import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
 import { prepareComposition } from "../performance/prepareComposition";
 import type { registerPhaseClock } from "../performance/registerPhaseClock";
+import { prepareFlightLaws } from "../projectile-flight/prepareFlightLaws";
 import { executeProgram } from "./executeProgram";
 import { registerProgram } from "./registerProgram";
 
 export function installProgram(
   registry: Registry,
   clock: ReturnType<typeof registerPhaseClock>,
-): (request: Request) => Pick<Motion["author"], "adopt" | "gait" | "retarget" | "program"> {
+): (
+  request: Request,
+) => Pick<Motion["author"], "adopt" | "gait" | "retarget" | "program"> {
   const resolve = registerProgram(registry);
-  const gait = registry.register<Parameters<typeof sampleGait>[0], IAutoMovieFormationPoseTake, string, "content">({
-    name: "motion.gait", keying: "content",
-    execute: (context, { input }) => context.service("motion.gait.sample", sampleGait, input),
-  });
-  const adopt = registry.register<Parameters<typeof adoptClip>[0], IAutoMovieMotion, string, "content">({
-    name: "motion.adopt", keying: "content",
-    execute: (context, { input }) => context.service("motion.clip.adopt", adoptClip, input),
-  });
+  const gait = registry.register<Parameters<typeof sampleGait>[0], IAutoMovieFormationPoseTake, string, "content">(
+    {
+      name: "motion.gait",
+      keying: "content",
+      execute: (context, { input }) =>
+        context.service("motion.gait.sample", sampleGait, input),
+    },
+  );
+  const adopt = registry.register<Parameters<typeof adoptClip>[0], IAutoMovieMotion, string, "content">(
+    {
+      name: "motion.adopt",
+      keying: "content",
+      execute: (context, { input }) =>
+        context.service("motion.clip.adopt", adoptClip, input),
+    },
+  );
   return (request) => ({
     gait: (skeleton, declaration, samples) => request.run({}, (context) =>
       gait(context, { type: "content", input: [skeleton, declaration, samples] })),
@@ -54,9 +64,13 @@ export function installProgram(
       return { success: true, value: {
         bind(inputs, options) {
           let performance: Reader | undefined;
-          function readPerformance(demand?: Reader.IRequest): Reader | undefined {
+          function readPerformance(
+            demand?: Reader.IRequest,
+          ): Reader | undefined {
             if (options?.performance === undefined) return undefined;
-            if (demand && !(typeof options.performance === "object" && "read" in options.performance)) {
+            if (
+              demand && !(typeof options.performance === "object" && "read" in options.performance)
+            ) {
               const selected = request.motion.author.prepare(options.performance, demand);
               return selected.success ? selected.value : undefined;
             }
@@ -73,13 +87,19 @@ export function installProgram(
                 ?? evaluateMovement(command, occurrence, input, slot);
               if (command.type !== "compose") return null;
               const human = input(command.input);
-              if (human?.type !== "human" || !("performer" in human)) return null;
-              if (options?.performance !== undefined && !readPerformance()) return null;
+              if (human?.type !== "human" || !("performer" in human))
+                return null;
+              if (options?.performance !== undefined && !readPerformance())
+                return null;
               const parameters: Record<string, number> = Object.create(null);
               for (const parameter of program.parameters) {
-                if (parameter.type !== "seconds" || parameter.clock !== "duration") continue;
+                if (
+                  parameter.type !== "seconds" || parameter.clock !== "duration"
+                )
+                  continue;
                 const bound = input(parameter.name);
-                if (bound?.type === "seconds") parameters[parameter.name] = bound.value;
+                if (bound?.type === "seconds")
+                  parameters[parameter.name] = bound.value;
               }
               const composed = request.run({}, (context) => prepareComposition(context,
                 clock, command, human, occurrence, {

@@ -4,9 +4,6 @@ import type { IMassRow } from "./IMassRow";
 import type { IMassSolution } from "./IMassSolution";
 import { solveMassProgram } from "./solveMassProgram";
 
-/** Part of the excess below which a row does not need it, as the solver rounds. */
-const ROUNDING: number = 1e-6;
-
 /**
  * Find the least excess by which the rows of one kind have to be passed so that all
  * others can hold.
@@ -20,7 +17,9 @@ export function measureMassBreach(
   states: IMassRow["states"],
   without?: IMassRow["states"],
 ): IMassBreach | undefined {
-  const relaxed: readonly IMassRow[] = program.rows.filter((row) => row.states === states);
+  const relaxed: readonly IMassRow[] = program.rows.filter(
+    (row) => row.states === states,
+  );
   if (!relaxed.length) return undefined;
   const slack: number = program.units.length;
   const unit: number = Math.max(...relaxed.map((row) => row.unit));
@@ -33,7 +32,10 @@ export function measureMassBreach(
     { on: [[slack, 1]], lower: 0, upper: Infinity, unit },
   ];
   const units: readonly number[] = [...program.units, unit];
-  const { type, values }: IMassSolution = solveMassProgram({ units, size: 1, squares: [], rows }, units.map((_, unknown) => Number(unknown === slack)));
+  const { type, values }: IMassSolution = solveMassProgram(
+    { units, size: 1, squares: [], rows },
+    units.map((_, unknown) => Number(unknown === slack)),
+  );
   if (type !== "solved") return undefined;
   const excess: number = Math.max(0, values[slack]!);
   return {
@@ -44,3 +46,6 @@ export function measureMassBreach(
     }))],
   };
 }
+
+/** Part of the excess below which a row does not need it, as the solver rounds. */
+const ROUNDING: number = 1e-6;

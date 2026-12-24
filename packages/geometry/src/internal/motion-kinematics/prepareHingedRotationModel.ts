@@ -1,9 +1,3 @@
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import {
-  AutoMovieGeometryJointRomOperations,
-} from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieBone,
   IAutoMovieFitChainToTargetProps,
@@ -16,8 +10,14 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryMotionDistalTwist } from "../../motion/chain/AutoMovieGeometryMotionDistalTwist";
 import { AutoMovieGeometryMotionJointProjection } from "../../motion/chain/AutoMovieGeometryMotionJointProjection";
+import {
+  AutoMovieGeometryJointRomOperations,
+} from "../../operations/AutoMovieGeometryJointRomOperations";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 
 const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
 import type { ISolution } from "../motion-distal-twist/ISolution";

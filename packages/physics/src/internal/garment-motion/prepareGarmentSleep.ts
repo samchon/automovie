@@ -3,9 +3,6 @@ import type { IAutoMovieGarmentTopology } from "@automovie/interface";
 import { labelClothIslands } from "../cloth-cut/labelClothIslands";
 import { prepareClothRest } from "../cloth-cut/prepareClothRest";
 
-/** Low corner, then high corner. */
-type Box = [number, number, number, number, number, number];
-
 /**
  * Let the pieces of a cloth that have come to rest sleep, and wake them when something near
  * them moves: a surface, another piece, or what holds them.
@@ -44,24 +41,42 @@ export function prepareGarmentSleep(props: {
   asleep: (particle: number) => boolean;
 } {
   const { surfaces, reach } = props;
-  const islands: readonly number[] = labelClothIslands(props.topology, props.fastened);
+  const islands: readonly number[] = labelClothIslands(
+    props.topology,
+    props.fastened,
+  );
   const rest = prepareClothRest(islands);
   const members: Map<number, number[]> = new Map();
   for (const [particle, island] of islands.entries()) {
     if (!members.has(island)) members.set(island, []);
     members.get(island)!.push(particle);
   }
-  const bound = (vertices: Iterable<number>, rows: readonly Float64Array[], margin: number): Box => {
-    const box: Box = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
+  const bound = (
+    vertices: Iterable<number>,
+    rows: readonly Float64Array[],
+    margin: number,
+  ): Box => {
+    const box: Box = [
+      Infinity,
+      Infinity,
+      Infinity,
+      -Infinity,
+      -Infinity,
+      -Infinity,
+    ];
     for (const vertex of vertices)
       for (const row of rows)
         for (let axis: number = 0; axis < 3; ++axis) {
           box[axis] = Math.min(box[axis]!, row[3 * vertex + axis]! - margin);
-          box[axis + 3] = Math.max(box[axis + 3]!, row[3 * vertex + axis]! + margin);
+          box[axis +
+            3] =
+            Math.max(box[axis + 3]!, row[3 * vertex + axis]! + margin);
         }
     return box;
   };
-  const meets = (a: Box, b: Box): boolean => [0, 1, 2].every((axis) => a[axis]! <= b[axis + 3]! && b[axis]! <= a[axis + 3]!);
+  const meets = (a: Box, b: Box): boolean => [0, 1, 2].every(
+    (axis) => a[axis]! <= b[axis + 3]! && b[axis]! <= a[axis + 3]!,
+  );
 
   return {
     asleep: (particle) => rest.asleep(islands[particle]!),
@@ -69,17 +84,21 @@ export function prepareGarmentSleep(props: {
     disturb: ({ positions, velocities, from, to, moved, seconds }) => {
       const sleeping: Map<number, Box> = new Map();
       for (const [island, particles] of members)
-        if (rest.asleep(island)) sleeping.set(island, bound(particles, [positions], reach));
+        if (rest.asleep(island))
+          sleeping.set(island, bound(particles, [positions], reach));
       if (!sleeping.size) return false;
       const count: number = sleeping.size;
       const wake = (island: number): void => {
         rest.wake(island);
         sleeping.delete(island);
       };
-      for (const particle of moved) if (sleeping.has(islands[particle]!)) wake(islands[particle]!);
+      for (const particle of moved)
+        if (sleeping.has(islands[particle]!)) wake(islands[particle]!);
       for (let i: number = 0; i < surfaces.length && sleeping.size; i += 3) {
         const face: readonly number[] = [surfaces[i]!, surfaces[i + 1]!, surfaces[i + 2]!];
-        if (face.every((v) => from[3 * v] === to[3 * v] && from[3 * v + 1] === to[3 * v + 1] && from[3 * v + 2] === to[3 * v + 2]))
+        if (
+          face.every((v) => from[3 * v] === to[3 * v] && from[3 * v + 1] === to[3 * v + 1] && from[3 * v + 2] === to[3 * v + 2])
+        )
           continue;
         const box: Box = bound(face, [from, to], 0);
         for (const [island, own] of sleeping) if (meets(own, box)) wake(island);
@@ -103,3 +122,6 @@ export function prepareGarmentSleep(props: {
     },
   };
 }
+
+/** Low corner, then high corner. */
+type Box = [number, number, number, number, number, number];

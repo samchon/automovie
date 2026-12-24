@@ -1,6 +1,7 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLampPost } from "../../models/architecture/structure/AutoMovieArchetypeLampPost";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { declareLampPost } from "./declareLampPost";
 import { drawStreetFixture } from "./drawStreetFixture";
 
@@ -12,5 +13,8 @@ export function createLampPostArchetype(
   AutoMovieArchetypeLampPost.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  return declareLampPost(drawStreetFixture({ ...params, kind: "lampPost" }, seed), params);
+  return declareLampPost(
+    drawStreetFixture({ ...params, kind: "lampPost" }, seed),
+    params,
+  );
 }

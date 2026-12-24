@@ -20,9 +20,6 @@ import { declareCart } from "./declareCart";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
-
 /** Shopping trolley. */
 export function createShoppingTrolleyArchetype(
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
@@ -35,6 +32,9 @@ export function createShoppingTrolleyArchetype(
     declareTrolley(params.rearCastors !== "fixed"),
   ]);
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /**
  * A wire basket over a tubular chassis on four castors, joined by an upright
@@ -62,10 +62,19 @@ function declareTrolley(free: boolean): ICartForm {
   const back = difference(gap, front);
   const run = difference(length, gap);
   // The chassis lies on the castors, and the basket's rim under the bar.
-  const under = sum(quantity<Dimension>("wheelDiameter"), quantity<Dimension>("castorRise"));
+  const under = sum(
+    quantity<Dimension>("wheelDiameter"),
+    quantity<Dimension>("castorRise"),
+  );
   const deck = sum(under, rail);
-  const beside = difference(scaled(0.5, width), quantity<Dimension>("castorInset"));
-  const rim = difference(difference(handleHeight, grip), quantity<Dimension>("rimDrop"));
+  const beside = difference(
+    scaled(0.5, width),
+    quantity<Dimension>("castorInset"),
+  );
+  const rim = difference(
+    difference(handleHeight, grip),
+    quantity<Dimension>("rimDrop"),
+  );
   const floor = difference(rim, depth);
   const bar = difference(grip, front);
 
@@ -140,7 +149,12 @@ function declareTrolley(free: boolean): ICartForm {
     })),
   );
   const wheels: string[] = CART_CASTORS.map(({ id }) => `castor-${id}`);
-  const rails: string[] = ["rail-left", "rail-right", "rail-front", "rail-rear"];
+  const rails: string[] = [
+    "rail-left",
+    "rail-right",
+    "rail-front",
+    "rail-rear",
+  ];
   return {
     parts: [
       ...base.parts,

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryQuaternion } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IHumanBrowDraw } from "./IHumanBrowDraw";
 import type { IHumanBrowSupport } from "./IHumanBrowSupport";
@@ -27,7 +30,10 @@ export function placeHumanBrowHairs(
 ): void {
   const { corners, weights, offsets }: IHumanBrowSupport = support;
   const { positions, normals }: IHumanBrowDraw = out;
-  const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(turn, { x: 1, y: 0, z: 0 });
+  const forward: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    turn,
+    { x: 1, y: 0, z: 0 },
+  );
   for (let i: number = 0; i < corners.length; i += 3) {
     const a: number = 3 * corners[i]!;
     const b: number = 3 * corners[i + 1]!;
@@ -36,9 +42,20 @@ export function placeHumanBrowHairs(
     const wb: number = weights[i + 1]!;
     const wc: number = weights[i + 2]!;
     const stand: number = offsets[i]!;
-    positions[i] = wa * posed[a]! + wb * posed[b]! + wc * posed[c]! + stand * forward.x;
-    positions[i + 1] = wa * posed[a + 1]! + wb * posed[b + 1]! + wc * posed[c + 1]! + stand * forward.y;
-    positions[i + 2] = wa * posed[a + 2]! + wb * posed[b + 2]! + wc * posed[c + 2]! + stand * forward.z;
+    positions[i] =
+      wa * posed[a]! + wb * posed[b]! + wc * posed[c]! + stand * forward.x;
+    positions[i +
+      1] =
+      wa * posed[a +
+      1]! + wb * posed[b +
+      1]! + wc * posed[c +
+      1]! + stand * forward.y;
+    positions[i +
+      2] =
+      wa * posed[a +
+      2]! + wb * posed[b +
+      2]! + wc * posed[c +
+      2]! + stand * forward.z;
     const ux: number = posed[b]! - posed[a]!;
     const uy: number = posed[b + 1]! - posed[a + 1]!;
     const uz: number = posed[b + 2]! - posed[a + 2]!;

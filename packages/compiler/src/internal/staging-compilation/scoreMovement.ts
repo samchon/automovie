@@ -1,14 +1,12 @@
-import type { AutoMovieStagingRank, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  AutoMovieStagingRank,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IMovementScore } from "./IMovementScore";
 import { SUPPORT_RANK } from "./SUPPORT_RANK";
 import { isRateLimit } from "./isRateLimit";
-
-type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
-
-/** Rank of the distance between two bodies that no statement asks for. */
-const CLEARANCE_RANK: AutoMovieStagingRank = 200;
 
 /**
  * Tell how well a movement meets what is asked, as numbers that can be compared.
@@ -26,20 +24,33 @@ export function scoreMovement(
   { answers }: Pick<AutoMovieKinematicsBaseChecking.IChecked, "answers">,
 ): IMovementScore {
   const found: Map<AutoMovieStagingRank, number[]> = new Map();
-  for (const list of [answers.requirements, answers.supports, answers.clearances])
+  for (
+    const list of
+    [answers.requirements, answers.supports, answers.clearances]
+  )
     for (const { violations } of list)
       for (const miss of violations) {
         const rank: AutoMovieStagingRank | null = rankOf(statements, miss);
         if (rank === null) continue;
         // A cell is allowed to miss by its tolerance.
-        const over: readonly number[] = Array.from(miss.cells.weights).filter((weight) => weight > 1);
+        const over: readonly number[] = Array.from(miss.cells.weights).filter(
+          (weight) => weight > 1,
+        );
         if (over.length === 0) continue;
         found.set(rank, [...(found.get(rank) ?? []), ...over.map(Math.ceil)]);
       }
-  return Array.from(found, ([rank, misses]): IMovementScore.IRank => ({ rank, misses: misses.sort((a, b) => (a < b ? 1 : a > b ? -1 : 0)) })).sort(
+  return Array.from(found, ([rank, misses]): IMovementScore.IRank => ({ rank, misses: misses.sort((
+    a,
+    b,
+  ) => (a < b ? 1 : a > b ? -1 : 0)) })).sort(
     (a, b) => (a.rank < b.rank ? -1 : 1),
   );
 }
+
+type IMiss = AutoMovieKinematicsBaseChecking.IMiss;
+
+/** Rank of the distance between two bodies that no statement asks for. */
+const CLEARANCE_RANK: AutoMovieStagingRank = 200;
 
 /** The strength of what is missed, or `null` when it does not count. */
 function rankOf(

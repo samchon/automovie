@@ -1,6 +1,6 @@
 import type { IAutoMovieCompilerUse } from "../../compiler";
-import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 import type { IAutoMovieSuppliedModel } from "../IAutoMovieSuppliedModel";
+import type { IAutoMovieModelDeclaration } from "./IAutoMovieModelDeclaration";
 
 /**
  * A whole declared model as one part: a carriage's bench, a limber's gun.

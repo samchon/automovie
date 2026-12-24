@@ -6,18 +6,18 @@ import type {
 
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
 import { scaled } from "../authored-measures/scaled";
-import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import { touching } from "../contact-surfaces/touching";
 import { stateLeggedRig } from "../entity-rigs/stateLeggedRig";
 import { declareEquipmentDraw } from "../quadruped-equipment/declareEquipmentDraw";
 import { declareQuadrupedEquipment } from "../quadruped-equipment/declareQuadrupedEquipment";
+import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
 import type { IDeclareQuadrupedAnimalProps } from "./IDeclareQuadrupedAnimalProps";
 import { QUADRUPED_UNITS } from "./QUADRUPED_UNITS";
+import type { QuadrupedProportion } from "./QuadrupedProportion";
 import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedFrame } from "./declareQuadrupedFrame";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
 import { measureQuadruped } from "./measureQuadruped";
-import type { QuadrupedProportion } from "./QuadrupedProportion";
 import { reshapesQuadruped } from "./reshapesQuadruped";
 
 /** The barrel's radii, which the compiler solves from each row's girth. */
@@ -28,32 +28,13 @@ const BARREL = {
 
 /** What the author states of the animal's own size. */
 const SPECIMEN: IAutoMovieModelLimit = {
-  required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+  required: true,
+  unit: "m",
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
   source: "Positive specimen measurement",
 };
-
-/**
- * What decides a round bar's radius: the radius itself where the body states a
- * number, and otherwise the girth measured round it.
- */
-function radiusOf(
-  bar: "neck" | "head",
-  radius: QuadrupedProportion,
-  withers: number,
-  girth: number | undefined,
-): Required<Pick<IAutoMovieModelOption, "figures" | "laws">> {
-  if (typeof radius === "number")
-    return { figures: { [`${bar}Radius`]: radius * withers }, laws: {} };
-  if (girth === undefined) return { figures: {}, laws: {} };
-  return {
-    figures: { [`${bar}Girth`]: girth },
-    laws: {
-      [`${bar}Radius`]: {
-        type: "ellipse-radius", girth: `${bar}Girth`, across: "round", along: "round", axis: "across",
-      },
-    },
-  };
-}
 
 /** Each selected row supplies its own geometry, masses and equipment limits. */
 export function declareQuadrupedAnimal<Id extends string>(
@@ -118,7 +99,9 @@ export function declareQuadrupedAnimal<Id extends string>(
     };
     return {
       key, option, entity: skeleton.entity,
-      parts: [...skeleton.parts, ...fragments.flatMap((f) => f.parts)].map((part) => ({ ...part, when })),
+      parts: [...skeleton.parts, ...fragments.flatMap((f) => f.parts)].map((
+        part,
+      ) => ({ ...part, when })),
       connections: [...skeleton.connections, ...fragments.flatMap((f) => f.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),
@@ -166,7 +149,9 @@ export function declareQuadrupedAnimal<Id extends string>(
       entity: variants[0]!.entity,
       joints: variants[0]!.joints,
       // A site that only some cohorts have cannot be named for all of them.
-      sites: variants[0]!.sites.filter(({ id }) => variants.every(({ sites }) => sites.some((site) => site.id === id))),
+      sites: variants[0]!.sites.filter(({ id }) => variants.every(({ sites }) => sites.some((
+        site,
+      ) => site.id === id))),
       feet: AutoMovieArchetypeQuadrupedBody.LIMBS,
       hangs: true,
     }),
@@ -174,7 +159,37 @@ export function declareQuadrupedAnimal<Id extends string>(
   };
 }
 
+/**
+ * What decides a round bar's radius: the radius itself where the body states a
+ * number, and otherwise the girth measured round it.
+ */
+function radiusOf(
+  bar: "neck" | "head",
+  radius: QuadrupedProportion,
+  withers: number,
+  girth: number | undefined,
+): Required<Pick<IAutoMovieModelOption, "figures" | "laws">> {
+  if (typeof radius === "number")
+    return { figures: { [`${bar}Radius`]: radius * withers }, laws: {} };
+  if (girth === undefined) return { figures: {}, laws: {} };
+  return {
+    figures: { [`${bar}Girth`]: girth },
+    laws: {
+      [`${bar}Radius`]: {
+        type: "ellipse-radius",
+        girth: `${bar}Girth`,
+        across: "round",
+        along: "round",
+        axis: "across",
+      },
+    },
+  };
+}
+
 /** A cohort's measured girth on an animal of another height. */
-function scaledGirth(girth: number | undefined, scale: number): number | undefined {
+function scaledGirth(
+  girth: number | undefined,
+  scale: number,
+): number | undefined {
   return girth === undefined ? undefined : girth * scale;
 }

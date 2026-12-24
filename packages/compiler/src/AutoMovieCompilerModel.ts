@@ -4,7 +4,10 @@ import type { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerModule } from "./internal/session";
 
 /** Compile models in a standalone session or the supplied compiler's entry. */
-export class AutoMovieCompilerModel extends AutoMovieCompilerModule implements IAutoMovieCompilerModel {
+export class AutoMovieCompilerModel
+  extends AutoMovieCompilerModule
+  implements IAutoMovieCompilerModel
+{
   public constructor(props: AutoMovieCompiler.IProps | AutoMovieCompiler = {}) {
     super(props);
   }

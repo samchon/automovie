@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IReadSource } from "./IReadSource";
 import type { IReadWays } from "./IReadWays";
@@ -25,16 +29,31 @@ export function readStatementUnknowns(
 ): IAutoMovieResolvedReads.IStatement {
   const resolved: IAutoMovieResolvedStatement = staging.statements[statement]!;
   const atoms: readonly ResolvedAtom[] = listAtoms(resolved);
-  const sources: IStatementSources = readSources(staging, roots, resolved, atoms);
+  const sources: IStatementSources = readSources(
+    staging,
+    roots,
+    resolved,
+    atoms,
+  );
   const { reads, may }: IReadWays = findWays(staging, roots, [], sources);
   const all: readonly IReadSource[] = [...sources.compared, ...sources.named];
   const ends: Map<string, IAutoMovieResolvedReads.IEnd> = new Map<string, IAutoMovieResolvedReads.IEnd>(
-    all.flatMap((source) => source.ends.map((end): readonly [string, IAutoMovieResolvedReads.IEnd] => [`${end.body} ${end.link} ${end.target}`, end])),
+    all.flatMap((source) =>
+      source.ends.map(
+        (end): readonly [string, IAutoMovieResolvedReads.IEnd] => [
+          `${end.body} ${end.link} ${end.target}`,
+          end,
+        ],
+      ),
+    ),
   );
   const found: Pick<IAutoMovieResolvedReads.IStatement, "ends" | "may" | "unknowns"> = {
     ends: Array.from(ends.values()),
     unknowns: listUnknowns(roots, reads),
-    may: listUnknowns(roots, limitUnknowns(staging, roots, resolved, atoms, may)),
+    may: listUnknowns(
+      roots,
+      limitUnknowns(staging, roots, resolved, atoms, may),
+    ),
   };
   return {
     ...found,

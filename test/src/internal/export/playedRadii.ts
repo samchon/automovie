@@ -13,8 +13,12 @@ import { playedFrames } from "./playedFrames";
  * @returns Metres from the frame's origin to the farthest vertex it carries at
  *   rest, in the order of `playedFrames`. Zero for a frame that carries nothing.
  */
-export function playedRadii(model: IAutoMovieModel): ReadonlyMap<string, number> {
-  const radii: Map<string, number> = new Map(playedFrames(model).map((frame: string): [string, number] => [frame, 0]));
+export function playedRadii(
+  model: IAutoMovieModel,
+): ReadonlyMap<string, number> {
+  const radii: Map<string, number> = new Map(
+    playedFrames(model).map((frame: string): [string, number] => [frame, 0]),
+  );
   const origins: Map<string, THREE.Vector3> = new Map();
   const point: THREE.Vector3 = new THREE.Vector3();
   const widen = (frame: string, radius: number): void => {
@@ -27,7 +31,9 @@ export function playedRadii(model: IAutoMovieModel): ReadonlyMap<string, number>
   }
   const rigid: string[] = [];
   for (const { id, geometry } of model.parts) {
-    const mesh: IAutoMovieMesh | null = geometry.type === "mesh" ? geometry.mesh : null;
+    const mesh: IAutoMovieMesh | null = geometry.type === "mesh"
+      ? geometry.mesh
+      : null;
     const skin = mesh?.skin ?? mesh?.partSkin;
     if (!mesh || !skin) {
       if (!model.skeleton) rigid.push(id);
@@ -38,7 +44,9 @@ export function playedRadii(model: IAutoMovieModel): ReadonlyMap<string, number>
       if (!(skin.weights[slot]! > 0)) continue;
       const joint: number = skin.boneIndices[slot]!;
       const frame: string = skin.joints[joint]!;
-      const { x, y, z } = mesh.partSkin ? mesh.partSkin.binds[joint]!.translation : origins.get(frame)!;
+      const { x, y, z } = mesh.partSkin
+        ? mesh.partSkin.binds[joint]!.translation
+        : origins.get(frame)!;
       point.fromArray(mesh.positions, 3 * Math.floor(slot / width));
       widen(frame, Math.hypot(point.x - x, point.y - y, point.z - z));
     }

@@ -60,7 +60,9 @@ export function decodeWaveSound(
       `needs ${held} bytes of samples, more than the budget of ${props.maxBytes}.`,
     );
   const read: Float32Array[] = readWaveChannels(bytes, source);
-  const mixed: Float32Array[] = matrix === null ? read : mixChannels(read, matrix);
+  const mixed: Float32Array[] = matrix === null
+    ? read
+    : mixChannels(read, matrix);
   return {
     format: source.format,
     frames: source.frames,

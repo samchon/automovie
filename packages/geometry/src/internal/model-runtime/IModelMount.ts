@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieBodyMeasure, IAutoMovieCompilerSelection, IAutoMovieModelDeclaration,
+  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerSelection,
+  IAutoMovieModelDeclaration,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -10,7 +12,10 @@ export interface IModelMount {
 }
 
 export namespace IModelMount {
-  export interface IPlan extends Omit<IAutoMovieModelDeclaration.IAttachment, "wearer"> {
+  export interface IPlan extends Omit<
+    IAutoMovieModelDeclaration.IAttachment,
+    "wearer"
+  > {
     readonly wearer: IAutoMovieCompilerSelection<IAutoMovieModelDeclaration.IAttachment["wearer"]["target"]>;
     readonly names: readonly (keyof IAutoMovieBodyMeasure)[];
   }

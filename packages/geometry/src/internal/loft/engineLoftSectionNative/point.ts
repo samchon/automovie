@@ -1,5 +1,13 @@
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import { CHAIN_RAY_HIT } from "../../conic/engineViewChain/CHAIN_RAY_HIT";
 import type { ICompiledChainSection } from "../../conic/engineViewChain/ICompiledChainSection";
 import { locateCompiledArc } from "../../conic/engineViewChain/locateCompiledArc";
@@ -11,10 +19,6 @@ import { cartesian } from "./cartesian";
 import { controls0 } from "./controls0";
 import { declares } from "./declares";
 import { prepare } from "./prepare";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
-import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
-import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /**
  * Prepare a native section's point-only (`D0`) reader.

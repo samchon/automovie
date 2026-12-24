@@ -1,4 +1,4 @@
-﻿import {
+import {
   AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryMath as Numeric,
@@ -14,15 +14,31 @@ import type { IAutoMovieMotionCoursePlaning } from "@automovie/interface";
 export function preparePlaning(course: IAutoMovieMotionCoursePlaning) {
   const { mass, beam, centre, speed, draft, deadrise, density = 1000 } = course;
   if (![mass, beam, centre, speed, density].every((x) => x > 0 && Number.isFinite(x)) ||
-      !(draft >= 0 && Number.isFinite(draft) && deadrise >= 0 && deadrise <= 60)) return null;
+      !(draft >= 0 &&
+        Number.isFinite(draft) &&
+        deadrise >= 0 &&
+        deadrise <= 60)) return null;
   const froude = speed / Math.sqrt(Gravity.STANDARD * beam);
   if (!(froude > 0.6 && froude < 13)) return null;
   const arm = (ratio: number): number =>
-    ratio * beam * (0.75 - ratio ** 2 / (5.21 * froude ** 2 + 2.39 * ratio ** 2));
+    ratio *
+      beam *
+      (0.75 -
+      ratio ** 2 / (5.21 * froude ** 2 +
+      2.39 * ratio ** 2));
   if (centre >= arm(4)) return null;
-  const ratio = Numeric.bracketedRootSearch((r) => arm(r) - centre, 0, 4, 1e-10).value;
+  const ratio = Numeric.bracketedRootSearch(
+    (r) => arm(r) - centre,
+    0,
+    4,
+    1e-10,
+  ).value;
   if (typeof ratio !== "number") return null;
-  const lift = mass * Gravity.STANDARD / (0.5 * density * speed ** 2 * beam ** 2);
+  const lift = mass * Gravity.STANDARD /
+    (0.5 *
+    density *
+    speed ** 2 *
+    beam ** 2);
   const correction = 0.0065 * deadrise;
   const flat = correction === 0 ? lift : Numeric.bracketedRootSearch(
     (c) => c - correction * Binary.powBinary64(c, 0.6) - lift,
@@ -37,10 +53,21 @@ export function preparePlaning(course: IAutoMovieMotionCoursePlaning) {
     const b = ((-356.05 * x + 314.36) * x - 41.674) * x + 3.5786;
     const c = ((-254.51 * x + 239.65) * x - 23.936) * x + 3.0195;
     const u = deadrise / 10;
-    if (trim > a * (u - 1) * (u - 2) / 2 - b * u * (u - 2) + c * u * (u - 1) / 2) return null;
+    if (
+      trim >
+      a * (u -
+      1) * (u -
+      2) / 2 - b * u * (u -
+      2) + c * u * (u -
+      1) / 2
+    )
+      return null;
   }
   if (!(trim > 0 && trim < 90)) return null;
   const pitch = trim * R.DEG2RAD;
-  const wetted = beam * (ratio + Math.tan(deadrise * R.DEG2RAD) / (4 * Math.tan(pitch)));
+  const wetted = beam *
+    (ratio +
+    Math.tan(deadrise * R.DEG2RAD) / (4 *
+    Math.tan(pitch)));
   return { trim, rise: draft + (centre - wetted) * Math.sin(pitch) };
 }

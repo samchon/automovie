@@ -3,6 +3,8 @@ import type {
   IAutoMovieModelBand,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
+
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { INSTRUMENT_BANDS } from "../../internal/instrument-construction/INSTRUMENT_BANDS";
 import { INSTRUMENT_BUILD_UNITS } from "../../internal/instrument-construction/INSTRUMENT_BUILD_UNITS";
 import { createInstrumentArchetype } from "../../internal/instrument-construction/createInstrumentArchetype";
@@ -17,7 +19,6 @@ import { AutoMovieArchetypeSideDrum } from "./AutoMovieArchetypeSideDrum";
 import { AutoMovieArchetypeUprightPiano } from "./AutoMovieArchetypeUprightPiano";
 import { AutoMovieArchetypeViolin } from "./AutoMovieArchetypeViolin";
 import type { AutoMovieArchetypeViolinBow } from "./AutoMovieArchetypeViolinBow";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the instrument archetype from its recipe. */
 export namespace AutoMovieArchetypeInstrument {

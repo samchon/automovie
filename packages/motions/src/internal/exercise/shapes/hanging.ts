@@ -2,8 +2,6 @@ import type { IAutoMovieMotionHumanPose } from "@automovie/interface";
 
 import { bothArms } from "./bothArms";
 
-type Shape = IAutoMovieMotionHumanPose.IBodyShape;
-
 /**
  * Straight arms that hang plumb under a trunk tipped forward by `pitch` degrees, an equal
  * angle at the shoulder.
@@ -11,3 +9,5 @@ type Shape = IAutoMovieMotionHumanPose.IBodyShape;
 export function hanging(pitch: number, spread: number = 5): Shape["joints"] {
   return bothArms({ flexion: pitch, abduction: spread }, 0);
 }
+
+type Shape = IAutoMovieMotionHumanPose.IBodyShape;

@@ -77,9 +77,11 @@ export function fitRecoveryScalarProfiles(
     return size;
   }
   const matrix: Float64Array[] = new Array<Float64Array>(count);
-  for (let c: number = 0; c < count; ++c) matrix[c] = new Float64Array(sampleCount);
+  for (let c: number = 0; c < count; ++c)
+    matrix[c] = new Float64Array(sampleCount);
   const right: Float64Array[] = new Array<Float64Array>(fields);
-  for (let f: number = 0; f < fields; ++f) right[f] = new Float64Array(sampleCount);
+  for (let f: number = 0; f < fields; ++f)
+    right[f] = new Float64Array(sampleCount);
   for (let row: number = 0; row < sampleCount; row++) {
     const sample = samples[row]!;
     evalBasis(knots, 3, (sample.yMm - lower) / length);

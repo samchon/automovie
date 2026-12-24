@@ -1,17 +1,14 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeWoodworkingTool } from "../../models/props/tool/AutoMovieArchetypeWoodworkingTool";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { WOODWORKING_TOOLS_OPTIONS } from "./WOODWORKING_TOOLS_OPTIONS";
 import { WOODWORKING_TOOLS_UNITS } from "./WOODWORKING_TOOLS_UNITS";
-
-type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * A hand sanding block whose wood grip sits in one thin abrasive sheet.
@@ -155,3 +152,6 @@ export function createSandingBlock(
     physics: { mass, material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeWoodworkingTool.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

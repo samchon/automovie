@@ -15,7 +15,12 @@ const TAMPER: AutoMovieArchetypeBarHospitality.ITamperBuild = {
 
 /** The authored build of each kind, not a measured one. */
 export const BAR_HOSPITALITY_BUILD: AutoMovieArchetypeBarHospitality.IBuild = {
-  cocktailShaker: { color: "#c9ccd0", shoulderTurn: 0.25, holeRows: [-0.5, 0, 0.5], hole: 0.13 },
+  cocktailShaker: {
+    color: "#c9ccd0",
+    shoulderTurn: 0.25,
+    holeRows: [-0.5, 0, 0.5],
+    hole: 0.13,
+  },
   shakerCap: { color: "#c9ccd0", straight: 0.8, crown: 0.75 },
   espressoMachine: {
     bodyColor: "#b9bec4",

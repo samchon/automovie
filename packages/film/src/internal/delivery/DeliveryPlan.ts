@@ -1,5 +1,9 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieCompilerLocated, IAutoMovieExportError, IAutoMovieExportOptions, IAutoMovieExportOutcome,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerLocated,
+  IAutoMovieExportError,
+  IAutoMovieExportOptions,
+  IAutoMovieExportOutcome,
   IAutoMovieFilmDeliveryPlan,
 } from "@automovie/interface";
 
@@ -36,25 +40,40 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
     this.prior = structuredClone(prior);
     this.policy = structuredClone(policy);
     this.captures = captures;
-    this.expected = structuredClone({ resources, channels: captures.flatMap((capture: IDeliveryCapture) => capture.channels) });
+    this.expected =
+      structuredClone({ resources, channels: captures.flatMap((
+      capture: IDeliveryCapture,
+    ) => capture.channels) });
     this.fingerprint = digest(this.expected);
-    this.segments = structuredClone(captures.map((capture: IDeliveryCapture) => capture.segment));
+    this.segments =
+      structuredClone(captures.map((capture: IDeliveryCapture) => capture.segment));
     for (const [i, segment] of this.segments.entries())
-      for (const [index, probe] of segment.probes.entries()) this.probes.set(probe, [i, index]);
+      for (const [index, probe] of segment.probes.entries())
+        this.probes.set(probe, [i, index]);
     this.reservations = this.segments.map((segment: IAutoMovieFilmDeliveryPlan.ISegment, i: number):
       IAutoMovieFilmDeliveryPlan.IReservation => ({
       entryId: segment.entryId, bytes: captures[i]!.bytes,
-      capture: (probe: IAutoMovieFilmDeliveryPlan.IProbe): ReturnType<IAutoMovieFilmDeliveryPlan.IReservation["capture"]> => {
+      capture: (
+        probe: IAutoMovieFilmDeliveryPlan.IProbe,
+      ): ReturnType<IAutoMovieFilmDeliveryPlan.IReservation["capture"]> => {
         const capture: IDeliveryCapture | undefined = this.captures?.[i];
         const address: readonly [number, number] | undefined = this.probes.get(probe);
         const index: number = address?.[0] === i ? address[1] : -1;
         const reference: IAutoMovieFilmDeliveryPlan.IProbe | undefined = capture?.segment.probes[index];
         if (!capture || !reference || probe.second !== reference.second || probe.side !== reference.side ||
-          probe.channels.length !== reference.channels.length || probe.channels.some((path: readonly string[], j: number): boolean =>
-            path.length !== reference.channels[j]!.length || path.some((part: string, k: number): boolean => part !== reference.channels[j]![k])))
+          probe.channels.length !== reference.channels.length || probe.channels.some((
+            path: readonly string[],
+            j: number,
+          ): boolean =>
+            path.length !== reference.channels[j]!.length || path.some((
+              part: string,
+              k: number,
+            ): boolean => part !== reference.channels[j]![k])))
           return refuse("film.delivery", "delivery", ["probe"], segment.entryId, "An active retained probe",
             "The probe is foreign, modified or released.", "Use the original probe before releasing its reservation.");
-        return { success: true, value: capture.rows[index]!.map((row: Float64Array): Float64Array => row.slice()) };
+        return { success: true, value: capture.rows[index]!.map((
+          row: Float64Array,
+        ): Float64Array => row.slice()) };
       },
     }));
   }
@@ -67,9 +86,19 @@ export class DeliveryPlan implements IAutoMovieFilmDeliveryPlan {
     this.release();
     if (digest(this.expected) !== this.fingerprint || this.expected === decoded)
       return deliveryFailure("The source reference changed or was passed back as decoded evidence.", ["decoded"], "identity");
-    const { warnings, ...measured } = measureDelivery(this.expected, decoded, captures, this.policy, this.prior);
-    const known: Set<string> = new Set(this.told.map((item): string => JSON.stringify(item)));
-    const fresh = (warnings ?? []).filter((item): boolean => !known.has(JSON.stringify(item)));
+    const { warnings, ...measured } = measureDelivery(
+      this.expected,
+      decoded,
+      captures,
+      this.policy,
+      this.prior,
+    );
+    const known: Set<string> = new Set(
+      this.told.map((item): string => JSON.stringify(item)),
+    );
+    const fresh = (warnings ?? []).filter(
+      (item): boolean => !known.has(JSON.stringify(item)),
+    );
     return fresh.length ? { ...measured, warnings: fresh } : measured;
   }
 

@@ -39,7 +39,9 @@ export function refineMetaballField(
     balls,
     measured,
     {
-      evaluate: (state: readonly IAutoMovieMetaball.IBall[]): IMetaballEvaluation | null =>
+      evaluate: (
+        state: readonly IAutoMovieMetaball.IBall[],
+      ): IMetaballEvaluation | null =>
         measureMetaballField(state, objective),
       factor: (
         state: readonly IAutoMovieMetaball.IBall[],

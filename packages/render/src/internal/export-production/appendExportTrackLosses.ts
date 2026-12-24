@@ -43,7 +43,10 @@ export function appendExportTrackLosses(
     }
     return low < end && second(low) < to;
   }
-  function omit(feature: AutoMovieExportFeature, path: readonly string[]): void {
+  function omit(
+    feature: AutoMovieExportFeature,
+    path: readonly string[],
+  ): void {
     outcomes.push({
       source: ["shot", String(entry.origin), ...path],
       feature,
@@ -60,6 +63,8 @@ export function appendExportTrackLosses(
   }
   for (const read of Object.values(SHOT_TRACKS))
     for (const { feature, path, shown } of read(tracks))
-      if (shown.some(([from, to]: readonly [number, number]): boolean => visible(from, to)))
+      if (
+        shown.some(([from, to]: readonly [number, number]): boolean => visible(from, to))
+      )
         omit(feature, path);
 }

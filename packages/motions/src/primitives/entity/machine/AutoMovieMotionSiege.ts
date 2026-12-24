@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { floorPlane } from "../../../internal/ballistics/floorPlane";
-import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
 import { AutoMovieMotionProjectile } from "../prop/AutoMovieMotionProjectile";
+import { AutoMovieMotionProp } from "../prop/AutoMovieMotionProp";
 
 /** A counterweight trebuchet throwing its stone, and the wall the stone breaks. */
 export namespace AutoMovieMotionSiege {
@@ -75,9 +75,7 @@ export namespace AutoMovieMotionSiege {
   }
 
   /** A trebuchet and its stone. */
-  export interface ITrebuchetProps<
-    TrebuchetLink extends string = string,
-  > {
+  export interface ITrebuchetProps<TrebuchetLink extends string = string> {
     /** The trebuchet. */
     trebuchet: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 

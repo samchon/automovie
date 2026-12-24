@@ -30,7 +30,9 @@ export function admitInstanceSet(
   let count: number = set.count;
   if (set.layout.kind === "along-route" && room === 0)
     throw new RangeError(`${name} references unavailable route "${set.layout.route}".`);
-  if (!(Math.min(count, room) >= 1)) throw new RangeError(`${name} has no member to place.`);
+  if (!(Math.min(count, room) >=
+    1))
+    throw new RangeError(`${name} has no member to place.`);
   if (count > room) {
     if (set.layout.kind === "grid" || set.layout.kind === "lattice")
       tell?.({
@@ -74,12 +76,19 @@ export function admitInstanceSet(
   const placed: readonly IAutoMovieExplicitInstanceTransform[] =
     layout.kind === "explicit" ? layout.transforms.slice(0, count) : [];
   if (layout.kind === "explicit") {
-    const known: ReadonlySet<string> = new Set(["default", ...(prototypes ?? []).map(({ id }): string => id)]);
+    const known: ReadonlySet<string> = new Set([
+      "default",
+      ...(prototypes ?? []).map(({ id }): string => id),
+    ]);
     layout = {
       ...layout,
-      transforms: layout.transforms.map((transform, slot): IAutoMovieExplicitInstanceTransform => {
+      transforms: layout.transforms.map((
+        transform,
+        slot,
+      ): IAutoMovieExplicitInstanceTransform => {
         const { prototype, ...rest } = transform;
-        if (slot >= count || prototype === undefined || known.has(prototype)) return transform;
+        if (slot >= count || prototype === undefined || known.has(prototype))
+          return transform;
         say({
           kind: "type",
           path: `layout.transforms[${slot}].prototype`,
@@ -91,7 +100,9 @@ export function admitInstanceSet(
     };
   }
   if (variation.palette.length === 0) {
-    const own: number = placed.filter(({ palette }): boolean => palette !== undefined).length;
+    const own: number = placed.filter(
+      ({ palette }): boolean => palette !== undefined,
+    ).length;
     if (own < count) {
       say({
         kind: "coverage",
@@ -101,8 +112,15 @@ export function admitInstanceSet(
         value: variation.palette,
       });
       // White multiplies to the model's own colours. A member's own swatch must not begin to multiply.
-      variation = { ...variation, palette: ["#ffffff"], ...(own === 0 && { tint: true }) };
+      variation =
+        { ...variation, palette: ["#ffffff"], ...(own === 0 && { tint: true }) };
     }
   }
-  return { ...set, count, layout, variation, ...(prototypes && { prototypes }) };
+  return {
+    ...set,
+    count,
+    layout,
+    variation,
+    ...(prototypes && { prototypes }),
+  };
 }

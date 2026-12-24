@@ -1,7 +1,10 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Admit up to 1e-9 mm of outward roundoff and return the corresponding

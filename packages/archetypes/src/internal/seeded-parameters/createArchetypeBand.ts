@@ -1,4 +1,7 @@
-import type { AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieModelBand,
+} from "@automovie/interface";
 
 /** Record a range with its unit, its source and whether it is provisional. */
 export function createArchetypeBand(

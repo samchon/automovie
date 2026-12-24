@@ -13,8 +13,19 @@
  * @param rates Coefficients of the speed for the first order, of the acceleration for the second.
  * @param seconds Length of the piece.
  */
-export function certainExcess(rates: Float64Array, seconds: number, order: 1 | 2, limit: number): number {
-  const [first, slope, bend]: readonly [number, number, number] = [rates[0]!, rates[1]! * seconds, rates[2]! * seconds * seconds];
-  const means: readonly number[] = order === 1 ? [first + slope / 2 + bend / 3] : [first + slope / 3, first + (2 * slope) / 3];
+export function certainExcess(
+  rates: Float64Array,
+  seconds: number,
+  order: 1 | 2,
+  limit: number,
+): number {
+  const [first, slope, bend]: readonly [number, number, number] = [
+    rates[0]!,
+    rates[1]! * seconds,
+    rates[2]! * seconds * seconds,
+  ];
+  const means: readonly number[] = order === 1
+    ? [first + slope / 2 + bend / 3]
+    : [first + slope / 3, first + (2 * slope) / 3];
   return Math.max(0, Math.max(...means.map(Math.abs)) - limit);
 }

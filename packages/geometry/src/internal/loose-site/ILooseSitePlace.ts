@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieStagingVelocity } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingVelocity,
+} from "@automovie/interface";
 
 /** Where a frame is and how it moves. */
 export interface ILooseSitePlace {

@@ -23,8 +23,12 @@ export function verifySeekOrder(
     .map((_: number, index: number): [string, number] => [digest(`${seed}:${index}`), index])
     .sort(([a]: [string, number], [b]: [string, number]): number => a < b ? -1 : 1)
     .map(([, index]: [string, number]): number => index);
-  const backward: number[] = times.flatMap((_: number, index: number): number[] =>
+  const backward: number[] = times.flatMap((
+    _: number,
+    index: number,
+  ): number[] =>
     [times.length - 1 - index, times.length - 1 - index]);
-  for (const index of [...shuffled, ...backward]) assert.equal(read(times[index]!), expected[index]);
+  for (const index of [...shuffled, ...backward])
+    assert.equal(read(times[index]!), expected[index]);
   return digest(expected);
 }

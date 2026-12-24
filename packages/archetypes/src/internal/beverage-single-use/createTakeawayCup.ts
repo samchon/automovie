@@ -17,10 +17,6 @@ import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 import { TAKEAWAY_CUP_COLORS } from "./TAKEAWAY_CUP_COLORS";
 import { declareTakeawayLid } from "./declareTakeawayLid";
 
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
-type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A hollow tapered paper cup in a heat sleeve, open or under its lid, with an
  * optional straw that stands on the cup's floor.
@@ -317,3 +313,7 @@ export function createTakeawayCup(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
+type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

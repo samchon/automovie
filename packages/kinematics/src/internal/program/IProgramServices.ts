@@ -16,7 +16,9 @@ export interface IProgramServices {
   evaluate(
     command: Extract<Context.IData<IAutoMovieMotionCommand>, { type: "compose" | "solve" | "agenda" }>,
     occurrence: IAutoMovieMotionOccurrence,
-    input: (name: string) => Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined,
+    input: (
+      name: string,
+    ) => Context.IData<IAutoMovieMotionBinding> | IAutoMovieMotionOutput | undefined,
     slot: (id: string) => IAutoMovieMotionOutput | undefined,
   ): IAutoMovieMotionOutput | null;
 }

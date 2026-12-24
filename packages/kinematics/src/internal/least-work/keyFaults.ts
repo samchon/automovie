@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
@@ -32,8 +36,13 @@ export function keyFaults(
       const { rig }: { readonly rig: IAutoMovieResolvedRig } = staging.bodies[use.body]!;
       const first: number = use.coordinates[0]!;
       const bound: IMeasureBound = boundNumber(value);
-      const tolerance: number = coordinateTolerance(rig, first, { ...staging.staging.tolerance, ...statement.tolerance });
-      faults.push(...valueFaults(props, use, { least: bound, most: bound, order: 0, tolerance, unit: rig.coordinates[first]!.unit, side: "left" }, { start: second, end: second }));
+      const tolerance: number = coordinateTolerance(rig, first, {
+        ...staging.staging.tolerance,
+        ...statement.tolerance,
+      });
+      faults.push(
+        ...valueFaults(props, use, { least: bound, most: bound, order: 0, tolerance, unit: rig.coordinates[first]!.unit, side: "left" }, { start: second, end: second }),
+      );
     }
   }
   return faults.sort((a: IFault, b: IFault): number => a.worst - b.worst);

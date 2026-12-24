@@ -17,7 +17,11 @@ export function serviceSegmentSpanBounds(
   const spans: IAutoMoviePropBox[] = [];
   if (!("radius" in segment)) {
     const { route, profile } = segment;
-    const rings: IServiceRing[] = serviceRings(route, profile.outline, profile.up);
+    const rings: IServiceRing[] = serviceRings(
+      route,
+      profile.outline,
+      profile.up,
+    );
     for (let index: number = 0; index + 1 < rings.length; ++index)
       spans.push(enclose([...rings[index]!.points, ...rings[index + 1]!.points]));
     return spans;

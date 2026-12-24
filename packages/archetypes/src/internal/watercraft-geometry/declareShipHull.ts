@@ -12,17 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 
-type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
-/** The colour of a ship's rails, posts and pedestal wood. */
-const RAIL: string = "#beac8d";
-
-/** Half of a width. */
-const half = (width: Dimension): Expr => scaled<Dimension>(0.5, quantity<Dimension>(width));
-
 /**
  * A ship's hull under and over the water, ruled between five stations, and the
  * rail along its deck, open at the boarding gap.
@@ -53,14 +42,23 @@ export function declareShipHull(
     [fore, half("stemWidth"), half("quarterBeam"), half("beam")],
     [stem, half("stemWidth"), half("stemWidth"), half("stemWidth")],
   ];
-  const ring = (z: Expr, low: Expr, lower: Expr, high: Expr, upper: Expr): Point[] => [
+  const ring = (
+    z: Expr,
+    low: Expr,
+    lower: Expr,
+    high: Expr,
+    upper: Expr,
+  ): Point[] => [
     { x: scaled<Dimension>(-1, lower), y: low, z },
     { x: scaled<Dimension>(-1, upper), y: high, z },
     { x: upper, y: high, z },
     { x: lower, y: low, z },
   ];
   // The rail and its posts stand on the deck's very edge, wholly inboard.
-  const edge = (width: Dimension): Expr => difference<Dimension>(half(width), radius);
+  const edge = (width: Dimension): Expr => difference<Dimension>(
+    half(width),
+    radius,
+  );
   const at = (sign: number, x: Expr, y: Expr, z: Expr): Point => ({
     x: scaled<Dimension>(sign, x),
     y,
@@ -80,7 +78,10 @@ export function declareShipHull(
     { id: "port-aft", sign: 1, from: aft, to: before, ends: ["stern"] },
     { id: "port-fore", sign: 1, from: gate, to: fore, ends: ["stem"] },
   ];
-  const ends = { stern: [stern, edge("sternWidth")], stem: [stem, edge("stemWidth")] } as const;
+  const ends = {
+    stern: [stern, edge("sternWidth")],
+    stem: [stem, edge("stemWidth")],
+  } as const;
   const post = (id: string, sign: number, x: Expr, z: Expr): Part[] =>
     declareBars<Dimension>([
       {
@@ -174,3 +175,17 @@ export function declareShipHull(
         : [],
   };
 }
+type Dimension = AutoMovieArchetypeScenicShip.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+/** The colour of a ship's rails, posts and pedestal wood. */
+const RAIL: string = "#beac8d";
+
+/** Half of a width. */
+const half = (width: Dimension): Expr => scaled<Dimension>(
+  0.5,
+  quantity<Dimension>(width),
+);

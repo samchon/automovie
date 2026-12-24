@@ -1,6 +1,12 @@
 import { AutoMovieGeometrySkeletonBonesOperations } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone, IAutoMovieCompilerFilm, IAutoMovieDeliveryCrop, IAutoMovieFilmView,
-  IAutoMoviePerformanceReader, IAutoMoviePoseKeypoint } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieCompilerFilm,
+  IAutoMovieDeliveryCrop,
+  IAutoMovieFilmView,
+  IAutoMoviePerformanceReader,
+  IAutoMoviePoseKeypoint,
+} from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
 import { crop } from "./crop";
@@ -14,14 +20,20 @@ import { stagedKeypoints } from "./stagedKeypoints";
 export function keypoints(
   view: IAutoMovieFilmView, performer: string, window?: IAutoMovieDeliveryCrop,
 ): ReturnType<IAutoMovieCompilerFilm["keypoints"]> {
-  if (view.staged) return stagedKeypoints(view, view.staged.motion, view.staged.sample, performer, window);
+  if (view.staged)
+    return stagedKeypoints(view, view.staged.motion, view.staged.sample, performer, window);
   const checked: ReturnType<typeof crop> = crop(window);
   if (!checked.success) return checked;
   const target: IAutoMoviePerformanceReader.ISubject | undefined =
-    view.performance.performers.find((subject: IAutoMoviePerformanceReader.ISubject): boolean => subject.id === performer);
+    view.performance.performers.find(
+      (subject: IAutoMoviePerformanceReader.ISubject): boolean => subject.id === performer,
+    );
   if (!target) return refuse("film.keypoints", "framing", ["performer"], performer, "A performer in the film view",
     "No such performer is present.", "Choose a performer from the prepared sample.");
-  const project: ReturnType<typeof projectPoint> = projectPoint(view, checked.value.crop);
+  const project: ReturnType<typeof projectPoint> = projectPoint(
+    view,
+    checked.value.crop,
+  );
   const result: IAutoMoviePoseKeypoint[] = [];
   const emitted: Set<string> = new Set();
   for (const frame of target.frames) {

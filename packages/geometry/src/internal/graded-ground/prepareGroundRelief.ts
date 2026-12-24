@@ -40,7 +40,11 @@ export function prepareGroundRelief(
     createFractalNoise2Slope(seed, octaves, roughness);
   let total: number = 0;
   let bend: number = 0;
-  for (let o: number = 0, share: number = 1, finer: number = 1; o < octaves; ++o) {
+  for (
+    let o: number = 0, share: number = 1, finer: number = 1;
+    o < octaves;
+    ++o
+  ) {
     total += share;
     bend += share * finer * finer;
     share *= roughness;

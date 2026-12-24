@@ -1,15 +1,17 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration,
+import type {
   AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelOption,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GATE_BANDS } from "../../../internal/building-openings/GATE_BANDS";
 import { GATE_BUILD } from "../../../internal/building-openings/GATE_BUILD";
 import { GATE_PASSAGES } from "../../../internal/building-openings/GATE_PASSAGES";
 import { GATE_UNITS } from "../../../internal/building-openings/GATE_UNITS";
 import { createGateArchetype } from "../../../internal/building-openings/createGateArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs a turnstile or a speed gate beside the lane it closes. */
 export namespace AutoMovieArchetypeGate {
@@ -40,7 +42,10 @@ export namespace AutoMovieArchetypeGate {
   export type Kind = "turnstile" | "speedGate";
 
   /** The admitted gate kinds in turnstile then speed-gate order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ turnstile: true, speedGate: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    turnstile: true,
+    speedGate: true,
+  });
 
   /**
    * Width labels in millimetres. Turnstiles use `457`, `508` or `559` and speed

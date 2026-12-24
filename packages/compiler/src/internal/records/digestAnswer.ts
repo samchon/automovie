@@ -6,5 +6,7 @@ import type { IStore } from "./IStore";
 
 /** Say in one text what a plain answer is, with its warnings and errors. */
 export function digestAnswer(store: IStore, answer: IAnswer): string {
-  return AutoMovieGeometryPicture.digestAutoMovieBytes(encode(answer, undefined, store.kept).bytes);
+  return AutoMovieGeometryPicture.digestAutoMovieBytes(
+    encode(answer, undefined, store.kept).bytes,
+  );
 }

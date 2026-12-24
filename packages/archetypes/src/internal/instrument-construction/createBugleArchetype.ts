@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeBugle } from "../../models/music/AutoMovieArchetypeBugle";
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
@@ -30,7 +33,10 @@ export function createBugleArchetype(
   params: AutoMovieArchetypeBugle.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeBugle.Affordance, Dimension> {
-  const build: AutoMovieArchetypeBugle.IBuild = { ...BUGLE_BUILD, ...params.build };
+  const build: AutoMovieArchetypeBugle.IBuild = {
+    ...BUGLE_BUILD,
+    ...params.build,
+  };
   const bell = quantity<Dimension>("bell");
   const rim: Size = scaled(0.5, bell);
   const bellZ: Size = scaled(-0.5, bell);
@@ -65,11 +71,20 @@ export function createBugleArchetype(
   // the bends are as hollow as the runs; a torus is a solid bar.
   const bend = (id: string, radius: Size, from: number): Part => ({
     id,
-    shape: { type: "torus", radius, tube: outer, arc: { from, to: from + 180 }, round: true },
+    shape: {
+      type: "torus",
+      radius,
+      tube: outer,
+      arc: { from, to: from + 180 },
+      round: true,
+    },
     color: BUGLE_MARCHING_BRASS,
   });
   /** The bell's radius where it has opened by this share. */
-  const opened = (share: number): Size => sum((1 - share) * outer, scaled(share / 2, bell));
+  const opened = (share: number): Size => sum(
+    (1 - share) * outer,
+    scaled(share / 2, bell),
+  );
   const rows = [{ along: 0, open: 0 }, ...build.bell, { along: 1, open: 1 }];
   return {
     type: "model",

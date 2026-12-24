@@ -4,17 +4,17 @@ import {
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionBodyState,
   IAutoMovieMotionFrameSample,
   IAutoMovieQuaternion,
-  IAutoMovieMotionBodyState,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { copyOrbitalFrame as copyFrame } from "./copyOrbitalFrame";
-import { holdOrbitalFrame as hold } from "./holdOrbitalFrame";
 import type { IClohessyWiltshire } from "./IClohessyWiltshire";
 import type { IDockingAttitude } from "./IDockingAttitude";
 import { coastAcceleration } from "./coastAcceleration";
+import { copyOrbitalFrame as copyFrame } from "./copyOrbitalFrame";
+import { holdOrbitalFrame as hold } from "./holdOrbitalFrame";
 import { prepareClohessyWiltshire } from "./prepareClohessyWiltshire";
 import { prepareCoastPosition } from "./prepareCoastPosition";
 import { prepareDockingAttitude } from "./prepareDockingAttitude";
@@ -32,19 +32,14 @@ export function orbitDock(
 ) {
   const { start, corridorTime, end, rate, corridor, contact } =
     props;
-  if (corridorTime <= start)
-    return null;
-  if (end <= corridorTime)
-    return null;
-  if (corridor <= 0)
-    return null;
+  if (corridorTime <= start) return null;
+  if (end <= corridorTime) return null;
+  if (corridor <= 0) return null;
   const inverseClose: number = 1 / (end - corridorTime);
   const maximumContact: number = 3 * corridor * inverseClose;
-  if (contact <= 0 || contact > maximumContact)
-    return null;
+  if (contact <= 0 || contact > maximumContact) return null;
   const length: number = AutoMovieGeometryVector3.length(props.axis);
-  if (length === 0)
-    return null;
+  if (length === 0) return null;
   const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     props.axis,
     1 / length,
@@ -77,8 +72,7 @@ export function orbitDock(
     ],
     [miss.x, miss.y, miss.z],
   );
-  if (impulse === null)
-    return null;
+  if (impulse === null) return null;
   const velocity: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
     props.from.velocity,
     { x: impulse[0]!, y: impulse[1]!, z: impulse[2]! },

@@ -1,9 +1,9 @@
 import type {
   IAutoMovieEntity,
   IAutoMovieMotionEntityPlan,
-  IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionPose,
   IAutoMovieRigidTransform,
+  IAutoMovieMotionMoved as Moved,
 } from "@automovie/interface";
 
 import { prepareEntityRig } from "./prepareEntityRig";
@@ -23,7 +23,14 @@ export function rigidReader(
   }
   if (entity && !rig?.admits(pose(start))) return null;
   return {
-    entity, start, end, root, pose, rate, instants, cycles: [],
+    entity,
+    start,
+    end,
+    root,
+    pose,
+    rate,
+    instants,
+    cycles: [],
     frame: (type, id, time) => rig ? rig.frame(pose(time), type, id) : null,
   };
 }

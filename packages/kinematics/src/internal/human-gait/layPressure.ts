@@ -1,19 +1,15 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGaitStance } from "./IGaitStance";
 import type { IGaitStep } from "./IGaitStep";
 import type { IPressureSpan } from "./IPressureSpan";
 import { placeLevel } from "./placeLevel";
 import { soleHeading } from "./soleHeading";
-
-/** One interval between two changes of support. */
-interface IBearing {
-  start: number;
-  end: number;
-  /** Where the root rests over each bearing foot. */
-  points: readonly IAutoMovieVector3[];
-}
 
 /**
  * Lay the pressure of a sequence of steps under the root.
@@ -44,33 +40,52 @@ export function layPressure(props: {
   // Where the root rests over a foot from `start` on, or nothing in its swing.
   function over(side: AutoMovieHumanSide, start: number): IAutoMovieVector3[] {
     const own: readonly IGaitStep[] = feet[side];
-    while (next[side] < own.length && own[next[side]]!.land <= start) ++next[side];
+    while (next[side] < own.length && own[next[side]]!.land <= start)
+      ++next[side];
     const step: IGaitStep | undefined = own[next[side]];
     if (step && step.leave <= start) return [];
-    const place: IAutoMovieRigidTransform = own[next[side] - 1]?.place ?? entry.feet[side];
+    const place: IAutoMovieRigidTransform = own[next[side] -
+      1]?.place ??
+      entry.feet[side];
     return [placeLevel(place.position, soleHeading(place), root).position];
   }
-  const bearings: readonly IBearing[] = times.slice(1).map((end: number, k: number): IBearing => {
-    const start: number = times[k]!;
-    return { start, end, points: [...over("left", start), ...over("right", start)] };
-  });
+  const bearings: readonly IBearing[] = times.slice(1).map(
+    (end: number, k: number): IBearing => {
+      const start: number = times[k]!;
+      return {
+        start,
+        end,
+        points: [...over("left", start), ...over("right", start)],
+      };
+    },
+  );
   // A support of both feet opens and closes on the single support beside it.
   function side(k: number, beside: number): IAutoMovieVector3 {
     const points: readonly IAutoMovieVector3[] = bearings[k]!.points;
     if (points.length === 2 && beside < 0) return entry.root.position;
     if (points.length === 2 && beside >= bearings.length) return rest;
-    if (points.length === 2 && bearings[beside]!.points.length === 1) return bearings[beside]!.points[0]!;
+    if (points.length === 2 && bearings[beside]!.points.length === 1)
+      return bearings[beside]!.points[0]!;
     return V.mean(points);
   }
   return bearings.map((bearing: IBearing, k: number): IPressureSpan => {
     const flight: boolean = bearing.points.length === 0;
-    if (flight) return { ...span(bearing), from: side(k - 1, k), to: side(k + 1, k), flight };
+    if (flight)
+      return { ...span(bearing), from: side(k - 1, k), to: side(k + 1, k), flight };
     if (bearing.points.length === 2 && k === 0)
       return { ...span(bearing), from: entry.root.position, to: entry.root.position, flight };
     if (bearing.points.length === 2 && k === bearings.length - 1)
       return { ...span(bearing), from: rest, to: rest, flight };
     return { ...span(bearing), from: side(k, k - 1), to: side(k, k + 1), flight };
   });
+}
+
+/** One interval between two changes of support. */
+interface IBearing {
+  start: number;
+  end: number;
+  /** Where the root rests over each bearing foot. */
+  points: readonly IAutoMovieVector3[];
 }
 
 function span(bearing: IBearing): Pick<IPressureSpan, "start" | "end"> {

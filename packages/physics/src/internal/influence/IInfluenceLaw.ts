@@ -22,10 +22,17 @@ export interface IInfluenceLaw {
    * Add its force and its moment about the origin of each link, six numbers in world
    * axes for each link.
    */
-  readonly act: (second: number, links: readonly Float64Array[], out: Float64Array) => void;
+  readonly act: (
+    second: number,
+    links: readonly Float64Array[],
+    out: Float64Array,
+  ) => void;
 
   /** Values whose change of sign bends its force, such as the slack of a tie. */
-  readonly signs: readonly ((second: number, links: readonly Float64Array[]) => number)[];
+  readonly signs: readonly ((
+    second: number,
+    links: readonly Float64Array[],
+  ) => number)[];
 
   /** The mass of a fluid that moves along, or `null`. */
   readonly carry: IInfluenceLaw.ICarry | null;
@@ -34,7 +41,10 @@ export interface IInfluenceLaw {
    * Of the links whose solids bound no volume, the one within whose bounds the centre of a field is
    * deepest, and metres of that depth. Not above 0 while it is outside of all of them.
    */
-  readonly inside: ((second: number, links: readonly Float64Array[]) => readonly [link: number, depth: number]) | null;
+  readonly inside: ((
+    second: number,
+    links: readonly Float64Array[],
+  ) => readonly [link: number, depth: number]) | null;
 
   /** Height of the lowest point of the body above the surface of a fluid, or `null`. */
   readonly entry: ((second: number, links: readonly Float64Array[]) => number) | null;

@@ -29,18 +29,26 @@ export function rankTargets(
   const isInner = (inner: number, outer: number): boolean => {
     const own: ReadonlySet<string> = sets.get(inner)!;
     const whole: ReadonlySet<string> = sets.get(outer)!;
-    return own.size > 0 && own.size < whole.size && [...own].every((one) => whole.has(one));
+    return own.size > 0 &&
+      own.size < whole.size &&
+      [...own].every((one) => whole.has(one));
   };
   // An inner statement moves with fewer joints each time, so the walk ends.
   const rank = (outer: number, second: number): number => {
     const inner = targets.flatMap((target) =>
-      target.statements.filter((one) => isInner(one, outer)).map((statement) => ({ statement, second: target.second })),
+      target.statements.filter((one) => isInner(one, outer)).map(
+        (statement) => ({ statement, second: target.second }),
+      ),
     );
     const isBetween: boolean =
       inner.some((one) => one.second < second) &&
       inner.some((one) => one.second > second) &&
       !inner.some((one) => one.second === second);
-    return isBetween ? 1 + Math.max(...inner.map((one) => rank(one.statement, one.second))) : 0;
+    return isBetween
+      ? 1 + Math.max(...inner.map((one) => rank(one.statement, one.second)))
+      : 0;
   };
-  return targets.map(({ second, statements }) => Math.max(0, ...statements.map((statement) => rank(statement, second))));
+  return targets.map(({ second, statements }) =>
+    Math.max(0, ...statements.map((statement) => rank(statement, second))),
+  );
 }

@@ -1,17 +1,17 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -54,14 +54,23 @@ export function fittedVelocity(
 
   // Invert only on the regular clinical chart. The middle Euler angle is
   // pinned at +/-90 degrees inside Geometry's GIMBAL_COSINE_EPSILON band.
-  for (const bone of [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const) {
+  for (
+    const bone of
+    [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`] as const
+  ) {
     const joint = actor.motion.pose.joints.find((item) => item.bone === bone);
     const axes = rig.skeleton.bones.find((item) => item.bone === bone)?.axes ??
       AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
     const axis = axes.rotationOrder !== "flexion-abduction-twist" && axes.twistPlacement === "distal"
-      ? "flexion" : "abduction";
-    const angle = joint && Rom.prepareToRigAngle(AutoMovieHumanoidRestFrame[bone]?.[axis])(joint[axis]);
-    if (typeof angle !== "number" || !(Math.abs(Math.cos(angle * Q.DEG2RAD)) > Math.sqrt(Number.EPSILON)))
+      ? "flexion"
+      : "abduction";
+    const angle = joint &&
+      Rom.prepareToRigAngle(AutoMovieHumanoidRestFrame[bone]?.[axis])(joint[axis]);
+    if (
+      typeof angle !== "number" ||
+      !(Math.abs(Math.cos(angle * Q.DEG2RAD)) >
+      Math.sqrt(Number.EPSILON))
+    )
       return motionFailure("motion.release", "service", bone, "a regular clinical rotation",
         "A missing or pinned axis cannot establish the incoming velocity.", path);
   }
@@ -72,7 +81,8 @@ export function fittedVelocity(
   // residual in metres (Drake a09e1934 common/trajectories/test/
   // piecewise_polynomial_generation_test.cc:469-486).
   const precision: number = 1e-8;
-  if (!displayed || !("rotation" in displayed) || !touch || fit.contacts.length !== 1 ||
+  if (!displayed || !("rotation" in
+    displayed) || !touch || fit.contacts.length !== 1 ||
       !(fit.positionErrorMetres <= precision && touch.errorMetres <= precision &&
         V.distance(touch.requested, swing.point) <= precision &&
         V.distance(Rigid.preparePoint(displayed)(centre), touch.actual) <= precision &&

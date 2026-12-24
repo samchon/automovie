@@ -24,13 +24,25 @@ export function spreadHumanRimSides(
   coincident: ArrayLike<number>,
   beside: (vertex: number) => boolean,
 ): Int8Array {
-  const near: Uint8Array = Uint8Array.from(sides, (_side: number, v: number): number => Number(beside(v)));
+  const near: Uint8Array = Uint8Array.from(
+    sides,
+    (_side: number, v: number): number => Number(beside(v)),
+  );
   const links: Map<number, Set<number>> = new Map();
   for (let t: number = 0; t < indices.length; t += 3)
     for (let k: number = 0; k < 3; ++k) {
-      const [a, b]: [number, number] = [indices[t + k]!, indices[t + (k + 1) % 3]!];
+      const [a, b]: [number, number] = [
+        indices[t + k]!,
+        indices[t + (k + 1) % 3]!,
+      ];
       if (near[a] === 0 || near[b] === 0) continue;
-      for (const [from, to] of [[coincident[a]!, coincident[b]!], [coincident[b]!, coincident[a]!]] as const) {
+      for (
+        const [from, to] of
+        [
+          [coincident[a]!, coincident[b]!],
+          [coincident[b]!, coincident[a]!],
+        ] as const
+      ) {
         const list: Set<number> = links.get(from) ?? new Set();
         links.set(from, list.add(to));
       }
@@ -43,7 +55,9 @@ export function spreadHumanRimSides(
     spread[node] = sides[v]!;
     distance[node] = 0;
   }
-  let front: Set<number> = new Set([...links.keys()].filter((node) => distance[node] === 0));
+  let front: Set<number> = new Set(
+    [...links.keys()].filter((node) => distance[node] === 0),
+  );
   while (front.size > 0) {
     const next: Set<number> = new Set();
     for (const a of front)
@@ -53,12 +67,19 @@ export function spreadHumanRimSides(
           positions[3 * a + 1]! - positions[3 * b + 1]!,
           positions[3 * a + 2]! - positions[3 * b + 2]!,
         );
-        if (reach > distance[b]! || (reach === distance[b] && spread[b]! >= spread[a]!)) continue;
+        if (
+          reach > distance[b]! ||
+          (reach === distance[b] &&
+          spread[b]! >= spread[a]!)
+        )
+          continue;
         distance[b] = reach;
         spread[b] = spread[a]!;
         next.add(b);
       }
     front = next;
   }
-  return spread.map((_side: number, v: number): number => spread[coincident[v]!]!);
+  return spread.map(
+    (_side: number, v: number): number => spread[coincident[v]!]!,
+  );
 }

@@ -20,22 +20,36 @@ export function isRootAsked(
   interval: IAutoMovieMotionInterval,
   except: number,
 ): boolean {
-  const reading: readonly number[] = [...staging.statements.keys()].filter((number) =>
-    reads.statements[number]!.may.some((one) => one.body === body && one.root),
+  const reading: readonly number[] = [...staging.statements.keys()].filter(
+    (number) =>
+      reads.statements[number]!.may.some((one) => one.body === body && one.root),
   );
   const lasting: readonly number[] = reading.flatMap((number) => {
-    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
+      number,
+    );
     return start < end ? [start, end] : [];
   });
-  const kept: readonly number[] = [seconds[staging.bodies[body]!.from]!, ...lasting];
+  const kept: readonly number[] = [
+    seconds[staging.bodies[body]!.from]!,
+    ...lasting,
+  ];
   return reading.some((number): boolean => {
     const { type } = staging.statements[number]!.statement;
     if (number === except || (type !== "goal" && type !== "path")) return false;
-    const own: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    const own: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
+      number,
+    );
     if (own.start < own.end && overlapInTime(own, interval)) return true;
     if (type === "path") return false;
     const from: number | null = approachOf(staging.statements[number]!)?.from ?? null;
-    const leaves: number = from === null ? Math.max(...kept.filter((second) => second < own.start)) : seconds[from]!;
+    const leaves: number = from === null
+      ? Math.max(...kept.filter((second) => second < own.start))
+      : seconds[from]!;
     return leaves < interval.end && interval.start < own.start;
   });
 }

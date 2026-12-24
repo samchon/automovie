@@ -27,7 +27,10 @@ export function digitBend(
   flexion: readonly [number, number, number],
 ): IAutoMovieMotionHumanPose.Angles {
   return Object.fromEntries(sides.flatMap((side) => digits.flatMap((digit) =>
-    JOINTS[digit].map((joint, i): [AutoMovieHumanoidBone, readonly [number, number, number]] =>
+    JOINTS[digit].map((
+      joint,
+      i,
+    ): [AutoMovieHumanoidBone, readonly [number, number, number]] =>
       [`${side}${joint}`, [flexion[i]!, 0, 0]]))));
 }
 

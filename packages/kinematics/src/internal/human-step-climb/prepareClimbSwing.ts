@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
@@ -14,16 +14,6 @@ import { motionFailure } from "../motion/motionFailure";
 import { pchipSlopes } from "../movement/pchipSlopes";
 import type { IClimbClock } from "./IClimbClock";
 import type { prepareClimbFoot } from "./prepareClimbFoot";
-
-type Foot = NonNullable<ReturnType<typeof prepareClimbFoot>["value"]>;
-
-interface ISwing {
-  readonly leave: number;
-  readonly touch: number;
-  readonly times: readonly number[];
-  readonly speed: number;
-  at(second: number, before: boolean): { z: number; y: number; dz: number; dy: number };
-}
 
 export function prepareClimbSwing(
   clock: IClimbClock, index: number, foot: Foot, leave: number, touch: number, lift: number,
@@ -45,7 +35,9 @@ export function prepareClimbSwing(
   // jrl-walkgen ec75f4e83862 StepOverPlanner.cpp:777-793,1087-1104
   // and tests/TestFootPrintPGInterface.cpp:846-862. Expand each face by
   // the sole extent. A stride crosses one or two consecutive faces.
-  const first = other && other.height !== floor && other.height !== step.height ? other : step;
+  const first = other && other.height !== floor && other.height !== step.height
+    ? other
+    : step;
   const two: boolean = first !== step;
   const approach: number = first.nosing - foot.toe;
   const departure: number = step.nosing - foot.heel;
@@ -55,12 +47,18 @@ export function prepareClimbSwing(
   // Leave and meet the bearing band straight up and down, so a sole that is
   // still loaded by the floor plane has no horizontal speed.
   if (lift > FOOT_BEARING) waypoint(start, floor + FOOT_BEARING);
-  waypoint(Math.max(start, approach - margin), (up ? first.height : floor) + lift);
+  waypoint(
+    Math.max(start, approach - margin),
+    (up ? first.height : floor) + lift,
+  );
   if (two) {
     if (up) waypoint(step.nosing - foot.toe - margin, step.height + lift);
     else waypoint(first.nosing - foot.heel + margin, floor + lift);
   }
-  waypoint(Math.min(step.station, departure + margin), (up ? step.height : two ? first.height : floor) + lift);
+  waypoint(
+    Math.min(step.station, departure + margin),
+    (up ? step.height : two ? first.height : floor) + lift,
+  );
   if (lift > FOOT_BEARING) waypoint(step.station, step.height + FOOT_BEARING);
   waypoint(step.station, step.height);
 
@@ -72,18 +70,33 @@ export function prepareClimbSwing(
   const rest = Sampling.prepareMinimumJerk();
   const span: number = touch - leave;
   const times: number[] = points.map((p, i) =>
-    i === points.length - 1 ? touch : leave + invertSwingShare(p.time / distance, rest) * span);
-  if (points.some((p, i) => i && !(times[i]! > times[i - 1]! && p.time > points[i - 1]!.time && p.z >= points[i - 1]!.z)))
+    i === points.length - 1
+      ? touch
+      : leave + invertSwingShare(p.time / distance, rest) * span,
+  );
+  if (
+    points.some((p, i) => i && !(times[i]! > times[i - 1]! && p.time > points[i - 1]!.time && p.z >= points[i - 1]!.z))
+  )
     return motionFailure("motion.stepClimb", "timing", index + 1, "distinct ordered swing waypoints",
       "The placed step cannot distinguish the clearance and landing instants.", ["props", "steps"]);
   const slopes = { z: pchipSlopes(points, "z"), y: pchipSlopes(points, "y") };
   function curve(axis: "z" | "y"): ReturnType<typeof poseCurve> {
-    return poseCurve(points.map((p, i) => ({ second: p.time, value: p[axis], velocity: slopes[axis][i] })));
+    return poseCurve(
+      points.map((p, i) => ({
+        second: p.time,
+        value: p[axis],
+        velocity: slopes[axis][i],
+      })),
+    );
   }
   const forward = curve("z");
   const rise = curve("y");
-  const speed: number = Math.hypot(forward.speed, rise.speed) * distance * rest.rate(0.5) / span;
-  if (!(speed <= Number.MAX_VALUE && forward.extent + rise.extent <= Number.MAX_VALUE))
+  const speed: number = Math.hypot(forward.speed, rise.speed) * distance * rest.rate(0.5) /
+    span;
+  if (
+    !(speed <= Number.MAX_VALUE &&
+    forward.extent + rise.extent <= Number.MAX_VALUE)
+  )
     return motionFailure("motion.stepClimb", "range", index + 1, "representable sole positions and speeds",
       "The stair swing exceeds the numerical range.", ["props", "steps"]);
   function at(second: number, before: boolean) {
@@ -94,4 +107,17 @@ export function prepareClimbSwing(
     return { z: z.value, y: y.value, dz: z.rate * rate, dy: y.rate * rate };
   }
   return { success: true, value: { leave, touch, speed, times, at } };
+}
+
+type Foot = NonNullable<ReturnType<typeof prepareClimbFoot>["value"]>;
+
+interface ISwing {
+  readonly leave: number;
+  readonly touch: number;
+  readonly times: readonly number[];
+  readonly speed: number;
+  at(
+    second: number,
+    before: boolean,
+  ): { z: number; y: number; dz: number; dy: number };
 }

@@ -35,7 +35,10 @@ export function selectRecoveryCameraViews(
   const order: number[] = [];
   const unusable: Map<number, string> = new Map();
   const named: IAutoMovieRecoveryCameraView[] = input.views.map(
-    (view: IAutoMovieRecoveryCameraView, index: number): IAutoMovieRecoveryCameraView => {
+    (
+      view: IAutoMovieRecoveryCameraView,
+      index: number,
+    ): IAutoMovieRecoveryCameraView => {
       const path: string = `$input.views[${index}]`;
       const result: IAutoMovieRecoveryCameraView = { ...view, id: names[index]! };
       if (result.id !== view.id)
@@ -65,7 +68,9 @@ export function selectRecoveryCameraViews(
         unusable.set(index, finding.reason);
         findings.push(finding);
       }
-      if (view.width < 1 || view.height < 1 || view.rgb8.length !== 3 * view.width * view.height)
+      if (
+        view.width < 1 || view.height < 1 || view.rgb8.length !== 3 * view.width * view.height
+      )
         omit(recoveryAdmissionFinding(
           `${path}.rgb8`, view.rgb8.length, "Three bytes per pixel in a positive raster.",
           `camera-admission: view ${index} has no matching RGB8 bytes and is left out`,

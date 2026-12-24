@@ -2,12 +2,12 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeOx } from "../../models/animals/domestic/AutoMovieArchetypeOx";
 import type { CreateCohortQuadrupedAffordance } from "../quadruped-placement/CreateCohortQuadrupedAffordance";
+import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { OX_BODY_MEASURES } from "./OX_BODY_MEASURES";
 import { OX_EARS } from "./OX_EARS";
 import { OX_HORNS } from "./OX_HORNS";
 import { buildOxBody } from "./buildOxBody";
 import { declareOxHead } from "./declareOxHead";
-import { CAPRINE_JOINT_ANGLES } from "./CAPRINE_JOINT_ANGLES";
 import { declareQuadrupedAnimal } from "./declareQuadrupedAnimal";
 
 /** Kathani surface measurements with explicit limb controls and tack. */

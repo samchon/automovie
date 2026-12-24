@@ -30,13 +30,25 @@ export function frameMotion(
 ): IAutoMovieStagingResult<readonly IMoving[]> {
   // Only a frame that is made of others asks what its bodies carry.
   const isMade: boolean = frames.some(({ type }) => type === "derived");
-  const bodies: readonly number[] = isMade ? [...staging.bodies.keys()] : frames.flatMap(bodiesOfFrame);
-  const read = (at: number, from: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
+  const bodies: readonly number[] = isMade
+    ? [...staging.bodies.keys()]
+    : frames.flatMap(bodiesOfFrame);
+  const read = (
+    at: number,
+    from: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
     readPose({ passes, staging, pieces, bodies, second: at, side: from });
-  const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(second, side);
+  const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+    second,
+    side,
+  );
   if (!pose.success) return pose;
   const kept: ReturnType<typeof keptFrames> = keptFrames(
-    { passes, staging, schedule, tracks }, frames, second, side, (at) => read(at, "left"),
+    { passes, staging, schedule, tracks },
+    frames,
+    second,
+    side,
+    (at) => read(at, "left"),
   );
   if (!kept.success) return kept;
   const placed: ReturnType<typeof placeFramesIn> = placeFramesIn({
@@ -50,5 +62,8 @@ export function frameMotion(
   });
   if (!placed.success) return placed;
   // Every body that is read from curves has rates, so every frame on one has a velocity.
-  return { success: true, value: placed.value.map(({ at, velocity }) => ({ at, velocity: velocity! })) };
+  return {
+    success: true,
+    value: placed.value.map(({ at, velocity }) => ({ at, velocity: velocity! })),
+  };
 }

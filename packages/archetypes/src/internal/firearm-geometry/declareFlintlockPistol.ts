@@ -17,12 +17,6 @@ import { declareHandgunHold } from "./declareHandgunHold";
 import { declareHandgunSights } from "./declareHandgunSights";
 import { placeAlongGun } from "./placeAlongGun";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * A flintlock pistol: the stock runs from the backstrap under the rear of the
  * barrel, which carries the musket's lock at its breech. It is aimed along its
@@ -141,3 +135,9 @@ export function declareFlintlockPistol(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

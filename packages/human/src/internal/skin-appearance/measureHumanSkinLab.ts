@@ -11,12 +11,14 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 export function measureHumanSkinLab(
   rgb: readonly [number, number, number],
 ): [number, number, number] {
-  const [x, y, z]: number[] = WHITE.map(([r, g, b]: readonly [number, number, number]): number => {
-    const share: number = r * rgb[0] + g * rgb[1] + b * rgb[2];
-    return share > KNEE
-      ? AutoMovieGeometryMath.pow(share, 1 / 3)
-      : (841 / 108) * share + 4 / 29;
-  });
+  const [x, y, z]: number[] = WHITE.map(
+    ([r, g, b]: readonly [number, number, number]): number => {
+      const share: number = r * rgb[0] + g * rgb[1] + b * rgb[2];
+      return share > KNEE
+        ? AutoMovieGeometryMath.pow(share, 1 / 3)
+        : (841 / 108) * share + 4 / 29;
+    },
+  );
   return [116 * y! - 16, 500 * (x! - y!), 200 * (y! - z!)];
 }
 

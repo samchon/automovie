@@ -33,7 +33,8 @@ export function readDeliveryStreams(log: string): IDeliveryStream[] {
       throw new Error(`FFmpeg listed no stream ${streams.length} of the file`);
     streams.push(readStream(match[2]!.toLowerCase(), match[3]!));
   }
-  if (streams.length === 0) throw new Error("FFmpeg listed no stream of the file");
+  if (streams.length === 0)
+    throw new Error("FFmpeg listed no stream of the file");
   return streams;
 }
 
@@ -61,8 +62,8 @@ const NAMED_LAYOUTS: Readonly<Record<string, number>> = {
 };
 
 function readStream(kind: string, detail: string): IDeliveryStream {
-  const facts: string[] = (detail.match(FACT) ?? []).map((fact: string): string =>
-    fact.trim(),
+  const facts: string[] = (detail.match(FACT) ?? []).map(
+    (fact: string): string => fact.trim(),
   );
   const stream: IDeliveryStream = {
     codec_type: kind,
@@ -135,5 +136,8 @@ function countChannels(layout: string): number | undefined {
   const groups: string[] = /^[\d.]+/u.exec(layout)?.[0].split(".") ?? [];
   return groups.length < 2 || groups.includes("")
     ? NAMED_LAYOUTS[layout]
-    : groups.reduce((sum: number, group: string): number => sum + Number(group), 0);
+    : groups.reduce(
+        (sum: number, group: string): number => sum + Number(group),
+        0,
+      );
 }

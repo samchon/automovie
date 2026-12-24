@@ -4,8 +4,8 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedBones,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieResolvedBones,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -27,8 +27,10 @@ export function barRoot(
     const start = bones[Index[`${side}UpperArm`]];
     const end = bones[Index[`${side}Hand`]];
     if (!start || !end) return undefined;
-    const offset: Vector = V.subtract(Q.rotateVector(inverse, V.subtract(wrist.position, root.position)),
-      start.worldPosition);
+    const offset: Vector = V.subtract(
+      Q.rotateVector(inverse, V.subtract(wrist.position, root.position)),
+      start.worldPosition,
+    );
     const ray: Vector = V.subtract(end.worldPosition, start.worldPosition);
     arms.push({ offset, ray });
   }
@@ -40,10 +42,17 @@ export function barRoot(
     const lateral: number = Math.abs(offset.x - x);
     const sagittal: number = Math.hypot(ray.y, ray.z);
     if (!(reach > lateral && sagittal > 0)) return undefined;
-    const depth: number = Math.sqrt(reach - lateral) * (Math.sqrt(reach) * Math.sqrt(1 + lateral / reach));
+    const depth: number = Math.sqrt(reach - lateral) *
+      (Math.sqrt(reach) *
+      Math.sqrt(1 + lateral / reach));
     y = Math.max(y, offset.y - depth * (ray.y / sagittal));
     z += (offset.z - depth * (ray.z / sagittal)) / arms.length;
   }
-  const position: Vector = V.add(root.position, Q.rotateVector(root.rotation, { x, y, z }));
-  return V.length(position) <= Number.MAX_VALUE ? { position, rotation: root.rotation } : undefined;
+  const position: Vector = V.add(
+    root.position,
+    Q.rotateVector(root.rotation, { x, y, z }),
+  );
+  return V.length(position) <= Number.MAX_VALUE
+    ? { position, rotation: root.rotation }
+    : undefined;
 }

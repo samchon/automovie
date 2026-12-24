@@ -16,7 +16,6 @@ export namespace PhysicalDisturbanceForm {
     minimumSwingTime: number;
   }
 
-
   /**
    * One closed form of a plan's capture point from a start time.
    *
@@ -28,10 +27,8 @@ export namespace PhysicalDisturbanceForm {
   export type Foot =
     PhysicalBalanceTypes.IPrepareDisturbanceSpanFoot;
 
-
   /** A plan's capture point as consecutive closed forms. */
   export type IReference = readonly IForm[];
-
 
   /** The `kind: "exp"` variant of `IForm`: q + r e^(omega (t - start)). */
   export interface IFormExp {
@@ -48,7 +45,6 @@ export namespace PhysicalDisturbanceForm {
     r: PhysicalIcpPlannerTools.IFloor;
   }
 
-
   /** A capture point and centre of mass at an instant. */
   export interface IState {
     /** The capture point. */
@@ -57,7 +53,6 @@ export namespace PhysicalDisturbanceForm {
     /** The centre of mass. */
     c: PhysicalIcpPlannerTools.IFloor;
   }
-
 
   /** One element of the result of `decompose`. */
   export interface IDecomposeResultItem {
@@ -70,7 +65,6 @@ export namespace PhysicalDisturbanceForm {
     /** Zulu's ICP gain for the part, parallel or orthogonal. */
     gain: number;
   }
-
 
   /** One closed-form piece of the response. */
   export interface IPiece {
@@ -96,7 +90,6 @@ export namespace PhysicalDisturbanceForm {
     c0: PhysicalIcpPlannerTools.IFloor;
   }
 
-
   /** One element of `errors` of `IPiece`: b e^(-rate (t - start)). */
   export interface IPieceError {
     /** The error term at the piece's start. */
@@ -105,7 +98,6 @@ export namespace PhysicalDisturbanceForm {
     /** The term's decay rate, per second. */
     rate: number;
   }
-
 
   /** The `kind: "poly"` variant of `IForm`: a cubic in u = t - start. */
   export interface IFormPoly {

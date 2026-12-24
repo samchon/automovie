@@ -26,16 +26,24 @@ const DIVIDED: number = 64 * Number.EPSILON;
  *
  * @param width Number of components, 4 for an attitude.
  */
-export function compareSides(width: number, left: compareSides.IPiece, right: compareSides.IPiece): Pick<ISeam, "value" | "valueSpan" | "rate" | "rateSpan"> {
+export function compareSides(
+  width: number,
+  left: compareSides.IPiece,
+  right: compareSides.IPiece,
+): Pick<ISeam, "value" | "valueSpan" | "rate" | "rateSpan"> {
   const turn: number = width === 4 ? 2 : 1;
-  let [size, speed, apart, bent]: [number, number, number, number] = [0, 0, 0, 0];
+  let [size, speed, apart, bent]: [number, number, number, number] = [
+    0, 0, 0, 0,
+  ];
   for (let component: number = 0; component < width; ++component) {
     const last: number = left.first + 4 * component;
     const next: number = right.first + 4 * component;
     const value: number = right.coefficients[next]!;
     const rate: number = right.coefficients[next + 1]!;
-    const jump: number = value - AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, last, left.seconds);
-    const bend: number = rate - AutoMovieGeometryCubicPieceOperations.cubicRate(left.coefficients, last, left.seconds);
+    const jump: number = value -
+      AutoMovieGeometryCubicPieceOperations.cubicValue(left.coefficients, last, left.seconds);
+    const bend: number = rate -
+      AutoMovieGeometryCubicPieceOperations.cubicRate(left.coefficients, last, left.seconds);
     size += value * value;
     speed += rate * rate;
     apart += jump * jump;

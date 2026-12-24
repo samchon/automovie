@@ -50,7 +50,9 @@ export function syncCollisionBatch(
 
   const before: IPersistentCollisionBatch.IShared | null = batch.shared;
   const instances: AutoMovieRenderCollisionSource.IInstances | undefined =
-    instanced === undefined ? undefined : readBoundCollisionInstances(instanced);
+    instanced === undefined
+      ? undefined
+      : readBoundCollisionInstances(instanced);
   const cyclic: boolean = mesh.userData.automovieFormationCycle !== undefined;
   const rigid: IRigidGeometry | undefined = readings.readRigid?.(mesh.geometry);
   const unread: string | undefined =
@@ -66,7 +68,10 @@ export function syncCollisionBatch(
         ? [cord!.radius]
         : cord!.radius),
   ];
-  for (const value of cord?.points ?? instances?.slots ?? []) numbers.push(value);
+  for (const value of cord?.points ??
+    instances?.slots ??
+    [])
+    numbers.push(value);
   const source: object | undefined = instances;
   const whole: boolean =
     before === null ||
@@ -98,7 +103,10 @@ export function syncCollisionBatch(
   ): void {
     fresh.set(part.id, { part, surface, reason });
     const member: IPersistentBodyProxy | undefined = members.get(part.id);
-    if (member === undefined || member.groupKey !== collisionGroupKey(part.group))
+    if (
+      member === undefined ||
+      member.groupKey !== collisionGroupKey(part.group)
+    )
       known = false;
   }
   if (cord !== undefined)

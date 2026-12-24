@@ -21,7 +21,11 @@ export function relationStates(
     ...(second ? second.bodies.map((body) => body.joints) : [[]]),
   ];
   const drivers: Set<string> = new Set();
-  for (const id of new Set(chains.flat())) if (!chains.every((chain) => chain.includes(id))) drivers.add(leader(id));
+  for (const id of new Set(chains.flat()))
+    if (
+    !chains.every((chain) => chain.includes(id))
+  )
+    drivers.add(leader(id));
   let states: Record<string, readonly number[]>[] = [{}];
   for (const id of drivers) {
     const { axes } = record.joints.find((joint) => joint.id === id)!;
@@ -30,12 +34,15 @@ export function relationStates(
       const ends: readonly number[] = [...new Set([0, ...(range ?? [])])];
       rows = rows.flatMap((row) => ends.map((end) => [...row, end]));
     }
-    states = states.flatMap((state) => rows.map((row) => ({ ...state, [id]: row })));
+    states =
+      states.flatMap((state) => rows.map((row) => ({ ...state, [id]: row })));
   }
   return states;
 
   function leader(id: string): string {
-    const follows = record.model.affordances.find((site) => site.id === id)?.follows;
+    const follows = record.model.affordances.find(
+      (site) => site.id === id,
+    )?.follows;
     return follows ? leader(follows.id) : id;
   }
 }

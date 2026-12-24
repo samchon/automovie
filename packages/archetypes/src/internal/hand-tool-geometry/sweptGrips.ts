@@ -6,12 +6,6 @@ import type {
 import { quantity } from "../authored-measures/quantity";
 import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
-type Grip = "upperGrip" | "lowerGrip";
-type Site = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelSite<Grip>,
-  LongImplementDrawDimension
->;
-
 /** The two hands' places on the shaft of a broom or a mop, at stated heights. */
 export function sweptGrips(): readonly Site[] {
   return (["upperGrip", "lowerGrip"] as const).map(
@@ -29,3 +23,9 @@ export function sweptGrips(): readonly Site[] {
     }),
   );
 }
+type Grip = "upperGrip" | "lowerGrip";
+
+type Site = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<Grip>,
+  LongImplementDrawDimension
+>;

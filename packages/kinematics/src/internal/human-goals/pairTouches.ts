@@ -4,10 +4,10 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { handSite } from "./handSite";
 import type { IGoalContext } from "./IGoalContext";
 import type { IPartnerHold } from "./IPartnerHold";
 import type { ITouchPair } from "./ITouchPair";
+import { handSite } from "./handSite";
 import { readPartnerHold } from "./readPartnerHold";
 
 /**
@@ -27,23 +27,31 @@ export function pairTouches(
 ): ITouchPair[] {
   const sides: ITouchPair.ISide[] = [];
   for (const { row, parts } of actions) for (const part of parts) {
-    if (part.type !== "meetingLink" || part.props.role !== "lead" || consumed.has(part)) continue;
+    if (
+      part.type !== "meetingLink" ||
+      part.props.role !== "lead" ||
+      consumed.has(part)
+    )
+      continue;
     for (const hold of part.props.holds) {
       if (hold.effector.type !== "hand") continue;
       const bound = readPartnerHold(row, part.props, hold, hold.effector.side);
-      if (bound.success) sides.push({ hold: bound.value, parts, surface: surfaceOf(bound.value), declared: true });
+      if (bound.success)
+        sides.push({ hold: bound.value, parts, surface: surfaceOf(bound.value), declared: true });
     }
   }
 
   /** The bone that a touch lies on, undefined for a place that slides or belongs to someone else. */
   function under({ partner, hold: { on } }: IPartnerHold): Bone | undefined {
-    return on.along || (on.entity !== undefined && on.entity !== partner) ? undefined
+    return on.along || (on.entity !== undefined && on.entity !== partner)
+      ? undefined
       : rigs.get(partner)?.sites.get(on.site)?.bone;
   }
   /** Whether a touch lies on the hand of the partner's touching surface. */
   function lies({ hold }: ITouchPair.ISide, other: ITouchPair.ISide): boolean {
     const bone: Bone | undefined = under(hold);
-    return bone === `${other.hold.side}Hand` && bone === rigs.get(hold.partner)?.sites.get(other.surface)?.bone;
+    return bone === `${other.hold.side}Hand` &&
+      bone === rigs.get(hold.partner)?.sites.get(other.surface)?.bone;
   }
 
   const pairs: ITouchPair[] = [];
@@ -57,7 +65,11 @@ export function pairTouches(
       Math.max(hold.arrival, other.hold.arrival) < Math.min(hold.departure, other.hold.departure));
     if (!mate) continue;
     taken.add(hold.hold).add(mate.hold.hold);
-    pairs.push(hold.row.performer < hold.partner ? { lead, follow: mate } : { lead: mate, follow: lead });
+    pairs.push(
+      hold.row.performer < hold.partner
+        ? { lead, follow: mate }
+        : { lead: mate, follow: lead },
+    );
   }
   for (const lead of sides) {
     const { hold } = lead;
@@ -81,5 +93,8 @@ export function pairTouches(
 
 /** The surface that a hand touches with. Fingers close with the palm on what they hold. */
 function surfaceOf({ hold: { effector, kind }, side }: IPartnerHold): string {
-  return handSite(side, effector.type === "hand" && kind === "bear" ? effector.surface : undefined);
+  return handSite(
+    side,
+    effector.type === "hand" && kind === "bear" ? effector.surface : undefined,
+  );
 }

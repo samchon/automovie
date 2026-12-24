@@ -13,7 +13,11 @@ export const MODEL_LIMB_FIELD: ModelField.IRecord<IAutoMovieModelShapePattern.IL
     twist: MODEL_PLACE.degrees,
     sections: MODEL_PLACE.ratio,
     bears: {
-      fields: { count: MODEL_PLACE.ratio, start: MODEL_PLACE.ratio, angle: MODEL_PLACE.degrees },
+      fields: {
+        count: MODEL_PLACE.ratio,
+        start: MODEL_PLACE.ratio,
+        angle: MODEL_PLACE.degrees,
+      },
     },
   },
 };

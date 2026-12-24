@@ -20,14 +20,20 @@ export function lookOrder(
   for (const { row, parts } of actions) for (const part of parts) {
     if (part.type === "lookAt" && part.props.target.type === "site")
       observe(row.performer, part.props.target.entity);
-    if (part.type === "support") for (const { target } of part.props.contacts ?? [])
-      if (target && "type" in target && target.type === "seat") observe(row.performer, target.seat.carrier);
+    if (part.type === "support") for (
+      const { target } of
+      part.props.contacts ??
+      []
+    )
+      if (target && "type" in target && target.type === "seat")
+        observe(row.performer, target.seat.carrier);
   }
   const order: number[] = [];
   for (const i of index.values()) if (!remaining[i]) order.push(i);
   for (const i of order) {
     const list = observers.get(i);
-    if (list) for (const next of list) if (--remaining[next]! === 0) order.push(next);
+    if (list)
+      for (const next of list) if (--remaining[next]! === 0) order.push(next);
   }
   return order.length === index.size ? order : undefined;
 }

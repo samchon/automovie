@@ -7,11 +7,6 @@ import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { TORCH_MODELS } from "./TORCH_MODELS";
 import { TORCH_UNITS } from "./TORCH_UNITS";
 
-type Dimension = AutoMovieArchetypeTorch.Dimension;
-
-/** Authored diameter of a switch whose author states none, metres. */
-const SWITCH: number = 0.012;
-
 /**
  * A flashlight standing on its tail, its lens at the top and its switch raised
  * from the barrel by what it travels.
@@ -208,3 +203,8 @@ export function createTorchArchetype(
     physics: { mass, material: "aluminium" },
   };
 }
+
+type Dimension = AutoMovieArchetypeTorch.Dimension;
+
+/** Authored diameter of a switch whose author states none, metres. */
+const SWITCH: number = 0.012;

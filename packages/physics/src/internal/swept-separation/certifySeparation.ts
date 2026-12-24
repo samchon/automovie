@@ -3,15 +3,6 @@ import { AutoMovieGeometrySeparationOperations as Separation } from "@automovie/
 import type { ISeparationBreach } from "./ISeparationBreach";
 import type { ISeparationMotion } from "./ISeparationMotion";
 
-interface ISpan {
-  readonly from: number;
-  readonly to: number;
-  /** The open pairs, and their excess over the gap at both ends. */
-  readonly pairs: readonly number[];
-  readonly first: readonly number[];
-  readonly last: readonly number[];
-}
-
 /**
  * Prove that every pair of a set keeps its gap throughout an interval, or find
  * where each failing pair comes closest.
@@ -48,12 +39,19 @@ export function certifySeparation(
     }
   function outer({ body, index, reach }: Separation.ISeparationPart): number {
     const placed: Float64Array = start[body]!;
-    return reach + Math.hypot(placed[7 * index]! - placed[0]!, placed[7 * index + 1]! - placed[1]!, placed[7 * index + 2]! - placed[2]!);
+    return reach +
+      Math.hypot(placed[7 * index]! - placed[0]!, placed[7 * index + 1]! - placed[1]!, placed[7 * index + 2]! - placed[2]!);
   }
-  const whole: readonly ISeparationMotion.ITravel[] = motion.travel(motion.from, motion.to);
+  const whole: readonly ISeparationMotion.ITravel[] = motion.travel(
+    motion.from,
+    motion.to,
+  );
 
   /** The travel of a pair's points towards each other. */
-  function approach(pair: number, travel: readonly ISeparationMotion.ITravel[]): number {
+  function approach(
+    pair: number,
+    travel: readonly ISeparationMotion.ITravel[],
+  ): number {
     const { first, second } = set.pairs[pair]!;
     let sum: number = 0;
     for (const [side, { body, index, reach }] of [first, second].entries()) {
@@ -61,12 +59,15 @@ export function certifySeparation(
       sum += bones[2 * index]! + arc(bones[2 * index + 1]!, reach);
       if (first.body === second.body) continue;
       // The part can stand farther from its root later than at the start.
-      sum += metres + arc(radians, spread[2 * pair + side]! + whole[body]!.bones[2 * index]!);
+      sum +=
+        metres + arc(radians, spread[2 * pair + side]! + whole[body]!.bones[2 * index]!);
     }
     return sum;
   }
 
-  const bands: Float64Array = Float64Array.from(set.pairs, (_, pair) => approach(pair, whole));
+  const bands: Float64Array = Float64Array.from(set.pairs, (_, pair) =>
+    approach(pair, whole),
+  );
   // A pair farther apart than it can travel keeps its gap.
   const open: number[] = set.near(start, bands, excludes);
   if (open.length === 0) return [];
@@ -82,11 +83,21 @@ export function certifySeparation(
       return excess;
     });
   }
-  const stack: ISpan[] = [{ from: motion.from, to: motion.to, pairs: open,
-    first: measure(motion.from, open), last: measure(motion.to, open) }];
+  const stack: ISpan[] = [
+    {
+      from: motion.from,
+      to: motion.to,
+      pairs: open,
+      first: measure(motion.from, open),
+      last: measure(motion.to, open),
+    },
+  ];
   while (stack.length > 0) {
     const { from, to, pairs, first, last }: ISpan = stack.pop()!;
-    const travel: readonly ISeparationMotion.ITravel[] = motion.travel(from, to);
+    const travel: readonly ISeparationMotion.ITravel[] = motion.travel(
+      from,
+      to,
+    );
     const kept: number[] = pairs.map((_, i) => i).filter((i) =>
       (first[i]! + last[i]! - approach(pairs[i]!, travel)) / 2 < (worst.get(pairs[i]!)?.excess ?? 0) - slack);
     if (kept.length === 0) continue;
@@ -96,11 +107,34 @@ export function certifySeparation(
     const list: number[] = kept.map((i) => pairs[i]!);
     const between: number[] = measure(middle, list);
     stack.push(
-      { from: middle, to, pairs: list, first: between, last: kept.map((i) => last[i]!) },
-      { from, to: middle, pairs: list, first: kept.map((i) => first[i]!), last: between },
+      {
+        from: middle,
+        to,
+        pairs: list,
+        first: between,
+        last: kept.map((i) => last[i]!),
+      },
+      {
+        from,
+        to: middle,
+        pairs: list,
+        first: kept.map((i) => first[i]!),
+        last: between,
+      },
     );
   }
-  return [...worst.values()].sort((a, b) => a.pair - b.pair).map(({ pair, time, distance }) => ({ pair, time, distance }));
+  return [...worst.values()].sort((a, b) => a.pair - b.pair).map(
+    ({ pair, time, distance }) => ({ pair, time, distance }),
+  );
+}
+
+interface ISpan {
+  readonly from: number;
+  readonly to: number;
+  /** The open pairs, and their excess over the gap at both ends. */
+  readonly pairs: readonly number[];
+  readonly first: readonly number[];
+  readonly last: readonly number[];
 }
 
 /** The path of a point that far from an axis. A floor that stays still has no end. */

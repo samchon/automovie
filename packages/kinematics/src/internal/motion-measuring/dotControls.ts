@@ -7,6 +7,7 @@ export function dotControls(
 ): readonly number[] {
   let sum: readonly number[] = [0];
   for (const [index, one] of a.entries())
-    sum = AutoMovieGeometryBernsteinAlgebra64.addS(sum, AutoMovieGeometryBernsteinAlgebra64.product(one, b[index]!));
+    sum =
+      AutoMovieGeometryBernsteinAlgebra64.addS(sum, AutoMovieGeometryBernsteinAlgebra64.product(one, b[index]!));
   return sum;
 }

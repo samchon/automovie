@@ -9,6 +9,8 @@ import { isRateLimit } from "./isRateLimit";
  * Where only the cubic between them does, a further pose brings it nearer to the least that the way
  * asks for, and more time would slow a movement that needs none.
  */
-export function needsTime({ of, certain }: Pick<AutoMovieKinematicsBaseChecking.IViolation, "of" | "certain">): boolean {
+export function needsTime(
+  { of, certain }: Pick<AutoMovieKinematicsBaseChecking.IViolation, "of" | "certain">,
+): boolean {
   return isRateLimit({ of }) && (certain ?? 0) > 0;
 }

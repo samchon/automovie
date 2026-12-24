@@ -3,17 +3,6 @@ import { differentiateGarmentPair } from "./differentiateGarmentPair";
 import { measureGarmentPair } from "./measureGarmentPair";
 import { readGarmentPair } from "./readGarmentPair";
 
-/** Share of the remaining gap that one advance may close. */
-const CONSERVATIVE_RESCALING: number = 0.9;
-
-interface IAdvanceScratch {
-  readonly gradient: Float64Array;
-  readonly startPose: Float64Array;
-  readonly pose: Float64Array;
-  readonly motion: Float64Array;
-  readonly diff?: Float64Array;
-}
-
 /**
  * Shorten a step so that one pair stays outside its offset.
  *
@@ -59,22 +48,38 @@ export function advanceGarmentPair(
   let free: number = square - least;
   const gap: number = (1 - CONSERVATIVE_RESCALING) * free / (distance + offset);
   // Even the worst possible closing motion cannot consume the initial allowance.
-  if (CONSERVATIVE_RESCALING * free > limit * bound * (distance + offset)) return limit;
+  if (CONSERVATIVE_RESCALING * free > limit * bound * (distance +
+    offset))
+    return limit;
   readGarmentPair(edges, vertices, steps, motion);
   startPose.set(pose);
   let time: number = 0;
   for (;;) {
     // A grazing trajectory may need millions of isotropic advances. Certify
     // the longer prefix along the current separation before advancing again.
-    const radial: number = CONSERVATIVE_RESCALING * free / ((distance + offset) * bound);
+    const radial: number = CONSERVATIVE_RESCALING * free /
+      ((distance +
+      offset) *
+      bound);
     const remaining: number = limit - time;
-    const prefix: number = projectedAdvance(edges, type, remaining, offset + gap, pose, motion, gradient, diffScratch);
+    const prefix: number = projectedAdvance(
+      edges,
+      type,
+      remaining,
+      offset + gap,
+      pose,
+      motion,
+      gradient,
+      diffScratch,
+    );
     if (remaining > 0 && prefix >= remaining) return limit;
     const advance: number = Math.max(radial, prefix);
     if (time + advance <= time) return time;
     // An individual normal displacement can round away during a long
     // grazing slide. Evaluate the original linear trajectory at total time.
-    for (let i: number = 0; i < 9; ++i) pose[i] = startPose[i]! + (time + advance) * motion[i]!;
+    for (let i: number = 0; i < 9; ++i)
+      pose[i] = startPose[i]! + (time +
+      advance) * motion[i]!;
     type = classifyGarmentPair(edges, pose);
     square = measureGarmentPair(edges, type, pose);
     distance = Math.sqrt(square);
@@ -83,6 +88,17 @@ export function advanceGarmentPair(
     time += advance;
     if (time >= limit) return limit;
   }
+}
+
+/** Share of the remaining gap that one advance may close. */
+const CONSERVATIVE_RESCALING: number = 0.9;
+
+interface IAdvanceScratch {
+  readonly gradient: Float64Array;
+  readonly startPose: Float64Array;
+  readonly pose: Float64Array;
+  readonly motion: Float64Array;
+  readonly diff?: Float64Array;
 }
 
 /**
@@ -108,16 +124,35 @@ function projectedAdvance(
   if (threshold <= 0) return 0;
   let magnitude: number = threshold;
   for (let i: number = 0; i < 9; ++i)
-    magnitude += Math.abs(gradient[6 + i % 3]!) * (Math.abs(pose[i]!) + limit * Math.abs(motion[i]!));
+    magnitude +=
+      Math.abs(gradient[6 + i % 3]!) * (Math.abs(pose[i]!) +
+      limit * Math.abs(motion[i]!));
   // Bound rounding in the three dot products, their sum and the threshold.
   const guard: number = threshold + 32 * Number.EPSILON * magnitude;
   let start: number = 0;
   for (let end: number = 0; end < 2; ++end) {
     const t: number = end * limit;
-    const u: number = x * (pose[0]! + t * motion[0]!) + y * (pose[1]! + t * motion[1]!) + z * (pose[2]! + t * motion[2]!);
-    const w: number = x * (pose[3]! + t * motion[3]!) + y * (pose[4]! + t * motion[4]!) + z * (pose[5]! + t * motion[5]!);
-    const v: number = x * (pose[6]! + t * motion[6]!) + y * (pose[7]! + t * motion[7]!) + z * (pose[8]! + t * motion[8]!);
-    const least: number = edges ? v + Math.min(0, u) - Math.max(0, w) : v - Math.max(0, u, w);
+    const u: number = x * (pose[0]! +
+      t * motion[0]!) +
+      y * (pose[1]! +
+      t * motion[1]!) +
+      z * (pose[2]! +
+      t * motion[2]!);
+    const w: number = x * (pose[3]! +
+      t * motion[3]!) +
+      y * (pose[4]! +
+      t * motion[4]!) +
+      z * (pose[5]! +
+      t * motion[5]!);
+    const v: number = x * (pose[6]! +
+      t * motion[6]!) +
+      y * (pose[7]! +
+      t * motion[7]!) +
+      z * (pose[8]! +
+      t * motion[8]!);
+    const least: number = edges
+      ? v + Math.min(0, u) - Math.max(0, w)
+      : v - Math.max(0, u, w);
     if (end === 0) {
       if (least <= guard) return 0;
       start = least;
@@ -141,9 +176,23 @@ function boundMotion(
   const x: number =
     steps[i0]! / 4 + steps[i1]! / 4 + steps[i2]! / 4 + steps[i3]! / 4;
   const y: number =
-    steps[i0 + 1]! / 4 + steps[i1 + 1]! / 4 + steps[i2 + 1]! / 4 + steps[i3 + 1]! / 4;
+    steps[i0 +
+      1]! / 4 +
+      steps[i1 +
+      1]! / 4 +
+      steps[i2 +
+      1]! / 4 +
+      steps[i3 +
+      1]! / 4;
   const z: number =
-    steps[i0 + 2]! / 4 + steps[i1 + 2]! / 4 + steps[i2 + 2]! / 4 + steps[i3 + 2]! / 4;
+    steps[i0 +
+      2]! / 4 +
+      steps[i1 +
+      2]! / 4 +
+      steps[i2 +
+      2]! / 4 +
+      steps[i3 +
+      2]! / 4;
   const dx0: number = steps[i0]! - x;
   const dy0: number = steps[i0 + 1]! - y;
   const dz0: number = steps[i0 + 2]! - z;

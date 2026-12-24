@@ -15,10 +15,20 @@ import { shareOf } from "./shareOf";
  *
  * @param tag Begin of their ids.
  */
-export function touchesOf(tag: string, touches: readonly AutoMovieMotionReach.IRepeat.ITouch[]): readonly StatementDraft[] {
+export function touchesOf(
+  tag: string,
+  touches: readonly AutoMovieMotionReach.IRepeat.ITouch[],
+): readonly StatementDraft[] {
   // Every share lies in the present pass, so no moment behind it is asked for.
-  const share = (value: number): IAutoMovieInstantReference => shareOf("pass", value, "pass");
-  return touches.flatMap(({ from, to, sets, a, b, ...join }: AutoMovieMotionReach.IRepeat.ITouch, index: number): readonly StatementDraft[] => {
+  const share = (value: number): IAutoMovieInstantReference => shareOf(
+    "pass",
+    value,
+    "pass",
+  );
+  return touches.flatMap((
+    { from, to, sets, a, b, ...join }: AutoMovieMotionReach.IRepeat.ITouch,
+    index: number,
+  ): readonly StatementDraft[] => {
     const leaves: string = `${tag}Sets${index}`;
     return [
       ...(sets === null ? [] : [after(leaves, share(sets), 0)]),

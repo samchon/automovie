@@ -29,16 +29,24 @@ export function drawHumanFace(
   joints: Readonly<Record<string, AutoMovieVector3Tuple>>, measures: IAutoMovieHumanBodyMeasures, identity: IAutoMovieHumanHeadIdentity,
   notes: IAutoMovieConstructionDiagnostic[],
 ): IHumanFace {
-  const { head, lids, ...face }: ReturnType<typeof layHumanFace> = layHumanFace(joints, measures, identity, notes);
+  const { head, lids, ...face }: ReturnType<typeof layHumanFace> = layHumanFace(
+    joints,
+    measures,
+    identity,
+    notes,
+  );
   const ear: IHumanEar = shapeHumanEar(head, identity.earPair.left);
   return {
     ...face,
     sketches: {
-      head: drawHumanHead(head, lids, face.mouth), earHollow: drawHumanEarHollow(ear),
+      head: drawHumanHead(head, lids, face.mouth),
+      earHollow: drawHumanEarHollow(ear),
       ear: { ...drawHumanEar(ear), half: identity.earPair.left.breadth / 2 },
-      lids: drawHumanLids(head, lids), globe: drawHumanEyePocket(lids),
+      lids: drawHumanLids(head, lids),
+      globe: drawHumanEyePocket(lids),
       nostril: { ...drawHumanNostril(head), half: identity.face.nose.width / 2 },
-      lips: drawHumanLips(head, face.mouth), lipSlit: drawHumanLipSlit(face.mouth),
+      lips: drawHumanLips(head, face.mouth),
+      lipSlit: drawHumanLipSlit(face.mouth),
     },
   };
 }

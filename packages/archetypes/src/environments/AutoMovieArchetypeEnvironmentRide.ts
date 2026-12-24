@@ -7,17 +7,19 @@ import type {
   IAutoMovieTrackedRide,
 } from "@automovie/interface";
 
-import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
 import { RIDE_PLATFORM } from "../internal/environment-declaration/RIDE_PLATFORM";
 import { RIDE_RAIL } from "../internal/environment-declaration/RIDE_RAIL";
+import { declareEnvironmentRide } from "../internal/environment-declaration/declareEnvironmentRide";
 import { COASTER_CAR_BUILD } from "../internal/ride-vehicles/COASTER_CAR_BUILD";
 import { coasterCarEnvironmentRideArchetype } from "../internal/ride-vehicles/coasterCarEnvironmentRideArchetype";
 
 /** An amusement ride on a banked track: its cars, rails and waiting platforms. */
 export namespace AutoMovieArchetypeEnvironmentRide {
   /** A track with its first car, whose fields stand beside it, and its train. */
-  export interface ITrack
-    extends Omit<IAutoMovieTrackedRide, "car" | "rail" | "platform"> {
+  export interface ITrack extends Omit<
+    IAutoMovieTrackedRide,
+    "car" | "rail" | "platform"
+  > {
     /**
      * Id of the first car.
      *

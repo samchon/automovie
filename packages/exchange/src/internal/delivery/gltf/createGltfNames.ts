@@ -12,7 +12,10 @@ export function createGltfNames(
 ): (table: "node" | "mesh" | "material", name: string) => string | undefined {
   const taken: Set<string> = new Set();
   const counts: Map<string, number> = new Map();
-  return (table: "node" | "mesh" | "material", name: string): string | undefined => {
+  return (
+    table: "node" | "mesh" | "material",
+    name: string,
+  ): string | undefined => {
     if (names === "none") return undefined;
     const key: string = `${table}/${name}`;
     let count: number = (counts.get(key) ?? 0) + 1;

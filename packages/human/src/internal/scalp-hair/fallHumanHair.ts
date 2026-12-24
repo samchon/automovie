@@ -17,7 +17,11 @@ import { raiseHumanHair } from "./raiseHumanHair";
  * @param length Length of the hair, metres.
  * @param cranium Head whose skin carries it.
  */
-export function fallHumanHair(path: Float64Array, length: number, cranium: Pick<IHumanHairCranium, "radius">): void {
+export function fallHumanHair(
+  path: Float64Array,
+  length: number,
+  cranium: Pick<IHumanHairCranium, "radius">,
+): void {
   const last: number = path.length / 3 - 1;
   const step: number = length / last / Math.hypot(BACK, DOWN);
   for (let k: number = 1; k <= last; ++k) {

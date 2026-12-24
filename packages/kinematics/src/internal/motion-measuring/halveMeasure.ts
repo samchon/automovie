@@ -31,7 +31,11 @@ export function halveMeasure(
   shortest: number,
 ): readonly IMeasureSpan[] {
   const { start, end } = interval;
-  const cuts: ReadonlySet<number> = new Set([...source.cuts, ...(question?.least?.cuts ?? []), ...(question?.most?.cuts ?? [])]);
+  const cuts: ReadonlySet<number> = new Set([
+    ...source.cuts,
+    ...(question?.least?.cuts ?? []),
+    ...(question?.most?.cuts ?? []),
+  ]);
   const borders: readonly number[] = [
     start,
     ...[...cuts].filter((cut) => cut > start && cut < end).sort((a, b) => a - b),
@@ -40,9 +44,20 @@ export function halveMeasure(
   const found: IMeasureSpan[] = [];
   let before: IMeasureRange | null = null;
   const visit = (from: number, to: number): void => {
-    const span: IMeasureSpan = compareSpan(source, from, to, source.enclose(from, to, before), question);
+    const span: IMeasureSpan = compareSpan(
+      source,
+      from,
+      to,
+      source.enclose(from, to, before),
+      question,
+    );
     const middle: number = from + (to - from) / 2;
-    if (to - from > shortest && middle > from && middle < to && !isFine(span, question, resolution)) {
+    if (
+      to - from > shortest &&
+      middle > from &&
+      middle < to &&
+      !isFine(span, question, resolution)
+    ) {
       visit(from, middle);
       visit(middle, to);
       return;
@@ -50,17 +65,26 @@ export function halveMeasure(
     before = span.value.type === "open" ? null : span.value;
     found.push(span);
   };
-  for (const [index, to] of borders.slice(1).entries()) visit(borders[index]!, to);
+  for (const [index, to] of borders.slice(1).entries())
+    visit(borders[index]!, to);
   return found;
 }
 
-function isFine(span: IMeasureSpan, question: IMeasureQuestion | null, resolution: number): boolean {
+function isFine(
+  span: IMeasureSpan,
+  question: IMeasureQuestion | null,
+  resolution: number,
+): boolean {
   const { value, above, below, keeps } = span;
   if (value.type === "open") return !value.halve;
-  if (value.by === "samples") return value.bend <= resolution && (question === null || endsAgree(span, question.tolerance));
+  if (value.by === "samples")
+    return value.bend <= resolution &&
+    (question === null ||
+    endsAgree(span, question.tolerance));
   if (question === null) return value.most - value.least <= resolution;
   if (keeps !== null) return true;
   return (
-    [above, below].every((one) => one === null || one.most - one.least <= resolution) && endsAgree(span, question.tolerance)
+    [above, below].every((one) => one === null || one.most - one.least <= resolution) &&
+      endsAgree(span, question.tolerance)
   );
 }

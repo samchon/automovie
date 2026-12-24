@@ -6,12 +6,12 @@ import {
   type IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../../validation/AutoMovieGeometryViolationCollector";
 import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import { inverse } from "../../rotation/quaternion/inverse";
 import { multiply } from "../../rotation/quaternion/multiply";
 import { normalize } from "../../rotation/quaternion/normalize";
 import { rotationVectorLog } from "../../rotation/rotationVectorLog";
-import { AutoMovieGeometryViolationCollector } from "../../../validation/AutoMovieGeometryViolationCollector";
 import { subtract } from "../../vectors/vector3/subtract";
 
 /**

@@ -15,5 +15,7 @@ export function carriageShare(
   second: number,
 ): number {
   const present: number = layerShare(span, second);
-  return blend === undefined ? present : present * Sampling.prepareMinimumJerk().share((second - span.start) / blend);
+  return blend === undefined
+    ? present
+    : present * Sampling.prepareMinimumJerk().share((second - span.start) / blend);
 }

@@ -1,29 +1,19 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeShovel } from "../../models/props/tool/AutoMovieArchetypeShovel";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareGroundTool } from "./declareGroundTool";
 import { drawLongImplement } from "./drawLongImplement";
-
-type Point = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelOutlinePoint,
-  LongImplementDrawDimension
->;
-
-const STEEL: string = "#6c7076";
-
-/** Height of the yoke's fork as a share of the yoke, and its arms' thickness as one of the shaft. */
-const FORK: number = 0.3;
-const ARM: number = 0.4;
 
 /**
  * A shovel standing on its blade's edge, the blade dished toward `+Z` with a
@@ -49,7 +39,10 @@ export function createShovelArchetype(
   const tread = sum<LongImplementDrawDimension>(step, dish);
   const radius = scaled<LongImplementDrawDimension>(0.5, shaftDiameter);
   const bar = difference<LongImplementDrawDimension>(length, radius);
-  const yoke = difference<LongImplementDrawDimension>(gripHeight, shaftDiameter);
+  const yoke = difference<LongImplementDrawDimension>(
+    gripHeight,
+    shaftDiameter,
+  );
   const fork = scaled<LongImplementDrawDimension>(FORK, yoke);
   /** One side of the yoke from the shaft out and up to the bar and back in. */
   const arm = (side: 1 | -1): readonly Point[] => {
@@ -167,3 +160,14 @@ export function createShovelArchetype(
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }
+
+type Point = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  LongImplementDrawDimension
+>;
+
+const STEEL: string = "#6c7076";
+/** Height of the yoke's fork as a share of the yoke, and its arms' thickness as one of the shaft. */
+const FORK: number = 0.3;
+
+const ARM: number = 0.4;

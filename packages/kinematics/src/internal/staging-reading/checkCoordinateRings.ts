@@ -21,9 +21,18 @@ export function checkCoordinateRings(
 ): void {
   const rings: readonly number[] = Dependency.couple(needs);
   for (const [least, label] of rings.entries()) {
-    if (label !== least || (!needs[least]!.includes(least) && rings.indexOf(least, least + 1) < 0)) continue;
-    const ring: readonly number[] = [...rings.keys()].filter((one: number): boolean => rings[one] === least);
-    const named: string = ring.map((one: number): string => [coordinates[one]!.of, coordinates[one]!.axis ?? []].flat().join(".")).join(", ");
+    if (
+      label !== least ||
+      (!needs[least]!.includes(least) &&
+      rings.indexOf(least, least + 1) < 0)
+    )
+      continue;
+    const ring: readonly number[] = [...rings.keys()].filter(
+      (one: number): boolean => rings[one] === least,
+    );
+    const named: string = ring.map((one: number): string => [coordinates[one]!.of, coordinates[one]!.axis ?? []].flat().join(".")).join(
+      ", ",
+    );
     addFinding(report, {
       kind: "cycle",
       segments: placeOf(least),

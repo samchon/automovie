@@ -34,8 +34,16 @@ export function humanToothCrownSections(
   if (v === null)
     throw new Error("tooth's labial direction lies along its axis");
   const u: AutoMovieVector3Tuple = V.cross(axis, v);
-  const at = (above: number, [side, front]: AutoMovieVector2Tuple): AutoMovieVector3Tuple =>
-    V.combine([[1, tooth.neck], [above, axis], [side, u], [front, v]]);
+  const at = (
+    above: number,
+    [side, front]: AutoMovieVector2Tuple,
+  ): AutoMovieVector3Tuple =>
+    V.combine([
+      [1, tooth.neck],
+      [above, axis],
+      [side, u],
+      [front, v],
+    ]);
   return {
     axis, u, v, at,
     tip: at(height, [0, 0]),

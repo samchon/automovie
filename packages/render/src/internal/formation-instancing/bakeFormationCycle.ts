@@ -1,4 +1,7 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerMotion } from "@automovie/compiler";
+import {
+  AutoMovieCompiler,
+  type IAutoMovieCompilerMotion,
+} from "@automovie/compiler";
 import {
   AutoMovieGeometryPopulationFormation,
   AutoMovieGeometryProductionModelOperations,
@@ -52,7 +55,8 @@ export function bakeFormationCycle(
 ): IAutoMovieResult<IAutoMovieRenderFormationCycle | null, IAutoMovieConstraintError> {
   const { skeleton }: { readonly skeleton: IAutoMovieSkeleton | null } = input.model;
   const { motions = [] }: IAutoMovieRenderBakeFormationCycleProps = input;
-  if (skeleton === null && motions.length === 0) return { success: true, value: null };
+  if (skeleton === null && motions.length === 0)
+    return { success: true, value: null };
 
   // The cycles to bake: the given pose tables, or each gait of the model synthesised at even phases.
   const samples: number =
@@ -64,7 +68,10 @@ export function bakeFormationCycle(
   if (input.takes === undefined && motions.length === 0 && skeleton !== null) {
     const compiler: AutoMovieCompiler = new AutoMovieCompiler();
     try {
-      for (const gait of AutoMovieGeometryProductionModelOperations.modelGaits(input.model)) {
+      for (
+        const gait of
+        AutoMovieGeometryProductionModelOperations.modelGaits(input.model)
+      ) {
         const result: ReturnType<IAutoMovieCompilerMotion["author"]["gait"]> =
           compiler.motion.author.gait(skeleton.id, gait, samples);
         if (result.success) generated.push(result.value);
@@ -79,7 +86,9 @@ export function bakeFormationCycle(
       compiler.close();
     }
   }
-  const candidates: readonly IAutoMovieFormationPoseTake[] = skeleton === null ? [] : input.takes ?? generated;
+  const candidates: readonly IAutoMovieFormationPoseTake[] = skeleton === null
+    ? []
+    : (input.takes ?? generated);
   const names: Set<string> = new Set();
   const repeated: Set<string> = new Set();
   const sources: IFormationCycleSource[] = [];
@@ -126,13 +135,20 @@ export function bakeFormationCycle(
         reason: `bakeFormationCycle: gait "${take.gait}" has an invalid stride`,
         fix: "Use zero for a stationary cycle or omit the stride to estimate it.",
       });
-    if (samples > 0 && take.poses.length === samples && periodValid && strideValid)
+    if (
+      samples > 0 &&
+      take.poses.length === samples &&
+      periodValid &&
+      strideValid
+    )
       sources.push({ ...take, place: (sample): void => void placePose!(take.poses[sample]!) });
   }
   const placePose: ReturnType<typeof prepareApplyPose> | null = skeleton === null || candidates.length === 0
     ? null
     : prepareApplyPose(input.built, skeleton);
-  const rest: THREE.Matrix4[] = input.parts.map(({ matrixWorld }): THREE.Matrix4 => matrixWorld.clone().invert());
+  const rest: THREE.Matrix4[] = input.parts.map(
+    ({ matrixWorld }): THREE.Matrix4 => matrixWorld.clone().invert(),
+  );
   // Each motion is bound to the model at rest, so all of them before any is written.
   const still: readonly Pick<THREE.Object3D, "position" | "quaternion">[] = motions.length === 0 ? [] : listNodes(input.built.object)
     .map(({ position, quaternion }) => ({ position: position.clone(), quaternion: quaternion.clone() }));
@@ -141,8 +157,12 @@ export function bakeFormationCycle(
     if (names.has(motion.name)) {
       repeated.add(motion.name);
       errors.push({
-        domain: "constraint", kind: "type", severity: "error",
-        path: `${path}.name`, value: motion.name, expected: "A unique name",
+        domain: "constraint",
+        kind: "type",
+        severity: "error",
+        path: `${path}.name`,
+        value: motion.name,
+        expected: "A unique name",
         reason: `The motion "${motion.name}" of a crowd is given more than once`,
         fix: "Keep one motion for each name.",
       });
@@ -150,14 +170,27 @@ export function bakeFormationCycle(
     names.add(motion.name);
     if (motion.interval.end <= motion.interval.start || samples < 1) {
       errors.push({
-        domain: "constraint", kind: "range", severity: "error",
-        path: `${path}.interval`, value: motion.interval, expected: "A period longer than zero seconds",
+        domain: "constraint",
+        kind: "range",
+        severity: "error",
+        path: `${path}.interval`,
+        value: motion.interval,
+        expected: "A period longer than zero seconds",
         reason: `The motion "${motion.name}" of a crowd has no period to repeat`,
         fix: "Give the interval of one whole repetition.",
       });
       continue;
     }
-    sources.push(prepareFormationMotion(input.built, input.parts, motion, samples, `${path}.interval`, (error): void => void errors.push(error)));
+    sources.push(
+      prepareFormationMotion(
+        input.built,
+        input.parts,
+        motion,
+        samples,
+        `${path}.interval`,
+        (error): void => void errors.push(error),
+      ),
+    );
     for (const [i, node] of listNodes(input.built.object).entries()) {
       node.position.copy(still[i]!.position);
       node.quaternion.copy(still[i]!.quaternion);

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 /**
  * Where an oar is held and where its blade ends.

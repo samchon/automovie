@@ -4,7 +4,9 @@
  * A round floor of diameter `d` clears a square of side `d / sqrt(2)`, which is
  * the inner space of a round pot.
  */
-export interface IAutoMovieModelInscribedSide<Dimension extends string = string> {
+export interface IAutoMovieModelInscribedSide<
+  Dimension extends string = string,
+> {
   readonly type: "inscribed-side";
 
   /** Positive diameter of the circle in metres. */

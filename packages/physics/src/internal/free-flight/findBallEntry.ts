@@ -1,5 +1,8 @@
 import type { AutoMovieGeometrySeparationOperations } from "@automovie/geometry";
-import type { IAutoMovieRigSolid, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieRigSolid,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import { FRAME } from "../influence/FRAME";
@@ -10,14 +13,6 @@ import { boundMove } from "./boundMove";
 import { findRoots } from "./findRoots";
 import { multiplyPolynomials } from "./multiplyPolynomials";
 import { valuePolynomial } from "./valuePolynomial";
-
-/** An even side of a solid that does not turn: its outward direction in the world and its distance from the place of the solid. */
-type ISide = readonly [x: number, y: number, z: number, offset: number];
-
-/** What a ball has to pass to reach a solid: every side, or the way to a centre. */
-type IBound =
-  | { readonly type: "sides"; readonly sides: readonly ISide[] }
-  | { readonly type: "centre"; readonly at: readonly [number, number, number]; readonly reach: number };
 
 /**
  * Find the second from which on nothing in closed form keeps a ball and a solid apart.
@@ -58,27 +53,60 @@ export function findBallEntry(
     readMoveFrame(one, from, frame, 0);
     return frame;
   });
-  const bound: IBound | null = readBound(own.solid, links!.cores[solid + 1][0], far, ball);
+  const bound: IBound | null = readBound(
+    own.solid,
+    links!.cores[solid + 1][0],
+    far,
+    ball,
+  );
   if (!bound) return from;
 
   const aside: readonly number[] = turn(near, centre[0], centre[1], centre[2]);
-  const curves: readonly IAutoMovieStagedCurve[] = world ? [move.place] : [move.place, own.place];
-  const knots: readonly number[] = [...new Set([from, ...curves.flatMap(({ times }) => [...times].filter((second) => second > from && second < to)), to])].sort((a, b) => a - b);
+  const curves: readonly IAutoMovieStagedCurve[] = world
+    ? [move.place]
+    : [move.place, own.place];
+  const knots: readonly number[] = [...new Set([from, ...curves.flatMap((
+    { times },
+  ) => [...times].filter((
+    second,
+  ) => second > from && second < to)), to])].sort(
+    (a, b) => a - b,
+  );
   for (let piece: number = 0; piece + 1 < knots.length; ++piece) {
     const [low, high]: [number, number] = [knots[piece], knots[piece + 1]];
     /** The centre of the ball against the place of the solid, by the seconds since the begin of the piece. */
     const way: readonly (readonly number[])[] = [0, 1, 2].map((axis) => {
-      const mine: number[] = addPolynomials(expandCurve(move.place, axis, low), [aside[axis]], 1);
-      return world ? mine : addPolynomials(mine, expandCurve(own.place, axis, low), -1);
+      const mine: number[] = addPolynomials(
+        expandCurve(move.place, axis, low),
+        [aside[axis]],
+        1,
+      );
+      return world
+        ? mine
+        : addPolynomials(mine, expandCurve(own.place, axis, low), -1);
     });
     const gaps: readonly (readonly number[])[] = bound.type === "centre"
-      ? [way.reduce<number[]>((sum, line, axis) => {
-          const off: number[] = addPolynomials(line, [bound.at[axis]], -1);
-          return addPolynomials(sum, multiplyPolynomials(off, off), 1);
-        }, [-bound.reach * bound.reach])]
-      : bound.sides.map(([x, y, z, offset]) => [x, y, z].reduce<number[]>((sum, share, axis) => addPolynomials(sum, way[axis], share), [-offset - ball]));
-    const seconds: readonly number[] = [0, ...gaps.flatMap((gap) => findRoots(gap, 0, high - low))].sort((a, b) => a - b);
-    const met: number | undefined = seconds.find((second) => gaps.every((gap) => {
+      ? [
+          way.reduce<number[]>(
+            (sum, line, axis) => {
+              const off: number[] = addPolynomials(line, [bound.at[axis]], -1);
+              return addPolynomials(sum, multiplyPolynomials(off, off), 1);
+            },
+            [-bound.reach * bound.reach],
+          ),
+        ]
+      : bound.sides.map(([x, y, z, offset]) =>
+          [x, y, z].reduce<number[]>(
+            (sum, share, axis) => addPolynomials(sum, way[axis], share),
+            [-offset - ball],
+          ),
+        );
+    const seconds: readonly number[] = [0, ...gaps.flatMap((gap) => findRoots(gap, 0, high - low))].sort(
+      (a, b) => a - b,
+    );
+    const met: number | undefined = seconds.find((second) => gaps.every((
+      gap,
+    ) => {
       const value: number = valuePolynomial(gap, second);
       // The root of this side is where it is 0, whatever rounding leaves there.
       return value <= 0 || findsRoot(gap, second, high - low);
@@ -88,10 +116,22 @@ export function findBallEntry(
   return null;
 
   /** Whether a second is a root of this polynomial itself. */
-  function findsRoot(gap: readonly number[], second: number, length: number): boolean {
+  function findsRoot(
+    gap: readonly number[],
+    second: number,
+    length: number,
+  ): boolean {
     return findRoots(gap, 0, length).includes(second);
   }
 }
+
+/** An even side of a solid that does not turn: its outward direction in the world and its distance from the place of the solid. */
+type ISide = readonly [x: number, y: number, z: number, offset: number];
+
+/** What a ball has to pass to reach a solid: every side, or the way to a centre. */
+type IBound =
+  | { readonly type: "sides"; readonly sides: readonly ISide[] }
+  | { readonly type: "centre"; readonly at: readonly [number, number, number]; readonly reach: number };
 
 /** Read the planes or the centre of a solid in the axes of the world. Nothing is known of a capsule and of a surface of triangles. */
 function readBound(
@@ -103,23 +143,38 @@ function readBound(
   if (solid.kind === "terrain") {
     const { rule } = solid.ground;
     if (rule.kind !== "constant" && rule.kind !== "plane") return null;
-    const [height, x, z]: readonly number[] = rule.kind === "constant" ? [rule.value, 0, 0] : [rule.originHeight, rule.slopeX, rule.slopeZ];
+    const [height, x, z]: readonly number[] = rule.kind === "constant"
+      ? [rule.value, 0, 0]
+      : [rule.originHeight, rule.slopeX, rule.slopeZ];
     const steep: number = Math.sqrt(1 + x * x + z * z);
-    return { type: "sides", sides: [[-x / steep, 1 / steep, -z / steep, height / steep]] };
+    return {
+      type: "sides",
+      sides: [[-x / steep, 1 / steep, -z / steep, height / steep]],
+    };
   }
   if (!core) return null;
-  if (core.count === 1) return { type: "centre", at: turn(frame, core.vertices[0], core.vertices[1], core.vertices[2]), reach: core.radius + ball };
+  if (core.count === 1)
+    return { type: "centre", at: turn(frame, core.vertices[0], core.vertices[1], core.vertices[2]), reach: core.radius + ball };
   if (core.faces.length === 0) return null;
   return {
     type: "sides",
-    sides: Array.from({ length: core.faces.length / 4 }, (_, face): ISide => [
-      ...turn(frame, core.faces[4 * face], core.faces[4 * face + 1], core.faces[4 * face + 2]), core.faces[4 * face + 3] + core.radius,
-    ]),
+    sides: Array.from(
+      { length: core.faces.length / 4 },
+      (_, face): ISide => [
+        ...turn(frame, core.faces[4 * face], core.faces[4 * face + 1], core.faces[4 * face + 2]),
+        core.faces[4 * face + 3] + core.radius,
+      ],
+    ),
   };
 }
 
 /** Turn a direction out of a frame into the world. */
-function turn(frame: Float64Array, x: number, y: number, z: number): readonly [number, number, number] {
+function turn(
+  frame: Float64Array,
+  x: number,
+  y: number,
+  z: number,
+): readonly [number, number, number] {
   return [
     frame[3] * x + frame[4] * y + frame[5] * z,
     frame[6] * x + frame[7] * y + frame[8] * z,
@@ -128,12 +183,20 @@ function turn(frame: Float64Array, x: number, y: number, z: number): readonly [n
 }
 
 /** Write one number of a curve as a polynomial of the seconds since a second. Outside of its seconds it stands. */
-function expandCurve({ times, coefficients, width }: IAutoMovieStagedCurve, axis: number, second: number): readonly number[] {
+function expandCurve(
+  { times, coefficients, width }: IAutoMovieStagedCurve,
+  axis: number,
+  second: number,
+): readonly number[] {
   const last: number = times.length - 2;
   let piece: number = 0;
   while (piece < last && times[piece + 1] <= second) ++piece;
-  const [a, b, c, d]: Float64Array = coefficients.subarray(4 * (width * piece + axis), 4 * (width * piece + axis) + 4);
-  const since: number = Math.min(times[piece + 1], Math.max(times[piece], second)) - times[piece];
+  const [a, b, c, d]: Float64Array = coefficients.subarray(
+    4 * (width * piece + axis),
+    4 * (width * piece + axis) + 4,
+  );
+  const since: number = Math.min(times[piece + 1], Math.max(times[piece], second)) -
+    times[piece];
   const value: number = a + since * (b + since * (c + since * d));
   if (second < times[0] || second >= times[last + 1]) return [value];
   return [value, b + since * (2 * c + 3 * since * d), c + 3 * since * d, d];

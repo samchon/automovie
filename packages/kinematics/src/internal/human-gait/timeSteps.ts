@@ -1,9 +1,6 @@
 import type { IGaitFootprint } from "./IGaitFootprint";
 import type { IGaitStep } from "./IGaitStep";
 
-// A walk's swing in step periods: 60 percent stance and 40 percent swing.
-const WALKING: number = 0.8;
-
 /**
  * Put footprints on a clock, each landing one period after the one before.
  *
@@ -20,9 +17,16 @@ export function timeSteps(
 ): IGaitStep[] {
   let land: number = first;
   return prints.map(({ side, place }: IGaitFootprint, k: number): IGaitStep => {
-    const alone: number = k === 0 ? 1 : prints[k - 1]!.side === side ? WALKING : swing;
+    const alone: number = k === 0
+      ? 1
+      : prints[k - 1]!.side === side
+        ? WALKING
+        : swing;
     const swung: number = Math.min(swing, alone) * periods[k]!;
     land += k === 0 ? swung : periods[k]!;
     return { side, place, leave: k === 0 ? first : land - swung, land };
   });
 }
+
+// A walk's swing in step periods: 60 percent stance and 40 percent swing.
+const WALKING: number = 0.8;

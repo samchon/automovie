@@ -20,10 +20,24 @@ export function cueSecond(
   placed: ReadonlyMap<IAutoMovieMotionOccurrence, Pick<IHumanAction, "row" | "parts">>,
 ): { readonly second: number; readonly row?: Reader.IAction } | null {
   let row: Reader.IAction | undefined;
-  const own: boolean = cue.type === "instant" && cue.performer === call.performer && cue.anchor === call.action.id;
+  const own: boolean = cue.type === "instant" &&
+    cue.performer === call.performer &&
+    cue.anchor === call.action.id;
   const second: number | null = own
-    ? resolveInstant({ ...prior, actions: rows }, cue, (found) => { row = found; })
-    : resolveInstant(cue.type === "speech"
-      ? { ...prior, speech: [...[...placed.values()].flatMap(spokenBy), ...prior.speech ?? []] } : prior, cue);
+    ? resolveInstant({ ...prior, actions: rows }, cue, (found) => {
+        row = found;
+      })
+    : resolveInstant(
+        cue.type === "speech"
+          ? {
+              ...prior,
+              speech: [
+                ...[...placed.values()].flatMap(spokenBy),
+                ...prior.speech ?? [],
+              ],
+            }
+          : prior,
+        cue,
+      );
   return second === null ? null : { second, row };
 }

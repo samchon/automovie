@@ -10,8 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
-type Dimension = AutoMovieArchetypeCareItem.Dimension;
-
 /** A pocket comb with its length along `+Z`, a spine over a row of teeth. */
 export function createCombArchetype(
   params: AutoMovieArchetypeComb.IParams,
@@ -103,3 +101,5 @@ export function createCombArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeCareItem.Dimension;

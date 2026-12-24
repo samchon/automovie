@@ -1,6 +1,10 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { IAutoMovieConicArc } from "../../../geometry/curve/IAutoMovieConicArc";
+import type { IAutoMovieConicArcField } from "../../../geometry/curve/IAutoMovieConicArcField";
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
 /** Admit and copy exactly the required source derivative orders. */

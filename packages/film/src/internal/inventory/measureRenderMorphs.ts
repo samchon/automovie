@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryText,
   AutoMovieGeometryRenderInventoryOperations,
+  AutoMovieGeometryText,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMesh,
@@ -28,7 +28,10 @@ export function measureRenderMorphs(
 ): IMeasureRenderMorphsResult {
   let totalTextures: number = 0;
   let totalBytes: number = 0;
-  for (const id of [...drawnModels].sort(AutoMovieGeometryText.compareCodeUnits)) {
+  for (
+    const id of
+    [...drawnModels].sort(AutoMovieGeometryText.compareCodeUnits)
+  ) {
     const model: IAutoMovieModel = byId.get(id)!;
     let textures: number = 0;
     let bytes: number = 0;
@@ -38,13 +41,28 @@ export function measureRenderMorphs(
       const targets: readonly IAutoMovieMeshMorphTarget[] = mesh.targets ?? [];
       if (targets.length === 0) continue;
       const buffers: AutoMovieGeometryRenderInventoryOperations.IPreparedMeshBuffers | undefined =
-        AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(mesh);
-      const vertices: number = (buffers?.positions ?? mesh.positions).length / 3;
-      const indices: ArrayLike<number> | null = buffers?.indices !== undefined ? buffers.indices : mesh.indices;
-      const worn: boolean = model.materials.find((item): boolean => item.id === part.material)?.wear !== undefined;
+        AutoMovieGeometryRenderInventoryOperations.readPreparedMeshBuffers(
+          mesh,
+        );
+      const vertices: number = (buffers?.positions ??
+        mesh.positions).length /
+        3;
+      const indices: ArrayLike<number> | null = buffers?.indices !== undefined
+        ? buffers.indices
+        : mesh.indices;
+      const worn: boolean = model.materials.find((item): boolean => item.id === part.material)?.wear !==
+        undefined;
       const pieces: IMeasureRenderMorphsResult[] = indices === null || (!worn && (part.attachedBone !== null || mesh.skin === null))
         ? [measurePiece(vertices, vertices, null, targets)]
-        : worn ? [measurePiece(vertices, indices.length, countUses(vertices, indices), targets)]
+        : worn
+          ? [
+              measurePiece(
+                vertices,
+                indices.length,
+                countUses(vertices, indices),
+                targets,
+              ),
+            ]
           : measureRegions(mesh, vertices, indices, targets);
       for (const piece of pieces) {
         textures += piece.textures;
@@ -52,8 +70,20 @@ export function measureRenderMorphs(
       }
     }
     if (bytes === 0) continue;
-    add(`model:${id}`, `models["${id}"].morphs`, "textures", textures, "runtime");
-    add(`model:${id}`, `models["${id}"].morphs`, "textureBytes", bytes, "runtime");
+    add(
+      `model:${id}`,
+      `models["${id}"].morphs`,
+      "textures",
+      textures,
+      "runtime",
+    );
+    add(
+      `model:${id}`,
+      `models["${id}"].morphs`,
+      "textureBytes",
+      bytes,
+      "runtime",
+    );
     totalTextures += textures;
     totalBytes += bytes;
   }
@@ -63,7 +93,8 @@ export function measureRenderMorphs(
 /** How many triangle corners use each vertex. */
 function countUses(vertices: number, indices: ArrayLike<number>): Uint32Array {
   const uses: Uint32Array = new Uint32Array(vertices);
-  for (let i: number = 0; i < indices.length; ++i) uses[indices[i]!] = uses[indices[i]!]! + 1;
+  for (let i: number = 0; i < indices.length; ++i)
+    uses[indices[i]!] = uses[indices[i]!]! + 1;
   return uses;
 }
 
@@ -73,14 +104,26 @@ function measureRegions(
   indices: ArrayLike<number>,
   targets: readonly IAutoMovieMeshMorphTarget[],
 ): IMeasureRenderMorphsResult[] {
-  const { regions, order, start }: IMorphPartition = partitionMorphs(mesh, vertices, indices, targets);
-  const pieces: number[] = Array.from({ length: start.length - 1 }, (_, piece): number => piece)
+  const { regions, order, start }: IMorphPartition = partitionMorphs(
+    mesh,
+    vertices,
+    indices,
+    targets,
+  );
+  const pieces: number[] = Array.from({ length: start.length - 1 }, (
+    _,
+    piece,
+  ): number => piece)
     .filter((piece): boolean => start[piece] !== start[piece + 1]);
-  if (pieces.length <= 1) return [measurePiece(vertices, vertices, null, targets)];
+  if (pieces.length <= 1)
+    return [measurePiece(vertices, vertices, null, targets)];
   const drawn: Uint32Array = new Uint32Array(vertices);
   const results: IMeasureRenderMorphsResult[] = [];
   for (const piece of pieces) {
-    const region: readonly number[] | undefined = regions[(piece % (regions.length + 1)) - 1];
+    const region: readonly number[] | undefined = regions[(piece %
+      (regions.length +
+      1)) -
+      1];
     if (region === undefined) continue;
     drawn.fill(0);
     let kept: number = 0;
@@ -91,8 +134,12 @@ function measureRegions(
         drawn[v] = 1;
       }
     // A sparse target without an entry on this piece is left out of it.
-    const own: IAutoMovieMeshMorphTarget[] = region.map((t): IAutoMovieMeshMorphTarget => targets[t]!)
-      .filter(({ indices: listed }): boolean => !listed || Array.from(listed).some((v): boolean => drawn[v] !== 0));
+    const own: IAutoMovieMeshMorphTarget[] = region.map((
+      t,
+    ): IAutoMovieMeshMorphTarget => targets[t]!)
+      .filter(({ indices: listed }): boolean => !listed || Array.from(listed).some((
+        v,
+      ): boolean => drawn[v] !== 0));
     if (own.length > 0) results.push(measurePiece(vertices, kept, drawn, own));
   }
   return results;
@@ -111,15 +158,25 @@ function measurePiece(
     const listed: ArrayLike<number> | null = target.indices ?? null;
     const count: number = listed?.length ?? vertices;
     for (let k: number = 0; k < count; ++k) {
-      const times: number = copies === null ? 1 : copies[listed === null ? k : listed[k]!]!;
+      const times: number = copies === null
+        ? 1
+        : copies[listed === null ? k : listed[k]!]!;
       if (times === 0) continue;
       if (movesVertex(target.positions, k)) positions += times;
       if (movesVertex(target.normals, k)) normals += times;
     }
   }
-  const textures: ReturnType<typeof planMorphTextures> = planMorphTextures({ vertices: drawn, targets: targets.length, positions, normals });
+  const textures: ReturnType<typeof planMorphTextures> = planMorphTextures({
+    vertices: drawn,
+    targets: targets.length,
+    positions,
+    normals,
+  });
   return {
     textures: textures.length,
-    bytes: textures.reduce((sum, { width, height, layers, texelBytes }): number => sum + width * height * layers * texelBytes, 0),
+    bytes: textures.reduce(
+      (sum, { width, height, layers, texelBytes }): number => sum + width * height * layers * texelBytes,
+      0,
+    ),
   };
 }

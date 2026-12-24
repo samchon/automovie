@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IRoundTouch } from "../surface-touch/IRoundTouch";
 import { meetRound } from "../surface-touch/meetRound";
@@ -25,24 +32,59 @@ const RADIAN: number = Math.PI / 180;
  * any other pair to the first order. So a reference near the pose that is asked is exact.
  * Without one the pose itself is it, and only the change says something.
  */
-export function slipOver(flat: IMovedFrame, round: IMovedFrame, { plane, over, touch, reference }: ISurfacesAsk.IRolls): IComparison {
+export function slipOver(
+  flat: IMovedFrame,
+  round: IMovedFrame,
+  { plane, over, touch, reference }: ISurfacesAsk.IRolls,
+): IComparison {
   const { inverse, rotateVector } = AutoMovieGeometryQuaternion;
   const { add, cross, scale, subtract } = AutoMovieGeometryVector3;
-  const at: IAutoMovieRigidTransform = reference?.at ?? AutoMovieGeometryRigidTransform.prepareRelative(flat.at)(round.at);
+  const at: IAutoMovieRigidTransform = reference?.at ??
+    AutoMovieGeometryRigidTransform.prepareRelative(flat.at)(round.at);
   const [sx, sz]: readonly [number, number] = reference?.slip ?? [0, 0];
-  const { value, change, drifts }: IComparison = compareFrames(flat, offsetMoved(round, ORIGIN, inverse(at.rotation)), null);
-  const met: IRoundTouch = meetRound(touch && standTouch(touch, flat.at), over, at);
-  const along: ReturnType<typeof slipAlong> = slipAlong(met, over.rolls && rotateVector(at.rotation, over.rolls), plane === "b");
-  const slip = (of: (row: number) => number, from: IAutoMovieVector3): readonly [x: number, z: number] => {
-    const [gone, turned]: readonly IAutoMovieVector3[] = [0, 3].map((row: number): IAutoMovieVector3 => ({ x: of(row), y: of(row + 1), z: of(row + 2) }));
-    return along(add(subtract(gone!, from), cross(scale(turned!, RADIAN), met.arm)));
+  const { value, change, drifts }: IComparison = compareFrames(
+    flat,
+    offsetMoved(round, ORIGIN, inverse(at.rotation)),
+    null,
+  );
+  const met: IRoundTouch = meetRound(
+    touch && standTouch(touch, flat.at),
+    over,
+    at,
+  );
+  const along: ReturnType<typeof slipAlong> = slipAlong(
+    met,
+    over.rolls && rotateVector(at.rotation, over.rolls),
+    plane === "b",
+  );
+  const slip = (
+    of: (row: number) => number,
+    from: IAutoMovieVector3,
+  ): readonly [x: number, z: number] => {
+    const [gone, turned]: readonly IAutoMovieVector3[] = [0, 3].map(
+      (row: number): IAutoMovieVector3 => ({
+        x: of(row),
+        y: of(row + 1),
+        z: of(row + 2),
+      }),
+    );
+    return along(
+      add(subtract(gone!, from), cross(scale(turned!, RADIAN), met.arm)),
+    );
   };
 
   const [x, z] = slip((row: number): number => value[row]!, at.position);
-  const columns: readonly (readonly [number, number])[] = Array.from(change[0]!, (_: number, column: number) => slip((row: number): number => change[row]![column]!, ORIGIN));
+  const columns: readonly (readonly [number, number])[] = Array.from(
+    change[0]!,
+    (_: number, column: number) =>
+      slip((row: number): number => change[row]![column]!, ORIGIN),
+  );
   return {
     value: Float64Array.of(x + sx, z + sz),
-    change: [Float64Array.from(columns, ([one]) => one), Float64Array.from(columns, ([, one]) => one)],
+    change: [
+      Float64Array.from(columns, ([one]) => one),
+      Float64Array.from(columns, ([, one]) => one),
+    ],
     drifts,
   };
 }

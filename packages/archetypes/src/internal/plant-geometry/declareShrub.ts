@@ -7,12 +7,6 @@ import type {
 import type { AutoMovieArchetypeShrub } from "../../models/nature/AutoMovieArchetypeShrub";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeShrub.Dimension;
-type Expr =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * Stems round the root, each with its sector of the crown's ellipsoid, under one
  * unbroken skin over the sectors.
@@ -113,3 +107,9 @@ export function declareShrub(
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeShrub.Dimension;
+
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

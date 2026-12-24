@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigRoomOperations, AutoMovieGeometryRotationOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigRoomOperations,
+  AutoMovieGeometryRotationOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import type { IGearTie } from "./IGearTie";
@@ -13,9 +16,16 @@ import { heldCoordinate } from "./heldCoordinate";
  *
  * @param values The value of each coordinate.
  */
-export function listGearTies(rig: IAutoMovieResolvedRig, { freedoms }: Pick<IMovedBody, "freedoms">, values: Float64Array): readonly IGearTie[] {
+export function listGearTies(
+  rig: IAutoMovieResolvedRig,
+  { freedoms }: Pick<IMovedBody, "freedoms">,
+  values: Float64Array,
+): readonly IGearTie[] {
   const { followerOf, followersOf } = AutoMovieGeometryRigRoomOperations;
-  const rates: Float64Array = Float64Array.from(freedoms, (freedom) => freedom?.rate ?? 0);
+  const rates: Float64Array = Float64Array.from(
+    freedoms,
+    (freedom) => freedom?.rate ?? 0,
+  );
   return rig.couplings.flatMap((coupling): readonly IGearTie[] => {
     const [follower] = followersOf(coupling);
     if (follower === undefined || heldCoordinate(coupling) !== null) return [];
@@ -30,6 +40,8 @@ export function listGearTies(rig: IAutoMovieResolvedRig, { freedoms }: Pick<IMov
     });
     if (terms.length < 2) return [];
     const size: number = Math.max(...terms.map(([, factor]) => Math.abs(factor)));
-    return [{ coordinates: terms.map(([coordinate]) => coordinate), factors: terms.map(([, factor]) => factor / size) }];
+    return [{ coordinates: terms.map(([coordinate]) => coordinate), factors: terms.map((
+      [, factor],
+    ) => factor / size) }];
   });
 }

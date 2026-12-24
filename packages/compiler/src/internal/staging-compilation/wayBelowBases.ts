@@ -34,10 +34,13 @@ export function wayBelowBases(
   laid: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<IAutoMovieResolvedPieces> {
   const { passes, staging } = timed;
-  const known: ReadonlyMap<number, IAutoMovieResolvedPieces> = new Map(laid.map((one) => [one.body, one]));
+  const known: ReadonlyMap<number, IAutoMovieResolvedPieces> = new Map(
+    laid.map((one) => [one.body, one]),
+  );
   // A set takes what is added while it is walked, so the walk ends at what nothing leads.
   const bodies: Set<number> = new Set([body]);
-  for (const one of bodies) for (const other of bodiesBelow(timed, one)) bodies.add(other);
+  for (const one of bodies)
+    for (const other of bodiesBelow(timed, one)) bodies.add(other);
 
   const own: ITimed = {
     ...timed,
@@ -46,41 +49,69 @@ export function wayBelowBases(
       statements: staging.statements.map((one): IAutoMovieResolvedStatement => {
         const { statement } = one;
         const [based] = one.bodies;
-        return statement.type === "base" && (based === body || !known.has(based!)) ? { ...one, statement: { ...statement, root: undefined } } : one;
+        return statement.type === "base" && (based === body || !known.has(based!))
+          ? { ...one, statement: { ...statement, root: undefined } }
+          : one;
       }),
     },
   };
   const played: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
     own,
-    [...bodies].map((one) => (one === body ? undefined : known.get(one)) ?? resting(timed, one)),
+    [...bodies].map(
+      (one) => (one === body ? undefined : known.get(one)) ?? resting(timed, one),
+    ),
     [],
   );
   if (!played.success) return played;
 
-  const entries: readonly IAutoMovieResolvedPieces[] = played.value.filter((one) => one.body === body);
+  const entries: readonly IAutoMovieResolvedPieces[] = played.value.filter(
+    (one) => one.body === body,
+  );
   const whole: IAutoMovieResolvedPieces = resting(timed, body);
   const [first] = entries;
   if (entries.length === 1 && first!.holder === -1)
     return { success: true, value: { ...whole, place: first!.place, attitude: first!.attitude } };
-  const root: IAutoMovieResolvedFrameFixed = { type: "fixed", body, link: 0, site: -1, transform: WORLD.at };
+  const root: IAutoMovieResolvedFrameFixed = {
+    type: "fixed",
+    body,
+    link: 0,
+    site: -1,
+    transform: WORLD.at,
+  };
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: whole.interval,
     bends: bendsOf(own.staging, played.value, [body]),
     read: (second: number, side: AutoMovieCompilerSide) => {
-      const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(own, played.value, [root], second, side);
-      return placed.success ? { success: true, value: relativeMotion(WORLD, placed.value[0]!) } : placed;
+      const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+        own,
+        played.value,
+        [root],
+        second,
+        side,
+      );
+      return placed.success
+        ? { success: true, value: relativeMotion(WORLD, placed.value[0]!) }
+        : placed;
     },
     tolerance: staging.staging.tolerance,
     name: `The root of ${staging.bodies[body]!.id}`,
     tell: tellAt(passes, ["bodies", body]),
   });
-  return curves.success ? { success: true, value: { ...whole, ...curves.value } } : curves;
+  return curves.success
+    ? { success: true, value: { ...whole, ...curves.value } }
+    : curves;
 }
 
 /** A body over its whole time with every joint where it begins, and with no place of its root. */
-function resting({ staging, schedule: { seconds } }: ITimed, body: number): IAutoMovieResolvedPieces {
+function resting(
+  { staging, schedule: { seconds } }: ITimed,
+  body: number,
+): IAutoMovieResolvedPieces {
   const { rig, start, from, to } = staging.bodies[body]!;
-  const interval: IAutoMovieMotionInterval = { start: seconds[from]!, end: seconds[to]! };
+  const interval: IAutoMovieMotionInterval = {
+    start: seconds[from]!,
+    end: seconds[to]!,
+  };
   return {
     body,
     interval,

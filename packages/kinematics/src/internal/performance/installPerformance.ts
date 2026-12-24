@@ -6,15 +6,15 @@ import {
 import type {
   IAutoMovieCompilerEnvironment,
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerMotion as Motion,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieCompilerRequest as Request,
   IAutoMovieCompilerSelection,
   IAutoMovieEnvironment,
-  IAutoMovieMotionPerformance as Performance,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieMotionPerformance as Performance,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieCompilerRequest as Request,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -24,6 +24,7 @@ import { observeStepOver } from "../human-step-over/observeStepOver";
 import type { IBearingCourse } from "../human-support/IBearingCourse";
 import { motionFailure } from "../motion/motionFailure";
 import type { installReplay } from "../playback/installReplay";
+import { withoutValue } from "../query-answer/withoutValue";
 import type { ICallList } from "./ICallList";
 import type { IClockFacts } from "./IClockFacts";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
@@ -55,97 +56,10 @@ import { readTiming } from "./readTiming";
 import type { registerPhaseClock } from "./registerPhaseClock";
 import { reportPerformanceFailure } from "./reportPerformanceFailure";
 import { resolveInstant } from "./resolveInstant";
-import { type IRetainedProps, retainedPropsOf } from "./retainedProps";
-import { rigsOf, rigSite } from "./retainedRigs";
+import { retainedPropsOf, type IRetainedProps } from "./retainedProps";
+import { rigSite, rigsOf } from "./retainedRigs";
 import { selectWindow } from "./selectWindow";
 import { validateDemand } from "./validateDemand";
-import { withoutValue } from "../query-answer/withoutValue";
-
-type Selection = IAutoMovieCompilerSelection<"performance">;
-type Schedule = Omit<IPerformanceTiming, "tracks" | "humans" | "entities">;
-type Timing = IAutoMovieResult<Schedule, IAutoMovieCompilerFinding, Schedule | null>;
-type Methods = Pick<Motion["query"], "extent" | "instant" | "eventWindow" | "playbackWindow" | "shapeWindow"> &
-  Pick<Motion["audit"], "stepOver" | "diagnose"> & Pick<Motion["author"], "branch"> & {
-    prepare(source: Reader.ISource, demand?: Reader.IRequest, recording?: boolean): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
-    diagnostic: Motion["author"]["prepare"];
-    performers(source: Reader.ISource): IAutoMovieResult<{
-      readonly ids: readonly string[];
-      readonly humans: readonly string[];
-    }, IAutoMovieCompilerFinding, null>;
-  };
-
-function composeTransform(
-  parent: IAutoMovieRigidTransform,
-  local: IAutoMovieRigidTransform,
-): IAutoMovieRigidTransform {
-  return {
-    position: V.add(parent.position, Q.rotateVector(parent.rotation, local.position)),
-    rotation: Q.normalize(Q.multiply(parent.rotation, local.rotation)),
-  };
-}
-
-function findSiteFrame(
-  frames: readonly Reader.IFrame[],
-  site: string,
-): IAutoMovieRigidTransform | undefined {
-  for (let i = 0; i < frames.length; ++i) {
-    const frame = frames[i]!;
-    if (frame.type === "site" && frame.path.length === 1 && frame.path[0] === site)
-      return { position: frame.world.translation, rotation: frame.world.rotation };
-  }
-  return undefined;
-}
-
-function select(source: string | Performance | Selection): Selection {
-  return typeof source === "string" ? { target: "performance", id: source }
-    : "type" in source ? { target: "performance", id: source.id } : source;
-}
-
-function locateScheduleErrors(
-  errors: readonly IAutoMovieCompilerFinding[],
-): readonly IAutoMovieCompilerFinding[] {
-  return errors.map((error:
-    IAutoMovieCompilerFinding & Pick<IScheduleFinding, "act" | "performer" | "instance" | "filmTime">) =>
-    error.act !== undefined && error.performer !== undefined
-      ? { ...error, location: { subject: error.performer, act: error.act,
-        instance: error.instance, filmTime: error.filmTime, ...error.location } }
-      : error);
-}
-
-function windowDemand(window: Reader.IWindow, display: boolean): Reader.IRequest {
-  const { performer, interval, joints } = window;
-  return { performers: [performer], interval,
-    frames: joints?.map((name) => ({ type: "joint", performer, path: [name] })),
-    ...(display ? { shapes: [performer], display: [performer] } : {}),
-  };
-}
-
-function emptySliceSnapshot(slice: projectPerformerInput.ISlice): IPerformanceSnapshot {
-  return {
-    selection: slice.selection,
-    releaseOnly: slice.releaseOnly,
-    timing: {
-      interval: { start: 0, end: 0 },
-      calls: [],
-      performers: [slice.row.id],
-      actions: slice.ownActions,
-      cues: [],
-      interactions: [],
-      events: [],
-      tracks: slice.ownTracks,
-      entities: slice.ownEntities,
-      humans: slice.relevantHumans,
-    },
-    performers: [slice.row],
-    ...(slice.ownGazes ? { gazes: slice.ownGazes } : {}),
-    environment: slice.environment,
-    simulations: slice.ownSimulations,
-    domainActors: slice.domainActor ? [slice.row.id] : [],
-    props: slice.ownProps,
-    groupContacts: slice.ownGroupContacts,
-    forces: slice.ownForces,
-  };
-}
 
 export function installPerformance(
   registry: Registry,
@@ -153,32 +67,56 @@ export function installPerformance(
   replay: ReturnType<typeof installReplay>,
 ): (request: Request) => Methods {
   const calls = registry.register<Selection, ICallList, string, "content">({
-    name: "motion.calls", keying: "content",
+    name: "motion.calls",
+    keying: "content",
     execute: (context, { input }) => readCalls(context, input),
   });
 
-  const sources = registry.register<Selection, ReturnType<typeof clockSources>, string, "content">({
-    name: "motion.clockSources", keying: "content",
-    execute(context, key) {
-      const list = calls(context, key);
-      return list.success ? { success: true, value: clockSources(context, key.input, list.value) } : list;
+  const sources = registry.register<Selection, ReturnType<typeof clockSources>, string, "content">(
+    {
+      name: "motion.clockSources",
+      keying: "content",
+      execute(context, key) {
+        const list = calls(context, key);
+        return list.success
+          ? {
+              success: true,
+              value: clockSources(context, key.input, list.value),
+            }
+          : list;
+      },
     },
-  });
+  );
 
   const launchSnapshot = registry.register<{
     selection: Selection; facts: IClockFacts;
   }, IPerformanceSnapshot, string, "content">({
-    name: "motion.launchSnapshot", keying: "content",
+    name: "motion.launchSnapshot",
+    keying: "content",
     execute(context, { input: { selection, facts } }) {
       const key = { type: "content" as const, input: selection };
       const list = calls(context, key);
       if (!list.success) return list;
       const source = sources(context, key);
       if (!source.success) return source;
-      const before = interceptPrefix(list.value, source.value.catches, facts.releases);
+      const before = interceptPrefix(
+        list.value,
+        source.value.catches,
+        facts.releases,
+      );
       if (!before.success) return before;
-      const performers = [...new Set(before.value.calls.map((call) => call.performer))];
-      return prepareSnapshot(context, selection, clock, facts, before.value, true, performers);
+      const performers = [
+        ...new Set(before.value.calls.map((call) => call.performer)),
+      ];
+      return prepareSnapshot(
+        context,
+        selection,
+        clock,
+        facts,
+        before.value,
+        true,
+        performers,
+      );
     },
   });
 
@@ -191,7 +129,8 @@ export function installPerformance(
       const source = sources(context, { type: "content", input: selection });
       if (!source.success) return source;
       const { catches } = source.value;
-      if (!catches.length) return { success: true, value: { success: true, value: [] } };
+      if (!catches.length)
+        return { success: true, value: { success: true, value: [] } };
       let known: IClockFacts = facts;
       let missing = catches.length;
       for (;;) {
@@ -200,7 +139,8 @@ export function installPerformance(
         const performers = prefix.value.performers.map((actor) => actor.id);
         const solved = preparationSpan("catchBinding", selection.id, () =>
           bindPerformance.solve(scope, prefix.value, { performers }), scope);
-        if (!solved.success) return { success: true, value: { ...solved, value: null } };
+        if (!solved.success)
+          return { success: true, value: { ...solved, value: null } };
         const releaseMap = retainedPropsOf(solved.value.reader)?.releases;
         const releases: NonNullable<IClockFacts["releases"]>[number][] = [];
         const { timing } = prefix.value;
@@ -211,12 +151,16 @@ export function installPerformance(
           const path = releaseMap?.get(event.id);
           if (!path || event.kind !== "release") continue;
           const action = names.get(context.digest([event.actor, event.actionIndex]));
-          if (action !== undefined) releases.push({ action, event, launch: path.launch });
+          if (action !== undefined)
+            releases.push({ action, event, launch: path.launch });
         }
-        const waiting = catches.filter(({ part: { props: { against, prop } } }) =>
+        const waiting = catches.filter((
+          { part: { props: { against, prop } } },
+        ) =>
           !releases.some(({ event, action }) => action === against.action &&
             event.actor === against.performer && event.object === prop));
-        if (!waiting.length) return { success: true, value: { success: true, value: releases } };
+        if (!waiting.length)
+          return { success: true, value: { success: true, value: releases } };
         if (waiting.length >= missing) {
           return {
             success: true,
@@ -231,21 +175,35 @@ export function installPerformance(
     },
   });
 
-  const clockFactsQuery = registry.register<Selection, IAutoMovieResult<IClockFacts, IAutoMovieCompilerFinding, null>, string, "content">({
-    name: "motion.clockFacts", keying: "content",
-    execute(context, { input: selection }) {
-      const scope = context.request!;
-      const source = sources(context, { type: "content", input: selection });
-      if (!source.success) return source;
-      const facts = prepareClockFacts(scope, source.value);
-      if (!facts.success) return { success: true, value: facts };
-      if (!source.value.catches.length) return { success: true, value: facts };
-      const catches = catchPrefixSolve(context, { type: "content", input: { selection, facts: facts.value } });
-      if (!catches.success) return catches;
-      if (!catches.value.success) return { success: true, value: catches.value };
-      return { success: true, value: { success: true, value: { ...facts.value, releases: catches.value.value } } };
+  const clockFactsQuery = registry.register<Selection, IAutoMovieResult<IClockFacts, IAutoMovieCompilerFinding, null>, string, "content">(
+    {
+      name: "motion.clockFacts",
+      keying: "content",
+      execute(context, { input: selection }) {
+        const scope = context.request!;
+        const source = sources(context, { type: "content", input: selection });
+        if (!source.success) return source;
+        const facts = prepareClockFacts(scope, source.value);
+        if (!facts.success) return { success: true, value: facts };
+        if (!source.value.catches.length)
+          return { success: true, value: facts };
+        const catches = catchPrefixSolve(context, {
+          type: "content",
+          input: { selection, facts: facts.value },
+        });
+        if (!catches.success) return catches;
+        if (!catches.value.success)
+          return { success: true, value: catches.value };
+        return {
+          success: true,
+          value: {
+            success: true,
+            value: { ...facts.value, releases: catches.value.value },
+          },
+        };
+      },
     },
-  });
+  );
 
   const snapshot = registry.register<{
     selection: Selection; hasFacts: boolean;
@@ -276,58 +234,107 @@ export function installPerformance(
     },
   });
 
-  const propsInput = registry.register<Selection, projectPropsInput.ISlice, string, "content">({
-    name: "motion.propsInput", keying: "content",
-    execute(context, { input: selection }) {
-      const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
-      if (!snap.success) return snap;
-      return { success: true, value: projectPropsInput(snap.value) };
+  const propsInput = registry.register<Selection, projectPropsInput.ISlice, string, "content">(
+    {
+      name: "motion.propsInput",
+      keying: "content",
+      execute(context, { input: selection }) {
+        const snap = snapshot(context, {
+          type: "content",
+          input: { selection, hasFacts: true },
+        });
+        if (!snap.success) return snap;
+        return { success: true, value: projectPropsInput(snap.value) };
+      },
     },
-  });
+  );
 
-  const drivesInput = registry.register<Selection, projectDrivesInput.ISlice, string, "content">({
-    name: "motion.drivesInput", keying: "content",
-    execute(context, { input: selection }) {
-      const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
-      if (!snap.success) return snap;
-      return { success: true, value: projectDrivesInput(snap.value) };
+  const drivesInput = registry.register<Selection, projectDrivesInput.ISlice, string, "content">(
+    {
+      name: "motion.drivesInput",
+      keying: "content",
+      execute(context, { input: selection }) {
+        const snap = snapshot(context, {
+          type: "content",
+          input: { selection, hasFacts: true },
+        });
+        if (!snap.success) return snap;
+        return { success: true, value: projectDrivesInput(snap.value) };
+      },
     },
-  });
+  );
 
   const subjectQuery = registry.register<{
     selection: Selection; performerId: string;
-  }, IAutoMovieResult<bindPerformance.IPrecomputedSubject, IAutoMovieCompilerFinding, null>, string, "content">({
-    name: "motion.subject", keying: "content", opaque: true,
-    execute(context, { input: { selection, performerId } }) {
-      const scope = context.request!;
-      const slice = performerInput(context, { type: "content", input: { selection, performerId } });
-      if (!slice.success) return slice;
-      let placements: readonly IAutoMovieEnvironment.IPlacement[] = [];
-      const { environment, row, domainActor, keepClearActor } = slice.value;
-      if (environment && row.source.type === "placement") {
-        const compiled: ReturnType<IAutoMovieCompilerEnvironment["compile"]> = scope.environment.compile({
-          target: "environment", id: environment.id, scope: environment.type === "reference" ? environment.scope
-            : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
+  }, IAutoMovieResult<bindPerformance.IPrecomputedSubject, IAutoMovieCompilerFinding, null>, string, "content">(
+    {
+      name: "motion.subject",
+      keying: "content",
+      opaque: true,
+      execute(context, { input: { selection, performerId } }) {
+        const scope = context.request!;
+        const slice = performerInput(context, {
+          type: "content",
+          input: { selection, performerId },
         });
-        if (!compiled.success) return { success: true, value: withoutValue(compiled) };
-        placements = compiled.value.placements;
-      }
-      const demand: Reader.IRequest = keepClearActor ? { shapes: [performerId] } : {};
-      const prepared = preparationSpan("subjectBinding", performerId, () =>
-        prepareSubject(scope, emptySliceSnapshot(slice.value), row, demand, placements, domainActor), scope);
-      return { success: true, value: prepared };
+        if (!slice.success) return slice;
+        let placements: readonly IAutoMovieEnvironment.IPlacement[] = [];
+        const { environment, row, domainActor, keepClearActor } = slice.value;
+        if (environment && row.source.type === "placement") {
+          const compiled: ReturnType<IAutoMovieCompilerEnvironment["compile"]> = scope.environment.compile(
+            {
+              target: "environment",
+              id: environment.id,
+              scope: environment.type === "reference"
+                ? environment.scope
+                : [
+                    ...(selection.scope ?? []),
+                    { type: "performance", id: selection.id },
+                  ],
+            },
+          );
+          if (!compiled.success)
+            return { success: true, value: withoutValue(compiled) };
+          placements = compiled.value.placements;
+        }
+        const demand: Reader.IRequest = keepClearActor
+          ? { shapes: [performerId] }
+          : {};
+        const prepared = preparationSpan(
+          "subjectBinding",
+          performerId,
+          () =>
+            prepareSubject(
+              scope,
+              emptySliceSnapshot(slice.value),
+              row,
+              demand,
+              placements,
+              domainActor,
+            ),
+          scope,
+        );
+        return { success: true, value: prepared };
+      },
     },
-  });
+  );
 
-  const propSitesQuery = registry.register<Selection, IAutoMovieResult<IRetainedProps, IAutoMovieCompilerFinding, null>, string, "content">({
-    name: "motion.propSites", keying: "content", opaque: true,
-    execute(context, { input: selection }) {
-      const scope = context.request!;
-      const slice = propsInput(context, { type: "content", input: selection });
-      if (!slice.success) return slice;
-      return { success: true, value: preparePropSites.fromSlice(scope, slice.value) };
+  const propSitesQuery = registry.register<Selection, IAutoMovieResult<IRetainedProps, IAutoMovieCompilerFinding, null>, string, "content">(
+    {
+      name: "motion.propSites",
+      keying: "content",
+      opaque: true,
+      execute(context, { input: selection }) {
+        const scope = context.request!;
+        const slice = propsInput(context, { type: "content", input: selection });
+        if (!slice.success) return slice;
+        return {
+          success: true,
+          value: preparePropSites.fromSlice(scope, slice.value),
+        };
+      },
     },
-  });
+  );
 
   const drivesQuery = registry.register<Selection, IAutoMovieResult<{
     readonly drives: NonNullable<ReturnType<typeof prepareDrives>["value"]>;
@@ -352,7 +359,8 @@ export function installPerformance(
         for (const action of slice.value.actions) {
           for (const [partIndex, part] of action.parts.entries()) {
             const expanded = drive.value.pinches.get(part);
-            if (expanded) pinchesByKey.set(context.digest([action.row.performer, action.row.action, action.row.occurrence, partIndex]), expanded);
+            if (expanded)
+              pinchesByKey.set(context.digest([action.row.performer, action.row.action, action.row.occurrence, partIndex]), expanded);
           }
         }
       }
@@ -370,14 +378,16 @@ export function installPerformance(
       if (!slice.success) return slice;
       const ownSubject = subjectQuery(context, { type: "content", input: { selection, performerId } });
       if (!ownSubject.success) return ownSubject;
-      if (!ownSubject.value.success) return { success: true, value: ownSubject.value };
+      if (!ownSubject.value.success)
+        return { success: true, value: ownSubject.value };
       const props = propSitesQuery(context, { type: "content", input: selection });
       if (!props.success) return props;
       if (!props.value.success) return { success: true, value: props.value };
       const propData = props.value.value;
       const driveResult = drivesQuery(context, { type: "content", input: selection });
       if (!driveResult.success) return driveResult;
-      if (!driveResult.value.success) return { success: true, value: driveResult.value };
+      if (!driveResult.value.success)
+        return { success: true, value: driveResult.value };
       const { drives, pinchesByKey } = driveResult.value.value;
 
       const { subject, rig } = ownSubject.value.value;
@@ -389,9 +399,11 @@ export function installPerformance(
       const seatFrames = propData.seatStations ? new Map<string, IAutoMovieRigidTransform>() : undefined;
       for (let i = 0; i < propData.declarations.length; ++i) {
         const p = propData.declarations[i]!;
-        if (drives.has(p.id) || p.tracks?.length || p.soft || p.softSpan) continue;
+        if (drives.has(p.id) || p.tracks?.length || p.soft || p.softSpan)
+          continue;
         if (p.fixed) fixed.set(p.id, p.frame);
-        else if (seatFrames && propData.seatStations?.has(p.id)) seatFrames.set(p.id, p.frame);
+        else if (seatFrames && propData.seatStations?.has(p.id))
+          seatFrames.set(p.id, p.frame);
       }
       const sites = propData.sites;
       const loadedSubjects = new Map<string, bindPerformance.IPrecomputedSubject>([[performerId, ownSubject.value.value]]);
@@ -400,7 +412,9 @@ export function installPerformance(
       // Refusals of the other performers that these tracks asked for.
       const refused = new Set<IAutoMovieCompilerFinding>();
 
-      const getSubject = (id: string): bindPerformance.IPrecomputedSubject | undefined => {
+      const getSubject = (
+        id: string,
+      ): bindPerformance.IPrecomputedSubject | undefined => {
         if (loadedSubjects.has(id)) return loadedSubjects.get(id);
         const res = subjectQuery(context, { type: "content", input: { selection, performerId: id } });
         if (!res.success) return undefined;
@@ -411,14 +425,18 @@ export function installPerformance(
         loadedSubjects.set(id, res.value.value);
         return res.value.value;
       };
-      const getSlice = (id: string): projectPerformerInput.ISlice | undefined => {
+      const getSlice = (
+        id: string,
+      ): projectPerformerInput.ISlice | undefined => {
         if (loadedSlices.has(id)) return loadedSlices.get(id);
         const res = performerInput(context, { type: "content", input: { selection, performerId: id } });
         if (!res.success) return undefined;
         loadedSlices.set(id, res.value);
         return res.value;
       };
-      const getPlan = (id: string): ReturnType<typeof prepareRootTracks> | undefined => {
+      const getPlan = (
+        id: string,
+      ): ReturnType<typeof prepareRootTracks> | undefined => {
         if (loadedPlans.has(id)) return loadedPlans.get(id);
         const sub = getSubject(id);
         const trk = performerTracksQuery(context, { type: "content", input: { selection, performerId: id } });
@@ -470,7 +488,9 @@ export function installPerformance(
         const material = site && getAffordances(item.performer)?.find((entry) => entry.id === site);
         const fixedInModel = site === undefined || (material && !material.rides);
         if (source.type === "entity" && source.course?.type === "placement" && !source.course.carrier &&
-            !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((m) => m.start >= until)))) {
+            !wings && (fixedInModel || channels.every((c) => !c.initial && !c.roll && c.moves.every((
+              m,
+            ) => m.start >= until)))) {
           const p = source.course.placement;
           const sign: number = Q.dot(p.rotation, origin.rotation) < 0 ? -1 : 1;
           return !V.equals(p.position, origin.position) ||
@@ -480,7 +500,12 @@ export function installPerformance(
         return true;
       }
 
-      function station(id: string, site: string | undefined, until: number, start = 0) {
+      function station(
+        id: string,
+        site: string | undefined,
+        until: number,
+        start = 0,
+      ) {
         const sub = getSubject(id);
         if (sub && !sub.rig?.human) {
           const otherSlice = getSlice(id);
@@ -492,7 +517,9 @@ export function installPerformance(
             return findSiteFrame(sub.subject.frames, site);
           }
         }
-        if (site !== undefined && drives.rests?.(id, site, { start, end: until }))
+        if (
+          site !== undefined && drives.rests?.(id, site, { start, end: until })
+        )
           return drives.at(id, site, { filmSecond: start });
         const frame = fixed.get(id) ?? (site !== undefined && propData.seatStations?.get(id)?.has(site)
           ? seatFrames?.get(id) : undefined);
@@ -505,7 +532,9 @@ export function installPerformance(
         if (drives.has(id)) return drives.at(id, site, { filmSecond: entry });
         const prop = propData.declarations.find((item) => item.id === id);
         if (!prop || prop.fixed) return station(id, site, entry);
-        if (prop.held || prop.worn || prop.mounted || prop.mate || prop.tracks?.length || prop.soft || prop.softSpan)
+        if (
+          prop.held || prop.worn || prop.mounted || prop.mate || prop.tracks?.length || prop.soft || prop.softSpan
+        )
           return undefined;
         if (!site) return prop.frame;
         const local = sites.get(id)?.get(site);
@@ -521,7 +550,9 @@ export function installPerformance(
           if (!prop.fixed) {
             if (prop.subject) return undefined;
             const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
-            if (snap.success && snap.value.timing.humans?.some(({ parts }) => parts.some((item) =>
+            if (snap.success && snap.value.timing.humans?.some(({ parts }) => parts.some((
+              item,
+            ) =>
                 item.type === "gripOn" && item.props.take && item.props.target.type === "site" &&
                 item.props.target.entity === id))) return undefined;
           }
@@ -541,7 +572,11 @@ export function installPerformance(
         };
       }
 
-      function carrier(id: string, site: string | undefined, instant: Reader.IInstant) {
+      function carrier(
+        id: string,
+        site: string | undefined,
+        instant: Reader.IInstant,
+      ) {
         const sub = getSubject(id);
         if (!sub || sub.rig?.human) return undefined;
         const plan = getPlan(id);
@@ -575,7 +610,10 @@ export function installPerformance(
         ? slice.value.relevantHumans.map((action) => {
           const expanded = action.parts.flatMap((part, partIndex) =>
             pinchesByKey.get(context.digest([action.row.performer, action.row.action, action.row.occurrence, partIndex])) ?? [part]);
-          return expanded.length !== action.parts.length || expanded.some((p, i) => p !== action.parts[i])
+          return expanded.length !== action.parts.length || expanded.some((
+            p,
+            i,
+          ) => p !== action.parts[i])
             ? { ...action, parts: expanded } : action;
         })
         : slice.value.relevantHumans;
@@ -722,14 +760,20 @@ export function installPerformance(
       const result = scope.run<IAutoMovieResult<IClockFacts, IAutoMovieCompilerFinding, null> | null, string>(
         { selection },
         (context) => {
-          const root = context.member("performance", selection.id, selection.scope);
-          if (!root || !root.child("performers")!.child(0)) return { success: true, value: null };
+          const root = context.member(
+            "performance",
+            selection.id,
+            selection.scope,
+          );
+          if (!root || !root.child("performers")!.child(0))
+            return { success: true, value: null };
           return clockFactsQuery(context, { type: "content", input: selection });
         },
       );
       if (!result.success) return result;
       if (result.value === null) return { success: true, value: null };
-      if (!result.value.success) return reportPerformanceFailure(scope, selection, result.value);
+      if (!result.value.success)
+        return reportPerformanceFailure(scope, selection, result.value);
       return result.value;
     }
 
@@ -737,52 +781,111 @@ export function installPerformance(
       if (typeof source !== "string" && "read" in source) {
         const opening = source.read({ filmSecond: source.interval.start });
         if (!opening.success) return opening;
-        return { success: true, value: {
-          interval: source.interval, calls: [], performers: opening.value.performers.map((row) => row.id),
-          actions: source.actions, cues: source.cues, interactions: source.interactions, events: source.events,
-        } };
+        return {
+          success: true,
+          value: {
+            interval: source.interval,
+            calls: [],
+            performers: opening.value.performers.map((row) => row.id),
+            actions: source.actions,
+            cues: source.cues,
+            interactions: source.interactions,
+            events: source.events,
+          },
+        };
       }
       const selection: Selection = select(source);
-      const scope = typeof source !== "string" && "type" in source ? request.with(source) : request;
+      const scope = typeof source !== "string" && "type" in source
+        ? request.with(source)
+        : request;
       const facts = products(scope, selection);
       if (!facts.success) return facts;
-      const timed = scope.run<Schedule, string, Schedule | null>({ selection }, (context) => {
-        if (facts.value === null) return readTiming(context, selection, clock, undefined, undefined, diagnose);
-        const result = schedule(context, { type: "content", input: { selection, facts: facts.value, diagnose } });
-        return result.success ? result.value : result;
-      });
-      return timed.success ? timed : { ...timed, errors: locateScheduleErrors(timed.errors) };
+      const timed = scope.run<Schedule, string, Schedule | null>(
+        { selection },
+        (context) => {
+          if (facts.value === null)
+            return readTiming(context, selection, clock, undefined, undefined, diagnose);
+          const result = schedule(context, {
+            type: "content",
+            input: { selection, facts: facts.value, diagnose },
+          });
+          return result.success ? result.value : result;
+        },
+      );
+      return timed.success
+        ? timed
+        : { ...timed, errors: locateScheduleErrors(timed.errors) };
     }
 
     function build(
       source: Reader.ISource, demand: Reader.IRequest = {}, recording: boolean = false,
       notes?: Motion.IPlacedError[],
     ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, Reader | null> {
-      if (typeof source !== "string" && "read" in source) return selectWindow(source, demand);
+      if (typeof source !== "string" && "read" in source)
+        return selectWindow(source, demand);
       const selection: Selection = select(source);
-      const scope: Request = typeof source !== "string" && "type" in source ? request.with(source) : request;
+      const scope: Request = typeof source !== "string" && "type" in source
+        ? request.with(source)
+        : request;
       const facts = products(scope, selection);
       if (!facts.success) return facts;
       if (facts.value === null) {
         const empty = scope.run({ selection }, (context) =>
-          snapshot(context, { type: "content", input: { selection, hasFacts: false } }));
-        if (!empty.success) return { ...empty, errors: locateScheduleErrors(empty.errors) };
-        const validated = validateDemand(empty.value.timing.performers, empty.value.timing.interval, demand);
-        if (!validated.success) return reportPerformanceFailure(scope, selection, validated);
-        const bound = preparationSpan("performanceBinding", selection.id, () =>
-          bindPerformance(scope, empty.value, demand, recording, replay, notes), scope);
-        return bound.success ? bound : reportPerformanceFailure(scope, selection, bound);
+          snapshot(context, {
+            type: "content",
+            input: { selection, hasFacts: false },
+          }),
+        );
+        if (!empty.success)
+          return { ...empty, errors: locateScheduleErrors(empty.errors) };
+        const validated = validateDemand(
+          empty.value.timing.performers,
+          empty.value.timing.interval,
+          demand,
+        );
+        if (!validated.success)
+          return reportPerformanceFailure(scope, selection, validated);
+        const bound = preparationSpan(
+          "performanceBinding",
+          selection.id,
+          () =>
+            bindPerformance(
+              scope,
+              empty.value,
+              demand,
+              recording,
+              replay,
+              notes,
+            ),
+          scope,
+        );
+        return bound.success
+          ? bound
+          : reportPerformanceFailure(scope, selection, bound);
       }
       const solved = scope.run({ selection }, (context) => {
-        const snap = snapshot(context, { type: "content", input: { selection, hasFacts: true } });
+        const snap = snapshot(context, {
+          type: "content",
+          input: { selection, hasFacts: true },
+        });
         if (!snap.success) return snap;
         return performanceSolve(context, { type: "content", input: selection });
       });
       // Relative schedule findings acquire their public location only after the query.
-      if (!solved.success) return { ...solved, errors: locateScheduleErrors(solved.errors) };
-      if (!solved.value.success) return reportPerformanceFailure(scope, selection, solved.value);
-      const projected = projectSolvedPerformance(scope, solved.value.value, demand, recording, notes);
-      return projected.success ? projected : reportPerformanceFailure(scope, selection, projected);
+      if (!solved.success)
+        return { ...solved, errors: locateScheduleErrors(solved.errors) };
+      if (!solved.value.success)
+        return reportPerformanceFailure(scope, selection, solved.value);
+      const projected = projectSolvedPerformance(
+        scope,
+        solved.value.value,
+        demand,
+        recording,
+        notes,
+      );
+      return projected.success
+        ? projected
+        : reportPerformanceFailure(scope, selection, projected);
     }
 
     const prepare: Methods["prepare"] = (source, demand, recording) => {
@@ -802,7 +905,9 @@ export function installPerformance(
         }
         const selection: Selection = select(source);
         const scope = typeof source !== "string" && "type" in source ? request.with(source) : request;
-        const listed = scope.run<readonly string[], string>({ selection }, (context) => {
+        const listed = scope.run<readonly string[], string>({ selection }, (
+          context,
+        ) => {
           const root = context.member("performance", selection.id, selection.scope);
           const rows = root?.child("performers");
           const humans: string[] = [];
@@ -881,7 +986,8 @@ export function installPerformance(
               act: authored.program.id, instance: ordinals[j]!,
               axis: "anchor", feasible: null, fix: "Give each action a unique anchor.", source: error });
           }
-          if (anchors.length) return { ...result, ...warned, errors: [...result.errors, ...anchors] };
+          if (anchors.length)
+            return { ...result, ...warned, errors: [...result.errors, ...anchors] };
         }
         if (result.success || !result.errors.some((e) => e.producer === "motion.cues") ||
             (typeof source !== "string" && "read" in source)) return notes.length ? { ...result, ...warned } : result;
@@ -900,9 +1006,12 @@ export function installPerformance(
       extent(source, performer) {
         const result: Timing = timing(source);
         if (!result.success) return { ...result, value: null };
-        if (performer === undefined) return { success: true, value: result.value.interval };
+        if (performer === undefined)
+          return { success: true, value: result.value.interval };
         const selected = [
-          ...result.value.actions.filter((row) => row.performer === performer).map((row) => row.interval),
+          ...result.value.actions.filter((row) => row.performer === performer).map((
+            row,
+          ) => row.interval),
           ...result.value.speech?.filter((row) => row.performer === performer) ?? [],
         ];
         // A voice from outside the scene has lines and no place among the performers.
@@ -916,7 +1025,9 @@ export function installPerformance(
       instant(source, cue) {
         const result: Timing = timing(source);
         if (!result.success) return { ...result, value: null };
-        if (cue.type === "speech" && typeof source !== "string" && "read" in source)
+        if (
+          cue.type === "speech" && typeof source !== "string" && "read" in source
+        )
           return motionFailure("motion.instant", "service", cue.line, "the performance that declares the line",
             "A prepared reader keeps no spoken line. Ask for the cue by the performance itself.");
         const time: number | null = resolveInstant(result.value, cue);
@@ -924,10 +1035,14 @@ export function installPerformance(
         const values: string[] = cue.type === "instant"
           ? result.value.actions.filter((row) => row.performer === cue.performer && row.action === cue.anchor)
             .flatMap((row) => row.instants.map((instant) => instant.name))
-          : cue.type === "cue" ? result.value.cues.filter((row) => row.track === cue.track).map((row) => row.event)
-          : cue.type === "speech" ? result.value.speech?.filter((row) => row.performer === cue.performer)
-            .map((row) => row.speech.line) ?? []
-          : result.value.interactions.filter((row) => row.kind === "hit" && row.target === cue.on).map((row) => row.id);
+          : cue.type === "cue" ? result.value.cues.filter((row) => row.track === cue.track).map((
+            row,
+          ) => row.event)
+          : cue.type === "speech" ? (result.value.speech?.filter((row) => row.performer === cue.performer)
+            .map((row) => row.speech.line) ?? [])
+          : result.value.interactions.filter((row) => row.kind === "hit" && row.target === cue.on).map((
+            row,
+          ) => row.id);
         const resultError = motionFailure("motion.instant", "reference", cue.type,
           "one resolved occurrence", "The cue is missing or ambiguous.");
         return { ...resultError, errors: resultError.errors.map((row) => ({
@@ -938,7 +1053,9 @@ export function installPerformance(
         const result: Timing = timing(source);
         if (!result.success) return { ...result, value: null };
         const { start, end } = interval;
-        if (!(start >= result.value.interval.start && end <= result.value.interval.end && start <= end))
+        if (
+          !(start >= result.value.interval.start && end <= result.value.interval.end && start <= end)
+        )
           return motionFailure("motion.eventWindow", "range", null, "a covered interval",
             "The event range lies outside the performance.");
         return { success: true, value: result.value.events.filter((e) =>
@@ -948,5 +1065,112 @@ export function installPerformance(
         return diagnoseActions(timing(source, true));
       },
     };
+  };
+}
+type Selection = IAutoMovieCompilerSelection<"performance">;
+type Schedule = Omit<IPerformanceTiming, "tracks" | "humans" | "entities">;
+type Timing = IAutoMovieResult<Schedule, IAutoMovieCompilerFinding, Schedule | null>;
+
+type Methods = Pick<Motion["query"], "extent" | "instant" | "eventWindow" | "playbackWindow" | "shapeWindow"> &
+  Pick<Motion["audit"], "stepOver" | "diagnose"> & Pick<Motion["author"], "branch"> & {
+    prepare(
+      source: Reader.ISource,
+      demand?: Reader.IRequest,
+      recording?: boolean,
+    ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null>;
+    diagnostic: Motion["author"]["prepare"];
+    performers(source: Reader.ISource): IAutoMovieResult<{
+      readonly ids: readonly string[];
+      readonly humans: readonly string[];
+    }, IAutoMovieCompilerFinding, null>;
+  };
+
+function composeTransform(
+  parent: IAutoMovieRigidTransform,
+  local: IAutoMovieRigidTransform,
+): IAutoMovieRigidTransform {
+  return {
+    position: V.add(
+      parent.position,
+      Q.rotateVector(parent.rotation, local.position),
+    ),
+    rotation: Q.normalize(Q.multiply(parent.rotation, local.rotation)),
+  };
+}
+
+function findSiteFrame(
+  frames: readonly Reader.IFrame[],
+  site: string,
+): IAutoMovieRigidTransform | undefined {
+  for (let i = 0; i < frames.length; ++i) {
+    const frame = frames[i]!;
+    if (
+      frame.type === "site" &&
+      frame.path.length === 1 &&
+      frame.path[0] === site
+    )
+      return { position: frame.world.translation, rotation: frame.world.rotation };
+  }
+  return undefined;
+}
+
+function select(source: string | Performance | Selection): Selection {
+  return typeof source === "string"
+    ? { target: "performance", id: source }
+    : "type" in source
+      ? { target: "performance", id: source.id }
+      : source;
+}
+
+function locateScheduleErrors(
+  errors: readonly IAutoMovieCompilerFinding[],
+): readonly IAutoMovieCompilerFinding[] {
+  return errors.map((error:
+    IAutoMovieCompilerFinding & Pick<IScheduleFinding, "act" | "performer" | "instance" | "filmTime">) =>
+    error.act !== undefined && error.performer !== undefined
+      ? { ...error, location: { subject: error.performer, act: error.act,
+        instance: error.instance, filmTime: error.filmTime, ...error.location } }
+      : error);
+}
+
+function windowDemand(
+  window: Reader.IWindow,
+  display: boolean,
+): Reader.IRequest {
+  const { performer, interval, joints } = window;
+  return {
+    performers: [performer],
+    interval,
+    frames: joints?.map((name) => ({ type: "joint", performer, path: [name] })),
+    ...(display ? { shapes: [performer], display: [performer] } : {}),
+  };
+}
+
+function emptySliceSnapshot(
+  slice: projectPerformerInput.ISlice,
+): IPerformanceSnapshot {
+  return {
+    selection: slice.selection,
+    releaseOnly: slice.releaseOnly,
+    timing: {
+      interval: { start: 0, end: 0 },
+      calls: [],
+      performers: [slice.row.id],
+      actions: slice.ownActions,
+      cues: [],
+      interactions: [],
+      events: [],
+      tracks: slice.ownTracks,
+      entities: slice.ownEntities,
+      humans: slice.relevantHumans,
+    },
+    performers: [slice.row],
+    ...(slice.ownGazes ? { gazes: slice.ownGazes } : {}),
+    environment: slice.environment,
+    simulations: slice.ownSimulations,
+    domainActors: slice.domainActor ? [slice.row.id] : [],
+    props: slice.ownProps,
+    groupContacts: slice.ownGroupContacts,
+    forces: slice.ownForces,
   };
 }

@@ -43,7 +43,8 @@ export function evaluateRecoveryScenePoint(
       }
     } else {
       const seen: Set<number> = new Set();
-      for (let i: number = 0; i < obsCount; i++) seen.add(observations[i]!.viewIndex);
+      for (let i: number = 0; i < obsCount; i++)
+        seen.add(observations[i]!.viewIndex);
       duplicateViews = seen.size !== obsCount;
     }
   }
@@ -116,7 +117,10 @@ export function evaluateRecoveryScenePoint(
         az * bx - ax * bz,
         ax * by - ay * bx,
       );
-      const acute: number = Math.atan2(cross, Math.abs(ax * bx + ay * by + az * bz));
+      const acute: number = Math.atan2(
+        cross,
+        Math.abs(ax * bx + ay * by + az * bz),
+      );
       if (acute > angle) {
         angle = acute;
         supportingViews = [dirViews[first]!, dirViews[second]!];

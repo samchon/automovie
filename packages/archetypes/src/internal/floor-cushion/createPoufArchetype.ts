@@ -8,8 +8,6 @@ import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
 
-type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
 /** A round stuffed pouf with rounded rims and a carry handle. */
 export function createPoufArchetype(
   params: AutoMovieArchetypeFloorCushion.IPoufParams,
@@ -65,3 +63,5 @@ export function createPoufArchetype(
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;

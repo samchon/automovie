@@ -13,7 +13,8 @@ export function sampleRecoveryPhotoLens(
   lens: IRecoveryPhotoLens,
   reuse?: IRecoveryPhotoLensSample,
 ): IRecoveryPhotoLensSample {
-  const sample: IRecoveryPhotoLensSample = reuse ?? { u: x, v: y, pixel: [x, y] };
+  const sample: IRecoveryPhotoLensSample = reuse ??
+    { u: x, v: y, pixel: [x, y] };
   const point: IRecoveryPhotoLensSample["pixel"] = sample.pixel;
   if (lens.distortion === null) {
     point[0] = x;

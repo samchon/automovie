@@ -27,7 +27,8 @@ export function buildImportedModel(
 ): IAutoMovieRenderModelObject {
   const targets: string[] = [];
   options.object.traverse((object: THREE.Object3D): void => {
-    if (isMesh(object)) targets.push(...Object.keys(object.morphTargetDictionary ?? {}));
+    if (isMesh(object))
+      targets.push(...Object.keys(object.morphTargetDictionary ?? {}));
   });
   const nodes: Map<string, IAutoMovieRenderImportedNode> =
     listImportedNodes(options.object, options.nodeOf);
@@ -39,7 +40,9 @@ export function buildImportedModel(
     object: wrapImportedObject(options.object),
     bones: normalizeImportedBones(options.bones),
     parts: new Map(
-      Array.from(nodes, ([path, node]: [string, IAutoMovieRenderImportedNode]): [string, THREE.Object3D] => [path, node.object]),
+      Array.from(nodes, (
+        [path, node]: [string, IAutoMovieRenderImportedNode],
+      ): [string, THREE.Object3D] => [path, node.object]),
     ),
     importedNodes: nodes,
     expressionTargets: options.expressionTargets,

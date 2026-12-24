@@ -6,8 +6,6 @@ import type {
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A rectangle with sharp corners as one ring of an extrusion: a slot or a
  * window.
@@ -37,3 +35,5 @@ export function rectangleOutline<D extends string>(
   };
   return [corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1)];
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

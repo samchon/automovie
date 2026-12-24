@@ -1,5 +1,6 @@
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /*
@@ -17,7 +18,10 @@ export function createConstructionWidthsAcross(
   const n: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(j.u, j.v);
   const ln: number = AutoMovieGeometrySolidVector.norm(n);
   if (ln <= 0) return 0;
-  const unit: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(n, 1 / ln);
+  const unit: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
+    n,
+    1 / ln,
+  );
   const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
     unit,
     tangent,

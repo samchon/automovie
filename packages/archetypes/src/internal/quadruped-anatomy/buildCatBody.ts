@@ -1,8 +1,8 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { quantity } from "../authored-measures/quantity";
 import { CAT_BODY_REFERENCE } from "./CAT_BODY_REFERENCE";
 import { CAT_NECK } from "./CAT_NECK";
 import { buildQuadrupedBodyProfile } from "./buildQuadrupedBodyProfile";
-import { quantity } from "../authored-measures/quantity";
 
 /**
  * A coarse adult domestic cat assembled from separate male reference samples.

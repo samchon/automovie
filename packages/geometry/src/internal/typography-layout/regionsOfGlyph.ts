@@ -3,8 +3,8 @@ import type {
   IAutoMovieConstraintError,
   IAutoMovieFontGlyph,
   IAutoMoviePlanarRegion,
-  IAutoMovieVector2,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { pointInTupleRing } from "../planar-intersection/pointInTupleRing";

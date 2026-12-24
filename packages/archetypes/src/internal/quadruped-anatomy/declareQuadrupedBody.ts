@@ -20,10 +20,6 @@ import { declareQuadrupedLimb } from "./declareQuadrupedLimb";
 import { declareQuadrupedSkin } from "./declareQuadrupedSkin";
 import { measureQuadruped } from "./measureQuadruped";
 
-type Value = IAutoMovieModelDeclaration.IBind<number, string>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
-
 /**
  * A four-legged animal's body, standing square on level ground and facing `+Z`
  * with the middle of its trunk over the origin.
@@ -129,7 +125,9 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
         };
   const { dock } = body.tail;
   /** The share of the barrel's half-depth a tail's root stands off. */
-  const docked: Value = typeof dock === "number" ? scaled(dock, torso.along) : 0;
+  const docked: Value = typeof dock === "number"
+    ? scaled(dock, torso.along)
+    : 0;
   // A share of the barrel's half-depth up and back from the hindquarters' end.
   const tailRoot: Anchor =
     typeof dock === "number"
@@ -283,6 +281,10 @@ export function declareQuadrupedBody(props: IDeclareQuadrupedBodyProps): Require
         }),
   };
 }
+type Value = IAutoMovieModelDeclaration.IBind<number, string>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
 
 /** A bar's far end from its near one, fractions of the height at the withers. */
 interface IOffset {

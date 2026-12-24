@@ -1,11 +1,11 @@
-import { orient2d } from "../binary64/orient2d";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type {
   IAutoMovieCreateMeshDepthSampler,
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import { orient2d } from "../binary64/orient2d";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type { IProjectedTriangle } from "./IProjectedTriangle";
 
 /**
@@ -76,7 +76,10 @@ export function createMeshDepthSampler(
   const spanV: number = maxV - minV;
   if (triangles.length !== 0 && (spanU === Infinity || spanV === Infinity))
     throw new Error("Projected mesh extent must remain finite.");
-  const resolution: number = Math.max(1, Math.ceil(Math.sqrt(triangles.length / 2)));
+  const resolution: number = Math.max(
+    1,
+    Math.ceil(Math.sqrt(triangles.length / 2)),
+  );
   function cellU(u: number): number {
     return Math.min(
       resolution - 1,

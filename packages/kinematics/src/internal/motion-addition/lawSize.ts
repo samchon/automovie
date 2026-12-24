@@ -11,12 +11,20 @@ import { greatestSize } from "./greatestSize";
  *
  * @param leaders The coordinates that a law trails.
  */
-export function lawSize({ addition: { law }, given }: IAdditionWork, leaders: readonly IAutoMovieStagedCurve[]): number {
+export function lawSize(
+  { addition: { law }, given }: IAdditionWork,
+  leaders: readonly IAutoMovieStagedCurve[],
+): number {
   switch (law.type) {
     case "wave":
-      return law.sines.reduce((sum, { amplitude }) => sum + Math.abs(amplitude), 0);
+      return law.sines.reduce(
+        (sum, { amplitude }) => sum + Math.abs(amplitude),
+        0,
+      );
     case "decay":
-      return law.start === "displacement" ? 1 : 1 / (2 * Math.PI * law.frequency);
+      return law.start === "displacement"
+        ? 1
+        : 1 / (2 * Math.PI * law.frequency);
     case "keys":
       return greatestSize(given as IAutoMovieStagedCurve);
     case "lag":

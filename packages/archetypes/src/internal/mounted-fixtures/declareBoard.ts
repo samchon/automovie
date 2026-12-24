@@ -5,12 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeBoard } from "../../models/architecture/structure/AutoMovieArchetypeBoard";
-
 import { touching } from "../contact-surfaces/touching";
 import { BOARD_NAMES } from "./BOARD_NAMES";
-
-type Dimension = AutoMovieArchetypeBoard.Dimension;
-type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;
 
 /**
  * A board flat on the wall with its bottom edge at `mount`, and for a writing
@@ -104,6 +100,9 @@ export function declareBoard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBoard.Dimension;
+
+type Quantity = IAutoMovieModelDeclaration.IQuantity<Dimension>;
 
 const COLORS: Readonly<Record<AutoMovieArchetypeBoard.Kind, string>> = {
   whiteboard: "#f7f7f7",

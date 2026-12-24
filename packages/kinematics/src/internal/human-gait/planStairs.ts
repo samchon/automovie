@@ -4,11 +4,11 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanClimbStairs,
   IAutoMovieMotionManner,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -30,9 +30,10 @@ import { timeSteps } from "./timeSteps";
 // flights of 24, 30 and 42 degrees: a gait cycle of 1.40 to 1.47 s ascending and
 // 1.19 to 1.22 s descending, a stance of 59.6 to 63.7 percent of it. Each value
 // is the middle of its range, since none of them ordered by the inclination.
-const CYCLE: Readonly<Record<"up" | "down", number>> = { up: 1.435, down: 1.205 };
-const STANCE: number = 0.6165;
-
+const CYCLE: Readonly<Record<"up" | "down", number>> = {
+  up: 1.435,
+  down: 1.205,
+};
 /**
  * Plan a climb over a flight's treads, up or down, to both feet on the last.
  *
@@ -62,14 +63,22 @@ export function planStairs(props: {
   on?: string;
 }): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
   const { entry, body, treads, pattern, lead, steps: declared, manner, seconds: agreed, on } = props;
-  const floor: number = V.mean([entry.feet.left.position, entry.feet.right.position]).y;
+  const floor: number = V.mean([
+    entry.feet.left.position,
+    entry.feet.right.position,
+  ]).y;
   const up: boolean = treads[0]!.place.position.y > floor;
   const prints: IGaitFootprint[] = [];
   let side: AutoMovieHumanSide = lead;
   for (const [level, tread] of treads.entries()) {
     const last: boolean = level === treads.length - 1;
     const place: IAutoMovieRigidTransform = {
-      ...tread.place, position: Rigid.preparePoint(tread.place)({ x: 0, y: 0, z: setback(tread.depth, last) }),
+      ...tread.place,
+      position: Rigid.preparePoint(tread.place)({
+        x: 0,
+        y: 0,
+        z: setback(tread.depth, last),
+      }),
     };
     const paired: boolean = pattern === "stepByStep" || last;
     for (let k: number = 0; k < (paired ? 2 : 1); ++k) {
@@ -91,36 +100,83 @@ export function planStairs(props: {
   }
 
   const heading: number = soleHeading(treads.at(-1)!.place);
-  function finish(steps: readonly IGaitStep[], seconds: number): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-    const events: IGaitEvent[] = steps.flatMap((step: IGaitStep, k: number): IGaitEvent[] => [
-      { name: "toeOff" + (k + 1), second: step.leave }, { name: "treadContact" + (k + 1), second: step.land },
-    ]);
-    return { success: true, value: assembleGait({
-      entry, body, steps, seconds, events, arrival: { heading, root: body.root }, ...(on !== undefined && { on }),
-    }) };
+  function finish(
+    steps: readonly IGaitStep[],
+    seconds: number,
+  ): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
+    const events: IGaitEvent[] = steps.flatMap(
+      (step: IGaitStep, k: number): IGaitEvent[] => [
+        { name: "toeOff" + (k + 1), second: step.leave },
+        { name: "treadContact" + (k + 1), second: step.land },
+      ],
+    );
+    return {
+      success: true,
+      value: assembleGait({
+        entry,
+        body,
+        steps,
+        seconds,
+        events,
+        arrival: { heading, root: body.root },
+        ...(on !== undefined && { on }),
+      }),
+    };
   }
-  function late(missing: number): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
-    return motionFailure("motion.stepClimb", "timing", agreed!, "at least " + (agreed! + missing) + " seconds",
-      "The flight needs " + missing + " more seconds.");
+  function late(
+    missing: number,
+  ): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
+    return motionFailure(
+      "motion.stepClimb",
+      "timing",
+      agreed!,
+      "at least " + (agreed! + missing) + " seconds",
+      "The flight needs " + missing + " more seconds.",
+    );
   }
 
   if (declared) {
     const { period, swing, settle } = declared;
-    const steps: IGaitStep[] = timeSteps(prints, prints.map((): number => period), swing, (1 - swing) * period);
+    const steps: IGaitStep[] = timeSteps(
+      prints,
+      prints.map((): number => period),
+      swing,
+      (1 - swing) * period,
+    );
     const seconds: number = steps.at(-1)!.land + settle;
-    return agreed !== undefined && seconds > agreed ? late(seconds - agreed) : finish(steps, agreed ?? seconds);
+    return agreed !== undefined && seconds > agreed
+      ? late(seconds - agreed)
+      : finish(steps, agreed ?? seconds);
   }
   // Two steps make a cycle, and the foot swings for what its stance leaves.
   const swing: number = 2 * (1 - STANCE);
   function time(period: number): { steps: IGaitStep[]; seconds: number } {
-    return settleSteps({ entry, body, heading, steps: timeSteps(prints, prints.map((): number => period), swing, 0) });
+    return settleSteps({
+      entry,
+      body,
+      heading,
+      steps: timeSteps(
+        prints,
+        prints.map((): number => period),
+        swing,
+        0,
+      ),
+    });
   }
   const { pace = 1, effort } = manner ?? {};
   if (agreed === undefined) {
-    const { steps, seconds } = time(CYCLE[up ? "up" : "down"] / 2 * (1 - 0.3 * (effort?.time ?? 0)) / pace);
+    const { steps, seconds } = time(
+      CYCLE[up ? "up" : "down"] / 2 * (1 - 0.3 * (effort?.time ?? 0)) / pace,
+    );
     return finish(steps, seconds);
   }
   // One swing alone outlasts the duration at the longest period.
-  const { period, missing } = fillDuration((value: number): number => time(value).seconds, agreed, 2 * agreed / swing);
+  const { period, missing } = fillDuration(
+    (value: number): number => time(value).seconds,
+    agreed,
+    2 * agreed / swing,
+  );
   return missing > 0 ? late(missing) : finish(time(period).steps, agreed);
 }
+
+const STANCE: number = 0.6165;

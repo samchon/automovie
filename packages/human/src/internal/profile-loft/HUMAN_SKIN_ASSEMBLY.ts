@@ -4,12 +4,31 @@ import { HUMAN_TOE_FORMS } from "./limb/HUMAN_TOE_FORMS";
 
 type IRadius = IHumanSkinNode.IBlend["radius"];
 
-const pair = (child: IHumanSkinNode, radius: IRadius = 0): IHumanSkinNode => ({ type: "pair", radius, child });
-const union = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "union", radius, children });
-const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({ type: "difference", radius, children });
+const pair = (child: IHumanSkinNode, radius: IRadius = 0): IHumanSkinNode => ({
+  type: "pair",
+  radius,
+  child,
+});
+const union = (
+  radius: IRadius,
+  ...children: IHumanSkinNode[]
+): IHumanSkinNode => ({
+  type: "union",
+  radius,
+  children,
+});
+const cut = (radius: IRadius, ...children: IHumanSkinNode[]): IHumanSkinNode => ({
+  type: "difference",
+  radius,
+  children,
+});
 const share = (part: number, ...of: string[]): IRadius => ({ share: part, of });
 /** A digit with its nail. */
-const digit = (name: string): IHumanSkinNode => union(share(0.5, `${name}Nail`), name, `${name}Nail`);
+const digit = (name: string): IHumanSkinNode => union(
+  share(0.5, `${name}Nail`),
+  name,
+  `${name}Nail`,
+);
 
 const [THUMB, ...FINGERS]: string[] = Object.keys(HUMAN_FINGER_FORMS);
 const TOES: readonly string[] = Object.keys(HUMAN_TOE_FORMS);

@@ -1,14 +1,14 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding as Finding,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult as Result,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -18,7 +18,7 @@ import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { sameAttitude } from "../human-support/sameAttitude";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 import { enteredGrips } from "./enteredGrips";
 
 export function prepareHangingRelease(
@@ -32,14 +32,26 @@ export function prepareHangingRelease(
   const { row, parts, aerial } = action;
   const { start, end } = row.interval;
   const fall = parts.find((p) => p.type === "flightFall");
-  const release = fall && row.instants.find((i) => i.name === fall.props.start)?.filmSecond;
+  const release = fall &&
+    row.instants.find((i) => i.name === fall.props.start)?.filmSecond;
   if (!aerial || release === undefined || !(start <= release))
     return motionFailure("motion.hanging", "timing", row.action, "a placed release at or after entry",
       "The suspended interval has no release on the flight clock.");
-  if (V.distance(aerial.origin, root.position) !== 0 || !sameAttitude(aerial.entry.rotation, root.rotation))
+  if (
+    V.distance(aerial.origin, root.position) !== 0 ||
+    !sameAttitude(aerial.entry.rotation, root.rotation)
+  )
     return motionFailure("motion.hanging", "support", row.action, "the fitted hanging root at release",
       "The flight would jump from the entered posture to a different origin.");
-  const held = enteredGrips(row, rig, root, joints, contacts, Math.min(end, release), station);
+  const held = enteredGrips(
+    row,
+    rig,
+    root,
+    joints,
+    contacts,
+    Math.min(end, release),
+    station,
+  );
   if (!held.success) return held;
   const { bones } = held.value;
   // The aerial clock measures descent from the root to the landing plane.
@@ -54,16 +66,34 @@ export function prepareHangingRelease(
       return motionFailure("motion.hanging", "support", name, "both soles clear at the scheduled release height",
         "The posed sole cannot land at the planned touchdown.");
   }
-  const flight = prepareAerialTrack(aerial, rig, action, joints, station, bones);
+  const flight = prepareAerialTrack(
+    aerial,
+    rig,
+    action,
+    joints,
+    station,
+    bones,
+  );
   if (!flight.success) return flight;
-  const pose: ITravelPose = { root, joints, limbs: {},
-    velocity: { x: 0, y: 0, z: 0 }, angularVelocity: { x: 0, y: 0, z: 0 } };
+  const pose: ITravelPose = {
+    root,
+    joints,
+    limbs: {},
+    velocity: { x: 0, y: 0, z: 0 },
+    angularVelocity: { x: 0, y: 0, z: 0 },
+  };
   const track: ISupportTrack = flight.value;
-  return { success: true, value: {
-    ...track, contacts: [...held.value.contacts, ...track.contacts],
-    at(second, left) {
-      const time: number = Math.min(second, end);
-      return time < release || (time === release && left) ? pose : track.at(time, left);
+  return {
+    success: true,
+    value: {
+      ...track,
+      contacts: [...held.value.contacts, ...track.contacts],
+      at(second, left) {
+        const time: number = Math.min(second, end);
+        return time < release || (time === release && left)
+          ? pose
+          : track.at(time, left);
+      },
     },
-  } };
+  };
 }

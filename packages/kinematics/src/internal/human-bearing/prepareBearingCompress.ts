@@ -4,11 +4,11 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { ApplyGoals } from "../human-action/ApplyGoals";
@@ -22,21 +22,6 @@ import { rigSite } from "../performance/retainedRigs";
 const DEFAULT_COMPRESS_LIMIT: number = 1 / 3;
 const ANTERIOR = { x: 0, y: 0, z: 1 } as const;
 
-function readTarget(
-  context: IGoalContext,
-  owner: string,
-  target: IAutoMovieMotionFrameTarget,
-  instant: Reader.IInstant,
-): Frame | undefined {
-  const carrier = context.props.carrier;
-  if (target.type === "world") return target.transform;
-  if (!carrier) return undefined;
-  if (target.type === "root") return carrier(target.entity ?? owner, undefined, instant);
-  if (target.type === "site") return carrier(target.entity ?? owner, target.site, instant);
-  if (target.type === "link") return carrier(target.entity ?? owner, target.link, instant);
-  return undefined;
-}
-
 /**
  * Bind chest-wall compression responses to a live pressing contact without
  * moving the underlying skeleton.
@@ -49,7 +34,9 @@ export function prepareBearingCompress(
 ): IAutoMovieResult<ReadonlyMap<string, ApplyGoals>, IAutoMovieCompilerFinding, null> {
   const result = new Map(previous);
   for (const { row, parts } of actions) {
-    const times = new Map(row.instants.map((instant) => [instant.name, instant.filmSecond]));
+    const times = new Map(
+      row.instants.map((instant) => [instant.name, instant.filmSecond]),
+    );
     for (const part of parts) {
       if (part.type !== "bearingCompress") continue;
       context.visit?.(row);
@@ -62,9 +49,12 @@ export function prepareBearingCompress(
       if (!rig?.human)
         return motionFailure("motion.bearingCompress", "reference", row.performer,
           "a measured human rig", "Chest compression requires a human rig.", ["site"]);
-      const override = row.defaults.find((entry) => entry.key === "compress.limit");
+      const override = row.defaults.find(
+        (entry) => entry.key === "compress.limit",
+      );
       const limit: number = override && typeof override.value === "number"
-        ? override.value : DEFAULT_COMPRESS_LIMIT;
+        ? override.value
+        : DEFAULT_COMPRESS_LIMIT;
       const chestDepth: number | undefined = rig.measures?.get("chestDepth");
       if (chestDepth !== undefined && depth > limit * chestDepth)
         return motionFailure("motion.bearingCompress", "reach", depth,
@@ -76,7 +66,11 @@ export function prepareBearingCompress(
         return motionFailure("motion.bearingCompress", "timing", row.action,
           "ordered compression window instants",
           "The compression window requires ordered start and end instants.", ["start"]);
-      if (site.type !== "site" || (site.entity !== undefined && site.entity !== row.performer))
+      if (
+        site.type !== "site" ||
+        (site.entity !== undefined &&
+        site.entity !== row.performer)
+      )
         return motionFailure("motion.bearingCompress", "parameter", row.action,
           "a site on the supported performer",
           "Chest compression must name a site on the supported body.", ["site"]);
@@ -102,7 +96,9 @@ export function prepareBearingCompress(
         const time: number = instant.filmSecond;
         const left: boolean = instant.side === "left" ||
           (instant.side === undefined && time === context.terminal);
-        if (time < start || time > end || (time === start && left) || (time === end && !left))
+        if (
+          time < start || time > end || (time === start && left) || (time === end && !left)
+        )
           return base;
         if (!current.bones || !current.motion) return base;
         const bone = current.bones[boneIndex];
@@ -138,4 +134,22 @@ export function prepareBearingCompress(
     }
   }
   return { success: true, value: result };
+}
+
+function readTarget(
+  context: IGoalContext,
+  owner: string,
+  target: IAutoMovieMotionFrameTarget,
+  instant: Reader.IInstant,
+): Frame | undefined {
+  const carrier = context.props.carrier;
+  if (target.type === "world") return target.transform;
+  if (!carrier) return undefined;
+  if (target.type === "root")
+    return carrier(target.entity ?? owner, undefined, instant);
+  if (target.type === "site")
+    return carrier(target.entity ?? owner, target.site, instant);
+  if (target.type === "link")
+    return carrier(target.entity ?? owner, target.link, instant);
+  return undefined;
 }

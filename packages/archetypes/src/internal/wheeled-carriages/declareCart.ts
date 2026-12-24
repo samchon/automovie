@@ -5,9 +5,9 @@ import type {
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import { touching } from "../contact-surfaces/touching";
+import { CART_TOWED } from "../towing-geometry/CART_TOWED";
 import { CART_NAMES } from "./CART_NAMES";
 import { CART_RESTS } from "./CART_RESTS";
-import { CART_TOWED } from "../towing-geometry/CART_TOWED";
 import type { ICartForm } from "./ICartForm";
 
 /**

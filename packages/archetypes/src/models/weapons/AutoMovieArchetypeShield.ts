@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { SHIELD_BANDS } from "../../internal/stage-prop-geometry/SHIELD_BANDS";
 import { SHIELD_BINDING } from "../../internal/stage-prop-geometry/SHIELD_BINDING";
 import { SHIELD_BOARD } from "../../internal/stage-prop-geometry/SHIELD_BOARD";
@@ -14,7 +15,6 @@ import { SHIELD_MODELS } from "../../internal/stage-prop-geometry/SHIELD_MODELS"
 import { SHIELD_REFERENCE } from "../../internal/stage-prop-geometry/SHIELD_REFERENCE";
 import { SHIELD_UNITS } from "../../internal/stage-prop-geometry/SHIELD_UNITS";
 import { createShieldArchetype } from "../../internal/stage-prop-geometry/createShieldArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the shield archetype from its recipe. */
 export namespace AutoMovieArchetypeShield {
@@ -56,7 +56,11 @@ export namespace AutoMovieArchetypeShield {
   export type Kind = "buckler" | "round" | "strapped";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ buckler: true, round: true, strapped: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    buckler: true,
+    round: true,
+    strapped: true,
+  });
 
   /** How a shield's edge ends: in a strip round it or in the board itself. */
   export type Edge = "bound" | "plain";

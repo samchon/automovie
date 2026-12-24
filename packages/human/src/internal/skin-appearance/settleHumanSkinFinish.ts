@@ -27,21 +27,48 @@ export function settleHumanSkinFinish(
   readonly findings: readonly IHumanAppearanceFinding[];
 } {
   const findings: IHumanAppearanceFinding[] = [];
-  return { pigmentation: pigmentation && settlePigment(pigmentation), finish: finish && settleFinish(finish), findings };
+  return {
+    pigmentation: pigmentation && settlePigment(pigmentation),
+    finish: finish && settleFinish(finish),
+    findings,
+  };
 
-  function settlePigment(input: IAutoMovieHumanPigmentation): IAutoMovieHumanPigmentation {
-    const drawn: IAutoMovieHumanPigmentation = settleHumanFields("pigmentation", input, {
-      melanin: [0, 0.5], eumelaninShare: [0, 1], haemoglobin: [0.001, 0.32],
-    }, findings);
+  function settlePigment(
+    input: IAutoMovieHumanPigmentation,
+  ): IAutoMovieHumanPigmentation {
+    const drawn: IAutoMovieHumanPigmentation = settleHumanFields(
+      "pigmentation",
+      input,
+      {
+        melanin: [0, 0.5],
+        eumelaninShare: [0, 1],
+        haemoglobin: [0.001, 0.32],
+      },
+      findings,
+    );
     if (Object.hasOwn(HUMAN_IRIS_PALETTE, input.iris)) return drawn;
-    findings.push({ path: "pigmentation.iris", reason: `${input.iris} is no known colour, and brown is drawn.` });
+    findings.push({
+      path: "pigmentation.iris",
+      reason: `${input.iris} is no known colour, and brown is drawn.`,
+    });
     return { ...drawn, iris: "brown" };
   }
 
-  function settleFinish(input: IAutoMovieHumanSkinAppearance): IAutoMovieHumanSkinAppearance {
-    const drawn: IAutoMovieHumanSkinAppearance = settleHumanFields("skin", seed("skin", input), {
-      oiliness: SHARE, wrinkles: SHARE, pores: SHARE, flush: SHARE, eyeShade: SHARE,
-    }, findings);
+  function settleFinish(
+    input: IAutoMovieHumanSkinAppearance,
+  ): IAutoMovieHumanSkinAppearance {
+    const drawn: IAutoMovieHumanSkinAppearance = settleHumanFields(
+      "skin",
+      seed("skin", input),
+      {
+        oiliness: SHARE,
+        wrinkles: SHARE,
+        pores: SHARE,
+        flush: SHARE,
+        eyeShade: SHARE,
+      },
+      findings,
+    );
     const { freckles, moles, acne, marks }: IAutoMovieHumanSkinAppearance = drawn;
     return {
       ...drawn,
@@ -58,7 +85,9 @@ export function settleHumanSkinFinish(
     };
   }
 
-  function settleMarks(marks: IAutoMovieHumanSkinMarks): IAutoMovieHumanSkinMarks {
+  function settleMarks(
+    marks: IAutoMovieHumanSkinMarks,
+  ): IAutoMovieHumanSkinMarks {
     return Object.fromEntries((Object.entries(marks) as [string, IAutoMovieHumanSkinMark | undefined][])
       .map(([name, mark]): [string, IAutoMovieHumanSkinMark | undefined] => {
         if (mark === undefined) return [name, mark];
@@ -69,17 +98,24 @@ export function settleHumanSkinFinish(
         return [name, drawn.sites === undefined ? drawn : {
           ...drawn,
           sites: settleHumanFields(
-            `${path}.sites`, drawn.sites, Object.fromEntries(Object.keys(drawn.sites).map((place) => [place, SHARE])), findings,
+            `${path}.sites`, drawn.sites, Object.fromEntries(Object.keys(drawn.sites).map((
+              place,
+            ) => [place, SHARE])), findings,
           ),
         }];
       })) as IAutoMovieHumanSkinMarks;
   }
 
   /** A seed is a whole number of 32 bits. */
-  function seed<Group extends { seed?: number }>(path: string, group: Group): Group {
-    if (group.seed === undefined || group.seed === group.seed >>> 0) return group;
+  function seed<Group extends { seed?: number }>(
+    path: string,
+    group: Group,
+  ): Group {
+    if (group.seed === undefined || group.seed === group.seed >>> 0)
+      return group;
     findings.push({
-      path: `${path}.seed`, reason: `${group.seed} is no unsigned 32-bit number, and ${group.seed >>> 0} is drawn.`,
+      path: `${path}.seed`,
+      reason: `${group.seed} is no unsigned 32-bit number, and ${group.seed >>> 0} is drawn.`,
     });
     return { ...group, seed: group.seed >>> 0 };
   }

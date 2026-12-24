@@ -355,7 +355,9 @@ export namespace AutoMoviePhysicsFlight {
    * The same request gives the same flight to the last bit. The cost grows with the
    * touches and with the turns, and not with a frame rate.
    */
-  export function fly(props: IProps): IAutoMovieStagingResult<IFlight, IFlight> {
+  export function fly(
+    props: IProps,
+  ): IAutoMovieStagingResult<IFlight, IFlight> {
     return flyBody(props);
   }
 }

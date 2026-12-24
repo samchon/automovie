@@ -36,7 +36,10 @@ export function declareDumpster(
   const pocketWidth = quantity<Dimension>("pocketWidth");
   const pocketHeight = quantity<Dimension>("pocketHeight");
   // The catalogue width is taken over both fork pockets.
-  const width = difference(quantity<Dimension>("width"), scaled(2, pocketWidth));
+  const width = difference(
+    quantity<Dimension>("width"),
+    scaled(2, pocketWidth),
+  );
   const depth = quantity<Dimension>("depth");
   const wall = quantity<Dimension>("wall");
   const lid = quantity<Dimension>("lidThickness");

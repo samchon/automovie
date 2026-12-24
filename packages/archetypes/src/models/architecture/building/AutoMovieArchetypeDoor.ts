@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { CREATE_DOOR_MEASURES_BREAKING } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_BREAKING";
@@ -12,12 +12,12 @@ import { CREATE_DOOR_MEASURES_PLATE } from "../../../internal/building-openings/
 import { CREATE_DOOR_MEASURES_PLATE_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PLATE_HEIGHT";
 import { CREATE_DOOR_MEASURES_PULL } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL";
 import { CREATE_DOOR_MEASURES_PULL_HEIGHT } from "../../../internal/building-openings/CREATE_DOOR_MEASURES_PULL_HEIGHT";
-import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { CreateDoorMeasuresHardware } from "../../../internal/building-openings/CreateDoorMeasuresHardware";
 import type { CreateDoorMeasuresKind } from "../../../internal/building-openings/CreateDoorMeasuresKind";
-import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
 import { DOOR_BANDS } from "../../../internal/building-openings/DOOR_BANDS";
+import { DOOR_BUILD } from "../../../internal/building-openings/DOOR_BUILD";
 import { DOOR_UNITS } from "../../../internal/building-openings/DOOR_UNITS";
+import type { DoorDrawDimension } from "../../../internal/building-openings/DoorDrawDimension";
 import type { ICreateDoorMeasuresPlate } from "../../../internal/building-openings/ICreateDoorMeasuresPlate";
 import type { ICreateDoorMeasuresPull } from "../../../internal/building-openings/ICreateDoorMeasuresPull";
 import { createDoorArchetype } from "../../../internal/building-openings/createDoorArchetype";
@@ -307,15 +307,6 @@ export namespace AutoMovieArchetypeDoor {
   /** A hinged leaf, selected by its hardware. */
   export type IHingedParams = ILeverParams | IKnobParams | IPlateParams;
 
-  /** The parameters of a hinged leaf, which may carry a deadbolt. */
-  interface IHingedSharedParams extends ISharedParams {
-    /**
-     * An optional deadbolt with its cylinder, thumbturn and joint. Absent, the
-     * door has no deadbolt and nothing is built for it.
-     */
-    deadbolt?: IDeadbolt;
-  }
-
   /** A hinged leaf with a lever. */
   export interface ILeverParams extends IHingedSharedParams {
     /** A hinged door. */
@@ -373,6 +364,15 @@ export namespace AutoMovieArchetypeDoor {
 
     /** A sliding leaf has no deadbolt. */
     deadbolt?: never;
+  }
+
+  /** The parameters of a hinged leaf, which may carry a deadbolt. */
+  interface IHingedSharedParams extends ISharedParams {
+    /**
+     * An optional deadbolt with its cylinder, thumbturn and joint. Absent, the
+     * door has no deadbolt and nothing is built for it.
+     */
+    deadbolt?: IDeadbolt;
   }
 
   /**

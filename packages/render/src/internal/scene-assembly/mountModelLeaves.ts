@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionBranch, IAutoMovieWind } from "@automovie/interface";
+import type {
+  IAutoMovieMotionBranch,
+  IAutoMovieWind,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderLeavesObject } from "../../scene/mesh/IAutoMovieRenderLeavesObject";

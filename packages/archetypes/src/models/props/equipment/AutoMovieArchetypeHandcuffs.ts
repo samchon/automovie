@@ -130,7 +130,8 @@ export namespace AutoMovieArchetypeHandcuffs {
 
   /** What both kinds of pair state. */
   export interface IBase
-    extends Readonly<Record<HardwareDimension, number>>,
+    extends
+      Readonly<Record<HardwareDimension, number>>,
       Readonly<Partial<Record<keyof IReference | "slotDepth" | "perimeter", number>>> {
     readonly location: IAutoMovieCompilerLocation;
 

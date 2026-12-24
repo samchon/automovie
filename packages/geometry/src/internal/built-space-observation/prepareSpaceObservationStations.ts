@@ -1,5 +1,3 @@
-import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
@@ -10,6 +8,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import {
   builtSpaceStatesVolume,
 } from "../built-space-volume/builtSpaceStatesVolume";
@@ -20,7 +20,6 @@ import {
   readBuiltSpaceVolumeBounds,
 } from "../built-space-volume/readBuiltSpaceVolumeBounds";
 import { requireBuiltSpace } from "../built-space-volume/requireBuiltSpace";
-
 import { CENTRE_VIEWS } from "./CENTRE_VIEWS";
 import { CORNER_VIEWS } from "./CORNER_VIEWS";
 import type { IStationPose } from "./IStationPose";

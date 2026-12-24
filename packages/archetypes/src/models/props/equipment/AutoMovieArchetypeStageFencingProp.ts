@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { STAGE_FENCING_PROP_KINDS } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_KINDS";
 import { STAGE_FENCING_PROP_SABRE_EDGE } from "../../../internal/stage-prop-geometry/STAGE_FENCING_PROP_SABRE_EDGE";
 import type { StageBladeConstructionSpan } from "../../../internal/stage-prop-geometry/StageBladeConstructionSpan";

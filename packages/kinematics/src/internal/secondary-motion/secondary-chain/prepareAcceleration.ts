@@ -1,4 +1,7 @@
-import { AutoMovieGeometryVector3, AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { CENTRAL } from "./CENTRAL";

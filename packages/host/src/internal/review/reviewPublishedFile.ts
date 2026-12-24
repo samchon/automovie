@@ -206,15 +206,17 @@ async function drawPicks(
   props: IDrawPicksProps,
 ): Promise<IAutoMovieHostReviewObservation.IPicks | AutoMovieHostReview.IPickCaptureMiss> {
   const { pick, root }: IDrawPicksProps = props;
-  const captured: Awaited<ReturnType<AutoMovieHostReview.IPickCapture>> = await props.capture({
-    module: pick.module,
-    props: pick.props,
-    out: props.out,
-    subject: props.subject,
-    seconds: props.seconds,
-    view: pick.view,
-    points: pick.points,
-  });
+  const captured: Awaited<ReturnType<AutoMovieHostReview.IPickCapture>> = await props.capture(
+    {
+      module: pick.module,
+      props: pick.props,
+      out: props.out,
+      subject: props.subject,
+      seconds: props.seconds,
+      view: pick.view,
+      points: pick.points,
+    },
+  );
   if ("reason" in captured) return captured;
   // The record keeps its request as text entries and each pick its own point.
   const written: unknown = JSON.parse(captured.text);
@@ -232,7 +234,9 @@ async function drawPicks(
     Array.isArray(entry) && typeof entry[1] === "string"
       ? entry[1].split(",").length
       : 0;
-  const { AutoMovieGeometryCaptureRecord } = await import("@automovie/geometry");
+  const { AutoMovieGeometryCaptureRecord } = await import(
+    "@automovie/geometry"
+  );
   const results: IAutoMovieInspectionPick[] | null =
     record(row) && row.success === true
       ? AutoMovieGeometryCaptureRecord.picks(row.picks)
@@ -395,8 +399,11 @@ async function readClock(
   const count: number = delivery.expected.frameCount;
   const timeBase: IAutoMovieDeliveryContentAudit.Ratio = video.start.timeBase;
   const clock: IAutoMovieFilmFrameClock = new AutoMovieFilmFrameClock();
-  const rate: IAutoMovieProductionFrameRate | null = clock.rate(delivery.expected.frameRate).value;
-  const ticksPerFrame: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+  const rate: IAutoMovieProductionFrameRate | null = clock.rate(
+    delivery.expected.frameRate,
+  ).value;
+  const ticksPerFrame: number | null = rate &&
+    clock.ticksPerFrame(timeBase, rate).value;
   if (
     ticksPerFrame === null ||
     clock.boundary(count, ticksPerFrame).value !== video.end.ticks

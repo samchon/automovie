@@ -24,8 +24,6 @@ import type { ISwingWalk } from "./ISwingWalk";
 import { sinusoidSlope } from "./sinusoidSlope";
 import { sinusoidWinding } from "./sinusoidWinding";
 
-type ISinusoid = IAutoMovieSwivelArcs.ISinusoid;
-
 /**
  * Prepare the walk of a ball joint's swing past its reach over a swivel turn.
  *
@@ -218,3 +216,5 @@ export function prepareSwingWalk(
     };
   };
 }
+
+type ISinusoid = IAutoMovieSwivelArcs.ISinusoid;

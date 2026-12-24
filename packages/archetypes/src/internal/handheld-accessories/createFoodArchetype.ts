@@ -16,18 +16,6 @@ import { FOOD_NAMES } from "./FOOD_NAMES";
 import { FOOD_STALK } from "./FOOD_STALK";
 import { FOOD_UNITS } from "./FOOD_UNITS";
 
-type Site = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelSite<AutoMovieArchetypeFood.Affordance>,
-  AutoMovieArchetypeFood.Dimension
->;
-type Form = Pick<
-  IAutoMovieModelDeclaration<
-    AutoMovieArchetypeFood.Affordance,
-    AutoMovieArchetypeFood.Dimension
-  >,
-  "parts" | "connections" | "joints" | "sites"
->;
-
 /** A loaf of bread, an apple or a chicken drumstick lying on the floor. */
 export function createFoodArchetype(
   params: AutoMovieArchetypeFood.IParams,
@@ -53,6 +41,18 @@ export function createFoodArchetype(
     physics: { mass: { dimension: "mass" }, material: "food" },
   };
 }
+type Site = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelSite<AutoMovieArchetypeFood.Affordance>,
+  AutoMovieArchetypeFood.Dimension
+>;
+
+type Form = Pick<
+  IAutoMovieModelDeclaration<
+    AutoMovieArchetypeFood.Affordance,
+    AutoMovieArchetypeFood.Dimension
+  >,
+  "parts" | "connections" | "joints" | "sites"
+>;
 
 /**
  * An apple is one of USDA's four portion sizes whole or, given a `diameter`

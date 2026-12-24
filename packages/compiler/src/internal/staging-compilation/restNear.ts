@@ -9,9 +9,15 @@ import { isCoupled } from "./isCoupled";
  * nearest one and never turns back for it. That holds only where a whole turn leaves everything as it
  * is: not for a slide, not where others follow the coordinate, and not beyond its range.
  */
-export function restNear(rig: Pick<IAutoMovieResolvedRig, "coordinates" | "couplings">, coordinate: number, value: number): number {
+export function restNear(
+  rig: Pick<IAutoMovieResolvedRig, "coordinates" | "couplings">,
+  coordinate: number,
+  value: number,
+): number {
   const { motion, rest, least, most } = rig.coordinates[coordinate]!;
-  if ((motion !== "turn" && motion !== "twist") || isCoupled(rig, coordinate)) return rest;
+  if ((motion !== "turn" &&
+    motion !== "twist") || isCoupled(rig, coordinate))
+    return rest;
   const turned: number = rest + 360 * Math.round((value - rest) / 360);
   return least <= turned && turned <= most ? turned : rest;
 }

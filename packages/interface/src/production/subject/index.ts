@@ -50,7 +50,7 @@ export type * from "./IAutoMovieMotionTakeAnchor";
 export type * from "./IAutoMovieMotionTakeProvenance";
 export type * from "./IAutoMoviePlacementSummary";
 export type * from "./IAutoMoviePropSupportFace";
+export type * from "./IAutoMovieProvenanceRecord";
 export type * from "./IAutoMovieSelectInstancePrototype";
 export type * from "./IAutoMovieSubjectBox";
-export type * from "./IAutoMovieProvenanceRecord";
 export type * from "./IAutoMovieSubjectContribution";

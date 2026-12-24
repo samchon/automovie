@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { STAGE_SHAFT_DISPLAY_HEIGHTS } from "../../../internal/stage-prop-geometry/STAGE_SHAFT_DISPLAY_HEIGHTS";
 import { createStageWeaponPropArchetype } from "../../../internal/stage-prop-geometry/createStageWeaponPropArchetype";
 import { AutoMovieArchetypeStageHammerProp } from "../tool/AutoMovieArchetypeStageHammerProp";
@@ -6,7 +11,6 @@ import { AutoMovieArchetypeStageLinkedProp } from "./AutoMovieArchetypeStageLink
 import { AutoMovieArchetypeStageMaceProp } from "./AutoMovieArchetypeStageMaceProp";
 import { AutoMovieArchetypeStagePoleBladeProp } from "./AutoMovieArchetypeStagePoleBladeProp";
 import { AutoMovieArchetypeStageShaftProp } from "./AutoMovieArchetypeStageShaftProp";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the stage weapon prop archetype from its recipe. */
 export namespace AutoMovieArchetypeStageWeaponProp {

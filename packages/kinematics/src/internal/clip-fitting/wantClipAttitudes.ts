@@ -25,9 +25,20 @@ export function wantClipAttitudes(
   const back: IAutoMovieQuaternion = Q.inverse(axes);
   const since = (link: number, frame: IClipFrame): IAutoMovieQuaternion => link < 0
     ? Q.identity()
-    : Q.multiply(Q.multiply(axes, Q.multiply(clipTurnAt(frame.turns, 4 * link), Q.inverse(clipTurnAt(compared.turns, 4 * link)))), back);
+    : Q.multiply(
+        Q.multiply(
+          axes,
+          Q.multiply(
+            clipTurnAt(frame.turns, 4 * link),
+            Q.inverse(clipTurnAt(compared.turns, 4 * link)),
+          ),
+        ),
+        back,
+      );
   return frames.map((frame) => {
-    const turn: IAutoMovieQuaternion = share >= 1 ? since(below, frame) : Q.prepareSlerp(since(above, frame), since(below, frame))(share);
+    const turn: IAutoMovieQuaternion = share >= 1
+      ? since(below, frame)
+      : Q.prepareSlerp(since(above, frame), since(below, frame))(share);
     return Q.normalize(Q.multiply(turn, rest));
   });
 }

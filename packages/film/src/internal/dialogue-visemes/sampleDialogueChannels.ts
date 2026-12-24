@@ -1,4 +1,7 @@
-import type { IAutoMovieDialogueChannel, IAutoMovieHumanVisemeWeights } from "@automovie/interface";
+import type {
+  IAutoMovieDialogueChannel,
+  IAutoMovieHumanVisemeWeights,
+} from "@automovie/interface";
 
 /**
  * The value of each channel that a voice moves, by its id.
@@ -14,7 +17,9 @@ export function sampleDialogueChannels(
   visemes: IAutoMovieHumanVisemeWeights | null,
   voiceEffort: number,
 ): Record<string, number> {
-  return Object.fromEntries(channels.map(({ channel, closed = 0, open, visemes: shares }): [string, number] => {
+  return Object.fromEntries(channels.map((
+    { channel, closed = 0, open, visemes: shares },
+  ): [string, number] => {
     let share: number = activity;
     if (shares && visemes) {
       share = 0;

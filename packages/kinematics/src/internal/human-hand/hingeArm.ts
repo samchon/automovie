@@ -21,7 +21,10 @@ export function hingeArm(
   if (!carrier) return;
   const frames = new Map<string, Frame>();
   for (const joint of joints) {
-    const rest = { position: joint.rest.translation, rotation: joint.rest.rotation };
+    const rest = {
+      position: joint.rest.translation,
+      rotation: joint.rest.rotation,
+    };
     const parent = joint.parent === null ? undefined : frames.get(joint.parent);
     if (joint.parent !== null && !parent) return;
     const frame = parent ? Rigid.prepareCompose(parent)(rest) : rest;
@@ -30,8 +33,15 @@ export function hingeArm(
     const [axis] = joint.axes;
     if (joint.axes.length !== 1 || axis?.unit !== "deg") return;
     const direction = Q.rotateVector(frame.rotation, axis.direction);
-    const tangent = V.cross(direction, V.subtract(site.frame.translation, frame.position));
+    const tangent = V.cross(
+      direction,
+      V.subtract(site.frame.translation, frame.position),
+    );
     const normal = Q.rotateVector(site.frame.rotation, { x: 0, y: 1, z: 0 });
-    return { articulation: joint.id, radius: V.length(tangent), pull: Math.sign(V.dot(normal, tangent)) };
+    return {
+      articulation: joint.id,
+      radius: V.length(tangent),
+      pull: Math.sign(V.dot(normal, tangent)),
+    };
   }
 }

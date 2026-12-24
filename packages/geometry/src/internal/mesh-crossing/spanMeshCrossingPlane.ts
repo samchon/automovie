@@ -31,7 +31,10 @@ export function spanMeshCrossingPlane(
   const nz: number = ux * vy - uy * vx;
   const length: number = Math.sqrt(nx * nx + ny * ny + nz * nz);
   if (length === 0) return undefined;
-  const square: number = Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz);
+  const square: number = Math.max(
+    ux * ux + uy * uy + uz * uz,
+    vx * vx + vy * vy + vz * vz,
+  );
   return {
     normal: [nx / length, ny / length, nz / length],
     point: a,

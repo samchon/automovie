@@ -68,9 +68,13 @@ export function seedRecoveryPhotoLens(
   if (held.includes("skew")) rows.push([0, 1, 0, 0, 0, 0]);
   if (held.includes("cx")) rows.push([0, 0, 0, 1, 0, 0]);
   if (held.includes("cy")) rows.push([0, 0, 0, 0, 1, 0]);
-  if (policy.focal === "shared") rows.push([Math.SQRT1_2, 0, -Math.SQRT1_2, 0, 0, 0]);
+  if (policy.focal === "shared")
+    rows.push([Math.SQRT1_2, 0, -Math.SQRT1_2, 0, 0, 0]);
   while (rows.length < 6) rows.push([0, 0, 0, 0, 0, 0]);
-  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(rows, maxSweeps);
+  const factors: IAutoMovieSingularDecomposition = decomposeRecoveryMatrix(
+    rows,
+    maxSweeps,
+  );
   const spectrum: number[] = factors.singularValues;
   if (
     factors.numericalRank < 5 ||
@@ -111,6 +115,12 @@ export function seedRecoveryPhotoLens(
     matrix[0] = Math.sqrt(matrix[0]! * matrix[4]!);
     matrix[4] = matrix[0];
   }
-  const count: number = resolveRecoveryPhotoLensModel(policy.model).coefficients.length;
-  return { matrix, model: policy.model, distortion: count === 0 ? null : new Array<number>(count).fill(0) };
+  const count: number = resolveRecoveryPhotoLensModel(
+    policy.model,
+  ).coefficients.length;
+  return {
+    matrix,
+    model: policy.model,
+    distortion: count === 0 ? null : new Array<number>(count).fill(0),
+  };
 }

@@ -54,8 +54,22 @@ export function declareBarbell(
   /** From the bar's middle to the face its discs sit against. */
   const face = sum(scaled(0.5, between), quantity<Dimension>("shoulder"));
   const sides = [
-    { name: "left", site: "gripLeft", sleeve: "sleeveLeft", spin: "spinLeft", end: "endLeft", side: 1 },
-    { name: "right", site: "gripRight", sleeve: "sleeveRight", spin: "spinRight", end: "endRight", side: -1 },
+    {
+      name: "left",
+      site: "gripLeft",
+      sleeve: "sleeveLeft",
+      spin: "spinLeft",
+      end: "endLeft",
+      side: 1,
+    },
+    {
+      name: "right",
+      site: "gripRight",
+      sleeve: "sleeveRight",
+      spin: "spinRight",
+      end: "endRight",
+      side: -1,
+    },
   ] as const;
   const edge = (side: number, end: number): Anchor => ({
     part: null,
@@ -89,7 +103,10 @@ export function declareBarbell(
       },
     ]),
   ];
-  const rim = { inner: sleeveRadius, outer: { operator: "*", left: 0.5, right: disc } } as const;
+  const rim = {
+    inner: sleeveRadius,
+    outer: { operator: "*", left: 0.5, right: disc },
+  } as const;
   const loaded = params.load === 0 ? [] : sides;
   /** From the bar's middle to the outer face of what is on a sleeve. */
   const seat = params.load === 0 ? face : sum(face, stack);

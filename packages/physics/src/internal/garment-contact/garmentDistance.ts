@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMeshInspectionOperations, AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMeshInspectionOperations,
+  AutoMovieGeometrySegmentGeometryOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { IGarmentDistance } from "./IGarmentDistance";

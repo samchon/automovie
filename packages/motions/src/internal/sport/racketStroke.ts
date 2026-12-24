@@ -19,14 +19,9 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { bothKnees } from "../exercise/shapes/bothKnees";
 import { sided } from "../social-act/sided";
-import { RACKET_STROKES } from "./RACKET_STROKES";
 import type { IRacketMark } from "./IRacketMark";
 import type { IRacketSeconds } from "./IRacketSeconds";
-
-type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
-
-/** Metres a foot clears the floor on its way into the step and back. */
-const STEP_LIFT = 0.04;
+import { RACKET_STROKES } from "./RACKET_STROKES";
 
 /**
  * Play one stroke of a racket sport on any body.
@@ -38,24 +33,43 @@ const STEP_LIFT = 0.04;
  * @param props The stroke, the racket, the ball and the pace.
  * @returns The stroke, decided at `stroke`. It ends standing.
  */
-export function racketStroke(props: racketStroke.IProps): IAutoMovieMotionHumanPlay {
+export function racketStroke(
+  props: racketStroke.IProps,
+): IAutoMovieMotionHumanPlay {
   const { kind, hand: side, implement, ball, manner } = props;
   const move = RACKET_STROKES[kind];
   const seconds: IRacketSeconds = { ...move.seconds, ...props.seconds };
   const out: 1 | -1 = side === "left" ? 1 : -1;
-  const half: IAutoMovieMotionHumanPhases.Length = { type: "part", of: seconds.swing, share: 0.5 };
+  const half: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: seconds.swing,
+    share: 0.5,
+  };
   // A racket lies in the hand with the palm behind it: its handle faces the palm, and a
   // hand without one takes the same place with its own palm.
   const effector: IAutoMovieMotionHumanEffector = implement === undefined
     ? { type: "hand", side, surface: "grip" }
     : { type: "held", prop: implement, site: "grip" };
   const outward: 1 | -1 = implement === undefined ? 1 : -1;
-  const shoulder: IAutoMovieMotionFrameTarget = { type: "place", name: "shoulder", side };
-  const vector = ([x, y, z]: IRacketMark["hand"], sign: number = 1): IAutoMovieVector3 =>
+  const shoulder: IAutoMovieMotionFrameTarget = {
+    type: "place",
+    name: "shoulder",
+    side,
+  };
+  const vector = (
+    [x, y, z]: IRacketMark["hand"],
+    sign: number = 1,
+  ): IAutoMovieVector3 =>
     ({ x: sign * out * x, y: sign * y, z: sign * z });
-  const at = ({ hand: [x, y, z], head, palm }: IRacketMark): IAutoMovieMotionFrameTargetProportional => ({
-    type: "proportional", of: shoulder, axes: "heading",
-    x: arm(out * x), y: arm(y), z: arm(z),
+  const at = (
+    { hand: [x, y, z], head, palm }: IRacketMark,
+  ): IAutoMovieMotionFrameTargetProportional => ({
+    type: "proportional",
+    of: shoulder,
+    axes: "heading",
+    x: arm(out * x),
+    y: arm(y),
+    z: arm(z),
     facing: { z: vector(head), y: vector(palm, outward) },
   });
   const goal = (mark: IRacketMark) =>
@@ -97,7 +111,8 @@ export function racketStroke(props: racketStroke.IProps): IAutoMovieMotionHumanP
   return {
     name: "racket",
     law: {
-      type: "human", timing: { type: "input" },
+      type: "human",
+      timing: { type: "input" },
       base: { type: "input", operation: "support", name: "steps" },
       parts: [{ type: "inputs", name: "swing", over: ["base"], chained: true }],
       policy: { decisive: "stroke", family: kind },
@@ -105,8 +120,18 @@ export function racketStroke(props: racketStroke.IProps): IAutoMovieMotionHumanP
     binding: {
       timing: {
         phases: [
-          { name: "gather", length: { type: "part", of: seconds.set, share: 0.3 }, fixed: true, event: false },
-          { name: "step", length: { type: "part", of: seconds.set, share: 0.7 }, fixed: true, event: false },
+          {
+            name: "gather",
+            length: { type: "part", of: seconds.set, share: 0.3 },
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "step",
+            length: { type: "part", of: seconds.set, share: 0.7 },
+            fixed: true,
+            event: false,
+          },
           { name: "ready", length: seconds.back, fixed: true },
           { name: "strokeStart", length: half, fixed: true },
           { name: "stroke", length: half, fixed: true },
@@ -119,16 +144,28 @@ export function racketStroke(props: racketStroke.IProps): IAutoMovieMotionHumanP
         steps: AutoMovieMotionHumanBase.support<string>({
           contacts: (["left", "right"] as const).flatMap((foot): Contact[] => {
             const effect = { type: "foot", side: foot } as const;
-            const stepping = move.step?.foot === "racket" ? side : AutoMovieMotionHumanSide.other(side);
-            if (move.step === undefined || foot !== stepping) return [{ effector: effect }];
+            const stepping = move.step?.foot === "racket"
+              ? side
+              : AutoMovieMotionHumanSide.other(side);
+            if (move.step === undefined || foot !== stepping)
+              return [{ effector: effect }];
             const { ahead } = move.step;
-            const home: IAutoMovieMotionFrameTarget = { type: "site", site: sided("sole", foot) };
+            const home: IAutoMovieMotionFrameTarget = {
+              type: "site",
+              site: sided("sole", foot),
+            };
             return [
               { effector: effect, end: "step" },
               {
-                effector: effect, start: "ready", end: "relax", lift: STEP_LIFT,
+                effector: effect,
+                start: "ready",
+                end: "relax",
+                lift: STEP_LIFT,
                 target: {
-                  type: "proportional", of: home, axes: "heading", z: { shares: { thigh: ahead, shank: ahead } },
+                  type: "proportional",
+                  of: home,
+                  axes: "heading",
+                  z: { shares: { thigh: ahead, shank: ahead } },
                 },
               },
               { effector: effect, start: "end", target: home, lift: STEP_LIFT },
@@ -174,6 +211,11 @@ export namespace racketStroke {
     manner?: IAutoMovieMotionManner;
   }
 }
+
+type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
+
+/** Metres a foot clears the floor on its way into the step and back. */
+const STEP_LIFT = 0.04;
 
 function arm(share: number): IAutoMovieMotionFrameTargetProportional.IDistance {
   return { shares: { upperArm: share, forearm: share } };

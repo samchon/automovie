@@ -35,6 +35,11 @@ export function compareMarks(
   measures: Pick<IAutoMovieHumanBodyAnatomy, AutoMovieRecoveryHumanPhotoField>,
   observedStature?: number,
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
-  return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { measures }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
-    (): string => "$input.observedStature");
+  return comparePhotoMarks(
+    HUMAN_PHOTO_SUBJECT,
+    views,
+    { measures },
+    readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
+    (): string => "$input.observedStature",
+  );
 }

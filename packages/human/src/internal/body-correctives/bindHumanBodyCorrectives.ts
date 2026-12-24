@@ -23,15 +23,6 @@ import { readHumanBodyCorrectiveTemplate } from "./readHumanBodyCorrectiveTempla
 const Q = AutoMovieGeometryQuaternion;
 
 /**
- * Parts of one that a share comes in: the largest divisor of the archive's
- * 65,535 that keeps a thousandth. A row's vertices lie within a few edges of
- * each other, so half a part of what separates their displacements stays
- * within hundredths of a millimetre, and the far tail of the smoothing, two
- * thirds of all entries, falls away.
- */
-const PARTS: number = 1285;
-
-/**
  * Bind SOMA-X's corrective network to a Human's skin.
  *
  * The network reads the template's joints, each of which rides one of our
@@ -184,3 +175,12 @@ export function bindHumanBodyCorrectives(
     },
   };
 }
+
+/**
+ * Parts of one that a share comes in: the largest divisor of the archive's
+ * 65,535 that keeps a thousandth. A row's vertices lie within a few edges of
+ * each other, so half a part of what separates their displacements stays
+ * within hundredths of a millimetre, and the far tail of the smoothing, two
+ * thirds of all entries, falls away.
+ */
+const PARTS: number = 1285;

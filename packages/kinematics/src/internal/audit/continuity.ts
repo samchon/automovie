@@ -5,7 +5,12 @@ import { auditTimes } from "./auditTimes";
 import { prepareContinuity } from "./prepareContinuity";
 import { worldJoints } from "./worldJoints";
 
-export const continuity: Motion["audit"]["continuity"] = (reader, subject, interval, rate) => {
+export const continuity: Motion["audit"]["continuity"] = (
+  reader,
+  subject,
+  interval,
+  rate,
+) => {
   const times = auditTimes(reader, rate, interval);
   if (!times) return motionFailure("motion.continuity", "range", subject, "a covered positive-rate grid",
     "The requested interval or sampling rate is invalid.");

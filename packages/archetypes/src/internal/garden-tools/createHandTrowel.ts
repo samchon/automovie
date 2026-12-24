@@ -11,10 +11,6 @@ import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypeGardenTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = Readonly<{ x: Value; y: Value; z: Value }>;
-
 /**
  * A hand trowel lying along `+Z`: an octagonal handle from the origin, a round
  * neck and a trough blade that narrows to its tip on the ground.
@@ -171,3 +167,7 @@ export function createHandTrowel(
     },
   };
 }
+type Dimension = AutoMovieArchetypeGardenTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = Readonly<{ x: Value; y: Value; z: Value }>;

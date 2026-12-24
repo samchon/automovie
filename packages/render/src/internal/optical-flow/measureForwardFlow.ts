@@ -1,5 +1,6 @@
 import * as THREE from "three";
 
+import { setPlainRendererState } from "../raster-processing/setPlainRendererState";
 import type { IPrimaryFailure } from "../render-modes/IPrimaryFailure";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { FLOW_TEXTURE_SIZE } from "./FLOW_TEXTURE_SIZE";
@@ -8,7 +9,6 @@ import type { IFlowFrame } from "./IFlowFrame";
 import type { IFlowState } from "./IFlowState";
 import type { IFlowSurface } from "./IFlowSurface";
 import { matchFlowSurfaces } from "./matchFlowSurfaces";
-import { setPlainRendererState } from "../raster-processing/setPlainRendererState";
 import { standInForMesh } from "./standInForMesh";
 
 /**
@@ -32,14 +32,21 @@ export function measureForwardFlow(
   next: IFlowFrame,
 ): Float32Array {
   const { width, height }: IFlowFrame = now;
-  const flow: Float32Array = new Float32Array(width * height * 2).fill(FLOW_UNKNOWN);
+  const flow: Float32Array = new Float32Array(width * height * 2).fill(
+    FLOW_UNKNOWN,
+  );
   if (now.shot !== next.shot || next.width !== width || next.height !== height)
     return flow;
-  const { firsts, rows }: ReturnType<typeof matchFlowSurfaces> = matchFlowSurfaces(now, next);
+  const { firsts, rows }: ReturnType<typeof matchFlowSurfaces> = matchFlowSurfaces(
+    now,
+    next,
+  );
   if (rows.length === 0) return flow;
 
   const lines: number = Math.ceil(rows.length / 4 / FLOW_TEXTURE_SIZE);
-  const cells: Float32Array<ArrayBuffer> = new Float32Array(lines * FLOW_TEXTURE_SIZE * 4);
+  const cells: Float32Array<ArrayBuffer> = new Float32Array(
+    lines * FLOW_TEXTURE_SIZE * 4,
+  );
   cells.set(rows);
   const table: THREE.DataTexture = new THREE.DataTexture(
     cells,
@@ -55,7 +62,9 @@ export function measureForwardFlow(
   for (const [index, surface] of now.surfaces.entries()) {
     const first: number = firsts[index]!;
     if (first < 0) continue;
-    const materials: THREE.ShaderMaterial | THREE.ShaderMaterial[] = Array.isArray(surface.mesh.material)
+    const materials: THREE.ShaderMaterial | THREE.ShaderMaterial[] = Array.isArray(
+      surface.mesh.material,
+    )
       ? surface.mesh.material.map(shownSides)
       : shownSides(surface.mesh.material);
     const body: THREE.Object3D = standInForMesh(surface.mesh, materials, {
@@ -66,7 +75,9 @@ export function measureForwardFlow(
     stage.children.push(body);
   }
   function shownSides(material: THREE.Material): THREE.ShaderMaterial {
-    return material.side === THREE.DoubleSide ? state.pair.double : state.pair.single;
+    return material.side === THREE.DoubleSide
+      ? state.pair.double
+      : state.pair.single;
   }
   for (const material of [state.pair.single, state.pair.double]) {
     const { uniforms }: THREE.ShaderMaterial = material;
@@ -79,7 +90,13 @@ export function measureForwardFlow(
     uniforms.uAwayNext!.value = next.away;
     uniforms.uRaster!.value.set(width, height);
     uniforms.uFloor!.value = next.floor;
-    material.onBeforeRender = (_gl, _scene, _camera, _geometry, object): void => {
+    material.onBeforeRender = (
+      _gl,
+      _scene,
+      _camera,
+      _geometry,
+      object,
+    ): void => {
       const { surface, first }: { surface: IFlowSurface; first: number } = drawn.get(object)!;
       uniforms.uFlowFirst!.value = first;
       uniforms.uFlowOffset!.value = surface.offset;

@@ -83,24 +83,24 @@ import { measureSweepVolume as measureSweepVolumeImplementation } from "../../in
 import { momentSweepSections as momentSweepSectionsImplementation } from "../../internal/sweep-volume/momentSweepSections";
 import { preserveSweepVolume as preserveSweepVolumeImplementation } from "../../internal/sweep-volume/preserveSweepVolume";
 import { settleSweepVolume as settleSweepVolumeImplementation } from "../../internal/sweep-volume/settleSweepVolume";
+import type { IAutoMovieHoldSurfaceGirths } from "../surface/IAutoMovieHoldSurfaceGirths";
+import type { IAutoMoviePlanSurfaceRigPatches } from "../surface/IAutoMoviePlanSurfaceRigPatches";
+import type { IAutoMoviePlanSurfaceRigPatchesOutput } from "../surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMoviePrepareSurfaceConstruction } from "../surface/IAutoMoviePrepareSurfaceConstruction";
+import type { IAutoMovieRigSurfaceBridge } from "../surface/IAutoMovieRigSurfaceBridge";
+import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout";
+import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
 import type { IAutoMovieCompileSweepFeature } from "./IAutoMovieCompileSweepFeature";
 import type { IAutoMovieCompileSweepFeatureOutput } from "./IAutoMovieCompileSweepFeatureOutput";
 import type { IAutoMovieCompileSweepGuideOutput } from "./IAutoMovieCompileSweepGuideOutput";
 import type { IAutoMovieOrientSweep } from "./IAutoMovieOrientSweep";
-import type { IAutoMoviePlanSurfaceRigPatches } from "../surface/IAutoMoviePlanSurfaceRigPatches";
-import type { IAutoMoviePlanSurfaceRigPatchesOutput } from "../surface/IAutoMoviePlanSurfaceRigPatchesOutput";
-import type { IAutoMoviePrepareSurfaceConstruction } from "../surface/IAutoMoviePrepareSurfaceConstruction";
 import type { IAutoMoviePreserveSweepVolume } from "./IAutoMoviePreserveSweepVolume";
-import type { IAutoMovieRigSurfaceBridge } from "../surface/IAutoMovieRigSurfaceBridge";
+import type { IAutoMovieRigSurfaceCurve } from "./IAutoMovieRigSurfaceCurve";
 import type { IAutoMovieSampleParameterSweep } from "./IAutoMovieSampleParameterSweep";
 import type { IAutoMovieSolveSubdivisionLimit } from "./IAutoMovieSolveSubdivisionLimit";
-import type { IAutoMovieSurfaceLayout } from "../surface/IAutoMovieSurfaceLayout";
-import type { IAutoMovieSurfaceRegistry } from "../surface/IAutoMovieSurfaceRegistry";
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
-import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
-import type { IAutoMovieHoldSurfaceGirths } from "../surface/IAutoMovieHoldSurfaceGirths";
-import type { IAutoMovieRigSurfaceCurve } from "./IAutoMovieRigSurfaceCurve";
 import type { IAutoMovieSweepRig } from "./IAutoMovieSweepRig";
+import type { IAutoMovieSweepTransport } from "./IAutoMovieSweepTransport";
 
 /** Public operations for Auto Movie Engine Sweep. */
 export namespace AutoMovieGeometrySweep {
@@ -667,7 +667,9 @@ export namespace AutoMovieGeometrySweep {
    * @param surface A compiled sweep, only read.
    * @returns Cubic metres, and how far a grid half as fine is from them.
    */
-  export function measureSweepVolume(surface: IAutoMovieSweepSurface): IAutoMovieSweepVolume {
+  export function measureSweepVolume(
+    surface: IAutoMovieSweepSurface,
+  ): IAutoMovieSweepVolume {
     return measureSweepVolumeImplementation(surface);
   }
 

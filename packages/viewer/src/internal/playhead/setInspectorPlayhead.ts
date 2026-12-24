@@ -1,8 +1,8 @@
-import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import type { ViewerClockChange } from "../playback/ViewerClockChange";
 import { admitViewerClock } from "../playback/admitViewerClock";
 import { clampViewerSecond } from "../playback/clampViewerSecond";
 import { moveViewerClock } from "../playback/moveViewerClock";
+import type { IInspectorPlayheadState } from "./IInspectorPlayheadState";
 import { publishInspectorPlayhead } from "./publishInspectorPlayhead";
 
 /**

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStillRings } from "../../models/gym/AutoMovieArchetypeStillRings";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -25,7 +26,9 @@ export function createStillRingsArchetype(
 > {
   const { id, location, ...fixed } = params;
   const { bands, limits } = statedOrPublished<AutoMovieArchetypeStillRings.Dimension>(
-    STILL_RINGS_BANDS, STILL_RINGS_UNITS, fixed,
+    STILL_RINGS_BANDS,
+    STILL_RINGS_UNITS,
+    fixed,
   );
   return declareStillRings(withReference<AutoMovieArchetypeStillRings.Dimension>({
     family: "stillRings",

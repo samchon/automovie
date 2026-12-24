@@ -27,7 +27,11 @@ export function measureClothActor(
   return {
     actor,
     sphere: {
-      center: { x: (low[0] + high[0]) / 2, y: (low[1] + high[1]) / 2, z: (low[2] + high[2]) / 2 },
+      center: {
+        x: (low[0] + high[0]) / 2,
+        y: (low[1] + high[1]) / 2,
+        z: (low[2] + high[2]) / 2,
+      },
       radius: Math.hypot(x, y, z) + drift,
     },
     cylinder: { radius: Math.hypot(x, z) + drift, halfHeight: y + drift },

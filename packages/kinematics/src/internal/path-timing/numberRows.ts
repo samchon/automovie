@@ -3,9 +3,6 @@ import type { ITimingTrack } from "./ITimingTrack";
 import { speedRows } from "./speedRows";
 import { trackPiece } from "./trackPiece";
 
-/** Slope at an end of a cell, against the greatest one in it, that has a direction. */
-const DIRECTION = 1e-9;
-
 /**
  * The bounds of one cell for a number that moves.
  *
@@ -20,16 +17,29 @@ export function numberRows(
   const piece: number = trackPiece(knots, from + width / 2);
   const at: number = from - knots[piece];
   const third: number = 3 * cubics[4 * piece + 3];
-  const slope: number = cubics[4 * piece + 1] + at * (2 * cubics[4 * piece + 2] + at * third);
+  const slope: number = cubics[4 * piece +
+    1] +
+    at * (2 * cubics[4 * piece +
+    2] +
+    at * third);
   const bend: number = 2 * (cubics[4 * piece + 2] + at * third);
   // Bernstein coefficients of the slope.
-  const slopes: readonly number[] = [slope, slope + (bend * width) / 2, slope + width * (bend + third * width)];
+  const slopes: readonly number[] = [
+    slope,
+    slope + (bend * width) / 2,
+    slope + width * (bend + third * width),
+  ];
   const size: number = DIRECTION * Math.max(...slopes.map(Math.abs));
   const rises: boolean = slopes[0] + slopes[1] + slopes[2] >= 0;
   // A turning place too near to a knot lies within the cell. The lower limit then holds for both ways.
-  const turns: boolean = Math.min(slopes[0], slopes[2]) < -size && Math.max(slopes[0], slopes[2]) > size;
+  const turns: boolean = Math.min(slopes[0], slopes[2]) < -size &&
+    Math.max(slopes[0], slopes[2]) > size;
   const lowest: number = Math.min(gain, braking);
-  const [upper, lower]: readonly number[] = turns ? [lowest, lowest] : rises ? [gain, braking] : [braking, gain];
+  const [upper, lower]: readonly number[] = turns
+    ? [lowest, lowest]
+    : rises
+      ? [gain, braking]
+      : [braking, gain];
   const parts: readonly (readonly [number, number])[] = [
     [slope, bend],
     [slope + 1.5 * bend * width, bend + third * width],
@@ -53,3 +63,6 @@ export function numberRows(
   ];
   return [...rows, ...speedRows(index, squares, speed)];
 }
+
+/** Slope at an end of a cell, against the greatest one in it, that has a direction. */
+const DIRECTION = 1e-9;

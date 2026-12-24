@@ -12,7 +12,9 @@ export async function recordReviewPlayback(
   props: AutoMovieHostReview.IPlaybackProps,
 ): Promise<AutoMovieHostReview.IPlaybackRecord> {
   const chromium: IRecordingChromium = props.chromium as IRecordingChromium;
-  const silence: ISilenceLimit = createSilenceLimit(props.timeout ?? REVIEW_PREPARE_MS);
+  const silence: ISilenceLimit = createSilenceLimit(
+    props.timeout ?? REVIEW_PREPARE_MS,
+  );
   const plan: AutoMovieHostCapture.IChromiumLaunchPlan =
     planCaptureChromiumLaunch("gpu", props.env);
   await fs.mkdir(props.out, { recursive: true });

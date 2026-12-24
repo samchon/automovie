@@ -1,14 +1,17 @@
-import { type AutoMovieVector3Tuple, type IAutoMovieBicubicAtlasTessellation64 } from "@automovie/interface";
+import {
+  type AutoMovieVector3Tuple,
+  type IAutoMovieBicubicAtlasTessellation64,
+} from "@automovie/interface";
 
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
+import type {
+  IAutoMovieBicubicAtlasRegistry64,
+} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
 import { emit as emitBicubicAtlas64 } from "../engineCurveBicubicAtlasEmit64/emit";
 import { ATLAS_CORNERS } from "./ATLAS_CORNERS";
 import { ATLAS_SIDES } from "./ATLAS_SIDES";
 import { bicubicAtlasPlan64 } from "./bicubicAtlasPlan64";
 import { bicubicAtlasRegistry64 } from "./bicubicAtlasRegistry64";
-import type {
-  IAutoMovieBicubicAtlasRegistry64,
-} from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /** Stream a bicubic atlas's tessellation in chunks, then its summary. */
 export function* tessellateBicubicAtlas64(

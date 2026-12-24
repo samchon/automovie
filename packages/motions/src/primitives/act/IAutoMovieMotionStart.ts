@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
 /**
  * What every act takes.

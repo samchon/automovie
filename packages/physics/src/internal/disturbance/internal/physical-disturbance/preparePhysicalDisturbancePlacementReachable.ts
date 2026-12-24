@@ -95,7 +95,10 @@ function reachableFanOf(
   // The fan's vertices are PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS
   // - 1 on its arc, so a chord's midpoint lies cos(half the step) inside it.
   const half: number =
-    Math.PI / (2 * (PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS - 2));
+    Math.PI /
+      (2 *
+      (PHYSICAL_CAPTURE_REGION_MAX_CAPTURE_REGION_POLYGON_POINTS -
+      2));
   return planarPolygonHull(
     physicalCaptureRegionReachable(
       sole.side,

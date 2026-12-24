@@ -1,15 +1,13 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanInput,
   IAutoMovieMotionHumanLoop,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanSelection } from "../human-selection/IHumanSelection";
 import { selectHumanBinding } from "../human-selection/selectHumanBinding";
-
-type Binding = Context.IData<IAutoMovieMotionHumanInput["binding"]>;
 
 /** The loop of the inputs an action is entered with; undefined where it plays once. */
 export function selectLoop(
@@ -20,11 +18,18 @@ export function selectLoop(
   const state: IHumanSelection | undefined = binding && declaresLoop(binding) &&
     (binding.sided || binding.against || binding.instead) ? selection() : undefined;
   if (!state) return { success: true, value: binding?.loop };
-  const chosen: ReturnType<typeof selectHumanBinding> = selectHumanBinding(binding, state);
+  const chosen: ReturnType<typeof selectHumanBinding> = selectHumanBinding(
+    binding,
+    state,
+  );
   return chosen.success ? { success: true, value: chosen.value?.loop } : chosen;
 }
 
-function declaresLoop({ loop, sided, against, instead }: NonNullable<Binding>): boolean {
+type Binding = Context.IData<IAutoMovieMotionHumanInput["binding"]>;
+
+function declaresLoop(
+  { loop, sided, against, instead }: NonNullable<Binding>,
+): boolean {
   return !!loop || [sided?.left, sided?.right, against?.match, against?.otherwise, instead?.play]
     .some((other) => other !== undefined && declaresLoop(other));
 }

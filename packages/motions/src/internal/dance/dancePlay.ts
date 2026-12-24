@@ -34,11 +34,16 @@ export function dancePlay(props: dancePlay.IProps): IAutoMovieMotionHumanPlay {
   const whole: number = times * routine.beats;
   // The last thing of a repetition is over by this part of it.
   const over: number = Math.max(
-    0, ...(routine.steps ?? []).map((row) => row.at), ...(routine.hands ?? []).map((row) => row.until),
+    0,
+    ...(routine.steps ?? []).map((row) => row.at),
+    ...(routine.hands ?? []).map((row) => row.until),
     ...(routine.waves ?? []).map((row) => row.at + row.chain.length),
   );
   const { clock, cropped, closes, refused } = danceEnding({
-    music, count, whole, stopped: whole !== count && (whole - routine.beats) * 4 + over > count * 4 - 2,
+    music,
+    count,
+    whole,
+    stopped: whole !== count && (whole - routine.beats) * 4 + over > count * 4 - 2,
   });
   const { at, total } = clock;
   // Every repetition of a row, as far as the row is over within the dance.
@@ -59,7 +64,9 @@ export function dancePlay(props: dancePlay.IProps): IAutoMovieMotionHumanPlay {
     phases: clock.phases,
     base: routine.steps === undefined ? Base.entered() : Base.footwork<string>({
       start: "start", end: "end",
-      steps: steps.map(({ row, from }): IAutoMovieMotionHumanBase.IFootfall<string> => ({
+      steps: steps.map((
+        { row, from },
+      ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
         side: row.side, leave: at(from - 2), time: at(from), point: "ball", kept: true,
         target: besideSole(row.side, row.out, row.ahead),
       })).concat(landed === undefined ? [] : [closed(landed, clock)]),
@@ -70,12 +77,16 @@ export function dancePlay(props: dancePlay.IProps): IAutoMovieMotionHumanPlay {
         beats: clock.windows, moves: routine.moves,
         ...(music.energy === undefined ? {} : { energy: music.energy }),
       }),
-      ...(["left", "right"] as const).flatMap((side): readonly IAutoMovieMotionHumanOperand<string>[] => {
+      ...(["left", "right"] as const).flatMap((
+        side,
+      ): readonly IAutoMovieMotionHumanOperand<string>[] => {
         const own = hands.filter(({ row }) => row.side === side);
         return own.length === 0 ? [] : [
           Reach.arm<string>({
             side, back: "end",
-            stages: own.map(({ row, from, until }): IAutoMovieMotionHumanReach.IStage<string> => ({
+            stages: own.map((
+              { row, from, until },
+            ): IAutoMovieMotionHumanReach.IStage<string> => ({
               type: "goal", start: at(from), end: at(until),
               goal: { effector: { type: "hand", side }, target: handPlace(side, row.place), align: "frame" },
             })),
@@ -86,7 +97,9 @@ export function dancePlay(props: dancePlay.IProps): IAutoMovieMotionHumanPlay {
           })]),
         ];
       }),
-      ...each(routine.waves, (row) => row.chain.length).flatMap(({ row, from }) =>
+      ...each(routine.waves, (row) => row.chain.length).flatMap((
+        { row, from },
+      ) =>
         row.chain.map((angles, joint) => Pose.add<string>({
           angles, start: at(from + joint - 1), end: at(from + joint + 1),
           rise: { start: at(from + joint - 1), end: at(from + joint) },
@@ -107,8 +120,13 @@ function closed(
   const { leave, time } = danceEnding.closing(from, 2, total);
   const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
   return {
-    side: other, leave: leave === undefined ? last : at(leave), time: time === undefined ? "end" : at(time),
-    point: "ball", kept: true, stay: danceEnding.STANDS, target: besideSole(other, -out, ahead),
+    side: other,
+    leave: leave === undefined ? last : at(leave),
+    time: time === undefined ? "end" : at(time),
+    point: "ball",
+    kept: true,
+    stay: danceEnding.STANDS,
+    target: besideSole(other, -out, ahead),
   };
 }
 
@@ -116,17 +134,28 @@ function closed(
 function tapped(
   { part, side, degrees }: IDanceRoutine.ITap, { at, windows, last }: Groove.ITimed,
 ): readonly IAutoMovieMotionHumanOperand<string>[] {
-  const taps = windows.map((_, beat) => ({ start: at(beat * 4 - 2), up: at(beat * 4 - 1), down: at(beat * 4) }));
+  const taps = windows.map((_, beat) => ({
+    start: at(beat * 4 - 2),
+    up: at(beat * 4 - 1),
+    down: at(beat * 4),
+  }));
   if (part === "foot")
     return [Foot.plant<string>({
       side, point: "heel", start: "start", end: "end", fall: 0,
       turns: taps.flatMap(({ start, up, down }) => [{ time: start }, { time: up, rise: degrees }, { time: down }])
         .concat({ time: last }),
     })];
-  return taps.map(({ start, up, down }) => Pose.add<string>({
-    angles: side === "left" ? { leftIndexProximal: [-degrees, 0, 0] } : { rightIndexProximal: [-degrees, 0, 0] },
-    start, end: down, rise: { start, end: up }, fall: { start: up, end: down },
-  }));
+  return taps.map(({ start, up, down }) =>
+    Pose.add<string>({
+      angles: side === "left"
+        ? { leftIndexProximal: [-degrees, 0, 0] }
+        : { rightIndexProximal: [-degrees, 0, 0] },
+      start,
+      end: down,
+      rise: { start, end: up },
+      fall: { start: up, end: down },
+    }),
+  );
 }
 
 /** Companion types of {@link dancePlay}. */

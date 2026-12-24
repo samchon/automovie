@@ -1,7 +1,7 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 
 import type { IAutoMovieRenderDrawView } from "../../draw/IAutoMovieRenderDrawView";
+import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IStationView } from "./IStationView";
 import { isViewName } from "./isViewName";
 

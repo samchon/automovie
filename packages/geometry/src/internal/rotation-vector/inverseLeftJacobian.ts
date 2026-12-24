@@ -14,7 +14,13 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
  *
  * @param out Receives nine numbers from `at` on, by rows.
  */
-export function inverseLeftJacobian(x: number, y: number, z: number, out: Float64Array, at: number): void {
+export function inverseLeftJacobian(
+  x: number,
+  y: number,
+  z: number,
+  out: Float64Array,
+  at: number,
+): void {
   const square: number = x * x + y * y + z * z;
   const half: number = Math.sqrt(square) / 2;
   const e: number = square < 1e-2

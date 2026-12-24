@@ -10,9 +10,7 @@ import {
 } from "@automovie/interface";
 
 import { lerpChannelValues } from "../../animation-channels/lerpChannelValues";
-
 import { copyInfluenceFinding } from "./copyInfluenceFinding";
-
 import { setChannel } from "./setChannel";
 
 const prepareSlerpChannelValues = AutoMovieGeometryAnimationChannelsOperations.prepareSlerpChannelValues;

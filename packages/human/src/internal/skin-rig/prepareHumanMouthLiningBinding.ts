@@ -94,7 +94,9 @@ export function prepareHumanMouthLiningBinding(
       };
     const soft: number = px >= lingual ? 1 : floor(px);
     const bed: number =
-      soft === 1 ? 1 : 1 - smoothstep5(bedDistance(lowerTeeth, px, py, z) / fade);
+      soft === 1
+        ? 1
+        : 1 - smoothstep5(bedDistance(lowerTeeth, px, py, z) / fade);
     return {
       share: soft + bed * (1 - soft),
       bound:
@@ -145,7 +147,9 @@ interface IArch {
   length: number;
 }
 
-function measureLowerArch(teeth: readonly IAutoMovieHumanToothPlacement[]): IArch | null {
+function measureLowerArch(
+  teeth: readonly IAutoMovieHumanToothPlacement[],
+): IArch | null {
   const lower: readonly IAutoMovieHumanToothPlacement[] = teeth.filter(
     (t: IAutoMovieHumanToothPlacement): boolean =>
       t.jaw === "lower" && t.neck[2] > 0,

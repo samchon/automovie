@@ -55,7 +55,8 @@ export class GjkEnclosure {
     if (a === -b && Math.abs(a) === Infinity) return -Infinity;
     const value: number = a + b;
     // Own interval addition can overflow binary64 to +/-Infinity.
-    if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, false);
+    if (Math.abs(value) === Infinity)
+      return readGjkAdjacentDouble(value, false);
     return readGjkSumError(a, b, value) >= 0
       ? value
       : readGjkAdjacentDouble(value, false);
@@ -79,7 +80,8 @@ export class GjkEnclosure {
     if (positive === 1) return numerator;
     const value: number = numerator / positive;
     // Own interval quotient can overflow binary64 to +/-Infinity.
-    if (Math.abs(value) === Infinity) return readGjkAdjacentDouble(value, false);
+    if (Math.abs(value) === Infinity)
+      return readGjkAdjacentDouble(value, false);
     return productGjkUpper(value, positive, value * positive) <= numerator
       ? value
       : readGjkAdjacentDouble(value, false);

@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerMotion, IAutoMovieMotionTake } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerMotion,
+  IAutoMovieMotionTake,
+} from "@automovie/interface";
 
 import type { IAutoMovieHostMotionTakeSource } from "../../motionTake/IAutoMovieHostMotionTakeSource";
 import type { IResolvedMotionTakeCut } from "./IResolvedMotionTakeCut";

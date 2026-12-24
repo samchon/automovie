@@ -124,8 +124,16 @@ export function prepareApplyShape(
     // never leaves its part half reshaped.
     clearDrawFaults(root, "shape-entry");
     const { shape, grown }: IAdmittedShapeUpdate = admitShapeUpdate(
-      given, parts, rig, morphSupportByPart,
-      (about, message): void => setDrawFault(root, { code: "shape-entry", about, message: `${message} The rest of the update is drawn.` }),
+      given,
+      parts,
+      rig,
+      morphSupportByPart,
+      (about, message): void =>
+        setDrawFault(root, {
+          code: "shape-entry",
+          about,
+          message: `${message} The rest of the update is drawn.`,
+        }),
     );
     const onDiagnostics:
       | ((diagnostics: IAutoMovieRenderShapeDiagnostics) => void)
@@ -516,4 +524,3 @@ function buildInitialRestLocals(
     restLocals.set(bone, helper.rest);
   return restLocals;
 }
-

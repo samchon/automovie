@@ -177,7 +177,8 @@ export namespace AutoMovieArchetypeSiegeEngine {
    * `counterweight` and `cocked`, and a hung sling its `slingLength`.
    */
   export interface IParams
-    extends Record<Measure, number>,
+    extends
+      Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelYieldSheet, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelYieldSheet,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISheetForm } from "./ISheetForm";
 

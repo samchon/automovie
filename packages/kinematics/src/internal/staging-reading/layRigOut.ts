@@ -18,12 +18,21 @@ import type { IRigNames } from "./IRigNames";
  *   order of the rig then serves the checks that need none.
  * @reference Drake a09e1934 `multibody/topology/spanning_forest.cc` lines 314-359, `AssignCoordinates` (BSD-3-Clause), method.
  */
-export function layRigOut(rig: IAutoMovieRig, names: IRigNames, order: readonly number[] | null): IRigLayout {
-  const listed: readonly number[] = order ?? rig.links.map((_, link: number): number => link);
+export function layRigOut(
+  rig: IAutoMovieRig,
+  names: IRigNames,
+  order: readonly number[] | null,
+): IRigLayout {
+  const listed: readonly number[] = order ??
+    rig.links.map((
+    _,
+    link: number,
+  ): number => link);
   const leading: number[] = rig.links.map((): number => -1);
   rig.joints?.forEach(({ child }, index: number): void => {
     const found = names.frames.get(child);
-    if (found?.kind === "link" && leading[found.index]! < 0) leading[found.index] = index;
+    if (found?.kind === "link" && leading[found.index]! < 0)
+      leading[found.index] = index;
   });
   const places: number[] = rig.links.map((): number => -1);
   listed.forEach((link: number, place: number): void => {
@@ -37,14 +46,30 @@ export function layRigOut(rig: IAutoMovieRig, names: IRigNames, order: readonly 
     const declared: IAutoMovieRigJoint | undefined = rig.joints?.[joint];
     const parent = declared && names.frames.get(declared.parent);
     const first: number = coordinates.length;
-    const add = (axis: string, motion: IAutoMovieResolvedCoordinate["motion"], freedom: IAutoMovieRigFreedom): void => {
+    const add = (
+      axis: string,
+      motion: IAutoMovieResolvedCoordinate["motion"],
+      freedom: IAutoMovieRigFreedom
+    ): void => {
       freedoms.push(freedom);
       coordinates.push({
-        of: declared!.id, axis, link: place, motion, unit: motion === "slide" ? "m" : "deg",
-        least: freedom.range?.least ?? -Infinity, most: freedom.range?.most ?? Infinity, rest: freedom.rest, by: null,
+        of: declared!.id,
+        axis,
+        link: place,
+        motion,
+        unit: motion === "slide" ? "m" : "deg",
+        least: freedom.range?.least ?? -Infinity,
+        most: freedom.range?.most ?? Infinity,
+        rest: freedom.rest,
+        by: null,
       });
     };
-    if (declared?.motion.type === "axes") for (const axis of declared.motion.axes) add(axis.id, axis.motion, axis);
+    if (declared?.motion.type === "axes")
+      for (
+      const axis of
+      declared.motion.axes
+    )
+      add(axis.id, axis.motion, axis);
     if (declared?.motion.type === "ball") {
       add("x", "swing-x", declared.motion.x);
       add("y", "swing-y", declared.motion.y);
@@ -52,20 +77,44 @@ export function layRigOut(rig: IAutoMovieRig, names: IRigNames, order: readonly 
     }
     const count: number = coordinates.length - first;
     links.push({
-      id: rig.links[link]!.id, parent: parent?.kind === "link" ? places[parent.index]! : -1, last: place,
-      joint, first: count > 0 ? first : -1, count,
+      id: rig.links[link]!.id,
+      parent: parent?.kind === "link" ? places[parent.index]! : -1,
+      last: place,
+      joint,
+      first: count > 0 ? first : -1,
+      count,
     });
   }
-  if (order !== null) for (let place: number = links.length - 1; place > 0; --place) {
+  if (order !== null) for (
+    let place: number = links.length -
+    1;
+    place > 0;
+    --place
+  ) {
     const { parent, last } = links[place]!;
     links[parent]!.last = Math.max(links[parent]!.last, last);
   }
   for (const { id, unit, range, rest } of rig.channels ?? []) {
     freedoms.push(null);
     coordinates.push({
-      of: id, axis: null, link: -1, motion: "channel", unit,
-      least: range?.least ?? -Infinity, most: range?.most ?? Infinity, rest, by: null,
+      of: id,
+      axis: null,
+      link: -1,
+      motion: "channel",
+      unit,
+      least: range?.least ?? -Infinity,
+      most: range?.most ?? Infinity,
+      rest,
+      by: null,
     });
   }
-  return { rig, names, whole: order !== null, links, places, coordinates, freedoms };
+  return {
+    rig,
+    names,
+    whole: order !== null,
+    links,
+    places,
+    coordinates,
+    freedoms,
+  };
 }

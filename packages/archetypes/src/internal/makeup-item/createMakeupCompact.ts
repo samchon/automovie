@@ -7,9 +7,6 @@ import { declareClamshell } from "../compact-mirror/declareClamshell";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
 /**
  * A shut powder compact with a mirrored lid and a pan.
  *
@@ -69,3 +66,6 @@ export function createMakeupCompact(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;

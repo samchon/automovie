@@ -19,9 +19,6 @@ import { hatPinch } from "./hatPinch";
 import { hatSeat } from "./hatSeat";
 import { hatStyleChoice } from "./hatStyleChoice";
 
-type Dimension = AutoMovieArchetypeHat.Dimension;
-type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** A felt hat standing on its round brim, the crown toward `+Y`. */
 export function createBrimHat(
   params: AutoMovieArchetypeHat.IBrimHat,
@@ -35,7 +32,9 @@ export function createBrimHat(
     "headRound",
     WORN_PROP_DRAW_UNITS,
     params,
-    { bands: bands.headRound === undefined ? {} : { headRound: bands.headRound } },
+    {
+      bands: bands.headRound === undefined ? {} : { headRound: bands.headRound },
+    },
   );
   /** The brim gives the hat's width, unless the author states the width. */
   const byBrim =
@@ -209,3 +208,6 @@ export function createBrimHat(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHat.Dimension;
+
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;

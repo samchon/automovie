@@ -4,9 +4,6 @@ import type { IModelRecord } from "../model-runtime/IModelRecord";
 import type { modelState } from "../model-runtime/modelState";
 import type { ISweepMoment } from "./ISweepMoment";
 
-/** Share of a piece within which a knot counts as its end, far above the rounding of a phase. */
-const EDGE: number = 1e-12;
-
 /**
  * Divide the way between two states where a transmission table bends, so that every
  * coordinate runs straight in each piece. The joints that no other one drives go straight
@@ -19,9 +16,14 @@ export function sweepPieces(
   record: IModelRecord, start: IAutoMovieModelReader.IState, end: IAutoMovieModelReader.IState,
   state: ReturnType<typeof modelState>,
 ): readonly ISweepMoment[] {
-  const followers = record.model.affordances.flatMap(({ id, follows }) => follows ? [{ id, follows }] : []);
+  const followers = record.model.affordances.flatMap(({ id, follows }) =>
+    follows ? [{ id, follows }] : [],
+  );
   const driven: Set<string> = new Set(followers.map(({ id }) => id));
-  const moments: ISweepMoment[] = [{ phase: 0, state: start }, { phase: 1, state: end }];
+  const moments: ISweepMoment[] = [
+    { phase: 0, state: start },
+    { phase: 1, state: end },
+  ];
   for (let divided: boolean = true; divided;) {
     divided = false;
     for (const { follows } of followers) {
@@ -38,7 +40,11 @@ export function sweepPieces(
           .filter((phase) => phase > a.phase && phase < b.phase)
           .sort((x, y) => x - y);
         if (!inside.length) continue;
-        moments.splice(i, 0, ...inside.map((phase) => ({ phase, state: at(phase) })));
+        moments.splice(
+          i,
+          0,
+          ...inside.map((phase) => ({ phase, state: at(phase) })),
+        );
         divided = true;
       }
     }
@@ -48,8 +54,12 @@ export function sweepPieces(
   function at(phase: number): IAutoMovieModelReader.IState {
     const leaders: Record<string, readonly number[]> = Object.create(null);
     for (const { id } of record.joints) if (!driven.has(id))
-      leaders[id] = start[id]!.map((value, i) => value * (1 - phase) + end[id]![i]! * phase);
+      leaders[id] =
+        start[id]!.map((value, i) => value * (1 - phase) + end[id]![i]! * phase);
     // Both ends were heard already, and what lies between them can miss no more than they do.
     return state(leaders, () => {});
   }
 }
+
+/** Share of a piece within which a knot counts as its end, far above the rounding of a phase. */
+const EDGE: number = 1e-12;

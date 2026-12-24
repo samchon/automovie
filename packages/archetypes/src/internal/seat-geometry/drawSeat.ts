@@ -29,20 +29,6 @@ const CORNER = {
   cornerSide: { type: "inscribed-side", diameter: "cornerSpan", ratio: 1 },
 } as const;
 
-const isShared = (kind: Kind): boolean =>
-  kind === "bench" || kind === "backlessBench" || kind === "sofa";
-
-const isArmed = (kind: Kind): boolean =>
-  kind === "office" || kind === "armchair" || kind === "sofa";
-
-const sizesOf = (kind: Kind): Dimension[] => [
-  "mass",
-  ...(Object.keys(SEAT_REFERENCE[kind]) as Dimension[]),
-  ...(isArmed(kind) ? (["armLength"] as const) : []),
-  ...(isShared(kind) ? (["places"] as const) : []),
-  ...(kind === "sofa" ? (["footHeight"] as const) : []),
-];
-
 /** The dimensions of the seat family and the kinds they belong to. */
 export function drawSeat(
   params: AutoMovieArchetypeSeat.IParams,
@@ -116,3 +102,17 @@ export function drawSeat(
     SEAT_REFERENCE[kind],
   );
 }
+
+const isShared = (kind: Kind): boolean =>
+  kind === "bench" || kind === "backlessBench" || kind === "sofa";
+
+const isArmed = (kind: Kind): boolean =>
+  kind === "office" || kind === "armchair" || kind === "sofa";
+
+const sizesOf = (kind: Kind): Dimension[] => [
+  "mass",
+  ...(Object.keys(SEAT_REFERENCE[kind]) as Dimension[]),
+  ...(isArmed(kind) ? (["armLength"] as const) : []),
+  ...(isShared(kind) ? (["places"] as const) : []),
+  ...(kind === "sofa" ? (["footHeight"] as const) : []),
+];

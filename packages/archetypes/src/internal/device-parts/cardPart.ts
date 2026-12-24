@@ -7,8 +7,6 @@ import { scaled } from "../authored-measures/scaled";
 import { extrudedPart } from "./extrudedPart";
 import { roundedOutline } from "./roundedOutline";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A plastic card with rounded corners, drawn upright and centred: its long side
  * along X, its short side along Y and its thickness along Z.
@@ -34,3 +32,5 @@ export function cardPart<D extends string>(
     color,
   );
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

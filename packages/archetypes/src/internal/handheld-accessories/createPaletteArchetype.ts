@@ -16,8 +16,6 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { sheetOf } from "../yielding-parts/sheetOf";
 import { PALETTE_SIZES } from "./PALETTE_SIZES";
 
-type Dimension = AutoMovieArchetypePalette.Dimension;
-
 /**
  * A flat board centred on the origin and held by one edge: a painter's palette
  * on the thumb, a piece of cloth pinched at its edge while it is sewn, or a
@@ -104,6 +102,8 @@ export function createPaletteArchetype(
   };
 }
 
+type Dimension = AutoMovieArchetypePalette.Dimension;
+
 /** Each kind's authored sizes under the author's own; only a palette has a hole. */
 function drawPalette(
   params: AutoMovieArchetypePalette.IParams,
@@ -120,7 +120,10 @@ function drawPalette(
     depth: authoredLimit("m", "The board has a depth."),
     thickness: authoredLimit("m", "The board has a thickness."),
     mass: authoredLimit("kg", "The board has a mass."),
-    held: { ...within("The hand leaves a working face.", "width"), open: "both" },
+    held: {
+      ...within("The hand leaves a working face.", "width"),
+      open: "both",
+    },
     inset: within("The hold lies in the band left to the hand.", "held"),
     holdLength: within("The hold lies on the board.", "depth"),
   };

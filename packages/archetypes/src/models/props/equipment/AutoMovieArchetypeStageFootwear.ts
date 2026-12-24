@@ -95,7 +95,8 @@ export namespace AutoMovieArchetypeStageFootwear {
 
   /** Where the footwear is declared, its form, its measures and an optional identity. */
   export interface IParams
-    extends Record<Measure, number>,
+    extends
+      Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;

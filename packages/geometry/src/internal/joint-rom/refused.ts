@@ -1,6 +1,6 @@
-import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
+import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import { MARGIN } from "./MARGIN";
 
 const arcAboveMargin = AutoMovieGeometrySwivelArcsOperations.arcAboveMargin;

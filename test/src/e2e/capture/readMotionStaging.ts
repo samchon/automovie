@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedSample, IAutoMovieStagingCompilation } from "@automovie/interface";
+import type {
+  IAutoMovieStagedSample,
+  IAutoMovieStagingCompilation,
+} from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
 import { THROWN } from "./THROWN";
@@ -11,7 +14,9 @@ import { THROWN } from "./THROWN";
  *   staging's own tolerance of free flight, and those that a repeat gives to the
  *   last bit.
  */
-export async function readMotionStaging(url: string): Promise<readonly number[]> {
+export async function readMotionStaging(
+  url: string,
+): Promise<readonly number[]> {
   const entry: { default: IAutoMovieStagingCompilation } = await import(url);
   const { motion } = entry.default;
   const prepared = AutoMovieKinematicsMotionPlaying.prepare({ motion });
@@ -19,7 +24,8 @@ export async function readMotionStaging(url: string): Promise<readonly number[]>
   const place = (second: number): readonly number[] => {
     const sample: IAutoMovieStagedSample = prepared.value.read({ second });
     const ball = sample.bodies[0];
-    if (ball?.type !== "present") throw new Error("The ball is absent at " + second);
+    if (ball?.type !== "present")
+      throw new Error("The ball is absent at " + second);
     return [...ball.frames.subarray(0, 3)];
   };
   const seconds: readonly number[] = [1.2345, 0.1234, 1.2345];
@@ -31,6 +37,15 @@ export async function readMotionStaging(url: string): Promise<readonly number[]>
     )) <= THROWN.distance;
   }).length;
   const again: number = seconds.filter((second, index): boolean =>
-    place(second).every((value, at): boolean => Object.is(value, places[index]![at]))).length;
-  return [motion.interval.start, motion.interval.end, places.length, near, again];
+    place(second).every((value, at): boolean =>
+      Object.is(value, places[index]![at]),
+    ),
+  ).length;
+  return [
+    motion.interval.start,
+    motion.interval.end,
+    places.length,
+    near,
+    again,
+  ];
 }

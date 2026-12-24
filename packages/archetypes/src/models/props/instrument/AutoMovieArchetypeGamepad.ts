@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { GAMEPAD_BUILD } from "../../../internal/gamepad/GAMEPAD_BUILD";
 import { GAMEPAD_UNITS } from "../../../internal/gamepad/GAMEPAD_UNITS";
 import { createGamepadArchetype } from "../../../internal/gamepad/createGamepadArchetype";
-import { GAMEPAD_BUILD } from "../../../internal/gamepad/GAMEPAD_BUILD";
 
 /** Declares a dual-handle game controller with sticks and triggers. */
 export namespace AutoMovieArchetypeGamepad {

@@ -22,7 +22,8 @@ export function prepareBarGrip(
 ) {
   const skeleton = rig.skeleton!;
   const geometry = rig.geometry ?? rig.segments ?? rig.profile;
-  if (!skeleton.bones.some((bone) => bone.parent === side + "Hand")) return () => [];
+  if (!skeleton.bones.some((bone) => bone.parent === side + "Hand"))
+    return () => [];
   if (!geometry) return null;
   const bound = bindPowerDigits(skeleton, geometry.segments, side);
   if (!bound.success) return null;
@@ -42,8 +43,20 @@ export function prepareBarGrip(
   const horizontal = distance(rung), vertical = distance(rail);
   const poses: ((closed: number, onRail: number) => IAutoMovieJointPose)[] = [];
   for (const links of bound.value.values()) {
-    const cross = curlPowerDigit(skeleton.id, links, wrist, horizontal, Film.FILM_REFINEMENT_ANGLE);
-    const upright = curlPowerDigit(skeleton.id, links, wrist, vertical, Film.FILM_REFINEMENT_ANGLE);
+    const cross = curlPowerDigit(
+      skeleton.id,
+      links,
+      wrist,
+      horizontal,
+      Film.FILM_REFINEMENT_ANGLE,
+    );
+    const upright = curlPowerDigit(
+      skeleton.id,
+      links,
+      wrist,
+      vertical,
+      Film.FILM_REFINEMENT_ANGLE,
+    );
     if (!cross || !upright) return null;
     for (const [i, a] of cross.joints.entries()) {
       const base = entered.find((item) => item.bone === a.bone);
@@ -57,5 +70,7 @@ export function prepareBarGrip(
       });
     }
   }
-  return (closed: number, onRail: number) => poses.map((read) => read(closed, onRail));
+  return (closed: number, onRail: number) => poses.map((read) =>
+    read(closed, onRail),
+  );
 }

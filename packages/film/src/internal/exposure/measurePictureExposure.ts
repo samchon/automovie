@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryText } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryText,
+} from "@automovie/geometry";
 import type { IAutoMoviePictureExposure } from "@automovie/interface";
 
 /**
@@ -19,7 +22,9 @@ export function measurePictureExposure(
       `The mask pass has ${colors.width} by ${colors.height} pixels and the picture ${width} by ${height}. ` +
         "Draw both at one size.",
     );
-  const sums: Map<number, ISum> = new Map(mask.entries.map(({ color }): [number, ISum] =>
+  const sums: Map<number, ISum> = new Map(mask.entries.map((
+    { color },
+  ): [number, ISum] =>
     [Number.parseInt(color.slice(1), 16), { pixels: 0, light: 0, clipped: 0, crushed: 0 }]));
   for (let i: number = 0; i < pixels.length; i += 4) {
     const sum: ISum | undefined = sums.get(
@@ -30,12 +35,15 @@ export function measurePictureExposure(
     const g: number = pixels[i + 1]!;
     const b: number = pixels[i + 2]!;
     ++sum.pixels;
-    sum.light += 0.2126 * LINEAR[r]! + 0.7152 * LINEAR[g]! + 0.0722 * LINEAR[b]!;
+    sum.light +=
+      0.2126 * LINEAR[r]! + 0.7152 * LINEAR[g]! + 0.0722 * LINEAR[b]!;
     if (r === 255 || g === 255 || b === 255) ++sum.clipped;
     if (r + g + b === 0) ++sum.crushed;
   }
 
-  const owners: Map<string, string | null> = new Map(mask.entries.map(({ id, owner }): [string, string | null] =>
+  const owners: Map<string, string | null> = new Map(mask.entries.map((
+    { id, owner },
+  ): [string, string | null] =>
     [id, owner]));
   const totals: Map<string, ISum> = new Map();
   for (const { id, color } of mask.entries) {
@@ -43,18 +51,27 @@ export function measurePictureExposure(
     if (own.pixels === 0) continue;
     const met: Set<string> = new Set();
     // An owner that is no entry of the mask still names what it owns.
-    for (let at: string | null = id; at !== null && !met.has(at); at = owners.get(at) ?? null) {
+    for (
+      let at: string | null = id;
+      at !== null && !met.has(at);
+      at = owners.get(at) ?? null
+    ) {
       met.add(at);
-      const total: ISum = totals.get(at) ?? { pixels: 0, light: 0, clipped: 0, crushed: 0 };
+      const total: ISum = totals.get(at) ??
+        { pixels: 0, light: 0, clipped: 0, crushed: 0 };
       totals.set(at, {
-        pixels: total.pixels + own.pixels, light: total.light + own.light,
-        clipped: total.clipped + own.clipped, crushed: total.crushed + own.crushed,
+        pixels: total.pixels + own.pixels,
+        light: total.light + own.light,
+        clipped: total.clipped + own.clipped,
+        crushed: total.crushed + own.crushed,
       });
     }
   }
   return [...totals]
     .sort(([a], [b]): number => AutoMovieGeometryText.compareCodeUnits(a, b))
-    .map(([subject, { pixels: count, light, clipped, crushed }]): IAutoMoviePictureExposure => ({
+    .map((
+      [subject, { pixels: count, light, clipped, crushed }],
+    ): IAutoMoviePictureExposure => ({
       subject, pixels: count, luminance: Math.min(1, light / count),
       clipped: clipped / count, crushed: crushed / count,
     }));
@@ -68,5 +85,8 @@ interface ISum {
 }
 
 /** Light of each encoded byte, by the sRGB transfer function. */
-const LINEAR: readonly number[] = Array.from({ length: 256 }, (_, byte: number): number =>
+const LINEAR: readonly number[] = Array.from({ length: 256 }, (
+  _,
+  byte: number,
+): number =>
   AutoMovieGeometryMath.srgbHexToLinearColor(`#${byte.toString(16).padStart(2, "0").repeat(3)}`).r);

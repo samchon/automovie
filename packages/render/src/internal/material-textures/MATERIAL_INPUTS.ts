@@ -6,8 +6,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRenderMaterialOverlayShading } from "../../scene/inspection/IAutoMovieRenderMaterialOverlayShading";
 import { applySubsurfaceShading } from "../subsurface-scattering/applySubsurfaceShading";
-import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
 import { applyAnisotropyFrameShading } from "../surface-shaders/applyAnisotropyFrameShading";
+import { applyDetailNormalShading } from "../surface-shaders/applyDetailNormalShading";
 import { applyFibreShading } from "../surface-shaders/applyFibreShading";
 import { applyMaterialOverlayShading } from "../surface-shaders/applyMaterialOverlayShading";
 import { applyProceduralSurfaceShading } from "../surface-shaders/applyProceduralSurfaceShading";

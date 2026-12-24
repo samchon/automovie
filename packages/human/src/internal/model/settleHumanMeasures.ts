@@ -7,14 +7,6 @@ import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";
 
 /** The first step away from an asked measure, as a share of its field's range, and the growth of the next ones. */
 const FIRST_STEP: number = 1 / 16384;
-const GROWTH: number = 1.25;
-
-/** Halvings between the last refused measure and the first admitted one. */
-const HALVINGS: number = 30;
-
-/** Steps from the asked measures of a law to the predicted ones. */
-const SHARES: number = 32;
-
 /**
  * Let measures that exclude each other give way until every law can build its
  * part of the person.
@@ -44,7 +36,9 @@ export function settleHumanMeasures<Measures extends object>(
     const first: string | null = law.judge(settled);
     if (first === null) continue;
     const asked: Measures = settled;
-    const fields: readonly IField[] = law.fields.flatMap((path) => fieldsOf(asked, path));
+    const fields: readonly IField[] = law.fields.flatMap((path) =>
+      fieldsOf(asked, path),
+    );
     // A law names one contradiction at a time. Ending it may show the next one.
     const seen: Set<string> = new Set();
     let reason: string | null = first;
@@ -62,7 +56,8 @@ export function settleHumanMeasures<Measures extends object>(
     }
     if (reason !== null) settled = blend(asked, fields, predict(asked), law);
     for (const { path } of fields)
-      if (read(settled, path) !== read(asked, path)) reasons.set(path.join("."), { path, reason: first });
+      if (read(settled, path) !== read(asked, path))
+        reasons.set(path.join("."), { path, reason: first });
   }
   const findings: IAutoMovieHumanError[] = [];
   for (const [name, { path, reason }] of reasons) {
@@ -79,6 +74,14 @@ export function settleHumanMeasures<Measures extends object>(
   }
   return { measures: settled, findings };
 }
+
+const GROWTH: number = 1.25;
+
+/** Halvings between the last refused measure and the first admitted one. */
+const HALVINGS: number = 30;
+
+/** Steps from the asked measures of a law to the predicted ones. */
+const SHARES: number = 32;
 
 /** One number that the person states. */
 interface IField {
@@ -101,12 +104,15 @@ function fieldsOf(measures: object, path: readonly string[]): IField[] {
   if (rule?.type !== "range") return [];
   const value: number | undefined = read(measures, path);
   return value !== undefined && value >= rule.min && value <= rule.max
-    ? [{ path, min: rule.min, max: rule.max, optional: rule.optional === true }] : [];
+    ? [{ path, min: rule.min, max: rule.max, optional: rule.optional === true }]
+    : [];
 }
 
 /** Move the one measure that ends a contradiction with the smallest share of its range. */
 function move<Measures extends object>(
-  measures: Measures, fields: readonly IField[], accepts: (measures: Measures) => boolean,
+  measures: Measures, fields: readonly IField[], accepts: (
+    measures: Measures,
+  ) => boolean,
 ): Measures | null {
   for (const optional of [true, false]) {
     let best: Measures | null = null;
@@ -119,14 +125,18 @@ function move<Measures extends object>(
       for (const sign of [-1, 1]) {
         let refused: number = asked;
         for (let share: number = FIRST_STEP; share < nearest; share *= GROWTH) {
-          const value: number = Math.max(field.min, Math.min(field.max, asked + sign * share * span));
+          const value: number = Math.max(
+            field.min,
+            Math.min(field.max, asked + sign * share * span),
+          );
           if (value === refused) break;
           if (!accepts(write(measures, field.path, value))) {
             refused = value;
             continue;
           }
-          const drawn: number = approach(refused, value,
-            (trial) => accepts(write(measures, field.path, trial)));
+          const drawn: number = approach(refused, value, (trial) =>
+            accepts(write(measures, field.path, trial)),
+          );
           nearest = Math.abs(drawn - asked) / span;
           best = write(measures, field.path, drawn);
           break;
@@ -142,12 +152,16 @@ function move<Measures extends object>(
 function blend<Measures extends object>(
   measures: Measures, fields: readonly IField[], predicted: object, law: IHumanMeasureLaw<Measures>,
 ): Measures {
-  const at = (share: number): Measures => fields.reduce((next: Measures, { path, optional }: IField): Measures => {
-    const asked: number = read(measures, path)!;
-    const expected: number | undefined = read(predicted, path);
-    if (expected === undefined) return optional ? write(next, path, undefined) : next;
-    return write(next, path, asked + share * (expected - asked));
-  }, measures);
+  const at = (share: number): Measures => fields.reduce(
+    (next: Measures, { path, optional }: IField): Measures => {
+      const asked: number = read(measures, path)!;
+      const expected: number | undefined = read(predicted, path);
+      if (expected === undefined)
+        return optional ? write(next, path, undefined) : next;
+      return write(next, path, asked + share * (expected - asked));
+    },
+    measures,
+  );
   for (let step: number = 0; step <= SHARES; step++)
     if (law.judge(at(step / SHARES)) === null)
       return at(step === 0 ? 0 : approach((step - 1) / SHARES, step / SHARES,
@@ -156,7 +170,11 @@ function blend<Measures extends object>(
 }
 
 /** The admitted value next to the refused one. */
-function approach(refused: number, admitted: number, accepts: (value: number) => boolean): number {
+function approach(
+  refused: number,
+  admitted: number,
+  accepts: (value: number) => boolean,
+): number {
   let low: number = refused;
   let high: number = admitted;
   for (let i: number = 0; i < HALVINGS; i++) {
@@ -170,15 +188,24 @@ function approach(refused: number, admitted: number, accepts: (value: number) =>
 /** The number at a path, or `undefined` where the person states none. */
 function read(measures: object, path: readonly string[]): number | undefined {
   let value: unknown = measures;
-  for (const key of path) value = (value as Readonly<Record<string, unknown>> | undefined)?.[key];
+  for (const key of path)
+    value =
+    (value as Readonly<Record<string, unknown>> | undefined)?.[key];
   return value as number | undefined;
 }
 
 /** The same measures with one number replaced or left out. */
-function write<Measures extends object>(measures: Measures, path: readonly string[], value: number | undefined): Measures {
+function write<Measures extends object>(
+  measures: Measures,
+  path: readonly string[],
+  value: number | undefined,
+): Measures {
   const [key, ...rest]: readonly string[] = path;
   const group: Readonly<Record<string, unknown>> = measures as Readonly<Record<string, unknown>>;
-  if (rest.length) return { ...group, [key!]: write(group[key!] as object, rest, value) } as Measures;
+  if (rest.length)
+    return { ...group, [key!]: write(group[key!] as object, rest, value) } as Measures;
   if (value !== undefined) return { ...group, [key!]: value } as Measures;
-  return Object.fromEntries(Object.entries(group).filter(([name]) => name !== key)) as Measures;
+  return Object.fromEntries(
+    Object.entries(group).filter(([name]) => name !== key),
+  ) as Measures;
 }

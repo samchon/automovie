@@ -1,7 +1,6 @@
-
+import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
 import { smootherstep } from "../../unit-step/smootherstep";
 import type { CapReading } from "./CapReading";
-import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
 
 /**
  * Read the greatest of disjoint quintic cap spans and its station derivatives.

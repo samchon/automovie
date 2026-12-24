@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieQuaternion,
@@ -22,9 +26,6 @@ import { headOn } from "./headOn";
 import { listStands } from "./listStands";
 import { tellWay } from "./tellWay";
 import { turnByStep } from "./turnByStep";
-
-/** Greatest angle between the way and its up direction at which it counts as steep, degrees. */
-const STEEPEST = 45;
 
 /**
  * Turn a frame with the direction of its way, with its upright axis nearest to the up
@@ -63,19 +64,39 @@ export function turnAlong(
       fix: "State an upright axis across the forward one.",
     }, ["course", "attitude", "upright"]));
   const across: IAutoMovieVector3 = lies
-    ? [{ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((one) => V.cross(one, forward)).find((one) => V.length(one) > 0.5)! : stated;
-  const step = AutoMovieKinematicsEasedStep.shape({ peak: 0.5, meets: { type: "share", share: 1 } });
+    ? [{ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }].map((one) => V.cross(one, forward)).find((
+      one,
+    ) => V.length(one) > 0.5)!
+    : stated;
+  const step = AutoMovieKinematicsEasedStep.shape({
+    peak: 0.5,
+    meets: { type: "share", share: 1 },
+  });
   if (!step.success) return step;
   const left: IAutoMovieVector3 = V.normalize(across);
   /** The upright axis of the frame that is across its forward one. */
   const upward: IAutoMovieVector3 = V.cross(forward, left);
-  const own: IAutoMovieQuaternion = Q.inverse(AutoMovieGeometryMath.quaternionFromBasis(left, upward, forward));
-  const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [x, y, z, w];
-  const least: number = AutoMovieGeometryMath.sin(AutoMovieGeometryMath.radians(Math.min(STEEPEST, tolerance)));
+  const own: IAutoMovieQuaternion = Q.inverse(
+    AutoMovieGeometryMath.quaternionFromBasis(left, upward, forward),
+  );
+  const list = ({ x, y, z, w }: IAutoMovieQuaternion): readonly number[] => [
+    x,
+    y,
+    z,
+    w,
+  ];
+  const least: number = AutoMovieGeometryMath.sin(
+    AutoMovieGeometryMath.radians(Math.min(STEEPEST, tolerance)),
+  );
   const stands: readonly boolean[] = listStands(way);
-  const [entry, exit]: readonly [number, number] = [way.times[0]!, way.times.at(-1)!];
+  const [entry, exit]: readonly [number, number] = [
+    way.times[0]!,
+    way.times.at(-1)!,
+  ];
   if (stands.every((stand) => stand))
-    return { success: true, value: { kind: "attitude", width: 4, times: Float64Array.of(entry, exit), coefficients: Float64Array.from(list(start).flatMap((value) => [value, 0, 0, 0])) } };
+    return { success: true, value: { kind: "attitude", width: 4, times: Float64Array.of(entry, exit), coefficients: Float64Array.from(list(start).flatMap((
+      value,
+    ) => [value, 0, 0, 0])) } };
 
   const times: number[] = [entry];
   const coefficients: number[] = [];
@@ -93,19 +114,47 @@ export function turnAlong(
     }
     let last: number = first;
     while (last + 1 < stands.length && !stands[last + 1]) ++last;
-    const steep: readonly (readonly [number, number])[] = up ? [] : findSteep(way, first, last, least);
-    const face: (at: number) => IFacing = follow(first, last, steep, known ?? list(start));
-    const [from, to]: readonly [number, number] = [way.times[first]!, way.times[last + 1]!];
-    const knots: readonly number[] = [...new Set([...way.times.subarray(first, last + 2), ...steep.flat()])].sort((a, b) => a - b);
+    const steep: readonly (readonly [number, number])[] = up
+      ? []
+      : findSteep(way, first, last, least);
+    const face: (at: number) => IFacing = follow(
+      first,
+      last,
+      steep,
+      known ?? list(start),
+    );
+    const [from, to]: readonly [number, number] = [
+      way.times[first]!,
+      way.times[last + 1]!,
+    ];
+    const knots: readonly number[] = [...new Set([...way.times.subarray(first, last + 2), ...steep.flat()])].sort(
+      (a, b) => a - b,
+    );
     const begin: IFacing = face(from);
     if (waiting !== null) {
-      append(turnByStep(known ?? begin.turn, begin.turn, waiting, from, step.value.bends, tolerance));
+      append(
+        turnByStep(
+          known ?? begin.turn,
+          begin.turn,
+          waiting,
+          from,
+          step.value.bends,
+          tolerance,
+        ),
+      );
       known = endOf();
       waiting = null;
     }
-    const { part, missed } = fitTurns((at) => face(at).turn, knots, [
-      first > 0 ? rest : begin.rate, last + 1 < stands.length ? rest : face(to).rate,
-    ], known, tolerance);
+    const { part, missed } = fitTurns(
+      (at) => face(at).turn,
+      knots,
+      [
+        first > 0 ? rest : begin.rate,
+        last + 1 < stands.length ? rest : face(to).rate,
+      ],
+      known,
+      tolerance,
+    );
     if (missed > 0)
       findings.push(tellWay({
         kind: "range",
@@ -118,17 +167,28 @@ export function turnAlong(
     known = endOf();
     first = last;
   }
-  if (waiting !== null) append(turnByStep(known!, known!, waiting, exit, step.value.bends, tolerance));
+  if (waiting !== null)
+    append(turnByStep(known!, known!, waiting, exit, step.value.bends, tolerance));
   return {
     success: true,
-    value: { kind: "attitude", width: 4, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) },
+    value: {
+      kind: "attitude",
+      width: 4,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    },
   };
 
   /** The attitude at the end of what is laid so far. */
   function endOf(): readonly number[] {
     const cubics: readonly number[] = coefficients.slice(-16);
     const length: number = times.at(-1)! - times.at(-2)!;
-    return rest.map((_, c) => cubics.slice(4 * c, 4 * c + 4).reduceRight((sum, one) => sum * length + one, 0));
+    return rest.map((_, c) =>
+      cubics.slice(4 * c, 4 * c + 4).reduceRight(
+        (sum, one) => sum * length + one,
+        0,
+      ),
+    );
   }
 
   /** The attitude at any parameter of the pieces between two stands. */
@@ -138,31 +198,49 @@ export function turnAlong(
     const head = (at: number): IHeading => {
       let piece: number = last;
       while (piece > first && way.times[piece]! > at) --piece;
-      const side: AutoMovieCompilerSide = at === way.times[last + 1] ? "left" : "right";
+      const side: AutoMovieCompilerSide = at === way.times[last + 1]
+        ? "left"
+        : "right";
       return headOn(way, piece, at - way.times[piece]!, side, backward);
     };
     /** The frame whose forward axis goes ahead with a stated upright axis. */
     const stand = ({ ahead }: IHeading, upright: IAutoMovieVector3): IFacing => ({
-      turn: list(Q.multiply(AutoMovieGeometryMath.quaternionFromBasis(V.cross(upright, ahead), upright, ahead), own)), rate: null,
+      turn: list(
+        Q.multiply(
+          AutoMovieGeometryMath.quaternionFromBasis(
+            V.cross(upright, ahead),
+            upright,
+            ahead,
+          ),
+          own,
+        ),
+      ),
+      rate: null,
     });
     const carried = steep.map(([from, to]) => {
       const [enters, leaves]: readonly [boolean, boolean] = [from > way.times[first]!, to < way.times[last + 1]!];
       const nearest = (at: number): IAutoMovieVector3 => faceAlong(head(at), at, { own, up })!.upright;
-      if (enters) return { from, to, upright: carryUpright(head, from, to, nearest(from), leaves ? nearest(to) : null, tolerance) };
-      if (leaves) return { from, to, upright: carryUpright(head, to, from, nearest(to), null, tolerance) };
+      if (enters)
+        return { from, to, upright: carryUpright(head, from, to, nearest(from), leaves ? nearest(to) : null, tolerance) };
+      if (leaves)
+        return { from, to, upright: carryUpright(head, to, from, nearest(to), null, tolerance) };
       // Nothing beside the stretch tells an attitude, so it is the least turn from the one before.
       const { ahead } = head(from);
       const [x, y, z, w]: readonly number[] = before;
       const former: IAutoMovieQuaternion = Q.normalize({ x: x!, y: y!, z: z!, w: w! });
       const nearer: IAutoMovieQuaternion = AutoMovieGeometryMath.rotationBetween(Q.rotateVector(former, forward), ahead);
-      const turned: IAutoMovieVector3 = Q.rotateVector(nearer,Q.rotateVector(former, upward));
+      const turned: IAutoMovieVector3 = Q.rotateVector(nearer, Q.rotateVector(former, upward));
       return { from, to, upright: carryUpright(head, from, to, V.normalize(V.addScaled(turned, ahead, -V.dot(turned, ahead))), null, tolerance) };
     });
     return (at) => {
       const heading: IHeading = head(at);
       const stretch = carried.find(({ from, to }) => at >= from && at <= to);
       if (stretch) return stand(heading, stretch.upright(at));
-      return faceAlong(heading, at, { own, up }) ?? stand(heading, carried[0]!.upright(at));
+      return faceAlong(heading, at, { own, up }) ??
+        stand(heading, carried[0]!.upright(at));
     };
   }
 }
+
+/** Greatest angle between the way and its up direction at which it counts as steep, degrees. */
+const STEEPEST = 45;

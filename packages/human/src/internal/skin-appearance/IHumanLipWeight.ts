@@ -22,5 +22,8 @@ export interface IHumanLipWeight {
    * Place of a rest height and lateral place, metres, across the mouth and between the
    * seam and either border (`placeHumanLips`), or null where it cannot be told.
    */
-  readonly place: ((y: number, z: number) => readonly [across: number, place: number]) | null;
+  readonly place: ((
+    y: number,
+    z: number,
+  ) => readonly [across: number, place: number]) | null;
 }

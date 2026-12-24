@@ -1,6 +1,4 @@
 import { AutoMovieGeometryResultOperations } from "@automovie/geometry";
-import { prepareResolveCameraAt } from "./camera-moves/prepareResolveCameraAt";
-import { projectToNdc } from "./camera-projection/projectToNdc";
 import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
@@ -14,6 +12,8 @@ import {
   type IAutoMovieResult,
 } from "@automovie/interface";
 
+import { prepareResolveCameraAt } from "./camera-moves/prepareResolveCameraAt";
+import { projectToNdc } from "./camera-projection/projectToNdc";
 import { createGeometryActorReader } from "./createGeometryActorReader";
 import { prepareBodyPoints } from "./geometry-actor-reader/prepareBodyPoints";
 import { placeBodyInFrame } from "./geometry-sight/placeBodyInFrame";

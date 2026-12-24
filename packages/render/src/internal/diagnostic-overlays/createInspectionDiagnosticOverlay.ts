@@ -128,7 +128,9 @@ export function createInspectionDiagnosticOverlay(): IAutoMovieRenderInspectionD
         }
       }
       const fills: IKeptInspectionOverlay["fills"] =
-        fillCount === 0 ? null : createInspectionCubeFills(fillCount, props.stroke);
+        fillCount === 0
+          ? null
+          : createInspectionCubeFills(fillCount, props.stroke);
       if (fills !== null) {
         fills.mesh.renderOrder = FINDING_FILL_ORDER;
         overlay.object.add(fills.mesh);

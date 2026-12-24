@@ -11,9 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeGolfClub.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A head whose face leans back by its loft, with a hosel at its heel and the
  * shaft and grip rising from it along +Y. The sole turns about the heel by what
@@ -184,3 +181,6 @@ export function declareGolfClub(
     },
   };
 }
+type Dimension = AutoMovieArchetypeGolfClub.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

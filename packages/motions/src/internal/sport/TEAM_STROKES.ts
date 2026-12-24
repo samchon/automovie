@@ -27,11 +27,34 @@ const HIT: ITeamArm = {
 const DIG: ITeamMove = {
   hand: {
     elbow: "down",
-    ready: { from: "middle", out: 0, up: -45, stretch: 0.95, palm: IN, fingers: AHEAD },
-    stroke: { from: "middle", out: 0, up: -30, stretch: 0.95, palm: IN, fingers: AHEAD },
+    ready: {
+      from: "middle",
+      out: 0,
+      up: -45,
+      stretch: 0.95,
+      palm: IN,
+      fingers: AHEAD,
+    },
+    stroke: {
+      from: "middle",
+      out: 0,
+      up: -30,
+      stretch: 0.95,
+      palm: IN,
+      fingers: AHEAD,
+    },
   },
-  other: "same", knees: [65, 60], pitch: [25, 20],
-  seconds: { gather: 0.5, pause: 0.05, attack: 0.25, follow: 0.2, hold: 0.2, recover: 0.8 },
+  other: "same",
+  knees: [65, 60],
+  pitch: [25, 20],
+  seconds: {
+    gather: 0.5,
+    pause: 0.05,
+    attack: 0.25,
+    follow: 0.2,
+    hold: 0.2,
+    recover: 0.8,
+  },
 };
 
 /** Open hands over the brow push up as the legs stretch. */
@@ -39,16 +62,33 @@ const SET: ITeamMove = {
   hand: {
     elbow: "out",
     ready: {
-      from: "middle", out: 15, up: 60, stretch: 0.7,
-      palm: { x: -0.5, y: 1, z: 1 }, fingers: { x: 0.5, y: 1, z: -1 },
+      from: "middle",
+      out: 15,
+      up: 60,
+      stretch: 0.7,
+      palm: { x: -0.5, y: 1, z: 1 },
+      fingers: { x: 0.5, y: 1, z: -1 },
     },
     stroke: {
-      from: "middle", out: 15, up: 65, stretch: 0.95,
-      palm: { x: -0.5, y: 1, z: 1 }, fingers: { x: 0.5, y: 1, z: -1 },
+      from: "middle",
+      out: 15,
+      up: 65,
+      stretch: 0.95,
+      palm: { x: -0.5, y: 1, z: 1 },
+      fingers: { x: 0.5, y: 1, z: -1 },
     },
   },
-  other: "same", knees: [40, 5], pitch: [5, 0],
-  seconds: { gather: 0.5, pause: 0.05, attack: 0.25, follow: 0.2, hold: 0.2, recover: 0.8 },
+  other: "same",
+  knees: [40, 5],
+  pitch: [5, 0],
+  seconds: {
+    gather: 0.5,
+    pause: 0.05,
+    attack: 0.25,
+    follow: 0.2,
+    hold: 0.2,
+    recover: 0.8,
+  },
 };
 
 /**

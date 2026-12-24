@@ -28,16 +28,40 @@ export function writeLead(
   share: IRelationShare | null,
   phase: IAutoMovieMotionInterval,
 ): IAutoMovieStagedCurve | null {
-  if (share === null || typeof share === "number") return holdValue("scalar", [share ?? 0], phase);
+  if (share === null || typeof share === "number")
+    return holdValue("scalar", [share ?? 0], phase);
   if ("keys" in share) {
-    const moments: readonly number[] = listAtoms(statement).flatMap((atom) => (atom.type === "moment" && atom.path[0] === "lead" ? [atom.moment] : []));
-    const keys = share.keys.map(({ value, rate }, key: number) => ({ second: seconds[moments[key]!]!, value, rate: rate ?? null }));
+    const moments: readonly number[] = listAtoms(statement).flatMap(
+      (atom) => (atom.type === "moment" && atom.path[0] === "lead"
+        ? [atom.moment]
+        : []),
+    );
+    const keys = share.keys.map(({ value, rate }, key: number) => ({
+      second: seconds[moments[key]!]!,
+      value,
+      rate: rate ?? null,
+    }));
     if (!keys.some(({ second }) => second > -Infinity)) return null;
     const { cuts, from } = boundKeys(keys);
-    if (phase.start === phase.end) return holdValue("scalar", [from(phase.start)[0]!], phase);
-    const times: Float64Array = Float64Array.of(phase.start, ...cuts.filter((second) => second > phase.start && second < phase.end), phase.end);
-    const pieces: readonly Float64Array[] = Array.from(times.subarray(0, -1), from);
-    return { kind: "scalar", width: 1, times, coefficients: Float64Array.from(pieces.flatMap((piece) => Array.from(piece))) };
+    if (phase.start === phase.end)
+      return holdValue("scalar", [from(phase.start)[0]!], phase);
+    const times: Float64Array = Float64Array.of(
+      phase.start,
+      ...cuts.filter((second) => second > phase.start && second < phase.end),
+      phase.end,
+    );
+    const pieces: readonly Float64Array[] = Array.from(
+      times.subarray(0, -1),
+      from,
+    );
+    return {
+      kind: "scalar",
+      width: 1,
+      times,
+      coefficients: Float64Array.from(
+        pieces.flatMap((piece) => Array.from(piece)),
+      ),
+    };
   }
   /** A step from 0 to 1 as it goes on from the begin of the phase. */
   const step = ({ from, to }: ILeadChange): Float64Array => {
@@ -46,15 +70,35 @@ export function writeLead(
     // Two leaders of which one ends as the other begins have no time between them.
     if (length <= 0) return Float64Array.of(1, 0, 0, 0);
     const cubic: Float64Array = new Float64Array(4);
-    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(cubic, 0, length, 0, 0, 1, 0);
-    if (start < phase.start) AutoMovieGeometryCubicPieceOperations.restartCubicPiece(cubic, 0, cubic, 0, phase.start - start);
+    AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+      cubic,
+      0,
+      length,
+      0,
+      0,
+      1,
+      0,
+    );
+    if (start < phase.start)
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(cubic, 0, cubic, 0, phase.start - start);
     return cubic;
   };
-  const gained: Float64Array = share.gains ? step(share.gains) : Float64Array.of(1, 0, 0, 0);
-  const yielded: Float64Array = share.yields ? step(share.yields) : new Float64Array(4);
-  const coefficients: Float64Array = gained.map((one: number, power: number): number => {
-    const own: number = share.part * (one - yielded[power]!);
-    return share.side === 0 ? own : (power === 0 ? 1 : 0) - own;
-  });
-  return { kind: "scalar", width: 1, times: Float64Array.of(phase.start, phase.end), coefficients };
+  const gained: Float64Array = share.gains
+    ? step(share.gains)
+    : Float64Array.of(1, 0, 0, 0);
+  const yielded: Float64Array = share.yields
+    ? step(share.yields)
+    : new Float64Array(4);
+  const coefficients: Float64Array = gained.map(
+    (one: number, power: number): number => {
+      const own: number = share.part * (one - yielded[power]!);
+      return share.side === 0 ? own : (power === 0 ? 1 : 0) - own;
+    },
+  );
+  return {
+    kind: "scalar",
+    width: 1,
+    times: Float64Array.of(phase.start, phase.end),
+    coefficients,
+  };
 }

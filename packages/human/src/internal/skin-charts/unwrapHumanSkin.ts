@@ -116,7 +116,9 @@ export function unwrapHumanSkin(
   }
   while (!lay()) {
     edge *= 2;
-    if (!(edge <= LARGEST)) throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
+    if (!(edge <=
+      LARGEST))
+      throw new RangeError(`No image holds the skin's charts at a texel of ${texel} m.`);
   }
 
   const origins: Float64Array = new Float64Array(2 * count);
@@ -162,9 +164,20 @@ export function unwrapHumanSkin(
         const py: number = positions[v3 + 1]!;
         const pz: number = positions[v3 + 2]!;
         uvs[2 * split] =
-          (o0 + (px * frames[f]! + py * frames[f + 1]! + pz * frames[f + 2]!) * d) / edge;
+          (o0 +
+            (px * frames[f]! +
+            py * frames[f +
+            1]! +
+            pz * frames[f +
+            2]!) * d) / edge;
         uvs[2 * split + 1] =
-          (o1 + (px * frames[f + 3]! + py * frames[f + 4]! + pz * frames[f + 5]!) * d) / edge;
+          (o1 +
+            (px * frames[f +
+            3]! +
+            py * frames[f +
+            4]! +
+            pz * frames[f +
+            5]!) * d) / edge;
       }
     }
   }

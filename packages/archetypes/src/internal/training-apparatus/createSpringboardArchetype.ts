@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSpringboard } from "../../models/gym/AutoMovieArchetypeSpringboard";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
@@ -13,15 +14,17 @@ import { SPRINGBOARD_SHARES } from "./SPRINGBOARD_SHARES";
 import { SPRINGBOARD_UNITS } from "./SPRINGBOARD_UNITS";
 import { declareSpringboard } from "./declareSpringboard";
 
-type Dimension = AutoMovieArchetypeSpringboard.Dimension;
-
 /** Declare a vault's springboard. */
 export function createSpringboardArchetype(
   params: AutoMovieArchetypeSpringboard.IParams,
   seed?: number,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeSpringboard.Affordance, Dimension> {
   const { location, id, springs, rows, press, ...fixed } = params;
-  const { bands, limits } = statedOrPublished<Dimension>(SPRINGBOARD_BANDS, SPRINGBOARD_UNITS, fixed);
+  const { bands, limits } = statedOrPublished<Dimension>(
+    SPRINGBOARD_BANDS,
+    SPRINGBOARD_UNITS,
+    fixed,
+  );
   return declareSpringboard(withReference<Dimension>({
     family: "springboard",
     units: SPRINGBOARD_UNITS,
@@ -47,3 +50,5 @@ export function createSpringboardArchetype(
     ],
   }, { base: SPRINGBOARD_SHARES.thickness, spring: SPRINGBOARD_SHARES.spring }), { location, id, springs, rows, press });
 }
+
+type Dimension = AutoMovieArchetypeSpringboard.Dimension;

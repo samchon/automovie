@@ -10,11 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
-
-const RED: string = "#b3261e";
-const BIRCH: string = "#d8b98a";
-
 /**
  * Two steel runners that curl up at the front, three knees on each, the birch
  * deck on the knees and the steering bar on the curls, turning about its middle.
@@ -194,10 +189,14 @@ export function declareRunnerSled(
     ]),
     relations: [
       { type: "apart", things: ["leftRunner"], from: ["rightRunner"] },
-      { type: "apart", things: knees.map(({ name }) => name), from: knees.map(({ name }) => name) },
+      { type: "apart", things: knees.map(({ name }) => name), from: knees.map((
+        { name },
+      ) => name) },
       ...sides.map(({ name }) => ({
         type: "on" as const,
-        things: knees.filter(({ runner }) => runner === `${name}Runner`).map((knee) => knee.name),
+        things: knees.filter(({ runner }) => runner === `${name}Runner`).map((
+          knee,
+        ) => knee.name),
         of: `${name}Runner`,
       })),
       // The deck lies on every knee and holds both rails.
@@ -215,3 +214,8 @@ export function declareRunnerSled(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
+const RED: string = "#b3261e";
+
+const BIRCH: string = "#d8b98a";

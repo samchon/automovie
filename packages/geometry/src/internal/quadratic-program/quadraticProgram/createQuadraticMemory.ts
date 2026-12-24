@@ -1,6 +1,5 @@
 import type { IAutoMovieCreateQuadraticMemory } from "../../../math/algebra/IAutoMovieCreateQuadraticMemory";
 
-
 /**
  * Create the zeroed workspace of one solve.
  *

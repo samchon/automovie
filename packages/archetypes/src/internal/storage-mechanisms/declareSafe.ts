@@ -54,7 +54,10 @@ export function declareSafe(
   const inner: Value = difference(width, scaled(2, wall));
   const stile: Value = scaled(0.5, difference(width, clearWidth));
   const rail: Value = scaled(0.5, difference(height, clearHeight));
-  const handleRadius: Value = scaled(0.5, quantity<Dimension>("handleDiameter"));
+  const handleRadius: Value = scaled(
+    0.5,
+    quantity<Dimension>("handleDiameter"),
+  );
   const handleStand: Value = sum(
     quantity<Dimension>("handleClearance"),
     handleRadius,

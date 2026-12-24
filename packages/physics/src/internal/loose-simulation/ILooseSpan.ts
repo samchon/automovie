@@ -45,5 +45,9 @@ export interface ILooseSpan {
   readonly base: (second: number) => Float64Array;
 
   /** Lengths of the pieces at a later second when a part gets another rest shape, else `null`. */
-  readonly shape: ((from: number, second: number, lengths: Float64Array) => Float64Array) | null;
+  readonly shape: ((
+    from: number,
+    second: number,
+    lengths: Float64Array,
+  ) => Float64Array) | null;
 }

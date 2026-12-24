@@ -4,9 +4,9 @@ import { turnInto } from "../influence/turnInto";
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseNear } from "./ILooseNear";
 import type { ILoosePair } from "./ILoosePair";
+import { multiplyTurns } from "./multiplyTurns";
 import { readFrameTurn } from "./readFrameTurn";
 import { readTurn } from "./readTurn";
-import { multiplyTurns } from "./multiplyTurns";
 
 /**
  * Find the greatest way that something goes against a surface in a step, over its distance
@@ -25,17 +25,40 @@ export function measureWay(
   frames: readonly (readonly [Float64Array, Float64Array])[],
 ): number {
   /** Way of a place against a solid. */
-  function apart(solid: number, from: readonly number[], to: readonly number[]): number {
+  function apart(
+    solid: number,
+    from: readonly number[],
+    to: readonly number[],
+  ): number {
     const [begin, end] = frames[solid];
-    const [a, b] = [turnInto(begin, 0, from[0] - begin[0], from[1] - begin[1], from[2] - begin[2]), turnInto(end, 0, to[0] - end[0], to[1] - end[1], to[2] - end[2])];
-    return Math.sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2);
+    const [a, b] = [
+      turnInto(
+        begin,
+        0,
+        from[0] - begin[0],
+        from[1] - begin[1],
+        from[2] - begin[2],
+      ),
+      turnInto(end, 0, to[0] - end[0], to[1] - end[1], to[2] - end[2]),
+    ];
+    return Math.sqrt(
+      (b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2 + (b[2] - a[2]) ** 2,
+    );
   }
   let most: number = 0;
   for (const { pair: { points, solid, cord }, gap } of near.pairs) {
     if (gap <= 0) continue;
-    const [from, to]: readonly (readonly number[])[] = [before.places, after.places].map((all) =>
-      [0, 1, 2].map((axis) => points.reduce((sum, point) => sum + all[3 * point + axis] / points.length, 0)));
-    most = Math.max(most, apart(solid, from, to) / (gap + cords[cord].cord.radius));
+    const [from, to]: readonly (readonly number[])[] = [before.places, after.places].map(
+      (all) =>
+        [0, 1, 2].map((axis) =>
+          points.reduce(
+            (sum, point) => sum + all[3 * point + axis] / points.length,
+            0,
+          ),
+        ),
+    );
+    most =
+      Math.max(most, apart(solid, from, to) / (gap + cords[cord].cord.radius));
   }
   for (const { meet: { a, b }, gap } of near.meets) {
     if (gap <= 0) continue;
@@ -43,16 +66,23 @@ export function measureWay(
     const at: number = STATE * solids[a].rigid;
     const [x0, y0, z0, radius] = links!.balls.subarray(4 * a, 4 * a + 4);
     // Where something moves inside the body its centre of mass is no fixed place of the solid, so the ball around the solid is followed.
-    const [from, to]: readonly (readonly number[])[] = shape.firm ? [before.rigids, after.rigids].map((all) => [...all.subarray(at, at + 3)])
+    const [from, to]: readonly (readonly number[])[] = shape.firm
+      ? [before.rigids, after.rigids].map((all) => [
+          ...all.subarray(at, at + 3),
+        ])
       : frames[a].map((frame) => readPoint(frame, 0, { x: x0, y: y0, z: z0 }));
-    const [first, last]: readonly (readonly [number, number, number, number])[] = [0, 1].map((side) => {
-      const [x, y, z, w] = readFrameTurn(frames[b][side]);
-      return multiplyTurns([-x, -y, -z, w], readFrameTurn(frames[a][side]));
-    });
+    const [first, last]: readonly (readonly [number, number, number, number])[] = [0, 1].map(
+      (side) => {
+        const [x, y, z, w] = readFrameTurn(frames[b][side]);
+        return multiplyTurns([-x, -y, -z, w], readFrameTurn(frames[a][side]));
+      },
+    );
     const [x, y, z, w] = first;
     const [u, v, s] = readTurn(multiplyTurns(last, [-x, -y, -z, w]));
-    const turned: number = (shape.firm ? reach : radius) * Math.sqrt(u * u + v * v + s * s);
-    most = Math.max(most, (apart(b, from, to) + turned) / (gap + solids[a].inner + solids[b].inner));
+    const turned: number = (shape.firm ? reach : radius) *
+      Math.sqrt(u * u + v * v + s * s);
+    most =
+      Math.max(most, (apart(b, from, to) + turned) / (gap + solids[a].inner + solids[b].inner));
   }
   return most;
 }

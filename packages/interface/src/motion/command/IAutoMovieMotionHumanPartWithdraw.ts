@@ -24,8 +24,9 @@ export interface IAutoMovieMotionHumanPartWithdraw<
 
 export namespace IAutoMovieMotionHumanPartWithdraw {
   /** Bind the draw to the same clock as the carrier and both hands. */
-  export interface IProps<Instant extends string = string>
-    extends IAutoMovieMotionHumanDrawFromCarrier {
+  export interface IProps<
+    Instant extends string = string,
+  > extends IAutoMovieMotionHumanDrawFromCarrier {
     /** The object starts at its seated position. */
     readonly start: Instant;
     /** The object reaches the aperture and leaves the socket. */

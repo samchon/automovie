@@ -10,7 +10,10 @@ const LEAST: number = 1 / 1_073_741_824;
 export function solveSmall(matrix: Float64Array, right: Float64Array): void {
   const size: number = right.length;
   const pivots: Float64Array = new Float64Array(size);
-  for (let k: number = 0; k < size; ++k) pivots[k] = matrix[(size + 1) * k] * LEAST;
+  for (let k: number = 0; k < size; ++k)
+    pivots[k] = matrix[(size +
+    1) *
+    k] * LEAST;
   for (let k: number = 0; k < size; ++k) {
     const pivot: number = matrix[(size + 1) * k];
     if (!(pivot > pivots[k])) {
@@ -21,7 +24,10 @@ export function solveSmall(matrix: Float64Array, right: Float64Array): void {
     for (let row: number = k + 1; row < size; ++row) {
       const share: number = matrix[size * k + row] / pivot;
       if (share === 0) continue;
-      for (let column: number = row; column < size; ++column) matrix[size * row + column] -= share * matrix[size * k + column];
+      for (let column: number = row; column < size; ++column)
+        matrix[size * row +
+        column] -= share * matrix[size * k +
+        column];
       right[row] -= share * right[k];
     }
   }
@@ -31,7 +37,10 @@ export function solveSmall(matrix: Float64Array, right: Float64Array): void {
       continue;
     }
     let sum: number = right[k];
-    for (let column: number = k + 1; column < size; ++column) sum -= matrix[size * k + column] * right[column];
+    for (let column: number = k +
+      1; column < size; ++column)
+      sum -= matrix[size * k +
+      column] * right[column];
     right[k] = sum / pivots[k];
   }
 }

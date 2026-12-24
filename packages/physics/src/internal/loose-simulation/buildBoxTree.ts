@@ -3,9 +3,6 @@ import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import type { IBoxTree } from "./IBoxTree";
 import { refitBoxTree } from "./refitBoxTree";
 
-/** Boxes that one leaf holds at most. */
-const LEAF: number = 4;
-
 /**
  * Build a tree over boxes, each half with as many of them as the other along the side on which their
  * middles spread most.
@@ -20,7 +17,12 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
   const order: Int32Array = Int32Array.from({ length: count }, (_, box) => box);
   const [nexts, firsts, counts]: [number[], number[], number[]] = [[], [], []];
   function middleOf(box: number, axis: number): number {
-    const middle: number = (boxes[6 * box + axis] + boxes[6 * box + 3 + axis]) / 2;
+    const middle: number = (boxes[6 * box +
+      axis] +
+      boxes[6 * box +
+      3 +
+      axis]) /
+      2;
     return Number.isFinite(middle) ? middle : 0;
   }
   function split(from: number, to: number): void {
@@ -41,7 +43,10 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
       if (most - least > widest) [longest, widest] = [axis, most - least];
     }
     const half: number = (from + to) >> 1;
-    AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, half, from, to - 1, (a, b) =>
+    AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, half, from, to - 1, (
+      a,
+      b,
+    ) =>
       middleOf(a, longest) - middleOf(b, longest) || a - b);
     split(from, half);
     split(half, to);
@@ -49,8 +54,15 @@ export function buildBoxTree(boxes: Float64Array): IBoxTree {
   }
   if (count > 0) split(0, count);
   const tree: IBoxTree = {
-    order, nodes: new Float64Array(6 * nexts.length), nexts: Int32Array.from(nexts), firsts: Int32Array.from(firsts), counts: Int32Array.from(counts),
+    order,
+    nodes: new Float64Array(6 * nexts.length),
+    nexts: Int32Array.from(nexts),
+    firsts: Int32Array.from(firsts),
+    counts: Int32Array.from(counts),
   };
   refitBoxTree(tree, boxes);
   return tree;
 }
+
+/** Boxes that one leaf holds at most. */
+const LEAF: number = 4;

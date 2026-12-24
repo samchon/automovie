@@ -8,8 +8,6 @@ import { SNOWBOARD_REFERENCE } from "./SNOWBOARD_REFERENCE";
 import { SNOWBOARD_UNITS } from "./SNOWBOARD_UNITS";
 import { declareSnowboard } from "./declareSnowboard";
 
-type Dimension = AutoMovieArchetypeSnowboard.Dimension;
-
 /** Declare a snowboard. */
 export function createSnowboardArchetype(
   params: AutoMovieArchetypeSnowboard.IParams,
@@ -61,3 +59,5 @@ export function createSnowboardArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeSnowboard.Dimension;

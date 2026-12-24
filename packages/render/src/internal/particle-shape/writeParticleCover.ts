@@ -7,12 +7,18 @@ import type { IAutoMovieEffectRecipe } from "@automovie/interface";
 export function writeParticleCover(
   profile: readonly IAutoMovieEffectRecipe.IParticleCover[],
 ): string {
-  const steps: string[] = profile.map(({ radius, cover }, index: number): string => {
-    if (index === 0) return `  if (radius <= ${literal(radius)}) return ${literal(cover)};`;
+  const steps: string[] = profile.map((
+    { radius, cover },
+    index: number,
+  ): string => {
+    if (index === 0)
+      return `  if (radius <= ${literal(radius)}) return ${literal(cover)};`;
     const start: IAutoMovieEffectRecipe.IParticleCover = profile[index - 1]!;
     return `  if (radius <= ${literal(radius)}) return mix(${literal(start.cover)}, ${literal(cover)}, smoothstep(${literal(start.radius)}, ${literal(radius)}, radius));`;
   });
-  return ["float automovieParticleCover(float radius) {", ...steps, "  return 0.0;", "}"].join("\n");
+  return ["float automovieParticleCover(float radius) {", ...steps, "  return 0.0;", "}"].join(
+    "\n",
+  );
 }
 
 function literal(value: number): string {

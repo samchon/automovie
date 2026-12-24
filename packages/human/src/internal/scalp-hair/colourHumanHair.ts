@@ -29,7 +29,9 @@ export function colourHumanHair(
   const out: Float32Array = new Float32Array(3 * count * points);
   for (let i: number = 0; i < count; ++i) {
     const random: IHumanHairRandom = createHumanHairRandom(keys[i]! ^ DYES);
-    const dye: readonly number[] = blend !== null && random.next() >= blend.share ? blend.pigment : WHITE;
+    const dye: readonly number[] = blend !== null && random.next() >= blend.share
+      ? blend.pigment
+      : WHITE;
     let arc: number = 0;
     for (let k: number = 0; k < points; ++k) {
       const point: number = points * i + k;
@@ -39,7 +41,9 @@ export function colourHumanHair(
       );
       const root: number = 1 - 0.32 * 0.48 * (1 - ease(0, 0.034, arc));
       const light: number =
-        tones[i]! * root * (1 + 0.06 * ease(0.42, 1, k / (points - 1))) * dimHumanHair(sky[point]!) / HUMAN_HAIR_BRIGHTEST;
+        tones[i]! * root * (1 +
+          0.06 * ease(0.42, 1, k / (points - 1))) * dimHumanHair(sky[point]!) /
+          HUMAN_HAIR_BRIGHTEST;
       for (let c: number = 0; c < 3; ++c) out[at + c] = light * dye[c]!;
     }
   }

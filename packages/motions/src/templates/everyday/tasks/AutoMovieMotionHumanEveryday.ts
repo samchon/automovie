@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanHeadTilt,
   IAutoMovieMotionHumanLook,
   IAutoMovieMotionHumanOperand,
-  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPartEntered,
+  IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionHumanShiftStandingWeight,
   IAutoMovieMotionHumanStand,
@@ -17,42 +17,18 @@ import type {
   IAutoMovieMotionHumanTypeText,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanGesture } from "../../../primitives/human/authoring/gesture/AutoMovieMotionHumanGesture";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanRepeat } from "../../../primitives/human/authoring/timing/AutoMovieMotionHumanRepeat";
-import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
-import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
 
 /** Daily actions with an explicit support and one clock for the whole action. */
 export namespace AutoMovieMotionHumanEveryday {
-  function action(
-    name: string,
-    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    support: IAutoMovieMotionHumanOperand | IAutoMovieMotionHumanPartEntered,
-    layers: readonly IAutoMovieMotionHumanOperand[],
-    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
-  ): IAutoMovieMotionHumanPlay {
-    return {
-      name,
-      law: {
-        type: "human",
-        timing: { type: "input" },
-        base: support.type === "entered" ? support : { type: "input", operation: support.type, name: "support" },
-        parts: [{ type: "inputs", name: "layers", over: ["base"] }],
-        policy,
-      },
-      binding: {
-        timing,
-        ...(support.type === "entered" ? {} : { operands: { support } }),
-        groups: { layers },
-      },
-    };
-  }
-
   /** Hold the entered footing for the given seconds. Sway is measured in metres. */
   export function stand(
     props: IAutoMovieMotionHumanStand.IParams & { hold: number; settle?: number },
@@ -66,8 +42,19 @@ export namespace AutoMovieMotionHumanEveryday {
         base: { type: "input", operation: "stand", name: "stance" },
         parts: [],
         policy: {
-          yields: ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"],
-          interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+          yields: [
+            "head",
+            "leftHand",
+            "rightHand",
+            "leftArm",
+            "rightArm",
+            "trunkTurn",
+          ],
+          interrupts: {
+            any: [
+              { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
+            ],
+          },
         },
       },
       binding: {
@@ -90,14 +77,20 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Seat contact, settling and any leg crossing share the support clock. */
-  export function sit(props: Parameters<typeof AutoMovieMotionHumanBase.prepareSeating>[0]): IAutoMovieMotionHumanPlay {
+  export function sit(
+    props: Parameters<typeof AutoMovieMotionHumanBase.prepareSeating>[0],
+  ): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareSeating(props);
     return action("sit", clock, operation, [], { decisive: "seatContact" });
   }
 
   /** Descend onto the specified knees and keep or reverse the stance. */
-  export function kneel(props: Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0]): IAutoMovieMotionHumanPlay {
-    const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition(props);
+  export function kneel(
+    props: Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0],
+  ): IAutoMovieMotionHumanPlay {
+    const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition(
+      props,
+    );
     return action("kneel", clock, operation, [], {});
   }
 
@@ -125,11 +118,24 @@ export namespace AutoMovieMotionHumanEveryday {
       layers.push(AutoMovieMotionHumanLook.at({ ...window, target: gaze, recruit: "head" }));
     if (tilt !== undefined)
       layers.push(AutoMovieMotionHumanLook.tilt({ ...window, roll: tilt }));
-    return action("seatedHold", { phases: [
-      { name: "turn", length: rise, fixed: true, event: false },
-      { name: "settled", length: hold, fixed: true, event: gaze === undefined },
-      { name: "relax", length: fall, fixed: true },
-    ] }, AutoMovieMotionHumanBase.requireStationarySeatAndFeet(), layers, { decisive: "settled" });
+    return action(
+      "seatedHold",
+      {
+        phases: [
+          { name: "turn", length: rise, fixed: true, event: false },
+          {
+            name: "settled",
+            length: hold,
+            fixed: true,
+            event: gaze === undefined,
+          },
+          { name: "relax", length: fall, fixed: true },
+        ],
+      },
+      AutoMovieMotionHumanBase.requireStationarySeatAndFeet(),
+      layers,
+      { decisive: "settled" },
+    );
   }
 
   export interface ILeanOn {
@@ -158,28 +164,44 @@ export namespace AutoMovieMotionHumanEveryday {
   export function leanOn(props: ILeanOn): IAutoMovieMotionHumanPlay {
     const { effector, angle, target, approach, hold, recovery } = props;
     const upright = { pitch: 0, roll: 0, yaw: 0, lift: 0, joints: {} };
-    const lean = { ...upright, pitch: effector.type === "back" ? -angle : angle };
-    return action("leanOn", { phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      { name: "contact", length: hold, fixed: true, still: true },
-      { name: "release", length: recovery, fixed: true },
-    ] }, AutoMovieMotionHumanBase.support({
-      contacts: [
-        { effector: { type: "foot", side: "left" } },
-        { effector: { type: "foot", side: "right" } },
-        { effector, target, start: "contact", end: "release" },
-      ],
-      keys: [
-        { time: "start", posture: upright, stop: true },
-        { time: "contact", posture: lean, stop: true },
-        { time: "release", posture: lean, stop: true },
-        { time: "end", posture: upright, stop: true },
-      ],
-      balance: "static", ends: "standing",
-    }), [], {
-      decisive: "contact",
-      interrupts: { stand: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 }] },
-    });
+    const lean = {
+      ...upright,
+      pitch: effector.type === "back" ? -angle : angle,
+    };
+    return action(
+      "leanOn",
+      {
+        phases: [
+          { name: "approach", length: approach, fixed: true, event: false },
+          { name: "contact", length: hold, fixed: true, still: true },
+          { name: "release", length: recovery, fixed: true },
+        ],
+      },
+      AutoMovieMotionHumanBase.support({
+        contacts: [
+          { effector: { type: "foot", side: "left" } },
+          { effector: { type: "foot", side: "right" } },
+          { effector, target, start: "contact", end: "release" },
+        ],
+        keys: [
+          { time: "start", posture: upright, stop: true },
+          { time: "contact", posture: lean, stop: true },
+          { time: "release", posture: lean, stop: true },
+          { time: "end", posture: upright, stop: true },
+        ],
+        balance: "static",
+        ends: "standing",
+      }),
+      [],
+      {
+        decisive: "contact",
+        interrupts: {
+          stand: [
+            { window: { start: 1, end: 1 }, kind: "inertialize", entry: 0 },
+          ],
+        },
+      },
+    );
   }
 
   /** Set for a contact at a specified second of the hold. */
@@ -187,12 +209,24 @@ export namespace AutoMovieMotionHumanEveryday {
     props: IAutoMovieMotionHumanBrace.IParams & { hold: number; prepare: number },
   ): IAutoMovieMotionHumanPlay {
     const { hold, prepare, kind, ...anticipation } = props;
-    return action("brace", { phases: [
-      { name: "prepare", length: prepare, fixed: true, event: false },
-      { name: "set", length: { type: "at", time: hold } },
-    ] }, AutoMovieMotionHumanBase.brace({
-      time: "set", ...(kind === undefined ? {} : { kind }),
-    }, anticipation), [], { decisive: "set" });
+    return action(
+      "brace",
+      {
+        phases: [
+          { name: "prepare", length: prepare, fixed: true, event: false },
+          { name: "set", length: { type: "at", time: hold } },
+        ],
+      },
+      AutoMovieMotionHumanBase.brace(
+        {
+          time: "set",
+          ...(kind === undefined ? {} : { kind }),
+        },
+        anticipation,
+      ),
+      [],
+      { decisive: "set" },
+    );
   }
 
   export interface IPointAt {
@@ -216,11 +250,27 @@ export namespace AutoMovieMotionHumanEveryday {
   }
 
   /** Reach toward the target and return to the entered pose. */
-  export function pointAt({ side, target, approach, recovery }: IPointAt): IAutoMovieMotionHumanPlay {
-    return action("pointAt", { phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      { name: "point", length: recovery, fixed: true, event: false },
-    ] }, AutoMovieMotionHumanBase.entered(), [AutoMovieMotionHumanReach.point({ side, target, times: { point: "point", relax: "end" } })], { decisive: "point" });
+  export function pointAt(
+    { side, target, approach, recovery }: IPointAt,
+  ): IAutoMovieMotionHumanPlay {
+    return action(
+      "pointAt",
+      {
+        phases: [
+          { name: "approach", length: approach, fixed: true, event: false },
+          { name: "point", length: recovery, fixed: true, event: false },
+        ],
+      },
+      AutoMovieMotionHumanBase.entered(),
+      [
+        AutoMovieMotionHumanReach.point({
+          side,
+          target,
+          times: { point: "point", relax: "end" },
+        }),
+      ],
+      { decisive: "point" },
+    );
   }
 
   /** Place the gesture on the entry posture or on a yielding carrier. */
@@ -254,35 +304,61 @@ export namespace AutoMovieMotionHumanEveryday {
     props: ISwipeTouchscreen & { hand: AutoMovieHumanSide; duration: number },
   ): IAutoMovieMotionHumanPlay {
     const { prop, screen, from, to, hand, duration, approach, withdraw } = props;
-    return action("swipeTouchscreen", { phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      { name: "touchIn", length: duration, fixed: true },
-      { name: "touchOut", length: withdraw, fixed: true },
-      { name: "withdrawn", length: 0 },
-    ] }, AutoMovieMotionHumanBase.entered(), [AutoMovieMotionHumanTrace.swipe({
-      at: ["touchIn", "touchOut"], travel: ["approach", "withdrawn"], side: hand,
-      screen: { type: "site", entity: prop, site: screen }, from, to,
-    })], { decisive: "touchIn" });
+    return action(
+      "swipeTouchscreen",
+      {
+        phases: [
+          { name: "approach", length: approach, fixed: true, event: false },
+          { name: "touchIn", length: duration, fixed: true },
+          { name: "touchOut", length: withdraw, fixed: true },
+          { name: "withdrawn", length: 0 },
+        ],
+      },
+      AutoMovieMotionHumanBase.entered(),
+      [
+        AutoMovieMotionHumanTrace.swipe({
+          at: ["touchIn", "touchOut"],
+          travel: ["approach", "withdrawn"],
+          side: hand,
+          screen: { type: "site", entity: prop, site: screen },
+          from,
+          to,
+        }),
+      ],
+      { decisive: "touchIn" },
+    );
   }
 
   /** Use the compiler's key passage for both the hands and the typing clock. */
-  export function typeText(props: IAutoMovieMotionHumanTypeText.IParams): IAutoMovieMotionHumanPlay {
+  export function typeText(
+    props: IAutoMovieMotionHumanTypeText.IParams,
+  ): IAutoMovieMotionHumanPlay {
     const keys = AutoMovieMotionHumanHand.type({ ...props, start: "start" });
     return {
       name: "typeText",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered(),
-        parts: [{ type: "input", operation: keys.type, name: "keys", over: ["base"] }],
+        parts: [
+          { type: "input", operation: keys.type, name: "keys", over: ["base"] },
+        ],
         policy: {},
       },
       binding: {
         operands: { keys },
         timing: {
-          phases: [{
-            name: "typing", fixed: true, event: false,
-            length: { type: "operation", operation: { type: "input", name: "keys" } },
-          }],
+          phases: [
+            {
+              name: "typing",
+              fixed: true,
+              event: false,
+              length: {
+                type: "operation",
+                operation: { type: "input", name: "keys" },
+              },
+            },
+          ],
           names: { end: "relax" },
         },
       },
@@ -310,20 +386,36 @@ export namespace AutoMovieMotionHumanEveryday {
 
   /** Tilt the head toward a shoulder, hold it there and return. */
   export function headTilt(props: IHeadTilt): IAutoMovieMotionHumanPlay {
-    const length = (part: "rise" | "hold" | "fall"): IAutoMovieMotionHumanPhases.Length =>
-      props.pace === undefined ? { type: "part", of: props.duration, share: 1 / 3 } : props.pace[part];
-    return action("headTilt", {
-      phases: [
-        { name: "strokeStart", length: length("rise"), fixed: true },
-        { name: "stroke", length: length("hold"), still: true },
-        { name: "strokeEnd", length: length("fall"), fixed: true },
+    const length = (
+      part: "rise" | "hold" | "fall",
+    ): IAutoMovieMotionHumanPhases.Length =>
+      props.pace === undefined
+        ? { type: "part", of: props.duration, share: 1 / 3 }
+        : props.pace[part];
+    return action(
+      "headTilt",
+      {
+        phases: [
+          { name: "strokeStart", length: length("rise"), fixed: true },
+          { name: "stroke", length: length("hold"), still: true },
+          { name: "strokeEnd", length: length("fall"), fixed: true },
+        ],
+        names: { start: "ready", strokeEnd: "relax" },
+        ...(props.manner === undefined ? {} : { manner: props.manner }),
+      },
+      AutoMovieMotionHumanBase.entered(),
+      [
+        AutoMovieMotionHumanLook.tilt({
+          start: "start",
+          end: "end",
+          rise: { start: "start", end: "stroke" },
+          fall: { start: "strokeEnd", end: "end" },
+          roll: props.degrees,
+          toward: "right",
+        }),
       ],
-      names: { start: "ready", strokeEnd: "relax" },
-      ...(props.manner === undefined ? {} : { manner: props.manner }),
-    }, AutoMovieMotionHumanBase.entered(), [AutoMovieMotionHumanLook.tilt({
-      start: "start", end: "end", rise: { start: "start", end: "stroke" },
-      fall: { start: "strokeEnd", end: "end" }, roll: props.degrees, toward: "right",
-    })], { decisive: "stroke" });
+      { decisive: "stroke" },
+    );
   }
 
   /**
@@ -346,32 +438,17 @@ export namespace AutoMovieMotionHumanEveryday {
    * is there.
    */
   export function look(props: ILook): IAutoMovieMotionHumanPlay {
-    return gaze("look", props.cue === undefined ? { field: BINOCULAR_FIELD, ...props } : props);
+    return gaze(
+      "look",
+      props.cue === undefined ? { field: BINOCULAR_FIELD, ...props } : props,
+    );
   }
 
   /** Include trunk rotation for a target behind the shoulder. */
-  export function overShoulderGlance(props: Omit<ILook, "recruit">): IAutoMovieMotionHumanPlay {
+  export function overShoulderGlance(
+    props: Omit<ILook, "recruit">,
+  ): IAutoMovieMotionHumanPlay {
     return gaze("overShoulderGlance", { ...props, recruit: "trunk" });
-  }
-
-  function gaze(name: string, { hold, ...props }: ILook): IAutoMovieMotionHumanPlay {
-    const waiting: IAutoMovieMotionHumanPhases.IPhase<string>[] = props.cue === undefined
-      ? []
-      : [{
-          name: "wait",
-          length: { type: "latency", sense: props.cue === "seen" ? "seen" : "heard" },
-          fixed: true,
-          event: false,
-        }];
-    return action(name, {
-      phases: [
-        ...waiting,
-        { name: "turn", length: props.rise, fixed: true, event: false },
-        { name: "dwell", length: hold, fixed: true, still: true },
-        { name: "relax", length: props.fall, fixed: true },
-      ],
-      names: { dwell: "settled" },
-    }, AutoMovieMotionHumanBase.entered(), [AutoMovieMotionHumanLook.at({ arrival: "gazeOn", ...props, start: "turn", end: "end" })], { family: "look", decisive: "settled" });
   }
 
   /** Shift laterally on both feet. Omit the return to end on the shifted side. */
@@ -402,21 +479,35 @@ export namespace AutoMovieMotionHumanEveryday {
     ascend: number;
   }): IAutoMovieMotionHumanPlay {
     const { depth, pitch, descend, hold, ascend } = props;
-    const layers: IAutoMovieMotionHumanOperand[] = [AutoMovieMotionHumanTrunk.crouch({
-      start: "descend", end: "end", depth, pitch,
-      rise: { start: "descend", end: "lowest" }, fall: { start: "ascend", end: "end" },
-    })];
+    const layers: IAutoMovieMotionHumanOperand[] = [
+      AutoMovieMotionHumanTrunk.crouch({
+        start: "descend",
+        end: "end",
+        depth,
+        pitch,
+        rise: { start: "descend", end: "lowest" },
+        fall: { start: "ascend", end: "end" },
+      }),
+    ];
     for (const side of ["left", "right"] as const)
       layers.push(AutoMovieMotionHumanBearing.bear({
         effector: { type: "hand", side, surface: "palm" },
         target: { type: "place", name: "segmentSkin", bone: `${side}UpperLeg`, child: `${side}LowerLeg`,
           inset: 0.5, outward: { x: 0, y: 0, z: 1 } }, start: "lowest", end: "ascend",
       }));
-    return action("crouch", { phases: [
-      { name: "descend", length: descend },
-      { name: "lowest", length: hold, still: true },
-      { name: "ascend", length: ascend },
-    ] }, AutoMovieMotionHumanBase.stand(), layers, { decisive: "lowest" });
+    return action(
+      "crouch",
+      {
+        phases: [
+          { name: "descend", length: descend },
+          { name: "lowest", length: hold, still: true },
+          { name: "ascend", length: ascend },
+        ],
+      },
+      AutoMovieMotionHumanBase.stand(),
+      layers,
+      { decisive: "lowest" },
+    );
   }
 
   export interface IPatSurface {
@@ -433,16 +524,99 @@ export namespace AutoMovieMotionHumanEveryday {
     const { hand, above, target, count, cycleSeconds, hold } = props;
     const effector = { type: "hand", side: hand, surface: "palm" } as const;
     const pat: IAutoMovieMotionHumanOperand = AutoMovieMotionHumanRepeat.of({
-      start: "start", end: "rest", count, cycleSeconds, firstEvent: "ready",
+      start: "start",
+      end: "rest",
+      count,
+      cycleSeconds,
+      firstEvent: "ready",
       stroke: {
         type: "between",
         from: { effector, target: above, align: "frame" },
         to: { effector, target, align: "contact" },
       },
     });
-    return action("patSurface", { phases: [
-      { name: "pat", length: { type: "operation", operation: pat }, fixed: true },
-      { name: "rest", length: hold, still: true },
-    ] }, AutoMovieMotionHumanBase.entered(), [pat], {});
+    return action(
+      "patSurface",
+      {
+        phases: [
+          {
+            name: "pat",
+            length: { type: "operation", operation: pat },
+            fixed: true,
+          },
+          { name: "rest", length: hold, still: true },
+        ],
+      },
+      AutoMovieMotionHumanBase.entered(),
+      [pat],
+      {},
+    );
+  }
+
+  function action(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    support: IAutoMovieMotionHumanOperand | IAutoMovieMotionHumanPartEntered,
+    layers: readonly IAutoMovieMotionHumanOperand[],
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
+  ): IAutoMovieMotionHumanPlay {
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: support.type === "entered"
+          ? support
+          : { type: "input", operation: support.type, name: "support" },
+        parts: [{ type: "inputs", name: "layers", over: ["base"] }],
+        policy,
+      },
+      binding: {
+        timing,
+        ...(support.type === "entered" ? {} : { operands: { support } }),
+        groups: { layers },
+      },
+    };
+  }
+
+  function gaze(
+    name: string,
+    { hold, ...props }: ILook,
+  ): IAutoMovieMotionHumanPlay {
+    const waiting: IAutoMovieMotionHumanPhases.IPhase<string>[] = props.cue === undefined
+      ? []
+      : [
+          {
+            name: "wait",
+            length: {
+              type: "latency",
+              sense: props.cue === "seen" ? "seen" : "heard",
+            },
+            fixed: true,
+            event: false,
+          },
+        ];
+    return action(
+      name,
+      {
+        phases: [
+          ...waiting,
+          { name: "turn", length: props.rise, fixed: true, event: false },
+          { name: "dwell", length: hold, fixed: true, still: true },
+          { name: "relax", length: props.fall, fixed: true },
+        ],
+        names: { dwell: "settled" },
+      },
+      AutoMovieMotionHumanBase.entered(),
+      [
+        AutoMovieMotionHumanLook.at({
+          arrival: "gazeOn",
+          ...props,
+          start: "turn",
+          end: "end",
+        }),
+      ],
+      { family: "look", decisive: "settled" },
+    );
   }
 }

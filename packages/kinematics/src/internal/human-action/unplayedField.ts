@@ -5,7 +5,9 @@ import type { IHumanAction } from "./IHumanAction";
  * undefined. Left out in silence it would read as played. An entry goes with
  * the law that reads its field.
  */
-export function unplayedField(part: IHumanAction.Part): readonly (string | number)[] | undefined {
+export function unplayedField(
+  part: IHumanAction.Part,
+): readonly (string | number)[] | undefined {
   if (part.type === "support") {
     for (const [index, contact] of part.props.contacts?.entries() ?? [])
       for (const field of ["apex", "heading", "travel"] as const)
@@ -18,7 +20,10 @@ export function unplayedField(part: IHumanAction.Part): readonly (string | numbe
     if (part.props.support) return ["support"];
   } else if (part.type === "travel") {
     if (part.props.between) return ["between"];
-    for (const field of ["list", "landing", "toeOut", "drift", "scatter"] as const)
+    for (
+      const field of
+      ["list", "landing", "toeOut", "drift", "scatter"] as const
+    )
       if (part.props.gait?.[field] !== undefined) return ["gait", field];
   }
   return undefined;

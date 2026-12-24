@@ -5,9 +5,9 @@ import {
 
 import type { AutoMovieViewerDisplay } from "../../display/AutoMovieViewerDisplay";
 import type { AutoMovieViewer } from "../../mount/AutoMovieViewer";
+import type { IViewerClock } from "../playback/IViewerClock";
 import { clampViewerSecond } from "../playback/clampViewerSecond";
 import { closeViewerClock } from "../playback/closeViewerClock";
-import type { IViewerClock } from "../playback/IViewerClock";
 import { moveViewerClock } from "../playback/moveViewerClock";
 import { readViewerClock } from "../playback/readViewerClock";
 import type { IViewerMount } from "./IViewerMount";
@@ -16,9 +16,6 @@ import { createDisplayClock } from "./createDisplayClock";
 import { publishDisplayFrame } from "./publishDisplayFrame";
 import { redrawDisplayFrame } from "./redrawDisplayFrame";
 import { startMountClock } from "./startMountClock";
-
-/** A completed frame before the mount adds its own control. */
-type Completed = Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">;
 
 /**
  * Run a mount's frame loop: keep the viewport in step, ask the producer for
@@ -239,3 +236,6 @@ export function runViewerMount(
     AutoMovieRenderSceneRenderMode.restoreState([stopLoop], { error });
   }
 }
+
+/** A completed frame before the mount adds its own control. */
+type Completed = Omit<AutoMovieViewerDisplay.ICompletedFrame, "control">;

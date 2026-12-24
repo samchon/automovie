@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanPreparedSkin, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  IAutoMovieHumanPreparedSkin,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import type { IHumanBrowDraw } from "../brow-appearance/IHumanBrowDraw";
 import type { IHumanBrowSet } from "../brow-appearance/IHumanBrowSet";
@@ -30,7 +33,9 @@ export function bindHumanBrows(
   };
   return bindHumanAttachment(body, {
     vertices: cards.vertices,
-    roots: Array.from(cards.sources, (vertex: number): IHumanAttachment["roots"][number] =>
+    roots: Array.from(cards.sources, (
+      vertex: number,
+    ): IHumanAttachment["roots"][number] =>
       ({ count: 1, shares: [[vertex, 1]] })),
     uvs: cards.uvs,
     indices: cards.indices,

@@ -12,11 +12,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
-type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * The lid of a takeaway cup over a rim at height `rim`: a skirt that grips the
  * rim from outside, a plate with a sip hole through a raised spout toward `+Z`,
@@ -187,3 +182,8 @@ export function declareTakeawayLid(props: {
     ],
   };
 }
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
+type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

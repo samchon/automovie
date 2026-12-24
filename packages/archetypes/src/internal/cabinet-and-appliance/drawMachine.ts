@@ -21,14 +21,6 @@ const MASS_LIMIT: IAutoMovieModelLimit<Dimension> = {
   source: "Supply the measured empty service-cabinet mass in kilograms.",
 };
 
-/** What a machine's draw reads of its parameters. */
-interface IMachineDrawParams extends Readonly<
-  Partial<Record<Dimension, number>>
-> {
-  readonly model?: AutoMovieArchetypeMachine.Model;
-  readonly sizes?: "published" | "specimen";
-}
-
 /** The dimensions and catalogue models of the standing service machines. */
 export function drawMachine(
   kind: AutoMovieArchetypeMachine.Kind,
@@ -91,4 +83,12 @@ export function drawMachine(
       },
     },
   };
+}
+
+/** What a machine's draw reads of its parameters. */
+interface IMachineDrawParams extends Readonly<
+  Partial<Record<Dimension, number>>
+> {
+  readonly model?: AutoMovieArchetypeMachine.Model;
+  readonly sizes?: "published" | "specimen";
 }

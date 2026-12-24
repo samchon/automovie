@@ -36,7 +36,10 @@ const SIDES = [
 ] as const;
 
 const PAINT = { color: "#b8412f", density: MATERIAL_DENSITIES.steel } as const;
-const METAL = { color: "#8a8d91", density: MATERIAL_DENSITIES.aluminium } as const;
+const METAL = {
+  color: "#8a8d91",
+  density: MATERIAL_DENSITIES.aluminium,
+} as const;
 const BLACK = { color: "#22262b", density: MATERIAL_DENSITIES.rubber } as const;
 
 /**
@@ -274,7 +277,9 @@ export function createBicycleArchetype(
         shape: {
           type: "convex",
           points: [-0.015, 0.015].flatMap((y) =>
-            ([[0.5, -0.5], [0.5, -0.2], [0.15, 0.5]] as const).flatMap(([x, z]) =>
+            ([[0.5, -0.5], [0.5, -0.2], [0.15, 0.5]] as const).flatMap((
+              [x, z],
+            ) =>
               [-1, 1].map((sign) => ({
                 x: scaled(sign * x, saddleWidth), y, z: scaled(z, saddleLength),
               })),

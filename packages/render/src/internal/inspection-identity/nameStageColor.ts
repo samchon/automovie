@@ -14,7 +14,10 @@ export function nameStageColor(
   index: number,
 ): AutoMovieRenderInspectionPalette.IStageColor {
   const drawn: THREE.Color = colorForSemanticMaskIndex(index);
-  const { h }: THREE.HSL = drawn.getHSL({ h: 0, s: 0, l: 0 }, THREE.SRGBColorSpace);
+  const { h }: THREE.HSL = drawn.getHSL(
+    { h: 0, s: 0, l: 0 },
+    THREE.SRGBColorSpace,
+  );
   return {
     name: `${HUES[Math.round(h * HUES.length) % HUES.length]!} ${drawn.getHexString()}`,
     color: drawn.getHex(),
@@ -23,6 +26,16 @@ export function nameStageColor(
 
 /** The primary, secondary and tertiary hues of light, 30 degrees apart. */
 const HUES: readonly string[] = [
-  "red", "orange", "yellow", "chartreuse", "green", "spring green",
-  "cyan", "azure", "blue", "violet", "magenta", "rose",
+  "red",
+  "orange",
+  "yellow",
+  "chartreuse",
+  "green",
+  "spring green",
+  "cyan",
+  "azure",
+  "blue",
+  "violet",
+  "magenta",
+  "rose",
 ];

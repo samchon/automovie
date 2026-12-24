@@ -267,7 +267,9 @@ export namespace AutoMovieKinematicsStatementMeasuring {
    * It changes nothing and keeps nothing. The cost is one pass over the links above the
    * frames, and one step for each unknown.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured, IMeasured> {
+  export function measure(
+    props: IProps,
+  ): IAutoMovieStagingResult<IMeasured, IMeasured> {
     return measureStatement(props);
   }
 }

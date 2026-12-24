@@ -18,7 +18,11 @@ import { prepareRelations } from "./prepareRelations";
  *
  * A coordinate that something leads takes part by its known movement and feels nothing.
  */
-export function preparePoses(report: IFindingReport, { bodies, locks: stated }: AutoMoviePhysicsLooseSimulation.IProps, { rigids, joints }: Pick<IPreparedRigids, "rigids" | "joints">): IPreparedPoses {
+export function preparePoses(
+  report: IFindingReport,
+  { bodies, locks: stated }: AutoMoviePhysicsLooseSimulation.IProps,
+  { rigids, joints }: Pick<IPreparedRigids, "rigids" | "joints">,
+): IPreparedPoses {
   const poses: ILoosePose[] = [];
   const relations: ILooseRelation[] = [];
   const latches: ILooseLatch[] = [];
@@ -26,13 +30,28 @@ export function preparePoses(report: IFindingReport, { bodies, locks: stated }: 
   const locks: ILooseLock[] = [];
   const known: Map<number, ILoosePose> = new Map();
   for (const [index, { body, rig, pieces }] of bodies.entries()) {
-    const own: readonly ILooseJoint[] = joints.filter(({ child }) => rigids[child].index === index);
+    const own: readonly ILooseJoint[] = joints.filter(
+      ({ child }) => rigids[child].index === index,
+    );
     if (own.length === 0) continue;
     const numbers: Int32Array = new Int32Array(rig.coordinates.length).fill(-1);
-    for (const { first, freedoms } of own) for (const [k, { coordinate }] of freedoms.entries()) numbers[coordinate] = first + k;
+    for (const { first, freedoms } of own)
+      for (
+      const [k, { coordinate }] of
+      freedoms.entries()
+    )
+      numbers[coordinate] =
+      first + k;
     const plain: ILoosePose = {
-      rig, numbers, still: pieces ? pieces.still.slice() : Float64Array.from(rig.coordinates, ({ rest }) => rest), led: [],
-      units: Float64Array.from(rig.coordinates, ({ unit }) => (unit === "deg" ? Math3.radians(1) : 1)),
+      rig,
+      numbers,
+      still: pieces
+        ? pieces.still.slice()
+        : Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      led: [],
+      units: Float64Array.from(rig.coordinates, ({ unit }) => (unit === "deg"
+        ? Math3.radians(1)
+        : 1)),
     };
     const number: number = poses.length;
     const bound: readonly ILooseRelation[] = prepareRelations(plain, number);
@@ -44,16 +63,32 @@ export function preparePoses(report: IFindingReport, { bodies, locks: stated }: 
       if (by) groups.push([coordinate, by.coordinate]);
       const { joint, first, count } = rig.links[link];
       const kind: IAutoMovieRigJointMotion = rig.rig.joints![joint].motion;
-      if (motion === "twist" && kind.type === "ball") groups.push(Array.from({ length: count }, (_, k) => first + k));
+      if (motion === "twist" && kind.type === "ball")
+        groups.push(Array.from({ length: count }, (
+        _,
+        k,
+      ) => first + k));
     }
     for (const coupling of rig.couplings) {
-      if (coupling.type === "sum" && coupling.least < coupling.most) groups.push([...coupling.coordinates]);
+      if (coupling.type === "sum" && coupling.least < coupling.most)
+        groups.push([...coupling.coordinates]);
       if (coupling.type !== "latch" || numbers[coupling.locked] < 0) continue;
-      latches.push({ pose: number, number: numbers[coupling.locked], by: coupling.by, least: coupling.least, most: coupling.most });
+      latches.push({
+        pose: number,
+        number: numbers[coupling.locked],
+        by: coupling.by,
+        least: coupling.least,
+        most: coupling.most,
+      });
     }
-    mates.push(...groups.map((group) => group.map((one) => numbers[one]).filter((one) => one >= 0)).filter(({ length }) => length > 1));
+    mates.push(
+      ...groups.map((group) => group.map((one) => numbers[one]).filter((one) => one >= 0)).filter((
+        { length },
+      ) => length > 1),
+    );
     const read: ReadonlySet<number> = new Set([
-      ...bound.flatMap(({ coordinates }) => coordinates), ...groups.filter((group) => group.some((one) => numbers[one] >= 0)).flat(),
+      ...bound.flatMap(({ coordinates }) => coordinates),
+      ...groups.filter((group) => group.some((one) => numbers[one] >= 0)).flat(),
       ...latches.flatMap(({ pose, by }) => (pose === number ? [by] : [])),
     ]);
     const pose: ILoosePose = {

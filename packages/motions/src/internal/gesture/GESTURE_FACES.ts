@@ -1,4 +1,7 @@
-import type { AutoMovieFacialControlChannel, IAutoMovieExpressionRecipe } from "@automovie/interface";
+import type {
+  AutoMovieFacialControlChannel,
+  IAutoMovieExpressionRecipe,
+} from "@automovie/interface";
 
 import { EMOTION_FACES } from "../facial-expression/EMOTION_FACES";
 import { facialRecipe } from "../facial-expression/facialRecipe";
@@ -224,5 +227,9 @@ export const GESTURE_FACES = {
 function shareOf(
   name: string, face: Readonly<Partial<Record<AutoMovieFacialControlChannel, number>>>, weight: number,
 ): IAutoMovieExpressionRecipe {
-  return { name, bases: [{ type: "recipe", recipe: facialRecipe(name, face), weight }], channels: {} };
+  return {
+    name,
+    bases: [{ type: "recipe", recipe: facialRecipe(name, face), weight }],
+    channels: {},
+  };
 }

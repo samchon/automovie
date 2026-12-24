@@ -1,10 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import type { AutoMovieGeometryPhysicalJointChart } from "../../physics/constraint/AutoMovieGeometryPhysicalJointChart";
-import { AutoMovieGeometryPhysicalJointChartOperations } from "../../operations/AutoMovieGeometryPhysicalJointChartOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
-import type { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieMeasurePhysicalJointLimits,
@@ -16,6 +9,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometryPhysicalJointChartOperations } from "../../operations/AutoMovieGeometryPhysicalJointChartOperations";
+import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
+import type { AutoMovieGeometryPhysicalJointChart } from "../../physics/constraint/AutoMovieGeometryPhysicalJointChart";
 import type {
   IMeasurePhysicalJointLimitsAxis,
 } from "./IMeasurePhysicalJointLimitsAxis";

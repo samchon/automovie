@@ -1,6 +1,7 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createLadleArchetype } from "../../../internal/hand-tool-geometry/createLadleArchetype";
 
 /** Constructs a steel hook ladle with a pinch grip and a hollow bowl. */

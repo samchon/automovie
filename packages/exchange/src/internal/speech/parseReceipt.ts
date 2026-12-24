@@ -16,7 +16,9 @@ import { readLineRecord } from "./readLineRecord";
  * A field that is missing or of another type is blank in the result, with a finding.
  * The key of the request is recomputed where the request is whole.
  */
-export function parseReceipt(source: ILineSource): IAutoMovieProductionTtsReceipt {
+export function parseReceipt(
+  source: ILineSource,
+): IAutoMovieProductionTtsReceipt {
   const { record, findings }: ILineSource = source;
   const { aligner, phonemeChunks, ...rest }: Record<string, unknown> = record;
   let whole: boolean = typeof record.text === "string" && record.text !== "";

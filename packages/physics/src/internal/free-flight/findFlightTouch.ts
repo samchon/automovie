@@ -37,8 +37,16 @@ export function findFlightTouch(
   finest: number,
 ): IFlightTouch | null {
   const { report, solids, links, distance: slack } = given;
-  const moves: readonly AutoMoviePhysicsInfluencePreparing.IMove[] = [move, ...solids];
-  const read = (solid: number, second: number): IFlightTouch => readGap(given, move, solid, second);
+  const moves: readonly AutoMoviePhysicsInfluencePreparing.IMove[] = [
+    move,
+    ...solids,
+  ];
+  const read = (solid: number, second: number): IFlightTouch => readGap(
+    given,
+    move,
+    solid,
+    second,
+  );
   /** Come to the touch between a pose that is apart and a second at which it is not. */
   const approach = (last: IFlightTouch, until: number): IFlightTouch => {
     let [touch, inside]: [IFlightTouch, number] = [last, until];
@@ -50,13 +58,26 @@ export function findFlightTouch(
       else inside = middle;
     }
   };
-  const search = (solid: number, from: number, last: number, why: string): IFlightTouch | null => {
+  const search = (
+    solid: number,
+    from: number,
+    last: number,
+    why: string,
+  ): IFlightTouch | null => {
     const step: number = Math.max(STEP, (last - from) / MOST);
-    report.tell("undecided", [solid, step], "a proof that the body meets the solid or passes it",
-      `Whether the body meets solid ${solid} is not proven: ${why}. It is looked for every ${step} seconds, so a shorter touch may be missed.`, "Give the solid a simpler shape, or shorten the time.");
+    report.tell(
+      "undecided",
+      [solid, step],
+      "a proof that the body meets the solid or passes it",
+      `Whether the body meets solid ${solid} is not proven: ${why}. It is looked for every ${step} seconds, so a shorter touch may be missed.`,
+      "Give the solid a simpler shape, or shorten the time.",
+    );
     let before: IFlightTouch = read(solid, from);
     for (let count: number = 1; before.gap > 0 && before.second < last; ++count) {
-      const now: IFlightTouch = read(solid, Math.min(last, from + count * step));
+      const now: IFlightTouch = read(
+        solid,
+        Math.min(last, from + count * step),
+      );
       if (now.gap <= 0) return approach(before, now.second);
       before = now;
     }
@@ -74,19 +95,32 @@ export function findFlightTouch(
       open.push([solid, entry]);
       continue;
     }
-    const touch: IFlightTouch = there.gap > 0 ? there : approach(read(solid, from), entry);
+    const touch: IFlightTouch = there.gap > 0
+      ? there
+      : approach(read(solid, from), entry);
     if (!first || touch.second < first.second) first = touch;
   }
   // Earlier begins come first, and what a found touch lies before need not be tested.
-  for (const from of [...new Set(open.map(([, second]) => second))].sort((a, b) => a - b)) {
+  for (
+    const from of
+    [...new Set(open.map(([, second]) => second))].sort((a, b) => a - b)
+  ) {
     const last: number = first ? first.second : to;
     if (from >= last) break;
-    const own: readonly number[] = open.flatMap(([solid, second]) => (second === from ? [solid] : []));
+    const own: readonly number[] = open.flatMap(
+      ([solid, second]) => (second === from ? [solid] : []),
+    );
     const proven = AutoMoviePhysicsClearanceProof.prove({
-      bodies: links!, domain: [{ from, to: last }], slack, resolution: Float64Array.of(finest), until: "first", most: MOST,
+      bodies: links!,
+      domain: [{ from, to: last }],
+      slack,
+      resolution: Float64Array.of(finest),
+      until: "first",
+      most: MOST,
       pairs: own.map((solid) => ({ type: "apart", a: solid + 1, b: 0, gap: 0 })),
       place: ([second], out): void => {
-        for (const [link, one] of moves.entries()) placeMove(one, second, out, 7 * link);
+        for (const [link, one] of moves.entries())
+          placeMove(one, second, out, 7 * link);
       },
       vary: ([low], [high], out): void => {
         for (const [link, one] of moves.entries()) {
@@ -95,24 +129,31 @@ export function findFlightTouch(
         }
       },
       bend: (low, high, out): void => {
-        for (const [link, one] of moves.entries()) out.set(boundMove(one, low, high).slice(2), 4 * link);
+        for (const [link, one] of moves.entries())
+          out.set(boundMove(one, low, high).slice(2), 4 * link);
       },
     });
-    const answers: AutoMoviePhysicsClearanceProof.IAnswer[] | null = proven.success ? [...proven.value] : null;
+    const answers: AutoMoviePhysicsClearanceProof.IAnswer[] | null = proven.success
+      ? [...proven.value]
+      : null;
     for (const [pair, solid] of own.entries()) {
-      const answer: AutoMoviePhysicsClearanceProof.IAnswer | undefined = answers?.find((one) => one.pair === pair);
+      const answer: AutoMoviePhysicsClearanceProof.IAnswer | undefined = answers?.find(
+        (one) => one.pair === pair,
+      );
       let touch: IFlightTouch | null;
       if (answer?.type === "clear") continue;
       if (answer?.type === "below") {
         const [span] = answer.spans;
         const begin: IFlightTouch = read(solid, span.from[0]);
-        if (begin.gap > 0) touch = approach(begin, span.worst ? span.worst.at[0] : span.to[0]);
+        if (begin.gap > 0)
+          touch = approach(begin, span.worst ? span.worst.at[0] : span.to[0]);
         else {
           // The proof admits a depth of its slack, so the touch lies a little before.
           const earlier: IFlightTouch = read(solid, from);
           touch = earlier.gap > 0 ? approach(earlier, span.from[0]) : earlier;
         }
-      } else touch = search(solid, from, last, answer?.reason ?? (proven.success ? "the poses were used up" : proven.errors[0].reason));
+      } else touch =
+        search(solid, from, last, answer?.reason ?? (proven.success ? "the poses were used up" : proven.errors[0].reason));
       if (touch && (!first || touch.second < first.second)) first = touch;
     }
   }

@@ -1,4 +1,9 @@
-import type { AutoMovieFilmFindingKind, IAutoMovieCompilerFinding, IAutoMovieCompilerFilm, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieFilmFindingKind,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { filmFinding } from "../diagnostics/filmFinding";
 import { refuse } from "../diagnostics/refuse";
@@ -12,7 +17,8 @@ export function audioStarts(
   const valid: ReturnType<typeof playback> = playback(clock, 0);
   if (!valid.success) return valid;
   const decoded: Map<string, IAutoMovieCompilerFilm.IAsset | null> = new Map();
-  for (const asset of assets) decoded.set(asset.asset, decoded.has(asset.asset) ? null : asset);
+  for (const asset of assets)
+    decoded.set(asset.asset, decoded.has(asset.asset) ? null : asset);
   return { success: true, value: cues.map((cue: IAutoMovieCompilerFilm.ICue, index: number):
     IAutoMovieResult<IAutoMovieCompilerFilm.IStart | null, IAutoMovieCompilerFinding<AutoMovieFilmFindingKind>, null> => {
     const source: IAutoMovieCompilerFilm.IAsset | null | undefined = decoded.get(cue.asset);

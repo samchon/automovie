@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { EQUINE_LUNGE_WHIP_BUILD } from "../../../internal/equine-equipment/EQUINE_LUNGE_WHIP_BUILD";
 import { declareLungeWhip } from "../../../internal/equine-equipment/declareLungeWhip";
 

@@ -3,19 +3,6 @@ import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 
-/** The manifest fields that name a package's dependencies and shipped files. */
-interface IManifest {
-  dependencies?: Record<string, string>;
-  devDependencies?: Record<string, string>;
-  files?: string[];
-}
-
-/** The page where a reader of an installed package starts. */
-const START: string = "AGENTS.md";
-
-/** The folder that holds every page the start leads to. */
-const SKILLS: string = ".agents/skills";
-
 /**
  * A production can follow each installed authoring guide into its skills.
  *
@@ -26,20 +13,35 @@ export function test_sdk_authoring_guides(): void {
   const load: NodeJS.Require = createRequire(path.resolve("package.json"));
   const production: IManifest = readManifest(process.cwd());
   let guided: number = 0;
-  for (const name of Object.keys({ ...production.dependencies, ...production.devDependencies })) {
+  for (
+    const name of
+    Object.keys({
+      ...production.dependencies,
+      ...production.devDependencies,
+    })
+  ) {
     const folder: string = path.resolve("node_modules", name);
-    if (!existsSync(folder) || !readManifest(folder).files?.includes(START)) continue;
+    if (!existsSync(folder) || !readManifest(folder).files?.includes(START))
+      continue;
     guided++;
     const reached: Set<string> = new Set([START]);
     for (const page of reached) {
       const file: string = load.resolve(`${name}/${page}`);
       const guide: string = readFileSync(file, "utf8");
       if (page.endsWith("/SKILL.md")) assert.match(guide, /^name: /mu, file);
-      for (const [, link] of guide.matchAll(/\]\(([^)#]+\.md)(?:#[^)]*)?\)/gu)) {
+      for (const [, link] of guide.matchAll(
+        /\]\(([^)#]+\.md)(?:#[^)]*)?\)/gu,
+      )) {
         if (link === undefined || /^https?:\/\//u.test(link)) continue;
         const target: string = path.posix.join(path.posix.dirname(page), link);
-        assert.ok(existsSync(path.join(folder, target)), `${file} -> ${link} leads to no shipped page`);
-        assert.ok(target.startsWith(`${SKILLS}/`), `${file} -> ${link} leaves ${SKILLS}`);
+        assert.ok(
+          existsSync(path.join(folder, target)),
+          `${file} -> ${link} leads to no shipped page`,
+        );
+        assert.ok(
+          target.startsWith(`${SKILLS}/`),
+          `${file} -> ${link} leaves ${SKILLS}`,
+        );
         reached.add(target);
       }
     }
@@ -54,6 +56,19 @@ export function test_sdk_authoring_guides(): void {
   }
   assert.ok(guided > 0, `No installed package ships ${START}`);
 }
+
+/** The manifest fields that name a package's dependencies and shipped files. */
+interface IManifest {
+  dependencies?: Record<string, string>;
+  devDependencies?: Record<string, string>;
+  files?: string[];
+}
+
+/** The page where a reader of an installed package starts. */
+const START: string = "AGENTS.md";
+
+/** The folder that holds every page the start leads to. */
+const SKILLS: string = ".agents/skills";
 
 function readManifest(folder: string): IManifest {
   return JSON.parse(readFileSync(path.join(folder, "package.json"), "utf8"));

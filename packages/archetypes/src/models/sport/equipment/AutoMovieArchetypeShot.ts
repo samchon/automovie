@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SHOT_BANDS } from "../../../internal/sport-implements/SHOT_BANDS";
 import { SHOT_REFERENCE } from "../../../internal/sport-implements/SHOT_REFERENCE";
 import { SHOT_UNITS } from "../../../internal/sport-implements/SHOT_UNITS";
 import { createShotArchetype } from "../../../internal/sport-implements/createShotArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Shot. */
 export namespace AutoMovieArchetypeShot {
@@ -51,7 +51,10 @@ export namespace AutoMovieArchetypeShot {
   }
 
   /** Every category, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ men: true, women: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    men: true,
+    women: true,
+  });
 
   /** Each dimension's unit, which its band and any model's figure for it share. */
   export const UNITS: Readonly<

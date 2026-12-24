@@ -24,8 +24,10 @@ export namespace AutoMovieMotionRotorcraft {
   }
 
   /** A quadrotor course with each rotor bound to its blades. */
-  export interface ICourse
-    extends Omit<IAutoMovieMotionTravelRotors, "type" | "rotors"> {
+  export interface ICourse extends Omit<
+    IAutoMovieMotionTravelRotors,
+    "type" | "rotors"
+  > {
     /**
      * Points of one hover or flight arc.
      *
@@ -146,7 +148,9 @@ export namespace AutoMovieMotionRotorcraft {
       course: {
         type: "states",
         states: cues.map(
-          ({ time, position, velocity, pitch }): IAutoMovieMotionCourseStates.IState => ({
+          (
+            { time, position, velocity, pitch },
+          ): IAutoMovieMotionCourseStates.IState => ({
             time,
             position,
             velocity,

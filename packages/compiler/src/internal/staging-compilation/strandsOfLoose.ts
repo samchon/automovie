@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
@@ -12,10 +15,6 @@ import { placeFinding } from "./placeFinding";
 import { stagingFinding } from "./stagingFinding";
 import { statementInterval } from "./statementInterval";
 import { writeSize } from "./writeSize";
-
-type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
-type IPart = AutoMoviePhysicsLooseSimulation.IPart;
-type IStrand = AutoMoviePhysicsLooseSimulation.IStrand;
 
 /**
  * Write the ties that cannot be stretched and that reach something loose, each as a bound on the length of its
@@ -37,14 +36,23 @@ export function strandsOfLoose(props: {
   const { timed: { staging, schedule: { seconds } }, interval, moves, ends, tell } = props;
   return staging.statements.flatMap((resolved, statement) => {
     const { statement: influence, address, frames } = resolved;
-    if (influence.type !== "influence" || influence.law.type !== "tie" || influence.law.stretch !== null) return [];
+    if (
+      influence.type !== "influence" || influence.law.type !== "tie" || influence.law.stretch !== null
+    )
+      return [];
     if (!frames.some((frame) => movesFrame(staging, frame, moves))) return [];
     const { law } = influence;
     const whole: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     const during: IAutoMovieMotionInterval | null = whole.start <= whole.end ? lifeOfFrames(staging, seconds, frames, whole) : null;
     // `readLaws` tells of a tie whose bodies do not exist together.
-    if (during === null || during.end < interval.start || interval.end < during.start) return [];
-    if (interval.start < interval.end && (during.end === interval.start || during.start === interval.end || during.start === during.end)) return [];
+    if (
+      during === null || during.end < interval.start || interval.end < during.start
+    )
+      return [];
+    if (
+      interval.start < interval.end && (during.end === interval.start || during.start === interval.end || during.start === during.end)
+    )
+      return [];
 
     const length: IAutoMovieStagedCurve | null = writeSize(seconds, resolved, law.length, { start: Math.max(during.start, interval.start), end: Math.min(during.end, interval.end) });
     if (length === null) {
@@ -55,7 +63,10 @@ export function strandsOfLoose(props: {
       })));
       return [];
     }
-    const written: readonly IEnd[] = frames.flatMap((frame, index): readonly IEnd[] => {
+    const written: readonly IEnd[] = frames.flatMap((
+      frame,
+      index,
+    ): readonly IEnd[] => {
       const end: IEnd | null = ends.write(statement, ["law", ...(index === 0 ? ["a"] : index === 1 ? ["b"] : ["over", index - 2])], frame, WORLD.at);
       return end === null ? [] : [end];
     });
@@ -65,3 +76,7 @@ export function strandsOfLoose(props: {
     return [{ key: addressKey(address), strand: { statement, during, a, b, over, length, breaks: law.breaks ?? null } }];
   });
 }
+type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
+type IPart = AutoMoviePhysicsLooseSimulation.IPart;
+
+type IStrand = AutoMoviePhysicsLooseSimulation.IStrand;

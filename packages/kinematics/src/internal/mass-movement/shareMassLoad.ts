@@ -1,5 +1,9 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieQuadraticRow, IAutoMovieResolvedContact, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieQuadraticRow,
+  IAutoMovieResolvedContact,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ILevelPoint } from "./ILevelPoint";
 import { readContactShare } from "./readContactShare";
@@ -31,7 +35,10 @@ export function shareMassLoad(
     parts.push({ first: places.length, count: corners.length });
     for (const corner of corners) {
       const rise: number = (line.y - corner.y) / force.y;
-      places.push({ x: (corner.x + rise * force.x - line.x) / scale, z: (corner.z + rise * force.z - line.z) / scale });
+      places.push({
+        x: (corner.x + rise * force.x - line.x) / scale,
+        z: (corner.z + rise * force.z - line.z) / scale,
+      });
       diagonal.push(2 * corners.length);
     }
   }
@@ -51,10 +58,16 @@ export function shareMassLoad(
         weights: new Array<number>(count).fill(1), lower: least, upper: most,
       });
   }
-  const { status, primal } = Math3.solveQuadraticProgram({ diagonal, linear: diagonal.map(() => 0), rows });
+  const { status, primal } = Math3.solveQuadraticProgram({
+    diagonal,
+    linear: diagonal.map(() => 0),
+    rows,
+  });
   if (status !== 1) return undefined;
   const kept: readonly number[] = primal.map((part) => Math.max(0, part));
   // The parts sum to 1 but for the rounding of the program, which must not change the weight.
   const sum: number = kept.reduce((total, part) => total + part, 0);
-  return parts.map(({ first, count }) => kept.slice(first, first + count).map((part) => part / sum));
+  return parts.map(({ first, count }) =>
+    kept.slice(first, first + count).map((part) => part / sum),
+  );
 }

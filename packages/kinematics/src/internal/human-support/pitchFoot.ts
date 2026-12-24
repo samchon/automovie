@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 /**
  * Raise the heel about a sole point until the ankle meets its flexion limit.
@@ -14,9 +20,19 @@ import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } f
  * A pitch leaves the lateral offset unchanged and moves only L, which the
  * iteration carries to its fixed point.
  */
-export function pitchFoot(hip: Vector, foot: Frame, thigh: number, shin: number, kept: Vector, limit: number): Frame {
+export function pitchFoot(
+  hip: Vector,
+  foot: Frame,
+  thigh: number,
+  shin: number,
+  kept: Vector,
+  limit: number,
+): Frame {
   const inverse = Q.inverse(foot.rotation);
-  const entered: Vector = Q.rotateVector(inverse, V.subtract(hip, foot.position));
+  const entered: Vector = Q.rotateVector(
+    inverse,
+    V.subtract(hip, foot.position),
+  );
   const side: number = entered.x;
   function extent(squared: number): number {
     return (squared + (shin - thigh) * (shin + thigh)) / (2 * shin);
@@ -24,7 +40,9 @@ export function pitchFoot(hip: Vector, foot: Frame, thigh: number, shin: number,
   let along: number = extent(V.dot(entered, entered));
   const lateral: number = side / along;
   if (!(along > 0 && Math.abs(lateral) < 1)) return foot;
-  const lean: number = Math.sqrt(Math.max(0, thigh * thigh - (along - shin) * (along - shin)));
+  const lean: number = Math.sqrt(
+    Math.max(0, thigh * thigh - (along - shin) * (along - shin)),
+  );
   const flexion: number = Math.atan2(entered.z, entered.y) +
     Math.atan2(lean, along * Math.sqrt((1 - lateral) * (1 + lateral)));
   const bound: number = limit * Q.DEG2RAD;
@@ -39,9 +57,15 @@ export function pitchFoot(hip: Vector, foot: Frame, thigh: number, shin: number,
     const x: number = side / along;
     if (!(Math.abs(x) < 1)) return foot;
     const c: number = Math.sqrt((1 - x) * (1 + x));
-    const k: Vector = V.subtract({ x: shin * x, y: shin * c * cosine, z: shin * c * sine }, kept);
+    const k: Vector = V.subtract(
+      { x: shin * x, y: shin * c * cosine, z: shin * c * sine },
+      kept,
+    );
     const a: number = h.y * k.y + h.z * k.z, b: number = h.z * k.y - h.y * k.z;
-    const ratio: number = ((V.dot(h, h) + V.dot(k, k) - thigh * thigh) / 2 - h.x * k.x) / Math.hypot(a, b);
+    const ratio: number = ((V.dot(h, h) + V.dot(k, k) -
+      thigh * thigh) / 2 -
+      h.x * k.x) /
+      Math.hypot(a, b);
     if (!(Math.abs(ratio) <= 1)) return foot;
     const middle: number = Math.atan2(b, a), spread: number = Math.acos(ratio);
     let next: number | undefined;
@@ -50,7 +74,13 @@ export function pitchFoot(hip: Vector, foot: Frame, thigh: number, shin: number,
       // The knee bends forward only while the hip stays behind the shank.
       const y: number = h.y * Math.cos(angle) + h.z * Math.sin(angle) - k.y;
       const z: number = h.z * Math.cos(angle) - h.y * Math.sin(angle) - k.z;
-      if (angle > 0 && z * cosine - y * sine <= 0 && (next === undefined || angle < next)) next = angle;
+      if (
+        angle > 0 &&
+        z * cosine - y * sine <= 0 &&
+        (next === undefined ||
+        angle < next)
+      )
+        next = angle;
     }
     if (next === undefined) return foot;
     const settled: boolean = Math.abs(next - rise) <= 8 * Number.EPSILON;
@@ -60,7 +90,18 @@ export function pitchFoot(hip: Vector, foot: Frame, thigh: number, shin: number,
     const z: number = h.z * Math.cos(rise) - h.y * Math.sin(rise) + kept.z;
     along = extent(side * side + y * y + z * z);
   }
-  const rotation = Q.multiply(foot.rotation, Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(rise / Q.DEG2RAD));
-  return { rotation, position: V.add(foot.position,
-    V.subtract(Q.rotateVector(foot.rotation, kept), Q.rotateVector(rotation, kept))) };
+  const rotation = Q.multiply(
+    foot.rotation,
+    Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(rise / Q.DEG2RAD),
+  );
+  return {
+    rotation,
+    position: V.add(
+      foot.position,
+      V.subtract(
+        Q.rotateVector(foot.rotation, kept),
+        Q.rotateVector(rotation, kept),
+      ),
+    ),
+  };
 }

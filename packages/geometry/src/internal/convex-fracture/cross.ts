@@ -1,4 +1,7 @@
-import { multiplyMotionKeyFractions, subtractMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
+import {
+  multiplyMotionKeyFractions,
+  subtractMotionKeyFractions,
+} from "../exact-polynomials/motionKeyFraction";
 import { type IPoint } from "./IPoint";
 
 export function cross(a: IPoint, b: IPoint): IPoint {

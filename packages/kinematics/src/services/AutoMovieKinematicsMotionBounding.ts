@@ -42,7 +42,9 @@ export namespace AutoMovieKinematicsMotionBounding {
    * kind `undecided`, because a guess would let it pass a test. The cost grows with the links
    * and with the pieces of the curves in the interval.
    */
-  export function bound(props: IProps): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[], readonly IAutoMovieStagedBound[]> {
+  export function bound(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAutoMovieStagedBound[], readonly IAutoMovieStagedBound[]> {
     return boundMotion(props);
   }
 }

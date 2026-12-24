@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerReader, IAutoMovieStagedSample } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerReader,
+  IAutoMovieStagedSample,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionPlaying } from "../../services/AutoMovieKinematicsMotionPlaying";
 

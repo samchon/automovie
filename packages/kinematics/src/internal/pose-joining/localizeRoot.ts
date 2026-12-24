@@ -1,5 +1,13 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieResolvedPose, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IPoseState } from "./IPoseState";
 
@@ -24,10 +32,22 @@ export function localizeRoot(
 ): void {
   const vector = (from: Float64Array, at: number): IAutoMovieVector3 =>
     ({ x: from[at]!, y: from[at + 1]!, z: from[at + 2]! });
-  const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({ ...vector(frames, 3), w: frames[6]! });
-  const away: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(root.position, vector(frames, 0));
-  const turning: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(vector(velocities, 3), AutoMovieGeometryMath.radians(1));
-  const place: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(back, away);
+  const back: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({
+    ...vector(frames, 3),
+    w: frames[6]!,
+  });
+  const away: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    root.position,
+    vector(frames, 0),
+  );
+  const turning: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    vector(velocities, 3),
+    AutoMovieGeometryMath.radians(1),
+  );
+  const place: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    back,
+    away,
+  );
   const speed: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     back,
     AutoMovieGeometryVector3.subtract(
@@ -35,15 +55,40 @@ export function localizeRoot(
       AutoMovieGeometryVector3.cross(turning, away),
     ),
   );
-  const attitude: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(back, root.rotation);
+  const attitude: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    back,
+    root.rotation,
+  );
   const spin: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
     AutoMovieGeometryQuaternion.inverse(root.rotation),
     AutoMovieGeometryVector3.subtract(
-      AutoMovieGeometryVector3.scale(velocity.angular, AutoMovieGeometryMath.radians(1)),
+      AutoMovieGeometryVector3.scale(
+        velocity.angular,
+        AutoMovieGeometryMath.radians(1),
+      ),
       turning,
     ),
   );
-  const change: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(attitude, { ...spin, w: 0 });
-  out.values.set([place.x, place.y, place.z, attitude.x, attitude.y, attitude.z, attitude.w]);
-  out.rates.set([speed.x, speed.y, speed.z, change.x / 2, change.y / 2, change.z / 2, change.w / 2]);
+  const change: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    attitude,
+    { ...spin, w: 0 },
+  );
+  out.values.set([
+    place.x,
+    place.y,
+    place.z,
+    attitude.x,
+    attitude.y,
+    attitude.z,
+    attitude.w,
+  ]);
+  out.rates.set([
+    speed.x,
+    speed.y,
+    speed.z,
+    change.x / 2,
+    change.y / 2,
+    change.z / 2,
+    change.w / 2,
+  ]);
 }

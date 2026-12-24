@@ -1,11 +1,11 @@
 import {
-  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryKeyframesOperations as Keys,
+  AutoMovieGeometryKeyframeSearch as Search,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieMotion,
   IAutoMovieMotionSample,
+  IAutoMovieCompilerMotion as Motion,
 } from "@automovie/interface";
 
 import { prepareEasedSegment } from "../keyframes/motion-sampling/prepareEasedSegment";
@@ -13,7 +13,9 @@ import { prepareInterpolateKeys } from "../keyframes/motion-sampling/prepareInte
 import { prepareMotionSample } from "../keyframes/motion-sampling/prepareMotionSample";
 import { constraintResult } from "./constraintResult";
 
-export function preparePlayback(source: IAutoMovieMotion): ReturnType<Motion["query"]["preparePlayback"]> {
+export function preparePlayback(
+  source: IAutoMovieMotion,
+): ReturnType<Motion["query"]["preparePlayback"]> {
   return constraintResult("$input", () => {
     const motion = structuredClone(source);
     const keys = motion.keyframes;
@@ -32,11 +34,14 @@ export function preparePlayback(source: IAutoMovieMotion): ReturnType<Motion["qu
     }
     const first = keys[0]!;
     const last = keys[keys.length - 1]!;
-    const locate = keys.length < 2 ? null : Search.prepareSegment(keys.length, (i) => keys[i]!.time, "next");
+    const locate = keys.length < 2 ? null : Search.prepareSegment(keys.length, (
+      i,
+    ) => keys[i]!.time, "next");
     let hint = 0;
     function read(second: number) {
       return constraintResult("$input.seconds", () => {
-        if (!Number.isFinite(second)) throw new RangeError("Expected a finite playback time.");
+        if (!Number.isFinite(second))
+          throw new RangeError("Expected a finite playback time.");
         const time = local(second);
         if (!locate || time <= first.time) return structuredClone(at(first));
         if (time >= last.time) return structuredClone(at(last));

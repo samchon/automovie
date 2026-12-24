@@ -22,18 +22,39 @@ export function prepareInterpolateExpression(
   const far: IFace = readFace(b);
 
   // A preset runs its own channels in a line, so only the stated ones are listed.
-  const stated: readonly Channel[] = [...new Set([...near.stated.keys(), ...far.stated.keys()])];
+  const stated: readonly Channel[] = [
+    ...new Set([...near.stated.keys(), ...far.stated.keys()]),
+  ];
   const lines: readonly { readonly channel: Channel; readonly from: number; readonly to: number }[] =
-    stated.map((channel) => ({ channel, from: weigh(near, channel), to: weigh(far, channel) }));
+    stated.map((channel) => ({
+      channel,
+      from: weigh(near, channel),
+      to: weigh(far, channel),
+    }));
   const listed: boolean = (a?.blendshapes ?? b?.blendshapes ?? null) !== null;
   function blend(u: number): IAutoMovieBlendshapeChannel[] | null {
-    return listed ? lines.map(({ channel, from, to }) => ({ channel, weight: from * (1 - u) + to * u })) : null;
+    return listed
+      ? lines.map(({ channel, from, to }) => ({
+          channel,
+          weight: from * (1 - u) + to * u,
+        }))
+      : null;
   }
 
   // One name stands for both faces when they share it or one of them has none.
-  if (near.preset === far.preset || near.preset === "neutral" || far.preset === "neutral") {
-    const preset: IAutoMovieExpression["preset"] = near.preset === "neutral" ? far.preset : near.preset;
-    return (u) => ({ preset, intensity: near.intensity * (1 - u) + far.intensity * u, blendshapes: blend(u) });
+  if (
+    near.preset === far.preset ||
+    near.preset === "neutral" ||
+    far.preset === "neutral"
+  ) {
+    const preset: IAutoMovieExpression["preset"] = near.preset === "neutral"
+      ? far.preset
+      : near.preset;
+    return (u) => ({
+      preset,
+      intensity: near.intensity * (1 - u) + far.intensity * u,
+      blendshapes: blend(u),
+    });
   }
   return (u) => ({
     preset: far.preset,
@@ -52,11 +73,15 @@ interface IFace {
 }
 
 function readFace(expression: IAutoMovieExpression | null): IFace {
-  if (!expression) return { preset: "neutral", intensity: 0, stated: new Map() };
+  if (!expression)
+    return { preset: "neutral", intensity: 0, stated: new Map() };
   const { preset, intensity, blendshapes } = expression;
   return {
-    preset, intensity: preset === "neutral" ? 0 : intensity,
-    stated: new Map((blendshapes ?? []).map(({ channel, weight }) => [channel, weight])),
+    preset,
+    intensity: preset === "neutral" ? 0 : intensity,
+    stated: new Map(
+      (blendshapes ?? []).map(({ channel, weight }) => [channel, weight]),
+    ),
   };
 }
 
@@ -64,6 +89,8 @@ function readFace(expression: IAutoMovieExpression | null): IFace {
 function weigh({ preset, intensity, stated }: IFace, channel: Channel): number {
   const own: number | undefined = stated.get(channel);
   if (own !== undefined) return own;
-  const factor: number | undefined = Channels.EXPRESSION_PRESET_CHANNELS[preset]?.find(([name]) => name === channel)?.[1];
+  const factor: number | undefined = Channels.EXPRESSION_PRESET_CHANNELS[preset]?.find(
+    ([name]) => name === channel,
+  )?.[1];
   return factor === undefined ? 0 : factor * intensity;
 }

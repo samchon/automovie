@@ -11,7 +11,6 @@ export namespace PhysicalProgram {
     value: number;
   }
 
-
   /** A strictly convex diagonal quadratic program. */
   export interface ISolveXpbdDualActiveSetProblem {
     /** Positive objective diagonal. */
@@ -27,7 +26,6 @@ export namespace PhysicalProgram {
     /** Include the dual multiplier of every active inequality in the result. */
     multipliers?: boolean;
   }
-
 
   /** The minimizer and inequalities active at it. */
   export interface ISolveXpbdDualActiveSetResult {

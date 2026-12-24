@@ -9,14 +9,14 @@ import type {
 
 import type { IRecoveryCancellation } from "../cancellation/IRecoveryCancellation";
 import { pollRecoveryCancellation } from "../cancellation/pollRecoveryCancellation";
-import { completeRecovery } from "../operation-results/completeRecovery";
 import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
+import { completeRecovery } from "../operation-results/completeRecovery";
 import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
 import { nameRecoveryMembers } from "../operation-results/nameRecoveryMembers";
 import { recoveryFinding } from "../operation-results/recoveryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
-import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
 import type { IRecoveryCoverageOutline } from "./IRecoveryCoverageOutline";
+import { prepareRecoveryImageChart } from "./prepareRecoveryImageChart";
 import { traceRecoveryCoverage } from "./traceRecoveryCoverage";
 
 /**
@@ -252,13 +252,22 @@ export function observeRecoveryImages(
           ...view.camera,
           principalPointPx: [...view.camera.principalPointPx],
         },
-        outlines: outlines.map(({ part, hole, cropped, points, errors: deviations }: IRecoveryCoverageOutline) => ({
-          part,
-          hole,
-          cropped,
-          pointsMm: points.map(([u, v]: [number, number]): [number, number] => [(u - ppX) * pitch, (ppY - v) * pitch]),
-          errorsMm: deviations.map((error: number): number => error * pitch),
-        })),
+        outlines: outlines.map(
+          (
+            { part, hole, cropped, points, errors: deviations }: IRecoveryCoverageOutline,
+          ) => ({
+            part,
+            hole,
+            cropped,
+            pointsMm: points.map(
+              ([u, v]: [number, number]): [number, number] => [
+                (u - ppX) * pitch,
+                (ppY - v) * pitch,
+              ],
+            ),
+            errorsMm: deviations.map((error: number): number => error * pitch),
+          }),
+        ),
         rows,
         quantizationMm: view.camera.pixelPitchMm / 2,
       });

@@ -5,8 +5,8 @@ import type {
   IAutoMovieJointRotationFrame,
 } from "@automovie/interface";
 
-import { readJointRomConstraint } from "./readJointRomConstraint";
 import { prepareConstraintClamp } from "./prepareConstraintClamp";
+import { readJointRomConstraint } from "./readJointRomConstraint";
 
 export function prepareClampJointToSkeletonResolved(
   bone: IAutoMovieJointPose["bone"],

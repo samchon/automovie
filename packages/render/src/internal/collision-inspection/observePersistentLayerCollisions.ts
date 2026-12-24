@@ -1,6 +1,5 @@
-import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
-import { inspectPlacement } from "./inspectPlacement";
-import type { IAutoMovieCompilerInspection,
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieContactReceipt,
   IAutoMovieInspectionDiagnostics,
   IAutoMovieSceneCollision,
@@ -26,9 +25,11 @@ import type { IPersistentCollisionWorld } from "./IPersistentCollisionWorld";
 import type { IRigidSurfaceSnapshot } from "./IRigidSurfaceSnapshot";
 import { areLocalRigidSurfacesSeparated } from "./areLocalRigidSurfacesSeparated";
 import { areRigidBoxesSeparated } from "./areRigidBoxesSeparated";
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import { compareCodeUnits } from "./compareCodeUnits";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { createCollisionFinding } from "./createCollisionFinding";
+import { inspectPlacement } from "./inspectPlacement";
 import { isLocalRigidSurfaceOutside } from "./isLocalRigidSurfaceOutside";
 import { measureAffineDisplacement } from "./measureAffineDisplacement";
 import { observeSweptCollision } from "./observeSweptCollision";
@@ -54,7 +55,9 @@ export function observePersistentLayerCollisions(
   readonly result: AutoMovieRenderInspection.IPlacedSceneCollisionResult;
   readonly settled: IObserveLayerSettled;
 } {
-  return inspectPlacement((inspection) => readPersistentLayerCollisions(inspection, world, props, layer));
+  return inspectPlacement((inspection) =>
+    readPersistentLayerCollisions(inspection, world, props, layer),
+  );
 }
 
 function readPersistentLayerCollisions(
@@ -209,7 +212,8 @@ function readPersistentLayerCollisions(
     if (done > 0 && props.expired?.() === true) break;
     const vertices: number = countUnposedVertices(pair, posed);
     if (vertices > 0) {
-      if (props.expired?.({ kind: "vertex", count: vertices }) === true) continue;
+      if (props.expired?.({ kind: "vertex", count: vertices }) === true)
+        continue;
       posed.add(pair.first).add(pair.second);
     }
     ++done;
@@ -553,20 +557,23 @@ function readPersistentLayerCollisions(
       );
   }
 
-  observeSweptCollision({
-    sweeps: layer.sweeps,
-    allowances: layer.allowances ?? [],
-    filmContactAllowances: layer.filmContactAllowances,
-    parts,
-    exclusions: collected.exclusions,
-    give: (first: string, second: string): number =>
-      readCollisionAllowance(collected, first, second),
-    budget,
-    key,
-    report,
-    findings,
-    ...(shotPath === undefined ? {} : { shotPath }),
-  }, inspection);
+  observeSweptCollision(
+    {
+      sweeps: layer.sweeps,
+      allowances: layer.allowances ?? [],
+      filmContactAllowances: layer.filmContactAllowances,
+      parts,
+      exclusions: collected.exclusions,
+      give: (first: string, second: string): number =>
+        readCollisionAllowance(collected, first, second),
+      budget,
+      key,
+      report,
+      findings,
+      ...(shotPath === undefined ? {} : { shotPath }),
+    },
+    inspection,
+  );
   return {
     result: { findings, coverage },
     settled: {
@@ -591,7 +598,8 @@ function countUnposedVertices(
   if (exact) return 0;
   let count: number = 0;
   for (const proxy of [pair.first, pair.second])
-    if (proxy.isPosed && !posed.has(proxy)) count += proxy.surface?.vertices ?? 0;
+    if (proxy.isPosed && !posed.has(proxy))
+      count += proxy.surface?.vertices ?? 0;
   return count;
 }
 

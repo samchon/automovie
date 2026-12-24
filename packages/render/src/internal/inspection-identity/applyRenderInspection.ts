@@ -23,26 +23,26 @@ import type { IAutoMovieRenderModeHandle } from "../../scene/viewer/IAutoMovieRe
 import type { IAutoMovieRenderPass } from "../../scene/viewer/IAutoMovieRenderPass";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
 import type { IBuildInspectionMarksOptions } from "../diagnostic-overlays/IBuildInspectionMarksOptions";
+import type { IInspectionGridPlane } from "../diagnostic-overlays/IInspectionGridPlane";
 import type { IInspectionUnderlay } from "../diagnostic-overlays/IInspectionUnderlay";
 import type { IInspectionUnderlayPlacement } from "../diagnostic-overlays/IInspectionUnderlayPlacement";
 import { buildInspectionMarks } from "../diagnostic-overlays/buildInspectionMarks";
 import { chooseInspectionMarks } from "../diagnostic-overlays/chooseInspectionMarks";
 import { colorInspectionObjects } from "../diagnostic-overlays/colorInspectionObjects";
-import { createInspectionUnderlay } from "../diagnostic-overlays/createInspectionUnderlay";
-import { legendInspectionMarks } from "../diagnostic-overlays/legendInspectionMarks";
-import type { IInspectionGridPlane } from "../diagnostic-overlays/IInspectionGridPlane";
 import { createInspectionGrid } from "../diagnostic-overlays/createInspectionGrid";
+import { createInspectionUnderlay } from "../diagnostic-overlays/createInspectionUnderlay";
 import { legendInspectionGrid } from "../diagnostic-overlays/legendInspectionGrid";
+import { legendInspectionMarks } from "../diagnostic-overlays/legendInspectionMarks";
 import { measureInspectionGrid } from "../diagnostic-overlays/measureInspectionGrid";
 import { mergeInspectionLegends } from "../diagnostic-overlays/mergeInspectionLegends";
 import { placeInspectionUnderlay } from "../diagnostic-overlays/placeInspectionUnderlay";
 import { resolveInspectionColors } from "../diagnostic-overlays/resolveInspectionColors";
-import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
-import { readDrawFaults } from "../draw-faults/readDrawFaults";
-import { setDrawFault } from "../draw-faults/setDrawFault";
 import { measureInspectionBounds } from "../displayed-geometry/measureInspectionBounds";
 import { measureInspectionMeshes } from "../displayed-geometry/measureInspectionMeshes";
 import { measureInspectionPaths } from "../displayed-geometry/measureInspectionPaths";
+import { clearDrawFaults } from "../draw-faults/clearDrawFaults";
+import { readDrawFaults } from "../draw-faults/readDrawFaults";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import { applySectionPlanes } from "../render-modes/applySectionPlanes";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
 import { restoreSceneRenderModeOnce } from "../render-modes/restoreSceneRenderModeOnce";
@@ -189,11 +189,17 @@ export function applyRenderInspection(
       kind !== "sliver" || request.sliver !== null,
   );
   const admitPaths: ReturnType<typeof admitInspectionPatterns> =
-    admitInspectionPatterns(request, supplied, layers.size === 0 ? props.markKinds : [
-      ...(props.markKinds ?? []),
-      ...[...layers].map(nameSectionLayer),
-      SECTION_CROSSING,
-    ]);
+    admitInspectionPatterns(
+      request,
+      supplied,
+      layers.size === 0
+        ? props.markKinds
+        : [
+            ...(props.markKinds ?? []),
+            ...[...layers].map(nameSectionLayer),
+            SECTION_CROSSING,
+          ],
+    );
   function asks(kind: string): boolean {
     return request.marks.some((pattern: string): boolean =>
       matchInspectionPath(kind, pattern),
@@ -284,7 +290,11 @@ export function applyRenderInspection(
     group.traverse((object: THREE.Object3D): void => void added.add(object));
     return markSectionLayers({
       section,
-      layers: readSectionLayers(scene, layers, (path, identity, object): boolean =>
+      layers: readSectionLayers(scene, layers, (
+        path,
+        identity,
+        object,
+      ): boolean =>
         added.has(object) || hiddenAt(path, identity)),
     }).filter(({ path }: IAutoMovieMark): boolean => !hidden(path));
   }
@@ -557,7 +567,10 @@ export function applyRenderInspection(
     }
 
     function countUndrawn(): number {
-      return [group, ...group.children].reduce((sum, holder): number => sum + readDrawFaults(holder).length, 0);
+      return [group, ...group.children].reduce(
+        (sum, holder): number => sum + readDrawFaults(holder).length,
+        0,
+      );
     }
     function attachMarks(): void {
       if (
@@ -608,9 +621,17 @@ export function applyRenderInspection(
     const legend: IAutoMovieInspectionLegendEntry[] = [];
     const selected: string[] = [];
     const uncoloured: number = coloured.filter(({ mesh }): boolean =>
-      readDrawFaults(mesh).some(({ code }): boolean => code === "colour-not-applied")).length;
-    function legendUndrawn(label: string, count: number): IAutoMovieInspectionLegendEntry[] {
-      return count === 0 ? [] : [{ label, color: INSPECTION_PALETTE.flagged, count }];
+      readDrawFaults(mesh).some(
+        ({ code }): boolean => code === "colour-not-applied",
+      ),
+    ).length;
+    function legendUndrawn(
+      label: string,
+      count: number,
+    ): IAutoMovieInspectionLegendEntry[] {
+      return count === 0
+        ? []
+        : [{ label, color: INSPECTION_PALETTE.flagged, count }];
     }
     function describe(): void {
       const marks: IAutoMovieMark[] = [...current.marks, ...ownMarks, ...cut];
@@ -643,7 +664,9 @@ export function applyRenderInspection(
     function update(marks?: readonly IAutoMovieMark[]): void {
       if (marks !== undefined || layers.size !== 0) {
         // Check the new marks before the current ones are released.
-        const next: IInspectionChosen = marks === undefined ? current : choose(marks);
+        const next: IInspectionChosen = marks === undefined
+          ? current
+          : choose(marks);
         const nextCut: IAutoMovieMark[] = readCut();
         const nextKinds: Map<string, IAutoMovieInspectionKindStyle> =
           resolveInspectionColors({

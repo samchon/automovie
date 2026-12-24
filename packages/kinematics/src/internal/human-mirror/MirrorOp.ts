@@ -19,4 +19,8 @@ export type MirrorOp =
   | MirrorMeasure
   | { readonly local: MirrorMeasure }
   | IMirrorSide
-  | ((value: unknown, owner: Readonly<Record<string, unknown>>, walk: IMirrorWalk) => unknown);
+  | ((
+    value: unknown,
+    owner: Readonly<Record<string, unknown>>,
+    walk: IMirrorWalk,
+  ) => unknown);

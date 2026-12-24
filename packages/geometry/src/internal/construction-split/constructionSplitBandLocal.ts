@@ -1,7 +1,18 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionLocalScaleMinorant,
+} from "../../geometry/construction/IAutoMovieConstructionLocalScaleMinorant";
+import type {
+  IAutoMovieConstructionSplitBandTrace,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { createConstructionLocalScaleMinorant } from "../solid-construction/createConstructionLocalScaleMinorant";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SLOPE";
 import { CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH } from "./CONSTRUCTION_SPLIT_BAND_LOCAL_SMOOTH";
@@ -9,13 +20,6 @@ import { constructionSplitBandMonotone } from "./constructionSplitBandMonotone";
 import { emitConstructionSplitBandTrace } from "./emitConstructionSplitBandTrace";
 import { largestConstructionSplitBand } from "./largestConstructionSplitBand";
 import { targetsConstructionSplitBandTrace } from "./targetsConstructionSplitBandTrace";
-import type {
-  IAutoMovieConstructionLocalScaleMinorant,
-} from "../../geometry/construction/IAutoMovieConstructionLocalScaleMinorant";
-import type {
-  IAutoMovieConstructionSplitBandTrace,
-} from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
-import type { IAutoMovieBlendColumn } from "../../geometry/solid/IAutoMovieBlendColumn";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;

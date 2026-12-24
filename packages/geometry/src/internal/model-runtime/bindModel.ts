@@ -1,10 +1,23 @@
 import type {
-  AutoMovieModelUnit, IAutoMovieCompilerOwner, IAutoMovieCompilerQueryContext,
-  IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection, IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw, IAutoMovieModelElement, IAutoMovieModelEntity, IAutoMovieModelFragment,
-  IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics, IAutoMovieModelRelation, IAutoMovieModelRepeat,
+  AutoMovieModelUnit,
+  IAutoMovieCompilerOwner,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelBend,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelElement,
+  IAutoMovieModelEntity,
+  IAutoMovieModelFragment,
+  IAutoMovieModelJoint,
+  IAutoMovieModelLine,
+  IAutoMovieModelPhysics,
+  IAutoMovieModelRelation,
+  IAutoMovieModelRepeat,
   IAutoMovieModelSite,
-  IAutoMovieModelVehicle, IAutoMovieTransform,
+  IAutoMovieModelVehicle,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -73,24 +86,69 @@ export function bindModel(
     issues.errors.push(familyFinding("model.bind", "unsupported", ["attachment"], null,
       "The assembly supplies its own placement.", "Mount the attached model independently."));
   const lists = {
-    parts: list<IAutoMovieModelElement>("parts", MODEL_ELEMENT_FIELD, member.field("parts")!.value),
+    parts: list<IAutoMovieModelElement>(
+      "parts",
+      MODEL_ELEMENT_FIELD,
+      member.field("parts")!.value,
+    ),
     partIndices,
-    repeats: list<IAutoMovieModelRepeat>("repeats", MODEL_REPEAT_FIELD, member.field("repeats")?.value),
-    bends: list<IAutoMovieModelBend>("bends", MODEL_BEND_FIELD, member.field("bends")?.value),
-    relations: list<IAutoMovieModelRelation>("relations", MODEL_RELATION_FIELD, member.field("relations")?.value),
-    sites: list<IAutoMovieModelSite>("sites", MODEL_SITE_FIELD, member.field("sites")?.value),
-    joints: list<IAutoMovieModelJoint>("joints", MODEL_JOINT_FIELD, member.field("joints")?.value),
-    connections: list<IAutoMovieModelConnection>("connections", MODEL_CONNECTION_FIELD, member.field("connections")?.value),
-    fragments: list<IAutoMovieModelFragment>("fragments", MODEL_FRAGMENT_FIELD, member.field("fragments")?.value),
-    lines: list<IAutoMovieModelLine>("lines", MODEL_LINE_FIELD, member.field("lines")?.value),
+    repeats: list<IAutoMovieModelRepeat>(
+      "repeats",
+      MODEL_REPEAT_FIELD,
+      member.field("repeats")?.value,
+    ),
+    bends: list<IAutoMovieModelBend>(
+      "bends",
+      MODEL_BEND_FIELD,
+      member.field("bends")?.value,
+    ),
+    relations: list<IAutoMovieModelRelation>(
+      "relations",
+      MODEL_RELATION_FIELD,
+      member.field("relations")?.value,
+    ),
+    sites: list<IAutoMovieModelSite>(
+      "sites",
+      MODEL_SITE_FIELD,
+      member.field("sites")?.value,
+    ),
+    joints: list<IAutoMovieModelJoint>(
+      "joints",
+      MODEL_JOINT_FIELD,
+      member.field("joints")?.value,
+    ),
+    connections: list<IAutoMovieModelConnection>(
+      "connections",
+      MODEL_CONNECTION_FIELD,
+      member.field("connections")?.value,
+    ),
+    fragments: list<IAutoMovieModelFragment>(
+      "fragments",
+      MODEL_FRAGMENT_FIELD,
+      member.field("fragments")?.value,
+    ),
+    lines: list<IAutoMovieModelLine>(
+      "lines",
+      MODEL_LINE_FIELD,
+      member.field("lines")?.value,
+    ),
   };
-  const weighed: IAutoMovieModelPhysics | null = physics && active(physics, ["physics"]) ? bindPhysics(physics) : null;
+  const weighed: IAutoMovieModelPhysics | null = physics && active(physics, ["physics"])
+    ? bindPhysics(physics)
+    : null;
   return {
-    ...draw, ...lists,
-    id: member.id, name: member.field("name")!.value,
-    family: member.field("draw")!.value.family, stands: member.field("stands")?.value ?? false,
-    materials: detachModelData<IModelInput["materials"]>(member.field("materials")?.value ?? []),
-    images: detachModelData<IModelInput["images"]>(member.field("images")?.value ?? []),
+    ...draw,
+    ...lists,
+    id: member.id,
+    name: member.field("name")!.value,
+    family: member.field("draw")!.value.family,
+    stands: member.field("stands")?.value ?? false,
+    materials: detachModelData<IModelInput["materials"]>(
+      member.field("materials")?.value ?? [],
+    ),
+    images: detachModelData<IModelInput["images"]>(
+      member.field("images")?.value ?? [],
+    ),
     physics: weighed,
     ...(origin && active(origin, ["origin"]) ? { origin: bind<IAutoMovieModelAnchor>(origin, "origin", MODEL_ANCHOR_FIELD) } : {}),
     ...(entity && active(entity, ["entity"]) ? { entity: bind<IAutoMovieModelEntity>(entity, "entity", MODEL_ENTITY_FIELD) } : {}),
@@ -101,7 +159,10 @@ export function bindModel(
     ...(unweighed ? { unweighed } : {}),
   };
 
-  function active(node: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>, path: Path): boolean {
+  function active(
+    node: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>,
+    path: Path
+  ): boolean {
     if (!node.when) return true;
     const { axis, option } = node.when;
     if (!Object.hasOwn(draw.provenance.models, axis)) {
@@ -115,7 +176,11 @@ export function bindModel(
   function list<Value>(field: string, item: ModelField<Value>, nodes?: readonly IAutoMovieCompilerQueryContext.IData<
     IAutoMovieModelDeclaration.INode<Value, string>
   >[]): Value[];
-  function list(field: string, item: IModelField.Reference, nodes?: readonly IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>[]): unknown[] {
+  function list(
+    field: string,
+    item: IModelField.Reference,
+    nodes?: readonly IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>[]
+  ): unknown[] {
     const result: unknown[] = [];
     const kept: number[] = field === "parts" ? partIndices : [];
     for (const [index, node] of (nodes ?? []).entries()) {
@@ -125,15 +190,26 @@ export function bindModel(
       const from: number = issues.errors.length;
       const value: unknown = visit(occurrence(node), item, path);
       if (unresolved) {
-        const names: unknown = field === "parts" && "id" in node ? [node.id]
-          : field === "repeats" && "parts" in node ? node.parts : [];
-        if (Array.isArray(names)) for (const name of names) if (typeof name === "string") issues.block(name, from);
+        const names: unknown = field === "parts" && "id" in node
+          ? [node.id]
+          : field === "repeats" && "parts" in node
+            ? node.parts
+            : [];
+        if (Array.isArray(names))
+          for (const name of names)
+          if (
+          typeof name ===
+          "string"
+        )
+          issues.block(name, from);
         continue;
       }
       kept.push(index);
       result.push(value);
     }
-    if (listed(field) && kept.length !== (nodes ?? []).length) indices[field] = kept;
+    if (listed(field) && kept.length !== (nodes ??
+      []).length)
+      indices[field] = kept;
     return result;
   }
 
@@ -155,7 +231,10 @@ export function bindModel(
       else if (typeof found === "object") Object.assign(kept, found);
     }
     unresolved = false;
-    unweighed = ["mass", "massPer", "density", "shares", "balance", "pieces"].some((name) => lost.has(name));
+    unweighed =
+      ["mass", "massPer", "density", "shares", "balance", "pieces"].some((
+      name
+    ) => lost.has(name));
     // Without its material the model has nothing that touches or weighs.
     return admitted(kept) ? kept : null;
 
@@ -170,7 +249,9 @@ export function bindModel(
 
   /** The finding of the draw that explains why a size or a choice has no value. */
   function causes(name: string): Pick<ModelIssues["errors"][number], "causes"> {
-    const cause = issues.errors.find(({ producer, segments }) => producer === "model.draw" && segments.includes(name));
+    const cause = issues.errors.find(
+      ({ producer, segments }) => producer === "model.draw" && segments.includes(name),
+    );
     return cause ? { causes: [cause] } : {};
   }
 
@@ -183,11 +264,17 @@ export function bindModel(
   }
 
   /** What a node declares, without the selection that admits it. */
-  function occurrence({ when: _when, ...node }: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>): object {
+  function occurrence(
+    { when: _when, ...node }: IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IOccurrence>
+  ): object {
     return node;
   }
 
-  function visit(node: unknown, field: IModelField.Reference, path: Path): unknown {
+  function visit(
+    node: unknown,
+    field: IModelField.Reference,
+    path: Path
+  ): unknown {
     try {
       return evaluate(node, readModelField(field), path);
     } catch (error) {
@@ -200,35 +287,56 @@ export function bindModel(
   function evaluate(node: unknown, field: IModelField, path: Path): unknown {
     if (typeof node === "number" && !Number.isFinite(node))
       issues.fail("model.bind", "range", path, "Expected a finite scalar.");
-    if (node === null || typeof node !== "object" || ArrayBuffer.isView(node)) return node;
+    if (node === null || typeof node !== "object" || ArrayBuffer.isView(node))
+      return node;
     // A mesh or a nested declaration owns its names and its draw. Only its own scope may bind them.
     if (field.record === "whole") return node;
     if (Array.isArray(node)) {
       const item = field.record === "plain" ? field : field.list;
-      if (!item) return issues.fail("model.bind", "unsupported", path, "No list is declared here.");
+      if (!item)
+        return issues.fail("model.bind", "unsupported", path, "No list is declared here.");
       return node.map((value: unknown, i: number): unknown =>
-        visit(value, i === 0 && field.head ? field.head : item, [...path, i]));
+        visit(value, i === 0 && field.head ? field.head : item, [...path, i]),
+      );
     }
-    if ((field.number !== undefined || field.record === "plain") && expression(node)) {
+    if (
+      (field.number !== undefined ||
+      field.record === "plain") &&
+      expression(node)
+    ) {
       const measure: IModelMeasure = modelArithmetic(node, read, path);
       const unit = field.number ?? null;
       if (unit !== null && measure.unit !== undefined && measure.unit !== unit)
         throw new RangeError(`Expected ${unit || "a ratio"}, but was given ${measure.unit || "a ratio"}`);
-      if (unit === null && measure.unit !== undefined && !Object.hasOwn(MODEL_UNIT_EXPONENTS, measure.unit))
+      if (
+        unit === null &&
+        measure.unit !== undefined &&
+        !Object.hasOwn(MODEL_UNIT_EXPONENTS, measure.unit)
+      )
         throw new RangeError(`No field takes ${measure.unit}`);
       return measure.value;
     }
-    if (field.together && Object.values(node).some((v) => typeof v === "number" && !Number.isFinite(v)))
+    if (
+      field.together &&
+      Object.values(node).some((v) => typeof v === "number" && !Number.isFinite(v))
+    )
       issues.fail("model.bind", "range", path, "Expected finite numbers.");
     if (field.record === "plain" || field.entries) {
       const each: IModelField.Reference = field.entries ?? field;
-      return Object.fromEntries(Object.entries(node).map(([name, value]) => [name, visit(value, each, [...path, name])]));
+      return Object.fromEntries(
+        Object.entries(node).map(([name, value]) => [
+          name,
+          visit(value, each, [...path, name]),
+        ]),
+      );
     }
     const fields: IModelField.Fields | undefined = modelFieldsOf(field, node);
-    if (!fields) return issues.fail("model.bind", "unsupported", path, "No such record is declared here.");
+    if (!fields)
+      return issues.fail("model.bind", "unsupported", path, "No such record is declared here.");
     return Object.fromEntries(Object.entries(node).flatMap(([name, value]) => {
       const at: Path = [...path, name];
-      if (Object.hasOwn(fields, name)) return [[name, visit(value, fields[name]!, at)] as const];
+      if (Object.hasOwn(fields, name))
+        return [[name, visit(value, fields[name]!, at)] as const];
       if (value === undefined) return [[name, value] as const];
       issues.tell("model.bind", "unsupported", at, `The declaration has no field ${name}.`, name);
       return [];
@@ -249,7 +357,8 @@ export function bindModel(
   ): IModelMeasure {
     let source: IModelDraw | undefined = model ? undefined : draw;
     if (model && model.target === "model") {
-      const chain: readonly IAutoMovieCompilerOwner[] = model.scope ?? [...scope, { type: "model", id: member.id }];
+      const chain: readonly IAutoMovieCompilerOwner[] = model.scope ??
+        [...scope, { type: "model", id: member.id }];
       for (let n: number = chain.length; n >= 0; --n) {
         const target = context.member("model", model.id, chain.slice(0, n));
         if (target) {
@@ -261,7 +370,12 @@ export function bindModel(
     }
     const value: number | undefined = source?.dimensions[dimension];
     const unit: AutoMovieModelUnit | undefined = source?.provenance.units[dimension];
-    if (source && Object.hasOwn(source.dimensions, dimension) && value !== undefined && unit !== undefined)
+    if (
+      source &&
+      Object.hasOwn(source.dimensions, dimension) &&
+      value !== undefined &&
+      unit !== undefined
+    )
       return { value, unit };
     issues.errors.push({ ...familyFinding("model.bind", "reference", path, dimension,
       `Unavailable dimension ${dimension} on ${model?.id ?? member.id}`,

@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
+} from "@automovie/interface";
+
 import type { GroomingPropDrawModel } from "../../../internal/handheld-accessories/GroomingPropDrawModel";
 import { createSqueezeTubeArchetype } from "../../../internal/handheld-accessories/createSqueezeTubeArchetype";
 import type { AutoMovieArchetypeCareItem } from "../equipment/AutoMovieArchetypeCareItem";

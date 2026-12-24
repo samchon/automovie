@@ -68,31 +68,6 @@ const BLOCK: Constraint = {
   reason: "The block covers the shaft's end.",
 };
 
-const constraintsOf = (kind: Kind): readonly Constraint[] => {
-  switch (kind) {
-    case "mace":
-      return holdOf("gripHeight");
-    case "pike":
-    case "shuo":
-      return [...holdOf("gripHeight"), ROUND];
-    case "halberd":
-      return [...holdOf("gripHeight"), ROUND, ...AXE];
-    case "offsetHammer":
-      return [...holdOf("gripHeight"), BLOCK];
-    case "linked":
-      return [...holdOf("gripHeight"), ...LINKED];
-    case "longBlade":
-    case "crescentBlade":
-    case "sideBlade":
-    case "serpentBlade":
-      return [
-        ...holdOf("gripHeight"),
-        ...holdOf("gripLower"),
-        ...holdOf("gripUpper"),
-      ];
-  }
-};
-
 /** Declare a padded long prop of its kind's outline, or of its author's sizes. */
 export function createStageWeaponPropArchetype(
   params: AutoMovieArchetypeStageWeaponProp.IParams,
@@ -149,3 +124,28 @@ export function createStageWeaponPropArchetype(
     params,
   );
 }
+
+const constraintsOf = (kind: Kind): readonly Constraint[] => {
+  switch (kind) {
+    case "mace":
+      return holdOf("gripHeight");
+    case "pike":
+    case "shuo":
+      return [...holdOf("gripHeight"), ROUND];
+    case "halberd":
+      return [...holdOf("gripHeight"), ROUND, ...AXE];
+    case "offsetHammer":
+      return [...holdOf("gripHeight"), BLOCK];
+    case "linked":
+      return [...holdOf("gripHeight"), ...LINKED];
+    case "longBlade":
+    case "crescentBlade":
+    case "sideBlade":
+    case "serpentBlade":
+      return [
+        ...holdOf("gripHeight"),
+        ...holdOf("gripLower"),
+        ...holdOf("gripUpper"),
+      ];
+  }
+};

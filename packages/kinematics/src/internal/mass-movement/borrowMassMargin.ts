@@ -34,23 +34,37 @@ export function borrowMassMargin(
   moment: number,
 ): number {
   const { at, push, turn, reserve } = margin;
-  const part: number = Math.max(force / push, (2 * (moment + force * V.distance(about, at))) / turn);
+  const part: number = Math.max(
+    force / push,
+    (2 * (moment + force * V.distance(about, at))) / turn,
+  );
   if (!(part < 1)) return -Infinity;
   const weight: number = V.length(margin.force);
   const up: Vector = V.scale(margin.force, 1 / weight);
   const rest: number = 1 / (1 - part);
   const other: IMassLoad = {
     force: V.scale(V.addScaled(load.force, margin.force, -part), rest),
-    moment: V.scale(V.add(load.moment, V.cross(V.subtract(about, at), load.force)), rest),
+    moment: V.scale(
+      V.add(load.moment, V.cross(V.subtract(about, at), load.force)),
+      rest,
+    ),
   };
-  const [rise, own]: readonly [number, number] = [V.dot(load.force, up) - force, V.dot(other.force, up)];
+  const [rise, own]: readonly [number, number] = [
+    V.dot(load.force, up) - force,
+    V.dot(other.force, up),
+  ];
   if (rise <= 0 || own <= 0) return -Infinity;
   const asked: IAutoMovieStagingResult<number> = read(other, at);
   if (!asked.success || asked.value === -Infinity) return -Infinity;
 
   const lean: number = V.length(V.addScaled(other.force, up, -own)) / own;
-  const apart: number = (reserve + Math.max(Math.abs(asked.value), reserve)) * (weight * lean + push * (1 + lean));
+  const apart: number = (reserve +
+    Math.max(Math.abs(asked.value), reserve)) *
+    (weight * lean +
+    push * (1 +
+    lean));
   if (!(apart <= turn / 2)) return -Infinity;
-  return asked.value <= reserve ? asked.value
+  return asked.value <= reserve
+    ? asked.value
     : asked.value - Math.min(1, (part * (weight + push)) / rise) * (asked.value - reserve);
 }

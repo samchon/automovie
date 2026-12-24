@@ -1,7 +1,10 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 /** Whether a coordinate and others give each other their values, so that a whole turn of it moves something. */
-export function isCoupled({ couplings }: Pick<IAutoMovieResolvedRig, "couplings">, coordinate: number): boolean {
+export function isCoupled(
+  { couplings }: Pick<IAutoMovieResolvedRig, "couplings">,
+  coordinate: number,
+): boolean {
   return couplings.some((coupling): boolean => {
     switch (coupling.type) {
       case "sum":

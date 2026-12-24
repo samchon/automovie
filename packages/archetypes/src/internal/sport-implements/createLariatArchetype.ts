@@ -7,8 +7,6 @@ import { LARIAT_REFERENCE } from "./LARIAT_REFERENCE";
 import { LARIAT_UNITS } from "./LARIAT_UNITS";
 import { declareLariat } from "./declareLariat";
 
-type Dimension = AutoMovieArchetypeLariat.Dimension;
-
 /** Declare a lariat laid open on the floor. */
 export function createLariatArchetype(
   params: AutoMovieArchetypeLariat.IParams,
@@ -56,3 +54,5 @@ export function createLariatArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeLariat.Dimension;

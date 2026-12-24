@@ -33,14 +33,31 @@ export const HANDHELD_DEVICE_MODELS: Readonly<{
 }> = {
   phone: {
     iphone16: { width: 0.0716, height: 0.1476, thickness: 0.0078, mass: 0.17 },
-    iphone16Plus: { width: 0.0778, height: 0.1609, thickness: 0.0078, mass: 0.199 },
+    iphone16Plus: {
+      width: 0.0778,
+      height: 0.1609,
+      thickness: 0.0078,
+      mass: 0.199,
+    },
   },
   remote: {
     siri: { width: 0.035, height: 0.136, thickness: 0.00925, mass: 0.0696 },
   },
   camera: {
-    grIII: { width: 0.1094, height: 0.0619, thickness: 0.0265, depth: 0.0332, mass: 0.257 },
-    x100vi: { width: 0.128, height: 0.0748, thickness: 0.0332, depth: 0.0553, mass: 0.521 },
+    grIII: {
+      width: 0.1094,
+      height: 0.0619,
+      thickness: 0.0265,
+      depth: 0.0332,
+      mass: 0.257,
+    },
+    x100vi: {
+      width: 0.128,
+      height: 0.0748,
+      thickness: 0.0332,
+      depth: 0.0553,
+      mass: 0.521,
+    },
   },
   tablet: {
     wifi: { width: 0.1795, height: 0.2486, thickness: 0.007, mass: 0.477 },

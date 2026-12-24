@@ -262,7 +262,9 @@ export async function submitDrawCall(
           width,
           height,
           bound.map(
-            ({ site }: IAutoMovieWholeBodyLandmark): IAutoMovieDrawnSurfacePoint =>
+            (
+              { site }: IAutoMovieWholeBodyLandmark,
+            ): IAutoMovieDrawnSurfacePoint =>
               site,
           ),
         ).map(

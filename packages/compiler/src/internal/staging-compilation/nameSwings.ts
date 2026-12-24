@@ -1,6 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieQuantity } from "@automovie/interface";
-import { AutoMovieKinematicsCoordinateTolerance, type AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsCoordinateTolerance,
+  type AutoMovieKinematicsStagingReporting,
+} from "@automovie/kinematics";
 
 import type { ISpanWork } from "./ISpanWork";
 import type { ISwing } from "./ISwing";
@@ -22,11 +25,15 @@ export function nameSwings(
 ): readonly AutoMovieKinematicsStagingReporting.IAssumed[] {
   const { staging, schedule } = timed;
   return works.flatMap(({ span, swings }) =>
-    swings.flatMap((swing): readonly AutoMovieKinematicsStagingReporting.IAssumed[] => {
+    swings.flatMap((
+      swing,
+    ): readonly AutoMovieKinematicsStagingReporting.IAssumed[] => {
       const { body, freedom, second, knot } = swing;
       const { id, rig } = staging.bodies[body]!;
       const { most, tolerance } = sizeOf(timed, swing);
-      const asking: readonly number[] = Array.from(span.statements).filter((number) => {
+      const asking: readonly number[] = Array.from(span.statements).filter((
+        number,
+      ) => {
         const { start, end } = statementInterval(staging, schedule.seconds, number);
         return start <= knot && knot <= end;
       });
@@ -56,12 +63,18 @@ function sizeOf(
   { body, freedom, amount }: ISwing,
 ): { readonly most: IAutoMovieQuantity; readonly tolerance: number } {
   const { tolerance } = staging.staging;
-  if (freedom === "place") return { most: { value: amount, unit: "m" }, tolerance: tolerance.distance };
+  if (freedom === "place")
+    return { most: { value: amount, unit: "m" }, tolerance: tolerance.distance };
   // The four numbers of two attitudes are half of the angle between them apart.
-  if (freedom === "attitude") return { most: { value: AutoMovieGeometryMath.degrees(2 * amount), unit: "deg" }, tolerance: tolerance.angle };
+  if (freedom === "attitude")
+    return { most: { value: AutoMovieGeometryMath.degrees(2 * amount), unit: "deg" }, tolerance: tolerance.angle };
   const { rig } = staging.bodies[body]!;
   return {
     most: { value: amount, unit: rig.coordinates[freedom]!.unit },
-    tolerance: AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate: freedom, tolerance }),
+    tolerance: AutoMovieKinematicsCoordinateTolerance.read({
+      rig,
+      coordinate: freedom,
+      tolerance,
+    }),
   };
 }

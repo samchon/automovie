@@ -11,13 +11,21 @@ import type { ISelection } from "./inputs/ISelection";
 import { selectChild } from "./inputs/selectChild";
 
 /** Whether a place in the declarations still gives what was seen there. */
-export function inputHolds(forest: IForest, read: IRead & Partial<Pick<IInputEdge, "field">>, request: ISelection): boolean {
-  const group: ICollection | undefined = forest.collections.get(read.collection);
+export function inputHolds(
+  forest: IForest,
+  read: IRead & Partial<Pick<IInputEdge, "field">>,
+  request: ISelection,
+): boolean {
+  const group: ICollection | undefined = forest.collections.get(
+    read.collection,
+  );
   if (read.id === undefined) return digestIds(group) === read.digest;
   const node: IMember | undefined = group?.members.get(read.id);
   const [name, ...rest] = read.path;
   if (name === undefined)
-    return (node && (read.mode === "value" ? digestMember(node) : "present")) === read.digest;
+    return (node &&
+      (read.mode === "value" ? digestMember(node) : "present")) ===
+      read.digest;
   if (!node) return false;
   const field: IField | undefined = node.fields.get(name as string);
   if (field !== undefined && field === read.field) return true;

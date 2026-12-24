@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedSpan } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSpan,
+} from "@automovie/interface";
 
 import type { IHalved } from "./IHalved";
 import type { IPasses } from "./IPasses";

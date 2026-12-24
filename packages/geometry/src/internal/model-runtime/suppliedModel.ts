@@ -1,6 +1,10 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieCompiledModel, IAutoMovieModel, IAutoMovieModelProducts,
-  IAutoMoviePhysicalShape, IAutoMovieTransform,
+  IAutoMovieAffordance,
+  IAutoMovieCompiledModel,
+  IAutoMovieModel,
+  IAutoMovieModelProducts,
+  IAutoMoviePhysicalShape,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import { prepareArticulatedRigBinding } from "../articulated-rig/prepareArticulatedRigBinding";
@@ -13,7 +17,9 @@ import type { IModelRecord } from "./IModelRecord";
 import { invertFrame } from "./invertFrame";
 
 export function suppliedModel(
-  scene: IAutoMovieModel, runningGear: IModelRecord["runningGear"], digest: (value: unknown) => string,
+  scene: IAutoMovieModel, runningGear: IModelRecord["runningGear"], digest: (
+    value: unknown,
+  ) => string,
   rigOnly = false,
 ): IModelRecord {
   const { id, parts, materials, entity } = scene;
@@ -26,9 +32,15 @@ export function suppliedModel(
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
   const affordances: IAutoMovieAffordance[] = [...(scene.affordances ?? [])];
   for (const part of parts) {
-    if (used.has(part.id)) throw new RangeError(`Duplicate supplied part ${part.id}`);
+    if (used.has(part.id))
+      throw new RangeError(`Duplicate supplied part ${part.id}`);
     used.add(part.id);
-    features.push({ partId: part.id, source: { path: [part.id] }, cells: [], frame: part.transform ?? identity() });
+    features.push({
+      partId: part.id,
+      source: { path: [part.id] },
+      cells: [],
+      frame: part.transform ?? identity(),
+    });
   }
   const binding = entity && prepareArticulatedRigBinding(entity.rig);
   if (binding && entity) admitBodies(entity.bodies, binding.places);
@@ -36,7 +48,9 @@ export function suppliedModel(
   for (const i of binding?.sheet ?? []) {
     const { bone, parent, joint } = entity!.rig.bones[i]!;
     const rest = binding!.ordered[binding!.places.get(bone)!]!.rest;
-    const frame: IAutoMovieTransform = parent ? compose(frames.get(parent)!, rest) : rest;
+    const frame: IAutoMovieTransform = parent
+      ? compose(frames.get(parent)!, rest)
+      : rest;
     frames.set(bone, frame);
     const link = bodies.get(bone);
     // A single fixed link is the whole rigid body. Use the same rest
@@ -46,13 +60,16 @@ export function suppliedModel(
       if (physical) body = { ...physical, centerOfMass: physical.centerOfMass &&
         preparePoint({ position: frame.translation, rotation: frame.rotation })(physical.centerOfMass) };
     }
-    const owner: string | null = parent ? links.get(parent) ?? null : null;
+    const owner: string | null = parent ? (links.get(parent) ?? null) : null;
     const driver: string | null = joint.type === "fixed" ? owner : bone;
     if (driver) {
       links.set(bone, driver);
       for (const name of link?.parts ?? []) links.set(name, driver);
     }
-    const mount = prepareCompose({ position: frame.translation, rotation: frame.rotation });
+    const mount = prepareCompose({
+      position: frame.translation,
+      rotation: frame.rotation,
+    });
     for (const shape of link?.shapes ?? []) {
       const key: string = link?.parts.length === 1 ? link.parts[0]! : shape.id;
       const rows: IAutoMoviePhysicalShape[] = solids.get(key) ?? [];
@@ -63,7 +80,8 @@ export function suppliedModel(
     const axes: IAutoMovieModelProducts.IAxis[] = [];
     if (joint.type === "spherical") {
       for (const channel of ["flexion", "abduction", "twist"] as const) {
-        const range = joint.limit.type === "clinical" && joint.limit.constraint[channel];
+        const range = joint.limit.type === "clinical" &&
+          joint.limit.constraint[channel];
         axes.push({ channel, direction: joint.axes[channel], unit: "deg", range:
           joint.locked?.includes(channel) ? [0, 0] : range ? [range.min, range.max] : null });
       }
@@ -71,31 +89,77 @@ export function suppliedModel(
       channel: "travel", direction: joint.axis, unit: joint.type === "prismatic" ? "m" : "deg",
       range: joint.type === "continuous" ? null : [joint.limit.min, joint.limit.max],
     });
-    joints.push({ id: bone, parent: owner, rest: owner ? compose(invertFrame(frames.get(owner)!), frame) : frame,
-      kind: joint.type === "prismatic" ? "slider" : joint.type === "spherical" ? "ball" : "hinge",
-      parts: link?.parts ?? [], axes });
+    joints.push({
+      id: bone,
+      parent: owner,
+      rest: owner ? compose(invertFrame(frames.get(owner)!), frame) : frame,
+      kind: joint.type === "prismatic"
+        ? "slider"
+        : joint.type === "spherical"
+          ? "ball"
+          : "hinge",
+      parts: link?.parts ?? [],
+      axes,
+    });
   }
   for (const site of entity?.sites ?? []) {
     const frame = frames.get(site.link);
     if (!frame) throw new RangeError(`Unknown site link ${site.link}`);
     if (affordances.some((a) => a.id === site.id)) continue;
     const rides: string | undefined = links.get(site.link);
-    affordances.push({ ...site.affordance, id: site.id, frame: compose(frame, site.affordance.frame),
-      ...(rides ? { rides } : {}) });
+    affordances.push({
+      ...site.affordance,
+      id: site.id,
+      frame: compose(frame, site.affordance.frame),
+      ...(rides ? { rides } : {}),
+    });
   }
   const model: IAutoMovieCompiledModel = {
-    id, name: scene.name ?? id, archetype: "supplied-model", parts, materials,
-    images: scene.images ?? [], affordances, entity: entity ?? null, properties: null, masses: {},
-    cells: new Map(), surfaces: {}, frictions: {}, yields: {}, material: null, contact: body?.contact ?? null,
-    restitution: body?.restitution ?? null, friction: body?.friction ?? null,
-    kineticFriction: body?.kineticFriction ?? null, drag: body?.drag ?? null,
+    id,
+    name: scene.name ?? id,
+    archetype: "supplied-model",
+    parts,
+    materials,
+    images: scene.images ?? [],
+    affordances,
+    entity: entity ?? null,
+    properties: null,
+    masses: {},
+    cells: new Map(),
+    surfaces: {},
+    frictions: {},
+    yields: {},
+    material: null,
+    contact: body?.contact ?? null,
+    restitution: body?.restitution ?? null,
+    friction: body?.friction ?? null,
+    kineticFriction: body?.kineticFriction ?? null,
+    drag: body?.drag ?? null,
     ...(scene.acoustic ? { acoustic: scene.acoustic } : {}),
-    fractures: [], spans: [], stems: scene.stems ?? {}, dimensions: body ? { mass: body.mass } : {},
-    provenance: { bands: {}, models: {}, units: body ? { mass: "kg" } : {}, figures: {} },
+    fractures: [],
+    spans: [],
+    stems: scene.stems ?? {},
+    dimensions: body ? { mass: body.mass } : {},
+    provenance: {
+      bands: {},
+      models: {},
+      units: body ? { mass: "kg" } : {},
+      figures: {},
+    },
   };
   const { id: _id, ...content } = { ...scene, body };
-  return { key: digest({ content, runningGear }), scene: { ...scene, body, affordances }, model, features,
-    joints, sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
-    links: Object.fromEntries(links), solids: Object.fromEntries(solids), contacts: [],
-    moments: {}, unweighed: parts.map((part) => part.id), ...(runningGear ? { runningGear } : {}) };
+  return {
+    key: digest({ content, runningGear }),
+    scene: { ...scene, body, affordances },
+    model,
+    features,
+    joints,
+    sites: entity?.sites ?? affordances.map((affordance) => ({ id: affordance.id, link: "root", affordance })),
+    links: Object.fromEntries(links),
+    solids: Object.fromEntries(solids),
+    contacts: [],
+    moments: {},
+    unweighed: parts.map((part) => part.id),
+    ...(runningGear ? { runningGear } : {}),
+  };
 }

@@ -1,6 +1,10 @@
-import type { IAutoMoviePlantingMeshPlan, IAutoMovieMesh } from "@automovie/interface";
-import type { IPlantingLimb } from "./IPlantingLimb";
+import type {
+  IAutoMovieMesh,
+  IAutoMoviePlantingMeshPlan,
+} from "@automovie/interface";
+
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
+import type { IPlantingLimb } from "./IPlantingLimb";
 
 /** A level counted and ready to fill. */
 export interface IPreparedPlantingMesh {

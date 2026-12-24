@@ -1,15 +1,15 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -42,16 +42,28 @@ export function prepareHandVisit(
 ): IAutoMovieResult<IGoalTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action, interval } = row;
   const { side, start, arrival, release, back, material, touch, preferred, decisive, place } = visit;
-  if (!(start <= arrival && arrival <= release && (back === undefined || release <= back)))
+  if (
+    !(start <= arrival &&
+    arrival <= release &&
+    (back === undefined ||
+    release <= back))
+  )
     return motionFailure("motion.reach", "timing", action,
       "instants in the order of setting out, arriving, letting go and coming back",
       "The hand works before it is there or returns before it lets go.", [action, side]);
   const rig = context.rigs.get(performer);
-  const fit = rig?.human && rig.skeleton ? prepareLimbFit(rig, `${side}Arm`) : null;
+  const fit = rig?.human && rig.skeleton
+    ? prepareLimbFit(rig, `${side}Arm`)
+    : null;
   const end: number = Math.min(back ?? interval.end, interval.end);
   /** An instant within the action, whose later instants a cut takes away. */
-  const within = (second: number, from: Reader.IInstant["side"]): Reader.IInstant =>
-    second < interval.end ? { filmSecond: second, side: from } : { filmSecond: interval.end, side: "left" };
+  const within = (
+    second: number,
+    from: Reader.IInstant["side"],
+  ): Reader.IInstant =>
+    second < interval.end
+      ? { filmSecond: second, side: from }
+      : { filmSecond: interval.end, side: "left" };
   const wristOf = (actor: Reader.ISubject | undefined): Frame | undefined => {
     const bone = actor?.bones?.[Index[`${side}Hand`]];
     return actor && bone && Rigid.prepareCompose(actor.root)(Rigid.bone(bone));
@@ -60,8 +72,12 @@ export function prepareHandVisit(
     const bone = actor.bones?.[Index[`${side}LowerArm`]];
     return bone && Rigid.preparePoint(actor.root)(bone.worldPosition);
   };
-  const from: Frame | undefined = wristOf(context.base(performer, { filmSecond: start }));
-  const rest: Frame | undefined = back === undefined ? from : wristOf(context.base(performer, within(back, "left")));
+  const from: Frame | undefined = wristOf(
+    context.base(performer, { filmSecond: start }),
+  );
+  const rest: Frame | undefined = back === undefined
+    ? from
+    : wristOf(context.base(performer, within(back, "left")));
   if (!from || !rest)
     return motionFailure("motion.reach", "reference", performer, "a posed arm at departure and return",
       "The hand has no place to set out from.", [action, side]);
@@ -69,7 +85,10 @@ export function prepareHandVisit(
   const limb = Rigid.prepareParent(material);
   const turn = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const wristAt = (frame: Frame, degrees: number): Frame =>
-    limb({ position: frame.position, rotation: Q.multiply(frame.rotation, turn(degrees)) });
+    limb({
+      position: frame.position,
+      rotation: Q.multiply(frame.rotation, turn(degrees)),
+    });
   const skeleton = rig?.skeleton;
   const checks: ((degrees: number) => number)[] = [];
   if (fit && skeleton) for (const second of decisive) {
@@ -81,15 +100,33 @@ export function prepareHandVisit(
     const frame = place(instant, actor);
     if (!frame.success) return frame;
     const { bones, root } = actor;
-    const pose = actor.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+    const pose = actor.motion?.pose ??
+      { skeleton: skeleton.id, root: null, joints: [] };
     checks.push((degrees) => {
       const wrist: Frame = wristAt(frame.value, degrees);
-      return limbFitViolation(fit(root, pose, bones,
-        { point: wrist.position, rotation: wrist.rotation, bend, reach: "exact", contact: material.position }, action));
+      return limbFitViolation(
+        fit(
+          root,
+          pose,
+          bones,
+          {
+            point: wrist.position,
+            rotation: wrist.rotation,
+            bend,
+            reach: "exact",
+            contact: material.position,
+          },
+          action,
+        ),
+      );
     });
   }
-  const violation = (degrees: number): number => Math.max(0, ...checks.map((check) => check(degrees)));
-  const degrees: number = solveContactSpin(preferred - 180, preferred + 180, preferred, violation) ?? preferred;
+  const violation = (degrees: number): number => Math.max(
+    0,
+    ...checks.map((check) => check(degrees)),
+  );
+  const degrees: number = solveContactSpin(preferred - 180, preferred + 180, preferred, violation) ??
+    preferred;
 
   return { success: true, value: {
     performer, action, limb: `${side}Arm`, start, end,

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { ILeg } from "./ILeg";
 import { addressKey } from "./addressKey";
@@ -19,10 +22,12 @@ export function openedLocks(
     if (statement.type !== "lock" || statement.while === undefined) continue;
     const lock: string = addressKey(address);
     const own: ILeg["locks"] = locks.filter((one) => one.lock === lock);
-    const times: readonly IAutoMovieMotionInterval[] = own.flatMap(({ second, holds }, index) => {
-      const end: number = own[index + 1]?.second ?? Infinity;
-      return holds && second < end ? [{ start: second, end }] : [];
-    });
+    const times: readonly IAutoMovieMotionInterval[] = own.flatMap(
+      ({ second, holds }, index) => {
+        const end: number = own[index + 1]?.second ?? Infinity;
+        return holds && second < end ? [{ start: second, end }] : [];
+      },
+    );
     if (times.length > 0) opened.set(number, times);
   }
   return opened;

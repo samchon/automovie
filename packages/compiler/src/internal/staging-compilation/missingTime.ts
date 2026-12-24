@@ -15,8 +15,15 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * @param seconds How long the movement lasts now.
  * @returns 0 for a rate within its limit.
  */
-export function missingTime(rate: number, limit: number, power: 1 | 2 | 3, seconds: number): number {
+export function missingTime(
+  rate: number,
+  limit: number,
+  power: 1 | 2 | 3,
+  seconds: number,
+): number {
   if (rate <= limit) return 0;
   const over: number = rate / limit;
-  return ((power === 1 ? over : AutoMovieGeometryMath.pow(over, 1 / power)) - 1) * seconds;
+  return ((power === 1 ? over : AutoMovieGeometryMath.pow(over, 1 / power)) -
+    1) *
+    seconds;
 }

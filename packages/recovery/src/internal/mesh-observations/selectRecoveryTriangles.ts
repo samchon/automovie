@@ -65,7 +65,8 @@ export function selectRecoveryTriangles(
     restoreLineage: (record) => renumber(record, restore),
     locateLineage: (record) =>
       renumber(record, (faces: readonly number[]): number[] =>
-        faces.map((face: number): number => places.get(face) ?? -1)),
+        faces.map((face: number): number => places.get(face) ?? -1),
+      ),
     restoreSlab: (slab): IAutoMovieRecoverySlabObservation => ({
       ...slab,
       sourceIncidence: {

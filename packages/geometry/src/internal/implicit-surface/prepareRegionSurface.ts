@@ -1097,7 +1097,13 @@ function prepareTriangleSurface(
       const scale: number = Math.max(-1, Math.min(1, 1 - 2 * w));
       // The margin keeps a distance that rounds onto the limit in the search.
       const reach: number = scale > 0 ? limit / scale * (1 + 1e-12) : Infinity;
-      const nearest: number = nearestDistance2(px, py, pz, positions, reach * reach);
+      const nearest: number = nearestDistance2(
+        px,
+        py,
+        pz,
+        positions,
+        reach * reach,
+      );
       if (nearest === reach * reach) return Infinity;
       const dist: number = Math.sqrt(nearest);
       return dist <= 1e-12 ? 0 : scale * dist;
@@ -1118,7 +1124,13 @@ function prepareTriangleSurface(
         radius * windingSlope(px, py, pz, radius) + 2 * WINDING_ERROR;
       const scale: number = Math.min(1, 1 - 2 * most);
       if (!(scale > 0)) return false;
-      return !touches(px, py, pz, positions, (radius + limit / scale) * (1 + 1e-12));
+      return !touches(
+        px,
+        py,
+        pz,
+        positions,
+        (radius + limit / scale) * (1 + 1e-12),
+      );
     }
 
     /**
@@ -1128,16 +1140,27 @@ function prepareTriangleSurface(
      * `n . q / s^3 dA`, whose gradient is `2 dA / s^3` at most. No area of a node is
      * closer to the ball than its box.
      */
-    function windingSlope(px: number, py: number, pz: number, radius: number): number {
+    function windingSlope(
+      px: number,
+      py: number,
+      pz: number,
+      radius: number,
+    ): number {
       let slope: number = 0;
       let sp: number = 0;
       stack[sp++] = 0;
       while (sp > 0) {
         const node: number = stack[--sp]!;
-        const distance: number = Math.sqrt(pointBoxDist2(nodeBounds, node, px, py, pz)) - radius;
+        const distance: number = Math.sqrt(pointBoxDist2(nodeBounds, node, px, py, pz)) -
+          radius;
         const leaf: boolean = bvh.count[node]! > 0;
         // A node as wide as its distance gains little from being opened.
-        if (distance > 0 && (leaf || fwn[FWN_STRIDE * node + 26]! < distance * distance))
+        if (
+          distance > 0 &&
+          (leaf ||
+          fwn[FWN_STRIDE * node +
+          26]! < distance * distance)
+        )
           slope += fwn[FWN_STRIDE * node]! / (distance * distance * distance);
         else if (leaf) return Infinity;
         else {

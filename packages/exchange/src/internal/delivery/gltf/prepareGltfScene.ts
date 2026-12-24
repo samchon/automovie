@@ -48,7 +48,9 @@ export function prepareGltfScene(
   const file: string = `scene.${request.target.format}`;
   const aspect: number | undefined = request.aspectRatio;
   if (request.crop) {
-    const result: ReturnType<IAutoMovieCompilerFilm["crop"]> = film.crop(request.crop);
+    const result: ReturnType<IAutoMovieCompilerFilm["crop"]> = film.crop(
+      request.crop,
+    );
     if (!result.success) {
       for (const finding of result.errors)
         errors.push(exportError("binding", "crop", scene.id, finding.expected,
@@ -63,7 +65,8 @@ export function prepareGltfScene(
   if (!staged)
     errors.push(exportError("binding", "camera", request.camera!, "A staged camera",
       "The active camera is missing. The first one of the stage takes its place.", "Select a camera in this stage."));
-  asset.activeCamera = (staged ? request.camera : undefined) ?? scene.cameras[0]?.id;
+  asset.activeCamera =
+    (staged ? request.camera : undefined) ?? scene.cameras[0]?.id;
   for (const camera of scene.cameras) {
     const before: number = errors.length;
     const near: number = Math.fround(camera.near);
@@ -91,8 +94,7 @@ export function prepareGltfScene(
       camera.id,
       notes,
     );
-    if (!matrix || aspect === undefined || before !== errors.length)
-      continue;
+    if (!matrix || aspect === undefined || before !== errors.length) continue;
     const index: number = asset.nodes.length;
     asset.roots.push(index);
     asset.cameraNodes.set(camera.id, `/nodes/${index}`);
@@ -128,7 +130,10 @@ export function prepareGltfScene(
       ],
     });
   }
-  if (asset.activeCamera !== undefined && !asset.cameraNodes.has(asset.activeCamera))
+  if (
+    asset.activeCamera !== undefined &&
+    !asset.cameraNodes.has(asset.activeCamera)
+  )
     asset.activeCamera = asset.cameraNodes.keys().next().value;
   for (const light of scene.lights) {
     const source: string[] = ["scene", scene.id, "light", light.id];
@@ -156,14 +161,19 @@ export function prepareGltfScene(
       notes,
     );
     const tint: number[] = [light.color.r, light.color.g, light.color.b];
-    const color: number[] = tint.map((value: number): number => Math.min(1, Math.max(0, value)));
-    if (color.some((value: number, axis: number): boolean => value !== tint[axis]))
+    const color: number[] = tint.map((value: number): number =>
+      Math.min(1, Math.max(0, value)),
+    );
+    if (
+      color.some((value: number, axis: number): boolean => value !== tint[axis])
+    )
       errors.push(exportError("binding", "light.color", light.id, "Representable linear RGB",
         "The light color is outside the recipient domain. It is written at the nearest limit.", "Use linear components from zero to one."));
     let range: number | undefined;
     if (light.type !== "directional" && light.range !== 0) {
       // The smallest normal binary32 number keeps a tiny cutoff from meaning none.
-      if (light.range > 0 && light.range < Infinity) range = Math.min(largest, Math.max(smallest, light.range));
+      if (light.range > 0 && light.range < Infinity)
+        range = Math.min(largest, Math.max(smallest, light.range));
       if (range !== light.range)
         errors.push(exportError("binding", "light.range", light.id, "Zero or a positive representable range",
           range === undefined
@@ -172,14 +182,23 @@ export function prepareGltfScene(
           "Supply a representable range in metres."));
     }
     if (light.intensity !== 0 && !positive(light.intensity)) {
-      errors.push(exportError("binding", "light.intensity", light.id, "Representable nonnegative intensity",
-        "The intensity cannot be represented by the recipient. The light is left out.", "Supply a finite intensity in source units."));
+      errors.push(
+        exportError(
+          "binding",
+          "light.intensity",
+          light.id,
+          "Representable nonnegative intensity",
+          "The intensity cannot be represented by the recipient. The light is left out.",
+          "Supply a finite intensity in source units.",
+        ),
+      );
       continue;
     }
     if (!matrix) continue;
     let spot: IGltfLight["spot"];
     if (light.type === "spot") {
-      const fraction: number = request.target.spotPenumbra ?? EXPORT_FALLBACKS.spotPenumbra;
+      const fraction: number = request.target.spotPenumbra ??
+        EXPORT_FALLBACKS.spotPenumbra;
       const stated: number = light.coneAngle * Math.PI / 180;
       const outer: number = Math.min(stated, Math.PI / 2);
       if (outer !== stated)

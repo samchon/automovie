@@ -12,9 +12,7 @@ export function prepareSoftBodyCompliantSweepSolve(
   dt: number,
 ): ISoftBodyCompliant["sweep"] {
   const scale: number = 1 / (dt * dt);
-  const tildes: number[] = compliance.map(
-    (c: number): number => c * scale,
-  );
+  const tildes: number[] = compliance.map((c: number): number => c * scale);
   // Pre-flatten undirected edges (other >= particle) into parallel typed arrays
   // so every XPBD sweep executes a single linear loop with zero allocations.
   let edgeCount: number = 0;

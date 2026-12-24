@@ -16,8 +16,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-
-
 type Dimension = AutoMovieArchetypeLoadingTower.Dimension;
 type Quantity =
   | number
@@ -47,7 +45,10 @@ export function declareLoadingTower(
   const trim: string = "#4b3930";
   const thickness: Quantity = dim("thickness");
   const boarding: Quantity = dim("boardingHeight");
-  const opening = { width: dim("doorWidth"), height: dim("doorHeight") } as const;
+  const opening = {
+    width: dim("doorWidth"),
+    height: dim("doorHeight"),
+  } as const;
   const jamb: Quantity = scaled(0.5, difference(width, opening.width));
   const lower: Quantity = difference(platformHeight, boarding);
   const inside: Quantity = difference(width, scaled(2, thickness));

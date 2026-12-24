@@ -12,8 +12,6 @@ import { moveMasses } from "./moveMasses";
 import { placeMasses } from "./placeMasses";
 import { supportAtRest } from "./supportAtRest";
 
-type IPlace = AutoMovieKinematicsPoseSolve.IMassPlace;
-
 /**
  * Tell the poses of some targets what bears the bodies whose root their mass carries.
  *
@@ -41,12 +39,21 @@ export function weighTargets(
   const asked: readonly IMassAsked[] = askLed(timed, step);
   if (asked.length === 0) return { success: true, value: places };
   const { timed: silent } = holdFindings(timed);
-  const found: ReturnType<typeof findMassGroups> = findMassGroups(silent, movement.pieces, step, asked, movement.outside);
+  const found: ReturnType<typeof findMassGroups> = findMassGroups(
+    silent,
+    movement.pieces,
+    step,
+    asked,
+    movement.outside,
+  );
   if (!found.success) return found;
   const { groups, holds } = found.value;
 
   /** What bears or loads a group during one of its phases, as one text. */
-  const bondsOf = (index: number, { bodies, contacts, burdens, interval }: IMassGroup.IPhase): string => {
+  const bondsOf = (
+    index: number,
+    { bodies, contacts, burdens, interval }: IMassGroup.IPhase,
+  ): string => {
     const middle: number = (interval.start + interval.end) / 2;
     const relations: ReadonlySet<number> = new Set([
       ...contacts.map(({ at }) => at.relation),
@@ -58,15 +65,21 @@ export function weighTargets(
     return `${bodies.join(",")}/${[...relations].sort((a, b) => a - b).join(",")}`;
   };
   const isHeld = (index: number, second: number): boolean =>
-    holds.some(({ a, b, interval: { start, end } }) => (a === index || b === index) && start <= second && second <= end);
+    holds.some(
+      ({ a, b, interval: { start, end } }) => (a === index || b === index) && start <= second && second <= end,
+    );
 
   const changed: Map<number, readonly number[]> = new Map();
   for (const second of seconds) {
     const own: IPlace[] = [];
     for (const [index, { body, isLed, phases }] of groups.entries()) {
       if (!isLed) continue;
-      const before: IMassGroup.IPhase | undefined = phases.find(({ interval: { start, end } }) => start < second && second <= end);
-      const behind: IMassGroup.IPhase | undefined = phases.find(({ interval: { start, end } }) => start <= second && second < end);
+      const before: IMassGroup.IPhase | undefined = phases.find(
+        ({ interval: { start, end } }) => start < second && second <= end,
+      );
+      const behind: IMassGroup.IPhase | undefined = phases.find(
+        ({ interval: { start, end } }) => start <= second && second < end,
+      );
       const phase: IMassGroup.IPhase | undefined = before ?? behind;
       if (phase === undefined) continue;
       const { from, to } = staging.bodies[body]!;
@@ -81,7 +94,12 @@ export function weighTargets(
       }
       // Nobody knows yet what another group that is moved with it gives or takes.
       if (isHeld(index, second)) continue;
-      const support: IAutoMovieStagingResult<IPlace | null> = supportAtRest(silent, movement.pieces, phase, second);
+      const support: IAutoMovieStagingResult<IPlace | null> = supportAtRest(
+        silent,
+        movement.pieces,
+        phase,
+        second,
+      );
       if (!support.success) return support;
       if (support.value !== null) own.push(support.value);
     }
@@ -89,10 +107,23 @@ export function weighTargets(
   }
   if (changed.size === 0) return { success: true, value: places };
 
-  const moved: ReturnType<typeof moveMasses> = moveMasses(silent, movement, movement.pieces, step, [], [], "/before");
+  const moved: ReturnType<typeof moveMasses> = moveMasses(
+    silent,
+    movement,
+    movement.pieces,
+    step,
+    [],
+    [],
+    "/before",
+  );
   if (!moved.success) return moved;
   for (const [second, bodies] of changed) {
-    const there: ReturnType<typeof placeMasses> = placeMasses(silent, moved.value.movement, second, true);
+    const there: ReturnType<typeof placeMasses> = placeMasses(
+      silent,
+      moved.value.movement,
+      second,
+      true,
+    );
     if (!there.success) return there;
     places.set(second, [
       ...places.get(second)!,
@@ -101,3 +132,5 @@ export function weighTargets(
   }
   return { success: true, value: places };
 }
+
+type IPlace = AutoMovieKinematicsPoseSolve.IMassPlace;

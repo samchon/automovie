@@ -35,10 +35,9 @@ import type { IAutoMovieMotionHumanPartExertForce } from "./IAutoMovieMotionHuma
 import type { IAutoMovieMotionHumanPartExpression } from "./IAutoMovieMotionHumanPartExpression";
 import type { IAutoMovieMotionHumanPartFingerOverlay } from "./IAutoMovieMotionHumanPartFingerOverlay";
 import type { IAutoMovieMotionHumanPartFlight } from "./IAutoMovieMotionHumanPartFlight";
+import type { IAutoMovieMotionHumanPartFlightBounce } from "./IAutoMovieMotionHumanPartFlightBounce";
 import type { IAutoMovieMotionHumanPartFlightFall } from "./IAutoMovieMotionHumanPartFlightFall";
 import type { IAutoMovieMotionHumanPartFlightImpact } from "./IAutoMovieMotionHumanPartFlightImpact";
-import type { IAutoMovieMotionHumanPartFlightBounce } from "./IAutoMovieMotionHumanPartFlightBounce";
-import type { IAutoMovieMotionHumanPartWalkSchedule } from "./IAutoMovieMotionHumanPartWalkSchedule";
 import type { IAutoMovieMotionHumanPartFlightLand } from "./IAutoMovieMotionHumanPartFlightLand";
 import type { IAutoMovieMotionHumanPartFlightLeap } from "./IAutoMovieMotionHumanPartFlightLeap";
 import type { IAutoMovieMotionHumanPartFlightTakeoff } from "./IAutoMovieMotionHumanPartFlightTakeoff";
@@ -125,6 +124,7 @@ import type { IAutoMovieMotionHumanPartTrunkTurn } from "./IAutoMovieMotionHuman
 import type { IAutoMovieMotionHumanPartTumble } from "./IAutoMovieMotionHumanPartTumble";
 import type { IAutoMovieMotionHumanPartTyping } from "./IAutoMovieMotionHumanPartTyping";
 import type { IAutoMovieMotionHumanPartVoice } from "./IAutoMovieMotionHumanPartVoice";
+import type { IAutoMovieMotionHumanPartWalkSchedule } from "./IAutoMovieMotionHumanPartWalkSchedule";
 import type { IAutoMovieMotionHumanPartWithdraw } from "./IAutoMovieMotionHumanPartWithdraw";
 
 /**

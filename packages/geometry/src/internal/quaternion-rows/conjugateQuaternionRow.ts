@@ -1,6 +1,5 @@
 import type { ISweepRotation } from "./ISweepRotation";
 
-
 /** Write the inverse of a unit quaternion, its conjugate. */
 export function conjugateQuaternionRow(
   q: ArrayLike<number>,

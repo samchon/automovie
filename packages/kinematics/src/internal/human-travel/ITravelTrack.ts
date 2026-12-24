@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { ITravelPose } from "./ITravelPose";
 import type { ITravelClock } from "./ITravelClock";
+import type { ITravelPose } from "./ITravelPose";
 
 export interface ITravelTrack {
   /** The hull of `pelvis` holds the pelvis, which sinks by at most `drop`, and an ankle rises by at most `rise`. */

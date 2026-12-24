@@ -12,13 +12,17 @@ import { cutLength } from "./cutLength";
  * vertex by this much and is itself placed as well, so it meets a station within
  * twice the distance.
  */
-export function cutNear(panels: readonly Pick<IAutoMovieGarmentPanel, "edges">[]): number {
+export function cutNear(
+  panels: readonly Pick<IAutoMovieGarmentPanel, "edges">[],
+): number {
   let length: number = 0;
   let reach: number = 0;
   for (const { edges } of panels)
     for (const { points } of edges) {
       length += cutLength(points);
-      for (const { x, y } of points) reach = Math.max(reach, Math.abs(x), Math.abs(y));
+      for (const { x, y } of points)
+        reach =
+        Math.max(reach, Math.abs(x), Math.abs(y));
     }
   return weldDistance(length + reach);
 }

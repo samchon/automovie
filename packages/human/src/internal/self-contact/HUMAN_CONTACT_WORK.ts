@@ -27,6 +27,8 @@ export const HUMAN_CONTACT_WORK = {
   contactSample: (context: IHumanContactBakeContext) => {
     const evaluate: ReturnType<typeof createHumanContactBakeEvaluator> =
       createHumanContactBakeEvaluator(context);
-    return ({ job, angle }: IHumanContactSampleRequest): IHumanContactSampleResult => evaluate(job, angle);
+    return (
+      { job, angle }: IHumanContactSampleRequest,
+    ): IHumanContactSampleResult => evaluate(job, angle);
   },
 };

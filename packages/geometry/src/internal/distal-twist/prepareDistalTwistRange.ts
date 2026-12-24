@@ -1,8 +1,3 @@
-import { AutoMovieGeometryDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieGeometryDistalTwistSwivelRange";
-import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySwivelJointReadings } from "../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
@@ -10,6 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryDistalTwistSwivelRange } from "../../kinematics/inverse/AutoMovieGeometryDistalTwistSwivelRange";
+import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometrySwivelJointReadings } from "../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { AutoMovieGeometryMotionDistalTwist } from "../../motion/chain/AutoMovieGeometryMotionDistalTwist";
 import type { IDistalTwistRangeProps } from "./IDistalTwistRangeProps";
 import type { IDistalTwistRangeRequest } from "./IDistalTwistRangeRequest";
@@ -50,7 +50,9 @@ export function prepareDistalTwistRange(
     props.fixed.zero();
   const abduction: IAutoMovieVector3 = props.fixed.abduction();
   const flexion: IAutoMovieVector3 = props.fixed.flexion();
-  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(props.axis);
+  const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+    props.axis,
+  );
   const normal: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
     AutoMovieGeometryVector3.scale(abduction, cosine),
     AutoMovieGeometryVector3.scale(flexion, sine),

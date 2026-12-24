@@ -10,7 +10,9 @@ export function addDrawBinding(
   material: THREE.Material,
   binding: DrawBinding,
 ): void {
-  const bindings: readonly DrawBinding[] | undefined = DRAW_BINDINGS.get(material);
+  const bindings: readonly DrawBinding[] | undefined = DRAW_BINDINGS.get(
+    material,
+  );
   DRAW_BINDINGS.set(material, [...(bindings ?? []), binding]);
   if (bindings !== undefined) return;
   const previous: THREE.Material["onBeforeRender"] = material.onBeforeRender;

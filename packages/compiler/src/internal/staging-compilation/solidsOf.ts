@@ -2,8 +2,6 @@ import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 import { bodyOfLink } from "./bodyOfLink";
 
-type Solids = AutoMovieKinematicsPoseSolve.IProps["solids"];
-
 /**
  * Leave of some solids the pairs that one of some bodies belongs to, or `null` when there are none.
  *
@@ -12,14 +10,31 @@ type Solids = AutoMovieKinematicsPoseSolve.IProps["solids"];
  * @param all Number of the first link of each body, also of those that `solids` leaves out.
  * @param without Bodies whose pairs are left out whatever else they belong to.
  */
-export function solidsOf(solids: Solids, all: Int32Array, bodies: ReadonlySet<number>, without: ReadonlySet<number> = new Set()): Solids {
+export function solidsOf(
+  solids: Solids,
+  all: Int32Array,
+  bodies: ReadonlySet<number>,
+  without: ReadonlySet<number> = new Set(),
+): Solids {
   if (solids === null) return null;
   const read: Set<number> = new Set();
-  const pairs: NonNullable<Solids>["pairs"] = solids.pairs.filter(({ pair }) => {
+  const pairs: NonNullable<Solids>["pairs"] = solids.pairs.filter((
+    { pair },
+  ) => {
     const own: readonly number[] = [bodyOfLink(all, pair.a), bodyOfLink(all, pair.b)];
-    const counts: boolean = own.some((body) => bodies.has(body)) && !own.some((body) => without.has(body));
+    const counts: boolean = own.some((body) => bodies.has(body)) && !own.some((
+      body,
+    ) => without.has(body));
     if (counts) own.forEach((body) => read.add(body));
     return counts;
   });
-  return pairs.length === 0 ? null : { ...solids, pairs, first: all.map((begin, body) => (read.has(body) ? begin : -1)) };
+  return pairs.length === 0
+    ? null
+    : {
+        ...solids,
+        pairs,
+        first: all.map((begin, body) => (read.has(body) ? begin : -1)),
+      };
 }
+
+type Solids = AutoMovieKinematicsPoseSolve.IProps["solids"];

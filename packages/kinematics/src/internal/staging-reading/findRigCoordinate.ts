@@ -17,7 +17,10 @@ export function findRigCoordinate(
   segments: ReadingPath,
   coordinate: IAutoMovieRigCoordinate,
 ): number | null {
-  if (coordinate.axis === undefined && layout.names.coordinates.get(coordinate.of)?.kind === "share") {
+  if (
+    coordinate.axis === undefined &&
+    layout.names.coordinates.get(coordinate.of)?.kind === "share"
+  ) {
     addFinding(report, {
       kind: "unsupported",
       segments,

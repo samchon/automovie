@@ -15,13 +15,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeSurfboard.Dimension;
-type Affordance = AutoMovieArchetypeSurfboard.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const DECK: string = "#f4f1e8";
-
 /**
  * A board as three solids: the level deck, widest at its middle, and the nose and
  * the tail that narrow, thin and bend up from it, each through the width a foot
@@ -46,29 +39,81 @@ export function declareSurfboard(
     params[dimension] !== undefined;
   // One outline across the board: its width, its underside's height and its
   // thickness there. The rail's round thins with the board.
-  const section = (z: Measure, across: Measure, rise: Measure, thick: Measure, cut: Measure) =>
-    chamferedSection<Dimension>("xy", z, scaled(0.5, across), scaled(0.5, thick), cut, {
-      x: 0,
-      other: sum(rise, scaled(0.5, thick)),
-    });
+  const section = (
+    z: Measure,
+    across: Measure,
+    rise: Measure,
+    thick: Measure,
+    cut: Measure,
+  ) =>
+    chamferedSection<Dimension>(
+      "xy",
+      z,
+      scaled(0.5, across),
+      scaled(0.5, thick),
+      cut,
+      {
+        x: 0,
+        other: sum(rise, scaled(0.5, thick)),
+      },
+    );
   // Halfway in thickness between the deck and the tip.
   const thinned = scaled(0.5, sum(thickness, tip));
   const nose = [
-    section(scaled(-1, end), quantity<Dimension>("tipWidth"), quantity<Dimension>("noseRocker"), tip, scaled(0.3, tip)),
-    section(scaled(-1, measured), quantity<Dimension>("noseWidth"), quantity<Dimension>("noseRise"), thinned, scaled(0.3, thinned)),
-    section(scaled(-1, level), quantity<Dimension>("frontWidth"), 0, thickness, round),
+    section(
+      scaled(-1, end),
+      quantity<Dimension>("tipWidth"),
+      quantity<Dimension>("noseRocker"),
+      tip,
+      scaled(0.3, tip),
+    ),
+    section(
+      scaled(-1, measured),
+      quantity<Dimension>("noseWidth"),
+      quantity<Dimension>("noseRise"),
+      thinned,
+      scaled(0.3, thinned),
+    ),
+    section(
+      scaled(-1, level),
+      quantity<Dimension>("frontWidth"),
+      0,
+      thickness,
+      round,
+    ),
   ];
   const middle = [
-    section(scaled(-1, level), quantity<Dimension>("frontWidth"), 0, thickness, round),
+    section(
+      scaled(-1, level),
+      quantity<Dimension>("frontWidth"),
+      0,
+      thickness,
+      round,
+    ),
     section(0, width, 0, thickness, round),
     section(level, quantity<Dimension>("rearWidth"), 0, thickness, round),
   ];
   const tail = [
     section(level, quantity<Dimension>("rearWidth"), 0, thickness, round),
-    section(measured, quantity<Dimension>("tailWidth"), quantity<Dimension>("tailRise"), thinned, scaled(0.3, thinned)),
-    section(end, quantity<Dimension>("tailBlock"), quantity<Dimension>("tailRocker"), tip, scaled(0.3, tip)),
+    section(
+      measured,
+      quantity<Dimension>("tailWidth"),
+      quantity<Dimension>("tailRise"),
+      thinned,
+      scaled(0.3, thinned),
+    ),
+    section(
+      end,
+      quantity<Dimension>("tailBlock"),
+      quantity<Dimension>("tailRocker"),
+      tip,
+      scaled(0.3, tip),
+    ),
   ];
-  const base = scaled(0.5, fins === "none" ? 0 : quantity<Dimension>("finBase"));
+  const base = scaled(
+    0.5,
+    fins === "none" ? 0 : quantity<Dimension>("finBase"),
+  );
   const row = [
     ...(fins === "side" || fins === "none"
       ? []
@@ -248,3 +293,10 @@ export function declareSurfboard(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSurfboard.Dimension;
+type Affordance = AutoMovieArchetypeSurfboard.Affordance;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+const DECK: string = "#f4f1e8";

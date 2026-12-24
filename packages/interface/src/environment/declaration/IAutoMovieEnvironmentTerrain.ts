@@ -67,7 +67,7 @@ export interface IAutoMovieEnvironmentTerrain {
   paths?: readonly IAutoMovieEnvironmentPath[];
 
   /** Still waters. */
-  water?:readonly IAutoMovieEnvironmentWater[];
+  water?: readonly IAutoMovieEnvironmentWater[];
 
   /** Waters that flow. */
   streams?: readonly IAutoMovieEnvironmentStream[];
@@ -88,5 +88,5 @@ export interface IAutoMovieEnvironmentTerrain {
   plantings?: readonly IAutoMovieEnvironmentPlanting[];
 
   /** Points of the ground on which other entries stand. */
-  amenities?:readonly IAutoMovieEnvironmentGroundPoint[];
+  amenities?: readonly IAutoMovieEnvironmentGroundPoint[];
 }

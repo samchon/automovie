@@ -69,14 +69,18 @@ export function frameCord({ points, closed }: ICordCurve): ICordFrame[] {
   const total: number = lengths[count - 1]!;
   const last: THREE.Vector3 = normals[count - 1]!;
   const left: number = closed
-    ? Math.atan2(across.crossVectors(last, normals[0]!).dot(first), last.dot(normals[0]!))
+    ? Math.atan2(
+        across.crossVectors(last, normals[0]!).dot(first),
+        last.dot(normals[0]!),
+      )
     : 0;
   return places.map((place: THREE.Vector3, i: number): ICordFrame => {
     const tangent: THREE.Vector3 = tangents[i]!;
     const normal: THREE.Vector3 = normals[i]!;
     // Rounding is taken off the direction of the cord.
     normal.addScaledVector(tangent, -normal.dot(tangent)).normalize();
-    if (left !== 0) normal.applyAxisAngle(tangent, (left * lengths[i]!) / total);
+    if (left !== 0)
+      normal.applyAxisAngle(tangent, (left * lengths[i]!) / total);
     return {
       place,
       tangent,

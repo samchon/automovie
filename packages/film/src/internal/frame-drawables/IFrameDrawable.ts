@@ -1,4 +1,7 @@
-import type { AutoMovieRenderMetric, IAutoMovieRenderDrawable } from "@automovie/interface";
+import type {
+  AutoMovieRenderMetric,
+  IAutoMovieRenderDrawable,
+} from "@automovie/interface";
 
 import type { IFrameDrawableGap } from "./IFrameDrawableGap";
 
@@ -8,8 +11,10 @@ import type { IFrameDrawableGap } from "./IFrameDrawableGap";
  * The mask reads who it is. The inventory also reads what it costs. Neither
  * looks at its kind.
  */
-export interface IFrameDrawable
-  extends Pick<IAutoMovieRenderDrawable, "id" | "kind" | "label" | "owner" | "nodes"> {
+export interface IFrameDrawable extends Pick<
+  IAutoMovieRenderDrawable,
+  "id" | "kind" | "label" | "owner" | "nodes"
+> {
   /** Editable place in the subject. */
   readonly source: string;
 

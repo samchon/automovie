@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import { clipPlaceAt } from "./clipPlaceAt";
@@ -18,7 +22,8 @@ export function compareClipPoses(
     angle = Math.max(angle, M.degrees(Q.angle(clipTurnAt(one, 7 * link + 3), clipTurnAt(other, 7 * link + 3))));
   });
   rig.sites.forEach(({ link }, site) => {
-    if (link >= 0) distance = Math.max(distance, V.distance(placeRigSite(rig, one, site).position, placeRigSite(rig, other, site).position));
+    if (link >= 0)
+      distance = Math.max(distance, V.distance(placeRigSite(rig, one, site).position, placeRigSite(rig, other, site).position));
   });
   return { distance, angle };
 }

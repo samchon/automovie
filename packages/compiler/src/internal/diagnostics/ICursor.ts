@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieCompilerOwner } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieCompilerOwner,
+} from "@automovie/interface";
 
 import type { IRoot } from "../records/inputs/IRoot";
 

@@ -1,10 +1,10 @@
 import type {
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import type { IGripWindow } from "./IGripWindow";
 import type { IArmTrack } from "./IArmTrack";
+import type { IGripWindow } from "./IGripWindow";
 
 export interface IHold {
   readonly index: number;
@@ -20,7 +20,11 @@ export interface IHold {
     readonly stop: number;
     readonly carry?: IArmTrack["carry"];
     readonly collar?: IArmTrack["collar"];
-    bend?(instant: Reader.IInstant, owner: Reader.ISubject, grip: Frame): Frame["position"] | undefined;
+    bend?(
+      instant: Reader.IInstant,
+      owner: Reader.ISubject,
+      grip: Frame,
+    ): Frame["position"] | undefined;
     at(second: number, owner: Reader.ISubject): Frame;
   }[];
 }

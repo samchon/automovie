@@ -1,10 +1,10 @@
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionOccurrence,
-  IAutoMovieMotionPerformance as Performance,
   IAutoMovieRigidTransform,
+  IAutoMovieMotionPerformance as Performance,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";

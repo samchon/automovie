@@ -45,7 +45,9 @@ export function refineSubdivisionStencilsCsr(
   const accWeights: Float64Array = new Float64Array(colCount);
   const accMark: Int32Array = new Int32Array(colCount);
   let stamp: number = 0;
-  let activeCols: Int32Array = new Int32Array(Math.min(Math.max(16, colCount), 64));
+  let activeCols: Int32Array = new Int32Array(
+    Math.min(Math.max(16, colCount), 64),
+  );
   let activeCount: number = 0;
 
   function beginRow(): void {

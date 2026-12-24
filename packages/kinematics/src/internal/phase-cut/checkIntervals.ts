@@ -25,10 +25,16 @@ export function checkIntervals(
   seconds: Float64Array,
 ): readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
-  const check = (name: string, interval: { readonly from: number; readonly to: number }): void => {
+  const check = (
+    name: string,
+    interval: { readonly from: number; readonly to: number },
+  ): void => {
     const span: IGroupSpan | null = groupSpan(groups, interval);
     if (span === null || !isWithoutLength(groups, span)) return;
-    const [from, to]: readonly number[] = [seconds[interval.from], seconds[interval.to]];
+    const [from, to]: readonly number[] = [
+      seconds[interval.from],
+      seconds[interval.to],
+    ];
     errors.push(cutFinding({
       kind: "conflict",
       value: to - from,
@@ -39,7 +45,11 @@ export function checkIntervals(
       fix: "Bring both moments into order, or state a bound between them.",
     }));
   };
-  bodies.forEach((body: IAutoMovieResolvedBody): void => check(`The time in which body "${body.id}" exists`, body));
-  statements.forEach((statement: IAutoMovieResolvedStatement): void => check(sayAddress(statement.address), statement));
+  bodies.forEach((body: IAutoMovieResolvedBody): void =>
+    check(`The time in which body "${body.id}" exists`, body),
+  );
+  statements.forEach((statement: IAutoMovieResolvedStatement): void =>
+    check(sayAddress(statement.address), statement),
+  );
   return errors;
 }

@@ -13,8 +13,10 @@ import type { IHumanJawRig } from "./IHumanJawRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
 
 /** Everything that decides the binding of the face. */
-export interface IHumanFaceSkinInput
-  extends Pick<IPrepareHumanSkinOptions, "mouth" | "faceLandmarks" | "lidMargins"> {
+export interface IHumanFaceSkinInput extends Pick<
+  IPrepareHumanSkinOptions,
+  "mouth" | "faceLandmarks" | "lidMargins"
+> {
   /** The skin at rest, metres, with its owner charts. */
   readonly mesh: Pick<IAutoMovieConstructionRealization.IMesh, "positions" | "indices" | "coordinates" | "owners">;
 

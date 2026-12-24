@@ -28,13 +28,37 @@ export function declareTree(
   const height = { dimension: "height" } as const;
   const branchDiameter = { dimension: "branchDiameter" } as const;
   const branchLength = { dimension: "branchLength" } as const;
-  const wet = { operator: "+", left: 1, right: { dimension: "moisture" } } as const;
-  const total = { operator: "*", left: { dimension: "dryMass" }, right: wet } as const;
-  const trunk = { operator: "*", left: { dimension: "dryStem" }, right: wet } as const;
-  const base = { operator: "*", left: height, right: { dimension: "crownBase" } } as const;
+  const wet = {
+    operator: "+",
+    left: 1,
+    right: { dimension: "moisture" },
+  } as const;
+  const total = {
+    operator: "*",
+    left: { dimension: "dryMass" },
+    right: wet,
+  } as const;
+  const trunk = {
+    operator: "*",
+    left: { dimension: "dryStem" },
+    right: wet,
+  } as const;
+  const base = {
+    operator: "*",
+    left: height,
+    right: { dimension: "crownBase" },
+  } as const;
   const depth = { operator: "-", left: height, right: base } as const;
-  const radius = { operator: "/", left: { dimension: "dbh" }, right: 2 } as const;
-  const branchRadius = { operator: "/", left: branchDiameter, right: 2 } as const;
+  const radius = {
+    operator: "/",
+    left: { dimension: "dbh" },
+    right: 2,
+  } as const;
+  const branchRadius = {
+    operator: "/",
+    left: branchDiameter,
+    right: 2,
+  } as const;
   const form: AutoMovieArchetypeTree.IForm = TREE_FORMS[kind];
   const { width, ...wood }: AutoMovieArchetypeTree.IWood = {
     ...form.wood,

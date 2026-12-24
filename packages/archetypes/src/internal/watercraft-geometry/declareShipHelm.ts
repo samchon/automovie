@@ -27,8 +27,6 @@ const GAP: number = 0.04;
 const WOOD = { color: "#695442", surface: "wood" } as const;
 const IRON = { color: "#3b3f45", surface: "steel" } as const;
 
-const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
-
 /**
  * What turns a ship: a wheel on a pedestal whose turn the rudder astern follows,
  * or on an oared ship a steering oar over the starboard quarter, turned by its
@@ -37,6 +35,8 @@ const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
 export function declareShipHelm(oared: boolean): ShipFittings {
   return oared ? steeringOar() : wheelAndRudder();
 }
+
+const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
 
 /** The helm's standing area, facing ahead. */
 function stand(x: Expr): NonNullable<ShipFittings["sites"]>[number] {
@@ -69,7 +69,11 @@ function wheelAndRudder(): ShipFittings {
   const boxes = declareBoxes<Dimension>([
     {
       id: "helm-pedestal",
-      size: [own("pedestalWidth"), sum<Dimension>(own("helmHeight"), 0.1), own("pedestalDepth")],
+      size: [
+        own("pedestalWidth"),
+        sum<Dimension>(own("helmHeight"), 0.1),
+        own("pedestalDepth"),
+      ],
       on: {
         part: null,
         offset: { y: deck, z: sum<Dimension>(own("helmAt"), own("helmAhead")) },

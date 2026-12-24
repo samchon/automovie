@@ -70,6 +70,39 @@ const BLINDS_LIMITS: ReturnType<typeof authoredLimits<Dimension>> = {
   },
 };
 
+/** The dimensions of the window covering family. */
+export function drawWindowCovering(
+  params: AutoMovieArchetypeWindowCovering.IParams,
+  seed: number | undefined,
+): IAutoMovieModelDraw<Dimension> {
+  // A dimension of another kind reaches the chosen kind's limits and is
+  // reported.
+  const { location: _location, id: _id, kind, ...sizes } = params;
+  const {
+    spacings: _spacings,
+    fittings: _fittings,
+    ...fixed
+  }: Partial<AutoMovieArchetypeWindowCovering.ICurtainParams> &
+    Partial<Record<Dimension, number>> = sizes;
+  return {
+    family: "windowCovering",
+    units: WINDOW_COVERING_UNITS,
+    ...(seed === undefined ? {} : { seed }),
+    fixed,
+    constraints: constraintsOf(params),
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          curtain: { limits: CURTAIN_LIMITS },
+          curtainPanel: { limits: CURTAIN_PANEL_LIMITS },
+          blinds: { limits: BLINDS_LIMITS },
+        },
+      },
+    },
+  };
+}
+
 /**
  * The order in which a curtain's parts lie along and before its rod.
  *
@@ -183,37 +216,4 @@ function constraintsOf(
 ): readonly IAutoMovieModelConstraint<Dimension>[] {
   if (params.kind === "curtain") return curtainConstraints(params);
   return params.kind === "blinds" ? blindsConstraints(params.slatCount) : [];
-}
-
-/** The dimensions of the window covering family. */
-export function drawWindowCovering(
-  params: AutoMovieArchetypeWindowCovering.IParams,
-  seed: number | undefined,
-): IAutoMovieModelDraw<Dimension> {
-  // A dimension of another kind reaches the chosen kind's limits and is
-  // reported.
-  const { location: _location, id: _id, kind, ...sizes } = params;
-  const {
-    spacings: _spacings,
-    fittings: _fittings,
-    ...fixed
-  }: Partial<AutoMovieArchetypeWindowCovering.ICurtainParams> &
-    Partial<Record<Dimension, number>> = sizes;
-  return {
-    family: "windowCovering",
-    units: WINDOW_COVERING_UNITS,
-    ...(seed === undefined ? {} : { seed }),
-    fixed,
-    constraints: constraintsOf(params),
-    choices: {
-      kind: {
-        value: kind,
-        options: {
-          curtain: { limits: CURTAIN_LIMITS },
-          curtainPanel: { limits: CURTAIN_PANEL_LIMITS },
-          blinds: { limits: BLINDS_LIMITS },
-        },
-      },
-    },
-  };
 }

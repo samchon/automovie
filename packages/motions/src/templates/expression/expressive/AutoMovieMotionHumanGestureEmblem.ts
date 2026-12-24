@@ -71,7 +71,13 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export function thumbsUp(props: ISign): IAutoMovieMotionHumanPlay {
     return shown("thumbsUp", props, {
       fingers: "thumbUp",
-      at: { out: 0.75, up: 0.05, ahead: 1.05, fingers: { x: -0.5, y: 0, z: 1 }, palm: { x: -1, y: 0, z: -0.5 } },
+      at: {
+        out: 0.75,
+        up: 0.05,
+        ahead: 1.05,
+        fingers: { x: -0.5, y: 0, z: 1 },
+        palm: { x: -1, y: 0, z: -0.5 },
+      },
     });
   }
 
@@ -84,7 +90,13 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export function thumbsDown(props: ISign): IAutoMovieMotionHumanPlay {
     return shown("thumbsDown", props, {
       fingers: "thumbUp",
-      at: { out: 0.85, up: 0.05, ahead: 1.05, fingers: { x: -0.5, y: 0, z: 1 }, palm: { x: 1, y: 0, z: 0.5 } },
+      at: {
+        out: 0.85,
+        up: 0.05,
+        ahead: 1.05,
+        fingers: { x: -0.5, y: 0, z: 1 },
+        palm: { x: 1, y: 0, z: 0.5 },
+      },
     });
   }
 
@@ -97,7 +109,13 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export function okSign(props: ISign): IAutoMovieMotionHumanPlay {
     return shown("okSign", props, {
       fingers: "ok",
-      at: { out: 0.95, up: 0.4, ahead: 0.95, fingers: { x: 0, y: 1, z: 0.15 }, palm: { x: -0.15, y: 0, z: 1 } },
+      at: {
+        out: 0.95,
+        up: 0.4,
+        ahead: 0.95,
+        fingers: { x: 0, y: 1, z: 0.15 },
+        palm: { x: -0.15, y: 0, z: 1 },
+      },
     });
   }
 
@@ -128,10 +146,24 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   }
 
   const VICTORY_PLACES = {
-    chest: { out: 0.95, up: 0.45, ahead: 0.95, fingers: { x: 0, y: 1, z: 0.15 } },
-    cheek: { from: { side: "cheek" }, out: 0.35, up: -0.05, ahead: 0.2, fingers: { x: -0.25, y: 1, z: 0 } },
+    chest: {
+      out: 0.95,
+      up: 0.45,
+      ahead: 0.95,
+      fingers: { x: 0, y: 1, z: 0.15 },
+    },
+    cheek: {
+      from: { side: "cheek" },
+      out: 0.35,
+      up: -0.05,
+      ahead: 0.2,
+      fingers: { x: -0.25, y: 1, z: 0 },
+    },
   } as const satisfies Record<string, Omit<IHandPlace, "palm">>;
-  const PALMS = { out: { x: 0, y: 0, z: 1 }, in: { x: 0, y: 0, z: -1 } } as const;
+  const PALMS = {
+    out: { x: 0, y: 0, z: 1 },
+    in: { x: 0, y: 0, z: -1 },
+  } as const;
 
   /** The faces and the holds of signs. The numbers are authored choices. */
   export const SIGNS = {
@@ -145,12 +177,6 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     cheerful: { hold: 0.8, body: { face: GESTURE_FACES.grin, angles: { head: [0, 6, 0] } } },
   } as const satisfies Record<string, Omit<ISign, "sides">>;
 
-  function shown(name: string, props: ISign, hand: Shown): IAutoMovieMotionHumanPlay {
-    return handGesture(name, props, props.sides.map((side): Hand => ({
-      side, ...hand, at: { ...hand.at, ...props.at },
-    })));
-  }
-
   /**
    * Shoot with the finger: the thumb drops, then the hand kicks up.
    *
@@ -163,11 +189,18 @@ export namespace AutoMovieMotionHumanGestureEmblem {
       sides, target, stretch, shots, barrels, drop, recoil, hammer, kickDegrees, wink,
       approach, hold, retract, manner, body,
     } = props;
-    const hands = sides.map((side): Hand => ({
-      side, surface: "indexTip", fingers: barrels === "one" ? "fingerGun" : DOUBLE_BARREL,
-      at: pointedPlace(side, target, stretch).finger,
-    }));
-    const names: readonly string[] = Array.from({ length: shots }, (_, i) => `aimed${i + 1}`);
+    const hands = sides.map(
+      (side): Hand => ({
+        side,
+        surface: "indexTip",
+        fingers: barrels === "one" ? "fingerGun" : DOUBLE_BARREL,
+        at: pointedPlace(side, target, stretch).finger,
+      }),
+    );
+    const names: readonly string[] = Array.from(
+      { length: shots },
+      (_, i) => `aimed${i + 1}`,
+    );
     const phrase = handPhrase({
       beats: [
         ...names.map((name, i): IHandPhrase.IBeat => {
@@ -252,17 +285,59 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     readonly wink?: AutoMovieHumanSide;
   }
 
+  function shown(
+    name: string,
+    props: ISign,
+    hand: Shown,
+  ): IAutoMovieMotionHumanPlay {
+    return handGesture(
+      name,
+      props,
+      props.sides.map(
+        (side): Hand => ({
+          side,
+          ...hand,
+          at: { ...hand.at, ...props.at },
+        }),
+      ),
+    );
+  }
+
   /** A cheeky shot. The numbers are authored choices. */
   export const FINGER_GUN = {
-    stretch: 0.85, shots: 1, barrels: "one", drop: 0.08, recoil: 0.24, hammer: [5, 30, 20],
-    kickDegrees: 13, hold: 0.5, body: { face: { name: "cheeky", bases: [], channels: {
-      mouthSmileLeft: 0.3, mouthSmileRight: 0.65, mouthDimpleRight: 0.35, mouthClose: 0.3,
-    } } },
+    stretch: 0.85,
+    shots: 1,
+    barrels: "one",
+    drop: 0.08,
+    recoil: 0.24,
+    hammer: [5, 30, 20],
+    kickDegrees: 13,
+    hold: 0.5,
+    body: {
+      face: {
+        name: "cheeky",
+        bases: [],
+        channels: {
+          mouthSmileLeft: 0.3,
+          mouthSmileRight: 0.65,
+          mouthDimpleRight: 0.35,
+          mouthClose: 0.3,
+        },
+      },
+    },
   } as const satisfies Omit<IFingerGun, "sides" | "target">;
 
   const WINKS = {
-    left: { name: "winkLeft", bases: [], channels: { eyeBlinkLeft: 1, cheekSquintLeft: 0.4 } },
-    right: { name: "winkRight", bases: [], channels: { eyeBlinkRight: 1, cheekSquintRight: 0.4 } },
+    left: {
+      name: "winkLeft",
+      bases: [],
+      channels: { eyeBlinkLeft: 1, cheekSquintLeft: 0.4 },
+    },
+    right: {
+      name: "winkRight",
+      bases: [],
+      channels: { eyeBlinkRight: 1, cheekSquintRight: 0.4 },
+    },
   } as const;
 
   const DOUBLE_BARREL: handDigits.Fingers = [
@@ -282,8 +357,20 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export function rockHorns(props: IPulsed): IAutoMovieMotionHumanPlay {
     return pulsed("rockHorns", props, {
       fingers: "horns",
-      at: { out: 1.2, up: 0.95, ahead: 0.7, fingers: { x: 0, y: 1, z: -0.1 }, palm: { x: 0, y: 0, z: 1 } },
-      to: { out: 1.2, up: 0.7, ahead: 0.9, fingers: { x: 0, y: 1, z: 0.5 }, palm: { x: 0, y: -0.4, z: 1 } },
+      at: {
+        out: 1.2,
+        up: 0.95,
+        ahead: 0.7,
+        fingers: { x: 0, y: 1, z: -0.1 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
+      to: {
+        out: 1.2,
+        up: 0.7,
+        ahead: 0.9,
+        fingers: { x: 0, y: 1, z: 0.5 },
+        palm: { x: 0, y: -0.4, z: 1 },
+      },
     });
   }
 
@@ -296,8 +383,20 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export function shaka(props: IPulsed): IAutoMovieMotionHumanPlay {
     return pulsed("shaka", props, {
       fingers: "shaka",
-      at: { out: 1.2, up: 0.5, ahead: 0.8, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.5, y: 0, z: -1 } },
-      to: { out: 1.2, up: 0.5, ahead: 0.8, fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -1, y: 0, z: 0.3 } },
+      at: {
+        out: 1.2,
+        up: 0.5,
+        ahead: 0.8,
+        fingers: { x: 0, y: 1, z: 0.2 },
+        palm: { x: -0.5, y: 0, z: -1 },
+      },
+      to: {
+        out: 1.2,
+        up: 0.5,
+        ahead: 0.8,
+        fingers: { x: 0, y: 1, z: 0.2 },
+        palm: { x: -1, y: 0, z: 0.3 },
+      },
     });
   }
 
@@ -322,18 +421,38 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     cheek: {
       fingers: "claw",
       at: {
-        from: { side: "cheek" }, out: 0.6, up: 0, ahead: 0.45,
-        fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.1, y: 0, z: 1 },
+        from: { side: "cheek" },
+        out: 0.6,
+        up: 0,
+        ahead: 0.45,
+        fingers: { x: 0, y: 1, z: 0.2 },
+        palm: { x: -0.1, y: 0, z: 1 },
       },
       to: {
-        from: { side: "cheek" }, out: 0.6, up: -0.15, ahead: 0.6,
-        fingers: { x: 0, y: 1, z: 0.7 }, palm: { x: -0.1, y: -0.6, z: 1 },
+        from: { side: "cheek" },
+        out: 0.6,
+        up: -0.15,
+        ahead: 0.6,
+        fingers: { x: 0, y: 1, z: 0.7 },
+        palm: { x: -0.1, y: -0.6, z: 1 },
       },
     },
     chest: {
       fingers: "claw",
-      at: { out: 0.95, up: 0.3, ahead: 0.85, fingers: { x: 0, y: 1, z: 0.3 }, palm: { x: -0.1, y: 0, z: 1 } },
-      to: { out: 0.95, up: 0.12, ahead: 1.05, fingers: { x: 0, y: 1, z: 0.8 }, palm: { x: -0.1, y: -0.6, z: 1 } },
+      at: {
+        out: 0.95,
+        up: 0.3,
+        ahead: 0.85,
+        fingers: { x: 0, y: 1, z: 0.3 },
+        palm: { x: -0.1, y: 0, z: 1 },
+      },
+      to: {
+        out: 0.95,
+        up: 0.12,
+        ahead: 1.05,
+        fingers: { x: 0, y: 1, z: 0.8 },
+        palm: { x: -0.1, y: -0.6, z: 1 },
+      },
     },
   } as const satisfies Record<string, Pulsed>;
 
@@ -349,10 +468,24 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     readonly to?: Partial<IHandPlace>;
   }
 
-  function pulsed(name: string, props: IPulsed, hand: Pulsed): IAutoMovieMotionHumanPlay {
-    return handGesture(name, props, props.sides.map((side): Hand => ({
-      side, ...hand, at: { ...hand.at, ...props.at }, to: { ...hand.to, ...props.to },
-    })), props.repeat);
+  function pulsed(
+    name: string,
+    props: IPulsed,
+    hand: Pulsed,
+  ): IAutoMovieMotionHumanPlay {
+    return handGesture(
+      name,
+      props,
+      props.sides.map(
+        (side): Hand => ({
+          side,
+          ...hand,
+          at: { ...hand.at, ...props.at },
+          to: { ...hand.to, ...props.to },
+        }),
+      ),
+      props.repeat,
+    );
   }
 
   /** The playful signs that move. The numbers are authored choices. */
@@ -382,9 +515,17 @@ export namespace AutoMovieMotionHumanGestureEmblem {
         fingers: { x: -0.2, y: 1, z: 0.1 }, palm: { x: -0.1, y: 0, z: 1 },
       },
     });
-    return handGesture("heartHands", props, SIDES.map((side): Hand => ({
-      side, at: { ...HEARTS[props.form], ...props.at }, fingers: heartDigits(side),
-    })));
+    return handGesture(
+      "heartHands",
+      props,
+      SIDES.map(
+        (side): Hand => ({
+          side,
+          at: { ...HEARTS[props.form], ...props.at },
+          fingers: heartDigits(side),
+        }),
+      ),
+    );
   }
 
   /** The parameters of {@link heartHands}. */
@@ -402,40 +543,40 @@ export namespace AutoMovieMotionHumanGestureEmblem {
 
   /** Hearts held for a picture. The numbers are authored choices. */
   export const HEART_STYLES = {
-    twoHandHeart: { form: "twoHandHeart", hold: 1.4, body: { face: GESTURE_FACES.smile } },
-    fingerHeart: {
-      form: "fingerHeart", hold: 1.4, body: { face: GESTURE_FACES.smile, angles: { head: [0, 6, 0] } },
+    twoHandHeart: {
+      form: "twoHandHeart",
+      hold: 1.4,
+      body: { face: GESTURE_FACES.smile },
     },
-    overheadHeart: { form: "overheadHeart", hold: 1.4, body: { face: GESTURE_FACES.grin } },
+    fingerHeart: {
+      form: "fingerHeart",
+      hold: 1.4,
+      body: { face: GESTURE_FACES.smile, angles: { head: [0, 6, 0] } },
+    },
+    overheadHeart: {
+      form: "overheadHeart",
+      hold: 1.4,
+      body: { face: GESTURE_FACES.grin },
+    },
   } as const satisfies Record<string, DistributedOmit<IHeart, "side">>;
 
   const HEARTS = {
-    twoHandHeart: { out: 0.32, up: 0.1, ahead: 1.05, fingers: { x: -0.75, y: 1, z: 0 }, palm: { x: -1, y: -0.75, z: 0 } },
+    twoHandHeart: {
+      out: 0.32,
+      up: 0.1,
+      ahead: 1.05,
+      fingers: { x: -0.75, y: 1, z: 0 },
+      palm: { x: -1, y: -0.75, z: 0 },
+    },
     overheadHeart: {
-      from: { region: "crown" }, out: 0.4, up: 0.55, ahead: 0,
-      fingers: { x: -1, y: -0.6, z: 0 }, palm: { x: 0.6, y: -1, z: 0 },
+      from: { region: "crown" },
+      out: 0.4,
+      up: 0.55,
+      ahead: 0,
+      fingers: { x: -1, y: -0.6, z: 0 },
+      palm: { x: 0.6, y: -1, z: 0 },
     },
   } as const satisfies Record<string, IHandPlace>;
-
-  /** The fingers arched over and the thumb straight below, their tips on those of the other hand. */
-  function heartDigits(side: AutoMovieHumanSide): handDigits.Fingers {
-    // One hand is formed and the other comes to it: two contacts cannot each wait for the other.
-    if (side === "left") return [
-      { type: "pose", digit: "thumb", flexion: [10, 0, 0] },
-      { type: "pose", digit: "index", flexion: [35, 40, 20] },
-      { type: "pose", digit: "middle", flexion: [38, 42, 20] },
-      { type: "pose", digit: "ring", flexion: [40, 42, 20] },
-      { type: "pose", digit: "little", flexion: [40, 42, 20] },
-    ];
-    const joined = (["thumbTip", "indexTip", "middleTip"] as const).map((digit) => ({
-      type: "contact" as const, digit, target: { type: "site" as const, site: sided(digit, other(side)) },
-    }));
-    return [
-      ...joined,
-      { type: "pose", digit: "ring", flexion: [40, 42, 20] },
-      { type: "pose", digit: "little", flexion: [40, 42, 20] },
-    ];
-  }
 
   /**
    * Cross the fingers, in hope or hidden behind the back.
@@ -443,13 +584,24 @@ export namespace AutoMovieMotionHumanGestureEmblem {
    * @param props The hands, where they are and the times.
    * @returns The play. The fingers stay crossed from `stroke` to `strokeLeave`.
    */
-  export function crossFingers(props: ICrossFingers): IAutoMovieMotionHumanPlay {
+  export function crossFingers(
+    props: ICrossFingers,
+  ): IAutoMovieMotionHumanPlay {
     return props.staging === "hopeful"
       ? shown("crossFingers", props, { fingers: "crossed", at: HOPED })
-      : handGesture("crossFingers", props, props.sides.map((side): Hand => ({
-          side, fingers: "crossed", surface: "handBack", touch: true,
-          at: { type: "site", site: props.site ?? "lowerBack" },
-        })));
+      : handGesture(
+          "crossFingers",
+          props,
+          props.sides.map(
+            (side): Hand => ({
+              side,
+              fingers: "crossed",
+              surface: "handBack",
+              touch: true,
+              at: { type: "site", site: props.site ?? "lowerBack" },
+            }),
+          ),
+        );
   }
 
   /** The parameters of {@link crossFingers}. */
@@ -467,14 +619,50 @@ export namespace AutoMovieMotionHumanGestureEmblem {
       }
   );
 
+  /** The fingers arched over and the thumb straight below, their tips on those of the other hand. */
+  function heartDigits(side: AutoMovieHumanSide): handDigits.Fingers {
+    // One hand is formed and the other comes to it: two contacts cannot each wait for the other.
+    if (side === "left") return [
+      { type: "pose", digit: "thumb", flexion: [10, 0, 0] },
+      { type: "pose", digit: "index", flexion: [35, 40, 20] },
+      { type: "pose", digit: "middle", flexion: [38, 42, 20] },
+      { type: "pose", digit: "ring", flexion: [40, 42, 20] },
+      { type: "pose", digit: "little", flexion: [40, 42, 20] },
+    ];
+    const joined = (["thumbTip", "indexTip", "middleTip"] as const).map(
+      (digit) => ({
+        type: "contact" as const,
+        digit,
+        target: { type: "site" as const, site: sided(digit, other(side)) },
+      }),
+    );
+    return [
+      ...joined,
+      { type: "pose", digit: "ring", flexion: [40, 42, 20] },
+      { type: "pose", digit: "little", flexion: [40, 42, 20] },
+    ];
+  }
+
   const HOPED: IHandPlace = {
-    out: 1, up: 0.5, ahead: 0.85, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 },
+    out: 1,
+    up: 0.5,
+    ahead: 0.85,
+    fingers: { x: 0, y: 1, z: 0.1 },
+    palm: { x: -0.2, y: 0, z: 1 },
   };
 
   /** Crossed fingers by their meaning. The numbers are authored choices. */
   export const CROSS_FINGERS = {
-    hopeful: { staging: "hopeful", hold: 1.5, body: { face: GESTURE_FACES.hopeful } },
-    behindBack: { staging: "behindBack", hold: 1.5, body: { face: GESTURE_FACES.smile } },
+    hopeful: {
+      staging: "hopeful",
+      hold: 1.5,
+      body: { face: GESTURE_FACES.hopeful },
+    },
+    behindBack: {
+      staging: "behindBack",
+      hold: 1.5,
+      body: { face: GESTURE_FACES.smile },
+    },
   } as const satisfies Record<string, DistributedOmit<ICrossFingers, "sides">>;
 
   /**
@@ -487,7 +675,10 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export function cutThroat(props: ICutThroat): IAutoMovieMotionHumanPlay {
     const { side, form, count, slash, back, from, to, approach, hold, retract, manner, body } = props;
     const { surface, fingers } = BLADES[form];
-    const beats = Array.from({ length: count }, (_, i): readonly IHandPhrase.IBeat[] => {
+    const beats = Array.from({ length: count }, (
+      _,
+      i,
+    ): readonly IHandPhrase.IBeat[] => {
       const way = i === 0 ? approach : back;
       return [
         {
@@ -501,11 +692,20 @@ export namespace AutoMovieMotionHumanGestureEmblem {
       ];
     }).flat();
     const last: string = `cut${count}`;
-    return gesturePlay("cutThroat", handPhrase({
-      beats,
-      ...(retract === undefined ? {} : { retract }),
-      ...(manner === undefined ? {} : { manner }),
-    }), "cut1", besides({ ...body, reached: "drawn1", leave: hold === undefined ? last : `${last}Leave` }));
+    return gesturePlay(
+      "cutThroat",
+      handPhrase({
+        beats,
+        ...(retract === undefined ? {} : { retract }),
+        ...(manner === undefined ? {} : { manner }),
+      }),
+      "cut1",
+      besides({
+        ...body,
+        reached: "drawn1",
+        leave: hold === undefined ? last : `${last}Leave`,
+      }),
+    );
   }
 
   /** The parameters of {@link cutThroat}. */
@@ -547,8 +747,21 @@ export namespace AutoMovieMotionHumanGestureEmblem {
 
   /** Cuts by their meaning. The numbers are authored choices. */
   export const CUTS = {
-    threat: { form: "index", count: 1, slash: 0.3, back: 0.3, hold: 0.25, body: { face: GESTURE_FACES.stern } },
-    offAir: { form: "flatHand", count: 3, slash: 0.27, back: 0.27, body: { face: GESTURE_FACES.determined } },
+    threat: {
+      form: "index",
+      count: 1,
+      slash: 0.3,
+      back: 0.3,
+      hold: 0.25,
+      body: { face: GESTURE_FACES.stern },
+    },
+    offAir: {
+      form: "flatHand",
+      count: 3,
+      slash: 0.27,
+      back: 0.27,
+      body: { face: GESTURE_FACES.determined },
+    },
   } as const satisfies Record<string, Omit<ICutThroat, "side">>;
 
   const BLADES = {
@@ -558,12 +771,20 @@ export namespace AutoMovieMotionHumanGestureEmblem {
 
   /** The tip passes a few centimetres ahead of the throat. */
   const CUT_FROM: IHandPlace = {
-    from: { region: "throat" }, out: -0.35, up: 0, ahead: 0.16,
-    fingers: { x: -1, y: 0, z: -0.15 }, palm: { x: 0, y: -1, z: 0 },
+    from: { region: "throat" },
+    out: -0.35,
+    up: 0,
+    ahead: 0.16,
+    fingers: { x: -1, y: 0, z: -0.15 },
+    palm: { x: 0, y: -1, z: 0 },
   };
   const CUT_TO: IHandPlace = {
-    from: { region: "throat" }, out: 0.45, up: 0, ahead: 0.16,
-    fingers: { x: -1, y: 0, z: -0.15 }, palm: { x: 0, y: -1, z: 0 },
+    from: { region: "throat" },
+    out: 0.45,
+    up: 0,
+    ahead: 0.16,
+    fingers: { x: -1, y: 0, z: -0.15 },
+    palm: { x: 0, y: -1, z: 0 },
   };
 
   /**
@@ -577,14 +798,22 @@ export namespace AutoMovieMotionHumanGestureEmblem {
     const { topHand } = props;
     return handGesture("timeOut", props, [
       {
-        side: topHand, fingers: "saluteFlat",
+        side: topHand,
+        fingers: "saluteFlat",
         at: {
-          out: 0.05, up: 0.35, ahead: 1, fingers: { x: -1, y: 0, z: 0.2 }, palm: { x: 0, y: -1, z: 0 },
+          out: 0.05,
+          up: 0.35,
+          ahead: 1,
+          fingers: { x: -1, y: 0, z: 0.2 },
+          palm: { x: 0, y: -1, z: 0 },
           ...props.at,
         },
       },
       {
-        side: other(topHand), surface: "middleTip", fingers: "saluteFlat", touch: true,
+        side: other(topHand),
+        surface: "middleTip",
+        fingers: "saluteFlat",
+        touch: true,
         at: { type: "site", site: sided("palm", topHand) },
       },
     ]);
@@ -609,22 +838,34 @@ export namespace AutoMovieMotionHumanGestureEmblem {
   export function moneyRub(props: IMoneyRub): IAutoMovieMotionHumanPlay {
     const { side, passes, pass, at, approach, hold, retract, manner, body } = props;
     const last: string = `rub${passes}`;
-    return gesturePlay("moneyRub", handPhrase({
-      beats: Array.from({ length: passes }, (_, i): IHandPhrase.IBeat => {
-        const way = i === 0 ? approach : pass;
-        return {
-          name: `rub${i + 1}`,
-          hands: [{
-            side, at: { ...OFFERED_PINCH, ...at },
-            fingers: rubbed(side, i % 2 === 0 ? "indexPad" : "middlePad"),
-          }],
-          ...(way === undefined ? {} : { approach: way }),
-          ...(i + 1 === passes && hold !== undefined ? { hold } : {}),
-        };
+    return gesturePlay(
+      "moneyRub",
+      handPhrase({
+        beats: Array.from({ length: passes }, (_, i): IHandPhrase.IBeat => {
+          const way = i === 0 ? approach : pass;
+          return {
+            name: `rub${i + 1}`,
+            hands: [
+              {
+                side,
+                at: { ...OFFERED_PINCH, ...at },
+                fingers: rubbed(side, i % 2 === 0 ? "indexPad" : "middlePad"),
+              },
+            ],
+            ...(way === undefined ? {} : { approach: way }),
+            ...(i + 1 === passes && hold !== undefined ? { hold } : {}),
+          };
+        }),
+        ...(retract === undefined ? {} : { retract }),
+        ...(manner === undefined ? {} : { manner }),
       }),
-      ...(retract === undefined ? {} : { retract }),
-      ...(manner === undefined ? {} : { manner }),
-    }), "rub1", besides({ ...body, reached: "rub1", leave: hold === undefined ? last : `${last}Leave` }));
+      "rub1",
+      besides({
+        ...body,
+        reached: "rub1",
+        leave: hold === undefined ? last : `${last}Leave`,
+      }),
+    );
   }
 
   /** The parameters of {@link moneyRub}. */
@@ -653,16 +894,29 @@ export namespace AutoMovieMotionHumanGestureEmblem {
 
   /** Four quick rubs. The numbers are authored choices. */
   export const MONEY_RUB = {
-    passes: 8, pass: 0.14, body: { face: GESTURE_FACES.sly },
+    passes: 8,
+    pass: 0.14,
+    body: { face: GESTURE_FACES.sly },
   } as const satisfies Omit<IMoneyRub, "side">;
 
   const OFFERED_PINCH: IHandPlace = {
-    out: 0.8, up: -0.05, ahead: 1, fingers: { x: -0.2, y: 0.6, z: 1 }, palm: { x: -0.3, y: 1, z: 0 },
+    out: 0.8,
+    up: -0.05,
+    ahead: 1,
+    fingers: { x: -0.2, y: 0.6, z: 1 },
+    palm: { x: -0.3, y: 1, z: 0 },
   };
 
-  function rubbed(side: AutoMovieHumanSide, on: "indexPad" | "middlePad"): handDigits.Fingers {
+  function rubbed(
+    side: AutoMovieHumanSide,
+    on: "indexPad" | "middlePad",
+  ): handDigits.Fingers {
     return [
-      { type: "contact", digit: "thumbPad", target: { type: "site", site: sided(on, side) } },
+      {
+        type: "contact",
+        digit: "thumbPad",
+        target: { type: "site", site: sided(on, side) },
+      },
       { type: "pose", digit: "index", flexion: [45, 50, 30] },
       { type: "pose", digit: "middle", flexion: [47, 52, 30] },
       { type: "pose", digit: "ring", flexion: [70, 80, 50] },

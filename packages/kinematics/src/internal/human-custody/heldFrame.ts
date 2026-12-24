@@ -1,7 +1,7 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { Rigs } from "../performance/retainedRigs";

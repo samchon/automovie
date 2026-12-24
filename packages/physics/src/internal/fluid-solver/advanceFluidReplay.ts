@@ -74,13 +74,19 @@ export function advanceFluidReplay(
         ) {
           const depthBefore: number = left >= 0 ? depth[left] : 0;
           const depthAfter: number = right >= 0 ? depth[right] : 0;
-          const etaBefore: number = (left >= 0 ? bed[left] : bed[right]) + depthBefore;
-          const etaAfter: number = (right >= 0 ? bed[right] : bed[left]) + depthAfter;
+          const etaBefore: number = (left >= 0 ? bed[left] : bed[right]) +
+            depthBefore;
+          const etaAfter: number = (right >= 0 ? bed[right] : bed[left]) +
+            depthAfter;
           if (
             (depthBefore > dry || etaAfter > etaBefore) &&
             (depthAfter > dry || etaBefore > etaAfter)
           )
-            speed = (velocityX[face] - (dtGravity * (etaAfter - etaBefore)) / dx) / damping;
+            speed =
+              (velocityX[face] -
+              (dtGravity *
+              (etaAfter -
+              etaBefore)) / dx) / damping;
         }
         if (Math.abs(speed) === Infinity)
           throw overflowedState(domain.id, index + 1);
@@ -110,13 +116,19 @@ export function advanceFluidReplay(
         ) {
           const depthBefore: number = back >= 0 ? depth[back] : 0;
           const depthAfter: number = front >= 0 ? depth[front] : 0;
-          const etaBefore: number = (back >= 0 ? bed[back] : bed[front]) + depthBefore;
-          const etaAfter: number = (front >= 0 ? bed[front] : bed[back]) + depthAfter;
+          const etaBefore: number = (back >= 0 ? bed[back] : bed[front]) +
+            depthBefore;
+          const etaAfter: number = (front >= 0 ? bed[front] : bed[back]) +
+            depthAfter;
           if (
             (depthBefore > dry || etaAfter > etaBefore) &&
             (depthAfter > dry || etaBefore > etaAfter)
           )
-            speed = (velocityZ[face] - (dtGravity * (etaAfter - etaBefore)) / dz) / damping;
+            speed =
+              (velocityZ[face] -
+              (dtGravity *
+              (etaAfter -
+              etaBefore)) / dz) / damping;
         }
         if (Math.abs(speed) === Infinity)
           throw overflowedState(domain.id, index + 1);

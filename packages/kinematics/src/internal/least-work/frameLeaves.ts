@@ -9,7 +9,10 @@ import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKi
 import { massGroup } from "../frame-reading/massGroup";
 import { massCentres } from "./massCentres";
 
-const STILL: IAutoMovieResolvedFrameFixed["transform"] = { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() };
+const STILL: IAutoMovieResolvedFrameFixed["transform"] = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: AutoMovieGeometryQuaternion.identity(),
+};
 
 /**
  * List the frames of links whose movement moves a frame.
@@ -24,13 +27,26 @@ export function frameLeaves(
   frame: IAutoMovieResolvedFrame,
 ): readonly IAutoMovieResolvedFrameFixed[] {
   if (frame.type === "fixed") return [frame];
-  if (frame.type === "loose" || frame.rule.type === "held" || frame.rule.type === "base") return [];
+  if (
+    frame.type === "loose" ||
+    frame.rule.type === "held" ||
+    frame.rule.type === "base"
+  )
+    return [];
   if (frame.rule.type === "mass")
-    return massGroup(relations ?? [], frame.bodies).flatMap((body: number): readonly IAutoMovieResolvedFrameFixed[] =>
+    return massGroup(relations ?? [], frame.bodies).flatMap((
+      body: number,
+    ): readonly IAutoMovieResolvedFrameFixed[] =>
       (massCentres(staging, body) ?? []).map(({ frame: centre }) => centre),
     );
   const inner: readonly IAutoMovieResolvedFrameFixed[] =
-    frame.of.flatMap((one: IAutoMovieResolvedFrame): readonly IAutoMovieResolvedFrameFixed[] => frameLeaves(staging, relations, one));
+    frame.of.flatMap(
+      (one: IAutoMovieResolvedFrame): readonly IAutoMovieResolvedFrameFixed[] =>
+        frameLeaves(staging, relations, one),
+    );
   if (frame.rule.type !== "projected") return inner;
-  return [...inner, ...Array.from(frame.bodies, (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: STILL }))];
+  return [
+    ...inner,
+    ...Array.from(frame.bodies, (body: number): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link: 0, site: -1, transform: STILL })),
+  ];
 }

@@ -9,8 +9,6 @@ import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { FOOD_PORTION_SIZES } from "./FOOD_PORTION_SIZES";
 
-type Dimension = AutoMovieArchetypeFoodPortion.Dimension;
-
 /** A slab of food standing on its underside at the origin. */
 export function createFoodPortionArchetype(
   params: AutoMovieArchetypeFoodPortion.IParams,
@@ -69,3 +67,5 @@ export function createFoodPortionArchetype(
     physics: { mass: quantity("mass"), material: "food" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFoodPortion.Dimension;

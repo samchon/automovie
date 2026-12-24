@@ -36,8 +36,6 @@ import { prepareHumanImplicitContact } from "../self-contact/prepareHumanImplici
 import { HUMAN_IRIS_PALETTE } from "../skin-appearance/HUMAN_IRIS_PALETTE";
 import { HUMAN_MOUTH_MATERIALS } from "../skin-appearance/HUMAN_MOUTH_MATERIALS";
 import { paintHumanIris } from "../skin-appearance/paintHumanIris";
-import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
-import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 import type { IHumanDerivedSkinRig } from "./IHumanDerivedSkinRig";
 import type { IHumanFaceSkin } from "./IHumanFaceSkin";
@@ -50,7 +48,9 @@ import type { IHumanTongueBinding } from "./IHumanTongueBinding";
 import type { IHumanTongueRest } from "./IHumanTongueRest";
 import type { IHumanTongueRig } from "./IHumanTongueRig";
 import type { IPrepareHumanSkinOptions } from "./IPrepareHumanSkinOptions";
+import type { IRegisteredHumanConstruction } from "./IRegisteredHumanConstruction";
 import type { IRegisteredHumanSkinRig } from "./IRegisteredHumanSkinRig";
+import { alignHumanSkinJoints } from "./alignHumanSkinJoints";
 import { anchorHumanSkinRows } from "./anchorHumanSkinRows";
 import { quantizeSkinWeightsU16 } from "./archive/quantizeSkinWeightsU16";
 import { viewPreparedMesh } from "./archive/viewPreparedMesh";
@@ -90,7 +90,9 @@ export function prepareHumanSkin(
   registered?: IRegisteredHumanSkinRig,
 ): IAutoMovieHumanPreparedSkin {
   const revision: string = options.revision ?? "default";
-  const skeletonId: string = registered?.skeleton.id ?? options.skeletonId ?? "human-realistic";
+  const skeletonId: string = registered?.skeleton.id ??
+    options.skeletonId ??
+    "human-realistic";
   const method = "linear" as const;
   const stages: IAutoMovieHumanSkinPreparationStage[] = [];
   let clock: number = performance.now();
@@ -126,10 +128,19 @@ export function prepareHumanSkin(
   );
   if (options.leftFrames !== undefined && leftEye === undefined)
     throw new Error('prepareHumanSkin: missing left segment frame "eye".');
-  const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get("jaw");
+  const pivot: AutoMovieVector3Tuple | undefined = registered?.jointPositions.get(
+    "jaw",
+  );
   if (registered && !pivot) throw new Error("Missing native jaw pivot.");
   const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
-  const jaw: IHumanJawRig = placeHumanJaw(options.mouth, eye.origin, leftEye?.origin, options.jaw, pivot, jawNotes);
+  const jaw: IHumanJawRig = placeHumanJaw(
+    options.mouth,
+    eye.origin,
+    leftEye?.origin,
+    options.jaw,
+    pivot,
+    jawNotes,
+  );
   let mouth: IPrepareHumanSkinOptions["mouth"] = options.mouth;
   if (jaw.registration) {
     // Only the sagittal anatomy carries a 2D pivot. Intersect the
@@ -145,10 +156,15 @@ export function prepareHumanSkin(
     };
   }
   const native: IHumanDerivedSkinRig = deriveHumanSkinSkeleton(
-    frames, jaw, skeletonId, options.leftFrames, registered,
+    frames,
+    jaw,
+    skeletonId,
+    options.leftFrames,
+    registered,
   );
   const rig: IHumanDerivedSkinRig = registered === undefined
-    ? native : alignHumanSkinJoints(native, registered);
+    ? native
+    : alignHumanSkinJoints(native, registered);
   const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> = AutoMovieGeometryKinematicsOperations.prepareResolvePose(
     rig.skeleton,
     rig.jointAxes,
@@ -263,7 +279,12 @@ export function prepareHumanSkin(
   const normals: number[] = computeSmoothNormals(positions, indices);
   lap("normals");
 
-  const keep: IHumanStageKeeper = options.keep ?? (<I, O>(_: string, run: (input: I) => O, input: I): O => run(input));
+  const keep: IHumanStageKeeper = options.keep ??
+    (<I, O>(
+    _: string,
+    run: (input: I) => O,
+    input: I,
+  ): O => run(input));
   const observer: IHumanSkinStageObserver = { lap, onSubStage: emitSubStage };
   const { boneIndices: bodySlots, weights: bodyWeights, borrowed, unbound, correctives }: IHumanBodySkin = keep(
     "body",
@@ -323,9 +344,15 @@ export function prepareHumanSkin(
     expressionJoints, visemeJoints, visemeJaws, notes: faceNotes,
   }: IHumanFaceSkin = keep(
     "face",
-    (input: IHumanFaceSkinInput): IHumanFaceSkin => prepareHumanFaceSkin(input, observer),
+    (input: IHumanFaceSkinInput): IHumanFaceSkin =>
+      prepareHumanFaceSkin(input, observer),
     {
-      mesh: { positions, indices, coordinates: mesh.coordinates, owners: mesh.owners },
+      mesh: {
+        positions,
+        indices,
+        coordinates: mesh.coordinates,
+        owners: mesh.owners,
+      },
       normals,
       micro,
       nano,
@@ -757,7 +784,13 @@ export function prepareHumanSkin(
 }
 
 /** Colour of the prepared skin before a wearer's pigment, linear RGB. ESTIMATE. */
-const SKIN_BASE: IAutoMovieColor = { r: 0.85, g: 0.72, b: 0.64, a: 1, hex: null };
+const SKIN_BASE: IAutoMovieColor = {
+  r: 0.85,
+  g: 0.72,
+  b: 0.64,
+  a: 1,
+  hex: null,
+};
 
 /** Colour of the gums, linear RGB. */
 const GUM: IAutoMovieColor = HUMAN_MOUTH_MATERIALS.find(

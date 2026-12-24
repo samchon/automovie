@@ -1,4 +1,5 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+
 import type { IndexedClothFeature } from "./IndexedClothFeature";
 import type { IndexedClothMoment } from "./IndexedClothMoment";
 import type { IndexedClothSweptQuery } from "./IndexedClothSweptQuery";
@@ -47,7 +48,14 @@ export function prepareIndexedClothSweptTree(
     };
     const cachedQuery: IndexedClothSweptQuery | undefined = reuse
       ? undefined
-      : prepareClothBoxQuery(momentView, featureCount, gap, bounds, after, false);
+      : prepareClothBoxQuery(
+          momentView,
+          featureCount,
+          gap,
+          bounds,
+          after,
+          false,
+        );
     return (moment: IndexedClothMoment): IndexedClothSweptQuery => {
       for (let slot: number = 0; slot < leaves; ++slot) {
         const base: number = 6 * (leaves + slot);
@@ -90,7 +98,14 @@ export function prepareIndexedClothSweptTree(
         currentMoment = moment;
         return cachedQuery;
       }
-      return prepareClothBoxQuery(moment, featureCount, gap, bounds, after, reuse);
+      return prepareClothBoxQuery(
+        moment,
+        featureCount,
+        gap,
+        bounds,
+        after,
+        reuse,
+      );
     };
   };
 }

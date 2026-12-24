@@ -1,6 +1,7 @@
-import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
-import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createStageSpongeRammerArchetype } from "../../../internal/hand-tool-geometry/createStageSpongeRammerArchetype";
 
 /** An inert sponge and rammer of a 6-pdr field gun. */

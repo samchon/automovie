@@ -15,25 +15,54 @@ import { scalarPieces } from "./scalarPieces";
  *
  * @returns The product, or the number of pieces where it takes more than a curve may have.
  */
-export function multiplyPieces(a: IAutoMovieStagedCurve, b: IAutoMovieStagedCurve, tolerance: number): IAutoMovieStagedCurve | number {
+export function multiplyPieces(
+  a: IAutoMovieStagedCurve,
+  b: IAutoMovieStagedCurve,
+  tolerance: number,
+): IAutoMovieStagedCurve | number {
   const { cubicRange, cubicRate, cubicValue, restartCubicPiece, writeCubicPiece } = AutoMovieGeometryCubicPieceOperations;
-  const knots: readonly number[] = joinKnots([a.times, b.times], [a.times[0]!, a.times[a.times.length - 1]!]);
+  const knots: readonly number[] = joinKnots(
+    [a.times, b.times],
+    [a.times[0]!, a.times[a.times.length - 1]!],
+  );
   const times: number[] = [knots[0]!];
   const coefficients: number[] = [];
-  const [left, right, cubic]: readonly Float64Array[] = [new Float64Array(4), new Float64Array(4), new Float64Array(4)];
+  const [left, right, cubic]: readonly Float64Array[] = [
+    new Float64Array(4),
+    new Float64Array(4),
+    new Float64Array(4),
+  ];
   let [atLeft, atRight]: [number, number] = [0, 0];
   for (let piece: number = 0; piece < knots.length - 1; ++piece) {
     const [begin, end]: readonly number[] = [knots[piece]!, knots[piece + 1]!];
     const seconds: number = end! - begin!;
     const middle: number = (begin! + end!) / 2;
-    while (atLeft < a.times.length - 2 && a.times[atLeft + 1]! <= middle) ++atLeft;
-    while (atRight < b.times.length - 2 && b.times[atRight + 1]! <= middle) ++atRight;
-    restartCubicPiece(left!, 0, a.coefficients, 4 * atLeft, begin! - a.times[atLeft]!);
-    restartCubicPiece(right!, 0, b.coefficients, 4 * atRight, begin! - b.times[atRight]!);
+    while (atLeft < a.times.length - 2 && a.times[atLeft +
+      1]! <= middle)
+      ++atLeft;
+    while (atRight < b.times.length - 2 && b.times[atRight +
+      1]! <= middle)
+      ++atRight;
+    restartCubicPiece(
+      left!,
+      0,
+      a.coefficients,
+      4 * atLeft,
+      begin! - a.times[atLeft]!,
+    );
+    restartCubicPiece(
+      right!,
+      0,
+      b.coefficients,
+      4 * atRight,
+      begin! - b.times[atRight]!,
+    );
     if (degreeOf(left!) + degreeOf(right!) <= 3) {
       for (let power: number = 0; power < 4; ++power) {
         let sum: number = 0;
-        for (let one: number = 0; one <= power; ++one) sum += left![one]! * right![power - one]!;
+        for (let one: number = 0; one <= power; ++one)
+          sum += left![one]! * right![power -
+          one]!;
         coefficients.push(sum);
       }
       times.push(end!);
@@ -46,7 +75,10 @@ export function multiplyPieces(a: IAutoMovieStagedCurve, b: IAutoMovieStagedCurv
     if (times.length + count > MOST_PIECES) return times.length + count;
     let [value, rate]: readonly [number, number] = product(0);
     for (let step: number = 1; step <= count; ++step) {
-      const [u, before]: readonly [number, number] = [(seconds * step) / count, (seconds * (step - 1)) / count];
+      const [u, before]: readonly [number, number] = [
+        (seconds * step) / count,
+        (seconds * (step - 1)) / count,
+      ];
       const next: readonly [number, number] = product(u);
       writeCubicPiece(cubic!, 0, u - before, value, rate, next[0], next[1]);
       coefficients.push(...cubic!);
@@ -57,7 +89,10 @@ export function multiplyPieces(a: IAutoMovieStagedCurve, b: IAutoMovieStagedCurv
   return scalarPieces(times, coefficients);
 
   function product(u: number): readonly [value: number, rate: number] {
-    const [f, g]: readonly [number, number] = [cubicValue(left!, 0, u), cubicValue(right!, 0, u)];
+    const [f, g]: readonly [number, number] = [
+      cubicValue(left!, 0, u),
+      cubicValue(right!, 0, u),
+    ];
     return [f * g, cubicRate(left!, 0, u) * g + f * cubicRate(right!, 0, u)];
   }
 

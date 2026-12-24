@@ -10,11 +10,6 @@ import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { MAKEUP_ITEM_UNITS } from "./MAKEUP_ITEM_UNITS";
 
-type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
-type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
-
-const COLOR: string = "#1d1b22";
-
 /**
  * An open mascara tube standing on its foot, its hollow neck without the wand.
  *
@@ -195,3 +190,8 @@ export function createMascaraTube(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMakeupItem.Dimension;
+
+type Affordance = AutoMovieArchetypeMakeupItem.Affordance;
+
+const COLOR: string = "#1d1b22";

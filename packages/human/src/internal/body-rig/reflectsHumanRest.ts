@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 /**
  * Whether a skeleton's rest is its own exact reflection across z = 0.
@@ -7,8 +10,12 @@ import type { AutoMovieHumanoidBone, IAutoMovieResolvedBone } from "@automovie/i
  * its counterpart's conjugated by the reflection, in either quaternion sign.
  * An axial bone is its own counterpart.
  */
-export function reflectsHumanRest(bones: readonly IAutoMovieResolvedBone[]): boolean {
-  const byBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(bones.map((bone) => [bone.bone, bone]));
+export function reflectsHumanRest(
+  bones: readonly IAutoMovieResolvedBone[],
+): boolean {
+  const byBone: Map<AutoMovieHumanoidBone, IAutoMovieResolvedBone> = new Map(
+    bones.map((bone) => [bone.bone, bone]),
+  );
   return bones.every(({ bone, worldPosition: p, worldRotation: q }) => {
     const other: IAutoMovieResolvedBone | undefined = byBone.get(
       bone.replace(/^(left|right)/u, (side) => (side === "left" ? "right" : "left")) as AutoMovieHumanoidBone,

@@ -5,14 +5,14 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMovieCompilerModel as Model,
   IAutoMovieModelProducts,
   IAutoMovieResult,
+  IAutoMovieCompilerModel as Model,
 } from "@automovie/interface";
 
+import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
 import type { IHumanPlacedSite } from "./IHumanPlacedSite";
 import type { IHumanSites } from "./IHumanSites";
-import { prepareResolveHumanoidSurfacePointNormal } from "../humanoid-surfaces/prepareResolveHumanoidSurfacePointNormal";
 import { humanFinding } from "./humanFinding";
 
 /** Measure sites of a body once, and read them on its placed bones afterwards. */
@@ -30,9 +30,16 @@ export function prepareHumanSites(
   }
   if (errors.length) return { success: false, value: null, errors };
   const frames = sites.map((site) => ({
-    bone: site.bone, index: Index[site.bone],
+    bone: site.bone,
+    index: Index[site.bone],
     place: prepareResolveHumanoidSurfacePointNormal(site),
-    rotation: Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, site.normal, site.forward, 0),
+    rotation: Rotation.aimPlane(
+      { x: 0, y: 1, z: 0 },
+      { x: 0, y: 0, z: 1 },
+      site.normal,
+      site.forward,
+      0,
+    ),
   }));
   return { success: true, value: {
     sites,

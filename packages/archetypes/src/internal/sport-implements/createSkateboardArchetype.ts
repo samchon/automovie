@@ -9,8 +9,6 @@ import { SKATEBOARD_REFERENCE } from "./SKATEBOARD_REFERENCE";
 import { SKATEBOARD_UNITS } from "./SKATEBOARD_UNITS";
 import { declareSkateboard } from "./declareSkateboard";
 
-type Dimension = AutoMovieArchetypeSkateboard.Dimension;
-
 /** Declare a skateboard. */
 export function createSkateboardArchetype(
   params: AutoMovieArchetypeSkateboard.IParams,
@@ -88,3 +86,5 @@ export function createSkateboardArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeSkateboard.Dimension;

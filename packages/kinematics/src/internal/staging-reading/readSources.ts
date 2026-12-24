@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IReadSource } from "./IReadSource";
 import type { IStatementSources } from "./IStatementSources";
@@ -28,8 +32,14 @@ export function readSources(
 ): IStatementSources {
   const { statement, frames, sets, bodies } = resolved;
   const sources: IStatementSources = {
-    compared: [], named: [], moved: null, lets: "none",
-    statements: new Set<number>(), loose: new Set<number>(), masses: new Set<number>(), carried: new Set<number>(),
+    compared: [],
+    named: [],
+    moved: null,
+    lets: "none",
+    statements: new Set<number>(),
+    loose: new Set<number>(),
+    masses: new Set<number>(),
+    carried: new Set<number>(),
   };
   switch (statement.type) {
     case "relation": {
@@ -37,12 +47,16 @@ export function readSources(
       addFrameEnds(staging, sources, source, frames[0]!);
       addFrameEnds(staging, sources, source, frames[1]!);
       sources.lets = "all";
-      if (statement.lead === 0 || statement.lead === 1) goes([frames[statement.lead]!]);
+      if (statement.lead === 0 || statement.lead === 1)
+        goes([frames[statement.lead]!]);
       break;
     }
     case "goal":
       sources.lets = "all";
-      if (statement.aim.type === "measure") addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "aim"));
+      if (statement.aim.type === "measure")
+        addMeasures(staging, roots, sources, atoms.filter((
+        { path },
+      ): boolean => path[0] === "aim"));
       else {
         const source: IReadSource = openSource(sources.compared);
         addFrameEnds(staging, sources, source, frames[0]!, true);
@@ -60,9 +74,13 @@ export function readSources(
       addFrameEnds(staging, sources, source, frames[0]!);
       addFrameEnds(staging, sources, source, frames[1]!, true);
       // The bodies of a route are those on whose surface it lies, seen along the vertical.
-      if (statement.course.type === "route" && statement.course.onto !== undefined) {
+      if (
+        statement.course.type === "route" &&
+        statement.course.onto !== undefined
+      ) {
         source.world = true;
-        for (const body of bodies) addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), true);
+        for (const body of bodies)
+          addBodyEnds(source, body, solidLinks(staging.bodies[body]!.rig), true);
       }
       goes([frames[0]!]);
       break;
@@ -82,7 +100,12 @@ export function readSources(
     }
     case "lock":
       addCoordinates(openSource(sources.compared), "coordinates");
-      addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "while"));
+      addMeasures(
+        staging,
+        roots,
+        sources,
+        atoms.filter(({ path }): boolean => path[0] === "while"),
+      );
       break;
     case "condition":
       addMeasures(staging, roots, sources, atoms);
@@ -90,19 +113,36 @@ export function readSources(
     case "addition":
       statement.on.forEach((_, target: number): void => {
         const source: IReadSource = openSource(sources.compared);
-        for (const atom of atoms) if (atom.path[0] === "on" && atom.path[1] === target) addNamed(source, atom);
+        for (const atom of atoms)
+          if (
+          atom.path[0] === "on" && atom.path[1] === target
+        )
+          addNamed(source, atom);
       });
       addCoordinates(openSource(sources.compared), "law");
-      addMeasures(staging, roots, sources, atoms.filter(({ path }): boolean => path[0] === "follows"));
+      addMeasures(
+        staging,
+        roots,
+        sources,
+        atoms.filter(({ path }): boolean => path[0] === "follows"),
+      );
       // A coordinate takes its addition as it is, so nothing has to give way for it.
-      goes(atoms.flatMap((atom) => (atom.type === "frame" && atom.path[0] === "on" && atom.path[2] === "frame" ? [atom.frame] : [])));
+      goes(
+        atoms.flatMap(
+          (atom) => (atom.type === "frame" && atom.path[0] === "on" && atom.path[2] === "frame"
+            ? [atom.frame]
+            : []),
+        ),
+      );
       break;
     case "influence":
-      for (const atom of atoms) if (atom.type === "frame") addNamed(openSource(sources.named), atom);
+      for (const atom of atoms)
+        if (atom.type === "frame") addNamed(openSource(sources.named), atom);
       break;
     case "meeting":
       if (statement.law.type !== "clear") break;
-      for (const set of sets) addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
+      for (const set of sets)
+        addSetEnds(staging, sources.carried, sources.compared[0] ?? openSource(sources.compared), set);
       sources.lets = "all";
       break;
     case "cut":
@@ -123,11 +163,18 @@ export function readSources(
   }
 
   function addCoordinates(source: IReadSource, field: string): void {
-    for (const atom of atoms) if (atom.path[0] === field && atom.type === "coordinate") addNamed(source, atom);
+    for (const atom of atoms)
+      if (
+      atom.path[0] === field &&
+      atom.type === "coordinate"
+    )
+      addNamed(source, atom);
   }
 
   function addNamed(source: IReadSource, atom: ResolvedAtom): void {
-    if (atom.type === "coordinate") source.unknowns.push(...coordinateUnknowns(staging, roots, atom.use));
-    if (atom.type === "frame") addFrameEnds(staging, sources, source, atom.frame);
+    if (atom.type === "coordinate")
+      source.unknowns.push(...coordinateUnknowns(staging, roots, atom.use));
+    if (atom.type === "frame")
+      addFrameEnds(staging, sources, source, atom.frame);
   }
 }

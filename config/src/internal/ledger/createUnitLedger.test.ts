@@ -3,7 +3,13 @@ import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
 import { test } from "vitest";
-import type { Reporter, TestCase, TestModule, TestSpecification, Vitest } from "vitest/node";
+import type {
+  Reporter,
+  TestCase,
+  TestModule,
+  TestSpecification,
+  Vitest,
+} from "vitest/node";
 
 import type { IUnitRow } from "./IUnitRow";
 import { createTestRow } from "./createTestRow";
@@ -29,24 +35,38 @@ interface IReportedCase {
 }
 
 /** The reported members of a module whose tests ended in the given states. */
-function reported(name: string, state: State | "queued", tests: Record<string, State>, ms: number = 5): TestModule {
+function reported(
+  name: string,
+  state: State | "queued",
+  tests: Record<string, State>,
+  ms: number = 5,
+): TestModule {
   const project: IReportedCase["project"] = { config: { root: "/package" } };
   const module: IReportedCase["module"] = {};
-  const cases: IReportedCase[] = Object.entries(tests).map(([fullName, own]: [string, State]): IReportedCase => ({
-    project, module, fullName,
-    result: (): { state: State } => ({ state: own }),
-    diagnostic: (): { duration: number } | undefined => own === "pending" ? undefined : { duration: ms },
-    options: { timeout: LIMIT },
-    meta: (): object => ({}),
-  }));
+  const cases: IReportedCase[] = Object.entries(tests).map(
+    ([fullName, own]: [string, State]): IReportedCase => ({
+      project,
+      module,
+      fullName,
+      result: (): { state: State } => ({ state: own }),
+      diagnostic: (): { duration: number } | undefined =>
+        own === "pending" ? undefined : { duration: ms },
+      options: { timeout: LIMIT },
+      meta: (): object => ({}),
+    }),
+  );
   return Object.assign(module, {
     project,
     moduleId: `/package/src/${name}`,
     state: (): State | "queued" => state,
     diagnostic: (): { duration: number } => ({ duration: 9 }),
-    meta: (): object => state === "pending" ? {} : { heap: { peak: 30 * MIB, kept: 10 * MIB } },
+    meta: (): object =>
+      state === "pending" ? {} : { heap: { peak: 30 * MIB, kept: 10 * MIB } },
     children: {
-      allTests: (wanted?: State): IReportedCase[] => cases.filter((one: IReportedCase): boolean => wanted === undefined || one.result().state === wanted),
+      allTests: (wanted?: State): IReportedCase[] =>
+        cases.filter(
+          (one: IReportedCase): boolean => wanted === undefined || one.result().state === wanted,
+        ),
     },
   }) as unknown as TestModule;
 }
@@ -63,7 +83,8 @@ test("lists what passed, failed and never ran after a worker died, and what fill
     await ledger.onTestRunStart?.(modules as unknown as TestSpecification[]);
     for (const module of [done, died])
       for (const one of module.children.allTests())
-        if (one.result().state !== "pending") await ledger.onTestCaseResult?.(one as TestCase);
+        if (one.result().state !== "pending")
+          await ledger.onTestCaseResult?.(one as TestCase);
     await ledger.onTestModuleEnd?.(done);
     fs.writeFileSync(path.join(folder, "report.1.json"), JSON.stringify({
       header: { event: "Allocation failed - JavaScript heap out of memory" },
@@ -86,7 +107,9 @@ test("lists what passed, failed and never ran after a worker died, and what fill
     ]);
     const rows: IUnitRow[] = fs.readFileSync(path.join(folder, "units.jsonl"), "utf8")
       .trimEnd().split("\n").map((line: string): IUnitRow => JSON.parse(line));
-    assert.deepEqual(rows.slice(0, 3).map(({ file, state }: IUnitRow): string[] => [file, state]), [
+    assert.deepEqual(rows.slice(0, 3).map((
+      { file, state }: IUnitRow,
+    ): string[] => [file, state]), [
       ["src/done.test.ts", "not run"], ["src/died.test.ts", "not run"], ["src/later.test.ts", "not run"],
     ]);
     assert.ok(rows.some((row: IUnitRow): boolean => row.test === "adds" && row.state === "passed" && row.ms === 5));

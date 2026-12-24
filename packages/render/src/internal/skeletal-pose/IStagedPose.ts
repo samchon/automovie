@@ -1,4 +1,7 @@
-import type { IAutoMoviePose, IAutoMovieResolvedBone } from "@automovie/interface";
+import type {
+  IAutoMoviePose,
+  IAutoMovieResolvedBone,
+} from "@automovie/interface";
 
 /** A pose of a staged body in the form that the skin of a skeleton reads. */
 export interface IStagedPose {

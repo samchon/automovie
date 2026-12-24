@@ -7,8 +7,6 @@ import { PADEL_COURT_REFERENCE } from "./PADEL_COURT_REFERENCE";
 import { PADEL_COURT_UNITS } from "./PADEL_COURT_UNITS";
 import { declarePadelCourt } from "./declarePadelCourt";
 
-type Dimension = AutoMovieArchetypePadelCourt.Dimension;
-
 /** Declare a padel court, the International Padel Federation's unless sizes are stated. */
 export function createPadelCourtArchetype(
   params: AutoMovieArchetypePadelCourt.IParams,
@@ -91,3 +89,5 @@ export function createPadelCourtArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypePadelCourt.Dimension;

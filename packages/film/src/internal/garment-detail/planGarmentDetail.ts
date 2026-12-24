@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieGarmentDetail as Detail, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentDetail as Detail,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { prepareCameraLocal } from "../camera-projection/prepareCameraLocal";
 import { prepareClothFrustum } from "./prepareClothFrustum";
@@ -45,24 +48,38 @@ export function planGarmentDetail(
   const local = prepareCameraLocal(camera.camera);
   const seen = prepareClothFrustum(camera, halfY);
   /** Pixels that one metre takes at a depth. */
-  const scaleAt = (depth: number): number => height / (2 * halfY * window * Math.max(near, depth));
+  const scaleAt = (depth: number): number => height /
+    (2 *
+    halfY *
+    window *
+    Math.max(near, depth));
 
   const rows: IRow[] = actors.map((given): IRow => {
     const { sphere: { center: world, radius } } = given;
     const center: IAutoMovieVector3 = local(world);
     const held: Detail.IActorState | undefined = previous?.actors[given.actor];
     const way: IAutoMovieVector3 = held && elapsed > 0
-      ? V.scale(V.subtract(center, held.center), lookahead / elapsed) : { x: 0, y: 0, z: 0 };
+      ? V.scale(V.subtract(center, held.center), lookahead / elapsed)
+      : { x: 0, y: 0, z: 0 };
     const visible: boolean = seen(given, center, way);
     const listed: readonly Detail.ILevel[] | undefined = settings.levels[given.actor];
     const levels: readonly Detail.ILevel[] = listed?.length ? listed : [FULL];
     return {
-      given, levels, center, visible, held, scale: scaleAt(-center.z - Math.max(0, way.z) - radius),
-      level: Math.min(held?.level ?? 0, levels.length - 1), eased: 0,
+      given,
+      levels,
+      center,
+      visible,
+      held,
+      scale: scaleAt(-center.z - Math.max(0, way.z) - radius),
+      level: Math.min(held?.level ?? 0, levels.length - 1),
+      eased: 0,
     };
   });
   /** The coarsest level whose error stays within some pixels. The full cloth has none. */
-  const coarsest = ({ given, levels, visible, scale }: IRow, limit: number): number => {
+  const coarsest = (
+    { given, levels, visible, scale }: IRow,
+    limit: number,
+  ): number => {
     if (given.priority) return 0;
     if (!visible) return levels.length - 1;
     let level: number = levels.length - 1;
@@ -74,7 +91,8 @@ export function planGarmentDetail(
   for (const row of rows) {
     const level: number = coarsest(row, pixels);
     if (!row.held || row.given.priority) row.level = level;
-    else if (level < row.level) rising.push({ row, level, error: row.levels[row.level]!.drift * row.scale });
+    else if (level < row.level)
+      rising.push({ row, level, error: row.levels[row.level]!.drift * row.scale });
     else if (coarsest(row, pixels * demotion.share) > row.level) {
       row.eased = row.held.eased + elapsed;
       if (row.eased >= demotion.seconds) {
@@ -83,7 +101,9 @@ export function planGarmentDetail(
       }
     }
   }
-  rising.sort((a, b) => b.error - a.error || (a.row.given.actor < b.row.given.actor ? -1 : 1));
+  rising.sort(
+    (a, b) => b.error - a.error || (a.row.given.actor < b.row.given.actor ? -1 : 1),
+  );
   for (const { row, level } of rising.slice(0, promotions)) row.level = level;
 
   return {
@@ -94,7 +114,9 @@ export function planGarmentDetail(
         level: levels[level]!.id, errorPixels: levels[level]!.drift * scaleAt(-center.z - radius),
       };
     }),
-    state: { actors: Object.fromEntries(rows.map(({ given, level, eased, center }) =>
+    state: { actors: Object.fromEntries(rows.map((
+      { given, level, eased, center },
+    ) =>
       [given.actor, { level, eased, center }])) },
   };
 }

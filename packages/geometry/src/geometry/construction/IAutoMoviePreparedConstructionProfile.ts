@@ -4,9 +4,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IAutoMovieConstructionProfilePhase } from "./IAutoMovieConstructionProfilePhase";
 import type { IAutoMovieSolidAtlas } from "../solid/IAutoMovieSolidAtlas";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionProfilePhase } from "./IAutoMovieConstructionProfilePhase";
 
 /** Source-backed profile queries retained after declaration admission. */
 export namespace IAutoMoviePreparedConstructionProfile {

@@ -14,12 +14,6 @@ import { touching } from "../contact-surfaces/touching";
 import { SCUBA_SET_REFERENCE } from "./SCUBA_SET_REFERENCE";
 import { SCUBA_SET_UNITS } from "./SCUBA_SET_UNITS";
 
-type Dimension = AutoMovieArchetypeScubaSet.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
-const DARK = "#1f2a36";
-const METAL = "#6b7177";
-
 /**
  * A scuba cylinder strapped to a buoyancy jacket, with a valve and a first stage
  * on it and a hose over the diver's right shoulder to the second stage.
@@ -207,3 +201,9 @@ export function createScubaSetArchetype(
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeScubaSet.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+const DARK = "#1f2a36";
+
+const METAL = "#6b7177";

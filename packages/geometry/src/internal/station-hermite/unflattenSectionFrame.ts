@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieLoftSectionFrame";
 
-
 /** Plane of nine `[origin, u, v]` numbers, axes kept without renormalization. */
 export function unflattenSectionFrame(
   x: readonly number[],

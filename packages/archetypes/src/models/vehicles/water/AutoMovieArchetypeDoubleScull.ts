@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { DOUBLE_SCULL_BANDS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BANDS";
+import { DOUBLE_SCULL_BUILD } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
 import { DOUBLE_SCULL_REFERENCE } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_REFERENCE";
 import { DOUBLE_SCULL_UNITS } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_UNITS";
 import { createDoubleScullArchetype } from "../../../internal/watercraft-geometry/createDoubleScullArchetype";
-import { DOUBLE_SCULL_BUILD } from "../../../internal/watercraft-geometry/DOUBLE_SCULL_BUILD";
 
 /** Constructs the double scull archetype from its recipe. */
 export namespace AutoMovieArchetypeDoubleScull {

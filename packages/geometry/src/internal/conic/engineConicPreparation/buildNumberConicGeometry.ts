@@ -1,10 +1,13 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryConicFieldJet } from "../../../geometry/curve/AutoMovieGeometryConicFieldJet";
-import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
-import { end } from "./end";
 import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import { readGeometryFailureReason } from "../../geometry-result/readGeometryFailureReason";
+import { end } from "./end";
 
 /**
  * Compute scalar endpoint curvatures and four-quarter conic geometry directly
@@ -111,7 +114,14 @@ export function buildNumberConicGeometry(
         IAutoMovieConicHermite.IPatch<number> | null,
         IAutoMovieGeometryError,
         null
-      > = end(AutoMovieGeometryConicFieldJet.NUMBER, a, b, r, sharedStart, ownS);
+      > = end(
+        AutoMovieGeometryConicFieldJet.NUMBER,
+        a,
+        b,
+        r,
+        sharedStart,
+        ownS,
+      );
       if (!startRes.success)
         return {
           curvatures,

@@ -12,7 +12,9 @@ import type {
 
 // Apply the local displacement to fresh rest positions before part skinning.
 // Neither physical shapes nor the rig nor another frame share the writes.
-export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" | "bindings">) {
+export function prepareLeggedSurfaces(
+  subject: Pick<Reader.ISubject, "surfaces" | "bindings">,
+) {
   const readers = subject.surfaces.map((mesh, i) => {
     const name = subject.bindings[i]!.mesh;
     const skin = mesh.partSkin;
@@ -23,7 +25,7 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
       translation, axis: Q.rotateVector(rotation, { x: 0, y: 1, z: 0 }),
     }));
     return ({ breath, twitches }: Moved.ISkin): IAutoMovieMesh => {
-      const rib = breath?.expansion ? skin?.joints.indexOf(breath.ribcage) ?? -1 : -1;
+      const rib = breath?.expansion ? (skin?.joints.indexOf(breath.ribcage) ?? -1) : -1;
       const widen = breath?.nostrils.includes(name) ? breath.widening : 0;
       if (!widen && rib < 0 && !(skin && twitches.length)) return mesh;
       const positions = Array.from(mesh.positions);
@@ -43,7 +45,8 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
           if (weight) {
             const arm = V.subtract(point, bar.translation);
             const radial = V.addScaled(arm, bar.axis, -V.dot(arm, bar.axis));
-            if (V.length(radial)) placed = V.addScaled(placed, V.normalize(radial), breath.expansion * weight);
+            if (V.length(radial))
+              placed = V.addScaled(placed, V.normalize(radial), breath.expansion * weight);
           }
         }
         for (const { centre, slide, direction, radius } of touches) {
@@ -51,14 +54,18 @@ export function prepareLeggedSurfaces(subject: Pick<Reader.ISubject, "surfaces" 
           if (u >= 1) continue;
           const normal = mesh.normals ? { x: mesh.normals[j]!, y: mesh.normals[j + 1]!, z: mesh.normals[j + 2]! } : null;
           const tangent = normal ? V.addScaled(direction, normal, -V.dot(normal, direction)) : direction;
-          if (V.length(tangent)) placed = V.addScaled(placed, V.normalize(tangent), slide * (1 - u) ** 2 * (1 + 2 * u));
+          if (V.length(tangent))
+            placed = V.addScaled(placed, V.normalize(tangent), slide * (1 - u) ** 2 * (1 + 2 * u));
         }
         positions[j] = placed.x;
         positions[j + 1] = placed.y;
         positions[j + 2] = placed.z;
       }
       const normals = mesh.normals && !widen ? Mesh.meshOf(positions,
-        Array.from(mesh.indices ?? { length: positions.length / 3 }, (index, row) => index ?? row)).normals : mesh.normals;
+        Array.from(mesh.indices ?? { length: positions.length / 3 }, (
+          index,
+          row,
+        ) => index ?? row)).normals : mesh.normals;
       return { ...mesh, positions, normals };
     };
   });

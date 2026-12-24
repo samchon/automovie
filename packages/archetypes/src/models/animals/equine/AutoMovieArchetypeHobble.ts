@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { EQUINE_HOBBLE_BUILD } from "../../../internal/equine-equipment/EQUINE_HOBBLE_BUILD";
 import { declareHobble } from "../../../internal/equine-equipment/declareHobble";
 

@@ -42,7 +42,10 @@ export function factorRecoveryDesignStep(
     let predicted: number = 0;
     for (let i: number = 0; i < width; i++) {
       const sigma: number = rank.singularValues[i]!;
-      const coefficient: number = projected[i]! * (sigma / (sigma * sigma + damping));
+      const coefficient: number = projected[i]! *
+        (sigma /
+        (sigma * sigma +
+        damping));
       length = Math.hypot(length, coefficient);
       // The model decreases by bᵀAz - ‖Az‖² / 2, one term for each direction.
       const change: number = sigma * coefficient;
@@ -54,7 +57,10 @@ export function factorRecoveryDesignStep(
     return { step, length, predicted };
   }
   // The covariance is V diag(1 / sigma^2) V^T in normalized coordinates.
-  const unitDeviations: number[] = scales.map((scale: number, k: number): number =>
+  const unitDeviations: number[] = scales.map((
+    scale: number,
+    k: number,
+  ): number =>
     Math.hypot(...rank.singularValues.map((sigma: number, i: number): number => rank.rightColumns[i]![k]! / sigma)) / scale,
   );
   return { gradient, designRatio, unitDeviations, solve };

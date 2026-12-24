@@ -1,5 +1,8 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieFilmParticleProfile, AutoMovieFilmRenderNode } from "@automovie/film";
+import {
+  AutoMovieFilmParticleProfile,
+  AutoMovieFilmRenderNode,
+} from "@automovie/film";
 import type {
   IAutoMovieCompiledEffect,
   IAutoMovieEffectParticle,
@@ -35,16 +38,18 @@ export function buildInstancedEffect(
   const prepared: ReturnType<typeof physics.effect> = physics.effect(effect);
   const reader = prepared.value;
   // The number of an effect that was not prepared may be the wrong one.
-  const capacity: number = reader === null ? 0 : effect.recipe.budget.maxParticles;
-  const stated = effect.recipe.particle.profile ?? AutoMovieFilmParticleProfile.DEFAULT;
+  const capacity: number = reader === null
+    ? 0
+    : effect.recipe.budget.maxParticles;
+  const stated = effect.recipe.particle.profile ??
+    AutoMovieFilmParticleProfile.DEFAULT;
   const fault: string | null = AutoMovieFilmParticleProfile.fault(stated);
-  const profile = fault === null ? stated : AutoMovieFilmParticleProfile.DEFAULT;
+  const profile = fault === null
+    ? stated
+    : AutoMovieFilmParticleProfile.DEFAULT;
   const geometry: THREE.PlaneGeometry = new THREE.PlaneGeometry(1, 1);
   const opacity: THREE.InstancedBufferAttribute =
-    new THREE.InstancedBufferAttribute(
-      new Float32Array(capacity),
-      1,
-    );
+    new THREE.InstancedBufferAttribute(new Float32Array(capacity), 1);
   geometry.setAttribute("automovieOpacity", opacity);
   const material: THREE.ShaderMaterial = new THREE.ShaderMaterial({
     uniforms: {
@@ -82,12 +87,9 @@ export function buildInstancedEffect(
     THREE.PlaneGeometry,
     THREE.ShaderMaterial,
     THREE.Object3DEventMap
-  > = new THREE.InstancedMesh(
-    geometry,
-    material,
-    capacity,
-  );
-  mesh.name = AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id);
+  > = new THREE.InstancedMesh(geometry, material, capacity);
+  mesh.name =
+    AutoMovieFilmRenderNode.autoMovieEffectNodeName(effect.zone, effect.id);
   bindVertexDeformations(mesh, [createParticleCoverage(profile)]);
   mesh.count = 0;
   if (!prepared.success) setDrawFault(mesh, {

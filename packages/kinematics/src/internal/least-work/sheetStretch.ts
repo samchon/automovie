@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, type AutoMovieGeometrySurfaceLineOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  type AutoMovieGeometrySurfaceLineOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILaidStretch } from "./ILaidStretch";
@@ -30,22 +33,35 @@ export function sheetStretch(
   { crossings, sheet }: AutoMovieGeometrySurfaceLineOperations.ISurfaceLineBody,
   start: IAutoMovieVector3, along: IAutoMovieVector3, moved: number, turned: number, distance: number, sunk: number,
 ): ILaidStretch | null {
-  const [sine, cosine] = [AutoMovieGeometryMath.sin(turned), AutoMovieGeometryMath.cos(turned)];
+  const [sine, cosine] = [
+    AutoMovieGeometryMath.sin(turned),
+    AutoMovieGeometryMath.cos(turned),
+  ];
   const least: number = moved + sine * Math.abs(distance);
   if (sheet === null || !(least > 0) || cosine <= 0) return null;
   for (const reach of REACHES) {
     const margin: number = reach * least;
-    const [near, far]: readonly [number, number] = [-sunk - margin, distance + 2 * margin];
+    const [near, far]: readonly [number, number] = [
+      -sunk - margin,
+      distance + 2 * margin,
+    ];
     const radius: number = moved + sine * Math.max(-near, far);
     // A longer tube holds all that a shorter one does, so it is no better.
     const found = sheet(start, along, radius, near, far);
     if (found === null) return null;
-    const met: readonly number[] = crossings(start, along, near).flatMap((one) => (one.distance <= far ? [one.distance] : []));
-    if (met.some((one) => Math.abs(one - distance) > ONE * (far - near))) return null;
-    const open: number = AutoMovieGeometryMath.acos(Math.min(1, found.against)) + turned;
+    const met: readonly number[] = crossings(start, along, near).flatMap(
+      (one) => (one.distance <= far ? [one.distance] : []),
+    );
+    if (met.some((one) => Math.abs(one - distance) > ONE * (far - near)))
+      return null;
+    const open: number = AutoMovieGeometryMath.acos(Math.min(1, found.against)) +
+      turned;
     if (open >= Math.PI / 2) return null;
-    const spread: number = AutoMovieGeometryMath.tan(open) * radius + (1 - cosine) * Math.max(-near, far);
-    if (spread <= margin) return { steep: 1 / AutoMovieGeometryMath.cos(open), spread, bend: found.bend, flat: found.flat };
+    const spread: number = AutoMovieGeometryMath.tan(open) * radius +
+      (1 -
+      cosine) * Math.max(-near, far);
+    if (spread <= margin)
+      return { steep: 1 / AutoMovieGeometryMath.cos(open), spread, bend: found.bend, flat: found.flat };
   }
   return null;
 }

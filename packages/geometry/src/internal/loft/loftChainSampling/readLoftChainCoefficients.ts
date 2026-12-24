@@ -1,6 +1,5 @@
-
-import { hermite } from "./hermite";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import { hermite } from "./hermite";
 
 /** Interpolate a chain's section coefficients at a station. */
 export function readLoftChainCoefficients(

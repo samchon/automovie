@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { GOAL_BUILD_NAMES } from "../../../internal/field-and-court/GOAL_BUILD_NAMES";
 import { GOAL_BUILD_NETS } from "../../../internal/field-and-court/GOAL_BUILD_NETS";
 import { GOAL_BUILD_UNITS } from "../../../internal/field-and-court/GOAL_BUILD_UNITS";
@@ -14,7 +15,6 @@ import { AutoMovieArchetypeBasketballHoop } from "../court/AutoMovieArchetypeBas
 import { AutoMovieArchetypeTennisNet } from "../court/AutoMovieArchetypeTennisNet";
 import { AutoMovieArchetypeVolleyballNet } from "../court/AutoMovieArchetypeVolleyballNet";
 import { AutoMovieArchetypeFieldGoal } from "./AutoMovieArchetypeFieldGoal";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the goal archetype from its recipe. */
 export namespace AutoMovieArchetypeGoal {

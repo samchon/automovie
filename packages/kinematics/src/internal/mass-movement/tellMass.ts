@@ -10,6 +10,13 @@ export function tellMass(
   reason: string,
   fix: string,
 ): StagedFinding {
-  const told: StagedFinding = refuseMass(MASS_MOVEMENT, kind, value, expected, reason, fix).errors[0]!;
+  const told: StagedFinding = refuseMass(
+    MASS_MOVEMENT,
+    kind,
+    value,
+    expected,
+    reason,
+    fix,
+  ).errors[0]!;
   return kind === "missing" ? { ...told, severity: "warning" } : told;
 }

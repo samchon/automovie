@@ -1,11 +1,14 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryPhysics, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieFootfallPattern,
   IAutoMovieHumanInput,
-  IAutoMoviePhysicalProfile,
-  IAutoMovieCompilerInspection,
   IAutoMoviePhysicalFrame,
+  IAutoMoviePhysicalProfile,
   IAutoMoviePhysicalRecoveryState,
   IAutoMoviePhysicalSimulationInput,
   IAutoMovieRigidTransform,
@@ -19,53 +22,6 @@ import { preparePhysicalSupportInput } from "./preparePhysicalSupportInput";
 import { readBodyCentre } from "./readBodyCentre";
 import { readJointGaps } from "./readJointGaps";
 import { tracePhysicalSupportOnset } from "./tracePhysicalSupportOnset";
-
-/** How far a planted foot or a standing body may move before a film shows it, metres. */
-const FILM: number = 0.005;
-
-/** A resolved cache interval carrying physical contact evidence from the floor. */
-type FloorSample = {
-  bone: string;
-  seconds: number;
-  normalImpulse: number;
-};
-
-/** Late native measurements using metres, radians, seconds and newtons. */
-type QuietMetrics = {
-  height: number;
-  drift: number;
-  speed: number;
-  anchor: number;
-  limit: number;
-  /** The impulse the floor gave, newton seconds. */
-  impulse: number;
-  /** The impulse that carries the weight and gives the change of speed. */
-  carried: number;
-  /** What the weight gives in one output interval, within which a load is placed. */
-  resolution: number;
-  patches: PatchMetrics[];
-};
-
-/** The measured extent, motion and real contact sample count of a support. */
-type PatchMetrics = {
-  bone: string;
-  lowest: number;
-  highest: number;
-  drift: number;
-  creep: number;
-  /** How far a turn of the support moved its farthest point, metres. */
-  turned: number;
-  missing: number;
-};
-
-/** A distinct support outcome and observation duration. */
-type Case = {
-  name: "quiet" | "sustained" | "recover" | "fall";
-  duration: number;
-  /** See {@link preparePhysicalSupportInput}. */
-  push: number;
-  reactionSeconds?: number;
-};
 
 /**
  * Let a person and a body on four legs stand, and optionally be pushed.
@@ -102,7 +58,9 @@ export async function qualifyPhysicalSupport(
       profile: four,
       supports: Object.fromEntries(
         four.segments
-          .filter(({ bone }): boolean => !four.joints.some(({ parent }): boolean => parent === bone))
+          .filter(({ bone }): boolean => !four.joints.some((
+            { parent },
+          ): boolean => parent === bone))
           .map(({ bone }): [string, string[]] => [bone, [bone]]),
       ),
     },
@@ -129,7 +87,8 @@ export async function qualifyPhysicalSupport(
       const cpu: NodeJS.CpuUsage = process.cpuUsage();
       try {
         if (subject.stand !== undefined && selection !== "onset")
-          stand ??= preparePhysicalSupportInput.stand(compiler, subject.stand, subject);
+          stand ??=
+            preparePhysicalSupportInput.stand(compiler, subject.stand, subject);
         const {
           input,
           body,
@@ -152,9 +111,13 @@ export async function qualifyPhysicalSupport(
           continue;
         }
         const integrationStarted: number = performance.now();
-        const solved: ReturnType<typeof inspection.simulation> = inspection.simulation(input);
+        const solved: ReturnType<typeof inspection.simulation> = inspection.simulation(
+          input,
+        );
         if (!solved.success) {
-          failures.push(`${profile.id}/${work.name}: ${JSON.stringify(solved.errors)}`);
+          failures.push(
+            `${profile.id}/${work.name}: ${JSON.stringify(solved.errors)}`,
+          );
           continue;
         }
         const run: IAutoMovieCompilerInspection.ISimulation = solved.value;
@@ -206,6 +169,53 @@ export namespace qualifyPhysicalSupport {
   export type Selection = "quiet" | "onset" | "matrix";
 }
 
+/** How far a planted foot or a standing body may move before a film shows it, metres. */
+const FILM: number = 0.005;
+
+/** A resolved cache interval carrying physical contact evidence from the floor. */
+type FloorSample = {
+  bone: string;
+  seconds: number;
+  normalImpulse: number;
+};
+
+/** Late native measurements using metres, radians, seconds and newtons. */
+type QuietMetrics = {
+  height: number;
+  drift: number;
+  speed: number;
+  anchor: number;
+  limit: number;
+  /** The impulse the floor gave, newton seconds. */
+  impulse: number;
+  /** The impulse that carries the weight and gives the change of speed. */
+  carried: number;
+  /** What the weight gives in one output interval, within which a load is placed. */
+  resolution: number;
+  patches: PatchMetrics[];
+};
+
+/** The measured extent, motion and real contact sample count of a support. */
+type PatchMetrics = {
+  bone: string;
+  lowest: number;
+  highest: number;
+  drift: number;
+  creep: number;
+  /** How far a turn of the support moved its farthest point, metres. */
+  turned: number;
+  missing: number;
+};
+
+/** A distinct support outcome and observation duration. */
+type Case = {
+  name: "quiet" | "sustained" | "recover" | "fall";
+  duration: number;
+  /** See {@link preparePhysicalSupportInput}. */
+  push: number;
+  reactionSeconds?: number;
+};
+
 /** Track actual signed patch height and qualified native support events. */
 function inspect(
   inspection: IAutoMovieCompilerInspection,
@@ -232,7 +242,13 @@ function inspect(
   const failures: string[] = [];
   if (!recovery) failures.push("No native support assessment");
   if (work.name === "quiet" || work.name === "sustained") {
-    const quiet: QuietMetrics = quietMetrics(inspection, run, body, work, floors);
+    const quiet: QuietMetrics = quietMetrics(
+      inspection,
+      run,
+      body,
+      work,
+      floors,
+    );
     if (
       recovery?.last !== "supported" ||
       recovery.steps.length !== 0 ||
@@ -270,9 +286,13 @@ function inspect(
   }
   // A body has fallen once anything but its supports lies on the floor.
   const supports: ReadonlySet<string> = new Set(
-    body.balance!.pattern.limbs.flatMap(({ bone, contacts }): string[] => contacts ?? [bone]),
+    body.balance!.pattern.limbs.flatMap(
+      ({ bone, contacts }): string[] => contacts ?? [bone],
+    ),
   );
-  const fallen: boolean = floors.some(({ bone }: FloorSample): boolean => !supports.has(bone));
+  const fallen: boolean = floors.some(
+    ({ bone }: FloorSample): boolean => !supports.has(bone),
+  );
   const impulse: IAutoMoviePhysicalSimulationInput.IInput["impulses"][number] =
     run.input.impulses[0]!;
   const substeps: number = run.input.substeps!;
@@ -315,10 +335,13 @@ function inspect(
         (candidate: IAutoMovieFootfallPattern["limbs"][number]): boolean =>
           candidate.bone === landing.bone,
       );
-    const tick: number = Math.round(landing.time * run.playback.rate * substeps);
+    const tick: number = Math.round(
+      landing.time * run.playback.rate * substeps,
+    );
 
     // Tracking reads the last integrated tick. The ledger sums its output interval.
-    const seconds: number = Math.ceil((tick - 1) / substeps) / run.playback.rate;
+    const seconds: number = Math.ceil((tick - 1) / substeps) /
+      run.playback.rate;
     if (
       !step ||
       Math.hypot(
@@ -372,7 +395,9 @@ function quietMetrics(
     height = Math.max(height, Math.abs(position.y - initial.position.y));
     drift = Math.max(drift, horizontal(position, initial.position));
     speed = Math.max(speed, Math.hypot(velocity.x, velocity.z));
-    for (const { gap } of readJointGaps(profile, frame.bodies[body.id]!)) anchor = Math.max(anchor, gap);
+    for (const { gap } of readJointGaps(profile, frame.bodies[body.id]!))
+      anchor =
+      Math.max(anchor, gap);
     for (const joint of profile.joints) {
       const parent: IAutoMovieRigidTransform =
         frame.bodies[body.id]![joint.parent]!;
@@ -450,7 +475,8 @@ function quietMetrics(
       0,
     );
   const weight: number = profile.mass * 9.81;
-  const gained: number = center(late.at(-1)!).velocity.y - center(late[0]!).velocity.y;
+  const gained: number = center(late.at(-1)!).velocity.y -
+    center(late[0]!).velocity.y;
   return {
     height,
     drift,
@@ -475,7 +501,9 @@ function reachOf(
   for (const { bone, shapes } of profile.segments)
     if (bones.includes(bone))
       for (const shape of shapes) {
-        const { min, max } = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(poses[bone]!);
+        const { min, max } = AutoMovieGeometryPhysics.preparePhysicalShapeBounds(shape)(
+          poses[bone]!,
+        );
         reach = Math.max(reach, Math.hypot(
           Math.max(from.x - min.x, max.x - from.x),
           Math.max(from.z - min.z, max.z - from.z),

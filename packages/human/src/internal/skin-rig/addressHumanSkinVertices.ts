@@ -32,7 +32,8 @@ export function addressHumanSkinVertices(
   for (let v = 0; v < labels.length; ++v) starts[v + 1]! += starts[v]!;
   const ends: Int32Array = starts.slice(0, -1);
   const incident: Int32Array = new Int32Array(indices.length);
-  for (let i = 0; i < indices.length; ++i) incident[ends[indices[i]!]!++] = i - i % 3;
+  for (let i = 0; i < indices.length; ++i)
+    incident[ends[indices[i]!]!++] = i - i % 3;
 
   for (const v of changed) {
     const seen: Set<number> = new Set([v]);
@@ -44,7 +45,11 @@ export function addressHumanSkinVertices(
       for (const from of ring)
         for (let k = starts[from]!; k < starts[from + 1]!; ++k) {
           const t: number = incident[k]!;
-          const corners: ICorners = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+          const corners: ICorners = [
+            indices[t]!,
+            indices[t + 1]!,
+            indices[t + 2]!,
+          ];
           for (const corner of corners)
             if (labels[corner] === labels[v] && !seen.has(corner)) {
               seen.add(corner);
@@ -55,9 +60,17 @@ export function addressHumanSkinVertices(
           const owner: number = coordinates[3 * a]!;
           if (corners.some((corner) =>
             changed.has(corner) || labels[corner] !== labels[v] || coordinates[3 * corner] !== owner)) continue;
-          const weights: [number, number, number] | null = weigh(positions, v, a, b, c);
+          const weights: [number, number, number] | null = weigh(
+            positions,
+            v,
+            a,
+            b,
+            c,
+          );
           if (!weights) continue;
-          const reach: number = Math.abs(weights[0]) + Math.abs(weights[1]) + Math.abs(weights[2]);
+          const reach: number = Math.abs(weights[0]) +
+            Math.abs(weights[1]) +
+            Math.abs(weights[2]);
           if (reach >= least) continue;
           least = reach;
           continueChart(coordinates, v, corners, weights);
@@ -65,7 +78,10 @@ export function addressHumanSkinVertices(
       if (least === Infinity && !next.length) {
         alone.push(v);
         if (beside !== undefined)
-          for (let k = 0; k < 3; ++k) coordinates[3 * v + k] = coordinates[3 * beside + k]!;
+          for (let k = 0; k < 3; ++k)
+            coordinates[3 * v +
+            k] = coordinates[3 * beside +
+            k]!;
         break;
       }
       ring = next;
@@ -83,7 +99,11 @@ function weigh(
   let [bb, bc, cc, bp, cp] = [0, 0, 0, 0, 0];
   for (let k = 0; k < 3; ++k) {
     const from: number = positions[3 * a + k]!;
-    const [ab, ac, ap] = [positions[3 * b + k]! - from, positions[3 * c + k]! - from, positions[3 * v + k]! - from];
+    const [ab, ac, ap] = [
+      positions[3 * b + k]! - from,
+      positions[3 * c + k]! - from,
+      positions[3 * v + k]! - from,
+    ];
     bb += ab * ab;
     bc += ab * ac;
     cc += ac * ac;
@@ -92,7 +112,10 @@ function weigh(
   }
   const area: number = bb * cc - bc * bc;
   if (area <= 0) return null;
-  const [second, third] = [(cc * bp - bc * cp) / area, (bb * cp - bc * bp) / area];
+  const [second, third] = [
+    (cc * bp - bc * cp) / area,
+    (bb * cp - bc * bp) / area,
+  ];
   return [1 - second - third, second, third];
 }
 
@@ -106,7 +129,9 @@ function continueChart(
   coordinates: Float64Array, v: number, corners: ICorners, weights: readonly [number, number, number],
 ): void {
   const start: number = coordinates[3 * corners[0] + 2]!;
-  const stations: number[] = corners.map((corner) => coordinates[3 * corner + 1]!);
+  const stations: number[] = corners.map(
+    (corner) => coordinates[3 * corner + 1]!,
+  );
   // A triangle spans less than half a turn, which tells the two sides of the seam apart.
   const phases: number[] = corners.map((corner) => {
     const turn: number = coordinates[3 * corner + 2]! - start;
@@ -118,13 +143,19 @@ function continueChart(
   let phase: number = mix(phases, weights);
   if (station < 0 || station > 1) {
     const [middle, centre] = [mix(stations, THIRDS), mix(phases, THIRDS)];
-    const share: number = ((station < 0 ? 0 : 1) - middle) / (station - middle) / 2;
+    const share: number = ((station < 0 ? 0 : 1) -
+      middle) /
+      (station -
+      middle) /
+      2;
     station = middle + share * (station - middle);
     phase = centre + share * (phase - centre);
   }
   coordinates[3 * v] = coordinates[3 * corners[0]]!;
   coordinates[3 * v + 1] = station;
-  coordinates[3 * v + 2] = start + phase - TURN * Math.floor((start + phase) / TURN);
+  coordinates[3 * v +
+    2] =
+    start + phase - TURN * Math.floor((start + phase) / TURN);
 }
 
 const TURN: number = 2 * Math.PI;

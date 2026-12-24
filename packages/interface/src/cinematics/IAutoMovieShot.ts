@@ -1,5 +1,11 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
-import type { IAutoMovieEventSound, IAutoMovieShotEventContract } from "../production";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
+import type {
+  IAutoMovieEventSound,
+  IAutoMovieShotEventContract,
+} from "../production";
 import type { IAutoMovieScene } from "../scene";
 import type { IAutoMovieFontSource } from "../typography";
 import type { IAutoMovieEditorialMarker } from "./IAutoMovieEditorialMarker";

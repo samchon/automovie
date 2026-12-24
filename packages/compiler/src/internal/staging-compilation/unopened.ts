@@ -3,7 +3,9 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import { stagingFinding } from "./stagingFinding";
 
 /** The answer where nobody knows the state from which a movement goes on at a second. */
-export function unopened(second: number): Extract<IAutoMovieStagingResult<never>, { readonly success: false }> {
+export function unopened(
+  second: number,
+): Extract<IAutoMovieStagingResult<never>, { readonly success: false }> {
   return {
     success: false,
     value: null,

@@ -44,13 +44,18 @@ export function blinkOperations(
   for (let index = 0; index < count; ++index) {
     const name = `${stem}${index + 1}`;
     const next: string =
-      index + 1 === count ? after : gap > 0 ? `${name}Gap` : `${stem}${index + 2}Close`;
+      index + 1 === count
+        ? after
+        : gap > 0
+          ? `${name}Gap`
+          : `${stem}${index + 2}Close`;
     phases.push(
       { name: `${name}Close`, length: stroke.close },
       { name: `${name}Shut`, length: stroke.dwell },
       { name: `${name}Open`, length: stroke.open },
     );
-    if (index + 1 < count && gap > 0) phases.push({ name: `${name}Gap`, length: gap });
+    if (index + 1 < count && gap > 0)
+      phases.push({ name: `${name}Gap`, length: gap });
     keys.push(
       { time: `${name}Close`, target: face, weight: 0 },
       { time: `${name}Shut`, target: face, weight: 1 },

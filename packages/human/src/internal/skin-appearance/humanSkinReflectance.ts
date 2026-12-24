@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IHumanSkinReflectance } from "./IHumanSkinReflectance";
 
 /**
@@ -74,7 +75,8 @@ export function humanSkinReflectance(
     const baseline: number = baseSpec[i]!;
     const scattered: number = scattering[i]!;
     let upper: number =
-      melanin * (eumelaninShare * eumelanin[i]! + oneMinusEu * pheomelanin[i]!) +
+      melanin * (eumelaninShare * eumelanin[i]! +
+        oneMinusEu * pheomelanin[i]!) +
       oneMinusMelanin * baseline;
     let lower: number = haemoglobin * blood[i]! + oneMinusHb * baseline;
     upper = part(upper, scattered);
@@ -88,7 +90,11 @@ export function humanSkinReflectance(
   const r: number = Math.min(1, Math.max(0, s0));
   const g: number = Math.min(1, Math.max(0, s1));
   const b: number = Math.min(1, Math.max(0, s2));
-  const clipped: number = Math.max(Math.abs(r - s0), Math.abs(g - s1), Math.abs(b - s2));
+  const clipped: number = Math.max(
+    Math.abs(r - s0),
+    Math.abs(g - s1),
+    Math.abs(b - s2),
+  );
   return { rgb: [r, g, b], clipped };
 }
 
@@ -131,7 +137,9 @@ function leave(a: number, s: number, b: number, r: number): number {
  */
 function part(absorption: number, scattering: number): number {
   const pole: number = scattering / 2;
-  return Math.abs(absorption - pole) < 1e-6 * pole ? pole * (1 + 1e-6) : absorption;
+  return Math.abs(absorption - pole) < 1e-6 * pole
+    ? pole * (1 + 1e-6)
+    : absorption;
 }
 
 /** Per-wavelength absorption, scattering and normalized channel weights. */

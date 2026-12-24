@@ -43,7 +43,8 @@ export function realizeConstructionPatch(
     state,
   );
   const fail = (errors: readonly IAutoMovieGeometryError[]): void => {
-    for (const error of errors) report(node.name, "patch", error.reason, [error]);
+    for (const error of errors)
+      report(node.name, "patch", error.reason, [error]);
     restoreConstructionState(body, state, snapshot);
   };
   const curves: IPatchBoundaryCurve[] = [];

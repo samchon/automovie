@@ -13,11 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { STORAGE_PULL } from "./STORAGE_PULL";
 import { declareBarPull } from "./declareBarPull";
 
-type Dimension = AutoMovieArchetypeStorage.Dimension;
-type Id = AutoMovieArchetypeHingedCabinet.Affordance;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
 /**
  * A door that hangs before a hollow case on one of its sides and carries an
  * upright pull near its free edge.
@@ -64,7 +59,12 @@ export function declareCabinetDoor(
     parts: [
       {
         id: part,
-        shape: { type: "box", width: size.width, height: size.height, depth: leaf },
+        shape: {
+          type: "box",
+          width: size.width,
+          height: size.height,
+          depth: leaf,
+        },
         ...look,
       },
       ...pull.parts,
@@ -92,3 +92,8 @@ export function declareCabinetDoor(
     relation: pull.relation,
   };
 }
+type Dimension = AutoMovieArchetypeStorage.Dimension;
+type Id = AutoMovieArchetypeHingedCabinet.Affordance;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

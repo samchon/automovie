@@ -10,9 +10,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
-
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
-
 import type { IPreparedWindField } from "./IPreparedWindField";
 import { refuseWindField } from "./refuseWindField";
 import { windSpectrum } from "./windSpectrum";

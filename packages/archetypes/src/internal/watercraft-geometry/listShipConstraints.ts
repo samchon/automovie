@@ -103,14 +103,23 @@ export function listShipConstraints(
         ...SHIP,
         {
           terms: {
-            beam: 1, railRadius: -2, oarInboard: -2, gripLength: 1, benchWidth: -1, walkway: -1,
+            beam: 1,
+            railRadius: -2,
+            oarInboard: -2,
+            gripLength: 1,
+            benchWidth: -1,
+            walkway: -1,
           },
           minimum: 0,
           reason: "The passage runs between the benches of both sides.",
         },
         {
           terms: {
-            beam: 0.31, railRadius: -1, oarInboard: -1, gripLength: 0.5, benchWidth: -0.5,
+            beam: 0.31,
+            railRadius: -1,
+            oarInboard: -1,
+            gripLength: 0.5,
+            benchWidth: -0.5,
           },
           minimum: 0,
           reason: "The aft work area lies between the benches of both sides.",
@@ -127,7 +136,11 @@ export function listShipConstraints(
         },
         {
           terms: {
-            straight: 0.5, benchFirst: -1, benchPitch: -beyond, benchDepth: -0.5, lockAft: -1,
+            straight: 0.5,
+            benchFirst: -1,
+            benchPitch: -beyond,
+            benchDepth: -0.5,
+            lockAft: -1,
           },
           minimum: 0.1,
           reason: "Every oar's lock stands where the sides run straight.",
@@ -148,7 +161,13 @@ export function listShipConstraints(
           reason: "The oars pass under the rail.",
         },
         {
-          terms: { oarLength: 1, oarInboard: -1, bladeLength: -1, freeboard: -1, lock: -1 },
+          terms: {
+            oarLength: 1,
+            oarInboard: -1,
+            bladeLength: -1,
+            freeboard: -1,
+            lock: -1,
+          },
           minimum: 0.1,
           reason: "The blade reaches the water from its lock.",
         },
@@ -159,7 +178,11 @@ export function listShipConstraints(
         },
         {
           terms: {
-            helmHeight: 1, rudderStock: -1, tillerDiameter: -0.5, railHeight: -1, railRadius: -1,
+            helmHeight: 1,
+            rudderStock: -1,
+            tillerDiameter: -0.5,
+            railHeight: -1,
+            railRadius: -1,
           },
           minimum: 0.02,
           reason: "The tiller passes over the rail.",
@@ -205,7 +228,12 @@ export function listShipConstraints(
           reason: "The passage runs between the house and the rail.",
         },
         {
-          terms: { houseLength: 0.5, helmAhead: -1, pedestalDepth: -0.5, houseWall: -1 },
+          terms: {
+            houseLength: 0.5,
+            helmAhead: -1,
+            pedestalDepth: -0.5,
+            houseWall: -1,
+          },
           minimum: 0.05,
           reason: "The pedestal stands behind the house's front.",
         },

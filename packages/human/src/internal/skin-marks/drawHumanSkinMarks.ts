@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRandom } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRandom,
+} from "@automovie/geometry";
 
 import type { IHumanSkinMarkDraws } from "./IHumanSkinMarkDraws";
 import type { IHumanSkinMarkField } from "./IHumanSkinMarkField";
@@ -51,7 +54,14 @@ export function drawHumanSkinMarks(
   const stream: readonly [number, number] = [field.seed, field.stream];
   const closed: Uint8Array | undefined = field.closed;
   const out: IHumanSkinMarkDraws = {
-    address: [], ordinal: [], triangle: [], weights: [], centre: [], radius: [], share: [], outline: [],
+    address: [],
+    ordinal: [],
+    triangle: [],
+    weights: [],
+    centre: [],
+    radius: [],
+    share: [],
+    outline: [],
   };
   const beta: [number, number, number] = [0, 0, 0];
 
@@ -82,7 +92,9 @@ export function drawHumanSkinMarks(
   /** Summed corner weights of listed triangle `i`. */
   function sumOf(i: number): number {
     if (closed !== undefined && closed[triangles[i]!] === 1) return 0;
-    return weights[vertexOf(i, 0)]! + weights[vertexOf(i, 1)]! + weights[vertexOf(i, 2)]!;
+    return weights[vertexOf(i, 0)]! +
+      weights[vertexOf(i, 1)]! +
+      weights[vertexOf(i, 2)]!;
   }
 
   /** Append a mark of listed triangle `i`, placed by three uniform numbers, at a share `grown` of its diameter. */
@@ -143,8 +155,16 @@ export function drawHumanSkinMarks(
         else low = mid + 1;
       }
       append(
-        order[low]!, j, 1, 1, uniform(block[1]), uniform(block[2]), uniform(block[3]),
-        uniform(AutoMovieGeometryRandom.philox4x32([0, 0, j, SIZE_DRAW], stream)[0]),
+        order[low]!,
+        j,
+        1,
+        1,
+        uniform(block[1]),
+        uniform(block[2]),
+        uniform(block[3]),
+        uniform(
+          AutoMovieGeometryRandom.philox4x32([0, 0, j, SIZE_DRAW], stream)[0],
+        ),
       );
     }
     return out;
@@ -174,8 +194,14 @@ export function drawHumanSkinMarks(
         );
     }
     append(
-      i, k, field.spreads === true ? strength : came * strength, field.spreads === true ? came : 1,
-      uniform(block[0]), uniform(block[1]), uniform(block[2]), uniform(block[3]),
+      i,
+      k,
+      field.spreads === true ? strength : came * strength,
+      field.spreads === true ? came : 1,
+      uniform(block[0]),
+      uniform(block[1]),
+      uniform(block[2]),
+      uniform(block[3]),
     );
   }
 
@@ -207,9 +233,12 @@ export function drawHumanSkinMarks(
   }
 
   if (field.population.type === "density") {
-    arrive(field.population.perSquareCm, (i: number, k: number, arrival: number): void => {
-      if (arrival < field.amount) admit(i, k, arrival);
-    });
+    arrive(
+      field.population.perSquareCm,
+      (i: number, k: number, arrival: number): void => {
+        if (arrival < field.amount) admit(i, k, arrival);
+      },
+    );
     return out;
   }
 

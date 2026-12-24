@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryMeshCrossingQuery,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type {
   IAutoMovieMeshSelfContact,

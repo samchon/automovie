@@ -1,4 +1,3 @@
-import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import type {
   IAutoMovieJointConstraint,
   IAutoMovieJointRotationFrame,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import type { ISwivelJoint } from "./ISwivelJoint";
 import { prepareBoxRefusedArcs } from "./prepareBoxRefusedArcs";
 import { prepareSwingTwistExcludedSwivels } from "./prepareSwingTwistExcludedSwivels";

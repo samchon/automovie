@@ -26,17 +26,19 @@ export function inferHumanBody(
   const mass: number | undefined = covariates === null
     ? undefined
     : covariates.type === "mass"
-    ? covariates.massKg
-    : stature === undefined
-      ? undefined
-      : covariates.bmi * (stature / 1000) * (stature / 1000);
+      ? covariates.massKg
+      : stature === undefined
+        ? undefined
+        : covariates.bmi * (stature / 1000) * (stature / 1000);
   const anatomy: IAutoMovieHumanBodyAnatomy = { ...observed };
   const inferred: AutoMovieHumanParameters.IPrediction[] = [];
   const missing: AutoMovieHumanParameters.IUnresolved[] = [];
   const support: Map<IHumanSurveySupport, "age" | "size" | "supported"> = new Map();
   for (
     const key of
-    selected === undefined ? Object.keys(group.fields) as (keyof IAutoMovieHumanBodyAnatomy)[] : [selected]
+    selected === undefined
+      ? Object.keys(group.fields) as (keyof IAutoMovieHumanBodyAnatomy)[]
+      : [selected]
   ) {
     if (observed[key] !== undefined) continue;
     if (covariates === null) {
@@ -95,9 +97,17 @@ export function inferHumanBody(
   // Only independent observations can disprove a trial estimate. Never move
   // an observation to accommodate a population mean.
   for (;;) {
-    const contradicting: readonly string[] = humanBodyParameterConstraints(anatomy, path, [])[0] ?? [];
-    const index: number = contradicting.reduce((found: number, key: string): number =>
-      found >= 0 ? found : inferred.findIndex((item: AutoMovieHumanParameters.IPrediction): boolean => item.key === key), -1);
+    const contradicting: readonly string[] = humanBodyParameterConstraints(anatomy, path, [])[0] ??
+      [];
+    const index: number = contradicting.reduce(
+      (found: number, key: string): number =>
+        found >= 0
+          ? found
+          : inferred.findIndex(
+              (item: AutoMovieHumanParameters.IPrediction): boolean => item.key === key,
+            ),
+      -1,
+    );
     if (index < 0) break;
     const [removed] = inferred.splice(index, 1);
     delete anatomy[removed!.key];

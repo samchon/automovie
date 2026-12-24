@@ -12,7 +12,8 @@ export function completeTruePeakMeasurement(
   for (let frame = -TRUE_PEAK_TAP_COUNT / 2; frame < 0; ++frame) {
     const first: number = frame - (TRUE_PEAK_TAP_COUNT / 2 - 1);
     for (let channel: number = 0; channel < channels; ++channel)
-      largest = Math.max(largest, readPaddedTruePeakWindow(pcm, first, channel, edge, channels));
+      largest =
+        Math.max(largest, readPaddedTruePeakWindow(pcm, first, channel, edge, channels));
   }
   return largest;
 }

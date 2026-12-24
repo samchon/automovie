@@ -98,18 +98,21 @@ export function createRecoveryMapTriangularMetric(
       const t2: readonly number[] = triangular[2]!;
       const r0: number = pointRhs[pOff]! / t0[0]!;
       if (t0[0] === 0 || isRecoveryCameraArithmeticOverflow(r0)) {
-        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
+        for (let k: number = 0; k < touchedPoints; k++)
+          pointMark[pointList[k]!] = 0;
         return null;
       }
       const r1: number = (pointRhs[pOff + 1]! - t0[1]! * r0) / t1[1]!;
       if (t1[1] === 0 || isRecoveryCameraArithmeticOverflow(r1)) {
-        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
+        for (let k: number = 0; k < touchedPoints; k++)
+          pointMark[pointList[k]!] = 0;
         return null;
       }
       const r2: number =
         (pointRhs[pOff + 2]! - t0[2]! * r0 - t1[2]! * r1) / t2[2]!;
       if (t2[2] === 0 || isRecoveryCameraArithmeticOverflow(r2)) {
-        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
+        for (let k: number = 0; k < touchedPoints; k++)
+          pointMark[pointList[k]!] = 0;
         return null;
       }
       pointRhs[pOff] = r0;
@@ -131,7 +134,8 @@ export function createRecoveryMapTriangularMetric(
       const solved: number = value / diag;
       cameraRight[axis] = solved;
       if (diag === 0 || isRecoveryCameraArithmeticOverflow(solved)) {
-        for (let k: number = 0; k < touchedPoints; k++) pointMark[pointList[k]!] = 0;
+        for (let k: number = 0; k < touchedPoints; k++)
+          pointMark[pointList[k]!] = 0;
         return null;
       }
     }

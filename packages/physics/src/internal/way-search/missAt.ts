@@ -11,7 +11,12 @@ export function missAt(search: IWaySearch, share: number): IWayMiss | null {
     if (!countsAt(search, pair, share)) continue;
     const asked: number = askedBeyond(search, pair, share);
     const near: number = readWayPair(search, pair, asked).near;
-    if (near - asked >= -pair.rounding || (worst !== null && -near <= worst.missing)) continue;
+    if (
+      near - asked >= -pair.rounding ||
+      (worst !== null &&
+      -near <= worst.missing)
+    )
+      continue;
     worst = { index, share, missing: Math.max(-near, 0) };
   }
   return worst;

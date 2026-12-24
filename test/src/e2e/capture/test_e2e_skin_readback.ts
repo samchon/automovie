@@ -119,7 +119,11 @@ export async function test_e2e_skin_readback(): Promise<void> {
         sparse.lod60kMorphBytes < sparse.lod60kMostMorphBytes,
       `60k-vertex sparse morphs take ${sparse.lod60kMorphBytes} B, outside [${sparse.lod60kLeastMorphBytes}, ${sparse.lod60kMostMorphBytes}) B of their entries`,
     );
-    assert.equal(sparse.poseUploads.buffers, 0, "A moved pose uploads vertices again");
+    assert.equal(
+      sparse.poseUploads.buffers,
+      0,
+      "A moved pose uploads vertices again",
+    );
     assert.ok(sparse.writtenRestBytes > 0 && sparse.writtenMorphBytes > 0);
     assert.equal(sparse.shapeUploads.buffers, sparse.writtenRestBytes);
     assert.equal(

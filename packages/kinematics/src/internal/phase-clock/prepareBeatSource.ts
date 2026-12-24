@@ -25,7 +25,10 @@ export function prepareBeatSource(
     }
     while (prefix.length < count) {
       const time = raw[prefix.length]!;
-      if (!Number.isFinite(time) || !(prefix.length ? time > prefix[prefix.length - 1]! : time >= inputs.start))
+      if (
+        !Number.isFinite(time) ||
+        !(prefix.length ? time > prefix[prefix.length - 1]! : time >= inputs.start)
+      )
         return null;
       prefix.push(time);
     }

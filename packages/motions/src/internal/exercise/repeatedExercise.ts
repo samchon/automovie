@@ -9,12 +9,12 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { exerciseArms } from "./exerciseArms";
-import { exerciseLoad } from "./exerciseLoad";
 import type { IExerciseLoad } from "./IExerciseLoad";
 import type { IExerciseMove } from "./IExerciseMove";
-import { barOnFloor } from "./places/barOnFloor";
+import { exerciseArms } from "./exerciseArms";
+import { exerciseLoad } from "./exerciseLoad";
 import { BETWEEN_SHOULDERS } from "./places/BETWEEN_SHOULDERS";
+import { barOnFloor } from "./places/barOnFloor";
 
 type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
 type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
@@ -29,12 +29,26 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  * @returns The play. Repetition `n` goes down from `eccentricStart<n>` to `bottom<n>` and up
  *   from `concentricStart<n>` to `top<n>`. A movement that lifts first goes up first.
  */
-export function repeatedExercise(props: repeatedExercise.IProps): IAutoMovieMotionHumanPlay {
+export function repeatedExercise(
+  props: repeatedExercise.IProps,
+): IAutoMovieMotionHumanPlay {
   const { name, move, side, count, tempo, pause, enter, release, load, manner } = props;
   const mirror = side === "left" ? { mirrored: true as const } : {};
   const lifting: boolean = move.lowers === "back";
-  const down = { leaves: "eccentricStart", arrives: "bottom", seconds: tempo.eccentricDuration, passed: "falling", held: tempo.bottomPauseDuration } as const;
-  const up = { leaves: "concentricStart", arrives: "top", seconds: tempo.concentricDuration, passed: "rising", held: pause } as const;
+  const down = {
+    leaves: "eccentricStart",
+    arrives: "bottom",
+    seconds: tempo.eccentricDuration,
+    passed: "falling",
+    held: tempo.bottomPauseDuration,
+  } as const;
+  const up = {
+    leaves: "concentricStart",
+    arrives: "top",
+    seconds: tempo.concentricDuration,
+    passed: "rising",
+    held: pause,
+  } as const;
   const [go, come] = lifting ? [up, down] : [down, up];
   /** The start position is taken here, and left for the stand here. */
   const opens: string = enter === undefined ? "start" : `${go.leaves}1`;
@@ -43,13 +57,27 @@ export function repeatedExercise(props: repeatedExercise.IProps): IAutoMovieMoti
   const back = passed(come.passed, move.back);
   const rest = { posture: move.rest, ...mirror, stop: true } as const;
   const effort = { posture: move.effort, ...mirror, stop: true } as const;
-  const waypoint = ({ time, shape }: IWaypoint): Key => ({ time, posture: shape, ...mirror, stop: false });
-  const cut = [{
-    window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
-  }] as const;
+  const waypoint = ({ time, shape }: IWaypoint): Key => ({
+    time,
+    posture: shape,
+    ...mirror,
+    stop: false,
+  });
+  const cut = [
+    {
+      window: { start: "relax", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      keep: ["stanceFoot"],
+    },
+  ] as const;
   const inBoth: boolean = load !== undefined && "grips" in load;
   const place = (at: IExerciseMove.Place): IAutoMovieMotionFrameTarget =>
-    at === "floor" ? barOnFloor(load !== undefined && "grips" in load ? load.rests : undefined) : at;
+    at === "floor"
+      ? barOnFloor(
+          load !== undefined && "grips" in load ? load.rests : undefined,
+        )
+      : at;
   const weightAt = ({ time, weight }: IWaypoint): exerciseLoad.IKey[] =>
     weight === undefined ? [] : [{ time, at: place(weight) }];
   const held = exerciseLoad(load, inBoth && move.weight !== undefined ? {
@@ -196,18 +224,27 @@ interface IWaypoint extends IExerciseMove.IPassed {
   time: string;
 }
 
-function passed(name: string, list: readonly IExerciseMove.IPassed[] = []): readonly IWaypoint[] {
+function passed(
+  name: string,
+  list: readonly IExerciseMove.IPassed[] = [],
+): readonly IWaypoint[] {
   return list.map((row, i) => ({ ...row, time: `${name}${i + 1}Passed` }));
 }
 
 /** One way of a repetition, divided where it passes a position. */
-function split(name: string, seconds: number, waypoints: readonly IWaypoint[]): readonly Phase[] {
-  return [{ time: name, at: 0 }, ...waypoints].map(({ time, at }, i): Phase => ({
-    name: time,
-    length: waypoints.length === 0
-      ? seconds
-      : { type: "part", of: seconds, share: (waypoints[i]?.at ?? 1) - at },
-  }));
+function split(
+  name: string,
+  seconds: number,
+  waypoints: readonly IWaypoint[],
+): readonly Phase[] {
+  return [{ time: name, at: 0 }, ...waypoints].map(
+    ({ time, at }, i): Phase => ({
+      name: time,
+      length: waypoints.length === 0
+        ? seconds
+        : { type: "part", of: seconds, share: (waypoints[i]?.at ?? 1) - at },
+    }),
+  );
 }
 
 /** The windows in which one foot bears. */

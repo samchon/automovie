@@ -24,15 +24,24 @@ export function writeDerivative(
   const z: number = frames[7 * link + 2]! - frames[2]!;
   const write = (freedom: number, slides: boolean): void => {
     const unit: number = slides ? 1 : RADIAN;
-    const [a, b, c] = [turns[3 * freedom]!, turns[3 * freedom + 1]!, turns[3 * freedom + 2]!];
+    const [a, b, c] = [
+      turns[3 * freedom]!,
+      turns[3 * freedom + 1]!,
+      turns[3 * freedom + 2]!,
+    ];
     out[freedom] = unit * (shifts[3 * freedom]! + b * z - c * y);
     out[width + freedom] = unit * (shifts[3 * freedom + 1]! + c * x - a * z);
-    out[2 * width + freedom] = unit * (shifts[3 * freedom + 2]! + a * y - b * x);
+    out[2 * width +
+      freedom] =
+      unit * (shifts[3 * freedom +
+      2]! + a * y -
+      b * x);
     out[3 * width + freedom] = a;
     out[4 * width + freedom] = b;
     out[5 * width + freedom] = c;
   };
-  for (let freedom: number = 0; freedom < 6; ++freedom) write(freedom, freedom < 3);
+  for (let freedom: number = 0; freedom < 6; ++freedom)
+    write(freedom, freedom < 3);
   for (let above: number = link; above > 0; above = rig.links[above]!.parent) {
     const { first, count } = rig.links[above]!;
     for (let index: number = first; index < first + count; ++index)

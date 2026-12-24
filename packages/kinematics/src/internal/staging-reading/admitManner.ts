@@ -25,15 +25,24 @@ export function admitManner(
   if (manner === undefined) return null;
   if (manners.length > 1) {
     addFinding(reading.report, {
-      told: true, kind: "ambiguous", segments, value: what, expected: "One manner that gives it",
+      told: true,
+      kind: "ambiguous",
+      segments,
+      value: what,
+      expected: "One manner that gives it",
       reason: `The manners ${manners.map(({ node }): string => `"${node.id}"`).join(" and ")} can all give ${what} to "${entry.node.id}". The first one does.`,
       fix: "Let each manner name its statements, or bound their times so that one ends before the other begins.",
     });
     return manner;
   }
-  if (manner === entry || isInForce(reading, manner, entry) === true) return manner;
+  if (manner === entry || isInForce(reading, manner, entry) === true)
+    return manner;
   addFinding(reading.report, {
-    told: true, kind: "ambiguous", segments: [...manner.segments, "during"], value: manner.node.id, expected: `A time that surely holds the begin of "${entry.node.id}", or surely not`,
+    told: true,
+    kind: "ambiguous",
+    segments: [...manner.segments, "during"],
+    value: manner.node.id,
+    expected: `A time that surely holds the begin of "${entry.node.id}", or surely not`,
     reason: `The bounds leave open whether "${manner.node.id}" counts at the begin of "${entry.node.id}". It is taken to count.`,
     fix: "Bound the two moments against each other, or let the manner name its statements and count from the begin of the staging.",
   });

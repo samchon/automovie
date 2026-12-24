@@ -112,7 +112,11 @@ export function prepareBlockSparseLdl(
           const v21: number = y[c9 + 7]!;
           const v22: number = y[c9 + 8]!;
           const startJ: number = lp[c]!;
-          for (let j: number = startJ, l9: number = 9 * startJ; j < end; ++j, l9 += 9) {
+          for (
+            let j: number = startJ, l9: number = 9 * startJ;
+            j < end;
+            ++j, l9 += 9
+          ) {
             const r9: number = li9[j]!;
             const l0: number = lx[l9]!;
             const l1: number = lx[l9 + 1]!;

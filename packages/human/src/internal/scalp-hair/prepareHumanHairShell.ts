@@ -26,7 +26,10 @@ export function prepareHumanHairShell(
 ): IHumanHairShell {
   const base: number = cranium.neck - cranium.centre[1];
   // The girth of the neck from its base up to where the ring takes hold.
-  const girths: Float64Array = Float64Array.from({ length: TURNS * STOREYS }, (_: unknown, i: number): number =>
+  const girths: Float64Array = Float64Array.from({ length: TURNS * STOREYS }, (
+    _: unknown,
+    i: number,
+  ): number =>
     cranium.girth(
       base + (THROAT - base) * Math.floor(i / TURNS) / (STOREYS - 1), 2 * Math.PI * (i % TURNS + 0.5) / TURNS,
     ) ?? 0);
@@ -37,14 +40,23 @@ export function prepareHumanHairShell(
       const rays: number = measureRim(tier, turn) < 1 ? 3 : 1;
       let reach: number = -Infinity;
       for (let ray: number = 0; ray < rays * rays; ++ray) {
-        const elevation: number = Math.PI * ((tier + (Math.floor(ray / rays) + 0.5) / rays) / TIERS - 0.5);
-        const azimuth: number = 2 * Math.PI * (turn + (ray % rays + 0.5) / rays) / TURNS;
+        const elevation: number = Math.PI *
+          ((tier +
+          (Math.floor(ray / rays) +
+          0.5) / rays) / TIERS -
+          0.5);
+        const azimuth: number = 2 * Math.PI * (turn +
+          (ray % rays +
+          0.5) / rays) /
+          TURNS;
         const level: number = Math.cos(elevation);
         reach = Math.max(
           reach, cranium.radius([level * Math.cos(azimuth), Math.sin(elevation), level * Math.sin(azimuth)]) ?? -Infinity,
         );
       }
-      cells[TURNS * tier + turn] = reach === -Infinity ? cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]! : reach;
+      cells[TURNS * tier +
+        turn] =
+        reach === -Infinity ? cells[TURNS * Math.min(TIERS - 1, tier + 1) + turn]! : reach;
     }
   const table: Float64Array = cells.slice();
   for (let tier: number = 1; tier < TIERS - 1; ++tier)
@@ -55,14 +67,21 @@ export function prepareHumanHairShell(
       for (let down: number = -spread; down <= spread; ++down)
         for (let across: number = -spread; across <= spread; ++across) {
           const row: number = Math.min(TIERS - 1, Math.max(0, tier + down));
-          const near: number = cells[TURNS * row + (turn + across + TURNS) % TURNS]!;
-          table[at] = Math.max(table[at]!, near - UNIT * Math.max(Math.abs(down), Math.abs(across)));
+          const near: number = cells[TURNS * row +
+            (turn +
+            across +
+            TURNS) % TURNS]!;
+          table[at] =
+            Math.max(table[at]!, near - UNIT * Math.max(Math.abs(down), Math.abs(across)));
         }
       table[at]! += 5 * UNIT * Math.max(0, 1 - rim * rim) ** 2;
     }
 
   function read(latitude: number, azimuth: number): number {
-    const row: number = Math.min(TIERS - 1, Math.max(0, TIERS * (latitude / Math.PI + 0.5) - 0.5));
+    const row: number = Math.min(
+      TIERS - 1,
+      Math.max(0, TIERS * (latitude / Math.PI + 0.5) - 0.5),
+    );
     const column: number = TURNS * (azimuth / (2 * Math.PI) + 1) - 0.5;
     const r: number = Math.min(TIERS - 2, Math.floor(row));
     const c: number = Math.floor(column);
@@ -78,12 +97,17 @@ export function prepareHumanHairShell(
 
   /** Girth of the neck at a height, between the four nearest rays. */
   function wrap(height: number, azimuth: number): number {
-    const row: number = Math.min(STOREYS - 1, Math.max(0, (STOREYS - 1) * (height - base) / (THROAT - base)));
+    const row: number = Math.min(
+      STOREYS - 1,
+      Math.max(0, (STOREYS - 1) * (height - base) / (THROAT - base)),
+    );
     const column: number = TURNS * (azimuth / (2 * Math.PI) + 1) - 0.5;
     const r: number = Math.min(STOREYS - 2, Math.floor(row));
     const c: number = Math.floor(column);
     const u: number = column - c;
-    const at = (storey: number): number => (1 - u) * girths[TURNS * storey + c % TURNS]! +
+    const at = (storey: number): number => (1 -
+      u) * girths[TURNS * storey +
+      c % TURNS]! +
       u * girths[TURNS * storey + (c + 1) % TURNS]!;
     return at(r) + (row - r) * (at(r + 1) - at(r));
   }
@@ -120,7 +144,10 @@ export function prepareHumanHairShell(
 /** Distance of a cell from the middle of the nearer ear, one at the end of the zone it takes. */
 function measureRim(tier: number, turn: number): number {
   const half: number = Math.PI * (1 - Math.abs(2 * (turn + 0.5) / TURNS - 1));
-  return Math.hypot((half - Math.PI / 2) / 0.43, ((tier + 0.5) / TIERS - 0.47) * 5.5);
+  return Math.hypot(
+    (half - Math.PI / 2) / 0.43,
+    ((tier + 0.5) / TIERS - 0.47) * 5.5,
+  );
 }
 
 const TURNS: number = 160;

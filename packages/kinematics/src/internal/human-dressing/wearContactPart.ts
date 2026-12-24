@@ -5,8 +5,15 @@ import type {
 
 import type { IRig } from "../performance/retainedRigs";
 
-export function wearContactPart(rig: IRig, bone: Bone): Reader.IContact["part"] | undefined {
-  for (let link: Bone | null | undefined = bone; link; link = rig.parents.get(link)) {
+export function wearContactPart(
+  rig: IRig,
+  bone: Bone,
+): Reader.IContact["part"] | undefined {
+  for (
+    let link: Bone | null | undefined = bone;
+    link;
+    link = rig.parents.get(link)
+  ) {
     if (link === "hips") return "seat";
     if (link === "upperChest") return "chest";
     if (link === "head" || link === "chest" ||

@@ -92,8 +92,10 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
     | PlectrumDimension;
 
   /** Source location, optional scene ID and guitar strap measurements. */
-  export interface IGuitarStrapParams
-    extends Record<GuitarStrapDimension, number> {
+  export interface IGuitarStrapParams extends Record<
+    GuitarStrapDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -105,8 +107,10 @@ export namespace AutoMovieArchetypeInstrumentAccessory {
   }
 
   /** Source location, optional scene ID and saxophone strap measurements. */
-  export interface ISaxophoneStrapParams
-    extends Record<SaxophoneStrapDimension, number> {
+  export interface ISaxophoneStrapParams extends Record<
+    SaxophoneStrapDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

@@ -3,8 +3,8 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieModelProducts as Model,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieModelProducts as Model,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -30,7 +30,10 @@ export function prepareDriveStation(
     if (!site) return undefined;
     const axes: Model.IAxis[] = [];
     const names: string[] = [name];
-    for (let id: string | null | undefined = site.rides; typeof id === "string"; ) {
+    for (
+      let id: string | null | undefined = site.rides;
+      typeof id === "string";
+    ) {
       const joint: Model.IJoint | undefined = joints.get(id);
       if (!joint) return undefined;
       if (rates.has(id)) {
@@ -43,8 +46,15 @@ export function prepareDriveStation(
       id = joint.parent;
     }
     return ({ filmSecond, side }) => {
-      const samples = new Map(Array.from(tracks, ([id, track]) => [id, track.sample(filmSecond)] as const));
-      const state = Object.fromEntries(Array.from(samples, ([id, sample]) => [id, [sample.value]] as const));
+      const samples = new Map(
+        Array.from(
+          tracks,
+          ([id, track]) => [id, track.sample(filmSecond)] as const,
+        ),
+      );
+      const state = Object.fromEntries(
+        Array.from(samples, ([id, sample]) => [id, [sample.value]] as const),
+      );
       const posed = model.frames(names, state, placement);
       if (!posed) return undefined;
       const root: Frame = posed.frames[0]!;
@@ -54,13 +64,18 @@ export function prepareDriveStation(
       let otherSpin: Vector = zero;
       for (const [i, axis] of axes.entries()) {
         const pivot: Frame = posed.frames[i + 1]!;
-        const direction: Vector = Q.rotateVector(pivot.rotation, axis.direction);
+        const direction: Vector = Q.rotateVector(
+          pivot.rotation,
+          axis.direction,
+        );
         const rate = rates.get(names[i + 1]!)!;
         const a: number = rate(posed.state, samples, side ?? "right");
         const b: number = side ? a : rate(posed.state, samples, "left");
         const turn: boolean = axis.unit === "deg";
         const spin: Vector = turn ? V.scale(direction, Q.DEG2RAD) : zero;
-        const travel: Vector = turn ? V.cross(spin, V.subtract(root.position, pivot.position)) : direction;
+        const travel: Vector = turn
+          ? V.cross(spin, V.subtract(root.position, pivot.position))
+          : direction;
         velocity = V.addScaled(velocity, travel, a);
         angularVelocity = V.addScaled(angularVelocity, spin, a);
         if (!side) {
@@ -68,10 +83,17 @@ export function prepareDriveStation(
           otherSpin = V.addScaled(otherSpin, spin, b);
         }
       }
-      if (![velocity, angularVelocity, otherVelocity, otherSpin].every((v) => V.length(v) <= Number.MAX_VALUE))
+      if (
+        ![velocity, angularVelocity, otherVelocity, otherSpin].every((v) => V.length(v) <= Number.MAX_VALUE)
+      )
         return undefined;
-      return { root, velocity: side || V.equals(velocity, otherVelocity) ? velocity : null,
-        angularVelocity: side || V.equals(angularVelocity, otherSpin) ? angularVelocity : null };
+      return {
+        root,
+        velocity: side || V.equals(velocity, otherVelocity) ? velocity : null,
+        angularVelocity: side || V.equals(angularVelocity, otherSpin)
+          ? angularVelocity
+          : null,
+      };
     };
   };
 }

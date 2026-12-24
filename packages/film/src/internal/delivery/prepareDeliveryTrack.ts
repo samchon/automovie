@@ -1,11 +1,15 @@
 import type {
-  AutoMovieExportMetric, IAutoMovieCamera, IAutoMovieExportOptions, IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan,
+  AutoMovieExportMetric,
+  IAutoMovieCamera,
+  IAutoMovieExportOptions,
+  IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryPlan,
   IAutoMovieLight,
 } from "@automovie/interface";
 
-import type { IDeliverySpan } from "./IDeliverySpan";
-import type { IDeliveryProperty } from "./IDeliveryProperty";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
+import type { IDeliveryProperty } from "./IDeliveryProperty";
+import type { IDeliverySpan } from "./IDeliverySpan";
 
 /** Length error of a unit quaternion whose four numbers are rounded to binary32. */
 const UNIT_ROUNDING: number = 1 / 0x800000;
@@ -21,11 +25,18 @@ export function prepareDeliveryTrack(
   span: IDeliverySpan, track: IAutoMovieExportSource.IChannel, binding: IAutoMovieFilmDeliveryPlan.IBinding,
   target: IAutoMovieExportOptions.ITarget,
   tell: (reason: string) => void,
-): { metric: AutoMovieExportMetric; read(row: ArrayLike<number>): Float64Array | null } | null {
+): { metric: AutoMovieExportMetric; read(
+  row: ArrayLike<number>,
+): Float64Array | null
+} | null {
   const { path, source, interpolation } = track;
   const { scene } = span;
   const property: IDeliveryProperty = DELIVERY_PROPERTIES[path];
-  if (interpolation === "CUBICSPLINE" && (!track.derivative || binding.type === "pointer"))
+  if (
+    interpolation === "CUBICSPLINE" &&
+    (!track.derivative ||
+    binding.type === "pointer")
+  )
     return null;
   let metric: AutoMovieExportMetric = property.metrics[0];
   let accepts: (tuple: Float64Array) => boolean = (): boolean => true;
@@ -34,7 +45,12 @@ export function prepareDeliveryTrack(
     // glTF hides what a node holds while its scale is zero on all three axes.
     // Zero on one axis alone would flatten a surface and leave it no normal.
     if (path === "scale") accepts = (tuple): boolean => {
-      if (!tuple.every((entry): boolean => entry === 0) && !tuple.every((entry): boolean => Math.fround(entry) > 0))
+      if (
+        !tuple.every((entry): boolean => entry === 0) &&
+        !tuple.every((
+        entry,
+      ): boolean => Math.fround(entry) > 0)
+      )
         tell("A scale that is zero or negative on an axis flattens or mirrors what the node holds.");
       return true;
     };
@@ -43,7 +59,8 @@ export function prepareDeliveryTrack(
       // The knots of a cubic turn enter its polynomial as they are written, and
       // the recipient divides by the length afterwards.
       if (interpolation === "CUBICSPLINE") {
-        if (Math.abs(norm - 1) > UNIT_ROUNDING) tell("A knot of a cubic turn is no unit quaternion.");
+        if (Math.abs(norm - 1) > UNIT_ROUNDING)
+          tell("A knot of a cubic turn is no unit quaternion.");
         return norm > 0;
       }
       // Reject zero or overflowed quaternion norm before normalization.
@@ -58,9 +75,12 @@ export function prepareDeliveryTrack(
     };
   } else {
     if (!scene || source.length !== 4 || source[0] !== "scene" || source[1] !== scene.id ||
-      (span.localStart !== span.localEnd && !target.extensions.includes("KHR_animation_pointer"))) return null;
+      (span.localStart !== span.localEnd &&
+        !target.extensions.includes("KHR_animation_pointer"))) return null;
     if (path === "yfov") {
-      const cameras: IAutoMovieCamera[] = scene.cameras.filter((item): boolean => item.id === source[3]);
+      const cameras: IAutoMovieCamera[] = scene.cameras.filter(
+        (item): boolean => item.id === source[3],
+      );
       if (source[2] !== "camera" || cameras.length !== 1 || !span.aspect ||
         !/^\/cameras\/(0|[1-9]\d*)\/perspective\/yfov$/u.test(binding.pointer)) return null;
       const near: number = Math.fround(cameras[0]!.near);
@@ -79,15 +99,25 @@ export function prepareDeliveryTrack(
           fy > 0 && fy < Infinity && fx > 0 && fx < Infinity;
       };
     } else {
-      const lights: IAutoMovieLight[] = scene.lights.filter((item): boolean => item.id === source[3]);
+      const lights: IAutoMovieLight[] = scene.lights.filter(
+        (item): boolean => item.id === source[3],
+      );
       const light: IAutoMovieLight | undefined = lights[0];
       const match: RegExpExecArray | null =
-        /^\/extensions\/KHR_lights_punctual\/lights\/(?:0|[1-9]\d*)\/(.+)$/u.exec(binding.pointer);
+        /^\/extensions\/KHR_lights_punctual\/lights\/(?:0|[1-9]\d*)\/(.+)$/u.exec(
+          binding.pointer,
+        );
       if (!light || source[2] !== "light" || lights.length !== 1 ||
         match?.[1] !== property.streams[0]) return null;
       if (path === "coneAngle") {
         const fraction: number | undefined = target.spotPenumbra;
-        if (light.type !== "spot" || fraction === undefined || fraction <= 0 || fraction > 1) return null;
+        if (
+          light.type !== "spot" ||
+          fraction === undefined ||
+          fraction <= 0 ||
+          fraction > 1
+        )
+          return null;
         accepts = (tuple): boolean => {
           const outer: number = tuple[0]!;
           const inner: number = outer * (1 - fraction);
@@ -108,9 +138,17 @@ export function prepareDeliveryTrack(
           return true;
         };
       } else if (path === "intensity") {
-        if (light.type === "directional") metric = property.metrics[1] ?? metric;
-        accepts = (tuple): boolean => tuple[0] === 0 || Math.fround(tuple[0]!) > 0;
-      } else if (path === "range" && "range" in light && light.range !== null && light.range !== undefined)
+        if (light.type === "directional")
+          metric = property.metrics[1] ?? metric;
+        accepts =
+          (tuple): boolean => tuple[0] === 0 ||
+          Math.fround(tuple[0]!) > 0;
+      } else if (
+        path === "range" &&
+        "range" in light &&
+        light.range !== null &&
+        light.range !== undefined
+      )
         accepts = (tuple): boolean => Math.fround(tuple[0]!) > 0;
       else return null;
     }

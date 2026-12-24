@@ -1,10 +1,11 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;

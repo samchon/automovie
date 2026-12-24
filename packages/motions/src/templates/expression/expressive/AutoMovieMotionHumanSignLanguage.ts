@@ -1,4 +1,8 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanTemplateParams } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanTemplateParams,
+} from "@automovie/interface";
 
 import { SIGNING_STYLE } from "../../../internal/signing/SIGNING_STYLE";
 import { signedPhrase } from "../../../internal/signing/signedPhrase";

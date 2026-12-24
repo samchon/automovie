@@ -5,14 +5,14 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type {
-  IAutoMovieConstructionSplitBandStretchSeam,
-} from "./IAutoMovieConstructionSplitBandStretchSeam";
-import type { IAutoMovieConstructionSplitBandStretchArc } from "./IAutoMovieConstructionSplitBandStretchArc";
-import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 import type { IAutoMovieLoftChain } from "../loft/IAutoMovieLoftChain";
 import type { IAutoMovieBlendColumn } from "../solid/IAutoMovieBlendColumn";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionSplitBandStretchArc } from "./IAutoMovieConstructionSplitBandStretchArc";
+import type {
+  IAutoMovieConstructionSplitBandStretchSeam,
+} from "./IAutoMovieConstructionSplitBandStretchSeam";
+import type { IAutoMovieConstructionSplitSeam } from "./IAutoMovieConstructionSplitSeam";
 
 /**
  * Borrowed rail inputs and published strips for continuation, split and port

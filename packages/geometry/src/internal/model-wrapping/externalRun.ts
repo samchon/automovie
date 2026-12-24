@@ -6,7 +6,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 // its exterior half-space by convexity, including between the joints.
 export function externalRun(
   points: IAutoMovieVector3[], path: readonly IAutoMovieVector3[],
-  ring: readonly IAutoMovieVector3[], sign: number, loose: boolean, missed: (reason: string) => void,
+  ring: readonly IAutoMovieVector3[], sign: number, loose: boolean, missed: (
+    reason: string,
+  ) => void,
 ): void {
   const count: number = points.length - 1;
   const ringCount: number = ring.length;
@@ -97,10 +99,13 @@ export function externalRun(
     // sum to 1 + a.b. Use the larger of the two required offsets.
     const divisor: number = 1 + (ax * bx + az * bz);
     if (divisor <= 0) {
-      missed(`Two bars that meet run back on each other and pass through the part by up to ${shift} m. More segments go round it.`);
+      missed(
+        `Two bars that meet run back on each other and pass through the part by up to ${shift} m. More segments go round it.`,
+      );
       continue;
     }
     const scale: number = shift / divisor;
-    points[i] = { x: p.x + (ax + bx) * scale, y: p.y, z: p.z + (az + bz) * scale };
+    points[i] =
+      { x: p.x + (ax + bx) * scale, y: p.y, z: p.z + (az + bz) * scale };
   }
 }

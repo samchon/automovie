@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { humanParts } from "../human-action/humanParts";
@@ -16,13 +16,20 @@ export function interceptRequest(
   context?: Pick<Context, "digest">,
 ): IAutoMovieResult<IInterceptRequest | null, Registry.IRelative<string>, null> {
   for (const command of program.commands) {
-    if (command.type !== "compose" || !program.outputs.includes(command.id)) continue;
-    const input: typeof action.bindings[number] | undefined = action.bindings.find((item) => item.name === command.input);
+    if (command.type !== "compose" || !program.outputs.includes(command.id))
+      continue;
+    const input: typeof action.bindings[number] | undefined = action.bindings.find(
+      (item) => item.name === command.input,
+    );
     if (input?.type !== "human") continue;
     const { law, binding } = input.binding?.mirror
-      ? reflectDeclaration(command.law, input.binding, input.performer) : { law: command.law, binding: input.binding };
-    const sequence = law.timing.type === "input" ? binding?.timing
-      : law.timing.type === "sequence" ? law.timing.props : undefined;
+      ? reflectDeclaration(command.law, input.binding, input.performer)
+      : { law: command.law, binding: input.binding };
+    const sequence = law.timing.type === "input"
+      ? binding?.timing
+      : law.timing.type === "sequence"
+        ? law.timing.props
+        : undefined;
     const opening = sequence?.phases[0];
     const length = opening?.length;
     if (!sequence || !opening || !length || typeof length === "number" || length.type !== "operation" ||
@@ -52,17 +59,27 @@ export function interceptRequest(
         binding?.lengths || sequence.phases.length !== 2 || !give || typeof give.length !== "number" ||
         !opening.fixed || !give.fixed || length.start !== undefined || opening.name === give.name ||
         opening.name === "start" || opening.name === "end" || give.name === "start" || give.name === "end" ||
-        (props.start !== undefined && props.start !== "start" && props.start !== opening.name) ||
-        props.time !== give.name || (props.end !== undefined && props.end !== "end"))
+        (props.start !== undefined &&
+          props.start !== "start" &&
+          props.start !== opening.name) ||
+        props.time !== give.name || (props.end !== undefined &&
+          props.end !== "end"))
       return motionFailure("motion.intercept", "service", action.id, "a fixed approach followed by a timed give",
         "The receiver requires a different clock or another body layer.", ["timing"]);
     if (give.length <= 0)
       return motionFailure("motion.intercept", "timing", action.id, "a positive give in seconds",
         "The incoming velocity needs time to reach rest.", ["timing", "phases", 1, "length"]);
-    return { success: true, value: {
-      performer, action: action.id, occurrence: { root: program.id, path: [command.id], iterations: [] },
-      part, start, give: give.length,
-    } };
+    return {
+      success: true,
+      value: {
+        performer,
+        action: action.id,
+        occurrence: { root: program.id, path: [command.id], iterations: [] },
+        part,
+        start,
+        give: give.length,
+      },
+    };
   }
   return { success: true, value: null };
 }

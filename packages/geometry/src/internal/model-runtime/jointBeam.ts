@@ -1,4 +1,7 @@
-import type { IAutoMovieModelJointTravel, IAutoMovieMotionBranch } from "@automovie/interface";
+import type {
+  IAutoMovieModelJointTravel,
+  IAutoMovieMotionBranch,
+} from "@automovie/interface";
 
 import type { IModelInput } from "./IModelInput";
 
@@ -13,7 +16,18 @@ export function jointBeam(
     !shape.to.reach || Object.keys(shape.to.reach).length !== 1 ||
     !shape.to.reach.x || shape.to.reach.x <= 0 || shape.length || shape.rim || shape.scale || shape.clear)
     throw new RangeError(`Beam ${joint.id} must span one round bar along the hinge's +X`);
-  if (beam.density <= 0 || beam.stiffness <= 0 || beam.leaves < 0 || beam.damping <= 0 || beam.damping >= 1)
+  if (
+    beam.density <= 0 ||
+    beam.stiffness <= 0 ||
+    beam.leaves < 0 ||
+    beam.damping <= 0 ||
+    beam.damping >= 1
+  )
     throw new RangeError(`Invalid beam material on ${joint.id}`);
-  return { ...beam, length: shape.to.reach.x, radius: shape.radius, tip: shape.radius };
+  return {
+    ...beam,
+    length: shape.to.reach.x,
+    radius: shape.radius,
+    tip: shape.radius,
+  };
 }

@@ -1,26 +1,17 @@
 import type {
+  AutoMovieRecoveryBudgetCallback,
+  IAutoMovieRecoveryError,
   IAutoMovieRecoveryLimitedFit,
   IAutoMovieRecoveryLimitedProblem,
   IAutoMovieResult,
-  AutoMovieRecoveryBudgetCallback,
-  IAutoMovieRecoveryError,
 } from "@automovie/interface";
 
 import { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
-import { factorRecoveryDesignStep } from "./factorRecoveryDesignStep";
 import type { IRecoveryDesignStep } from "./IRecoveryDesignStep";
 import type { IRecoveryLimitedOutcome } from "./IRecoveryLimitedOutcome";
 import { RECOVERY_LEAST_SQUARES_RULES } from "./RECOVERY_LEAST_SQUARES_RULES";
+import { factorRecoveryDesignStep } from "./factorRecoveryDesignStep";
 import { refineRecoveryWithinLimits } from "./refineRecoveryWithinLimits";
-
-interface IEvaluation {
-  cost: number;
-  objective: number;
-  residuals: readonly number[];
-  limits: readonly number[];
-  weight: number;
-  bend: number;
-}
 
 /** Refine a caller's own state by its residuals and limits. */
 export function refineRecoveryLimitedState<State>(
@@ -29,14 +20,20 @@ export function refineRecoveryLimitedState<State>(
   maxIterations: number,
   checkpoint: AutoMovieRecoveryBudgetCallback.Checkpoint,
 ): IAutoMovieResult<IAutoMovieRecoveryLimitedFit<State>, IAutoMovieRecoveryError.ICancelled, null> {
-  if (!(indifference > 0)) throw new Error("camera-map: a positive indifference required");
+  if (!(indifference >
+    0))
+    throw new Error("camera-map: a positive indifference required");
   type Interruption = Extract<ReturnType<typeof checkpoint>, { success: false }>;
   const count: number = problem.limits(problem.initial).length;
   const fit: IRecoveryLimitedOutcome<State, IEvaluation, Interruption> | null = refineRecoveryWithinLimits(
     problem.initial,
     {
       limits: count,
-      evaluate: (state: State, weight: number, bend: number): IEvaluation | null => {
+      evaluate: (
+        state: State,
+        weight: number,
+        bend: number,
+      ): IEvaluation | null => {
         const residuals: readonly number[] | null = problem.residuals(state);
         if (residuals === null) return null;
         const limits: readonly number[] = problem.limits(state);
@@ -45,10 +42,16 @@ export function refineRecoveryLimitedState<State>(
           if (!(value < 0)) return null;
           barrier -= Math.log(-value);
         }
-        const objective: number = residuals.reduce((sum: number, r: number): number => sum + (r * r) / 2, 0);
+        const objective: number = residuals.reduce((
+          sum: number,
+          r: number,
+        ): number => sum + (r * r) / 2, 0);
         return { objective, cost: objective + weight * barrier, residuals, limits, weight, bend };
       },
-      factor: (state: State, { residuals, limits, weight, bend }: IEvaluation): IRecoveryDesignStep => {
+      factor: (
+        state: State,
+        { residuals, limits, weight, bend }: IEvaluation,
+      ): IRecoveryDesignStep => {
         const slopes: IAutoMovieRecoveryLimitedProblem.ISlopes = problem.differentiate(state);
         const bends: NonNullable<typeof slopes.bends> = slopes.bends ?? [];
         // The barrier of `c` has the slope `w c' / -c` and the curvature `w (c' c'^T / c^2 + c'' / -c)`.
@@ -57,16 +60,24 @@ export function refineRecoveryLimitedState<State>(
           {
             rows: [
               ...slopes.residuals,
-              ...slopes.limits.map((slope: readonly number[], at: number): number[] =>
+              ...slopes.limits.map((
+                slope: readonly number[],
+                at: number,
+              ): number[] =>
                 slope.map((value: number): number => (value * root) / -limits[at]!)),
-              ...bends.flatMap((rows: readonly (readonly number[])[], at: number): number[][] =>
+              ...bends.flatMap((
+                rows: readonly (readonly number[])[],
+                at: number,
+              ): number[][] =>
                 rows.map((row: readonly number[]): number[] =>
                   row.map((value: number): number => (value * root) / Math.sqrt(-limits[at]!)))),
             ],
             right: [
               ...residuals.map((r: number): number => -r),
               ...limits.map((): number => bend > 0 ? -weight / root : 0),
-              ...bends.flatMap((rows: readonly (readonly number[])[]): number[] => rows.map((): number => 0)),
+              ...bends.flatMap((
+                rows: readonly (readonly number[])[],
+              ): number[] => rows.map((): number => 0)),
             ],
           },
           0,
@@ -84,7 +95,8 @@ export function refineRecoveryLimitedState<State>(
     maxIterations,
     RECOVERY_LEAST_SQUARES_RULES,
   );
-  if (fit === null) throw new RecoverySolverRefusal("seed", "camera-map: the initial state is not within every limit");
+  if (fit === null)
+    throw new RecoverySolverRefusal("seed", "camera-map: the initial state is not within every limit");
   if (fit.interruption !== null) return fit.interruption;
   const { termination } = fit;
   if (termination === "nonfinite" || termination === "interrupted")
@@ -102,4 +114,13 @@ export function refineRecoveryLimitedState<State>(
       limits: fit.evaluation.limits,
     },
   };
+}
+
+interface IEvaluation {
+  cost: number;
+  objective: number;
+  residuals: readonly number[];
+  limits: readonly number[];
+  weight: number;
+  bend: number;
 }

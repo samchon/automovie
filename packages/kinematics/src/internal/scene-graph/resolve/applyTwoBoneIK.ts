@@ -14,7 +14,6 @@ import {
 } from "@automovie/interface";
 
 import { blendVector } from "../../animation-channels/blendVector";
-
 import { readWorld } from "./readWorld";
 import { recompose } from "./recompose";
 import { validateInfluence } from "./validateInfluence";
@@ -79,11 +78,7 @@ export function applyTwoBoneIK(
 
   const toGoal: IAutoMovieVector3 = subtract(goalP, rootP);
   const goalLen: number = length(toGoal);
-  const reach: number = clamp(
-    goalLen,
-    Math.abs(l1 - l2),
-    l1 + l2,
-  );
+  const reach: number = clamp(goalLen, Math.abs(l1 - l2), l1 + l2);
   const dir: IAutoMovieVector3 =
     goalLen < 1e-8 ? normalize(upper) : scale(toGoal, 1 / goalLen);
 

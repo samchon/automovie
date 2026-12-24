@@ -21,7 +21,9 @@ export function preparePopulationView(
   center: THREE.Vector3,
   radius: number,
 ) => Pick<IAutoMovieFormationLodInput, "projectedPixels"> {
-  const crop: IAutoMovieDeliveryCrop | undefined = readSceneDeliveryCrop(camera);
+  const crop: IAutoMovieDeliveryCrop | undefined = readSceneDeliveryCrop(
+    camera,
+  );
   const halfY: number =
     Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) *
     (crop === undefined ? 1 : crop.bottom - crop.top);

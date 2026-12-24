@@ -81,7 +81,11 @@ export function declareKeyboard(
   const cap = scaled(1 - build.floor - STROKE * build.press, height);
   const keys = KEYS.map((key) => ({
     ...key,
-    place: { x: key.x * pitch, y: height, z: sum<Dimension>(middle, key.row * pitch) },
+    place: {
+      x: key.x * pitch,
+      y: height,
+      z: sum<Dimension>(middle, key.row * pitch),
+    },
   }));
   return {
     ...header,

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieDeclaration,
   IAutoMovieCompilerMotion,
+  IAutoMovieDeclaration,
   IAutoMovieMotionTakeProvenance,
 } from "@automovie/interface";
 

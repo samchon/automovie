@@ -8,10 +8,10 @@ import type {
   IAutoMovieMesh,
 } from "@automovie/interface";
 
+import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import { readPreparedMeshBuffers } from "../skin-rig/archive/readPreparedMeshBuffers";
 import { HUMAN_FACE_GLOSS } from "./HUMAN_FACE_GLOSS";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";
-import type { IHumanSkinPigmentChange } from "../skin-marks/IHumanSkinPigmentChange";
 import type { IHumanIrisPaint } from "./IHumanIrisPaint";
 import type { IHumanIrisPalette } from "./IHumanIrisPalette";
 import type { IHumanSkinAppearanceProfile } from "./IHumanSkinAppearanceProfile";
@@ -114,7 +114,8 @@ export function prepareHumanSkinAppearance(
       throw new RangeError("Melanin outside the pigmentation contract");
     if (eumelaninShare < 0 || eumelaninShare > 1)
       throw new RangeError("Eumelanin share outside the pigmentation contract");
-    const validHaemoglobin: boolean = haemoglobin >= 0.001 && haemoglobin <= 0.32;
+    const validHaemoglobin: boolean = haemoglobin >= 0.001 &&
+      haemoglobin <= 0.32;
     if (!validHaemoglobin)
       throw new RangeError("Haemoglobin outside the pigmentation contract");
     if (!Object.prototype.hasOwnProperty.call(HUMAN_IRIS_PALETTE, color))
@@ -122,21 +123,35 @@ export function prepareHumanSkinAppearance(
     const pattern: number = appearance?.seed ?? 0;
     const redness: number = appearance?.flush ?? USUAL;
     const darkness: number = appearance?.eyeShade ?? USUAL;
-    const validComplexion: boolean = redness >= 0 && redness <= 1 && darkness >= 0 && darkness <= 1;
+    const validComplexion: boolean = redness >= 0 &&
+      redness <= 1 &&
+      darkness >= 0 &&
+      darkness <= 1;
     if (!validComplexion)
       throw new RangeError("Skin flush or eye shade outside the appearance contract");
     if (rows !== undefined && pattern !== seed) {
       rows = undefined;
       tone = undefined;
     }
-    const scales: Parameters<typeof paintRows>[2] = { flush: redness / USUAL, shade: darkness / USUAL };
+    const scales: Parameters<typeof paintRows>[2] = {
+      flush: redness / USUAL,
+      shade: darkness / USUAL,
+    };
     if (change !== undefined) {
       rows ??= prepareRows(skin, profile, imaged, pattern);
       seed = pattern;
-      const covered: IHumanSkinTone = prepareHumanSkinTone({ melanin, eumelaninShare, haemoglobin }, change);
+      const covered: IHumanSkinTone = prepareHumanSkinTone(
+        { melanin, eumelaninShare, haemoglobin },
+        change,
+      );
       return {
-        bodyMesh, base: covered.skin.rgb, ...finish(oil), vertices: rows.vertices,
-        factors: paintRows(rows, covered, scales), eyes: [], clipped: clip(covered),
+        bodyMesh,
+        base: covered.skin.rgb,
+        ...finish(oil),
+        vertices: rows.vertices,
+        factors: paintRows(rows, covered, scales),
+        eyes: [],
+        clipped: clip(covered),
       };
     }
     // The spectrum multiplies both melanin species by the total fraction.
@@ -188,7 +203,10 @@ export function prepareHumanSkinAppearance(
 
 /** Largest gamut clip of any region. */
 function clip(tone: IHumanSkinTone): number {
-  return Math.max(tone.skin.clipped, ...TONES.map((name: (typeof TONES)[number]): number => tone[name].clipped));
+  return Math.max(
+    tone.skin.clipped,
+    ...TONES.map((name: (typeof TONES)[number]): number => tone[name].clipped),
+  );
 }
 
 /** Flush and eye shade of an omitted share. */
@@ -285,7 +303,15 @@ function prepareRows(
     for (let v: number = 0; v < count; ++v) edge![v] = edge![v]! + nail![v]!;
     nail!.fill(0);
   }
-  const dense: readonly Float32Array[] = [lip!, palm!, flush!, tan!, shade!, nail!, edge!];
+  const dense: readonly Float32Array[] = [
+    lip!,
+    palm!,
+    flush!,
+    tan!,
+    shade!,
+    nail!,
+    edge!,
+  ];
   const vertices: number[] = [];
   for (let v: number = 0; v < count; ++v) if (flags[v] === 1) vertices.push(v);
   const base0: number = material.baseColor.r;
@@ -295,7 +321,8 @@ function prepareRows(
   const rows: IRows = {
     vertices: Uint32Array.from(vertices),
     weights: dense.map((weights: Float32Array): Float32Array =>
-      Float32Array.from(vertices, (v: number): number => weights[v]!)),
+      Float32Array.from(vertices, (v: number): number => weights[v]!),
+    ),
     prepared: new Float32Array(3 * rowCount),
     isLining: new Uint8Array(rowCount),
     lining: new Float32Array(3 * rowCount),
@@ -352,9 +379,16 @@ function paintRows(
       // The lips are the first of `TONES`.
       const share: number = rows.wet[row]!;
       const dry: number = 1 - share;
-      factors[dst] = dry * lining[dst]! * inv0 + share * (rows.imaged ? 1 : 1 + deltas[0]!);
-      factors[dst + 1] = dry * lining[dst + 1]! * inv1 + share * (rows.imaged ? 1 : 1 + deltas[1]!);
-      factors[dst + 2] = dry * lining[dst + 2]! * inv2 + share * (rows.imaged ? 1 : 1 + deltas[2]!);
+      factors[dst] =
+        dry * lining[dst]! * inv0 + share * (rows.imaged ? 1 : 1 + deltas[0]!);
+      factors[dst +
+        1] =
+        dry * lining[dst +
+        1]! * inv1 + share * (rows.imaged ? 1 : 1 + deltas[1]!);
+      factors[dst +
+        2] =
+        dry * lining[dst +
+        2]! * inv2 + share * (rows.imaged ? 1 : 1 + deltas[2]!);
     } else {
       for (let c: number = 0; c < 3; ++c) {
         let factor: number = 1;

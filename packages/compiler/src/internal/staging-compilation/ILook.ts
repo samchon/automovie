@@ -1,4 +1,8 @@
-import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsClearanceMeasuring, AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsBaseChecking,
+  AutoMovieKinematicsClearanceMeasuring,
+  AutoMovieKinematicsFrameReading,
+} from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
 

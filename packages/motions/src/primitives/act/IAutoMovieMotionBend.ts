@@ -1,4 +1,8 @@
-import type { AutoMovieStagingRank, IAutoMovieCoordinateReference, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  AutoMovieStagingRank,
+  IAutoMovieCoordinateReference,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 /** A wanted value of one coordinate. */
 export interface IAutoMovieMotionBend {

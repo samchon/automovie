@@ -12,8 +12,6 @@ import type { ICartForm } from "./ICartForm";
 import type { ICartWheelPair } from "./ICartWheelPair";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-
 /**
  * An axle that ends at its hubs' outer faces and its two wooden wheels under
  * iron tyres, each spinning on a knob.
@@ -79,3 +77,5 @@ export function declareCartWheels(pair: ICartWheelPair): ICartForm {
     })),
   };
 }
+
+type Dimension = AutoMovieArchetypeCart.Dimension;

@@ -37,7 +37,6 @@ import type {
   IAutoMovieVector3,
   IAutoMovieVisemeJoint,
 } from "..";
-
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
 import type { IAutoMovieCompilerMotionAudit } from "./IAutoMovieCompilerMotionAudit";
 import type { IAutoMovieCompilerMotionAuthor } from "./IAutoMovieCompilerMotionAuthor";
@@ -470,8 +469,10 @@ export declare namespace IAutoMovieCompilerMotion {
   }
 
   /** Recorded particle positions with independent drawing vertices at chart seams. */
-  export interface IGarment
-    extends Pick<IAutoMovieGarmentHistory, "subject" | "item" | "cut" | "material"> {
+  export interface IGarment extends Pick<
+    IAutoMovieGarmentHistory,
+    "subject" | "item" | "cut" | "material"
+  > {
     readonly topology: IAutoMovieGarmentTopology;
     /** Nonempty and strictly increasing in film time. Interpolate positions linearly. */
     readonly samples: readonly IAutoMovieCompilerMotion.IGarmentSample[];

@@ -31,29 +31,68 @@ export function checkMovement(
   moved: readonly IMovedFrame[] = [],
 ): IAutoMovieStagingResult<ILook> {
   const { passes, staging, reads, schedule } = timed;
-  const ways: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(timed, pieces);
-  if (!ways.success) return ways;
-  const wanted: readonly AutoMovieKinematicsBaseChecking.IWanted[] = [...ways.value, ...moved.flatMap((one) => one.wanted)];
-  const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] = forcesOfPhases(timed, outside);
-  const followed: ILook["followed"] = trackLoose(timed, { pieces, masses, runs }, last);
-  const tracks: ILook["tracks"] = [...timed.tracks, ...followed];
-  const distances: ReturnType<typeof measureClearance> = measureClearance(timed, { pieces }, step, last?.distances ?? null);
-  findingsOf(distances).forEach((finding) => passes.tell(finding));
-  const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = passes.checkBase(staging.staging.id, {
-    staging,
-    schedule,
-    reads,
+  const ways: IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> = wantedWays(
+    timed,
     pieces,
-    masses,
-    clearances: distances.value!.measured.map(({ clearance }) => clearance),
-    wanted,
-    tracks,
-    forces,
-    loose: simulatedIn(timed),
-    opened: [...timed.opened].flatMap(([statement, times]) => times.map((interval) => ({ statement, interval }))),
-    interval: { start: schedule.seconds[timed.begin]!, end: schedule.seconds[1]! },
+  );
+  if (!ways.success) return ways;
+  const wanted: readonly AutoMovieKinematicsBaseChecking.IWanted[] = [
+    ...ways.value,
+    ...moved.flatMap((one) => one.wanted),
+  ];
+  const forces: readonly AutoMovieKinematicsBaseChecking.IForces[] = forcesOfPhases(
+    timed,
+    outside,
+  );
+  const followed: ILook["followed"] = trackLoose(
+    timed,
+    { pieces, masses, runs },
     last,
-  });
+  );
+  const tracks: ILook["tracks"] = [...timed.tracks, ...followed];
+  const distances: ReturnType<typeof measureClearance> = measureClearance(
+    timed,
+    { pieces },
+    step,
+    last?.distances ?? null,
+  );
+  findingsOf(distances).forEach((finding) => passes.tell(finding));
+  const checked: IAutoMovieStagingResult<AutoMovieKinematicsBaseChecking.IChecked> = passes.checkBase(
+    staging.staging.id,
+    {
+      staging,
+      schedule,
+      reads,
+      pieces,
+      masses,
+      clearances: distances.value!.measured.map(({ clearance }) => clearance),
+      wanted,
+      tracks,
+      forces,
+      loose: simulatedIn(timed),
+      opened: [...timed.opened].flatMap(([statement, times]) =>
+        times.map((interval) => ({ statement, interval })),
+      ),
+      interval: {
+        start: schedule.seconds[timed.begin]!,
+        end: schedule.seconds[1]!,
+      },
+      last,
+    },
+  );
   if (!checked.success) return checked;
-  return { success: true, value: { pieces, masses, wanted, tracks, forces, checked: checked.value, distances: distances.value!, runs, followed } };
+  return {
+    success: true,
+    value: {
+      pieces,
+      masses,
+      wanted,
+      tracks,
+      forces,
+      checked: checked.value,
+      distances: distances.value!,
+      runs,
+      followed,
+    },
+  };
 }

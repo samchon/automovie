@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
+import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
-import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
 import { refuseRecoveryAdmission } from "../operation-results/refuseRecoveryAdmission";
@@ -88,7 +88,11 @@ export function compileRecoveryImageLoft(
     const controls = geometry.controls;
     const patches = geometry.patches;
     /** Point of a span at a number of quarter turns from +X. */
-    function around(span: number, quarters: number, v: number): [number, number, number] {
+    function around(
+      span: number,
+      quarters: number,
+      v: number,
+    ): [number, number, number] {
       const arc: number = (quarters * atlas.arcs) / 4;
       const whole: number = Math.floor(arc);
       return point(atlas.arcs * span + whole, arc - whole, v);
@@ -113,7 +117,13 @@ export function compileRecoveryImageLoft(
       let ry: number = 0;
       let rz: number = 0;
       for (let row: number = 0; row < 4; row++) {
-        const bv: number = row === 0 ? b0 : row === 1 ? b1 : row === 2 ? b2 : b3;
+        const bv: number = row === 0
+          ? b0
+          : row === 1
+            ? b1
+            : row === 2
+              ? b2
+              : b3;
         const rowOff: number = 4 * row;
         const c0 = controls[ids[rowOff]!]!;
         const w0: number = a0 * bv;

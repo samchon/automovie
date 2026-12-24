@@ -68,10 +68,7 @@ export function createTissueBoxArchetype(
   const stackTop = sum<Dimension>(wall, fill);
   const tip = sum<Dimension>(height, tipHeight);
   // The two boards and the gaps between which the stack lies.
-  const room = scaled(
-    2,
-    sum<Dimension>(wall, quantity<Dimension>("stackGap")),
-  );
+  const room = scaled(2, sum<Dimension>(wall, quantity<Dimension>("stackGap")));
   const gathered = quantity<Dimension>("gatherWidth");
   const fanned = quantity<Dimension>("fanWidth");
   const tipSway = quantity<Dimension>("tipSway");

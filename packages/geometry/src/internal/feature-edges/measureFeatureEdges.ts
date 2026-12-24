@@ -1,11 +1,11 @@
-import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieMeasureFeatureEdges,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometrySegmentGeometryOperations } from "../../operations/AutoMovieGeometrySegmentGeometryOperations";
 import type { IMeasureFeatureEdgesSide } from "./IMeasureFeatureEdgesSide";
 import type { IMeasureFeatureEdgesSidesEntry } from "./IMeasureFeatureEdgesSidesEntry";
 import { prepareSegmentTriangleDistance } from "./prepareSegmentTriangleDistance";
@@ -135,7 +135,10 @@ export function measureFeatureEdges(
       let convexBound: number = reach;
       let concaveBound: number = reach;
       const near: [number, number][] = [];
-      segments.forEach(({ segment, end, distance, convex }, index: number): void => {
+      segments.forEach((
+        { segment, end, distance, convex },
+        index: number,
+      ): void => {
         const least: number = distanceToTriangle(segment, end);
         if (least > (convex ? convexBound : concaveBound)) return;
         near.push([least, index]);

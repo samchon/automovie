@@ -4,11 +4,11 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide as Side,
-  IAutoMovieBodyMeasure,
-  IAutoMovieMotionFrameTarget as Target,
-  IAutoMovieMotionFrameTargetProportional as Proportional,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieBodyMeasure,
+  IAutoMovieMotionFrameTargetProportional as Proportional,
+  AutoMovieHumanSide as Side,
+  IAutoMovieMotionFrameTarget as Target,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -21,108 +21,24 @@ const FORWARD: Vector = { x: 0, y: 0, z: 1 };
 const UP: Vector = { x: 0, y: 1, z: 0 };
 const YAW = Q.prepareAxisAngle(UP);
 
-type StanceState = Pick<IHumanSelection, "previous" | "start" | "spawn" | "performer" | "body" | "station">;
-
-function instantOf(action: IHumanAction, name: string | undefined, fallback: number): number {
-  if (name === undefined) return fallback;
-  const instants = action.row.instants;
-  for (let i = 0; i < instants.length; ++i) {
-    const item = instants[i]!;
-    if (item.name === name) return item.filmSecond;
-  }
-  return fallback;
-}
-
-function proportionalDistance(
-  length: Proportional.IDistance | undefined,
-  performer: string,
-  measures: ReadonlyMap<keyof IAutoMovieBodyMeasure, number> | undefined,
-): number {
-  if (!length) return 0;
-  let distance = length.metres ?? 0;
-  if (length.shares && (length.person === undefined || length.person === performer) && measures) {
-    for (const name of Object.keys(length.shares) as (keyof IAutoMovieBodyMeasure)[]) {
-      const share = length.shares[name];
-      if (!share) continue;
-      const measurement = measures.get(name);
-      if (measurement !== undefined) distance += share * measurement;
-    }
-  }
-  return distance;
-}
-
-function resolveFootTarget(
-  target: Target | undefined,
-  root: Frame,
-  sole: Readonly<Record<Side, Vector>>,
-  state: StanceState,
-  performer: string,
-  measures: ReadonlyMap<keyof IAutoMovieBodyMeasure, number> | undefined,
-): Vector | undefined {
-  if (!target) return undefined;
-  if (target.type === "world") return target.transform.position;
-  if (target.type === "root") {
-    return target.entity === undefined ? root.position : state.station?.(target.entity)?.position;
-  }
-  if (target.type === "site") {
-    if (target.entity === undefined) {
-      if (target.site === "soleLeft") return sole.left;
-      if (target.site === "soleRight") return sole.right;
-      return undefined;
-    }
-    return state.station?.(target.entity, target.site)?.position;
-  }
-  if (target.type === "between") {
-    const a = resolveFootTarget(target.a, root, sole, state, performer, measures);
-    const b = resolveFootTarget(target.b, root, sole, state, performer, measures);
-    if (!a || !b) return undefined;
-    const share = target.share ?? 0.5;
-    return {
-      x: a.x + (b.x - a.x) * share,
-      y: a.y + (b.y - a.y) * share,
-      z: a.z + (b.z - a.z) * share,
-    };
-  }
-  if (target.type === "offset") {
-    const base = resolveFootTarget(target.of, root, sole, state, performer, measures);
-    if (!base) return undefined;
-    if (target.axes === "world") return V.add(base, target.transform.position);
-    return V.add(base, Q.rotateVector(root.rotation, target.transform.position));
-  }
-  if (target.type === "proportional") {
-    const base = resolveFootTarget(target.of, root, sole, state, performer, measures);
-    if (!base) return undefined;
-    const local: Vector = {
-      x: proportionalDistance(target.x, performer, measures),
-      y: proportionalDistance(target.y, performer, measures),
-      z: proportionalDistance(target.z, performer, measures),
-    };
-    if (target.axes === "world") return V.add(base, local);
-    let basis = root.rotation;
-    if (target.toward || target.axes === "heading") {
-      const aim = target.toward && resolveFootTarget(target.toward, root, sole, state, performer, measures);
-      const line = aim ? V.subtract(aim, base) : Q.rotateVector(basis, FORWARD);
-      if (Math.hypot(line.x, line.z) > 0) basis = YAW(V.heading(line));
-    }
-    return V.add(base, Q.rotateVector(basis, local));
-  }
-  return undefined;
-}
-
 /** Resolve footing and lead together from the same entered support contacts. */
 export function enteredStance(
   state: StanceState,
   performer: string,
 ): { readonly lead?: Side; readonly oneFooted: boolean } {
   let root: Frame = state.spawn?.(performer) ?? IDENTITY;
-  const sole: Record<Side, Vector> = { left: root.position, right: root.position };
+  const sole: Record<Side, Vector> = {
+    left: root.position,
+    right: root.position,
+  };
   const bearing: Record<Side, boolean> = { left: true, right: true };
   let measures: ReadonlyMap<keyof IAutoMovieBodyMeasure, number> | undefined;
   let measuresLoaded = false;
   const readMeasures = (): ReadonlyMap<keyof IAutoMovieBodyMeasure, number> | undefined => {
     if (!measuresLoaded) {
       measuresLoaded = true;
-      measures = performer === state.performer ? state.body?.()?.rig.measures : undefined;
+      measures =
+        performer === state.performer ? state.body?.()?.rig.measures : undefined;
     }
     return measures;
   };
@@ -130,7 +46,8 @@ export function enteredStance(
   const relevant: IHumanAction[] = [];
   for (let i = 0; i < state.previous.length; ++i) {
     const item = state.previous[i]!;
-    if (item.row.performer === performer && item.row.entry <= state.start) relevant.push(item);
+    if (item.row.performer === performer && item.row.entry <= state.start)
+      relevant.push(item);
   }
   if (relevant.length > 1) relevant.sort((a, b) => a.row.entry - b.row.entry);
 
@@ -172,7 +89,8 @@ export function enteredStance(
                 typeof key.posture.yaw === "number") yaw = key.posture.yaw;
           }
           if (yaw !== undefined)
-            root = { ...actionRoot, rotation: Q.multiply(actionRoot.rotation, YAW(yaw)) };
+            root =
+              { ...actionRoot, rotation: Q.multiply(actionRoot.rotation, YAW(yaw)) };
         }
         if (contacts?.length) {
           const seen: Record<Side, boolean> = { left: false, right: false };
@@ -185,7 +103,15 @@ export function enteredStance(
             if (cStart > cutoff) continue;
             seen[side] = true;
             const placed = contact.target && "type" in contact.target && contact.target.type !== "seat"
-              ? resolveFootTarget(contact.target, actionRoot, sole, state, performer, readMeasures()) : undefined;
+              ? resolveFootTarget(
+                  contact.target,
+                  actionRoot,
+                  sole,
+                  state,
+                  performer,
+                  readMeasures(),
+                )
+              : undefined;
             if (placed) sole[side] = placed;
             if (cEnd >= cutoff) active[side] = true;
           }
@@ -212,7 +138,15 @@ export function enteredStance(
               const side = contact.effector.side;
               bearing[side] = true;
               const placed = contact.target && "type" in contact.target && contact.target.type !== "seat"
-                ? resolveFootTarget(contact.target, actionRoot, sole, state, performer, readMeasures()) : undefined;
+                ? resolveFootTarget(
+                    contact.target,
+                    actionRoot,
+                    sole,
+                    state,
+                    performer,
+                    readMeasures(),
+                  )
+                : undefined;
               if (placed) sole[side] = placed;
             }
           }
@@ -222,7 +156,14 @@ export function enteredStance(
           const leave = instantOf(action, step.leave, row.entry);
           const land = instantOf(action, step.time, row.interval.end);
           if (land <= cutoff) {
-            const placed = resolveFootTarget(step.target, actionRoot, sole, state, performer, readMeasures());
+            const placed = resolveFootTarget(
+              step.target,
+              actionRoot,
+              sole,
+              state,
+              performer,
+              readMeasures(),
+            );
             if (placed) sole[step.side] = placed;
             bearing[step.side] = true;
           } else if (leave <= cutoff) {
@@ -244,9 +185,150 @@ export function enteredStance(
     }
   }
 
-  if (bearing.left !== bearing.right) return { lead: bearing.left ? "right" : "left", oneFooted: true };
+  if (bearing.left !== bearing.right)
+    return { lead: bearing.left ? "right" : "left", oneFooted: true };
   const heading = Q.rotateVector(root.rotation, FORWARD);
   const delta = V.dot(V.subtract(sole.left, sole.right), heading);
-  return { lead: delta > Film.FILM_REFINEMENT ? "left" : delta < -Film.FILM_REFINEMENT ? "right" : undefined,
-    oneFooted: false };
+  return {
+    lead: delta > Film.FILM_REFINEMENT
+      ? "left"
+      : delta < -Film.FILM_REFINEMENT
+        ? "right"
+        : undefined,
+    oneFooted: false,
+  };
+}
+
+type StanceState = Pick<IHumanSelection, "previous" | "start" | "spawn" | "performer" | "body" | "station">;
+
+function instantOf(
+  action: IHumanAction,
+  name: string | undefined,
+  fallback: number,
+): number {
+  if (name === undefined) return fallback;
+  const instants = action.row.instants;
+  for (let i = 0; i < instants.length; ++i) {
+    const item = instants[i]!;
+    if (item.name === name) return item.filmSecond;
+  }
+  return fallback;
+}
+
+function proportionalDistance(
+  length: Proportional.IDistance | undefined,
+  performer: string,
+  measures: ReadonlyMap<keyof IAutoMovieBodyMeasure, number> | undefined,
+): number {
+  if (!length) return 0;
+  let distance = length.metres ?? 0;
+  if (
+    length.shares &&
+    (length.person === undefined ||
+    length.person === performer) &&
+    measures
+  ) {
+    for (
+      const name of
+      Object.keys(length.shares) as (keyof IAutoMovieBodyMeasure)[]
+    ) {
+      const share = length.shares[name];
+      if (!share) continue;
+      const measurement = measures.get(name);
+      if (measurement !== undefined) distance += share * measurement;
+    }
+  }
+  return distance;
+}
+
+function resolveFootTarget(
+  target: Target | undefined,
+  root: Frame,
+  sole: Readonly<Record<Side, Vector>>,
+  state: StanceState,
+  performer: string,
+  measures: ReadonlyMap<keyof IAutoMovieBodyMeasure, number> | undefined,
+): Vector | undefined {
+  if (!target) return undefined;
+  if (target.type === "world") return target.transform.position;
+  if (target.type === "root") {
+    return target.entity === undefined
+      ? root.position
+      : state.station?.(target.entity)?.position;
+  }
+  if (target.type === "site") {
+    if (target.entity === undefined) {
+      if (target.site === "soleLeft") return sole.left;
+      if (target.site === "soleRight") return sole.right;
+      return undefined;
+    }
+    return state.station?.(target.entity, target.site)?.position;
+  }
+  if (target.type === "between") {
+    const a = resolveFootTarget(
+      target.a,
+      root,
+      sole,
+      state,
+      performer,
+      measures,
+    );
+    const b = resolveFootTarget(
+      target.b,
+      root,
+      sole,
+      state,
+      performer,
+      measures,
+    );
+    if (!a || !b) return undefined;
+    const share = target.share ?? 0.5;
+    return {
+      x: a.x + (b.x - a.x) * share,
+      y: a.y + (b.y - a.y) * share,
+      z: a.z + (b.z - a.z) * share,
+    };
+  }
+  if (target.type === "offset") {
+    const base = resolveFootTarget(
+      target.of,
+      root,
+      sole,
+      state,
+      performer,
+      measures,
+    );
+    if (!base) return undefined;
+    if (target.axes === "world") return V.add(base, target.transform.position);
+    return V.add(
+      base,
+      Q.rotateVector(root.rotation, target.transform.position),
+    );
+  }
+  if (target.type === "proportional") {
+    const base = resolveFootTarget(
+      target.of,
+      root,
+      sole,
+      state,
+      performer,
+      measures,
+    );
+    if (!base) return undefined;
+    const local: Vector = {
+      x: proportionalDistance(target.x, performer, measures),
+      y: proportionalDistance(target.y, performer, measures),
+      z: proportionalDistance(target.z, performer, measures),
+    };
+    if (target.axes === "world") return V.add(base, local);
+    let basis = root.rotation;
+    if (target.toward || target.axes === "heading") {
+      const aim = target.toward &&
+        resolveFootTarget(target.toward, root, sole, state, performer, measures);
+      const line = aim ? V.subtract(aim, base) : Q.rotateVector(basis, FORWARD);
+      if (Math.hypot(line.x, line.z) > 0) basis = YAW(V.heading(line));
+    }
+    return V.add(base, Q.rotateVector(basis, local));
+  }
+  return undefined;
 }

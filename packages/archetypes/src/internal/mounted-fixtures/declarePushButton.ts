@@ -10,8 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { circleOutline } from "../device-parts/circleOutline";
 import { declareSwitchPlate } from "./declareSwitchPlate";
 
-type Dimension = AutoMovieArchetypeSwitch.Dimension;
-
 /** A round button that stands on a wall plate and goes straight into it. */
 export function declarePushButton(
   location: IAutoMovieCompilerLocation,
@@ -56,3 +54,5 @@ export function declarePushButton(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSwitch.Dimension;

@@ -66,7 +66,13 @@ export namespace AutoMovieMotionHumanForce {
     props: IAutoMovieMotionHumanForce.IEnter<Instant>,
   ): IAutoMovieMotionHumanPartNestle<Instant> {
     const { partner, fulcrum, on, start, end } = props;
-    return AutoMovieMotionHumanBase.nestle({ partner, region: fulcrum, partnerRegion: on, start, end });
+    return AutoMovieMotionHumanBase.nestle({
+      partner,
+      region: fulcrum,
+      partnerRegion: on,
+      start,
+      end,
+    });
   }
 
   /**
@@ -100,6 +106,9 @@ export namespace AutoMovieMotionHumanForce {
     props: IAutoMovieMotionHumanForce.IPivot<Instant>,
   ): IAutoMovieMotionHumanPartAnswerForce<Instant> {
     const { start, end, ...over }: IAutoMovieMotionHumanForce.IPivot<Instant> = props;
-    return { type: "answerForce", props: { start, end, outcome: "drawn", over } };
+    return {
+      type: "answerForce",
+      props: { start, end, outcome: "drawn", over },
+    };
   }
 }

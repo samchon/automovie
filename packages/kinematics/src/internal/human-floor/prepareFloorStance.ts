@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanBase as Base,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -41,26 +41,40 @@ export function prepareFloorStance(props: {
   }
   const start: string = name(from.second), end: string = name(stage.second);
   const middle: string = name(from.second + (stage.second - from.second) / 2);
-  const kneeling: boolean = from.bearings.some(({ part }): boolean => part.endsWith("LowerLeg"));
-  function bears(list: readonly IFloorBearing[], part: IFloorBearing["part"]): boolean {
+  const kneeling: boolean = from.bearings.some(({ part }): boolean =>
+    part.endsWith("LowerLeg"),
+  );
+  function bears(
+    list: readonly IFloorBearing[],
+    part: IFloorBearing["part"],
+  ): boolean {
     return list.some((item): boolean => item.part === part);
   }
 
   const contacts: Base.ISupportContact<string>[] = [];
   function knee(side: AutoMovieHumanSide, landed?: string): void {
-    const window: { start?: string } = landed === undefined ? {} : { start: landed };
+    const window: { start?: string } = landed === undefined
+      ? {}
+      : { start: landed };
     contacts.push({ effector: { type: "knee", side }, ...window });
   }
   function toe(side: AutoMovieHumanSide, landed?: string): void {
-    const window: { start?: string } = landed === undefined ? {} : { start: landed };
-    if (bears(rest.bearings, `${side}Foot`)) contacts.push({ effector: { type: "foot", side, point: "toe" }, ...window });
+    const window: { start?: string } = landed === undefined
+      ? {}
+      : { start: landed };
+    if (bears(rest.bearings, `${side}Foot`))
+      contacts.push({ effector: { type: "foot", side, point: "toe" }, ...window });
   }
   if (kneeling || !lead) for (const side of SIDES) {
     knee(side);
     if (bears(from.bearings, `${side}Foot`)) toe(side);
-  } else {
+  }
+  else {
     const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
-    contacts.push({ effector: { type: "foot", side: lead }, end: start }, { effector: { type: "foot", side: trail }, end: middle });
+    contacts.push(
+      { effector: { type: "foot", side: lead }, end: start },
+      { effector: { type: "foot", side: trail }, end: middle },
+    );
     toe(lead, name(from.second + (stage.second - from.second) / 4));
     knee(lead, middle);
     toe(trail, end);
@@ -69,25 +83,63 @@ export function prepareFloorStance(props: {
   for (const side of SIDES) {
     const hand: IFloorBearing["part"] = `${side}Hand`;
     if (!bears(rest.bearings, hand)) {
-      if (stage.palms.includes(side)) contacts.push({ effector: { type: "hand", side }, start: middle });
+      if (stage.palms.includes(side))
+        contacts.push({ effector: { type: "hand", side }, start: middle });
     } else contacts.push({ effector: { type: "hand", side }, ...(bears(from.bearings, hand) ? {} : { start: end }) });
   }
 
   const support: Reader.IContact["support"] = { kind: "ground", height: floor };
-  const entry: readonly Reader.IContact[] = from.bearings.map(({ part, kind, region }): Reader.IContact => ({
-    performer: row.performer, action: row.action, part, kind, region, support, counterpart: null,
-    start: from.second - 1, end: from.second,
-  }));
+  const entry: readonly Reader.IContact[] = from.bearings.map(
+    ({ part, kind, region }): Reader.IContact => ({
+      performer: row.performer,
+      action: row.action,
+      part,
+      kind,
+      region,
+      support,
+      counterpart: null,
+      start: from.second - 1,
+      end: from.second,
+    }),
+  );
   const weighed: boolean = !!(rig.segments ?? rig.profile);
-  return prepareStanceTrack({
-    row: { ...row, entryBase: kneeling ? "kneeling" : "standing", interval: { start: from.second, end: stage.second } },
-    rig, times, entry, root: from.root, joints: from.joints, end: stage.second,
-    bones: rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: [...from.joints] }),
-    station: (): undefined => undefined,
-  }, {
-    contacts, ends: "kneeling",
-    balance: stage.free || !weighed ? "free" : "static",
-    keys: [{ time: end, posture: {
-      pitch: rest.pitch - levelAttitude(from.root.rotation).pitch, roll: 0, yaw: 0, lift: 0, joints: rest.joints } }],
-  }, entry);
+  return prepareStanceTrack(
+    {
+      row: {
+        ...row,
+        entryBase: kneeling ? "kneeling" : "standing",
+        interval: { start: from.second, end: stage.second },
+      },
+      rig,
+      times,
+      entry,
+      root: from.root,
+      joints: from.joints,
+      end: stage.second,
+      bones: rig.resolve!({
+        skeleton: rig.skeleton!.id,
+        root: null,
+        joints: [...from.joints],
+      }),
+      station: (): undefined => undefined,
+    },
+    {
+      contacts,
+      ends: "kneeling",
+      balance: stage.free || !weighed ? "free" : "static",
+      keys: [
+        {
+          time: end,
+          posture: {
+            pitch: rest.pitch - levelAttitude(from.root.rotation).pitch,
+            roll: 0,
+            yaw: 0,
+            lift: 0,
+            joints: rest.joints,
+          },
+        },
+      ],
+    },
+    entry,
+  );
 }

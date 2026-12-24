@@ -6,5 +6,9 @@ import type { ModelField } from "./ModelField";
 
 /** A part placed on another. */
 export const MODEL_CONNECTION_FIELD: ModelField.IRecord<IAutoMovieModelConnection> = {
-  fields: { parent: MODEL_ANCHOR_FIELD, child: MODEL_ANCHOR_FIELD, clear: MODEL_CLEAR_FIELD },
+  fields: {
+    parent: MODEL_ANCHOR_FIELD,
+    child: MODEL_ANCHOR_FIELD,
+    clear: MODEL_CLEAR_FIELD,
+  },
 };

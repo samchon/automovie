@@ -1,6 +1,10 @@
 import type {
-  IAutoMovieCompilerQueryContext, IAutoMovieCompilerSelection, IAutoMovieMotionSpawn, IAutoMovieShot,
-  IAutoMovieStagingBody, IAutoMovieTolerance,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerSelection,
+  IAutoMovieMotionSpawn,
+  IAutoMovieShot,
+  IAutoMovieStagingBody,
+  IAutoMovieTolerance,
 } from "@automovie/interface";
 
 import type { ISourceRange } from "../edit-clock/ISourceRange";

@@ -88,7 +88,8 @@ export namespace AutoMovieArchetypeSled {
    * sizes in place of the named sled's.
    */
   export interface IParams
-    extends Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
+    extends
+      Record<"spacing" | "hand" | "base" | "pole" | "poleMass", number>,
       Partial<Record<"length" | "width" | "height" | "mass", number>> {
     location: IAutoMovieCompilerLocation;
     /**

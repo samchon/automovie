@@ -43,7 +43,8 @@ export function readSkinEnvelope(
     !AutoMovieGeometrySha256DigestPattern.test(identity)
   )
     throw new Error("Incompatible prepared skin identity");
-  if (typeof metadata.skin !== "string") throw new Error("Missing prepared skin metadata");
+  if (typeof metadata.skin !== "string")
+    throw new Error("Missing prepared skin metadata");
   return { header, start, end };
 }
 

@@ -1,4 +1,5 @@
 import { type IAutoMovieVector3 } from "@automovie/interface";
+
 import { type IPoint } from "./IPoint";
 import { roundedPoint } from "./roundedPoint";
 
@@ -9,7 +10,9 @@ import { roundedPoint } from "./roundedPoint";
  * hull builder resolves no feature below 1e-9 of the extent, so corners closer
  * than that are one corner of the mesh.
  */
-export function roundedCorners(vertices: readonly IPoint[]): IAutoMovieVector3[] {
+export function roundedCorners(
+  vertices: readonly IPoint[],
+): IAutoMovieVector3[] {
   const points: IAutoMovieVector3[] = vertices.map(roundedPoint);
   const distance = (a: IAutoMovieVector3, b: IAutoMovieVector3): number =>
     Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);

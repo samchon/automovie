@@ -14,9 +14,16 @@ const WATCHED: number = 1 / 2;
  *
  * @param second Second of the state.
  */
-export function watchRest(one: ILooseCase, state: ILooseState, second: number): { readonly state: ILooseState; readonly rests: boolean } {
+export function watchRest(
+  one: ILooseCase,
+  state: ILooseState,
+  second: number,
+): { readonly state: ILooseState; readonly rests: boolean } {
   const { places, rest, rigids, rigidsRest, since } = state;
-  if (measureApart(one, state, { places: rest, rigids: rigidsRest }) > MOVES * one.distance)
+  if (
+    measureApart(one, state, { places: rest, rigids: rigidsRest }) >
+    MOVES * one.distance
+  )
     return { state: { ...state, rest: places, rigidsRest: rigids, since: second }, rests: false };
   return { state, rests: second - since >= WATCHED };
 }

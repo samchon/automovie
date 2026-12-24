@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import { activeAt } from "./activeAt";
 

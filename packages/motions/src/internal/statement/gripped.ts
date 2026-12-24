@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
 import { AutoMovieMotionClosing } from "../../primitives/closing/AutoMovieMotionClosing";
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
@@ -18,7 +21,10 @@ export function gripped(
     readonly until: (index: number) => IAutoMovieInstantReference | null;
   },
 ): readonly StatementDraft[] {
-  return grips.flatMap(({ grip, closes }: AutoMovieMotionClosing.IGrip, index: number): readonly StatementDraft[] => [
+  return grips.flatMap((
+    { grip, closes }: AutoMovieMotionClosing.IGrip,
+    index: number,
+  ): readonly StatementDraft[] => [
     AutoMovieMotionContact.hold({ ...grip, id: `grips${index}`, location, from: at("begin"), arrives: contact, lasts: until(index), stance: UNSTATED }),
     ...(closes === null ? [] : [AutoMovieMotionClosing.close({ ...closes, id: `closes${index}`, location, from: at("begin"), arrives: contact, closes: closed, lasts: until(index) })]),
   ]);

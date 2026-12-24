@@ -39,13 +39,29 @@ export function couplingRequirements(
 ): IRequirement[] {
   const { staging, pieces } = props;
   const { id, rig } = staging.bodies[body]!;
-  const near = (coordinate: number): number => coordinateTolerance(rig, coordinate, staging.staging.tolerance);
-  const past = (coordinate: number): number => coordinateAllowance(rig, coordinate, staging.staging.tolerance);
-  return rig.couplings.flatMap((coupling: IAutoMovieResolvedRig.ICoupling, number: number): IRequirement[] => {
+  const near = (coordinate: number): number => coordinateTolerance(
+    rig,
+    coordinate,
+    staging.staging.tolerance,
+  );
+  const past = (coordinate: number): number => coordinateAllowance(
+    rig,
+    coordinate,
+    staging.staging.tolerance,
+  );
+  return rig.couplings.flatMap((
+    coupling: IAutoMovieResolvedRig.ICoupling,
+    number: number,
+  ): IRequirement[] => {
     const coordinates: readonly number[] = couplingCoordinates(rig, coupling);
     const name: string = rig.rig.couplings![number]!.id;
     const unit: AutoMovieStagingUnit = coordinates.length === 0 ? "1" : rig.coordinates[coordinates[0]!]!.unit;
-    const add = (field: string, limit: number, test: (stretch: IJointStretch) => readonly IFault[], order: readonly number[]): IRequirement => ({
+    const add = (
+      field: string,
+      limit: number,
+      test: (stretch: IJointStretch) => readonly IFault[],
+      order: readonly number[],
+    ): IRequirement => ({
       of: limitOf(id, name, field, limit, unit),
       statement: -1,
       bodies: [body],
@@ -59,14 +75,19 @@ export function couplingRequirements(
     });
     if (coupling.type === "sum") {
       const { least, most, factors } = coupling;
-      const own: number = Array.from(coupling.coordinates, (one: number, slot: number): number => Math.abs(factors[slot]!) * (least === most ? near : past)(one))
+      const own: number = Array.from(coupling.coordinates, (
+        one: number,
+        slot: number,
+      ): number => Math.abs(factors[slot]!) * (least === most ? near : past)(one))
         .reduce((a: number, b: number): number => Math.min(a, b));
       const sides: readonly (readonly [limit: number, least: number, most: number])[] =
         least === most ? [[most, least, most]] : [[least, least, Infinity], [most, -Infinity, most]];
       return sides
         .filter(([limit]): boolean => Math.abs(limit) < Infinity)
         .map(([limit, low, high]): IRequirement =>
-          add("range", limit, ({ start, seconds, curves }: IJointStretch): IFault[] =>
+          add("range", limit, (
+            { start, seconds, curves }: IJointStretch,
+          ): IFault[] =>
             cubicFaults(sumCubics(curves, factors, 0), start, seconds, {
               least: low, most: high, tolerance: own, scale: own > 0 ? own : 1, unit,
             }), Array.from(coupling.coordinates)),
@@ -82,14 +103,18 @@ export function couplingRequirements(
       const { follower } = coupling;
       const led: ILedCoordinate = { coupling, follower, leaders: AutoMovieGeometryRigRoomOperations.leadersOf(coupling, follower) };
       return [{
-        ...add(coupling.type === "rod" ? "rod" : "rows", 0, (stretch: IJointStretch): readonly IFault[] =>
+        ...add(coupling.type === "rod" ? "rod" : "rows", 0, (
+          stretch: IJointStretch,
+        ): readonly IFault[] =>
           ledFaults(rig, led, stretch, near(follower), staging.staging.tolerance.time), [follower, ...led.leaders]),
         of: limitOf(id, name, coupling.type === "rod" ? "rod" : "rows", 0, rig.coordinates[follower]!.unit),
       }];
     }
     if (coupling.type === "latch") {
       const tolerance: number = past(coupling.by);
-      return [add("free", coupling.least > -Infinity ? coupling.least : coupling.most, (stretch: IJointStretch): IFault[] =>
+      return [add("free", coupling.least > -Infinity ? coupling.least : coupling.most, (
+        stretch: IJointStretch,
+      ): IFault[] =>
         latchFaults(stretch, { least: coupling.least, most: coupling.most, tolerance, scale: tolerance > 0 ? tolerance : 1, unit: rig.coordinates[coupling.by]!.unit }),
       [coupling.locked, coupling.by])];
     }

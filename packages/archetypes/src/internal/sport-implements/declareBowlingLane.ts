@@ -15,9 +15,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BOWLING_LANE_PINS } from "./BOWLING_LANE_PINS";
 
-type Dimension = AutoMovieArchetypeBowlingLane.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A lane with the foul line at Z = 0, the approach along -Z and the first pin
  * along +Z.
@@ -209,3 +206,6 @@ export function declareBowlingLane(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeBowlingLane.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

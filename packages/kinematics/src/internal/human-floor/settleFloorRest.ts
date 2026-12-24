@@ -3,12 +3,12 @@ import {
   AutoMovieGeometryJointRomOperations as Rom,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanoidBone as Bone,
   AutoMovieHumanSide,
-  IAutoMovieJointPose as Joint,
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMovieJointPose as Joint,
 } from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";
@@ -42,11 +42,16 @@ export function settleFloorRest(props: {
   let rotation: IAutoMovieQuaternion = props.rotation;
   function sideOf(bone: Bone): AutoMovieHumanSide | undefined {
     for (let id: Bone | null = bone; id; id = rig.parents.get(id) ?? null)
-      if (id === "leftUpperArm" || id === "rightUpperArm") return id === "leftUpperArm" ? "left" : "right";
+      if (id === "leftUpperArm" || id === "rightUpperArm")
+        return id === "leftUpperArm" ? "left" : "right";
     return undefined;
   }
   function pose(joints: readonly Joint[]): IAutoMovieResolvedBones {
-    return rig.resolve!({ skeleton: rig.skeleton!.id, root: null, joints: [...joints] });
+    return rig.resolve!({
+      skeleton: rig.skeleton!.id,
+      root: null,
+      joints: [...joints],
+    });
   }
   function place(height: number): Frame {
     return { position: { x: 0, y: height, z: 0 }, rotation };
@@ -56,11 +61,14 @@ export function settleFloorRest(props: {
   function lay(under: ReadonlySet<AutoMovieHumanSide>): number | undefined {
     function bears(bone: Bone): boolean {
       const side: AutoMovieHumanSide | undefined = sideOf(bone);
-      return kneels ? bone.endsWith("LowerLeg") : side === undefined || under.has(side);
+      return kneels
+        ? bone.endsWith("LowerLeg")
+        : side === undefined || under.has(side);
     }
     const body = prepareFloorLowest(rig, bears);
     const bones: IAutoMovieResolvedBones = pose(joints);
-    if (lies) rotation = tiltFloorRest({ rig, rotation: props.rotation, bones, bears });
+    if (lies)
+      rotation = tiltFloorRest({ rig, rotation: props.rotation, bones, bears });
     return body && floor - body(place(0), bones);
   }
   const under: Set<AutoMovieHumanSide> = new Set();
@@ -71,21 +79,37 @@ export function settleFloorRest(props: {
 
   for (const side of SIDES) {
     const upper = `${side}UpperArm` as const;
-    const arm = borne.includes(side) ? undefined : prepareFloorLowest(rig, (bone: Bone): boolean => sideOf(bone) === side);
-    const held: Joint | undefined = joints.find(({ bone }): boolean => bone === upper);
+    const arm = borne.includes(side)
+      ? undefined
+      : prepareFloorLowest(rig, (bone: Bone): boolean => sideOf(bone) === side);
+    const held: Joint | undefined = joints.find(
+      ({ bone }): boolean => bone === upper,
+    );
     const row = rig.skeleton!.bones.find(({ bone }): boolean => bone === upper);
-    const range = row && Rom.readJointRomConstraint(upper, row.constraint)?.flexion;
+    const range = row &&
+      Rom.readJointRomConstraint(upper, row.constraint)?.flexion;
     if (!arm) continue;
     function swing(flexion: number): readonly Joint[] {
-      return [...joints.filter(({ bone }): boolean => bone !== upper),
-        { bone: upper, abduction: held?.abduction ?? null, twist: held?.twist ?? null, flexion }];
+      return [
+        ...joints.filter(({ bone }): boolean => bone !== upper),
+        {
+          bone: upper,
+          abduction: held?.abduction ?? null,
+          twist: held?.twist ?? null,
+          flexion,
+        },
+      ];
     }
     function clears(list: readonly Joint[]): boolean {
       return arm!(place(height), pose(list)) >= floor - Film.FILM_REFINEMENT;
     }
     if (clears(joints)) continue;
     // The arm goes level before the body first, and behind it where that ends in the floor.
-    const free: number | undefined = range ? [Math.min(90, range.max), range.min].find((end): boolean => clears(swing(end))) : undefined;
+    const free: number | undefined = range
+      ? [Math.min(90, range.max), range.min].find((end): boolean =>
+          clears(swing(end)),
+        )
+      : undefined;
     if (free === undefined) {
       height = Math.max(height, floor - arm(place(0), pose(joints)));
       under.add(side);

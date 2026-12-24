@@ -18,7 +18,9 @@ export function roundCounts(shape: {
   readonly radius: number;
   readonly deviation?: number;
 }): { sides: number; bands: number } {
-  const share: number = shape.type === "sphere" || shape.type === "capsule" ? 0.5 : 1;
+  const share: number = shape.type === "sphere" || shape.type === "capsule"
+    ? 0.5
+    : 1;
   const sides: number = shape.deviation === undefined
     ? roundSegments(shape.radius, 360, { within: share * FILM_REFINEMENT })
     : circleSides(shape.radius, share * shape.deviation);

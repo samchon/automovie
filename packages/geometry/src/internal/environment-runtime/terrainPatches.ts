@@ -1,7 +1,13 @@
 import type {
-  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentFinish, IAutoMovieEnvironmentGrade,
-  IAutoMovieEnvironmentOutline, IAutoMovieEnvironmentPathPoint, IAutoMovieEnvironmentTerrain, IAutoMovieHeightRule,
-  IAutoMovieRigidTransform, IAutoMovieVector3,
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentFinish,
+  IAutoMovieEnvironmentGrade,
+  IAutoMovieEnvironmentOutline,
+  IAutoMovieEnvironmentPathPoint,
+  IAutoMovieEnvironmentTerrain,
+  IAutoMovieHeightRule,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { deriveSeed } from "../counter-random/deriveSeed";
@@ -10,16 +16,16 @@ import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { prepareSurfaceContainsPoint } from "../world-surface-height/prepareSurfaceContainsPoint";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
-import { planOverlap } from "./planOverlap";
-import { planPieces } from "./planPieces";
-import { routeLink } from "./routeLink";
-import { terrainGrades } from "./terrainGrades";
-import { terrainWay } from "./terrainWay";
 import type { IEnvironmentState } from "./IEnvironmentState";
 import { TERRAIN_PIECES } from "./TERRAIN_PIECES";
 import { environmentFrame } from "./environmentFrame";
 import { environmentOutline } from "./environmentOutline";
 import { environmentPatch } from "./environmentPatch";
+import { planOverlap } from "./planOverlap";
+import { planPieces } from "./planPieces";
+import { routeLink } from "./routeLink";
+import { terrainGrades } from "./terrainGrades";
+import { terrainWay } from "./terrainWay";
 
 /**
  * Lay the ground of a terrain with its cuts, grades, ways and finishes.
@@ -41,26 +47,49 @@ export function terrainPatches(
   const field = ["entries", id, "content"];
   if (placed.rotation.x || placed.rotation.y || placed.rotation.z)
     builder.report(new EnvironmentFault(["entries", id, "place"], "Terrain cannot be turned"));
-  if (width <= 0 || depth <= 0 || tolerance <= 0) throw new RangeError("Invalid terrain size or tolerance");
+  if (width <= 0 || depth <= 0 || tolerance <= 0)
+    throw new RangeError("Invalid terrain size or tolerance");
   const mean: number = y + (relief.height ?? 0);
-  const parcel = seed === undefined ? undefined : deriveSeed(String(seed), entry);
+  const parcel = seed === undefined
+    ? undefined
+    : deriveSeed(String(seed), entry);
   const noise = relief.type === "noise" && relief.wavelength > 0 && relief.amplitude > 0 &&
     relief.roughness > 0 && relief.roughness < 1 && Number.isSafeInteger(relief.octaves) &&
     relief.octaves >= 1 && relief.octaves <= 8 ? relief : undefined;
   // Without a series to draw, the ground lies level at its mean height.
   if (relief.type === "noise" && (!noise || parcel === undefined))
     tell(["relief"], "Terrain noise requires a seed and finite octave series");
-  const slopeX: number = relief.type === "plane" ? relief.risePerX ?? 0 : 0;
-  const slopeZ: number = relief.type === "plane" ? relief.risePerZ ?? 0 : 0;
+  const slopeX: number = relief.type === "plane" ? (relief.risePerX ?? 0) : 0;
+  const slopeZ: number = relief.type === "plane" ? (relief.risePerZ ?? 0) : 0;
   const rule: IAutoMovieHeightRule.IGraded = {
-    kind: "graded", extent: { x, z, width, depth }, tolerance, beds: [],
-    relief: noise && parcel !== undefined ? {
-      kind: "noise", seed: deriveSeed(parcel, "relief"), originX: x, originZ: z, mean,
-      amplitude: noise.amplitude, wavelength: noise.wavelength, octaves: noise.octaves, roughness: noise.roughness,
-    } : { kind: "plane", originHeight: mean - x * slopeX - z * slopeZ, slopeX, slopeZ },
+    kind: "graded",
+    extent: { x, z, width, depth },
+    tolerance,
+    beds: [],
+    relief: noise && parcel !== undefined
+      ? {
+          kind: "noise",
+          seed: deriveSeed(parcel, "relief"),
+          originX: x,
+          originZ: z,
+          mean,
+          amplitude: noise.amplitude,
+          wavelength: noise.wavelength,
+          octaves: noise.octaves,
+          roughness: noise.roughness,
+        }
+      : {
+          kind: "plane",
+          originHeight: mean - x * slopeX - z * slopeZ,
+          slopeX,
+          slopeZ,
+        },
   };
   const anchors: IAutoMovieEnvironmentAnchor[] = [];
-  const footprint = environmentOutline({ type: "rectangle", x: 0, z: 0, width, depth }, frame);
+  const footprint = environmentOutline(
+    { type: "rectangle", x: 0, z: 0, width, depth },
+    frame,
+  );
   const holes: IAutoMovieVector3[][] = [];
   const exclusions: IAutoMovieVector3[][] = [];
   /** Which feature lays each bed. */
@@ -70,7 +99,8 @@ export function terrainPatches(
   const ways: ReturnType<typeof terrainWay>[] = [];
   const patches: IEnvironmentState.IPatch[] = [];
   const surfaces: { name: string; ring: IAutoMovieVector3[]; holes: IAutoMovieVector3[][];
-    finish: IAutoMovieEnvironmentFinish }[] = [];
+    finish: IAutoMovieEnvironmentFinish
+  }[] = [];
   const inside = prepareSurfaceContainsPoint(footprint.boundary);
   each("holes", terrain.holes, (area, at) => {
     const ring = solid(area.outline, frame, at);
@@ -80,32 +110,67 @@ export function terrainPatches(
     exclusions.push(ring);
   });
   each("pads", terrain.pads, (pad, at) => {
-    const base = pad.area.type === "entry" ? anchor([pad.area.entry]) : pad.area.on ? anchor(pad.area.on) : frame;
-    const value = !pad.height ? base.position.y :
-      pad.height.type === "local" ? y + pad.height.height : anchor(pad.height.anchor).position.y;
-    const rings = pad.area.type === "entry" ? builder.footprints.get(pad.area.entry) : [solid(pad.area.outline, base, at)];
-    if (!rings?.length) throw new RangeError("Pad " + pad.id + " needs a building or mass footprint");
+    const base = pad.area.type === "entry"
+      ? anchor([pad.area.entry])
+      : pad.area.on
+        ? anchor(pad.area.on)
+        : frame;
+    const value = !pad.height
+      ? base.position.y
+      : pad.height.type === "local"
+        ? y + pad.height.height
+        : anchor(pad.height.anchor).position.y;
+    const rings = pad.area.type === "entry"
+      ? builder.footprints.get(pad.area.entry)
+      : [solid(pad.area.outline, base, at)];
+    if (!rings?.length)
+      throw new RangeError("Pad " + pad.id + " needs a building or mass footprint");
     const margin: number = verge(pad.grade, at);
-    const beds = rings.flatMap((ring) => grade(pad.id, ring, pad.grade, margin,
-      { kind: "plane", originHeight: value, slopeX: 0, slopeZ: 0 }));
-    const cuts = pad.open ? rings.map((ring) => cut("pads/" + pad.id, ring, null)) : [];
+    const beds = rings.flatMap((ring) =>
+      grade(pad.id, ring, pad.grade, margin, {
+        kind: "plane",
+        originHeight: value,
+        slopeX: 0,
+        slopeZ: 0,
+      }),
+    );
+    const cuts = pad.open
+      ? rings.map((ring) => cut("pads/" + pad.id, ring, null))
+      : [];
     lay(pad.id, beds);
     features.push(...cuts);
     exclusions.push(...rings);
     if (pad.open) holes.push(...rings);
     const xs = rings.flat().map((p) => p.x);
     const zs = rings.flat().map((p) => p.z);
-    anchors.push({ path: [id, "pads", pad.id], frame: { rotation: base.rotation,
-      position: { x: (Math.min(...xs) + Math.max(...xs)) / 2, y: value, z: (Math.min(...zs) + Math.max(...zs)) / 2 } } });
+    anchors.push({
+      path: [id, "pads", pad.id],
+      frame: {
+        rotation: base.rotation,
+        position: {
+          x: (Math.min(...xs) + Math.max(...xs)) / 2,
+          y: value,
+          z: (Math.min(...zs) + Math.max(...zs)) / 2,
+        },
+      },
+    });
   });
   const base = [...terrain.paths ?? [], ...terrain.streams ?? []].some((way) =>
-    way.points.some((point) => point.type === "local" && point.height === undefined))
-    ? prepareGradedGround(rule) : undefined;
+    way.points.some(
+      (point) => point.type === "local" && point.height === undefined,
+    ),
+  )
+    ? prepareGradedGround(rule)
+    : undefined;
   each("water", terrain.water, (water, at) => {
     const ring = solid(water.outline, frame, at);
     const face = cut(TERRAIN_PIECES.water + "/" + water.id, ring, water.finish);
-    const beds = grade(water.id, ring, water.grade, verge(water.grade, at),
-      { kind: "plane", originHeight: y + water.height, slopeX: 0, slopeZ: 0 });
+    const beds = grade(water.id, ring, water.grade, verge(water.grade, at), {
+      kind: "plane",
+      originHeight: y + water.height,
+      slopeX: 0,
+      slopeZ: 0,
+    });
     lay(water.id, beds);
     holes.push(ring);
     features.push(face);
@@ -128,9 +193,13 @@ export function terrainPatches(
       }, (reason) => tell(at, reason));
     const ring = [...right, ...left.reverse()];
     const face = cut(TERRAIN_PIECES.streams + "/" + stream.id, ring, stream.finish);
-    for (const [i, point] of points.entries()) if (i && point.y > points[i - 1]!.y)
+    for (const [i, point] of points.entries()) if (
+      i && point.y > points[i - 1]!.y
+    )
       tell([...at, "points", i], `Stream ${stream.id} climbs by ${point.y - points[i - 1]!.y} m`);
-    for (const feature of features) if (meets(feature, face)) tell(at, "Stream " + stream.id + " crosses " + feature.name);
+    for (const feature of features)
+      if (meets(feature, face))
+      tell(at, "Stream " + stream.id + " crosses " + feature.name);
     lay(stream.id, beds);
     holes.push(ring);
     features.push(face);
@@ -147,7 +216,8 @@ export function terrainPatches(
       (ring, plane) => { beds.push(...grade(path.id, ring, path.grade, 0, plane)); },
       (name, ring) => {
         const face = cut(name, ring, path.finish ?? null);
-        if (!ring.every(inside)) met.add("Path " + path.id + " leaves the parcel");
+        if (!ring.every(inside))
+          met.add("Path " + path.id + " leaves the parcel");
         for (const hole of features) if (meets(hole, face))
           met.add("Path " + path.id + " crosses " + hole.name);
         strips.push({ face, ring });
@@ -172,7 +242,12 @@ export function terrainPatches(
     if (!area.boundary.every(inside)) tell(at, name + " leaves the parcel");
     const contains = prepareSurfaceContainsPoint(area.boundary);
     // A region may lie around a feature as a whole.
-    for (const other of [...features.filter(({ pieces }) => !pieces.every((part) => part.every(contains))), ...regions])
+    for (
+      const other of
+      [...features.filter(({ pieces }) => !pieces.every((
+      part,
+    ) => part.every(contains))), ...regions]
+    )
       if (meets(other, face)) tell(at, name + " overlaps " + other.name);
     faces.push(face);
     regions.push(face);
@@ -186,28 +261,46 @@ export function terrainPatches(
   each("amenities", terrain.amenities, (point, at) => {
     const p = { x: x + point.at.x, y: 0, z: z + point.at.z };
     // It stands at the height that the ground would have there.
-    if (!inside(p) || voids.some((test) => test(p))) tell(at, "No ground under amenity " + point.id);
+    if (!inside(p) || voids.some((test) => test(p)))
+      tell(at, "No ground under amenity " + point.id);
     p.y = ground.height(p.x, p.z);
     anchors.push({ path: [id, "amenities", point.id], frame: environmentFrame(p, point.heading) });
   });
-  surfaces.unshift({ name: TERRAIN_PIECES.ground, ring: footprint.boundary, holes, finish: terrain.finish });
+  surfaces.unshift({
+    name: TERRAIN_PIECES.ground,
+    ring: footprint.boundary,
+    holes,
+    finish: terrain.finish,
+  });
   for (const surface of surfaces) patches.push(environmentPatch(entry, entry, {
     id: surface.name, polygon: surface.ring, holes: surface.holes, height: rule,
     kind: "floor", ...(surface.finish.material ? { material: surface.finish.material } : {}),
   }, environmentFrame(), true, surface.name !== TERRAIN_PIECES.ground, ground));
-  const drawing: IEnvironmentState.ITerrain = { placement: entry, origin: frame.position, rule, faces, finish: terrain.finish };
+  const drawing: IEnvironmentState.ITerrain = {
+    placement: entry,
+    origin: frame.position,
+    rule,
+    faces,
+    finish: terrain.finish,
+  };
   return { frame, patches, anchors, drawing, exclusions, parcel, ground, emit: (): void => {
     builder.state.terrain.push(drawing);
-    for (const way of ways) routeLink(builder.state, way.from.id.slice(0, -"/start".length), way.from, way.to, way.sections);
+    for (const way of ways)
+      routeLink(builder.state, way.from.id.slice(0, -"/start".length), way.from, way.to, way.sections);
   } };
 
   /** Read each feature of a list for itself. Of two of one name the first stands. */
   function each<Item extends { readonly id: string }>(
-    list: string, items: readonly Item[] | undefined, read: (item: Item, at: Path) => void,
+    list: string, items: readonly Item[] | undefined, read: (
+      item: Item,
+      at: Path,
+    ) => void,
   ): void {
     const seen = new Set<string>();
-    for (const item of items ?? []) builder.attempt([...field, list, item.id], () => {
-      if (!item.id || seen.has(item.id)) throw new RangeError("Duplicate or empty terrain feature " + item.id);
+    for (const item of items ??
+      []) builder.attempt([...field, list, item.id], () => {
+      if (!item.id || seen.has(item.id))
+        throw new RangeError("Duplicate or empty terrain feature " + item.id);
       seen.add(item.id);
       read(item, [list, item.id]);
     });
@@ -219,8 +312,13 @@ export function terrainPatches(
 
   /** Where a point of a way is in the world. */
   function stand(p: IAutoMovieEnvironmentPathPoint): IAutoMovieVector3 {
-    return p.type === "anchor" ? anchor(p.anchor).position :
-      { x: x + p.x, y: p.height === undefined ? initial(x + p.x, z + p.z) : y + p.height, z: z + p.z };
+    return p.type === "anchor"
+      ? anchor(p.anchor).position
+      : {
+          x: x + p.x,
+          y: p.height === undefined ? initial(x + p.x, z + p.z) : y + p.height,
+          z: z + p.z,
+        };
   }
 
   function initial(x: number, z: number): number {
@@ -228,18 +326,29 @@ export function terrainPatches(
     return pad ? pad.plane(x, z).value : base!.relief.at(x, z).value;
   }
 
-  function solid(outline: IAutoMovieEnvironmentOutline, base: IAutoMovieRigidTransform, at: Path): IAutoMovieVector3[] {
+  function solid(
+    outline: IAutoMovieEnvironmentOutline,
+    base: IAutoMovieRigidTransform,
+    at: Path,
+  ): IAutoMovieVector3[] {
     const area = environmentOutline(outline, base);
-    if (area.holes.length) tell([...at, "outline"], "Use separate solid grading areas");
+    if (area.holes.length)
+      tell([...at, "outline"], "Use separate solid grading areas");
     return area.boundary;
   }
 
-  function cut(name: string, ring: IAutoMovieVector3[], finish: IAutoMovieEnvironmentFinish | null): Face {
+  function cut(
+    name: string,
+    ring: IAutoMovieVector3[],
+    finish: IAutoMovieEnvironmentFinish | null,
+  ): Face {
     return { name, pieces: planPieces(ring, [], name), finish };
   }
 
   function meets(a: Face, b: Face): boolean {
-    return a.pieces.some((part) => b.pieces.some((piece) => planOverlap(part, piece) > 0));
+    return a.pieces.some((part) =>
+      b.pieces.some((piece) => planOverlap(part, piece) > 0),
+    );
   }
 
   /** How far a grade stays level past its outline. */
@@ -255,7 +364,13 @@ export function terrainPatches(
     height: IAutoMovieHeightRule.IPlane,
   ): Bed[] {
     if (cut <= 0 || fill <= 0) throw new RangeError("Invalid grade " + name);
-    return planPieces(ring, [], name).map((piece) => ({ polygon: piece.map((p) => ({ x: p.x, z: p.z })), height, cut, fill, margin }));
+    return planPieces(ring, [], name).map((piece) => ({
+      polygon: piece.map((p) => ({ x: p.x, z: p.z })),
+      height,
+      cut,
+      fill,
+      margin,
+    }));
   }
 
   function lay(name: string, beds: readonly Bed[]): void {

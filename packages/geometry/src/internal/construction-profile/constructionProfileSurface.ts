@@ -8,12 +8,6 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
-import { constructionProfileSurfaceFrameRow } from "./constructionProfileSurfaceFrameRow";
-import { constructionProfileSurfaceScale } from "./constructionProfileSurfaceScale";
-import { periodConstructionProfileTopology } from "./periodConstructionProfileTopology";
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../../geometry/construction/IAutoMovieConstructionProfileSource";
@@ -21,6 +15,12 @@ import type { IAutoMovieLoftSectionFrame } from "../../geometry/loft/IAutoMovieL
 import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
 import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { loftWorldJet } from "../view-loft-inputs/loftWorldJet";
+import { constructionProfileSurfaceFrameRow } from "./constructionProfileSurfaceFrameRow";
+import { constructionProfileSurfaceScale } from "./constructionProfileSurfaceScale";
+import { periodConstructionProfileTopology } from "./periodConstructionProfileTopology";
 
 export function constructionProfileSurface(
   source: IAutoMovieConstructionProfileSource,

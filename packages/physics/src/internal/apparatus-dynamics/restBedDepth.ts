@@ -10,7 +10,10 @@ export function restBedDepth({ mass, linear, cubic }: IBedSpringLoad): number {
   let depth: number = weight / linear;
   for (;;) {
     const force: number = depth * (linear + cubic * depth * depth);
-    const next: number = depth - (force - weight) / (linear + 3 * cubic * depth * depth);
+    const next: number = depth -
+      (force -
+      weight) / (linear +
+      3 * cubic * depth * depth);
     if (next >= depth) return depth;
     depth = next;
   }

@@ -1,10 +1,10 @@
 import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "../errors";
-import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieTransform } from "../geometry/primitive/IAutoMovieTransform";
-import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieModelArchives } from "../model/IAutoMovieModelArchives";
 import type { IAutoMovieModelProducts } from "../model/IAutoMovieModelProducts";
 import type { IAutoMovieModelReader } from "../model/IAutoMovieModelReader";
+import type { IAutoMovieModelDeclaration } from "../model/declaration/IAutoMovieModelDeclaration";
 import type { IAutoMovieBodyMeasure } from "../skeleton/IAutoMovieBodyMeasure";
 import type { IAutoMovieCompilerModel } from "./IAutoMovieCompilerModel";
 import type { IAutoMovieCompilerRegistry } from "./IAutoMovieCompilerRegistry";
@@ -27,7 +27,11 @@ export interface IAutoMovieCompilerModelProvider {
   readonly archives?: readonly (keyof IAutoMovieModelArchives)[];
 
   /** Register its queries once in a session, when it is first asked, and bind them to each request. */
-  readonly install: (registry: IAutoMovieCompilerRegistry) => (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerModelProvider.IView;
+  readonly install: (
+    registry: IAutoMovieCompilerRegistry,
+  ) => (
+    request: IAutoMovieCompilerRequest,
+  ) => IAutoMovieCompilerModelProvider.IView;
 }
 export namespace IAutoMovieCompilerModelProvider {
   /** One provider within a request. */

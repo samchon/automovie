@@ -1,4 +1,7 @@
-import type { IAutoMovieProductionReader, IAutoMovieSequenceDisplay } from "@automovie/interface";
+import type {
+  IAutoMovieProductionReader,
+  IAutoMovieSequenceDisplay,
+} from "@automovie/interface";
 
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 
@@ -11,9 +14,15 @@ import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement"
  */
 export function preparePlacedPlay(
   production: Pick<IAutoMovieProductionReader, "layout" | "layerClock">,
-): (seconds: number, placed?: IShotEffectPlacement) => IAutoMovieSequenceDisplay.IEntry | null {
+): (
+  seconds: number,
+  placed?: IShotEffectPlacement,
+) => IAutoMovieSequenceDisplay.IEntry | null {
   const { entries, layers = [] }: IAutoMovieSequenceDisplay = production.layout;
-  const all: IAutoMovieSequenceDisplay["entries"] = [...entries, ...layers.flatMap(({ clips }) => clips)];
+  const all: IAutoMovieSequenceDisplay["entries"] = [
+    ...entries,
+    ...layers.flatMap(({ clips }) => clips),
+  ];
   return (seconds, placed) => {
     if (placed === undefined) {
       const live: IAutoMovieSequenceDisplay.IEntry | undefined =
@@ -21,7 +30,9 @@ export function preparePlacedPlay(
       return live?.type === "play" ? live : null;
     }
     const { shot, time } = placed;
-    const entry: IAutoMovieSequenceDisplay.IEntry | undefined = all.find((one) =>
+    const entry: IAutoMovieSequenceDisplay.IEntry | undefined = all.find((
+      one,
+    ) =>
       one.type === "play" && one.play.shotId === shot &&
       production.layerClock(one.entryId, seconds).value?.shotSecond === time);
     if (entry === undefined)

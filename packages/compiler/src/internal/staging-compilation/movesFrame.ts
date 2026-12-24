@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
 /**
@@ -11,7 +14,13 @@ export function movesFrame(
   frame: IAutoMovieResolvedFrame,
   moves: (part: AutoMoviePhysicsLooseSimulation.IPart) => boolean,
 ): boolean {
-  if (frame.type === "loose") return moves({ body: frame.body, link: null, loose: staging.bodies[frame.body]!.rig.sites[frame.site]!.loose });
-  if (frame.type === "fixed") return frame.body !== -1 && moves({ body: frame.body, link: frame.link, loose: null });
-  return frame.of.some((one) => movesFrame(staging, one, moves)) || Array.from(frame.bodies).some((body) => moves({ body, link: null, loose: null }));
+  if (frame.type === "loose")
+    return moves({ body: frame.body, link: null, loose: staging.bodies[frame.body]!.rig.sites[frame.site]!.loose });
+  if (frame.type === "fixed")
+    return frame.body !== -1 &&
+    moves({ body: frame.body, link: frame.link, loose: null });
+  return frame.of.some((one) => movesFrame(staging, one, moves)) ||
+    Array.from(frame.bodies).some((
+    body,
+  ) => moves({ body, link: null, loose: null }));
 }

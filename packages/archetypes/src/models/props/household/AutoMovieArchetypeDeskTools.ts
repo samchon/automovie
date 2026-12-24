@@ -278,8 +278,7 @@ export namespace AutoMovieArchetypeDeskTools {
 
   /** The stapler's parameters. */
   export interface IStaplerParams
-    extends IShared,
-      Record<StaplerDimension, number> {
+    extends IShared, Record<StaplerDimension, number> {
     /** Selects the stapler. */
     kind: "stapler";
 
@@ -289,8 +288,7 @@ export namespace AutoMovieArchetypeDeskTools {
 
   /** The stamp's parameters. */
   export interface IStampParams
-    extends IShared,
-      Record<StampDimension, number> {
+    extends IShared, Record<StampDimension, number> {
     /** Selects the stamp. */
     kind: "rubberStamp";
 
@@ -300,8 +298,7 @@ export namespace AutoMovieArchetypeDeskTools {
 
   /** The ink pad's parameters. */
   export interface IInkPadParams
-    extends IShared,
-      Record<InkPadDimension, number> {
+    extends IShared, Record<InkPadDimension, number> {
     /** Selects the ink pad. */
     kind: "inkPad";
 
@@ -311,8 +308,7 @@ export namespace AutoMovieArchetypeDeskTools {
 
   /** The folder's parameters. */
   export interface IFolderParams
-    extends IShared,
-      Record<FolderDimension, number> {
+    extends IShared, Record<FolderDimension, number> {
     /** Selects the folder. */
     kind: "fileFolder";
 

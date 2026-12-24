@@ -7,9 +7,9 @@ import type {
 import * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
-import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { IPersistentBodyProxy } from "./IPersistentBodyProxy";
@@ -90,7 +90,9 @@ export function placePersistentProxyGeometry(
         : prepareRigidCollisionSurface(UNBOUNDED_SURFACE_BUDGET, topology, world);
     try {
       const shapeBounds: IAutoMovieSubjectBox =
-        AutoMovieGeometryPhysics.preparePhysicalShapeBounds(box.shape)(box.pose);
+        AutoMovieGeometryPhysics.preparePhysicalShapeBounds(box.shape)(
+          box.pose,
+        );
       proxy.shapeCollider = box;
       applyProxyBounds(proxy, shapeBounds);
     } catch (_error) {

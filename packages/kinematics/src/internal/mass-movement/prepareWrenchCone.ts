@@ -1,5 +1,11 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieResolvedContact, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedContact,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IWrenchBearer } from "./IWrenchBearer";
 import type { IWrenchCone } from "./IWrenchCone";
@@ -40,8 +46,14 @@ export function prepareWrenchCone(
   force: number,
   free: boolean,
 ): IWrenchCone {
-  const press = (arm: Vector, push: Vector): readonly number[] => writeWrench(push, V.scale(V.cross(arm, push), 1 / length));
-  const unit = (vector: readonly number[]): readonly number[] => { const size: number = Math.hypot(...vector); return vector.map((one) => one / size); };
+  const press = (arm: Vector, push: Vector): readonly number[] => writeWrench(
+    push,
+    V.scale(V.cross(arm, push), 1 / length),
+  );
+  const unit = (vector: readonly number[]): readonly number[] => {
+    const size: number = Math.hypot(...vector);
+    return vector.map((one) => one / size);
+  };
 
   const ways: (readonly number[])[] = [];
   let rest: readonly number[] = writeWrench(NONE, NONE);
@@ -54,7 +66,10 @@ export function prepareWrenchCone(
       reach = Math.max(reach, V.length(arm) / length);
       for (const push of pushes) ways.push(unit(press(arm, push)));
       if (normal && pull && pull < Infinity) {
-        const held: readonly number[] = press(arm, V.scale(normal, -pull / force));
+        const held: readonly number[] = press(
+          arm,
+          V.scale(normal, -pull / force),
+        );
         rest = rest.map((one, row) => one + held[row]!);
       }
     }
@@ -62,30 +77,57 @@ export function prepareWrenchCone(
   if (free) ways.push(UPRIGHT, UPRIGHT.map((one) => -one));
 
   const own: readonly (readonly number[])[] = spanVectors(ways);
-  const equal: readonly (readonly number[])[] = spanVectors(others.flatMap(({ arm, pushes, turns }) => [
-    ...pushes.map((push) => unit(press(arm, push))),
-    ...(turns ? [3, 4, 5].map((row) => UPRIGHT.map((_, index) => Number(index === row))) : []),
-  ]), own);
+  const equal: readonly (readonly number[])[] = spanVectors(
+    others.flatMap(({ arm, pushes, turns }) => [
+      ...pushes.map((push) => unit(press(arm, push))),
+      ...(turns ? [3, 4, 5].map((row) => UPRIGHT.map((_, index) => Number(index === row))) : []),
+    ]),
+    own,
+  );
   const given: readonly (readonly number[])[] = [...own, ...equal];
   const [upright] = spanVectors([UPRIGHT], given);
-  const loose: boolean = upright !== undefined && given.every((one) => Math.abs(one[5]!) <= ROUNDING);
+  const loose: boolean = upright !== undefined &&
+    given.every((one) => Math.abs(one[5]!) <= ROUNDING);
   const planes: (readonly number[])[] = [];
   const cone: IWrenchCone = {
-    ways, rest, equal, loose, planes,
-    ends: spanVectors(UPRIGHT.map((_, row) => UPRIGHT.map((__, index) => Number(index === row))), loose ? [...given, UPRIGHT] : given),
+    ways,
+    rest,
+    equal,
+    loose,
+    planes,
+    ends: spanVectors(
+      UPRIGHT.map((_, row) => UPRIGHT.map((__, index) => Number(index === row))),
+      loose ? [...given, UPRIGHT] : given,
+    ),
   };
   if (contacts.length)
     for (let probe: number = 0; probe < 2 * PROBES; ++probe) {
       const angle: number = (2 * Math.PI * probe) / PROBES;
-      const [x, z]: readonly [number, number] = [Math3.cos(angle), Math3.sin(angle)];
+      const [x, z]: readonly [number, number] = [
+        Math3.cos(angle),
+        Math3.sin(angle),
+      ];
       const whole: readonly number[] = probe < PROBES
-        ? press({ x: (2 * reach + 1) * length * x, y: 0, z: (2 * reach + 1) * length * z }, { x: 0, y: 1, z: 0 })
+        ? press(
+            {
+              x: (2 * reach + 1) * length * x,
+              y: 0,
+              z: (2 * reach + 1) * length * z,
+            },
+            { x: 0, y: 1, z: 0 },
+          )
         : writeWrench({ x, y: 1, z }, NONE);
       const load: readonly number[] = cone.ends.reduce((left, direction) => {
-        const along: number = direction.reduce((sum, one, row) => sum + one * left[row]!, 0);
+        const along: number = direction.reduce(
+          (sum, one, row) => sum + one * left[row]!,
+          0,
+        );
         return left.map((one, row) => one - along * direction[row]!);
       }, whole);
-      const plane: readonly number[] | undefined = projectOnCone(ways, load)?.away;
+      const plane: readonly number[] | undefined = projectOnCone(
+        ways,
+        load,
+      )?.away;
       if (plane && Math.hypot(...plane) > ROUNDING) planes.push(unit(plane));
     }
   return cone;

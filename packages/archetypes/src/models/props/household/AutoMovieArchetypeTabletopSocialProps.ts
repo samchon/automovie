@@ -295,8 +295,10 @@ export namespace AutoMovieArchetypeTabletopSocialProps {
   }
 
   /** Source location, optional scene ID and match measurements. */
-  export interface IMatchStickParams
-    extends Record<MatchStickDimension, number> {
+  export interface IMatchStickParams extends Record<
+    MatchStickDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

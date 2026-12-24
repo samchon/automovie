@@ -44,12 +44,25 @@ export function measureSwivelOffsetDegrees(
     y: 0,
     z: -1,
   });
-  const referenceTangent = Q.rotateVector(owner.root.rotation, { x: 0, y: 1, z: 0 });
-  const stereo = Swivel.prepareStereographicSwivel(singularityPole, referenceTangent);
+  const referenceTangent = Q.rotateVector(owner.root.rotation, {
+    x: 0,
+    y: 1,
+    z: 0,
+  });
+  const stereo = Swivel.prepareStereographicSwivel(
+    singularityPole,
+    referenceTangent,
+  );
   const baseForward = stereo.forward(shoulderWorld, basePole, wristPosition);
-  const actualForward = stereo.forward(shoulderWorld, actualElbow, wristPosition);
+  const actualForward = stereo.forward(
+    shoulderWorld,
+    actualElbow,
+    wristPosition,
+  );
   if (baseForward && actualForward) {
-    return MathOps.shortestDegrees((actualForward.psiRadians - baseForward.psiRadians) / Q.DEG2RAD);
+    return MathOps.shortestDegrees(
+      (actualForward.psiRadians - baseForward.psiRadians) / Q.DEG2RAD,
+    );
   }
   const chordLen = V.length(chord);
   const axis = V.scale(chord, 1 / chordLen);

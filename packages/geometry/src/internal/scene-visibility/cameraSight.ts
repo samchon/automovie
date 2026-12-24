@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { buildSightCone } from "./buildSightCone";
 import type { ISightCone } from "./ISightCone";
+import { buildSightCone } from "./buildSightCone";
 
 /** The directions that a camera's picture shows. */
 export function cameraSight(view: IAutoMovieRoomVisibilityView): ISightCone {

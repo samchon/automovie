@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -46,33 +49,72 @@ export function velocityFaults(
 ): IFaults {
   const { staging, pieces, reads, masses } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
-  const frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame] = [one.frames[0]!, one.frames[1]!];
+  const frames: readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame] = [
+    one.frames[0]!,
+    one.frames[1]!,
+  ];
   const { ends, masses: weighed } = reads.statements[number]!;
-  const moved: readonly number[] = [...ends.filter(({ target }): boolean => !target).map(({ body }): number => body), ...weighed];
-  const leaves: boolean = masses.some(({ bodies, loads, interval: free }): boolean =>
-    loads.length === 0 && free.start <= interval.start && interval.start < free.end && moved.some((body: number): boolean => bodies.includes(body)),
+  const moved: readonly number[] = [
+    ...ends.filter(({ target }): boolean => !target).map(({ body }): number => body),
+    ...weighed,
+  ];
+  const leaves: boolean = masses.some((
+    { bodies, loads, interval: free },
+  ): boolean =>
+    loads.length === 0 && free.start <= interval.start && interval.start < free.end && moved.some((
+      body: number,
+    ): boolean => bodies.includes(body)),
   );
   return searchFaults({
     seconds: movementCuts(props, one, frames, [], interval),
     shortest: staging.staging.tolerance.time,
     side: one.from === one.to && !leaves ? "left" : "right",
     read: (second: number, side: AutoMovieCompilerSide): ISampled | string => {
-      const seen: IPlaceState | string = seeFrame(props, number, frames, second, side);
+      const seen: IPlaceState | string = seeFrame(
+        props,
+        number,
+        frames,
+        second,
+        side,
+      );
       if (typeof seen === "string") return seen;
-      const miss: number = AutoMovieGeometryVector3.distance(seen.velocity[part], wanted);
-      const row: ISampledRow = sizeRow(`velocity.${part}`, part === "linear" ? "m/s" : "deg/s", miss, [-Infinity, 0], tolerance);
+      const miss: number = AutoMovieGeometryVector3.distance(
+        seen.velocity[part],
+        wanted,
+      );
+      const row: ISampledRow = sizeRow(
+        `velocity.${part}`,
+        part === "linear" ? "m/s" : "deg/s",
+        miss,
+        [-Infinity, 0],
+        tolerance,
+      );
       return weighRows(second, [row]);
     },
     enclose: (first: ISampled, last: ISampled) => {
       const found = AutoMovieKinematicsFrameVariation.bound({
-        staging, pieces, tracks: props.tracks ?? [], frame: frames[1], in: frames[0], interval: { start: first.second, end: last.second },
-        relations: carriedRelations(props, frames, (first.second + last.second) / 2),
+        staging,
+        pieces,
+        tracks: props.tracks ?? [],
+        frame: frames[1],
+        in: frames[0],
+        interval: { start: first.second, end: last.second },
+        relations: carriedRelations(
+          props,
+          frames,
+          (first.second + last.second) / 2,
+        ),
       });
       if (!found.success) return found.errors[0]!.reason;
       const { place, axes } = found.value;
-      const second: number = part === "linear" ? place[2]! : (axes[2]! + 3 * axes[0]! * axes[1]!) * AutoMovieGeometryMath.degrees(1);
-      if (second === Infinity && axes[0]! < Infinity) return "How evenly this speed changes between two seconds has no bound here.";
-      return encloseRows(first, last, [{ first: Infinity, second, fourth: Infinity, asked: null }]);
+      const second: number = part === "linear"
+        ? place[2]!
+        : (axes[2]! + 3 * axes[0]! * axes[1]!) * AutoMovieGeometryMath.degrees(1);
+      if (second === Infinity && axes[0]! < Infinity)
+        return "How evenly this speed changes between two seconds has no bound here.";
+      return encloseRows(first, last, [
+        { first: Infinity, second, fourth: Infinity, asked: null },
+      ]);
     },
   });
 }

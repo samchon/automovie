@@ -1,11 +1,11 @@
 import * as path from "node:path";
 import {
+  TestRunner,
   type RunnerTask,
   type RunnerTestCase,
   type RunnerTestFile,
   type RunnerTestSuite,
   type SerializedConfig,
-  TestRunner,
 } from "vitest";
 
 import type { ICaseStep } from "./ICaseStep";
@@ -76,8 +76,14 @@ export default class CaseRunner extends TestRunner {
         if (test.result?.state === "skip" && test.result.attempts?.length)
           this.record({ ...this.name(test), state: "skipped" });
       const name: string = relativeFile(this.config.root, file.filepath);
-      const failed: boolean = this.rows.some((row: IUnitRow): boolean => row.file === name && (row.state === "failed" || row.state === "not finished"));
-      this.record({ file: name, ...readTaskOutcome(file), ...(failed ? { state: "failed" } : {}) });
+      const failed: boolean = this.rows.some(
+        (row: IUnitRow): boolean => row.file === name && (row.state === "failed" || row.state === "not finished"),
+      );
+      this.record({
+        file: name,
+        ...readTaskOutcome(file),
+        ...(failed ? { state: "failed" } : {}),
+      });
     }
   }
 
@@ -100,7 +106,9 @@ export default class CaseRunner extends TestRunner {
 
   private verdict(test: RunnerTestCase): IUnitRow["state"] | undefined {
     const { file, id }: Pick<IUnitRow, "file" | "id"> = this.name(test);
-    return this.rows.filter((row: IUnitRow): boolean => row.file === file && row.id === id).at(-1)?.state;
+    return this.rows.filter((row: IUnitRow): boolean => row.file === file && row.id === id).at(
+      -1,
+    )?.state;
   }
 
   private name(test: RunnerTestCase): Pick<IUnitRow, "file" | "id" | "test"> {

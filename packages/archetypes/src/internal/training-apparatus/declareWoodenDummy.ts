@@ -59,8 +59,14 @@ export function declareWoodenDummy(
   type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
   const span = quantity<Dimension>("mountSpan");
   const post = quantity<Dimension>("post");
-  const slats = [["slat-upper", "mountUpper"], ["slat-lower", "mountLower"]] as const;
-  const posts = [["post-left", 0.5], ["post-right", -0.5]] as const;
+  const slats = [
+    ["slat-upper", "mountUpper"],
+    ["slat-lower", "mountLower"],
+  ] as const;
+  const posts = [
+    ["post-left", 0.5],
+    ["post-right", -0.5],
+  ] as const;
   const mounting: Node<IAutoMovieModelElement>[] = mount === undefined ? [] : [
     ...slats.map(([id]): Node<IAutoMovieModelElement> => ({
       id, color,
@@ -82,7 +88,12 @@ export function declareWoodenDummy(
   ];
   const arms = [
     { name: "armLeft", from: root, to: tip, y: shoulder },
-    { name: "armRight", from: { operator: "*", left: -1, right: root }, to: { operator: "*", left: -1, right: tip }, y: shoulder },
+    {
+      name: "armRight",
+      from: { operator: "*", left: -1, right: root },
+      to: { operator: "*", left: -1, right: tip },
+      y: shoulder,
+    },
     { name: "armMiddle", from: 0, to: 0, y: middle },
   ] as const;
   return {
@@ -100,7 +111,9 @@ export function declareWoodenDummy(
         },
       },
       ...arms.map(
-        ({ name, from, to, y }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWoodenDummy.Dimension> => ({
+        (
+          { name, from, to, y },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeWoodenDummy.Dimension> => ({
           id: name,
           color,
           shape: {
@@ -136,7 +149,9 @@ export function declareWoodenDummy(
       ...mounting,
     ],
     // Each arm turns a little to either side, then up and down, about its root.
-    joints: play === undefined ? [] : arms.flatMap(({ name, from, y }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+    joints: play === undefined ? [] : arms.flatMap((
+      { name, from, y },
+    ): Node<IAutoMovieModelJoint<Affordance>>[] => [
       {
         id: `${name}Sway`, kind: "hinge",
         at: { part: null, offset: { x: from, y }, facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: 1 } } },
@@ -206,10 +221,14 @@ export function declareWoodenDummy(
     ]),
     // Arms with play are read at both ends of it.
     relations: [
-      { type: "apart", things: arms.map(({ name }) => name), from: arms.map(({ name }) => name) },
+      { type: "apart", things: arms.map(({ name }) => name), from: arms.map((
+        { name },
+      ) => name) },
       { type: "apart", things: ["armMiddle"], from: ["legUpper"] },
       { type: "above", things: ["legUpper", "trunk"] },
-      { type: "inside", things: [...arms.map(({ name }) => name), "legUpper"].map((part) => ({ part, end: "y-min" } as const)), of: "trunk" },
+      { type: "inside", things: [...arms.map(({ name }) => name), "legUpper"].map((
+        part,
+      ) => ({ part, end: "y-min" } as const)), of: "trunk" },
       ...(mount === undefined ? [] : [
         { type: "apart", things: ["trunk"], from: posts.map(([id]) => id) },
         { type: "apart", things: ["slat-upper"], from: ["slat-lower"] },

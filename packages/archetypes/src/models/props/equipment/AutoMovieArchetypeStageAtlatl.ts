@@ -1,6 +1,7 @@
-import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
-import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createStageAtlatlArchetype } from "../../../internal/hand-tool-geometry/createStageAtlatlArchetype";
 
 /** An inert atlatl after a measured Basketmaker thrower. */

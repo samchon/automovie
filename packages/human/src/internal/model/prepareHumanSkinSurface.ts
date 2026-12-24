@@ -14,10 +14,10 @@ import { resolveHumanEyeGlobe } from "../head/eye-globe/resolveHumanEyeGlobe";
 import { humanHeadAnatomyResolve } from "../head/head-anatomy/humanHeadAnatomyResolve";
 import { sketchHumanMouthSac } from "../head/mouth-construction/sketchHumanMouthSac";
 import { HUMAN_SKIN_ASSEMBLY } from "../profile-loft/HUMAN_SKIN_ASSEMBLY";
-import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import type { IHumanSurface } from "../profile-loft/IHumanSurface";
-import { noteHumanSides } from "../profile-loft/noteHumanSides";
+import { buildHumanSurface } from "../profile-loft/buildHumanSurface";
 import { sealHumanLips } from "../profile-loft/face/sealHumanLips";
+import { noteHumanSides } from "../profile-loft/noteHumanSides";
 import { sketchHumanSkin } from "../profile-loft/sketchHumanSkin";
 import type { IRegisteredHumanConstruction } from "../skin-rig/IRegisteredHumanConstruction";
 import { registerHumanSkinFace } from "../skin-rig/registerHumanSkinFace";
@@ -44,31 +44,80 @@ export function prepareHumanSkinSurface(
   const unpaired: ReturnType<typeof humanFinding>[] = humanBindFindings(input);
   if (unpaired.length) return { success: false, value: null, errors: unpaired };
 
-  const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(bind, "human.skin");
+  const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(
+    bind,
+    "human.skin",
+  );
   if (!read.success) return read;
   const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = read.value;
 
   try {
-    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(input.parameters);
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(
+      input.parameters,
+    );
     const sex: "female" | "male" = humanBodyAnatomySexOf(input.parameters);
-    const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(input.parameters, measures);
-    const { sketches, face: drawn, notes } = sketchHumanSkin(joints, measures, head);
+    const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(
+      input.parameters,
+      measures,
+    );
+    const { sketches, face: drawn, notes } = sketchHumanSkin(
+      joints,
+      measures,
+      head,
+    );
     // The lining of the mouth fits the person's own teeth and tongue.
     const mouth: IAutoMovieConstructionDiagnostic[] = [];
-    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(drawn, joints, sex, head.face.mouth.dentition, mouth);
-    const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, { ...sketches, "mouth.sac": turn(sketchHumanMouthSac(face.mouth)) });
+    const face: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(
+      drawn,
+      joints,
+      sex,
+      head.face.mouth.dentition,
+      mouth,
+    );
+    const surface: IHumanSurface = buildHumanSurface(HUMAN_SKIN_ASSEMBLY, {
+      ...sketches,
+      "mouth.sac": turn(sketchHumanMouthSac(face.mouth)),
+    });
     sealHumanLips(drawn.mouth, surface.positions);
-    return { success: true, value: registerHumanSurface({
-      surface: { ...surface, notes: [...noteHumanSides(input.parameters), ...notes, ...mouth, ...surface.notes] },
-      face, skeleton, bind, sex, eyeGlobe: resolveHumanEyeGlobe(head.face.eyeGlobe), feet: input.parameters.extremities?.feet,
-      options: { revision: identity, contact: construction.detail === "contact", ...(jaw && { jaw }) },
-    }) };
+    return {
+      success: true,
+      value: registerHumanSurface({
+        surface: {
+          ...surface,
+          notes: [
+            ...noteHumanSides(input.parameters),
+            ...notes,
+            ...mouth,
+            ...surface.notes,
+          ],
+        },
+        face,
+        skeleton,
+        bind,
+        sex,
+        eyeGlobe: resolveHumanEyeGlobe(head.face.eyeGlobe),
+        feet: input.parameters.extremities?.feet,
+        options: {
+          revision: identity,
+          contact: construction.detail === "contact",
+          ...(jaw && { jaw }),
+        },
+      }),
+    };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return {
-      success: false, value: null,
-      errors: [humanFinding("human.skin", "unsupported", ["bind"],
-        "a bind and measures that form one skin with its openings", error.message)],
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          "human.skin",
+          "unsupported",
+          ["bind"],
+          "a bind and measures that form one skin with its openings",
+          error.message,
+        ),
+      ],
     };
   }
 }
@@ -77,6 +126,15 @@ export function prepareHumanSkinSurface(
 function turn(
   { rows, start, end, ...rest }: AutoMovieGeometryLoftAssembly.ISketch,
 ): AutoMovieGeometryLoftAssembly.ISketch {
-  const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [-z, y, x];
-  return { ...rest, rows: rows.map((row) => row.map(move)), ...(start && { start: move(start) }), ...(end && { end: move(end) }) };
+  const move = ([x, y, z]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [
+    -z,
+    y,
+    x,
+  ];
+  return {
+    ...rest,
+    rows: rows.map((row) => row.map(move)),
+    ...(start && { start: move(start) }),
+    ...(end && { end: move(end) }),
+  };
 }

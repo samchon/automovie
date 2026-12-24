@@ -18,14 +18,19 @@ export function continueRuns(
   second: number,
 ): ILooseRun | null {
   const isAsked = ({ part }: ILooseRun["end"][number]): boolean =>
-    members.some((one) => one.part.body === part.body && one.part.loose === part.loose);
+    members.some(
+      (one) => one.part.body === part.body && one.part.loose === part.loose,
+    );
   const last: readonly ILooseRun[] = loose
     .flatMap(({ runs }) => runs.slice(-1))
     .filter(({ interval, end }) => interval.end === second && end.some(isAsked));
   if (last.length === 0) return null;
   if (last.length === 1 && last[0]!.end.every(isAsked)) return last[0]!;
   return {
-    interval: { start: Math.max(...last.map(({ interval }) => interval.start)), end: second },
+    interval: {
+      start: Math.max(...last.map(({ interval }) => interval.start)),
+      end: second,
+    },
     pieces: [],
     loose: [],
     loads: [],

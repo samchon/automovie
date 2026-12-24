@@ -1,13 +1,17 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGeometryViewOutline";
-import { AutoMovieGeometryViewOutlineRead } from "../../geometry/surface/AutoMovieGeometryViewOutlineRead";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type { AutoMovieViewLoftInputsQuarters } from "../../geometry/loft/AutoMovieViewLoftInputsQuarters";
 import type { AutoMovieViewLoftInputsScalar } from "../../geometry/loft/AutoMovieViewLoftInputsScalar";
 import type { IAutoMovieLoftViewSource } from "../../geometry/loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewLoftInputsInputs } from "../../geometry/loft/IAutoMovieViewLoftInputsInputs";
 import type { IAutoMovieViewOutline } from "../../geometry/loft/IAutoMovieViewOutline";
 import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
+import { AutoMovieGeometryViewOutline } from "../../geometry/surface/AutoMovieGeometryViewOutline";
+import { AutoMovieGeometryViewOutlineRead } from "../../geometry/surface/AutoMovieGeometryViewOutlineRead";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 

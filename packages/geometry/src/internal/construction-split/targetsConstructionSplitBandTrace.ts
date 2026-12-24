@@ -2,7 +2,6 @@ import type {
   IAutoMovieConstructionSplitBandTrace,
 } from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
 
-
 export function targetsConstructionSplitBandTrace(
   values: readonly number[],
   backward: readonly number[],

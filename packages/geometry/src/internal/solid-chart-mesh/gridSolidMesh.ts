@@ -1,10 +1,3 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import { AutoMovieGeometrySolidMeshAuthorities } from "../../geometry/solid/AutoMovieGeometrySolidMeshAuthorities";
-import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
-import { AutoMovieGeometrySolidMeshLoop } from "../../geometry/solid/AutoMovieGeometrySolidMeshLoop";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
 import type {
   AutoMovieVector2Tuple,
   AutoMovieVector3Tuple,
@@ -12,8 +5,21 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieGridSolidMeshGrid } from "../../geometry/curve/IAutoMovieGridSolidMeshGrid";
+import { AutoMovieGeometrySolidMeshAuthorities } from "../../geometry/solid/AutoMovieGeometrySolidMeshAuthorities";
+import { AutoMovieGeometrySolidMeshConstraints } from "../../geometry/solid/AutoMovieGeometrySolidMeshConstraints";
+import { AutoMovieGeometrySolidMeshLoop } from "../../geometry/solid/AutoMovieGeometrySolidMeshLoop";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieGridSolidMeshSample } from "../../geometry/solid/IAutoMovieGridSolidMeshSample";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshLoop } from "../../geometry/solid/IAutoMovieSolidMeshLoop";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import { AutoMovieGeometrySortedSearchOperations } from "../../operations/AutoMovieGeometrySortedSearchOperations";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-
 import { GRID_SOLID_MESH_BEND } from "./GRID_SOLID_MESH_BEND";
 import { GRID_SOLID_MESH_DIAGONAL_ROUNDING } from "./GRID_SOLID_MESH_DIAGONAL_ROUNDING";
 import type { IGridSolidMeshCut } from "./IGridSolidMeshCut";
@@ -23,13 +29,6 @@ import { domainSolidMesh } from "./domainSolidMesh";
 import { gridSolidMeshBend } from "./gridSolidMeshBend";
 import { gridSolidMeshRegular } from "./gridSolidMeshRegular";
 import { gridSolidMeshTouches } from "./gridSolidMeshTouches";
-import type { IAutoMovieSolidMeshLoop } from "../../geometry/solid/IAutoMovieSolidMeshLoop";
-import type { IAutoMovieGridSolidMeshGrid } from "../../geometry/curve/IAutoMovieGridSolidMeshGrid";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
-import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
-import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
-import type { IAutoMovieGridSolidMeshSample } from "../../geometry/solid/IAutoMovieGridSolidMeshSample";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidCyclePreparePolyline = AutoMovieGeometrySolidCycleOperations.solidCyclePreparePolyline;
@@ -131,7 +130,9 @@ export function gridSolidMesh(
         ? sampled.jets
         : undefined;
     const phaseCount: number = phases.length;
-    const row: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(phaseCount);
+    const row: AutoMovieVector3Tuple[] = new Array<AutoMovieVector3Tuple>(
+      phaseCount,
+    );
     const accepted: boolean[] | undefined =
       kept === undefined ? undefined : new Array<boolean>(phaseCount);
     const du: number = Math.min(

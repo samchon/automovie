@@ -10,9 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { ICableMachineForm } from "./ICableMachineForm";
 
-type Affordance = AutoMovieArchetypeCableMachine.Affordance;
-type Dimension = AutoMovieArchetypeCableMachine.Dimension;
-
 /**
  * The seat before a cable column, with the roller that holds the knees down or
  * the plates the feet press on.
@@ -133,7 +130,9 @@ export function declareCableSeat(
           } satisfies ICableMachineForm.Node<IAutoMovieModelSite<Affordance>>]),
       ...(plates === undefined
         ? []
-        : feet.map(({ id, part }): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
+        : feet.map((
+          { id, part },
+        ): ICableMachineForm.Node<IAutoMovieModelSite<Affordance>> => ({
             id, kind: "surface",
             at: {
               part, align: { z: "min" },
@@ -144,3 +143,6 @@ export function declareCableSeat(
     ],
   };
 }
+type Affordance = AutoMovieArchetypeCableMachine.Affordance;
+
+type Dimension = AutoMovieArchetypeCableMachine.Dimension;

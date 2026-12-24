@@ -1,5 +1,8 @@
 import type { IAutoMovieMotionError } from "../../errors/IAutoMovieMotionError";
 import type { IAutoMovieResult } from "../../errors/IAutoMovieResult";
+import type {
+  IAutoMovieMotionHumanQuantityFault,
+} from "../human/authoring/IAutoMovieMotionHumanQuantityFault";
 import type { IAutoMovieMotionClock } from "./IAutoMovieMotionClock";
 import type { IAutoMovieMotionEvent } from "./IAutoMovieMotionEvent";
 import type { IAutoMovieMotionInfluence } from "./IAutoMovieMotionInfluence";
@@ -8,9 +11,6 @@ import type {
   IAutoMovieMotionPhasesCycleSpan,
 } from "./IAutoMovieMotionPhasesCycleSpan";
 import type { IAutoMovieMotionPhasesSpan } from "./IAutoMovieMotionPhasesSpan";
-import type {
-  IAutoMovieMotionHumanQuantityFault,
-} from "../human/authoring/IAutoMovieMotionHumanQuantityFault";
 
 /**
  * The phases of any entity's action laid out on one action clock. Every

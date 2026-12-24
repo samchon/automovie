@@ -1,4 +1,7 @@
-import type { IAutoMovieModelPart, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelPart,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { realizeGeometry } from "../primitive-meshing/realizeGeometry";
@@ -37,7 +40,13 @@ export function facingArea(
     const vx: number = positions[c]! - positions[a]!;
     const vy: number = positions[c + 1]! - positions[a + 1]!;
     const vz: number = positions[c + 2]! - positions[a + 2]!;
-    const area: number = (x * (uy * vz - uz * vy) + y * (uz * vx - ux * vz) + z * (ux * vy - uy * vx)) / 2;
+    const area: number = (x * (uy * vz -
+      uz * vy) +
+      y * (uz * vx -
+      ux * vz) +
+      z * (ux * vy -
+      uy * vx)) /
+      2;
     if (area > 0) front += area;
     else back -= area;
   }

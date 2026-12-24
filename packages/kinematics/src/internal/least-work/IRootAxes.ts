@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IMovingPlace } from "./IMovingPlace";
 import type { IPlaceState } from "./IPlaceState";
@@ -15,5 +18,7 @@ export interface IRootAxes {
    *
    * @param named The frame, or `null` for the one that counts when a base names none.
    */
-  readonly frameOf: (named: IAutoMovieResolvedFrame | null) => IAutoMovieRigidTransform | IMovingPlace | string;
+  readonly frameOf: (
+    named: IAutoMovieResolvedFrame | null,
+  ) => IAutoMovieRigidTransform | IMovingPlace | string;
 }

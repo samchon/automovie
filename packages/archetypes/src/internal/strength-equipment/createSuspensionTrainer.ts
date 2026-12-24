@@ -16,13 +16,6 @@ import { touching } from "../contact-surfaces/touching";
 import { SUSPENSION_TRAINER_UNITS } from "./SUSPENSION_TRAINER_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
-type Affordance = AutoMovieArchetypeSuspensionTrainer.Affordance;
-type Dimension = AutoMovieArchetypeSuspensionTrainer.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Authored thickness of the webbing where none is stated, metres. */
-const THICKNESS: number = 0.0025;
-
 /**
  * Two straps from one hung loop, each ending in a handle with a foot cradle under
  * it.
@@ -47,11 +40,33 @@ export function createSuspensionTrainer(
   const level = difference(pivot, quantity<Dimension>("length"));
   const tread = difference(level, cradle);
   const sides = [
-    { name: "left", side: 1, slack: "leftSlack", grip: "leftGrip", foot: "leftCradle", swing: "leftSwing", aim: "leftAim", twist: "leftTwist" },
-    { name: "right", side: -1, slack: "rightSlack", grip: "rightGrip", foot: "rightCradle", swing: "rightSwing", aim: "rightAim", twist: "rightTwist" },
+    {
+      name: "left",
+      side: 1,
+      slack: "leftSlack",
+      grip: "leftGrip",
+      foot: "leftCradle",
+      swing: "leftSwing",
+      aim: "leftAim",
+      twist: "leftTwist",
+    },
+    {
+      name: "right",
+      side: -1,
+      slack: "rightSlack",
+      grip: "rightGrip",
+      foot: "rightCradle",
+      swing: "rightSwing",
+      aim: "rightAim",
+      twist: "rightTwist",
+    },
   ] as const;
   const across = (side: 1 | -1, end: 1 | -1) =>
-    ({ operator: "+", left: scaled(side, halfSpread), right: scaled(0.5 * end, handleLength) }) as const;
+    ({
+      operator: "+",
+      left: scaled(side, halfSpread),
+      right: scaled(0.5 * end, handleLength),
+    }) as const;
 
   return {
     type: "model",
@@ -123,7 +138,9 @@ export function createSuspensionTrainer(
         },
       ]),
     ],
-    joints: sides.flatMap(({ name, side, slack, ...turns }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+    joints: sides.flatMap((
+      { name, side, slack, ...turns },
+    ): Node<IAutoMovieModelJoint<Affordance>>[] => [
       ...declareSwivel<Affordance>(turns, { x: 1, y: 0, z: 0 }, { x: 0, y: -1, z: 0 }, null).map(
         ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
           ...hinge, kind: "hinge", at: { part: null, offset: { y: pivot }, facing }, carries: [],
@@ -154,7 +171,9 @@ export function createSuspensionTrainer(
           id: `strap-${name}`, color: STRAP, section: flat({ x: 1, y: 0, z: 0 }), length: quantity<Dimension>("strap"),
           from: parting, to: { part: null, offset: { y: pivot } },
         },
-        ...(["min", "max"] as const).flatMap((end): Node<IAutoMovieModelLine>[] => [
+        ...(["min", "max"] as const).flatMap((
+          end,
+        ): Node<IAutoMovieModelLine>[] => [
           {
             id: `yoke-${name}-${end}`, color: STRAP, section: aft,
             from: parting, to: { ...handle, align: { y: end } },
@@ -168,7 +187,9 @@ export function createSuspensionTrainer(
     }),
     sites: touching([
       { id: "hang", kind: "hook", at: { part: null, offset: { y: height } } },
-      ...sides.flatMap(({ name, grip, foot }): Node<IAutoMovieModelSite<Affordance>>[] => [
+      ...sides.flatMap((
+        { name, grip, foot },
+      ): Node<IAutoMovieModelSite<Affordance>>[] => [
         {
           id: grip, kind: "handle", symmetry: "round",
           at: {
@@ -190,3 +211,10 @@ export function createSuspensionTrainer(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+type Affordance = AutoMovieArchetypeSuspensionTrainer.Affordance;
+type Dimension = AutoMovieArchetypeSuspensionTrainer.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Authored thickness of the webbing where none is stated, metres. */
+const THICKNESS: number = 0.0025;

@@ -61,16 +61,8 @@ export function humanLegBonesOf(
   const hip: AutoMovieVector3Tuple = [hipX, hipY, hipZ];
   const knee: AutoMovieVector3Tuple = [kneeX, kneeY, kneeZ];
   const ankle: AutoMovieVector3Tuple = [0, ankleY, ankleZ];
-  const femur: number = Math.hypot(
-    hipX - kneeX,
-    hipY - kneeY,
-    hipZ - kneeZ,
-  );
-  const tibia: number = Math.hypot(
-    kneeX,
-    kneeY - ankleY,
-    kneeZ - ankleZ,
-  );
+  const femur: number = Math.hypot(hipX - kneeX, hipY - kneeY, hipZ - kneeZ);
+  const tibia: number = Math.hypot(kneeX, kneeY - ankleY, kneeZ - ankleZ);
   return {
     hip,
     knee,

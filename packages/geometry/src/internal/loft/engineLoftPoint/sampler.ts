@@ -1,14 +1,17 @@
-import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../../operations/AutoMovieGeometrySolidTraceOperations";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { present } from "../engineLoftSection/present";
-
-import { lazy } from "./lazy";
-import { whole } from "./whole";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import type { IAutoMovieSolidSurface } from "../../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
+import { AutoMovieGeometrySolidTraceOperations } from "../../../operations/AutoMovieGeometrySolidTraceOperations";
+import { present } from "../engineLoftSection/present";
+import { lazy } from "./lazy";
+import { whole } from "./whole";
 
 const solidSurfacePoint = AutoMovieGeometrySolidTraceOperations.solidSurfacePoint;
 const admitLayerStation = AutoMovieGeometryLoftChainSamplingOperations.admitLayerStation;

@@ -19,19 +19,6 @@ import { movesFrame } from "./movesFrame";
 import { standCurve } from "./standCurve";
 import { statementInterval } from "./statementInterval";
 
-type IHold = AutoMoviePhysicsLooseSimulation.IHold;
-type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
-type IPart = AutoMoviePhysicsLooseSimulation.IPart;
-
-/** What holds loose things over some seconds. */
-interface IHolds {
-  /** The holds, each with the key of its relation, which another reading knows too. */
-  readonly holds: readonly { readonly key: string; readonly hold: IHold }[];
-
-  /** What the relations keep that began so far. */
-  readonly kept: readonly ILooseRun.IKept[];
-}
-
 /**
  * Write the relations that hold something loose as its simulation takes them.
  *
@@ -50,7 +37,9 @@ export function holdsOfLoose(props: {
   readonly timed: ITimed;
   readonly interval: IAutoMovieMotionInterval;
   readonly moves: (part: IPart) => boolean;
-  readonly place: (frame: IAutoMovieResolvedFrame) => IAutoMovieRigidTransform | null;
+  readonly place: (
+    frame: IAutoMovieResolvedFrame,
+  ) => IAutoMovieRigidTransform | null;
   readonly kept: readonly ILooseRun.IKept[];
   readonly ends: Pick<ReturnType<typeof endsOfLoose>, "write">;
 }): IHolds {
@@ -62,22 +51,45 @@ export function holdsOfLoose(props: {
   for (const [statement, resolved] of staging.statements.entries()) {
     const { statement: relation, address } = resolved;
     if (relation.type !== "relation" || relation.meet !== "frames") continue;
-    const during: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
-    if (!(during.start <= during.end) || during.end < interval.start || interval.end < during.start) continue;
+    const during: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
+      statement,
+    );
+    if (
+      !(during.start <=
+      during.end) ||
+      during.end < interval.start ||
+      interval.end < during.start
+    )
+      continue;
     // Only in a time without a length does something hold that touches it at one second.
-    if (interval.start < interval.end && (during.end === interval.start || during.start === interval.end || during.start === during.end)) continue;
+    if (
+      interval.start < interval.end &&
+      (during.end === interval.start ||
+      during.start === interval.end ||
+      during.start === during.end)
+    )
+      continue;
     const [a, b] = resolved.frames as readonly [IAutoMovieResolvedFrame, IAutoMovieResolvedFrame];
     if (![a, b].some((frame) => movesFrame(staging, frame, moves))) continue;
     const key: string = addressKey(address);
 
-    const asked: readonly IAskedDirection[] = askDirections(staging, seconds, statement, () => {
-      const known: Float64Array | undefined = kept.find((one) => one.key === key)?.six;
-      if (known !== undefined) return known;
-      const [from, to] = [place(a), place(b)];
-      const six: Float64Array = from === null || to === null ? new Float64Array(6) : directionsBetween(from, to);
-      kept.push({ key, six });
-      return six;
-    });
+    const asked: readonly IAskedDirection[] = askDirections(
+      staging,
+      seconds,
+      statement,
+      () => {
+        const known: Float64Array | undefined = kept.find((one) => one.key === key)?.six;
+        if (known !== undefined) return known;
+        const [from, to] = [place(a), place(b)];
+        const six: Float64Array = from === null || to === null
+          ? new Float64Array(6)
+          : directionsBetween(from, to);
+        kept.push({ key, six });
+        return six;
+      },
+    );
     if (asked.length === 0) continue;
     /** Where the second frame stands in the first one, by the numbers that never change. */
     const stood: number[] = [0, 0, 0];
@@ -86,21 +98,36 @@ export function holdsOfLoose(props: {
     for (const { axis, still, least, most } of asked) {
       if (still === null) rows.push({ axis, least, most });
       else if (axis > 2) {
-        const stands: IAutoMovieStagedCurve = standCurve("scalar", [still], during);
+        const stands: IAutoMovieStagedCurve = standCurve(
+          "scalar",
+          [still],
+          during,
+        );
         rows.push({ axis, least: stands, most: stands });
       } else {
         stood[axis] = still;
         directions.push(...[0, 1, 2].map((other) => (other === axis ? 1 : 0)));
       }
     }
-    const within: IAutoMovieRigidTransform = frameFromDirections([stood[0]!, stood[1]!, stood[2]!, 0, 0, 0]);
+    const within: IAutoMovieRigidTransform = frameFromDirections([
+      stood[0]!,
+      stood[1]!,
+      stood[2]!,
+      0,
+      0,
+      0,
+    ]);
 
     // The simulation reads the directions in the axes of its second end.
-    const ends: readonly [IEnd | null, IEnd | null] = [props.ends.write(statement, ["b"], b, WORLD.at), props.ends.write(statement, ["a"], a, within)];
+    const ends: readonly [IEnd | null, IEnd | null] = [
+      props.ends.write(statement, ["b"], b, WORLD.at),
+      props.ends.write(statement, ["a"], a, within),
+    ];
     if (ends[0] === null || ends[1] === null) continue;
 
     const pulls: readonly number[] = [a, b].flatMap((frame) => {
-      if (frame.type === "derived" || frame.body === -1 || frame.site === -1) return [];
+      if (frame.type === "derived" || frame.body === -1 || frame.site === -1)
+        return [];
       const { pull } = staging.bodies[frame.body]!.rig.rig.sites![frame.site]!;
       return pull === undefined ? [] : [pull];
     });
@@ -119,4 +146,17 @@ export function holdsOfLoose(props: {
     });
   }
   return { holds, kept };
+}
+type IHold = AutoMoviePhysicsLooseSimulation.IHold;
+type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
+
+type IPart = AutoMoviePhysicsLooseSimulation.IPart;
+
+/** What holds loose things over some seconds. */
+interface IHolds {
+  /** The holds, each with the key of its relation, which another reading knows too. */
+  readonly holds: readonly { readonly key: string; readonly hold: IHold }[];
+
+  /** What the relations keep that began so far. */
+  readonly kept: readonly ILooseRun.IKept[];
 }

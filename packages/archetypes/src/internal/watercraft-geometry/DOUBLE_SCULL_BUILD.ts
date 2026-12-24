@@ -17,5 +17,10 @@ export const DOUBLE_SCULL_BUILD: AutoMovieArchetypeDoubleScull.IBuild = {
     bar: 0.02,
   },
   rigger: { under: 0.055, fore: 0.205, aft: 0.25, thick: 0.024 },
-  paint: { hull: "#eeeae0", deck: "#a32725", carbon: "#282d34", board: "#d8d5cc" },
+  paint: {
+    hull: "#eeeae0",
+    deck: "#a32725",
+    carbon: "#282d34",
+    board: "#d8d5cc",
+  },
 };

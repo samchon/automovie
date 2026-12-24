@@ -8,7 +8,11 @@
  * @param degree At least that of the polynomial. Several polynomials that are read
  *   together need the same one.
  */
-export function controlPolynomial(coefficients: readonly number[], length: number, degree: number): number[] {
+export function controlPolynomial(
+  coefficients: readonly number[],
+  length: number,
+  degree: number,
+): number[] {
   const values: number[] = [];
   for (let i: number = 0; i <= degree; ++i) {
     let ratio: number = 1;

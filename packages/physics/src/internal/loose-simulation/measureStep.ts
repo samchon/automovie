@@ -9,11 +9,22 @@
  * @reference Hairer, Nørsett and Wanner, Solving Ordinary Differential Equations I, 2nd
  *   edition, III.2: the first term that the formula of second order leaves out.
  */
-export function measureStep(rates: Float64Array, last: Float64Array, length: number, before: number, reach: number): number {
+export function measureStep(
+  rates: Float64Array,
+  last: Float64Array,
+  length: number,
+  before: number,
+  reach: number,
+): number {
   let most: number = 0;
   for (let at: number = 0; at < rates.length; at += 3) {
     let square: number = 0;
-    for (let k: number = at; k < at + 3; ++k) square += ((2 * (rates[k] - last[k])) / (length + before)) ** 2;
+    for (let k: number = at; k < at + 3; ++k)
+      square += ((2 *
+      (rates[k] -
+      last[k])) /
+      (length +
+      before)) ** 2;
     most = Math.max(most, square);
   }
   return reach * (2 / 9) * length * length * length * Math.sqrt(most);

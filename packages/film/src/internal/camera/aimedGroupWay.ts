@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { groupWay } from "./groupWay";
 import { spreadOf } from "./spreadOf";
@@ -27,6 +30,14 @@ export function aimedGroupWay(
   turn: number,
 ): number {
   if (turn >= 1) return Infinity;
-  const fitted: number = groupWay(projection, way + turn * (spreadOf(points) + 2 * way));
-  return (fitted + way + turn * (AutoMovieGeometryVector3.distance(position, points[0]!) + way)) / (1 - turn);
+  const fitted: number = groupWay(
+    projection,
+    way + turn * (spreadOf(points) + 2 * way),
+  );
+  return (fitted +
+    way +
+    turn * (AutoMovieGeometryVector3.distance(position, points[0]!) +
+    way)) /
+    (1 -
+    turn);
 }

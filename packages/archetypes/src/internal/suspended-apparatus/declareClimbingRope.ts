@@ -10,9 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Affordance = AutoMovieArchetypeClimbingRope.Affordance;
-type Dimension = AutoMovieArchetypeClimbingRope.Dimension;
-
 /**
  * A rope hung from an overhead anchor.
  *
@@ -94,3 +91,6 @@ export function declareClimbingRope(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+type Affordance = AutoMovieArchetypeClimbingRope.Affordance;
+
+type Dimension = AutoMovieArchetypeClimbingRope.Dimension;

@@ -2,13 +2,22 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { handSite } from "../human-goals/handSite";
 import { heldPad } from "./heldPad";
 
-export function handSites(actions: readonly IHumanAction[], id: string): readonly string[] {
+export function handSites(
+  actions: readonly IHumanAction[],
+  id: string,
+): readonly string[] {
   const sites: Set<string> = new Set();
   for (const { row, parts, score } of actions) {
     if (row.performer !== id) continue;
-    if (score) for (const key of score.contacts) sites.add(handSite(key.side, key.digit));
+    if (score)
+      for (const key of score.contacts)
+      sites.add(handSite(key.side, key.digit));
     for (const part of parts) {
-      if (part.type === "pressSites" && part.props.arms === "kept" && part.props.side)
+      if (
+        part.type === "pressSites" &&
+        part.props.arms === "kept" &&
+        part.props.side
+      )
         for (const key of part.props.contacts)
           if (key.digit) sites.add(handSite(part.props.side, key.digit));
       if (part.type === "gripDrive")

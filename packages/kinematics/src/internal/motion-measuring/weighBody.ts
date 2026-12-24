@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedBody, IAutoMovieRigMass, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieRigMass,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IMovedBody } from "./IMovedBody";
 import type { IMovingFrame } from "./IMovingFrame";
@@ -19,25 +26,46 @@ const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
  * @returns What is missing, where a link states no mass or a part moves by its own
  * mechanics.
  */
-export function weighBody(number: number, { id, rig }: IAutoMovieResolvedBody, moved: IMovedBody, gravity: IAutoMovieVector3): IWeighedBody | string {
+export function weighBody(
+  number: number,
+  { id, rig }: IAutoMovieResolvedBody,
+  moved: IMovedBody,
+  gravity: IAutoMovieVector3,
+): IWeighedBody | string {
   const { add, addScaled, cross, scale, subtract } = AutoMovieGeometryVector3;
   const [loose] = rig.rig.loose ?? [];
   if (loose) return `movement of the mass of ${loose.id} of ${id}`;
   const masses: IAutoMovieRigMass[] = [];
   for (const { id: link } of rig.links) {
-    const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === link)?.mass ?? null;
+    const stated: IAutoMovieRigMass | null = rig.rig.links.find((one) => one.id === link)?.mass ??
+      null;
     if (!stated) return `mass of ${link} of ${id}`;
     masses.push(stated);
   }
-  const centres: readonly IMovingFrame[] = masses.map(({ centre }, link) => shiftMoving(moved.links[link]!, centre));
+  const centres: readonly IMovingFrame[] = masses.map(({ centre }, link) =>
+    shiftMoving(moved.links[link]!, centre),
+  );
   const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
   if (!(mass > 0)) return `a mass above 0 of ${id}`;
-  const centre: IAutoMovieVector3 = scale(masses.reduce((sum, one, link) => addScaled(sum, centres[link]!.position, one.mass), NONE), 1 / mass);
+  const centre: IAutoMovieVector3 = scale(
+    masses.reduce(
+      (sum, one, link) => addScaled(sum, centres[link]!.position, one.mass),
+      NONE,
+    ),
+    1 / mass,
+  );
   const wrenches: readonly IWrench[] = masses.map((one, link) => {
     const { position, acceleration, rotation, turning, turningRate } = centres[link]!;
-    const force: IAutoMovieVector3 = scale(subtract(acceleration, gravity), one.mass);
-    const spun = (turn: IAutoMovieVector3): IAutoMovieVector3 => turnInertia(one, rotation, turn);
-    const own: IAutoMovieVector3 = add(spun(turningRate), cross(turning, spun(turning)));
+    const force: IAutoMovieVector3 = scale(
+      subtract(acceleration, gravity),
+      one.mass,
+    );
+    const spun = (turn: IAutoMovieVector3): IAutoMovieVector3 =>
+      turnInertia(one, rotation, turn);
+    const own: IAutoMovieVector3 = add(
+      spun(turningRate),
+      cross(turning, spun(turning)),
+    );
     return { force, moment: add(own, cross(subtract(position, centre), force)) };
   });
   return { body: number, rig, moved, mass, centre, wrenches };
@@ -51,5 +79,9 @@ function turnInertia(
 ): IAutoMovieVector3 {
   const { inverse, rotateVector } = AutoMovieGeometryQuaternion;
   const { x, y, z } = rotateVector(inverse(rotation), turn);
-  return rotateVector(rotation, { x: xx * x + xy * y + zx * z, y: xy * x + yy * y + yz * z, z: zx * x + yz * y + zz * z });
+  return rotateVector(rotation, {
+    x: xx * x + xy * y + zx * z,
+    y: xy * x + yy * y + yz * z,
+    z: zx * x + yz * y + zz * z,
+  });
 }

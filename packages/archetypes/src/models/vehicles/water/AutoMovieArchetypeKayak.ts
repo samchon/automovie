@@ -6,10 +6,10 @@ import type {
 } from "@automovie/interface";
 
 import { KAYAK_BANDS } from "../../../internal/watercraft-geometry/KAYAK_BANDS";
+import { KAYAK_BUILD } from "../../../internal/watercraft-geometry/KAYAK_BUILD";
 import { KAYAK_REFERENCE } from "../../../internal/watercraft-geometry/KAYAK_REFERENCE";
 import { KAYAK_UNITS } from "../../../internal/watercraft-geometry/KAYAK_UNITS";
 import { createKayakArchetype } from "../../../internal/watercraft-geometry/createKayakArchetype";
-import { KAYAK_BUILD } from "../../../internal/watercraft-geometry/KAYAK_BUILD";
 
 /** The canonical producer and authoring contract for a kayak. */
 export namespace AutoMovieArchetypeKayak {

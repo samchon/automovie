@@ -16,8 +16,7 @@ export function preparePlanarPolygonIntersect(
 ): (
   first: readonly PhysicalPlanarPolygon.IPoint[],
 ) => PhysicalPlanarPolygon.IPoint[] {
-  if (second.length === 0)
-    return (): PhysicalPlanarPolygon.IPoint[] => [];
+  if (second.length === 0) return (): PhysicalPlanarPolygon.IPoint[] => [];
   if (second.length < 3)
     return (first): PhysicalPlanarPolygon.IPoint[] => {
     if (first.length === 0) return [];

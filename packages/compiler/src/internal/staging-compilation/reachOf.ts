@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsReach } from "@automovie/kinematics";
 import { AutoMoviePhysicsClearancePreparing } from "@automovie/physics";
 
@@ -22,20 +25,30 @@ export function reachOf(
 ): number {
   // Whoever asks distances of a broken solid tells it. What can be read of it counts here.
   const { balls } = AutoMoviePhysicsClearancePreparing.prepare({
-    links: rig.links.map(({ id }) => ({ parent: -1, line: null, solids: rig.rig.links.find((one) => one.id === id)!.solids })),
+    links: rig.links.map(({ id }) => ({
+      parent: -1,
+      line: null,
+      solids: rig.rig.links.find((one) => one.id === id)!.solids,
+    })),
   }).value;
   let greatest: number = 0;
   for (const link of links) {
-    const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach({
-      rig,
-      from: { link: from, transform: WORLD.at },
-      to: { link, transform: WORLD.at },
-      free: null,
-      values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
-    });
+    const bound: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = boundReach(
+      {
+        rig,
+        from: { link: from, transform: WORLD.at },
+        to: { link, transform: WORLD.at },
+        free: null,
+        values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      },
+    );
     if (!bound.success) return Infinity;
-    const [x, y, z, radius] = balls.subarray(4 * link, 4 * link + 4) as unknown as readonly [number, number, number, number];
-    greatest = Math.max(greatest, bound.value.most + Math.sqrt(x * x + y * y + z * z) + radius);
+    const [x, y, z, radius] = balls.subarray(
+      4 * link,
+      4 * link + 4,
+    ) as unknown as readonly [number, number, number, number];
+    greatest =
+      Math.max(greatest, bound.value.most + Math.sqrt(x * x + y * y + z * z) + radius);
   }
   return greatest;
 }

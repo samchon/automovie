@@ -10,11 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeJavelin.Dimension;
-
-/** How far from either end the rule gauges the taper, metres. */
-const GAUGE: number = 0.15;
-
 /**
  * A shaft standing on its point, with a cord grip about its centre of gravity.
  * It is thickest there and tapers through the rule's gauges to a metal head and
@@ -145,3 +140,8 @@ export function declareJavelin(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeJavelin.Dimension;
+
+/** How far from either end the rule gauges the taper, metres. */
+const GAUGE: number = 0.15;

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
@@ -45,7 +48,8 @@ export function prepareGarmentDomain(
   const actor = entry.value.performers.find(({ id }) => id === wearer);
   const stood = actor && standGarmentWearer(reader, wearer, fitted.value, path);
   if (stood && !stood.success) return stood;
-  const [bone, frame] = [...stood?.value ?? []].find(([name]) => name === band.joint) ?? [];
+  const [bone, frame] = [...stood?.value ?? []].find(([name]) => name === band.joint) ??
+    [];
   const joint: IAutoMovieVector3 | undefined = bone && joints[bone];
   if (!actor || !bone || !frame || !joint) return motionFailure("motion.soft", "reference", band.joint,
     "a common joint on the neutral wearer and the posed performer",
@@ -54,7 +58,9 @@ export function prepareGarmentDomain(
   const left: IAutoMovieVector3 = garmentWearerLeft(joints);
   const place = Rigid.preparePoint(actor.root);
   const local = Rigid.prepareLocalDirection(frame);
-  const lower: number = band.depth === undefined ? Infinity : origin.y - band.depth;
+  const lower: number = band.depth === undefined
+    ? Infinity
+    : origin.y - band.depth;
   const positions: number[] = new Array<number>(rest.rest.length);
   const anchors: IAutoMovieSoftAnchor[] = [];
   for (let i = 0; i < rest.rest.length; i += 3) {
@@ -62,7 +68,9 @@ export function prepareGarmentDomain(
     const x: number = rest.rest[i]! - joint.x;
     const z: number = rest.rest[i + 2]! - joint.z;
     const delta: IAutoMovieVector3 = {
-      x: x * left.x + z * left.z, y: y - joint.y, z: z * left.x - x * left.z,
+      x: x * left.x + z * left.z,
+      y: y - joint.y,
+      z: z * left.x - x * left.z,
     };
     const p: IAutoMovieVector3 = place(V.add(frame.position, delta));
     positions[i] = p.x;
@@ -83,11 +91,24 @@ export function prepareGarmentDomain(
       "More than one boundary cycle uses this name.", [...path, "layer"]);
     rims.set(name, rim.particles[0]!);
   }
-  return { success: true, value: {
-    type: "indexed-cloth", version: 1, id: subject, units: "meter",
-    rest: positions, mass: [...rest.mass], indices: [...rest.indices],
-    ...(rest.uvs && { uvs: [...rest.uvs] }), rims: Object.fromEntries(rims),
-    solver: { ...structuredClone(fit.solver), ...rest.solver }, anchors, states: [], wind: null,
-    colliders: structuredClone(fit.colliders), selfCollision: fit.selfCollision,
-  } };
+  return {
+    success: true,
+    value: {
+      type: "indexed-cloth",
+      version: 1,
+      id: subject,
+      units: "meter",
+      rest: positions,
+      mass: [...rest.mass],
+      indices: [...rest.indices],
+      ...(rest.uvs && { uvs: [...rest.uvs] }),
+      rims: Object.fromEntries(rims),
+      solver: { ...structuredClone(fit.solver), ...rest.solver },
+      anchors,
+      states: [],
+      wind: null,
+      colliders: structuredClone(fit.colliders),
+      selfCollision: fit.selfCollision,
+    },
+  };
 }

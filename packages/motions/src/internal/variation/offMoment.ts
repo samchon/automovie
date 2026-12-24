@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingInstant } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingInstant,
+} from "@automovie/interface";
 
 import { after } from "../statement/after";
 import { at } from "../statement/at";
@@ -13,7 +16,15 @@ import { drawnOff } from "./drawnOff";
  * @param seconds Standard deviation.
  * @param key Equal for moments that the body misses by the same habit.
  */
-export function offMoment(id: string, planned: IAutoMovieInstantReference, seconds: number, key: string): readonly [habit: Omit<IAutoMovieStagingInstant, "location">, moment: Omit<IAutoMovieStagingInstant, "location">] {
+export function offMoment(
+  id: string,
+  planned: IAutoMovieInstantReference,
+  seconds: number,
+  key: string,
+): readonly [habit: Omit<IAutoMovieStagingInstant, "location">, moment: Omit<IAutoMovieStagingInstant, "location">] {
   const habit: string = `${id} by habit`;
-  return [after(habit, planned, drawnOff(seconds, "body", key)), after(id, at(habit), drawnOff(seconds, "occurrence", key))];
+  return [
+    after(habit, planned, drawnOff(seconds, "body", key)),
+    after(id, at(habit), drawnOff(seconds, "occurrence", key)),
+  ];
 }

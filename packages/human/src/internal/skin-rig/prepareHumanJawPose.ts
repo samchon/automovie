@@ -34,7 +34,11 @@ export function prepareHumanJawPose(input: {
   const offsets: ReturnType<typeof AutoMovieGeometrySkinning.prepareSkinOffsets> | undefined =
     mesh.skin?.correctives === undefined
       ? undefined
-      : AutoMovieGeometrySkinning.prepareSkinOffsets(mesh, restBones, skeleton.helpers);
+      : AutoMovieGeometrySkinning.prepareSkinOffsets(
+          mesh,
+          restBones,
+          skeleton.helpers,
+        );
   return (
     flexion: number,
     targets: readonly (readonly [IAutoMovieMeshMorphTarget, number])[],

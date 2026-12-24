@@ -22,8 +22,23 @@ export const HUMAN_JAW_LAW: IHumanJawLaw = {
   pivot: [-58.458, -44.195],
   channels: [
     { channel: "jawOpen", axis: [0, 0, -1], degrees: 20.701, slide: [0, 0, 0] },
-    { channel: "jawLeft", axis: [0, 0, -1], degrees: 0, slide: [4.3, -0.8, -6.6] },
-    { channel: "jawRight", axis: [0, 0, -1], degrees: 0, slide: [4.3, -0.8, 6.6] },
-    { channel: "jawForward", axis: [0, 0, -1], degrees: 0, slide: [8.3, -1.5, 0] },
+    {
+      channel: "jawLeft",
+      axis: [0, 0, -1],
+      degrees: 0,
+      slide: [4.3, -0.8, -6.6],
+    },
+    {
+      channel: "jawRight",
+      axis: [0, 0, -1],
+      degrees: 0,
+      slide: [4.3, -0.8, 6.6],
+    },
+    {
+      channel: "jawForward",
+      axis: [0, 0, -1],
+      degrees: 0,
+      slide: [8.3, -1.5, 0],
+    },
   ],
 };

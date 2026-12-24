@@ -9,10 +9,6 @@ import { difference as sub } from "../authored-measures/difference";
 import { scaled as mul } from "../authored-measures/scaled";
 import { drawGarmentStorage } from "./drawGarmentStorage";
 
-type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
-type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** A steel-tube garment rack: two posts on feet, a hanging rail and a lower rail. */
 export function createGarmentRackArchetype(
   params: AutoMovieArchetypeGarmentStorage.IGarmentRackParams,
@@ -125,3 +121,7 @@ export function createGarmentRackArchetype(
     physics: { mass: { dimension: "mass" }, material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeGarmentStorage.Affordance;
+type Dimension = AutoMovieArchetypeGarmentStorage.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

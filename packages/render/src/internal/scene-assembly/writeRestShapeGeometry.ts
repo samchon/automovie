@@ -209,7 +209,9 @@ function scatterAndMarkAttribute(
       // two draws keep the list as short as the parts they touch.
       const pending: { start: number; count: number } | undefined =
         attribute.updateRanges.find(
-          ({ start, count: length }: { start: number; count: number }): boolean =>
+          (
+            { start, count: length }: { start: number; count: number },
+          ): boolean =>
             start <= maxChanged + 1 && minChanged <= start + length,
         );
       if (pending === undefined)

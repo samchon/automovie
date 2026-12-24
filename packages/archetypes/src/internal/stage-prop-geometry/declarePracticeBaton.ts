@@ -9,8 +9,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeClub.Dimension;
-
 /** One straight round shaft on its butt, held near the butt by one hand. */
 export function declarePracticeBaton(
   params: Pick<AutoMovieArchetypePracticeBaton.IParams, "id" | "location">,
@@ -73,3 +71,5 @@ export function declarePracticeBaton(
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypeClub.Dimension;

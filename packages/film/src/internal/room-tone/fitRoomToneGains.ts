@@ -8,9 +8,6 @@ import { roomToneSlopePower } from "./roomToneSlopePower";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 
-/** Energy points in each octave; 512 move no octave by more than 0.0001 dB. */
-const POINTS: number = 256;
-
 /**
  * Fit the gains of octave bands behind a slope, so that each octave of the
  * output holds the energy the tilt gives it. The bands share one source, so
@@ -117,3 +114,6 @@ export function fitRoomToneGains(props: {
   }
   return { gains, error };
 }
+
+/** Energy points in each octave; 512 move no octave by more than 0.0001 dB. */
+const POINTS: number = 256;

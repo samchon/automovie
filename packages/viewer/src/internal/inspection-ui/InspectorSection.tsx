@@ -7,8 +7,8 @@ import {
 } from "react";
 
 import type { IAutoMovieViewerInspectorPanel } from "../../inspector/IAutoMovieViewerInspectorPanel";
-import { InspectorPanelBoundary } from "./InspectorPanelBoundary";
 import type { IInspectorHeading } from "./IInspectorHeading";
+import { InspectorPanelBoundary } from "./InspectorPanelBoundary";
 import { useInspectorHeading } from "./useInspectorHeading";
 
 /**

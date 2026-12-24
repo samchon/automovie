@@ -2,15 +2,6 @@ import type { IAutoMovieResolvedStatement } from "@automovie/interface";
 
 import { listKeys } from "./listKeys";
 
-/** What a row of keys wants of one coordinate at one second. */
-interface IWanted {
-  /** Its value, or `null` when it is one of several that share a value. */
-  readonly value: number | null;
-
-  /** Its rate where a key states one alone for it, or `null`. */
-  readonly rate: number | null;
-}
-
 /**
  * Tell which coordinates a row of keys wants at a second, and what it wants of each.
  *
@@ -37,17 +28,31 @@ export function keyedAt(
     const { coordinates } = row[0]!.use;
     const isAlone: boolean = coordinates.length === 1;
     let one: IWanted;
-    if (own !== undefined) one = { value: isAlone ? own.value : null, rate: isAlone ? own.rate : null };
+    if (own !== undefined)
+      one =
+        { value: isAlone ? own.value : null, rate: isAlone ? own.rate : null };
     else {
       if (statement.pace.type !== "keyed") continue;
-      const next: number = row.findIndex(({ moment }) => seconds[moment]! > second);
+      const next: number = row.findIndex(
+        ({ moment }) => seconds[moment]! > second,
+      );
       if (next < 1) continue;
       const [before, after] = [row[next - 1]!, row[next]!];
       const [from, to] = [seconds[before.moment]!, seconds[after.moment]!];
       const share: number = (second - from) / (to - from);
-      one = { value: isAlone ? before.value + share * (after.value - before.value) : null, rate: null };
+      one =
+        { value: isAlone ? before.value + share * (after.value - before.value) : null, rate: null };
     }
     for (const coordinate of coordinates) wanted.set(coordinate, one);
   }
   return wanted;
+}
+
+/** What a row of keys wants of one coordinate at one second. */
+interface IWanted {
+  /** Its value, or `null` when it is one of several that share a value. */
+  readonly value: number | null;
+
+  /** Its rate where a key states one alone for it, or `null`. */
+  readonly rate: number | null;
 }

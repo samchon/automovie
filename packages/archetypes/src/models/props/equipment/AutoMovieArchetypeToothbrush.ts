@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSqueeze } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSqueeze,
+} from "@automovie/interface";
+
 import { createToothbrushArchetype } from "../../../internal/handheld-accessories/createToothbrushArchetype";
 import type { AutoMovieArchetypeCareItem } from "./AutoMovieArchetypeCareItem";
 

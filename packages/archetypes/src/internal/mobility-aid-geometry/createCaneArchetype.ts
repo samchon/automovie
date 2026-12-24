@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCane } from "../../models/props/equipment/AutoMovieArchetypeCane";
 import { touching } from "../contact-surfaces/touching";
 import { drawMobilityAid } from "./drawMobilityAid";
@@ -21,10 +22,16 @@ export function createCaneArchetype(
   const handleLength = { dimension: "handleLength" } as const;
   const handleDiameter = { dimension: "handleDiameter" } as const;
   const radius = { operator: "*", left: 0.5, right: diameter } as const;
-  const gripRadius = { operator: "*", left: 0.5, right: handleDiameter } as const;
+  const gripRadius = {
+    operator: "*",
+    left: 0.5,
+    right: handleDiameter,
+  } as const;
   const shaft = { operator: "-", left: height, right: gripRadius } as const;
   return {
-    type: "model", id: params.id ?? "mobilityAid", location: params.location,
+    type: "model",
+    id: params.id ?? "mobilityAid",
+    location: params.location,
     name: "walking cane",
     draw: drawMobilityAid("cane", params, seed),
     parts: [

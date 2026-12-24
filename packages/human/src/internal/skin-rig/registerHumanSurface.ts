@@ -1,8 +1,8 @@
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionDiagnostic,
-  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanExtremityDimensions,
+  IAutoMovieHumanEyeGlobe,
   IAutoMovieHumanSharedSkeleton,
 } from "@automovie/interface";
 
@@ -49,30 +49,47 @@ export function registerHumanSurface(input: {
   }
   const notes: IAutoMovieConstructionDiagnostic[] = [...surface.notes];
   const mesh: IRegisteredHumanConstruction.IPacked["mesh"] = {
-    positions, indices, owners,
+    positions,
+    indices,
+    owners,
     coordinates: settleHumanOpenings(
       { positions, indices, owners, coordinates: drawn },
-      [...[...POCKETS.keys()].map((pocket) => [pocket]), [...HUMAN_MOUTH_LINING_OWNERS]],
+      [
+        ...[...POCKETS.keys()].map((pocket) => [pocket]),
+        [...HUMAN_MOUTH_LINING_OWNERS],
+      ],
       notes,
     ),
   };
 
   const { frames, leftFrames } = registerHumanSkinFrames(bind, {
-    left: humanMalleolarLine(feet?.left, sex), right: humanMalleolarLine(feet?.right, sex),
+    left: humanMalleolarLine(feet?.left, sex),
+    right: humanMalleolarLine(feet?.right, sex),
   });
-  const eyePieces: NonNullable<IPrepareHumanSkinOptions["eyePieces"]> = [...POCKETS].map(([pocket, name]) => {
+  const eyePieces: NonNullable<IPrepareHumanSkinOptions["eyePieces"]> = [...POCKETS].map((
+    [pocket, name],
+  ) => {
     const [x, y, z] = (name.endsWith(".mirror") ? leftFrames : frames).get("eye")!.origin;
     const owner: number = owners.indexOf(pocket);
     const points: AutoMovieVector3Tuple[] = [];
     for (let i = 0; i < positions.length; i += 3)
-      if (mesh.coordinates[i] === owner) points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
+      if (mesh.coordinates[i] === owner)
+        points.push([positions[i]!, positions[i + 1]!, positions[i + 2]!]);
     return { name, ...registerHumanEye([x / 1000, y / 1000, z / 1000], points, eyeGlobe, notes) };
   });
 
   return {
-    skeleton, bind, mesh, frames,
+    skeleton,
+    bind,
+    mesh,
+    frames,
     options: {
-      ...options, ...face, leftFrames, eyePieces, ...(eyeGlobe && { eyeGlobe }), diagnostics: notes,
+      ...options,
+      ...face,
+      leftFrames,
+      eyePieces,
+      ...(eyeGlobe && { eyeGlobe }),
+      diagnostics: notes,
       mouthPieces: buildHumanMouthPieces(face.mouth),
     },
   };

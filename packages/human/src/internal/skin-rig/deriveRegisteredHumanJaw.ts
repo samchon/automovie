@@ -14,9 +14,6 @@ import { humanJawAngles } from "./humanJawAngles";
 import { humanJawCircle } from "./humanJawCircle";
 import { humanJawFlexion } from "./humanJawFlexion";
 
-/** Widest excursion aside that a prepared jaw states, in millimetres. */
-const WIDEST: number = 25;
-
 /**
  * Register one neutral mandible and its maximum opening in figure mm.
  * A fixed effective centre reproduces the two observations exactly. The
@@ -87,7 +84,9 @@ export function deriveRegisteredHumanJaw(
         : !(seen & 4)
           ? "lower.left"
           : "lower.right";
-    throw new RangeError(`Expected exactly one registered ${name}.centralIncisor.`);
+    throw new RangeError(
+      `Expected exactly one registered ${name}.centralIncisor.`,
+    );
   }
   const neutral: number = V.distance(upper, lower);
   if (!(maximum > neutral))
@@ -129,7 +128,10 @@ export function deriveRegisteredHumanJaw(
   const pivot: AutoMovieVector3Tuple = V.add(centre, offset);
   // Compare with the survey's millimetre-to-metre conversion before
   // binding any targets. Multiplying by 0.001 can round differently.
-  if (nativePivot && pivot.some((value: number, i: number): boolean => value / 1000 !== nativePivot[i]))
+  if (
+    nativePivot &&
+    pivot.some((value: number, i: number): boolean => value / 1000 !== nativePivot[i])
+  )
     throw new RangeError("The calibrated jaw hinge differs from the registered bind pivot.");
   const lever: AutoMovieVector3Tuple = V.sub(lower, pivot);
   const metric: ReturnType<typeof humanJawCircle> =
@@ -157,7 +159,11 @@ export function deriveRegisteredHumanJaw(
   ];
 
   function note(channel: string, detail: string): void {
-    notes.push({ node: "jaw", contract: `the registered motion ${channel}`, detail });
+    notes.push({
+      node: "jaw",
+      contract: `the registered motion ${channel}`,
+      detail,
+    });
   }
   // A displacement limit alone cannot identify condylar or incisal
   // guidance. Only the observed rigid channels are available.
@@ -167,7 +173,10 @@ export function deriveRegisteredHumanJaw(
   ): { readonly motion: IHumanJawRig.IChannel; readonly distance: number } | null {
     const q: AutoMovieQuaternionTuple = endpoint.rotation;
     if (!(Math.abs(Math.hypot(...q) - 1) <= 64 * Number.EPSILON)) {
-      note(channel, "Its rotation has no unit length. The jaw is drawn without this motion.");
+      note(
+        channel,
+        "Its rotation has no unit length. The jaw is drawn without this motion.",
+      );
       return null;
     }
     const [flexion, abduction, twist]: ReturnType<typeof humanJawAngles> = humanJawAngles(
@@ -178,7 +187,10 @@ export function deriveRegisteredHumanJaw(
         !((channel === "jawLeft" ? -abduction : abduction) > 0))
       note(channel, "It shifts the jaw aside without a turn about the condyle of that side. It is drawn as it was registered.");
     if (!(flexion >= 0 && flexion <= flexionLimit)) {
-      note(channel, `It opens the jaw by ${flexion.toFixed(2)} degrees, outside 0 to ${flexionLimit.toFixed(2)}. The jaw is drawn without this motion.`);
+      note(
+        channel,
+        `It opens the jaw by ${flexion.toFixed(2)} degrees, outside 0 to ${flexionLimit.toFixed(2)}. The jaw is drawn without this motion.`,
+      );
       return null;
     }
     const shift: AutoMovieVector3Tuple = V.add(
@@ -193,7 +205,10 @@ export function deriveRegisteredHumanJaw(
       ? V.dot(shift, axes[0])
       : V.dot(shift, axes[2]) * (channel === "jawLeft" ? -1 : 1);
     if (!(distance > 0)) {
-      note(channel, "It moves the lower incisors the other way. The jaw is drawn without this motion.");
+      note(
+        channel,
+        "It moves the lower incisors the other way. The jaw is drawn without this motion.",
+      );
       return null;
     }
     if (channel === "jawForward") {
@@ -241,7 +256,10 @@ export function deriveRegisteredHumanJaw(
     aside = Math.max(left, rightward);
     const precision: number = 128 * Number.EPSILON * V.norm(arm);
     if (aside > WIDEST) {
-      note("jawLeft, jawRight", `The incisors move ${aside.toFixed(2)} mm aside, further than ${WIDEST} mm. The jaw is drawn without these motions.`);
+      note(
+        "jawLeft, jawRight",
+        `The incisors move ${aside.toFixed(2)} mm aside, further than ${WIDEST} mm. The jaw is drawn without these motions.`,
+      );
       [left, rightward, aside] = [0, 0, 0];
     } else {
       if (Math.abs(aside - lateral) <= precision) aside = lateral;
@@ -252,7 +270,9 @@ export function deriveRegisteredHumanJaw(
     }
   } else if (sides && (sides[0] ?? sides[1]))
     note(sides[0] ? "jawLeft" : "jawRight", "The other side has no motion that can be drawn, and the two are drawn together or not at all.");
-  const forwards: ReturnType<typeof excursion> = registration.protrusion ? excursion("jawForward", registration.protrusion) : null;
+  const forwards: ReturnType<typeof excursion> = registration.protrusion
+    ? excursion("jawForward", registration.protrusion)
+    : null;
   if (forwards) channels.push(forwards.motion);
   const protrusion: number = forwards?.distance ?? 0;
   return {
@@ -281,3 +301,6 @@ export function deriveRegisteredHumanJaw(
     },
   };
 }
+
+/** Widest excursion aside that a prepared jaw states, in millimetres. */
+const WIDEST: number = 25;

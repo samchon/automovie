@@ -1,5 +1,13 @@
-import { AutoMovieGeometryMotionKeys, AutoMovieGeometrySkinKeys } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedRig, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import {
+  AutoMovieGeometryMotionKeys,
+  AutoMovieGeometrySkinKeys,
+} from "@automovie/geometry";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedSampleBody,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderBodyMotion } from "../../scene/mesh/IAutoMovieRenderBodyMotion";
 import type { IAutoMovieRenderSkinWorkers } from "../../scene/mesh/IAutoMovieRenderSkinWorkers";
@@ -82,10 +90,15 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
 }): IStagedSkin {
   /** Each solver with the shape it was prepared from. */
   const solvers: Map<IContactPoser, readonly [AutoMovieGeometrySkinKeys.ISource, AutoMovieGeometrySkinKeys.ISolver]> = new Map();
-  function solverOf(contact: IContactPoser, source: AutoMovieGeometrySkinKeys.ISource): AutoMovieGeometrySkinKeys.ISolver {
+  function solverOf(
+    contact: IContactPoser,
+    source: AutoMovieGeometrySkinKeys.ISource,
+  ): AutoMovieGeometrySkinKeys.ISolver {
     const known = solvers.get(contact);
     if (known && known[0] === source) return known[1];
-    const solver: AutoMovieGeometrySkinKeys.ISolver = AutoMovieGeometrySkinKeys.prepareSolver(source);
+    const solver: AutoMovieGeometrySkinKeys.ISolver = AutoMovieGeometrySkinKeys.prepareSolver(
+      source,
+    );
     solvers.set(contact, [source, solver]);
     return solver;
   }
@@ -96,27 +109,67 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
   }
 
   /** Cut the motion for one skin, and tell how its surface is asked for and judged. */
-  function partsOf(contact: IContactPoser, source: AutoMovieGeometrySkinKeys.ISource, { motion, body, interval, read }: IAutoMovieRenderBodyMotion): { readonly parts: readonly IPart[]; readonly miss: Miss } {
+  function partsOf(
+    contact: IContactPoser,
+    source: AutoMovieGeometrySkinKeys.ISource,
+    { motion, body, interval, read }: IAutoMovieRenderBodyMotion,
+  ): { readonly parts: readonly IPart[]; readonly miss: Miss } {
     const levers: ISkinReaches = measureSkinReaches(source.mesh, source.rest);
-    const folds: readonly IStagedFold[] = listStagedFolds(source.mesh, levers, linkOf, (link): number => rig.links[link]!.parent);
-    const reaches: ReadonlyMap<number, number> = channelReaches(source, outputs);
-    const tolerance = (lever: number): number => Math.min(SURFACE_TOLERANCE, lever * LEVER_SHARE);
-    const limits: Float64Array = limitStagedSkin(source.mesh, levers, tolerance);
+    const folds: readonly IStagedFold[] = listStagedFolds(
+      source.mesh,
+      levers,
+      linkOf,
+      (link): number => rig.links[link]!.parent,
+    );
+    const reaches: ReadonlyMap<number, number> = channelReaches(
+      source,
+      outputs,
+    );
+    const tolerance = (lever: number): number => Math.min(
+      SURFACE_TOLERANCE,
+      lever * LEVER_SHARE,
+    );
+    const limits: Float64Array = limitStagedSkin(
+      source.mesh,
+      levers,
+      tolerance,
+    );
     /** Whether each coordinate moves the skin, for the others must not ask for a solve. */
-    const links: ReadonlySet<number> = new Set(folds.flatMap(({ from, to }): readonly number[] => stagedWay(rig, from, to).map(({ link }): number => link)));
-    const moving: readonly number[] = rig.coordinates.flatMap(({ link }, i): readonly number[] => links.has(link) || reaches.has(i) ? [i] : []);
+    const links: ReadonlySet<number> = new Set(
+      folds.flatMap(({ from, to }): readonly number[] =>
+        stagedWay(rig, from, to).map(({ link }): number => link),
+      ),
+    );
+    const moving: readonly number[] = rig.coordinates.flatMap(
+      ({ link }, i): readonly number[] =>
+        links.has(link) || reaches.has(i) ? [i] : [],
+    );
     return {
-      miss: AutoMovieGeometrySkinKeys.prepareMiss(source.reach, limits.length, limits),
-      parts: stagedSkinSteps({ motion, body, interval, folds, reaches, tolerance, longest: LONGEST_STEP }).map(partOf),
+      miss: AutoMovieGeometrySkinKeys.prepareMiss(
+        source.reach,
+        limits.length,
+        limits,
+      ),
+      parts: stagedSkinSteps({ motion, body, interval, folds, reaches, tolerance, longest: LONGEST_STEP }).map(
+        partOf,
+      ),
     };
 
-    function partOf({ start, end, count }: ReturnType<typeof stagedSkinSteps>[number]): IPart {
-      const secondOf = (pose: number): number => pose === count ? end : start + (pose * (end - start)) / count;
+    function partOf(
+      { start, end, count }: ReturnType<typeof stagedSkinSteps>[number],
+    ): IPart {
+      const secondOf = (pose: number): number => pose === count
+        ? end
+        : start + (pose * (end - start)) / count;
       function valuesOf(pose: number): Float64Array {
-        const side: AutoMovieCompilerSide = pose === count && end > start ? "left" : "right";
+        const side: AutoMovieCompilerSide = pose === count && end > start
+          ? "left"
+          : "right";
         const sample: IAutoMovieStagedSampleBody = read(secondOf(pose), side);
         // A body is hidden while it does not exist, so any pose may stand there.
-        return sample.type === "absent" ? motion.bodies[body]!.still : sample.values;
+        return sample.type === "absent"
+          ? motion.bodies[body]!.still
+          : sample.values;
       }
       const requests: Map<number, AutoMovieGeometrySkinKeys.IRequest> = new Map();
       return {
@@ -146,9 +199,14 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
     }
   }
 
-  function prepare(motion: IAutoMovieRenderBodyMotion, workers?: IAutoMovieRenderSkinWorkers): IStagedSkinPlayer {
+  function prepare(
+    motion: IAutoMovieRenderBodyMotion,
+    workers?: IAutoMovieRenderSkinWorkers,
+  ): IStagedSkinPlayer {
     const { interval: { start, end } }: { readonly interval: IAutoMovieMotionInterval } = motion;
-    const tracks: readonly ITrack[] = contacts.map((): ITrack => ({ keys: [], whole: false }));
+    const tracks: readonly ITrack[] = contacts.map(
+      (): ITrack => ({ keys: [], whole: false }),
+    );
     /** The seconds that someone waits for. */
     const waiting: Map<() => void, number> = new Map();
     let stop: () => void = (): void => undefined;
@@ -161,25 +219,53 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
       return whole || (keys.length > 0 && second < keys.at(-1)!.second);
     }
     function tell(): void {
-      for (const [resolve, second] of waiting) if (tracks.every((track): boolean => holds(track, second))) {
+      for (const [resolve, second] of waiting) if (
+        tracks.every((
+        track,
+      ): boolean => holds(track, second))
+      ) {
         waiting.delete(resolve);
         resolve();
       }
     }
     async function solve(contact: IContactPoser, track: ITrack): Promise<void> {
       const source: AutoMovieGeometrySkinKeys.ISource = contact.source();
-      const { parts, miss }: ReturnType<typeof partsOf> = partsOf(contact, source, motion);
+      const { parts, miss }: ReturnType<typeof partsOf> = partsOf(
+        contact,
+        source,
+        motion,
+      );
       /** Tell of a part whose skin is still too far off where its folds are deepest. */
-      function admit({ secondOf }: IPart, { pose }: IProbe, times: number): void {
+      function admit(
+        { secondOf }: IPart,
+        { pose }: IProbe,
+        times: number,
+      ): void {
         if (times > 1) tellMiss(secondOf(pose), times);
       }
       if (!workers || !source.portable) {
-        const solver: AutoMovieGeometrySkinKeys.ISolver = solverOf(contact, source);
-        const choose = ({ choice: { poses, tolerance, requestOf }, secondOf }: IPart, part: number): readonly IKey[] =>
-          AutoMovieGeometryMotionKeys.select(poses, (at): AutoMovieGeometrySkinKeys.ISurface => solver.solve(requestOf(at)), miss, tolerance)
+        const solver: AutoMovieGeometrySkinKeys.ISolver = solverOf(
+          contact,
+          source,
+        );
+        const choose = (
+          { choice: { poses, tolerance, requestOf }, secondOf }: IPart,
+          part: number,
+        ): readonly IKey[] =>
+          AutoMovieGeometryMotionKeys.select(poses, (
+            at,
+          ): AutoMovieGeometrySkinKeys.ISurface => solver.solve(requestOf(at)), miss, tolerance)
             .map(({ pose, value }): IKey => ({ second: secondOf(pose), part, pose, value: { ...value, shading: solver.shade(requestOf(pose), value.offsets), offsets: null } }));
-        const measure = ({ choice }: IPart, { pose, from, to, share }: IProbe): number =>
-          miss(from.value, to.value, share, solver.solve(choice.requestOf(pose)));
+        const measure = (
+          { choice }: IPart,
+          { pose, from, to, share }: IProbe,
+        ): number =>
+          miss(
+            from.value,
+            to.value,
+            share,
+            solver.solve(choice.requestOf(pose)),
+          );
         for (const [i, part] of parts.entries()) {
           let keys: readonly IKey[] = choose(part, i);
           const probe: IProbe | null = probeDeepest(keys);
@@ -198,16 +284,30 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
       try {
         /** The keys found so far, in their order, each with its normals. */
         let shaded: Promise<void> = Promise.resolve();
-        async function choose({ choice, secondOf }: IPart, part: number, found: (key: IKey) => void): Promise<void> {
+        async function choose(
+          { choice, secondOf }: IPart,
+          part: number,
+          found: (key: IKey) => void,
+        ): Promise<void> {
           await chooseKeys(lanes, choice, miss, (pose, value): void => {
-            shaded = Promise.all([lanes.shade(choice.requestOf(pose), value), shaded]).then(([shading]): void =>
+            shaded = Promise.all([lanes.shade(choice.requestOf(pose), value), shaded]).then((
+              [shading],
+            ): void =>
               found({ second: secondOf(pose), part, pose, value: { ...value, shading, offsets: null } }));
             // The whole track fails with it.
             shaded.catch((): void => undefined);
           });
         }
-        const measure = async ({ choice }: IPart, { pose, from, to, share }: IProbe): Promise<number> =>
-          miss(from.value, to.value, share, await lanes.solve(choice.requestOf(pose), Promise.resolve()));
+        const measure = async (
+          { choice }: IPart,
+          { pose, from, to, share }: IProbe,
+        ): Promise<number> =>
+          miss(
+            from.value,
+            to.value,
+            share,
+            await lanes.solve(choice.requestOf(pose), Promise.resolve()),
+          );
         for (const [i, part] of parts.entries())
           await choose(part, i, (key): void => {
             track.keys.push(key);
@@ -217,15 +317,28 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
         track.whole = true;
         tell();
         // The motion can play by now. What is found between its keys replaces them.
-        const probes: readonly (IProbe | null)[] = parts.map((_, i): IProbe | null => probeDeepest(track.keys.filter(({ part }): boolean => part === i)));
-        const misses: readonly number[] = await Promise.all(parts.map(async (part, i): Promise<number> => probes[i] ? measure(part, probes[i]) : 0));
+        const probes: readonly (IProbe | null)[] = parts.map(
+          (_, i): IProbe | null =>
+            probeDeepest(track.keys.filter(({ part }): boolean => part === i)),
+        );
+        const misses: readonly number[] = await Promise.all(
+          parts.map(async (part, i): Promise<number> =>
+            probes[i] ? measure(part, probes[i]) : 0,
+          ),
+        );
         for (const [i, part] of parts.entries()) if (misses[i]! > 1) {
           const half: IPart = part.halve();
           const keys: IKey[] = [];
           await choose(half, i, (key): void => void keys.push(key));
           await shaded;
-          const first: number = track.keys.findIndex((key): boolean => key.part === i);
-          track.keys.splice(first, track.keys.filter((key): boolean => key.part === i).length, ...keys);
+          const first: number = track.keys.findIndex(
+            (key): boolean => key.part === i,
+          );
+          track.keys.splice(
+            first,
+            track.keys.filter((key): boolean => key.part === i).length,
+            ...keys,
+          );
           const again: IProbe | null = probeDeepest(keys);
           if (again) admit(half, again, await measure(half, again));
         }
@@ -235,11 +348,17 @@ export function prepareStagedSkin({ contacts, rig, outputs, poseOf, linkOf, tell
     }
 
     // Without workers every key is there before the first await returns.
-    const done: Promise<void> = Promise.race([stopped, Promise.all(contacts.map((contact, i): Promise<void> => solve(contact, tracks[i]!))).then((): void => undefined)]);
+    const done: Promise<void> = Promise.race([
+      stopped,
+      Promise.all(contacts.map((contact, i): Promise<void> => solve(contact, tracks[i]!))).then(
+        (): void => undefined,
+      ),
+    ]);
     return {
       done, stop,
       ready: (second): Promise<void> => {
-        if (tracks.every((track): boolean => holds(track, second))) return Promise.resolve();
+        if (tracks.every((track): boolean => holds(track, second)))
+          return Promise.resolve();
         const reached: Promise<void> = new Promise((resolve): void => {
           waiting.set(resolve, second);
         });
@@ -299,7 +418,8 @@ function probeDeepest(keys: readonly IKey[]): IProbe | null {
     }
   if (!deepest) return null;
   // The last pose of a part has no step after it.
-  const pose: number = Math.min(Math.floor(deepest.pose), Math.ceil(keys.at(-1)!.pose) - 1) + 0.5;
+  const pose: number = Math.min(Math.floor(deepest.pose), Math.ceil(keys.at(-1)!.pose) - 1) +
+    0.5;
   const next: number = keys.findIndex((key): boolean => key.pose > pose);
   if (next <= 0) return null;
   const [from, to]: readonly [IKey, IKey] = [keys[next - 1]!, keys[next]!];
@@ -313,13 +433,17 @@ async function chooseKeys(
   miss: Miss,
   add: (pose: number, value: AutoMovieGeometrySkinKeys.ISurface) => void,
 ): Promise<void> {
-  const known: readonly number[] | null = (await lanes.choices?.read(choice)) ?? null;
+  const known: readonly number[] | null = (await lanes.choices?.read(choice)) ??
+    null;
   if (known) {
     // The first keys play first, so later ones only fill the lanes.
     const values: Promise<AutoMovieGeometrySkinKeys.ISurface>[] = [];
     for (const [i, pose] of known.entries()) {
       while (values.length < Math.min(known.length, i + 1 + lanes.count)) {
-        const value: Promise<AutoMovieGeometrySkinKeys.ISurface> = lanes.solve(choice.requestOf(known[values.length]!), Promise.resolve());
+        const value: Promise<AutoMovieGeometrySkinKeys.ISurface> = lanes.solve(
+          choice.requestOf(known[values.length]!),
+          Promise.resolve(),
+        );
         // A failure is met where the loop comes to it.
         value.catch((): void => undefined);
         values.push(value);
@@ -336,7 +460,9 @@ async function chooseKeys(
       void needed.then((): void => void asked.push(pose));
       return lanes.solve(choice.requestOf(pose), needed);
     },
-    miss, choice.tolerance, lanes.count,
+    miss,
+    choice.tolerance,
+    lanes.count,
     ({ pose, value }): void => {
       keys.push(pose);
       add(pose, value);
@@ -351,14 +477,22 @@ async function chooseKeys(
  * A target that follows a channel through a curve is not listed, because its rate
  * jumps at the corners of the curve. The longest step alone limits it.
  */
-function channelReaches({ mesh: { targets = [] } }: AutoMovieGeometrySkinKeys.ISource, { channelsOf }: IStagedOutputs): ReadonlyMap<number, number> {
-  const names: ReadonlySet<string> = new Set(targets.map(({ name }): string => name));
+function channelReaches(
+  { mesh: { targets = [] } }: AutoMovieGeometrySkinKeys.ISource,
+  { channelsOf }: IStagedOutputs,
+): ReadonlyMap<number, number> {
+  const names: ReadonlySet<string> = new Set(
+    targets.map(({ name }): string => name),
+  );
   const reaches: Map<number, number> = new Map();
   for (const { name, driver, positions } of targets) {
     if (driver) continue;
     let most: number = 0;
-    for (let at: number = 0; at < positions.length; at += 3) most = Math.max(most, Math.hypot(positions[at]!, positions[at + 1]!, positions[at + 2]!));
-    for (const channel of channelsOf(name, names)) reaches.set(channel, (reaches.get(channel) ?? 0) + most);
+    for (let at: number = 0; at < positions.length; at += 3)
+      most =
+        Math.max(most, Math.hypot(positions[at]!, positions[at + 1]!, positions[at + 2]!));
+    for (const channel of channelsOf(name, names))
+      reaches.set(channel, (reaches.get(channel) ?? 0) + most);
   }
   return reaches;
 }

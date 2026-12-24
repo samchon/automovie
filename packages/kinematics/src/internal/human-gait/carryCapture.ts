@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieHullEdge, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHullEdge,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Carry a capture point through a support that steers it as well as it can.
@@ -24,11 +27,22 @@ export function carryCapture(props: {
   seconds: number;
 }): IAutoMovieVector3 {
   const { point, aim, hull, frequency, seconds } = props;
-  const wanted: IAutoMovieVector3 = V.addScaled(point, V.subtract(point, aim), 1 / Math.expm1(frequency * seconds));
+  const wanted: IAutoMovieVector3 = V.addScaled(
+    point,
+    V.subtract(point, aim),
+    1 / Math.expm1(frequency * seconds),
+  );
   let pressure: IAutoMovieVector3 = wanted;
   if (!Math3.preparePointInHull(hull)(wanted)) {
-    const { start, end }: IAutoMovieHullEdge = Math3.prepareNearestHullEdge(hull)(wanted);
-    pressure = { ...Math3.prepareClosestPointOnSegmentXZ(start, end)(wanted), y: point.y };
+    const { start, end }: IAutoMovieHullEdge = Math3.prepareNearestHullEdge(hull)(
+      wanted,
+    );
+    pressure =
+      { ...Math3.prepareClosestPointOnSegmentXZ(start, end)(wanted), y: point.y };
   }
-  return V.addScaled(pressure, V.subtract(point, pressure), Math.exp(frequency * seconds));
+  return V.addScaled(
+    pressure,
+    V.subtract(point, pressure),
+    Math.exp(frequency * seconds),
+  );
 }

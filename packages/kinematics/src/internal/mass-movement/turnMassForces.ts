@@ -15,10 +15,16 @@ export function turnMassForces(
   centre: Vector,
 ): Vector {
   const span = { begin, end: begin + length };
-  const read = ({ x, y, z }: ILevelPolynomials): Vector => ({ x: readPolynomial(x, at), y: readPolynomial(y, at), z: readPolynomial(z, at) });
+  const read = ({ x, y, z }: ILevelPolynomials): Vector => ({
+    x: readPolynomial(x, at),
+    y: readPolynomial(y, at),
+    z: readPolynomial(z, at),
+  });
   let sum: Vector = { x: 0, y: 0, z: 0 };
   for (const { force, moment, at: place } of phases[phase]!.source.applied) {
-    if (place) sum = V.add(sum, V.cross(V.subtract(read(cutLevelCurve(place, span, turn, set)), centre), read(cutLevelCurve(force, span, turn))));
+    if (place)
+      sum =
+        V.add(sum, V.cross(V.subtract(read(cutLevelCurve(place, span, turn, set)), centre), read(cutLevelCurve(force, span, turn))));
     if (moment) sum = V.add(sum, read(cutLevelCurve(moment, span, turn)));
   }
   return sum;

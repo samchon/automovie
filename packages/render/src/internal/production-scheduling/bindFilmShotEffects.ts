@@ -1,8 +1,7 @@
-import { liveLayer } from "../draw-session/liveLayer";
-
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 import { bindDrawSceneShotEffects } from "../draw-session/bindDrawSceneShotEffects";
+import { liveLayer } from "../draw-session/liveLayer";
 import type { ISceneShotEffects } from "../shot-effects/ISceneShotEffects";
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
 import { buildSceneShotEffects } from "../shot-effects/buildSceneShotEffects";

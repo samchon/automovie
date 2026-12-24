@@ -126,7 +126,9 @@ export function declareIceSkate(
         color: "#adb8c0",
         shape: {
           type: "loft",
-          outer: STATIONS.map((station): Bind<readonly IAutoMovieModelPoint[]> => {
+          outer: STATIONS.map((
+            station,
+          ): Bind<readonly IAutoMovieModelPoint[]> => {
             const z = along(station);
             const y = sum(edge(station), grind);
             return [
@@ -144,7 +146,9 @@ export function declareIceSkate(
         color: "#c9d2d9",
         shape: {
           type: "loft" as const,
-          outer: STATIONS.map((station): Bind<readonly IAutoMovieModelPoint[]> => {
+          outer: STATIONS.map((
+            station,
+          ): Bind<readonly IAutoMovieModelPoint[]> => {
             const z = along(station);
             const y = sum(edge(station), grind);
             return [

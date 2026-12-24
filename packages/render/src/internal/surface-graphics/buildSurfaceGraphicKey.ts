@@ -100,7 +100,10 @@ export function buildSurfaceGraphicKey(
       if (text.value === null) continue;
       drawn = text.value;
     } else if (layer.kind === "image") {
-      const image: ISurfaceGraphicMesh | null = surfaceGraphicImageMesh(layer, props);
+      const image: ISurfaceGraphicMesh | null = surfaceGraphicImageMesh(
+        layer,
+        props,
+      );
       if (image === null) continue;
       drawn = image;
     } else drawn =
@@ -172,8 +175,8 @@ export function buildSurfaceGraphicKey(
     // A layer may change its picture with the view; its seal covers the same.
     if (!fed.has(child))
       seal.onBeforeRender = (): void => {
-        seal.material.map = material.map;
-      };
+      seal.material.map = material.map;
+    };
     fixShadowRole(seal, { cast: false, receive: false });
     seal.renderOrder = SURFACE_GRAPHIC_ORDER + 1 + graphic.layers.length;
     group.add(seal);

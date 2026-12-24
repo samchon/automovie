@@ -9,8 +9,8 @@ import type {
 } from "@automovie/interface";
 
 import { besides } from "../../../internal/gesture/besides";
-import { handledBeat } from "../../../internal/work/handledBeat";
 import { handWay } from "../../../internal/work/handWay";
+import { handledBeat } from "../../../internal/work/handledBeat";
 import { pressedBeat } from "../../../internal/work/pressedBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanMechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
@@ -20,19 +20,6 @@ import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/r
 export namespace AutoMovieMotionHumanAccess {
   /** The parameters of {@link unlockKnockAndRing}. */
   export type IAccess = IKeyTurn | ICardTap | ICodeEntry | IKnock | IRing;
-
-  interface IAccessShared extends IAutoMovieMotionHumanTemplateParams {
-    readonly hand: AutoMovieHumanSide;
-
-    /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
-    readonly body?: besides.IBody;
-  }
-
-  /** A thing that is in the hand as the act opens, or that the hand takes first. */
-  interface ICarried extends IAccessShared {
-    /** How the hand takes it; it is in the hand already when absent. */
-    readonly taken?: Omit<handledBeat.ITaken, "type">;
-  }
 
   /** Put a key into a lock, turn it and draw it out. */
   export interface IKeyTurn extends ICarried {
@@ -91,7 +78,10 @@ export namespace AutoMovieMotionHumanAccess {
   }
 
   /** Type a code on a wall keypad. */
-  export interface ICodeEntry extends IAccessShared, Omit<pressedBeat.IPressed, "name" | "prop" | "hand" | "keys"> {
+  export interface ICodeEntry
+    extends
+      IAccessShared,
+      Omit<pressedBeat.IPressed, "name" | "prop" | "hand" | "keys"> {
     readonly mode: "keypad";
 
     readonly keypad: IAutoMoviePropRef<`keys${number}` | "enterKey">;
@@ -155,7 +145,9 @@ export namespace AutoMovieMotionHumanAccess {
    * @param props The mode, the things and the paces.
    * @returns The play. A key and a card stay in the hand, and the turned key moves the `bolt` that is named.
    */
-  export function unlockKnockAndRing(props: IAccess): IAutoMovieMotionHumanPlay {
+  export function unlockKnockAndRing(
+    props: IAccess,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.mode) {
       case "key":
         return keyed(props);
@@ -164,8 +156,13 @@ export namespace AutoMovieMotionHumanAccess {
       case "keypad": {
         const { keypad, code, enter } = props;
         return pressed(props, "key", {
-          ...props, name: "key", prop: keypad,
-          keys: [...[...code].map((digit) => `keys${digit}`), ...(enter === undefined ? [] : ["enterKey"])],
+          ...props,
+          name: "key",
+          prop: keypad,
+          keys: [
+            ...[...code].map((digit) => `keys${digit}`),
+            ...(enter === undefined ? [] : ["enterKey"]),
+          ],
         });
       }
       case "knock":
@@ -181,39 +178,106 @@ export namespace AutoMovieMotionHumanAccess {
     }
   }
 
+  interface IAccessShared extends IAutoMovieMotionHumanTemplateParams {
+    readonly hand: AutoMovieHumanSide;
+
+    /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
+    readonly body?: besides.IBody;
+  }
+
+  /** A thing that is in the hand as the act opens, or that the hand takes first. */
+  interface ICarried extends IAccessShared {
+    /** How the hand takes it; it is in the hand already when absent. */
+    readonly taken?: Omit<handledBeat.ITaken, "type">;
+  }
+
   const NAME = "unlockKnockAndRing";
 
   function keyed(props: IKeyTurn): IAutoMovieMotionHumanPlay {
     const { key, lock, gap, depth, turn, bolt, pace } = props;
     /** The tip on the axis of the lock, looking into it. */
-    const tip = (name: string, seconds: number, out: number, yaw: number, hold?: number): handledBeat.IStop => ({
-      name, seconds, ...(hold === undefined ? {} : { hold }),
+    const tip = (
+      name: string,
+      seconds: number,
+      out: number,
+      yaw: number,
+      hold?: number,
+    ): handledBeat.IStop => ({
+      name,
+      seconds,
+      ...(hold === undefined ? {} : { hold }),
       move: {
-        type: "at", site: "bladeTip",
-        target: { type: "proportional", of: lock, y: { metres: out }, facing: { y: { x: 0, y: -1, z: 0 }, z: { x: -1, y: 0, z: 0 } }, yaw },
+        type: "at",
+        site: "bladeTip",
+        target: {
+          type: "proportional",
+          of: lock,
+          y: { metres: out },
+          facing: { y: { x: 0, y: -1, z: 0 }, z: { x: -1, y: 0, z: 0 } },
+          yaw,
+        },
       },
     });
-    return carried(props, "key", key, "turned", [
-      tip("aligned", pace.approach, gap, 0),
-      tip("inserted", pace.push, -depth, 0),
-      tip("turned", pace.turn, -depth, turn, pace.hold),
-      tip("returned", pace.turn, -depth, 0),
-      tip("drawn", pace.push, gap, 0),
-    ], "aligned", "drawn", bolt === undefined ? [] : [AutoMovieMotionHumanMechanism.drive<string>({
-      prop: bolt.prop, articulation: bolt.articulation,
-      keys: [{ time: "inserted", travel: 0, stop: true }, { time: "turned", travel: bolt.travel, stop: true }],
-    })]);
+    return carried(
+      props,
+      "key",
+      key,
+      "turned",
+      [
+        tip("aligned", pace.approach, gap, 0),
+        tip("inserted", pace.push, -depth, 0),
+        tip("turned", pace.turn, -depth, turn, pace.hold),
+        tip("returned", pace.turn, -depth, 0),
+        tip("drawn", pace.push, gap, 0),
+      ],
+      "aligned",
+      "drawn",
+      bolt === undefined
+        ? []
+        : [
+            AutoMovieMotionHumanMechanism.drive<string>({
+              prop: bolt.prop,
+              articulation: bolt.articulation,
+              keys: [
+                { time: "inserted", travel: 0, stop: true },
+                { time: "turned", travel: bolt.travel, stop: true },
+              ],
+            }),
+          ],
+    );
   }
 
   function tapped(props: ICardTap): IAutoMovieMotionHumanPlay {
     const { card, face, reader, gap, pace } = props;
-    const before: IAutoMovieMotionFrameTargetProportional = { type: "proportional", of: reader, y: { metres: gap } };
-    const at = (target: IAutoMovieMotionFrameTarget): handledBeat.IAt => ({ type: "at", site: face, target, align: "contact" });
-    return carried(props, "card", card, "tapped", [
-      { name: "lined", seconds: pace.approach, move: at(before) },
-      { name: "tapped", seconds: pace.touch, hold: pace.dwell, move: at(reader) },
-      { name: "lifted", seconds: pace.touch, move: at(before) },
-    ], "lined", "lifted");
+    const before: IAutoMovieMotionFrameTargetProportional = {
+      type: "proportional",
+      of: reader,
+      y: { metres: gap },
+    };
+    const at = (target: IAutoMovieMotionFrameTarget): handledBeat.IAt => ({
+      type: "at",
+      site: face,
+      target,
+      align: "contact",
+    });
+    return carried(
+      props,
+      "card",
+      card,
+      "tapped",
+      [
+        { name: "lined", seconds: pace.approach, move: at(before) },
+        {
+          name: "tapped",
+          seconds: pace.touch,
+          hold: pace.dwell,
+          move: at(reader),
+        },
+        { name: "lifted", seconds: pace.touch, move: at(before) },
+      ],
+      "lined",
+      "lifted",
+    );
   }
 
   /** One thing through its stops, still in the hand at the end, and what it works meanwhile. */
@@ -223,54 +287,122 @@ export namespace AutoMovieMotionHumanAccess {
     works: readonly IAutoMovieMotionHumanOperand<string>[] = [],
   ): IAutoMovieMotionHumanPlay {
     return workPlay({
-      name: NAME, decisive, ...(manner === undefined ? {} : { manner }),
+      name: NAME,
+      decisive,
+      ...(manner === undefined ? {} : { manner }),
       beats: [
-        handledBeat({
-          name, prop, hand, start: taken === undefined ? { type: "held" } : { type: "taken", ...taken }, stops, back: pace.withdraw,
-        }, "start", "end"),
-        { phases: [], operations: [...works, ...besides({ ...body, reached, leave })] },
+        handledBeat(
+          {
+            name,
+            prop,
+            hand,
+            start: taken === undefined
+              ? { type: "held" }
+              : { type: "taken", ...taken },
+            stops,
+            back: pace.withdraw,
+          },
+          "start",
+          "end",
+        ),
+        {
+          phases: [],
+          operations: [...works, ...besides({ ...body, reached, leave })],
+        },
       ],
     });
   }
 
   /** Keys that go down in order under one finger. */
-  function pressed({ body, manner }: IAccessShared, name: string, beat: pressedBeat.IPressed): IAutoMovieMotionHumanPlay {
+  function pressed(
+    { body, manner }: IAccessShared,
+    name: string,
+    beat: pressedBeat.IPressed,
+  ): IAutoMovieMotionHumanPlay {
     const first: string = `${name}1`;
     return workPlay({
-      name: NAME, decisive: first, ...(manner === undefined ? {} : { manner }),
+      name: NAME,
+      decisive: first,
+      ...(manner === undefined ? {} : { manner }),
       beats: [
         pressedBeat(beat, "start", "end"),
-        { phases: [], operations: besides({ ...body, reached: first, leave: `${name}${beat.keys.length}Up` }) },
+        {
+          phases: [],
+          operations: besides({
+            ...body,
+            reached: first,
+            leave: `${name}${beat.keys.length}Up`,
+          }),
+        },
       ],
     });
   }
 
-  function knocked({ hand, panel, gap, raps, body, pace, manner }: IKnock): IAutoMovieMotionHumanPlay {
-    const off: IAutoMovieMotionFrameTargetProportional = { type: "proportional", of: panel, y: { metres: gap } };
+  function knocked(
+    { hand, panel, gap, raps, body, pace, manner }: IKnock,
+  ): IAutoMovieMotionHumanPlay {
+    const off: IAutoMovieMotionFrameTargetProportional = {
+      type: "proportional",
+      of: panel,
+      y: { metres: gap },
+    };
     const knuckles = (target: IAutoMovieMotionFrameTarget) =>
-      ({ effector: { type: "hand", side: hand, surface: "fist" }, target, align: "contact" }) as const;
+      ({
+        effector: { type: "hand", side: hand, surface: "fist" },
+        target,
+        align: "contact",
+      }) as const;
     return workPlay({
-      name: NAME, decisive: "rap1", ...(manner === undefined ? {} : { manner }),
-      beats: [{
-        phases: [
-          handWay({ name: "start", side: hand, to: off, surface: "fist", seconds: pace.approach }),
-          { name: "knocking", length: { type: "paced", amount: raps, pace: { amount: 1, seconds: pace.rap } }, fixed: true },
-          { name: "knocked", length: pace.withdraw },
-        ],
-        operations: [
-          AutoMovieMotionHumanReach.arm<string>({
-            side: hand, start: "start", back: "end", shape: "fist",
-            stages: [
-              { type: "goal", start: "knocking", goal: knuckles(off) },
-              {
-                type: "stroke", start: "knocking", end: "knocked", count: raps, events: "rap",
-                stroke: { type: "between", from: knuckles(off), to: knuckles(panel) },
+      name: NAME,
+      decisive: "rap1",
+      ...(manner === undefined ? {} : { manner }),
+      beats: [
+        {
+          phases: [
+            handWay({
+              name: "start",
+              side: hand,
+              to: off,
+              surface: "fist",
+              seconds: pace.approach,
+            }),
+            {
+              name: "knocking",
+              length: {
+                type: "paced",
+                amount: raps,
+                pace: { amount: 1, seconds: pace.rap },
               },
-            ],
-          }),
-          ...besides({ ...body, reached: "knocking", leave: "knocked" }),
-        ],
-      }],
+              fixed: true,
+            },
+            { name: "knocked", length: pace.withdraw },
+          ],
+          operations: [
+            AutoMovieMotionHumanReach.arm<string>({
+              side: hand,
+              start: "start",
+              back: "end",
+              shape: "fist",
+              stages: [
+                { type: "goal", start: "knocking", goal: knuckles(off) },
+                {
+                  type: "stroke",
+                  start: "knocking",
+                  end: "knocked",
+                  count: raps,
+                  events: "rap",
+                  stroke: {
+                    type: "between",
+                    from: knuckles(off),
+                    to: knuckles(panel),
+                  },
+                },
+              ],
+            }),
+            ...besides({ ...body, reached: "knocking", leave: "knocked" }),
+          ],
+        },
+      ],
     });
   }
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { EQUINE_FITTINGS } from "../../../internal/equine-equipment/EQUINE_FITTINGS";
 import { createEquidArchetype } from "../../../internal/equine-equipment/createEquidArchetype";
@@ -357,7 +360,6 @@ export namespace AutoMovieArchetypeEquine {
     | "leftStrap"
     | "rightStrap"
     | "hippodrome";
-
 
   /** A measured cohort's mean size. */
   export interface IMeans {

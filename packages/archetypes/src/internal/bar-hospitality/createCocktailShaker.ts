@@ -10,10 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * An uncapped shaker standing on its tin: the tin, and a shoulder with a strainer
  * plate across the foot of its neck.
@@ -39,7 +35,13 @@ export function createCocktailShaker(
     scaled(made.shoulderTurn, neck),
   );
   const circle = (x: Bind, y: Bind, radius: Bind, segments: number) => [
-    { center: { x, y }, radii: { x: radius, y: radius }, from: 0, to: 360, segments },
+    {
+      center: { x, y },
+      radii: { x: radius, y: radius },
+      from: 0,
+      to: 360,
+      segments,
+    },
   ];
   return {
     type: "model",
@@ -212,3 +214,7 @@ export function createCocktailShaker(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanStep } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPlay,
+  IAutoMovieMotionHumanStep,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanStep as Step } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -41,7 +44,9 @@ export namespace AutoMovieMotionHumanMovingSupport {
   }
 
   /** Keep each foot in its destination frame from its own landing onward. */
-  export function supportTransfer({ approach, transfer, settle, ...support }: ITransfer): IAutoMovieMotionHumanPlay {
+  export function supportTransfer(
+    { approach, transfer, settle, ...support }: ITransfer,
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "supportTransfer",
       law: {
@@ -69,25 +74,48 @@ export namespace AutoMovieMotionHumanMovingSupport {
   }
 
   /** Keep both soles on the carrier while leaving the head, hands and trunk turn free. */
-  export function ride({ carrier, deck, duration, sway }: IRide): IAutoMovieMotionHumanPlay {
+  export function ride(
+    { carrier, deck, duration, sway }: IRide,
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "rideMovingSupport",
       law: {
-        type: "human", timing: { type: "input" },
-        base: { type: "input", name: "deck", operation: "stand" }, parts: [],
-        policy: { yields: ["leftArm", "rightArm", "leftHand", "rightHand", "head", "trunkTurn"] },
+        type: "human",
+        timing: { type: "input" },
+        base: { type: "input", name: "deck", operation: "stand" },
+        parts: [],
+        policy: {
+          yields: [
+            "leftArm",
+            "rightArm",
+            "leftHand",
+            "rightHand",
+            "head",
+            "trunkTurn",
+          ],
+        },
       },
       binding: {
         timing: {
           phases: [{ name: "riding", length: duration, fixed: true }],
           names: { end: "rideEnd" },
         },
-        operands: { deck: Base.stand({ on: carrier, ...(deck === undefined ? {} : { deck }),
-          ...(sway === undefined ? {} : { sway }) }) },
+        operands: {
+          deck: Base.stand({
+            on: carrier,
+            ...(deck === undefined ? {} : { deck }),
+            ...(sway === undefined ? {} : { sway }),
+          }),
+        },
         interrupts: {
-          rideMovingSupport: [{
-            window: { start: "rideEnd", end: 1 }, kind: "redirect", entry: 0, keep: ["stanceFoot"],
-          }],
+          rideMovingSupport: [
+            {
+              window: { start: "rideEnd", end: 1 },
+              kind: "redirect",
+              entry: 0,
+              keep: ["stanceFoot"],
+            },
+          ],
         },
       },
     };

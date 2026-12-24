@@ -44,7 +44,10 @@ export const scenes: IMotionWorkload<ISource> = {
     compute: read<typeof Compute>("@automovie/gallery/compute"),
     checks: read<typeof Checks>("@automovie/gallery/checks"),
   }),
-  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    source: ISource,
+    { input, seed, report }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const { BakedTake, SCENE_FPS } = source.gallery;
     const { PlaygroundPerformance, TakeCompute } = source.compute;
     const { checkSceneTakes, sceneChecks } = source.checks;

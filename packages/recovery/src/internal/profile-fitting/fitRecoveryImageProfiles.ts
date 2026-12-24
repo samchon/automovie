@@ -29,7 +29,13 @@ export function fitRecoveryImageProfiles(
     const span = fittedSpans[i]!;
     const rx = span.profiles[0]!;
     const rz = span.profiles[1]!;
-    for (const [profile, controls] of [["radiusX", rx], ["radiusZ", rz]] as const) {
+    for (
+      const [profile, controls] of
+      [
+        ["radiusX", rx],
+        ["radiusZ", rz],
+      ] as const
+    ) {
       const lowest: number = Math.min(...controls);
       if (lowest <= 0)
         throw new RecoveryExtentRefusal({

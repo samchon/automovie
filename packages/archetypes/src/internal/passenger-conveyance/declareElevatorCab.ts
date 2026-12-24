@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import type { IBoxRow } from "../vehicle-structures/IBoxRow";
@@ -15,10 +18,18 @@ export function declareElevatorCab(wall: number): {
   const height = { dimension: "height" } as const;
   const door = { dimension: "door" } as const;
   const doorHeight = { dimension: "doorHeight" } as const;
-  const returns = { operator: "-", left: { dimension: "returnDepth" }, right: depth } as const;
+  const returns = {
+    operator: "-",
+    left: { dimension: "returnDepth" },
+    right: depth,
+  } as const;
   const outer = { operator: "+", left: width, right: 2 * wall } as const;
   const header = { operator: "-", left: height, right: doorHeight } as const;
-  const jamb = { operator: "/", left: { operator: "-", left: width, right: door }, right: 2 } as const;
+  const jamb = {
+    operator: "/",
+    left: { operator: "-", left: width, right: door },
+    right: 2,
+  } as const;
   const behind = { operator: "*", left: -1, right: depth } as const;
   return {
     rows: [
@@ -55,7 +66,9 @@ export function declareElevatorCab(wall: number): {
           ["left", 1, "min"],
           ["right", -1, "max"],
         ] as const
-      ).flatMap(([side, sign, inner]): IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension>[] => [
+      ).flatMap((
+        [side, sign, inner],
+      ): IAutoMovieModelDeclaration.IBind<IBoxRow, AutoMovieArchetypeElevator.Dimension>[] => [
         {
           id: `side-${side}`,
           size: [wall, height, depth],

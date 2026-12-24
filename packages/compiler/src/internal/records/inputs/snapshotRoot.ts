@@ -7,7 +7,13 @@ import type {
   IAutoMovieDeclaration,
 } from "@automovie/interface";
 
-import { compareKeys, decode, digest, encode, type IEncoding } from "../../content";
+import {
+  compareKeys,
+  decode,
+  digest,
+  encode,
+  type IEncoding,
+} from "../../content";
 import { finding } from "../../diagnostics/finding";
 import type { DeclarationKinds } from "./DeclarationKinds";
 import type { ICollection } from "./ICollection";
@@ -49,11 +55,25 @@ export function snapshotRoot(
   function refuse(
     kind: AutoMovieCompilerFindingKind, value: unknown, expected: string, reason: string, fix: string,
   ): undefined {
-    errors.push(finding(kind, [...segments, ...path], [...sources], value, expected, reason, fix));
+    errors.push(
+      finding(
+        kind,
+        [...segments, ...path],
+        [...sources],
+        value,
+        expected,
+        reason,
+        fix,
+      ),
+    );
     return undefined;
   }
 
-  function visit(value: unknown, field: string, siblings?: Map<string, IAutoMovieCompilerLocation>): unknown {
+  function visit(
+    value: unknown,
+    field: string,
+    siblings?: Map<string, IAutoMovieCompilerLocation>,
+  ): unknown {
     if (typeof value === "function")
       return refuse("function", null, "Declarative data", "A function cannot be stored as input.",
         "Supply a declaration or a reference.");
@@ -61,7 +81,8 @@ export function snapshotRoot(
       return refuse("unsupported", String(value), "Declarative data", "A symbol has no portable identity.",
         "Supply a string identifier.");
     if (value === null || typeof value !== "object") return value;
-    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer) return copyBinary(value);
+    if (ArrayBuffer.isView(value) || value instanceof ArrayBuffer)
+      return copyBinary(value);
     if (active.has(value))
       return refuse("cycle", null, "Finite inline containment", "An inline child contains an ancestor.",
         "Use a named reference.");
@@ -81,14 +102,22 @@ export function snapshotRoot(
     // A detached DataView throws on byteLength. Cloning tells a detached buffer
     // from an attached empty one.
     if (ArrayBuffer.isView(value) && (!(value.buffer instanceof ArrayBuffer)
-        || (value.buffer.byteLength > 0 && value.byteLength !== value.buffer.byteLength)))
+        || (value.buffer.byteLength > 0 &&
+          value.byteLength !== value.buffer.byteLength)))
       return decode(encode(value).bytes);
     try {
       return structuredClone(value);
     } catch (error) {
-      if (!(error instanceof DOMException && error.name === "DataCloneError")) throw error;
-      return refuse("unsupported", null, "Readable binary data", "The buffer or view cannot be copied.",
-        "Supply an attached buffer with a valid view.");
+      if (!(error instanceof DOMException &&
+        error.name === "DataCloneError"))
+        throw error;
+      return refuse(
+        "unsupported",
+        null,
+        "Readable binary data",
+        "The buffer or view cannot be copied.",
+        "Supply an attached buffer with a valid view.",
+      );
     }
   }
 
@@ -97,7 +126,9 @@ export function snapshotRoot(
   ): unknown[] {
     let ids: Map<string, IAutoMovieCompilerLocation> | undefined = siblings;
     const holder: string | undefined = scope.at(-1)?.type;
-    const choice: string | undefined = holder === undefined ? undefined : rowsOf(kinds, holder, field)?.choice;
+    const choice: string | undefined = holder === undefined
+      ? undefined
+      : rowsOf(kinds, holder, field)?.choice;
     // Only one option of an axis can contribute a given row.
     let variants: Map<string, { axis: string; options: Map<string, IAutoMovieCompilerLocation> }> | undefined;
     const result: unknown[] = new Array(value.length);
@@ -106,20 +137,27 @@ export function snapshotRoot(
       path.push(index);
       const copy: unknown = visit(value[index], field);
       if (copy && typeof copy === "object" && "id" in copy && typeof copy.id === "string"
-          && scopes.has(copy) && !("type" in copy && kinds.has(copy.type as string))) {
+          && scopes.has(copy) && !("type" in copy &&
+            kinds.has(copy.type as string))) {
         ids ??= new Map();
-        const location: IAutoMovieCompilerLocation = locations.has(copy) ? locations.get(copy)! : sources[sources.length - 1]!;
+        const location: IAutoMovieCompilerLocation = locations.has(copy)
+          ? locations.get(copy)!
+          : sources[sources.length - 1]!;
         const known: IAutoMovieCompilerLocation | undefined = ids.get(copy.id);
         let first: IAutoMovieCompilerLocation | undefined = known;
         const chosen: unknown = choice !== undefined && Object.hasOwn(copy, choice)
-          ? (copy as Readonly<Record<string, unknown>>)[choice] : undefined;
+          ? (copy as Readonly<Record<string, unknown>>)[choice]
+          : undefined;
         if (chosen && typeof chosen === "object"
             && "axis" in chosen && typeof chosen.axis === "string"
             && "option" in chosen && typeof chosen.option === "string") {
           const { axis, option } = chosen;
           if (!first) {
             variants ??= new Map();
-            variants.set(copy.id, { axis, options: new Map([[option, location]]) });
+            variants.set(copy.id, {
+              axis,
+              options: new Map([[option, location]]),
+            });
           } else {
             const group = variants?.get(copy.id);
             if (group?.axis === axis) {
@@ -139,7 +177,10 @@ export function snapshotRoot(
     return result;
   }
 
-  function copyMap(value: ReadonlyMap<unknown, unknown>, field: string): Map<unknown, unknown> | undefined {
+  function copyMap(
+    value: ReadonlyMap<unknown, unknown>,
+    field: string,
+  ): Map<unknown, unknown> | undefined {
     // Inspect keys before sorting so that a ring or a key without a portable
     // identity cannot reach the comparator. Findings keep the author's order.
     const entries: [unknown, unknown][] = [];
@@ -156,28 +197,39 @@ export function snapshotRoot(
       entries.push([copy, visit(item, field)]);
       path.pop();
     }
-    order.sort((left, right) => compareKeys(entries[left]![0], entries[right]![0]));
+    order.sort((left, right) =>
+      compareKeys(entries[left]![0], entries[right]![0]),
+    );
     for (let i: number = 1; i < order.length; ++i) {
       const key: unknown = entries[order[i]!]![0];
-      if (Array.isArray(key) && compareKeys(key, entries[order[i - 1]!]![0]) === 0)
+      if (
+        Array.isArray(key) &&
+        compareKeys(key, entries[order[i - 1]!]![0]) === 0
+      )
         errors.push(finding("duplicate", [...segments, ...path, order[i]!], [...sources], key,
           "Distinct map paths", "An earlier key names the same path.", "Use a unique path."));
     }
     if (errors.length !== before) {
       const index: number = segments.length + path.length;
-      errors.push(...errors.splice(before).sort((a, b) => compareKeys(a.segments[index], b.segments[index])));
+      errors.push(
+        ...errors.splice(before).sort((a, b) => compareKeys(a.segments[index], b.segments[index])),
+      );
       return undefined;
     }
     return new Map(order.map((i): [unknown, unknown] => entries[i]!));
   }
 
-  function copyRecord(record: Readonly<Record<string, unknown>>, field: string): Record<string, unknown> {
+  function copyRecord(
+    record: Readonly<Record<string, unknown>>,
+    field: string,
+  ): Record<string, unknown> {
     const source: unknown = record.location;
     const located: boolean = source !== null && typeof source === "object"
       && "file" in source && "line" in source && "column" in source;
     const data: Record<string, unknown> = Object.create(null);
     const owner: IAutoMovieCompilerOwner | undefined = path.length
-      ? inlineOwner(kinds, record, { scope, field, located }) : { type: node.type, id: node.id };
+      ? inlineOwner(kinds, record, { scope, field, located })
+      : { type: node.type, id: node.id };
     if (!path.length && !located)
       errors.push(finding("range", [...segments, "location"], [], null,
         "An authored file, line and column", "The root has no source position.", "Supply the declaration location."));
@@ -204,11 +256,13 @@ export function snapshotRoot(
     for (const name of Object.keys(record).sort(compareKeys)) {
       if (name === "location" && (located || source === undefined)) continue;
       path.push(name);
-      const ids: string | undefined = owner && rowsOf(kinds, owner.type, name)?.ids;
+      const ids: string | undefined = owner &&
+        rowsOf(kinds, owner.type, name)?.ids;
       let siblings: Map<string, IAutoMovieCompilerLocation> | undefined;
       if (ids !== undefined) {
         shared ??= new Map();
-        const known: Map<string, IAutoMovieCompilerLocation> = shared.get(ids) ?? new Map();
+        const known: Map<string, IAutoMovieCompilerLocation> = shared.get(ids) ??
+          new Map();
         shared.set(ids, known);
         siblings = known;
       }
@@ -217,13 +271,17 @@ export function snapshotRoot(
     }
     if (owner !== undefined) {
       scope.pop();
-      if (kinds.has(owner.type)) publish(owner as Pick<IMember, "type" | "id">, data);
+      if (kinds.has(owner.type))
+        publish(owner as Pick<IMember, "type" | "id">, data);
     }
     if (locations.has(data)) sources.pop();
     return data;
   }
 
-  function publish(owner: Pick<IMember, "type" | "id">, data: Readonly<Record<string, unknown>>): void {
+  function publish(
+    owner: Pick<IMember, "type" | "id">,
+    data: Readonly<Record<string, unknown>>,
+  ): void {
     const collection: string = collectionKey(owner.type, scope);
     const address: string = JSON.stringify([scope, rootKey(kinds, owner)]);
     const here: IAutoMovieCompilerLocation = sources[sources.length - 1]!;
@@ -235,15 +293,25 @@ export function snapshotRoot(
     const digests: Map<string, string> = new Map();
     for (const [name, value] of Object.entries(data)) {
       const encoded: IEncoding = encode(value);
-      digests.set(name, AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes));
+      digests.set(
+        name,
+        AutoMovieGeometryPicture.digestAutoMovieBytes(encoded.bytes),
+      );
       if (path.length === 0) {
         bytes += encoded.overhead + 9 + name.length * 2;
         for (const size of encoded.owners.values()) bytes += size;
       }
     }
     const member: IMember = {
-      type: owner.type, id: owner.id, scope: [...scope], data, sources: [...sources],
-      fields: reviseFields(previous.get(collection)?.members.get(owner.id), digests),
+      type: owner.type,
+      id: owner.id,
+      scope: [...scope],
+      data,
+      sources: [...sources],
+      fields: reviseFields(
+        previous.get(collection)?.members.get(owner.id),
+        digests,
+      ),
     };
     if (path.length === 0) root = member;
     else children.push(member);
@@ -251,14 +319,30 @@ export function snapshotRoot(
 
   visit(node, "");
   const metadata: IEncoding = encode(positions);
-  const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(metadata.bytes);
+  const written: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+    metadata.bytes,
+  );
   return {
-    key: rootKey(kinds, node), node: root!, children, locations, scopes, bytes: bytes + metadata.bytes.length, positions: written,
-    content: digest([node.type, node.id, written, [...root!.fields].map(([name, field]) => [name, field.digest])]),
+    key: rootKey(kinds, node),
+    node: root!,
+    children,
+    locations,
+    scopes,
+    bytes: bytes + metadata.bytes.length,
+    positions: written,
+    content: digest([
+      node.type,
+      node.id,
+      written,
+      [...root!.fields].map(([name, field]) => [name, field.digest]),
+    ]),
   };
 }
 
 function comparable(key: unknown): boolean {
   if (Array.isArray(key)) return key.every(comparable);
-  return key === null || (typeof key !== "object" && typeof key !== "symbol" && typeof key !== "function");
+  return key === null ||
+    (typeof key !== "object" &&
+    typeof key !== "symbol" &&
+    typeof key !== "function");
 }

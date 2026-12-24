@@ -2,7 +2,6 @@ import {
   AutoMovieGeometryAnimationChannelsOperations,
   AutoMovieGeometryLightChannelProperties,
 } from "@automovie/geometry";
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type {
   IAutoMovieClip,
   IAutoMovieExportError,
@@ -14,6 +13,7 @@ import type {
   IAutoMovieSampledChannel,
   IAutoMovieTrack,
 } from "@automovie/interface";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 
 import type { AutoMovieRenderExport } from "../../delivery/AutoMovieRenderExport";
 import type { IExportChannelPathTrie } from "./IExportChannelPathTrie";
@@ -40,7 +40,13 @@ export function prepareExportOptics(
   if (duration < 0)
     errors.push(exportFrameError("duration", duration, "a finite nonnegative duration"));
   // Reject invalid shot-clock bounds or own arithmetic overflow in `offset + duration * rate`.
-  if (offset < 0 || rate <= 0 || end === Infinity || (duration > 0 && end <= offset))
+  if (
+    offset < 0 ||
+    rate <= 0 ||
+    end === Infinity ||
+    (duration > 0 &&
+    end <= offset)
+  )
     errors.push(exportFrameError("clock", end, "a representable forward shot interval"));
   if (errors.length) return { success: false, value: null, errors };
   const channels: IAutoMovieExportSource.IChannel[] = [];
@@ -50,7 +56,10 @@ export function prepareExportOptics(
     [duration, end],
   ]);
   const cuts: ReadonlyMap<number, IExportCut>[] = [];
-  const seen: IExportChannelPathTrie = { children: new Map(), paths: new Set() };
+  const seen: IExportChannelPathTrie = {
+    children: new Map(),
+    paths: new Set(),
+  };
   const lights: Map<string, IAutoMovieLight> = new Map(
     scene.lights.map((light: IAutoMovieLight): [string, IAutoMovieLight] => [
       light.id,
@@ -70,7 +79,8 @@ export function prepareExportOptics(
     let cycle: AutoMovieKinematicsSequence.ISampleClip;
     try {
       samplers.push(AutoMovieKinematicsSequence.prepareSampleClip(clip));
-      cycle = AutoMovieKinematicsSequence.prepareSampleClip({ ...clip, loop: "none" });
+      cycle =
+        AutoMovieKinematicsSequence.prepareSampleClip({ ...clip, loop: "none" });
     } catch (error) {
       if (!(error instanceof Error &&
         "path" in error &&
@@ -128,7 +138,11 @@ export function prepareExportOptics(
             ),
           );
         cuts.push(written?.cuts ?? new Map());
-        channels.push({ ...target, times: written?.times ?? [], interpolation });
+        channels.push({
+          ...target,
+          times: written?.times ?? [],
+          interpolation,
+        });
         continue;
       }
       const times: number[] = [];

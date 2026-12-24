@@ -26,11 +26,15 @@ export function poseHumanAttachment(
 ): ReadonlyMap<string, () => IHumanAttachmentPose> {
   const { skin, poses }: IHumanAttachmentKeys = keys;
   const instance: IAutoMovieHumanSkinInstance = createHumanSkinInstance(
-    { ...skin, mouthMeshes: [{ bone: "head", name: PROBE, material: PROBE, mesh: probe }] },
+    {
+      ...skin,
+      mouthMeshes: [{ bone: "head", name: PROBE, material: PROBE, mesh: probe }],
+    },
     undefined,
   );
   const rest: IAutoMovieHumanSkinInstanceSnapshot = instance.snapshot();
-  const targets: readonly IAutoMovieMeshMorphTarget[] = skin.bodyMesh.targets ?? [];
+  const targets: readonly IAutoMovieMeshMorphTarget[] = skin.bodyMesh.targets ??
+    [];
   const sampled: Map<string, () => IHumanAttachmentPose> = new Map();
   for (const pose of poses) {
     if (!take(pose)) {
@@ -39,13 +43,23 @@ export function poseHumanAttachment(
     }
     const weights: readonly (number | undefined)[] = instance.morphWeights();
     const last: number = targets.reduce(
-      (found: number, target: IAutoMovieMeshMorphTarget, index: number): number =>
-        (target.driver ?? null) !== null && (weights[index] ?? 0) !== 0 ? index : found,
+      (
+        found: number,
+        target: IAutoMovieMeshMorphTarget,
+        index: number,
+      ): number =>
+        (target.driver ?? null) !== null && (weights[index] ?? 0) !== 0
+          ? index
+          : found,
       -1,
     );
     const name: string | undefined = targets[last]?.name;
     // Angles summed in degrees can miss a curve's knot by rounding.
-    if (name === undefined || sampled.has(name) || Math.abs(weights[last]! - 1) > 1e-9) {
+    if (
+      name === undefined ||
+      sampled.has(name) ||
+      Math.abs(weights[last]! - 1) > 1e-9
+    ) {
       lost.push(JSON.stringify(pose));
       continue;
     }
@@ -66,7 +80,9 @@ export function poseHumanAttachment(
   /** Whether the body can take a pose, which it then has. */
   function take(pose: IAutoMovieHumanSkinInstancePatch): boolean {
     instance.restore(rest);
-    const result: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch(pose);
+    const result: IAutoMovieHumanSkinInstanceUpdateResult = instance.patch(
+      pose,
+    );
     return result.success;
   }
 }

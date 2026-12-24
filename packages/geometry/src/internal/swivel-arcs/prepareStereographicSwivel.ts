@@ -5,18 +5,6 @@ import type { IStereographicSwivel } from "./IStereographicSwivel";
 import type { IStereographicSwivelForward } from "./IStereographicSwivelForward";
 import type { IStereographicSwivelJacobian } from "./IStereographicSwivelJacobian";
 
-const DEGENERACY_RELATIVE_TOLERANCE: number = 1e-12;
-
-function vectorNorm(x: number, y: number, z: number): number {
-  const ax: number = x < 0 ? -x : x;
-  const ay: number = y < 0 ? -y : y;
-  const az: number = z < 0 ? -z : z;
-  const max: number = ax > ay ? (ax > az ? ax : az) : ay > az ? ay : az;
-  if (max === 0) return 0;
-  if (max > 1e-150 && max < 1e150) return Math.sqrt(x * x + y * y + z * z);
-  return Math.hypot(x, y, z);
-}
-
 /**
  * Prepare a singularity-free stereographic shoulder-elbow-wrist (SEW) swivel
  * parameterization and its closed-form analytic Jacobian.
@@ -90,7 +78,10 @@ export function prepareStereographicSwivel(
     const pz: number = pseZ - dotSwE * eswZ;
     const lenP: number = vectorNorm(px, py, pz);
     // Detects projection's own overflow or collinear elbow within binary64 noise.
-    if (lenP <= DEGENERACY_RELATIVE_TOLERANCE * lenSe || overflowsBinary64(lenP))
+    if (
+      lenP <= DEGENERACY_RELATIVE_TOLERANCE * lenSe ||
+      overflowsBinary64(lenP)
+    )
       return null;
     const ceX: number = px / lenP;
     const ceY: number = py / lenP;
@@ -108,7 +99,10 @@ export function prepareStereographicSwivel(
     const kxZ: number = krX * pswY - krY * pswX;
     const lenKx: number = vectorNorm(kxX, kxY, kxZ);
     // Detects cross product's own overflow or excluded pole alignment e_SW == R.
-    if (lenKx <= DEGENERACY_RELATIVE_TOLERANCE * lenSw || overflowsBinary64(lenKx))
+    if (
+      lenKx <= DEGENERACY_RELATIVE_TOLERANCE * lenSw ||
+      overflowsBinary64(lenKx)
+    )
       return null;
     const exX: number = kxX / lenKx;
     const exY: number = kxY / lenKx;
@@ -156,7 +150,10 @@ export function prepareStereographicSwivel(
     const kxZ: number = krX * pswY - krY * pswX;
     const lenKx: number = vectorNorm(kxX, kxY, kxZ);
     // Detects cross product's own overflow or excluded pole alignment e_SW == R.
-    if (lenKx <= DEGENERACY_RELATIVE_TOLERANCE * lenSw || overflowsBinary64(lenKx))
+    if (
+      lenKx <= DEGENERACY_RELATIVE_TOLERANCE * lenSw ||
+      overflowsBinary64(lenKx)
+    )
       return null;
     const exX: number = kxX / lenKx;
     const exY: number = kxY / lenKx;
@@ -202,7 +199,10 @@ export function prepareStereographicSwivel(
     const xcZ: number = nrX * wy - nrY * wx;
     const normXc: number = vectorNorm(xcX, xcY, xcZ);
     // Detects cross product's own overflow or excluded pole alignment e_SW == R.
-    if (normXc <= DEGENERACY_RELATIVE_TOLERANCE * normW || overflowsBinary64(normXc))
+    if (
+      normXc <= DEGENERACY_RELATIVE_TOLERANCE * normW ||
+      overflowsBinary64(normXc)
+    )
       return null;
     const xhcX: number = xcX / normXc;
     const xhcY: number = xcY / normXc;
@@ -224,7 +224,10 @@ export function prepareStereographicSwivel(
     const pz: number = ez - wDotE * whZ;
     const normP: number = vectorNorm(px, py, pz);
     // Detects projection's own overflow or collinear elbow within binary64 noise.
-    if (normP <= DEGENERACY_RELATIVE_TOLERANCE * normE || overflowsBinary64(normP))
+    if (
+      normP <= DEGENERACY_RELATIVE_TOLERANCE * normE ||
+      overflowsBinary64(normP)
+    )
       return null;
     const phX: number = px / normP;
     const phY: number = py / normP;
@@ -259,4 +262,16 @@ export function prepareStereographicSwivel(
     poleAt,
     jacobian,
   };
+}
+
+const DEGENERACY_RELATIVE_TOLERANCE: number = 1e-12;
+
+function vectorNorm(x: number, y: number, z: number): number {
+  const ax: number = x < 0 ? -x : x;
+  const ay: number = y < 0 ? -y : y;
+  const az: number = z < 0 ? -z : z;
+  const max: number = ax > ay ? (ax > az ? ax : az) : ay > az ? ay : az;
+  if (max === 0) return 0;
+  if (max > 1e-150 && max < 1e150) return Math.sqrt(x * x + y * y + z * z);
+  return Math.hypot(x, y, z);
 }

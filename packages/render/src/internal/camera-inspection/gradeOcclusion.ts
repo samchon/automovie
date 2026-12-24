@@ -1,4 +1,7 @@
-import type { IAutoMovieCameraInspection, IAutoMovieCompilerFilm } from "@automovie/interface";
+import type {
+  IAutoMovieCameraInspection,
+  IAutoMovieCompilerFilm,
+} from "@automovie/interface";
 
 import { statelessFilm } from "../compiler-services/statelessFilm";
 

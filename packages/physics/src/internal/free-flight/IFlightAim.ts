@@ -2,7 +2,10 @@ import type { AutoMoviePhysicsFlight } from "../../services/AutoMoviePhysicsFlig
 import type { IFlightTime } from "./IFlightTime";
 
 /** The begin that the wishes of a flight ask for. */
-export interface IFlightAim extends Pick<AutoMoviePhysicsFlight.IFlight, "chosen" | "sensitivity"> {
+export interface IFlightAim extends Pick<
+  AutoMoviePhysicsFlight.IFlight,
+  "chosen" | "sensitivity"
+> {
   /** Place, attitude, speed and turning of the centre of mass, as {@link STATE} says. */
   readonly state: Float64Array;
 

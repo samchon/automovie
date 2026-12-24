@@ -9,7 +9,12 @@ const FORWARD: AutoMovieVector3Tuple = [1, 0, 0];
 const ACROSS: AutoMovieVector3Tuple = [0, 0, 1];
 
 /** Surface owners of the drawn body without its arms. */
-const TORSO: readonly string[] = ["trunk", "trunk.crotch", "leg.left", "leg.right"];
+const TORSO: readonly string[] = [
+  "trunk",
+  "trunk.crotch",
+  "leg.left",
+  "leg.right",
+];
 
 const HEIGHTS = [
   "waistHeight",
@@ -58,7 +63,9 @@ export const HUMAN_PHOTO_SUBJECT: IAutoMovieRecoveryPhotoSubject<AutoMovieRecove
     { name: "hips", region: TORSO, measures: [{ field: "hipBreadth", direction: ACROSS }] },
     { name: "buttocks", region: TORSO, measures: [{ field: "buttockDepth", direction: FORWARD }] },
   ],
-  order: HEIGHTS.map((field: (typeof HEIGHTS)[number]): readonly [string, string] => ["stature", field]),
+  order: HEIGHTS.map((
+    field: (typeof HEIGHTS)[number],
+  ): readonly [string, string] => ["stature", field]),
   scales: ["stature"],
   height: "stature",
 };

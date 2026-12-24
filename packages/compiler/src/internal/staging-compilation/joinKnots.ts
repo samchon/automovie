@@ -11,17 +11,28 @@ import { standCurve } from "./standCurve";
  */
 export function joinKnots({ place, attitude }: IRootCurves): IRootCurves {
   if (stands(place) && stands(attitude)) {
-    const interval = { start: place.times[0]!, end: place.times[place.times.length - 1]! };
+    const interval = {
+      start: place.times[0]!,
+      end: place.times[place.times.length - 1]!,
+    };
     const valuesOf = (curve: IAutoMovieStagedCurve): readonly number[] =>
-      Array.from({ length: curve.width }, (_, component) => curve.coefficients[4 * component]!);
+      Array.from(
+        { length: curve.width },
+        (_, component) => curve.coefficients[4 * component]!,
+      );
     return {
       place: standCurve("place", valuesOf(place), interval),
       attitude: standCurve("attitude", valuesOf(attitude), interval),
     };
   }
-  return { place: splitCurve(place, attitude.times), attitude: splitCurve(attitude, place.times) };
+  return {
+    place: splitCurve(place, attitude.times),
+    attitude: splitCurve(attitude, place.times),
+  };
 }
 
 function stands({ coefficients, width }: IAutoMovieStagedCurve): boolean {
-  return coefficients.every((value, at) => value === (at % 4 === 0 ? coefficients[at % (4 * width)] : 0));
+  return coefficients.every(
+    (value, at) => value === (at % 4 === 0 ? coefficients[at % (4 * width)] : 0),
+  );
 }

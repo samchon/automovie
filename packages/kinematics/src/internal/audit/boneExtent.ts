@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPhysics as Geometry, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -6,7 +9,10 @@ import { rigsOf } from "../performance/retainedRigs";
 import { samplePeak } from "./samplePeak";
 import { worldJoints } from "./worldJoints";
 
-export const boneExtent: Motion["audit"]["boneExtent"] = (reader, { subject, bones, at, along }) => {
+export const boneExtent: Motion["audit"]["boneExtent"] = (
+  reader,
+  { subject, bones, at, along },
+) => {
   const length = V.length(along);
   if (!bones.length || !(length > 0 && Number.isFinite(length)))
     return motionFailure("motion.boneExtent", "range", subject, "selected bones and a world direction",
@@ -30,8 +36,11 @@ export const boneExtent: Motion["audit"]["boneExtent"] = (reader, { subject, bon
     const shapes = available.get(bone);
     if (!shapes?.length) return motionFailure("motion.boneExtent", "reference", bone,
       "a posed segment with colliders", "The selected bone lacks physical observations.", ["bones"]);
-    const supports = new Array<ReturnType<typeof Geometry.preparePhysicalShapeSupport>>(shapes.length);
-    for (let i = 0; i < shapes.length; ++i) supports[i] = Geometry.preparePhysicalShapeSupport(shapes[i]!);
+    const supports = new Array<ReturnType<typeof Geometry.preparePhysicalShapeSupport>>(
+      shapes.length,
+    );
+    for (let i = 0; i < shapes.length; ++i)
+      supports[i] = Geometry.preparePhysicalShapeSupport(shapes[i]!);
     queries.push({ bone, supports });
   }
   let min = Infinity;
@@ -55,12 +64,15 @@ export const boneExtent: Motion["audit"]["boneExtent"] = (reader, { subject, bon
         const support = supports[i]!;
         const low = V.dot(axis, support(frame, negative));
         const high = V.dot(axis, support(frame, axis));
-        if (!(Number.isFinite(low) && Number.isFinite(high) && low <= high)) return NaN;
+        if (!(Number.isFinite(low) && Number.isFinite(high) && low <= high))
+          return NaN;
         if (low < min) min = low;
         if (high > max) max = high;
       }
     }
     return max;
   });
-  return peak.success ? { success: true, value: { min, max: peak.value.value } } : peak;
+  return peak.success
+    ? { success: true, value: { min, max: peak.value.value } }
+    : peak;
 };

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCombinePhysicalMassProperties,
   IAutoMoviePhysicalShape,
@@ -25,8 +28,13 @@ import { linkParts } from "./linkParts";
  * A link that a supplied rig holds fixed is no link here. Its matter goes to the link
  * before it that moves.
  */
-export function modelLinks(source: IModelSource, tree: IModelTree): readonly IAutoMovieRigLink[] {
-  const lines: ReadonlySet<string> = new Set(source.lines.map((line) => line.id));
+export function modelLinks(
+  source: IModelSource,
+  tree: IModelTree,
+): readonly IAutoMovieRigLink[] {
+  const lines: ReadonlySet<string> = new Set(
+    source.lines.map((line) => line.id),
+  );
   const parts: ReadonlyMap<string, readonly string[]> = linkParts(source, tree);
   const masses: Map<string, IAutoMovieCombinePhysicalMassProperties.IPart[]> = new Map();
   const solids: Map<string, IAutoMoviePhysicalShape[]> = new Map();
@@ -34,19 +42,28 @@ export function modelLinks(source: IModelSource, tree: IModelTree): readonly IAu
   const unknown: Set<string> = new Set();
   if (source.entity === null) readParts();
   else readBodies(source.entity);
-  return [...tree.frames.keys()].map((id): IAutoMovieRigLink => ({
-    id,
-    mass: unknown.has(id) ? null : linkMass(masses.get(id) ?? []),
-    solids: solids.get(id) ?? [],
-  }));
+  return [...tree.frames.keys()].map(
+    (id): IAutoMovieRigLink => ({
+      id,
+      mass: unknown.has(id) ? null : linkMass(masses.get(id) ?? []),
+      solids: solids.get(id) ?? [],
+    }),
+  );
 
   function readParts(): void {
     for (const [link, own] of parts) {
-      const toLink: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(tree.frames.get(link)!);
+      const toLink: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
+        tree.frames.get(link)!,
+      );
       for (const part of own) {
-        if (Object.hasOwn(source.moments, part)) weigh(link, toLink, source.moments[part]!);
-        else if (unweighed.has(part) || (source.masses[part] ?? 0) > 0) unknown.add(link);
-        for (const shape of source.solids[part] ?? []) place(link, toLink, shape);
+        if (Object.hasOwn(source.moments, part))
+          weigh(link, toLink, source.moments[part]!);
+        else if (unweighed.has(part) || (source.masses[part] ??
+          0) > 0)
+          unknown.add(link);
+        for (const shape of source.solids[part] ??
+          [])
+          place(link, toLink, shape);
       }
     }
   }
@@ -58,8 +75,10 @@ export function modelLinks(source: IModelSource, tree: IModelTree): readonly IAu
       for (const part of body.parts) riding.add(part);
       for (const shape of body.shapes) place(link, toLink, shape);
       const centre = body.body?.centerOfMass;
-      const summed: boolean = body.body === null || body.parts.some((part) => Object.hasOwn(source.moments, part));
-      if (summed && body.parts.some((part) => unweighed.has(part))) unknown.add(link);
+      const summed: boolean = body.body === null ||
+        body.parts.some((part) => Object.hasOwn(source.moments, part));
+      if (summed && body.parts.some((part) => unweighed.has(part)))
+        unknown.add(link);
       if (body.body === null) continue;
       if (!centre || body.inertia === undefined) unknown.add(link);
       else
@@ -70,9 +89,14 @@ export function modelLinks(source: IModelSource, tree: IModelTree): readonly IAu
           inertiaRotation: body.principal ?? AutoMovieGeometryQuaternion.identity(),
         });
     }
-    for (const [link, own] of parts) if (own.some((part) => unweighed.has(part) && !riding.has(part))) unknown.add(link);
+    for (const [link, own] of parts)
+      if (
+      own.some((part) => unweighed.has(part) && !riding.has(part))
+    )
+      unknown.add(link);
     for (const [part, mass] of Object.entries(source.masses))
-      if (mass > 0 && !riding.has(part) && !lines.has(part)) unknown.add(tree.root);
+      if (mass > 0 && !riding.has(part) && !lines.has(part))
+        unknown.add(tree.root);
   }
 
   function weigh(
@@ -80,19 +104,34 @@ export function modelLinks(source: IModelSource, tree: IModelTree): readonly IAu
     toLink: IAutoMovieRigidTransform,
     part: IAutoMovieCombinePhysicalMassProperties.IPart,
   ): void {
-    const own: IAutoMovieCombinePhysicalMassProperties.IPart[] = masses.get(link) ?? [];
+    const own: IAutoMovieCombinePhysicalMassProperties.IPart[] = masses.get(link) ??
+      [];
     own.push({
       mass: part.mass,
-      centerOfMass: AutoMovieGeometryRigidTransform.preparePoint(toLink)(part.centerOfMass),
+      centerOfMass: AutoMovieGeometryRigidTransform.preparePoint(toLink)(
+        part.centerOfMass,
+      ),
       inertia: part.inertia,
-      inertiaRotation: AutoMovieGeometryQuaternion.multiply(toLink.rotation, part.inertiaRotation),
+      inertiaRotation: AutoMovieGeometryQuaternion.multiply(
+        toLink.rotation,
+        part.inertiaRotation,
+      ),
     });
     masses.set(link, own);
   }
 
-  function place(link: string, toLink: IAutoMovieRigidTransform, shape: IAutoMoviePhysicalShape): void {
+  function place(
+    link: string,
+    toLink: IAutoMovieRigidTransform,
+    shape: IAutoMoviePhysicalShape,
+  ): void {
     const own: IAutoMoviePhysicalShape[] = solids.get(link) ?? [];
-    own.push({ ...shape, transform: AutoMovieGeometryRigidTransform.prepareCompose(toLink)(shape.transform) });
+    own.push({
+      ...shape,
+      transform: AutoMovieGeometryRigidTransform.prepareCompose(toLink)(
+        shape.transform,
+      ),
+    });
     solids.set(link, own);
   }
 }

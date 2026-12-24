@@ -1,4 +1,7 @@
-import type { IAutoMoviePropBox, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePropBox,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Distance in metres from a segment to an axis-aligned box, zero where they
@@ -41,11 +44,15 @@ export function segmentBoxDistance(
       const span: number = b[axis] - a[axis];
       const middle: number = a[axis] + span * ((low + high) / 2);
       if (middle >= box.min[axis] && middle <= box.max[axis]) continue;
-      const face: number = middle < box.min[axis] ? box.min[axis] : box.max[axis];
+      const face: number = middle < box.min[axis]
+        ? box.min[axis]
+        : box.max[axis];
       slope += span * (a[axis] - face);
       curve += span * span;
     }
-    const vertex: number = curve === 0 ? low : Math.min(high, Math.max(low, -slope / curve));
+    const vertex: number = curve === 0
+      ? low
+      : Math.min(high, Math.max(low, -slope / curve));
     least = Math.min(least, distanceAt(vertex), distanceAt(high));
   }
   return least;

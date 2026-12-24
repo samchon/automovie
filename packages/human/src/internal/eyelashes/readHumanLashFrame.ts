@@ -16,10 +16,16 @@ export function readHumanLashFrame(
   root: Pick<IHumanLashRoot, "corners" | "weights">,
   out: Float64Array,
 ): boolean {
-  const [a, b, c]: number[] = root.corners.map((corner: number): number => 3 * corner);
+  const [a, b, c]: number[] = root.corners.map(
+    (corner: number): number => 3 * corner,
+  );
   const [wa, wb, wc]: IHumanLashRoot["weights"] = root.weights;
   for (let k: number = 0; k < 3; ++k)
-    out[k] = wa * positions[a! + k]! + wb * positions[b! + k]! + wc * positions[c! + k]!;
+    out[k] =
+      wa * positions[a! +
+      k]! + wb * positions[b! +
+      k]! + wc * positions[c! +
+      k]!;
   let ux: number = positions[b!]! - positions[a!]!;
   let uy: number = positions[b! + 1]! - positions[a! + 1]!;
   let uz: number = positions[b! + 2]! - positions[a! + 2]!;

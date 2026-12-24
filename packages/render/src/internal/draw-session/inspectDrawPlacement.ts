@@ -46,16 +46,18 @@ export async function inspectDrawPlacement(
     markKinds: placement.scene.markKinds,
     references: placement.scene.references,
     passes: placement.scene.passes,
-    place: (): Promise<IAutoMovieMark[]> => gap ? Promise.resolve([]) :
-      placeDrawPlacementSecond(
-        placement,
-        request,
-        seconds,
-        preparedPlacement,
-        onPlaced,
-        onTrails,
-        onMarkFindings,
-      ),
+    place: (): Promise<IAutoMovieMark[]> =>
+      gap
+        ? Promise.resolve([])
+        : placeDrawPlacementSecond(
+            placement,
+            request,
+            seconds,
+            preparedPlacement,
+            onPlaced,
+            onTrails,
+            onMarkFindings,
+          ),
   });
   placement.applied = handle;
   return handle;

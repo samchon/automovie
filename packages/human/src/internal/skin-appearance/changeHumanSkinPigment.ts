@@ -16,6 +16,9 @@ export function changeHumanSkinPigment(
   return {
     melanin: Math.min(0.5, melanin.scale * own.melanin + melanin.add),
     eumelaninShare: own.eumelaninShare,
-    haemoglobin: Math.min(0.32, haemoglobin.scale * own.haemoglobin + haemoglobin.add),
+    haemoglobin: Math.min(
+      0.32,
+      haemoglobin.scale * own.haemoglobin + haemoglobin.add,
+    ),
   };
 }

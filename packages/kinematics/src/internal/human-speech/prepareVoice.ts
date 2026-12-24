@@ -17,7 +17,11 @@ const CLOSED: ReadonlySet<AutoMovieViseme> = new Set(["PP", "FF"]);
  * second. A cut line ends its last viseme at the cut, and the mouth closes
  * after it as after any other end.
  */
-export function prepareVoice(lines: readonly ISpokenLine[]): (second: number) => IVoice {
+export function prepareVoice(
+  lines: readonly ISpokenLine[],
+): (
+  second: number,
+) => IVoice {
   const readers = lines.map(({ speech, start, end }) => {
     const { fps, articulation = 1, volume = 0 } = speech;
     const opening: number = speech.ranges[0]!.startFrame;
@@ -37,10 +41,16 @@ export function prepareVoice(lines: readonly ISpokenLine[]): (second: number) =>
     let effort: number = 0;
     for (const line of readers) {
       let spoken: number = 0;
-      for (const [viseme, weight] of Object.entries(line.at(second)) as [AutoMovieViseme, number][]) {
+      for (
+        const [viseme, weight] of
+        Object.entries(line.at(second)) as [AutoMovieViseme, number][]
+      ) {
         if (viseme === "sil") continue;
         spoken += weight;
-        visemes.set(viseme, (visemes.get(viseme) ?? 0) + weight * (CLOSED.has(viseme) ? 1 : line.articulation));
+        visemes.set(
+          viseme,
+          (visemes.get(viseme) ?? 0) + weight * (CLOSED.has(viseme) ? 1 : line.articulation),
+        );
       }
       share += spoken;
       effort += spoken * line.effort;
@@ -48,7 +58,9 @@ export function prepareVoice(lines: readonly ISpokenLine[]): (second: number) =>
     // Two lines that follow at once share the mouth where they meet.
     const crowd: number = Math.max(1, share);
     return {
-      visemes: new Map([...visemes].map(([viseme, weight]) => [viseme, weight / crowd])),
+      visemes: new Map(
+        [...visemes].map(([viseme, weight]) => [viseme, weight / crowd]),
+      ),
       share: share / crowd,
       effort: share > 0 ? effort / share : 1,
     };

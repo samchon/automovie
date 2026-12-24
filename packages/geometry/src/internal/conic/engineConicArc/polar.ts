@@ -1,6 +1,5 @@
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
 
-
 /**
  * Convert a Cartesian point jet to a polar jet on a regular positive ray.
  *

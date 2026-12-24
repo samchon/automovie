@@ -17,5 +17,8 @@ export function solveRecoveryMapJointStep(
   budget: IAutoMovieRecoveryCameraMapBudget,
   retainMetric: boolean | undefined = false,
 ): IAutoMovieRecoveryMapJointStep {
-  return factorRecoveryMapJointStep(blocks, minimumRatio, budget).solve(damping, retainMetric).step;
+  return factorRecoveryMapJointStep(blocks, minimumRatio, budget).solve(
+    damping,
+    retainMetric,
+  ).step;
 }

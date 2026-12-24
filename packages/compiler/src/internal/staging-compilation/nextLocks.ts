@@ -15,14 +15,6 @@ import { bodiesOfStatement } from "./bodiesOfStatement";
 import { locateStatement } from "./locateStatement";
 import { stagingFinding } from "./stagingFinding";
 
-/** The next change of each lock with a condition. */
-interface INextLocks {
-  readonly changes: readonly ILockChange[];
-
-  /** What nobody can tell of them, each with the second from which on that matters. */
-  readonly findings: readonly { readonly finding: IPasses.IFinding; readonly second: number }[];
-}
-
 /**
  * Find where each lock that holds only while something is true changes next in the finished movement.
  *
@@ -45,32 +37,53 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
   const findings: { readonly finding: IPasses.IFinding; readonly second: number }[] = [];
   for (const resolved of timed.staging.statements) {
     const { statement, from, to, address } = resolved;
-    if (statement.type !== "lock" || statement.while === undefined || from === -1) continue;
+    if (
+      statement.type !== "lock" ||
+      statement.while === undefined ||
+      from === -1
+    )
+      continue;
     const lock: string = addressKey(address);
-    const own: readonly ILockChange[] = leg.locks.filter((one) => one.lock === lock);
+    const own: readonly ILockChange[] = leg.locks.filter(
+      (one) => one.lock === lock,
+    );
     const last: ILockChange | undefined = own.at(-1);
     if (last?.stays) continue;
     const holds: boolean = last?.holds ?? false;
     const start: number = Math.max(leg.second, seconds[0]!, seconds[from]!);
-    const end: number = Math.min(seconds[to]!, ...bodiesOfStatement(timed.staging.statements, resolved).map((body) => finished[body]!));
+    const end: number = Math.min(
+      seconds[to]!,
+      ...bodiesOfStatement(timed.staging.statements, resolved).map((body) => finished[body]!),
+    );
     if (!(start < end)) continue;
     const measured: IAutoMovieStagedMotion | null = motion();
     if (measured === null) continue;
     const asked: IAutoMovieResolvedStatement = holds
-      ? { ...resolved, statement: { ...statement, while: { type: "not", of: statement.while } } }
+      ? {
+          ...resolved,
+          statement: {
+            ...statement,
+            while: { type: "not", of: statement.while },
+          },
+        }
       : resolved;
-    const { first, windows }: IAutoMovieJudgement = AutoMovieKinematicsConditionJudging.judge({
-      staging: timed.staging,
-      schedule: timed.schedule,
-      motion: measured,
-      tracks: timed.tracks ?? [],
-      statement: asked,
-      interval: { start, end },
-      side: "right",
-      first: true,
-    }).value;
+    const { first, windows }: IAutoMovieJudgement = AutoMovieKinematicsConditionJudging.judge(
+      {
+        staging: timed.staging,
+        schedule: timed.schedule,
+        motion: measured,
+        tracks: timed.tracks ?? [],
+        statement: asked,
+        interval: { start, end },
+        side: "right",
+        first: true,
+      },
+    ).value;
 
-    const place: readonly (string | number)[] = [...locateStatement(staging.staging.statements, address), "while"];
+    const place: readonly (string | number)[] = [
+      ...locateStatement(staging.staging.statements, address),
+      "while",
+    ];
     const name: string = address.path.join("/");
     const open: IAutoMovieJudgement.IWindow | undefined = windows.find(
       ({ interval, outcome }) => interval.start < (first ?? Infinity) && (outcome.type === "undecided" || outcome.type === "untested"),
@@ -88,8 +101,13 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
         }),
       });
     if (first === null) continue;
-    const isShort = (change: ILockChange | undefined, second: number): boolean => change !== undefined && second - change.second <= tolerance;
-    const stays: boolean = isShort(last, first) && isShort(own.at(-2), last!.second);
+    const isShort = (
+      change: ILockChange | undefined,
+      second: number,
+    ): boolean => change !== undefined &&
+      second - change.second <= tolerance;
+    const stays: boolean = isShort(last, first) &&
+      isShort(own.at(-2), last!.second);
     changes.push({ lock, second: first, holds: stays || !holds, stays });
     if (stays)
       findings.push({
@@ -105,4 +123,12 @@ export function nextLocks({ staging, timed, motion, leg, finished }: {
       });
   }
   return { changes, findings };
+}
+
+/** The next change of each lock with a condition. */
+interface INextLocks {
+  readonly changes: readonly ILockChange[];
+
+  /** What nobody can tell of them, each with the second from which on that matters. */
+  readonly findings: readonly { readonly finding: IPasses.IFinding; readonly second: number }[];
 }

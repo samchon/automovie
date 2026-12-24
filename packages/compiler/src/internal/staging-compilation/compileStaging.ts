@@ -50,7 +50,10 @@ export function compileStaging(props: {
   const declared: ReturnType<typeof readDeclaration> = readDeclaration(props);
   if (declared.value === null) return answer(findingsOf(declared), null);
   const { reads: all, rigs } = declared.value;
-  const whole: IAutoMovieResolvedStaging = continueStaging(declared.value.staging, continues);
+  const whole: IAutoMovieResolvedStaging = continueStaging(
+    declared.value.staging,
+    continues,
+  );
   const { id } = whole.staging;
   const told: IPasses.IFinding[] = [...findingsOf(declared)];
 
@@ -60,50 +63,97 @@ export function compileStaging(props: {
   let unread: readonly string[] = [];
   for (;;) {
     const played: ReturnType<typeof playStaging> = playStaging(passes, readLeg);
-    if (played.success) return answer([...told, ...played.value.findings], played.value.compilation);
-    const staging: IAutoMovieResolvedStaging = played.value?.staging ?? playable(whole);
+    if (played.success)
+      return answer([...told, ...played.value.findings], played.value.compilation);
+    const staging: IAutoMovieResolvedStaging = played.value?.staging ??
+      playable(whole);
     // A reading leads its findings to the declaration itself.
-    told.push(...(played.value === null ? findingsOf(played) : declare(staging, findingsOf(played))));
-    const more: readonly string[] = played.value === null ? unread : failedStatements(staging, played.errors);
+    told.push(
+      ...(played.value === null ? findingsOf(played) : declare(staging, findingsOf(played))),
+    );
+    const more: readonly string[] = played.value === null
+      ? unread
+      : failedStatements(staging, played.errors);
     more.forEach((name) => failed.add(name));
     if (more.length > 0) continue;
     const drawn: IDrawn = standStaging(passes, staging);
-    return answer([...told, ...declare(staging, drawn.findings)], drawn.compilation);
+    return answer(
+      [...told, ...declare(staging, drawn.findings)],
+      drawn.compilation,
+    );
   }
 
   /** Read the staging with what is decided, without what is left out. */
-  function readLeg(decided: readonly IAutoMovieResolvedDecision[]): IAutoMovieStagingResult<ILegRead, ILegRead | null> {
+  function readLeg(
+    decided: readonly IAutoMovieResolvedDecision[],
+  ): IAutoMovieStagingResult<ILegRead, ILegRead | null> {
     const again: IAutoMovieStagingResult<IAutoMovieResolvedStaging, IAutoMovieResolvedStaging | null> =
-      decided.length === 0 ? { success: true, value: whole } : passes.readStaging(`${id}/${decided.length}`, { staging: props.staging, rigs, decided });
+      decided.length === 0
+        ? { success: true, value: whole }
+        : passes.readStaging(`${id}/${decided.length}`, {
+            staging: props.staging,
+            rigs,
+            decided,
+          });
     if (again.value === null) {
       unread = failedStatements(playable(whole), []);
       return { success: false, value: null, errors: findingsOf(again) };
     }
-    const staging: IAutoMovieResolvedStaging = playable(continueStaging(again.value, continues));
+    const staging: IAutoMovieResolvedStaging = playable(
+      continueStaging(again.value, continues),
+    );
     const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> =
       staging === declared.value!.staging
         ? { success: true, value: all }
-        : locateFindings(staging, staging.statements, passes.findReads(`${id}/${decided.length}/played`, { staging }));
-    const errors: readonly IPasses.IFinding[] = [...findingsOf(again), ...declare(staging, findingsOf(reads))];
+        : locateFindings(
+            staging,
+            staging.statements,
+            passes.findReads(`${id}/${decided.length}/played`, { staging }),
+          );
+    const errors: readonly IPasses.IFinding[] = [
+      ...findingsOf(again),
+      ...declare(staging, findingsOf(reads)),
+    ];
     if (!reads.success) {
       unread = failedStatements(staging, reads.errors);
       return { success: false, value: null, errors };
     }
     const value: ILegRead = { staging, reads: reads.value };
-    return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+    return errors.length === 0
+      ? { success: true, value }
+      : { success: false, value, errors };
   }
 
-  function playable(staging: IAutoMovieResolvedStaging): IAutoMovieResolvedStaging {
+  function playable(
+    staging: IAutoMovieResolvedStaging,
+  ): IAutoMovieResolvedStaging {
     // A frame that leaves out no statement is one of the movement that is played.
-    const plain: IAutoMovieResolvedStaging = silenceStatements(staging, new Set());
+    const plain: IAutoMovieResolvedStaging = silenceStatements(
+      staging,
+      new Set(),
+    );
     if (failed.size === 0) return plain;
-    return { ...plain, statements: plain.statements.map((one) => (failed.has(addressKey(one.address)) ? muteStatement(one) : one)) };
+    return {
+      ...plain,
+      statements: plain.statements.map(
+        (one) => (failed.has(addressKey(one.address)) ? muteStatement(one) : one),
+      ),
+    };
   }
 }
 
 /** Lead findings from their places in a text that was read to those in the declaration. */
-function declare(staging: IAutoMovieResolvedStaging, findings: readonly IPasses.IFinding[]): readonly IPasses.IFinding[] {
-  return findings.map((finding) => ({ ...finding, segments: AutoMovieKinematicsStagingReading.locate({ staging, segments: finding.segments }) }));
+function declare(
+  staging: IAutoMovieResolvedStaging,
+  findings: readonly IPasses.IFinding[],
+): readonly IPasses.IFinding[] {
+  return findings.map((finding) => ({
+    ...finding,
+    segments: AutoMovieKinematicsStagingReading.locate({
+      staging,
+      segments: finding.segments,
+    }),
+  }));
 }
 
 /** The motion, if there is one, with everything that is to be said about it. */
@@ -112,8 +162,12 @@ function answer(
   value: IAutoMovieStagingCompilation | null,
 ): IAutoMovieStagingResult<IAutoMovieStagingCompilation, IAutoMovieStagingCompilation | null> {
   const findings: readonly IPasses.IFinding[] = distinctFindings(all);
-  const errors: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity === "error");
-  const warnings: readonly IPasses.IFinding[] = findings.filter(({ severity }) => severity !== "error");
+  const errors: readonly IPasses.IFinding[] = findings.filter(
+    ({ severity }) => severity === "error",
+  );
+  const warnings: readonly IPasses.IFinding[] = findings.filter(
+    ({ severity }) => severity !== "error",
+  );
   const beside = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0 && value !== null
     ? { success: true, value, ...beside }

@@ -35,7 +35,18 @@ export function keyWearerCorrection(
     });
   };
   const poses: Float64Array[] = frames.map((row) =>
-    Float64Array.from(row.flatMap(({ position: p, rotation: q }) => [p.x, p.y, p.z, q.x, q.y, q.z, q.w])));
+    Float64Array.from(
+      row.flatMap(({ position: p, rotation: q }) => [
+        p.x,
+        p.y,
+        p.z,
+        q.x,
+        q.y,
+        q.z,
+        q.w,
+      ]),
+    ),
+  );
   const keys = Keys.select(poses, (step) => solve(read(step)), miss, tolerance);
   /** The step from which each step's pose has stood. Cloth sleeps only on a skin that does not move at all. */
   const since: number[] = [0];
@@ -56,12 +67,29 @@ export function keyWearerCorrection(
 }
 
 /** The farthest that a vertex lies from its way between two keys. */
-function miss(from: Float64Array, to: Float64Array, share: number, solved: Float64Array): number {
+function miss(
+  from: Float64Array,
+  to: Float64Array,
+  share: number,
+  solved: Float64Array,
+): number {
   let most: number = 0;
   for (let k: number = 0; k < solved.length; k += 3) {
     const x: number = from[k]! + share * (to[k]! - from[k]!) - solved[k]!;
-    const y: number = from[k + 1]! + share * (to[k + 1]! - from[k + 1]!) - solved[k + 1]!;
-    const z: number = from[k + 2]! + share * (to[k + 2]! - from[k + 2]!) - solved[k + 2]!;
+    const y: number = from[k +
+      1]! + share * (to[k +
+      1]! -
+      from[k +
+      1]!) -
+      solved[k +
+      1]!;
+    const z: number = from[k +
+      2]! + share * (to[k +
+      2]! -
+      from[k +
+      2]!) -
+      solved[k +
+      2]!;
     most = Math.max(most, x * x + y * y + z * z);
   }
   return Math.sqrt(most);

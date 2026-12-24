@@ -16,11 +16,11 @@ import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
 import type { IFabricSide } from "./IFabricSide";
 import { fabricCantilever } from "./fabricCantilever";
+import { fabricStrainLimit } from "./fabricStrainLimit";
 import { measureFabric } from "./measureFabric";
 import { prepareFabricCurvature } from "./prepareFabricCurvature";
 import { prepareFabricPotential } from "./prepareFabricPotential";
 import { stepFabricCoupon } from "./stepFabricCoupon";
-import { fabricStrainLimit } from "./fabricStrainLimit";
 import { validateGarmentFabric } from "./validateGarmentFabric";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -111,8 +111,17 @@ export function prepareGarmentFabric(
     }
     // Plies share a stretch. Loose ones would bend as so many cloths and one solid cloth as
     // the cube of them. A sewn or interlined stack lies between, at the square.
-    const stack: number = plies ? draw.reduce((sum, j) => sum + plies[j]!, 0) / 3 : 1;
-    elements.push({ vertices, area, stretching: area * stack, folding: area * stack ** 2, warp, weft });
+    const stack: number = plies
+      ? draw.reduce((sum, j) => sum + plies[j]!, 0) / 3
+      : 1;
+    elements.push({
+      vertices,
+      area,
+      stretching: area * stack,
+      folding: area * stack ** 2,
+      warp,
+      weft,
+    });
     const stencil: IFabricSide[] = [];
     stencils.push(stencil);
     mass += area * stack * fabric.density;
@@ -198,7 +207,9 @@ export function prepareGarmentFabric(
   // length, over which a cloth's own weight begins to bend it. A narrower strip
   // stays straight across its width, so its hinges bear all of its bending.
   const stiff = ({ stretching, folding }: IFabricElement): number =>
-    Math.cbrt(fabric.bending * folding / (fabric.density * stretching * 9.80665));
+    Math.cbrt(
+      fabric.bending * folding / (fabric.density * stretching * 9.80665),
+    );
   for (const [i, stencil] of stencils.entries()) {
     if (!boundary[i]) continue;
     const neighbors: Set<number> = new Set();
@@ -206,7 +217,11 @@ export function prepareGarmentFabric(
       for (const face of inside.get(indices[3 * i + j]!) ??
         [])
         neighbors.add(face);
-    if (!neighbors.size && stencil.every(({ neighbor, height }) => neighbor || height > stiff(elements[i]!))) unresolvedFaces.push(i);
+    if (
+      !neighbors.size &&
+      stencil.every(({ neighbor, height }) => neighbor || height > stiff(elements[i]!))
+    )
+      unresolvedFaces.push(i);
     curvature[i] = prepareFabricCurvature(stencil, i, averagedFaces,
       Array.from(neighbors, (face) => curvature[face]!));
   }
@@ -217,7 +232,12 @@ export function prepareGarmentFabric(
   if (errors.length) return { success: false, errors, value: null };
   const material: IAutoMovieGarmentFabric = { ...fabric };
   const limit = support && support.stretch > 0
-    ? fabricStrainLimit(support.stretch, Math.max(fabric.warp, fabric.weft), support.activation / span) : undefined;
+    ? fabricStrainLimit(
+        support.stretch,
+        Math.max(fabric.warp, fabric.weft),
+        support.activation / span,
+      )
+    : undefined;
   return { success: true, value: {
     fabric: material, mass, averagedFaces, unresolvedFaces,
     potential: (): Fabric.IPotential => prepareFabricPotential(material, count, elements, bends, curvature, boundary, undefined, limit),

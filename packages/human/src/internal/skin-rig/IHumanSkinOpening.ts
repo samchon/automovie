@@ -12,7 +12,11 @@ export interface IHumanSkinOpening {
    * Area at rest of the triangles that the mixture turns over and neither part
    * does, square metres. Without a mixture the shifts of both parts are added.
    */
-  turned(mixed: ArrayLike<number> | null, parts: IHumanSkinOpening.IPair, faces: ArrayLike<number>): number;
+  turned(
+    mixed: ArrayLike<number> | null,
+    parts: IHumanSkinOpening.IPair,
+    faces: ArrayLike<number>,
+  ): number;
 
   /** The least shift that opens those triangles, by the first copy of each vertex that it may move. */
   open(

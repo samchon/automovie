@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieCompiledModel, IAutoMovieModelPart,
+  IAutoMovieAffordance,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelPart,
 } from "@automovie/interface";
 
 import type { IResolvedLine } from "./IResolvedLine";
@@ -10,7 +12,9 @@ export function resolveLine(
   parts: readonly IAutoMovieModelPart[],
   affordances: readonly IAutoMovieAffordance[],
 ): IResolvedLine {
-  return measureLine(line,
+  return measureLine(
+    line,
     (id: string) => parts.find((part: IAutoMovieModelPart): boolean => part.id === id)?.transform,
-    (id: string) => affordances.find((site: IAutoMovieAffordance): boolean => site.id === id)?.frame);
+    (id: string) => affordances.find((site: IAutoMovieAffordance): boolean => site.id === id)?.frame,
+  );
 }

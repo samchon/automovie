@@ -4,13 +4,16 @@ import {
 } from "@automovie/geometry";
 import { AutoMovieHumanPhysicalStandingPose } from "@automovie/human";
 import type {
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieCompilerRegistry,
   IAutoMovieCompilerRequest,
   IAutoMovieMotionMoved,
   IAutoMoviePerformanceReader,
+  IAutoMovieCompilerMotion as Motion,
 } from "@automovie/interface";
-import { AutoMoviePhysicsInspection, AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
+import {
+  AutoMoviePhysicsPhysicalAirOperations as Air,
+  AutoMoviePhysicsInspection,
+} from "@automovie/physics";
 
 import { installAudit } from "../internal/audit/installAudit";
 import { judgeCondition } from "../internal/audit/judgeCondition";
@@ -21,7 +24,6 @@ import { prepareGarmentInspection } from "../internal/garment-inspection/prepare
 import { sliceGarments } from "../internal/garment-inspection/sliceGarments";
 import { pinStance } from "../internal/motion-planting/pinStance";
 import { prepareEntityDraw } from "../internal/movement/prepareEntityDraw";
-import { certifyTrackClearance } from "../internal/track-clearance/certifyTrackClearance";
 import { frame } from "../internal/performance/frame";
 import { installPerformance } from "../internal/performance/installPerformance";
 import { registerPhaseClock } from "../internal/performance/registerPhaseClock";
@@ -37,6 +39,7 @@ import { constraintResult } from "../internal/rig/constraintResult";
 import { preparePlayback } from "../internal/rig/preparePlayback";
 import { prepareRig } from "../internal/rig/prepareRig";
 import { prepareScene } from "../internal/scene-graph/resolve/prepareScene";
+import { certifyTrackClearance } from "../internal/track-clearance/certifyTrackClearance";
 
 function movements(
   source: IAutoMoviePerformanceReader.ISource | readonly IAutoMovieMotionMoved[],
@@ -61,7 +64,10 @@ export namespace AutoMovieKinematicsMotion {
         prepare, diagnostic, performers, branch, diagnose, stepOver, ...read
       } = bindPerformance(request);
       const { simulate, simulation } = bindSimulation(request);
-      const { record, replay, ...simulated } = installRecording(request, prepare);
+      const { record, replay, ...simulated } = installRecording(
+        request,
+        prepare,
+      );
       const { boundWindow, ...audited } = installAudit({ prepare, performers });
       const author: Motion["author"] = {
         prepare: diagnostic,
@@ -93,9 +99,14 @@ export namespace AutoMovieKinematicsMotion {
         validatePose: Rig.validatePose,
         certifyTrackClearance,
         judge(source, condition) {
-          if (movements(source)) return judgeCondition(null, source.flatMap((row) => row.bodies), condition);
+          if (movements(source))
+            return judgeCondition(null, source.flatMap((
+            row,
+          ) => row.bodies), condition);
           const reader = prepare(source);
-          return reader.success ? judgeCondition(reader.value, [], condition) : reader;
+          return reader.success
+            ? judgeCondition(reader.value, [], condition)
+            : reader;
         },
       };
       const physics: Motion["physics"] = {
@@ -104,7 +115,8 @@ export namespace AutoMovieKinematicsMotion {
         simulate,
         ballistic,
         harmonicRelease,
-        freeFallTime: (drop) => constraintResult("$input.drop", () => Air.freeFallTime(drop)),
+        freeFallTime: (drop) =>
+          constraintResult("$input.drop", () => Air.freeFallTime(drop)),
         garment,
         prepareClothExchange,
         prepareGarmentInspection,

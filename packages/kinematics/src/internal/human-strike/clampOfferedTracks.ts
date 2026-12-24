@@ -1,8 +1,8 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMath,
+  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryUnitStepOperations as Unit,
@@ -12,31 +12,19 @@ import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { handSite } from "../human-goals/handSite";
-import { openPalmThumb } from "../human-hand/openPalmThumb";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { handSite } from "../human-goals/handSite";
+import { openPalmThumb } from "../human-hand/openPalmThumb";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRig } from "../performance/retainedRigs";
 
 const up: Vector = { x: 0, y: 1, z: 0 };
-
-function distalBones(rig: IRig, root: AutoMovieHumanoidBone): readonly AutoMovieHumanoidBone[] {
-  const result: AutoMovieHumanoidBone[] = [root];
-  for (const [bone, parent] of rig.parents) {
-    let cursor = parent;
-    while (cursor) {
-      if (cursor === root) { result.push(bone); break; }
-      cursor = rig.parents.get(cursor) ?? null;
-    }
-  }
-  return result;
-}
 
 /** Stop offered driven limbs where they first meet another performer's body surface. */
 export function clampOfferedTracks(
@@ -48,7 +36,9 @@ export function clampOfferedTracks(
   const windows = new Map<string, { start: number; end: number }[]>();
   for (const { row, parts } of humans) {
     if (!context.actors.has(row.performer)) continue;
-    const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+    const times = new Map(
+      row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+    );
     for (const part of parts) {
       if (part.type !== "offerLimb") continue;
       const start = times.get(part.props.start);
@@ -88,7 +78,8 @@ export function clampOfferedTracks(
       for (const name of ["Index", "Middle", "Ring", "Little"] as const) {
         const mcp: AutoMovieHumanoidBone = `${side}${name}Proximal`;
         const min = limitOf(mcp)?.flexion?.min;
-        if (min !== undefined && min < 0) openDigits.push({ bone: mcp, flexion: min, abduction: 0, twist: 0 });
+        if (min !== undefined && min < 0)
+          openDigits.push({ bone: mcp, flexion: min, abduction: 0, twist: 0 });
       }
     }
     const ownBones = new Set<string>(distalBones(rig, handBone));
@@ -133,7 +124,10 @@ export function clampOfferedTracks(
         if (!result.success || !result.value) return result;
         const t = instant.filmSecond;
         const goal = result.value;
-        function alignGoal(sampleGoal: NonNullable<typeof result.value>, weight: number) {
+        function alignGoal(
+          sampleGoal: NonNullable<typeof result.value>,
+          weight: number,
+        ) {
           const wristRot = sampleGoal.rotation ?? Q.identity();
           const palmWorldPos = V.add(sampleGoal.point, Q.rotateVector(wristRot, palm.frame.position));
           const palmWorldRot = Q.multiply(wristRot, palm.frame.rotation);
@@ -164,14 +158,25 @@ export function clampOfferedTracks(
         const { bend, alignedPoint, alignedRot } = alignGoal(goal, rollWeight);
         // Open the thumb back into the palm plane during an offered palm press
         // so the thumb tip does not protrude ahead of the palm surface.
-        function spreadFor(sampleOwner: Reader.ISubject, targetWrist: Vector, weight: number) {
-          if ((!openDigits.length && !(collarMax !== undefined && collarMax > 0)) || weight <= 0 || !rig?.resolve || !rig.skeleton) return undefined;
+        function spreadFor(
+          sampleOwner: Reader.ISubject,
+          targetWrist: Vector,
+          weight: number,
+        ) {
+          if (
+            (!openDigits.length && !(collarMax !== undefined && collarMax > 0)) || weight <= 0 || !rig?.resolve || !rig.skeleton
+          )
+            return undefined;
           const basePose = sampleOwner.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };
           const extras: { bone: AutoMovieHumanoidBone; flexion: number; abduction: number; twist: number }[] = [];
           for (const d of openDigits)
-            if (!basePose.joints.some((j) => j.bone === d.bone && ((j.flexion ?? 0) !== 0 || (j.abduction ?? 0) !== 0)))
+            if (
+              !basePose.joints.some((j) => j.bone === d.bone && ((j.flexion ?? 0) !== 0 || (j.abduction ?? 0) !== 0))
+            )
               extras.push({ bone: d.bone, flexion: d.flexion * weight, abduction: d.abduction * weight, twist: d.twist * weight });
-          if (collarMax && collarMax > 0 && !basePose.joints.some((j) => j.bone === collarBone && (j.flexion ?? 0) !== 0)) {
+          if (
+            collarMax && collarMax > 0 && !basePose.joints.some((j) => j.bone === collarBone && (j.flexion ?? 0) !== 0)
+          ) {
             const cBone = sampleOwner.bones?.[Index[collarBone]];
             const sBone = sampleOwner.bones?.[Index[`${side}UpperArm`]];
             const eBone = sampleOwner.bones?.[Index[lowerBone]];
@@ -199,7 +204,12 @@ export function clampOfferedTracks(
         const fitted = spreadFor(owner, alignedPoint, rollWeight);
         const posedOwner: Reader.ISubject = fitted ? { ...owner, bones: fitted.bones } : owner;
 
-        function computeClamp(sampleInstant: Reader.IInstant, sampleOwner: Reader.ISubject, basePoint: Vector, baseRot: Frame["rotation"]): Vector | null {
+        function computeClamp(
+          sampleInstant: Reader.IInstant,
+          sampleOwner: Reader.ISubject,
+          basePoint: Vector,
+          baseRot: Frame["rotation"],
+        ): Vector | null {
           const ownerHand = sampleOwner.bones?.[Index[handBone]];
           if (!ownerHand) return null;
           const relToHand = new Map<AutoMovieHumanoidBone, Frame>();
@@ -259,7 +269,8 @@ export function clampOfferedTracks(
           // clear endpoint so rounding cannot increase the allowed overlap.
           const limit = Math.abs(projection);
           // Detect degenerate or overflowed retraction span.
-          if (limit <= 0 || AutoMovieGeometryMath.overflowsBinary64(limit)) return null;
+          if (limit <= 0 || AutoMovieGeometryMath.overflowsBinary64(limit))
+            return null;
           let lo = 0;
           let hi = Math.min(limit, startDepth);
           while (depthAt(V.scale(dir, hi)) > stopDepth) {
@@ -286,7 +297,8 @@ export function clampOfferedTracks(
         // so the limb withdraws from the contacted surface instead of jumping inward.
         let ended: number | undefined;
         for (const window of active)
-          if (window.end < t && (ended === undefined || window.end > ended)) ended = window.end;
+          if (window.end < t && (ended === undefined || window.end > ended))
+            ended = window.end;
         if (ended !== undefined && track.end > ended) {
           // A direct seek must see the same release geometry as forward play.
           const release = { filmSecond: ended, side: "left" } as const;
@@ -309,4 +321,22 @@ export function clampOfferedTracks(
       },
     };
   });
+}
+
+function distalBones(
+  rig: IRig,
+  root: AutoMovieHumanoidBone,
+): readonly AutoMovieHumanoidBone[] {
+  const result: AutoMovieHumanoidBone[] = [root];
+  for (const [bone, parent] of rig.parents) {
+    let cursor = parent;
+    while (cursor) {
+      if (cursor === root) {
+        result.push(bone);
+        break;
+      }
+      cursor = rig.parents.get(cursor) ?? null;
+    }
+  }
+  return result;
 }

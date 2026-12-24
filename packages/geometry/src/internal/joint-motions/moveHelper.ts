@@ -1,4 +1,7 @@
-import type { IAutoMovieHelperPose, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieHelperPose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISum } from "./ISum";
 import { addTurn } from "./addTurn";

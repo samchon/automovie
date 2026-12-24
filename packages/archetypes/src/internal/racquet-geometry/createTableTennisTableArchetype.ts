@@ -7,8 +7,6 @@ import { TABLE_TENNIS_TABLE_REFERENCE } from "./TABLE_TENNIS_TABLE_REFERENCE";
 import { TABLE_TENNIS_TABLE_UNITS } from "./TABLE_TENNIS_TABLE_UNITS";
 import { declareTableTennisTable } from "./declareTableTennisTable";
 
-type Dimension = AutoMovieArchetypeTableTennisTable.Dimension;
-
 /** Declare a table tennis table, the ITTF Laws' unless sizes are stated. */
 export function createTableTennisTableArchetype(
   params: AutoMovieArchetypeTableTennisTable.IParams,
@@ -50,3 +48,5 @@ export function createTableTennisTableArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeTableTennisTable.Dimension;

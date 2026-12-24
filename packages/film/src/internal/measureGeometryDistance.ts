@@ -1,4 +1,7 @@
-import { AutoMovieGeometryResultOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import {
   IAutoMovieGeometryResult,
   type IAutoMovieGeometryActorReader,

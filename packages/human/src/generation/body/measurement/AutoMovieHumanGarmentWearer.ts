@@ -4,8 +4,8 @@ import type {
   IAutoMovieGeometryError,
   IAutoMovieHumanPreparedSkin,
   IAutoMovieHumanSkinInstance,
-  IAutoMovieResult,
   IAutoMoviePhysicalProfile,
+  IAutoMovieResult,
   IAutoMovieVector3,
 } from "@automovie/interface";
 

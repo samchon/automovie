@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics,
   AutoMovieGeometryVector3,
   AutoMovieGeometryViolationCollector,
+  AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics,
 } from "@automovie/geometry";
 import type {
   IAutoMovieConstraintValidation,
@@ -19,9 +19,6 @@ import { FLUID_MAX_FLOWS } from "../fluid-limits/FLUID_MAX_FLOWS";
 import { FLUID_MAX_SPRAYS } from "../fluid-limits/FLUID_MAX_SPRAYS";
 import { FLUID_MAX_SPRAY_PARTICLES } from "../fluid-limits/FLUID_MAX_SPRAY_PARTICLES";
 import { FLUID_MAX_STEPS } from "../fluid-limits/FLUID_MAX_STEPS";
-
-
-
 import { count } from "./count";
 import { identity } from "./identity";
 import { integer } from "./integer";

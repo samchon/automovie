@@ -40,7 +40,9 @@ export namespace AutoMovieMotionHumanDuck {
   }
 
   /** An edge passed in a crouch. */
-  export interface IPass<Instant extends string> extends IAutoMovieMotionHumanDuck.IUnder<Instant> {
+  export interface IPass<
+    Instant extends string,
+  > extends IAutoMovieMotionHumanDuck.IUnder<Instant> {
     /** How the body gets lower: how deep, how far the trunk leans and over what window. */
     by: Omit<IAutoMovieMotionHumanTrunk.ICrouch<Instant>, "phases">;
   }

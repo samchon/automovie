@@ -19,13 +19,6 @@ type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
 /** The bands and sectors of an ellipsoid; both put corners on its axes. */
 const ROUND = { latitudes: 10, longitudes: 20 } as const;
 
-/** One copy of a part: its side, the sign of its `X` and its names' prefix. */
-interface ICopy {
-  side: "left" | "right" | undefined;
-  sign: 1 | -1;
-  prefix: string;
-}
-
 /**
  * The parts, joints and feet of an animal of rounded bodies and jointed limbs.
  *
@@ -72,7 +65,10 @@ export function declareJointedBuild<D extends string, Id extends string>(
     ),
   ]);
   /** The joint that carries a copy: its own side's, or the one of that name. */
-  const carrierOf = (part: IJointedBuild.IPart, prefix: string): string | null => {
+  const carrierOf = (
+    part: IJointedBuild.IPart,
+    prefix: string,
+  ): string | null => {
     if (part.rides === undefined) return null;
     const found = [`${prefix}${part.rides}`, part.rides].find((id) =>
       named.has(id),
@@ -242,11 +238,20 @@ export function declareJointedBuild<D extends string, Id extends string>(
     joints: joints as Node<IAutoMovieModelJoint<Id>, D>[],
     // Such an animal also walks up walls, so its feet follow its body and not its weight.
     entity: stateLeggedRig<D>({
-      entity: { root: build.root, effectors }, joints, sites: [], feet: effectors.map(({ id }) => id), hangs: false,
+      entity: { root: build.root, effectors }, joints, sites: [], feet: effectors.map((
+        { id },
+      ) => id), hangs: false,
       turned: build.bodies.flatMap(({ joint, paired }) =>
         joint?.type === "hinge" && paired !== true && joint.axis[0] === 0 ? [joint.id] : []),
     }),
   };
+}
+
+/** One copy of a part: its side, the sign of its `X` and its names' prefix. */
+interface ICopy {
+  side: "left" | "right" | undefined;
+  sign: 1 | -1;
+  prefix: string;
 }
 
 /** The part as it stands, or its left and right copies. */
@@ -275,7 +280,10 @@ function limitsOf(
 }
 
 /** A direction on the side of `sign`. */
-function wayOf([x, y, z]: IJointedBuild.Point, sign: number): IAutoMovieVector3 {
+function wayOf(
+  [x, y, z]: IJointedBuild.Point,
+  sign: number,
+): IAutoMovieVector3 {
   return { x: sign * x, y, z };
 }
 

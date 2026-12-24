@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanContactWindow as Window,
   IAutoMovieProjectileState,
+  IAutoMovieMotionHumanContactWindow as Window,
 } from "@automovie/interface";
 
 /** What brings a flown body to rest after it lands on its trunk or enters water. */

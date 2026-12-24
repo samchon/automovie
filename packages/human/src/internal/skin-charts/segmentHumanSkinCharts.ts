@@ -220,7 +220,11 @@ export function segmentHumanSkinCharts(
       const pair: number = opposite[edge]!;
       if (pair < 0) continue;
       const other: number = facet[(pair / 3) | 0]!;
-      if (owner[other] !== -1 || chart.refused.has(other) || seenStamp[other] === stamp)
+      if (
+        owner[other] !== -1 ||
+        chart.refused.has(other) ||
+        seenStamp[other] === stamp
+      )
         continue;
       seenStamp[other] = stamp;
       const value: number = cost(chart, other);

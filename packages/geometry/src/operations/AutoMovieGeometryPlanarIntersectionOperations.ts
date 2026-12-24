@@ -1,11 +1,11 @@
 import { intersectConvexPolygons as internalIntersectConvexPolygons } from "../internal/planar-intersection/intersectConvexPolygons";
 import { planarCross as internalPlanarCross } from "../internal/planar-intersection/planarCross";
-import { segmentsTouch as internalSegmentsTouch } from "../internal/planar-outline/segmentsTouch";
 import { pointInPlanarRing as internalPointInPlanarRing } from "../internal/planar-intersection/pointInPlanarRing";
-import { planarRingFailure as internalPlanarRingFailure } from "../internal/planar-region/planarRingFailure";
 import { pointInTupleRing as internalPointInTupleRing } from "../internal/planar-intersection/pointInTupleRing";
 import { segmentsCrossProperly2D as internalSegmentsCrossProperly2D } from "../internal/planar-intersection/segmentsCrossProperly2D";
 import { tupleSegmentsMeet as internalTupleSegmentsMeet } from "../internal/planar-intersection/tupleSegmentsMeet";
+import { segmentsTouch as internalSegmentsTouch } from "../internal/planar-outline/segmentsTouch";
+import { planarRingFailure as internalPlanarRingFailure } from "../internal/planar-region/planarRingFailure";
 
 /** Shared planar intersection operations. */
 export namespace AutoMovieGeometryPlanarIntersectionOperations {

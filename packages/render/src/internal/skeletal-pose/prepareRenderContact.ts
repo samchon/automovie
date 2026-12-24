@@ -45,12 +45,6 @@ const EMPTY_INT32: Int32Array = new Int32Array(0);
 const EMPTY_FLOAT64: Float64Array = new Float64Array(0);
 
 /**
- * Poses whose results stay. A film frame draws one pose, measures the motion
- * from another, and draws the first again.
- */
-const KEPT_POSES: number = 2;
-
-/**
  * Bind one field projector to the original mesh and index each occurrence
  * of its vertices across the pieces, including duplicates at shared seams.
  */
@@ -393,10 +387,12 @@ export function prepareRenderContact(
       if (local.length !== 0) slots.push([weights, local, full]);
     }
     const expressed: Map<string, readonly [number[], number]> = new Map(
-      expressions.map(([weights, local, i]): [string, readonly [number[], number]] => [
-        targets[i]!.name,
-        [weights, local],
-      ]),
+      expressions.map(
+        ([weights, local, i]): [string, readonly [number[], number]] => [
+          targets[i]!.name,
+          [weights, local],
+        ],
+      ),
     );
     // A model without an owner list draws the mesh's own buffers, which the
     // rest shape is read back from.
@@ -531,7 +527,10 @@ export function prepareRenderContact(
     ): Float64Array | undefined {
       if (correctives === undefined || bindCorrected === undefined)
         return undefined;
-      const resting: boolean = AutoMovieGeometrySkinKeys.sameBones(currentRest, resolved);
+      const resting: boolean = AutoMovieGeometrySkinKeys.sameBones(
+        currentRest,
+        resolved,
+      );
       if (resting && !displaced) return undefined;
       corrected ??= bindCorrected(
         restPositions,
@@ -672,7 +671,9 @@ export function prepareRenderContact(
 
     /** The weight that the face has set on an undriven target. */
     function weightOf(target: string): number | undefined {
-      const entry: readonly [number[], number] | undefined = expressed.get(target);
+      const entry: readonly [number[], number] | undefined = expressed.get(
+        target,
+      );
       return entry?.[0][entry[1]];
     }
 
@@ -687,7 +688,11 @@ export function prepareRenderContact(
     }
 
     /** Draw the straight mix of two solved surfaces. */
-    function mix(from: AutoMovieGeometrySkinKeys.ISurface, to: AutoMovieGeometrySkinKeys.ISurface, share: number): void {
+    function mix(
+      from: AutoMovieGeometrySkinKeys.ISurface,
+      to: AutoMovieGeometrySkinKeys.ISurface,
+      share: number,
+    ): void {
       // The vertices outside the correctives' reach return to rest first.
       if (previous.length !== 0) write(previous, "position", restPositions);
       if (shaded !== undefined && restNormals !== null)
@@ -720,8 +725,18 @@ export function prepareRenderContact(
             const v: number = 3 * vertices[i]!;
             const e: number = 3 * entries[i]!;
             points[at] = restPositions[v]! + p * a[e]! + q * b[e]!;
-            points[at + 1] = restPositions[v + 1]! + p * a[e + 1]! + q * b[e + 1]!;
-            points[at + 2] = restPositions[v + 2]! + p * a[e + 2]! + q * b[e + 2]!;
+            points[at +
+              1] =
+              restPositions[v +
+              1]! + p * a[e +
+              1]! + q * b[e +
+              1]!;
+            points[at +
+              2] =
+              restPositions[v +
+              2]! + p * a[e +
+              2]! + q * b[e +
+              2]!;
             shading[at] = m * c[e]! + n * d[e]!;
             shading[at + 1] = m * c[e + 1]! + n * d[e + 1]!;
             shading[at + 2] = m * c[e + 2]! + n * d[e + 2]!;
@@ -797,7 +812,9 @@ export function prepareRenderContact(
     }
 
     /** List each piece's copies of the vertices the correctives can change. */
-    function copiesOf(surface: ICorrectedRestSurface): readonly ICorrectedCopies[] {
+    function copiesOf(
+      surface: ICorrectedRestSurface,
+    ): readonly ICorrectedCopies[] {
       return (correctedCopies ??= geometries.map(
         (_: THREE.BufferGeometry, region: number): ICorrectedCopies => {
           const local: number[] = [];
@@ -1256,6 +1273,12 @@ export function prepareRenderContact(
     }
   }
 }
+
+/**
+ * Poses whose results stay. A film frame draws one pose, measures the motion
+ * from another, and draws the first again.
+ */
+const KEPT_POSES: number = 2;
 
 function join(a: Int32Array, b: Int32Array): Int32Array {
   const out: Int32Array = new Int32Array(a.length + b.length);

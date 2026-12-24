@@ -12,7 +12,11 @@ export function prepareFrozenGarmentTree(
   gap: number,
   position: Float64Array,
 ): RefitIndexedClothSweptTree {
-  const moment = { position, predicted: position, inverseMass: new Float64Array(0) };
+  const moment = {
+    position,
+    predicted: position,
+    inverseMass: new Float64Array(0),
+  };
   const query = prepareIndexedClothSweptTree(features, gap, true)()(moment);
   return ({ predicted }) => {
     moment.predicted = predicted;

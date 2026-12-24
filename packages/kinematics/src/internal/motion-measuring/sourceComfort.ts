@@ -37,7 +37,10 @@ export function sourceComfort(
   const uses = findComforts(context.staging.bodies[number]!, by);
   if (typeof uses === "string") return sourceOpen("1", uses);
   const at = (second: number, side: AutoMovieCompilerSide): number =>
-    uses.reduce((sum, { coordinate, parts }) => sum + costOfValue(parts, coordinateValue(motion, body, coordinate, second, side)).cost, 0);
+    uses.reduce(
+      (sum, { coordinate, parts }) => sum + costOfValue(parts, coordinateValue(motion, body, coordinate, second, side)).cost,
+      0,
+    );
   return {
     unit: "1",
     cuts: comfortCuts(motion, body, uses, interval),
@@ -46,7 +49,10 @@ export function sourceComfort(
       if (absent) return absent;
       const sum: number[] = new Array<number>(7).fill(0);
       for (const { coordinate, parts } of uses)
-        comfortControls(parts, coordinateCubic(motion, body, coordinate, start), end - start).controls.forEach((one, index) => {
+        comfortControls(parts, coordinateCubic(motion, body, coordinate, start), end - start).controls.forEach((
+          one,
+          index,
+        ) => {
           sum[index] = sum[index]! + one;
         });
       const [least, most] = controlRange(sum);

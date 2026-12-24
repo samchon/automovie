@@ -16,14 +16,20 @@ export function settleMassHolds(
   moves: readonly boolean[],
   findings: StagedFinding[],
 ): readonly AutoMovieKinematicsMassMovement.IHold[] {
-  return holds.flatMap((hold): readonly AutoMovieKinematicsMassMovement.IHold[] => {
+  return holds.flatMap((
+    hold,
+  ): readonly AutoMovieKinematicsMassMovement.IHold[] => {
     const { relation, a, b, interval: { start, end } } = hold;
     if (!moves[a] || !moves[b] || a === b || end <= start) {
       findings.push(tellMass("reference", relation, "A hold with a length between two different groups that move", `Relation ${relation} holds group ${a} and group ${b} from ${start} to ${end} s, and the call has ${groups.length} groups. It is left out.`, "Name two groups of the call and an interval with a length."));
       return [];
     }
     const lives = [a, b].map((group) => { const { phases } = groups[group]!; return [phases[0]!.interval.start, phases[phases.length - 1]!.interval.end] as const; });
-    const [from, to]: readonly [number, number] = [Math.max(start, ...lives.map(([one]) => one)), Math.min(end, ...lives.map(([, one]) => one))];
+    const [from, to]: readonly [number, number] = [Math.max(start, ...lives.map((
+      [one],
+    ) => one)), Math.min(end, ...lives.map((
+      [, one],
+    ) => one))];
     const near: number = ROUNDING * Math.max(1, Math.abs(start), Math.abs(end));
     // Where both begin or end together the hold does no more, however far it is stated.
     const alone: boolean = lives.some(([begins, ends]) => Math.max(start, begins) < from - near || Math.min(end, ends) > to + near);

@@ -38,10 +38,24 @@ export namespace AutoMovieMotionHumanGroove {
       ? undefined
       : { type: "cues", entity: lock.of, event: lock.event, mode: lock.mode };
     // One part of a beat, which ends `left` parts ahead of the beat `index`.
-    const length = (index: number, left: number): IAutoMovieMotionHumanPhases.Length =>
+    const length = (
+      index: number,
+      left: number,
+    ): IAutoMovieMotionHumanPhases.Length =>
       source === undefined
-        ? { type: "paced", amount: 1 / parts, pace: { amount: bpm, seconds: 60 } }
-        : { type: "beat", source, count, index, lead: left / parts, closing: bpm };
+        ? {
+            type: "paced",
+            amount: 1 / parts,
+            pace: { amount: bpm, seconds: 60 },
+          }
+        : {
+            type: "beat",
+            source,
+            count,
+            index,
+            lead: left / parts,
+            closing: bpm,
+          };
     const half: number = parts / 2;
     const last: string = release === undefined ? "end" : "release";
 
@@ -51,25 +65,41 @@ export namespace AutoMovieMotionHumanGroove {
     else if (opening !== undefined)
       phases.push({ name: "opening", length: opening, fixed: true, event: false });
     const names: string[] = [];
-    const push = (stem: string, part: number, index: number, left: number): void => {
+    const push = (
+      stem: string,
+      part: number,
+      index: number,
+      left: number,
+    ): void => {
       const name: string = part === 0 ? stem : `${stem}.${part + 1}`;
       names.push(name);
-      phases.push({ name, length: length(index, left), fixed: true, event: stem !== "upbeat" });
+      phases.push({
+        name,
+        length: length(index, left),
+        fixed: true,
+        event: stem !== "upbeat",
+      });
     };
-    for (let part = 0; part < half; ++part) push("upbeat", part, 0, half - 1 - part);
+    for (let part = 0; part < half; ++part)
+      push("upbeat", part, 0, half - 1 - part);
     for (let beat = 0; beat < count; ++beat)
       // Only half of the last beat belongs to the stretch.
       for (let part = 0; part < (beat === count - 1 ? half : parts); ++part)
         push(`beat.${beat + 1}`, part, beat + 1, parts - 1 - part);
-    if (release !== undefined) phases.push({ name: "release", length: release, fixed: true });
+    if (release !== undefined)
+      phases.push({ name: "release", length: release, fixed: true });
 
     // A part outside the music names no instant, so the compiler refuses what is placed there.
     const at = (part: number): string => {
       const index: number = part + half;
-      return index === names.length ? last : names[index] ?? `outside.${part}`;
+      return index === names.length
+        ? last
+        : (names[index] ?? `outside.${part}`);
     };
     const windows: IBeat[] = Array.from({ length: count }, (_, beat) => ({
-      leave: at(beat * parts - half), time: at(beat * parts), close: at(beat * parts + half),
+      leave: at(beat * parts - half),
+      time: at(beat * parts),
+      close: at(beat * parts + half),
     }));
     return { phases, windows, at, parts, total: count * parts - half, last };
   }
@@ -87,7 +117,9 @@ export namespace AutoMovieMotionHumanGroove {
    * @todo Waits for a rhythm of offsets on a beat track that the compiler evaluates.
    *   Then each move is stated once with its pattern, and the hits are found there.
    */
-  export function over(props: IOver): readonly IAutoMovieMotionHumanOperand<string>[] {
+  export function over(
+    props: IOver,
+  ): readonly IAutoMovieMotionHumanOperand<string>[] {
     const { beats, energy, moves } = props;
     return moves.flatMap((move) => {
       const hits: IHit[] = beats
@@ -102,53 +134,6 @@ export namespace AutoMovieMotionHumanGroove {
     });
   }
 
-  /** When one hit of a move comes and goes. */
-  function window(move: IMove, hits: readonly IHit[], index: number): Omit<IWindow, "peak"> {
-    const { beat } = hits[index]!;
-    const next: IHit | undefined = hits[index + 1];
-    if (move.snap !== undefined)
-      return { start: beat.time, end: next?.beat.time ?? beat.close, rise: move.snap, fall: move.snap };
-    const crosses: boolean = move.type === "sway" || (move.type === "joints" && move.other !== undefined);
-    const start: string = crosses ? hits[index - 1]?.beat.time ?? beat.leave : beat.leave;
-    const end: string = crosses ? next?.beat.time ?? beat.close : beat.close;
-    return { start, end, rise: { start, end: beat.time }, fall: { start: beat.time, end } };
-  }
-
-  /** One hit of a move. */
-  function place(
-    move: IMove, hits: readonly IHit[], index: number, hit: IWindow,
-  ): readonly IAutoMovieMotionHumanOperand<string>[] {
-    const second: boolean = index % 2 === 1;
-    switch (move.type) {
-      case "sway": {
-        const left: boolean = (move.first === "right") === second;
-        const next: IHit | undefined = hits[index + 1];
-        const { beat } = hits[index]!;
-        return [
-          AutoMovieMotionHumanTrunk.lean<string>({
-            ...hit, toward: { type: "heading", azimuth: left ? 90 : -90 }, shift: move.shift,
-          }),
-          // The hips turn while they cross, so their path is a figure of eight.
-          ...(move.twist === undefined || next === undefined ? [] : [
-            AutoMovieMotionHumanTrunk.turn<string>({
-              start: beat.time, end: next.beat.time, peak: hit.peak,
-              rise: { start: beat.time, end: beat.close }, fall: { start: beat.close, end: next.beat.time },
-              by: { type: "yaw", degrees: left ? -move.twist : move.twist }, share: "hips", righting: true,
-            }),
-          ]),
-        ];
-      }
-      case "bounce":
-        return [AutoMovieMotionHumanTrunk.crouch<string>({
-          ...hit, depth: { type: "knee", degrees: move.knee }, pitch: move.pitch,
-        })];
-      case "joints":
-        return [AutoMovieMotionHumanPose.add<string>({
-          ...hit, angles: second && move.other !== undefined ? move.other : move.angles,
-        })];
-    }
-  }
-
   /**
    * Raise the shoulders in turn, or both together.
    *
@@ -161,8 +146,12 @@ export namespace AutoMovieMotionHumanGroove {
     props: Omit<IJoints, "type" | "angles" | "other"> & { degrees: IAutoMovieMotionHumanPose.Angle; together?: boolean },
   ): IJoints {
     const { degrees, together, ...rhythm }: typeof props = props;
-    const left: IAutoMovieMotionHumanPose.Angles = { leftShoulder: [0, degrees, 0] };
-    const right: IAutoMovieMotionHumanPose.Angles = { rightShoulder: [0, degrees, 0] };
+    const left: IAutoMovieMotionHumanPose.Angles = {
+      leftShoulder: [0, degrees, 0],
+    };
+    const right: IAutoMovieMotionHumanPose.Angles = {
+      rightShoulder: [0, degrees, 0],
+    };
     return together === true
       ? { ...rhythm, type: "joints", angles: { ...left, ...right } }
       : { ...rhythm, type: "joints", angles: left, other: right };
@@ -330,6 +319,75 @@ export namespace AutoMovieMotionHumanGroove {
 
   /** One move of a groove. */
   export type IMove = ISway | IBounce | IJoints;
+
+  /** When one hit of a move comes and goes. */
+  function window(
+    move: IMove,
+    hits: readonly IHit[],
+    index: number,
+  ): Omit<IWindow, "peak"> {
+    const { beat } = hits[index]!;
+    const next: IHit | undefined = hits[index + 1];
+    if (move.snap !== undefined)
+      return { start: beat.time, end: next?.beat.time ?? beat.close, rise: move.snap, fall: move.snap };
+    const crosses: boolean = move.type === "sway" ||
+      (move.type === "joints" &&
+      move.other !== undefined);
+    const start: string = crosses
+      ? (hits[index - 1]?.beat.time ?? beat.leave)
+      : beat.leave;
+    const end: string = crosses ? (next?.beat.time ?? beat.close) : beat.close;
+    return {
+      start,
+      end,
+      rise: { start, end: beat.time },
+      fall: { start: beat.time, end },
+    };
+  }
+
+  /** One hit of a move. */
+  function place(
+    move: IMove, hits: readonly IHit[], index: number, hit: IWindow,
+  ): readonly IAutoMovieMotionHumanOperand<string>[] {
+    const second: boolean = index % 2 === 1;
+    switch (move.type) {
+      case "sway": {
+        const left: boolean = (move.first === "right") === second;
+        const next: IHit | undefined = hits[index + 1];
+        const { beat } = hits[index]!;
+        return [
+          AutoMovieMotionHumanTrunk.lean<string>({
+            ...hit, toward: { type: "heading", azimuth: left ? 90 : -90 }, shift: move.shift,
+          }),
+          // The hips turn while they cross, so their path is a figure of eight.
+          ...(move.twist === undefined || next === undefined ? [] : [
+            AutoMovieMotionHumanTrunk.turn<string>({
+              start: beat.time, end: next.beat.time, peak: hit.peak,
+              rise: { start: beat.time, end: beat.close }, fall: { start: beat.close, end: next.beat.time },
+              by: { type: "yaw", degrees: left ? -move.twist : move.twist }, share: "hips", righting: true,
+            }),
+          ]),
+        ];
+      }
+      case "bounce":
+        return [
+          AutoMovieMotionHumanTrunk.crouch<string>({
+            ...hit,
+            depth: { type: "knee", degrees: move.knee },
+            pitch: move.pitch,
+          }),
+        ];
+      case "joints":
+        return [
+          AutoMovieMotionHumanPose.add<string>({
+            ...hit,
+            angles: second && move.other !== undefined
+              ? move.other
+              : move.angles,
+          }),
+        ];
+    }
+  }
 
   /** A beat a move falls on and its share of it. */
   interface IHit {

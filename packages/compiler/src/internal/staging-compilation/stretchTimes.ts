@@ -10,11 +10,6 @@ import { markFound } from "./markFound";
 import { needsTime } from "./needsTime";
 import { stretchPhases } from "./stretchPhases";
 
-type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
-
-/** How often the movement of one step gets more time. */
-const ROUNDS: number = 2;
-
 /**
  * Give the movements of one step that exceed a limit of their rig the time that they need. What only the
  * join between two poses exceeds needs none.
@@ -47,9 +42,13 @@ export function stretchTimes(
         schedule.seconds[from]! <= worst &&
         (worst < schedule.seconds[to]! || (worst === schedule.seconds[to]! && to === staging.bodies[body]!.to)),
     );
-  const over: readonly IViolation[] = violations.filter((one) => needsTime(one) && isOwn(one));
+  const over: readonly IViolation[] = violations.filter(
+    (one) => needsTime(one) && isOwn(one),
+  );
   const { time: tolerance } = staging.staging.tolerance;
-  const asked: readonly IAskedDuration[] = over.length === 0 ? [] : stretchPhases(timed, over, tolerance);
+  const asked: readonly IAskedDuration[] = over.length === 0
+    ? []
+    : stretchPhases(timed, over, tolerance);
   if (asked.length === 0) return { next: null, rounds: [] };
 
   const key: string = `duration/${stretches[0]!.body}/${stretches[0]!.from}`;
@@ -61,7 +60,10 @@ export function stretchTimes(
       durations: [...state.durations, ...markFound(state, asked)],
     };
     const times: IAutoMovieStagingResult<ITimed> = solve(next);
-    if (times.success && !isSameSeconds(schedule.seconds, times.value.schedule.seconds, tolerance))
+    if (
+      times.success &&
+      !isSameSeconds(schedule.seconds, times.value.schedule.seconds, tolerance)
+    )
       return { next: { type: "again", timed: times.value, state: next }, rounds: [] };
   }
   return {
@@ -75,3 +77,8 @@ export function stretchTimes(
     })),
   };
 }
+
+type IViolation = AutoMovieKinematicsBaseChecking.IViolation;
+
+/** How often the movement of one step gets more time. */
+const ROUNDS: number = 2;

@@ -15,20 +15,8 @@
 // Copyright 2016 the V8 project authors. All rights reserved.
 // Licensed under the BSD-3-Clause license (https://github.com/v8/v8/blob/13.6.233.17/LICENSE).
 
-
 import { highWord } from "./highWord";
 import { withHighWord } from "./withHighWord";
-
-const LN2: number = 6.93147180369123816490e-1; // 0x3FE62E42, 0xFEE00000
-const LN2_TAIL: number = 1.90821492927058770002e-10; // 0x3DEA39EF, 0x35793C76
-const TWO_54: number = 18014398509481984; // 0x43500000, 0x00000000
-const L1: number = 6.666666666666735130e-1; // 0x3FE55555, 0x55555593
-const L2: number = 3.999999999940941908e-1; // 0x3FD99999, 0x9997FA04
-const L3: number = 2.857142874366239149e-1; // 0x3FD24924, 0x94229359
-const L4: number = 2.222219843214978396e-1; // 0x3FCC71C5, 0x1D8E78AF
-const L5: number = 1.818357216161805012e-1; // 0x3FC74664, 0x96CB03DE
-const L6: number = 1.531383769920937332e-1; // 0x3FC39A09, 0xD078C69F
-const L7: number = 1.479819860511658591e-1; // 0x3FC2F112, 0xDF3E5244
 
 /**
  * Evaluate the natural logarithm of a number identically on every IEEE 754 binary64
@@ -65,12 +53,32 @@ export function logBinary64(x: number): number {
   const s: number = f / (2 + f);
   const z: number = s * s;
   const w: number = z * z;
-  const r: number = z * (L1 + w * (L3 + w * (L5 + w * L7))) + w * (L2 + w * (L4 + w * L6));
+  const r: number = z * (L1 +
+    w * (L3 +
+    w * (L5 +
+    w * L7))) +
+    w * (L2 +
+    w * (L4 +
+    w * L6));
   // Where the rest is great, half its square is taken out of it apart.
   if (((high - 0x6147a) | (0x6b851 - high)) > 0) {
     const half: number = 0.5 * f * f;
-    return power === 0 ? f - (half - s * (half + r))
+    return power === 0
+      ? f - (half - s * (half + r))
       : power * LN2 - (half - (s * (half + r) + power * LN2_TAIL) - f);
   }
-  return power === 0 ? f - s * (f - r) : power * LN2 - (s * (f - r) - power * LN2_TAIL - f);
+  return power === 0
+    ? f - s * (f - r)
+    : power * LN2 - (s * (f - r) - power * LN2_TAIL - f);
 }
+const LN2: number = 6.93147180369123816490e-1; // 0x3FE62E42, 0xFEE00000
+const LN2_TAIL: number = 1.90821492927058770002e-10; // 0x3DEA39EF, 0x35793C76
+const TWO_54: number = 18014398509481984; // 0x43500000, 0x00000000
+const L1: number = 6.666666666666735130e-1; // 0x3FE55555, 0x55555593
+const L2: number = 3.999999999940941908e-1; // 0x3FD99999, 0x9997FA04
+const L3: number = 2.857142874366239149e-1; // 0x3FD24924, 0x94229359
+const L4: number = 2.222219843214978396e-1; // 0x3FCC71C5, 0x1D8E78AF
+const L5: number = 1.818357216161805012e-1; // 0x3FC74664, 0x96CB03DE
+const L6: number = 1.531383769920937332e-1; // 0x3FC39A09, 0xD078C69F
+
+const L7: number = 1.479819860511658591e-1; // 0x3FC2F112, 0xDF3E5244

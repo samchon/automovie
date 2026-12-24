@@ -66,7 +66,9 @@ export function declareCareUndercarriage(
   const end: Value = sum(pivot, plate);
   return {
     parts: [
-      ...BED_CORNERS.flatMap(([k, sx, , sz]): Node<IAutoMovieModelElement>[] => {
+      ...BED_CORNERS.flatMap((
+        [k, sx, , sz],
+      ): Node<IAutoMovieModelElement>[] => {
         const side: Value = sum(scaled(sx, track), -sx * arm);
         return [
           {

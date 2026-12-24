@@ -6,15 +6,15 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieSoftBodyBoundarySample as Boundary,
   IAutoMovieCompilerFinding as Finding,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieResolvedBone,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
-  IAutoMovieSoftBodyBoundarySample as Boundary,
   IAutoMovieSoftBodyResolvedAnchor,
   IAutoMovieSoftBodyResolvedCapsule,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
@@ -31,13 +31,23 @@ export function boundariesFor(
   const { fixedStepDuration: dt, maxSteps } = domain.solver;
   const end = reader.interval.end;
   const last = Soft.prepareSoftBodyStepAt(domain)(end);
-  if (!(dt > 0 && Number.isSafeInteger(last) && last >= 0 && last <= maxSteps && last < 0xffff_ffff))
+  if (
+    !(dt > 0 &&
+    Number.isSafeInteger(last) &&
+    last >= 0 &&
+    last <= maxSteps &&
+    last < 0xffff_ffff)
+  )
     return motionFailure("motion.soft", "budget", last, "a covered fixed-step interval",
       "The soft solver clock exceeds its declared budget.", path);
   const moving = domain.anchors.filter((row) => row.binding);
-  const colliders = domain.colliders.filter((row) => row.kind === "body-capsule");
+  const colliders = domain.colliders.filter(
+    (row) => row.kind === "body-capsule",
+  );
   const skin = domain.type === "lattice" ? domain.skin : undefined;
-  const alwaysNeedsPose = skin !== undefined || colliders.length > 0 || moving.some(({ particle, binding }) =>
+  const alwaysNeedsPose = skin !== undefined || colliders.length > 0 || moving.some((
+    { particle, binding },
+  ) =>
     binding && !grips?.has(particle) && (binding.kind === "actor-bone" ||
       binding.kind === "node" && performers.includes(binding.node)));
   const boundaries: Boundary[] = [];
@@ -64,13 +74,18 @@ export function boundariesFor(
         if (stepNeedsPose) break;
       }
     }
-    const result = stepNeedsPose ? step === 0 && entry ? entry : reader.read({ filmSecond }) : undefined;
+    const result = stepNeedsPose
+      ? step === 0 && entry
+        ? entry
+        : reader.read({ filmSecond })
+      : undefined;
     if (result && !result.success) return result;
     const stepPerformers = result?.value.performers;
     let actorsMap: Map<string, Reader.ISubject> | undefined;
     if (stepPerformers && stepPerformers.length > 1) {
       actorsMap = new Map<string, Reader.ISubject>();
-      for (let i = 0; i < stepPerformers.length; ++i) actorsMap.set(stepPerformers[i]!.id, stepPerformers[i]!);
+      for (let i = 0; i < stepPerformers.length; ++i)
+        actorsMap.set(stepPerformers[i]!.id, stepPerformers[i]!);
     }
     function actorOf(id: string): Reader.ISubject | undefined {
       if (!stepPerformers?.length) return undefined;
@@ -82,16 +97,33 @@ export function boundariesFor(
       const local = actor?.bones?.[Index[name]];
       if (!actor || !local) return undefined;
       return {
-        position: Vector.add(actor.root.position, Q.rotateVector(actor.root.rotation, local.worldPosition)),
-        rotation: Q.normalize(Q.multiply(actor.root.rotation, local.worldRotation)),
+        position: Vector.add(
+          actor.root.position,
+          Q.rotateVector(actor.root.rotation, local.worldPosition),
+        ),
+        rotation: Q.normalize(
+          Q.multiply(actor.root.rotation, local.worldRotation),
+        ),
       };
     }
-    function missing(subject: string): IAutoMovieResult.IFailure<null, Finding> {
-      const failure = motionFailure("motion.soft", "reference", subject, "an available material boundary",
-        "A moving anchor, skin or collider has no posed owner.", path);
-      return { ...failure, errors: failure.errors.map((row) => ({
-        ...row, location: { subject, filmTime: filmSecond },
-      })) };
+    function missing(
+      subject: string,
+    ): IAutoMovieResult.IFailure<null, Finding> {
+      const failure = motionFailure(
+        "motion.soft",
+        "reference",
+        subject,
+        "an available material boundary",
+        "A moving anchor, skin or collider has no posed owner.",
+        path,
+      );
+      return {
+        ...failure,
+        errors: failure.errors.map((row) => ({
+          ...row,
+          location: { subject, filmTime: filmSecond },
+        })),
+      };
     }
     let propFrames: Map<string, ReturnType<Reader["prop"]>> | undefined;
     let released: number[] | undefined;
@@ -116,23 +148,33 @@ export function boundariesFor(
         if (!handFrame) return missing(active.actor);
         anchors.push({
           particle,
-          position: Vector.add(handFrame.position, Q.rotateVector(handFrame.rotation, active.offset)),
+          position: Vector.add(
+            handFrame.position,
+            Q.rotateVector(handFrame.rotation, active.offset),
+          ),
         });
         continue;
       }
       const owner = softBindingOwner(binding);
-      const site = binding.kind === "site" ? binding.site : span?.sites.get(particle);
+      const site = binding.kind === "site"
+        ? binding.site
+        : span?.sites.get(particle);
       if (binding.kind === "site" || site !== undefined) {
         const endFrame = reader.prop(owner, { filmSecond }, site);
         if (!endFrame.success) {
-          const sources = endFrame.errors.flatMap((e) => (e.source?.domain === "compiler" ? [e.source] : []));
-          if (sources.length) return { success: false, value: null, errors: sources };
+          const sources = endFrame.errors.flatMap(
+            (e) => (e.source?.domain === "compiler" ? [e.source] : []),
+          );
+          if (sources.length)
+            return { success: false, value: null, errors: sources };
           return missing(owner);
         }
         anchors.push({ particle, position: endFrame.value.position });
         continue;
       }
-      let frame = binding.kind === "node" ? actorOf(owner)?.root : bone(owner, binding.bone);
+      let frame = binding.kind === "node"
+        ? actorOf(owner)?.root
+        : bone(owner, binding.bone);
       if (!frame && binding.kind === "node") {
         propFrames ??= new Map();
         let prop = propFrames.get(owner);
@@ -142,14 +184,20 @@ export function boundariesFor(
         }
         if (prop.success) frame = prop.value;
         else {
-          const sources = prop.errors.flatMap((e) => (e.source?.domain === "compiler" ? [e.source] : []));
-          if (sources.length) return { success: false, value: null, errors: sources };
+          const sources = prop.errors.flatMap(
+            (e) => (e.source?.domain === "compiler" ? [e.source] : []),
+          );
+          if (sources.length)
+            return { success: false, value: null, errors: sources };
         }
       }
       if (!frame) return missing(owner);
       anchors.push({
         particle,
-        position: Vector.add(frame.position, Q.rotateVector(frame.rotation, binding.offset)),
+        position: Vector.add(
+          frame.position,
+          Q.rotateVector(frame.rotation, binding.offset),
+        ),
       });
     }
     if (span) {
@@ -166,7 +214,12 @@ export function boundariesFor(
       const from = bone(actor, capsule.from);
       const to = bone(actor, capsule.to);
       if (!from || !to) return missing(actor);
-      capsules.push({ id, from: from.position, to: to.position, radius: capsule.radius });
+      capsules.push({
+        id,
+        from: from.position,
+        to: to.position,
+        radius: capsule.radius,
+      });
     }
     if (skin) {
       const actor = actorOf(skin.actor);
@@ -183,9 +236,19 @@ export function boundariesFor(
         localFrame.position = row.worldPosition;
         localFrame.rotation = row.worldRotation;
         const world = place(localFrame);
-        bones.push({ ...row, worldPosition: world.position, worldRotation: world.rotation });
+        bones.push({
+          ...row,
+          worldPosition: world.position,
+          worldRotation: world.rotation,
+        });
       }
-      boundaries.push({ step, anchors, capsules, ...(released ? { released } : {}), bones });
+      boundaries.push({
+        step,
+        anchors,
+        capsules,
+        ...(released ? { released } : {}),
+        bones,
+      });
     } else boundaries.push({ step, anchors, capsules, ...(released ? { released } : {}) });
   }
   return { success: true, value: boundaries };

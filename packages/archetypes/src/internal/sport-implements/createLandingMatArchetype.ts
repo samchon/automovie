@@ -8,11 +8,6 @@ import { LANDING_MAT_REFERENCE } from "./LANDING_MAT_REFERENCE";
 import { LANDING_MAT_UNITS } from "./LANDING_MAT_UNITS";
 import { declareLandingMat } from "./declareLandingMat";
 
-type Dimension = AutoMovieArchetypeLandingMat.Dimension;
-
-/** The least of a bed that shows behind its pads, metres. */
-const LEAST: number = 0.001;
-
 /** Declare a landing mat. */
 export function createLandingMatArchetype(
   params: AutoMovieArchetypeLandingMat.IParams,
@@ -67,3 +62,8 @@ export function createLandingMatArchetype(
     padded,
   );
 }
+
+type Dimension = AutoMovieArchetypeLandingMat.Dimension;
+
+/** The least of a bed that shows behind its pads, metres. */
+const LEAST: number = 0.001;

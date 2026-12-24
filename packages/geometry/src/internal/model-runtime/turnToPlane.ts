@@ -1,4 +1,8 @@
-import type { IAutoMovieModelAnchor, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { axis } from "../rigid-transforms/transform";
 import { cross, dot, length, normalize, subtract } from "../vectors/vector3";
@@ -12,7 +16,14 @@ export function turnToPlane(
   const normal = axis(plane, "y");
   const min = within?.min ?? (shortest ? -180 : 0);
   const max = within?.max ?? (shortest ? 180 : 360);
-  if (!length(direction) || min < -360 || min > max || max > 360 || (within && shortest))
+  if (
+    !length(direction) ||
+    min < -360 ||
+    min > max ||
+    max > 360 ||
+    (within &&
+    shortest)
+  )
     throw new RangeError("Invalid turn axis or limits");
   const axial = dot(normal, direction) * dot(direction, arm);
   const a = dot(normal, arm) - axial;
@@ -20,7 +31,8 @@ export function turnToPlane(
   const c = dot(normal, subtract(plane.translation, origin)) - axial;
   const radius = Math.hypot(a, b);
   // Projected plane-turn radius or offset can overflow to Infinity.
-  if (radius === Infinity || Math.abs(c) === Infinity) throw new RangeError("Unrepresentable plane turn");
+  if (radius === Infinity || Math.abs(c) === Infinity)
+    throw new RangeError("Unrepresentable plane turn");
   const start = Math.max(min, Math.min(0, max));
   if (start === 0 && a === c) return 0;
   if (!radius) {
@@ -33,16 +45,24 @@ export function turnToPlane(
     const offset = Math.acos(c / radius) * (180 / Math.PI);
     for (const root of [phase - offset, phase + offset])
       for (const angle of [root, root - 360, root + 360])
-        if (angle >= min && angle <= max && Math.abs(angle) < Math.abs(best)) best = angle;
+        if (angle >= min && angle <= max && Math.abs(angle) < Math.abs(best))
+          best = angle;
     if (best !== Infinity) return best;
   }
   if (!within) throw new RangeError("The point's circle misses the plane");
   let distance = Infinity;
-  for (const angle of [min, max, phase - 360, phase - 180, phase, phase + 180, phase + 360]) {
+  for (
+    const angle of
+    [min, max, phase - 360, phase - 180, phase, phase + 180, phase + 360]
+  ) {
     if (angle < min || angle > max) continue;
     const radians = angle * (Math.PI / 180);
     const gap = Math.abs(a * Math.cos(radians) + b * Math.sin(radians) - c);
-    if (gap < distance || (gap === distance && Math.abs(angle) < Math.abs(best))) {
+    if (
+      gap < distance ||
+      (gap === distance &&
+      Math.abs(angle) < Math.abs(best))
+    ) {
       distance = gap;
       best = angle;
     }

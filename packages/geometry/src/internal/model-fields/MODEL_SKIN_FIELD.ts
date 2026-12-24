@@ -24,10 +24,21 @@ export const MODEL_SKIN_FIELD: ModelField.IRecord<IAutoMovieModelShapeSkin> = {
           chain: {
             type: MODEL_PLACE.fixed,
             ...TUBE,
-            bars: { list: { fields: { ...MODEL_OVAL_SECTION_FIELD.fields, part: MODEL_PLACE.part } } },
+            bars: {
+              list: {
+                fields: {
+                  ...MODEL_OVAL_SECTION_FIELD.fields,
+                  part: MODEL_PLACE.part,
+                },
+              },
+            },
             joints: {
               list: {
-                fields: { reach: MODEL_PLACE.metres, steps: MODEL_PLACE.ratio, ...MODEL_OVAL_SECTION_FIELD.fields },
+                fields: {
+                  reach: MODEL_PLACE.metres,
+                  steps: MODEL_PLACE.ratio,
+                  ...MODEL_OVAL_SECTION_FIELD.fields,
+                },
               },
             },
             before: {
@@ -35,11 +46,17 @@ export const MODEL_SKIN_FIELD: ModelField.IRecord<IAutoMovieModelShapeSkin> = {
                 part: MODEL_PLACE.part,
                 reach: MODEL_PLACE.metres,
                 steps: MODEL_PLACE.ratio,
-                within: { fields: { part: MODEL_PLACE.part, depth: MODEL_PLACE.metres } },
+                within: {
+                  fields: { part: MODEL_PLACE.part, depth: MODEL_PLACE.metres },
+                },
               },
             },
             after: {
-              fields: { part: MODEL_PLACE.part, reach: MODEL_PLACE.metres, steps: MODEL_PLACE.ratio },
+              fields: {
+                part: MODEL_PLACE.part,
+                reach: MODEL_PLACE.metres,
+                steps: MODEL_PLACE.ratio,
+              },
             },
           },
           sections: {
@@ -52,13 +69,22 @@ export const MODEL_SKIN_FIELD: ModelField.IRecord<IAutoMovieModelShapeSkin> = {
                   at: MODEL_ANCHOR_FIELD,
                   normal: modelAxesField(null),
                   influences: {
-                    list: { fields: { part: MODEL_PLACE.part, weight: MODEL_PLACE.ratio } },
+                    list: {
+                      fields: {
+                        part: MODEL_PLACE.part,
+                        weight: MODEL_PLACE.ratio,
+                      },
+                    },
                   },
                 },
               },
             },
           },
-          cover: { type: MODEL_PLACE.fixed, parts: MODEL_PLACE.parts, bones: MODEL_PLACE.parts },
+          cover: {
+            type: MODEL_PLACE.fixed,
+            parts: MODEL_PLACE.parts,
+            bones: MODEL_PLACE.parts,
+          },
         },
       },
     },

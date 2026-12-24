@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeKettlebell } from "../../models/gym/AutoMovieArchetypeKettlebell";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { KETTLEBELL_BANDS } from "./KETTLEBELL_BANDS";
@@ -14,7 +15,9 @@ export function createKettlebellArchetype(
   AutoMovieArchetypeKettlebell.Dimension
 > {
   const published = statedOrPublished<AutoMovieArchetypeKettlebell.Dimension>(
-    KETTLEBELL_BANDS.competition, KETTLEBELL_UNITS, params,
+    KETTLEBELL_BANDS.competition,
+    KETTLEBELL_UNITS,
+    params,
   );
   return declareKettlebell({
     family: "kettlebell",

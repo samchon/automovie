@@ -4,8 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-type IPoseFrames = SharedKinematics.IPoseFrames;
-
 /** Read a named bone as a fresh record with independently owned fields. */
 export function prepareReadPoseFrameBone(
   names: readonly AutoMovieHumanoidBone[],
@@ -35,3 +33,5 @@ export function prepareReadPoseFrameBone(
     };
   };
 }
+
+type IPoseFrames = SharedKinematics.IPoseFrames;

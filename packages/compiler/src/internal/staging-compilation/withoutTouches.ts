@@ -12,13 +12,25 @@ import type { IPassState } from "./IPassState";
  *
  * @param staging The reading without touches.
  */
-export function withoutTouches(state: IPassState, { moments, statements }: Pick<IAutoMovieResolvedStaging, "moments" | "statements">): IPassState {
-  const isDeclared = ({ bound: { from, to }, statement }: IAskedDuration): boolean =>
-    from < moments.length && to < moments.length && statement < statements.length;
+export function withoutTouches(
+  state: IPassState,
+  { moments, statements }: Pick<IAutoMovieResolvedStaging, "moments" | "statements">,
+): IPassState {
+  const isDeclared = (
+    { bound: { from, to }, statement }: IAskedDuration,
+  ): boolean =>
+    from < moments.length &&
+      to < moments.length &&
+      statement < statements.length;
   return {
     ...state,
     durations: state.durations.filter(isDeclared),
-    limits: new Map([...state.limits].flatMap(([step, asked]) =>
-      Number(step.split("/")[1]) < moments.length ? [[step, asked.filter(isDeclared)] as const] : [])),
+    limits: new Map(
+      [...state.limits].flatMap(([step, asked]) =>
+        Number(step.split("/")[1]) < moments.length
+          ? [[step, asked.filter(isDeclared)] as const]
+          : [],
+      ),
+    ),
   };
 }

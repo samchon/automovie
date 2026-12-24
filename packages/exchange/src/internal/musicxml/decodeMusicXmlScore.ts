@@ -81,7 +81,9 @@ export function decodeMusicXmlScore(
       for (const attributes of xmlChildren(measure, "attributes"))
         for (const time of xmlChildren(attributes, "time")) {
           // The least multiple that makes a count, 4 / denominator quarters, whole.
-          const read: ReturnType<typeof readMusicXmlTime> = readMusicXmlTime(time);
+          const read: ReturnType<typeof readMusicXmlTime> = readMusicXmlTime(
+            time,
+          );
           if (read !== null)
             division = leastCommonMultiple(4 * division, read.denominator) / 4;
         }
@@ -94,7 +96,10 @@ export function decodeMusicXmlScore(
   const bars: IScoreBar[] = [];
   let order: number = 0;
 
-  parts.forEach(({ declaration, measures }: IMusicXmlPart, track: number): void => {
+  parts.forEach((
+    { declaration, measures }: IMusicXmlPart,
+    track: number,
+  ): void => {
     let path: string = `part[${track}]`;
     const tell = (reason: string): void => {
       findings.push({ path, reason });
@@ -366,7 +371,12 @@ export function decodeMusicXmlScore(
   const played: { bar: number; pass: number }[] = playScoreBars(
     repeats,
     (bar: number, reason: string): void => {
-      unsupported.push({ kind: "repeat", track: 0, tick: bars[bar]!.tick, reason });
+      unsupported.push({
+        kind: "repeat",
+        track: 0,
+        tick: bars[bar]!.tick,
+        reason,
+      });
     },
   );
   tempos.sort((a, b): number => a.tick - b.tick || a.order - b.order);
@@ -418,13 +428,32 @@ export function decodeMusicXmlScore(
 
 /** Quarter notes in each MusicXML note type, as music21's `typeToDuration`. */
 const BEATS: Readonly<Record<string, number>> = {
-  maxima: 32, long: 16, breve: 8, whole: 4, half: 2, quarter: 1, eighth: 0.5,
-  "16th": 1 / 4, "32nd": 1 / 8, "64th": 1 / 16, "128th": 1 / 32,
-  "256th": 1 / 64, "512th": 1 / 128, "1024th": 1 / 256,
+  maxima: 32,
+  long: 16,
+  breve: 8,
+  whole: 4,
+  half: 2,
+  quarter: 1,
+  eighth: 0.5,
+  "16th": 1 / 4,
+  "32nd": 1 / 8,
+  "64th": 1 / 16,
+  "128th": 1 / 32,
+  "256th": 1 / 64,
+  "512th": 1 / 128,
+  "1024th": 1 / 256,
 };
 
 /** Semitones of each step above C. */
-const STEPS: Readonly<Record<string, number>> = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+const STEPS: Readonly<Record<string, number>> = {
+  C: 0,
+  D: 2,
+  E: 4,
+  F: 5,
+  G: 7,
+  A: 9,
+  B: 11,
+};
 
 /** A note being read, which grows by the notes tied to it. */
 type IDraft = {
@@ -438,7 +467,9 @@ function heightOf(pitch: IXmlElement): number | null {
   const height: number =
     12 * (octave + 1) + (step ?? 0) + Number(xmlText(pitch, "alter") ?? "0");
   const known: boolean =
-    step !== undefined && Number.isInteger(octave) && Math.abs(height) < Infinity;
+    step !== undefined &&
+      Number.isInteger(octave) &&
+      Math.abs(height) < Infinity;
   return known ? height : null;
 }
 

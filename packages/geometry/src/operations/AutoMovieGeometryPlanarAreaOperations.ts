@@ -1,7 +1,7 @@
+import { measureTuplePlanarArea as internalMeasureTuplePlanarArea } from "../internal/planar-area/measureTuplePlanarArea";
 import { clipPlanarPolygonEdge as internalClipPlanarPolygonEdge } from "../internal/planar-region/clipPlanarPolygonEdge";
 import { combinePlanarRegions as internalCombinePlanarRegions } from "../internal/planar-region/combinePlanarRegions";
 import { subtractPlanarRegions as internalSubtractPlanarRegions } from "../internal/planar-region/subtractPlanarRegions";
-import { measureTuplePlanarArea as internalMeasureTuplePlanarArea } from "../internal/planar-area/measureTuplePlanarArea";
 import { triangulateRegion as triangulate } from "../internal/planar-region/triangulateRegion";
 
 /** Shared planar area operations. */

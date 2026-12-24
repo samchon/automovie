@@ -26,7 +26,9 @@ export function standLate(
   pose: IAutoMovieResolvedPose,
 ): readonly IAutoMovieResolvedPieces[] {
   return bodies.map((body): IAutoMovieResolvedPieces => {
-    const { root, values }: IAutoMovieResolvedPose.IBody = pose.bodies.find((one) => one.body === body) ?? standAtOrigin(staging, body);
+    const { root, values }: IAutoMovieResolvedPose.IBody = pose.bodies.find((
+      one,
+    ) => one.body === body) ?? standAtOrigin(staging, body);
     const { position, rotation } = root;
     const own: IAutoMovieResolvedPieces | undefined = laid.find(
       (one) => one.body === body && one.interval.start <= interval.start && interval.end <= one.interval.end,
@@ -36,7 +38,11 @@ export function standLate(
       interval,
       holder: -1,
       place: standCurve("place", [position.x, position.y, position.z], interval),
-      attitude: standCurve("attitude", [rotation.x, rotation.y, rotation.z, rotation.w], interval),
+      attitude: standCurve(
+        "attitude",
+        [rotation.x, rotation.y, rotation.z, rotation.w],
+        interval,
+      ),
     };
   });
 }

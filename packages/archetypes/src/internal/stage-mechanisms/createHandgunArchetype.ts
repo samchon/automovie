@@ -18,8 +18,6 @@ import { HANDGUN_AMMUNITION } from "./HANDGUN_AMMUNITION";
 import { HANDGUN_SIGHTS } from "./HANDGUN_SIGHTS";
 import { HANDGUN_UNITS } from "./HANDGUN_UNITS";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-
 /**
  * Declare a self-loading pistol, a revolver or a flintlock pistol, one of its
  * frame's read models whole. A GLOCK's sights set its sight radius.
@@ -76,20 +74,26 @@ export function createHandgunArchetype(
     model: IAutoMovieModelChoice<Dimension>,
     ...more: readonly Dimension[]
   ): NonNullable<IAutoMovieModelOption<Dimension>["choices"]> => ({
-    sizes: specimenChoice<Dimension>(params.sizes, {}, HANDGUN_UNITS, undefined, {
-      choices: { model },
-      fixes: [
-        "length",
-        "height",
-        "width",
-        "sightRadius",
-        "triggerReach",
-        "triggerTravel",
-        "gripDepth",
-        "mass",
-        ...more,
-      ],
-    }),
+    sizes: specimenChoice<Dimension>(
+      params.sizes,
+      {},
+      HANDGUN_UNITS,
+      undefined,
+      {
+        choices: { model },
+        fixes: [
+          "length",
+          "height",
+          "width",
+          "sightRadius",
+          "triggerReach",
+          "triggerTravel",
+          "gripDepth",
+          "mass",
+          ...more,
+        ],
+      },
+    ),
     ...(params.sizes === "specimen" ? rejectSights.choices : {}),
   });
 
@@ -258,3 +262,5 @@ export function createHandgunArchetype(
           draw,
         );
 }
+
+type Dimension = AutoMovieArchetypeHandgun.Dimension;

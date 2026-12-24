@@ -14,9 +14,6 @@ import { BELT_COLORS } from "./BELT_COLORS";
 import { BELT_KEEPER } from "./BELT_KEEPER";
 import { beltBuckle } from "./beltBuckle";
 
-type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * The belt closed round an oval waist whose axis is vertical, its buckle at the
  * front and its tongue passed through the buckle toward `+X`.
@@ -231,3 +228,6 @@ export function createFastenedBelt(
     },
   };
 }
+type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

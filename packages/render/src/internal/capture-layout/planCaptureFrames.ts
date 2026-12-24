@@ -105,8 +105,7 @@ export function planCaptureFrames(
             "Choose a time within the subject.",
           );
         const nearest: number | null = grid.exact(seconds);
-        if (nearest !== null && nearest < count)
-          addFrame(nearest);
+        if (nearest !== null && nearest < count) addFrame(nearest);
         else instants.set(`s${seconds}`, { seconds, frame: null });
       }
     else {

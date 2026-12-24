@@ -10,8 +10,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeControl.Dimension;
-
 /**
  * A lever turning about an axis straight out of its panel: a hub whose arm
  * leans off the panel to a ball.
@@ -125,3 +123,5 @@ export function declareControl(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeControl.Dimension;

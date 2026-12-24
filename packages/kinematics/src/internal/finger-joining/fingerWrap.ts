@@ -9,9 +9,16 @@ import { linkPose } from "./linkPose";
  *
  * @param aside The abduction of the knuckle on the whole way, in degrees.
  */
-export function fingerWrap({ links }: IJoiningDigit, aside: number): readonly (readonly IAutoMovieJointPose[])[] {
+export function fingerWrap(
+  { links }: IJoiningDigit,
+  aside: number,
+): readonly (readonly IAutoMovieJointPose[])[] {
   return [
-    links.map((link, i) => linkPose(link, i === 0 ? link.flexion.min : 0, i === 0 ? aside : 0)),
-    links.map((link, i) => linkPose(link, link.flexion.max, i === 0 ? aside : 0)),
+    links.map((link, i) =>
+      linkPose(link, i === 0 ? link.flexion.min : 0, i === 0 ? aside : 0),
+    ),
+    links.map((link, i) =>
+      linkPose(link, link.flexion.max, i === 0 ? aside : 0),
+    ),
   ];
 }

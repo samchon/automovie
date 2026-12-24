@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerReference } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerReference,
+} from "../compiler";
 import type { IAutoMovieSequenceClipKey } from "./IAutoMovieSequenceClipKey";
 import type { IAutoMovieTrim } from "./IAutoMovieTrim";
 

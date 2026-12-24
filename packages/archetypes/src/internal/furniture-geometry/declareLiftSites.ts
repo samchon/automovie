@@ -5,13 +5,6 @@ import type {
 
 import { scaled } from "../authored-measures/scaled";
 
-/** The four corner grips of a piece of furniture two or more people lift. */
-type LiftSite =
-  | "frontLeftLift"
-  | "frontRightLift"
-  | "rearLeftLift"
-  | "rearRightLift";
-
 /**
  * One hook grip on the lower edge near each corner, taken from below. The frame
  * stands in the middle of the wrapped thickness with `+Y` down toward the hand.
@@ -64,3 +57,10 @@ export function declareLiftSites<Dimension extends string>(props: {
     length: props.length ?? scaled(2, props.along === "x" ? props.x : props.z),
   }));
 }
+
+/** The four corner grips of a piece of furniture two or more people lift. */
+type LiftSite =
+  | "frontLeftLift"
+  | "frontRightLift"
+  | "rearLeftLift"
+  | "rearRightLift";

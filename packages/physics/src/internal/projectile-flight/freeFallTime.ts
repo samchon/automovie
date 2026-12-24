@@ -12,6 +12,9 @@ import { AutoMovieGeometryGravity } from "@automovie/geometry";
 export function freeFallTime(drop: number, upward: number = 0): number {
   if (drop < 0) throw new RangeError("Invalid fall distance");
   const g: number = AutoMovieGeometryGravity.STANDARD;
-  const landing: number = Math.hypot(upward, 16 * Math.sqrt(2 * g * (drop / 256)));
+  const landing: number = Math.hypot(
+    upward,
+    16 * Math.sqrt(2 * g * (drop / 256)),
+  );
   return upward >= 0 ? (upward + landing) / g : 2 * (drop / (landing - upward));
 }

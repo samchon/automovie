@@ -76,7 +76,13 @@ export namespace AutoMovieMotionHumanLook {
     speaking: {
       face: 1.82,
       away: 0.83,
-      directions: { right: 0.39, left: 0.19, down: 0.2, diagonal: 0.19, up: 0.03 },
+      directions: {
+        right: 0.39,
+        left: 0.19,
+        down: 0.2,
+        diagonal: 0.19,
+        up: 0.03,
+      },
     },
     listening: { face: 3.89, away: 0.29, directions: { diagonal: 1 } },
   };

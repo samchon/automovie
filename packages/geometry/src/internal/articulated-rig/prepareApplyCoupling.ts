@@ -1,6 +1,6 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IAutoMovieJointCoupling } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { prepareCrankSliderTravel } from "./prepareCrankSliderTravel";
 import { prepareInterpolateCoupling } from "./prepareInterpolateCoupling";
 

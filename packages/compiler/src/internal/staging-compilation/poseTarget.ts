@@ -23,9 +23,6 @@ import { turnGoals } from "./turnGoals";
 import { wishedValue } from "./wishedValue";
 import { wishesAt } from "./wishesAt";
 
-/** A solved pose with what its departure was counted from. */
-type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
-
 /**
  * Solve the pose of one target, or answer `null` when nothing of it is open.
  *
@@ -57,10 +54,19 @@ export function poseTarget(
   const { staging, schedule } = timed;
   const { second, statements, open } = target;
   const unit: string = `${staging.staging.id}/${nameSecond(timed, second)}/target`;
-  const stated: IStated = statedBy(staging, basesAt(staging, schedule.seconds, second));
+  const stated: IStated = statedBy(
+    staging,
+    basesAt(staging, schedule.seconds, second),
+  );
   const known: IStated = statedUntil(timed, second);
-  const isLaid = (one: IPosedTarget, body: number, coordinate: number): boolean =>
-    one.laid.some((unknown) => unknown.body === body && unknown.coordinates.includes(coordinate));
+  const isLaid = (
+    one: IPosedTarget,
+    body: number,
+    coordinate: number,
+  ): boolean =>
+    one.laid.some(
+      (unknown) => unknown.body === body && unknown.coordinates.includes(coordinate),
+    );
   const free: readonly IAutoMovieResolvedPart.IUnknown[] = open.map((unknown) => ({
     ...unknown,
     coordinates: unknown.coordinates.filter(
@@ -74,7 +80,14 @@ export function poseTarget(
     unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
     missed: ISolvedKnot | null,
   ): IAutoMovieStagingResult<ICounted> => {
-    const near: ReturnType<typeof nearTarget> = nearTarget(timed, pieces, { ...target, open: unknowns }, stated, known, solved);
+    const near: ReturnType<typeof nearTarget> = nearTarget(
+      timed,
+      pieces,
+      { ...target, open: unknowns },
+      stated,
+      known,
+      solved,
+    );
     if (!near.success) return near;
     const found: IAutoMovieStagingResult<ISolvedKnot> = solveSecond(timed, {
       unit,
@@ -88,11 +101,18 @@ export function poseTarget(
       masses,
       ...(missed === null ? {} : { guess: missed.pose }),
     });
-    return found.success ? { success: true, value: { knot: found.value, near: near.value, stated: known } } : found;
+    return found.success
+      ? {
+          success: true,
+          value: { knot: found.value, near: near.value, stated: known },
+        }
+      : found;
   };
   let answer: IAutoMovieStagingResult<ICounted> = solve(free, null);
   if (!answer.success) return answer;
-  const isWhole: boolean = free.every(({ coordinates }, index) => coordinates.length === open[index]!.coordinates.length);
+  const isWhole: boolean = free.every(
+    ({ coordinates }, index) => coordinates.length === open[index]!.coordinates.length,
+  );
   let asked: readonly IAutoMovieResolvedPart.IUnknown[] = free;
   if (!isWhole && isMissed(answer.value.knot, statements)) {
     asked = open;
@@ -100,7 +120,11 @@ export function poseTarget(
     if (!answer.success) return answer;
   }
   let { value: last }: { readonly value: ICounted } = answer;
-  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
+  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(
+    staging,
+    schedule.seconds,
+    second,
+  );
   const over: IAutoMovieResolvedPose | null = overTarget({
     added,
     knot: last.knot,
@@ -128,12 +152,22 @@ export function poseTarget(
   const turned: IAutoMovieResolvedPose = turnGoals(
     timed,
     { pieces },
-    { second, statements, open: asked.map((one) => ({ ...one, coordinates: one.coordinates.filter((coordinate) => !stated(one.body, coordinate)) })) },
+    {
+      second,
+      statements,
+      open: asked.map((one) => ({
+        ...one,
+        coordinates: one.coordinates.filter(
+          (coordinate) => !stated(one.body, coordinate),
+        ),
+      })),
+    },
     solved,
     last.knot.pose,
   );
   if (turned !== last.knot.pose)
-    last = { ...last, knot: { ...last.knot, pose: turned }, near: turnAlong(last.near, last.knot.pose, turned) };
+    last =
+      { ...last, knot: { ...last.knot, pose: turned }, near: turnAlong(last.near, last.knot.pose, turned) };
 
   const laid: readonly IAutoMovieResolvedPart.IUnknown[] = last.knot.asked
     .filter((part) => part.statements.some((statement) => statements.includes(statement)))
@@ -144,22 +178,45 @@ export function poseTarget(
       coordinates: coordinates.filter((coordinate) => !stated(body, coordinate)),
     }))
     .filter(({ root, coordinates }) => root || coordinates.length > 0);
-  return { success: true, value: laid.length === 0 ? null : { ...target, ...last, laid } };
+  return {
+    success: true,
+    value: laid.length === 0 ? null : { ...target, ...last, laid },
+  };
 }
 
+/** A solved pose with what its departure was counted from. */
+type ICounted = Pick<IPosedTarget, "knot" | "near" | "stated">;
+
 /** Turn a pose by what was added to another one, so that a later solve does not turn it back. */
-function turnAlong(near: IAutoMovieResolvedPose, from: IAutoMovieResolvedPose, to: IAutoMovieResolvedPose): IAutoMovieResolvedPose {
+function turnAlong(
+  near: IAutoMovieResolvedPose,
+  from: IAutoMovieResolvedPose,
+  to: IAutoMovieResolvedPose,
+): IAutoMovieResolvedPose {
   return {
     bodies: near.bodies.map((one): IAutoMovieResolvedPose.IBody => {
-      const [before, after] = [from, to].map(({ bodies }) => bodies.find(({ body }) => body === one.body));
-      if (before === undefined || after === undefined || before === after) return one;
-      return { ...one, values: one.values.map((value, coordinate) => value + after.values[coordinate]! - before.values[coordinate]!) };
+      const [before, after] = [from, to].map(({ bodies }) =>
+        bodies.find(({ body }) => body === one.body),
+      );
+      if (before === undefined || after === undefined || before === after)
+        return one;
+      return {
+        ...one,
+        values: one.values.map(
+          (value, coordinate) => value + after.values[coordinate]! - before.values[coordinate]!,
+        ),
+      };
     }),
   };
 }
 
-function isMissed({ parts }: ISolvedKnot, statements: readonly number[]): boolean {
+function isMissed(
+  { parts }: ISolvedKnot,
+  statements: readonly number[],
+): boolean {
   return parts.some(({ answers }) =>
-    answers.some(({ statement, outcome }) => statements.includes(statement) && outcome.type !== "met"),
+    answers.some(
+      ({ statement, outcome }) => statements.includes(statement) && outcome.type !== "met",
+    ),
   );
 }

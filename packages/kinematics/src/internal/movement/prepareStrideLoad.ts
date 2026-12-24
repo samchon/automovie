@@ -6,8 +6,8 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieEntity,
-  IAutoMovieMotionPose as Pose,
   IAutoMovieQuaternion,
+  IAutoMovieMotionPose as Pose,
 } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
@@ -27,12 +27,17 @@ export function prepareStrideLoad(
   const feet = clock.strides[0]!.footfalls;
   const side = lameness?.limb.startsWith("right") ? "right" : "left";
   function station(pair: string) {
-    const i = table.limbs.findIndex((row) => row.pair === pair && row.side === side);
+    const i = table.limbs.findIndex(
+      (row) => row.pair === pair && row.side === side,
+    );
     const foot = feet[i];
     if (!foot) return null;
-    const effector = rig.entity.effectors.find((row) => row.id === foot.effector);
+    const effector = rig.entity.effectors.find(
+      (row) => row.id === foot.effector,
+    );
     const frame = effector && rest.links[effector.chain[0]!];
-    return frame && { z: frame.position.z, phase: foot.touchdown + foot.duty / 2 };
+    return frame &&
+      { z: frame.position.z, phase: foot.touchdown + foot.duty / 2 };
   }
   const fore = station("fore");
   const hind = station("hind");
@@ -45,8 +50,13 @@ export function prepareStrideLoad(
   const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
   for (const link of [...(pull?.links ?? []), ...(lameness ? [neck] : [])]) {
     const joint = rig.entity.rig.bones.find((row) => row.bone === link)?.joint;
-    if (joint?.type !== "spherical" || joint.locked?.includes("flexion")) return null;
-    const axis = Q.rotateVector(Q.inverse(rest.links[link]!.rotation), { x: 1, y: 0, z: 0 });
+    if (joint?.type !== "spherical" || joint.locked?.includes("flexion"))
+      return null;
+    const axis = Q.rotateVector(Q.inverse(rest.links[link]!.rotation), {
+      x: 1,
+      y: 0,
+      z: 0,
+    });
     axes.set(link, Q.prepareAxisAngle(axis));
   }
   if (lameness && (!pivot || !poll || !(poll.z > pivot.z) ||
@@ -73,7 +83,11 @@ export function prepareStrideLoad(
     if (i <= 0) return null;
     const a = bearing[i - 1]!;
     const b = bearing[i]!;
-    const share: number = a.fore + (b.fore - a.fore) * (ratio - a.pull) / (b.pull - a.pull);
+    const share: number = a.fore +
+      (b.fore -
+      a.fore) * (ratio -
+      a.pull) / (b.pull -
+      a.pull);
     const down: number = ratio * Math.sin(rise * Q.DEG2RAD);
     const back: number = ratio * Math.cos(rise * Q.DEG2RAD);
     // Sum pitch moments about the hind support, divided by body weight.
@@ -93,7 +107,9 @@ export function prepareStrideLoad(
   return (t: number, pose: Pose): Pose => {
     const loaded: boolean = !!pull && t >= start && t <= end;
     if (!loaded && !lameness) return pose;
-    const links: Partial<Record<string, IAutoMovieQuaternion>> = { ...pose.links };
+    const links: Partial<Record<string, IAutoMovieQuaternion>> = {
+      ...pose.links,
+    };
     function turn(id: string, angle: number): void {
       links[id] = Q.multiply(axes.get(id)!(angle), links[id] ?? Q.identity());
     }
@@ -105,22 +121,40 @@ export function prepareStrideLoad(
       // its high point at midstance on the spared side. The amplitudes
       // encode differences between the two minima (Rhodin et al. 2018).
       const phase: number = (t - clock.start) / clock.period;
-      pelvis = lameness.pelvis * Math.cos(2 * Math.PI * (phase - hind.phase)) / 2;
+      pelvis =
+        lameness.pelvis * Math.cos(2 * Math.PI * (phase - hind.phase)) / 2;
       const shoulder: number = pelvis * lameness.withers;
       pitchDegrees = Math.asin((pelvis - shoulder) / span) * Rotation.RAD2DEG;
-      const head: number = lameness.head * Math.cos(2 * Math.PI * (phase - fore.phase)) / 2;
+      const head: number = lameness.head * Math.cos(2 * Math.PI * (phase - fore.phase)) /
+        2;
       const origin = Q.rotateVector(pitch(pitchDegrees), shoulderOffset!);
       const height: number = poll!.y + head - (base.y + pelvis + origin.y);
       const sine: number = height / neckLength;
-      if (!(Math.abs(sine) <= 1)) throw new RangeError("The head excursion exceeds the neck reach.");
-      turn(neck, (elevation - Math.asin(sine)) * Rotation.RAD2DEG - pitchDegrees);
+      if (!(Math.abs(sine) <=
+        1))
+        throw new RangeError("The head excursion exceeds the neck reach.");
+      turn(
+        neck,
+        (elevation - Math.asin(sine)) * Rotation.RAD2DEG - pitchDegrees,
+      );
     }
     const rotation = pitch(pitchDegrees);
     const shift = V.subtract(base, Q.rotateVector(rotation, base));
-    const offset = { x: 0, y: shift.y + pelvis, z: shift.z + (loaded ? advance : 0) };
-    return { ...pose, links, root: {
-      rotation: Q.multiply(pose.root.rotation, rotation),
-      position: V.add(pose.root.position, Q.rotateVector(pose.root.rotation, offset)),
-    } };
+    const offset = {
+      x: 0,
+      y: shift.y + pelvis,
+      z: shift.z + (loaded ? advance : 0),
+    };
+    return {
+      ...pose,
+      links,
+      root: {
+        rotation: Q.multiply(pose.root.rotation, rotation),
+        position: V.add(
+          pose.root.position,
+          Q.rotateVector(pose.root.rotation, offset),
+        ),
+      },
+    };
   };
 }

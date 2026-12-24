@@ -1,4 +1,7 @@
-import type { IAutoMoviePerformanceReader as Reader, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
 
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 

@@ -12,7 +12,10 @@ import type { IAutoMovieMotionStance } from "./IAutoMovieMotionStance";
 import type { IAutoMovieMotionWindup } from "./IAutoMovieMotionWindup";
 
 /** An end that meets something with speed. What happens there is the author's choice. Its joints stand in `windup`. */
-export interface IAutoMovieMotionImpact extends Omit<IAutoMovieMotionStance, "joints"> {
+export interface IAutoMovieMotionImpact extends Omit<
+  IAutoMovieMotionStance,
+  "joints"
+> {
   /** What meets. */
   readonly end: IAutoMovieFrameReference;
 

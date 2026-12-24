@@ -17,7 +17,10 @@ export function drawWithMaskEdges(
   scene: THREE.Scene,
   draw: () => void,
 ): void {
-  if (scene.overrideMaterial !== null || !sharesSamples(renderer as Partial<THREE.WebGLRenderer>, scene)) {
+  if (
+    scene.overrideMaterial !== null ||
+    !sharesSamples(renderer as Partial<THREE.WebGLRenderer>, scene)
+  ) {
     draw();
     return;
   }

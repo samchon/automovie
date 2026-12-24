@@ -9,7 +9,9 @@ import type { ICurveStretch } from "./ICurveStretch";
  * root of their squared bounds, which is exact too where one component moves or all keep
  * their proportion. The fourth rate of a cubic is 0.
  */
-export function curveVariation({ coefficients, seconds }: ICurveStretch): Float64Array {
+export function curveVariation(
+  { coefficients, seconds }: ICurveStretch,
+): Float64Array {
   const squares: Float64Array = new Float64Array(5);
   for (let offset: number = 0; offset < coefficients.length; offset += 4) {
     for (const order of [0, 1, 2] as const) {

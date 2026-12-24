@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelPoint,
 } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -11,14 +10,13 @@ import { sum } from "../authored-measures/sum";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
-import { outlineCarArch } from "./outlineCarArch";
 import { declareCarDeck } from "./declareCarDeck";
 import { declareCarPanel } from "./declareCarPanel";
+import { outlineCarArch } from "./outlineCarArch";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * The floor, open at each wheel, the bumper with the panel over it, the front
@@ -33,7 +31,10 @@ export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
   // The bonnet rises from its leading edge to the belt at the windscreen's foot.
   const lead = difference(belt, l.d.bonnetDrop);
   const roofHeight = difference(difference(top, sheet.roof), floor);
-  const nose = (y: Bind<number>, back: Bind<number> = 0): Bind<IAutoMovieModelAnchor> => ({
+  const nose = (
+    y: Bind<number>,
+    back: Bind<number> = 0,
+  ): Bind<IAutoMovieModelAnchor> => ({
     part: null,
     offset: { y, z: difference(z.front, back) },
   });
@@ -252,6 +253,8 @@ export function declareCarShell(l: ICarLayout, engine: boolean): ICarGroup {
     ],
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /** A side profile of corners on the centre line, carried across the car. */
 function across(

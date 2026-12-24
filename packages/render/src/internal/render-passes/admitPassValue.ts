@@ -23,7 +23,9 @@ export function admitPassValue(
       )
         return value;
       const unit: string = parameter.unit === "" ? "" : ` in ${parameter.unit}`;
-      const least: string = minimum === -Infinity ? "" : ` of at least ${minimum}`;
+      const least: string = minimum === -Infinity
+        ? ""
+        : ` of at least ${minimum}`;
       const most: string = maximum === Infinity ? "" : ` of at most ${maximum}`;
       return refuse(`a number${unit}${least}${most}`);
     }

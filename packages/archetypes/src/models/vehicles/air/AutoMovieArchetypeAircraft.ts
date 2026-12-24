@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { AIRCRAFT_BANDS } from "../../../internal/aircraft-geometry/AIRCRAFT_BANDS";
@@ -133,7 +133,10 @@ export namespace AutoMovieArchetypeAircraft {
   export type Dimension = DrawnDimension | FormDimension | "chord";
 
   /** The model id and any fixed dimensions. */
-  export interface IParams extends Partial<Record<DrawnDimension, number>>, Record<FormDimension, number> {
+  export interface IParams
+    extends
+      Partial<Record<DrawnDimension, number>>,
+      Record<FormDimension, number> {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
 

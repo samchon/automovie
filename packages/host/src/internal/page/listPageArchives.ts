@@ -96,7 +96,10 @@ export async function listPageArchives(
         });
       });
     // The folder in which a write that never ended staged its bytes.
-    else if (entry.isDirectory() && /^\.render-[A-Za-z0-9]{6}$/u.test(entry.name))
+    else if (
+      entry.isDirectory() &&
+      /^\.render-[A-Za-z0-9]{6}$/u.test(entry.name)
+    )
       await visit(file, async ({ mtimeMs }: Stats): Promise<void> => {
         if (now - mtimeMs <= STAGED_MS) return;
         let bytes: number = 0;

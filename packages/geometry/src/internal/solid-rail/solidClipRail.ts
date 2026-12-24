@@ -1,16 +1,19 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { AutoMovieGeometrySolidClip } from "../../geometry/solid/AutoMovieGeometrySolidClip";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import type { AutoMovieGeometrySolidClip } from "../../geometry/solid/AutoMovieGeometrySolidClip";
-
 import { SOLID_CLIP_BISECTIONS } from "./SOLID_CLIP_BISECTIONS";
 import { SOLID_CLIP_CROSSING } from "./SOLID_CLIP_CROSSING";
 import { solidClipSeam } from "./solidClipSeam";
-import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
-import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const solidMeshWriteOwner = AutoMovieGeometrySolidMeshOperations.solidMeshWriteOwner;
@@ -66,7 +69,9 @@ export function solidClipRail(
     };
   }
   /** Read a join sample and accumulate warnings in the order requested. */
-  function sample(t: number): ReturnType<AutoMovieGeometrySolidClip.IJoin["rail"]> {
+  function sample(
+    t: number,
+  ): ReturnType<AutoMovieGeometrySolidClip.IJoin["rail"]> {
     const read = join.rail(t);
     if (read.success && read.warnings !== undefined)
       warnings.push(...read.warnings);

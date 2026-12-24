@@ -22,9 +22,6 @@ import { smoothFromBreaches } from "./smoothFromBreaches";
 import { wayFaults } from "./wayFaults";
 import { writeDepartures } from "./writeDepartures";
 
-/** Breaches of the declared way beside which sides are tried, the deepest first. */
-const SITES: number = 4;
-
 /**
  * Find how a movement leaves its way as little as possible and comes back.
  *
@@ -32,7 +29,9 @@ const SITES: number = 4;
  * Then the deepest breach is passed on eight sides. The cheapest of all is taken. Where
  * nothing leads past, layers of time are searched for a way that first goes elsewhere.
  */
-export function findWay(props: AutoMoviePhysicsWaySearch.IProps): IAutoMovieStagingResult<AutoMoviePhysicsWaySearch.IFound> {
+export function findWay(
+  props: AutoMoviePhysicsWaySearch.IProps,
+): IAutoMovieStagingResult<AutoMoviePhysicsWaySearch.IFound> {
   const errors = wayFaults(props);
   if (errors.length > 0) return { success: false, value: null, errors };
   const { interval, freedoms, most } = props;
@@ -47,24 +46,33 @@ export function findWay(props: AutoMoviePhysicsWaySearch.IProps): IAutoMovieStag
     for (const [index, pair] of pairs.entries()) {
       if (!countsAt(prepared, pair, share)) continue;
       const { near } = readWayPair(prepared, pair, Infinity);
-      pairs[index] = { ...pair, held: share === 0 ? [Math.max(near, 0), pair.held[1]] : [pair.held[0], Math.max(near, 0)] };
-      if (near < -pair.rounding && (block === null || -near > block.missing)) block = { index, share, missing: -near };
+      pairs[index] =
+        { ...pair, held: share === 0 ? [Math.max(near, 0), pair.held[1]] : [pair.held[0], Math.max(near, 0)] };
+      if (near < -pair.rounding && (block === null ||
+        -near > block.missing))
+        block = { index, share, missing: -near };
     }
   }
-  if (block !== null) return answer("blocked", pairs, block, "The declared way itself misses the gap at an end of the interval, where it cannot be left.");
+  if (block !== null)
+    return answer("blocked", pairs, block, "The declared way itself misses the gap at an end of the interval, where it cannot be left.");
 
   const search: IWaySearch = { ...prepared, pairs };
   const declared: IWayCurve = loadBeam([], [], [], search.ease, 0);
   const steps: IWayScan | null = scanWay(search, declared, false);
   if (steps === null) return unread(search, null);
-  const base: IWayScan | null = steps.breaches.length > 0 ? steps : scanWay(search, declared, true);
+  const base: IWayScan | null = steps.breaches.length > 0
+    ? steps
+    : scanWay(search, declared, true);
   if (base === null) return unread(search, null);
   let best: IWayFound | null = base.breaches.length === 0
     ? { curve: declared, least: Math.min(steps.least, base.least) }
     : smoothFromBreaches(search, [], base, Infinity);
   if (base.breaches.length > 0) {
     const passes: IWayPass[] = [];
-    for (const breach of [...base.breaches].sort((a, b) => a.excess - b.excess).slice(0, SITES)) {
+    for (
+      const breach of
+      [...base.breaches].sort((a, b) => a.excess - b.excess).slice(0, SITES)
+    ) {
       const pass: IWayPass | null = passSite(search, breach, best);
       if (pass === null) continue;
       passes.push(pass);
@@ -72,25 +80,65 @@ export function findWay(props: AutoMoviePhysicsWaySearch.IProps): IAutoMovieStag
       if (best !== null) break;
     }
     // Only the deepest breach gives the departures of the layers. All pairs are read there.
-    if (best === null && passes.length > 0) best = passInLayers(search, passes[0]!);
+    if (best === null && passes.length > 0)
+      best = passInLayers(search, passes[0]!);
     if (best === null) {
       // The declared way was read whole and missed a gap, so the nearest way is known.
-      if (search.spent) return answer("undecided", pairs, search.nearest!, `The ${most} poses were used up.`);
-      if (passes.some(({ miss }) => miss === null)) return answer("none", pairs, search.nearest!, "Poses beside the obstacle keep all gaps, but no smooth way through one of them does.");
-      const miss: IWayMiss | null = passes.map((pass) => pass.miss).find((left) => left !== null && left.missing < Infinity) ?? null;
+      if (search.spent)
+        return answer("undecided", pairs, search.nearest!, `The ${most} poses were used up.`);
+      if (passes.some(({ miss }) => miss === null))
+        return answer("none", pairs, search.nearest!, "Poses beside the obstacle keep all gaps, but no smooth way through one of them does.");
+      const miss: IWayMiss | null = passes.map((pass) => pass.miss).find((
+        left,
+      ) => left !== null && left.missing < Infinity) ??
+        null;
       return miss !== null
-        ? answer("none", pairs, miss, "No pose that was tried at this second keeps all gaps.")
-        : answer("none", pairs, search.nearest!, "No coordinate that may leave its way moves these solids past each other.");
+        ? answer(
+            "none",
+            pairs,
+            miss,
+            "No pose that was tried at this second keeps all gaps.",
+          )
+        : answer(
+            "none",
+            pairs,
+            search.nearest!,
+            "No coordinate that may leave its way moves these solids past each other.",
+          );
     }
   }
-  return { success: true, value: { type: "found", departures: writeDepartures(best!.curve, interval), least: best!.least } };
+  return {
+    success: true,
+    value: {
+      type: "found",
+      departures: writeDepartures(best!.curve, interval),
+      least: best!.least,
+    },
+  };
 
-  function answer(type: "blocked" | "none" | "undecided", list: readonly IWayPair[], { index, share, missing }: IWayMiss, reason: string): IAutoMovieStagingResult<AutoMoviePhysicsWaySearch.IFound> {
-    return { success: true, value: { type, pair: list[index]!.pair.number, second: interval.start + (interval.end - interval.start) * share, missing, reason } };
+  function answer(
+    type: "blocked" | "none" | "undecided",
+    list: readonly IWayPair[],
+    { index, share, missing }: IWayMiss,
+    reason: string,
+  ): IAutoMovieStagingResult<AutoMoviePhysicsWaySearch.IFound> {
+    return {
+      success: true,
+      value: {
+        type,
+        pair: list[index]!.pair.number,
+        second: interval.start + (interval.end - interval.start) * share,
+        missing,
+        reason,
+      },
+    };
   }
 
   /** Without the declared way nothing can be measured from it. */
-  function unread({ spent }: IWaySearch, share: number | null): IAutoMovieStagingResult<AutoMoviePhysicsWaySearch.IFound> {
+  function unread(
+    { spent }: IWaySearch,
+    share: number | null,
+  ): IAutoMovieStagingResult<AutoMoviePhysicsWaySearch.IFound> {
     if (spent)
       return {
         success: false,
@@ -118,3 +166,6 @@ export function findWay(props: AutoMoviePhysicsWaySearch.IProps): IAutoMovieStag
     };
   }
 }
+
+/** Breaches of the declared way beside which sides are tried, the deepest first. */
+const SITES: number = 4;

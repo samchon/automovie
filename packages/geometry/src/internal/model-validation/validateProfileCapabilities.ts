@@ -1,10 +1,10 @@
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type {
   IAutoMovieConstraintValidation,
   IAutoMovieValidateProfileCapabilities,
   IAutoMovieViolationCollector,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import { nonBlank } from "./nonBlank";
 import { unique } from "./unique";
 

@@ -39,7 +39,10 @@ export namespace AutoMovieMotionBird {
   }
 
   /** The wing stroke and its binding to the bird's rig. */
-  export interface IWings extends Omit<IAutoMovieMotionTravelWings, "type" | "mode"> {
+  export interface IWings extends Omit<
+    IAutoMovieMotionTravelWings,
+    "type" | "mode"
+  > {
     /** A vertical stroke or a held spread pose. */
     mode: "flap" | "flapBound" | "flapGlide" | "glide" | "soar";
 
@@ -48,7 +51,10 @@ export namespace AutoMovieMotionBird {
   }
 
   /** A course with airborne manoeuvres. */
-  export interface ICourse extends Omit<IAutoMovieMotionCourseFlight, "type" | "legs"> {
+  export interface ICourse extends Omit<
+    IAutoMovieMotionCourseFlight,
+    "type" | "legs"
+  > {
     /** Legs in the air, in order. */
     legs: readonly (
       | IAutoMovieMotionFlightLegClimb
@@ -97,7 +103,13 @@ export namespace AutoMovieMotionBird {
           { effector: feet.right, pair: "legs", side: "right" },
         ],
         gaits: {
-          walk: { ...gait, phases: { [feet.left]: gait.phases.left, [feet.right]: gait.phases.right } },
+          walk: {
+            ...gait,
+            phases: {
+              [feet.left]: gait.phases.left,
+              [feet.right]: gait.phases.right,
+            },
+          },
         },
         follow: { legs: 0 },
         hysteresis: 0,

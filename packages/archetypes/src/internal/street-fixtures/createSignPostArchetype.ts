@@ -1,6 +1,7 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSignPost } from "../../models/architecture/structure/AutoMovieArchetypeSignPost";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { declareSignPost } from "./declareSignPost";
 import { drawStreetFixture } from "./drawStreetFixture";
 
@@ -12,5 +13,8 @@ export function createSignPostArchetype(
   AutoMovieArchetypeSignPost.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  return declareSignPost(drawStreetFixture({ ...params, kind: "signPost" }, seed), params);
+  return declareSignPost(
+    drawStreetFixture({ ...params, kind: "signPost" }, seed),
+    params,
+  );
 }

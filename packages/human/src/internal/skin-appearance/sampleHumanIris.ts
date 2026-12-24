@@ -50,7 +50,9 @@ export function sampleHumanIris(
     Math.sin(angle) * 7 + r * 2 * 0.37,
     SEED + seed + 31,
   );
-  const jitteredAngle: number = angle + Math.PI + 0.018 * Math.sin(r * 13 + broad * 4);
+  const jitteredAngle: number = angle +
+    Math.PI +
+    0.018 * Math.sin(r * 13 + broad * 4);
   const resolved: number =
     sampleRadial(jitteredAngle, FIBERS, 67, SEED + seed) * 0.7 +
     sampleRadial(jitteredAngle, FIBERS * 0.43, 91, SEED + seed) * 0.3;
@@ -74,13 +76,21 @@ export function sampleHumanIris(
       (1 -
       outer);
   const black: number = 1 - smooth(pupil - aa, pupil + aa, r);
-  out[0] = mix(mix(palette.stroma[0], palette.collarette[0], inner) * gain, PUPIL, black);
-  out[1] = mix(mix(palette.stroma[1], palette.collarette[1], inner) * gain, PUPIL, black);
-  out[2] = mix(mix(palette.stroma[2], palette.collarette[2], inner) * gain, PUPIL, black);
+  out[0] =
+    mix(mix(palette.stroma[0], palette.collarette[0], inner) * gain, PUPIL, black);
+  out[1] =
+    mix(mix(palette.stroma[1], palette.collarette[1], inner) * gain, PUPIL, black);
+  out[2] =
+    mix(mix(palette.stroma[2], palette.collarette[2], inner) * gain, PUPIL, black);
   out[3] = 1 - smooth(1 - aa, 1 + aa, r);
 }
 
-function sampleRadial(jitteredAngle: number, count: number, stream: number, seed: number): number {
+function sampleRadial(
+  jitteredAngle: number,
+  count: number,
+  stream: number,
+  seed: number,
+): number {
   const n: number = Math.round(count);
   const phase: number = (jitteredAngle / (2 * Math.PI)) * n;
   const cell: number = Math.floor(phase);

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionLegged, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionLegged,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { pchipSlopes } from "./pchipSlopes";
 
@@ -8,7 +11,12 @@ export function prepareLeggedTrack(
   values: readonly IAutoMovieVector3[],
 ): (index: number, share: number) => IAutoMovieVector3 {
   const points = values.map((value, i) => ({ ...value, time: keys[i]!.time }));
-  function coordinate(axis: keyof IAutoMovieVector3): (index: number, share: number) => number {
+  function coordinate(
+    axis: keyof IAutoMovieVector3,
+  ): (
+    index: number,
+    share: number,
+  ) => number {
     const slopes: number[] = pchipSlopes(points, axis);
     const spans = points.slice(1).map((b, i) => {
       const a = points[i]!;
@@ -18,7 +26,9 @@ export function prepareLeggedTrack(
       const delta: number = b[axis] - a[axis];
       const cubic: number = left + right - 2 * delta;
       const square: number = delta - left - cubic;
-      if (!Number.isFinite(Math.abs(a[axis]) + Math.abs(left) + Math.abs(square) + Math.abs(cubic)))
+      if (
+        !Number.isFinite(Math.abs(a[axis]) + Math.abs(left) + Math.abs(square) + Math.abs(cubic))
+      )
         throw new RangeError("Unrepresentable posture curve.");
       return (u: number): number => a[axis] + u * (left + u * (square + u * cubic));
     });

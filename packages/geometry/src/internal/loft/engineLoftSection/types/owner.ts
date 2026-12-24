@@ -1,12 +1,15 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
 import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
 import { AutoMovieGeometryLoftOperations } from "../../../../operations/AutoMovieGeometryLoftOperations";
 import { AutoMovieGeometryLoftSectionConnectOperations } from "../../../../operations/AutoMovieGeometryLoftSectionConnectOperations";
 import { AutoMovieGeometryLoftSectionSourceOperations } from "../../../../operations/AutoMovieGeometryLoftSectionSourceOperations";
 import { AutoMovieGeometryResultOperations } from "../../../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import type { Owner } from "../Owner";
-import type { IAutoMovieLoftChain } from "../../../../geometry/loft/IAutoMovieLoftChain";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const active = AutoMovieGeometryLoftSectionConnectOperations.active;

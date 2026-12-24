@@ -128,12 +128,18 @@ export namespace AutoMovieMotionTouch {
     return act(props, ({ ends, arrives, lasts, stance }) => ({
       moments: [
         comes("contact", at("begin"), arrives), comes("leaves", at("contact"), lasts),
-        comesLast("end", [at("leaves"), ...ends.flatMap(({ type, returns }: IEnd, index: number) =>
+        comesLast("end", [at("leaves"), ...ends.flatMap((
+          { type, returns }: IEnd,
+          index: number,
+        ) =>
           (returns !== null ? [at(`way/returns${index}/arrival`)] : type === "taps" ? [at(`way/taps${index}/end`)] : []))]),
       ],
       lasting: borne(stance, at("end")),
       way: [
-        ...ends.flatMap((end: IEnd, index: number): readonly StatementDraft[] => {
+        ...ends.flatMap((
+          end: IEnd,
+          index: number,
+        ): readonly StatementDraft[] => {
           const left = at(end.type === "taps" ? `taps${index}/end` : "leaves");
           return [
             ...touching(props, end, index),
@@ -185,9 +191,15 @@ export namespace AutoMovieMotionTouch {
         moments: [comes("contact", at("begin"), arrives), follows("leaves", at("contact"), dwell), back.end],
         lasting: borne(stance, at("end")),
         way: [
-          ...meets.map((join: IAutoMovieMotionJoin, index: number): StatementDraft =>
+          ...meets.map((
+            join: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionContact.rest({ ...join, id: `meets${index}`, location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: UNSTATED })),
-          ...offers.map((place: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">, index: number): StatementDraft =>
+          ...offers.map((
+            place: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">,
+            index: number,
+          ): StatementDraft =>
             brought(`offers${index}`, location, at("begin"), { ...place, arrives: at("contact") })),
           ...stood(leading("contact", arrives, at("leaves")), at("contact"), stance),
           ...back.way,
@@ -230,37 +242,90 @@ export namespace AutoMovieMotionTouch {
    */
   export function blownKiss(props: IBlownKiss): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ touch: join, arrives, dwell, sends, opens, stays, returns, stance }) => ({
-      moments: [
-        after("contact", at("way/touches/contact"), 0), after("leaves", at("way/touches/end"), 0), after("sent", at("way/sends/arrival"), 0),
-        after("end", at(returns === null ? "way/sends/end" : "way/returns/arrival"), 0),
-      ],
-      lasting: borne(stance, at("end")),
-      way: [
-        AutoMovieMotionContact.rest({ ...join, id: "touches", location, from: at("begin"), arrives, lasts: dwell, stance: standing(stance) }),
-        brought("sends", location, at("touches/end"), sends, stays),
-        ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("touches/end"), lasts: 0 })]),
-        ...(returns === null ? [] : [brought("returns", location, at("sends/end"), returns)]),
-      ],
-    }));
+    return act(
+      props,
+      ({ touch: join, arrives, dwell, sends, opens, stays, returns, stance }) => ({
+        moments: [
+          after("contact", at("way/touches/contact"), 0),
+          after("leaves", at("way/touches/end"), 0),
+          after("sent", at("way/sends/arrival"), 0),
+          after(
+            "end",
+            at(returns === null ? "way/sends/end" : "way/returns/arrival"),
+            0,
+          ),
+        ],
+        lasting: borne(stance, at("end")),
+        way: [
+          AutoMovieMotionContact.rest({
+            ...join,
+            id: "touches",
+            location,
+            from: at("begin"),
+            arrives,
+            lasts: dwell,
+            stance: standing(stance),
+          }),
+          brought("sends", location, at("touches/end"), sends, stays),
+          ...(opens === null ? [] : [AutoMovieMotionPosture.show({ ...opens, id: "opens", location, from: at("touches/end"), lasts: 0 })]),
+          ...(returns === null ? [] : [brought("returns", location, at("sends/end"), returns)]),
+        ],
+      }),
+    );
   }
 
   /** What an end does at its place. */
-  function touching({ location }: IAutoMovieMotionStart, end: IEnd, index: number): readonly StatementDraft[] {
+  function touching(
+    { location }: IAutoMovieMotionStart,
+    end: IEnd,
+    index: number,
+  ): readonly StatementDraft[] {
     switch (end.type) {
       case "rests":
         return [
-          AutoMovieMotionContact.rest({ ...end.touch, id: `rests${index}`, location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: UNSTATED }),
+          AutoMovieMotionContact.rest({
+            ...end.touch,
+            id: `rests${index}`,
+            location,
+            from: at("begin"),
+            arrives: at("contact"),
+            lasts: at("leaves"),
+            stance: UNSTATED,
+          }),
           ...(end.strokes === null ? [] : [AutoMovieMotionPosture.layOver({ ...end.strokes, id: `strokes${index}`, location, from: at("contact"), lasts: at("leaves") })]),
         ];
       case "slides":
-        return [AutoMovieMotionContact.slide({
-          ...end.slides, b: facing(end.slides.b), id: `slides${index}`, location, from: at("begin"), arrives: at("contact"), lasts: at("leaves"), stance: UNSTATED,
-        })];
+        return [
+          AutoMovieMotionContact.slide({
+            ...end.slides,
+            b: facing(end.slides.b),
+            id: `slides${index}`,
+            location,
+            from: at("begin"),
+            arrives: at("contact"),
+            lasts: at("leaves"),
+            stance: UNSTATED,
+          }),
+        ];
       case "taps":
-        return [AutoMovieMotionReach.repeat({ ...end.taps, id: `taps${index}`, location, from: at("begin") })];
+        return [
+          AutoMovieMotionReach.repeat({
+            ...end.taps,
+            id: `taps${index}`,
+            location,
+            from: at("begin"),
+          }),
+        ];
       case "misses":
-        return [brought(`misses${index}`, location, at("begin"), { ...end.place, arrives: at("contact") }, at("leaves"))];
+        return [
+          brought(
+            `misses${index}`,
+            location,
+            at("begin"),
+            { ...end.place, arrives: at("contact") },
+            at("leaves"),
+          ),
+        ];
     }
   }
 }

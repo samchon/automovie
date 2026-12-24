@@ -1,10 +1,10 @@
-import { AutoMovieGeometryBoneIndex } from "../../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
 import type {
   IAutoMovieChainBone,
   IAutoMoviePose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryBoneIndex } from "../../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
 import type { AutoMovieGeometryMotionKinematics } from "../../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { prepareResolvePreparedChainFrames } from "../prepareResolvePreparedChainFrames";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./IWorkspace";

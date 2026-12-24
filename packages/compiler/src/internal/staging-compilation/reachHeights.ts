@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrameFixed,
@@ -43,23 +46,36 @@ export function reachHeights(
 ): IAutoMovieStagingResult<readonly [number, number] | null> {
   const { passes, staging } = timed;
   const { rig } = staging.bodies[body]!;
-  const frames: readonly IAutoMovieResolvedFrameFixed[] = contacts.flatMap(({ at: { relation } }) =>
+  const frames: readonly IAutoMovieResolvedFrameFixed[] = contacts.flatMap((
+    { at: { relation } },
+  ) =>
     staging.statements[relation]!.frames
       .slice(0, 2)
       .flatMap((frame) => (frame.type === "fixed" && frame.body === body && frame.link !== -1 ? [frame] : [])),
   );
   if (!isLed || frames.length === 0) return { success: true, value: null };
-  const seconds: readonly number[] = secondsWithin(interval, bendsOf(staging, pieces, bodies));
+  const seconds: readonly number[] = secondsWithin(
+    interval,
+    bendsOf(staging, pieces, bodies),
+  );
 
   let [least, most]: [number, number] = [-Infinity, Infinity];
   for (const frame of frames) {
-    const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach({
-      rig,
-      from: { link: frame.link, transform: frame.transform },
-      to: { link: 0, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      free: null,
-      values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
-    });
+    const reach: IAutoMovieStagingResult<AutoMovieKinematicsReach.IReach> = passes.boundReach(
+      {
+        rig,
+        from: { link: frame.link, transform: frame.transform },
+        to: {
+          link: 0,
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+        free: null,
+        values: Float64Array.from(rig.coordinates, ({ rest }) => rest),
+      },
+    );
     if (!reach.success) return reach;
     const height: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
       kind: "scalar",
@@ -73,7 +89,12 @@ export function reachHeights(
     const { times, coefficients } = height.value;
     let [low, high]: [number, number] = [Infinity, -Infinity];
     for (let piece: number = 0; piece < times.length - 1; ++piece) {
-      const range = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, times[piece + 1]! - times[piece]!);
+      const range = AutoMovieGeometryCubicPieceOperations.cubicRange(
+        coefficients,
+        4 * piece,
+        0,
+        times[piece + 1]! - times[piece]!,
+      );
       low = Math.min(low, range.least);
       high = Math.max(high, range.greatest);
     }
@@ -88,21 +109,55 @@ export function reachHeights(
     second: number,
     side: AutoMovieCompilerSide,
   ): ReturnType<Parameters<typeof fitCurve>[0]["read"]> {
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies, second, side });
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+      passes,
+      staging,
+      pieces,
+      bodies,
+      second,
+      side,
+    });
     if (!pose.success) return pose;
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose.value, bodies);
+    const mass: IAutoMovieStagingResult<IMassState> = massAt(
+      passes,
+      staging,
+      pose.value,
+      bodies,
+    );
     if (!mass.success) return mass;
-    const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [frame], second, side);
+    const placed: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      pieces,
+      [frame],
+      second,
+      side,
+    );
     if (!placed.success) return placed;
-    const { root, velocity }: IAutoMovieResolvedPose.IBody = pose.value.bodies.find((one) => one.body === body)!;
+    const { root, velocity }: IAutoMovieResolvedPose.IBody = pose.value.bodies.find(
+      (one) => one.body === body,
+    )!;
     const { at, velocity: moving }: IMoving = placed.value[0]!;
-    const sum = (centre: IAutoMovieVector3, own: IAutoMovieVector3, contact: IAutoMovieVector3): number =>
-      AutoMovieGeometryVector3.dot(AutoMovieGeometryVector3.add(AutoMovieGeometryVector3.subtract(centre, own), contact), up);
+    const sum = (
+      centre: IAutoMovieVector3,
+      own: IAutoMovieVector3,
+      contact: IAutoMovieVector3,
+    ): number =>
+      AutoMovieGeometryVector3.dot(
+        AutoMovieGeometryVector3.add(
+          AutoMovieGeometryVector3.subtract(centre, own),
+          contact,
+        ),
+        up,
+      );
     return {
       success: true,
       value: {
-        values: Float64Array.of(sum(mass.value.centre, root.position, at.position)),
-        rates: Float64Array.of(sum(mass.value.velocity, velocity!.linear, moving.linear)),
+        values: Float64Array.of(
+          sum(mass.value.centre, root.position, at.position),
+        ),
+        rates: Float64Array.of(
+          sum(mass.value.velocity, velocity!.linear, moving.linear),
+        ),
       },
     };
   }

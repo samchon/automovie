@@ -8,9 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IMotionProgram } from "../program/IMotionProgram";
-
-import type { IRig } from "./retainedRigs";
 import type { IClockFacts } from "./IClockFacts";
+import type { IRig } from "./retainedRigs";
 
 export interface IPerformanceCall {
   readonly facts?: IClockFacts;
@@ -25,7 +24,9 @@ export interface IPerformanceCall {
     readonly bones?: IAutoMovieResolvedBones;
   } | undefined;
   readonly entry?: () => IAutoMovieRigidTransform | undefined;
-  readonly performerEntry?: (performer: string) => IAutoMovieRigidTransform | undefined;
+  readonly performerEntry?: (
+    performer: string,
+  ) => IAutoMovieRigidTransform | undefined;
   readonly performer: string;
   /** The pace of a free movement of this performer that states none. */
   readonly transport?: Context.IData<IAutoMovieMotionHumanPhasesPaced.IPace>;

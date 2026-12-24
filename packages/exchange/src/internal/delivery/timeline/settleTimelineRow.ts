@@ -16,14 +16,18 @@ export function settleTimelineRow(
   row: IAutoMovieCompilerFilm.ICutEntry,
   before: IAutoMovieCompilerFilm.ICutEntry | undefined,
 ): IAutoMovieCompilerFilm.ICutEntry {
-  const start: number = before === undefined ? 0 : later(row.start, before.start);
+  const start: number = before === undefined
+    ? 0
+    : later(row.start, before.start);
   const end: number = later(row.end, start);
   const next: number = before?.liveFrames[1] ?? 0;
   const live: number = row.liveFrames[1];
   const span: Pick<IAutoMovieCompilerFilm.ICutEntry, "start" | "end" | "activeStart" | "activeEnd" | "liveFrames"> = {
     start,
     end,
-    activeStart: row.activeStart > -Infinity ? Math.min(start, row.activeStart) : start,
+    activeStart: row.activeStart > -Infinity
+      ? Math.min(start, row.activeStart)
+      : start,
     activeEnd: later(row.activeEnd, end),
     liveFrames: [next, Number.isSafeInteger(live) ? Math.max(next, live) : next],
   };
@@ -34,8 +38,12 @@ export function settleTimelineRow(
     ...span,
     play: {
       ...row.play,
-      playbackRate: playbackRate > 0 && playbackRate < Infinity ? playbackRate : 1,
-      central: Math.abs(central.start) < Infinity ? central : { ...central, start: 0 },
+      playbackRate: playbackRate > 0 && playbackRate < Infinity
+        ? playbackRate
+        : 1,
+      central: Math.abs(central.start) < Infinity
+        ? central
+        : { ...central, start: 0 },
       transition: transition !== null && blends(transition) ? transition : null,
     },
   };
@@ -44,7 +52,12 @@ export function settleTimelineRow(
     return value < Infinity ? Math.max(least, value) : least;
   }
 
-  function blends({ inOffset, outOffset }: Omit<IAutoMovieTransition, "location">): boolean {
-    return inOffset >= 0 && outOffset >= 0 && inOffset + outOffset > 0 && inOffset + outOffset < Infinity;
+  function blends(
+    { inOffset, outOffset }: Omit<IAutoMovieTransition, "location">,
+  ): boolean {
+    return inOffset >= 0 &&
+      outOffset >= 0 &&
+      inOffset + outOffset > 0 &&
+      inOffset + outOffset < Infinity;
   }
 }

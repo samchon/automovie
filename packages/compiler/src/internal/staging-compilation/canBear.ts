@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -34,20 +37,30 @@ export function canBear(
 ): IAutoMovieStagingResult<boolean> {
   const { staging } = timed;
   const { gravity, tolerance } = staging.staging;
-  if (contacts.some(({ at }) => at.normal === null || at.friction === null || (at.pull ?? 0) > 0)) return { success: true, value: true };
-  const read: (second: number, side: "left" | "right") => IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies);
-  const burden: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> = forceOfBurden({
-    relation: contacts[0]!.at.relation,
-    seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies)),
-    read,
-    gravity,
-    fall: AutoMovieGeometryVector3.length(gravity),
-    tolerance: tolerance.distance,
-    tell: timed.passes.tell,
-  });
+  if (
+    contacts.some(({ at }) => at.normal === null || at.friction === null || (at.pull ?? 0) > 0)
+  )
+    return { success: true, value: true };
+  const read: (
+    second: number,
+    side: "left" | "right",
+  ) => IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies);
+  const burden: IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IApplied> = forceOfBurden(
+    {
+      relation: contacts[0]!.at.relation,
+      seconds: secondsWithin(interval, bendsOf(staging, pieces, bodies)),
+      read,
+      gravity,
+      fall: AutoMovieGeometryVector3.length(gravity),
+      tolerance: tolerance.distance,
+      tell: timed.passes.tell,
+    },
+  );
   if (!burden.success) return burden;
   const { start, end } = interval;
-  const value: boolean = ([[start, "right"], [(start + end) / 2, "right"], [end, "left"]] as const).every(([second, side]) => {
+  const value: boolean = ([[start, "right"], [(start + end) / 2, "right"], [end, "left"]] as const).every((
+    [second, side],
+  ) => {
     const load: IAutoMovieVector3 = readFrameCurves(burden.value.force, null, second, side).at.position;
     const size: number = AutoMovieGeometryVector3.length(load);
     if (size === 0) return true;

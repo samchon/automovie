@@ -119,7 +119,10 @@ export namespace AutoMovieArchetypeMovingWalkway {
   }
 
   /** Fixed band geometry shared with the walkway, with its own mass and id. */
-  export interface IBelt extends Pick<IParams, "location" | "id" | "mass" | "plate"> {
+  export interface IBelt extends Pick<
+    IParams,
+    "location" | "id" | "mass" | "plate"
+  > {
     width: number;
     length: number;
   }

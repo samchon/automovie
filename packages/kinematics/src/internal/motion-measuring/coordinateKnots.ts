@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import { curveKnots } from "./curveKnots";
 
@@ -14,5 +18,7 @@ export function coordinateKnots(
     const curve: number = body.coordinates[coordinate]!;
     if (curve >= 0) curves.add(curve);
   }
-  return [...curves].flatMap((curve) => curveKnots(motion.curves[curve]!, interval));
+  return [...curves].flatMap((curve) =>
+    curveKnots(motion.curves[curve]!, interval),
+  );
 }

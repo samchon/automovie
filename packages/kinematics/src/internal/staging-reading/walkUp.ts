@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IBodyHolder } from "./IBodyHolder";
 import type { ILinkWalk } from "./ILinkWalk";
@@ -39,10 +42,15 @@ export function walkUp(
     const { links, coordinates } = bodies[of]!.rig;
     for (let at: number = from; at >= 0; at = links[at]!.parent) {
       const { first, count } = links[at]!;
-      for (let coordinate: number = first; coordinate < first + count; ++coordinate) {
+      for (
+        let coordinate: number = first;
+        coordinate < first + count;
+        ++coordinate
+      ) {
         const { least, most } = coordinates[coordinate]!;
         const unknown: number = roots[of]! + 1 + coordinate;
-        if (least !== most && unknowns.delete(unknown) === false) unknowns.add(unknown);
+        if (least !== most && unknowns.delete(unknown) === false)
+          unknowns.add(unknown);
       }
     }
   }

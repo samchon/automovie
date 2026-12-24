@@ -6,23 +6,23 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
+import { FLOOR_LIFTS } from "../../../internal/exercise/FLOOR_LIFTS";
+import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
+import type { IExerciseMove } from "../../../internal/exercise/IExerciseMove";
+import { WORKOUT_MOVES } from "../../../internal/exercise/WORKOUT_MOVES";
+import { BAR_AT_THIGHS } from "../../../internal/exercise/places/BAR_AT_THIGHS";
+import { BAR_ON_SHOULDERS } from "../../../internal/exercise/places/BAR_ON_SHOULDERS";
+import { BAR_OVERHEAD } from "../../../internal/exercise/places/BAR_OVERHEAD";
+import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothArms } from "../../../internal/exercise/shapes/bothArms";
 import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
 import { hanging } from "../../../internal/exercise/shapes/hanging";
 import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
 import { turned } from "../../../internal/exercise/shapes/turned";
+import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { entered } from "../../../internal/exercise/stations/entered";
 import { under } from "../../../internal/exercise/stations/under";
-import { FLOOR_LIFTS } from "../../../internal/exercise/FLOOR_LIFTS";
-import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
-import type { IExerciseMove } from "../../../internal/exercise/IExerciseMove";
-import { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
-import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { weightPlace } from "../../../internal/exercise/weightPlace";
-import { BAR_AT_THIGHS } from "../../../internal/exercise/places/BAR_AT_THIGHS";
-import { BAR_ON_SHOULDERS } from "../../../internal/exercise/places/BAR_ON_SHOULDERS";
-import { BAR_OVERHEAD } from "../../../internal/exercise/places/BAR_OVERHEAD";
-import { WORKOUT_MOVES } from "../../../internal/exercise/WORKOUT_MOVES";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Contact = stagedExercise.Contact;
@@ -174,15 +174,37 @@ export namespace AutoMovieMotionHumanBarbell {
     const { depth = 125, load } = props;
     const { pitch } = WORKOUT_MOVES.frontSquat.effort;
     return stagedExercise({
-      name: "thruster", set: props, load, lowers: "out", ends: "standing",
-      starts: { posture: RACKED }, rest: { posture: OVERHEAD },
-      out: [{
-        name: "lowered", share: 0.4, weight: BAR_ON_SHOULDERS,
-        at: (n) => n === 1 ? undefined : { posture: RACKED, stop: false },
-      }],
-      effort: { posture: { pitch, joints: { ...RACKED.joints, ...bothKnees(depth) } } },
-      back: [{ name: "driven", share: 0.6, at: { posture: RACKED, stop: false }, weight: BAR_ON_SHOULDERS }],
-      weight: { starts: BAR_ON_SHOULDERS, rest: BAR_OVERHEAD, effort: BAR_ON_SHOULDERS },
+      name: "thruster",
+      set: props,
+      load,
+      lowers: "out",
+      ends: "standing",
+      starts: { posture: RACKED },
+      rest: { posture: OVERHEAD },
+      out: [
+        {
+          name: "lowered",
+          share: 0.4,
+          weight: BAR_ON_SHOULDERS,
+          at: (n) => n === 1 ? undefined : { posture: RACKED, stop: false },
+        },
+      ],
+      effort: {
+        posture: { pitch, joints: { ...RACKED.joints, ...bothKnees(depth) } },
+      },
+      back: [
+        {
+          name: "driven",
+          share: 0.6,
+          at: { posture: RACKED, stop: false },
+          weight: BAR_ON_SHOULDERS,
+        },
+      ],
+      weight: {
+        starts: BAR_ON_SHOULDERS,
+        rest: BAR_OVERHEAD,
+        effort: BAR_ON_SHOULDERS,
+      },
       contacts: () => SOLES,
     });
   }
@@ -226,11 +248,17 @@ export namespace AutoMovieMotionHumanBarbell {
    * @see https://pubmed.ncbi.nlm.nih.gov/10912892/
    * @see https://www.mdpi.com/2075-4663/6/3/90
    */
-  export function sumoDeadlift(props: ISumoDeadlift): IAutoMovieMotionHumanPlay {
+  export function sumoDeadlift(
+    props: ISumoDeadlift,
+  ): IAutoMovieMotionHumanPlay {
     const { enter, release, stance = 1.75, turnout = 42, load } = props;
-    const wide = (side: AutoMovieHumanSide): Pick<Contact, "effector" | "target" | "heading" | "lift"> => ({
-      effector: { type: "foot", side }, target: under(side, stance),
-      heading: side === "left" ? turnout : -turnout, lift: STEP_LIFT,
+    const wide = (
+      side: AutoMovieHumanSide,
+    ): Pick<Contact, "effector" | "target" | "heading" | "lift"> => ({
+      effector: { type: "foot", side },
+      target: under(side, stance),
+      heading: side === "left" ? turnout : -turnout,
+      lift: STEP_LIFT,
     });
     return stagedExercise({
       name: "sumoDeadlift", set: props, load, lowers: "out", ends: "standing",
@@ -284,15 +312,26 @@ export namespace AutoMovieMotionHumanBarbell {
    * @see https://www.nsca.com/education/articles/kinetic-select/power-clean/
    * @see https://www.catalystathletics.com/exercise/60/Split-Jerk/
    */
-  export function cleanAndJerk(props: ICleanAndJerk): IAutoMovieMotionHumanPlay {
+  export function cleanAndJerk(
+    props: ICleanAndJerk,
+  ): IAutoMovieMotionHumanPlay {
     const { count, side, dip = DIP, split = SPLIT, rack, jerk: seconds, load } = props;
     const clean = FLOOR_LIFTS.powerClean;
-    const passing = (posture: Shape): stagedExercise.IPosition => ({ posture, stop: false });
+    const passing = (posture: Shape): stagedExercise.IPosition => ({
+      posture,
+      stop: false,
+    });
     const parts = jerked(side, dip);
     /** The feet jump a little wider under the clean and stay there for the jerk. */
-    const landed = (foot: AutoMovieHumanSide): IAutoMovieMotionFrameTarget => under(foot, 1.1);
+    const landed = (foot: AutoMovieHumanSide): IAutoMovieMotionFrameTarget => under(
+      foot,
+      1.1,
+    );
     const pushed = (n: number): readonly Contact[] => SIDES.map((foot) => ({
-      effector: { type: "foot", side: foot, point: "ball" }, kind: "pivot", start: `power${n}`, end: `extended${n}`,
+      effector: { type: "foot", side: foot, point: "ball" },
+      kind: "pivot",
+      start: `power${n}`,
+      end: `extended${n}`,
     }));
     return stagedExercise({
       name: "cleanAndJerk", set: props, load, lowers: "back", ends: "standing",
@@ -335,11 +374,26 @@ export namespace AutoMovieMotionHumanBarbell {
   }
 
   /** The instants of a jerk, by shares of its seconds, stated for the right foot ahead. */
-  function jerked(side: AutoMovieHumanSide, dip: number): readonly (IPart & { share: number })[] {
+  function jerked(
+    side: AutoMovieHumanSide,
+    dip: number,
+  ): readonly (IPart & { share: number })[] {
     const mirror = side === "left" ? { mirrored: true as const } : {};
-    const position = (posture: Shape, stop: boolean): stagedExercise.IPosition => ({ posture, ...mirror, stop });
+    const position = (
+      posture: Shape,
+      stop: boolean,
+    ): stagedExercise.IPosition => ({
+      posture,
+      ...mirror,
+      stop,
+    });
     const split: Shape = {
-      pitch: 0, joints: { ...OVERHEAD.joints, rightLowerLeg: { flexion: 75 }, leftLowerLeg: { flexion: 35 } },
+      pitch: 0,
+      joints: {
+        ...OVERHEAD.joints,
+        rightLowerLeg: { flexion: 75 },
+        leftLowerLeg: { flexion: 35 },
+      },
     };
     return [
       { name: "dipped", share: 0.14, at: position(racked(dip), false), weight: BAR_ON_SHOULDERS },
@@ -367,21 +421,39 @@ export namespace AutoMovieMotionHumanBarbell {
     station: (side: AutoMovieHumanSide) => IAutoMovieMotionFrameTarget, until: { end?: string },
   ): readonly Contact[] {
     const rear = AutoMovieMotionHumanSide.other(lead);
-    const apart = (side: AutoMovieHumanSide, share: number): IAutoMovieMotionFrameTarget => ({
-      type: "proportional", of: station(side), axes: "heading", z: { shares: { thigh: share, shank: share } },
+    const apart = (
+      side: AutoMovieHumanSide,
+      share: number,
+    ): IAutoMovieMotionFrameTarget => ({
+      type: "proportional",
+      of: station(side),
+      axes: "heading",
+      z: { shares: { thigh: share, shank: share } },
     });
     return [
-      { effector: { type: "foot", side: lead }, target: apart(lead, legs), start: `landed${n}`, end: `stepsBack${n}` },
       {
-        effector: { type: "foot", side: rear, point: "ball" }, kind: "pivot", target: apart(rear, -legs),
-        start: `landed${n}`, end: `stepsIn${n}`,
+        effector: { type: "foot", side: lead },
+        target: apart(lead, legs),
+        start: `landed${n}`,
+        end: `stepsBack${n}`,
+      },
+      {
+        effector: { type: "foot", side: rear, point: "ball" },
+        kind: "pivot",
+        target: apart(rear, -legs),
+        start: `landed${n}`,
+        end: `stepsIn${n}`,
       },
       { ...stepTo(lead, station(lead), `stepsIn${n}`), ...until },
       { ...stepTo(rear, station(rear), `top${n}`), ...until },
     ];
   }
 
-  function stepTo(side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget, start: string): Contact {
+  function stepTo(
+    side: AutoMovieHumanSide,
+    target: IAutoMovieMotionFrameTarget,
+    start: string,
+  ): Contact {
     return { effector: { type: "foot", side }, target, lift: STEP_LIFT, start };
   }
 
@@ -398,7 +470,9 @@ export namespace AutoMovieMotionHumanBarbell {
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** Both soles stay where they were entered. */
-const SOLES: readonly Contact[] = SIDES.map((side) => ({ effector: { type: "foot", side } }));
+const SOLES: readonly Contact[] = SIDES.map((side) => ({
+  effector: { type: "foot", side },
+}));
 
 /** Standing with the weight on the front of the shoulders, as a press starts. */
 const RACKED = WORKOUT_MOVES.overheadPress.rest;

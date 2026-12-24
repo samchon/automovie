@@ -4,8 +4,12 @@ import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 
 import { motionFailure } from "../motion/motionFailure";
 
-export function garment(input: Motion.IGarment): ReturnType<Motion["physics"]["garment"]> {
-  const { samples, topology, subject, item, material, cut } = structuredClone(input);
+export function garment(
+  input: Motion.IGarment,
+): ReturnType<Motion["physics"]["garment"]> {
+  const { samples, topology, subject, item, material, cut } = structuredClone(
+    input,
+  );
   const { masses, particles, indices, flat, panels } = topology;
   if (!masses.length || !indices.length || indices.length % 3 ||
       particles.length !== flat.length || particles.length !== panels.length ||
@@ -24,10 +28,15 @@ export function garment(input: Motion.IGarment): ReturnType<Motion["physics"]["g
       return motionFailure("motion.garment", "range", subject, "strictly increasing complete particle samples",
         "A sample is out of order or lacks a finite position.", ["samples", i]);
   }
-  const draw = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry({ ...topology, id: subject });
+  const draw = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry({
+    ...topology,
+    id: subject,
+  });
   const start = samples[0]!.time;
   const end = samples[samples.length - 1]!.time;
-  const segment = samples.length === 1 ? null : Search.prepareSegment(samples.length, (i) => samples[i]!.time, "next");
+  const segment = samples.length === 1
+    ? null
+    : Search.prepareSegment(samples.length, (i) => samples[i]!.time, "next");
   return { success: true, value: {
     subject, item, cut, material, start, end,
     sample(time) {
@@ -44,7 +53,8 @@ export function garment(input: Motion.IGarment): ReturnType<Motion["physics"]["g
         const srcB = b.positions;
         const len = srcA.length;
         positions = new Array<number>(len);
-        for (let i = 0; i < len; ++i) positions[i] = oneMinusU * srcA[i]! + u * srcB[i]!;
+        for (let i = 0; i < len; ++i)
+          positions[i] = oneMinusU * srcA[i]! + u * srcB[i]!;
       }
       return { time, support: a.support, surface: draw({ step, positions }) };
     },

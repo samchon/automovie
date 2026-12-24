@@ -5,12 +5,6 @@ import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareBreechBlock } from "./declareBreechBlock";
 
-type Dimension = AutoMovieArchetypeLongGun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * A lever action's lever under the grip, which swings down and forward, and the
  * hammer at the breech, which follows it back to full cock as the breech block
@@ -98,3 +92,9 @@ export function declareLeverAction(
     sites: [],
   };
 }
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

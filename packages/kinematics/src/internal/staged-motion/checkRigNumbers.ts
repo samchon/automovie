@@ -10,15 +10,34 @@ export function checkRigNumbers(
   segments: readonly (string | number)[],
   report: ReportDamage,
 ): void {
-  const [links, coordinates, sites, ends] = [rig.links.length, rig.coordinates.length, rig.sites.length, rig.ends.length];
-  const point = (path: readonly (string | number)[], value: number, count: number, none: boolean = false): void => {
+  const [links, coordinates, sites, ends] = [
+    rig.links.length,
+    rig.coordinates.length,
+    rig.sites.length,
+    rig.ends.length,
+  ];
+  const point = (
+    path: readonly (string | number)[],
+    value: number,
+    count: number,
+    none: boolean = false,
+  ): void => {
     if (!(none && value === -1) && !pointsAt(value, count))
       report([...segments, ...path], value, `${none ? "-1 or a" : "A"} whole number from 0 to ${count - 1}`);
   };
-  const points = (path: readonly (string | number)[], values: Int32Array, count: number): void =>
+  const points = (
+    path: readonly (string | number)[],
+    values: Int32Array,
+    count: number,
+  ): void =>
     values.forEach((value, index) => point([...path, index], value, count));
-  const equal = (path: readonly (string | number)[], length: number, count: number): void => {
-    if (length !== count) report([...segments, ...path], length, `${count} numbers`);
+  const equal = (
+    path: readonly (string | number)[],
+    length: number,
+    count: number,
+  ): void => {
+    if (length !== count)
+      report([...segments, ...path], length, `${count} numbers`);
   };
 
   rig.links.forEach((link, number) => {
@@ -30,25 +49,38 @@ export function checkRigNumbers(
     if (!pointsAt(link.last, links) || link.last < number || link.last > most)
       report([...segments, ...path, "last"], link.last, `A whole number from ${number} to ${most}`);
     point([...path, "joint"], link.joint, rig.rig.joints?.length ?? 0, number === 0);
-    if (link.count === 0 ? link.first !== -1 : !pointsAt(link.first, coordinates))
+    if (
+      link.count === 0 ? link.first !== -1 : !pointsAt(link.first, coordinates)
+    )
       report([...segments, ...path, "first"], link.first, link.count === 0 ? "-1 for a joint without a coordinate" : `A whole number from 0 to ${coordinates - 1}`);
     else if (!pointsAt(link.count, coordinates + 1 - Math.max(0, link.first)))
       report([...segments, ...path, "count"], link.count, `At most ${coordinates - Math.max(0, link.first)} coordinates`);
   });
   rig.coordinates.forEach((one, number) => {
     point(["coordinates", number, "link"], one.link, links, true);
-    if (one.by) point(["coordinates", number, "by", "coordinate"], one.by.coordinate, coordinates);
+    if (one.by)
+      point(["coordinates", number, "by", "coordinate"], one.by.coordinate, coordinates);
   });
   rig.sites.forEach((site, number) => {
     point(["sites", number, "link"], site.link, links, true);
-    point(["sites", number, "loose"], site.loose, rig.rig.loose?.length ?? 0, true);
-    if (site.carried) point(["sites", number, "carried", "link"], site.carried.link, links);
+    point(
+      ["sites", number, "loose"],
+      site.loose,
+      rig.rig.loose?.length ?? 0,
+      true,
+    );
+    if (site.carried)
+      point(["sites", number, "carried", "link"], site.carried.link, links);
   });
   rig.shares.forEach((share, number) => {
     points(["shares", number, "coordinates"], share.coordinates, coordinates);
-    if (share.shares) equal(["shares", number, "shares"], share.shares.length, share.coordinates.length);
+    if (share.shares)
+      equal(["shares", number, "shares"], share.shares.length, share.coordinates.length);
   });
-  rig.couplings.forEach((coupling: AutoMovieGeometryRigRoomOperations.RigCoupling, number) => {
+  rig.couplings.forEach((
+    coupling: AutoMovieGeometryRigRoomOperations.RigCoupling,
+    number,
+  ) => {
     const path: readonly (string | number)[] = ["couplings", number];
     switch (coupling.type) {
       case "sum":
@@ -93,7 +125,12 @@ export function checkRigNumbers(
   });
   rig.symmetries.forEach((symmetry, number) => {
     const path: readonly (string | number)[] = ["symmetries", number];
-    const counts: Readonly<Record<"links" | "sites" | "ends" | "coordinates", number>> = { links, sites, ends, coordinates };
+    const counts: Readonly<Record<"links" | "sites" | "ends" | "coordinates", number>> = {
+      links,
+      sites,
+      ends,
+      coordinates,
+    };
     for (const key of ["links", "sites", "ends", "coordinates"] as const) {
       equal([...path, key], symmetry[key].length, counts[key]);
       points([...path, key], symmetry[key], counts[key]);

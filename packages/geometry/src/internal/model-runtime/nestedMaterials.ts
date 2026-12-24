@@ -1,4 +1,8 @@
-import type { AutoMovieTextureBinding, IAutoMovieImage, IAutoMovieMaterial } from "@automovie/interface";
+import type {
+  AutoMovieTextureBinding,
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+} from "@automovie/interface";
 
 import { OWN_SLOTS } from "../model-validation/OWN_SLOTS";
 import type { IModelRecord } from "./IModelRecord";
@@ -24,17 +28,20 @@ export function nestedMaterials(
       const slot = value[key];
       if (slot !== null && slot !== undefined) value[key] = texture(slot);
     }
-    if (value.anisotropy?.texture) value.anisotropy.texture = texture(value.anisotropy.texture);
+    if (value.anisotropy?.texture)
+      value.anisotropy.texture = texture(value.anisotropy.texture);
     for (const overlay of value.overlays ?? []) {
       overlay.baseColorTexture = texture(overlay.baseColorTexture);
-      if (overlay.normalTexture) overlay.normalTexture = texture(overlay.normalTexture);
+      if (overlay.normalTexture)
+        overlay.normalTexture = texture(overlay.normalTexture);
     }
     materials.push(value);
   }
   return (name: string | null): string | null => {
     if (name === null) return null;
     const id = table.get(name);
-    if (id === undefined) throw new RangeError(`Unknown child material ${name}`);
+    if (id === undefined)
+      throw new RangeError(`Unknown child material ${name}`);
     return id;
   };
 

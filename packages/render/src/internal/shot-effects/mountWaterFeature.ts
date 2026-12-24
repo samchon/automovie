@@ -48,7 +48,10 @@ export function mountWaterFeature(
   const material: THREE.Material | undefined = declared.materials?.resolve(
     feature.material,
   );
-  const prepared: ReturnType<typeof physics.water> = physics.water({ feature, domain });
+  const prepared: ReturnType<typeof physics.water> = physics.water({
+    feature,
+    domain,
+  });
   if (!prepared.success)
     return leaveOut(prepared.errors.map(({ reason }): string => reason).join(" "));
   const reader = prepared.value;

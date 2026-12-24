@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieCompiledModel, IAutoMovieCompiledModelPose, IAutoMovieModelPart,
+  IAutoMovieAffordance,
+  IAutoMovieCompiledModel,
+  IAutoMovieCompiledModelPose,
+  IAutoMovieModelPart,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -21,11 +24,18 @@ export function prepareLines(
   type Line = IAutoMovieCompiledModel.ILine;
   const drawings: Map<string, Line> = new Map();
   const grips: Map<string, Line> = new Map();
-  const supports: Map<string, number> = new Map(parts.map((part, i) => [part.id, i]));
-  const sites: Map<string, number> = new Map(affordances.map((site, i) => [site.id, i]));
-  const turn: ReturnType<typeof prepareShortestArcTurn> = prepareShortestArcTurn({ x: 0, y: 1, z: 0 });
+  const supports: Map<string, number> = new Map(
+    parts.map((part, i) => [part.id, i]),
+  );
+  const sites: Map<string, number> = new Map(
+    affordances.map((site, i) => [site.id, i]),
+  );
+  const turn: ReturnType<typeof prepareShortestArcTurn> = prepareShortestArcTurn(
+    { x: 0, y: 1, z: 0 },
+  );
   for (const line of lines) {
-    if (!supports.has(line.id)) throw new RangeError(`Missing line drawing ${line.id}`);
+    if (!supports.has(line.id))
+      throw new RangeError(`Missing line drawing ${line.id}`);
     drawings.set(line.id, line);
     for (const end of [line.from, line.to])
       if (end.overhang !== undefined) grips.set(end.affordance, line);
@@ -38,14 +48,20 @@ export function prepareLines(
     let frames: IAutoMovieAffordance[] | undefined;
     return {
       get parts(): IAutoMovieModelPart[] {
-        drawing ??= parts.map((part: IAutoMovieModelPart, i: number): IAutoMovieModelPart => {
+        drawing ??= parts.map((
+          part: IAutoMovieModelPart,
+          i: number,
+        ): IAutoMovieModelPart => {
           const line: Line | undefined = drawings.get(part.id);
           return line ? drawLine(part, line, read(line), turn) : carrier(i);
         });
         return drawing;
       },
       get affordances(): IAutoMovieAffordance[] {
-        frames ??= affordances.map((site: IAutoMovieAffordance, i: number): IAutoMovieAffordance => {
+        frames ??= affordances.map((
+          site: IAutoMovieAffordance,
+          i: number,
+        ): IAutoMovieAffordance => {
           const line: Line | undefined = grips.get(site.id);
           // A line fastened to a joint uses its base. The working frame
           // exposed to the hand also travels relative to that base.
@@ -63,7 +79,8 @@ export function prepareLines(
     function read(line: Line): IResolvedLine {
       const known: IResolvedLine | undefined = resolved.get(line.id);
       if (known) return known;
-      const value: IResolvedLine = measureLine(line,
+      const value: IResolvedLine = measureLine(
+        line,
         (id: string): IAutoMovieTransform | null | undefined => {
           const index: number | undefined = supports.get(id);
           return index === undefined ? undefined : carrier(index).transform;
@@ -71,7 +88,8 @@ export function prepareLines(
         (id: string): IAutoMovieTransform | undefined => {
           const index: number | undefined = sites.get(id);
           return index === undefined ? undefined : contact(index).frame;
-        });
+        },
+      );
       resolved.set(line.id, value);
       return value;
     }

@@ -7,11 +7,11 @@ import type {
 } from "@automovie/interface";
 
 import { contactPlay } from "../../../internal/play/contactPlay";
-import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanMeeting } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanMeeting";
+import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 type Operand = contactPlay.Operand;
 type Role = contactPlay.Role;
@@ -41,41 +41,6 @@ export namespace AutoMovieMotionHumanHostage {
     return exchange(props, "armed");
   }
 
-  function exchange(props: IDisarm, role: "defender" | "armed"): IAutoMovieMotionHumanPlay {
-    const { defender, armed, weapon: prop, hand: side, outcome } = props;
-    const participants = [{ ...defender, role: "defender" }, { ...armed, role: "armed" }];
-    const parts: Operand[] = [];
-    if (role === "armed")
-      parts.push(AutoMovieMotionHumanCustody.prepareCarry({
-        prop, sides: [props.armedHand], start: "start", end: outcome === "taken" ? "taken" : "end",
-      }));
-    else {
-      parts.push(AutoMovieMotionHumanMeeting.link({
-        role: "lead", partner: armed.performer, start: "gripped", end: outcome,
-        holds: [
-          { kind: "grip", effector: { type: "hand", side, surface: "grip" },
-            on: { type: "site", entity: armed.performer, site: props.wrist } },
-          { kind: "grip", effector: { type: "hand", side: side === "left" ? "right" : "left", surface: "grip" },
-            on: { type: "site", entity: armed.performer, site: props.forearm } },
-        ],
-      }));
-      if (outcome === "taken")
-        parts.push(
-          AutoMovieMotionHumanHand.close({
-            side, target: { type: "site", entity: prop, site: props.handle }, start: "taken",
-          }),
-          AutoMovieMotionHumanCustody.transfer({
-            prop, to: { type: "hand", subject: defender.performer, side }, time: "taken",
-          }),
-        );
-    }
-    const play = contactPlay("disarm", props, parts, "gripped", outcome, {
-      role, participants,
-      ...(outcome === "taken" ? { names: { armed: { taken: "released" } } } : {}),
-    });
-    return { ...play, law: { ...play.law, policy: { decisive: outcome } } };
-  }
-
   export interface IHold extends Timing {
     holder: Omit<Role, "role">;
     hostage: Omit<Role, "role">;
@@ -95,9 +60,72 @@ export namespace AutoMovieMotionHumanHostage {
     return escort(props, "hostage");
   }
 
-  function escort(props: IHold, role: "holder" | "hostage"): IAutoMovieMotionHumanPlay {
+  function exchange(
+    props: IDisarm,
+    role: "defender" | "armed",
+  ): IAutoMovieMotionHumanPlay {
+    const { defender, armed, weapon: prop, hand: side, outcome } = props;
+    const participants = [
+      { ...defender, role: "defender" },
+      { ...armed, role: "armed" },
+    ];
+    const parts: Operand[] = [];
+    if (role === "armed")
+      parts.push(AutoMovieMotionHumanCustody.prepareCarry({
+        prop, sides: [props.armedHand], start: "start", end: outcome === "taken" ? "taken" : "end",
+      }));
+    else {
+      parts.push(
+        AutoMovieMotionHumanMeeting.link({
+          role: "lead",
+          partner: armed.performer,
+          start: "gripped",
+          end: outcome,
+          holds: [
+            {
+              kind: "grip",
+              effector: { type: "hand", side, surface: "grip" },
+              on: { type: "site", entity: armed.performer, site: props.wrist },
+            },
+            {
+              kind: "grip",
+              effector: {
+                type: "hand",
+                side: side === "left" ? "right" : "left",
+                surface: "grip",
+              },
+              on: { type: "site", entity: armed.performer, site: props.forearm },
+            },
+          ],
+        }),
+      );
+      if (outcome === "taken")
+        parts.push(
+          AutoMovieMotionHumanHand.close({
+            side, target: { type: "site", entity: prop, site: props.handle }, start: "taken",
+          }),
+          AutoMovieMotionHumanCustody.transfer({
+            prop, to: { type: "hand", subject: defender.performer, side }, time: "taken",
+          }),
+        );
+    }
+    const play = contactPlay("disarm", props, parts, "gripped", outcome, {
+      role,
+      participants,
+      ...(outcome === "taken" ? { names: { armed: { taken: "released" } } } : {}),
+    });
+    return { ...play, law: { ...play.law, policy: { decisive: outcome } } };
+  }
+
+  function escort(
+    props: IHold,
+    role: "holder" | "hostage",
+  ): IAutoMovieMotionHumanPlay {
     const { holder, hostage, weapon } = props;
-    const participants = [{ ...holder, role: "holder" }, { ...hostage, role: "hostage" }];
+    const participants = [
+      { ...holder, role: "holder" },
+      { ...hostage, role: "hostage" },
+    ];
     const parts: Operand[] = [];
     if (role === "holder") {
       parts.push(Base.travel({ ...props.route, start: "held", end: "loosed" }));
@@ -118,6 +146,9 @@ export namespace AutoMovieMotionHumanHostage {
         ? { role: "lead", partner: hostage.performer, holds: props.holds }
         : { role: "follow", partner: holder.performer, anchor: holder.action, holds: props.follows }),
     }));
-    return contactPlay("hold", props, parts, "held", "loosed", { role, participants });
+    return contactPlay("hold", props, parts, "held", "loosed", {
+      role,
+      participants,
+    });
   }
 }

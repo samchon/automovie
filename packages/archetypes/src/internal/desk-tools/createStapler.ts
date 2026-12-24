@@ -13,9 +13,6 @@ import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
-
 /**
  * A stapler on its base, its mouth toward `+Z`: a cap over a staple magazine
  * that turns down about the post at the back until it meets the anvil. The cap
@@ -287,3 +284,6 @@ export function createStapler(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;

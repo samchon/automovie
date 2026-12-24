@@ -7,9 +7,6 @@ import { prepareSpan } from "./prepareSpan";
 import { standStill } from "./standStill";
 import { stepLoose } from "./stepLoose";
 
-/** Seconds of a step in which a mass counts as nothing beside a stiffness, and a slow movement goes far. */
-const LONG: number = 64;
-
 /**
  * Tell whether everything is where its forces balance.
  *
@@ -25,9 +22,26 @@ const LONG: number = 64;
  * @reference Baraff and Witkin, Large steps in cloth simulation, SIGGRAPH 1998, section 1: an
  *   implicit step that is long against the swings goes to the place of rest.
  */
-export function checkBalance(one: ILooseCase, state: ILooseState, second: number, budget: { left: number }): boolean {
+export function checkBalance(
+  one: ILooseCase,
+  state: ILooseState,
+  second: number,
+  budget: { left: number },
+): boolean {
   if (one.meshes) return true;
   const still: ILooseCase = standStill(one, second);
-  const read: ILooseStep | number = stepLoose(still, prepareSpan(still, second, second + LONG, state), state, second, second + LONG, false, budget);
-  return typeof read !== "number" && measureApart(one, read.state, state) <= MOVES * one.distance;
+  const read: ILooseStep | number = stepLoose(
+    still,
+    prepareSpan(still, second, second + LONG, state),
+    state,
+    second,
+    second + LONG,
+    false,
+    budget,
+  );
+  return typeof read !== "number" &&
+    measureApart(one, read.state, state) <= MOVES * one.distance;
 }
+
+/** Seconds of a step in which a mass counts as nothing beside a stiffness, and a slow movement goes far. */
+const LONG: number = 64;

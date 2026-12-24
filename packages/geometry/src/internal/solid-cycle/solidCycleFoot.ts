@@ -1,7 +1,6 @@
-
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import { segmentShare } from "../segment-geometry/segmentShare";
 import { solidCycleShift } from "./solidCycleShift";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 export function solidCycleFoot(
   cycle: Pick<IAutoMovieSolidCycle.ICycle, "chart">,

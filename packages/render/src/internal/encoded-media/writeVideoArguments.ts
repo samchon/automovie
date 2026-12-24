@@ -106,7 +106,15 @@ export function writeVideoArguments({
           String((film.frameCount * exact.denominator) / exact.numerator),
         ]),
   ];
-  return ["-y", ...inputs, ...streams, ...picture, ...heard, ...held, outputPath];
+  return [
+    "-y",
+    ...inputs,
+    ...streams,
+    ...picture,
+    ...heard,
+    ...held,
+    outputPath,
+  ];
 }
 
 function writeRate({ rate }: IAutoMovieDeliveryFormat.IVideo): string[] {

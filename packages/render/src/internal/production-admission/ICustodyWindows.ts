@@ -1,4 +1,7 @@
-import type { IAutoMoviePerformanceReader, IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMoviePerformanceReader,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 
 /** When something carries something else, already projected onto the mounted film's clock. */
 export interface ICustodyWindows {

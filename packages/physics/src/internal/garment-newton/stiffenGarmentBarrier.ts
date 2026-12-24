@@ -23,10 +23,15 @@ export function stiffenGarmentBarrier(props: {
     low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
     high[i % 3] = Math.max(high[i % 3]!, positions[i]!);
   }
-  const span: number = Math.hypot(high[0]! - low[0]!, high[1]! - low[1]!, high[2]! - low[2]!);
+  const span: number = Math.hypot(
+    high[0]! - low[0]!,
+    high[1]! - low[1]!,
+    high[2]! - low[2]!,
+  );
   const m: number = 2 * offset * activation + activation * activation;
   let square: number = (1e-8 * span + offset) ** 2;
-  if (square - offset * offset >= m) square = offset * activation + activation * activation / 2;
+  if (square - offset * offset >= m)
+    square = offset * activation + activation * activation / 2;
   const d: number = square - offset * offset;
   const t: number = d - m;
   const curvature: number = -2 * Math.log(d / m) - 4 * t / d + (t / d) ** 2;
@@ -39,5 +44,8 @@ export function stiffenGarmentBarrier(props: {
     product -= contact[i]! * elastic[i]!;
     norm += contact[i]! ** 2;
   }
-  return { value: Math.min(limit, Math.max(least, norm > 0 ? product / norm : 1)), limit };
+  return {
+    value: Math.min(limit, Math.max(least, norm > 0 ? product / norm : 1)),
+    limit,
+  };
 }

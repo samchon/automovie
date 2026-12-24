@@ -84,7 +84,8 @@ export function expandSparseMorphLayout(
     if (hasNormals) {
       [normOffsetWidth, normOffsetHeight, normOffsetLayers] =
         AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
-      normOffsetBuffer = new Uint32Array(normOffsetWidth * normOffsetHeight * normOffsetLayers);
+      normOffsetBuffer =
+        new Uint32Array(normOffsetWidth * normOffsetHeight * normOffsetLayers);
       let cursor: number = 0;
       for (let c: number = 0; c < vertexCount; ++c) {
         normOffsetBuffer[c] = cursor;
@@ -94,7 +95,8 @@ export function expandSparseMorphLayout(
       normOffsetBuffer[vertexCount] = cursor;
       [normEntryWidth, normEntryHeight, normEntryLayers] =
         AutoMovieFilmMorphLayoutOperations.size(normEntryCount);
-      normEntries = new Uint16Array(normEntryWidth * normEntryHeight * normEntryLayers * 4);
+      normEntries =
+        new Uint16Array(normEntryWidth * normEntryHeight * normEntryLayers * 4);
       for (let c: number = 0; c < vertexCount; ++c) {
         const v: number = indices === null ? c : indices[c]!;
         const srcStart: number = srcNormOffsets[v]!;

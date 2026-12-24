@@ -1,6 +1,6 @@
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";
 

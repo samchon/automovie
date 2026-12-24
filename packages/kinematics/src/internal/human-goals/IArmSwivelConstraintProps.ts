@@ -1,10 +1,10 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 

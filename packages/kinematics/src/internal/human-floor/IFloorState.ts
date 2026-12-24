@@ -1,4 +1,7 @@
-import type { IAutoMovieJointPose, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IFloorBearing } from "./IFloorBearing";
 

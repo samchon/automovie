@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanInput, IAutoMoviePhysicalProfile } from "@automovie/interface";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMoviePhysicalProfile,
+} from "@automovie/interface";
 
 /** A body whose standing is checked, with the parts it stands on. */
 export interface ISupportSubject {

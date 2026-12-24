@@ -36,22 +36,31 @@ export function readJoinedTopology(
   for (const { geometry } of pieces) {
     const topology: ICollisionTopology | null = readCollisionTopology(geometry);
     const base: number = positions.length / 3;
-    const rest: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute("position");
+    const rest: THREE.BufferAttribute | THREE.InterleavedBufferAttribute = geometry.getAttribute(
+      "position",
+    );
     for (let i: number = 0; i < rest.count; ++i) {
       point.fromBufferAttribute(rest, i);
       positions.push(point.x, point.y, point.z);
     }
-    for (const vertex of topology?.triangles ?? []) triangles.push(base + vertex);
+    for (const vertex of topology?.triangles ??
+      [])
+      triangles.push(base + vertex);
   }
   const whole: THREE.BufferGeometry = new THREE.BufferGeometry();
-  whole.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  whole.setAttribute(
+    "position",
+    new THREE.Float32BufferAttribute(positions, 3),
+  );
   whole.setIndex(new THREE.Uint32BufferAttribute(triangles, 1));
   const topology: ICollisionTopology | null = readCollisionTopology(whole);
   readings.joined?.set(first, {
-    pieces: pieces.map(({ geometry }: THREE.Mesh): IJoinedTopology["pieces"][number] => ({
-      geometry,
-      input: readTopologyInput(geometry),
-    })),
+    pieces: pieces.map(
+      ({ geometry }: THREE.Mesh): IJoinedTopology["pieces"][number] => ({
+        geometry,
+        input: readTopologyInput(geometry),
+      }),
+    ),
     topology,
   });
   return topology;

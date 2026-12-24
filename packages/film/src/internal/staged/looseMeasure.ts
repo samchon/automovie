@@ -23,9 +23,16 @@ export function looseMeasure(
       if (interval.start > end || interval.end < start) continue;
       const known: Float64Array = steps[i]!;
       const last: number = known.length - 1;
-      const first: number = Math.min(last, Math.max(0, Math.floor((start - interval.start) / step)));
-      const final: number = Math.min(last, Math.max(first, Math.ceil((end - interval.start) / step) - 1));
-      for (let at: number = first; at <= final; ++at) most = Math.max(most, known[at]!);
+      const first: number = Math.min(
+        last,
+        Math.max(0, Math.floor((start - interval.start) / step)),
+      );
+      const final: number = Math.min(
+        last,
+        Math.max(first, Math.ceil((end - interval.start) / step) - 1),
+      );
+      for (let at: number = first; at <= final; ++at)
+        most = Math.max(most, known[at]!);
     }
     return most;
   }
@@ -40,11 +47,19 @@ function boundSteps(
   const pieces: number = Math.max(1, places.length / width - 1);
   const bounds: Float64Array = new Float64Array(pieces);
   for (let piece: number = 0; piece < pieces; ++piece) {
-    const [from, to]: readonly [number, number] = [piece * width, Math.min(piece + 1, places.length / width - 1) * width];
+    const [from, to]: readonly [number, number] = [
+      piece * width,
+      Math.min(piece + 1, places.length / width - 1) * width,
+    ];
     let [leaves, between, comes]: [number, number, number] = [0, 0, 0];
     for (let i: number = 0; i < width; ++i) {
-      const [first, last]: readonly [number, number] = [speeds[from + i]!, speeds[to + i]!];
-      const middle: number = from === to ? first : 3 * (places[to + i]! - places[from + i]!) / step - first - last;
+      const [first, last]: readonly [number, number] = [
+        speeds[from + i]!,
+        speeds[to + i]!,
+      ];
+      const middle: number = from === to
+        ? first
+        : 3 * (places[to + i]! - places[from + i]!) / step - first - last;
       leaves += first * first;
       between += middle * middle;
       comes += last * last;

@@ -1,7 +1,7 @@
 import {
+  AutoMovieGeometryResultOperations,
   AutoMovieGeometryPlanarGeometry as Planar,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryResultOperations,
 } from "@automovie/geometry";
 import type {
   IAutoMovieGarmentSection,

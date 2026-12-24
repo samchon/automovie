@@ -1,8 +1,8 @@
 import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieMotionMovementRecurring as Recurring,
   IAutoMovieRandom,
+  IAutoMovieMotionMovementRecurring as Recurring,
 } from "@automovie/interface";
 
 import type { IRecurringForm } from "./IRecurringForm";
@@ -15,14 +15,23 @@ export function scheduleRecurring(
   chain: readonly IRecurringForm[][],
 ): IRecurringSpan[][] | null {
   const { seed, start, end } = movement;
-  const random: IAutoMovieRandom = Random.createRandom(Random.deriveSeed(seed, "recurring"));
-  const tracks: IRecurringSpan[][] = Array.from({ length: acts.length + 1 }, () => []);
-  const states: readonly Context.IData<Recurring.IState>[] = movement.chain ?? [];
-  const indices: Map<string, number> = new Map(states.map(({ id }, i) => [id, i]));
+  const random: IAutoMovieRandom = Random.createRandom(
+    Random.deriveSeed(seed, "recurring"),
+  );
+  const tracks: IRecurringSpan[][] = Array.from(
+    { length: acts.length + 1 },
+    () => [],
+  );
+  const states: readonly Context.IData<Recurring.IState>[] = movement.chain ??
+    [];
+  const indices: Map<string, number> = new Map(
+    states.map(({ id }, i) => [id, i]),
+  );
   const transitions = states.map(({ next }) => {
     let total: number = 0;
     const choices = Object.entries(next).map(([id, weight]) => ({
-      index: indices.get(id)!, upper: total += weight,
+      index: indices.get(id)!,
+      upper: total += weight,
     }));
     return { choices, total };
   });
@@ -35,7 +44,9 @@ export function scheduleRecurring(
     return often.type === "rate" ? 60 / often.rate - mean : mean * ((1 - often.share) / often.share);
   });
   if (gaps.some((gap) => !(gap >= 0 && Number.isFinite(gap)))) return null;
-  const streams: IAutoMovieRandom[] = acts.map((_, i) => random.stream("act", String(i)));
+  const streams: IAutoMovieRandom[] = acts.map((_, i) =>
+    random.stream("act", String(i)),
+  );
   const draws: number[] = acts.map(() => 0);
   const changes: IAutoMovieRandom = random.stream("states");
   let state: number = 0;
@@ -53,7 +64,9 @@ export function scheduleRecurring(
     }
     const choices: IRecurringForm[] | undefined = chain[state];
     if (choices?.length) {
-      const form: IRecurringForm = choices[Math.floor(changes.float(3 * visit + 1) * choices.length)]!;
+      const form: IRecurringForm = choices[Math.floor(
+        changes.float(3 * visit + 1) * choices.length,
+      )]!;
       tracks[0]!.push({ start: from, end: to, form });
     } else {
       const candidates: (IRecurringSpan & { track: number })[] = [];
@@ -65,9 +78,12 @@ export function scheduleRecurring(
           // A memoryless standing gap can restart after an intervening state.
           const draw: number = draws[i]!;
           draws[i] = draw + 1;
-          const a: number = cursor - gaps[i]! * Math.log1p(-stream.float(2 * draw));
+          const a: number = cursor -
+            gaps[i]! * Math.log1p(-stream.float(2 * draw));
           if (a >= to) break;
-          const form: IRecurringForm = forms[Math.floor(stream.float(2 * draw + 1) * forms.length)]!;
+          const form: IRecurringForm = forms[Math.floor(
+            stream.float(2 * draw + 1) * forms.length,
+          )]!;
           const b: number = a + (form.body.end - form.body.start);
           if (!(b > a)) return null;
           if (b > to) break;
@@ -82,8 +98,14 @@ export function scheduleRecurring(
       for (const span of candidates.sort((a, b) => a.start - b.start)) {
         const { form } = span;
         const track: IRecurringSpan[] = tracks[span.track]!;
-        let start: number = Math.max(span.start, track.at(-1)?.end ?? from, form.support ? support : from);
-        for (const id of form.turns) start = Math.max(start, busy.get(id) ?? from);
+        let start: number = Math.max(
+          span.start,
+          track.at(-1)?.end ?? from,
+          form.support ? support : from,
+        );
+        for (const id of form.turns)
+          start =
+          Math.max(start, busy.get(id) ?? from);
         const end: number = start + (form.body.end - form.body.start);
         if (!(end > start)) return null;
         if (end > to) continue;
@@ -96,7 +118,8 @@ export function scheduleRecurring(
     // LLVM llvmorg-18.1.8 libcxx/include/__random/discrete_distribution.h:158.
     const transition = transitions[state]!;
     const pick: number = changes.float(3 * visit + 2);
-    state = transition.choices.find(({ upper }) => pick < upper / transition.total)!.index;
+    state =
+      transition.choices.find(({ upper }) => pick < upper / transition.total)!.index;
     from = to;
   }
   return tracks.filter((track) => track.length);

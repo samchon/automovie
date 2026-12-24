@@ -18,7 +18,11 @@ const FITS: number = 1 / 1_073_741_824;
  * @reference Müller, Bender, Chentanez and Macklin, A robust method to extract the rotational
  *   part of deformations, Motion in Games 2016.
  */
-export function fitTurn(from: Float64Array, to: Float64Array, turn: readonly number[]): readonly number[] {
+export function fitTurn(
+  from: Float64Array,
+  to: Float64Array,
+  turn: readonly number[],
+): readonly number[] {
   const count: number = from.length / 3;
   const [then, now]: readonly (readonly number[])[] = [from, to].map((all) => {
     const sum: [number, number, number] = [0, 0, 0];
@@ -26,10 +30,19 @@ export function fitTurn(from: Float64Array, to: Float64Array, turn: readonly num
     return sum;
   });
   // The columns of the sum of the products of both places.
-  const sums: readonly number[][] = [[0, 0, 0], [0, 0, 0], [0, 0, 0]];
+  const sums: readonly number[][] = [
+    [0, 0, 0],
+    [0, 0, 0],
+    [0, 0, 0],
+  ];
   for (let point: number = 0; point < count; ++point)
     for (let column: number = 0; column < 3; ++column)
-      for (let row: number = 0; row < 3; ++row) sums[column][row] += (to[3 * point + row] - now[row]) * (from[3 * point + column] - then[column]);
+      for (let row: number = 0; row < 3; ++row)
+        sums[column][row] += (to[3 * point +
+        row] -
+        now[row]) * (from[3 * point +
+        column] -
+        then[column]);
   let found: readonly number[] = turn;
   for (let round: number = 0; round < ROUNDS; ++round) {
     let fits: number = 0;

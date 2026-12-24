@@ -1,4 +1,5 @@
 import { AutoMovieGeometryPlanarArea } from "@automovie/geometry";
+
 import type { PhysicalPlanarPolygon } from "../../physics/collision/PhysicalPlanarPolygon";
 import type { PhysicalIcpPlannerCmps } from "../../physics/solver/PhysicalIcpPlannerCmps";
 import type { PhysicalIcpPlannerTools } from "../../physics/solver/PhysicalIcpPlannerTools";
@@ -13,9 +14,7 @@ export function preparePhysicalIcpPlannerCmpsPivots(foot: PhysicalIcpPlannerCmps
   entry(): PhysicalIcpPlannerTools.IFloor;
   exit(): PhysicalIcpPlannerCmps.IPreparedStep["exit"];
 } {
-  const hull: PhysicalPlanarPolygon.IPoint[] = planarPolygonHull(
-    foot.polygon,
-  );
+  const hull: PhysicalPlanarPolygon.IPoint[] = planarPolygonHull(foot.polygon);
   const world: (
     point: PhysicalPlanarPolygon.IPoint,
   ) => PhysicalIcpPlannerTools.IFloor =

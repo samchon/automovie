@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createCribArchetype } from "../../internal/bed-geometry/createCribArchetype";
 import { type AutoMovieArchetypeBed } from "./AutoMovieArchetypeBed";
 

@@ -90,8 +90,9 @@ export function prepareHumanLidShelf(
     const last: IHumanLidPoint = points.get(end)!;
     const radial: number = Math.hypot(first.rest[0], first.rest[1]);
     const thickness: number = lengths[edge]!;
-    const depth: number = edge === 0 ? last.gap - first.gap :
-      Math.max(points.get(arc[edge]!)!.gap - first.gap, thickness / 2);
+    const depth: number = edge === 0
+      ? last.gap - first.gap
+      : Math.max(points.get(arc[edge]!)!.gap - first.gap, thickness / 2);
     // Use the measured strip depth on a separate chart so the upper and lower
     // orbital rims stay clear across the shelf thickness at closure, and the
     // model's anterior offset on a continuous rounded margin. Near either
@@ -112,7 +113,9 @@ export function prepareHumanLidShelf(
         point.roll = first.elevation + t * angle - point.elevation;
         // The posterior edge takes the paired clearance. Taper its
         // change to zero at the skin end of the separate strip.
-        point.lift = first.gap + first.lift + t * (depth - first.lift) - point.gap;
+        point.lift =
+          first.gap + first.lift + t * (depth -
+          first.lift) - point.gap;
         if (carry !== undefined && i < arc.length - 1)
           carry.push([arc[i]!, start, 1 - t]);
         continue;

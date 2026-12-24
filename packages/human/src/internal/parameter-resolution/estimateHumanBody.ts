@@ -47,6 +47,13 @@ export function estimateHumanBody(
     humanParameterExtraFields(envelope, {
       schema: true, policy: true, observed: true, prior: true, inferred: true, missing: true,
     }, "$", errors);
-  const value: AutoMovieHumanParameters.IBodyEstimate = inferHumanBody(observed, covariates, path, selected);
-  return errors.length !== 0 ? { success: false, value, errors } : { success: true, value };
+  const value: AutoMovieHumanParameters.IBodyEstimate = inferHumanBody(
+    observed,
+    covariates,
+    path,
+    selected,
+  );
+  return errors.length !== 0
+    ? { success: false, value, errors }
+    : { success: true, value };
 }

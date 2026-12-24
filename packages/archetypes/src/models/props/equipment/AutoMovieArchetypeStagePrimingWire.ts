@@ -1,6 +1,7 @@
+import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { HandToolDrawDimension } from "../../../internal/hand-tool-geometry/HandToolDrawDimension";
 import type { IHandToolDrawParams } from "../../../internal/hand-tool-geometry/IHandToolDrawParams";
-import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import { createStagePrimingWireArchetype } from "../../../internal/hand-tool-geometry/createStagePrimingWireArchetype";
 
 /** An inert priming wire of a field gun. */

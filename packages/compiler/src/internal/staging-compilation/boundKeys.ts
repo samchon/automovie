@@ -32,46 +32,77 @@ export function boundKeys(
   const bounds: IAskedDuration[] = [];
   for (const [number, resolved] of staging.statements.entries()) {
     const { statement, address }: IAutoMovieResolvedStatement = resolved;
-    if (statement.type !== "keys" || statement.pace.type !== "fastest") continue;
+    if (statement.type !== "keys" || statement.pace.type !== "fastest")
+      continue;
     const slowest: Map<string, IAskedDuration> = new Map();
     const rows: Map<string, ReturnType<typeof listKeys>[number][]> = new Map();
-    for (const key of listKeys(resolved)) rows.set(key.use.coordinates.join(), [...(rows.get(key.use.coordinates.join()) ?? []), key]);
+    for (const key of listKeys(resolved))
+      rows.set(key.use.coordinates.join(), [...(rows.get(key.use.coordinates.join()) ?? []), key]);
     for (const row of rows.values())
       for (const [index, key] of row.slice(1).entries()) {
         const before = row[index]!;
         const { use } = key;
         for (const [part, coordinate] of use.coordinates.entries()) {
-          const share: number | undefined = use.coordinates.length === 1 ? 1 : use.shares?.[part];
+          const share: number | undefined = use.coordinates.length === 1
+            ? 1
+            : use.shares?.[part];
           if (share === undefined) continue;
           const way: number = share * (key.value - before.value);
           const { id, rig } = staging.bodies[use.body]!;
           const pace = sharePace(statement.pace, use, coordinate);
-          const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = tracksOf(id, rig, coordinate, Math.abs(way));
+          const along: readonly AutoMovieKinematicsPathTiming.ITrack[] = tracksOf(
+            id,
+            rig,
+            coordinate,
+            Math.abs(way),
+          );
           const isBounded: boolean =
-            (pace.type === "fastest" && pace.acceleration !== undefined) || along.some(({ acceleration }) => acceleration !== null);
-          const [start, end] = [before, key].map(({ rate }) => (way === 0 ? 0 : (share * (rate ?? 0)) / way)) as [number, number];
+            (pace.type === "fastest" &&
+              pace.acceleration !== undefined) ||
+              along.some((
+              { acceleration },
+            ) => acceleration !== null);
+          const [start, end] = [before, key].map(({ rate }) => (way === 0
+            ? 0
+            : (share * (rate ?? 0)) / way)) as [number, number];
           // A key that leads back is told where the way is laid.
           if (way === 0 || !isBounded || end < 0) continue;
           const timed: IAutoMovieStagingResult<AutoMovieKinematicsPathTiming.ITiming, AutoMovieKinematicsPathTiming.ITiming | null> = passes.timeWay(
             `${unitOf(staging, number)}/${key.moment}/${coordinate}`,
             {
-              along, pace, start: Math.max(0, start), end, duration: null, marks: [], rests: [],
-              tolerance: staging.staging.tolerance.time, angle: staging.staging.tolerance.angle,
+              along,
+              pace,
+              start: Math.max(0, start),
+              end,
+              duration: null,
+              marks: [],
+              rests: [],
+              tolerance: staging.staging.tolerance.time,
+              angle: staging.staging.tolerance.angle,
             },
           );
           if (!timed.success) {
-            timed.errors.forEach((error) => passes.tell(placeFinding(staging, number, error)));
+            timed.errors.forEach((error) =>
+              passes.tell(placeFinding(staging, number, error)),
+            );
             continue;
           }
           const { least, limited } = timed.value;
           const name: string = `${before.moment}/${key.moment}`;
           if (least <= (slowest.get(name)?.bound.least ?? 0)) continue;
-          const limit: IAutoMovieStagingOpponentLimit | null = limited[0] === undefined ? null : along[limited[0].track]!.limit;
+          const limit: IAutoMovieStagingOpponentLimit | null = limited[0] === undefined
+            ? null
+            : along[limited[0].track]!.limit;
           slowest.set(name, {
             statement: number,
             bound: {
-              from: before.moment, to: key.moment, least, most: Infinity, prefers: null,
-              statement: limit === null ? address : null, limit,
+              from: before.moment,
+              to: key.moment,
+              least,
+              most: Infinity,
+              prefers: null,
+              statement: limit === null ? address : null,
+              limit,
             },
           });
         }
@@ -88,7 +119,12 @@ function tracksOf(
   coordinate: number,
   way: number,
 ): readonly AutoMovieKinematicsPathTiming.ITrack[] {
-  const curve: IAutoMovieStagedCurve = { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, way, 0, 0) };
+  const curve: IAutoMovieStagedCurve = {
+    kind: "scalar",
+    width: 1,
+    times: Float64Array.of(0, 1),
+    coefficients: Float64Array.of(0, way, 0, 0),
+  };
   const { speed, acceleration } = coordinateLimits(body, rig, coordinate);
   return [
     limitTrack(curve, {}, null),

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedPieces,
@@ -48,17 +51,44 @@ export function takeOver(props: {
   const until: number =
     ramp > 0
       ? Math.min(end, second + ramp)
-      : Math.min(end, ...curves.flatMap(([{ times }]) => times.find((one) => one > second) ?? []));
+      : Math.min(
+          end,
+          ...curves.flatMap(([{ times }]) => times.find((one) => one > second) ?? []),
+        );
   for (const [curve, most] of curves) {
     const { width } = curve;
-    const [left, right, leftRate, rightRate] = [0, 1, 2, 3].map(() => new Float64Array(width)) as [
+    const [left, right, leftRate, rightRate] = [0, 1, 2, 3].map(
+      () => new Float64Array(width),
+    ) as [
       Float64Array, Float64Array, Float64Array, Float64Array,
     ];
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "left", left, leftRate, 0);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, "right", right, rightRate, 0);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      "left",
+      left,
+      leftRate,
+      0,
+    );
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      "right",
+      right,
+      rightRate,
+      0,
+    );
     // Both signs of all four numbers are one attitude.
-    const sign: number = curve.kind === "attitude" && left.reduce((sum, one, c) => sum + one * right[c]!, 0) < 0 ? -1 : 1;
-    const apart: number = Math.max(...left.map((one, c) => Math.abs(sign * one - right[c]!)));
+    const sign: number = curve.kind === "attitude" && left.reduce((
+      sum,
+      one,
+      c,
+    ) => sum + one * right[c]!, 0) < 0
+      ? -1
+      : 1;
+    const apart: number = Math.max(
+      ...left.map((one, c) => Math.abs(sign * one - right[c]!)),
+    );
     if (!isTold && apart > most) {
       isTold = true;
       props.passes.tell(
@@ -77,25 +107,35 @@ export function takeOver(props: {
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         coefficients, 4 * c, until - second, sign * left[c]! - right[c]!, sign * leftRate[c]! - rightRate[c]!, 0, 0,
       );
-    faded.push({ kind: curve.kind, width, times: Float64Array.of(second, until), coefficients });
+    faded.push({
+      kind: curve.kind,
+      width,
+      times: Float64Array.of(second, until),
+      coefficients,
+    });
   }
-  if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0))) return { success: true, value: pieces };
-  const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = props.passes.foldMotion({
-    pieces: [pieces],
-    corrections: [
-      {
-        body: pieces.body,
-        interval: { start: second, end: until },
-        holder: pieces.holder,
-        place: freedom === "root" ? faded[0]! : null,
-        attitude: freedom === "root" ? faded[1]! : null,
-        coordinates: pieces.coordinates.map((_, coordinate) => (coordinate === freedom ? faded[0]! : null)),
-        still: new Float64Array(pieces.still.length),
-      },
-    ],
-    demand: null,
-    tolerance,
-  });
+  if (faded.every(({ coefficients }) => coefficients.every((one) => one === 0)))
+    return { success: true, value: pieces };
+  const folded: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = props.passes.foldMotion(
+    {
+      pieces: [pieces],
+      corrections: [
+        {
+          body: pieces.body,
+          interval: { start: second, end: until },
+          holder: pieces.holder,
+          place: freedom === "root" ? faded[0]! : null,
+          attitude: freedom === "root" ? faded[1]! : null,
+          coordinates: pieces.coordinates.map(
+            (_, coordinate) => (coordinate === freedom ? faded[0]! : null),
+          ),
+          still: new Float64Array(pieces.still.length),
+        },
+      ],
+      demand: null,
+      tolerance,
+    },
+  );
   return folded.success ? { success: true, value: folded.value[0]! } : folded;
 }
 

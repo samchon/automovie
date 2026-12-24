@@ -22,14 +22,23 @@ import { wristAt } from "./wristAt";
  * @param props The step of the other foot and the pace.
  * @returns The clock, the arm's swing, the turn of the shoulders and how far the foot steps.
  */
-export function throwSwing(form: IThrowForm, side: AutoMovieHumanSide, props: throwSwing.IProps): throwSwing.ISwung {
+export function throwSwing(
+  form: IThrowForm,
+  side: AutoMovieHumanSide,
+  props: throwSwing.IProps,
+): throwSwing.ISwung {
   const { windup, deliver = form.deliver, recover = form.recover } = props;
   const ahead = props.ahead ??
     (form.stride === undefined ? undefined : { shares: { thigh: form.stride, shank: form.stride } });
-  const pace = windup === undefined ? 1 : windup / form.windup.reduce((sum, stage) => sum + stage.seconds, 0);
+  const pace = windup === undefined
+    ? 1
+    : windup / form.windup.reduce((sum, stage) => sum + stage.seconds, 0);
   // The front foot lands as the arm is farthest behind.
   const stages = form.windup.map((stage, index) =>
-    ahead !== undefined && index === form.windup.length - 1 ? { ...stage, at: "plant" } : stage);
+    ahead !== undefined && index === form.windup.length - 1
+      ? { ...stage, at: "plant" }
+      : stage,
+  );
   const back = stages.at(-1)!.at;
   const toward: 1 | -1 = side === "left" ? 1 : -1;
   const [turned, through] = form.turn;

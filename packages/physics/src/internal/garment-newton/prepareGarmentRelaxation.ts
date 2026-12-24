@@ -11,75 +11,6 @@ import type { prepareGarmentIncrement } from "./prepareGarmentIncrement";
 import type { prepareGarmentSystem } from "./prepareGarmentSystem";
 
 /**
- * Rounds on one factor before the tangent is worth another. The next solve goes on from
- * the loads they reached, and no step ends on unfinished ones, so this bounds cost only.
- * Measured on trousers in a squat, a new solve costs about as much as these rounds, and
- * half of them left four layers between the thighs unbalanced for a thousand solves.
- */
-const ROUNDS: number = 100;
-
-/**
- * Tolerance of an open pair's distance, relative to its way and to the contact range, which is
- * the scale of the distances.
- *
- * @reference Boyd, Parikh, Chu, Peleato and Eckstein, "Distributed Optimization and
- *   Statistical Learning via the Alternating Direction Method of Multipliers" (2011),
- *   section 3.3.1: a reasonable relative tolerance.
- */
-const RELATIVE: number = 1e-3;
-
-/**
- * Relative error of a computed energy. Near the minimum a way gains less energy than the
- * sum rounds away, while its slope still tells.
- *
- * @reference Hager and Zhang, "A New Conjugate Gradient Method with Guaranteed Descent and
- *   an Efficient Line Search" (2005), section 4: `eps` of CG_DESCENT.
- */
-const ENERGY_ERROR: number = 1e-6;
-
-/**
- * Share of the first slope that a way may end with against it.
- *
- * @reference Hager and Zhang, "A New Conjugate Gradient Method with Guaranteed Descent and
- *   an Efficient Line Search" (2005), section 4: `delta` of CG_DESCENT.
- */
-const FLATNESS: number = 0.1;
-
-/** One pair held apart by a linear constraint on its distance to contact range. */
-interface IConstraint extends IGarmentLoad {
-  readonly offset: number;
-  readonly parallel: number;
-  multiplier: number;
-  /** False for a pair that left the constraints. */
-  member: boolean;
-  /** Whether the pair came back after it had left, and so stays until the step ends. */
-  kept: boolean;
-  /** False for nearly parallel edges, whose normal turns at any motion. Their end points still have pairs. */
-  steady: boolean;
-  /** Whether the pair carries nothing and lies apart at the start of a solve. */
-  open: boolean;
-  /** Whether the pair has lost its load in this step. */
-  eased: boolean;
-  /** Whether it pressed again after that, and so keeps the cloth's stiffness until the step ends. */
-  settled: boolean;
-  /** Force that opens the pair by a metre while the other vertices rest, times the squared interval. */
-  firm: number;
-  /** Penalty per metre, times the squared interval. */
-  stiffness: number;
-  /** Load before the last solve, which a shortened step returns to. */
-  prior: number;
-  /** Constant of the distance's linear form. */
-  constant: number;
-  /** Distance at the start of a solve, at its last round, and the one that round aimed at. */
-  start: number;
-  value: number;
-  aim: number;
-  /** Distance and load per stiffness that the next round aims at. */
-  slack: number;
-  next: number;
-}
-
-/**
  * Let a cloth travel far through one implicit Euler step while contacts stop it.
  *
  * A barrier cuts the step of the whole cloth at its first contact. Here the solved
@@ -156,7 +87,11 @@ export function prepareGarmentRelaxation(props: {
    */
   solve: (
     terms: readonly IGarmentTerm[],
-    settles: (from: Float64Array, to: Float64Array, balanced: boolean) => boolean,
+    settles: (
+      from: Float64Array,
+      to: Float64Array,
+      balanced: boolean,
+    ) => boolean,
     steps: number,
   ) => {
     /** False when the Newton steps ran out, a face collapsed or a solve failed. */
@@ -210,16 +145,29 @@ export function prepareGarmentRelaxation(props: {
     }
     const type: number = classifyGarmentPair(one.edges, vectors);
     const distance: number = Math.sqrt(
-      differentiateGarmentPair(one.edges, type, vectors, gradient, null, scratch));
-    const [u, w, v] = one.edges ? garmentPairBasis.edges : garmentPairBasis.point;
+      differentiateGarmentPair(
+        one.edges,
+        type,
+        vectors,
+        gradient,
+        null,
+        scratch,
+      ),
+    );
+    const [u, w, v] = one.edges
+      ? garmentPairBasis.edges
+      : garmentPairBasis.point;
     one.constant = distance - one.offset - activation;
     for (let i: number = 0; i < 4; ++i)
       for (let k: number = 0; k < 3; ++k) {
-        const slope: number = (u![i]! * gradient[k]! + w![i]! * gradient[3 + k]! +
+        const slope: number = (u![i]! * gradient[k]! + w![i]! * gradient[3 +
+          k]! +
           v![i]! * gradient[6 + k]!) / (2 * distance);
         one.slope[3 * i + k] = slope;
         const at: number = 3 * one.vertices[i]! + k;
-        one.constant += slope * ((at < size ? 0 : goal[at - size]!) - contacts.positions[at]!);
+        one.constant +=
+          slope * ((at < size ? 0 : goal[at - size]!) -
+          contacts.positions[at]!);
       }
   }
   /** Take how the current tangent, and the mass alone, answer a push along the pair's slope. */
@@ -232,7 +180,11 @@ export function prepareGarmentRelaxation(props: {
       if (v >= count || still[v]) continue;
       for (let a: number = 0; a < 3; ++a) {
         let way: number = 0;
-        for (let b: number = 0; b < 3; ++b) way += compliances[9 * v + 3 * a + b]! * one.slope[3 * i + b]!;
+        for (let b: number = 0; b < 3; ++b)
+          way += compliances[9 * v +
+          3 * a +
+          b]! * one.slope[3 * i +
+          b]!;
         sum += way * one.slope[3 * i + a]!;
         free += one.slope[3 * i + a]! ** 2 / masses[v]!;
       }
@@ -247,16 +199,29 @@ export function prepareGarmentRelaxation(props: {
     let sum: number = 0;
     for (let i: number = 0; i < 4; ++i) {
       const at: number = 3 * vertices[i]!;
-      if (at < size) sum += slope[3 * i]! * xyz[at]! + slope[3 * i + 1]! * xyz[at + 1]! + slope[3 * i + 2]! * xyz[at + 2]!;
+      if (at < size)
+        sum += slope[3 *
+        i]! * xyz[at]! + slope[3 * i +
+        1]! * xyz[at +
+        1]! + slope[3 * i +
+        2]! * xyz[at +
+        2]!;
     }
     return sum;
   }
   /** Add a push along the pair's slope to a force on the cloth. */
-  function press({ vertices, slope }: IConstraint, push: number, xyz: Float64Array): void {
+  function press(
+    { vertices, slope }: IConstraint,
+    push: number,
+    xyz: Float64Array,
+  ): void {
     for (let i: number = 0; i < 4; ++i) {
       const at: number = 3 * vertices[i]!;
       if (at >= size || still[vertices[i]!]) continue;
-      for (let k: number = 0; k < 3; ++k) xyz[at + k]! += push * slope[3 * i + k]!;
+      for (let k: number = 0; k < 3; ++k)
+        xyz[at +
+        k]! += push * slope[3 * i +
+        k]!;
     }
   }
   /** Assemble the tangent of the step and of its pairs. */
@@ -268,8 +233,10 @@ export function prepareGarmentRelaxation(props: {
     crowds.fill(0);
     for (const one of active) {
       if (one.eased && one.multiplier > 0) one.settled = true;
-      one.open = !one.settled && one.multiplier === 0 && one.constant + apply(one, cloth) > 0;
-      if (one.open && one.steady) for (const v of one.vertices) if (v < count) ++crowds[v]!;
+      one.open =
+        !one.settled && one.multiplier === 0 && one.constant + apply(one, cloth) > 0;
+      if (one.open && one.steady)
+        for (const v of one.vertices) if (v < count) ++crowds[v]!;
     }
     for (const one of active) {
       weigh(one);
@@ -282,7 +249,11 @@ export function prepareGarmentRelaxation(props: {
           if (w > v) continue;
           for (let a: number = 0; a < 3; ++a)
             for (let b: number = 0; b < 3; ++b)
-              block[3 * a + b] = one.stiffness * one.slope[3 * i + a]! * one.slope[3 * j + b]!;
+              block[3 * a +
+                b] =
+                one.stiffness * one.slope[3 * i +
+                a]! * one.slope[3 * j +
+                b]!;
           system.add(v, w, block);
         }
       }
@@ -293,7 +264,9 @@ export function prepareGarmentRelaxation(props: {
     let sum: number | null = increment.energy(terms);
     if (sum === null) return null;
     for (const one of active)
-      if (one.steady) sum += one.stiffness / 2 * (one.constant + apply(one, cloth) - one.aim) ** 2;
+      if (one.steady)
+        sum += one.stiffness / 2 * (one.constant + apply(one, cloth) -
+        one.aim) ** 2;
     return sum;
   }
   /** Slope along `direction` of the energy that `store` sums, over the whole way, or null once a face collapses. */
@@ -302,7 +275,9 @@ export function prepareGarmentRelaxation(props: {
     let sum: number = 0;
     for (let i: number = 0; i < size; ++i) sum += force[i]! * direction[i]!;
     for (const one of active)
-      if (one.steady) sum += one.stiffness * (one.constant + apply(one, cloth) - one.aim) * apply(one, direction);
+      if (one.steady)
+        sum += one.stiffness * (one.constant + apply(one, cloth) -
+        one.aim) * apply(one, direction);
     return sum;
   }
   /**
@@ -325,7 +300,8 @@ export function prepareGarmentRelaxation(props: {
       direction.set(force);
       for (const one of active) {
         one.aim = one.next;
-        if (one.steady) press(one, one.stiffness * (one.aim - one.start), direction);
+        if (one.steady)
+          press(one, one.stiffness * (one.aim - one.start), direction);
       }
       if (round === 0) {
         linear = system.solve(direction);
@@ -343,8 +319,14 @@ export function prepareGarmentRelaxation(props: {
         one.next = one.slack + one.multiplier / stiffness;
         const more: number = Math.abs(one.slack - slack);
         changed += more * more;
-        if (balanced && (one.firm / 2 * ((one.value - one.slack) ** 2 + (one.open ? 0 : more * more)) >
-            square * finest(one) || ((one.open || one.multiplier === 0) && more * rest > RELATIVE * (activation + Math.abs(one.value - one.start))))) balanced = false;
+        if (balanced && (one.firm / 2 * ((one.value -
+          one.slack) ** 2 +
+          (one.open ? 0 : more * more)) >
+            square * finest(one) || ((one.open ||
+              one.multiplier === 0) &&
+              more * rest > RELATIVE * (activation +
+              Math.abs(one.value - one.start))))) balanced =
+              false;
       }
       if (balanced) return { linear, balanced };
       changed = Math.sqrt(changed);
@@ -357,17 +339,32 @@ export function prepareGarmentRelaxation(props: {
   /** Energy that a pair may leave open. */
   function finest({ vertices }: IConstraint): number {
     let least: number = Infinity;
-    for (const v of vertices) if (v < count && !still[v]) least = Math.min(least, resolution[v]!);
+    for (const v of vertices)
+      if (v < count && !still[v]) least = Math.min(least, resolution[v]!);
     return least;
   }
 
   const places: Map<number, IConstraint[]> = new Map();
-  const find = (edges: boolean, a: number, b: number, c: number, d: number): IConstraint | undefined =>
+  const find = (
+    edges: boolean,
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+  ): IConstraint | undefined =>
     places.get(a * total + c)?.find((one) =>
       one.edges === edges && one.vertices[1] === b && one.vertices[3] === d);
-  const known = (edges: boolean, a: number, b: number, c: number, d: number): boolean =>
+  const known = (
+    edges: boolean,
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+  ): boolean =>
     find(edges, a, b, c, d)?.member ?? false;
-  function constrain({ edges, vertices, offset, parallel }: IGarmentImpact): void {
+  function constrain(
+    { edges, vertices, offset, parallel }: IGarmentImpact,
+  ): void {
     const old: IConstraint | undefined = find(edges, ...vertices);
     if (old) {
       old.member = true;
@@ -376,9 +373,27 @@ export function prepareGarmentRelaxation(props: {
       return;
     }
     const one: IConstraint = {
-      edges, vertices, offset, parallel, multiplier: 0, member: true, kept: false, steady: true,
-      slope: new Float64Array(12), prior: 0, open: false, eased: false, settled: false, firm: 0, stiffness: 0,
-      constant: 0, start: 0, value: 0, aim: 0, slack: 0, next: 0,
+      edges,
+      vertices,
+      offset,
+      parallel,
+      multiplier: 0,
+      member: true,
+      kept: false,
+      steady: true,
+      slope: new Float64Array(12),
+      prior: 0,
+      open: false,
+      eased: false,
+      settled: false,
+      firm: 0,
+      stiffness: 0,
+      constant: 0,
+      start: 0,
+      value: 0,
+      aim: 0,
+      slack: 0,
+      next: 0,
     };
     active.push(one);
     const place: number = vertices[0] * total + vertices[2];
@@ -405,7 +420,8 @@ export function prepareGarmentRelaxation(props: {
   /** Mark each pressing pair that the last solve opened. */
   function ease(): void {
     for (const one of active)
-      if (!one.open && one.steady && one.multiplier === 0 && one.slack > 0) one.eased = true;
+      if (!one.open && one.steady && one.multiplier === 0 && one.slack > 0)
+        one.eased = true;
   }
   /** Let each pair leave that carries nothing and lies beyond its vertices' way. */
   function release(): void {
@@ -426,7 +442,8 @@ export function prepareGarmentRelaxation(props: {
   function follow(): number {
     solution.set(cloth);
     for (let i: number = 0; i < size; ++i) travel[i] = solution[i]! - clear[i]!;
-    for (let i: number = 0; i < goal.length; ++i) solidTravel[i] = goal[i]! - solid[i]!;
+    for (let i: number = 0; i < goal.length; ++i)
+      solidTravel[i] = goal[i]! - solid[i]!;
     cloth.set(clear);
     const { share, pairs } = contacts.impacts(known);
     for (const pair of pairs) constrain(pair);
@@ -435,7 +452,8 @@ export function prepareGarmentRelaxation(props: {
       solid.set(goal);
     } else {
       for (let i: number = 0; i < size; ++i) clear[i]! += share * travel[i]!;
-      for (let i: number = 0; i < goal.length; ++i) solid[i]! += share * solidTravel[i]!;
+      for (let i: number = 0; i < goal.length; ++i)
+        solid[i]! += share * solidTravel[i]!;
     }
     // The constraints fit the clear pose, and the next solve goes on from the solved one.
     cloth.set(clear);
@@ -463,7 +481,12 @@ export function prepareGarmentRelaxation(props: {
   }
   type Solve = ReturnType<typeof prepareGarmentRelaxation>["solve"];
   const solve: Solve = (terms, settles, steps) => {
-    const progress = { iterations: 0, speed: 0, share: 0, linear: null as number | null };
+    const progress = {
+      iterations: 0,
+      speed: 0,
+      share: 0,
+      linear: null as number | null,
+    };
     const finish = (done: boolean): ReturnType<Solve> => {
       cloth.set(clear);
       return { done, ...progress };
@@ -493,7 +516,8 @@ export function prepareGarmentRelaxation(props: {
       progress.linear = linear;
       if (linear === null) return finish(false);
       let sum: number = 0;
-      for (let i: number = 0; i < size; ++i) sum += direction[i]! * direction[i]!;
+      for (let i: number = 0; i < size; ++i)
+        sum += direction[i]! * direction[i]!;
       progress.speed = Math.sqrt(sum / movable) / interval;
 
       const energy: number | null = store(terms);
@@ -502,8 +526,9 @@ export function prepareGarmentRelaxation(props: {
       let part: number = 1;
       let first: number | null = null;
       // The way descends, so a small enough part of it does not raise the energy.
-      for (; ; part /= 2) {
-        for (let i: number = 0; i < size; ++i) cloth[i] = pose[i]! + part * direction[i]!;
+      for (;; part /= 2) {
+        for (let i: number = 0; i < size; ++i)
+          cloth[i] = pose[i]! + part * direction[i]!;
         const after: number | null = store(terms);
         if (after === null) continue;
         if (after <= energy) break;
@@ -515,7 +540,13 @@ export function prepareGarmentRelaxation(props: {
           cloth.set(last);
         }
         const slope: number | null = incline(terms);
-        if (first !== null && slope !== null && slope <= (2 * FLATNESS - 1) * first) break;
+        if (
+          first !== null &&
+          slope !== null &&
+          slope <= (2 * FLATNESS -
+          1) * first
+        )
+          break;
       }
       if (part < 1) {
         // A shortened step has not met these constraints, so their loads say nothing yet.
@@ -527,15 +558,93 @@ export function prepareGarmentRelaxation(props: {
       progress.share = follow();
       arrived ||= progress.share === 1 || arrive();
       if (arrived && settles(pose, solution, balanced) &&
-          (progress.share === 1 || settles(solution, clear, balanced))) return finish(true);
+          (progress.share === 1 ||
+            settles(solution, clear, balanced))) return finish(true);
     }
     return finish(false);
   };
-  return { goal, loads: () => active.filter((one) => one.multiplier > 0), solve };
+  return {
+    goal,
+    loads: () => active.filter((one) => one.multiplier > 0),
+    solve,
+  };
+}
+
+/**
+ * Rounds on one factor before the tangent is worth another. The next solve goes on from
+ * the loads they reached, and no step ends on unfinished ones, so this bounds cost only.
+ * Measured on trousers in a squat, a new solve costs about as much as these rounds, and
+ * half of them left four layers between the thighs unbalanced for a thousand solves.
+ */
+const ROUNDS: number = 100;
+
+/**
+ * Tolerance of an open pair's distance, relative to its way and to the contact range, which is
+ * the scale of the distances.
+ *
+ * @reference Boyd, Parikh, Chu, Peleato and Eckstein, "Distributed Optimization and
+ *   Statistical Learning via the Alternating Direction Method of Multipliers" (2011),
+ *   section 3.3.1: a reasonable relative tolerance.
+ */
+const RELATIVE: number = 1e-3;
+
+/**
+ * Relative error of a computed energy. Near the minimum a way gains less energy than the
+ * sum rounds away, while its slope still tells.
+ *
+ * @reference Hager and Zhang, "A New Conjugate Gradient Method with Guaranteed Descent and
+ *   an Efficient Line Search" (2005), section 4: `eps` of CG_DESCENT.
+ */
+const ENERGY_ERROR: number = 1e-6;
+
+/**
+ * Share of the first slope that a way may end with against it.
+ *
+ * @reference Hager and Zhang, "A New Conjugate Gradient Method with Guaranteed Descent and
+ *   an Efficient Line Search" (2005), section 4: `delta` of CG_DESCENT.
+ */
+const FLATNESS: number = 0.1;
+
+/** One pair held apart by a linear constraint on its distance to contact range. */
+interface IConstraint extends IGarmentLoad {
+  readonly offset: number;
+  readonly parallel: number;
+  multiplier: number;
+  /** False for a pair that left the constraints. */
+  member: boolean;
+  /** Whether the pair came back after it had left, and so stays until the step ends. */
+  kept: boolean;
+  /** False for nearly parallel edges, whose normal turns at any motion. Their end points still have pairs. */
+  steady: boolean;
+  /** Whether the pair carries nothing and lies apart at the start of a solve. */
+  open: boolean;
+  /** Whether the pair has lost its load in this step. */
+  eased: boolean;
+  /** Whether it pressed again after that, and so keeps the cloth's stiffness until the step ends. */
+  settled: boolean;
+  /** Force that opens the pair by a metre while the other vertices rest, times the squared interval. */
+  firm: number;
+  /** Penalty per metre, times the squared interval. */
+  stiffness: number;
+  /** Load before the last solve, which a shortened step returns to. */
+  prior: number;
+  /** Constant of the distance's linear form. */
+  constant: number;
+  /** Distance at the start of a solve, at its last round, and the one that round aimed at. */
+  start: number;
+  value: number;
+  aim: number;
+  /** Distance and load per stiffness that the next round aims at. */
+  slack: number;
+  next: number;
 }
 
 /** Invert each symmetric positive definite 3 by 3 block of a free particle. */
-function invert(blocks: Float64Array, inverses: Float64Array, still: Uint8Array): void {
+function invert(
+  blocks: Float64Array,
+  inverses: Float64Array,
+  still: Uint8Array,
+): void {
   for (let v: number = 0; v < still.length; ++v) {
     if (still[v]) continue;
     const at: number = 9 * v;

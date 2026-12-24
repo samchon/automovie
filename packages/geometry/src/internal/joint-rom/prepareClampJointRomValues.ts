@@ -10,21 +10,19 @@ import type {
 } from "@automovie/interface";
 
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
-import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
-import { gatedRange } from "./gatedRange";
-import { prepareFlexedCeiling } from "./prepareFlexedCeiling";
-import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import { prepareProjectSwingTwist } from "../kinematics/swing-twist/prepareProjectSwingTwist";
 import { prepareReadSwingTwist } from "../kinematics/swing-twist/prepareReadSwingTwist";
 import { prepareSwingTwistOvershoot } from "../kinematics/swing-twist/prepareSwingTwistOvershoot";
-import { swingConeAngle } from "./swingConeAngle";
 import { prepareDecomposeJointRotation } from "../pose-resolution/prepareDecomposeJointRotation";
-
+import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
 import type { IJointRecord } from "./IJointRecord";
+import { SWING_TWIST_EDGE } from "./SWING_TWIST_EDGE";
+import { gatedRange } from "./gatedRange";
 import { nearestNeutral } from "./nearestNeutral";
-
+import { prepareFlexedCeiling } from "./prepareFlexedCeiling";
 import { prepareRecord } from "./prepareRecord";
 import { prepareSwingConeBlend } from "./prepareSwingConeBlend";
+import { swingConeAngle } from "./swingConeAngle";
 
 /**
  * Prepare one joint, given as its bone and its range, for the projection of its

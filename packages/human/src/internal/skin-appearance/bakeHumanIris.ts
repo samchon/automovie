@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanEyeGlobe, IAutoMovieHumanPigmentation } from "@automovie/interface";
+import type {
+  IAutoMovieHumanEyeGlobe,
+  IAutoMovieHumanPigmentation,
+} from "@automovie/interface";
 
 import { HUMAN_GLOBE_FRONT } from "./HUMAN_GLOBE_FRONT";
 import { HUMAN_IRIS_PALETTE } from "./HUMAN_IRIS_PALETTE";

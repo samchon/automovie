@@ -84,7 +84,13 @@ export namespace AutoMovieMotionHumanFirearm {
     carriage: ICarriage,
   ): IAutoMovieMotionFrameTargetProportional {
     const { along, above, rise } = carriage;
-    return levelled({ type: "link", link: side === "left" ? "leftEye" : "rightEye" }, mark, rise, arm(along), arm(above));
+    return levelled(
+      { type: "link", link: side === "left" ? "leftEye" : "rightEye" },
+      mark,
+      rise,
+      arm(along),
+      arm(above),
+    );
   }
 
   export type IDraw = Pick<
@@ -94,26 +100,42 @@ export namespace AutoMovieMotionHumanFirearm {
 
   /** Lift the grip clear of the holster by the authored height. */
   export function draw(props: IDraw): IAutoMovieMotionHumanPlay {
-    return { ...AutoMovieMotionHumanHandling.pickUp({ ...props, handle: "grip" }), name: "draw" };
+    return {
+      ...AutoMovieMotionHumanHandling.pickUp({ ...props, handle: "grip" }),
+      name: "draw",
+    };
   }
 
-  export function holster(props: AutoMovieMotionHumanHandling.IPutDown): IAutoMovieMotionHumanPlay {
+  export function holster(
+    props: AutoMovieMotionHumanHandling.IPutDown,
+  ): IAutoMovieMotionHumanPlay {
     return { ...AutoMovieMotionHumanHandling.putDown(props), name: "holster" };
   }
 
   export function present(p: IPresent): IAutoMovieMotionHumanPlay {
     return rangedPlay("present", shooting(p), (hand) => ({
-      decisive: "presented", yields: freeArm(hand),
-      timing: { phases: [
-        { name: "raise", length: p.raise, event: false },
-        { name: "presented", length: p.hold, fixed: true },
-      ] },
-      groups: { action: [
-        AutoMovieMotionHumanReach.arm({
-          side: hand, stages: [sight(sights(p.gun), p.goal, "presented", "end")],
-        }),
-        AutoMovieMotionHumanCustody.prepareCarry({ prop: p.gun, sides: [hand], start: "start", end: "end" }),
-      ] },
+      decisive: "presented",
+      yields: freeArm(hand),
+      timing: {
+        phases: [
+          { name: "raise", length: p.raise, event: false },
+          { name: "presented", length: p.hold, fixed: true },
+        ],
+      },
+      groups: {
+        action: [
+          AutoMovieMotionHumanReach.arm({
+            side: hand,
+            stages: [sight(sights(p.gun), p.goal, "presented", "end")],
+          }),
+          AutoMovieMotionHumanCustody.prepareCarry({
+            prop: p.gun,
+            sides: [hand],
+            start: "start",
+            end: "end",
+          }),
+        ],
+      },
     }));
   }
 
@@ -165,7 +187,11 @@ export namespace AutoMovieMotionHumanFirearm {
 
   /** Both hands up beside the head, the palms ahead. An authored choice. */
   export const HANDS_UP = {
-    out: 1.7, up: 0.9, ahead: 0.4, fingers: { x: 0.1, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 },
+    out: 1.7,
+    up: 0.9,
+    ahead: 0.4,
+    fingers: { x: 0.1, y: 1, z: 0 },
+    palm: { x: 0, y: 0, z: 1 },
   } as const satisfies IHandPlace;
 
   /** Give up: both palms lie on the back of the head, or the hands are up, until the hold ends. */
@@ -209,10 +235,17 @@ export namespace AutoMovieMotionHumanFirearm {
   }
 
   function sights(prop: string): IAutoMovieMotionHumanEffectorHeld {
-    return { type: "held", prop, site: "frontSight", axis: { from: "sight", to: "frontSight" } };
+    return {
+      type: "held",
+      prop,
+      site: "frontSight",
+      axis: { from: "sight", to: "frontSight" },
+    };
   }
 
-  function shooting(p: Pick<IPresent, "hand" | "gun">): AutoMovieHumanSide | IAutoMovieMotionHumanSideRule {
+  function shooting(
+    p: Pick<IPresent, "hand" | "gun">,
+  ): AutoMovieHumanSide | IAutoMovieMotionHumanSideRule {
     return p.hand ?? { type: "holder", prop: p.gun };
   }
 }

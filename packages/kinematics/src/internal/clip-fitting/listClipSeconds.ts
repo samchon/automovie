@@ -22,7 +22,10 @@ export function listClipSeconds(
     ...links.flatMap(({ used, translation, rotation, scale }) => (used ? [translation, rotation, scale] : [])),
     ...numbers.map(({ track }) => track),
   ].filter((track) => track !== null));
-  const found: { readonly time: number; readonly firm: boolean }[] = [{ time: 0, firm: true }, { time: clip.duration, firm: true }];
+  const found: { readonly time: number; readonly firm: boolean }[] = [
+    { time: 0, firm: true },
+    { time: clip.duration, firm: true },
+  ];
   const arrivals: Set<number> = new Set();
   for (const { times, values, interpolation } of tracks) {
     const width: number = values.length / times.length;
@@ -38,14 +41,28 @@ export function listClipSeconds(
     });
   }
   for (const { when } of map.contacts)
-    if (when.type === "stated") for (const { start, end } of when.spans) found.push({ time: start, firm: false }, { time: end, firm: false });
+    if (when.type === "stated")
+      for (const { start, end } of when.spans)
+      found.push({ time: start, firm: false }, { time: end, firm: false });
   found.sort((one, other) => one.time - other.time);
   const kept: { readonly time: number; readonly firm: boolean }[] = [];
   for (const second of found) {
-    while (second.firm && kept.length && !kept.at(-1)!.firm && second.time - kept.at(-1)!.time < tolerance.time / 2) kept.pop();
+    while (
+      second.firm &&
+      kept.length &&
+      !kept.at(-1)!.firm &&
+      second.time - kept.at(-1)!.time < tolerance.time / 2
+    )
+      kept.pop();
     const before: number = kept.at(-1)?.time ?? -Infinity;
-    if (second.firm ? second.time > before : second.time - before >= tolerance.time / 2) kept.push(second);
+    if (
+      second.firm ? second.time > before : second.time - before >= tolerance.time / 2
+    )
+      kept.push(second);
     else if (second.firm) kept[kept.length - 1] = second;
   }
-  return kept.map(({ time }, index) => ({ time, jumps: arrivals.has(kept[index + 1]?.time ?? -1) }));
+  return kept.map(({ time }, index) => ({
+    time,
+    jumps: arrivals.has(kept[index + 1]?.time ?? -1),
+  }));
 }

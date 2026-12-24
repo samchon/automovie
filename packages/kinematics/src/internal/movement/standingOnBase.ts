@@ -6,8 +6,8 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMoviePhysicalSegment,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePhysicalSegment,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
@@ -28,7 +28,9 @@ export function standingOnBase(
     } else return null;
   }
   const bottom = points.reduce((min, p) => Math.min(min, p.y), Infinity);
-  const base = Math3.prepareConvexHull2D()(points.filter((p) => p.y === bottom));
+  const base = Math3.prepareConvexHull2D()(
+    points.filter((p) => p.y === bottom),
+  );
   const center = segment.centerOfMass;
   if (base.length < 3 || center.y <= bottom) return null;
   return ({ rotation }) => {

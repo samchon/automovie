@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMoviePictureExposure } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMoviePictureExposure,
+} from "@automovie/interface";
 
 /**
  * Compare the figures of a subject at one second with the declared limits. A
@@ -19,7 +22,9 @@ export function judgeExposure(
   if (luminance === undefined && clipped === undefined && crushed === undefined)
     return { result: "undecided", exposure: measured };
   const passed: boolean =
-    (luminance === undefined || (measured.luminance >= luminance[0] && measured.luminance <= luminance[1])) &&
+    (luminance === undefined ||
+      (measured.luminance >= luminance[0] &&
+      measured.luminance <= luminance[1])) &&
     (clipped === undefined || measured.clipped <= clipped) &&
     (crushed === undefined || measured.crushed <= crushed);
   return { result: passed ? "passed" : "violated", exposure: measured };

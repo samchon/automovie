@@ -11,14 +11,6 @@ import {
 } from "./prepareSeparateSoftCordSegments";
 import { softCordCellIndex } from "./softCordCellIndex";
 
-function cordCellHash(x: number, y: number, z: number, mask: number): number {
-  const h: number =
-    (Math.imul(x | 0, 73856093) ^
-      Math.imul(y | 0, 19349663) ^
-      Math.imul(z | 0, 83492791)) >>> 0;
-  return h & mask;
-}
-
 /**
  * Prepare the projection of detected nonadjacent cord-segment penetrations
  * along the line between their closest points, with Coulomb friction, in place
@@ -190,7 +182,10 @@ export function prepareProjectSoftCordSelfContact(
           for (let y: number = yStart; y <= yEnd; ++y) {
             const hxy: number = hx ^ Math.imul(y | 0, 19349663);
             for (let z: number = zStart; z <= zEnd; ++z) {
-              let slot: number = ((hxy ^ Math.imul(z | 0, 83492791)) >>> 0) & mask;
+              let slot: number = ((hxy ^
+                Math.imul(z | 0, 83492791)) >>>
+                0) &
+                mask;
               let found: number = -1;
               while (stamps[slot] === stamp) {
                 if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) {
@@ -205,10 +200,18 @@ export function prepareProjectSoftCordSelfContact(
                 continue;
               }
               if (candCount === 0) {
-                for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+                for (
+                  let cur: number = head[firstSlot]!;
+                  cur !== -1;
+                  cur = nextSeg[cur]!
+                )
                   if (cur >= minimum) candBuf[candCount++] = cur;
               }
-              for (let cur: number = head[found]!; cur !== -1; cur = nextSeg[cur]!)
+              for (
+                let cur: number = head[found]!;
+                cur !== -1;
+                cur = nextSeg[cur]!
+              )
                 if (cur >= minimum) candBuf[candCount++] = cur;
             }
           }
@@ -225,7 +228,10 @@ export function prepareProjectSoftCordSelfContact(
             const hxy: number = hx ^ Math.imul(y | 0, 19349663);
             for (let iz: number = 0; iz < zs.length; ++iz) {
               const z: number = zs[iz]!;
-              let slot: number = ((hxy ^ Math.imul(z | 0, 83492791)) >>> 0) & mask;
+              let slot: number = ((hxy ^
+                Math.imul(z | 0, 83492791)) >>>
+                0) &
+                mask;
               let found: number = -1;
               while (stamps[slot] === stamp) {
                 if (keyX[slot] === x && keyY[slot] === y && keyZ[slot] === z) {
@@ -240,10 +246,18 @@ export function prepareProjectSoftCordSelfContact(
                 continue;
               }
               if (candCount === 0) {
-                for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+                for (
+                  let cur: number = head[firstSlot]!;
+                  cur !== -1;
+                  cur = nextSeg[cur]!
+                )
                   if (cur >= minimum) candBuf[candCount++] = cur;
               }
-              for (let cur: number = head[found]!; cur !== -1; cur = nextSeg[cur]!)
+              for (
+                let cur: number = head[found]!;
+                cur !== -1;
+                cur = nextSeg[cur]!
+              )
                 if (cur >= minimum) candBuf[candCount++] = cur;
             }
           }
@@ -252,7 +266,11 @@ export function prepareProjectSoftCordSelfContact(
       if (firstSlot === -1) continue;
       if (candCount === 0) {
         // The only contributing bucket already stores segments in ascending order.
-        for (let cur: number = head[firstSlot]!; cur !== -1; cur = nextSeg[cur]!)
+        for (
+          let cur: number = head[firstSlot]!;
+          cur !== -1;
+          cur = nextSeg[cur]!
+        )
           if (cur >= minimum && separate(moment, a, cur)) ++contacts;
         continue;
       }
@@ -270,4 +288,12 @@ export function prepareProjectSoftCordSelfContact(
     }
     return contacts;
   };
+}
+
+function cordCellHash(x: number, y: number, z: number, mask: number): number {
+  const h: number =
+    (Math.imul(x | 0, 73856093) ^
+      Math.imul(y | 0, 19349663) ^
+      Math.imul(z | 0, 83492791)) >>> 0;
+  return h & mask;
 }

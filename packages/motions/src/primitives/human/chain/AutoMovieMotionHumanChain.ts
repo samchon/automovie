@@ -86,7 +86,10 @@ export namespace AutoMovieMotionHumanChain {
    * @param action The id of the action; the act's name in a {@link duet} or an
    *   {@link ensemble}.
    */
-  export function key(performer: string, action: string): IAutoMovieMotionPerformance.IActionKey {
+  export function key(
+    performer: string,
+    action: string,
+  ): IAutoMovieMotionPerformance.IActionKey {
     return { performer, action };
   }
 
@@ -103,7 +106,12 @@ export namespace AutoMovieMotionHumanChain {
     chains: readonly AutoMovieMotionHumanChainCore[],
     plays: readonly IAutoMovieMotionHumanPlay[],
   ): readonly AutoMovieMotionHumanChainCore[] {
-    return together(chains.map((chain, index) => ({ chain, playing: { ...plays[index]!, id } })));
+    return together(
+      chains.map((chain, index) => ({
+        chain,
+        playing: { ...plays[index]!, id },
+      })),
+    );
   }
 
   /**

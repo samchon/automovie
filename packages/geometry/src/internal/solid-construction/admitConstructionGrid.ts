@@ -1,8 +1,12 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type {
   IAutoMovieGeometryRealization,
 } from "../../geometry/construction/IAutoMovieGeometryRealization";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 
@@ -29,8 +33,7 @@ export function admitConstructionGrid(
     value: number | undefined,
     label: string,
   ): boolean {
-    if (value === undefined)
-      report(path, value, `${label} is required`);
+    if (value === undefined) report(path, value, `${label} is required`);
     else if (value <= 0) report(path, value, `${label} is not positive`);
     else return true;
     return false;
@@ -41,8 +44,7 @@ export function admitConstructionGrid(
     label: string,
   ): void {
     const { start, end } = window;
-    if (end <= start)
-      report(path, window, `${label} requires end > start`);
+    if (end <= start) report(path, window, `${label} requires end > start`);
   }
   function steps(
     path: string,

@@ -30,40 +30,6 @@ const HEADS: Readonly<
   pickaxe: { head: 0.56, headWidth: 0.04, headHeight: 0.08 },
 };
 
-/** Share of a pick's half length that the eye keeps thick. */
-const EYE: number = 0.12;
-
-/** Width of a pick's point as a share of its head's. */
-const POINT: number = 0.25;
-
-/**
- * A pick's head, one arm to a point toward `+Z` and one to a chisel edge toward
- * `-Z`, both falling away from the ends of the level eye in one curve, so that
- * the head stands on its eye.
- */
-function pickHead(): IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelElement,
-  Dimension
-> {
-  return sectionBar<Dimension>(
-    "head",
-    // Along local Y through the eye, local Z down, as the connection turns it.
-    [-1, -0.75, -0.5, -EYE, EYE, 0.5, 0.75, 1].map((out) => {
-      const arm: number = (Math.abs(out) - EYE) / (1 - EYE);
-      return {
-        y: scaled(0.5 * out, quantity("head")),
-        width: scaled(
-          out > 0 ? 1 - (1 - POINT) * arm : 1,
-          quantity("headWidth"),
-        ),
-        depth: scaled(1 - 0.9 * arm, quantity("headHeight")),
-        z: scaled(arm ** 2, quantity("droop")),
-      };
-    }),
-    STEEL,
-  );
-}
-
 /**
  * A sledgehammer or a pickaxe standing on its head, the handle up `+Y` and the
  * striking end toward `+Z`.
@@ -220,4 +186,38 @@ export function createSledgehammerArchetype(
     ]),
     physics: { mass: quantity("mass"), material: "steel" },
   };
+}
+
+/** Share of a pick's half length that the eye keeps thick. */
+const EYE: number = 0.12;
+
+/** Width of a pick's point as a share of its head's. */
+const POINT: number = 0.25;
+
+/**
+ * A pick's head, one arm to a point toward `+Z` and one to a chisel edge toward
+ * `-Z`, both falling away from the ends of the level eye in one curve, so that
+ * the head stands on its eye.
+ */
+function pickHead(): IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelElement,
+  Dimension
+> {
+  return sectionBar<Dimension>(
+    "head",
+    // Along local Y through the eye, local Z down, as the connection turns it.
+    [-1, -0.75, -0.5, -EYE, EYE, 0.5, 0.75, 1].map((out) => {
+      const arm: number = (Math.abs(out) - EYE) / (1 - EYE);
+      return {
+        y: scaled(0.5 * out, quantity("head")),
+        width: scaled(
+          out > 0 ? 1 - (1 - POINT) * arm : 1,
+          quantity("headWidth"),
+        ),
+        depth: scaled(1 - 0.9 * arm, quantity("headHeight")),
+        z: scaled(arm ** 2, quantity("droop")),
+      };
+    }),
+    STEEL,
+  );
 }

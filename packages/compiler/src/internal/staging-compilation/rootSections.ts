@@ -5,10 +5,10 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsHolderReading } from "@automovie/kinematics";
 
+import { DIRECTIONS } from "./DIRECTIONS";
 import type { IPlayedWay } from "./IPlayedWay";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
-import { DIRECTIONS } from "./DIRECTIONS";
 import { basesAt } from "./basesAt";
 import { bodiesOfFrame } from "./bodiesOfFrame";
 import { holdOf } from "./holdOf";
@@ -25,7 +25,10 @@ import { holderLink } from "./holderLink";
  * @param based Whether the bases are looked at. Without them the ways show on which a base
  *   lies.
  */
-export function rootSections(timed: ITimed, based: boolean): readonly IRootSection[] {
+export function rootSections(
+  timed: ITimed,
+  based: boolean,
+): readonly IRootSection[] {
   const { staging, schedule, holders } = timed;
   const sections: IRootSection[] = [];
   for (const body of staging.bodies.keys()) {
@@ -38,7 +41,9 @@ export function rootSections(timed: ITimed, based: boolean): readonly IRootSecti
       const borders: readonly number[] = Array.from(
         new Set([
           phase.start,
-          ...ways.flatMap(({ interval }) => [interval.start, interval.end]).filter((at) => phase.start < at && at < phase.end),
+          ...ways.flatMap(({ interval }) => [interval.start, interval.end]).filter((
+            at,
+          ) => phase.start < at && at < phase.end),
           phase.end,
         ]),
       ).sort((a, b) => a - b);
@@ -46,23 +51,45 @@ export function rootSections(timed: ITimed, based: boolean): readonly IRootSecti
       const spans: readonly IAutoMovieMotionInterval[] =
         borders.length === 1
           ? [phase]
-          : borders.slice(1).map((end, index): IAutoMovieMotionInterval => ({ start: borders[index]!, end }));
+          : borders.slice(1).map(
+              (end, index): IAutoMovieMotionInterval => ({
+                start: borders[index]!,
+                end,
+              }),
+            );
       for (const interval of spans) {
         const by: IRootSection["by"] =
-          based && isBased(timed, body, interval) ? "base" : giverOf(timed, held, ways, interval);
+          based && isBased(timed, body, interval)
+            ? "base"
+            : giverOf(timed, held, ways, interval);
         const last: IRootSection | undefined = sections.at(-1);
-        if (last !== undefined && last.body === body && last.holder === held.holder && last.by === by)
-          sections[sections.length - 1] = { ...last, interval: { start: last.interval.start, end: interval.end } };
+        if (
+          last !== undefined &&
+          last.body === body &&
+          last.holder === held.holder &&
+          last.by === by
+        )
+          sections[sections.length -
+            1] =
+            { ...last, interval: { start: last.interval.start, end: interval.end } };
         else sections.push({ body, interval, holder: held.holder, depth: depthOf(timed, body, held.phase, []), by });
       }
     }
   }
-  return sections.sort((a, b) => a.interval.start - b.interval.start || a.depth - b.depth || a.body - b.body);
+  return sections.sort(
+    (a, b) => a.interval.start - b.interval.start || a.depth - b.depth || a.body - b.body,
+  );
 }
 
 /** Whether a base states places of the root during a section. */
-function isBased({ staging, schedule }: ITimed, body: number, { start, end }: IAutoMovieMotionInterval): boolean {
-  return basesAt(staging, schedule.seconds, (start + end) / 2).some((number) => {
+function isBased(
+  { staging, schedule }: ITimed,
+  body: number,
+  { start, end }: IAutoMovieMotionInterval,
+): boolean {
+  return basesAt(staging, schedule.seconds, (start + end) / 2).some((
+    number,
+  ) => {
     const { statement, bodies } = staging.statements[number]!;
     return statement.type === "base" && statement.root !== undefined && bodies[0] === body;
   });
@@ -74,26 +101,48 @@ function giverOf(
   ways: readonly IPlayedWay[],
   { start, end }: IAutoMovieMotionInterval,
 ): IRootSection["by"] {
-  const way: IPlayedWay | undefined = ways.find(({ interval }) => interval.start <= start && end <= interval.end);
+  const way: IPlayedWay | undefined = ways.find(
+    ({ interval }) => interval.start <= start && end <= interval.end,
+  );
   if (way !== undefined) return way;
-  const whole = (relation: number): boolean => holdsRoot(staging, body, relation);
+  const whole = (relation: number): boolean => holdsRoot(
+    staging,
+    body,
+    relation,
+  );
   if (holder !== -1 && whole(holder)) return holder;
   // A frame of the world leads as well, although it is no holder with axes of its own.
-  if (holder === -1 && relations.length === 1 && whole(relations[0]!) && holderLink(staging, body, relations[0]!)?.body === -1)
+  if (
+    holder === -1 &&
+    relations.length === 1 &&
+    whole(relations[0]!) &&
+    holderLink(staging, body, relations[0]!)?.body === -1
+  )
     return relations[0]!;
   return "rest";
 }
 
 /** Whether a relation holds a body so that no joint of its own lies between it and the root. */
-function holdsRoot(staging: IAutoMovieResolvedStaging, body: number, relation: number): boolean {
+function holdsRoot(
+  staging: IAutoMovieResolvedStaging,
+  body: number,
+  relation: number,
+): boolean {
   const { statement, frames } = staging.statements[relation]!;
-  if (statement.type !== "relation" || statement.meet !== "frames") return false;
+  if (statement.type !== "relation" || statement.meet !== "frames")
+    return false;
   const own: IAutoMovieResolvedFrame | undefined = frames
     .slice(0, 2)
     .find((frame) => frame.type === "fixed" && frame.body === body);
-  if (own?.type !== "fixed" || holderLink(staging, body, relation) === null) return false;
+  if (own?.type !== "fixed" || holderLink(staging, body, relation) === null)
+    return false;
   const { links } = staging.bodies[body]!.rig;
-  for (let link: number = own.link; link > 0; link = links[link]!.parent) if (links[link]!.count > 0) return false;
+  for (let link: number = own.link; link > 0; link = links[link]!.parent)
+    if (
+    links[link]!.count >
+    0
+  )
+    return false;
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
   return DIRECTIONS.every((name) => {
     const direction: (typeof hold)[typeof name] = hold[name];
@@ -107,16 +156,30 @@ function holdsRoot(staging: IAutoMovieResolvedStaging, body: number, relation: n
  *
  * @param open Bodies that ask, so a ring of them ends.
  */
-function depthOf(timed: ITimed, body: number, phase: number, open: readonly number[]): number {
+function depthOf(
+  timed: ITimed,
+  body: number,
+  phase: number,
+  open: readonly number[],
+): number {
   const { staging, schedule, holders, ways } = timed;
   const { start, end }: IAutoMovieMotionInterval = schedule.phases[phase]!.interval;
-  const holder: number = holders.find((one) => one.body === body && one.phase === phase)?.holder ?? -1;
-  const bearer: number = holder === -1 ? -1 : (holderLink(staging, body, holder)?.body ?? -1);
+  const holder: number = holders.find((one) => one.body === body && one.phase === phase)?.holder ??
+    -1;
+  const bearer: number = holder === -1
+    ? -1
+    : (holderLink(staging, body, holder)?.body ?? -1);
   const beside: readonly number[] = ways.flatMap(({ way, interval }) =>
     way.frame.type === "fixed" && way.frame.body === body && way.frame.link === 0 && interval.start <= end && start <= interval.end
       ? bodiesOfFrame(way.in)
       : [],
   );
-  const sources: readonly number[] = [bearer, ...beside].filter((one) => one !== -1 && one !== body && !open.includes(one));
-  return sources.reduce((deepest, one) => Math.max(deepest, 1 + depthOf(timed, one, phase, [...open, body])), 0);
+  const sources: readonly number[] = [bearer, ...beside].filter(
+    (one) => one !== -1 && one !== body && !open.includes(one),
+  );
+  return sources.reduce(
+    (deepest, one) =>
+      Math.max(deepest, 1 + depthOf(timed, one, phase, [...open, body])),
+    0,
+  );
 }

@@ -14,7 +14,11 @@ export function declareBuildingDoor(
 ): IAutoMovieEnvironmentOpeningFillModel {
   return {
     type: "model",
-    model: createDoorArchetype({ ...door, id, location, kind: "hinged" }, seed, "leaf"),
+    model: createDoorArchetype(
+      { ...door, id, location, kind: "hinged" },
+      seed,
+      "leaf",
+    ),
     aperture: "aperture",
     joints: ["leaf"],
     ...(open === undefined ? {} : { values: { leaf: open } }),

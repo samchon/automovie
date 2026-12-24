@@ -7,7 +7,8 @@ export function surfaceKey(
   let hi: number = keys.length;
   while (lo + 1 < hi) {
     const mid: number = Math.floor((lo + hi) / 2);
-    if (side === "left" ? keys[mid]!.time < second : keys[mid]!.time <= second) lo = mid;
+    if (side === "left" ? keys[mid]!.time < second : keys[mid]!.time <= second)
+      lo = mid;
     else hi = mid;
   }
   return lo;

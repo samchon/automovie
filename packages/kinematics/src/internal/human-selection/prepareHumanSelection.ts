@@ -2,13 +2,16 @@ import type { IHumanSelection } from "./IHumanSelection";
 import { enteredHands } from "./enteredHands";
 import { enteredStance } from "./enteredStance";
 
-export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "stance">): IHumanSelection {
+export function prepareHumanSelection(
+  input: Omit<IHumanSelection, "hands" | "stance">,
+): IHumanSelection {
   const hands: Map<string, ReturnType<typeof enteredHands>> = new Map();
   const stances = new Map<string, ReturnType<typeof enteredStance>>();
   function footing(performer: string): ReturnType<typeof enteredStance> {
     const cached = stances.get(performer);
     if (cached) return cached;
-    if (performer !== input.performer) input.beforeHands?.(performer, input.start);
+    if (performer !== input.performer)
+      input.beforeHands?.(performer, input.start);
     const value = enteredStance(input, performer);
     stances.set(performer, value);
     return value;
@@ -19,7 +22,9 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "st
     occurrence: input.occurrence,
     start: input.start,
     performers: input.performers,
-    get props() { return input.props; },
+    get props() {
+      return input.props;
+    },
     draw: input.draw,
     against: input.against,
     beforeHands: input.beforeHands,
@@ -28,11 +33,16 @@ export function prepareHumanSelection(input: Omit<IHumanSelection, "hands" | "st
     entry: input.entry,
     body: input.body,
     station: input.station,
-    get previous() { return input.previous; },
+    get previous() {
+      return input.previous;
+    },
     hands(performer: string): ReturnType<typeof enteredHands> {
-      let value: ReturnType<typeof enteredHands> | undefined = hands.get(performer);
+      let value: ReturnType<typeof enteredHands> | undefined = hands.get(
+        performer,
+      );
       if (!value) {
-        if (performer !== input.performer) input.beforeHands?.(performer, input.start);
+        if (performer !== input.performer)
+          input.beforeHands?.(performer, input.start);
         value = enteredHands(input, performer);
         hands.set(performer, value);
       }

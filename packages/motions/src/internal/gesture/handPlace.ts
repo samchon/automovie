@@ -28,16 +28,23 @@ export function handPlace(
 ): IAutoMovieMotionFrameTargetProportional {
   const { from, out, outMetres, up, upMetres, ahead } = place;
   const sign: number = side === "left" ? 1 : -1;
-  const origin: IAutoMovieMotionFrameTarget | undefined = from === undefined ? undefined
-    : "frame" in from ? from.frame
-    : "reach" in from ? reached(side, from.reach)
-    : { type: "site", site: "region" in from ? from.region : sided(from.side, side) };
+  const origin: IAutoMovieMotionFrameTarget | undefined = from === undefined
+    ? undefined
+    : "frame" in from
+      ? from.frame
+      : "reach" in from
+        ? reached(side, from.reach)
+        : {
+            type: "site",
+            site: "region" in from ? from.region : sided(from.side, side),
+          };
   function distance(
     measure: "shoulderHalfWidth" | "forearm",
     share: number | undefined,
     metres?: number,
   ): IAutoMovieMotionFrameTargetProportional.IDistance | undefined {
-    if (origin === undefined && share === undefined && metres === undefined) return undefined;
+    if (origin === undefined && share === undefined && metres === undefined)
+      return undefined;
     return {
       ...(origin === undefined ? {} : { from: origin }),
       ...(share === undefined ? {} : { shares: { [measure]: share } }),
@@ -68,8 +75,15 @@ export function handPlace(
 }
 
 /** The end of the arm on its line out of the shoulder. */
-function reached(side: AutoMovieHumanSide, { out, up, stretch }: IHandPlace.IReach): IAutoMovieMotionFrameTarget {
-  const shoulder: IAutoMovieMotionFrameTarget = { type: "place", name: "shoulder", side };
+function reached(
+  side: AutoMovieHumanSide,
+  { out, up, stretch }: IHandPlace.IReach,
+): IAutoMovieMotionFrameTarget {
+  const shoulder: IAutoMovieMotionFrameTarget = {
+    type: "place",
+    name: "shoulder",
+    side,
+  };
   return {
     type: "extended",
     limb: "arm",
@@ -89,6 +103,9 @@ function reached(side: AutoMovieHumanSide, { out, up, stretch }: IHandPlace.IRea
 }
 
 /** A direction of the acting hand in the performer's own left and right. */
-function mirrored(sign: number, { x, y, z }: IAutoMovieVector3): IAutoMovieVector3 {
+function mirrored(
+  sign: number,
+  { x, y, z }: IAutoMovieVector3,
+): IAutoMovieVector3 {
   return { x: x === 0 ? 0 : sign * x, y, z };
 }

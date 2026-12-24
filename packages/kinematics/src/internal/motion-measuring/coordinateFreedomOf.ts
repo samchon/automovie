@@ -1,7 +1,13 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigFreedom } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigFreedom,
+} from "@automovie/interface";
 
 /** What the rig states of a coordinate of a joint, or `null` for a channel. */
-export function coordinateFreedomOf(rig: IAutoMovieResolvedRig, coordinate: number): IAutoMovieRigFreedom | null {
+export function coordinateFreedomOf(
+  rig: IAutoMovieResolvedRig,
+  coordinate: number,
+): IAutoMovieRigFreedom | null {
   const { link } = rig.coordinates[coordinate]!;
   if (link < 0) return null;
   const { joint, first } = rig.links[link]!;

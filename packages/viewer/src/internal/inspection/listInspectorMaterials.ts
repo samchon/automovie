@@ -11,7 +11,9 @@ export function listInspectorMaterials(
   const { material, geometry }: typeof object = object;
   if (!Array.isArray(material)) return [material];
   const used: Set<number | undefined> = new Set(
-    geometry.groups.map(({ materialIndex }): number | undefined => materialIndex),
+    geometry.groups.map(
+      ({ materialIndex }): number | undefined => materialIndex,
+    ),
   );
   return material.filter((_: THREE.Material, index: number): boolean =>
     used.has(index),

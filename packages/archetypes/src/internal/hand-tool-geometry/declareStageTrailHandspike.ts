@@ -1,32 +1,18 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeStageTrailHandspike } from "../../models/props/equipment/AutoMovieArchetypeStageTrailHandspike";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { roundPart } from "../device-parts/roundPart";
 import type { IStageImplementRod } from "./IStageImplementRod";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
-
-const HICKORY: string = "#b98d5b";
-const IRON: string = "#4a4d52";
-
-/**
- * Authored sizes of the irons, which the manual names without a measure,
- * metres: the stop's thickness, the strap's plate and its width, and the ring's
- * bar and its opening.
- */
-const STOP: number = 0.0127;
-const PLATE: number = 0.003;
-const STRAP: number = 0.03;
-const BAR: number = 0.004;
-const RING: number = 0.022;
 
 /**
  * A hickory lever that widens over its conical foot and narrows to its upper
@@ -42,8 +28,14 @@ export function declareStageTrailHandspike(
 > {
   const length = quantity<LongImplementDrawDimension>("length");
   const footLength = quantity<LongImplementDrawDimension>("footLength");
-  const largest = scaled<LongImplementDrawDimension>(0.5, quantity("largestDiameter"));
-  const upper = scaled<LongImplementDrawDimension>(0.5, quantity("upperDiameter"));
+  const largest = scaled<LongImplementDrawDimension>(
+    0.5,
+    quantity("largestDiameter"),
+  );
+  const upper = scaled<LongImplementDrawDimension>(
+    0.5,
+    quantity("upperDiameter"),
+  );
   const lever: IStageImplementRod = {
     id: "lever",
     color: HICKORY,
@@ -131,3 +123,17 @@ export function declareStageTrailHandspike(
     ],
   };
 }
+const HICKORY: string = "#b98d5b";
+
+const IRON: string = "#4a4d52";
+/**
+ * Authored sizes of the irons, which the manual names without a measure,
+ * metres: the stop's thickness, the strap's plate and its width, and the ring's
+ * bar and its opening.
+ */
+const STOP: number = 0.0127;
+const PLATE: number = 0.003;
+const STRAP: number = 0.03;
+const BAR: number = 0.004;
+
+const RING: number = 0.022;

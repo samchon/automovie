@@ -1,4 +1,7 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IFinding } from "./IFinding";
 
@@ -28,7 +31,9 @@ export interface IFindingReport {
   ) => void;
 
   /** Take the value of an answer and add its findings. */
-  readonly take: <Value, Fallback>(answer: IAutoMovieStagingResult<Value, Fallback>) => Value | Fallback;
+  readonly take: <Value, Fallback>(
+    answer: IAutoMovieStagingResult<Value, Fallback>,
+  ) => Value | Fallback;
 
   /** Whether a key was asked for by {@link once}, here or in what this report was opened from. */
   readonly knows: (key: string) => boolean;

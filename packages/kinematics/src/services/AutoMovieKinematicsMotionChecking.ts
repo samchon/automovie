@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedMotion, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { checkStagedMotion } from "../internal/staged-motion/checkStagedMotion";
 
@@ -23,7 +26,9 @@ export namespace AutoMovieKinematicsMotionChecking {
    * refused as `damaged` with its place in the motion. Whoever plays, stores or
    * loads a motion asks here. The cost grows with the size of the motion.
    */
-  export function check(props: IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
+  export function check(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
     return checkStagedMotion(props.motion);
   }
 }

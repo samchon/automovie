@@ -1,8 +1,8 @@
 import { AutoMovieGeometryPhysics as Geometry } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { rigsOf } from "../performance/retainedRigs";
@@ -56,6 +56,8 @@ export function prepareProbe(
       if (!pose) return null;
       gap = distance(pose, prop, gap);
     }
-    return Math.abs(gap) <= Number.MAX_VALUE ? { gap, self: overlap?.depth } : null;
+    return Math.abs(gap) <= Number.MAX_VALUE
+      ? { gap, self: overlap?.depth }
+      : null;
   };
 }

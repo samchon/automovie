@@ -1,11 +1,11 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryMath,
+  AutoMovieGeometryBinary64Operations as Binary,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieProjectileFlight,
   IAutoMovieWorldBounds,
+  IAutoMovieMotionFlightLaunch as Launch,
 } from "@automovie/interface";
 
 /**
@@ -30,7 +30,12 @@ export function prepareDragSweep(
     const { start, end, startState: a, endState: b } = flight.interval(t);
     const h: number = end - start;
     // Detect degenerate or overflowed interval length.
-    if (start > t || t >= end || h <= 0 || AutoMovieGeometryMath.overflowsBinary64(h))
+    if (
+      start > t ||
+      t >= end ||
+      h <= 0 ||
+      AutoMovieGeometryMath.overflowsBinary64(h)
+    )
       return null;
     const middle = Binary.binary64SumProductsSign([
       [3, b.position.y],
@@ -40,7 +45,11 @@ export function prepareDragSweep(
     ]);
     if (middle === undefined) return null;
     for (const rate of [a.velocity.y, middle, b.velocity.y]) {
-      if (AutoMovieGeometryMath.overflowsBinary64(rate) || (falling && rate > 0))
+      if (
+        AutoMovieGeometryMath.overflowsBinary64(rate) ||
+        (falling &&
+        rate > 0)
+      )
         return null;
       if (rate < 0) falling = true;
     }

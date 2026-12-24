@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { prepareEquinePackLoadArchetype } from "../../../internal/equine-body-placement/prepareEquinePackLoadArchetype";
 import type { AutoMovieArchetypeEquine } from "./AutoMovieArchetypeEquine";

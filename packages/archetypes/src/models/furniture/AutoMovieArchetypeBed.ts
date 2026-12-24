@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { BED_BANDS } from "../../internal/bed-geometry/BED_BANDS";
 import { BED_BUILD } from "../../internal/bed-geometry/BED_BUILD";
 import { BED_UNITS } from "../../internal/bed-geometry/BED_UNITS";
@@ -16,7 +17,6 @@ import { AutoMovieArchetypeGurney } from "./AutoMovieArchetypeGurney";
 import { AutoMovieArchetypeHospitalBed } from "./AutoMovieArchetypeHospitalBed";
 import { AutoMovieArchetypeMattress } from "./AutoMovieArchetypeMattress";
 import { AutoMovieArchetypePlatformBed } from "./AutoMovieArchetypePlatformBed";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Replays saved bed variants through the named furniture producers. */
 export namespace AutoMovieArchetypeBed {

@@ -24,7 +24,11 @@ import { trimCacheFolder } from "./trimCacheFolder";
  *
  * @param limit Bytes that the store keeps on the disk.
  */
-export function createSkinKeyStorePlugin(root: string, port: number, limit: number = LIMIT): Plugin {
+export function createSkinKeyStorePlugin(
+  root: string,
+  port: number,
+  limit: number = LIMIT,
+): Plugin {
   const folder: string = readProductionLayout(root).cache("skin-keys");
   /** Bytes in the store, once this server has written to it. */
   let held: Promise<number> | undefined;
@@ -44,8 +48,13 @@ export function createSkinKeyStorePlugin(root: string, port: number, limit: numb
     },
   };
 
-  async function serve(req: IncomingMessage, res: ServerResponse): Promise<void> {
-    const address: string | undefined = /^\/([0-9a-f]{64})$/u.exec(req.url ?? "")?.[1];
+  async function serve(
+    req: IncomingMessage,
+    res: ServerResponse,
+  ): Promise<void> {
+    const address: string | undefined = /^\/([0-9a-f]{64})$/u.exec(
+      req.url ?? "",
+    )?.[1];
     const origin: string = `127.0.0.1:${port}`;
     if (
       address === undefined ||
@@ -64,7 +73,8 @@ export function createSkinKeyStorePlugin(root: string, port: number, limit: numb
         if (readErrorCode(error) === "ENOENT") return end(res, 204);
         throw error;
       }
-      if (/\bgzip\b/u.test(String(req.headers["accept-encoding"]))) res.setHeader("Content-Encoding", "gzip");
+      if (/\bgzip\b/u.test(String(req.headers["accept-encoding"])))
+        res.setHeader("Content-Encoding", "gzip");
       else bytes = await promisify(gunzip)(bytes);
       res.setHeader("Content-Type", "application/octet-stream");
       res.setHeader("Content-Length", bytes.length);
@@ -76,7 +86,8 @@ export function createSkinKeyStorePlugin(root: string, port: number, limit: numb
     }
     if (req.method !== "PUT") return end(res, 405);
     const length: number = Number(req.headers["content-length"]);
-    if (!Number.isSafeInteger(length) || length <= 0 || length > ENTRY) return end(res, 413);
+    if (!Number.isSafeInteger(length) || length <= 0 || length > ENTRY)
+      return end(res, 413);
     await mkdir(folder, { recursive: true });
     const staged: string = path.join(folder, randomUUID());
     let size: number;

@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";
 import { handSite } from "./handSite";
@@ -25,11 +28,20 @@ export function meetingPalm(
   }
   if (!clasp) return rotation;
   const site = clasp.sites.get(handSite(side));
-  const base = clasp.skeleton?.bones.find((bone) => bone.bone === `${side}ThumbMetacarpal`);
+  const base = clasp.skeleton?.bones.find(
+    (bone) => bone.bone === `${side}ThumbMetacarpal`,
+  );
   if (!site || base?.parent !== site.bone) return rotation;
   const { x, z } = Rigid.prepareRelative(site.frame)({
-    position: base.rest.translation, rotation: site.frame.rotation,
+    position: base.rest.translation,
+    rotation: site.frame.rotation,
   }).position;
-  return x === 0 ? rotation : Q.multiply(rotation,
-    Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(Math.atan(z / x) / (2 * Q.DEG2RAD)));
+  return x === 0
+    ? rotation
+    : Q.multiply(
+        rotation,
+        Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+          Math.atan(z / x) / (2 * Q.DEG2RAD),
+        ),
+      );
 }

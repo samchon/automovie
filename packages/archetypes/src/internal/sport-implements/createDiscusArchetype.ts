@@ -8,8 +8,6 @@ import { DISCUS_REFERENCE } from "./DISCUS_REFERENCE";
 import { DISCUS_UNITS } from "./DISCUS_UNITS";
 import { declareDiscus } from "./declareDiscus";
 
-type Dimension = AutoMovieArchetypeDiscus.Dimension;
-
 /** Declare a competition discus, the men's or the women's. */
 export function createDiscusArchetype(
   params: AutoMovieArchetypeDiscus.IParams,
@@ -40,3 +38,5 @@ export function createDiscusArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeDiscus.Dimension;

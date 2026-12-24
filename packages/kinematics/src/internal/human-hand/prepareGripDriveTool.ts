@@ -5,10 +5,10 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -16,11 +16,6 @@ import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
-
-interface IToolDriveTrack {
-  readonly arm: IGoalTrack;
-  readonly contacts: readonly Reader.IContact[];
-}
 
 /**
  * Mate a held tool's working socket to a driven fastener contact, follow the
@@ -37,7 +32,9 @@ export function prepareGripDriveTool(
     // Nonnegative clearance.
   } else return motionFailure("motion.grip", "range", clearance, "a nonnegative clearance in metres",
     "The tool approach clearance is invalid.", ["clearance"]);
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const start = row.entry;
   const close = times.get(time);
   const open = times.get(holdEnd);
@@ -65,13 +62,21 @@ export function prepareGripDriveTool(
       "No articulation carries this fastener target.", ["target", "entity"]);
 
   // W_tool_site = W_wrist * wristToTool => W_wrist = W_target * inverse(wristToTool).
-  const wristToTool: Frame = Rigid.prepareCompose(grip.frame)(Rigid.prepareCompose(custody.frame)(toolSite));
+  const wristToTool: Frame = Rigid.prepareCompose(grip.frame)(
+    Rigid.prepareCompose(custody.frame)(toolSite),
+  );
   const toWrist = Rigid.prepareParent(wristToTool);
-  const resolveMountedProp = (id: string, instant: Reader.IInstant, seen: Set<string> = new Set()): Frame | undefined => {
+  const resolveMountedProp = (
+    id: string,
+    instant: Reader.IInstant,
+    seen: Set<string> = new Set(),
+  ): Frame | undefined => {
     if (seen.has(id)) return undefined;
     seen.add(id);
     const t = instant.filmSecond;
-    const left = instant.side === "left" || (instant.side === undefined && t === context.terminal);
+    const left = instant.side === "left" ||
+      (instant.side === undefined &&
+      t === context.terminal);
     const active = context.custody?.find((item) => item.prop === id && !item.moving && item.bone === null &&
       (left ? item.interval.start < t && t <= item.interval.end : item.interval.start <= t && t < item.interval.end));
     if (!active) {
@@ -90,8 +95,10 @@ export function prepareGripDriveTool(
   };
   const readTarget = (instant: Reader.IInstant): Frame | undefined => {
     const root = resolveMountedProp(target.entity, instant);
-    const driven = root && context.props.drives?.at(target.entity, target.site, instant, root);
-    return driven ?? context.props.carrier?.(target.entity, target.site, instant);
+    const driven = root &&
+      context.props.drives?.at(target.entity, target.site, instant, root);
+    return driven ??
+      context.props.carrier?.(target.entity, target.site, instant);
   };
   const engageFrame = readTarget({ filmSecond: close });
   const releaseFrame = readTarget({ filmSecond: open, side: "left" });
@@ -105,9 +112,15 @@ export function prepareGripDriveTool(
     const bone = actor?.bones?.[handIndex];
     return actor && bone && Rigid.prepareCompose(actor.root)(Rigid.bone(bone));
   };
-  const enteredSample = (context.traceEntry ?? context.base)(performer, { filmSecond: start, side: start > 0 ? "left" : "right" });
+  const enteredSample = (context.traceEntry ?? context.base)(performer, {
+    filmSecond: start,
+    side: start > 0 ? "left" : "right",
+  });
   if (enteredSample && "success" in enteredSample) return enteredSample;
-  const finishSample = (context.traceEntry ?? context.base)(performer, { filmSecond: back, side: "left" });
+  const finishSample = (context.traceEntry ?? context.base)(performer, {
+    filmSecond: back,
+    side: "left",
+  });
   if (finishSample && "success" in finishSample) return finishSample;
   const entered = wristOf(enteredSample);
   const finish = wristOf(finishSample);
@@ -117,8 +130,13 @@ export function prepareGripDriveTool(
 
   const engageWrist = toWrist(engageFrame);
   const releaseWrist = toWrist(releaseFrame);
-  const offset = { position: { x: 0, y: clearance, z: 0 }, rotation: Q.identity() };
-  const approachKeys: { time: number; pose: Frame }[] = [{ time: start, pose: entered }];
+  const offset = {
+    position: { x: 0, y: clearance, z: 0 },
+    rotation: Q.identity(),
+  };
+  const approachKeys: { time: number; pose: Frame }[] = [
+    { time: start, pose: entered },
+  ];
   if (clearance > 0) {
     const staged = toWrist(Rigid.prepareCompose(engageFrame)(offset));
     const d = V.distance(entered.position, staged.position);
@@ -130,7 +148,9 @@ export function prepareGripDriveTool(
   approachKeys.push({ time: close, pose: engageWrist });
   const approach = prepareRigidPath(approachKeys);
 
-  const withdrawKeys: { time: number; pose: Frame }[] = [{ time: open, pose: releaseWrist }];
+  const withdrawKeys: { time: number; pose: Frame }[] = [
+    { time: open, pose: releaseWrist },
+  ];
   if (clearance > 0) {
     const cleared = toWrist(Rigid.prepareCompose(releaseFrame)(offset));
     const d = V.distance(cleared.position, finish.position);
@@ -170,4 +190,9 @@ export function prepareGripDriveTool(
     },
   };
   return { success: true, value: { arm, contacts: [] } };
+}
+
+interface IToolDriveTrack {
+  readonly arm: IGoalTrack;
+  readonly contacts: readonly Reader.IContact[];
 }

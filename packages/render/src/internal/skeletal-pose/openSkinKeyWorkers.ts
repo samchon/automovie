@@ -1,4 +1,5 @@
 import type { AutoMovieGeometrySkinKeys } from "@automovie/geometry";
+
 import type { IAutoMovieRenderSkinKeyStore } from "../../scene/mesh/IAutoMovieRenderSkinKeyStore";
 import type { IAutoMovieRenderSkinWorkerPort } from "../../scene/mesh/IAutoMovieRenderSkinWorkerPort";
 import type { ISkinKeyLanes } from "./ISkinKeyLanes";
@@ -32,7 +33,9 @@ export function openSkinKeyWorkers(
   return {
     count,
     bind: (source: AutoMovieGeometrySkinKeys.ISource): ISkinKeyLanes =>
-      store === undefined ? bind(source) : keepSkinKeys(source, (): ISkinKeyLanes => bind(source), count, store),
+      store === undefined
+        ? bind(source)
+        : keepSkinKeys(source, (): ISkinKeyLanes => bind(source), count, store),
     close: (): void => {
       const closed: Error = new Error("The skin workers are closed.");
       for (const { port, task } of live) {
@@ -102,14 +105,23 @@ export function openSkinKeyWorkers(
   }
 
   function bind(own: AutoMovieGeometrySkinKeys.ISource): ISkinKeyLanes {
-    if (!started && reason === undefined) for (let i: number = 0; i < count; ++i) start();
+    if (!started && reason === undefined)
+      for (
+      let i: number = 0;
+      i < count;
+      ++i
+    )
+      start();
     started = true;
-    const one: IHeldSkin = [...held].find(({ source }): boolean => source === own) ?? hold(own);
+    const one: IHeldSkin = [...held].find(({ source }): boolean => source === own) ??
+      hold(own);
     ++one.motions;
     const { skin }: IHeldSkin = one;
     return {
       count,
-      solve: (request: AutoMovieGeometrySkinKeys.IRequest): Promise<AutoMovieGeometrySkinKeys.ISurface> =>
+      solve: (
+        request: AutoMovieGeometrySkinKeys.IRequest,
+      ): Promise<AutoMovieGeometrySkinKeys.ISurface> =>
         ask(
           { type: "solve", skin, request },
           (output) => (output as Extract<typeof output, { type: "surface" }>).surface,

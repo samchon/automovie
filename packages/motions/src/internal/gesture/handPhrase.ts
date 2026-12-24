@@ -35,10 +35,14 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  */
 export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
   const { beats, retract, stays, arms: attitudes = {}, manner } = props;
-  const back: string | undefined = stays === undefined ? props.back ?? "end" : undefined;
+  const back: string | undefined = stays === undefined
+    ? (props.back ?? "end")
+    : undefined;
   const marks: readonly IMarks[] = beats.map(({ name, repeat, hold }, i) => {
     const end: string = repeat === undefined ? name : `${name}End`;
-    const leave: string = stays !== undefined && i === beats.length - 1 ? "end" : `${name}Leave`;
+    const leave: string = stays !== undefined && i === beats.length - 1
+      ? "end"
+      : `${name}Leave`;
     return { arrive: name, end, leave: hold === undefined ? end : leave };
   });
   const phases: Phase[] = [];
@@ -59,7 +63,8 @@ export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
           : { type: "paced", amount: repeat.count, pace: { amount: 1, seconds: repeat.cycle } },
         fixed: true,
       });
-    if (hold !== undefined) phases.push({ name: end, length: hold, still: true, fixed: true });
+    if (hold !== undefined)
+      phases.push({ name: end, length: hold, still: true, fixed: true });
   }
   if (stays === undefined) phases.push({
     name: marks[marks.length - 1]!.leave,
@@ -67,7 +72,8 @@ export function handPhrase(props: IHandPhrase): handPhrase.IPhrase {
   });
 
   const arms = SIDES.filter((side) => last.has(side)).map((side) => ({
-    ...attitudes[side], ...arm(side, beats, marks, back),
+    ...attitudes[side],
+    ...arm(side, beats, marks, back),
   }));
   const [left, right] = arms;
   const operations: IAutoMovieMotionHumanOperand<string>[] = [
@@ -109,10 +115,20 @@ function travelled(
   authored: IHandPhrase.Way | undefined,
   ways: readonly IAutoMovieMotionHumanPhasesTravel[],
 ): Pick<Phase, "length" | "fixed"> {
-  if (typeof authored === "number" || (authored !== undefined && "type" in authored))
+  if (
+    typeof authored === "number" ||
+    (authored !== undefined &&
+    "type" in authored)
+  )
     return { length: authored, fixed: true };
-  const [first, ...others] = ways.map((reach) => reachLength(authored, { type: "transport", reach }));
-  return { length: others.length === 0 ? first! : { type: "longest", of: [first!, ...others] } };
+  const [first, ...others] = ways.map((reach) =>
+    reachLength(authored, { type: "transport", reach }),
+  );
+  return {
+    length: others.length === 0
+      ? first!
+      : { type: "longest", of: [first!, ...others] },
+  };
 }
 
 /** The way of a hand from its last place, or from the posture it entered in. */
@@ -130,7 +146,11 @@ function way(
         target,
         effector: { type: "hand", side, surface },
       })
-    : { type: "frames", from: frameOf(side, from.at, surfaceOf(from, from.at)), to: target };
+    : {
+        type: "frames",
+        from: frameOf(side, from.at, surfaceOf(from, from.at)),
+        to: target,
+      };
 }
 
 /** One arm through every beat that names its hand, staying where a beat leaves it out. */
@@ -205,29 +225,43 @@ function fingers(
   marks: readonly IMarks[],
   back: string | undefined,
 ): readonly IAutoMovieMotionHumanOperand<string>[] {
-  const shown = usesOf(side, beats).filter(({ hand }) => hand.fingers !== undefined);
+  const shown = usesOf(side, beats).filter(
+    ({ hand }) => hand.fingers !== undefined,
+  );
   if (shown.length === 0) return [];
   const first: number = shown[0]!.index;
-  return [AutoMovieMotionHumanHand.sequence<string>({
-    side,
-    ...(first === 0 ? {} : { start: marks[first - 1]!.leave }),
-    ...(back === undefined ? {} : { back }),
-    keys: shown.flatMap(({ index, hand }, i): IAutoMovieMotionHumanHand.ISequenceKey<string>[] => {
-      const digits = handDigits(side, hand.fingers!);
-      const { arrive } = marks[index]!;
-      const until: string = marks[(shown[i + 1]?.index ?? beats.length) - 1]!.leave;
-      return [
-        { time: arrive, digits, stop: true },
-        ...(until === arrive ? [] : [{ time: until, digits, stop: true }]),
-      ];
+  return [
+    AutoMovieMotionHumanHand.sequence<string>({
+      side,
+      ...(first === 0 ? {} : { start: marks[first - 1]!.leave }),
+      ...(back === undefined ? {} : { back }),
+      keys: shown.flatMap(
+        (
+          { index, hand },
+          i,
+        ): IAutoMovieMotionHumanHand.ISequenceKey<string>[] => {
+          const digits = handDigits(side, hand.fingers!);
+          const { arrive } = marks[index]!;
+          const until: string = marks[(shown[i + 1]?.index ?? beats.length) - 1]!.leave;
+          return [
+            { time: arrive, digits, stop: true },
+            ...(until === arrive ? [] : [{ time: until, digits, stop: true }]),
+          ];
+        },
+      ),
     }),
-  })];
+  ];
 }
 
 /** The beats that name one hand, with their place in the phrase. */
 function usesOf(side: AutoMovieHumanSide, beats: readonly IHandPhrase.IBeat[]) {
   return beats.flatMap(({ hands, repeat }, index) =>
-    hands.filter((hand) => hand.side === side).map((hand) => ({ index, hand, repeat })));
+    hands.filter((hand) => hand.side === side).map((hand) => ({
+      index,
+      hand,
+      repeat,
+    })),
+  );
 }
 
 function goalOf(
@@ -249,7 +283,9 @@ function surfaceOf(
   { surface = "palm" }: IHandPhrase.IHand,
   at: IHandPlace | IAutoMovieMotionFrameTarget,
 ): IAutoMovieMotionHumanHand.Surface {
-  return !("type" in at) && at.from !== undefined && "reach" in at.from ? "wrist" : surface;
+  return !("type" in at) && at.from !== undefined && "reach" in at.from
+    ? "wrist"
+    : surface;
 }
 
 function frameOf(

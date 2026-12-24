@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IQuadraticEdge } from "../quadratic-program/IQuadraticEdge";
 import * as V from "../vectors/vector3";
@@ -39,8 +42,14 @@ export function coverWeights(
       const corner: number = triangles[i + k]!;
       const a: number = triangles[i + (k + 1) % 3]!;
       const b: number = triangles[i + (k + 2) % 3]!;
-      const toA: IAutoMovieVector3 = V.subtract(vertices[a]!, vertices[corner]!);
-      const toB: IAutoMovieVector3 = V.subtract(vertices[b]!, vertices[corner]!);
+      const toA: IAutoMovieVector3 = V.subtract(
+        vertices[a]!,
+        vertices[corner]!,
+      );
+      const toB: IAutoMovieVector3 = V.subtract(
+        vertices[b]!,
+        vertices[corner]!,
+      );
       const twice: number = V.length(V.cross(toA, toB));
       // A triangle without area carries no heat.
       if (!twice) continue;
@@ -63,22 +72,32 @@ export function coverWeights(
       const share: number = V.dot(V.subtract(vertex, from), along) / V.dot(along, along);
       return V.add(from, V.scale(along, Math.min(1, Math.max(0, share))));
     });
-    const distances: number[] = nearest.map((point) => V.distance(vertex, point));
+    const distances: number[] = nearest.map((point) =>
+      V.distance(vertex, point),
+    );
     const least: number = Math.min(...distances);
     for (const [j, point] of nearest.entries()) {
       // The hull places its own points no finer than its tolerance.
       if (distances[j]! > least + tolerance) continue;
       // The body is convex, so the way runs inside it if both ends lie in it.
-      if (faces.some(({ normal, offset }) => V.dot(normal, point) > offset + tolerance)) continue;
+      if (
+        faces.some(({ normal, offset }) => V.dot(normal, point) > offset + tolerance)
+      )
+        continue;
       const heat: number = areas[i]! / Math.max(least, tolerance) ** 2;
       loads[j]![i] = heat;
       diagonal[i]! += heat;
       heated ||= heat > 0;
     }
   }
-  if (!heated) throw new RangeError("No bone of the cover is visible from its surface");
+  if (!heated)
+    throw new RangeError("No bone of the cover is visible from its surface");
 
-  const weights: Float64Array[] = solveCoverHeat(diagonal, [...edges.values()], loads);
+  const weights: Float64Array[] = solveCoverHeat(
+    diagonal,
+    [...edges.values()],
+    loads,
+  );
   // Two flat triangles whose angles across their edge exceed a half turn can carry a
   // share slightly past its ends. A weight has none there.
   for (let i: number = 0; i < count; ++i) {

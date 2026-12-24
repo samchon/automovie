@@ -14,12 +14,19 @@ import { preparePlayCloth } from "./preparePlayCloth";
 export function prepareFilmCloth(
   props: IFilmClothProps,
 ): (seconds: number, placed?: IShotEffectPlacement) => IClothFrames {
-  const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(props.production);
+  const playAt: ReturnType<typeof preparePlacedPlay> = preparePlacedPlay(
+    props.production,
+  );
   const plays: Map<string, ReturnType<typeof preparePlayCloth>> = new Map();
   return (seconds, placed) => {
-    const entry: IAutoMovieSequenceDisplay.IEntry | null = playAt(seconds, placed);
+    const entry: IAutoMovieSequenceDisplay.IEntry | null = playAt(
+      seconds,
+      placed,
+    );
     if (entry === null) return { frames: [], faults: [] };
-    let read: ReturnType<typeof preparePlayCloth> | undefined = plays.get(entry.entryId);
+    let read: ReturnType<typeof preparePlayCloth> | undefined = plays.get(
+      entry.entryId,
+    );
     if (read === undefined) {
       read = preparePlayCloth(props, entry);
       plays.set(entry.entryId, read);

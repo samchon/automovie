@@ -19,8 +19,6 @@ import { writeCurves } from "./writeCurves";
 import { writeEvents } from "./writeEvents";
 import { writeLoads } from "./writeLoads";
 
-const PRODUCER: string = "AutoMovieKinematicsMotionWriting.write";
-
 /**
  * Put curves, stored states, holders, relations, events and loads into one motion.
  *
@@ -30,18 +28,35 @@ const PRODUCER: string = "AutoMovieKinematicsMotionWriting.write";
  * change of a holder moves a body, and in which axes a load is written. What no player can
  * read, such as an attitude without length, is given as it came, with the damage named.
  */
-export function writeStagedMotion(props: AutoMovieKinematicsMotionWriting.IProps): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
+export function writeStagedMotion(
+  props: AutoMovieKinematicsMotionWriting.IProps,
+): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const report: ReportFinding = (finding) => {
     errors.push(stagedFinding(PRODUCER, finding));
   };
   const { staging } = props;
-  const { impacts, list, masses, motion, numbers, schedule }: ReturnType<typeof writeCurves> = writeCurves(props, report);
+  const { impacts, list, masses, motion, numbers, schedule }: ReturnType<typeof writeCurves> = writeCurves(
+    props,
+    report,
+  );
   const { relations } = motion;
-  const moments: readonly IAutoMovieStagedEvent[] = writeEvents(staging, schedule, motion.interval, impacts, numbers, report);
+  const moments: readonly IAutoMovieStagedEvent[] = writeEvents(
+    staging,
+    schedule,
+    motion.interval,
+    impacts,
+    numbers,
+    report,
+  );
 
-  const close = (whole: IAutoMovieStagedMotion): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
-    const value: IAutoMovieStagedMotion = { ...whole, digest: digestStagedMotion(whole) };
+  const close = (
+    whole: IAutoMovieStagedMotion,
+  ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion> => {
+    const value: IAutoMovieStagedMotion = {
+      ...whole,
+      digest: digestStagedMotion(whole),
+    };
     return answerWith(value, errors);
   };
   const player = AutoMovieKinematicsMotionPlaying.prepare({ motion });
@@ -49,16 +64,52 @@ export function writeStagedMotion(props: AutoMovieKinematicsMotionWriting.IProps
     if (!player.success) errors.push(...player.errors);
     return close({ ...motion, events: moments });
   }
-  const edged: readonly number[] = Array.from(new Set(moments.flatMap(({ kind, relation }) => (relation >= 0 && (kind === "begin" || kind === "end") ? [relation] : []))));
+  const edged: readonly number[] = Array.from(
+    new Set(
+      moments.flatMap(
+        ({ kind, relation }) => (relation >= 0 && (kind === "begin" || kind === "end")
+          ? [relation]
+          : []),
+      ),
+    ),
+  );
   const leading = turnFrames(
-    PRODUCER, motion, edged.map((number) => relations[number]!.a), edged.map((number) => ["statements", numbers.indexOf(number), "a"]), staging.staging.tolerance.distance,
+    PRODUCER,
+    motion,
+    edged.map((number) => relations[number]!.a),
+    edged.map((number) => ["statements", numbers.indexOf(number), "a"]),
+    staging.staging.tolerance.distance,
   );
   errors.push(...leading.errors);
-  const events: readonly IAutoMovieStagedEvent[] = placeEvents(staging, numbers, moments, new Map(edged.map((number, index) => [number, leading.turners[index]!])));
+  const events: readonly IAutoMovieStagedEvent[] = placeEvents(
+    staging,
+    numbers,
+    moments,
+    new Map(edged.map((number, index) => [number, leading.turners[index]!])),
+  );
   checkSeams(staging, motion, events, player.value.read, report);
-  const borne = writeLoads(PRODUCER, staging, schedule, masses, { ...motion, events }, numbers, list);
+  const borne = writeLoads(
+    PRODUCER,
+    staging,
+    schedule,
+    masses,
+    { ...motion, events },
+    numbers,
+    list,
+  );
   // The first frame of a relation was already asked for its events.
-  const told: ReadonlySet<string> = new Set(leading.errors.map(({ segments }) => segments.join("/")));
-  errors.push(...borne.errors.filter(({ segments }) => !told.has(segments.join("/"))));
-  return close({ ...motion, curves: list.curves, relations: borne.relations, events });
+  const told: ReadonlySet<string> = new Set(
+    leading.errors.map(({ segments }) => segments.join("/")),
+  );
+  errors.push(
+    ...borne.errors.filter(({ segments }) => !told.has(segments.join("/"))),
+  );
+  return close({
+    ...motion,
+    curves: list.curves,
+    relations: borne.relations,
+    events,
+  });
 }
+
+const PRODUCER: string = "AutoMovieKinematicsMotionWriting.write";

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMoviePhysicalSimulationInput as Input,
   IAutoMovieQuaternion as Rotation,
@@ -30,7 +33,9 @@ export function prepareActuation(
       sample: undefined as ReturnType<typeof Q.prepareSlerp> | undefined };
   });
   function strength(key: string, fraction: number, time: number): number {
-    return (softened.get(key) ?? 0) > time ? Math.min(fraction, policy.complianceStrength) : fraction;
+    return (softened.get(key) ?? 0) > time
+      ? Math.min(fraction, policy.complianceStrength)
+      : fraction;
   }
   let activeStep: number = -1;
   let positionAt: ReturnType<typeof V.prepareLerp>;
@@ -52,19 +57,39 @@ export function prepareActuation(
         velocity = V.scale(V.subtract(b, a), rate);
       }
       const position = positionAt(fraction);
-      const error = V.subtract(position, V.addScaled(root.center, root.velocity, dt));
-      const demand: Vector = V.addScaled(V.scale(error, k), V.subtract(velocity, root.velocity), c);
-      const impulse = V.scale(demand, dt / (1 + dt * (c + dt * k) * root.inverseMass));
+      const error = V.subtract(
+        position,
+        V.addScaled(root.center, root.velocity, dt),
+      );
+      const demand: Vector = V.addScaled(
+        V.scale(error, k),
+        V.subtract(velocity, root.velocity),
+        c,
+      );
+      const impulse = V.scale(
+        demand,
+        dt / (1 + dt * (c + dt * k) * root.inverseMass),
+      );
       const size = V.length(impulse);
       const cap = drive * policy.maximumRootForce * dt;
-      root.velocity = V.addScaled(root.velocity, impulse, root.inverseMass * (size > cap ? cap / size : 1));
+      root.velocity =
+        V.addScaled(root.velocity, impulse, root.inverseMass * (size > cap ? cap / size : 1));
     }
-    const overrides = withdrawn ? target.releasedJointStrength ?? target.jointStrength : target.jointStrength;
+    const overrides = withdrawn
+      ? (target.releasedJointStrength ?? target.jointStrength)
+      : target.jointStrength;
     for (const row of joints) {
       const { link, key, goal } = row;
       const { joint, parent, child, parentFrame, childFrame } = link;
-      const amount = strength(key, overrides && Object.hasOwn(overrides, joint.id)
-        ? overrides[joint.id]! : withdrawn ? 0 : target.strength, time);
+      const amount = strength(
+        key,
+        overrides && Object.hasOwn(overrides, joint.id)
+          ? overrides[joint.id]!
+          : withdrawn
+            ? 0
+            : target.strength,
+        time,
+      );
       if (!amount || !joint.axes.length) {
         link.motor = undefined;
         continue;
@@ -74,13 +99,20 @@ export function prepareActuation(
         row.sample = Q.prepareSlerp(goal(before), desired);
         const a = Q.multiply(parent.orientation, parentFrame.rotation);
         const b = Q.multiply(child.orientation, childFrame.rotation);
-        const diagnostic: Input.IDiagnostic = { body: id, joint: joint.id, time: step / rate,
-          error: Q.angle(Q.multiply(Q.inverse(a), b), desired), saturated: [] };
+        const diagnostic: Input.IDiagnostic = {
+          body: id,
+          joint: joint.id,
+          time: step / rate,
+          error: Q.angle(Q.multiply(Q.inverse(a), b), desired),
+          saturated: [],
+        };
         tracking.push(diagnostic);
-        link.motor = { strength: amount, angles: jointCoordinates(row.sample(fraction), joint.order), diagnostic };
+        link.motor =
+          { strength: amount, angles: jointCoordinates(row.sample(fraction), joint.order), diagnostic };
       } else {
         link.motor.strength = amount;
-        link.motor.angles = jointCoordinates(row.sample!(fraction), joint.order);
+        link.motor.angles =
+          jointCoordinates(row.sample!(fraction), joint.order);
       }
     }
   };

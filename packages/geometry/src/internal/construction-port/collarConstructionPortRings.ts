@@ -1,15 +1,19 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type {
+  IAutoMovieConstructionPortCurve,
+} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryNumericSearchOperations } from "../../operations/AutoMovieGeometryNumericSearchOperations";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-import type {
-  IAutoMovieConstructionPortCurve,
-} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;

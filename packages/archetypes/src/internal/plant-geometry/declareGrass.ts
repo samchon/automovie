@@ -7,12 +7,6 @@ import type {
 import type { AutoMovieArchetypeGrass } from "../../models/nature/AutoMovieArchetypeGrass";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeGrass.Dimension;
-type Expr =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * Leaf blades that lean out from the crown's edge and narrow to their tips, and
  * flowering culms that fan from inside the crown to the clump's height and
@@ -118,3 +112,9 @@ export function declareGrass(
     },
   };
 }
+type Dimension = AutoMovieArchetypeGrass.Dimension;
+
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

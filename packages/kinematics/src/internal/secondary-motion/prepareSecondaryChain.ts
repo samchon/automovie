@@ -1,4 +1,10 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3, AutoMovieGeometryKeyframeSearch, AutoMovieGeometryRotationOperations, AutoMovieGeometryKinematicsOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryKeyframeSearch,
+  AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieError,
@@ -10,7 +16,6 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieKinematicsSecondary } from "../../kinematics/AutoMovieKinematicsSecondary";
-
 import type { ProjectSecondaryCollider } from "./prepare-project-secondary-collider/ProjectSecondaryCollider";
 import { prepareProjectSecondaryCollider } from "./prepareProjectSecondaryCollider";
 import type { ICentre } from "./secondary-chain/ICentre";
@@ -90,7 +95,11 @@ export function prepareSecondaryChain<Finding extends IAutoMovieError>(
     const joint: IAutoMovieSecondaryChain.IJoint = props.joints[index]!;
     const path: string = `$input.joints[${index}]`;
     const omega: number = 2 * Math.PI * joint.frequency;
-    if (!(omega > 0 && Number.isFinite(omega * omega) && Number.isFinite(1 / (omega * omega))))
+    if (
+      !(omega > 0 &&
+      Number.isFinite(omega * omega) &&
+      Number.isFinite(1 / (omega * omega)))
+    )
       errors.push(refuse(`${path}.frequency`, joint.frequency, "positive hertz",
         `joint ${index} needs a positive natural frequency`, "give the joint a positive frequency"));
     if (!(joint.damping >= 0 && Number.isFinite(joint.damping)))
@@ -115,10 +124,7 @@ export function prepareSecondaryChain<Finding extends IAutoMovieError>(
   }
   if (errors.length !== 0) return { success: false, value: null, errors };
 
-  const requested: number = Math.max(
-    INTERVALS,
-    Math.ceil(duration / step),
-  );
+  const requested: number = Math.max(INTERVALS, Math.ceil(duration / step));
   const spacing: number = duration / requested;
   // The knot array needs both endpoints. The second difference needs a
   // representable inverse square and distinct times even at the largest clock.

@@ -31,11 +31,15 @@ export function readBodyCentre(
   for (const { bone, centerOfMass, mass } of profile.segments) {
     const pose = poses[bone];
     if (pose === undefined) throw new Error(`The pose has no ${bone}`);
-    const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(pose.rotation, centerOfMass);
+    const arm: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+      pose.rotation,
+      centerOfMass,
+    );
     const share: number = mass / profile.mass;
     position = add(position, scale(add(pose.position, arm), share));
     if ("velocity" in pose)
-      velocity = add(velocity, scale(add(pose.velocity, cross(pose.angularVelocity, arm)), share));
+      velocity =
+        add(velocity, scale(add(pose.velocity, cross(pose.angularVelocity, arm)), share));
   }
   return { position, velocity };
 }

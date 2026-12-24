@@ -1,4 +1,8 @@
-import { AutoMovieGeometryVector3 as V, AutoMovieGeometryRandom as Random, AutoMovieGeometryFilmToleranceOperations as Tolerance } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRandom as Random,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieMotionSpacingDriven as Traffic } from "@automovie/interface";
 
 import type { ILaneCourse } from "./ILaneCourse";
@@ -42,7 +46,12 @@ export function prepareMotionTrafficInputs(
     if (slots.has(lane.id))
       return refuseTraffic("lanes", `lanes[${index}].id`, index, "Give each lane a unique id.");
     slots.set(lane.id, index);
-    if (!(lane.width > 0 && lane.limit > 0 && Number.isFinite(lane.width) && Number.isFinite(lane.limit)))
+    if (
+      !(lane.width > 0 &&
+      lane.limit > 0 &&
+      Number.isFinite(lane.width) &&
+      Number.isFinite(lane.limit))
+    )
       return refuseTraffic("lanes", `lanes[${index}]`, index, "Give a positive width and speed limit.");
   }
   const lanes: ITrafficLane[] = [];
@@ -103,7 +112,12 @@ export function prepareMotionTrafficInputs(
     )
       return refuseTraffic("vehicles", axis, index, "Use positive dimensions and a lane wide enough for the vehicle.");
     const haste: number = vehicle.haste ?? 1;
-    if (!(vehicle.speed >= 0 && Number.isFinite(vehicle.speed) && haste > 0 && Number.isFinite(haste * source.limit)))
+    if (
+      !(vehicle.speed >= 0 &&
+      Number.isFinite(vehicle.speed) &&
+      haste > 0 &&
+      Number.isFinite(haste * source.limit))
+    )
       return refuseTraffic("vehicles", axis, index, "Give a nonnegative speed and positive haste.");
     const driver: Traffic.IDriver = vehicle.driver ?? defaults;
     if (!Object.values(driver).every(Number.isFinite) || driver.headway <= 0 || driver.gap <= 0 || driver.acceleration <= 0 || driver.braking <= 0 ||
@@ -150,7 +164,8 @@ export function prepareMotionTrafficInputs(
       return refuseTraffic("lanes", `signals[${index}]`, source.distance, "Place the stop line on an existing lane.");
     record.controls.push(source.distance);
     signals.push({ lane, source });
-    for (const { time } of source.lights) if (time > start && time < end) keys.push(time);
+    for (const { time } of source.lights)
+      if (time > start && time < end) keys.push(time);
   }
 
   const crossings: ITrafficCrossing[] = [];
@@ -163,7 +178,9 @@ export function prepareMotionTrafficInputs(
         ? undefined
         : lanes[lane];
       if (lane === undefined || record === undefined || seen.has(lane) ||
-          !(span.from >= 0 && span.from < span.to && span.to <= record.source.path.length))
+          !(span.from >= 0 &&
+            span.from < span.to &&
+            span.to <= record.source.path.length))
         return refuseTraffic("lanes", `crossings[${index}].spans`, span.from,
           "Give one positive span per crossing lane, within its length.");
       seen.add(lane);

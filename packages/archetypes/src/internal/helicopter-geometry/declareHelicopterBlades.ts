@@ -1,12 +1,12 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 import { scaled } from "../authored-measures/scaled";
 import type { HelicopterLength } from "./HelicopterLength";
 import type { IHelicopterPieces } from "./IHelicopterPieces";
-
-type Dimension = AutoMovieArchetypeHelicopter.Dimension;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
 
 /**
  * The blades of one rotor, evenly round its hub, each of which turns about its
@@ -77,3 +77,6 @@ export function declareHelicopterBlades(props: {
     sites: [],
   };
 }
+type Dimension = AutoMovieArchetypeHelicopter.Dimension;
+
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;

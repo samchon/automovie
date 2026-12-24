@@ -1,4 +1,8 @@
-import type { IAutoMovieColor, IAutoMovieFilmColorLayer, IAutoMoviePlaybackLayer } from "@automovie/interface";
+import type {
+  IAutoMovieColor,
+  IAutoMovieFilmColorLayer,
+  IAutoMoviePlaybackLayer,
+} from "@automovie/interface";
 
 export interface IPlanDrawPictureResult {
   /** The authored linear fill for a gap without a shot. */

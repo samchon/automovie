@@ -32,10 +32,15 @@ export function readMusicXmlTime(
   const denominator: number = types.reduce(leastCommonMultiple, 1);
   const groups: number[] = counts.flatMap(
     (group: number[], index: number): number[] =>
-      group.map((count: number): number => (count * denominator) / types[index]!),
+      group.map(
+        (count: number): number => (count * denominator) / types[index]!,
+      ),
   );
   return {
-    numerator: groups.reduce((sum: number, count: number): number => sum + count, 0),
+    numerator: groups.reduce(
+      (sum: number, count: number): number => sum + count,
+      0,
+    ),
     denominator,
     groups: groups.length > 1 ? groups : null,
   };

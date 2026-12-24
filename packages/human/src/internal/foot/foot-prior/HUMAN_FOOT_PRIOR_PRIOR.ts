@@ -10,7 +10,10 @@ export const HUMAN_FOOT_PRIOR_PRIOR: IAutoMovieHumanFootPrior.IPrior = {
   expected: {
     length: [0.151, 0.154],
     breadth: [0.377, 0.376],
-    ankle: [[6, 0.0348], [5, 0.0387]],
+    ankle: [
+      [6, 0.0348],
+      [5, 0.0387],
+    ],
   },
   ankle: [0.2198, 0.264],
   heel: 0.3476,

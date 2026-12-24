@@ -30,7 +30,10 @@ export function layCellCutPlanes(
     const way: IAutoMovieVector3 = subtract(to[end], from[end]);
     return addScaled(way, line, -dot(way, line));
   };
-  const [one, other]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [across(0), across(1)];
+  const [one, other]: readonly [IAutoMovieVector3, IAutoMovieVector3] = [
+    across(0),
+    across(1),
+  ];
   const way: IAutoMovieVector3 = length(one) >= length(other) ? one : other;
   const far: number = length(way);
   if (far <= still) return null;
@@ -38,31 +41,76 @@ export function layCellCutPlanes(
   // The same side is up whichever end is named first and whichever way the edge goes.
   const square: IAutoMovieVector3 = cross(line, forth);
   const { x, y, z }: IAutoMovieVector3 = square;
-  const [ax, ay, az]: readonly [number, number, number] = [Math.abs(x), Math.abs(y), Math.abs(z)];
-  const up: IAutoMovieVector3 = (ax >= ay && ax >= az ? x : ay >= az ? y : z) < 0 ? scale(square, -1) : square;
+  const [ax, ay, az]: readonly [number, number, number] = [
+    Math.abs(x),
+    Math.abs(y),
+    Math.abs(z),
+  ];
+  const up: IAutoMovieVector3 = (ax >= ay && ax >= az ? x : ay >= az ? y : z) < 0
+    ? scale(square, -1)
+    : square;
 
   const begun: IAutoMovieVector3 = cross(up, subtract(from[1], from[0]));
   const wide: number = length(begun);
-  const back: IAutoMovieVector3 = wide > still ? scale(begun, (dot(begun, forth) < 0 ? -1 : 1) / wide) : forth;
-  const middle: IAutoMovieVector3 = scale(add(add(from[0], from[1]), add(to[0], to[1])), 1 / 4);
+  const back: IAutoMovieVector3 = wide > still
+    ? scale(begun, (dot(begun, forth) < 0 ? -1 : 1) / wide)
+    : forth;
+  const middle: IAutoMovieVector3 = scale(
+    add(add(from[0], from[1]), add(to[0], to[1])),
+    1 / 4,
+  );
   // The way around the area turns to one side at each corner, except at one that points inward. Where the edge turns about a
   // place of its own, two corners turn to each side, and none does.
   const ring: readonly IAutoMovieVector3[] = [from[0], from[1], to[1], to[0]];
-  const turns: readonly number[] = ring.map((corner, k) => dot(up, cross(subtract(corner, ring[(k + 3) % 4]!), subtract(ring[(k + 1) % 4]!, corner))));
-  const sense: number = turns.filter((turn) => turn > 0).length === 1 ? 1 : turns.filter((turn) => turn < 0).length === 1 ? -1 : 0;
-  const corner: number = turns.some((turn) => Math.abs(turn) <= still * still) ? -1 : turns.findIndex((turn) => turn * sense > 0);
-  const inward: ICellCutPlanes.IInward | null = corner < 0 ? null : { edge: corner < 2 ? 2 : 1, way: corner === 0 || corner === 3 ? 3 : 4 };
+  const turns: readonly number[] = ring.map((corner, k) =>
+    dot(
+      up,
+      cross(
+        subtract(corner, ring[(k + 3) % 4]!),
+        subtract(ring[(k + 1) % 4]!, corner),
+      ),
+    ),
+  );
+  const sense: number = turns.filter((turn) => turn > 0).length === 1
+    ? 1
+    : turns.filter((turn) => turn < 0).length === 1
+      ? -1
+      : 0;
+  const corner: number = turns.some((turn) => Math.abs(turn) <= still * still)
+    ? -1
+    : turns.findIndex((turn) => turn * sense > 0);
+  const inward: ICellCutPlanes.IInward | null = corner < 0
+    ? null
+    : { edge: corner < 2 ? 2 : 1, way: corner === 0 || corner === 3 ? 3 : 4 };
   const beside = (end: 0 | 1): Float64Array => {
     // The way that ends in such a corner goes on into the area. Beside the way itself lies the other end of the other edge.
-    const within: IAutoMovieVector3 = inward === null || inward.way !== end + 3 ? middle : inward.edge === 1 ? from[1 - end]! : to[1 - end]!;
+    const within: IAutoMovieVector3 = inward === null || inward.way !== end + 3
+      ? middle
+      : inward.edge === 1
+        ? from[1 - end]!
+        : to[1 - end]!;
     const course: IAutoMovieVector3 = cross(up, subtract(to[end], from[end]));
     const size: number = length(course);
-    const normal: IAutoMovieVector3 = size > still ? scale(course, 1 / size) : line;
-    return plane(dot(normal, subtract(within, to[end])) < 0 ? scale(normal, -1) : normal, to[end]);
+    const normal: IAutoMovieVector3 = size > still
+      ? scale(course, 1 / size)
+      : line;
+    return plane(
+      dot(normal, subtract(within, to[end])) < 0 ? scale(normal, -1) : normal,
+      to[end],
+    );
   };
-  return { surface: plane(up, to[0]), end: plane(forth, to[0]), begin: plane(back, from[0]), sides: [beside(0), beside(1)], inward };
+  return {
+    surface: plane(up, to[0]),
+    end: plane(forth, to[0]),
+    begin: plane(back, from[0]),
+    sides: [beside(0), beside(1)],
+    inward,
+  };
 }
 
-function plane(normal: IAutoMovieVector3, through: IAutoMovieVector3): Float64Array {
+function plane(
+  normal: IAutoMovieVector3,
+  through: IAutoMovieVector3,
+): Float64Array {
   return Float64Array.of(normal.x, normal.y, normal.z, dot(normal, through));
 }

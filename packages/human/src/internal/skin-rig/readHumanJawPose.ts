@@ -28,13 +28,26 @@ export function readHumanJawPose(
 ): IAutoMovieHumanJawArticulation {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   const opening: number = reachHumanJaw(
-    "The opening", pose.opening ?? 0, 0, jaw.type === "chord" ? 2 * jaw.reach : jaw.travel, notes,
+    "The opening",
+    pose.opening ?? 0,
+    0,
+    jaw.type === "chord" ? 2 * jaw.reach : jaw.travel,
+    notes,
   );
   const lateral: number = reachHumanJaw(
-    "The shift to the left", pose.lateralExcursion ?? 0,
-    jaw.type === "chord" ? -jaw.lateral : -jaw.right, jaw.type === "chord" ? jaw.lateral : jaw.left, notes,
+    "The shift to the left",
+    pose.lateralExcursion ?? 0,
+    jaw.type === "chord" ? -jaw.lateral : -jaw.right,
+    jaw.type === "chord" ? jaw.lateral : jaw.left,
+    notes,
   );
-  const forward: number = reachHumanJaw("The protrusion", pose.protrusion ?? 0, 0, jaw.protrusion, notes);
+  const forward: number = reachHumanJaw(
+    "The protrusion",
+    pose.protrusion ?? 0,
+    0,
+    jaw.protrusion,
+    notes,
+  );
   if (jaw.type === "central-edge-ruler-v2") {
     const flexion: number = opening === 0
       ? 0
@@ -44,22 +57,40 @@ export function readHumanJawPose(
     const jawForward: number = forward === 0 ? 0 : forward / jaw.protrusion;
     const jawLeft: number = lateral <= 0 ? 0 : lateral / jaw.left;
     const jawRight: number = lateral >= 0 ? 0 : -lateral / jaw.right;
-    const shares: number[] = [flexion / jaw.flexionLimit, jawForward, jawLeft, jawRight];
+    const shares: number[] = [
+      flexion / jaw.flexionLimit,
+      jawForward,
+      jawLeft,
+      jawRight,
+    ];
     const mixed: boolean = admitsHumanJawMix(shares);
-    const kept: number = mixed ? 1 : 1 / shares.reduce((sum, share) => sum + share, 0);
+    const kept: number = mixed
+      ? 1
+      : 1 / shares.reduce((sum, share) => sum + share, 0);
     if (!mixed) notes.push({
       node: "jaw",
       contract: "the jaw reaches its motions together",
       detail: `The jaw does not open, come forward and move aside this far at once. Each motion is drawn at ${(100 * kept).toFixed(0)} percent.`,
     });
-    return tell({ flexion: kept * flexion, jawForward: kept * jawForward, jawLeft: kept * jawLeft, jawRight: kept * jawRight }, notes);
+    return tell(
+      {
+        flexion: kept * flexion,
+        jawForward: kept * jawForward,
+        jawLeft: kept * jawLeft,
+        jawRight: kept * jawRight,
+      },
+      notes,
+    );
   }
-  return tell({
-    flexion: 2 * Math.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
-    jawForward: jaw.protrusion ? forward / jaw.protrusion : 0,
-    jawLeft: jaw.lateral ? Math.max(0, lateral / jaw.lateral) : 0,
-    jawRight: jaw.lateral ? Math.max(0, -lateral / jaw.lateral) : 0,
-  }, notes);
+  return tell(
+    {
+      flexion: 2 * Math.asin(opening / (2 * jaw.reach)) * (180 / Math.PI),
+      jawForward: jaw.protrusion ? forward / jaw.protrusion : 0,
+      jawLeft: jaw.lateral ? Math.max(0, lateral / jaw.lateral) : 0,
+      jawRight: jaw.lateral ? Math.max(0, -lateral / jaw.lateral) : 0,
+    },
+    notes,
+  );
 }
 
 function tell(

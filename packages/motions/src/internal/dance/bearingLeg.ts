@@ -17,7 +17,10 @@ export function bearingLeg(props: bearingLeg.IProps): bearingLeg.ILeg {
   return {
     hip: Math.atan2(Math.sin(lean) * Math.cos(aside), Math.cos(lean)) / RADIANS + pitch,
     spread: Math.asin(Math.sin(lean) * Math.sin(aside)) / RADIANS,
-    turn, knee, ankle, toes: heel,
+    turn,
+    knee,
+    ankle,
+    toes: heel,
   };
 }
 

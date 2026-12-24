@@ -2,12 +2,6 @@ import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";
 import { findLed } from "./findLed";
 
-/** A time in which the mass of a body moves its root, as far as one step works on it. */
-interface ILedNow extends IMovement.ILed {
-  /** The last second that this step finishes. A later step goes on from there. */
-  readonly until: number;
-}
-
 /**
  * The times in which one step has to find how the mass of a body moves.
  *
@@ -22,8 +16,16 @@ export function ledInStep(timed: ITimed, step: number): readonly ILedNow[] {
       .map(({ from, to }) => ({ from: schedule.seconds[from]!, to: schedule.seconds[to]! }))
       .filter(({ from, to }) => from < interval.end && interval.start < to);
     if (own.length === 0) return [];
-    const start: number = Math.max(interval.start, Math.min(...own.map(({ from }) => from)));
+    const start: number = Math.max(interval.start, Math.min(...own.map((
+      { from },
+    ) => from)));
     const until: number = Math.min(interval.end, Math.max(...own.map(({ to }) => to)));
     return [{ body, interval: { start, end: interval.end }, until }];
   });
+}
+
+/** A time in which the mass of a body moves its root, as far as one step works on it. */
+interface ILedNow extends IMovement.ILed {
+  /** The last second that this step finishes. A later step goes on from there. */
+  readonly until: number;
 }

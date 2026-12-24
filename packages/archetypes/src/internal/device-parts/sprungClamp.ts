@@ -8,12 +8,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { bevelledBlock } from "./bevelledBlock";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-type Connection<D extends string> = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelConnection,
-  D
->;
-
 /**
  * The clamp that holds a phone upright, facing `+Z`: the parts `lowerJaw`,
  * `upperJaw` and, behind both, a `clampBack` tall enough for the drawn jaw.
@@ -40,7 +34,10 @@ export function sprungClamp<D extends string>(
   connections: Connection<D>[];
 } {
   const { width, depth, thickness, opening, travel } = size;
-  const { backWidth = scaled(0.6, width), bevel = scaled(0.15, thickness) } = size;
+  const { backWidth = scaled(0.6, width), bevel = scaled(
+    0.15,
+    thickness,
+  ) } = size;
   const jaw = { x: width, y: thickness, z: depth };
   return {
     parts: [
@@ -74,3 +71,9 @@ export function sprungClamp<D extends string>(
     ],
   };
 }
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+type Connection<D extends string> = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  D
+>;

@@ -1,4 +1,7 @@
-import type { IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import { modelPartMatrices } from "../model-parts/modelPartMatrices";
 import { placeModelPartMesh } from "../model-rest-geometry/placeModelPartMesh";

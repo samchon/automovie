@@ -1,8 +1,5 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-/** Length of an axis along a plane below which it stands upright on the plane. */
-const UPRIGHT: number = 1e-12;
-
 /**
  * Turn a way or a speed of the round side over the flat one into `x` and `z` of their relation.
  *
@@ -14,10 +11,21 @@ const UPRIGHT: number = 1e-12;
  * @param rolls That axis in the same axes, or `null` where the round side states none.
  * @param first Whether the round side is the first one of the relation.
  */
-export function directSlip([px, pz]: readonly [x: number, z: number], rolls: IAutoMovieVector3 | null, first: boolean): readonly [x: number, z: number] {
+export function directSlip(
+  [px, pz]: readonly [x: number, z: number],
+  rolls: IAutoMovieVector3 | null,
+  first: boolean,
+): readonly [x: number, z: number] {
   if (!first) return [px, pz];
-  const [ax, az]: readonly [number, number] = rolls === null ? [1, 0] : [rolls.x, rolls.z];
+  const [ax, az]: readonly [number, number] = rolls === null
+    ? [1, 0]
+    : [rolls.x, rolls.z];
   const length: number = Math.sqrt(ax * ax + az * az);
-  const [ux, uz]: readonly [number, number] = length <= UPRIGHT ? [1, 0] : [ax / length, az / length];
+  const [ux, uz]: readonly [number, number] = length <= UPRIGHT
+    ? [1, 0]
+    : [ax / length, az / length];
   return [-(px * ux + pz * uz), pz * ux - px * uz];
 }
+
+/** Length of an axis along a plane below which it stands upright on the plane. */
+const UPRIGHT: number = 1e-12;

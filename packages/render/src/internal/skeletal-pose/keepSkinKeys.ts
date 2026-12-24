@@ -33,7 +33,9 @@ export function keepSkinKeys(
   /** Surfaces that came from the store, without what their shading reads. */
   const read: WeakSet<AutoMovieGeometrySkinKeys.ISurface> = new WeakSet();
   const { index: _index, portable: _portable, ...plain } = source;
-  const coder: AutoMovieGeometrySkinKeys.ICoder = AutoMovieGeometrySkinKeys.prepareCoder(source);
+  const coder: AutoMovieGeometrySkinKeys.ICoder = AutoMovieGeometrySkinKeys.prepareCoder(
+    source,
+  );
   const skin: Promise<Uint8Array> = Promise.all([
     store.program,
     digest(AutoMovieGeometrySkinKeys.describe(plain)),
@@ -43,9 +45,14 @@ export function keepSkinKeys(
   const digests: WeakMap<AutoMovieGeometrySkinKeys.IRequest, Promise<Uint8Array>> = new WeakMap();
   return {
     count,
-    solve: async (request, needed): Promise<AutoMovieGeometrySkinKeys.ISurface> => {
+    solve: async (
+      request,
+      needed,
+    ): Promise<AutoMovieGeometrySkinKeys.ISurface> => {
       const known: AutoMovieGeometrySkinKeys.ISurface | undefined = await find("surface", request);
-      if (known !== undefined && known.corrected.length === 3 * source.reach.length) {
+      if (
+        known !== undefined && known.corrected.length === 3 * source.reach.length
+      ) {
         read.add(known);
         return known;
       }
@@ -57,7 +64,10 @@ export function keepSkinKeys(
     },
     shade: async (request, surface): Promise<Int16Array> => {
       const known: AutoMovieGeometrySkinKeys.ISurface | undefined = await find("shading", request);
-      if (known !== undefined && known.shading.length === surface.corrected.length) return known.shading;
+      if (
+        known !== undefined && known.shading.length === surface.corrected.length
+      )
+        return known.shading;
       const shading: Int16Array = await solver().shade(
         request,
         read.has(surface) ? await solver().solve(request, Promise.resolve()) : surface,
@@ -93,22 +103,40 @@ export function keepSkinKeys(
     return lanes;
   }
 
-  function requestDigest(request: AutoMovieGeometrySkinKeys.IRequest): Promise<Uint8Array> {
+  function requestDigest(
+    request: AutoMovieGeometrySkinKeys.IRequest,
+  ): Promise<Uint8Array> {
     let sum: Promise<Uint8Array> | undefined = digests.get(request);
-    if (sum === undefined) digests.set(request, (sum = digest(AutoMovieGeometrySkinKeys.describe(request))));
+    if (sum === undefined)
+      digests.set(request, (sum = digest(AutoMovieGeometrySkinKeys.describe(request))));
     return sum;
   }
 
-  async function addressOf(kind: string, request: AutoMovieGeometrySkinKeys.IRequest): Promise<string> {
+  async function addressOf(
+    kind: string,
+    request: AutoMovieGeometrySkinKeys.IRequest,
+  ): Promise<string> {
     return nameBy([await skin, kind, await requestDigest(request)]);
   }
 
-  async function nameOf({ program, tolerance, limits, poses }: ISkinKeyChoice): Promise<string> {
-    return nameBy([await skin, "choice", program, tolerance, limits ?? null, poses]);
+  async function nameOf(
+    { program, tolerance, limits, poses }: ISkinKeyChoice,
+  ): Promise<string> {
+    return nameBy([
+      await skin,
+      "choice",
+      program,
+      tolerance,
+      limits ?? null,
+      poses,
+    ]);
   }
 
   /** The digest of the poses that a choice asked for. */
-  async function digestOf({ requestOf }: ISkinKeyChoice, asked: readonly number[]): Promise<Uint8Array> {
+  async function digestOf(
+    { requestOf }: ISkinKeyChoice,
+    asked: readonly number[],
+  ): Promise<Uint8Array> {
     return digest(
       AutoMovieGeometrySkinKeys.describe(
         await Promise.all(asked.map((pose: number): Promise<Uint8Array> => requestDigest(requestOf(pose)))),
@@ -121,7 +149,9 @@ export function keepSkinKeys(
     request: AutoMovieGeometrySkinKeys.IRequest,
   ): Promise<AutoMovieGeometrySkinKeys.ISurface | undefined> {
     try {
-      const body: Uint8Array<ArrayBuffer> | undefined = await load(await addressOf(kind, request));
+      const body: Uint8Array<ArrayBuffer> | undefined = await load(
+        await addressOf(kind, request),
+      );
       return body === undefined ? undefined : coder.decode(body);
     } catch {
       return undefined;
@@ -129,7 +159,9 @@ export function keepSkinKeys(
   }
 
   /** Read a whole entry, undefined where none is. */
-  async function load(address: string): Promise<Uint8Array<ArrayBuffer> | undefined> {
+  async function load(
+    address: string,
+  ): Promise<Uint8Array<ArrayBuffer> | undefined> {
     try {
       const bytes: Uint8Array<ArrayBuffer> | null = await store.read(address);
       if (bytes === null) return undefined;
@@ -140,7 +172,10 @@ export function keepSkinKeys(
     }
   }
 
-  async function save(address: string, body: Uint8Array<ArrayBuffer>): Promise<void> {
+  async function save(
+    address: string,
+    body: Uint8Array<ArrayBuffer>,
+  ): Promise<void> {
     const bytes: Uint8Array<ArrayBuffer> = new Uint8Array(DIGEST + body.length);
     bytes.set(await digest(body));
     bytes.set(body, DIGEST);
@@ -154,7 +189,9 @@ export function keepSkinKeys(
     surface: AutoMovieGeometrySkinKeys.ISurface,
   ): void {
     const body: Uint8Array<ArrayBuffer> = coder.encode(surface);
-    void (async (): Promise<void> => save(await addressOf(kind, request), body))().catch((): void => undefined);
+    void (async (): Promise<void> => save(await addressOf(kind, request), body))().catch(
+      (): void => undefined,
+    );
   }
 }
 
@@ -163,14 +200,20 @@ async function digest(bytes: Uint8Array<ArrayBuffer>): Promise<Uint8Array> {
 }
 
 async function nameBy(parts: readonly unknown[]): Promise<string> {
-  return Array.from(await digest(AutoMovieGeometrySkinKeys.describe(parts)), (byte: number): string =>
+  return Array.from(await digest(AutoMovieGeometrySkinKeys.describe(parts)), (
+    byte: number,
+  ): string =>
     byte.toString(16).padStart(2, "0"),
   ).join("");
 }
 
 /** Whether bytes begin with a digest. */
 function same(sum: Uint8Array, bytes: Uint8Array): boolean {
-  return bytes.length >= DIGEST && sum.every((byte: number, i: number): boolean => byte === bytes[i]);
+  return bytes.length >= DIGEST &&
+    sum.every((
+    byte: number,
+    i: number,
+  ): boolean => byte === bytes[i]);
 }
 
 /** Bytes of a digest. */

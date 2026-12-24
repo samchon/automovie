@@ -6,12 +6,6 @@ import type {
 import type { AutoMovieArchetypeCello } from "../../models/music/AutoMovieArchetypeCello";
 import { scaled } from "../authored-measures/scaled";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelOutlinePoint,
-  D
->;
-
 /**
  * The outline of a violin's, a cello's or a guitar's body as one ring of an
  * extrusion: a round lower bout, the waist drawn in and a round upper bout. It
@@ -60,3 +54,9 @@ export function bowedOutline<D extends string>(
     ...waist(-1).reverse(),
   ];
 }
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+type Point<D extends string> = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  D
+>;

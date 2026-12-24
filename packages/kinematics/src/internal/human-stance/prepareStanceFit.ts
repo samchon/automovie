@@ -1,10 +1,10 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryPhysics as Geometry,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryTwoBoneReachOperations as Triangle,
@@ -13,11 +13,11 @@ import {
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
-  IAutoMovieFitDigitDescent as Descent,
-  IAutoMovieJointPose as Joint,
-  IAutoMovieMotionHumanFitGoals as Goals,
   IAutoMovieResolvedBones as Bones,
+  IAutoMovieFitDigitDescent as Descent,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieMotionHumanFitGoals as Goals,
+  IAutoMovieJointPose as Joint,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
@@ -38,16 +38,6 @@ const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
 const precision: number = Film.FILM_REFINEMENT;
 const lever: number =
   precision / (2 * Math.sin((Film.FILM_REFINEMENT_ANGLE * Q.DEG2RAD) / 2));
-
-interface IReading extends Descent.IReading {
-  readonly root: Frame;
-  readonly joints: Joint[];
-  readonly bones: Bones;
-  readonly outside: number;
-  readonly balanceStatus: Balance.ISupportMarginEvaluation["status"];
-  readonly miss: number;
-  readonly where: string;
-}
 
 // Geometry's projected task descent implements Ceres 70d6efc7c7
 // (levenberg_marquardt_strategy.cc:158-171, trust_region_minimizer.cc:801-826,
@@ -208,7 +198,10 @@ export function prepareStanceFit(
       const joints = model.unpack(x);
       const bones = entered ? input.bones : model.resolve(joints);
       const facing = x[count] ? Q.multiply(turn, yaw(x[count]!)) : turn;
-      const rotation = Q.multiply(Q.multiply(facing, pitch(x[0]!)), roll(x[1]!));
+      const rotation = Q.multiply(
+        Q.multiply(facing, pitch(x[0]!)),
+        roll(x[1]!),
+      );
       const local = site(first, bones);
       const offset = Q.rotateVector(rotation, local.position);
       const position =
@@ -381,7 +374,9 @@ export function prepareStanceFit(
               kind: "dir",
               bone: actualBone,
               dir: actualForward,
-              targetBone: task.tangent === "relative" ? relative?.bone : undefined,
+              targetBone: task.tangent === "relative"
+                ? relative?.bone
+                : undefined,
               targetDir: task.tangent === "relative" ? tangent : undefined,
               addTarget: false,
               scale: lever,
@@ -460,9 +455,7 @@ export function prepareStanceFit(
                 const segs = (rig.geometry ?? rig.segments ?? rig.profile)
                   ?.segments;
                 for (const boneName of [toeBone, bearing.part] as const) {
-                  const shapes = segs?.find(
-                    (s) => s.bone === boneName,
-                  )?.shapes;
+                  const shapes = segs?.find((s) => s.bone === boneName)?.shapes;
                   for (const shape of shapes ?? []) {
                     const core = Geometry.modelSolidCore(shape);
                     let lateral = core.radius;
@@ -1048,7 +1041,10 @@ export function prepareStanceFit(
         let solvedClearance = runClearance(localRadius);
         if (atKey && !valid(solvedClearance.reading)) {
           const retry = runClearance(undefined);
-          if (valid(retry.reading) || retry.reading.miss < solvedClearance.reading.miss) {
+          if (
+            valid(retry.reading) ||
+            retry.reading.miss < solvedClearance.reading.miss
+          ) {
             solvedClearance = retry;
           }
         }
@@ -1065,4 +1061,14 @@ export function prepareStanceFit(
       accepted: valid(result),
     };
   };
+}
+
+interface IReading extends Descent.IReading {
+  readonly root: Frame;
+  readonly joints: Joint[];
+  readonly bones: Bones;
+  readonly outside: number;
+  readonly balanceStatus: Balance.ISupportMarginEvaluation["status"];
+  readonly miss: number;
+  readonly where: string;
 }

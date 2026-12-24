@@ -78,7 +78,9 @@ export namespace AutoMovieMotionHumanPose {
     IAutoMovieMotionHumanPose.IExercise<Instant> & Required<Pick<IAutoMovieMotionHumanPose.IExercise<Instant>, "support">>;
 
   /** Shapes a body that nothing bears passes through, each with its lift over the entry. */
-  export interface IFreeExercise<Instant extends string = IAutoMovieMotionHumanPhases.Instant> {
+  export interface IFreeExercise<
+    Instant extends string = IAutoMovieMotionHumanPhases.Instant,
+  > {
     /** The shapes in increasing time, at least two. */
     keys: readonly (Omit<IAutoMovieMotionHumanPose.IExercise<Instant>["keys"][number], "posture"> & {
       posture: IAutoMovieMotionHumanExerciseKey.IKey;

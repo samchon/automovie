@@ -40,7 +40,9 @@ export function registerHumanBodyTemplate(
     to.push(image);
   }
   const spline: IHumanThinPlateSpline = prepareHumanThinPlateSpline(from, to);
-  const template: IHumanBodyWeightTemplate = decodeHumanBodyWeightSource(source);
+  const template: IHumanBodyWeightTemplate = decodeHumanBodyWeightSource(
+    source,
+  );
   const { positions: original, indices }: IHumanBodyWeightTemplate = template;
   const positions: Float64Array = new Float64Array(original.length);
   const src: AutoMovieVector3Tuple = [0, 0, 0];
@@ -77,5 +79,11 @@ export function registerHumanBodyTemplate(
     milliseconds: performance.now() - tMesh,
     counts,
   });
-  return { template, spline, positions, surface, normals: humanBodyTemplateNormals(positions, indices) };
+  return {
+    template,
+    spline,
+    positions,
+    surface,
+    normals: humanBodyTemplateNormals(positions, indices),
+  };
 }

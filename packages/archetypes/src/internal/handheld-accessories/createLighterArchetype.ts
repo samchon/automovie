@@ -10,12 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
 import { drawSmoking } from "./drawSmoking";
 
-type Dimension = AutoMovieArchetypeSmoking.Dimension;
-
-/** An authored press of the gas button and the flame's place above it, metres. */
-const BUTTON_TRAVEL: number = 0.003;
-const FLAME_HEIGHT: number = 0.015;
-
 /**
  * A pocket lighter standing on its base, its spark wheel across the top and its
  * gas button behind the wheel, toward `-Z`.
@@ -131,3 +125,9 @@ export function createLighterArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeSmoking.Dimension;
+/** An authored press of the gas button and the flame's place above it, metres. */
+const BUTTON_TRAVEL: number = 0.003;
+
+const FLAME_HEIGHT: number = 0.015;

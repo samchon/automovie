@@ -29,17 +29,25 @@ export function humanOralCavity(
   index: number,
 ): Pick<IAutoMovieHumanOralAnatomy, "cavity" | "pharynx" | "palate"> {
   const mucosa: number = HUMAN_MOUTH_PRIOR_MUCOSA;
-  const [incisor, molar, last] = [at("centralIncisor"), at("firstMolar"), at("secondMolar")];
+  const [incisor, molar, last] = [
+    at("centralIncisor"),
+    at("firstMolar"),
+    at("secondMolar"),
+  ];
   const occlusal: number = molar.neck[1] + molar.axis[1] * molar.crown.height;
   const palate: AutoMovieVector2Tuple = [
     molar.neck[0],
-    Math.max(
-      occlusal + index * 2 * molar.neck[2],
-      tongue.dorsum + mucosa,
-    ),
+    Math.max(occlusal + index * 2 * molar.neck[2], tongue.dorsum + mucosa),
   ];
-  const ridge: AutoMovieVector2Tuple = [incisor.neck[0] - incisor.crown.depth / 2, incisor.neck[1]];
-  const section = (x: number, width: number, roof: number): IAutoMovieHumanOralCavitySection => {
+  const ridge: AutoMovieVector2Tuple = [
+    incisor.neck[0] - incisor.crown.depth / 2,
+    incisor.neck[1],
+  ];
+  const section = (
+    x: number,
+    width: number,
+    roof: number,
+  ): IAutoMovieHumanOralCavitySection => {
     const floor: number = tongue.floor - mucosa;
     const half: number = (roof - floor) / 2;
     return { x, y: floor + half, width, up: half, down: half, sweep: 0 };
@@ -54,8 +62,12 @@ export function humanOralCavity(
       ridge[1] + (palate[1] - ridge[1]) * smoothstep5(t),
     );
   });
-  cavity.push(section(
-    tongue.back, last.neck[2] - (last.out[2] * last.crown.depth) / 2, tongue.dorsum + mucosa,
-  ));
+  cavity.push(
+    section(
+      tongue.back,
+      last.neck[2] - (last.out[2] * last.crown.depth) / 2,
+      tongue.dorsum + mucosa,
+    ),
+  );
   return { cavity, palate, pharynx: [tongue.back - mucosa, cavity.at(-1)!.y] };
 }

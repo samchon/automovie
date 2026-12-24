@@ -4,10 +4,10 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -29,7 +29,12 @@ export function prepareClimbClock({
     errors.push(motionFinding(owner, "parameter", ["props", "count"], count,
       "a positive whole tread count with two events per step", "The flight cannot be enumerated.",
       "Specify a representable number of treads."));
-  if (!end || end === "start" || end === "end" || /^(toeOff|treadContact)[1-9]\d*$/.test(end))
+  if (
+    !end ||
+    end === "start" ||
+    end === "end" ||
+    /^(toeOff|treadContact)[1-9]\d*$/.test(end)
+  )
     errors.push(motionFinding(owner, "reference", ["props", "end"], end, "a distinct landing instant",
       "The landing must separate the climb from settling.", "Name the last landing."));
   if (entry.rotation.x !== 0 || entry.rotation.z !== 0)
@@ -45,7 +50,12 @@ export function prepareClimbClock({
       "Declare the stepping period, swing share, settle, clearance and setback."));
   function dimension(key: string, value: number, gait: boolean): void {
     const zero: boolean = key === "start" || key === "edge";
-    if (!((zero ? value >= 0 : value > 0) && value <= Number.MAX_VALUE && (key !== "swing" || value < 1)))
+    if (
+      !((zero ? value >= 0 : value > 0) &&
+      value <= Number.MAX_VALUE &&
+      (key !== "swing" ||
+      value < 1))
+    )
       errors.push(motionFinding(owner, "range", gait ? ["props", "steps", key] : ["props", key], value,
         key === "swing" ? "a fraction strictly between zero and one" : zero ? "a nonnegative distance" : "a positive value",
         "Invalid stair " + key + ".", "Correct the " + key + "."));
@@ -53,13 +63,22 @@ export function prepareClimbClock({
   dimension("riser", riser, false);
   dimension("tread", tread, false);
   dimension("start", start, false);
-  if (steps) for (const name of ["period", "swing", "settle", "clearance", "edge"] as const)
+  if (steps) for (
+    const name of
+    ["period", "swing", "settle", "clearance", "edge"] as const
+  )
     dimension(name, steps[name], true);
   if (errors.length || !steps) return { success: false, value: null, errors };
 
   const heel: number | undefined = measure("heel");
   const length: number | undefined = measure("footLength");
-  if (heel === undefined || length === undefined || !(0 < heel && heel < length && length <= Number.MAX_VALUE))
+  if (
+    heel === undefined ||
+    length === undefined ||
+    !(0 < heel &&
+    heel < length &&
+    length <= Number.MAX_VALUE)
+  )
     return motionFailure(owner, "reference", null, "a measured standing heel and foot length",
       "The first nosing cannot be placed relative to the toes.");
   const { period, swing, settle, clearance, edge } = steps;
@@ -90,14 +109,19 @@ export function prepareClimbClock({
     const nosing: number = first + (level - 1) * tread;
     // Short treads permit overhang only on the downhill side. The last
     // nosing opens onto a landing, so both heels can pass it.
-    const setback: number = centre >= edge ? centre
-      : up && level < count ? tread - edge - length : edge;
+    const setback: number = centre >= edge
+      ? centre
+      : up && level < count
+        ? tread - edge - length
+        : edge;
     const station: number = nosing + setback + heel;
     const height: number = level * (up ? riser : -riser);
     const prior: IClimbClock["steps"][number] | undefined = plan.at(-1);
     const span: number = station - (prior?.station ?? 0);
     if (!(station <= Number.MAX_VALUE && Math.abs(height) <= Number.MAX_VALUE &&
-        nosing > (prior?.nosing ?? 0) && span > 0 && height !== (prior?.height ?? 0) &&
+        nosing > (prior?.nosing ??
+          0) && span > 0 && height !== (prior?.height ??
+          0) &&
         station > nosing && (level === count || station < nosing + tread)))
       return motionFailure(owner, "support", level, "a distinct tread under the ankle",
         "The flight or sole setback leaves no standing station.", ["props", "tread"]);
@@ -118,13 +142,29 @@ export function prepareClimbClock({
           "The operation clock loses a support change.", ["props", "steps", "swing"]);
       anchors["toeOff" + i] = leave;
       anchors["treadContact" + i] = touch;
-      events.push({ name: "toeOff" + i, filmSecond: leave }, { name: "treadContact" + i, filmSecond: touch });
+      events.push(
+        { name: "toeOff" + i, filmSecond: leave },
+        { name: "treadContact" + i, filmSecond: touch },
+      );
       plan.push({ side, leave, touch, station, height, nosing, position });
       previous = touch;
       side = side === "left" ? "right" : "left";
     }
   }
   const exit: Frame = { rotation: entry.rotation, position };
-  return { success: true, value: { entry, exit, arrival, end, seconds, anchors, events,
-    advance, clearance, steps: plan } };
+  return {
+    success: true,
+    value: {
+      entry,
+      exit,
+      arrival,
+      end,
+      seconds,
+      anchors,
+      events,
+      advance,
+      clearance,
+      steps: plan,
+    },
+  };
 }

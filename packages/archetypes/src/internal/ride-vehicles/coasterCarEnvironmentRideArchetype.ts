@@ -19,72 +19,6 @@ import { COASTER_CAR_BUILD } from "./COASTER_CAR_BUILD";
 import { COASTER_CAR_REFERENCE } from "./COASTER_CAR_REFERENCE";
 import { COASTER_CAR_UNITS } from "./COASTER_CAR_UNITS";
 
-type Dimension = AutoMovieArchetypeEnvironmentRide.CarDimension;
-type Form = Pick<
-  IAutoMovieModelDeclaration<AutoMovieArchetypeEnvironmentRide.CarAffordance, Dimension>,
-  "parts" | "joints" | "sites" | "relations"
->;
-
-/** What a car's shell, its upholstery and its steel look like and weigh. */
-const looksOf = (build: AutoMovieArchetypeEnvironmentRide.ICarBuild) =>
-  ({
-    shell: {
-      color: build.shellColor,
-      roughness: 0.45,
-      density: MATERIAL_DENSITIES.epoxyGlassFibre,
-    },
-    upholstery: {
-      color: build.upholsteryColor,
-      roughness: 0.87,
-      density: MATERIAL_DENSITIES.foamRubber,
-    },
-    steel: { color: build.steelColor, density: MATERIAL_DENSITIES.steel },
-  }) as const;
-
-/** The room that a car's wheels, its seat and its way in leave one another. */
-const drawOf = (
-  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
-): Omit<IAutoMovieModelDraw<Dimension>, "fixed"> => ({
-  family: "coaster-car",
-  units: COASTER_CAR_UNITS,
-  constraints: [
-    {
-      terms: { floorHeight: 1, wheelDiameter: -1 },
-      minimum: build.floor + build.wheelRoom.above,
-      reason: "The wheels turn under the floor.",
-    },
-    {
-      terms: { width: 0.5, seatWidth: -0.5, seatAside: -1 },
-      minimum: build.panel,
-      reason: "The seat stands inside the far side's panel.",
-    },
-    {
-      terms: { width: 0.5, seatWidth: -0.5, seatAside: 1 },
-      minimum: build.threshold,
-      reason: "A foot steps in between the seat and the threshold's edge.",
-    },
-    {
-      terms: { length: 0.5, boardingDepth: -0.5 },
-      minimum: build.front + build.boardingAhead,
-      reason: "The way in ends behind the car's front.",
-    },
-    {
-      terms: { length: 0.5, seatDepth: -0.5 },
-      minimum: build.seatBehind + build.back / 2,
-      reason: "The seat's back stands on the floor's length.",
-    },
-  ],
-  limits: {
-    seatAside: {
-      required: true,
-      minimum: 0,
-      maximum: null,
-      unit: "m",
-      source: "The seat stands in the middle or away from the threshold.",
-    },
-  },
-});
-
 /**
  * A single-seat amusement ride car: a chassis on four wheels under a floor, a seat
  * with a back, a panel round its front and its far side, and a lap bar where its
@@ -238,6 +172,72 @@ export function coasterCarEnvironmentRideArchetype(
     physics: mass === undefined ? null : { mass, material: "composite" },
   };
 }
+type Dimension = AutoMovieArchetypeEnvironmentRide.CarDimension;
+
+type Form = Pick<
+  IAutoMovieModelDeclaration<AutoMovieArchetypeEnvironmentRide.CarAffordance, Dimension>,
+  "parts" | "joints" | "sites" | "relations"
+>;
+
+/** What a car's shell, its upholstery and its steel look like and weigh. */
+const looksOf = (build: AutoMovieArchetypeEnvironmentRide.ICarBuild) =>
+  ({
+    shell: {
+      color: build.shellColor,
+      roughness: 0.45,
+      density: MATERIAL_DENSITIES.epoxyGlassFibre,
+    },
+    upholstery: {
+      color: build.upholsteryColor,
+      roughness: 0.87,
+      density: MATERIAL_DENSITIES.foamRubber,
+    },
+    steel: { color: build.steelColor, density: MATERIAL_DENSITIES.steel },
+  }) as const;
+
+/** The room that a car's wheels, its seat and its way in leave one another. */
+const drawOf = (
+  build: AutoMovieArchetypeEnvironmentRide.ICarBuild,
+): Omit<IAutoMovieModelDraw<Dimension>, "fixed"> => ({
+  family: "coaster-car",
+  units: COASTER_CAR_UNITS,
+  constraints: [
+    {
+      terms: { floorHeight: 1, wheelDiameter: -1 },
+      minimum: build.floor + build.wheelRoom.above,
+      reason: "The wheels turn under the floor.",
+    },
+    {
+      terms: { width: 0.5, seatWidth: -0.5, seatAside: -1 },
+      minimum: build.panel,
+      reason: "The seat stands inside the far side's panel.",
+    },
+    {
+      terms: { width: 0.5, seatWidth: -0.5, seatAside: 1 },
+      minimum: build.threshold,
+      reason: "A foot steps in between the seat and the threshold's edge.",
+    },
+    {
+      terms: { length: 0.5, boardingDepth: -0.5 },
+      minimum: build.front + build.boardingAhead,
+      reason: "The way in ends behind the car's front.",
+    },
+    {
+      terms: { length: 0.5, seatDepth: -0.5 },
+      minimum: build.seatBehind + build.back / 2,
+      reason: "The seat's back stands on the floor's length.",
+    },
+  ],
+  limits: {
+    seatAside: {
+      required: true,
+      minimum: 0,
+      maximum: null,
+      unit: "m",
+      source: "The seat stands in the middle or away from the threshold.",
+    },
+  },
+});
 
 /** The four wheels, by the sign of their place across and along the car. */
 const WHEELS = [
@@ -258,9 +258,18 @@ function declareLapBar(
   const { upholstery, steel } = looksOf(build);
   const floor = quantity<Dimension>("floorHeight");
   const aside = scaled(-1, quantity<Dimension>("seatAside"));
-  const lap = sum(floor, sum(quantity<Dimension>("seatHeight"), quantity<Dimension>("lapHeight")));
-  const beside = sum(scaled(0.5, quantity<Dimension>("seatWidth")), arms.beside);
-  const front = difference(scaled(0.5, quantity<Dimension>("seatDepth")), build.seatBehind);
+  const lap = sum(
+    floor,
+    sum(quantity<Dimension>("seatHeight"), quantity<Dimension>("lapHeight")),
+  );
+  const beside = sum(
+    scaled(0.5, quantity<Dimension>("seatWidth")),
+    arms.beside,
+  );
+  const front = difference(
+    scaled(0.5, quantity<Dimension>("seatDepth")),
+    build.seatBehind,
+  );
   const sides = [
     { side: "left", sign: 1 },
     { side: "right", sign: -1 },

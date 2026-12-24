@@ -6,7 +6,12 @@ export function scaledSeconds(
   { duration, reference }: IAutoMovieMotionHumanPhasesScaled,
   size: number | undefined,
 ): number | "service" | "timing" {
-  if (!(reference > 0 && duration >= 0 && Number.isFinite(reference) && Number.isFinite(duration)))
+  if (
+    !(reference > 0 &&
+    duration >= 0 &&
+    Number.isFinite(reference) &&
+    Number.isFinite(duration))
+  )
     return "timing";
   if (!duration) return 0;
   if (size === undefined) return "service";
@@ -15,7 +20,8 @@ export function scaledSeconds(
   // though the square roots of both operands are normal.
   const ratio: number = size / reference;
   const factor: number = Number.isFinite(ratio) && ratio >= 2.2250738585072014e-308
-    ? Math.sqrt(ratio) : Math.sqrt(size) / Math.sqrt(reference);
+    ? Math.sqrt(ratio)
+    : Math.sqrt(size) / Math.sqrt(reference);
   const seconds: number = duration * factor;
   return seconds > 0 && Number.isFinite(seconds) ? seconds : "timing";
 }

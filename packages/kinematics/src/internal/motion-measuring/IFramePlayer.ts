@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedFrame } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedFrame,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
 import type { IMeasureOpen } from "./IMeasureOpen";

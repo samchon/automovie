@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import { pushedBodies } from "../least-work/pushedBodies";
 import { additionSides } from "../solve-order/additionSides";
@@ -14,7 +18,9 @@ export function listChanged(
   statement: number,
   { ends, may, unknowns }: Pick<IAutoMovieResolvedReads.IStatement, "ends" | "may" | "unknowns">,
 ): Int32Array {
-  return Int32Array.from(new Set<number>(list())).sort((a: number, b: number): number => a - b);
+  return Int32Array.from(new Set<number>(list())).sort(
+    (a: number, b: number): number => a - b,
+  );
 
   function list(): readonly number[] {
     const one: IAutoMovieResolvedStatement = staging.statements[statement]!;

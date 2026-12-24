@@ -10,9 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { KERB_BANDS } from "./KERB_BANDS";
 import { KERB_UNITS } from "./KERB_UNITS";
 
-type Dimension = AutoMovieArchetypeKerb.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** Declare a road kerb or a free-standing step. */
 export function createKerb(
   params: AutoMovieArchetypeKerb.IParams,
@@ -31,8 +28,16 @@ export function createKerb(
     ? difference(depth, quantity<Dimension>("batterWidth"))
     : depth;
   const front = { part: kind, align: { y: "max", z: "min" } } as const;
-  const open = statedOrPublished<Dimension>(KERB_BANDS.kerb, KERB_UNITS, params);
-  const free = statedOrPublished<Dimension>(KERB_BANDS.step, KERB_UNITS, params);
+  const open = statedOrPublished<Dimension>(
+    KERB_BANDS.kerb,
+    KERB_UNITS,
+    params,
+  );
+  const free = statedOrPublished<Dimension>(
+    KERB_BANDS.step,
+    KERB_UNITS,
+    params,
+  );
   const batter = battered
     ? {
         batterWidth: {
@@ -128,6 +133,9 @@ export function createKerb(
     physics: { mass: quantity<Dimension>("mass"), material: "concrete" },
   };
 }
+type Dimension = AutoMovieArchetypeKerb.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** A level rectangle of the block, its back edge on the block's back. */
 function section(y: Value, length: Value, depth: Value) {

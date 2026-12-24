@@ -43,7 +43,8 @@ export async function runCases(
   function readStep(): ICaseStep | undefined {
     return readJsonLines<ICaseStep>(path.join(folder, "steps.jsonl")).at(-1);
   }
-  if (readRows().length !== 0) throw new Error(`${folder} holds the cases of another run.`);
+  if (readRows().length !== 0)
+    throw new Error(`${folder} holds the cases of another run.`);
 
   let printed: number = 0;
   function follow(): IUnitRow[] {
@@ -63,8 +64,12 @@ export async function runCases(
       // The step is read first, so a verdict that comes meanwhile closes it.
       const step: ICaseStep | undefined = readStep();
       const rows: IUnitRow[] = follow();
-      if (step === undefined || stopped.length !== 0 || !isOpenCase(rows, step)) return;
-      if (monotonicMs() - step.startedMs >= step.limitMs && killWorker(step.pid)) stopped.push(step);
+      if (step === undefined || stopped.length !== 0 || !isOpenCase(rows, step))
+        return;
+      if (
+        monotonicMs() - step.startedMs >= step.limitMs && killWorker(step.pid)
+      )
+        stopped.push(step);
     });
     clean &&= code === 0;
 
@@ -73,7 +78,10 @@ export async function runCases(
       ? "The worker ended before the case did."
       : `Stopped after its limit of ${stopped[0]!.limitMs} ms.`;
     // Without this verdict the next worker would meet the same case again.
-    for (const row of code === 0 ? [] : settleCases(readRows(), step, reason, stopped.length === 0 ? "failed" : "not finished"))
+    for (
+      const row of
+      code === 0 ? [] : settleCases(readRows(), step, reason, stopped.length === 0 ? "failed" : "not finished")
+    )
       appendJsonLine(ledger, row);
     const rows: IUnitRow[] = follow();
     if (rows.length === 0) break;

@@ -4,8 +4,8 @@ import type { AutoMovieArchetypeScenicShip } from "../../models/vehicles/water/A
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { ShipFittings } from "./ShipFittings";
 import { touching } from "../contact-surfaces/touching";
+import type { ShipFittings } from "./ShipFittings";
 import { declareShipHelm } from "./declareShipHelm";
 import { declareShipHouse } from "./declareShipHouse";
 import { declareShipHull } from "./declareShipHull";
@@ -38,7 +38,10 @@ export function createScenicShipArchetype(
     ...(kind === "wheelhouse" ? [declareShipHouse()] : []),
     declareShipHelm(kind === "oared"),
   ];
-  const hull = declareShipHull(kind === "wheelhouse" ? "#344d62" : "#634b37", oars?.posts);
+  const hull = declareShipHull(
+    kind === "wheelhouse" ? "#344d62" : "#634b37",
+    oars?.posts,
+  );
   const deck: Expr = own("freeboard");
   // Inboard of the port rail; a rowed ship's passage runs down its middle.
   const beside: Expr = difference<Dimension>(

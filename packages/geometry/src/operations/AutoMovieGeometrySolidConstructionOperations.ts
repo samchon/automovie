@@ -1,5 +1,5 @@
-import { admitConstruction as internalAdmitConstruction } from "../internal/solid-construction/admitConstruction";
 import type { IConstructionSourceSlot as internalIConstructionSourceSlot } from "../internal/solid-construction/IConstructionSourceSlot";
+import { admitConstruction as internalAdmitConstruction } from "../internal/solid-construction/admitConstruction";
 import { isOnSolidChartSegment as internalIsOnSolidChartSegment } from "../internal/solid-construction/isOnSolidChartSegment";
 import { parameterConstructionViews as internalParameterConstructionViews } from "../internal/solid-construction/parameterConstructionViews";
 import { partConstructionViews as internalPartConstructionViews } from "../internal/solid-construction/partConstructionViews";

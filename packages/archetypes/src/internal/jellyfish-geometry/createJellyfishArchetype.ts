@@ -9,9 +9,6 @@ import { declareRadialLimbs } from "../jointed-legs/declareRadialLimbs";
 import { JELLYFISH_BUILD } from "./JELLYFISH_BUILD";
 import { JELLYFISH_UNITS } from "./JELLYFISH_UNITS";
 
-type Dimension = AutoMovieArchetypeJellyfish.Dimension;
-type Affordance = AutoMovieArchetypeJellyfish.Affordance;
-
 /**
  * A domed bell with trailing tentacles and mouth arms.
  *
@@ -116,3 +113,6 @@ export function createJellyfishArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeJellyfish.Dimension;
+
+type Affordance = AutoMovieArchetypeJellyfish.Affordance;

@@ -9,23 +9,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { eyelid } from "../../../internal/social-act/eyelid";
-import { faceShown } from "../../../internal/social-act/faceShown";
-import { handGoal } from "../../../internal/social-act/handGoal";
-import { place } from "../../../internal/social-act/place";
-import { sided } from "../../../internal/social-act/sided";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { materialGrip } from "../../../internal/play/materialGrip";
 import { strokeStages } from "../../../internal/play/strokeStages";
 import { toolRounds } from "../../../internal/play/toolRounds";
 import { visits } from "../../../internal/play/visits";
-import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
-import { AutoMovieMotionHumanGrooming as Grooming } from "../../../primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming";
-import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
-import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { eyelid } from "../../../internal/social-act/eyelid";
+import { faceShown } from "../../../internal/social-act/faceShown";
+import { handGoal } from "../../../internal/social-act/handGoal";
+import { place } from "../../../internal/social-act/place";
+import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanGrooming as Grooming } from "../../../primitives/human/authoring/grooming/AutoMovieMotionHumanGrooming";
+import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
+import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import type { AutoMovieMotionHumanTextile as Textile } from "./AutoMovieMotionHumanTextile";
 
 type Operand = contactPlay.Operand;
@@ -73,9 +73,18 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     strokes: { count: 8, seconds: 2.5 },
     jawOpen: 0.25,
     quadrants: {
-      left: { from: { x: -0.03, y: 0, z: 0.004 }, to: { x: -0.018, y: 0, z: -0.004 } },
-      front: { from: { x: -0.006, y: 0, z: 0.004 }, to: { x: 0.006, y: 0, z: -0.004 } },
-      right: { from: { x: 0.018, y: 0, z: 0.004 }, to: { x: 0.03, y: 0, z: -0.004 } },
+      left: {
+        from: { x: -0.03, y: 0, z: 0.004 },
+        to: { x: -0.018, y: 0, z: -0.004 },
+      },
+      front: {
+        from: { x: -0.006, y: 0, z: 0.004 },
+        to: { x: 0.006, y: 0, z: -0.004 },
+      },
+      right: {
+        from: { x: 0.018, y: 0, z: 0.004 },
+        to: { x: 0.03, y: 0, z: -0.004 },
+      },
     },
   } as const satisfies {
     strokes: IStrokes; jawOpen: number; quadrants: Record<string, IQuadrant>;
@@ -106,16 +115,33 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   }): IAutoMovieMotionHumanPlay {
     const { toothbrush, tip, hand, quadrants, strokes, rinseAndSpit } = props;
     const effector = { type: "held" as const, prop: toothbrush, site: tip };
-    const rows = quadrants.map((quadrant, i) => toolRounds({
-      name: `quadrant${i}`, after: i === quadrants.length - 1 ? "brushed" : `quadrant${i}Left`, ...strokes,
-      places: [on(effector, place("mouth"), quadrant.from), on(effector, place("mouth"), quadrant.to)],
-    }));
+    const rows = quadrants.map((quadrant, i) =>
+      toolRounds({
+        name: `quadrant${i}`,
+        after: i === quadrants.length - 1 ? "brushed" : `quadrant${i}Left`,
+        ...strokes,
+        places: [
+          on(effector, place("mouth"), quadrant.from),
+          on(effector, place("mouth"), quadrant.to),
+        ],
+      }),
+    );
     const parts: Operand[] = [
       carried(toothbrush, hand),
-      arm(hand, rows.flatMap(({ stages }) => stages)),
-      faceShown("brushingJaw", { jawOpen: props.jawOpen }, {
-        onset: "start", hold: "quadrant0", offset: "brushed", end: "end",
-      }),
+      arm(
+        hand,
+        rows.flatMap(({ stages }) => stages),
+      ),
+      faceShown(
+        "brushingJaw",
+        { jawOpen: props.jawOpen },
+        {
+          onset: "start",
+          hold: "quadrant0",
+          offset: "brushed",
+          end: "end",
+        },
+      ),
     ];
     if (rinseAndSpit !== undefined)
       parts.push(AutoMovieMotionHumanTrunk.head({
@@ -190,42 +216,93 @@ export namespace AutoMovieMotionHumanGroomingTasks {
       ...(lever === undefined ? [] : [{ name: "closed", seconds: lever.closeSeconds }]),
     ], props.travelSeconds, "relax");
     function washing(side: AutoMovieHumanSide): Operand {
-      const effector = { type: "hand" as const, side, surface: "palm" as const };
-      const water: IAutoMovieMotionHumanEffectorGoal = { effector, target: palms[side], align: "frame" };
+      const effector = {
+        type: "hand" as const,
+        side,
+        surface: "palm" as const,
+      };
+      const water: IAutoMovieMotionHumanEffectorGoal = {
+        effector,
+        target: palms[side],
+        align: "frame",
+      };
       // The rubbing palm lies on the other one, wherever that is held.
-      const rubbed: IAutoMovieMotionFrameTarget | undefined = props.mode === "place" ? props.places[side]
-        : props.mode === "face" ? place(sided("cheek", side))
-        : side === hand ? place(sided("palm", other(hand))) : undefined;
-      return arm(side, spans.flatMap((span): readonly strokeStages.Stage[] => {
-        const { count } = strokes;
-        switch (span.start) {
-          case "opened":
-          case "closed":
-            return lever === undefined || side !== hand ? [] : [
-              { type: "goal", ...span, touch: true, goal: { effector, target: lever.at, align: "contact" } },
-            ];
-          case "lather":
-            return rubbed === undefined
-              ? [{ type: "goal", ...span, goal: water }]
-              : strokeStages({ ...span, count, touch: true, from: on(effector, rubbed), to: on(effector, rubbed, along) });
-          case "splashed":
-            return rubbed === undefined ? [] : [{ type: "goal", ...span, touch: true, goal: on(effector, rubbed) }];
-          default:
-            return [{ type: "goal", ...span, goal: water }];
-        }
-      }));
+      const rubbed: IAutoMovieMotionFrameTarget | undefined = props.mode === "place"
+        ? props.places[side]
+        : props.mode === "face"
+          ? place(sided("cheek", side))
+          : side === hand
+            ? place(sided("palm", other(hand)))
+            : undefined;
+      return arm(
+        side,
+        spans.flatMap((span): readonly strokeStages.Stage[] => {
+          const { count } = strokes;
+          switch (span.start) {
+            case "opened":
+            case "closed":
+              return lever === undefined || side !== hand
+                ? []
+                : [
+                    {
+                      type: "goal",
+                      ...span,
+                      touch: true,
+                      goal: { effector, target: lever.at, align: "contact" },
+                    },
+                  ];
+            case "lather":
+              return rubbed === undefined
+                ? [{ type: "goal", ...span, goal: water }]
+                : strokeStages({
+                    ...span,
+                    count,
+                    touch: true,
+                    from: on(effector, rubbed),
+                    to: on(effector, rubbed, along),
+                  });
+            case "splashed":
+              return rubbed === undefined
+                ? []
+                : [
+                    {
+                      type: "goal",
+                      ...span,
+                      touch: true,
+                      goal: on(effector, rubbed),
+                    },
+                  ];
+            default:
+              return [{ type: "goal", ...span, goal: water }];
+          }
+        }),
+      );
     }
-    return contactPlay.sequence("washFaceAndHands", { phases: [
-      { name: "approach", length: props.approach, fixed: true, event: false },
-      ...phases,
-      { name: "relax", length: props.withdraw, fixed: true },
-    ] }, [
-      AutoMovieMotionHumanTrunk.lean({
-        toward: { type: "target", target: place("bowl", props.washbasin) },
-        angle: props.leanDegrees, start: "start", end: "end",
-      }),
-      ...SIDES.map(washing),
-    ], "lather");
+    return contactPlay.sequence(
+      "washFaceAndHands",
+      {
+        phases: [
+          {
+            name: "approach",
+            length: props.approach,
+            fixed: true,
+            event: false,
+          },
+          ...phases,
+          { name: "relax", length: props.withdraw, fixed: true },
+        ],
+      },
+      [
+        AutoMovieMotionHumanTrunk.lean({
+          toward: { type: "target", target: place("bowl", props.washbasin) },
+          angle: props.leanDegrees,
+          start: "start",
+          end: "end",
+        }),
+        ...SIDES.map(washing),
+      ],
+      "lather",
+    );
   }
 
   /** Take a towel by two particles, draw it to and fro over the skin and lay it back. */
@@ -247,7 +324,9 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   }): IAutoMovieMotionHumanPlay {
     const { towel, grasp, ends, draws, drawSeconds } = props;
     const turns: readonly string[] = [
-      "drying", ...Array.from({ length: draws - 1 }, (_, i) => `draw${i + 1}`), "dried",
+      "drying",
+      ...Array.from({ length: draws - 1 }, (_, i) => `draw${i + 1}`),
+      "dried",
     ];
     return contactPlay.sequence("towelDry", { phases: [
       { name: "approach", length: props.approach, fixed: true, event: false },
@@ -299,14 +378,19 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   }): IAutoMovieMotionHumanPlay {
     const { prop, hand, strokes } = props;
     const effector = { type: "held" as const, prop, site: props.site };
-    const path: readonly [Skin, ...Skin[]] = typeof props.path === "string" ? COMB_PATHS[props.path] : props.path;
+    const path: readonly [Skin, ...Skin[]] = typeof props.path === "string"
+      ? COMB_PATHS[props.path]
+      : props.path;
     const [root, ...along] = path;
     // Back over the last place but one, off the hair.
     const over: Skin = along.at(-2) ?? root;
     const { phases, stages } = toolRounds({
-      name: "combing", after: "relax", ...strokes,
+      name: "combing",
+      after: "relax",
+      ...strokes,
       places: [
-        on(effector, skinAt(root)), ...along.map((skin) => on(effector, skinAt(skin))),
+        on(effector, skinAt(root)),
+        ...along.map((skin) => on(effector, skinAt(skin))),
         on(effector, skinAt(over), { x: 0, y: TOOL_LIFT, z: 0 }),
       ],
     });
@@ -375,11 +459,20 @@ export namespace AutoMovieMotionHumanGroomingTasks {
         }],
       }];
     });
-    return stroked("shaveFace", props, courses.flatMap(({ phases }) => phases), [
-      carried(razor, hand),
-      watching(props.mirror),
-      arm(hand, courses.flatMap(({ stages }) => stages)),
-    ], "zone0");
+    return stroked(
+      "shaveFace",
+      props,
+      courses.flatMap(({ phases }) => phases),
+      [
+        carried(razor, hand),
+        watching(props.mirror),
+        arm(
+          hand,
+          courses.flatMap(({ stages }) => stages),
+        ),
+      ],
+      "zone0",
+    );
   }
 
   /**
@@ -409,17 +502,33 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     strokeMetres: number;
   }): IAutoMovieMotionHumanPlay {
     const { applicator, hand, compact, strokes } = props;
-    const effector = { type: "held" as const, prop: applicator, site: props.tip };
-    const skin = props.at ?? (props.kind === "mascara" ? eyelid(props.targetSide) : place(sided("cheek", props.targetSide)));
+    const effector = {
+      type: "held" as const,
+      prop: applicator,
+      site: props.tip,
+    };
+    const skin = props.at ??
+      (props.kind === "mascara" ? eyelid(props.targetSide) : place(sided("cheek", props.targetSide)));
     const { phases, stages } = toolRounds({
-      name: "applying", after: "relax", ...strokes,
-      places: [on(effector, skin), on(effector, skin, { x: 0, y: 0, z: props.strokeMetres })],
+      name: "applying",
+      after: "relax",
+      ...strokes,
+      places: [
+        on(effector, skin),
+        on(effector, skin, { x: 0, y: 0, z: props.strokeMetres }),
+      ],
     });
-    return stroked("applyMakeup", props, phases, [
-      carried(applicator, hand),
-      ...showingCompact(compact, props.mirror, other(hand), props.view),
-      arm(hand, stages),
-    ], "applying");
+    return stroked(
+      "applyMakeup",
+      props,
+      phases,
+      [
+        carried(applicator, hand),
+        ...showingCompact(compact, props.mirror, other(hand), props.view),
+        arm(hand, stages),
+      ],
+      "applying",
+    );
   }
 
   /** Hold an open compact up and look into it. */
@@ -430,14 +539,25 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     view: IAutoMovieMotionFrameTarget;
     holdSeconds: number;
   }): IAutoMovieMotionHumanPlay {
-    return contactPlay("checkCompactMirror", {
-      approach: props.approach, hold: props.holdSeconds, withdraw: props.withdraw,
-    }, showingCompact(props.compact, props.mirror, props.hand, props.view), "applying", "relax");
+    return contactPlay(
+      "checkCompactMirror",
+      {
+        approach: props.approach,
+        hold: props.holdSeconds,
+        withdraw: props.withdraw,
+      },
+      showingCompact(props.compact, props.mirror, props.hand, props.view),
+      "applying",
+      "relax",
+    );
   }
 
   /** Where the sponge touches in turn on a body wash with the right hand. */
   export const WASH_REGIONS = [
-    "shoulderLeft", "upperArmLeft", "sternum", "abdomen",
+    "shoulderLeft",
+    "upperArmLeft",
+    "sternum",
+    "abdomen",
   ] as const satisfies readonly AutoMovieHumanoidRegion[];
 
   /** One stage of a wash under the shower. */
@@ -478,10 +598,21 @@ export namespace AutoMovieMotionHumanGroomingTasks {
       };
 
   /** One stage of a wash under the shower. */
-  export function showerWash(props: ITiming & ShowerStage): IAutoMovieMotionHumanPlay {
+  export function showerWash(
+    props: ITiming & ShowerStage,
+  ): IAutoMovieMotionHumanPlay {
     const { approach, withdraw } = props;
-    function working(seconds: number, parts: readonly Operand[]): IAutoMovieMotionHumanPlay {
-      return contactPlay("showerWash", { approach, hold: seconds, withdraw }, parts, "working", "relax");
+    function working(
+      seconds: number,
+      parts: readonly Operand[],
+    ): IAutoMovieMotionHumanPlay {
+      return contactPlay(
+        "showerWash",
+        { approach, hold: seconds, withdraw },
+        parts,
+        "working",
+        "relax",
+      );
     }
     if (props.stage === "operateControl")
       return working(props.seconds, [handGoal({
@@ -508,36 +639,77 @@ export namespace AutoMovieMotionHumanGroomingTasks {
         }),
       ]);
     const { sponge, hand, regions, rub } = props;
-    const effector = { type: "held" as const, prop: sponge.prop, site: sponge.site };
+    const effector = {
+      type: "held" as const,
+      prop: sponge.prop,
+      site: sponge.site,
+    };
     const courses = regions.map((region, i): toolRounds.ICourse => {
       const name = `wash${i}`;
       const last: boolean = i + 1 === regions.length;
       const after: string = last ? "relax" : `${name}Left`;
       const goal = on(effector, skinAt(region));
-      const { phases, stages } = rub === undefined ? {
-        phases: [{ name, length: props.secondsPerRegion, fixed: true }],
-        stages: [{ type: "goal" as const, start: name, end: after, goal }],
-      } : toolRounds({
-        name, after, count: rub.count, seconds: props.secondsPerRegion,
-        places: [goal, on(effector, skinAt(region), { x: 0, y: 0, z: rub.metres })],
-      });
-      return { stages, phases: last ? phases : [...phases, { name: after, length: props.travelSeconds, fixed: true, event: false }] };
+      const { phases, stages } = rub === undefined
+        ? {
+            phases: [{ name, length: props.secondsPerRegion, fixed: true }],
+            stages: [{ type: "goal" as const, start: name, end: after, goal }],
+          }
+        : toolRounds({
+            name,
+            after,
+            count: rub.count,
+            seconds: props.secondsPerRegion,
+            places: [
+              goal,
+              on(effector, skinAt(region), { x: 0, y: 0, z: rub.metres }),
+            ],
+          });
+      return {
+        stages,
+        phases: last
+          ? phases
+          : [
+              ...phases,
+              {
+                name: after,
+                length: props.travelSeconds,
+                fixed: true,
+                event: false,
+              },
+            ],
+      };
     });
-    return stroked("showerWash", props, courses.flatMap(({ phases }) => phases), [
-      carried(sponge.prop, hand),
-      arm(hand, courses.flatMap(({ stages }) => stages)),
-    ], "wash0");
+    return stroked(
+      "showerWash",
+      props,
+      courses.flatMap(({ phases }) => phases),
+      [
+        carried(sponge.prop, hand),
+        arm(
+          hand,
+          courses.flatMap(({ stages }) => stages),
+        ),
+      ],
+      "wash0",
+    );
   }
 
   /** An act whose tool works between its approach and its withdrawal. */
   function stroked(
     name: string, { approach, withdraw }: ITiming, phases: toolRounds.ICourse["phases"], parts: readonly Operand[], decisive: string,
   ): IAutoMovieMotionHumanPlay {
-    return contactPlay.sequence(name, { phases: [
-      { name: "approach", length: approach, fixed: true, event: false },
-      ...phases,
-      { name: "relax", length: withdraw, fixed: true },
-    ] }, parts, decisive);
+    return contactPlay.sequence(
+      name,
+      {
+        phases: [
+          { name: "approach", length: approach, fixed: true, event: false },
+          ...phases,
+          { name: "relax", length: withdraw, fixed: true },
+        ],
+      },
+      parts,
+      decisive,
+    );
   }
 
   function showingCompact(
@@ -546,23 +718,45 @@ export namespace AutoMovieMotionHumanGroomingTasks {
   ): Operand[] {
     return [
       carried(compact, side),
-      arm(side, [{ type: "goal", start: "applying", end: "relax", goal: {
-        effector: { type: "held", prop: compact, site: mirror }, target: view, align: "frame",
-      } }]),
+      arm(side, [
+        {
+          type: "goal",
+          start: "applying",
+          end: "relax",
+          goal: {
+            effector: { type: "held", prop: compact, site: mirror },
+            target: view,
+            align: "frame",
+          },
+        },
+      ]),
       watching(place(mirror, compact)),
     ];
   }
 
   function watching(target: IAutoMovieMotionFrameTarget): Operand {
-    return AutoMovieMotionHumanLook.at({ target, recruit: "head", start: "start", end: "end" });
+    return AutoMovieMotionHumanLook.at({
+      target,
+      recruit: "head",
+      start: "start",
+      end: "end",
+    });
   }
 
-  function arm(side: AutoMovieHumanSide, stages: readonly strokeStages.Stage[]): Operand {
+  function arm(
+    side: AutoMovieHumanSide,
+    stages: readonly strokeStages.Stage[],
+  ): Operand {
     return AutoMovieMotionHumanReach.arm({ side, back: "end", stages });
   }
 
   function carried(prop: string, side: AutoMovieHumanSide): Operand {
-    return AutoMovieMotionHumanCustody.prepareCarry({ prop, sides: [side], start: "start", end: "end" });
+    return AutoMovieMotionHumanCustody.prepareCarry({
+      prop,
+      sides: [side],
+      start: "start",
+      end: "end",
+    });
   }
 
   function skinAt(skin: Skin): IAutoMovieMotionFrameTarget {
@@ -576,7 +770,10 @@ export namespace AutoMovieMotionHumanGroomingTasks {
     offset?: IAutoMovieVector3,
   ): IAutoMovieMotionHumanEffectorGoal {
     return {
-      effector, target, align: "contact", ...(offset === undefined ? {} : { offset: at(offset) }),
+      effector,
+      target,
+      align: "contact",
+      ...(offset === undefined ? {} : { offset: at(offset) }),
     };
   }
 

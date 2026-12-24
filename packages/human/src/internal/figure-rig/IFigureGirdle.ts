@@ -1,4 +1,8 @@
-import type { IAutoMovieRigCouplingSwing, IAutoMovieRigJoint, IAutoMovieRigLink } from "@automovie/interface";
+import type {
+  IAutoMovieRigCouplingSwing,
+  IAutoMovieRigJoint,
+  IAutoMovieRigLink,
+} from "@automovie/interface";
 
 /** The part between the chest and an upper arm, which rises with the arm. */
 export interface IFigureGirdle {

@@ -17,12 +17,9 @@ import {
 } from "@automovie/interface";
 
 import { applyKeyedChannelLimit } from "../../animation-channels/applyKeyedChannelLimit";
-
 import { prepareProjectClipSequence } from "../../keyframes/clip-playback/prepareProjectClipSequence";
-
 import { indexNodeChildren } from "../indexNodeChildren";
 import { bindProfile } from "./bindProfile";
-
 import { orderValueDrivers } from "./orderValueDrivers";
 import { prepareApplyCopy } from "./prepareApplyCopy";
 import { prepareApplyDriven } from "./prepareApplyDriven";
@@ -66,7 +63,9 @@ export function bindScene(
     nodesById.set(node.id, node);
     nodeIndexById.set(node.id, index);
   }
-  const source = input.clip === null ? null : prepareBoundClipSource(input.clip, nodes, nodeIndexById);
+  const source = input.clip === null
+    ? null
+    : prepareBoundClipSource(input.clip, nodes, nodeIndexById);
   const policy = (() => {
     const limits: ILimitEntry[] = [];
     const drivers: IAutoMovieDriver[] = [];
@@ -253,7 +252,13 @@ export function bindScene(
     }
     const { deferred, misses } = policy.driveWorld(world, localById);
     violations.push(...policy.findDriven(world, localById));
-    return { world, weights, violations, misses, deferredDrivers: copyDeferred ? structuredClone(deferred) : deferred };
+    return {
+      world,
+      weights,
+      violations,
+      misses,
+      deferredDrivers: copyDeferred ? structuredClone(deferred) : deferred,
+    };
   };
 }
 

@@ -11,18 +11,6 @@ import type {
 import { locateStatement } from "./locateStatement";
 import { stagingFinding } from "./stagingFinding";
 
-type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
-
-/** What was missed at one place that the author can change. */
-interface IPlace {
-  readonly segments: readonly (string | number)[];
-  readonly isDemand: boolean;
-
-  /** What was asked, as the subject of a sentence. */
-  readonly subject: string;
-  readonly answers: IAutoMovieStagingAnswer[];
-}
-
 /**
  * Name everything that the played motion does not reach.
  *
@@ -41,7 +29,10 @@ export function tellMissed(props: {
 }): readonly IFinding[] {
   const { staging, report } = props;
   const places: Map<string, IPlace> = new Map();
-  const gather = (place: Omit<IPlace, "answers">, answers: readonly IAutoMovieStagingAnswer[]): void => {
+  const gather = (
+    place: Omit<IPlace, "answers">,
+    answers: readonly IAutoMovieStagingAnswer[],
+  ): void => {
     const missed: readonly IAutoMovieStagingAnswer[] = answers.filter(
       ({ outcome }) => outcome.type !== "met" && (place.isDemand || outcome.type !== "untested"),
     );
@@ -50,12 +41,20 @@ export function tellMissed(props: {
     if (!places.has(name)) places.set(name, { ...place, answers: [] });
     places.get(name)!.answers.push(...missed);
   };
-  const bodyNumber = (id: string): number => staging.bodies.findIndex((body) => body.id === id);
+  const bodyNumber = (id: string): number => staging.bodies.findIndex(
+    (body) => body.id === id,
+  );
 
   staging.statements.forEach(({ statement, address }, number) => {
     const isDemand: boolean = (statement.type === "goal" || statement.type === "condition") && statement.required === true;
-    const at: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
-    gather({ segments: isDemand ? [...at, "required"] : at, isDemand, subject: "It" }, report.statements[number]?.answers ?? []);
+    const at: readonly (string | number)[] = locateStatement(
+      staging.staging.statements,
+      address,
+    );
+    gather(
+      { segments: isDemand ? [...at, "required"] : at, isDemand, subject: "It" },
+      report.statements[number]?.answers ?? [],
+    );
   });
   for (const { limit, answer } of report.limits)
     gather(
@@ -78,15 +77,32 @@ export function tellMissed(props: {
   return [...places.values()].flatMap(tellPlace);
 }
 
+type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
+
+/** What was missed at one place that the author can change. */
+interface IPlace {
+  readonly segments: readonly (string | number)[];
+  readonly isDemand: boolean;
+
+  /** What was asked, as the subject of a sentence. */
+  readonly subject: string;
+  readonly answers: IAutoMovieStagingAnswer[];
+}
+
 /** One finding for each kind and unit of the misses at one place. */
-function tellPlace({ segments, isDemand, subject, answers }: IPlace): readonly IFinding[] {
+function tellPlace(
+  { segments, isDemand, subject, answers }: IPlace,
+): readonly IFinding[] {
   const worst: Map<string, IAutoMovieStagingAnswer> = new Map();
   for (const answer of answers) {
     const name: string = `${kindOf(answer.outcome)}/${"remains" in answer.outcome ? answer.outcome.remains.unit : ""}`;
     const before: IAutoMovieStagingAnswer | undefined = worst.get(name);
-    if (before === undefined || missOf(answer.outcome) > missOf(before.outcome)) worst.set(name, answer);
+    if (before === undefined || missOf(answer.outcome) > missOf(before.outcome))
+      worst.set(name, answer);
   }
-  return Array.from(worst.values(), ({ outcome, part, interval, worst: second }) =>
+  return Array.from(worst.values(), (
+    { outcome, part, interval, worst: second },
+  ) =>
     stagingFinding({
       kind: kindOf(outcome),
       severity: isDemand ? "error" : "warning",
@@ -105,7 +121,9 @@ function tellPlace({ segments, isDemand, subject, answers }: IPlace): readonly I
   );
 }
 
-function kindOf(outcome: IAutoMovieStagingOutcome): AutoMovieStagingFindingKind {
+function kindOf(
+  outcome: IAutoMovieStagingOutcome,
+): AutoMovieStagingFindingKind {
   if (outcome.type === "untested") return "uncalculated";
   return outcome.type === "undecided" ? "undecided" : "missed";
 }

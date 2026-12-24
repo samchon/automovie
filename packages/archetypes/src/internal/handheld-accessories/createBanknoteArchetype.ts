@@ -8,8 +8,6 @@ import { sheetOf } from "../yielding-parts/sheetOf";
 import { BANKNOTE } from "./BANKNOTE";
 import { declareTabletopSites } from "./declareTabletopSites";
 
-type Dimension = AutoMovieArchetypeBanknote.Dimension;
-
 /** One banknote lying flat on its underside, its long side along `X`. */
 export function createBanknoteArchetype(
   params: AutoMovieArchetypeBanknote.IParams,
@@ -49,3 +47,5 @@ export function createBanknoteArchetype(
     physics: { mass: quantity("mass"), material: "paper" },
   };
 }
+
+type Dimension = AutoMovieArchetypeBanknote.Dimension;

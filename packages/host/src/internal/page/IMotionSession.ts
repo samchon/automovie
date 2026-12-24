@@ -1,5 +1,8 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerMotion, IAutoMovieCompilerStaging } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerStaging,
+} from "@automovie/interface";
 
 /** The operations of a compiler session that prepare one module. */
 export interface IMotionSession {

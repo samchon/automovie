@@ -1,6 +1,3 @@
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { ANGLE_PAST_RANGE } from "./ANGLE_PAST_RANGE";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieAngleRange,
@@ -11,6 +8,10 @@ import type {
   IAutoMovieValidateJointRom,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { ANGLE_PAST_RANGE } from "./ANGLE_PAST_RANGE";
 
 const prepareSwingTwistRange = AutoMovieGeometryKinematicsOperations.prepareSwingTwistRange;
 type IRomReport = AutoMovieGeometryJointRomOperations.IRomReport;

@@ -38,15 +38,27 @@ export function fitRecoveryTangentPiece(
   const width: number = 2 + 2 * (degree - 3);
   const rows: number[][] = [];
   const values: number[] = [];
-  const units: number[][] = Array.from({ length: degree + 1 }, (_: unknown, k: number): number[] =>
-    Array.from({ length: degree + 1 }, (_: unknown, i: number): number => (i === k ? 1 : 0)),
+  const units: number[][] = Array.from(
+    { length: degree + 1 },
+    (_: unknown, k: number): number[] =>
+      Array.from(
+        { length: degree + 1 },
+        (_: unknown, i: number): number => (i === k ? 1 : 0),
+      ),
   );
   for (const span of spans) {
     const common: number = Math.max(degree, span.x.length - 1);
-    const factor: number[][] = factorRecoveryBernsteinGram(common, (span.end - span.start) / (b - a));
+    const factor: number[][] = factorRecoveryBernsteinGram(
+      common,
+      (span.end - span.start) / (b - a),
+    );
     const basis: number[][] = units.map((unit: number[]): number[] =>
       AutoMovieGeometryBernsteinAlgebra64.elevateScalar(
-        AutoMovieGeometryBernsteinSubdivision64.restrictS(unit, (span.start - a) / (b - a), (span.end - a) / (b - a)),
+        AutoMovieGeometryBernsteinSubdivision64.restrictS(
+          unit,
+          (span.start - a) / (b - a),
+          (span.end - a) / (b - a),
+        ),
         common,
       ),
     );
@@ -66,7 +78,12 @@ export function fitRecoveryTangentPiece(
             row[2 * j - 2 + axis] = row[2 * j - 2 + axis]! + f * basis[j]![i]!;
           value +=
             f *
-            (source[axis][i]! - p[axis] - (basis[degree - 1]![i]! + basis[degree]![i]!) * (q[axis] - p[axis]));
+            (source[axis][i]! -
+              p[axis] -
+              (basis[degree -
+              1]![i]! +
+              basis[degree]![i]!) * (q[axis] -
+              p[axis]));
         }
         rows.push(row);
         values.push(value);
@@ -86,16 +103,27 @@ export function fitRecoveryTangentPiece(
     const share: number =
       left.reduce((sum: number, value: number, i: number): number => sum + value * values[i]!, 0) /
       decomposition.singularValues[k]!;
-    for (let j: number = 0; j < width; j++) solution[j] = solution[j]! + share * right[j]!;
+    for (let j: number = 0; j < width; j++)
+      solution[j] = solution[j]! + share * right[j]!;
   }
   // Detects overflow of this code's own arithmetic.
-  if (solution.some((value: number): boolean => !Number.isFinite(value))) return null;
+  if (solution.some((value: number): boolean => !Number.isFinite(value)))
+    return null;
   if (solution[0]! <= 0 || solution[1]! <= 0) return null;
-  const controls: Readonly<AutoMovieVector2Tuple>[] = [p, [p[0] + solution[0]! * u[0], p[1] + solution[0]! * u[1]]];
+  const controls: Readonly<AutoMovieVector2Tuple>[] = [
+    p,
+    [p[0] + solution[0]! * u[0], p[1] + solution[0]! * u[1]],
+  ];
   for (let j: number = 2; j <= degree - 2; j++)
     controls.push([p[0] + solution[2 * j - 2]!, p[1] + solution[2 * j - 1]!]);
   controls.push([q[0] - solution[1]! * v[0], q[1] - solution[1]! * v[1]], q);
-  return { kind: "polynomial", degree, domain: [a, b], controls, maximumSampleErrorMm: 0 };
+  return {
+    kind: "polynomial",
+    degree,
+    domain: [a, b],
+    controls,
+    maximumSampleErrorMm: 0,
+  };
 }
 
 /**
@@ -103,13 +131,18 @@ export function fitRecoveryTangentPiece(
  * the polynomial with Bernstein coefficients `c` over an interval of the given
  * width.
  */
-function factorRecoveryBernsteinGram(degree: number, width: number): number[][] {
+function factorRecoveryBernsteinGram(
+  degree: number,
+  width: number,
+): number[][] {
   const factor: number[][] = [];
   for (let i: number = 0; i <= degree; i++) {
     const row: number[] = new Array<number>(degree + 1).fill(0);
     for (let j: number = 0; j <= i; j++) {
       let entry: number =
-        (width * AutoMovieGeometryBernsteinAlgebra64.choose(degree, i) * AutoMovieGeometryBernsteinAlgebra64.choose(degree, j)) /
+        (width *
+          AutoMovieGeometryBernsteinAlgebra64.choose(degree, i) *
+          AutoMovieGeometryBernsteinAlgebra64.choose(degree, j)) /
         AutoMovieGeometryBernsteinAlgebra64.choose(2 * degree, i + j) /
         (2 * degree + 1);
       const other: number[] = i === j ? row : factor[j]!;

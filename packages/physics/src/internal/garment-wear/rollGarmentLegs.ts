@@ -24,22 +24,6 @@ const DEEP: number = 0.04;
 const SIDES = ["left", "right"] as const;
 const QUARTER: number = GARMENT_LANES / 4;
 
-/** A place on an edge: how far outward from the middle of the garment, and its level. */
-type Edge = readonly [aside: number, level: number];
-
-/** One quarter of the trousers with its edges, sorted by level. */
-interface IQuarter {
-  readonly side: (typeof SIDES)[number];
-  readonly front: boolean;
-  readonly fork: number;
-  /** Mean distance of its cloth. */
-  readonly middle: number;
-  readonly inner: Edge[];
-  readonly outer: Edge[];
-  /** Both legs of each of its darts. */
-  readonly darts: (readonly [Edge[], Edge[]])[];
-}
-
 /**
  * Wrap the quarters of trousers around the hips and both legs.
  *
@@ -52,10 +36,16 @@ interface IQuarter {
  *   source draws round sections of measured size. Ours are the body's own outlines,
  *   as far off it as the cloth is wider.
  */
-export function rollGarmentLegs({ topology, placements, meshes, joint, points }: IGarmentWrap): void {
+export function rollGarmentLegs(
+  { topology, placements, meshes, joint, points }: IGarmentWrap,
+): void {
   const { flat, panels } = topology;
   const across = (i: number): Edge => {
-    const [x, y] = standGarment(placements[panels[i]!]!, flat[i]!.x, flat[i]!.y);
+    const [x, y] = standGarment(
+      placements[panels[i]!]!,
+      flat[i]!.x,
+      flat[i]!.y,
+    );
     return [placements[panels[i]!]!.around === "leftLeg" ? x : -x, y];
   };
   const rise = (p: Edge, q: Edge): number => p[1] - q[1];
@@ -72,8 +62,13 @@ export function rollGarmentLegs({ topology, placements, meshes, joint, points }:
     const { around, translation } = placements[panels[i]!]!;
     const mine: number[] = own.filter((k) => panels[k] === panels[i]);
     quarters.set(panels[i]!, {
-      side: around === "leftLeg" ? "left" : "right", front: translation.z > 0, fork: translation.y,
-      middle: mine.reduce((sum, k) => sum + across(k)[0], 0) / mine.length, inner: [], outer: [], darts: [],
+      side: around === "leftLeg" ? "left" : "right",
+      front: translation.z > 0,
+      fork: translation.y,
+      middle: mine.reduce((sum, k) => sum + across(k)[0], 0) / mine.length,
+      inner: [],
+      outer: [],
+      darts: [],
     });
   }
   for (const { a, b } of topology.seams) {
@@ -98,28 +93,68 @@ export function rollGarmentLegs({ topology, placements, meshes, joint, points }:
       const quarter: IQuarter | undefined = quarters.get(panels[run[0]!]!);
       if (!quarter) continue;
       const line = run.map((i) => closed(i));
-      const inside: boolean = line.reduce((sum, [aside]) => sum + aside, 0) < quarter.middle * line.length;
+      const inside: boolean = line.reduce((sum, [aside]) => sum + aside, 0) <
+        quarter.middle * line.length;
       (inside ? quarter.inner : quarter.outer).push(...line);
     }
   const all: readonly IQuarter[] = [...quarters.values()];
-  for (const { inner, outer } of all) for (const line of [inner, outer]) line.sort(rise);
+  for (const { inner, outer } of all)
+    for (const line of [inner, outer]) line.sort(rise);
   const waist: number = high;
   /** Where the turn from the hips to the legs begins. */
   const turning = (fork: number): number => waist + HIP * (fork - waist);
   /** Edge of a quarter at the centre, which the cloth past it does not move. */
-  const centre = (quarter: IQuarter, level: number): number => read(quarter.inner, Math.max(level, turning(quarter.fork)));
+  const centre = (quarter: IQuarter, level: number): number => read(
+    quarter.inner,
+    Math.max(level, turning(quarter.fork)),
+  );
 
-  const lowest: number = all.reduce((least, { fork }) => Math.min(least, fork), Infinity);
-  const highest: number = all.reduce((most, { fork }) => Math.max(most, turning(fork)), -Infinity);
-  const hips = prepareRings(prepareGarmentTube({ around: "hips", meshes, joint, from: lowest, to: high }), (level) =>
-    all.reduce((sum, quarter) => sum + read(quarter.outer, level) - centre(quarter, level), 0));
-  const legs = Object.fromEntries(SIDES.map((side) => {
-    const pair = all.filter((quarter) => quarter.side === side);
-    return [side, pair.length ? prepareRings(
-      prepareGarmentTube({ around: `${side}Leg`, meshes, joint, from: low, to: highest }),
-      (level) => pair.reduce((sum, { inner, outer }) => sum + read(outer, level) - read(inner, level), 0),
-    ) : null];
-  })) as Record<(typeof SIDES)[number], ReturnType<typeof prepareRings> | null>;
+  const lowest: number = all.reduce(
+    (least, { fork }) => Math.min(least, fork),
+    Infinity,
+  );
+  const highest: number = all.reduce(
+    (most, { fork }) => Math.max(most, turning(fork)),
+    -Infinity,
+  );
+  const hips = prepareRings(
+    prepareGarmentTube({
+      around: "hips",
+      meshes,
+      joint,
+      from: lowest,
+      to: high,
+    }),
+    (level) =>
+      all.reduce(
+        (sum, quarter) => sum + read(quarter.outer, level) - centre(quarter, level),
+        0,
+      ),
+  );
+  const legs = Object.fromEntries(
+    SIDES.map((side) => {
+      const pair = all.filter((quarter) => quarter.side === side);
+      return [
+        side,
+        pair.length
+          ? prepareRings(
+              prepareGarmentTube({
+                around: `${side}Leg`,
+                meshes,
+                joint,
+                from: low,
+                to: highest,
+              }),
+              (level) =>
+                pair.reduce(
+                  (sum, { inner, outer }) => sum + read(outer, level) - read(inner, level),
+                  0,
+                ),
+            )
+          : null,
+      ];
+    }),
+  ) as Record<(typeof SIDES)[number], ReturnType<typeof prepareRings> | null>;
 
   for (const i of own) {
     const quarter: IQuarter = quarters.get(panels[i]!)!;
@@ -129,19 +164,55 @@ export function rollGarmentLegs({ topology, placements, meshes, joint, points }:
     const start: number = centre(quarter, level);
     // The side seam lies at the lane of the wearer's left or right, the crease before or behind it.
     const seam: number = side === "left" ? 0 : 2 * QUARTER;
-    const crease: number = front ? QUARTER : side === "left" ? -QUARTER : 3 * QUARTER;
-    const pelvis: GarmentPoint = hips(level, crease, seam, share(aside, start, to));
-    const leg: GarmentPoint = legs[side]!(level, 2 * crease - seam, seam, share(aside, from, to));
+    const crease: number = front
+      ? QUARTER
+      : side === "left"
+        ? -QUARTER
+        : 3 * QUARTER;
+    const pelvis: GarmentPoint = hips(
+      level,
+      crease,
+      seam,
+      share(aside, start, to),
+    );
+    const leg: GarmentPoint = legs[side]!(
+      level,
+      2 * crease - seam,
+      seam,
+      share(aside, from, to),
+    );
     const [begin, end] = [turning(fork), fork];
     const fly: number = share(aside, from, from + FLY);
-    const wide: number = leg[0] * (fly + (1 - fly) * share(level, fork, fork - FORK));
-    const [turn, deep] = [smooth(share(level, begin, end)), smooth(share(level, begin - DEEP, end))];
+    const wide: number = leg[0] *
+      (fly +
+      (1 -
+      fly) * share(level, fork, fork - FORK));
+    const [turn, deep] = [
+      smooth(share(level, begin, end)),
+      smooth(share(level, begin - DEEP, end)),
+    ];
     points[i] = [
       pelvis[0] + turn * (wide - pelvis[0]),
       level,
       pelvis[2] + deep * (leg[2] - pelvis[2]),
     ];
   }
+}
+
+/** A place on an edge: how far outward from the middle of the garment, and its level. */
+type Edge = readonly [aside: number, level: number];
+
+/** One quarter of the trousers with its edges, sorted by level. */
+interface IQuarter {
+  readonly side: (typeof SIDES)[number];
+  readonly front: boolean;
+  readonly fork: number;
+  /** Mean distance of its cloth. */
+  readonly middle: number;
+  readonly inner: Edge[];
+  readonly outer: Edge[];
+  /** Both legs of each of its darts. */
+  readonly darts: (readonly [Edge[], Edge[]])[];
 }
 
 /**
@@ -156,18 +227,33 @@ function prepareRings(
 ): (level: number, from: number, to: number, share: number) => GarmentPoint {
   const rings: IGarmentOutline[] = rows.map((row) => {
     const girth: number = outlineGarmentSection(row, 0).cumulative[GARMENT_LANES]!;
-    return outlineGarmentSection(row, Math.max(OFFSET, (width(row.level) - girth) / (2 * Math.PI)));
+    return outlineGarmentSection(
+      row,
+      Math.max(OFFSET, (width(row.level) - girth) / (2 * Math.PI)),
+    );
   });
   const [first, last] = [rows[0]!.level, rows.at(-1)!.level];
   return (level, from, to, along) => {
-    const at: number = Math.max(0, Math.min(1, (level - first) / (last - first))) * (rows.length - 1);
+    const at: number = Math.max(0, Math.min(1, (level - first) / (last - first))) *
+      (rows.length -
+      1);
     const k: number = Math.min(rows.length - 2, Math.floor(at));
     const [a, b] = [rings[k]!, rings[k + 1]!].map((ring) => {
       const start: number = runGarmentOutline(ring, from);
-      return spotGarmentOutline(ring, laneGarmentOutline(ring, start + along * (runGarmentOutline(ring, to) - start)));
+      return spotGarmentOutline(
+        ring,
+        laneGarmentOutline(
+          ring,
+          start + along * (runGarmentOutline(ring, to) - start),
+        ),
+      );
     }) as [readonly [number, number], readonly [number, number]];
     const { origin } = axis(level);
-    return [origin[0] + a[0] + (at - k) * (b[0] - a[0]), level, origin[2] + a[1] + (at - k) * (b[1] - a[1])];
+    return [
+      origin[0] + a[0] + (at - k) * (b[0] - a[0]),
+      level,
+      origin[2] + a[1] + (at - k) * (b[1] - a[1]),
+    ];
   };
 }
 

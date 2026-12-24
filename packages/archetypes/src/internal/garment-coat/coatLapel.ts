@@ -4,8 +4,6 @@ import type { AutoMovieArchetypeCoat as Coat } from "../../models/garment/AutoMo
 import { GARMENT_STAND } from "../garment-pattern/GARMENT_STAND";
 import { coatGorge } from "./coatGorge";
 
-type Outline = Pick<IAutoMovieGarmentDeclaration.IPiece, "points" | "runs">;
-
 /**
  * One side's lapel, with the front's edge at the chart's origin: the run `bottom` along
  * the neckline, `gorge` along the collar, on a notched lapel the free end `notch` up to
@@ -30,7 +28,10 @@ export function coatLapel(
   const { width } = params.collar;
   const allowance: number = params.allowance.neck;
   const edge: IAutoMovieGarmentDeclaration.IPoint = { x: 0, y: 0 };
-  const end: IAutoMovieGarmentDeclaration.Coordinate = { at: 0, plus: { [`${side}.neckFront`]: 1 } };
+  const end: IAutoMovieGarmentDeclaration.Coordinate = {
+    at: 0,
+    plus: { [`${side}.neckFront`]: 1 },
+  };
   const free = { allowance, opening: "neck" };
   const shawl: Outline = {
     points: [
@@ -83,3 +84,5 @@ export function coatLapel(
         }),
   };
 }
+
+type Outline = Pick<IAutoMovieGarmentDeclaration.IPiece, "points" | "runs">;

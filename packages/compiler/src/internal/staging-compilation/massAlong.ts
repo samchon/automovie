@@ -1,8 +1,18 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsMassMovement } from "@automovie/kinematics";
 
-const AXES: readonly IAutoMovieVector3[] = [{ x: 1, y: 0, z: 0 }, { x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }];
+const AXES: readonly IAutoMovieVector3[] = [
+  { x: 1, y: 0, z: 0 },
+  { x: 0, y: 1, z: 0 },
+  { x: 0, y: 0, z: 1 },
+];
 
 /**
  * Tell a wanted place of a mass by directions.
@@ -15,7 +25,12 @@ export function massAlong(
   within?: { readonly rotation: IAutoMovieQuaternion; readonly isOpen: readonly boolean[] },
 ): readonly AutoMovieKinematicsMassMovement.IAlong[] {
   const directions: readonly IAutoMovieVector3[] = within?.isOpen.includes(true)
-    ? AXES.filter((_, axis) => !within.isOpen[axis]).map((axis) => AutoMovieGeometryQuaternion.rotateVector(within.rotation, axis))
+    ? AXES.filter((_, axis) => !within.isOpen[axis]).map((axis) =>
+        AutoMovieGeometryQuaternion.rotateVector(within.rotation, axis),
+      )
     : AXES;
-  return directions.map((direction) => ({ direction, place: AutoMovieGeometryVector3.dot(direction, centre) }));
+  return directions.map((direction) => ({
+    direction,
+    place: AutoMovieGeometryVector3.dot(direction, centre),
+  }));
 }

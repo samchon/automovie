@@ -8,5 +8,7 @@ import type { IHumanAction } from "../human-action/IHumanAction";
  * Leave an explicit observation to prepareFootwork for validation and conversion.
  */
 export function levelStepLift(row: IHumanAction["row"]): number | undefined {
-  return row.defaults.some((use) => use.key === "step.clearance") ? undefined : 0.015;
+  return row.defaults.some((use) => use.key === "step.clearance")
+    ? undefined
+    : 0.015;
 }

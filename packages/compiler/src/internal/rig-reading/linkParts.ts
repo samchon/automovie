@@ -12,10 +12,20 @@ export function linkParts(
   source: Pick<IModelSource, "entity" | "fixedParts" | "joints" | "lines" | "restLinks">,
   tree: IModelTree,
 ): ReadonlyMap<string, readonly string[]> {
-  const lines: ReadonlySet<string> = new Set(source.lines.map((line) => line.id));
-  const parts: Map<string, Set<string>> = new Map([[tree.root, new Set(source.fixedParts)]]);
+  const lines: ReadonlySet<string> = new Set(
+    source.lines.map((line) => line.id),
+  );
+  const parts: Map<string, Set<string>> = new Map([
+    [tree.root, new Set(source.fixedParts)],
+  ]);
   for (const joint of source.joints) parts.set(joint.id, new Set(joint.parts));
   for (const body of source.entity?.bodies ?? [])
-    for (const part of body.parts) parts.get(carrierOf(source, tree, body.link).link)?.add(part);
-  return new Map([...parts].map(([link, own]): [string, readonly string[]] => [link, [...own].filter((part) => !lines.has(part))]));
+    for (const part of body.parts)
+      parts.get(carrierOf(source, tree, body.link).link)?.add(part);
+  return new Map(
+    [...parts].map(([link, own]): [string, readonly string[]] => [
+      link,
+      [...own].filter((part) => !lines.has(part)),
+    ]),
+  );
 }

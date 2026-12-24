@@ -1,5 +1,5 @@
-import type { IAutoMovieIndexedSoftCloth } from "../../../soft/IAutoMovieIndexedSoftCloth";
 import type { IAutoMovieModelAnchor } from "../../../model/declaration/IAutoMovieModelAnchor";
+import type { IAutoMovieIndexedSoftCloth } from "../../../soft/IAutoMovieIndexedSoftCloth";
 
 /**
  * Read dimensions, placement and areal mass from a textile part.

@@ -12,7 +12,8 @@ function landing(level: number, upperRadius: number, lowerRadius: number) {
 }
 
 const rise = authoredLimit<AutoMovieArchetypeEscalator.Dimension>(
-  "m", "The upper floor lies above the lower one.",
+  "m",
+  "The upper floor lies above the lower one.",
 );
 const low: Option = {
   limits: { rise: { ...rise, maximum: 6 } },

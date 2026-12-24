@@ -85,7 +85,10 @@ export function ingestGltfDocument(
     .map((anim: Animation, i: number): IAutoMovieClip => {
       const tracks: IAutoMovieTrack[] = anim
         .listChannels()
-        .flatMap((channel: AnimationChannel, place: number): IAutoMovieTrack[] =>
+        .flatMap((
+          channel: AnimationChannel,
+          place: number,
+        ): IAutoMovieTrack[] =>
           takePart(
             findings,
             (): IAutoMovieTrack[] => [

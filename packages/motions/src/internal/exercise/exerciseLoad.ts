@@ -111,6 +111,9 @@ export namespace exerciseLoad {
   }
 }
 
-function part(name: string, operation: "custodyCarry" | "custodyMove"): IAutoMovieMotionHumanPartInput {
+function part(
+  name: string,
+  operation: "custodyCarry" | "custodyMove",
+): IAutoMovieMotionHumanPartInput {
   return { type: "input", name, operation, over: ["base"] };
 }

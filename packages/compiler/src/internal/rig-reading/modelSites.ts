@@ -38,18 +38,26 @@ export function modelSites(
     source.joints.map((joint): [string, string] => [joint.id, joint.kind]),
   );
   const parts: ReadonlyMap<string, string> = new Map(
-    source.contacts.map((contact): [string, string] => [contact.id, contact.part]),
+    source.contacts.map((contact): [string, string] => [
+      contact.id,
+      contact.part,
+    ]),
   );
   const assumed: string[] = [];
-  const sites: readonly IAutoMovieRigSite[] = source.affordances.flatMap((contact): readonly IAutoMovieRigSite[] => {
+  const sites: readonly IAutoMovieRigSite[] = source.affordances.flatMap((
+    contact,
+  ): readonly IAutoMovieRigSite[] => {
     const { holds, load } = contact;
     const stated: IAutoMovieRigSurface | null = siteSurface(contact);
-    if (stated === null && holds === undefined && load === undefined && kinds.get(contact.id) === contact.kind) return [];
+    if (
+      stated === null && holds === undefined && load === undefined && kinds.get(contact.id) === contact.kind
+    )
+      return [];
     if (stated === null) assumed.push(contact.id);
     const frame: IAutoMovieRigidTransform = frameOf(contact);
     const link: string = contactLink(contact, source.joints, tree);
     const part: string | undefined = parts.get(contact.id) ?? contact.materialPart;
-    const solids: readonly IAutoMovieRigSolid[] = part === undefined ? [] : source.solids[part] ?? [];
+    const solids: readonly IAutoMovieRigSolid[] = part === undefined ? [] : (source.solids[part] ?? []);
     const turns: IAutoMovieRigSite.ITurns | null = siteTurns(contact);
     return [{
       id: tree.frames.has(contact.id) ? `${contact.id}#contact` : contact.id,
@@ -79,7 +87,9 @@ export function modelSites(
 }
 
 /** The frame of the surface of a contact in the model, with its outward normal along `+Y`. */
-function frameOf({ frame, surface, surfaceFrame }: IAutoMovieAffordance): IAutoMovieRigidTransform {
+function frameOf(
+  { frame, surface, surfaceFrame }: IAutoMovieAffordance,
+): IAutoMovieRigidTransform {
   const own: IAutoMovieRigidTransform = rigidFrame(frame);
   return surface === undefined || surfaceFrame === undefined
     ? own

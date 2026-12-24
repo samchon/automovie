@@ -10,18 +10,6 @@ import type { AutoMovieArchetypeBarHospitality } from "../../models/props/househ
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-/** A tamper's parts, their connections and its hold. */
-interface ITamper {
-  parts: Node<IAutoMovieModelElement>[];
-  connections: Node<IAutoMovieModelConnection>[];
-
-  /** The hold round the knob's upper half. */
-  grip: Node<IAutoMovieModelSite<AutoMovieArchetypeBarHospitality.Affordance>>;
-}
-
 /** A tamper standing on its face at `on`: a steel face under a wooden knob. */
 export function declareTamper(props: {
   /** The place the face stands on. */
@@ -34,7 +22,9 @@ export function declareTamper(props: {
   const radius = scaled(0.5, quantity<Dimension>("tamperDiameter"));
   const height = quantity<Dimension>("tamperHeight");
   const knob: number = 1 - build.tamperFace;
-  const widest: number = Math.max(...build.tamperKnob.map(([, share]) => share));
+  const widest: number = Math.max(
+    ...build.tamperKnob.map(([, share]) => share),
+  );
   return {
     parts: [
       {
@@ -81,4 +71,16 @@ export function declareTamper(props: {
       length: scaled(0.5 * knob, height),
     },
   };
+}
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+/** A tamper's parts, their connections and its hold. */
+interface ITamper {
+  parts: Node<IAutoMovieModelElement>[];
+  connections: Node<IAutoMovieModelConnection>[];
+
+  /** The hold round the knob's upper half. */
+  grip: Node<IAutoMovieModelSite<AutoMovieArchetypeBarHospitality.Affordance>>;
 }

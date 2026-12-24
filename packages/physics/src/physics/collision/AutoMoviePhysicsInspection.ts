@@ -11,14 +11,16 @@ import { measureSweep } from "../../internal/inspection/measureSweep";
 import { prepareSkeleton } from "../../internal/inspection/prepareSkeleton";
 
 /** Measurements over already placed world geometry and film-second intervals. */
-export const AutoMoviePhysicsInspection: Omit<IAutoMovieCompilerInspection, "simulation"> = Object.freeze({
-  balance: assessBalance,
-  jointLimits: measureJointLimits,
-  contact: measureContact,
-  continuity: measureContinuity,
-  sweep: measureSweep,
-  scene: measureScene,
-  allowances: activeAllowances,
-  classify: classifyContact,
-  skeleton: prepareSkeleton,
-});
+export const AutoMoviePhysicsInspection: Omit<IAutoMovieCompilerInspection, "simulation"> = Object.freeze(
+  {
+    balance: assessBalance,
+    jointLimits: measureJointLimits,
+    contact: measureContact,
+    continuity: measureContinuity,
+    sweep: measureSweep,
+    scene: measureScene,
+    allowances: activeAllowances,
+    classify: classifyContact,
+    skeleton: prepareSkeleton,
+  },
+);

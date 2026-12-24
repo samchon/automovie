@@ -53,7 +53,11 @@ export const SANITARY_BANDS: Readonly<
       60 * AutoMovieArchetypeUnits.INCH,
       SANITARY_BATH,
     ),
-    width: AutoMovieArchetypeBand.metres(30.25 * AutoMovieArchetypeUnits.INCH, 30.25 * AutoMovieArchetypeUnits.INCH, SANITARY_BATH),
+    width: AutoMovieArchetypeBand.metres(
+      30.25 * AutoMovieArchetypeUnits.INCH,
+      30.25 * AutoMovieArchetypeUnits.INCH,
+      SANITARY_BATH,
+    ),
     mass: AutoMovieArchetypeBand.of("kg", 140.6, 140.6, SANITARY_BATH),
     wellLength: AutoMovieArchetypeBand.metres(1.238, 1.238, SANITARY_BATH),
     wellWidth: AutoMovieArchetypeBand.metres(0.491, 0.491, SANITARY_BATH),

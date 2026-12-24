@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
   AutoMovieGeometryMath as Geometry,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
@@ -20,12 +20,19 @@ export function lyingPatch(
   const world = Rigid.prepareCompose(root);
   const points: Vector[] = [];
   let lowest: { bone: Bone; point: Vector; clearance: number } | undefined;
-  for (const segment of (rig.geometry ?? rig.segments ?? rig.profile)?.segments ?? []) {
+  for (
+    const segment of
+    (rig.geometry ??
+    rig.segments ??
+    rig.profile)?.segments ??
+    []
+  ) {
     const bone = segment.bone as Bone;
     const link = bones[Index[bone]];
     if (!link) continue;
     let current: Bone | null = bone;
-    while (current && !moving.has(current)) current = rig.parents.get(current) ?? null;
+    while (current && !moving.has(current))
+      current = rig.parents.get(current) ?? null;
     if (current) continue;
     const place = Rigid.preparePoint(world(Rigid.bone(link)));
     for (const shape of segment.shapes) {
@@ -36,9 +43,11 @@ export function lyingPatch(
         if (!(Math.abs(clearance) <= Film.FILM_SITE)) continue;
         const point = { x, y: 0, z };
         points.push(point);
-        if (!lowest || clearance < lowest.clearance) lowest = { bone, point, clearance };
+        if (!lowest || clearance < lowest.clearance)
+          lowest = { bone, point, clearance };
       }
     }
   }
-  return lowest && { ...lowest, normal: { x: 0, y: 1, z: 0 }, patch: Geometry.prepareConvexHull2D()(points) };
+  return lowest &&
+    { ...lowest, normal: { x: 0, y: 1, z: 0 }, patch: Geometry.prepareConvexHull2D()(points) };
 }

@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
+  IAutoMovieResult,
   IAutoMovieMotionHumanMeeting as Meeting,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -27,9 +27,13 @@ export function readPartnerHold(
 ): IAutoMovieResult<IPartnerHold, IAutoMovieCompilerFinding, null> {
   const arrival: string = hold.start ?? link.start;
   const departure: string | undefined = hold.end ?? link.end;
-  const closes: number | undefined = row.instants.find(({ name }) => name === arrival)?.filmSecond;
+  const closes: number | undefined = row.instants.find(
+    ({ name }) => name === arrival,
+  )?.filmSecond;
   const opens: number | undefined = departure === undefined
-    ? closes === undefined ? undefined : Math.max(closes, row.interval.end)
+    ? closes === undefined
+      ? undefined
+      : Math.max(closes, row.interval.end)
     : row.instants.find(({ name }) => name === departure)?.filmSecond;
   if (closes === undefined || opens === undefined || opens < closes)
     return motionFailure("motion.link", "timing", link.partner, "a touch that closes before it opens",
@@ -41,12 +45,31 @@ export function readPartnerHold(
     const { filmSecond } = instant;
     if (hold.start !== undefined && filmSecond >= row.entry && filmSecond < closes &&
         (!before || filmSecond > before.filmSecond)) before = instant;
-    if (departure !== undefined && filmSecond > opens && (!after || filmSecond < after.filmSecond)) after = instant;
+    if (
+      departure !== undefined &&
+      filmSecond > opens &&
+      (!after ||
+      filmSecond < after.filmSecond)
+    )
+      after = instant;
   }
-  return { success: true, value: {
-    row, hold, partner: link.partner, side,
-    names: { begin: before?.name, arrival, departure, end: after?.name ?? departure },
-    begin: before?.filmSecond ?? Math.min(row.entry, closes), arrival: closes, departure: opens,
-    end: after?.filmSecond ?? opens,
-  } };
+  return {
+    success: true,
+    value: {
+      row,
+      hold,
+      partner: link.partner,
+      side,
+      names: {
+        begin: before?.name,
+        arrival,
+        departure,
+        end: after?.name ?? departure,
+      },
+      begin: before?.filmSecond ?? Math.min(row.entry, closes),
+      arrival: closes,
+      departure: opens,
+      end: after?.filmSecond ?? opens,
+    },
+  };
 }

@@ -1,10 +1,13 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import type { ConstructionBoundaryFrameJets } from "./ConstructionBoundaryFrameJets";
 import { constructionBoundaryClose } from "./constructionBoundaryClose";
-import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const validate = AutoMovieGeometrySurfaceFrameOperations.validate;

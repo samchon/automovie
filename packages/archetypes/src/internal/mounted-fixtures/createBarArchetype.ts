@@ -14,8 +14,6 @@ import { BAR_UNITS } from "./BAR_UNITS";
 import { BAR_WALLS } from "./BAR_WALLS";
 import { declareBar } from "./declareBar";
 
-type Dimension = AutoMovieArchetypeBar.Dimension;
-
 /** Declare a high bar, a grab bar or a level rail. */
 export function createBarArchetype(
   params: AutoMovieArchetypeBar.IParams,
@@ -68,6 +66,8 @@ export function createBarArchetype(
     },
   });
 }
+
+type Dimension = AutoMovieArchetypeBar.Dimension;
 
 /** The walls a bar of this kind hangs on; one named for a kind without any is reported. */
 function walls(

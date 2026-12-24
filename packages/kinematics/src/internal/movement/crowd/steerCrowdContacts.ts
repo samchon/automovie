@@ -1,17 +1,17 @@
-import type { IContactAgent } from "./IContactAgent";
-import type { IOverlap } from "./IOverlap";
-import { OVERLAP } from "./OVERLAP";
 import type {
   IAutoMovieCrowdAgent,
   IAutoMovieIntegrateMotionTrajectory,
 } from "@automovie/interface";
-
 import { AutoMoviePhysicsCompositionContact as Contact } from "@automovie/physics";
-import { finalGoal } from "./finalGoal";
+
 import type { Distance } from "./Distance";
 import type { DistanceAt } from "./DistanceAt";
+import type { IContactAgent } from "./IContactAgent";
+import type { IOverlap } from "./IOverlap";
 import type { IResult } from "./IResult";
 import type { ISeated } from "./ISeated";
+import { OVERLAP } from "./OVERLAP";
+import { finalGoal } from "./finalGoal";
 
 /**
  * The arrivals and the contacts of a steered crowd, read at the integration's
@@ -60,10 +60,7 @@ export function steerCrowdContacts(
   for (const time of trajectory.times) {
     const state: readonly number[] = trajectory.at(time).x;
     const distances: readonly Distance[] =
-      obstacleDistances.map(
-        (read: DistanceAt): Distance =>
-          read(time),
-      );
+      obstacleDistances.map((read: DistanceAt): Distance => read(time));
     for (const agent of agents) {
       const { index, offset, radius, destination }: IContactAgent = agent;
       agent.x = state[offset]!;

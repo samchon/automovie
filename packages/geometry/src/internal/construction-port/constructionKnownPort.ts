@@ -1,18 +1,8 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { constructionKnownPortCombine } from "./constructionKnownPortCombine";
-import { constructionKnownPortDifference } from "./constructionKnownPortDifference";
-import { constructionKnownPortInterval } from "./constructionKnownPortInterval";
-import { constructionKnownPortPoint } from "./constructionKnownPortPoint";
-import { constructionKnownPortPullback } from "./constructionKnownPortPullback";
-import { constructionKnownPortRegular } from "./constructionKnownPortRegular";
-import { constructionKnownPortSide } from "./constructionKnownPortSide";
-import { constructionKnownPortTranspose } from "./constructionKnownPortTranspose";
-
-import { smootherstepJet } from "../unit-step/smootherstepJet";
 import type {
   IAutoMovieConstructionKnownPort,
 } from "../../geometry/construction/IAutoMovieConstructionKnownPort";
@@ -22,7 +12,19 @@ import type {
 import type {
   IAutoMoviePreparedConstructionKnownPort,
 } from "../../geometry/construction/IAutoMoviePreparedConstructionKnownPort";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometryUnitStepOperations } from "../../operations/AutoMovieGeometryUnitStepOperations";
+import { smootherstepJet } from "../unit-step/smootherstepJet";
+import { constructionKnownPortCombine } from "./constructionKnownPortCombine";
+import { constructionKnownPortDifference } from "./constructionKnownPortDifference";
+import { constructionKnownPortInterval } from "./constructionKnownPortInterval";
+import { constructionKnownPortPoint } from "./constructionKnownPortPoint";
+import { constructionKnownPortPullback } from "./constructionKnownPortPullback";
+import { constructionKnownPortRegular } from "./constructionKnownPortRegular";
+import { constructionKnownPortSide } from "./constructionKnownPortSide";
+import { constructionKnownPortTranspose } from "./constructionKnownPortTranspose";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const smootherstep = AutoMovieGeometryUnitStepOperations.smootherstep;

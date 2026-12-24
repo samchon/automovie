@@ -14,40 +14,15 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { LOAD_UNITS } from "./LOAD_UNITS";
 
-type Dimension = AutoMovieArchetypeLoad.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** What one kind of load is, beside the measures every load has. */
-interface ILoadForm {
-  name: string;
-  parts: readonly Node<IAutoMovieModelElement>[];
-  connections: readonly Node<IAutoMovieModelConnection>[];
-
-  /** What each extent stays above, metres, and why; for `mass`, the reason alone. */
-  limits: Record<"length" | "height" | "depth", readonly [number, string]> & { mass: string };
-
-  /** What the contents may weigh. */
-  load: IAutoMovieModelLimit<Dimension>;
-
-  /** Where two hands take it, at `+X` and at `-X`. */
-  holds: Record<"left" | "right", IAutoMovieModelAnchor>;
-
-  /** How much of each end a hand may take, metres. */
-  held: Value;
-
-  /** The whole with its contents. */
-  mass: Value;
-  acoustic: "wood" | "soft";
-}
-
 /** A load on the floor, held at both ends and stacked on its upper face. */
 export function declareLoad(
   params: AutoMovieArchetypeLoad.IParams,
   seed: number | undefined,
   form: ILoadForm,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypeLoad.Affordance, Dimension> {
-  const extent = (key: "length" | "height" | "depth"): IAutoMovieModelLimit<Dimension> => ({
+  const extent = (
+    key: "length" | "height" | "depth",
+  ): IAutoMovieModelLimit<Dimension> => ({
     ...authoredLimit<Dimension>("m", form.limits[key][1]),
     minimum: form.limits[key][0],
   });
@@ -55,7 +30,12 @@ export function declareLoad(
     { id: "left", out: 1 },
     { id: "right", out: -1 },
   ] as const;
-  const corners = [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const;
+  const corners = [
+    [-0.5, -0.5],
+    [0.5, -0.5],
+    [0.5, 0.5],
+    [-0.5, 0.5],
+  ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "load",
     name: form.name,
@@ -78,7 +58,9 @@ export function declareLoad(
     parts: form.parts,
     connections: form.connections,
     sites: touching([
-      ...ends.map(({ id, out }): Node<IAutoMovieModelSite<AutoMovieArchetypeLoad.Affordance>> => ({
+      ...ends.map((
+        { id, out },
+      ): Node<IAutoMovieModelSite<AutoMovieArchetypeLoad.Affordance>> => ({
         id,
         kind: "handle",
         symmetry: "none",
@@ -103,4 +85,31 @@ export function declareLoad(
     ]),
     physics: { mass: form.mass, material: "composite", acoustic: form.acoustic },
   };
+}
+type Dimension = AutoMovieArchetypeLoad.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** What one kind of load is, beside the measures every load has. */
+interface ILoadForm {
+  name: string;
+  parts: readonly Node<IAutoMovieModelElement>[];
+  connections: readonly Node<IAutoMovieModelConnection>[];
+
+  /** What each extent stays above, metres, and why; for `mass`, the reason alone. */
+  limits: Record<"length" | "height" | "depth", readonly [number, string]> & { mass: string };
+
+  /** What the contents may weigh. */
+  load: IAutoMovieModelLimit<Dimension>;
+
+  /** Where two hands take it, at `+X` and at `-X`. */
+  holds: Record<"left" | "right", IAutoMovieModelAnchor>;
+
+  /** How much of each end a hand may take, metres. */
+  held: Value;
+
+  /** The whole with its contents. */
+  mass: Value;
+  acoustic: "wood" | "soft";
 }

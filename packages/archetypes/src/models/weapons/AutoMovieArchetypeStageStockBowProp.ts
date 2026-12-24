@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createBowArchetype } from "../../internal/archery-geometry/createBowArchetype";
 import { type AutoMovieArchetypeBow } from "./AutoMovieArchetypeBow";
 

@@ -18,18 +18,25 @@ export function limitStagedSkin(
   tolerance: (lever: number) => number,
 ): Float64Array {
   const widest: number = Math.max(0, ...regions, ...joints);
-  const limits: Float64Array = new Float64Array(positions.length / 3).fill(tolerance(widest > 0 ? widest : Infinity));
+  const limits: Float64Array = new Float64Array(positions.length / 3).fill(
+    tolerance(widest > 0 ? widest : Infinity),
+  );
   function limit(vertex: number, lever: number | undefined): void {
     // Skin that lies on the axis of its bone does not move with it.
     if (lever) limits[vertex] = Math.min(limits[vertex]!, tolerance(lever));
   }
   if (contact)
-    for (let vertex: number = 0; vertex < contact.vertexRegions.length; ++vertex)
+    for (
+      let vertex: number = 0;
+      vertex < contact.vertexRegions.length;
+      ++vertex
+    )
       limit(vertex, regions[contact.vertexRegions[vertex]!]);
   if (skin && joints.length > 0) {
     const { influences = 4, boneIndices, weights } = skin;
     for (let slot: number = 0; slot < weights.length; ++slot)
-      if (weights[slot]! > 0) limit(Math.floor(slot / influences), joints[boneIndices[slot]!]);
+      if (weights[slot]! > 0)
+        limit(Math.floor(slot / influences), joints[boneIndices[slot]!]);
   }
   return limits;
 }

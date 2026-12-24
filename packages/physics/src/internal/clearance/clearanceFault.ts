@@ -13,11 +13,15 @@ export function clearanceFault(
 ): string | null {
   for (const first of a)
     for (const second of b) {
-      if (first.kind === "terrain" && second.kind === "terrain") return `Solids ${first.id} and ${second.id} are both a ground.`;
+      if (first.kind === "terrain" && second.kind === "terrain")
+        return `Solids ${first.id} and ${second.id} are both a ground.`;
       if (type === "apart") continue;
-      if (first.kind === "terrain") return `Solid ${first.id} is a ground, which stays within nothing.`;
-      if (second.kind === "terrain") return `Solid ${second.id} is a ground, which has no wall around anything.`;
-      if (second.kind === "mesh" && !second.closed) return `Solid ${second.id} is an open surface, which has no inside.`;
+      if (first.kind === "terrain")
+        return `Solid ${first.id} is a ground, which stays within nothing.`;
+      if (second.kind === "terrain")
+        return `Solid ${second.id} is a ground, which has no wall around anything.`;
+      if (second.kind === "mesh" && !second.closed)
+        return `Solid ${second.id} is an open surface, which has no inside.`;
     }
   return null;
 }

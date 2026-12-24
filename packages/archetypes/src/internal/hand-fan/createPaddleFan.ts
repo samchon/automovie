@@ -8,9 +8,6 @@ import { touching } from "../contact-surfaces/touching";
 import { HAND_FAN_LIMITS } from "./HAND_FAN_LIMITS";
 import { HAND_FAN_UNITS } from "./HAND_FAN_UNITS";
 
-/** Share of the blade's radius that the handle's spine runs up into it. */
-const SPINE = 0.7;
-
 /** A round blade held by the spine of the handle below it. */
 export function createPaddleFan(
   params: AutoMovieArchetypeHandFan.IPaddleParams,
@@ -120,3 +117,6 @@ export function createPaddleFan(
     physics: { mass: quantity("mass"), material: "wood" },
   };
 }
+
+/** Share of the blade's radius that the handle's spine runs up into it. */
+const SPINE = 0.7;

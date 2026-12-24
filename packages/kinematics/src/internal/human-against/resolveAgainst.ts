@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMovieMotionFrameTarget as Target,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionFrameTarget as Target,
 } from "@automovie/interface";
 
 import type { IGoalContext } from "../human-goals/IGoalContext";

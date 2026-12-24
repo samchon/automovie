@@ -13,28 +13,6 @@ import { runGarmentOutline as run } from "./runGarmentOutline";
 import { spotGarmentOutline } from "./spotGarmentOutline";
 import { standGarment } from "./standGarment";
 
-/** Metres between the body and the cloth that starts on it, the source's `fit.offset` and its 2 mm. */
-const OFFSET: number = 0.005;
-/** Metres below a shoulder seam over which the front and the back bend to meet, the source's 100 mm. */
-const SHOULDER: number = 0.1;
-/** Metres within which a seam lies in its piece's middle, the rounding of the cut. */
-const MIDDLE: number = 1e-9;
-
-/** Where a draw vertex lies on its tube. */
-interface IStation {
-  readonly level: number;
-  /** Distance from the piece's middle, to a side on the trunk and down from the top of an arm. */
-  readonly aside: number;
-  readonly sector: ISector;
-}
-/** A quarter of the trunk's section, or half of an arm's. */
-interface ISector {
-  /** First lane, the way round, and the lanes to the side seam. */
-  readonly start: number;
-  readonly way: 1 | -1;
-  readonly sweep: number;
-}
-
 /**
  * Roll the pieces of the trunk or an arm around its sections.
  *
@@ -83,34 +61,62 @@ export function rollGarmentPieces(
   const low: number = own.reduce((a, s) => Math.min(a, s.level), Infinity);
   const high: number = own.reduce((a, s) => Math.max(a, s.level), -Infinity);
   const { closed, ridge } = readSeams();
-  const tube: IGarmentTube = prepareGarmentTube({ around, meshes, joint, from: low, to: high });
+  const tube: IGarmentTube = prepareGarmentTube({
+    around,
+    meshes,
+    joint,
+    from: low,
+    to: high,
+  });
   const count: number = tube.rows.length - 1;
   const step: number = (high - low) / count;
-  const rowOf = (level: number): number => Math.max(0, Math.min(count, (level - low) / step));
+  const rowOf = (level: number): number => Math.max(
+    0,
+    Math.min(count, (level - low) / step),
+  );
 
   // The widest cloth of each sector at each level.
   const all: readonly ISector[] = [...sectors.values()];
-  const widths: Map<ISector, Float64Array> = new Map(all.map((one) => [one, new Float64Array(count + 1)]));
+  const widths: Map<ISector, Float64Array> = new Map(
+    all.map((one) => [one, new Float64Array(count + 1)]),
+  );
   for (let f: number = 0; f < indices.length; ++f) {
     const a = stations[indices[f]!];
     const b = stations[indices[f % 3 === 2 ? f - 2 : f + 1]!];
     if (!a || !b) continue;
     const [lower, upper] = a.level < b.level ? [a, b] : [b, a];
-    for (let i: number = Math.ceil(rowOf(lower.level)); i <= rowOf(upper.level); ++i) {
-      const t: number = upper.level === lower.level ? 0 : (low + i * step - lower.level) / (upper.level - lower.level);
-      const row: Float64Array = widths.get(t < 0.5 ? lower.sector : upper.sector)!;
+    for (
+      let i: number = Math.ceil(rowOf(lower.level));
+      i <= rowOf(upper.level);
+      ++i
+    ) {
+      const t: number = upper.level === lower.level
+        ? 0
+        : (low + i * step - lower.level) / (upper.level - lower.level);
+      const row: Float64Array = widths.get(
+        t < 0.5 ? lower.sector : upper.sector,
+      )!;
       row[i] = Math.max(row[i]!, lower.aside + t * (upper.aside - lower.aside));
     }
   }
   // Each section moves out for its cloth. Above and below the seams that close the
   // cloth around the tube, take the nearest section that they close.
-  const inside: number[] = tube.rows.flatMap(({ level }, i) => level >= closed[0] && level <= closed[1] ? [i] : []);
+  const inside: number[] = tube.rows.flatMap(({ level }, i) =>
+    level >= closed[0] && level <= closed[1] ? [i] : [],
+  );
   const near: number[] = tube.rows.map((_, i) =>
-    inside.reduce((best, k) => Math.abs(k - i) < Math.abs(best - i) ? k : best, inside[0] ?? -1));
+    inside.reduce(
+      (best, k) => Math.abs(k - i) < Math.abs(best - i) ? k : best,
+      inside[0] ?? -1,
+    ),
+  );
   const room: number[] = near.map((k) => {
     if (k < 0) return OFFSET;
     const skin: IGarmentOutline = outline(tube.rows[k]!, 0);
-    const slack: number = all.reduce((sum, one) => sum + widths.get(one)![k]! - way(skin, one), 0);
+    const slack: number = all.reduce(
+      (sum, one) => sum + widths.get(one)![k]! - way(skin, one),
+      0,
+    );
     const turn: number = all.reduce((sum, one) => sum + one.sweep, 0);
     return Math.max(OFFSET, slack / (2 * Math.PI * turn / GARMENT_LANES));
   });
@@ -123,7 +129,9 @@ export function rollGarmentPieces(
     if (!station) continue;
     const { level, aside, sector: one } = station;
     const seam: number | undefined = ridge && read(ridge, aside);
-    const at: number = rowOf(seam === undefined ? level : Math.min(level, seam - SHOULDER));
+    const at: number = rowOf(
+      seam === undefined ? level : Math.min(level, seam - SHOULDER),
+    );
     const row: number = Math.round(at);
     const ring: IGarmentOutline = rings[row]!;
     const target: number = run(ring, one.start) +
@@ -137,14 +145,19 @@ export function rollGarmentPieces(
       const signed: number = one.way * facing > 0 ? -aside : aside;
       const depth: number = middle(signed);
       const bent: number = depth + (point[2] - depth) * (1 - (1 - h) ** 2);
-      const surface: number | null = face(Math.round(rowOf(level)), signed, facing);
+      const surface: number | null = face(
+        Math.round(rowOf(level)),
+        signed,
+        facing,
+      );
       point = [
         signed + (point[0] - signed) * h * h * (3 - 2 * h),
         level,
         surface === null ? bent : facing * Math.max(facing * bent, facing * surface + OFFSET),
       ];
     }
-    points[i] = [point[0], point[1], point[2] + (arm ? 0 : lap(panels[i]!, flat[i]!.x, flat[i]!.y))];
+    points[i] =
+      [point[0], point[1], point[2] + (arm ? 0 : lap(panels[i]!, flat[i]!.x, flat[i]!.y))];
     levels[i] = level;
     lanes[i] = lane;
   }
@@ -153,12 +166,17 @@ export function rollGarmentPieces(
   function spot(level: number, lane: number): GarmentPoint {
     const at: number = rowOf(level);
     const k: number = Math.min(count - 1, Math.floor(at));
-    const [a, b] = [spotGarmentOutline(rings[k]!, lane), spotGarmentOutline(rings[k + 1]!, lane)];
+    const [a, b] = [
+      spotGarmentOutline(rings[k]!, lane),
+      spotGarmentOutline(rings[k + 1]!, lane),
+    ];
     const u: number = a[0] + (at - k) * (b[0] - a[0]);
     const v: number = a[1] + (at - k) * (b[1] - a[1]);
     const { origin, side, front } = tube.axis(level);
     return [
-      origin[0] + u * side[0] + v * front[0], origin[1] + u * side[1] + v * front[1], origin[2] + u * side[2] + v * front[2],
+      origin[0] + u * side[0] + v * front[0],
+      origin[1] + u * side[1] + v * front[1],
+      origin[2] + u * side[2] + v * front[2],
     ];
   }
   /** Depth of the body's outline on one face at a distance from the middle, or null beside it. */
@@ -176,15 +194,27 @@ export function rollGarmentPieces(
   /** Level along an arm of a place beside its shoulder joint. */
   function measureTop({ x, y }: IAutoMovieVector3): number {
     const name = around === "leftArm" ? "left" : "right";
-    const [shoulder, elbow] = [joint(`${name}UpperArm`), joint(`${name}LowerArm`)];
+    const [shoulder, elbow] = [
+      joint(`${name}UpperArm`),
+      joint(`${name}LowerArm`),
+    ];
     const along: number[] = shoulder.map((v, k) => elbow[k]! - v);
-    return ((x - shoulder[0]) * along[0]! + (y - shoulder[1]) * along[1]!) / Math.hypot(...along);
+    return ((x -
+      shoulder[0]) * along[0]! +
+      (y -
+      shoulder[1]) * along[1]!) /
+      Math.hypot(...along);
   }
   /** Depth of the body's middle under the shoulder line, from the neck out to a shoulder. */
   function middle(aside: number): number {
     const neck: GarmentPoint = joint("neck");
-    const shoulder: GarmentPoint = joint(aside > 0 ? "leftUpperArm" : "rightUpperArm");
-    const t: number = Math.max(0, Math.min(1, Math.abs(aside) / Math.abs(shoulder[0])));
+    const shoulder: GarmentPoint = joint(
+      aside > 0 ? "leftUpperArm" : "rightUpperArm",
+    );
+    const t: number = Math.max(
+      0,
+      Math.min(1, Math.abs(aside) / Math.abs(shoulder[0])),
+    );
     return neck[2] + t * (shoulder[2] - neck[2]);
   }
   /**
@@ -209,8 +239,33 @@ export function rollGarmentPieces(
         closed[1] = Math.max(closed[1], s.level);
       }
     }
-    return { closed, ridge: ridge.length ? ridge.sort((p, q) => p[0] - q[0]) : undefined };
+    return {
+      closed,
+      ridge: ridge.length ? ridge.sort((p, q) => p[0] - q[0]) : undefined,
+    };
   }
+}
+/** Metres between the body and the cloth that starts on it, the source's `fit.offset` and its 2 mm. */
+const OFFSET: number = 0.005;
+/** Metres below a shoulder seam over which the front and the back bend to meet, the source's 100 mm. */
+const SHOULDER: number = 0.1;
+
+/** Metres within which a seam lies in its piece's middle, the rounding of the cut. */
+const MIDDLE: number = 1e-9;
+/** Where a draw vertex lies on its tube. */
+interface IStation {
+  readonly level: number;
+  /** Distance from the piece's middle, to a side on the trunk and down from the top of an arm. */
+  readonly aside: number;
+  readonly sector: ISector;
+}
+
+/** A quarter of the trunk's section, or half of an arm's. */
+interface ISector {
+  /** First lane, the way round, and the lanes to the side seam. */
+  readonly start: number;
+  readonly way: 1 | -1;
+  readonly sweep: number;
 }
 
 /** Length of a sector's outline. */

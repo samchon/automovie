@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieTransform, IAutoMovieJoint } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieJoint,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 /** A joint at rest in its model's space, the link of its parts. */
 export interface ILoweredJoint {

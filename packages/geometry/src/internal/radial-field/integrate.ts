@@ -1,8 +1,8 @@
+import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
+
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { interiorQuadraticRoots } from "../polynomial-roots/interiorQuadraticRoots";
-import type { IAutoMovieIntegrateRadialField } from "@automovie/interface";
-
 import type { IRadialIntegral } from "./IRadialIntegral";
 import type { Point } from "./Point";
 import { flux } from "./flux";

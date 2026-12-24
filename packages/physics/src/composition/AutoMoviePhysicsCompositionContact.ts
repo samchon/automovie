@@ -16,9 +16,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IResolveContactEventsCertified } from "../internal/continuous-contact/IResolveContactEventsCertified";
 import { prepareResolveContactEvents } from "../internal/continuous-contact/prepareResolveContactEvents";
 import { prepareResolveContactEventsCertified } from "../internal/continuous-contact/prepareResolveContactEventsCertified";
-import type { IResolveContactEventsCertified } from "../internal/continuous-contact/IResolveContactEventsCertified";
 import { prepareSweepAndPrune } from "../internal/spatial-search/prepareSweepAndPrune";
 
 /** Public operations for Auto Movie Engine Composition Contact. */

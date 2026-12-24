@@ -13,6 +13,12 @@ export function leanHumanLimb(
   { reach: { band, near }, girdle }: Pick<IHumanLimbTube, "reach" | "girdle">, place: number, gap: number, facing: number,
 ): number {
   if (!band) return 0;
-  const own: number = smoothHumanShare((place - band.from) / (band.to - band.from));
-  return (1 - own) * Math.exp(-((gap / (near * girdle)) ** 2)) * faceHumanSkins(facing) * gap;
+  const own: number = smoothHumanShare(
+    (place - band.from) / (band.to - band.from),
+  );
+  return (1 -
+    own) *
+    Math.exp(-((gap / (near * girdle)) ** 2)) *
+    faceHumanSkins(facing) *
+    gap;
 }

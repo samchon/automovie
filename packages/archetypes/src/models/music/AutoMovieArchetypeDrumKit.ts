@@ -5,9 +5,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
 import { DRUM_KIT_BUILD } from "../../internal/drum-kit/DRUM_KIT_BUILD";
 import { DRUM_UNITS } from "../../internal/drum-kit/DRUM_UNITS";
+import { createDrumKitArchetype } from "../../internal/drum-kit/createDrumKitArchetype";
 import { AutoMovieArchetypeUnits } from "../core/AutoMovieArchetypeUnits";
 
 const INCH: number = AutoMovieArchetypeUnits.INCH;

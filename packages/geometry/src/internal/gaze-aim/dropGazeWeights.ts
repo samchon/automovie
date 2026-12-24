@@ -17,6 +17,10 @@ export function dropGazeWeights(
   if (!before || before === after) return;
   for (const channel of GAZE_CHANNELS) weights.delete(channel);
   for (const shown of [before, before.leaving])
-    if (shown && shown.preset !== after?.preset && shown.preset !== after?.leaving?.preset)
+    if (
+      shown &&
+      shown.preset !== after?.preset &&
+      shown.preset !== after?.leaving?.preset
+    )
       weights.delete(shown.preset);
 }

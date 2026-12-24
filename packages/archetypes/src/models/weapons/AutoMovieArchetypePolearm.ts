@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { POLEARM_BANDS } from "../../internal/stage-prop-geometry/POLEARM_BANDS";
 import { POLEARM_GRIP } from "../../internal/stage-prop-geometry/POLEARM_GRIP";
 import { POLEARM_HEAD_THICKNESS } from "../../internal/stage-prop-geometry/POLEARM_HEAD_THICKNESS";
@@ -13,7 +14,6 @@ import { POLEARM_MODELS } from "../../internal/stage-prop-geometry/POLEARM_MODEL
 import { POLEARM_REFERENCE } from "../../internal/stage-prop-geometry/POLEARM_REFERENCE";
 import { POLEARM_UNITS } from "../../internal/stage-prop-geometry/POLEARM_UNITS";
 import { createPolearmArchetype } from "../../internal/stage-prop-geometry/createPolearmArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the polearm archetype from its recipe. */
 export namespace AutoMovieArchetypePolearm {
@@ -59,7 +59,11 @@ export namespace AutoMovieArchetypePolearm {
   export type Kind = "staff" | "spear" | "lance";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ staff: true, spear: true, lance: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    staff: true,
+    spear: true,
+    lance: true,
+  });
 
   /**
    * Authored thickness of a head as a share of its width, where the author

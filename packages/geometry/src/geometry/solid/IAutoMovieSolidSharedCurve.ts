@@ -1,4 +1,8 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftContract, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IAutoMovieSolidHost } from "./IAutoMovieSolidHost";
 import type { IAutoMovieSolidIntersection } from "./IAutoMovieSolidIntersection";

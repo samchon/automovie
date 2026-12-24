@@ -5,9 +5,15 @@ import type { IFacialSided } from "../facial-expression/IFacialSided";
 const LEAD = 1.15;
 
 /** The paired muscles of a leak on its leading side, with the other side weaker by {@link LEAD}. */
-function leaked(leading: IFacialSided["leading"], share: number, central: IFacialSided["central"] = {}): IFacialSided {
+function leaked(
+  leading: IFacialSided["leading"],
+  share: number,
+  central: IFacialSided["central"] = {},
+): IFacialSided {
   const taken = (part: number): IFacialSided["leading"] =>
-    Object.fromEntries(Object.entries(leading).map(([muscle, weight]) => [muscle, weight * part]));
+    Object.fromEntries(
+      Object.entries(leading).map(([muscle, weight]) => [muscle, weight * part]),
+    );
   return { leading: taken(share), following: taken(share / LEAD), central };
 }
 
@@ -30,18 +36,45 @@ export const MICRO_AFFECT_RECIPES: Readonly<
     IFacialSided
   >
 > = {
-  anger: leaked({ browDown: stern.lead.browDownLeft, mouthPress: stern.lead.mouthPressLeft }, 1),
+  anger: leaked(
+    { browDown: stern.lead.browDownLeft, mouthPress: stern.lead.mouthPressLeft },
+    1,
+  ),
   contempt: {
     leading: { mouthDimple: 0.45, mouthUpperUp: 0.3 },
     following: {},
     central: {},
   },
-  disgust: leaked({ noseSneer: disgusted.lead.noseSneerLeft, mouthUpperUp: disgusted.lead.mouthUpperUpLeft }, 0.68),
-  fear: leaked({ browDown: 0.35, eyeWide: 0.52, mouthStretch: 0.52 }, 1, { browInnerUp: 0.45 }),
-  joy: leaked({ mouthSmile: smile.lead.mouthSmileLeft, cheekSquint: smile.follow.cheekSquintLeft }, 0.6),
-  sadness: leaked({ browInnerUp: dejected.lead.browInnerUpLeft, mouthFrown: dejected.lead.mouthFrownLeft }, 0.9),
+  disgust: leaked(
+    {
+      noseSneer: disgusted.lead.noseSneerLeft,
+      mouthUpperUp: disgusted.lead.mouthUpperUpLeft,
+    },
+    0.68,
+  ),
+  fear: leaked({ browDown: 0.35, eyeWide: 0.52, mouthStretch: 0.52 }, 1, {
+    browInnerUp: 0.45,
+  }),
+  joy: leaked(
+    {
+      mouthSmile: smile.lead.mouthSmileLeft,
+      cheekSquint: smile.follow.cheekSquintLeft,
+    },
+    0.6,
+  ),
+  sadness: leaked(
+    {
+      browInnerUp: dejected.lead.browInnerUpLeft,
+      mouthFrown: dejected.lead.mouthFrownLeft,
+    },
+    0.9,
+  ),
   surprise: leaked(
-    { browOuterUp: startled.lead.browOuterUpLeft, eyeWide: startled.lead.eyeWideLeft }, SURPRISE,
+    {
+      browOuterUp: startled.lead.browOuterUpLeft,
+      eyeWide: startled.lead.eyeWideLeft,
+    },
+    SURPRISE,
     { browInnerUp: startled.lead.browInnerUp * SURPRISE },
   ),
   doubt: {

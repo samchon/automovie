@@ -5,7 +5,10 @@ import type {
   IAutoMovieResolvedStatement,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsFrameReading, AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsFrameReading,
+  AutoMovieKinematicsTreeSweep,
+} from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
 import { bodiesOfFrame } from "./bodiesOfFrame";
@@ -35,35 +38,54 @@ export function placeFramesIn(props: {
   for (const number of props.relations) {
     const resolved: IAutoMovieResolvedStatement = props.staging.statements[number]!;
     const [a, b] = resolved.frames;
-    if (resolved.statement.type !== "relation" || a === undefined || b === undefined) continue;
+    if (
+      resolved.statement.type !== "relation" ||
+      a === undefined ||
+      b === undefined
+    )
+      continue;
     const lead: unknown = resolved.statement.lead;
     relations.push({ a, b, lead: typeof lead === "number" ? lead : 0.5 });
-    for (const body of [...bodiesOfFrame(a), ...bodiesOfFrame(b)]) named.add(body);
+    for (const body of [...bodiesOfFrame(a), ...bodiesOfFrame(b)])
+      named.add(body);
   }
 
   const sweep = (
     pose: IAutoMovieResolvedPose,
   ): IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> => {
-    const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = props.staging.bodies.map(() => null);
+    const links: (AutoMovieKinematicsTreeSweep.ISweep | null)[] = props.staging.bodies.map(
+      () => null,
+    );
     for (const one of pose.bodies) {
       if (!named.has(one.body)) continue;
       const { rig } = props.staging.bodies[one.body]!;
-      const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = props.passes.sweepTree({
-        rig,
-        pose: one,
-        want: { velocities: one.velocity !== null && one.rates !== null, mass: weighs || rig.mass !== null },
-      });
+      const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = props.passes.sweepTree(
+        {
+          rig,
+          pose: one,
+          want: {
+            velocities: one.velocity !== null && one.rates !== null,
+            mass: weighs || rig.mass !== null,
+          },
+        },
+      );
       if (!swept.success) return swept;
       links[one.body] = swept.value;
     }
     return { success: true, value: links };
   };
 
-  const links: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(props.pose);
+  const links: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(
+    props.pose,
+  );
   if (!links.success) return links;
-  let bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null = props.bases === props.pose ? links.value : null;
+  let bases: readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[] | null = props.bases === props.pose
+    ? links.value
+    : null;
   if (bases === null && props.bases !== undefined && props.bases !== null) {
-    const swept: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(props.bases);
+    const swept: IAutoMovieStagingResult<readonly (AutoMovieKinematicsTreeSweep.ISweep | null)[]> = sweep(
+      props.bases,
+    );
     if (!swept.success) return swept;
     bases = swept.value;
   }

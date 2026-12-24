@@ -1,6 +1,6 @@
-import { centralProfileWidth } from "../../internal/photo-runtime/photo-fit/centralProfileWidth";
 import { PHOTO_FIT_EXTENT } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_EXTENT";
 import { PHOTO_FIT_VIEWS } from "../../internal/photo-runtime/photo-fit/PHOTO_FIT_VIEWS";
+import { centralProfileWidth } from "../../internal/photo-runtime/photo-fit/centralProfileWidth";
 import { PhotoSilhouette } from "../runtime/PhotoSilhouette";
 import type { IPhotoProfileView } from "./IPhotoProfileView";
 
@@ -31,7 +31,8 @@ export function fitPhotoProfile(
     const top: number | undefined = marks.levels[extent[0]];
     const floor: number | undefined = marks.levels[extent[1]];
     const view: number = typeof type === "string" ? views.indexOf(type) : -1;
-    if (view < 0 || !silhouette || top === undefined || floor === undefined) continue;
+    if (view < 0 || !silhouette || top === undefined || floor === undefined)
+      continue;
     // The working grid is scaled back to the original integer photo height.
     const rows: number = Math.round(silhouette.height * silhouette.scaleY);
     if (top < 0 || floor <= top || floor > rows - 1) continue;

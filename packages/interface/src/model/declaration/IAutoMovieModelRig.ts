@@ -52,5 +52,8 @@ export namespace IAutoMovieModelRig {
   }
 
   /** An end whose rest place may be left out. */
-  export interface IEnd extends Omit<IAutoMovieRigEnd, "rest">, Partial<Pick<IAutoMovieRigEnd, "rest">> {}
+  export interface IEnd
+    extends
+      Omit<IAutoMovieRigEnd, "rest">,
+      Partial<Pick<IAutoMovieRigEnd, "rest">> {}
 }

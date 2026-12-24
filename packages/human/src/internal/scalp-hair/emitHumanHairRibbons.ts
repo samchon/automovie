@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import type { IHumanHairRandom } from "./IHumanHairRandom";
 import type { IHumanHairShade } from "./IHumanHairShade";
@@ -66,7 +69,11 @@ export function emitHumanHairRibbons(
       // The light takes this normal as it is. Squared to a hair that points at
       // the camera, it would turn aside and reflect as a grazed mirror.
       const [lx, ly, lz]: AutoMovieVector3Tuple = bendHumanHairNormal(
-        x - centre[0], y - centre[1], z - centre[2], shade.tilts[at]!, shade.tilts[at + 2]!,
+        x - centre[0],
+        y - centre[1],
+        z - centre[2],
+        shade.tilts[at]!,
+        shade.tilts[at + 2]!,
       );
       let nx: number = lx;
       let ny: number = ly;
@@ -103,13 +110,19 @@ export function emitHumanHairRibbons(
         normals[3 * corner] = ROUND * lx + sign * SIDE * bx;
         normals[3 * corner + 1] = ROUND * ly + sign * SIDE * by;
         normals[3 * corner + 2] = ROUND * lz + sign * SIDE * bz;
-        for (let c: number = 0; c < 3; ++c) colors[3 * corner + c] = colours[at + c]!;
+        for (let c: number = 0; c < 3; ++c)
+          colors[3 * corner +
+          c] = colours[at +
+          c]!;
         uvs[2 * corner] = side;
         uvs[2 * corner + 1] = t;
       }
       if (k > 0) {
         const c: number = 2 * (points * row + k);
-        for (const value of [c - 2, c - 1, c, c, c - 1, c + 1, c - 2, c, c - 1, c, c + 1, c - 1])
+        for (
+          const value of
+          [c - 2, c - 1, c, c, c - 1, c + 1, c - 2, c, c - 1, c, c + 1, c - 1]
+        )
           indices[entry++] = value;
       }
     }

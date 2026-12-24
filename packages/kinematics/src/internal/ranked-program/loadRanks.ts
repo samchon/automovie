@@ -28,7 +28,10 @@ export function loadRanks(
   const given: Float64Array = new Float64Array(count);
   const factors: Float64Array = new Float64Array(count);
   const scales: Float64Array = new Float64Array(ranks.length);
-  ranks.forEach(({ matrix, lower, upper, weights: shares }, rank: number): void => {
+  ranks.forEach((
+    { matrix, lower, upper, weights: shares },
+    rank: number,
+  ): void => {
     const start: number = ends[rank]!;
     let longest: number = 0;
     for (let row: number = 0; row < lower.length; ++row) {
@@ -48,7 +51,8 @@ export function loadRanks(
     for (let row: number = start; row < ends[rank + 1]!; ++row) {
       const scale: number = apart && rank === 0 ? given[row]! > 0 ? 1 / Math.sqrt(given[row]!) : 1 : scales[rank]!;
       const factor: number = factors[row]! * scale;
-      for (let column: number = 0; column < size; ++column) rows[row]![column] = rows[row]![column]! * scale;
+      for (let column: number = 0; column < size; ++column)
+        rows[row]![column] = rows[row]![column]! * scale;
       given[row] = given[row]! * scale * scale;
       factors[row] = factor;
       // A row without weight asks for nothing, and 0 times an open bound is no number.
@@ -57,12 +61,30 @@ export function loadRanks(
     }
   });
   return {
-    size, ends, rows, least, most, given, factors, scales,
-    status: new Uint8Array(count), side: new Int8Array(count), held: new Uint8Array(count), soft: new Uint8Array(count),
-    active: [], multipliers: [],
-    factor: AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({ maxDimension: Math.max(size, 1), maxActive: count + 1 }),
-    vector: new Float64Array(size), settled: 0, columns: [], reflections: [],
-    misses: new Float64Array(count), pressures: new Float64Array(count),
-    changes: 0, limit: rounds,
+    size,
+    ends,
+    rows,
+    least,
+    most,
+    given,
+    factors,
+    scales,
+    status: new Uint8Array(count),
+    side: new Int8Array(count),
+    held: new Uint8Array(count),
+    soft: new Uint8Array(count),
+    active: [],
+    multipliers: [],
+    factor: AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl(
+      { maxDimension: Math.max(size, 1), maxActive: count + 1 },
+    ),
+    vector: new Float64Array(size),
+    settled: 0,
+    columns: [],
+    reflections: [],
+    misses: new Float64Array(count),
+    pressures: new Float64Array(count),
+    changes: 0,
+    limit: rounds,
   };
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStick } from "../../models/sport/equipment/AutoMovieArchetypeStick";
 import { STICK_PRODUCERS } from "./STICK_PRODUCERS";
 
@@ -11,9 +12,13 @@ export function createStickArchetype(
   AutoMovieArchetypeStick.Dimension
 > {
   switch (params.kind) {
-    case "iceHockey": return STICK_PRODUCERS.iceHockey(params, seed);
-    case "fieldHockey": return STICK_PRODUCERS.fieldHockey(params, seed);
-    case "lacrosse": return STICK_PRODUCERS.lacrosse(params, seed);
-    case "cricketBat": return STICK_PRODUCERS.cricketBat(params, seed);
+    case "iceHockey":
+      return STICK_PRODUCERS.iceHockey(params, seed);
+    case "fieldHockey":
+      return STICK_PRODUCERS.fieldHockey(params, seed);
+    case "lacrosse":
+      return STICK_PRODUCERS.lacrosse(params, seed);
+    case "cricketBat":
+      return STICK_PRODUCERS.cricketBat(params, seed);
   }
 }

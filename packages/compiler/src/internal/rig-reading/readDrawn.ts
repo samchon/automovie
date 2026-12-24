@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IDeclarationKey } from "./IDeclarationKey";
 import type { IMadeRig } from "./IMadeRig";
@@ -24,7 +27,12 @@ export function readDrawn(
   rig: IMadeRig | null,
 ): IAutoMovieStagingResult<Readonly<Record<string, number>>, Readonly<Record<string, number>>> {
   const { request } = context;
-  if (rig === null || request === undefined || (!isKeyOf(key, "model") && !isKeyOf(key, "supplied-model")))
+  if (
+    rig === null ||
+    request === undefined ||
+    (!isKeyOf(key, "model") &&
+    !isKeyOf(key, "supplied-model"))
+  )
     return { success: true, value: {} };
   const { value: source } = readModelSource(request, key);
   if (source === null) return { success: true, value: {} };
@@ -32,7 +40,13 @@ export function readDrawn(
   const errors: readonly IRigFinding[] = queryErrors([scene]);
   if (scene.value === null) return rigAnswer({}, errors, []);
   // A part that moves by itself is not drawn with its link.
-  const loose: ReadonlySet<string> = new Set((rig.loose ?? []).filter((part) => part.type !== "joints").map((part) => part.id));
-  const drawing = scene.value.parts.filter(({ id }) => !loose.has(id) && !loose.has(looseId(id, new Set([id]))));
+  const loose: ReadonlySet<string> = new Set(
+    (rig.loose ?? []).filter((part) => part.type !== "joints").map(
+      (part) => part.id,
+    ),
+  );
+  const drawing = scene.value.parts.filter(
+    ({ id }) => !loose.has(id) && !loose.has(looseId(id, new Set([id]))),
+  );
   return rigAnswer(modelDrawn(source, rig.links, drawing), errors, []);
 }

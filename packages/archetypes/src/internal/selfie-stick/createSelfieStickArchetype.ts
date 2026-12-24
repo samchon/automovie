@@ -55,12 +55,21 @@ export function createSelfieStickArchetype(
   /** Tubes that slide; the last of them carries the head. */
   const moving = tubes - 1;
   const middle = Array.from({ length: moving - 1 }, (_, i) => i + 1);
-  const shaftRadius = scaled<Dimension>(0.5, quantity<Dimension>("shaftDiameter"));
+  const shaftRadius = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("shaftDiameter"),
+  );
   const bore = sum<Dimension>(shaftRadius, play);
   /** Outer radius of a tube: a wall and a play less than the one round it. */
   const radius = (index: number) =>
-    difference<Dimension>(shaftRadius, scaled<Dimension>(index, sum<Dimension>(wall, play)));
-  const headRadius = scaled<Dimension>(0.5, quantity<Dimension>("headDiameter"));
+    difference<Dimension>(
+      shaftRadius,
+      scaled<Dimension>(index, sum<Dimension>(wall, play)),
+    );
+  const headRadius = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("headDiameter"),
+  );
   const headY = sum<Dimension>(
     sum<Dimension>(sum<Dimension>(floor, sectionLength), neckLength),
     headRadius,
@@ -79,14 +88,20 @@ export function createSelfieStickArchetype(
       part: null,
       offset: {
         y: sum<Dimension>(
-          difference<Dimension>(sum<Dimension>(headY, headRadius), quantity<Dimension>("headSeat")),
+          difference<Dimension>(
+            sum<Dimension>(headY, headRadius),
+            quantity<Dimension>("headSeat"),
+          ),
           jawThickness,
         ),
       },
     },
     "#2b2b2e",
   );
-  const halfStrap = scaled<Dimension>(0.5, quantity<Dimension>("strapThickness"));
+  const halfStrap = scaled<Dimension>(
+    0.5,
+    quantity<Dimension>("strapThickness"),
+  );
   const outer = sum<Dimension>(strapRadius, halfStrap);
   const inner = difference<Dimension>(strapRadius, halfStrap);
   return {
@@ -223,7 +238,9 @@ export function createSelfieStickArchetype(
         rides: null,
       },
       ...middle.map(
-        (index): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
+        (
+          index,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<Affordance>, Dimension> => ({
           id: `tube${index}`,
           kind: "slider",
           at: { part: `section${index}`, axes: "model", facing: UPRIGHT },

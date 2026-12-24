@@ -15,7 +15,9 @@ import type { ITfliteStep } from "./ITfliteStep";
  * that the pooling here found. The CPU backend keeps the first of equal maxima
  * in row order as MediaPipe's own kernel does, and WebGL may keep the last.
  */
-export const TFLITE_KERNELS: Readonly<Record<string, (step: ITfliteStep) => tf.Tensor[]>> = {
+export const TFLITE_KERNELS: Readonly<Record<string, (
+  step: ITfliteStep,
+) => tf.Tensor[]>> = {
   /** ADD */
   0: ({ inputs: [a, b], options }: ITfliteStep): tf.Tensor[] => [
     activate(tf.add(a!, b!), options.byte(0, 0)),
@@ -115,7 +117,8 @@ export const TFLITE_KERNELS: Readonly<Record<string, (step: ITfliteStep) => tf.T
   ],
   /** PAD */
   34: ({ inputs: [x], constants: [, widths] }: ITfliteStep): tf.Tensor[] => {
-    if (!widths) throw new Error("A padding that the graph computes is not supported");
+    if (!widths)
+      throw new Error("A padding that the graph computes is not supported");
     return [
       tf.pad(
         x!,
@@ -127,8 +130,11 @@ export const TFLITE_KERNELS: Readonly<Record<string, (step: ITfliteStep) => tf.T
     ];
   },
   /** MEAN */
-  40: ({ inputs: [x], constants: [, axes], options }: ITfliteStep): tf.Tensor[] => {
-    if (!axes) throw new Error("A mean over axes that the graph computes is not supported");
+  40: (
+    { inputs: [x], constants: [, axes], options }: ITfliteStep,
+  ): tf.Tensor[] => {
+    if (!axes)
+      throw new Error("A mean over axes that the graph computes is not supported");
     return [tf.mean(x!, [...axes], options.byte(0, 0) !== 0)];
   },
   /** SUB */
@@ -138,7 +144,9 @@ export const TFLITE_KERNELS: Readonly<Record<string, (step: ITfliteStep) => tf.T
   /** PRELU */
   54: ({ inputs: [x, slope] }: ITfliteStep): tf.Tensor[] => [tf.prelu(x!, slope!)],
   /** TRANSPOSE_CONV, whose first operand repeats the shape of the result. */
-  67: ({ inputs: [, kernel, x, bias], shapes: [shape], options }: ITfliteStep): tf.Tensor[] => [
+  67: (
+    { inputs: [, kernel, x, bias], shapes: [shape], options }: ITfliteStep,
+  ): tf.Tensor[] => [
     activate(
       biased(
         spread(x!, kernel!, shape!, [options.int(2, 0), options.int(1, 0)], padding(options.byte(0, 0))),
@@ -149,10 +157,14 @@ export const TFLITE_KERNELS: Readonly<Record<string, (step: ITfliteStep) => tf.T
   ],
   /** HARD_SWISH */
   117: ({ inputs: [x] }: ITfliteStep): tf.Tensor[] => [tf.div(tf.mul(x!, tf.relu6(tf.add(x!, 3))), 6)],
-  Convolution2DTransposeBias: ({ inputs: [x, kernel, bias], shapes: [shape], custom }: ITfliteStep): tf.Tensor[] => [
+  Convolution2DTransposeBias: (
+    { inputs: [x, kernel, bias], shapes: [shape], custom }: ITfliteStep,
+  ): tf.Tensor[] => [
     biased(spread(x!, kernel!, shape!, [custom[2]!, custom[1]!], customPadding(custom[0]!)), bias),
   ],
-  MaxPoolingWithArgmax2D: ({ inputs: [x], custom }: ITfliteStep): tf.Tensor[] => {
+  MaxPoolingWithArgmax2D: (
+    { inputs: [x], custom }: ITfliteStep,
+  ): tf.Tensor[] => {
     const pair: tf.NamedTensorMap = tf.maxPoolWithArgmax(
       x as tf.Tensor4D,
       [custom[4]!, custom[3]!],
@@ -161,11 +173,16 @@ export const TFLITE_KERNELS: Readonly<Record<string, (step: ITfliteStep) => tf.T
     );
     return [pair.result!, pair.indexes!];
   },
-  MaxUnpooling2D: ({ inputs: [x, places], shapes: [shape], custom }: ITfliteStep): tf.Tensor[] => {
+  MaxUnpooling2D: (
+    { inputs: [x, places], shapes: [shape], custom }: ITfliteStep,
+  ): tf.Tensor[] => {
     // Windows that overlap can name one pixel twice, and the scatter would add both.
     if (custom[1]! < custom[3]! || custom[2]! < custom[4]!)
       throw new Error("Unpooling from overlapping windows is not supported");
-    const count: number = shape!.reduce((product: number, length: number): number => product * length, 1);
+    const count: number = shape!.reduce((
+      product: number,
+      length: number,
+    ): number => product * length, 1);
     return [
       tf.reshape(tf.scatterND(tf.reshape(places!, [-1, 1]), tf.reshape(x!, [-1]), [count]), shape!),
     ];
@@ -179,7 +196,8 @@ function padding(code: number): "same" | "valid" {
 
 /** `TfLitePadding` of the C structs that custom operators store. */
 function customPadding(code: number): "same" | "valid" {
-  if (code !== 1 && code !== 2) throw new Error(`Padding ${code} of a custom operator is not supported`);
+  if (code !== 1 && code !== 2)
+    throw new Error(`Padding ${code} of a custom operator is not supported`);
   return code === 1 ? "same" : "valid";
 }
 
@@ -197,7 +215,9 @@ function activate(x: tf.Tensor, code: number): tf.Tensor {
     case 4:
       return tf.tanh(x);
     default:
-      throw new Error(`The fused activation ${code} of a TensorFlow Lite operator is not supported`);
+      throw new Error(
+        `The fused activation ${code} of a TensorFlow Lite operator is not supported`,
+      );
   }
 }
 

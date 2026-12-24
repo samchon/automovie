@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieRigidTransform as Frame } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -8,9 +11,13 @@ import type { IPerformanceCall } from "./IPerformanceCall";
 import { rigSite } from "./retainedRigs";
 
 /** Project only the terminal upright double plant needed by the next route. */
-export function standingExit(action: IHumanAction, call: IPerformanceCall): Frame | undefined {
+export function standingExit(
+  action: IHumanAction,
+  call: IPerformanceCall,
+): Frame | undefined {
   const { row, parts, standingEntry } = action;
-  if (!standingEntry || (row.exitBase !== "standing" && row.exitBase !== "leaning") ||
+  if (!standingEntry || (row.exitBase !== "standing" &&
+    row.exitBase !== "leaning") ||
       row.instants.find((a) => a.name === "end")?.filmSecond !== row.interval.end) return;
   if (parts.some((p) => p.type === "standUp")) return standingEntry;
   const support = parts.find((p) => p.type === "support");
@@ -37,12 +44,19 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
     roll = -roll;
   }
   if (roll !== 0) return;
-  const terminal = stances?.at(-1)?.contacts ?? contacts?.filter((c) => !c.end || c.end === "end");
+  const terminal = stances?.at(-1)?.contacts ??
+    contacts?.filter((c) => !c.end || c.end === "end");
   const final = terminal?.filter((c) => c.effector.type === "foot");
-  if (final?.length !== 2 || !["left", "right"].every((side) => final.some(({ effector }) =>
+  if (final?.length !== 2 || !["left", "right"].every((side) => final.some((
+    { effector },
+  ) =>
     effector.type === "foot" && effector.side === side && (!effector.point || effector.point === "sole")))) return;
-  const rotation = yaw % 360 === 0 ? standingEntry.rotation
-    : Q.multiply(standingEntry.rotation, Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw));
+  const rotation = yaw % 360 === 0
+    ? standingEntry.rotation
+    : Q.multiply(
+        standingEntry.rotation,
+        Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(yaw),
+      );
   // Returning a lifted foot to its own entered sole and retaining the
   // opposite plant is an identity translation. No new FK is needed.
   if (final.every(({ effector, target }) => !target ||
@@ -54,12 +68,27 @@ export function standingExit(action: IHumanAction, call: IPerformanceCall): Fram
   const bones = entry?.bones;
   if (!entry || !bones) return;
   const actor = { id: row.performer, root: standingEntry, bones, frames: [] };
-  const measures = new Map(call.facts?.measures.filter((m) => m.actor === actor.id).map((m) => [m.name, m.value]));
+  const measures = new Map(
+    call.facts?.measures.filter((m) => m.actor === actor.id).map((m) => [
+      m.name,
+      m.value,
+    ]),
+  );
   const rigs = new Map([[actor.id, { ...entry.rig, measures }]]);
   let sum = { x: 0, y: 0, z: 0 };
   for (const { effector, target } of final) {
-    if (effector.type !== "foot" || !target || "kind" in target || target.type === "seat") return;
-    const sole = rigSite(entry.rig, bones, effector.side === "left" ? "soleLeft" : "soleRight");
+    if (
+      effector.type !== "foot" ||
+      !target ||
+      "kind" in target ||
+      target.type === "seat"
+    )
+      return;
+    const sole = rigSite(
+      entry.rig,
+      bones,
+      effector.side === "left" ? "soleLeft" : "soleRight",
+    );
     if (!sole) return;
     const placed = resolveFrame(actor, target, (id, site) => {
       if (id === actor.id && site) {

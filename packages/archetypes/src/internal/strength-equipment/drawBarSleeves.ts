@@ -12,8 +12,6 @@ import { BAR_SLEEVE_UNITS } from "./BAR_SLEEVE_UNITS";
 import type { BarSleeveDimension } from "./BarSleeveDimension";
 import type { IBarSleeveParams } from "./IBarSleeveParams";
 
-type Dimension = BarSleeveDimension;
-
 /** The author's values, limits, whole length and fit of a bar's two sleeves. */
 export function drawBarSleeves(
   params: IBarSleeveParams,
@@ -54,3 +52,5 @@ export function drawBarSleeves(
       : [{ terms: { stack: 1, loadable: -1 }, maximum: 0, reason: "Each stack fits on its sleeve." }],
   };
 }
+
+type Dimension = BarSleeveDimension;

@@ -1,13 +1,13 @@
-import { createCameraArchetype } from "./createCameraArchetype";
-import { createTabletArchetype } from "./createTabletArchetype";
-import { createRadioArchetype } from "./createRadioArchetype";
-import { createPhoneArchetype } from "./createPhoneArchetype";
-import { createRemoteArchetype } from "./createRemoteArchetype";
 import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeDevice } from "../../models/props/instrument/AutoMovieArchetypeDevice";
+import { createCameraArchetype } from "./createCameraArchetype";
+import { createPhoneArchetype } from "./createPhoneArchetype";
+import { createRadioArchetype } from "./createRadioArchetype";
+import { createRemoteArchetype } from "./createRemoteArchetype";
+import { createTabletArchetype } from "./createTabletArchetype";
 
 /** A saved phone, camera, remote, tablet or two-way radio. */
 export function createDeviceArchetype(
@@ -18,10 +18,15 @@ export function createDeviceArchetype(
   AutoMovieArchetypeDevice.Dimension
 > {
   switch (params.kind) {
-    case "camera": return createCameraArchetype(params, seed);
-    case "tablet": return createTabletArchetype(params, seed);
-    case "walkieTalkie": return createRadioArchetype(params, seed);
-    case "phone": return createPhoneArchetype(params, seed);
-    case "remote": return createRemoteArchetype(params, seed);
+    case "camera":
+      return createCameraArchetype(params, seed);
+    case "tablet":
+      return createTabletArchetype(params, seed);
+    case "walkieTalkie":
+      return createRadioArchetype(params, seed);
+    case "phone":
+      return createPhoneArchetype(params, seed);
+    case "remote":
+      return createRemoteArchetype(params, seed);
   }
 }

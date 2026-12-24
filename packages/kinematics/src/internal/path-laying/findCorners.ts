@@ -1,20 +1,27 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ICornerTurn } from "./ICornerTurn";
 import type { IFollower } from "./IFollower";
 import { headOn } from "./headOn";
 import { listStands } from "./listStands";
 
-/** Rounding of an angle that is read from the direction of a way, degrees. */
-const ROUNDING = 1e-4;
-
 /**
  * Find where a frame would have to turn at once to go on along its way.
  *
  * A stand between both directions leaves time for the turn, so it is none.
  */
-export function findCorners(way: IAutoMovieStagedCurve, backward: IFollower["backward"], tolerance: number): readonly ICornerTurn[] {
+export function findCorners(
+  way: IAutoMovieStagedCurve,
+  backward: IFollower["backward"],
+  tolerance: number,
+): readonly ICornerTurn[] {
   const V = AutoMovieGeometryVector3;
   const stands: readonly boolean[] = listStands(way);
   const corners: ICornerTurn[] = [];
@@ -25,8 +32,16 @@ export function findCorners(way: IAutoMovieStagedCurve, backward: IFollower["bac
       headOn(way, piece - 1, at - way.times[piece - 1]!, "left", backward).ahead,
       headOn(way, piece, 0, "right", backward).ahead,
     ];
-    const angle: number = AutoMovieGeometryMath.degrees(AutoMovieGeometryMath.atan2(V.length(V.cross(came, goes)), V.dot(came, goes)));
+    const angle: number = AutoMovieGeometryMath.degrees(
+      AutoMovieGeometryMath.atan2(
+        V.length(V.cross(came, goes)),
+        V.dot(came, goes),
+      ),
+    );
     if (angle > Math.max(tolerance, ROUNDING)) corners.push({ at, angle });
   }
   return corners;
 }
+
+/** Rounding of an angle that is read from the direction of a way, degrees. */
+const ROUNDING = 1e-4;

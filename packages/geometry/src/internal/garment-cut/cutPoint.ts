@@ -1,7 +1,10 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
 // Evaluate quadratic and cubic Bernstein polynomials by de Casteljau.
-export function cutPoint(control: readonly IAutoMovieVector2[], t: number): IAutoMovieVector2 {
+export function cutPoint(
+  control: readonly IAutoMovieVector2[],
+  t: number,
+): IAutoMovieVector2 {
   if (t === 0) return control[0]!;
   if (t === 1) return control[control.length - 1]!;
   const row: IAutoMovieVector2[] = [...control];

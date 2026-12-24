@@ -1,19 +1,29 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieModelProducts, IAutoMovieModelReader, IAutoMovieRigFreedom, IAutoMovieRigJoint } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelProducts,
+  IAutoMovieModelReader,
+  IAutoMovieRigFreedom,
+  IAutoMovieRigJoint,
+} from "@automovie/interface";
 
 import { AutoMovieHumanRigIds } from "../../skeleton/rig/AutoMovieHumanRigIds";
 import { humanFinding } from "../model/humanFinding";
-
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
 /**
  * Name what the rig of a figure assumes and what it lacks, so that nobody takes a guess for
  * a measurement.
  */
-export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProducts["rig"]): readonly Finding[] {
+export function figureWarnings(
+  { joints, shares, sites }: IAutoMovieModelProducts["rig"],
+): readonly Finding[] {
   const { LANDMARKS, SITES, SKIN } = AutoMovieHumanRigIds;
   const strong = (joints ?? []).flatMap(strengths);
-  const tabled: readonly string[] = strong.filter(({ bySpeed }) => bySpeed).map(({ name }) => name);
-  const single: readonly string[] = strong.filter(({ bySpeed }) => !bySpeed).map(({ name }) => name);
+  const tabled: readonly string[] = strong.filter(({ bySpeed }) => bySpeed).map(
+    ({ name }) => name,
+  );
+  const single: readonly string[] = strong.filter(({ bySpeed }) => !bySpeed).map(
+    ({ name }) => name,
+  );
   return [
     ...(sites?.some(({ id }) => id === SITES.eyes) ? [] : [warning(
       SITES.eyes, "both eyes among the measured joints",
@@ -87,6 +97,8 @@ export function figureWarnings({ joints, shares, sites }: IAutoMovieModelProduct
   ];
 }
 
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
 /** Regions whose part curves away inside of their own disc. */
 const ROUNDED: readonly (keyof typeof AutoMovieHumanRigIds.SITES)[] = [
   "crown", "forehead", "face", "noseBridge", "nose", "chin", "headBack", "throat", "nape",
@@ -97,12 +109,31 @@ const ROUNDED: readonly (keyof typeof AutoMovieHumanRigIds.SITES)[] = [
 ];
 
 /** The turns of a joint whose strength is known, and whether it depends on the speed. */
-function strengths({ id, motion }: IAutoMovieRigJoint): readonly { readonly name: string; readonly bySpeed: boolean }[] {
+function strengths(
+  { id, motion }: IAutoMovieRigJoint,
+): readonly { readonly name: string; readonly bySpeed: boolean }[] {
   const turns: readonly (IAutoMovieRigFreedom & { readonly id: string })[] = motion.type === "axes"
-    ? motion.axes : [{ ...motion.x, id: "x" }, { ...motion.y, id: "y" }, { ...motion.twist, id: "twist" }];
-  return turns.flatMap(({ id: axis, strength }) => strength ? [{ name: `${id}.${axis}`, bySpeed: strength.raising.bySpeed !== undefined }] : []);
+    ? motion.axes
+    : [
+        { ...motion.x, id: "x" },
+        { ...motion.y, id: "y" },
+        { ...motion.twist, id: "twist" },
+      ];
+  return turns.flatMap(({ id: axis, strength }) =>
+    strength
+      ? [
+          {
+            name: `${id}.${axis}`,
+            bySpeed: strength.raising.bySpeed !== undefined,
+          },
+        ]
+      : [],
+  );
 }
 
 function warning(value: string, expected: string, reason: string): Finding {
-  return { ...humanFinding("human.rig", "unsupported", [], expected, reason, value), severity: "warning" };
+  return {
+    ...humanFinding("human.rig", "unsupported", [], expected, reason, value),
+    severity: "warning",
+  };
 }

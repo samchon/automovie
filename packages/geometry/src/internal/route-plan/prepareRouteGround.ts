@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieEnvironmentCollisionShape, IAutoMovieEnvironmentPlanPoint, IAutoMovieHeightRule, IAutoMovieWorldBounds,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieEnvironmentPlanPoint,
+  IAutoMovieHeightRule,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
@@ -11,21 +14,15 @@ import type { IRouteBorder } from "./IRouteBorder";
 import type { IRouteFoot } from "./IRouteFoot";
 import type { IRouteGround } from "./IRouteGround";
 
-/** Metres to both sides in which a rim is looked for first. */
-const NEAR: number = 1;
-
-interface IRim extends IRouteBorder {
-  readonly ground: number;
-  readonly bounds: IAutoMovieWorldBounds;
-}
-
 /**
  * Prepare the grounds of a scene for the contacts of a body.
  *
  * Both the grounds and their borders are indexed by their boxes on the plan. The
  * index keeps the order of the scene, which decides between equals.
  */
-export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisionShape[]): IRouteGround {
+export function prepareRouteGround(
+  scene: readonly IAutoMovieEnvironmentCollisionShape[],
+): IRouteGround {
   const grounds = scene.flatMap(({ geometry }) => {
     if (geometry.kind !== "ground") return [];
     const { boundary, holes, rule, onward } = geometry;
@@ -46,19 +43,35 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
     }];
   });
 
-  const under = collisionIndex(grounds.map(({ bounds }, index) => ({ bounds, index })));
-  const rims: readonly IRim[] = grounds.flatMap(({ rings, rim }, ground) => rings.flatMap((ring) =>
-    ring.map((a, i) => lineOf(a, ring[(i + 1) % ring.length]!, rim, ground))));
+  const under = collisionIndex(
+    grounds.map(({ bounds }, index) => ({ bounds, index })),
+  );
+  const rims: readonly IRim[] = grounds.flatMap(({ rings, rim }, ground) =>
+    rings.flatMap((ring) =>
+      ring.map((a, i) => lineOf(a, ring[(i + 1) % ring.length]!, rim, ground)),
+    ),
+  );
   const rimsIn = collisionIndex(rims);
-  const bedsIn = collisionIndex(grounds.flatMap(({ rule, rim }, ground) => bedBorders(rule, rim, ground)));
-  const lattices = grounds.flatMap(({ rule, rim, bounds }) => rule.kind === "heightfield" ? [{ rule, rim, bounds }] : []);
+  const bedsIn = collisionIndex(
+    grounds.flatMap(({ rule, rim }, ground) => bedBorders(rule, rim, ground)),
+  );
+  const lattices = grounds.flatMap(({ rule, rim, bounds }) =>
+    rule.kind === "heightfield" ? [{ rule, rim, bounds }] : [],
+  );
 
   function read(ground: number, x: number, z: number): IRouteFoot {
     const { height, normal } = grounds[ground]!.sample(x, z);
     // A rise too steep for binary64 has no normal.
     return normal === null
       ? { x, z, height, slopeX: Infinity, slopeZ: Infinity, ground }
-      : { x, z, height, slopeX: -normal.x / normal.y, slopeZ: -normal.z / normal.y, ground };
+      : {
+          x,
+          z,
+          height,
+          slopeX: -normal.x / normal.y,
+          slopeZ: -normal.z / normal.y,
+          ground,
+        };
   }
 
   return {
@@ -78,7 +91,10 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
         const foot: IRouteFoot = read(index, x, z);
         // All grounds within reach are equally near.
         const off: number = Math.max(reach, Math.abs(foot.height - near));
-        if (best !== null && (off > least || off === least && foot.height <= best.height)) continue;
+        if (
+          best !== null && (off > least || off === least && foot.height <= best.height)
+        )
+          continue;
         best = foot;
         least = off;
       }
@@ -89,8 +105,11 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
       const far: number = grounds.reduce((most, { bounds: { min, max } }) =>
         Math.max(most, Math.abs(min.x - x), Math.abs(max.x - x), Math.abs(min.z - z), Math.abs(max.z - z)), 0);
       // A box twice as wide until it holds the rims of both sides, or every rim.
-      for (let within: number = NEAR; ; within *= 2) {
-        for (const a of rimsIn({ min: { x: x - within, y: 0, z: z - within }, max: { x: x + within, y: 0, z: z + within } })) {
+      for (let within: number = NEAR;; within *= 2) {
+        for (
+          const a of
+          rimsIn({ min: { x: x - within, y: 0, z: z - within }, max: { x: x + within, y: 0, z: z + within } })
+        ) {
           const cross: number = dx * a.dz - dz * a.dx;
           if (cross === 0) continue;
           const share: number = ((a.x - x) * dz - (a.z - z) * dx) / cross;
@@ -120,7 +139,18 @@ export function prepareRouteGround(scene: readonly IAutoMovieEnvironmentCollisio
   };
 }
 
-function boundsOf(points: readonly IAutoMovieEnvironmentPlanPoint[], more: number): IAutoMovieWorldBounds {
+/** Metres to both sides in which a rim is looked for first. */
+const NEAR: number = 1;
+
+interface IRim extends IRouteBorder {
+  readonly ground: number;
+  readonly bounds: IAutoMovieWorldBounds;
+}
+
+function boundsOf(
+  points: readonly IAutoMovieEnvironmentPlanPoint[],
+  more: number,
+): IAutoMovieWorldBounds {
   const min = { x: Infinity, y: 0, z: Infinity }, max = { x: -Infinity, y: 0, z: -Infinity };
   for (const { x, z } of points) {
     min.x = Math.min(min.x, x - more);
@@ -134,11 +164,24 @@ function boundsOf(points: readonly IAutoMovieEnvironmentPlanPoint[], more: numbe
 function lineOf(
   a: IAutoMovieEnvironmentPlanPoint, b: IAutoMovieEnvironmentPlanPoint, rim: number, ground: number,
 ): IRim {
-  return { x: a.x, z: a.z, dx: b.x - a.x, dz: b.z - a.z, radius: 0, rim, ground, bounds: boundsOf([a, b], 0) };
+  return {
+    x: a.x,
+    z: a.z,
+    dx: b.x - a.x,
+    dz: b.z - a.z,
+    radius: 0,
+    rim,
+    ground,
+    bounds: boundsOf([a, b], 0),
+  };
 }
 
 /** The sides of every bed, and round each the line up to which its margin keeps the height. */
-function bedBorders(rule: IAutoMovieHeightRule, rim: number, ground: number): readonly IRim[] {
+function bedBorders(
+  rule: IAutoMovieHeightRule,
+  rim: number,
+  ground: number,
+): readonly IRim[] {
   if (rule.kind !== "graded") return [];
   return rule.beds.flatMap(({ polygon, margin }) => {
     const area: number = polygon.reduce((sum, a, i) => {
@@ -151,8 +194,25 @@ function bedBorders(rule: IAutoMovieHeightRule, rim: number, ground: number): re
       if (margin === 0) return [side];
       const out: number = (area < 0 ? -margin : margin) / hypotBinary64(side.dx, side.dz);
       const x: number = side.dz * out, z: number = -side.dx * out;
-      return [side, lineOf({ x: a.x + x, z: a.z + z }, { x: b.x + x, z: b.z + z }, rim, ground),
-        { x: a.x, z: a.z, dx: 0, dz: 0, radius: margin, rim, ground, bounds: boundsOf([a], margin) }];
+      return [
+        side,
+        lineOf(
+          { x: a.x + x, z: a.z + z },
+          { x: b.x + x, z: b.z + z },
+          rim,
+          ground,
+        ),
+        {
+          x: a.x,
+          z: a.z,
+          dx: 0,
+          dz: 0,
+          radius: margin,
+          rim,
+          ground,
+          bounds: boundsOf([a], margin),
+        },
+      ];
     });
   });
 }
@@ -174,8 +234,17 @@ function latticeBorders(
   ];
 }
 
-function knots(origin: number, spacing: number, count: number, from: number, to: number): readonly number[] {
+function knots(
+  origin: number,
+  spacing: number,
+  count: number,
+  from: number,
+  to: number,
+): readonly number[] {
   const first: number = Math.max(0, Math.ceil((from - origin) / spacing));
   const last: number = Math.min(count - 1, Math.floor((to - origin) / spacing));
-  return Array.from({ length: Math.max(0, last - first + 1) }, (_, i) => origin + (first + i) * spacing);
+  return Array.from(
+    { length: Math.max(0, last - first + 1) },
+    (_, i) => origin + (first + i) * spacing,
+  );
 }

@@ -1,4 +1,7 @@
-import { AutoMovieGeometryHumanoidRomOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryHumanoidRomOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanJointName,
   AutoMovieHumanoidBone,
@@ -40,7 +43,11 @@ export function humanHumanoid(
     const tip = tips.get(bone);
     const carrier = slot(bone, ancestor);
     carriers.set(bone, carrier);
-    if (carrier === bone || bone === "leftHalluxProximal" || bone === "rightHalluxProximal") {
+    if (
+      carrier === bone ||
+      bone === "leftHalluxProximal" ||
+      bone === "rightHalluxProximal"
+    ) {
       pivots.set(carrier, centre);
       const axes = digits.get(bone);
       bones.push({
@@ -55,15 +62,32 @@ export function humanHumanoid(
       });
     }
     joints.push({
-      bone, parent, carrier, position: [centre.x, centre.y, centre.z],
+      bone,
+      parent,
+      carrier,
+      position: [centre.x, centre.y, centre.z],
       tip: tip ? [tip.x, tip.y, tip.z] : null,
     });
   }
-  return { skeleton: AutoMovieGeometryHumanoidRomOperations.stateHumanoid({ id, bones }), joints };
+  return {
+    skeleton: AutoMovieGeometryHumanoidRomOperations.stateHumanoid({
+      id,
+      bones,
+    }),
+    joints,
+  };
 }
 
-function slot(bone: AutoMovieHumanJointName, ancestor: AutoMovieHumanoidBone | null): AutoMovieHumanoidBone {
-  if (bone === "atlas" || bone.endsWith("Scapula") || bone.endsWith("Midfoot") || bone.endsWith("Subtalar"))
+function slot(
+  bone: AutoMovieHumanJointName,
+  ancestor: AutoMovieHumanoidBone | null,
+): AutoMovieHumanoidBone {
+  if (
+    bone === "atlas" ||
+    bone.endsWith("Scapula") ||
+    bone.endsWith("Midfoot") ||
+    bone.endsWith("Subtalar")
+  )
     return ancestor!;
   if (bone.includes("Hallux") || bone.includes("Toe"))
     return bone.startsWith("left") ? "leftToes" : "rightToes";

@@ -20,21 +20,21 @@ import type { IAutoMovieModelMeshRequest } from "./IAutoMovieModelMeshRequest";
 import type { IAutoMovieModelMeshSample } from "./IAutoMovieModelMeshSample";
 import type { IAutoMovieModelPoseRequest } from "./IAutoMovieModelPoseRequest";
 import type { IAutoMovieModelPoseSample } from "./IAutoMovieModelPoseSample";
+import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 import type { IAutoMovieModelReposeRequest } from "./IAutoMovieModelReposeRequest";
 import type { IAutoMovieModelReposeSample } from "./IAutoMovieModelReposeSample";
 import type { IAutoMovieModelSiteExtentRequest } from "./IAutoMovieModelSiteExtentRequest";
 import type { IAutoMovieModelSiteExtentSample } from "./IAutoMovieModelSiteExtentSample";
-import type { IAutoMovieModelSolidsRequest } from "./IAutoMovieModelSolidsRequest";
-import type { IAutoMovieModelSolidsSample } from "./IAutoMovieModelSolidsSample";
 import type { IAutoMovieModelSiteRequest } from "./IAutoMovieModelSiteRequest";
 import type { IAutoMovieModelSiteSample } from "./IAutoMovieModelSiteSample";
+import type { IAutoMovieModelSolidsRequest } from "./IAutoMovieModelSolidsRequest";
+import type { IAutoMovieModelSolidsSample } from "./IAutoMovieModelSolidsSample";
 import type { IAutoMovieModelSpanRequest } from "./IAutoMovieModelSpanRequest";
 import type { IAutoMovieModelSpanSample } from "./IAutoMovieModelSpanSample";
 import type { IAutoMovieModelStateRequest } from "./IAutoMovieModelStateRequest";
 import type { IAutoMovieModelStateSample } from "./IAutoMovieModelStateSample";
 import type { IAutoMovieModelSweepRequest } from "./IAutoMovieModelSweepRequest";
 import type { IAutoMovieModelSweepSample } from "./IAutoMovieModelSweepSample";
-import type { IAutoMovieModelProducts } from "./IAutoMovieModelProducts";
 
 /**
  * Read one retained model independently of time.

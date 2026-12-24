@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 import type { IMovement } from "./IMovement";
 import { cutPieces } from "./cutPieces";
@@ -10,16 +13,31 @@ import { cutPieces } from "./cutPieces";
  * bits. What the additions lay is not touched, because it is made anew from their laws, which
  * have one value on both sides of the cut.
  */
-export function finishMovement(movement: IMovement, bodies: ReadonlySet<number>, second: number): IMovement {
-  const cut = (pieces: readonly IAutoMovieResolvedPieces[]): readonly IAutoMovieResolvedPieces[] =>
+export function finishMovement(
+  movement: IMovement,
+  bodies: ReadonlySet<number>,
+  second: number,
+): IMovement {
+  const cut = (
+    pieces: readonly IAutoMovieResolvedPieces[],
+  ): readonly IAutoMovieResolvedPieces[] =>
     pieces.flatMap((one) => {
-      const interval: IAutoMovieMotionInterval | null = bodies.has(one.body) ? before(one.interval, second) : one.interval;
+      const interval: IAutoMovieMotionInterval | null = bodies.has(one.body)
+        ? before(one.interval, second)
+        : one.interval;
       return interval === null ? [] : [cutPieces(one, interval)];
     });
   // The powers and exponentials of a mass count from the begin of its time, so only the end moves.
-  const shorten = <Entry extends { readonly interval: IAutoMovieMotionInterval }>(one: Entry, isCut: boolean): readonly Entry[] => {
-    const interval: IAutoMovieMotionInterval | null = isCut ? before(one.interval, second) : one.interval;
-    return interval === null ? [] : [interval === one.interval ? one : { ...one, interval }];
+  const shorten = <Entry extends { readonly interval: IAutoMovieMotionInterval }>(
+    one: Entry,
+    isCut: boolean,
+  ): readonly Entry[] => {
+    const interval: IAutoMovieMotionInterval | null = isCut
+      ? before(one.interval, second)
+      : one.interval;
+    return interval === null
+      ? []
+      : [interval === one.interval ? one : { ...one, interval }];
   };
   return {
     ...movement,
@@ -28,13 +46,25 @@ export function finishMovement(movement: IMovement, bodies: ReadonlySet<number>,
     raised: cut(movement.raised),
     pieces: cut(movement.pieces),
     led: movement.led.flatMap((one) => shorten(one, bodies.has(one.body))),
-    taken: movement.taken.filter((one) => !bodies.has(one.body) || one.second < second),
-    masses: movement.masses.flatMap((one) => shorten(one, one.bodies.some((body) => bodies.has(body)))),
+    taken: movement.taken.filter(
+      (one) => !bodies.has(one.body) || one.second < second,
+    ),
+    masses: movement.masses.flatMap((one) =>
+      shorten(
+        one,
+        one.bodies.some((body) => bodies.has(body)),
+      ),
+    ),
   };
 }
 
 /** The part of a time before a second, or `null` when it begins there or later. */
-function before(interval: IAutoMovieMotionInterval, second: number): IAutoMovieMotionInterval | null {
+function before(
+  interval: IAutoMovieMotionInterval,
+  second: number,
+): IAutoMovieMotionInterval | null {
   if (interval.start >= second) return null;
-  return interval.end <= second ? interval : { start: interval.start, end: second };
+  return interval.end <= second
+    ? interval
+    : { start: interval.start, end: second };
 }

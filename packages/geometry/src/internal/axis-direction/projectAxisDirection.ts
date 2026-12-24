@@ -1,8 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieAxisDirection } from "../../geometry/curve/IAutoMovieAxisDirection";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { AXIS_DIRECTION_MINIMUM_NORMAL } from "./AXIS_DIRECTION_MINIMUM_NORMAL";
-import type { IAutoMovieAxisDirection } from "../../geometry/curve/IAutoMovieAxisDirection";
 
 /**
  * Project a direction off an admitted unit tangent in the ordinary

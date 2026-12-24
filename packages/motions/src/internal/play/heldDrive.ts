@@ -13,12 +13,20 @@ import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/
  * The hand follows the handle wherever the joint carries it, so a handle on a slider or
  * a fold that comes back needs one grip.
  */
-export function heldDrive(props: heldDrive.IProps): readonly IAutoMovieMotionHumanOperand<string>[] {
+export function heldDrive(
+  props: heldDrive.IProps,
+): readonly IAutoMovieMotionHumanOperand<string>[] {
   const { prop, articulation, handle, side, keys, start, time, release, end } = props;
   return [
     AutoMovieMotionHumanMechanism.drive<string>({ prop, articulation, keys }),
     AutoMovieMotionHumanGrip.on<string>({
-      target: { type: "site", entity: prop, site: handle }, side, start, time, release, back: end, take: false,
+      target: { type: "site", entity: prop, site: handle },
+      side,
+      start,
+      time,
+      release,
+      back: end,
+      take: false,
     }),
   ];
 }

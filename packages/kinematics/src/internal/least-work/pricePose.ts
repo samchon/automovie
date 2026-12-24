@@ -9,7 +9,9 @@ import type { AutoMovieKinematicsPosePrice } from "../../services/AutoMovieKinem
  * and the answer goes back through both. The ranks divide the freedoms among them, so
  * their number is not counted.
  */
-export function pricePose({ freedoms, rows, links }: AutoMovieKinematicsPosePrice.IProps): number {
+export function pricePose(
+  { freedoms, rows, links }: AutoMovieKinematicsPosePrice.IProps,
+): number {
   const written: number = freedoms * rows;
   return Math.ceil(
     400 * links +

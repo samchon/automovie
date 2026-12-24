@@ -55,21 +55,25 @@ export class AutoMovieMotionHumanChainCore {
           id: name,
           location,
           parameters: [{ type: "human", name: "actor" }],
-          commands: [{
-            type: "compose",
-            id: "action",
-            location,
-            input: "actor",
-            law,
-          }],
+          commands: [
+            {
+              type: "compose",
+              id: "action",
+              location,
+              input: "actor",
+              law,
+            },
+          ],
           outputs: ["action"],
         },
-        bindings: [{
-          type: "human",
-          name: "actor",
-          performer: this.subject,
-          ...(binding === undefined ? {} : { binding }),
-        }],
+        bindings: [
+          {
+            type: "human",
+            name: "actor",
+            performer: this.subject,
+            ...(binding === undefined ? {} : { binding }),
+          },
+        ],
       },
     ]);
   }
@@ -143,13 +147,20 @@ export class AutoMovieMotionHumanChainCore {
       ? plays
       : plays.reduce<AutoMovieMotionHumanChainCore>(
           (built, play) => built.play(play),
-          new AutoMovieMotionHumanChainCore(this.subject, [], this.location, this.offset + this.actions.length),
+          new AutoMovieMotionHumanChainCore(
+            this.subject,
+            [],
+            this.location,
+            this.offset + this.actions.length,
+          ),
         );
     if (track.subject !== this.subject)
       throw new Error("An overlay must belong to its carrier's performer.");
     let previous: IAutoMovieMotionPerformance.IAction | undefined;
     const src = track.actions;
-    const overlaid: IAutoMovieMotionPerformance.IAction[] = new Array(src.length);
+    const overlaid: IAutoMovieMotionPerformance.IAction[] = new Array(
+      src.length,
+    );
     for (let i: number = 0; i < src.length; ++i) {
       const action: IAutoMovieMotionPerformance.IAction = src[i]!;
       if (action.overlay !== undefined) {
@@ -197,15 +208,22 @@ export class AutoMovieMotionHumanChainCore {
   private derive(
     actions: readonly IAutoMovieMotionPerformance.IAction[],
   ): AutoMovieMotionHumanChainCore {
-    return new AutoMovieMotionHumanChainCore(this.subject, actions, this.location, this.offset);
+    return new AutoMovieMotionHumanChainCore(
+      this.subject,
+      actions,
+      this.location,
+      this.offset,
+    );
   }
 }
 
 export namespace AutoMovieMotionHumanChainCore {
   /** A play and where it stands on its track. */
-  export interface IProps extends IAutoMovieMotionHumanPlay,
-    Partial<IAutoMovieCompilerNode>,
-    Pick<IAutoMovieMotionPerformance.IAction, "duration" | "interruptedBy" | "at" | "until" | "pins" | "overlay"> {
+  export interface IProps
+    extends
+      IAutoMovieMotionHumanPlay,
+      Partial<IAutoMovieCompilerNode>,
+      Pick<IAutoMovieMotionPerformance.IAction, "duration" | "interruptedBy" | "at" | "until" | "pins" | "overlay"> {
     /**
      * Name of this occurrence, unique on the track. The play's name and the
      * number of actions before it when absent, such as `nod#2`.

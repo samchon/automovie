@@ -47,9 +47,14 @@ export function resolveSphereImpactResponse(
   const slip: number = Math.hypot(tangent.x, tangent.y, tangent.z);
   const normalChange: number = (1 + restitution) * approach;
   const share: number =
-    slip === 0 ? 0 : Math.min(gyration / (1 + gyration), (friction * normalChange) / slip);
+    slip === 0
+      ? 0
+      : Math.min(gyration / (1 + gyration), (friction * normalChange) / slip);
   const change: Vector = V.scale(tangent, -share);
-  const velocity: Vector = V.add(V.addScaled(before.velocity, normal, normalChange), change);
+  const velocity: Vector = V.add(
+    V.addScaled(before.velocity, normal, normalChange),
+    change,
+  );
   const angular: Vector =
     share === 0
       ? { ...spin }
@@ -65,5 +70,8 @@ export function resolveSphereImpactResponse(
     AutoMovieGeometryMath.overflowsBinary64(angular.z)
   )
     return null;
-  return { after: { position: { ...before.position }, velocity }, spin: angular };
+  return {
+    after: { position: { ...before.position }, velocity },
+    spin: angular,
+  };
 }

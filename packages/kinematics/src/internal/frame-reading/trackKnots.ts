@@ -10,7 +10,9 @@ export function trackKnots(
   tracks: readonly AutoMovieKinematicsFrameReading.ITrack[],
   frames: readonly IAutoMovieResolvedFrame[],
 ): readonly number[] {
-  const based: readonly AutoMovieKinematicsFrameReading.ITrack["frame"][] = basedFrames(frames);
+  const based: readonly AutoMovieKinematicsFrameReading.ITrack["frame"][] = basedFrames(
+    frames,
+  );
   return tracks
     .filter(({ frame }): boolean => based.some((one) => sameContent(one, frame)))
     .flatMap(({ interval: { start, end }, place, attitude }) => [start, end, ...curveKnots(place), ...curveKnots(attitude)]);

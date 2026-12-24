@@ -1,9 +1,5 @@
 import type { INodeCrypto } from "./INodeCrypto";
 
-interface IProcessWithCrypto {
-  getBuiltinModule?(id: "node:crypto"): INodeCrypto | undefined;
-}
-
 /**
  * Resolve Node's built-in `node:crypto` module through the standard
  * `process.getBuiltinModule` runtime hook (Node.js >= 22.3), returning
@@ -14,4 +10,8 @@ export function readNodeCrypto(): INodeCrypto | undefined {
     process?: IProcessWithCrypto;
   };
   return host.process?.getBuiltinModule?.("node:crypto");
+}
+
+interface IProcessWithCrypto {
+  getBuiltinModule?(id: "node:crypto"): INodeCrypto | undefined;
 }

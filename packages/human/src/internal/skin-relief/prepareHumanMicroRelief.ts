@@ -27,7 +27,8 @@ export function prepareHumanMicroRelief(
   const height: Float32Array = average(tile.height, width);
   // The source stores the cavity in one byte.
   const cavity: Float32Array = average(
-    tile.cavity.map((value: number): number => Math.min(1, Math.max(0, value))), width,
+    tile.cavity.map((value: number): number => Math.min(1, Math.max(0, value))),
+    width,
   );
   return {
     tile: { size: N, edge: EDGE, draw: (): Uint8Array => drawNormals(tile.height) },
@@ -54,7 +55,11 @@ function drawNormals(height: Float32Array): Uint8Array {
 }
 
 /** Read a field of the tile along the three axes at a rest point. */
-function project(field: Float32Array, point: readonly number[], normal: readonly number[]): number {
+function project(
+  field: Float32Array,
+  point: readonly number[],
+  normal: readonly number[],
+): number {
   function read(u: number, v: number): number {
     const x: number = u / PIXEL;
     const y: number = v / PIXEL;
@@ -118,7 +123,8 @@ function average(height: Float32Array, width: number): Float32Array {
   for (let y: number = 0; y < N; ++y)
     for (let x: number = 0; x < N; ++x) {
       let sum: number = 0;
-      for (let i: number = 0; i < width; ++i) sum += height[at(x + from + i, y)]!;
+      for (let i: number = 0; i < width; ++i)
+        sum += height[at(x + from + i, y)]!;
       rows[at(x, y)] = sum / width;
     }
   for (let y: number = 0; y < N; ++y)
@@ -158,7 +164,8 @@ function at(x: number, y: number): number {
 
 function createNoise(random: () => number, cells: number): INoise {
   const points: Float32Array = Float32Array.from(
-    { length: cells * cells }, (): number => random() - 0.5,
+    { length: cells * cells },
+    (): number => random() - 0.5,
   );
   function read(i: number, j: number): number {
     return points[((i + cells) % cells) + cells * ((j + cells) % cells)]!;

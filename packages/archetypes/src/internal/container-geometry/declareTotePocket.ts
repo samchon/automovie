@@ -7,9 +7,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBagFittings } from "./IBagFittings";
 
-type Dimension = AutoMovieArchetypeBag.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * An open tote's zipped pocket: a panel on the front wall, the zip's track along
  * the panel's upper edge and its pull hanging down in front of the panel.
@@ -66,7 +63,10 @@ export function declareTotePocket(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: scaled(pocket.top, height), z: wall } },
+        parent: {
+          part: null,
+          offset: { y: scaled(pocket.top, height), z: wall },
+        },
         child: { part: "zip-pocket", align: { y: "max", z: "min" } },
       },
     ],
@@ -113,3 +113,6 @@ export function declareTotePocket(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeBag.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

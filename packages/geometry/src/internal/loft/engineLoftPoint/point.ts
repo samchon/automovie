@@ -1,9 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { withSectionReading } from "../withSectionReading";
-import { sampler } from "./sampler";
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import { withSectionReading } from "../withSectionReading";
+import { sampler } from "./sampler";
 
 /** Read a loft chain's world point at a station and phase. */
 export function point(

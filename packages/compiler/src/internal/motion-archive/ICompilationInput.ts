@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerOwner, IAutoMovieStagedState } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerOwner,
+  IAutoMovieStagedState,
+} from "@automovie/interface";
 
 /** Which declared staging is compiled, and from what it goes on. */
 export interface ICompilationInput {

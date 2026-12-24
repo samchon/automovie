@@ -117,7 +117,9 @@ export function measureInspectionNearSurface(
   const traverse: IInspectionRayTraversal<ICameraRaySurface> = prepareInspectionRayTraversal(
     surfaces,
   );
-  const frameRay: IPreparedFrameInspectionRay = prepareFrameInspectionRay(camera);
+  const frameRay: IPreparedFrameInspectionRay = prepareFrameInspectionRay(
+    camera,
+  );
   const step: THREE.Vector3 = new THREE.Vector3();
   const nodes: Map<string, INearSurfaceTally> = new Map<
     string,

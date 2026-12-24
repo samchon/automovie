@@ -13,14 +13,16 @@ export function mpfbControls(
   errors: readonly number[],
   modifiers: readonly string[] = PHOTO_MPFB_MODIFIERS,
 ): IControl[] | null {
-  if (controls.length !== modifiers.length || errors.length !== modifiers.length)
+  if (
+    controls.length !== modifiers.length ||
+    errors.length !== modifiers.length
+  )
     return null;
   const rows: IControl[] = [];
   for (const [i, modifier] of modifiers.entries()) {
     const value: number = controls[i]!;
     const error: number = errors[i]!;
-    if (value < 0 || value > 1 || error < 0)
-      return null;
+    if (value < 0 || value > 1 || error < 0) return null;
     rows.push({ modifier, initial: value, value, error });
   }
   return rows;

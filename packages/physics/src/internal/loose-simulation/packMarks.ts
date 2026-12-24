@@ -10,11 +10,21 @@ import type { ILooseState } from "./ILooseState";
  * @param items Numbers of the points, and of the pieces behind all points.
  * @param solids Count of all solids.
  */
-export function packMarks({ marks, anchors, sunk }: Pick<ILooseState, "marks" | "anchors" | "sunk">, items: readonly number[], solids: number): readonly number[] {
+export function packMarks(
+  { marks, anchors, sunk }: Pick<ILooseState, "marks" | "anchors" | "sunk">,
+  items: readonly number[],
+  solids: number,
+): readonly number[] {
   const out: number[] = [0];
   for (const item of items)
     for (let slot: number = item * solids; slot < (item + 1) * solids; ++slot) {
-      const own: readonly number[] = [marks[slot], anchors[3 * slot], anchors[3 * slot + 1], anchors[3 * slot + 2], sunk[slot]];
+      const own: readonly number[] = [
+        marks[slot],
+        anchors[3 * slot],
+        anchors[3 * slot + 1],
+        anchors[3 * slot + 2],
+        sunk[slot],
+      ];
       if (own.every((value) => Object.is(value, 0))) continue;
       out.push(slot, ...own);
       ++out[0];

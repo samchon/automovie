@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieMotionHumanPosturalMood as Mood,
   IAutoMovieMotionInterval,
+  IAutoMovieMotionHumanPosturalMood as Mood,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -48,7 +48,8 @@ export function separateFaces(
       { facialTension: activation = 0, blend }: Pick<Mood, "facialTension" | "blend">,
       { start, end, fade }: Pick<ILayerSpan, "start" | "end" | "fade">,
     ): void {
-      if (activation > 0) tensions.push({ start, end, fade, activation, blend });
+      if (activation > 0)
+        tensions.push({ start, end, fade, activation, blend });
     }
     if (mood) wear(mood, { ...interval, fade: 0 });
     for (const span of layers) {
@@ -58,10 +59,13 @@ export function separateFaces(
         cadences.push({ start, end, fade, brow: layer.browScale ?? 0, waiting: layer.pauseBlinks ?? 0 });
       if (layer.type !== "eyes") continue;
       const { blinkRate: rate, saccadeBlinkCoupling: coupled = false, doubleBlinks: doubled = 0, cognitiveLoad: held = 0 } = layer;
-      if (rate !== undefined || coupled) eyes.push({ index, start, end, rate, coupled, doubled, held });
+      if (rate !== undefined || coupled)
+        eyes.push({ index, start, end, rate, coupled, doubled, held });
     }
     const expressions: readonly IFaceSource.IExpression[] = shown.get(id) ?? [];
-    const speech: readonly ISpokenLine[] = lines.filter((line) => line.performer === id);
+    const speech: readonly ISpokenLine[] = lines.filter(
+      (line) => line.performer === id,
+    );
     if (expressions.length || eyes.length || speech.length || tensions.length)
       faces.push({ ...own, performer: id, expressions, eyes, speech, cadences, tensions });
   }
@@ -69,7 +73,10 @@ export function separateFaces(
 }
 
 export namespace separateFaces {
-  export interface IPerformer extends Pick<IFaceSource, "seed" | "mix" | "led"> {
+  export interface IPerformer extends Pick<
+    IFaceSource,
+    "seed" | "mix" | "led"
+  > {
     readonly id: string;
 
     /** The carriage of the performer's style, worn over the whole film. */

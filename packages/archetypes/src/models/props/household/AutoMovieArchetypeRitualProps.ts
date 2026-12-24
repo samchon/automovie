@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createRitualPropsArchetype } from "../../../internal/ritual-props/createRitualPropsArchetype";
 import { RITUAL_PROPS_BANDS } from "../../../internal/ritual-props/RITUAL_PROPS_BANDS";
 import { RITUAL_PROPS_REFERENCE } from "../../../internal/ritual-props/RITUAL_PROPS_REFERENCE";
 import { RITUAL_PROPS_UNITS } from "../../../internal/ritual-props/RITUAL_PROPS_UNITS";
+import { createRitualPropsArchetype } from "../../../internal/ritual-props/createRitualPropsArchetype";
 
 /**
  * Declares props of contemplative practice: a meditation cushion, a prayer
@@ -123,8 +123,10 @@ export namespace AutoMovieArchetypeRitualProps {
     | IncenseBurnerDimension;
 
   /** Source location, optional scene ID and cushion measurements. */
-  export interface IMeditationCushionParams
-    extends Record<MeditationCushionDimension, number> {
+  export interface IMeditationCushionParams extends Record<
+    MeditationCushionDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -137,7 +139,8 @@ export namespace AutoMovieArchetypeRitualProps {
 
   /** Source location, optional scene ID and mat measurements. */
   export interface IPrayerMatParams
-    extends Record<Exclude<PrayerMatDimension, PrayerMatZone>, number>,
+    extends
+      Record<Exclude<PrayerMatDimension, PrayerMatZone>, number>,
       Partial<Record<PrayerMatZone, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
@@ -150,8 +153,10 @@ export namespace AutoMovieArchetypeRitualProps {
   }
 
   /** Source location, optional scene ID and stick measurements. */
-  export interface IIncenseStickParams
-    extends Record<IncenseStickDimension, number> {
+  export interface IIncenseStickParams extends Record<
+    IncenseStickDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 
@@ -163,8 +168,10 @@ export namespace AutoMovieArchetypeRitualProps {
   }
 
   /** Source location, optional scene ID and burner measurements. */
-  export interface IIncenseBurnerParams
-    extends Record<IncenseBurnerDimension, number> {
+  export interface IIncenseBurnerParams extends Record<
+    IncenseBurnerDimension,
+    number
+  > {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

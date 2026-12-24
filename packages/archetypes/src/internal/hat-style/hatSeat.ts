@@ -8,8 +8,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeHat.Dimension;
-
 /**
  * The places every hat has on its axis: the inside top that rests on a head, the
  * top a hand is laid over, and the opening the head enters.
@@ -58,3 +56,5 @@ export function hatSeat(
     },
   ];
 }
+
+type Dimension = AutoMovieArchetypeHat.Dimension;

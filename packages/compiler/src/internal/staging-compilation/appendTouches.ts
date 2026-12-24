@@ -10,21 +10,6 @@ import type { ITouch } from "./ITouch";
 import { addressKey } from "./addressKey";
 import { momentKeys } from "./momentKeys";
 
-/** The rank of a relation for which the author states none. */
-const RANK: number = 100;
-
-/** A staging with its touches. */
-interface IAppended {
-  /** The staging, with a relation for each two that stay together. */
-  readonly staging: IAutoMovieResolvedStaging;
-
-  /** The touches in the numbers of the staging. */
-  readonly touches: readonly ITouch[];
-
-  /** The seconds of the moments that were added, in their order. */
-  readonly seconds: readonly number[];
-}
-
 /**
  * Write touches that were found behind the statements of a staging.
  *
@@ -38,10 +23,18 @@ interface IAppended {
  * @param staging The staging without touches.
  * @returns The same staging when nothing stays together.
  */
-export function appendTouches(staging: IAutoMovieResolvedStaging, found: readonly IFoundTouch[]): IAppended {
+export function appendTouches(
+  staging: IAutoMovieResolvedStaging,
+  found: readonly IFoundTouch[],
+): IAppended {
   if (found.length === 0) return { staging, touches: [], seconds: [] };
   const keys: readonly string[] = momentKeys(staging);
-  const numbers: ReadonlyMap<string, number> = new Map(staging.statements.map(({ address }, number) => [addressKey(address), number]));
+  const numbers: ReadonlyMap<string, number> = new Map(
+    staging.statements.map(({ address }, number) => [
+      addressKey(address),
+      number,
+    ]),
+  );
   const statements: IAutoMovieResolvedStatement[] = [...staging.statements];
   const moments: IAutoMovieResolvedMoment[] = [...staging.moments];
   const seconds: number[] = [];
@@ -52,16 +45,24 @@ export function appendTouches(staging: IAutoMovieResolvedStaging, found: readonl
     const read: IAutoMovieResolvedStatement | undefined = staging.statements[meeting];
     if (read?.statement.type !== "meeting") continue;
     // Two that the pull parts at once only leave the touch with one speed.
-    if (read.statement.law.type !== "stick" || (until !== null && until - second <= staging.staging.tolerance.time)) {
+    if (
+      read.statement.law.type !== "stick" ||
+      (until !== null &&
+      until - second <= staging.staging.tolerance.time)
+    ) {
       touches.push({ meeting, relation: -1, second, a, b });
       continue;
     }
     const count: number = counts.get(meeting) ?? 0;
     counts.set(meeting, count + 1);
-    const address: IAutoMovieStagingAddress = { ...read.address, path: [...read.address.path, `touch-${count}`] };
+    const address: IAutoMovieStagingAddress = {
+      ...read.address,
+      path: [...read.address.path, `touch-${count}`],
+    };
     const pin = (side: "begin" | "end", at: number): number => {
       seconds.push(at);
-      return moments.push({ statement: address, side, second: at, between: null, shift: 0 }) - 1;
+      return moments.push({ statement: address, side, second: at, between: null, shift: 0 }) -
+        1;
     };
     const known: number = moment === null ? -1 : keys.indexOf(moment);
     const relation: number = statements.push({
@@ -84,5 +85,26 @@ export function appendTouches(staging: IAutoMovieResolvedStaging, found: readonl
     }) - 1;
     touches.push({ meeting, relation, second, a, b });
   }
-  return { staging: statements.length === staging.statements.length ? staging : { ...staging, statements, moments }, touches, seconds };
+  return {
+    staging: statements.length === staging.statements.length
+      ? staging
+      : { ...staging, statements, moments },
+    touches,
+    seconds,
+  };
+}
+
+/** The rank of a relation for which the author states none. */
+const RANK: number = 100;
+
+/** A staging with its touches. */
+interface IAppended {
+  /** The staging, with a relation for each two that stay together. */
+  readonly staging: IAutoMovieResolvedStaging;
+
+  /** The touches in the numbers of the staging. */
+  readonly touches: readonly ITouch[];
+
+  /** The seconds of the moments that were added, in their order. */
+  readonly seconds: readonly number[];
 }

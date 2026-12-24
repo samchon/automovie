@@ -1,5 +1,11 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieStagedSamplePresent, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieStagedSamplePresent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { linkFrame } from "./linkFrame";
 
@@ -32,6 +38,9 @@ export function pointVelocity(
   };
   return AutoMovieGeometryVector3.add(
     { x: velocities[at]!, y: velocities[at + 1]!, z: velocities[at + 2]! },
-    AutoMovieGeometryVector3.cross(turning, AutoMovieGeometryVector3.subtract(point, linkFrame(sample, link).position)),
+    AutoMovieGeometryVector3.cross(
+      turning,
+      AutoMovieGeometryVector3.subtract(point, linkFrame(sample, link).position),
+    ),
   );
 }

@@ -47,24 +47,40 @@ export async function buildMaterialLibrary(
   const faults: Map<string, IDrawFault> = new Map();
   for (const id of requested)
     try {
-      definitions.set(id, AutoMovieGeometryRenderMaterial.resolveMaterial({
-        models: props.models,
-        material: id,
-      }));
+      definitions.set(
+        id,
+        AutoMovieGeometryRenderMaterial.resolveMaterial({
+          models: props.models,
+          material: id,
+        }),
+      );
     } catch (error) {
       const [first]: { readonly model: string; readonly material: IAutoMovieMaterial }[] = props.models
         .flatMap((model: IAutoMovieModel) => model.materials
           .filter((material: IAutoMovieMaterial): boolean => material.id === id)
           .map((material: IAutoMovieMaterial) => ({ model: model.id, material })))
         .sort((a, b): number => (a.model < b.model ? -1 : a.model > b.model ? 1 : 0));
-      const reason: string = error instanceof Error ? error.message : String(error);
+      const reason: string = error instanceof Error
+        ? error.message
+        : String(error);
       definitions.set(id, first?.material ?? {
         id, name: null, emissive: null, opacity: 1, baseColorTexture: null,
         ...AutoMovieGeometryRenderMaterial.defaultMaterial(),
       });
-      faults.set(id, first === undefined
-        ? { code: "material-missing", about: id, message: `The default surface is drawn: ${reason}` }
-        : { code: "material-conflicting", about: id, message: `The material of the model "${first.model}" is drawn: ${reason}` });
+      faults.set(
+        id,
+        first === undefined
+          ? {
+              code: "material-missing",
+              about: id,
+              message: `The default surface is drawn: ${reason}`,
+            }
+          : {
+              code: "material-conflicting",
+              about: id,
+              message: `The material of the model "${first.model}" is drawn: ${reason}`,
+            },
+      );
     }
 
   const bindings: ReturnType<typeof materialTextureBindings> = [

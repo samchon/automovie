@@ -28,10 +28,15 @@ export function askMeasure(
   findings: StagedFinding[],
 ): readonly StatementAsk[] {
   const lacks = (missing: string): readonly StatementAsk[] => {
-    findings.push(tellMeasured(
-      number, "missing", `What the measure ${reader.type} is read from`, `This is missing: ${missing}. No pose is solved for the measure ${reader.type}.`,
-      "State it in the rig, or measure something that the rig states.",
-    ));
+    findings.push(
+      tellMeasured(
+        number,
+        "missing",
+        `What the measure ${reader.type} is read from`,
+        `This is missing: ${missing}. No pose is solved for the measure ${reader.type}.`,
+        "State it in the rig, or measure something that the rig states.",
+      ),
+    );
     return [];
   };
   switch (reader.type) {
@@ -47,25 +52,43 @@ export function askMeasure(
       const { arm, base, frame, share } = cover;
       // A site that stands on its edge is seen as a line, which has no area in common with anything.
       const read: typeof share = (seen) => share(seen) || 0;
-      return [{ type: "seen", base, parts: [{ frame, size: arm, read }], unit: "share", asked, tolerance }];
+      return [
+        {
+          type: "seen",
+          base,
+          parts: [{ frame, size: arm, read }],
+          unit: "share",
+          asked,
+          tolerance,
+        },
+      ];
     }
     case "volume": {
       const parts = prepareVolume(staging, reader.of);
       if (typeof parts === "string") return lacks(parts);
-      return [{
-        type: "seen", base: reader.plane, unit: "m3", asked, tolerance,
-        parts: parts.map(({ frame, solid, below }) => ({
-          frame, size: solid.arm,
-          read: (seen) => {
-            const [least, most] = below(seen);
-            return (least + most) / 2;
-          },
-        })),
-      }];
+      return [
+        {
+          type: "seen",
+          base: reader.plane,
+          unit: "m3",
+          asked,
+          tolerance,
+          parts: parts.map(({ frame, solid, below }) => ({
+            frame,
+            size: solid.arm,
+            read: (seen) => {
+              const [least, most] = below(seen);
+              return (least + most) / 2;
+            },
+          })),
+        },
+      ];
     }
     case "comfort": {
       const uses = findComforts(staging.bodies[reader.body]!, reader.by);
-      return typeof uses === "string" ? lacks(uses) : [{ type: "comfort", body: reader.body, uses, asked, tolerance }];
+      return typeof uses === "string"
+        ? lacks(uses)
+        : [{ type: "comfort", body: reader.body, uses, asked, tolerance }];
     }
     case "direction":
     case "effort":

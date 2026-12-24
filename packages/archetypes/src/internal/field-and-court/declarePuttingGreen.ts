@@ -13,9 +13,16 @@ export function declarePuttingGreen(
   params: AutoMovieArchetypePuttingGreen.IParams,
 ): IAutoMovieModelDeclaration<AutoMovieArchetypePuttingGreen.Affordance, "side"> {
   const side = { dimension: "side" } as const;
-  const { diameter, depth: sunk, floor: base } = { ...PUTTING_GREEN_HOLE, ...params.hole };
+  const { diameter, depth: sunk, floor: base } = {
+    ...PUTTING_GREEN_HOLE,
+    ...params.hole,
+  };
   // The slab's edges, half its drawn side to either way.
-  const edge = (toward: number) => ({ operator: "*", left: side, right: toward * 0.5 } as const);
+  const edge = (toward: number) => ({
+    operator: "*",
+    left: side,
+    right: toward * 0.5,
+  } as const);
   const low = edge(-1);
   const high = edge(1);
   const cup: number = diameter / 2;

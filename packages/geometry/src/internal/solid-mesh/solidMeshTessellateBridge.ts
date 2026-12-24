@@ -1,11 +1,11 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import { solidZipBand } from "../solid-join/solidZipBand";
 import { solidMeshLoopAligned } from "./solidMeshLoopAligned";
 import { solidMeshLoopArc } from "./solidMeshLoopArc";
 import { solidMeshWriteNormal } from "./solidMeshWriteNormal";
-import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
 export function solidMeshTessellateBridge(
   mesh: IAutoMovieSolidMesh.IMesh,

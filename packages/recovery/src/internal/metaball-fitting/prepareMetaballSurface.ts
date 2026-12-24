@@ -108,7 +108,11 @@ export function prepareMetaballSurface(
         c,
         area: weight,
         normal: [crx / cNorm, cry / cNorm, crz / cNorm],
-        centroid: [(ax + bx + cx) * inv3, (ay + by + cy) * inv3, (az + bz + cz) * inv3],
+        centroid: [
+          (ax + bx + cx) * inv3,
+          (ay + by + cy) * inv3,
+          (az + bz + cz) * inv3,
+        ],
       });
     }
     area += weight;
@@ -183,7 +187,10 @@ export function prepareMetaballSurface(
   let torn: number = 0;
   for (const ring of vertexFaces.values()) if (countSubset(ring) !== 1) ++torn;
   const shells: number = countSubset(kept.keys());
-  count("Triangles left out for a missing or repeated corner", triangles.length - triCount);
+  count(
+    "Triangles left out for a missing or repeated corner",
+    triangles.length - triCount,
+  );
   count("Triangles without an area", triCount - faces.length);
   count("Open edges", open);
   count("Edges shared by more than two triangles", crowded);

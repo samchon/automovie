@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createChessBoardArchetype } from "../../../internal/handheld-accessories/createChessBoardArchetype";
 
 /** Constructs a wooden chessboard with a printable top and named square sockets. */

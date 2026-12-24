@@ -12,9 +12,6 @@ import { declareCareRails } from "./declareCareRails";
 import { declareCareUndercarriage } from "./declareCareUndercarriage";
 import { drawBed } from "./drawBed";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** A hospital bed whose litter lifts, whose backrest turns and whose rails drop. */
 export function createHospitalBedArchetype(
   params: AutoMovieArchetypeHospitalBed.IParams,
@@ -173,3 +170,6 @@ export function createHospitalBedArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBed.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

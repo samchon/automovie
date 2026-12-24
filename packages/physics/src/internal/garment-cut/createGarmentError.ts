@@ -13,7 +13,10 @@ export function createGarmentError(
   feasible: IAutoMovieArchetypeError["feasible"] = null,
 ): IAutoMovieArchetypeError {
   return {
-    domain: "archetype", severity: "error", path: axis, expected: reason,
+    domain: "archetype",
+    severity: "error",
+    path: axis,
+    expected: reason,
     kind: "parameter",
     archetype: declaration.name,
     axis,

@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { RESISTANCE_BAND_UNITS } from "../../internal/strength-equipment/RESISTANCE_BAND_UNITS";
 import { createResistanceBand } from "../../internal/strength-equipment/createResistanceBand";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** An elastic band that a body draws out: a flat loop, or a tube with handles. */
 export namespace AutoMovieArchetypeResistanceBand {
@@ -42,7 +42,10 @@ export namespace AutoMovieArchetypeResistanceBand {
   export type Kind = "loop" | "tube";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ loop: true, tube: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    loop: true,
+    tube: true,
+  });
 
   /**
    * The affordance ids. Of either kind:

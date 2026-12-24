@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagingReportLimit } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingReportLimit,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IAskedLimit } from "./IAskedLimit";
@@ -37,7 +40,11 @@ export function reportLimits(
   const meetings = findStatedMeetings(context, findMeetings(context));
   return motion.bodies.flatMap((body, number) => {
     const times: readonly IAutoMovieMotionInterval[] = clipTimes(body.exists, motion.interval);
-    const stated: readonly IAutoMovieMotionInterval[] = meetings.filter(({ bodies }) => bodies.has(number)).map(({ interval }) => interval);
+    const stated: readonly IAutoMovieMotionInterval[] = meetings.filter((
+      { bodies },
+    ) => bodies.has(number)).map((
+      { interval },
+    ) => interval);
     const asked: readonly IAskedLimit[] = [
       ...coordinateLimits(context, number),
       ...ballLimits(context, number),
@@ -45,11 +52,17 @@ export function reportLimits(
       ...carrierLimits(basis, number, stated),
       ...loadLimits(context, number, stated),
     ];
-    const handed: readonly IAutoMovieStagingReportLimit[] = untested.flatMap(({ interval, missing, of }) =>
-      of.type === "limit" && of.body === body.id && !PAIRED.has(of.field) && !asked.some(({ field, part }) => part === of.part && field === of.field)
+    const handed: readonly IAutoMovieStagingReportLimit[] = untested.flatMap((
+      { interval, missing, of },
+    ) =>
+      of.type === "limit" && of.body === body.id && !PAIRED.has(of.field) && !asked.some((
+        { field, part },
+      ) => part === of.part && field === of.field)
         ? [{ limit: of, answer: untestedAnswer(interval, null, missing) }]
         : []);
-    const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap(({ any, ask, direction, field, limit, part, without }) =>
+    const read: readonly IAutoMovieStagingReportLimit[] = asked.flatMap((
+      { any, ask, direction, field, limit, part, without },
+    ) =>
       times
         .flatMap((one) => withoutTimes(one, without))
         .flatMap((interval) => answerSources(direction, ask(interval), any, interval, "right", time))

@@ -1,5 +1,12 @@
-import { AutoMovieGeometryCurveMath64, AutoMovieGeometryRandom } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieCurveMath64 } from "@automovie/interface";
+import {
+  AutoMovieGeometryCurveMath64,
+  AutoMovieGeometryRandom,
+} from "@automovie/geometry";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCurveMath64,
+} from "@automovie/interface";
+
 import { HUMAN_WRINKLE_ZONE } from "./HUMAN_WRINKLE_ZONE";
 import type { IHumanFaceLandmarks } from "./IHumanFaceLandmarks";
 import type { IHumanWrinkleCurve } from "./IHumanWrinkleCurve";
@@ -710,7 +717,12 @@ function wobble(
  * @param middle Point toward which the curve leaves and from which it arrives.
  * @param to Last point.
  */
-function hermite(from: IPoint, middle: IPoint, to: IPoint, steps: number = 16): IPoint[] {
+function hermite(
+  from: IPoint,
+  middle: IPoint,
+  to: IPoint,
+  steps: number = 16,
+): IPoint[] {
   const span: IAutoMovieCurveMath64.Span = AutoMovieGeometryCurveMath64.hermite(
     [...from, 0],
     [...to, 0],
@@ -719,7 +731,10 @@ function hermite(from: IPoint, middle: IPoint, to: IPoint, steps: number = 16): 
     1,
   );
   return Array.from({ length: steps + 1 }, (_: unknown, i: number): IPoint => {
-    const [x, y]: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.cubic(span, i / steps);
+    const [x, y]: AutoMovieVector3Tuple = AutoMovieGeometryCurveMath64.cubic(
+      span,
+      i / steps,
+    );
     return [x, y];
   });
 }

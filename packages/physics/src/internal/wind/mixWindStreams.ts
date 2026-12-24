@@ -2,7 +2,10 @@ import {
   AutoMovieGeometryUnitStepOperations as Step,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieVector3, IAutoMovieWindStream } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieWindStream,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
 
@@ -19,7 +22,9 @@ export function mixWindStreams(
 ): AutoMoviePhysicsWind.IField {
   const rows = streams.flatMap((stream) => {
     const speed: number = V.length(stream.velocity);
-    return speed ? [{ ...stream, speed, axis: V.scale(stream.velocity, 1 / speed) }] : [];
+    return speed
+      ? [{ ...stream, speed, axis: V.scale(stream.velocity, 1 / speed) }]
+      : [];
   });
   if (!rows.length) return field;
   const share = (ratio: number, fade: number): number =>

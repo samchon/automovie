@@ -1,7 +1,6 @@
-
 import { readBasisQuaternion } from "../rotation/readBasisQuaternion";
-import { writeBasisQuaternionRow } from "./writeBasisQuaternionRow";
 import type { ISweepRotation } from "./ISweepRotation";
+import { writeBasisQuaternionRow } from "./writeBasisQuaternionRow";
 
 /**
  * Write the unit quaternion of the rotation taking `+X`, `+Y`, `+Z` to three

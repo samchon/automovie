@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { createClubArchetype } from "../../internal/seeded-parameters/createClubArchetype";
 import { CLUB_BUILD_HANDS } from "../../internal/stage-prop-geometry/CLUB_BUILD_HANDS";
 import { CLUB_BUILD_MODELS } from "../../internal/stage-prop-geometry/CLUB_BUILD_MODELS";
@@ -10,7 +11,6 @@ import { CLUB_BUILD_UNITS } from "../../internal/stage-prop-geometry/CLUB_BUILD_
 import { CLUB_REFERENCE } from "../../internal/stage-prop-geometry/CLUB_REFERENCE";
 import { AutoMovieArchetypeBaseballBat } from "../sport/equipment/AutoMovieArchetypeBaseballBat";
 import { AutoMovieArchetypePracticeBaton } from "./AutoMovieArchetypePracticeBaton";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the club archetype from its recipe. */
 export namespace AutoMovieArchetypeClub {
@@ -40,7 +40,10 @@ export namespace AutoMovieArchetypeClub {
   export type Kind = "bat" | "baton";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bat: true, baton: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bat: true,
+    baton: true,
+  });
 
   /**
    * A bat's barrel length, metres: about 10 in (Nathan, Smith and Russell 2026,

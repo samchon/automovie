@@ -9,9 +9,9 @@ import type {
   IAutoMovieMotionHumanRide,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
+import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Riding and gliding actions on authored carrier and runner motion. */
 export namespace AutoMovieMotionHumanVehicleRiding {
@@ -42,18 +42,37 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     { mode: "dismount"; stance: IAutoMovieMotionHumanBikeTransfer.ILine } );
 
   /** Keep both grounded soles on the prescribed side of the race line. */
-  export function bikeTransfer(props: IBikeTransfer): IAutoMovieMotionHumanPlay {
+  export function bikeTransfer(
+    props: IBikeTransfer,
+  ): IAutoMovieMotionHumanPlay {
     const site = (name: string): IAutoMovieMotionFrameTargetSite =>
       ({ type: "site", entity: props.on, site: name });
-    return carried("bikeTransfer", Base.ride<string>({
-      posture: "seat", share: 0, site: site(props.seat),
-      feet: { left: site(props.feet.left), right: site(props.feet.right) },
-      transfer: { mode: props.mode, line: props.line, pivot: props.pivot, lift: props.lift,
-        switchAt: "switch", ...(props.mode === "dismount" && { stance: props.stance }) },
-    }), [
-      { name: "transfer", length: props.switchAt, fixed: true },
-      { name: "switch", length: { type: "at", time: props.seconds }, fixed: true },
-    ], "switch");
+    return carried(
+      "bikeTransfer",
+      Base.ride<string>({
+        posture: "seat",
+        share: 0,
+        site: site(props.seat),
+        feet: { left: site(props.feet.left), right: site(props.feet.right) },
+        transfer: {
+          mode: props.mode,
+          line: props.line,
+          pivot: props.pivot,
+          lift: props.lift,
+          switchAt: "switch",
+          ...(props.mode === "dismount" && { stance: props.stance }),
+        },
+      }),
+      [
+        { name: "transfer", length: props.switchAt, fixed: true },
+        {
+          name: "switch",
+          length: { type: "at", time: props.seconds },
+          fixed: true,
+        },
+      ],
+      "switch",
+    );
   }
 
   export interface IRollerSkate extends Omit<
@@ -172,30 +191,54 @@ export namespace AutoMovieMotionHumanVehicleRiding {
   }
 
   /** Alternate pushes on the two runners before coasting along the route. */
-  export function rollerSkate({ leftPush, rightPush, coast, crouch, ...route }: IRollerSkate): IAutoMovieMotionHumanPlay {
-    return carried("rollerSkate", Base.glide({
-      on: {
-        type: "runner", ...route, start: "start", end: "end",
-        strokes: [
-          { side: "left", start: "leftPush", end: "rightPush" },
-          { side: "right", start: "rightPush", end: "coast" },
-        ],
-      },
-      ...(crouch === undefined ? {} : { crouch }),
-    }), [
-      { name: "leftPush", length: leftPush, fixed: true },
-      { name: "rightPush", length: rightPush, fixed: true },
-      { name: "coast", length: coast, fixed: true },
-    ], "leftPush");
+  export function rollerSkate(
+    { leftPush, rightPush, coast, crouch, ...route }: IRollerSkate,
+  ): IAutoMovieMotionHumanPlay {
+    return carried(
+      "rollerSkate",
+      Base.glide({
+        on: {
+          type: "runner",
+          ...route,
+          start: "start",
+          end: "end",
+          strokes: [
+            { side: "left", start: "leftPush", end: "rightPush" },
+            { side: "right", start: "rightPush", end: "coast" },
+          ],
+        },
+        ...(crouch === undefined ? {} : { crouch }),
+      }),
+      [
+        { name: "leftPush", length: leftPush, fixed: true },
+        { name: "rightPush", length: rightPush, fixed: true },
+        { name: "coast", length: coast, fixed: true },
+      ],
+      "leftPush",
+    );
   }
 
   /** Follow the saddle while the balls of the feet follow their own crank sites. */
-  export function unicycle({ duration, pedals, ...seat }: IUnicycle): IAutoMovieMotionHumanPlay {
-    return carried("unicycle", Base.ride({ ...seat, posture: "seat" }),
-      [{ name: "pedal", length: duration, fixed: true }], "pedal",
-      (["left", "right"] as const).map((side) => AutoMovieMotionHumanFoot.plant({
-        side, target: pedals[side], point: "ball", start: "start", end: "end", track: "live", fall: 0,
-      })));
+  export function unicycle(
+    { duration, pedals, ...seat }: IUnicycle,
+  ): IAutoMovieMotionHumanPlay {
+    return carried(
+      "unicycle",
+      Base.ride({ ...seat, posture: "seat" }),
+      [{ name: "pedal", length: duration, fixed: true }],
+      "pedal",
+      (["left", "right"] as const).map((side) =>
+        AutoMovieMotionHumanFoot.plant({
+          side,
+          target: pedals[side],
+          point: "ball",
+          start: "start",
+          end: "end",
+          track: "live",
+          fall: 0,
+        }),
+      ),
+    );
   }
 
   /** Hold the sail boom on a loaded deck. */
@@ -213,25 +256,37 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     return water("waterSki", "towHeld", props);
   }
 
-  function water(name: string, cue: string, p: IWaterGlide): IAutoMovieMotionHumanPlay {
-    return carried(name, Base.glide({
-      on: { type: "deck", feet: p.feet, pull: p.pull },
-      ...(p.crouch === undefined ? {} : { crouch: p.crouch }),
-    }), approach(p, cue), cue, grips(p.grips, cue));
-  }
-
   /** Ride astride the named support on the elephant. */
-  export function rideElephant({ duration, ...seat }: ISeatRide): IAutoMovieMotionHumanPlay {
-    return carried("rideElephant", Base.ride({ ...seat, posture: "astride" }),
-      [{ name: "riding", length: duration, fixed: true }], "riding");
+  export function rideElephant(
+    { duration, ...seat }: ISeatRide,
+  ): IAutoMovieMotionHumanPlay {
+    return carried(
+      "rideElephant",
+      Base.ride({ ...seat, posture: "astride" }),
+      [{ name: "riding", length: duration, fixed: true }],
+      "riding",
+    );
   }
 
   /** Keep one hand on the moving handle and leave the other free. */
-  export function rideMechanicalBull(p: IMechanicalBull): IAutoMovieMotionHumanPlay {
+  export function rideMechanicalBull(
+    p: IMechanicalBull,
+  ): IAutoMovieMotionHumanPlay {
     const { duration, approach: reach, hand, handle, ...seat } = p;
-    return carried("rideMechanicalBull", Base.ride({ ...seat, posture: "astride" }),
-      approach({ duration, approach: reach }, "handleHeld"), "handleHeld",
-      [AutoMovieMotionHumanGrip.on({ target: handle, side: hand, time: "handleHeld", take: false })]);
+    return carried(
+      "rideMechanicalBull",
+      Base.ride({ ...seat, posture: "astride" }),
+      approach({ duration, approach: reach }, "handleHeld"),
+      "handleHeld",
+      [
+        AutoMovieMotionHumanGrip.on({
+          target: handle,
+          side: hand,
+          time: "handleHeld",
+          take: false,
+        }),
+      ],
+    );
   }
 
   /** Seated transfer from the floor to a stopped motorcycle's footrests. */
@@ -256,12 +311,26 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     const site = (name: string): IAutoMovieMotionFrameTargetSite =>
       ({ type: "site", entity: p.on, site: name });
     const leave = p.leave === 0 ? "start" : "leave";
-    const legs = (side: AutoMovieHumanSide): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
-      { effector: { type: "foot", side, point: "sole" }, end: leave, lift: p.lift },
-      { effector: { type: "foot", side, point: "sole" }, target: site(p.feet[side]), start: "land" },
+    const legs = (
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
       {
-        effector: { type: "region", region: side === "left" ? "thighInnerLeft" : "thighInnerRight" },
-        target: site(p.flanks[side]), start: "land",
+        effector: { type: "foot", side, point: "sole" },
+        end: leave,
+        lift: p.lift,
+      },
+      {
+        effector: { type: "foot", side, point: "sole" },
+        target: site(p.feet[side]),
+        start: "land",
+      },
+      {
+        effector: {
+          type: "region",
+          region: side === "left" ? "thighInnerLeft" : "thighInnerRight",
+        },
+        target: site(p.flanks[side]),
+        start: "land",
       },
     ];
     return {
@@ -298,31 +367,6 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     return bars("rideScooter", "seat", p);
   }
 
-  function bars(name: string, posture: "seat" | "astride", p: IHandlebarRide): IAutoMovieMotionHumanPlay {
-    return carried(name, Base.ride({ site: p.site, posture, feet: p.feet, share: 0, attitude: 0 }),
-      approach(p, "barHeld"), "barHeld", grips(p.grips, "barHeld"));
-  }
-
-  type GripSites = Partial<IAutoMovieMotionHumanBase.IFeet>;
-  type Phase = IAutoMovieMotionHumanPhases.IPhase;
-
-  function approach(p: { approach: number; duration: number }, cue: string): Phase[] {
-    return [
-      { name: "approach", length: p.approach, fixed: true },
-      { name: cue, length: p.duration, fixed: true },
-    ];
-  }
-
-  function grips(sites: GripSites, time: string): IAutoMovieMotionHumanOperand<string>[] {
-    const parts: IAutoMovieMotionHumanOperand<string>[] = [];
-    for (const side of ["left", "right"] as const) {
-      const target = sites[side];
-      if (target !== undefined)
-        parts.push(AutoMovieMotionHumanGrip.on({ target, side, time, take: false }));
-    }
-    return parts;
-  }
-
   /** A ride whose grip approach is included in the total duration. */
   export type ISeated = Pick<IAutoMovieMotionHumanRide.IParams, "on" | "duration" | "seat"> & {
     posture: "seat" | "astride";
@@ -335,10 +379,15 @@ export namespace AutoMovieMotionHumanVehicleRiding {
 
   /** Keep the rider on a root or seat and follow named grips and footrests. */
   export function rideSeated(p: ISeated): IAutoMovieMotionHumanPlay {
-    const site = (id: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: p.on, site: id });
+    const site = (id: string): IAutoMovieMotionFrameTargetSite => ({
+      type: "site",
+      entity: p.on,
+      site: id,
+    });
     const ride = Base.ride({
       site: p.seat === undefined ? { type: "root", entity: p.on } : site(p.seat),
-      share: p.share, posture: p.posture,
+      share: p.share,
+      posture: p.posture,
       ...(p.feet === undefined ? {} : { feet: { left: site(p.feet.left), right: site(p.feet.right) } }),
     });
     if (p.hands === undefined)
@@ -347,10 +396,77 @@ export namespace AutoMovieMotionHumanVehicleRiding {
       ...(p.hands.left === undefined ? {} : { left: site(p.hands.left) }),
       ...(p.hands.right === undefined ? {} : { right: site(p.hands.right) }),
     };
-    return carried("rideSeated", ride, [
-      { name: "riding", length: p.approach, fixed: true },
-      { name: "gripsHeld", length: { type: "at", time: p.duration }, fixed: true },
-    ], "riding", grips(targets, "gripsHeld"));
+    return carried(
+      "rideSeated",
+      ride,
+      [
+        { name: "riding", length: p.approach, fixed: true },
+        {
+          name: "gripsHeld",
+          length: { type: "at", time: p.duration },
+          fixed: true,
+        },
+      ],
+      "riding",
+      grips(targets, "gripsHeld"),
+    );
+  }
+
+  function water(
+    name: string,
+    cue: string,
+    p: IWaterGlide,
+  ): IAutoMovieMotionHumanPlay {
+    return carried(
+      name,
+      Base.glide({
+        on: { type: "deck", feet: p.feet, pull: p.pull },
+        ...(p.crouch === undefined ? {} : { crouch: p.crouch }),
+      }),
+      approach(p, cue),
+      cue,
+      grips(p.grips, cue),
+    );
+  }
+  function bars(
+    name: string,
+    posture: "seat" | "astride",
+    p: IHandlebarRide,
+  ): IAutoMovieMotionHumanPlay {
+    return carried(
+      name,
+      Base.ride({ site: p.site, posture, feet: p.feet, share: 0, attitude: 0 }),
+      approach(p, "barHeld"),
+      "barHeld",
+      grips(p.grips, "barHeld"),
+    );
+  }
+
+  type GripSites = Partial<IAutoMovieMotionHumanBase.IFeet>;
+
+  type Phase = IAutoMovieMotionHumanPhases.IPhase;
+
+  function approach(
+    p: { approach: number; duration: number },
+    cue: string,
+  ): Phase[] {
+    return [
+      { name: "approach", length: p.approach, fixed: true },
+      { name: cue, length: p.duration, fixed: true },
+    ];
+  }
+
+  function grips(
+    sites: GripSites,
+    time: string,
+  ): IAutoMovieMotionHumanOperand<string>[] {
+    const parts: IAutoMovieMotionHumanOperand<string>[] = [];
+    for (const side of ["left", "right"] as const) {
+      const target = sites[side];
+      if (target !== undefined)
+        parts.push(AutoMovieMotionHumanGrip.on({ target, side, time, take: false }));
+    }
+    return parts;
   }
 
   function carried(
@@ -363,13 +479,27 @@ export namespace AutoMovieMotionHumanVehicleRiding {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "carrier", operation: base.type },
-        parts: parts.length ? [{ type: "inputs", name: "contacts", over: ["base"] }] : [],
-        policy: { decisive, yields: ["head", "leftArm", "rightArm", "leftHand", "rightHand", "trunkTurn"] },
+        parts: parts.length
+          ? [{ type: "inputs", name: "contacts", over: ["base"] }]
+          : [],
+        policy: {
+          decisive,
+          yields: [
+            "head",
+            "leftArm",
+            "rightArm",
+            "leftHand",
+            "rightHand",
+            "trunkTurn",
+          ],
+        },
       },
       binding: {
-        timing: { phases }, operands: { carrier: base },
+        timing: { phases },
+        operands: { carrier: base },
         ...(parts.length ? { groups: { contacts: parts } } : {}),
       },
     };

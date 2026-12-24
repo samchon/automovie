@@ -19,10 +19,16 @@ import { worldName } from "./worldName";
  * @param declared The staging that asks, before any contact has got its place.
  * @param without Numbers of the statements that are left out beside those that are silent already.
  */
-export function playWithout(declared: ITimed, without: Iterable<number>, worlds: IWorlds): IAutoMovieStagingResult<IWorld> {
+export function playWithout(
+  declared: ITimed,
+  without: Iterable<number>,
+  worlds: IWorlds,
+): IAutoMovieStagingResult<IWorld> {
   const silent: ReadonlySet<number> = new Set([...worlds.silent, ...without]);
   const name: string = worldName(declared.staging, silent);
-  const known: IAutoMovieStagingResult<IWorld> | undefined = worlds.played.get(name);
+  const known: IAutoMovieStagingResult<IWorld> | undefined = worlds.played.get(
+    name,
+  );
   if (known !== undefined) return known;
   const answer: IAutoMovieStagingResult<IWorld> = play();
   worlds.played.set(name, answer);
@@ -30,7 +36,8 @@ export function playWithout(declared: ITimed, without: Iterable<number>, worlds:
 
   function play(): IAutoMovieStagingResult<IWorld> {
     const happened: IAutoMovieStagingResult<IHappened> =
-      worlds.begin?.beside(silent).happened(declared.staging) ?? { success: true, value: { second: -Infinity, touches: [] } };
+      worlds.begin?.beside(silent).happened(declared.staging) ??
+        { success: true, value: { second: -Infinity, touches: [] } };
     if (!happened.success) return happened;
     return playTouched({
       declared,

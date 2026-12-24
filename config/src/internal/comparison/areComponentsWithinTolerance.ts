@@ -7,6 +7,8 @@ export function areComponentsWithinTolerance(
   eps: number,
 ): boolean {
   return (
-    isWithinTolerance(v.x, e.x, eps) && isWithinTolerance(v.y, e.y, eps) && isWithinTolerance(v.z, e.z, eps)
+    isWithinTolerance(v.x, e.x, eps) &&
+      isWithinTolerance(v.y, e.y, eps) &&
+      isWithinTolerance(v.z, e.z, eps)
   );
 }

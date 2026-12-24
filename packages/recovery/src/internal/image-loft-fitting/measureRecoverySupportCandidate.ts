@@ -24,7 +24,9 @@ export function measureRecoverySupportCandidate(
   let residual: number = 0;
   for (const { yMm, values } of samples) {
     const y: number = yMm * 0.001;
-    const above: number = loft.spans.findIndex(({ interval }): boolean => y <= interval.upperY);
+    const above: number = loft.spans.findIndex(
+      ({ interval }): boolean => y <= interval.upperY,
+    );
     const span: IAutoMovieConvexSupportLoft["spans"][number] =
       loft.spans[above < 0 ? loft.spans.length - 1 : above]!;
     const t: number =

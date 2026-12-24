@@ -1,6 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
-
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 /** A solid box of the three sizes in one colour, centred on its origin. */
 export function boxPart<D extends string>(
@@ -12,3 +13,5 @@ export function boxPart<D extends string>(
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> {
   return { id, shape: { type: "box", width, height, depth }, color };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

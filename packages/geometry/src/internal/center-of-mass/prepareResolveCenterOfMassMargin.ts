@@ -1,8 +1,7 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-import { prepareHullMargin } from "./prepareHullMargin";
-
 import { prepareConvexHull2D } from "../convex-hull/hullQueries/prepareConvexHull2D";
+import { prepareHullMargin } from "./prepareHullMargin";
 
 export function prepareResolveCenterOfMassMargin(
   support: readonly IAutoMovieVector3[],

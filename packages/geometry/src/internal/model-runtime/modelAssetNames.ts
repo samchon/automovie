@@ -18,11 +18,18 @@ export function modelAssetNames(input: IModelInput, issues: ModelIssues): {
   const imageIds: Set<string> = new Set();
   const materials = distinct("materials", input.materials, materialIds);
   const images = distinct("images", input.images, imageIds);
-  const names = { materialIds, imageIds, materials, images, stated: new Set(materialIds) };
+  const names = {
+    materialIds,
+    imageIds,
+    materials,
+    images,
+    stated: new Set(materialIds),
+  };
   if (!input.assemblies) return names;
   const local = new Set(imageIds);
   for (const material of input.materials)
-    for (const { reference } of materialTextureSlots(material)) imageIds.add(reference.asset);
+    for (const { reference } of materialTextureSlots(material))
+      imageIds.add(reference.asset);
   for (const { model } of new Set(Object.values(input.assemblies))) {
     const owned = new Set(model.images.map((item) => item.id));
     for (const material of model.materials)
@@ -36,9 +43,14 @@ export function modelAssetNames(input: IModelInput, issues: ModelIssues): {
   }
   return names;
 
-  function distinct<T extends { readonly id: string }>(field: string, items: readonly T[], ids: Set<string>): T[] {
+  function distinct<T extends { readonly id: string }>(
+    field: string,
+    items: readonly T[],
+    ids: Set<string>,
+  ): T[] {
     return items.filter(({ id }, i) => {
-      if (ids.has(id)) issues.tell("model.assembly", "duplicate", [field, i, "id"], "Duplicate material or image name", id);
+      if (ids.has(id))
+        issues.tell("model.assembly", "duplicate", [field, i, "id"], "Duplicate material or image name", id);
       return ids.size < ids.add(id).size;
     });
   }

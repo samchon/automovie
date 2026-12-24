@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieModelProducts as Model,
-  IAutoMovieModelReader as Reader,
   IAutoMovieMotionPose as Pose,
+  IAutoMovieModelReader as Reader,
   IAutoMovieResult as Result,
 } from "@automovie/interface";
 
@@ -22,14 +22,23 @@ export function bindDrivenProp(
   inputs: ReadonlyMap<string, readonly IDriveInput[]>,
 ): Result<IDrivenProp, Finding, null> {
   const tracks: Map<string, IDriveTrack> = new Map();
-  const joints: Map<string, Model.IJoint> = new Map(model.joints.map((joint) => [joint.id, joint]));
+  const joints: Map<string, Model.IJoint> = new Map(
+    model.joints.map((joint) => [joint.id, joint]),
+  );
   const errors: Finding[] = [];
-  const entries = new Map<string, number | undefined>(prop.travels ? Object.entries(prop.travels) : []);
+  const entries = new Map<string, number | undefined>(
+    prop.travels ? Object.entries(prop.travels) : [],
+  );
   const ids: Set<string> = new Set([...entries.keys(), ...inputs.keys()]);
-  const dependent = new Set(entries.size ? model.affordances.filter((item) => item.follows).map((item) => item.id) : []);
+  const dependent = new Set(
+    entries.size
+      ? model.affordances.filter((item) => item.follows).map((item) => item.id)
+      : [],
+  );
   for (const id of ids) {
     const rows = inputs.get(id) ?? [];
-    const path: (string | number)[] = entries.has(id) ? ["props", prop.id, "travels", id]
+    const path: (string | number)[] = entries.has(id)
+      ? ["props", prop.id, "travels", id]
       : [...rows[0]!.path, "articulation"];
     if (prop.tracks?.some((item) => item.articulation === id))
       errors.push(...motionFailure("motion.drive", "conflict", id, "one source of travel",
@@ -46,13 +55,19 @@ export function bindDrivenProp(
       if (dependent.has(id)) errors.push(...motionFailure("motion.drive", "conflict", id,
         "an independent entry coordinate", "The transmission owns this link's travel.", path).errors);
       if (initial === undefined || !(Math.abs(initial) <= Number.MAX_VALUE &&
-          (!axis.range || (initial >= axis.range[0] && initial <= axis.range[1])))) {
+          (!axis.range ||
+            (initial >= axis.range[0] &&
+            initial <= axis.range[1])))) {
         errors.push(...motionFailure("motion.drive", "range", id,
           "an entry within the joint range", "The initial coordinate exceeds the available travel.", path).errors);
         continue;
       }
     }
-    const track: Result<IDriveTrack, Finding, null> = prepareDriveTrack(rows, axis, initial);
+    const track: Result<IDriveTrack, Finding, null> = prepareDriveTrack(
+      rows,
+      axis,
+      initial,
+    );
     if (track.success) tracks.set(id, track.value);
     else errors.push(...track.errors);
   }
@@ -61,10 +76,13 @@ export function bindDrivenProp(
   // Model admission checks transmission ranges. Submit the independent
   // extrema together so conflicting reversible inputs cannot pass separately.
   for (const field of ["min", "max"] as const) {
-    const findings: readonly Finding[] = model.validate(Object.fromEntries(
-      Array.from(tracks, ([id, track]) => [id, [track[field]]]),
-    ));
-    if (findings.length) return { success: false, value: null, errors: findings };
+    const findings: readonly Finding[] = model.validate(
+      Object.fromEntries(
+        Array.from(tracks, ([id, track]) => [id, [track[field]]]),
+      ),
+    );
+    if (findings.length)
+      return { success: false, value: null, errors: findings };
   }
   const fixed: boolean = !(prop.held || prop.worn || prop.mounted || prop.mate);
   return { success: true, value: {
@@ -75,7 +93,8 @@ export function bindDrivenProp(
       // Only a riding site can move with an articulation. A stationary
       // input set also leaves every coupled coordinate fixed.
       if (!site.rides) return true;
-      for (const track of tracks.values()) if (track.speed(interval) !== 0) return false;
+      for (const track of tracks.values())
+        if (track.speed(interval) !== 0) return false;
       return true;
     },
     frame: fixed ? prop.frame : undefined,
@@ -84,7 +103,9 @@ export function bindDrivenProp(
       return Object.fromEntries(Array.from(tracks, ([id, track]) => [id, track.at(second)]));
     },
     site(name, second, root) {
-      const state: Reader.IState = Object.fromEntries(Array.from(tracks, ([id, track]) => [id, [track.at(second)]]));
+      const state: Reader.IState = Object.fromEntries(Array.from(tracks, (
+        [id, track],
+      ) => [id, [track.at(second)]]));
       return model.site(name, state, root);
     },
     bound: model.solids && !prop.soft && !prop.softSpan && !prop.tethers?.length

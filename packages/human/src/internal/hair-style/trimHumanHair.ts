@@ -10,13 +10,22 @@ export function trimHumanHair(points: Float64Array, level: number): void {
   while (k <= last && points[3 * k + 1]! > level) ++k;
   if (k > last) return;
   const over: number = Math.max(0, points[3 * k - 2]! - level);
-  const full: number = Math.max(0.02, k - 1 + over / (over + level - points[3 * k + 1]! || 1));
+  const full: number = Math.max(
+    0.02,
+    k - 1 + over / (over + level - points[3 * k + 1]! || 1),
+  );
   const held: Float64Array = points.slice();
   for (let i: number = 1; i <= last; ++i) {
     const place: number = full * i / last;
     const from: number = Math.min(last - 1, Math.floor(place));
     const share: number = place - from;
     for (let axis: number = 0; axis < 3; ++axis)
-      points[3 * i + axis] = (1 - share) * held[3 * from + axis]! + share * held[3 * from + 3 + axis]!;
+      points[3 * i +
+        axis] =
+        (1 -
+        share) * held[3 * from +
+        axis]! + share * held[3 * from +
+        3 +
+        axis]!;
   }
 }

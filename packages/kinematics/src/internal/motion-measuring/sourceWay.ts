@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, AutoMovieStagingUnit } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  AutoMovieStagingUnit,
+} from "@automovie/interface";
 
 import type { IMeasureOpen } from "./IMeasureOpen";
 import type { IMeasureRange } from "./IMeasureRange";
@@ -18,8 +21,14 @@ import { sampleMeasure } from "./sampleMeasure";
  * @param props.ended Second up to which the error of the sum may add up.
  */
 export function sourceWay(props: {
-  readonly speed: (second: number, side: AutoMovieCompilerSide) => number | IMeasureOpen;
-  readonly absent: (second: number, side: AutoMovieCompilerSide) => IMeasureOpen | null;
+  readonly speed: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => number | IMeasureOpen;
+  readonly absent: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IMeasureOpen | null;
   readonly order: 0 | 1;
   readonly unit: AutoMovieStagingUnit;
   readonly begun: number;
@@ -29,18 +38,42 @@ export function sourceWay(props: {
   readonly shortest: number;
 }): IMeasureSource {
   const { speed, absent, order, unit, begun, ended, resolution, shortest } = props;
-  const cuts: readonly number[] = [...new Set([begun, ended, ...props.edges])].sort((one, other) => one - other);
+  const cuts: readonly number[] = [...new Set([begun, ended, ...props.edges])].sort(
+    (one, other) => one - other,
+  );
   const since = prepareWay({
     speeds: (second, side) => {
       const value: number | IMeasureOpen = speed(second, side);
       return typeof value === "number" ? [value] : value;
     },
-    begun, cuts, whole: ended - begun, resolution, shortest,
+    begun,
+    cuts,
+    whole: ended - begun,
+    resolution,
+    shortest,
   });
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
-    const found: number | readonly number[] | IMeasureOpen = absent(second, side) ?? (order === 0 ? since(second) : speed(second, side));
-    const value: number | IMeasureOpen = typeof found === "number" ? found : "type" in found ? found : found[0]!;
-    return typeof value === "number" ? rangeOf({ least: value, most: value, first: value, last: value }, "samples") : value;
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
+    const found: number | readonly number[] | IMeasureOpen = absent(second, side) ??
+      (order === 0 ? since(second) : speed(second, side));
+    const value: number | IMeasureOpen = typeof found === "number"
+      ? found
+      : "type" in found
+        ? found
+        : found[0]!;
+    return typeof value === "number"
+      ? rangeOf(
+          { least: value, most: value, first: value, last: value },
+          "samples",
+        )
+      : value;
   };
-  return { unit, cuts, enclose: (start, end) => sampleMeasure(read, start, end, null), read };
+  return {
+    unit,
+    cuts,
+    enclose: (start, end) => sampleMeasure(read, start, end, null),
+    read,
+  };
 }

@@ -1,22 +1,6 @@
 import type { IGarmentLoad } from "./IGarmentLoad";
 import type { IGarmentTerm } from "./IGarmentTerm";
 
-/** Speed in m/s below which friction fades, the source's `contact/eps_velocity`. */
-const CREEP: number = 0.01;
-
-/** One loaded pair whose sliding costs energy. */
-interface ISlide {
-  readonly vertices: readonly number[];
-  /** Share of each vertex in the pair's relative motion. */
-  readonly weights: readonly number[];
-  /** Unit normal of the pair, constant over the step. */
-  readonly normal: readonly [number, number, number];
-  /** Friction coefficient times the force along the normal times the squared interval. */
-  readonly load: number;
-  /** Relative motion of the surfaces' vertices and of the start of the step. */
-  readonly origin: readonly [number, number, number];
-}
-
 /**
  * Coulomb friction of one implicit step with the contact forces of the last one.
  *
@@ -113,7 +97,8 @@ export function resistGarmentSliding(props: {
         for (let i: number = 0; i < 4; ++i) {
           const at: number = 3 * slide.vertices[i]!;
           if (at >= size) continue;
-          for (let k: number = 0; k < 3; ++k) gradient[at + k]! += rate * slide.weights[i]! * slip[k]!;
+          for (let k: number = 0; k < 3; ++k)
+            gradient[at + k]! += rate * slide.weights[i]! * slip[k]!;
         }
       }
     },
@@ -135,4 +120,20 @@ export function resistGarmentSliding(props: {
       }
     },
   };
+}
+
+/** Speed in m/s below which friction fades, the source's `contact/eps_velocity`. */
+const CREEP: number = 0.01;
+
+/** One loaded pair whose sliding costs energy. */
+interface ISlide {
+  readonly vertices: readonly number[];
+  /** Share of each vertex in the pair's relative motion. */
+  readonly weights: readonly number[];
+  /** Unit normal of the pair, constant over the step. */
+  readonly normal: readonly [number, number, number];
+  /** Friction coefficient times the force along the normal times the squared interval. */
+  readonly load: number;
+  /** Relative motion of the surfaces' vertices and of the start of the step. */
+  readonly origin: readonly [number, number, number];
 }

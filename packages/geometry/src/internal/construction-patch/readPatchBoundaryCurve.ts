@@ -14,18 +14,6 @@ import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import type { IPatchBoundaryCurve } from "./IPatchBoundaryCurve";
 
-/** Samples of a curve before it is divided, and the most it may take. */
-const FEWEST: number = 16;
-const MOST: number = 4096;
-
-/** One sample: its chart point, place, outward normal and curvature sum. */
-interface ISample {
-  chart: [number, number];
-  point: AutoMovieVector3Tuple;
-  normal: AutoMovieVector3Tuple;
-  curvature: number;
-}
-
 /**
  * Sample a patch's curve on its face until its chords stand within the
  * deviation, and read the face's tangent plane and curvature at the samples.
@@ -110,8 +98,13 @@ export function readPatchBoundaryCurve(
     const normal: AutoMovieVector3Tuple | null = Vector.unit(
       Vector.scale(Vector.cross(u, v), outward),
     );
-    if (normal === null) return refuse("passes a point without a tangent plane", chart);
-    const [E, F, G]: number[] = [Vector.dot(u, u), Vector.dot(u, v), Vector.dot(v, v)];
+    if (normal === null)
+      return refuse("passes a point without a tangent plane", chart);
+    const [E, F, G]: number[] = [
+      Vector.dot(u, u),
+      Vector.dot(u, v),
+      Vector.dot(v, v),
+    ];
     const [L, M, N]: number[] = [uu, uv, vv].map((d) => Vector.dot(d, normal));
     return {
       success: true,
@@ -126,7 +119,7 @@ export function readPatchBoundaryCurve(
 
   // Double the samples until each new one lies near its chord.
   let samples: ISample[] = [];
-  for (let count: number = FEWEST; ; count *= 2) {
+  for (let count: number = FEWEST;; count *= 2) {
     const next: ISample[] = [];
     let apart: number = samples.length === 0 ? Infinity : 0;
     for (let k: number = 0; k < count; ++k) {
@@ -218,4 +211,16 @@ export function readPatchBoundaryCurve(
       source,
     },
   };
+}
+/** Samples of a curve before it is divided, and the most it may take. */
+const FEWEST: number = 16;
+
+const MOST: number = 4096;
+
+/** One sample: its chart point, place, outward normal and curvature sum. */
+interface ISample {
+  chart: [number, number];
+  point: AutoMovieVector3Tuple;
+  normal: AutoMovieVector3Tuple;
+  curvature: number;
 }

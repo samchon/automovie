@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanApproach,
+  IAutoMovieMotionHumanBase,
   IAutoMovieMotionHumanOperationLength,
   IAutoMovieMotionHumanPartAnswerForce,
   IAutoMovieMotionHumanPartBoard,
@@ -67,8 +67,9 @@ export namespace AutoMovieMotionHumanStep {
   }
 
   /** One foot stepped across the other's line. */
-  export interface ICross<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanStep.ICross<Instant>, "phases"> {
+  export interface ICross<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanStep.ICross<Instant>, "phases"> {
     /**
      * Foot lengths the stepping foot lands behind the other: at 1 its toe is at
      * the other's heel, as a curtsy begins, at 0 both stand side by side, and a
@@ -88,7 +89,9 @@ export namespace AutoMovieMotionHumanStep {
    *   behind it and rises, and the instants.
    * @returns The crossed stance, with the weight on the foot that stayed.
    */
-  export function cross<Instant extends string>(props: ICross<Instant>): IAutoMovieMotionHumanPartFootwork<Instant> {
+  export function cross<Instant extends string>(
+    props: ICross<Instant>,
+  ): IAutoMovieMotionHumanPartFootwork<Instant> {
     return AutoMovieMotionHumanBase.footwork({
       start: props.start,
       end: props.time,
@@ -156,7 +159,8 @@ export namespace AutoMovieMotionHumanStep {
 
   /** A walk to a place, by which way and how. */
   export interface IWalk
-    extends Omit<IAutoMovieMotionHumanWalkParams, "to" | "via">,
+    extends
+      Omit<IAutoMovieMotionHumanWalkParams, "to" | "via">,
       Pick<IAutoMovieMotionHumanBase.IRoute, "gait" | "within"> {
     /** Where the walk stops: world metres, or a frame such as the site of a mark. */
     to: floorPlace.Place;
@@ -182,20 +186,22 @@ export namespace AutoMovieMotionHumanStep {
     IAutoMovieMotionHumanPartTravel<"start" | "end">
   > {
     const { to, via, face, limp, width, unevenness, gait, ...route } = props;
-    return declareTimedTravel(AutoMovieMotionHumanBase.travel({
-      ...route,
-      target: floorPlace(to),
-      arrivalFacing: face === undefined ? "path" : { type: "yaw", yaw: face },
-      ...(via === undefined ? {} : { via: via.map(floorPlace) }),
-      gait: {
-        ...gait,
-        ...(limp === undefined ? {} : { limp }),
-        ...(width === undefined ? {} : { width }),
-        ...(unevenness === undefined ? {} : { unevenness }),
-      },
-      start: "start",
-      end: "end",
-    }));
+    return declareTimedTravel(
+      AutoMovieMotionHumanBase.travel({
+        ...route,
+        target: floorPlace(to),
+        arrivalFacing: face === undefined ? "path" : { type: "yaw", yaw: face },
+        ...(via === undefined ? {} : { via: via.map(floorPlace) }),
+        gait: {
+          ...gait,
+          ...(limp === undefined ? {} : { limp }),
+          ...(width === undefined ? {} : { width }),
+          ...(unevenness === undefined ? {} : { unevenness }),
+        },
+        start: "start",
+        end: "end",
+      }),
+    );
   }
 
   /**
@@ -418,7 +424,14 @@ export namespace AutoMovieMotionHumanStep {
   ): IAutoMovieMotionHumanTimedOperation<"travel", IAutoMovieMotionHumanPartTravel<"start" | "end">> {
     return {
       clock: {
-        phases: [{ name: "travel", length: { type: "operation", operation }, fixed: true, event: false }],
+        phases: [
+          {
+            name: "travel",
+            length: { type: "operation", operation },
+            fixed: true,
+            event: false,
+          },
+        ],
       },
       operation,
     };

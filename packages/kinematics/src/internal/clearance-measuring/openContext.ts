@@ -9,7 +9,12 @@ import { writeCurves } from "../staged-motion/writeCurves";
  * What is wrong with its curves is told when the finished motion is written, and not each time
  * that a distance is asked.
  */
-export function openContext({ pieces, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "pieces" | "schedule" | "staging">): IMeasureContext {
-  const { motion } = writeCurves({ staging, schedule, pieces, masses: [], loose: [], events: [] }, () => undefined);
+export function openContext(
+  { pieces, schedule, staging }: Pick<AutoMovieKinematicsClearanceMeasuring.IMovement, "pieces" | "schedule" | "staging">,
+): IMeasureContext {
+  const { motion } = writeCurves(
+    { staging, schedule, pieces, masses: [], loose: [], events: [] },
+    () => undefined,
+  );
   return createContext({ staging, schedule, motion }, null);
 }

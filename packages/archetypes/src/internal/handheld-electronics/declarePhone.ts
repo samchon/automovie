@@ -16,11 +16,6 @@ import { declareDeviceEdgeButton } from "./declareDeviceEdgeButton";
 import { declareDeviceGrips } from "./declareDeviceGrips";
 import { deviceOutline } from "./deviceOutline";
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
-const METAL = "#6d7178";
-const GLASS = "#17191d";
-
 /**
  * A metal frame between two plates of glass, standing on its bottom edge with
  * the front toward `+Z`: the display and the receiver on the front plate, the
@@ -76,7 +71,13 @@ export function declarePhone(
       "#0b1526",
       [receiver],
     ),
-    paintedMark<Dimension>("earpieceMesh", "glass", "front", receiver, "#050506"),
+    paintedMark<Dimension>(
+      "earpieceMesh",
+      "glass",
+      "front",
+      receiver,
+      "#050506",
+    ),
     paintedMark<Dimension>(
       "microphonePort",
       "body",
@@ -221,3 +222,8 @@ export function declarePhone(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeDevice.Dimension;
+const METAL = "#6d7178";
+
+const GLASS = "#17191d";

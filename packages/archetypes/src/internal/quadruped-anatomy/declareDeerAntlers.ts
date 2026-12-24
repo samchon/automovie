@@ -8,9 +8,6 @@ import type { AutoMovieArchetypeDeer } from "../../models/animals/wildlife/AutoM
 import { quantity } from "../authored-measures/quantity";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
-
 /**
  * A stag's antlers: each a straight beam of the stated curve length from the
  * skull to half the stated tip-to-tip width, with its tines leaning up and
@@ -106,3 +103,6 @@ export function declareDeerAntlers(
     carried: { head: parts.map(({ id }): string => id) },
   };
 }
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;

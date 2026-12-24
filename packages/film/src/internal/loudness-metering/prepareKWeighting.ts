@@ -11,16 +11,30 @@ import type { IKWeighting } from "./IKWeighting";
  * give the table to 1e−15.
  */
 export function prepareKWeighting(sampleRate: number): IKWeighting {
-  function stage(frequency: number, quality: number): { square: number; ratio: number; norm: number; a: [number, number] } {
+  function stage(
+    frequency: number,
+    quality: number,
+  ): { square: number; ratio: number; norm: number; a: [number, number] } {
     const k: number = Math.tan(Math.PI * frequency / sampleRate);
     const square: number = k * k;
     const ratio: number = k / quality;
     const norm: number = 1 + ratio + square;
-    return { square, ratio, norm, a: [2 * (square - 1) / norm, (1 - ratio + square) / norm] };
+    return {
+      square,
+      ratio,
+      norm,
+      a: [2 * (square - 1) / norm, (1 - ratio + square) / norm],
+    };
   }
   const shelf = stage(1681.974450955533, 0.7071752369554196);
-  const high: number = AutoMovieGeometryBinary64Operations.powBinary64(10, 3.999843853973347 / 20);
-  const middle: number = AutoMovieGeometryBinary64Operations.powBinary64(high, 0.4996667741545416);
+  const high: number = AutoMovieGeometryBinary64Operations.powBinary64(
+    10,
+    3.999843853973347 / 20,
+  );
+  const middle: number = AutoMovieGeometryBinary64Operations.powBinary64(
+    high,
+    0.4996667741545416,
+  );
   return {
     shelfB: [
       (high + middle * shelf.ratio + shelf.square) / shelf.norm,

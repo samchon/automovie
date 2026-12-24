@@ -8,7 +8,10 @@ export function joinMoments(
   times: Float64Array,
   links: readonly (readonly [number, number])[],
 ): IMomentState {
-  const groups: readonly number[] = AutoMovieGeometryDependency.group(times.length, links);
+  const groups: readonly number[] = AutoMovieGeometryDependency.group(
+    times.length,
+    links,
+  );
   return {
     set: set.map((owner: number): number => groups[owner]),
     shift: shift.map((after: number, moment: number): number =>

@@ -7,12 +7,6 @@ import { STATIONERY_DRAW_NAMES } from "./STATIONERY_DRAW_NAMES";
 import type { StationeryDrawDimension } from "./StationeryDrawDimension";
 import { drawStationery } from "./drawStationery";
 
-/** Authored thickness of a paperback's cover, metres. */
-const COVER: number = 0.0003;
-
-const CARD: string = "#8d4636";
-const PAPER: string = "#f4f2ec";
-
 /**
  * A closed book resting on its back, its spine at `-X`. Between two covers lie
  * the back pages, one turning leaf and the front pages.
@@ -33,11 +27,16 @@ export function createBookArchetype(
   // Both halves of the pages close around the turning leaf.
   const pages = {
     operator: "-",
-    left: { operator: "*", left: 0.5, right: { operator: "-", left: thickness, right: leaf } },
+    left: {
+      operator: "*",
+      left: 0.5,
+      right: { operator: "-", left: thickness, right: leaf },
+    },
     right: cover,
   } as const;
   const spine = {
-    part: "back", align: { x: "min", y: "max" },
+    part: "back",
+    align: { x: "min", y: "max" },
     offset: { y: { operator: "*", left: 0.5, right: leaf } },
   } as const;
   const upright = { out: { x: 0, y: 0, z: 1 } } as const;
@@ -159,3 +158,9 @@ export function createBookArchetype(
     },
   };
 }
+
+/** Authored thickness of a paperback's cover, metres. */
+const COVER: number = 0.0003;
+const CARD: string = "#8d4636";
+
+const PAPER: string = "#f4f2ec";

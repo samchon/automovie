@@ -1,10 +1,10 @@
 import type {
+  IAutoMovieMotionFrameTargetMeeting,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanPartCue,
   IAutoMovieMotionHumanPartHandClose,
   IAutoMovieMotionHumanPartMeetingLink,
   IAutoMovieMotionHumanPartMeetingPose,
-  IAutoMovieMotionFrameTargetMeeting,
   IAutoMovieMotionHumanPhasesUntil,
   IAutoMovieMotionPerformance,
 } from "@automovie/interface";
@@ -58,12 +58,16 @@ export namespace AutoMovieMotionHumanMeeting {
   ): IAutoMovieMotionHumanMeeting.IShared {
     const { width, dwell, amplitude, ...meeting } = props;
     return {
-      frames: Object.fromEntries(meeting.roles.map(
-        ({ name }): [string, IAutoMovieMotionFrameTargetMeeting] => [
-          name, { type: "meeting", meeting, role: name },
-        ],
-      )),
-      width, dwell,
+      frames: Object.fromEntries(
+        meeting.roles.map(
+          ({ name }): [string, IAutoMovieMotionFrameTargetMeeting] => [
+            name,
+            { type: "meeting", meeting, role: name },
+          ],
+        ),
+      ),
+      width,
+      dwell,
       ...(amplitude === undefined ? {} : { amplitude }),
     };
   }
@@ -97,7 +101,9 @@ export namespace AutoMovieMotionHumanMeeting {
         target: {
           type: "site",
           entity: partner,
-          site: (partnerSide ?? props.side) === "left" ? "palmLeft" : "palmRight",
+          site: (partnerSide ?? props.side) === "left"
+            ? "palmLeft"
+            : "palmRight",
         },
       },
     };

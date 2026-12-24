@@ -13,19 +13,6 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-type Affordance = AutoMovieArchetypeWheelService.WheelAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
-/**
- * Flat sides of the wheel's rings, a multiple of four, so that a corner lies on
- * the floor and one under each grip.
- *
- * @todo The wheel touches the floor at one corner of a flat-sided ring, because
- *   the engine has no exact round surface. A ring whose collider is the round
- *   surface itself replaces this count's part in the contact.
- */
-const SEGMENTS: number = 24;
-
 /** A tyre on a rim whose flat seat and bore fit the hub's flange and pilot. */
 export function createWheelServiceWheel(
   params: AutoMovieArchetypeWheelService.IParams,
@@ -178,3 +165,16 @@ export function createWheelServiceWheel(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.WheelAffordance;
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;
+
+/**
+ * Flat sides of the wheel's rings, a multiple of four, so that a corner lies on
+ * the floor and one under each grip.
+ *
+ * @todo The wheel touches the floor at one corner of a flat-sided ring, because
+ *   the engine has no exact round surface. A ring whose collider is the round
+ *   surface itself replaces this count's part in the contact.
+ */
+const SEGMENTS: number = 24;

@@ -35,40 +35,66 @@ export function settleHumanHairDesign(
     note(path, `${value} is not a size over zero, and ${drawn} is drawn.`);
     return drawn;
   };
-  const aim = <Point extends { bearing: number; elevation: number; off?: number }>(path: string, point: Point): Point =>
+  const aim = <Point extends { bearing: number; elevation: number; off?: number }>(
+    path: string,
+    point: Point,
+  ): Point =>
     settleHumanFields<{ bearing: number; elevation: number; off?: number }>(
-      `hair.style.${path}`, point, { bearing: [-180, 180], elevation: [-90, 90], off: [0, FAR] }, findings,
+      `hair.style.${path}`,
+      point,
+      { bearing: [-180, 180], elevation: [-90, 90], off: [0, FAR] },
+      findings,
     ) as Point;
-  const bind = (path: string, rope: IAutoMovieHumanHairRope | null): IAutoMovieHumanHairRope | null => {
+  const bind = (
+    path: string,
+    rope: IAutoMovieHumanHairRope | null,
+  ): IAutoMovieHumanHairRope | null => {
     if (rope === null) return null;
-    const strands: number = Math.min(9, Math.max(1, Math.round(rope.strands) || 1));
+    const strands: number = Math.min(
+      9,
+      Math.max(1, Math.round(rope.strands) || 1),
+    );
     if (strands !== rope.strands)
       note(`${path}.strands`, `${rope.strands} is not a count from 1 to 9, and ${strands} are drawn.`);
     return {
-      ...rope, strands,
-      thickness: over(`${path}.thickness`, rope.thickness, 1), pitch: over(`${path}.pitch`, rope.pitch, 10),
+      ...rope,
+      strands,
+      thickness: over(`${path}.thickness`, rope.thickness, 1),
+      pitch: over(`${path}.pitch`, rope.pitch, 10),
     };
   };
-  const name = (path: string, items: readonly { readonly name: string }[]): void =>
+  const name = (
+    path: string,
+    items: readonly { readonly name: string }[],
+  ): void =>
     items.forEach((item, i: number): void => {
       if (items.findIndex((other): boolean => other.name === item.name) !== i)
         note(`${path}[${i}].name`, `"${item.name}" is taken. Both are drawn, and the name means the first.`);
     });
 
   name("parts", design.parts);
-  const parts: IAutoMovieHumanHairPart[] = design.parts.map((part, i: number): IAutoMovieHumanHairPart => ({
+  const parts: IAutoMovieHumanHairPart[] = design.parts.map((
+    part,
+    i: number,
+  ): IAutoMovieHumanHairPart => ({
     ...part, points: part.points.map((point, j: number) => aim(`parts[${i}].points[${j}]`, point)),
   })).filter(({ points }: IAutoMovieHumanHairPart, i: number): boolean => {
-    if (points.length < 2) note(`parts[${i}].points`, "A line needs two points. The part is left out.");
+    if (points.length < 2)
+      note(`parts[${i}].points`, "A line needs two points. The part is left out.");
     return points.length >= 2;
   });
   name("locks", design.locks);
-  const locks: IAutoMovieHumanHairLock[] = design.locks.map((lock, i: number): IAutoMovieHumanHairLock => {
+  const locks: IAutoMovieHumanHairLock[] = design.locks.map((
+    lock,
+    i: number,
+  ): IAutoMovieHumanHairLock => {
     const at: string = `locks[${i}]`;
     const tied: boolean = lock.tie === null || authored.some((tie): boolean => tie.name === lock.tie);
-    if (!tied) note(`${at}.tie`, `"${lock.tie}" names no tie. The lock falls free.`);
+    if (!tied)
+      note(`${at}.tie`, `"${lock.tie}" names no tie. The lock falls free.`);
     const led: boolean = !lock.row || lock.path.length > 0;
-    if (!led) note(`${at}.path`, "A row runs along its path, which is empty. A free lock is drawn.");
+    if (!led)
+      note(`${at}.path`, "A row runs along its path, which is empty. A free lock is drawn.");
     return {
       ...settleHumanFields(`hair.style.${at}`, lock, {
         length: [0, MOST], rise: [0, 90], hold: [0, 1], turn: [-360, 360],
@@ -82,19 +108,22 @@ export function settleHumanHairDesign(
       row: lock.row && led,
     };
   });
-  if (locks.length === 0) note("locks", "No lock leads the hair. It hangs from its follicles.");
+  if (locks.length === 0)
+    note("locks", "No lock leads the hair. It hangs from its follicles.");
   name("ties", authored);
-  const ties: IAutoMovieHumanHairTie[] = authored.map((tie, i: number): IAutoMovieHumanHairTie => {
-    const at: string = `ties[${i}]`;
-    return {
-      ...settleHumanFields(`hair.style.${at}`, tie, { off: [0, FAR] }, findings),
-      place: aim(`${at}.place`, tie.place),
-      radius: over(`${at}.radius`, tie.radius, 1),
-      tail: over(`${at}.tail`, tie.tail, 1),
-      rope: bind(`${at}.rope`, tie.rope),
-      bun: tie.bun === null ? null : over(`${at}.bun`, tie.bun, 1),
-    };
-  });
+  const ties: IAutoMovieHumanHairTie[] = authored.map(
+    (tie, i: number): IAutoMovieHumanHairTie => {
+      const at: string = `ties[${i}]`;
+      return {
+        ...settleHumanFields(`hair.style.${at}`, tie, { off: [0, FAR] }, findings),
+        place: aim(`${at}.place`, tie.place),
+        radius: over(`${at}.radius`, tie.radius, 1),
+        tail: over(`${at}.tail`, tie.tail, 1),
+        rope: bind(`${at}.rope`, tie.rope),
+        bun: tie.bun === null ? null : over(`${at}.bun`, tie.bun, 1),
+      };
+    },
+  );
   return {
     ...design,
     parts,
@@ -102,13 +131,18 @@ export function settleHumanHairDesign(
     ties,
     hem: design.hem === null
       ? null
-      : { front: over("hem.front", design.hem.front, 0.01), back: over("hem.back", design.hem.back, 0.01) },
+      : {
+          front: over("hem.front", design.hem.front, 0.01),
+          back: over("hem.back", design.hem.back, 0.01),
+        },
     loose: settleHumanValue("hair.style.loose", design.loose, 0, 1, findings),
   };
 }
 
 /** Hair that nothing leads. */
-const HANGING: IAutoMovieHumanHairDesign = designHumanHair({ locks: [["hang", [180, 80], []]] });
+const HANGING: IAutoMovieHumanHairDesign = designHumanHair({
+  locks: [["hang", [180, 80], []]],
+});
 
 /** Farthest that hair is led off the skin, millimetres. */
 const FAR: number = 500;

@@ -18,7 +18,8 @@ test("lists each folder with a manifest and says which is never published", (): 
       ["packages/old/node_modules/.cache", undefined],
     ] as const) {
       fs.mkdirSync(path.join(root, folder), { recursive: true });
-      if (manifest) fs.writeFileSync(path.join(root, folder, "package.json"), JSON.stringify(manifest));
+      if (manifest)
+        fs.writeFileSync(path.join(root, folder, "package.json"), JSON.stringify(manifest));
     }
     assert.deepEqual(readWorkspaceMembers(root), [
       { name: "@unit/bench", folder: "packages/bench", pattern: "packages/*", private: true },

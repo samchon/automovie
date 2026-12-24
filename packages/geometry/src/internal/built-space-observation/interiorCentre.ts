@@ -1,10 +1,10 @@
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieBuiltSpace,
   IAutoMovieSubjectBox,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import {
   enumerateConvexCellVertices,
 } from "../built-space-volume/enumerateConvexCellVertices";

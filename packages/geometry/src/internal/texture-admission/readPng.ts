@@ -1,6 +1,6 @@
-import { AutoMovieGeometryTextureAdmissionOperations } from "../../operations/AutoMovieGeometryTextureAdmissionOperations";
 import type { IAutoMovieTextureImageFacts } from "@automovie/interface";
 
+import { AutoMovieGeometryTextureAdmissionOperations } from "../../operations/AutoMovieGeometryTextureAdmissionOperations";
 import { ascii } from "./ascii";
 import { beUint32 } from "./beUint32";
 

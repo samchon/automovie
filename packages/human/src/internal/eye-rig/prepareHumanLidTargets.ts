@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigOperations as Rig, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySkinning,
+  AutoMovieGeometryRigOperations as Rig,
+} from "@automovie/geometry";
 import type {
   AutoMovieSkinJoint,
   AutoMovieVector3Tuple,
@@ -94,10 +97,7 @@ export function prepareHumanLidTargets(
   const vertexCount: number = positions.length / 3;
   const helpers: readonly IAutoMovieHelperBone[] = rig.helpers;
   const add: ReturnType<typeof Rig.prepareAddJointMotions> =
-    Rig.prepareAddJointMotions(
-      input.skeleton,
-      rig.expressionJoints,
-    );
+    Rig.prepareAddJointMotions(input.skeleton, rig.expressionJoints);
   const locals: ReturnType<typeof AutoMovieGeometrySkinning.prepareHelperLocals> =
     AutoMovieGeometrySkinning.prepareHelperLocals(helpers);
   const slotOf: Map<AutoMovieSkinJoint, number> = new Map(
@@ -385,7 +385,10 @@ export function prepareHumanLidTargets(
       // carry the shift there.
       const shaped: Blends = wanted === placed ? uniqueBlends : wantedBlends;
       if (shaped === wantedBlends) turn(wanted, wantedBlends);
-      function blendAt(v: number, blends: Blends = uniqueBlends): Blends[number] {
+      function blendAt(
+        v: number,
+        blends: Blends = uniqueBlends,
+      ): Blends[number] {
         const slot: number = shareSlot[v]!;
         return slot >= 0 ? blends[shareToUnique[slot]!]! : still;
       }
@@ -713,7 +716,9 @@ export function prepareHumanLidTargets(
     // The lower lid's squint begins where a blink leaves that lid, so a blink alone
     // does not start it. A blink that turns the lid the other way leaves it at rest.
     const blinkLower: number = angle(blinkPose, side.lower);
-    const squintStart: number = blinkLower * angle(squintPose, side.lower) > 0 ? blinkLower : 0;
+    const squintStart: number = blinkLower * angle(squintPose, side.lower) > 0
+      ? blinkLower
+      : 0;
     for (const [channel, bone, levels, start] of [
       [blink, side.upper, HUMAN_LID_KEYS.blink, 0],
       [`eyeWide${suffix}`, side.upper, HUMAN_LID_KEYS.eye, 0],
@@ -755,7 +760,10 @@ export function prepareHumanLidTargets(
     const downPose: IAutoMoviePose = poseAt([], 0, [down]);
     /** The lids that a blink closes, for a pose whose joints stop short. */
     function shut(pose: IAutoMoviePose): IAutoMoviePose {
-      if (angle(pose, side.upper) - angle(pose, side.lower) >= side.contact - 1e-10)
+      if (
+        angle(pose, side.upper) - angle(pose, side.lower) >=
+        side.contact - 1e-10
+      )
         return pose;
       return {
         ...pose,
@@ -782,7 +790,9 @@ export function prepareHumanLidTargets(
       const field: Map<number, AutoMovieVector3Tuple> = carried(
         `eyeLook${name}${suffix}`,
       );
-      const angles: number[] = HUMAN_LID_KEYS.eye.map((k: number): number => full * k);
+      const angles: number[] = HUMAN_LID_KEYS.eye.map(
+        (k: number): number => full * k,
+      );
       for (let n: number = 0; n < angles.length; ++n) {
         const turn: number = angles[n]!;
         const placed: IAutoMoviePose = name === "Down" && turn === full
@@ -858,8 +868,12 @@ export function prepareHumanLidTargets(
         shut(placed),
       );
     }
-    const lowered: (typeof gazes)[number] = gazes.find(({ name }): boolean => name === "down")!;
-    const inward: (typeof gazes)[number] = gazes.find(({ name }): boolean => name === "in")!;
+    const lowered: (typeof gazes)[number] = gazes.find(
+      ({ name }): boolean => name === "down",
+    )!;
+    const inward: (typeof gazes)[number] = gazes.find(
+      ({ name }): boolean => name === "in",
+    )!;
     const diagonal: Map<number, AutoMovieVector3Tuple> = new Map(lowered.field);
     for (const [v, [x, y, z]] of inward.field) {
       const [a, b, c]: AutoMovieVector3Tuple = diagonal.get(v) ?? [0, 0, 0];
@@ -876,7 +890,10 @@ export function prepareHumanLidTargets(
     if (expressions.has(blink) && expressions.has(wide)) {
       const both: IAutoMoviePose = poseAt([blink, wide], 1);
       const own: IAutoMovieDrivenCurve = {
-        points: [{ source: 0, output: 0 }, { source: 1, output: 1 }],
+        points: [
+          { source: 0, output: 0 },
+          { source: 1, output: 1 },
+        ],
       };
       store(
         `${side.upper}_wideBlink`,

@@ -1,11 +1,12 @@
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 
-type ICells = AutoMovieKinematicsBaseChecking.ICells;
-
 /** Give each cell of two lists the greater miss of both. A cell between them has none. */
 export function joinCells(one: ICells, other: ICells): ICells {
   const first: number = Math.min(one.first, other.first);
-  const end: number = Math.max(one.first + one.weights.length, other.first + other.weights.length);
+  const end: number = Math.max(
+    one.first + one.weights.length,
+    other.first + other.weights.length,
+  );
   const weights: Float64Array = new Float64Array(end - first);
   for (const cells of [one, other])
     for (const [index, weight] of cells.weights.entries()) {
@@ -14,3 +15,5 @@ export function joinCells(one: ICells, other: ICells): ICells {
     }
   return { first, weights };
 }
+
+type ICells = AutoMovieKinematicsBaseChecking.ICells;

@@ -20,9 +20,6 @@ import { rigRows } from "./rigRows";
 import { rowError } from "./rowError";
 import { weightOf } from "./weightOf";
 
-/** Tolerances within which a whole rank counts as met. More accuracy is no gain. */
-const MET: number = 0.1;
-
 /**
  * Read everything that the solve needs of one pose: all rows by their ranks, what each rank
  * misses, the departure with its cost, and the room of the unknowns.
@@ -33,13 +30,19 @@ const MET: number = 0.1;
  * @param spared What an equation does not ask yet, in the unit of its value, by statement,
  *   and by the order of its rows. Absent, everything is asked.
  */
-export function readState(problem: IPoseProblem, pose: IAutoMovieResolvedPose, spared?: ReadonlyMap<number, readonly number[]>): IPoseState {
+export function readState(
+  problem: IPoseProblem,
+  pose: IAutoMovieResolvedPose,
+  spared?: ReadonlyMap<number, readonly number[]>,
+): IPoseState {
   const { props, ground, statements, additions, freedoms, bodies, ranks, bends } = problem;
   const { staging, part, near, solids } = props;
   const scene: IMeasuringScene = sweepScene(ground, pose, part.unknowns);
   const findings: StagedFinding[] = [];
   const rows: IPoseRow[][] = ranks.map((): IPoseRow[] => []);
-  const rankOf = (phase: number, rank: number): IPoseRow[] => rows[ranks.findIndex((one) => one.phase === phase && one.rank === rank)]!;
+  const rankOf = (phase: number, rank: number): IPoseRow[] => rows[ranks.findIndex(
+    (one) => one.phase === phase && one.rank === rank,
+  )]!;
 
   rankOf(0, 0).push(...rigRows(problem, scene, pose, findings));
 
@@ -52,27 +55,55 @@ export function readState(problem: IPoseProblem, pose: IAutoMovieResolvedPose, s
     for (const ask of ground.asks.get(number)!) {
       // Pairs of solids have ranks of their own and are read together.
       if (ask.type === "solids" && solids !== null) continue;
-      for (const row of measureAsk(staging, scene, ask, number, findings)) target.push(poseRow(freedoms, row, { statement: number, weight: weightOf(staging, number), spared: later[place++] }));
+      for (const row of measureAsk(staging, scene, ask, number, findings))
+        target.push(poseRow(freedoms, row, { statement: number, weight: weightOf(staging, number), spared: later[place++] }));
     }
   }
 
-  for (const { rank, row } of pairRows(problem, scene, findings)) rankOf(1, rank).push(row);
-  for (const { rank, row } of massRows(problem, scene, findings)) (rank === null ? rankOf(4, 0) : rankOf(1, rank)).push(row);
+  for (const { rank, row } of pairRows(problem, scene, findings))
+    rankOf(1, rank).push(row);
+  for (const { rank, row } of massRows(problem, scene, findings))
+    (rank === null ? rankOf(4, 0) : rankOf(1, rank)).push(row);
   for (const bend of bends) {
-    const row: IPoseRow | null = takeStaged(bendRow(problem, scene, bend), findings);
+    const row: IPoseRow | null = takeStaged(
+      bendRow(problem, scene, bend),
+      findings,
+    );
     if (row !== null) rankOf(3, 0).push(row);
   }
 
-  const misses: readonly IPoseMiss[] = rows.map((own: readonly IPoseRow[]): IPoseMiss => {
-    const most: number = own.reduce((greatest: number, row: IPoseRow): number => Math.max(greatest, Math.abs(rowError(row))), 0);
-    const sum: number = own.reduce((all: number, row: IPoseRow): number => {
-      const error: number = rowError(row);
-      return all + row.weight * error * error;
-    }, 0);
-    return { most, sum: most <= MET ? 0 : sum };
-  });
+  const misses: readonly IPoseMiss[] = rows.map(
+    (own: readonly IPoseRow[]): IPoseMiss => {
+      const most: number = own.reduce(
+        (greatest: number, row: IPoseRow): number =>
+          Math.max(greatest, Math.abs(rowError(row))),
+        0,
+      );
+      const sum: number = own.reduce((all: number, row: IPoseRow): number => {
+        const error: number = rowError(row);
+        return all + row.weight * error * error;
+      }, 0);
+      return { most, sum: most <= MET ? 0 : sum };
+    },
+  );
   const departure: Float64Array = departPose(problem, pose, near);
-  const values: Float64Array = Float64Array.from(freedoms, ({ body, coordinate }): number =>
-    coordinate < 0 ? 0 : pose.bodies.find((one) => one.body === bodies[body]!.body)!.values[coordinate]!);
-  return { pose, rows, misses, departure, ease: easeWeights(freedoms, values, departure), box: readBox(problem, pose), findings };
+  const values: Float64Array = Float64Array.from(
+    freedoms,
+    ({ body, coordinate }): number =>
+      coordinate < 0
+        ? 0
+        : pose.bodies.find((one) => one.body === bodies[body]!.body)!.values[coordinate]!,
+  );
+  return {
+    pose,
+    rows,
+    misses,
+    departure,
+    ease: easeWeights(freedoms, values, departure),
+    box: readBox(problem, pose),
+    findings,
+  };
 }
+
+/** Tolerances within which a whole rank counts as met. More accuracy is no gain. */
+const MET: number = 0.1;

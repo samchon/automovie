@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieHumanBodyMeasures,
   IAutoMovieBodyMeasure,
+  IAutoMovieHumanBodyMeasures,
   IAutoMovieHumanError,
   IAutoMovieHumanExtremityDimensions,
   IAutoMovieHumanSharedSkeleton,
@@ -11,10 +11,10 @@ import type {
 
 import { humanFootPlacesAnkle } from "../foot/foot-places/humanFootPlacesAnkle";
 import { humanParameterError } from "../parameter-resolution/humanParameterError";
-import { humanStandingPositions } from "./humanStandingPositions";
 import { STATIONS } from "./STATIONS";
 import { TAPES } from "./TAPES";
 import { humanBodyMeasure } from "./humanBodyMeasure";
+import { humanStandingPositions } from "./humanStandingPositions";
 
 export function humanMotionMeasure(
   skeleton: IAutoMovieHumanSharedSkeleton,
@@ -29,7 +29,10 @@ export function humanMotionMeasure(
   const warnings: IAutoMovieHumanError[] = [];
   const positions = humanStandingPositions(skeleton);
   const value = {} as IAutoMovieBodyMeasure;
-  function collect(name: keyof IAutoMovieBodyMeasure, input: Parameters<typeof humanBodyMeasure>[0]): void {
+  function collect(
+    name: keyof IAutoMovieBodyMeasure,
+    input: Parameters<typeof humanBodyMeasure>[0],
+  ): void {
     const result = humanBodyMeasure(input);
     warnings.push(...result.warnings ?? []);
     if (result.success) value[name] = result.value;
@@ -45,15 +48,29 @@ export function humanMotionMeasure(
       errors.push(humanParameterError("constraint", "$.body.anatomy." + key, key, item.reason));
     else collect(name, { type: "tape", name, anatomy: { [key]: mm } });
   }
-  collect("mass", { type: "mass", massKg, prior,
-    stature: anatomy.stature.type === "missing" ? undefined : anatomy.stature.value });
-  collect("headRadius", { type: "headRadius", circumference: headCircumference });
+  collect("mass", {
+    type: "mass",
+    massKg,
+    prior,
+    stature: anatomy.stature.type === "missing"
+      ? undefined
+      : anatomy.stature.value,
+  });
+  collect("headRadius", {
+    type: "headRadius",
+    circumference: headCircumference,
+  });
   const { hands, feet } = extremities ?? {};
-  collect("handBreadth", { type: "pair", name: "handBreadth",
-    left: hands?.left.handBreadth, right: hands?.right.handBreadth });
+  collect("handBreadth", {
+    type: "pair",
+    name: "handBreadth",
+    left: hands?.left.handBreadth,
+    right: hands?.right.handBreadth,
+  });
   for (const name of ["footBreadth", "footLength"] as const)
     collect(name, { type: "pair", name, left: feet?.left[name], right: feet?.right[name] });
   if (errors.length) return { success: false, value: null, errors };
-  value.heel = humanFootPlacesAnkle((feet!.left.footLength + feet!.right.footLength) / 2) / 1000;
+  value.heel =
+    humanFootPlacesAnkle((feet!.left.footLength + feet!.right.footLength) / 2) / 1000;
   return { success: true, value, warnings };
 }

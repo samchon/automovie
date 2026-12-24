@@ -1,11 +1,6 @@
 import { HUMAN_PARAMETER_RIG_VERSION } from "./HUMAN_PARAMETER_RIG_VERSION";
 import type { IHumanParameterRig } from "./IHumanParameterRig";
 
-const MAGIC_0: number = 0x41; // 'A'
-const MAGIC_1: number = 0x4d; // 'M'
-const MAGIC_2: number = 0x50; // 'P'
-const MAGIC_3: number = 0x52; // 'R'
-
 /**
  * Decode and verify a durable parameter-rig archive purely by provenance and
  * structural integrity without re-running `humanParameterRig`.
@@ -118,6 +113,11 @@ export function decodeHumanParameterRig(
     return null;
   }
 }
+const MAGIC_0: number = 0x41; // 'A'
+const MAGIC_1: number = 0x4d; // 'M'
+const MAGIC_2: number = 0x50; // 'P'
+
+const MAGIC_3: number = 0x52; // 'R'
 
 function isValidParameterRig(value: unknown): value is IHumanParameterRig {
   if (value === null || typeof value !== "object") return false;

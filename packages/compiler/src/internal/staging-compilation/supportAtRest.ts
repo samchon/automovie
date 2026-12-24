@@ -1,6 +1,13 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
-import type { AutoMovieKinematicsMassSupport, AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+import type {
+  AutoMovieKinematicsMassSupport,
+  AutoMovieKinematicsPoseSolve,
+} from "@automovie/kinematics";
 
 import type { IMassGroup } from "./IMassGroup";
 import type { IMassState } from "./IMassState";
@@ -30,33 +37,50 @@ export function supportAtRest(
 ): IAutoMovieStagingResult<AutoMovieKinematicsPoseSolve.IMassPlace | null> {
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
-  if (contacts.length === 0 || AutoMovieGeometryVector3.length(gravity) === 0) return { success: true, value: null };
-  const bodies: readonly number[] = [...new Set([...own, ...burdens.flatMap((burden) => burden.bodies)])].sort((a, b) => a - b);
+  if (contacts.length === 0 || AutoMovieGeometryVector3.length(gravity) === 0)
+    return { success: true, value: null };
+  const bodies: readonly number[] = [...new Set([...own, ...burdens.flatMap((
+    burden,
+  ) => burden.bodies)])].sort(
+    (a, b) => a - b,
+  );
   const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(
-    second, second === schedule.seconds[0] ? "right" : "left",
+    second,
+    second === schedule.seconds[0] ? "right" : "left",
   );
   if (!state.success) return state;
   const { mass, centre } = state.value;
   if (mass <= 0) return { success: true, value: null };
   const bearing: ReturnType<typeof passes.readContacts> = passes.readContacts({
-    staging, schedule, pieces, bodies: Int32Array.from(own), phase, second, slips: false,
+    staging,
+    schedule,
+    pieces,
+    bodies: Int32Array.from(own),
+    phase,
+    second,
+    slips: false,
   });
   // Between the group and what it carries nothing bears it.
-  const borders = bearing.value.map(({ at }) => at).filter(({ relation }) => contacts.some(({ at }) => at.relation === relation));
+  const borders = bearing.value.map(({ at }) => at).filter(({ relation }) =>
+    contacts.some(({ at }) => at.relation === relation),
+  );
   if (borders.length < contacts.length) return { success: true, value: null };
-  const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport({
-    mass,
-    gravity,
-    centre,
-    acceleration: NONE,
-    turning: NONE,
-    force: NONE,
-    moment: NONE,
-    contacts: borders,
-    tolerance: tolerance.distance,
-    loads: false,
-  });
-  if (!support.success || support.value.edges.length === 0) return { success: true, value: null };
+  const support: IAutoMovieStagingResult<AutoMovieKinematicsMassSupport.ISupport> = passes.measureSupport(
+    {
+      mass,
+      gravity,
+      centre,
+      acceleration: NONE,
+      turning: NONE,
+      force: NONE,
+      moment: NONE,
+      contacts: borders,
+      tolerance: tolerance.distance,
+      loads: false,
+    },
+  );
+  if (!support.success || support.value.edges.length === 0)
+    return { success: true, value: null };
   return {
     success: true,
     value: {

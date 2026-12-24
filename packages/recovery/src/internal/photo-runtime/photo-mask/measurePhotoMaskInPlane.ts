@@ -46,7 +46,10 @@ export function measurePhotoMaskInPlane(
   const horizon: AutoMovieVector3Tuple = cross(a!, b!);
   const determinant: number = dot(horizon, c!);
   // Below the rounding of the triple product, the plane is edge-on.
-  if (!(Math.abs(determinant) > 16 * Number.EPSILON * Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!)))
+  if (
+    !(Math.abs(determinant) >
+    16 * Number.EPSILON * Math.hypot(...a!) * Math.hypot(...b!) * Math.hypot(...c!))
+  )
     return null;
   const height: number = mask.length / width;
   const low: [number, number] = [Infinity, Infinity];
@@ -58,7 +61,8 @@ export function measurePhotoMaskInPlane(
     if (first === width) continue;
     let last: number = width - 1;
     while (mask[start + last] === 0) --last;
-    if (first === 0 || last === width - 1 || row === 0 || row === height - 1) return null;
+    if (first === 0 || last === width - 1 || row === 0 || row === height - 1)
+      return null;
     // A projection keeps lines straight, so the row's outer corners bound its cells.
     for (const x of [first - 0.5, last + 0.5])
       for (const y of [row - 0.5, row + 0.5]) {
@@ -72,8 +76,13 @@ export function measurePhotoMaskInPlane(
         }
       }
   }
-  const extent: IPhotoMaskExtent = { width: high[0] - low[0], height: high[1] - low[1] };
-  return extent.width > 0 && extent.height > 0 && extent.width + extent.height < Infinity ? extent : null;
+  const extent: IPhotoMaskExtent = {
+    width: high[0] - low[0],
+    height: high[1] - low[1],
+  };
+  return extent.width > 0 && extent.height > 0 && extent.width + extent.height < Infinity
+    ? extent
+    : null;
 }
 
 /** Homogeneous pixel of a point (`w` 1) or a direction (`w` 0). */
@@ -84,19 +93,37 @@ function see(
 ): AutoMovieVector3Tuple {
   if (camera.type === "parallel") {
     const [x, y] = AutoMovieGeometryMatrix3.apply(camera.rotation, vector);
-    return [camera.scale * x + w * camera.offset[0], camera.scale * y + w * camera.offset[1], w];
+    return [
+      camera.scale * x + w * camera.offset[0],
+      camera.scale * y + w * camera.offset[1],
+      w,
+    ];
   }
   const { rotation, translation: t } = camera.pose;
   const [x, y, z] = AutoMovieGeometryMatrix3.apply(rotation, vector);
-  return AutoMovieGeometryMatrix3.apply(camera.intrinsic, [x + w * t[0], y + w * t[1], z + w * t[2]]);
+  return AutoMovieGeometryMatrix3.apply(camera.intrinsic, [
+    x + w * t[0],
+    y + w * t[1],
+    z + w * t[2],
+  ]);
 }
 
-function dot(a: Readonly<AutoMovieVector3Tuple>, b: Readonly<AutoMovieVector3Tuple>): number {
+function dot(
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
+): number {
   return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 }
 
-function cross(a: Readonly<AutoMovieVector3Tuple>, b: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+function cross(
+  a: Readonly<AutoMovieVector3Tuple>,
+  b: Readonly<AutoMovieVector3Tuple>,
+): AutoMovieVector3Tuple {
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
 }
 
 function unit(vector: Readonly<AutoMovieVector3Tuple>): AutoMovieVector3Tuple {

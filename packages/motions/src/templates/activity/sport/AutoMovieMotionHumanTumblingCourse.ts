@@ -59,16 +59,26 @@ export namespace AutoMovieMotionHumanTumblingCourse {
   export type FlyingBeat = "kick" | "handsDown" | "inverted" | "release" | "feetDown" | "relax";
 
   /** A cartwheel toward the leading side, which ends as it began, a wheel's roll aside. */
-  export function cartwheel(props: IFloor<WheelBeat>): IAutoMovieMotionHumanGymnastics.ICartwheel {
+  export function cartwheel(
+    props: IFloor<WheelBeat>,
+  ): IAutoMovieMotionHumanGymnastics.ICartwheel {
     const { lead, from = STANCE } = props;
     const side: number = lead === "left" ? 1 : -1;
     const trail: AutoMovieHumanSide = lead === "left" ? "right" : "left";
     const seconds = { ...WHEEL_SECONDS, ...props.seconds };
-    const hand = (first: boolean) => station(from, { x: { shares: { stature: side * (first ? 0.4 : 0.6) } } });
-    const foot = (of: AutoMovieHumanSide) => station(from, {
-      x: { shares: { stature: side * 0.95, shoulderHalfWidth: apart(of, 0.75) } },
+    const hand = (first: boolean) => station(from, {
+      x: { shares: { stature: side * (first ? 0.4 : 0.6) } },
     });
-    const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, side * 360);
+    const foot = (of: AutoMovieHumanSide) => station(from, {
+      x: {
+        shares: { stature: side * 0.95, shoulderHalfWidth: apart(of, 0.75) },
+      },
+    });
+    const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(
+      0,
+      0,
+      side * 360,
+    );
     return {
       kind: "cartwheel",
       lead,
@@ -87,7 +97,9 @@ export namespace AutoMovieMotionHumanTumblingCourse {
   }
 
   /** A round-off, which lands on both feet and faces back to where it began. */
-  export function roundOff(props: IFloor<FlyingBeat>): IAutoMovieMotionHumanGymnastics.IRoundOff {
+  export function roundOff(
+    props: IFloor<FlyingBeat>,
+  ): IAutoMovieMotionHumanGymnastics.IRoundOff {
     const { lead, from = STANCE } = props;
     const straight: IAutoMovieMotionHumanExerciseKey.IKey = posture(0, 0, 180);
     return {
@@ -102,7 +114,9 @@ export namespace AutoMovieMotionHumanTumblingCourse {
   }
 
   /** A front handspring, which flies from both palms onto both feet, facing ahead. */
-  export function frontHandspring(props: IFloor<FlyingBeat>): IAutoMovieMotionHumanGymnastics.IHandspring {
+  export function frontHandspring(
+    props: IFloor<FlyingBeat>,
+  ): IAutoMovieMotionHumanGymnastics.IHandspring {
     const { lead, from = STANCE } = props;
     return {
       kind: "frontHandspring",
@@ -114,11 +128,19 @@ export namespace AutoMovieMotionHumanTumblingCourse {
   }
 
   /** A handspring over a box, with a flight onto it and a flight off it. */
-  export function handspringVault(props: IVault): IAutoMovieMotionHumanGymnastics.IHandspringVault {
+  export function handspringVault(
+    props: IVault,
+  ): IAutoMovieMotionHumanGymnastics.IHandspringVault {
     const { box, mat } = props;
     const seconds = { ...VAULT_SECONDS, ...props.seconds };
-    const beside = (of: IAutoMovieMotionFrameTarget, side: AutoMovieHumanSide, shoulders: number) =>
-      station(of, { x: { shares: { shoulderHalfWidth: apart(side, shoulders) } } });
+    const beside = (
+      of: IAutoMovieMotionFrameTarget,
+      side: AutoMovieHumanSide,
+      shoulders: number,
+    ) =>
+      station(of, {
+        x: { shares: { shoulderHalfWidth: apart(side, shoulders) } },
+      });
     return {
       kind: "handspringVault",
       hands: { left: beside(box, "left", 1), right: beside(box, "right", 1) },
@@ -134,20 +156,39 @@ export namespace AutoMovieMotionHumanTumblingCourse {
   }
 
   const WHEEL_SECONDS: Readonly<Record<WheelBeat, number>> = {
-    kick: 0.3, handsDown: 0.32, inverted: 0.3, firstHandUp: 0.18, firstFootDown: 0.24, feetDown: 0.18, relax: 0.36,
+    kick: 0.3,
+    handsDown: 0.32,
+    inverted: 0.3,
+    firstHandUp: 0.18,
+    firstFootDown: 0.24,
+    feetDown: 0.18,
+    relax: 0.36,
   };
 
   const SPRING_SECONDS: Readonly<Record<FlyingBeat, number>> = {
-    kick: 0.3, handsDown: 0.32, inverted: 0.3, release: 0.16, feetDown: 0.52, relax: 0.36,
+    kick: 0.3,
+    handsDown: 0.32,
+    inverted: 0.3,
+    release: 0.16,
+    feetDown: 0.52,
+    relax: 0.36,
   };
 
   const VAULT_SECONDS: Readonly<Record<FlyingBeat, number>> = {
-    kick: 0.32, handsDown: 0.36, inverted: 0.15, release: 0.16, feetDown: 0.52, relax: 0.45,
+    kick: 0.32,
+    handsDown: 0.36,
+    inverted: 0.15,
+    release: 0.16,
+    feetDown: 0.52,
+    relax: 0.45,
   };
 
   /** The floor between the performer's soles, turned the way the performer faces. */
   const STANCE: IAutoMovieMotionFrameTarget = {
-    type: "between", a: { type: "site", site: "soleLeft" }, b: { type: "site", site: "soleRight" }, axes: "root",
+    type: "between",
+    a: { type: "site", site: "soleLeft" },
+    b: { type: "site", site: "soleRight" },
+    axes: "root",
   };
 
   /** The beats that a round-off and a front handspring have in common. */
@@ -166,9 +207,14 @@ export namespace AutoMovieMotionHumanTumblingCourse {
     };
   }
 
-  function springHands(from: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanGymnastics.IContactCourse["hands"] {
+  function springHands(
+    from: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieMotionHumanGymnastics.IContactCourse["hands"] {
     const hand = (side: AutoMovieHumanSide) =>
-      station(from, { x: { shares: { shoulderHalfWidth: apart(side, 1) } }, z: { shares: { stature: 0.56 } } });
+      station(from, {
+        x: { shares: { shoulderHalfWidth: apart(side, 1) } },
+        z: { shares: { stature: 0.56 } },
+      });
     return { left: hand("left"), right: hand("right") };
   }
 
@@ -176,7 +222,8 @@ export namespace AutoMovieMotionHumanTumblingCourse {
     from: IAutoMovieMotionFrameTarget, side: AutoMovieHumanSide, yaw?: number,
   ): IAutoMovieMotionFrameTarget {
     return station(from, {
-      x: { shares: { shoulderHalfWidth: apart(side, 0.75) } }, z: { shares: { stature: 1.3 } },
+      x: { shares: { shoulderHalfWidth: apart(side, 0.75) } },
+      z: { shares: { stature: 1.3 } },
       ...(yaw === undefined ? {} : { yaw }),
     });
   }
@@ -193,21 +240,42 @@ export namespace AutoMovieMotionHumanTumblingCourse {
   }
 
   /** The body folded onto the hands, with the supporting leg and both arms straight down. */
-  function folded(foot: AutoMovieHumanSide, yaw: number): IAutoMovieMotionHumanExerciseKey.IKey {
-    const key: IAutoMovieMotionHumanExerciseKey.IKey = posture(FOLD, 0, yaw, FOLD);
+  function folded(
+    foot: AutoMovieHumanSide,
+    yaw: number,
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
+    const key: IAutoMovieMotionHumanExerciseKey.IKey = posture(
+      FOLD,
+      0,
+      yaw,
+      FOLD,
+    );
     return {
       ...key,
-      joints: { ...key.joints, [foot === "left" ? "leftUpperLeg" : "rightUpperLeg"]: [FOLD, 0, 0] },
+      joints: {
+        ...key.joints,
+        [foot === "left" ? "leftUpperLeg" : "rightUpperLeg"]: [FOLD, 0, 0],
+      },
     };
   }
 
   /** Degrees the trunk is turned over as the hands come down. */
   const FOLD = 120;
 
-  function posture(pitch: number, roll: number, yaw: number, arm: number = 0): IAutoMovieMotionHumanExerciseKey.IKey {
+  function posture(
+    pitch: number,
+    roll: number,
+    yaw: number,
+    arm: number = 0,
+  ): IAutoMovieMotionHumanExerciseKey.IKey {
     return {
-      pitch, roll, yaw, lift: 0,
-      joints: arm === 0 ? {} : { leftUpperArm: [arm, 0, 0], rightUpperArm: [arm, 0, 0] },
+      pitch,
+      roll,
+      yaw,
+      lift: 0,
+      joints: arm === 0
+        ? {}
+        : { leftUpperArm: [arm, 0, 0], rightUpperArm: [arm, 0, 0] },
     };
   }
 }

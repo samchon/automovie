@@ -9,8 +9,6 @@ import { SKI_REFERENCE } from "./SKI_REFERENCE";
 import { SKI_UNITS } from "./SKI_UNITS";
 import { declareSki } from "./declareSki";
 
-type Dimension = AutoMovieArchetypeSki.Dimension;
-
 /** Declare an alpine ski. */
 export function createSkiArchetype(
   params: AutoMovieArchetypeSki.IParams,
@@ -105,3 +103,5 @@ export function createSkiArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeSki.Dimension;

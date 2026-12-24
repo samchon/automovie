@@ -40,10 +40,20 @@ export namespace AutoMovieMotionHumanScene {
   }
 
   /** Keep the seat, footrests and support hand on the carrier while the free arm displays the prop. */
-  export function mountedPropDisplay(chain: Chain, props: IDisplay, anchor = "propCue"): Chain {
+  export function mountedPropDisplay(
+    chain: Chain,
+    props: IDisplay,
+    anchor = "propCue",
+  ): Chain {
     const { location, mount, ride, display, cue } = props;
-    const seated = mount === undefined ? chain : chain.play({ id: "mount", location, ...Everyday.sit(mount) });
-    const site = (id: string) => ({ type: "site", entity: ride.on, site: id } as const);
+    const seated = mount === undefined
+      ? chain
+      : chain.play({ id: "mount", location, ...Everyday.sit(mount) });
+    const site = (id: string) => ({
+      type: "site",
+      entity: ride.on,
+      site: id,
+    } as const);
     const grips: IAutoMovieMotionHumanOperand<string>[] = [];
     for (const side of ["left", "right"] as const) {
       const handle = ride.hands[side];
@@ -82,17 +92,32 @@ export namespace AutoMovieMotionHumanScene {
   }
 
   /** Start the other actor's own response exactly when the prop reaches its display pose. */
-  export function propCueResponse(displaying: Chain, responding: Chain, props: IResponse): readonly [Chain, Chain] {
+  export function propCueResponse(
+    displaying: Chain,
+    responding: Chain,
+    props: IResponse,
+  ): readonly [Chain, Chain] {
     const { location, anchor, display, response } = props;
     const shown = displaying.play({
-      id: anchor, location, ...Stage.propCue({ ...display, performer: displaying.subject }),
+      id: anchor,
+      location,
+      ...Stage.propCue({ ...display, performer: displaying.subject }),
     });
-    const answer = response.type === "exit" ? Gait.walk(response.walk)
-      : response.type === "react" ? Group.reactToCue(response.reaction)
-      : Reaction.knockdown(response);
-    const track = responding.play({ id: answer.name, location, ...answer }).sync({
-      type: "instant", performer: displaying.subject, anchor, name: "accent", calls: [], iterations: [],
-    });
+    const answer = response.type === "exit"
+      ? Gait.walk(response.walk)
+      : response.type === "react"
+        ? Group.reactToCue(response.reaction)
+        : Reaction.knockdown(response);
+    const track = responding.play({ id: answer.name, location, ...answer }).sync(
+      {
+        type: "instant",
+        performer: displaying.subject,
+        anchor,
+        name: "accent",
+        calls: [],
+        iterations: [],
+      },
+    );
     return [shown, track];
   }
 
@@ -105,9 +130,17 @@ export namespace AutoMovieMotionHumanScene {
   );
 
   /** Look over the shoulder while moving or before stepping into the new heading. */
-  export function lookBack(chain: Chain, look: ILookBack, trigger?: Start): Chain {
+  export function lookBack(
+    chain: Chain,
+    look: ILookBack,
+    trigger?: Start,
+  ): Chain {
     const { location, gaze } = look;
-    const glance = { id: "look", location, ...Everyday.overShoulderGlance(gaze) };
+    const glance = {
+      id: "look",
+      location,
+      ...Everyday.overShoulderGlance(gaze),
+    };
     const started = look.type === "travel"
       ? chain.play({
           id: "travel", location,
@@ -137,7 +170,9 @@ export namespace AutoMovieMotionHumanScene {
       location,
       ...Handling.pickUp({ prop, handle, hand, lift, ...pickUp }),
     });
-    const carried = walk ? lifted.play({ id: "walk", location, ...Gait.walk(walk) }) : lifted;
+    const carried = walk
+      ? lifted.play({ id: "walk", location, ...Gait.walk(walk) })
+      : lifted;
     return carried.play({
       id: anchor,
       location,
@@ -156,7 +191,11 @@ export namespace AutoMovieMotionHumanScene {
   );
 
   /** Only the first response waits for the speaker. A nod follows the settled look. */
-  export function respond(chain: Chain, address: IAddress, anchor?: string): Chain {
+  export function respond(
+    chain: Chain,
+    address: IAddress,
+    anchor?: string,
+  ): Chain {
     const { location, cue, speaker } = address;
     if (address.response === "still")
       return chain.play({ id: anchor ?? "stand", location, ...Everyday.stand({ hold: address.hold }) }).sync(cue);
@@ -164,7 +203,8 @@ export namespace AutoMovieMotionHumanScene {
       id: anchor ?? "look", location,
       ...Everyday.look({ ...address.gaze, target: { type: "site", entity: speaker, site: "face" } }),
     }).sync(cue);
-    return address.response === "look" ? look
+    return address.response === "look"
+      ? look
       : look.play({ id: "nod", location, ...Everyday.gesture(address.nod) });
   }
 

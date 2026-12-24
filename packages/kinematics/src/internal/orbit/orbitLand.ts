@@ -1,22 +1,18 @@
+import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionFrameSample,
   IAutoMovieMotionBodyState,
+  IAutoMovieMotionFrameSample,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryVector3 } from "@automovie/geometry";
+import type { IRange } from "./IRange";
 import { copyOrbitalFrame as copyFrame } from "./copyOrbitalFrame";
 import { holdOrbitalFrame as hold } from "./holdOrbitalFrame";
-import type { IRange } from "./IRange";
 import { landingClearanceSign } from "./landingClearanceSign";
 import { polynomialRange } from "./polynomialRange";
 import { squaredQuadratic } from "./squaredQuadratic";
 import { thrustFrame } from "./thrustFrame";
 import { zero } from "./zero";
-
-function vectorOverflows(v: IAutoMovieVector3) {
-  return !Number.isFinite(v.x) || !Number.isFinite(v.y) || !Number.isFinite(v.z);
-}
 
 /**
  * Plans a powered landing onto a pad.
@@ -37,12 +33,9 @@ export function orbitLand(
     maximum,
     tilt,
   } = props;
-  if (end <= start)
-    return null;
-  if (sink < 0)
-    return null;
-  if (tilt <= 0 || tilt >= 90)
-    return null;
+  if (end <= start) return null;
+  if (sink < 0) return null;
+  if (tilt <= 0 || tilt >= 90) return null;
   const from: IAutoMovieMotionBodyState = {
     position: AutoMovieGeometryVector3.copy(props.from.position),
     velocity: AutoMovieGeometryVector3.copy(props.from.velocity),
@@ -73,7 +66,6 @@ export function orbitLand(
     slope,
     AutoMovieGeometryVector3.scale(displacement, 3),
   );
-
 
   if (vectorOverflows(b1) || vectorOverflows(b3) || vectorOverflows(b4))
     return null;
@@ -115,8 +107,7 @@ export function orbitLand(
     ).map((value: number, i: number): number => value - horizontal[i]!),
   );
   if (rise === null || cone === null) return null;
-  if (rise.minimum <= 0 || cone.minimum < 0)
-    return null;
+  if (rise.minimum <= 0 || cone.minimum < 0) return null;
 
   const terminalJerk: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     linear,
@@ -126,8 +117,14 @@ export function orbitLand(
     quadratic,
     -2 * inverse,
   );
-  const v3: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(b3, -3 * inverse);
-  const v4: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(b4, -4 * inverse);
+  const v3: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    b3,
+    -3 * inverse,
+  );
+  const v4: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    b4,
+    -4 * inverse,
+  );
   if (
     vectorOverflows(v3) ||
     vectorOverflows(v4) ||
@@ -169,40 +166,52 @@ export function orbitLand(
   );
   const last: IAutoMovieMotionFrameSample = frame(0, pad, terminal);
   return {
-      start,
-      end,
-      instants: [
-        { time: start, label: "ignition" },
-        { time: end, label: "touchdown" },
-      ],
-      at: (t: number): IAutoMovieMotionFrameSample => {
-        if (t < start) return hold(from.position, first.transform.rotation);
-        if (t === start) return copyFrame(first);
-        if (t === end) return copyFrame(last);
-        if (t > end) return hold(pad, last.transform.rotation);
-        const u: number = (end - t) * inverse;
-        const u2: number = u * u;
-        const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-          pad,
-          AutoMovieGeometryVector3.scale(
-            AutoMovieGeometryVector3.add(
-              b1,
-              AutoMovieGeometryVector3.scale(
-                AutoMovieGeometryVector3.add(b3, AutoMovieGeometryVector3.scale(b4, u)),
-                u2,
+    start,
+    end,
+    instants: [
+      { time: start, label: "ignition" },
+      { time: end, label: "touchdown" },
+    ],
+    at: (t: number): IAutoMovieMotionFrameSample => {
+      if (t < start) return hold(from.position, first.transform.rotation);
+      if (t === start) return copyFrame(first);
+      if (t === end) return copyFrame(last);
+      if (t > end) return hold(pad, last.transform.rotation);
+      const u: number = (end - t) * inverse;
+      const u2: number = u * u;
+      const position: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+        pad,
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.add(
+            b1,
+            AutoMovieGeometryVector3.scale(
+              AutoMovieGeometryVector3.add(
+                b3,
+                AutoMovieGeometryVector3.scale(b4, u),
               ),
+              u2,
             ),
-            u,
           ),
-        );
-        const velocity: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
-          terminal,
-          AutoMovieGeometryVector3.scale(
-            AutoMovieGeometryVector3.add(v3, AutoMovieGeometryVector3.scale(v4, u)),
-            u2,
+          u,
+        ),
+      );
+      const velocity: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+        terminal,
+        AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.add(
+            v3,
+            AutoMovieGeometryVector3.scale(v4, u),
           ),
-        );
-        return frame(u, position, velocity);
-      },
+          u2,
+        ),
+      );
+      return frame(u, position, velocity);
+    },
   };
+}
+
+function vectorOverflows(v: IAutoMovieVector3) {
+  return !Number.isFinite(v.x) ||
+    !Number.isFinite(v.y) ||
+    !Number.isFinite(v.z);
 }

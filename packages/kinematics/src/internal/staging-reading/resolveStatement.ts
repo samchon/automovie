@@ -24,50 +24,103 @@ import { readStatement } from "./readStatement";
 import { recallDecisions } from "./recallDecisions";
 
 /** Read one more statement with the names and the moments of a staging that was read. */
-export function resolveStatement({ staging, statement }: AutoMovieKinematicsStatementResolving.IProps): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
-  const { value, errors, warnings } = readMended({ statement }, {
-    read: (text) => readAgainst(staging, text.statement), isLeft: (): boolean => true, propose: listStagingRemedies, order: [],
-  });
+export function resolveStatement(
+  { staging, statement }: AutoMovieKinematicsStatementResolving.IProps,
+): IAutoMovieStagingResult<IAutoMovieResolvedStatement, IAutoMovieResolvedStatement | null> {
+  const { value, errors, warnings } = readMended(
+    { statement },
+    {
+      read: (text) => readAgainst(staging, text.statement),
+      isLeft: (): boolean => true,
+      propose: listStagingRemedies,
+      order: [],
+    },
+  );
   return answerReading(value, errors, warnings);
 }
 
 /** Read it as it stands. */
-function readAgainst(staging: IAutoMovieResolvedStaging, statement: IAutoMovieStagingStatement): { readonly report: IReadingReport; readonly value: IAutoMovieResolvedStatement } {
-  const rigs: Readonly<Record<string, IAutoMovieResolvedRig>> = Object.fromEntries(staging.bodies.map(({ id, rig }) => [id, rig]));
-  const reading: IReading = createReading("AutoMovieKinematicsStatementResolving.resolve", staging.staging, rigs, recallDecisions(staging), true);
+function readAgainst(
+  staging: IAutoMovieResolvedStaging,
+  statement: IAutoMovieStagingStatement,
+): { readonly report: IReadingReport; readonly value: IAutoMovieResolvedStatement } {
+  const rigs: Readonly<Record<string, IAutoMovieResolvedRig>> = Object.fromEntries(
+    staging.bodies.map(({ id, rig }) => [id, rig]),
+  );
+  const reading: IReading = createReading(
+    "AutoMovieKinematicsStatementResolving.resolve",
+    staging.staging,
+    rigs,
+    recallDecisions(staging),
+    true,
+  );
   const { report, moments, top } = reading;
   const segments: ReadingPath = ["statement"];
   listStatements(reading, staging.staging.statements, ["statements"]);
   recall(staging, moments.length);
   moments.push(...staging.moments.slice(moments.length));
   reading.durations.push(...staging.durations);
-  if (statement.type === "group" || statement.type === "cycle" || statement.type === "choice" || statement.type === "instant") {
+  if (
+    statement.type === "group" ||
+    statement.type === "cycle" ||
+    statement.type === "choice" ||
+    statement.type === "instant"
+  ) {
     addFinding(report, {
-      kind: "unsupported", segments: [...segments, "type"], value: statement.type, expected: "A single statement that lasts or happens at a known moment",
-      reason: `A ${statement.type} makes moments that the staging does not have.`, fix: "State what it holds one by one.",
+      kind: "unsupported",
+      segments: [...segments, "type"],
+      value: statement.type,
+      expected: "A single statement that lasts or happens at a known moment",
+      reason: `A ${statement.type} makes moments that the staging does not have.`,
+      fix: "State what it holds one by one.",
     });
     return { report, value: undefined as never };
   }
   const read: IAutoMovieResolvedStatement | null = readStatement(reading, {
-    node: statement, segments, address: { path: [statement.id], passes: [] }, scope: top, phase: 0, symmetries: [],
-    number: -1, moment: -1, inside: [], open: false, cycle: null,
+    node: statement,
+    segments,
+    address: { path: [statement.id], passes: [] },
+    scope: top,
+    phase: 0,
+    symmetries: [],
+    number: -1,
+    moment: -1,
+    inside: [],
+    open: false,
+    cycle: null,
   });
   return { report, value: read! };
 
   /** Find again which moments an offset, a share, a called off group or a late choice has made. */
-  function recall({ durations, moments: all, statements }: IAutoMovieResolvedStaging, listed: number): void {
+  function recall(
+    { durations, moments: all, statements }: IAutoMovieResolvedStaging,
+    listed: number,
+  ): void {
     const owners: ReadonlySet<string> = new Set([
       ...statements.flatMap(({ address, cuts }): readonly string[] => (cuts.length > 0 ? [addressKey(address)] : [])),
       ...reading.entries.flatMap(({ address, node }): readonly string[] => (node.type === "choice" && isLateChoice(node) ? [addressKey(address)] : [])),
     ]);
-    all.forEach(({ between, statement: owner, side }: IAutoMovieResolvedMoment, moment: number): void => {
-      if (between !== null) reading.derived.set(`${between.from} ${between.to} ${between.share}`, moment);
-      if (moment < listed || owner === null || side === "at" || owners.has(addressKey(owner)) === false) return;
+    all.forEach((
+      { between, statement: owner, side }: IAutoMovieResolvedMoment,
+      moment: number,
+    ): void => {
+      if (between !== null)
+        reading.derived.set(`${between.from} ${between.to} ${between.share}`, moment);
+      if (
+        moment < listed || owner === null || side === "at" || owners.has(addressKey(owner)) === false
+      )
+        return;
       // An offset of the edge has the same owner and side, and it always comes later.
       const key: string = ownMomentKey(owner, side);
       if (reading.derived.has(key) === false) reading.derived.set(key, moment);
     });
     for (const { from, to, least, most, statement: owner } of durations)
-      if (to >= listed && least === most && all[to]!.between === null && JSON.stringify(owner) === JSON.stringify(all[from]!.statement)) reading.derived.set(`${from} ${least}`, to);
+      if (
+        to >= listed &&
+        least === most &&
+        all[to]!.between === null &&
+        JSON.stringify(owner) === JSON.stringify(all[from]!.statement)
+      )
+        reading.derived.set(`${from} ${least}`, to);
   }
 }

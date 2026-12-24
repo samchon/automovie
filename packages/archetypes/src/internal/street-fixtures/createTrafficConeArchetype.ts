@@ -1,5 +1,6 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { AutoMovieArchetypeTrafficCone } from "../../models/architecture/structure/AutoMovieArchetypeTrafficCone";
 import { declareTrafficCone } from "./declareTrafficCone";
 import { drawStreetFixture } from "./drawStreetFixture";
@@ -12,5 +13,8 @@ export function createTrafficConeArchetype(
   AutoMovieArchetypeTrafficCone.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  return declareTrafficCone(drawStreetFixture({ ...params, kind: "trafficCone" }, seed), params);
+  return declareTrafficCone(
+    drawStreetFixture({ ...params, kind: "trafficCone" }, seed),
+    params,
+  );
 }

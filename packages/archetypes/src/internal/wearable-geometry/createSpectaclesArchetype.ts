@@ -66,27 +66,6 @@ const SIDES = [
   },
 ] as const;
 
-/** A rectangle with cut corners round the origin of an extrusion's plane. */
-function pane(
-  halfWidth: Amount,
-  halfHeight: Amount,
-  cut: Amount,
-): Node<IAutoMovieModelOutlinePoint>[] {
-  const x = difference(halfWidth, cut);
-  const y = difference(halfHeight, cut);
-  const minus = (value: Amount): Amount => scaled(-1, value);
-  return [
-    { x: minus(x), y: minus(halfHeight) },
-    { x, y: minus(halfHeight) },
-    { x: halfWidth, y: minus(y) },
-    { x: halfWidth, y },
-    { x, y: halfHeight },
-    { x: minus(x), y: halfHeight },
-    { x: minus(halfWidth), y },
-    { x: minus(halfWidth), y: minus(y) },
-  ];
-}
-
 /**
  * Spectacles standing on their rims' lower edge, the front at Z zero and a
  * hinged temple back from each end of it.
@@ -364,4 +343,25 @@ export function createSpectaclesArchetype(
       acoustic: "plastic",
     },
   };
+}
+
+/** A rectangle with cut corners round the origin of an extrusion's plane. */
+function pane(
+  halfWidth: Amount,
+  halfHeight: Amount,
+  cut: Amount,
+): Node<IAutoMovieModelOutlinePoint>[] {
+  const x = difference(halfWidth, cut);
+  const y = difference(halfHeight, cut);
+  const minus = (value: Amount): Amount => scaled(-1, value);
+  return [
+    { x: minus(x), y: minus(halfHeight) },
+    { x, y: minus(halfHeight) },
+    { x: halfWidth, y: minus(y) },
+    { x: halfWidth, y },
+    { x, y: halfHeight },
+    { x: minus(x), y: halfHeight },
+    { x: minus(halfWidth), y },
+    { x: minus(halfWidth), y: minus(y) },
+  ];
 }

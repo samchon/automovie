@@ -5,13 +5,13 @@ import {
   type IAutoMovieCanonicalBoundaryPhase64,
 } from "@automovie/interface";
 
-import { partition as partitionCanonicalBoundary64 } from "../engineCanonicalBoundary64/partition";
-import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
-import type { IBicubicAtlasRegistry64Part } from "./IBicubicAtlasRegistry64Part";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 import type {
   IAutoMovieBicubicAtlasRegistry64,
 } from "../../../geometry/surface/IAutoMovieBicubicAtlasRegistry64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
+import { partition as partitionCanonicalBoundary64 } from "../engineCanonicalBoundary64/partition";
+import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
+import type { IBicubicAtlasRegistry64Part } from "./IBicubicAtlasRegistry64Part";
 
 /**
  * Register shared corners, edge phases and incidence.

@@ -4,8 +4,8 @@ import type {
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
-import { blendUv } from "./blendUv";
 import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
+import { blendUv } from "./blendUv";
 
 /** Write regular or explicit quad cage patches. */
 export function layoutSurfacePatches(

@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftSectionConnect } from "../../../geometry/loft/IAutoMovieLoftSectionConnect";
 
-
 /** Station bounds of a section span. */
 export function bounds(
   span: IAutoMovieLoftSectionConnect.ISpan,

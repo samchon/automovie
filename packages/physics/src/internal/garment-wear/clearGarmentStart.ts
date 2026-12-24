@@ -1,14 +1,6 @@
 import type { GarmentPoint } from "./GarmentPoint";
 import type { prepareGarmentDistance } from "./prepareGarmentDistance";
 
-/** Metres from which a point is drawn to a surface, and the most moves of one point. */
-const REACH: number = 0.075;
-const PASSES: number = 6;
-/** Most rounds over the faces. Each moves a face by the one point that lies deepest. */
-const ROUNDS: number = 40;
-/** Most metres between the points that are checked on a face, near the gap that they keep. */
-const SPLIT: number = 0.0075;
-
 /**
  * Move the points that lie in a body, or too close to it, straight out of it.
  *
@@ -35,9 +27,13 @@ export function clearGarmentStart(
   const fresh: Set<number> | null = only ? new Set(only) : null;
   for (const nearest of surfaces) {
     /** The way out and how far it leads, or null for a point clear of the surface. */
-    const leave = (point: GarmentPoint): { out: GarmentPoint; by: number } | null => {
+    const leave = (
+      point: GarmentPoint,
+    ): { out: GarmentPoint; by: number } | null => {
       const { gap: found, out } = nearest(point);
-      return found >= gap || found < -REACH ? null : { out, by: gap + gap / 80 - found };
+      return found >= gap || found < -REACH
+        ? null
+        : { out, by: gap + gap / 80 - found };
     };
     for (const [i, start] of points.entries()) {
       if (fresh && !fresh.has(i)) continue;
@@ -58,16 +54,32 @@ export function clearGarmentStart(
         const [a, b, c] = corners.map((i) => points[i]);
         if (!a || !b || !c) continue;
         // No point of a face lies farther from its middle than a corner does.
-        const middle: GarmentPoint = [(a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3, (a[2] + b[2] + c[2]) / 3];
-        if (nearest(middle).gap >= gap + Math.max(span(a, middle), span(b, middle), span(c, middle))) continue;
+        const middle: GarmentPoint = [
+          (a[0] + b[0] + c[0]) / 3,
+          (a[1] + b[1] + c[1]) / 3,
+          (a[2] + b[2] + c[2]) / 3,
+        ];
+        if (
+          nearest(middle).gap >=
+          gap + Math.max(span(a, middle), span(b, middle), span(c, middle))
+        )
+          continue;
         let deepest: { out: GarmentPoint; by: number; weights: number[] } | undefined;
-        const split: number = Math.ceil(Math.max(span(a, b), span(b, c), span(c, a)) / SPLIT);
+        const split: number = Math.ceil(
+          Math.max(span(a, b), span(b, c), span(c, a)) / SPLIT,
+        );
         for (let u: number = 0; u <= split; ++u)
           for (let v: number = 0; v <= split - u; ++v) {
-            const weights: number[] = [u / split, v / split, 1 - (u + v) / split];
+            const weights: number[] = [
+              u / split,
+              v / split,
+              1 - (u + v) / split,
+            ];
             const way = leave([0, 1, 2].map((k) =>
               weights[0]! * a[k]! + weights[1]! * b[k]! + weights[2]! * c[k]!) as unknown as GarmentPoint);
-            if (way && way.by > (deepest?.by ?? 0)) deepest = { ...way, weights };
+            if (way && way.by > (deepest?.by ??
+              0))
+              deepest = { ...way, weights };
           }
         if (!deepest) continue;
         const { out, by, weights } = deepest;
@@ -83,6 +95,14 @@ export function clearGarmentStart(
     }
   }
 }
+/** Metres from which a point is drawn to a surface, and the most moves of one point. */
+const REACH: number = 0.075;
+const PASSES: number = 6;
+/** Most rounds over the faces. Each moves a face by the one point that lies deepest. */
+const ROUNDS: number = 40;
+
+/** Most metres between the points that are checked on a face, near the gap that they keep. */
+const SPLIT: number = 0.0075;
 
 function span(a: GarmentPoint, b: GarmentPoint): number {
   return Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);

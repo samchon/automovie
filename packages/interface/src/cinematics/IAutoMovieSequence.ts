@@ -1,5 +1,8 @@
 import type { IAutoMovieCompilerNode } from "../compiler";
-import type { IAutoMovieProductionFrameRate, IAutoMovieSoundPropagationProfile } from "../production";
+import type {
+  IAutoMovieProductionFrameRate,
+  IAutoMovieSoundPropagationProfile,
+} from "../production";
 import type { IAutoMovieSequenceEntry } from "./IAutoMovieSequenceEntry";
 import type { IAutoMovieSequenceLayer } from "./IAutoMovieSequenceLayer";
 

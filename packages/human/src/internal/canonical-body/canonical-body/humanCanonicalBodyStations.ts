@@ -3,21 +3,10 @@ import {
   AutoMovieGeometryQuaternion,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
-
-interface IBind {
-  readonly bone: string;
-  readonly parent: string | null;
-  readonly position: IAutoMovieVector3;
-  readonly tip: IAutoMovieVector3 | null;
-  readonly heel?: Pick<IAutoMovieVector3, "y">;
-}
-
-interface IStations {
-  readonly position: ReadonlyMap<string, IAutoMovieVector3>;
-  readonly tip: ReadonlyMap<string, IAutoMovieVector3 | null>;
-  readonly turnOf: ReadonlyMap<string, IAutoMovieQuaternion>;
-}
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 // The stock and registered drawings use the same T conversion, independent
 // of mass, contact shapes and display radii. Input is forward/up/left metres.
@@ -107,7 +96,11 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
     ["left", 1],
     ["right", -1],
   ] as const) {
-    const lateral: IAutoMovieVector3 = AutoMovieGeometryVector3.create(sign, 0, 0);
+    const lateral: IAutoMovieVector3 = AutoMovieGeometryVector3.create(
+      sign,
+      0,
+      0,
+    );
     align(side, "UpperArm", "LowerArm", lateral);
     align(side, "LowerArm", "Hand", lateral);
     align(side, "Hand", "MiddleProximal", lateral);
@@ -211,4 +204,18 @@ export function humanCanonicalBodyStations(bind: readonly IBind[]): IStations {
     tip.set(bone.bone, end === null ? null : lift(end));
   }
   return { position, tip, turnOf };
+}
+
+interface IBind {
+  readonly bone: string;
+  readonly parent: string | null;
+  readonly position: IAutoMovieVector3;
+  readonly tip: IAutoMovieVector3 | null;
+  readonly heel?: Pick<IAutoMovieVector3, "y">;
+}
+
+interface IStations {
+  readonly position: ReadonlyMap<string, IAutoMovieVector3>;
+  readonly tip: ReadonlyMap<string, IAutoMovieVector3 | null>;
+  readonly turnOf: ReadonlyMap<string, IAutoMovieQuaternion>;
 }

@@ -57,7 +57,9 @@ export function toTrack(
   if (times === null || times.length === 0)
     return fail("Its sampler has no key times.");
   const output: Accessor | null = sampler.getOutput();
-  const values: number[] | null = output === null ? null : accessorValues(output);
+  const values: number[] | null = output === null
+    ? null
+    : accessorValues(output);
   if (values === null || values.length === 0)
     return fail("Its sampler has no values.");
 

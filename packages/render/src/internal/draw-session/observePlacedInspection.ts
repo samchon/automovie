@@ -1,8 +1,8 @@
-import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IAutoMovieInspectionDiagnostics } from "@automovie/interface";
 
 import type { IAutoMovieRenderDrawScene } from "../../draw/IAutoMovieRenderDrawScene";
 import { withCameraAspect } from "../camera-inspection/withCameraAspect";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import { nameFindingSubjects } from "../inspection-identity/nameFindingSubjects";
 import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IReuseDrawInspection } from "./IReuseDrawInspection";
@@ -38,11 +38,11 @@ export function observePlacedInspection(
   function observe(): IAutoMovieInspectionDiagnostics | undefined {
     updateInspectionTransforms(subject);
 
-    const index = withFrameGrid(subject.production?.rate ?? fps, (grid) => grid.exact(seconds));
+    const index = withFrameGrid(subject.production?.rate ?? fps, (grid) =>
+      grid.exact(seconds),
+    );
     const outputFrame: number | undefined =
-      index !== null && seconds < durationSeconds
-        ? index
-        : undefined;
+      index !== null && seconds < durationSeconds ? index : undefined;
     const time: IAutoMovieInspectionDiagnostics.ITime = {
       filmTime: seconds,
       ...(outputFrame === undefined ? {} : { outputFrame }),

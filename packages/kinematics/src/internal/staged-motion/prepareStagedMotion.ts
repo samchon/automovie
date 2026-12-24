@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import { weighLinks } from "../tree-sweep/weighLinks";
@@ -42,37 +45,55 @@ export function prepareStagedMotion(
     return curves[curve]!;
   };
   const numbers: [slot: number, value: number][] = [];
-  const coordinates: readonly (Int32Array | null)[] = motion.bodies.map((body, number) => {
-    if (!computed[number]) return null;
-    for (const placement of body.placements) {
-      lay(placement.place);
-      lay(placement.attitude);
-    }
-    const read: Uint8Array | null = readCoordinates(body.rig, wants.get(number));
-    return body.coordinates.map((curve, index) => {
-      if (curve >= 0 && (!read || read[index])) return lay(curve);
-      numbers.push([size, curve >= 0 ? Number.NaN : body.still[index]!]);
-      size += 1;
-      return size - 1;
-    });
-  });
+  const coordinates: readonly (Int32Array | null)[] = motion.bodies.map(
+    (body, number) => {
+      if (!computed[number]) return null;
+      for (const placement of body.placements) {
+        lay(placement.place);
+        lay(placement.attitude);
+      }
+      const read: Uint8Array | null = readCoordinates(
+        body.rig,
+        wants.get(number),
+      );
+      return body.coordinates.map((curve, index) => {
+        if (curve >= 0 && (!read || read[index])) return lay(curve);
+        numbers.push([size, curve >= 0 ? Number.NaN : body.still[index]!]);
+        size += 1;
+        return size - 1;
+      });
+    },
+  );
   const still: Float64Array = new Float64Array(size);
   for (const [slot, value] of numbers) still[slot] = value;
   const groups: IPlayback["groups"] = groupCurves(motion.curves, curves, still);
-  const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map(({ rig }, number) =>
+  const weighed: readonly (ReturnType<typeof weighLinks> | null)[] = motion.bodies.map((
+    { rig },
+    number,
+  ) =>
     (computed[number] && wants.get(number)?.mass ? weighLinks(rig) : null));
   return {
-    motion, asked, groups, still, curves, coordinates,
+    motion,
+    asked,
+    groups,
+    still,
+    curves,
+    coordinates,
     masses: weighed.map((one) => one && one.masses),
     findings: weighed.flatMap((one) => one?.findings ?? []),
     wants: motion.bodies.map((_, number) => wants.get(number) ?? {}),
-    loose: motion.bodies.map((body, number) => (asked[number] ? spanLoose(body) : [])),
+    loose: motion.bodies.map((body, number) => (asked[number]
+      ? spanLoose(body)
+      : [])),
     ...cutSections(motion, computed),
   };
 }
 
 /** Which coordinates lie on the way from the root to the wanted links, or `null` for all. */
-function readCoordinates({ links, coordinates }: IAutoMovieResolvedRig, want: AutoMovieKinematicsTreeSweep.IWant | undefined): Uint8Array | null {
+function readCoordinates(
+  { links, coordinates }: IAutoMovieResolvedRig,
+  want: AutoMovieKinematicsTreeSweep.IWant | undefined,
+): Uint8Array | null {
   if (!want?.links || want.mass) return null;
   const read: Uint8Array = new Uint8Array(coordinates.length);
   for (const asked of want.links)

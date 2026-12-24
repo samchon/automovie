@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryKinematicsOperations,
-  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkinning,
+  AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -123,7 +123,13 @@ export function createHumanContactBakeEvaluator(
             placed.helpers,
           );
     const { vertices, positions } = project(
-      posed, undefined, placed.helpers, undefined, undefined, corrected, folds[jobIndex]?.(angle),
+      posed,
+      undefined,
+      placed.helpers,
+      undefined,
+      undefined,
+      corrected,
+      folds[jobIndex]?.(angle),
     );
     return { vertices, shifts: positions };
   };

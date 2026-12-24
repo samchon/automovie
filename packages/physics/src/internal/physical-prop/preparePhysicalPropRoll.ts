@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryGravity,
-  AutoMovieGeometryRotationOperations,
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryRotationOperations,
   AutoMovieGeometryQuaternion as Quaternion,
   AutoMovieGeometryVector3 as Vector,
 } from "@automovie/geometry";

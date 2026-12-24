@@ -7,12 +7,12 @@ import type {
   IAutoMovieMotionHumanTemplateParams,
 } from "@automovie/interface";
 
-import { facialRecipe } from "../../../../internal/facial-expression/facialRecipe";
 import type { IFacialSided } from "../../../../internal/facial-expression/IFacialSided";
+import { facialRecipe } from "../../../../internal/facial-expression/facialRecipe";
 import { sidedRecipe } from "../../../../internal/facial-expression/sidedRecipe";
 import { stagedPlay } from "../../../../internal/facial-expression/stagedPlay";
-import { blinkOperations } from "../../../../internal/oculomotor/blinkOperations";
 import type { IBlinkStroke } from "../../../../internal/oculomotor/IBlinkStroke";
+import { blinkOperations } from "../../../../internal/oculomotor/blinkOperations";
 import { AutoMovieMotionHumanLook } from "../gaze/AutoMovieMotionHumanLook";
 
 /**
@@ -26,7 +26,8 @@ import { AutoMovieMotionHumanLook } from "../gaze/AutoMovieMotionHumanLook";
  */
 export namespace AutoMovieMotionHumanOculomotor {
   /** The face of the closed lids and the seconds of one closure. */
-  export interface IClosure extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
+  export interface IClosure
+    extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
     /** The weight of each channel while the lids are down. */
     readonly lids: Readonly<Partial<Record<AutoMovieFacialControlChannel, number>>>;
   }
@@ -59,7 +60,8 @@ export namespace AutoMovieMotionHumanOculomotor {
   }
 
   /** One eye closes and the cheek of that side lifts. */
-  export interface IWink extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
+  export interface IWink
+    extends IAutoMovieMotionHumanTemplateParams, IBlinkStroke {
     /** The kind. */
     readonly kind: "wink";
 
@@ -78,8 +80,14 @@ export namespace AutoMovieMotionHumanOculomotor {
    * a little under them. The weights are authored choices.
    */
   export const CLOSED = {
-    eyeBlinkLeft: 1, eyeBlinkRight: 1, eyeSquintLeft: 0.1, eyeSquintRight: 0.1,
-    browDownLeft: 0.05, browDownRight: 0.05, eyeLookUpLeft: 0.15, eyeLookUpRight: 0.15,
+    eyeBlinkLeft: 1,
+    eyeBlinkRight: 1,
+    eyeSquintLeft: 0.1,
+    eyeSquintRight: 0.1,
+    browDownLeft: 0.05,
+    browDownRight: 0.05,
+    eyeLookUpLeft: 0.15,
+    eyeLookUpRight: 0.15,
   } as const;
 
   /**
@@ -127,9 +135,22 @@ export namespace AutoMovieMotionHumanOculomotor {
     const face: IAutoMovieExpressionRecipe = props.kind === "wink"
       ? sidedRecipe("wink", props.side, props.shape)
       : facialRecipe("blink", props.lids);
-    const count = props.kind === "double" ? 2 : props.kind === "flutter" ? props.count : 1;
-    const gap = props.kind === "double" || props.kind === "flutter" ? props.gap : 0;
-    const train = blinkOperations("blink", props, face.channels, count, gap, "end");
+    const count = props.kind === "double"
+      ? 2
+      : props.kind === "flutter"
+        ? props.count
+        : 1;
+    const gap = props.kind === "double" || props.kind === "flutter"
+      ? props.gap
+      : 0;
+    const train = blinkOperations(
+      "blink",
+      props,
+      face.channels,
+      count,
+      gap,
+      "end",
+    );
     return stagedPlay("blink", train.phases, [train.part], props.manner);
   }
 
@@ -193,11 +214,16 @@ export namespace AutoMovieMotionHumanOculomotor {
     const train = blink === undefined
       ? undefined
       : blinkOperations("blink", blink, blink.lids, 1, 0, "settle");
-    return stagedPlay("saccade", [
-      ...(train === undefined ? [] : train.phases),
-      { name: "settle", length: hold },
-      { name: "back", length: back },
-      ...(glimpse ? [{ name: "home", length: props.rest }] : []),
-    ], [gaze, ...(train === undefined ? [] : [train.part])], manner);
+    return stagedPlay(
+      "saccade",
+      [
+        ...(train === undefined ? [] : train.phases),
+        { name: "settle", length: hold },
+        { name: "back", length: back },
+        ...(glimpse ? [{ name: "home", length: props.rest }] : []),
+      ],
+      [gaze, ...(train === undefined ? [] : [train.part])],
+      manner,
+    );
   }
 }

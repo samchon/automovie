@@ -1,17 +1,6 @@
-import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
-import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
-import { AutoMovieGeometryHingedArmFitOperations } from "../../operations/AutoMovieGeometryHingedArmFitOperations";
-import { AutoMovieGeometryHumanoidJointAxes } from "../../kinematics/joint/AutoMovieGeometryHumanoidJointAxes";
-import {
-  AutoMovieGeometryJointRomOperations,
-} from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
 import type {
-  AutoMovieHumanoidBone,
   AutoMovieClinicalAxis,
+  AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -25,10 +14,20 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
+import { AutoMovieGeometryHumanoidJointAxes } from "../../kinematics/joint/AutoMovieGeometryHumanoidJointAxes";
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import type { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
 import { AutoMovieGeometryMotionDistalTwist } from "../../motion/chain/AutoMovieGeometryMotionDistalTwist";
 import { AutoMovieGeometryMotionJointProjection } from "../../motion/chain/AutoMovieGeometryMotionJointProjection";
-import type { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
-
+import { AutoMovieGeometryHingedArmFitOperations } from "../../operations/AutoMovieGeometryHingedArmFitOperations";
+import {
+  AutoMovieGeometryJointRomOperations,
+} from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { prepareClampJointToSkeletonResolved } from "../joint-rom/prepareClampJointToSkeletonResolved";
 import { prepareRotatedJointRomScan } from "../joint-rom/prepareRotatedJointRomScan";
 const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
 

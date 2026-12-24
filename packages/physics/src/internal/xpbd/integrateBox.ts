@@ -5,18 +5,13 @@ import {
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IBody } from "./IBody";
 import { principalProduct as product } from "./principalProduct";
-
-function validComputedNumber(n: number): boolean {
-  return (n >= 0 || n < 0) && !AutoMovieGeometryMath.overflowsBinary64(n);
-}
-
-function validComputedVector(v: Vector): boolean {
-  return validComputedNumber(v.x) && validComputedNumber(v.y) && validComputedNumber(v.z);
-}
 
 // newton/_src/solvers/solver.py:101-145 and xpbd/kernels.py:706-769.
 // Free motion and Jacobi corrections both advance the mass centre.
@@ -32,14 +27,21 @@ export function integrateBox(body: IBody, dt: number, gravity?: Vector): void {
     body.velocity = V.addScaled(body.velocity, gravity, dt);
     linear = body.velocity;
     const gyro: Vector = V.cross(w, product(body.inertia, w));
-    angular = Q.rotateVector(q, V.addScaled(w, product(body.inverseInertia, gyro), -dt));
+    angular =
+      Q.rotateVector(q, V.addScaled(w, product(body.inverseInertia, gyro), -dt));
     body.spin = angular;
   } else {
     linear = V.scale(body.change, body.inverseMass / body.count);
-    const delta: Vector = product(body.inverseInertia, Q.rotateVector(inverse, V.scale(body.torque, 1 / body.count)));
-    const gyro: Vector = V.add(V.cross(delta, product(body.inertia, V.add(w, delta))),
-      V.cross(w, product(body.inertia, delta)));
-    angular = Q.rotateVector(q, V.addScaled(delta, product(body.inverseInertia, gyro), -dt));
+    const delta: Vector = product(
+      body.inverseInertia,
+      Q.rotateVector(inverse, V.scale(body.torque, 1 / body.count)),
+    );
+    const gyro: Vector = V.add(
+      V.cross(delta, product(body.inertia, V.add(w, delta))),
+      V.cross(w, product(body.inertia, delta)),
+    );
+    angular =
+      Q.rotateVector(q, V.addScaled(delta, product(body.inverseInertia, gyro), -dt));
     body.velocity = V.add(body.velocity, linear);
     body.spin = V.add(body.spin, angular);
   }
@@ -60,4 +62,14 @@ export function integrateBox(body: IBody, dt: number, gravity?: Vector): void {
   )
     return;
   throw new RangeError("The integrated body exceeded the representable state.");
+}
+
+function validComputedNumber(n: number): boolean {
+  return (n >= 0 || n < 0) && !AutoMovieGeometryMath.overflowsBinary64(n);
+}
+
+function validComputedVector(v: Vector): boolean {
+  return validComputedNumber(v.x) &&
+    validComputedNumber(v.y) &&
+    validComputedNumber(v.z);
 }

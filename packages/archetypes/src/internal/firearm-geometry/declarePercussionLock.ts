@@ -9,8 +9,6 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
 import type { IPercussionLockSizes } from "./IPercussionLockSizes";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 
-type Dimension = StagePeriodGunConstructionDimension;
-
 /**
  * A percussion lock on the right of the breech, toward `-X`, and the ramrod
  * under the barrel: the nipple a cap sits on and the side hammer, which rests
@@ -62,7 +60,11 @@ export function declarePercussionLock(
           shape: {
             type: "tube",
             stations: [
-              { y: -0.5 * sizes.nippleHeight, outer: bore + sizes.cap, inner: bore },
+              {
+                y: -0.5 * sizes.nippleHeight,
+                outer: bore + sizes.cap,
+                inner: bore,
+              },
               { y: 0, outer: bore + sizes.cap, inner: bore },
               { y: sizes.cap, outer: bore + sizes.cap },
               { y: crown, outer: bore + sizes.cap },
@@ -199,3 +201,5 @@ export function declarePercussionLock(
     ],
   };
 }
+
+type Dimension = StagePeriodGunConstructionDimension;

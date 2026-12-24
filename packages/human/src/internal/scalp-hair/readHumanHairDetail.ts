@@ -19,7 +19,10 @@ export function readHumanHairDetail(distance: number): IHumanHairDetail {
       1,
       Math.max(0, (distance - START) / (END - START)),
     );
-    return { density: 1 + ratio * (DENSITY - 1), width: 1 + ratio * (WIDTH - 1) };
+    return {
+      density: 1 + ratio * (DENSITY - 1),
+      width: 1 + ratio * (WIDTH - 1),
+    };
   }
   throw new RangeError(`Expected a camera distance, got ${distance}.`);
 }

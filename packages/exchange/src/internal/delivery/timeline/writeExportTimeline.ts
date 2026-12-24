@@ -8,7 +8,6 @@ import type {
 
 import type { AutoMovieExport } from "../../../export";
 import type { IOtioClip } from "./IOtioClip";
-
 import { lowerOtio } from "./lowerOtio";
 import { otioRange } from "./otioRange";
 import { otioSchema } from "./otioSchema";
@@ -39,8 +38,14 @@ export function writeExportTimeline(
   null
 > {
   const errors: IAutoMovieExportError[] = [];
-  const schemas: Readonly<Record<string, number>> = settleOtioSchemas(options.schemas ?? {}, errors);
-  const settled: IAutoMovieExportTimeline | null = settleExportTimeline(props, errors);
+  const schemas: Readonly<Record<string, number>> = settleOtioSchemas(
+    options.schemas ?? {},
+    errors,
+  );
+  const settled: IAutoMovieExportTimeline | null = settleExportTimeline(
+    props,
+    errors,
+  );
   if (settled === null) return { success: false, value: null, errors };
   const { frameRate, media }: IAutoMovieExportTimeline = settled;
   const { clips, losses }: ReturnType<typeof planOtioClips> =

@@ -22,7 +22,12 @@ export function measureRecoveryHumanPhoto(
   const result: IAutoMovieResult<
     IAutoMovieRecoveryPhotoMeasurement<AutoMovieRecoveryHumanPhotoField>,
     IAutoMovieRecoveryError.IAdmission
-  > = measurePhotoMarks(HUMAN_PHOTO_SUBJECT, views, readPhotoKnown(HUMAN_PHOTO_SUBJECT, stature), () => "$input.stature");
+  > = measurePhotoMarks(
+    HUMAN_PHOTO_SUBJECT,
+    views,
+    readPhotoKnown(HUMAN_PHOTO_SUBJECT, stature),
+    () => "$input.stature",
+  );
   const anatomy: IAutoMovieHumanBodyAnatomy = result.value.values;
   return {
     ...result,

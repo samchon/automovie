@@ -1,12 +1,14 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import {
   AutoMovieExport,
   AutoMovieIngestExternalModel,
 } from "@automovie/exchange";
+import { AutoMovieGeometryFilmToleranceOperations } from "@automovie/geometry";
 import { AutoMovieHumanParameters } from "@automovie/human";
 import type {
   IAutoMovieClip,
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocation,
   IAutoMovieExportAdmission,
   IAutoMovieExportModel,
   IAutoMovieExportPrepared,
@@ -15,14 +17,12 @@ import type {
   IAutoMovieExternalMotionNodeInspection,
   IAutoMovieHumanBonePlacement,
   IAutoMovieHumanInput,
-  IAutoMovieHumanPoseProjection,
-  IAutoMovieCompilerLocation,
   IAutoMovieHumanParameters,
-  IAutoMovieCompilerFinding,
+  IAutoMovieHumanPoseProjection,
   IAutoMovieModel,
+  IAutoMovieModelPart,
   IAutoMovieModelProducts,
   IAutoMovieResult,
-  IAutoMovieModelPart,
   IAutoMovieTrack,
   IAutoMovieVector3,
 } from "@automovie/interface";
@@ -99,24 +99,40 @@ export async function test_sdk_human_export(): Promise<void> {
   const subject: string = "walker";
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   const location: IAutoMovieCompilerLocation = {
-    file: "test_sdk_human_export.ts", line: 101, column: 3,
+    file: "test_sdk_human_export.ts",
+    line: 101,
+    column: 3,
   };
   const edited: IAutoMovieHumanInput = {
-    ...sdkBody(subject), location, parameters: restored.value.parameters,
+    ...sdkBody(subject),
+    location,
+    parameters: restored.value.parameters,
   };
   const eyes = ["leftEye", "rightEye"] as const;
-  const projection = (human: IAutoMovieHumanInput): IAutoMovieHumanPoseProjection => {
+  const projection = (
+    human: IAutoMovieHumanInput,
+  ): IAutoMovieHumanPoseProjection => {
     const result: IAutoMovieResult<IAutoMovieHumanPoseProjection, IAutoMovieCompilerFinding, IAutoMovieHumanPoseProjection | null> =
-      compiler.model.product(human, { type: "kinematics", pose: {}, joints: eyes });
+      compiler.model.product(human, {
+        type: "kinematics",
+        pose: {},
+        joints: eyes,
+      });
     if (!result.success) assert.fail(JSON.stringify(result.errors));
     return result.value;
   };
-  const original: IAutoMovieHumanPoseProjection = projection(sdkBody("original"));
+  const original: IAutoMovieHumanPoseProjection = projection(
+    sdkBody("original"),
+  );
   const rig: IAutoMovieHumanPoseProjection = projection(edited);
   // The registered anatomical frame has +Z toward the person's left.
   for (const bone of eyes) {
-    const before: IAutoMovieHumanBonePlacement | undefined = original.posed.find((joint) => joint.bone === bone);
-    const after: IAutoMovieHumanBonePlacement | undefined = rig.posed.find((joint) => joint.bone === bone);
+    const before: IAutoMovieHumanBonePlacement | undefined = original.posed.find(
+      (joint) => joint.bone === bone,
+    );
+    const after: IAutoMovieHumanBonePlacement | undefined = rig.posed.find(
+      (joint) => joint.bone === bone,
+    );
     assert.ok(before && after);
     const shift: number = bone === "leftEye" ? 0.002 : -0.002;
     assert.ok(Math.abs(after.position.z - before.position.z - shift) < 1e-12);
@@ -129,15 +145,29 @@ export async function test_sdk_human_export(): Promise<void> {
     compiler.model.product(edited, { type: "humanoid" });
   if (!person.success) assert.fail(JSON.stringify(person.errors));
   assert.ok(person.value.skeleton);
-  const played: sdkPlay.IPlayed = sdkPlay("an edited person walks", compiler, sdkStage(compiler, {
-    id: "sdk-human-export", location, end: sdkFrames.moment("crosses/end"),
-    people: [{ human: edited, at: { x: 0, z: 0 } }],
-    statements: [sdkWalk({
-      id: "crosses", person: subject, location, from: sdkFrames.moment("start"),
-      at: { x: 0, z: 0 }, metres: 2, steps: 4, seconds: 0.6,
-      within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
-    })],
-  }));
+  const played: sdkPlay.IPlayed = sdkPlay(
+    "an edited person walks",
+    compiler,
+    sdkStage(compiler, {
+      id: "sdk-human-export",
+      location,
+      end: sdkFrames.moment("crosses/end"),
+      people: [{ human: edited, at: { x: 0, z: 0 } }],
+      statements: [
+        sdkWalk({
+          id: "crosses",
+          person: subject,
+          location,
+          from: sdkFrames.moment("start"),
+          at: { x: 0, z: 0 },
+          metres: 2,
+          steps: 4,
+          seconds: 0.6,
+          within: AutoMovieGeometryFilmToleranceOperations.FILM_SITE,
+        }),
+      ],
+    }),
+  );
   const duration: number = played.motion.interval.end;
   assert.ok(Number.isFinite(duration) && duration > 0);
   // The authored clip is the piecewise-linear root path through these frames.
@@ -147,7 +177,11 @@ export async function test_sdk_human_export(): Promise<void> {
   const values: number[] = [];
   for (let frame: number = 0; frame <= intervals; ++frame) {
     const seconds: number = duration * (frame / intervals);
-    const { position }: { position: IAutoMovieVector3 } = played.place(subject, null, seconds);
+    const { position }: { position: IAutoMovieVector3 } = played.place(
+      subject,
+      null,
+      seconds,
+    );
     times.push(seconds);
     values.push(position.x, position.y, position.z);
   }
@@ -195,12 +229,15 @@ export async function test_sdk_human_export(): Promise<void> {
       }),
     ),
   };
-  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product({
-    type: "supplied-model",
-    id: subject,
-    location: { file: "test_sdk_human_export.ts", line: 198, column: 3 },
-    source: { type: "asset", model: asset },
-  }, { type: "scene" });
+  const scene: IAutoMovieResult<IAutoMovieModel, IAutoMovieCompilerFinding, IAutoMovieModel | null> = compiler.model.product(
+    {
+      type: "supplied-model",
+      id: subject,
+      location: { file: "test_sdk_human_export.ts", line: 198, column: 3 },
+      source: { type: "asset", model: asset },
+    },
+    { type: "scene" },
+  );
   compiler.close();
   assert.ok(scene.success);
   const model: IAutoMovieModel = scene.value;
@@ -267,7 +304,9 @@ export async function test_sdk_human_export(): Promise<void> {
         ],
         sample(seconds: number): readonly number[][] {
           ++samples;
-          const row: ReturnType<typeof path.value.read> = path.value.read(seconds);
+          const row: ReturnType<typeof path.value.read> = path.value.read(
+            seconds,
+          );
           if (!row.success) assert.fail(JSON.stringify(row.errors));
           return [row.value[0]!.value];
         },

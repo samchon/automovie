@@ -1,4 +1,9 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsInfluenceMeasuring } from "@automovie/physics";
 
 import type { IOutside } from "./IOutside";
@@ -33,23 +38,48 @@ export function writeOutside(
     const links: readonly number[] = [...new Set(own.map(({ link }) => link))];
     const tell: IPasses["tell"] = tellAt(timed.passes, ["bodies", body]);
     const interval = lifeOfFrames(staging, seconds, [linkFrame(body, 0)], {
-      start: Math.min(...own.map(({ force }) => force.times[0]!)), end: Math.max(...own.map(({ force }) => force.times.at(-1)!)),
+      start: Math.min(...own.map(({ force }) => force.times[0]!)),
+      end: Math.max(...own.map(({ force }) => force.times.at(-1)!)),
     });
     if (interval === null) continue;
-    const tracked: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
-      timed, pieces, frames: links.map((link) => linkFrame(body, link)), within: null, interval, name: `A link of ${staging.bodies[body]!.id}`, tell,
-    });
-    if (tracked.success) tracked.value.forEach(({ place }, index) => places.set(`${body}/${links[index]!}`, place));
+    const tracked: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames(
+      {
+        timed,
+        pieces,
+        frames: links.map((link) => linkFrame(body, link)),
+        within: null,
+        interval,
+        name: `A link of ${staging.bodies[body]!.id}`,
+        tell,
+      },
+    );
+    if (tracked.success)
+      tracked.value.forEach(({ place }, index) => places.set(`${body}/${links[index]!}`, place));
     // Without its place the force still counts, at the centre of mass.
     else tracked.errors.forEach((error) => tell({ ...error, segments: [] }));
   }
   return {
-    forces: applied.map(({ statement, body, link, force, moment }): IOutside.IForce => {
-      const at: IAutoMovieStagedCurve | undefined = places.get(`${body}/${link}`);
-      return { statement, body, force, moment, ...(at === undefined ? {} : { at }) };
-    }),
-    pushes: pushes.flatMap(({ second, statement, push: { on: { body }, point, impulse, moment } }): readonly IOutside.IPush[] =>
-      pushesOfStop({ statement, body, second, coordinates: new Int32Array(0), at: point, impulse, moment: moment ?? ZERO }).map((one) => ({ ...one, body, second })),
+    forces: applied.map(
+      ({ statement, body, link, force, moment }): IOutside.IForce => {
+        const at: IAutoMovieStagedCurve | undefined = places.get(
+          `${body}/${link}`,
+        );
+        return {
+          statement,
+          body,
+          force,
+          moment,
+          ...(at === undefined ? {} : { at }),
+        };
+      },
+    ),
+    pushes: pushes.flatMap(
+      (
+        { second, statement, push: { on: { body }, point, impulse, moment } },
+      ): readonly IOutside.IPush[] =>
+        pushesOfStop({ statement, body, second, coordinates: new Int32Array(0), at: point, impulse, moment: moment ?? ZERO }).map(
+          (one) => ({ ...one, body, second }),
+        ),
     ),
   };
 }

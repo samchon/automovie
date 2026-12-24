@@ -1,5 +1,9 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieModel, IAutoMovieModelDeclaration, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  IAutoMovieModel,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 /** Give what draws a declared model: its scene form, and the joints that carry its parts. */

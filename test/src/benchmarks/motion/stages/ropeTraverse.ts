@@ -8,7 +8,10 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
-import { AutoMovieMotionPassage, type IAutoMovieMotionPlacing } from "@automovie/motions";
+import {
+  AutoMovieMotionPassage,
+  type IAutoMovieMotionPlacing,
+} from "@automovie/motions";
 
 import { sdkBody } from "../../../fixtures/e2e-template-sdk/internal/sdkBody";
 import { sdkFrames } from "../../../fixtures/e2e-template-sdk/internal/sdkFrames";
@@ -29,35 +32,90 @@ export function ropeTraverse(compiler: AutoMovieCompiler): IMotionStage {
   const { shoulderHeight, upperArm, footLength } = measured.value;
   const line = { x: 0, y: shoulderHeight + upperArm, z: footLength };
   const rope: IAutoMovieModelDeclaration = {
-    type: "model", id: "rope", name: "Level rope", location: LOCATION,
+    type: "model",
+    id: "rope",
+    name: "Level rope",
+    location: LOCATION,
     draw: { family: "rope", units: {} },
-    parts: [{ id: "span", shape: { type: "strut", radius: RADIUS, from: { part: null, offset: { x: -1.9 } }, to: { part: null, offset: { x: 1.9 } } } }],
-    sites: [{ id: "line", kind: "bar", at: { part: "span", axes: "model" }, length: 3.8 }],
+    parts: [
+      {
+        id: "span",
+        shape: {
+          type: "strut",
+          radius: RADIUS,
+          from: { part: null, offset: { x: -1.9 } },
+          to: { part: null, offset: { x: 1.9 } },
+        },
+      },
+    ],
+    sites: [
+      {
+        id: "line",
+        kind: "bar",
+        at: { part: "span", axes: "model" },
+        length: 3.8,
+      },
+    ],
     physics: null,
   };
 
   const sole = (side: AutoMovieHumanSide): IContact =>
-    ({ a: on("floor", "top"), b: on(human.id, `${side}Sole`), hold: kept(moment("start")), from: "begin", to: "leaves", sets: null });
-  const grips = (limb: ILimb, moves: number): Pick<IContact, "a" | "b" | "hold" | "begin" | "end"> => ({
+    ({
+      a: on("floor", "top"),
+      b: on(human.id, `${side}Sole`),
+      hold: kept(moment("start")),
+      from: "begin",
+      to: "leaves",
+      sets: null,
+    });
+  const grips = (
+    limb: ILimb,
+    moves: number,
+  ): Pick<IContact, "a" | "b" | "hold" | "begin" | "end"> => ({
     // The palm comes to the rope from below, and the foot lies on it.
     a: along(limb.start + moves, limb.type === "hand" ? OVER : LEVEL),
     b: limb.type === "hand" ? beside(on(human.id, limb.frame), { y: RADIUS }) : on(human.id, limb.frame),
     hold: LINE, begin: { over: 0, clear: 0.06 }, end: { over: 0, clear: 0.06 },
   });
-  const along = (x: number, rotation: IAutoMovieQuaternion): IAutoMovieFrameReference =>
-    ({ type: "offset", from: on("rope", "line"), by: { position: { x, y: 0, z: 0 }, rotation } });
+  const along = (
+    x: number,
+    rotation: IAutoMovieQuaternion,
+  ): IAutoMovieFrameReference =>
+    ({
+      type: "offset",
+      from: on("rope", "line"),
+      by: { position: { x, y: 0, z: 0 }, rotation },
+    });
   const hung = (x: number, below: number): readonly IAutoMovieMotionPlacing[] => [
-    { frame: on(human.id), in: on("rope", "line"), place: { x, y: -below, z: 0 }, spread: { distance: 0.06, angle: 20 } },
-    { frame: on(human.id, "neck"), in: on("rope", "line"), place: { x: x + 0.5, z: 0 }, spread: { distance: 0.08, angle: 30 } },
+    {
+      frame: on(human.id),
+      in: on("rope", "line"),
+      place: { x, y: -below, z: 0 },
+      spread: { distance: 0.06, angle: 20 },
+    },
+    {
+      frame: on(human.id, "neck"),
+      in: on("rope", "line"),
+      place: { x: x + 0.5, z: 0 },
+      spread: { distance: 0.08, angle: 30 },
+    },
   ];
 
   // Move `n` ends with the moment `move<n>`, at which its hand or foot is one stride farther.
-  const moves: readonly IMove[] = STRIDES.flatMap((stride, cycle): readonly IMove[] => {
-    const gone: number = STRIDES.slice(0, cycle).reduce((sum, one) => sum + one, 0);
-    return LIMBS.map((limb, index) => ({
-      name: `move${cycle * LIMBS.length + index}`, limb, to: gone + stride, body: gone + (stride * (index + 1)) / LIMBS.length,
-    }));
-  });
+  const moves: readonly IMove[] = STRIDES.flatMap(
+    (stride, cycle): readonly IMove[] => {
+      const gone: number = STRIDES.slice(0, cycle).reduce(
+        (sum, one) => sum + one,
+        0,
+      );
+      return LIMBS.map((limb, index) => ({
+        name: `move${cycle * LIMBS.length + index}`,
+        limb,
+        to: gone + stride,
+        body: gone + (stride * (index + 1)) / LIMBS.length,
+      }));
+    },
+  );
   const before = (move: IMove): string => {
     const index: number = moves.indexOf(move);
     return index === 0 ? "steady" : moves[index - 1]!.name;
@@ -114,7 +172,11 @@ interface IMove {
 }
 
 const { on, beside, kept, moment } = sdkFrames;
-const LOCATION: IAutoMovieCompilerLocation = { file: "test/src/benchmarks/motion/stages/ropeTraverse.ts", line: 1, column: 1 };
+const LOCATION: IAutoMovieCompilerLocation = {
+  file: "test/src/benchmarks/motion/stages/ropeTraverse.ts",
+  line: 1,
+  column: 1,
+};
 const RADIUS: number = 0.015;
 
 /** Metres of each stride. The leading hand comes from 0.24 m to 0.75 m and then on to 1.19 m. */
@@ -122,8 +184,10 @@ const STRIDES: readonly number[] = [0.17, 0.17, 0.17, 0.147, 0.147, 0.146];
 
 /** In the order in which they go on. The left hand leads, and the head points along `+X`. */
 const LIMBS: readonly ILimb[] = [
-  { type: "hand", frame: "leftPalm", start: 0.24 }, { type: "foot", frame: "rightToes", start: -0.86 },
-  { type: "hand", frame: "rightPalm", start: 0 }, { type: "foot", frame: "leftToes", start: -0.7 },
+  { type: "hand", frame: "leftPalm", start: 0.24 },
+  { type: "foot", frame: "rightToes", start: -0.86 },
+  { type: "hand", frame: "rightPalm", start: 0 },
+  { type: "foot", frame: "leftToes", start: -0.7 },
 ];
 
 /** Where the hips hang at first along the rope. */
@@ -135,10 +199,27 @@ const OVER: IAutoMovieQuaternion = { x: 1, y: 0, z: 0, w: 0 };
 
 /** It stays at its place on the line and turns there as the body moves. */
 const LINE: IAutoMovieDirections = {
-  x: { type: "held", value: 0 }, y: { type: "held", value: 0 }, z: { type: "held", value: 0 },
-  turnX: { type: "open" }, turnY: { type: "open" }, turnZ: { type: "open" },
+  x: { type: "held", value: 0 },
+  y: { type: "held", value: 0 },
+  z: { type: "held", value: 0 },
+  turnX: { type: "open" },
+  turnY: { type: "open" },
+  turnZ: { type: "open" },
 };
 
-function beat(name: string, arrives: number, named: readonly IAutoMovieMotionPlacing[] = []): AutoMovieMotionPassage.ICourse.IBeat {
-  return { name, arrives, sets: null, turns: null, root: null, named, joints: [], free: [] };
+function beat(
+  name: string,
+  arrives: number,
+  named: readonly IAutoMovieMotionPlacing[] = [],
+): AutoMovieMotionPassage.ICourse.IBeat {
+  return {
+    name,
+    arrives,
+    sets: null,
+    turns: null,
+    root: null,
+    named,
+    joints: [],
+    free: [],
+  };
 }

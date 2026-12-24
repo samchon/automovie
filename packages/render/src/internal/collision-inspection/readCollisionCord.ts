@@ -1,4 +1,3 @@
-import { affordsCollisionWork } from "./affordsCollisionWork";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -8,6 +7,7 @@ import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import { collisionCapsule } from "./collisionCapsule";
 import { prepareLazyCollisionSurface } from "./prepareLazyCollisionSurface";
 import { readCollisionTopology } from "./readCollisionTopology";
@@ -58,7 +58,11 @@ export function readCollisionCord(
       typeof cord.radius === "number" ? cord.radius : cord.radius[point]!;
     return radius * stretch * (1 + 2 ** -16) + 2 ** -20;
   }
-  if (cord.points.length < 6 || (typeof cord.radius === "number" && cord.radius <= 0)) {
+  if (
+    cord.points.length < 6 ||
+    (typeof cord.radius === "number" &&
+    cord.radius <= 0)
+  ) {
     if (!affordsCollisionWork(budget, "parts", 1)) return true;
     add({ id: identity, geometry: null }, undefined, "no-displayed-geometry");
     return false;

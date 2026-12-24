@@ -11,13 +11,6 @@ import { boundKeys } from "../motion-measuring/boundKeys";
 import type { StatementAsk } from "./StatementAsk";
 import { askRange } from "./askRange";
 
-/** One value of a coordinate with its second. */
-interface IKeyed {
-  readonly second: number;
-  readonly value: number;
-  readonly rate: number | null;
-}
-
 /**
  * The values that keys want at one second.
  *
@@ -43,16 +36,42 @@ export function askKeys(
       named.set(name, known);
     }
   }
-  return [...named.values()].flatMap(({ use, keys: own }): readonly StatementAsk.IValue[] => {
-    if (pace.type === "keyed") {
-      const times: readonly number[] = own.map((key: IKeyed): number => key.second);
-      if (second < Math.min(...times) || second > Math.max(...times)) return [];
-      const bound = boundKeys(own);
-      return [{ use, asked: askRange({ least: bound, most: bound }, second, side) }];
-    }
-    const key: IKeyed | undefined = own.filter((one: IKeyed): boolean => one.second === second).at(-1);
-    if (key === undefined) return [];
-    const rate: number = key.rate ?? 0;
-    return [{ use, asked: { least: key.value, most: key.value, leastRate: rate, mostRate: rate } }];
-  });
+  return [...named.values()].flatMap(
+    ({ use, keys: own }): readonly StatementAsk.IValue[] => {
+      if (pace.type === "keyed") {
+        const times: readonly number[] = own.map(
+          (key: IKeyed): number => key.second,
+        );
+        if (second < Math.min(...times) || second > Math.max(...times))
+          return [];
+        const bound = boundKeys(own);
+        return [
+          { use, asked: askRange({ least: bound, most: bound }, second, side) },
+        ];
+      }
+      const key: IKeyed | undefined = own.filter((one: IKeyed): boolean => one.second === second).at(
+        -1,
+      );
+      if (key === undefined) return [];
+      const rate: number = key.rate ?? 0;
+      return [
+        {
+          use,
+          asked: {
+            least: key.value,
+            most: key.value,
+            leastRate: rate,
+            mostRate: rate,
+          },
+        },
+      ];
+    },
+  );
+}
+
+/** One value of a coordinate with its second. */
+interface IKeyed {
+  readonly second: number;
+  readonly value: number;
+  readonly rate: number | null;
 }

@@ -14,12 +14,19 @@ import { namesPart } from "./namesPart";
  *
  * @returns For each matter its change, or `null` when no line is left to lay.
  */
-export function layLines({ matters, props: { changes }, report }: Pick<ILooseCase, "matters" | "props" | "report">): readonly (IMeshChange | null)[] | null {
-  const laid: readonly (IMeshChange | null)[] = matters.map(({ part, declared, mesh, rest }) => {
+export function layLines(
+  { matters, props: { changes }, report }: Pick<ILooseCase, "matters" | "props" | "report">,
+): readonly (IMeshChange | null)[] | null {
+  const laid: readonly (IMeshChange | null)[] = matters.map((
+    { part, declared, mesh, rest },
+  ) => {
     const cuts: ILooseCut[] = [];
     const done: number[] = [];
     for (const change of changes) {
-      if (change.type !== "cut" || mesh.laid.includes(change.statement) || !namesPart([change.part], part)) continue;
+      if (
+        change.type !== "cut" || mesh.laid.includes(change.statement) || !namesPart([change.part], part)
+      )
+        continue;
       done.push(change.statement);
       const own: readonly ILooseCut[] = declared.type === "cord" ? crossCord(mesh, rest, declared.radius, change) : declared.type === "sheet" ? crossSheet(mesh, rest, change) : [];
       if (own.length === 0)

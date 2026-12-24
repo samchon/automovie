@@ -9,5 +9,7 @@ export const HEAVY_BAG_UNITS: Readonly<
   height: "m",
   diameter: "m",
   mass: "kg",
-  chain: "m", chainDiameter: "m", chainMass: "kg",
+  chain: "m",
+  chainDiameter: "m",
+  chainMass: "kg",
 };

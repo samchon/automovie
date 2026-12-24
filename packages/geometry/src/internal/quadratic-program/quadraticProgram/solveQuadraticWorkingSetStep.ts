@@ -1,12 +1,12 @@
 import { type IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { createQuadraticConstraintBasis } from "./createQuadraticConstraintBasis";
 import type {
   IAutoMovieQuadraticConstraintBasis,
 } from "../../../math/algebra/IAutoMovieQuadraticConstraintBasis";
 import type {
   IAutoMovieQuadraticWorkingSetStep,
 } from "../../../math/algebra/IAutoMovieQuadraticWorkingSetStep";
+import { createQuadraticConstraintBasis } from "./createQuadraticConstraintBasis";
 
 /**
  * Minimize the diagonal PSD objective on an independent working space.

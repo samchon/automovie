@@ -51,15 +51,27 @@ export namespace AutoMovieMotionHumanExpressive {
   /** Hold the open palm on an imaginary plane without taking support there. */
   export function mimeWall(props: IMimeWall): IAutoMovieMotionHumanPlay {
     const { side, wall, approach, hold, recover } = props;
-    return display("mimeWall", side, {
-      phases: [
-        { name: "approach", length: approach, fixed: true, event: false },
-        { name: "wallTouched", length: hold, still: true, fixed: true },
-        { name: "wallReleased", length: recover, fixed: true },
+    return display(
+      "mimeWall",
+      side,
+      {
+        phases: [
+          { name: "approach", length: approach, fixed: true, event: false },
+          { name: "wallTouched", length: hold, still: true, fixed: true },
+          { name: "wallReleased", length: recover, fixed: true },
+        ],
+      },
+      [
+        AutoMovieMotionHumanReach.openPalmReturn({
+          side,
+          target: wall,
+          time: "wallTouched",
+          holdEnd: "wallReleased",
+        }),
       ],
-    }, [AutoMovieMotionHumanReach.openPalmReturn({
-      side, target: wall, time: "wallTouched", holdEnd: "wallReleased",
-    })], "wallTouched", "wallReleased");
+      "wallTouched",
+      "wallReleased",
+    );
   }
 
   /**
@@ -70,7 +82,9 @@ export namespace AutoMovieMotionHumanExpressive {
    * coin is up from `coinRevealed` to `revealEnded`. The coin's hand stays as it is before
    * that, and throughout without one.
    */
-  export function coinVanishReveal(props: ICoinVanishReveal): IAutoMovieMotionHumanPlay {
+  export function coinVanishReveal(
+    props: ICoinVanishReveal,
+  ): IAutoMovieMotionHumanPlay {
     const { side, opening, display: hold, recover, open, coin, at, reveal } = props;
     // The empty hand is back when the coin is up.
     const back: string = reveal === undefined ? "end" : "coinRevealed";
@@ -96,59 +110,6 @@ export namespace AutoMovieMotionHumanExpressive {
       ...(reveal === undefined ? []
         : [held(AutoMovieMotionHumanSide.other(side), reveal.at, "coinRevealed", "revealEnded", "displayEnded")]),
     ], reveal === undefined ? "emptyHandShown" : "coinRevealed", reveal === undefined ? "displayEnded" : "revealEnded", coin);
-  }
-
-  /** The palm of a hand in a place of the air between two instants. */
-  function held(
-    side: AutoMovieHumanSide,
-    at: IHandPlace,
-    time: string,
-    leave: string,
-    start: string = "start",
-    back: string = "end",
-  ): IAutoMovieMotionHumanOperand<string> {
-    return AutoMovieMotionHumanReach.arm<string>({
-      side, start, back,
-      stages: [{
-        type: "goal", start: time, end: leave,
-        goal: {
-          effector: { type: "hand", side, surface: at.from !== undefined && "reach" in at.from ? "wrist" : "palm" },
-          target: handPlace(side, at), align: "frame",
-        },
-      }],
-    });
-  }
-
-  function display(
-    name: string,
-    side: AutoMovieHumanSide,
-    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    gesture: readonly IAutoMovieMotionHumanOperand<string>[],
-    decisive: string,
-    release: string,
-    coin?: string,
-  ): IAutoMovieMotionHumanPlay {
-    const cut = {
-      kind: "inertialize", entry: 0, window: { start: release, end: 1 },
-    } as const;
-    return {
-      name,
-      law: {
-        type: "human",
-        timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered({
-          require: {
-            free: [side],
-            ...(coin === undefined ? {} : {
-              held: [{ prop: coin, side: side === "left" ? "right" : "left" }],
-            }),
-          },
-        }),
-        parts: [{ type: "inputs", name: "gesture", over: ["base"] }],
-        policy: { decisive, interrupts: { any: [cut] } },
-      },
-      binding: { timing, groups: { gesture } },
-    };
   }
 
   /** One or more authored digit poses at an instant, each digit named once. */
@@ -186,9 +147,81 @@ export namespace AutoMovieMotionHumanExpressive {
     recover: number;
   }
 
+  /** The palm of a hand in a place of the air between two instants. */
+  function held(
+    side: AutoMovieHumanSide,
+    at: IHandPlace,
+    time: string,
+    leave: string,
+    start: string = "start",
+    back: string = "end",
+  ): IAutoMovieMotionHumanOperand<string> {
+    return AutoMovieMotionHumanReach.arm<string>({
+      side,
+      start,
+      back,
+      stages: [
+        {
+          type: "goal",
+          start: time,
+          end: leave,
+          goal: {
+            effector: {
+              type: "hand",
+              side,
+              surface: at.from !== undefined && "reach" in at.from
+                ? "wrist"
+                : "palm",
+            },
+            target: handPlace(side, at),
+            align: "frame",
+          },
+        },
+      ],
+    });
+  }
+
+  function display(
+    name: string,
+    side: AutoMovieHumanSide,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    gesture: readonly IAutoMovieMotionHumanOperand<string>[],
+    decisive: string,
+    release: string,
+    coin?: string,
+  ): IAutoMovieMotionHumanPlay {
+    const cut = {
+      kind: "inertialize",
+      entry: 0,
+      window: { start: release, end: 1 },
+    } as const;
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: {
+            free: [side],
+            ...(coin === undefined ? {} : {
+              held: [{ prop: coin, side: side === "left" ? "right" : "left" }],
+            }),
+          },
+        }),
+        parts: [{ type: "inputs", name: "gesture", over: ["base"] }],
+        policy: { decisive, interrupts: { any: [cut] } },
+      },
+      binding: { timing, groups: { gesture } },
+    };
+  }
+
   /** Ahead of the shoulder with the palm to the reader. An authored choice. */
   export const SPELLING = {
-    out: 1, up: 0.35, ahead: 0.85, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.2, y: 0, z: 1 },
+    out: 1,
+    up: 0.35,
+    ahead: 0.85,
+    fingers: { x: 0, y: 1, z: 0.1 },
+    palm: { x: -0.2, y: 0, z: 1 },
   } as const satisfies IHandPlace;
 
   /** A handshape keyed at the start of one letter's span. */
@@ -292,11 +325,23 @@ export namespace AutoMovieMotionHumanExpressive {
 
   /** The empty palm turned to the audience before its own shoulder. An authored choice. */
   export const EMPTY_HAND = {
-    out: 1.1, up: 0.2, ahead: 1, fingers: { x: 0.1, y: 1, z: 0.3 }, palm: { x: 0, y: 0, z: 1 },
+    out: 1.1,
+    up: 0.2,
+    ahead: 1,
+    fingers: { x: 0.1, y: 1, z: 0.3 },
+    palm: { x: 0, y: 0, z: 1 },
   } as const satisfies IHandPlace;
 
   /** The coin at the fingertips, held up before the face. The numbers are authored choices. */
   export const COIN_REVEAL = {
-    approach: 0.5, hold: 1, at: { out: 0.8, up: 0.5, ahead: 0.95, fingers: { x: -0.2, y: 1, z: 0.3 }, palm: { x: -0.5, y: 0, z: 1 } },
+    approach: 0.5,
+    hold: 1,
+    at: {
+      out: 0.8,
+      up: 0.5,
+      ahead: 0.95,
+      fingers: { x: -0.2, y: 1, z: 0.3 },
+      palm: { x: -0.5, y: 0, z: 1 },
+    },
   } as const satisfies NonNullable<ICoinVanishReveal["reveal"]>;
 }

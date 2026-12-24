@@ -1,13 +1,13 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import type { ITimingCell } from "./ITimingCell";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingTrack } from "./ITimingTrack";
 import { trackPiece } from "./trackPiece";
 import { trackTurns } from "./trackTurns";
-
-/** Width to which the second of a parameter is found, a share of the piece. */
-const SECOND_TOLERANCE = 1e-12;
 
 /** Cut a timing where a track begins another piece or turns back. */
 export function timingCells(
@@ -18,7 +18,9 @@ export function timingCells(
   const turns: readonly number[] = trackTurns(track);
   const cells: ITimingCell[] = [];
   for (let piece: number = 0; piece < times.length - 1; ++piece) {
-    const cubic: Float64Array = Float64Array.from(coefficients.slice(4 * piece, 4 * piece + 4));
+    const cubic: Float64Array = Float64Array.from(
+      coefficients.slice(4 * piece, 4 * piece + 4),
+    );
     const length: number = times[piece + 1] - times[piece];
     const end: number = cubicValue(cubic, 0, length);
     const cuts: number[] = [0];
@@ -43,3 +45,6 @@ export function timingCells(
   }
   return cells;
 }
+
+/** Width to which the second of a parameter is found, a share of the piece. */
+const SECOND_TOLERANCE = 1e-12;

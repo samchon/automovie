@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
 import { addressKey } from "./addressKey";
@@ -20,8 +23,12 @@ export function failedStatements(
   staging: IAutoMovieResolvedStaging,
   errors: readonly Pick<IPasses.IFinding, "segments">[],
 ): readonly string[] {
-  const asking: readonly IAutoMovieResolvedStatement[] = staging.statements.filter(({ statement }) => statement.type !== "instant");
-  const bodies: readonly unknown[] = errors.flatMap(({ segments: [list, body] }) => (list === "bodies" ? [body] : []));
+  const asking: readonly IAutoMovieResolvedStatement[] = staging.statements.filter(
+    ({ statement }) => statement.type !== "instant",
+  );
+  const bodies: readonly unknown[] = errors.flatMap(
+    ({ segments: [list, body] }) => (list === "bodies" ? [body] : []),
+  );
   const failed: readonly IAutoMovieResolvedStatement[] = [
     asking.filter(({ address }) => {
       const here: readonly (string | number)[] = locateStatement(staging.staging.statements, address);
@@ -34,7 +41,9 @@ export function failedStatements(
 }
 
 /** Every body of which a statement asks something. */
-function bodiesOf({ frames, bodies, sets, coordinates }: IAutoMovieResolvedStatement): readonly number[] {
+function bodiesOf(
+  { frames, bodies, sets, coordinates }: IAutoMovieResolvedStatement,
+): readonly number[] {
   return [
     ...frames.flatMap(bodiesOfFrame),
     ...bodies,

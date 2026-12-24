@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import { pushedBodies } from "./pushedBodies";
@@ -15,8 +18,12 @@ export function pushedIntervals(
   bodies: Int32Array,
 ): readonly IAutoMovieMotionInterval[] {
   return staging.statements
-    .filter((one: IAutoMovieResolvedStatement): boolean => pushedBodies(one).some((body: number): boolean => bodies.includes(body)))
+    .filter((one: IAutoMovieResolvedStatement): boolean => pushedBodies(one).some((
+      body: number,
+    ): boolean => bodies.includes(body)))
     .map((one: IAutoMovieResolvedStatement): IAutoMovieMotionInterval | null => statementInterval(one, schedule))
-    .filter((one: IAutoMovieMotionInterval | null): one is IAutoMovieMotionInterval => one !== null && one.start < one.end)
+    .filter((
+      one: IAutoMovieMotionInterval | null,
+    ): one is IAutoMovieMotionInterval => one !== null && one.start < one.end)
     .sort((a: IAutoMovieMotionInterval, b: IAutoMovieMotionInterval): number => a.start - b.start);
 }

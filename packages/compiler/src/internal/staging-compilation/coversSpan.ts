@@ -1,7 +1,10 @@
 import type { IAutoMovieResolvedSpan } from "@automovie/interface";
 
 /** Whether a span has the time, the statements and the unknowns of another one. */
-export function coversSpan(outer: IAutoMovieResolvedSpan, inner: IAutoMovieResolvedSpan): boolean {
+export function coversSpan(
+  outer: IAutoMovieResolvedSpan,
+  inner: IAutoMovieResolvedSpan,
+): boolean {
   return (
     outer.interval.start <= inner.interval.start &&
     inner.interval.end <= outer.interval.end &&

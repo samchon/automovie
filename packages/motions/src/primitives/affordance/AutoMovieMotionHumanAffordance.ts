@@ -37,7 +37,10 @@ export namespace AutoMovieMotionHumanAffordance {
   ): IAutoMovieMotionHumanPlay {
     const { door, handle, duration, hand: side, reach } = props;
     return followHandle({
-      name: "openDoor", target: { type: "site", entity: door, site: handle }, side, duration,
+      name: "openDoor",
+      target: { type: "site", entity: door, site: handle },
+      side,
+      duration,
       ...(reach === undefined ? {} : { reach }),
     });
   }
@@ -76,7 +79,12 @@ export namespace AutoMovieMotionHumanAffordance {
     const { name = "followHandle", target, side, duration } = props;
     const aimed: IAutoMovieMotionHumanPhasesAimed = {
       type: "aimed",
-      reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target },
+      reach: {
+        type: "effector",
+        limb: side === "left" ? "leftArm" : "rightArm",
+        side,
+        target,
+      },
       target: { type: "grip", target, side },
     };
     return {
@@ -87,14 +95,24 @@ export namespace AutoMovieMotionHumanAffordance {
         base: { type: "entered", props: {} },
         parts: [{ type: "input", operation: "gripOn", name: "handle" }],
         policy: {
-          family: name, decisive: "held", yields: ["head"],
-          interrupts: { any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 }] },
+          family: name,
+          decisive: "held",
+          yields: ["head"],
+          interrupts: {
+            any: [
+              { window: { start: 0, end: 1 }, kind: "inertialize", entry: 0 },
+            ],
+          },
         },
       },
       binding: {
         timing: {
           phases: [
-            { name: "reach", event: false, length: reachLength(props.reach, aimed) },
+            {
+              name: "reach",
+              event: false,
+              length: reachLength(props.reach, aimed),
+            },
             { name: "held", length: { type: "at", time: duration } },
           ],
         },
@@ -102,8 +120,13 @@ export namespace AutoMovieMotionHumanAffordance {
           handle: {
             type: "gripOn",
             props: {
-              target, side, start: "start", time: "held", take: false,
-              recourse: ["lean", "step"], digits: { open: "closure" },
+              target,
+              side,
+              start: "start",
+              time: "held",
+              take: false,
+              recourse: ["lean", "step"],
+              digits: { open: "closure" },
             },
           },
         },
@@ -180,7 +203,10 @@ export namespace AutoMovieMotionHumanAffordance {
     relax?: IAutoMovieMotionHumanReachTiming;
   }
 
-  export interface IDrive extends Pick<IAutoMovieMotionHumanGrip.IDrive, "target" | "effector" | "mechanism"> {
+  export interface IDrive extends Pick<
+    IAutoMovieMotionHumanGrip.IDrive,
+    "target" | "effector" | "mechanism"
+  > {
     type: "drive";
     /** Seconds or steady pace from entry to the target. Omit for compiler aimed timing. */
     reach?: IAutoMovieMotionHumanReachTiming;
@@ -206,9 +232,16 @@ export namespace AutoMovieMotionHumanAffordance {
     manner?: IAutoMovieMotionManner;
     balance?: NonNullable<IAutoMovieMotionHumanPlay["binding"]>["balance"];
   }): IAutoMovieMotionHumanPlay {
-    const { reach, stroke, parts } = props.type === "insert" ? insert(props) : drive(props);
-    const gripClosed: number | undefined = props.type === "drive" ? props.gripClosed : undefined;
-    const approachLength: IAutoMovieMotionHumanPhases.Length = reachLength(props.reach, reach);
+    const { reach, stroke, parts } = props.type === "insert"
+      ? insert(props)
+      : drive(props);
+    const gripClosed: number | undefined = props.type === "drive"
+      ? props.gripClosed
+      : undefined;
+    const approachLength: IAutoMovieMotionHumanPhases.Length = reachLength(
+      props.reach,
+      reach,
+    );
     const relaxLength: IAutoMovieMotionHumanPhases.Length = props.relax === undefined
       ? approachLength
       : reachLength(props.relax, reach);
@@ -253,39 +286,70 @@ export namespace AutoMovieMotionHumanAffordance {
     parts: readonly IAutoMovieMotionHumanOperand[];
   }
 
-  function drive({ target, effector, mechanism, gripClosed }: IDrive): IOperation {
+  function drive(
+    { target, effector, mechanism, gripClosed }: IDrive,
+  ): IOperation {
     const side = effector.side;
     return {
       reach: {
         type: "aimed",
-        reach: { type: "effector", limb: side === "left" ? "leftArm" : "rightArm", side, target, effector },
-        target: gripClosed === undefined ? 0 : { type: "grip", target, side, mechanism: mechanism.type },
+        reach: {
+          type: "effector",
+          limb: side === "left" ? "leftArm" : "rightArm",
+          side,
+          target,
+          effector,
+        },
+        target: gripClosed === undefined
+          ? 0
+          : { type: "grip", target, side, mechanism: mechanism.type },
       },
       stroke: {
         type: "operation",
-        operation: { type: "gripDrive", props: { target, effector, mechanism, time: "start", holdEnd: "end" } },
-      },
-      parts: [{
-        type: "gripDrive",
-        props: {
-          target, effector, mechanism, time: "ready", driveStart: "strokeStart",
-          holdEnd: "strokeEnd", release: "relax", end: "end",
+        operation: {
+          type: "gripDrive",
+          props: { target, effector, mechanism, time: "start", holdEnd: "end" },
         },
-      }],
+      },
+      parts: [
+        {
+          type: "gripDrive",
+          props: {
+            target,
+            effector,
+            mechanism,
+            time: "ready",
+            driveStart: "strokeStart",
+            holdEnd: "strokeEnd",
+            release: "relax",
+            end: "end",
+          },
+        },
+      ],
     };
   }
 
-  function insert({ prop, tip, side, depth, socket, outcome, speed, cycleSeconds }: IInsertion): IOperation {
+  function insert(
+    { prop, tip, side, depth, socket, outcome, speed, cycleSeconds }: IInsertion,
+  ): IOperation {
     const home: IAutoMovieMotionFrameTarget = {
-      type: "within", of: socket, ...(depth === undefined ? {} : { depth }),
+      type: "within",
+      of: socket,
+      ...(depth === undefined ? {} : { depth }),
     };
     const mouth: IAutoMovieMotionHumanEffectorGoal = {
-      effector: { type: "held", prop, site: tip }, target: socket, align: "contact",
+      effector: { type: "held", prop, site: tip },
+      target: socket,
+      align: "contact",
     };
     const stroke: IAutoMovieMotionHumanRepeatBetween = {
-      type: "between", from: mouth, to: { ...mouth, target: home },
+      type: "between",
+      from: mouth,
+      to: { ...mouth, target: home },
     };
-    const count: number = outcome.type === "withdraw" ? outcome.strokes ?? 1 : 1;
+    const count: number = outcome.type === "withdraw"
+      ? (outcome.strokes ?? 1)
+      : 1;
     return {
       reach: {
         type: "aimed", reach: { type: "frames", from: { type: "site", entity: prop, site: tip }, to: socket },

@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieCompilerMotion,
+  IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
 

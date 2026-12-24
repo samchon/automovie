@@ -1,11 +1,11 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryNaturalSpline as Spline } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryNaturalSpline as Spline,
+} from "@automovie/geometry";
 import type { IAutoMovieNaturalCubicSpline } from "@automovie/interface";
 
 import type { IHumanLimbForm } from "./IHumanLimbForm";
 import type { IHumanLimbSkin } from "./IHumanLimbSkin";
-
-/** A swelling is nothing beyond this many of its spans: exp(-16) of a height is below a thousandth of a micrometre per millimetre. */
-const SPANS: number = 4;
 
 /**
  * Skin of a limb: an ellipse round the bones that carries the limb's swellings.
@@ -21,16 +21,30 @@ export function shapeHumanLimb(
   { stations, swellings, reach: { round = [] } }: IHumanLimbForm, radii: readonly number[],
   heights: Readonly<Record<string, number>>,
 ): IHumanLimbSkin {
-  const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(stations.map(({ place }) => place), values);
-  const breadth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! / (1 + ratio)));
-  const depth: IAutoMovieNaturalCubicSpline = line(stations.map(({ ratio }, i) => 2 * radii[i]! * ratio / (1 + ratio)));
-  const square: IAutoMovieNaturalCubicSpline = line(stations.map((station) => station.square));
-  const side: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => station.side * radii[i]!));
-  const front: IAutoMovieNaturalCubicSpline = line(stations.map((station, i) => station.front * radii[i]!));
+  const line = (values: number[]): IAutoMovieNaturalCubicSpline => Spline.create(
+    stations.map(({ place }) => place),
+    values,
+  );
+  const breadth: IAutoMovieNaturalCubicSpline = line(
+    stations.map(({ ratio }, i) => 2 * radii[i]! / (1 + ratio)),
+  );
+  const depth: IAutoMovieNaturalCubicSpline = line(
+    stations.map(({ ratio }, i) => 2 * radii[i]! * ratio / (1 + ratio)),
+  );
+  const square: IAutoMovieNaturalCubicSpline = line(
+    stations.map((station) => station.square),
+  );
+  const side: IAutoMovieNaturalCubicSpline = line(
+    stations.map((station, i) => station.side * radii[i]!),
+  );
+  const front: IAutoMovieNaturalCubicSpline = line(
+    stations.map((station, i) => station.front * radii[i]!),
+  );
   const lifts: [Pick<IHumanLimbForm.ISwelling, "place" | "direction" | "above" | "below" | "width">, number][] = [];
   for (const [name, swelling] of Object.entries(swellings)) {
     lifts.push([swelling, heights[name]!]);
-    if (swelling.paired) lifts.push([{ ...swelling, direction: 180 - swelling.direction }, heights[name]!]);
+    if (swelling.paired)
+      lifts.push([{ ...swelling, direction: 180 - swelling.direction }, heights[name]!]);
   }
   return {
     middle: (place) => [Spline.evaluate(side, place), Spline.evaluate(front, place)],
@@ -51,10 +65,19 @@ export function shapeHumanLimb(
   };
 }
 
+/** A swelling is nothing beyond this many of its spans: exp(-16) of a height is below a thousandth of a micrometre per millimetre. */
+const SPANS: number = 4;
+
 /** Share of its radius that a limb keeps towards a free end. */
-function closeHumanLimb({ from, to, power }: IHumanLimbForm.IRound, place: number): number {
+function closeHumanLimb(
+  { from, to, power }: IHumanLimbForm.IRound,
+  place: number,
+): number {
   const way: number = Math.min(1, Math.max(0, (place - from) / (to - from)));
-  return AutoMovieGeometryMath.pow(1 - AutoMovieGeometryMath.pow(way, power), 1 / power);
+  return AutoMovieGeometryMath.pow(
+    1 - AutoMovieGeometryMath.pow(way, power),
+    1 / power,
+  );
 }
 
 /** Shortest turn from one direction to another, in degrees. */

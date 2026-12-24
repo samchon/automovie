@@ -9,5 +9,10 @@ import { findMoment } from "./findMoment";
  * @returns -1 when it was not found, with the fault in the report.
  */
 export function choiceMoment(reading: IReading, entry: IReadingEntry): number {
-  return findMoment(reading, entry, { type: "edge", statement: entry.node.id, side: "begin" }, entry.segments);
+  return findMoment(
+    reading,
+    entry,
+    { type: "edge", statement: entry.node.id, side: "begin" },
+    entry.segments,
+  );
 }

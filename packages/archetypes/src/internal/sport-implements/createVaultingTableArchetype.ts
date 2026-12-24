@@ -9,8 +9,6 @@ import { VAULTING_TABLE_REFERENCE } from "./VAULTING_TABLE_REFERENCE";
 import { VAULTING_TABLE_UNITS } from "./VAULTING_TABLE_UNITS";
 import { declareVaultingTable } from "./declareVaultingTable";
 
-type Dimension = AutoMovieArchetypeVaultingTable.Dimension;
-
 /** Declare a vaulting table. */
 export function createVaultingTableArchetype(
   params: AutoMovieArchetypeVaultingTable.IParams,
@@ -59,3 +57,5 @@ export function createVaultingTableArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeVaultingTable.Dimension;

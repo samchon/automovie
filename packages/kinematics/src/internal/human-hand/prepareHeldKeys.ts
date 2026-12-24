@@ -1,18 +1,18 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryMotionSampling as Sampling,
-  AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as DefaultRom } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieJointPose,
   IAutoMovieMotionHumanPartPoseKeys,
   IAutoMovieMotionHumanPosture,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { preparePairs } from "../audit/preparePairs";
@@ -54,14 +54,18 @@ export function prepareHeldKeys(
   const digit = heldPad(by.digit);
   const pad = rigSite(rig, bones, handSite(side, digit));
   const root = grip && Rigid.prepareCompose(grip)(custody.value.frame);
-  const opening = root && context.props.drives?.at(prop, by.site, { filmSecond: from }, root);
-  const stop = root && context.props.drives?.at(prop, by.site, { filmSecond: to }, root);
+  const opening = root &&
+    context.props.drives?.at(prop, by.site, { filmSecond: from }, root);
+  const stop = root &&
+    context.props.drives?.at(prop, by.site, { filmSecond: to }, root);
   if (!opening || !stop || !pad)
     return motionFailure("motion.hand", "reference", by.site, "the moving contact and the entered pad",
       "The held digit cannot read both stops on this prop.", [row.action, prop, by.site]);
   // Fall back to the endpoint budget used by prepareLimbFit only in the
   // absence of a more specific contact.point on this action.
-  const precision = row.defaults.some((item) => item.key === "contact.point") ? handPrecision(row) : undefined;
+  const precision = row.defaults.some((item) => item.key === "contact.point")
+    ? handPrecision(row)
+    : undefined;
   if (precision && !precision.success) return precision;
   const tolerance = precision?.value.metres ?? 0.001;
   const solver = prepareDigitSolver(rig, side, digit, tolerance);
@@ -76,11 +80,22 @@ export function prepareHeldKeys(
     material.length = 0;
     const extent = length / 2;
     const near = local.y < 0 ? -width / 2 : width / 2;
-    for (const x of new Set([Math.max(-extent, Math.min(extent, local.x)), 0, -extent, extent]))
+    for (
+      const x of
+      new Set([Math.max(-extent, Math.min(extent, local.x)), 0, -extent, extent])
+    )
       for (const y of [near, -near]) material.push({ x, y, z: 0 });
     const clampedZ = Math.max(-extent, Math.min(extent, local.z));
     for (const z of new Set([clampedZ, 0, -extent, extent])) {
-      for (const x of new Set([Math.max(-extent, Math.min(extent, local.x)), 0, -extent, extent])) {
+      for (
+        const x of
+        new Set([
+          Math.max(-extent, Math.min(extent, local.x)),
+          0,
+          -extent,
+          extent,
+        ])
+      ) {
         material.push({ x, y: 0, z });
       }
     }
@@ -90,16 +105,26 @@ export function prepareHeldKeys(
   const digitBones = digitChains(side)[by.digit];
   const digitSet = new Set<string>(digitBones);
   const bodyGeo = rig.geometry ?? rig.segments ?? rig.profile;
-  const selfPairs = bodyGeo ? preparePairs(bodyGeo, null, digitSet, true) : undefined;
+  const selfPairs = bodyGeo
+    ? preparePairs(bodyGeo, null, digitSet, true)
+    : undefined;
   const selfSlots = bodyGeo
-    ? bodyGeo.segments.filter((s) => s.shapes.length).map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
+    ? bodyGeo.segments.filter((s) => s.shapes.length).map(({ bone }) => ({
+        bone,
+        index: Index[bone as Bone],
+      }))
     : [];
   const clearLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
   const scanners = digitBones.map((bone) => {
     const constraint = rig.skeleton!.bones.find((item) => item.bone === bone)?.constraint ?? DefaultRom[bone];
-    return { bone, scan: constraint ? Rom.prepareScanJointRom(bone, constraint) : null };
+    return {
+      bone,
+      scan: constraint ? Rom.prepareScanJointRom(bone, constraint) : null,
+    };
   });
-  const evalDigitPose = (jointsList: readonly IAutoMovieJointPose[]): { selfDepth: number; romExcess: number } => {
+  const evalDigitPose = (
+    jointsList: readonly IAutoMovieJointPose[],
+  ): { selfDepth: number; romExcess: number } => {
     let romExcess = 0;
     const byBone = new Map(jointsList.map((j) => [j.bone, j]));
     for (const { bone, scan } of scanners) {
@@ -178,7 +203,9 @@ export function prepareHeldKeys(
     if (bestScore === 0) break;
     const startPose = seededPose(offset);
     for (const point of material) {
-      const first = point === local && !offset ? undefined : solver.value(startPose, open(point));
+      const first = point === local && !offset
+        ? undefined
+        : solver.value(startPose, open(point));
       if (first && first.residual > tolerance) {
         residual = Math.min(residual, first.residual);
         continue;
@@ -186,7 +213,10 @@ export function prepareHeldKeys(
       const initial = new Map(entered.map((joint) => [joint.bone, joint]));
       for (const joint of first?.joints ?? []) initial.set(joint.bone, joint);
       const startJoints = [...initial.values()];
-      const last = solver.value({ ...pose, joints: startJoints }, closed(point));
+      const last = solver.value(
+        { ...pose, joints: startJoints },
+        closed(point),
+      );
       residual = Math.min(residual, last.residual);
       if (last.residual > tolerance) continue;
       const stopMap = new Map(initial);
@@ -195,10 +225,23 @@ export function prepareHeldKeys(
       const evStart = evalDigitPose(startJoints);
       const evSpan = interpSpan(startJoints, stopMap);
       const evEnd = evalDigitPose(endJoints);
-      const evEntry = first && hasEntryRamp ? interpSpan(entered, initial) : { selfDepth: 0, romExcess: 0 };
-      const maxSelf = Math.max(evStart.selfDepth, evSpan.selfDepth, evEnd.selfDepth, evEntry.selfDepth);
-      const maxRom = Math.max(evStart.romExcess, evSpan.romExcess, evEnd.romExcess, evEntry.romExcess);
-      const score = Math.max(0, maxSelf - clearLimit) * 1000 + Math.max(0, maxRom - Rom.ROM_TOLERANCE);
+      const evEntry = first && hasEntryRamp
+        ? interpSpan(entered, initial)
+        : { selfDepth: 0, romExcess: 0 };
+      const maxSelf = Math.max(
+        evStart.selfDepth,
+        evSpan.selfDepth,
+        evEnd.selfDepth,
+        evEntry.selfDepth,
+      );
+      const maxRom = Math.max(
+        evStart.romExcess,
+        evSpan.romExcess,
+        evEnd.romExcess,
+        evEntry.romExcess,
+      );
+      const score = Math.max(0, maxSelf - clearLimit) * 1000 +
+        Math.max(0, maxRom - Rom.ROM_TOLERANCE);
       if (score < bestScore) {
         bestScore = score;
         entryFit = first?.joints;
@@ -210,26 +253,53 @@ export function prepareHeldKeys(
   if (!stopFit)
     return motionFailure("motion.hand", "reach", residual, `at most ${tolerance} m of pad error`,
       "No material point on the grip is reachable at both stops.", [row.action, prop, by.site]);
-  function angles(fit: readonly IAutoMovieJointPose[]): IAutoMovieMotionHumanPosture["joints"] {
+  function angles(
+    fit: readonly IAutoMovieJointPose[],
+  ): IAutoMovieMotionHumanPosture["joints"] {
     const result: IAutoMovieMotionHumanPosture["joints"] = {};
-    for (const joint of fit) result[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+    for (const joint of fit)
+      result[joint.bone] =
+      [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
     return result;
   }
   const joints = angles(stopFit);
   const initial = angles(entryFit ?? []);
-  function key(at: string, angles: typeof joints): IAutoMovieMotionHumanPartPoseKeys.IKey<string> {
-    return { time: at, stop: true, posture: {
-      root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints: angles,
-    } };
+  function key(
+    at: string,
+    angles: typeof joints,
+  ): IAutoMovieMotionHumanPartPoseKeys.IKey<string> {
+    return {
+      time: at,
+      stop: true,
+      posture: {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        limbs: {},
+        joints: angles,
+      },
+    };
   }
   const keys = [key(start, initial), key(time, joints)];
-  if (entryFit && (times.get("start") ?? from) < from) keys.unshift(key("start", {}));
+  if (entryFit && (times.get("start") ??
+    from) < from)
+    keys.unshift(key("start", {}));
   if (to !== times.get(holdEnd)) keys.push(key(holdEnd, joints));
   keys.push(key(end, initial));
-  const track = poseKeys(row, { frame: "entry", channels: [`${side}Hand`], keys }, entry.root, entered,
-    digitChains(side)[by.digit], Sampling.prepareMinimumJerk());
+  const track = poseKeys(
+    row,
+    { frame: "entry", channels: [`${side}Hand`], keys },
+    entry.root,
+    entered,
+    digitChains(side)[by.digit],
+    Sampling.prepareMinimumJerk(),
+  );
   // Detect overflow in curve rate arithmetic.
-  if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
+  if (
+    !track ||
+    [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity)
+  )
     return motionFailure("motion.hand", "timing", time, "a representable drive and return",
       "The digit curve has invalid timing or rates.", [row.action, prop]);
   return { success: true, value: track };

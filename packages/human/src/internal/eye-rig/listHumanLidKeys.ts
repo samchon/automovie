@@ -23,9 +23,11 @@ export function listHumanLidKeys(
     name: string,
     levels: readonly number[],
   ): IAutoMovieHumanSkinInstancePatch[] {
-    return levels.map((level: number): IAutoMovieHumanSkinInstancePatch => ({
-      expressionWeights: { [`${name}${suffix}`]: level },
-    }));
+    return levels.map(
+      (level: number): IAutoMovieHumanSkinInstancePatch => ({
+        expressionWeights: { [`${name}${suffix}`]: level },
+      }),
+    );
   }
   function gaze(flexion: number, twist: number): IAutoMovieJointPose[] {
     return [{ bone: `${side}Eye`, flexion, abduction: null, twist }];
@@ -39,8 +41,12 @@ export function listHumanLidKeys(
       [-HUMAN_EYE_TURN.up, 0],
       [0, outward * HUMAN_EYE_TURN.outer],
       [0, -outward * HUMAN_EYE_TURN.inner],
-    ].flatMap(([flexion, twist]: number[]): IAutoMovieHumanSkinInstancePatch[] =>
-      HUMAN_LID_KEYS.eye.map((share: number): IAutoMovieHumanSkinInstancePatch => ({
+    ].flatMap((
+      [flexion, twist]: number[],
+    ): IAutoMovieHumanSkinInstancePatch[] =>
+      HUMAN_LID_KEYS.eye.map((
+        share: number,
+      ): IAutoMovieHumanSkinInstancePatch => ({
         joints: gaze(share * flexion!, share * twist!),
       }))),
     {

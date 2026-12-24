@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMatrix4 } from "@automovie/geometry";
-import type { IAutoMovieMatrix4, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieMatrix4,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { ISplitNodeMatrix } from "./ISplitNodeMatrix";
 
@@ -15,10 +18,14 @@ import type { ISplitNodeMatrix } from "./ISplitNodeMatrix";
 export function splitNodeMatrix(matrix: readonly number[]): ISplitNodeMatrix {
   const [a, b, c, , d, e, f, , g, h, i]: readonly number[] = matrix;
   const mirrored: boolean =
-    a! * (e! * i! - f! * h!) - d! * (b! * i! - c! * h!) + g! * (b! * f! - c! * e!) <
+    a! * (e! * i! -
+      f! * h!) - d! * (b! * i! -
+      c! * h!) + g! * (b! * f! -
+      c! * e!) <
     0;
   const basis: number[] = [...matrix];
-  if (mirrored) for (let row: number = 0; row < 3; ++row) basis[row] = -basis[row]!;
+  if (mirrored)
+    for (let row: number = 0; row < 3; ++row) basis[row] = -basis[row]!;
   const parts: IAutoMovieMatrix4.IDecomposeResult =
     AutoMovieGeometryMatrix4.decompose(basis);
   const transform: IAutoMovieTransform = {

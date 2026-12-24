@@ -1,5 +1,9 @@
 import type {
-  IAutoMovieMotionInterval, IAutoMovieResolvedFrame, IAutoMovieStagedEvent, IAutoMovieStagedMotion, IAutoMovieStagingReport,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagedEvent,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingReport,
 } from "@automovie/interface";
 
 import { addressText } from "./addressText";
@@ -28,28 +32,46 @@ export function declaredContact(
   second: number,
   window: IAutoMovieMotionInterval,
 ): IAutoMovieStagedEvent | string {
-  const unknown: readonly string[] = subjects.filter(({ body }): boolean => body === null).map(({ id }): string => id);
+  const unknown: readonly string[] = subjects.filter(({ body }): boolean => body === null).map(
+    ({ id }): string => id,
+  );
   if (unknown.length)
     return `No body of the staging is called ${unknown.join(" or ")}, so a contact with it cannot be tested. ` +
       "Declare it as a body, at rest if nothing moves it.";
-  const declared: ReadonlySet<number> = new Set(subjects.map(({ body }): number => body!));
+  const declared: ReadonlySet<number> = new Set(
+    subjects.map(({ body }): number => body!),
+  );
   function joins(bodies: Iterable<number>): boolean {
-    return new Set([...bodies].filter((body): boolean => declared.has(body))).size > 1;
+    return new Set([...bodies].filter((body): boolean => declared.has(body))).size >
+      1;
   }
-  const touches: readonly IAutoMovieStagedEvent[] = motion.events.filter((event): boolean =>
+  const touches: readonly IAutoMovieStagedEvent[] = motion.events.filter((
+    event,
+  ): boolean =>
     isTouch(event) && joins(event.bodies));
-  function nearest(list: readonly IAutoMovieStagedEvent[]): IAutoMovieStagedEvent | null {
-    return list.reduce<IAutoMovieStagedEvent | null>((best, event): IAutoMovieStagedEvent =>
-      best && Math.abs(best.second - second) <= Math.abs(event.second - second) ? best : event, null);
+  function nearest(
+    list: readonly IAutoMovieStagedEvent[],
+  ): IAutoMovieStagedEvent | null {
+    return list.reduce<IAutoMovieStagedEvent | null>(
+      (best, event): IAutoMovieStagedEvent =>
+        best && Math.abs(best.second - second) <= Math.abs(event.second - second)
+          ? best
+          : event,
+      null,
+    );
   }
-  const found: IAutoMovieStagedEvent | null = nearest(touches.filter((event): boolean =>
+  const found: IAutoMovieStagedEvent | null = nearest(touches.filter((
+    event,
+  ): boolean =>
     event.second >= window.start && event.second <= window.end));
   if (found) return found;
 
   const pair: string = subjects.map(({ id }): string => id).join(" and ");
   const other: IAutoMovieStagedEvent | null = nearest(touches);
   const missed: string[] = [];
-  const asked: ReadonlySet<string> = new Set(motion.relations.filter(({ a, b }): boolean => joins([...owners(a), ...owners(b)]))
+  const asked: ReadonlySet<string> = new Set(motion.relations.filter((
+    { a, b },
+  ): boolean => joins([...owners(a), ...owners(b)]))
     .map(({ statement }): string => addressText(statement)));
   for (const { statement, answers } of report?.statements ?? [])
     for (const { outcome } of asked.has(addressText(statement)) ? answers : [])
@@ -62,5 +84,7 @@ export function declaredContact(
 
 /** The bodies that a frame is placed by. The world is none of them. */
 function owners(frame: IAutoMovieResolvedFrame): readonly number[] {
-  return frame.type === "derived" ? [...frame.bodies, ...frame.of.flatMap(owners)] : [frame.body];
+  return frame.type === "derived"
+    ? [...frame.bodies, ...frame.of.flatMap(owners)]
+    : [frame.body];
 }

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IArticulatedJacobianMassSegment } from "./IArticulatedJacobianMassSegment";
 import type { IArticulatedJacobianScrew } from "./IArticulatedJacobianScrew";

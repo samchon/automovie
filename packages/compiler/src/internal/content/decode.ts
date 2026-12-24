@@ -2,22 +2,22 @@ import { BUFFERS } from "./BUFFERS";
 import type { IBufferKind } from "./IBufferKind";
 import { KIND } from "./KIND";
 
-const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
-
-/**
- * Letters that one call takes as arguments. Each one takes 8 bytes of the stack, so a
- * call takes 32 KiB of about 1 MiB that a thread may have.
- */
-const LETTERS: number = 4096;
+const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] ===
+  1;
 
 /** Read the bytes of `encode`. Give it only bytes whose digest was compared. */
 export function decode(bytes: Uint8Array): unknown {
-  const view: DataView = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  const view: DataView = new DataView(
+    bytes.buffer,
+    bytes.byteOffset,
+    bytes.byteLength,
+  );
   let offset: number = 0;
 
   /** Pass a number of bytes and give the place where they begin. */
   function take(size: number): number {
-    if (size > bytes.length - offset) throw new RangeError("Truncated compiler data");
+    if (size > bytes.length - offset)
+      throw new RangeError("Truncated compiler data");
     offset += size;
     return offset - size;
   }
@@ -36,7 +36,11 @@ export function decode(bytes: Uint8Array): unknown {
     let result: string = "";
     while (at < offset) {
       const codes: number[] = [];
-      for (const end: number = Math.min(offset, at + 2 * LETTERS); at < end; at += 2)
+      for (
+        const end: number = Math.min(offset, at + 2 * LETTERS);
+        at < end;
+        at += 2
+      )
         codes.push(bytes[at]! | (bytes[at + 1]! << 8));
       result += String.fromCharCode(...codes);
     }
@@ -48,9 +52,14 @@ export function decode(bytes: Uint8Array): unknown {
     if (!kind) throw new TypeError("Unknown compiler buffer");
     const start: number = take(count() * kind.width);
     // The `slice` of a Node `Buffer` shares the memory of its pool.
-    const copy: Uint8Array<ArrayBuffer> = Uint8Array.prototype.slice.call(bytes, start, offset);
+    const copy: Uint8Array<ArrayBuffer> = Uint8Array.prototype.slice.call(
+      bytes,
+      start,
+      offset,
+    );
     if (kind.width > 1 && !IS_LITTLE_ENDIAN)
-      for (let i: number = 0; i < copy.length; i += kind.width) copy.subarray(i, i + kind.width).reverse();
+      for (let i: number = 0; i < copy.length; i += kind.width)
+        copy.subarray(i, i + kind.width).reverse();
     return kind.create(copy.buffer);
   }
 
@@ -89,18 +98,30 @@ export function decode(bytes: Uint8Array): unknown {
 
   function read(): unknown {
     switch (bytes[take(1)]) {
-      case KIND.undefined: return undefined;
-      case KIND.null: return null;
-      case KIND.false: return false;
-      case KIND.true: return true;
-      case KIND.number: return view.getFloat64(take(8), true);
-      case KIND.string: return text();
-      case KIND.list: return list();
-      case KIND.buffer: return buffer();
-      case KIND.map: return map();
-      case KIND.record: return record();
-      case KIND.bigint: return BigInt(text());
-      default: throw new TypeError("Unknown compiler value");
+      case KIND.undefined:
+        return undefined;
+      case KIND.null:
+        return null;
+      case KIND.false:
+        return false;
+      case KIND.true:
+        return true;
+      case KIND.number:
+        return view.getFloat64(take(8), true);
+      case KIND.string:
+        return text();
+      case KIND.list:
+        return list();
+      case KIND.buffer:
+        return buffer();
+      case KIND.map:
+        return map();
+      case KIND.record:
+        return record();
+      case KIND.bigint:
+        return BigInt(text());
+      default:
+        throw new TypeError("Unknown compiler value");
     }
   }
 
@@ -108,3 +129,9 @@ export function decode(bytes: Uint8Array): unknown {
   if (offset !== bytes.length) throw new RangeError("Trailing compiler data");
   return value;
 }
+
+/**
+ * Letters that one call takes as arguments. Each one takes 8 bytes of the stack, so a
+ * call takes 32 KiB of about 1 MiB that a thread may have.
+ */
+const LETTERS: number = 4096;

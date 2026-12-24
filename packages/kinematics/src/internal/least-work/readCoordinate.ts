@@ -22,18 +22,28 @@ export function readCoordinate(
   const covering: readonly IAutoMovieResolvedPieces[] = pieces.filter(
     (one: IAutoMovieResolvedPieces): boolean => one.body === body && one.interval.start <= second && second <= one.interval.end,
   );
-  const own: IAutoMovieResolvedPieces | undefined = side === "left" ? covering[0] : covering.at(-1);
+  const own: IAutoMovieResolvedPieces | undefined = side === "left"
+    ? covering[0]
+    : covering.at(-1);
   const { rig, start } = bodies[body]!;
   const value: Float64Array = new Float64Array(1);
   const rate: Float64Array = new Float64Array(1);
   let [sum, change]: [number, number] = [0, 0];
   for (const coordinate of coordinates) {
-    const curve: IAutoMovieStagedCurve | null = own?.coordinates[coordinate] ?? null;
+    const curve: IAutoMovieStagedCurve | null = own?.coordinates[coordinate] ??
+      null;
     if (curve === null) {
-      sum += own?.still[coordinate] ?? start?.values[coordinate] ?? rig.coordinates[coordinate]!.rest;
+      sum +=
+        own?.still[coordinate] ?? start?.values[coordinate] ?? rig.coordinates[coordinate]!.rest;
       continue;
     }
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, value, rate);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      side,
+      value,
+      rate,
+    );
     sum += value[0]!;
     change += rate[0]!;
   }

@@ -7,9 +7,6 @@ import { touching } from "../contact-surfaces/touching";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 import { declareClamshell } from "./declareClamshell";
 
-type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
-type Affordance = AutoMovieArchetypeCompactMirror.Affordance;
-
 /** A shut pocket compact with a mirrored lid. */
 export function createClamshellCompact(
   params: AutoMovieArchetypeCompactMirror.ICompactParams,
@@ -59,3 +56,6 @@ export function createClamshellCompact(
     },
   };
 }
+type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
+
+type Affordance = AutoMovieArchetypeCompactMirror.Affordance;

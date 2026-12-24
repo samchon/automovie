@@ -1,4 +1,7 @@
-import type { IAutoMovieCamera, IAutoMovieProjectToNdc } from "@automovie/interface";
+import type {
+  IAutoMovieCamera,
+  IAutoMovieProjectToNdc,
+} from "@automovie/interface";
 
 import type { IBodyInFrame } from "./IBodyInFrame";
 

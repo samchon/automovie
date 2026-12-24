@@ -1,8 +1,11 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieViewChain } from "../../../../geometry/loft/IAutoMovieViewChain";
 import { AutoMovieGeometryViewChain } from "../../../../geometry/surface/AutoMovieGeometryViewChain";
 import type { Reader } from "../Reader";
-import type { IAutoMovieViewChain } from "../../../../geometry/loft/IAutoMovieViewChain";
 
 /** Admit the jet reader of field inputs. */
 export function reader(

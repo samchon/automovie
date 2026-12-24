@@ -36,27 +36,56 @@ export function referHeldPiece(
   const { contacts } = phases[span.phase]!;
   const time: number = span.end - span.begin;
   const piece = { phase: span.phase, begin: span.begin, length: time };
-  const ways: readonly ILevelPolynomials[] = holds.map(({ at }) => cutLevelCurve(at, span, turn, set));
-  const corners = (at: number): readonly Vector[] => placeMassContacts(group, piece, at, false).flatMap((contact) => contact.corners);
+  const ways: readonly ILevelPolynomials[] = holds.map(({ at }) =>
+    cutLevelCurve(at, span, turn, set),
+  );
+  const corners = (at: number): readonly Vector[] => placeMassContacts(group, piece, at, false).flatMap(
+    (contact) => contact.corners,
+  );
 
   let about: ILevelPolynomials = { x: [0], y: [0], z: [0] };
   const gather = ({ x, y, z }: ILevelPolynomials, part: number): void => {
-    about = { x: add(about.x, x, part), y: add(about.y, y, part), z: add(about.z, z, part) };
+    about =
+      { x: add(about.x, x, part), y: add(about.y, y, part), z: add(about.z, z, part) };
   };
   const turns: boolean = contacts.some((contact) => contact.turns);
   if (turns) {
-    const [from, to]: readonly [Vector, Vector] = [V.mean(corners(0)), V.mean(corners(time))];
-    const line = (axis: "x" | "y" | "z"): number[] => [from[axis], (to[axis] - from[axis]) / time];
+    const [from, to]: readonly [Vector, Vector] = [
+      V.mean(corners(0)),
+      V.mean(corners(time)),
+    ];
+    const line = (axis: "x" | "y" | "z"): number[] => [
+      from[axis],
+      (to[axis] - from[axis]) / time,
+    ];
     about = { x: line("x"), y: line("y"), z: line("z") };
   } else if (contacts.length) {
-    const all: readonly Vector[] = contacts.flatMap((contact) => contact.corners);
+    const all: readonly Vector[] = contacts.flatMap(
+      (contact) => contact.corners,
+    );
     const { x, y, z }: Vector = V.mean(all);
     gather({ x: [x], y: [y], z: [z] }, 1);
-    for (const contact of contacts) if (contact.moves) gather(cutLevelCurve(contact.moves, span, turn), contact.corners.length / all.length);
+    for (const contact of contacts)
+      if (contact.moves)
+      gather(cutLevelCurve(contact.moves, span, turn), contact.corners.length / all.length);
   } else for (const way of ways) gather(way, 1 / ways.length);
 
-  const read = ({ x, y, z }: ILevelPolynomials, at: number): Vector => ({ x: readPolynomial(x, at), y: readPolynomial(y, at), z: readPolynomial(z, at) });
-  const arms: readonly (readonly Vector[])[] = READ.map((part) => [...corners(part * time), ...ways.map((way) => read(way, part * time))]
+  const read = ({ x, y, z }: ILevelPolynomials, at: number): Vector => ({
+    x: readPolynomial(x, at),
+    y: readPolynomial(y, at),
+    z: readPolynomial(z, at),
+  });
+  const arms: readonly (readonly Vector[])[] = READ.map((part) => [...corners(part * time), ...ways.map((
+    way,
+  ) => read(way, part * time))]
     .map((place) => V.subtract(place, read(about, part * time))));
-  return { about, moving: turns || contacts.some(({ slid }) => slid.length > 0) || arms.some((own) => own.some((arm, index) => V.distance(arm, arms[0]![index]!) > FIXED * length)) };
+  return {
+    about,
+    moving: turns || contacts.some(({ slid }) => slid.length > 0) || arms.some((
+      own,
+    ) => own.some((
+      arm,
+      index,
+    ) => V.distance(arm, arms[0]![index]!) > FIXED * length)),
+  };
 }

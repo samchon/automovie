@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieJointPose,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { ApplyGoals } from "../human-action/ApplyGoals";
@@ -15,14 +15,6 @@ import { refuseAction } from "../performance/refuseAction";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import { layJoints } from "./layJoints";
-
-type Look = Extract<IHumanAction.Part, { type: "lookAt" }>;
-
-interface IHeldLook {
-  readonly start: number;
-  readonly end: number;
-  readonly read: NonNullable<ReturnType<typeof prepareLook>["value"]>["read"];
-}
 
 /**
  * Prepare the looks at what the bodies themselves carry.
@@ -43,42 +35,91 @@ export function prepareHeldLook(
   const consumed: Set<IHumanAction.Part> = new Set();
   const refusals: IRefusal[] = [];
 
-  function apply(instant: Reader.IInstant, subject: Reader.ISubject): ReturnType<ApplyGoals> {
+  function apply(
+    instant: Reader.IInstant,
+    subject: Reader.ISubject,
+  ): ReturnType<ApplyGoals> {
     const { filmSecond: second, side } = instant;
     const laid: Map<Bone, IAutoMovieJointPose> = new Map();
     // A look weighs nothing at both of its ends, so either side of them is the pose beneath.
-    for (const { start, end, read } of looks.get(subject.id) ?? []) if (start < second && second < end)
-      for (const joint of read(second, side === "left").joints) laid.set(joint.bone, joint);
-    return { success: true, value: layJoints(subject, rigs.get(subject.id), laid) };
+    for (const { start, end, read } of looks.get(subject.id) ??
+      []) if (
+      start < second &&
+      second < end
+    )
+      for (const joint of read(second, side === "left").joints)
+        laid.set(joint.bone, joint);
+    return {
+      success: true,
+      value: layJoints(subject, rigs.get(subject.id), laid),
+    };
   }
 
-  const waiting: readonly { row: Reader.IAction; part: Look; start: number }[] = actions.flatMap(({ row, parts }) =>
-    parts.flatMap((part) => part.type === "lookAt" && pending.has(part)
-      ? [{ row, part, start: row.instants.find(({ name }) => name === part.props.start)?.filmSecond ?? row.entry }] : []));
+  const waiting: readonly { row: Reader.IAction; part: Look; start: number }[] = actions.flatMap(
+    ({ row, parts }) =>
+      parts.flatMap((part) =>
+        part.type === "lookAt" && pending.has(part)
+          ? [
+              {
+                row,
+                part,
+                start: row.instants.find(({ name }) => name === part.props.start)?.filmSecond ?? row.entry,
+              },
+            ]
+          : [],
+      ),
+  );
   // A later look starts from where an earlier one has turned the head.
-  for (const { row, part, start } of [...waiting].sort((a, b) => a.start - b.start)) {
+  for (
+    const { row, part, start } of
+    [...waiting].sort((a, b) => a.start - b.start)
+  ) {
     consumed.add(part);
     const { performer, interval } = row;
     if (start >= interval.end) continue;
     const { arrival, quiet, recruit } = part.props;
-    const refuse = (kind: string, value: string, expected: string, reason: string): void => {
-      refusals.push(refuseAction(row, motionFailure("motion.look", kind, value, expected, reason, ["props"]).errors));
+    const refuse = (
+      kind: string,
+      value: string,
+      expected: string,
+      reason: string,
+    ): void => {
+      refusals.push(
+        refuseAction(
+          row,
+          motionFailure("motion.look", kind, value, expected, reason, ["props"]).errors,
+        ),
+      );
     };
     if (arrival !== undefined && !quiet) {
-      refuse("service", arrival, "an instant that the clock can state before the bodies are solved",
-        `The look of ${performer} publishes "${arrival}" when it reaches something that a body carries.`);
+      refuse(
+        "service",
+        arrival,
+        "an instant that the clock can state before the bodies are solved",
+        `The look of ${performer} publishes "${arrival}" when it reaches something that a body carries.`,
+      );
       continue;
     }
     const rig = rigs.get(performer);
-    const opening: Reader.ISubject | undefined = settled(performer, { filmSecond: start, side: "right" });
+    const opening: Reader.ISubject | undefined = settled(performer, {
+      filmSecond: start,
+      side: "right",
+    });
     if (!rig || !opening) {
-      refuse("reference", performer, "a settled human body", `The body of ${performer} has no pose as its look opens.`);
+      refuse(
+        "reference",
+        performer,
+        "a settled human body",
+        `The body of ${performer} has no pose as its look opens.`,
+      );
       continue;
     }
     /** The first second at which the body or the target is missing. */
     let absent: number | undefined;
     // A cut action takes its look back by the cut.
-    const times: ReadonlyMap<string, number> = new Map(row.instants.map(({ name, filmSecond }) =>
+    const times: ReadonlyMap<string, number> = new Map(row.instants.map((
+      { name, filmSecond },
+    ) =>
       [name, Math.min(filmSecond, interval.end)]));
     const keys = prepareLook(
       { type: "lookAt", props: { ...part.props, recruit: recruit === "eyes" ? "eyes" : "head", hanging: undefined } },
@@ -106,11 +147,18 @@ export function prepareHeldLook(
         `${performer} or what it looks at has no place at ${absent.toFixed(3)} s.`);
     else {
       const own: IHeldLook[] = looks.get(performer) ?? [];
-      own.push({ start: keys.value.start, end: keys.value.end, read: keys.value.read });
+      own.push({
+        start: keys.value.start,
+        end: keys.value.end,
+        read: keys.value.read,
+      });
       looks.set(performer, own);
     }
   }
-  return { value: { performers: [...looks.keys()], consumed, apply }, refusals };
+  return {
+    value: { performers: [...looks.keys()], consumed, apply },
+    refusals,
+  };
 }
 
 export namespace prepareHeldLook {
@@ -118,7 +166,10 @@ export namespace prepareHeldLook {
     readonly actions: readonly IHumanAction[];
     readonly pending: ReadonlySet<IHumanAction.Part>;
     readonly rigs: Rigs;
-    settled(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
+    settled(
+      performer: string,
+      instant: Reader.IInstant,
+    ): Reader.ISubject | undefined;
     readonly carrier: NonNullable<IRetainedProps["carrier"]>;
   }
   export interface IOutput {
@@ -129,4 +180,12 @@ export namespace prepareHeldLook {
     readonly consumed: ReadonlySet<IHumanAction.Part>;
     readonly apply: ApplyGoals;
   }
+}
+
+type Look = Extract<IHumanAction.Part, { type: "lookAt" }>;
+
+interface IHeldLook {
+  readonly start: number;
+  readonly end: number;
+  readonly read: NonNullable<ReturnType<typeof prepareLook>["value"]>["read"];
 }

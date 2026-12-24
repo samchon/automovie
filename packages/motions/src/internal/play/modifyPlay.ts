@@ -7,12 +7,9 @@ import type {
   IAutoMovieMotionHumanPreparedCuts,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanFaceExpression } from "../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
 import { AutoMovieMotionHumanLook } from "../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPose } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
-import { AutoMovieMotionHumanFaceExpression } from "../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
-
-type Binding = IAutoMovieMotionHumanBinding<string, string>;
-type Timing = IAutoMovieMotionHumanComposition<string, string>["timing"];
 
 /** Rewrite a play's declaration with the changes of a production. */
 export function modifyPlay(
@@ -57,9 +54,18 @@ export function modifyPlay(
     if (timing.type !== "agreed") return timing;
     return {
       ...timing,
-      roles: Object.fromEntries(Object.entries(timing.roles).map(([name, role]) => [
-        name, { ...role, props: { ...role.props, manner: { ...role.props.manner, ...manner } } },
-      ])),
+      roles: Object.fromEntries(
+        Object.entries(timing.roles).map(([name, role]) => [
+          name,
+          {
+            ...role,
+            props: {
+              ...role.props,
+              manner: { ...role.props.manner, ...manner },
+            },
+          },
+        ]),
+      ),
     };
   }
 
@@ -80,10 +86,19 @@ export function modifyPlay(
     binding: bind(play.binding ?? {}),
   };
 }
+type Binding = IAutoMovieMotionHumanBinding<string, string>;
+
+type Timing = IAutoMovieMotionHumanComposition<string, string>["timing"];
 
 /** Give every cut that decays these seconds. */
-function released(cuts: IAutoMovieMotionHumanPreparedCuts, blend: number): IAutoMovieMotionHumanPreparedCuts {
-  return Object.fromEntries(Object.entries(cuts).map(([target, rows]) => [
-    target, rows?.map((row) => row.kind === "redirect" ? row : { ...row, blend }),
-  ]));
+function released(
+  cuts: IAutoMovieMotionHumanPreparedCuts,
+  blend: number,
+): IAutoMovieMotionHumanPreparedCuts {
+  return Object.fromEntries(
+    Object.entries(cuts).map(([target, rows]) => [
+      target,
+      rows?.map((row) => row.kind === "redirect" ? row : { ...row, blend }),
+    ]),
+  );
 }

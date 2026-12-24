@@ -1,7 +1,10 @@
 import type { ILooseState } from "./ILooseState";
 
 /** The movement at one second, as it is stored later. */
-export interface ILooseSample extends Pick<ILooseState, "places" | "speeds" | "rigids" | "turns"> {
+export interface ILooseSample extends Pick<
+  ILooseState,
+  "places" | "speeds" | "rigids" | "turns"
+> {
   /** Second. */
   readonly second: number;
 

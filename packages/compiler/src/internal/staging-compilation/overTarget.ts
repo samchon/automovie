@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPart, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -27,7 +30,9 @@ export function overTarget(props: {
 }): IAutoMovieResolvedPose | null {
   const { added, knot, open, carried } = props;
   let isMoved: boolean = false;
-  const bodies: readonly IAutoMovieResolvedPose.IBody[] = knot.pose.bodies.map((one): IAutoMovieResolvedPose.IBody => {
+  const bodies: readonly IAutoMovieResolvedPose.IBody[] = knot.pose.bodies.map((
+    one,
+  ): IAutoMovieResolvedPose.IBody => {
     const sum: ReturnType<typeof sumAdded> = sumAdded(added, one.body, knot.second, "left");
     const values: Float64Array = one.values.slice();
     if (sum !== null)

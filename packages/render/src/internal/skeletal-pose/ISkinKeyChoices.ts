@@ -11,5 +11,9 @@ export interface ISkinKeyChoices {
    * @param asked Every pose whose surface the choice asked for.
    * @param keys The poses that became keys, increasing.
    */
-  readonly write: (choice: ISkinKeyChoice, asked: readonly number[], keys: readonly number[]) => void;
+  readonly write: (
+    choice: ISkinKeyChoice,
+    asked: readonly number[],
+    keys: readonly number[],
+  ) => void;
 }

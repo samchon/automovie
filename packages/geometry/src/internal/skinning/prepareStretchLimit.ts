@@ -206,12 +206,7 @@ export function prepareStretchLimit(
             for (let d: number = 0; d < 3; ++d)
               previous[3 * row + d] = shift[3 * vertices[row]! + d]!;
           interpolate(
-            bracketedBisection(
-              violates,
-              0,
-              1,
-              Math.sqrt(Number.EPSILON),
-            ),
+            bracketedBisection(violates, 0, 1, Math.sqrt(Number.EPSILON)),
           );
         }
 

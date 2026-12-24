@@ -17,7 +17,6 @@ import type {
   IAutoMovieSceneCollision,
   IAutoMovieSweptCapsuleCollision,
 } from "..";
-
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 import type { IAutoMovieCompilerReader } from "./IAutoMovieCompilerReader";
 
@@ -50,13 +49,19 @@ export interface IAutoMovieCompilerInspection {
   ): IAutoMovieResult<IAutoMovieMeasurePhysicalJointLimits.IResult, IAutoMovieConstraintError, null>;
 
   /** Measure a declared grip or support against the observed frame. */
-  contact(request: IAutoMoviePlacedContact.IProps): IAutoMoviePlacedContact.IResult;
+  contact(
+    request: IAutoMoviePlacedContact.IProps,
+  ): IAutoMoviePlacedContact.IResult;
 
   /** Compare successive transforms, steps or custody observations. */
-  continuity(request: IAutoMoviePlacedContinuity.IProps): IAutoMoviePlacedContinuity.IResult;
+  continuity(
+    request: IAutoMoviePlacedContinuity.IProps,
+  ): IAutoMoviePlacedContinuity.IResult;
 
   /** Examine the full interval of a pair of capsules with affine endpoint motion. */
-  sweep(request: IAutoMovieSweptCapsuleCollision.IProps): IAutoMovieSweptCapsuleCollision.IResult;
+  sweep(
+    request: IAutoMovieSweptCapsuleCollision.IProps,
+  ): IAutoMovieSweptCapsuleCollision.IResult;
 
   /** Compare one placed layer within its budget and report every unresolved pair. */
   scene(

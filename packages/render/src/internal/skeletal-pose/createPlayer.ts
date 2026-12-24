@@ -8,8 +8,8 @@ import type {
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
 import type { IPlayer } from "./IPlayer";
-import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
 import { prepareDeferredMotionSampler } from "./prepareDeferredMotionSampler";
+import { prepareRebindableApplyPose } from "./prepareRebindableApplyPose";
 
 /**
  * Bind a clip to a built model and its rig, preparing the sampler, expression

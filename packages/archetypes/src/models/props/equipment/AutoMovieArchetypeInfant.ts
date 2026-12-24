@@ -72,7 +72,8 @@ export namespace AutoMovieArchetypeInfant {
    * and the head falls back 45 degrees unless the author states others.
    */
   export interface IParams
-    extends Record<Exclude<Dimension, "back" | "neck">, number>,
+    extends
+      Record<Exclude<Dimension, "back" | "neck">, number>,
       Partial<Record<"back" | "neck", number>> {
     location: IAutoMovieCompilerLocation;
     /** Scene subject id. */

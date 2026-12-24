@@ -259,7 +259,8 @@ export function completeRecoverySceneCheckpoint(
       });
     }
     lastErrorPx = behind ? null : maximumReprojectionErrorPx;
-    lastParallaxRadians = minimumPointParallaxRadians !== Infinity ? minimumPointParallaxRadians : null;
+    lastParallaxRadians =
+      minimumPointParallaxRadians !== Infinity ? minimumPointParallaxRadians : null;
     if (landmarks.length !== refined.landmarks.length)
       reasons.add("final-point-qualification");
     if (reasons.size > 0)

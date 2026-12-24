@@ -6,6 +6,7 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type { IJointSumFault } from "../joint-rom/IJointSumFault";
 import { prepareJointSumLimits } from "../joint-rom/prepareJointSumLimits";
 import { prepareValidateJointRom } from "../joint-rom/prepareValidateJointRom";
@@ -13,7 +14,6 @@ import { tellFreeJoints } from "../joint-rom/tellFreeJoints";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { swingTwistRangeFromAxes } from "../kinematics/swing-twist/swingTwistRangeFromAxes";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import type { IPreparedPoseInput } from "./IPreparedPoseInput";
 import type { IValidatePreparedPose } from "./IValidatePreparedPose";
 import { prepareValidateHelperPoses } from "./prepareValidateHelperPoses";
@@ -36,7 +36,10 @@ export function prepareValidatePose(
           : prepareValidateJointRom(
               bone.bone,
               bone.constraint,
-              swingTwistRangeFromAxes(bone.bone, bone.axes ?? DEFAULT_JOINT_AXES),
+              swingTwistRangeFromAxes(
+                bone.bone,
+                bone.axes ?? DEFAULT_JOINT_AXES,
+              ),
             ),
       );
     } catch (error) {

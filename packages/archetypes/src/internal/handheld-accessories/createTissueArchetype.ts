@@ -1,9 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import type { AutoMovieArchetypeTissue } from "../../models/props/household/AutoMovieArchetypeTissue";
 import { touching } from "../contact-surfaces/touching";
-import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { sheetOf } from "../yielding-parts/sheetOf";
+import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
 
 /** A flat tissue centred in the XZ plane with its bottom at Y zero. */
@@ -20,7 +21,9 @@ export function createTissueArchetype(
   const mass = { dimension: "mass" } as const;
 
   return {
-    type: "model", location: params.location, id: params.id ?? "careItem",
+    type: "model",
+    location: params.location,
+    id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.tissue,
     draw: drawCareItem("tissue", params, seed),
     parts: [

@@ -4,9 +4,6 @@ import { AutoMovieGeometrySolidVector as Vector } from "../../geometry/solid/Aut
 import type { IAutoMovieSurfacePatch } from "../../geometry/surface/IAutoMovieSurfacePatch";
 import { readPatchEdges } from "./readPatchEdges";
 
-/** Boundary points that the first triangulation reads. Its cost grows with their cube. */
-const SPAN_POINTS: number = 160;
-
 /**
  * Lay a first triangulation between closed boundaries, through their points
  * alone.
@@ -181,7 +178,15 @@ export function spanPatchBoundaries(
     if (passed.length === 0) continue;
     const to: number = next.get(from)!;
     let at: number = 0;
-    while (triangles[at] !== from || triangles[at - (at % 3) + ((at + 1) % 3)] !== to) ++at;
+    while (
+      triangles[at] !== from ||
+      triangles[at - (at %
+      3) +
+      ((at +
+      1) %
+      3)] !== to
+    )
+      ++at;
     const t: number = at - (at % 3);
     const tip: number = triangles[t + ((at + 2) % 3)]!;
     const run: number[] = [from, ...passed, to];
@@ -193,3 +198,6 @@ export function spanPatchBoundaries(
   }
   return readPatchEdges(triangles, points.length) === null ? null : triangles;
 }
+
+/** Boundary points that the first triangulation reads. Its cost grows with their cube. */
+const SPAN_POINTS: number = 160;

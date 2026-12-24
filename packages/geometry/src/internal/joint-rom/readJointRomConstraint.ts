@@ -1,8 +1,9 @@
-import { AutoMovieGeometryHumanoidRomOperations } from "../../operations/AutoMovieGeometryHumanoidRomOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryHumanoidRomOperations } from "../../operations/AutoMovieGeometryHumanoidRomOperations";
 
 const DEFAULT_HUMANOID_ROM = AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_ROM;
 

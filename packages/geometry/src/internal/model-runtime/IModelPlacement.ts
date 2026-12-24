@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelElement, IAutoMovieSweepSurface, IAutoMovieTransform,
+  IAutoMovieModelElement,
+  IAutoMovieSweepSurface,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";

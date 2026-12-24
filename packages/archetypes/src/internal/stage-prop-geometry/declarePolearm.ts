@@ -13,12 +13,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Affordance = AutoMovieArchetypePolearm.Affordance;
-type Dimension = AutoMovieArchetypePolearm.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-const STEEL = "#c9ccd1";
 /**
  * A round shaft on its butt, and on a spear or a lance a steel head: a socket
  * that narrows from the shaft to the blade's root, and a blade whose lozenge
@@ -191,3 +185,9 @@ export function declarePolearm(
     },
   };
 }
+type Affordance = AutoMovieArchetypePolearm.Affordance;
+type Dimension = AutoMovieArchetypePolearm.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+const STEEL = "#c9ccd1";

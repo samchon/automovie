@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { type SpawnSyncReturns, spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -16,9 +16,16 @@ it("accepts sections that end with a true line", (): void => {
 
 it("lists missing and false lines, the latter with their text", (): void => {
   const text: string = "# a\n\n## One\n\nThe need is\nsatisfied by the test.\n\n## Two\n\nNot kept\n  yet.\n\n- satisfied: false\n\n# b\n\n## Three\n";
-  const expected: string[] = ["3: ## One: missing", "8: ## Two: false: Not kept yet.", "17: ## Three: missing"];
+  const expected: string[] = [
+    "3: ## One: missing",
+    "8: ## Two: false: Not kept yet.",
+    "17: ## Three: missing",
+  ];
   assert.deepEqual(inspectSatisfiedLines(text), expected);
-  assert.deepEqual(inspectSatisfiedLines(text.replaceAll("\n", "\r\n")), expected);
+  assert.deepEqual(
+    inspectSatisfiedLines(text.replaceAll("\n", "\r\n")),
+    expected,
+  );
 });
 
 it("refuses another spelling, value, place or number of the line", (): void => {
@@ -42,14 +49,22 @@ it("refuses another spelling, value, place or number of the line", (): void => {
 
 it("reads neither headings nor lines inside fenced code", (): void => {
   assert.deepEqual(
-    inspectSatisfiedLines("## One\n\n````md\n## Example\n```\n- satisfied: false\n````\n\n~~~\n# Other\n~~~\n\n- satisfied: true\n"),
+    inspectSatisfiedLines(
+      "## One\n\n````md\n## Example\n```\n- satisfied: false\n````\n\n~~~\n# Other\n~~~\n\n- satisfied: true\n",
+    ),
     [],
   );
-  assert.deepEqual(inspectSatisfiedLines("## One\n\n```\n- satisfied: true\n```\n"), ["1: ## One: missing"]);
+  assert.deepEqual(
+    inspectSatisfiedLines("## One\n\n```\n- satisfied: true\n```\n"),
+    ["1: ## One: missing"],
+  );
 });
 
 it("refuses a document without a section", (): void => {
-  for (const text of ["# a\n\n### Deep\n\n- satisfied: true\n", "# a\n\n```\n## One\n```\n", "# a\n\n##One\n", "# a ##\n"])
+  for (
+    const text of
+    ["# a\n\n### Deep\n\n- satisfied: true\n", "# a\n\n```\n## One\n```\n", "# a\n\n##One\n", "# a ##\n"]
+  )
     assert.deepEqual(inspectSatisfiedLines(text), ["1: no section"]);
 });
 

@@ -1,5 +1,10 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrame, IAutoMovieStagedSample, IAutoMovieStagedSampleBody, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { pointVelocity } from "./pointVelocity";
 
@@ -21,16 +26,26 @@ export function sideVelocity(
   if (side.type === "fixed") {
     if (side.body === -1) return AutoMovieGeometryVector3.create();
     const body: IAutoMovieStagedSampleBody = sample.bodies[side.body]!;
-    return body.type === "present" ? pointVelocity(body, side.link, point) : null;
+    return body.type === "present"
+      ? pointVelocity(body, side.link, point)
+      : null;
   }
   const { rule, of } = side;
   if (rule.type === "held") return AutoMovieGeometryVector3.create();
-  if (rule.type === "offset" || rule.type === "aimed") return sideVelocity(sample, of[0]!, point);
+  if (rule.type === "offset" || rule.type === "aimed")
+    return sideVelocity(sample, of[0]!, point);
   if (rule.type !== "between") return null;
-  const total: number = rule.members.reduce((sum, { weight }): number => sum + weight, 0);
+  const total: number = rule.members.reduce(
+    (sum, { weight }): number => sum + weight,
+    0,
+  );
   let mean: IAutoMovieVector3 = AutoMovieGeometryVector3.create();
   for (const [i, { weight }] of rule.members.entries()) {
-    const velocity: IAutoMovieVector3 | null = sideVelocity(sample, of[i]!, point);
+    const velocity: IAutoMovieVector3 | null = sideVelocity(
+      sample,
+      of[i]!,
+      point,
+    );
     if (!velocity) return null;
     mean = AutoMovieGeometryVector3.addScaled(mean, velocity, weight / total);
   }

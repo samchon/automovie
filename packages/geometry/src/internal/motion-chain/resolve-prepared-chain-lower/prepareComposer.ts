@@ -1,7 +1,7 @@
-import type { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryPoseResolutionOperations } from "../../../operations/AutoMovieGeometryPoseResolutionOperations";
 import type { IAutoMovieJointPose } from "@automovie/interface";
 
+import type { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryPoseResolutionOperations } from "../../../operations/AutoMovieGeometryPoseResolutionOperations";
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
 
 const prepareJointToQuaternion = AutoMovieGeometryPoseResolutionOperations.prepareJointToQuaternion;

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedSchedule, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsMotionWriting } from "@automovie/kinematics";
 
 /**
@@ -11,7 +15,10 @@ export function stiffLoose(
   { bodies }: IAutoMovieResolvedStaging,
   { seconds }: Pick<IAutoMovieResolvedSchedule, "seconds">,
 ): readonly AutoMovieKinematicsMotionWriting.ILoose[] {
-  return bodies.flatMap(({ rig, from, to }, body): readonly AutoMovieKinematicsMotionWriting.ILoose[] => {
+  return bodies.flatMap((
+    { rig, from, to },
+    body,
+  ): readonly AutoMovieKinematicsMotionWriting.ILoose[] => {
     const interval: IAutoMovieMotionInterval = { start: seconds[from]!, end: seconds[to]! };
     const parts = (rig.rig.loose ?? []).flatMap((matter, part) =>
       matter.type === "joints"

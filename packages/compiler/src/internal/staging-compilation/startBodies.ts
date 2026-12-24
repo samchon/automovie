@@ -9,7 +9,10 @@ import type { ITimed } from "./ITimed";
  *
  * @param starts The new starts, by the number of the body.
  */
-export function startBodies(timed: ITimed, starts: ReadonlyMap<number, IAutoMovieResolvedBody.IStart>): ITimed {
+export function startBodies(
+  timed: ITimed,
+  starts: ReadonlyMap<number, IAutoMovieResolvedBody.IStart>,
+): ITimed {
   if (starts.size === 0) return timed;
   const { staging } = timed;
   return {
@@ -17,7 +20,9 @@ export function startBodies(timed: ITimed, starts: ReadonlyMap<number, IAutoMovi
     staging: {
       ...staging,
       bodies: staging.bodies.map((one, body): IAutoMovieResolvedBody => {
-        const start: IAutoMovieResolvedBody.IStart | undefined = starts.get(body);
+        const start: IAutoMovieResolvedBody.IStart | undefined = starts.get(
+          body,
+        );
         return start === undefined ? one : { ...one, start };
       }),
     },

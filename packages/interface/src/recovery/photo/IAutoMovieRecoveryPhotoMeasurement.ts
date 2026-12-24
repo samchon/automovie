@@ -1,7 +1,9 @@
 import type { IAutoMovieRecoveryPhotoEstimate } from "./IAutoMovieRecoveryPhotoEstimate";
 
 /** Measures of one subject, read from photos. */
-export interface IAutoMovieRecoveryPhotoMeasurement<Field extends string = string> {
+export interface IAutoMovieRecoveryPhotoMeasurement<
+  Field extends string = string,
+> {
   /** The supplied and measured values only, millimetres. */
   values: Partial<Record<Field, number>>;
 

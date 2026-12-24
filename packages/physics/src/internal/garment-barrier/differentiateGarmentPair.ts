@@ -76,7 +76,9 @@ export function differentiateGarmentPair(
         const se: number = -2 * ei * dj / c - r * same + 4 * r * ei * ej / c;
         const es: number = -2 * di * ej / c - r * same + 4 * r * ei * ej / c;
         const ee: number = r * r * same +
-          (-2 * di * dj + 4 * r * (di * ej + ei * dj) - 8 * r * r * ei * ej) / c;
+          (-2 * di * dj + 4 * r * (di * ej +
+            ei * dj) -
+            8 * r * r * ei * ej) / c;
         for (let k: number = 0; k < 3; ++k)
           for (let l: number = 0; l < 3; ++l)
             hessian[9 * (3 * k + i) + 3 * l + j] =
@@ -108,7 +110,9 @@ function differentiateHeight(
     buffer[12 + i] = y[6 + j]! * y[k]! - y[6 + k]! * y[j]!;
     buffer[15 + i] = y[j]! * y[3 + k]! - y[k]! * y[3 + j]!;
   }
-  const a: number = buffer[15]! * y[6]! + buffer[16]! * y[7]! + buffer[17]! * y[8]!;
+  const a: number = buffer[15]! * y[6]! +
+    buffer[16]! * y[7]! +
+    buffer[17]! * y[8]!;
   const r: number = a / c;
   for (let i: number = 0; i < 9; ++i)
     gradient[i] = r * (2 * buffer[9 + i]! - r * buffer[i]!);
@@ -116,7 +120,11 @@ function differentiateHeight(
   for (let i: number = 0; i < 9; ++i)
     for (let j: number = 0; j < 9; ++j)
       hessian[9 * i + j] = -r * r * hessian[9 * i + j]! +
-        2 * (buffer[9 + i]! - r * buffer[i]!) * (buffer[9 + j]! - r * buffer[j]!) / c;
+        2 * (buffer[9 +
+          i]! -
+          r * buffer[i]!) * (buffer[9 +
+          j]! -
+          r * buffer[j]!) / c;
   // The second derivative of the height is the cross product matrix of
   // the remaining vector between each pair of vectors.
   for (let i: number = 0; i < 3; ++i) {

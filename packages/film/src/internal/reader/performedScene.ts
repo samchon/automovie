@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompilerMotion, IAutoMovieCompilerRequest, IAutoMovieCompilerSelection, IAutoMovieMotionInterval,
+  IAutoMovieCompilerMotion,
+  IAutoMovieCompilerRequest,
+  IAutoMovieCompilerSelection,
+  IAutoMovieMotionInterval,
   IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
@@ -13,12 +16,6 @@ import { filmFinding } from "../diagnostics/filmFinding";
 import type { ISceneReader } from "./ISceneReader";
 import { candidates } from "./candidates";
 import { eventFrames } from "./eventFrames";
-
-/** What moves in the scene of a performance, with the performance itself. */
-interface IPerformedScene extends ISceneReader {
-  readonly original: IAutoMoviePerformanceReader;
-  readonly reader: IAutoMoviePerformanceReader;
-}
 
 /**
  * Prepare the performance of a scene as what moves in it.
@@ -39,7 +36,10 @@ export function performedScene(
 ): IFilmResult<IPerformedScene, IPerformedScene | null> {
   type IPrepared = ReturnType<IAutoMovieCompilerMotion["author"]["prepare"]>;
   const found: IFindings = { errors: [], warnings: [] };
-  const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [...inputs.frames, ...eventFrames(shot.events)];
+  const frames: IAutoMoviePerformanceReader.IFrameRequest[] = [
+    ...inputs.frames,
+    ...eventFrames(shot.events),
+  ];
   function ask(features: boolean): IPrepared {
     return request.motion.author.prepare(performance, {
       ...(retain ? {} : { interval: window }),
@@ -51,8 +51,14 @@ export function performedScene(
       shapes: physical ? performers : [],
     });
   }
-  function take(result: IPrepared, instead: string): IAutoMoviePerformanceReader | null {
-    for (const [list, findings] of [[found.errors, result.success ? [] : result.errors], [found.warnings, result.warnings ?? []]] as const)
+  function take(
+    result: IPrepared,
+    instead: string,
+  ): IAutoMoviePerformanceReader | null {
+    for (
+      const [list, findings] of
+      [[found.errors, result.success ? [] : result.errors], [found.warnings, result.warnings ?? []]] as const
+    )
       for (const { value, expected, reason, fix, location } of findings) list.push({
         ...filmFinding("film.window", "service", ["scene", "performance"], value, expected, `${reason}${instead}`, fix),
         severity: list === found.errors ? "error" : "warning", ...(location ? { location } : {}),
@@ -60,24 +66,66 @@ export function performedScene(
     return result.value;
   }
   const first: IPrepared = ask(true);
-  const plain: IPrepared | null = !first.success && (frames.length || display) ? ask(false) : null;
-  let source: IAutoMoviePerformanceReader | null = take(first,
-    plain?.success ? " The performance is played without the features that the shot names." : "");
+  const plain: IPrepared | null = !first.success && (frames.length || display)
+    ? ask(false)
+    : null;
+  let source: IAutoMoviePerformanceReader | null = take(
+    first,
+    plain?.success
+      ? " The performance is played without the features that the shot names."
+      : "",
+  );
   if (plain?.success) source = plain.value;
   const reader: IAutoMoviePerformanceReader | null =
-    source && retain ? take(request.motion.author.prepare(source, { interval: window }), "") : source;
+    source && retain
+      ? take(request.motion.author.prepare(source, { interval: window }), "")
+      : source;
   if (!source || !reader) return conclude<IPerformedScene | null>(null, found);
-  return conclude<IPerformedScene | null>({ original: source, reader, read: (second, side): ISceneReader.ISample | null => {
-    const sample: ReturnType<typeof reader.read> = reader.read(side ? { filmSecond: second, side } : { filmSecond: second });
-    if (!sample.success) return null;
-    const { value } = sample;
-    return {
-      second: value.filmSecond, camera: side ? { ...value, side } : value,
-      moved: value.performers.flatMap(({ placement, root }): ISceneReader.ISample["moved"][number][] =>
-        placement ? [{ placement, root }] : []),
-      view: (): ReturnType<ISceneReader.ISample["view"]> => ({ performance: value }),
-      sweep: ({ from, to, radius, obstacles, excluded }): ReturnType<ISceneReader.ISample["sweep"]> =>
-        queries.push(request, { from, to, radius, shapes: candidates(obstacles, from, to, radius, value.shapes, excluded) }),
-    };
-  } }, found);
+  return conclude<IPerformedScene | null>(
+    {
+      original: source,
+      reader,
+      read: (second, side): ISceneReader.ISample | null => {
+        const sample: ReturnType<typeof reader.read> = reader.read(
+          side ? { filmSecond: second, side } : { filmSecond: second },
+        );
+        if (!sample.success) return null;
+        const { value } = sample;
+        return {
+          second: value.filmSecond,
+          camera: side ? { ...value, side } : value,
+          moved: value.performers.flatMap(
+            ({ placement, root }): ISceneReader.ISample["moved"][number][] =>
+              placement ? [{ placement, root }] : [],
+          ),
+          view: (): ReturnType<ISceneReader.ISample["view"]> => ({
+            performance: value,
+          }),
+          sweep: (
+            { from, to, radius, obstacles, excluded },
+          ): ReturnType<ISceneReader.ISample["sweep"]> =>
+            queries.push(request, {
+              from,
+              to,
+              radius,
+              shapes: candidates(
+                obstacles,
+                from,
+                to,
+                radius,
+                value.shapes,
+                excluded,
+              ),
+            }),
+        };
+      },
+    },
+    found,
+  );
+}
+
+/** What moves in the scene of a performance, with the performance itself. */
+interface IPerformedScene extends ISceneReader {
+  readonly original: IAutoMoviePerformanceReader;
+  readonly reader: IAutoMoviePerformanceReader;
 }

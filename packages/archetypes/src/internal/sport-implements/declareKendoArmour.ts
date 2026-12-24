@@ -5,11 +5,11 @@ import type {
 
 import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment/AutoMovieArchetypeKendoArmour";
 import { quantity } from "../authored-measures/quantity";
+import type { IKendoPiece } from "./IKendoPiece";
 import { declareKendoDo } from "./declareKendoDo";
 import { declareKendoKote } from "./declareKendoKote";
 import { declareKendoMen } from "./declareKendoMen";
 import { declareKendoTare } from "./declareKendoTare";
-import type { IKendoPiece } from "./IKendoPiece";
 
 type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
 

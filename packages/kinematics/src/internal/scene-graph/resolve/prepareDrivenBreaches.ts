@@ -41,7 +41,16 @@ export function prepareDrivenBreaches(
     const node: IAutoMovieNode | undefined = nodesById.get(channel.node);
     return node === undefined
       ? []
-      : [{ limit, profile, key, node: node.id, parent: node.parent, path: channel.path }];
+      : [
+          {
+            limit,
+            profile,
+            key,
+            node: node.id,
+            parent: node.parent,
+            path: channel.path,
+          },
+        ];
   });
   return (world, localById) =>
     rows.flatMap(({ limit, profile, key, node, parent, path }) => {
@@ -51,10 +60,15 @@ export function prepareDrivenBreaches(
         path,
       );
       // A quaternion and its negative are one attitude.
-      if (path === "rotation" && before.reduce((sum, value, i) => sum + value * driven[i]!, 0) < 0)
+      if (
+        path === "rotation" && before.reduce((sum, value, i) => sum + value * driven[i]!, 0) < 0
+      )
         driven.forEach((value, i) => (driven[i] = -value));
       const tolerance: number = path === "rotation" ? HALF_ANGLE : TARGET_TOLERANCE;
-      return driven.flatMap((actual, component): IAutoMovieResolveViolation[] => {
+      return driven.flatMap((
+        actual,
+        component,
+      ): IAutoMovieResolveViolation[] => {
         if (Math.abs(actual - before[component]!) <= tolerance) return [];
         const least: number | null = limit.min?.[component] ?? null;
         const most: number | null = limit.max?.[component] ?? null;
@@ -73,23 +87,46 @@ export function prepareDrivenBreaches(
 /** The accuracy of a joint, 0.001 rad, in a component of its unit quaternion. */
 const HALF_ANGLE: number = 0.0005;
 
-function localOf(own: number[], parent: number[] | undefined): IAutoMovieTransform {
-  const { position, rotation, scale }: IAutoMovieMatrix4.IDecomposeResult = AutoMovieGeometryMatrix4.decompose(own);
+function localOf(
+  own: number[],
+  parent: number[] | undefined,
+): IAutoMovieTransform {
+  const { position, rotation, scale }: IAutoMovieMatrix4.IDecomposeResult = AutoMovieGeometryMatrix4.decompose(
+    own,
+  );
   if (parent === undefined) return { translation: position, rotation, scale };
-  const base: IAutoMovieMatrix4.IDecomposeResult = AutoMovieGeometryMatrix4.decompose(parent);
-  const back: IAutoMovieQuaternion = { x: -base.rotation.x, y: -base.rotation.y, z: -base.rotation.z, w: base.rotation.w };
+  const base: IAutoMovieMatrix4.IDecomposeResult = AutoMovieGeometryMatrix4.decompose(
+    parent,
+  );
+  const back: IAutoMovieQuaternion = {
+    x: -base.rotation.x,
+    y: -base.rotation.y,
+    z: -base.rotation.z,
+    w: base.rotation.w,
+  };
   const divide = (value: IAutoMovieVector3): IAutoMovieVector3 => ({
-    x: value.x / base.scale.x, y: value.y / base.scale.y, z: value.z / base.scale.z,
+    x: value.x / base.scale.x,
+    y: value.y / base.scale.y,
+    z: value.z / base.scale.z,
   });
   return {
-    translation: divide(AutoMovieGeometryQuaternion.rotateVector(back, AutoMovieGeometryVector3.subtract(position, base.position))),
+    translation: divide(
+      AutoMovieGeometryQuaternion.rotateVector(
+        back,
+        AutoMovieGeometryVector3.subtract(position, base.position),
+      ),
+    ),
     rotation: AutoMovieGeometryQuaternion.multiply(back, rotation),
     scale: divide(scale),
   };
 }
 
-function listComponents(local: IAutoMovieTransform, path: "translation" | "rotation" | "scale"): number[] {
-  if (path === "rotation") return [local.rotation.x, local.rotation.y, local.rotation.z, local.rotation.w];
+function listComponents(
+  local: IAutoMovieTransform,
+  path: "translation" | "rotation" | "scale",
+): number[] {
+  if (path === "rotation")
+    return [local.rotation.x, local.rotation.y, local.rotation.z, local.rotation.w];
   const { x, y, z }: IAutoMovieVector3 = local[path];
   return [x, y, z];
 }

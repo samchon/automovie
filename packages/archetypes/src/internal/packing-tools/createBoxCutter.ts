@@ -11,11 +11,6 @@ import { BOX_CUTTER_BUILD } from "./BOX_CUTTER_BUILD";
 import { PACKING_TOOLS_OPTIONS } from "./PACKING_TOOLS_OPTIONS";
 import { PACKING_TOOLS_UNITS } from "./PACKING_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypePackingTools.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-
-
 /**
  * A snap-off box cutter lying along `+Z` with its slider on top.
  *
@@ -301,3 +296,7 @@ export function createBoxCutter(
     physics: { mass, material: "plastic", rests: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypePackingTools.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Corner = Readonly<{ x: Value; y: Value }>;

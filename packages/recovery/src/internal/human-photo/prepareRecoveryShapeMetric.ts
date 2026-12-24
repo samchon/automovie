@@ -31,7 +31,9 @@ export function prepareRecoveryShapeMetric(
     for (let i: number = 0; i < cols; ++i) {
       let acc: number = 0;
       const rowOff: number = i * cols;
-      for (let j: number = i; j < cols; ++j) acc += factor[rowOff + j]! * delta[j]!;
+      for (let j: number = i; j < cols; ++j)
+        acc += factor[rowOff +
+        j]! * delta[j]!;
       sumSq += acc * acc;
     }
     return Math.sqrt(sumSq);

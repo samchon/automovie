@@ -13,7 +13,8 @@ export function clinicalBones(
   const placed = new Map(projection.posed.map((bone) => [bone.bone, bone]));
   function placement(name: string) {
     if (name === "leftToes" || name === "rightToes")
-      return placed.get(name) ?? placed.get(name.slice(0, -4) + "HalluxProximal");
+      return placed.get(name) ??
+        placed.get(name.slice(0, -4) + "HalluxProximal");
     return placed.get(name);
   }
   function reflect(q: IAutoMovieResolvedBone["worldRotation"]) {
@@ -27,8 +28,12 @@ export function clinicalBones(
     const { x, y, z } = source.position;
     const worldRotation = reflect(source.rotation);
     result.push({
-      bone, worldPosition: { x: z, y, z: x }, worldRotation,
-      localRotation: anchor ? Q.multiply(Q.inverse(reflect(anchor.rotation)), worldRotation) : { ...worldRotation },
+      bone,
+      worldPosition: { x: z, y, z: x },
+      worldRotation,
+      localRotation: anchor
+        ? Q.multiply(Q.inverse(reflect(anchor.rotation)), worldRotation)
+        : { ...worldRotation },
     });
   }
   return result;

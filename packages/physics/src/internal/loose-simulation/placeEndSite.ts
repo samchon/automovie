@@ -1,13 +1,13 @@
 import { AutoMovieGeometryLooseSiteOperations } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILooseCase } from "./ILooseCase";
 import type { ILooseEndSite } from "./ILooseEndSite";
 import { readFrameTurn } from "./readFrameTurn";
 import { readSeat } from "./readSeat";
-
-/** Tells the site for speeds of its points and a turning speed of the root in degrees per second. `null` where its points tell no attitude. */
-type IPlace = (speeds: Float64Array, angular: IAutoMovieVector3) => AutoMovieGeometryLooseSiteOperations.ILooseSitePlace | null;
 
 /**
  * Prepare the reading of the axes of a place on points at one second.
@@ -25,8 +25,23 @@ export function placeEndSite(
   second: number,
 ): { readonly rotation: IAutoMovieQuaternion; readonly own: Float64Array; readonly place: IPlace } {
   const own: Float64Array = new Float64Array(3 * points.length);
-  for (const [at, point] of points.entries()) own.set(places.subarray(3 * point, 3 * point + 3), 3 * at);
+  for (const [at, point] of points.entries())
+    own.set(places.subarray(3 * point, 3 * point + 3), 3 * at);
   const [x, y, z, w] = readFrameTurn(readSeat(one, root, states, second));
   const rotation: IAutoMovieQuaternion = { x, y, z, w };
-  return { rotation, own, place: (speeds, angular) => AutoMovieGeometryLooseSiteOperations.placeLooseSite(site, own, speeds, { rotation, angular }) };
+  return {
+    rotation,
+    own,
+    place: (speeds, angular) =>
+      AutoMovieGeometryLooseSiteOperations.placeLooseSite(site, own, speeds, {
+        rotation,
+        angular,
+      }),
+  };
 }
+
+/** Tells the site for speeds of its points and a turning speed of the root in degrees per second. `null` where its points tell no attitude. */
+type IPlace = (
+  speeds: Float64Array,
+  angular: IAutoMovieVector3,
+) => AutoMovieGeometryLooseSiteOperations.ILooseSitePlace | null;

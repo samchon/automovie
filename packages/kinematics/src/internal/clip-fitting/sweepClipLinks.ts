@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
 import type { IClipLink } from "./IClipLink";
@@ -47,7 +54,8 @@ export function sweepClipLinks(
     const [x, y, z]: readonly boolean[] = [size.x < 0, size.y < 0, size.z < 0];
     const isMirrored: boolean = (x !== y) !== z;
     // What is left of the signs beside a mirror along `+X` turns by half about the axis that keeps its own.
-    if (y || z) turn = Q.multiply(turn, { x: y && z ? 1 : 0, y: z && !y ? 1 : 0, z: y && !z ? 1 : 0, w: 0 });
+    if (y || z)
+      turn = Q.multiply(turn, { x: y && z ? 1 : 0, y: z && !y ? 1 : 0, z: y && !z ? 1 : 0, w: 0 });
     size = { x: isMirrored ? -Math.abs(size.x) : Math.abs(size.x), y: Math.abs(size.y), z: Math.abs(size.z) };
     mirrors[index] = isMirrored ? -1 : 1;
     places.set([place.x, place.y, place.z], 3 * index);

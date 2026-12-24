@@ -18,5 +18,6 @@ export function labelDisjointSet(
     parent[Math.max(first, second)] = Math.min(first, second);
   }
   return parent.map((_: number, at: number): number =>
-    findDisjointSet(parent, at));
+    findDisjointSet(parent, at),
+  );
 }

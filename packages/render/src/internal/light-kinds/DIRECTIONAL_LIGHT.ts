@@ -1,4 +1,7 @@
-import type { IAutoMovieDirectionalLight, IAutoMovieLight } from "@automovie/interface";
+import type {
+  IAutoMovieDirectionalLight,
+  IAutoMovieLight,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import { aimLight } from "../environment-lighting/aimLight";
@@ -15,7 +18,10 @@ export const DIRECTIONAL_LIGHT: ILightKind<IAutoMovieDirectionalLight, THREE.Dir
   create: (): THREE.DirectionalLight => aimLight(new THREE.DirectionalLight()),
   write: (): void => {},
   caster: (light: THREE.DirectionalLight): THREE.DirectionalLight => light,
-  frameShadow: (light: THREE.DirectionalLight, declared: IAutoMovieLight["shadow"]): boolean =>
+  frameShadow: (
+    light: THREE.DirectionalLight,
+    declared: IAutoMovieLight["shadow"],
+  ): boolean =>
     anchorDirectionalShadow(light, declared?.directional),
   sourceWidth: (size: number): number => 2 * Math.tan((size * Math.PI) / 360),
   filters: ["pcf", "vsm", "soft"],
@@ -27,7 +33,9 @@ export const DIRECTIONAL_LIGHT: ILightKind<IAutoMovieDirectionalLight, THREE.Dir
     reach: "",
     source: null,
     statements: "vec3 toward = -uDirection#; vec3 e = uColor#;",
-    values: (light: THREE.DirectionalLight): Record<string, IMediumShading.Value> => ({
+    values: (
+      light: THREE.DirectionalLight,
+    ): Record<string, IMediumShading.Value> => ({
       uDirection: readLightRay(light).direction,
     }),
   },

@@ -28,23 +28,52 @@ import { walkDirections } from "./walkDirections";
  *
  * One that never began has the distance that was there where the solve came nearest.
  */
-export function answerRelation({ context, held }: IReportBasis, number: number): readonly IAutoMovieStagingAnswer[] {
+export function answerRelation(
+  { context, held }: IReportBasis,
+  number: number,
+): readonly IAutoMovieStagingAnswer[] {
   const resolved: IAutoMovieResolvedStatement = context.staging.statements[number]!;
   const statement = resolved.statement as AutoMovieResolvedNumbers<IAutoMovieStagingRelation>;
   const { motion } = context;
   const time = askedTime(context, resolved);
-  const near: number | undefined = held.find((one) => one.statement === number)?.second;
-  if (typeof time === "string" && near === undefined) return [untestedAnswer(motion.interval, null, time)];
+  const near: number | undefined = held.find(
+    (one) => one.statement === number,
+  )?.second;
+  if (typeof time === "string" && near === undefined)
+    return [untestedAnswer(motion.interval, null, time)];
 
   const begin: number = typeof time === "string" ? near! : time.interval.start;
-  const during: IAutoMovieMotionInterval = typeof time === "string" ? { start: begin, end: begin } : time.interval;
-  const directions = walkDirections(context, resolved, statement.hold, statement.tolerance, begin);
+  const during: IAutoMovieMotionInterval = typeof time === "string"
+    ? { start: begin, end: begin }
+    : time.interval;
+  const directions = walkDirections(
+    context,
+    resolved,
+    statement.hold,
+    statement.tolerance,
+    begin,
+  );
   const side = momentSide(motion, statementBodies(resolved), begin);
   const meet = (): readonly IAutoMovieStagingAnswer[] => {
-    const places: readonly (IAskedMeasure | string)[] = directions.filter(({ direction }) => !direction.startsWith("turn")).map(({ asked }) => asked);
-    const missing: string | undefined = places.find((asked) => typeof asked === "string");
-    if (missing !== undefined) return [untestedAnswer({ start: begin, end: begin }, "meet", missing)];
-    return places.length === 0 ? [] : askMeasures(context, "meet", places as readonly IAskedMeasure[], { start: begin, end: begin }, side);
+    const places: readonly (IAskedMeasure | string)[] = directions.filter((
+      { direction },
+    ) => !direction.startsWith("turn")).map(
+      ({ asked }) => asked,
+    );
+    const missing: string | undefined = places.find(
+      (asked) => typeof asked === "string",
+    );
+    if (missing !== undefined)
+      return [untestedAnswer({ start: begin, end: begin }, "meet", missing)];
+    return places.length === 0
+      ? []
+      : askMeasures(
+          context,
+          "meet",
+          places as readonly IAskedMeasure[],
+          { start: begin, end: begin },
+          side,
+        );
   };
   if (typeof time === "string" || !findRelation(context, number))
     return [
@@ -53,7 +82,10 @@ export function answerRelation({ context, held }: IReportBasis, number: number):
     ];
 
   const { whole } = time;
-  const [over, out]: readonly [number, number] = [statement.begin?.over ?? 0, statement.end?.over ?? 0];
+  const [over, out]: readonly [number, number] = [
+    statement.begin?.over ?? 0,
+    statement.end?.over ?? 0,
+  ];
   const start: number = Math.max(during.start, whole.start + over);
   const end: number = Math.min(during.end, whole.end - out);
   const answers: IAutoMovieStagingAnswer[] = [];
@@ -61,16 +93,24 @@ export function answerRelation({ context, held }: IReportBasis, number: number):
   if (statement.begin?.speed !== undefined && whole.start === begin) {
     const { speed, speedTolerance } = statement.begin;
     const bound = boundNumber(-speed);
-    const reader = { type: "rate", of: resolveDirection(resolved, "y")! } as const;
-    answers.push(...askMeasures(context, "speed", [{ reader, bounds: { least: bound, most: bound }, tolerance: speedTolerance ?? null }], { start: begin, end: begin }, side));
+    const reader = {
+      type: "rate",
+      of: resolveDirection(resolved, "y")!,
+    } as const;
+    answers.push(
+      ...askMeasures(context, "speed", [{ reader, bounds: { least: bound, most: bound }, tolerance: speedTolerance ?? null }], { start: begin, end: begin }, side),
+    );
   }
   for (const { direction, asked } of directions) {
-    if (typeof asked === "string") answers.push(untestedAnswer(during, direction, asked));
-    else if (start > end) answers.push(untestedAnswer(during, direction, "time in which no difference runs out"));
+    if (typeof asked === "string")
+      answers.push(untestedAnswer(during, direction, asked));
+    else if (start > end)
+      answers.push(untestedAnswer(during, direction, "time in which no difference runs out"));
     else answers.push(...askMeasures(context, direction, [asked], { start, end }, start < end ? "right" : "left"));
   }
   // Nothing states how exact a load has to be, and nothing how the speed of parting is read.
-  if (statement.load !== undefined) answers.push(untestedAnswer(during, "normal", "tolerance of the load"));
+  if (statement.load !== undefined)
+    answers.push(untestedAnswer(during, "normal", "tolerance of the load"));
   if (statement.end?.speed !== undefined && whole.end === during.end)
     answers.push(untestedAnswer({ start: during.end, end: during.end }, "speed", "rule for the speed of parting"));
   return answers;

@@ -1,6 +1,3 @@
-import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieFitChainToTargetProps,
@@ -11,6 +8,9 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { AutoMovieGeometryJointRomOperations as SharedJointRom } from "../../operations/AutoMovieGeometryJointRomOperations";
 const readJointRomConstraint = SharedJointRom.readJointRomConstraint;
@@ -62,7 +62,9 @@ export function prepareFreeEffector(
     const restInverse: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
       prepared.effectorBaseRotation,
     );
-    return (posed: AutoMovieGeometryHingedArmSwivel.IPoseResult): IFreeEffector => {
+    return (
+      posed: AutoMovieGeometryHingedArmSwivel.IPoseResult,
+    ): IFreeEffector => {
       const lower: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         AutoMovieGeometryQuaternion.multiply(
           AutoMovieGeometryQuaternion.multiply(

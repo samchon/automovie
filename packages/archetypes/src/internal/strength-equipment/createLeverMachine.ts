@@ -21,11 +21,6 @@ import { LEVER_MACHINE_UNITS } from "./LEVER_MACHINE_UNITS";
 import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareMachineSeat } from "./declareMachineSeat";
 
-type Affordance = AutoMovieArchetypeLeverMachine.Affordance;
-type Dimension = AutoMovieArchetypeLeverMachine.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * Two arms on one axis beside a seat, which a limb swings against a weight stack
  * behind it.
@@ -43,7 +38,10 @@ export function createLeverMachine(
   const { seat, back, holds, pivot, lever, end, lap, stack } = params;
   const raises = lever.way === "raise";
   const whole = stack.selected === stack.mass;
-  const form = declareMachineSeat({ back: back !== undefined, holds: holds !== undefined });
+  const form = declareMachineSeat({
+    back: back !== undefined,
+    holds: holds !== undefined,
+  });
   const tube = q("tube");
   const half = scaled(0.5, tube);
   const middle = scaled(-0.5, q("seatDepth"));
@@ -56,16 +54,25 @@ export function createLeverMachine(
     { name: "left", side: 1, grip: "leftGrip" },
     { name: "right", side: -1, grip: "rightGrip" },
   ] as const;
-  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({ part: null, offset: { x, y, z } });
+  const at = (x: Length, y: Length, z: Length): Node<IAutoMovieModelAnchor> => ({
+    part: null,
+    offset: { x, y, z },
+  });
   const beam = (
     id: string, from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
   ): Node<IAutoMovieModelElement> => ({
-    id, color: STEEL, shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
+    id,
+    color: STEEL,
+    shape: { type: "strut", section: { width: tube, depth: tube }, from, to },
   });
   const round = (
     id: string, color: string, radius: Length,
     from: Node<IAutoMovieModelAnchor>, to: Node<IAutoMovieModelAnchor>,
-  ): Node<IAutoMovieModelElement> => ({ id, color, shape: { type: "strut", radius, from, to } });
+  ): Node<IAutoMovieModelElement> => ({
+    id,
+    color,
+    shape: { type: "strut", radius, from, to },
+  });
   /** The end of an arm, `x` across the machine, before the lever is moved. */
   const tip = (x: Length): Node<IAutoMovieModelAnchor> => ({
     part: null,
@@ -81,14 +88,25 @@ export function createLeverMachine(
     reach: { z: scaled(raises ? -1 : 1, q("arm")) },
   });
   const plates = (id: string, tall: Length): Node<IAutoMovieModelElement> => ({
-    id, color: "#55595f", shape: { type: "box", width: q("stackWidth"), height: tall, depth: q("stackDepth") },
+    id,
+    color: "#55595f",
+    shape: {
+      type: "box",
+      width: q("stackWidth"),
+      height: tall,
+      depth: q("stackDepth"),
+    },
   });
   const held = difference(inner, scaled(0.5, q("handleLength")));
   const lapY = sum(q("seatHeight"), q("lapRise"));
   const lapZ = scaled(-1, q("lapBehind"));
   const lapX = sum(scaled(0.5, q("seatWidth")), scaled(0.5, q("lapPost")));
   /** The lesser sizes, which follow the frame where the author states none. */
-  const lesser = { axle: pivot.axle, rodSpacing: stack.rodSpacing, lapPost: lap?.post };
+  const lesser = {
+    axle: pivot.axle,
+    rodSpacing: stack.rodSpacing,
+    lapPost: lap?.post,
+  };
 
   const moved: Node<IAutoMovieModelElement>[] = [
     ...sides.map(({ name, side }) => beam(
@@ -321,7 +339,9 @@ export function createLeverMachine(
             id: "roller", kind: "bar", symmetry: "round", materialPart: "roller", at: pushed(0),
             radius: scaled(0.5, q("roller")), length: difference(q("armSpacing"), tube), rides: "lever",
           } satisfies Node<IAutoMovieModelSite<Affordance>>]
-        : sides.map(({ name, side, grip }): Node<IAutoMovieModelSite<Affordance>> => ({
+        : sides.map((
+          { name, side, grip },
+        ): Node<IAutoMovieModelSite<Affordance>> => ({
             id: grip, kind: "handle", symmetry: "round", materialPart: `handle-${name}`, at: pushed(scaled(side, held)),
             grip: "power", aperture: q("handleDiameter"), length: q("handleLength"), rides: "lever",
           }))),
@@ -348,3 +368,8 @@ export function createLeverMachine(
     },
   };
 }
+type Affordance = AutoMovieArchetypeLeverMachine.Affordance;
+type Dimension = AutoMovieArchetypeLeverMachine.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

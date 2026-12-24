@@ -24,17 +24,26 @@ export function prepareClinicalLimb(
   const first = rest.links[foot.chain[0]!]!;
   const parts = foot.chain.map((id, i) => {
     const { joint, rest: frame } = bones.get(id)!;
-    if (joint.type !== "spherical" || joint.limit.type !== "clinical") return null;
+    if (joint.type !== "spherical" || joint.limit.type !== "clinical")
+      return null;
     const order = joint.axes.rotationOrder === "flexion-abduction-twist"
-      ? ["flexion", "abduction"] as const : ["abduction", "flexion"] as const;
+      ? ["flexion", "abduction"] as const
+      : ["abduction", "flexion"] as const;
     const range = joint.limit.constraint;
     const axes = order.flatMap((key) => {
       const bounds = range[key];
-      if (!bounds || joint.locked?.includes(key) || bounds.min === bounds.max) return [];
+      if (!bounds || joint.locked?.includes(key) || bounds.min === bounds.max)
+        return [];
       const axis = joint.axes[key];
       return [{ key, axis, turn: Q.prepareAxisAngle(axis), ...bounds }];
     });
-    return { id, axes, frame: i ? { position: frame.translation, rotation: frame.rotation } : first };
+    return {
+      id,
+      axes,
+      frame: i
+        ? { position: frame.translation, rotation: frame.rotation }
+        : first,
+    };
   });
   if (parts.some((part) => !part)) return null;
   const chain = parts.flatMap((part) => part ? [part] : []);
@@ -110,7 +119,10 @@ export function prepareClinicalLimb(
         const nqy = qw * ry - qx * rz + qy * rw + qz * rx;
         const nqz = qw * rz + qx * ry - qy * rx + qz * rw;
         const nqw = qw * rw - qx * rx - qy * ry - qz * rz;
-        qx = nqx; qy = nqy; qz = nqz; qw = nqw;
+        qx = nqx;
+        qy = nqy;
+        qz = nqz;
+        qw = nqw;
 
         let lx = 0, ly = 0, lz = 0, lw = 1;
         const flexion = fixed?.[part.id];
@@ -141,25 +153,48 @@ export function prepareClinicalLimb(
           }
           let sx: number, sy: number, sz: number, sw: number;
           if (prescribed) {
-            sx = prescribed.x; sy = prescribed.y; sz = prescribed.z; sw = prescribed.w;
+            sx =
+              prescribed.x;
+            sy =
+              prescribed.y;
+            sz =
+              prescribed.z;
+            sw =
+              prescribed.w;
           } else {
             const half = angles[j]! * halfDeg2Rad;
             const s = Math.sin(half);
-            sx = ax.axis.x * s; sy = ax.axis.y * s; sz = ax.axis.z * s; sw = Math.cos(half);
+            sx =
+              ax.axis.x * s;
+            sy =
+              ax.axis.y * s;
+            sz =
+              ax.axis.z * s;
+            sw =
+              Math.cos(half);
           }
           const nlx = lw * sx + lx * sw + ly * sz - lz * sy;
           const nly = lw * sy - lx * sz + ly * sw + lz * sx;
           const nlz = lw * sz + lx * sy - ly * sx + lz * sw;
           const nlw = lw * sw - lx * sx - ly * sy - lz * sz;
-          lx = nlx; ly = nly; lz = nlz; lw = nlw;
+          lx = nlx;
+          ly = nly;
+          lz = nlz;
+          lw = nlw;
           ++j;
         }
-        turnX[c] = lx; turnY[c] = ly; turnZ[c] = lz; turnW[c] = lw;
+        turnX[c] = lx;
+        turnY[c] = ly;
+        turnZ[c] = lz;
+        turnW[c] = lw;
         const fqx = qw * lx + qx * lw + qy * lz - qz * ly;
         const fqy = qw * ly - qx * lz + qy * lw + qz * lx;
         const fqz = qw * lz + qx * ly - qy * lx + qz * lw;
         const fqw = qw * lw - qx * lx - qy * ly - qz * lz;
-        qx = fqx; qy = fqy; qz = fqz; qw = fqw;
+        qx = fqx;
+        qy = fqy;
+        qz = fqz;
+        qw = fqw;
       }
       const tx = 2 * (qy * contactZ - qz * contactY);
       const ty = 2 * (qz * contactX - qx * contactZ);
@@ -189,9 +224,15 @@ export function prepareClinicalLimb(
         let zx = 0, zy = 0, zz = damping;
         for (let j = 0; j < dofCount; ++j) {
           const vx = colX[j]!, vy = colY[j]!, vz = colZ[j]!;
-          xx += vx * vx; xy += vy * vx; xz += vz * vx;
-          yx += vx * vy; yy += vy * vy; yz += vz * vy;
-          zx += vx * vz; zy += vy * vz; zz += vz * vz;
+          xx += vx * vx;
+          xy += vy * vx;
+          xz += vz * vx;
+          yx += vx * vy;
+          yy += vy * vy;
+          yz += vz * vy;
+          zx += vx * vz;
+          zy += vy * vz;
+          zz += vz * vz;
         }
         const ax = yy * zz - yz * zy;
         const ay = yz * zx - yx * zz;
@@ -214,10 +255,20 @@ export function prepareClinicalLimb(
         const dZ = (az * resX + bz * resY + cz * resZ) * invDet;
         let removed = false;
         for (let j = 0; j < dofCount; ++j) {
-          const step = (colX[j]! * dX + colY[j]! * dY + colZ[j]! * dZ) * rad2Deg;
+          const step = (colX[j]! * dX +
+            colY[j]! * dY +
+            colZ[j]! * dZ) *
+            rad2Deg;
           const prev = previous[j]!;
-          if ((prev <= axisMin[j]! && step < 0) || (prev >= axisMax[j]! && step > 0)) {
-            colX[j] = 0; colY[j] = 0; colZ[j] = 0;
+          if (
+            (prev <= axisMin[j]! &&
+            step < 0) ||
+            (prev >= axisMax[j]! &&
+            step > 0)
+          ) {
+            colX[j] = 0;
+            colY[j] = 0;
+            colZ[j] = 0;
             stepsBuf[j] = 0;
             removed = true;
           } else {
@@ -250,7 +301,10 @@ export function prepareClinicalLimb(
           let changed = false;
           for (let j = 0; j < dofCount; ++j) {
             const prev = previous[j]!;
-            const next = Math.max(axisMin[j]!, Math.min(axisMax[j]!, prev + u * stepsBuf[j]!));
+            const next = Math.max(
+              axisMin[j]!,
+              Math.min(axisMax[j]!, prev + u * stepsBuf[j]!),
+            );
             angles[j] = next;
             if (next !== prev) changed = true;
           }
@@ -259,7 +313,9 @@ export function prepareClinicalLimb(
           const ex = ptX - endX, ey = ptY - endY, ez = ptZ - endZ;
           const nextSquared = ex * ex + ey * ey + ez * ez;
           if (nextSquared < squared) {
-            resX = ex; resY = ey; resZ = ez;
+            resX = ex;
+            resY = ey;
+            resZ = ez;
             squared = nextSquared;
             improved = true;
             break;
@@ -275,7 +331,10 @@ export function prepareClinicalLimb(
           let changed = false;
           for (let j = 0; j < dofCount; ++j) {
             const prev = previous[j]!;
-            const next = Math.max(axisMin[j]!, Math.min(axisMax[j]!, prev + stepsBuf[j]!));
+            const next = Math.max(
+              axisMin[j]!,
+              Math.min(axisMax[j]!, prev + stepsBuf[j]!),
+            );
             angles[j] = next;
             if (next !== prev) changed = true;
           }
@@ -287,7 +346,9 @@ export function prepareClinicalLimb(
           const ex = ptX - endX, ey = ptY - endY, ez = ptZ - endZ;
           const nextSquared = ex * ex + ey * ey + ez * ez;
           if (nextSquared < squared) {
-            resX = ex; resY = ey; resZ = ez;
+            resX = ex;
+            resY = ey;
+            resZ = ez;
             squared = nextSquared;
             improved = true;
             const nextLambda = nextSquared < 0.5 * prevSquared ? 0 : lambda / 4;
@@ -299,7 +360,9 @@ export function prepareClinicalLimb(
       }
       if (!improved) {
         forward();
-        resX = ptX - endX; resY = ptY - endY; resZ = ptZ - endZ;
+        resX = ptX - endX;
+        resY = ptY - endY;
+        resZ = ptZ - endZ;
         break;
       }
       if (squared > floor && prevSquared - squared <= 1e-8 * prevSquared) {
@@ -309,7 +372,8 @@ export function prepareClinicalLimb(
     if (seed) for (let i = 0; i < dofCount; ++i) seed[i] = angles[i]!;
     if (squared > floor) return { x: resX, y: resY, z: resZ };
     for (let c = 0; c < chain.length; ++c) {
-      links[chain[c]!.id] = { x: turnX[c]!, y: turnY[c]!, z: turnZ[c]!, w: turnW[c]! };
+      links[chain[c]!.id] =
+        { x: turnX[c]!, y: turnY[c]!, z: turnZ[c]!, w: turnW[c]! };
     }
     if (clinicalAngles) {
       let j = 0;

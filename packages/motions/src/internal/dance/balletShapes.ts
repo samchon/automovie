@@ -9,7 +9,10 @@ const LOW = { shoulder: 20, raise: 18, elbow: 35, twist: -20 } as const;
 const BEFORE = { shoulder: 65, raise: 25, elbow: 55, twist: -40 } as const;
 const OPEN = { shoulder: 15, raise: 75, elbow: 25 } as const;
 const OVER = { shoulder: 160, raise: 25, elbow: 40 } as const;
-const PROUD = { chest: [-4, 0, 0], spine: [0, 0, 0] } as const satisfies Shape["trunk"];
+const PROUD = {
+  chest: [-4, 0, 0],
+  spine: [0, 0, 0],
+} as const satisfies Shape["trunk"];
 
 /**
  * The shapes of the ballet figures, authored for a right working leg. The bends are

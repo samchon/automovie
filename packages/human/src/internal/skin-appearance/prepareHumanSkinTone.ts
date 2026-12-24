@@ -39,15 +39,21 @@ export function prepareHumanSkinTone(
     return humanSkinReflectance(melanin, eumelaninShare, haemoglobin);
   }
   const skin: IHumanSkinReflectance = region({ melanin: 1, haemoglobin: 1 });
-  function tint(ratio: readonly [number, number, number]): IHumanSkinReflectance {
+  function tint(
+    ratio: readonly [number, number, number],
+  ): IHumanSkinReflectance {
     const [r, g, b]: IHumanSkinReflectance["rgb"] = skin.rgb;
     return { rgb: [r * ratio[0], g * ratio[1], b * ratio[2]], clipped: 0 };
   }
-  const lips: ReturnType<typeof pigmentHumanLips> = pigmentHumanLips(pigmentation);
+  const lips: ReturnType<typeof pigmentHumanLips> = pigmentHumanLips(
+    pigmentation,
+  );
   return {
     skin,
     lip: colour({
-      melanin: lips.melanin, eumelaninShare: pigmentation.eumelaninShare, haemoglobin: lips.haemoglobin,
+      melanin: lips.melanin,
+      eumelaninShare: pigmentation.eumelaninShare,
+      haemoglobin: lips.haemoglobin,
     }),
     lipResiduals: lips.residuals,
     palm: region(HUMAN_SKIN_REGION_PIGMENT.palm),

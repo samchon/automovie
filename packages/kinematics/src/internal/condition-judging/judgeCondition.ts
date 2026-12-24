@@ -18,18 +18,21 @@ import { judgeFinding } from "./judgeFinding";
 import { judgePredicate } from "./judgePredicate";
 import { readMoment } from "./readMoment";
 
-const PRODUCER: string = "AutoMovieKinematicsConditionJudging.judge";
-
 /**
  * Judge the predicate of a condition or of an event over an interval of a motion.
  *
  * A statement without a predicate is untested over the whole interval.
  */
-export function judgeCondition(props: AutoMovieKinematicsConditionJudging.IProps): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
+export function judgeCondition(
+  props: AutoMovieKinematicsConditionJudging.IProps,
+): IAutoMovieStagingResult<IAutoMovieJudgement, IAutoMovieJudgement> {
   const { staging, schedule, motion, statement, side, first } = props;
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const { start, end } = motion.interval;
-  const interval: IAutoMovieMotionInterval = clipInterval(props.interval, motion.interval);
+  const interval: IAutoMovieMotionInterval = clipInterval(
+    props.interval,
+    motion.interval,
+  );
   if (interval !== props.interval)
     errors.push(judgeFinding(PRODUCER, {
       kind: "range", segments: ["interval"], value: [props.interval.start, props.interval.end],
@@ -37,30 +40,62 @@ export function judgeCondition(props: AutoMovieKinematicsConditionJudging.IProps
       reason: `The motion has no state outside of its own seconds. It is judged from ${interval.start} to ${interval.end} s.`,
       fix: "Ask for a part of the time that the motion covers.",
     }));
-  const resolved: IAutoMovieResolvedStatement | undefined = typeof statement === "number" ? staging.statements[statement] : statement;
-  const measures = resolved ? resolveMeasures(resolved, schedule.seconds) : null;
+  const resolved: IAutoMovieResolvedStatement | undefined = typeof statement === "number"
+    ? staging.statements[statement]
+    : statement;
+  const measures = resolved
+    ? resolveMeasures(resolved, schedule.seconds)
+    : null;
   if (!resolved || !measures?.predicate) {
-    errors.push(judgeFinding(PRODUCER, {
-      kind: "reference", segments: ["statement"], value: typeof statement === "number" ? statement : nameStatement(statement.address),
-      expected: "A condition, or an instant that waits for a predicate",
-      reason: "The statement asks nothing that is true or false.",
-      fix: "Name a condition or an event of the staging, or resolve one against it.",
-    }));
-    return answerWith({
-      windows: [{ interval, outcome: { type: "untested", missing: "a predicate of the statement" }, measure: null, worst: null }], first: null,
-    }, errors);
+    errors.push(
+      judgeFinding(PRODUCER, {
+        kind: "reference",
+        segments: ["statement"],
+        value: typeof statement === "number"
+          ? statement
+          : nameStatement(statement.address),
+        expected: "A condition, or an instant that waits for a predicate",
+        reason: "The statement asks nothing that is true or false.",
+        fix: "Name a condition or an event of the staging, or resolve one against it.",
+      }),
+    );
+    return answerWith(
+      {
+        windows: [
+          {
+            interval,
+            outcome: {
+              type: "untested",
+              missing: "a predicate of the statement",
+            },
+            measure: null,
+            worst: null,
+          },
+        ],
+        first: null,
+      },
+      errors,
+    );
   }
 
   const context: IMeasureContext = createContext(props, null);
   const isLeft: boolean = interval.start === interval.end && side === "left";
   const judged: IAutoMovieJudgement = judgePredicate({
-    context, interval, first,
-    readers: measures.readers, predicate: measures.predicate,
+    context,
+    interval,
+    first,
+    readers: measures.readers,
+    predicate: measures.predicate,
     side: isLeft ? "left" : "right",
-    given: isLeft ? readMoment(context, resolved, measures.readers, interval.start) : () => false,
+    given: isLeft
+      ? readMoment(context, resolved, measures.readers, interval.start)
+      : () => false,
   });
-  const open: IAutoMovieJudgement.IWindow | undefined = judged.first === null ? undefined
-    : judged.windows.find(({ interval: { start: begin }, outcome: { type } }) => begin < judged.first! && (type === "undecided" || type === "untested"));
+  const open: IAutoMovieJudgement.IWindow | undefined = judged.first === null
+    ? undefined
+    : judged.windows.find(
+        ({ interval: { start: begin }, outcome: { type } }) => begin < judged.first! && (type === "undecided" || type === "untested"),
+      );
   if (open)
     errors.push(judgeFinding(PRODUCER, {
       kind: "undecided", segments: ["statement"], value: [open.interval.start, open.interval.end],
@@ -70,3 +105,5 @@ export function judgeCondition(props: AutoMovieKinematicsConditionJudging.IProps
     }));
   return answerWith(judged, errors);
 }
+
+const PRODUCER: string = "AutoMovieKinematicsConditionJudging.judge";

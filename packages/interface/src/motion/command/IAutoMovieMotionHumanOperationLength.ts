@@ -1,5 +1,5 @@
-import type { IAutoMovieMotionHumanOperationInput } from "./IAutoMovieMotionHumanOperationInput";
 import type { IAutoMovieMotionHumanOperand } from "./IAutoMovieMotionHumanOperand";
+import type { IAutoMovieMotionHumanOperationInput } from "./IAutoMovieMotionHumanOperationInput";
 
 /**
  * A phase that lasts as long as a human operation needs.

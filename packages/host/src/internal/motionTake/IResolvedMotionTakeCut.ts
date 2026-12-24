@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieMotionTakeAnchor } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieMotionTakeAnchor,
+} from "@automovie/interface";
 
 import type { AutoMovieHostMotionTake } from "../../motionTake/AutoMovieHostMotionTake";
 

@@ -38,8 +38,6 @@ import { placeFinding } from "./placeFinding";
 import { playWay } from "./playWay";
 import { settleMoments } from "./settleMoments";
 
-type Times = ReturnType<IPasses["solveTimes"]>;
-
 /**
  * Give every moment its second, and every way its time.
  *
@@ -84,39 +82,70 @@ export function setTimes(props: {
   const { staging, ways, state, leg } = props;
   const { time: tolerance } = staging.staging.tolerance;
   const told: IPasses.IFinding[] = [];
-  const passes: IPasses = { ...props.passes, tell: (finding) => told.push(finding) };
-  const open = { ...openMoments(staging), ...(leg === undefined ? {} : passedTimes(staging, leg)) };
+  const passes: IPasses = {
+    ...props.passes,
+    tell: (finding) => told.push(finding),
+  };
+  const open = {
+    ...openMoments(staging),
+    ...(leg === undefined ? {} : passedTimes(staging, leg)),
+  };
   const declared: number = staging.durations.length;
-  const begin: number = leg === undefined || leg.by === null ? 0 : momentKeys(staging).indexOf(leg.by);
+  const begin: number = leg === undefined || leg.by === null
+    ? 0
+    : momentKeys(staging).indexOf(leg.by);
   const found: readonly IAskedDuration[] = listFound(state);
   // A leg is named by what began it, never by its second, so an event that comes a little later keeps its records.
-  const unit: string = leg === undefined || leg.by === null ? staging.staging.id : `${staging.staging.id}/${leg.by}`;
-  const round: string = found.length === 0 ? unit : `${unit}/times/${found.at(-1)?.found ?? 0}`;
+  const unit: string = leg === undefined || leg.by === null
+    ? staging.staging.id
+    : `${staging.staging.id}/${leg.by}`;
+  const round: string = found.length === 0
+    ? unit
+    : `${unit}/times/${found.at(-1)?.found ?? 0}`;
   const solve = (part: string, bounds: readonly IAskedDuration[]): Times =>
     passes.solveTimes(`${round}${part}`, {
       ...open,
-      durations: [...staging.durations, ...bounds.map(({ bound }): IAutoMovieResolvedDuration => bound)],
+      durations: [
+        ...staging.durations,
+        ...bounds.map(({ bound }): IAutoMovieResolvedDuration => bound),
+      ],
       declared,
       tolerance,
       wanted: state.wanted,
     });
 
-  const limits: readonly IAskedDuration[] = [...boundWays(staging, ways), ...boundKeys(passes, staging)];
+  const limits: readonly IAskedDuration[] = [
+    ...boundWays(staging, ways),
+    ...boundKeys(passes, staging),
+  ];
   const first: Times = solve("", [...limits, ...found]);
   const quicker: readonly IAskedDuration[] = boundRates(planOf(first).seconds);
   const asked: readonly IAskedDuration[] = [...limits, ...quicker, ...found];
   const times: Times = quicker.length === 0 ? first : solve("/rates", asked);
   const plan: AutoMovieKinematicsMomentTimes.IPlan = planOf(times);
   const { seconds } = plan;
-  const isShort = ({ bound: { from, to, least } }: IAskedDuration): boolean => seconds[to]! - seconds[from]! < least - tolerance;
+  const isShort = ({ bound: { from, to, least } }: IAskedDuration): boolean => seconds[to]! - seconds[from]! <
+    least - tolerance;
   const unmet: ReadonlySet<IAskedDuration> = new Set(
-    Array.from(plan.unmet).flatMap((duration): readonly IAskedDuration[] => (duration < declared ? [] : [asked[duration - declared]!])),
+    Array.from(plan.unmet).flatMap(
+      (duration): readonly IAskedDuration[] => (duration < declared
+        ? []
+        : [asked[duration - declared]!]),
+    ),
   );
-  const short: readonly IAskedDuration[] = limits.filter((one) => unmet.has(one) && isShort(one));
+  const short: readonly IAskedDuration[] = limits.filter(
+    (one) => unmet.has(one) && isShort(one),
+  );
   if (!times.success) tellContradictions(times);
 
-  const { staging: settled, schedule }: ICut = cutSchedule(passes, settleMoments(staging, seconds), plan);
-  const isWhole: boolean = settled.statements.every(({ statement }, number) => statement === staging.statements[number]!.statement);
+  const { staging: settled, schedule }: ICut = cutSchedule(
+    passes,
+    settleMoments(staging, seconds),
+    plan,
+  );
+  const isWhole: boolean = settled.statements.every(
+    ({ statement }, number) => statement === staging.statements[number]!.statement,
+  );
   const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = isWhole
     ? { success: true, value: props.reads }
     : passes.findReads(`${unit}/settled`, { staging: settled });
@@ -127,9 +156,15 @@ export function setTimes(props: {
   for (const way of ways) {
     if (settled.statements[way.statement]!.statement.type !== "path") continue;
     const one: IAutoMovieStagingResult<IPlayedWay> = playWay({
-      passes: { ...passes, tell: (finding) => passes.tell(placeFinding(settled, way.statement, finding)) },
+      passes: {
+        ...passes,
+        tell: (finding) =>
+          passes.tell(placeFinding(settled, way.statement, finding)),
+      },
       staging: settled,
-      way: short.some(({ statement }) => statement === way.statement) ? freeWay(way) : way,
+      way: short.some(({ statement }) => statement === way.statement)
+        ? freeWay(way)
+        : way,
       seconds: schedule.seconds,
     });
     if (one.success) played.push(one.value);
@@ -137,10 +172,12 @@ export function setTimes(props: {
   }
   if (errors.length > 0) return { success: false, value: null, errors };
 
-  const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders({
-    staging: settled,
-    schedule,
-  });
+  const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders(
+    {
+      staging: settled,
+      schedule,
+    },
+  );
   if (!holders.success) return holders;
   const still: ITimed = {
     passes,
@@ -161,25 +198,36 @@ export function setTimes(props: {
     tracks: [],
     hurried: Array.from(
       new Set(
-        Array.from(plan.hurried, (duration) => asked[duration - declared]?.statement ?? -1).filter((statement) => statement !== -1),
+        Array.from(plan.hurried, (duration) => asked[duration - declared]?.statement ?? -1).filter(
+          (statement) => statement !== -1,
+        ),
       ),
     ),
     told,
   };
-  const contacts: readonly IFreeContact[] = findFree(still).map((statement) => openContact(still, statement));
+  const contacts: readonly IFreeContact[] = findFree(still).map((statement) =>
+    openContact(still, statement),
+  );
   const isFound = ({ statement, open: { moment } }: IFreeContact): boolean =>
-    state.durations.some((one) => one.statement === statement && one.bound.to === moment);
-  const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
-    staging: settled,
-    schedule,
-    reads: reads.value,
-    open: contacts.filter((one) => !isFound(one)).map((one) => one.open),
-    ...(begin === 0 ? {} : { begin }),
-  });
+    state.durations.some(
+      (one) => one.statement === statement && one.bound.to === moment,
+    );
+  const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches(
+    {
+      staging: settled,
+      schedule,
+      reads: reads.value,
+      open: contacts.filter((one) => !isFound(one)).map((one) => one.open),
+      ...(begin === 0 ? {} : { begin }),
+    },
+  );
   if (!steps.success) return steps;
   const ordered: ITimed = { ...still, steps: steps.value, open: contacts };
   // Who leads what rolls follows from everything else that is known by now.
-  return { success: true, value: { ...ordered, rolling: leadsOfRolling(ordered) } };
+  return {
+    success: true,
+    value: { ...ordered, rolling: leadsOfRolling(ordered) },
+  };
 
   /** The plan that is played: the one that holds until something in force is called off. */
   function planOf({ value }: Times): AutoMovieKinematicsMomentTimes.IPlan {
@@ -204,19 +252,31 @@ export function setTimes(props: {
    * Tell what the author has stated against each other, and which movement lacks time for its
    * limits. Each such movement is asked for once alone, because only then the ring names it.
    */
-  function tellContradictions(answer: Extract<Times, { readonly success: false }>): void {
-    const held: readonly IAskedDuration[] = asked.filter((one) => !unmet.has(one));
+  function tellContradictions(
+    answer: Extract<Times, { readonly success: false }>,
+  ): void {
+    const held: readonly IAskedDuration[] = asked.filter(
+      (one) => !unmet.has(one),
+    );
     const rest: Times = unmet.size === 0 ? answer : solve("/held", held);
     const stated: readonly IPasses.IFinding[] = rest.success ? [] : rest.errors;
-    const known: ReadonlySet<string> = new Set(stated.map(({ reason }) => reason));
+    const known: ReadonlySet<string> = new Set(
+      stated.map(({ reason }) => reason),
+    );
     const isNew = ({ reason }: IPasses.IFinding): boolean => !known.has(reason);
     stated.forEach((finding) => passes.tell(finding));
     // A search that found no rest has no ring that another solve could name.
-    answer.errors.filter((error) => error.kind !== "conflict" && isNew(error)).forEach((finding) => passes.tell(finding));
+    answer.errors.filter((error) => error.kind !== "conflict" && isNew(error)).forEach(
+      (finding) => passes.tell(finding),
+    );
     for (const [index, one] of short.entries()) {
       const alone: Times = solve(`/short/${index}`, [...held, one]);
       if (alone.success) continue;
-      alone.errors.filter(isNew).forEach((error) => passes.tell(placeFinding(staging, one.statement, error)));
+      alone.errors.filter(isNew).forEach((error) =>
+        passes.tell(placeFinding(staging, one.statement, error)),
+      );
     }
   }
 }
+
+type Times = ReturnType<IPasses["solveTimes"]>;

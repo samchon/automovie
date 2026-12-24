@@ -57,7 +57,11 @@ export function declareRowingMachine(
   const plateGap = { dimension: "plateGap" } as const;
   const seatTravel = { dimension: "seatTravel" } as const;
   const handleTravel = { dimension: "handleTravel" } as const;
-  const top = { operator: "-", left: seatHeight, right: seatThickness } as const;
+  const top = {
+    operator: "-",
+    left: seatHeight,
+    right: seatThickness,
+  } as const;
   const halfGrip = { operator: "*", left: 0.5, right: handleWidth } as const;
   const handleZ = { operator: "*", left: -1, right: handleInset } as const;
   const back = { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: -1 } };
@@ -66,12 +70,20 @@ export function declareRowingMachine(
   const fanThickness = quantity<Dimension>("fanThickness");
   const fanRadius = scaled(0.5, quantity<Dimension>("fanDiameter"));
   // The opening's rim lies midway between the fan's and the housing's nearest side.
-  const opening = scaled(0.25, sum(quantity<Dimension>("fanDiameter"), { operator: "min", left: caseDepth, right: caseHeight }));
+  const opening = scaled(
+    0.25,
+    sum(quantity<Dimension>("fanDiameter"), {
+      operator: "min",
+      left: caseDepth,
+      right: caseHeight,
+    }),
+  );
   const beside = scaled(0.5, difference(caseWidth, fanThickness));
   const stayAt = sum(scaled(0.5, fanThickness), scaled(0.5, beside));
   const stayRadius = scaled(0.25, beside);
   const axle = {
-    part: "rail", align: { y: "max", z: "max" },
+    part: "rail",
+    align: { y: "max", z: "max" },
     offset: { y: scaled(0.5, caseHeight), z: scaled(-0.5, caseDepth) },
   } as const;
   const feet = [
@@ -79,8 +91,16 @@ export function declareRowingMachine(
     { name: "frontFoot", end: "max" },
   ] as const;
   const plates = [
-    { name: "leftFoot", x: { operator: "*", left: 0.5, right: plateGap }, side: "min" },
-    { name: "rightFoot", x: { operator: "*", left: -0.5, right: plateGap }, side: "max" },
+    {
+      name: "leftFoot",
+      x: { operator: "*", left: 0.5, right: plateGap },
+      side: "min",
+    },
+    {
+      name: "rightFoot",
+      x: { operator: "*", left: -0.5, right: plateGap },
+      side: "max",
+    },
   ] as const;
   const grips = [
     { name: "handle", share: 1 / 2, length: handleWidth },
@@ -150,7 +170,9 @@ export function declareRowingMachine(
             to: { ...axle, offset: { ...axle.offset, x: to } },
           },
         })),
-        ...([["fanStay-left", 1], ["fanStay-right", -1]] as const).map(([id, sign]): Part => ({
+        ...([["fanStay-left", 1], ["fanStay-right", -1]] as const).map((
+          [id, sign],
+        ): Part => ({
           id, color: "#55595f",
           shape: {
             type: "strut", radius: stayRadius,

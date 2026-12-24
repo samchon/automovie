@@ -1,8 +1,4 @@
 import type { AutoMovieGeometryKeyframesOperations } from "@automovie/geometry";
-type IClipSequenceCandidate = AutoMovieGeometryKeyframesOperations.IClipSequenceCandidate;
-type IPreparedClipSequence = AutoMovieGeometryKeyframesOperations.IPreparedClipSequence;
-type IPreparedTracks = AutoMovieGeometryKeyframesOperations.IPreparedTracks;
-
 /**
  * Prepare a read of only the channels at `places` of a prepared clip sequence.
  *
@@ -59,3 +55,7 @@ export function prepareProjectClipSequence(
     );
   };
 }
+type IClipSequenceCandidate = AutoMovieGeometryKeyframesOperations.IClipSequenceCandidate;
+type IPreparedClipSequence = AutoMovieGeometryKeyframesOperations.IPreparedClipSequence;
+
+type IPreparedTracks = AutoMovieGeometryKeyframesOperations.IPreparedTracks;

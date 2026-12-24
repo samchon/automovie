@@ -1,4 +1,7 @@
-import type { IAutoMovieMaterial, IAutoMovieRenderSoftPropFrame } from "@automovie/interface";
+import type {
+  IAutoMovieMaterial,
+  IAutoMovieRenderSoftPropFrame,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderSceneSoftProps } from "../../scene/assembly/IAutoMovieRenderSceneSoftProps";
@@ -121,7 +124,10 @@ export function buildSceneSoftProps(
   };
 
   /** Draw a mounted prop with its declared material, or with its own again. */
-  function dress(entry: IMountedSoftProp, declared: IAutoMovieMaterial | undefined): void {
+  function dress(
+    entry: IMountedSoftProp,
+    declared: IAutoMovieMaterial | undefined,
+  ): void {
     if (entry.dressed?.declared === declared) return;
     const mesh: IAutoMovieRenderSoftBodyObject["object"] = entry.projection.object;
     // A render mode that holds the mesh gives its material back when it ends.

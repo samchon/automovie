@@ -1,4 +1,8 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IRigLayout } from "./IRigLayout";
@@ -13,7 +17,12 @@ export function resolveCoordinate(
   segments: ReadingPath,
   { body: id, of, axis }: IAutoMovieCoordinateReference,
 ): IAutoMovieResolvedCoordinateUse | null {
-  const body: number = findBody(reading.report, reading.bodies, [...segments, "body"], id);
+  const body: number = findBody(
+    reading.report,
+    reading.bodies,
+    [...segments, "body"],
+    id,
+  );
   const layout: IRigLayout | null = body < 0 ? null : bodyLayout(reading, body);
   if (layout === null) return null;
   const found = layout.names.coordinates.get(of);
@@ -21,6 +30,17 @@ export function resolveCoordinate(
     const { coordinates, shares }: IAutoMovieResolvedRig.IShare = reading.rigs[body]!.shares[found.index]!;
     return { body, coordinates, shares };
   }
-  const coordinates: readonly number[] | null = findRigCoordinates(layout, reading.report, segments, axis === undefined ? { of } : { of, axis });
-  return coordinates === null ? null : { body, coordinates: Int32Array.from(coordinates), shares: Float64Array.of(1) };
+  const coordinates: readonly number[] | null = findRigCoordinates(
+    layout,
+    reading.report,
+    segments,
+    axis === undefined ? { of } : { of, axis },
+  );
+  return coordinates === null
+    ? null
+    : {
+        body,
+        coordinates: Int32Array.from(coordinates),
+        shares: Float64Array.of(1),
+      };
 }

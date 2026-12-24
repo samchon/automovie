@@ -17,7 +17,13 @@ export const MODEL_ACOUSTIC_FIELD: ModelField.IUnion<Extract<AutoMovieAcousticMa
     modes: {
       type: MODEL_PLACE.fixed,
       modes: {
-        list: { fields: { hz: MODEL_PLACE.hertz, decaySeconds: MODEL_PLACE.seconds, gain: MODEL_PLACE.ratio } },
+        list: {
+          fields: {
+            hz: MODEL_PLACE.hertz,
+            decaySeconds: MODEL_PLACE.seconds,
+            gain: MODEL_PLACE.ratio,
+          },
+        },
       },
       contactSeconds: MODEL_PLACE.seconds,
     },

@@ -1,13 +1,16 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { laidPlace } from "../gesture/laidPlace";
 import { sided } from "../social-act/sided";
+import type { IDrillMove } from "./IDrillMove";
+import type { IExerciseMove } from "./IExerciseMove";
 import { SQUATS } from "./SQUATS";
 import { overhead } from "./shapes/overhead";
 import { rangeShare } from "./shapes/rangeShare";
-import type { IDrillMove } from "./IDrillMove";
-import type { IExerciseMove } from "./IExerciseMove";
 
 /** The working hand round the heel behind, from its outer edge. */
 const ON_HEEL: IExerciseMove.Places = (side) => ({
@@ -16,8 +19,13 @@ const ON_HEEL: IExerciseMove.Places = (side) => ({
 
 function footPlace(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
   return {
-    type: "proportional", of: { type: "site", site: sided("footTop", side) }, axes: "of",
-    facing: { y: { x: 0, y: 1, z: 0 }, z: { x: side === "left" ? -1 : 1, y: 0, z: 0 } },
+    type: "proportional",
+    of: { type: "site", site: sided("footTop", side) },
+    axes: "of",
+    facing: {
+      y: { x: 0, y: 1, z: 0 },
+      z: { x: side === "left" ? -1 : 1, y: 0, z: 0 },
+    },
   };
 }
 
@@ -26,10 +34,13 @@ const ON_ELBOW: IExerciseMove.Places = (side) => {
   const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
   return {
     [other]: {
-      surface: "palm", touch: true,
+      surface: "palm",
+      touch: true,
       at: laidPlace(other, {
-        region: sided("elbow", side), link: "chest",
-        normal: { x: 0, y: 0, z: 1 }, fingers: { x: 0, y: 1, z: 0 },
+        region: sided("elbow", side),
+        link: "chest",
+        normal: { x: 0, y: 0, z: 1 },
+        fingers: { x: 0, y: 1, z: 0 },
       }),
     },
   };

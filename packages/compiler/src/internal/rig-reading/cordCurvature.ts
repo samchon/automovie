@@ -11,10 +11,15 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  * @param length Length between both places, metres.
  * @returns The bound for each metre: 0 on a tight cord, and infinity where it hangs folded.
  */
-export function cordCurvature(from: IAutoMovieVector3, to: IAutoMovieVector3, length: number): number {
+export function cordCurvature(
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+  length: number,
+): number {
   const rise: number = to.y - from.y;
   const wide: number = Math.sqrt((to.x - from.x) ** 2 + (to.z - from.z) ** 2);
   if (wide === 0) return length > Math.abs(rise) ? Infinity : 0;
-  const slack: number = Math.max(1, Math.sqrt(Math.max(0, length * length - rise * rise)) / wide) - 1;
+  const slack: number = Math.max(1, Math.sqrt(Math.max(0, length * length - rise * rise)) / wide) -
+    1;
   return (2 * Math.sqrt(Math.sqrt(100 + 120 * slack) - 10)) / wide;
 }

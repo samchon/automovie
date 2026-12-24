@@ -10,10 +10,9 @@ export function distalTwistPrepareWithProjection(
 ): (
   request: AutoMovieGeometryMotionDistalTwist.IRequest,
 ) => AutoMovieGeometryMotionDistalTwist.IResult {
-  const solve: (request: AutoMovieGeometryMotionDistalTwist.IRequest) => ISolution = prepareSolveProjection(
-    props,
-    true,
-  );
+  const solve: (
+    request: AutoMovieGeometryMotionDistalTwist.IRequest,
+  ) => ISolution = prepareSolveProjection(props, true);
   return (
     request: AutoMovieGeometryMotionDistalTwist.IRequest,
   ): AutoMovieGeometryMotionDistalTwist.IResult => {

@@ -96,7 +96,11 @@ export function humanTongueSections(
     },
   );
   const point = (share: number, centre: number): IHumanTongueSection => ({
-    share, centre, up: 0, down: 0, half: 0,
+    share,
+    centre,
+    up: 0,
+    down: 0,
+    half: 0,
   });
   return [point(0, held[0]!.centre), ...held, point(1, tongue.tipTop)];
 }

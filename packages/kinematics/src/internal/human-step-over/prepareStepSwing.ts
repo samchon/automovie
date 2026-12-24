@@ -1,18 +1,18 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryTwoBoneReachOperations as Triangle,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanAnkleDorsiflexion } from "@automovie/human";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieHumanEffectorPointLimit,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -24,24 +24,6 @@ import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
 import type { IStepClock } from "./IStepClock";
 import type { stepWindows } from "./stepWindows";
-
-type Window = NonNullable<ReturnType<typeof stepWindows>>["lead"];
-
-interface ISwing {
-  readonly leg: ITravelLeg;
-  readonly window: Window;
-  readonly knots: readonly number[];
-  readonly landing: Vector;
-  readonly contact: Vector;
-  readonly limits: readonly IAutoMovieHumanEffectorPointLimit[];
-  readonly lift: number;
-  readonly speed: number;
-  readonly spin: number;
-  readonly toeRadius: number | null;
-  readonly forward: ReturnType<typeof poseCurve>;
-  readonly rise: ReturnType<typeof poseCurve>;
-  readonly rotation: (fraction: number) => Frame["rotation"];
-}
 
 export function prepareStepSwing(
   clock: IStepClock, rig: IRig, bones: IAutoMovieResolvedBones, window: Window,
@@ -66,7 +48,12 @@ export function prepareStepSwing(
   const points: Vector[] = [];
   const limits: Vector[] = [];
   for (const name of ["heel", "ball", "toe"]) {
-    const socket: Frame | undefined = supportSocket(rig, bones, foot, name + suffix);
+    const socket: Frame | undefined = supportSocket(
+      rig,
+      bones,
+      foot,
+      name + suffix,
+    );
     if (!socket)
       return motionFailure(owner, "reference", name + suffix, "a measured sole point",
         "Cannot locate the swing footprint.");
@@ -86,7 +73,9 @@ export function prepareStepSwing(
   // The rear corner's backward excursion is bounded by its radius for
   // every pitch. Reserve the same site error allowed to the final fit.
   const approach: number = clock.near - origin.z - front - tolerance;
-  const departure: number = clock.far - origin.z + Math.hypot(rear, depth) + tolerance;
+  const departure: number = clock.far - origin.z +
+    Math.hypot(rear, depth) +
+    tolerance;
   if (!(0 < approach && approach < departure && departure < clock.advance))
     return motionFailure(owner, "reach", foot, "room to lift before the edge and lower after the far face",
       "The sole envelope overlaps the obstacle at a support change.", ["props", "advance"]);
@@ -95,7 +84,8 @@ export function prepareStepSwing(
   // and common/test/test_footswing.cpp:8-69. Invert the monotone horizontal
   // cubic 3u² - 2u³ to place the two vertical stops at the slab boundaries.
   function time(distance: number): number {
-    const u: number = 0.5 + Math.sin(Math.asin(2 * (distance / clock.advance) - 1) / 3);
+    const u: number = 0.5 +
+      Math.sin(Math.asin(2 * (distance / clock.advance) - 1) / 3);
     return leave + u * (touch - leave);
   }
   const up: number = time(approach);
@@ -121,26 +111,43 @@ export function prepareStepSwing(
     return motionFailure(owner, "reach", high, "a clearance within the folded leg span",
       "The hip cannot accommodate the raised sole.", ["props", "obstacle"]);
   // Reverse the links to measure the angle at the ankle.
-  const atAnkle: number = Triangle.prepareSolveTwoBoneIK(lower, upper)(distance).lift;
+  const atAnkle: number = Triangle.prepareSolveTwoBoneIK(lower, upper)(
+    distance,
+  ).lift;
   const lean: number = atAnkle * Q.DEG2RAD - Math.atan2(fore, vertical);
-  const pitch: number = Math.min(Math.atan2(front, depth),
-    Math.max(0, lean - AutoMovieHumanAnkleDorsiflexion.unloaded * Q.DEG2RAD));
-  const turn: ReturnType<typeof Q.prepareAxisAngle> = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
+  const pitch: number = Math.min(
+    Math.atan2(front, depth),
+    Math.max(0, lean - AutoMovieHumanAnkleDorsiflexion.unloaded * Q.DEG2RAD),
+  );
+  const turn: ReturnType<typeof Q.prepareAxisAngle> = Q.prepareAxisAngle({
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const rest: Frame["rotation"] = ankle.worldRotation;
   const flat: Frame["rotation"] = Q.multiply(clock.entry.rotation, rest);
-  const raised: Frame["rotation"] = Q.multiply(clock.entry.rotation, Q.multiply(turn(pitch / Q.DEG2RAD), rest));
+  const raised: Frame["rotation"] = Q.multiply(
+    clock.entry.rotation,
+    Q.multiply(turn(pitch / Q.DEG2RAD), rest),
+  );
   function rotation(fraction: number): Frame["rotation"] {
     if (fraction === 0) return flat;
     if (fraction === 1) return raised;
-    return Q.multiply(clock.entry.rotation, Q.multiply(turn(pitch * fraction / Q.DEG2RAD), rest));
+    return Q.multiply(
+      clock.entry.rotation,
+      Q.multiply(turn(pitch * fraction / Q.DEG2RAD), rest),
+    );
   }
 
   const forward: ReturnType<typeof poseCurve> = poseCurve([
-    { second: leave, value: 0 }, { second: touch, value: clock.advance },
+    { second: leave, value: 0 },
+    { second: touch, value: clock.advance },
   ]);
   const rise: ReturnType<typeof poseCurve> = poseCurve([
-    { second: leave, value: 0 }, { second: up, value: 1, stop: true },
-    { second: down, value: 1, stop: true }, { second: touch, value: 0 },
+    { second: leave, value: 0 },
+    { second: up, value: 1, stop: true },
+    { second: down, value: 1, stop: true },
+    { second: touch, value: 0 },
   ]);
   // sin(q) <= q and cos(q) <= 1. This linear ankle rise keeps even the
   // front corner above the floor as pitch starts. The radius covers every
@@ -154,9 +161,40 @@ export function prepareStepSwing(
   const contact: Vector = limits[points.findIndex((p) => p.y === -depth)]!;
   const landing: Vector = Rigid.preparePoint({ position: V.add(clock.exit.position, leg.ankle),
     rotation: rotation(0) })(contact);
-  return { success: true, value: {
-    leg, window, forward, rise, rotation, landing, contact, speed, spin, lift,
-    limits: limits.map((point) => ({ contact: point, bound: tolerance })),
-    toeRadius: toes ? V.distance(origin, toes.worldPosition) : null, knots: [leave, up, down, touch],
-  } };
+  return {
+    success: true,
+    value: {
+      leg,
+      window,
+      forward,
+      rise,
+      rotation,
+      landing,
+      contact,
+      speed,
+      spin,
+      lift,
+      limits: limits.map((point) => ({ contact: point, bound: tolerance })),
+      toeRadius: toes ? V.distance(origin, toes.worldPosition) : null,
+      knots: [leave, up, down, touch],
+    },
+  };
+}
+
+type Window = NonNullable<ReturnType<typeof stepWindows>>["lead"];
+
+interface ISwing {
+  readonly leg: ITravelLeg;
+  readonly window: Window;
+  readonly knots: readonly number[];
+  readonly landing: Vector;
+  readonly contact: Vector;
+  readonly limits: readonly IAutoMovieHumanEffectorPointLimit[];
+  readonly lift: number;
+  readonly speed: number;
+  readonly spin: number;
+  readonly toeRadius: number | null;
+  readonly forward: ReturnType<typeof poseCurve>;
+  readonly rise: ReturnType<typeof poseCurve>;
+  readonly rotation: (fraction: number) => Frame["rotation"];
 }

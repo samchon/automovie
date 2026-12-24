@@ -5,7 +5,10 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsHolderReading, AutoMovieKinematicsStretchOrder } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsHolderReading,
+  AutoMovieKinematicsStretchOrder,
+} from "@automovie/kinematics";
 
 import type { IPlayedWay } from "./IPlayedWay";
 import type { ITimed } from "./ITimed";
@@ -18,20 +21,39 @@ import { leadsOfRolling } from "./leadsOfRolling";
  * other frames. No second is asked for again, so both forms speak of the same times. A gap that
  * a silent statement leaves in the phases is no fault of the author, so it is not told.
  */
-export function restageTimed(timed: ITimed, staging: IAutoMovieResolvedStaging): IAutoMovieStagingResult<ITimed> {
+export function restageTimed(
+  timed: ITimed,
+  staging: IAutoMovieResolvedStaging,
+): IAutoMovieStagingResult<ITimed> {
   if (staging === timed.staging) return { success: true, value: timed };
   const { passes, schedule: { seconds, missed }, staging: before } = timed;
-  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(staging.staging.id, { staging });
+  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(
+    staging.staging.id,
+    { staging },
+  );
   if (!reads.success) return reads;
   // The seconds stay the same object, because what was laid for them is known by it.
-  const schedule: IAutoMovieResolvedSchedule = { ...passes.cutPhases({ staging, seconds, missed }).value, seconds };
-  const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders({ staging, schedule });
+  const schedule: IAutoMovieResolvedSchedule = {
+    ...passes.cutPhases({ staging, seconds, missed }).value,
+    seconds,
+  };
+  const holders: IAutoMovieStagingResult<readonly AutoMovieKinematicsHolderReading.IHeld[]> = passes.readHolders(
+    { staging, schedule },
+  );
   if (!holders.success) return holders;
-  const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches({
-    staging, schedule, reads: reads.value, open: [], ...(timed.begin === 0 ? {} : { begin: timed.begin }),
-  });
+  const steps: IAutoMovieStagingResult<readonly AutoMovieKinematicsStretchOrder.IStep[]> = passes.orderStretches(
+    {
+      staging,
+      schedule,
+      reads: reads.value,
+      open: [],
+      ...(timed.begin === 0 ? {} : { begin: timed.begin }),
+    },
+  );
   if (!steps.success) return steps;
-  const ways: readonly IPlayedWay[] = timed.ways.flatMap((played): readonly IPlayedWay[] => {
+  const ways: readonly IPlayedWay[] = timed.ways.flatMap((
+    played,
+  ): readonly IPlayedWay[] => {
     const { way } = played;
     const { statement, frames } = staging.statements[way.statement]!;
     if (statement.type !== "path") return [];

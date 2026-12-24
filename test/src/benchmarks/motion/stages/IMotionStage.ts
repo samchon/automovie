@@ -1,4 +1,8 @@
-import type { IAutoMovieHumanInput, IAutoMovieModelDeclaration, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieHumanInput,
+  IAutoMovieModelDeclaration,
+  IAutoMovieStaging,
+} from "@automovie/interface";
 
 /** A staging to measure. The session already has everything that it names. */
 export interface IMotionStage {

@@ -65,28 +65,61 @@ export function timedWay(
   const [first, ...rest]: readonly IBaseUse["keys"][number][] = keys;
   const strips: IAutoMovieStagedCurve[] = [];
   const zeros: readonly number[] = first!.value.map((): number => 0);
-  let state: ICurveKnot = { second: first!.second, value: first!.value, rate: first!.rate ?? from };
+  let state: ICurveKnot = {
+    second: first!.second,
+    value: first!.value,
+    rate: first!.rate ?? from,
+  };
   let last: number | null = null;
-  const refuse = (kindOf: "conflict" | "missing" | "missed", value: number, expected: string, reason: string, fix: string): null => {
-    findings.push(leastWorkFinding(SERVICE, { kind: kindOf, value, expected, reason: `${name} ${reason}`, fix }));
+  const refuse = (
+    kindOf: "conflict" | "missing" | "missed",
+    value: number,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): null => {
+    findings.push(
+      leastWorkFinding(SERVICE, {
+        kind: kindOf,
+        value,
+        expected,
+        reason: `${name} ${reason}`,
+        fix,
+      }),
+    );
     return null;
   };
 
   for (const key of rest) {
     let way = keyWay(kind, state.value, key.value);
     let start: number = alongOf(state.rate, way.read(0).slope);
-    let beside: readonly number[] = state.rate.map((rate: number, c: number): number => rate - Math.max(0, start) * way.read(0).slope[c]!);
-    if (Math.hypot(...beside) <= ROUNDING * Math.hypot(...state.rate)) beside = zeros;
+    let beside: readonly number[] = state.rate.map(
+      (rate: number, c: number): number => rate - Math.max(0, start) * way.read(0).slope[c]!,
+    );
+    if (Math.hypot(...beside) <= ROUNDING * Math.hypot(...state.rate))
+      beside = zeros;
     if (pace.type === "fastest") {
-      const braking: number = Math.min(limits.acceleration ?? Infinity, pace.braking ?? pace.acceleration ?? Infinity);
-      const gain: number = Math.min(limits.acceleration ?? Infinity, pace.acceleration ?? Infinity);
+      const braking: number = Math.min(
+        limits.acceleration ?? Infinity,
+        pace.braking ?? pace.acceleration ?? Infinity,
+      );
+      const gain: number = Math.min(
+        limits.acceleration ?? Infinity,
+        pace.acceleration ?? Infinity,
+      );
       if (gain === Infinity || braking === Infinity)
         return refuse("missing", state.second, "A greatest acceleration in the pace or in the rig", "goes as fast as the limits allow, and nothing limits its acceleration, so its speed would jump.", "State the acceleration of the pace.");
-      const sideways: number = Math.hypot(...state.rate.map((rate: number, c: number): number => rate - start * way.read(0).slope[c]!));
+      const sideways: number = Math.hypot(
+        ...state.rate.map((rate: number, c: number): number => rate - start * way.read(0).slope[c]!),
+      );
       if (way.size > 0 && sideways * (key.second - state.second) > tolerance)
         return refuse("conflict", state.second, "A speed along the way to the next key, or none", `goes straight to its key at ${key.second} s as fast as it can, and at ${state.second} s it comes with a speed beside that way.`, "Give the base a ramp, bring the movement before it to rest, or state another pace.");
       if (start < 0 || (way.size === 0 && Math.hypot(...state.rate) > 0)) {
-        const knots: readonly ICurveKnot[] = brakeKnots(state, { speed: lengthOf(kind, state.rate), braking, jerk: pace.jerk ?? Infinity });
+        const knots: readonly ICurveKnot[] = brakeKnots(state, {
+          speed: lengthOf(kind, state.rate),
+          braking,
+          jerk: pace.jerk ?? Infinity,
+        });
         const stands: ICurveKnot = knots.at(-1)!;
         if (stands.second >= key.second)
           return refuse("missed", key.second, `A key later than ${stands.second} s`, `goes the other way at ${state.second} s and rests only at ${stands.second} s, behind its key at ${key.second} s.`, "State a later key, a lower speed before it or greater limits.");
@@ -99,12 +132,22 @@ export function timedWay(
     const seconds: number = key.second - state.second;
     const ends: readonly number[] = way.read(1).slope;
     const end: number = key.rate === null ? 0 : alongOf(key.rate, ends);
-    if (end < 0 || (way.size === 0 && key.rate !== null && Math.hypot(...key.rate) > 0))
+    if (
+      end < 0 ||
+      (way.size === 0 &&
+      key.rate !== null &&
+      Math.hypot(...key.rate) > 0)
+    )
       return refuse("conflict", key.rate![0]!, "A rate along the way that leads to its key", `reaches its key at ${key.second} s and states a rate there that leads another way.`, `State a keyed pace, or another rate at ${key.second} s.`);
     last = seconds;
     const moving: boolean = Math.hypot(...beside) > 0;
     if (way.size === 0 && !moving) {
-      strips.push(knotCurve(kind, [{ ...state, rate: zeros }, { second: key.second, value: key.value, rate: zeros }]));
+      strips.push(
+        knotCurve(kind, [
+          { ...state, rate: zeros },
+          { second: key.second, value: key.value, rate: zeros },
+        ]),
+      );
       state = { second: key.second, value: key.value, rate: zeros };
       continue;
     }
@@ -112,19 +155,45 @@ export function timedWay(
       return refuse("conflict", 0, "A ramp above 0 seconds", `has one even speed from ${state.second} s on, and another one is there.`, "State the seconds of the ramp.");
 
     const timed = AutoMovieKinematicsPathTiming.time({
-      along: pace.type !== "fastest" ? [] : [{
-        curve: { kind: "scalar", width: 1, times: Float64Array.of(0, 1), coefficients: Float64Array.of(0, way.size, 0, 0) },
-        speed: limits.speed, acceleration: limits.acceleration, braking: limits.acceleration, jerk: null, limit: null,
-      }],
-      pace, start: Math.max(0, start), end, duration: seconds, marks: [], rests: [], tolerance: time,
+      along: pace.type !== "fastest"
+        ? []
+        : [
+            {
+              curve: {
+                kind: "scalar",
+                width: 1,
+                times: Float64Array.of(0, 1),
+                coefficients: Float64Array.of(0, way.size, 0, 0),
+              },
+              speed: limits.speed,
+              acceleration: limits.acceleration,
+              braking: limits.acceleration,
+              jerk: null,
+              limit: null,
+            },
+          ],
+      pace,
+      start: Math.max(0, start),
+      end,
+      duration: seconds,
+      marks: [],
+      rests: [],
+      tolerance: time,
     });
-    for (const one of [...(timed.success ? [] : timed.errors), ...(timed.warnings ?? [])])
+    for (
+      const one of
+      [...(timed.success ? [] : timed.errors), ...(timed.warnings ?? [])]
+    )
       findings.push({ ...one, reason: `${name}, from ${state.second} to ${key.second} s: ${one.reason}` });
     if (timed.value === null) return null;
     const { progress } = timed.value;
 
     const begin: ICurveKnot = state;
-    const arrives: ICurveKnot = { second: key.second, value: key.value, rate: ends.map((slope: number): number => end * slope) };
+    const arrives: ICurveKnot = {
+      second: key.second,
+      value: key.value,
+      rate: ends.map((slope: number): number => end * slope),
+    };
     const fades: number = pace.type === "even" ? pace.ramp : seconds;
     const fade = (after: number): readonly [way: number, rate: number] => {
       if (pace.type === "damped") {
@@ -140,47 +209,88 @@ export function timedWay(
     const read = (second: number, side: AutoMovieCompilerSide): ICurveKnot => {
       if (second >= key.second) return arrives;
       const after: number = second - begin.second;
-      const { value: [share], rate: [speed] }: ICurveKnot = readKnot(progress, after, side);
+      const { value: [share], rate: [speed] }: ICurveKnot = readKnot(
+        progress,
+        after,
+        side,
+      );
       const { value, slope } = way.read(share!);
-      if (!moving) return { second, value, rate: slope.map((one: number): number => one * speed!) };
+      if (!moving)
+        return { second, value, rate: slope.map((
+        one: number,
+      ): number => one * speed!) };
       const [gone, slows]: readonly [number, number] = fade(after);
       return {
         second,
-        value: value.map((one: number, c: number): number => one + beside[c]! * (gone - whole * share!)),
-        rate: slope.map((one: number, c: number): number => one * speed! + beside[c]! * (slows - whole * speed!)),
+        value: value.map(
+          (one: number, c: number): number => one + beside[c]! * (gone - whole * share!),
+        ),
+        rate: slope.map(
+          (one: number, c: number): number => one * speed! + beside[c]! * (slows - whole * speed!),
+        ),
       };
     };
-    const breaks: number[] = moving && pace.type === "even" ? [fades / 2, fades] : [];
+    const breaks: number[] = moving && pace.type === "even"
+      ? [fades / 2, fades]
+      : [];
     if (moving && pace.type === "damped") {
       // The way waits at its end while the rate beside it still runs out, and may not pass that end.
       const pull: number = 2 * Math.PI * pace.frequency;
-      for (let after: number = progress.times.at(-2)! + TURN / pull; after + time < Math.min(seconds, OVER / pull); after += TURN / pull) breaks.push(after);
+      for (
+        let after: number = progress.times.at(-2)! +
+        TURN / pull;
+        after + time < Math.min(seconds, OVER / pull);
+        after += TURN / pull
+      )
+        breaks.push(after);
     }
     const inner: number[] = [...progress.times.subarray(1, -1), ...breaks]
       .map((after: number): number => begin.second + after)
       .filter((second: number): boolean => second > begin.second && second < key.second)
       .sort((a: number, b: number): number => a - b);
-    const knots: readonly number[] = [begin.second, ...inner.filter((second: number, index: number): boolean => second !== inner[index - 1]), key.second];
+    const knots: readonly number[] = [
+      begin.second,
+      ...inner.filter((second: number, index: number): boolean => second !== inner[index - 1]),
+      key.second,
+    ];
     // Along a line the time is the only thing that bends, and it is made of cubics itself.
     const curve: IAutoMovieStagedCurve | string =
       kind === "attitude" || (moving && pace.type === "damped")
         ? fitCurve(kind, read, knots, tolerance, time)
-        : knotCurve(kind, knots.map((second: number): ICurveKnot => read(second, "right")));
-    if (typeof curve === "string") return refuse("conflict", state.second, "A movement that cubics can follow", `cannot be written: ${curve}`, "State a later key or a greater tolerance.");
+        : knotCurve(
+            kind,
+            knots.map((second: number): ICurveKnot => read(second, "right")),
+          );
+    if (typeof curve === "string")
+      return refuse("conflict", state.second, "A movement that cubics can follow", `cannot be written: ${curve}`, "State a later key or a greater tolerance.");
     strips.push(curve);
     state = arrives;
   }
-  return { way: strips.length > 0 ? chainCurves(strips) : null, end: state, last };
+  return {
+    way: strips.length > 0 ? chainCurves(strips) : null,
+    end: state,
+    last,
+  };
 }
 
 /** Tell how fast a rate goes along a way, as a share of it per second. Beside a way of no length there is none. */
 function alongOf(rate: readonly number[], slope: readonly number[]): number {
-  const square: number = slope.reduce((sum: number, one: number): number => sum + one * one, 0);
-  return square === 0 ? 0 : rate.reduce((sum: number, one: number, c: number): number => sum + one * slope[c]!, 0) / square;
+  const square: number = slope.reduce(
+    (sum: number, one: number): number => sum + one * one,
+    0,
+  );
+  return square === 0
+    ? 0
+    : rate.reduce((sum: number, one: number, c: number): number => sum + one * slope[c]!, 0) / square;
 }
 
 /** Metres, degrees or units that a rate goes per second. */
-function lengthOf(kind: IAutoMovieStagedCurve["kind"], rate: readonly number[]): number {
+function lengthOf(
+  kind: IAutoMovieStagedCurve["kind"],
+  rate: readonly number[],
+): number {
   const length: number = Math.hypot(...rate);
-  return kind === "attitude" ? AutoMovieGeometryMath.degrees(2 * length) : length;
+  return kind === "attitude"
+    ? AutoMovieGeometryMath.degrees(2 * length)
+    : length;
 }

@@ -7,16 +7,59 @@ import { clampNumber } from "./clampNumber";
 const OPTIONAL: Readonly<Record<string, ReadonlySet<string>>> = {
   links: new Set(["drawn", "flow", "round", "sides"]),
   joints: new Set([
-    "rangeBy", "comfort", "stiffness", "damping", "friction", "speed", "acceleration", "strength", "byValue", "bySpeed", "braking", "border", "twistBySwing",
+    "rangeBy",
+    "comfort",
+    "stiffness",
+    "damping",
+    "friction",
+    "speed",
+    "acceleration",
+    "strength",
+    "byValue",
+    "bySpeed",
+    "braking",
+    "border",
+    "twistBySwing",
   ]),
   channels: new Set(["speed", "tolerance"]),
   couplings: new Set(["holds"]),
   sites: new Set(["material", "rolls", "turns", "holds", "load", "pull"]),
   ends: new Set(["bend", "cadence", "push", "hangs"]),
-  carriers: new Set(["speed", "acceleration", "braking", "turn", "turnAcceleration", "roll", "power"]),
+  carriers: new Set([
+    "speed",
+    "acceleration",
+    "braking",
+    "turn",
+    "turnAcceleration",
+    "roll",
+    "power",
+  ]),
   symmetries: new Set(["preferred"]),
-  loose: new Set(["damping", "retardation", "yields", "breaks", "face", "pressure", "thread", "flat", "across", "over", "at", "panels"]),
-  materials: new Set(["friction", "restitution", "compliance", "maximumCompression", "pressed", "damping", "rolling", "scraping", "pairs"]),
+  loose: new Set([
+    "damping",
+    "retardation",
+    "yields",
+    "breaks",
+    "face",
+    "pressure",
+    "thread",
+    "flat",
+    "across",
+    "over",
+    "at",
+    "panels",
+  ]),
+  materials: new Set([
+    "friction",
+    "restitution",
+    "compliance",
+    "maximumCompression",
+    "pressed",
+    "damping",
+    "rolling",
+    "scraping",
+    "pairs",
+  ]),
   landmarks: new Set(["cover", "height"]),
 };
 
@@ -36,7 +79,12 @@ const LISTS: Readonly<Record<string, ReadonlySet<string>>> = {
 };
 
 /** Fields whose nearest admitted number would say something else than nothing: no mass is not a mass of 0. */
-const NOT_NEAREST: ReadonlySet<string | number> = new Set(["mass", "strength", "thread", "index"]);
+const NOT_NEAREST: ReadonlySet<string | number> = new Set([
+  "mass",
+  "strength",
+  "thread",
+  "index",
+]);
 
 /**
  * List what can be done about a place of a rig that cannot be read, from what takes the least
@@ -46,7 +94,10 @@ const NOT_NEAREST: ReadonlySet<string | number> = new Set(["mass", "strength", "
  * admitted. Else an optional field goes, a mass becomes unknown, a surface becomes a point and
  * a joint becomes rigid. At last the part goes.
  */
-export function listRigRemedies(rig: object, finding: IReadingFinding): readonly IReadingRemedy[] {
+export function listRigRemedies(
+  rig: object,
+  finding: IReadingFinding,
+): readonly IReadingRemedy[] {
   const { segments } = finding;
   const part: string = `${segments[0]}`;
   const found: IReadingRemedy[] = [];
@@ -58,31 +109,55 @@ export function listRigRemedies(rig: object, finding: IReadingFinding): readonly
     holders.push(value);
     if (value === undefined) return;
     if (typeof segment === "number") {
-      if (index === 1 || isLoneEntry(part, segments, index, holder)) found.push({ at });
+      if (index === 1 || isLoneEntry(part, segments, index, holder))
+        found.push({ at });
     } else if (OPTIONAL[part]?.has(segment)) found.push({ at });
-    else if (part === "links" && segment === "mass" && index === 2) found.push({ at, to: null });
-    else if (part === "joints" && segment === "motion") found.push({ at, to: { type: "axes", axes: [] }, note: "The joint is read as a rigid one." });
-    else if (part === "sites" && segment === "surface") found.push({ at, to: { type: "point" }, note: "The site is read as a point." });
+    else if (part === "links" && segment === "mass" && index === 2)
+      found.push({ at, to: null });
+    else if (part === "joints" && segment === "motion")
+      found.push({ at, to: { type: "axes", axes: [] }, note: "The joint is read as a rigid one." });
+    else if (part === "sites" && segment === "surface")
+      found.push({ at, to: { type: "point" }, note: "The site is read as a point." });
   });
-  const nearest: IReadingRemedy | null = segments.some((segment): boolean => NOT_NEAREST.has(segment)) ? null : clampNumber(rig, finding);
+  const nearest: IReadingRemedy | null = segments.some((segment): boolean =>
+    NOT_NEAREST.has(segment),
+  )
+    ? null
+    : clampNumber(rig, finding);
   return [exchangeBounds(segments, holders[segments.length - 1]) ?? nearest ?? [], found.reverse()].flat();
 }
 
 /** Whether an entry can go alone. A loose part of joints needs one of them. */
-function isLoneEntry(part: string, segments: ReadingPath, index: number, list: unknown): boolean {
+function isLoneEntry(
+  part: string,
+  segments: ReadingPath,
+  index: number,
+  list: unknown,
+): boolean {
   if (part === "landmarks" && segments[index - 2] === "layers") return true;
   const name: string = `${segments[index - 1]}`;
-  if (part === "loose" && name === "joints") return Array.isArray(list) && list.length > 1;
+  if (part === "loose" && name === "joints")
+    return Array.isArray(list) &&
+    list.length > 1;
   return LISTS[part]?.has(name) === true && Array.isArray(list);
 }
 
 /** A range that ends before it begins, the right way round. */
-function exchangeBounds(segments: ReadingPath, range: unknown): IReadingRemedy | null {
-  if (segments[segments.length - 1] !== "least" || isRecord(range) === false) return null;
+function exchangeBounds(
+  segments: ReadingPath,
+  range: unknown,
+): IReadingRemedy | null {
+  if (segments[segments.length -
+    1] !== "least" || isRecord(range) === false)
+    return null;
   const { least, most } = range;
-  return typeof least === "number" && typeof most === "number" && least > most ? { at: segments.slice(0, -1), to: { ...range, least: most, most: least } } : null;
+  return typeof least === "number" && typeof most === "number" && least > most
+    ? { at: segments.slice(0, -1), to: { ...range, least: most, most: least } }
+    : null;
 }
 
-function isRecord(value: unknown): value is Readonly<Record<string | number, unknown>> {
+function isRecord(
+  value: unknown,
+): value is Readonly<Record<string | number, unknown>> {
   return typeof value === "object" && value !== null;
 }

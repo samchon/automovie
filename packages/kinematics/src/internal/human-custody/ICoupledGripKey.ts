@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface ICoupledGripKey {

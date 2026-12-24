@@ -110,7 +110,9 @@ export function decodeMidiScores(
       (a, b): number => a.tick - b.tick,
     );
     piece.meters.sort((a, b): number => a.tick - b.tick);
-    const counted: (IScoreMeter & { tick: number })[] = piece.meters.map(({ tick, numerator, denominator }) => ({
+    const counted: (IScoreMeter & { tick: number })[] = piece.meters.map((
+      { tick, numerator, denominator },
+    ) => ({
       tick,
       ...partitionScoreBeats(
         numerator,
@@ -124,13 +126,18 @@ export function decodeMidiScores(
       unsupported.push({ kind: "meter", track: null, tick, reason });
     };
     // Bars run from each meter to the next, the last to the last release.
-    const last: number = notes.reduce((end: number, note): number => Math.max(end, note.onset + note.duration), 0);
+    const last: number = notes.reduce(
+      (end: number, note): number => Math.max(end, note.onset + note.duration),
+      0,
+    );
     let map: Pick<IScoreTempoMap, "tempos" | "seconds">;
     let bars: IScoreBar[];
     let beats: IAutoMovieDecodedScore.IBeat[];
     if (clock.type === "second") {
       const { numerator, denominator }: IAutoMovieScore.ISecondClock = clock;
-      const seconds = (tick: number): number => (tick * denominator) / numerator;
+      const seconds = (tick: number): number => (tick *
+        denominator) /
+        numerator;
       // A later tempo at the same tick replaces an earlier one.
       map = {
         tempos: changes
@@ -138,14 +145,20 @@ export function decodeMidiScores(
           .map(({ tick, secondsPerQuarter }) => ({ tick, secondsPerQuarter, second: seconds(tick) })),
         seconds,
       };
-      ({ bars, beats } = placeClockBars(numerator / denominator, map.tempos, counted, last, report));
+      ({
+        bars,
+        beats,
+      } = placeClockBars(numerator / denominator, map.tempos, counted, last, report));
     } else {
       const { ticks }: IAutoMovieScore.IQuarterClock = clock;
       const prepared: IScoreTempoMap = prepareScoreTempoMap(ticks, changes);
       if (prepared.missing !== null) unsupported.push(prepared.missing);
       map = prepared;
       bars = [];
-      counted.forEach(({ tick, numerator, denominator, beats: counts }, i: number): void => {
+      counted.forEach((
+        { tick, numerator, denominator, beats: counts },
+        i: number,
+      ): void => {
         const until: number = counted[i + 1]?.tick ?? last;
         const length: number = (numerator * 4 * ticks) / denominator;
         if (!Number.isInteger(length)) {
@@ -155,7 +168,11 @@ export function decodeMidiScores(
         for (let at: number = tick; at < until; at += length)
           bars.push({ tick: at, length: Math.min(length, until - at), name: null, beats: counts, denominator, padding: 0 });
       });
-      beats = placeScoreBeats(ticks, bars, map.seconds, (bar: IScoreBar, reason: string): void => report(bar.tick, reason));
+      beats =
+        placeScoreBeats(ticks, bars, map.seconds, (
+        bar: IScoreBar,
+        reason: string,
+      ): void => report(bar.tick, reason));
     }
     return {
       ...finishScore(
@@ -163,7 +180,9 @@ export function decodeMidiScores(
           format: "midi",
           clock,
           tempos: map.tempos,
-          meters: counted.map(({ tick, numerator, denominator, groups, ambiguous }): IAutoMovieScore.IMeter => ({
+          meters: counted.map((
+            { tick, numerator, denominator, groups, ambiguous },
+          ): IAutoMovieScore.IMeter => ({
             tick, numerator, denominator, groups, ambiguous,
           })),
           bars,

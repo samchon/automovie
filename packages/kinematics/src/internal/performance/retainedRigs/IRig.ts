@@ -1,15 +1,15 @@
 import type { AutoMovieHumanModel } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieBodyMeasure,
   IAutoMovieModelProducts,
   IAutoMovieMotionHumanPerformer,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResolvedBones,
   IAutoMoviePhysicalProfile,
-  IAutoMovieSkeleton,
   IAutoMoviePose,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMovieResolvedBones,
+  IAutoMovieSkeleton,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IStepClock } from "../../human-step-over/IStepClock";

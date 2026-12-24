@@ -11,13 +11,20 @@ export function checkNumber(
   { least = -Infinity, above = -Infinity, most = Infinity, below = Infinity, whole = false, unit = "" }: INumberBounds,
 ): boolean {
   if (value === undefined) return true;
-  const inside: boolean = value >= least && (above === -Infinity || value > above) &&
-    value <= most && (below === Infinity || value < below) && (whole === false || Number.isInteger(value));
+  const inside: boolean = value >= least && (above === -Infinity ||
+    value > above) &&
+    value <= most && (below === Infinity ||
+      value < below) && (whole === false ||
+      Number.isInteger(value));
   if (inside) return true;
   const minimum: number = Math.max(least, above);
   const maximum: number = Math.min(most, below);
-  const lower: string = minimum === -Infinity ? "" : `${above > least ? "above" : "at least"} ${minimum}`;
-  const upper: string = maximum === Infinity ? "" : `${below < most ? "below" : "at most"} ${maximum}`;
+  const lower: string = minimum === -Infinity
+    ? ""
+    : `${above > least ? "above" : "at least"} ${minimum}`;
+  const upper: string = maximum === Infinity
+    ? ""
+    : `${below < most ? "below" : "at most"} ${maximum}`;
   const field: string = `${segments[segments.length - 1]}`;
   addFinding(report, {
     kind: "range",

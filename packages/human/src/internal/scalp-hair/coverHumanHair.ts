@@ -43,23 +43,48 @@ export function coverHumanHair(
   const outside: number = measureHumanHairOutside(strands, shades, centre);
   const over = (colours: Float32Array): Float32Array =>
     colours.map((value: number): number => Math.min(1, value / outside));
-  const colours: Float32Array = over(blend === null ? shades : colourHumanHair(strands, shade.sky, blend));
-  const every: number[] = Array.from({ length: strands.count }, (_: unknown, i: number): number => i);
+  const colours: Float32Array = over(
+    blend === null ? shades : colourHumanHair(strands, shade.sky, blend),
+  );
+  const every: number[] = Array.from(
+    { length: strands.count },
+    (_: unknown, i: number): number => i,
+  );
   const { locks }: IHumanHairStrands = strands;
   if (locks === undefined)
     return { cards: null, ribbons: emitHumanHairRibbons(strands, shade, centre, colours, every) };
-  const hung: number[] = every.filter((hair: number): boolean => locks.singles[hair] === 0);
+  const hung: number[] = every.filter(
+    (hair: number): boolean => locks.singles[hair] === 0,
+  );
   const ribbons: IHumanHairCover["ribbons"] = emitHumanHairRibbons(
-    strands, shade, centre, colours, every.filter((hair: number): boolean => locks.singles[hair] === 1),
+    strands,
+    shade,
+    centre,
+    colours,
+    every.filter((hair: number): boolean => locks.singles[hair] === 1),
   );
   const plain: Float32Array = over(shades);
   const bed: IHumanHairBed = {
-    strands, locks, centre, shell, colours: plain,
+    strands,
+    locks,
+    centre,
+    shell,
+    colours: plain,
     field: gridHumanHair(strands, hung, locks.sides, shade.tilts, plain),
     pitch: spaceHumanHairCards(strands, locks, hung),
   };
-  const strips: readonly IHumanHairStrip[] = pickHumanHairStrips(bed, hung, shade.sky);
+  const strips: readonly IHumanHairStrip[] = pickHumanHairStrips(
+    bed,
+    hung,
+    shade.sky,
+  );
   return strips.length === 0
     ? { cards: null, ribbons }
-    : { cards: { mesh: emitHumanHairCards(strips), atlas: drawHumanHairTiles(blend) }, ribbons };
+    : {
+        cards: {
+          mesh: emitHumanHairCards(strips),
+          atlas: drawHumanHairTiles(blend),
+        },
+        ribbons,
+      };
 }

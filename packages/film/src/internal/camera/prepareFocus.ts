@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedCamera, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCamera,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { ICameraSample } from "./ICameraSample";
@@ -9,12 +12,6 @@ import type { frameInputs } from "./frameInputs";
 import { prepareKeyTrack } from "./prepareKeyTrack";
 import { targetPoint } from "./targetPoint";
 
-/** Depth in metres, and the world point when one mark alone gives it. */
-interface IFocusRead {
-  readonly depth: number;
-  readonly point: IAutoMovieVector3 | null;
-}
-
 /**
  * Bind the focus of a shot. A read is null where a mark cannot be placed, and
  * the preparation is null where the keys do not increase in time.
@@ -22,9 +19,15 @@ interface IFocusRead {
 export function prepareFocus(
   focus: IBinding["shot"]["focus"],
   inputs: ReturnType<typeof frameInputs>,
-): ((sample: ICameraSample, camera: IAutoMovieResolvedCamera, second: number) => IFocusRead | null) | null {
+): ((
+  sample: ICameraSample,
+  camera: IAutoMovieResolvedCamera,
+  second: number,
+) => IFocusRead | null) | null {
   const marks: ReturnType<typeof focusMarks> = focusMarks(focus);
-  const track: ReturnType<typeof prepareKeyTrack> = focus.type === "keys" ? prepareKeyTrack(focus.keys) : null;
+  const track: ReturnType<typeof prepareKeyTrack> = focus.type === "keys"
+    ? prepareKeyTrack(focus.keys)
+    : null;
   if (focus.type === "keys" && !track) return null;
   return (sample, camera, second) => {
     function mark(index: number): IFocusRead | null {
@@ -33,10 +36,19 @@ export function prepareFocus(
       const point: IAutoMovieVector3 | null = targetPoint(inputs, sample, goal);
       return point && { depth: axialDepth(camera, point), point };
     }
-    const { from, to, share }: IKeySegment = track ? track(second, sample.side) : { from: 0, to: 0, share: 0 };
+    const { from, to, share }: IKeySegment = track
+      ? track(second, sample.side)
+      : { from: 0, to: 0, share: 0 };
     const near: IFocusRead | null = mark(from);
     if (from === to || !near) return near;
     const far: IFocusRead | null = mark(to);
-    return far && { depth: near.depth + (far.depth - near.depth) * share, point: null };
+    return far &&
+      { depth: near.depth + (far.depth - near.depth) * share, point: null };
   };
+}
+
+/** Depth in metres, and the world point when one mark alone gives it. */
+interface IFocusRead {
+  readonly depth: number;
+  readonly point: IAutoMovieVector3 | null;
 }

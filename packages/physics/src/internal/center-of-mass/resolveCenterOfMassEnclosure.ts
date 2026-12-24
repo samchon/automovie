@@ -27,61 +27,6 @@ const enclose = Outward.encloseOutwardInterval;
 const TWO: Interval = pt(2);
 const ONE: Interval = pt(1);
 
-function negI(a: Interval): Interval {
-  return enclose(-a[1], -a[0]);
-}
-
-function subI(a: Interval, b: Interval): Interval {
-  return addI(a, negI(b));
-}
-
-function rotateIntervalVector(
-  q: IAutoMovieQuaternion,
-  px: Interval,
-  py: Interval,
-  pz: Interval,
-): readonly [Interval, Interval, Interval] {
-  const qx: Interval = pt(q.x);
-  const qy: Interval = pt(q.y);
-  const qz: Interval = pt(q.z);
-  const qw: Interval = pt(q.w);
-
-  const xx: Interval = mulI(qx, qx);
-  const yy: Interval = mulI(qy, qy);
-  const zz: Interval = mulI(qz, qz);
-  const xy: Interval = mulI(qx, qy);
-  const xz: Interval = mulI(qx, qz);
-  const yz: Interval = mulI(qy, qz);
-  const wx: Interval = mulI(qw, qx);
-  const wy: Interval = mulI(qw, qy);
-  const wz: Interval = mulI(qw, qz);
-
-  const r00: Interval = subI(ONE, mulI(TWO, addI(yy, zz)));
-  const r01: Interval = mulI(TWO, subI(xy, wz));
-  const r02: Interval = mulI(TWO, addI(xz, wy));
-
-  const r10: Interval = mulI(TWO, addI(xy, wz));
-  const r11: Interval = subI(ONE, mulI(TWO, addI(xx, zz)));
-  const r12: Interval = mulI(TWO, subI(yz, wx));
-
-  const r20: Interval = mulI(TWO, subI(xz, wy));
-  const r21: Interval = mulI(TWO, addI(yz, wx));
-  const r22: Interval = subI(ONE, mulI(TWO, addI(xx, yy)));
-
-  return [
-    addI(addI(mulI(r00, px), mulI(r01, py)), mulI(r02, pz)),
-    addI(addI(mulI(r10, px), mulI(r11, py)), mulI(r12, pz)),
-    addI(addI(mulI(r20, px), mulI(r21, py)), mulI(r22, pz)),
-  ];
-}
-
-function rotatePointInterval(
-  q: IAutoMovieQuaternion,
-  p: IAutoMovieVector3,
-): readonly [Interval, Interval, Interval] {
-  return rotateIntervalVector(q, pt(p.x), pt(p.y), pt(p.z));
-}
-
 /**
  * Compute the world centre of mass and its certified outward-rounded binary64
  * coordinate enclosures from a prepared mass model and posed skeleton bones.
@@ -224,4 +169,59 @@ export function resolveCenterOfMassEnclosure(
       reason: "Centre-of-mass enclosure arithmetic overflowed binary64.",
     };
   }
+}
+
+function negI(a: Interval): Interval {
+  return enclose(-a[1], -a[0]);
+}
+
+function subI(a: Interval, b: Interval): Interval {
+  return addI(a, negI(b));
+}
+
+function rotateIntervalVector(
+  q: IAutoMovieQuaternion,
+  px: Interval,
+  py: Interval,
+  pz: Interval,
+): readonly [Interval, Interval, Interval] {
+  const qx: Interval = pt(q.x);
+  const qy: Interval = pt(q.y);
+  const qz: Interval = pt(q.z);
+  const qw: Interval = pt(q.w);
+
+  const xx: Interval = mulI(qx, qx);
+  const yy: Interval = mulI(qy, qy);
+  const zz: Interval = mulI(qz, qz);
+  const xy: Interval = mulI(qx, qy);
+  const xz: Interval = mulI(qx, qz);
+  const yz: Interval = mulI(qy, qz);
+  const wx: Interval = mulI(qw, qx);
+  const wy: Interval = mulI(qw, qy);
+  const wz: Interval = mulI(qw, qz);
+
+  const r00: Interval = subI(ONE, mulI(TWO, addI(yy, zz)));
+  const r01: Interval = mulI(TWO, subI(xy, wz));
+  const r02: Interval = mulI(TWO, addI(xz, wy));
+
+  const r10: Interval = mulI(TWO, addI(xy, wz));
+  const r11: Interval = subI(ONE, mulI(TWO, addI(xx, zz)));
+  const r12: Interval = mulI(TWO, subI(yz, wx));
+
+  const r20: Interval = mulI(TWO, subI(xz, wy));
+  const r21: Interval = mulI(TWO, addI(yz, wx));
+  const r22: Interval = subI(ONE, mulI(TWO, addI(xx, yy)));
+
+  return [
+    addI(addI(mulI(r00, px), mulI(r01, py)), mulI(r02, pz)),
+    addI(addI(mulI(r10, px), mulI(r11, py)), mulI(r12, pz)),
+    addI(addI(mulI(r20, px), mulI(r21, py)), mulI(r22, pz)),
+  ];
+}
+
+function rotatePointInterval(
+  q: IAutoMovieQuaternion,
+  p: IAutoMovieVector3,
+): readonly [Interval, Interval, Interval] {
+  return rotateIntervalVector(q, pt(p.x), pt(p.y), pt(p.z));
 }

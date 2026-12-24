@@ -18,7 +18,9 @@ function reply(result: IPhotoDetectorResult<IPhotoDetection | null>): void {
 
 // Each worker belongs to one session. Termination cancels outstanding graphs
 // and releases the worker's network requests, tensors and image buffers.
-self.onmessage = async (event: MessageEvent<IPhotoWorkerRequest>): Promise<void> => {
+self.onmessage = async (
+  event: MessageEvent<IPhotoWorkerRequest>,
+): Promise<void> => {
   const input: IPhotoWorkerRequest = event.data;
   try {
     if (input.type === "open") {

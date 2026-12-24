@@ -1,22 +1,22 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieRigidTransform,
   IAutoMovieMotionHumanOperand,
   IAutoMovieMotionHumanPart,
   IAutoMovieMotionHumanPrepared,
+  IAutoMovieRigidTransform,
   IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import type { IClockFacts } from "../performance/IClockFacts";
-import type { IScoreClock } from "../human-score/IScoreClock";
-import type { IForceClock } from "../human-force/IForceClock";
-import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
 import type { IAerialClock } from "../human-aerial/IAerialClock";
 import type { ILadderClimbClock } from "../human-climb/ILadderClimbClock";
+import type { IForceClock } from "../human-force/IForceClock";
+import type { IInterceptBinding } from "../human-intercept/IInterceptBinding";
+import type { IScoreClock } from "../human-score/IScoreClock";
 import type { IClimbClock } from "../human-step-climb/IClimbClock";
 import type { IStepClock } from "../human-step-over/IStepClock";
 import type { ITravelClock } from "../human-travel/ITravelClock";
 import type { ITumbleClock } from "../human-tumble/ITumbleClock";
+import type { IClockFacts } from "../performance/IClockFacts";
 
 export interface IHumanAction {
   readonly family?: IAutoMovieMotionHumanPrepared["family"];

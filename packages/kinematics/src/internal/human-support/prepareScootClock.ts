@@ -13,7 +13,15 @@ export function prepareScootClock(
 ) {
   const { by, times } = part.props;
   const shank = measure("shank"), ankle = measure("ankleHeight"), breadth = measure("footBreadth");
-  if (!shank || !ankle || !breadth || !(by > 0) || !Number.isFinite(by + shank + ankle + breadth)) return;
+  if (
+    !shank ||
+    !ankle ||
+    !breadth ||
+    !(by >
+    0) ||
+    !Number.isFinite(by + shank + ankle + breadth)
+  )
+    return;
   // IHMC 4d2cfccb capturePoint/CapturePointTools.java:39-50 and
   // CapturePointToolsTest.java:22-48. Use the pendulum time constant
   // for load transfer and recovery. During translation, keep the peak
@@ -21,6 +29,8 @@ export function prepareScootClock(
   const tau = Math.sqrt((shank + ankle) / Gravity.STANDARD);
   const peak = Sampling.prepareMinimumJerk().rate(0.5);
   const transfer = peak * by * tau / (breadth / 2);
-  return { seconds: tau + transfer + tau,
-    anchors: { [times.seatOff]: tau, [times.seatContact]: tau + transfer } };
+  return {
+    seconds: tau + transfer + tau,
+    anchors: { [times.seatOff]: tau, [times.seatContact]: tau + transfer },
+  };
 }

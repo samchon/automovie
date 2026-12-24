@@ -1,6 +1,12 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
-import type { Reporter, TestCase, TestModule, TestSpecification, Vitest } from "vitest/node";
+import type {
+  Reporter,
+  TestCase,
+  TestModule,
+  TestSpecification,
+  Vitest,
+} from "vitest/node";
 
 import type { IUnitRow } from "./IUnitRow";
 import { appendJsonLine } from "./appendJsonLine.ts";
@@ -43,8 +49,10 @@ export function createUnitLedger(folder: string): Reporter {
     onTestModuleEnd: (module: TestModule): void => record(createModuleRow(module)),
     onTestRunEnd(modules: readonly TestModule[]): void {
       for (const module of modules)
-        for (const test of module.children.allTests("pending")) record(createTestRow(test));
-      for (const line of describeUnits(readJsonLines<IUnitRow>(ledger))) log(line);
+        for (const test of module.children.allTests("pending"))
+          record(createTestRow(test));
+      for (const line of describeUnits(readJsonLines<IUnitRow>(ledger)))
+        log(line);
       for (const report of readFatalReports(folder).values())
         for (const line of describeFatalReport(report)) log(line);
     },

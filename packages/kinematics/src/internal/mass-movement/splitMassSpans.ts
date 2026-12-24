@@ -10,9 +10,6 @@ import { readPolynomial } from "./readPolynomial";
 import { shiftPolynomial } from "./shiftPolynomial";
 import { stateMassPiece } from "./stateMassPiece";
 
-/** Rounding of a number of parts. */
-const ROUNDING: number = 1e-9;
-
 /**
  * Cut the spans with contacts into pieces over which the press point moves straight.
  *
@@ -36,24 +33,49 @@ export function splitMassSpans(
       pieces.push(span);
       continue;
     }
-    const { length, carry, arm, mass, drift }: IMassPiece = stateMassPiece(group, span);
-    const levers: readonly number[] = controlPolynomial(arm, length, arm.length - 1).map((one) => one / mass);
-    if (!levers.every((one) => one > tolerance) && !levers.every((one) => one < -tolerance)) return null;
-    const pull: number = Math.max(...[0, length / 2, length].map((at) => Math.abs(readPolynomial(carry, at) / readPolynomial(arm, at))));
+    const { length, carry, arm, mass, drift }: IMassPiece = stateMassPiece(
+      group,
+      span,
+    );
+    const levers: readonly number[] = controlPolynomial(arm, length, arm.length - 1).map(
+      (one) => one / mass,
+    );
+    if (
+      !levers.every((one) => one > tolerance) &&
+      !levers.every((one) => one < -tolerance)
+    )
+      return null;
+    const pull: number = Math.max(
+      ...[0, length / 2, length].map((at) => Math.abs(readPolynomial(carry, at) / readPolynomial(arm, at))),
+    );
     const bend: number = Math.max(0, ...contacts.flatMap(({ moves }) => {
       const own: ILevelPolynomials = moves ? cutLevelCurve(moves, span, group.turn) : { x: [0], y: [0], z: [0] };
-      const [x, z] = (["x", "z"] as const).map((axis) => [own[axis], drift[axis]].map((curve) => derivePolynomial(derivePolynomial(curve))));
+      const [x, z] = (["x", "z"] as const).map((axis) => [own[axis], drift[axis]].map((
+        curve,
+      ) => derivePolynomial(derivePolynomial(curve))));
       return [0, length].map((at) => Math.hypot(...[x!, z!].map(([one, mean]) => readPolynomial(one!, at) - readPolynomial(mean!, at))));
     }));
-    const least: number = Math.max(2 * Math.sqrt(pull), 2 / (interval.end - interval.start), Math.sqrt(bend / (8 * tolerance)));
+    const least: number = Math.max(
+      2 * Math.sqrt(pull),
+      2 / (interval.end - interval.start),
+      Math.sqrt(bend / (8 * tolerance)),
+    );
     const count: number = Math.max(1, Math.ceil(least * length - ROUNDING));
     for (let part: number = 0; part < count; ++part) {
-      const [from, to]: readonly [number, number] = [(part * length) / count, ((part + 1) * length) / count];
+      const [from, to]: readonly [number, number] = [
+        (part * length) / count,
+        ((part + 1) * length) / count,
+      ];
       pieces.push({
-        phase: span.phase, begin: span.begin + from, end: part === count - 1 ? span.end : span.begin + to,
+        phase: span.phase,
+        begin: span.begin + from,
+        end: part === count - 1 ? span.end : span.begin + to,
         height: shiftPolynomial(span.height, from),
       });
     }
   }
   return pieces;
 }
+
+/** Rounding of a number of parts. */
+const ROUNDING: number = 1e-9;

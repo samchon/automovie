@@ -6,13 +6,28 @@ export function growthLevels(
 ): readonly IAutoMovieModelShapePattern.ILimb[] {
   if (!("limb" in levels)) return levels;
   const { limb: { bears, ...limb }, length, radius, end } = levels;
-  if (length <= 0 || length >= 1 || radius <= 0 || end <= 0 || limb.length < end)
+  if (
+    length <= 0 ||
+    length >= 1 ||
+    radius <= 0 ||
+    end <= 0 ||
+    limb.length < end
+  )
     throw new RangeError("Similar limbs shrink by a ratio between 0 and 1 to an end no longer than the first");
   const lengths: number[] = [];
   // A length that no longer shrinks has reached the smallest number there is.
-  for (let at: number = limb.length; at >= end && at !== lengths.at(-1); at *= length) lengths.push(at);
-  return lengths.map((at: number, i: number): IAutoMovieModelShapePattern.ILimb => ({
-    ...limb, length: at, radius: i ? radius : limb.radius,
-    ...(bears && i + 1 < lengths.length && { bears }),
-  }));
+  for (
+    let at: number = limb.length;
+    at >= end && at !== lengths.at(-1);
+    at *= length
+  )
+    lengths.push(at);
+  return lengths.map(
+    (at: number, i: number): IAutoMovieModelShapePattern.ILimb => ({
+      ...limb,
+      length: at,
+      radius: i ? radius : limb.radius,
+      ...(bears && i + 1 < lengths.length && { bears }),
+    }),
+  );
 }

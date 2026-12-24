@@ -6,13 +6,13 @@ import type {
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
+import { rangedPlay } from "../../internal/play/rangedPlay";
 import { AutoMovieMotionHumanCustody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanMechanism } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
 import { AutoMovieMotionHumanFoot } from "../../primitives/human/authoring/foot/AutoMovieMotionHumanFoot";
 import { AutoMovieMotionHumanTrunk } from "../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { rangedPlay } from "../../internal/play/rangedPlay";
 import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanHandling } from "../interaction/handling/AutoMovieMotionHumanHandling";
 
@@ -20,13 +20,6 @@ const { freeArm, pull, sight } = rangedPlay;
 
 /** Span, load and shoot a crossbow. Phase lengths are seconds. */
 export namespace AutoMovieMotionHumanCrossbow {
-  interface ISpan {
-    crossbow: string;
-    hand?: AutoMovieHumanSide;
-    approach: number;
-    release: number;
-  }
-
   export interface ISpanStirrup extends ISpan {
     foot?: AutoMovieHumanSide;
     /** String travel in metres. */
@@ -129,7 +122,9 @@ export namespace AutoMovieMotionHumanCrossbow {
 
   /** Keep the stirrup planted throughout the pull. */
   export function spanStirrup(p: ISpanStirrup): IAutoMovieMotionHumanPlay {
-    return rangedPlay("spanStirrup", p.hand ?? { type: "dominant", limb: "hand" }, (hand) => ({
+    return rangedPlay("spanStirrup", p.hand ?? { type: "dominant", limb: "hand" }, (
+      hand,
+    ) => ({
       decisive: "spanned", yields: p.both ? ["head"] : freeArm(hand),
       timing: { phases: [
         { name: "approach", length: p.approach, event: false },
@@ -178,36 +173,35 @@ export namespace AutoMovieMotionHumanCrossbow {
 
   /** Keep an entered support grip or request a brace at the fore end. */
   export function spanCranequin(p: ISpanCranequin): IAutoMovieMotionHumanPlay {
-    return rangedPlay("spanCranequin", p.hand ?? { type: "dominant", limb: "hand" }, (hand) => ({
-      decisive: "spanned", yields: ["head"],
-      timing: { phases: [
-        { name: "approach", length: p.approach, event: false },
-        { name: "wind", length: p.wind },
-        { name: "spanned", length: p.release },
-      ] },
-      groups: { action: [
-        steady(p, AutoMovieMotionHumanSide.other(hand)),
-        AutoMovieMotionHumanGrip.drive({
-          target: { type: "site", entity: p.crossbow, site: "crank" },
-          effector: { type: "hand", side: hand, surface: "grip" },
-          mechanism: { type: "turn", angle: p.angle },
-          start: "start", time: "wind", holdEnd: "spanned", end: "end",
-        }),
-      ] },
-    }));
-  }
-
-  function steady(p: ISpanCranequin, side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
-    return AutoMovieMotionHumanCustody.holdsProp({
-      side, prop: p.crossbow,
-      operation: AutoMovieMotionHumanCustody.prepareCarry({
-        prop: p.crossbow, sides: [side], start: "start", end: "end",
+    return rangedPlay(
+      "spanCranequin",
+      p.hand ?? { type: "dominant", limb: "hand" },
+      (hand) => ({
+        decisive: "spanned",
+        yields: ["head"],
+        timing: {
+          phases: [
+            { name: "approach", length: p.approach, event: false },
+            { name: "wind", length: p.wind },
+            { name: "spanned", length: p.release },
+          ],
+        },
+        groups: {
+          action: [
+            steady(p, AutoMovieMotionHumanSide.other(hand)),
+            AutoMovieMotionHumanGrip.drive({
+              target: { type: "site", entity: p.crossbow, site: "crank" },
+              effector: { type: "hand", side: hand, surface: "grip" },
+              mechanism: { type: "turn", angle: p.angle },
+              start: "start",
+              time: "wind",
+              holdEnd: "spanned",
+              end: "end",
+            }),
+          ],
+        },
       }),
-      ...(p.steady ? { otherwise: AutoMovieMotionHumanGrip.on({
-        side, target: { type: "site", entity: p.crossbow, site: "foreEnd" },
-        start: "start", time: "wind", release: "spanned", back: "end", take: false,
-      }) } : {}),
-    });
+    );
   }
 
   export function loadBolt(p: ILoadBolt): IAutoMovieMotionHumanPlay {
@@ -226,20 +220,35 @@ export namespace AutoMovieMotionHumanCrossbow {
 
   /** Bring a held crossbow to its place and keep it there. */
   export function aim(p: IAim): IAutoMovieMotionHumanPlay {
-    return rangedPlay("aim", p.hand ?? { type: "holder", prop: p.crossbow }, (hand) => ({
-      decisive: "aimed", yields: p.support === undefined ? freeArm(hand) : ["head"],
-      timing: { phases: [
-        { name: "raise", length: p.raise, event: false },
-        { name: "aimed", length: p.hold, fixed: true },
-      ] },
-      groups: { action: [
-        AutoMovieMotionHumanReach.arm({
-          side: hand, stages: [sight(stock(p), p.goal, "aimed", "end")],
-        }),
-        AutoMovieMotionHumanCustody.prepareCarry({ prop: p.crossbow, sides: [hand], start: "start", end: "end" }),
-        ...supported(p, hand, "aimed"),
-      ] },
-    }));
+    return rangedPlay(
+      "aim",
+      p.hand ?? { type: "holder", prop: p.crossbow },
+      (hand) => ({
+        decisive: "aimed",
+        yields: p.support === undefined ? freeArm(hand) : ["head"],
+        timing: {
+          phases: [
+            { name: "raise", length: p.raise, event: false },
+            { name: "aimed", length: p.hold, fixed: true },
+          ],
+        },
+        groups: {
+          action: [
+            AutoMovieMotionHumanReach.arm({
+              side: hand,
+              stages: [sight(stock(p), p.goal, "aimed", "end")],
+            }),
+            AutoMovieMotionHumanCustody.prepareCarry({
+              prop: p.crossbow,
+              sides: [hand],
+              start: "start",
+              end: "end",
+            }),
+            ...supported(p, hand, "aimed"),
+          ],
+        },
+      }),
+    );
   }
 
   /**
@@ -252,7 +261,9 @@ export namespace AutoMovieMotionHumanCrossbow {
   export function shoot(p: IShoot): IAutoMovieMotionHumanPlay {
     const bow: IAutoMovieMotionHumanEffectorHeld = stock(p);
     const string: string | null = p.string === undefined ? "string" : p.string;
-    return rangedPlay("shoot", p.hand ?? { type: "holder", prop: p.crossbow }, (hand) => ({
+    return rangedPlay("shoot", p.hand ?? { type: "holder", prop: p.crossbow }, (
+      hand,
+    ) => ({
       decisive: "break", yields: p.support === undefined ? freeArm(hand) : ["head"],
       timing: { phases: [
         { name: "press", length: p.press, event: false },
@@ -277,8 +288,38 @@ export namespace AutoMovieMotionHumanCrossbow {
     }));
   }
 
-  function stock({ crossbow, at = "grip" }: Pick<IAim, "crossbow" | "at">): IAutoMovieMotionHumanEffectorHeld {
-    return { type: "held", prop: crossbow, site: at, axis: { from: "butt", to: "rail" } };
+  interface ISpan {
+    crossbow: string;
+    hand?: AutoMovieHumanSide;
+    approach: number;
+    release: number;
+  }
+
+  function steady(
+    p: ISpanCranequin,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanOperand {
+    return AutoMovieMotionHumanCustody.holdsProp({
+      side, prop: p.crossbow,
+      operation: AutoMovieMotionHumanCustody.prepareCarry({
+        prop: p.crossbow, sides: [side], start: "start", end: "end",
+      }),
+      ...(p.steady ? { otherwise: AutoMovieMotionHumanGrip.on({
+        side, target: { type: "site", entity: p.crossbow, site: "foreEnd" },
+        start: "start", time: "wind", release: "spanned", back: "end", take: false,
+      }) } : {}),
+    });
+  }
+
+  function stock(
+    { crossbow, at = "grip" }: Pick<IAim, "crossbow" | "at">,
+  ): IAutoMovieMotionHumanEffectorHeld {
+    return {
+      type: "held",
+      prop: crossbow,
+      site: at,
+      axis: { from: "butt", to: "rail" },
+    };
   }
 
   /** The other hand keeps the crossbow it already carries, or takes it under the stock. */
@@ -287,12 +328,23 @@ export namespace AutoMovieMotionHumanCrossbow {
   ): readonly IAutoMovieMotionHumanOperand<string>[] {
     if (support === undefined) return [];
     const side: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    return [AutoMovieMotionHumanCustody.holdsProp<string>({
-      side, prop: crossbow,
-      operation: AutoMovieMotionHumanCustody.prepareCarry<string>({ prop: crossbow, sides: [side], start: "start", end: "end" }),
-      otherwise: AutoMovieMotionHumanGrip.on<string>({
-        side, target: { type: "site", entity: crossbow, site: support }, time, take: false,
+    return [
+      AutoMovieMotionHumanCustody.holdsProp<string>({
+        side,
+        prop: crossbow,
+        operation: AutoMovieMotionHumanCustody.prepareCarry<string>({
+          prop: crossbow,
+          sides: [side],
+          start: "start",
+          end: "end",
+        }),
+        otherwise: AutoMovieMotionHumanGrip.on<string>({
+          side,
+          target: { type: "site", entity: crossbow, site: support },
+          time,
+          take: false,
+        }),
       }),
-    })];
+    ];
   }
 }

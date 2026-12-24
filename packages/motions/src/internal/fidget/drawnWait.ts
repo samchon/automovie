@@ -10,10 +10,19 @@ import { AutoMovieMotionHumanVariation } from "../../primitives/human/authoring/
  * @param range The bounds.
  * @returns The drawn seconds.
  */
-export function drawnWait(key: string, { minimum, maximum }: drawnWait.IRange): IAutoMovieMotionHumanQuantityBetween {
+export function drawnWait(
+  key: string,
+  { minimum, maximum }: drawnWait.IRange,
+): IAutoMovieMotionHumanQuantityBetween {
   return AutoMovieMotionHumanVariation.between({
-    key: `fidget.${key}`, minimum, maximum,
-    source: { type: "derived", formula: "an even draw between the author's shortest and longest time", from: [] },
+    key: `fidget.${key}`,
+    minimum,
+    maximum,
+    source: {
+      type: "derived",
+      formula: "an even draw between the author's shortest and longest time",
+      from: [],
+    },
   });
 }
 

@@ -1,6 +1,7 @@
+import type { IAutoMovieJointPose } from "@automovie/interface";
+
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { AutoMovieGeometrySkeletonBonesOperations } from "../../../operations/AutoMovieGeometrySkeletonBonesOperations";
-import type { IAutoMovieJointPose } from "@automovie/interface";
 
 type IPreparedRigJoint = SharedKinematics.IPreparedRigJoint;
 import type { IPreparedSkeletonRig } from "./IPreparedSkeletonRig";

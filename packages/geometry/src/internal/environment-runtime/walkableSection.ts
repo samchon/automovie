@@ -7,20 +7,33 @@ import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 // adjacent triangle intervals. A hole may split one threshold into two.
 export function walkableSection(
   pieces: IAutoMovieVector3[][], height: (x: number, z: number) => number,
-): (from: IAutoMovieVector3, to: IAutoMovieVector3) => [IAutoMovieVector3, IAutoMovieVector3][] {
-  const cells = pieces.map((ring) => ring.map((p, i) => {
-    const q = ring[(i + 1) % ring.length]!;
-    const span = Math.hypot(q.x - p.x, q.z - p.z);
-    const a = (q.z - p.z) / span;
-    const b = (p.x - q.x) / span;
-    return { a, b, e: a * p.x + b * p.z, x0: p.x, z0: p.z, dx: -b, dz: a };
-  }));
+): (
+  from: IAutoMovieVector3,
+  to: IAutoMovieVector3,
+) => [IAutoMovieVector3, IAutoMovieVector3][] {
+  const cells = pieces.map((ring) =>
+    ring.map((p, i) => {
+      const q = ring[(i + 1) % ring.length]!;
+      const span = Math.hypot(q.x - p.x, q.z - p.z);
+      const a = (q.z - p.z) / span;
+      const b = (p.x - q.x) / span;
+      return { a, b, e: a * p.x + b * p.z, x0: p.x, z0: p.z, dx: -b, dz: a };
+    }),
+  );
   const eps = placeWeldDistance(pieces.flat());
   return (from, to) => {
     const length = Math.hypot(to.x - from.x, to.z - from.z);
     const dx = length ? (to.x - from.x) / length : 0;
     const dz = length ? (to.z - from.z) / length : 0;
-    const line = { a: dz, b: -dx, e: dz * from.x - dx * from.z, x0: from.x, z0: from.z, dx, dz };
+    const line = {
+      a: dz,
+      b: -dx,
+      e: dz * from.x - dx * from.z,
+      x0: from.x,
+      z0: from.z,
+      dx,
+      dz,
+    };
     const ranges = cells.flatMap((cell) => {
       const interval = clipInterval(line, { lo: 0, hi: length }, cell);
       return interval ? [interval] : [];

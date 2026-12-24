@@ -96,7 +96,9 @@ export function prepareRecoveryPlanarSection(
         control,
         origin,
       );
-      const distance: number = Math.abs(AutoMovieGeometrySolidVector.dot(delta, n));
+      const distance: number = Math.abs(
+        AutoMovieGeometrySolidVector.dot(delta, n),
+      );
       const x: number = AutoMovieGeometrySolidVector.dot(delta, u);
       const y: number = AutoMovieGeometrySolidVector.dot(delta, v);
       // Detects arithmetic overflow when projecting the control point onto the plane.
@@ -126,7 +128,9 @@ export function prepareRecoveryPlanarSection(
           1 / width,
         );
         // Detects arithmetic overflow in the scaled Bernstein derivative.
-        if (net.some((value: number): boolean => Math.abs(value) === Infinity)) {
+        if (net.some(
+          (value: number): boolean => Math.abs(value) === Infinity,
+        )) {
           valid = false;
           break;
         }

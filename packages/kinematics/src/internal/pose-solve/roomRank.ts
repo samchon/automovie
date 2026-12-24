@@ -10,7 +10,12 @@ import type { IPoseProblem } from "./IPoseProblem";
  *   without such a bound.
  * @param offsets From where the program counts each unknown.
  */
-export function roomRank(freedoms: readonly IPoseProblem.IFreedom[], { least, most, lines }: Pick<IPoseBox, "least" | "most" | "lines">, radius: number | null, offsets: Float64Array): AutoMovieKinematicsRankedProgram.IRank {
+export function roomRank(
+  freedoms: readonly IPoseProblem.IFreedom[],
+  { least, most, lines }: Pick<IPoseBox, "least" | "most" | "lines">,
+  radius: number | null,
+  offsets: Float64Array,
+): AutoMovieKinematicsRankedProgram.IRank {
   const size: number = freedoms.length;
   const count: number = size + lines.length;
   const matrix: Float64Array = new Float64Array(size * count);
@@ -23,9 +28,16 @@ export function roomRank(freedoms: readonly IPoseProblem.IFreedom[], { least, mo
     upper[unknown] = Math.min(most[unknown]!, way) + offsets[unknown]!;
   });
   lines.forEach(({ terms, room }, index: number): void => {
-    const row: Float64Array = matrix.subarray(size * (size + index), size * (size + index + 1));
+    const row: Float64Array = matrix.subarray(
+      size * (size + index),
+      size * (size + index + 1),
+    );
     for (const [unknown, share] of terms) row[unknown] = row[unknown]! + share;
-    upper[size + index] = row.reduce((sum: number, change: number, unknown: number): number => sum + change * offsets[unknown]!, room);
+    upper[size + index] = row.reduce((
+      sum: number,
+      change: number,
+      unknown: number,
+    ): number => sum + change * offsets[unknown]!, room);
   });
   return { matrix, lower, upper, weights: null };
 }

@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelCoupling, IAutoMovieModelCouplingPickup,
-  IAutoMovieModelCouplingStroke, IAutoMovieModelLine, IAutoMovieVector3,
+  IAutoMovieAffordance,
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieModelCoupling,
+  IAutoMovieModelCouplingPickup,
+  IAutoMovieModelCouplingStroke,
+  IAutoMovieModelLine,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
@@ -39,8 +44,12 @@ export function mechanismRows(
       return samples(leader, step * ratio).map((value) => {
         const a = value / ratio * (Math.PI / 180);
         const dx = wheelbase * Math.cos(a) - offset * Math.sin(a);
-        if (dx <= 0) throw new RangeError("The steering centre would cross a road wheel");
-        return { leader: value, follower: Math.atan2(wheelbase * Math.sin(a), dx) * (180 / Math.PI) };
+        if (dx <= 0)
+          throw new RangeError("The steering centre would cross a road wheel");
+        return {
+          leader: value,
+          follower: Math.atan2(wheelbase * Math.sin(a), dx) * (180 / Math.PI),
+        };
       });
     }
     case "slider-crank": {
@@ -48,10 +57,12 @@ export function mechanismRows(
       // Rationalize both displacements near zero to preserve small opening steps.
       const { crank, rod } = spec;
       if (crank <= 0 || rod <= 0 || follower.reverse || !follower.travel || follower.travel > 180 ||
-        (follower.travel >= 90 && crank >= rod)) throw new RangeError("Invalid crank or rod travel");
+        (follower.travel >= 90 &&
+          crank >= rod)) throw new RangeError("Invalid crank or rod travel");
       const slide = prepareCrankSliderTravel(crank, rod, 0);
       return samples(follower, spec.step).map((angle) => ({
-        leader: 0 - slide(angle * (Math.PI / 180)), follower: angle,
+        leader: 0 - slide(angle * (Math.PI / 180)),
+        follower: angle,
       }));
     }
     case "level": {
@@ -63,11 +74,21 @@ export function mechanismRows(
       const arm = subtract(point, pivot);
       const turn = prepareAxisAngle(hinge);
       // The rest equality can lose one rounding at each transform and subtraction.
-      const scale = Math.max(Math.abs(point.y), Math.abs(against.y), Math.abs(pivot.y), Math.abs(arm.y));
-      if (Math.abs(point.y - against.y) > 8 * Number.EPSILON * scale || !direction.y)
+      const scale = Math.max(
+        Math.abs(point.y),
+        Math.abs(against.y),
+        Math.abs(pivot.y),
+        Math.abs(arm.y),
+      );
+      if (
+        Math.abs(point.y - against.y) > 8 * Number.EPSILON * scale ||
+        !direction.y
+      )
         throw new RangeError("The two points must rest at one height on a rising drive");
       const rows = samples(follower, spec.step).map((angle) => ({
-        leader: angle === 0 ? 0 : (rotateVector(turn(angle), arm).y - arm.y) / direction.y,
+        leader: angle === 0
+          ? 0
+          : (rotateVector(turn(angle), arm).y - arm.y) / direction.y,
         follower: angle,
       }));
       return rows[0]!.leader > rows.at(-1)!.leader ? rows.reverse() : rows;
@@ -78,7 +99,8 @@ export function mechanismRows(
       const plane = anchor(spec.plane);
       const normal = axis(plane, "y");
       const point = anchor(spec.point).translation;
-      const start = dot(normal, subtract(plane.translation, point)) / dot(normal, direction);
+      const start = dot(normal, subtract(plane.translation, point)) /
+        dot(normal, direction);
       const end = leader.travel;
       const full = follower.travel;
       if (spec.over <= 0 || !end || !full || full <= 0 || start < 0 || start >= end ||
@@ -94,18 +116,34 @@ export function mechanismRows(
       const line = layout.input.lines.find((x) => x.id === spec.line);
       // The table may miss the line's length by half of what it measures across.
       const reach = line?.section ? line.section.thickness / 2 : line?.radius;
-      if (!line || leader.reverse || !leader.travel || reach === undefined || reach <= 0)
+      if (
+        !line ||
+        leader.reverse ||
+        !leader.travel ||
+        reach === undefined ||
+        reach <= 0
+      )
         throw new RangeError(`Missing line or incompatible stroke at ${spec.line}`);
       const tips = [line.from, line.to];
-      const { rows, drive } = lineTransmission(hinge, subtract(end(follower.id), pivot), subtract(end(leader.id), pivot),
-        direction, leader.travel, reach, line.length);
+      const { rows, drive } = lineTransmission(
+        hinge,
+        subtract(end(follower.id), pivot),
+        subtract(end(leader.id), pivot),
+        direction,
+        leader.travel,
+        reach,
+        line.length,
+      );
       // The reversible table must remain its own inverse in both directions.
       if (!spec.reversible) drives.set(follower.id, drive);
       return rows;
 
       function end(id: string): IAutoMovieVector3 {
-        const at = tips.find((e: IAutoMovieModelLine.IEnd) => owners.get(modelPartName(e.part)!) === id);
-        if (!at || at.overhang) throw new RangeError(`Line endpoint must ride ${id}`);
+        const at = tips.find(
+          (e: IAutoMovieModelLine.IEnd) => owners.get(modelPartName(e.part)!) === id,
+        );
+        if (!at || at.overhang)
+          throw new RangeError(`Line endpoint must ride ${id}`);
         return anchor(at).translation;
       }
     }
@@ -119,7 +157,13 @@ export function mechanismRows(
       throw new RangeError(`Missing or unrepresentable steps at ${joint.id}`);
     const values: number[] = [];
     if (reverse > 0) values.push(-reverse);
-    for (let i = Math.ceil(reverse / step) - 1; i > 0; --i) if (i * step < reverse) values.push(-i * step);
+    for (let i = Math.ceil(reverse / step) -
+      1; i > 0; --i)
+      if (
+      i * step <
+      reverse
+    )
+      values.push(-i * step);
     values.push(0);
     for (let i = 1; i * step < end; ++i) values.push(i * step);
     if (end > 0) values.push(end);

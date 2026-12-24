@@ -1,5 +1,9 @@
 import { AutoMovieGeometryRotationOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieResolvedBody, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedBody,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import type { ICoordinateStrength } from "./ICoordinateStrength";
 import type { IForceSystem } from "./IForceSystem";
@@ -52,76 +56,155 @@ export function measureEffort(
 ): IMeasureRange | IMeasureOpen {
   const { motion, staging } = context;
   const { gravity, tolerance } = staging.staging;
-  const open = (missing: string): IMeasureOpen => ({ type: "open", missing, halve: false });
+  const open = (missing: string): IMeasureOpen => ({
+    type: "open",
+    missing,
+    halve: false,
+  });
   const resolved: IAutoMovieResolvedBody = staging.bodies[body]!;
   const played: IAutoMovieStagedBody = motion.bodies[body]!;
   const absent: IMeasureOpen | null = missingBody(played, second, side);
   if (absent) return absent;
-  if (resolved.rig.couplings.some(({ type }) => type === "loop")) return open(`force in a closed loop of ${resolved.id}`);
+  if (resolved.rig.couplings.some(({ type }) => type === "loop"))
+    return open(`force in a closed loop of ${resolved.id}`);
 
   const read: (body: number) => IMovedBody = moveBodies(motion, second, side);
-  const own: IWeighedBody | string = weighBody(body, resolved, read(body), gravity);
+  const own: IWeighedBody | string = weighBody(
+    body,
+    resolved,
+    read(body),
+    gravity,
+  );
   if (typeof own === "string") return open(own);
-  const forces: readonly IRelationForce[] | string = readRelationForces(context, read, second, side, body);
+  const forces: readonly IRelationForce[] | string = readRelationForces(
+    context,
+    read,
+    second,
+    side,
+    body,
+  );
   if (typeof forces === "string") return open(forces);
 
   const strengthOf = (coordinate: number): ICoordinateStrength | string => {
     const stated = coordinateFreedomOf(resolved.rig, coordinate)?.strength;
-    if (!stated) return `strength of ${nameCoordinate(resolved.rig, coordinate)} of ${resolved.id}`;
+    if (!stated)
+      return `strength of ${nameCoordinate(resolved.rig, coordinate)} of ${resolved.id}`;
     const { slides, rate } = own.moved.freedoms[coordinate]!;
-    const speed: number = slides ? rate : rate * AutoMovieGeometryRotationOperations.RAD2DEG;
-    const value: number = coordinateValue(motion, played, coordinate, second, side);
-    return { coordinate, raising: readStrength(stated, value, speed, true), lowering: readStrength(stated, value, speed, false) };
+    const speed: number = slides
+      ? rate
+      : rate * AutoMovieGeometryRotationOperations.RAD2DEG;
+    const value: number = coordinateValue(
+      motion,
+      played,
+      coordinate,
+      second,
+      side,
+    );
+    return {
+      coordinate,
+      raising: readStrength(stated, value, speed, true),
+      lowering: readStrength(stated, value, speed, false),
+    };
   };
-  const borne: readonly (number | null)[] = resolved.rig.couplings.map(heldCoordinate);
+  const borne: readonly (number | null)[] = resolved.rig.couplings.map(
+    heldCoordinate,
+  );
   const bearing = (coordinate: number): boolean => !borne.includes(coordinate);
   // A locked coordinate is held by its bounds and needs no strength.
   const isHeld = (coordinate: number): boolean => {
     const { least, most } = resolved.rig.coordinates[coordinate]!;
     return least >= most || !bearing(coordinate);
   };
-  const values: Float64Array = Float64Array.from(resolved.rig.coordinates, (_, coordinate) => coordinateValue(motion, played, coordinate, second, side));
-  const ties: readonly IGearTie[] = listGearTies(resolved.rig, own.moved, values);
+  const values: Float64Array = Float64Array.from(
+    resolved.rig.coordinates,
+    (_, coordinate) => coordinateValue(motion, played, coordinate, second, side),
+  );
+  const ties: readonly IGearTie[] = listGearTies(
+    resolved.rig,
+    own.moved,
+    values,
+  );
   /** Whether something that a coupling ties to a coordinate can take its load. */
   const isServed = (coordinate: number): boolean => {
     const reached: readonly number[] = reachTied(ties, [coordinate], isHeld);
     return (
       reached.some((one) => coordinateFreedomOf(resolved.rig, one)?.strength !== undefined) ||
-      ties.some(({ coordinates: tied }) => tied.some(isHeld) && tied.some((one) => reached.includes(one)))
+      ties.some(({ coordinates: tied }) => tied.some(isHeld) && tied.some((
+        one,
+      ) => reached.includes(one)))
     );
   };
-  const strengths = (numbers: readonly number[]): readonly ICoordinateStrength[] | string => {
+  const strengths = (
+    numbers: readonly number[],
+  ): readonly ICoordinateStrength[] | string => {
     const found: ICoordinateStrength[] = [];
     for (const number of numbers) {
       const strength: ICoordinateStrength | string = strengthOf(number);
       if (typeof strength !== "string") found.push(strength);
-      else if (isServed(number)) found.push({ coordinate: number, raising: 0, lowering: 0 });
+      else if (isServed(number))
+        found.push({ coordinate: number, raising: 0, lowering: 0 });
       else return strength;
     }
     return found;
   };
-  if (coordinates.length > 0 && !coordinates.some(bearing)) return instantRange(0);
-  const isTied = (coordinate: number): boolean => !isHeld(coordinate) && ties.some((tie) => tie.coordinates.includes(coordinate));
+  if (coordinates.length > 0 && !coordinates.some(bearing))
+    return instantRange(0);
+  const isTied = (coordinate: number): boolean => !isHeld(coordinate) &&
+    ties.some((
+    tie,
+  ) => tie.coordinates.includes(coordinate));
   const asked: readonly number[] = coordinates.filter(bearing);
-  const alone: readonly ICoordinateStrength[] | string = strengths(asked.filter((one) => !isTied(one)));
+  const alone: readonly ICoordinateStrength[] | string = strengths(
+    asked.filter((one) => !isTied(one)),
+  );
   if (typeof alone === "string") return open(alone);
-  const together: readonly ICoordinateStrength[] | string = strengths(reachTied(ties, asked.filter(isTied), isHeld));
+  const together: readonly ICoordinateStrength[] | string = strengths(
+    reachTied(ties, asked.filter(isTied), isHeld),
+  );
   if (typeof together === "string") return open(together);
-  const influence: string | null = actingInfluence(context, [body], { start: second, end: second });
+  const influence: string | null = actingInfluence(context, [body], {
+    start: second,
+    end: second,
+  });
   if (influence !== null) return open(influence);
-  const direct: number | null = directEffort(own, resolved.fixed, forces, { alone, together, ties }, gravity, tolerance.distance);
+  const direct: number | null = directEffort(
+    own,
+    resolved.fixed,
+    forces,
+    { alone, together, ties },
+    gravity,
+    tolerance.distance,
+  );
   if (direct !== null) return instantRange(direct);
 
-  const free: readonly number[] = resolved.rig.coordinates.flatMap(({ link }, coordinate) => (link >= 0 && !isHeld(coordinate) ? [coordinate] : []));
+  const free: readonly number[] = resolved.rig.coordinates.flatMap(
+    ({ link }, coordinate) => (link >= 0 && !isHeld(coordinate)
+      ? [coordinate]
+      : []),
+  );
   const all: readonly ICoordinateStrength[] | string = strengths(free);
   if (typeof all === "string") return open(all);
-  const system: IForceSystem | IMeasureOpen = gatherForces(context, read, second, side, body);
+  const system: IForceSystem | IMeasureOpen = gatherForces(
+    context,
+    read,
+    second,
+    side,
+    body,
+  );
   if ("type" in system) return system;
-  const pushed: string | null = actingInfluence(context, system.members.map((member) => member.body), { start: second, end: second });
+  const pushed: string | null = actingInfluence(
+    context,
+    system.members.map((member) => member.body),
+    { start: second, end: second },
+  );
   if (pushed !== null) return open(pushed);
   const least: number | null = leastShare(system, all, ties, true);
-  if (least === null) return open(`contacts that can bear the movement of ${resolved.id}`);
-  const most: number = Math.max(least, leastShare(system, all, ties, false) ?? Infinity);
+  if (least === null)
+    return open(`contacts that can bear the movement of ${resolved.id}`);
+  const most: number = Math.max(
+    least,
+    leastShare(system, all, ties, false) ?? Infinity,
+  );
   const value: number = most < Infinity ? (least + most) / 2 : least;
   return rangeOf({ least, most, first: value, last: value }, "proof");
 }

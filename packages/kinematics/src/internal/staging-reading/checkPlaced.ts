@@ -13,23 +13,37 @@ import { listNodes } from "./listNodes";
  * without either it is refused as well.
  */
 export function checkPlaced({ staging, report, entries }: IReading): void {
-  const nodes: readonly IAutoMovieStagingStatement[] = listNodes(staging.statements);
+  const nodes: readonly IAutoMovieStagingStatement[] = listNodes(
+    staging.statements,
+  );
   const known: ReadonlySet<string> = new Set([
     ...staging.bodies.flatMap(({ id, start }): readonly string[] => (start === undefined ? [] : [id])),
     ...nodes.flatMap((node): readonly string[] => {
-      if (node.type === "path" && node.course.type !== "rate") return frameBodyIds(node.course.frame);
+      if (node.type === "path" && node.course.type !== "rate")
+        return frameBodyIds(node.course.frame);
       return node.type === "replace" ? node.begins.map(({ body }): string => body) : [];
     }),
   ]);
   for (const { node, segments, address } of entries)
-    if (node.type === "base" && node.root !== undefined && node.root.in === undefined && known.has(node.body) === false && address.passes.every((pass: number): boolean => pass === 0))
+    if (
+      node.type === "base" &&
+      node.root !== undefined &&
+      node.root.in === undefined &&
+      known.has(node.body) === false &&
+      address.passes.every((
+      pass: number,
+    ): boolean => pass === 0)
+    )
       addFinding(report, {
         kind: "missing", segments: [...segments, "root", "in"], expected: "The frame in which the places are stated",
         reason: `"${node.body}" has neither a way nor a start from which the places could count.`, fix: "Name the frame, or state where the body begins.",
         remedy: { at: [...segments, "root", "in"], to: { type: "world" } },
       });
-  const placed: ReadonlySet<string> = new Set([...known, ...nodes.flatMap((node): readonly string[] => {
-    if (node.type === "relation") return [...frameBodyIds(node.a), ...frameBodyIds(node.b)];
+  const placed: ReadonlySet<string> = new Set([...known, ...nodes.flatMap((
+    node,
+  ): readonly string[] => {
+    if (node.type === "relation")
+      return [...frameBodyIds(node.a), ...frameBodyIds(node.b)];
     return node.type === "base" && node.root !== undefined ? [node.body] : [];
   })]);
   staging.bodies.forEach(({ id, start }, index: number): void => {

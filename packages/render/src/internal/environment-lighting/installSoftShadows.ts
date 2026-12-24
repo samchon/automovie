@@ -32,9 +32,6 @@ const CHANGES: readonly (readonly [place: RegExp, change: string])[] = [
   [/(?<=#elif defined\( SHADOWMAP_TYPE_BASIC \)\n)\s+float getPointShadow\([\s\S]*?(?=\n\t#endif)/u, SOFT_SHADOW_GLSL.cube],
 ];
 
-/** What marks a chunk that is already changed. */
-const MARK: string = "softView";
-
 /**
  * Let the shaders of three.js read its plain depth maps by the size of each
  * light's source (`SOFT_SHADOW_GLSL`).
@@ -73,5 +70,9 @@ export function installSoftShadows(): void {
   );
   for (const [name, text] of reads) chunks[name] = text;
   for (const { uniforms } of Object.values(THREE.ShaderLib))
-    if ("directionalShadowMatrix" in uniforms) uniforms.automovieFilmSample = FILM_SAMPLE_UNIFORM;
+    if ("directionalShadowMatrix" in uniforms)
+      uniforms.automovieFilmSample = FILM_SAMPLE_UNIFORM;
 }
+
+/** What marks a chunk that is already changed. */
+const MARK: string = "softView";

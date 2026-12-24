@@ -11,13 +11,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { placeAt } from "../device-parts/placeAt";
 
-type Dimension = AutoMovieArchetypeMicrophone.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const BLACK: string = "#2b2b2e";
-
-const STEEL: string = "#55595f";
-
 /**
  * A boom stand at its lowest: three legs, one straight under the boom and the
  * other two behind it, the lower tube on their hub, and the upper tube sliding
@@ -188,3 +181,10 @@ export function declareMicrophoneStand(
     },
   };
 }
+type Dimension = AutoMovieArchetypeMicrophone.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+const BLACK: string = "#2b2b2e";
+
+const STEEL: string = "#55595f";

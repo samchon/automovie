@@ -6,7 +6,9 @@ export interface IStagedOutputs {
   readonly silent: readonly string[];
 
   /** Write one sample. */
-  readonly write: (sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "values">) => void;
+  readonly write: (
+    sample: Pick<IAutoMovieStagedSamplePresent, "frames" | "values">,
+  ) => void;
 
   /**
    * Call a function while the targets that channels weigh have the weights of some
@@ -15,5 +17,8 @@ export interface IStagedOutputs {
   readonly during: <T>(values: Float64Array, run: () => T) => T;
 
   /** Numbers of the channels that weigh a target, by its name among the names of its mesh. */
-  readonly channelsOf: (name: string, names: ReadonlySet<string>) => readonly number[];
+  readonly channelsOf: (
+    name: string,
+    names: ReadonlySet<string>,
+  ) => readonly number[];
 }

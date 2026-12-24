@@ -9,7 +9,12 @@ export function carriersOf(
   frame: AutoMoviePhysicsInfluencePreparing.IFrame,
   bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[],
 ): readonly number[] {
-  if (frame.type === "made") return [...new Set(frame.members.flatMap(({ frame: own, weight }) => (weight > 0 ? carriersOf(own, bodies) : [])))];
-  const place: number = frame.type === "link" ? bodies.findIndex(({ body }) => body === frame.body) : -1;
+  if (frame.type === "made")
+    return [...new Set(frame.members.flatMap((
+    { frame: own, weight },
+  ) => (weight > 0 ? carriersOf(own, bodies) : [])))];
+  const place: number = frame.type === "link"
+    ? bodies.findIndex(({ body }) => body === frame.body)
+    : -1;
   return place < 0 ? [] : [place];
 }

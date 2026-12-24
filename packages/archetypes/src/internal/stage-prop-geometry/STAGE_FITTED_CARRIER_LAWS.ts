@@ -23,10 +23,7 @@ export const STAGE_FITTED_CARRIER_LAWS: Readonly<
   bladeThickness: sword("bladeThickness"),
   length: sum(
     dim("wall"),
-    difference(
-      dim("display"),
-      sum(dim("gripLength"), dim("guardThickness")),
-    ),
+    difference(dim("display"), sum(dim("gripLength"), dim("guardThickness"))),
   ),
   opening: sum(dim("bladeWidth"), scaled(2, dim("gap"))),
   openingDepth: sum(dim("bladeThickness"), scaled(2, dim("gap"))),

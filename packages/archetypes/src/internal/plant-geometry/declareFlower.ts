@@ -7,12 +7,6 @@ import type {
 import type { AutoMovieArchetypeFlower } from "../../models/nature/AutoMovieArchetypeFlower";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeFlower.Dimension;
-type Expr =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * An upright stem to a bloom of rays under a disc, tilted toward `+Z` with the
  * back of its rays reaching `height`, and kite-shaped leaves round the stem's
@@ -137,3 +131,9 @@ export function declareFlower(
     },
   };
 }
+type Dimension = AutoMovieArchetypeFlower.Dimension;
+
+type Expr =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

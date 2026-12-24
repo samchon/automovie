@@ -14,8 +14,6 @@ import { checkRigNumbers } from "./checkRigNumbers";
 import { pointsAt } from "./pointsAt";
 import { stagedFinding } from "./stagedFinding";
 
-const PRODUCER: string = "AutoMovieKinematicsMotionChecking.check";
-
 /**
  * Walk a motion once and note every place whose number or length does not fit.
  *
@@ -25,7 +23,9 @@ const PRODUCER: string = "AutoMovieKinematicsMotionChecking.check";
  * @reference animgraph `f2f8fb5a` (MIT or Apache-2.0): a stored form is tested as a
  *   whole before anything plays it. Only the method is taken.
  */
-export function checkStagedMotion(motion: IAutoMovieStagedMotion): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
+export function checkStagedMotion(
+  motion: IAutoMovieStagedMotion,
+): IAutoMovieStagingResult<IAutoMovieStagedMotion> {
   const errors: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [];
   const report: ReportDamage = (segments, found, expected) => {
     errors.push(stagedFinding(PRODUCER, {
@@ -37,16 +37,30 @@ export function checkStagedMotion(motion: IAutoMovieStagedMotion): IAutoMovieSta
   const { start, end } = motion.interval;
   if (start <= end) walk(motion, report);
   else report(["interval", "end"], end, `A second from ${start} on`);
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: motion };
+  return errors.length
+    ? { success: false, value: null, errors }
+    : { success: true, value: motion };
 }
+
+const PRODUCER: string = "AutoMovieKinematicsMotionChecking.check";
 
 function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
   const { start, end } = motion.interval;
-  const curve = (segments: readonly (string | number)[], value: number, kind: "scalar" | "place"): void => {
-    if (value !== -1 && (!pointsAt(value, motion.curves.length) || motion.curves[value]!.kind !== kind))
+  const curve = (
+    segments: readonly (string | number)[],
+    value: number,
+    kind: "scalar" | "place",
+  ): void => {
+    if (
+      value !== -1 &&
+      (!pointsAt(value, motion.curves.length) ||
+      motion.curves[value]!.kind !== kind)
+    )
       report(segments, value, `-1 or the number of a curve of the kind ${kind}, of ${motion.curves.length} curves`);
   };
-  motion.curves.forEach((one, index) => checkCurve(one, ["curves", index], report));
+  motion.curves.forEach((one, index) =>
+    checkCurve(one, ["curves", index], report),
+  );
   let broken: boolean = false;
   const watched: ReportDamage = (...found) => {
     broken = true;
@@ -54,7 +68,8 @@ function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
   };
   const ids: Set<string> = new Set();
   motion.bodies.forEach((body, index) => {
-    if (ids.has(body.id)) report(["bodies", index, "id"], body.id, "An id that no body before it has");
+    if (ids.has(body.id))
+      report(["bodies", index, "id"], body.id, "An id that no body before it has");
     ids.add(body.id);
     checkRigNumbers(body.rig, ["bodies", index, "rig"], watched);
     checkPlacements(motion, index, watched);
@@ -63,7 +78,8 @@ function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
   motion.relations.forEach((relation, index) => {
     const path: readonly (string | number)[] = ["relations", index];
     const inside: boolean = relation.interval.start >= start && relation.interval.start <= relation.interval.end && relation.interval.end <= end;
-    if (!inside) report([...path, "interval"], relation.interval.start, `An interval inside ${start} to ${end} s`);
+    if (!inside)
+      report([...path, "interval"], relation.interval.start, `An interval inside ${start} to ${end} s`);
     checkFrame(motion, relation.a, [...path, "a"], report);
     checkFrame(motion, relation.b, [...path, "b"], report);
     curve([...path, "lead"], relation.lead, "scalar");
@@ -76,13 +92,23 @@ function walk(motion: IAutoMovieStagedMotion, report: ReportDamage): void {
     if (event.second >= reached && event.second <= end) reached = event.second;
     else report(["events", index, "second"], event.second, `A second from ${reached} to ${end}`);
     event.bodies.forEach((body, at) => {
-      if (!pointsAt(body, motion.bodies.length)) report(["events", index, "bodies", at], body, `The number of one of ${motion.bodies.length} bodies`);
+      if (!pointsAt(body, motion.bodies.length))
+        report(["events", index, "bodies", at], body, `The number of one of ${motion.bodies.length} bodies`);
     });
-    if (event.relation !== -1 && !pointsAt(event.relation, motion.relations.length))
+    if (
+      event.relation !== -1 && !pointsAt(event.relation, motion.relations.length)
+    )
       report(["events", index, "relation"], event.relation, `-1 or the number of one of ${motion.relations.length} relations`);
   });
   motion.instants.forEach((instant, index) => {
-    if (instant.second === null || (instant.second >= start && instant.second <= end)) return;
-    report(["instants", index, "second"], instant.second, `Nothing, or a second from ${start} to ${end}`);
+    if (
+      instant.second === null || (instant.second >= start && instant.second <= end)
+    )
+      return;
+    report(
+      ["instants", index, "second"],
+      instant.second,
+      `Nothing, or a second from ${start} to ${end}`,
+    );
   });
 }

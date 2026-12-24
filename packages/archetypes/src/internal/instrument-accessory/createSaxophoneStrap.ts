@@ -7,11 +7,6 @@ import { touching } from "../contact-surfaces/touching";
 import { INSTRUMENT_ACCESSORY_OPTIONS } from "./INSTRUMENT_ACCESSORY_OPTIONS";
 import { INSTRUMENT_ACCESSORY_UNITS } from "./INSTRUMENT_ACCESSORY_UNITS";
 
-type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
-
-/** Mouth of a hook whose author states none, degrees of its circle; authored. */
-const MOUTH: number = 90;
-
 /**
  * A neck loop with a cord down to an open hook, hanging in the XY plane.
  *
@@ -30,7 +25,10 @@ export function createSaxophoneStrap(
   const down = scaled<Dimension>(0.5, { dimension: "neckDrop" });
   const hook = { dimension: "hookRadius" } as const;
   // The cord's middle lines of the loop's lowest point and of the hook's top.
-  const low = { part: "loop", offset: { y: scaled<Dimension>(-1, down) } } as const;
+  const low = {
+    part: "loop",
+    offset: { y: scaled<Dimension>(-1, down) },
+  } as const;
   const end = {
     part: "loop",
     offset: {
@@ -137,3 +135,8 @@ export function createSaxophoneStrap(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeInstrumentAccessory.Dimension;
+
+/** Mouth of a hook whose author states none, degrees of its circle; authored. */
+const MOUTH: number = 90;

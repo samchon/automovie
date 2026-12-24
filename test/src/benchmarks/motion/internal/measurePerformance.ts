@@ -26,7 +26,9 @@ const INSTANTS = 48;
  * each prop's place and joints, and the retained actions, events, contacts,
  * custody, footfalls and interactions. It is taken apart from the timed reads.
  */
-export function measurePerformance(props: measurePerformance.IProps): IMotionWorkload.IReport {
+export function measurePerformance(
+  props: measurePerformance.IProps,
+): IMotionWorkload.IReport {
   const { inputHash, prepare } = props;
   const cold: measure.IMeasured<Prepared> = measure(prepare);
   if (!cold.value.success) return refused(props, cold.value);
@@ -36,7 +38,9 @@ export function measurePerformance(props: measurePerformance.IProps): IMotionWor
   const { end }: IAutoMoviePerformanceReader["interval"] = reader.interval;
   assert.equal(end, cold.value.value.interval.end);
   function read(filmSecond: number): IAutoMoviePerformanceReader.ISample {
-    const sample: ReturnType<IAutoMoviePerformanceReader["read"]> = reader.read({ filmSecond });
+    const sample: ReturnType<IAutoMoviePerformanceReader["read"]> = reader.read(
+      { filmSecond },
+    );
     if (!sample.success) throw new Error(JSON.stringify(sample.errors));
     return sample.value;
   }
@@ -54,8 +58,12 @@ export function measurePerformance(props: measurePerformance.IProps): IMotionWor
       }),
       end,
       spread([
-        ...actions.flatMap(({ entry, interval }: IAutoMoviePerformanceReader.IAction): number[] => [entry, interval.end]),
-        ...events.map(({ filmSecond }: IAutoMoviePerformanceReader.IEvent): number => filmSecond),
+        ...actions.flatMap((
+          { entry, interval }: IAutoMoviePerformanceReader.IAction,
+        ): number[] => [entry, interval.end]),
+        ...events.map((
+          { filmSecond }: IAutoMoviePerformanceReader.IEvent,
+        ): number => filmSecond),
       ]),
       props.seed,
     ),
@@ -103,7 +111,9 @@ export declare namespace measurePerformance {
 
 /** At most {@link INSTANTS} of the seconds, evenly through their order. */
 function spread(seconds: readonly number[]): number[] {
-  const distinct: number[] = [...new Set(seconds)].sort((a: number, b: number): number => a - b);
+  const distinct: number[] = [...new Set(seconds)].sort(
+    (a: number, b: number): number => a - b,
+  );
   if (distinct.length <= INSTANTS) return distinct;
   return Array.from({ length: INSTANTS }, (_: unknown, index: number): number =>
     distinct[Math.round(index * (distinct.length - 1) / (INSTANTS - 1))]!);

@@ -18,9 +18,12 @@ export function carriedBy(
   for (let size: number = -1; size !== group.size; ) {
     size = group.size;
     for (const { body, phase: held, relations } of holders) {
-      if (held !== phase || group.has(body) || staging.bodies[body]!.fixed) continue;
+      if (held !== phase || group.has(body) || staging.bodies[body]!.fixed)
+        continue;
       const isCarried: boolean = relations.some((relation) =>
-        staging.statements[relation]!.frames.slice(0, 2).some((frame) => ownersOfFrame(frame).some((one) => group.has(one))),
+        staging.statements[relation]!.frames.slice(0, 2).some((frame) =>
+          ownersOfFrame(frame).some((one) => group.has(one)),
+        ),
       );
       if (isCarried) group.add(body);
     }

@@ -6,8 +6,6 @@ import { TENT_BANDS } from "./TENT_BANDS";
 import { TENT_UNITS } from "./TENT_UNITS";
 import { declareTent } from "./declareTent";
 
-type Dimension = AutoMovieArchetypeTent.Dimension;
-
 /** Declare UNHCR's relief family tent, or one of its form in own sizes. */
 export function createTentArchetype(
   params: AutoMovieArchetypeTent.IParams,
@@ -80,3 +78,5 @@ export function createTentArchetype(
     id,
   );
 }
+
+type Dimension = AutoMovieArchetypeTent.Dimension;

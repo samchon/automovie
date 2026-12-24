@@ -1,9 +1,8 @@
-
+import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
+import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 import type { IQuadraticResiduals } from "./IQuadraticResiduals";
 import type { QuadraticData } from "./QuadraticData";
 import { scaledNorm } from "./scaledNorm";
-import type { IAutoMovieMeasureQuadraticState } from "../../../math/algebra/IAutoMovieMeasureQuadraticState";
-import type { IAutoMovieQuadraticState } from "../../../math/algebra/IAutoMovieQuadraticState";
 
 /**
  * Measure the iterate and write its unnormalized Hessian product in standard

@@ -1,10 +1,10 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieStagedCurve } from "@automovie/interface";
 
 import type { IWaySpan } from "./IWaySpan";
-
-/** Rounding of a progress, whose numbers lie between 0 and 1. */
-const ROUNDING = 1e-12;
 
 /**
  * Cut the seconds of a progress where it or the way that it passes changes its piece.
@@ -12,30 +12,63 @@ const ROUNDING = 1e-12;
  * A knot of the way is passed at a root of the progress. One that lies at the end of a
  * piece of the progress, such as a corner at which it rests, needs no root.
  */
-export function listWaySpans(way: IAutoMovieStagedCurve, progress: IAutoMovieStagedCurve): readonly IWaySpan[] {
+export function listWaySpans(
+  way: IAutoMovieStagedCurve,
+  progress: IAutoMovieStagedCurve,
+): readonly IWaySpan[] {
   const spans: IWaySpan[] = [];
   const { times, coefficients } = progress;
   for (let pace: number = 0; pace < times.length - 1; ++pace) {
     const length: number = times[pace + 1]! - times[pace]!;
-    const at = (u: number): number => AutoMovieGeometryCubicPieceOperations.cubicValue(coefficients, 4 * pace, u);
+    const at = (u: number): number => AutoMovieGeometryCubicPieceOperations.cubicValue(
+      coefficients,
+      4 * pace,
+      u,
+    );
     const cuts: number[] = [0, length];
     // Between two turns the progress goes one way, so it passes each knot once.
-    const turns: readonly number[] = [0, ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, 4 * pace, 0, length), length];
+    const turns: readonly number[] = [
+      0,
+      ...AutoMovieGeometryCubicPieceOperations.cubicTurns(coefficients, 4 * pace, 0, length),
+      length,
+    ];
     for (let turn: number = 1; turn < turns.length; ++turn) {
       const [low, high] = [turns[turn - 1]!, turns[turn]!];
       const [first, last] = [at(low), at(high)];
       for (const knot of way.times.subarray(1, -1)) {
-        if (Math.abs(first - knot) <= ROUNDING || Math.abs(last - knot) <= ROUNDING || first < knot === last < knot) continue;
-        cuts.push(AutoMovieGeometryMath.bracketedBisection((u) => at(u) < knot === first < knot, low, high, 1e-15 * (times.at(-1)! - times[0]!)));
+        if (
+          Math.abs(first - knot) <= ROUNDING ||
+          Math.abs(last - knot) <= ROUNDING ||
+          first < knot === last < knot
+        )
+          continue;
+        cuts.push(
+          AutoMovieGeometryMath.bracketedBisection(
+            (u) => at(u) < knot === first < knot,
+            low,
+            high,
+            1e-15 * (times.at(-1)! - times[0]!),
+          ),
+        );
       }
     }
     cuts.sort((a, b) => a - b);
     for (let cut: number = 1; cut < cuts.length; ++cut) {
-      const [from, to] = [times[pace]! + cuts[cut - 1]!, times[pace]! + cuts[cut]!];
+      const [from, to] = [
+        times[pace]! + cuts[cut - 1]!,
+        times[pace]! + cuts[cut]!,
+      ];
       if (to <= from) continue;
-      const { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(way.times, at((cuts[cut - 1]! + cuts[cut]!) / 2), "right");
+      const { piece } = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+        way.times,
+        at((cuts[cut - 1]! + cuts[cut]!) / 2),
+        "right",
+      );
       spans.push({ pace, piece, from, to });
     }
   }
   return spans;
 }
+
+/** Rounding of a progress, whose numbers lie between 0 and 1. */
+const ROUNDING = 1e-12;

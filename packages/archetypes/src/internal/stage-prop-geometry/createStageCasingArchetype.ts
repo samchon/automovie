@@ -8,8 +8,6 @@ import { STAGE_CASING_REFERENCE } from "./STAGE_CASING_REFERENCE";
 import { STAGE_CASING_UNITS } from "./STAGE_CASING_UNITS";
 import { declareStageCasing } from "./declareStageCasing";
 
-type Dimension = AutoMovieArchetypeStageCasing.Dimension;
-
 /** Declare the catalogued rifle casing or one of its author's own sizes. */
 export function createStageCasingArchetype(
   params: AutoMovieArchetypeStageCasing.IParams,
@@ -82,3 +80,5 @@ export function createStageCasingArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeStageCasing.Dimension;

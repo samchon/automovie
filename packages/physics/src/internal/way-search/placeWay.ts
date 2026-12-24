@@ -5,7 +5,11 @@ import type { IWaySearch } from "./IWaySearch";
  *
  * @returns Whether there is such a pose, and it may still be placed.
  */
-export function placeWay(search: IWaySearch, share: number, departures: Float64Array): boolean {
+export function placeWay(
+  search: IWaySearch,
+  share: number,
+  departures: Float64Array,
+): boolean {
   const { props, places } = search;
   if (search.placed >= props.most) {
     search.spent = true;

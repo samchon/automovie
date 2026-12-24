@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometrySurfaceLineOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometrySurfaceLineOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ILaidStretch } from "./ILaidStretch";
@@ -35,10 +39,15 @@ export function laidStretch(
   start: IAutoMovieVector3, along: IAutoMovieVector3, moved: number, turned: number, distance: number,
 ): ILaidStretch | null {
   const { addScaled, cross, dot, normalize } = AutoMovieGeometryVector3;
-  const [sine, cosine] = [AutoMovieGeometryMath.sin(turned), AutoMovieGeometryMath.cos(turned)];
+  const [sine, cosine] = [
+    AutoMovieGeometryMath.sin(turned),
+    AutoMovieGeometryMath.cos(turned),
+  ];
   const least: number = moved + sine * Math.abs(distance);
   if (!(least > 0) || cosine <= 0) return null;
-  const axis: IAutoMovieVector3 = Math.abs(along.y) < 1 / 2 ? { x: 0, y: 1, z: 0 } : { x: 1, y: 0, z: 0 };
+  const axis: IAutoMovieVector3 = Math.abs(along.y) < 1 / 2
+    ? { x: 0, y: 1, z: 0 }
+    : { x: 1, y: 0, z: 0 };
   const side: IAutoMovieVector3 = normalize(cross(along, axis));
   const other: IAutoMovieVector3 = cross(along, side);
 
@@ -46,28 +55,59 @@ export function laidStretch(
     const radius: number = width * least;
     // From so far back that a corner of a surface as steep as the line is wide still lies ahead.
     const back: number = 4 * radius;
-    const meet = (a: number, b: number): { readonly depth: number; readonly normal: IAutoMovieVector3 } | null => {
-      const from: IAutoMovieVector3 = addScaled(addScaled(addScaled(start, along, distance - back), side, a * radius), other, b * radius);
-      const met = AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(body, from, along, 0);
-      return met === null || dot(met.normal, along) >= 0 ? null : { depth: met.distance - back, normal: met.normal };
+    const meet = (
+      a: number,
+      b: number,
+    ): { readonly depth: number; readonly normal: IAutoMovieVector3 } | null => {
+      const from: IAutoMovieVector3 = addScaled(
+        addScaled(addScaled(start, along, distance - back), side, a * radius),
+        other,
+        b * radius,
+      );
+      const met = AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(
+        body,
+        from,
+        along,
+        0,
+      );
+      return met === null || dot(met.normal, along) >= 0
+        ? null
+        : { depth: met.distance - back, normal: met.normal };
     };
     const middle = meet(0, 0);
-    const corners = [meet(1, 1), meet(1, -1), meet(-1, -1), meet(-1, 1)].flatMap((one) => (one === null ? [] : [one]));
+    const corners = [meet(1, 1), meet(1, -1), meet(-1, -1), meet(-1, 1)].flatMap(
+      (one) => (one === null ? [] : [one]),
+    );
     if (middle === null || corners.length < 4) continue;
 
     const against: number = -dot(middle.normal, along);
-    const open: number = AutoMovieGeometryMath.acos(Math.min(1, against)) + turned;
-    const depths: readonly number[] = corners.map(({ depth }) => depth - middle.depth);
-    const room: number = radius - Math.max(...depths.map(Math.abs)) * sine - Math.SQRT2 * radius * (1 - cosine) - moved;
+    const open: number = AutoMovieGeometryMath.acos(Math.min(1, against)) +
+      turned;
+    const depths: readonly number[] = corners.map(
+      ({ depth }) => depth - middle.depth,
+    );
+    const room: number = radius -
+      Math.max(...depths.map(Math.abs)) * sine -
+      Math.SQRT2 * radius * (1 -
+      cosine) -
+      moved;
     if (room <= 0 || open >= Math.PI / 2) continue;
-    const spread: number = Math.max(0, ...depths) + Math.SQRT2 * radius * sine + AutoMovieGeometryMath.tan(open) * moved;
+    const spread: number = Math.max(0, ...depths) +
+      Math.SQRT2 * radius * sine +
+      AutoMovieGeometryMath.tan(open) * moved;
     const slope: number = spread / room;
     const steep: number = Math.sqrt(1 + slope * slope);
 
     const flat: boolean = corners.every(({ normal }) => 1 - dot(normal, middle.normal) <= EVEN)
-      && Math.abs(depths.reduce((sum, depth) => sum + depth, 0)) <= ROUNDING * radius + EVEN * (Math.abs(distance) + back);
+      && Math.abs(depths.reduce((sum, depth) => sum + depth, 0)) <= ROUNDING * radius + EVEN * (Math.abs(distance) +
+        back);
     // The corners of one face span a part of it, so the angle between its normal and the line is all that counts.
-    return { steep: flat ? 1 / AutoMovieGeometryMath.cos(open) : steep, spread, bend: flat ? 0 : Infinity, flat };
+    return {
+      steep: flat ? 1 / AutoMovieGeometryMath.cos(open) : steep,
+      spread,
+      bend: flat ? 0 : Infinity,
+      flat,
+    };
   }
   return null;
 }

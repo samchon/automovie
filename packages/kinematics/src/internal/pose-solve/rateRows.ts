@@ -37,13 +37,26 @@ export function rateRows(
 ): readonly (readonly IRateRow[])[] {
   const { staging, rates } = props;
   const count: number = freedoms.length;
-  const unit = (unknown: number): Float64Array => Float64Array.from(freedoms, (_: IPoseProblem.IFreedom, index: number): number => (index === unknown ? 1 : 0));
-  const nameOf = ({ statement, limit }: IPoseRow): IAutoMovieStagingOpponent | null =>
-    (statement < 0 ? limit : { type: "statement", statement: staging.statements[statement]!.address });
+  const unit = (unknown: number): Float64Array => Float64Array.from(
+    freedoms,
+    (_: IPoseProblem.IFreedom, index: number): number => (index === unknown
+      ? 1
+      : 0),
+  );
+  const nameOf = (
+    { statement, limit }: IPoseRow,
+  ): IAutoMovieStagingOpponent | null =>
+    (statement < 0
+      ? limit
+      : { type: "statement", statement: staging.statements[statement]!.address });
   /** Whether a speed of the same goal says already how this value goes on. */
   const spoken = ({ statement, part }: IPoseRow): boolean =>
-    statement >= 0 && part !== null && speeds.some(({ speed }) => speed.statement === statement && speed.part !== null && DIRECTIONS[speed.part]?.includes(part) === true);
-  const pressing: ReadonlySet<IPoseRow | null> = new Set(held.filter(({ presses }) => presses).map(({ row }) => row));
+    statement >= 0 &&
+      part !== null &&
+      speeds.some(({ speed }) => speed.statement === statement && speed.part !== null && DIRECTIONS[speed.part]?.includes(part) === true);
+  const pressing: ReadonlySet<IPoseRow | null> = new Set(
+    held.filter(({ presses }) => presses).map(({ row }) => row),
+  );
   const asked: (readonly IRateRow[])[] = [[
     ...freedoms.map((_: IPoseProblem.IFreedom, unknown: number): IRateRow => {
       const side: number = pressed[unknown]!;
@@ -53,32 +66,59 @@ export function rateRows(
         least: side !== 0 || atLeast[unknown] === 1 ? 0 : -Infinity, most: side !== 0 || atMost[unknown] === 1 ? 0 : Infinity,
       };
     }),
-    ...box.lines.filter(({ room }) => room <= REACHED).map(({ terms, limit }): IRateRow => {
-      const passes: boolean = limit?.field !== "speed" && terms.every(([unknown]) => props.passing?.includes(bodies[freedoms[unknown]!.body]!.body) === true);
+    ...box.lines.filter(({ room }) => room <= REACHED).map((
+      { terms, limit },
+    ): IRateRow => {
+      const passes: boolean = limit?.field !== "speed" && terms.every((
+        [unknown],
+      ) => props.passing?.includes(bodies[freedoms[unknown]!.body]!.body) === true);
       const change: Float64Array = new Float64Array(count);
-      for (const [unknown, share] of terms) change[unknown] = change[unknown]! + share;
+      for (const [unknown, share] of terms)
+        change[unknown] = change[unknown]! + share;
       return { change, least: passes ? 0 : -Infinity, most: 0, weight: 1, speed: null, behind: [null, limit] };
     }),
   ]];
   for (const [index, { phase, rank }] of ranks.entries()) {
-    asked.push(rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
-      const { change, rate, drift, lower, upper, weight } = row;
-      if (drift === null || spoken(row)) return [];
-      const wanted: number = rate - drift;
-      const name: IAutoMovieStagingOpponent | null = nameOf(row);
-      const own: Omit<IRateRow, "least" | "most"> = { change, weight, speed: null, behind: [name, name] };
-      if (lower === upper || pressing.has(row)) return [{ ...own, least: wanted, most: wanted }];
-      if (upper <= AT_BOUND) return [{ ...own, least: -Infinity, most: wanted }];
-      return lower >= -AT_BOUND ? [{ ...own, least: wanted, most: Infinity }] : [];
-    }));
+    asked.push(
+      rows[index]!.flatMap((row: IPoseRow): readonly IRateRow[] => {
+        const { change, rate, drift, lower, upper, weight } = row;
+        if (drift === null || spoken(row)) return [];
+        const wanted: number = rate - drift;
+        const name: IAutoMovieStagingOpponent | null = nameOf(row);
+        const own: Omit<IRateRow, "least" | "most"> = {
+          change,
+          weight,
+          speed: null,
+          behind: [name, name],
+        };
+        if (lower === upper || pressing.has(row))
+          return [{ ...own, least: wanted, most: wanted }];
+        if (upper <= AT_BOUND)
+          return [{ ...own, least: -Infinity, most: wanted }];
+        return lower >= -AT_BOUND
+          ? [{ ...own, least: wanted, most: Infinity }]
+          : [];
+      }),
+    );
     if (phase !== 1) continue;
-    asked.push(speeds.filter(({ speed }) => staging.statements[speed.statement]!.rank === rank).map(({ speed, change, least, most, drift }): IRateRow => {
-      const name: IAutoMovieStagingOpponent = { type: "statement", statement: staging.statements[speed.statement]!.address };
-      return {
-        change: change.map((one: number): number => one / speed.tolerance), least: (least - drift) / speed.tolerance, most: (most - drift) / speed.tolerance,
-        weight: 1, speed, behind: [name, name],
-      };
-    }));
+    asked.push(
+      speeds.filter(({ speed }) => staging.statements[speed.statement]!.rank === rank).map(
+        ({ speed, change, least, most, drift }): IRateRow => {
+          const name: IAutoMovieStagingOpponent = {
+            type: "statement",
+            statement: staging.statements[speed.statement]!.address,
+          };
+          return {
+            change: change.map((one: number): number => one / speed.tolerance),
+            least: (least - drift) / speed.tolerance,
+            most: (most - drift) / speed.tolerance,
+            weight: 1,
+            speed,
+            behind: [name, name],
+          };
+        },
+      ),
+    );
   }
   if (rates !== null)
     asked.push(freedoms.map(({ scale }, unknown: number): IRateRow => ({

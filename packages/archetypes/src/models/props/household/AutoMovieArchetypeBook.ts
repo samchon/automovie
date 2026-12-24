@@ -1,5 +1,9 @@
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
 import { createBookArchetype } from "../../../internal/handheld-accessories/createBookArchetype";
 
 /** Constructs a closed book with independently moving cover and leaf. */
@@ -45,7 +49,6 @@ export namespace AutoMovieArchetypeBook {
    * is in kilograms. The separate turning leaf is measured in metres.
    */
   export type Dimension = "length" | "mass" | "thickness" | "width" | "leaf";
-
 
   /** Measurements for one physical specimen. */
   export interface IParams extends Record<Dimension, number> {

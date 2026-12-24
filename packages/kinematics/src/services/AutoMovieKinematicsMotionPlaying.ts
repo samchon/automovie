@@ -85,7 +85,9 @@ export namespace AutoMovieKinematicsMotionPlaying {
    * A second outside the motion gives the state of the nearest end with an error of the
    * kind `range`. A damaged motion has no state.
    */
-  export function state(props: IMoment): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> {
+  export function state(
+    props: IMoment,
+  ): IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> {
     return readMotionState(props);
   }
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IArmTrack } from "../human-custody/IArmTrack";
 
@@ -11,7 +14,10 @@ export interface IBearingCourse {
   readonly start: number;
   /** Horizontal root station for the posed prop, before the legs limit height. */
   anchor(pose: Frame): Vector | undefined;
-  readonly transfers: readonly { start: number; end: number; at(second: number): Frame }[];
+  readonly transfers: readonly { start: number; end: number; at(
+    second: number,
+  ): Frame
+  }[];
   at(second: number): Frame;
   readonly bend?: IArmTrack["bend"];
 }

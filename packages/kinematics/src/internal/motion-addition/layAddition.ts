@@ -42,11 +42,19 @@ export function layAddition(
 ): LaidAddition | null {
   const { statement, addition: { law, on }, begin, end, given, scales, steps } = work;
   const each: number = tolerance / steps;
-  const most: number = scales.reduce((product, scale) => product * greatestSize(scale), 1);
+  const most: number = scales.reduce(
+    (product, scale) => product * greatestSize(scale),
+    1,
+  );
   if (most === 0) return null;
 
-  const last: number = Math.max(end, ...on.map(({ delay }) => end - (delay ?? 0)));
-  const written = law.type === "wave" ? reach(lawSize(work, []), each / most, (error) => writeWave(law.sines, given as IAutoMovieStagedCurve, error))
+  const last: number = Math.max(
+    end,
+    ...on.map(({ delay }) => end - (delay ?? 0)),
+  );
+  const written = law.type === "wave" ? reach(lawSize(work, []), each / most, (
+    error,
+  ) => writeWave(law.sines, given as IAutoMovieStagedCurve, error))
     : law.type === "decay" ? reach(lawSize(work, []), each / most, (error) => writeDecay(law, given as number, begin, last, error))
       // Noise is exact, so no greater error takes fewer pieces.
       : law.type === "noise" ? reach(0, 0, () => writeNoise(law, begin, last))
@@ -54,10 +62,15 @@ export function layAddition(
           : (given as IAutoMovieStagedCurve);
   if (written === null) return null;
   if ("period" in written) {
-    findings.push(tellAddition(statement, {
-      kind: "range", value: written.period, expected: "A period above 0 all the time",
-      reason: `The period falls to ${written.period} s at ${written.second} s, so the addition is left out.`, fix: "State keys of the period between which it stays above 0.",
-    }));
+    findings.push(
+      tellAddition(statement, {
+        kind: "range",
+        value: written.period,
+        expected: "A period above 0 all the time",
+        reason: `The period falls to ${written.period} s at ${written.second} s, so the addition is left out.`,
+        fix: "State keys of the period between which it stays above 0.",
+      }),
+    );
     return null;
   }
 
@@ -66,7 +79,11 @@ export function layAddition(
   let scale: IAutoMovieStagedCurve = constantPieces(1, begin, end);
   for (const one of scales) {
     const before: IAutoMovieStagedCurve = scale;
-    const next: IAutoMovieStagedCurve | null = reach(greatestSize(before) * greatestSize(one), each / size, (error) => multiplyPieces(before, one, error));
+    const next: IAutoMovieStagedCurve | null = reach(
+      greatestSize(before) * greatestSize(one),
+      each / size,
+      (error) => multiplyPieces(before, one, error),
+    );
     if (next === null) return null;
     scale = next;
   }
@@ -74,14 +91,26 @@ export function layAddition(
   return (delay) => {
     const known: IAutoMovieStagedCurve | null | undefined = laid.get(delay);
     if (known !== undefined) return known;
-    const law: IAutoMovieStagedCurve = spanPieces(shiftPieces(written, delay), begin, end);
-    const product: IAutoMovieStagedCurve | null = reach(size * greatestSize(scale), each, (error) => multiplyPieces(law, scale, error));
+    const law: IAutoMovieStagedCurve = spanPieces(
+      shiftPieces(written, delay),
+      begin,
+      end,
+    );
+    const product: IAutoMovieStagedCurve | null = reach(
+      size * greatestSize(scale),
+      each,
+      (error) => multiplyPieces(law, scale, error),
+    );
     laid.set(delay, product);
     return product;
   };
 
   /** Write one step, and tell when a curve cannot hold it as finely as is asked. */
-  function reach<Pieces extends object>(greatest: number, wanted: number, write: (error: number) => Pieces | number): Pieces | null {
+  function reach<Pieces extends object>(
+    greatest: number,
+    wanted: number,
+    write: (error: number) => Pieces | number,
+  ): Pieces | null {
     const { pieces, tolerance: kept } = reachPieces(wanted, greatest, write);
     if (pieces === null || kept > wanted)
       findings.push(tellAddition(statement, {

@@ -20,7 +20,9 @@ interface INarrowed {
   readonly props: IProps;
 
   /** Write an answer with the numbers of the whole staging. */
-  readonly widen: (solved: AutoMovieKinematicsPoseSolve.ISolved) => AutoMovieKinematicsPoseSolve.ISolved;
+  readonly widen: (
+    solved: AutoMovieKinematicsPoseSolve.ISolved,
+  ) => AutoMovieKinematicsPoseSolve.ISolved;
 }
 
 /** A place in no file. Where a statement stands changes no pose. */
@@ -35,7 +37,16 @@ const UNREAD: IAutoMovieResolvedBody = {
   to: 0,
   rig: {
     rig: { type: "rig", id: "", location: NOWHERE, links: [], joints: [] },
-    digest: "", links: [], coordinates: [], sites: [], shares: [], couplings: [], ends: [], carriers: [], symmetries: [], mass: 0,
+    digest: "",
+    links: [],
+    coordinates: [],
+    sites: [],
+    shares: [],
+    couplings: [],
+    ends: [],
+    carriers: [],
+    symmetries: [],
+    mass: 0,
   },
 };
 
@@ -61,14 +72,31 @@ export function narrowPose(props: IProps): INarrowed {
     ...moved.map(({ statement }) => statement),
     ...(solids?.pairs ?? []).flatMap(({ statement }) => (statement === null ? [] : [statement])),
   ]);
-  const own: readonly IAutoMovieResolvedStatement[] = [...numbers].map((number) => staging.statements[number]!);
-  const poses: readonly number[] = [second, ...props.kept.map(({ moment }) => seconds[moment]!)];
-  if (masses.length > 0 || own.some(({ frames }) => frames.some(({ type }) => type === "derived")))
-    for (const [number, { statement, from, to }] of staging.statements.entries())
-      if (statement.type === "relation" && poses.some((at) => seconds[from]! <= at && at <= seconds[to]!)) numbers.add(number);
+  const own: readonly IAutoMovieResolvedStatement[] = [...numbers].map(
+    (number) => staging.statements[number]!,
+  );
+  const poses: readonly number[] = [
+    second,
+    ...props.kept.map(({ moment }) => seconds[moment]!),
+  ];
+  if (
+    masses.length > 0 ||
+    own.some(({ frames }) => frames.some(({ type }) => type === "derived"))
+  )
+    for (
+      const [number, { statement, from, to }] of
+      staging.statements.entries()
+    )
+      if (
+        statement.type === "relation" &&
+        poses.some((at) => seconds[from]! <= at && at <= seconds[to]!)
+      )
+        numbers.add(number);
 
   const statements: readonly number[] = [...numbers].sort((a, b) => a - b);
-  const asked: readonly IAutoMovieResolvedStatement[] = statements.map((number) => staging.statements[number]!);
+  const asked: readonly IAutoMovieResolvedStatement[] = statements.map(
+    (number) => staging.statements[number]!,
+  );
   const moments: readonly number[] = [
     ...new Set(
       asked.flatMap(({ from, to, moments: named, cuts, frames }) => [from, to, ...named, ...cuts, ...frames.flatMap(momentsOf)]),
@@ -86,7 +114,9 @@ export function narrowPose(props: IProps): INarrowed {
   const bodies: ReadonlySet<number> = new Set([
     ...part.unknowns.map(({ body }) => body),
     ...masses.flatMap((mass) => [...mass.bodies]),
-    ...Array.from(solids?.first ?? [], (first, body) => (first === -1 ? -1 : body)).filter((body) => body !== -1),
+    ...Array.from(solids?.first ?? [], (first, body) => (first === -1 ? -1 : body)).filter((
+      body,
+    ) => body !== -1),
     ...asked.flatMap((one) => [
       ...one.frames.flatMap(bodiesOfFrame),
       ...one.bodies,
@@ -95,17 +125,29 @@ export function narrowPose(props: IProps): INarrowed {
     ]),
   ]);
 
-  const momentIn = (moment: number): number => (moment === -1 ? -1 : moments.indexOf(moment));
-  const list = (values: Int32Array, find: (value: number) => number): Int32Array => values.map(find).filter((value) => value !== -1);
-  const frameIn = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => (frame.type === "derived" ? derivedIn(frame) : frame);
+  const momentIn = (moment: number): number => (moment === -1
+    ? -1
+    : moments.indexOf(moment));
+  const list = (
+    values: Int32Array,
+    find: (value: number) => number,
+  ): Int32Array => values.map(find).filter((value) => value !== -1);
+  const frameIn = (frame: IAutoMovieResolvedFrame): IAutoMovieResolvedFrame => (frame.type === "derived"
+    ? derivedIn(frame)
+    : frame);
   const poseIn = (pose: IAutoMovieResolvedPose): IAutoMovieResolvedPose => ({
     bodies: pose.bodies.filter(({ body }) => bodies.has(body)),
   });
-  const tracks: NonNullable<IProps["tracks"]> = (props.tracks ?? []).filter(({ frame }) =>
-    asked.some(({ frames }) => frames.some((one) => isMadeOf(one, frame))),
+  const tracks: NonNullable<IProps["tracks"]> = (props.tracks ?? []).filter(
+    ({ frame }) =>
+      asked.some(({ frames }) => frames.some((one) => isMadeOf(one, frame))),
   );
-  const clock: Pick<IProps, "second" | "seconds"> = { second, seconds: Float64Array.from(moments, (moment) => seconds[moment]!) };
-  const isTimed: boolean = tracks.length > 0 || asked.some(({ statement }) => hasCurve(statement));
+  const clock: Pick<IProps, "second" | "seconds"> = {
+    second,
+    seconds: Float64Array.from(moments, (moment) => seconds[moment]!),
+  };
+  const isTimed: boolean = tracks.length > 0 ||
+    asked.some(({ statement }) => hasCurve(statement));
   return {
     props: {
       ...props,
@@ -139,7 +181,9 @@ export function narrowPose(props: IProps): INarrowed {
       ways: props.ways.map((way) => ({ ...way, statement: statements.indexOf(way.statement) })),
       rolled: (props.rolled ?? []).map((one) => ({
         ...one, statement: statements.indexOf(one.statement),
-        ...(one.kept === undefined ? {} : { kept: one.kept.flatMap(({ moment, slip }) => (moments.includes(moment) ? [{ moment: momentIn(moment), slip }] : [])) }),
+        ...(one.kept === undefined ? {} : { kept: one.kept.flatMap((
+          { moment, slip },
+        ) => (moments.includes(moment) ? [{ moment: momentIn(moment), slip }] : [])) }),
       })),
       tracks: tracks.map((one) => ({ ...one, frame: one.frame.type === "derived" ? derivedIn(one.frame) : one.frame })),
       moved: moved.map((one) => ({ ...one, statement: statements.indexOf(one.statement) })),
@@ -163,7 +207,9 @@ export function narrowPose(props: IProps): INarrowed {
     }),
   };
 
-  function derivedIn(frame: IAutoMovieResolvedFrameDerived): IAutoMovieResolvedFrameDerived {
+  function derivedIn(
+    frame: IAutoMovieResolvedFrameDerived,
+  ): IAutoMovieResolvedFrameDerived {
     return {
       ...frame,
       of: frame.of.map(frameIn),
@@ -174,11 +220,20 @@ export function narrowPose(props: IProps): INarrowed {
 }
 
 /** Whether a frame is another one or is made of it. */
-function isMadeOf(frame: IAutoMovieResolvedFrame, part: IAutoMovieResolvedFrame): boolean {
-  return isSameFrame(frame, part) || (frame.type === "derived" && frame.of.some((one) => isMadeOf(one, part)));
+function isMadeOf(
+  frame: IAutoMovieResolvedFrame,
+  part: IAutoMovieResolvedFrame,
+): boolean {
+  return isSameFrame(frame, part) ||
+    (frame.type === "derived" &&
+    frame.of.some((
+    one,
+  ) => isMadeOf(one, part)));
 }
 
 /** Numbers of the moments that a frame reads. */
 function momentsOf(frame: IAutoMovieResolvedFrame): readonly number[] {
-  return frame.type === "derived" ? [frame.moment, ...frame.of.flatMap(momentsOf)] : [];
+  return frame.type === "derived"
+    ? [frame.moment, ...frame.of.flatMap(momentsOf)]
+    : [];
 }

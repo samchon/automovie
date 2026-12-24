@@ -23,9 +23,20 @@ export function clipFace(
   const closed: boolean = outline.length > 2;
   for (const [side, from] of face.entries()) {
     const to: readonly number[] = face[(side + 1) % face.length];
-    const [x, y, z]: readonly number[] = [0, 1, 2].map((axis) => to[axis] - from[axis]);
-    const out: readonly number[] = [y * normal[2] - z * normal[1], z * normal[0] - x * normal[2], x * normal[1] - y * normal[0]];
-    const beyond: readonly number[] = kept.map(({ place }) => [0, 1, 2].reduce((sum, axis) => sum + out[axis] * (place[axis] - from[axis]), 0));
+    const [x, y, z]: readonly number[] = [0, 1, 2].map(
+      (axis) => to[axis] - from[axis],
+    );
+    const out: readonly number[] = [
+      y * normal[2] - z * normal[1],
+      z * normal[0] - x * normal[2],
+      x * normal[1] - y * normal[0],
+    ];
+    const beyond: readonly number[] = kept.map(({ place }) =>
+      [0, 1, 2].reduce(
+        (sum, axis) => sum + out[axis] * (place[axis] - from[axis]),
+        0,
+      ),
+    );
     const next: IClippedCorner[] = [];
     for (const [k, one] of kept.entries()) {
       const inside: boolean = beyond[k] <= 0;
@@ -36,9 +47,15 @@ export function clipFace(
       if (inside === (far <= 0)) continue;
       const share: number = beyond[k] / (beyond[k] - far);
       const place: readonly [number, number, number] = [
-        one.place[0] + share * (other.place[0] - one.place[0]), one.place[1] + share * (other.place[1] - one.place[1]), one.place[2] + share * (other.place[2] - one.place[2]),
+        one.place[0] + share * (other.place[0] - one.place[0]),
+        one.place[1] + share * (other.place[1] - one.place[1]),
+        one.place[2] + share * (other.place[2] - one.place[2]),
       ];
-      next.push(inside ? { place, corner: -1, before: one.behind, behind: edges + side } : { place, corner: -1, before: edges + side, behind: one.behind });
+      next.push(
+        inside
+          ? { place, corner: -1, before: one.behind, behind: edges + side }
+          : { place, corner: -1, before: edges + side, behind: one.behind },
+      );
     }
     kept = next;
   }

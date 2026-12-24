@@ -15,7 +15,17 @@ export function filmFinding(
   fix: string,
 ): IAutoMovieCompilerFinding<AutoMovieFilmFindingKind> {
   return {
-    domain: "compiler", severity: "error", kind, producer, path: filmPath(segments), segments,
-    sources: [], iterations: [], value, expected, reason, fix,
+    domain: "compiler",
+    severity: "error",
+    kind,
+    producer,
+    path: filmPath(segments),
+    segments,
+    sources: [],
+    iterations: [],
+    value,
+    expected,
+    reason,
+    fix,
   };
 }

@@ -1,10 +1,14 @@
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type { ICompiledChainSection } from "./ICompiledChainSection";
 import { chainEndpointCurvature } from "./chainEndpointCurvature";
 import { cross } from "./cross";
-import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 /** Prepare a chain's arcs, or return its fault naming the arc and premise. */
 export function of(

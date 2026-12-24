@@ -1,9 +1,11 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
 import type { IAutoMovieEnvironmentDeclaration } from "../environment";
 import type { IAutoMovieMotionFacialMixPolicy } from "../expression";
 import type { IAutoMovieHumanConstructionInput } from "../human";
 import type { IAutoMoviePose } from "../pose";
-import type { IAutoMovieMotionGazeAlternation } from "./command/IAutoMovieMotionGazeAlternation";
 import type { IAutoMovieMotionActionCue } from "./IAutoMovieMotionActionCue";
 import type { IAutoMovieMotionActionJoin } from "./IAutoMovieMotionActionJoin";
 import type { IAutoMovieMotionActionShare } from "./IAutoMovieMotionActionShare";
@@ -21,6 +23,7 @@ import type { IAutoMovieMotionSustainedForce } from "./IAutoMovieMotionSustained
 import type { IAutoMovieMotionTextile } from "./IAutoMovieMotionTextile";
 import type { IAutoMovieMotionBinding } from "./command/IAutoMovieMotionBinding";
 import type { IAutoMovieMotionDefinition } from "./command/IAutoMovieMotionDefinition";
+import type { IAutoMovieMotionGazeAlternation } from "./command/IAutoMovieMotionGazeAlternation";
 import type { IAutoMovieMotionMovementClothFollow } from "./command/movement/IAutoMovieMotionMovementClothFollow";
 import type { IAutoMovieMotionMovementMate } from "./command/movement/IAutoMovieMotionMovementMate";
 import type { IAutoMovieMotionHumanForceImpulseInput } from "./human/contact/IAutoMovieMotionHumanForceImpulseInput";
@@ -31,8 +34,8 @@ import type { IAutoMovieMotionHumanPerformer } from "./human/templates/interacti
 import type { IAutoMovieMotionHumanProp } from "./human/templates/interaction/IAutoMovieMotionHumanProp";
 import type { IAutoMovieMotionHumanResponse } from "./human/templates/interaction/IAutoMovieMotionHumanResponse";
 import type { IAutoMovieMotionHumanSoftCord } from "./human/templates/interaction/IAutoMovieMotionHumanSoftCord";
-import type { IAutoMovieMotionPose } from "./schedule/IAutoMovieMotionPose";
 import type { IAutoMovieIntentUntilProximity } from "./schedule/IAutoMovieIntentUntilProximity";
+import type { IAutoMovieMotionPose } from "./schedule/IAutoMovieMotionPose";
 import type { IAutoMovieScheduleCue } from "./schedule/IAutoMovieScheduleCue";
 import type { IAutoMovieMotionSpeechCue } from "./speech/IAutoMovieMotionSpeechCue";
 import type { IAutoMovieMotionSpeechTrack } from "./speech/IAutoMovieMotionSpeechTrack";
@@ -242,7 +245,10 @@ export namespace IAutoMovieMotionPerformance {
     readonly seconds: number;
   }
 
-  export interface ITrack extends Omit<IAutoMovieMotionHumanProp.ITrack, "travel"> {
+  export interface ITrack extends Omit<
+    IAutoMovieMotionHumanProp.ITrack,
+    "travel"
+  > {
     readonly travel: IAutoMovieMotionPerformance.ITravel;
   }
 

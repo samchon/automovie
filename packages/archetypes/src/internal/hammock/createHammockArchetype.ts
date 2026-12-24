@@ -3,10 +3,10 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeHammock } from "../../models/props/household/AutoMovieArchetypeHammock";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { difference } from "../authored-measures/difference";
-import { touching } from "../contact-surfaces/touching";
-import { rodPart } from "../device-parts/rodPart";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import { touching } from "../contact-surfaces/touching";
+import { rodPart } from "../device-parts/rodPart";
 import { HAMMOCK_UNITS } from "./HAMMOCK_UNITS";
 
 type Dimension = AutoMovieArchetypeHammock.Dimension;

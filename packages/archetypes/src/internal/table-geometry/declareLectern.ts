@@ -10,10 +10,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeLectern.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;
-
 /**
  * A hollow cabinet whose top slopes down toward the speaker on `+Z`, and the
  * reading surface that lies on it with its rear edge at the lectern's height.
@@ -93,3 +89,7 @@ export function declareLectern(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeLectern.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieModelPoint, Dimension>;

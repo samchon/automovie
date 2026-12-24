@@ -8,11 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeAircraft } from "../../models/vehicles/air/AutoMovieArchetypeAircraft";
 
-type Node<Value> = IAutoMovieModelDeclaration.INode<
-  Value,
-  AutoMovieArchetypeAircraft.Dimension
->;
-
 /** What one group of an aircraft's parts adds to the model. */
 export interface IAircraftPieces {
   /** Its parts. */
@@ -27,3 +22,8 @@ export interface IAircraftPieces {
   /** Where a person holds or meets them. */
   sites: Node<IAutoMovieModelSite<AutoMovieArchetypeAircraft.Affordance>>[];
 }
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<
+  Value,
+  AutoMovieArchetypeAircraft.Dimension
+>;

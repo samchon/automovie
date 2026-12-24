@@ -109,8 +109,10 @@ export namespace AutoMovieMotionHumanApparatus {
   }
 
   /** A trampoline bed and the bouncing on it. */
-  export interface ITrampolineBounce
-    extends Omit<IAutoMovieMotionHumanFlightRebound, "type"> {
+  export interface ITrampolineBounce extends Omit<
+    IAutoMovieMotionHumanFlightRebound,
+    "type"
+  > {
     /** Seconds to blend into the next supported action. */
     blend: number;
 
@@ -212,7 +214,9 @@ export namespace AutoMovieMotionHumanApparatus {
    */
   export function hold(props: IHold): IAutoMovieMotionHumanPlay {
     const { apparatus, left, right, prefer, approach, hold, entry } = props;
-    const { limb, contact }: IHeld = typeof apparatus === "string" ? APPARATUS[apparatus] : apparatus;
+    const { limb, contact }: IHeld = typeof apparatus === "string"
+      ? APPARATUS[apparatus]
+      : apparatus;
     const grips: boolean = contact === "grip";
     const stands: boolean = limb === "foot";
     const entered: boolean = entry === "hanging" && grips;
@@ -273,20 +277,38 @@ export namespace AutoMovieMotionHumanApparatus {
     return {
       name: "swing",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "swing", operation: "swing" },
         parts: [],
-        policy: { interrupts: {
-          any: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
-        } },
+        policy: {
+          interrupts: {
+            any: [
+              {
+                window: { start: 1, end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                keep: ["grip"],
+              },
+            ],
+          },
+        },
       },
       binding: {
-        timing: { phases: [{ name: "swing", length: props.seconds, fixed: true, event: false }] },
+        timing: {
+          phases: [
+            { name: "swing", length: props.seconds, fixed: true, event: false },
+          ],
+        },
         operands: {
           swing: AutoMovieMotionHumanBase.swing({
-            start: "start", end: "end", amplitude: props.amplitude,
+            start: "start",
+            end: "end",
+            amplitude: props.amplitude,
             holds: props.grips.map(({ side, target }) => ({
-              effector: { type: "hand", side }, target, kind: "grip",
+              effector: { type: "hand", side },
+              target,
+              kind: "grip",
             })),
           }),
         },
@@ -303,29 +325,55 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The occurrence, trampoline and authored bounce window.
    * @returns The bounces and the stand on the moving bed.
    */
-  export function trampolineBounce(props: ITrampolineBounce): IAutoMovieMotionHumanPlay {
+  export function trampolineBounce(
+    props: ITrampolineBounce,
+  ): IAutoMovieMotionHumanPlay {
     const { seconds, blend, ...bounce } = props;
     return {
       name: "trampolineBounce",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "bounce", operation: "flightBounce" },
         parts: [],
         policy: {
-          family: "trampolineBounce", decisive: "relax",
+          family: "trampolineBounce",
+          decisive: "relax",
           interrupts: {
-            stand: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend, keep: ["stanceFoot"] }],
-            trampolineBounce: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend, keep: ["stanceFoot"] }],
+            stand: [
+              {
+                window: { start: "relax", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend,
+                keep: ["stanceFoot"],
+              },
+            ],
+            trampolineBounce: [
+              {
+                window: { start: "relax", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend,
+                keep: ["stanceFoot"],
+              },
+            ],
           },
         },
       },
       binding: {
         timing: {
-          phases: [{ name: "bounce", length: seconds, fixed: true, event: false }],
+          phases: [
+            { name: "bounce", length: seconds, fixed: true, event: false },
+          ],
           names: { end: "relax" },
         },
         operands: {
-          bounce: AutoMovieMotionHumanFlight.bounce({ ...bounce, start: "start", end: "end" }),
+          bounce: AutoMovieMotionHumanFlight.bounce({
+            ...bounce,
+            start: "start",
+            end: "end",
+          }),
         },
       },
     };
@@ -343,21 +391,46 @@ export namespace AutoMovieMotionHumanApparatus {
   export function ropeSwing(props: IRopeSwing): IAutoMovieMotionHumanPlay {
     const { anchor, landing, rope, release, seconds, blend } = props;
     const flight = AutoMovieMotionHumanFlight.arc({
-      start: "release", end: "land", launch: { type: "carried" }, land: landing, landing: "feet",
+      start: "release",
+      end: "land",
+      launch: { type: "carried" },
+      land: landing,
+      landing: "feet",
     });
     return {
       name: "ropeSwing",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "swing", operation: "swing" },
         parts: [
-          { type: "input", name: "flight", operation: "flight", over: ["base"], as: "air" },
-          { type: "input", name: "land", operation: "flightLand", over: ["base", "air"] },
+          {
+            type: "input",
+            name: "flight",
+            operation: "flight",
+            over: ["base"],
+            as: "air",
+          },
+          {
+            type: "input",
+            name: "land",
+            operation: "flightLand",
+            over: ["base", "air"],
+          },
         ],
         policy: {
-          family: "ropeSwing", decisive: "release",
+          family: "ropeSwing",
+          decisive: "release",
           interrupts: {
-            stand: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, blend, keep: ["stanceFoot"] }],
+            stand: [
+              {
+                window: { start: "relax", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                blend,
+                keep: ["stanceFoot"],
+              },
+            ],
           },
         },
       },
@@ -365,8 +438,15 @@ export namespace AutoMovieMotionHumanApparatus {
         timing: {
           phases: [
             { name: "swing", length: release, fixed: true, event: false },
-            { name: "release", length: { type: "operation", operation: flight } },
-            { name: "land", length: { type: "at", time: seconds }, event: false },
+            {
+              name: "release",
+              length: { type: "operation", operation: flight },
+            },
+            {
+              name: "land",
+              length: { type: "at", time: seconds },
+              event: false,
+            },
           ],
           names: { end: "relax" },
         },
@@ -374,12 +454,21 @@ export namespace AutoMovieMotionHumanApparatus {
           swing: AutoMovieMotionHumanBase.swing({
             pivot: anchor,
             holds: (["left", "right"] as const).map((side) => ({
-              effector: { type: "hand", side }, target: rope, kind: "grip",
+              effector: { type: "hand", side },
+              target: rope,
+              kind: "grip",
             })),
-            amplitude: "entered", start: "start", end: "release", release: true,
+            amplitude: "entered",
+            start: "start",
+            end: "release",
+            release: true,
           }),
           flight,
-          land: AutoMovieMotionHumanFlight.land({ time: "land", end: "end", feet: "both" }),
+          land: AutoMovieMotionHumanFlight.land({
+            time: "land",
+            end: "end",
+            feet: "both",
+          }),
         },
       },
     };
@@ -395,29 +484,44 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The hanging entry, named holds and authored clock.
    * @returns The traverse, ending hanging.
    */
-  export function ropeTraverse(props: IRopeTraverse): IAutoMovieMotionHumanPlay {
+  export function ropeTraverse(
+    props: IRopeTraverse,
+  ): IAutoMovieMotionHumanPlay {
     const { holds, body, seconds, hold } = props;
     return {
       name: "ropeTraverse",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "course", operation: "climb" },
         parts: [],
         policy: {
-          family: "ropeTraverse", decisive: "settle",
+          family: "ropeTraverse",
+          decisive: "settle",
           interrupts: {
-            ropeTraverse: [{ window: { start: "settle", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }],
+            ropeTraverse: [
+              {
+                window: { start: "settle", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                keep: ["grip"],
+              },
+            ],
           },
         },
       },
       binding: {
-        timing: { phases: [
-          { name: "traverse", length: seconds, fixed: true, event: false },
-          { name: "settle", length: hold ?? 0, fixed: true },
-        ] },
+        timing: {
+          phases: [
+            { name: "traverse", length: seconds, fixed: true, event: false },
+            { name: "settle", length: hold ?? 0, fixed: true },
+          ],
+        },
         operands: {
           course: AutoMovieMotionHumanBase.climb({
-            route: { type: "hands", holds, body }, start: "start", end: "settle",
+            route: { type: "hands", holds, body },
+            start: "start",
+            end: "settle",
           }),
         },
       },
@@ -443,14 +547,19 @@ export namespace AutoMovieMotionHumanApparatus {
    * @param props The staged entry, fixed rope and requested travel.
    * @returns The crossing, ending hanging.
    */
-  export function monkeyTraverse(props: IMonkeyTraverse): IAutoMovieMotionHumanPlay {
+  export function monkeyTraverse(
+    props: IMonkeyTraverse,
+  ): IAutoMovieMotionHumanPlay {
     const { clock, operation } = AutoMovieMotionHumanBase.prepareRopeTraverse({
-      ...props, kind: "traverse", style: "monkey",
+      ...props,
+      kind: "traverse",
+      style: "monkey",
     });
     return {
       name: "monkeyTraverse",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "course", operation: "climb" },
         parts: [],
         policy: {},

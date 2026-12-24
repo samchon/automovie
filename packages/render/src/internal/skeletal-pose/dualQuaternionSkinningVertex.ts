@@ -33,7 +33,11 @@ export function dualQuaternionSkinningVertex(vertexShader: string): string {
   return editShader(vertexShader, [
     { place: "skinning_pars_vertex", after: DQ_SKINNING_PARS_GLSL },
     { place: "skinbase_vertex", after: DQ_SKINNING_BASE_GLSL },
-    { place: "skinnormal_vertex", replace: DQ_SKINNING_NORMAL_GLSL, optional: true },
+    {
+      place: "skinnormal_vertex",
+      replace: DQ_SKINNING_NORMAL_GLSL,
+      optional: true,
+    },
     { place: "skinning_vertex", replace: DQ_SKINNING_POSITION_GLSL },
   ]);
 }

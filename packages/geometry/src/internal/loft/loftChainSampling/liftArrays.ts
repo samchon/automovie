@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
-
 /** Values and slopes of a layer's lift, zero where it has none. */
 export function liftArrays(
   layer: IAutoMovieLoftChain.ILayer,

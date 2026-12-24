@@ -1,8 +1,8 @@
 import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
-import { handPlace } from "../../gesture/handPlace";
 import type { IHandPlace } from "../../gesture/IHandPlace";
+import { handPlace } from "../../gesture/handPlace";
 import type { IExerciseMove } from "../IExerciseMove";
 
 /** One place for the working fist and one for the fist drawn back to the hip. */

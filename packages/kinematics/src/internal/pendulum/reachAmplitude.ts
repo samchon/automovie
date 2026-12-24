@@ -12,6 +12,8 @@ export function reachAmplitude(amplitude: IAmplitude, angle: number): number {
   return Math3.bracketedCrossing({
     f: (argument: number): number => readAmplitude(amplitude, argument) - angle,
     past: (value: number): boolean => value >= 0,
-    low: 0, high, tolerance: 1e-12,
+    low: 0,
+    high,
+    tolerance: 1e-12,
   }).high;
 }

@@ -139,11 +139,7 @@ export namespace AutoMovieRecoveryShape {
     vertexFaces: ReadonlyMap<number, ReadonlySet<number>>,
     faceEdges: ReadonlyMap<number, ReadonlySet<number>>,
   ): Set<number> {
-    return collectRecoveryContourFaceSupport(
-      points,
-      vertexFaces,
-      faceEdges,
-    );
+    return collectRecoveryContourFaceSupport(points, vertexFaces, faceEdges);
   }
 
   /**

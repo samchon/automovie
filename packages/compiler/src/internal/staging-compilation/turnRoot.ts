@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -22,30 +25,6 @@ import { shapeOver } from "./shapeOver";
 import { standCurve } from "./standCurve";
 import { struckTurnings } from "./struckTurnings";
 import { turnsOfFlight } from "./turnsOfFlight";
-
-/** How a root is turned at one second. */
-interface ITurn {
-  readonly rotation: IAutoMovieQuaternion;
-
-  /** Degrees per second in the world. */
-  readonly angular: IAutoMovieVector3;
-}
-
-/** A time in which the root turns by one rule. */
-interface IPart {
-  readonly interval: IAutoMovieMotionInterval;
-
-  /** The turn that lies on the movement so far, or a flight that replaces it. */
-  readonly by: IAutoMovieQuaternion | IAutoMovieStagedCurve;
-}
-
-/** The turning of a root over the time of its group. */
-interface ITurned {
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<ITurn>;
-
-  /** Seconds at which a flight bends. */
-  readonly bends: readonly number[];
-}
 
 /**
  * Tell how the root of a body turns while its mass is moved.
@@ -72,16 +51,35 @@ export function turnRoot(
   const { passes, staging, schedule } = timed;
   const { gravity, tolerance } = staging.staging;
   const { id, from, to } = staging.bodies[body]!;
-  const readOwn = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<ITurn> => {
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies: [body], second, side });
+  const readOwn = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<ITurn> => {
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+      passes,
+      staging,
+      pieces,
+      bodies: [body],
+      second,
+      side,
+    });
     if (!pose.success) return pose;
     const { root, velocity } = pose.value.bodies[0]!;
-    return { success: true, value: { rotation: root.rotation, angular: velocity!.angular } };
+    return {
+      success: true,
+      value: { rotation: root.rotation, angular: velocity!.angular },
+    };
   };
-  const isFree = ({ contacts, burdens, interval: { start, end } }: IMassGroup.IPhase): boolean =>
+  const isFree = (
+    { contacts, burdens, interval: { start, end } }: IMassGroup.IPhase,
+  ): boolean =>
     contacts.length === 0 && burdens.length === 0 && !isHeld((start + end) / 2);
 
-  const struck: ReturnType<typeof struckTurnings> = struckTurnings(timed, pieces, body);
+  const struck: ReturnType<typeof struckTurnings> = struckTurnings(
+    timed,
+    pieces,
+    body,
+  );
   const parts: IPart[] = [];
   let by: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.identity();
   let flying: IAutoMovieVector3 | null = null;
@@ -98,16 +96,24 @@ export function turnRoot(
       index + 1 < phases.length && isFree(phases[index + 1]!) && isSameList(phases[index + 1]!.bodies, first.bodies) &&
       !struck.has(phases[index + 1]!.interval.start)
     ) ++index;
-    const interval: IAutoMovieMotionInterval = { start: first.interval.start, end: phases[index]!.interval.end };
+    const interval: IAutoMovieMotionInterval = {
+      start: first.interval.start,
+      end: phases[index]!.interval.end,
+    };
     const isBegun: boolean = interval.start === schedule.seconds[from]!;
-    const leaves: IAutoMovieStagingResult<ITurn> = readOwn(interval.start, isBegun ? "right" : "left");
+    const leaves: IAutoMovieStagingResult<ITurn> = readOwn(
+      interval.start,
+      isBegun ? "right" : "left",
+    );
     if (!leaves.success) return leaves;
     const lands: IAutoMovieStagingResult<ITurn> = readOwn(interval.end, "left");
     if (!lands.success) return lands;
     const next: IMassGroup.IPhase | undefined = phases[index + 1];
     let turning: IAutoMovieVector3 | null = flying;
     if (turning === null && first === phases[0]) {
-      const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({ passes, staging });
+      const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
+        { passes, staging },
+      );
       if (!starts.success) return starts;
       turning = isBegun
         ? (starts.value.bodies.find((one) => one.body === body)?.velocity?.angular ?? { x: 0, y: 0, z: 0 })
@@ -115,20 +121,44 @@ export function turnRoot(
     }
     const hit = struck.get(interval.start);
     if (hit !== undefined) {
-      const before: IAutoMovieVector3 = turning ?? AutoMovieGeometryQuaternion.rotateVector(by, leaves.value.angular);
-      turning = hit.angular ?? AutoMovieGeometryVector3.add(before, AutoMovieGeometryQuaternion.rotateVector(by, hit.change));
+      const before: IAutoMovieVector3 = turning ??
+        AutoMovieGeometryQuaternion.rotateVector(by, leaves.value.angular);
+      turning =
+        hit.angular ?? AutoMovieGeometryVector3.add(before, AutoMovieGeometryQuaternion.rotateVector(by, hit.change));
     }
     // Without an attitude to arrive in it keeps the turning with which it leaves.
-    if (turning === null && next === undefined && interval.end === schedule.seconds[to]!)
-      turning = AutoMovieGeometryQuaternion.rotateVector(by, leaves.value.angular);
+    if (
+      turning === null &&
+      next === undefined &&
+      interval.end === schedule.seconds[to]!
+    )
+      turning =
+        AutoMovieGeometryQuaternion.rotateVector(by, leaves.value.angular);
 
     const shape: ReturnType<typeof shapeOver> = shapeOver({
-      timed, pieces, body, bodies: first.bodies, seconds: secondsWithin(interval, bendsOf(staging, pieces, first.bodies)),
+      timed,
+      pieces,
+      body,
+      bodies: first.bodies,
+      seconds: secondsWithin(interval, bendsOf(staging, pieces, first.bodies)),
     });
     if (!shape.success) return shape;
-    const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(by, lands.value.rotation);
-    const asked: ReturnType<typeof turnsOfFlight> = turnsOfFlight(timed, { pieces }, body, interval);
-    findingsOf(asked).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body, ...finding.segments] }));
+    const wanted: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+      by,
+      lands.value.rotation,
+    );
+    const asked: ReturnType<typeof turnsOfFlight> = turnsOfFlight(
+      timed,
+      { pieces },
+      body,
+      interval,
+    );
+    findingsOf(asked).forEach((finding) =>
+      passes.tell({
+        ...finding,
+        segments: ["bodies", body, ...finding.segments],
+      }),
+    );
     const { value: turns } = asked;
     const flown: ReturnType<typeof passes.fly> = passes.fly(
       `${staging.staging.id}/${id}/${first.phase}`,
@@ -160,8 +190,14 @@ export function turnRoot(
         solids: [],
       },
     );
-    findingsOf(flown).forEach((finding) => passes.tell({ ...finding, segments: ["bodies", body, ...finding.segments] }));
-    const attitude: IAutoMovieStagedCurve | null = flown.value?.pieces.attitude ?? null;
+    findingsOf(flown).forEach((finding) =>
+      passes.tell({
+        ...finding,
+        segments: ["bodies", body, ...finding.segments],
+      }),
+    );
+    const attitude: IAutoMovieStagedCurve | null = flown.value?.pieces.attitude ??
+      null;
     if (attitude === null) {
       parts.push({ interval, by });
       flying = null;
@@ -172,24 +208,36 @@ export function turnRoot(
     flying = arrived.angular;
     // One that misses its landing arrives elsewhere too, and what follows must not jump.
     if (turning !== null || !flown.success)
-      by = AutoMovieGeometryQuaternion.multiply(arrived.rotation, AutoMovieGeometryQuaternion.inverse(lands.value.rotation));
+      by =
+        AutoMovieGeometryQuaternion.multiply(arrived.rotation, AutoMovieGeometryQuaternion.inverse(lands.value.rotation));
   }
 
   return {
     success: true,
     value: {
-      bends: parts.flatMap((part) => ("kind" in part.by ? [...part.by.times] : [])),
+      bends: parts.flatMap((part) => ("kind" in part.by
+        ? [...part.by.times]
+        : [])),
       read: (second, side) => {
-        const holding: readonly IPart[] = parts.filter(({ interval: { start, end } }) => start <= second && second <= end);
+        const holding: readonly IPart[] = parts.filter(
+          ({ interval: { start, end } }) => start <= second && second <= end,
+        );
         const part: IPart = side === "left" ? holding[0]! : holding.at(-1)!;
-        if ("kind" in part.by) return { success: true, value: readTurn(part.by, second, side) };
+        if ("kind" in part.by)
+          return { success: true, value: readTurn(part.by, second, side) };
         const own: IAutoMovieStagingResult<ITurn> = readOwn(second, side);
         if (!own.success) return own;
         return {
           success: true,
           value: {
-            rotation: AutoMovieGeometryQuaternion.multiply(part.by, own.value.rotation),
-            angular: AutoMovieGeometryQuaternion.rotateVector(part.by, own.value.angular),
+            rotation: AutoMovieGeometryQuaternion.multiply(
+              part.by,
+              own.value.rotation,
+            ),
+            angular: AutoMovieGeometryQuaternion.rotateVector(
+              part.by,
+              own.value.angular,
+            ),
           },
         };
       },
@@ -197,8 +245,44 @@ export function turnRoot(
   };
 }
 
-function readTurn(attitude: IAutoMovieStagedCurve, second: number, side: AutoMovieCompilerSide): ITurn {
-  const { at, velocity } = readFrameCurves(standCurve("place", [0, 0, 0], { start: second, end: second }), attitude, second, side);
+/** How a root is turned at one second. */
+interface ITurn {
+  readonly rotation: IAutoMovieQuaternion;
+
+  /** Degrees per second in the world. */
+  readonly angular: IAutoMovieVector3;
+}
+
+/** A time in which the root turns by one rule. */
+interface IPart {
+  readonly interval: IAutoMovieMotionInterval;
+
+  /** The turn that lies on the movement so far, or a flight that replaces it. */
+  readonly by: IAutoMovieQuaternion | IAutoMovieStagedCurve;
+}
+
+/** The turning of a root over the time of its group. */
+interface ITurned {
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagingResult<ITurn>;
+
+  /** Seconds at which a flight bends. */
+  readonly bends: readonly number[];
+}
+
+function readTurn(
+  attitude: IAutoMovieStagedCurve,
+  second: number,
+  side: AutoMovieCompilerSide,
+): ITurn {
+  const { at, velocity } = readFrameCurves(
+    standCurve("place", [0, 0, 0], { start: second, end: second }),
+    attitude,
+    second,
+    side,
+  );
   return { rotation: at.rotation, angular: velocity.angular };
 }
 

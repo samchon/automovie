@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryBinary64Operations,
   AutoMovieGeometryMath,
 } from "@automovie/geometry";
+
 import { BEZIER_HALVINGS } from "./BEZIER_HALVINGS";
 import type { ICubicBezierAxis } from "./ICubicBezierAxis";
 import type { ICubicBezierEasingClosed } from "./ICubicBezierEasingClosed";

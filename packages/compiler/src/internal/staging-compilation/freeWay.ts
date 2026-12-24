@@ -10,8 +10,19 @@ export function freeWay(way: IWay): IWay {
   const { path, shortest } = way;
   return {
     ...way,
-    path: path.pace.type === "fastest" ? { ...path, pace: { type: "eased" } } : path,
-    along: way.along.map((track) => ({ ...track, speed: null, acceleration: null, braking: null, jerk: null, limit: null })),
-    shortest: shortest === null || shortest.most === null ? null : { ...shortest, least: 0, limited: [] },
+    path: path.pace.type === "fastest"
+      ? { ...path, pace: { type: "eased" } }
+      : path,
+    along: way.along.map((track) => ({
+      ...track,
+      speed: null,
+      acceleration: null,
+      braking: null,
+      jerk: null,
+      limit: null,
+    })),
+    shortest: shortest === null || shortest.most === null
+      ? null
+      : { ...shortest, least: 0, limited: [] },
   };
 }

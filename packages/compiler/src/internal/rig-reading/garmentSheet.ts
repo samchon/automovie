@@ -31,10 +31,18 @@ export function garmentSheet(
   for (const point of points) counts[point] = (counts[point] ?? 0) + 1;
   const rest: Float64Array = new Float64Array(3 * counts.length);
   // Several draw vertices show one particle, all in its place.
-  for (const [particle, row] of new Map(particles.map((particle, row) => [particle, row])))
+  for (
+    const [particle, row] of
+    new Map(particles.map((particle, row) => [particle, row]))
+  )
     for (let axis: number = 0; axis < 3; ++axis)
-      rest[3 * points[particle]! + axis]! += positions[3 * row + axis]! / counts[points[particle]!]!;
-  const grains: ReadonlyMap<string, IAutoMovieVector2> = new Map(cut.pattern.panels.map((panel) => [panel.id, panel.grain]));
+      rest[3 * points[particle]! +
+        axis]! +=
+        positions[3 * row +
+        axis]! / counts[points[particle]!]!;
+  const grains: ReadonlyMap<string, IAutoMovieVector2> = new Map(
+    cut.pattern.panels.map((panel) => [panel.id, panel.grain]),
+  );
   const pieces: number[] = [];
   const threads: number[] = [];
   /** Plies of each triangle. */
@@ -42,10 +50,18 @@ export function garmentSheet(
   /** Square metres of cloth, each ply counted. */
   let area: number = 0;
   for (let first: number = 0; first < indices.length; first += 3) {
-    const [a, b, c] = [flat[indices[first]!]!, flat[indices[first + 1]!]!, flat[indices[first + 2]!]!];
-    const stack: number = plies === undefined ? 1 : (plies[indices[first]!]! + plies[indices[first + 1]!]! + plies[indices[first + 2]!]!) / 3;
+    const [a, b, c] = [
+      flat[indices[first]!]!,
+      flat[indices[first + 1]!]!,
+      flat[indices[first + 2]!]!,
+    ];
+    const stack: number = plies === undefined
+      ? 1
+      : (plies[indices[first]!]! + plies[indices[first + 1]!]! + plies[indices[first + 2]!]!) / 3;
     stacks.push(stack);
-    area += (stack * Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))) / 2;
+    area +=
+      (stack *
+      Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x))) / 2;
     pieces.push(a.x, a.y, b.x, b.y, c.x, c.y);
     const { x, y } = grains.get(panels[indices[first]!]!)!;
     const length: number = Math.sqrt(x * x + y * y);
@@ -58,10 +74,20 @@ export function garmentSheet(
     if (last?.stack === stack) ++last.count;
     else runs.push({ from: cell, count: 1, stack });
   }
-  const thick: readonly IAutoMovieRigLooseSheet.IPanel[] = runs.filter(({ stack }) => stack !== 1).map(({ from, count, stack }) => ({
-    from, count, thickness: stack * fabric.thickness, density: stack * density,
-    stretch: stack * fabric.warp, across: stack * fabric.weft, shear: stack * fabric.shear, bend: stack ** 2 * fabric.bending,
-  }));
+  const thick: readonly IAutoMovieRigLooseSheet.IPanel[] = runs.filter((
+    { stack },
+  ) => stack !== 1).map(
+    ({ from, count, stack }) => ({
+      from,
+      count,
+      thickness: stack * fabric.thickness,
+      density: stack * density,
+      stretch: stack * fabric.warp,
+      across: stack * fabric.weft,
+      shear: stack * fabric.shear,
+      bend: stack ** 2 * fabric.bending,
+    }),
+  );
   return {
     type: "sheet",
     id,

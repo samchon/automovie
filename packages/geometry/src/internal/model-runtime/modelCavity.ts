@@ -1,12 +1,16 @@
 import type {
-  IAutoMovieModelCavityRequest, IAutoMovieModelCavitySample, IAutoMovieModelReader,
-  IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelCavityRequest,
+  IAutoMovieModelCavitySample,
+  IAutoMovieModelReader,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { admitRigidTransform } from "../articulated-rig/admitRigidTransform";
-
-import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import { preparePhysicalShapeSpan } from "../physical-shape-reads/preparePhysicalShapeSpan";
+import { preparePhysicalShapeGjkAdmitted } from "../physical-shape/gjk/preparePhysicalShapeGjkAdmitted";
 import { compose, of } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion";
 import { add } from "../vectors/vector3";
@@ -33,7 +37,9 @@ export function modelCavity(
   if (!width || !height || !depth || Math.min(width, depth, height) <= 0)
     throw new RangeError(`Missing positive dimensions for ${id}`);
   if (!load.shapes.length) throw new RangeError(`No shapes for ${load.id}`);
-  const joint = gate !== undefined ? record.joints.find((item) => item.id === gate) : undefined;
+  const joint = gate !== undefined
+    ? record.joints.find((item) => item.id === gate)
+    : undefined;
   // Nothing closes a cavity whose gate is not there.
   if ((gate !== undefined || site.retention === "lid-closed") && !joint)
     issues.tell("model.cavity", "reference", ["id"], `Missing gate of ${id}`, gate ?? null);
@@ -55,10 +61,14 @@ export function modelCavity(
     floor = Math.min(floor, y0);
   }
   // Own span projection can overflow binary64 or leave the initial Infinity sentinel.
-  if ([room.width, room.depth, room.height].some((value) => Math.abs(value) === Infinity))
+  if (
+    [room.width, room.depth, room.height].some((value) => Math.abs(value) === Infinity)
+  )
     throw new RangeError(`No shape of ${load.id} could be measured in ${id}`);
   for (const key of ["width", "depth", "height"] as const)
-    if (key === "height" ? floor < 0 || (closed && room.height < 0) : room[key] < 0)
+    if (
+      key === "height" ? floor < 0 || (closed && room.height < 0) : room[key] < 0
+    )
       issues.tell("model.cavity", "range", [id, key], `${load.id} exceeds the ${key} of ${id}.`, load.id);
   if (transfer && joint) {
     const links = new Set([joint.id]);
@@ -70,7 +80,9 @@ export function modelCavity(
     const gjk = preparePhysicalShapeGjkAdmitted();
     const lost = (reason: string, part: string): void =>
       issues.tell("model.cavity", "reference", [id, "gate"], reason, part);
-    const obstacles = posedSolids(record, posed.parts, parts, true, lost).map((shape) => gjk.admit(modelSolidCore(shape)));
+    const obstacles = posedSolids(record, posed.parts, parts, true, lost).map(
+      (shape) => gjk.admit(modelSolidCore(shape)),
+    );
     if (!obstacles.length) lost(`Missing gate solids on ${joint.id}`, joint.id);
     const start = compose(site.frame, parent);
     const offset = rotateVector(site.frame.rotation, transfer);
@@ -78,7 +90,13 @@ export function modelCavity(
     for (const shape of shapes) {
       // Translation of a convex core spans exactly the hull of its two endpoint copies.
       const { points, radius } = modelSolidCore(shape, start);
-      const path = gjk.admit({ points: [...points, ...points.map((p: IAutoMovieVector3) => add(p, offset))], radius });
+      const path = gjk.admit({
+        points: [
+          ...points,
+          ...points.map((p: IAutoMovieVector3) => add(p, offset)),
+        ],
+        radius,
+      });
       for (const obstacle of obstacles) {
         const bound = gjk.query(path, obstacle);
         if (bound.upper <= 0) met = "contact";

@@ -51,7 +51,9 @@ export function solveBoundedDisplacement(
       linear: input.mass.map((): number => 0),
       rows: [
         ...input.constraints.map(
-          ({ row }: IAutoMovieSolveBoundedDisplacement.IInputConstraint): IAutoMovieQuadraticRow => row,
+          (
+            { row }: IAutoMovieSolveBoundedDisplacement.IInputConstraint,
+          ): IAutoMovieQuadraticRow => row,
         ),
         ...input.upper.map(
           (upper: number, i: number): IAutoMovieQuadraticRow => ({
@@ -110,7 +112,8 @@ export function solveBoundedDisplacement(
       taken[index] = true;
       const { row }: IAutoMovieSolveBoundedDisplacement.IInputConstraint = input.constraints[index]!;
       // No travel changes a row without a weight. It counts in the violation.
-      if (row.weights.some((weight: number): boolean => weight !== 0)) selected.push(row);
+      if (row.weights.some((weight: number): boolean => weight !== 0))
+        selected.push(row);
     }
     if (selected.length === 0) continue;
     let solved: ReturnType<typeof solveRestrictedDisplacement> =

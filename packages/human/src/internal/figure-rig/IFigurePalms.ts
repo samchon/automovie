@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieHumanoidSurfaces, IAutoMovieModelReader } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieHumanoidSurfaces,
+  IAutoMovieModelReader,
+} from "@automovie/interface";
 
 /** The palms and all other shared surfaces of a person. */
 export interface IFigurePalms {

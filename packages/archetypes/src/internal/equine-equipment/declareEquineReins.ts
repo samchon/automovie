@@ -8,7 +8,9 @@ import { placeEquineMouth } from "./placeEquineMouth";
  * Two reins from the corners of the mouth back to where the hands hold them
  * above the withers. The held run stays on the line as the head moves.
  */
-export function declareEquineReins(d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "bareback">): IEquineTackForm {
+export function declareEquineReins(
+  d: IEquineTackProps<"saddle" | "both" | "double" | "trick" | "sidesaddle" | "bareback">,
+): IEquineTackForm {
   const { ring, apart, rise, short } = d.fit.reins;
   /** The bit's ring beside the mouth on one side. */
   const bit = (sign: number): number =>

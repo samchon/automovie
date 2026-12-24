@@ -1,22 +1,25 @@
+import type {
+  IAutoMovieFluidDomain,
+  IAutoMovieFluidState,
+} from "@automovie/interface";
+
+import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
 import { fluidCourantNumber } from "../internal/fluid-courant/fluidCourantNumber";
 import { fluidStateDigest } from "../internal/fluid-digest/fluidStateDigest";
-import { validateWaterFeatures } from "../internal/fluid-features/validateWaterFeatures";
-import { simulateFluidDomain } from "../internal/fluid-solver/simulateFluidDomain";
-import { sampleFluidDomain } from "../internal/fluid-solver/sampleFluidDomain";
 import { lowerWaterFeature } from "../internal/fluid-features/lowerWaterFeature";
+import { prepareWater } from "../internal/fluid-features/prepareWater";
+import { validateWaterFeatures } from "../internal/fluid-features/validateWaterFeatures";
+import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
+import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
+import { sampleFluidDomain } from "../internal/fluid-solver/sampleFluidDomain";
+import { simulateFluidDomain } from "../internal/fluid-solver/simulateFluidDomain";
+import { prepareFluidSpray } from "../internal/fluid-spray/prepareFluidSpray";
 import { sampleFluidSpray } from "../internal/fluid-spray/sampleFluidSpray";
 import { fluidSurfaceGeometry } from "../internal/fluid-surface/fluidSurfaceGeometry";
-import type { IAutoMovieFluidDomain, IAutoMovieFluidState } from "@automovie/interface";
-
-import { fluidDomainStep } from "../internal/fluid-solver/fluidDomainStep";
-import { prepareFluidSpray } from "../internal/fluid-spray/prepareFluidSpray";
-import { prepareFluidDomainReplay } from "../internal/fluid-solver/prepareFluidDomainReplay";
-import { preparePool as bindPool } from "../internal/fluid-surface/preparePool";
-import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
-import { validateFluidDomain } from "../internal/fluid-validation/validateFluidDomain";
-import { fluidDomainBudget } from "../internal/fluid-budget/fluidDomainBudget";
-import { prepareWater } from "../internal/fluid-features/prepareWater";
 import { fluidSurfaceVertexCount } from "../internal/fluid-surface/fluidSurfaceVertexCount";
+import { prepareFluidSurfaceGeometry } from "../internal/fluid-surface/prepareFluidSurfaceGeometry";
+import { preparePool as bindPool } from "../internal/fluid-surface/preparePool";
+import { validateFluidDomain } from "../internal/fluid-validation/validateFluidDomain";
 
 /** Admit, prepare and sample shallow-water domains. */
 export namespace AutoMoviePhysicsFluid {
@@ -64,7 +67,9 @@ export namespace AutoMoviePhysicsFluid {
     const sample = prepareFluidSpray(domain);
     return (elapsed: number) => {
       const step = fluidDomainStep(domain, elapsed);
-      return elapsed >= 0 && step <= domain.solver.maxSteps ? sample(replay(step)) : null;
+      return elapsed >= 0 && step <= domain.solver.maxSteps
+        ? sample(replay(step))
+        : null;
     };
   }
 

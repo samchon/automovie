@@ -18,11 +18,22 @@ export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
     course: {
       types: {
         circle: { type: MODEL_PLACE.fixed, clockwise: MODEL_PLACE.fixed },
-        helix: { type: MODEL_PLACE.fixed, angle: MODEL_PLACE.degrees, rise: MODEL_PLACE.metres },
+        helix: {
+          type: MODEL_PLACE.fixed,
+          angle: MODEL_PLACE.degrees,
+          rise: MODEL_PLACE.metres,
+        },
         line: MODEL_COURSE_LINE_FIELD.fields,
         offset: { type: MODEL_PLACE.fixed, offset: modelAxesField("m") },
-        oval: { type: MODEL_PLACE.fixed, lap: MODEL_PLACE.metres, radius: MODEL_PLACE.metres },
-        places: { type: MODEL_PLACE.fixed, places: { list: MODEL_ANCHOR_FIELD } },
+        oval: {
+          type: MODEL_PLACE.fixed,
+          lap: MODEL_PLACE.metres,
+          radius: MODEL_PLACE.metres,
+        },
+        places: {
+          type: MODEL_PLACE.fixed,
+          places: { list: MODEL_ANCHOR_FIELD },
+        },
         span: {
           type: MODEL_PLACE.fixed,
           to: MODEL_ANCHOR_FIELD,
@@ -31,7 +42,10 @@ export const MODEL_REPEAT_FIELD: ModelField.IRecord<IAutoMovieModelRepeat> = {
       },
     },
     count: MODEL_PLACE.ratio,
-    spacing: { number: "m", fields: { most: MODEL_PLACE.metres, least: MODEL_PLACE.metres } },
+    spacing: {
+      number: "m",
+      fields: { most: MODEL_PLACE.metres, least: MODEL_PLACE.metres },
+    },
     pattern: { list: MODEL_PLACE.ratio },
     first: MODEL_PLACE.ratio,
     step: MODEL_PLACE.ratio,

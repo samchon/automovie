@@ -20,31 +20,6 @@ type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 const UP = { x: 0, y: 1, z: 0 };
 
-/** One belt: the side of the car it hangs on and where its buckle stands. */
-interface IBelt {
-  id: "driver" | "passenger" | "rearLeft" | "rearRight";
-  name: string;
-  sign: -1 | 1;
-
-  /** The guide's station on the centre line, at the cabin floor's height. */
-  station: Bind<IAutoMovieModelAnchor>;
-
-  /** The reel's station there, or absent below the guide. */
-  reel?: Bind<IAutoMovieModelAnchor>;
-
-  /** The inner face of the side panel it stands beside, from the centre line. */
-  side: Bind<number>;
-
-  /** The pillar that holds the guide, or absent on a partition. */
-  pillar?: string;
-
-  /** The place on the seat's cushion that holds the buckle's stalk. */
-  stalk: Bind<IAutoMovieModelAnchor>;
-
-  /** The buckle's foot from there. */
-  buckle: Bind<IAutoMovieModelAnchor>;
-}
-
 /**
  * What holds a belt per seat: a reel on the floor with the lower anchor on it, a
  * guide on the body beside the seat, never on the reclining back, and a buckle
@@ -216,6 +191,31 @@ export function declareCarBelts(l: ICarLayout): ICarGroup {
       ],
     ),
   };
+}
+
+/** One belt: the side of the car it hangs on and where its buckle stands. */
+interface IBelt {
+  id: "driver" | "passenger" | "rearLeft" | "rearRight";
+  name: string;
+  sign: -1 | 1;
+
+  /** The guide's station on the centre line, at the cabin floor's height. */
+  station: Bind<IAutoMovieModelAnchor>;
+
+  /** The reel's station there, or absent below the guide. */
+  reel?: Bind<IAutoMovieModelAnchor>;
+
+  /** The inner face of the side panel it stands beside, from the centre line. */
+  side: Bind<number>;
+
+  /** The pillar that holds the guide, or absent on a partition. */
+  pillar?: string;
+
+  /** The place on the seat's cushion that holds the buckle's stalk. */
+  stalk: Bind<IAutoMovieModelAnchor>;
+
+  /** The buckle's foot from there. */
+  buckle: Bind<IAutoMovieModelAnchor>;
 }
 
 /** A rectangle across the buckle, its middle `x` off the mouth's, metres. */

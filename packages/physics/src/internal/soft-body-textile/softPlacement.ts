@@ -20,7 +20,9 @@ export function softPlacement(
   const collector = new AutoMovieGeometryViolationCollector();
   collector.unitQuaternion(path + ".rotation", q, "material orientation");
   if (collector.items.length) {
-    errors.push(placementError(path, frame, "a finite material frame with unit rotation"));
+    errors.push(
+      placementError(path, frame, "a finite material frame with unit rotation"),
+    );
     return undefined;
   }
   return AutoMovieGeometryRigidTransform.preparePoint(frame);

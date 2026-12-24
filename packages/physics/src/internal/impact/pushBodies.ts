@@ -23,13 +23,27 @@ export function pushBodies(
 ): number {
   let work: number = 0;
   for (const { on, point, impulse, moment } of pushes) {
-    const turn: Vector = V.add(V.cross(V.subtract(point, origin), impulse), moment ?? V.create());
-    const sides: readonly IImpactShare[] = writeImpactShares(bodies, prepared, [[on, 1]], turn, impulse, origin);
+    const turn: Vector = V.add(
+      V.cross(V.subtract(point, origin), impulse),
+      moment ?? V.create(),
+    );
+    const sides: readonly IImpactShare[] = writeImpactShares(
+      bodies,
+      prepared,
+      [[on, 1]],
+      turn,
+      impulse,
+      origin,
+    );
     work += pushImpactRow(prepared, sides, 1);
     for (const { body, moved } of sides)
       for (const [row, reading] of rows.entries())
         for (const { body: other, read } of reading)
-          for (let at: number = 0; moved && other === body && at < read.length; ++at) {
+          for (
+            let at: number = 0;
+            moved && other === body && at < read.length;
+            ++at
+          ) {
             const term: number = read[at] * moved[at];
             speeds[row] += term;
             scales[row] = Math.max(scales[row], Math.abs(term));

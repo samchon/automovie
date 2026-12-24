@@ -1,6 +1,7 @@
 import {
   AutoMovieGeometryGravity,
 } from "@automovie/geometry";
+
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IPhysicalPropFlutterAcceleration } from "./IPhysicalPropFlutterAcceleration";
 import { dragPhysicalPropFlutterRateMoment } from "./dragPhysicalPropFlutterRateMoment";

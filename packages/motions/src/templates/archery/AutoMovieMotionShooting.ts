@@ -1,4 +1,10 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieFrameReference, IAutoMovieInstantReference, IAutoMovieStagingGroup, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../internal/statement/UNSTATED";
@@ -88,18 +94,32 @@ export namespace AutoMovieMotionShooting {
    */
   export function drawBow(props: IDrawBow): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ draws, meets, anchors, pulls, raises, aims, lasts, holds, stance }) => ({
+    return act(props, (
+      { draws, meets, anchors, pulls, raises, aims, lasts, holds, stance },
+    ) => ({
       moments: [comes("contact", at("begin"), meets), comes("drawn", at("contact"), pulls), comes("end", at("drawn"), lasts)],
       lasting: [
-        ...draws.map(({ a, b, ...join }: IAutoMovieMotionJoin, index: number): StatementDraft =>
+        ...draws.map((
+          { a, b, ...join }: IAutoMovieMotionJoin,
+          index: number,
+        ): StatementDraft =>
           joined(`draws${index}`, during(at("contact"), holds), a, b, { ...join, begin: approached(join.begin, at("begin")) })),
         ...borne(stance, at("end")),
       ],
       way: [
-        ...anchors.map((anchor: IDrawBow["anchors"][number], index: number): StatementDraft =>
+        ...anchors.map((
+          anchor: IDrawBow["anchors"][number],
+          index: number,
+        ): StatementDraft =>
           presented(`anchors${index}`, location, at("contact"), anchor, at("drawn"), at("end"))),
-        ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
-        ...aims.map((aim: IDrawBow["aims"][number], index: number): StatementDraft =>
+        ...raises.map((
+          place: AutoMovieMotionReach.IThrough.IPlace,
+          index: number,
+        ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
+        ...aims.map((
+          aim: IDrawBow["aims"][number],
+          index: number,
+        ): StatementDraft =>
           AutoMovieMotionReach.look({ ...aim, id: `aims${index}`, location, from: at("begin"), lasts: at("end") })),
         ...stood(during(at("begin"), at("drawn")), at("drawn"), stance),
       ],
@@ -218,25 +238,42 @@ export namespace AutoMovieMotionShooting {
    */
   export function shoot(props: IShoot): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance }) => {
+    return act(props, (
+      { keeps, trigger, breaks, lock, drives, shots, kicks, springs, recovers, stance },
+    ) => {
       const back = returned(location, at("launch"), recovers);
       return {
         moments: [comes("break", at("begin"), breaks), follows("launch", at("break"), lock), back.end],
         lasting: borne(stance, at("end")),
         way: [
-          ...keeps.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`keeps${index}`, location, at("begin"), place, at("launch"))),
+          ...keeps.map((
+            place: AutoMovieMotionReach.IThrough.IPlace,
+            index: number,
+          ): StatementDraft => brought(`keeps${index}`, location, at("begin"), place, at("launch"))),
           ...(trigger === null ? [] : [AutoMovieMotionContact.drive({
             ...trigger.by, id: "pulls", location, from: at("begin"), arrives: trigger.meets, coordinate: trigger.coordinate, pace: trigger.pace, lasts: 0, stance: UNSTATED,
             values: [{ value: trigger.pulled, when: at("break") }, { value: trigger.released, when: trigger.releases }],
           })]),
-          ...drives.map((bend: IAutoMovieMotionBend, index: number): StatementDraft =>
+          ...drives.map((
+            bend: IAutoMovieMotionBend,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionPosture.show({ id: `drives${index}`, location, from: at("break"), bends: [bend], arrives: at("launch"), lasts: 0 })),
-          ...shots.flatMap(({ grip, thing, leaves }: IShoot.IShot, index: number): readonly StatementDraft[] => [
+          ...shots.flatMap((
+            { grip, thing, leaves }: IShoot.IShot,
+            index: number,
+          ): readonly StatementDraft[] => [
             ...(grip === null ? [] : [joined(`grips${index}`, during(at("begin"), at("launch")), grip.a, grip.b, grip)]),
             ...(leaves === null ? [] : [AutoMovieMotionStrike.send({ id: `shots${index}`, location, from: at("launch"), thing, leaves })]),
           ]),
-          ...kicks.map((kick: IShoot["kicks"][number], index: number): StatementDraft => AutoMovieMotionForce.jolt({ ...kick, id: `kicks${index}`, location, from: at("launch") })),
-          ...springs.map((spring: IShoot["springs"][number], index: number): StatementDraft =>
+          ...kicks.map((
+            kick: IShoot["kicks"][number],
+            index: number,
+          ): StatementDraft => AutoMovieMotionForce.jolt({ ...kick, id: `kicks${index}`, location, from: at("launch") })),
+          ...springs.map((
+            spring: IShoot["springs"][number],
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionPosture.show({ ...spring, id: `springs${index}`, location, from: at("launch"), lasts: 0 })),
           ...stood(during(at("begin"), at("break")), at("break"), stance),
           ...back.way,

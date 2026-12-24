@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeWearable } from "../../models/props/equipment/AutoMovieArchetypeWearable";
 import { WEARABLE_PRODUCERS } from "./WEARABLE_PRODUCERS";
 
@@ -11,9 +12,13 @@ export function createWearableArchetype(
   AutoMovieArchetypeWearable.Dimension
 > {
   switch (params.kind) {
-    case "helmet": return WEARABLE_PRODUCERS.helmet(params, seed);
-    case "hat": return WEARABLE_PRODUCERS.hat(params, seed);
-    case "spectacles": return WEARABLE_PRODUCERS.spectacles(params, seed);
-    case "watch": return WEARABLE_PRODUCERS.watch(params, seed);
+    case "helmet":
+      return WEARABLE_PRODUCERS.helmet(params, seed);
+    case "hat":
+      return WEARABLE_PRODUCERS.hat(params, seed);
+    case "spectacles":
+      return WEARABLE_PRODUCERS.spectacles(params, seed);
+    case "watch":
+      return WEARABLE_PRODUCERS.watch(params, seed);
   }
 }

@@ -33,10 +33,14 @@ export function prepareGroupSite(
     let carrier: Bone | null | undefined = bone;
     if (part === "leftHand" || part === "rightHand") {
       let remaining: number = rig.parents.size;
-      while (carrier && carrier !== part && remaining-- > 0) carrier = rig.parents.get(carrier);
+      while (carrier && carrier !== part && remaining-- > 0)
+        carrier = rig.parents.get(carrier);
     }
     if (!(carrier === part || (part === "seat" && bone === "hips") ||
-      (part === "back" && (bone === "spine" || bone === "chest" || bone === "upperChest"))))
+      (part === "back" &&
+        (bone === "spine" ||
+        bone === "chest" ||
+        bone === "upperChest"))))
       return null;
     point = site.frame.position;
     normal = Q.rotateVector(site.frame.rotation, { x: 0, y: 1, z: 0 });
@@ -44,14 +48,23 @@ export function prepareGroupSite(
     // JoltPhysics 7f019b73 Jolt/Geometry/GJKClosestPoint.h:228-241,
     // UnitTests/Geometry/GJKTests.cpp:107-142. Select once in body space.
     // Freeze the support in its carrier, including the first of equal extrema.
-    const direction: Vector = { x: endpoint.lateral === "left" ? 1 : -1, y: 0, z: 0 };
-    const relative: ReturnType<typeof Rigid.prepareRelative> = Rigid.prepareRelative(entry.subject.root);
+    const direction: Vector = {
+      x: endpoint.lateral === "left" ? 1 : -1,
+      y: 0,
+      z: 0,
+    };
+    const relative: ReturnType<typeof Rigid.prepareRelative> = Rigid.prepareRelative(
+      entry.subject.root,
+    );
     let greatest: number = -Infinity;
     let selected: Bone | undefined;
     let support: Vector | undefined;
     for (const solid of member.solids) {
       const frame: IAutoMovieRigidTransform = relative(solid.shape.frame);
-      const candidate: Vector = Physics.preparePhysicalShapeSupport(solid.physical)(frame, direction);
+      const candidate: Vector = Physics.preparePhysicalShapeSupport(solid.physical)(
+        frame,
+        direction,
+      );
       const extent: number = V.dot(candidate, direction);
       if (extent > greatest) {
         selected = solid.bone;
@@ -66,6 +79,9 @@ export function prepareGroupSite(
     point = Q.rotateVector(inverse, V.subtract(support, joint.worldPosition));
     normal = Q.rotateVector(inverse, direction);
   }
-  const rates: ReturnType<IGroupMember["rates"]> = member.rates(bone, V.length(point));
+  const rates: ReturnType<IGroupMember["rates"]> = member.rates(
+    bone,
+    V.length(point),
+  );
   return rates ? { index, bone, point, normal, ...rates } : null;
 }

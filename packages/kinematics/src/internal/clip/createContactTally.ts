@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryVector3,
-  AutoMovieGeometryQuaternion,
   AutoMovieGeometryBoneIndex,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
   AutoMovieGeometryRotationOperations as Rotation,
 } from "@automovie/geometry";
 import type {

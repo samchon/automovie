@@ -10,7 +10,9 @@ import type { IAutoMovieMotionHumanSeated } from "../templates/locomotion/IAutoM
  *   and constraints over any rig. Then that declaration replaces this type, and
  *   the name of an act is only its title.
  */
-export interface IAutoMovieMotionHumanBaseSupportSeat<Instant extends string = string> {
+export interface IAutoMovieMotionHumanBaseSupportSeat<
+  Instant extends string = string,
+> {
   /** The variant's tag. */
   type: "seat";
 

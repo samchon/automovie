@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createPuckArchetype } from "../../../internal/ball-equipment/createPuckArchetype";
 import type { AutoMovieArchetypeBall } from "../equipment/AutoMovieArchetypeBall";
 

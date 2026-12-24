@@ -1,6 +1,12 @@
-import { AutoMovieArchetypeMotorcycle, AutoMovieArchetypeTransitBus } from "@automovie/archetypes";
+import {
+  AutoMovieArchetypeMotorcycle,
+  AutoMovieArchetypeTransitBus,
+} from "@automovie/archetypes";
 import { AutoMovieCompiler } from "@automovie/compiler";
-import type { IAutoMovieCompilerLocation, IAutoMovieExportFile } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieExportFile,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { exportSedan } from "../../fixtures/e2e-template-sdk/internal/exportSedan";
@@ -28,7 +34,10 @@ export async function test_e2e_export_native(): Promise<void> {
   const readers: IReaders = await openReaders();
   const compiler: AutoMovieCompiler = new AutoMovieCompiler();
   try {
-    const subjects: readonly ISubject[] = listSubjects(compiler, readers.recipient);
+    const subjects: readonly ISubject[] = listSubjects(
+      compiler,
+      readers.recipient,
+    );
     for (const format of ["gltf", "glb"] as const)
       for (const { name, deliver } of subjects) {
         const start: number = performance.now();
@@ -37,14 +46,20 @@ export async function test_e2e_export_native(): Promise<void> {
         for (const { name: asset } of files) {
           if (!/\.gl(?:b|tf)$/u.test(asset)) continue;
           await validateGltf(files, asset);
-          await assert.rejects(validateGltf(damageExportFiles(files, "accessor", asset), asset), /invalid glTF/u);
+          await assert.rejects(
+            validateGltf(damageExportFiles(files, "accessor", asset), asset),
+            /invalid glTF/u,
+          );
         }
         await importNatively(readers, format, files, inspect);
         console.log({
           subject: name,
           format,
           elapsed,
-          bytes: files.reduce((sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.byteLength, 0),
+          bytes: files.reduce(
+            (sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.byteLength,
+            0,
+          ),
           processPeakKiB: process.resourceUsage().maxRSS,
           recipient: readers.recipient,
         });
@@ -65,8 +80,15 @@ interface ISubject {
   readonly deliver: (format: "glb" | "gltf") => Promise<IDelivery>;
 }
 
-function listSubjects(compiler: AutoMovieCompiler, recipient: string): ISubject[] {
-  const location: IAutoMovieCompilerLocation = { file: "test_e2e_export_native.ts", line: 72, column: 3 };
+function listSubjects(
+  compiler: AutoMovieCompiler,
+  recipient: string,
+): ISubject[] {
+  const location: IAutoMovieCompilerLocation = {
+    file: "test_e2e_export_native.ts",
+    line: 72,
+    column: 3,
+  };
   return [
     {
       name: "timeline",
@@ -76,7 +98,9 @@ function listSubjects(compiler: AutoMovieCompiler, recipient: string): ISubject[
       name: "optics",
       deliver: async (format) => ({ files: await createExportOptics(format, recipient), inspect: inspectNativeOptics }),
     },
-    ...(["part", "skeleton", "eight", "turn", "expression"] as const).map((kind): ISubject => ({
+    ...(["part", "skeleton", "eight", "turn", "expression"] as const).map((
+      kind,
+    ): ISubject => ({
       name: kind,
       deliver: async (format) => ({
         files: await createExportRig(format, kind, recipient),
@@ -112,7 +136,10 @@ function listSubjects(compiler: AutoMovieCompiler, recipient: string): ISubject[
       name: "card",
       async deliver(format: "glb" | "gltf"): Promise<IDelivery> {
         const files: readonly IAutoMovieExportFile[] = await createExportCard(format, recipient);
-        assert.ok(files.reduce((sum: number, file: IAutoMovieExportFile): number => sum + file.bytes.byteLength, 0) <= 65536);
+        assert.ok(files.reduce((
+          sum: number,
+          file: IAutoMovieExportFile,
+        ): number => sum + file.bytes.byteLength, 0) <= 65536);
         return { files, inspect: inspectNativeCard };
       },
     },

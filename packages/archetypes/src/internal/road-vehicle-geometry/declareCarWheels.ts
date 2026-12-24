@@ -3,7 +3,6 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelJoint,
 } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
@@ -11,6 +10,7 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { CarAffordance } from "./CarAffordance";
+import type { CarDimension } from "./CarDimension";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 
@@ -34,16 +34,29 @@ const WHEELS = [
 export function declareCarWheels(l: ICarLayout): ICarGroup {
   const { wheelbase, wheelDiameter, steeringRatio, bumpTravel, droopTravel, tyreWidth } =
     l.d;
-  const radius: Bind<number> = { operator: "*", left: 0.5, right: wheelDiameter };
+  const radius: Bind<number> = {
+    operator: "*",
+    left: 0.5,
+    right: wheelDiameter,
+  };
   const { cap } = l.build.hub;
-  const hub: Bind<number> = { operator: "*", left: l.build.hub.share, right: radius };
-  const outer: Bind<number> = difference(difference(l.half, l.d.wheelInset), cap);
+  const hub: Bind<number> = {
+    operator: "*",
+    left: l.build.hub.share,
+    right: radius,
+  };
+  const outer: Bind<number> = difference(
+    difference(l.half, l.d.wheelInset),
+    cap,
+  );
   const inner: Bind<number> = difference(outer, tyreWidth);
   const pivot: Bind<number> = difference(outer, scaled(0.5, tyreWidth));
   const axle: Bind<number> = { operator: "*", left: 0.5, right: wheelbase };
   const rows = WHEELS.map((wheel) => ({
     ...wheel,
-    z: wheel.steer === null ? { operator: "*", left: -1, right: axle } as const : axle,
+    z: wheel.steer === null
+      ? { operator: "*", left: -1, right: axle } as const
+      : axle,
   }));
   // Each hub caps its tyre's outer end.
   const { parts, connections } = declareBoxes<CarDimension>(
@@ -82,7 +95,9 @@ export function declareCarWheels(l: ICarLayout): ICarGroup {
     ],
     connections,
     joints: rows.flatMap(
-      ({ name, id, steer, side, z }): Bind<IAutoMovieModelJoint<CarAffordance>>[] => {
+      (
+        { name, id, steer, side, z },
+      ): Bind<IAutoMovieModelJoint<CarAffordance>>[] => {
         const track: Bind<number> = { operator: "*", left: side, right: pivot };
         const centre: Bind<IAutoMovieModelAnchor> = {
           part: null,

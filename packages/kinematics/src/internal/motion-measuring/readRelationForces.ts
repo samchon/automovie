@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieResolvedFrameFixed,
@@ -30,24 +33,49 @@ export function readRelationForces(
 ): readonly IRelationForce[] | string {
   const vectorAt = (curve: number): IAutoMovieVector3 => {
     const values: Float64Array = new Float64Array(3);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(motion.curves[curve]!, second, side, values);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      motion.curves[curve]!,
+      second,
+      side,
+      values,
+    );
     return { x: values[0]!, y: values[1]!, z: values[2]! };
   };
-  const placeOf = ({ body: owner, link, transform }: IAutoMovieResolvedFrameFixed): IAutoMovieRigidTransform =>
+  const placeOf = (
+    { body: owner, link, transform }: IAutoMovieResolvedFrameFixed,
+  ): IAutoMovieRigidTransform =>
     owner < 0 ? transform : composePlaces(read(owner).links[link]!, transform);
   const found: IRelationForce[] = [];
   for (const relation of motion.relations) {
     if (!holdsAt(relation.interval, second, side)) continue;
-    const joined: boolean = [relation.a, relation.b].flatMap(frameParts).some((part) => part.type !== "derived" && part.body === body);
+    const joined: boolean = [relation.a, relation.b].flatMap(frameParts).some(
+      (part) => part.type !== "derived" && part.body === body,
+    );
     if (!joined) continue;
-    const [a, b]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [anchorFrame(relation.a), anchorFrame(relation.b)];
-    if (!a || !b) return `the link that carries a frame of relation ${nameStatement(relation.statement)}`;
+    const [a, b]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [
+      anchorFrame(relation.a),
+      anchorFrame(relation.b),
+    ];
+    if (!a || !b)
+      return `the link that carries a frame of relation ${nameStatement(relation.statement)}`;
     const { rotation } = placeOf(a);
-    const turned = (curve: number): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(rotation, vectorAt(curve));
+    const turned = (curve: number): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(
+      rotation,
+      vectorAt(curve),
+    );
     found.push({
-      relation, a, b,
+      relation,
+      a,
+      b,
       point: relation.point < 0 ? placeOf(b).position : vectorAt(relation.point),
-      passed: relation.force < 0 ? null : { force: turned(relation.force), moment: relation.moment < 0 ? { x: 0, y: 0, z: 0 } : turned(relation.moment) },
+      passed: relation.force < 0
+        ? null
+        : {
+            force: turned(relation.force),
+            moment: relation.moment < 0
+              ? { x: 0, y: 0, z: 0 }
+              : turned(relation.moment),
+          },
     });
   }
   return found;

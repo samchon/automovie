@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
-
 /** Locate the right-hand interval, clamping to the end spans for cap queries. */
 export function locateLayerBracket(
   layers: readonly IAutoMovieLoftChain.ILayer[],

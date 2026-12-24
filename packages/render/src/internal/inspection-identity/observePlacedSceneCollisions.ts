@@ -36,7 +36,9 @@ export function observePlacedSceneCollisions(
   const budget: AutoMovieRenderInspection.IPlacedSceneCollisionLimits = {
     ...props.limits,
   };
-  if (!Object.values(budget).every((n: number | null | undefined): boolean => n === null || n === undefined || n >= 0))
+  if (
+    !Object.values(budget).every((n: number | null | undefined): boolean => n === null || n === undefined || n >= 0)
+  )
     throw new Error("Invalid placed collision clock or work limit");
   const layers: Set<string> = new Set();
   const stalePairs: Set<string> | undefined =

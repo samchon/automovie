@@ -20,11 +20,16 @@ export function mirrorSides(
   places: readonly string[],
   turned: readonly string[],
 ): IAutoMovieRigSymmetry {
-  const names: ReadonlySet<string> = new Set([...joints.map(({ id }) => id), ...places]);
+  const names: ReadonlySet<string> = new Set([
+    ...joints.map(({ id }) => id),
+    ...places,
+  ]);
   return {
     id: MODEL_MIRROR,
     map: { type: "mirror", point: { x: 0, y: 0, z: 0 }, normal: { x: 1, y: 0, z: 0 } },
-    parts: [...names].flatMap((from): readonly IAutoMovieRigSymmetry.IPart[] => {
+    parts: [...names].flatMap((
+      from,
+    ): readonly IAutoMovieRigSymmetry.IPart[] => {
       const to: string = from
         .replace(/^(left|right)/u, (side) => (side === "left" ? "right" : "left"))
         .replace(/(Left|Right)$/u, (side) => (side === "Left" ? "Right" : "Left"));
@@ -50,5 +55,9 @@ function held(limit: ISidedJoint["twist"]): boolean {
 }
 
 function opposed(of: string, axis?: string): IAutoMovieRigSymmetry.IValue {
-  return { coordinate: { of, ...(axis === undefined ? {} : { axis }) }, factor: -1, offset: 0 };
+  return {
+    coordinate: { of, ...(axis === undefined ? {} : { axis }) },
+    factor: -1,
+    offset: 0,
+  };
 }

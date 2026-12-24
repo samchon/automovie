@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieMesh, IAutoMovieMeshTopology, IAutoMovieModelShape,
+  IAutoMovieMesh,
+  IAutoMovieMeshTopology,
+  IAutoMovieModelShape,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -11,8 +13,8 @@ import { createMeshEdgeKey } from "../mesh-topology/physicalMeshPartition/create
 import { weldMeshCorners } from "../mesh-topology/weldMeshCorners";
 import { triangulateRegion } from "../planar-region/triangulateRegion";
 import { identity } from "../rigid-transforms/transform/identity";
-import type { IModelForm } from "./IModelForm";
 import { FormFailure } from "./FormFailure";
+import type { IModelForm } from "./IModelForm";
 import { convexForm } from "./convexForm";
 import { outlinePoints } from "./outlinePoints";
 
@@ -24,7 +26,11 @@ export function meshForm(
   let mesh: IAutoMovieMesh;
   if (shape.type === "mesh") mesh = shape.mesh;
   else if (shape.type === "sheet") {
-    const region = triangulateRegion(outlinePoints(shape.outline), (shape.holes ?? []).map(outlinePoints), "sheet");
+    const region = triangulateRegion(
+      outlinePoints(shape.outline),
+      (shape.holes ?? []).map(outlinePoints),
+      "sheet",
+    );
     if (!region.success) throw new FormFailure("model.sheet", region.errors);
     const p: number[] = [];
     const uv: number[] = [];
@@ -34,16 +40,23 @@ export function meshForm(
     }
     mesh = meshOf(p, [...region.value.triangles], uv);
   } else {
-    const surface = shape.type === "sweep" ? sweepForm(shape, budget) : revolveProfile(shape, budget);
-    if (!surface.success) throw new FormFailure("model." + shape.type, surface.errors);
+    const surface = shape.type === "sweep"
+      ? sweepForm(shape, budget)
+      : revolveProfile(shape, budget);
+    if (!surface.success)
+      throw new FormFailure("model." + shape.type, surface.errors);
     mesh = surface.value;
   }
   const n: number = mesh.positions.length / 3;
-  if (!(Number.isInteger(n) && n >= 3 && (!mesh.normals || mesh.normals.length === 3 * n)
-    && (!mesh.uvs || mesh.uvs.length === 2 * n) && (mesh.indices?.length ?? n) % 3 === 0))
+  if (!(Number.isInteger(n) && n >= 3 && (!mesh.normals ||
+    mesh.normals.length === 3 * n)
+    && (!mesh.uvs ||
+      mesh.uvs.length === 2 * n) && (mesh.indices?.length ??
+      n) % 3 === 0))
     throw new RangeError("Mesh attributes and triangles have incompatible lengths");
   for (const index of mesh.indices ?? [])
-    if (!Number.isInteger(index) || index < 0 || index >= n) throw new RangeError("Triangle index outside mesh");
+    if (!Number.isInteger(index) || index < 0 || index >= n)
+      throw new RangeError("Triangle index outside mesh");
   const welded = weldMeshCorners(mesh, "model form");
   const topology: IAutoMovieMeshTopology = inspectMeshTopology(mesh, welded);
   if (!topology.triangles || topology.degenerate)
@@ -60,8 +73,12 @@ export function meshForm(
   const directed: Set<number | string> = new Set();
   for (let i: number = 0; i < welded.corners.length; i += 3)
     for (let side: number = 0; side < 3; ++side) {
-      const edge = key(welded.corners[i + side]!, welded.corners[i + (side + 1) % 3]!);
-      if (directed.has(edge)) throw new RangeError("Inconsistent physical mesh winding");
+      const edge = key(
+        welded.corners[i + side]!,
+        welded.corners[i + (side + 1) % 3]!,
+      );
+      if (directed.has(edge))
+        throw new RangeError("Inconsistent physical mesh winding");
       directed.add(edge);
     }
   const points: IAutoMovieVector3[] = [];
@@ -72,7 +89,9 @@ export function meshForm(
   // Every oriented triangle must lie in one actual supporting plane. Merely
   // finding a hull of all vertices would silently fill a concavity.
   for (let i: number = 0; i < (mesh.indices?.length ?? n); i += 3) {
-    const triangle: IAutoMovieVector3[] = [i, i + 1, i + 2].map((j: number): IAutoMovieVector3 => points[mesh.indices?.[j] ?? j]!);
+    const triangle: IAutoMovieVector3[] = [i, i + 1, i + 2].map(
+      (j: number): IAutoMovieVector3 => points[mesh.indices?.[j] ?? j]!,
+    );
     if (!hull.faces.some(({ normal, offset }): boolean => triangle.every(
       (p: IAutoMovieVector3): boolean => Math.abs(normal.x * p.x + normal.y * p.y + normal.z * p.z - offset) <= hull.tolerance,
     ))) throw new RangeError("Decompose the nonconvex shell into verified material cells");

@@ -15,9 +15,16 @@ export function followCurve(speed: number, distance: number, duration: number) {
   const turn: number = distance / speed;
   const split: boolean = speed > 3 * mean;
   if (split && !(turn > 0 && turn < duration)) return null;
-  const path = poseCurve(split ? [
-    start, { second: turn, value: (distance + mean * turn) / 2, velocity: mean }, end,
-  ] : [start, end]);
+  const path = poseCurve(
+    split
+      ? [
+          start,
+          { second: turn, value: (distance + mean * turn) / 2, velocity: mean },
+          end,
+        ]
+      : [start, end],
+  );
   return path.speed <= Number.MAX_VALUE && path.extent <= Number.MAX_VALUE
-    ? (elapsed: number): number => path.at(elapsed, false).value : null;
+    ? (elapsed: number): number => path.at(elapsed, false).value
+    : null;
 }

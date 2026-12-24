@@ -21,17 +21,6 @@ import { spreadGarmentSheet } from "./spreadGarmentSheet";
 
 const { refuseGeometry } = AutoMovieGeometryResultOperations;
 
-type Vector = IGarmentBind.Vector;
-
-/** Edge of a cell of the lattice in metres, as in the cited program. */
-const CELL: number = 0.022;
-
-/** How much further in metres than its nearest skin a corner may be reached over the skin. */
-const DETOUR: number = 0.004;
-
-/** Skin in metres round the place of a point that its corners may follow instead. */
-const HOME: number = 0.05;
-
 /**
  * Bind points to a neutral skin, so that they keep their place on it and their
  * distance from it in every pose.
@@ -59,7 +48,9 @@ const HOME: number = 0.05;
 export function prepareGarmentFollow(
   wearer: IAutoMovieGarmentWearer,
 ): IAutoMovieResult<
-  (points: ArrayLike<number>) => IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null>,
+  (
+    points: ArrayLike<number>,
+  ) => IAutoMovieResult<GarmentFollow, IAutoMovieGeometryError, null>,
   IAutoMovieGeometryError,
   null
 > {
@@ -70,11 +61,20 @@ export function prepareGarmentFollow(
   const sides: Map<number, number> = new Map();
   const kept: number[] = [];
   for (let i: number = 0; i < indices.length; i += 3) {
-    const [a, b, c] = [row(indices[i]!), row(indices[i + 1]!), row(indices[i + 2]!)];
+    const [a, b, c] = [
+      row(indices[i]!),
+      row(indices[i + 1]!),
+      row(indices[i + 2]!),
+    ];
     if (a === b || b === c || c === a) continue;
     if (accepts && !(accepts(a) && accepts(b) && accepts(c))) continue;
-    for (const rows of [[a, b], [b, c], [c, a]] as const) {
-      const side: number = Math.min(rows[0], rows[1]) * count + Math.max(rows[0], rows[1]);
+    for (const rows of [
+      [a, b],
+      [b, c],
+      [c, a],
+    ] as const) {
+      const side: number = Math.min(rows[0], rows[1]) * count +
+        Math.max(rows[0], rows[1]);
       const faces: number = (sides.get(side) ?? 0) + 1;
       if (faces > 2)
         return refuseGeometry("mesh", "More than two faces of the skin share an edge.",
@@ -86,8 +86,16 @@ export function prepareGarmentFollow(
   if (!kept.length)
     return refuseGeometry("mesh", "The skin has no face that may carry cloth.", { path: "wearer.indices" });
   const sheet: IGarmentSheet = prepareGarmentSheet(kept, count);
-  const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(sheet, positions);
-  const nearest = (point: Vector): IGarmentPlace => findGarmentPlace(root, sheet.indices, positions, point)!;
+  const root: IAutoMovieMeshQueryHierarchy<boxGarmentSheet.IEntry> = boxGarmentSheet(
+    sheet,
+    positions,
+  );
+  const nearest = (point: Vector): IGarmentPlace => findGarmentPlace(
+    root,
+    sheet.indices,
+    positions,
+    point,
+  )!;
   return { success: true, value: bind };
 
   function bind(
@@ -99,13 +107,24 @@ export function prepareGarmentFollow(
     const places: Uint32Array = new Uint32Array(8 * points.length / 3);
     const weights: Float64Array = new Float64Array(places.length);
     for (let i: number = 0; i < points.length; i += 3) {
-      const own: IGarmentPlace = nearest([points[i]!, points[i + 1]!, points[i + 2]!]);
+      const own: IGarmentPlace = nearest([
+        points[i]!,
+        points[i + 1]!,
+        points[i + 2]!,
+      ]);
       const home: Vector = placeOf(own);
-      const cell: number[] = [0, 1, 2].map((axis) => Math.floor(points[i + axis]! / CELL));
-      const within: number[] = cell.map((low, axis) => points[i + axis]! / CELL - low);
+      const cell: number[] = [0, 1, 2].map((axis) =>
+        Math.floor(points[i + axis]! / CELL),
+      );
+      const within: number[] = cell.map(
+        (low, axis) => points[i + axis]! / CELL - low,
+      );
       for (let k: number = 0; k < 8; ++k) {
         const step: number[] = [k & 1, k >> 1 & 1, k >> 2];
-        const weight: number = within.reduce((product, share, axis) => product * (step[axis] ? share : 1 - share), 1);
+        const weight: number = within.reduce(
+          (product, share, axis) => product * (step[axis] ? share : 1 - share),
+          1,
+        );
         // A point on a wall of its cell counts fewer corners.
         if (weight === 0) continue;
         const spot: number[] = cell.map((low, axis) => low + step[axis]!);
@@ -113,12 +132,18 @@ export function prepareGarmentFollow(
         const at: Vector = [spot[0]! * CELL, spot[1]! * CELL, spot[2]! * CELL];
         let place: IGarmentPlace | undefined = free.get(corner);
         if (!place) free.set(corner, place = nearest(at));
-        if (!joined(own.face, home, place)) place = nearestRound(own.face, home, at);
+        if (!joined(own.face, home, place))
+          place = nearestRound(own.face, home, at);
         const key: string = `${corner} ${place.face}`;
         let id: number | undefined = known.get(key);
         if (id === undefined) {
           const rows: Vector = rowsOf(place.face);
-          const bound: IGarmentBind | null = bindGarmentPoint(positions, at, rows, place.shares);
+          const bound: IGarmentBind | null = bindGarmentPoint(
+            positions,
+            at,
+            rows,
+            place.shares,
+          );
           if (!bound)
             return refuseGeometry("mesh", "The skin below the cloth has no area.",
               { path: "wearer.positions", value: rows[0] });
@@ -130,17 +155,27 @@ export function prepareGarmentFollow(
         weights[8 * i / 3 + k] = weight;
       }
     }
-    return { success: true, value: (skin, out) => followGarment(corners, places, weights, skin, out) };
+    return {
+      success: true,
+      value: (skin, out) => followGarment(corners, places, weights, skin, out),
+    };
   }
 
   function rowsOf(face: number): Vector {
-    return [sheet.indices[3 * face]!, sheet.indices[3 * face + 1]!, sheet.indices[3 * face + 2]!];
+    return [
+      sheet.indices[3 * face]!,
+      sheet.indices[3 * face + 1]!,
+      sheet.indices[3 * face + 2]!,
+    ];
   }
 
   function placeOf({ face, shares }: IGarmentPlace): Vector {
     const rows: Vector = rowsOf(face);
     const along = (axis: number): number =>
-      rows.reduce((sum, row, corner) => sum + shares[corner]! * positions[3 * row + axis]!, 0);
+      rows.reduce(
+        (sum, row, corner) => sum + shares[corner]! * positions[3 * row + axis]!,
+        0,
+      );
     return [along(0), along(1), along(2)];
   }
 
@@ -148,21 +183,55 @@ export function prepareGarmentFollow(
   function joined(face: number, home: Vector, place: IGarmentPlace): boolean {
     if (face === place.face) return true;
     const [x, y, z] = placeOf(place);
-    const radius: number = Math.hypot(x - home[0], y - home[1], z - home[2]) + DETOUR;
-    return spreadGarmentSheet(sheet, positions, face, home, radius, (next) => next === place.face);
+    const radius: number = Math.hypot(x - home[0], y - home[1], z - home[2]) +
+      DETOUR;
+    return spreadGarmentSheet(
+      sheet,
+      positions,
+      face,
+      home,
+      radius,
+      (next) => next === place.face,
+    );
   }
 
-  function nearestRound(from: number, home: Vector, point: Vector): IGarmentPlace {
+  function nearestRound(
+    from: number,
+    home: Vector,
+    point: Vector,
+  ): IGarmentPlace {
     const weights: Float64Array = new Float64Array(3);
-    let place: IGarmentPlace = { face: from, shares: [0, 0, 0], distance: Infinity };
+    let place: IGarmentPlace = {
+      face: from,
+      shares: [0, 0, 0],
+      distance: Infinity,
+    };
     spreadGarmentSheet(sheet, positions, from, home, HOME, (face) => {
-      const distance: number = measureGarmentFace(sheet.indices, positions, face, ...point, weights);
-      if (distance < place.distance) place = { face, shares: [weights[0]!, weights[1]!, weights[2]!], distance };
+      const distance: number = measureGarmentFace(
+        sheet.indices,
+        positions,
+        face,
+        ...point,
+        weights,
+      );
+      if (distance < place.distance)
+        place = { face, shares: [weights[0]!, weights[1]!, weights[2]!], distance };
       return false;
     });
     return place;
   }
 }
+
+type Vector = IGarmentBind.Vector;
+
+/** Edge of a cell of the lattice in metres, as in the cited program. */
+const CELL: number = 0.022;
+
+/** How much further in metres than its nearest skin a corner may be reached over the skin. */
+const DETOUR: number = 0.004;
+
+/** Skin in metres round the place of a point that its corners may follow instead. */
+const HOME: number = 0.05;
 
 /** Carry the corners of the lattice with their faces, and every point with the corners of its cell. */
 function followGarment(
@@ -174,18 +243,26 @@ function followGarment(
 ): void {
   const posed: Float64Array = new Float64Array(3 * corners.length);
   for (const [i, { rows, shares, offset }] of corners.entries()) {
-    const axes: readonly [Vector, Vector, Vector] | null = frameGarmentFace(skin, rows);
+    const axes: readonly [Vector, Vector, Vector] | null = frameGarmentFace(
+      skin,
+      rows,
+    );
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
       for (let k: number = 0; k < 3; ++k)
-        place += shares[k]! * skin[3 * rows[k]! + axis]! + (axes ? offset[k]! * axes[k]![axis]! : 0);
+        place +=
+          shares[k]! * skin[3 * rows[k]! +
+          axis]! + (axes ? offset[k]! * axes[k]![axis]! : 0);
       posed[3 * i + axis] = place;
     }
   }
   for (let i: number = 0; 8 * i < places.length; ++i)
     for (let axis: number = 0; axis < 3; ++axis) {
       let place: number = 0;
-      for (let k: number = 8 * i; k < 8 * i + 8; ++k) place += weights[k]! * posed[3 * places[k]! + axis]!;
+      for (let k: number = 8 *
+        i; k < 8 * i + 8; ++k)
+        place += weights[k]! * posed[3 * places[k]! +
+        axis]!;
       out[3 * i + axis] = place;
     }
 }

@@ -18,12 +18,6 @@ import { worstReach } from "./worstReach";
 /** Shortest window that is tried, a share of the time without the limit. */
 const SHORTEST_WINDOW = 1 / 200;
 
-/** Longest window that is tried, over the shortest one. */
-const WINDOWS = 400;
-
-/** Width to which the window is found, a share of the logarithm of all windows. */
-const WINDOW_TOLERANCE = 0.01;
-
 /**
  * A fast course from rest to rest with a greatest change of acceleration, on a way that
  * bends.
@@ -33,15 +27,33 @@ const WINDOW_TOLERANCE = 0.01;
  * one after which the whole takes the least time. No course is proven to be the fastest.
  * The run draws that course alone, and `restRun` the longer ones.
  */
-export function smoothRest(tracks: readonly ITimingTrack[], stretch: ITimingStretch): IAutoMovieStagingResult<ITimingRun> {
-  const core: IAutoMovieStagingResult<ITimingRun> = sweepRun(softTracks(tracks, stretch, 1), stretch);
+export function smoothRest(
+  tracks: readonly ITimingTrack[],
+  stretch: ITimingStretch,
+): IAutoMovieStagingResult<ITimingRun> {
+  const core: IAutoMovieStagingResult<ITimingRun> = sweepRun(
+    softTracks(tracks, stretch, 1),
+    stretch,
+  );
   if (!core.success) return core;
   const { least: quick, draw }: ITimingRun = core.value;
-  const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = draw(quick);
+  const course: IAutoMovieStagingResult<ITimingPieces, ITimingPieces | null> = draw(
+    quick,
+  );
   if (!course.success) return { ...course, value: null };
-  const windowAt = (share: number): number => quick * SHORTEST_WINDOW * AutoMovieGeometryMath.pow(WINDOWS, share);
-  const meanAt = (window: number): Pick<ITimingPieces, "times" | "coefficients"> => averagePieces(course.value, stretch, window);
-  const factorOf = (reach: ITimingReach | null): number => (reach === null ? 0 : scaleSeconds(reach));
+  const windowAt = (share: number): number => quick *
+    SHORTEST_WINDOW *
+    AutoMovieGeometryMath.pow(WINDOWS, share);
+  const meanAt = (
+    window: number,
+  ): Pick<ITimingPieces, "times" | "coefficients"> => averagePieces(
+    course.value,
+    stretch,
+    window,
+  );
+  const factorOf = (reach: ITimingReach | null): number => (reach === null
+    ? 0
+    : scaleSeconds(reach));
   const window: number = windowAt(AutoMovieGeometryMath.bracketedMinimum(
     (share: number): number => (quick + windowAt(share)) * factorOf(worstReach(meanAt(windowAt(share)), tracks)), 0, 1, WINDOW_TOLERANCE,
   ).at);
@@ -58,10 +70,23 @@ export function smoothRest(tracks: readonly ITimingTrack[], stretch: ITimingStre
       most: null,
       tight: worst === null ? null : { track: worst.track, by: worst.by },
       draw: (): IAutoMovieStagingResult<ITimingPieces> => {
-        const pieces: Pick<ITimingPieces, "times" | "coefficients"> = stretchPieces(mean, factor);
-        return { success: true, value: { ...pieces, limited: limitedSpans(pieces, tracks) } };
+        const pieces: Pick<ITimingPieces, "times" | "coefficients"> = stretchPieces(
+          mean,
+          factor,
+        );
+        return {
+          success: true,
+          value: { ...pieces, limited: limitedSpans(pieces, tracks) },
+        };
       },
-      refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, Infinity),
+      refuse: (duration: number): IAutoMovieStagingResult<never> =>
+        refuseLongTime(duration, Infinity),
     },
   };
 }
+
+/** Longest window that is tried, over the shortest one. */
+const WINDOWS = 400;
+
+/** Width to which the window is found, a share of the logarithm of all windows. */
+const WINDOW_TOLERANCE = 0.01;

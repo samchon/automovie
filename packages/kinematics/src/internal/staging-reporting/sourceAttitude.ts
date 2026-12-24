@@ -16,9 +16,14 @@ import { stillSpan } from "../motion-measuring/stillSpan";
 /** The whole turn between two attitudes, in degrees. Where nothing bounds it, it is read at instants alone. */
 export function sourceAttitude(track: ITrack): IMeasureSource {
   const { RAD2DEG } = AutoMovieGeometryRotationOperations;
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
     const end: ITrackEnd | IMeasureOpen = track.read(second, side);
-    return "type" in end ? end : instantRange(encloseAttitude(stillSpan(end)).first * RAD2DEG);
+    return "type" in end
+      ? end
+      : instantRange(encloseAttitude(stillSpan(end)).first * RAD2DEG);
   };
   return {
     unit: "deg",
@@ -26,7 +31,9 @@ export function sourceAttitude(track: ITrack): IMeasureSource {
     enclose: (start, end, before) => {
       const span: ITrackSpan | IMeasureOpen = track.span(start, end);
       if ("type" in span) return span;
-      return span.turning < Infinity ? rangeOf(encloseAttitude(span), "proof", RAD2DEG) : sampleMeasure(read, start, end, before);
+      return span.turning < Infinity
+        ? rangeOf(encloseAttitude(span), "proof", RAD2DEG)
+        : sampleMeasure(read, start, end, before);
     },
     read,
   };

@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
 import { RACE_RAIL_LAP } from "../../../internal/track-apparatus/RACE_RAIL_LAP";
 import { RACE_RAIL_UNITS } from "../../../internal/track-apparatus/RACE_RAIL_UNITS";
+import { createRaceRailArchetype } from "../../../internal/track-apparatus/createRaceRailArchetype";
 
 /** Constructs the race rail archetype from its recipe. */
 export namespace AutoMovieArchetypeRaceRail {

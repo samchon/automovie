@@ -46,7 +46,8 @@ export function measureLipSyncLag(
         ++count;
       }
       const correlation: number = count === 0 ? -Infinity : sum / count;
-      if (correlation > best.correlation) best = { lag, correlation, samples: count };
+      if (correlation > best.correlation)
+        best = { lag, correlation, samples: count };
     }
 
   const milliseconds: number = (best.lag * 1000) / props.fps;

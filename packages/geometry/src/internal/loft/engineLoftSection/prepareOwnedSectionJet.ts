@@ -1,9 +1,16 @@
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type {
+  IAutoMovieLoftSectionConnectSpanMixed,
+} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
+import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import { AutoMovieGeometryLoftSectionBoundaryOperations } from "../../../operations/AutoMovieGeometryLoftSectionBoundaryOperations";
 import { AutoMovieGeometryLoftViewReadOperations } from "../../../operations/AutoMovieGeometryLoftViewReadOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import { jet as sectionJet } from "../engineLoftSectionNative/jet";
-
 import { withSectionReading } from "../withSectionReading";
 import type { Owner } from "./Owner";
 import type { Weight } from "./Weight";
@@ -12,11 +19,6 @@ import { jetProduct } from "./jetProduct";
 import { nativeJet } from "./nativeJet";
 import { otherJet } from "./otherJet";
 import { weight } from "./types/weight";
-import type {
-  IAutoMovieLoftSectionConnectSpanMixed,
-} from "../../../geometry/loft/IAutoMovieLoftSectionConnectSpanMixed";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieLoftSectionJet } from "../../../geometry/loft/IAutoMovieLoftSectionJet";
 
 const read = AutoMovieGeometryLoftSectionBoundaryOperations.read;
 const jets = AutoMovieGeometryLoftViewReadOperations.jets;

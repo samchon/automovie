@@ -20,11 +20,17 @@ export function carlsonSecond(x: number, y: number, z: number): number {
       const third: number = (3 * p * q - 8 * r * r) * r;
       const fourth: number = 3 * (p * q - r * r) * r * r;
       const fifth: number = p * q * r * r * r;
-      const series: number = 1 - (3 * second) / 14 + third / 6 + (9 * second * second) / 88 - (3 * fourth) / 22
+      const series: number = 1 - (3 *
+        second) / 14 + third / 6 + (9 *
+        second *
+        second) / 88 - (3 *
+        fourth) / 22
         - (9 * second * third) / 52 + (3 * fifth) / 26;
       return 3 * sum + (share * series) / (mean * Math.sqrt(mean));
     }
-    const shift: number = Math.sqrt(a * b) + Math.sqrt(b * c) + Math.sqrt(c * a);
+    const shift: number = Math.sqrt(a * b) +
+      Math.sqrt(b * c) +
+      Math.sqrt(c * a);
     sum += share / (Math.sqrt(c) * (c + shift));
     share /= 4;
     a = (a + shift) / 4;

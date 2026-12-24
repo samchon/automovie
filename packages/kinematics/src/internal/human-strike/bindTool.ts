@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanCustody as Custody,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IGoalContext } from "../human-goals/IGoalContext";
@@ -23,8 +23,11 @@ export function bindTool(
     if (!(row.entry === context.terminal
       ? end === row.entry && (start < end || end === 0)
       : start <= row.entry && row.entry < end)) continue;
-    const hand: AutoMovieHumanSide | undefined = hold.site === "gripLeft" ? "left"
-      : hold.site === "gripRight" ? "right" : undefined;
+    const hand: AutoMovieHumanSide | undefined = hold.site === "gripLeft"
+      ? "left"
+      : hold.site === "gripRight"
+        ? "right"
+        : undefined;
     if (!hand || (tool.side && hand !== tool.side)) continue;
     if (side) return motionFailure("motion.tool", "side", prop, "one holding hand",
       "The tool has more than one matching grip at entry.", path);

@@ -17,23 +17,42 @@ import type { IHumanRigFrame } from "../IHumanRigFrame";
 export function frameHumanLimb(
   joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
 ): (place: number) => IHumanRigFrame {
-  const bones: AutoMovieVector3Tuple[] = joints.slice(1).map((joint, i) => direct(V.sub(joint, joints[i]!)));
-  const fronts: AutoMovieVector3Tuple[] = [direct(V.combine([[1, front], [-V.dot(front, bones[0]!), bones[0]!]]))];
+  const bones: AutoMovieVector3Tuple[] = joints.slice(1).map((joint, i) =>
+    direct(V.sub(joint, joints[i]!)),
+  );
+  const fronts: AutoMovieVector3Tuple[] = [
+    direct(
+      V.combine([
+        [1, front],
+        [-V.dot(front, bones[0]!), bones[0]!],
+      ]),
+    ),
+  ];
   const bends: { readonly axis: AutoMovieVector3Tuple; readonly angle: number }[] = [];
   for (let i: number = 1; i < bones.length; ++i) {
     const before: AutoMovieVector3Tuple = fronts[i - 1]!;
     const cross: AutoMovieVector3Tuple = V.cross(bones[i - 1]!, bones[i]!);
-    const angle: number = Math.atan2(Math.hypot(...cross), V.dot(bones[i - 1]!, bones[i]!));
+    const angle: number = Math.atan2(
+      Math.hypot(...cross),
+      V.dot(bones[i - 1]!, bones[i]!),
+    );
     // A straight joint turns about any axis by nothing.
     const axis: AutoMovieVector3Tuple = V.unit(cross) ?? before;
     bends.push({ axis, angle });
     fronts.push(rotate(before, axis, angle));
   }
   return (place) => {
-    const bone: number = Math.min(bones.length - 1, Math.max(0, Math.floor(place)));
-    const origin: AutoMovieVector3Tuple = V.combine([[bone + 1 - place, joints[bone]!], [place - bone, joints[bone + 1]!]]);
+    const bone: number = Math.min(
+      bones.length - 1,
+      Math.max(0, Math.floor(place)),
+    );
+    const origin: AutoMovieVector3Tuple = V.combine([
+      [bone + 1 - place, joints[bone]!],
+      [place - bone, joints[bone + 1]!],
+    ]);
     const joint: number = Math.round(place);
-    const bend: { readonly axis: AutoMovieVector3Tuple; readonly angle: number } | undefined = bends[joint - 1];
+    const bend: { readonly axis: AutoMovieVector3Tuple; readonly angle: number } | undefined = bends[joint -
+      1];
     if (!bend) return frame(origin, bones[bone]!, fronts[bone]!);
     const t: number = place - joint + 0.5;
     const angle: number = bend.angle * t * t * (3 - 2 * t);
@@ -42,11 +61,19 @@ export function frameHumanLimb(
       [0.5 + t - t * t, joints[joint]!],
       [t * t / 2, joints[joint + 1]!],
     ]);
-    return frame(middle, rotate(bones[joint - 1]!, bend.axis, angle), rotate(fronts[joint - 1]!, bend.axis, angle));
+    return frame(
+      middle,
+      rotate(bones[joint - 1]!, bend.axis, angle),
+      rotate(fronts[joint - 1]!, bend.axis, angle),
+    );
   };
 }
 
-function frame(origin: AutoMovieVector3Tuple, along: AutoMovieVector3Tuple, front: AutoMovieVector3Tuple): IHumanRigFrame {
+function frame(
+  origin: AutoMovieVector3Tuple,
+  along: AutoMovieVector3Tuple,
+  front: AutoMovieVector3Tuple,
+): IHumanRigFrame {
   return { origin, along, front, side: V.cross(along, front) };
 }
 
@@ -57,7 +84,15 @@ function direct(v: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
 }
 
 /** Rodrigues' rotation about a unit axis. */
-function rotate(v: AutoMovieVector3Tuple, axis: AutoMovieVector3Tuple, angle: number): AutoMovieVector3Tuple {
+function rotate(
+  v: AutoMovieVector3Tuple,
+  axis: AutoMovieVector3Tuple,
+  angle: number,
+): AutoMovieVector3Tuple {
   const c: number = Math.cos(angle);
-  return V.combine([[c, v], [Math.sin(angle), V.cross(axis, v)], [(1 - c) * V.dot(axis, v), axis]]);
+  return V.combine([
+    [c, v],
+    [Math.sin(angle), V.cross(axis, v)],
+    [(1 - c) * V.dot(axis, v), axis],
+  ]);
 }

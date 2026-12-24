@@ -29,11 +29,18 @@ import { handWay } from "./handWay";
  * @param from The instant the hand sets out.
  * @param after The instant the hand is back, or the last stop of a prop that is kept ends.
  */
-export function handledBeat(props: handledBeat.IHandled, from: string, after: string): IWorkBeat {
+export function handledBeat(
+  props: handledBeat.IHandled,
+  from: string,
+  after: string,
+): IWorkBeat {
   const { name, prop, hand, start, stops, place, back } = props;
   const placed: string = `${name}Placed`;
   /** Seconds of the way that follows each stop; none after the last stop of a kept prop. */
-  const ways: readonly (number | undefined)[] = [...stops.slice(1).map((stop) => stop.seconds), place?.seconds ?? back];
+  const ways: readonly (number | undefined)[] = [
+    ...stops.slice(1).map((stop) => stop.seconds),
+    place?.seconds ?? back,
+  ];
   const first: number | undefined = stops[0]?.seconds ?? place?.seconds ?? back;
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
   const taken: string = first === undefined ? after : `${name}Taken`;
@@ -44,7 +51,10 @@ export function handledBeat(props: handledBeat.IHandled, from: string, after: st
     });
     if (first !== undefined) phases.push({ name: taken, length: first });
   } else if (first !== undefined) phases.push({ name: from, length: first });
-  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = stops.flatMap((stop, i) => {
+  const stages: IAutoMovieMotionHumanReach.IStage<string>[] = stops.flatMap((
+    stop,
+    i,
+  ) => {
     const way: number | undefined = ways[i];
     if (stop.hold === undefined) {
       // A kept prop arrives at its last stop as the beat ends.
@@ -52,10 +62,12 @@ export function handledBeat(props: handledBeat.IHandled, from: string, after: st
       return staged(prop, stop, way === undefined ? after : stop.name, undefined);
     }
     phases.push({ name: stop.name, length: stop.hold }, ...stop.within ?? []);
-    if (way !== undefined) phases.push({ name: `${stop.name}Left`, length: way, event: false });
+    if (way !== undefined)
+      phases.push({ name: `${stop.name}Left`, length: way, event: false });
     return staged(prop, stop, stop.name, way === undefined ? after : `${stop.name}Left`);
   });
-  if (place !== undefined) phases.push({ name: placed, length: place.withdraw });
+  if (place !== undefined)
+    phases.push({ name: placed, length: place.withdraw });
   const via = place?.via === undefined ? {} : { via: place.via };
   if (start.type === "taken") {
     const { grip, along, digits, kind } = start;
@@ -69,17 +81,34 @@ export function handledBeat(props: handledBeat.IHandled, from: string, after: st
     })] };
   }
   const operations: readonly IAutoMovieMotionHumanOperand<string>[] = place === undefined
-    ? [AutoMovieMotionHumanReach.arm<string>({
-        side: hand, start: from, stages, ...(back === undefined ? {} : { back: after }),
-      })]
-    : [AutoMovieMotionHumanCustody.place<string>({
-        prop, side: hand, target: place.target, ...via, setback: place.setback ?? 0,
-        ...(stages.length === 0 ? {} : { stages }), start: from, time: placed, end: after,
-      })];
+    ? [
+        AutoMovieMotionHumanReach.arm<string>({
+          side: hand,
+          start: from,
+          stages,
+          ...(back === undefined ? {} : { back: after }),
+        }),
+      ]
+    : [
+        AutoMovieMotionHumanCustody.place<string>({
+          prop,
+          side: hand,
+          target: place.target,
+          ...via,
+          setback: place.setback ?? 0,
+          ...(stages.length === 0 ? {} : { stages }),
+          start: from,
+          time: placed,
+          end: after,
+        }),
+      ];
   return { phases, operations };
 }
 
-function gripped(entity: string, site: string): IAutoMovieMotionFrameTargetSite {
+function gripped(
+  entity: string,
+  site: string,
+): IAutoMovieMotionFrameTargetSite {
   return { type: "site", entity, site };
 }
 
@@ -88,28 +117,52 @@ function staged(
   prop: string, { move }: handledBeat.IStop, start: string, end: string | undefined,
 ): readonly IAutoMovieMotionHumanReach.IStage<string>[] {
   const effector: IAutoMovieMotionHumanEffectorHeld = {
-    type: "held", prop, ...(move.site === undefined ? {} : { site: move.site }),
+    type: "held",
+    prop,
+    ...(move.site === undefined ? {} : { site: move.site }),
   };
   switch (move.type) {
     case "at":
       // A stop without a hold is left as it is reached. Without an end the prop would wait there for the next one.
-      return [{
-        type: "goal", start, end: end ?? start,
-        goal: { effector, target: move.target, align: move.align ?? "frame" },
-      }];
+      return [
+        {
+          type: "goal",
+          start,
+          end: end ?? start,
+          goal: { effector, target: move.target, align: move.align ?? "frame" },
+        },
+      ];
     case "trace":
-      return [{
-        type: "trace", effector, frame: move.frame, start, end: end!,
-        path: { type: "polyline", points: Array.from({ length: move.rounds ?? 1 }, () => move.points).flat() },
-        ...(move.align === undefined ? {} : { align: move.align }), ...(move.contact === undefined ? {} : { contact: move.contact }),
-      }];
+      return [
+        {
+          type: "trace",
+          effector,
+          frame: move.frame,
+          start,
+          end: end!,
+          path: {
+            type: "polyline",
+            points: Array.from({ length: move.rounds ?? 1 }, () => move.points).flat(),
+          },
+          ...(move.align === undefined ? {} : { align: move.align }),
+          ...(move.contact === undefined ? {} : { contact: move.contact }),
+        },
+      ];
     case "strokes": {
       const { from, to, count, align = "frame", events } = move;
       const near = { effector, target: from, align };
       return [
         { type: "goal", start, goal: near },
         {
-          type: "stroke", start, end: end!, count, stroke: { type: "between", from: near, to: { effector, target: to, align } },
+          type: "stroke",
+          start,
+          end: end!,
+          count,
+          stroke: {
+            type: "between",
+            from: near,
+            to: { effector, target: to, align },
+          },
           ...(events === undefined ? {} : { events }),
         },
       ];
@@ -237,7 +290,10 @@ export namespace handledBeat {
   }
 
   /** A site of the prop is drawn along a line. */
-  export interface ITrace extends Pick<IAutoMovieMotionHumanReachTraceStage, "align" | "contact" | "frame"> {
+  export interface ITrace extends Pick<
+    IAutoMovieMotionHumanReachTraceStage,
+    "align" | "contact" | "frame"
+  > {
     readonly type: "trace";
 
     readonly site?: string;
@@ -255,7 +311,10 @@ export namespace handledBeat {
   }
 
   /** The prop goes to and fro or around. */
-  export interface ICourse extends Omit<IAutoMovieMotionHumanReachCourseStage, "effector" | "start" | "end"> {
+  export interface ICourse extends Omit<
+    IAutoMovieMotionHumanReachCourseStage,
+    "effector" | "start" | "end"
+  > {
     readonly site?: string;
   }
 

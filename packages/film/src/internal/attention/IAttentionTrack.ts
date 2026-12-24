@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMoviePerformanceReader,
+} from "@automovie/interface";
 
 import type { IAttentionStep } from "./IAttentionStep";
 

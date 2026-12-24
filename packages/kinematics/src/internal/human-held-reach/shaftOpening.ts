@@ -4,9 +4,9 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieMotionFrameTargetSite,
   IAutoMovieMotionHumanEffectorHeld,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IRetainedProps } from "../performance/retainedProps";
@@ -23,15 +23,31 @@ export function shaftOpening(
   rim: Frame,
   radius: number,
 ): ShaftOpeningResult {
-  if (!opening.entity || !held.axis || held.axis.edge || held.axis.to !== held.site || held.along !== undefined)
+  if (
+    !opening.entity ||
+    !held.axis ||
+    held.axis.edge ||
+    held.axis.to !== held.site ||
+    held.along !== undefined
+  )
     return {
       status: "missingEvidence",
       target: opening.site,
       reason: "The opening passage requires an unkeyed shaft axis terminating at the working site.",
     };
-  const face = props.participants?.get(opening.entity)?.affordances?.find((a) => a.id === opening.site);
-  const handle = props.participants?.get(held.prop)?.affordances?.find((a) => a.id === held.axis!.from);
-  if (face?.kind !== "surface" || !face.width || !face.depth || handle?.kind !== "handle" || !handle.aperture)
+  const face = props.participants?.get(opening.entity)?.affordances?.find(
+    (a) => a.id === opening.site,
+  );
+  const handle = props.participants?.get(held.prop)?.affordances?.find(
+    (a) => a.id === held.axis!.from,
+  );
+  if (
+    face?.kind !== "surface" ||
+    !face.width ||
+    !face.depth ||
+    handle?.kind !== "handle" ||
+    !handle.aperture
+  )
     return {
       status: "missingEvidence",
       target: opening.site,
@@ -48,7 +64,11 @@ export function shaftOpening(
     };
   const { x, y, z } = local.position;
   const shaft = handle.aperture / 2;
-  const available = Math.min(face.width, face.depth) / 2 - Math.hypot(x, z) - radius - shaft - Film.FILM_SITE;
+  const available = Math.min(face.width, face.depth) / 2 -
+    Math.hypot(x, z) -
+    radius -
+    shaft -
+    Film.FILM_SITE;
   const depth = y + shaft + Film.FILM_SITE;
   if (shaft <= 0 || y <= 0)
     return {

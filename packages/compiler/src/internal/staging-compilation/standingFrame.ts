@@ -30,13 +30,24 @@ export function standingFrame(props: {
   if (frame.type !== "fixed") return { success: true, value: null };
   if (frame.body === -1) return { success: true, value: frame.transform };
   const begin: number = schedule.seconds[staging.bodies[frame.body]!.from]!;
-  if (frame.link !== 0 || !isStanding(staging, sections, frame.body, { start: begin, end: interval.end }))
+  if (
+    frame.link !== 0 ||
+    !isStanding(staging, sections, frame.body, { start: begin, end: interval.end })
+  )
     return { success: true, value: null };
-  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(props.timed);
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts(
+    props.timed,
+  );
   if (!starts.success) return starts;
-  const own: IAutoMovieResolvedPose.IBody | undefined = starts.value.bodies.find((one) => one.body === frame.body);
+  const own: IAutoMovieResolvedPose.IBody | undefined = starts.value.bodies.find(
+    (one) => one.body === frame.body,
+  );
   return {
     success: true,
-    value: own === undefined ? null : AutoMovieGeometryRigidTransform.prepareCompose(own.root)(frame.transform),
+    value: own === undefined
+      ? null
+      : AutoMovieGeometryRigidTransform.prepareCompose(own.root)(
+          frame.transform,
+        ),
   };
 }

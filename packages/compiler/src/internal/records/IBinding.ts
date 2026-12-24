@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRequest, IAutoMovieDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRequest,
+  IAutoMovieDeclaration,
+} from "@automovie/interface";
 
 /** The way to ask one entry, with the inline declarations that lie over it. */
 export type IBinding = IAutoMovieCompilerRequest["run"] & {

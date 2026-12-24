@@ -9,8 +9,6 @@ import { CUE_TABLE_REFERENCE } from "./CUE_TABLE_REFERENCE";
 import { CUE_TABLE_UNITS } from "./CUE_TABLE_UNITS";
 import { declareCueTable } from "./declareCueTable";
 
-type Dimension = AutoMovieArchetypeCueTable.Dimension;
-
 /** Declare a pool table. */
 export function createCueTableArchetype(
   params: AutoMovieArchetypeCueTable.IParams,
@@ -50,3 +48,5 @@ export function createCueTableArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeCueTable.Dimension;

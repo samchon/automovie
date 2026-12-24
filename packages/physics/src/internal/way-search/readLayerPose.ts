@@ -12,7 +12,13 @@ import { shiftPoint } from "./shiftPoint";
  * @param stray Metres by which it may miss each of them.
  * @returns `null` when no pose has them, or the one that has them misses what is asked.
  */
-export function readLayerPose(search: IWaySearch, site: IWaySite, wanted: readonly number[], stray: number, from: Float64Array): Float64Array | null {
+export function readLayerPose(
+  search: IWaySearch,
+  site: IWaySite,
+  wanted: readonly number[],
+  stray: number,
+  from: Float64Array,
+): Float64Array | null {
   const pose: Float64Array | null = wanted.every((length) => length === 0)
     ? new Float64Array(from.length)
     : shiftPoint(search, site, wanted, from);
@@ -21,6 +27,7 @@ export function readLayerPose(search: IWaySearch, site: IWaySite, wanted: readon
     ...readSiteShift(site, placeSitePoints(search, site)),
     ...(site.free === null ? [] : [site.free.reduce((sum, value, k) => sum + value * pose[k]!, 0)]),
   ];
-  if (reached.some((length, way) => Math.abs(length - wanted[way]!) > stray)) return null;
+  if (reached.some((length, way) => Math.abs(length - wanted[way]!) > stray))
+    return null;
   return missAt(search, site.share) === null ? pose : null;
 }

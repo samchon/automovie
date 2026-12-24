@@ -30,18 +30,37 @@ export function prepareFieldLaw(
 ): IInfluenceLaw {
   const { statement, during, size, even, central, in: axes } = law;
   const frame: Float64Array = new Float64Array(FRAME);
-  const reached: readonly number[] = [...own.keys()].filter((link) => reachLink(law, number, link)?.length !== 0);
-  const pulls: ReadonlyMap<number, IPull> = new Map(central === 0 ? [] : reached.map((link) => [link, preparePull(own[link].solids, own[link].centre)] as const));
-  const spheres: readonly (readonly [link: number, x: number, y: number, z: number, radius: number])[] = [...pulls].flatMap(([link, { solid }]) =>
+  const reached: readonly number[] = [...own.keys()].filter(
+    (link) => reachLink(law, number, link)?.length !== 0,
+  );
+  const pulls: ReadonlyMap<number, IPull> = new Map(
+    central === 0
+      ? []
+      : reached.map(
+          (link) => [link, preparePull(own[link].solids, own[link].centre)] as const,
+        ),
+  );
+  const spheres: readonly (readonly [link: number, x: number, y: number, z: number, radius: number])[] = [...pulls].flatMap((
+    [link, { solid }],
+  ) =>
     (solid ? [] : own[link].solids.map(readSolidSphere).flatMap((sphere) => (sphere ? [[link, ...sphere] as const] : []))));
   return {
     statement, during, links: reached, doubts: reached.map(() => 0), signs: [], carry: null, entry: null, parts: null,
-    even: central === 0 && !size && axes.type === "moves" && axes.move.attitude.coefficients.every((value, at) => at % 4 === 0 || value === 0)
+    even: central === 0 && !size && axes.type === "moves" && axes.move.attitude.coefficients.every((
+      value,
+      at,
+    ) => at % 4 === 0 || value === 0)
       && axes.move.attitude.times.length === 2,
     seconds: [size, axes].flatMap(listFrameSeconds),
-    inside: spheres.length === 0 ? null : (second, links): readonly [link: number, depth: number] => {
+    inside: spheres.length === 0 ? null : (
+      second,
+      links,
+    ): readonly [link: number, depth: number] => {
       readAxes(second, links, frame);
-      return spheres.reduce<readonly [link: number, depth: number]>((deepest, [link, x, y, z, radius]) => {
+      return spheres.reduce<readonly [link: number, depth: number]>((
+        deepest,
+        [link, x, y, z, radius],
+      ) => {
         const [px, py, pz] = readPoint(links[body], FRAME * link, { x, y, z });
         const depth: number = radius - Math.sqrt((px - frame[0]) ** 2 + (py - frame[1]) ** 2 + (pz - frame[2]) ** 2);
         return depth > deepest[1] ? [link, depth] : deepest;
@@ -53,7 +72,8 @@ export function prepareFieldLaw(
       for (const link of reached) {
         const place: [number, number, number] = readPoint(links[body], FRAME * link, own[link].centre);
         const mass: number = masses[link];
-        if (even) addWrench(links[body], link, place, turnVector(frame, even, share * mass), out);
+        if (even)
+          addWrench(links[body], link, place, turnVector(frame, even, share * mass), out);
         const pull: IPull | undefined = pulls.get(link);
         if (!pull) continue;
         const [at, all]: [number, Float64Array] = [FRAME * link, links[body]];

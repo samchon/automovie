@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { aimPlane } from "../rotation/aimPlane";
 import * as Q from "../rotation/quaternion";
@@ -15,7 +18,9 @@ export function spatialFrame(
 ): IAutoMovieRigidTransform {
   const forward: IAutoMovieVector3 = { x: 0, y: 0, z: 1 };
   const up: IAutoMovieVector3 = { x: 0, y: 1, z: 0 };
-  const d: number = closed && distance >= length ? 0 : Math.max(0, Math.min(length, distance));
+  const d: number = closed && distance >= length
+    ? 0
+    : Math.max(0, Math.min(length, distance));
   let left: number = 0;
   let right: number = cells.length - 1;
   while (left < right) {
@@ -25,12 +30,23 @@ export function spatialFrame(
   }
   const cell: IArcCell = cells[left]!;
   const { span, low, high, start, end } = cell;
-  const t: number = d === end ? high : low + (high - low) * ((d - start) / (end - start));
+  const t: number = d === end
+    ? high
+    : low + (high - low) * ((d - start) / (end - start));
   const z: IAutoMovieVector3 = V.normalize(spanDerivative(span, t));
-  const y: IAutoMovieVector3 = Q.rotateVector(shortestArcBetween(cell.tangent, z), cell.normal);
+  const y: IAutoMovieVector3 = Q.rotateVector(
+    shortestArcBetween(cell.tangent, z),
+    cell.normal,
+  );
   const bank: number = (1 - t) * span.tilt + t * span.endTilt;
   return {
     position: spanPoint(span, t),
-    rotation: aimPlane(forward, up, z, y, bank * Q.DEG2RAD + closure * (d / length)),
+    rotation: aimPlane(
+      forward,
+      up,
+      z,
+      y,
+      bank * Q.DEG2RAD + closure * (d / length),
+    ),
   };
 }

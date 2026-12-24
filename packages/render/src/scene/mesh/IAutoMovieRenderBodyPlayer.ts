@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedSampleBody,
+} from "@automovie/interface";
 import type { Object3D } from "three";
 
 /**
@@ -18,7 +21,11 @@ export interface IAutoMovieRenderBodyPlayer {
    *
    * @param side The side that is read where a value jumps. Absent, the right one.
    */
-  write(sample: IAutoMovieStagedSampleBody, second: number, side?: AutoMovieCompilerSide): void;
+  write(
+    sample: IAutoMovieStagedSampleBody,
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ): void;
 
   /** Settles when the whole motion is prepared or stopped. Rejects if that failed. */
   readonly done: Promise<void>;

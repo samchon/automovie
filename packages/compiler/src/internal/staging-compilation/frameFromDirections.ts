@@ -1,8 +1,13 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryRotationVectorOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryRotationVectorOperations,
+} from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 /** Make the frame that lies at six numbers in another one: metres, then a turn in degrees. */
-export function frameFromDirections(six: ArrayLike<number>): IAutoMovieRigidTransform {
+export function frameFromDirections(
+  six: ArrayLike<number>,
+): IAutoMovieRigidTransform {
   const turn: Float64Array = new Float64Array(4);
   AutoMovieGeometryRotationVectorOperations.turnOfVector(
     AutoMovieGeometryMath.radians(six[3]!),

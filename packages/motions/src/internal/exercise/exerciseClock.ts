@@ -2,8 +2,6 @@ import type { IAutoMovieMotionHumanPhases } from "@automovie/interface";
 
 import type { repeatedExercise } from "./repeatedExercise";
 
-type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
-
 /**
  * Lay a set's repetitions end to end with every repetition's instants under their own names.
  *
@@ -18,25 +16,40 @@ type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
  *   the way out and after the way back, and the instants passed on the ways.
  * @returns The phases and the instants, by repetition.
  */
-export function exerciseClock(props: exerciseClock.IProps): exerciseClock.IClock {
+export function exerciseClock(
+  props: exerciseClock.IProps,
+): exerciseClock.IClock {
   const { count, tempo, pause, enter, release, lowers, before = [], after = [] } = props;
-  const down = { start: "eccentricStart", seconds: tempo.eccentricDuration, end: "bottom", hold: tempo.bottomPauseDuration };
-  const up = { start: "concentricStart", seconds: tempo.concentricDuration, end: "top", hold: pause };
+  const down = {
+    start: "eccentricStart",
+    seconds: tempo.eccentricDuration,
+    end: "bottom",
+    hold: tempo.bottomPauseDuration,
+  };
+  const up = {
+    start: "concentricStart",
+    seconds: tempo.concentricDuration,
+    end: "top",
+    hold: pause,
+  };
   const [out, back] = lowers === "out" ? [down, up] : [up, down];
   const closes: string = release === undefined ? "end" : "release";
-  const repetitions = Array.from({ length: count }, (_, i): exerciseClock.IRepetition => {
-    const n: number = i + 1;
-    const opens = (k: number): string => `${before[0]?.name ?? out.start}${k}`;
-    return {
-      n,
-      opens: opens(n),
-      leave: `${out.start}${n}`,
-      reached: `${out.end}${n}`,
-      turn: `${back.start}${n}`,
-      home: `${back.end}${n}`,
-      next: n < count ? opens(n + 1) : closes,
-    };
-  });
+  const repetitions = Array.from(
+    { length: count },
+    (_, i): exerciseClock.IRepetition => {
+      const n: number = i + 1;
+      const opens = (k: number): string => `${before[0]?.name ?? out.start}${k}`;
+      return {
+        n,
+        opens: opens(n),
+        leave: `${out.start}${n}`,
+        reached: `${out.end}${n}`,
+        turn: `${back.start}${n}`,
+        home: `${back.end}${n}`,
+        next: n < count ? opens(n + 1) : closes,
+      };
+    },
+  );
   const cycle = repetitions.flatMap((_, i): Phase[] => [
     ...before.map((part) => ({ ...part, name: `${part.name}${i + 1}` })),
     ...way(out, i + 1, props.out),
@@ -137,6 +150,8 @@ export namespace exerciseClock {
   }
 }
 
+type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
+
 /** One way of repetition `n`, divided where it passes an instant. */
 function way(
   { start, seconds }: { start: string; seconds: number }, n: number, passed: readonly exerciseClock.IPassed[] = [],
@@ -147,7 +162,11 @@ function way(
     const next = passed.slice(i).find((later) => "share" in later);
     return {
       name: `${row.name}${n}`,
-      length: { type: "part", of: seconds, share: (next !== undefined && "share" in next ? next.share : 1) - row.share },
+      length: {
+        type: "part",
+        of: seconds,
+        share: (next !== undefined && "share" in next ? next.share : 1) - row.share,
+      },
     };
   });
 }

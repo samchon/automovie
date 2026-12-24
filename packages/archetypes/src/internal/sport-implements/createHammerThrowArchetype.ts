@@ -9,8 +9,6 @@ import { HAMMER_THROW_REFERENCE } from "./HAMMER_THROW_REFERENCE";
 import { HAMMER_THROW_UNITS } from "./HAMMER_THROW_UNITS";
 import { declareHammerThrow } from "./declareHammerThrow";
 
-type Dimension = AutoMovieArchetypeHammerThrow.Dimension;
-
 /** Declare a throwing hammer, the men's or the women's. */
 export function createHammerThrowArchetype(
   params: AutoMovieArchetypeHammerThrow.IParams,
@@ -46,3 +44,5 @@ export function createHammerThrowArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeHammerThrow.Dimension;

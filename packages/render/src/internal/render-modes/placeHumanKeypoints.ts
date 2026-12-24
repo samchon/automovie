@@ -29,9 +29,8 @@ export function placeHumanKeypoints(
     joints?.forEach((joint: THREE.Vector3 | null, index: number): void =>
       set(`${name}.${index}`, joint === null ? null : project(joint)),
     );
-  bound?.toes.forEach(
-    (toe: IPoseLandmarks.IPixel | null, foot: number): void =>
-      set(`toe.${foot}`, toe),
+  bound?.toes.forEach((toe: IPoseLandmarks.IPixel | null, foot: number): void =>
+    set(`toe.${foot}`, toe),
   );
   const figures: Map<string, IPoseLandmarks.IPixel>[] = [person];
   for (const { index, pixel } of bound?.face ?? []) {

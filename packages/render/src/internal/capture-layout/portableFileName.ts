@@ -1,8 +1,8 @@
-import { cutFileName } from "./cutFileName";
-import { fileNameDigest } from "./fileNameDigest";
 import { FORBIDDEN_FILE_CHARACTERS } from "./FORBIDDEN_FILE_CHARACTERS";
 import { PORTABLE_NAME_BYTES } from "./PORTABLE_NAME_BYTES";
 import { WINDOWS_DEVICE_NAME } from "./WINDOWS_DEVICE_NAME";
+import { cutFileName } from "./cutFileName";
+import { fileNameDigest } from "./fileNameDigest";
 
 /**
  * A text of any script as one path component that every file system can write.

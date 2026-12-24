@@ -38,11 +38,17 @@ export function createExportVehicle(
   recipient: string,
 ): IExportVehicle {
   const { id, location } = declaration;
-  const { wheels, rolls }: sdkDrive.IDrive = sdkDrive(compiler, declaration, id, location);
+  const { wheels, rolls }: sdkDrive.IDrive = sdkDrive(
+    compiler,
+    declaration,
+    id,
+    location,
+  );
   const driven = compiler.model.product(declaration, { type: "drivenParts" });
   if (!driven.success) assert.fail(JSON.stringify(driven.errors));
   const seconds: number = SECONDS.at(-1)!;
-  const speed: number = Math.min(...wheels.map(({ radius }): number => radius)) * Math.PI / 2;
+  const speed: number = Math.min(...wheels.map(({ radius }): number => radius)) * Math.PI /
+    2;
   const played: playStaged.IPlayed = playStaged({
     ...drawnModel(compiler, declaration), body: id, times: SECONDS,
     played: sdkPlay(`${id} drives`, compiler, sdkCruise({
@@ -59,7 +65,10 @@ export function createExportVehicle(
     seconds: SECONDS,
     parts: playedFrames(played.model),
     nodes: SECONDS.map((second: number): number[][] =>
-      playedNodes(played, played.read(second)).slice(1).map((world: THREE.Matrix4): number[] => world.toArray())),
+      playedNodes(played, played.read(second)).slice(1).map(
+        (world: THREE.Matrix4): number[] => world.toArray(),
+      ),
+    ),
     wheels: wheels.map(({ spin, radius }): IExportVehicle.IWheel => {
       const parts: readonly string[] | undefined = driven.value[spin];
       assert.ok(parts?.length, `${id}: ${spin} turns no part.`);

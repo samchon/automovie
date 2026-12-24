@@ -19,7 +19,10 @@ export function declareGauntlet(
   const width = { dimension: "width" } as const;
   const depth = { dimension: "depth" } as const;
   const thickness = { dimension: "thickness" } as const;
-  const share = (of: IArmourShell.Length, factor: number): IArmourShell.Length =>
+  const share = (
+    of: IArmourShell.Length,
+    factor: number,
+  ): IArmourShell.Length =>
     ({ operator: "*", left: factor, right: of });
   const cuff = share(height, hand.cuff);
   const fingers = share(height, 1 - hand.palm);
@@ -145,6 +148,11 @@ function box(
     );
   return {
     id,
-    shape: { type: "loft", closed: true, outer: section(0), inner: section(wall) },
+    shape: {
+      type: "loft",
+      closed: true,
+      outer: section(0),
+      inner: section(wall),
+    },
   };
 }

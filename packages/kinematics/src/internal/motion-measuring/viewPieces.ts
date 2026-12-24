@@ -12,12 +12,19 @@ import { sameAddress } from "./sameAddress";
  * The arrays are those of the motion. A holder is named by the number of its relation in
  * the staging, and by -1 where the staging has none, which no motion of it does.
  */
-export function viewPieces(staging: IAutoMovieResolvedStaging, motion: IAutoMovieStagedMotion): readonly IAutoMovieResolvedPieces[] {
+export function viewPieces(
+  staging: IAutoMovieResolvedStaging,
+  motion: IAutoMovieStagedMotion,
+): readonly IAutoMovieResolvedPieces[] {
   const holders: readonly number[] = motion.relations.map((relation) =>
-    staging.statements.findIndex((one) => one.statement.type === "relation" && sameAddress(one.address, relation.statement)),
+    staging.statements.findIndex(
+      (one) => one.statement.type === "relation" && sameAddress(one.address, relation.statement),
+    ),
   );
   return motion.bodies.flatMap((body, number) => {
-    const coordinates = Array.from(body.coordinates, (curve) => (curve < 0 ? null : motion.curves[curve]!));
+    const coordinates = Array.from(body.coordinates, (curve) => (curve < 0
+      ? null
+      : motion.curves[curve]!));
     return body.placements.map((placement) => ({
       body: number,
       interval: placement.interval,

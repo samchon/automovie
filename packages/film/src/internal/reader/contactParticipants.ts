@@ -1,5 +1,9 @@
 import type {
-  IAutoMovieCompilerModel, IAutoMovieEnvironment, IAutoMovieFilmView, IAutoMovieModelProducts, IAutoMovieModelPublication,
+  IAutoMovieCompilerModel,
+  IAutoMovieEnvironment,
+  IAutoMovieFilmView,
+  IAutoMovieModelProducts,
+  IAutoMovieModelPublication,
   IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
@@ -18,18 +22,37 @@ export function contactParticipants(
   placed: ReadonlyMap<string, IAutoMovieEnvironment.IPlacement>, touching: Iterable<string> = [],
 ): IShotReader["contacts"] {
   const participants: Map<string, { participant: IAutoMovieProductionSoundEvent.IContactParticipant; measured: boolean }> = new Map();
-  const declared: readonly string[] = (binding.shot.events ?? []).flatMap(({ kind, subjects }) => kind === "contact" ? subjects : []);
+  const declared: readonly string[] = (binding.shot.events ?? []).flatMap(
+    ({ kind, subjects }) => kind === "contact" ? subjects : [],
+  );
   for (const subject of new Set([...declared, ...touching])) {
     const placement: IAutoMovieEnvironment.IPlacement | undefined =
-      placed.get(subject) ?? stage?.placements.find((item): boolean => item.id === subject);
+      placed.get(subject) ??
+        stage?.placements.find((item): boolean => item.id === subject);
     const selected: IAutoMovieModelPublication | IBinding["models"][number]["selection"] | undefined =
-      binding.models.find((item): boolean => item.id === subject)?.selection ?? placement?.model ?? undefined;
+      binding.models.find((item): boolean => item.id === subject)?.selection ??
+        placement?.model ??
+        undefined;
     if (!selected) continue;
-    const material: IAutoMovieModelProducts["acoustic"] | null = model.product(selected, { type: "acoustic" }).value;
-    const extent: IAutoMovieModelProducts.IExtent | null = model.product(selected, { type: "restExtent" }).value;
-    const sizeMeters: number = extent ? Math.max(extent.max.x - extent.min.x,
-      extent.max.y - extent.min.y, extent.max.z - extent.min.z) : CONTACT_MODES.referenceSizeMeters;
-    participants.set(subject, { participant: { subject, material: material ?? "soft", sizeMeters }, measured: extent !== null });
+    const material: IAutoMovieModelProducts["acoustic"] | null = model.product(
+      selected,
+      { type: "acoustic" },
+    ).value;
+    const extent: IAutoMovieModelProducts.IExtent | null = model.product(
+      selected,
+      { type: "restExtent" },
+    ).value;
+    const sizeMeters: number = extent
+      ? Math.max(
+          extent.max.x - extent.min.x,
+          extent.max.y - extent.min.y,
+          extent.max.z - extent.min.z,
+        )
+      : CONTACT_MODES.referenceSizeMeters;
+    participants.set(subject, {
+      participant: { subject, material: material ?? "soft", sizeMeters },
+      measured: extent !== null,
+    });
   }
   return participants;
 }

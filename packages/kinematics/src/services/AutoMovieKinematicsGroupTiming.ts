@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion, IAutoMovieStagingAddress } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingAddress,
+} from "@automovie/interface";
 
 import { readGroupTiming } from "../internal/group-timing/readGroupTiming";
 

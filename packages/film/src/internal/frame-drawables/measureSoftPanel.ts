@@ -1,5 +1,8 @@
 import { AutoMovieGeometryUvBytes } from "@automovie/geometry";
-import type { IAutoMovieRenderSoftPanel, IAutoMovieSoftBodyBudget } from "@automovie/interface";
+import type {
+  IAutoMovieRenderSoftPanel,
+  IAutoMovieSoftBodyBudget,
+} from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody } from "@automovie/physics";
 
 import type { IFrameDrawable } from "./IFrameDrawable";
@@ -16,13 +19,20 @@ export function measureSoftPanel(
   owner: string,
   { domain, material }: IAutoMovieRenderSoftPanel,
 ): IFrameDrawable.IMeasure {
-  const { particles, triangles }: IAutoMovieSoftBodyBudget = AutoMoviePhysicsSoftBody.softBodyBudget(domain);
+  const { particles, triangles }: IAutoMovieSoftBodyBudget = AutoMoviePhysicsSoftBody.softBodyBudget(
+    domain,
+  );
   return {
     costs: {
-      triangles, vertices: particles, drawCalls: triangles === 0 ? 0 : 1,
-      geometryBytes: meshBytes(particles, triangles, AutoMovieGeometryUvBytes), nodes: 1,
+      triangles,
+      vertices: particles,
+      drawCalls: triangles === 0 ? 0 : 1,
+      geometryBytes: meshBytes(particles, triangles, AutoMovieGeometryUvBytes),
+      nodes: 1,
     },
-    materials: triangles === 0 ? [] : [{ material, owner, cited: `soft body "${domain.id}"` }],
+    materials: triangles === 0
+      ? []
+      : [{ material, owner, cited: `soft body "${domain.id}"` }],
     gap: null,
   };
 }

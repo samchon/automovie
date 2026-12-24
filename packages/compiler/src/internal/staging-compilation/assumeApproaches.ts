@@ -3,7 +3,10 @@ import type {
   IAutoMovieResolvedPose,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMovieKinematicsEasedStep, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
+import type {
+  AutoMovieKinematicsEasedStep,
+  AutoMovieKinematicsStagingReporting,
+} from "@automovie/kinematics";
 
 import type { IApproachPlan } from "./IApproachPlan";
 import type { IArrival } from "./IArrival";
@@ -34,13 +37,31 @@ export function assumeApproaches(
   const { passes, staging } = timed;
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   for (const [index, { second, statements, knot }] of targets.entries()) {
-    if (statements.every((statement) => speedAsked(timed, statement, second) === null)) continue;
-    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(timed, movement, targets, plans, index);
+    if (
+      statements.every((statement) => speedAsked(timed, statement, second) === null)
+    )
+      continue;
+    const arrivals: IAutoMovieStagingResult<readonly IArrival[]> = listArrivals(
+      timed,
+      movement,
+      targets,
+      plans,
+      index,
+    );
     if (!arrivals.success) return arrivals;
-    const led: IAutoMovieResolvedPose = lessAdded(movement.added, knot.pose, second);
+    const led: IAutoMovieResolvedPose = lessAdded(
+      movement.added,
+      knot.pose,
+      second,
+    );
     const groups: Map<string, { readonly type: "start" | "share"; readonly statement: number; readonly taken: number; readonly of: IArrival[] }> =
       new Map();
-    const add = (type: "start" | "share", statement: number, taken: number, one: IArrival): void => {
+    const add = (
+      type: "start" | "share",
+      statement: number,
+      taken: number,
+      one: IArrival,
+    ): void => {
       const key: string = `${type}/${statement}/${taken}`;
       const group = groups.get(key) ?? { type, statement, taken, of: [] };
       groups.set(key, group);
@@ -48,18 +69,24 @@ export function assumeApproaches(
     };
     for (const one of arrivals.value) {
       const plan: IApproachPlan = plans.find(
-        ({ body, freedom, meets }) => body === one.body && freedom === one.freedom && meets.some(({ target }) => target === index),
+        ({ body, freedom, meets }) => body === one.body && freedom === one.freedom && meets.some((
+          { target },
+        ) => target === index),
       )!;
-      const { statement, time, isBeginStated }: IApproachPlan.IMeet = plan.meets.find(({ target }) => target === index)!;
+      const { statement, time, isBeginStated }: IApproachPlan.IMeet = plan.meets.find(
+        ({ target }) => target === index,
+      )!;
       const rate: number = rateAlong(led, one);
       const way: number = lengthOfWay(one);
       if (way === 0 || rate < 0) continue;
       if (!isBeginStated) add("start", statement, time.begin, one);
       if (time.share !== null) continue;
-      const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep({
-        peak: time.peak,
-        meets: { type: "product", product: (rate * one.seconds) / way },
-      });
+      const step: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = passes.shapeStep(
+        {
+          peak: time.peak,
+          meets: { type: "product", product: (rate * one.seconds) / way },
+        },
+      );
       if (!step.success) return step;
       add("share", statement, step.value.share, one);
     }
@@ -77,7 +104,11 @@ export function assumeApproaches(
   return { success: true, value: assumed };
 }
 
-function nameOf({ staging }: ITimed, body: number, coordinate: number): IAutoMovieCoordinateReference {
+function nameOf(
+  { staging }: ITimed,
+  body: number,
+  coordinate: number,
+): IAutoMovieCoordinateReference {
   const { id, rig } = staging.bodies[body]!;
   const { of, axis } = rig.coordinates[coordinate]!;
   return { body: id, of, ...(axis === null ? {} : { axis }) };

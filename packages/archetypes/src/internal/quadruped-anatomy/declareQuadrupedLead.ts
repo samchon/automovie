@@ -1,9 +1,12 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeQuadrupedLead } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedLead";
-import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 import { quantity } from "../authored-measures/quantity";
 import { sum } from "../authored-measures/sum";
+import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
 /**
  * A collar round the middle of the neck and a straight lead from its left side.

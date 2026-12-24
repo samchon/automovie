@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieFilmView,
   IAutoMovieMaterial,
   IAutoMovieRenderTextureResidency,
-  IAutoMovieFilmView,
 } from "@automovie/interface";
 import type * as THREE from "three";
 

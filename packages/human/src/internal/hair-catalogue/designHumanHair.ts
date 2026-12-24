@@ -11,29 +11,45 @@ import type {
  * whatever a row leaves out.
  */
 export function designHumanHair(rows: IRows): IAutoMovieHumanHairDesign {
-  const at = ([bearing, elevation]: readonly [number, number]): IAutoMovieHumanScalpPoint => ({ bearing, elevation });
+  const at = (
+    [bearing, elevation]: readonly [number, number],
+  ): IAutoMovieHumanScalpPoint => ({
+    bearing,
+    elevation,
+  });
   return {
-    parts: Object.entries(rows.parts ?? {}).map(([name, points]) => ({ name, points: points.map(at) })),
-    locks: rows.locks.map(([name, root, path, own]): IAutoMovieHumanHairLock => ({
+    parts: Object.entries(rows.parts ?? {}).map(([name, points]) => ({
       name,
-      side: "both",
-      root: at(root),
-      path: path.map(([bearing, elevation, off]) => ({ bearing, elevation, off })),
-      length: 1,
-      rise: 30,
-      hold: 0,
-      turn: 0,
-      width: 14,
-      gather: 0.45,
-      stagger: 0.1,
-      weight: 1,
-      tie: null,
-      rope: null,
-      row: false,
-      ...rows.common,
-      ...own,
+      points: points.map(at),
     })),
-    ties: (rows.ties ?? []).map((tie): IAutoMovieHumanHairTie => ({ rope: null, bun: null, ...tie })),
+    locks: rows.locks.map(
+      ([name, root, path, own]): IAutoMovieHumanHairLock => ({
+        name,
+        side: "both",
+        root: at(root),
+        path: path.map(([bearing, elevation, off]) => ({
+          bearing,
+          elevation,
+          off,
+        })),
+        length: 1,
+        rise: 30,
+        hold: 0,
+        turn: 0,
+        width: 14,
+        gather: 0.45,
+        stagger: 0.1,
+        weight: 1,
+        tie: null,
+        rope: null,
+        row: false,
+        ...rows.common,
+        ...own,
+      }),
+    ),
+    ties: (rows.ties ?? []).map(
+      (tie): IAutoMovieHumanHairTie => ({ rope: null, bun: null, ...tie }),
+    ),
     hem: rows.hem ?? null,
     loose: rows.loose ?? 0.03,
   };

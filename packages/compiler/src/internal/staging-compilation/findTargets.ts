@@ -46,14 +46,27 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
   const asked: Map<number, number[]> = new Map();
   for (const [number, resolved] of staging.statements.entries()) {
     const { type } = resolved.statement;
-    if (type !== "goal" && type !== "relation" && type !== "path" && type !== "keys") continue;
+    if (
+      type !== "goal" &&
+      type !== "relation" &&
+      type !== "path" &&
+      type !== "keys"
+    )
+      continue;
     if (isRun(resolved)) continue;
-    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
+    const { start, end }: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
+      number,
+    );
     const moments: readonly number[] =
       type === "keys"
-        ? listKeys(resolved).map(({ moment }) => seconds[moment]!).filter((second) => !Number.isNaN(second))
+        ? listKeys(resolved).map(({ moment }) => seconds[moment]!).filter(
+            (second) => !Number.isNaN(second),
+          )
         : [start, end];
-    for (const second of new Set(moments)) asked.set(second, [...(asked.get(second) ?? []), number]);
+    for (const second of new Set(moments))
+      asked.set(second, [...(asked.get(second) ?? []), number]);
   }
 
   return [...asked]
@@ -76,8 +89,12 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
       const isFree = (body: number): boolean =>
         !staging.bodies[body]!.fixed && giver(body) === "rest" && (isWished(body) || isUnplaced(body));
 
-      const movable = (number: number): readonly IAutoMovieResolvedPart.IUnknown[] =>
-        isRun(staging.statements[number]!) ? [] : reads.statements[number]!.may.flatMap(({ body, root, coordinates }): readonly IAutoMovieResolvedPart.IUnknown[] => {
+      const movable = (
+        number: number,
+      ): readonly IAutoMovieResolvedPart.IUnknown[] =>
+        isRun(staging.statements[number]!) ? [] : reads.statements[number]!.may.flatMap((
+          { body, root, coordinates },
+        ): readonly IAutoMovieResolvedPart.IUnknown[] => {
           if (!isNow(body, second)) return [];
           const { rig } = staging.bodies[body]!;
           const waits: ReadonlySet<number> = waitingAt(staging.statements[number]!, seconds, second);
@@ -96,7 +113,9 @@ export function findTargets(timed: ITimed, step: number): readonly ITarget[] {
         });
       const needs: readonly number[] = statements.filter((number) =>
         movable(number).some(
-          ({ body, root, coordinates }) => (root && isFree(body)) || coordinates.some((one) => !stated(body, one)),
+          ({ body, root, coordinates }) => (root && isFree(body)) || coordinates.some((
+            one,
+          ) => !stated(body, one)),
         ),
       );
       if (needs.length === 0) return [];
@@ -112,13 +131,23 @@ function isRun({ statement }: IAutoMovieResolvedStatement): boolean {
 }
 
 /** Coordinates that a row of keys names and does not want at a second, so it moves none of them. */
-function waitingAt(resolved: IAutoMovieResolvedStatement, seconds: Float64Array, second: number): ReadonlySet<number> {
+function waitingAt(
+  resolved: IAutoMovieResolvedStatement,
+  seconds: Float64Array,
+  second: number,
+): ReadonlySet<number> {
   const wanted: ReturnType<typeof keyedAt> = keyedAt(resolved, seconds, second);
-  return new Set(listKeys(resolved).flatMap(({ use }) => [...use.coordinates].filter((one) => !wanted.has(one))));
+  return new Set(
+    listKeys(resolved).flatMap(({ use }) =>
+      [...use.coordinates].filter((one) => !wanted.has(one)),
+    ),
+  );
 }
 
 /** One entry for each body with everything that any entry names, in rising order. */
-function unite(unknowns: readonly IAutoMovieResolvedPart.IUnknown[]): readonly IAutoMovieResolvedPart.IUnknown[] {
+function unite(
+  unknowns: readonly IAutoMovieResolvedPart.IUnknown[],
+): readonly IAutoMovieResolvedPart.IUnknown[] {
   const roots: Set<number> = new Set();
   const all: Map<number, Set<number>> = new Map();
   for (const { body, root, coordinates } of unknowns) {

@@ -62,9 +62,15 @@ export function createVacuumCleanerArchetype(
   const top = sum<Dimension>(axis, wandLength);
   const rear = difference<Dimension>(neck, reach);
   const crown = sum<Dimension>(top, reach);
-  const wheelX = sum<Dimension>(halfWidth, scaled(0.5 + form.wheelGap, wheelWidth));
+  const wheelX = sum<Dimension>(
+    halfWidth,
+    scaled(0.5 + form.wheelGap, wheelWidth),
+  );
   const knuckle = scaled(form.knuckle / 2, wandDiameter);
-  const canisterFoot = sum<Dimension>(headHeight, scaled(form.canisterLift, wandDiameter));
+  const canisterFoot = sum<Dimension>(
+    headHeight,
+    scaled(form.canisterLift, wandDiameter),
+  );
   const wandFront = sum<Dimension>(neck, wandRadius);
   const triggerZ = difference<Dimension>(neck, scaled(form.triggerBack, reach));
   const under = difference<Dimension>(crown, radius);
@@ -73,7 +79,10 @@ export function createVacuumCleanerArchetype(
     scaled(form.housingDrop, travel),
   );
   const housingTop = difference<Dimension>(crown, scaled(0.5, radius));
-  const triggerFoot = difference<Dimension>(under, scaled(1 + form.triggerHeight, travel));
+  const triggerFoot = difference<Dimension>(
+    under,
+    scaled(1 + form.triggerHeight, travel),
+  );
   const sideParts: Node<IAutoMovieModelElement>[] = SIDES.flatMap(
     ({ name, sign }): Node<IAutoMovieModelElement>[] => [
       {
@@ -122,7 +131,10 @@ export function createVacuumCleanerArchetype(
           to: {
             part: null,
             offset: {
-              x: scaled(sign, sum<Dimension>(halfWidth, scaled(1 + form.wheelGap, wheelWidth))),
+              x: scaled(
+                sign,
+                sum<Dimension>(halfWidth, scaled(1 + form.wheelGap, wheelWidth)),
+              ),
               y: wheelRadius,
               z: neck,
             },
@@ -179,7 +191,10 @@ export function createVacuumCleanerArchetype(
         parent: {
           part: null,
           offset: {
-            x: scaled((form.triggerWidth / 2 + form.triggerGap) * sign, diameter),
+            x: scaled(
+              (form.triggerWidth / 2 + form.triggerGap) * sign,
+              diameter,
+            ),
             y: housingFoot,
             z: triggerZ,
           },

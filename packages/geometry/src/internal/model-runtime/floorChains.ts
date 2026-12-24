@@ -1,8 +1,10 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelElement, IAutoMovieModelShapeStrut,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelElement,
+  IAutoMovieModelShapeStrut,
 } from "@automovie/interface";
 
-import { rotateVector, prepareFromEuler } from "../rotation/quaternion";
+import { prepareFromEuler, rotateVector } from "../rotation/quaternion";
 import { shortestArcBetween } from "../rotation/shortestArcBetween";
 import { add, length, scale } from "../vectors/vector3";
 import type { ModelIssues } from "./ModelIssues";
@@ -20,8 +22,13 @@ export function floorChains(
   const resolved: Set<string> = new Set();
   for (const [id, element] of elements) {
     const first = element.shape;
-    if (first.type !== "strut" || (!first.scale && !first.from.stands)) continue;
-    if (issues.attempt("model.assembly", [...path(id), "shape"], () => { solve(id, first); return true; })) continue;
+    if (first.type !== "strut" || (!first.scale &&
+      !first.from.stands))
+      continue;
+    if (
+      issues.attempt("model.assembly", [...path(id), "shape"], () => { solve(id, first); return true; })
+    )
+      continue;
     const { scale: _scale, ...shape } = first;
     const { stands: _stands, ...from } = first.from;
     elements.set(id, { ...element, shape: { ...shape, from } });
@@ -29,7 +36,13 @@ export function floorChains(
 
   function solve(id: string, first: IAutoMovieModelShapeStrut): void {
     const stand = first.from.stands;
-    if ((stand && first.scale) || first.from.part !== null || first.from.contact || first.from.cast)
+    if (
+      (stand &&
+      first.scale) ||
+      first.from.part !== null ||
+      first.from.contact ||
+      first.from.cast
+    )
       throw new RangeError(`Ambiguous hanging point on ${id}`);
     const names = first.scale?.chain ?? trace(modelPartName(stand!.part)!);
     if (names[0] !== id || new Set(names).size !== names.length)
@@ -47,7 +60,8 @@ export function floorChains(
       const delta = bar.to.turn ? rotateVector(prepareFromEuler()({
         x: 0, y: 0, z: 0, ...bar.to.turn, order: "XYZ",
       }), offset) : offset;
-      if (length(delta) <= 0) throw new RangeError(`Empty floor chain bar ${name}`);
+      if (length(delta) <= 0)
+        throw new RangeError(`Empty floor chain bar ${name}`);
       return { name, delta, bar, radius: bar.radius };
     });
     const last = bars[bars.length - 1]!;
@@ -56,35 +70,53 @@ export function floorChains(
     const start = { x: 0, y: 0, z: 0, ...first.from.offset };
     let factor: number = 1;
     if (stand) {
-      if (stand.align?.y !== "max") throw new RangeError(`A hanging chain needs its distal contact on ${last.name}`);
+      if (stand.align?.y !== "max")
+        throw new RangeError(`A hanging chain needs its distal contact on ${last.name}`);
       const rim = { x: 0, y: 0, z: 0 };
       for (const axis of ["x", "z"] as const) {
         const at = stand.align[axis];
-        const share = typeof at === "object" ? at.share : at === "min" ? 0 : at === "max" ? 1 : 0.5;
+        const share = typeof at === "object"
+          ? at.share
+          : at === "min"
+            ? 0
+            : at === "max"
+              ? 1
+              : 0.5;
         rim[axis] = (2 * share - 1) * last.radius;
       }
-      start.y = down - rotateVector(shortestArcBetween({ x: 0, y: 1, z: 0 }, tangent), rim).y;
+      start.y =
+        down - rotateVector(shortestArcBetween({ x: 0, y: 1, z: 0 }, tangent), rim).y;
     } else {
-      const drop = last.bar.round ? last.radius : last.radius * (Math.hypot(tangent.x, tangent.z) / length(tangent));
-      if (down <= 0 || tangent.y >= 0) throw new RangeError(`Floor chain ${id} must descend`);
+      const drop = last.bar.round
+        ? last.radius
+        : last.radius * (Math.hypot(tangent.x, tangent.z) / length(tangent));
+      if (down <= 0 || tangent.y >= 0)
+        throw new RangeError(`Floor chain ${id} must descend`);
       factor = (start.y - drop) / down;
     }
     // Own scale factor division can overflow binary64.
-    if (factor <= 0 || factor === Infinity || start.y <= 0) throw new RangeError(`No floor solution on ${id}`);
+    if (factor <= 0 || factor === Infinity || start.y <= 0)
+      throw new RangeError(`No floor solution on ${id}`);
     let from = start;
     for (const { name, delta, bar } of bars) {
       const to = add(from, scale(delta, factor));
       const { scale: _scale, ...shape } = bar;
-      elements.set(name, { ...elements.get(name)!, shape: {
-        ...shape, from: { part: null, offset: from }, to: { part: null, offset: to },
-      } });
+      elements.set(name, {
+        ...elements.get(name)!,
+        shape: {
+          ...shape,
+          from: { part: null, offset: from },
+          to: { part: null, offset: to },
+        },
+      });
       from = to;
     }
   }
 
   function read(name: string): IAutoMovieModelShapeStrut {
     const bar = elements.get(name)?.shape;
-    if (bar?.type !== "strut") throw new RangeError(`Unknown floor bar ${name}`);
+    if (bar?.type !== "strut")
+      throw new RangeError(`Unknown floor bar ${name}`);
     return bar;
   }
 

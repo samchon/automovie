@@ -1,4 +1,8 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieResolvedDuration } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieResolvedDuration,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IGivenBound } from "./IGivenBound";
@@ -53,18 +57,53 @@ export function solvePlan(
   for (const moment of early) {
     const second: number | null = plan.seconds[moment];
     if (second === null) continue;
-    const edge: IMomentEdge = { from: 0, to: 0, least: -second, share: 0, duration: -1, tail: 0, head: moment };
-    given.push({ duration: -1, from: 0, to: moment, side: null, finding: ringFinding(props, plan, { edges: [edge], least: -second, share: 0 }, false, null) });
+    const edge: IMomentEdge = {
+      from: 0,
+      to: 0,
+      least: -second,
+      share: 0,
+      duration: -1,
+      tail: 0,
+      head: moment,
+    };
+    given.push({
+      duration: -1,
+      from: 0,
+      to: moment,
+      side: null,
+      finding: ringFinding(
+        props,
+        plan,
+        { edges: [edge], least: -second, share: 0 },
+        false,
+        null,
+      ),
+    });
   }
-  const told: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [...plan.told];
-  const tell = (finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>): void => {
-    if (!told.some(({ reason }): boolean => reason === finding.reason)) told.push(finding);
+  const told: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [
+    ...plan.told,
+  ];
+  const tell = (
+    finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>,
+  ): void => {
+    if (!told.some(({ reason }): boolean => reason === finding.reason))
+      told.push(finding);
   };
   let floor: number = plan.now ?? 0;
-  let slack: number = (tolerance * SLACK_SHARE) / never.filter((gone: boolean): boolean => !gone).length;
+  let slack: number = (tolerance *
+    SLACK_SHARE) /
+    never.filter((
+    gone: boolean,
+  ): boolean => !gone).length;
   for (;;) {
     const network: IMomentNetwork = {
-      rows: loosenRows(held.filter(({ duration }: IMomentRow): boolean => !late.has(duration) && !plan.passed.has(duration)), given, tolerance),
+      rows: loosenRows(
+        held.filter(
+          ({ duration }: IMomentRow): boolean => !late.has(duration) && !plan.passed.has(duration),
+        ),
+        given,
+        tolerance,
+      ),
       seconds: plan.seconds,
       never,
       floor,
@@ -76,10 +115,21 @@ export function solvePlan(
     const answer: MomentAnswer = solveShares(network, moments);
     if (answer.type === "found") {
       if (!answer.settled) tell(unsettledFinding("open", tolerance));
-      const seconds: Float64Array = shiftMoments(network, moments, answer.seconds, answer.giving);
+      const seconds: Float64Array = shiftMoments(
+        network,
+        moments,
+        answer.seconds,
+        answer.giving,
+      );
       return {
-        seconds: seconds.map((second: number, moment: number): number => never[moment] ? Number.NaN : second),
-        rows, late, wishes: new Map(), given, told,
+        seconds: seconds.map((second: number, moment: number): number =>
+          never[moment] ? Number.NaN : second,
+        ),
+        rows,
+        late,
+        wishes: new Map(),
+        given,
+        told,
       };
     }
     if (answer.type === "coarse") {
@@ -88,12 +138,25 @@ export function solvePlan(
       continue;
     }
     const { edges }: IMomentRing = answer.ring;
-    const back: readonly IMomentEdge[] = plan.now !== null && edges.some(({ duration }: IMomentEdge): boolean => duration === -1)
-      ? edges.filter(isBack) : [];
+    const back: readonly IMomentEdge[] = plan.now !== null && edges.some((
+      { duration }: IMomentEdge,
+    ): boolean => duration === -1)
+      ? edges.filter(isBack)
+      : [];
     for (const { duration } of back) late.add(duration);
     if (back.length > 0) continue;
-    const left: IMomentEdge | null = yieldingEdge(durations, edges, props.declared ?? durations.length);
-    const finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> = ringFinding(props, plan, answer.ring, answer.split, left);
+    const left: IMomentEdge | null = yieldingEdge(
+      durations,
+      edges,
+      props.declared ?? durations.length,
+    );
+    const finding: IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> = ringFinding(
+      props,
+      plan,
+      answer.ring,
+      answer.split,
+      left,
+    );
     if (left === null) {
       // Nothing but stated seconds and the floor is on the ring, so the floor gives way.
       tell(finding);
@@ -103,6 +166,12 @@ export function solvePlan(
     const isNeed: boolean = left.duration < 0;
     const duration: number = isNeed ? -2 - left.duration : left.duration;
     const { from, to }: IAutoMovieResolvedDuration = durations[duration];
-    given.push({ duration, from, to, side: isNeed ? null : left.tail === from ? "least" : "most", finding });
+    given.push({
+      duration,
+      from,
+      to,
+      side: isNeed ? null : left.tail === from ? "least" : "most",
+      finding,
+    });
   }
 }

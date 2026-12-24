@@ -1,5 +1,14 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import type { AutoMoviePhysicsLooseSimulation } from "@automovie/physics";
 
@@ -11,8 +20,6 @@ import { looseLinks } from "./looseLinks";
 import { poseBegun } from "./poseBegun";
 import { stateOfRoot } from "./stateOfRoot";
 import { tellAt } from "./tellAt";
-
-type IState = AutoMoviePhysicsLooseSimulation.IState;
 
 /**
  * Tell where loose things are and how they move at the second at which they begin together.
@@ -83,3 +90,5 @@ export function beginStates(props: {
     return [{ ...root, part, places, speeds }];
   });
 }
+
+type IState = AutoMoviePhysicsLooseSimulation.IState;

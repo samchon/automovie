@@ -9,7 +9,8 @@ export function writeHistory(
   history: IAutoMoviePhysicsHistory,
   target?: Uint8Array,
 ): number {
-  const view = target && new DataView(target.buffer, target.byteOffset, target.byteLength);
+  const view = target &&
+    new DataView(target.buffer, target.byteOffset, target.byteLength);
   let encoder: TextEncoder | undefined;
   let at = 0;
   function count(value: number): void {

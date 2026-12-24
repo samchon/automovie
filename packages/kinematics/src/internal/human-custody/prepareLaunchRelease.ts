@@ -27,12 +27,15 @@ export function prepareLaunchRelease(
   if (request.from)
     return motionFailure("motion.custody", "service", row.action,
       "a direct release from an entered grip", "A launcher requires a separate contact history.");
-  if (prop === undefined && !holding && aim.type !== "inherit") return { success: true, value: null };
+  if (prop === undefined && !holding && aim.type !== "inherit")
+    return { success: true, value: null };
   const entry = start === undefined ? row.entry : times.get(start);
   if (entry === undefined || entry < row.entry || entry >= time)
     return motionFailure("motion.custody", "timing", start ?? row.action,
       "an earlier grip within this action", "The named returning grip does not precede release.");
-  const caught = aim.type === "rebound" && aim.time !== undefined ? times.get(aim.time) : undefined;
+  const caught = aim.type === "rebound" && aim.time !== undefined
+    ? times.get(aim.time)
+    : undefined;
   if (aim.type === "rebound") {
     if (caught !== undefined && time < caught && caught <= row.interval.end &&
         prop !== undefined && sides.length === 1) {
@@ -42,13 +45,29 @@ export function prepareLaunchRelease(
   }
   const releases: IHold[] = [];
   for (const hold of held.values()) {
-    if (hold.performer !== row.performer || (prop !== undefined && hold.prop !== prop)) continue;
-    const hands = hold.grips.filter((g) => sides.includes(g.side) && (start === undefined ? g.start <= entry : g.start === entry) && g.end >= (caught ?? time));
+    if (
+      hold.performer !== row.performer ||
+      (prop !== undefined &&
+      hold.prop !== prop)
+    )
+      continue;
+    const hands = hold.grips.filter(
+      (g) => sides.includes(g.side) && (start === undefined ? g.start <= entry : g.start === entry) && g.end >= (caught ?? time),
+    );
     if (!hands.length) continue;
-    if (hands.length !== hold.grips.length || (!holding && prop !== undefined && hands.length !== sides.length))
+    if (
+      hands.length !== hold.grips.length ||
+      (!holding &&
+      prop !== undefined &&
+      hands.length !== sides.length)
+    )
       return motionFailure("motion.custody", "conflict", hold.prop,
         "all and only the holding hands", "The requested release disagrees with the active grips.");
-    if (hands.some((g) => g.start >= time) || (hold.paths.at(-1)?.stop ?? row.entry) > time)
+    if (
+      hands.some((g) => g.start >= time) ||
+      (hold.paths.at(-1)?.stop ??
+      row.entry) > time
+    )
       return motionFailure("motion.custody", "timing", hold.prop,
         "an incoming grip before release", "The release precedes the end of a move or the grip has no left limit.");
     releases.push(hold);

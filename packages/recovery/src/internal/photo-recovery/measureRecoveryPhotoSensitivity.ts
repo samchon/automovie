@@ -3,8 +3,8 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { refuseRecoveryCameraBudget } from "../operation-results/refuseRecoveryCameraBudget";
 import { undecidedRecoveryFinding } from "../operation-results/undecidedRecoveryFinding";
 import type { IRecoveryPhotoBudget } from "./IRecoveryPhotoBudget";
@@ -74,7 +74,9 @@ export function measureRecoveryPhotoSensitivity(
       value: fitRecoveryPhotoBox(rows, radii, threshold, budget),
     };
   } catch (error) {
-    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(
+      error,
+    );
     if (refusal === null) throw error;
     return undecidedRecoveryFinding(
       "$input.design",

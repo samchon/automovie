@@ -5,8 +5,9 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding, IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -14,7 +15,7 @@ import type { ISupportTrack } from "../human-support/ISupportTrack";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 import { prepareFloorTransfer } from "./prepareFloorTransfer";
 
 const yaw = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
@@ -31,8 +32,13 @@ export function prepareLieOn(
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { performer, action: name, entryBase, interval, instants } = action.row;
   const { prop, surface = "surface", edge, rise, position = "supine", start, times } = part.props;
-  const fail = (reason: string) => motionFailure("motion.lieOn", "contact", prop,
-    "a measured level surface and the matching seated transfer", reason);
+  const fail = (reason: string) => motionFailure(
+    "motion.lieOn",
+    "contact",
+    prop,
+    "a measured level surface and the matching seated transfer",
+    reason,
+  );
   const body = retained?.participants?.get(prop);
   const local = retained?.sites.get(prop)?.get(surface);
   const face = body?.affordances?.find((a) => a.id === surface);
@@ -50,29 +56,53 @@ export function prepareLieOn(
       knots.some((time, i) => !Number.isFinite(time) || (i > 0 && time <= knots[i - 1]!)))
     return fail("The transfer needs a distinct time for each posture.");
   const base = Rigid.prepareCompose(body.frame)(local);
-  if (base.rotation.x || base.rotation.z || Math.abs(local.position.y - side.position.y) > Film.FILM_SITE)
+  if (
+    base.rotation.x ||
+    base.rotation.z ||
+    Math.abs(local.position.y - side.position.y) > Film.FILM_SITE
+  )
     return fail("The seat edge and sleeping surface must share a level plane.");
   const poses: ITravelPose[] = [prior.exit];
-  const hips = rig.skeleton.bones.find((item) => item.bone === "hips" && item.parent === null)?.rest.translation;
+  const hips = rig.skeleton.bones.find(
+    (item) => item.bone === "hips" && item.parent === null,
+  )?.rest.translation;
   if (!hips) return fail("Missing hips.");
   if (rise) {
     const source = prior.track;
     if (source.knots.length !== knots.length || !source.contacts.some((c) =>
       c.part === "seat" && c.support.kind === "prop" && c.support.subject === prop && c.support.point === edge))
       return fail("The rise must reverse the entered side transfer.");
-    for (const time of source.knots.slice(0, -1).reverse()) poses.push(source.at(time, true));
+    for (const time of source.knots.slice(0, -1).reverse())
+      poses.push(source.at(time, true));
   } else {
-    const joints = prior.exit.joints.map((joint) => /Leg|Foot|Toes/.test(joint.bone)
-      ? { ...joint, flexion: 0, abduction: 0, twist: 0 } : joint);
-    const straight = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints });
+    const joints = prior.exit.joints.map((joint) =>
+      /Leg|Foot|Toes/.test(joint.bone)
+        ? { ...joint, flexion: 0, abduction: 0, twist: 0 }
+        : joint,
+    );
+    const straight = rig.resolve({
+      skeleton: rig.skeleton.id,
+      root: null,
+      joints,
+    });
     const vectors = shapes.segments.flatMap((segment) => {
       const bone = rigSite(rig, straight, segment.bone);
-      return bone ? segment.shapes.map((shape) => ({ bone, read: Physics.preparePhysicalShapeBounds(shape) })) : [];
+      return bone
+        ? segment.shapes.map((shape) => ({
+            bone,
+            read: Physics.preparePhysicalShapeBounds(shape),
+          }))
+        : [];
     });
     const along = pitch(-90);
-    const lateral = Q.multiply(along, yaw(side.position.x < local.position.x ? -90 : 90));
+    const lateral = Q.multiply(
+      along,
+      yaw(side.position.x < local.position.x ? -90 : 90),
+    );
     const place = Rigid.prepareCompose(base);
-    for (const rotation of position === "supine" ? [lateral, along] : [lateral]) {
+    for (const rotation of position === "supine"
+      ? [lateral, along]
+      : [lateral]) {
       const turn = Rigid.prepareCompose({ rotation, position: zero });
       let low = Infinity, left = Infinity, right = -Infinity, back = Infinity, front = -Infinity;
       for (const { read, bone } of vectors) {
@@ -86,20 +116,44 @@ export function prepareLieOn(
       if (!Number.isFinite(low) || right - left > face.width + Film.FILM_SITE ||
           front - back > face.depth + Film.FILM_SITE)
         return fail("The lying body's measured exterior does not fit the surface.");
-      const root = place({ rotation, position: { x: -(left + right) / 2, y: -low, z: -(back + front) / 2 } });
-      poses.push({ root, joints, limbs: {}, velocity: null, angularVelocity: zero });
+      const root = place({
+        rotation,
+        position: { x: -(left + right) / 2, y: -low, z: -(back + front) / 2 },
+      });
+      poses.push({
+        root,
+        joints,
+        limbs: {},
+        velocity: null,
+        angularVelocity: zero,
+      });
     }
   }
   const curves = poses.slice(1).map((pose, i) =>
-    prepareFloorTransfer(knots[i]!, knots[i + 1]!, poses[i]!, pose, hips));
+    prepareFloorTransfer(knots[i]!, knots[i + 1]!, poses[i]!, pose, hips),
+  );
   const contacts: Reader.IContact[] = [];
   for (const [i, time] of knots.entries()) {
     if (time > interval.end) break;
     const seated = i === (rise ? knots.length - 1 : 0);
-    contacts.push({ performer, action: name, counterpart: prop, start: time,
-      end: i === knots.length - 1 ? interval.end : time, part: seated ? "seat" : "back",
-      kind: seated ? "seat" : "lie", support: { kind: "prop", subject: prop, point: seated ? edge : surface } });
+    contacts.push({
+      performer,
+      action: name,
+      counterpart: prop,
+      start: time,
+      end: i === knots.length - 1 ? interval.end : time,
+      part: seated ? "seat" : "back",
+      kind: seated ? "seat" : "lie",
+      support: { kind: "prop", subject: prop, point: seated ? edge : surface },
+    });
   }
-  return { success: true, value: { contacts, knots, footfalls: [],
-    at: (time) => curves[time > knots[1]! && curves.length > 1 ? 1 : 0]!(time) } };
+  return {
+    success: true,
+    value: {
+      contacts,
+      knots,
+      footfalls: [],
+      at: (time) => curves[time > knots[1]! && curves.length > 1 ? 1 : 0]!(time),
+    },
+  };
 }

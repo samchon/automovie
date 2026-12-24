@@ -18,8 +18,11 @@ export function humanMouthCrownLabialSupport(
 ): [number, number][] {
   const crown: IHumanToothCrownSections = humanToothCrownSections(tooth);
   return crown.rows.flatMap(({ above, outline }): [number, number][] =>
-    outline.slice(0, outline.length / 2 + 1).map((reading): [number, number] => {
-      const [x, , z]: AutoMovieVector3Tuple = crown.at(above, reading);
-      return [x, z];
-    }));
+    outline.slice(0, outline.length / 2 + 1).map(
+      (reading): [number, number] => {
+        const [x, , z]: AutoMovieVector3Tuple = crown.at(above, reading);
+        return [x, z];
+      },
+    ),
+  );
 }

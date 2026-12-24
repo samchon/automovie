@@ -183,8 +183,10 @@ export namespace AutoMovieArchetypeCompactMirror {
   }
 
   /** The hand mirror's parameters. */
-  export interface IHandMirrorParams
-    extends Record<HandMirrorDimension, number> {
+  export interface IHandMirrorParams extends Record<
+    HandMirrorDimension,
+    number
+  > {
     /** Selects the hand mirror. */
     kind: "handMirror";
 

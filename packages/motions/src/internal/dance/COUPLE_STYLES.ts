@@ -2,8 +2,22 @@ import type { coupleDance } from "./coupleDance";
 
 /** Where the hands of someone are who dances the leader's part alone, as if around a partner. */
 const ALONE: coupleDance.IStyle["alone"] = {
-  left: { from: { side: "shoulder" }, out: 1.3, up: 0, ahead: 0.6, fingers: { x: 0.3, y: 0.3, z: 1 }, palm: { x: -1, y: 0, z: 0 } },
-  right: { from: { side: "shoulder" }, out: 0, up: -0.3, ahead: 1, fingers: { x: -1, y: 0, z: 0.2 }, palm: { x: 0, y: 0, z: -1 } },
+  left: {
+    from: { side: "shoulder" },
+    out: 1.3,
+    up: 0,
+    ahead: 0.6,
+    fingers: { x: 0.3, y: 0.3, z: 1 },
+    palm: { x: -1, y: 0, z: 0 },
+  },
+  right: {
+    from: { side: "shoulder" },
+    out: 0,
+    up: -0.3,
+    ahead: 1,
+    fingers: { x: -1, y: 0, z: 0.2 },
+    palm: { x: 0, y: 0, z: -1 },
+  },
 };
 
 /** How a waltz and a salsa are danced. The numbers are authored choices. */

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 import type { IDeparting } from "./IDeparting";
 import type { ITimed } from "./ITimed";
@@ -34,37 +37,60 @@ export function listDeparting(
   const { staging, schedule: { seconds } } = timed;
   const { fixed, rig } = staging.bodies[body]!;
   const middle: number = (interval.start + interval.end) / 2;
-  const isInside = ({ start, end }: IAutoMovieMotionInterval): boolean => start < interval.end && interval.start < end;
-  const freed: ReturnType<typeof freedBy> = freedBy(staging, basesAt(staging, seconds, middle));
+  const isInside = ({ start, end }: IAutoMovieMotionInterval): boolean => start < interval.end &&
+    interval.start < end;
+  const freed: ReturnType<typeof freedBy> = freedBy(
+    staging,
+    basesAt(staging, seconds, middle),
+  );
   const closed: ReadonlySet<number> = new Set([
     ...roomFollowers(rig).values(),
-    ...holdLocks(timed, pieces).filter((one) => one.body === body && isInside(one.interval)).map(({ coordinate }) => coordinate),
+    ...holdLocks(timed, pieces).filter((one) => one.body === body && isInside(one.interval)).map((
+      { coordinate },
+    ) => coordinate),
     ...rig.couplings.flatMap((coupling) =>
       coupling.type === "loop" ? [...rig.coordinates.keys()].filter((one) => moves(one, coupling.a.link) !== moves(one, coupling.b.link)) : []),
   ]);
-  const free: readonly number[] = [...rig.coordinates.keys()].filter((coordinate) => {
+  const free: readonly number[] = [...rig.coordinates.keys()].filter((
+    coordinate,
+  ) => {
     const { least, link, most } = rig.coordinates[coordinate]!;
     return link > 0 && least < most && !closed.has(coordinate) && freed(body, coordinate) &&
       !isRated(timed, body, coordinate, middle) && !isRolled(timed, body, coordinate, middle);
   });
 
   // Whatever holds a link at some second inside holds it over all of the time, as the movement leads it.
-  const tied: readonly number[] = [...new Set(staging.statements.flatMap(({ statement, frames }, number): readonly number[] => {
-    if (statement.type !== "relation" && statement.type !== "goal" && statement.type !== "path") return [];
+  const tied: readonly number[] = [...new Set(staging.statements.flatMap((
+    { statement, frames },
+    number,
+  ): readonly number[] => {
+    if (
+      statement.type !== "relation" && statement.type !== "goal" && statement.type !== "path"
+    )
+      return [];
     if (!isInside(statementInterval(staging, seconds, number))) return [];
     // A body that this one carries goes with it and ties it to nothing.
-    if (pieces.some((one) => one.body !== body && one.holder === number && overlapInTime(one.interval, interval))) return [];
+    if (
+      pieces.some((one) => one.body !== body && one.holder === number && overlapInTime(one.interval, interval))
+    )
+      return [];
     const own: readonly number[] = frames.flatMap((frame) => (frame.type === "fixed" && frame.body === body ? [frame.link] : []));
     return own.length === frames.length ? [] : own;
   }))];
-  const isHeld = (coordinate: number): boolean => tied.some((link) => moves(coordinate, link));
-  const coordinates: readonly number[] = free.filter((coordinate) => !isHeld(coordinate) && links.some((link) => moves(coordinate, link)));
+  const isHeld = (coordinate: number): boolean => tied.some((link) =>
+    moves(coordinate, link),
+  );
+  const coordinates: readonly number[] = free.filter(
+    (coordinate) => !isHeld(coordinate) && links.some((link) => moves(coordinate, link)),
+  );
   const whole: IAutoMovieResolvedPieces | undefined = pieces.find(
     (one) => one.body === body && one.interval.start <= interval.start && interval.end <= one.interval.end,
   );
   const isOpen: boolean =
     !fixed && whole !== undefined && !tied.includes(0) &&
-    rootSections(timed, true).filter((one) => one.body === body && isInside(one.interval)).every(({ by }) => by === "rest");
+    rootSections(timed, true).filter((one) => one.body === body && isInside(one.interval)).every((
+      { by },
+    ) => by === "rest");
   const holder: number = whole?.holder ?? -1;
   return [
     ...(coordinates.length > 0 ? [{ body, interval, coordinates, holder, root: false, tied: [], follow: [] }] : []),

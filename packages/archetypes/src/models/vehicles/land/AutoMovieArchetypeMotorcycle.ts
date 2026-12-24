@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { MOTORCYCLE_LEAN } from "../../../internal/vehicle-structures/MOTORCYCLE_LEAN";
 import { MOTORCYCLE_MODELS } from "../../../internal/vehicle-structures/MOTORCYCLE_MODELS";
 import { MOTORCYCLE_UNITS } from "../../../internal/vehicle-structures/MOTORCYCLE_UNITS";
 import { createMotorcycleArchetype } from "../../../internal/vehicle-structures/createMotorcycleArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** The canonical producer and authoring contract. */
 export namespace AutoMovieArchetypeMotorcycle {
@@ -44,7 +44,10 @@ export namespace AutoMovieArchetypeMotorcycle {
   export type Kind = "motorcycle" | "scooter";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ motorcycle: true, scooter: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    motorcycle: true,
+    scooter: true,
+  });
 
   /**
    * The affordance ids:

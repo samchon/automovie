@@ -17,6 +17,17 @@ export function sourceRows(
   column: number,
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
-  const borders: readonly ILeadBorder[] = Array.from({ length: rows.length / width }, (_, row) => ({ weights: [1], value: rows[width * row]! }));
-  return sourceFollower(context, number, follower, [leader], borders, ([value]) => rowPlane(rows, width, column, value!), interval);
+  const borders: readonly ILeadBorder[] = Array.from(
+    { length: rows.length / width },
+    (_, row) => ({ weights: [1], value: rows[width * row]! }),
+  );
+  return sourceFollower(
+    context,
+    number,
+    follower,
+    [leader],
+    borders,
+    ([value]) => rowPlane(rows, width, column, value!),
+    interval,
+  );
 }

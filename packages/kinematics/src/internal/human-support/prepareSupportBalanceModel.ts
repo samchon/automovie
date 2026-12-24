@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryBoneIndex as Index,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
@@ -55,7 +55,10 @@ export function prepareSupportBalanceModel(rig: IRig) {
     model,
     totalMass,
     jacobianSegments,
-    enclosure(root: Frame, bones: Bones): Balance.ICenterOfMassEnclosure | undefined {
+    enclosure(
+      root: Frame,
+      bones: Bones,
+    ): Balance.ICenterOfMassEnclosure | undefined {
       const result: Balance.ICenterOfMassEnclosureResult =
         Balance.resolveCenterOfMassEnclosure(model, bones, root);
       return result.success ? result.value : undefined;

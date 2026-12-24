@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieSequenceGap, IAutoMovieSequenceShot } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieSequenceGap,
+  IAutoMovieSequenceShot,
+} from "@automovie/interface";
 
 import type { IRatio } from "./IRatio";
 import type { ISourceRange } from "./ISourceRange";

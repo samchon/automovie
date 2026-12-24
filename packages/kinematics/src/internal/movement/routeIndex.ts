@@ -1,5 +1,9 @@
 // Right-continuous at a key, clamped outside the published clock.
-export function routeIndex<T>(rows: readonly T[], time: number, start: (row: T) => number): number {
+export function routeIndex<T>(
+  rows: readonly T[],
+  time: number,
+  start: (row: T) => number,
+): number {
   let lo: number = 0;
   let hi: number = rows.length;
   while (lo < hi) {

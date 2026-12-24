@@ -53,7 +53,11 @@ export function createFaceMaskArchetype(
     ...FACE_MASK_BUILD,
     ...build,
   };
-  const limp = sheetOf(sheet, "x", ["earLoopLeft", "earLoopRight", "noseBridge"]);
+  const limp = sheetOf(sheet, "x", [
+    "earLoopLeft",
+    "earLoopRight",
+    "noseBridge",
+  ]);
   const width = quantity("width");
   const height = quantity("height");
   const depth = quantity("depth");
@@ -136,7 +140,9 @@ export function createFaceMaskArchetype(
       id,
       scaled(0.5, thickness),
       paint.pleatColor,
-      [-0.49, -0.25, 0.25, 0.49].map((share) => onFront(scaled(share, width), y)),
+      [-0.49, -0.25, 0.25, 0.49].map((share) =>
+        onFront(scaled(share, width), y),
+      ),
     );
   const shell: Node<IAutoMovieModelElement>[] = cup
     ? [

@@ -10,7 +10,12 @@ import { LONGEST_STEP } from "./LONGEST_STEP";
  *
  * @param stride The multiple of that length a style asks for.
  */
-export function resolveStepLength(speed: number, hipHeight: number, stride: number): number {
+export function resolveStepLength(
+  speed: number,
+  hipHeight: number,
+  stride: number,
+): number {
   const froude: number = speed * speed / (Gravity.STANDARD * hipHeight);
-  return hipHeight * Math.min(LONGEST_STEP, stride * 1.2 * Math.sqrt(Math.sqrt(froude)));
+  return hipHeight *
+    Math.min(LONGEST_STEP, stride * 1.2 * Math.sqrt(Math.sqrt(froude)));
 }

@@ -1,7 +1,7 @@
+import { DEFAULT_MORPH_LIMITS } from "./DEFAULT_MORPH_LIMITS";
 import type { IMorphCounts } from "./IMorphCounts";
 import type { IMorphLimits } from "./IMorphLimits";
 import type { IMorphTexture } from "./IMorphTexture";
-import { DEFAULT_MORPH_LIMITS } from "./DEFAULT_MORPH_LIMITS";
 import { morphTextureSize } from "./morphTextureSize";
 
 /**
@@ -13,10 +13,17 @@ import { morphTextureSize } from "./morphTextureSize";
  * whose normals never change has no texture for them. The renderer allocates
  * this plan and the inventory prices it.
  */
-export function planMorphTextures(counts: IMorphCounts, limits: IMorphLimits = DEFAULT_MORPH_LIMITS): IMorphTexture[] {
+export function planMorphTextures(
+  counts: IMorphCounts,
+  limits: IMorphLimits = DEFAULT_MORPH_LIMITS,
+): IMorphTexture[] {
   if (counts.targets > limits.targets)
     throw new RangeError(`Sparse morph layout supports at most ${limits.targets} targets per region, received ${counts.targets}.`);
-  const plan = (role: IMorphTexture["role"], entries: number, texelBytes: number): IMorphTexture => {
+  const plan = (
+    role: IMorphTexture["role"],
+    entries: number,
+    texelBytes: number,
+  ): IMorphTexture => {
     const [width, height, layers] = morphTextureSize(entries, limits);
     return { role, width, height, layers, texelBytes };
   };

@@ -75,7 +75,12 @@ export namespace AutoMovieMotionHumanTool {
     };
     const stroke: IAutoMovieMotionHumanRepeat.IStroke =
       props.stroke.type === "pivot"
-        ? { type: "pivot", goal: props.on, about: props.stroke.about ?? "wrist", angle: props.stroke.angle }
+        ? {
+            type: "pivot",
+            goal: props.on,
+            about: props.stroke.about ?? "wrist",
+            angle: props.stroke.angle,
+          }
         : props.stroke.type === "between"
           ? {
               type: "between",
@@ -84,15 +89,28 @@ export namespace AutoMovieMotionHumanTool {
             }
           : props.stroke.type === "twist"
             ? { type: "twist", effector, angle: props.stroke.angle }
-            : { type: "trace", effector, path: props.stroke.path, frame: props.on };
-    const face: IAutoMovieMotionFrameTarget = { type: "site", entity: props.prop, site };
+            : {
+                type: "trace",
+                effector,
+                path: props.stroke.path,
+                frame: props.on,
+              };
+    const face: IAutoMovieMotionFrameTarget = {
+      type: "site",
+      entity: props.prop,
+      site,
+    };
     const travel = { type: "frames", from: face, to: goal.target } as const;
     return {
       clock: {
         phases: [
           {
             name: "approach",
-            length: reachLength(props.approach, { type: "aimed", reach: travel, target: 0 }),
+            length: reachLength(props.approach, {
+              type: "aimed",
+              reach: travel,
+              target: 0,
+            }),
             event: false,
           },
           {
@@ -114,7 +132,10 @@ export namespace AutoMovieMotionHumanTool {
           },
           {
             name: "recover",
-            length: reachLength(props.recover, { type: "transport", reach: travel }),
+            length: reachLength(props.recover, {
+              type: "transport",
+              reach: travel,
+            }),
           },
         ],
         ...(props.manner === undefined ? {} : { manner: props.manner }),

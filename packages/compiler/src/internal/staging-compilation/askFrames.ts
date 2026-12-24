@@ -18,18 +18,27 @@ import { nameSecond } from "./nameSecond";
  *
  * @param part What the name of the answer ends with.
  */
-export function askFrames(timed: ITimed, second: number, asked: readonly IAskedFrame[], part: string): IAutoMovieStagingResult<ITimed> {
+export function askFrames(
+  timed: ITimed,
+  second: number,
+  asked: readonly IAskedFrame[],
+  part: string,
+): IAutoMovieStagingResult<ITimed> {
   const { passes, staging, schedule } = timed;
   const moment: number = schedule.seconds.length;
   const weakest: AutoMovieStagingRank = 1 + Math.max(
-    0, ...staging.statements.map(({ rank }) => rank ?? 0), ...asked.map(({ rank }) => rank ?? 0),
+    0, ...staging.statements.map(({ rank }) => rank ?? 0), ...asked.map((
+      { rank },
+    ) => rank ?? 0),
   );
   const wished: IAutoMovieResolvedStaging = {
     ...staging,
     moments: [...staging.moments, { statement: null, side: "at", second, between: null, shift: 0 }],
     statements: [
       ...staging.statements,
-      ...asked.map(({ statement: number, in: within, frame, hold, rank }): IAutoMovieResolvedStatement => {
+      ...asked.map((
+        { statement: number, in: within, frame, hold, rank },
+      ): IAutoMovieResolvedStatement => {
         const { address, location, statement } = staging.statements[number]!;
         return {
           address,
@@ -47,10 +56,21 @@ export function askFrames(timed: ITimed, second: number, asked: readonly IAskedF
       }),
     ],
   };
-  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(`${staging.staging.id}/${nameSecond(timed, second)}/${part}`, { staging: wished });
+  const reads: IAutoMovieStagingResult<IAutoMovieResolvedReads> = passes.findReads(
+    `${staging.staging.id}/${nameSecond(timed, second)}/${part}`,
+    { staging: wished },
+  );
   if (!reads.success) return reads;
   return {
     success: true,
-    value: { ...timed, staging: wished, reads: reads.value, schedule: { ...schedule, seconds: Float64Array.of(...schedule.seconds, second) } },
+    value: {
+      ...timed,
+      staging: wished,
+      reads: reads.value,
+      schedule: {
+        ...schedule,
+        seconds: Float64Array.of(...schedule.seconds, second),
+      },
+    },
   };
 }

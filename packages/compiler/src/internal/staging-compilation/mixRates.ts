@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose, IAutoMovieStagingVelocity, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingVelocity,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IArrival } from "./IArrival";
 import { rateAlong } from "./rateAlong";
@@ -25,11 +29,19 @@ export function mixRates(
     if (one.most === null) continue;
     const from: number = rateAlong(still, one);
     const to: number = rateAlong(asked, one);
-    if (from <= one.most && to > one.most) share = Math.min(share, (one.most - from) / (to - from));
+    if (from <= one.most && to > one.most)
+      share = Math.min(share, (one.most - from) / (to - from));
   }
   const mix = (a: number, b: number): number => a + share * (b - a);
-  const between = (a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieGeometryVector3.addScaled(a, AutoMovieGeometryVector3.subtract(b, a), share);
+  const between = (
+    a: IAutoMovieVector3,
+    b: IAutoMovieVector3,
+  ): IAutoMovieVector3 =>
+    AutoMovieGeometryVector3.addScaled(
+      a,
+      AutoMovieGeometryVector3.subtract(b, a),
+      share,
+    );
   return {
     bodies: asked.bodies.map((body): IAutoMovieResolvedPose.IBody => {
       const other: IAutoMovieResolvedPose.IBody = still.bodies.find((one) => one.body === body.body)!;
@@ -40,7 +52,8 @@ export function mixRates(
               linear: between(other.velocity.linear, body.velocity.linear),
               angular: between(other.velocity.angular, body.velocity.angular),
             };
-      if (body.rates === null || other.rates === null) return { ...body, velocity };
+      if (body.rates === null || other.rates === null)
+        return { ...body, velocity };
       const rates: Float64Array = body.rates.map((rate, coordinate) => mix(other.rates![coordinate]!, rate));
       for (const { body: number, freedom, way, most } of arrivals)
         if (number === body.body && freedom !== "root" && most !== null)

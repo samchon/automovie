@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readClearances } from "../internal/clearance/readClearances";
 import type { AutoMoviePhysicsClearancePreparing } from "./AutoMoviePhysicsClearancePreparing";
@@ -66,7 +69,9 @@ export namespace AutoMoviePhysicsClearanceReading {
    * the answer is `null` then, and all others have their reading. The cost grows with the
    * pairs that are nearer than `near`.
    */
-  export function read(props: IProps): IAutoMovieStagingResult<readonly IReading[], readonly (IReading | null)[]> {
+  export function read(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IReading[], readonly (IReading | null)[]> {
     return readClearances(props);
   }
 }

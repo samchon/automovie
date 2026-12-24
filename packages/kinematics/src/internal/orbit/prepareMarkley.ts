@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 const { powBinary64 } = AutoMovieGeometryBinary64Operations;
 

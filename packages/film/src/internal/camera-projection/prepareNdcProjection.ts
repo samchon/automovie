@@ -4,7 +4,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieDeliveryCropNdc } from "./IAutoMovieDeliveryCropNdc";
-
 import type { INdcPoint } from "./INdcPoint";
 import { deliveryCropNdc } from "./deliveryCropNdc";
 

@@ -29,9 +29,13 @@ export function settleHumanOpenings(
 ): Float64Array {
   const { positions, indices, owners } = mesh;
   const coordinates: Float64Array = mesh.coordinates.slice();
-  const numbers: number[] = owners.map((name) => openings.findIndex((parts) => parts.includes(name)) + 1);
+  const numbers: number[] = owners.map(
+    (name) => openings.findIndex((parts) => parts.includes(name)) + 1,
+  );
   const drawn: Int32Array = new Int32Array(coordinates.length / 3);
-  for (let v = 0; v < drawn.length; ++v) drawn[v] = numbers[coordinates[3 * v]!]!;
+  for (let v = 0; v < drawn.length; ++v)
+    drawn[v] = numbers[coordinates[3 *
+    v]!]!;
   const labels: Int32Array = drawn.slice();
   keepHumanOpeningPatches(indices, labels);
   trimHumanOpeningRims(indices, labels);
@@ -50,7 +54,12 @@ export function settleHumanOpenings(
       detail: `No vertex of the skin belongs to ${parts.join(" or ")}. The skin is drawn closed there.`,
     });
   });
-  const alone: number[] = addressHumanSkinVertices({ positions, indices }, labels, changed, coordinates);
+  const alone: number[] = addressHumanSkinVertices(
+    { positions, indices },
+    labels,
+    changed,
+    coordinates,
+  );
   if (alone.length) notes.push({
     node: "skin",
     contract: "an address names one vertex",

@@ -34,7 +34,12 @@ export function admitRecoveryCameraScene(
     );
   const budget: typeof input.budget = input.budget;
   const { maxViews, maxSeedPairs } = budget;
-  if ((maxViews !== undefined && maxViews < 2) || (maxSeedPairs !== undefined && maxSeedPairs < 1))
+  if (
+    (maxViews !== undefined &&
+    maxViews < 2) ||
+    (maxSeedPairs !== undefined &&
+    maxSeedPairs < 1)
+  )
     return refuseRecoveryAdmission(
       "$input.budget", budget, "At least two views and one seed pair where a limit is given.",
       "invalid-camera-scene: invalid view or seed pair limit",

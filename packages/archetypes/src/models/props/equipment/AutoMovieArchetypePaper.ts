@@ -1,9 +1,10 @@
-import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import type {
   IAutoMovieCompilerLocation,
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+
+import type { StationeryDrawDimension } from "../../../internal/handheld-accessories/StationeryDrawDimension";
 import { createPaperArchetype } from "../../../internal/handheld-accessories/createPaperArchetype";
 
 /** Constructs a loose sheet or a map with hinged panels. */

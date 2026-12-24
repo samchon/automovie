@@ -1,9 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeRake } from "../../models/props/tool/AutoMovieArchetypeRake";
+import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
-import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -34,13 +34,6 @@ const REFERENCE: Readonly<
     handleDiameter: 0.028,
   },
 };
-
-/** A rake's tines when its author states none, and a gap as wide as this many of them. */
-const TINES: number = 14;
-const GAP: number = 3;
-
-/** How deep the tines' common root sits in the head bar, a share of the bar. */
-const ROOT: number = 0.25;
 
 /**
  * A garden rake or a hoe: a crosswise head on a long handle, the tines or the
@@ -197,3 +190,10 @@ export function createRakeArchetype(
     physics: { mass: quantity("mass"), material: "steel" },
   };
 }
+/** A rake's tines when its author states none, and a gap as wide as this many of them. */
+const TINES: number = 14;
+
+const GAP: number = 3;
+
+/** How deep the tines' common root sits in the head bar, a share of the bar. */
+const ROOT: number = 0.25;

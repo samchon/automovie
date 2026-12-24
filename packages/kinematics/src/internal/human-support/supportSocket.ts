@@ -1,7 +1,14 @@
-import { AutoMovieGeometryBoneIndex as Index, AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
-import type { AutoMovieHumanoidBone, IAutoMovieResolvedBones, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryRigidTransform as Rigid,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMovieResolvedBones,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 
 // Drake a09e1934 math/rigid_transform.h:760-769,809-817 and
 // math/test/rigid_transform_test.cc:446-514. A toe socket belongs to the toes.
@@ -17,5 +24,7 @@ export function supportSocket(
   if (site.bone === bone) return site.frame;
   const carrier = bones[Index[bone]];
   const frame = rigSite(rig, bones, name);
-  return carrier && frame ? Rigid.prepareRelative(Rigid.bone(carrier))(frame) : undefined;
+  return carrier && frame
+    ? Rigid.prepareRelative(Rigid.bone(carrier))(frame)
+    : undefined;
 }

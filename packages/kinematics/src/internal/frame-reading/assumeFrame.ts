@@ -12,5 +12,9 @@ export function assumeFrame(
   fix: string,
 ): IAutoMovieStagingResult<IFramePlace> {
   const { errors } = refuseFrame("missing", told, expected, reason, fix);
-  return { success: true, value, warnings: errors.map((error) => ({ ...error, severity: "warning" })) };
+  return {
+    success: true,
+    value,
+    warnings: errors.map((error) => ({ ...error, severity: "warning" })),
+  };
 }

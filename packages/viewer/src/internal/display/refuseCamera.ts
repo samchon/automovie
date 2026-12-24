@@ -8,7 +8,9 @@ import type * as THREE from "three";
  * @returns The reason, or null for a camera that can draw.
  */
 export function refuseCamera(camera: THREE.Camera): string | null {
-  const name: string = camera.name === "" ? "The camera" : `The camera "${camera.name}"`;
+  const name: string = camera.name === ""
+    ? "The camera"
+    : `The camera "${camera.name}"`;
   for (const [part, matrix] of [
     ["place in the world", camera.matrixWorld],
     ["projection", camera.projectionMatrix],

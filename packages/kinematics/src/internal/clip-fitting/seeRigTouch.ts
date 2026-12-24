@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieRigidTransform } from "@automovie/interface";
 
 import type { IClipFrame } from "./IClipFrame";
@@ -16,12 +19,23 @@ import { seeClipTouch } from "./seeClipTouch";
  *
  * @param body The swept links of the rig.
  */
-export function seeRigTouch(touch: IClipTouch, frame: IClipFrame, body: Float64Array, scale: number): IAutoMovieRigidTransform {
+export function seeRigTouch(
+  touch: IClipTouch,
+  frame: IClipFrame,
+  body: Float64Array,
+  scale: number,
+): IAutoMovieRigidTransform {
   const { stands, scale: own } = touch.entry;
   if (!stands) {
-    const { position, rotation }: IAutoMovieRigidTransform = seeClipTouch(touch, frame);
+    const { position, rotation }: IAutoMovieRigidTransform = seeClipTouch(
+      touch,
+      frame,
+    );
     return { position: V.scale(position, own ?? scale), rotation };
   }
-  const link: IAutoMovieRigidTransform = { position: clipPlaceAt(body, 7 * touch.link), rotation: clipTurnAt(body, 7 * touch.link + 3) };
+  const link: IAutoMovieRigidTransform = {
+    position: clipPlaceAt(body, 7 * touch.link),
+    rotation: clipTurnAt(body, 7 * touch.link + 3),
+  };
   return Rigid.prepareRelative(stands)(Rigid.prepareCompose(link)(touch.frame));
 }

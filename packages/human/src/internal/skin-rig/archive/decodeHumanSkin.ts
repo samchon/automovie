@@ -54,7 +54,10 @@ export function decodeHumanSkin(
   const storeBytes: Uint8Array = new Uint8Array(store);
   storeBytes.set(bytes.subarray(start, end));
   const storeView: DataView = new DataView(store);
-  const tensors: HumanSkinTensorReader = new HumanSkinTensorReader(header, store.byteLength);
+  const tensors: HumanSkinTensorReader = new HumanSkinTensorReader(
+    header,
+    store.byteLength,
+  );
   // All expanded index tensors together may occupy at most eight times
   // the preceding payload. Sparse morph indices compress to tiny runs.
   let packedIndices: number = 0;

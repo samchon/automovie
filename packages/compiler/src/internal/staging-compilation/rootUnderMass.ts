@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -46,31 +50,69 @@ export function rootUnderMass(
 ): IAutoMovieStagingResult<IRootCurves> {
   const { passes, staging } = timed;
   const { body, phases, until } = group;
-  const interval: IAutoMovieMotionInterval = { start: phases[0]!.interval.start, end: until };
-  const turned: ReturnType<typeof turnRoot> = turnRoot(timed, pieces, group, isHeld);
+  const interval: IAutoMovieMotionInterval = {
+    start: phases[0]!.interval.start,
+    end: until,
+  };
+  const turned: ReturnType<typeof turnRoot> = turnRoot(
+    timed,
+    pieces,
+    group,
+    isHeld,
+  );
   if (!turned.success) return turned;
 
-  const read = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
-    const record: IAutoMovieResolvedMass = massDuring(masses, body, second, side)!;
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
+    const record: IAutoMovieResolvedMass = massDuring(
+      masses,
+      body,
+      second,
+      side,
+    )!;
     const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-      passes, staging, pieces, bodies: record.bodies, second, side,
+      passes,
+      staging,
+      pieces,
+      bodies: record.bodies,
+      second,
+      side,
     });
     if (!pose.success) return pose;
-    const mass: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, pose.value, record.bodies);
+    const mass: IAutoMovieStagingResult<IMassState> = massAt(
+      passes,
+      staging,
+      pose.value,
+      record.bodies,
+    );
     if (!mass.success) return mass;
-    const turn: ReturnType<typeof turned.value.read> = turned.value.read(second, side);
+    const turn: ReturnType<typeof turned.value.read> = turned.value.read(
+      second,
+      side,
+    );
     if (!turn.success) return turn;
-    const { root, velocity } = pose.value.bodies.find((one) => one.body === body)!;
+    const { root, velocity } = pose.value.bodies.find(
+      (one) => one.body === body,
+    )!;
     const { place: seen } = relativeMotion(
       { at: root, velocity: velocity! },
       {
-        at: { position: mass.value.centre, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        at: {
+          position: mass.value.centre,
+          rotation: { x: 0, y: 0, z: 0, w: 1 },
+        },
         velocity: { linear: mass.value.velocity, angular: NONE },
       },
     );
     const { rotation, angular } = turn.value;
     const outward = ([x, y, z]: Float64Array): IAutoMovieVector3 =>
-      AutoMovieGeometryQuaternion.rotateVector(rotation, { x: x!, y: y!, z: z! });
+      AutoMovieGeometryQuaternion.rotateVector(rotation, {
+        x: x!,
+        y: y!,
+        z: z!,
+      });
     const arm: IAutoMovieVector3 = outward(seen.values);
     const swing: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
       AutoMovieGeometryVector3.cross(angular, arm),
@@ -80,7 +122,10 @@ export function rootUnderMass(
     return {
       success: true,
       value: relativeMotion(WORLD, {
-        at: { position: AutoMovieGeometryVector3.subtract(centre, arm), rotation },
+        at: {
+          position: AutoMovieGeometryVector3.subtract(centre, arm),
+          rotation,
+        },
         velocity: {
           linear: AutoMovieGeometryVector3.subtract(
             AutoMovieGeometryVector3.subtract(rate, swing),

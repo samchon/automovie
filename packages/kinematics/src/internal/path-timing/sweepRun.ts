@@ -1,11 +1,11 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import type { ITimingProfile } from "./ITimingProfile";
 import type { ITimingRow } from "./ITimingRow";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
 import type { ITimingTrack } from "./ITimingTrack";
-import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { cellRows } from "./cellRows";
 import { clipCell } from "./clipCell";
 import { profilePieces } from "./profilePieces";
@@ -14,9 +14,6 @@ import { refusePath } from "./refusePath";
 import { refuseStill } from "./refuseStill";
 import { sweepForward } from "./sweepForward";
 import { timingGrid } from "./timingGrid";
-
-/** Share by which the greatest squared rate of a place is taken lower, above rounding. */
-const SHRINK = 1e-9;
 
 /**
  * The fastest pace of curves that bend: one sweep back, one forward.
@@ -33,18 +30,27 @@ export function sweepRun(
 ): IAutoMovieStagingResult<ITimingRun> {
   const places: readonly number[] = timingGrid(tracks, from, to);
   const count: number = places.length - 1;
-  const rows: (readonly ITimingRow[])[] = new Array<readonly ITimingRow[]>(count);
+  const rows: (readonly ITimingRow[])[] = new Array<readonly ITimingRow[]>(
+    count,
+  );
   const least: number[] = new Array<number>(count + 1);
   const most: number[] = new Array<number>(count + 1);
   least[count] = end ** 2;
   most[count] = end ** 2;
   for (let cell: number = count - 1; cell >= 0; --cell) {
-    const bounds: readonly ITimingRow[] = cellRows(tracks, places[cell], places[cell + 1]);
+    const bounds: readonly ITimingRow[] = cellRows(
+      tracks,
+      places[cell],
+      places[cell + 1],
+    );
     rows[cell] = bounds;
     const [low, high]: readonly number[] = [least[cell + 1], most[cell + 1]];
     const free: "gain" | "loss" | null =
-      !bounds.some(({ right, by }: ITimingRow): boolean => right > 0 && by !== "speed") ? "gain"
-        : !bounds.some(({ right, by }: ITimingRow): boolean => right < 0 && by !== "speed") ? "loss" : null;
+      !bounds.some(({ right, by }: ITimingRow): boolean => right > 0 && by !== "speed")
+        ? "gain"
+        : !bounds.some(({ right, by }: ITimingRow): boolean => right < 0 && by !== "speed")
+          ? "loss"
+          : null;
     if (free !== null)
       return refusePath({
         kind: "missing",
@@ -56,11 +62,18 @@ export function sweepRun(
     // Each row alone bounds the first squared rate over the range of the last one.
     const widest: number = bounds.reduce(
       (width: number, { left, right }: ITimingRow): number =>
-        left > 0 ? Math.min(width, Math.max(1 - right * low, 1 - right * high) / left) : width,
+        left > 0
+          ? Math.min(width, Math.max(1 - right * low, 1 - right * high) / left)
+          : width,
       Infinity,
     );
     let corners: readonly (readonly [number, number])[] = widest < Infinity && widest >= 0
-      ? [[0, low], [widest, low], [widest, high], [0, high]]
+      ? [
+          [0, low],
+          [widest, low],
+          [widest, high],
+          [0, high],
+        ]
       : [];
     for (const row of bounds) corners = clipCell(corners, row);
     if (corners.length === 0)
@@ -71,13 +84,20 @@ export function sweepRun(
         reason: `No speed at parameter ${Number(places[cell].toPrecision(6))} leads to the speed at the end within all limits.`,
         fix: "State a lower speed at the end, a longer way or greater limits.",
       });
-    const firsts: number[] = corners.map(([x]: readonly [number, number]): number => x);
+    const firsts: number[] = corners.map(
+      ([x]: readonly [number, number]): number => x,
+    );
     least[cell] = Math.min(...firsts);
     most[cell] = Math.max(least[cell], Math.max(...firsts) * (1 - SHRINK));
   }
   const square: number = start ** 2;
   // The square of a speed differs by twice the share of the speed.
-  if (square > most[0] * (1 + 2 * DURATION_CLOSENESS) || square < least[0] * (1 - 2 * DURATION_CLOSENESS))
+  if (
+    square > most[0] * (1 +
+    2 * DURATION_CLOSENESS) ||
+    square < least[0] * (1 -
+    2 * DURATION_CLOSENESS)
+  )
     return refusePath({
       kind: "missed",
       value: start,
@@ -86,13 +106,35 @@ export function sweepRun(
       fix: "Begin with a speed in this range, or state greater limits.",
     });
   const begin: number = Math.min(most[0], Math.max(least[0], square));
-  const fast: ITimingProfile = sweepForward(places, rows, least, most, begin, true);
-  const slow: ITimingProfile = sweepForward(places, rows, least, most, begin, false);
-  const stands: number = fast.squares.findIndex((rate: number, at: number): boolean => at < count && rate + fast.squares[at + 1] === 0);
+  const fast: ITimingProfile = sweepForward(
+    places,
+    rows,
+    least,
+    most,
+    begin,
+    true,
+  );
+  const slow: ITimingProfile = sweepForward(
+    places,
+    rows,
+    least,
+    most,
+    begin,
+    false,
+  );
+  const stands: number = fast.squares.findIndex(
+    (rate: number, at: number): boolean => at < count && rate + fast.squares[at + 1] === 0,
+  );
   if (stands >= 0)
     return refuseStill(`At parameter ${Number(places[stands].toPrecision(6))} a limit of 0 holds the way.`);
   return {
     success: true,
-    value: profileRun(fast, slow, false, (profile: ITimingProfile) => ({ success: true, value: profilePieces(profile) })),
+    value: profileRun(fast, slow, false, (profile: ITimingProfile) => ({
+      success: true,
+      value: profilePieces(profile),
+    })),
   };
 }
+
+/** Share by which the greatest squared rate of a place is taken lower, above rounding. */
+const SHRINK = 1e-9;

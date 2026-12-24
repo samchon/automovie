@@ -125,7 +125,10 @@ function axleOf<D extends string, Id extends string>(
 function crownOf<D extends string, Id extends string>(
   row: ICastorRow<D, Id>,
 ): Bind<number, D> {
-  return difference(row.under, sum(scaled(2, row.radius), scaled(0.5, row.leg)));
+  return difference(
+    row.under,
+    sum(scaled(2, row.radius), scaled(0.5, row.leg)),
+  );
 }
 
 /** The fork's turn about its pin, half a turn each way: the two ends meet. */
@@ -139,7 +142,10 @@ function swivelOf<D extends string, Id extends string>(
     at: {
       part: null,
       offset: { x: row.x, y: row.under, z: row.z },
-      facing: { out: { x: 0, y: 1, z: 0 }, along: { x: 0, y: 0, z: row.toward } },
+      facing: {
+        out: { x: 0, y: 1, z: 0 },
+        along: { x: 0, y: 0, z: row.toward },
+      },
     },
     travel: 180,
     reverse: 180,

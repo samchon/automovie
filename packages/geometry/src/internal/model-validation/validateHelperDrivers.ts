@@ -1,4 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -10,8 +9,8 @@ import type {
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { prepareHelperDriverWeights } from "../helper-joints/prepareHelperDriverWeights";
-
 import { validateHelperDriverExample } from "./validateHelperDriverExample";
 
 const DEFAULT_JOINT_AXES = AutoMovieGeometryKinematicsOperations.DEFAULT_JOINT_AXES;

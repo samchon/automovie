@@ -52,7 +52,8 @@ export namespace AutoMovieGeometryLoftAssembly {
     // A part and its reflection share one loft.
     const solids: Map<ISketch, ILoftSolid> = new Map();
     const compose = (node: INode): ILoftComposition => {
-      if (node.type !== "part") return { ...node, children: node.children.map(compose) };
+      if (node.type !== "part")
+        return { ...node, children: node.children.map(compose) };
       const { name, sketch, mirrored } = node;
       let solid: ILoftSolid | undefined = solids.get(sketch);
       if (!solid) solids.set(sketch, (solid = prepareLoftSolid(sketch)));
@@ -62,7 +63,11 @@ export namespace AutoMovieGeometryLoftAssembly {
   }
 
   /** Prepare the signed distance of points to one part, negative inside. */
-  export function prepareDistance(sketch: ISketch): (point: AutoMovieVector3Tuple) => number {
+  export function prepareDistance(
+    sketch: ISketch,
+  ): (
+    point: AutoMovieVector3Tuple,
+  ) => number {
     const solid: ILoftSolid = prepareLoftSolid(sketch);
     return ([x, y, z]) => readLoftSolid({ solid, root: 0 }, x, y, z)!.distance;
   }

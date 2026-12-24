@@ -1,14 +1,22 @@
 import type {
   IAutoMovieGeometryError,
+  IAutoMovieOrientedPlane,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieSweep,
-  IAutoMovieOrientedPlane,
   IAutoMovieSweepPath,
   IAutoMovieSweepSection,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieCompileSweepFeatureOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
+import type {
+  IAutoMovieCompileSweepGuideOutput,
+} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
@@ -36,14 +44,6 @@ import { pathSweepTransport } from "./pathSweepTransport";
 import { prepareGuideCorrection } from "./prepareGuideCorrection";
 import { prepareSweepFeature } from "./prepareSweepFeature";
 import { sampleSweepSection } from "./sampleSweepSection";
-import type {
-  IAutoMovieCompileSweepFeatureOutput,
-} from "../../geometry/sweep/IAutoMovieCompileSweepFeatureOutput";
-import type {
-  IAutoMovieCompileSweepGuideOutput,
-} from "../../geometry/sweep/IAutoMovieCompileSweepGuideOutput";
-import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
-import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Compile an evaluable sweep in metres. */
 export function compileSweepResult(

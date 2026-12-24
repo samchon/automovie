@@ -225,7 +225,10 @@ export namespace AutoMovieArchetypeEscalator {
   }
 
   /** Fixed geometry shared with the stationary frame, with its own mass and id. */
-  export interface ITread extends Pick<ISharedParams, "location" | "id" | "mass" | "plate" | "railOffset" | "railDiameter"> {
+  export interface ITread extends Pick<
+    ISharedParams,
+    "location" | "id" | "mass" | "plate" | "railOffset" | "railDiameter"
+  > {
     width: number;
     handrail: number;
   }

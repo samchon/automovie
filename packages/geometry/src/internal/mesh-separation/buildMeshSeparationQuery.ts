@@ -1,6 +1,3 @@
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
-import { AXES } from "./AXES";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMeshAttachmentCap,
@@ -14,6 +11,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { interpolateTrianglePoint } from "../interpolation/interpolation/interpolateTrianglePoint";
+import { AXES } from "./AXES";
 import type { IPreparedSeparationNode } from "./IPreparedSeparationNode";
 import type { IResidentTriangle } from "./IResidentTriangle";
 import type { ISeparationProjection } from "./ISeparationProjection";

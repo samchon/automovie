@@ -1,9 +1,9 @@
 import { EXPRESSION_PRESET_CHANNELS as internalEXPRESSION_PRESET_CHANNELS } from "../internal/expression-channels/EXPRESSION_PRESET_CHANNELS";
 import { FACIAL_CHANNEL_LAYOUT as internalFACIAL_CHANNEL_LAYOUT } from "../internal/expression-channels/FACIAL_CHANNEL_LAYOUT";
 import { FACIAL_CHANNEL_PROJECTION as internalFACIAL_CHANNEL_PROJECTION } from "../internal/expression-channels/FACIAL_CHANNEL_PROJECTION";
-import { flattenExpressionRecipe as internalflattenExpressionRecipe } from "../internal/expression-channels/flattenExpressionRecipe";
 import { HUMAN_FACE_SHAPES as internalHUMAN_FACE_SHAPES } from "../internal/expression-channels/HUMAN_FACE_SHAPES";
 import type { IFaceShapes as internalIFaceShapes } from "../internal/expression-channels/IFaceShapes";
+import { flattenExpressionRecipe as internalflattenExpressionRecipe } from "../internal/expression-channels/flattenExpressionRecipe";
 import { projectFacialChannels as internalprojectFacialChannels } from "../internal/expression-channels/projectFacialChannels";
 import { scaleFacialSides as internalscaleFacialSides } from "../internal/expression-channels/scaleFacialSides";
 

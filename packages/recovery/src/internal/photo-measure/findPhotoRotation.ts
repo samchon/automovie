@@ -1,4 +1,7 @@
-import type { IAutoMovieRecoveryPhotoSubject, IAutoMovieRecoveryPhotoView } from "@automovie/interface";
+import type {
+  IAutoMovieRecoveryPhotoSubject,
+  IAutoMovieRecoveryPhotoView,
+} from "@automovie/interface";
 
 /** The rotation of a view, or null for a name the subject does not declare. */
 export function findPhotoRotation(

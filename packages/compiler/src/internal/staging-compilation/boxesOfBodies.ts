@@ -1,5 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsLooseGrouping } from "@automovie/physics";
 
 import type { ITimed } from "./ITimed";
@@ -12,8 +16,22 @@ interface IBoxed extends IAutoMovieMotionInterval {
 }
 
 /** What is nowhere, and what can be anywhere. */
-const NOWHERE: readonly number[] = [Infinity, Infinity, Infinity, -Infinity, -Infinity, -Infinity];
-const ANYWHERE: readonly number[] = [-Infinity, -Infinity, -Infinity, Infinity, Infinity, Infinity];
+const NOWHERE: readonly number[] = [
+  Infinity,
+  Infinity,
+  Infinity,
+  -Infinity,
+  -Infinity,
+  -Infinity,
+];
+const ANYWHERE: readonly number[] = [
+  -Infinity,
+  -Infinity,
+  -Infinity,
+  Infinity,
+  Infinity,
+  Infinity,
+];
 
 /**
  * Tell in which boxes of the world a body with all its solids stays over the staging.
@@ -29,7 +47,10 @@ export function boxesOfBodies(
   pieces: readonly IAutoMovieResolvedPieces[],
 ): (body: number) => AutoMoviePhysicsLooseGrouping.IBoxes {
   const known: Map<number, readonly IBoxed[]> = new Map();
-  const whole: IAutoMovieMotionInterval = { start: schedule.phases[0]!.interval.start, end: schedule.phases.at(-1)!.interval.end };
+  const whole: IAutoMovieMotionInterval = {
+    start: schedule.phases[0]!.interval.start,
+    end: schedule.phases.at(-1)!.interval.end,
+  };
   const boxesOf = (body: number): readonly IBoxed[] => {
     const before: readonly IBoxed[] | undefined = known.get(body);
     if (before !== undefined) return before;
@@ -41,11 +62,15 @@ export function boxesOfBodies(
       .flatMap(({ interval, holder, place }): readonly IBoxed[] => {
         if (place === null) return [{ ...interval, box: ANYWHERE }];
         const own: readonly IBoxed[] = boxesOfCurve(place, interval);
-        if (holder === -1) return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
+        if (holder === -1)
+          return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
         const link: ReturnType<typeof holderLink> = holderLink(staging, body, holder);
         if (link === null) return [{ ...interval, box: ANYWHERE }];
-        if (link.body === -1) return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
-        const arm: number = Math.max(0, ...own.map(({ box }) => Math.hypot(...[0, 1, 2].map((axis) => Math.max(-box[axis]!, box[3 + axis]!)))));
+        if (link.body === -1)
+          return own.map((one) => ({ ...one, box: widen(one.box, reach) }));
+        const arm: number = Math.max(0, ...own.map(({ box }) => Math.hypot(...[0, 1, 2].map((
+          axis,
+        ) => Math.max(-box[axis]!, box[3 + axis]!)))));
         return boxesOf(link.body)
           .filter(({ start, end }) => start <= interval.end && interval.start <= end)
           .map(({ start, end, box }) => ({
@@ -76,7 +101,10 @@ export function boxesOfBodies(
 }
 
 /** One box for each piece of a curve of places. */
-function boxesOfCurve({ times, coefficients, repeats }: IAutoMovieStagedCurve, { start, end }: IAutoMovieMotionInterval): readonly IBoxed[] {
+function boxesOfCurve(
+  { times, coefficients, repeats }: IAutoMovieStagedCurve,
+  { start, end }: IAutoMovieMotionInterval,
+): readonly IBoxed[] {
   // A curve that repeats rises from pass to pass, and is bounded by nothing here.
   if (repeats !== undefined) return [{ start, end, box: ANYWHERE }];
   const last: number = times.length - 2;

@@ -22,5 +22,10 @@ export interface IRouteBody {
    *   the spot.
    * @param course Radians from the heading to the way it goes.
    */
-  carry(from: IRouteStand, pose: IRoutePose, course: number, turn: number | null): IRouteStand;
+  carry(
+    from: IRouteStand,
+    pose: IRoutePose,
+    course: number,
+    turn: number | null,
+  ): IRouteStand;
 }

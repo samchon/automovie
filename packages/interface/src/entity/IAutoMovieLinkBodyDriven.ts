@@ -7,8 +7,9 @@ import type { IAutoMovieLinkBodyDynamic } from "./IAutoMovieLinkBodyDynamic";
  * zero mass contribution can produce this variant. Missing measurements
  * cannot. Refuse requests for an independent dynamic response.
  */
-export interface IAutoMovieLinkBodyDriven<Link extends string = string>
-  extends Pick<IAutoMovieLinkBodyDynamic<Link>, "link" | "shapes" | "parts"> {
+export interface IAutoMovieLinkBodyDriven<
+  Link extends string = string,
+> extends Pick<IAutoMovieLinkBodyDynamic<Link>, "link" | "shapes" | "parts"> {
   /** This link contributes no mass or inertia of its own. */
   body: null;
   inertia?: never;

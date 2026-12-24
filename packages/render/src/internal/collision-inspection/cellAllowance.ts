@@ -1,5 +1,6 @@
-import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
+
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 
 /**
  * The tightest whole-part named allowance active over a whole closed motion
@@ -24,7 +25,8 @@ export function cellAllowance(
     )
       continue;
     if (!beforeAllowanceEnd(entry, start) || entry.startSeconds > end) continue;
-    if (entry.startSeconds > start || !beforeAllowanceEnd(entry, end)) return "split";
+    if (entry.startSeconds > start || !beforeAllowanceEnd(entry, end))
+      return "split";
     limit =
       limit === null
         ? entry.maxPenetration

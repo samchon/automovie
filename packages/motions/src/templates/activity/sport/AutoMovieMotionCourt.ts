@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameBetween, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieFrameBetween,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -26,7 +29,10 @@ import type { AutoMovieMotionSocial } from "../../interaction/social/AutoMovieMo
  */
 export namespace AutoMovieMotionCourt {
   /** A body that guards something against another one. */
-  export interface IGuard extends IAutoMovieMotionStart, Omit<AutoMovieMotionReach.ITarget, "target"> {
+  export interface IGuard
+    extends
+      IAutoMovieMotionStart,
+      Omit<AutoMovieMotionReach.ITarget, "target"> {
     /**
      * Between which frames the guard stays, such as the opponent and the basket. Weights say
      * how near to each.
@@ -66,7 +72,9 @@ export namespace AutoMovieMotionCourt {
    */
   export function guard(props: IGuard): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ end: guards, hold, approach, stiffness, by, rank, between, arrives, lasts: stays, steps, raises, looks, stance }) => {
+    return act(props, (
+      { end: guards, hold, approach, stiffness, by, rank, between, arrives, lasts: stays, steps, raises, looks, stance },
+    ) => {
       const { moments, end } = meets("arrival", arrives, stays);
       return {
         moments,
@@ -78,8 +86,14 @@ export namespace AutoMovieMotionCourt {
           })),
           ...stood(leading("arrival", arrives, end), at("arrival"), stance),
           ...(steps === null ? [] : [AutoMovieMotionPassage.steps({ ...steps, id: "steps", location, from: at("begin") })]),
-          ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
-          ...looks.map((look: AutoMovieMotionSocial.IAttends, index: number): StatementDraft =>
+          ...raises.map((
+            place: AutoMovieMotionReach.IThrough.IPlace,
+            index: number,
+          ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
+          ...looks.map((
+            look: AutoMovieMotionSocial.IAttends,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("arrival"), lasts: end })),
         ],
       };

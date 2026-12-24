@@ -1,4 +1,8 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelRepeat, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelRepeat,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import { compose, identity, of } from "../rigid-transforms/transform";
 import { prepareAxisAngle } from "../rotation/quaternion";
@@ -10,38 +14,65 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   count: number;
   closed: boolean;
   suffix(index: number): string;
-  frame(index: number, resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform): IAutoMovieTransform;
+  frame(
+    index: number,
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): IAutoMovieTransform;
 } {
   const { course, spacing, numbers, pattern } = spec;
   let count: number | undefined = spec.count;
   const closed = course.type === "circle" || course.type === "oval";
-  if (spacing !== undefined && (typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least) <= 0)
+  if (
+    spacing !== undefined &&
+    (typeof spacing === "number" ? spacing : "most" in spacing ? spacing.most : spacing.least) <= 0
+  )
     throw new RangeError("A repeat needs a positive spacing");
   if (course.type === "oval") {
-    if (count !== undefined || typeof spacing !== "number" || course.radius <= 0 || course.lap < 2 * Math.PI * course.radius)
+    if (
+      count !== undefined ||
+      typeof spacing !== "number" ||
+      course.radius <= 0 ||
+      course.lap < 2 * Math.PI * course.radius
+    )
       throw new RangeError("An oval repeat requires a lap, turn radius and spacing");
     count = Math.ceil(course.lap / spacing);
   } else if (course.type === "line") {
     const { length, space = "between" } = course;
-    if (length !== undefined && length <= 0) throw new RangeError("Nonpositive line length");
+    if (length !== undefined && length <= 0)
+      throw new RangeError("Nonpositive line length");
     if (length !== undefined && count === undefined && spacing !== undefined) {
       if (typeof spacing === "number") {
-        if (space !== "start" && course.space) throw new RangeError("Only start spacing accepts a fixed step");
-        count = space === "start" ? Math.ceil(length / spacing) : Math.floor(length / spacing) + 1;
+        if (space !== "start" && course.space)
+          throw new RangeError("Only start spacing accepts a fixed step");
+        count =
+          space === "start" ? Math.ceil(length / spacing) : Math.floor(length / spacing) + 1;
       } else {
-        if (typeof space === "object") throw new RangeError("An octave requires a fixed count");
-        const steps = "most" in spacing ? Math.ceil(length / spacing.most) : Math.floor(length / spacing.least);
+        if (typeof space === "object")
+          throw new RangeError("An octave requires a fixed count");
+        const steps = "most" in spacing
+          ? Math.ceil(length / spacing.most)
+          : Math.floor(length / spacing.least);
         count = steps + (space === "between" ? 1 : space === "evenly" ? -1 : 0);
       }
-    } else if (length === undefined ? typeof spacing !== "number" : spacing !== undefined)
+    } else if (
+      length === undefined ? typeof spacing !== "number" : spacing !== undefined
+    )
       throw new RangeError("Choose two of count, spacing and line length");
-  } else if (spacing !== undefined) throw new RangeError("Unexpected course spacing");
+  } else if (spacing !== undefined)
+    throw new RangeError("Unexpected course spacing");
   else if (course.type === "places") {
-    if (spec.at) throw new RangeError("A repeat over places states no frame of its own");
+    if (spec.at)
+      throw new RangeError("A repeat over places states no frame of its own");
     count ??= course.places.length;
-    if (count > course.places.length) throw new RangeError(`${count} copies need as many places, not ${course.places.length}`);
+    if (count > course.places.length)
+      throw new RangeError(`${count} copies need as many places, not ${course.places.length}`);
   }
-  if (count === undefined || !Number.isSafeInteger(count) || count < 1 || count > 10000)
+  if (
+    count === undefined ||
+    !Number.isSafeInteger(count) ||
+    count < 1 ||
+    count > 10000
+  )
     throw new RangeError("Expected one to ten thousand copies");
   const size = count;
   if (pattern && (course.type !== "line" || !spec.count || typeof spacing !== "number" ||
@@ -50,7 +81,8 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
     spec.first !== undefined || spec.step !== undefined)) throw new RangeError("Invalid copy numbers");
   const distances: number[] = [0];
   if (course.type === "line" && typeof spacing === "number")
-    for (let i = 0; i < size; ++i) distances.push(distances[i]! + spacing * (pattern?.[i % pattern.length] ?? 1));
+    for (let i = 0; i < size; ++i)
+      distances.push(distances[i]! + spacing * (pattern?.[i % pattern.length] ?? 1));
   const turn = prepareAxisAngle({ x: 0, y: 1, z: 0 });
   const cache: Map<number, IAutoMovieTransform> = new Map();
   let base: IAutoMovieTransform | undefined;
@@ -59,17 +91,28 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
   return { count: size, closed, suffix, frame };
 
   function suffix(index: number): string {
-    const number = numbers?.[index] ?? (spec.first ?? 0) + index * (spec.step ?? 1);
-    if (!Number.isSafeInteger(number) || number < 0 || (spec.step ?? 1) <= 0) throw new RangeError("Invalid copy number");
+    const number = numbers?.[index] ??
+      (spec.first ??
+      0) + index * (spec.step ??
+      1);
+    if (!Number.isSafeInteger(number) || number < 0 || (spec.step ??
+      1) <= 0)
+      throw new RangeError("Invalid copy number");
     return String(number);
   }
 
-  function frame(index: number, resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform): IAutoMovieTransform {
+  function frame(
+    index: number,
+    resolve: (at: IAutoMovieModelAnchor) => IAutoMovieTransform,
+  ): IAutoMovieTransform {
     const known = cache.get(index);
     if (known) return known;
     if (active) throw new RangeError("Cyclic repeat placement");
-    if (index === size && course.type === "places") throw new RangeError("No place beyond the last copy");
-    if (index === size && (course.type === "span" || (course.type === "line" && course.length !== undefined)) &&
+    if (index === size && course.type === "places")
+      throw new RangeError("No place beyond the last copy");
+    if (index === size && (course.type === "span" ||
+      (course.type === "line" &&
+      course.length !== undefined)) &&
       course.space !== "start") throw new RangeError("No step beyond the last copy");
     active = true;
     try {
@@ -89,14 +132,30 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
           cache.set(index, result);
           return result;
         case "line": {
-          const span = typeof spacing === "number" ? distances[size - 1]! : course.length!;
-          const distance = typeof spacing === "number" ? distances[index]! : span * courseShare(index, size, course.space);
-          local.translation[course.along] = distance - span * (course.align === "max" ? 1 : course.align === "center" ? 0.5 : 0);
+          const span = typeof spacing === "number"
+            ? distances[size - 1]!
+            : course.length!;
+          const distance = typeof spacing === "number"
+            ? distances[index]!
+            : span * courseShare(index, size, course.space);
+          local.translation[course.along] =
+            distance - span * (course.align === "max" ? 1 : course.align === "center" ? 0.5 : 0);
           break;
         }
-        case "offset": local.translation = scale({ x: 0, y: 0, z: 0, ...course.offset }, index); break;
-        case "circle": local.rotation = turn((course.clockwise ? -360 : 360) * index / size); break;
-        case "helix": local.rotation = turn(index * course.angle); local.translation.y = index * course.rise; break;
+        case "offset":
+          local.translation =
+          scale({ x: 0, y: 0, z: 0, ...course.offset }, index);
+          break;
+        case "circle":
+          local.rotation =
+          turn((course.clockwise ? -360 : 360) * index / size);
+          break;
+        case "helix":
+          local.rotation =
+          turn(index * course.angle);
+          local.translation.y =
+          index * course.rise;
+          break;
         case "oval": {
           const { radius, lap } = course;
           const straight = lap / 2 - Math.PI * radius;
@@ -106,7 +165,9 @@ export function modelCourse(spec: IAutoMovieModelRepeat): {
           const angle = Math.max(0, offset - straight) / radius;
           const sign = back ? -1 : 1;
           local.translation.x = -sign * radius * Math.cos(angle);
-          local.translation.z = sign * (Math.min(offset, straight) - straight / 2 + radius * Math.sin(angle));
+          local.translation.z =
+            sign * (Math.min(offset, straight) - straight / 2 +
+            radius * Math.sin(angle));
           local.rotation = turn((back ? 180 : 0) + angle * (180 / Math.PI));
           break;
         }

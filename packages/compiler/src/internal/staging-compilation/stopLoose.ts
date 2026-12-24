@@ -29,7 +29,8 @@ export function stopLoose(
     const across: ILooseRun | undefined = course.runs.find(({ interval }) => interval.start < second && second < interval.end);
     // Who runs together with others than before begins anew with them, so the request is the same one here.
     const request: ILooseRequest | undefined = requests.find((one) => looseKey(timed.staging, one) === course.members);
-    if (across === undefined || request === undefined) return { ...course, stopped: ended };
+    if (across === undefined || request === undefined)
+      return { ...course, stopped: ended };
     return { ...course, stopped: [...ended, simulateLoose(timed, movement, request, second, ended.at(-1) ?? course.before, begun ?? "").value] };
   });
 }

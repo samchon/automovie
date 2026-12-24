@@ -1,7 +1,7 @@
-import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type { IAutoMovieSwivelArcs } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { APART } from "./APART";
 import { prepareDistalEndSwivelNearest } from "./prepareDistalEndSwivelNearest";
 

@@ -15,7 +15,10 @@ import { readSlidingPair } from "./readSlidingPair";
  * What counts where neither material tells a number. Both are guesses, and a finding names them once
  * the two meet: a friction in the middle of what dry solids have, and a blow that keeps nothing.
  */
-const ASSUMED: Readonly<Record<"friction" | "restitution", number>> = { friction: 1 / 2, restitution: 0 };
+const ASSUMED: Readonly<Record<"friction" | "restitution", number>> = {
+  friction: 1 / 2,
+  restitution: 0,
+};
 
 /**
  * Read what two parts do where they meet at a second.
@@ -41,49 +44,123 @@ export function readLooseRule(
   second: IAutoMovieRigMaterial | null,
   at: number,
 ): ILooseRule {
-  const named: AutoMoviePhysicsLooseSimulation.IContact | undefined = [...contacts].reverse().find((one) =>
+  const named: AutoMoviePhysicsLooseSimulation.IContact | undefined = [...contacts].reverse().find((
+    one,
+  ) =>
     at >= one.during.start && at < one.during.end
     && ((namesPart(one.a, a) && namesPart(one.b, b)) || (namesPart(one.a, b) && namesPart(one.b, a))));
   /** Which side goes on as it did, seen from the order in which the statement names both. */
-  const still: ILooseRule["still"] = named?.moves === undefined ? null
-    : (named.moves === "a") === (namesPart(named.a, a) && namesPart(named.b, b)) ? 1 : 0;
+  const still: ILooseRule["still"] = named?.moves === undefined
+    ? null
+    : (named.moves === "a") === (namesPart(named.a, a) && namesPart(named.b, b))
+      ? 1
+      : 0;
   const rolling: number = (first?.rolling ?? 0) + (second?.rolling ?? 0);
-  const own: AutoMoviePhysicsLooseSimulation.IMeets | null = named && typeof named.response !== "string" && "type" in named.response ? named.response : null;
+  const own: AutoMoviePhysicsLooseSimulation.IMeets | null = named && typeof named.response !== "string" && "type" in named.response
+    ? named.response
+    : null;
   if (named && !own) {
     const { statement, response, resists, breaks } = named;
     if (typeof response !== "string" && !("type" in response)) {
       const { friction, restitution, stated, compliance, pressed } = response;
       const sliding: number = readSliding(response);
-      const guesses: readonly ILooseGuess[] = response.sliding !== undefined && response.sliding > friction ? [{ field: "order", value: friction, stated: [friction, response.sliding] }] : [];
+      const guesses: readonly ILooseGuess[] = response.sliding !== undefined && response.sliding > friction
+        ? [
+            {
+              field: "order",
+              value: friction,
+              stated: [friction, response.sliding],
+            },
+          ]
+        : [];
       // A give that the statement does not know is still that of the materials.
-      const soft: ISoftness = pressed ? { give: null, layers: shareLayer(pressed), sides: null }
-        : compliance === null ? readSoftness(first, second, stated) : { give: compliance || null, layers: [], sides: null };
-      return { statement, kind: "meets", friction, sliding, restitution, guesses, stated, ratio: readDampingRatio(restitution), ...soft, rolling, still, resists: 0, breaks: null };
+      const soft: ISoftness = pressed
+        ? { give: null, layers: shareLayer(pressed), sides: null }
+        : compliance === null
+          ? readSoftness(first, second, stated)
+          : { give: compliance || null, layers: [], sides: null };
+      return {
+        statement,
+        kind: "meets",
+        friction,
+        sliding,
+        restitution,
+        guesses,
+        stated,
+        ratio: readDampingRatio(restitution),
+        ...soft,
+        rolling,
+        still,
+        resists: 0,
+        breaks: null,
+      };
     }
     return {
-      statement, kind: response === "sticks" ? "sticks" : "passes", friction: 0, sliding: 0, restitution: 0, guesses: [], stated: false, ratio: 0, give: null, layers: [], sides: null, rolling: 0,
-      still: null, resists: response === "passes" ? resists ?? 0 : 0, breaks,
+      statement,
+      kind: response === "sticks" ? "sticks" : "passes",
+      friction: 0,
+      sliding: 0,
+      restitution: 0,
+      guesses: [],
+      stated: false,
+      ratio: 0,
+      give: null,
+      layers: [],
+      sides: null,
+      rolling: 0,
+      still: null,
+      resists: response === "passes" ? (resists ?? 0) : 0,
+      breaks,
     };
   }
   const guesses: ILooseGuess[] = [];
-  const moving: number | null | readonly [number, number] = readSlidingPair(first, second);
+  const moving: number | null | readonly [number, number] = readSlidingPair(
+    first,
+    second,
+  );
   // One stated friction counts for a touch that slides too.
-  const slides: number | null = own?.friction !== undefined ? null : typeof moving === "object" ? moving?.[0] ?? null : moving;
+  const slides: number | null = own?.friction !== undefined
+    ? null
+    : typeof moving === "object"
+      ? (moving?.[0] ?? null)
+      : moving;
   function read(field: "friction" | "restitution"): number {
     if (own?.[field] !== undefined) return own[field];
-    const found: number | null | readonly [number, number] = readMaterialPair(first, second, field);
+    const found: number | null | readonly [number, number] = readMaterialPair(
+      first,
+      second,
+      field,
+    );
     if (typeof found === "number") return found;
-    const value: number = found ? found[0] : first?.[field] ?? second?.[field] ?? (field === "friction" ? slides : null) ?? ASSUMED[field];
+    const value: number = found
+      ? found[0]
+      : (first?.[field] ?? second?.[field] ?? (field === "friction" ? slides : null) ?? ASSUMED[field]);
     guesses.push({ field, value, stated: found });
     return value;
   }
-  const [friction, restitution]: readonly number[] = [read("friction"), read("restitution")];
-  if (slides !== null && typeof moving === "object") guesses.push({ field: "sliding", value: slides, stated: moving });
-  if (slides !== null && slides > friction) guesses.push({ field: "order", value: friction, stated: [friction, slides] });
+  const [friction, restitution]: readonly number[] = [
+    read("friction"),
+    read("restitution"),
+  ];
+  if (slides !== null && typeof moving === "object")
+    guesses.push({ field: "sliding", value: slides, stated: moving });
+  if (slides !== null && slides > friction)
+    guesses.push({ field: "order", value: friction, stated: [friction, slides] });
   const stated: boolean = own?.restitution !== undefined;
   return {
-    statement: named?.statement ?? -1, kind: "meets", friction, sliding: Math.min(slides ?? friction, friction), restitution, guesses, stated,
-    ratio: readDampingRatio(restitution), ...readSoftness(first, second, stated), rolling, still, resists: 0, breaks: null,
+    statement: named?.statement ?? -1,
+    kind: "meets",
+    friction,
+    sliding: Math.min(slides ?? friction, friction),
+    restitution,
+    guesses,
+    stated,
+    ratio: readDampingRatio(restitution),
+    ...readSoftness(first, second, stated),
+    rolling,
+    still,
+    resists: 0,
+    breaks: null,
   };
 }
 
@@ -91,9 +168,18 @@ export function readLooseRule(
 type ISoftness = Pick<ILooseRule, "give" | "layers" | "sides">;
 
 /** Give each side one half of a layer that was measured for both together, because nobody tells which one gives way. */
-function shareLayer({ area, rows, greatest }: IAutoMovieRigMaterial.IPressed): readonly ILooseLayer[] {
-  const pressed: IAutoMovieRigMaterial.IPressed = { area, greatest: greatest / 2, rows: rows.map(({ force, depth }) => ({ force, depth: depth / 2 })) };
-  return [{ side: 0, pressed }, { side: 1, pressed }];
+function shareLayer(
+  { area, rows, greatest }: IAutoMovieRigMaterial.IPressed,
+): readonly ILooseLayer[] {
+  const pressed: IAutoMovieRigMaterial.IPressed = {
+    area,
+    greatest: greatest / 2,
+    rows: rows.map(({ force, depth }) => ({ force, depth: depth / 2 })),
+  };
+  return [
+    { side: 0, pressed },
+    { side: 1, pressed },
+  ];
 }
 
 /**
@@ -104,12 +190,34 @@ function shareLayer({ area, rows, greatest }: IAutoMovieRigMaterial.IPressed): r
  *
  * @param stated Whether somebody stated what the pair loses, so that no material tells it.
  */
-function readSoftness(first: IAutoMovieRigMaterial | null, second: IAutoMovieRigMaterial | null, stated: boolean): ISoftness {
+function readSoftness(
+  first: IAutoMovieRigMaterial | null,
+  second: IAutoMovieRigMaterial | null,
+  stated: boolean,
+): ISoftness {
   function sideOf(material: IAutoMovieRigMaterial | null): ILooseSide {
-    return { compliance: material?.compliance ?? 0, most: material?.maximumCompression ?? Infinity, damping: stated ? null : material?.damping ?? null };
+    return {
+      compliance: material?.compliance ?? 0,
+      most: material?.maximumCompression ?? Infinity,
+      damping: stated ? null : (material?.damping ?? null),
+    };
   }
-  const sides: readonly [ILooseSide, ILooseSide] = [sideOf(first), sideOf(second)];
-  const layers: readonly ILooseLayer[] = [first?.pressed, second?.pressed].flatMap((pressed, side): ILooseLayer[] => (pressed ? [{ side: side === 0 ? 0 : 1, pressed }] : []));
-  if (layers.length > 0) return { give: (first?.compliance ?? 0) + (second?.compliance ?? 0) || null, layers, sides };
-  return { give: first?.compliance === undefined || second?.compliance === undefined ? null : first.compliance + second.compliance || null, layers, sides };
+  const sides: readonly [ILooseSide, ILooseSide] = [
+    sideOf(first),
+    sideOf(second),
+  ];
+  const layers: readonly ILooseLayer[] = [first?.pressed, second?.pressed].flatMap(
+    (pressed, side): ILooseLayer[] => (pressed
+      ? [{ side: side === 0 ? 0 : 1, pressed }]
+      : []),
+  );
+  if (layers.length > 0)
+    return { give: (first?.compliance ?? 0) + (second?.compliance ?? 0) || null, layers, sides };
+  return {
+    give: first?.compliance === undefined || second?.compliance === undefined
+      ? null
+      : first.compliance + second.compliance || null,
+    layers,
+    sides,
+  };
 }

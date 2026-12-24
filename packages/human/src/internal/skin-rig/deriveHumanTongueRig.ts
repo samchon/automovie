@@ -82,7 +82,10 @@ export function deriveHumanTongueRig(
     helper.replace(/^left/, "right") as AutoMovieSkinHelperBone;
 
   // Each helper's rest world place (metres) and turn, the left mirrored.
-  const rotation: AutoMovieQuaternionTuple = humanSkeletonMathFromAxisAngle(z, headTurn);
+  const rotation: AutoMovieQuaternionTuple = humanSkeletonMathFromAxisAngle(
+    z,
+    headTurn,
+  );
   interface IPlaced {
     helper: AutoMovieSkinHelperBone;
     parent: AutoMovieSkinJoint;
@@ -249,9 +252,15 @@ export function deriveHumanTongueRig(
   const weigh: IHumanTongueRig["weigh"] =
     prepareHumanTongueWeights(tongue.back, length, sections, law.joints);
   const floor: IAutoMovieHelperFloor = deriveHumanTongueFloor({
-    tongue, mouth, sections, weigh, jaw,
-    chain: placed.flatMap(({ helper, position, clearance }): IAutoMovieHelperFloor.IJoint[] =>
-      position[2] === 0 ? [{ bone: helper, clearance }] : []),
+    tongue,
+    mouth,
+    sections,
+    weigh,
+    jaw,
+    chain: placed.flatMap(
+      ({ helper, position, clearance }): IAutoMovieHelperFloor.IJoint[] =>
+        position[2] === 0 ? [{ bone: helper, clearance }] : [],
+    ),
   });
 
   // ARKit tongueOut: each control it sets at its weight.

@@ -1,8 +1,3 @@
-import { AutoMovieGeometryDistalEndSwivelReadings } from "../../kinematics/inverse/AutoMovieGeometryDistalEndSwivelReadings";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -13,6 +8,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryDistalEndSwivelReadings } from "../../kinematics/inverse/AutoMovieGeometryDistalEndSwivelReadings";
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { ISwivelJoint } from "../joint-rom/ISwivelJoint";
 import { prepareBoxExcludedSwivels } from "../joint-rom/prepareBoxExcludedSwivels";
 import { prepareBoxLeastSwivels } from "../joint-rom/prepareBoxLeastSwivels";
@@ -62,7 +62,9 @@ export function prepareHingedCandidateModel(
           AutoMovieGeometrySwingTwistRange.of(source.chain.upper));
   const end: IHingedEnd = prepareHingedEnd(source, rig);
 
-  const length: number = AutoMovieGeometryVector3.length(prepared.effectorOffset);
+  const length: number = AutoMovieGeometryVector3.length(
+    prepared.effectorOffset,
+  );
   const along: IAutoMovieVector3 | null =
     length > 1e-12
       ? AutoMovieGeometryVector3.scale(prepared.effectorOffset, 1 / length)

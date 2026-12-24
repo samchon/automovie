@@ -24,7 +24,9 @@ export function measureOverHeadClearance(
   upAxis: Vector,
 ): number {
   const wearFrameLocal = props.sites.get(prop)?.get(wearSite);
-  const wearWorld = wearFrameLocal ? Rigid.prepareCompose(landing)(wearFrameLocal).position : landing.position;
+  const wearWorld = wearFrameLocal
+    ? Rigid.prepareCompose(landing)(wearFrameLocal).position
+    : landing.position;
   const shapes = props.participants?.get(prop)?.shapes;
   if (shapes?.length) {
     let lowest = Infinity;

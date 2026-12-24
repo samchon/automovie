@@ -23,17 +23,28 @@ import { playedFrames } from "./playedFrames";
  *   each part. `readExportProp` measures a prop by the two tracks of one root, so it still
  *   needs this one. Once it reads the parts by their pointers, this goes.
  */
-export function playedClip(played: IPlayedModel, bound: number): modelExport.IMeasuredClip {
+export function playedClip(
+  played: IPlayedModel,
+  bound: number,
+): modelExport.IMeasuredClip {
   const { model, duration, times }: IPlayedModel = played;
   const source: readonly string[] = ["model", model.id];
   const opening: IPlayedModel.IFrame = played.read(0);
-  const parts: number[] = opening.parts === undefined ? [] : playedFrames(model).map((id: string): number =>
-    model.parts.findIndex((part: IAutoMovieModelPart): boolean => part.id === id));
+  const parts: number[] = opening.parts === undefined
+    ? []
+    : playedFrames(model).map((id: string): number =>
+        model.parts.findIndex(
+          (part: IAutoMovieModelPart): boolean => part.id === id,
+        ),
+      );
   const sampled = (
     path: "translation" | "rotation",
     ...subject: readonly string[]
   ): IAutoMovieExportSource.IChannel => ({
-    source: [...source, ...subject], path, interpolation: "sampled", times,
+    source: [...source, ...subject],
+    path,
+    interpolation: "sampled",
+    times,
   });
   return {
     id: "take",
@@ -42,7 +53,9 @@ export function playedClip(played: IPlayedModel, bound: number): modelExport.IMe
     channels: [
       sampled("translation"),
       sampled("rotation"),
-      ...(opening.joints === undefined ? [] : model.skeleton!.bones.map(({ bone }): IAutoMovieExportSource.IChannel =>
+      ...(opening.joints === undefined ? [] : model.skeleton!.bones.map((
+        { bone },
+      ): IAutoMovieExportSource.IChannel =>
         sampled("rotation", "joint", bone))),
       ...parts.flatMap((index: number): IAutoMovieExportSource.IChannel[] => [
         sampled("translation", "part", model.parts[index]!.id),

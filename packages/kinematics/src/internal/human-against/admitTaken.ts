@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IGoalContext } from "../human-goals/IGoalContext";
@@ -24,7 +24,9 @@ export function admitTaken(
     const { row } = strike;
     visit?.(row);
     const parry = matchingParry(strike, humans, locators);
-    if (!parry || witnesses.has(parry.locator) || locators.some(({ row: other }) =>
+    if (!parry || witnesses.has(parry.locator) || locators.some((
+      { row: other },
+    ) =>
         other !== row && other.performer === row.performer && other.action === row.action))
       return motionFailure("motion.against", "reference", row.action, "one matching parry at the attack stop",
         "The permitted take has no unique opposing blade.", [row.performer, row.action, "taken"]);
@@ -33,8 +35,16 @@ export function admitTaken(
     witnesses.set(parry.locator, [row, witness.value]);
   }
   for (const { row, parts } of humans) for (const part of parts) {
-    if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "standingEntry") continue;
-    for (const [index, requirement] of (part.props.require?.held ?? []).entries()) {
+    if (
+      part.type !== "entered" &&
+      part.type !== "enteredStanding" &&
+      part.type !== "standingEntry"
+    )
+      continue;
+    for (
+      const [index, requirement] of
+      (part.props.require?.held ?? []).entries()
+    ) {
       const { prop, side, takenBy } = requirement;
       if (!takenBy) continue;
       visit?.(row);
@@ -48,8 +58,11 @@ export function admitTaken(
             other.overlay === null && other.entry >= attack.interval.end &&
             other.entry < row.entry && other.interval.end <= row.entry) ||
           !grip || grip.prop !== prop || grip.carrier !== row.performer ||
-          (side !== undefined && grip.site !== (side === "left" ? "gripLeft" : "gripRight")) ||
-          !(grip.interval.end > row.entry || (row.entry === reader.interval.end && grip.interval.end === row.entry)))
+          (side !== undefined &&
+            grip.site !== (side === "left" ? "gripLeft" : "gripRight")) ||
+          !(grip.interval.end > row.entry ||
+            (row.entry === reader.interval.end &&
+            grip.interval.end === row.entry)))
         return motionFailure("motion.entry", "participant", prop, "the same grip through the named parry and entry",
           "The entered blade has no continuous witnessed take.",
           [row.performer, row.action, "require", "held", index, "takenBy"]);

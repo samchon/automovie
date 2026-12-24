@@ -6,14 +6,14 @@ import type {
 import type { AutoMovieArchetypeRailCarriage } from "../../models/vehicles/rail/AutoMovieArchetypeRailCarriage";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { touching } from "../contact-surfaces/touching";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
+import type { IBaysRow } from "../vehicle-structures/IBaysRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
 import { declareStopButton } from "../vehicle-structures/declareStopButton";
-import type { IBarRow } from "../vehicle-structures/IBarRow";
-import type { IBaysRow } from "../vehicle-structures/IBaysRow";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { mirrored } from "../vehicle-structures/mirrored";
 import { RAIL_CARRIAGE_BANDS } from "./RAIL_CARRIAGE_BANDS";
 import { RAIL_CARRIAGE_BUILD } from "./RAIL_CARRIAGE_BUILD";
@@ -33,26 +33,6 @@ const SIDES = [
   { side: "far", sign: -1, doors: RAIL_CARRIAGE_DOORS.far },
   { side: "platform", sign: 1, doors: RAIL_CARRIAGE_DOORS.platform },
 ] as const;
-
-/** The build with the few places that several of its parts share. */
-interface IPlan extends Build {
-  /** Half the width over all. */
-  half: number;
-
-  /** From the middle to an end wall's outer face. */
-  end: number;
-
-  /** Half the aisle between the seats and the gangway at each end. */
-  aisle: number;
-
-  /** The stretches of a side's wall between its doorways. */
-  runs: readonly (readonly [number, number])[];
-
-  /** The looks of the body, of what is under it and of the glazing. */
-  steel: { color: string; surface: "steel" };
-  dark: { color: string };
-  glass: { color: string; density: number };
-}
 
 /** A rapid-transit middle car with three door pairs on each side. */
 export function createRailCarriageArchetype(
@@ -166,7 +146,9 @@ export function createRailCarriageArchetype(
       ...(button?.joints ?? []),
       ...SIDES.flatMap(({ doors }) =>
         doors.flatMap(
-          ([leader, follower]: RailCarriageDoorPair): IAutoMovieModelJoint<Affordance>[] =>
+          (
+            [leader, follower]: RailCarriageDoorPair,
+          ): IAutoMovieModelJoint<Affordance>[] =>
             (
               [
                 [leader, 1],
@@ -247,6 +229,26 @@ export function createRailCarriageArchetype(
     ]),
     physics: { mass: plan.mass, material: "steel" },
   };
+}
+
+/** The build with the few places that several of its parts share. */
+interface IPlan extends Build {
+  /** Half the width over all. */
+  half: number;
+
+  /** From the middle to an end wall's outer face. */
+  end: number;
+
+  /** Half the aisle between the seats and the gangway at each end. */
+  aisle: number;
+
+  /** The stretches of a side's wall between its doorways. */
+  runs: readonly (readonly [number, number])[];
+
+  /** The looks of the body, of what is under it and of the glazing. */
+  steel: { color: string; surface: "steel" };
+  dark: { color: string };
+  glass: { color: string; density: number };
 }
 
 function planOf(build: Build): IPlan {

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes as Axes,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
@@ -28,7 +28,9 @@ export function enteredLimbPole(
 ): Vector | undefined {
   const side = limb.startsWith("left") ? "left" : "right";
   const arm = limb.endsWith("Arm");
-  const lower: AutoMovieHumanoidBone = arm ? `${side}LowerArm` : `${side}LowerLeg`;
+  const lower: AutoMovieHumanoidBone = arm
+    ? `${side}LowerArm`
+    : `${side}LowerLeg`;
   const end: AutoMovieHumanoidBone = arm ? `${side}Hand` : `${side}Foot`;
   const middle = owner.bones?.[Index[lower]];
   if (!middle) return undefined;
@@ -39,7 +41,10 @@ export function enteredLimbPole(
   if (tip && flex) {
     const sign = Rest[lower]?.flexion?.sign ?? 1;
     const localAxis = V.scale(flex, sign);
-    const axisWorld = Q.rotateVector(Q.multiply(owner.root.rotation, middle.worldRotation), localAxis);
+    const axisWorld = Q.rotateVector(
+      Q.multiply(owner.root.rotation, middle.worldRotation),
+      localAxis,
+    );
     const link = V.subtract(world(tip.worldPosition), enteredBend);
     const linkLen = V.length(link);
     const perp = V.cross(link, axisWorld);

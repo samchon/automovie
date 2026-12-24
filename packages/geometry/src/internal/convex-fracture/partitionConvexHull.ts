@@ -1,21 +1,28 @@
-import { type IAutoMovieGeometryError, type IAutoMovieMesh, type IAutoMoviePhysicalHullFaces, type IAutoMovieResult, type IAutoMovieVector3 } from "@automovie/interface";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import {
+  type IAutoMovieGeometryError,
+  type IAutoMovieMesh,
+  type IAutoMoviePhysicalHullFaces,
+  type IAutoMovieResult,
+  type IAutoMovieVector3,
+} from "@automovie/interface";
+
+import { type AutoMovieGeometryConvexFracture } from "../../operations/AutoMovieGeometryConvexFracture";
 import { buildPhysicalHullFaces } from "../convex-hull/physical-hull/buildPhysicalHullFaces";
+import { makeMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { buildConvexHull } from "../mesh-building/buildConvexHull";
 import { inspectMeshTopology } from "../mesh-inspection/inspectMeshTopology";
-import { type AutoMovieGeometryConvexFracture } from "../../operations/AutoMovieGeometryConvexFracture";
-import { type IPoint } from "./IPoint";
-import { type IPlane } from "./IPlane";
 import { type ICorner } from "./ICorner";
-import { supportPlane } from "./supportPlane";
+import { type IPlane } from "./IPlane";
+import { type IPoint } from "./IPoint";
+import { add } from "./add";
 import { clipCell } from "./clipCell";
-import { side } from "./side";
 import { exactPoint } from "./exactPoint";
 import { pointKey } from "./pointKey";
-import { add } from "./add";
-import { scale } from "./scale";
 import { polytopeVertices } from "./polytopeVertices";
-import { makeMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
+import { scale } from "./scale";
+import { side } from "./side";
+import { supportPlane } from "./supportPlane";
 
 /*
  * Voronoi clipping adapted to exact local coordinates from Bullet's

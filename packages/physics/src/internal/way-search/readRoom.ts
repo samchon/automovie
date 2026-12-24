@@ -10,5 +10,7 @@ export function readRoom({ props }: IWaySearch, share: number): Float64Array {
   const room: Float64Array = new Float64Array(2 * props.freedoms.length);
   const { start, end } = props.interval;
   props.room(start + (end - start) * share, room);
-  return room.map((bound, at) => at % 2 === 0 ? Math.min(bound, 0) : Math.max(bound, 0));
+  return room.map((bound, at) =>
+    at % 2 === 0 ? Math.min(bound, 0) : Math.max(bound, 0),
+  );
 }

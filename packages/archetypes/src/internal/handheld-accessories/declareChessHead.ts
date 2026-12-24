@@ -52,10 +52,6 @@ const CROSS: readonly (readonly [across: number, up: number])[] = [
   [-0.15, 0.45],
 ];
 
-/** Points round the queen's coronet and merlons round the rook's tower. */
-const POINTS: number = 8;
-const MERLONS: number = 6;
-
 /**
  * What stands on a piece's stem, by which its kind is known: a cross on a
  * crown, a ball in a coronet, a mitre, a horse's head, a tower or a ball.
@@ -211,3 +207,7 @@ export function declareChessHead(
     connections: [on("body", "head")],
   };
 }
+/** Points round the queen's coronet and merlons round the rook's tower. */
+const POINTS: number = 8;
+
+const MERLONS: number = 6;

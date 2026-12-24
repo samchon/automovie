@@ -1,6 +1,11 @@
-import { AutoMovieGeometryPlantingGrowthOperations, AutoMovieGeometryUvBytes } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPlantingGrowthOperations,
+  AutoMovieGeometryUvBytes,
+} from "@automovie/geometry";
 import type {
-  IAutoMoviePlantingBudget, IAutoMovieRenderPlanting, IAutoMovieRenderPrototypeCost,
+  IAutoMoviePlantingBudget,
+  IAutoMovieRenderPlanting,
+  IAutoMovieRenderPrototypeCost,
 } from "@automovie/interface";
 
 import { FRAME_DRAWABLE_GAPS } from "./FRAME_DRAWABLE_GAPS";
@@ -14,10 +19,16 @@ import { meshBytes } from "./meshBytes";
  * How finely a plant is drawn is a choice of the caller. Without the counts of
  * a mesh, the metrics of the geometry stay unmeasured.
  */
-export function measurePlanting(owner: string, planting: IAutoMovieRenderPlanting): IFrameDrawable.IMeasure {
+export function measurePlanting(
+  owner: string,
+  planting: IAutoMovieRenderPlanting,
+): IFrameDrawable.IMeasure {
   const { cluster, domain } = planting;
   const { members, worstCaseLeaves }: IAutoMoviePlantingBudget =
-    AutoMovieGeometryPlantingGrowthOperations.plantingBudget({ domain, cluster });
+    AutoMovieGeometryPlantingGrowthOperations.plantingBudget({
+      domain,
+      cluster,
+    });
   const batches: IBatch[] = [
     { part: "wood", instances: members, material: planting.branchMaterial, cost: planting.wood },
     { part: "leaves", instances: worstCaseLeaves === 0 ? 0 : members, material: planting.leafMaterial,
@@ -35,19 +46,29 @@ export function measurePlanting(owner: string, planting: IAutoMovieRenderPlantin
     }
     triangles += instances * cost.triangles;
     vertices += instances * cost.vertices;
-    geometryBytes += meshBytes(cost.vertices, cost.triangles, AutoMovieGeometryUvBytes);
+    geometryBytes +=
+      meshBytes(cost.vertices, cost.triangles, AutoMovieGeometryUvBytes);
   }
   return {
     costs: {
       drawCalls: batches.length,
-      instanceSlots: batches.reduce((sum: number, { instances }): number => sum + instances, 0),
+      instanceSlots: batches.reduce(
+        (sum: number, { instances }): number => sum + instances,
+        0,
+      ),
       nodes: 1,
       ...(stated ? { triangles, vertices, geometryBytes } : {}),
     },
-    materials: batches.map(({ part, material }): IFrameDrawable.IMaterial => ({
-      material, owner: `${owner}/${part}`, cited: `planting "${cluster.id}" ${part}`,
-    })),
-    gap: stated ? null : { law: FRAME_DRAWABLE_GAPS.prototype, subject: cluster.id },
+    materials: batches.map(
+      ({ part, material }): IFrameDrawable.IMaterial => ({
+        material,
+        owner: `${owner}/${part}`,
+        cited: `planting "${cluster.id}" ${part}`,
+      }),
+    ),
+    gap: stated
+      ? null
+      : { law: FRAME_DRAWABLE_GAPS.prototype, subject: cluster.id },
   };
 }
 

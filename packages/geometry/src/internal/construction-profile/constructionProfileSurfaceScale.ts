@@ -1,4 +1,5 @@
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../../geometry/construction/IAutoMovieConstructionProfileSource";

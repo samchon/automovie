@@ -14,20 +14,6 @@ import { keyBladeOutline } from "../device-parts/keyBladeOutline";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import { KEY_RING_UNITS } from "./KEY_RING_UNITS";
 
-type Dimension = AutoMovieArchetypeKeyRing.Dimension;
-
-/** Radius of a bow's round corners, as a share of the key's width. */
-const CORNER: number = 0.35;
-
-/** How far a blade runs into its bow, as a share of the key's width. */
-const ROOT: number = 0.04;
-
-/** The two parts of one key. */
-const keyParts = (index: number): [string, string] => [
-  `key${index}Bow`,
-  `key${index}Blade`,
-];
-
 /**
  * A split ring held up in the X and Y plane, its wire passing the bow of every
  * key. The keys fan out from its lowest point, each square to the wire, and
@@ -234,3 +220,17 @@ export function createKeyRingArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeKeyRing.Dimension;
+
+/** Radius of a bow's round corners, as a share of the key's width. */
+const CORNER: number = 0.35;
+
+/** How far a blade runs into its bow, as a share of the key's width. */
+const ROOT: number = 0.04;
+
+/** The two parts of one key. */
+const keyParts = (index: number): [string, string] => [
+  `key${index}Bow`,
+  `key${index}Blade`,
+];

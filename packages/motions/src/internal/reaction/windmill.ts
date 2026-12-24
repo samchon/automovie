@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanOperand } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanOperand,
+} from "@automovie/interface";
 
 import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { sided } from "../social-act/sided";
@@ -8,7 +11,9 @@ import { sided } from "../social-act/sided";
  *
  * The hand is on the circle at `start`, goes round it to `end` and is at rest at `back`.
  */
-export function windmill(props: windmill.IProps): IAutoMovieMotionHumanOperand<string> {
+export function windmill(
+  props: windmill.IProps,
+): IAutoMovieMotionHumanOperand<string> {
   const { side, circle, start, end, back } = props;
   const left: boolean = side === "left";
   return AutoMovieMotionHumanReach.arm<string>({

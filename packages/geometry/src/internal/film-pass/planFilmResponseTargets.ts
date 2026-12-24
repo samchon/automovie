@@ -1,9 +1,9 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieFilmOptics,
   IAutoMovieFilmPassPlan,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { filmGlareLevels } from "./filmGlareLevels";
 
 /**

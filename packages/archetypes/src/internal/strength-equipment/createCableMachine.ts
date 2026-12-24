@@ -19,9 +19,6 @@ import { STACK_GUIDE } from "./STACK_GUIDE";
 import { declareCableColumn } from "./declareCableColumn";
 import { declareCableSeat } from "./declareCableSeat";
 
-type Affordance = AutoMovieArchetypeCableMachine.Affordance;
-type Dimension = AutoMovieArchetypeCableMachine.Dimension;
-
 /** Declare a cable machine of one column or two, with or without a seat. */
 export function createCableMachine(
   params: AutoMovieArchetypeCableMachine.IParams,
@@ -31,15 +28,31 @@ export function createCableMachine(
   const { knees, plates } = seat ?? {};
   const q = quantity<Dimension>;
   const one = {
-    carriage: "carriage", swing: "swing", aim: "aim", twist: "twist", draw: "draw", stack: "stack", grip: "grip",
+    carriage: "carriage",
+    swing: "swing",
+    aim: "aim",
+    twist: "twist",
+    draw: "draw",
+    stack: "stack",
+    grip: "grip",
   } as const;
   const left = {
-    carriage: "leftCarriage", swing: "leftSwing", aim: "leftAim", twist: "leftTwist",
-    draw: "leftDraw", stack: "leftStack", grip: "leftGrip",
+    carriage: "leftCarriage",
+    swing: "leftSwing",
+    aim: "leftAim",
+    twist: "leftTwist",
+    draw: "leftDraw",
+    stack: "leftStack",
+    grip: "leftGrip",
   } as const;
   const right = {
-    carriage: "rightCarriage", swing: "rightSwing", aim: "rightAim", twist: "rightTwist",
-    draw: "rightDraw", stack: "rightStack", grip: "rightGrip",
+    carriage: "rightCarriage",
+    swing: "rightSwing",
+    aim: "rightAim",
+    twist: "rightTwist",
+    draw: "rightDraw",
+    stack: "rightStack",
+    grip: "rightGrip",
   } as const;
   const columns: readonly ICableMachineForm[] = spacing === undefined
     ? [declareCableColumn(params, "", one, 0)]
@@ -48,11 +61,16 @@ export function createCableMachine(
         declareCableColumn(params, "-right", right, scaled(-0.5, q("spacing"))),
       ];
   const names = spacing === undefined ? [""] : ["-left", "-right"];
-  const forms = seat === undefined ? columns : [...columns, declareCableSeat(seat)];
+  const forms = seat === undefined
+    ? columns
+    : [...columns, declareCableSeat(seat)];
   /** The lesser sizes, which follow the frame where the author states none. */
   const lesser = {
-    rodSpacing: params.rodSpacing, pulleyArm: params.pulleyArm,
-    carriageHeight: params.carriageHeight, carriageDepth: params.carriageDepth, padPost: knees?.post,
+    rodSpacing: params.rodSpacing,
+    pulleyArm: params.pulleyArm,
+    carriageHeight: params.carriageHeight,
+    carriageDepth: params.carriageDepth,
+    padPost: knees?.post,
   };
   const constraints: IAutoMovieModelConstraint<Dimension>[] = [
     { terms: { stackDepth: 1, tube: 2, depth: -1 }, maximum: 0, reason: "The stack stands between the two posts." },
@@ -232,3 +250,6 @@ export function createCableMachine(
     },
   };
 }
+type Affordance = AutoMovieArchetypeCableMachine.Affordance;
+
+type Dimension = AutoMovieArchetypeCableMachine.Dimension;

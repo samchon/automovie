@@ -1,11 +1,11 @@
-import type { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieChainBone,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IResolvePreparedChainLowerSource } from "../resolve-prepared-chain-lower/IResolvePreparedChainLowerSource";
 import { prepareComposer } from "../resolve-prepared-chain-lower/prepareComposer";
 import { prepareFromRotations } from "../resolve-prepared-chain-lower/prepareFromRotations";

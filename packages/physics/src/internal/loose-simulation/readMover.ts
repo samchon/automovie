@@ -1,7 +1,7 @@
-import type { ILooseMover } from "./ILooseMover";
 import { FRAME } from "../influence/FRAME";
 import { carryFrame } from "../influence/carryFrame";
 import { readMoveFrame } from "../influence/readMoveFrame";
+import type { ILooseMover } from "./ILooseMover";
 
 /**
  * Read a frame that something led carries, as a frame in motion.

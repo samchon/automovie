@@ -3,8 +3,6 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryVector3,
 } from "@automovie/geometry";
-import { AutoMoviePhysicsTrajectory } from "../../physics/dynamics/AutoMoviePhysicsTrajectory";
-import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type {
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieMotionTrajectoryInterval,
@@ -15,6 +13,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMoviePhysicsTrajectory } from "../../physics/dynamics/AutoMoviePhysicsTrajectory";
+import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import type { IProjectileDragSearch } from "./IProjectileDragSearch";
 import { PROJECTILE_DRAG_INTEGRATION } from "./PROJECTILE_DRAG_INTEGRATION";
 import type { ProjectileDragFlightChunk } from "./ProjectileDragFlightChunk";
@@ -197,12 +197,18 @@ export function prepareProjectileDragFlight(
         return ax + Math.log1p(Math.exp(-2 * ax)) - Math.LN2;
       };
       const logSinh = (x: number): number =>
-        x < 1 ? Math.log(Math.sinh(x)) : x + Math.log1p(-Math.exp(-2 * x)) - Math.LN2;
+        x < 1
+          ? Math.log(Math.sinh(x))
+          : x + Math.log1p(-Math.exp(-2 * x)) - Math.LN2;
       const phi0: number = vAlong < 0 ? Math.atan(-vAlong / vT) : 0;
       const tApex: number = vAlong < 0 ? tau * phi0 : 0;
       const logCosPhi0: number = vAlong < 0 ? Math.log(Math.cos(phi0)) : 0;
-      const thetaSub: number = vAlong >= 0 && vAlong < vT ? Math.atanh(vAlong / vT) : 0;
-      const logCoshSub: number = vAlong >= 0 && vAlong < vT ? logCosh(thetaSub) : 0;
+      const thetaSub: number = vAlong >= 0 && vAlong < vT
+        ? Math.atanh(vAlong / vT)
+        : 0;
+      const logCoshSub: number = vAlong >= 0 && vAlong < vT
+        ? logCosh(thetaSub)
+        : 0;
       const thetaSup: number = vAlong > vT ? Math.atanh(vT / vAlong) : 0;
       const logSinhSup: number = vAlong > vT ? logSinh(thetaSup) : 0;
       const stateAt = (t: number): IAutoMovieProjectileState => {
@@ -247,7 +253,9 @@ export function prepareProjectileDragFlight(
         Math.max(1e-4, 0.25 * tau),
       );
       const step: number = powBinary64(2, Math.floor(Math.log2(rawStep)));
-      const makeAnalyticFlight = (horizon?: number): IAutoMovieProjectileFlight => {
+      const makeAnalyticFlight = (
+        horizon?: number,
+      ): IAutoMovieProjectileFlight => {
         const readTime = (t: number): number => {
           const time: number = flightProjectileDragFlightTime(t);
           if (horizon !== undefined && time > horizon)
@@ -255,7 +263,9 @@ export function prepareProjectileDragFlight(
           return time;
         };
         interface IAnalyticSearchFlight extends IAutoMovieProjectileFlight {
-          readonly [projectileDragSearchStart]?: (throughHorizon: number) => IProjectileDragSearch;
+          readonly [projectileDragSearchStart]?: (
+            throughHorizon: number,
+          ) => IProjectileDragSearch;
         }
         const flight: IAnalyticSearchFlight = {
           step,
@@ -274,7 +284,9 @@ export function prepareProjectileDragFlight(
           },
           ...(horizon === undefined
             ? {
-                [projectileDragSearchStart]: (throughHorizon: number): IProjectileDragSearch => ({
+                [projectileDragSearchStart]: (
+                  throughHorizon: number,
+                ): IProjectileDragSearch => ({
                   flight: makeAnalyticFlight(flightProjectileDragFlightTime(throughHorizon)),
                   finish: (): IAutoMovieProjectileFlight => flight,
                 }),
@@ -449,7 +461,9 @@ export function prepareProjectileDragFlight(
         index <= last ? retained[index]! : replay(index, last, seed),
     );
     interface ISearchableFlight extends IAutoMovieProjectileFlight {
-      readonly [projectileDragSearchStart]: (through: number) => IProjectileDragSearch;
+      readonly [projectileDragSearchStart]: (
+        through: number,
+      ) => IProjectileDragSearch;
     }
     const searchable: ISearchableFlight = {
       ...flight,

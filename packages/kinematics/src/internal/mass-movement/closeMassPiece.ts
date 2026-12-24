@@ -29,10 +29,19 @@ export function closeMassPiece(
     const [a, b]: readonly [number, number] = [own[0][number]!, own[1][number]!];
     const line: number = (press[0]! * a - aside[axis][0]!) / carry[0]!;
     const slope: number = (press[0]! * (b - a)) / (carry[0]! * length);
-    const [away, fast]: readonly [number, number] = [begin[2 * number]! - line, (begin[2 * number + 1]! - slope) / rate];
-    const [up, down]: readonly [number, number] = [((away + fast) / 2) * grown, (away - fast) / (2 * grown)];
+    const [away, fast]: readonly [number, number] = [
+      begin[2 * number]! - line,
+      (begin[2 * number + 1]! - slope) / rate,
+    ];
+    const [up, down]: readonly [number, number] = [
+      ((away + fast) / 2) * grown,
+      (away - fast) / (2 * grown),
+    ];
     const drive: number = mass * rate * rate;
-    return { place: [line + slope * from, slope, 0, 0, up, down], force: [-outer[axis][0]!, 0, 0, 0, drive * up, drive * down] };
+    return {
+      place: [line + slope * from, slope, 0, 0, up, down],
+      force: [-outer[axis][0]!, 0, 0, 0, drive * up, drive * down],
+    };
   });
   const [x, z] = [level[0]!, level[1]!];
   return {

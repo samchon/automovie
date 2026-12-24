@@ -38,7 +38,8 @@ export function solveRecoveryChartFit(
     diagnostics,
   }: IAutoMovieRecoveryChartFitSystem.IResult = system;
   const gradientTolerance: number =
-    input.gradientTolerance ?? deriveRecoveryGradientTolerance(input.toleranceMm / scale, system);
+    input.gradientTolerance ??
+      deriveRecoveryGradientTolerance(input.toleranceMm / scale, system);
   const lo: [number, number, number] = [
     (lower[0] - origin[0]!) / scale,
     (lower[1] - origin[1]!) / scale,
@@ -153,7 +154,9 @@ export function solveRecoveryChartFit(
   const hi1: number = upper[1]!;
   const hi2: number = upper[2]!;
   const controlCount: number = input.controls.length;
-  const controls: Readonly<AutoMovieVector3Tuple>[] = new Array<Readonly<AutoMovieVector3Tuple>>(controlCount);
+  const controls: Readonly<AutoMovieVector3Tuple>[] = new Array<Readonly<AutoMovieVector3Tuple>>(
+    controlCount,
+  );
   let dependentEnclosureViolationMm: number = 0;
   for (let id: number = 0; id < controlCount; id++) {
     const p: Readonly<AutoMovieVector3Tuple> | null = input.controls[id]!;

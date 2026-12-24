@@ -16,10 +16,6 @@ import { CANOE_PADDLE_REFERENCE } from "./CANOE_PADDLE_REFERENCE";
 import { CANOE_PADDLE_UNITS } from "./CANOE_PADDLE_UNITS";
 import { declarePaddleBlade } from "./declarePaddleBlade";
 
-type Affordance = AutoMovieArchetypeCanoePaddle.Affordance;
-type Dimension = AutoMovieArchetypeCanoePaddle.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** A single-blade wooden canoe paddle with a transverse T-grip. */
 export function createCanoePaddleArchetype(
   params: AutoMovieArchetypeCanoePaddle.IParams,
@@ -166,3 +162,7 @@ export function createCanoePaddleArchetype(
     physics: { mass: own("mass"), material: "wood" },
   };
 }
+type Affordance = AutoMovieArchetypeCanoePaddle.Affordance;
+type Dimension = AutoMovieArchetypeCanoePaddle.Dimension;
+
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

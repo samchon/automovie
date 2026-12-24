@@ -1,25 +1,25 @@
+import { featureEdgeDistance as internalFeatureEdgeDistance } from "../internal/feature-edges/featureEdgeDistance";
+import { measureFeatureEdges as internalMeasureFeatureEdges } from "../internal/feature-edges/measureFeatureEdges";
+import { prepareFeatureEdgeDistance as internalPrepareFeatureEdgeDistance } from "../internal/feature-edges/prepareFeatureEdgeDistance";
+import { prepareSegmentTriangleDistance as internalSegmentTriangleDistance } from "../internal/feature-edges/prepareSegmentTriangleDistance";
 import type { IMeshChartAssignment as internalIMeshChartAssignment } from "../internal/mesh-inspection/IMeshChartAssignment";
 import type { IMeshChartOverlap as internalIMeshChartOverlap } from "../internal/mesh-inspection/IMeshChartOverlap";
 import type { IMeshChartPartitionResult as internalIMeshChartPartitionResult } from "../internal/mesh-inspection/IMeshChartPartitionResult";
+import { countMeshComponents as internalCountMeshComponents } from "../internal/mesh-inspection/countMeshComponents";
+import { inspectMeshTopology as internalInspectMeshTopology } from "../internal/mesh-inspection/inspectMeshTopology";
+import { measureMeshDefects as internalMeasureMeshDefects } from "../internal/mesh-inspection/measureMeshDefects";
+import { measureMeshPieces as internalMeasureMeshPieces } from "../internal/mesh-inspection/measureMeshPieces";
 import { validateMeshChartPartition as internalValidateMeshChartPartition } from "../internal/mesh-inspection/validateMeshChartPartition";
+import { weldedDegenerateTriangles as internalWeldedDegenerateTriangles } from "../internal/mesh-inspection/weldedDegenerateTriangles";
+import { subjectBoxesOverlap as internalSubjectBoxesOverlap } from "../internal/mesh-measures/subjectBoxesOverlap";
 import type { IAngleWeightedVertexNormalsInput as internalIAngleWeightedVertexNormalsInput } from "../internal/mesh-normals/IAngleWeightedVertexNormalsInput";
 import type { IAngleWeightedVertexNormalsResult as internalIAngleWeightedVertexNormalsResult } from "../internal/mesh-normals/IAngleWeightedVertexNormalsResult";
 import { computeAngleWeightedVertexNormals as internalComputeAngleWeightedVertexNormals } from "../internal/mesh-normals/computeAngleWeightedVertexNormals";
-import { prepareSegmentTriangleDistance as internalSegmentTriangleDistance } from "../internal/feature-edges/prepareSegmentTriangleDistance";
-import { countMeshComponents as internalCountMeshComponents } from "../internal/mesh-inspection/countMeshComponents";
-import { featureEdgeDistance as internalFeatureEdgeDistance } from "../internal/feature-edges/featureEdgeDistance";
-import { prepareFeatureEdgeDistance as internalPrepareFeatureEdgeDistance } from "../internal/feature-edges/prepareFeatureEdgeDistance";
-import { measureMeshDefects as internalMeasureMeshDefects } from "../internal/mesh-inspection/measureMeshDefects";
 import { createSignedMeshQuery as internalCreateSignedMeshQuery } from "../internal/mesh-signed-query/createSignedMeshQuery";
+import { meshWeldDistance as internalMeshWeldDistance } from "../internal/mesh-topology/meshWeldDistance";
 import { createMeshWindingQuery as internalCreateMeshWindingQuery } from "../internal/mesh-winding/createMeshWindingQuery";
 import { meshSurfaceRounding as internalMeshSurfaceRounding } from "../internal/mesh-winding/meshSurfaceRounding";
 import { onTriangle as internalOnTriangle } from "../internal/mesh-winding/onTriangle";
-import { subjectBoxesOverlap as internalSubjectBoxesOverlap } from "../internal/mesh-measures/subjectBoxesOverlap";
-import { measureFeatureEdges as internalMeasureFeatureEdges } from "../internal/feature-edges/measureFeatureEdges";
-import { inspectMeshTopology as internalInspectMeshTopology } from "../internal/mesh-inspection/inspectMeshTopology";
-import { meshWeldDistance as internalMeshWeldDistance } from "../internal/mesh-topology/meshWeldDistance";
-import { measureMeshPieces as internalMeasureMeshPieces } from "../internal/mesh-inspection/measureMeshPieces";
-import { weldedDegenerateTriangles as internalWeldedDegenerateTriangles } from "../internal/mesh-inspection/weldedDegenerateTriangles";
 
 /** Shared mesh inspection operations. */
 export namespace AutoMovieGeometryMeshInspectionOperations {

@@ -1,10 +1,3 @@
-import { AutoMovieGeometryIndexBytes } from "../../render/AutoMovieGeometryIndexBytes";
-import { AutoMovieGeometryNormalBytes } from "../../render/AutoMovieGeometryNormalBytes";
-import { AutoMovieGeometryPositionBytes } from "../../render/AutoMovieGeometryPositionBytes";
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
-import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBytes";
-import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
-import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
 import type {
   IAutoMovieMaterial,
   IAutoMovieMesh,
@@ -13,6 +6,13 @@ import type {
   IAutoMovieRenderModelCost,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
+import { AutoMovieGeometryIndexBytes } from "../../render/AutoMovieGeometryIndexBytes";
+import { AutoMovieGeometryNormalBytes } from "../../render/AutoMovieGeometryNormalBytes";
+import { AutoMovieGeometryPositionBytes } from "../../render/AutoMovieGeometryPositionBytes";
+import { AutoMovieGeometrySkinBytes } from "../../render/AutoMovieGeometrySkinBytes";
+import { AutoMovieGeometryUvBytes } from "../../render/AutoMovieGeometryUvBytes";
+import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import { measureSkinRestBytes } from "./measureSkinRestBytes";
 import { readPreparedMeshBuffers } from "./readPreparedMeshBuffers";
@@ -90,7 +90,9 @@ export function measureRenderModel(
       part.material !== null &&
       materialById.get(part.material)?.wear !== undefined;
     const skin = mesh.skin ?? mesh.partSkin;
-    const skinBytes: number = skin === undefined ? 0 : AutoMovieGeometrySkinBytes;
+    const skinBytes: number = skin === undefined
+      ? 0
+      : AutoMovieGeometrySkinBytes;
     const bufferVertices: number =
       worn && indices !== null ? indices.length : count;
     const wearListBytes: number = worn ? 2 * Float32Array.BYTES_PER_ELEMENT : 0;
@@ -112,7 +114,9 @@ export function measureRenderModel(
       bufferVertices *
         (AutoMovieGeometryPositionBytes +
           (normals === null ? 0 : AutoMovieGeometryNormalBytes) +
-          ((uvs === null ? 0 : 1) + (mesh.moreUvs?.length ?? 0)) * AutoMovieGeometryUvBytes +
+          ((uvs === null ? 0 : 1) +
+            (mesh.moreUvs?.length ??
+            0)) * AutoMovieGeometryUvBytes +
           (colors === undefined ? 0 : 3 * Float32Array.BYTES_PER_ELEMENT) +
           (reliefWeights === undefined
             ? 0

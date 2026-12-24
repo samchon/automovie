@@ -48,7 +48,11 @@ export function prepareGltfGeometry(
     ),
   );
   const count: number = detached.positions.length / 3;
-  const triangles: ArrayLike<number> | null = settleGltfIndices(detached.indices, count, note);
+  const triangles: ArrayLike<number> | null = settleGltfIndices(
+    detached.indices,
+    count,
+    note,
+  );
   const mesh: IAutoMovieMesh = triangles === detached.indices
     ? detached
     : { ...detached, indices: triangles as IAutoMovieMesh["indices"] };
@@ -57,7 +61,13 @@ export function prepareGltfGeometry(
   let indices: number | undefined;
   // The file holds neither relief nor contact, so a fault there changes nothing it shows.
   const relief: ArrayLike<number> | null | undefined = mesh.reliefWeights;
-  if (relief && (relief.length !== count || Array.prototype.some.call(relief, (value: number): boolean => value < 0)))
+  if (
+    relief &&
+    (relief.length !== count ||
+    Array.prototype.some.call(relief, (
+    value: number,
+  ): boolean => value < 0))
+  )
     note("Relief requires a finite nonnegative slope factor per vertex.");
   if (
     mesh.contact &&
@@ -110,17 +120,25 @@ export function prepareGltfGeometry(
       continue;
     }
     const packed: ArrayLike<number> = buffer.streams.at(-1)!.values;
-    if (!(packed instanceof Float32Array)) return refuse("A FLOAT texture coordinate stream is required.");
+    if (!(packed instanceof
+      Float32Array))
+      return refuse("A FLOAT texture coordinate stream is required.");
     uvs.set(set, { accessor, source, packed });
   }
   if (mesh.colors) {
-    const beyond: boolean = Array.prototype.some.call(mesh.colors, (value: number): boolean => value < 0 || value > 1);
-    if (beyond) note("A vertex color lies outside zero to one. It is written at the nearest limit.");
+    const beyond: boolean = Array.prototype.some.call(
+      mesh.colors,
+      (value: number): boolean => value < 0 || value > 1,
+    );
+    if (beyond)
+      note("A vertex color lies outside zero to one. It is written at the nearest limit.");
     const color: number | IAutoMovieExportError = planGltfAttribute(
       buffer,
       "COLOR_0",
       beyond
-        ? Array.from(mesh.colors, (value: number): number => Math.min(1, Math.max(0, value)))
+        ? Array.from(mesh.colors, (value: number): number =>
+            Math.min(1, Math.max(0, value)),
+          )
         : mesh.colors,
       count,
       address,

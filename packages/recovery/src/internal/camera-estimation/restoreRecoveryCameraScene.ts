@@ -28,13 +28,18 @@ export function restoreRecoveryCameraScene(
     return order[view]!;
   }
   function list(views: readonly number[]): number[] {
-    return views.map(name).sort((one: number, other: number): number => one - other);
+    return views.map(name).sort(
+      (one: number, other: number): number => one - other,
+    );
   }
   const place: Map<number, number> = new Map(
     order.map((to: number, from: number): [number, number] => [to, from]),
   );
   const count: number = order.length + given.unusable.size;
-  function restore<Item>(items: readonly Item[], absent: (view: number) => Item): Item[] {
+  function restore<Item>(
+    items: readonly Item[],
+    absent: (view: number) => Item,
+  ): Item[] {
     return Array.from({ length: count }, (_: unknown, view: number): Item => {
       const from: number | undefined = place.get(view);
       return from === undefined ? absent(view) : items[from]!;
@@ -42,7 +47,9 @@ export function restoreRecoveryCameraScene(
   }
   return {
     ...estimate,
-    sources: restore(estimate.sources, (view: number): IAutoMovieRecoveryCameraSource => {
+    sources: restore(estimate.sources, (
+      view: number,
+    ): IAutoMovieRecoveryCameraSource => {
       const { id, sourceSha256, pixelProvenance, width, height, camera } = given.named[view]!;
       return {
         id,
@@ -74,36 +81,50 @@ export function restoreRecoveryCameraScene(
         reasons: [given.unusable.get(viewIndex)!],
       }),
     ).map(
-      (row: IAutoMovieRecoverySceneRegistration, viewIndex: number): IAutoMovieRecoverySceneRegistration => ({
+      (
+        row: IAutoMovieRecoverySceneRegistration,
+        viewIndex: number,
+      ): IAutoMovieRecoverySceneRegistration => ({
         ...row,
         viewIndex,
       }),
     ),
     attempts: estimate.attempts.map(
-      (attempt: IAutoMovieRecoverySceneAttempt): IAutoMovieRecoverySceneAttempt => ({
+      (
+        attempt: IAutoMovieRecoverySceneAttempt,
+      ): IAutoMovieRecoverySceneAttempt => ({
         ...attempt,
         viewIndex: name(attempt.viewIndex),
       }),
     ),
     landmarks: estimate.landmarks.map(
-      (landmark: IAutoMovieRecoverySceneLandmark): IAutoMovieRecoverySceneLandmark => ({
+      (
+        landmark: IAutoMovieRecoverySceneLandmark,
+      ): IAutoMovieRecoverySceneLandmark => ({
         ...landmark,
         observations: landmark.observations
           .map(
-            (observation: IAutoMovieRecoveryMapObservation): IAutoMovieRecoveryMapObservation => ({
+            (
+              observation: IAutoMovieRecoveryMapObservation,
+            ): IAutoMovieRecoveryMapObservation => ({
               ...observation,
               viewIndex: name(observation.viewIndex),
             }),
           )
           .sort(
-            (one: IAutoMovieRecoveryMapObservation, other: IAutoMovieRecoveryMapObservation): number =>
+            (
+              one: IAutoMovieRecoveryMapObservation,
+              other: IAutoMovieRecoveryMapObservation,
+            ): number =>
               one.viewIndex - other.viewIndex,
           ),
         supportingViews: [name(landmark.supportingViews[0]), name(landmark.supportingViews[1])],
       }),
     ),
     others: estimate.others.map(
-      (other: IAutoMovieRecoveryCameraSceneEstimate): IAutoMovieRecoveryCameraSceneEstimate =>
+      (
+        other: IAutoMovieRecoveryCameraSceneEstimate,
+      ): IAutoMovieRecoveryCameraSceneEstimate =>
         restoreRecoveryCameraScene(other, order, given),
     ),
   };

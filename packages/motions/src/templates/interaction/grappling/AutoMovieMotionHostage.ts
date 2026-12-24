@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -59,7 +62,10 @@ export namespace AutoMovieMotionHostage {
   }
 
   /** An attempt to take a thing from its holder. */
-  export interface IDisarm extends Omit<AutoMovieMotionGrappling.ITakesHold, "holds"> {
+  export interface IDisarm extends Omit<
+    AutoMovieMotionGrappling.ITakesHold,
+    "holds"
+  > {
     /**
      * The holds on the one who has the thing, such as on wrist and forearm.
      *
@@ -97,7 +103,9 @@ export namespace AutoMovieMotionHostage {
    */
   export function disarm(props: IDisarm): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ holds, arrives, loads, grip, struggles, outcome, stance, returns }) => {
+    return act(props, (
+      { holds, arrives, loads, grip, struggles, outcome, stance, returns },
+    ) => {
       const back = returned(location, at("parts"), returns);
       return {
         moments: [
@@ -106,7 +114,9 @@ export namespace AutoMovieMotionHostage {
         ],
         lasting: borne(stance, at("end")),
         way: [
-          ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: (index) => at(holds[index]?.frees === true ? "struggled" : "parts") }),
+          ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: (
+            index,
+          ) => at(holds[index]?.frees === true ? "struggled" : "parts") }),
           ...stood(leading("contact", arrives, at("parts")), at("contact"), stance),
           ...(outcome.type === "taken"
             ? [
@@ -151,7 +161,10 @@ export namespace AutoMovieMotionHostage {
   }
   export namespace IWalks {
     /** The steps of one body. */
-    export interface ISteps extends Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {}
+    export interface ISteps extends Omit<
+      AutoMovieMotionPassage.ISteps,
+      keyof IAutoMovieMotionStart
+    > {}
   }
 
   /** A body that is held and led. */
@@ -173,9 +186,14 @@ export namespace AutoMovieMotionHostage {
    */
   export function hold(props: IHold): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ holds, arrives, loads, moves, points, stance, returns }) => {
+    return act(props, (
+      { holds, arrives, loads, moves, points, stance, returns },
+    ) => {
       const back = returned(location, at("leaves"), returns);
-      const walked = (_: IWalks.ISteps, index: number): IAutoMovieInstantReference => at(`way/walks${index}/end`);
+      const walked = (
+        _: IWalks.ISteps,
+        index: number,
+      ): IAutoMovieInstantReference => at(`way/walks${index}/end`);
       return {
         moments: [
           comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads),
@@ -186,7 +204,10 @@ export namespace AutoMovieMotionHostage {
         way: [
           ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => at("leaves") }),
           ...stood(leading("contact", arrives, at("leaves")), at("contact"), stance),
-          ...(moves.type === "stays" ? [] : moves.steps.map((steps: IWalks.ISteps, index: number): StatementDraft =>
+          ...(moves.type === "stays" ? [] : moves.steps.map((
+            steps: IWalks.ISteps,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionPassage.steps({ ...steps, id: `walks${index}`, location, from: at("closed") }))),
           ...(points === null ? [] : [brought("points", location, at("begin"), { ...points, arrives: at("closed") }, at("leaves"))]),
           ...back.way,

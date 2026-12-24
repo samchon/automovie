@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { PUTTING_GREEN_CUP_DEPTH } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DEPTH";
 import { PUTTING_GREEN_CUP_DIAMETER } from "../../../internal/field-and-court/PUTTING_GREEN_CUP_DIAMETER";
 import { createPuttingGreenArchetype } from "../../../internal/field-and-court/createPuttingGreenArchetype";

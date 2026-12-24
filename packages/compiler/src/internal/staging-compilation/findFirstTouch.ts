@@ -1,19 +1,5 @@
 import type { IAutoMovieTolerance } from "@automovie/interface";
 
-/** Parts of the time before an overlap of which each is looked at once at least. */
-const PARTS: number = 16;
-
-/** Halvings after which two seconds have no number between them that a double could tell apart. */
-const HALVINGS: number = 60;
-
-/** The second at which two things began to touch. */
-interface IFirst {
-  readonly second: number;
-
-  /** Whether they touched from the least second on, so that nothing is known of their coming together. */
-  readonly isOpen: boolean;
-}
-
 /**
  * Go back from a second at which two things overlap to the one at which they came together.
  *
@@ -36,7 +22,7 @@ export function findFirstTouch(props: {
   const most: number = Math.max(time, (from - low) / PARTS);
   let at: number = from;
   let overlaps: number = from;
-  for (let step: number = time; ; step = Math.min(2 * step, most)) {
+  for (let step: number = time;; step = Math.min(2 * step, most)) {
     at = Math.max(low, at - step);
     const gap: number | null = gapAt(at);
     if (gap === null) return null;
@@ -47,7 +33,12 @@ export function findFirstTouch(props: {
 
   function halve(apart: number, together: number, gap: number): IFirst | null {
     let [left, right, open]: [number, number, number] = [apart, together, gap];
-    for (let count: number = 0; count < HALVINGS && (right - left > time || open > distance); ++count) {
+    for (
+      let count: number = 0;
+      count < HALVINGS && (right - left > time ||
+      open > distance);
+      ++count
+    ) {
       const middle: number = (left + right) / 2;
       const between: number | null = gapAt(middle);
       if (between === null) return null;
@@ -56,4 +47,18 @@ export function findFirstTouch(props: {
     }
     return open > distance ? null : { second: left, isOpen: false };
   }
+}
+
+/** Parts of the time before an overlap of which each is looked at once at least. */
+const PARTS: number = 16;
+
+/** Halvings after which two seconds have no number between them that a double could tell apart. */
+const HALVINGS: number = 60;
+
+/** The second at which two things began to touch. */
+interface IFirst {
+  readonly second: number;
+
+  /** Whether they touched from the least second on, so that nothing is known of their coming together. */
+  readonly isOpen: boolean;
 }

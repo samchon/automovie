@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieRandom } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieRandom,
+} from "@automovie/interface";
 
 import type { FaceSeen } from "./FaceSeen";
 import type { ILedGaze } from "./ILedGaze";
@@ -28,8 +31,14 @@ export function faceSteps(
     if (watched === undefined || until <= start) continue;
     let at: readonly [number, number] = HOME;
     /** Jump to a point, from a second or so as to be there by it, and return the second of arrival. */
-    function jump(goal: readonly [number, number], second: number, by: "from" | "by"): number {
-      const taken: number = saccadeSeconds(Math.hypot(goal[0] - at[0], goal[1] - at[1]));
+    function jump(
+      goal: readonly [number, number],
+      second: number,
+      by: "from" | "by",
+    ): number {
+      const taken: number = saccadeSeconds(
+        Math.hypot(goal[0] - at[0], goal[1] - at[1]),
+      );
       const from: number = by === "from" ? second : second - taken;
       down.push({ start: from, end: from + taken, change: goal[0] - at[0] });
       left.push({ start: from, end: from + taken, change: goal[1] - at[1] });
@@ -37,17 +46,30 @@ export function faceSteps(
       return from + taken;
     }
     let second: number = Math.max(start, span.start);
-    for (let feature: number = Math.floor(3 * random.float(draws++)); ; ++feature) {
+    for (
+      let feature: number = Math.floor(3 * random.float(draws++));;
+      ++feature
+    ) {
       second += PAUSE[0] + (PAUSE[1] - PAUSE[0]) * random.float(draws++);
       // Whatever it jumps to, it is able to leave again before the span ends.
       if (second + 2 * saccadeSeconds.LONGEST > until) break;
-      const goal: readonly [number, number] | undefined = seen(watched, second)?.[feature % 3];
+      const goal: readonly [number, number] | undefined = seen(
+        watched,
+        second,
+      )?.[feature %
+        3];
       if (!goal) break;
       second = jump(goal, second, "from");
     }
     if (at === HOME) continue;
     // The jump to a target that follows at once carries the eyes home with it.
-    jump(HOME, until, led.some((next) => next.start <= until && next.end > until) ? "from" : "by");
+    jump(
+      HOME,
+      until,
+      led.some((next) => next.start <= until && next.end > until)
+        ? "from"
+        : "by",
+    );
   }
   return { down, left };
 }

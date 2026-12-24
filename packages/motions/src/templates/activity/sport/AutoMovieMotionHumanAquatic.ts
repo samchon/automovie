@@ -15,9 +15,12 @@ export namespace AutoMovieMotionHumanAquatic {
    * Swim whole cycles. The cycle's duration comes from the named stroke, or from
    * the rhythm of a swimmer who treads water.
    */
-  export function swim(props: IAutoMovieMotionHumanSwim.IParams): IAutoMovieMotionHumanPlay {
+  export function swim(
+    props: IAutoMovieMotionHumanSwim.IParams,
+  ): IAutoMovieMotionHumanPlay {
     const { kind, water, count, turn, manner } = props;
-    const rhythm = props.rhythm ?? (kind === "treadWater" ? EGGBEATER : undefined);
+    const rhythm = props.rhythm ??
+      (kind === "treadWater" ? EGGBEATER : undefined);
     return {
       name: "swim",
       law: {
@@ -28,7 +31,13 @@ export namespace AutoMovieMotionHumanAquatic {
         policy: {
           family: "swim",
           interrupts: {
-            swim: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }],
+            swim: [
+              {
+                window: { start: "relax", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+              },
+            ],
           },
         },
       },
@@ -131,7 +140,9 @@ export namespace AutoMovieMotionHumanAquatic {
   }
 
   /** Swim an authored number of cycles without waypoints. */
-  export function surfaceInPlace(props: ISurfaceInPlace): IAutoMovieMotionHumanPlay {
+  export function surfaceInPlace(
+    props: ISurfaceInPlace,
+  ): IAutoMovieMotionHumanPlay {
     return swim({ kind: props.kind, water: props.water, count: props.cycles });
   }
 
@@ -159,7 +170,9 @@ export namespace AutoMovieMotionHumanAquatic {
   }
 
   /** Float supine at the entry point. */
-  export function floating(props: Omit<ISurfaceInPlace, "kind">): IAutoMovieMotionHumanPlay {
+  export function floating(
+    props: Omit<ISurfaceInPlace, "kind">,
+  ): IAutoMovieMotionHumanPlay {
     return surfaceInPlace({ ...props, kind: "float" });
   }
 }
@@ -192,11 +205,19 @@ export namespace AutoMovieMotionHumanAquatic {
  */
 const EGGBEATER: IAutoMovieMotionHumanPartSwim.IRhythm = {
   period: 0.51,
-  joints: [...kick("left", 0), ...kick("right", Math.PI), ...scull("left"), ...scull("right")],
+  joints: [
+    ...kick("left", 0),
+    ...kick("right", Math.PI),
+    ...scull("left"),
+    ...scull("right"),
+  ],
 };
 
 /** One leg's kick, `lead` radians ahead of the left one. */
-function kick(side: "left" | "right", lead: number): readonly IAutoMovieMotionHumanPartSwim.IJoint[] {
+function kick(
+  side: "left" | "right",
+  lead: number,
+): readonly IAutoMovieMotionHumanPartSwim.IJoint[] {
   return [
     {
       bone: `${side}UpperLeg`,
@@ -204,7 +225,10 @@ function kick(side: "left" | "right", lead: number): readonly IAutoMovieMotionHu
       abduction: { mean: 34 },
       twist: { mean: -20.3, waves: waves(lead, [13.5, -0.04], [9.8, -1.2]) },
     },
-    { bone: `${side}LowerLeg`, flexion: { mean: 91.3, waves: waves(lead, [49.5, -1.62], [3, -1.41]) } },
+    {
+      bone: `${side}LowerLeg`,
+      flexion: { mean: 91.3, waves: waves(lead, [49.5, -1.62], [3, -1.41]) },
+    },
     {
       bone: `${side}Foot`,
       flexion: { mean: -21.8, waves: waves(lead, [22.9, -2.87], [5.3, -2.36]) },
@@ -214,7 +238,9 @@ function kick(side: "left" | "right", lead: number): readonly IAutoMovieMotionHu
 }
 
 /** One arm's scull. Both hands go in and out together. */
-function scull(side: "left" | "right"): readonly IAutoMovieMotionHumanPartSwim.IJoint[] {
+function scull(
+  side: "left" | "right",
+): readonly IAutoMovieMotionHumanPartSwim.IJoint[] {
   return [
     {
       bone: `${side}UpperArm`,

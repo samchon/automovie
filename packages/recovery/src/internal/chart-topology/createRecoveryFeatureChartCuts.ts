@@ -23,7 +23,10 @@ export function createRecoveryFeatureChartCuts(
 ): IAutoMovieRecoveryFeatureChartCuts.IResult {
   type Feature = (typeof input.featureEdges)[number];
   function fail(reason: string, code: AutoMovieRecoveryRefusalCode): never {
-    throw new RecoveryRefusal(code, `Unsupported feature chart cuts: ${reason}`);
+    throw new RecoveryRefusal(
+      code,
+      `Unsupported feature chart cuts: ${reason}`,
+    );
   }
   const count: number = input.verticesMm.length;
   if (
@@ -244,7 +247,10 @@ export function createRecoveryFeatureChartCuts(
     if (!expanded.has(key)) {
       const images: number[] = rows.map(
         (row: IAutoMovieRecoveryDirectedEdgeIncidence): number =>
-          keyRecoveryMeshEdge(remap[row.a]!.get(row.face)!, remap[row.b]!.get(row.face)!),
+          keyRecoveryMeshEdge(
+            remap[row.a]!.get(row.face)!,
+            remap[row.b]!.get(row.face)!,
+          ),
       );
       if (
         images.some((image: number): boolean => image !== images[0]) ||

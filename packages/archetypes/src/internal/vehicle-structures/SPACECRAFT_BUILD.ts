@@ -8,7 +8,13 @@ export const SPACECRAFT_BUILD: Readonly<AutoMovieArchetypeSpacecraft.IBuild> = {
   skin: 0.08,
   nose: { length: 0.3, width: 0.6, sill: 0.48, windscreen: 0.36 },
   hatch: { swing: 90, grip: 0.18, gripHeight: 1.03, gripInset: 0.15 },
-  handrail: { length: 0.32, height: 1.63, standoff: 0.1, aft: 1.2, forward: 3.6 },
+  handrail: {
+    length: 0.32,
+    height: 1.63,
+    standoff: 0.1,
+    aft: 1.2,
+    forward: 3.6,
+  },
   grip: 0.016,
   seat: {
     width: 0.52,

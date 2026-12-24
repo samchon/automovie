@@ -1,5 +1,9 @@
 import type { IAutoMovieCompilerMotion } from "@automovie/compiler";
-import { AutoMovieGeometryMotionKeys, AutoMovieGeometrySkinKeys, AutoMovieGeometrySkinning } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMotionKeys,
+  AutoMovieGeometrySkinKeys,
+  AutoMovieGeometrySkinning,
+} from "@automovie/geometry";
 import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -41,9 +45,9 @@ import { applySceneObjectTransform } from "./applySceneObjectTransform";
 import { listMotionPoses } from "./listMotionPoses";
 import { morphTargetDriversOf } from "./morphTargetDriversOf";
 import { prepareRenderRig } from "./prepareRenderRig";
+import { readHelperSkinBone } from "./readHelperSkinBone";
 import { readRenderRig } from "./readRenderRig";
 import { writeExpressionWeights } from "./writeExpressionWeights";
-import { readHelperSkinBone } from "./readHelperSkinBone";
 
 /**
  * Prepare a bound pose writer whose invariant topology, scene bindings,
@@ -64,7 +68,9 @@ export function prepareRebindableApplyPose(
   let activeRestFrames:
     | Readonly<Partial<Record<AutoMovieHumanoidBone, IAutoMovieRestFrame>>>
     | undefined = restFrames;
-  function bind(source: IAutoMovieSkeleton): IAutoMovieCompilerMotion.IRigReader {
+  function bind(
+    source: IAutoMovieSkeleton,
+  ): IAutoMovieCompilerMotion.IRigReader {
     return prepareRenderRig({
       skeleton: source,
       ...(jointAxes === undefined ? {} : { jointAxes }),
@@ -187,7 +193,9 @@ export function prepareRebindableApplyPose(
   function weightOf(name: string): number | undefined {
     const mesh: THREE.Mesh | undefined = carriers.get(name);
     const index: number | undefined = mesh?.morphTargetDictionary?.[name];
-    return index === undefined ? undefined : mesh!.morphTargetInfluences?.[index];
+    return index === undefined
+      ? undefined
+      : mesh!.morphTargetInfluences?.[index];
   }
 
   function apply(
@@ -198,9 +206,19 @@ export function prepareRebindableApplyPose(
     return [...skipped];
   }
 
-  function play(input: IAutoMovieCompilerMotion.IRigPose): IAutoMovieCompilerMotion.IRigSample {
-    const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
-    writeExpressionWeights(target, expressionMeshes, sample.weights, expressionNames);
+  function play(
+    input: IAutoMovieCompilerMotion.IRigPose,
+  ): IAutoMovieCompilerMotion.IRigSample {
+    const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(
+      reader,
+      input,
+    );
+    writeExpressionWeights(
+      target,
+      expressionMeshes,
+      sample.weights,
+      expressionNames,
+    );
     write(sample);
     return sample;
   }
@@ -219,11 +237,14 @@ export function prepareRebindableApplyPose(
       readRenderRig(reader, read(secondOf(pose)));
     const samples: IAutoMovieCompilerMotion.IRigSample[] = Array.from(
       { length: steps + 1 },
-      (_: unknown, pose: number): IAutoMovieCompilerMotion.IRigSample => sampleOf(pose),
+      (_: unknown, pose: number): IAutoMovieCompilerMotion.IRigSample =>
+        sampleOf(pose),
     );
     const poses: readonly Float64Array[] = listMotionPoses(samples);
     // A mouth needs keys at every syllable that the body around it does not.
-    const tracks: ISkinTrack[] = contacts.map((): ISkinTrack => ({ keys: [], whole: false }));
+    const tracks: ISkinTrack[] = contacts.map(
+      (): ISkinTrack => ({ keys: [], whole: false }),
+    );
     /** The seconds that someone waits for. */
     const waiting: Map<() => void, number> = new Map();
     const stopped: Promise<void> = new Promise((resolve): void => {
@@ -268,7 +289,8 @@ export function prepareRebindableApplyPose(
         poses,
         requestOf: (pose: number): AutoMovieGeometrySkinKeys.IRequest => {
           let request: AutoMovieGeometrySkinKeys.IRequest | undefined = requests.get(pose);
-          if (request === undefined) requests.set(pose, (request = requestOf(pose)));
+          if (request === undefined)
+            requests.set(pose, (request = requestOf(pose)));
           return request;
         },
       };
@@ -302,7 +324,10 @@ export function prepareRebindableApplyPose(
         const keys: number[] = [];
         await AutoMovieGeometryMotionKeys.solve(
           poses,
-          (pose: number, needed: Promise<void>): Promise<AutoMovieGeometrySkinKeys.ISurface> => {
+          (
+            pose: number,
+            needed: Promise<void>,
+          ): Promise<AutoMovieGeometrySkinKeys.ISurface> => {
             void needed.then((): void => void asked.push(pose));
             return lanes.solve(choice.requestOf(pose), needed);
           },
@@ -317,8 +342,13 @@ export function prepareRebindableApplyPose(
         lanes.choices?.write(choice, asked, keys);
       }
 
-      function add(pose: number, value: AutoMovieGeometrySkinKeys.ISurface): void {
-        shaded = Promise.all([lanes.shade(choice.requestOf(pose), value), shaded]).then(([shading]): void => {
+      function add(
+        pose: number,
+        value: AutoMovieGeometrySkinKeys.ISurface,
+      ): void {
+        shaded = Promise.all([lanes.shade(choice.requestOf(pose), value), shaded]).then((
+          [shading],
+        ): void => {
           track.keys.push({ second: secondOf(pose), value: { ...value, shading, offsets: null } });
           tell();
         });
@@ -338,7 +368,11 @@ export function prepareRebindableApplyPose(
     }
 
     function ready(second: number): Promise<void> {
-      if (second < start || second > end || tracks.every((track): boolean => holds(track, second)))
+      if (
+        second < start ||
+        second > end ||
+        tracks.every((track): boolean => holds(track, second))
+      )
         return Promise.resolve();
       const held: Promise<void> = new Promise((resolve): void => {
         waiting.set(resolve, second);
@@ -354,30 +388,47 @@ export function prepareRebindableApplyPose(
         }
     }
 
-    function replay(input: IAutoMovieCompilerMotion.IRigPose, second: number): void {
+    function replay(
+      input: IAutoMovieCompilerMotion.IRigPose,
+      second: number,
+    ): void {
       if (second < start || second > end) {
         play(input);
         return;
       }
-      const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(reader, input);
-      writeExpressionWeights(target, expressionMeshes, sample.weights, expressionNames);
-      write(sample, undefined, (contact: IContactPoser, index: number): void => {
-        const track: ISkinTrack = tracks[index]!;
-        const { keys }: ISkinTrack = track;
-        if (!holds(track, second)) {
-          contact(sample.pose, sample.bones);
-          return;
-        }
-        const next: number = keys.findIndex((key): boolean => key.second > second);
-        const to: ISkinKey = next === -1 ? keys.at(-1)! : keys[next]!;
-        const from: ISkinKey = next === -1 ? to : keys[next - 1]!;
-        contact.replay(
-          sample.pose,
-          from.value,
-          to.value,
-          from === to ? 0 : (second - from.second) / (to.second - from.second),
-        );
-      });
+      const sample: IAutoMovieCompilerMotion.IRigSample = readRenderRig(
+        reader,
+        input,
+      );
+      writeExpressionWeights(
+        target,
+        expressionMeshes,
+        sample.weights,
+        expressionNames,
+      );
+      write(
+        sample,
+        undefined,
+        (contact: IContactPoser, index: number): void => {
+          const track: ISkinTrack = tracks[index]!;
+          const { keys }: ISkinTrack = track;
+          if (!holds(track, second)) {
+            contact(sample.pose, sample.bones);
+            return;
+          }
+          const next: number = keys.findIndex(
+            (key): boolean => key.second > second,
+          );
+          const to: ISkinKey = next === -1 ? keys.at(-1)! : keys[next]!;
+          const from: ISkinKey = next === -1 ? to : keys[next - 1]!;
+          contact.replay(
+            sample.pose,
+            from.value,
+            to.value,
+            from === to ? 0 : (second - from.second) / (to.second - from.second),
+          );
+        },
+      );
     }
   }
 
@@ -392,10 +443,15 @@ export function prepareRebindableApplyPose(
     { pose, bones, weights }: IAutoMovieCompilerMotion.IRigSample,
   ): AutoMovieGeometrySkinKeys.IRequest {
     const drawn: (number[] | undefined)[] = expressionMeshes.map(
-      (mesh: THREE.Mesh): number[] | undefined => mesh.morphTargetInfluences?.slice(),
+      (mesh: THREE.Mesh): number[] | undefined =>
+        mesh.morphTargetInfluences?.slice(),
     );
-    for (const mesh of expressionMeshes) applyExpressionMorphTargetsToMesh(mesh, weights, expressionNames);
-    const request: AutoMovieGeometrySkinKeys.IRequest = contact.request(pose, bones);
+    for (const mesh of expressionMeshes)
+      applyExpressionMorphTargetsToMesh(mesh, weights, expressionNames);
+    const request: AutoMovieGeometrySkinKeys.IRequest = contact.request(
+      pose,
+      bones,
+    );
     expressionMeshes.forEach((mesh: THREE.Mesh, index: number): void => {
       drawn[index]?.forEach((weight: number, i: number): void => {
         mesh.morphTargetInfluences![i] = weight;
@@ -404,10 +460,15 @@ export function prepareRebindableApplyPose(
     return request;
   }
 
-  function keySolverOf(source: AutoMovieGeometrySkinKeys.ISource, index: number): AutoMovieGeometrySkinKeys.ISolver {
+  function keySolverOf(
+    source: AutoMovieGeometrySkinKeys.ISource,
+    index: number,
+  ): AutoMovieGeometrySkinKeys.ISolver {
     const known: (typeof keySolvers)[number] = keySolvers[index];
     if (known !== undefined && known[0] === source) return known[1];
-    const solver: AutoMovieGeometrySkinKeys.ISolver = AutoMovieGeometrySkinKeys.prepareSolver(source);
+    const solver: AutoMovieGeometrySkinKeys.ISolver = AutoMovieGeometrySkinKeys.prepareSolver(
+      source,
+    );
     keySolvers[index] = [source, solver];
     return solver;
   }
@@ -415,7 +476,9 @@ export function prepareRebindableApplyPose(
   function write(
     sample: IAutoMovieCompilerMotion.IRigSample,
     onContact?: Parameters<IAutoMovieRenderModelInstance["applyPose"]>[1],
-    draw: (contact: IContactPoser, index: number) => void = (contact: IContactPoser): void =>
+    draw: (contact: IContactPoser, index: number) => void = (
+      contact: IContactPoser,
+    ): void =>
       contact(sample.pose, sample.bones, onContact),
   ): void {
     const { pose, bones: resolved } = sample;

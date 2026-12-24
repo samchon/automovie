@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { CARGO_POD_BUILD } from "../../../internal/container-geometry/CARGO_POD_BUILD";
 import { createCargoPodArchetype } from "../../../internal/container-geometry/createCargoPodArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";

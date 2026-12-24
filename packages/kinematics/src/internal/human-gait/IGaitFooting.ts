@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** What the declared bearings state about both feet at one instant. */
 export type IGaitFooting = Readonly<Record<AutoMovieHumanSide, {

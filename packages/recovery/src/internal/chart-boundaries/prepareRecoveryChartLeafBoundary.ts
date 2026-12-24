@@ -37,7 +37,10 @@ export function prepareRecoveryChartLeafBoundary(
     endpoints: Map<string, Readonly<AutoMovieVector3Tuple>> = new Map();
   for (const edge of registry.edges) {
     if (edge.line !== 0 && edge.line !== 1) continue;
-    const side: RecoveryTensorSide.Index = RecoveryTensorSide.at(edge.axis, edge.line);
+    const side: RecoveryTensorSide.Index = RecoveryTensorSide.at(
+      edge.axis,
+      edge.line,
+    );
     const knots: readonly number[] = input.knots[side]!;
     const span: number =
       knots.findIndex(

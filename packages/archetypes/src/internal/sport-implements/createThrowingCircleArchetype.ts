@@ -24,7 +24,6 @@ const SECTOR: Laws = {
   halfSector: scaled(0.5, quantity<Dimension>("sector")),
 };
 
-
 /** What follows from the figures of each event. */
 const LAWS: Readonly<Record<Event, Laws>> = {
   shot: {

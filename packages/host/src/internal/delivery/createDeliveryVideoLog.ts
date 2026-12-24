@@ -15,16 +15,6 @@ import type { IDeliveryVideoMarker } from "./IDeliveryVideoMarker";
 import { isDeliveryRatio } from "./isDeliveryRatio";
 import { readDeliveryVideoMarkers } from "./readDeliveryVideoMarkers";
 
-const STREAM_LINE_RE: RegExp =
-  /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio):/u;
-const SHOWINFO_PREFIX_RE: RegExp = /^\[Parsed_showinfo_\d+ @ [^\]]+\]\s+(.*)$/u;
-const TIMEBASE_CONFIG_RE: RegExp = /^config in time_base:\s*(\d+)\/(\d+),/u;
-const SHOWINFO_ROW_RE: RegExp =
-  /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:(\S+)\s+duration:\s*(\d+)\s/u;
-const METADATA_PREFIX_RE: RegExp = /^\[Parsed_metadata_\d+ @ [^\]]+\]\s+(.*)$/u;
-const METADATA_FRAME_RE: RegExp = /^frame:\s*\d+\s+pts:\s*(-?\d+)\s+pts_time:/u;
-const METADATA_ENTRY_RE: RegExp = /^([^=\s]+)=(\S+)$/u;
-
 /**
  * Parse native decode records as they arrive. Retain the frame clocks
  * needed to resolve later detector events and skip unrelated diagnostic text.
@@ -164,8 +154,11 @@ export function createDeliveryVideoLog(
 
     const clock: IAutoMovieFilmFrameClock =
       sharedClock ?? new AutoMovieFilmFrameClock();
-    const rate: IAutoMovieProductionFrameRate | null = clock.rate(expected.frameRate).value;
-    const step: number | null = rate && clock.ticksPerFrame(timeBase, rate).value;
+    const rate: IAutoMovieProductionFrameRate | null = clock.rate(
+      expected.frameRate,
+    ).value;
+    const step: number | null = rate &&
+      clock.ticksPerFrame(timeBase, rate).value;
     const continuous: boolean =
       frames.length === expected.frameCount &&
       step !== null &&
@@ -205,3 +198,13 @@ export function createDeliveryVideoLog(
 
   return { push, finish };
 }
+const STREAM_LINE_RE: RegExp =
+  /^\s+Stream #0:(\d+)(?:\[[^\]]*\])?(?:\([^)]*\))?: (Video|Audio):/u;
+const SHOWINFO_PREFIX_RE: RegExp = /^\[Parsed_showinfo_\d+ @ [^\]]+\]\s+(.*)$/u;
+const TIMEBASE_CONFIG_RE: RegExp = /^config in time_base:\s*(\d+)\/(\d+),/u;
+const SHOWINFO_ROW_RE: RegExp =
+  /^n:\s*(\d+)\s+pts:\s*(-?\d+)\s+pts_time:(\S+)\s+duration:\s*(\d+)\s/u;
+const METADATA_PREFIX_RE: RegExp = /^\[Parsed_metadata_\d+ @ [^\]]+\]\s+(.*)$/u;
+const METADATA_FRAME_RE: RegExp = /^frame:\s*\d+\s+pts:\s*(-?\d+)\s+pts_time:/u;
+
+const METADATA_ENTRY_RE: RegExp = /^([^=\s]+)=(\S+)$/u;

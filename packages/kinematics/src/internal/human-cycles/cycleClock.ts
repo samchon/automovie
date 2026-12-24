@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanBinding,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
@@ -14,24 +14,46 @@ export function cycleClock(
 ): IAutoMovieResult<ICycleClock, Registry.IRelative<string>, null> {
   const { count, first, last, boundary } = cycle;
   const errors: Registry.IRelative<string>[] = [];
-  const opening: number = sequence.phases.findIndex((phase) => phase.name === first);
-  const closing: number = sequence.phases.findIndex((phase) => phase.name === last);
+  const opening: number = sequence.phases.findIndex(
+    (phase) => phase.name === first,
+  );
+  const closing: number = sequence.phases.findIndex(
+    (phase) => phase.name === last,
+  );
   const source: Set<string> = new Set(["start", "end"]);
   const local: Set<string> = new Set();
   const published: Set<string> = new Set(["start", "end"]);
 
-  function invalid(field: keyof typeof cycle, expected: string, reason: string): void {
-    errors.push(motionFinding("motion.phase", "parameter", ["cycle", field], cycle[field],
-      expected, reason, "Provide " + expected + "."));
+  function invalid(
+    field: keyof typeof cycle,
+    expected: string,
+    reason: string,
+  ): void {
+    errors.push(
+      motionFinding(
+        "motion.phase",
+        "parameter",
+        ["cycle", field],
+        cycle[field],
+        expected,
+        reason,
+        "Provide " + expected + ".",
+      ),
+    );
   }
   const validCount: boolean = Number.isSafeInteger(count) && count > 0;
   if (!validCount)
     invalid("count", "a positive safe integer", "Each pass needs an exact ordinal.");
-  if (opening < 0) invalid("first", "a phase name", "The opening phase is missing.");
+  if (opening < 0)
+    invalid("first", "a phase name", "The opening phase is missing.");
   if (closing < 0 || closing < opening)
     invalid("last", "a phase at or after the opening", "The range must end on its clock.");
 
-  function declare(name: string, repeated: boolean, path: readonly (string | number)[]): void {
+  function declare(
+    name: string,
+    repeated: boolean,
+    path: readonly (string | number)[],
+  ): void {
     if (!name.trim() || source.has(name))
       errors.push(motionFinding("motion.phase", "duplicate", path, name, "a unique nonblank instant",
         "Cycle references must identify one instant.", "Give the instant an unused name."));
@@ -56,8 +78,13 @@ export function cycleClock(
     invalid("count", "a clock representable by an array", "The complete instant list exceeds the array length limit.");
   if (errors.length) return { success: false, value: null, errors };
 
-  const expanded: IPhaseRequest["sequence"]["phases"][number][] = sequence.phases.slice(0, opening);
-  const names: Record<string, string | readonly string[] | undefined> = Object.create(null);
+  const expanded: IPhaseRequest["sequence"]["phases"][number][] = sequence.phases.slice(
+    0,
+    opening,
+  );
+  const names: Record<string, string | readonly string[] | undefined> = Object.create(
+    null,
+  );
   for (const [name, aliases] of Object.entries(sequence.names ?? {}))
     if (!local.has(name)) names[name] = aliases;
 
@@ -77,9 +104,15 @@ export function cycleClock(
     }
     for (let index: number = opening; index <= closing; index++) {
       const phase: typeof expanded[number] = sequence.phases[index]!;
-      const name: string = publish(phase.name, ["timing", "phases", index, "name"]);
+      const name: string = publish(phase.name, [
+        "timing",
+        "phases",
+        index,
+        "name",
+      ]);
       expanded.push({ ...phase, name });
-      if (!sequence.names || !Object.hasOwn(sequence.names, phase.name)) continue;
+      if (!sequence.names || !Object.hasOwn(sequence.names, phase.name))
+        continue;
       const aliases: string | readonly string[] | undefined = sequence.names[phase.name];
       const path: string[] = ["timing", "names", phase.name];
       names[name] = typeof aliases === "string" ? publish(aliases, path)
@@ -89,8 +122,18 @@ export function cycleClock(
   if (errors.length) return { success: false, value: null, errors };
   for (let index: number = closing + 1; index < sequence.phases.length; index++)
     expanded.push(sequence.phases[index]!);
-  return { success: true, value: {
-    ...cycle, local, published, successor: sequence.phases[closing + 1]?.name ?? "end",
-    sequence: { ...sequence, phases: expanded, ...(sequence.names && { names }) },
-  } };
+  return {
+    success: true,
+    value: {
+      ...cycle,
+      local,
+      published,
+      successor: sequence.phases[closing + 1]?.name ?? "end",
+      sequence: {
+        ...sequence,
+        phases: expanded,
+        ...(sequence.names && { names }),
+      },
+    },
+  };
 }

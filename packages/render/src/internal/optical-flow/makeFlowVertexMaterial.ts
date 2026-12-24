@@ -1,7 +1,7 @@
 import * as THREE from "three";
 
-import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
 import type { IVertexDeformation } from "../vertex-deformation/IVertexDeformation";
+import { createSurfaceVertexShader } from "../vertex-deformation/createSurfaceVertexShader";
 import { installVertexDeformations } from "../vertex-deformation/installVertexDeformations";
 
 /**

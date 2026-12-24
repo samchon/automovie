@@ -9,7 +9,10 @@ export function preparedFloor(
 ): IFloor | undefined {
   if (!environment) return undefined;
   const key: IAutoMovieCompilerEnvironment.IKey = {
-    target: "environment", id: environment.id, scope: environment.type === "reference" ? environment.scope
+    target: "environment",
+    id: environment.id,
+    scope: environment.type === "reference"
+      ? environment.scope
       : [...(selection.scope ?? []), { type: "performance", id: selection.id }],
   };
   return {

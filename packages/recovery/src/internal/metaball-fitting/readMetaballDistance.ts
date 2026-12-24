@@ -1,5 +1,11 @@
-import { type AutoMovieGeometryMetaball, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { IAutoMovieMetaball, AutoMovieVector3Tuple as Point } from "@automovie/interface";
+import {
+  AutoMovieGeometrySolidVector as V,
+  type AutoMovieGeometryMetaball,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMetaball,
+  AutoMovieVector3Tuple as Point,
+} from "@automovie/interface";
 
 import type { IMetaballDistance } from "./IMetaballDistance";
 import { metaballSizeRatio } from "./metaballSizeRatio";
@@ -33,7 +39,8 @@ export function readMetaballDistance(
   let owner: number = 0;
   for (let i: number = 0; i < balls.length; ++i) {
     const { center, radius, strength }: IAutoMovieMetaball.IBall = balls[i]!;
-    const gap: number = V.distance(point, center) - radius * metaballSizeRatio(strength);
+    const gap: number = V.distance(point, center) -
+      radius * metaballSizeRatio(strength);
     if (gap < nearest) {
       nearest = gap;
       owner = i;

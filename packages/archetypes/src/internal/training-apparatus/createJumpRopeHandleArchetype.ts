@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeJumpRope } from "../../models/gym/AutoMovieArchetypeJumpRope";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
@@ -18,7 +19,9 @@ export function createJumpRopeHandleArchetype(
 ): IAutoMovieModelDeclaration<"grip" | "cordSocket", JumpRopeHandleDimension> {
   const { gripDiameter, handleLength, mass } = params;
   const { bands, limits } = statedOrPublished<JumpRopeHandleDimension>(
-    { gripDiameter: JUMP_ROPE_BANDS.gripDiameter }, JUMP_ROPE_UNITS, { gripDiameter },
+    { gripDiameter: JUMP_ROPE_BANDS.gripDiameter },
+    JUMP_ROPE_UNITS,
+    { gripDiameter },
   );
   return declareJumpRopeHandle({
     family: "jumpRopeHandle",

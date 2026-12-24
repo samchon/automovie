@@ -1,11 +1,12 @@
-import { kinematicsPrepareFitChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitChainToTarget";
-import { borrowClampJoint as internalBorrowClampJoint } from "../internal/joint-rom/borrowClampJoint";
+import { prepareResolveLookAt as internalPrepareResolveLookAt } from "../internal/gaze-aim/prepareResolveLookAt";
 import { clampHelperPose as internalClampHelperPose } from "../internal/helper-joints/clampHelperPose";
-import { clampJointToSkeletonOwnsConstraint as internalClampJointToSkeletonOwnsConstraint } from "../internal/joint-rom/clampJointToSkeletonOwnsConstraint";
-import { declareOwnedClamp as internalDeclareOwnedClamp } from "../internal/joint-rom/declareOwnedClamp";
+import { prepareResolveHelperFollow as internalPrepareResolveHelperFollow } from "../internal/helper-joints/prepareResolveHelperFollow";
+import { prepareAddJointMotions as internalPrepareAddJointMotions } from "../internal/joint-motions/prepareAddJointMotions";
 import type { IClamp as internalIClamp } from "../internal/joint-rom/IClamp";
 import type { IOwnedJointClamp as internalIOwnedJointClamp } from "../internal/joint-rom/IOwnedJointClamp";
-import { prepareAddJointMotions as internalPrepareAddJointMotions } from "../internal/joint-motions/prepareAddJointMotions";
+import { borrowClampJoint as internalBorrowClampJoint } from "../internal/joint-rom/borrowClampJoint";
+import { clampJointToSkeletonOwnsConstraint as internalClampJointToSkeletonOwnsConstraint } from "../internal/joint-rom/clampJointToSkeletonOwnsConstraint";
+import { declareOwnedClamp as internalDeclareOwnedClamp } from "../internal/joint-rom/declareOwnedClamp";
 import { prepareClampJointRom as internalPrepareClampJointRom } from "../internal/joint-rom/prepareClampJointRom";
 import { prepareClampJointRomValues as internalPrepareClampJointRomValues } from "../internal/joint-rom/prepareClampJointRomValues";
 import { prepareClampJointToSkeleton as internalPrepareClampJointToSkeleton } from "../internal/joint-rom/prepareClampJointToSkeleton";
@@ -13,18 +14,17 @@ import { prepareClampJointToSkeletonOf as internalPrepareClampJointToSkeletonOf 
 import { prepareClampJointToSkeletonResolved as internalPrepareClampJointToSkeletonResolved } from "../internal/joint-rom/prepareClampJointToSkeletonResolved";
 import { prepareClampPose as internalPrepareClampPose } from "../internal/joint-rom/prepareClampPose";
 import { prepareConstraintClamp as internalPrepareConstraintClamp } from "../internal/joint-rom/prepareConstraintClamp";
-import { prepareExpression as internalPrepareExpression } from "../internal/rig/prepareExpression";
-import { prepareResolveHelperFollow as internalPrepareResolveHelperFollow } from "../internal/helper-joints/prepareResolveHelperFollow";
-import { prepareResolveLookAt as internalPrepareResolveLookAt } from "../internal/gaze-aim/prepareResolveLookAt";
 import { prepareSwingConeBlend as internalPrepareSwingConeBlend } from "../internal/joint-rom/prepareSwingConeBlend";
-import { validatePose as internalValidatePose } from "../internal/rig/validatePose";
-import { visemeChannels as internalVisemeChannels } from "../internal/rig/visemeChannels";
+import { prepareValidateJointRom as internalPrepareValidateJointRom } from "../internal/joint-rom/prepareValidateJointRom";
+import { restRelativeConstraint as internalRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
 import { prepareResolveAttachment as internalPrepareResolveAttachment } from "../internal/kinematics/attachment/prepareResolveAttachment";
 import { prepareRigNeutralChildDirection as internalPrepareRigNeutralChildDirection } from "../internal/kinematics/forward-kinematics/prepareRigNeutralChildDirection";
 import { prepareSkeletonPoseResolution as internalPrepareSkeletonPoseResolution } from "../internal/kinematics/forward-kinematics/prepareSkeletonPoseResolution";
-import { prepareValidateJointRom as internalPrepareValidateJointRom } from "../internal/joint-rom/prepareValidateJointRom";
 import { preparedSkeletonRest as internalPreparedSkeletonRest } from "../internal/kinematics/forward-kinematics/preparedSkeletonRest";
-import { restRelativeConstraint as internalRestRelativeConstraint } from "../internal/joint-rom/restRelativeConstraint";
+import { kinematicsPrepareFitChainToTarget } from "../internal/motion-kinematics/kinematicsPrepareFitChainToTarget";
+import { prepareExpression as internalPrepareExpression } from "../internal/rig/prepareExpression";
+import { validatePose as internalValidatePose } from "../internal/rig/validatePose";
+import { visemeChannels as internalVisemeChannels } from "../internal/rig/visemeChannels";
 
 /** Prepare local rig calculations for independent skinning and motion readers. */
 export namespace AutoMovieGeometryRigOperations {

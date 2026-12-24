@@ -46,14 +46,13 @@ export async function writeControlChannelFrame(
       alpha:
         writer.transparent === true || transparent === true,
     });
-    await writer.write(
-      framePath(passFrames(writer.files, pass), index),
-      bytes,
-    );
+    await writer.write(framePath(passFrames(writer.files, pass), index), bytes);
     writer.frames[slot]!.push({
       index,
       seconds,
-      sha256: readSha256Hex(AutoMovieGeometryPicture.digestAutoMovieBytes(bytes)),
+      sha256: readSha256Hex(
+        AutoMovieGeometryPicture.digestAutoMovieBytes(bytes),
+      ),
     });
   }
 }

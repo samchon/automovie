@@ -1,6 +1,8 @@
 import {
-  type IMotionKeyFraction as F, integerMotionKeyCoefficients,
-  makeMotionKeyFraction, scaleMotionKeyFraction as scale,
+  integerMotionKeyCoefficients,
+  makeMotionKeyFraction,
+  scaleMotionKeyFraction as scale,
+  type IMotionKeyFraction as F,
 } from "../exact-polynomials/motionKeyFraction";
 import { integerSqrt } from "../exact-polynomials/motionKeyFraction/integerSqrt";
 import type { IGridRoot } from "../exact-polynomials/solveUnitPolynomialRoots/IGridRoot";
@@ -12,10 +14,16 @@ import { SWEEP_SCALE } from "./SWEEP_SCALE";
 // The Sturm enclosure identifies the root. Refine the radical on the
 // angle conversion grid to prevent cancellation against the start angle.
 // A perfect square makes a rational tie decidable across different axes.
-export function sweepQuadraticRoot(p: readonly [F, F, F], root: IGridRoot): ISweepRoot {
+export function sweepQuadraticRoot(
+  p: readonly [F, F, F],
+  root: IGridRoot,
+): ISweepRoot {
   const positive: boolean = p[2].numerator > 0n;
-  const coefficients: bigint[] = primitive(integerMotionKeyCoefficients(
-    positive ? p : p.map((x: F): F => scale(x, -1n))));
+  const coefficients: bigint[] = primitive(
+    integerMotionKeyCoefficients(
+      positive ? p : p.map((x: F): F => scale(x, -1n)),
+    ),
+  );
   const a: bigint = coefficients[2]!;
   const b: bigint = coefficients[1]!;
   const c: bigint = coefficients[0]!;
@@ -26,8 +34,18 @@ export function sweepQuadraticRoot(p: readonly [F, F, F], root: IGridRoot): ISwe
   const exact: boolean = radical * radical === scaled;
   const base: bigint = -b * SWEEP_SCALE + (upper ? radical : -radical);
   const denominator: bigint = 2n * a * SWEEP_SCALE;
-  const lower: F = makeMotionKeyFraction(base - (!upper && !exact ? 1n : 0n), denominator);
-  const higher: F = makeMotionKeyFraction(base + (upper && !exact ? 1n : 0n), denominator);
-  return { low: root.start, high: root.end, equation: coefficients.join(","),
-    ...(exact ? { exact: lower } : { refined: [lower, higher] as const }) };
+  const lower: F = makeMotionKeyFraction(
+    base - (!upper && !exact ? 1n : 0n),
+    denominator,
+  );
+  const higher: F = makeMotionKeyFraction(
+    base + (upper && !exact ? 1n : 0n),
+    denominator,
+  );
+  return {
+    low: root.start,
+    high: root.end,
+    equation: coefficients.join(","),
+    ...(exact ? { exact: lower } : { refined: [lower, higher] as const }),
+  };
 }

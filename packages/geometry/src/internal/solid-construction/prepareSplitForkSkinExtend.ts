@@ -1,8 +1,7 @@
 import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { PrepareSplitForkSkinJet } from "./PrepareSplitForkSkinJet";
 import type { PrepareSplitForkSkinVec } from "./PrepareSplitForkSkinVec";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 /** Hestenes reflection with two kept-side samples supplies the same 2-jet at station zero. */
 export function prepareSplitForkSkinExtend(

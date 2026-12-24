@@ -39,19 +39,38 @@ export function measureWeightShift(props: {
   const { spans, body, first, last } = props;
   const frequency: number = Math.sqrt(Gravity.STANDARD / body.centreHeight);
   // Carry a capture point across a span to the end at which it decays.
-  function decay(point: IAutoMovieVector3, origin: IAutoMovieVector3, target: IAutoMovieVector3, seconds: number): IAutoMovieVector3 {
-    const lead: IAutoMovieVector3 = V.scale(V.subtract(origin, target), 1 / (seconds * frequency));
+  function decay(
+    point: IAutoMovieVector3,
+    origin: IAutoMovieVector3,
+    target: IAutoMovieVector3,
+    seconds: number,
+  ): IAutoMovieVector3 {
+    const lead: IAutoMovieVector3 = V.scale(
+      V.subtract(origin, target),
+      1 / (seconds * frequency),
+    );
     const rest: IAutoMovieVector3 = V.subtract(V.subtract(point, origin), lead);
-    return V.add(V.add(target, lead), V.scale(rest, Math.exp(-frequency * seconds)));
+    return V.add(
+      V.add(target, lead),
+      V.scale(rest, Math.exp(-frequency * seconds)),
+    );
   }
-  const ahead: IAutoMovieVector3 = spans.reduceRight((point: IAutoMovieVector3, span: IPressureSpan): IAutoMovieVector3 =>
-    decay(point, span.to, span.from, span.end - span.start), last.position);
-  const behind: IAutoMovieVector3 = spans.reduce((point: IAutoMovieVector3, span: IPressureSpan): IAutoMovieVector3 =>
-    decay(point, span.from, span.to, span.end - span.start), first.position);
+  const ahead: IAutoMovieVector3 = spans.reduceRight(
+    (point: IAutoMovieVector3, span: IPressureSpan): IAutoMovieVector3 =>
+      decay(point, span.to, span.from, span.end - span.start),
+    last.position,
+  );
+  const behind: IAutoMovieVector3 = spans.reduce(
+    (point: IAutoMovieVector3, span: IPressureSpan): IAutoMovieVector3 =>
+      decay(point, span.from, span.to, span.end - span.start),
+    first.position,
+  );
 
   function shift(root: IGaitRoot, point: IAutoMovieVector3): number {
     const lead: IAutoMovieVector3 = Q.rotateVector(
-      Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-root.heading), V.subtract(point, root.position));
+      Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-root.heading),
+      V.subtract(point, root.position),
+    );
     return Math.log(1 + Math.max(
       Math.abs(lead.z) / (body.soleLength / 2),
       Math.abs(lead.x) / ((body.spacing + body.soleBreadth) / 2),

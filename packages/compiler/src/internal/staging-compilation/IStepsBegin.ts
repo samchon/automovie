@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IHappened } from "./IHappened";
 import type { ILegAsked } from "./ILegAsked";
@@ -8,7 +11,9 @@ import type { ITimed } from "./ITimed";
 /** From where the steps of one movement go on, and how far they are needed. */
 export interface IStepsBegin {
   /** Tells what has touched in this movement before, for a staging in the numbers of the leg. */
-  readonly happened: (staging: IAutoMovieResolvedStaging) => IAutoMovieStagingResult<IHappened>;
+  readonly happened: (
+    staging: IAutoMovieResolvedStaging,
+  ) => IAutoMovieStagingResult<IHappened>;
 
   /** Tells which bodies begin and what is finished, for a staging with its tracks. */
   readonly open: (timed: ITimed) => IAutoMovieStagingResult<IOpenedLeg>;

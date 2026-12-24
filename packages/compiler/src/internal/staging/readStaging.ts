@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieStaging,
+} from "@automovie/interface";
 
 /**
  * The declared staging without the places in its source.
@@ -6,7 +9,9 @@ import type { IAutoMovieCompilerQueryContext, IAutoMovieStaging } from "@automov
  * Its type still promises such places. No service reads one, because a line that
  * moves must not change a result, and a finding names its place by segments.
  */
-export function readStaging(member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>): IAutoMovieStaging {
+export function readStaging(
+  member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging>,
+): IAutoMovieStaging {
   const end = member.field("end")?.value;
   const staging: IAutoMovieCompilerQueryContext.IData<IAutoMovieStaging> = {
     type: "staging",

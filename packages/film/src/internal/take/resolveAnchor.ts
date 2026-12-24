@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieMotionTakeAnchor } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieMotionTakeAnchor,
+} from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
 import type { IEdit } from "../edit-clock/IEdit";
@@ -17,10 +20,18 @@ export function resolveAnchor(
   side?: IAutoMovieMotionTakeAnchor["side"],
 ): ReturnType<IAutoMovieCompilerFilm["anchor"]> {
   function fail(reason: string): ReturnType<typeof refuse> {
-    return refuse("film.anchor", "take", ["outputSeconds"], second, "One active play at this side",
-      reason, "Select a play by entry and specify before or after at a hard cut.");
+    return refuse(
+      "film.anchor",
+      "take",
+      ["outputSeconds"],
+      second,
+      "One active play at this side",
+      reason,
+      "Select a play by entry and specify before or after at a hard cut.",
+    );
   }
-  if (second < 0 || second > edit.display.duration) return fail("take-anchor: output outside the production");
+  if (second < 0 || second > edit.display.duration)
+    return fail("take-anchor: output outside the production");
   const time: IRatio = editInstant(edit, second);
   const candidates: Set<ISpan> = new Set();
   for (const left of side === undefined ? [true, false] : [side === "before"])
@@ -30,15 +41,29 @@ export function resolveAnchor(
       candidates.add(span);
     }
   const [span] = candidates;
-  if (candidates.size !== 1 || !span?.entry.play) return fail("take-anchor: ambiguous or absent play");
+  if (candidates.size !== 1 || !span?.entry.play)
+    return fail("take-anchor: ambiguous or absent play");
   const closing: boolean = span.entry.activeEnd === second;
-  if (side === "before" && !closing) return fail("take-anchor: interior samples use after");
+  if (side === "before" && !closing)
+    return fail("take-anchor: interior samples use after");
   const local: IRatio = localTime(span, time);
   const shotSecond: number = displayTime(local);
   const shotId: string = span.entry.play.shotId;
-  return { success: true, value: {
-    entryId: span.entry.entryId, shotId, shotSecond, filmSecond: displayTime(addTime(span.origin, local)),
-    saved: { entry: edit.spans.indexOf(span), sequence: edit.display.id, shot: shotId,
-      outputSeconds: second, sourceSeconds: shotSecond, side: closing ? "before" : "after" },
-  } };
+  return {
+    success: true,
+    value: {
+      entryId: span.entry.entryId,
+      shotId,
+      shotSecond,
+      filmSecond: displayTime(addTime(span.origin, local)),
+      saved: {
+        entry: edit.spans.indexOf(span),
+        sequence: edit.display.id,
+        shot: shotId,
+        outputSeconds: second,
+        sourceSeconds: shotSecond,
+        side: closing ? "before" : "after",
+      },
+    },
+  };
 }

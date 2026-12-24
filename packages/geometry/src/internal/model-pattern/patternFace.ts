@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelShape, IAutoMovieModelShapeExtrusion, IAutoMoviePlanarRegion,
+  IAutoMovieModelShape,
+  IAutoMovieModelShapeExtrusion,
+  IAutoMoviePlanarRegion,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -14,20 +16,48 @@ export function patternFace(shape: IAutoMovieModelShape): IPatternFace {
   if (shape.type === "box") {
     const x: number = shape.width / 2;
     const y: number = shape.height / 2;
-    return { region: { outer: [{ x: -x, y: -y }, { x, y: -y }, { x, y }, { x: -x, y }] }, build: extrude(shape.depth) };
+    return {
+      region: {
+        outer: [
+          { x: -x, y: -y },
+          { x, y: -y },
+          { x, y },
+          { x: -x, y },
+        ],
+      },
+      build: extrude(shape.depth),
+    };
   }
   if (shape.type === "extrusion") {
-    const { outer, holes, depth }: Omit<IAutoMovieModelShapeExtrusion, "wall"> = extrusionRings(shape);
-    return { region: { outer: outlinePoints(outer), holes: (holes ?? []).map(outlinePoints) }, build: extrude(depth) };
+    const { outer, holes, depth }: Omit<IAutoMovieModelShapeExtrusion, "wall"> = extrusionRings(
+      shape,
+    );
+    return {
+      region: {
+        outer: outlinePoints(outer),
+        holes: (holes ?? []).map(outlinePoints),
+      },
+      build: extrude(depth),
+    };
   }
   if (shape.type === "sheet") return {
     region: { outer: outlinePoints(shape.outline), holes: (shape.holes ?? []).map(outlinePoints) },
     build: ({ outer, holes }) => [meshForm({ type: "sheet", outline: outer, holes: holes ?? [] }, false)],
   };
   throw new RangeError(
-    `The edge of an area cuts a box, an extrusion or a sheet. Keep a ${shape.type} whole, or leave it out, by the edge "whole"`);
+    `The edge of an area cuts a box, an extrusion or a sheet. Keep a ${shape.type} whole, or leave it out, by the edge "whole"`,
+  );
 
-  function extrude(depth: number): (part: IAutoMoviePlanarRegion) => readonly IModelForm[] {
-    return ({ outer, holes }) => extrudedForms({ type: "extrusion", outer, holes: holes ?? [], depth });
+  function extrude(
+    depth: number,
+  ): (
+    part: IAutoMoviePlanarRegion,
+  ) => readonly IModelForm[] {
+    return ({ outer, holes }) => extrudedForms({
+      type: "extrusion",
+      outer,
+      holes: holes ?? [],
+      depth,
+    });
   }
 }

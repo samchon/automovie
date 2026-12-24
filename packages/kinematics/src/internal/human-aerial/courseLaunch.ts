@@ -16,9 +16,18 @@ export function courseLaunch(
   push: number,
 ) {
   const { apex, duration, travel, end } = course;
-  if ((apex === undefined) === (duration === undefined) || (travel && (end || !input.velocity)))
+  if (
+    (apex ===
+    undefined) === (duration ===
+    undefined) ||
+    (travel &&
+    (end ||
+    !input.velocity))
+  )
     return null;
-  function size(name: "legLength" | "hipHeight" | "stature"): number | undefined {
+  function size(
+    name: "legLength" | "hipHeight" | "stature",
+  ): number | undefined {
     if (name !== "legLength") return input.measure?.(name);
     const thigh: number | undefined = input.measure?.("thigh");
     const shank: number | undefined = input.measure?.("shank");
@@ -36,7 +45,9 @@ export function courseLaunch(
         rise = apex.share * leg;
       } else {
         if (apex.hipHeight < 0) return null;
-        const hip: number | undefined = apex.hipHeight === 0 ? 0 : size("hipHeight");
+        const hip: number | undefined = apex.hipHeight === 0
+          ? 0
+          : size("hipHeight");
         if (hip === undefined) return null;
         rise = apex.hipHeight * hip + apex.share * Math.hypot(delta.x, delta.z);
       }
@@ -56,6 +67,8 @@ export function courseLaunch(
     pushDuration: push,
     rise,
     duration: seconds,
-    enteredHorizontalVelocity: travel ? { x: input.velocity!.x, z: input.velocity!.z } : undefined,
+    enteredHorizontalVelocity: travel
+      ? { x: input.velocity!.x, z: input.velocity!.z }
+      : undefined,
   });
 }

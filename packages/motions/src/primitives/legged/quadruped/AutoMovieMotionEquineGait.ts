@@ -16,11 +16,41 @@ export namespace AutoMovieMotionEquineGait {
    * columns consistently. A breed or another gait needs its own evidence.
    */
   export const WALK: readonly IAutoMovieGaitTable.IRow[] = [
-    { speed: 1, stride: 1.121, deviation: 0.12, stance: 0.733, hindStance: 0.763 },
-    { speed: 1.5, stride: 0.904, deviation: 0.079, stance: 0.54, hindStance: 0.563 },
-    { speed: 2, stride: 0.887, deviation: 0.077, stance: 0.526, hindStance: 0.532 },
-    { speed: 2.5, stride: 0.714, deviation: 0.113, stance: 0.384, hindStance: 0.39 },
-    { speed: 3, stride: 0.654, deviation: 0.106, stance: 0.307, hindStance: 0.336 },
+    {
+      speed: 1,
+      stride: 1.121,
+      deviation: 0.12,
+      stance: 0.733,
+      hindStance: 0.763,
+    },
+    {
+      speed: 1.5,
+      stride: 0.904,
+      deviation: 0.079,
+      stance: 0.54,
+      hindStance: 0.563,
+    },
+    {
+      speed: 2,
+      stride: 0.887,
+      deviation: 0.077,
+      stance: 0.526,
+      hindStance: 0.532,
+    },
+    {
+      speed: 2.5,
+      stride: 0.714,
+      deviation: 0.113,
+      stance: 0.384,
+      hindStance: 0.39,
+    },
+    {
+      speed: 3,
+      stride: 0.654,
+      deviation: 0.106,
+      stance: 0.307,
+      hindStance: 0.336,
+    },
   ];
 
   /**
@@ -66,7 +96,10 @@ export namespace AutoMovieMotionEquineGait {
    *
    * The table gives no share between the pairs, so {@link gaits} takes it.
    */
-  export const GALLOP_PAIRS: Readonly<Record<"fore" | "hind", number>> = { fore: 0.78, hind: 0.29 };
+  export const GALLOP_PAIRS: Readonly<Record<"fore" | "hind", number>> = {
+    fore: 0.78,
+    hind: 0.29,
+  };
 
   /**
    * Left-lead Hildebrand touchdown phases (share of stride from leftFore),
@@ -80,7 +113,12 @@ export namespace AutoMovieMotionEquineGait {
   > = {
     walk: { leftFore: 0, rightFore: 0.5, leftHind: 0.75, rightHind: 0.25 },
     trot: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
-    canter: { leftFore: 0, rightFore: 0.73, leftHind: 0.73, rightHind: 0.73 - 0.32 },
+    canter: {
+      leftFore: 0,
+      rightFore: 0.73,
+      leftHind: 0.73,
+      rightHind: 0.73 - 0.32,
+    },
   };
 
   /**
@@ -131,14 +169,29 @@ export namespace AutoMovieMotionEquineGait {
   /** Build a multi-gait walk/trot/canter/gallop table from the measured rows and authored poses. */
   export function gaits(props: IGaits): AutoMovieMotionQuadrupedGait.ITable {
     const { reference, follow, hysteresis, scaling, pose, gallopHind, changes } = props;
-    const order: readonly AutoMovieQuadrupedGait[] = ["walk", "trot", "canter", "gallop"];
+    const order: readonly AutoMovieQuadrupedGait[] = [
+      "walk",
+      "trot",
+      "canter",
+      "gallop",
+    ];
     return {
       limbs: AutoMovieMotionQuadrupedGait.LIMBS,
       order,
       gaits: {
         walk: { rows: WALK, phases: PHASES.walk, ...pose.walk },
-        trot: { rows: TROT, phases: PHASES.trot, ...pose.trot, change: changes.trot },
-        canter: { rows: CANTER, phases: PHASES.canter, ...pose.canter, change: changes.canter },
+        trot: {
+          rows: TROT,
+          phases: PHASES.trot,
+          ...pose.trot,
+          change: changes.trot,
+        },
+        canter: {
+          rows: CANTER,
+          phases: PHASES.canter,
+          ...pose.canter,
+          change: changes.canter,
+        },
         gallop: {
           rows: GALLOP,
           phases: {

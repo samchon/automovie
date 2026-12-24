@@ -1,10 +1,10 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieCompilerRequest,
-  IAutoMoviePerformanceReader,
   IAutoMovieMotionImprint,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionOccurrence,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
 import { prepareImprint } from "./prepareImprint";
@@ -15,12 +15,24 @@ export function bindImprint(
   request: IAutoMovieCompilerRequest,
   occurrence: IAutoMovieMotionOccurrence,
   displacement: Context.IData<IAutoMovieMotionImprint>,
-  readPerformance?: (demand?: IAutoMoviePerformanceReader.IRequest) => IAutoMoviePerformanceReader | undefined,
+  readPerformance?: (
+    demand?: IAutoMoviePerformanceReader.IRequest,
+  ) => IAutoMoviePerformanceReader | undefined,
 ): IAutoMovieMotionMovementOutput {
-  const source = solveMovement(request, {
-    ...occurrence, path: [...occurrence.path, "displacement", "source"],
-  }, displacement.source, readPerformance).value;
+  const source = solveMovement(
+    request,
+    {
+      ...occurrence,
+      path: [...occurrence.path, "displacement", "source"],
+    },
+    displacement.source,
+    readPerformance,
+  ).value;
   if (!source.success) return { type: "movement", occurrence, value: source };
   const field = prepareImprint(occurrence, displacement, source.value);
-  return { type: "movement", occurrence, value: { ...field, warnings: source.warnings } };
+  return {
+    type: "movement",
+    occurrence,
+    value: { ...field, warnings: source.warnings },
+  };
 }

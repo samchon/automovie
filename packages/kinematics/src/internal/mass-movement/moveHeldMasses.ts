@@ -56,7 +56,9 @@ export function moveHeldMasses(
   tolerance: number,
 ): readonly IMovedMass[] {
   const sizes: readonly IMassSize[] = groups.map(sizeMassGroup);
-  const size: IMassSize = sizes.reduce((best, one) => (one.length > best.length ? one : best));
+  const size: IMassSize = sizes.reduce((best, one) => (one.length > best.length
+    ? one
+    : best));
   const findings: StagedFinding[] = [];
   const heights: (readonly IMassSpan[])[] = groups.map((group, index) => {
     const own = solveMassHeight(group, sizes[index]!, tolerance, true);
@@ -65,12 +67,27 @@ export function moveHeldMasses(
   });
   const rests: readonly boolean[] = listHeldRests(groups, size);
   const shares = ({ number }: ILevelHold): boolean =>
-    groups.filter(({ phases }, group) => rests[group] && phases[phases.length - 1]!.holds.some((hold) => hold.number === number)).length > 1;
+    groups.filter(({ phases }, group) => rests[group] && phases[phases.length - 1]!.holds.some((
+      hold,
+    ) => hold.number === number)).length >
+      1;
 
   let [finer, missed]: [number, number] = [1, Infinity];
   for (;;) {
-    const cuts: readonly (readonly IHeldCut[])[] = cutHeldCells(groups, heights, rests, PIECE * size.time, finer);
-    const model: IHeldModel = layHeldUnknowns(groups, groups.map((group, index) => layHeldPieces(group, cuts[index]!, shares, size.length, tolerance)), size);
+    const cuts: readonly (readonly IHeldCut[])[] = cutHeldCells(
+      groups,
+      heights,
+      rests,
+      PIECE * size.time,
+      finer,
+    );
+    const model: IHeldModel = layHeldUnknowns(
+      groups,
+      groups.map((group, index) =>
+        layHeldPieces(group, cuts[index]!, shares, size.length, tolerance),
+      ),
+      size,
+    );
     const solved: IHeldAnswer = solveHeldMasses(model, tolerance);
     const cones: HeldCones = prepareHeldCones(model, false);
     const miss: number = measureHeldError(model, cones, solved.values);
@@ -88,7 +105,16 @@ export function moveHeldMasses(
         "Let the contacts and the holds move more slowly, or allow a greater error.",
       ));
     const reach: number = isProven || miss === Infinity ? solved.reach : miss;
-    return writeHeldMasses(model, cones, solved.values, bodies, rests, tolerance, reach, findings);
+    return writeHeldMasses(
+      model,
+      cones,
+      solved.values,
+      bodies,
+      rests,
+      tolerance,
+      reach,
+      findings,
+    );
   }
 }
 
@@ -104,10 +130,25 @@ function writeHeldMasses(
   findings: readonly StagedFinding[],
 ): readonly IMovedMass[] {
   const { groups, size } = model;
-  const cells: IAutoMovieResolvedMass[][][] = groups.map(({ pieces }) => pieces.map(() => []));
-  for (const cell of new Set(groups.flatMap(({ pieces }) => pieces.filter(({ rest }) => !rest).map((piece) => piece.cell))))
-    for (const [group, records] of writeHeldCell(model, cones, values, cell, bodies, tolerance).entries())
-      if (records.length) cells[group]![groups[group]!.pieces.findIndex((piece) => piece.cell === cell)] = [...records];
+  const cells: IAutoMovieResolvedMass[][][] = groups.map(({ pieces }) =>
+    pieces.map(() => []),
+  );
+  for (
+    const cell of
+    new Set(groups.flatMap(({ pieces }) => pieces.filter((
+    { rest },
+  ) => !rest).map((
+    piece,
+  ) => piece.cell)))
+  )
+    for (
+      const [group, records] of
+      writeHeldCell(model, cones, values, cell, bodies, tolerance).entries()
+    )
+      if (records.length)
+        cells[group]![groups[group]!.pieces.findIndex((
+        piece,
+      ) => piece.cell === cell)] = [...records];
 
   return groups.map(({ level, pieces, knots }, number): IMovedMass => {
     const { masses, turning } = writeHeldGroup(model, number, values, cells[number]!, bodies[number]!, tolerance);
@@ -128,7 +169,9 @@ function writeHeldMasses(
       if (held.length && !miss.rises) return held;
       // A height, and a place without a border, is held by all that bears the mass at that second.
       const { contacts, holds } = level.phases[phase]!;
-      return Int32Array.from(new Set([...held, ...[...contacts, ...holds].map(({ relation }) => relation)]));
+      return Int32Array.from(new Set([...held, ...[...contacts, ...holds].map((
+        { relation },
+      ) => relation)]));
     });
     return {
       movement: { masses, missed, held: against, reserves, untested: [...listHeldUntested(model, number, cones, rests[number]!), ...ended.untested] },

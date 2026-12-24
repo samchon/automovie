@@ -10,14 +10,21 @@ import { boundCoordinates } from "./boundCoordinates";
  * counts everywhere, so that the ways by each parameter alone add up to no less than the way by
  * all.
  */
-export function spreadCoordinates({ rig, coordinates: { rules }, parameters, still, steepest }: IRigBox, from: Float64Array, to: Float64Array): ICoordinateSpread {
+export function spreadCoordinates(
+  { rig, coordinates: { rules }, parameters, still, steepest }: IRigBox,
+  from: Float64Array,
+  to: Float64Array,
+): ICoordinateSpread {
   const low: Float64Array = still.slice(), high: Float64Array = still.slice(), way: Float64Array = new Float64Array(still.length);
   for (const [index, coordinate] of parameters.entries()) {
     low[coordinate] = from[index]!;
     high[coordinate] = to[index]!;
     way[coordinate] = to[index]! - from[index]!;
   }
-  for (const [index, { leaders }] of boundCoordinates(rig, rules, low, high).entries()) {
+  for (
+    const [index, { leaders }] of
+    boundCoordinates(rig, rules, low, high).entries()
+  ) {
     const { coordinate, alone } = rules[index]!;
     way[coordinate] = alone
       ? leaders[0]!.way

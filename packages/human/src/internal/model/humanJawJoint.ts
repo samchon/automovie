@@ -37,21 +37,43 @@ export function humanJawJoint(
   },
   producer: string,
 ): IAutoMovieResult<IHumanJawJoint, ReturnType<typeof humanFinding>, null> {
-  const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(bind, producer);
+  const read: ReturnType<typeof readHumanSkinJoints> = readHumanSkinJoints(
+    bind,
+    producer,
+  );
   if (!read.success) return read;
   const joints: Readonly<Record<string, AutoMovieVector3Tuple>> = read.value;
-  const { x, y, z } = bind.flatMap(({ stations }) => stations).find((station) => station.joints.includes("jaw"))!.position;
+  const { x, y, z } = bind.flatMap(({ stations }) => stations).find((station) =>
+    station.joints.includes("jaw"),
+  )!.position;
   try {
-    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(parameters);
-    const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(parameters, measures);
+    const measures: IAutoMovieHumanBodyMeasures = humanBodyAnatomyResolve(
+      parameters,
+    );
+    const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(
+      parameters,
+      measures,
+    );
     // The skin itself reports what the head does not reach.
     const notes: IAutoMovieConstructionDiagnostic[] = [];
     const { mouth }: ReturnType<typeof registerHumanSkinFace> = registerHumanSkinFace(
-      layHumanFace(joints, measures, head, notes), joints, humanBodyAnatomySexOf(parameters), head.face.mouth.dentition,
+      layHumanFace(joints, measures, head, notes),
+      joints,
+      humanBodyAnatomySexOf(parameters),
+      head.face.mouth.dentition,
     );
     const jawNotes: IAutoMovieConstructionDiagnostic[] = [];
-    const eye = ([left, up, forward]: AutoMovieVector3Tuple): AutoMovieVector3Tuple => [forward, up, -left];
-    const jaw: IHumanJawRig = placeHumanJaw(mouth, eye(joints.rightEye!), eye(joints.leftEye!), registration, [z, y, -x], jawNotes);
+    const eye = (
+      [left, up, forward]: AutoMovieVector3Tuple,
+    ): AutoMovieVector3Tuple => [forward, up, -left];
+    const jaw: IHumanJawRig = placeHumanJaw(
+      mouth,
+      eye(joints.rightEye!),
+      eye(joints.leftEye!),
+      registration,
+      [z, y, -x],
+      jawNotes,
+    );
     const { flexion, abduction, twist } = humanSkinFaceAxes(jaw).jaw;
     return {
       success: true,
@@ -66,8 +88,17 @@ export function humanJawJoint(
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return {
-      success: false, value: null,
-      errors: [humanFinding(producer, "unsupported", ["jaw"], "a bind and measures that place the hinge of the jaw", error.message)],
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          producer,
+          "unsupported",
+          ["jaw"],
+          "a bind and measures that place the hinge of the jaw",
+          error.message,
+        ),
+      ],
     };
   }
 }

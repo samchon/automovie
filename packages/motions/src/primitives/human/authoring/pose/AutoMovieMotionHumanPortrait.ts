@@ -107,16 +107,10 @@ export namespace AutoMovieMotionHumanPortrait {
     const { side, degrees } = props;
     return AutoMovieMotionHumanPose.add<Instant>({
       ...influence(props),
-      angles: side === "left" ? { leftUpperArm: [0, degrees, 0] } : { rightUpperArm: [0, degrees, 0] },
+      angles: side === "left"
+        ? { leftUpperArm: [0, degrees, 0] }
+        : { rightUpperArm: [0, degrees, 0] },
     });
-  }
-
-  /** The influence of a window; a pose kept to its end has no way back. */
-  function influence<Instant extends string>({ start, reached, leave, end }: IWindow<Instant>) {
-    return {
-      start, end, rise: { start, end: reached },
-      ...(leave === end ? {} : { fall: { start: leave, end } }),
-    };
   }
 
   /** When a part of a portrait comes and goes. */
@@ -135,7 +129,9 @@ export namespace AutoMovieMotionHumanPortrait {
   }
 
   /** The parameters of {@link contrapposto}. */
-  export interface IContrapposto<Instant extends string = string> extends IWindow<Instant> {
+  export interface IContrapposto<
+    Instant extends string = string,
+  > extends IWindow<Instant> {
     /** The leg that bears. */
     over: AutoMovieHumanSide;
 
@@ -147,7 +143,9 @@ export namespace AutoMovieMotionHumanPortrait {
   }
 
   /** The parameters of {@link turn}. */
-  export interface ITurn<Instant extends string = string> extends IWindow<Instant> {
+  export interface ITurn<
+    Instant extends string = string,
+  > extends IWindow<Instant> {
     /** The lens. */
     lens: IAutoMovieMotionFrameTarget;
 
@@ -156,7 +154,9 @@ export namespace AutoMovieMotionHumanPortrait {
   }
 
   /** The parameters of {@link face}. */
-  export interface IFace<Instant extends string = string> extends IWindow<Instant> {
+  export interface IFace<
+    Instant extends string = string,
+  > extends IWindow<Instant> {
     /** The lens. */
     lens: IAutoMovieMotionFrameTarget;
 
@@ -168,11 +168,25 @@ export namespace AutoMovieMotionHumanPortrait {
   }
 
   /** The parameters of {@link daylight}. */
-  export interface IDaylight<Instant extends string = string> extends IWindow<Instant> {
+  export interface IDaylight<
+    Instant extends string = string,
+  > extends IWindow<Instant> {
     /** The arm. */
     side: AutoMovieHumanSide;
 
     /** Degrees it is let out from where it hangs. */
     degrees: number;
+  }
+
+  /** The influence of a window; a pose kept to its end has no way back. */
+  function influence<Instant extends string>(
+    { start, reached, leave, end }: IWindow<Instant>,
+  ) {
+    return {
+      start,
+      end,
+      rise: { start, end: reached },
+      ...(leave === end ? {} : { fall: { start: leave, end } }),
+    };
   }
 }

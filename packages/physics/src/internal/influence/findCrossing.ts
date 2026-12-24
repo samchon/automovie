@@ -5,7 +5,11 @@
  * @param to Second at which it holds.
  * @returns The first of the two numbers at which it holds.
  */
-export function findCrossing(holds: (second: number) => boolean, from: number, to: number): number {
+export function findCrossing(
+  holds: (second: number) => boolean,
+  from: number,
+  to: number,
+): number {
   let [low, high]: [number, number] = [from, to];
   for (;;) {
     const middle: number = (low + high) / 2;

@@ -1,7 +1,6 @@
+import { roundingBound } from "../scalar-arithmetic/roundingBound";
 import type { IAngleWeightedVertexNormalsInput } from "./IAngleWeightedVertexNormalsInput";
 import type { IAngleWeightedVertexNormalsResult } from "./IAngleWeightedVertexNormalsResult";
-import { roundingBound } from "../scalar-arithmetic/roundingBound";
-
 
 /**
  * Compute Mitsuba-aligned angle-weighted unit vertex normals using the

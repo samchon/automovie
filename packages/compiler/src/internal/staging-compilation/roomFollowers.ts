@@ -6,7 +6,17 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
  *
  * Of a sum with one value the last term does, so that all others may move.
  */
-export function roomFollowers({ couplings }: Pick<IAutoMovieResolvedRig, "couplings">): ReadonlyMap<IAutoMovieResolvedRig.ICoupling, number> {
-  return new Map(couplings.flatMap((coupling) =>
-    AutoMovieGeometryRigRoomOperations.followersOf(coupling).slice(-1).map((follower): [IAutoMovieResolvedRig.ICoupling, number] => [coupling, follower])));
+export function roomFollowers(
+  { couplings }: Pick<IAutoMovieResolvedRig, "couplings">,
+): ReadonlyMap<IAutoMovieResolvedRig.ICoupling, number> {
+  return new Map(
+    couplings.flatMap((coupling) =>
+      AutoMovieGeometryRigRoomOperations.followersOf(coupling).slice(-1).map(
+        (follower): [IAutoMovieResolvedRig.ICoupling, number] => [
+          coupling,
+          follower,
+        ],
+      ),
+    ),
+  );
 }

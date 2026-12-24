@@ -4,7 +4,10 @@ import type { AutoMovieCompiler } from "./AutoMovieCompiler";
 import { AutoMovieCompilerModule } from "./internal/session";
 
 /** Compile environments in a standalone session or the supplied compiler's entry. */
-export class AutoMovieCompilerEnvironment extends AutoMovieCompilerModule implements IAutoMovieCompilerEnvironment {
+export class AutoMovieCompilerEnvironment
+  extends AutoMovieCompilerModule
+  implements IAutoMovieCompilerEnvironment
+{
   public constructor(props: AutoMovieCompiler.IProps | AutoMovieCompiler = {}) {
     super(props);
   }

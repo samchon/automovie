@@ -3,9 +3,8 @@ import type {
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
-import type { handPhrase } from "./handPhrase";
-
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { handPhrase } from "./handPhrase";
 
 /**
  * Perform a gesture over the posture or the carrier the performer entered on.

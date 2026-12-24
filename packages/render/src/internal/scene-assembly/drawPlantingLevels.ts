@@ -10,10 +10,10 @@ import type * as THREE from "three";
 import type { IAutoMovieRenderBuildPlantingObjectProps } from "../../scene/geometry/IAutoMovieRenderBuildPlantingObjectProps";
 import type { IDrawnPlantingLevel } from "./IDrawnPlantingLevel";
 import type { IOwnedResource } from "./IOwnedResource";
+import type { IPlantingDrawing } from "./IPlantingDrawing";
 import { buildGeometry } from "./buildGeometry";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
 import { samePlainValue } from "./samePlainValue";
-import type { IPlantingDrawing } from "./IPlantingDrawing";
 
 /**
  * Upload every level's wood and leaves, keeping each geometry of `previous`

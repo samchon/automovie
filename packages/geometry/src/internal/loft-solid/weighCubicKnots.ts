@@ -16,13 +16,23 @@ export function weighCubicKnots(
 ): ICubicKnotWeights {
   const n: number = knots.length;
   const at = (i: number): number =>
-    period === undefined ? knots[i]! : knots[((i % n) + n) % n]! + period * Math.floor(i / n);
+    period === undefined
+      ? knots[i]!
+      : knots[((i % n) + n) % n]! + period * Math.floor(i / n);
   const wrap = (i: number): number => ((i % n) + n) % n;
   // Second derivatives at the knots as linear functions of the values.
-  const system: Float64Array[] = Array.from({ length: n }, () => new Float64Array(2 * n));
+  const system: Float64Array[] = Array.from(
+    { length: n },
+    () => new Float64Array(2 * n),
+  );
   for (let i = 0; i < n; ++i) {
     const row: Float64Array = system[i]!;
-    if (corners.includes(i) || (period === undefined && (i === 0 || i === n - 1))) {
+    if (
+      corners.includes(i) ||
+      (period === undefined &&
+      (i === 0 ||
+      i === n - 1))
+    ) {
       row[i] = 1;
       continue;
     }

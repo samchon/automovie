@@ -21,7 +21,8 @@ export function humanPosePaths(
   function visit(value: object, prefix: string): void {
     for (const [name, item] of Object.entries(value)) {
       if (item === undefined) continue;
-      if (item !== null && typeof item === "object") visit(item, prefix + name + ".");
+      if (item !== null && typeof item === "object")
+        visit(item, prefix + name + ".");
       else paths.add(prefix + name);
     }
   }
@@ -56,6 +57,9 @@ export function humanPosePaths(
   }
   return {
     joints,
-    observations: humanRigObservations(observations.filter((item) => required.has(item.joint)), "T"),
+    observations: humanRigObservations(
+      observations.filter((item) => required.has(item.joint)),
+      "T",
+    ),
   };
 }

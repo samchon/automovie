@@ -18,7 +18,6 @@ type Outline = IAutoMovieModelDeclaration.IBind<
   Dimension
 >[];
 
-
 /** The two sides, left at +X, with the edge of a part that meets the skin. */
 const SIDES = [
   { side: "left", sign: 1, outer: "min", inner: "max" },
@@ -157,7 +156,10 @@ export function declareAircraftCabin(props: {
       head: AircraftLength,
       by: number,
     ): Outline => {
-      const [z0, z1] = [sum<Dimension>(from, by), difference<Dimension>(to, by)];
+      const [z0, z1] = [
+        sum<Dimension>(from, by),
+        difference<Dimension>(to, by),
+      ];
       const [y0, y1] = [
         sum<Dimension>(foot, by),
         difference<Dimension>(head, by),
@@ -202,13 +204,7 @@ export function declareAircraftCabin(props: {
       z: sum<Dimension>(rear, handle.ahead),
     };
     const lever = [handle.proud, handle.height, handle.length] as const;
-    box(
-      `${side}-door-handle`,
-      lever,
-      { x, ...grasp },
-      { x: outer },
-      trim,
-    );
+    box(`${side}-door-handle`, lever, { x, ...grasp }, { x: outer }, trim);
     box(
       `${side}-door-pull`,
       lever,

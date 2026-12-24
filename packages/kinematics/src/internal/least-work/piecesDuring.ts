@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 /** The curves of a body that cover a whole interval, if there are any. */
 export function piecesDuring(

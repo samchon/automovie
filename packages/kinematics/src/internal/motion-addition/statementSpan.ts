@@ -15,7 +15,12 @@ export function statementSpan(
   const { from, to, cuts } = staging.statements[statement]!;
   const last: number = seconds[1]!;
   const start: number = seconds[from]!;
-  const end: number = [to, ...cuts].reduce((least: number, moment: number): number => (seconds[moment]! < least ? seconds[moment]! : least), last);
+  const end: number = [to, ...cuts].reduce(
+    (least: number, moment: number): number => (seconds[moment]! < least
+      ? seconds[moment]!
+      : least),
+    last,
+  );
   const called: boolean = cuts.some((moment) => seconds[moment]! <= start);
   return start <= end && !called ? { start, end } : null;
 }

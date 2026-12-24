@@ -1,7 +1,7 @@
 import type {
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -25,7 +25,16 @@ export function mergeOperationClock(
   }
   const events = omitPhaseEvents ? [] : [...phases.events];
   const emitted = new Set(events.map((event) => event.name));
-  for (const event of operation.events) if (!emitted.has(event.name)) events.push(event);
-  const order = (a: Reader.IAnchor, b: Reader.IAnchor) => a.filmSecond - b.filmSecond;
-  return { success: true, value: { ...phases, instants: instants.sort(order), events: events.sort(order) } };
+  for (const event of operation.events)
+    if (!emitted.has(event.name)) events.push(event);
+  const order = (a: Reader.IAnchor, b: Reader.IAnchor) => a.filmSecond -
+    b.filmSecond;
+  return {
+    success: true,
+    value: {
+      ...phases,
+      instants: instants.sort(order),
+      events: events.sort(order),
+    },
+  };
 }

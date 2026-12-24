@@ -539,7 +539,9 @@ export namespace AutoMoviePhysicsLooseSimulation {
    * `most` operations are used up, the best state so far is played as `undecided`. The cost grows
    * with the points and touches of what moves, and with the seconds.
    */
-  export function simulate(props: IProps): IAutoMovieStagingResult<ISimulated, ISimulated> {
+  export function simulate(
+    props: IProps,
+  ): IAutoMovieStagingResult<ISimulated, ISimulated> {
     return simulateLoose(props);
   }
 }

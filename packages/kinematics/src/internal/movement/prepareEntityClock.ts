@@ -1,12 +1,19 @@
-import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryRotationOperations as Rotation } from "@automovie/geometry";
-import type { IAutoMovieMotionEntityPlan, IAutoMovieMotionTravelRate, IAutoMovieMotionTravelRoll } from "@automovie/interface";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryRotationOperations as Rotation,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionEntityPlan,
+  IAutoMovieMotionTravelRate,
+  IAutoMovieMotionTravelRoll,
+} from "@automovie/interface";
 
-import type { IEntityClock } from "./IEntityClock";
-import type { IPeriodicCycle } from "./IPeriodicCycle";
 import { planTrajectory } from "../motion-path/timing/planTrajectory";
 import { prepareOrbit } from "../orbit/prepareOrbit";
 import { prepareOrbitAscent } from "../orbit/prepareOrbitAscent";
 import { prepareStates } from "../orbit/prepareStates";
+import type { IEntityClock } from "./IEntityClock";
+import type { IPeriodicCycle } from "./IPeriodicCycle";
 import type { IRoute } from "./IRoute";
 import { channelValue } from "./channelValue";
 import { prepareFlight } from "./prepareFlight";
@@ -16,12 +23,12 @@ import { prepareLever } from "./prepareLever";
 import { prepareMove } from "./prepareMove";
 import { preparePairCycle } from "./preparePairCycle";
 import { preparePeriodicCycle } from "./preparePeriodicCycle";
-import { sampleMove } from "./sampleMove";
 import { prepareRateChannel } from "./prepareRateChannel";
-import { prepareRoute } from "./prepareRoute";
 import { prepareRotorLift } from "./prepareRotorLift";
+import { prepareRoute } from "./prepareRoute";
 import { prepareSail } from "./prepareSail";
 import { prepareWings } from "./prepareWings";
+import { sampleMove } from "./sampleMove";
 
 export function prepareEntityClock(
   source: Extract<IEntityClock["source"], { type: "entity" }>,
@@ -62,7 +69,13 @@ export function prepareEntityClock(
   function add(link: string, move: IEntityClock.IMove): boolean {
     const row = channels.get(link);
     const previous = row?.moves.at(-1);
-    if (row && (!previous || previous.end > move.start || previous.to !== move.from)) return false;
+    if (
+      row &&
+      (!previous ||
+      previous.end > move.start ||
+      previous.to !== move.from)
+    )
+      return false;
     if (row) row.moves.push(move);
     else channels.set(link, { link, initial: move.from, moves: [move] });
     include(move.start, move.end);
@@ -78,11 +91,18 @@ export function prepareEntityClock(
   if (course?.type === "sail" || course?.type === "planing") {
     if (source.start === undefined || source.end === undefined) return null;
     const plan = prepareSail(course, source.start, source.end);
-    if (!plan || (plan.crossing !== undefined && !cue("boom crosses", plan.crossing))) return null;
+    if (
+      !plan ||
+      (plan.crossing !== undefined &&
+      !cue("boom crosses", plan.crossing))
+    )
+      return null;
     sail = plan;
     include(plan.start, plan.end);
   } else if (course?.type === "states" || course?.type === "ascent") {
-    const lift = course.type === "states" && rotors ? prepareRotorLift(course, rotors) : undefined;
+    const lift = course.type === "states" && rotors
+      ? prepareRotorLift(course, rotors)
+      : undefined;
     if (lift === null) return null;
     if (lift) rates.push(...lift.rates);
     if (course.type === "ascent") {
@@ -90,16 +110,20 @@ export function prepareEntityClock(
       if (!climb) return null;
       ascent = climb;
     }
-    const plan = lift ?? ascent ?? (course.type === "states" ? prepareStates(course) : null);
+    const plan = lift ??
+      ascent ??
+      (course.type === "states" ? prepareStates(course) : null);
     if (!plan) return null;
     include(plan.start, plan.end);
-    for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
+    for (const { label, time } of plan.instants)
+      if (!cue(label, time)) return null;
   } else if (course?.type === "orbit") {
     const plan = prepareOrbit(course);
     if (!plan) return null;
     orbit = plan;
     include(plan.epoch, Infinity);
-    for (const { name, time } of plan.instants) if (!cue(name, time)) return null;
+    for (const { name, time } of plan.instants)
+      if (!cue(name, time)) return null;
   } else if (course?.type === "hop") {
     const plan = prepareHop(course);
     if (!plan || !cue("touchdown1", plan.start)) return null;
@@ -121,7 +145,9 @@ export function prepareEntityClock(
       const begin = plan.start + i * plan.period;
       const cutoff = begin + plan.law.power;
       const next = plan.start + (i + 1) * plan.period;
-      const coast = course.contraction + course.refill === 1 ? next : cutoff + course.refill * plan.period;
+      const coast = course.contraction + course.refill === 1
+        ? next
+        : cutoff + course.refill * plan.period;
       if (!(begin < cutoff && cutoff < coast && coast <= next) ||
           !cue("contract" + i, begin) || !cue("refill" + i, cutoff) || !cue("coast" + i, coast)) return null;
     }
@@ -130,10 +156,13 @@ export function prepareEntityClock(
     if (!plan) return null;
     flight = plan;
     include(plan.start, plan.end);
-    for (const { label, time } of plan.instants) if (!cue(label, time)) return null;
+    for (const { label, time } of plan.instants)
+      if (!cue(label, time)) return null;
   } else if (course?.type === "trajectory") {
     const { bank } = course;
-    if (bank !== undefined && !(bank >= 0 && Number.isFinite(bank))) return null;
+    if (bank !== undefined && !(bank >= 0 &&
+      Number.isFinite(bank)))
+      return null;
     if (!trajectory && bank !== undefined && course.trajectory.kind === "timed") {
       const result = planTrajectory(course.trajectory);
       if (!result.success) return null;
@@ -143,7 +172,8 @@ export function prepareEntityClock(
       if (bank !== undefined && trajectory.bends.some(({ speed, radius }) =>
         Math.atan(speed ** 2 / radius / Gravity.STANDARD) * Rotation.RAD2DEG > bank)) return null;
       include(trajectory.knots[0]!, trajectory.end);
-      for (const { label, time } of trajectory.instants) if (!cue(label, time)) return null;
+      for (const { label, time } of trajectory.instants)
+        if (!cue(label, time)) return null;
     } else {
       const prepared = prepareRoute(course.trajectory);
       if (!prepared) return null;
@@ -170,7 +200,9 @@ export function prepareEntityClock(
     }
   } else if (course?.type === "translation") {
     include(0, Infinity);
-  } else if (course && (course.type !== "placement" || course.carrier)) return null;
+  } else if (course && (course.type !== "placement" ||
+    course.carrier))
+    return null;
   if (source.loads?.length) return null;
   for (const [index, travel] of (source.travels ?? []).entries()) {
     switch (travel.type) {
@@ -183,18 +215,30 @@ export function prepareEntityClock(
         rolls.push(travel);
         break;
       case "held":
-        if (channels.has(travel.link) || !Number.isFinite(travel.value)) return null;
-        channels.set(travel.link, { link: travel.link, initial: travel.value, moves: [] });
+        if (channels.has(travel.link) || !Number.isFinite(travel.value))
+          return null;
+        channels.set(travel.link, {
+          link: travel.link,
+          initial: travel.value,
+          moves: [],
+        });
         break;
       case "track": {
-        const offset = typeof travel.after === "string" ? times.get(travel.after) : travel.after ?? 0;
+        const offset = typeof travel.after === "string"
+          ? times.get(travel.after)
+          : (travel.after ?? 0);
         if (offset === undefined || travel.launch !== undefined) return null;
         const drive = prepareMove(travel.profile, offset);
         if (!drive) return null;
         let move: IEntityClock.IMove = drive;
         const release: number | undefined = travel.release;
         if (release !== undefined) {
-          if (!(release >= drive.start && release <= drive.end && Number.isFinite(release))) return null;
+          if (
+            !(release >= drive.start &&
+            release <= drive.end &&
+            Number.isFinite(release))
+          )
+            return null;
           const { value, rate } = sampleMove(drive, release);
           if (!Number.isFinite(value) || !Number.isFinite(rate)) return null;
           move = { start: drive.start, end: Infinity, from: drive.from, to: value,
@@ -205,7 +249,11 @@ export function prepareEntityClock(
           overlap?.(index, move.start, prior.end);
           return null;
         }
-        if (!add(travel.link, move) || !cue(travel.begin, move.start) || !cue(travel.finish, release ?? move.end))
+        if (
+          !add(travel.link, move) ||
+          !cue(travel.begin, move.start) ||
+          !cue(travel.finish, release ?? move.end)
+        )
           return null;
         break;
       }
@@ -213,7 +261,9 @@ export function prepareEntityClock(
         const { values, followers = [], link } = travel.stops;
         const { duration, trips, rate, acceleration, jerk } = travel;
         let at = travel.initial;
-        const exists = (id: number): boolean => Number.isSafeInteger(id) && id >= 0 && id < values.length;
+        const exists = (id: number): boolean => Number.isSafeInteger(id) &&
+          id >= 0 &&
+          id < values.length;
         const owned = [link, ...followers.map((f) => f.link)];
         if (!exists(at) || !values.every(Number.isFinite) || !trips.length ||
             ![duration, rate, acceleration, jerk].every((n) => Number.isFinite(n) && n > 0) ||
@@ -222,17 +272,35 @@ export function prepareEntityClock(
               ![f.rest, f.engaged].every(Number.isFinite))) return null;
         let ready = -Infinity;
         for (const trip of trips) {
-          if (!exists(trip.to) || !Number.isFinite(trip.start) || trip.start < ready) return null;
+          if (
+            !exists(trip.to) ||
+            !Number.isFinite(trip.start) ||
+            trip.start < ready
+          )
+            return null;
           const depart = trip.start + duration;
-          const move = prepareMove({ type: "jerk-limited", from: values[at]!, to: values[trip.to]!,
-            start: depart, rate, acceleration, jerk }, 0);
+          const move = prepareMove(
+            {
+              type: "jerk-limited",
+              from: values[at]!,
+              to: values[trip.to]!,
+              start: depart,
+              rate,
+              acceleration,
+              jerk,
+            },
+            0,
+          );
           if (!move || !(depart > trip.start) || !add(link, move)) return null;
           const finish = move.end + duration;
-          if (!(finish > move.end) || !cue(trip.begin, trip.start) || !cue(trip.depart, depart) ||
+          if (!(finish >
+            move.end) || !cue(trip.begin, trip.start) || !cue(trip.depart, depart) ||
               !cue(trip.arrive, move.end) || !cue(trip.finish, finish)) return null;
           for (const follower of followers) {
             const { rest, engaged, stop } = follower;
-            const was = ready !== -Infinity && (stop === undefined || stop === at);
+            const was = ready !== -Infinity &&
+              (stop === undefined ||
+              stop === at);
             const next = stop === undefined || stop === trip.to;
             if (!add(follower.link, { from: was ? engaged : rest, to: rest, shape: { type: "minimum-jerk" },
               start: trip.start, end: depart }) ||
@@ -247,7 +315,12 @@ export function prepareEntityClock(
       }
       case "lever": {
         const move = prepareLever(travel, source.end);
-        if (!move || !add(travel.link, move) || !cue("release", travel.start) || !cue("launch", move.end))
+        if (
+          !move ||
+          !add(travel.link, move) ||
+          !cue("release", travel.start) ||
+          !cue("launch", move.end)
+        )
           return null;
         break;
       }
@@ -255,7 +328,10 @@ export function prepareEntityClock(
         const { travel: distance, mass, shot, link, start } = travel;
         // Equal and opposite launch momentum. Constant braking makes the
         // average speed half the initial speed until the carriage stops.
-        const duration: number = 2 * distance / (shot.speed * (shot.mass / mass));
+        const duration: number = 2 * distance /
+          (shot.speed *
+          (shot.mass /
+          mass));
         const end: number = start + duration;
         if (![distance, mass, shot.speed, shot.mass].every((x) => Number.isFinite(x) && x > 0) ||
             !(end > start) || !cue("fire", start) || !cue("recoilEnd", end) ||
@@ -279,7 +355,9 @@ export function prepareEntityClock(
         const { link, path, pitch, speed, incline, epoch, direction, rails = [], ratings } = travel;
         const rating = ratings?.find((r) => r.incline >= incline);
         if (!(pitch > 0 && speed > 0 && incline >= 0 && Number.isFinite(incline) &&
-            (!ratings || (rating && speed <= rating.speed))) || path.length < 3 ||
+            (!ratings ||
+              (rating &&
+              speed <= rating.speed))) || path.length < 3 ||
             path.some((p, i) => {
               const q = path[(i + 1) % path.length]!;
               const length: number = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z);
@@ -308,8 +386,14 @@ export function prepareEntityClock(
           include(epoch, epoch);
         }
         for (let i = 0; i < halves; ++i) {
-          const start: number = epoch + i * half, finish: number = epoch + (i + 1) * half;
-          const amplitude: number = Math.min(limit, Math.abs(from) + (i < pumps ? increment : 0));
+          const start: number = epoch +
+            i * half, finish: number = epoch +
+            (i +
+            1) * half;
+          const amplitude: number = Math.min(
+            limit,
+            Math.abs(from) + (i < pumps ? increment : 0),
+          );
           const to: number = from > 0 ? -amplitude : amplitude;
           if (!(finish > start) || !cue("turn" + (i + 1), finish) ||
               !add(link, { start, end: finish, from, to, shape: { type: "harmonic" } })) return null;
@@ -318,19 +402,28 @@ export function prepareEntityClock(
         break;
       }
       case "planted":
-        if (course?.type !== "hop" || tip !== undefined || !travel.link) return null;
+        if (course?.type !== "hop" || tip !== undefined || !travel.link)
+          return null;
         tip = travel.link;
         break;
       case "rotors":
         if (travel !== rotors) return null;
         break;
       case "trail": {
-        if (course?.type !== "path" || trail || !travel.links.length) return null;
+        if (course?.type !== "path" || trail || !travel.links.length)
+          return null;
         const offsets = new Map<string, { from: number; to: number }>();
         let from = 0;
         for (const { id, length, gap = 0 } of travel.links) {
           const to = from + length;
-          if (!id || offsets.has(id) || !(to > from && gap >= 0 && Number.isFinite(to + gap))) return null;
+          if (
+            !id ||
+            offsets.has(id) ||
+            !(to > from &&
+            gap >= 0 &&
+            Number.isFinite(to + gap))
+          )
+            return null;
           offsets.set(id, { from, to });
           from = to + gap;
         }
@@ -339,13 +432,16 @@ export function prepareEntityClock(
       }
       case "chainWave":
       case "sway":
-      case "wave": return null;
+      case "wave":
+        return null;
     }
   }
-  if (wings?.frequency && last === -Infinity) include(source.start ?? 0, Infinity);
+  if (wings?.frequency && last === -Infinity)
+    include(source.start ?? 0, Infinity);
   const start = source.start ?? (first === Infinity ? 0 : first);
   const end = source.end ?? (last === -Infinity ? start : last);
-  if (!Number.isFinite(start) || !(end >= start) || (source.travels?.length && !source.model &&
+  if (!Number.isFinite(start) || !(end >=
+    start) || (source.travels?.length && !source.model &&
       source.travels.some((travel) => travel.type !== "stride" && travel.type !== "trail" &&
         (travel.type !== "wings" || travel.shoulders)))) return null;
   const ordered: IEntityClock.IChannel[] = [...channels.values()];
@@ -361,17 +457,43 @@ export function prepareEntityClock(
   // Read the actual slide coordinate at engagement, including mid-ramp.
   for (const drive of rolls) {
     const along = channels.get(drive.along);
-    const at: number | undefined = typeof drive.start === "string" ? times.get(drive.start) : drive.start ?? start;
+    const at: number | undefined = typeof drive.start === "string"
+      ? times.get(drive.start)
+      : (drive.start ?? start);
     const scale: number = 2 * Rotation.RAD2DEG / drive.diameter;
-    if (!along || !drive.links.length || at === undefined || !(at >= start && at <= end) ||
+    if (!along || !drive.links.length || at === undefined || !(at >= start &&
+      at <= end) ||
         !(scale > 0 && Number.isFinite(scale))) return null;
-    const roll = { along: drive.along, start: at, scale, initial: channelValue(along, at) };
+    const roll = {
+      along: drive.along,
+      start: at,
+      scale,
+      initial: channelValue(along, at),
+    };
     for (const link of drive.links) {
       if (driven.has(link)) return null;
       driven.add(link);
       ordered.push({ link, initial: 0, moves: [], roll });
     }
   }
-  return { start, end, source, channels: ordered, cycles, path, trail, route, flight, tip, jet, orbit, ascent, sail, wings,
-    instants: instants.filter((item) => item.time >= start && item.time <= end).sort((a, b) => a.time - b.time) };
+  return {
+    start,
+    end,
+    source,
+    channels: ordered,
+    cycles,
+    path,
+    trail,
+    route,
+    flight,
+    tip,
+    jet,
+    orbit,
+    ascent,
+    sail,
+    wings,
+    instants: instants.filter((item) => item.time >= start && item.time <= end).sort(
+      (a, b) => a.time - b.time,
+    ),
+  };
 }

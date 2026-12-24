@@ -1,6 +1,13 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionOutlineParameter } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionOutlineParameter,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
+import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
+import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 import { AutoMovieGeometryViewAxisJet } from "../../../geometry/surface/AutoMovieGeometryViewAxisJet";
 import { prepareFirstAtOrAfter } from "../../keyframes/keyframeSearch/prepareFirstAtOrAfter";
 import { prepareMinimumJerk } from "../../keyframes/motion-sampling/prepareMinimumJerk";
@@ -8,10 +15,6 @@ import { smootherstepAcceleration } from "../../unit-step/smootherstepAccelerati
 import { smootherstepRate } from "../../unit-step/smootherstepRate";
 import type { ISample } from "./ISample";
 import { integrate } from "./integrate";
-import type { IAutoMovieLoftSectionFrame } from "../../../geometry/loft/IAutoMovieLoftSectionFrame";
-import type { IAutoMovieViewAxis } from "../../../geometry/loft/IAutoMovieViewAxis";
-import type { IAutoMovieViewAxisJet } from "../../../geometry/loft/IAutoMovieViewAxisJet";
-import type { IAutoMovieViewJointedPath } from "../../../geometry/solid/IAutoMovieViewJointedPath";
 
 const smoothstep: (ratio: number) => number = prepareMinimumJerk().share;
 
@@ -178,7 +181,11 @@ export function create(
           angle,
         );
         const curTangent: AutoMovieVector3Tuple =
-          AutoMovieGeometrySolidVector.rotate(entry.startTangent, turn.axis, angle);
+          AutoMovieGeometrySolidVector.rotate(
+            entry.startTangent,
+            turn.axis,
+            angle,
+          );
         const curV: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
           curU,
           curTangent,
@@ -207,7 +214,10 @@ export function create(
         value: {
           origin: AutoMovieGeometrySolidVector.add(
             midPoint,
-            AutoMovieGeometrySolidVector.scale(entry.startTangent, station - midAt),
+            AutoMovieGeometrySolidVector.scale(
+              entry.startTangent,
+              station - midAt,
+            ),
           ),
           u: [entry.startU[0], entry.startU[1], entry.startU[2]],
           v: curV,

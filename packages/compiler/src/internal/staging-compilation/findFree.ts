@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+} from "@automovie/interface";
 
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
@@ -28,10 +31,16 @@ export function findFree(timed: ITimed): readonly number[] {
     const { statement, from } = resolved;
     const [a, b] = sidesOf(staging, resolved);
     const met: number | undefined = schedule.seconds[from];
-    if (!free.has(from) || met === undefined || Number.isNaN(met) || a === undefined || b === undefined) return [];
+    if (
+      !free.has(from) || met === undefined || Number.isNaN(met) || a === undefined || b === undefined
+    )
+      return [];
     const before: IAutoMovieMotionInterval = arrivalAt(schedule.seconds, met);
     const body: number | null = bodyOfBoth(a, b);
-    const moves = (side: readonly IAutoMovieResolvedFrame[], other: readonly IAutoMovieResolvedFrame[]): boolean =>
+    const moves = (
+      side: readonly IAutoMovieResolvedFrame[],
+      other: readonly IAutoMovieResolvedFrame[],
+    ): boolean =>
       body === null
         ? side.some((frame) => !isFrameStanding({ timed, sections, statement: number }, frame, before))
         : isJointedApart(staging.bodies[body]!.rig, side, other);
@@ -48,7 +57,10 @@ export function findFree(timed: ITimed): readonly number[] {
  * phases do not serve here, because only relations and bodies cut them. A contact at the begin
  * has no such time, and the second itself counts.
  */
-function arrivalAt(seconds: Float64Array, met: number): IAutoMovieMotionInterval {
+function arrivalAt(
+  seconds: Float64Array,
+  met: number,
+): IAutoMovieMotionInterval {
   const earlier: Float64Array = seconds.filter((second) => second < met);
   return { start: earlier.length === 0 ? met : Math.max(...earlier), end: met };
 }

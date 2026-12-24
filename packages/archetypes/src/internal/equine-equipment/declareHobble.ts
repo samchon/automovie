@@ -14,7 +14,10 @@ export function declareHobble(
   params: AutoMovieArchetypeHobble.IParams,
 ): IAutoMovieModelDeclaration<never, AutoMovieArchetypeHobble.Dimension> {
   const { strap } = params;
-  const { width, thickness, cord, mass } = { ...EQUINE_HOBBLE_BUILD, ...params.build };
+  const { width, thickness, cord, mass } = {
+    ...EQUINE_HOBBLE_BUILD,
+    ...params.build,
+  };
   const ring = cannon + thickness;
   const half = strap / 2;
   const cuffs = [
@@ -32,18 +35,31 @@ export function declareHobble(
       fixed: { cannon, strap },
       limits: {
         cannon: {
-          unit: "m", minimum: 0, maximum: null, required: true, open: "minimum",
+          unit: "m",
+          minimum: 0,
+          maximum: null,
+          required: true,
+          open: "minimum",
           source: "Measure the cannon radius where the cuff rests.",
         },
         strap: {
-          unit: "m", minimum: "cuffDiameter", maximum: null, required: true, open: "minimum",
+          unit: "m",
+          minimum: "cuffDiameter",
+          maximum: null,
+          required: true,
+          open: "minimum",
           source: "A taut strap must span a positive gap between the leather faces.",
         },
       },
       laws: {
         cuffDiameter: {
-          operator: "*", left: 2,
-          right: { operator: "+", left: { dimension: "cannon" }, right: thickness },
+          operator: "*",
+          left: 2,
+          right: {
+            operator: "+",
+            left: { dimension: "cannon" },
+            right: thickness,
+          },
         },
       },
     },

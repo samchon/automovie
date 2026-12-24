@@ -10,8 +10,8 @@ import type { IAutoMovieGltfInspection } from "../../model/IAutoMovieGltfInspect
 import type { IGltfStructure } from "./IGltfStructure";
 import type { IMotionParts } from "./IMotionParts";
 import { MOTION_INTERPRETATION_PROFILE } from "./MOTION_INTERPRETATION_PROFILE";
-import { findProfileLacks } from "./findProfileLacks";
 import { readGltfContainer } from "./container/readGltfContainer";
+import { findProfileLacks } from "./findProfileLacks";
 import { isExternalModelProfile } from "./isExternalModelProfile";
 import { readGltfStructure } from "./readGltfStructure";
 import { readMotionParts } from "./readMotionParts";

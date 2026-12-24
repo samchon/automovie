@@ -5,18 +5,32 @@ import type { IAutoMovieStagingStatement } from "@automovie/interface";
  *
  * What no choice takes counts too, so a rank never depends on what was taken.
  */
-export function rankOrdinals(statements: readonly IAutoMovieStagingStatement[]): ReadonlyMap<string, number> {
+export function rankOrdinals(
+  statements: readonly IAutoMovieStagingStatement[],
+): ReadonlyMap<string, number> {
   const ordinals: Map<string, number> = new Map<string, number>();
   walk(statements, "statements");
   return ordinals;
 
-  function walk(inner: readonly IAutoMovieStagingStatement[], place: string): void {
+  function walk(
+    inner: readonly IAutoMovieStagingStatement[],
+    place: string,
+  ): void {
     inner.forEach((node: IAutoMovieStagingStatement, index: number): void => {
       const own: string = `${place}.${index}`;
-      if (node.type === "goal" || node.type === "path" || node.type === "keys") ordinals.set(own, ordinals.size);
+      if (node.type === "goal" || node.type === "path" || node.type === "keys")
+        ordinals.set(own, ordinals.size);
       if (node.type === "group") walk(node.statements, `${own}.statements`);
-      if (node.type === "cycle") node.members.forEach((member, number: number): void => walk(member.statements, `${own}.members.${number}.statements`));
-      if (node.type === "choice") node.groups.forEach((group, number: number): void => walk(group.statements, `${own}.groups.${number}.statements`));
+      if (node.type === "cycle")
+        node.members.forEach((
+        member,
+        number: number,
+      ): void => walk(member.statements, `${own}.members.${number}.statements`));
+      if (node.type === "choice")
+        node.groups.forEach((
+        group,
+        number: number,
+      ): void => walk(group.statements, `${own}.groups.${number}.statements`));
     });
   }
 }

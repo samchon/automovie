@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type { AutoMovieGeometryMotionKinematics } from "../../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { prepareResolvePreparedChainFrames } from "../prepareResolvePreparedChainFrames";
 import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./IOrientChainEffectorSource";

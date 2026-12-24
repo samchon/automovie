@@ -110,7 +110,8 @@ export namespace AutoMovieArchetypeSelfieStick {
 
   /** Source location, optional scene ID, tubes and cloth, and the dimensions. */
   export interface IParams
-    extends Record<MainDimension, number>,
+    extends
+      Record<MainDimension, number>,
       Partial<Record<LesserDimension, number>> {
     location: IAutoMovieCompilerLocation;
     id?: string;

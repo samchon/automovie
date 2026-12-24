@@ -90,7 +90,9 @@ export function encodeHumanSkin(
   }
   // A floor's points hold their few shares in full, which no mesh reads.
   const floorWeights: Set<unknown> = new Set(
-    (prepared.skeleton.floors ?? []).flatMap(({ points }) => points.map(({ weights }) => weights)),
+    (prepared.skeleton.floors ?? []).flatMap(({ points }) =>
+      points.map(({ weights }) => weights),
+    ),
   );
   const {
     coordinate: _coordinate,

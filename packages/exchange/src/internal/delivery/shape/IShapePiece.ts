@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 
 /** Checked correspondence and exact packed row count per transported target. */
 export interface IShapePiece {

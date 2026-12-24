@@ -895,7 +895,11 @@ export function prepareHumanJawTargets(
           soft[vOff] = carried[vOff]!;
           soft[vOff + 1] = carried[vOff + 1]!;
           soft[vOff + 2] = carried[vOff + 2]!;
-          if (lip !== undefined || (rigid !== undefined && clearance !== undefined)) {
+          if (
+            lip !== undefined ||
+            (rigid !== undefined &&
+            clearance !== undefined)
+          ) {
             point[0] = px;
             point[1] = py;
             point[2] = pz;
@@ -917,7 +921,11 @@ export function prepareHumanJawTargets(
             soft[vOff + 1] = carried[vOff + 1]!;
             soft[vOff + 2] = carried[vOff + 2]!;
           }
-          if (lip !== undefined || (rigid !== undefined && clearance !== undefined)) {
+          if (
+            lip !== undefined ||
+            (rigid !== undefined &&
+            clearance !== undefined)
+          ) {
             point[0] = px;
             point[1] = py;
             point[2] = pz;

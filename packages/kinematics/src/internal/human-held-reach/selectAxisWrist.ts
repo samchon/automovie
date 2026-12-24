@@ -23,7 +23,8 @@ export function selectAxisWrist(
   }
   if (violation) {
     const chosen = solveContactSpin(-180, 180, 0, (roll) =>
-      violation(prepareAxisWrist(material, entry, undefined, roll)(goal)));
+      violation(prepareAxisWrist(material, entry, undefined, roll)(goal)),
+    );
     if (chosen !== undefined) {
       const candidate = prepareAxisWrist(material, entry, undefined, chosen);
       if (accepts(candidate(goal))) return candidate;

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IApproach } from "./IApproach";
 import type { IApproachPlan } from "./IApproachPlan";
@@ -14,12 +17,6 @@ import { rollingEnds } from "./rollingEnds";
 import { rootSections } from "./rootSections";
 import { statedBy } from "./statedBy";
 import { statementInterval } from "./statementInterval";
-
-/** The approach of a statement. */
-interface IOwner {
-  readonly statement: number;
-  readonly approach: IApproach;
-}
 
 /**
  * Tell for each freedom when it sets off for each of its targets.
@@ -45,7 +42,12 @@ export function planApproaches(
   const bases: readonly { readonly stated: IStated; readonly interval: IAutoMovieMotionInterval }[] =
     staging.statements.flatMap(({ statement }, number) =>
       statement.type === "base"
-        ? [{ stated: statedBy(staging, [number]), interval: statementInterval(staging, seconds, number) }]
+        ? [
+            {
+              stated: statedBy(staging, [number]),
+              interval: statementInterval(staging, seconds, number),
+            },
+          ]
         : [],
     );
   const plans: IApproachPlan[] = [];
@@ -54,14 +56,22 @@ export function planApproaches(
       start: seconds[staging.bodies[body]!.from]!,
       end: seconds[staging.bodies[body]!.to]!,
     };
-    const own: readonly number[] = [...targets.keys()].filter((index) => isLaid(targets[index]!, body, freedom));
-    const kept: readonly number[] = own.map((index) => targets[index]!.second).filter((second) => isKept(second, body, freedom));
+    const own: readonly number[] = [...targets.keys()].filter((index) =>
+      isLaid(targets[index]!, body, freedom),
+    );
+    const kept: readonly number[] = own.map((index) => targets[index]!.second).filter(
+      (second) => isKept(second, body, freedom),
+    );
     const stated: readonly IAutoMovieMotionInterval[] = [
       ...bases.flatMap((base) => (base.stated(body, freedom) ? [base.interval] : [])),
       ...timed.rates.flatMap((run) => (run.body === body && run.coordinate === freedom ? [run.interval] : [])),
     ];
-    const runs: readonly IKeyedRun[] = freedom === "root" ? [] : keyedRuns(timed, body, freedom, stated);
-    const open: readonly IRootSection[] = sections.filter((one) => one.body === body && one.by === "rest");
+    const runs: readonly IKeyedRun[] = freedom === "root"
+      ? []
+      : keyedRuns(timed, body, freedom, stated);
+    const open: readonly IRootSection[] = sections.filter(
+      (one) => one.body === body && one.by === "rest",
+    );
     const starts: readonly number[] = [
       life.start,
       ...steps[step]!.stretches.filter((one) => one.body === body).map((one) => seconds[one.from]!),
@@ -75,7 +85,10 @@ export function planApproaches(
     const lists: Map<number, number[]> = new Map();
     for (const index of own) {
       const { second } = targets[index]!;
-      const start: number = Math.max(life.start, ...starts.filter((one) => one < second));
+      const start: number = Math.max(
+        life.start,
+        ...starts.filter((one) => one < second),
+      );
       lists.set(start, [...(lists.get(start) ?? []), index]);
     }
     for (const [start, list] of lists) {
@@ -84,7 +97,8 @@ export function planApproaches(
         ...(freedom === "root" ? open.map(({ interval }) => interval.end) : []),
       ];
       const last: number = targets[list.at(-1)!]!.second;
-      const stands: boolean = kept.includes(start) && isKeptBehind(start, body, freedom);
+      const stands: boolean = kept.includes(start) &&
+        isKeptBehind(start, body, freedom);
       plans.push({
         body,
         freedom,
@@ -101,14 +115,22 @@ export function planApproaches(
   return plans;
 
   /** Statements of a target that decide a freedom there, by their part of the pose. */
-  function decidersOf({ knot, statements }: IPosedTarget, body: number, freedom: "root" | number): readonly number[] {
+  function decidersOf(
+    { knot, statements }: IPosedTarget,
+    body: number,
+    freedom: "root" | number,
+  ): readonly number[] {
     return knot.asked
       .filter((part) => part.unknowns.some((one) => holds(one, body, freedom)))
       .flatMap((part) => [...part.statements])
       .filter((statement) => statements.includes(statement));
   }
 
-  function lastsAt(second: number, body: number, freedom: "root" | number): readonly IAutoMovieMotionInterval[] {
+  function lastsAt(
+    second: number,
+    body: number,
+    freedom: "root" | number,
+  ): readonly IAutoMovieMotionInterval[] {
     return targets
       .filter((one) => one.second === second)
       .flatMap((one) => decidersOf(one, body, freedom))
@@ -119,11 +141,19 @@ export function planApproaches(
   }
 
   /** Whether a statement that lasts begins or ends at a target. */
-  function isKept(second: number, body: number, freedom: "root" | number): boolean {
+  function isKept(
+    second: number,
+    body: number,
+    freedom: "root" | number,
+  ): boolean {
     return lastsAt(second, body, freedom).length > 0;
   }
 
-  function isKeptBehind(second: number, body: number, freedom: "root" | number): boolean {
+  function isKeptBehind(
+    second: number,
+    body: number,
+    freedom: "root" | number,
+  ): boolean {
     return lastsAt(second, body, freedom).some(({ start }) => start === second);
   }
 
@@ -139,15 +169,28 @@ export function planApproaches(
       (a, b) => rankOf(staging.statements[a]!) - rankOf(staging.statements[b]!) || a - b,
     );
     const reading: readonly number[] = deciders.filter((statement) =>
-      timed.reads.statements[statement]!.may.some((one) => holds(one, body, freedom)),
+      timed.reads.statements[statement]!.may.some((one) =>
+        holds(one, body, freedom),
+      ),
     );
-    const { statement, approach }: IOwner = ownerOf([...reading, ...deciders], target.second);
+    const { statement, approach }: IOwner = ownerOf(
+      [...reading, ...deciders],
+      target.second,
+    );
     const { from, pace, overlap } = approach;
     const mine: IApproach.IOwn | undefined =
-      freedom === "root" ? undefined : approach.own.find((one) => one.body === body && one.coordinates.includes(freedom));
-    const free: number = before === null ? start : Math.max(start, before - overlap * (target.second - before));
+      freedom === "root"
+        ? undefined
+        : approach.own.find(
+            (one) => one.body === body && one.coordinates.includes(freedom),
+          );
+    const free: number = before === null
+      ? start
+      : Math.max(start, before - overlap * (target.second - before));
     const common: number = from === null ? free : seconds[from]!;
-    const origin: number = mine === undefined || mine.from === null ? common : seconds[mine.from]!;
+    const origin: number = mine === undefined || mine.from === null
+      ? common
+      : seconds[mine.from]!;
     const own: IApproach.IPace = mine?.pace ?? pace;
     // A way that has set off before this leg goes on from where it is at the begin of the leg.
     const now: number = seconds[timed.begin]!;
@@ -155,7 +198,12 @@ export function planApproaches(
     return {
       target: index,
       statement,
-      time: { begin: timed.begin === 0 ? begin : Math.max(begin, Math.min(now, start)), peak: own.peak, share: own.passes, stop: null },
+      time: {
+        begin: timed.begin === 0 ? begin : Math.max(begin, Math.min(now, start)),
+        peak: own.peak,
+        share: own.passes,
+        stop: null,
+      },
       isBeginStated: from !== null || (mine !== undefined && (mine.from !== null || mine.later !== 0)),
       beside: (mine?.beside ?? []).map((one) => ({
         begin: seconds[one.from]!,
@@ -170,12 +218,21 @@ export function planApproaches(
   function ownerOf(statements: readonly number[], second: number): IOwner {
     for (const statement of statements) {
       // A relation is approached at its begin alone.
-      if (statementInterval(staging, seconds, statement).start !== second) continue;
-      const approach: IApproach | null = approachOf(staging.statements[statement]!);
+      if (statementInterval(staging, seconds, statement).start !== second)
+        continue;
+      const approach: IApproach | null = approachOf(
+        staging.statements[statement]!,
+      );
       if (approach !== null) return { statement, approach };
     }
     return { statement: statements[0]!, approach: PLAIN_APPROACH };
   }
+}
+
+/** The approach of a statement. */
+interface IOwner {
+  readonly statement: number;
+  readonly approach: IApproach;
 }
 
 function rankOf({ rank }: IAutoMovieResolvedStatement): number {
@@ -188,18 +245,29 @@ function holds(
   body: number,
   freedom: "root" | number,
 ): boolean {
-  return one.body === body && (freedom === "root" ? one.root : one.coordinates.includes(freedom));
+  return one.body === body &&
+    (freedom === "root" ? one.root : one.coordinates.includes(freedom));
 }
 
-function isLaid({ laid }: IPosedTarget, body: number, freedom: "root" | number): boolean {
+function isLaid(
+  { laid }: IPosedTarget,
+  body: number,
+  freedom: "root" | number,
+): boolean {
   return laid.some((one) => holds(one, body, freedom));
 }
 
 /** Every freedom that a target gives a value, each once. */
-function freedomsOf(targets: readonly IPosedTarget[]): readonly (readonly [body: number, freedom: "root" | number])[] {
+function freedomsOf(
+  targets: readonly IPosedTarget[],
+): readonly (readonly [body: number, freedom: "root" | number])[] {
   const found: Map<string, readonly [number, "root" | number]> = new Map();
   for (const { laid } of targets)
     for (const { body, root, coordinates } of laid)
-      for (const freedom of [...(root ? (["root"] as const) : []), ...coordinates]) found.set(`${body}/${freedom}`, [body, freedom]);
+      for (
+        const freedom of
+        [...(root ? (["root"] as const) : []), ...coordinates]
+      )
+        found.set(`${body}/${freedom}`, [body, freedom]);
   return [...found.values()];
 }

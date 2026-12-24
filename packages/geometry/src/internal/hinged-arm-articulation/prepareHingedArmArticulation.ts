@@ -1,8 +1,3 @@
-import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import type { AutoMovieGeometryKinematicsTypes } from "../../kinematics/forward/AutoMovieGeometryKinematicsTypes";
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieHingedArticulation,
@@ -11,11 +6,15 @@ import type {
   IAutoMovieSwivelSeed,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryKinematicsTypes } from "../../kinematics/forward/AutoMovieGeometryKinematicsTypes";
+import { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type { IHingedArmBranch } from "../hinged-arm-fit/IHingedArmBranch";
 import type { IHingedArmScored } from "../hinged-arm-fit/IHingedArmScored";
 import type { IHingedArmSweep } from "../hinged-arm-fit/IHingedArmSweep";
 import { prepareRefineHingedSwivel } from "../hinged-arm-fit/prepareRefineHingedSwivel";
-
 import type { IHingedSwivelBoundedBranch } from "../kinematics/hinged-swivel/IHingedSwivelBoundedBranch";
 import type { IHingedSwivelBoundedSweepProps } from "../kinematics/hinged-swivel/IHingedSwivelBoundedSweepProps";
 import type { IHingedSwivelBoundedSweepResult } from "../kinematics/hinged-swivel/IHingedSwivelBoundedSweepResult";
@@ -34,7 +33,6 @@ import { prepareHingedSwivelSweep } from "../kinematics/hinged-swivel/prepareHin
 import { readExactHingedSwivelDeviation } from "../kinematics/hinged-swivel/readExactHingedSwivelDeviation";
 import { readHingedSwivelSecondKey } from "../kinematics/hinged-swivel/readHingedSwivelSecondKey";
 import { settleHingedSwivelScore } from "../kinematics/hinged-swivel/settleHingedSwivelScore";
-
 import type { IHingedArmSolve } from "../two-bone-reach/IHingedArmSolve";
 import type { IHingedArmArticulationOpening } from "./IHingedArmArticulationOpening";
 import type { IHingedArmArticulationPruned } from "./IHingedArmArticulationPruned";
@@ -414,9 +412,7 @@ export function prepareHingedArmArticulation(
       const nearestSwivel: number | null =
       props.nearest === undefined ? null : props.nearest(posed, near.swivel);
       const delta: number =
-      nearestSwivel === null
-        ? 0
-        : shortestDegrees(nearestSwivel - near.swivel);
+      nearestSwivel === null ? 0 : shortestDegrees(nearestSwivel - near.swivel);
       const met:
       | ((
           upper: IAutoMovieQuaternion,

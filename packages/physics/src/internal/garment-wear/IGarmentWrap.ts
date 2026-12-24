@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
+} from "@automovie/interface";
 
 import type { GarmentPoint } from "./GarmentPoint";
 import type { prepareGarmentTube } from "./prepareGarmentTube";

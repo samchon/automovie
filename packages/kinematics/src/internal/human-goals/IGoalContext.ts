@@ -1,10 +1,13 @@
-import type { IAutoMovieMotionInterval, IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMoviePerformanceReader as Reader,
+} from "@automovie/interface";
 
+import type { ICustodyPlan } from "../human-custody/ICustodyPlan";
 import type { IStrikeLocator } from "../human-strike/IStrikeLocator";
 import type { TraceEntry } from "../human-trace/TraceEntry";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
-import type { ICustodyPlan } from "../human-custody/ICustodyPlan";
 
 export interface IGoalContext {
   readonly handlebars?: ICustodyPlan["handlebars"];
@@ -21,5 +24,8 @@ export interface IGoalContext {
   readonly traceEntry?: TraceEntry;
   /** Told which action a law binds next, so that a failure can be laid to it. */
   visit?(row: Reader.IAction | undefined): void;
-  base(performer: string, instant: Reader.IInstant): Reader.ISubject | undefined;
+  base(
+    performer: string,
+    instant: Reader.IInstant,
+  ): Reader.ISubject | undefined;
 }

@@ -13,26 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { sheetOf } from "../yielding-parts/sheetOf";
 
-type Dimension = AutoMovieArchetypeWatch.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-const COLOR = "#2c2f33";
-
-/** The buckle that closes the strap. */
-function buckle(): Node<IAutoMovieModelElement> {
-  return {
-    id: "buckle",
-    shape: {
-      type: "box",
-      width: quantity("buckleWidth"),
-      height: quantity("buckleThickness"),
-      depth: quantity("buckleLength"),
-    },
-    color: "#b9bcc0",
-    surface: "steel",
-  };
-}
-
 /**
  * The strap with the case seated on it: a straight band along Z, or a ring
  * round an oval wrist whose axis runs along X.
@@ -160,5 +140,25 @@ export function declareWatchStrap(
       },
       aperture: quantity("buckleWidth"),
     },
+  };
+}
+type Dimension = AutoMovieArchetypeWatch.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+const COLOR = "#2c2f33";
+
+/** The buckle that closes the strap. */
+function buckle(): Node<IAutoMovieModelElement> {
+  return {
+    id: "buckle",
+    shape: {
+      type: "box",
+      width: quantity("buckleWidth"),
+      height: quantity("buckleThickness"),
+      depth: quantity("buckleLength"),
+    },
+    color: "#b9bcc0",
+    surface: "steel",
   };
 }

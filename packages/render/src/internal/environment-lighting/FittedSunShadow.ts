@@ -53,7 +53,8 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
       range: new THREE.Vector4(),
       viewport: new THREE.Vector4(),
     }));
-    this._cascadeData = this.parts.map(({ range }: IPartView): THREE.Vector4 => range);
+    this._cascadeData =
+      this.parts.map(({ range }: IPartView): THREE.Vector4 => range);
     let declared: number = this.normalBias;
     Object.defineProperty(this, "normalBias", {
       enumerable: true,
@@ -88,42 +89,63 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
   /** The parts drawn last, finest first, each with its tile of the texture. */
   public views(): { matrix: THREE.Matrix4; tile: THREE.Vector4 }[] {
     const extents: THREE.Vector2 = this.getFrameExtents();
-    return this.parts.slice(0, this.used).map(({ matrix, viewport }: IPartView) => ({
-      matrix: matrix.clone(),
-      tile: new THREE.Vector4(
-        viewport.x / extents.x,
-        viewport.y / extents.y,
-        (viewport.x + viewport.z) / extents.x,
-        (viewport.y + viewport.w) / extents.y,
-      ),
-    }));
+    return this.parts.slice(0, this.used).map(
+      ({ matrix, viewport }: IPartView) => ({
+        matrix: matrix.clone(),
+        tile: new THREE.Vector4(
+          viewport.x / extents.x,
+          viewport.y / extents.y,
+          (viewport.x + viewport.z) / extents.x,
+          (viewport.y + viewport.w) / extents.y,
+        ),
+      }),
+    );
   }
 
-  public override updateMatrices(light: THREE.Light, view?: THREE.Camera): void {
+  public override updateMatrices(
+    light: THREE.Light,
+    view?: THREE.Camera,
+  ): void {
     if (view === undefined) return;
-    const direction: THREE.Vector3 = readLightRay(light as THREE.DirectionalLight).direction;
+    const direction: THREE.Vector3 = readLightRay(
+      light as THREE.DirectionalLight,
+    ).direction;
     const axes: THREE.Matrix4 = new THREE.Matrix4().lookAt(
       new THREE.Vector3(),
       direction,
-      Math.abs(direction.y) > 0.99 ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(0, 1, 0),
+      Math.abs(direction.y) > 0.99
+        ? new THREE.Vector3(0, 0, 1)
+        : new THREE.Vector3(0, 1, 0),
     );
     const toLight: THREE.Matrix4 = axes.clone().transpose();
     const { x: columns, y: rows } = this.getFrameExtents();
     // Keep the filter of one tile out of the next. The soft filter does so itself.
     const blur: number = SHADOW_SOURCES.get(this)?.blur ?? this.radius;
-    const inset: number = Math.min(0.25, (Math.ceil(blur) + 1) / this.mapSize.x);
+    const inset: number = Math.min(
+      0.25,
+      (Math.ceil(blur) + 1) / this.mapSize.x,
+    );
     const share: number = 1 - 2 * inset;
 
     let root: THREE.Object3D = light;
     while (root.parent !== null) root = root.parent;
-    const extents: ReturnType<typeof readShadowExtents> = readShadowExtents(root);
-    for (const sphere of new Set([...(extents.casters ?? []), ...(extents.receivers ?? [])]))
+    const extents: ReturnType<typeof readShadowExtents> = readShadowExtents(
+      root,
+    );
+    for (
+      const sphere of
+      new Set([...(extents.casters ?? []), ...(extents.receivers ?? [])])
+    )
       sphere.center.applyMatrix4(toLight);
     const planes: [near: number, far: number] = view.reversedDepth
       ? [1, 0]
       : [view.coordinateSystem === THREE.WebGPUCoordinateSystem ? 0 : -1, 1];
-    const [nearCorners, farCorners] = planes.map((depth: number): THREE.Vector3[] =>
-      [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]: number[]): THREE.Vector3 =>
+    const [nearCorners, farCorners] = planes.map((
+      depth: number,
+    ): THREE.Vector3[] =>
+      [[-1, -1], [1, -1], [1, 1], [-1, 1]].map((
+        [x, y]: number[],
+      ): THREE.Vector3 =>
         new THREE.Vector3(x, y, depth)
           .applyMatrix4(view.projectionMatrixInverse)
           .applyMatrix4(view.matrixWorld)
@@ -133,8 +155,12 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
     const plan: ISunShadowPart[] = planSunShadow({
       nearCorners: nearCorners!,
       farCorners: farCorners!,
-      eye: new THREE.Vector3().setFromMatrixPosition(view.matrixWorld).applyMatrix4(toLight),
-      forward: new THREE.Vector3(0, 0, -1).transformDirection(view.matrixWorld).applyMatrix4(toLight),
+      eye: new THREE.Vector3().setFromMatrixPosition(view.matrixWorld).applyMatrix4(
+        toLight,
+      ),
+      forward: new THREE.Vector3(0, 0, -1).transformDirection(view.matrixWorld).applyMatrix4(
+        toLight,
+      ),
       casters: extents.casters,
       receivers: extents.receivers,
       resolution: Math.max(2, this.mapSize.x * share),
@@ -148,7 +174,8 @@ export class FittedSunShadow extends THREE.LightShadow<THREE.OrthographicCamera>
       if (fit === undefined) {
         // An empty range is never read, and nothing lies before such planes.
         part.range.set(0, 0, 0, 0);
-        for (const plane of part.frustum.planes) plane.set(new THREE.Vector3(0, 1, 0), -Infinity);
+        for (const plane of part.frustum.planes)
+          plane.set(new THREE.Vector3(0, 1, 0), -Infinity);
         return;
       }
       part.range.set(fit.begin, fit.end, fit.fade, 0);

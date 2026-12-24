@@ -27,67 +27,77 @@ export function createCueArchetype(
   Dimension
 > {
   const { piece = "whole", ...stated } = params;
-  return declareCue(withReference<Dimension>(takeStatedSizes<Dimension>({
-    family: "cue",
-    units: CUE_UNITS,
-    seed,
-    fixed: stated,
-    constraints: [
-      {
-        terms: {
-          length: 1, buttLength: -1, collar: -1, taper: -1, ferrule: -1,
-          leather: -1,
+  return declareCue(
+    withReference<Dimension>(
+      takeStatedSizes<Dimension>({
+        family: "cue",
+        units: CUE_UNITS,
+        seed,
+        fixed: stated,
+        constraints: [
+          {
+            terms: {
+              length: 1,
+              buttLength: -1,
+              collar: -1,
+              taper: -1,
+              ferrule: -1,
+              leather: -1,
+            },
+            minimum: 0,
+            reason: "The shaft tapers between its collar and its tip.",
+          },
+          {
+            terms: { buttLength: 1, collar: -1 },
+            minimum: 0,
+            reason: "The collar is the butt's end.",
+          },
+          {
+            terms: { butt: 1, joint: -1 },
+            minimum: 0,
+            reason: "The butt narrows to the joint.",
+          },
+          {
+            terms: { joint: 1, tip: -1 },
+            minimum: 0,
+            reason: "The shaft narrows to the tip.",
+          },
+          {
+            terms: { joint: 1, pin: -1 },
+            minimum: 0,
+            reason: "The pin screws into the shaft's collar.",
+          },
+        ],
+        choices: {
+          piece: {
+            value: piece,
+            options: {
+              whole: { bands: CUE_BANDS },
+              butt: { limits: HALF },
+              shaft: { limits: HALF },
+            },
+          },
+          buttSize: {
+            value: params.buttSize,
+            options: {
+              standard: { figures: CUE_BUTTS.standard },
+              skinny: { figures: CUE_BUTTS.skinny },
+              average: { figures: CUE_BUTTS.average },
+            },
+          },
+          shaft: {
+            value: params.shaft,
+            options: {
+              "11.5mm": { figures: CUE_SHAFTS["11.5mm"] },
+              "12mm": { figures: CUE_SHAFTS["12mm"] },
+              "12.5mm": { figures: CUE_SHAFTS["12.5mm"] },
+              "13mm": { figures: CUE_SHAFTS["13mm"] },
+            },
+          },
         },
-        minimum: 0,
-        reason: "The shaft tapers between its collar and its tip.",
-      },
-      {
-        terms: { buttLength: 1, collar: -1 },
-        minimum: 0,
-        reason: "The collar is the butt's end.",
-      },
-      {
-        terms: { butt: 1, joint: -1 },
-        minimum: 0,
-        reason: "The butt narrows to the joint.",
-      },
-      {
-        terms: { joint: 1, tip: -1 },
-        minimum: 0,
-        reason: "The shaft narrows to the tip.",
-      },
-      {
-        terms: { joint: 1, pin: -1 },
-        minimum: 0,
-        reason: "The pin screws into the shaft's collar.",
-      },
-    ],
-    choices: {
-      piece: {
-        value: piece,
-        options: {
-          whole: { bands: CUE_BANDS },
-          butt: { limits: HALF },
-          shaft: { limits: HALF },
-        },
-      },
-      buttSize: {
-        value: params.buttSize,
-        options: {
-          standard: { figures: CUE_BUTTS.standard },
-          skinny: { figures: CUE_BUTTS.skinny },
-          average: { figures: CUE_BUTTS.average },
-        },
-      },
-      shaft: {
-        value: params.shaft,
-        options: {
-          "11.5mm": { figures: CUE_SHAFTS["11.5mm"] },
-          "12mm": { figures: CUE_SHAFTS["12mm"] },
-          "12.5mm": { figures: CUE_SHAFTS["12.5mm"] },
-          "13mm": { figures: CUE_SHAFTS["13mm"] },
-        },
-      },
-    },
-  }), CUE_REFERENCE), { ...params, piece });
+      }),
+      CUE_REFERENCE,
+    ),
+    { ...params, piece },
+  );
 }

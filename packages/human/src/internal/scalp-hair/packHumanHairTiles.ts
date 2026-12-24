@@ -25,8 +25,10 @@ export function packHumanHairTiles(
     .sort((a: number, b: number): number => strips[b]!.length - strips[a]!.length || a - b);
   let low: number = 0;
   let best: IHumanHairTile[] | null = pack(0);
-  if (best === null) throw new RangeError(`${strips.length} strips of hair do not fit ${size} texels.`);
-  let high: number = size / Math.max(1e-6, ...strips.map(({ width }): number => width));
+  if (best === null)
+    throw new RangeError(`${strips.length} strips of hair do not fit ${size} texels.`);
+  let high: number = size /
+    Math.max(1e-6, ...strips.map(({ width }): number => width));
   for (let step: number = 0; step < 24; ++step) {
     const middle: number = (low + high) / 2;
     const tried: IHumanHairTile[] | null = pack(middle);
@@ -44,8 +46,14 @@ export function packHumanHairTiles(
     let y: number = 0;
     let shelf: number = 0;
     for (const i of order) {
-      const width: number = Math.max(LEAST, Math.floor(density * strips[i]!.width));
-      const height: number = Math.max(LEAST, Math.floor(density * strips[i]!.length / STRETCH));
+      const width: number = Math.max(
+        LEAST,
+        Math.floor(density * strips[i]!.width),
+      );
+      const height: number = Math.max(
+        LEAST,
+        Math.floor(density * strips[i]!.length / STRETCH),
+      );
       if (width + 2 * gap > size) return null;
       if (x + width + 2 * gap > size) {
         x = 0;

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 import { AutoMovieKinematicsCoordinateTolerance } from "@automovie/kinematics";
 
 import { directionsBetween } from "./directionsBetween";
@@ -15,7 +18,9 @@ export function isSamePose(
   b: IAutoMovieResolvedPose,
 ): boolean {
   return a.bodies.every((one) => {
-    const other: IAutoMovieResolvedPose.IBody | undefined = b.bodies.find(({ body }) => body === one.body);
+    const other: IAutoMovieResolvedPose.IBody | undefined = b.bodies.find((
+      { body },
+    ) => body === one.body);
     if (other === undefined) return false;
     const six: Float64Array = directionsBetween(one.root, other.root);
     return (

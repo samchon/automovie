@@ -1,11 +1,14 @@
 import { AutoMovieGeometryMotionSampling as Sampling } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom as Rom, AutoMovieHumanoidRestFrame } from "@automovie/human";
+import {
+  AutoMovieHumanoidRestFrame,
+  AutoMovieHumanDefaultHumanoidRom as Rom,
+} from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -13,17 +16,6 @@ import type { IRig } from "../performance/retainedRigs";
 import type { IHumanAction } from "./IHumanAction";
 import type { poseKeys } from "./poseKeys";
 import { prepareTrunk } from "./prepareTrunk";
-
-type Add = Extract<IHumanAction.Part, { type: "add" }>;
-type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
-
-interface IPulse {
-  readonly start: number;
-  readonly full: number;
-  readonly release: number;
-  readonly end: number;
-  readonly deltas: ReadonlyMap<Bone, readonly [number, number, number]>;
-}
 
 /**
  * Merge overlapping additive joint pulses inside one action into one
@@ -53,7 +45,10 @@ export function prepareAddSequence(
       return motionFailure("motion.trunk", "parameter", "add", "a repeated addition without ramps",
         "The swings of a repeated addition fill its window, so it states no rise and no fall.",
         [rise !== undefined ? "rise" : "fall"]);
-    function ramp(value: number | { readonly start: string; readonly end: string } | undefined, opening: boolean): number {
+    function ramp(
+      value: number | { readonly start: string; readonly end: string } | undefined,
+      opening: boolean,
+    ): number {
       if (typeof value === "object") {
         const from = times.get(value.start)!;
         const to = times.get(value.end)!;
@@ -72,30 +67,60 @@ export function prepareAddSequence(
         const delta = angles[bone];
         if (!delta) continue;
         const weight = size * scale;
-        deltas.set(bone, [weight * (delta[0] as number), weight * (delta[1] as number), weight * (delta[2] as number)]);
+        deltas.set(bone, [
+          weight * (delta[0] as number),
+          weight * (delta[1] as number),
+          weight * (delta[2] as number),
+        ]);
         allBones.add(bone);
       }
       return deltas;
     }
     if (!repeat) {
-      pulses.push({ start: a, full: ramp(rise, true), release: ramp(fall, false), end: b, deltas: scaled(1) });
+      pulses.push({
+        start: a,
+        full: ramp(rise, true),
+        release: ramp(fall, false),
+        end: b,
+        deltas: scaled(1),
+      });
       continue;
     }
     // The joints rest at every turn. An opposite swing crosses the start at
     // speed, because the pulse of one side falls while the other's rises.
     const { count, opposite, keep = 1 } = repeat;
-    const at = (turns: number): number => turns === count ? b : a + (b - a) * (turns / count);
+    const at = (turns: number): number => turns === count
+      ? b
+      : a + (b - a) * (turns / count);
     let size = 1;
     for (let i = 0; i < count; ++i, size *= keep) {
       if (!opposite) {
         const turn = at(i + 0.5);
-        pulses.push({ start: at(i), full: turn, release: turn, end: at(i + 1), deltas: scaled(size) });
+        pulses.push({
+          start: at(i),
+          full: turn,
+          release: turn,
+          end: at(i + 1),
+          deltas: scaled(size),
+        });
         continue;
       }
       const out = at(i + 0.25), back = at(i + 0.75);
       pulses.push(
-        { start: i === 0 ? a : at(i - 0.25), full: out, release: out, end: back, deltas: scaled(size) },
-        { start: out, full: back, release: back, end: i === count - 1 ? b : at(i + 1.25), deltas: scaled(-size) },
+        {
+          start: i === 0 ? a : at(i - 0.25),
+          full: out,
+          release: out,
+          end: back,
+          deltas: scaled(size),
+        },
+        {
+          start: out,
+          full: back,
+          release: back,
+          end: i === count - 1 ? b : at(i + 1.25),
+          deltas: scaled(-size),
+        },
       );
     }
   }
@@ -106,13 +131,17 @@ export function prepareAddSequence(
       const x = pulses[i]!, y = pulses[j]!;
       if (x.start < y.end && y.start < x.end) {
         for (const bone of x.deltas.keys())
-          if (y.deltas.has(bone)) { overlaps = true; break outer; }
+          if (y.deltas.has(bone)) {
+          overlaps = true;
+          break outer; }
       }
     }
   }
   if (!overlaps) return;
 
-  const knots = [...new Set(pulses.flatMap((p) => [p.start, p.full, p.release, p.end]))].sort((a, b) => a - b);
+  const knots = [...new Set(pulses.flatMap((p) => [p.start, p.full, p.release, p.end]))].sort(
+    (a, b) => a - b,
+  );
   const start = knots[0]!;
   const end = knots.at(-1)!;
   const entry = new Map(entered.map((joint) => [joint.bone, joint]));
@@ -129,11 +158,14 @@ export function prepareAddSequence(
   }
   function weight(pulse: IPulse, t: number): number {
     if (t <= pulse.start || t >= pulse.end) return 0;
-    if (t < pulse.full) return share((t - pulse.start) / (pulse.full - pulse.start));
+    if (t < pulse.full)
+      return share((t - pulse.start) / (pulse.full - pulse.start));
     if (t <= pulse.release) return 1;
     return 1 - share((t - pulse.release) / (pulse.end - pulse.release));
   }
-  function sampleJoints(t: number): { bone: Bone; flexion: number; abduction: number; twist: number }[] {
+  function sampleJoints(
+    t: number,
+  ): { bone: Bone; flexion: number; abduction: number; twist: number }[] {
     return bones.map((bone) => {
       const origin = baseAngles.get(bone)!;
       let flexion = origin[0], abduction = origin[1], twist = origin[2];
@@ -151,16 +183,21 @@ export function prepareAddSequence(
   }
   // Check clinical ROM at every knot (and interval midpoint for non-aligned overlaps).
   const checks: number[] = [...knots];
-  for (let i = 1; i < knots.length; ++i) checks.push((knots[i - 1]! + knots[i]!) / 2);
+  for (let i = 1; i < knots.length; ++i)
+    checks.push((knots[i - 1]! + knots[i]!) / 2);
   for (const t of checks) {
     for (const joint of sampleJoints(t)) {
       const item = rig.skeleton?.bones.find((row) => row.bone === joint.bone);
-      const limits = item?.constraint ?? (rig.human ? Rom[joint.bone] : undefined);
+      const limits = item?.constraint ??
+        (rig.human ? Rom[joint.bone] : undefined);
       if (!limits) continue;
       for (const axis of ["flexion", "abduction", "twist"] as const) {
         const value = joint[axis]!;
         const bound = limits[axis];
-        if (!Number.isFinite(value) || (bound ? value < bound.min || value > bound.max : value !== 0))
+        if (
+          !Number.isFinite(value) ||
+          (bound ? value < bound.min || value > bound.max : value !== 0)
+        )
           return motionFailure("motion.trunk", "range", "add",
             "a timed spinal movement within the bound joint ranges",
             "The combined joint additions exceed the clinical range.");
@@ -173,19 +210,38 @@ export function prepareAddSequence(
   for (let i = 1; i < knots.length; ++i) {
     const from = knots[i - 1]!, to = knots[i]!;
     const together = new Map<Bone, number>();
-    for (const { start: opening, full, release, end: closing, deltas } of pulses) {
-      const span = opening <= from && to <= full ? full - opening
-        : release <= from && to <= closing ? closing - release : undefined;
+    for (
+      const { start: opening, full, release, end: closing, deltas } of
+      pulses
+    ) {
+      const span = opening <= from && to <= full
+        ? full - opening
+        : release <= from && to <= closing
+          ? closing - release
+          : undefined;
       if (span === undefined) continue;
       for (const [bone, delta] of deltas) {
-        const travel = Math.abs(delta[0]) + Math.abs(delta[1]) + Math.abs(delta[2]);
-        together.set(bone, (together.get(bone) ?? 0) + travel * peakRate / span);
+        const travel = Math.abs(delta[0]) +
+          Math.abs(delta[1]) +
+          Math.abs(delta[2]);
+        together.set(
+          bone,
+          (together.get(bone) ?? 0) + travel * peakRate / span,
+        );
       }
     }
-    for (const [bone, speed] of together) rates.set(bone, Math.max(rates.get(bone) ?? 0, speed));
+    for (const [bone, speed] of together)
+      rates.set(bone, Math.max(rates.get(bone) ?? 0, speed));
   }
   const keys: Keys = {
-    start, end, times: knots, speed: 0, spin: 0, rates, relative: true, neutral: true,
+    start,
+    end,
+    times: knots,
+    speed: 0,
+    spin: 0,
+    rates,
+    relative: true,
+    neutral: true,
     directTurn: () => true,
     read(second: number) {
       const clamped = Math.max(start, Math.min(end, second));
@@ -193,4 +249,15 @@ export function prepareAddSequence(
     },
   };
   return { success: true, value: keys, first: adds[0] };
+}
+type Add = Extract<IHumanAction.Part, { type: "add" }>;
+
+type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
+
+interface IPulse {
+  readonly start: number;
+  readonly full: number;
+  readonly release: number;
+  readonly end: number;
+  readonly deltas: ReadonlyMap<Bone, readonly [number, number, number]>;
 }

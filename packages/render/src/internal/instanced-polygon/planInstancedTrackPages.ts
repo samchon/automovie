@@ -45,7 +45,10 @@ export function planInstancedTrackPages(
   // Two frames are blended, so a page holds both, even where they pass the budget.
   const maxPageTexels: number = Math.min(
     maxTexelsBySize,
-    Math.max(Math.floor(maxPageBytes / 16), texelsPerFrame * Math.min(2, maxFrames)),
+    Math.max(
+      Math.floor(maxPageBytes / 16),
+      texelsPerFrame * Math.min(2, maxFrames),
+    ),
   );
   const maxFramesPerPage: number = Math.floor(maxPageTexels / texelsPerFrame);
   if (maxFramesPerPage < 1 || (maxFrames > 1 && maxFramesPerPage < 2))

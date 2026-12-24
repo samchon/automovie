@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompiledModel, IAutoMovieModelPart, IAutoMovieQuaternion, IAutoMovieVector3,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelPart,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { facing } from "../rigid-transforms/transform/facing";
@@ -17,7 +20,9 @@ export function drawLine(
 ): IAutoMovieModelPart {
   const { from, to, length: height } = resolved.span;
   const center: IAutoMovieVector3 = {
-    x: midpoint(from.x, to.x), y: midpoint(from.y, to.y), z: midpoint(from.z, to.z),
+    x: midpoint(from.x, to.x),
+    y: midpoint(from.y, to.y),
+    z: midpoint(from.z, to.z),
   };
   // Own midpoint calculation can overflow binary64 on extreme endpoints.
   if (
@@ -36,7 +41,10 @@ export function drawLine(
   };
   return {
     ...part,
-    geometry: { type: "primitive", shape: { type: "cylinder", radius: line.radius!, height } },
+    geometry: {
+      type: "primitive",
+      shape: { type: "cylinder", radius: line.radius!, height },
+    },
     transform: of(center, turn(resolved.direction)),
   };
 }

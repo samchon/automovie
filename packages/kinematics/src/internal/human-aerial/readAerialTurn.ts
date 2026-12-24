@@ -15,15 +15,24 @@ export function readAerialTurn(
   const final = Q.rotateVector(arrival, records[records.length - 1]!.centre);
   const start = records[0]!.time;
   // Shift the ballistic chord from root endpoints to centre-of-mass endpoints.
-  const drift = V.scale(V.subtract(final, initial), 1 / (records[records.length - 1]!.time - start));
+  const drift = V.scale(
+    V.subtract(final, initial),
+    1 / (records[records.length - 1]!.time - start),
+  );
   const rows = records.map(({ time, q, spin, centre, velocity }) => {
     const rotation = Q.multiply(entry, q);
     const turn = Q.rotateVector(entry, spin);
     const dq = Q.multiply({ ...turn, w: 0 }, rotation);
     const arm = Q.rotateVector(rotation, centre);
     return {
-      time, rotation, dq, offset: V.subtract(V.addScaled(initial, drift, time - start), arm),
-      rate: V.subtract(drift, V.add(V.cross(turn, arm), Q.rotateVector(rotation, velocity))),
+      time,
+      rotation,
+      dq,
+      offset: V.subtract(V.addScaled(initial, drift, time - start), arm),
+      rate: V.subtract(
+        drift,
+        V.add(V.cross(turn, arm), Q.rotateVector(rotation, velocity)),
+      ),
     };
   });
   return {

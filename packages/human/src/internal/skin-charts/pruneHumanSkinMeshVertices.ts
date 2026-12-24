@@ -33,11 +33,16 @@ export function pruneHumanSkinMeshVertices(
   keepVertexMask: ArrayLike<number | boolean>,
   coordinates?: ArrayLike<number>,
 ): IHumanPrunedMesh {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(mesh);
-  const positions: number[] | Float32Array = buffers?.positions ?? mesh.positions;
-  const normals: number[] | Float32Array | null = buffers?.normals ?? mesh.normals;
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    mesh,
+  );
+  const positions: number[] | Float32Array = buffers?.positions ??
+    mesh.positions;
+  const normals: number[] | Float32Array | null = buffers?.normals ??
+    mesh.normals;
   const uvs: number[] | Float32Array | null = buffers?.uvs ?? mesh.uvs;
-  const colors: number[] | Float32Array | undefined = buffers?.colors ?? mesh.colors;
+  const colors: number[] | Float32Array | undefined = buffers?.colors ??
+    mesh.colors;
   const relief: number[] | Float32Array | undefined =
     buffers?.reliefWeights ?? mesh.reliefWeights;
   const indices: number[] | Uint16Array | Uint32Array | null =
@@ -126,7 +131,9 @@ export function pruneHumanSkinMeshVertices(
   const prunedTargets: IAutoMovieMeshMorphTarget[] | undefined =
     mesh.targets === undefined
       ? undefined
-      : mesh.targets.map((morph: IAutoMovieMeshMorphTarget): IAutoMovieMeshMorphTarget => {
+      : mesh.targets.map((
+        morph: IAutoMovieMeshMorphTarget,
+      ): IAutoMovieMeshMorphTarget => {
           const {
             indices: morphIndices,
             positions: deltas,

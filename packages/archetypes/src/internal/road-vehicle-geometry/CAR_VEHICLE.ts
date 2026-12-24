@@ -1,9 +1,14 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelVehicle } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelVehicle,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCar } from "../../models/vehicles/land/AutoMovieArchetypeCar";
 
 const RADIUS = {
-  operator: "*", left: 0.5, right: { dimension: "wheelDiameter" },
+  operator: "*",
+  left: 0.5,
+  right: { dimension: "wheelDiameter" },
 } as const;
 /**
  * The car's running gear as a vehicle law reads it: Ackermann steering through

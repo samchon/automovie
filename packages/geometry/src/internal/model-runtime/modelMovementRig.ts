@@ -1,5 +1,9 @@
 import type {
-  IAutoMovieArticulatedRig, IAutoMovieCompilerFinding, IAutoMovieEntity, IAutoMovieModelProducts, IAutoMovieResult,
+  IAutoMovieArticulatedRig,
+  IAutoMovieCompilerFinding,
+  IAutoMovieEntity,
+  IAutoMovieModelProducts,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { slotOf } from "../entity-preparation/slotOf";
@@ -18,16 +22,39 @@ export function modelMovementRig(
     for (const joint of joints) bones.push({
       bone: joint.id, parent: joint.parent ?? "root", rest: joint.rest, joint: modelMotionJoint(joint, contacts.get(joint.id)),
     });
-    return { success: true, value: {
-      id, rig: { id, bones }, profile: null, bodies: [], sites: [...sites], effectors: [],
-      slots: sites.flatMap(({ affordance }) => slotOf(affordance) ?? []),
-    } };
+    return {
+      success: true,
+      value: {
+        id,
+        rig: { id, bones },
+        profile: null,
+        bodies: [],
+        sites: [...sites],
+        effectors: [],
+        slots: sites.flatMap(({ affordance }) => slotOf(affordance) ?? []),
+      },
+    };
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
-    return { success: false, value: null, errors: [{
-      domain: "compiler", producer: "model.movementRig", severity: "error", kind: "joint",
-      path: "joints", segments: ["joints"], sources: [], iterations: [], value: id,
-      reason: error.message, expected: "admitted joint limits", fix: "Supply the required travel range.",
-    }] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        {
+          domain: "compiler",
+          producer: "model.movementRig",
+          severity: "error",
+          kind: "joint",
+          path: "joints",
+          segments: ["joints"],
+          sources: [],
+          iterations: [],
+          value: id,
+          reason: error.message,
+          expected: "admitted joint limits",
+          fix: "Supply the required travel range.",
+        },
+      ],
+    };
   }
 }

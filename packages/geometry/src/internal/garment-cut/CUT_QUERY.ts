@@ -15,7 +15,10 @@ export const CUT_QUERY: IAutoMovieCompilerRegistry.IDefinition<
 > = {
   name: "garment.cut",
   keying: "content",
-  execute(context: IAutoMovieCompilerQueryContext, key: IAutoMovieCompilerContentKey<ICutInput>): ReturnType<typeof cutGarment> {
+  execute(
+    context: IAutoMovieCompilerQueryContext,
+    key: IAutoMovieCompilerContentKey<ICutInput>,
+  ): ReturnType<typeof cutGarment> {
     return context.service("garment.draft", cutGarment, key.input);
   },
 };

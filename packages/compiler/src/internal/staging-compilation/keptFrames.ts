@@ -26,7 +26,9 @@ export function keptFrames(
   poseAt: (second: number) => IAutoMovieStagingResult<IAutoMovieResolvedPose>,
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IKept[]> {
   const kept: AutoMovieKinematicsFrameReading.IKept[] = [];
-  const keep = (frame: IAutoMovieResolvedFrame): IAutoMovieStagingResult<null> => {
+  const keep = (
+    frame: IAutoMovieResolvedFrame,
+  ): IAutoMovieStagingResult<null> => {
     if (frame.type !== "derived") return { success: true, value: null };
     for (const inner of frame.of) {
       const one: IAutoMovieStagingResult<null> = keep(inner);
@@ -53,5 +55,8 @@ export function keptFrames(
     if (!one.success) return one;
   }
   // The same frame may be read inside of one that stays, at another second. That reading ends there.
-  return { success: true, value: [...kept, ...tracksAt(tracks, frames, second, side)] };
+  return {
+    success: true,
+    value: [...kept, ...tracksAt(tracks, frames, second, side)],
+  };
 }

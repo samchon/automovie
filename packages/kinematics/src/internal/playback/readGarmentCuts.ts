@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionGarmentCut,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Motion } from "@automovie/physics";
 
@@ -28,11 +28,20 @@ export function readGarmentCuts(
     if (known.has(id)) return motionFailure("motion.soft", "duplicate", id, "one cut per id",
       "Two cuts of this garment have the same id.", [...path, i, "id"]);
     known.add(id);
-    if (!(start >= 0 && start < end && end <= reader.interval.end)) return motionFailure("motion.soft", "range", start,
+    if (!(start >= 0 &&
+      start < end &&
+      end <= reader.interval.end)) return motionFailure("motion.soft", "range", start,
       `an interval within 0 and ${reader.interval.end} s that begins before it ends`,
       "The cut lies outside the performance.", [...path, i, "start"]);
     if (cut.type === "line") {
-      rows.push({ type: "line", id, panel: cut.panel, points: cut.points, start, end });
+      rows.push({
+        type: "line",
+        id,
+        panel: cut.panel,
+        points: cut.points,
+        start,
+        end,
+      });
       continue;
     }
     const edges: Motion.IBladeCut["edges"][number][] = [];

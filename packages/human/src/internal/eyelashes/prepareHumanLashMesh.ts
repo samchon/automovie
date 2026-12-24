@@ -30,7 +30,9 @@ export function prepareHumanLashMesh(
   const normals: Float32Array = new Float32Array(3 * vertexCount);
   const uvs: Float32Array = new Float32Array(2 * vertexCount);
   const bands: number = corners - 1;
-  const indices: Uint32Array = new Uint32Array(6 * set.count * segments * bands);
+  const indices: Uint32Array = new Uint32Array(
+    6 * set.count * segments * bands,
+  );
   let triangle: number = 0;
   for (let lash: number = 0; lash < set.count; ++lash) {
     const base: number = lash * perLash;
@@ -41,14 +43,20 @@ export function prepareHumanLashMesh(
         uvs[2 * vertex + 1] = k / segments;
         if (k === segments || j === bands) continue;
         const next: number = vertex + corners;
-        indices.set([vertex, vertex + 1, next + 1, vertex, next + 1, next], triangle);
+        indices.set(
+          [vertex, vertex + 1, next + 1, vertex, next + 1, next],
+          triangle,
+        );
         triangle += 6;
       }
   }
   const radii: number[] = set.rows.flatMap((row: IHumanLashRow): number[] =>
-    row.roots.map((root: IHumanLashRoot): number => root.radius));
-  const taper: number[] = Array.from({ length: rings }, (_: unknown, k: number): number =>
-    taperHumanLash(k / segments));
+    row.roots.map((root: IHumanLashRoot): number => root.radius),
+  );
+  const taper: number[] = Array.from(
+    { length: rings },
+    (_: unknown, k: number): number => taperHumanLash(k / segments),
+  );
   return {
     representation,
     positions,

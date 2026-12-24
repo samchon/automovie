@@ -21,17 +21,26 @@ export function orderRecoveryColumns(
   count: number,
   cliques: Iterable<Iterable<number>>,
 ): IRecoveryColumnElimination {
-  const joined: Set<number>[] = Array.from({ length: count }, (): Set<number> => new Set());
+  const joined: Set<number>[] = Array.from(
+    { length: count },
+    (): Set<number> => new Set(),
+  );
   for (const clique of cliques) {
     const columns: number[] = [...new Set(clique)];
     for (const column of columns)
-      for (const other of columns) if (other !== column) joined[column]!.add(other);
+      for (const other of columns)
+        if (other !== column) joined[column]!.add(other);
   }
   // The neighbours by a row that no clique of an eliminated column holds yet.
-  const neighbours: number[][] = joined.map((columns: Set<number>): number[] => [...columns]);
+  const neighbours: number[][] = joined.map(
+    (columns: Set<number>): number[] => [...columns],
+  );
   // The clique that each step leaves, or null once a later one holds it.
   const members: (number[] | null)[] = [];
-  const cliquesOf: number[][] = Array.from({ length: count }, (): number[] => []);
+  const cliquesOf: number[][] = Array.from(
+    { length: count },
+    (): number[] => [],
+  );
   const degrees: Float64Array = new Float64Array(count);
   const byDegree: number[][] = [];
   function enter(column: number, degree: number): void {
@@ -89,7 +98,8 @@ export function orderRecoveryColumns(
       for (const clique of live)
         outside.set(clique, (outside.has(clique) ? outside.get(clique)! : members[clique]!.length) - 1);
     }
-    for (const [clique, left] of outside) if (left === 0) members[clique] = null;
+    for (const [clique, left] of outside)
+      if (left === 0) members[clique] = null;
     for (const column of newest) {
       // The newest clique now holds the pivot's neighbours among themselves.
       const own: number[] = neighbours[column]!.filter(
@@ -119,9 +129,8 @@ export function orderRecoveryColumns(
   return {
     columns,
     positions,
-    patterns: eliminated.map(
-      (newest: number[]): Int32Array =>
-        Int32Array.from(newest, (column: number): number => positions[column]!).sort(),
+    patterns: eliminated.map((newest: number[]): Int32Array =>
+      Int32Array.from(newest, (column: number): number => positions[column]!).sort(),
     ),
   };
 }

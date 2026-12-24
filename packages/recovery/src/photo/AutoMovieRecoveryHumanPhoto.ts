@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform, type AutoMovieGeometryMeshExtract } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform,
+  type AutoMovieGeometryMeshExtract,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector2Tuple,
@@ -20,12 +23,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
 import type { ILandmarkWeightNormalizationInput } from "../internal/human-photo/ILandmarkWeightNormalizationInput";
 import type { ILandmarkWeightNormalizationResult } from "../internal/human-photo/ILandmarkWeightNormalizationResult";
 import type { IRecoveryPhotoSharing } from "../internal/human-photo/IRecoveryPhotoSharing";
 import type { IRecoveryPhotoSharingSpec } from "../internal/human-photo/IRecoveryPhotoSharingSpec";
 import type { IRecoveryShapeMetric } from "../internal/human-photo/IRecoveryShapeMetric";
+import { assemblePhotoParameters } from "../internal/human-photo/assemblePhotoParameters";
 import { measureRecoveryHumanPhoto } from "../internal/human-photo/measureRecoveryHumanPhoto";
 import { normalizeRecoveryLandmarkWeights } from "../internal/human-photo/normalizeRecoveryLandmarkWeights";
 import { prepareRecoveryShapeMetric } from "../internal/human-photo/prepareRecoveryShapeMetric";
@@ -59,11 +62,15 @@ export namespace AutoMovieRecoveryHumanPhoto {
     input: IPhotoFaceFit | string,
     previous?: IAdmission,
   ): Promise<IPortraitEvidence | null> {
-    function head({ parameters, identity }: IAdmission): IPhotoFitEvidence.ISubject {
+    function head(
+      { parameters, identity }: IAdmission,
+    ): IPhotoFitEvidence.ISubject {
       return { parameters: parameters.head, identity };
     }
     return recordPhotoFit(
-      head(author), typeof input === "string" ? input : { fit: input, parameters: input.head }, previous && head(previous),
+      head(author),
+      typeof input === "string" ? input : { fit: input, parameters: input.head },
+      previous && head(previous),
     );
   }
 
@@ -89,8 +96,13 @@ export namespace AutoMovieRecoveryHumanPhoto {
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">>,
     observedStature?: number,
   ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
-    return comparePhotoMarks(HUMAN_PHOTO_SUBJECT, views, { mesh }, readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
-      (): string => "$input.observedStature");
+    return comparePhotoMarks(
+      HUMAN_PHOTO_SUBJECT,
+      views,
+      { mesh },
+      readPhotoKnown(HUMAN_PHOTO_SUBJECT, observedStature),
+      (): string => "$input.observedStature",
+    );
   }
 
   /** A confirmed visible anatomical correspondence in corrected pixel centres. */
@@ -194,7 +206,11 @@ export namespace AutoMovieRecoveryHumanPhoto {
     external: IAutoMovieRigidTransform,
     bindPivot: IAutoMovieVector3,
   ): IAutoMovieRigidTransform {
-    return AutoMovieGeometryRigidTransform.composeRootPivot(root, external, bindPivot);
+    return AutoMovieGeometryRigidTransform.composeRootPivot(
+      root,
+      external,
+      bindPivot,
+    );
   }
 
   /**

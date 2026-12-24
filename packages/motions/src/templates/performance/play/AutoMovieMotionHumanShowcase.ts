@@ -128,7 +128,9 @@ export namespace AutoMovieMotionHumanShowcase {
    *   end without `retract`. A foot that steps back leaves the floor at `loaded`, and goes home
    *   from `released`.
    */
-  export function modelShowcasePose(props: IModelPose): IAutoMovieMotionHumanPlay {
+  export function modelShowcasePose(
+    props: IModelPose,
+  ): IAutoMovieMotionHumanPlay {
     const { lens, toward, step, turn, share, line, daylight, hand } = props;
     const window = windowOf(props);
     const feet: IStance.IFeet = {
@@ -145,7 +147,9 @@ export namespace AutoMovieMotionHumanShowcase {
         angles: { spine: [0, toward === "left" ? -line : line, 0] },
       }),
       Portrait.turn<string>({ ...window, lens, degrees: toward === "left" ? turn : -turn }),
-      ...(daylight === undefined ? [] : (["left", "right"] as const).filter((side) => side !== hand?.side)
+      ...(daylight === undefined ? [] : (["left", "right"] as const).filter((
+        side,
+      ) => side !== hand?.side)
         .map((side) => Portrait.daylight<string>({ ...window, side, degrees: daylight }))),
     ], feet);
   }
@@ -244,12 +248,17 @@ export namespace AutoMovieMotionHumanShowcase {
    * @returns The play. The feet leave for a stop at `turn1` and `follow1`, and so on, and the body
    *   stands at `pause1`. After the last stop the arms come down from `close`.
    */
-  export function turnaroundShowcase(props: ITurnaround): IAutoMovieMotionHumanPlay {
+  export function turnaroundShowcase(
+    props: ITurnaround,
+  ): IAutoMovieMotionHumanPlay {
     const { lens, toward, open, stops, arms, lift, manner } = props;
     const sign: number = toward === "left" ? 1 : -1;
     const phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[] = [
       { name: "opening", length: open, fixed: true, event: false },
-      ...stops.flatMap(({ step, pause }, i): readonly IAutoMovieMotionHumanPhases.IPhase<string>[] => [
+      ...stops.flatMap((
+        { step, pause },
+        i,
+      ): readonly IAutoMovieMotionHumanPhases.IPhase<string>[] => [
         { name: `turn${i + 1}`, length: step, fixed: true },
         { name: `follow${i + 1}`, length: step, fixed: true },
         ...(pause === undefined ? [] : [{ name: `pause${i + 1}`, length: pause.seconds, fixed: true, still: true } as const]),
@@ -257,18 +266,34 @@ export namespace AutoMovieMotionHumanShowcase {
       { name: "close", length: open, fixed: true },
     ];
     /** The body goes on from a stop, and it has arrived at one. */
-    const goes = (i: number): string => i === stops.length - 1 ? "close" : `turn${i + 2}`;
-    const comes = (i: number): string => stops[i]!.pause === undefined ? goes(i) : `pause${i + 1}`;
+    const goes = (i: number): string => i === stops.length - 1
+      ? "close"
+      : `turn${i + 2}`;
+    const comes = (i: number): string => stops[i]!.pause === undefined
+      ? goes(i)
+      : `pause${i + 1}`;
     // Beside the middle of the spot, which is read as the turn starts.
-    const foot = (side: AutoMovieHumanSide, degrees: number): IAutoMovieMotionFrameTarget => ({
+    const foot = (
+      side: AutoMovieHumanSide,
+      degrees: number,
+    ): IAutoMovieMotionFrameTarget => ({
       type: "proportional",
-      of: { type: "proportional", of: { type: "root" }, axes: "heading", yaw: degrees * sign },
+      of: {
+        type: "proportional",
+        of: { type: "root" },
+        axes: "heading",
+        yaw: degrees * sign,
+      },
       x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
     });
-    const contacts = (side: AutoMovieHumanSide): readonly IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
+    const contacts = (
+      side: AutoMovieHumanSide,
+    ): readonly IAutoMovieMotionHumanBase.ISupportContact<string>[] => {
       // The leading foot goes first and lands as the other one leaves.
       const lead: boolean = side === toward;
-      const leaves = (i: number): string => lead ? `turn${i + 1}` : `follow${i + 1}`;
+      const leaves = (i: number): string => lead
+        ? `turn${i + 1}`
+        : `follow${i + 1}`;
       return [
         { effector: { type: "foot", side }, start: "start", end: leaves(0) },
         ...stops.map(({ degrees }, i) => ({
@@ -297,7 +322,10 @@ export namespace AutoMovieMotionHumanShowcase {
       }),
       work: [
         AutoMovieMotionHumanLook.at<string>({ target: lens, recruit: "head", start: "start", end: "turn1" }),
-        ...stops.flatMap(({ pause }, i): readonly IAutoMovieMotionHumanOperand<string>[] => [
+        ...stops.flatMap((
+          { pause },
+          i,
+        ): readonly IAutoMovieMotionHumanOperand<string>[] => [
           ...(pause?.lens === undefined ? [] : [AutoMovieMotionHumanLook.at<string>({
             target: lens, recruit: "head", start: `follow${i + 1}`, end: i === stops.length - 1 ? "end" : goes(i),
           })]),
@@ -353,7 +381,9 @@ export namespace AutoMovieMotionHumanShowcase {
    * @returns The play. The pose is there from `stroke` to `strokeLeave`, or to the
    *   end without `retract`.
    */
-  export function portraitSelfiePose(props: ISelfie): IAutoMovieMotionHumanPlay {
+  export function portraitSelfiePose(
+    props: ISelfie,
+  ): IAutoMovieMotionHumanPlay {
     const { camera, lean, retract } = props;
     const window = windowOf(props);
     const lens: IAutoMovieMotionFrameTarget = camera.type === "stand"
@@ -391,6 +421,23 @@ export namespace AutoMovieMotionHumanShowcase {
     bright: { lean: 4, chin: 2, tilt: { toward: "left", degrees: 6 }, expression: "grin", approach: 0.7, hold: 2, retract: 0.6 },
   } as const satisfies Record<string, Omit<ISelfie, "camera">>;
 
+  /** The straight line from the shoulder on which an arm holds a camera. */
+  export interface IArmLine {
+    /** Its way on the performer's heading: `x` to the hand's own side, `y` up and `z` ahead. */
+    way: IAutoMovieVector3;
+
+    /**
+     * The share of the arm's length from the shoulder to what is held.
+     *
+     * @exclusiveMinimum 0
+     * @maximum 1
+     * @todo Waits for a distance at which a named part of a body fills a stated share of the
+     *   picture of a lens. That share then replaces the length of the arm here, and an arm
+     *   that is too short is reported.
+     */
+    share: number;
+  }
+
   /** A stance with the face on the lens, one hand placed, and more over it. The feet stay as they stand when none are given. */
   function posed(
     name: string,
@@ -400,10 +447,16 @@ export namespace AutoMovieMotionHumanShowcase {
     feet?: IStance.IFeet,
   ): IAutoMovieMotionHumanPlay {
     const { approach, hold, retract, manner, expression, chin, tilt, hand, waves } = props;
-    const waving: ICarriage.ISwing[] = hand === undefined || waves === undefined ? [] : [{
-      angles: hand.side === "left" ? { leftHand: [0, waves.degrees, 0] } : { rightHand: [0, waves.degrees, 0] },
-      repeat: { count: waves.count, opposite: true },
-    }];
+    const waving: ICarriage.ISwing[] = hand === undefined || waves === undefined
+      ? []
+      : [
+          {
+            angles: hand.side === "left"
+              ? { leftHand: [0, waves.degrees, 0] }
+              : { rightHand: [0, waves.degrees, 0] },
+            repeat: { count: waves.count, opposite: true },
+          },
+        ];
     return stancePlay({
       name,
       stance: {
@@ -428,28 +481,18 @@ export namespace AutoMovieMotionHumanShowcase {
 
   /** The window of a pose on the instants of its stance. */
   function windowOf({ retract }: Pick<IPose, "retract">): Portrait.IWindow {
-    return { start: "start", reached: "stroke", leave: retract === undefined ? "end" : "strokeLeave", end: "end" };
+    return {
+      start: "start",
+      reached: "stroke",
+      leave: retract === undefined ? "end" : "strokeLeave",
+      end: "end",
+    };
   }
 
-  function faceOf(expression: keyof typeof LENS_FACES | IAutoMovieExpressionRecipe): IAutoMovieExpressionRecipe {
+  function faceOf(
+    expression: keyof typeof LENS_FACES | IAutoMovieExpressionRecipe,
+  ): IAutoMovieExpressionRecipe {
     return typeof expression === "string" ? LENS_FACES[expression] : expression;
-  }
-
-  /** The straight line from the shoulder on which an arm holds a camera. */
-  export interface IArmLine {
-    /** Its way on the performer's heading: `x` to the hand's own side, `y` up and `z` ahead. */
-    way: IAutoMovieVector3;
-
-    /**
-     * The share of the arm's length from the shoulder to what is held.
-     *
-     * @exclusiveMinimum 0
-     * @maximum 1
-     * @todo Waits for a distance at which a named part of a body fills a stated share of the
-     *   picture of a lens. That share then replaces the length of the arm here, and an arm
-     *   that is too short is reported.
-     */
-    share: number;
   }
 
   /** Lines for a selfie. The numbers are authored choices. */
@@ -468,7 +511,10 @@ export namespace AutoMovieMotionHumanShowcase {
    * @param line Where the arm holds it.
    * @returns The frame of the screen, read live.
    */
-  export function phoneAt(side: AutoMovieHumanSide, line: IArmLine): IAutoMovieMotionFrameTarget {
+  export function phoneAt(
+    side: AutoMovieHumanSide,
+    line: IArmLine,
+  ): IAutoMovieMotionFrameTarget {
     return {
       type: "aimed", at: stickAt(side, line), toward: { type: "site", site: "noseBridge" },
       // The width of the screen runs to the performer's right.
@@ -486,13 +532,31 @@ export namespace AutoMovieMotionHumanShowcase {
    * @param line Where the arm holds it.
    * @returns The frame of the grip, read live: +Z along the line, and +Y, the side of its button, up.
    */
-  export function stickAt(side: AutoMovieHumanSide, { way, share }: IArmLine): IAutoMovieMotionFrameTarget {
-    const from: IAutoMovieMotionFrameTarget = { type: "place", name: "shoulder", side };
+  export function stickAt(
+    side: AutoMovieHumanSide,
+    { way, share }: IArmLine,
+  ): IAutoMovieMotionFrameTarget {
+    const from: IAutoMovieMotionFrameTarget = {
+      type: "place",
+      name: "shoulder",
+      side,
+    };
     return {
-      type: "extended", limb: "arm", side, share,
+      type: "extended",
+      limb: "arm",
+      side,
+      share,
       of: {
-        type: "proportional", of: { type: "link", link: "chest" }, axes: "heading", x: { from }, y: { from }, z: { from },
-        facing: { z: { ...way, x: side === "left" ? way.x : -way.x }, y: { x: 0, y: 1, z: 0 } },
+        type: "proportional",
+        of: { type: "link", link: "chest" },
+        axes: "heading",
+        x: { from },
+        y: { from },
+        z: { from },
+        facing: {
+          z: { ...way, x: side === "left" ? way.x : -way.x },
+          y: { x: 0, y: 1, z: 0 },
+        },
       },
     };
   }

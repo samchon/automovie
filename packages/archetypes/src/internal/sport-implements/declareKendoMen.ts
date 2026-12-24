@@ -2,8 +2,8 @@ import type { AutoMovieArchetypeKendoArmour } from "../../models/sport/equipment
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
 

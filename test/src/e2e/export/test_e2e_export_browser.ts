@@ -152,7 +152,13 @@ export async function test_e2e_export_browser(): Promise<void> {
           );
           assert.ok(
             matched[1] < followed.neck[1]!,
-            JSON.stringify({ format, rewrite, matched, point, neck: followed.neck }),
+            JSON.stringify({
+              format,
+              rewrite,
+              matched,
+              point,
+              neck: followed.neck,
+            }),
           );
         }
       }
@@ -213,7 +219,11 @@ export async function test_e2e_export_browser(): Promise<void> {
         const received: IReceivedPlay = await page.evaluate<IReceivedPlay>(
           `Reader.readExportPlay("moved/scene.${format}", ${JSON.stringify(play.probes)}, ${JSON.stringify({ times, tracks, pointers })})`,
         );
-        console.log({ format, subject: play.name, ...checkExportPlay(play, received) });
+        console.log({
+          format,
+          subject: play.name,
+          ...checkExportPlay(play, received),
+        });
       }
       files = await createExportTimeline(format, recipient);
       for (const [shot, x] of [
@@ -258,7 +268,10 @@ interface IExecutable {
 
 type IReceived = Pick<IAutoMovieExportFile, "name" | "bytes">;
 
-function skinError(source: readonly number[], imported: readonly number[]): number {
+function skinError(
+  source: readonly number[],
+  imported: readonly number[],
+): number {
   assert.equal(imported.length, source.length);
   let maximum: number = 0;
   for (let i: number = 0; i < source.length; i += 3)
@@ -270,9 +283,7 @@ function skinError(source: readonly number[], imported: readonly number[]): numb
 
 /** The distance from a point to the nearest of a flat list of points. */
 function nearest(points: readonly number[], point: readonly number[]): number {
-  return Math.hypot(
-    ...subtract(nearestVertex(points, point), point),
-  );
+  return Math.hypot(...subtract(nearestVertex(points, point), point));
 }
 
 /** The nearest of a flat list of points, in its own coordinate order. */

@@ -17,16 +17,6 @@ const FREE_SIDES: number = 3;
 const SHIFTS: number = 8;
 /** Part of such a step to which the first clear length is narrowed, so that a wide obstacle is passed closely too. */
 const FINEST: number = 1 / 8;
-/** Share by which a later side must be cheaper. Mirrored sides cost the same but for rounding. */
-const CHEAPER: number = 1e-9;
-
-/** The pose of one shift. */
-interface IShifted {
-  readonly pose: Float64Array;
-  /** Whether it keeps all that is asked. */
-  readonly clear: boolean;
-}
-
 /**
  * Lead the points of a site past each other on every side, and lay the least departure
  * through the nearest pose of each side that keeps all pairs apart.
@@ -37,19 +27,43 @@ interface IShifted {
  * @returns The cheapest way with it, and what the nearest pose misses, or `null` when a
  *   pose was clear.
  */
-export function findSides(search: IWaySearch, site: IWaySite, start: IWayMiss, known: IWayFound | null): { readonly best: IWayFound | null; readonly miss: IWayMiss | null } {
+export function findSides(
+  search: IWaySearch,
+  site: IWaySite,
+  start: IWayMiss,
+  known: IWayFound | null,
+): { readonly best: IWayFound | null; readonly miss: IWayMiss | null } {
   let best: IWayFound | null = known;
   let miss: IWayMiss | null = start;
   const around: number = site.free === null ? SIDES : FREE_SIDES;
-  const sides: readonly (readonly number[])[] = (site.free === null ? [[]] : [[1], [-1]]).flatMap((free) =>
-    Array.from({ length: around }, (_, side) => (2 * Math.PI * side) / around).map((angle) => [AutoMovieGeometryMath.cos(angle), AutoMovieGeometryMath.sin(angle), ...free]));
+  const sides: readonly (readonly number[])[] = (site.free === null ? [[]] : [[1], [-1]]).flatMap(
+    (free) =>
+      Array.from({ length: around }, (_, side) => (2 * Math.PI * side) / around).map(
+        (angle) => [
+          AutoMovieGeometryMath.cos(angle),
+          AutoMovieGeometryMath.sin(angle),
+          ...free,
+        ],
+      ),
+  );
   for (const side of sides) {
     const pose: Float64Array | null = firstClear(side);
     if (pose === null) continue;
     miss = null;
     // The least curve under this one condition passes exactly through the pose.
     const slope: Float64Array = pose.map((value, k) => value / search.ease[k]!);
-    const way: IWayFound | null = smoothFromBreaches(search, [{ share: site.share, slope, least: slope.reduce((sum, value, k) => sum + value * pose[k]!, 0) }], null, best === null ? Infinity : best.curve.measure * (1 - CHEAPER));
+    const way: IWayFound | null = smoothFromBreaches(
+      search,
+      [
+        {
+          share: site.share,
+          slope,
+          least: slope.reduce((sum, value, k) => sum + value * pose[k]!, 0),
+        },
+      ],
+      null,
+      best === null ? Infinity : best.curve.measure * (1 - CHEAPER),
+    );
     if (way !== null) best = way;
   }
   return { best, miss };
@@ -80,12 +94,32 @@ export function findSides(search: IWaySearch, site: IWaySite, start: IWayMiss, k
     return clear;
   }
 
-  function tryShift(shift: number, side: readonly number[], from: Float64Array): IShifted | null {
+  function tryShift(
+    shift: number,
+    side: readonly number[],
+    from: Float64Array,
+  ): IShifted | null {
     const length: number = (site.extent * shift) / SHIFTS;
-    const pose: Float64Array | null = shiftPoint(search, site, side.map((part) => length * part), from);
+    const pose: Float64Array | null = shiftPoint(
+      search,
+      site,
+      side.map((part) => length * part),
+      from,
+    );
     if (pose === null || !placeWay(search, site.share, pose)) return null;
     const left: IWayMiss | null = missAt(search, site.share);
-    if (left !== null && miss !== null && left.missing < miss.missing) miss = left;
+    if (left !== null && miss !== null && left.missing < miss.missing)
+      miss = left;
     return { pose, clear: left === null };
   }
+}
+
+/** Share by which a later side must be cheaper. Mirrored sides cost the same but for rounding. */
+const CHEAPER: number = 1e-9;
+
+/** The pose of one shift. */
+interface IShifted {
+  readonly pose: Float64Array;
+  /** Whether it keeps all that is asked. */
+  readonly clear: boolean;
 }

@@ -13,12 +13,17 @@ import { solveMassProgram } from "./solveMassProgram";
  * fixed is the only best answer of its rank.
  */
 export function rankMassWishes(program: IMassProgram): IMassSolution {
-  const ranks: readonly number[] = [...new Set(program.wishes.map(({ rank }) => rank ?? Infinity))].sort((a, b) => a - b);
+  const ranks: readonly number[] = [...new Set(program.wishes.map(({ rank }) => rank ?? Infinity))].sort(
+    (a, b) => a - b,
+  );
   const rows: IMassRow[] = [...program.rows];
   for (const rank of ranks) {
-    const wishes = program.wishes.filter((wish) => (wish.rank ?? Infinity) === rank);
+    const wishes = program.wishes.filter(
+      (wish) => (wish.rank ?? Infinity) === rank,
+    );
     const best: IMassSolution = solveMassProgram({
-      units: program.units, rows,
+      units: program.units,
+      rows,
       size: Math.max(...wishes.map(({ unit }) => unit)),
       squares: wishes.map(({ on, value, weight }) => ({ on, value, weight })),
     });

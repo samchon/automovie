@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedSpan, IAutoMovieStagingReportRound } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedSpan,
+  IAutoMovieStagingReportRound,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ISpanWork } from "./ISpanWork";
@@ -6,18 +9,6 @@ import { SPAN_GROWTHS } from "./SPAN_GROWTHS";
 import { coversSpan } from "./coversSpan";
 import { halveSpan } from "./halveSpan";
 import { uniteSpans } from "./uniteSpans";
-
-/** What is done next. */
-interface IPlan {
-  /** All spans of the step, or `null` when no further solve would help. */
-  readonly works: readonly ISpanWork[] | null;
-
-  /** Whether an older span has grown, so that its count goes up. */
-  readonly grown: boolean;
-
-  /** What is still missed and stays, because its work stopped at its number of rounds. */
-  readonly ended: readonly IAutoMovieStagingReportRound[];
-}
 
 /**
  * Choose the next solves from what a check has found.
@@ -44,22 +35,34 @@ export function planSpans(
   ids: readonly string[],
   known: readonly IAutoMovieResolvedSpan[] = [],
 ): IPlan {
-  const older: readonly IAutoMovieResolvedSpan[] = works.map(({ span }) => span);
+  const older: readonly IAutoMovieResolvedSpan[] = works.map(
+    ({ span }) => span,
+  );
   const found: Map<ISpanWork, Set<number>> = new Map();
   const news: IAutoMovieResolvedSpan[] = [];
   const ended: IAutoMovieStagingReportRound[] = [];
   let grown: boolean = false;
   for (const span of spans) {
-    const held: ISpanWork | undefined = works.find((work) => coversSpan(work.span, span));
+    const held: ISpanWork | undefined = works.find((work) =>
+      coversSpan(work.span, span),
+    );
     if (held !== undefined) {
-      found.set(held, new Set([...(found.get(held) ?? []), ...span.violations]));
+      found.set(
+        held,
+        new Set([...(found.get(held) ?? []), ...span.violations]),
+      );
       continue;
     }
-    const own: readonly IAutoMovieResolvedSpan[] = [span, ...known.filter((one) => coversSpan(one, span))].map((one) => ({
-      ...one,
-      violations: new Int32Array(0),
-    }));
-    const widens: boolean = uniteSpans([...own, ...older]).length <= older.length;
+    const own: readonly IAutoMovieResolvedSpan[] = [span, ...known.filter((
+      one,
+    ) => coversSpan(one, span))].map(
+      (one) => ({
+        ...one,
+        violations: new Int32Array(0),
+      }),
+    );
+    const widens: boolean = uniteSpans([...own, ...older]).length <=
+      older.length;
     if (widens && !mayGrow) {
       ended.push({
         work: "refinement",
@@ -78,15 +81,38 @@ export function planSpans(
   const halvings: ReadonlyMap<IAutoMovieResolvedSpan, ReturnType<typeof halveSpan>> = new Map(
     works.map((work) => [
       work.span,
-      halveSpan(work, Array.from(found.get(work) ?? [], (number) => violations[number]!), ids),
+      halveSpan(
+        work,
+        Array.from(found.get(work) ?? [], (number) => violations[number]!),
+        ids,
+      ),
     ]),
   );
   // One that is solved again as a whole begins without what it has halved.
-  const next: readonly ISpanWork[] = uniteSpans([...news, ...older]).map((span): ISpanWork => {
+  const next: readonly ISpanWork[] = uniteSpans([...news, ...older]).map((
+    span,
+  ): ISpanWork => {
     const halving: ReturnType<typeof halveSpan> | undefined = halvings.get(span);
-    if (halving === undefined) return { span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null };
+    if (halving === undefined)
+      return { span, between: [], knots: [], corrections: [], swings: [], findings: [], halved: [], under: null };
     ended.push(...halving.ended);
     return halving.work;
   });
-  return { works: next.every((work) => works.includes(work)) ? null : next, grown, ended };
+  return {
+    works: next.every((work) => works.includes(work)) ? null : next,
+    grown,
+    ended,
+  };
+}
+
+/** What is done next. */
+interface IPlan {
+  /** All spans of the step, or `null` when no further solve would help. */
+  readonly works: readonly ISpanWork[] | null;
+
+  /** Whether an older span has grown, so that its count goes up. */
+  readonly grown: boolean;
+
+  /** What is still missed and stays, because its work stopped at its number of rounds. */
+  readonly ended: readonly IAutoMovieStagingReportRound[];
 }

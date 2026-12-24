@@ -138,7 +138,9 @@ export function prepareRecoveryAnnularChart(
   }
   seam.reverse();
   const seamEdges: Set<number> = new Set(
-    seam.slice(1).map((id: number, i: number): number => keyRecoveryMeshEdge(seam[i]!, id)),
+    seam.slice(1).map((id: number, i: number): number =>
+      keyRecoveryMeshEdge(seam[i]!, id),
+    ),
   );
   const labels: Map<number, Map<number, 0 | 1>> = new Map();
   for (let i: number = 0; i < seam.length; i++) {
@@ -200,7 +202,9 @@ export function prepareRecoveryAnnularChart(
   }
   const bottom: number[] = rotate(input.before, start),
     top: number[] = [target, ...rotate(input.after, target).slice(1).reverse()];
-  const firstFace: number = edges.get(keyRecoveryMeshEdge(bottom[0]!, bottom[1]!))![0]!
+  const firstFace: number = edges.get(
+    keyRecoveryMeshEdge(bottom[0]!, bottom[1]!),
+  )![0]!
       .face,
     left: 0 | 1 = labels.get(start)!.get(firstFace)!;
   const verticesMm: Readonly<AutoMovieVector3Tuple>[] = [...input.verticesMm],

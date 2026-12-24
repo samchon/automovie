@@ -1,7 +1,6 @@
 import { AutoMovieGeometryHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
 import { COUNT } from "./COUNT";
 import { GROUP_SIZE } from "./GROUP_SIZE";
-
 import type { IHingedSwivelBoundedBranch } from "./IHingedSwivelBoundedBranch";
 import type { IHingedSwivelBoundedSweepFixed } from "./IHingedSwivelBoundedSweepFixed";
 import type { IHingedSwivelBoundedSweepProps } from "./IHingedSwivelBoundedSweepProps";

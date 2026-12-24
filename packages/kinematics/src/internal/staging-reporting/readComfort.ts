@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagingReportComfort } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+  IAutoMovieStagingReportComfort,
+} from "@automovie/interface";
 
 import type { IComfortUse } from "../motion-measuring/IComfortUse";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -12,9 +16,6 @@ import { leastValue } from "./leastValue";
 import { rigCoordinate } from "./rigCoordinate";
 import { sourceOpposite } from "./sourceOpposite";
 
-/** How near the greatest value is found, as a share of a value that none exceeds. */
-const RESOLUTION: number = 1e-6;
-
 /**
  * Read how easy the poses of a body are over its life in the motion of a context.
  *
@@ -24,7 +25,11 @@ const RESOLUTION: number = 1e-6;
  * @param uses The coordinates whose comfort counts.
  * @returns `null` for a body that never exists in the motion.
  */
-export function readComfort(context: IMeasureContext, number: number, uses: readonly IComfortUse[]): IAutoMovieStagingReportComfort.IValue | null {
+export function readComfort(
+  context: IMeasureContext,
+  number: number,
+  uses: readonly IComfortUse[],
+): IAutoMovieStagingReportComfort.IValue | null {
   const { motion } = context;
   const { time } = context.staging.staging.tolerance;
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
@@ -34,16 +39,30 @@ export function readComfort(context: IMeasureContext, number: number, uses: read
     const source: IMeasureSource = sourceComfort(context, number, null, during);
     const part = integrateComfort(motion, body, uses, during);
     [comfort, change, seconds] = [comfort + part.comfort, change + part.change, seconds + during.end - during.start];
-    const found = leastValue(sourceOpposite(source), during, RESOLUTION * boundComfort(source, during), time);
+    const found = leastValue(
+      sourceOpposite(source),
+      during,
+      RESOLUTION * boundComfort(source, during),
+      time,
+    );
     if (typeof found === "string") continue;
-    if (most === null || -found.value > most.value) most = { value: -found.value, at: found.second, during };
+    if (most === null || -found.value > most.value)
+      most = { value: -found.value, at: found.second, during };
   }
   if (most === null) return null;
 
   const { at, during, value } = most;
   const adds = ({ coordinate }: IComfortUse): number => {
-    const single: IMeasureSource = sourceComfort(context, number, [{ body: number, coordinates: Int32Array.of(coordinate), shares: null }], { start: at, end: at });
-    const read: IMeasureRange | IMeasureOpen = single.read(at, at === during.start ? "right" : "left");
+    const single: IMeasureSource = sourceComfort(
+      context,
+      number,
+      [{ body: number, coordinates: Int32Array.of(coordinate), shares: null }],
+      { start: at, end: at },
+    );
+    const read: IMeasureRange | IMeasureOpen = single.read(
+      at,
+      at === during.start ? "right" : "left",
+    );
     return read.type === "open" ? 0 : read.first;
   };
   let [first, greatest]: [IComfortUse, number] = [uses[0]!, -Infinity];
@@ -60,10 +79,23 @@ export function readComfort(context: IMeasureContext, number: number, uses: read
   };
 }
 
+/** How near the greatest value is found, as a share of a value that none exceeds. */
+const RESOLUTION: number = 1e-6;
+
 /** A number that no value of a comfort exceeds over a time. */
-function boundComfort(source: IMeasureSource, { start, end }: IAutoMovieMotionInterval): number {
+function boundComfort(
+  source: IMeasureSource,
+  { start, end }: IAutoMovieMotionInterval,
+): number {
   if (start === end) return 0;
-  const cuts: readonly number[] = [start, ...[...new Set(source.cuts)].filter((cut) => cut > start && cut < end).sort((a, b) => a - b), end];
+  const cuts: readonly number[] = [
+    start,
+    ...[...new Set(source.cuts)].filter((cut) => cut > start && cut < end).sort((
+      a,
+      b,
+    ) => a - b),
+    end,
+  ];
   return Math.max(0, ...cuts.slice(1).map((to, index) => {
     const range: IMeasureRange | IMeasureOpen = source.enclose(cuts[index]!, to, null);
     return range.type === "open" ? 0 : range.most;

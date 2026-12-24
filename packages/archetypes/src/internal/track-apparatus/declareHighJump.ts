@@ -220,7 +220,9 @@ export function declareHighJump(
       },
       ...(box?.parts ?? []),
     ],
-    connections: HANDS.flatMap(({ name, side }): Node<IAutoMovieModelConnection>[] => [
+    connections: HANDS.flatMap((
+      { name, side },
+    ): Node<IAutoMovieModelConnection>[] => [
       {
         parent: { part: null, offset: { x: scaled(side, standing), z: post } },
         child: { part: `base-${name}`, align: { y: "min" } },

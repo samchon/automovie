@@ -1,12 +1,14 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieMotionFlightReader as Flight,
+  IAutoMovieMotionFlightLaunch as Launch,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPhysicalAirOperations as Air } from "@automovie/physics";
 
 /** Bind a drag-free launch to its closed film interval. */
-export function prepareArc({ origin, velocity, gravity, scope }: Omit<Launch, "radius">): Flight | null {
+export function prepareArc(
+  { origin, velocity, gravity, scope }: Omit<Launch, "radius">,
+): Flight | null {
   const { start, end } = scope;
   const duration: number = end - start;
   if (duration < 0 || Math3.overflowsBinary64(duration)) return null;

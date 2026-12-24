@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStaging, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
@@ -19,7 +23,10 @@ export function listRates(
   staging: IAutoMovieResolvedStaging,
   seconds: Float64Array,
 ): readonly IRateRun[] {
-  return staging.statements.flatMap(({ statement: path, coordinates, moments }, statement): readonly IRateRun[] => {
+  return staging.statements.flatMap((
+    { statement: path, coordinates, moments },
+    statement,
+  ): readonly IRateRun[] => {
     if (path.type !== "path" || path.course.type !== "rate") return [];
     const interval: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
     if (!(interval.start < interval.end)) return [];
@@ -58,7 +65,10 @@ export function listRates(
     const { body, coordinates: numbers } = use!;
     const ramp: number = path.pace.type === "even" ? path.pace.ramp : 0;
     const shares: readonly number[] = runShares(staging, use!, { rate: whole, interval, ramp });
-    return Array.from(numbers).flatMap((coordinate, part): readonly IRateRun[] => {
+    return Array.from(numbers).flatMap((
+      coordinate,
+      part,
+    ): readonly IRateRun[] => {
       const rate: IAutoMovieStagedCurve | null = write(shares[part]!);
       return rate === null ? [] : [{ statement, body, coordinate, interval, rate, ramp }];
     });

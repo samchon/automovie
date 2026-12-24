@@ -14,9 +14,13 @@ import type { IHumanHairStrip } from "./IHumanHairStrip";
  *
  * @param strips Cards of the cut.
  */
-export function emitHumanHairCards(strips: readonly IHumanHairStrip[]): IAutoMovieMesh {
+export function emitHumanHairCards(
+  strips: readonly IHumanHairStrip[],
+): IAutoMovieMesh {
   const join = (field: "colors" | "normals" | "positions" | "uvs"): number[] =>
-    strips.flatMap((strip: IHumanHairStrip): number[] => Array.from(strip[field]));
+    strips.flatMap((strip: IHumanHairStrip): number[] =>
+      Array.from(strip[field]),
+    );
   const indices: number[] = [];
   let first: number = 0;
   for (const { rows } of strips) {
@@ -29,6 +33,11 @@ export function emitHumanHairCards(strips: readonly IHumanHairStrip[]): IAutoMov
     first += COLUMNS * rows;
   }
   return {
-    positions: join("positions"), indices, normals: join("normals"), uvs: join("uvs"), colors: join("colors"), skin: null,
+    positions: join("positions"),
+    indices,
+    normals: join("normals"),
+    uvs: join("uvs"),
+    colors: join("colors"),
+    skin: null,
   };
 }

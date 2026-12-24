@@ -1,6 +1,9 @@
-import { addMotionKeyFractions, multiplyMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
-import { type Scalar } from "./Scalar";
+import {
+  addMotionKeyFractions,
+  multiplyMotionKeyFractions,
+} from "../exact-polynomials/motionKeyFraction";
 import { type IPoint } from "./IPoint";
+import { type Scalar } from "./Scalar";
 
 export function dot(a: IPoint, b: IPoint): Scalar {
   return addMotionKeyFractions(

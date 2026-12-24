@@ -158,7 +158,9 @@ export function prepareHumanLipOpening(
   const pivotX: number = pivot[0]!;
   const pivotY: number = pivot[1]!;
   const centreX: number = lowerCentre >= 0 ? positions[3 * lowerCentre]! : 0;
-  const centreY: number = lowerCentre >= 0 ? positions[3 * lowerCentre + 1]! : 0;
+  const centreY: number = lowerCentre >= 0
+    ? positions[3 * lowerCentre + 1]!
+    : 0;
   type Apply = ReturnType<ReturnType<typeof prepareHumanLipOpening>>;
   return (motion: IHumanJawRig.IMotion, carried: Float64Array): Apply => {
     const [retreat, fall]: AutoMovieVector3Tuple = motion.incisorShift;
@@ -169,7 +171,11 @@ export function prepareHumanLipOpening(
     const rotCos: number = Math.cos(rad) - 1;
     const travel: number = Math.hypot(retreat, fall);
     /** Shift of the opening lower lip in the median plane, from its place. */
-    function sink(x: number, y: number, depth: number): [forward: number, up: number] {
+    function sink(
+      x: number,
+      y: number,
+      depth: number,
+    ): [forward: number, up: number] {
       // The mandible flexes about -Z through `pivot` and slides with its condyles.
       const rx: number = x - pivotX;
       const ry: number = y - pivotY;
@@ -179,7 +185,8 @@ export function prepareHumanLipOpening(
       ];
     }
     let [lowerX, lowerY]: [number, number] = opening && lowerCentre >= 0
-      ? sink(centreX, centreY, 0) : [retreat, fall];
+      ? sink(centreX, centreY, 0)
+      : [retreat, fall];
     let upperX: number = 0;
     let upperY: number = 0;
     let cornerX: number = (opening ? forward : 1 / 2) * lowerX;
@@ -216,7 +223,8 @@ export function prepareHumanLipOpening(
       } else {
         let baseX: number = lowerX;
         let baseY: number = lowerY;
-        if (opening) [baseX, baseY] = sink(rest[0]!, rest[1]!, sampleDepth[slot]!);
+        if (opening)
+          [baseX, baseY] = sink(rest[0]!, rest[1]!, sampleDepth[slot]!);
         dx = baseX + c * (cornerX - baseX);
         dy = baseY + c * (cornerY - baseY);
       }

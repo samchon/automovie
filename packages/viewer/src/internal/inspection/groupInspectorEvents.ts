@@ -22,7 +22,9 @@ export function groupInspectorEvents(
       resolution: MEDIA_STEP,
     });
     const text: string =
-      source === undefined ? `${label} at ${at}` : `${label} (${source}) at ${at}`;
+      source === undefined
+        ? `${label} at ${at}`
+        : `${label} (${source}) at ${at}`;
     const last: IInspectorEventTick | undefined = ticks.at(-1);
     if (
       last === undefined ||

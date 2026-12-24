@@ -36,11 +36,15 @@ export function ringFinding(
       return now === null
         ? `${sayMoment(moments, edge.head)} lies in the staging`
         : `${sayMoment(moments, edge.head)} comes no earlier than ${saySeconds(now)}, up to where everything has happened`;
-    if (edge.duration >= 0) return sayDuration(moments, durations[edge.duration], sideOf(edge));
+    if (edge.duration >= 0)
+      return sayDuration(moments, durations[edge.duration], sideOf(edge));
     const cause: IAutoMovieResolvedDuration = durations[-2 - edge.duration];
     return `moments at a share need time around them, because ${sayDuration(moments, cause, cause.least > -Infinity ? "least" : "most")}`;
   };
-  const members: string[] = edges.flatMap((edge: IMomentEdge, index: number): string[] => {
+  const members: string[] = edges.flatMap((
+    edge: IMomentEdge,
+    index: number,
+  ): string[] => {
     const next: IMomentEdge = edges[(index + 1) % edges.length];
     if (edge.head === next.tail) return [sayEdge(edge)];
     const stated: string[] = [edge.head, next.tail]
@@ -50,7 +54,9 @@ export function ringFinding(
         : `${sayMoment(moments, moment)} is stated at ${saySeconds(seconds[moment] ?? 0)}`);
     return [sayEdge(edge), ...stated];
   });
-  const free: IMomentEdge | undefined = edges.find(({ duration }: IMomentEdge): boolean =>
+  const free: IMomentEdge | undefined = edges.find((
+    { duration }: IMomentEdge,
+  ): boolean =>
     duration >= 0 && durations[duration].limit === null && durations[duration].statement !== null);
   let fix: string = `Give the staging or the stated seconds ${saySeconds(least)} more.`;
   if (free !== undefined) {
@@ -58,7 +64,8 @@ export function ringFinding(
     const change: string = sideOf(free) === "least"
       ? `Lower the least time from ${saySeconds(low)} to ${saySeconds(low - least)}`
       : `Raise the greatest time from ${saySeconds(high)} to ${saySeconds(high + least)}`;
-    fix = `${change}${statement === null ? "" : ` in ${sayAddress(statement)}`}, or give way in another member.`;
+    fix =
+      `${change}${statement === null ? "" : ` in ${sayAddress(statement)}`}, or give way in another member.`;
   }
   return timesFinding("AutoMovieKinematicsMomentTimes.solve", {
     kind: split ? "undecided" : "conflict",

@@ -1,29 +1,26 @@
+import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { AutoMovieSolidChartVector4 } from "../../geometry/solid/AutoMovieSolidChartVector4";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import type { IAutoMovieSolidTraceTrialTrial } from "../../geometry/solid/IAutoMovieSolidTraceTrialTrial";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-
-import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
-
+import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import { solidTraceTrial } from "../solid-construction/solidTraceTrial";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
-import { preparePivotGate } from "../dense-linear-algebra/preparePivotGate";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
 import type { ISolidTraceSolveSolveOnBudget } from "./ISolidTraceSolveSolveOnBudget";
 import { SOLID_TRACE_SOLVE_STEPS } from "./SOLID_TRACE_SOLVE_STEPS";
 import { holdSolidTraceMeeting } from "./holdSolidTraceMeeting";
 import { recordSolidTraceFailure } from "./recordSolidTraceFailure";
 import { rejectSolidTraceTrial } from "./rejectSolidTraceTrial";
-
 import { solidDomainJet1 } from "./solidDomainJet1";
 import { solidTraceSolveJacobian } from "./solidTraceSolveJacobian";
 import { solidTraceSolvePoint } from "./solidTraceSolvePoint";
-import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
-import type { IAutoMovieSolidTraceTrialTrial } from "../../geometry/solid/IAutoMovieSolidTraceTrialTrial";
-import type { AutoMovieSolidChartVector4 } from "../../geometry/solid/AutoMovieSolidChartVector4";
-import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const solidDomainJet = AutoMovieGeometrySolidTraceOperations.solidDomainJet;
 
@@ -147,11 +144,7 @@ export function solidTraceSolveSolveOn(
       const y1: number = x1 + dx[1]!;
       const y2: number = x2 + dx[2]!;
       const y3: number = x3 + dx[3]!;
-      const ay1: ISolidSurfaceJet1 | null = solidDomainJet1(
-        part,
-        y0,
-        y1,
-      ).value;
+      const ay1: ISolidSurfaceJet1 | null = solidDomainJet1(part, y0, y1).value;
       if (ay1 !== null) {
         const by1: ISolidTraceTrial1 | null = solidTraceTrial1(
           host,
@@ -256,7 +249,10 @@ export function solidTraceSolveSolveOn(
     bj: IAutoMovieSolidSurface.IJet,
     xs: AutoMovieSolidChartVector4,
   ): number[] {
-    return [...AutoMovieGeometrySolidVector.sub(aj.p, bj.p), law.g(aj.p, xs[1], t)];
+    return [
+      ...AutoMovieGeometrySolidVector.sub(aj.p, bj.p),
+      law.g(aj.p, xs[1], t),
+    ];
   }
   function size(r: number[]): number {
     return Math.hypot(...r);
@@ -490,8 +486,7 @@ function solveTrace4(
   for (let row: number = 3; row >= 0; --row) {
     const base: number = row * 5;
     let sum: number = mat[base + 4]!;
-    for (let e: number = row + 1; e < 4; ++e)
-      sum -= mat[base + e]! * out[e]!;
+    for (let e: number = row + 1; e < 4; ++e) sum -= mat[base + e]! * out[e]!;
     out[row] = sum / mat[base + row]!;
   }
   return true;

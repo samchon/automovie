@@ -32,7 +32,9 @@ export function admitPhotoPortraits(
         path + ".index", index, "a distinct view of the face", "Select a different photo that shows the face.",
       ));
     const { left, top, width, height } = region;
-    const whole: boolean = [left, top, width, height].every((n: number): boolean => Number.isInteger(n) && n >= 0 && n <= 0xffffffff) &&
+    const whole: boolean = [left, top, width, height].every((
+      n: number,
+    ): boolean => Number.isInteger(n) && n >= 0 && n <= 0xffffffff) &&
       width > 0 && height > 0;
     if (!whole)
       errors.push(refuseRecoveryHumanPhoto(

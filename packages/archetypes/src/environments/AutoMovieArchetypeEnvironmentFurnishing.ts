@@ -6,6 +6,15 @@ import type {
   IAutoMoviePropSpec,
 } from "@automovie/interface";
 
+import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";
+import { createBedroomKit } from "../internal/room-furnishing/createBedroomKit";
+import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
+import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
+import { createGymKit } from "../internal/room-furnishing/createGymKit";
+import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
+import { createLivingRoomKit } from "../internal/room-furnishing/createLivingRoomKit";
+import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
+import { declareFurnishing } from "../internal/room-furnishing/declareFurnishing";
 import type { AutoMovieArchetypeRange } from "../models/architecture/interior/AutoMovieArchetypeRange";
 import type { AutoMovieArchetypeRefrigerator } from "../models/architecture/interior/AutoMovieArchetypeRefrigerator";
 import type { AutoMovieArchetypeBookcase } from "../models/furniture/AutoMovieArchetypeBookcase";
@@ -16,15 +25,6 @@ import type { AutoMovieArchetypeSeat } from "../models/furniture/AutoMovieArchet
 import type { AutoMovieArchetypeTable } from "../models/furniture/AutoMovieArchetypeTable";
 import type { AutoMovieArchetypeBench } from "../models/gym/AutoMovieArchetypeBench";
 import type { AutoMovieArchetypeDumbbell } from "../models/gym/AutoMovieArchetypeDumbbell";
-import { ROOM_CLEARANCES } from "../internal/room-furnishing/ROOM_CLEARANCES";
-import { createBedroomKit } from "../internal/room-furnishing/createBedroomKit";
-import { createCafeKit } from "../internal/room-furnishing/createCafeKit";
-import { createEnvironmentProp } from "../internal/room-furnishing/createEnvironmentProp";
-import { createGymKit } from "../internal/room-furnishing/createGymKit";
-import { createKitchenKit } from "../internal/room-furnishing/createKitchenKit";
-import { createLivingRoomKit } from "../internal/room-furnishing/createLivingRoomKit";
-import { createOfficeKit } from "../internal/room-furnishing/createOfficeKit";
-import { declareFurnishing } from "../internal/room-furnishing/declareFurnishing";
 
 /**
  * Furnished rooms and single props for an environment.
@@ -226,8 +226,10 @@ export namespace AutoMovieArchetypeEnvironmentFurnishing {
   }
 
   /** The room, its pieces in any order and its rows. */
-  export interface IFurnishedRoomParams
-    extends Omit<IAutoMovieEnvironmentFurnishing, "type"> {}
+  export interface IFurnishedRoomParams extends Omit<
+    IAutoMovieEnvironmentFurnishing,
+    "type"
+  > {}
 
   /** The room layout, a station's equipment and how many stations stand. */
   export interface IGymKitParams extends ILayoutWithAisle {

@@ -27,12 +27,6 @@ import { subjectRegion } from "./subjectRegion";
 import { withBodyPictures } from "./withBodyPictures";
 import { withCameraOcclusionScratch } from "./withCameraOcclusionScratch";
 
-type Measured = IAutoMovieResult<
-  AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels,
-  IAutoMoviePlacedPixelsError,
-  null
->;
-
 /**
  * Measure how much of a subject the delivery camera sees, from two drawn
  * pictures: the subject alone, and the whole scene.
@@ -67,22 +61,38 @@ export function measureCameraOcclusionPixels(
   }
   if (width < 1 || height < 1 || factor < 1)
     return refuse("The delivery raster has no pixels.");
-  if (context.isContextLost() || context.getExtension("EXT_color_buffer_float") === null)
+  if (
+    context.isContextLost() ||
+    context.getExtension("EXT_color_buffer_float") === null
+  )
     return refuse("This renderer cannot draw a float picture.");
 
   updateWorldPlacement(camera);
   scene.updateMatrixWorld();
   const subject: ReadonlySet<THREE.Mesh> = listSubject(scene, camera, target);
-  if (subject.size === 0) return refuse("The subject draws no surface for this camera.");
+  if (subject.size === 0)
+    return refuse("The subject draws no surface for this camera.");
 
-  const viewport: ArrayLike<number> = context.getParameter(context.MAX_VIEWPORT_DIMS);
-  const range: ReturnType<typeof readSubjectRange> = readSubjectRange(subject, camera);
+  const viewport: ArrayLike<number> = context.getParameter(
+    context.MAX_VIEWPORT_DIMS,
+  );
+  const range: ReturnType<typeof readSubjectRange> = readSubjectRange(
+    subject,
+    camera,
+  );
   /** The subject's window at so many samples along a side of a delivered pixel. */
   function look(scale: number): IBodyPictures.IWindow | undefined {
     const rasterWidth: number = width * scale;
     const rasterHeight: number = height * scale;
-    const region: ICameraOcclusionRegion | undefined = subjectRegion(range, rasterWidth, rasterHeight, 1);
-    return region === undefined ? undefined : { ...region, rasterWidth, rasterHeight };
+    const region: ICameraOcclusionRegion | undefined = subjectRegion(
+      range,
+      rasterWidth,
+      rasterHeight,
+      1,
+    );
+    return region === undefined
+      ? undefined
+      : { ...region, rasterWidth, rasterHeight };
   }
   function fits(window: IBodyPictures.IWindow | undefined): boolean {
     return window !== undefined &&
@@ -96,7 +106,8 @@ export function measureCameraOcclusionPixels(
   let window: IBodyPictures.IWindow | undefined = look(scale);
   if (window === undefined)
     return { success: true, value: { passes: 0, pixels: { isolated: 0, visible: 0 }, hiders: [] } };
-  if (!fits(window)) return refuse("The delivery raster is larger than this renderer draws.");
+  if (!fits(window))
+    return refuse("The delivery raster is larger than this renderer draws.");
 
   function audit(scratch: ICameraOcclusionScratch): Measured {
     return withBodyPictures(
@@ -135,7 +146,9 @@ export function measureCameraOcclusionPixels(
             passes: passes + 1,
             pixels: { isolated: counted.isolated, visible: counted.visible },
             hiders: [...hiders]
-              .map(([path, pixels]): AutoMovieRenderInspectionCamera.IHidingBody => ({ path, pixels }))
+              .map((
+                [path, pixels],
+              ): AutoMovieRenderInspectionCamera.IHidingBody => ({ path, pixels }))
               .sort((a, b): number => b.pixels - a.pixels),
           },
         };
@@ -147,27 +160,45 @@ export function measureCameraOcclusionPixels(
     : withCameraOcclusionScratch(audit);
 }
 
+type Measured = IAutoMovieResult<
+  AutoMovieRenderInspectionCamera.IMeasuredPlacedPixels,
+  IAutoMoviePlacedPixelsError,
+  null
+>;
+
 /** The visible meshes of the subject on the camera's layers. */
 function listSubject(
   scene: THREE.Scene,
   camera: THREE.Camera,
   target: THREE.Object3D,
 ): ReadonlySet<THREE.Mesh> {
-  const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(scene);
+  const binding: IAutoMovieSemanticMaskBinding | null = readSceneSemanticMask(
+    scene,
+  );
   const roots: Map<THREE.Object3D, IAutoMovieSemanticMaskEntry> | undefined =
     binding === null ? undefined : maskRoots({ scene, mask: binding.mask });
   const own: string | undefined = roots?.get(target)?.id;
   const meshes: Set<THREE.Mesh> = new Set();
   // What is above the target may be hidden, which hides the target too.
   scene.traverseVisible((object: THREE.Object3D): void => {
-    if (!isMesh(object) || !object.layers.test(camera.layers) || !stands(object)) return;
-    if (own !== undefined && nearestSemanticMaskRoot(object, roots!)?.id !== own) return;
+    if (
+      !isMesh(object) || !object.layers.test(camera.layers) || !stands(object)
+    )
+      return;
+    if (
+      own !== undefined && nearestSemanticMaskRoot(object, roots!)?.id !== own
+    )
+      return;
     meshes.add(object);
   });
   return meshes;
 
   function stands(object: THREE.Object3D): boolean {
-    for (let above: THREE.Object3D | null = object; above !== null; above = above.parent)
+    for (
+      let above: THREE.Object3D | null = object;
+      above !== null;
+      above = above.parent
+    )
       if (above === target) return true;
     return false;
   }

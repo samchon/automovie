@@ -27,11 +27,19 @@ export function openGarmentSeams(
     for (const draw of corners) masses[draw]! += share;
   }
   const copies: number[][] = topology.masses.map(() => []);
-  for (const [draw, particle] of particles.entries()) copies[particle]!.push(draw);
+  for (const [draw, particle] of particles.entries())
+    copies[particle]!.push(draw);
   return {
-    topology: { ...topology, masses, particles: flat.map((_, i) => i), seams: [], rims: [] },
+    topology: {
+      ...topology,
+      masses,
+      particles: flat.map((_, i) => i),
+      seams: [],
+      rims: [],
+    },
     copies,
     stitches: copies.flatMap(([first, ...others]) =>
-      others.map((other): [number, number] => [first!, other])),
+      others.map((other): [number, number] => [first!, other]),
+    ),
   };
 }

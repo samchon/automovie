@@ -46,7 +46,8 @@ export function readRigidTopologyCache(
       (entry.localHierarchy ??= buildTriangleHierarchy(readLocalSurface())),
     components: readComponents,
     representatives: (): Float64Array => {
-      if (entry.localRepresentatives !== undefined) return entry.localRepresentatives;
+      if (entry.localRepresentatives !== undefined)
+        return entry.localRepresentatives;
       const components: Uint32Array = readComponents();
       const points: Float64Array = new Float64Array(3 * components.length);
       const point: THREE.Vector3 = new THREE.Vector3();

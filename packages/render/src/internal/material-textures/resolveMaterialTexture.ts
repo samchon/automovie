@@ -54,7 +54,8 @@ export function resolveMaterialTexture(
   }
   const faults: readonly IDrawFault[] = readDrawFaults(texture);
   for (const fault of faults) tell(fault);
-  if (faults.some(({ code }): boolean => code === "texture-missing")) return null;
+  if (faults.some(({ code }): boolean => code === "texture-missing"))
+    return null;
   const readable: boolean = reference.texCoord < COORDINATE_SETS;
   if (!readable) tell({
     code: "texture-coordinates",

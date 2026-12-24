@@ -1,9 +1,12 @@
-import type { IAutoMovieStagingPaceEven, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingPaceEven,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingStretch } from "./ITimingStretch";
-import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { evenPieces } from "./evenPieces";
 import { forwardPieces } from "./forwardPieces";
 import { refusePath } from "./refusePath";
@@ -21,7 +24,8 @@ export function evenLaw(
 ): IAutoMovieStagingResult<ITimingLaw> {
   const { from, to, start, end }: ITimingStretch = stretch;
   const length: number = to - from;
-  const agrees: boolean = start > 0 && Math.abs(start - end) <= DURATION_CLOSENESS * start;
+  const agrees: boolean = start > 0 &&
+    Math.abs(start - end) <= DURATION_CLOSENESS * start;
   if (ramp === 0 && !agrees)
     return refusePath({
       kind: "conflict",
@@ -45,9 +49,14 @@ export function evenLaw(
       least: fixed ?? 2 * ramp,
       most: fixed,
       scales: false,
-      draw: (duration: number): Pick<ITimingPieces, "times" | "coefficients"> => {
-        if (duration === fixed) return { times: [0, duration], coefficients: [from, length / duration, 0, 0] };
-        return ramp === 0 || duration < 2 * ramp ? forwardPieces(stretch, duration) : evenPieces(stretch, ramp, duration);
+      draw: (
+        duration: number,
+      ): Pick<ITimingPieces, "times" | "coefficients"> => {
+        if (duration === fixed)
+          return { times: [0, duration], coefficients: [from, length / duration, 0, 0] };
+        return ramp === 0 || duration < 2 * ramp
+          ? forwardPieces(stretch, duration)
+          : evenPieces(stretch, ramp, duration);
       },
       refuse: (duration: number): IAutoMovieStagingResult<never> =>
         refusePath({

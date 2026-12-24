@@ -9,7 +9,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 import type { IDockingAttitude } from "./IDockingAttitude";
 import { zero } from "./zero";
 

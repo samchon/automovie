@@ -32,8 +32,6 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
  * the rig.
  */
 export namespace AutoMovieMotionHumanProduction {
-  type Route = Omit<Parameters<typeof AutoMovieMotionHumanBase.travel<string>>[0], "start" | "end" | "armSwing">;
-
   /** Show the slate to the lens, clap it once and leave the frame. */
   export interface IClap extends IAutoMovieMotionHumanTemplateParams {
     /** The slate, held by `slateGrip`. */
@@ -245,27 +243,58 @@ export namespace AutoMovieMotionHumanProduction {
     const down: string = exit === undefined ? "end" : "lowered";
     const base = exit === undefined
       ? AutoMovieMotionHumanBase.stand<string>()
-      : AutoMovieMotionHumanBase.travel<string>({ ...exit, armSwing: 0, start: down, end: "end" });
+      : AutoMovieMotionHumanBase.travel<string>({
+          ...exit,
+          armSwing: 0,
+          start: down,
+          end: "end",
+        });
     return workPlay({
-      name: "clapSlate", decisive: "clap", base, ...(manner === undefined ? {} : { manner }),
+      name: "clapSlate",
+      decisive: "clap",
+      base,
+      ...(manner === undefined ? {} : { manner }),
       beats: [
         { phases: [{ name: "start", length: raise }], operations: [] },
-        drivenBeat({
-          name: "stick", prop: slate, articulation: "hinge", handle: "stickGrip", hand, ...(reach === undefined ? {} : { reach }),
-          travels: [
-            { name: "opened", travel: open, seconds: lift, hold: ready },
-            { name: "clap", travel: "rest", seconds: snap, hold: pause },
-          ],
-          settle: pause, withdraw: lower,
-        }, "shown", down),
+        drivenBeat(
+          {
+            name: "stick",
+            prop: slate,
+            articulation: "hinge",
+            handle: "stickGrip",
+            hand,
+            ...(reach === undefined ? {} : { reach }),
+            travels: [
+              { name: "opened", travel: open, seconds: lift, hold: ready },
+              { name: "clap", travel: "rest", seconds: snap, hold: pause },
+            ],
+            settle: pause,
+            withdraw: lower,
+          },
+          "shown",
+          down,
+        ),
         {
-          phases: base.type === "travel" ? [{ name: down, length: AutoMovieMotionHumanBase.route(base) }] : [],
+          phases: base.type === "travel"
+            ? [{ name: down, length: AutoMovieMotionHumanBase.route(base) }]
+            : [],
           operations: [
             AutoMovieMotionHumanReach.arm<string>({
-              side: AutoMovieMotionHumanSide.other(hand), start: "start", back: down,
-              stages: [{
-                type: "goal", start: "shown", end: "stickLeft", goal: { effector: { type: "held", prop: slate }, target: shown, align: "frame" },
-              }],
+              side: AutoMovieMotionHumanSide.other(hand),
+              start: "start",
+              back: down,
+              stages: [
+                {
+                  type: "goal",
+                  start: "shown",
+                  end: "stickLeft",
+                  goal: {
+                    effector: { type: "held", prop: slate },
+                    target: shown,
+                    align: "frame",
+                  },
+                },
+              ],
             }),
             ...besides({ ...body, reached: "shown", leave: "stickLeft", end: down }),
           ],
@@ -287,12 +316,21 @@ export namespace AutoMovieMotionHumanProduction {
     const closes = reach === undefined ? {} : { start: taken };
     const base = on.type === "stand"
       ? AutoMovieMotionHumanBase.stand<string>()
-      : AutoMovieMotionHumanBase.travel<string>({ ...on.route, armSwing: 0, start: taken, end: "end" });
+      : AutoMovieMotionHumanBase.travel<string>({
+          ...on.route,
+          armSwing: 0,
+          start: taken,
+          end: "end",
+        });
     const of: IAutoMovieMotionHumanPhases.Length = on.type === "stand"
       ? on.seconds
       : { type: "operation", operation: { type: "input", name: "support" } };
-    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = reach === undefined ? [] : [{ name: "start", length: reach }];
-    const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [{ time: taken, pose: { type: "root", entity: boom } }];
+    const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = reach === undefined
+      ? []
+      : [{ name: "start", length: reach }];
+    const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [
+      { time: taken, pose: { type: "root", entity: boom } },
+    ];
     /** The instant the way to the next aim begins. */
     let from: string = taken;
     for (const [i, aim] of aims.entries()) {
@@ -310,32 +348,32 @@ export namespace AutoMovieMotionHumanProduction {
       path.push({ time: name, pose }, { time: from, pose });
     }
     return workPlay({
-      name: "boomTalk", decisive: aims[0]!.stay === undefined ? "end" : aims[0]!.name, base, ...(manner === undefined ? {} : { manner }),
-      beats: [{
-        phases,
-        operations: [
-          AutoMovieMotionHumanCustody.share<string>({
-            prop: boom, frame: { type: "root" }, path, ...(reach === undefined ? {} : { approach: "together" }),
-            holders: [{ side: hand, site: "lowerGrip", ...closes }, { side: AutoMovieMotionHumanSide.other(hand), site: "upperGrip", ...closes }],
-          }),
-        ],
-      }],
+      name: "boomTalk",
+      decisive: aims[0]!.stay === undefined ? "end" : aims[0]!.name,
+      base,
+      ...(manner === undefined ? {} : { manner }),
+      beats: [
+        {
+          phases,
+          operations: [
+            AutoMovieMotionHumanCustody.share<string>({
+              prop: boom,
+              frame: { type: "root" },
+              path,
+              ...(reach === undefined ? {} : { approach: "together" }),
+              holders: [
+                { side: hand, site: "lowerGrip", ...closes },
+                {
+                  side: AutoMovieMotionHumanSide.other(hand),
+                  site: "upperGrip",
+                  ...closes,
+                },
+              ],
+            }),
+          ],
+        },
+      ],
     });
-  }
-
-  /**
-   * The pole with its middle at a place and its far end, which is its +X, toward the speaker.
-   *
-   * @todo Waits for an aimed frame that takes the axis which points at the target. It replaces
-   *   the quarter turn here, so that a pole along any axis of its own is aimed.
-   */
-  function poled({ pole, toward }: IBoomAim): IAutoMovieMotionFrameTargetOffset {
-    return {
-      type: "offset",
-      of: { type: "aimed", at: pole, toward, roll: { type: "root" } },
-      // A quarter turn lays the pole's +X on the +Y that is aimed.
-      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 } },
-    };
   }
 
   /**
@@ -349,9 +387,20 @@ export namespace AutoMovieMotionHumanProduction {
   export function operateCamera(props: ICamera): IAutoMovieMotionHumanPlay {
     const { rig, hand, brow, bend, moves, seconds, manner } = props;
     const { reach, withdraw } = seconds;
-    const bar: IAutoMovieMotionFrameTarget = { type: "site", entity: rig, site: "panHandle" };
-    const window = { start: "start", time: "held", release: "released", end: "end" } as const;
-    const keys = (axis: "pan" | "tilt" | "focus"): IAutoMovieMotionHumanDriveKeys<string>["keys"] => [
+    const bar: IAutoMovieMotionFrameTarget = {
+      type: "site",
+      entity: rig,
+      site: "panHandle",
+    };
+    const window = {
+      start: "start",
+      time: "held",
+      release: "released",
+      end: "end",
+    } as const;
+    const keys = (
+      axis: "pan" | "tilt" | "focus",
+    ): IAutoMovieMotionHumanDriveKeys<string>["keys"] => [
       { time: "held", travel: 0 },
       ...moves.flatMap((move, i) => [
         { time: move.name, travel: move[axis], stop: true as const },
@@ -360,14 +409,29 @@ export namespace AutoMovieMotionHumanProduction {
     ];
     const operations: IAutoMovieMotionHumanOperand<string>[] = [
       ...heldDrive({ prop: rig, articulation: "pan", handle: "panHandle", side: hand, keys: keys("pan"), ...window }),
-      AutoMovieMotionHumanMechanism.drive<string>({ prop: rig, articulation: "tilt", keys: keys("tilt") }),
+      AutoMovieMotionHumanMechanism.drive<string>({
+        prop: rig,
+        articulation: "tilt",
+        keys: keys("tilt"),
+      }),
       ...heldDrive({ prop: rig, articulation: "focusRing", handle: "focusGrip", side: AutoMovieMotionHumanSide.other(hand), keys: keys("focus"), ...window }),
       AutoMovieMotionHumanTrunk.head<string>({
-        goal: { effector: { type: "head", point: "forehead" }, target: brow, align: "contact" },
-        start: "start", time: "held", holdEnd: "released", end: "end", lean: true,
+        goal: {
+          effector: { type: "head", point: "forehead" },
+          target: brow,
+          align: "contact",
+        },
+        start: "start",
+        time: "held",
+        holdEnd: "released",
+        end: "end",
+        lean: true,
       }),
       AutoMovieMotionHumanLook.at<string>({
-        target: { type: "site", entity: rig, site: "viewfinder" }, recruit: "eyes", start: "start", end: "end",
+        target: { type: "site", entity: rig, site: "viewfinder" },
+        recruit: "eyes",
+        start: "start",
+        end: "end",
       }),
     ];
     if (bend !== undefined) operations.unshift(AutoMovieMotionHumanTrunk.crouch<string>({
@@ -379,7 +443,10 @@ export namespace AutoMovieMotionHumanProduction {
       beats: [{
         phases: [
           handWay({ name: "start", side: hand, to: bar, ...(reach === undefined ? {} : { seconds: reach }) }),
-          ...moves.flatMap((move, i): readonly IAutoMovieMotionHumanPhases.IPhase<string>[] => [
+          ...moves.flatMap((
+            move,
+            i,
+          ): readonly IAutoMovieMotionHumanPhases.IPhase<string>[] => [
             { name: i === 0 ? "held" : `${moves[i - 1]!.name}Left`, length: move.seconds }, { name: move.name, length: move.hold },
           ]),
           { name: "released", length: withdraw },
@@ -387,5 +454,24 @@ export namespace AutoMovieMotionHumanProduction {
         operations,
       }],
     });
+  }
+
+  type Route = Omit<Parameters<typeof AutoMovieMotionHumanBase.travel<string>>[0], "start" | "end" | "armSwing">;
+
+  /**
+   * The pole with its middle at a place and its far end, which is its +X, toward the speaker.
+   *
+   * @todo Waits for an aimed frame that takes the axis which points at the target. It replaces
+   *   the quarter turn here, so that a pole along any axis of its own is aimed.
+   */
+  function poled(
+    { pole, toward }: IBoomAim,
+  ): IAutoMovieMotionFrameTargetOffset {
+    return {
+      type: "offset",
+      of: { type: "aimed", at: pole, toward, roll: { type: "root" } },
+      // A quarter turn lays the pole's +X on the +Y that is aimed.
+      transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: Math.SQRT1_2, w: Math.SQRT1_2 } },
+    };
   }
 }

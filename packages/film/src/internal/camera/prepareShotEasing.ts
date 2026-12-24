@@ -9,9 +9,11 @@ import type { IAutoMovieShotEasing } from "@automovie/interface";
 export function prepareShotEasing(
   easing: IAutoMovieShotEasing = "linear",
 ): ((share: number) => number) | null {
-  if (typeof easing === "string") return AutoMovieGeometryKeyframesOperations.prepareEase(easing);
+  if (typeof easing === "string")
+    return AutoMovieGeometryKeyframesOperations.prepareEase(easing);
   const { x1, y1, x2, y2 } = easing;
-  if (![x1, y1, x2, y2].every((value): boolean => value >= 0 && value <= 1)) return null;
+  if (![x1, y1, x2, y2].every((value): boolean => value >= 0 && value <= 1))
+    return null;
   function point(first: number, second: number, u: number): number {
     const rest: number = 1 - u;
     return 3 * rest * u * (rest * first + u * second) + u * u * u;

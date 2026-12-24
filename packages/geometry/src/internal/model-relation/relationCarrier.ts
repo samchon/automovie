@@ -15,9 +15,12 @@ export function relationCarrier(thing: IRelationThing): IRelationCarrier {
   const [first] = thing.bodies;
   if (thing.bodies.some(({ joints }) => joints.at(-1) !== first!.joints.at(-1)))
     throw new RangeError(`The solids of ${thing.name} move against one another, so nothing lies in or on them as one`);
-  const points: readonly IAutoMovieVector3[] = thing.bodies.flatMap((body) => body.points);
+  const points: readonly IAutoMovieVector3[] = thing.bodies.flatMap(
+    (body) => body.points,
+  );
   return {
-    body: first!, points,
+    body: first!,
+    points,
     radius: Math.min(...thing.bodies.map((body) => body.radius)),
     faces: buildPhysicalHullFaces(points, false).faces,
   };

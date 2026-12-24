@@ -23,13 +23,26 @@ export function passBegin(
 ): IMomentPlan {
   const { moments, durations, cuts, tolerance }: AutoMovieKinematicsMomentTimes.IProps = props;
   const isPassed = (moment: number): boolean => hasPassed(past, moment);
-  const seconds: Float64Array = past.seconds.map((second: number, moment: number): number => isPassed(moment) ? second : Number.NaN);
+  const seconds: Float64Array = past.seconds.map(
+    (second: number, moment: number): number =>
+      isPassed(moment) ? second : Number.NaN,
+  );
   let plan: IMomentPlan = {
     ...first,
-    seconds: first.seconds.map((second: number | null, moment: number): number | null => isPassed(moment) ? seconds[moment] : second),
-    never: new Set([...first.never].filter((moment: number): boolean => !isPassed(moment))),
+    seconds: first.seconds.map(
+      (second: number | null, moment: number): number | null =>
+        isPassed(moment) ? seconds[moment] : second,
+    ),
+    never: new Set(
+      [...first.never].filter((moment: number): boolean => !isPassed(moment)),
+    ),
     now: past.second,
-    wishes: new Map(past.curved.map(({ duration, seconds: wanted }): [number, number] => [duration, wanted])),
+    wishes: new Map(
+      past.curved.map(({ duration, seconds: wanted }): [number, number] => [
+        duration,
+        wanted,
+      ]),
+    ),
   };
   const calls: readonly number[] = [...new Set(cuts.map(({ moment }): number => moment))]
     .filter(isPassed)
@@ -45,11 +58,20 @@ export function passBegin(
   }
   const passed: Set<number> = new Set();
   const late: Set<number> = new Set();
-  durations.forEach((duration: IAutoMovieResolvedDuration, index: number): void => {
+  durations.forEach((
+    duration: IAutoMovieResolvedDuration,
+    index: number,
+  ): void => {
     const [from, to] = [plan.seconds[duration.from], plan.seconds[duration.to]];
-    if (plan.left.has(index) || from === null || to === null || !(Math.max(from, to) <= past.second)) return;
+    if (
+      plan.left.has(index) || from === null || to === null || !(Math.max(from, to) <= past.second)
+    )
+      return;
     passed.add(index);
-    if (duration.most < 0 && to - from > duration.most + tolerance && isOwnDuration(moments, duration)) late.add(index);
+    if (
+      duration.most < 0 && to - from > duration.most + tolerance && isOwnDuration(moments, duration)
+    )
+      late.add(index);
   });
   return { ...plan, passed, late, before: seconds };
 }

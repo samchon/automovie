@@ -3,8 +3,8 @@ import type {
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerVerdict,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearance as Clearance } from "@automovie/physics";
 
@@ -22,7 +22,12 @@ export function certifyPassage(
   obstacle: IClearanceBody,
 ): IAutoMovieResult<true, IAutoMovieCompilerFinding, null> {
   const keys: Set<number> = new Set([interval.start, interval.end]);
-  for (const time of [...actor.times, ...obstacle.times, ...row.instants.map((anchor) => anchor.filmSecond)])
+  for (
+    const time of
+    [...actor.times, ...obstacle.times, ...row.instants.map((
+    anchor,
+  ) => anchor.filmSecond)]
+  )
     if (interval.start < time && time < interval.end) keys.add(time);
   const times: number[] = [...keys].sort((a, b) => a - b);
   const query: ReturnType<typeof Geometry.preparePhysicalShapeGjk> = Geometry.preparePhysicalShapeGjk();
@@ -35,7 +40,9 @@ export function certifyPassage(
     const span: IAutoMovieCompilerFinding | null = check(time, next);
     if (span) return { success: false, value: null, errors: [span] };
   }
-  return unknown ? { success: false, value: null, errors: [unknown] } : { success: true, value: true };
+  return unknown
+    ? { success: false, value: null, errors: [unknown] }
+    : { success: true, value: true };
 
   function check(start: number, end: number): IAutoMovieCompilerFinding | null {
     const a: number | null = start === end ? 0 : actor.speed(start, end);
@@ -106,7 +113,7 @@ export function certifyPassage(
         ["performers", row.performer, "actions", row.action, "parts", index],
         [start, end, gap],
         "strict separation from " + obstacle.id + " throughout the interval [start, end] at the requested gap",
-        verdict.type === "undecided" ? missing ?? verdict.reason : "The body touches or comes too close to the obstacle" +
+        verdict.type === "undecided" ? (missing ?? verdict.reason) : "The body touches or comes too close to the obstacle" +
           (witness ? " at " + witness.filmSecond + " seconds (" + (witness.side ?? "sample") + ")." : "."),
         "Adjust the passage or supply continuous motion and complete collision shapes."),
       verdict,

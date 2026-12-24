@@ -14,12 +14,6 @@ import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 import type { measureWheelchair } from "./measureWheelchair";
 
-type Dimension = AutoMovieArchetypeWheelchair.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
-
-/** Stays that hold a handrim to its wheel. */
-const STAYS: number = 6;
-
 /**
  * The two spoked rear wheels. A self-propelled chair's handrim is a hoop on short
  * stays from the wheel's rim, clear of it by a hand's fingers, and turns with it.
@@ -44,7 +38,10 @@ export function declareWheelchairWheels(
   const tyreDepth = quantity<Dimension>("tyreDepth");
   const wheelRim = quantity<Dimension>("wheelRim");
   const rimTube: Bind<number> = scaled(0.5, quantity<Dimension>("rimTube"));
-  const rimRadius: Bind<number> = scaled(0.5, quantity<Dimension>("rimDiameter"));
+  const rimRadius: Bind<number> = scaled(
+    0.5,
+    quantity<Dimension>("rimDiameter"),
+  );
   // The middle of the wheel's rim from its axle, and of the hoop from its tyre's.
   const root: Bind<number> = difference(
     at.wheel,
@@ -77,7 +74,11 @@ export function declareWheelchairWheels(
         spokes,
       },
       finish: {
-        tyre: { color: "#22262b", density: MATERIAL_DENSITIES.rubber, surface: "rubber" },
+        tyre: {
+          color: "#22262b",
+          density: MATERIAL_DENSITIES.rubber,
+          surface: "rubber",
+        },
         rim: alloy,
         spoke: { color: "#b9bcc0", density: MATERIAL_DENSITIES.steel },
       },
@@ -176,3 +177,9 @@ export function declareWheelchairWheels(
     sites: [],
   };
 }
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
+
+/** Stays that hold a handrim to its wheel. */
+const STAYS: number = 6;

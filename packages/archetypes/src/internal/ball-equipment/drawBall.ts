@@ -16,17 +16,6 @@ import { BALL_BUILD_RULES } from "./BALL_BUILD_RULES";
 import { BALL_BUILD_UNITS } from "./BALL_BUILD_UNITS";
 import { BALL_BUILD_WALLS } from "./BALL_BUILD_WALLS";
 
-type Kind = AutoMovieArchetypeBall.Kind;
-type Dimension = AutoMovieArchetypeBall.Dimension;
-
-/** What the author states of a ball. */
-interface IStated extends Readonly<Partial<Record<Dimension, number>>> {
-  readonly sizes?: "published" | "specimen";
-
-  /** The bounce as a coefficient, which leaves no rebound to draw. */
-  readonly restitution?: number;
-}
-
 /**
  * The dimensions of a ball or a puck. Every kind is offered, so a dimension only
  * another kind has is reported. The sizes are the rule's or, for a specimen, the
@@ -57,12 +46,26 @@ export function drawBall(
         value: kind,
         options: Object.fromEntries(
           (Object.keys(BALL_BUILD_BANDS) as Kind[]).map(
-            (name): [string, IAutoMovieModelOption<Dimension>] => [name, option(name, params, fixed)],
+            (name): [string, IAutoMovieModelOption<Dimension>] => [
+              name,
+              option(name, params, fixed),
+            ],
           ),
         ),
       },
     },
   };
+}
+type Kind = AutoMovieArchetypeBall.Kind;
+
+type Dimension = AutoMovieArchetypeBall.Dimension;
+
+/** What the author states of a ball. */
+interface IStated extends Readonly<Partial<Record<Dimension, number>>> {
+  readonly sizes?: "published" | "specimen";
+
+  /** The bounce as a coefficient, which leaves no rebound to draw. */
+  readonly restitution?: number;
 }
 
 /** A ball's width and girth, by its rule or its author. A puck is a disc. */
@@ -88,17 +91,27 @@ function option(
 ): IAutoMovieModelOption<Dimension> {
   const ruled = roundOf(kind, params, true);
   const own = roundOf(kind, params, false);
-  const bands: Partial<Record<Dimension, IAutoMovieModelBand>> = { ...BALL_BUILD_BANDS[kind] };
-  const rules: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = { ...BALL_BUILD_RULES[kind] };
-  const rebound = params.restitution === undefined ? BALL_BUILD_REBOUNDS[kind] : undefined;
+  const bands: Partial<Record<Dimension, IAutoMovieModelBand>> = {
+    ...BALL_BUILD_BANDS[kind],
+  };
+  const rules: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
+    ...BALL_BUILD_RULES[kind],
+  };
+  const rebound = params.restitution === undefined
+    ? BALL_BUILD_REBOUNDS[kind]
+    : undefined;
   const specimen: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {};
   if (ruled !== undefined)
     for (const key of ["diameter", "circumference"] as const) {
       delete bands[key];
       delete rules[key];
     }
-  for (const key of [...Object.keys(bands), ...Object.keys(rules)] as Dimension[])
-    specimen[key] = authoredLimit(BALL_BUILD_UNITS[key], `The specimen has a ${key}.`);
+  for (
+    const key of
+    [...Object.keys(bands), ...Object.keys(rules)] as Dimension[]
+  )
+    specimen[key] =
+      authoredLimit(BALL_BUILD_UNITS[key], `The specimen has a ${key}.`);
   Object.assign(specimen, own?.limits);
   return {
     // A puck is solid through and through.

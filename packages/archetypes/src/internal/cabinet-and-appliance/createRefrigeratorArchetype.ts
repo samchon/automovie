@@ -60,7 +60,11 @@ export function createRefrigeratorArchetype(
   const fridge = { operator: "-", left: height, right: freezer } as const;
   const inner = { operator: "-", left: width, right: 2 * wall } as const;
   const clear = { operator: "-", left: inside, right: cold } as const;
-  const x = { operator: "-", left: bar, right: { operator: "/", left: width, right: 2 } } as const;
+  const x = {
+    operator: "-",
+    left: bar,
+    right: { operator: "/", left: width, right: 2 },
+  } as const;
   const z = { operator: "-", left: depth, right: bar } as const;
   const doors = [
     {
@@ -134,14 +138,18 @@ export function createRefrigeratorArchetype(
         density: glassDensity,
       },
       ...doors.map(
-        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
+        (
+          leaf,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `${leaf.id}-leaf`,
           shape: { type: "box", width, height: leaf.height, depth: door },
           color: white,
         }),
       ),
       ...doors.map(
-        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
+        (
+          leaf,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeAppliance.Dimension> => ({
           id: `${leaf.handle}-bar`,
           shape: {
             type: "strut",
@@ -215,7 +223,9 @@ export function createRefrigeratorArchetype(
         child: { part: "shelf", align: { y: "max", z: "min" } },
       },
       ...doors.map(
-        (leaf): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeAppliance.Dimension> => ({
+        (
+          leaf,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeAppliance.Dimension> => ({
           parent: leaf.behind,
           child: { part: `${leaf.id}-leaf`, align: { y: "max", z: "min" } },
         }),

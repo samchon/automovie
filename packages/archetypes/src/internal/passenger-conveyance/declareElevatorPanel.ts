@@ -11,9 +11,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareElevatorButton } from "./declareElevatorButton";
 
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * The riders' own buttons on the inner face of the `+X` front return: one button in
  * its own length of plate, repeated upward for each floor.
@@ -56,3 +53,6 @@ export function declareElevatorPanel(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

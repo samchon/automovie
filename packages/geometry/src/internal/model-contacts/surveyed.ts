@@ -1,11 +1,10 @@
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import { prepareMeshGapSurface } from "../mesh-separation/prepareMeshGapSurface";
-
 import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type { IBoundsResult } from "./IBoundsResult";
 import type { IPlacedContactPart } from "./IPlacedContactPart";

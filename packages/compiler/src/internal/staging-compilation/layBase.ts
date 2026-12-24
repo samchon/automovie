@@ -1,10 +1,13 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { ICarriedBases } from "./ICarriedBases";
 import type { IMovement } from "./IMovement";
 import type { IPasses } from "./IPasses";
 import type { ITimed } from "./ITimed";
-import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { carryBases } from "./carryBases";
 import { carryRoots } from "./carryRoots";
 import { findingsOf } from "./findingsOf";
@@ -14,12 +17,6 @@ import { layRates } from "./layRates";
 import { layRolling } from "./layRolling";
 import { locateFindings } from "./locateFindings";
 import { overlayAdded } from "./overlayAdded";
-
-/** The movement before anything is led to a target or solved. */
-type ILaidBase = Pick<IMovement, "stated" | "added" | "raised" | "moved" | "taken" | "runs" | "outside" | "pieces" | "slips">;
-
-/** What is stated for each body, and what is added to it. */
-type IStatedLayer = Pick<IMovement, "stated" | "added">;
 
 /**
  * Lay what is stated: bases, ways, and the places of what rests or is held.
@@ -32,30 +29,70 @@ type IStatedLayer = Pick<IMovement, "stated" | "added">;
  */
 export function layBase(timed: ITimed): IAutoMovieStagingResult<ILaidBase> {
   const { id } = timed.staging.staging;
-  let ways: IAutoMovieStagingResult<ICarriedBases, ICarriedBases> = carryBases(timed);
+  let ways: IAutoMovieStagingResult<ICarriedBases, ICarriedBases> = carryBases(
+    timed,
+  );
   // The ways to come hang on the seconds alone, so their number is known from the first answer on.
   const { rounds } = ways.value;
   for (let round: number = 0; round < rounds; ++round) {
-    const below: IAutoMovieStagingResult<IStatedLayer> = layStated(timed, `${id}/carried/${round}`, ways.value.carried, null);
+    const below: IAutoMovieStagingResult<IStatedLayer> = layStated(
+      timed,
+      `${id}/carried/${round}`,
+      ways.value.carried,
+      null,
+    );
     if (!below.success) return below;
-    ways = carryBases(timed, overlayAdded(below.value.stated, below.value.added));
+    ways =
+      carryBases(timed, overlayAdded(below.value.stated, below.value.added));
   }
   // What an earlier answer has missed may be there in the last one.
   findingsOf(ways).forEach((finding) => timed.passes.tell(finding));
-  const laid: IAutoMovieStagingResult<IStatedLayer> = layStated(timed, id, ways.value.carried, (finding) => timed.passes.tell(finding));
+  const laid: IAutoMovieStagingResult<IStatedLayer> = layStated(
+    timed,
+    id,
+    ways.value.carried,
+    (finding) => timed.passes.tell(finding),
+  );
   if (!laid.success) return laid;
   const { stated, added } = laid.value;
-  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(timed, overlayAdded(stated, added));
+  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
+    timed,
+    overlayAdded(stated, added),
+  );
   if (!stood.success) return stood;
-  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, stood.value, []);
+  const pieces: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
+    timed,
+    stood.value,
+    [],
+  );
   if (!pieces.success) return pieces;
-  const rolled: ReturnType<typeof layRolling> = layRolling(timed, pieces.value, timed.rolling);
+  const rolled: ReturnType<typeof layRolling> = layRolling(
+    timed,
+    pieces.value,
+    timed.rolling,
+  );
   if (!rolled.success) return rolled;
   return {
     success: true,
-    value: { stated, added, raised: [], moved: [], taken: [], runs: [], outside: EMPTY_OUTSIDE, pieces: rolled.value.pieces, slips: rolled.value.findings },
+    value: {
+      stated,
+      added,
+      raised: [],
+      moved: [],
+      taken: [],
+      runs: [],
+      outside: EMPTY_OUTSIDE,
+      pieces: rolled.value.pieces,
+      slips: rolled.value.findings,
+    },
   };
 }
+
+/** The movement before anything is led to a target or solved. */
+type ILaidBase = Pick<IMovement, "stated" | "added" | "raised" | "moved" | "taken" | "runs" | "outside" | "pieces" | "slips">;
+
+/** What is stated for each body, and what is added to it. */
+type IStatedLayer = Pick<IMovement, "stated" | "added">;
 
 /**
  * Lay the bases over the ways of their roots, then what runs at a rate, and find what is added.
@@ -70,16 +107,32 @@ function layStated(
 ): IAutoMovieStagingResult<IStatedLayer> {
   const { passes, staging, schedule, tracks } = timed;
   const based = passes.layBase(unit, { staging, schedule, carried, tracks });
-  if (tell) findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
+  if (tell)
+    findingsOf(locateFindings(staging, staging.statements, based)).forEach(tell);
   const stated: IAutoMovieResolvedPieces[] = [];
   for (const entry of based.value) {
     let own: IAutoMovieResolvedPieces = entry;
-    for (const coordinate of new Set(timed.rates.filter(({ body }) => body === entry.body).map((one) => one.coordinate))) {
-      const laid: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layRates(timed, own, coordinate, -Infinity);
+    for (
+      const coordinate of
+      new Set(
+        timed.rates.filter(({ body }) => body === entry.body).map(
+          (one) => one.coordinate,
+        ),
+      )
+    ) {
+      const laid: IAutoMovieStagingResult<IAutoMovieResolvedPieces> = layRates(
+        timed,
+        own,
+        coordinate,
+        -Infinity,
+      );
       if (!laid.success) return laid;
       own = laid.value;
     }
     stated.push(own);
   }
-  return { success: true, value: { stated, added: layAdded(timed, stated, null) } };
+  return {
+    success: true,
+    value: { stated, added: layAdded(timed, stated, null) },
+  };
 }

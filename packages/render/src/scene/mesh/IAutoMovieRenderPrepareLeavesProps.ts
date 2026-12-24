@@ -1,5 +1,5 @@
-import type { AutoMoviePhysicsWind } from "@automovie/physics";
 import type { IAutoMovieWind } from "@automovie/interface";
+import type { AutoMoviePhysicsWind } from "@automovie/physics";
 import type * as THREE from "three";
 
 /** What `AutoMovieRenderLeaves.prepare` turns the leaves of a shot with. */

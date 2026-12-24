@@ -55,7 +55,12 @@ export function divideLoad(props: {
   readonly axes: IAutoMovieResolvedFrame;
   readonly interval: IAutoMovieMotionInterval;
   readonly bends: Iterable<number>;
-  readonly wrenchOf: (second: number, side: AutoMovieCompilerSide, at: IAutoMovieRigidTransform, axes: IAutoMovieRigidTransform) => ArrayLike<number>;
+  readonly wrenchOf: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    at: IAutoMovieRigidTransform,
+    axes: IAutoMovieRigidTransform,
+  ) => ArrayLike<number>;
   readonly name: string;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<readonly ILinkLoad[]> {
@@ -64,37 +69,65 @@ export function divideLoad(props: {
   const { staging, schedule } = timed;
   const { start, end } = interval;
   const known: Map<string, IAutoMovieStagingResult<IShares>> = new Map();
-  const divide = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IShares> => {
+  const divide = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<IShares> => {
     const key: string = `${side}/${second}`;
     const before: IAutoMovieStagingResult<IShares> | undefined = known.get(key);
     if (before !== undefined) return before;
     const now: IAutoMovieStagingResult<IShares> = divideWrench({
-      timed, pieces, frame, axes, second, side, wrenchOf: (at, inside) => props.wrenchOf(second, side, at, inside),
+      timed,
+      pieces,
+      frame,
+      axes,
+      second,
+      side,
+      wrenchOf: (at, inside) => props.wrenchOf(second, side, at, inside),
     });
     known.set(key, now);
     return now;
   };
 
-  const seconds: readonly number[] = start < end ? secondsWithin(interval, [...props.bends, ...schedule.seconds, ...bendsOf(staging, pieces, staging.bodies.keys())]) : [start];
+  const seconds: readonly number[] = start < end
+    ? secondsWithin(interval, [
+        ...props.bends,
+        ...schedule.seconds,
+        ...bendsOf(staging, pieces, staging.bodies.keys()),
+      ])
+    : [start];
   const looks: IShares[] = [];
   for (const second of seconds) {
-    const one: IAutoMovieStagingResult<IShares> = divide(second, second === end ? "left" : "right");
+    const one: IAutoMovieStagingResult<IShares> = divide(
+      second,
+      second === end ? "left" : "right",
+    );
     if (!one.success) return one;
     looks.push(one.value);
   }
   const reach: number = Math.max(0, ...looks.flat().map(({ arm }) => arm));
   // Without any arm a moment counts at a metre.
   const size: number = reach === 0 ? 1 : reach;
-  const lengthOf = (values: Float64Array, from: number): number => Math.sqrt(values[from]! ** 2 + values[from + 1]! ** 2 + values[from + 2]! ** 2);
-  const most: number = Math.max(0, ...looks.flat().map(({ values }) => lengthOf(values, 0) + lengthOf(values, 3) / size));
+  const lengthOf = (values: Float64Array, from: number): number => Math.sqrt(
+    values[from]! ** 2 + values[from + 1]! ** 2 + values[from + 2]! ** 2,
+  );
+  const most: number = Math.max(
+    0,
+    ...looks.flat().map(({ values }) => lengthOf(values, 0) + lengthOf(values, 3) / size),
+  );
   if (most === 0) return { success: true, value: [] };
 
-  const error: number = most * fineTolerance(staging.staging.tolerance).distance;
+  const error: number = most *
+    fineTolerance(staging.staging.tolerance).distance;
   const step: number = Math.min(RATE, (end - start) / 4);
   const loads: ILinkLoad[] = [];
   for (const [index, { body, link, values: first }] of looks[0]!.entries()) {
-    const write = (from: 0 | 3): IAutoMovieStagingResult<IAutoMovieStagedCurve> => {
-      if (!(start < end)) return { success: true, value: standCurve("place", first.slice(from, from + 3), interval) };
+    const write = (
+      from: 0 | 3,
+    ): IAutoMovieStagingResult<IAutoMovieStagedCurve> => {
+      if (!(start <
+        end))
+        return { success: true, value: standCurve("place", first.slice(from, from + 3), interval) };
       return fitCurve({
         kind: "place",
         seconds,
@@ -102,12 +135,23 @@ export function divideLoad(props: {
           const way: number = side === "left" ? -step : step;
           const near: Float64Array[] = [];
           for (const share of [0, 1 / 2, 1]) {
-            const one: IAutoMovieStagingResult<IShares> = divide(second + share * way, side);
+            const one: IAutoMovieStagingResult<IShares> = divide(
+              second + share * way,
+              side,
+            );
             if (!one.success) return one;
             near.push(one.value[index]!.values.slice(from, from + 3));
           }
           const [here, half, whole] = near as [Float64Array, Float64Array, Float64Array];
-          return { success: true, value: { values: here, rates: here.map((value, axis) => (4 * half[axis]! - whole[axis]! - 3 * value) / way) } };
+          return {
+            success: true,
+            value: {
+              values: here,
+              rates: here.map(
+                (value, axis) => (4 * half[axis]! - whole[axis]! - 3 * value) / way,
+              ),
+            },
+          };
         },
         tolerance: from === 0 ? error / size : error,
         name,
@@ -118,7 +162,10 @@ export function divideLoad(props: {
     if (!force.success) return force;
     const moment: IAutoMovieStagingResult<IAutoMovieStagedCurve> = write(3);
     if (!moment.success) return moment;
-    if ([force, moment].some(({ value }) => value.coefficients.some((one) => one !== 0))) loads.push({ body, link, force: force.value, moment: moment.value });
+    if (
+      [force, moment].some(({ value }) => value.coefficients.some((one) => one !== 0))
+    )
+      loads.push({ body, link, force: force.value, moment: moment.value });
   }
   return { success: true, value: loads };
 }

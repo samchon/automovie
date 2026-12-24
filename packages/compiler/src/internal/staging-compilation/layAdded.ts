@@ -1,5 +1,11 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedStatement } from "@automovie/interface";
-import { AutoMovieKinematicsCoordinateTolerance, AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsCoordinateTolerance,
+  AutoMovieKinematicsMotionAddition,
+} from "@automovie/kinematics";
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IMovement } from "./IMovement";
@@ -31,13 +37,24 @@ export function layAdded(
 ): IAddedLayer {
   const { staging, schedule } = timed;
   const { seconds } = schedule;
-  const numbers: readonly number[] = [...staging.statements.keys()].filter((number) => isAdding(staging.statements[number]!));
-  const statements: readonly IAutoMovieResolvedStatement[] = numbers.map((number) => staging.statements[number]!);
-  const isFollowing: boolean = statements.some(({ statement }) => statement.type === "addition" && statement.follows !== undefined);
-  const bodies: ReadonlySet<number> = new Set(
-    statements.flatMap((one) => [...one.bodies, ...one.coordinates.map(({ body }) => body)]),
+  const numbers: readonly number[] = [...staging.statements.keys()].filter(
+    (number) => isAdding(staging.statements[number]!),
   );
-  const below: readonly IAutoMovieResolvedPieces[] = isFollowing ? stated : stated.filter(({ body }) => bodies.has(body));
+  const statements: readonly IAutoMovieResolvedStatement[] = numbers.map(
+    (number) => staging.statements[number]!,
+  );
+  const isFollowing: boolean = statements.some(
+    ({ statement }) => statement.type === "addition" && statement.follows !== undefined,
+  );
+  const bodies: ReadonlySet<number> = new Set(
+    statements.flatMap((one) => [
+      ...one.bodies,
+      ...one.coordinates.map(({ body }) => body),
+    ]),
+  );
+  const below: readonly IAutoMovieResolvedPieces[] = isFollowing
+    ? stated
+    : stated.filter(({ body }) => bodies.has(body));
   // The first masses bring the forces that a measure waits for.
   const waits: boolean = masses.length > 0 && numbers.some((number) => {
     const { statement } = staging.statements[number]!;
@@ -54,32 +71,64 @@ export function layAdded(
     before.below.every((one, index) => hasSameJoints(one, below[index]!) && (!isFollowing || hasSameRoot(one, below[index]!)))
   )
     return before;
-  if (numbers.length === 0) return { statements, seconds, below, follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
+  if (numbers.length === 0)
+    return { statements, seconds, below, follows: [], pieces: [], parts: [], tolerances: [], frames: [], findings: [] };
 
-  const { follows, findings } = followMeasures(timed, stated, numbers, { led, masses, before: before?.seconds === seconds ? before.follows : [] });
+  const { follows, findings } = followMeasures(timed, stated, numbers, {
+    led,
+    masses,
+    before: before?.seconds === seconds ? before.follows : [],
+  });
   const laid: ReturnType<typeof AutoMovieKinematicsMotionAddition.add> = locateFindings(
     staging,
     staging.statements,
     AutoMovieKinematicsMotionAddition.add({
-      staging, schedule, pieces: stated, additions: Int32Array.from(numbers), follows, tolerance: staging.staging.tolerance,
+      staging,
+      schedule,
+      pieces: stated,
+      additions: Int32Array.from(numbers),
+      follows,
+      tolerance: staging.staging.tolerance,
     }),
   );
   const { pieces, parts, frames } = laid.value;
   const { tolerance } = staging.staging;
   const tolerances: readonly Float64Array[] = staging.bodies.map(({ rig }) =>
-    Float64Array.from(rig.coordinates, (_, coordinate) => AutoMovieKinematicsCoordinateTolerance.read({ rig, coordinate, tolerance })),
+    Float64Array.from(rig.coordinates, (_, coordinate) =>
+      AutoMovieKinematicsCoordinateTolerance.read({
+        rig,
+        coordinate,
+        tolerance,
+      }),
+    ),
   );
-  return { statements, seconds, below, follows, pieces, parts, tolerances, frames, findings: [...findings, ...findingsOf(laid)] };
+  return {
+    statements,
+    seconds,
+    below,
+    follows,
+    pieces,
+    parts,
+    tolerances,
+    frames,
+    findings: [...findings, ...findingsOf(laid)],
+  };
 }
 
 /** Whether a statement adds to a movement. Without a seed a manner draws nothing. */
 function isAdding({ statement }: IAutoMovieResolvedStatement): boolean {
-  if (statement.type === "manner") return statement.seed !== undefined && (statement.shift?.free ?? 0) > 0;
+  if (statement.type === "manner")
+    return statement.seed !== undefined &&
+    (statement.shift?.free ??
+    0) > 0;
   return statement.type === "addition";
 }
 
 /** Whether two entries of a body move its joints by the same curves. Its root may differ. */
-function hasSameJoints(a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces): boolean {
+function hasSameJoints(
+  a: IAutoMovieResolvedPieces,
+  b: IAutoMovieResolvedPieces,
+): boolean {
   if (a === b) return true;
   return (
     a.body === b.body &&
@@ -91,6 +140,11 @@ function hasSameJoints(a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces)
 }
 
 /** Whether two entries of a body lead its root by the same curves. */
-function hasSameRoot(a: IAutoMovieResolvedPieces, b: IAutoMovieResolvedPieces): boolean {
-  return a.holder === b.holder && a.place === b.place && a.attitude === b.attitude;
+function hasSameRoot(
+  a: IAutoMovieResolvedPieces,
+  b: IAutoMovieResolvedPieces,
+): boolean {
+  return a.holder === b.holder &&
+    a.place === b.place &&
+    a.attitude === b.attitude;
 }

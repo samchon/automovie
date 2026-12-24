@@ -15,10 +15,17 @@ export function settleHumanFields<Group extends object>(
   ranges: { readonly [Key in keyof Group]?: readonly [least: number, most: number] },
   findings: IHumanAppearanceFinding[],
 ): Group {
-  const drawn: Record<string, unknown> = Object.fromEntries(Object.entries(group));
-  for (const [key, [least, most]] of Object.entries(ranges) as [string, readonly [number, number]][]) {
+  const drawn: Record<string, unknown> = Object.fromEntries(
+    Object.entries(group),
+  );
+  for (
+    const [key, [least, most]] of
+    Object.entries(ranges) as [string, readonly [number, number]][]
+  ) {
     const value: unknown = drawn[key];
-    if (typeof value === "number") drawn[key] = settleHumanValue(`${path}.${key}`, value, least, most, findings);
+    if (typeof value === "number")
+      drawn[key] =
+        settleHumanValue(`${path}.${key}`, value, least, most, findings);
   }
   return drawn as Group;
 }

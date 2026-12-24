@@ -1,4 +1,7 @@
-import type { IAutoMovieVector3, IAutoMovieWorldBounds } from "@automovie/interface";
+import type {
+  IAutoMovieVector3,
+  IAutoMovieWorldBounds,
+} from "@automovie/interface";
 
 import { prepareClipConvexPlan } from "../primitive-meshing/prepareClipConvexPlan";
 import { planPieces } from "./planPieces";
@@ -10,7 +13,12 @@ export function supportProbes(
 ): IAutoMovieVector3[] {
   const { min, max } = box;
   const clip = prepareClipConvexPlan([
-    min, { x: max.x, y: min.y, z: min.z }, max, { x: min.x, y: min.y, z: max.z },
+    min,
+    { x: max.x, y: min.y, z: min.z },
+    max,
+    { x: min.x, y: min.y, z: max.z },
   ]);
-  return planPieces([...boundary], holes.map((ring) => [...ring])).flatMap(clip);
+  return planPieces([...boundary], holes.map((ring) => [...ring])).flatMap(
+    clip,
+  );
 }

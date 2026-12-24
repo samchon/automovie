@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelDirectionRequest, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelDirectionRequest,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
@@ -20,12 +22,16 @@ import { siteFrame } from "./siteFrame";
  */
 export function posedPoint(
   record: IModelRecord, posed: ReturnType<ReturnType<typeof poseModel>>, sites: ReadonlySet<string>,
-  value: IAutoMovieModelDirectionRequest.Point, tell?: (reason: string, id: string) => void,
+  value: IAutoMovieModelDirectionRequest.Point, tell?: (
+    reason: string,
+    id: string,
+  ) => void,
 ): IAutoMovieVector3 {
   if ("at" in value) return { x: 0, y: 0, z: 0, ...value.at };
   if ("site" in value) {
     const site = posed.affordances.find((a) => a.id === value.site);
-    if (!site || !sites.has(value.site)) throw new RangeError(`Unprepared site ${value.site}`);
+    if (!site || !sites.has(value.site))
+      throw new RangeError(`Unprepared site ${value.site}`);
     return siteFrame(site, value).translation;
   }
   if ("part" in value) {
@@ -42,13 +48,19 @@ export function posedPoint(
     for (const [i, part] of posed.parts.entries()) {
       if (!Object.hasOwn(record.moments, part.id)) continue;
       const row = record.moments[part.id]!;
-      const delta: IAutoMovieTransform = compose(part.transform ?? identity(),
-        invertFrame(record.model.parts[i]!.transform ?? identity()));
-      const at = preparePoint({ position: delta.translation, rotation: delta.rotation });
+      const delta: IAutoMovieTransform = compose(
+        part.transform ?? identity(),
+        invertFrame(record.model.parts[i]!.transform ?? identity()),
+      );
+      const at = preparePoint({
+        position: delta.translation,
+        rotation: delta.rotation,
+      });
       first = add(first, scale(at(row.centerOfMass), row.mass));
       mass += row.mass;
     }
-    if (mass <= 0 || mass !== properties.mass) throw new RangeError("Incomplete posed mass table");
+    if (mass <= 0 || mass !== properties.mass)
+      throw new RangeError("Incomplete posed mass table");
     return scale(first, 1 / mass);
   }
   const ids = "parts" in value ? value.parts : [value.center];
@@ -56,6 +68,7 @@ export function posedPoint(
   const { min, max } = restExtent(posedParts(record, posed.parts, ids, tell));
   const point: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
   for (const key of ["x", "y", "z"] as const)
-    point[key] = align?.[key] === "min" ? min[key] : align?.[key] === "max" ? max[key] : min[key] / 2 + max[key] / 2;
+    point[key] =
+      align?.[key] === "min" ? min[key] : align?.[key] === "max" ? max[key] : min[key] / 2 + max[key] / 2;
   return point;
 }

@@ -20,10 +20,10 @@ import { sided } from "../../../internal/social-act/sided";
 import type { IStance } from "../../../internal/stance/IStance";
 import { stancePlay } from "../../../internal/stance/stancePlay";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanBend } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanBend";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 const { other } = AutoMovieMotionHumanSide;
 
@@ -44,8 +44,6 @@ const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
  */
 export namespace AutoMovieMotionHumanRest {
   export type Place = IAutoMovieMotionHumanRest.Place;
-  type Arm = IAutoMovieMotionHumanPartReachArm["props"];
-
   /**
    * A resting place of the author's own: a region of any body, a site of a prop, an animal
    * or a vehicle, or a frame measured from one of them. The hand follows it.
@@ -65,66 +63,6 @@ export namespace AutoMovieMotionHumanRest {
 
     /** Where the elbow goes; where the arm is easiest when absent. */
     readonly elbow?: Arm["elbow"];
-  }
-
-  /** How one hand gets to a place and what it does there. */
-  interface IResting {
-    readonly goal: IAutoMovieMotionHumanEffectorGoal;
-
-    /** The arm hangs down before it goes there. */
-    readonly hangs?: true;
-    readonly elbow?: Arm["elbow"];
-
-    /** What the fingers do. */
-    readonly hand?: IAutoMovieMotionHumanOperand;
-  }
-
-  /** The hand hanging at its own side. */
-  function hanging(side: AutoMovieHumanSide): IAutoMovieMotionHumanEffectorGoal {
-    return {
-      effector: { type: "hand", side, surface: "grip" },
-      target: { type: "place", name: "restSite", site: sided("grip", side), carrier: `${side}Shoulder` }, align: "frame",
-    };
-  }
-
-  /** Each named place as a resting hand, and the author's own place as one. */
-  function resting(side: AutoMovieHumanSide, place: Exclude<Place, "side"> | IRestPlace, paired: boolean): IResting {
-    const left: boolean = side === "left";
-    function on(target: IAutoMovieMotionFrameTarget, surface: IAutoMovieMotionHumanHand.Surface = "palm"): IAutoMovieMotionHumanEffectorGoal {
-      return { effector: { type: "hand", side, surface }, target, align: "contact" };
-    }
-    if (typeof place !== "string") {
-      const { target, surface, align = "contact", elbow } = place;
-      return { goal: { ...on(target, surface), align, track: "live" }, ...(elbow === undefined ? {} : { elbow }) };
-    }
-    switch (place) {
-      case "pocket":
-        return { goal: on({ type: "site", site: sided("pocketFront", side) }) };
-      case "hip":
-        return { goal: on({ type: "site", site: sided("hip", side) }), elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0) };
-      case "behindHead":
-        return { goal: on({ type: "place", name: "palmSection", side, bone: "head", region: "headBack", lateral: 0.5, face: "back" }) };
-      case "claspedFront":
-        return { goal: on({ type: "place", name: "stack", side, site: "sternum", level: 0.5,
-          facing: left ? "down" : "up", breadths: 0, thicknesses: left ? -0.5 : 0.5 }) };
-      case "claspedBehind":
-        return { goal: on({ type: "site", site: left ? "lowerBack" : "palmLeft" }, "handBack"), hangs: true };
-      case "crossed": {
-        const arm = { type: "site", site: sided("upperArm", other(side)) } as const;
-        return {
-          goal: on(arm), hand: AutoMovieMotionHumanHand.close({ side, target: arm, start: "wrapped", open: { start: "placed" } }),
-        };
-      }
-      case "elbowSupport":
-        return { goal: on({ type: "site", site: sided("elbow", other(side)) }) };
-      case "chinRest":
-        return {
-          goal: on(paired ? { type: "place", name: "stack", side, site: "chin", facing: "down",
-            breadths: left ? -1 : 0, thicknesses: 0 } : { type: "site", site: "chin" }, "fist"),
-          elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
-          hand: AutoMovieMotionHumanHand.shape({ side, shape: "fist", start: "start" }),
-        };
-    }
   }
 
   /** Crossed hands state how long they wrap the arms. No other place closes a hand. */
@@ -178,35 +116,72 @@ export namespace AutoMovieMotionHumanRest {
     const work: IAutoMovieMotionHumanOperand[] = [];
     const approach: IAutoMovieMotionHumanPhases.Length[] = [];
     const lower: IAutoMovieMotionHumanPhases.Length[] = [];
-    function arm(side: AutoMovieHumanSide, place: Place | IRestPlace | undefined): Arm | undefined {
+    function arm(
+      side: AutoMovieHumanSide,
+      place: Place | IRestPlace | undefined,
+    ): Arm | undefined {
       if (place === undefined || place === "side") return undefined;
-      const { goal, hangs, elbow, hand } = resting(side, place, p.left === p.right);
+      const { goal, hangs, elbow, hand } = resting(
+        side,
+        place,
+        p.left === p.right,
+      );
       const { target, effector } = goal;
       const stages: Arm["stages"][number][] = [];
       const limb = side === "left" ? "leftArm" : "rightArm";
       if (hangs) {
         const hang = hanging(side);
-        stages.push({ type: "goal", goal: hang, start: "lowered", end: "lowered" });
-        lower.push(reachLength(p.lower, {
-          type: "transport",
-          reach: AutoMovieMotionHumanReach.travel({ side, limb, target: hang.target, effector: hang.effector }),
-        }));
-        approach.push(reachLength(p.approach, {
-          type: "transport", reach: { type: "frames", from: hang.target, to: target },
-        }));
+        stages.push({
+          type: "goal",
+          goal: hang,
+          start: "lowered",
+          end: "lowered",
+        });
+        lower.push(
+          reachLength(p.lower, {
+            type: "transport",
+            reach: AutoMovieMotionHumanReach.travel({
+              side,
+              limb,
+              target: hang.target,
+              effector: hang.effector,
+            }),
+          }),
+        );
+        approach.push(
+          reachLength(p.approach, {
+            type: "transport",
+            reach: { type: "frames", from: hang.target, to: target },
+          }),
+        );
       } else {
-        approach.push(reachLength(p.approach, {
-          type: "transport", reach: AutoMovieMotionHumanReach.travel({ side, limb, target, effector }),
-        }));
+        approach.push(
+          reachLength(p.approach, {
+            type: "transport",
+            reach: AutoMovieMotionHumanReach.travel({
+              side,
+              limb,
+              target,
+              effector,
+            }),
+          }),
+        );
       }
       stages.push({ type: "goal", goal, start: "placed", end: "end" });
       if (hand !== undefined) work.push(hand);
-      return { side, stages, ...(elbow === undefined ? {} : { elbow }), recourse: [] };
+      return {
+        side,
+        stages,
+        ...(elbow === undefined ? {} : { elbow }),
+        recourse: [],
+      };
     }
     const left = arm("left", p.left);
     const right = arm("right", p.right);
-    if (left && right) work.unshift(AutoMovieMotionHumanReach.both({ left, right }));
-    else if (left || right) work.unshift(AutoMovieMotionHumanReach.arm((left ?? right)!));
+    if (left && right)
+      work.unshift(AutoMovieMotionHumanReach.both({ left, right }));
+    else if (left || right)
+      work.unshift(AutoMovieMotionHumanReach.arm((left ?? right)!));
 
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
     if (lower.length)
@@ -218,7 +193,10 @@ export namespace AutoMovieMotionHumanRest {
       });
     if (p.close !== undefined) {
       const split = {
-        type: "split", of: p.hold, lead: p.close, exact: true,
+        type: "split",
+        of: p.hold,
+        lead: p.close,
+        exact: true,
       } as const;
       phases.push(
         { name: "placed", length: { ...split, take: "lead" }, fixed: true },
@@ -228,7 +206,8 @@ export namespace AutoMovieMotionHumanRest {
     return {
       name: "rest",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "arms", over: ["base"] }],
         policy: { decisive: "placed", overlay: true },
@@ -255,11 +234,35 @@ export namespace AutoMovieMotionHumanRest {
     return stancePlay({
       name: "crossedArms",
       stance: props,
-      before: [{ name: "tucked", approach: tuck, hands: [
-        { side: under, fingers: "eased", touch: true, at: { type: "site", site: sided(places.under, topArm) } },
-      ] }],
-      hands: [{ side: topArm, fingers: "eased", touch: true, at: { type: "site", site: sided(places.top, under) } }],
-      after: [{ name: "uncrossed", approach: uncross, hands: [{ side: topArm, at: apart }] }],
+      before: [
+        {
+          name: "tucked",
+          approach: tuck,
+          hands: [
+            {
+              side: under,
+              fingers: "eased",
+              touch: true,
+              at: { type: "site", site: sided(places.under, topArm) },
+            },
+          ],
+        },
+      ],
+      hands: [
+        {
+          side: topArm,
+          fingers: "eased",
+          touch: true,
+          at: { type: "site", site: sided(places.top, under) },
+        },
+      ],
+      after: [
+        {
+          name: "uncrossed",
+          approach: uncross,
+          hands: [{ side: topArm, at: apart }],
+        },
+      ],
       arms: {
         [under]: { elbow: AutoMovieMotionHumanBend.arm(under, "hips", 0, 1) },
         [topArm]: {
@@ -297,6 +300,146 @@ export namespace AutoMovieMotionHumanRest {
 
     /** Where the hand of the top arm is then; `PLACES.uncrossed` when absent. */
     readonly apart?: IHandPlace;
+  }
+
+  type Arm = IAutoMovieMotionHumanPartReachArm["props"];
+
+  /** How one hand gets to a place and what it does there. */
+  interface IResting {
+    readonly goal: IAutoMovieMotionHumanEffectorGoal;
+
+    /** The arm hangs down before it goes there. */
+    readonly hangs?: true;
+    readonly elbow?: Arm["elbow"];
+
+    /** What the fingers do. */
+    readonly hand?: IAutoMovieMotionHumanOperand;
+  }
+
+  /** The hand hanging at its own side. */
+  function hanging(
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanEffectorGoal {
+    return {
+      effector: { type: "hand", side, surface: "grip" },
+      target: {
+        type: "place",
+        name: "restSite",
+        site: sided("grip", side),
+        carrier: `${side}Shoulder`,
+      },
+      align: "frame",
+    };
+  }
+
+  /** Each named place as a resting hand, and the author's own place as one. */
+  function resting(
+    side: AutoMovieHumanSide,
+    place: Exclude<Place, "side"> | IRestPlace,
+    paired: boolean,
+  ): IResting {
+    const left: boolean = side === "left";
+    function on(
+      target: IAutoMovieMotionFrameTarget,
+      surface: IAutoMovieMotionHumanHand.Surface = "palm",
+    ): IAutoMovieMotionHumanEffectorGoal {
+      return {
+        effector: { type: "hand", side, surface },
+        target,
+        align: "contact",
+      };
+    }
+    if (typeof place !== "string") {
+      const { target, surface, align = "contact", elbow } = place;
+      return {
+        goal: { ...on(target, surface), align, track: "live" },
+        ...(elbow === undefined ? {} : { elbow }),
+      };
+    }
+    switch (place) {
+      case "pocket":
+        return { goal: on({ type: "site", site: sided("pocketFront", side) }) };
+      case "hip":
+        return {
+          goal: on({ type: "site", site: sided("hip", side) }),
+          elbow: AutoMovieMotionHumanBend.arm(side, "hips", 1, 0),
+        };
+      case "behindHead":
+        return {
+          goal: on({
+            type: "place",
+            name: "palmSection",
+            side,
+            bone: "head",
+            region: "headBack",
+            lateral: 0.5,
+            face: "back",
+          }),
+        };
+      case "claspedFront":
+        return {
+          goal: on({
+            type: "place",
+            name: "stack",
+            side,
+            site: "sternum",
+            level: 0.5,
+            facing: left ? "down" : "up",
+            breadths: 0,
+            thicknesses: left ? -0.5 : 0.5,
+          }),
+        };
+      case "claspedBehind":
+        return {
+          goal: on(
+            { type: "site", site: left ? "lowerBack" : "palmLeft" },
+            "handBack",
+          ),
+          hangs: true,
+        };
+      case "crossed": {
+        const arm = {
+          type: "site",
+          site: sided("upperArm", other(side)),
+        } as const;
+        return {
+          goal: on(arm),
+          hand: AutoMovieMotionHumanHand.close({
+            side,
+            target: arm,
+            start: "wrapped",
+            open: { start: "placed" },
+          }),
+        };
+      }
+      case "elbowSupport":
+        return {
+          goal: on({ type: "site", site: sided("elbow", other(side)) }),
+        };
+      case "chinRest":
+        return {
+          goal: on(
+            paired
+              ? {
+                  type: "place",
+                  name: "stack",
+                  side,
+                  site: "chin",
+                  facing: "down",
+                  breadths: left ? -1 : 0,
+                  thicknesses: 0,
+                }
+              : { type: "site", site: "chin" },
+            "fist",
+          ),
+          elbow: AutoMovieMotionHumanBend.arm(side, "hips", 0, 1),
+          hand: AutoMovieMotionHumanHand.shape({
+            side,
+            shape: "fist",
+            start: "start",
+          }),
+        };
+    }
   }
 
   const FOLDS = {
@@ -417,11 +560,20 @@ export namespace AutoMovieMotionHumanRest {
 
   /** A boast. The numbers are authored choices. */
   export const BOAST_AKIMBO = {
-    thumbs: "back", elbows: { out: 1, ahead: 0 },
-    feet: { step: { side: "left", out: 0.9, lift: 0.04, load: 0.35 } }, approach: 0.5, hold: 2.5, retract: 0.6,
+    thumbs: "back",
+    elbows: { out: 1, ahead: 0 },
+    feet: { step: { side: "left", out: 0.9, lift: 0.04, load: 0.35 } },
+    approach: 0.5,
+    hold: 2.5,
+    retract: 0.6,
     body: {
       face: GESTURE_FACES.grin,
-      angles: { chest: [-12, 0, 0], leftShoulder: [-10, 0, 0], rightShoulder: [-10, 0, 0], head: [-10, 0, 0] },
+      angles: {
+        chest: [-12, 0, 0],
+        leftShoulder: [-10, 0, 0],
+        rightShoulder: [-10, 0, 0],
+        head: [-10, 0, 0],
+      },
     },
     swings: [{ angles: { chest: [-3, 0, 0] }, repeat: { perMinute: 48 } }],
   } as const satisfies IBoastAkimbo;
@@ -437,24 +589,55 @@ export namespace AutoMovieMotionHumanRest {
    * @returns The play. The hands are behind the hips at `passed`, joined from `stroke`
    *   to `strokeLeave` and apart again at `parted`.
    */
-  export function handsBehindBack(props: IHandsBehindBack): IAutoMovieMotionHumanPlay {
+  export function handsBehindBack(
+    props: IHandsBehindBack,
+  ): IAutoMovieMotionHumanPlay {
     const { clasp, outer, pass, passing = PLACES.behindHip, retract } = props;
     const inner: AutoMovieHumanSide = other(outer);
     const wrist = { type: "site", site: sided("wrist", inner) } as const;
     return stancePlay({
       name: "handsBehindBack",
       stance: props,
-      before: [{ name: "passed", approach: pass, hands: SIDES.map((side) => ({ side, at: passing })) }],
+      before: [
+        {
+          name: "passed",
+          approach: pass,
+          hands: SIDES.map((side) => ({ side, at: passing })),
+        },
+      ],
       hands: [
-        { side: inner, surface: "handBack", touch: true, at: { type: "site", site: "lowerBack" } },
+        {
+          side: inner,
+          surface: "handBack",
+          touch: true,
+          at: { type: "site", site: "lowerBack" },
+        },
         clasp === "wrist"
           ? { side: outer, touch: true, at: wrist }
-          : { side: outer, surface: "handBack", touch: true, at: { type: "site", site: sided("palm", inner) } },
+          : {
+              side: outer,
+              surface: "handBack",
+              touch: true,
+              at: { type: "site", site: sided("palm", inner) },
+            },
       ],
-      after: [{ name: "parted", approach: pass, hands: SIDES.map((side) => ({ side, at: passing })) }],
-      more: clasp === "wrist" ? [AutoMovieMotionHumanHand.close<string>({
-        side: outer, target: wrist, start: "stroke", ...(retract === undefined ? {} : { end: "strokeLeave" }),
-      })] : [],
+      after: [
+        {
+          name: "parted",
+          approach: pass,
+          hands: SIDES.map((side) => ({ side, at: passing })),
+        },
+      ],
+      more: clasp === "wrist"
+        ? [
+            AutoMovieMotionHumanHand.close<string>({
+              side: outer,
+              target: wrist,
+              start: "stroke",
+              ...(retract === undefined ? {} : { end: "strokeLeave" }),
+            }),
+          ]
+        : [],
     });
   }
 
@@ -504,7 +687,9 @@ export namespace AutoMovieMotionHumanRest {
    *   bearing. Without `retract` the hands stay to the action's end.
    * @returns The play. The hands are folded from `stroke` to `strokeLeave`.
    */
-  export function claspedHandsFront(props: IClaspedHandsFront): IAutoMovieMotionHumanPlay {
+  export function claspedHandsFront(
+    props: IClaspedHandsFront,
+  ): IAutoMovieMotionHumanPlay {
     const { height, over, rub } = props;
     const under: AutoMovieHumanSide = other(over);
     const { swings = [] } = props;
@@ -537,12 +722,20 @@ export namespace AutoMovieMotionHumanRest {
   /** The two usual places of folded hands. The numbers are authored choices. */
   export const FOLDED = {
     low: {
-      from: { region: "abdomen" }, out: 0, up: -0.4, ahead: 0.35,
-      fingers: { x: -0.6, y: -0.8, z: 0.1 }, palm: { x: 0, y: 0, z: -1 },
+      from: { region: "abdomen" },
+      out: 0,
+      up: -0.4,
+      ahead: 0.35,
+      fingers: { x: -0.6, y: -0.8, z: 0.1 },
+      palm: { x: 0, y: 0, z: -1 },
     },
     waist: {
-      from: { region: "abdomen" }, out: 0, up: 0.1, ahead: 0.5,
-      fingers: { x: -1, y: 0.1, z: 0.2 }, palm: { x: 0, y: -0.3, z: -1 },
+      from: { region: "abdomen" },
+      out: 0,
+      up: 0.1,
+      ahead: 0.5,
+      fingers: { x: -1, y: 0.1, z: 0.2 },
+      palm: { x: 0, y: -0.3, z: -1 },
     },
   } as const satisfies Record<string, IHandPlace>;
 
@@ -565,15 +758,37 @@ export namespace AutoMovieMotionHumanRest {
   } as const satisfies Record<string, Omit<IClaspedHandsFront, "over">>;
 
   /** Both palms on the hips, the elbows out. */
-  function akimbo(name: string, props: IHandsOnHips): IAutoMovieMotionHumanPlay {
+  function akimbo(
+    name: string,
+    props: IHandsOnHips,
+  ): IAutoMovieMotionHumanPlay {
     const { thumbs, elbows } = props;
     return stancePlay({
       name,
       stance: props,
-      hands: SIDES.map((side) => ({ side, fingers: "eased", touch: true, at: hipCrest(side, thumbs) })),
+      hands: SIDES.map((side) => ({
+        side,
+        fingers: "eased",
+        touch: true,
+        at: hipCrest(side, thumbs),
+      })),
       arms: {
-        left: { elbow: AutoMovieMotionHumanBend.arm("left", "hips", elbows.out, elbows.ahead) },
-        right: { elbow: AutoMovieMotionHumanBend.arm("right", "hips", elbows.out, elbows.ahead) },
+        left: {
+          elbow: AutoMovieMotionHumanBend.arm(
+            "left",
+            "hips",
+            elbows.out,
+            elbows.ahead,
+          ),
+        },
+        right: {
+          elbow: AutoMovieMotionHumanBend.arm(
+            "right",
+            "hips",
+            elbows.out,
+            elbows.ahead,
+          ),
+        },
       },
     });
   }

@@ -85,14 +85,21 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
   const owner: Int32Array = new Int32Array(vertexCount).fill(-1);
   for (let t: number = 0; t < targets.length; ++t) {
     const target: IAutoMovieMeshMorphTarget = targets[t]!;
-    const vertices: readonly number[] | Uint32Array | null = target.indices ?? null;
+    const vertices: readonly number[] | Uint32Array | null = target.indices ??
+      null;
     const positions: ArrayLike<number> = target.positions;
     const normals: ArrayLike<number> | null = target.normals;
     if (vertices === null) {
       if (normals === null) {
         for (let k: number = 0; k < vertexCount; ++k) {
           const o: number = 3 * k;
-          if (positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0) {
+          if (
+            positions[o] !== 0 ||
+            positions[o +
+            1] !== 0 ||
+            positions[o +
+            2] !== 0
+          ) {
             const existing: number = owner[k]!;
             if (existing === -1) owner[k] = t;
             else join(existing, t);
@@ -102,7 +109,9 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
         for (let k: number = 0; k < vertexCount; ++k) {
           const o: number = 3 * k;
           if (
-            positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0 ||
+            positions[o] !== 0 || positions[o +
+              1] !== 0 || positions[o +
+              2] !== 0 ||
             normals[o] !== 0 || normals[o + 1] !== 0 || normals[o + 2] !== 0
           ) {
             const existing: number = owner[k]!;
@@ -115,7 +124,13 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
       const count: number = vertices.length;
       for (let k: number = 0; k < count; ++k) {
         const o: number = 3 * k;
-        if (positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0) {
+        if (
+          positions[o] !== 0 ||
+          positions[o +
+          1] !== 0 ||
+          positions[o +
+          2] !== 0
+        ) {
           const v: number = vertices[k]!;
           const existing: number = owner[v]!;
           if (existing === -1) owner[v] = t;
@@ -127,7 +142,9 @@ export function splitMeshMorphRegions(mesh: IAutoMovieMesh): IMorphRegion[] {
       for (let k: number = 0; k < count; ++k) {
         const o: number = 3 * k;
         if (
-          positions[o] !== 0 || positions[o + 1] !== 0 || positions[o + 2] !== 0 ||
+          positions[o] !== 0 || positions[o +
+            1] !== 0 || positions[o +
+            2] !== 0 ||
           normals[o] !== 0 || normals[o + 1] !== 0 || normals[o + 2] !== 0
         ) {
           const v: number = vertices[k]!;
@@ -395,7 +412,8 @@ function gatherPiece(
     pieceBuffers.uvs = gatherFloat32(rawUvs, kept, 2);
   else draft.uvs = gather(rawUvs, kept, 2);
   if (mesh.moreUvs !== undefined)
-    draft.moreUvs = mesh.moreUvs.map((set: ArrayLike<number>): number[] => gather(set, kept, 2));
+    draft.moreUvs =
+      mesh.moreUvs.map((set: ArrayLike<number>): number[] => gather(set, kept, 2));
   if (rawColors !== undefined) {
     if (rawColors instanceof Float32Array)
       pieceBuffers.colors = gatherFloat32(rawColors, kept, 3);
@@ -613,7 +631,9 @@ function shadeWhole(
   indices: Uint16Array | Uint32Array | readonly number[],
 ): Float32Array {
   const narrowed: Float32Array =
-    positions instanceof Float32Array ? positions : Float32Array.from(positions);
+    positions instanceof Float32Array
+      ? positions
+      : Float32Array.from(positions);
   return AutoMovieGeometryPrimitiveMeshingOperations.deriveAreaWeightedNormals32(
     narrowed,
     indices,

@@ -1,14 +1,18 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type {
-  IAutoMovieConstructionSkinCut,
-} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionComposedEnd,
 } from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
+import type {
+  IAutoMovieConstructionSkinCut,
+} from "../../geometry/construction/IAutoMovieConstructionSkinCut";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
 
 export function sectionConstructionComposedEnd(
   name: string,
@@ -29,7 +33,9 @@ export function sectionConstructionComposedEnd(
       sum =
         AutoMovieGeometrySolidVector.add(sum, AutoMovieGeometrySolidVector.scale(along, into));
   }
-  const axis: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(sum);
+  const axis: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
+    sum,
+  );
   if (axis === null)
     return refuseGeometry("construction", `the stations of ${name} have no mean direction across its section`);
   const section: IAutoMovieConstructionComposedEnd.ISection = {

@@ -13,6 +13,8 @@ export function addClipSeconds(
   const known: ReadonlySet<number> = new Set(frames.map(({ time }) => time));
   return [
     ...frames,
-    ...[...new Set(seconds)].filter((second) => !known.has(second)).map((second) => readClipFrame(links, numbers, second, false)),
+    ...[...new Set(seconds)].filter((second) => !known.has(second)).map((
+      second,
+    ) => readClipFrame(links, numbers, second, false)),
   ].sort((one, other) => one.time - other.time);
 }

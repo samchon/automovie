@@ -32,6 +32,185 @@ import { runRounds } from "./runRounds";
 import { scoreMovement } from "./scoreMovement";
 import { uniteSpans } from "./uniteSpans";
 
+/**
+ * Move the masses of one step and correct its joints until both fit, and keep the best movement.
+ *
+ * The joints change where the mass lies and what they turn, and the mass changes where the
+ * joints have to reach. So the masses are moved again over the corrected joints, but only while
+ * something tips over: a load that lies elsewhere and still inside of the contacts breaks
+ * nothing. Each round begins at the same movement, so no correction lies on another one.
+ *
+ * What comes too near something else is led around it over the moved masses, because their roots
+ * carry everything that hangs on them. Where the corrected joints come too near again, a further round
+ * asks for what was missing beside the gap.
+ *
+ * A limit of speed or acceleration that every way through the poses passes comes before the balance.
+ * More time moves all later seconds, so what the masses would find at the old ones would be thrown away. Of what the rounds tell,
+ * only that of the movement which is played is kept.
+ *
+ * What additions ask of frames is laid over that movement at the end, because it gives way to
+ * everything that the rounds have settled.
+ *
+ * @param start The movement through the targets of the step.
+ * @param led The same movement with the ways around what comes too near.
+ * @param stretch Asks for the time that the step still lacks.
+ * @param renew Gives the staging for the poses of another movement, because what a strike is asked for
+ *   depends on its pose. Absent, it stays as it is.
+ */
+export function settleStep(
+  declared: ITimed,
+  start: IMovement,
+  led: IMovement,
+  step: number,
+  targets: readonly IPosedTarget[],
+  stretch: (
+    violations: readonly AutoMovieKinematicsBaseChecking.IViolation[],
+  ) => IRetiming,
+  renew: (movement: IMovement) => IAutoMovieStagingResult<ITimed> = () => ({
+    success: true,
+    value: declared,
+  }),
+): IAutoMovieStagingResult<ISettled | IRetimed> {
+  let played: number = 0;
+  const settled: IAutoMovieStagingResult<
+    { readonly type: "best"; readonly round: IStepRound; readonly ended: readonly IRound.IEnded[] } | IRetimed
+  > = runRounds<ILists, IStepRound>({
+    lists: { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0 },
+    play,
+    tell: declared.passes.tell,
+  });
+  if (!settled.success) return settled;
+  if (settled.value.type === "again")
+    return { success: true, value: settled.value };
+  const { round, ended } = settled.value;
+  round.release();
+  const raised: ReturnType<typeof raiseFrames> = raiseFrames(
+    round.timed,
+    round.corrected,
+    step,
+  );
+  return {
+    success: true,
+    value: {
+      ...round.corrected,
+      movement: raised.movement,
+      look: raised.look,
+      type: "settled",
+      timed: round.timed,
+      held: [...round.held, ...raised.held],
+      rounds: [
+        ...round.corrected.rounds,
+        ...round.rounds,
+        ...ended.flatMap((one) => stopped(declared, one, round)),
+        ...raised.rounds,
+      ],
+    },
+  };
+
+  function play(
+    best: IStepRound | null,
+    lists: ILists,
+  ): IAutoMovieStagingResult<IStepRound | IRetimed> {
+    const read: IMovement = best?.corrected.movement ?? led;
+    const own: IAutoMovieStagingResult<ITimed> = best === null
+      ? { success: true, value: declared }
+      : renew(read);
+    if (!own.success) return own;
+    const { timed, release } = holdFindings(own.value);
+    // An influence is measured along the way that the bodies have now, so each round measures it again.
+    const outside: IMovement["outside"] = measureOutside(
+      timed,
+      read.pieces,
+      bodiesOfStep(timed, step),
+      start.outside,
+    );
+    const begin: IMovement = outside === start.outside
+      ? start
+      : { ...start, outside };
+    const moved: ReturnType<typeof moveMasses> = moveMasses(
+      timed,
+      begin,
+      read.pieces,
+      step,
+      targets,
+      lists.masses,
+      `/${played++}`,
+    );
+    if (!moved.success) return moved;
+    const around: IAutoMovieStagingResult<IMovement> = best === null && moved.value.movement === begin
+      ? { success: true, value: { ...led, outside } }
+      : leadAround(timed, moved.value.movement, step, lists.gaps);
+    if (!around.success) return around;
+    const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(
+      timed,
+      around.value,
+      step,
+      targets,
+      {
+        growths: SPAN_GROWTHS - lists.grown,
+        known: lists.spans,
+      },
+    );
+    if (!corrected.success) return corrected;
+    const { movement, look: { checked, distances }, larger, grown } = corrected.value;
+    const below: ReturnType<typeof limitsBelowAdded> = limitsBelowAdded(
+      timed,
+      movement,
+      checked.violations,
+    );
+    const stretched: IRetiming = stretch(below.violations);
+    if (stretched.next !== null)
+      return { success: true, value: stretched.next };
+    below.findings.forEach((finding) => timed.passes.tell(finding));
+
+    const tipped: ReturnType<typeof findTipped> = findTipped(
+      timed,
+      step,
+      checked,
+      lists.masses,
+    );
+    const isMoved: boolean = tipped.violations.some(({ bodies }) =>
+      movement.masses.some((mass) =>
+        mass.bodies.some((body) => bodies.includes(body)),
+      ),
+    );
+    const isAsked: boolean = tipped.asked.some(
+      ({ body, interval: { start: from, end: to } }) =>
+        !lists.masses.some((one) => one.body === body && one.interval.start <= from && to <= one.interval.end),
+    );
+    const pairs: ReturnType<typeof listPairs> = listPairs(
+      timed,
+      step,
+      around.value.gaps ?? lists.gaps,
+      distances.measured,
+      true,
+    );
+    const nearer: readonly IRound.Kind[] = pairs.grown ? ["clearance"] : [];
+    return {
+      success: true,
+      value: {
+        score: scoreMovement(timed.staging, checked),
+        lists: {
+          masses: tipped.asked,
+          gaps: pairs.gaps,
+          spans: larger.length === 0
+            ? lists.spans
+            : uniteSpans([...larger, ...lists.spans]),
+          grown: lists.grown + grown,
+        },
+        grown: [...(isAsked ? ["momentum" as const] : []), ...nearer],
+        open: [...(isMoved || isAsked ? ["momentum" as const] : []), ...nearer],
+        timed: own.value,
+        corrected: corrected.value,
+        held: moved.value.held,
+        tipped: tipped.violations,
+        rounds: stretched.rounds,
+        release,
+      },
+    };
+  }
+}
+
 /** What the rounds of a step have found. Each list only grows. */
 interface ILists {
   /** Bodies on a known way that their contacts do not bear. */
@@ -74,120 +253,6 @@ interface ISettled extends ICorrected {
   readonly held: readonly IAutoMovieStagingHeld[];
 }
 
-/**
- * Move the masses of one step and correct its joints until both fit, and keep the best movement.
- *
- * The joints change where the mass lies and what they turn, and the mass changes where the
- * joints have to reach. So the masses are moved again over the corrected joints, but only while
- * something tips over: a load that lies elsewhere and still inside of the contacts breaks
- * nothing. Each round begins at the same movement, so no correction lies on another one.
- *
- * What comes too near something else is led around it over the moved masses, because their roots
- * carry everything that hangs on them. Where the corrected joints come too near again, a further round
- * asks for what was missing beside the gap.
- *
- * A limit of speed or acceleration that every way through the poses passes comes before the balance.
- * More time moves all later seconds, so what the masses would find at the old ones would be thrown away. Of what the rounds tell,
- * only that of the movement which is played is kept.
- *
- * What additions ask of frames is laid over that movement at the end, because it gives way to
- * everything that the rounds have settled.
- *
- * @param start The movement through the targets of the step.
- * @param led The same movement with the ways around what comes too near.
- * @param stretch Asks for the time that the step still lacks.
- * @param renew Gives the staging for the poses of another movement, because what a strike is asked for
- *   depends on its pose. Absent, it stays as it is.
- */
-export function settleStep(
-  declared: ITimed,
-  start: IMovement,
-  led: IMovement,
-  step: number,
-  targets: readonly IPosedTarget[],
-  stretch: (violations: readonly AutoMovieKinematicsBaseChecking.IViolation[]) => IRetiming,
-  renew: (movement: IMovement) => IAutoMovieStagingResult<ITimed> = () => ({ success: true, value: declared }),
-): IAutoMovieStagingResult<ISettled | IRetimed> {
-  let played: number = 0;
-  const settled: IAutoMovieStagingResult<
-    { readonly type: "best"; readonly round: IStepRound; readonly ended: readonly IRound.IEnded[] } | IRetimed
-  > = runRounds<ILists, IStepRound>({ lists: { masses: [], gaps: led.gaps ?? [], spans: [], grown: 0 }, play, tell: declared.passes.tell });
-  if (!settled.success) return settled;
-  if (settled.value.type === "again") return { success: true, value: settled.value };
-  const { round, ended } = settled.value;
-  round.release();
-  const raised: ReturnType<typeof raiseFrames> = raiseFrames(round.timed, round.corrected, step);
-  return {
-    success: true,
-    value: {
-      ...round.corrected,
-      movement: raised.movement,
-      look: raised.look,
-      type: "settled",
-      timed: round.timed,
-      held: [...round.held, ...raised.held],
-      rounds: [...round.corrected.rounds, ...round.rounds, ...ended.flatMap((one) => stopped(declared, one, round)), ...raised.rounds],
-    },
-  };
-
-  function play(best: IStepRound | null, lists: ILists): IAutoMovieStagingResult<IStepRound | IRetimed> {
-    const read: IMovement = best?.corrected.movement ?? led;
-    const own: IAutoMovieStagingResult<ITimed> = best === null ? { success: true, value: declared } : renew(read);
-    if (!own.success) return own;
-    const { timed, release } = holdFindings(own.value);
-    // An influence is measured along the way that the bodies have now, so each round measures it again.
-    const outside: IMovement["outside"] = measureOutside(timed, read.pieces, bodiesOfStep(timed, step), start.outside);
-    const begin: IMovement = outside === start.outside ? start : { ...start, outside };
-    const moved: ReturnType<typeof moveMasses> = moveMasses(timed, begin, read.pieces, step, targets, lists.masses, `/${played++}`);
-    if (!moved.success) return moved;
-    const around: IAutoMovieStagingResult<IMovement> = best === null && moved.value.movement === begin
-      ? { success: true, value: { ...led, outside } }
-      : leadAround(timed, moved.value.movement, step, lists.gaps);
-    if (!around.success) return around;
-    const corrected: IAutoMovieStagingResult<ICorrected> = correctSpans(timed, around.value, step, targets, {
-      growths: SPAN_GROWTHS - lists.grown,
-      known: lists.spans,
-    });
-    if (!corrected.success) return corrected;
-    const { movement, look: { checked, distances }, larger, grown } = corrected.value;
-    const below: ReturnType<typeof limitsBelowAdded> = limitsBelowAdded(timed, movement, checked.violations);
-    const stretched: IRetiming = stretch(below.violations);
-    if (stretched.next !== null) return { success: true, value: stretched.next };
-    below.findings.forEach((finding) => timed.passes.tell(finding));
-
-    const tipped: ReturnType<typeof findTipped> = findTipped(timed, step, checked, lists.masses);
-    const isMoved: boolean = tipped.violations.some(({ bodies }) =>
-      movement.masses.some((mass) => mass.bodies.some((body) => bodies.includes(body))),
-    );
-    const isAsked: boolean = tipped.asked.some(
-      ({ body, interval: { start: from, end: to } }) =>
-        !lists.masses.some((one) => one.body === body && one.interval.start <= from && to <= one.interval.end),
-    );
-    const pairs: ReturnType<typeof listPairs> = listPairs(timed, step, around.value.gaps ?? lists.gaps, distances.measured, true);
-    const nearer: readonly IRound.Kind[] = pairs.grown ? ["clearance"] : [];
-    return {
-      success: true,
-      value: {
-        score: scoreMovement(timed.staging, checked),
-        lists: {
-          masses: tipped.asked,
-          gaps: pairs.gaps,
-          spans: larger.length === 0 ? lists.spans : uniteSpans([...larger, ...lists.spans]),
-          grown: lists.grown + grown,
-        },
-        grown: [...(isAsked ? ["momentum" as const] : []), ...nearer],
-        open: [...(isMoved || isAsked ? ["momentum" as const] : []), ...nearer],
-        timed: own.value,
-        corrected: corrected.value,
-        held: moved.value.held,
-        tipped: tipped.violations,
-        rounds: stretched.rounds,
-        release,
-      },
-    };
-  }
-}
-
 /** Tell what is still missed of a kind whose rounds were used up. */
 function stopped(
   { staging }: ITimed,
@@ -195,13 +260,23 @@ function stopped(
   { tipped, corrected }: IStepRound,
 ): readonly IAutoMovieStagingReportRound[] {
   const missed: readonly IAutoMovieResolvedViolation[] =
-    kind === "momentum" ? tipped : kind === "clearance" ? corrected.look.checked.violations.filter((one) => isTooNear(staging, one)) : [];
+    kind === "momentum"
+      ? tipped
+      : kind === "clearance"
+        ? corrected.look.checked.violations.filter((one) =>
+            isTooNear(staging, one),
+          )
+        : [];
   if (missed.length === 0) return [];
-  const worst = missed.reduce((one, other) => (other.remains.value < one.remains.value ? other : one));
+  const worst = missed.reduce(
+    (one, other) => (other.remains.value < one.remains.value ? other : one),
+  );
   return [
     {
       work: kind,
-      bodies: [...new Set(missed.flatMap(({ bodies }) => Array.from(bodies, (body) => staging.bodies[body]!.id)))],
+      bodies: [
+        ...new Set(missed.flatMap(({ bodies }) => Array.from(bodies, (body) => staging.bodies[body]!.id))),
+      ],
       interval: {
         start: Math.min(...missed.map(({ interval }) => interval.start)),
         end: Math.max(...missed.map(({ interval }) => interval.end)),

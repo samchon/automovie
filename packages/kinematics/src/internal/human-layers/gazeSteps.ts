@@ -12,13 +12,19 @@ export function gazeSteps(
   let pitch: number = 0;
   let yaw: number = 0;
   let second: number = start;
-  for (let i = 0; ; i += 3) {
+  for (let i = 0;; i += 3) {
     second += pause[0] + (pause[1] - pause[0]) * random.float(i);
     // Every point of the ring is as likely as another.
-    const radius: number = Math.sqrt(reach[0] ** 2 + (reach[1] ** 2 - reach[0] ** 2) * random.float(i + 1));
+    const radius: number = Math.sqrt(
+      reach[0] ** 2 + (reach[1] ** 2 - reach[0] ** 2) * random.float(i + 1),
+    );
     const angle: number = 2 * Math.PI * random.float(i + 2);
-    const goal: readonly [number, number] = [radius * Math.sin(angle), radius * Math.cos(angle)];
-    const stop: number = second + saccadeSeconds(Math.hypot(goal[0] - pitch, goal[1] - yaw));
+    const goal: readonly [number, number] = [
+      radius * Math.sin(angle),
+      radius * Math.cos(angle),
+    ];
+    const stop: number = second +
+      saccadeSeconds(Math.hypot(goal[0] - pitch, goal[1] - yaw));
     if (stop > end) return { down, left };
     down.push({ start: second, end: stop, change: goal[0] - pitch });
     left.push({ start: second, end: stop, change: goal[1] - yaw });

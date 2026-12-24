@@ -1,13 +1,13 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelPhysics,
 } from "@automovie/interface";
 
-import type { IStageImplementRod } from "./IStageImplementRod";
 import { touching } from "../contact-surfaces/touching";
+import type { IStageImplementRod } from "./IStageImplementRod";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
  * A field gun's implement: round rods stacked along `+Y` from its working end at

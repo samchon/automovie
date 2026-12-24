@@ -6,4 +6,11 @@ const digestLength: number = "sha256:".length + 64;
 const headerLength: number = signature.length + digestLength + 8 + 8 + 4;
 const recordLength: number = 13 * Float64Array.BYTES_PER_ELEMENT;
 
-export const archiveLayout = { protocol, encoder, signature, digestLength, headerLength, recordLength };
+export const archiveLayout = {
+  protocol,
+  encoder,
+  signature,
+  digestLength,
+  headerLength,
+  recordLength,
+};

@@ -23,9 +23,17 @@ export function settleHumanScalpHair(input: IAutoMovieHumanScalpHair): {
 } {
   const findings: IHumanAppearanceFinding[] = [];
   if (input.length === 0) return { hair: input, findings };
-  const { lift, ...rest }: IAutoMovieHumanScalpHair = settleHumanFields("hair", input, {
-    length: [0, 1500], density: [10, 400], lift: [0, 40], recession: [-20, 60],
-  }, findings);
+  const { lift, ...rest }: IAutoMovieHumanScalpHair = settleHumanFields(
+    "hair",
+    input,
+    {
+      length: [0, 1500],
+      density: [10, 400],
+      lift: [0, 40],
+      recession: [-20, 60],
+    },
+    findings,
+  );
   const shaped: boolean = isHumanHairlineShaped(rest.hairline);
   if (!shaped)
     findings.push({ path: "hair.hairline", reason: `${rest.hairline} has no measured boundary, and the round one is drawn.` });
@@ -37,7 +45,9 @@ export function settleHumanScalpHair(input: IAutoMovieHumanScalpHair): {
     });
   const hair: IAutoMovieHumanScalpHair = {
     ...rest,
-    style: typeof rest.style === "object" ? settleHumanHairDesign(rest.style, findings) : rest.style,
+    style: typeof rest.style === "object"
+      ? settleHumanHairDesign(rest.style, findings)
+      : rest.style,
     hairline: shaped ? rest.hairline : "round",
     ...(lift === undefined || !parted ? {} : { lift }),
   };

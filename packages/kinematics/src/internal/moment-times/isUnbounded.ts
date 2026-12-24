@@ -4,5 +4,8 @@ import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKin
 export function isUnbounded(
   { speed, acceleration, braking, wants }: AutoMovieKinematicsMeetingTime.IGoer,
 ): boolean {
-  return speed === null && acceleration === null && braking === null && wants === null;
+  return speed === null &&
+    acceleration === null &&
+    braking === null &&
+    wants === null;
 }

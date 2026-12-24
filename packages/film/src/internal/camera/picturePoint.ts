@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 // Godot 7c97c297793c camera_3d.cpp:410–431,565–588. Reject clipped depths
 // before perspective division and convert to picture coordinates, y down.

@@ -1,5 +1,5 @@
-import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 import * as THREE from "three";
+import { RectAreaLightUniformsLib } from "three/examples/jsm/lights/RectAreaLightUniformsLib.js";
 
 /**
  * Install the `RectAreaLight` BRDF lookup tables exactly once per process.

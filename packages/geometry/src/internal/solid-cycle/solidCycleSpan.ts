@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
-
 /**
  * Read a hole's or island's lowest and highest unwrapped phase.
  *

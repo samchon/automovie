@@ -11,7 +11,10 @@ export function readHumanBellySection(
   sections: readonly IHumanMuscleBelly.ISection[],
   place: number,
 ): IHumanMuscleBelly.ISection {
-  const at: number = Math.min(sections.at(-1)!.at, Math.max(sections[0]!.at, place));
+  const at: number = Math.min(
+    sections.at(-1)!.at,
+    Math.max(sections[0]!.at, place),
+  );
   let j: number = 1;
   while (sections[j]!.at < at) ++j;
   const a: IHumanMuscleBelly.ISection = sections[j - 1]!;

@@ -4,10 +4,10 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import type {
   IAutoMoviePlanContourSlabs64Props,
 } from "../../../geometry/curve/IAutoMoviePlanContourSlabs64Props";
+import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 
 /**
  * Address explicit intervals and events in the retained adjacent cuts.

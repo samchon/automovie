@@ -20,8 +20,16 @@ export function sampleSurface(
         return [positions[at]!, positions[at + 1]!, positions[at + 2]!];
       },
     );
-    const u: AutoMovieVector3Tuple = [b![0] - a![0], b![1] - a![1], b![2] - a![2]];
-    const v: AutoMovieVector3Tuple = [c![0] - a![0], c![1] - a![1], c![2] - a![2]];
+    const u: AutoMovieVector3Tuple = [
+      b![0] - a![0],
+      b![1] - a![1],
+      b![2] - a![2],
+    ];
+    const v: AutoMovieVector3Tuple = [
+      c![0] - a![0],
+      c![1] - a![1],
+      c![2] - a![2],
+    ];
     const cross: AutoMovieVector3Tuple = [
       u[1] * v[2] - u[2] * v[1],
       u[2] * v[0] - u[0] * v[2],

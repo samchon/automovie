@@ -34,15 +34,25 @@ import { writeMovement } from "./writeMovement";
  */
 export function playStaging(
   services: IPasses,
-  read: (decided: readonly IAutoMovieResolvedDecision[]) => IAutoMovieStagingResult<ILegRead, ILegRead | null>,
+  read: (
+    decided: readonly IAutoMovieResolvedDecision[],
+  ) => IAutoMovieStagingResult<ILegRead, ILegRead | null>,
 ): IAutoMovieStagingResult<IDrawn, ILegRead | null> {
   const findings: IPasses.IFinding[] = [];
-  const passes: IPasses = { ...services, tell: (finding) => findings.push(finding) };
+  const passes: IPasses = {
+    ...services,
+    tell: (finding) => findings.push(finding),
+  };
   const legs: IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> = playLegs({
     passes,
     read,
     play: playLeg,
-    write: (timed, movement, loose, end) => writeMovement(timed, movement, { part: "", loose, ...(end === undefined ? {} : { end }) }),
+    write: (timed, movement, loose, end) =>
+      writeMovement(timed, movement, {
+        part: "",
+        loose,
+        ...(end === undefined ? {} : { end }),
+      }),
   });
   if (!legs.success) return legs;
   const { played, motion } = legs.value;
@@ -92,6 +102,12 @@ function writeLaid(
     ({ statement }) => statement.type === "base" || statement.type === "path",
   );
   if (!isStated) return { success: true, value: null };
-  const bare: IAutoMovieStagingResult<IMovement> = playMovement(timed, { ...movement, corrections: [], raised: [] });
-  return bare.success ? writeMovement(timed, bare.value, { part: "/laid", loose: [] }) : bare;
+  const bare: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
+    ...movement,
+    corrections: [],
+    raised: [],
+  });
+  return bare.success
+    ? writeMovement(timed, bare.value, { part: "/laid", loose: [] })
+    : bare;
 }

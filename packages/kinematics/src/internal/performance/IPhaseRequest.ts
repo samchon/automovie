@@ -1,12 +1,12 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanPhases,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieProficiency,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import type { IPhaseInputs } from "../phase-clock/IPhaseInputs";
 import type { readDefence } from "../human-strike/readDefence";
+import type { IPhaseInputs } from "../phase-clock/IPhaseInputs";
 
 export interface IPhaseRequest {
   readonly entered?: IPhaseInputs["entered"];

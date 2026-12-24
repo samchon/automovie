@@ -8,10 +8,10 @@ import {
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieEntity,
-  IAutoMovieMotionPose as Pose,
   IAutoMovieQuaternion,
   IAutoMovieResult,
   IAutoMovieRigidTransform,
+  IAutoMovieMotionPose as Pose,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -138,7 +138,9 @@ export function prepareStridePose(
       "Stride figures require a steady straight course.",
     );
 
-  const speed = steady ? sampleRoute(clock.route, clock.start).speed : undefined;
+  const speed = steady
+    ? sampleRoute(clock.route, clock.start).speed
+    : undefined;
   for (const [i, limb] of source.table.limbs.entries()) {
     const effector = rig.entity.effectors.find(
       (row) => row.id === limb.effector,
@@ -212,7 +214,10 @@ export function prepareStridePose(
     readPerformance,
   );
 
-  const canonicalCycle: boolean = steady && !load && !figures && clock.period > 0;
+  const canonicalCycle: boolean = steady &&
+    !load &&
+    !figures &&
+    clock.period > 0;
   const stanceFolds = new Map<string, { time: number; angle: number }[]>();
   function normalizeBoundary(t: number): number {
     if (!canonicalCycle) return t;
@@ -241,21 +246,23 @@ export function prepareStridePose(
       else list.push({ time: keyTime, angle: vals[0]! });
     }
   }
-  const stanceFoldReaders = effectorIds.map((id) => (boundaryTime: number): number | undefined => {
-    const list = stanceFolds.get(id);
-    if (!list || list.length === 0) return undefined;
-    const keyTime = normalizeBoundary(boundaryTime);
-    let best: number | undefined;
-    let bestGap = 1e-6;
-    for (const row of list) {
-      const gap = Math.abs(row.time - keyTime);
-      if (gap < bestGap) {
-        bestGap = gap;
-        best = row.angle;
+  const stanceFoldReaders = effectorIds.map(
+    (id) => (boundaryTime: number): number | undefined => {
+      const list = stanceFolds.get(id);
+      if (!list || list.length === 0) return undefined;
+      const keyTime = normalizeBoundary(boundaryTime);
+      let best: number | undefined;
+      let bestGap = 1e-6;
+      for (const row of list) {
+        const gap = Math.abs(row.time - keyTime);
+        if (gap < bestGap) {
+          bestGap = gap;
+          best = row.angle;
+        }
       }
-    }
-    return best;
-  });
+      return best;
+    },
+  );
 
   // Solve one decisive instant during preparation; returns refusal finding on
   // infeasibility without throwing RangeError.
@@ -316,7 +323,9 @@ export function prepareStridePose(
     for (let round = 0; round < maxRounds; ++round) {
       let correction: number = 0;
       let failed = false;
-      const clinicalAngles: Record<string, readonly number[]> = Object.create(null);
+      const clinicalAngles: Record<string, readonly number[]> = Object.create(
+        null,
+      );
       for (const target of targets) {
         const applied = target!.apply(drop, links, clinicalAngles);
         if (!applied.ok) {
@@ -408,9 +417,7 @@ export function prepareStridePose(
     clock.period > 0 &&
     clock.end - clock.start > clock.period;
   const domainStart: number = clock.start;
-  const domainEnd: number = periodic
-    ? clock.start + clock.period
-    : clock.end;
+  const domainEnd: number = periodic ? clock.start + clock.period : clock.end;
 
   const seedTimes = new Set<number>([domainStart, domainEnd]);
   const period: number = clock.period;
@@ -447,7 +454,10 @@ export function prepareStridePose(
     if (clock.contacts) {
       for (const limbContacts of clock.contacts) {
         for (const c of limbContacts) {
-          for (const t of [c.start, c.start + c.duration * 0.5, c.start + c.duration]) {
+          for (
+            const t of
+            [c.start, c.start + c.duration * 0.5, c.start + c.duration]
+          ) {
             if (t >= domainStart && t <= domainEnd) seedTimes.add(t);
           }
         }
@@ -620,7 +630,8 @@ export function prepareStridePose(
     readonly ((angleDeg: number) => IAutoMovieQuaternion)[]
   >();
   for (const limb of limbs) {
-    for (const spec of limb.clinicalSpec) clinicalTurns.set(spec.id, spec.turns);
+    for (const spec of limb.clinicalSpec)
+      clinicalTurns.set(spec.id, spec.turns);
   }
 
   function interpolateFittedPair(
@@ -651,7 +662,13 @@ export function prepareStridePose(
       const turns = clinicalTurns.get(id);
       const angA = a.clinicalAngles[id];
       const angB = b.clinicalAngles[id];
-      if (turns && angA && angB && angA.length === turns.length && angB.length === turns.length) {
+      if (
+        turns &&
+        angA &&
+        angB &&
+        angA.length === turns.length &&
+        angB.length === turns.length
+      ) {
         // Interpolate clinical coordinates linearly inside their convex ROM box
         // so locked axes (e.g. twist [0, 0]) remain identically zero without SLERP drift.
         let local = Q.identity();
@@ -697,15 +714,25 @@ export function prepareStridePose(
     readonly cz: number;
   }[] = [];
   for (const limb of source.table.limbs) {
-    const effector = rig.entity.effectors.find((row) => row.id === limb.effector)!;
+    const effector = rig.entity.effectors.find(
+      (row) => row.id === limb.effector,
+    )!;
     const chainLinks = effector.chain.map((id, i) => {
       const f = i === 0
         ? rest.links[id]!
-        : { position: boneMap.get(id)!.rest.translation, rotation: boneMap.get(id)!.rest.rotation };
+        : {
+            position: boneMap.get(id)!.rest.translation,
+            rotation: boneMap.get(id)!.rest.rotation,
+          };
       return {
         id,
-        px: f.position.x, py: f.position.y, pz: f.position.z,
-        rx: f.rotation.x, ry: f.rotation.y, rz: f.rotation.z, rw: f.rotation.w,
+        px: f.position.x,
+        py: f.position.y,
+        pz: f.position.z,
+        rx: f.rotation.x,
+        ry: f.rotation.y,
+        rz: f.rotation.z,
+        rw: f.rotation.w,
       };
     });
     effectorChains.push({
@@ -745,7 +772,10 @@ export function prepareStridePose(
         qz = nw * lz + nx * ly - ny * lx + nz * lw;
         qw = nw * lw - nx * lx - ny * ly - nz * lz;
       } else {
-        qx = nx; qy = ny; qz = nz; qw = nw;
+        qx = nx;
+        qy = ny;
+        qz = nz;
+        qw = nw;
       }
     }
     const tx = 2 * (qy * spec.cz - qz * spec.cy);
@@ -801,7 +831,11 @@ export function prepareStridePose(
         const localA = evalEffectorLocal(spec, interp.links);
         const localB = evalEffectorLocal(spec, solvedMid.value.fitted.links);
         const err = sameRootRot
-          ? Math.hypot(localA.x - localB.x, (localA.y - localB.y) + dyDrop, localA.z - localB.z)
+          ? Math.hypot(
+              localA.x - localB.x,
+              (localA.y - localB.y) + dyDrop,
+              localA.z - localB.z,
+            )
           : V.distance(toWorldA!(localA), toWorldB!(localB));
         if (err > maxErr) maxErr = err;
       }
@@ -825,7 +859,9 @@ export function prepareStridePose(
       withers,
       ...effectorIds.map((): number => 0.05 * withers),
     ];
-    const readShellFrames = (pose: Pose): readonly IAutoMovieRigidTransform[] => {
+    const readShellFrames = (
+      pose: Pose,
+    ): readonly IAutoMovieRigidTransform[] => {
       const posed = rig.pose(pose);
       const out: IAutoMovieRigidTransform[] = [pose.root];
       for (const id of effectorIds) {
@@ -847,7 +883,9 @@ export function prepareStridePose(
         const a = keys[leftIdx]!;
         const b = keys[rightIdx]!;
         const span = b.time - a.time;
-        const u = span > 0 ? Math.max(0, Math.min(1, (sampleTime - a.time) / span)) : 0;
+        const u = span > 0
+          ? Math.max(0, Math.min(1, (sampleTime - a.time) / span))
+          : 0;
         return readShellFrames(interpolateFittedPair(a, b, u, sampleTime));
       },
     );

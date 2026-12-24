@@ -1,12 +1,15 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
+import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
 import { phase as basisPhase } from "../engineLoftSectionBasis/phase";
 import { phase as nativePhase } from "../engineLoftSectionNative/phase";
 import type { Family } from "./Family";
-import type { ILoftSectionBasis } from "../engineLoftSectionBasis/ILoftSectionBasis";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
-import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
-import type { IAutoMovieLoftSectionPhase } from "../../../geometry/loft/IAutoMovieLoftSectionPhase";
 
 /** Read a complete endpoint family's values without station derivatives. */
 export function familyPhase(

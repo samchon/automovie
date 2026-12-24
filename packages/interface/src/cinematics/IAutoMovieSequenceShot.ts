@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
 import type { IAutoMovieNodeChannel } from "../core/IAutoMovieNodeChannel";
 import type { IAutoMovieEventTrim } from "./IAutoMovieEventTrim";
 import type { IAutoMovieShot } from "./IAutoMovieShot";

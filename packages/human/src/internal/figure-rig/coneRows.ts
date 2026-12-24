@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
-import type { IAutoMovieJointConstraint, IAutoMovieRigRangeBy } from "@automovie/interface";
+import type {
+  IAutoMovieJointConstraint,
+  IAutoMovieRigRangeBy,
+} from "@automovie/interface";
 
 import { ROW_MISS } from "./ROW_MISS";
 import { sampleLaw } from "./sampleLaw";
@@ -14,34 +17,56 @@ import { sampleLaw } from "./sampleLaw";
  *
  * @returns The rows, or `null` where the range is the same at every flexion.
  */
-export function coneRows({ flexion, abduction, abductionFlexed, swingDeg }: IAutoMovieJointConstraint): readonly IAutoMovieRigRangeBy.IRow[] | null {
+export function coneRows(
+  { flexion, abduction, abductionFlexed, swingDeg }: IAutoMovieJointConstraint,
+): readonly IAutoMovieRigRangeBy.IRow[] | null {
   if (!flexion || !abduction) return null;
   const { min, max } = abduction;
   const greatest: number = Math.max(max, abductionFlexed?.max ?? max);
-  const bends: readonly number[] = [flexion.min, flexion.max, ...(abductionFlexed ? [0, abductionFlexed.flexion] : [])];
+  const bends: readonly number[] = [
+    flexion.min,
+    flexion.max,
+    ...(abductionFlexed ? [0, abductionFlexed.flexion] : []),
+  ];
   const bound: boolean = swingDeg !== undefined && swingDeg !== null
     && bends.some((bend) => Math.max(greatest, -min) > beside(bend));
   if (!abductionFlexed && !bound) return null;
 
   // The laws bend sharply where one of them takes over from another, so each piece is sampled alone.
-  const corners: readonly number[] = !bound ? [] : [greatest, max, -min].flatMap((angle) => [beside(angle), -beside(angle)]);
+  const corners: readonly number[] = !bound
+    ? []
+    : [greatest, max, -min].flatMap((angle) => [beside(angle), -beside(angle)]);
   const ends: readonly number[] = [...new Set([...bends, ...corners])]
     .filter((bend) => bend >= flexion.min && bend <= flexion.max).sort((a, b) => a - b);
-  const places: ReadonlySet<number> = new Set(ends.slice(1).flatMap((end, index) =>
-    [least, most].flatMap((law) => sampleLaw(ends[index]!, end, law, ROW_MISS).map(({ at }) => at))));
-  return [...places].sort((a, b) => a - b).map((at) => ({ at, least: least(at), most: most(at) }));
+  const places: ReadonlySet<number> = new Set(
+    ends.slice(1).flatMap((end, index) =>
+      [least, most].flatMap((law) =>
+        sampleLaw(ends[index]!, end, law, ROW_MISS).map(({ at }) => at),
+      ),
+    ),
+  );
+  return [...places].sort((a, b) => a - b).map((at) => ({
+    at,
+    least: least(at),
+    most: most(at),
+  }));
 
   /** The greatest angle about one axis beside an angle about the other. */
   function beside(angle: number): number {
     if (swingDeg === undefined || swingDeg === null) return 180;
-    const [whole, half] = [M.cos(M.radians(swingDeg / 2)), M.cos(M.radians(angle / 2))];
+    const [whole, half] = [
+      M.cos(M.radians(swingDeg / 2)),
+      M.cos(M.radians(angle / 2)),
+    ];
     return whole >= half ? 0 : 2 * M.degrees(M.acos(whole / half));
   }
   function least(bend: number): number {
     return 0 - Math.min(-min, beside(bend));
   }
   function most(bend: number): number {
-    const share: number = abductionFlexed ? Math.min(1, Math.max(0, bend / abductionFlexed.flexion)) : 0;
+    const share: number = abductionFlexed
+      ? Math.min(1, Math.max(0, bend / abductionFlexed.flexion))
+      : 0;
     return Math.min(max + share * (greatest - max), beside(bend));
   }
 }

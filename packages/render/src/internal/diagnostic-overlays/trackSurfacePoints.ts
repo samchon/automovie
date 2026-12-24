@@ -45,10 +45,15 @@ export function trackSurfacePoints(
     camera,
     new Set(points.map(({ path }: IAutoMovieDrawnSurfacePoint): string => path)),
   );
-  const frameRay: IPreparedFrameInspectionRay = prepareFrameInspectionRay(camera);
+  const frameRay: IPreparedFrameInspectionRay = prepareFrameInspectionRay(
+    camera,
+  );
   const rays: ITrackRay[] = [];
   const tracked: IAutoMovieTrackedPoint[] = points.map(
-    (point: IAutoMovieDrawnSurfacePoint, index: number): IAutoMovieTrackedPoint => {
+    (
+      point: IAutoMovieDrawnSurfacePoint,
+      index: number,
+    ): IAutoMovieTrackedPoint => {
       const triangle: IInspectionSurface | null = readPointTriangle(
         scene,
         owners.get(point.path),

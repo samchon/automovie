@@ -7,7 +7,8 @@ import { KIND } from "./KIND";
 import { LARGE } from "./LARGE";
 import { compareKeys } from "./compareKeys";
 
-const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
+const IS_LITTLE_ENDIAN: boolean = new Uint8Array(new Uint16Array([1]).buffer)[0] ===
+  1;
 
 /**
  * Write plain data as bytes, so that equal content gives equal bytes.
@@ -76,7 +77,9 @@ export function encode(
     const name: string = Object.prototype.toString.call(data).slice(8, -1);
     const kind: IBufferKind | undefined = BUFFERS.get(name);
     if (!kind) throw new TypeError(`Unknown compiler buffer: ${name}`);
-    const owner: ArrayBufferLike = ArrayBuffer.isView(data) ? data.buffer : data;
+    const owner: ArrayBufferLike = ArrayBuffer.isView(data)
+      ? data.buffer
+      : data;
     const start: number = ArrayBuffer.isView(data) ? data.byteOffset : 0;
     const size: number = data.byteLength;
     const { width }: IBufferKind = kind;
@@ -87,7 +90,11 @@ export function encode(
     const at: number = reserve(size);
     const raw: Uint8Array = new Uint8Array(owner, start, size);
     if (width === 1 || IS_LITTLE_ENDIAN) bytes.set(raw, at);
-    else for (let i: number = 0; i < size; ++i) bytes[at + i] = raw[i - i % width + width - 1 - i % width]!;
+    else for (let i: number = 0; i < size; ++i)
+      bytes[at +
+      i] = raw[i - i % width + width -
+      1 -
+      i % width]!;
     kind.settle?.(view, at, at + size);
   }
 
@@ -104,7 +111,8 @@ export function encode(
     length(entries.size);
     const keys: unknown[] = [...entries.keys()].sort(compareKeys);
     for (let i: number = 0; i < keys.length; ++i) {
-      if (i > 0 && compareKeys(keys[i - 1], keys[i]) === 0) throw new TypeError("Duplicate structural map key");
+      if (i > 0 && compareKeys(keys[i - 1], keys[i]) === 0)
+        throw new TypeError("Duplicate structural map key");
       write(keys[i]);
       write(entries.get(keys[i]));
     }
@@ -112,10 +120,13 @@ export function encode(
 
   function record(item: object): void {
     const prototype: unknown = Object.getPrototypeOf(item);
-    if (prototype !== null && prototype !== Object.prototype) throw new TypeError("Expected plain compiler data");
+    if (prototype !== null && prototype !== Object.prototype)
+      throw new TypeError("Expected plain compiler data");
     tag(KIND.record);
     // By code units. The names of a record are unlike each other.
-    const names: string[] = Object.keys(item).sort((a: string, b: string): number => (a < b ? -1 : 1));
+    const names: string[] = Object.keys(item).sort(
+      (a: string, b: string): number => (a < b ? -1 : 1),
+    );
     length(names.length);
     for (const name of names) {
       string(name);
@@ -133,7 +144,8 @@ export function encode(
       case "number": {
         tag(KIND.number);
         const at: number = reserve(8);
-        if (Number.isNaN(item)) view.setBigUint64(at, 0x7ff8000000000000n, true);
+        if (Number.isNaN(item))
+          view.setBigUint64(at, 0x7ff8000000000000n, true);
         else view.setFloat64(at, item, true);
         return;
       }
@@ -147,16 +159,23 @@ export function encode(
         break;
       case "function":
       case "symbol":
-        throw new TypeError("A compiler value cannot retain a function or symbol");
+        throw new TypeError(
+          "A compiler value cannot retain a function or symbol",
+        );
     }
-    if (handles?.has(item)) throw new Error("A query handle escaped its request");
+    if (handles?.has(item))
+      throw new Error("A query handle escaped its request");
     // Nothing encloses the value itself.
-    const known: string | null | undefined = active.size > 0 ? kept?.get(item)?.digest : undefined;
+    const known: string | null | undefined = active.size > 0
+      ? kept?.get(item)?.digest
+      : undefined;
     if (known) return name(known);
     const [start, paid]: readonly [number, number] = [offset, payload];
     content(item);
     if (!kept || active.size === 0 || offset - start < LARGE) return;
-    const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(bytes.subarray(start, offset));
+    const digest: string = AutoMovieGeometryPicture.digestAutoMovieBytes(
+      bytes.subarray(start, offset),
+    );
     offset = start;
     payload = paid;
     name(digest);
@@ -181,5 +200,9 @@ export function encode(
   }
 
   write(value);
-  return { bytes: bytes.subarray(0, offset), owners, overhead: offset - payload };
+  return {
+    bytes: bytes.subarray(0, offset),
+    owners,
+    overhead: offset - payload,
+  };
 }

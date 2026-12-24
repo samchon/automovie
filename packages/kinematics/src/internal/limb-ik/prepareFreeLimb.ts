@@ -3,7 +3,11 @@ import {
   AutoMovieGeometryRotationOperations as R,
   AutoMovieGeometryTwoBoneReachOperations as Triangle,
 } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieTwoBoneIK, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTwoBoneIK,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILimbCandidate } from "./ILimbCandidate";
 import type { ILimbFailure } from "./ILimbFailure";
@@ -23,9 +27,16 @@ export function prepareFreeLimb(
   const minimum: number = Math.abs(a - b);
   const maximum: number = a + b;
   if (minimum === maximum) return { success: false, type: "uncertain" };
-  const triangle: ReturnType<typeof Triangle.prepareSolveTwoBoneIK> = Triangle.prepareSolveTwoBoneIK(a, b);
-  const aimUpper: ReturnType<typeof R.prepareShortestArcFrom> = R.prepareShortestArcFrom(first);
-  const aimLower: ReturnType<typeof R.prepareShortestArcFrom> = R.prepareShortestArcFrom(second);
+  const triangle: ReturnType<typeof Triangle.prepareSolveTwoBoneIK> = Triangle.prepareSolveTwoBoneIK(
+    a,
+    b,
+  );
+  const aimUpper: ReturnType<typeof R.prepareShortestArcFrom> = R.prepareShortestArcFrom(
+    first,
+  );
+  const aimLower: ReturnType<typeof R.prepareShortestArcFrom> = R.prepareShortestArcFrom(
+    second,
+  );
   function place(
     target: ILimbTarget,
     distance: number,
@@ -35,14 +46,36 @@ export function prepareFreeLimb(
   ): ILimbCandidate | ILimbFailure {
     const plane: IAutoMovieVector3 = target.twistRadians === 0
       ? normal
-      : Q.rotateVector(R.axisAngle(direction, target.twistRadians * R.RAD2DEG), normal);
-    const turn: ReturnType<typeof Q.prepareAxisAngle> = Q.prepareAxisAngle(plane);
+      : Q.rotateVector(
+          R.axisAngle(direction, target.twistRadians * R.RAD2DEG),
+          normal,
+        );
+    const turn: ReturnType<typeof Q.prepareAxisAngle> = Q.prepareAxisAngle(
+      plane,
+    );
     const angles: IAutoMovieTwoBoneIK = triangle(distance);
-    const lift: number = distance >= maximum ? 0 : distance <= minimum ? (a < b ? 180 : 0) : angles.lift;
-    const bend: number = distance >= maximum ? 180 : distance <= minimum ? 0 : angles.bend;
-    const root: IAutoMovieQuaternion = aimUpper(Q.rotateVector(turn(lift), direction));
-    const forearm: IAutoMovieVector3 = Q.rotateVector(turn(lift + bend - 180), direction);
-    const elbow: IAutoMovieQuaternion = aimLower(Q.rotateVector(Q.inverse(root), forearm));
+    const lift: number = distance >= maximum
+      ? 0
+      : distance <= minimum
+        ? a < b
+          ? 180
+          : 0
+        : angles.lift;
+    const bend: number = distance >= maximum
+      ? 180
+      : distance <= minimum
+        ? 0
+        : angles.bend;
+    const root: IAutoMovieQuaternion = aimUpper(
+      Q.rotateVector(turn(lift), direction),
+    );
+    const forearm: IAutoMovieVector3 = Q.rotateVector(
+      turn(lift + bend - 180),
+      direction,
+    );
+    const elbow: IAutoMovieQuaternion = aimLower(
+      Q.rotateVector(Q.inverse(root), forearm),
+    );
     return measureLimb(first, second, root, elbow, target, reachError, false);
   }
   return { success: true, minimum, maximum, place };

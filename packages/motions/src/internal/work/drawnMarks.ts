@@ -20,36 +20,65 @@ import type { IWorkBeat } from "./IWorkBeat";
  * @param from The instant the hand sets off.
  * @param after The instant it is back.
  */
-export function drawnMarks(props: drawnMarks.IDrawing, from: string, after: string): IWorkBeat {
+export function drawnMarks(
+  props: drawnMarks.IDrawing,
+  from: string,
+  after: string,
+): IWorkBeat {
   const { tool, tip, hand, surface, first, segments, approach, withdraw } = props;
-  const effector: IAutoMovieMotionHumanEffectorHeld = { type: "held", prop: tool, site: tip };
+  const effector: IAutoMovieMotionHumanEffectorHeld = {
+    type: "held",
+    prop: tool,
+    site: tip,
+  };
   const names: readonly string[] = [
-    "marks", ...segments.map((_, i) => i === segments.length - 1 ? "lifted" : `mark${i + 1}`),
+    "marks",
+    ...segments.map((_, i) => i === segments.length - 1 ? "lifted" : `mark${i + 1}`),
   ];
   const opening: IAutoMovieMotionFrameTarget = {
-    type: "offset", of: surface, transform: { position: first, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    type: "offset",
+    of: surface,
+    transform: { position: first, rotation: { x: 0, y: 0, z: 0, w: 1 } },
   };
   return {
     phases: [
       {
-        name: from, event: false,
+        name: from,
+        event: false,
         length: reachLength(approach, {
-          type: "transport", reach: { type: "frames", from: { type: "site", entity: tool, site: tip }, to: opening },
+          type: "transport",
+          reach: {
+            type: "frames",
+            from: { type: "site", entity: tool, site: tip },
+            to: opening,
+          },
         }),
       },
       ...segments.map(({ seconds }, i) => ({ name: names[i]!, length: seconds, event: i === 0 })),
       { name: "lifted", length: withdraw },
     ],
-    operations: [AutoMovieMotionHumanReach.arm<string>({
-      side: hand, start: from, back: after,
-      stages: [
-        { type: "goal", start: "marks", goal: { effector, target: opening } },
-        {
-          type: "trace", effector, frame: surface, start: "marks", end: "lifted", times: names,
-          path: { type: "polyline", points: [first, ...segments.map(({ point }) => point)] },
-        },
-      ],
-    })],
+    operations: [
+      AutoMovieMotionHumanReach.arm<string>({
+        side: hand,
+        start: from,
+        back: after,
+        stages: [
+          { type: "goal", start: "marks", goal: { effector, target: opening } },
+          {
+            type: "trace",
+            effector,
+            frame: surface,
+            start: "marks",
+            end: "lifted",
+            times: names,
+            path: {
+              type: "polyline",
+              points: [first, ...segments.map(({ point }) => point)],
+            },
+          },
+        ],
+      }),
+    ],
   };
 }
 

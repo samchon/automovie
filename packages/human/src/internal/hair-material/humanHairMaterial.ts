@@ -43,7 +43,9 @@ export function humanHairMaterial(
   color: AutoMovieHumanHairColor,
   strands: boolean,
 ): IAutoMovieMaterial {
-  const tint: IAutoMovieColor = humanHairTint(strands ? HUMAN_HAIR_MIXTURES[color]?.white ?? color : color);
+  const tint: IAutoMovieColor = humanHairTint(
+    strands ? (HUMAN_HAIR_MIXTURES[color]?.white ?? color) : color,
+  );
   const gain: number = strands ? HUMAN_HAIR_BRIGHTEST : 1;
   return {
     id: strands ? "hair.strands" : "hair.shaft",

@@ -1,11 +1,9 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStilt } from "../../models/gym/AutoMovieArchetypeStilt";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { STILT_UNITS } from "./STILT_UNITS";
 import { declareStilt } from "./declareStilt";
-
-/** Authored part of the circle that a cuff leaves open where its author states none, degrees. */
-const CUFF_OPENING: number = 100;
 
 /** Declare a walking stilt. */
 export function createStilt(
@@ -25,7 +23,7 @@ export function createStilt(
       strapWidth: strap?.width, strapRise: strap?.rise, strapThickness: strap?.thickness,
       brace: brace?.height, braceDiameter: brace?.diameter,
       cuff: brace?.cuff, cuffHeight: brace?.cuffHeight, cuffWall: brace?.wall,
-      cuffOpening: brace === undefined ? undefined : brace.opening ?? CUFF_OPENING,
+      cuffOpening: brace === undefined ? undefined : (brace.opening ?? CUFF_OPENING),
     },
     limits: {
       ...authoredLimits<AutoMovieArchetypeStilt.Dimension>(STILT_UNITS, {
@@ -62,3 +60,6 @@ export function createStilt(
     ],
   }, { id, location, strap, brace });
 }
+
+/** Authored part of the circle that a cuff leaves open where its author states none, degrees. */
+const CUFF_OPENING: number = 100;

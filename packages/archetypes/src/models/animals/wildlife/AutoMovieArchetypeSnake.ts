@@ -1,4 +1,9 @@
-import type { AutoMovieModelUnit, IAutoMovieCompilerLocation, IAutoMovieModelBand, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { SNAKE_BANDS } from "../../../internal/snake-geometry/SNAKE_BANDS";
 import { SNAKE_BUILD } from "../../../internal/snake-geometry/SNAKE_BUILD";

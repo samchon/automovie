@@ -66,9 +66,13 @@ export function humanFootBonesOf(
         lateral: malleolus("lateral"),
         medial: malleolus("medial"),
       },
-      transverse: sided(AutoMovieGeometryCurveMath64.mix(
-        ankle, heads.ball, jointAhead / ballAhead,
-      )),
+      transverse: sided(
+        AutoMovieGeometryCurveMath64.mix(
+          ankle,
+          heads.ball,
+          jointAhead / ballAhead,
+        ),
+      ),
       heads: heads.heads.map(sided),
       ball: sided(heads.ball),
       toes: humanFootToeJointsOf(lines).map(

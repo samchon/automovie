@@ -47,16 +47,26 @@ export function deriveHumanTongueFloor(input: {
   const { tongue, mouth, sections, chain, weigh, jaw } = input;
   const [x, y, z, w]: AutoMovieQuaternionTuple = jaw.rotation;
   const turn = (v: AutoMovieVector3Tuple): IAutoMovieVector3 => {
-    const local: AutoMovieVector3Tuple = humanSkeletonMathRotate([-x, -y, -z, w], v);
+    const local: AutoMovieVector3Tuple = humanSkeletonMathRotate(
+      [-x, -y, -z, w],
+      v,
+    );
     return { x: local[0], y: local[1], z: local[2] };
   };
   const place = (p: AutoMovieVector3Tuple): IAutoMovieVector3 =>
-    turn([p[0] - jaw.position[0]!, p[1] - jaw.position[1]!, p[2] - jaw.position[2]!]);
+    turn([
+      p[0] - jaw.position[0]!,
+      p[1] - jaw.position[1]!,
+      p[2] - jaw.position[2]!,
+    ]);
 
   const points: IAutoMovieHelperFloor.IPoint[] = [];
   const resting: AutoMovieVector3Tuple[] = [];
   for (let i = 0; i <= SPANS; ++i) {
-    const { share, centre, up, down, half }: IHumanTongueSection = readHumanTongueSection(sections, i / SPANS);
+    const { share, centre, up, down, half }: IHumanTongueSection = readHumanTongueSection(
+      sections,
+      i / SPANS,
+    );
     // An end of the tongue is one point.
     for (const [across, rise] of half === 0 ? [CENTRE] : HUMAN_TONGUE_ROUND) {
       const point: AutoMovieVector3Tuple = [
@@ -66,9 +76,19 @@ export function deriveHumanTongueFloor(input: {
       ];
       resting.push(point);
       const { joints, weights }: IAutoMovieHumanSkinWeightBinding =
-        truncateAndNormalizeWeights(weigh(point), "tongueBase", swapSkinJointSide);
-      const held: number[] = weights.flatMap((weight, k) => (weight === 0 ? [] : [k]));
-      points.push({ position: place(point), joints: held.map((k) => joints[k]!), weights: held.map((k) => weights[k]!) });
+        truncateAndNormalizeWeights(
+          weigh(point),
+          "tongueBase",
+          swapSkinJointSide,
+        );
+      const held: number[] = weights.flatMap((weight, k) => (weight === 0
+        ? []
+        : [k]));
+      points.push({
+        position: place(point),
+        joints: held.map((k) => joints[k]!),
+        weights: held.map((k) => weights[k]!),
+      });
     }
   }
   const surface = (
@@ -84,7 +104,9 @@ export function deriveHumanTongueFloor(input: {
     ...surface("lower", 1, tongue.floor),
     ...(mouth === undefined
       ? {}
-      : { ceiling: surface("upper", -1, Math.max(...mouth.cavity.map(({ y, up }) => y + up))) }),
+      : { ceiling: surface("upper", -1, Math.max(...mouth.cavity.map((
+        { y, up },
+      ) => y + up))) }),
     chain,
     end: { position: place([tongue.tip / 1000, tongue.tipTop / 1000, 0]), clearance: 0 },
     points,

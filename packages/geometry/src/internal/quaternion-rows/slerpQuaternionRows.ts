@@ -1,7 +1,6 @@
-
 import { QUATERNION_NLERP_DOT_THRESHOLD } from "../rotation/QUATERNION_NLERP_DOT_THRESHOLD";
-import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
 import type { ISweepRotation } from "./ISweepRotation";
+import { normalizeQuaternionRow } from "./normalizeQuaternionRow";
 
 /** Write the spherical interpolation from `a` to `b` at `t`, along the shorter arc. */
 export function slerpQuaternionRows(

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IRootSection } from "./IRootSection";
 import { holderLink } from "./holderLink";
@@ -21,7 +24,8 @@ export function isStanding(
   if (body === -1) return true;
   if (!staging.bodies[body]!.fixed) return false;
   return sections.every((section): boolean => {
-    if (section.body !== body || !overlapInTime(section.interval, interval)) return true;
+    if (section.body !== body || !overlapInTime(section.interval, interval))
+      return true;
     if (section.by !== "rest") return false;
     if (section.holder === -1) return true;
     const link: ReturnType<typeof holderLink> = holderLink(staging, body, section.holder);

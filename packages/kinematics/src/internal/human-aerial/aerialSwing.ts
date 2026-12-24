@@ -16,16 +16,22 @@ export function aerialSwing(entered: readonly IAutoMovieJointPose[]) {
     const prior = entered.find((joint) => joint.bone === bone);
     const rest = AutoMovieHumanoidRestFrame[bone];
     return {
-      bone, flexion: prior?.flexion ?? rest?.flexion?.neutral ?? 0,
+      bone,
+      flexion: prior?.flexion ?? rest?.flexion?.neutral ?? 0,
       abduction: prior?.abduction ?? rest?.abduction?.neutral ?? 0,
       twist: prior?.twist ?? rest?.twist?.neutral ?? 0,
     };
   });
   return {
-    release: shoulders.map((joint) => ({ ...joint, flexion: amplitude, abduction: 0 })),
+    release: shoulders.map((joint) => ({
+      ...joint,
+      flexion: amplitude,
+      abduction: 0,
+    })),
     prepare(start: number, low: number, end: number) {
       const curves = shoulders.map(({ bone, flexion, abduction, twist }) => ({
-        bone, twist,
+        bone,
+        twist,
         swing: poseCurve([
           { second: start, value: flexion, velocity: 0 },
           { second: low, value: -amplitude, velocity: 0 },
@@ -37,9 +43,13 @@ export function aerialSwing(entered: readonly IAutoMovieJointPose[]) {
           { second: end, value: 0, velocity: 0 },
         ]),
       }));
-      return (t: number, left: boolean) => curves.map(({ bone, twist, swing, spread }) => ({
-        bone, twist, flexion: swing.at(t, left).value, abduction: spread.at(t, left).value,
-      }));
+      return (t: number, left: boolean) =>
+        curves.map(({ bone, twist, swing, spread }) => ({
+          bone,
+          twist,
+          flexion: swing.at(t, left).value,
+          abduction: spread.at(t, left).value,
+        }));
     },
   };
 }

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ISwing } from "./ISwing";
 
@@ -32,13 +35,28 @@ export function findSwings(
       ...(fades ? [[last, false] as const] : []),
     ];
     return ends.flatMap(([piece, isFirst]): readonly ISwing[] => {
-      const [start, end]: readonly [number, number] = [curve.times[piece]!, curve.times[piece + 1]!];
+      const [start, end]: readonly [number, number] = [
+        curve.times[piece]!,
+        curve.times[piece + 1]!,
+      ];
       const at: number = isFirst ? end - start : 0;
       const along: Float64Array | null = alongRate(curve, piece, at);
       if (along === null) return [];
-      const to: number = AutoMovieGeometryCubicPieceOperations.cubicValue(along, 0, at);
-      const range: AutoMovieGeometryCubicPieceOperations.ICubicRange = AutoMovieGeometryCubicPieceOperations.cubicRange(along, 0, 0, end - start);
-      const [over, under]: readonly [number, number] = [range.greatest - Math.max(0, to), Math.min(0, to) - range.least];
+      const to: number = AutoMovieGeometryCubicPieceOperations.cubicValue(
+        along,
+        0,
+        at,
+      );
+      const range: AutoMovieGeometryCubicPieceOperations.ICubicRange = AutoMovieGeometryCubicPieceOperations.cubicRange(
+        along,
+        0,
+        0,
+        end - start,
+      );
+      const [over, under]: readonly [number, number] = [
+        range.greatest - Math.max(0, to),
+        Math.min(0, to) - range.least,
+      ];
       const amount: number = Math.max(over, under);
       if (amount <= 0) return [];
       const second: number = start + (over >= under ? range.greatestAt : range.leastAt);
@@ -48,12 +66,26 @@ export function findSwings(
 }
 
 /** One piece read along the rate that it has at `at`, or `null` where it rests there. */
-function alongRate({ width, coefficients }: IAutoMovieStagedCurve, piece: number, at: number): Float64Array | null {
-  const offsets: readonly number[] = Array.from({ length: width }, (_, component) => 4 * (width * piece + component));
-  const rates: readonly number[] = offsets.map((offset) => AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, at));
-  const speed: number = Math.sqrt(rates.reduce((sum, rate) => sum + rate * rate, 0));
+function alongRate(
+  { width, coefficients }: IAutoMovieStagedCurve,
+  piece: number,
+  at: number,
+): Float64Array | null {
+  const offsets: readonly number[] = Array.from(
+    { length: width },
+    (_, component) => 4 * (width * piece + component),
+  );
+  const rates: readonly number[] = offsets.map((offset) =>
+    AutoMovieGeometryCubicPieceOperations.cubicRate(coefficients, offset, at),
+  );
+  const speed: number = Math.sqrt(
+    rates.reduce((sum, rate) => sum + rate * rate, 0),
+  );
   if (speed === 0) return null;
   return Float64Array.from({ length: 4 }, (_, power) =>
-    offsets.reduce((sum, offset, component) => sum + (rates[component]! / speed) * coefficients[offset + power]!, 0),
+    offsets.reduce(
+      (sum, offset, component) => sum + (rates[component]! / speed) * coefficients[offset + power]!,
+      0,
+    ),
   );
 }

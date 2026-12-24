@@ -1,10 +1,13 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { createConstructionComposedEnd } from "../../internal/construction-split/createConstructionComposedEnd";
 import { sectionConstructionComposedEnd } from "../../internal/construction-split/sectionConstructionComposedEnd";
-import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
-import type { IAutoMovieConstructionComposedEnd } from "./IAutoMovieConstructionComposedEnd";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionComposedEnd } from "./IAutoMovieConstructionComposedEnd";
+import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
 
 /**
  * An end composed of its children's sections in one plane

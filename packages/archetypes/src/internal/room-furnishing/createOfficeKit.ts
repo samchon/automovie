@@ -70,7 +70,12 @@ export function createOfficeKit(
       {
         id: "bookcase",
         model: shelves,
-        relation: { type: "wall", wall: "+x", along: { align: "start" }, gap: 0 },
+        relation: {
+          type: "wall",
+          wall: "+x",
+          along: { align: "start" },
+          gap: 0,
+        },
       },
     ],
     [

@@ -33,11 +33,39 @@ import type { IQuadrupedJointAngles } from "./IQuadrupedJointAngles";
  *   Tables 4 and 6, https://ir.library.oregonstate.edu/downloads/3b591b896
  */
 export const CAMELID_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
-  shoulder: { side: "caudal", flexion: 68.625 - 2 * 7.8186, extension: CAPRINE_JOINT_ANGLES.shoulder!.extension },
-  elbow: { side: "cranial", flexion: 33.542 - 2 * 5.5456, extension: CAPRINE_JOINT_ANGLES.elbow.extension },
-  carpus: { side: "caudal", flexion: 26.667 - 2 * 2.4234, extension: CAPRINE_JOINT_ANGLES.carpus.extension },
-  foreFetlock: { side: "caudal", flexion: 82.125 - 2 * 15.154, extension: 201.4 + 15 },
-  stifle: { side: "caudal", flexion: 47.25 - 2 * 10.815, extension: CAPRINE_JOINT_ANGLES.stifle.extension },
-  tarsus: { side: "cranial", flexion: 27.792 - 2 * 2.7348, extension: CAPRINE_JOINT_ANGLES.tarsus.extension },
-  hindFetlock: { side: "caudal", flexion: 75.083 - 2 * 10.755, extension: 225.4 + 15 },
+  shoulder: {
+    side: "caudal",
+    flexion: 68.625 - 2 * 7.8186,
+    extension: CAPRINE_JOINT_ANGLES.shoulder!.extension,
+  },
+  elbow: {
+    side: "cranial",
+    flexion: 33.542 - 2 * 5.5456,
+    extension: CAPRINE_JOINT_ANGLES.elbow.extension,
+  },
+  carpus: {
+    side: "caudal",
+    flexion: 26.667 - 2 * 2.4234,
+    extension: CAPRINE_JOINT_ANGLES.carpus.extension,
+  },
+  foreFetlock: {
+    side: "caudal",
+    flexion: 82.125 - 2 * 15.154,
+    extension: 201.4 + 15,
+  },
+  stifle: {
+    side: "caudal",
+    flexion: 47.25 - 2 * 10.815,
+    extension: CAPRINE_JOINT_ANGLES.stifle.extension,
+  },
+  tarsus: {
+    side: "cranial",
+    flexion: 27.792 - 2 * 2.7348,
+    extension: CAPRINE_JOINT_ANGLES.tarsus.extension,
+  },
+  hindFetlock: {
+    side: "caudal",
+    flexion: 75.083 - 2 * 10.755,
+    extension: 225.4 + 15,
+  },
 };

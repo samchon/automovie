@@ -1,15 +1,14 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagedCurve, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 import { AutoMovieKinematicsLinkTravel } from "@automovie/kinematics";
 
 import type { IStagedFold } from "./IStagedFold";
 import { stagedWay } from "./stagedWay";
-
-/** An interval without a jump, in even steps. */
-interface IStagedSteps extends IAutoMovieMotionInterval {
-  /** Number of steps, at least 1. */
-  readonly count: number;
-}
 
 /**
  * Cut an interval into the even steps at which the surface of a skin is read.
@@ -44,21 +43,32 @@ export function stagedSkinSteps({ motion, body, interval, folds, reaches, tolera
   readonly longest: number;
 }): readonly IStagedSteps[] {
   const { rig, coordinates, exists: lives }: IAutoMovieStagedBody = motion.bodies[body]!;
-  const ways = folds.map((fold) => [fold, stagedWay(rig, fold.from, fold.to)] as const);
+  const ways = folds.map(
+    (fold) => [fold, stagedWay(rig, fold.from, fold.to)] as const,
+  );
   let shortest: number = longest;
   for (const [coordinate, reach] of reaches) {
     const curve: IAutoMovieStagedCurve | undefined = motion.curves[coordinates[coordinate]!];
-    if (curve) shortest = Math.min(shortest, stepOf(tolerance(reach), reach * bendOf(curve)));
+    if (curve)
+      shortest =
+        Math.min(shortest, stepOf(tolerance(reach), reach * bendOf(curve)));
   }
 
-  const changes: readonly number[] = motion.bodies.flatMap(({ exists, placements }): readonly number[] =>
-    [...exists, ...placements.map((placement): IAutoMovieMotionInterval => placement.interval)].flatMap(({ start, end }): readonly number[] => [start, end]));
-  const wholes: readonly IAutoMovieMotionInterval[] = cut(interval, changes).filter(({ start, end }): boolean =>
-    lives.some((life): boolean => life.start <= start && life.end >= end));
+  const changes: readonly number[] = motion.bodies.flatMap(
+    ({ exists, placements }): readonly number[] =>
+      [...exists, ...placements.map((placement): IAutoMovieMotionInterval => placement.interval)].flatMap(
+        ({ start, end }): readonly number[] => [start, end],
+      ),
+  );
+  const wholes: readonly IAutoMovieMotionInterval[] = cut(interval, changes).filter(
+    ({ start, end }): boolean =>
+      lives.some((life): boolean => life.start <= start && life.end >= end),
+  );
   return wholes.flatMap((whole): readonly IStagedSteps[] => {
     const prepared: ReturnType<typeof AutoMovieKinematicsLinkTravel.prepare> =
       AutoMovieKinematicsLinkTravel.prepare({ movement: { type: "motion", motion }, bodies: Int32Array.of(body), interval: whole });
-    if (!prepared.success) throw new Error(prepared.errors[0]!.reason, { cause: prepared.errors });
+    if (!prepared.success)
+      throw new Error(prepared.errors[0]!.reason, { cause: prepared.errors });
     const { jumps, knots, links, first, place, bend }: AutoMovieKinematicsLinkTravel.ITravel = prepared.value;
     const base: number = first[body]!;
     const places: Float64Array = new Float64Array(7 * links.length);
@@ -68,13 +78,18 @@ export function stagedSkinSteps({ motion, body, interval, folds, reaches, tolera
       for (const { start, end } of cut(part, [...knots])) {
         place(Float64Array.of(start), places);
         bend(start, end, rates);
-        for (const [{ radius }, way] of ways) step = Math.min(step, stepOver(way, radius, end - start));
+        for (const [{ radius }, way] of ways)
+          step = Math.min(step, stepOver(way, radius, end - start));
       }
       return { ...part, count: Math.max(1, Math.ceil((part.end - part.start) / step)) };
     });
 
     /** The longest step that a fold allows, read from the end of its way back to the begin. */
-    function stepOver(way: ReturnType<typeof stagedWay>, radius: number, seconds: number): number {
+    function stepOver(
+      way: ReturnType<typeof stagedWay>,
+      radius: number,
+      seconds: number,
+    ): number {
       let [reach, lever, bent, turning, sliding]: [number, number, number, number, number] = [radius, 0, 0, 0, 0];
       for (const { link, up } of [...way].reverse()) {
         const at: number = 4 * (base + link);
@@ -95,24 +110,45 @@ export function stagedSkinSteps({ motion, body, interval, folds, reaches, tolera
   });
 
   function stepOf(error: number, acceleration: number): number {
-    return acceleration > 0 ? Math.min(longest, Math.sqrt((8 * error) / acceleration)) : longest;
+    return acceleration > 0
+      ? Math.min(longest, Math.sqrt((8 * error) / acceleration))
+      : longest;
   }
+}
+
+/** An interval without a jump, in even steps. */
+interface IStagedSteps extends IAutoMovieMotionInterval {
+  /** Number of steps, at least 1. */
+  readonly count: number;
 }
 
 /** The greatest second rate of a curve of one number. */
 function bendOf({ times, coefficients }: IAutoMovieStagedCurve): number {
   let most: number = 0;
   for (let piece: number = 0; piece < times.length - 1; ++piece) {
-    const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, times[piece + 1]! - times[piece]!, 2);
+    const { least, greatest } = AutoMovieGeometryCubicPieceOperations.cubicRange(
+      coefficients,
+      4 * piece,
+      0,
+      times[piece + 1]! - times[piece]!,
+      2,
+    );
     most = Math.max(most, Math.abs(least), Math.abs(greatest));
   }
   return most;
 }
 
 /** Cut an interval at the seconds inside it. An interval without length stays whole. */
-function cut({ start, end }: IAutoMovieMotionInterval, seconds: readonly number[]): readonly IAutoMovieMotionInterval[] {
-  const inside: readonly number[] = [...new Set(seconds)].filter((second): boolean => second > start && second < end)
+function cut(
+  { start, end }: IAutoMovieMotionInterval,
+  seconds: readonly number[],
+): readonly IAutoMovieMotionInterval[] {
+  const inside: readonly number[] = [...new Set(seconds)].filter((
+    second,
+  ): boolean => second > start && second < end)
     .sort((a: number, b: number): number => a - b);
   const ends: readonly number[] = [start, ...inside, end];
-  return ends.slice(1).map((second, i): IAutoMovieMotionInterval => ({ start: ends[i]!, end: second }));
+  return ends.slice(1).map(
+    (second, i): IAutoMovieMotionInterval => ({ start: ends[i]!, end: second }),
+  );
 }

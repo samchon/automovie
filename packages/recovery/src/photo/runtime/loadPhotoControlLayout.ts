@@ -13,6 +13,9 @@ export async function loadPhotoControlLayout(
   models?: string | PhotoModelLoader,
   file?: IPhotoModelFile,
 ): Promise<IPhotoFitLayout> {
-  const { controls, views, levels }: IPhotoFitLayout = (await loadPhotoFit(models, file)).fit;
+  const { controls, views, levels }: IPhotoFitLayout = (await loadPhotoFit(
+    models,
+    file,
+  )).fit;
   return structuredClone({ controls, views, levels });
 }

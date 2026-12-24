@@ -10,24 +10,6 @@ import { authoredLimit } from "./authoredLimit";
 import { quantity } from "./quantity";
 import { scaled } from "./scaled";
 
-/** What a draw or one of its options takes from `roundSize`. */
-interface IRoundSize<D extends string> {
-  /** The published range of the size that is drawn. */
-  bands: Partial<Record<D, IAutoMovieModelBand>>;
-
-  /** The bounds of the size that its author states. */
-  limits: Partial<Record<D, IAutoMovieModelLimit<D>>>;
-
-  /** The other size, which follows from the first. */
-  laws: Partial<Record<D, IAutoMovieModelDeclaration.IArithmetic<D>>>;
-
-  /** The published range, where the author states the size it does not name. */
-  constraints: IAutoMovieModelConstraint<D>[];
-
-  /** The width across in a constraint's terms, by the size that is given. */
-  across: Partial<Record<D, number>>;
-}
-
 /**
  * The width across a round thing and the length once round it.
  *
@@ -68,8 +50,7 @@ export function roundSize<D extends string>(
     across: {},
   };
   size.across[given] = given === across ? 1 : 1 / Math.PI;
-  if (given === across)
-    size.laws[girth] = scaled(Math.PI, quantity<D>(across));
+  if (given === across) size.laws[girth] = scaled(Math.PI, quantity<D>(across));
   else
     size.laws[across] = {
       operator: "/",
@@ -96,4 +77,22 @@ export function roundSize<D extends string>(
       reason: rule.source,
     });
   return size;
+}
+
+/** What a draw or one of its options takes from `roundSize`. */
+interface IRoundSize<D extends string> {
+  /** The published range of the size that is drawn. */
+  bands: Partial<Record<D, IAutoMovieModelBand>>;
+
+  /** The bounds of the size that its author states. */
+  limits: Partial<Record<D, IAutoMovieModelLimit<D>>>;
+
+  /** The other size, which follows from the first. */
+  laws: Partial<Record<D, IAutoMovieModelDeclaration.IArithmetic<D>>>;
+
+  /** The published range, where the author states the size it does not name. */
+  constraints: IAutoMovieModelConstraint<D>[];
+
+  /** The width across in a constraint's terms, by the size that is given. */
+  across: Partial<Record<D, number>>;
 }

@@ -51,16 +51,35 @@ export function prepareBodyPlacing(
   const side: AutoMovieCompilerSide = second < interval.end ? "right" : "left";
   const known: Map<number, IAutoMovieStagingResult<Sweep>> = new Map();
 
-  function sweep(body: number, root: IAutoMovieRigidTransform, values: Float64Array, velocity: Speed, rates: Float64Array): IAutoMovieStagingResult<Sweep> {
-    const pose: IAutoMovieResolvedPose.IBody = { body, root, values, velocity: speeds ? velocity : null, rates: speeds ? rates : null };
-    return AutoMovieKinematicsTreeSweep.sweep({ rig: staging.bodies[body]!.rig, pose, want: speeds ? { velocities: true } : {} });
+  function sweep(
+    body: number,
+    root: IAutoMovieRigidTransform,
+    values: Float64Array,
+    velocity: Speed,
+    rates: Float64Array,
+  ): IAutoMovieStagingResult<Sweep> {
+    const pose: IAutoMovieResolvedPose.IBody = {
+      body,
+      root,
+      values,
+      velocity: speeds ? velocity : null,
+      rates: speeds ? rates : null,
+    };
+    return AutoMovieKinematicsTreeSweep.sweep({
+      rig: staging.bodies[body]!.rig,
+      pose,
+      want: speeds ? { velocities: true } : {},
+    });
   }
 
   function begun(body: number): IAutoMovieStagingResult<Sweep> {
     const { id, start } = staging.bodies[body]!;
     if (!start)
       return refuseMass(producer, "missing", null, `A begin of ${id}`, `${id} states no place at which it begins, and no movement of it is known.`, `Give the movement of ${id}, or state its \`start\`.`);
-    const side: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(staging, start.in);
+    const side: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(
+      staging,
+      start.in,
+    );
     if (!side.success) return side;
     const links: (Sweep | null)[] = staging.bodies.map(() => null);
     for (const one of side.value.bodies) {
@@ -69,33 +88,69 @@ export function prepareBodyPlacing(
       links[one] = from.value;
     }
     const placed = AutoMovieKinematicsFrameReading.place({
-      bodies: staging.bodies, relations: [], loose: [], frames: [start.in], links, bases: null, kept: [], tolerance: staging.staging.tolerance.distance,
+      bodies: staging.bodies,
+      relations: [],
+      loose: [],
+      frames: [start.in],
+      links,
+      bases: null,
+      kept: [],
+      tolerance: staging.staging.tolerance.distance,
     });
     if (!placed.success) return placed;
-    return sweep(body, Rigid.prepareCompose(placed.value[0]!.at)(start.place), start.values, { linear: ZERO, angular: ZERO }, new Float64Array(start.values.length));
+    return sweep(
+      body,
+      Rigid.prepareCompose(placed.value[0]!.at)(start.place),
+      start.values,
+      { linear: ZERO, angular: ZERO },
+      new Float64Array(start.values.length),
+    );
   }
 
   function moved(body: number): IAutoMovieStagingResult<Sweep> {
     const { id, rig, fixed } = staging.bodies[body]!;
-    const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(pieces, body, interval);
+    const own: IAutoMovieResolvedPieces | undefined = findBodyPieces(
+      pieces,
+      body,
+      interval,
+    );
     if (!own?.place || !own.attitude)
       return fixed && !own ? begun(body) : refuseMass(producer, "missing", null, `A movement of ${id}`, `No curves of the root of ${id} hold at ${second} s, so its place is not known.`, `Give the movement of ${id} over the phase.`);
 
     const values: Float64Array = own.still.slice();
     const rates: Float64Array = new Float64Array(rig.coordinates.length);
-    own.coordinates.forEach((curve: IAutoMovieStagedCurve | null, index: number): void => {
-      if (curve) Cubic.readStagedCurve(curve, second, side, values, rates, index);
-    });
+    own.coordinates.forEach(
+      (curve: IAutoMovieStagedCurve | null, index: number): void => {
+        if (curve)
+          Cubic.readStagedCurve(curve, second, side, values, rates, index);
+      },
+    );
     const at: Float64Array = new Float64Array(7);
     const change: Float64Array = new Float64Array(7);
     Cubic.readStagedCurve(own.place, second, side, at, change, 0);
     Cubic.readStagedCurve(own.attitude, second, side, at, change, 3);
-    const { position, rotation }: IAutoMovieRigidTransform = readLinkFrame(at, 0);
-    const size: number = Math.sqrt(rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z + rotation.w * rotation.w);
-    const place: IAutoMovieRigidTransform = { position, rotation: { x: rotation.x / size, y: rotation.y / size, z: rotation.z / size, w: rotation.w / size } };
+    const { position, rotation }: IAutoMovieRigidTransform = readLinkFrame(
+      at,
+      0,
+    );
+    const size: number = Math.sqrt(
+      rotation.x * rotation.x + rotation.y * rotation.y + rotation.z * rotation.z + rotation.w * rotation.w,
+    );
+    const place: IAutoMovieRigidTransform = {
+      position,
+      rotation: {
+        x: rotation.x / size,
+        y: rotation.y / size,
+        z: rotation.z / size,
+        w: rotation.w / size,
+      },
+    };
     // The turning speed is twice the vector part of the rate times the opposite turn.
     const turn: Vector = { x: change[3]!, y: change[4]!, z: change[5]! };
-    const twice: Vector = V.subtract(V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!), V.cross(turn, rotation));
+    const twice: Vector = V.subtract(
+      V.addScaled(V.scale(turn, rotation.w), rotation, -change[6]!),
+      V.cross(turn, rotation),
+    );
     const speed: Speed = {
       linear: { x: change[0]!, y: change[1]!, z: change[2]! },
       angular: V.scale(twice, (2 * Rotation.RAD2DEG) / (size * size)),
@@ -104,7 +159,10 @@ export function prepareBodyPlacing(
 
     let ruled: boolean = false;
     for (const frame of staging.statements[own.holder]!.frames.slice(0, 2)) {
-      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(staging, frame);
+      const held: IAutoMovieStagingResult<IRelationSide> = takeRelationSide(
+        staging,
+        frame,
+      );
       if (!held.success) return held;
       ruled ||= held.value.slides;
       if (held.value.slides) continue;
@@ -112,17 +170,43 @@ export function prepareBodyPlacing(
       if (held.value.body < 0) return sweep(body, place, values, speed, rates);
       const holder: IAutoMovieStagingResult<Sweep> = now(held.value.body);
       if (!holder.success) return holder;
-      const link: IAutoMovieRigidTransform = readLinkFrame(holder.value.frames, held.value.link);
-      const lead: Speed = readLinkSpeed(holder.value.velocities, held.value.link);
+      const link: IAutoMovieRigidTransform = readLinkFrame(
+        holder.value.frames,
+        held.value.link,
+      );
+      const lead: Speed = readLinkSpeed(
+        holder.value.velocities,
+        held.value.link,
+      );
       const direct: (local: Vector) => Vector = Rigid.prepareDirection(link);
       const arm: Vector = direct(place.position);
-      return sweep(body, Rigid.prepareCompose(link)(place), values, {
-        linear: V.add(V.addScaled(lead.linear, V.cross(lead.angular, arm), 1 / Rotation.RAD2DEG), direct(speed.linear)),
-        angular: V.add(lead.angular, direct(speed.angular)),
-      }, rates);
+      return sweep(
+        body,
+        Rigid.prepareCompose(link)(place),
+        values,
+        {
+          linear: V.add(
+            V.addScaled(
+              lead.linear,
+              V.cross(lead.angular, arm),
+              1 / Rotation.RAD2DEG,
+            ),
+            direct(speed.linear),
+          ),
+          angular: V.add(lead.angular, direct(speed.angular)),
+        },
+        rates,
+      );
     }
     if (ruled) return sweep(body, place, values, speed, rates);
-    return refuseMass(producer, "conflict", own.holder, "A relation to another body", `Relation ${own.holder} joins ${id} to itself, so it cannot hold its root.`, "Name a relation to the body that carries it, or -1 for the world.");
+    return refuseMass(
+      producer,
+      "conflict",
+      own.holder,
+      "A relation to another body",
+      `Relation ${own.holder} joins ${id} to itself, so it cannot hold its root.`,
+      "Name a relation to the body that carries it, or -1 for the world.",
+    );
   }
 
   function now(body: number): IAutoMovieStagingResult<Sweep> {
@@ -140,7 +224,15 @@ function readLinkSpeed(velocities: Float64Array | null, link: number): Speed {
   if (!velocities) return { linear: ZERO, angular: ZERO };
   const at: number = 6 * link;
   return {
-    linear: { x: velocities[at]!, y: velocities[at + 1]!, z: velocities[at + 2]! },
-    angular: { x: velocities[at + 3]!, y: velocities[at + 4]!, z: velocities[at + 5]! },
+    linear: {
+      x: velocities[at]!,
+      y: velocities[at + 1]!,
+      z: velocities[at + 2]!,
+    },
+    angular: {
+      x: velocities[at + 3]!,
+      y: velocities[at + 4]!,
+      z: velocities[at + 5]!,
+    },
   };
 }

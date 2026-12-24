@@ -1,10 +1,10 @@
+import type { IStereographicSwivel as internalIStereographicSwivel } from "../internal/swivel-arcs/IStereographicSwivel";
+import type { IStereographicSwivelForward as internalIStereographicSwivelForward } from "../internal/swivel-arcs/IStereographicSwivelForward";
+import type { IStereographicSwivelJacobian as internalIStereographicSwivelJacobian } from "../internal/swivel-arcs/IStereographicSwivelJacobian";
 import { arcAboveMargin as internalArcAboveMargin } from "../internal/swivel-arcs/arcAboveMargin";
 import { combinedSinusoids as internalCombinedSinusoids } from "../internal/swivel-arcs/combinedSinusoids";
 import { complementArcs as internalComplementArcs } from "../internal/swivel-arcs/complementArcs";
 import { fittedSinusoid as internalFittedSinusoid } from "../internal/swivel-arcs/fittedSinusoid";
-import type { IStereographicSwivel as internalIStereographicSwivel } from "../internal/swivel-arcs/IStereographicSwivel";
-import type { IStereographicSwivelForward as internalIStereographicSwivelForward } from "../internal/swivel-arcs/IStereographicSwivelForward";
-import type { IStereographicSwivelJacobian as internalIStereographicSwivelJacobian } from "../internal/swivel-arcs/IStereographicSwivelJacobian";
 import { leastSinusoidSwivel as internalLeastSinusoidSwivel } from "../internal/swivel-arcs/leastSinusoidSwivel";
 import { prepareArcsCover as internalPrepareArcsCover } from "../internal/swivel-arcs/prepareArcsCover";
 import { prepareHoldingArc as internalPrepareHoldingArc } from "../internal/swivel-arcs/prepareHoldingArc";

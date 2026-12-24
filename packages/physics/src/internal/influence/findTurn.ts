@@ -12,11 +12,19 @@ const STEP: number = 1 / 8192;
  *
  * @returns The second, or `null` when it stays on its side.
  */
-export function findTurn(value: (second: number) => number, from: number, to: number): number | null {
+export function findTurn(
+  value: (second: number) => number,
+  from: number,
+  to: number,
+): number | null {
   const above: boolean = value(from) > 0;
-  const nearer = (second: number): number => (above ? -value(second) : value(second));
+  const nearer = (second: number): number => (above
+    ? -value(second)
+    : value(second));
   const step: number = Math.min(STEP, (to - from) / 4);
-  if (!(nearer(from + step) > nearer(from) && nearer(to - step) > nearer(to))) return null;
+  if (!(nearer(from + step) > nearer(from) &&
+    nearer(to - step) > nearer(to)))
+    return null;
   const found: number = findGreatest(nearer, from, to, 0);
   return value(found) > 0 === above ? null : found;
 }

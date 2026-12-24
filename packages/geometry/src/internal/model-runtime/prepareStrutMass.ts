@@ -1,4 +1,7 @@
-import type { IAutoMovieModelElement, IAutoMovieModelShapeStrut } from "@automovie/interface";
+import type {
+  IAutoMovieModelElement,
+  IAutoMovieModelShapeStrut,
+} from "@automovie/interface";
 
 import type { IModelInput } from "./IModelInput";
 import type { IModelPlacement } from "./IModelPlacement";
@@ -12,17 +15,26 @@ export function prepareStrutMass(
   let share: number | undefined;
   return (weight): number => {
     if (weight.mass !== undefined) {
-      if (weight.after?.length) throw new RangeError("Choose a weighed strut or a remaining mass");
+      if (weight.after?.length)
+        throw new RangeError("Choose a weighed strut or a remaining mass");
       return weight.mass;
     }
     if (share !== undefined) return share;
-    if (input.physics?.mass === undefined) throw new RangeError("A strut remainder needs a stated total mass");
+    if (input.physics?.mass === undefined)
+      throw new RangeError("A strut remainder needs a stated total mass");
     const after = new Set(weight.after);
-    if (after.size !== (weight.after?.length ?? 0)) throw new RangeError("Repeated part in strut mass basis");
+    if (after.size !== (weight.after?.length ??
+      0))
+      throw new RangeError("Repeated part in strut mass basis");
     let count = 0;
     let common = true;
     for (const { shape, id } of elements.values()) {
-      if (shape.type !== "strut" || typeof shape.radius !== "object" || shape.radius.mass !== undefined) continue;
+      if (
+        shape.type !== "strut" ||
+        typeof shape.radius !== "object" ||
+        shape.radius.mass !== undefined
+      )
+        continue;
       const basis = shape.radius.after ?? [];
       if (basis.length !== after.size || new Set(basis).size !== basis.length ||
         basis.some((name) => !after.has(name)) || after.has(id))
@@ -33,7 +45,8 @@ export function prepareStrutMass(
     let left = input.physics.mass / (input.physics.pieces ?? 1);
     for (const id of after) {
       const element = elements.get(id);
-      if (!element || element.drawn || element.envelope) throw new RangeError(`No weighed material for ${id}`);
+      if (!element || element.drawn || element.envelope)
+        throw new RangeError(`No weighed material for ${id}`);
       if (element.mass !== undefined) {
         left -= element.mass;
         continue;
@@ -44,13 +57,18 @@ export function prepareStrutMass(
       }
       if (typeof element.density === "object" || element.share !== undefined)
         throw new RangeError(`Part ${id} needs its own mass or relative density`);
-      if (!common) throw new RangeError("A volume deduction needs a common strut density");
-      const volume = place(id).forms.reduce((sum, form) => sum + form.volume, 0);
+      if (!common)
+        throw new RangeError("A volume deduction needs a common strut density");
+      const volume = place(id).forms.reduce(
+        (sum, form) => sum + form.volume,
+        0,
+      );
       left -= volume * (element.density ?? 1) * weight.density;
     }
     const amount = left / count;
     // Remaining mass share can overflow to Infinity.
-    if (amount <= 0 || Math.abs(amount) === Infinity) throw new RangeError("No positive mass remains for the struts");
+    if (amount <= 0 || Math.abs(amount) === Infinity)
+      throw new RangeError("No positive mass remains for the struts");
     share = amount;
     return share;
   };

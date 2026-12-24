@@ -1,11 +1,11 @@
 import { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
-import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
+import { scaled } from "../authored-measures/scaled";
+import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
+import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
 import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
-import { scaled } from "../authored-measures/scaled";
-import { measureQuadruped } from "../quadruped-anatomy/measureQuadruped";
 
 /**
  * The places on an equid's own body that a handler touches and another equid

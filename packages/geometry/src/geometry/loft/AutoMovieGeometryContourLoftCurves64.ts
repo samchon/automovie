@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieCubicBezierCurve64 } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieCubicBezierCurve64,
+} from "@automovie/interface";
 
 import * as implementation from "../../internal/loft/engineContourLoftCurves64";
 import type { IAutoMovieContourLoftCurves64 } from "../curve/IAutoMovieContourLoftCurves64";

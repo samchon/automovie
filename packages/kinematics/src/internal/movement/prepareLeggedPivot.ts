@@ -4,8 +4,8 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieEntity,
-  IAutoMovieMotionMovementLeggedPose as Pose,
   IAutoMovieVector3,
+  IAutoMovieMotionMovementLeggedPose as Pose,
 } from "@automovie/interface";
 
 // Geometry's floorContact (model-runtime/floorContact.ts) stores the first
@@ -21,7 +21,9 @@ export function prepareLeggedPivot(
   const seat: boolean = keys.some((key) => key.posture === "sit");
   const rear: boolean = keys.some((key) => key.posture === "rear");
   const buck: boolean = keys.some((key) => key.posture === "buck");
-  const raised = keys.some((key) => key.posture === "stand" && (key.pitch ?? 0) > 0);
+  const raised = keys.some(
+    (key) => key.posture === "stand" && (key.pitch ?? 0) > 0,
+  );
   if (Number(seat) + Number(rear) + Number(buck) > 1) return null;
   const pair = rear ? "hind" : "fore";
   const flying = new Set<string>();
@@ -48,7 +50,9 @@ export function prepareLeggedPivot(
       const arm = V.subtract(rest.effectors[pelvis.id]!.position, pivot);
       const radius: number = Math.hypot(arm.y, arm.z);
       if (!(arm.z < 0 && radius >= pivot.y && pivot.y > 0)) return null;
-      angle = (Math.atan2(arm.y, -arm.z) + Math.asin(pivot.y / radius)) * R.RAD2DEG;
+      angle =
+        (Math.atan2(arm.y, -arm.z) +
+        Math.asin(pivot.y / radius)) * R.RAD2DEG;
       if (!(angle > 0 && angle <= 90)) return null;
     }
   }

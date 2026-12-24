@@ -13,11 +13,6 @@ import { touching } from "../contact-surfaces/touching";
 import { BEVERAGE_SINGLE_USE_BUILD } from "./BEVERAGE_SINGLE_USE_BUILD";
 import { BEVERAGE_SINGLE_USE_UNITS } from "./BEVERAGE_SINGLE_USE_UNITS";
 
-type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
-type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A sealed, hollow drink can with a recessed lid. Its tab bends at the opening's
  * edge off a small plate that the rivet holds to the lid. Lifting the tab by its
@@ -355,3 +350,8 @@ export function createBeverageCan(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBeverageSingleUse.Dimension;
+type Affordance = AutoMovieArchetypeBeverageSingleUse.Affordance;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

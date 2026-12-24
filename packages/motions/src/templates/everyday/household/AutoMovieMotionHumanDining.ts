@@ -75,12 +75,27 @@ export namespace AutoMovieMotionHumanDining {
   export function sipHotDrinkAndBlow(props: ISip): IAutoMovieMotionHumanPlay {
     const { cup, hand, grip, cradle, near, gap, sipDegrees, blow, swallow, rest, body, pace, manner } = props;
     /** The rim this far from the mouth, the cup as upright as it stood. */
-    const rim = (below: number, before: number): IAutoMovieMotionFrameTargetProportional => ({
-      type: "proportional", of: { type: "site", entity: cup, site: "lip" }, axes: "heading",
-      x: { from: MOUTH }, y: { from: MOUTH, metres: -below }, z: { from: MOUTH, metres: before },
+    const rim = (
+      below: number,
+      before: number,
+    ): IAutoMovieMotionFrameTargetProportional => ({
+      type: "proportional",
+      of: { type: "site", entity: cup, site: "lip" },
+      axes: "heading",
+      x: { from: MOUTH },
+      y: { from: MOUTH, metres: -below },
+      z: { from: MOUTH, metres: before },
     });
-    const stop = (name: string, seconds: number, target: IAutoMovieMotionFrameTarget, hold?: number): handledBeat.IStop => ({
-      name, seconds, move: { type: "at", site: "lip", target }, ...(hold === undefined ? {} : { hold }),
+    const stop = (
+      name: string,
+      seconds: number,
+      target: IAutoMovieMotionFrameTarget,
+      hold?: number,
+    ): handledBeat.IStop => ({
+      name,
+      seconds,
+      move: { type: "at", site: "lip", target },
+      ...(hold === undefined ? {} : { hold }),
     });
     const lips = rim(0, gap);
     const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
@@ -127,7 +142,16 @@ export namespace AutoMovieMotionHumanDining {
   /** An open mouth that takes a bite, and the jaw at its widest in one chew. The weights are authored choices. */
   export const BITE = {
     open: { name: "openToBite", bases: [], channels: { jawOpen: 0.45 } },
-    chew: { name: "chewing", bases: [], channels: { jawOpen: 0.16, mouthPressLeft: 0.25, mouthPressRight: 0.25, cheekPuff: 0.1 } },
+    chew: {
+      name: "chewing",
+      bases: [],
+      channels: {
+        jawOpen: 0.16,
+        mouthPressLeft: 0.25,
+        mouthPressRight: 0.25,
+        cheekPuff: 0.1,
+      },
+    },
   } as const satisfies Record<string, IAutoMovieExpressionRecipe>;
 
   /** How food is chewed. */
@@ -211,13 +235,28 @@ export namespace AutoMovieMotionHumanDining {
    */
   export function eatAndChewBite(props: IEat): IAutoMovieMotionHumanPlay {
     const { foodOrUtensil, hand, biteSite, places, mouth, chew, dab, body, pace, manner } = props;
-    const stop = (name: string, seconds: number, target: IAutoMovieMotionFrameTarget, hold?: number): handledBeat.IStop => ({
-      name, seconds, move: { type: "at", site: biteSite, target }, ...(hold === undefined ? {} : { hold }),
+    const stop = (
+      name: string,
+      seconds: number,
+      target: IAutoMovieMotionFrameTarget,
+      hold?: number,
+    ): handledBeat.IStop => ({
+      name,
+      seconds,
+      move: { type: "at", site: biteSite, target },
+      ...(hold === undefined ? {} : { hold }),
     });
     const { count } = chew;
     /** The jaw is closed after each chew; the last one ends as the hand goes back. */
-    const closed = (round: number): string => round === 0 ? "lowered" : round === count ? "loweredLeft" : `chewed${round}`;
-    const rounds: readonly number[] = Array.from({ length: count }, (_, i) => i + 1);
+    const closed = (round: number): string => round === 0
+      ? "lowered"
+      : round === count
+        ? "loweredLeft"
+        : `chewed${round}`;
+    const rounds: readonly number[] = Array.from(
+      { length: count },
+      (_, i) => i + 1,
+    );
     const eaten: string = dab === undefined ? "end" : "eaten";
     return workPlay({
       name: "eatAndChewBite", decisive: "bitten", ...(manner === undefined ? {} : { manner }),
@@ -239,7 +278,9 @@ export namespace AutoMovieMotionHumanDining {
           phases: [],
           operations: [
             ...besides({ start: "start", reached: "offered", leave: "bitten", end: "bittenLeft", face: mouth }),
-            ...rounds.flatMap((round): readonly IAutoMovieMotionHumanOperand<string>[] => besides({
+            ...rounds.flatMap((
+              round,
+            ): readonly IAutoMovieMotionHumanOperand<string>[] => besides({
               start: closed(round - 1), reached: `opened${round}`, leave: `opened${round}`, end: closed(round), face: chew.face,
             })),
             ...besides({ ...body, reached: "offered", leave: "bittenLeft", end: "lowered" }),

@@ -61,7 +61,10 @@ export function declareExerciseBike(
   const pin = quantity<Dimension>("pin");
   // The stays run past whichever stands farther ahead, the stem or the flywheel.
   const front = { operator: "max", left: reach, right: ahead } as const;
-  const apart = sum(scaled(0.5, quantity<Dimension>("flywheelThickness")), scaled(2, stay));
+  const apart = sum(
+    scaled(0.5, quantity<Dimension>("flywheelThickness")),
+    scaled(2, stay),
+  );
   const slides: Joint[] = [
     ...(saddleSlide?.rise === undefined ? [] : [{
       id: "saddleRise", kind: "slider",
@@ -104,13 +107,21 @@ export function declareExerciseBike(
     const wall = { outer: tube, inner: pin };
     return [
       {
-        id: names[0], color: steel,
+        id: names[0],
+        color: steel,
         shape: {
           type: "tube",
-          stations: [{ y: 0, ...wall }, { y: { operator: "-", left: top, right: baseHeight }, ...wall }],
+          stations: [
+            { y: 0, ...wall },
+            { y: { operator: "-", left: top, right: baseHeight }, ...wall },
+          ],
         },
       },
-      { id: names[1], color: "#8a8d91", shape: { type: "strut", radius: pin, from: foot, to: end } },
+      {
+        id: names[1],
+        color: "#8a8d91",
+        shape: { type: "strut", radius: pin, from: foot, to: end },
+      },
     ];
   };
   const bars = { y: handlebarHeight, z: reach };
@@ -182,7 +193,9 @@ export function declareExerciseBike(
               },
             })),
             // Crossbars join the stays at the crank, at the flywheel and at the stem.
-            ...([["bottomBracket", 0], ["flywheelAxle", ahead], ["stemBridge", reach]] as const).map(([name, z]): Part => ({
+            ...([["bottomBracket", 0], ["flywheelAxle", ahead], ["stemBridge", reach]] as const).map((
+              [name, z],
+            ): Part => ({
               id: name, color: steel,
               shape: {
                 type: "strut", radius: stay,
@@ -262,7 +275,9 @@ export function declareExerciseBike(
     ],
     connections: [
       { parent: { part: null }, child: { part: "base", align: { y: "min" } } },
-      ...([["seatPost", saddleSlide, aft], ["stem", barSlide, reach]] as const).flatMap(([id, slide, z]) =>
+      ...([["seatPost", saddleSlide, aft], ["stem", barSlide, reach]] as const).flatMap((
+        [id, slide, z],
+      ) =>
         slide?.rise === undefined
           ? []
           : [{ parent: { part: "base", align: { y: "max" } as const, offset: { z } }, child: { part: id, align: { y: "min" } as const } }]),

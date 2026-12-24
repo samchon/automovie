@@ -1,6 +1,7 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeStageSpongeRammer } from "../../models/props/equipment/AutoMovieArchetypeStageSpongeRammer";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageSpongeRammer } from "./declareStageSpongeRammer";
 import { drawLongImplement } from "./drawLongImplement";
 
@@ -12,5 +13,8 @@ export function createStageSpongeRammerArchetype(
   AutoMovieArchetypeStageSpongeRammer.Affordance,
   LongImplementDrawDimension
 > {
-  return declareStageSpongeRammer(params, drawLongImplement("spongeRammer", params, seed));
+  return declareStageSpongeRammer(
+    params,
+    drawLongImplement("spongeRammer", params, seed),
+  );
 }

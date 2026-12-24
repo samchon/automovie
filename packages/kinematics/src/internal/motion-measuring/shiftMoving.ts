@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IMovingFrame } from "./IMovingFrame";
@@ -19,7 +22,9 @@ export function shiftMoving(
   acceleration: IAutoMovieVector3 = NONE,
 ): IMovingFrame {
   const { add, cross, scale } = AutoMovieGeometryVector3;
-  const [d, v, a] = [by, speed, acceleration].map((one) => AutoMovieGeometryQuaternion.rotateVector(frame.rotation, one));
+  const [d, v, a] = [by, speed, acceleration].map((one) =>
+    AutoMovieGeometryQuaternion.rotateVector(frame.rotation, one),
+  );
   const { turning, turningRate } = frame;
   const carried: IAutoMovieVector3 = cross(turning, d!);
   return {
@@ -27,7 +32,10 @@ export function shiftMoving(
     position: add(frame.position, d!),
     velocity: add(add(frame.velocity, carried), v!),
     acceleration: add(
-      add(frame.acceleration, add(cross(turningRate, d!), cross(turning, carried))),
+      add(
+        frame.acceleration,
+        add(cross(turningRate, d!), cross(turning, carried)),
+      ),
       add(scale(cross(turning, v!), 2), a!),
     ),
   };

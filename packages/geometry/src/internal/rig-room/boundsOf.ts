@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations";
 import type { IRigFollowBounds } from "./IRigFollowBounds";
@@ -31,21 +34,49 @@ export function boundsOf(
   to: ArrayLike<number>,
 ): IRigFollowBounds | null {
   if (!followersOf(coupling).includes(follower)) return null;
-  const room = (coordinate: number): IAutoMovieRigRange => ({ least: from[coordinate]!, most: to[coordinate]! });
+  const room = (coordinate: number): IAutoMovieRigRange => ({
+    least: from[coordinate]!,
+    most: to[coordinate]!,
+  });
   if (coupling.type === "table") {
-    const { least, most, way, steepest } = boundRows(coupling.rows, room(coupling.leader));
-    return { least, most, leaders: [{ leader: coupling.leader, way, steepest }] };
+    const { least, most, way, steepest } = boundRows(
+      coupling.rows,
+      room(coupling.leader),
+    );
+    return {
+      least,
+      most,
+      leaders: [{ leader: coupling.leader, way, steepest }],
+    };
   }
   if (coupling.type === "rod") return boundRod(coupling, room(coupling.leader));
   if (coupling.type === "swing") {
-    const [x, y]: readonly [IAutoMovieRigRange, IAutoMovieRigRange] = [room(coupling.ball), room(coupling.ball + 1)];
+    const [x, y]: readonly [IAutoMovieRigRange, IAutoMovieRigRange] = [
+      room(coupling.ball),
+      room(coupling.ball + 1),
+    ];
     const reach: number = hypotBinary64(x.most - x.least, y.most - y.least) / 2;
     const middle: number = reach < 180
-      ? swungAngle(coupling.from, swingAxis(ballOf(rig, coupling.ball), (x.least + x.most) / 2, (y.least + y.most) / 2).direction).angle : 0;
-    const { least, most, steepest } = boundRows(coupling.rows, { least: Math.max(0, middle - reach), most: Math.min(180, middle + reach) });
-    const leader = (number: number, own: IAutoMovieRigRange): IRigFollowBounds.ILeader =>
-      ({ leader: number, way: steepest === 0 ? 0 : steepest * (own.most - own.least), steepest });
-    return { least, most, leaders: [leader(coupling.ball, x), leader(coupling.ball + 1, y)] };
+      ? swungAngle(coupling.from, swingAxis(ballOf(rig, coupling.ball), (x.least + x.most) / 2, (y.least + y.most) / 2).direction).angle
+      : 0;
+    const { least, most, steepest } = boundRows(coupling.rows, {
+      least: Math.max(0, middle - reach),
+      most: Math.min(180, middle + reach),
+    });
+    const leader = (
+      number: number,
+      own: IAutoMovieRigRange,
+    ): IRigFollowBounds.ILeader =>
+      ({
+        leader: number,
+        way: steepest === 0 ? 0 : steepest * (own.most - own.least),
+        steepest,
+      });
+    return {
+      least,
+      most,
+      leaders: [leader(coupling.ball, x), leader(coupling.ball + 1, y)],
+    };
   }
   if (coupling.type !== "sum") return null;
   const { coordinates, factors, most: sum } = coupling;
@@ -61,7 +92,11 @@ export function boundsOf(
       least += slope * (slope > 0 ? low : high);
       most += slope * (slope > 0 ? high : low);
     }
-    leaders.push({ leader, way: slope === 0 ? 0 : Math.abs(slope) * (high - low), steepest: Math.abs(slope) });
+    leaders.push({
+      leader,
+      way: slope === 0 ? 0 : Math.abs(slope) * (high - low),
+      steepest: Math.abs(slope),
+    });
   }
   return { least, most, leaders };
 }

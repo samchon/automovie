@@ -25,33 +25,59 @@ export function installStaging(
   { database, identity }: Parameters<IServices["staging"]>[1],
 ): (request: IAutoMovieCompilerRequest) => IAutoMovieCompilerStaging {
   const records = AutoMovieCompilerRecording.create({ registry });
-  const ask = recordCompilation(records, AutoMovieCompilerStagingCompilation.install({
+  const ask = recordCompilation(
     records,
-    rig: AutoMovieCompilerRigReading.install({ records }),
-  }));
+    AutoMovieCompilerStagingCompilation.install({
+      records,
+      rig: AutoMovieCompilerRigReading.install({ records }),
+    }),
+  );
   return (request) => {
     const open = ({ staging, continues }: IAutoMovieCompilerStaging.IRequest): {
       readonly request: IAutoMovieCompilerRequest;
       readonly input: ICompilationInput;
       readonly told: ReturnType<typeof readJoin>["findings"];
     } => {
-      const local = typeof staging === "object" && "type" in staging ? staging : undefined;
+      const local = typeof staging === "object" && "type" in staging
+        ? staging
+        : undefined;
       const { id, scope = [] } = select(staging);
       const { state, findings } = readJoin(continues);
-      return { request: local ? request.with(local) : request, input: { id, scope, continues: state }, told: findings };
+      return {
+        request: local ? request.with(local) : request,
+        input: { id, scope, continues: state },
+        told: findings,
+      };
     };
     return {
       compile(props) {
         const { request: laid, input, told } = open(props);
         return laid.run({ selection: select(props.staging) }, (context) =>
-          tellBeside(locateCompilation(database.seen(context), input, ask(context, input)), told));
+          tellBeside(
+            locateCompilation(
+              database.seen(context),
+              input,
+              ask(context, input),
+            ),
+            told,
+          ),
+        );
       },
-      keep: (props, storage) => keepCompilation({ database, identity, ...open(props), compile: ask, storage }),
+      keep: (props, storage) =>
+        keepCompilation({
+          database,
+          identity,
+          ...open(props),
+          compile: ask,
+          storage,
+        }),
     };
   };
 }
 
-function select(staging: IAutoMovieCompilerStaging.IRequest["staging"]): IAutoMovieCompilerSelection<"staging"> {
+function select(
+  staging: IAutoMovieCompilerStaging.IRequest["staging"],
+): IAutoMovieCompilerSelection<"staging"> {
   if (typeof staging === "string") return { target: "staging", id: staging };
   return "target" in staging ? staging : { target: "staging", id: staging.id };
 }

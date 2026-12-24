@@ -1,4 +1,7 @@
-import type { IAutoMovieDeliveryCrop, IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMovieDeliveryCrop,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderFilmProduction } from "../../film/IAutoMovieRenderFilmProduction";
 

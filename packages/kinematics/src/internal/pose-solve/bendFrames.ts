@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IPoseProblem } from "./IPoseProblem";
 
@@ -17,12 +20,32 @@ interface IBendFrames {
   readonly from: IAutoMovieResolvedFrameFixed;
 }
 
-const ORIGIN: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const ORIGIN: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /** Name the frames of one chain with a rule for its free turn. */
-export function bendFrames({ body, rig }: IPoseProblem.IBody, end: number): IBendFrames {
+export function bendFrames(
+  { body, rig }: IPoseProblem.IBody,
+  end: number,
+): IBendFrames {
   const { from, site, links, bend } = rig.ends[end]!;
   const { on } = rig.rig.sites![site]!;
-  const at = (link: number, transform: IAutoMovieRigidTransform = ORIGIN): IAutoMovieResolvedFrameFixed => ({ type: "fixed", body, link, site: -1, transform });
-  return { root: at(links[0]!), joint: at(bend), site: at(rig.sites[site]!.link, on.type === "link" ? on.frame : ORIGIN), from: at(from) };
+  const at = (
+    link: number,
+    transform: IAutoMovieRigidTransform = ORIGIN,
+  ): IAutoMovieResolvedFrameFixed => ({
+    type: "fixed",
+    body,
+    link,
+    site: -1,
+    transform,
+  });
+  return {
+    root: at(links[0]!),
+    joint: at(bend),
+    site: at(rig.sites[site]!.link, on.type === "link" ? on.frame : ORIGIN),
+    from: at(from),
+  };
 }

@@ -6,9 +6,9 @@ import type {
 import * as THREE from "three";
 
 import type { IRigidGeometry } from "../displayed-geometry/IRigidGeometry";
+import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import { placeDisplayedBox } from "../displayed-geometry/placeDisplayedBox";
 import { readRigidDisplayedGeometry } from "../displayed-geometry/readRigidDisplayedGeometry";
-import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
 import type { AddCollisionPart } from "./AddCollisionPart";
 import type { ICollectCollisionPartsBudget } from "./ICollectCollisionPartsBudget";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
@@ -47,7 +47,11 @@ export function readCollisionMesh(
   const unread: string | undefined = explainUnreadMesh(mesh);
   if (unread !== undefined) return withoutGeometry(unread);
   if (isPosedMesh(mesh)) {
-    const posed: IPosedCollisionPart | string = readPosedCollisionPart(mesh, budget, readings);
+    const posed: IPosedCollisionPart | string = readPosedCollisionPart(
+      mesh,
+      budget,
+      readings,
+    );
     return typeof posed === "string"
       ? withoutGeometry(posed)
       : add(

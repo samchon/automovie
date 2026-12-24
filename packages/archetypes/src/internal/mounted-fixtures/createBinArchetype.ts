@@ -25,7 +25,14 @@ const PRODUCERS = {
 /** What a maker's sheet gives of each kind, and an author of a measured one. */
 const SHEET = {
   wheelieBin: [
-    "width", "depth", "height", "top", "overallDepth", "handle", "wheel", "mass",
+    "width",
+    "depth",
+    "height",
+    "top",
+    "overallDepth",
+    "handle",
+    "wheel",
+    "mass",
   ],
   dumpster: ["width", "depth", "height", "top", "baseDepth", "mass"],
 } as const;

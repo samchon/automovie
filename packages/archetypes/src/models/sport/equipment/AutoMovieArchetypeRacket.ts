@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RACKET_BANDS } from "../../../internal/racquet-geometry/RACKET_BANDS";
 import { RACKET_HEAD_COLORS } from "../../../internal/racquet-geometry/RACKET_HEAD_COLORS";
 import { RACKET_NAMES } from "../../../internal/racquet-geometry/RACKET_NAMES";
@@ -12,7 +13,6 @@ import { RACKET_PADEL_RIM_SEGMENTS } from "../../../internal/racquet-geometry/RA
 import { RACKET_REFERENCE } from "../../../internal/racquet-geometry/RACKET_REFERENCE";
 import { RACKET_UNITS } from "../../../internal/racquet-geometry/RACKET_UNITS";
 import { createRacketArchetype } from "../../../internal/racquet-geometry/createRacketArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Racket. */
 export namespace AutoMovieArchetypeRacket {

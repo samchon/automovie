@@ -1,23 +1,23 @@
 import {
-  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
-import { carryArms } from "./carryArms";
 import type { ITravelClock } from "./ITravelClock";
 import type { ITravelEntry } from "./ITravelEntry";
 import type { ITravelLeg } from "./ITravelLeg";
 import type { ITravelPose } from "./ITravelPose";
 import type { ITravelTrack } from "./ITravelTrack";
+import { carryArms } from "./carryArms";
 import { prepareStepTrack } from "./prepareStepTrack";
 import { prepareTravelLeg } from "./prepareTravelLeg";
 import { prepareTravelTurn } from "./prepareTravelTurn";
@@ -33,7 +33,11 @@ export function prepareTravelTrack(
   if (!rig.human || !rig.skeleton || !rig.resolve)
     return motionFailure("motion.travel", "service", null, "a measured standing Human rig",
       "Foot contact needs the rest joints of both legs.");
-  const bones: IAutoMovieResolvedBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
+  const bones: IAutoMovieResolvedBones = rig.resolve({
+    skeleton: rig.skeleton.id,
+    root: null,
+    joints: [],
+  });
   if (!clock.spans) return carry(clock, rig, bones, entryPose);
   const tracks: { start: number; track: ITravelTrack }[] = [];
   const knots = new Map<number, number>();
@@ -48,14 +52,24 @@ export function prepareTravelTrack(
       knots.set(start + step.leave, step.leave);
       knots.set(start + step.time, step.time);
     }
-    for (const fall of result.value.footfalls) footfalls.push({ ...fall, time: start + fall.time });
+    for (const fall of result.value.footfalls)
+      footfalls.push({ ...fall, time: start + fall.time });
     start += span.seconds;
   }
-  const after = Search.prepareFirstAfter(tracks.length, (i) => tracks[i]!.start);
-  return { success: true, value: { footfalls, at(t) {
-    const span = tracks[Math.max(0, after(t) - 1)]!;
-    return span.track.at(knots.get(t) ?? t - span.start);
-  } } };
+  const after = Search.prepareFirstAfter(
+    tracks.length,
+    (i) => tracks[i]!.start,
+  );
+  return {
+    success: true,
+    value: {
+      footfalls,
+      at(t) {
+        const span = tracks[Math.max(0, after(t) - 1)]!;
+        return span.track.at(knots.get(t) ?? t - span.start);
+      },
+    },
+  };
 }
 
 /** One route, with the arms carried as its gait declares. */
@@ -65,7 +79,12 @@ function carry(
   bones: IAutoMovieResolvedBones,
   entryPose?: ITravelEntry,
 ): ReturnType<typeof prepareTravelTrack> {
-  const track: ReturnType<typeof prepareTravelTrack> = bind(clock, rig, bones, entryPose);
+  const track: ReturnType<typeof prepareTravelTrack> = bind(
+    clock,
+    rig,
+    bones,
+    entryPose,
+  );
   return track.success ? carryArms(clock, rig, track.value) : track;
 }
 
@@ -91,15 +110,23 @@ function bind(
       joints: [],
       limbs: {
         leftLeg: {
-          point: entryPose ? V.copy(entryPose.ankles.left.position) : V.add(root.position, Q.rotateVector(root.rotation, left.ankle)),
-          rotation: entryPose ? Q.copy(entryPose.ankles.left.rotation) : Q.copy(root.rotation),
+          point: entryPose
+            ? V.copy(entryPose.ankles.left.position)
+            : V.add(root.position, Q.rotateVector(root.rotation, left.ankle)),
+          rotation: entryPose
+            ? Q.copy(entryPose.ankles.left.rotation)
+            : Q.copy(root.rotation),
           bend: V.add(root.position, Q.rotateVector(root.rotation, left.pole)),
           reach: "exact",
           planted: true,
         },
         rightLeg: {
-          point: entryPose ? V.copy(entryPose.ankles.right.position) : V.add(root.position, Q.rotateVector(root.rotation, right.ankle)),
-          rotation: entryPose ? Q.copy(entryPose.ankles.right.rotation) : Q.copy(root.rotation),
+          point: entryPose
+            ? V.copy(entryPose.ankles.right.position)
+            : V.add(root.position, Q.rotateVector(root.rotation, right.ankle)),
+          rotation: entryPose
+            ? Q.copy(entryPose.ankles.right.rotation)
+            : Q.copy(root.rotation),
           bend: V.add(root.position, Q.rotateVector(root.rotation, right.pole)),
           reach: "exact",
           planted: true,
@@ -115,11 +142,20 @@ function bind(
     return motionFailure("motion.travel", "reach", clock.advance, "standing legs spanning the step",
       "Cannot establish two measured leg chains with vertical reach throughout the step.",
       ["props", "steps", "length"]);
-  if (!clock.continuous) return prepareStepTrack(clock, rig, bones, { left, right }, entryPose);
-  const measured = { left: prepareWalkLeg(rig, bones, "left"), right: prepareWalkLeg(rig, bones, "right") };
+  if (!clock.continuous)
+    return prepareStepTrack(clock, rig, bones, { left, right }, entryPose);
+  const measured = {
+    left: prepareWalkLeg(rig, bones, "left"),
+    right: prepareWalkLeg(rig, bones, "right"),
+  };
   if (!measured.left || !measured.right)
     return motionFailure("motion.travel", "reach", clock.advance, "standing legs spanning the step",
       "Cannot establish two measured leg chains.", ["props", "steps", "length"]);
   const legs = { left: measured.left, right: measured.right };
-  return prepareWalkTrack(clock, legs, prepareWalkMass(rig, bones, legs), entryPose);
+  return prepareWalkTrack(
+    clock,
+    legs,
+    prepareWalkMass(rig, bones, legs),
+    entryPose,
+  );
 }

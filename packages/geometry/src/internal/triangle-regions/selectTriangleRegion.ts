@@ -32,10 +32,7 @@ export function selectTriangleRegion(
     );
   const barriers: Set<string> = new Set(
     boundary.map((a: number, i: number): string =>
-      solidMeshConstraintsPairKey(
-        a,
-        boundary[(i + 1) % boundary.length]!,
-      ),
+      solidMeshConstraintsPairKey(a, boundary[(i + 1) % boundary.length]!),
     ),
   );
   const edges: Map<string, IEdgeUse[]> = new Map();

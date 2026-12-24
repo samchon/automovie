@@ -1,9 +1,9 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IRig } from "./IRig";
@@ -25,7 +25,8 @@ export function projectPolygon(
     local.position = bone.worldPosition;
     local.rotation = bone.worldRotation;
     const pose = world(local);
-    posed[i] = { ...bone, worldPosition: pose.position, worldRotation: pose.rotation };
+    posed[i] =
+      { ...bone, worldPosition: pose.position, worldRotation: pose.rotation };
   }
   return rig.display.posed(posed);
 }

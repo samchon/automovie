@@ -1,4 +1,8 @@
-import type { IAutoMovieStagedMotion, IAutoMovieStagedState, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
 import type { IBegunLeg } from "./IBegunLeg";
@@ -25,16 +29,49 @@ export function endWorld(
   second: number,
   from: number,
   by: string | null,
-  write: (timed: ITimed, movement: IMovement, loose: readonly ILooseRun[], end: number) => IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>,
+  write: (
+    timed: ITimed,
+    movement: IMovement,
+    loose: readonly ILooseRun[],
+    end: number,
+  ) => IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>,
 ): IEndedLeg {
   const { timed } = world;
   const whole: IFinished = joinWorld(world, begun, from);
-  const finished: IFinished = { ...whole, loose: stopLoose(timed, whole.movement, whole.loose, world.requests, second, by) };
-  const stopped: readonly ILooseRun[] = finished.loose.flatMap((course) => course.stopped);
+  const finished: IFinished = {
+    ...whole,
+    loose: stopLoose(
+      timed,
+      whole.movement,
+      whole.loose,
+      world.requests,
+      second,
+      by,
+    ),
+  };
+  const stopped: readonly ILooseRun[] = finished.loose.flatMap(
+    (course) => course.stopped,
+  );
   let known: IAutoMovieStagedState | null | undefined;
   const state = (): IAutoMovieStagedState | null => {
-    const { value } = write(timed, { ...finished.movement, pieces: layRuns(finished.movement.pieces, stopped) }, stopped, second);
-    return value === null ? null : AutoMovieKinematicsMotionPlaying.state({ motion: value, second, side: "left" }).value;
+    const { value } = write(
+      timed,
+      {
+        ...finished.movement,
+        pieces: layRuns(finished.movement.pieces, stopped),
+      },
+      stopped,
+      second,
+    );
+    return value === null
+      ? null
+      : AutoMovieKinematicsMotionPlaying.state({ motion: value, second, side: "left" }).value;
   };
-  return { timed, finished, open: new Set(), touches: world.touches, state: () => (known === undefined ? (known = state()) : known) };
+  return {
+    timed,
+    finished,
+    open: new Set(),
+    touches: world.touches,
+    state: () => (known === undefined ? (known = state()) : known),
+  };
 }

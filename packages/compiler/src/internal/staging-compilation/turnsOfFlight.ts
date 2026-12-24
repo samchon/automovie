@@ -39,34 +39,84 @@ export function turnsOfFlight(
   const { passes, staging, schedule: { seconds } } = timed;
   const { pieces } = movement;
   const { start, end } = interval;
-  const read = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
-    readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second, side });
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedPose> =>
+    readPose({
+      passes,
+      staging,
+      pieces,
+      bodies: staging.bodies.keys(),
+      second,
+      side,
+    });
   let last: { readonly statement: number; readonly second: number; readonly turns: IAutoMovieStagingAimFrame.ITurns } | null = null;
-  for (const [statement, { statement: goal, frames: [, own] }] of staging.statements.entries()) {
-    if (goal.type !== "goal" || goal.aim.type !== "frame" || goal.aim.turns === undefined) continue;
+  for (
+    const [statement, { statement: goal, frames: [, own] }] of
+    staging.statements.entries()
+  ) {
+    if (
+      goal.type !== "goal" ||
+      goal.aim.type !== "frame" ||
+      goal.aim.turns === undefined
+    )
+      continue;
     if (own?.type !== "fixed" || own.body !== body) continue;
-    const { start: second }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
-    if (start < second && second <= end && (last === null || last.second < second)) last = { statement, second, turns: goal.aim.turns };
+    const { start: second }: IAutoMovieMotionInterval = statementInterval(
+      staging,
+      seconds,
+      statement,
+    );
+    if (
+      start < second &&
+      second <= end &&
+      (last === null ||
+      last.second < second)
+    )
+      last = { statement, second, turns: goal.aim.turns };
   }
   if (last === null) {
-    const attitude: IAutoMovieStagedCurve | null = pieces.find((one) => one.body === body && one.interval.start <= start && end <= one.interval.end)?.attitude ?? null;
+    const attitude: IAutoMovieStagedCurve | null = pieces.find((one) => one.body === body && one.interval.start <= start && end <= one.interval.end)?.attitude ??
+      null;
     return { success: true, value: attitude && turnsOver(attitude, interval) };
   }
-  const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(start, "right");
+  const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+    start,
+    "right",
+  );
   if (!from.success) return from;
-  const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(last.second, "left");
+  const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+    last.second,
+    "left",
+  );
   if (!there.success) return there;
-  const lands: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(end, "left");
+  const lands: IAutoMovieStagingResult<IAutoMovieResolvedPose> = read(
+    end,
+    "left",
+  );
   if (!lands.success) return lands;
-  const missing: IAutoMovieStagingResult<IMissingTurns> = missingTurns(timed, movement, last.statement, last.second, from.value, there.value, last.turns);
+  const missing: IAutoMovieStagingResult<IMissingTurns> = missingTurns(
+    timed,
+    movement,
+    last.statement,
+    last.second,
+    from.value,
+    there.value,
+    last.turns,
+  );
   if (!missing.success) return missing;
   const { axis, count: own } = missing.value;
   const [first, middle, landed] = [from.value, there.value, lands.value].map(
     ({ bodies }): IAutoMovieQuaternion => bodies.find((one) => one.body === body)!.root.rotation,
   ) as [IAutoMovieQuaternion, IAutoMovieQuaternion, IAutoMovieQuaternion];
-  const about = (turn: IAutoMovieVector3): number => AutoMovieGeometryVector3.dot(turn, axis);
+  const about = (turn: IAutoMovieVector3): number => AutoMovieGeometryVector3.dot(
+    turn,
+    axis,
+  );
   // Two shortest turns after each other can make one circle more or less than the shortest of both.
-  const around: number = about(shortestTurn(first, middle)) + about(shortestTurn(middle, landed)) - about(shortestTurn(first, landed));
+  const around: number = about(shortestTurn(first, middle)) + about(shortestTurn(middle, landed)) -
+    about(shortestTurn(first, landed));
   const count: number = own + Math.round(around / (2 * Math.PI));
   return { success: true, value: count === 0 ? null : { axis, count } };
 }

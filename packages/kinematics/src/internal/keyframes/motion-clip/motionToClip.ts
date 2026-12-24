@@ -1,4 +1,12 @@
 import {
+  AutoMovieGeometryAnimationChannelsOperations as Channels,
+  AutoMovieGeometrySceneGraphOperations as Graph,
+  AutoMovieGeometryBoneIndex as Index,
+  AutoMovieGeometryKinematicsOperations as K,
+  AutoMovieGeometryPoseResolutionOperations as Pose,
+  AutoMovieGeometryQuaternion as Q,
+} from "@automovie/geometry";
+import {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
   IAutoMovieJointAxes,
@@ -13,18 +21,10 @@ import {
   type IAutoMovieNode,
 } from "@automovie/interface";
 
-import {
-  AutoMovieGeometryAnimationChannelsOperations as Channels,
-  AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryKinematicsOperations as K,
-  AutoMovieGeometryPoseResolutionOperations as Pose,
-  AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometrySceneGraphOperations as Graph,
-} from "@automovie/geometry";
 import type { AutoMovieKinematicsScene as Scene } from "../../../resolve/AutoMovieKinematicsScene";
 import { prepareLerpChannelValues } from "../../animation-channels/lerpChannelValues";
-import { lowerSkeletonNodes } from "../../scene-graph/resolve/lowerSkeletonNodes";
 import { preparePlayback } from "../../rig/preparePlayback";
+import { lowerSkeletonNodes } from "../../scene-graph/resolve/lowerSkeletonNodes";
 import { prepareWindowSampleTimes } from "../motion-sampling/prepareWindowSampleTimes";
 import {
   selectMotionKnots,
@@ -155,9 +155,7 @@ export function motionToClip(
     for (const joints of posed) {
       const joint: IAutoMovieJointPose | undefined = joints[index];
       const articulation: IAutoMovieQuaternion =
-        joint === undefined
-          ? Q.identity()
-          : compose(joint);
+        joint === undefined ? Q.identity() : compose(joint);
       const local: IAutoMovieQuaternion = Q.multiply(
         bone.rest.rotation,
         articulation,
@@ -256,9 +254,7 @@ function reduceTrack(
   tolerance: IAutoMovieMotionKeyTolerance,
 ): IAutoMovieTrack {
   const { times, values }: IAutoMovieTrack = track;
-  const rotation: boolean = Graph.channelIsRotation(
-    track.channel,
-  );
+  const rotation: boolean = Graph.channelIsRotation(track.channel);
   const width: number = rotation ? 4 : 3;
   const rows: readonly number[][] = times.map(
     (_: number, index: number): number[] =>

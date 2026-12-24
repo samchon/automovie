@@ -1,9 +1,9 @@
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieConvexSpaceCell,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
 import type { IPlane } from "./IPlane";
 import { unitPlane } from "./unitPlane";

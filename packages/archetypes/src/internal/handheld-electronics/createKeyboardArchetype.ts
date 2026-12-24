@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeKeyboard } from "../../models/props/instrument/AutoMovieArchetypeKeyboard";
 import { createDesktopKeyboardArchetype } from "./createDesktopKeyboardArchetype";
 import { createLaptopArchetype } from "./createLaptopArchetype";

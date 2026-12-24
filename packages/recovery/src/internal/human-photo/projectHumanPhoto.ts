@@ -50,12 +50,18 @@ export function projectHumanPhoto(
       y < -0.5 ||
       y >= height - 0.5 ||
       (confidence !== null && (confidence < 0 || confidence > 1))) {
-      tell("$input.view.visible", `Check the name, corrected pixel and optional detector score of the site "${id}".`);
+      tell(
+        "$input.view.visible",
+        `Check the name, corrected pixel and optional detector score of the site "${id}".`,
+      );
       continue;
     }
     const point = candidate.visible.get(id);
     if (!point) {
-      tell("$input.candidate.visible", `The candidate does not show the observed site "${id}".`);
+      tell(
+        "$input.candidate.visible",
+        `The candidate does not show the observed site "${id}".`,
+      );
       continue;
     }
     const position: AutoMovieVector3Tuple = transformRecoveryMapPoint(
@@ -67,7 +73,10 @@ export function projectHumanPhoto(
       position[2] <= 0 ||
       position.some((v: number): boolean => Math.abs(v) === Infinity)
     ) {
-      tell("$input.candidate.visible", `The site "${id}" has no finite positive camera depth.`);
+      tell(
+        "$input.candidate.visible",
+        `The site "${id}" has no finite positive camera depth.`,
+      );
       continue;
     }
     const pixel: AutoMovieVector2Tuple = sampleRecoveryPhotoLens(
@@ -93,7 +102,12 @@ export function projectHumanPhoto(
     const projected: Uint8Array | undefined = candidate.mask;
     if (mask.length !== size || projected?.length !== size)
       tell("$input.mask", "Use two complete silhouettes on the same pixel grid.");
-    else if (mask.some((seen: number): boolean => seen > 1 && seen !== 255) || projected.some((label: number): boolean => label > 1))
+    else if (
+      mask.some((seen: number): boolean => seen > 1 && seen !== 255) ||
+      projected.some((
+      label: number,
+    ): boolean => label > 1)
+    )
       tell("$input.mask", "Only the observed silhouette can exclude pixels.");
     else
       for (let i: number = 0; i < size; ++i) {
@@ -113,5 +127,7 @@ export function projectHumanPhoto(
     intersection,
     iou: union ? intersection / union : null,
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

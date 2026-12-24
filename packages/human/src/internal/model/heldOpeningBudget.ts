@@ -1,5 +1,12 @@
-import { AutoMovieGeometryOutwardIntervalOperations, AutoMovieGeometryPlanarHull } from "@automovie/geometry";
-import type { IAutoMovieGarmentRim, IAutoMovieGarmentTopology, IAutoMovieVector2 } from "@automovie/interface";
+import {
+  AutoMovieGeometryOutwardIntervalOperations,
+  AutoMovieGeometryPlanarHull,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieGarmentRim,
+  IAutoMovieGarmentTopology,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 /**
  * Necessary length budget for a complete rim held in the support plane.
@@ -18,10 +25,13 @@ export function heldOpeningBudget(
   );
   const rim: IAutoMovieGarmentRim | undefined = matches[0];
   if (matches.length !== 1 || !rim || rim.particles.length < 3 ||
-      rim.names.length !== rim.particles.length || rim.names.some((name: string): boolean => name !== opening))
+      rim.names.length !== rim.particles.length || rim.names.some((
+        name: string,
+      ): boolean => name !== opening))
     return null;
   const links: Map<number, number> = new Map();
-  for (const [i, id] of rim.particles.entries()) links.set(id, rim.particles[(i + 1) % rim.particles.length]!);
+  for (const [i, id] of rim.particles.entries())
+    links.set(id, rim.particles[(i + 1) % rim.particles.length]!);
   if (links.size !== rim.particles.length) return null;
   const seen: Set<number> = new Set();
   let length: Interval = [0, 0];
@@ -31,17 +41,25 @@ export function heldOpeningBudget(
       const b: number = topology.indices[i + (j + 1) % 3]!;
       const x: number = topology.particles[a]!;
       const y: number = topology.particles[b]!;
-      const key: number | undefined = links.get(x) === y ? x : links.get(y) === x ? y : undefined;
+      const key: number | undefined = links.get(x) === y
+        ? x
+        : links.get(y) === x
+          ? y
+          : undefined;
       if (key === undefined) continue;
       if (seen.has(key)) return null;
       seen.add(key);
       length = add(length, distance(topology.flat[a]!, topology.flat[b]!));
     }
   if (seen.size !== links.size) return null;
-  const hull: IAutoMovieVector2[] = AutoMovieGeometryPlanarHull.prepareVertices("x", "y")(section);
+  const hull: IAutoMovieVector2[] = AutoMovieGeometryPlanarHull.prepareVertices("x", "y")(
+    section,
+  );
   if (hull.length < 3) return null;
   let tape: Interval = [0, 0];
-  for (const [i, p] of hull.entries()) tape = add(tape, distance(p, hull[(i + 1) % hull.length]!));
+  for (const [i, p] of hull.entries())
+    tape =
+    add(tape, distance(p, hull[(i + 1) % hull.length]!));
   const maximum: number = multiply(length, add([1, 1], [stretch, stretch]))[1];
   // Detects arithmetic overflow in outward-interval rim budget.
   if (maximum === Infinity || tape[0] <= 0) return null;

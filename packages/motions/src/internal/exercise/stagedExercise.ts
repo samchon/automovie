@@ -6,16 +6,14 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieMotionHumanBase } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import type { IExerciseLayers } from "./IExerciseLayers";
+import type { IExerciseLoad } from "./IExerciseLoad";
+import type { IExerciseMove } from "./IExerciseMove";
 import { exerciseClock } from "./exerciseClock";
 import { exerciseLoad } from "./exerciseLoad";
-import type { IExerciseLoad } from "./IExerciseLoad";
-import type { IExerciseLayers } from "./IExerciseLayers";
-import type { IExerciseMove } from "./IExerciseMove";
-import type { repeatedExercise } from "./repeatedExercise";
-import { barOnFloor } from "./places/barOnFloor";
 import { BETWEEN_SHOULDERS } from "./places/BETWEEN_SHOULDERS";
-
-type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
+import { barOnFloor } from "./places/barOnFloor";
+import type { repeatedExercise } from "./repeatedExercise";
 
 /**
  * Repeat one movement whose supports change within a repetition or with the way into the set.
@@ -27,15 +25,24 @@ type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
  * @param props The set, its positions and its supports.
  * @returns The play, decided at the last effort.
  */
-export function stagedExercise(props: stagedExercise.IProps): IAutoMovieMotionHumanPlay {
+export function stagedExercise(
+  props: stagedExercise.IProps,
+): IAutoMovieMotionHumanPlay {
   const {
     name, set, lowers, rest, effort, before = [], after = [], out = [], back = [], leaves, entering, leaving, weight,
   } = props;
   const clock = exerciseClock({
-    ...set, lowers, before: before.map(phase), after: after.map(phase), out, back,
+    ...set,
+    lowers,
+    before: before.map(phase),
+    after: after.map(phase),
+    out,
+    back,
   });
   const { repetitions, held, closes, first } = clock;
-  const inBoth = props.load !== undefined && "grips" in props.load ? props.load : undefined;
+  const inBoth = props.load !== undefined && "grips" in props.load
+    ? props.load
+    : undefined;
   const place = (at: IExerciseMove.Place): IAutoMovieMotionFrameTarget =>
     at === "floor" ? barOnFloor(inBoth?.rests) : at;
   /** The start position is left at `next`; the last one stays with the body unless the set is left. */
@@ -46,7 +53,9 @@ export function stagedExercise(props: stagedExercise.IProps): IAutoMovieMotionHu
     keys: [
       { time: first, at: place(weight.starts ?? weight.rest) },
       ...repetitions.flatMap((at): exerciseLoad.IKey[] => {
-        const weighed = (list: readonly { name: string; weight?: IExerciseMove.Place }[]): exerciseLoad.IKey[] =>
+        const weighed = (
+          list: readonly { name: string; weight?: IExerciseMove.Place }[],
+        ): exerciseLoad.IKey[] =>
           list.flatMap((row) => row.weight === undefined ? [] : [{ time: `${row.name}${at.n}`, at: place(row.weight) }]);
         return [
           ...weighed(before.slice(1)),
@@ -64,7 +73,9 @@ export function stagedExercise(props: stagedExercise.IProps): IAutoMovieMotionHu
   });
   const layers = props.layers?.(clock);
   const passed = (
-    stages: readonly { name: string; at?: stagedExercise.Position | ((n: number) => stagedExercise.IPosition | undefined) }[],
+    stages: readonly { name: string; at?: stagedExercise.Position | ((
+      n: number,
+    ) => stagedExercise.IPosition | undefined) }[],
     n: number,
   ): Key[] => stages.flatMap(({ name: time, at }) => {
     const position = typeof at === "function" ? at(n) : at;
@@ -91,30 +102,44 @@ export function stagedExercise(props: stagedExercise.IProps): IAutoMovieMotionHu
     ...(set.release === undefined || leaving === undefined ? [] : [{ time: "leaving", ...leaving }]),
     ...(set.release === undefined ? [] : [{ time: "end", posture: "entered" as const, stop: true }]),
   ];
-  const cut = [{
-    window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0, keep: ["stanceFoot"],
-  }] as const;
+  const cut = [
+    {
+      window: { start: "relax", end: 1 },
+      kind: "inertialize",
+      entry: 0,
+      keep: ["stanceFoot"],
+    },
+  ] as const;
   return {
     name,
     law: {
-      type: "human", timing: { type: "input" },
+      type: "human",
+      timing: { type: "input" },
       base: { type: "input", name: "stance", operation: "support" },
       parts: [...load.parts, ...(layers?.parts ?? [])],
       policy: {
         decisive: clock.decisive,
-        interrupts: props.ends === "standing" ? { stand: cut, walk: cut, workout: cut, exercise: cut } : {},
+        interrupts: props.ends === "standing"
+          ? { stand: cut, walk: cut, workout: cut, exercise: cut }
+          : {},
       },
     },
     binding: {
       timing: {
-        phases: clock.phases, names: clock.names,
+        phases: clock.phases,
+        names: clock.names,
         ...(set.manner === undefined ? {} : { manner: set.manner }),
       },
       operands: {
         stance: AutoMovieMotionHumanBase.supportOnClock<string>({
-          contacts: props.contacts(clock), keys,
-          ...(props.flights === undefined ? {} : { flights: repetitions.flatMap((_, i) => props.flights!(i + 1)) }),
-          balance: props.balance ?? "static", ends: props.ends,
+          contacts: props.contacts(clock),
+          keys,
+          ...(props.flights === undefined ? {} : { flights: repetitions.flatMap((
+            _,
+            i,
+          ) => props.flights!(i + 1)) }),
+          balance: props.balance ?? "static",
+          ends: props.ends,
         }),
         ...load.operands,
       },
@@ -238,10 +263,17 @@ export namespace stagedExercise {
   }
 }
 
-function phase({ name, length, fixed }: stagedExercise.IStage): IAutoMovieMotionHumanPhases.IPhase<string> {
+type Key = IAutoMovieMotionHumanBase.ISupportKey<string>;
+
+function phase(
+  { name, length, fixed }: stagedExercise.IStage,
+): IAutoMovieMotionHumanPhases.IPhase<string> {
   return { name, length, ...(fixed === undefined ? {} : { fixed }) };
 }
 
-function resolve(position: stagedExercise.Position, n: number): stagedExercise.IPosition {
+function resolve(
+  position: stagedExercise.Position,
+  n: number,
+): stagedExercise.IPosition {
   return typeof position === "function" ? position(n) : position;
 }

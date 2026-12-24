@@ -7,8 +7,14 @@ import type { IStatedDirection } from "./IStatedDirection";
  *
  * @param tolerance Metres that count as none.
  */
-export function touchesGround({ type, least, most }: IStatedDirection, tolerance: number): boolean {
+export function touchesGround(
+  { type, least, most }: IStatedDirection,
+  tolerance: number,
+): boolean {
   if (type === "rested") return true;
   if (type !== "held" && type !== "bounded") return false;
-  return (least === null || least <= tolerance) && (most === null || most >= -tolerance);
+  return (least === null ||
+    least <= tolerance) &&
+    (most === null ||
+    most >= -tolerance);
 }

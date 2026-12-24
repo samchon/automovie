@@ -1,7 +1,8 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
-import { declareObstacleDraw } from "./declareObstacleDraw";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type { AutoMovieArchetypeSandbag } from "../../models/architecture/structure/AutoMovieArchetypeSandbag";
+import { declareObstacleDraw } from "./declareObstacleDraw";
 import { declareSandbag } from "./declareSandbag";
 
 /** Declare a filled sandbag. */
@@ -12,5 +13,8 @@ export function createSandbagArchetype(
   AutoMovieArchetypeSandbag.Affordance,
   AutoMovieArchetypeObstacle.Dimension
 > {
-  return declareSandbag(params, declareObstacleDraw({ ...params, kind: "sandbag" }, seed));
+  return declareSandbag(
+    params,
+    declareObstacleDraw({ ...params, kind: "sandbag" }, seed),
+  );
 }

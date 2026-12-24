@@ -4,12 +4,12 @@ import type {
   IAutoMovieRecoveryScalarIndex,
 } from "@automovie/interface";
 
-import { cutRecoveryMeshLevel } from "./cutRecoveryMeshLevel";
-import { groupRecoveryLevelContours } from "./groupRecoveryLevelContours";
 import type { IRecoveryLevelContour } from "./IRecoveryLevelContour";
 import type { IRecoveryLevelGroup } from "./IRecoveryLevelGroup";
 import type { IRecoveryLevelPlan } from "./IRecoveryLevelPlan";
 import type { IRecoveryLevelStation } from "./IRecoveryLevelStation";
+import { cutRecoveryMeshLevel } from "./cutRecoveryMeshLevel";
+import { groupRecoveryLevelContours } from "./groupRecoveryLevelContours";
 import { isRecoveryLevelRidge } from "./isRecoveryLevelRidge";
 import { measureRecoveryFlatSteps } from "./measureRecoveryFlatSteps";
 
@@ -44,7 +44,9 @@ export function planRecoveryLevels(input: {
   maxSections: number;
 }): IRecoveryLevelPlan {
   const { skin, heights }: typeof input = input;
-  const distinct: number[] = [...new Set(heights)].sort((a: number, b: number): number => a - b);
+  const distinct: number[] = [...new Set(heights)].sort(
+    (a: number, b: number): number => a - b,
+  );
   const low: number = distinct[0]!,
     high: number = distinct[distinct.length - 1]!;
   const flat: Map<number, number[]> = new Map();
@@ -75,13 +77,22 @@ export function planRecoveryLevels(input: {
         ),
     );
     const groups: IRecoveryLevelGroup[] = groupRecoveryLevelContours(
-      skin, below!, above!, flat.get(heightMm) ?? [],
+      skin,
+      below!,
+      above!,
+      flat.get(heightMm) ?? [],
     );
-    const changed: boolean = groups.some(({ kind }: IRecoveryLevelGroup): boolean => kind === "change");
+    const changed: boolean = groups.some(
+      ({ kind }: IRecoveryLevelGroup): boolean => kind === "change",
+    );
     for (const group of groups)
       if (group.kind === "tip") {
-        ended.before.push(...group.below.map((i: number): IRecoveryLevelContour => below![i]!));
-        ended.after.push(...group.above.map((i: number): IRecoveryLevelContour => above![i]!));
+        ended.before.push(
+          ...group.below.map((i: number): IRecoveryLevelContour => below![i]!),
+        );
+        ended.after.push(
+          ...group.above.map((i: number): IRecoveryLevelContour => above![i]!),
+        );
       }
     const alive: Set<IRecoveryLevelContour> = new Set(
       groups.flatMap((group: IRecoveryLevelGroup): IRecoveryLevelContour[] =>
@@ -95,14 +106,20 @@ export function planRecoveryLevels(input: {
     );
     let station: IRecoveryLevelStation;
     if (changed) {
-      const before: IRecoveryLevelContour[] = below!.filter((c: IRecoveryLevelContour): boolean => alive.has(c)),
-        after: IRecoveryLevelContour[] = above!.filter((c: IRecoveryLevelContour): boolean => alive.has(c));
+      const before: IRecoveryLevelContour[] = below!.filter(
+        (c: IRecoveryLevelContour): boolean => alive.has(c),
+      ),
+        after: IRecoveryLevelContour[] = above!.filter(
+          (c: IRecoveryLevelContour): boolean => alive.has(c),
+        );
       station = {
         heightMm,
         before,
         after,
         ended,
-        groups: groups.flatMap((group: IRecoveryLevelGroup): IRecoveryLevelGroup[] =>
+        groups: groups.flatMap((
+          group: IRecoveryLevelGroup,
+        ): IRecoveryLevelGroup[] =>
           group.kind === "tip"
             ? []
             : [{
@@ -116,7 +133,9 @@ export function planRecoveryLevels(input: {
       station = {
         heightMm,
         // One curve runs through the faces on both of its sides.
-        before: groups.flatMap((group: IRecoveryLevelGroup): IRecoveryLevelContour[] =>
+        before: groups.flatMap((
+          group: IRecoveryLevelGroup,
+        ): IRecoveryLevelContour[] =>
           group.kind !== "pass"
             ? []
             : [{
@@ -154,7 +173,11 @@ export function planRecoveryLevels(input: {
   }
   const steps: number[] = [];
   for (const [level, faces] of flat)
-    if (!cuts.has(level) && measureRecoveryFlatSteps(skin, faces) > input.toleranceMm) steps.push(level);
+    if (
+      !cuts.has(level) &&
+      measureRecoveryFlatSteps(skin, faces) > input.toleranceMm
+    )
+      steps.push(level);
   for (let k: number = 0; low + (k + 0.5) * input.stepMm < high; k++) {
     const level: number = low + (k + 0.5) * input.stepMm;
     planned.add(level);
@@ -162,14 +185,19 @@ export function planRecoveryLevels(input: {
   }
   // Cutting a step may find another ridge, so the ridges are closed last.
   const required: number = count(cuts.values(), planned) + 2;
-  const sloped: number[] = required + 2 * steps.length > input.maxSections ? steps : [];
+  const sloped: number[] = required + 2 * steps.length > input.maxSections
+    ? steps
+    : [];
   if (sloped.length === 0) for (const level of steps) cut(level);
   const guards: Set<number> = new Set();
   for (const { level } of unresolved) {
     const at: number = distinct.indexOf(level);
     for (const next of [distinct[at - 1], distinct[at + 1]]) {
-      const middle: number = next === undefined ? level : level + (next - level) / 2;
-      if (middle !== level && middle !== next && !cuts.has(middle)) guards.add(middle);
+      const middle: number = next === undefined
+        ? level
+        : level + (next - level) / 2;
+      if (middle !== level && middle !== next && !cuts.has(middle))
+        guards.add(middle);
     }
   }
   if (count(cuts.values(), planned) + 2 + guards.size <= input.maxSections)
@@ -180,10 +208,19 @@ export function planRecoveryLevels(input: {
   for (const ridge of [...ridges]) {
     const at: number = distinct.indexOf(ridge.heightMm);
     const next: number = distinct[ridge.side === "below" ? at - 1 : at + 1]!;
-    const away: number = Math.min(input.toleranceMm, Math.abs(next - ridge.heightMm) / 2);
-    const heightMm: number = ridge.heightMm + (ridge.side === "below" ? -away : away);
+    const away: number = Math.min(
+      input.toleranceMm,
+      Math.abs(next - ridge.heightMm) / 2,
+    );
+    const heightMm: number = ridge.heightMm +
+      (ridge.side === "below" ? -away : away);
     for (const level of [...planned])
-      if (level !== heightMm && level !== ridge.heightMm && level > Math.min(heightMm, ridge.heightMm) && level < Math.max(heightMm, ridge.heightMm)) {
+      if (
+        level !== heightMm &&
+        level !== ridge.heightMm &&
+        level > Math.min(heightMm, ridge.heightMm) &&
+        level < Math.max(heightMm, ridge.heightMm)
+      ) {
         planned.delete(level);
         cuts.delete(level);
       }
@@ -195,17 +232,25 @@ export function planRecoveryLevels(input: {
     const kept: IRecoveryLevelContour[] = (ridge.side === "below" ? after : before).filter(
       (contour: IRecoveryLevelContour): boolean => !closing(contour),
     );
-    const upper: IRecoveryLevelContour[] = ridge.side === "below" ? kept : after,
+    const upper: IRecoveryLevelContour[] = ridge.side === "below"
+      ? kept
+      : after,
       lower: IRecoveryLevelContour[] = ridge.side === "below" ? before : kept;
     cuts.set(heightMm, {
       heightMm,
       before: lower,
       after: upper,
       ended: {
-        before: [...station.ended.before, ...before.filter((contour: IRecoveryLevelContour): boolean => !lower.includes(contour))],
-        after: [...(station.after === null ? station.ended.before : station.ended.after), ...after.filter((contour: IRecoveryLevelContour): boolean => !upper.includes(contour))],
+        before: [...station.ended.before, ...before.filter((
+          contour: IRecoveryLevelContour,
+        ): boolean => !lower.includes(contour))],
+        after: [...(station.after === null ? station.ended.before : station.ended.after), ...after.filter((
+          contour: IRecoveryLevelContour,
+        ): boolean => !upper.includes(contour))],
       },
-      groups: [...new Set([...lower, ...upper])].map((contour: IRecoveryLevelContour): IRecoveryLevelGroup => {
+      groups: [...new Set([...lower, ...upper])].map((
+        contour: IRecoveryLevelContour,
+      ): IRecoveryLevelGroup => {
         const below: number = lower.indexOf(contour),
           above: number = upper.indexOf(contour);
         return {
@@ -217,7 +262,13 @@ export function planRecoveryLevels(input: {
       }),
     });
   }
-  const empty = (heightMm: number): IRecoveryLevelStation => ({ heightMm, before: [], after: null, ended: { before: [], after: [] }, groups: [] });
+  const empty = (heightMm: number): IRecoveryLevelStation => ({
+    heightMm,
+    before: [],
+    after: null,
+    ended: { before: [], after: [] },
+    groups: [],
+  });
   const stations: IRecoveryLevelStation[] = [
     empty(low - input.stepMm / 2),
     ...[...cuts.values()]
@@ -231,13 +282,21 @@ export function planRecoveryLevels(input: {
     ridges: ridges.map(({ faces }: IRidge): ReadonlySet<number> => faces),
     unresolved,
     sloped,
-    sections: stations.reduce((sum: number, { after }: IRecoveryLevelStation): number => sum + (after === null ? 1 : 2), 0),
+    sections: stations.reduce(
+      (sum: number, { after }: IRecoveryLevelStation): number => sum + (after === null ? 1 : 2),
+      0,
+    ),
   };
 }
 
-function count(stations: Iterable<IRecoveryLevelStation>, planned: ReadonlySet<number>): number {
+function count(
+  stations: Iterable<IRecoveryLevelStation>,
+  planned: ReadonlySet<number>,
+): number {
   let sections: number = 0;
-  for (const { after, heightMm } of stations) sections += after !== null ? 2 : planned.has(heightMm) ? 1 : 0;
+  for (const { after, heightMm } of stations)
+    sections +=
+    after !== null ? 2 : planned.has(heightMm) ? 1 : 0;
   return sections;
 }
 

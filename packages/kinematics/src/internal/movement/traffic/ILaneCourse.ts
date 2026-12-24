@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionSpacingDriven as Traffic, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieMotionSpacingDriven as Traffic,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ILaneSample } from "./ILaneSample";
 

@@ -17,11 +17,21 @@ import { handWay } from "./handWay";
  * @param from The instant the hand leaves for the laptop.
  * @param after The instant the hand is back.
  */
-export function trackpadBeat(props: trackpadBeat.ITrackpad, from: string, after: string): IWorkBeat {
+export function trackpadBeat(
+  props: trackpadBeat.ITrackpad,
+  from: string,
+  after: string,
+): IWorkBeat {
   const { name, hand, wrist, reach, fingers, count, slide, lift, lower, withdraw } = props;
   const left: string = `${name}Left`;
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
-    handWay({ name: from, side: hand, to: wrist, surface: "wrist", ...(reach === undefined ? {} : { seconds: reach }) }),
+    handWay({
+      name: from,
+      side: hand,
+      to: wrist,
+      surface: "wrist",
+      ...(reach === undefined ? {} : { seconds: reach }),
+    }),
   ];
   const keys: IAutoMovieMotionHumanHand.ISequenceKey<string>[] = [];
   for (let i = 1; i <= count; ++i) {
@@ -32,11 +42,31 @@ export function trackpadBeat(props: trackpadBeat.ITrackpad, from: string, after:
       ...(i === count ? [] : [{ name: `${down}Over`, length: lower, event: false }]),
     );
     keys.push(
-      { time: down, digits: fingers.map(({ digit, from: target }) => ({ type: "contact", digit, target })) },
-      { time: `${down}Up`, digits: fingers.map(({ digit, to: target }) => ({ type: "contact", digit, target, hold: false })) },
+      {
+        time: down,
+        digits: fingers.map(({ digit, from: target }) => ({
+          type: "contact",
+          digit,
+          target,
+        })),
+      },
+      {
+        time: `${down}Up`,
+        digits: fingers.map(({ digit, to: target }) => ({
+          type: "contact",
+          digit,
+          target,
+          hold: false,
+        })),
+      },
       {
         time: i === count ? left : `${down}Over`,
-        digits: fingers.map(({ digit, over: target }) => ({ type: "contact", digit, target, hold: false })),
+        digits: fingers.map(({ digit, over: target }) => ({
+          type: "contact",
+          digit,
+          target,
+          hold: false,
+        })),
       },
     );
   }
@@ -45,13 +75,27 @@ export function trackpadBeat(props: trackpadBeat.ITrackpad, from: string, after:
     phases,
     operations: [
       AutoMovieMotionHumanReach.arm<string>({
-        side: hand, start: from, back: after,
-        stages: [{
-          type: "goal", start: `${name}1`, end: left,
-          goal: { effector: { type: "hand", side: hand, surface: "wrist" }, target: wrist, align: "frame" },
-        }],
+        side: hand,
+        start: from,
+        back: after,
+        stages: [
+          {
+            type: "goal",
+            start: `${name}1`,
+            end: left,
+            goal: {
+              effector: { type: "hand", side: hand, surface: "wrist" },
+              target: wrist,
+              align: "frame",
+            },
+          },
+        ],
       }),
-      AutoMovieMotionHumanHand.sequence<string>({ side: hand, keys, back: after }),
+      AutoMovieMotionHumanHand.sequence<string>({
+        side: hand,
+        keys,
+        back: after,
+      }),
     ],
   };
 }

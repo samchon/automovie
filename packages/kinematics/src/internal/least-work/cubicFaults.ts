@@ -1,4 +1,7 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
 import type { ICubicBounds } from "./ICubicBounds";
@@ -23,7 +26,10 @@ export function cubicFaults(
   seconds: number,
   { least, most, tolerance, scale, unit }: ICubicBounds,
 ): IFault[] {
-  const size: number = coefficients.reduceRight((sum: number, one: number): number => sum * seconds + Math.abs(one), 0);
+  const size: number = coefficients.reduceRight(
+    (sum: number, one: number): number => sum * seconds + Math.abs(one),
+    0,
+  );
   const free: number = tolerance + size * ROUNDING;
   const { cubicRange, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const whole = cubicRange(coefficients, 0, 0, seconds);
@@ -47,8 +53,14 @@ export function cubicFaults(
     const range = cubicRange(coefficients, 0, from, to);
     const above: boolean = middle > most;
     const value: number = above ? range.greatest - most : range.least - least;
-    const inside = (second: number): number => Math.min(Math.max(second - start, from), to);
-    const interval: IAutoMovieMotionInterval = { start: start + from, end: start + to };
+    const inside = (second: number): number => Math.min(
+      Math.max(second - start, from),
+      to,
+    );
+    const interval: IAutoMovieMotionInterval = {
+      start: start + from,
+      end: start + to,
+    };
     faults.push({
       interval,
       worst: start + (above ? range.greatestAt : range.leastAt),

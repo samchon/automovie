@@ -1,22 +1,11 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieMotionCourseJet, IAutoMovieMotionFrameSample } from "@automovie/interface";
-
-interface IStroke {
-  entry: number;
-  stop: number;
-  brake: number;
-  speed: number;
-  distance: number;
-  position: number;
-}
-
-interface ILaw {
-  drag: number;
-  rate: number;
-  terminal: number;
-  power: number;
-  thrust: number;
-}
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionCourseJet,
+  IAutoMovieMotionFrameSample,
+} from "@automovie/interface";
 
 // c86e551ac2 jetPrepare. The settled stroke starts at the fixed point of
 // constant thrust followed by a quadratic coast. Only reversal breaks periodicity.
@@ -27,14 +16,24 @@ export function prepareJet(source: IAutoMovieMotionCourseJet) {
   if (![radius, depth, opening, mass, drag, period, density, V.length(source.direction)]
       .every((v) => v > 0 && Number.isFinite(v)) ||
       ![start, end, ...Object.values(source.origin)].every(Number.isFinite) ||
-      !(closing >= 0 && closing <= 1 && contraction > 0 && contraction < 1 && refill > 0 && contraction + refill <= 1) ||
+      !(closing >= 0 &&
+        closing <= 1 &&
+        contraction > 0 &&
+        contraction < 1 &&
+        refill > 0 &&
+        contraction + refill <= 1) ||
       !Number.isSafeInteger(count) || count < 1 || !Number.isSafeInteger(reverseAt) ||
-      reverseAt < 1 || (source.reverseAt !== undefined && reverseAt >= count)) return null;
+      reverseAt < 1 || (source.reverseAt !== undefined &&
+        reverseAt >= count)) return null;
   const direction = V.normalize(source.direction);
   const rotation = M.rotationBetween({ x: 0, y: 0, z: 1 }, direction);
   const power = period * contraction;
   const glide = period - power;
-  const flow = (2 * Math.PI / 3) * radius ** 2 * depth * (closing * (2 - closing)) / power;
+  const flow = (2 * Math.PI /
+    3) * radius ** 2 * depth * (closing *
+    (2 -
+    closing)) /
+    power;
   const thrust = density * flow ** 2 / (Math.PI * opening ** 2 * mass);
   const terminal = Math.sqrt(thrust / drag);
   const rate = terminal * drag;
@@ -65,12 +64,49 @@ export function prepareJet(source: IAutoMovieMotionCourseJet) {
       entry = exit.speed / terminal;
     }
   }
-  if (![rate, thrust, terminal, stride, finish, rate * period].every(Number.isFinite)) return null;
-  return { law, start, end, period, count, reverseAt, settled, reversed, stride, finish,
-    direction, rotation, origin: { ...source.origin } };
+  if (
+    ![rate, thrust, terminal, stride, finish, rate * period].every(Number.isFinite)
+  )
+    return null;
+  return {
+    law,
+    start,
+    end,
+    period,
+    count,
+    reverseAt,
+    settled,
+    reversed,
+    stride,
+    finish,
+    direction,
+    rotation,
+    origin: { ...source.origin },
+  };
 }
 
-function powered({ rate, terminal, drag }: ILaw, pulse: IStroke, seconds: number) {
+interface IStroke {
+  entry: number;
+  stop: number;
+  brake: number;
+  speed: number;
+  distance: number;
+  position: number;
+}
+
+interface ILaw {
+  drag: number;
+  rate: number;
+  terminal: number;
+  power: number;
+  thrust: number;
+}
+
+function powered(
+  { rate, terminal, drag }: ILaw,
+  pulse: IStroke,
+  seconds: number,
+) {
   const { entry, stop, brake } = pulse;
   if (seconds < stop) {
     const q = rate * seconds;
@@ -82,7 +118,9 @@ function powered({ rate, terminal, drag }: ILaw, pulse: IStroke, seconds: number
   }
   const x = rate * (seconds - stop);
   const rise = Math.tanh(x);
-  const logCosh = x < 20 ? Math.log1p(Math.sinh(x) ** 2) / 2 : x + Math.log1p(Math.exp(-2 * x)) - Math.LN2;
+  const logCosh = x < 20
+    ? Math.log1p(Math.sinh(x) ** 2) / 2
+    : x + Math.log1p(Math.exp(-2 * x)) - Math.LN2;
   const initial = Math.max(entry, 0);
   return {
     distance: brake + (logCosh + Math.log1p(initial * rise)) / drag,
@@ -92,13 +130,19 @@ function powered({ rate, terminal, drag }: ILaw, pulse: IStroke, seconds: number
 
 function coast({ drag }: ILaw, { speed }: IStroke, seconds: number) {
   const loss = drag * Math.abs(speed) * seconds;
-  return { distance: Math.sign(speed) * Math.log1p(loss) / drag, speed: speed / (1 + loss) };
+  return {
+    distance: Math.sign(speed) * Math.log1p(loss) / drag,
+    speed: speed / (1 + loss),
+  };
 }
 
 export namespace prepareJet {
   export type IPlan = NonNullable<ReturnType<typeof prepareJet>>;
 
-  export function frame(plan: IPlan, time: number): IAutoMovieMotionFrameSample {
+  export function frame(
+    plan: IPlan,
+    time: number,
+  ): IAutoMovieMotionFrameSample {
     const { start, end, count, period, reverseAt, direction, law } = plan;
     let distance = time >= end ? plan.finish : 0;
     let speed = 0;
@@ -114,15 +158,22 @@ export namespace prepareJet {
       const sign = reverse ? -1 : 1;
       const cutoff = begin + law.power;
       const active = time < cutoff;
-      const state = active ? powered(law, pulse, time - begin) : coast(law, pulse, time - cutoff);
+      const state = active
+        ? powered(law, pulse, time - begin)
+        : coast(law, pulse, time - cutoff);
       distance = (reverse ? pulse.position : k * plan.stride) +
         sign * (active ? state.distance : pulse.distance + state.distance);
       speed = sign * state.speed;
-      acceleration = (active ? sign * law.thrust : 0) - law.drag * Math.abs(speed) * speed;
+      acceleration =
+        (active ? sign * law.thrust : 0) - law.drag * Math.abs(speed) * speed;
     }
     return {
-      transform: { position: V.addScaled(plan.origin, direction, distance), rotation: { ...plan.rotation } },
-      velocity: V.scale(direction, speed), acceleration: V.scale(direction, acceleration),
+      transform: {
+        position: V.addScaled(plan.origin, direction, distance),
+        rotation: { ...plan.rotation },
+      },
+      velocity: V.scale(direction, speed),
+      acceleration: V.scale(direction, acceleration),
       angularVelocity: { x: 0, y: 0, z: 0 },
     };
   }

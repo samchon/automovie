@@ -13,8 +13,10 @@ import type {
  */
 export namespace AutoMovieMotionVehicle {
   /** A vehicle and the trajectory it follows. */
-  export interface IDrive
-    extends Omit<IAutoMovieMotionGuideTrajectory, "type"> {
+  export interface IDrive extends Omit<
+    IAutoMovieMotionGuideTrajectory,
+    "type"
+  > {
     /** The model supplies both the rig and the kinematic sheet. */
     model: IAutoMovieMotionMovementVehicle["model"];
     /** Independently driven joints on the guide clock, including its stops. */
@@ -34,15 +36,17 @@ export namespace AutoMovieMotionVehicle {
   }
 
   /** A towed vehicle and the movement that draws it. */
-  export interface ITow
-    extends Omit<IAutoMovieMotionGuideLeader, "type"> {
+  export interface ITow extends Omit<IAutoMovieMotionGuideLeader, "type"> {
     model: IAutoMovieMotionMovementVehicle["model"];
     /** Independently driven joints on the guide clock, including its stops. */
     travels?: IAutoMovieMotionMovementVehicle["travels"];
   }
 
   /** A drive and the tyre tracks it presses into its road. */
-  export interface IImprint extends Omit<IAutoMovieMotionImprint, "type" | "contacts"> {
+  export interface IImprint extends Omit<
+    IAutoMovieMotionImprint,
+    "type" | "contacts"
+  > {
     /** The road car's drive. */
     source: IAutoMovieMotionMovementVehicle;
 
@@ -89,7 +93,9 @@ export namespace AutoMovieMotionVehicle {
   ): IAutoMovieMotionMovementVehicle {
     const { model, travels, ...guide } = props;
     return {
-      type: "vehicle", model, guide: { type: "trajectory", ...guide },
+      type: "vehicle",
+      model,
+      guide: { type: "trajectory", ...guide },
       ...(travels === undefined ? {} : { travels }),
     };
   }
@@ -115,7 +121,9 @@ export namespace AutoMovieMotionVehicle {
   ): IAutoMovieMotionMovementVehicle {
     const { model, travels, ...guide } = props;
     return {
-      type: "vehicle", model, guide: { type: "leader", ...guide },
+      type: "vehicle",
+      model,
+      guide: { type: "leader", ...guide },
       ...(travels === undefined ? {} : { travels }),
     };
   }

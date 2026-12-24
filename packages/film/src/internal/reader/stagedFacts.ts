@@ -1,6 +1,10 @@
 import type {
-  IAutoMovieEnvironment, IAutoMovieFilmView, IAutoMovieResolvedCoordinate, IAutoMovieStagedSample,
-  IAutoMovieStagedSampleBody, IAutoMovieVector3,
+  IAutoMovieEnvironment,
+  IAutoMovieFilmView,
+  IAutoMovieResolvedCoordinate,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IStagedFeature } from "../staged/IStagedFeature";
@@ -29,7 +33,8 @@ export function stagedFacts(
         const feature: IStagedFeature | undefined = features.get(selector);
         return (feature && stagedFeature(sample, feature)?.position) ?? absent(selector.frame.performer);
       }
-      if (selector.kind !== "node") return `A place of the kind "${selector.kind}" cannot be measured.`;
+      if (selector.kind !== "node")
+        return `A place of the kind "${selector.kind}" cannot be measured.`;
       const body: number | null = stagedBody(scene, selector.id);
       if (body !== null) {
         const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
@@ -43,7 +48,9 @@ export function stagedFacts(
       const body: number | null = stagedBody(scene, actor);
       if (body === null) return `"${actor}" is no body of the staging.`;
       const known: readonly IAutoMovieResolvedCoordinate[] = motion.bodies[body]!.rig.coordinates;
-      const turns: readonly number[] = (names.coordinates[body]!.get(bone) ?? []).filter((n): boolean => known[n]!.unit === "deg");
+      const turns: readonly number[] = (names.coordinates[body]!.get(bone) ?? []).filter((
+        n,
+      ): boolean => known[n]!.unit === "deg");
       const found: number | undefined = turns.find((n): boolean => known[n]!.axis === axis);
       if (found === undefined) return `"${actor}" has no axis "${axis}" of a joint "${bone}" that turns.${
         turns.length ? ` It has ${turns.map((n): string | null => known[n]!.axis).join(", ")}.` : ""}`;

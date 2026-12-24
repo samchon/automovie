@@ -38,14 +38,23 @@ export namespace fightBlade {
   export type Closes = "highOutside" | "highInside" | "lowOutside" | "lowInside";
 
   /** The frame of a blade in a guard, +Y toward the point and +Z toward the true edge. */
-  export function guard(side: AutoMovieHumanSide, name: IAutoMovieMotionHumanSwordGuard.Guard): Target {
+  export function guard(
+    side: AutoMovieHumanSide,
+    name: IAutoMovieMotionHumanSwordGuard.Guard,
+  ): Target {
     const { hilt, point, edge } = BLADE_GUARDS[name];
     return hold(side, hilt, point, edge);
   }
 
   /** The target itself, level and with its +Z the way the performer looks at it. */
   export function seen(target: Target): Target {
-    return { type: "proportional", of: target, axes: "world", toward: { type: "root" }, yaw: 180 };
+    return {
+      type: "proportional",
+      of: target,
+      axes: "world",
+      toward: { type: "root" },
+      yaw: 180,
+    };
   }
 
   /** A forearm before the target, where a parry meets the stroke. */
@@ -54,57 +63,96 @@ export namespace fightBlade {
   }
 
   /** The way of a cut through a target {@link seen} by the performer. */
-  export function through(side: AutoMovieHumanSide, from: IAutoMovieMotionHumanSword.Line): IAutoMovieVector3 {
+  export function through(
+    side: AutoMovieHumanSide,
+    from: IAutoMovieMotionHumanSword.Line,
+  ): IAutoMovieVector3 {
     const { out, up } = CUT_LINES[from];
     return { x: side === "left" ? -out : out, y: -up, z: 0 };
   }
 
   /** Where the striking site is as a cut from this line begins, with the point swung back. */
-  export function windup(tool: ITool, from: IAutoMovieMotionHumanSword.Line): Target {
+  export function windup(
+    tool: ITool,
+    from: IAutoMovieMotionHumanSword.Line,
+  ): Target {
     const { out, up, hilt } = CUT_LINES[from];
-    return carried(tool, hilt,
+    return carried(
+      tool,
+      hilt,
       { out: out * SWUNG, up: up * SWUNG, forward: BACK },
-      { out: -out * BACK, up: -up * BACK, forward: SWUNG });
+      { out: -out * BACK, up: -up * BACK, forward: SWUNG },
+    );
   }
 
   /** Where the striking site is at the end of a stretched arm, for a stroke at nobody. */
   export function ahead(tool: ITool): Target {
-    return carried(tool, { out: -0.2, up: -0.15, forward: 0.75 }, { out: 0, up: 0, forward: 1 }, { out: 0, up: -1, forward: 0 });
+    return carried(
+      tool,
+      { out: -0.2, up: -0.15, forward: 0.75 },
+      { out: 0, up: 0, forward: 1 },
+      { out: 0, up: -1, forward: 0 },
+    );
   }
 
   /** The working line of a blade that closes a line without a partner, +Z toward the point and +Y toward the edge. */
   export function closing(side: AutoMovieHumanSide, closes: Closes): Target {
     const outside = closes.endsWith("Outside");
     const high = closes.startsWith("high");
-    return hold(side,
+    return hold(
+      side,
       { out: outside ? 0.15 : -0.7, up: high ? -0.4 : -0.3, forward: 0.5 },
       { out: outside ? 1 : -1, up: 0, forward: 0 },
-      { out: 0, up: high ? 0.95 : -0.9, forward: high ? 0.3 : 0.45 });
+      { out: 0, up: high ? 0.95 : -0.9, forward: high ? 0.3 : 0.45 },
+    );
   }
 
   /** The foot in front carries a stroke forward: the rear one follows a step, and a lunge takes the front one back. */
-  export function advance(kind: "step" | "lunge", lead: AutoMovieHumanSide | undefined, stays: boolean): IAutoMovieMotionHumanOperand {
+  export function advance(
+    kind: "step" | "lunge",
+    lead: AutoMovieHumanSide | undefined,
+    stays: boolean,
+  ): IAutoMovieMotionHumanOperand {
     const going = (side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand => {
       const other = AutoMovieMotionHumanSide.other(side);
-      const length = kind === "lunge" ? { thigh: 0.7, shank: 0.7 } : { shoulderHalfWidth: 1.15 };
+      const length = kind === "lunge"
+        ? { thigh: 0.7, shank: 0.7 }
+        : { shoulderHalfWidth: 1.15 };
       const back = kind === "lunge"
         ? { side, leave: "strokeEnd", time: "end", point: "sole", target: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } } as const
         : { side: other, leave: "stroke", time: "end", point: "sole", target: stepMark(other, "forward", length) } as const;
       return AutoMovieMotionHumanBase.footwork<string>({
-        start: "start", end: "end", lift: FIGHT_LIFT,
+        start: "start",
+        end: "end",
+        lift: FIGHT_LIFT,
         steps: [
-          { side, leave: "strokeStart", time: "stroke", point: "sole", target: stepMark(side, "forward", length) },
+          {
+            side,
+            leave: "strokeStart",
+            time: "stroke",
+            point: "sole",
+            target: stepMark(side, "forward", length),
+          },
           ...(stays ? [] : [back]),
         ],
       });
     };
     return lead === undefined
-      ? AutoMovieMotionHumanReach.side(AutoMovieMotionHumanGuard.stance("lead"), going("left"), going("right"))
+      ? AutoMovieMotionHumanReach.side(
+          AutoMovieMotionHumanGuard.stance("lead"),
+          going("left"),
+          going("right"),
+        )
       : going(lead);
   }
 
   /** The striking site when the hilt is here and the blade lies along this line. */
-  function carried({ blade, side, handle, tip, site }: ITool, hilt: Parts, point: Parts, edge: Parts): Target {
+  function carried(
+    { blade, side, handle, tip, site }: ITool,
+    hilt: Parts,
+    point: Parts,
+    edge: Parts,
+  ): Target {
     const place = hold(side, hilt, point, edge);
     if (blade === undefined) return place;
     const grip: Target = { type: "site", entity: blade, site: handle };
@@ -124,12 +172,23 @@ export namespace fightBlade {
   }
 
   /** A frame held from the shoulder of one arm, in lengths of that arm. */
-  function hold(side: AutoMovieHumanSide, hilt: Parts, y: Parts, z: Parts): Target {
+  function hold(
+    side: AutoMovieHumanSide,
+    hilt: Parts,
+    y: Parts,
+    z: Parts,
+  ): Target {
     const from: Target = { type: "link", link: `${side}UpperArm` };
-    const direct = ({ out, up, forward }: Parts): IAutoMovieVector3 => ({ x: side === "left" ? out : -out, y: up, z: forward });
+    const direct = ({ out, up, forward }: Parts): IAutoMovieVector3 => ({
+      x: side === "left" ? out : -out,
+      y: up,
+      z: forward,
+    });
     const place = direct(hilt);
     return {
-      type: "proportional", of: { type: "root" }, axes: "heading",
+      type: "proportional",
+      of: { type: "root" },
+      axes: "heading",
       x: { from, shares: { upperArm: place.x, forearm: place.x } },
       y: { from, shares: { upperArm: place.y, forearm: place.y } },
       z: { from, shares: { upperArm: place.z, forearm: place.z } },

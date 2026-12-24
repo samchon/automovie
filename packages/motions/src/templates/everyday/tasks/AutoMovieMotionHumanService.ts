@@ -10,11 +10,11 @@ import type {
   IAutoMoviePropRef,
 } from "@automovie/interface";
 
-import { handPlace } from "../../../internal/gesture/handPlace";
 import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
+import { handPlace } from "../../../internal/gesture/handPlace";
+import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handledBeat } from "../../../internal/work/handledBeat";
-import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { pourStops } from "../../../internal/work/pourStops";
 import { pressedBeat } from "../../../internal/work/pressedBeat";
 import { workPlay } from "../../../internal/work/workPlay";
@@ -199,64 +199,11 @@ export namespace AutoMovieMotionHumanService {
    * @returns The play.
    */
   export function scanAndBagCheckout(props: IScan): IAutoMovieMotionHumanPlay {
-    return worked("scanAndBagCheckout", props, props.type === "flatbed" ? flatbed(props) : handheld(props));
-  }
-
-  function flatbed({ hand, items }: IFlatbedScan): IActed {
-    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    const beats = items.map((item, i): IWorkBeat => {
-      const { name, prop, grip, pass, code, sweep, meet, bag, drop, seconds } = item;
-      const from: string = i === 0 ? "start" : `${items[i - 1]!.name}Out`;
-      const after: string = i === items.length - 1 ? "end" : `${name}Out`;
-      const taken: IWorkBeat = handledBeat({
-        name, prop, hand, start: { type: "taken", grip, ...(seconds.reach === undefined ? {} : { reach: seconds.reach }) },
-        stops: [
-          { name: `${name}Scanned`, seconds: seconds.way, move: { type: "at", site: code, target: sweep.from } },
-          { name: `${name}Swept`, seconds: seconds.sweep, move: { type: "at", site: code, target: sweep.to } },
-          { name: `${name}Offered`, seconds: seconds.way, hold: seconds.pass, move: { type: "at", site: code, target: meet } },
-        ],
-      }, from, `${name}Passed`);
-      const bagged: IWorkBeat = handledBeat({
-        name, prop, hand: other, start: { type: "held" }, stops: [],
-        place: { target: bag, seconds: seconds.way, setback: drop, withdraw: seconds.withdraw },
-      }, `${name}Passed`, after);
-      return {
-        phases: [...taken.phases, ...bagged.phases],
-        operations: [
-          ...taken.operations,
-          AutoMovieMotionHumanCustody.regrip<string>({
-            prop, side: hand, move: { type: "pass", site: { type: "site", entity: prop, site: pass } },
-            start: `${name}Offered`, end: `${name}Passed`,
-          }),
-          ...bagged.operations,
-        ],
-      };
-    });
-    return { beats, decisive: `${items[0]!.name}Swept` };
-  }
-
-  function handheld(props: IHandheldScan): IActed {
-    const { hand, scanner, aims, dock, reach, way, squeeze, dwell, withdraw } = props;
-    return {
-      decisive: `${aims[0]!.name}Scanned`,
-      beats: [
-        handledBeat({
-          name: "scanner", prop: scanner, hand, start: { type: "taken", grip: "grip", ...(reach === undefined ? {} : { reach }) },
-          stops: aims.map(({ name, window }): handledBeat.IStop => ({
-            name, seconds: way, hold: squeeze, move: { type: "at", site: "scanWindow", target: window },
-            within: [{ name: `${name}Scanned`, length: dwell }, { name: `${name}Eased`, length: squeeze }],
-          })),
-          place: { target: dock, seconds: way, withdraw },
-        }, "start", "end"),
-        {
-          phases: [],
-          operations: aims.map(({ name }) => AutoMovieMotionHumanHand.driveHeld<string>({
-            prop: scanner, side: hand, by: { digit: "index", site: "triggerPad" },
-            start: name, time: `${name}Scanned`, holdEnd: `${name}Eased`, end: `${name}Left`,
-          })),
-        },
-      ],
-    };
+    return worked(
+      "scanAndBagCheckout",
+      props,
+      props.type === "flatbed" ? flatbed(props) : handheld(props),
+    );
   }
 
   /** The parameters of {@link paymentAndReceiptExchange}. */
@@ -344,7 +291,10 @@ export namespace AutoMovieMotionHumanService {
   }
 
   /** Type a code with one finger, the other hand over the keys. */
-  export interface IPinEntry extends IAutoMovieMotionHumanTemplateParams, Omit<pressedBeat.IPressed, "name" | "prop" | "keys"> {
+  export interface IPinEntry
+    extends
+      IAutoMovieMotionHumanTemplateParams,
+      Omit<pressedBeat.IPressed, "name" | "prop" | "keys"> {
     readonly type: "pinEntry";
 
     readonly terminal: string;
@@ -418,82 +368,10 @@ export namespace AutoMovieMotionHumanService {
    * @param props What is done, the terminal and the paces.
    * @returns The play. A card and a receipt stay in the hand.
    */
-  export function paymentAndReceiptExchange(props: IPayment): IAutoMovieMotionHumanPlay {
+  export function paymentAndReceiptExchange(
+    props: IPayment,
+  ): IAutoMovieMotionHumanPlay {
     return worked("paymentAndReceiptExchange", props, paid(props));
-  }
-
-  function paid(props: IPayment): IActed {
-    switch (props.type) {
-      case "tap":
-        return carded(props, "tapped", [{
-          name: "tapped", seconds: props.extend, hold: props.dwell,
-          move: { type: "at", site: "tapFace", target: over(props.terminal, "tapZone", 0, props.gap) },
-        }]);
-      case "chipInsert": {
-        const slot = (y: number): handledBeat.IAt =>
-          ({ type: "at", site: "chipEnd", target: over(props.terminal, "chipSlot", 0, y), align: "contact" });
-        return carded(props, "chipIn", [
-          { name: "chipAhead", seconds: props.extend, move: slot(props.ahead) },
-          { name: "chipIn", seconds: props.slide, hold: props.dwell, move: slot(-props.depth) },
-          { name: "chipOut", seconds: props.slide, move: slot(props.ahead) },
-        ]);
-      }
-      case "swipe": {
-        const slot = (x: number): handledBeat.IAt =>
-          ({ type: "at", site: "magstripe", target: over(props.terminal, "swipeSlot", x, 0), align: "contact" });
-        return carded(props, "swiped", [
-          { name: "swipeStart", seconds: props.extend, move: slot(props.along.from) },
-          { name: "swiped", seconds: props.stroke, move: slot(props.along.to) },
-        ]);
-      }
-      case "pinEntry": {
-        const { terminal, code, shield, hand } = props;
-        const keys: readonly string[] = typeof code === "string" ? [...[...code].map((digit) => `pin${digit}`), "pinEnter"] : code;
-        return {
-          decisive: "pin1",
-          beats: [
-            pressedBeat({ ...props, name: "pin", prop: terminal, keys }, "start", "end"),
-            ...(shield === undefined ? [] : [{
-              phases: [],
-              operations: [AutoMovieMotionHumanReach.arm<string>({
-                side: AutoMovieMotionHumanSide.other(hand), start: "start", back: "end", shape: "flat",
-                stages: [{
-                  type: "goal", start: "pin1", end: `pin${keys.length}Up`,
-                  goal: { effector: { type: "hand", side: AutoMovieMotionHumanSide.other(hand), surface: "palm" }, target: shield, align: "frame" },
-                }],
-              })],
-            }]),
-          ],
-        };
-      }
-      case "tearReceipt": {
-        const { hand, receipt, torn, offer, reach, tear, extend, hold } = props;
-        return {
-          decisive: "offered",
-          beats: [handledBeat({
-            name: "receipt", prop: receipt, hand, start: { type: "taken", grip: "grip", ...(reach === undefined ? {} : { reach }) },
-            stops: [
-              { name: "torn", seconds: tear, move: { type: "at", site: "grip", target: torn } },
-              { name: "offered", seconds: extend, hold, move: { type: "at", site: "grip", target: offer } },
-            ],
-          }, "start", "end")],
-        };
-      }
-    }
-  }
-
-  function carded({ card, hand, withdraw }: ICardAct, decisive: string, stops: readonly handledBeat.IStop[]): IActed {
-    return {
-      decisive, beats: [handledBeat({ name: "card", prop: card, hand, start: { type: "held" }, stops, back: withdraw }, "start", "end")],
-    };
-  }
-
-  /** A place on a site, along its +X and out of it. */
-  function over(entity: string, site: string, x: number, y: number): IAutoMovieMotionFrameTarget {
-    return {
-      type: "offset", of: { type: "site", entity, site },
-      transform: { position: { x, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-    };
   }
 
   /** The parameters of {@link serveTrayAndTable}. */
@@ -566,13 +444,303 @@ export namespace AutoMovieMotionHumanService {
   /** A place of a level tray on a palm. The fingers point along the tray's +Z. */
   export type ITrayPlace = Omit<IHandPlace, "palm">;
 
+  function flatbed({ hand, items }: IFlatbedScan): IActed {
+    const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
+    const beats = items.map((item, i): IWorkBeat => {
+      const { name, prop, grip, pass, code, sweep, meet, bag, drop, seconds } = item;
+      const from: string = i === 0 ? "start" : `${items[i - 1]!.name}Out`;
+      const after: string = i === items.length - 1 ? "end" : `${name}Out`;
+      const taken: IWorkBeat = handledBeat(
+        {
+          name,
+          prop,
+          hand,
+          start: {
+            type: "taken",
+            grip,
+            ...(seconds.reach === undefined ? {} : { reach: seconds.reach }),
+          },
+          stops: [
+            {
+              name: `${name}Scanned`,
+              seconds: seconds.way,
+              move: { type: "at", site: code, target: sweep.from },
+            },
+            {
+              name: `${name}Swept`,
+              seconds: seconds.sweep,
+              move: { type: "at", site: code, target: sweep.to },
+            },
+            {
+              name: `${name}Offered`,
+              seconds: seconds.way,
+              hold: seconds.pass,
+              move: { type: "at", site: code, target: meet },
+            },
+          ],
+        },
+        from,
+        `${name}Passed`,
+      );
+      const bagged: IWorkBeat = handledBeat(
+        {
+          name,
+          prop,
+          hand: other,
+          start: { type: "held" },
+          stops: [],
+          place: {
+            target: bag,
+            seconds: seconds.way,
+            setback: drop,
+            withdraw: seconds.withdraw,
+          },
+        },
+        `${name}Passed`,
+        after,
+      );
+      return {
+        phases: [...taken.phases, ...bagged.phases],
+        operations: [
+          ...taken.operations,
+          AutoMovieMotionHumanCustody.regrip<string>({
+            prop,
+            side: hand,
+            move: {
+              type: "pass",
+              site: { type: "site", entity: prop, site: pass },
+            },
+            start: `${name}Offered`,
+            end: `${name}Passed`,
+          }),
+          ...bagged.operations,
+        ],
+      };
+    });
+    return { beats, decisive: `${items[0]!.name}Swept` };
+  }
+
+  function handheld(props: IHandheldScan): IActed {
+    const { hand, scanner, aims, dock, reach, way, squeeze, dwell, withdraw } = props;
+    return {
+      decisive: `${aims[0]!.name}Scanned`,
+      beats: [
+        handledBeat(
+          {
+            name: "scanner",
+            prop: scanner,
+            hand,
+            start: {
+              type: "taken",
+              grip: "grip",
+              ...(reach === undefined ? {} : { reach }),
+            },
+            stops: aims.map(
+              ({ name, window }): handledBeat.IStop => ({
+                name,
+                seconds: way,
+                hold: squeeze,
+                move: { type: "at", site: "scanWindow", target: window },
+                within: [
+                  { name: `${name}Scanned`, length: dwell },
+                  { name: `${name}Eased`, length: squeeze },
+                ],
+              }),
+            ),
+            place: { target: dock, seconds: way, withdraw },
+          },
+          "start",
+          "end",
+        ),
+        {
+          phases: [],
+          operations: aims.map(({ name }) =>
+            AutoMovieMotionHumanHand.driveHeld<string>({
+              prop: scanner,
+              side: hand,
+              by: { digit: "index", site: "triggerPad" },
+              start: name,
+              time: `${name}Scanned`,
+              holdEnd: `${name}Eased`,
+              end: `${name}Left`,
+            }),
+          ),
+        },
+      ],
+    };
+  }
+
+  function paid(props: IPayment): IActed {
+    switch (props.type) {
+      case "tap":
+        return carded(props, "tapped", [
+          {
+            name: "tapped",
+            seconds: props.extend,
+            hold: props.dwell,
+            move: {
+              type: "at",
+              site: "tapFace",
+              target: over(props.terminal, "tapZone", 0, props.gap),
+            },
+          },
+        ]);
+      case "chipInsert": {
+        const slot = (y: number): handledBeat.IAt =>
+          ({
+            type: "at",
+            site: "chipEnd",
+            target: over(props.terminal, "chipSlot", 0, y),
+            align: "contact",
+          });
+        return carded(props, "chipIn", [
+          { name: "chipAhead", seconds: props.extend, move: slot(props.ahead) },
+          {
+            name: "chipIn",
+            seconds: props.slide,
+            hold: props.dwell,
+            move: slot(-props.depth),
+          },
+          { name: "chipOut", seconds: props.slide, move: slot(props.ahead) },
+        ]);
+      }
+      case "swipe": {
+        const slot = (x: number): handledBeat.IAt =>
+          ({
+            type: "at",
+            site: "magstripe",
+            target: over(props.terminal, "swipeSlot", x, 0),
+            align: "contact",
+          });
+        return carded(props, "swiped", [
+          {
+            name: "swipeStart",
+            seconds: props.extend,
+            move: slot(props.along.from),
+          },
+          { name: "swiped", seconds: props.stroke, move: slot(props.along.to) },
+        ]);
+      }
+      case "pinEntry": {
+        const { terminal, code, shield, hand } = props;
+        const keys: readonly string[] = typeof code === "string"
+          ? [...[...code].map((digit) => `pin${digit}`), "pinEnter"]
+          : code;
+        return {
+          decisive: "pin1",
+          beats: [
+            pressedBeat({ ...props, name: "pin", prop: terminal, keys }, "start", "end"),
+            ...(shield === undefined ? [] : [{
+              phases: [],
+              operations: [AutoMovieMotionHumanReach.arm<string>({
+                side: AutoMovieMotionHumanSide.other(hand), start: "start", back: "end", shape: "flat",
+                stages: [{
+                  type: "goal", start: "pin1", end: `pin${keys.length}Up`,
+                  goal: { effector: { type: "hand", side: AutoMovieMotionHumanSide.other(hand), surface: "palm" }, target: shield, align: "frame" },
+                }],
+              })],
+            }]),
+          ],
+        };
+      }
+      case "tearReceipt": {
+        const { hand, receipt, torn, offer, reach, tear, extend, hold } = props;
+        return {
+          decisive: "offered",
+          beats: [
+            handledBeat(
+              {
+                name: "receipt",
+                prop: receipt,
+                hand,
+                start: {
+                  type: "taken",
+                  grip: "grip",
+                  ...(reach === undefined ? {} : { reach }),
+                },
+                stops: [
+                  {
+                    name: "torn",
+                    seconds: tear,
+                    move: { type: "at", site: "grip", target: torn },
+                  },
+                  {
+                    name: "offered",
+                    seconds: extend,
+                    hold,
+                    move: { type: "at", site: "grip", target: offer },
+                  },
+                ],
+              },
+              "start",
+              "end",
+            ),
+          ],
+        };
+      }
+    }
+  }
+
+  function carded(
+    { card, hand, withdraw }: ICardAct,
+    decisive: string,
+    stops: readonly handledBeat.IStop[],
+  ): IActed {
+    return {
+      decisive,
+      beats: [
+        handledBeat(
+          {
+            name: "card",
+            prop: card,
+            hand,
+            start: { type: "held" },
+            stops,
+            back: withdraw,
+          },
+          "start",
+          "end",
+        ),
+      ],
+    };
+  }
+
+  /** A place on a site, along its +X and out of it. */
+  function over(
+    entity: string,
+    site: string,
+    x: number,
+    y: number,
+  ): IAutoMovieMotionFrameTarget {
+    return {
+      type: "offset",
+      of: { type: "site", entity, site },
+      transform: {
+        position: { x, y, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
+    };
+  }
+
   /**
    * A tray beside the shoulder of the hand under it, or low before the body on its side. The
    * shares are authored choices.
    */
   export const CARRY = {
-    high: { from: { side: "shoulder" }, out: 0.6, up: 0.2, ahead: 0.45, fingers: { x: 0, y: 0, z: 1 } },
-    low: { from: { region: "abdomen" }, out: 1.25, up: 0.2, ahead: 0.75, fingers: { x: 0, y: 0, z: 1 } },
+    high: {
+      from: { side: "shoulder" },
+      out: 0.6,
+      up: 0.2,
+      ahead: 0.45,
+      fingers: { x: 0, y: 0, z: 1 },
+    },
+    low: {
+      from: { region: "abdomen" },
+      out: 1.25,
+      up: 0.2,
+      ahead: 0.75,
+      fingers: { x: 0, y: 0, z: 1 },
+    },
   } as const satisfies Record<string, ITrayPlace>;
 
   /**
@@ -586,10 +754,16 @@ export namespace AutoMovieMotionHumanService {
    */
   export function serveTrayAndTable(props: IServe): IAutoMovieMotionHumanPlay {
     const { tray, hand, carry, raise, route, moves } = props;
-    const base = AutoMovieMotionHumanBase.travel<string>({ ...route, start: "start", end: "arrived" });
+    const base = AutoMovieMotionHumanBase.travel<string>({
+      ...route,
+      start: "start",
+      end: "arrived",
+    });
     const last: number = moves.length - 1;
     // The site under a tray looks down on the palm.
-    const place: IAutoMovieMotionFrameTarget = "type" in carry ? carry : handPlace(hand, { ...carry, palm: { x: 0, y: -1, z: 0 } });
+    const place: IAutoMovieMotionFrameTarget = "type" in carry
+      ? carry
+      : handPlace(hand, { ...carry, palm: { x: 0, y: -1, z: 0 } });
     return worked("serveTrayAndTable", props, {
       decisive: `${moves[0]!.name}Placed`, base,
       beats: [
@@ -608,7 +782,10 @@ export namespace AutoMovieMotionHumanService {
             }),
           ],
         },
-        ...moves.map(({ name, prop, grip, to, reach, carry: seconds, withdraw }, i) => handledBeat({
+        ...moves.map((
+          { name, prop, grip, to, reach, carry: seconds, withdraw },
+          i,
+        ) => handledBeat({
           name, prop, hand: AutoMovieMotionHumanSide.other(hand), start: { type: "taken", grip, ...(reach === undefined ? {} : { reach }) }, stops: [],
           place: { target: to, seconds, withdraw },
         }, i === 0 ? "arrived" : `${moves[i - 1]!.name}Out`, i === last ? "end" : `${name}Out`)),
@@ -672,7 +849,10 @@ export namespace AutoMovieMotionHumanService {
   }
 
   /** How a shaker goes to and fro. */
-  export interface IShake extends Pick<IAutoMovieMotionHumanReachCourseStage, "of" | "axes" | "forward" | "up"> {
+  export interface IShake extends Pick<
+    IAutoMovieMotionHumanReachCourseStage,
+    "of" | "axes" | "forward" | "up"
+  > {
     /**
      * Metres of the grip from its middle to either end of the stroke, along the axes of
      * the place.
@@ -831,10 +1011,24 @@ export namespace AutoMovieMotionHumanService {
     const { hand, shaker, cap, shake, capRest, uncap, pour, rest, reach, way, withdraw } = props;
     const { of, axes, forward, up, stroke, cycles, seconds } = shake;
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    const cover: IAutoMovieMotionFrameTargetSite = { type: "site", entity: cap, site: "grip" };
-    const swing = (amplitude: number): IAutoMovieMotionHumanReachCourseStage.ICurve =>
+    const cover: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: cap,
+      site: "grip",
+    };
+    const swing = (
+      amplitude: number,
+    ): IAutoMovieMotionHumanReachCourseStage.ICurve =>
       ({ from: 0, waves: [{ amplitude, turns: cycles }] });
-    const course = { type: "course", site: "tinGrip", of, ...(axes === undefined ? {} : { axes }), unit: { metres: 1 }, forward, up } as const;
+    const course = {
+      type: "course",
+      site: "tinGrip",
+      of,
+      ...(axes === undefined ? {} : { axes }),
+      unit: { metres: 1 },
+      forward,
+      up,
+    } as const;
     return {
       decisive: "shaking",
       beats: [
@@ -872,21 +1066,51 @@ export namespace AutoMovieMotionHumanService {
 
   function tamped(props: ITampLock): IActed {
     const {
-      machine, tamper = { articulation: "tamperLift", handle: "tamper" }, holder = { articulation: "portafilter", handle: "portafilterGrip" },
+      machine, tamper = {
+        articulation: "tamperLift",
+        handle: "tamper",
+      }, holder = {
+        articulation: "portafilter",
+        handle: "portafilterGrip",
+      },
       tampHand, lockHand, lift, stroke, press, turn, reach, withdraw,
     } = props;
-    const shared = { prop: machine, settle: press, withdraw, ...(reach === undefined ? {} : { reach }) };
+    const shared = {
+      prop: machine,
+      settle: press,
+      withdraw,
+      ...(reach === undefined ? {} : { reach }),
+    };
     return {
       decisive: "locked",
       beats: [
-        drivenBeat({
-          ...shared, name: "tamper", articulation: tamper.articulation, handle: tamper.handle, hand: tampHand,
-          travels: [{ name: "tamperUp", travel: lift, seconds: stroke }, { name: "tamped", travel: 0, seconds: stroke, hold: press }],
-        }, "start", "tamperOut"),
-        drivenBeat({
-          ...shared, name: "lock", articulation: holder.articulation, handle: holder.handle, hand: lockHand,
-          travels: [{ name: "locked", travel: "rest", seconds: turn }],
-        }, "tamperOut", "end"),
+        drivenBeat(
+          {
+            ...shared,
+            name: "tamper",
+            articulation: tamper.articulation,
+            handle: tamper.handle,
+            hand: tampHand,
+            travels: [
+              { name: "tamperUp", travel: lift, seconds: stroke },
+              { name: "tamped", travel: 0, seconds: stroke, hold: press },
+            ],
+          },
+          "start",
+          "tamperOut",
+        ),
+        drivenBeat(
+          {
+            ...shared,
+            name: "lock",
+            articulation: holder.articulation,
+            handle: holder.handle,
+            hand: lockHand,
+            travels: [{ name: "locked", travel: "rest", seconds: turn }],
+          },
+          "tamperOut",
+          "end",
+        ),
       ],
     };
   }
@@ -894,32 +1118,67 @@ export namespace AutoMovieMotionHumanService {
   function steamed(props: ISteamPour): IActed {
     const { hand, pitcher, wand, steam, swirl, pour, rest, reach, way, withdraw } = props;
     const { about, radius, turns, seconds } = swirl;
-    const round = (phase: number): IAutoMovieMotionHumanReachCourseStage.ICurve =>
+    const round = (
+      phase: number,
+    ): IAutoMovieMotionHumanReachCourseStage.ICurve =>
       ({ from: 0, waves: [{ amplitude: radius, turns, phase }] });
     return {
       decisive: "milkPoured",
-      beats: [handledBeat({
-        name: "pitcher", prop: pitcher, hand, start: { type: "taken", grip: "handle", ...(reach === undefined ? {} : { reach }) },
-        stops: [
-          { name: "steaming", seconds: way, hold: steam, move: { type: "at", site: "mouth", target: wand } },
+      beats: [
+        handledBeat(
           {
-            name: "swirling", seconds: way, hold: seconds,
-            move: {
-              type: "course", site: "mouth", of: about, unit: { metres: 1 }, place: { x: round(0), y: 0, z: round(90) },
-              forward: { x: 0, y: 0, z: 1 }, up: { x: 0, y: 1, z: 0 },
+            name: "pitcher",
+            prop: pitcher,
+            hand,
+            start: {
+              type: "taken",
+              grip: "handle",
+              ...(reach === undefined ? {} : { reach }),
             },
+            stops: [
+              {
+                name: "steaming",
+                seconds: way,
+                hold: steam,
+                move: { type: "at", site: "mouth", target: wand },
+              },
+              {
+                name: "swirling",
+                seconds: way,
+                hold: seconds,
+                move: {
+                  type: "course",
+                  site: "mouth",
+                  of: about,
+                  unit: { metres: 1 },
+                  place: { x: round(0), y: 0, z: round(90) },
+                  forward: { x: 0, y: 0, z: 1 },
+                  up: { x: 0, y: 1, z: 0 },
+                },
+              },
+              ...pourStops({ ...pour, name: "milk", prop: pitcher, lip: "lip" }),
+            ],
+            place: { target: rest, seconds: way, withdraw },
           },
-          ...pourStops({ ...pour, name: "milk", prop: pitcher, lip: "lip" }),
-        ],
-        place: { target: rest, seconds: way, withdraw },
-      }, "start", "end")],
+          "start",
+          "end",
+        ),
+      ],
     };
   }
 
   /** The beats of an act, the instant it is about and what carries the body. */
   type IActed = Pick<workPlay.IProps, "beats" | "decisive" | "base">;
 
-  function worked(name: string, { manner }: IAutoMovieMotionHumanTemplateParams, acted: IActed): IAutoMovieMotionHumanPlay {
-    return workPlay({ name, ...acted, ...(manner === undefined ? {} : { manner }) });
+  function worked(
+    name: string,
+    { manner }: IAutoMovieMotionHumanTemplateParams,
+    acted: IActed,
+  ): IAutoMovieMotionHumanPlay {
+    return workPlay({
+      name,
+      ...acted,
+      ...(manner === undefined ? {} : { manner }),
+    });
   }
 }

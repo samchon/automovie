@@ -14,6 +14,18 @@ export function layHumanTrunkBesideLimbs(
     const beside: number | null = limb.placeOf(point);
     if (beside === null) return point;
     const { direction, out: way } = limb.bearing(point, beside);
-    return V.add(point, V.scale(way, yieldHumanTrunk(limb, beside, direction, limb.over(point, beside), V.dot(way, out))));
+    return V.add(
+      point,
+      V.scale(
+        way,
+        yieldHumanTrunk(
+          limb,
+          beside,
+          direction,
+          limb.over(point, beside),
+          V.dot(way, out),
+        ),
+      ),
+    );
   }, bare);
 }

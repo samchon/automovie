@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRequest, IAutoMoviePreparationHost as Host } from "@automovie/interface";
+import type {
+  IAutoMoviePreparationHost as Host,
+  IAutoMovieCompilerRequest,
+} from "@automovie/interface";
 
 /** Time a named preparation phase through the active compiler request's observer. */
 export function preparationSpan<T>(
@@ -7,5 +10,7 @@ export function preparationSpan<T>(
   operation: () => T,
   request?: Pick<IAutoMovieCompilerRequest, "observe">,
 ): T {
-  return request?.observe ? request.observe("motion." + phase, operation) : operation();
+  return request?.observe
+    ? request.observe("motion." + phase, operation)
+    : operation();
 }

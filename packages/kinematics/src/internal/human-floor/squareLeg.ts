@@ -22,5 +22,7 @@ export function squareLeg(props: {
   const a: number = knee.y - ankle.y - (knee.z - hip.z);
   const b: number = hip.y - knee.y + ankle.z - knee.z;
   const share: number = (height - (ankle.y - sole.y)) / Math.hypot(a, b);
-  return share > 0 && share < 1 ? Math.acos(share) - Math.atan2(b, a) : undefined;
+  return share > 0 && share < 1
+    ? Math.acos(share) - Math.atan2(b, a)
+    : undefined;
 }

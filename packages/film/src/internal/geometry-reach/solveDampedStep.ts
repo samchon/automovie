@@ -49,8 +49,6 @@ export function solveDampedStep(
     z: (cxz * error.x + cyz * error.y + czz * error.z) / determinant,
   };
   return columns.map((column, index) =>
-    free[index] === true
-      ? column.x * y.x + column.y * y.y + column.z * y.z
-      : 0,
+    free[index] === true ? column.x * y.x + column.y * y.y + column.z * y.z : 0,
   );
 }

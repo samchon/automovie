@@ -25,12 +25,6 @@ const NOTCH = { part: "shaft", align: { y: "max" } } as const;
 const ROOT = { y: "min" } as const;
 
 /**
- * How much of its way a closing runner leaves, metres. With rib and stretcher in
- * one line the ribs could turn either way, so they stop just before.
- */
-const LINED_UP: number = 1e-5;
-
-/**
  * A stick umbrella standing on its handle. Its parts are the same open and closed:
  * `open` chooses the angle at which the ribs stand at rest, and with it the
  * runner's place, since a stretcher keeps its length.
@@ -351,6 +345,12 @@ export function createUmbrellaArchetype(
     },
   };
 }
+
+/**
+ * How much of its way a closing runner leaves, metres. With rib and stretcher in
+ * one line the ribs could turn either way, so they stop just before.
+ */
+const LINED_UP: number = 1e-5;
 
 type IFollows = IAutoMovieModelDeclaration.INode<IAutoMovieModelCoupling, UmbrellaDimension>;
 type IPlace = IAutoMovieModelDeclaration.INode<IAutoMovieModelAnchor, UmbrellaDimension>;

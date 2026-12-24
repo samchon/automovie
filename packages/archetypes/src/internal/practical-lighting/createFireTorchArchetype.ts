@@ -8,9 +8,6 @@ import { touching } from "../contact-surfaces/touching";
 import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 
-type Dimension = AutoMovieArchetypeFireTorch.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** A period torch standing upright, its wick head mounted above the gripped shaft. */
 export function createFireTorchArchetype(
   params: AutoMovieArchetypeFireTorch.IParams,
@@ -77,3 +74,6 @@ export function createFireTorchArchetype(
     physics: { mass: quantity("mass"), material: "composite", acoustic: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeFireTorch.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

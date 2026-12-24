@@ -44,7 +44,11 @@ export namespace IAutoMovieCompilerWaterPool {
   export interface IPool {
     readonly domain: IAutoMovieFluidDomain;
     readonly rest: IAutoMovieFluidSurface;
-    ocean(surface: IAutoMovieMotionMoved.ISurface, time: number, step: number): IAutoMovieFluidSurface;
+    ocean(
+      surface: IAutoMovieMotionMoved.ISurface,
+      time: number,
+      step: number,
+    ): IAutoMovieFluidSurface;
     wake(
       surface: IAutoMovieMotionMoved.ISurface,
       headingDegrees: number,

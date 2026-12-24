@@ -75,7 +75,10 @@ export namespace AutoMovieMotionEquineRide {
   }
 
   /** The posture of a horse in the flight of its leap. */
-  export interface IJumpForm extends Pick<IAutoMovieMotionLeggedFigure.ILeap, "shortening" | "pitchRate"> {
+  export interface IJumpForm extends Pick<
+    IAutoMovieMotionLeggedFigure.ILeap,
+    "shortening" | "pitchRate"
+  > {
     /**
      * Degrees each carpus folds at the height of the flight.
      *
@@ -233,36 +236,6 @@ export namespace AutoMovieMotionEquineRide {
     };
   }
 
-  function stroke(
-    limb: AutoMovieQuadrupedLimb,
-    phase: number,
-    angles: IStroke,
-  ): IAutoMovieMotionLeggedFigure.IStroke {
-    const fore: boolean = limb === "leftFore" || limb === "rightFore";
-    return {
-      phase,
-      joints: [
-        { ...angles[0], link: limb + (fore ? "Humerus" : "Femur"), angle: "slope" },
-        { ...angles[1], link: limb + (fore ? "Radius" : "Tibia"), angle: "included" },
-        fore
-          ? { ...behind(angles[2]), link: limb + "Cannon", angle: "slope" }
-          : { ...angles[2], link: limb + "Cannon", angle: "included" },
-        { ...behind(angles[3]), link: limb + "Pastern", angle: "slope" },
-      ],
-    };
-  }
-
-  /**
-   * An angle measured behind a joint, as the slope of its lower bone.
-   *
-   * A slope is read with the bone above at rest. That bone stands straight down
-   * above the carpus and above each fetlock in every horse, so an angle of 180
-   * degrees leaves the lower one in its line at a slope of 0.
-   */
-  function behind(angles: IAngles): IAngles {
-    return { ...angles, flexion: angles.flexion - 180, extension: angles.extension - 180 };
-  }
-
   /**
    * Couple canter and gallop breathing to left fore contact (Lafortuna et al. 1996).
    *
@@ -384,7 +357,7 @@ export namespace AutoMovieMotionEquineRide {
     const fore: boolean = limb === "leftFore" || limb === "rightFore";
     return {
       limb,
-      head: fore ? excursion : nod ?? 0,
+      head: fore ? excursion : (nod ?? 0),
       pelvis: fore ? 0 : excursion,
       withers,
     };
@@ -435,24 +408,22 @@ export namespace AutoMovieMotionEquineRide {
   export function team(
     props: ITeam,
   ): IAutoMovieMotionMovementGait[] {
-    return props.horses.map(
-      (hitched: IHorse): IAutoMovieMotionMovementGait => {
-        const { ahead, place: { spacings, ranks }, ...horse } = hitched;
-        return {
-          ...horse,
-          type: "legged",
-          trajectory: {
-            type: "hitched",
-            leader: props.pole,
-            spacings,
-            ranks,
-            spacing: props.spacing,
-            length: props.length,
-            ahead,
-          },
-        };
-      },
-    );
+    return props.horses.map((hitched: IHorse): IAutoMovieMotionMovementGait => {
+      const { ahead, place: { spacings, ranks }, ...horse } = hitched;
+      return {
+        ...horse,
+        type: "legged",
+        trajectory: {
+          type: "hitched",
+          leader: props.pole,
+          spacings,
+          ranks,
+          spacing: props.spacing,
+          length: props.length,
+          ahead,
+        },
+      };
+    });
   }
 
   /** A horse's place in the team. */
@@ -477,22 +448,77 @@ export namespace AutoMovieMotionEquineRide {
     horses: readonly IHorse[];
   };
 
+  function stroke(
+    limb: AutoMovieQuadrupedLimb,
+    phase: number,
+    angles: IStroke,
+  ): IAutoMovieMotionLeggedFigure.IStroke {
+    const fore: boolean = limb === "leftFore" || limb === "rightFore";
+    return {
+      phase,
+      joints: [
+        {
+          ...angles[0],
+          link: limb + (fore ? "Humerus" : "Femur"),
+          angle: "slope",
+        },
+        {
+          ...angles[1],
+          link: limb + (fore ? "Radius" : "Tibia"),
+          angle: "included",
+        },
+        fore
+          ? { ...behind(angles[2]), link: limb + "Cannon", angle: "slope" }
+          : { ...angles[2], link: limb + "Cannon", angle: "included" },
+        { ...behind(angles[3]), link: limb + "Pastern", angle: "slope" },
+      ],
+    };
+  }
+
+  /**
+   * An angle measured behind a joint, as the slope of its lower bone.
+   *
+   * A slope is read with the bone above at rest. That bone stands straight down
+   * above the carpus and above each fetlock in every horse, so an angle of 180
+   * degrees leaves the lower one in its line at a slope of 0.
+   */
+  function behind(angles: IAngles): IAngles {
+    return {
+      ...angles,
+      flexion: angles.flexion - 180,
+      extension: angles.extension - 180,
+    };
+  }
+
   /** Places of the common hitches, the left wheeler first and then rank by rank. */
   export const PLACES = {
-    pair: [{ spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 }],
-    tandem: [{ spacings: 0, ranks: 0 }, { spacings: 0, ranks: 1 }],
+    pair: [
+      { spacings: 0.5, ranks: 0 },
+      { spacings: -0.5, ranks: 0 },
+    ],
+    tandem: [
+      { spacings: 0, ranks: 0 },
+      { spacings: 0, ranks: 1 },
+    ],
     fourInHand: [
-      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
-      { spacings: 0.5, ranks: 1 }, { spacings: -0.5, ranks: 1 },
+      { spacings: 0.5, ranks: 0 },
+      { spacings: -0.5, ranks: 0 },
+      { spacings: 0.5, ranks: 1 },
+      { spacings: -0.5, ranks: 1 },
     ],
     quadriga: [
-      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
-      { spacings: 1.5, ranks: 0 }, { spacings: -1.5, ranks: 0 },
+      { spacings: 0.5, ranks: 0 },
+      { spacings: -0.5, ranks: 0 },
+      { spacings: 1.5, ranks: 0 },
+      { spacings: -1.5, ranks: 0 },
     ],
     sixUp: [
-      { spacings: 0.5, ranks: 0 }, { spacings: -0.5, ranks: 0 },
-      { spacings: 0.5, ranks: 1 }, { spacings: -0.5, ranks: 1 },
-      { spacings: 0.5, ranks: 2 }, { spacings: -0.5, ranks: 2 },
+      { spacings: 0.5, ranks: 0 },
+      { spacings: -0.5, ranks: 0 },
+      { spacings: 0.5, ranks: 1 },
+      { spacings: -0.5, ranks: 1 },
+      { spacings: 0.5, ranks: 2 },
+      { spacings: -0.5, ranks: 2 },
     ],
   } as const satisfies Record<IAutoMovieMotionEquine.ITeam["hitch"], readonly IPlace[]>;
 

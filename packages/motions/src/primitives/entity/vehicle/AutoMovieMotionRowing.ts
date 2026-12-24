@@ -8,8 +8,10 @@ import { AutoMovieMotionVehicle } from "./AutoMovieMotionVehicle";
 
 /** Row a declared hull on its course, with one stroke shared by its crew. */
 export namespace AutoMovieMotionRowing {
-  export interface IRowed
-    extends Pick<IAutoMovieMotionGuideTrajectory, "trajectory" | "surface"> {
+  export interface IRowed extends Pick<
+    IAutoMovieMotionGuideTrajectory,
+    "trajectory" | "surface"
+  > {
     /** The model supplies the oarlocks, blades and seats. */
     readonly model: IAutoMovieMotionMovementVehicle["model"];
   }

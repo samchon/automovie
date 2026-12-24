@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionHumanPhases } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPhases,
+} from "@automovie/interface";
 
 import { heldDrive } from "../play/heldDrive";
 import type { IWorkBeat } from "./IWorkBeat";
@@ -14,7 +17,11 @@ import { handWay } from "./handWay";
  * @param from The instant the hand sets out.
  * @param after The instant the hand is back.
  */
-export function drivenBeat(props: drivenBeat.IDriven, from: string, after: string): IWorkBeat {
+export function drivenBeat(
+  props: drivenBeat.IDriven,
+  from: string,
+  after: string,
+): IWorkBeat {
   const { name, prop, articulation, handle, hand, reach, travels, withdraw } = props;
   const held: string = `${name}Held`;
   const left: string = `${name}Left`;
@@ -27,22 +34,39 @@ export function drivenBeat(props: drivenBeat.IDriven, from: string, after: strin
     },
     { name: held, length: travels[0]!.seconds },
   ];
-  const keys: { time: string; travel: number | "rest"; stop?: true }[] = [{ time: held, travel: 0 }];
+  const keys: { time: string; travel: number | "rest"; stop?: true }[] = [
+    { time: held, travel: 0 },
+  ];
   for (const [i, { name: there, travel, hold }] of travels.entries()) {
     const way: number | undefined = travels[i + 1]?.seconds;
     // The hand lets go where the last travel ends.
     const next: string = way === undefined ? left : `${there}Left`;
     keys.push({ time: there, travel, stop: true });
-    if (hold !== undefined || way === undefined) keys.push({ time: next, travel, stop: true });
+    if (hold !== undefined || way === undefined)
+      keys.push({ time: next, travel, stop: true });
     if (hold !== undefined) phases.push({ name: there, length: hold });
-    if (hold === undefined && way === undefined) phases.push({ name: there, length: props.settle });
-    if (way !== undefined) phases.push({ name: hold === undefined ? there : next, length: way, event: hold === undefined });
+    if (hold === undefined && way === undefined)
+      phases.push({ name: there, length: props.settle });
+    if (way !== undefined)
+      phases.push({ name: hold === undefined ? there : next, length: way, event: hold === undefined });
   }
   phases.push({ name: left, length: withdraw });
   return {
-    phases, operations: [{ articulation, handle, hand }, ...props.also === undefined ? [] : [props.also]].flatMap((work) => heldDrive({
-      prop, articulation: work.articulation, handle: work.handle, side: work.hand, keys, start: from, time: held, release: left, end: after,
-    })),
+    phases,
+    operations: [{ articulation, handle, hand }, ...props.also === undefined ? [] : [props.also]].flatMap(
+      (work) =>
+        heldDrive({
+          prop,
+          articulation: work.articulation,
+          handle: work.handle,
+          side: work.hand,
+          keys,
+          start: from,
+          time: held,
+          release: left,
+          end: after,
+        }),
+    ),
   };
 }
 

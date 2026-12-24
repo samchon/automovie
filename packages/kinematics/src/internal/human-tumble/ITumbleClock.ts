@@ -1,4 +1,7 @@
-import type { IAutoMovieJointPose as Joint, IAutoMovieRigidTransform as Frame } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieJointPose as Joint,
+} from "@automovie/interface";
 
 import type { rollEnvelope } from "./rollEnvelope";
 

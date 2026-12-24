@@ -16,10 +16,6 @@ import { roundedOutline } from "../device-parts/roundedOutline";
 import { MOUSE_BUILD } from "./MOUSE_BUILD";
 import { MOUSE_UNITS } from "./MOUSE_UNITS";
 
-type Dimension = AutoMovieArchetypeComputerMouse.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;
-
 /** A mouse whose buttons and wheel point `+Z`, or the flat pad it slides on. */
 export function createMouseArchetype(
   params: AutoMovieArchetypeComputerMouse.IParams,
@@ -291,3 +287,7 @@ export function createMouseArchetype(
     physics: { mass, material: "composite", acoustic: "plastic" },
   };
 }
+type Dimension = AutoMovieArchetypeComputerMouse.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Point = IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>;

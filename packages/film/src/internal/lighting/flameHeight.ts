@@ -11,6 +11,11 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
  * Heskestad writes the first term over `Q* ∝ g^(−1/2)`, so `gravity`, a multiple
  * of standard gravity, enters it by the power −1/5.
  */
-export function flameHeight(heatRelease: number, diameter: number, gravity: number = 1): number {
-  return 0.235 * AutoMovieGeometryMath.pow(gravity, -0.2) * AutoMovieGeometryMath.pow(heatRelease, 0.4) - 1.02 * diameter;
+export function flameHeight(
+  heatRelease: number,
+  diameter: number,
+  gravity: number = 1,
+): number {
+  return 0.235 * AutoMovieGeometryMath.pow(gravity, -0.2) * AutoMovieGeometryMath.pow(heatRelease, 0.4) -
+    1.02 * diameter;
 }

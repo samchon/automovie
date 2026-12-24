@@ -1,4 +1,8 @@
-import type { IAutoMovieModelShapeGrowth, IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelShapeGrowth,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { hypotBinary64 } from "../binary64/binary64Operations/hypotBinary64";
 import { meshOf } from "../mesh-building/meshOf";
@@ -7,8 +11,8 @@ import { radialDirections } from "../model-form/radialDirections";
 import { facing, of } from "../rigid-transforms/transform";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { growthBranches } from "./growthBranches";
-import { growthSides } from "./growthSides";
 import { growthPlan } from "./growthPlan";
+import { growthSides } from "./growthSides";
 import { plantForm } from "./plantForm";
 
 /**
@@ -20,9 +24,12 @@ import { plantForm } from "./plantForm";
  */
 export function growthForm(
   shape: IAutoMovieModelShapeGrowth,
-  tell: (field: string, reason: string) => void = (_field, reason) => { throw new RangeError(reason); },
+  tell: (field: string, reason: string) => void = (_field, reason) => {
+  throw new RangeError(reason);
+},
 ): IModelForm {
-  if (shape.width !== undefined && shape.width < shape.radius * 2) return free("The specified width cannot contain the trunk");
+  if (shape.width !== undefined && shape.width < shape.radius * 2)
+    return free("The specified width cannot contain the trunk");
   const sides: readonly number[] = growthSides(shape);
   growthPlan(shape, sides);
   const wood = growthBranches(shape);
@@ -73,11 +80,17 @@ export function growthForm(
     }
   }
   if (limit === undefined) horizontal = vertical;
-  else if (horizontal === Infinity && limit === shape.radius) horizontal = vertical;
+  else if (horizontal === Infinity && limit === shape.radius)
+    horizontal = vertical;
   if (limit !== undefined && (horizontal <= 0 || horizontal === Infinity))
     return free("The specified width cannot contain the branches");
   // Unbounded envelope scaling stays at the initial Infinity sentinel or overflows binary64.
-  if (vertical <= 0 || horizontal <= 0 || vertical === Infinity || horizontal === Infinity)
+  if (
+    vertical <= 0 ||
+    horizontal <= 0 ||
+    vertical === Infinity ||
+    horizontal === Infinity
+  )
     throw new RangeError("The grown centreline cannot attain the specified envelope");
   let widest: number = 0;
   for (const [i, centre] of centres.entries()) {
@@ -90,10 +103,16 @@ export function growthForm(
     positions[k + 1] = y;
     positions[k + 2] = z;
     widest = Math.max(widest, hypotBinary64(x, z));
-    if (y - shape.height > 8 * Number.EPSILON * Math.max(Math.abs(p.y), shape.height))
+    if (
+      y - shape.height >
+      8 * Number.EPSILON * Math.max(Math.abs(p.y), shape.height)
+    )
       throw new RangeError("The specified height cannot contain a branch section");
   }
-  if (limit !== undefined && Math.abs(widest - limit) > 16 * Number.EPSILON * limit)
+  if (
+    limit !== undefined &&
+    Math.abs(widest - limit) > 16 * Number.EPSILON * limit
+  )
     tell("width", "The specified width cannot contain the trunk and branches");
   const branches: IAutoMovieTransform[][] = [];
   for (const { rows, level } of wood) if (level === shape.levels.length - 1)
@@ -103,7 +122,10 @@ export function growthForm(
       return facing(position, metres(rotateVector(rotation, { x: 0, y: 1, z: 0 })),
         metres(rotateVector(rotation, { x: 1, y: 0, z: 0 })));
     }));
-  return { ...plantForm(meshOf(positions, indices, uvs, seams)), twigs: { branches, scale: vertical } };
+  return {
+    ...plantForm(meshOf(positions, indices, uvs, seams)),
+    twigs: { branches, scale: vertical },
+  };
 
   function free(reason: string): IModelForm {
     tell("width", reason);

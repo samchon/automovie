@@ -15,7 +15,13 @@ export function statementInterval(
   { seconds }: Pick<IAutoMovieResolvedSchedule, "seconds">,
 ): IAutoMovieMotionInterval | null {
   const start: number = seconds[from] ?? Number.NaN;
-  const ends: number[] = [seconds[to] ?? Number.NaN, seconds[1]!, ...Array.from(cuts, (cut: number): number => seconds[cut]!)];
-  const end: number = Math.min(...ends.filter((second: number): boolean => !Number.isNaN(second)));
+  const ends: number[] = [
+    seconds[to] ?? Number.NaN,
+    seconds[1]!,
+    ...Array.from(cuts, (cut: number): number => seconds[cut]!),
+  ];
+  const end: number = Math.min(
+    ...ends.filter((second: number): boolean => !Number.isNaN(second)),
+  );
   return start < end || (start === end && from === to) ? { start, end } : null;
 }

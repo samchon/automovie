@@ -1,8 +1,15 @@
-import { AutoMovieGeometryRigidTransform as Rigid, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedFrameDerived, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameDerived,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
-import type { IFrameNames } from "./IFrameNames";
 import { IDENTITY } from "./IDENTITY";
+import type { IFrameNames } from "./IFrameNames";
 import type { IReadingReport } from "./IReadingReport";
 import type { PlainFrame } from "./PlainFrame";
 import type { ReadingPath } from "./ReadingPath";
@@ -25,45 +32,119 @@ import { resolveBodyFrame } from "./resolveBodyFrame";
  *
  * @returns `null` with the fault in the report, also when a rig was refused.
  */
-export function resolveFrame(names: IFrameNames, report: IReadingReport, segments: ReadingPath, frame: PlainFrame): IAutoMovieResolvedFrame | null {
+export function resolveFrame(
+  names: IFrameNames,
+  report: IReadingReport,
+  segments: ReadingPath,
+  frame: PlainFrame,
+): IAutoMovieResolvedFrame | null {
   switch (frame.type) {
     case "world":
-      return { type: "fixed", body: -1, link: -1, site: -1, transform: IDENTITY };
+      return {
+        type: "fixed",
+        body: -1,
+        link: -1,
+        site: -1,
+        transform: IDENTITY,
+      };
     case "body":
       return resolveBodyFrame(names, report, segments, frame);
     case "offset": {
       const { by, shift, scatter } = frame;
-      const from: IAutoMovieResolvedFrame | null = resolveFrame(names, report, [...segments, "from"], frame.from);
-      if (checkRotation(report, [...segments, "by", "rotation"], by.rotation) === false || from === null) return null;
-      const position: IAutoMovieRigidTransform["position"] = shift === undefined ? by.position
-        : { x: by.position.x + (shift.x ?? 0), y: by.position.y + (shift.y ?? 0), z: by.position.z + (shift.z ?? 0) };
-      const moved: IAutoMovieRigidTransform = { position, rotation: by.rotation };
-      return offsetFrame(from, frame.from, scatter === undefined ? moved : Rigid.prepareCompose(moved)(drawScatter(scatter, names.address)));
+      const from: IAutoMovieResolvedFrame | null = resolveFrame(
+        names,
+        report,
+        [...segments, "from"],
+        frame.from,
+      );
+      if (
+        checkRotation(report, [...segments, "by", "rotation"], by.rotation) === false ||
+        from === null
+      )
+        return null;
+      const position: IAutoMovieRigidTransform["position"] = shift === undefined
+        ? by.position
+        : {
+            x: by.position.x + (shift.x ?? 0),
+            y: by.position.y + (shift.y ?? 0),
+            z: by.position.z + (shift.z ?? 0),
+          };
+      const moved: IAutoMovieRigidTransform = {
+        position,
+        rotation: by.rotation,
+      };
+      return offsetFrame(
+        from,
+        frame.from,
+        scatter === undefined
+          ? moved
+          : Rigid.prepareCompose(moved)(drawScatter(scatter, names.address)),
+      );
     }
     case "mass": {
-      if (frame.bodies.length === 0) refuse("missing", "bodies", "One body at least", "The mass of no body has no centre.", "Name the bodies whose masses count.");
+      if (frame.bodies.length === 0)
+        refuse("missing", "bodies", "One body at least", "The mass of no body has no centre.", "Name the bodies whose masses count.");
       const bodies: readonly number[] = findBodies("bodies", frame.bodies);
-      return bodies.includes(-1) ? null : derived({ bodies: Int32Array.from(bodies) });
+      return bodies.includes(-1)
+        ? null
+        : derived({ bodies: Int32Array.from(bodies) });
     }
     case "between": {
       const { members } = frame;
-      if (members.length < 2) refuse("missing", "members", "Two frames at least", `The mean has ${members.length} frames.`, "Name the other frame, or this one alone.");
-      const sound: readonly boolean[] = members.map(({ weight }, member: number): boolean =>
-        checkNumber(report, [...segments, "members", member, "weight"], weight, { least: 0 }));
-      if (members.length > 1 && sound.includes(false) === false && members.every(({ weight }): boolean => weight === 0))
+      if (members.length < 2)
+        refuse("missing", "members", "Two frames at least", `The mean has ${members.length} frames.`, "Name the other frame, or this one alone.");
+      const sound: readonly boolean[] = members.map(
+        ({ weight }, member: number): boolean =>
+          checkNumber(
+            report,
+            [...segments, "members", member, "weight"],
+            weight,
+            { least: 0 },
+          ),
+      );
+      if (
+        members.length > 1 &&
+        sound.includes(false) === false &&
+        members.every((
+        { weight },
+      ): boolean => weight === 0)
+      )
         refuse("range", "members", "One weight above 0", "All weights are 0.", "Give the frame that counts a weight.");
-      return derive(members.map(({ frame: one }, member: number) => resolveFrame(names, report, [...segments, "members", member, "frame"], one)));
+      return derive(
+        members.map(({ frame: one }, member: number) =>
+          resolveFrame(
+            names,
+            report,
+            [...segments, "members", member, "frame"],
+            one,
+          ),
+        ),
+      );
     }
     case "aimed": {
       const { axis, upright } = frame;
-      const from: IAutoMovieResolvedFrame | null = resolveFrame(names, report, [...segments, "from"], frame.from);
-      const toward: IAutoMovieResolvedFrame | null = resolveFrame(names, report, [...segments, "toward"], frame.toward);
+      const from: IAutoMovieResolvedFrame | null = resolveFrame(
+        names,
+        report,
+        [...segments, "from"],
+        frame.from,
+      );
+      const toward: IAutoMovieResolvedFrame | null = resolveFrame(
+        names,
+        report,
+        [...segments, "toward"],
+        frame.toward,
+      );
       const sound: boolean = [
         checkDirection(report, [...segments, "axis"], axis),
         checkDirection(report, [...segments, "upright", "axis"], upright?.axis),
         checkDirection(report, [...segments, "upright", "toward"], upright?.toward),
       ].every((one: boolean): boolean => one);
-      if (sound && upright !== undefined && V.length(V.cross(axis, upright.axis)) <= UNIT_TOLERANCE)
+      if (
+        sound &&
+        upright !== undefined &&
+        V.length(V.cross(axis, upright.axis)) <= UNIT_TOLERANCE
+      )
         refuse("conflict", "upright", "An axis that is not along axis", "The upright axis lies along the aimed one and cannot decide the turn about it.", "State an axis square to it.");
       if (from?.type === "fixed" && toward?.type === "fixed" && from.body === toward.body && from.link === toward.link &&
         V.equals(from.transform.position, toward.transform.position))
@@ -72,41 +153,95 @@ export function resolveFrame(names: IFrameNames, report: IReadingReport, segment
     }
     case "projected": {
       const { direction, onto } = frame;
-      const from: IAutoMovieResolvedFrame | null = resolveFrame(names, report, [...segments, "from"], frame.from);
+      const from: IAutoMovieResolvedFrame | null = resolveFrame(
+        names,
+        report,
+        [...segments, "from"],
+        frame.from,
+      );
       checkDirection(report, [...segments, "direction"], direction);
-      if (onto.length === 0) refuse("missing", "onto", "One body at least", "No surface is named that the line could meet.", "Name the bodies whose surfaces are met.");
+      if (onto.length === 0)
+        refuse("missing", "onto", "One body at least", "No surface is named that the line could meet.", "Name the bodies whose surfaces are met.");
       const bodies: readonly number[] = findBodies("onto", onto);
-      const own: number = from !== null && from.type !== "derived" ? bodies.indexOf(from.body) : -1;
-      if (own >= 0 && bodies[own]! >= 0) refuse("conflict", "onto", "Other bodies than that of from", `The line starts on "${onto[own]}" itself.`, "Leave this body out.");
-      return bodies.includes(-1) ? null : derive([from], { bodies: Int32Array.from(bodies) });
+      const own: number = from !== null && from.type !== "derived"
+        ? bodies.indexOf(from.body)
+        : -1;
+      if (own >= 0 && bodies[own]! >= 0)
+        refuse("conflict", "onto", "Other bodies than that of from", `The line starts on "${onto[own]}" itself.`, "Leave this body out.");
+      return bodies.includes(-1)
+        ? null
+        : derive([from], { bodies: Int32Array.from(bodies) });
     }
     case "held": {
-      const of: IAutoMovieResolvedFrame | null = resolveFrame(names, report, [...segments, "frame"], frame.frame);
+      const of: IAutoMovieResolvedFrame | null = resolveFrame(
+        names,
+        report,
+        [...segments, "frame"],
+        frame.frame,
+      );
       const moment: number = names.momentOf(frame.at, [...segments, "at"]);
       return moment < 0 ? null : derive([of], { moment });
     }
     case "base": {
-      const of: IAutoMovieResolvedFrame | null = resolveFrame(names, report, [...segments, "frame"], frame.frame);
-      return derive([of], { statements: Int32Array.from(names.statementsOf(frame.without ?? [], [...segments, "without"])) });
+      const of: IAutoMovieResolvedFrame | null = resolveFrame(
+        names,
+        report,
+        [...segments, "frame"],
+        frame.frame,
+      );
+      return derive([of], {
+        statements: Int32Array.from(
+          names.statementsOf(frame.without ?? [], [...segments, "without"]),
+        ),
+      });
     }
   }
 
-  function derive(of: readonly (IAutoMovieResolvedFrame | null)[], rest: Partial<IAutoMovieResolvedFrameDerived> = {}): IAutoMovieResolvedFrame | null {
-    return of.every((one): one is IAutoMovieResolvedFrame => one !== null) ? derived({ of, ...rest }) : null;
+  function derive(
+    of: readonly (IAutoMovieResolvedFrame | null)[],
+    rest: Partial<IAutoMovieResolvedFrameDerived> = {},
+  ): IAutoMovieResolvedFrame | null {
+    return of.every((one): one is IAutoMovieResolvedFrame => one !== null)
+      ? derived({ of, ...rest })
+      : null;
   }
 
-  function derived(rest: Partial<IAutoMovieResolvedFrameDerived>): IAutoMovieResolvedFrame {
+  function derived(
+    rest: Partial<IAutoMovieResolvedFrameDerived>,
+  ): IAutoMovieResolvedFrame {
     return {
-      type: "derived", rule: frame as IAutoMovieResolvedFrameDerived["rule"], of: [], bodies: new Int32Array(0),
-      statements: new Int32Array(0), moment: -1, ...rest,
+      type: "derived",
+      rule: frame as IAutoMovieResolvedFrameDerived["rule"],
+      of: [],
+      bodies: new Int32Array(0),
+      statements: new Int32Array(0),
+      moment: -1,
+      ...rest,
     };
   }
 
-  function findBodies(field: string, ids: readonly string[]): readonly number[] {
-    return ids.map((id: string, index: number): number => findBody(report, names.bodies, [...segments, field, index], id));
+  function findBodies(
+    field: string,
+    ids: readonly string[],
+  ): readonly number[] {
+    return ids.map((id: string, index: number): number =>
+      findBody(report, names.bodies, [...segments, field, index], id),
+    );
   }
 
-  function refuse(kind: "missing" | "range" | "conflict", field: string, expected: string, reason: string, fix: string): void {
-    addFinding(report, { kind, segments: [...segments, field], expected, reason, fix });
+  function refuse(
+    kind: "missing" | "range" | "conflict",
+    field: string,
+    expected: string,
+    reason: string,
+    fix: string,
+  ): void {
+    addFinding(report, {
+      kind,
+      segments: [...segments, field],
+      expected,
+      reason,
+      fix,
+    });
   }
 }

@@ -7,12 +7,6 @@ import type {
 import type { AutoMovieArchetypeHairCare } from "../../models/props/household/AutoMovieArchetypeHairCare";
 import { quantity } from "../authored-measures/quantity";
 
-type Dimension = AutoMovieArchetypeHairCare.Dimension;
-type Anchor = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelAnchor,
-  Dimension
->;
-
 /** One ball-tipped bristle between its root and the centre of its tip. */
 export function declareHairbrushPin(
   id: string,
@@ -32,3 +26,9 @@ export function declareHairbrushPin(
     surface: "plastic",
   };
 }
+type Dimension = AutoMovieArchetypeHairCare.Dimension;
+
+type Anchor = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelAnchor,
+  Dimension
+>;

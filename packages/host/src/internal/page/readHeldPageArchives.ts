@@ -1,4 +1,4 @@
-import { readdir, readFile, rm } from "node:fs/promises";
+import { readFile, readdir, rm } from "node:fs/promises";
 import * as path from "node:path";
 
 import { isProcessAlive } from "../file/isProcessAlive";

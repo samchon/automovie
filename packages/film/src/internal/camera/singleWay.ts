@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { ISingleGate } from "./ISingleGate";
@@ -34,9 +37,13 @@ export function singleWay(
   const depth: number = way * (top + Math.hypot(1, lower)) / (upper - lower);
   const height: number = way * top + Math.abs(upper) * depth;
   const distance: number = Math.min(...points.map((point): number =>
-    AutoMovieGeometryQuaternion.rotateVector(inverse, AutoMovieGeometryVector3.subtract(position, point)).z)) - (depth + way) / 2;
+    AutoMovieGeometryQuaternion.rotateVector(inverse, AutoMovieGeometryVector3.subtract(position, point)).z)) - (depth +
+      way) / 2;
   if (distance < near) return Infinity;
-  const slope: number = (spreadOf(points) + way) * Math.hypot(1, centre) / (2 * distance);
+  const slope: number = (spreadOf(points) +
+    way) * Math.hypot(1, centre) /
+    (2 *
+    distance);
   const side: number = way + (Math.abs(centre) + slope) * (depth + way);
   return Math.hypot(side, height, depth);
 }

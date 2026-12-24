@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { REMOTE_BUILD } from "../../../internal/handheld-electronics/REMOTE_BUILD";
 import { createRemoteArchetype } from "../../../internal/handheld-electronics/createRemoteArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
@@ -44,16 +48,14 @@ export namespace AutoMovieArchetypeRemote {
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IPublishedParams
-    extends ICommonParams,
-      Partial<Record<Dimension, number>> {
+    extends ICommonParams, Partial<Record<Dimension, number>> {
     sizes?: "published";
     model?: "siri";
   }
 
   /** A remote of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 

@@ -31,7 +31,10 @@ export function readHumanJointStrength(
     const share: number | undefined = MCNABB[name];
     if (share !== undefined) return share * person.mass;
     if (isLegMotion(name))
-      return HUMAN_LEG_STRENGTH[name][person.male ? "male" : "female"].share * person.height * person.mass * 9.81;
+      return HUMAN_LEG_STRENGTH[name][person.male ? "male" : "female"].share *
+        person.height *
+        person.mass *
+        9.81;
     const [intercept, age, height, mass] = person.male
       ? HARBO[name]!.male
       : HARBO[name]!.female;

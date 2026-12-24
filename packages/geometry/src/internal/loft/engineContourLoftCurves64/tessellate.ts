@@ -6,13 +6,13 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
+import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 import { assertCurve64 } from "../../curve/engineCurve/assertCurve64";
 import { clone } from "../../curve/engineCurveMath64/clone";
 import { sub } from "../../curve/engineCurveMath64/sub";
 import { controls } from "./controls";
 import { hasArea } from "./hasArea";
 import { partition } from "./partition";
-import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
 
 /**
  * Tessellate a closed cubic Bézier contour into phase-tagged knots.

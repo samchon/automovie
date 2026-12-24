@@ -9,18 +9,6 @@ import { prepareSeries } from "./prepareSeries";
 import { readState } from "./readState";
 import { stepRanks } from "./stepRanks";
 
-/** Tolerances within which a whole rank counts as met. */
-const MET: number = 0.1;
-
-/** Part of its width below which a step is small. */
-const SMALL: number = 1e-3;
-
-/** Part of the longest step below which no step is tried any more. */
-const SHORTEST: number = 2e-3;
-
-/** Part of the box from which a step counts as held back by it. */
-const TOUCHES: number = 0.9;
-
 /**
  * Take steps from the ranked program until none improves.
  *
@@ -41,12 +29,22 @@ const TOUCHES: number = 0.9;
  * @reference facebookresearch/momentum fbe46119a0150c419b0bc2ec9f1769049b00a0a5 (MIT),
  * `momentum/solver/trust_region_qr.cpp`: the method.
  */
-export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: number, spared?: ReadonlyMap<number, readonly number[]>): ISolvedSteps {
+export function solveSteps(
+  problem: IPoseProblem,
+  start: IPoseState,
+  limit: number,
+  spared?: ReadonlyMap<number, readonly number[]>,
+): ISolvedSteps {
   const { freedoms, ranks, findings } = problem;
   const wishes: number = ranks.filter(({ phase }) => phase <= 2).length;
   const series = prepareSeries(freedoms);
   const largest = (step: Float64Array, of: "width" | "step"): number =>
-    step.reduce((most: number, change: number, unknown: number): number => (change === 0 ? most : Math.max(most, Math.abs(change) / freedoms[unknown]![of])), 0);
+    step.reduce(
+      (most: number, change: number, unknown: number): number => (change === 0
+        ? most
+        : Math.max(most, Math.abs(change) / freedoms[unknown]![of])),
+      0,
+    );
 
   /** The best by the order of the ranks, whatever judged on the way. */
   let answer: IPoseState = start;
@@ -62,32 +60,68 @@ export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: numb
     eased = false;
     series(null);
     // Wishes that are all within their tolerance have nothing left to gather.
-    while (rounds < limit && (gathered === 0 || best.misses.slice(0, wishes).some(({ most }) => most > 1))) {
+    while (
+      rounds < limit &&
+      (gathered === 0 ||
+      best.misses.slice(0, wishes).some((
+      { most },
+    ) => most > 1))
+    ) {
       ++rounds;
       const asked = takeStaged(stepRanks(problem, now, radius, null), findings);
-      if (asked === null) return { state: answer, rounds, settled: false, eased: false };
+      if (asked === null)
+        return { state: answer, rounds, settled: false, eased: false };
       const { promised } = asked;
       const gains: boolean = compareMisses(promised, best.misses, gathered) > 0;
       const within: boolean = now.misses.every(({ most }) => most <= 1);
       const factor: number = series(within ? asked.step : null);
       const { least, most: greatest } = now.box;
-      const step: Float64Array = asked.step.map((change: number, unknown: number): number => Math.min(Math.max(factor * change, least[unknown]!), greatest[unknown]!));
-      const [way, far]: [number, number] = [largest(step, "width"), largest(step, "step")];
-      let trial: IPoseState = readState(problem, movePose(problem, now.pose, step), spared);
+      const step: Float64Array = asked.step.map(
+        (change: number, unknown: number): number =>
+          Math.min(
+            Math.max(factor * change, least[unknown]!),
+            greatest[unknown]!,
+          ),
+      );
+      const [way, far]: [number, number] = [
+        largest(step, "width"),
+        largest(step, "step"),
+      ];
+      let trial: IPoseState = readState(
+        problem,
+        movePose(problem, now.pose, step),
+        spared,
+      );
 
       const open: number = best.misses.findIndex(({ most }) => most > MET);
       const serves: number = open < 0 ? ranks.length : open;
-      const improves: boolean = open < 0 ? trial.ease.cost < best.ease.cost : trial.misses[open]!.sum < best.misses[open]!.sum;
-      if (serves > 0 && rounds < limit && improves && trial.misses.slice(0, serves).some(({ most }) => most > MET)) {
+      const improves: boolean = open < 0
+        ? trial.ease.cost < best.ease.cost
+        : trial.misses[open]!.sum < best.misses[open]!.sum;
+      if (
+        serves > 0 &&
+        rounds < limit &&
+        improves &&
+        trial.misses.slice(0, serves).some((
+        { most },
+      ) => most > MET)
+      ) {
         ++rounds;
-        const back = takeStaged(stepRanks(problem, trial, radius, serves), findings);
-        if (back !== null) trial = readState(problem, movePose(problem, trial.pose, back.step), spared);
+        const back = takeStaged(
+          stepRanks(problem, trial, radius, serves),
+          findings,
+        );
+        if (back !== null)
+          trial =
+            readState(problem, movePose(problem, trial.pose, back.step), spared);
       }
       if (comparePoses(trial, answer, 0)) answer = trial;
 
       const better: boolean = comparePoses(trial, best, gathered);
       const small: boolean = way <= SMALL && !gains;
-      const misses: boolean = best.misses.slice(0, wishes).some(({ most }) => most > 1);
+      const misses: boolean = best.misses.slice(0, wishes).some(
+        ({ most }) => most > 1,
+      );
       if (!gains && !small && !better && misses && now === best) {
         // Nothing is promised here. By their order, a shorter step may still find something.
         if (gathered > 0) break;
@@ -98,7 +132,9 @@ export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: numb
         }
         continue;
       }
-      const shrinks: boolean = within && trial.misses.every(({ most }) => most <= 1) && way < TOUCHES * before;
+      const shrinks: boolean = within &&
+        trial.misses.every(({ most }) => most <= 1) &&
+        way < TOUCHES * before;
       before = within ? way : Infinity;
       if (better || shrinks) {
         best = trial;
@@ -128,3 +164,15 @@ export function solveSteps(problem: IPoseProblem, start: IPoseState, limit: numb
   }
   return { state: answer, rounds, settled, eased };
 }
+
+/** Tolerances within which a whole rank counts as met. */
+const MET: number = 0.1;
+
+/** Part of its width below which a step is small. */
+const SMALL: number = 1e-3;
+
+/** Part of the longest step below which no step is tried any more. */
+const SHORTEST: number = 2e-3;
+
+/** Part of the box from which a step counts as held back by it. */
+const TOUCHES: number = 0.9;

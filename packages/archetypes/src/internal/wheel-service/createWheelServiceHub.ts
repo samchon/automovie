@@ -8,9 +8,6 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-type Affordance = AutoMovieArchetypeWheelService.HubAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
 /** A carrier with the flange and pilot a wheel seats on, turning in its bearing. */
 export function createWheelServiceHub(
   params: AutoMovieArchetypeWheelService.IParams,
@@ -142,3 +139,6 @@ export function createWheelServiceHub(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.HubAffordance;
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;

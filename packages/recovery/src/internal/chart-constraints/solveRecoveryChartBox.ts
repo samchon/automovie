@@ -233,13 +233,17 @@ export function solveRecoveryChartBox(
       }
       const g1: number = gradient[o + 1]!;
       if (g1 !== 0) {
-        const av1: number = g1 > 0 ? values[o + 1]! - lower1 : upper1 - values[o + 1]!;
+        const av1: number = g1 > 0
+          ? values[o + 1]! - lower1
+          : upper1 - values[o + 1]!;
         const m1: number = Math.min(Math.abs(g1), originalLipschitz * av1);
         if (m1 > result) result = m1;
       }
       const g2: number = gradient[o + 2]!;
       if (g2 !== 0) {
-        const av2: number = g2 > 0 ? values[o + 2]! - lower2 : upper2 - values[o + 2]!;
+        const av2: number = g2 > 0
+          ? values[o + 2]! - lower2
+          : upper2 - values[o + 2]!;
         const m2: number = Math.min(Math.abs(g2), originalLipschitz * av2);
         if (m2 > result) result = m2;
       }
@@ -436,7 +440,9 @@ export function solveRecoveryChartBox(
     const nextMetric: number = metric(next, originalGradient);
     iterations++;
     // Objectives that differ by their own rounding are equal; the gradient decides.
-    const rounding: number = Number.EPSILON * (Math.abs(nextObjective) + Math.abs(bestObjective));
+    const rounding: number = Number.EPSILON *
+      (Math.abs(nextObjective) +
+      Math.abs(bestObjective));
     if (
       nextObjective < bestObjective - rounding ||
       (nextObjective <= bestObjective + rounding && nextMetric < bestMetric)

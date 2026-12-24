@@ -1,10 +1,13 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 import type { ISolidCyclePrepared } from "./ISolidCyclePrepared";
 import { solidCycleOn } from "./solidCycleOn";
 import { solidCycleReadPolyline } from "./solidCycleReadPolyline";
 import { solidCycleWindingCrossings } from "./solidCycleWindingCrossings";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
 /** Test a point against the cycle, using the exact owner where present. */
 export function solidCycleRead(

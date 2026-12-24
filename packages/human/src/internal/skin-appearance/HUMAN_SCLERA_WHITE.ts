@@ -7,4 +7,6 @@
  * @reference UMA at ec4f46de402122ff0f99d7c590dcf7082ccda016 (MIT),
  *   OverlayPainter/Plugins/EyeIrisGeneratorPlugin.cs: that default; https://github.com/umasteeringgroup/UMA
  */
-export const HUMAN_SCLERA_WHITE: readonly [number, number, number] = [0.70, 0.655, 0.60];
+export const HUMAN_SCLERA_WHITE: readonly [number, number, number] = [
+  0.70, 0.655, 0.60,
+];

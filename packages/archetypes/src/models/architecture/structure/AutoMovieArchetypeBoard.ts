@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BOARD_BANDS } from "../../../internal/mounted-fixtures/BOARD_BANDS";
 import { BOARD_SIZES } from "../../../internal/mounted-fixtures/BOARD_SIZES";
 import { BOARD_UNITS } from "../../../internal/mounted-fixtures/BOARD_UNITS";
 import { createBoardArchetype } from "../../../internal/mounted-fixtures/createBoardArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Creates a deterministic board fixture and exposes its construction
@@ -165,8 +165,9 @@ export namespace AutoMovieArchetypeBoard {
    * `size` and reports other ones; a specimen states every dimension and takes
    * no `size`.
    */
-  export interface IKindParams<K extends Kind>
-    extends Partial<Record<Dimension, number>> {
+  export interface IKindParams<
+    K extends Kind,
+  > extends Partial<Record<Dimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

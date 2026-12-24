@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieExpressionRecipe,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanHand,
@@ -25,12 +25,16 @@ import { sided } from "../social-act/sided";
 type Operand = IAutoMovieMotionHumanOperand<string>;
 
 /** Sign the beats one after another, with what the head, the trunk and the face say on the same clock. */
-export function signedPhrase(props: signedPhrase.IProps): IAutoMovieMotionHumanPlay {
+export function signedPhrase(
+  props: signedPhrase.IProps,
+): IAutoMovieMotionHumanPlay {
   const { dominantHand, beats, style, retract, manner } = props;
   const other: AutoMovieHumanSide = Side.other(dominantHand);
 
   /** Which pose each hand takes in a beat; a hand without one is left where it is. */
-  const posed = ({ dominant, nonDominant }: signedPhrase.IBeat): readonly { side: AutoMovieHumanSide; pose: signedPhrase.IPose }[] => [
+  const posed = (
+    { dominant, nonDominant }: signedPhrase.IBeat,
+  ): readonly { side: AutoMovieHumanSide; pose: signedPhrase.IPose }[] => [
     { side: dominantHand, pose: dominant },
     ...(nonDominant === undefined ? [] : [{
       side: other,
@@ -41,7 +45,10 @@ export function signedPhrase(props: signedPhrase.IProps): IAutoMovieMotionHumanP
     }]),
   ];
 
-  const signs: readonly { name: string; leave: string; rows: readonly IHandPhrase.IBeat[] }[] = beats.map((beat, index) => {
+  const signs: readonly { name: string; leave: string; rows: readonly IHandPhrase.IBeat[] }[] = beats.map((
+    beat,
+    index,
+  ) => {
     const { duration, approach, repeat } = beat;
     const name: string = `sign${index + 1}`;
     const hands = posed(beat);
@@ -50,9 +57,12 @@ export function signedPhrase(props: signedPhrase.IProps): IAutoMovieMotionHumanP
       name, hands: hands.map(({ side, pose }) => shown(side, pose, style)),
       ...(approach === undefined ? {} : { approach }), ...(repeat === undefined ? {} : { repeat }),
     };
-    if (arcs.length === 0) return { name, leave: `${name}Leave`, rows: [{ ...first, hold: duration }] };
+    if (arcs.length === 0)
+      return { name, leave: `${name}Leave`, rows: [{ ...first, hold: duration }] };
     // Both hands arrive together, by the longer of their ways, and are halfway at the top.
-    const seconds: IHandPhrase.Way = { type: "part", of: { type: "longest", of: arcs.map((arc) => arc.seconds) }, share: 1 / 2 };
+    const seconds: IHandPhrase.Way = { type: "part", of: { type: "longest", of: arcs.map((
+      arc,
+    ) => arc.seconds) }, share: 1 / 2 };
     const ways = arcs.map(({ side, pose, to }) => {
       const { surface = "palm" } = pose;
       return { side, surface, from: standing(side, pose), to: handPlace(side, to, surface) };
@@ -71,7 +81,9 @@ export function signedPhrase(props: signedPhrase.IProps): IAutoMovieMotionHumanP
             },
           })),
         },
-        { name: `${name}To`, approach: seconds, hands: ways.map(({ side, surface, to }) => ({ side, surface, at: to })), hold: duration },
+        { name: `${name}To`, approach: seconds, hands: ways.map((
+          { side, surface, to },
+        ) => ({ side, surface, at: to })), hold: duration },
       ],
     };
   });
@@ -82,19 +94,42 @@ export function signedPhrase(props: signedPhrase.IProps): IAutoMovieMotionHumanP
     arms: { left: { elbow: { type: "strain" } }, right: { elbow: { type: "strain" } } },
     ...(retract === undefined ? {} : { retract }), ...(manner === undefined ? {} : { manner }),
   });
-  return gesturePlay("signPhrase", phrase, "sign1", beats.flatMap((beat, index) => {
-    const { name, leave } = signs[index]!;
-    return cues(beat, { start: signs[index - 1]?.leave ?? "start", reached: name, leave, end: signs[index + 1]?.name ?? "end" }, style);
-  }));
+  return gesturePlay(
+    "signPhrase",
+    phrase,
+    "sign1",
+    beats.flatMap((beat, index) => {
+      const { name, leave } = signs[index]!;
+      return cues(
+        beat,
+        {
+          start: signs[index - 1]?.leave ?? "start",
+          reached: name,
+          leave,
+          end: signs[index + 1]?.name ?? "end",
+        },
+        style,
+      );
+    }),
+  );
 }
 
 /** Where a hand is as a sign begins. */
-function standing(side: AutoMovieHumanSide, { location, surface }: signedPhrase.IPose): IAutoMovieMotionFrameTarget {
-  return "touch" in location ? { type: "site", site: anchor(side, location.touch) } : handPlace(side, location, surface);
+function standing(
+  side: AutoMovieHumanSide,
+  { location, surface }: signedPhrase.IPose,
+): IAutoMovieMotionFrameTarget {
+  return "touch" in location
+    ? { type: "site", site: anchor(side, location.touch) }
+    : handPlace(side, location, surface);
 }
 
 /** One hand at the beginning of a sign and what it repeats there. */
-function shown(side: AutoMovieHumanSide, pose: signedPhrase.IPose, style: signedPhrase.IStyle): IHandPhrase.IHand {
+function shown(
+  side: AutoMovieHumanSide,
+  pose: signedPhrase.IPose,
+  style: signedPhrase.IStyle,
+): IHandPhrase.IHand {
   const { handshape, location, surface, movement } = pose;
   const at: IAutoMovieMotionFrameTarget = standing(side, pose);
   const touches: boolean = "touch" in location;
@@ -112,13 +147,29 @@ function shown(side: AutoMovieHumanSide, pose: signedPhrase.IPose, style: signed
 }
 
 /** The place on the body, on the acting hand's own side where there are two. */
-function anchor(side: AutoMovieHumanSide, touch: signedPhrase.Anchor): AutoMovieHumanoidRegion {
+function anchor(
+  side: AutoMovieHumanSide,
+  touch: signedPhrase.Anchor,
+): AutoMovieHumanoidRegion {
   switch (touch) {
-    case "cheek": case "temple": case "ear": case "shoulder": return sided(touch, side);
-    case "otherPalm": return sided("palm", Side.other(side));
-    case "otherHandBack": return sided("handBack", Side.other(side));
-    case "otherWrist": return sided("wrist", Side.other(side));
-    case "forehead": case "nose": case "mouth": case "chin": case "throat": case "sternum": return touch;
+    case "cheek":
+    case "temple":
+    case "ear":
+    case "shoulder":
+      return sided(touch, side);
+    case "otherPalm":
+      return sided("palm", Side.other(side));
+    case "otherHandBack":
+      return sided("handBack", Side.other(side));
+    case "otherWrist":
+      return sided("wrist", Side.other(side));
+    case "forehead":
+    case "nose":
+    case "mouth":
+    case "chin":
+    case "throat":
+    case "sternum":
+      return touch;
   }
 }
 
@@ -128,7 +179,12 @@ function cues(
   { start, reached, leave, end }: Readonly<Record<"start" | "reached" | "leave" | "end", string>>,
   style: signedPhrase.IStyle,
 ): readonly Operand[] {
-  const window = { start, end, rise: { start, end: reached }, fall: { start: leave, end } };
+  const window = {
+    start,
+    end,
+    rise: { start, end: reached },
+    fall: { start: leave, end },
+  };
   const { nod, shake, chinUp } = style;
   return [
     ...besides({

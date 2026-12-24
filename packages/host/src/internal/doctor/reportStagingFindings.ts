@@ -1,6 +1,10 @@
 import type {
-  IAutoMovieQuantity, IAutoMovieStagingAddress, IAutoMovieStagingAnswer, IAutoMovieStagingOpponent,
-  IAutoMovieStagingOutcome, IAutoMovieStagingReport,
+  IAutoMovieQuantity,
+  IAutoMovieStagingAddress,
+  IAutoMovieStagingAnswer,
+  IAutoMovieStagingOpponent,
+  IAutoMovieStagingOutcome,
+  IAutoMovieStagingReport,
 } from "@automovie/interface";
 
 /**
@@ -14,7 +18,10 @@ import type {
  *
  * @returns Whether there is no error.
  */
-export function reportStagingFindings(report: IAutoMovieStagingReport, write: (line: string) => void): boolean {
+export function reportStagingFindings(
+  report: IAutoMovieStagingReport,
+  write: (line: string) => void,
+): boolean {
   const groups: Map<string, string[]> = new Map();
   let success: boolean = true;
   function add(group: string, level: "error" | "warning", text: string): void {
@@ -30,20 +37,33 @@ export function reportStagingFindings(report: IAutoMovieStagingReport, write: (l
     return `statement ${path.join("/")}${passes.length ? "#" + passes.join(".") : ""}`;
   }
   function opponent(item: IAutoMovieStagingOpponent): string {
-    return item.type === "statement" ? address(item.statement) :
-      `limit ${item.body} ${item.part} ${item.field} ${quantity(item.limit)}`;
+    return item.type === "statement"
+      ? address(item.statement)
+      : `limit ${item.body} ${item.part} ${item.field} ${quantity(item.limit)}`;
   }
-  function explain(outcome: Exclude<IAutoMovieStagingOutcome, { readonly type: "met" }>): string {
+  function explain(
+    outcome: Exclude<IAutoMovieStagingOutcome, { readonly type: "met" }>,
+  ): string {
     switch (outcome.type) {
-      case "impossible": return `misses ${quantity(outcome.remains)}: ${outcome.reason}`;
-      case "nearest": return `misses ${quantity(outcome.remains)}`;
-      case "undecided": return outcome.reason;
-      case "untested": return `needs ${outcome.missing}`;
+      case "impossible":
+        return `misses ${quantity(outcome.remains)}: ${outcome.reason}`;
+      case "nearest":
+        return `misses ${quantity(outcome.remains)}`;
+      case "undecided":
+        return outcome.reason;
+      case "untested":
+        return `needs ${outcome.missing}`;
     }
   }
-  function judge(own: string, { interval, part, outcome, worst }: IAutoMovieStagingAnswer, at: string = ""): void {
+  function judge(
+    own: string,
+    { interval, part, outcome, worst }: IAutoMovieStagingAnswer,
+    at: string = "",
+  ): void {
     if (outcome.type === "met") return;
-    const strongest: IAutoMovieStagingOpponent | undefined = "against" in outcome ? outcome.against[0] : undefined;
+    const strongest: IAutoMovieStagingOpponent | undefined = "against" in outcome
+      ? outcome.against[0]
+      : undefined;
     add(
       strongest ? opponent(strongest) : own,
       outcome.type === "impossible" || outcome.type === "untested" ? "error" : "warning",
@@ -52,13 +72,18 @@ export function reportStagingFindings(report: IAutoMovieStagingReport, write: (l
     );
   }
 
-  for (const { statement, location, answers, unread, assumed, removed } of report.statements) {
+  for (
+    const { statement, location, answers, unread, assumed, removed } of
+    report.statements
+  ) {
     const own: string = address(statement);
     const at: string = ` (${location.file}:${location.line}:${location.column})`;
     for (const answer of answers) judge(own, answer, at);
     if (unread.length) add(own, "error", `unread ${unread.join(", ")}${at}`);
-    if (removed) add(own, "warning", `removed the share ${removed} of the addition${at}`);
-    for (const item of assumed) add(own, "warning", `assumed ${JSON.stringify(item)}${at}`);
+    if (removed)
+      add(own, "warning", `removed the share ${removed} of the addition${at}`);
+    for (const item of assumed)
+      add(own, "warning", `assumed ${JSON.stringify(item)}${at}`);
   }
   for (const { limit, answer } of report.limits) judge(opponent(limit), answer);
   for (const { a, b, answer } of report.pairs) judge(`pair ${a} ${b}`, answer);

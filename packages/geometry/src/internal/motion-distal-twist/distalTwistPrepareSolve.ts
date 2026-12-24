@@ -10,10 +10,9 @@ import { prepareSolveProjection } from "./prepareSolveProjection";
 export function distalTwistPrepareSolve(
   props: AutoMovieGeometryMotionDistalTwist.IBody,
 ): (request: AutoMovieGeometryMotionDistalTwist.IRequest) => IAutoMovieJointPose {
-  const solve: (request: AutoMovieGeometryMotionDistalTwist.IRequest) => ISolution = prepareSolveProjection(
-    props,
-    false,
-  );
+  const solve: (
+    request: AutoMovieGeometryMotionDistalTwist.IRequest,
+  ) => ISolution = prepareSolveProjection(props, false);
   return (
     request: AutoMovieGeometryMotionDistalTwist.IRequest,
   ): IAutoMovieJointPose => solve(request).joint;

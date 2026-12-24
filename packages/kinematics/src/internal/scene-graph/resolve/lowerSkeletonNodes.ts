@@ -1,9 +1,8 @@
+import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 import {
   IAutoMovieNode,
   type IAutoMovieLowerSkeletonNodes,
 } from "@automovie/interface";
-
-import { AutoMovieGeometryTransform as Transform } from "@automovie/geometry";
 
 /**
  * Create rest-pose nodes for an admitted skeleton, under one synthetic

@@ -1,4 +1,7 @@
-import type { IAutoMovieInspectionDiagnostics, IAutoMovieSceneCollision } from "@automovie/interface";
+import type {
+  IAutoMovieInspectionDiagnostics,
+  IAutoMovieSceneCollision,
+} from "@automovie/interface";
 import type { Object3D } from "three";
 
 import type { IShotEffectPlacement } from "../shot-effects/IShotEffectPlacement";
@@ -12,5 +15,7 @@ export interface IFilmBodies {
   readonly diagnostics: () => Pick<IAutoMovieInspectionDiagnostics, "findings" | "coverage">;
 
   /** Where the bodies of the shown play may touch below an object, on the clock of the film. */
-  readonly allowances: (root: Object3D) => readonly IAutoMovieSceneCollision.IAllowance[];
+  readonly allowances: (
+    root: Object3D,
+  ) => readonly IAutoMovieSceneCollision.IAllowance[];
 }

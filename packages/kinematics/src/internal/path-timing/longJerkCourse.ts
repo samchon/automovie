@@ -9,9 +9,6 @@ import { jerkCourse } from "./jerkCourse";
 import { jerkRamp } from "./jerkRamp";
 import { slowLimits } from "./slowLimits";
 
-/** Width to which a factor or a speed is found, a share of it. */
-const CLOSENESS = 1e-16;
-
 /**
  * The course of one duration above the least, or `null` for one that no course has. An
  * end has a speed.
@@ -35,17 +32,29 @@ export function longJerkCourse(
   const greatest: number = Math.max(start, end);
   if (duration <= (2 * length) / (start + end)) {
     const shorter = (factor: number): boolean =>
-      (fastJerkCourse(slowLimits(limits, factor, greatest), stretch)?.seconds ?? Infinity) < duration;
+      (fastJerkCourse(slowLimits(limits, factor, greatest), stretch)?.seconds ??
+        Infinity) <
+        duration;
     let high: number = 2;
     while (shorter(high)) high *= 2;
-    const factor: number = AutoMovieGeometryMath.bracketedBisection(shorter, 1, high, high * CLOSENESS, "lower");
+    const factor: number = AutoMovieGeometryMath.bracketedBisection(
+      shorter,
+      1,
+      high,
+      high * CLOSENESS,
+      "lower",
+    );
     return fastJerkCourse(slowLimits(limits, factor, greatest), stretch);
   }
   const ramp: IJerkCourse = jerkRamp(start, end, limits);
   const lowest: number = Math.min(start, end);
-  if (dips === null || duration <= ramp.seconds + (length - ramp.way) / lowest) {
+  if (dips === null || duration <= ramp.seconds + (length -
+    ramp.way) / lowest) {
     const waits: number = duration - ramp.seconds;
-    const last: number = Math.min(waits, Math.max(0, (length - ramp.way - start * waits) / (end - start)));
+    const last: number = Math.min(
+      waits,
+      Math.max(0, (length - ramp.way - start * waits) / (end - start)),
+    );
     return {
       seconds: duration,
       way: ramp.way,
@@ -58,7 +67,23 @@ export function longJerkCourse(
   }
   const { upper, until, lower, again }: IJerkDips = dips;
   if (duration > until && (lower === null || duration < again)) return null;
-  const quicker = (speed: number): boolean => jerkCourse(limits, stretch, speed).seconds < duration;
-  const [fast, slow]: readonly [number, number] = duration > until && lower !== null ? [lower, 0] : [lowest, upper];
-  return jerkCourse(limits, stretch, AutoMovieGeometryMath.bracketedBisection(quicker, fast, slow, lowest * CLOSENESS, "lower"));
+  const quicker = (speed: number): boolean => jerkCourse(limits, stretch, speed).seconds <
+    duration;
+  const [fast, slow]: readonly [number, number] = duration > until && lower !== null
+    ? [lower, 0]
+    : [lowest, upper];
+  return jerkCourse(
+    limits,
+    stretch,
+    AutoMovieGeometryMath.bracketedBisection(
+      quicker,
+      fast,
+      slow,
+      lowest * CLOSENESS,
+      "lower",
+    ),
+  );
 }
+
+/** Width to which a factor or a speed is found, a share of it. */
+const CLOSENESS = 1e-16;

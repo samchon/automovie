@@ -62,7 +62,8 @@ export function bindPartSkins(
           const carrier: THREE.Object3D | undefined = parts.get(joint);
           bone = new THREE.Bone();
           bone.name = joint;
-          if (carrier === undefined) applySceneObjectTransform(bone, skin.binds[j]!);
+          if (carrier === undefined)
+            applySceneObjectTransform(bone, skin.binds[j]!);
           (carrier ?? group).add(bone);
           // At identity under its part, whose world matrix is current.
           bone.updateMatrixWorld();

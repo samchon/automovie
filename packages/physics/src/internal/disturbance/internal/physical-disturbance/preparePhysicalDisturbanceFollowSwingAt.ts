@@ -1,4 +1,5 @@
 import { AutoMovieGeometryKeyframeSearch } from "@automovie/geometry";
+
 import type { PhysicalDisturbanceFollow } from "../../physics/dynamics/PhysicalDisturbanceFollow";
 import type { PhysicalIcpPlannerTools } from "../../physics/solver/PhysicalIcpPlannerTools";
 const { prepareFirstAfter } = AutoMovieGeometryKeyframeSearch;

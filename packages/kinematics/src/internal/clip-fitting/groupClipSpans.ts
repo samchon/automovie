@@ -7,8 +7,16 @@ import type { IClipTouch } from "./IClipTouch";
  *
  * @returns The numbers of the spans of each group. Every span is in exactly one.
  */
-export function groupClipSpans(touches: readonly IClipTouch[], spans: readonly IClipSpan[]): readonly (readonly number[])[] {
-  const bearing = ({ entry }: IClipTouch): string => JSON.stringify([entry.a, entry.stands, entry.support, entry.scale ?? null]);
+export function groupClipSpans(
+  touches: readonly IClipTouch[],
+  spans: readonly IClipSpan[],
+): readonly (readonly number[])[] {
+  const bearing = ({ entry }: IClipTouch): string => JSON.stringify([
+    entry.a,
+    entry.stands,
+    entry.support,
+    entry.scale ?? null,
+  ]);
   const joins = (one: number, other: number): boolean => {
     const a: IClipSpan = spans[one]!;
     const b: IClipSpan = spans[other]!;

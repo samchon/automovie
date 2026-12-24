@@ -3,7 +3,6 @@ import {
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-
 /** Time at which Coulomb drag brings the driver to zero without reversal. */
 export function physicalPropRollStop(
   velocity: IAutoMovieVector3,

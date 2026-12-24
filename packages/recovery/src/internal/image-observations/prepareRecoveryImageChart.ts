@@ -55,7 +55,9 @@ export function prepareRecoveryImageChart(
     const r: number = v0 - row.yMm / pitch - 0.5;
     // An unseen edge lies at the frame or beyond it.
     const left: number = row.lowerMm === null ? 0 : u0 + row.lowerMm / pitch;
-    const right: number = row.upperMm === null ? view.width : u0 + row.upperMm / pitch;
+    const right: number = row.upperMm === null
+      ? view.width
+      : u0 + row.upperMm / pitch;
     if (
       ![r, left, right].every((value: number): boolean => Math.abs(value - Math.round(value)) <= epsilon) ||
       Math.round(r) < 0 ||
@@ -65,8 +67,10 @@ export function prepareRecoveryImageChart(
       Math.round(left) >= Math.round(right) ||
       (previous !== undefined &&
         (Math.abs(Math.abs((row.yMm - previous.yMm) / pitch) - 1) > epsilon ||
-          (previous.upperMm !== null && Math.round(left) > Math.round(u0 + previous.upperMm / pitch)) ||
-          (previous.lowerMm !== null && Math.round(right) < Math.round(u0 + previous.lowerMm / pitch))))
+          (previous.upperMm !== null &&
+            Math.round(left) > Math.round(u0 + previous.upperMm / pitch)) ||
+          (previous.lowerMm !== null &&
+            Math.round(right) < Math.round(u0 + previous.lowerMm / pitch))))
     )
       return refuse(
         sourceRow === undefined ? `${path}.row` : `${path}.rows[${sourceRow}]`, row,

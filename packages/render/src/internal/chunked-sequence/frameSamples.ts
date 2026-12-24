@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieSequenceRenderFrame } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieSequenceRenderFrame,
+} from "@automovie/interface";
 
 import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
 import { framePath } from "../capture-guides/framePath";
@@ -28,7 +31,9 @@ export function frameSamples(
         kind: frame.transition.kind,
       },
       ...(frame.weights === undefined ? {} : {
-        layers: frame.sources.map(({ entryId, shotId, shotSecond }): IAutoMovieSequenceRenderFrame.ILayer => ({
+        layers: frame.sources.map((
+          { entryId, shotId, shotSecond },
+        ): IAutoMovieSequenceRenderFrame.ILayer => ({
           shot: shotId, shotTimeSeconds: shotSecond, weight: frame.weights![frame.entries.indexOf(entryId)]!,
         })),
       }),

@@ -68,7 +68,6 @@ export namespace AutoMovieArchetypeBall {
   /** Every kind, for a caller that reads one at run time. */
   export const KINDS: readonly Kind[] = BALL_BUILD_KINDS;
 
-
   /** Each kind's flat colour, sRGB. */
   export const COLORS: Readonly<Record<Kind, string>> = BALL_BUILD_COLORS;
 

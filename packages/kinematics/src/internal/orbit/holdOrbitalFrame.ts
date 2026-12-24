@@ -8,7 +8,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
 /** Hold an orbital boundary pose with fresh zero motion channels. */
 
 export function holdOrbitalFrame(

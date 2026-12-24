@@ -14,7 +14,8 @@ export function prepareCartoonStage(
 ): ICartoonStage {
   const held: ICartoonStage | undefined = CARTOON_STAGES.get(renderer);
   if (held !== undefined) {
-    for (const target of [held.bodies, ...held.marks]) target.setSize(width, height);
+    for (const target of [held.bodies, ...held.marks])
+      target.setSize(width, height);
     return held;
   }
   // A half float holds a depth of two metres only to a millimetre.

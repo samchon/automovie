@@ -1,5 +1,11 @@
-import { AutoMovieGeometryDisjointSetOperations as Sets, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieStagingResult, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import {
+  AutoMovieGeometryDisjointSetOperations as Sets,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieStagingResult,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
 import type { IFinding } from "../findings/IFinding";
@@ -44,19 +50,31 @@ import { writeImpactRows } from "./writeImpactRows";
  * @reference RBDL 7dfbd4b1e8ce (zlib), src/Constraints.cc, `ComputeConstraintImpulsesDirect`:
  *   impulses and speeds from one symmetric system, method only; https://github.com/rbdl/rbdl
  */
-export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IImpact, AutoMoviePhysicsImpact.IImpact> {
+export function resolveImpact(
+  props: AutoMoviePhysicsImpact.IProps,
+): IAutoMovieStagingResult<AutoMoviePhysicsImpact.IImpact, AutoMoviePhysicsImpact.IImpact> {
   const { bodies, joins, pushes, wanted } = props;
   const told: IFinding[] = [];
   /** Answer what the bodies do without the wish, beside why it is left out. */
-  function dropWish(finding: IFinding | null): ReturnType<typeof resolveImpact> {
+  function dropWish(
+    finding: IFinding | null,
+  ): ReturnType<typeof resolveImpact> {
     const own: IFinding[] = finding ? [...told, finding] : [...told];
     const beside: IFinding[] = [];
-    const value: AutoMoviePhysicsImpact.IImpact = takeAnswer(resolveImpact({ ...props, wanted: null }), beside);
+    const value: AutoMoviePhysicsImpact.IImpact = takeAnswer(
+      resolveImpact({ ...props, wanted: null }),
+      beside,
+    );
     // What stands against the request itself is found again without the wish.
-    return answerWith(value, [...own, ...beside.filter(({ reason }) => !own.some((one) => one.reason === reason))]);
+    return answerWith(value, [
+      ...own,
+      ...beside.filter(({ reason }) => !own.some((one) => one.reason === reason)),
+    ]);
   }
 
-  const places: readonly Vector[] = [...props.touches, ...joins, ...pushes].map(({ point }) => point);
+  const places: readonly Vector[] = [...props.touches, ...joins, ...pushes].map(
+    ({ point }) => point,
+  );
   const origin: Vector = places.length ? V.mean(places) : V.create();
   const touches: readonly IImpactTouch[] = props.touches.map((given, index) => {
     const lies: boolean = V.length(given.normal) > 0;
@@ -77,16 +95,27 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
     return { source, row: 3 * index, axes: spanTouch(source.normal) };
   });
 
-  const prepared: readonly (IImpactBody | null)[] = bodies.map((body, index) => {
-    const met = ({ body: one, answers }: AutoMoviePhysicsImpact.ISide): boolean => one === index && answers;
+  const prepared: readonly (IImpactBody | null)[] = bodies.map((
+    body,
+    index,
+  ) => {
+    const met = (
+      { body: one, answers }: AutoMoviePhysicsImpact.ISide,
+    ): boolean => one === index && answers;
     const asked: boolean = pushes.some(({ on }) => met(on))
-      || [...props.touches.filter(({ response }) => response), ...joins].some(({ a, b }) => met(a) || met(b));
-    const moves: boolean = body.root === "answers" || body.freedoms.some(({ state }) => state !== "stiff");
+      || [...props.touches.filter(({ response }) => response), ...joins].some((
+        { a, b },
+      ) => met(a) || met(b));
+    const moves: boolean = body.root === "answers" || body.freedoms.some((
+      { state },
+    ) => state !== "stiff");
     return asked && moves ? prepareImpactBody(body, index, origin, told) : null;
   });
 
   const strike: IImpactTouch | null = wanted && (touches[wanted.touch] ?? null);
-  const struck: IImpactBody | null = strike && (prepared[strike.source.b.body] ?? null);
+  const struck: IImpactBody | null = strike &&
+    (prepared[strike.source.b.body] ??
+    null);
   if (wanted && !(
     strike && struck?.movements.length === 6 && struck.source.root === "answers" && strike.source.response
     && strike.source.b.answers && strike.source.a.body !== strike.source.b.body
@@ -97,17 +126,31 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
       "Ask for the departure of a loose body without free joints, or state the speeds of both sides.",
     ));
 
-  const [rows, free] = writeImpactRows({ ...props, touches: touches.map(({ source }) => source) }, prepared, touches, origin, strike ? strike.source.a.body : -1, strike);
+  const [rows, free] = writeImpactRows(
+    { ...props, touches: touches.map(({ source }) => source) },
+    prepared,
+    touches,
+    origin,
+    strike ? strike.source.a.body : -1,
+    strike,
+  );
   const whole: IImpactSystem = composeImpactSystem(rows);
   let work: number = pushBodies(props, prepared, whole, origin);
-  const goals: Float64Array = Float64Array.from(joins.flatMap(({ speeds }) => [...speeds]));
-  const statements: readonly number[] = joins.flatMap(({ statement, speeds }) => Array.from(speeds, () => statement));
+  const goals: Float64Array = Float64Array.from(
+    joins.flatMap(({ speeds }) => [...speeds]),
+  );
+  const statements: readonly number[] = joins.flatMap(({ statement, speeds }) =>
+    Array.from(speeds, () => statement),
+  );
   let projected: IProjectedJoins = projectJoins(whole, free, goals);
   while (projected.conflict) {
     const { row, by, rest } = projected.conflict;
     // Each pass drops one row, so it ends.
     const dropped: number = Math.max(row, by);
-    const [own, against]: readonly [number, number] = [statements[dropped], by < 0 ? -1 : statements[Math.min(row, by)]];
+    const [own, against]: readonly [number, number] = [
+      statements[dropped],
+      by < 0 ? -1 : statements[Math.min(row, by)],
+    ];
     told.push(tellImpact(
       "conflict", [own, against], "Held directions that can all hold at once",
       `Statement ${own} holds a direction at a speed that ${by < 0 ? "nothing here can give it" : `statement ${against} rules out`}. Both lie ${rest[0].toPrecision(4)} apart in that direction, and the hold of statement ${own} is left out there.`,
@@ -117,12 +160,20 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
     projected = projectJoins(whole, free, goals);
   }
   const { system, given, answer } = projected;
-  const contacts: readonly IImpactContact[] = prepareContacts(whole, system, touches, strike ? strike.row : -1, told);
+  const contacts: readonly IImpactContact[] = prepareContacts(
+    whole,
+    system,
+    touches,
+    strike ? strike.row : -1,
+    told,
+  );
 
   let needed: Vector | null = null;
   let missed: boolean = false;
   if (wanted && strike && struck) {
-    const contact: IImpactContact | undefined = contacts.find(({ row }) => row === strike.row);
+    const contact: IImpactContact | undefined = contacts.find(
+      ({ row }) => row === strike.row,
+    );
     if (!contact)
       return dropWish(tellImpact(
         "conflict", wanted.touch, "A struck body that its joins let go",
@@ -131,7 +182,13 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
       ));
     const before: number = told.length;
     const arrival: readonly [number, number, number] | null = invertTouch(
-      wanted, struck, contact, strike.axes, strike.source.point, origin, told,
+      wanted,
+      struck,
+      contact,
+      strike.axes,
+      strike.source.point,
+      origin,
+      told,
     );
     if (!arrival) return dropWish(null);
     missed = told.length > before;
@@ -142,20 +199,27 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
       needed = V.addScaled(needed, strike.axes[at], own);
       system.speeds[row] = speed;
       system.scales[row] = Math.max(system.scales[row], Math.abs(own));
-      rows[row] = rows[row].map((side) => (side.body === strike.source.a.body ? { ...side, speed: -own } : side));
+      rows[row] =
+        rows[row].map((side) => (side.body === strike.source.a.body ? { ...side, speed: -own } : side));
     }
   }
 
   const before: Float64Array = system.speeds.slice();
-  const labels: readonly number[] = Sets.labelDisjointSet(bodies.length, rows.flatMap((sides): (readonly [number, number])[] => {
-    const [first, second] = sides.filter(({ body }) => prepared[body]);
-    return first && second ? [[first.body, second.body]] : [];
-  }));
+  const labels: readonly number[] = Sets.labelDisjointSet(
+    bodies.length,
+    rows.flatMap((sides): (readonly [number, number])[] => {
+      const [first, second] = sides.filter(({ body }) => prepared[body]);
+      return first && second ? [[first.body, second.body]] : [];
+    }),
+  );
   const amounts: Float64Array = new Float64Array(rows.length);
   for (const label of new Set(labels)) {
     const group: readonly IImpactContact[] = contacts.filter(({ row }) =>
-      rows[row].some(({ body }) => prepared[body] && labels[body] === label));
-    const rest: number = group.length ? resolveRounds(system, group, amounts) : 0;
+      rows[row].some(({ body }) => prepared[body] && labels[body] === label),
+    );
+    const rest: number = group.length
+      ? resolveRounds(system, group, amounts)
+      : 0;
     if (rest > 0)
       told.push(tellImpact(
         "undecided", rest, "Touches that part, or stay together",
@@ -165,9 +229,14 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
   }
   for (const [held, push] of given.entries()) {
     amounts[free + held] = push;
-    for (let row: number = 0; row < free; ++row) amounts[free + held] -= answer[held * free + row] * amounts[row];
+    for (let row: number = 0; row < free; ++row)
+      amounts[free +
+      held] -= answer[held * free +
+      row] * amounts[row];
   }
-  for (const [row, amount] of amounts.entries()) work += pushImpactRow(prepared, rows[row], amount);
+  for (const [row, amount] of amounts.entries())
+    work +=
+    pushImpactRow(prepared, rows[row], amount);
 
   const loosened: number = findLoosenedJoin(whole, goals, amounts);
   if (loosened >= 0)
@@ -183,20 +252,32 @@ export function resolveImpact(props: AutoMoviePhysicsImpact.IProps): IAutoMovieS
   if (departure) told.push(departure);
 
   const energy: number = prepared.reduce(
-    (sum, one) => sum + (one ? one.push.reduce((part, push, at) => part + push * one.change[at], 0) : 0), 0,
+    (sum, one) => sum + (one ? one.push.reduce((part, push, at) => part + push * one.change[at], 0) : 0),
+    0,
   );
   let begin: number = free;
-  return answerWith({
-    bodies: bodies.map((body, index) => readImpactAfter(body, prepared[index], origin)),
-    touches: touches.map((touch) => readImpactTouch(
-      touch, system, -before[touch.row], contacts.find(({ row }) => row === touch.row)?.normal ?? 0, amounts,
-    )),
-    joins: joins.map(({ speeds }) => {
-      const own: Float64Array = amounts.slice(begin, begin + speeds.length);
-      begin += speeds.length;
-      return own;
-    }),
-    lost: 0 - (work + energy / 2),
-    needed,
-  }, told);
+  return answerWith(
+    {
+      bodies: bodies.map((body, index) =>
+        readImpactAfter(body, prepared[index], origin),
+      ),
+      touches: touches.map((touch) =>
+        readImpactTouch(
+          touch,
+          system,
+          -before[touch.row],
+          contacts.find(({ row }) => row === touch.row)?.normal ?? 0,
+          amounts,
+        ),
+      ),
+      joins: joins.map(({ speeds }) => {
+        const own: Float64Array = amounts.slice(begin, begin + speeds.length);
+        begin += speeds.length;
+        return own;
+      }),
+      lost: 0 - (work + energy / 2),
+      needed,
+    },
+    told,
+  );
 }

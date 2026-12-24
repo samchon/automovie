@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanSex,
   AutoMovieVector3Tuple,
@@ -131,7 +134,12 @@ export function humanHandBonesOf(
     IAutoMovieHumanHandBones.Finger,
     IAutoMovieHumanHandBones.IDigit
   >;
-  const taken: readonly (number | undefined)[] = [given.index, undefined, given.ring, given.little];
+  const taken: readonly (number | undefined)[] = [
+    given.index,
+    undefined,
+    given.ring,
+    given.little,
+  ];
   for (let index: number = 0; index < NAMES.length; index++) {
     const length: number = taken[index] ?? external * prior.external[index]!;
     const web: number = WEB[index]! * length;
@@ -177,7 +185,11 @@ export function humanHandBonesOf(
   const cmc: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     mcps[0]!,
     AutoMovieGeometrySolidVector.sub(
-      point(thumb.base[0]! * reach, thumb.base[1]! * reach, thumb.base[2]! * reach),
+      point(
+        thumb.base[0]! * reach,
+        thumb.base[1]! * reach,
+        thumb.base[2]! * reach,
+      ),
       wrist,
     ),
   );
@@ -202,7 +214,10 @@ export function humanHandBonesOf(
   );
   const ip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     mcp,
-    AutoMovieGeometrySolidVector.scale(proximal, prior.thumbProximal * given.thumb),
+    AutoMovieGeometrySolidVector.scale(
+      proximal,
+      prior.thumbProximal * given.thumb,
+    ),
   );
   const tip: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.add(
     ip,

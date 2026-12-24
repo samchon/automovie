@@ -9,4 +9,8 @@ import type { IMorphLimits } from "./IMorphLimits";
  * @reference WebGL 2.0 specification, section 3.7.11 and OpenGL ES 3.0.6, table
  *   6.28: MAX_TEXTURE_SIZE is at least 2048, MAX_ARRAY_TEXTURE_LAYERS at least 256.
  */
-export const DEFAULT_MORPH_LIMITS: IMorphLimits = { textureSize: 2048, layers: 256, targets: Infinity };
+export const DEFAULT_MORPH_LIMITS: IMorphLimits = {
+  textureSize: 2048,
+  layers: 256,
+  targets: Infinity,
+};

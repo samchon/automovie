@@ -1,6 +1,5 @@
-
-import { geometryFault } from "./geometryFault";
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
+import { geometryFault } from "./geometryFault";
 
 /**
  * Read a section's geometry or measured-girth fault, or `null`.

@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryArticulationOperations,
-  type AutoMovieGeometryKinematicsTypes,
   AutoMovieGeometryPhysicalInertiaOperations,
+  type AutoMovieGeometryKinematicsTypes,
 } from "@automovie/geometry";
 import type {
   IAutoMovieBodyMomentum,

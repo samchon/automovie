@@ -1,7 +1,3 @@
-/** Tapes that agree this closely, in millimetres, are the same to a tailor. */
-const TOLERANCE: number = 0.05;
-const ROUNDS: number = 20;
-
 /**
  * Girth from which the trunk and the thighs have to be drawn so that a tape
  * round all three reads the person's hip.
@@ -14,7 +10,11 @@ const ROUNDS: number = 20;
  * @param tape Reads the hip of the body that is drawn from a girth.
  * @param miss Told of the hip that the nearest body has.
  */
-export function fitHumanHip(hip: number, tape: (girth: number) => number, miss?: (drawn: number) => void): number {
+export function fitHumanHip(
+  hip: number,
+  tape: (girth: number) => number,
+  miss?: (drawn: number) => void,
+): number {
   let [last, error]: [number, number] = [hip, tape(hip) - hip];
   let girth: number = hip - error;
   let [best, least]: [number, number] = [last, error];
@@ -30,3 +30,7 @@ export function fitHumanHip(hip: number, tape: (girth: number) => number, miss?:
   if (Math.abs(least) > TOLERANCE) miss?.(hip + least);
   return best;
 }
+/** Tapes that agree this closely, in millimetres, are the same to a tailor. */
+const TOLERANCE: number = 0.05;
+
+const ROUNDS: number = 20;

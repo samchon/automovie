@@ -21,7 +21,10 @@ export namespace fightPlaces {
   }
 
   /** A place seen from one hip joint. */
-  export function byHip(side: AutoMovieHumanSide, { ahead, up, out = 0 }: IByHip): IAutoMovieMotionFrameTarget {
+  export function byHip(
+    side: AutoMovieHumanSide,
+    { ahead, up, out = 0 }: IByHip,
+  ): IAutoMovieMotionFrameTarget {
     return {
       type: "proportional",
       of: atJoint(`${side}UpperLeg`, side === "left" ? out : -out, 0),
@@ -31,7 +34,11 @@ export namespace fightPlaces {
   }
 
   /** The elbow where the upper arm points this way: degrees out to its side and up from level. */
-  export function elbow(side: AutoMovieHumanSide, out: number, up: number): IAutoMovieMotionFrameTarget {
+  export function elbow(
+    side: AutoMovieHumanSide,
+    out: number,
+    up: number,
+  ): IAutoMovieMotionFrameTarget {
     return {
       type: "proportional",
       of: atJoint(`${side}UpperArm`, side === "left" ? out : -out, -up),
@@ -44,8 +51,14 @@ export namespace fightPlaces {
   ): IAutoMovieMotionFrameTarget {
     const from: IAutoMovieMotionFrameTarget = { type: "link", link };
     return {
-      type: "proportional", of: { type: "root" }, axes: "heading",
-      x: { from }, y: { from }, z: { from }, yaw, pitch,
+      type: "proportional",
+      of: { type: "root" },
+      axes: "heading",
+      x: { from },
+      y: { from },
+      z: { from },
+      yaw,
+      pitch,
     };
   }
 
@@ -57,27 +70,6 @@ export namespace fightPlaces {
     left: { lead: glove("left", true), rear: glove("right", false) },
     right: { lead: glove("right", true), rear: glove("left", false) },
   };
-
-  function glove(side: AutoMovieHumanSide, leads: boolean): AutoMovieMotionHumanGuard.IGlove {
-    const head: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
-    const shoulder: IAutoMovieMotionFrameTarget = { type: "link", link: `${side}UpperArm` };
-    const ear: IAutoMovieMotionFrameTarget = { type: "site", site: side === "left" ? "earLeft" : "earRight" };
-    const jaw: IAutoMovieMotionFrameTarget = { type: "site", site: side === "left" ? "jawLeft" : "jawRight" };
-    return {
-      fist: {
-        type: "proportional", of: head, axes: "heading",
-        x: leads ? { from: shoulder } : { from: ear, shares: { forearmRadius: side === "left" ? 1 : -1 } },
-        y: { from: ear },
-        z: { from: jaw, shares: { forearmRadius: 2, forearm: 0.25 } },
-      },
-      elbow: {
-        type: "proportional", of: head, axes: "heading",
-        x: { from: shoulder },
-        y: { from: shoulder, shares: { upperArm: -0.8 } },
-        z: { from: shoulder, shares: { upperArm: 0.5 } },
-      },
-    };
-  }
 
   /**
    * Both soles of a stance on the line to an opponent: hip wide, a little over two half
@@ -92,12 +84,57 @@ export namespace fightPlaces {
   ): AutoMovieMotionHumanGuard.IStance {
     const away: 1 | -1 = lead === "left" ? -1 : 1;
     const sole = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget => ({
-      type: "proportional", of: { type: "root" }, axes: "stance",
+      type: "proportional",
+      of: { type: "root" },
+      axes: "stance",
       ...(facing === undefined ? {} : { toward: facing }),
       x: { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
       z: { shares: { shoulderHalfWidth: side === lead ? 1.15 : -1.15 } },
       yaw: away * (side === lead ? 15 : 45),
     });
-    return { lead: sole(lead), rear: sole(lead === "left" ? "right" : "left"), turn: away * 28 };
+    return {
+      lead: sole(lead),
+      rear: sole(lead === "left" ? "right" : "left"),
+      turn: away * 28,
+    };
+  }
+
+  function glove(
+    side: AutoMovieHumanSide,
+    leads: boolean,
+  ): AutoMovieMotionHumanGuard.IGlove {
+    const head: IAutoMovieMotionFrameTarget = { type: "link", link: "head" };
+    const shoulder: IAutoMovieMotionFrameTarget = {
+      type: "link",
+      link: `${side}UpperArm`,
+    };
+    const ear: IAutoMovieMotionFrameTarget = {
+      type: "site",
+      site: side === "left" ? "earLeft" : "earRight",
+    };
+    const jaw: IAutoMovieMotionFrameTarget = {
+      type: "site",
+      site: side === "left" ? "jawLeft" : "jawRight",
+    };
+    return {
+      fist: {
+        type: "proportional",
+        of: head,
+        axes: "heading",
+        x: leads
+          ? { from: shoulder }
+          : { from: ear, shares: { forearmRadius: side === "left" ? 1 : -1 } },
+        y: { from: ear },
+        z: { from: jaw, shares: { forearmRadius: 2, forearm: 0.25 } },
+      },
+      elbow: {
+        type: "proportional",
+        of: head,
+        axes: "heading",
+        x: { from: shoulder },
+        y: { from: shoulder, shares: { upperArm: -0.8 } },
+        z: { from: shoulder, shares: { upperArm: 0.5 } },
+      },
+    };
   }
 }

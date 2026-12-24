@@ -13,7 +13,9 @@ import { SHADOW_SOURCES } from "./SHADOW_SOURCES";
  *   source; 0 for a point.
  */
 export function setShadowSource(shadow: THREE.LightShadow, size: number): void {
-  const held: ReturnType<typeof SHADOW_SOURCES.get> = SHADOW_SOURCES.get(shadow);
+  const held: ReturnType<typeof SHADOW_SOURCES.get> = SHADOW_SOURCES.get(
+    shadow,
+  );
   if (held !== undefined) {
     held.size = size;
     return;

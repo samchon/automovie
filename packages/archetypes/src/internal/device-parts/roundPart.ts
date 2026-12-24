@@ -1,6 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
-
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 /**
  * A round solid about local Y from height zero to `height`, with the stated
@@ -25,3 +26,5 @@ export function roundPart<D extends string>(
     color,
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

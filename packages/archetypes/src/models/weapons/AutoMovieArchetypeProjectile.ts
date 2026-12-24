@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { PROJECTILE_BANDS } from "../../internal/projectile-geometry/PROJECTILE_BANDS";
 import { createProjectileArchetype } from "../../internal/projectile-geometry/createProjectileArchetype";
 import { PROJECTILE_ASH } from "../../internal/stage-prop-geometry/PROJECTILE_ASH";
@@ -19,7 +20,6 @@ import { AutoMovieArchetypeStageGrenadeProp } from "./AutoMovieArchetypeStageGre
 import { AutoMovieArchetypeStageRoundProp } from "./AutoMovieArchetypeStageRoundProp";
 import { AutoMovieArchetypeStageShaftToken } from "./AutoMovieArchetypeStageShaftToken";
 import { AutoMovieArchetypeStageStoneProp } from "./AutoMovieArchetypeStageStoneProp";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the projectile archetype declaration from its authored parameters. */
 export namespace AutoMovieArchetypeProjectile {

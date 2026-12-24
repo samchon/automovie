@@ -1,5 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { IBodyCurves } from "./IBodyCurves";
@@ -26,20 +30,37 @@ export function placeBody(
   const rates: Float64Array | null = rated ? new Float64Array(width + 7) : null;
   values.set(curves.still);
   const read = (curve: IAutoMovieStagedCurve, offset: number): void =>
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, side, values, rates, offset);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      side,
+      values,
+      rates,
+      offset,
+    );
   curves.coordinates.forEach((curve, index) => {
     if (curve) read(curve, index);
   });
   read(curves.place, width);
   read(curves.attitude, width + 3);
   const root = placeRoot(
-    values, rates, width, width + 3, holder && { frames: holder.frames, velocities: holder.velocities, link: curves.link },
+    values,
+    rates,
+    width,
+    width + 3,
+    holder && { frames: holder.frames, velocities: holder.velocities, link: curves.link },
   );
   const swept = AutoMovieKinematicsTreeSweep.sweep({
     rig,
     want: { velocities: rated },
-    pose: { body: curves.body, ...root, values: values.subarray(0, width), rates: rates && rates.subarray(0, width) },
+    pose: {
+      body: curves.body,
+      ...root,
+      values: values.subarray(0, width),
+      rates: rates && rates.subarray(0, width),
+    },
   });
-  if (!swept.success) throw new Error(swept.errors[0]?.reason ?? `The links of ${rig.rig.id} were not placed.`);
+  if (!swept.success)
+    throw new Error(swept.errors[0]?.reason ?? `The links of ${rig.rig.id} were not placed.`);
   return swept.value;
 }

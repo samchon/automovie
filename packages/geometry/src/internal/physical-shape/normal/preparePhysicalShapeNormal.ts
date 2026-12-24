@@ -43,9 +43,9 @@ export function preparePhysicalShapeNormal(
     prepareCentreOfShape(shape);
   if (shape.kind === "sphere")
     return (frame) => {
-      const centre: IAutoMovieVector3 = centreAt(frame);
-      return (point, fallback) => radial(point, centre, fallback);
-    };
+    const centre: IAutoMovieVector3 = centreAt(frame);
+    return (point, fallback) => radial(point, centre, fallback);
+  };
   if (shape.kind === "capsule") {
     const { halfLength } = shape;
     return (frame) => {

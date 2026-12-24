@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { PHONE_BUILD } from "../../../internal/handheld-electronics/PHONE_BUILD";
 import { createPhoneArchetype } from "../../../internal/handheld-electronics/createPhoneArchetype";
 import type { AutoMovieArchetypeDevice } from "./AutoMovieArchetypeDevice";
@@ -63,16 +67,14 @@ export namespace AutoMovieArchetypePhone {
 
   /** Select a measured row and optionally constrain its dimensions. */
   export interface IPublishedParams
-    extends ICommonParams,
-      Partial<Record<Dimension, number>> {
+    extends ICommonParams, Partial<Record<Dimension, number>> {
     sizes?: "published";
     model?: "iphone16" | "iphone16Plus";
   }
 
   /** A phone of the author's own sizes. */
   export interface ISpecimenParams
-    extends ICommonParams,
-      Record<Dimension, number> {
+    extends ICommonParams, Record<Dimension, number> {
     sizes: "specimen";
   }
 

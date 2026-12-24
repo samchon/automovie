@@ -43,16 +43,30 @@ export function listLoadParts(
   snap: (second: number, near: number) => number,
 ): readonly ILoadPart[] | null {
   const { distance } = staging.staging.tolerance;
-  const [a, b] = staging.statements[number]!.frames.map((frame): ReadonlySet<number> => new Set(frameBodies(frame)));
+  const [a, b] = staging.statements[number]!.frames.map(
+    (frame): ReadonlySet<number> => new Set(frameBodies(frame)),
+  );
   const near: number = ROUNDING * Math.max(1, Math.abs(interval.end));
-  const loadOf = (mass: IAutoMovieResolvedMass): IAutoMovieResolvedMass.ILoad | null => mass.loads.find(({ relation }) => relation === number) ?? null;
+  const loadOf = (
+    mass: IAutoMovieResolvedMass,
+  ): IAutoMovieResolvedMass.ILoad | null => mass.loads.find((
+    { relation },
+  ) => relation === number) ??
+    null;
 
-  const cover = (own: ReadonlySet<number>, other: ReadonlySet<number>): readonly (readonly [IAutoMovieResolvedMass, IAutoMovieMotionInterval])[] | null => {
+  const cover = (
+    own: ReadonlySet<number>,
+    other: ReadonlySet<number>,
+  ): readonly (readonly [IAutoMovieResolvedMass, IAutoMovieMotionInterval])[] | null => {
     const records: readonly IAutoMovieResolvedMass[] = masses
-      .filter((mass) => mass.bodies.some((body) => own.has(body)) && (loadOf(mass) !== null || !mass.bodies.some((body) => other.has(body))))
+      .filter((mass) => mass.bodies.some((body) => own.has(body)) && (loadOf(mass) !== null || !mass.bodies.some((
+        body,
+      ) => other.has(body))))
       .sort((one, two) => one.interval.start - two.interval.start);
     if (interval.start === interval.end) {
-      const here = records.find(({ interval: { start, end } }) => start <= interval.start && end >= interval.start);
+      const here = records.find(
+        ({ interval: { start, end } }) => start <= interval.start && end >= interval.start,
+      );
       return here ? [[here, interval]] : null;
     }
     const covered: (readonly [IAutoMovieResolvedMass, IAutoMovieMotionInterval])[] = [];
@@ -61,7 +75,9 @@ export function listLoadParts(
       const { start, end } = mass.interval;
       if (end <= reached + near) continue;
       if (start > reached + near) return null;
-      const next: number = end >= interval.end - near ? interval.end : snap(end, near);
+      const next: number = end >= interval.end - near
+        ? interval.end
+        : snap(end, near);
       covered.push([mass, { start: reached, end: next }]);
       reached = next;
       if (reached === interval.end) return covered;
@@ -79,15 +95,25 @@ export function listLoadParts(
     const { interval: { start, end }, phase, rate } = mass;
     const far: readonly number[] = SHARES.map((share) => {
       const at: number = share * (end - start);
-      return AutoMovieGeometryVector3.distance(readMassNumbers(load.point, rate, at).value, readMassNumbers(mass.centre, rate, at).value);
+      return AutoMovieGeometryVector3.distance(
+        readMassNumbers(load.point, rate, at).value,
+        readMassNumbers(mass.centre, rate, at).value,
+      );
     });
     arms.set(phase, Math.max(arms.get(phase) ?? 0, ...far));
   }
-  const touch = ([mass, { start, end }]: (typeof parts)[number], side: "begin" | "end"): IAutoMovieVector3 | null => {
+  const touch = (
+    [mass, { start, end }]: (typeof parts)[number],
+    side: "begin" | "end",
+  ): IAutoMovieVector3 | null => {
     const load = loadOf(mass);
-    return load && readMassNumbers(load.point, mass.rate, (side === "begin" ? start : end) - mass.interval.start).value;
+    return load &&
+      readMassNumbers(load.point, mass.rate, (side === "begin" ? start : end) - mass.interval.start).value;
   };
-  const first: IAutoMovieVector3 | null = parts.reduce<IAutoMovieVector3 | null>((found, part) => found ?? touch(part, "begin"), null);
+  const first: IAutoMovieVector3 | null = parts.reduce<IAutoMovieVector3 | null>(
+    (found, part) => found ?? touch(part, "begin"),
+    null,
+  );
   let rest: IAutoMovieVector3 | null = first;
   return parts.map((part): ILoadPart => {
     const [mass, during] = part;
@@ -95,8 +121,14 @@ export function listLoadParts(
     const force: number = (2 * mass.mass * distance) / (end - start) ** 2;
     rest = touch(part, "end") ?? rest;
     return {
-      interval: during, mass, load: loadOf(mass), sign: onSecond ? 1 : -1, rest,
-      distance, force, moment: force * ((arms.get(mass.phase) ?? 0) + distance),
+      interval: during,
+      mass,
+      load: loadOf(mass),
+      sign: onSecond ? 1 : -1,
+      rest,
+      distance,
+      force,
+      moment: force * ((arms.get(mass.phase) ?? 0) + distance),
     };
   });
 }

@@ -13,7 +13,6 @@ export const BIN_ROWS: Readonly<
   >
 > = {
   wheelieBin: [
-
     {
       terms: { depth: 1, wheel: -1, wall: -4 },
       minimum: 0,
@@ -24,7 +23,6 @@ export const BIN_ROWS: Readonly<
       minimum: 0,
       reason: "The body holds something above its wheels.",
     },
-
   ],
   dumpster: [
     {

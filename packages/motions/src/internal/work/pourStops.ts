@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionFrameTargetProportional } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionFrameTargetProportional,
+} from "@automovie/interface";
 
 import type { handledBeat } from "./handledBeat";
 
@@ -7,16 +10,35 @@ import type { handledBeat } from "./handledBeat";
  *
  * It publishes `<name>Over`, `<name>Poured` as the vessel is tilted and `<name>Righted`.
  */
-export function pourStops(props: pourStops.IPour): readonly handledBeat.IStop[] {
+export function pourStops(
+  props: pourStops.IPour,
+): readonly handledBeat.IStop[] {
   const { name, prop, lip, mouth, gap, tilt, way, tip, flow } = props;
   const upright: IAutoMovieMotionFrameTargetProportional = {
-    type: "proportional", of: { type: "site", entity: prop, site: lip }, axes: "heading",
-    x: { from: mouth }, y: { from: mouth, metres: gap }, z: { from: mouth },
+    type: "proportional",
+    of: { type: "site", entity: prop, site: lip },
+    axes: "heading",
+    x: { from: mouth },
+    y: { from: mouth, metres: gap },
+    z: { from: mouth },
   };
   return [
-    { name: `${name}Over`, seconds: way, move: { type: "at", site: lip, target: upright } },
-    { name: `${name}Poured`, seconds: tip, hold: flow, move: { type: "at", site: lip, target: { ...upright, pitch: tilt } } },
-    { name: `${name}Righted`, seconds: tip, move: { type: "at", site: lip, target: upright } },
+    {
+      name: `${name}Over`,
+      seconds: way,
+      move: { type: "at", site: lip, target: upright },
+    },
+    {
+      name: `${name}Poured`,
+      seconds: tip,
+      hold: flow,
+      move: { type: "at", site: lip, target: { ...upright, pitch: tilt } },
+    },
+    {
+      name: `${name}Righted`,
+      seconds: tip,
+      move: { type: "at", site: lip, target: upright },
+    },
   ];
 }
 

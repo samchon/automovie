@@ -12,7 +12,10 @@ export interface IAutoMovieRenderSkinWorkerPort {
    *
    * @param fail Called when the other end cannot run or stops by itself.
    */
-  listen(receive: (message: unknown) => void, fail: (error: Error) => void): void;
+  listen(
+    receive: (message: unknown) => void,
+    fail: (error: Error) => void,
+  ): void;
 
   /** End the thread. */
   close(): void;

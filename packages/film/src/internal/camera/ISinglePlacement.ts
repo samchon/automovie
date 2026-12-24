@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmView, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISingleGate } from "./ISingleGate";
 

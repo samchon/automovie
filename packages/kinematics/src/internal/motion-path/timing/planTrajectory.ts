@@ -5,7 +5,9 @@ import { buildTimedMotionTrajectory } from "./buildTimedMotionTrajectory";
 import { refuseTrajectory } from "./refuseTrajectory";
 
 /** Plan the root course and its cues for a directly bound entity. */
-export function planTrajectory(source: Trajectory.ITrajectory | Trajectory.ITimed): Trajectory.IResult {
+export function planTrajectory(
+  source: Trajectory.ITrajectory | Trajectory.ITimed,
+): Trajectory.IResult {
   const result: Trajectory.IResult = source.kind === "timed"
     ? buildTimedMotionTrajectory(source.samples)
     : buildMotionTrajectoryLegs(source);

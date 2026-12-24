@@ -11,8 +11,6 @@ import type { ICarDoorFitting } from "./ICarDoorFitting";
 import type { ICarLayout } from "./ICarLayout";
 import { shiftCarAnchor } from "./shiftCarAnchor";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * A front door's outside mirror: a housing on an arm from the leaf's outer
  * face, with its glass on the rear face.
@@ -104,3 +102,5 @@ export function declareCarDoorMirror(door: {
     ],
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

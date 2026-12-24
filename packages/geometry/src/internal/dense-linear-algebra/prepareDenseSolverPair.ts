@@ -15,10 +15,14 @@ export function prepareDenseSolverPair(rows: readonly (readonly number[])[]): {
   solveTransposed: (right: readonly number[]) => number[];
 } | null {
   const size: number = rows.length;
-  const matrix: number[][] = rows.map((row: readonly number[]): number[] => [...row]);
+  const matrix: number[][] = rows.map((row: readonly number[]): number[] => [
+    ...row,
+  ]);
   const order: number[] = rows.map((_, index: number): number => index);
   if (!eliminateDenseRows(matrix, size, order)) return null;
-  const substitute: (right?: readonly number[]) => number[] = prepareBackSubstituteDense(matrix);
+  const substitute: (right?: readonly number[]) => number[] = prepareBackSubstituteDense(
+    matrix,
+  );
   return { solve, solveTransposed };
 
   /** Replays the row order and the factors, with arithmetic identical to an augmented solve. */
@@ -35,14 +39,19 @@ export function prepareDenseSolverPair(rows: readonly (readonly number[])[]): {
     for (let index: number = 0; index < size; ++index) {
       const upper: readonly number[] = matrix[index]!;
       column[index] = column[index]! / upper[index]!;
-      for (let row: number = index + 1; row < size; ++row) column[row]! -= upper[row]! * column[index]!;
+      for (let row: number = index +
+        1; row < size; ++row)
+        column[row]! -= upper[row]! * column[index]!;
     }
     for (let index: number = size - 1; index > 0; --index) {
       const lower: readonly number[] = matrix[index]!;
-      for (let row: number = 0; row < index; ++row) column[row]! -= lower[row]! * column[index]!;
+      for (let row: number = 0; row < index; ++row)
+        column[row]! -= lower[row]! * column[index]!;
     }
     const solution: number[] = new Array<number>(size);
-    for (const [index, from] of order.entries()) solution[from] = column[index]!;
+    for (const [index, from] of order.entries())
+      solution[from] =
+      column[index]!;
     return solution;
   }
 }

@@ -44,7 +44,9 @@ export namespace AutoMovieKinematicsPhaseCut {
    *
    * The cost grows with the moments and the relations.
    */
-  export function cut(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
+  export function cut(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
     return cutPhases(props);
   }
 }

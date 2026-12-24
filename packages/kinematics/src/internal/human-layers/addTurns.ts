@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone as Bone, IAutoMovieJointPose } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieJointPose,
+} from "@automovie/interface";
 
 import type { prepareAdditions } from "./prepareAdditions";
 
@@ -8,11 +11,17 @@ export function addTurns(
   turns: prepareAdditions.ISum["joints"],
   share: number,
 ): IAutoMovieJointPose[] {
-  const added = new Map<Bone, IAutoMovieJointPose>(joints.map((joint) => [joint.bone, joint]));
+  const added = new Map<Bone, IAutoMovieJointPose>(
+    joints.map((joint) => [joint.bone, joint]),
+  );
   for (const [bone, turn] of turns) {
     const joint: IAutoMovieJointPose | undefined = added.get(bone);
-    added.set(bone, { bone, flexion: (joint?.flexion ?? 0) + share * turn.flexion,
-      abduction: (joint?.abduction ?? 0) + share * turn.abduction, twist: (joint?.twist ?? 0) + share * turn.twist });
+    added.set(bone, {
+      bone,
+      flexion: (joint?.flexion ?? 0) + share * turn.flexion,
+      abduction: (joint?.abduction ?? 0) + share * turn.abduction,
+      twist: (joint?.twist ?? 0) + share * turn.twist,
+    });
   }
   return [...added.values()];
 }

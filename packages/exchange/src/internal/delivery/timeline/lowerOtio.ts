@@ -14,10 +14,12 @@ export function lowerOtio(
     return value.map((item: unknown): unknown => lowerOtio(item, schemas));
   if (value === null || typeof value !== "object") return value;
   let fields: Record<string, unknown> = Object.fromEntries(
-    Object.entries(value).map(([key, item]: [string, unknown]): [string, unknown] => [
-      key,
-      lowerOtio(item, schemas),
-    ]),
+    Object.entries(value).map(
+      ([key, item]: [string, unknown]): [string, unknown] => [
+        key,
+        lowerOtio(item, schemas),
+      ],
+    ),
   );
   const schema: unknown = fields.OTIO_SCHEMA;
   if (typeof schema !== "string") return fields;

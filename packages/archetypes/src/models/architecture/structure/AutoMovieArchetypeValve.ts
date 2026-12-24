@@ -107,7 +107,8 @@ export namespace AutoMovieArchetypeValve {
 
   /** The parameters: the model or a specimen's measures, and the author's own. */
   export interface IParams
-    extends Partial<Record<Published, number>>,
+    extends
+      Partial<Record<Published, number>>,
       Record<Exclude<Dimension, Published>, number> {
     /**
      * `published`, when absent, is a model read. `specimen` is a valve the

@@ -62,7 +62,13 @@ export function humanPolygonContacts(
       for (const j of groups.get(name)!)
         if (i < j) exclusions.push([part, input.partIds[j]!]);
   }
-  return { success: true, value: { give: AutoMovieGeometryFilmToleranceOperations.FILM_SELF, exclusions } };
+  return {
+    success: true,
+    value: {
+      give: AutoMovieGeometryFilmToleranceOperations.FILM_SELF,
+      exclusions,
+    },
+  };
 }
 
 export namespace humanPolygonContacts {
@@ -79,7 +85,10 @@ export namespace humanPolygonContacts {
   ): IInput {
     return {
       partIds,
-      segments: profile.segments.map(({ bone, shapes }) => ({ bone, shapes: shapes.map(({ id }) => id) })),
+      segments: profile.segments.map(({ bone, shapes }) => ({
+        bone,
+        shapes: shapes.map(({ id }) => id),
+      })),
       pairs: [
         ...profile.joints.map(({ parent, child }) => [parent, child] as const),
         ...(profile.collisionExclusions ?? []).map(({ a, b }) => [a, b] as const),

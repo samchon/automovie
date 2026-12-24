@@ -1,5 +1,9 @@
 import type {
-  IAutoMovieModelReader, IAutoMovieModelRelation, IAutoMovieModelRepeat, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelReader,
+  IAutoMovieModelRelation,
+  IAutoMovieModelRepeat,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -42,8 +46,13 @@ export function checkModelRelations(
   if (!relations.length) return;
   const state: ReturnType<typeof modelState> = modelState(record);
   const pose: ReturnType<typeof poseModel> = poseModel(record);
-  const parts: Set<string> = new Set(record.features.map(({ source }) => source.path[0]));
-  const copies: ReturnType<typeof relationNames> = relationNames(repeats, (part) => parts.has(part));
+  const parts: Set<string> = new Set(
+    record.features.map(({ source }) => source.path[0]),
+  );
+  const copies: ReturnType<typeof relationNames> = relationNames(
+    repeats,
+    (part) => parts.has(part),
+  );
   const things: Map<string, IRelationThing> = new Map();
   for (const [i, relation] of relations.entries()) {
     const index: number = indices?.[i] ?? i;
@@ -55,8 +64,10 @@ export function checkModelRelations(
   }
 
   function check(relation: IAutoMovieModelRelation, index: number): void {
-    const least: number = (relation.type === "apart" || relation.type === "above" ? relation.distance : relation.margin) ?? 0;
-    if (least < 0) throw new RangeError("A relation cannot ask for a negative distance");
+    const least: number = (relation.type === "apart" || relation.type === "above" ? relation.distance : relation.margin) ??
+      0;
+    if (least < 0)
+      throw new RangeError("A relation cannot ask for a negative distance");
     const first: readonly IRelationName[] = relation.things.flatMap(names);
     if (relation.type === "above") {
       for (const { thing } of first) {
@@ -82,23 +93,39 @@ export function checkModelRelations(
     }
     const carriers: readonly IRelationName[] = names(relation.of);
     for (const { thing, repeat, copy } of first) {
-      const own = carriers.length === 1 ? carriers[0]
-        : carriers.find((carrier) => carrier.repeat === repeat && carrier.copy === copy);
-      if (!own) throw new RangeError(`Name the copy of ${relation.of} that belongs to ${label(thing)}`);
+      const own = carriers.length === 1
+        ? carriers[0]
+        : carriers.find(
+            (carrier) => carrier.repeat === repeat && carrier.copy === copy,
+          );
+      if (!own)
+        throw new RangeError(`Name the copy of ${relation.of} that belongs to ${label(thing)}`);
       const a: IRelationThing = find(thing);
       const b: IRelationThing = find(own.thing);
       const carrier: ReturnType<typeof relationCarrier> = relationCarrier(b);
       judge(index, a, b, (posed, near) => {
-        const inverse: IAutoMovieTransform = invertFrame(relationMotion(carrier.body, posed));
-        const placed: readonly IRelationPlaced[] = a.bodies.map((body) => move(body, compose(inverse, relationMotion(body, posed))));
-        return relation.type === "inside" ? relationInside(carrier, placed, least) : relationOn(carrier, placed, least, near);
+        const inverse: IAutoMovieTransform = invertFrame(
+          relationMotion(carrier.body, posed),
+        );
+        const placed: readonly IRelationPlaced[] = a.bodies.map((body) =>
+          move(body, compose(inverse, relationMotion(body, posed))),
+        );
+        return relation.type === "inside"
+          ? relationInside(carrier, placed, least)
+          : relationOn(carrier, placed, least, near);
       });
     }
   }
 
   /** What a name stands for. A relation of a part that is left out has nothing to measure. */
-  function names(thing: IAutoMovieModelRelation.Thing): readonly IRelationName[] {
-    const part: string | null = typeof thing === "string" ? thing : "part" in thing ? thing.part : null;
+  function names(
+    thing: IAutoMovieModelRelation.Thing,
+  ): readonly IRelationName[] {
+    const part: string | null = typeof thing === "string"
+      ? thing
+      : "part" in thing
+        ? thing.part
+        : null;
     if (part !== null && issues.blocked.has(part)) throw issues.lost(part);
     return copies(thing);
   }
@@ -111,7 +138,10 @@ export function checkModelRelations(
   }
 
   function judge(
-    index: number, a: IRelationThing, b: IRelationThing | null, measure: (posed: ILinePose, near: number) => IRelationMiss,
+    index: number, a: IRelationThing, b: IRelationThing | null, measure: (
+      posed: ILinePose,
+      near: number,
+    ) => IRelationMiss,
   ): void {
     const near: number = weldDistance(Math.max(reach(a), b ? reach(b) : 0));
     let worst: { readonly miss: IRelationMiss; readonly at: IAutoMovieModelReader.IState } | undefined;
@@ -130,7 +160,11 @@ export function checkModelRelations(
   }
 }
 
-function above(thing: IRelationThing, posed: ILinePose, least: number): IRelationMiss {
+function above(
+  thing: IRelationThing,
+  posed: ILinePose,
+  least: number,
+): IRelationMiss {
   let height: number = Infinity;
   for (const body of thing.bodies) {
     const { points, radius } = move(body, relationMotion(body, posed));
@@ -138,22 +172,37 @@ function above(thing: IRelationThing, posed: ILinePose, least: number): IRelatio
   }
   return {
     missing: least - height,
-    reason: height < 0 ? `reaches ${relationMetres(-height)} below` : `stands ${relationMetres(height)} above`,
+    reason: height < 0
+      ? `reaches ${relationMetres(-height)} below`
+      : `stands ${relationMetres(height)} above`,
   };
 }
 
-function move({ points, radius }: IRelationPlaced, by: IAutoMovieTransform): IRelationPlaced {
-  return { points: points.map(preparePoint({ position: by.translation, rotation: by.rotation })), radius };
+function move(
+  { points, radius }: IRelationPlaced,
+  by: IAutoMovieTransform,
+): IRelationPlaced {
+  return {
+    points: points.map(
+      preparePoint({ position: by.translation, rotation: by.rotation }),
+    ),
+    radius,
+  };
 }
 
 function reach(thing: IRelationThing): number {
   let most: number = 0;
   for (const { points, radius } of thing.bodies)
     for (const { x, y, z } of points as readonly IAutoMovieVector3[])
-      most = Math.max(most, Math.abs(x) + radius, Math.abs(y) + radius, Math.abs(z) + radius);
+      most =
+        Math.max(most, Math.abs(x) + radius, Math.abs(y) + radius, Math.abs(z) + radius);
   return most;
 }
 
 function label(thing: IAutoMovieModelRelation.Thing): string {
-  return typeof thing === "string" ? thing : "part" in thing ? `the ${thing.end} end of ${thing.part}` : thing.site;
+  return typeof thing === "string"
+    ? thing
+    : "part" in thing
+      ? `the ${thing.end} end of ${thing.part}`
+      : thing.site;
 }

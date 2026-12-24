@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import { HATCH_BANDS } from "../../../internal/building-openings/HATCH_BANDS";
 import { HATCH_DATA_HATCH } from "../../../internal/building-openings/HATCH_DATA_HATCH";

@@ -1,5 +1,5 @@
-import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import type { IAutoMovieClip } from "@automovie/interface";
+import { AutoMovieKinematicsSequence } from "@automovie/kinematics";
 import * as THREE from "three";
 
 import { applySampledObjectMotion } from "./applySampledObjectMotion";

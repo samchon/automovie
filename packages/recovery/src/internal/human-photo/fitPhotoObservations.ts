@@ -5,14 +5,18 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { HUMAN_PHOTO_FACE } from "../../photo/HUMAN_PHOTO_FACE";
 import type { IPhotoFitRequest } from "../../photo/IPhotoFitRequest";
 import type { IPhotoMarks } from "../../photo/IPhotoMarks";
 import type { IPhotoObservation } from "../../photo/IPhotoObservation";
-import { HUMAN_PHOTO_FACE } from "../../photo/HUMAN_PHOTO_FACE";
 import type { IPhotoPart } from "../../photo/IPhotoPart";
 import type { IPhotoPartEstimate } from "../../photo/IPhotoPartEstimate";
 import type { IPhotoRecovery } from "../../photo/IPhotoRecovery";
-import { fitPhotoFace, photoFaceScale, type IPhotoFaceFit } from "../../photo/fit";
+import {
+  fitPhotoFace,
+  photoFaceScale,
+  type IPhotoFaceFit,
+} from "../../photo/fit";
 import type { IPhotoRegion } from "../../photo/runtime";
 import { admitPhotoPortraits } from "./admitPhotoPortraits";
 import { assemblePhotoParameters } from "./assemblePhotoParameters";
@@ -56,7 +60,13 @@ export function fitPhotoObservations(
       marks,
       measurement.anatomy.stature,
     );
-    const fit: IPhotoFaceFit = fitPhotoFace(head, face, scale, portrait?.model, portrait);
+    const fit: IPhotoFaceFit = fitPhotoFace(
+      head,
+      face,
+      scale,
+      portrait?.model,
+      portrait,
+    );
     fits.set(index, fit);
     if (!portrait?.neutral || comparable(fit)) head = fit.head;
   }
@@ -73,7 +83,9 @@ export function fitPhotoObservations(
   const sources: Record<string, number> = {};
   if (portrait?.neutral) {
     // A negative tolerance is already named and cannot judge a spread.
-    const tolerance: number = portrait.neutral.tolerance < 0 ? Infinity : portrait.neutral.tolerance;
+    const tolerance: number = portrait.neutral.tolerance < 0
+      ? Infinity
+      : portrait.neutral.tolerance;
     const ranges: Map<string, [number, number]> = new Map();
     for (const index of indices) {
       const fit: IPhotoFaceFit | undefined = fits.get(index);
@@ -138,5 +150,7 @@ export function fitPhotoObservations(
       appearance,
     }),
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

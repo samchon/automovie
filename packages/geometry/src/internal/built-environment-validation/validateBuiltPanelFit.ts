@@ -4,8 +4,8 @@ import type {
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
   IAutoMovieMovablePanel,
-  IAutoMovieVector2,
   IAutoMovieQuaternion,
+  IAutoMovieVector2,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";

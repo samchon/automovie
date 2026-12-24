@@ -1,8 +1,3 @@
-import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
-import { rotateVector } from "../rotation/quaternion";
-import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
-import { normalize } from "../vectors/vector3";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalSource,
@@ -11,10 +6,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { extremeScale } from "../vectors/vector3/extremeScale";
-
 import { representableVector } from "../geometry-admission/representableVector";
-
+import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
+import { rotateVector } from "../rotation/quaternion";
+import { UNIT_QUATERNION_EPSILON } from "../validation-diagnostics/UNIT_QUATERNION_EPSILON";
+import { normalize } from "../vectors/vector3";
+import { extremeScale } from "../vectors/vector3/extremeScale";
 import { MINIMUM_NORMAL } from "./MINIMUM_NORMAL";
 import { allocateStream } from "./allocateStream";
 import { inverseScaleDirection } from "./inverseScaleDirection";
@@ -25,7 +23,10 @@ export function transformMesh(
 ): IAutoMovieMesh {
   if (mesh.skin !== null)
     throw new Error("procedural mesh transform does not accept skinning");
-  const triangles: number[] | Uint16Array | Uint32Array = triangleIndicesOf(mesh, "mesh transform");
+  const triangles: number[] | Uint16Array | Uint32Array = triangleIndicesOf(
+    mesh,
+    "mesh transform",
+  );
   if (mesh.physicalVertices !== undefined) resolveMeshPhysicalVertices(mesh);
   const translation: IAutoMovieVector3 = transform.translation ?? {
     x: 0,
@@ -57,7 +58,10 @@ export function transformMesh(
 
   const srcPositions: ArrayLike<number> = mesh.positions;
   const posLen: number = srcPositions.length;
-  const positions: number[] | Float32Array = allocateStream([mesh.positions], posLen);
+  const positions: number[] | Float32Array = allocateStream(
+    [mesh.positions],
+    posLen,
+  );
   for (let index: number = 0; index < posLen; index += 3) {
     const sx: number = srcPositions[index]! * scx;
     const sy: number = srcPositions[index + 1]! * scy;
@@ -108,7 +112,10 @@ export function transformMesh(
 
   const source: ArrayLike<number> = mesh.normals ?? [];
   const normLen: number = source.length;
-  const normals: number[] | Float32Array = allocateStream([mesh.normals], normLen);
+  const normals: number[] | Float32Array = allocateStream(
+    [mesh.normals],
+    normLen,
+  );
   for (let index: number = 0; index < normLen; index += 3) {
     const nx0: number = source[index]!;
     const ny0: number = source[index + 1]!;
@@ -203,7 +210,9 @@ export function transformMesh(
     uvs: mesh.uvs === null ? null : mesh.uvs.slice(),
     ...(mesh.moreUvs === undefined
       ? {}
-      : { moreUvs: mesh.moreUvs.map((set: number[] | Float32Array): number[] | Float32Array => set.slice()) }),
+      : { moreUvs: mesh.moreUvs.map((
+        set: number[] | Float32Array,
+      ): number[] | Float32Array => set.slice()) }),
     ...(mesh.colors === undefined ? {} : { colors: mesh.colors.slice() }),
     ...(mesh.reliefWeights === undefined
       ? {}

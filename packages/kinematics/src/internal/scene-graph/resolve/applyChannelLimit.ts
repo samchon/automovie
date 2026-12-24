@@ -1,10 +1,10 @@
+import { AutoMovieGeometrySceneGraphOperations as Graph } from "@automovie/geometry";
 import {
   IAutoMovieChannelLimit,
   type IAutoMovieClampOutcome,
 } from "@automovie/interface";
 
 import { applyKeyedChannelLimit } from "../../animation-channels/applyKeyedChannelLimit";
-import { AutoMovieGeometrySceneGraphOperations as Graph } from "@automovie/geometry";
 
 /**
  * Clamp a sampled channel component by component and report each violated

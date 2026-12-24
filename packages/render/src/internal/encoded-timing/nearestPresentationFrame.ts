@@ -9,5 +9,8 @@ export function nearestPresentationFrame(
 ): number {
   return seconds >= duration
     ? last
-    : Math.min(last - 1, withFrameGrid(fps, (grid) => grid.frame(seconds)));
+    : Math.min(
+        last - 1,
+        withFrameGrid(fps, (grid) => grid.frame(seconds)),
+      );
 }

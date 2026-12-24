@@ -18,5 +18,6 @@ import type { IAutoMovieGait, IAutoMovieModel } from "@automovie/interface";
 export function readFormationCycleGait(
   model: IAutoMovieModel,
 ): IAutoMovieGait | null {
-  return AutoMovieGeometryProductionModelOperations.modelGaits(model)[0] ?? null;
+  return AutoMovieGeometryProductionModelOperations.modelGaits(model)[0] ??
+    null;
 }

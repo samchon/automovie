@@ -1,5 +1,11 @@
-import { AutoMovieCompilerMotionStoring, type IAutoMovieCompilerStorage } from "@automovie/compiler";
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerStaging } from "@automovie/interface";
+import {
+  AutoMovieCompilerMotionStoring,
+  type IAutoMovieCompilerStorage,
+} from "@automovie/compiler";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerStaging,
+} from "@automovie/interface";
 
 import { reportStagingFindings } from "../doctor/reportStagingFindings";
 import { hashBytes } from "../file/hashBytes";
@@ -29,14 +35,18 @@ export async function loadStagingArchive(
     await session.staging.keep({ staging }, storage);
   for (const warning of kept.warnings ?? []) write(JSON.stringify(warning));
   const { value }: Pick<typeof kept, "value"> = kept;
-  const errors: readonly IAutoMovieCompilerFinding[] = kept.success ? [] : kept.errors;
-  if (value === null) throw new Error(JSON.stringify(errors), { cause: errors });
+  const errors: readonly IAutoMovieCompilerFinding[] = kept.success
+    ? []
+    : kept.errors;
+  if (value === null)
+    throw new Error(JSON.stringify(errors), { cause: errors });
   for (const error of errors) write(JSON.stringify(error));
   const { compilation, type }: IAutoMovieCompilerStaging.IKept = value;
   reportStagingFindings(compilation.report, write);
   const stored: ReturnType<typeof AutoMovieCompilerMotionStoring.store> =
     AutoMovieCompilerMotionStoring.store({ compilation, identity: program });
-  if (!stored.success) throw new Error(JSON.stringify(stored.errors), { cause: stored.errors });
+  if (!stored.success)
+    throw new Error(JSON.stringify(stored.errors), { cause: stored.errors });
   return {
     key: hashBytes(stored.value),
     cache: type === "restored" ? "hit" : "miss",

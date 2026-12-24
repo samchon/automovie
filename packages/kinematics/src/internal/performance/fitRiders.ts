@@ -27,7 +27,11 @@ export function fitRiders(
         const { legs, trunk, ...state } = read.value;
         placed = { ...actor, ...state };
         if (!legs?.length && !trunk?.length) continue;
-        if (!rig?.resolve || !rig.skeleton || (legs?.length && actor.limbs.some((item) => item.limb.endsWith("Leg"))))
+        if (
+          !rig?.resolve || !rig.skeleton || (legs?.length && actor.limbs.some((
+          item,
+        ) => item.limb.endsWith("Leg")))
+        )
           return { ...motionFailure("motion.ride", "conflict", id, "independent mounted legs",
             "The transferred pose conflicts with another leg goal."), value: actor };
         const base = actor.motion?.pose ?? { skeleton: rig.skeleton.id, root: null, joints: [] };

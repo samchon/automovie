@@ -265,15 +265,21 @@ export function fitHumanTongueContact(
       });
   }
   note(
-    "the tongue starts in the air", settled.reduce((sum: number, state: number): number => sum + Number(state === 2), 0),
+    "the tongue starts in the air",
+    settled.reduce(
+      (sum: number, state: number): number => sum + Number(state === 2),
+      0,
+    ),
     "start in the tissue of the mouth. They go along with the gesture, so the tongue is drawn through the tissue there.",
   );
   note(
-    "the tongue stays in the air", obstructed,
+    "the tongue stays in the air",
+    obstructed,
     "end in the tissue of the mouth. They are drawn there.",
   );
   note(
-    "the skin of the tongue can be turned back to rest", singular.reduce((sum: number, state: number): number => sum + state, 0),
+    "the skin of the tongue can be turned back to rest",
+    singular.reduce((sum: number, state: number): number => sum + state, 0),
     "follow bones that flatten them. They keep the place they had before the contact was fitted.",
   );
   const { positions, normals }: ReturnType<IHumanTongueContactFit["shape"]> = input.shape(

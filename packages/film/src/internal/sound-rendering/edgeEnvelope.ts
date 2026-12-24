@@ -16,5 +16,9 @@ export function edgeEnvelope(
   rise: number,
   fall: number = rise,
 ): number {
-  return Math.min(1, rise > 0 ? index / rise : 1, fall > 0 ? (length - index) / fall : 1);
+  return Math.min(
+    1,
+    rise > 0 ? index / rise : 1,
+    fall > 0 ? (length - index) / fall : 1,
+  );
 }

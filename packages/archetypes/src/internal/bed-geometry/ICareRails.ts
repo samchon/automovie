@@ -8,9 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeBed } from "../../models/furniture/AutoMovieArchetypeBed";
 
-type Dimension = AutoMovieArchetypeBed.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
 /** Both siderails of a care bed, for the declaration to spread. */
 export interface ICareRails {
   /** One panel along each side. */
@@ -27,3 +24,6 @@ export interface ICareRails {
   /** The hold on top of each panel. */
   sites: Node<IAutoMovieModelSite<AutoMovieArchetypeBed.CareRail>>[];
 }
+type Dimension = AutoMovieArchetypeBed.Dimension;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;

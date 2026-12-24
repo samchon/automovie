@@ -112,11 +112,15 @@ export function prepareHumanSelfContact(
   });
   // Geometry interns (domain, id) across parts. Only the references into
   // the concatenated source table change, including for rigid eye pieces.
-  const physicalVertices: IAutoMovieMeshPhysicalVertices = { sources: [], vertices: [] };
+  const physicalVertices: IAutoMovieMeshPhysicalVertices = {
+    sources: [],
+    vertices: [],
+  };
   humanSkinPhysicalRows(prepared, (_mesh, rows): void => {
     const offset: number = physicalVertices.sources.length;
     for (const source of rows.sources) physicalVertices.sources.push(source);
-    for (const row of rows.vertices) physicalVertices.vertices.push(offset + row!);
+    for (const row of rows.vertices)
+      physicalVertices.vertices.push(offset + row!);
   });
   const { regions, vertexRegions } = readHumanSelfContactRegions({
     skin: body.skin,

@@ -47,7 +47,10 @@ export function arrangeRecoveryCameraScene(
           : { first: second, second: first, forward: pair.reverse, reverse: pair.forward };
       })
       .sort(
-        (one: IAutoMovieRecoveryTrackPair, other: IAutoMovieRecoveryTrackPair): number =>
+        (
+          one: IAutoMovieRecoveryTrackPair,
+          other: IAutoMovieRecoveryTrackPair,
+        ): number =>
           one.first - other.first || one.second - other.second,
       ),
   };

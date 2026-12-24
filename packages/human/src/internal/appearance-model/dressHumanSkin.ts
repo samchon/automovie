@@ -34,6 +34,8 @@ export function dressHumanSkin(
   const body: Pick<IHumanTexturedSkin, "model"> & Partial<Pick<IHumanTexturedSkin, "findings">> = bare
     ? prepared
     : prepareHumanTexturedSkin(prepared, author, size);
-  const worn: IHumanAppearanceModel = prepareHumanAppearanceModel(prepared, body)(author.appearance ?? {});
+  const worn: IHumanAppearanceModel = prepareHumanAppearanceModel(prepared, body)(
+    author.appearance ?? {},
+  );
   return { ...worn, findings: [...(body.findings ?? []), ...worn.findings] };
 }

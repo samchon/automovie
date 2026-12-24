@@ -6,8 +6,8 @@ import type {
 
 import { measureRecoveryHomographyErrors } from "../image-calibration/measureRecoveryHomographyErrors";
 import { scoreRecoveryCameraResiduals } from "../image-calibration/scoreRecoveryCameraResiduals";
-import { fitRecoveryCameraTurn } from "./fitRecoveryCameraTurn";
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
+import { fitRecoveryCameraTurn } from "./fitRecoveryCameraTurn";
 
 /**
  * Fit a rotation alone to pixel pairs and count those it explains.
@@ -26,14 +26,24 @@ export function countRecoveryTurnedPairs(
   maxSweeps: number,
 ): { rotation: number[]; count: number } | null {
   const rotation: number[] | null = fitRecoveryCameraTurn(
-    first.map((pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(charts[0].inverse, pixel)),
-    second.map((pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(charts[1].inverse, pixel)),
+    first.map((pixel: readonly [number, number]): AutoMovieVector3Tuple =>
+      createRecoveryPixelRay(charts[0].inverse, pixel),
+    ),
+    second.map((pixel: readonly [number, number]): AutoMovieVector3Tuple =>
+      createRecoveryPixelRay(charts[1].inverse, pixel),
+    ),
     maxSweeps,
   );
   if (rotation === null) return null;
   const { multiply, transpose } = AutoMovieGeometryMatrix3;
-  const matrix: number[] = multiply(charts[1].matrix, multiply(rotation, charts[0].inverse)),
-    inverse: number[] = multiply(charts[0].matrix, multiply(transpose(rotation), charts[1].inverse));
+  const matrix: number[] = multiply(
+    charts[1].matrix,
+    multiply(rotation, charts[0].inverse),
+  ),
+    inverse: number[] = multiply(
+      charts[0].matrix,
+      multiply(transpose(rotation), charts[1].inverse),
+    );
   return {
     rotation,
     count: scoreRecoveryCameraResiduals(measureRecoveryHomographyErrors({ matrix, inverse }, first, second), maximumTransferPx).indices.length,

@@ -1,13 +1,16 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { createConstructionProfileGridGrid } from "./createConstructionProfileGridGrid";
 import type {
-  IAutoMovieConstructionProfileGrid,
-} from "../../geometry/curve/IAutoMovieConstructionProfileGrid";
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
 import type {
   IAutoMoviePreparedConstructionProfile,
 } from "../../geometry/construction/IAutoMoviePreparedConstructionProfile";
+import type {
+  IAutoMovieConstructionProfileGrid,
+} from "../../geometry/curve/IAutoMovieConstructionProfileGrid";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import { createConstructionProfileGridGrid } from "./createConstructionProfileGridGrid";
 
 export function createConstructionProfileGrid(
   prepared: IAutoMoviePreparedConstructionProfile.IPrepared,

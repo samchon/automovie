@@ -59,7 +59,10 @@ export function prepareGroundImprintMesh(
       index.push(a, c, b, b, c, d);
     }
   const geometry: THREE.BufferGeometry = new THREE.BufferGeometry();
-  const position: THREE.BufferAttribute = new THREE.BufferAttribute(positions, 3);
+  const position: THREE.BufferAttribute = new THREE.BufferAttribute(
+    positions,
+    3,
+  );
   geometry.setAttribute("position", position);
   geometry.setIndex(index);
   const mesh: THREE.Mesh = new THREE.Mesh(geometry, material);

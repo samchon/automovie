@@ -10,11 +10,11 @@ import type { IAutoMovieRenderFormationCycle } from "../../scene/formation/IAuto
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IFormationTierRepresentation } from "./IFormationTierRepresentation";
 import type { IInstancedModelRepresentation } from "./IInstancedModelRepresentation";
-import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
 import { createFormationCycleShadowMaterials } from "./createFormationCycleShadowMaterials";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
 import { fillMissingTiers } from "./fillMissingTiers";
 import { flattenInstancedModel } from "./flattenInstancedModel";
+import { readFormationCycleDeformation } from "./readFormationCycleDeformation";
 
 /**
  * Construct the tier resources and bind their declared repertoire once.
@@ -131,5 +131,9 @@ export function createFormationRepresentations(
     throw error;
   }
   if (errors.length === 0) return { success: true, value: representations };
-  return { success: false, value: representations.size === 0 && !bare ? null : representations, errors };
+  return {
+    success: false,
+    value: representations.size === 0 && !bare ? null : representations,
+    errors,
+  };
 }

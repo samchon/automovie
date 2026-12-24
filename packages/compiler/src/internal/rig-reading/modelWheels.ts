@@ -1,4 +1,8 @@
-import { AutoMovieGeometryPhysics, AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieRigLink,
@@ -12,12 +16,6 @@ import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
 import type { IRigFinding } from "./IRigFinding";
 import { rigFinding } from "./rigFinding";
-
-/** What the wheels of a model add to its rig. */
-interface IWheels {
-  readonly links: readonly IAutoMovieRigLink[];
-  readonly sites: readonly IAutoMovieRigSite[];
-}
 
 /**
  * Give each joint that rolls its round tread.
@@ -39,8 +37,12 @@ export function modelWheels(
   for (const { id: spin, rollingRadius: radius } of source.affordances) {
     if (radius === undefined) continue;
     const joint = tree.joints.find((one) => one.child === spin);
-    const axis = joint?.motion.type === "axes" ? joint.motion.axes[0]?.direction : undefined;
-    const own: IAutoMovieRigLink | undefined = links.find((link) => link.id === spin);
+    const axis = joint?.motion.type === "axes"
+      ? joint.motion.axes[0]?.direction
+      : undefined;
+    const own: IAutoMovieRigLink | undefined = links.find(
+      (link) => link.id === spin,
+    );
     if (axis === undefined || own === undefined || own.solids.length === 0) {
       report.push(rigFinding({
         kind: "missing",
@@ -61,15 +63,25 @@ export function modelWheels(
       material: own.solids[0]!.material,
       transform: {
         position: AutoMovieGeometryVector3.scale(axis, (low + high) / 2),
-        rotation: AutoMovieGeometryRotationOperations.shortestArcBetween({ x: 0, y: 1, z: 0 }, axis),
+        rotation: AutoMovieGeometryRotationOperations.shortestArcBetween(
+          { x: 0, y: 1, z: 0 },
+          axis,
+        ),
       },
       radius,
       halfLength: (high - low) / 2,
     });
-    const turned: IAutoMovieQuaternion = AutoMovieGeometryRotationOperations.shortestArcBetween({ x: 1, y: 0, z: 0 }, axis);
+    const turned: IAutoMovieQuaternion = AutoMovieGeometryRotationOperations.shortestArcBetween(
+      { x: 1, y: 0, z: 0 },
+      axis,
+    );
     sites.push({
       id,
-      on: { type: "link", id: spin, frame: { position: { x: 0, y: 0, z: 0 }, rotation: turned } },
+      on: {
+        type: "link",
+        id: spin,
+        frame: { position: { x: 0, y: 0, z: 0 }, rotation: turned },
+      },
       surface: { type: "solid", solid: id },
       material: own.solids[0]!.material,
       rolls: { x: 1, y: 0, z: 0 },
@@ -78,20 +90,42 @@ export function modelWheels(
   return {
     links: links.map((link): IAutoMovieRigLink => {
       const tread: IAutoMovieRigSolidCylinder | undefined = treads.get(link.id);
-      return tread === undefined ? link : { ...link, solids: [...link.solids, tread] };
+      return tread === undefined
+        ? link
+        : { ...link, solids: [...link.solids, tread] };
     }),
     sites,
   };
 }
 
+/** What the wheels of a model add to its rig. */
+interface IWheels {
+  readonly links: readonly IAutoMovieRigLink[];
+  readonly sites: readonly IAutoMovieRigSite[];
+}
+
 /** Least and greatest place of the solids of a link along an axis through its origin. */
-function widthOf(link: IAutoMovieRigLink, axis: IAutoMovieVector3): readonly [number, number] {
-  const still: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+function widthOf(
+  link: IAutoMovieRigLink,
+  axis: IAutoMovieVector3,
+): readonly [number, number] {
+  const still: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
   let low: number = Infinity;
   let high: number = -Infinity;
   for (const solid of link.solids) {
-    if (solid.kind === "cylinder" || solid.kind === "mesh" || solid.kind === "terrain") continue;
-    const span: readonly [number, number] = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(solid)(still, axis);
+    if (
+      solid.kind === "cylinder" ||
+      solid.kind === "mesh" ||
+      solid.kind === "terrain"
+    )
+      continue;
+    const span: readonly [number, number] = AutoMovieGeometryPhysics.preparePhysicalShapeSpan(solid)(
+      still,
+      axis,
+    );
     low = Math.min(low, span[0]);
     high = Math.max(high, span[1]);
   }

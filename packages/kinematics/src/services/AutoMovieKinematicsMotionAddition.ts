@@ -149,7 +149,9 @@ export namespace AutoMovieKinematicsMotionAddition {
    * know how exactly to measure. The least of all its targets counts. The error of the written
    * curves, which {@link add} keeps within the tolerance, comes on top.
    */
-  export function tolerate(props: Omit<IProps, "follows">): readonly IFactorTolerance[] {
+  export function tolerate(
+    props: Omit<IProps, "follows">,
+  ): readonly IFactorTolerance[] {
     return tolerateFactors(props);
   }
 }

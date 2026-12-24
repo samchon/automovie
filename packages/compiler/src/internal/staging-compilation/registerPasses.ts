@@ -35,14 +35,13 @@ import {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
-import { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation, AutoMoviePhysicsWaySearch } from "@automovie/physics";
+import {
+  AutoMoviePhysicsFlight,
+  AutoMoviePhysicsLooseSimulation,
+  AutoMoviePhysicsWaySearch,
+} from "@automovie/physics";
 
 import type { IPasses } from "./IPasses";
-
-/** A service with its answers in the session. */
-type Kept<Props, Value, Fallback> = (
-  context: IAutoMovieCompilerQueryContext,
-) => (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>;
 
 /**
  * Give each costly service a record in the session, once for all stagings.
@@ -90,11 +89,20 @@ export function registerPasses(
   const fly = keep("flight", AutoMoviePhysicsFlight.fly);
   const simulateLoose = keep("loose", AutoMoviePhysicsLooseSimulation.simulate);
   const proveMass = keep("massProof", AutoMovieKinematicsMassProof.prove);
-  const prepareClearance = keep("solids", AutoMovieKinematicsClearanceMeasuring.prepare);
-  const measureClearances = keep("clearances", AutoMovieKinematicsClearanceMeasuring.measure);
+  const prepareClearance = keep(
+    "solids",
+    AutoMovieKinematicsClearanceMeasuring.prepare,
+  );
+  const measureClearances = keep(
+    "clearances",
+    AutoMovieKinematicsClearanceMeasuring.measure,
+  );
   const checkBase = keep("check", AutoMovieKinematicsBaseChecking.check);
   const writeMotion = keep("motion", AutoMovieKinematicsMotionWriting.write);
-  const reportStaging = keep("report", AutoMovieKinematicsStagingReporting.report);
+  const reportStaging = keep(
+    "report",
+    AutoMovieKinematicsStagingReporting.report,
+  );
 
   return (context) => ({
     admitRig: admitRig(context),
@@ -134,3 +142,8 @@ export function registerPasses(
     tell: () => undefined,
   });
 }
+
+/** A service with its answers in the session. */
+type Kept<Props, Value, Fallback> = (
+  context: IAutoMovieCompilerQueryContext,
+) => (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>;

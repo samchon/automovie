@@ -122,7 +122,9 @@ export function bindGltfSkin(
     if (taken.has(own)) {
       joints[i] = asset.nodes.length;
       (asset.nodes[own]!.children ??= []).push(joints[i]!);
-      asset.nodes.push({ name: asset.name("node", `${rig.scope}${name}.repeat`) });
+      asset.nodes.push({
+        name: asset.name("node", `${rig.scope}${name}.repeat`),
+      });
     }
     taken.add(joints[i]!);
     let transform: ArrayLike<number>;

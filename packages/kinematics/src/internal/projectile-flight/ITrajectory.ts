@@ -1,6 +1,6 @@
 import type {
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieProjectileState,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface ITrajectory {

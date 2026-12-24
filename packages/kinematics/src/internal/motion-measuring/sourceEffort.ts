@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedCoordinateUse } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedCoordinateUse,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "./IMeasureContext";
 import type { IMeasureOpen } from "./IMeasureOpen";
@@ -24,9 +28,21 @@ export function sourceEffort(
 ): IMeasureSource {
   const { id, rig } = context.staging.bodies[body]!;
   const asked: readonly number[] = [...coordinates];
-  const weak: number | undefined = asked.find((coordinate) => !coordinateFreedomOf(rig, coordinate)?.strength);
-  if (weak !== undefined) return sourceOpen("share", `strength of ${nameCoordinate(rig, weak)} of ${id}`);
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => measureEffort(context, body, asked, second, side);
+  const weak: number | undefined = asked.find(
+    (coordinate) => !coordinateFreedomOf(rig, coordinate)?.strength,
+  );
+  if (weak !== undefined)
+    return sourceOpen("share", `strength of ${nameCoordinate(rig, weak)} of ${id}`);
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => measureEffort(
+    context,
+    body,
+    asked,
+    second,
+    side,
+  );
   return {
     unit: "share",
     cuts: cutBodies(context.motion, [body], interval),

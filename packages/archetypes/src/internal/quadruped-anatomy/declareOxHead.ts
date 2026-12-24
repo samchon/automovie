@@ -9,9 +9,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IQuadrupedFragment } from "./IQuadrupedFragment";
 
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;
-
 /**
  * An ox's horns, its ears and the three places a roper's loop aims at: the poll,
  * the middle between the horns' bases and the middle between the hocks.
@@ -130,3 +127,6 @@ export function declareOxHead(
     carried: { head: hornParts.map(({ id }) => id) },
   };
 }
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, string>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, string>;

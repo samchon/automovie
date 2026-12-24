@@ -82,7 +82,8 @@ export function prepareSparseLdl(
           const c: number = row[--size]!;
           const end: number = next[c]!;
           const value: number = y[c]!;
-          for (let j: number = lp[c]!; j < end; ++j) y[li[j]!]! -= lx[j]! * value;
+          for (let j: number = lp[c]!; j < end; ++j)
+            y[li[j]!]! -= lx[j]! * value;
           li[end] = k;
           const factor: number = value * inverse[c]!;
           lx[end] = factor;

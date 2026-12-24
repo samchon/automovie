@@ -1,3 +1,4 @@
+import { AutoMovieGeometryProductionModelOperations as Model } from "@automovie/geometry";
 import {
   AutoMovieNodeKind,
   IAutoMovieModel,
@@ -10,7 +11,6 @@ import {
 } from "@automovie/interface";
 
 import { lowerSkeletonNodes } from "./lowerSkeletonNodes";
-import { AutoMovieGeometryProductionModelOperations as Model } from "@automovie/geometry";
 
 /**
  * Lower staged placements, cameras, lights and registered articulation
@@ -52,8 +52,12 @@ export function sceneToNodes(
       skin: null,
     });
     if (models === undefined && propSpecs === undefined) continue;
-    const spec: IAutoMoviePropSpec | undefined = propSpecs && Object.hasOwn(propSpecs, placement.model) ? propSpecs[placement.model] : undefined;
-    const model: IAutoMovieModel | undefined = models && Object.hasOwn(models, placement.model) ? models[placement.model] : undefined;
+    const spec: IAutoMoviePropSpec | undefined = propSpecs && Object.hasOwn(propSpecs, placement.model)
+      ? propSpecs[placement.model]
+      : undefined;
+    const model: IAutoMovieModel | undefined = models && Object.hasOwn(models, placement.model)
+      ? models[placement.model]
+      : undefined;
     if (spec !== undefined && model !== undefined)
       throw new Error(
         `sceneToNodes scene "${scene.id}" resolves model "${placement.model}" at node "${placement.id}" in BOTH the props and models registries: the registries contradict (a forged prop carries its own model)`,

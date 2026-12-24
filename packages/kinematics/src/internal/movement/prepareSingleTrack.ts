@@ -7,9 +7,9 @@ import type {
   IAutoMovieEntity,
   IAutoMovieMotionCycle,
   IAutoMovieMotionPose,
-  IAutoMovieMotionTrajectory as Path,
   IAutoMovieRigidTransform,
   IAutoMovieVehicleTwoWheel,
+  IAutoMovieMotionTrajectory as Path,
 } from "@automovie/interface";
 
 import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
@@ -27,8 +27,11 @@ export function prepareSingleTrack(
 ) {
   const { rear, wheelbase, chain, wheels } = gear;
   if (course.kind === "timed" || course.legs.some((leg) => leg.rise || leg.reverse) ||
-      gear.fork !== undefined || gear.height !== undefined || gear.tyre || !(gear.lean > 0) ||
-      !(rear >= 0 && wheelbase > 0 && Number.isFinite(rear + wheelbase + gear.lean)) ||
+      gear.fork !== undefined || gear.height !== undefined || gear.tyre || !(gear.lean >
+        0) ||
+      !(rear >= 0 &&
+        wheelbase > 0 &&
+        Number.isFinite(rear + wheelbase + gear.lean)) ||
       (height !== undefined && !Number.isFinite(height))) return null;
   if (!prepared) {
     const result = planTrajectory(course);
@@ -38,32 +41,48 @@ export function prepareSingleTrack(
   const plan = prepared;
   // 555588a496^ vehiclePrepareLean, knife-edge tyre. Balance gravity
   // against lateral acceleration. A moving curvature jump would snap roll.
-  const lean = (v: number, k: number) => Math.atan(v * v * k / Gravity.STANDARD) * R.RAD2DEG;
-  if (plan.steps.some((step) => step.speed > 0) || plan.bends.some(({ radius, speed }) =>
+  const lean = (v: number, k: number) => Math.atan(v * v * k / Gravity.STANDARD) *
+    R.RAD2DEG;
+  if (plan.steps.some((step) => step.speed > 0) || plan.bends.some((
+    { radius, speed },
+  ) =>
     !(radius > rear && lean(speed, 1 / radius) <= gear.lean))) return null;
   const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: 1 });
-  function frame({ placement, speed, curvature }: Path.IState): IAutoMovieRigidTransform {
+  function frame(
+    { placement, speed, curvature }: Path.IState,
+  ): IAutoMovieRigidTransform {
     const position = { ...placement.translation };
     if (height !== undefined) position.y = height;
-    return { position, rotation: Q.multiply(placement.rotation, roll(-lean(speed, curvature))) };
+    return {
+      position,
+      rotation: Q.multiply(placement.rotation, roll(-lean(speed, curvature))),
+    };
   }
   const root = (time: number) => frame(plan.at(time));
   const cycles: IAutoMovieMotionCycle[] = [];
   if (wheels.length === 0 && !chain)
-    return { root, cycles, pose: (time: number, travels: Record<string, number>) =>
+    return { root, cycles, pose: (
+      time: number,
+      travels: Record<string, number>,
+    ) =>
       ({ root: root(time), travels: { ...travels }, links: {} }) };
-  const joints = new Map(rig.entity.rig.bones.map(({ bone, joint }) => [bone, joint]));
+  const joints = new Map(
+    rig.entity.rig.bones.map(({ bone, joint }) => [bone, joint]),
+  );
   const owned = new Set(independent);
   function drive(name: string): boolean {
     const joint = joints.get(name);
-    if (joint?.type !== "continuous" || joint.coupling || owned.has(name)) return false;
+    if (joint?.type !== "continuous" || joint.coupling || owned.has(name))
+      return false;
     owned.add(name);
     return true;
   }
   if (wheels.length !== 2 || wheels.some((wheel) => wheel.steer !== undefined || wheel.strut !== undefined ||
       !(wheel.radius > 0 && Number.isFinite(wheel.radius)) || !drive(wheel.spin))) return null;
   const positions = rig.links!(wheels.map((wheel) => wheel.spin))({
-    root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() }, travels: {}, links: {},
+    root: { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() },
+    travels: {},
+    links: {},
   });
   const [a, b] = [wheels[0]!, wheels[1]!];
   const dz = positions[a.spin]!.position.z - positions[b.spin]!.position.z;
@@ -102,8 +121,12 @@ export function prepareSingleTrack(
   let distance = 0;
   for (const [i, time] of plan.knots.entries()) {
     const next = plan.knots[i + 1];
-    const mid = next === undefined ? undefined : plan.at(time + (next - time) / 2);
-    const fixed = mid && !mid.curvatureRate && !mid.curvatureSecond ? rates(mid.curvature) : undefined;
+    const mid = next === undefined
+      ? undefined
+      : plan.at(time + (next - time) / 2);
+    const fixed = mid && !mid.curvatureRate && !mid.curvatureSecond
+      ? rates(mid.curvature)
+      : undefined;
     rows.push({ time, distance, rear: r, front: f, fixed });
     if (next === undefined) break;
     const end = plan.at(next).distance;
@@ -118,19 +141,32 @@ export function prepareSingleTrack(
     }
     distance = end;
   }
-  if (!Number.isFinite((r / back.radius * (1 + ratio) + f / front.radius) * R.RAD2DEG)) return null;
+  if (
+    !Number.isFinite((r / back.radius * (1 + ratio) + f / front.radius) * R.RAD2DEG)
+  )
+    return null;
   function angles(time: number, state: Path.IState): [number, number] {
     const row = rows[routeIndex(rows, time, (item) => item.time)]!;
     const ds = state.distance - row.distance;
-    const [x, y] = ds === 0 ? [0, 0] : row.fixed
-      ? [ds * row.fixed[0], ds * row.fixed[1]] : integrate(row.time, time);
-    return [(row.rear + x) / back.radius * R.RAD2DEG, (row.front + y) / front.radius * R.RAD2DEG];
+    const [x, y] = ds === 0
+      ? [0, 0]
+      : row.fixed
+        ? [ds * row.fixed[0], ds * row.fixed[1]]
+        : integrate(row.time, time);
+    return [
+      (row.rear + x) / back.radius * R.RAD2DEG,
+      (row.front + y) / front.radius * R.RAD2DEG,
+    ];
   }
   function cycle(name: string, index: 0 | 1, scale: number): void {
     const turns = (t: number) => angles(t, plan.at(t))[index] * scale / 360;
     cycles.push({
-      name, count: (t) => Math.floor(turns(t)),
-      phase: (t) => { const value = turns(t); return value - Math.floor(value); },
+      name,
+      count: (t) => Math.floor(turns(t)),
+      phase: (t) => {
+        const value = turns(t);
+        return value - Math.floor(value);
+      },
       period: (t) => {
         const state = plan.at(t);
         return 2 * Math.PI * (index ? front : back).radius / (state.speed * rates(state.curvature)[index] * scale);
@@ -141,7 +177,10 @@ export function prepareSingleTrack(
   cycle(back.spin, 0, 1);
   cycle(front.spin, 1, 1);
   if (chain) cycle(chain.crank, 0, ratio);
-  function pose(time: number, travels: Record<string, number>): IAutoMovieMotionPose {
+  function pose(
+    time: number,
+    travels: Record<string, number>,
+  ): IAutoMovieMotionPose {
     const state = plan.at(time);
     const [rearAngle, frontAngle] = angles(time, state);
     travels[back.spin] = rearAngle;

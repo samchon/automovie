@@ -1,18 +1,6 @@
 import type { ITangent } from "./ITangent";
 import { solveDense } from "./solveDense";
 
-/** Greatest number of steps. The digits double from a begin within half of the way in six. */
-const STEPS: number = 12;
-
-/** Greatest number of halvings of one step. */
-const HALVINGS: number = 4;
-
-/**
- * A step this many times longer than a trial step moves the end by less than a trial step
- * can be told from rounding. The end then does not follow the begin.
- */
-const LOOSE: number = 1_048_576;
-
 /**
  * Find the numbers of a begin that bring every miss of its end within 1.
  *
@@ -34,7 +22,10 @@ export function solveShot(
   tangent: ITangent,
 ): { readonly type: "met" | "loose" | "spent"; readonly values: Float64Array; readonly miss: number } {
   const count: number = first.length;
-  const size = (misses: Float64Array): number => misses.reduce((most, one) => Math.max(most, Math.abs(one)), 0);
+  const size = (misses: Float64Array): number => misses.reduce(
+    (most, one) => Math.max(most, Math.abs(one)),
+    0,
+  );
   let values: Float64Array = first.slice();
   let misses: Float64Array | null = evaluate(values);
   if (!misses) return { type: "spent", values, miss: Infinity };
@@ -48,13 +39,19 @@ export function solveShot(
         trial[column] += sizes[column];
         const moved: Float64Array | null = evaluate(trial);
         if (!moved) return { type: "spent", values, miss: size(misses) };
-        for (let row: number = 0; row < count; ++row) matrix[count * row + column] = (moved[row] - misses[row]) / sizes[column];
+        for (let row: number = 0; row < count; ++row)
+          matrix[count * row +
+          column] = (moved[row] -
+          misses[row]) / sizes[column];
       }
       tangent.matrix = matrix;
       fresh = true;
     }
     const matrix: Float64Array = tangent.matrix;
-    const move: Float64Array = solveDense(matrix, misses.map((one) => -one));
+    const move: Float64Array = solveDense(
+      matrix,
+      misses.map((one) => -one),
+    );
     if (!move.every((one, column) => Math.abs(one) <= LOOSE * sizes[column])) {
       if (fresh) return { type: "loose", values, miss: size(misses) };
       tangent.matrix = null;
@@ -75,7 +72,10 @@ export function solveShot(
       tangent.matrix = null;
       continue;
     }
-    const long: number = move.reduce((sum, one) => sum + part * one * part * one, 0);
+    const long: number = move.reduce(
+      (sum, one) => sum + part * one * part * one,
+      0,
+    );
     const before: Float64Array = misses;
     const after: Float64Array = next;
     tangent.matrix = matrix.map((one, at) => {
@@ -87,3 +87,15 @@ export function solveShot(
   }
   return { type: "met", values, miss: size(misses) };
 }
+
+/** Greatest number of steps. The digits double from a begin within half of the way in six. */
+const STEPS: number = 12;
+
+/** Greatest number of halvings of one step. */
+const HALVINGS: number = 4;
+
+/**
+ * A step this many times longer than a trial step moves the end by less than a trial step
+ * can be told from rounding. The end then does not follow the begin.
+ */
+const LOOSE: number = 1_048_576;

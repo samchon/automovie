@@ -1,9 +1,9 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMath as MathOps,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryJointRomOperations as Rom,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom } from "@automovie/human";
 import type {
@@ -14,34 +14,6 @@ import type {
   IAutoMovieResolvedBones,
   IAutoMovieSkeleton,
 } from "@automovie/interface";
-
-interface IArmRomInequalityEvaluator {
-  readonly count: number;
-  append(pose: IAutoMoviePose, bones: IAutoMovieResolvedBones, out: number[]): void;
-  appendPenalty(out: number[]): void;
-}
-
-type AxisName = "flexion" | "abduction" | "twist";
-
-interface ISwingTwistEntry {
-  readonly kind: "swingTwist";
-  readonly boneIndex: number;
-  readonly parentIndex: number;
-  readonly undoRest: ReturnType<typeof Q.inverse>;
-  readonly read: ReturnType<typeof K.prepareReadSwingTwist>;
-  readonly radius: ReturnType<typeof K.prepareSwingTwistRadius>;
-  readonly twist: IAutoMovieAngleRange;
-  readonly alias: (angle: number) => number;
-}
-
-interface IBoxEntry {
-  readonly kind: "box";
-  readonly bone: Bone;
-  readonly axes: readonly { readonly name: AxisName; readonly range: IAutoMovieAngleRange | null }[];
-  readonly swingDeg: number | null;
-}
-
-type BoneEntry = ISwingTwistEntry | IBoxEntry;
 
 /**
  * Prepare smooth signed ROM inequalities matching `Rom.prepareScanJointRom`
@@ -57,13 +29,18 @@ export function prepareArmRomInequalities(
   side: AutoMovieHumanSide,
   lever: number,
 ): IArmRomInequalityEvaluator {
-  const chain: readonly Bone[] = [`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`];
+  const chain: readonly Bone[] = [
+    `${side}UpperArm`,
+    `${side}LowerArm`,
+    `${side}Hand`,
+  ];
   const entries: BoneEntry[] = [];
   let count = 0;
 
   for (const bone of chain) {
     const item = skeleton.bones.find((b) => b.bone === bone);
-    const constraint = item?.constraint ?? AutoMovieHumanDefaultHumanoidRom[bone];
+    const constraint = item?.constraint ??
+      AutoMovieHumanDefaultHumanoidRom[bone];
     const range = constraint?.swingTwist !== undefined && constraint.swingTwist !== null
       ? Rom.gatedRange(bone, constraint, undefined)
       : undefined;
@@ -135,7 +112,10 @@ export function prepareArmRomInequalities(
           out.push(excess * scale);
         }
         if (entry.swingDeg !== null) {
-          const swing = Rom.swingConeAngle(joint?.flexion ?? 0, joint?.abduction ?? 0);
+          const swing = Rom.swingConeAngle(
+            joint?.flexion ?? 0,
+            joint?.abduction ?? 0,
+          );
           out.push((swing - entry.swingDeg) * scale);
         }
       }
@@ -145,3 +125,35 @@ export function prepareArmRomInequalities(
     },
   };
 }
+
+interface IArmRomInequalityEvaluator {
+  readonly count: number;
+  append(
+    pose: IAutoMoviePose,
+    bones: IAutoMovieResolvedBones,
+    out: number[],
+  ): void;
+  appendPenalty(out: number[]): void;
+}
+
+type AxisName = "flexion" | "abduction" | "twist";
+
+interface ISwingTwistEntry {
+  readonly kind: "swingTwist";
+  readonly boneIndex: number;
+  readonly parentIndex: number;
+  readonly undoRest: ReturnType<typeof Q.inverse>;
+  readonly read: ReturnType<typeof K.prepareReadSwingTwist>;
+  readonly radius: ReturnType<typeof K.prepareSwingTwistRadius>;
+  readonly twist: IAutoMovieAngleRange;
+  readonly alias: (angle: number) => number;
+}
+
+interface IBoxEntry {
+  readonly kind: "box";
+  readonly bone: Bone;
+  readonly axes: readonly { readonly name: AxisName; readonly range: IAutoMovieAngleRange | null }[];
+  readonly swingDeg: number | null;
+}
+
+type BoneEntry = ISwingTwistEntry | IBoxEntry;

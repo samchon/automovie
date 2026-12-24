@@ -17,8 +17,7 @@ export function latticeCuts(
   );
   for (let index: number = 0; index < count; ++index) {
     const value: number = origin + index * spacing;
-    if (value > min + rounding && value < max - rounding)
-      values.push(value);
+    if (value > min + rounding && value < max - rounding) values.push(value);
   }
   return [...new Set(values)].sort(
     (left: number, right: number): number => left - right,

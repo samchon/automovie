@@ -3,8 +3,8 @@ import * as THREE from "three";
 import type { IAutoMovieRenderMaterialShaderSource } from "../../scene/material/IAutoMovieRenderMaterialShaderSource";
 import type { IBaseColorSource } from "../material-textures/IBaseColorSource";
 import { addRenderShaderPatch } from "../material-textures/addRenderShaderPatch";
-import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 import { editShader } from "../shader-program/editShader";
+import { isMeshPhysicalMaterial } from "../three-kinds/isMeshPhysicalMaterial";
 
 /**
  * The holdout of one material: what it lets through of the graphics behind it.

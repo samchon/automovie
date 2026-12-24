@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieAffordance, IAutoMovieAffordanceCoupling, IAutoMovieModelCouplingPickup, IAutoMovieModelProducts,
+  IAutoMovieAffordance,
+  IAutoMovieAffordanceCoupling,
+  IAutoMovieModelCouplingPickup,
+  IAutoMovieModelProducts,
 } from "@automovie/interface";
 
 import { axis } from "../rigid-transforms/transform";
@@ -13,7 +16,9 @@ export function pickupRows(
   layout: ReturnType<typeof placeModel>, owners: ReadonlyMap<string, string>,
   joints: ReadonlyMap<string, IAutoMovieModelProducts.IJoint>,
 ): IAutoMovieAffordanceCoupling.IPoint[] | null {
-  const carrier = (id: string): string | null | undefined => joints.get(id)?.parent;
+  const carrier = (id: string): string | null | undefined => joints.get(
+    id,
+  )?.parent;
   if (leader.kind !== "slider" || follower.kind !== "slider")
     throw new RangeError(`Both joints must slide where ${spec.id} picks up ${follower.id}`);
   if (!jointMoves(leader.id, spec.point.part, owners, carrier) ||
@@ -29,16 +34,22 @@ export function pickupRows(
   const gap = spec.gap ?? 0;
   const reach = dot(direction, subtract(against, point));
   // Each coordinate can lose one rounding in its transform and in the projection.
-  const scale = Math.max(...[point, against].flatMap(({ x, y, z }) => [Math.abs(x), Math.abs(y), Math.abs(z)]), gap);
+  const scale = Math.max(
+    ...[point, against].flatMap(({ x, y, z }) => [Math.abs(x), Math.abs(y), Math.abs(z)]),
+    gap,
+  );
   const rounding = 8 * Number.EPSILON * scale;
   const start = Math.abs(reach - gap) <= rounding ? 0 : reach - gap;
   if (gap < 0 || start < 0)
     throw new RangeError(`${spec.id} rests past the place where it picks up ${follower.id}`);
-  const end = leader.travel ?? (follower.travel === undefined ? undefined : start + follower.travel);
+  const end = leader.travel ??
+    (follower.travel === undefined ? undefined : start + follower.travel);
   if (end === undefined) return null;
   // The follower's own stop stays exact where only the sum above was rounded.
   const way = Math.max(0, end - start);
-  const full = follower.travel !== undefined && Math.abs(way - follower.travel) <= rounding ? follower.travel : way;
+  const full = follower.travel !== undefined && Math.abs(way - follower.travel) <= rounding
+    ? follower.travel
+    : way;
   const rows: IAutoMovieAffordanceCoupling.IPoint[] = [];
   if (leader.reverse) rows.push({ leader: -leader.reverse, follower: 0 });
   rows.push({ leader: 0, follower: 0 });

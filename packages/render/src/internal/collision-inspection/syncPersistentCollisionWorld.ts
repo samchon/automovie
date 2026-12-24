@@ -1,8 +1,7 @@
-import { renewSkinPlacement } from "./renewSkinPlacement";
 import * as THREE from "three";
 
-import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import { explainUnreadMesh } from "../displayed-geometry/explainUnreadMesh";
+import { isSingularTransform } from "../displayed-geometry/isSingularTransform";
 import { ASSEMBLY } from "./ASSEMBLY";
 import type { IBoundAssemblyPart } from "./IBoundAssemblyPart";
 import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
@@ -24,19 +23,13 @@ import { queryDynamicAabbTree } from "./queryDynamicAabbTree";
 import { readBoundCollisionCord } from "./readBoundCollisionCord";
 import { readCollisionIntangible } from "./readCollisionIntangible";
 import { removeDynamicAabbLeaf } from "./removeDynamicAabbLeaf";
+import { renewSkinPlacement } from "./renewSkinPlacement";
 import { sameMatrix16 } from "./sameMatrix16";
 import { syncCollisionBatch } from "./syncCollisionBatch";
 
 const STAGE_FIXED: number = 2;
 /** Exact binary64 value of `2^-20`. */
 const ASSEMBLY_TOLERANCE: number = 1 / 1_048_576;
-
-interface IAssemblyMatrixScratch {
-  readonly inv: THREE.Matrix4;
-  readonly cur: THREE.Matrix4;
-  readonly first: THREE.Matrix4;
-  readonly motion: THREE.Matrix4;
-}
 
 /**
  * Incrementally synchronize a persistent collision world with the currently
@@ -320,6 +313,13 @@ export function syncPersistentCollisionWorld(
   }
 
   return true;
+}
+
+interface IAssemblyMatrixScratch {
+  readonly inv: THREE.Matrix4;
+  readonly cur: THREE.Matrix4;
+  readonly first: THREE.Matrix4;
+  readonly motion: THREE.Matrix4;
 }
 
 function sameAssemblyMatrices(

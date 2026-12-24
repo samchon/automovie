@@ -5,21 +5,21 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTransitBus } from "../../models/vehicles/land/AutoMovieArchetypeTransitBus";
-import type { IBarRow } from "../vehicle-structures/IBarRow";
-import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
 import { touching } from "../contact-surfaces/touching";
-import { declareBars } from "../vehicle-structures/declareBars";
-import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
-import { declareStopButton } from "../vehicle-structures/declareStopButton";
+import type { IBarRow } from "../vehicle-structures/IBarRow";
 import type { IBaysRow } from "../vehicle-structures/IBaysRow";
+import type { IBoxRow } from "../vehicle-structures/IBoxRow";
+import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBays } from "../vehicle-structures/declareBays";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareStandingRail } from "../vehicle-structures/declareStandingRail";
+import { declareStopButton } from "../vehicle-structures/declareStopButton";
 import { mirrored } from "../vehicle-structures/mirrored";
+import type { ITransitBusPlan } from "./ITransitBusPlan";
 import { TRANSIT_BUS } from "./TRANSIT_BUS";
 import { TRANSIT_BUS_AISLE_BAND } from "./TRANSIT_BUS_AISLE_BAND";
 import { TRANSIT_BUS_CAB } from "./TRANSIT_BUS_CAB";
-import type { ITransitBusPlan } from "./ITransitBusPlan";
 import { declareTransitBusCab } from "./declareTransitBusCab";
 import { declareTransitBusWheels } from "./declareTransitBusWheels";
 import { planTransitBus } from "./planTransitBus";

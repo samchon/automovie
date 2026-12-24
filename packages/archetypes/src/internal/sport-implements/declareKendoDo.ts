@@ -8,13 +8,10 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { IKendoPiece } from "./IKendoPiece";
 import { touching } from "../contact-surfaces/touching";
+import type { IKendoPiece } from "./IKendoPiece";
 import { KENDO_ARMOUR_DENSITIES } from "./KENDO_ARMOUR_DENSITIES";
 import { kendoPad } from "./kendoPad";
-
-type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
-type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /**
  * The do: a rigid plate bent round the trunk's front and flanks, and the padded
@@ -128,3 +125,6 @@ export function declareKendoDo(
     ]),
   };
 }
+type Dimension = AutoMovieArchetypeKendoArmour.Dimension;
+
+type Measure = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -5,9 +5,9 @@ import type {
   IAutoMovieViolationAppendTextSink,
 } from "@automovie/interface";
 
+import { directionLength } from "../direction-admission/directionLength";
 import { appendGraphCycles } from "../validation-shared/appendGraphCycles";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
-import { directionLength } from "../direction-admission/directionLength";
 import { validateBuiltSpaceShell } from "./validateBuiltSpaceShell";
 
 export function validateBuiltSpaces(

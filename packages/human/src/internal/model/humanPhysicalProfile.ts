@@ -15,9 +15,6 @@ import { humanCanonicalProfileBuild } from "../canonical-body/canonical-profile/
 import { readHumanJointStrength } from "../joint/read-human-joint-strength/readHumanJointStrength";
 import { humanFinding } from "./humanFinding";
 
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
-type Clinical = Parameters<typeof readHumanJointStrength>[2];
-
 /**
  * Give a registered figure the drives, the soles and the skin of the canonical
  * profile. Frames and solids are those of the figure that moves, and the masses
@@ -32,36 +29,70 @@ export function humanPhysicalProfile(
   const { bones, segments: weighed } = input;
   const drawn = new Map(bones.map((bone) => [bone.bone, bone]));
   const joints = new Map<string, IAutoMovieHumanCanonicalSolids.IJoint>();
-  for (const { bone, parent, carrier, position: [x, y, z], tip } of input.joints) {
+  for (
+    const { bone, parent, carrier, position: [x, y, z], tip } of
+    input.joints
+  ) {
     const row = drawn.get(bone);
     if (!row) continue;
     const { radius, section, wristRadius, heel, heelMiddle, heelBreadth, ballMiddle, ballBreadth } = row;
     joints.set(bone, {
-      parent, carrier, position: { x, y, z }, tip: tip && { x: tip[0], y: tip[1], z: tip[2] },
-      radius, section, wristRadius, heelBreadth, ballBreadth,
-      heel: turn(heel), heelMiddle: turn(heelMiddle), ballMiddle: turn(ballMiddle),
+      parent,
+      carrier,
+      position: { x, y, z },
+      tip: tip && { x: tip[0], y: tip[1], z: tip[2] },
+      radius,
+      section,
+      wristRadius,
+      heelBreadth,
+      ballBreadth,
+      heel: turn(heel),
+      heelMiddle: turn(heelMiddle),
+      ballMiddle: turn(ballMiddle),
     });
   }
   const heights: number[] = bones.flatMap(({ position, tip, heel }) =>
-    [position, tip, heel].flatMap((point) => (point ? [point[1]] : [])));
+    [position, tip, heel].flatMap((point) => (point ? [point[1]] : [])),
+  );
   const person = {
-    male: input.sex === "male", mass: weighed.mass,
+    male: input.sex === "male",
+    mass: weighed.mass,
     height: input.stature ?? Math.max(...heights) - Math.min(...heights),
   };
   let built: IAutoMoviePhysicalProfile;
   try {
-    built = humanCanonicalProfileBuild(joints, weighed.mass, weighed.id, person);
+    built =
+      humanCanonicalProfileBuild(joints, weighed.mass, weighed.id, person);
   } catch (error) {
-    return { success: false, value: null, errors: [humanFinding(
-      "human.profile", "unsupported", ["observations"], "a figure with every joint and solid of a body",
-      error instanceof Error ? error.message : "Invalid figure.",
-    )] };
+    return {
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          "human.profile",
+          "unsupported",
+          ["observations"],
+          "a figure with every joint and solid of a body",
+          error instanceof Error ? error.message : "Invalid figure.",
+        ),
+      ],
+    };
   }
-  const masses = new Map(weighed.segments.map((segment) => [segment.bone, segment]));
-  const guessed: string[] = built.joints.flatMap(({ child, axes }) => axes.flatMap(({ channel }) => {
-    const clinical = channel.slice(child.length + 1) as Clinical;
-    return readHumanJointStrength(person, child as AutoMovieHumanoidBone, clinical) ? [] : [channel];
-  }));
+  const masses = new Map(
+    weighed.segments.map((segment) => [segment.bone, segment]),
+  );
+  const guessed: string[] = built.joints.flatMap(({ child, axes }) =>
+    axes.flatMap(({ channel }) => {
+      const clinical = channel.slice(child.length + 1) as Clinical;
+      return readHumanJointStrength(
+        person,
+        child as AutoMovieHumanoidBone,
+        clinical,
+      )
+        ? []
+        : [channel];
+    }),
+  );
   return {
     success: true,
     value: {
@@ -98,12 +129,20 @@ export namespace humanPhysicalProfile {
     readonly stature: number | undefined;
   }
 }
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
+type Clinical = Parameters<typeof readHumanJointStrength>[2];
 
 /** Forward, up and left become left, up and forward. */
-function turn(point: AutoMovieVector3Tuple | undefined): IAutoMovieVector3 | undefined {
+function turn(
+  point: AutoMovieVector3Tuple | undefined,
+): IAutoMovieVector3 | undefined {
   return point && { x: point[2], y: point[1], z: point[0] };
 }
 
 function warning(value: string, expected: string, reason: string): Finding {
-  return { ...humanFinding("human.profile", "unsupported", [], expected, reason, value), severity: "warning" };
+  return {
+    ...humanFinding("human.profile", "unsupported", [], expected, reason, value),
+    severity: "warning",
+  };
 }

@@ -39,26 +39,47 @@ export function beginMass(
   const { passes, staging, schedule } = timed;
   const { bodies, interval } = phases[0]!;
   const { start } = interval;
-  const isFirst: boolean = start === schedule.seconds[staging.bodies[body]!.from]!;
+  const isFirst: boolean = start ===
+    schedule.seconds[staging.bodies[body]!.from]!;
   if (!isFirst || !isLed) {
-    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(start, isFirst ? "right" : "left");
+    const state: IAutoMovieStagingResult<IMassState> = massOver(timed, pieces, bodies)(
+      start,
+      isFirst ? "right" : "left",
+    );
     if (!state.success) return state;
     const { centre, velocity, turning } = state.value;
-    const before: IAutoMovieResolvedMass | null = isLed ? massDuring(masses, body, start, "left") : null;
+    const before: IAutoMovieResolvedMass | null = isLed
+      ? massDuring(masses, body, start, "left")
+      : null;
     return {
       success: true,
-      value: { centre, velocity, turning, acceleration: before && readMass(before, before.centre, start).change },
+      value: {
+        centre,
+        velocity,
+        turning,
+        acceleration: before && readMass(before, before.centre, start).change,
+      },
     };
   }
 
-  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({ passes, staging });
+  const starts: IAutoMovieStagingResult<IAutoMovieResolvedPose> = placeStarts({
+    passes,
+    staging,
+  });
   if (!starts.success) return starts;
   const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-    passes, staging, pieces, bodies: [body], second: start, side: "right",
+    passes,
+    staging,
+    pieces,
+    bodies: [body],
+    second: start,
+    side: "right",
   });
   if (!pose.success) return pose;
   const { root, values }: IAutoMovieResolvedPose.IBody = pose.value.bodies[0]!;
-  const stated: IAutoMovieResolvedPose.IBody | undefined = starts.value.bodies.find((one) => one.body === body);
+  const stated: IAutoMovieResolvedPose.IBody | undefined = starts.value.bodies.find(
+    (one) => one.body === body,
+  );
   // What it carries goes along, so its speed is written as curves that the others are read from.
   const { place, attitude } = relativeMotion(WORLD, {
     at: root,
@@ -72,7 +93,14 @@ export function beginMass(
     kind,
     width: kind === "scalar" ? 1 : kind === "place" ? 3 : 4,
     times: Float64Array.of(start, start + 1),
-    coefficients: Float64Array.from(Array.from(from).flatMap((value, component) => [value, rates[component]!, 0, 0])),
+    coefficients: Float64Array.from(
+      Array.from(from).flatMap((value, component) => [
+        value,
+        rates[component]!,
+        0,
+        0,
+      ]),
+    ),
   });
   const entry: IAutoMovieResolvedPieces = {
     body,
@@ -80,7 +108,9 @@ export function beginMass(
     holder: -1,
     place: moving("place", place.values, place.rates),
     attitude: moving("attitude", attitude.values, attitude.rates),
-    coordinates: Array.from(values, (value, coordinate) => moving("scalar", [value], [stated?.rates?.[coordinate] ?? 0])),
+    coordinates: Array.from(values, (value, coordinate) =>
+      moving("scalar", [value], [stated?.rates?.[coordinate] ?? 0]),
+    ),
     still: values,
   };
   const state: IAutoMovieStagingResult<IMassState> = massOver(
@@ -90,5 +120,8 @@ export function beginMass(
   )(start, "right");
   if (!state.success) return state;
   const { centre, velocity, turning } = state.value;
-  return { success: true, value: { centre, velocity, turning, acceleration: null } };
+  return {
+    success: true,
+    value: { centre, velocity, turning, acceleration: null },
+  };
 }

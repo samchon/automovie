@@ -11,8 +11,15 @@ import type { IAutoMovieAngleRange as Range } from "@automovie/interface";
 export function splitAngle(props: splitAngle.IProps): splitAngle.ISplit {
   const { from, delta, share, ranges: [one, two] } = props;
   const wanted: number = from[0] + from[1] + delta;
-  const total: number = Math.min(one.max + two.max, Math.max(one.min + two.min, wanted));
-  const first: number = Math.max(one.min, total - two.max, Math.min(one.max, total - two.min, from[0] + share * delta));
+  const total: number = Math.min(
+    one.max + two.max,
+    Math.max(one.min + two.min, wanted),
+  );
+  const first: number = Math.max(
+    one.min,
+    total - two.max,
+    Math.min(one.max, total - two.min, from[0] + share * delta),
+  );
   return { angles: [first, total - first], rest: wanted - total };
 }
 

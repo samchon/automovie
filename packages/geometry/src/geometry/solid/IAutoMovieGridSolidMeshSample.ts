@@ -1,4 +1,7 @@
-import type { AutoMovieVector2Tuple, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieVector2Tuple,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 /** One locally evaluated, not yet published sampling point. */
 export interface IAutoMovieGridSolidMeshSample {

@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieCompilerModel,
+  IAutoMovieMotionMovementClothClosure as Closure,
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionMovementClothDressing as Dressing,
+  IAutoMovieCompilerModel,
   IAutoMovieConstraintError,
   IAutoMovieGarmentClosure,
   IAutoMovieGarmentTopology,
   IAutoMovieMotionError,
   IAutoMovieMotionMoved,
-  IAutoMovieMotionMovementClothClosure as Closure,
-  IAutoMovieMotionMovementClothDressing as Dressing,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionOccurrence,
   IAutoMoviePerformanceReader as Reader,
@@ -34,10 +34,20 @@ export function bindGarment(
   reader: Reader,
   complete: () => Reader | undefined = () => reader,
 ): IAutoMovieMotionMovementOutput["value"] {
-  function fail(axis: string, value: unknown, reason: string): IAutoMovieMotionMovementOutput["value"] {
-    return { success: false, value: null, errors: [movementFinding(occurrence, axis, value, reason)] };
+  function fail(
+    axis: string,
+    value: unknown,
+    reason: string,
+  ): IAutoMovieMotionMovementOutput["value"] {
+    return {
+      success: false,
+      value: null,
+      errors: [movementFinding(occurrence, axis, value, reason)],
+    };
   }
-  const subject = movement.type === "clothClosure" ? movement.garment : movement.item;
+  const subject = movement.type === "clothClosure"
+    ? movement.garment
+    : movement.item;
   const props = retainedPropsOf(reader);
   const soft = props?.declarations.find((prop) => prop.id === subject)?.soft;
   const material = props?.materials?.get(subject);
@@ -52,8 +62,13 @@ export function bindGarment(
     if (dressing.type !== "reference" || (cloth.type === "layer" &&
         (cloth.layer !== layer || cloth.dressing.id !== dressing.id)))
       return fail("topology", layer, "Select the staged layer by its named dressing.");
-    const result = model.product({ target: "dressing", id: dressing.id, scope: dressing.scope }, { type: "layers" });
-    if (!result.success) return { success: false, value: null, errors: result.errors.map((cause) =>
+    const result = model.product(
+      { target: "dressing", id: dressing.id, scope: dressing.scope },
+      { type: "layers" },
+    );
+    if (!result.success) return { success: false, value: null, errors: result.errors.map((
+      cause,
+    ) =>
       movementFinding(occurrence, "topology", cause.value, cause.reason, "parameter", cause)) };
     const cut = result.value.find((row) => row.id === layer)?.cut;
     if (!cut?.topology) return fail("topology", layer, "Select a sewn layer.");
@@ -74,20 +89,31 @@ export function bindGarment(
     return fail("topology", subject, "Match the staged particles, masses and triangles to the declared cut.");
   const { start, end } = reader.interval;
   const { fixedStepDuration: dt, maxSteps } = cloth.solver;
-  const stepAt = input ? Soft.prepareSoftBodyStepAt(input.domain) : (time: number) => Math.floor(time / dt);
+  const stepAt = input
+    ? Soft.prepareSoftBodyStepAt(input.domain)
+    : (time: number) => Math.floor(time / dt);
   const last: number = stepAt(end);
-  if (start !== 0 || dt <= 0 || last > maxSteps || (input && last >= input.boundaries.length))
+  if (
+    start !== 0 ||
+    dt <= 0 ||
+    last > maxSteps ||
+    (input &&
+    last >= input.boundaries.length)
+  )
     return fail("garment", subject, "Supply the complete material clock from film zero.");
   const times: Set<number> = new Set([end]);
   for (let i: number = 0; i <= last; ++i) times.add(Math.min(end, i * dt));
-  const spans = movement.type === "clothClosure" ? movement.strokes : [...movement.supports, ...movement.passages];
+  const spans = movement.type === "clothClosure"
+    ? movement.strokes
+    : [...movement.supports, ...movement.passages];
   for (const span of spans) {
     if (span.start < start || span.start >= span.end || span.end > end)
       return fail("interval", span.start, "Place each interval inside the material history.");
     times.add(span.start);
     times.add(span.end);
     if ("time" in span) {
-      if (span.time <= span.start || span.time >= span.end) return fail("passages", span.time, "Cross inside the passage.");
+      if (span.time <= span.start || span.time >= span.end)
+        return fail("passages", span.time, "Cross inside the passage.");
       times.add(span.time);
     }
   }
@@ -97,29 +123,64 @@ export function bindGarment(
     const result = reader.soft(subject, { filmSecond: time });
     if (!result.success) return result;
     // The particles that a cut made come after those of the sewn cloth.
-    if (cuts ? result.value.length < 3 * topology.masses.length : result.value.length !== 3 * topology.masses.length)
+    if (
+      cuts ? result.value.length < 3 * topology.masses.length : result.value.length !== 3 * topology.masses.length
+    )
       return fail("garment", subject, "The material history must retain every physical particle in cut order.");
     keys.push({ time, step: stepAt(time), positions: result.value });
   }
   const solved = movement.type === "clothClosure"
     ? closeGarment(reader, movement, topology, closures, keys, material)
-    : dressGarment(reader, movement, topology, keys, soft?.type === "clothFollow" ? soft.wearer : undefined);
+    : dressGarment(
+        reader,
+        movement,
+        topology,
+        keys,
+        soft?.type === "clothFollow" ? soft.wearer : undefined,
+      );
   if (!solved.success) return refuse(solved.errors);
   const played = playBranch(complete() ?? reader, subject, solved.value);
   if (!played.success) return refuse(played.errors);
-  return { success: true, value: { bodies: [], cloth: show(solved.value.keys), performance: played.value } };
+  return {
+    success: true,
+    value: {
+      bodies: [],
+      cloth: show(solved.value.keys),
+      performance: played.value,
+    },
+  };
 
-  function refuse(errors: readonly (IAutoMovieConstraintError | IAutoMovieMotionError)[]): IAutoMovieMotionMovementOutput["value"] {
-    return { success: false, value: null, errors: errors.map((error) =>
-      error.domain === "motion" ? {
-        ...movementFinding(occurrence, error.axis, error.value, error.reason, error.kind),
-        expected: error.expected, fix: error.fix, location: error.location,
-      } : { ...error, segments: [...occurrence.path, error.path], sources: [], iterations: occurrence.iterations }) };
+  function refuse(
+    errors: readonly (IAutoMovieConstraintError | IAutoMovieMotionError)[],
+  ): IAutoMovieMotionMovementOutput["value"] {
+    return {
+      success: false,
+      value: null,
+      errors: errors.map((error) =>
+        error.domain === "motion"
+          ? {
+              ...movementFinding(occurrence, error.axis, error.value, error.reason, error.kind),
+              expected: error.expected,
+              fix: error.fix,
+              location: error.location,
+            }
+          : {
+              ...error,
+              segments: [...occurrence.path, error.path],
+              sources: [],
+              iterations: occurrence.iterations,
+            },
+      ),
+    };
   }
 }
 
 /** Read the last of a garment's keys at or before each film second. */
-function show(frames: readonly IGarmentKey[]): (time: number) => IAutoMovieMotionMoved.ICloth {
+function show(
+  frames: readonly IGarmentKey[],
+): (
+  time: number,
+) => IAutoMovieMotionMoved.ICloth {
   return (time) => {
     const key = frames[routeIndex(frames, time, (row) => row.time)]!;
     return { step: key.step, positions: [...key.positions] };

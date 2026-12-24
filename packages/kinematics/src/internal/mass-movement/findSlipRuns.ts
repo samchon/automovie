@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieTolerance, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieTolerance,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ContactSlip } from "./ContactSlip";
 import type { ISlipRun } from "./ISlipRun";
@@ -9,19 +13,6 @@ const PARTS: number = 8;
 
 /** Part of the whole time below which a run that begins or ends beside a knot begins or ends there. */
 const BESIDE: number = 1 / 100;
-
-/** A slip at a second of a stretch. */
-interface ISample {
-  readonly stretch: IAutoMovieMotionInterval;
-  readonly second: number;
-  readonly slip: Vector;
-}
-
-/** A run with the way that it slides, metres. */
-interface IOpenRun {
-  readonly first: number;
-  readonly parts: ISample[];
-}
 
 /**
  * Find the times in which a contact slides on.
@@ -33,7 +24,11 @@ interface IOpenRun {
  * @param knots Seconds at which the movement of a side begins a new piece, with both ends, rising.
  * @returns Nothing where the slip cannot be read.
  */
-export function findSlipRuns(slip: ContactSlip, knots: readonly number[], { distance, time }: IAutoMovieTolerance): readonly ISlipRun[] | null {
+export function findSlipRuns(
+  slip: ContactSlip,
+  knots: readonly number[],
+  { distance, time }: IAutoMovieTolerance,
+): readonly ISlipRun[] | null {
   const whole: number = knots.at(-1)! - knots[0]!;
   if (!(whole > 0)) return [];
   const still: number = distance / whole;
@@ -43,7 +38,9 @@ export function findSlipRuns(slip: ContactSlip, knots: readonly number[], { dist
     const read = (count: number): readonly ISample[] | null => {
       const found: ISample[] = [];
       for (let part: number = 0; part <= count; ++part) {
-        const second: number = part === count ? end : stretch.start + (part * (end - stretch.start)) / count;
+        const second: number = part === count
+          ? end
+          : stretch.start + (part * (end - stretch.start)) / count;
         const one: Vector | null = slip(stretch, second);
         if (!one) return null;
         found.push({ stretch, second, slip: one });
@@ -51,13 +48,21 @@ export function findSlipRuns(slip: ContactSlip, knots: readonly number[], { dist
       return found;
     };
     const coarse: readonly ISample[] | null = read(2);
-    const fine: readonly ISample[] | null = coarse?.some((one) => V.length(one.slip) > still) ? read(PARTS) : coarse;
+    const fine: readonly ISample[] | null = coarse?.some(
+      (one) => V.length(one.slip) > still,
+    )
+      ? read(PARTS)
+      : coarse;
     if (!fine) return null;
     samples.push(...fine);
   }
 
   /** Halve the time between two samples of one stretch until it is as short as an instant may be wrong. */
-  const part = (before: ISample, after: ISample, holds: (one: Vector) => boolean): readonly [last: number, first: number] => {
+  const part = (
+    before: ISample,
+    after: ISample,
+    holds: (one: Vector) => boolean,
+  ): readonly [last: number, first: number] => {
     let [low, high]: [number, number] = [before.second, after.second];
     if (before.stretch !== after.stretch) return [low, high];
     while (high - low > time) {
@@ -76,7 +81,8 @@ export function findSlipRuns(slip: ContactSlip, knots: readonly number[], { dist
     let [sum, way]: [Vector, number] = [{ x: 0, y: 0, z: 0 }, 0];
     for (const [index, one] of parts.slice(1).entries()) {
       const before: ISample = parts[index]!;
-      sum = V.addScaled(sum, V.add(before.slip, one.slip), (one.second - before.second) / 2);
+      sum =
+        V.addScaled(sum, V.add(before.slip, one.slip), (one.second - before.second) / 2);
       way = Math.max(way, V.length(sum));
     }
     runs.push({ from: first, to: last, first, last, way });
@@ -93,13 +99,19 @@ export function findSlipRuns(slip: ContactSlip, knots: readonly number[], { dist
         (run as IOpenRun).parts.push(sample);
         continue;
       }
-      const [low, high] = part(last, sample, (one) => V.length(one) > still && V.dot(one, last.slip) > 0);
+      const [low, high] = part(
+        last,
+        sample,
+        (one) => V.length(one) > still && V.dot(one, last.slip) > 0,
+      );
       close(low);
       if (turns) run = { first: high, parts: [sample] };
       continue;
     }
     if (!isFast) continue;
-    const [, first]: readonly [number, number] = last ? part(last, sample, (one) => V.length(one) <= still) : [0, sample.second];
+    const [, first]: readonly [number, number] = last
+      ? part(last, sample, (one) => V.length(one) <= still)
+      : [0, sample.second];
     run = { first, parts: [sample] };
   }
   if (run) close(before!.second);
@@ -107,15 +119,34 @@ export function findSlipRuns(slip: ContactSlip, knots: readonly number[], { dist
   // The slip rises from 0 and falls to it, and there its speed is that of a rest. A run begins where that is a knot.
   const sliding = runs.filter(({ way }) => way > 2 * distance);
   const beside = (second: number, low: number, high: number): number =>
-    knots.find((knot) => knot >= low && knot <= high && Math.abs(knot - second) <= BESIDE * whole) ?? second;
+    knots.find((knot) => knot >= low && knot <= high && Math.abs(knot - second) <= BESIDE * whole) ??
+      second;
   const settled: ISlipRun[] = [];
   for (const [index, { first, last }] of sliding.entries()) {
     const known: ISlipRun | undefined = settled.at(-1);
-    const joins: boolean = known !== undefined && first - known.last <= 2 * time;
-    const from: number = joins ? known!.to : beside(first, (known?.to ?? knots[0])!, first);
+    const joins: boolean = known !== undefined &&
+      first - known.last <= 2 * time;
+    const from: number = joins
+      ? known!.to
+      : beside(first, (known?.to ?? knots[0])!, first);
     const next: number | undefined = sliding[index + 1]?.first;
-    const to: number = next !== undefined && next - last <= 2 * time ? last : beside(last, last, (next ?? knots.at(-1))!);
+    const to: number = next !== undefined && next - last <= 2 * time
+      ? last
+      : beside(last, last, (next ?? knots.at(-1))!);
     if (to > from) settled.push({ from, to, first, last });
   }
   return settled;
+}
+
+/** A slip at a second of a stretch. */
+interface ISample {
+  readonly stretch: IAutoMovieMotionInterval;
+  readonly second: number;
+  readonly slip: Vector;
+}
+
+/** A run with the way that it slides, metres. */
+interface IOpenRun {
+  readonly first: number;
+  readonly parts: ISample[];
 }

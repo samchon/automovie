@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieJointPose, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieJointPose,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IJoiningCore } from "./IJoiningCore";
 import type { IJoiningDigit } from "./IJoiningDigit";
@@ -22,15 +25,31 @@ export function fingerHook(digit: IJoiningDigit, radius: number): {
   readonly hung: IJoiningCore;
 } {
   const { links, place } = digit;
-  const straight: readonly IAutoMovieJointPose[] = links.map((link) => linkPose(link, 0));
-  const bent: readonly IAutoMovieJointPose[] = links.map((link, i) => linkPose(link, i === 0 ? 0 : link.flexion.max));
+  const straight: readonly IAutoMovieJointPose[] = links.map((link) =>
+    linkPose(link, 0),
+  );
+  const bent: readonly IAutoMovieJointPose[] = links.map((link, i) =>
+    linkPose(link, i === 0 ? 0 : link.flexion.max),
+  );
   const [base, joint] = place(straight)[0]!;
   const along: Vector = V.normalize(V.subtract(joint, base));
   const [, tip] = place(bent)[1]!;
   const bend: Vector = V.subtract(tip, joint);
-  const inside: Vector = V.normalize(V.addScaled(bend, along, -V.dot(bend, along)));
-  const centre: Vector = V.addScaled(V.addScaled(joint, along, -(radius + links[1]!.radius)), inside, radius + links[0]!.radius);
+  const inside: Vector = V.normalize(
+    V.addScaled(bend, along, -V.dot(bend, along)),
+  );
+  const centre: Vector = V.addScaled(
+    V.addScaled(joint, along, -(radius + links[1]!.radius)),
+    inside,
+    radius + links[0]!.radius,
+  );
   // The finger is longer than the hook is wide.
-  const across: Vector = V.scale(V.cross(along, inside), radius + links[0]!.radius);
-  return { way: [straight, bent], hung: { ends: [V.subtract(centre, across), V.add(centre, across)], radius } };
+  const across: Vector = V.scale(
+    V.cross(along, inside),
+    radius + links[0]!.radius,
+  );
+  return {
+    way: [straight, bent],
+    hung: { ends: [V.subtract(centre, across), V.add(centre, across)], radius },
+  };
 }

@@ -1,51 +1,51 @@
-import { MAXIMUM } from "./MAXIMUM";
-import { ARRIVAL } from "./ARRIVAL";
-import { LOOKAHEAD } from "./LOOKAHEAD";
-import { NEIGHBOURHOOD } from "./NEIGHBOURHOOD";
-import { HORIZON } from "./HORIZON";
-import { RELAXATION } from "./RELAXATION";
-import { AutoMoviePhysicsTrajectory as Physics } from "@automovie/physics";
 import type {
   IAutoMovieCrowdAgent,
   IAutoMovieIntegrateMotionTrajectory,
   IAutoMovieSolveHalfPlaneProgram,
   IAutoMovieSteerCrowd,
 } from "@automovie/interface";
+import { AutoMoviePhysicsTrajectory as Physics } from "@automovie/physics";
 
-import type { ISteerCrowdContactLaw } from "./ISteerCrowdContactLaw";
-import { prepareSteerCrowdContact } from "./prepareSteerCrowdContact";
+import { ARRIVAL } from "./ARRIVAL";
+import type { Distance } from "./Distance";
+import { HORIZON } from "./HORIZON";
 import type { IAgent } from "./IAgent";
 import type { IChange } from "./IChange";
 import type { IFollowResult } from "./IFollowResult";
 import type { IHit } from "./IHit";
+import type { IMeeting } from "./IMeeting";
+import type { IObstacleReader } from "./IObstacleReader";
 import type { IPath } from "./IPath";
+import type { IPlaced } from "./IPlaced";
+import type { IPush } from "./IPush";
+import type { IResult as ISteerCrowdContactsResult } from "./IResult";
+import type { ISeated } from "./ISeated";
+import type { ISteerCrowdContactLaw } from "./ISteerCrowdContactLaw";
+import type { ISteerCrowdTrajectory } from "./ISteerCrowdTrajectory";
+import type { IWalker } from "./IWalker";
+import { LOOKAHEAD } from "./LOOKAHEAD";
+import { MAXIMUM } from "./MAXIMUM";
+import { NEIGHBOURHOOD } from "./NEIGHBOURHOOD";
+import type { Query } from "./Query";
+import { RELAXATION } from "./RELAXATION";
 import { compare } from "./compare";
 import { edgesOf } from "./edgesOf";
 import { pathOf } from "./pathOf";
 import { planAgent } from "./planAgent";
+import { prepareAt } from "./prepareAt";
 import { prepareCapacity } from "./prepareCapacity";
 import { prepareChange } from "./prepareChange";
 import { prepareDiscs } from "./prepareDiscs";
 import { prepareFollow } from "./prepareFollow";
 import { prepareFootprint } from "./prepareFootprint";
-import { prepareSignedDistance } from "./prepareSignedDistance";
-import { prepareVelocity } from "./prepareVelocity";
-import type { Distance } from "./Distance";
-import type { IResult as ISteerCrowdContactsResult } from "./IResult";
-import type { ISeated } from "./ISeated";
-import type { Query } from "./Query";
-import { prepareSteerCrowdNeighbours } from "./prepareSteerCrowdNeighbours";
-import { steerCrowdContacts } from "./steerCrowdContacts";
-import { solveHalfPlaneProgram } from "./solveHalfPlaneProgram";
-import type { IMeeting } from "./IMeeting";
-import type { IObstacleReader } from "./IObstacleReader";
-import type { IPlaced } from "./IPlaced";
-import type { IPush } from "./IPush";
-import type { ISteerCrowdTrajectory } from "./ISteerCrowdTrajectory";
-import type { IWalker } from "./IWalker";
-import { prepareAt } from "./prepareAt";
 import { preparePlaceObstacle } from "./preparePlaceObstacle";
 import { preparePush } from "./preparePush";
+import { prepareSignedDistance } from "./prepareSignedDistance";
+import { prepareSteerCrowdContact } from "./prepareSteerCrowdContact";
+import { prepareSteerCrowdNeighbours } from "./prepareSteerCrowdNeighbours";
+import { prepareVelocity } from "./prepareVelocity";
+import { solveHalfPlaneProgram } from "./solveHalfPlaneProgram";
+import { steerCrowdContacts } from "./steerCrowdContacts";
 
 /**
  * Integrate coupled steering from automovie c86e551a, motion-crowd/crowdSteer.
@@ -171,9 +171,7 @@ export function crowdSteer(
       return {
         place: (t: number): IPlaced => placeObstacle(footprint(t), velocity(t)),
         distanceAt: (t: number): Distance =>
-          prepareSignedDistance(
-            edgesOf(footprint(t)),
-          ),
+          prepareSignedDistance(edgesOf(footprint(t))),
       };
     },
   );
@@ -202,10 +200,7 @@ export function crowdSteer(
     );
     const near: Query = neighbours(
       x,
-      Math.max(
-        NEIGHBOURHOOD,
-        2 * (widest + fastest * t0),
-      ),
+      Math.max(NEIGHBOURHOOD, 2 * (widest + fastest * t0)),
     );
     const dx: number[] = new Array<number>(4 * n).fill(0);
     const placed: readonly IPlaced[] = obstacleReaders.map(

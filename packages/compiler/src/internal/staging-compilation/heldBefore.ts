@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+} from "@automovie/interface";
 
 import type { ITimed } from "./ITimed";
 import { statementInterval } from "./statementInterval";
@@ -12,14 +15,28 @@ import { statementInterval } from "./statementInterval";
  *
  * @param statement Number of the goal.
  */
-export function heldBefore({ staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">, statement: number): number {
+export function heldBefore(
+  { staging, schedule: { seconds } }: Pick<ITimed, "staging" | "schedule">,
+  statement: number,
+): number {
   const wanted: IAutoMovieResolvedFrame = staging.statements[statement]!.frames[1]!;
-  const { start: second }: IAutoMovieMotionInterval = statementInterval(staging, seconds, statement);
+  const { start: second }: IAutoMovieMotionInterval = statementInterval(
+    staging,
+    seconds,
+    statement,
+  );
   if (wanted.type !== "fixed" || wanted.body === -1) return seconds[0]!;
-  const held: readonly number[] = staging.statements.flatMap((other, number): readonly number[] => {
+  const held: readonly number[] = staging.statements.flatMap((
+    other,
+    number,
+  ): readonly number[] => {
     const { type } = other.statement;
-    if (number === statement || (type !== "goal" && type !== "relation")) return [];
-    if (!other.frames.some((frame) => frame.type === "fixed" && frame.body === wanted.body && frame.link === wanted.link)) return [];
+    if (number === statement || (type !== "goal" && type !== "relation"))
+      return [];
+    if (
+      !other.frames.some((frame) => frame.type === "fixed" && frame.body === wanted.body && frame.link === wanted.link)
+    )
+      return [];
     const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
     return [start, end].filter((one) => one < second);
   });

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ICurveStretch } from "./ICurveStretch";
 
@@ -14,10 +17,25 @@ export function curveStretch(
   { start, end }: IAutoMovieMotionInterval,
 ): ICurveStretch | null {
   const passes: number = curve.repeats?.count ?? 1;
-  const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, start, "right", passes);
+  const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+    curve.times,
+    start,
+    "right",
+    passes,
+  );
   if (end > start) {
-    const last = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(curve.times, end, "left", passes);
-    if (last.piece !== spot.piece || last.pass !== spot.pass || last.outside !== spot.outside) return null;
+    const last = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+      curve.times,
+      end,
+      "left",
+      passes,
+    );
+    if (
+      last.piece !== spot.piece ||
+      last.pass !== spot.pass ||
+      last.outside !== spot.outside
+    )
+      return null;
   }
   const coefficients: Float64Array = new Float64Array(4 * curve.width);
   for (let c: number = 0; c < curve.width; ++c) {

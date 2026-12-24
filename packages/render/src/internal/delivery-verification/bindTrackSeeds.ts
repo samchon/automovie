@@ -1,8 +1,8 @@
 import type {
   IAutoMovieDrawnPass,
+  IAutoMovieDrawnSurfacePoint,
   IAutoMovieInspectionPickHit,
   IAutoMovieResult,
-  IAutoMovieDrawnSurfacePoint,
   IAutoMovieTrackSeed,
   IAutoMovieVideoEncodingError,
 } from "@automovie/interface";
@@ -33,9 +33,11 @@ export async function bindTrackSeeds(
     if (seed.id.trim() === "") reason = `Track ${index} has a blank id`;
     else if (ids.has(seed.id)) reason = `Track "${seed.id}" is named twice`;
     else if (times[seed.frame] === undefined)
-      reason = `Track "${seed.id}" starts at frame ${seed.frame}, outside the film's ${times.length} frames`;
+      reason =
+        `Track "${seed.id}" starts at frame ${seed.frame}, outside the film's ${times.length} frames`;
     else if (!isFraction(seed.u) || !isFraction(seed.v))
-      reason = `Track "${seed.id}" starts at ${seed.u}:${seed.v}, outside the picture`;
+      reason =
+        `Track "${seed.id}" starts at ${seed.u}:${seed.v}, outside the picture`;
     else {
       ids.add(seed.id);
       const shared: number[] | undefined = frames.get(seed.frame);

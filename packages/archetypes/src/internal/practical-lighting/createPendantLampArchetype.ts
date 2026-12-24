@@ -10,9 +10,6 @@ import { LIGHT_COLORS } from "./LIGHT_COLORS";
 import { drawLight } from "./drawLight";
 import { shadeWall } from "./shadeWall";
 
-type Dimension = AutoMovieArchetypePendantLamp.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A hollow shade hanging mouth down on its cord from a ceiling hook at the
  * origin, about which the whole lamp swings both ways until the shade's upper
@@ -134,3 +131,6 @@ export function createPendantLampArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypePendantLamp.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

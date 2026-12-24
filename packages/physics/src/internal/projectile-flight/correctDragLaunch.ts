@@ -16,9 +16,6 @@ import { AutoMoviePhysicsTrajectory } from "../../physics/dynamics/AutoMoviePhys
 import { AIR_DENSITY } from "../physical-air/AIR_DENSITY";
 import { prepareProjectileDragFlight } from "./prepareProjectileDragFlight";
 
-/** Corrections after which a first guess counts as unsuited, as in Orekit's `MAX_ITER`. */
-const CORRECTIONS: number = 30;
-
 /**
  * Correct a drag-free launch until the flight through still air meets its point.
  *
@@ -61,18 +58,32 @@ export function correctDragLaunch(
   }
   const range: number = Math.hypot(delta.x, delta.z);
   const gravity: IAutoMovieVector3 = Gravity.down();
-  const k: number = (AIR_DENSITY * drag.coefficient * drag.area) / drag.mass / 2;
+  const k: number = (AIR_DENSITY *
+    drag.coefficient *
+    drag.area) /
+    drag.mass /
+    2;
 
   function arrive(guess: IGuess): IArrival | null {
     try {
-      const flight: IAutoMovieProjectileFlight = prepareProjectileDragFlight({
-        origin: { x: 0, y: 0, z: 0 }, velocity: { x: guess.u, y: guess.v, z: 0 }, gravity, drag,
-      }, guess.time);
-      const { position, velocity }: IAutoMovieProjectileState = flight.at(guess.time);
+      const flight: IAutoMovieProjectileFlight = prepareProjectileDragFlight(
+        {
+          origin: { x: 0, y: 0, z: 0 },
+          velocity: { x: guess.u, y: guess.v, z: 0 },
+          gravity,
+          drag,
+        },
+        guess.time,
+      );
+      const { position, velocity }: IAutoMovieProjectileState = flight.at(
+        guess.time,
+      );
       const x: number = range - position.x;
       const y: number = delta.y - position.y;
       const error: number = Math.hypot(x, y);
-      return Math3.overflowsBinary64(error) ? null : { guess, x, y, error, velocity, step: flight.step };
+      return Math3.overflowsBinary64(error)
+        ? null
+        : { guess, x, y, error, velocity, step: flight.step };
     } catch (cause) {
       if (cause instanceof RangeError) return null;
       throw cause;
@@ -97,7 +108,11 @@ export function correctDragLaunch(
     }).value.at(guess.time).x;
   }
 
-  let now: IArrival | null = arrive({ u: Math.hypot(launch.x, launch.z), v: launch.y, time: duration });
+  let now: IArrival | null = arrive({
+    u: Math.hypot(launch.x, launch.z),
+    v: launch.y,
+    time: duration,
+  });
   let side: number | undefined;
   for (let i: number = 0; now !== null && now.error > Film.FILM_REFINEMENT; ++i) {
     if (i === CORRECTIONS) return null;
@@ -106,10 +121,17 @@ export function correctDragLaunch(
     const [xu, yu, xv, yv] = [phi[2]!, phi[3]!, phi[6]!, phi[7]!];
     const speed: number = Math.hypot(guess.u, guess.v);
     // Columns of the first unknown and the second one.
-    const first: readonly [number, number] = "duration" in aim ? [xu, yu]
-      : aim.type === "angle" ? [(guess.u * xu + guess.v * xv) / speed, (guess.u * yu + guess.v * yv) / speed]
-      : [guess.u * xv - guess.v * xu, guess.u * yv - guess.v * yu];
-    const second: readonly [number, number] = "duration" in aim ? [xv, yv] : [velocity.x, velocity.y];
+    const first: readonly [number, number] = "duration" in aim
+      ? [xu, yu]
+      : aim.type === "angle"
+        ? [
+            (guess.u * xu + guess.v * xv) / speed,
+            (guess.u * yu + guess.v * yv) / speed,
+          ]
+        : [guess.u * xv - guess.v * xu, guess.u * yv - guess.v * yu];
+    const second: readonly [number, number] = "duration" in aim
+      ? [xv, yv]
+      : [velocity.x, velocity.y];
     const det: number = first[0] * second[1] - first[1] * second[0];
     // The sign changes where the low and the high arc of one speed meet. Beyond
     // it the correction would follow the other arc.
@@ -118,13 +140,28 @@ export function correctDragLaunch(
     const a: number = (x * second[1] - y * second[0]) / det;
     const b: number = (first[0] * y - first[1] * x) / det;
     let next: IArrival | null = null;
-    for (let share: number = 1; share * error > Film.FILM_REFINEMENT; share /= 2) {
+    for (
+      let share: number = 1;
+      share * error > Film.FILM_REFINEMENT;
+      share /= 2
+    ) {
       const trial: IGuess = "duration" in aim
         ? { u: guess.u + share * a, v: guess.v + share * b, time: guess.time }
         : aim.type === "angle"
-          ? { u: guess.u * (1 + share * a / speed), v: guess.v * (1 + share * a / speed), time: guess.time + share * b }
+          ? {
+              u: guess.u * (1 + share * a / speed),
+              v: guess.v * (1 + share * a / speed),
+              time: guess.time + share * b,
+            }
           : { ...turned(guess, share * a), time: guess.time + share * b };
-      if (trial.time <= 0 || (!("duration" in aim) && aim.type === "angle" && speed + share * a <= 0)) continue;
+      if (
+        trial.time <= 0 ||
+        (!("duration" in
+        aim) &&
+        aim.type === "angle" &&
+        speed + share * a <= 0)
+      )
+        continue;
       const reached: IArrival | null = arrive(trial);
       if (reached && reached.error < error) {
         next = reached;
@@ -135,8 +172,12 @@ export function correctDragLaunch(
   }
   if (!now) return null;
   const { u, v, time }: IGuess = now.guess;
-  return { time, velocity: range > 0
-    ? { x: (delta.x / range) * u, y: v, z: (delta.z / range) * u } : { x: 0, y: v, z: 0 } };
+  return {
+    time,
+    velocity: range > 0
+      ? { x: (delta.x / range) * u, y: v, z: (delta.z / range) * u }
+      : { x: 0, y: v, z: 0 },
+  };
 
   function turned({ u, v }: IGuess, angle: number): Pick<IGuess, "u" | "v"> {
     const c: number = Math.cos(angle);
@@ -144,3 +185,6 @@ export function correctDragLaunch(
     return { u: u * c - v * s, v: u * s + v * c };
   }
 }
+
+/** Corrections after which a first guess counts as unsuited, as in Orekit's `MAX_ITER`. */
+const CORRECTIONS: number = 30;

@@ -10,18 +10,6 @@ import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import type { IDeviceEdgeButton } from "./IDeviceEdgeButton";
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** The plate round the key is this much longer than it. */
-const PLATE = 1.2;
-
-/** The opening round the key, of the key's own size. */
-const OPENING = 1.08;
-
-/** Room for the key's stroke behind it, in strokes. */
-const STROKE = 1.5;
-
 /**
  * A key flush with one edge of an upright case, in a plate that fills a recess
  * of the case's frame. The recess leaves room for its stroke, so a pressed key
@@ -128,6 +116,18 @@ export function declareDeviceEdgeButton(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeDevice.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** The plate round the key is this much longer than it. */
+const PLATE = 1.2;
+
+/** The opening round the key, of the key's own size. */
+const OPENING = 1.08;
+
+/** Room for the key's stroke behind it, in strokes. */
+const STROKE = 1.5;
 
 /** A plain block centred on its origin. */
 function box(

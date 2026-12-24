@@ -6,9 +6,8 @@ import type {
   IAutoMovieJointRevolute,
 } from "@automovie/interface";
 
-import { couplingOf } from "./couplingOf";
-
 import { affordanceTravelRange } from "../affordance-admission/affordanceTravelRange";
+import { couplingOf } from "./couplingOf";
 
 /*
  * An articulation affordance's joint, by the axis its kind moves about or

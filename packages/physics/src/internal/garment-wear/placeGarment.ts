@@ -21,7 +21,11 @@ export function placeGarment(
 ): Float64Array {
   const positions: Float64Array = new Float64Array(3 * topology.flat.length);
   for (const [i, { x, y }] of topology.flat.entries()) {
-    const [aside, up, before] = standGarment(placements[topology.panels[i]!]!, x, y);
+    const [aside, up, before] = standGarment(
+      placements[topology.panels[i]!]!,
+      x,
+      y,
+    );
     positions[3 * i] = at.x + aside * left.x - before * left.z;
     positions[3 * i + 1] = at.y + up;
     positions[3 * i + 2] = at.z + aside * left.z + before * left.x;

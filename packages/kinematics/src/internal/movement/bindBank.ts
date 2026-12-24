@@ -7,12 +7,6 @@ import type { IAutoMovieMotionTrajectory as Path } from "@automovie/interface";
 
 const roll = Q.prepareAxisAngle({ x: 0, y: 0, z: -1 });
 
-/** Balance lateral acceleration with the lift component normal to gravity. */
-function frame({ placement, reverse }: Path.IState, ratio: number) {
-  return { position: { ...placement.translation }, rotation: ratio === 0 ? Q.copy(placement.rotation) :
-    Q.multiply(placement.rotation, roll((reverse ? -1 : 1) * Math.atan(ratio) / Q.DEG2RAD)) };
-}
-
 export function bindBank(plan: Path.IPlan) {
   const start = plan.knots[0]!;
   return {
@@ -35,5 +29,18 @@ export function bindBank(plan: Path.IPlan) {
         acceleration: V.addScaled(V.scale(forward, acceleration), { x: forward.z, y: 0, z: -forward.x }, speed * yaw),
         angularVelocity: V.addScaled({ x: 0, y: yaw, z: 0 }, forward, -tilt) };
     },
+  };
+}
+
+/** Balance lateral acceleration with the lift component normal to gravity. */
+function frame({ placement, reverse }: Path.IState, ratio: number) {
+  return {
+    position: { ...placement.translation },
+    rotation: ratio === 0
+      ? Q.copy(placement.rotation)
+      : Q.multiply(
+          placement.rotation,
+          roll((reverse ? -1 : 1) * Math.atan(ratio) / Q.DEG2RAD),
+        ),
   };
 }

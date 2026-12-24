@@ -99,7 +99,9 @@ export namespace AutoMovieKinematicsMassProof {
    *
    * The cost grows with the pieces of the curves and the corners of the contacts.
    */
-  export function prove(props: IProps): IAutoMovieStagingResult<readonly IReserve[]> {
+  export function prove(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IReserve[]> {
     return proveMassSupport(props);
   }
 }

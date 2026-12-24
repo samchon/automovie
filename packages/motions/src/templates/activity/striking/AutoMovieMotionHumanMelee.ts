@@ -45,7 +45,9 @@ export namespace AutoMovieMotionHumanMelee {
   }
 
   /** Drive the point forward. */
-  export function knifeStab(props: Omit<Fencing.IAttack, "through" | "tip">): IAutoMovieMotionHumanPlay {
+  export function knifeStab(
+    props: Omit<Fencing.IAttack, "through" | "tip">,
+  ): IAutoMovieMotionHumanPlay {
     return {
       ...Fencing.thrust(props),
       name: "knifeStab",
@@ -53,7 +55,9 @@ export namespace AutoMovieMotionHumanMelee {
   }
 
   /** Enter in reverse grip and bring the point down. */
-  export function stabOverhand(props: Omit<ISwing, "handle">): IAutoMovieMotionHumanPlay {
+  export function stabOverhand(
+    props: Omit<ISwing, "handle">,
+  ): IAutoMovieMotionHumanPlay {
     return {
       ...Fencing.cut({
         ...props, from: "above", handle: "reverseGrip", edge: "point",

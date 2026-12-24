@@ -4,8 +4,8 @@ import type {
 
 import type { AutoMovieArchetypeWall } from "../../models/architecture/building/AutoMovieArchetypeWall";
 import { touching } from "../contact-surfaces/touching";
-import { WALL_UNITS } from "./WALL_UNITS";
 import { WALL_MASONRY_MODULE } from "./WALL_MASONRY_MODULE";
+import { WALL_UNITS } from "./WALL_UNITS";
 
 /**
  * A slab of wall on the floor. One with a breach is laid in half-bond masonry,
@@ -24,8 +24,12 @@ export function createWallArchetype(
   const size = { width: length, height, depth: thickness };
   const front = thickness / 2;
   const measure = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measure the finished wall in metres.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measure the finished wall in metres.",
   } as const;
   return {
     type: "model", id: params.id ?? "wall", location: params.location,

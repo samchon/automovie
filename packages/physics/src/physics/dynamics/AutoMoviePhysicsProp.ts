@@ -1,3 +1,4 @@
+import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type {
   IAutoMovieMotionTrajectoryInterval,
   IAutoMovieQuaternion,
@@ -12,7 +13,6 @@ import { preparePhysicalPropRoll } from "../../internal/physical-prop/preparePhy
 import { preparePhysicalPropSlide } from "../../internal/physical-prop/preparePhysicalPropSlide";
 import { preparePhysicalPropSpinDown } from "../../internal/physical-prop/preparePhysicalPropSpinDown";
 import { admitKernelResult } from "../../internal/validation-shared/admitKernelResult";
-import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
 import type { IAutoMoviePhysicsMotionPlan } from "./IAutoMoviePhysicsMotionPlan";
 
 /**

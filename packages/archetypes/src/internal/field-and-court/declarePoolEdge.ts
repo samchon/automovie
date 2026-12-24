@@ -28,9 +28,17 @@ export function declarePoolEdge(
   const deck = { dimension: "deck" } as const;
   const ledge = { dimension: "ledge" } as const;
   const grip = { dimension: "grip" } as const;
-  const wall = ({ operator: "+", left: { dimension: "freeboard" }, right: { dimension: "poolDepth" } } as const);
+  const wall = ({
+    operator: "+",
+    left: { dimension: "freeboard" },
+    right: { dimension: "poolDepth" },
+  } as const);
   // The rest ledge hangs its drawn depth under the water.
-  const rest = ({ operator: "+", left: { operator: "*", left: { dimension: "freeboard" }, right: -1 }, right: { operator: "*", left: { dimension: "ledgeDepth" }, right: -1 } } as const);
+  const rest = ({
+    operator: "+",
+    left: { operator: "*", left: { dimension: "freeboard" }, right: -1 },
+    right: { operator: "*", left: { dimension: "ledgeDepth" }, right: -1 },
+  } as const);
   const edge: IAutoMovieModelDeclaration<
     AutoMovieArchetypePoolEdge.Affordance,
     AutoMovieArchetypePoolEdge.Dimension
@@ -109,15 +117,39 @@ export function declarePoolEdge(
   if ((params.kind) === "deckEdge") return edge;
   // The pedestal stands the hand's room behind the bar and reaches back to the
   // platform's own depth.
-  const setback = { operator: "+", left: grip, right: { dimension: "handRoom" } } as const;
+  const setback = {
+    operator: "+",
+    left: grip,
+    right: { dimension: "handRoom" },
+  } as const;
   const sole = { operator: "-", left: platformSize, right: setback } as const;
-  const behind = { operator: "*", left: -0.5, right: { operator: "+", left: platformSize, right: setback } } as const;
-  const centre = ({ operator: "*", left: { dimension: "platformSize" }, right: -0.5 } as const);
-  const side = ({ operator: "*", left: { dimension: "platformSize" }, right: 0.5 } as const);
-  const hand = ({ operator: "+", left: { dimension: "gripHeight" }, right: { operator: "*", left: { dimension: "freeboard" }, right: -1 } } as const);
+  const behind = {
+    operator: "*",
+    left: -0.5,
+    right: { operator: "+", left: platformSize, right: setback },
+  } as const;
+  const centre = ({
+    operator: "*",
+    left: { dimension: "platformSize" },
+    right: -0.5,
+  } as const);
+  const side = ({
+    operator: "*",
+    left: { dimension: "platformSize" },
+    right: 0.5,
+  } as const);
+  const hand = ({
+    operator: "+",
+    left: { dimension: "gripHeight" },
+    right: { operator: "*", left: { dimension: "freeboard" }, right: -1 },
+  } as const);
   const gripRadius = { operator: "*", left: 0.5, right: grip } as const;
   const barLine = { operator: "*", left: -0.5, right: grip } as const;
-  const rise = ({ operator: "+", left: { dimension: "platformHeight" }, right: { operator: "*", left: { dimension: "freeboard" }, right: -1 } } as const);
+  const rise = ({
+    operator: "+",
+    left: { dimension: "platformHeight" },
+    right: { operator: "*", left: { dimension: "freeboard" }, right: -1 },
+  } as const);
   return {
     ...edge,
     parts: [

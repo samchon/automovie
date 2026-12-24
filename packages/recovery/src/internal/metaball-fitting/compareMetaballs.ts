@@ -66,7 +66,8 @@ export function compareMetaballs(
     }
     const geometries: IGeometry[] = [];
     const saved: Map<string, Artifact.IPart> = new Map();
-    for (const [index, part] of artifact.parts.entries()) saved.set(expected.ids[index]!, part);
+    for (const [index, part] of artifact.parts.entries())
+      saved.set(expected.ids[index]!, part);
     const ids: Set<string> = new Set([
       ...components.keys(),
       ...outputs.keys(),
@@ -120,7 +121,8 @@ export function compareMetaballs(
         };
         for (const other of geometries) {
           if (apart(other, current)) continue;
-          other.query ??= AutoMovieGeometryMeshCrossingQuery.prepare(other.mesh);
+          other.query ??=
+            AutoMovieGeometryMeshCrossingQuery.prepare(other.mesh);
           current.query ??=
             AutoMovieGeometryMeshCrossingQuery.prepare(current.mesh);
           if (other.query.crosses(current.query)) {

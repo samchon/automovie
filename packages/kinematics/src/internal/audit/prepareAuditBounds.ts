@@ -3,7 +3,10 @@ import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface
 import { MotionEnvelope } from "../performance/MotionEnvelope";
 
 /** Share the enclosure across pairs only within one reader and one audit interval. */
-export function prepareAuditBounds(reader: Reader, interval: Reader["interval"]) {
+export function prepareAuditBounds(
+  reader: Reader,
+  interval: Reader["interval"],
+) {
   const envelope = MotionEnvelope.of(reader);
   const known = new Map<string, ReturnType<typeof prepare>>();
   function prepare(id: string) {

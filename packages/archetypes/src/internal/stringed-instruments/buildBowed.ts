@@ -58,7 +58,10 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     sum(bodyLength, scaled(value, neckLength));
   const front: Bind<D> = scaled(0.5, depth);
   /** A height off the belly, in bridge heights. */
-  const off = (value: number): Bind<D> => sum(front, scaled(value, bridgeHeight));
+  const off = (value: number): Bind<D> => sum(
+    front,
+    scaled(value, bridgeHeight),
+  );
   const plate: Bind<D> = scaled(input.plate, depth);
   const bridgeY: Bind<D> = difference(bodyLength, stop);
   const stringRadius: Bind<D> = scaled(input.string / 2, spacing);
@@ -88,11 +91,23 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     y: sum(pegboxEnd, scaled(input.scrollBeyond, neckWidth)),
     z: pegboxZ(pegboxLength),
   };
-  const level = (y: Bind<D>, halfWidth: Bind<D>, halfDepth: Bind<D>, z: Bind<D>) =>
-    chamferedSection<D>("xz", y, halfWidth, halfDepth, scaled(input.sectionChamfer, halfDepth), {
-      x: 0,
-      other: z,
-    });
+  const level = (
+    y: Bind<D>,
+    halfWidth: Bind<D>,
+    halfDepth: Bind<D>,
+    z: Bind<D>,
+  ) =>
+    chamferedSection<D>(
+      "xz",
+      y,
+      halfWidth,
+      halfDepth,
+      scaled(input.sectionChamfer, halfDepth),
+      {
+        x: 0,
+        other: z,
+      },
+    );
   const boardZ = (below: Bind<D>): Bind<D> =>
     difference(face(below), scaled(0.5, boardThickness));
   const upright = (z: Bind<D>, wide: number, thick: number) =>
@@ -137,7 +152,11 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
     id: string,
     outer: readonly (readonly IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, D>[])[],
     color: string,
-  ): Node<IAutoMovieModelElement, D> => ({ id, shape: { type: "loft", outer }, color });
+  ): Node<IAutoMovieModelElement, D> => ({
+    id,
+    shape: { type: "loft", outer },
+    color,
+  });
   return {
     parts: [
       extrudedPart<D>(
@@ -266,7 +285,9 @@ export function buildBowed<D extends string>(input: IBowed<D>): IBowedBody<D> {
       put("body", {}),
       put("back", { z: scaled((input.plate - 1) / 2, depth) }),
       put("belly", { z: scaled((1 - input.plate) / 2, depth) }),
-      ...["neckHeel", "neck", "fingerboard", "pegbox", "bridge", "tailpiece"].map((id) => put(id, {})),
+      ...["neckHeel", "neck", "fingerboard", "pegbox", "bridge", "tailpiece"].map((
+        id,
+      ) => put(id, {})),
       put("nut", { y: alongNeck(1), z: nutTop }, { align: { y: "min", z: "max" } }),
       put("scroll", scroll, across),
       put("scrollEyes", scroll, across),

@@ -12,8 +12,21 @@ import { movePose } from "./movePose";
  */
 export function beginPose(problem: IPoseProblem): IAutoMovieResolvedPose {
   const { props: { near, guess }, freedoms } = problem;
-  if (guess === null) return movePose(problem, near, new Float64Array(freedoms.length));
-  const whole: IAutoMovieResolvedPose = { bodies: near.bodies.map((one) => guess.bodies.find(({ body }) => body === one.body) ?? one) };
+  if (guess === null)
+    return movePose(problem, near, new Float64Array(freedoms.length));
+  const whole: IAutoMovieResolvedPose = {
+    bodies: near.bodies.map(
+      (one) => guess.bodies.find(({ body }) => body === one.body) ?? one,
+    ),
+  };
   const away: Float64Array = departPose(problem, whole, near);
-  return movePose(problem, near, away.map((change: number, unknown: number): number => (freedoms[unknown]!.habit ? change : 0)));
+  return movePose(
+    problem,
+    near,
+    away.map(
+      (change: number, unknown: number): number => (freedoms[unknown]!.habit
+        ? change
+        : 0),
+    ),
+  );
 }

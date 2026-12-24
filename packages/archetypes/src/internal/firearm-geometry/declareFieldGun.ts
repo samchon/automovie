@@ -12,15 +12,13 @@ import type { AutoMovieArchetypeCannon } from "../../models/weapons/AutoMovieArc
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { touching } from "../contact-surfaces/touching";
 import { FIELD_GUN_CARRIAGE } from "./FIELD_GUN_CARRIAGE";
-import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_SCREW } from "./FIELD_GUN_SCREW";
 import { FIELD_GUN_SERVICE } from "./FIELD_GUN_SERVICE";
+import { FIELD_GUN_SHARES } from "./FIELD_GUN_SHARES";
 import { FIELD_GUN_TUBE } from "./FIELD_GUN_TUBE";
 import { FIELD_GUN_VENT } from "./FIELD_GUN_VENT";
 import { declareFieldGunTube } from "./declareFieldGunTube";
 import { declareFieldGunWheel } from "./declareFieldGunWheel";
-
-type Dimension = AutoMovieArchetypeCannon.Dimension;
 
 /**
  * The 6-pdr field gun on its carriage: the tube between two cheeks, the stock
@@ -434,3 +432,5 @@ export function declareFieldGun(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeCannon.Dimension;

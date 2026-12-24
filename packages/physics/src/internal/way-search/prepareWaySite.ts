@@ -24,7 +24,10 @@ import { squareDirection } from "./squareDirection";
  *
  * @returns `null` when no freedom moves the points against each other.
  */
-export function prepareWaySite(search: IWaySearch, { index, share }: IWayBreach): IWaySite | null {
+export function prepareWaySite(
+  search: IWaySearch,
+  { index, share }: IWayBreach,
+): IWaySite | null {
   const { places, work, ease } = search;
   const none: Float64Array = new Float64Array(ease.length);
   const way: IWayPair = search.pairs[index]!;
@@ -33,38 +36,97 @@ export function prepareWaySite(search: IWaySearch, { index, share }: IWayBreach)
   const asked: number = askedBeyond(search, way, share);
   const normal: Float64Array = readWayPair(search, way, asked).normal;
   const { pointA, pointB }: IClearanceReadout = work.best;
-  const leans: Float64Array = readLeans(search, index, share, none, { ...pointA }, { ...pointB });
+  const leans: Float64Array = readLeans(
+    search,
+    index,
+    share,
+    none,
+    { ...pointA },
+    { ...pointB },
+  );
   const points: Float64Array = new Float64Array(6);
-  turnDirection(places, 7 * a.link, -1, pointA.x - places[7 * a.link]!, pointA.y - places[7 * a.link + 1]!, pointA.z - places[7 * a.link + 2]!, points.subarray(0, 3));
-  turnDirection(places, 7 * b.link, -1, pointB.x - places[7 * b.link]!, pointB.y - places[7 * b.link + 1]!, pointB.z - places[7 * b.link + 2]!, points.subarray(3, 6));
-  const between: Float64Array = spread(points.subarray(0, 3), points.subarray(3, 6));
+  turnDirection(
+    places,
+    7 * a.link,
+    -1,
+    pointA.x - places[7 * a.link]!,
+    pointA.y - places[7 * a.link + 1]!,
+    pointA.z - places[7 * a.link + 2]!,
+    points.subarray(0, 3),
+  );
+  turnDirection(
+    places,
+    7 * b.link,
+    -1,
+    pointB.x - places[7 * b.link]!,
+    pointB.y - places[7 * b.link + 1]!,
+    pointB.z - places[7 * b.link + 2]!,
+    points.subarray(3, 6),
+  );
+  const between: Float64Array = spread(
+    points.subarray(0, 3),
+    points.subarray(3, 6),
+  );
   const centres: Float64Array = spread(a.ball, b.ball);
   // The axes of the first link, for when neither the breach nor the motion gives a direction.
-  const axes: readonly Float64Array[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(([x, y, z]) => {
-    const axis: Float64Array = new Float64Array(3);
-    turnDirection(places, 7 * a.link, 1, x!, y!, z!, axis);
-    return axis;
-  });
+  const axes: readonly Float64Array[] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map(
+    ([x, y, z]) => {
+      const axis: Float64Array = new Float64Array(3);
+      turnDirection(places, 7 * a.link, 1, x!, y!, z!, axis);
+      return axis;
+    },
+  );
 
   const room: Float64Array = readRoom(search, share);
   const carried: number = ease.reduce((sum, _, k) => {
-    const lean: number = Math.hypot(leans[3 * k]!, leans[3 * k + 1]!, leans[3 * k + 2]!);
-    return lean === 0 ? sum : sum + lean * Math.max(-room[2 * k]!, room[2 * k + 1]!);
+    const lean: number = Math.hypot(
+      leans[3 * k]!,
+      leans[3 * k + 1]!,
+      leans[3 * k + 2]!,
+    );
+    return lean === 0
+      ? sum
+      : sum + lean * Math.max(-room[2 * k]!, room[2 * k + 1]!);
   }, 0);
   if (carried === 0) return null;
   // A ground has no ball. Twice the other one lifts all of it out.
   const radii: readonly [number, number] = [a.ball[3]!, b.ball[3]!];
-  const apart: number = (radii[0] === Infinity ? radii[1] : radii[0]) + (radii[1] === Infinity ? radii[0] : radii[1]) + gap + 1.5 * asked;
+  const apart: number = (radii[0] === Infinity ? radii[1] : radii[0]) +
+    (radii[1] === Infinity ? radii[0] : radii[1]) +
+    gap +
+    1.5 * asked;
 
   const step: number = 1 / WAY_INSTANTS;
   if (!placeWay(search, share - step, none)) return null;
-  const before: Float64Array = spread(points.subarray(0, 3), points.subarray(3, 6));
+  const before: Float64Array = spread(
+    points.subarray(0, 3),
+    points.subarray(3, 6),
+  );
   if (!placeWay(search, share + step, none)) return null;
-  const motion: Float64Array = spread(points.subarray(0, 3), points.subarray(3, 6)).map((value, axis) => value - before[axis]!);
+  const motion: Float64Array = spread(points.subarray(0, 3), points.subarray(3, 6)).map(
+    (value, axis) => value - before[axis]!,
+  );
   const [first, second] = squareDirection(normal, motion, axes);
   // The middle of a ground lies nowhere, and twice the other ball is enough there.
-  const beside: number = radii.includes(Infinity) ? 0 : Math.hypot(...[first, second].map((direction) => direction.reduce((sum, value, axis) => sum + value * centres[axis]!, 0)));
-  return { index, share, points, between, directions: [first, second], extent: Math.min(apart + beside, carried), room, free: null };
+  const beside: number = radii.includes(Infinity)
+    ? 0
+    : Math.hypot(
+        ...[first, second].map((direction) => direction.reduce((
+          sum,
+          value,
+          axis,
+        ) => sum + value * centres[axis]!, 0)),
+      );
+  return {
+    index,
+    share,
+    points,
+    between,
+    directions: [first, second],
+    extent: Math.min(apart + beside, carried),
+    room,
+    free: null,
+  };
 
   /** From a point of A to one of B at the pose that was placed last. */
   function spread(first: Float64Array, last: Float64Array): Float64Array {

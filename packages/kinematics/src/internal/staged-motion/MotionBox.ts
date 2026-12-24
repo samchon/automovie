@@ -24,12 +24,19 @@ export class MotionBox {
   public leap: number = 0;
 
   /** Widen it so that it holds another one. */
-  public join({ least, most, ...rates }: Pick<MotionBox, "least" | "most"> & Partial<Pick<MotionBox, "speed" | "turn" | "acceleration" | "spin" | "leap">>): void {
+  public join(
+    { least, most, ...rates }: Pick<MotionBox, "least" | "most"> & Partial<Pick<MotionBox, "speed" | "turn" | "acceleration" | "spin" | "leap">>,
+  ): void {
     for (let axis: number = 0; axis < 3; ++axis) {
       this.least[axis] = Math.min(this.least[axis]!, least[axis]!);
       this.most[axis] = Math.max(this.most[axis]!, most[axis]!);
     }
-    for (const name of ["speed", "turn", "acceleration", "spin", "leap"] as const) this[name] = Math.max(this[name], rates[name] ?? 0);
+    for (
+      const name of
+      ["speed", "turn", "acceleration", "spin", "leap"] as const
+    )
+      this[name] =
+      Math.max(this[name], rates[name] ?? 0);
   }
 
   /** One of its corners as a vector. */

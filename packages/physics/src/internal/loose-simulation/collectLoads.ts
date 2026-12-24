@@ -18,9 +18,14 @@ import { readRigidFrame } from "./readRigidFrame";
  * time. So a push of a thousandth of a second is not lost, and the sum over time is that of
  * the steps.
  */
-export function collectLoads(one: ILooseCase, frames: readonly ILooseFrame[]): readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[] {
+export function collectLoads(
+  one: ILooseCase,
+  frames: readonly ILooseFrame[],
+): readonly AutoMoviePhysicsInfluenceMeasuring.IApplied[] {
   const { movers, rigids } = one;
-  const free: ReadonlySet<number> = new Set(rigids.filter(({ link }) => link === 0).map(({ body }) => body));
+  const free: ReadonlySet<number> = new Set(
+    rigids.filter(({ link }) => link === 0).map(({ body }) => body),
+  );
   const sums: Map<string, { readonly statement: number; readonly body: number; readonly link: number; readonly values: Float64Array }> = new Map();
   for (const [index, { start, end, steps }] of frames.entries()) {
     // Resting frames repeat the steps of their first one, whose seconds make up the whole.
@@ -28,30 +33,54 @@ export function collectLoads(one: ILooseCase, frames: readonly ILooseFrame[]): r
     for (const { loads, pushes, state, second: own, length } of steps) {
       const second: number = Math.min(end, Math.max(start, own));
       const origins: Map<string, Float64Array> = new Map();
-      function add({ statement, mover, rigid, force: [x, y, z], moment: [u, v, w] = [0, 0, 0], point }: ILooseLoad, part: number): void {
+      function add(
+        { statement, mover, rigid, force: [x, y, z], moment: [u, v, w] = [
+          0, 0, 0,
+        ], point }: ILooseLoad,
+        part: number,
+      ): void {
         if (rigid < 0 && mover < 0) return;
-        const { body, link }: { readonly body: number; readonly link: number } = rigid < 0 ? movers[mover] : rigids[rigid];
+        const { body, link }: { readonly body: number; readonly link: number } = rigid < 0
+          ? movers[mover]
+          : rigids[rigid];
         if (body < 0 || free.has(body)) return;
         const key: string = `${statement}/${body}/${link}`;
-        const sum = sums.get(key) ?? { statement, body, link, values: new Float64Array(6 * frames.length) };
+        const sum = sums.get(key) ??
+          { statement, body, link, values: new Float64Array(6 * frames.length) };
         sums.set(key, sum);
         const name: string = `${body}/${link}`;
-        const origin: Float64Array = origins.get(name) ?? (rigid < 0 ? readMover(movers[mover], null, second, "left") : readRigidFrame(one, state.rigids, rigid, second, -1, "left"));
+        const origin: Float64Array = origins.get(name) ??
+          (rigid < 0 ? readMover(movers[mover], null, second, "left") : readRigidFrame(one, state.rigids, rigid, second, -1, "left"));
         origins.set(name, origin);
-        const [a, b, c]: readonly number[] = point.map((value, axis) => value - origin[axis]);
-        const share: readonly number[] = [x, y, z, u + b * z - c * y, v + c * x - a * z, w + a * y - b * x];
-        for (let k: number = 0; k < 6; ++k) sum.values[6 * index + k] += part * share[k];
+        const [a, b, c]: readonly number[] = point.map(
+          (value, axis) => value - origin[axis],
+        );
+        const share: readonly number[] = [
+          x,
+          y,
+          z,
+          u + b * z - c * y,
+          v + c * x - a * z,
+          w + a * y - b * x,
+        ];
+        for (let k: number = 0; k < 6; ++k)
+          sum.values[6 * index +
+          k] += part * share[k];
       }
       for (const load of loads) add(load, length / whole);
       for (const push of pushes) add(push, 1 / whole);
     }
   }
-  const times: Float64Array = Float64Array.from([frames[0].start, ...frames.map(({ end }) => end)]);
+  const times: Float64Array = Float64Array.from([
+    frames[0].start,
+    ...frames.map(({ end }) => end),
+  ]);
   return [...sums.values()].map(({ statement, body, link, values }) => {
     function write(from: number): IAutoMovieStagedCurve {
       const coefficients: Float64Array = new Float64Array(12 * frames.length);
       for (let frame: number = 0; frame < frames.length; ++frame)
-        for (let axis: number = 0; axis < 3; ++axis) coefficients[12 * frame + 4 * axis] = values[6 * frame + from + axis];
+        for (let axis: number = 0; axis < 3; ++axis)
+          coefficients[12 * frame + 4 * axis] = values[6 * frame + from + axis];
       return { kind: "place", width: 3, times, coefficients };
     }
     return { statement, body, link, force: write(0), moment: write(3) };

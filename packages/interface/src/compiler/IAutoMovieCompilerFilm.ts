@@ -40,6 +40,7 @@ import type {
   IAutoMovieProductionFrameRate,
   IAutoMovieProductionReader,
   IAutoMovieRenderInventory,
+  IAutoMovieResult,
   IAutoMovieSequence,
   IAutoMovieSequenceDisplay,
   IAutoMovieSequenceRenderTransitionSpan,
@@ -48,13 +49,10 @@ import type {
   IAutoMovieShotReader,
   IAutoMovieStagedEvent,
   IAutoMovieStagedMotion,
-  IAutoMovieResult,
   IAutoMovieTransition,
   IAutoMovieVector3,
 } from "..";
-
 import type { IAutoMovieCompilerEmpty } from "./IAutoMovieCompilerEmpty";
-import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 import type { IAutoMovieCompilerFilmBreakpoint } from "./IAutoMovieCompilerFilmBreakpoint";
 import type { IAutoMovieCompilerFilmClear } from "./IAutoMovieCompilerFilmClear";
 import type { IAutoMovieCompilerFilmFrameSample } from "./IAutoMovieCompilerFilmFrameSample";
@@ -65,6 +63,7 @@ import type { IAutoMovieCompilerFilmRetainedPlay } from "./IAutoMovieCompilerFil
 import type { IAutoMovieCompilerFilmStartSample } from "./IAutoMovieCompilerFilmStartSample";
 import type { IAutoMovieCompilerFilmTerminal } from "./IAutoMovieCompilerFilmTerminal";
 import type { IAutoMovieCompilerFilmUncertain } from "./IAutoMovieCompilerFilmUncertain";
+import type { IAutoMovieCompilerSampled } from "./IAutoMovieCompilerSampled";
 
 /**
  * Each operation requests only its dependencies from the current source.
@@ -100,7 +99,9 @@ export interface IAutoMovieCompilerFilm {
   readonly clock: IAutoMovieFilmFrameClock;
 
   /** Resolve staged lights at a shot-local second, preserving independent writes on refusal. */
-  lighting(input: IAutoMovieShotLightingInput): IAutoMovieShotLightingInput.IResult;
+  lighting(
+    input: IAutoMovieShotLightingInput,
+  ): IAutoMovieShotLightingInput.IResult;
 
   /** Admit stage membership once and read each completed stage by id. */
   buildup(
@@ -180,7 +181,9 @@ export interface IAutoMovieCompilerFilm {
    * Report each unplaceable sound with its original constraint finding and
    * keep independent events. Reading the event timeline alone needs no mix.
    */
-  sound(production: IAutoMovieProductionReader): IAutoMovieMixFilmSound.IEventPreparation;
+  sound(
+    production: IAutoMovieProductionReader,
+  ): IAutoMovieMixFilmSound.IEventPreparation;
 
   /**
    * Advance the transport. Commit only after placement succeeds.
@@ -308,7 +311,10 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   /** A compiled motion with the bodies to judge. */
-  export interface IStagedAttention extends Omit<IAutoMovieCompilerFilm.IAttention, "performance" | "period"> {
+  export interface IStagedAttention extends Omit<
+    IAutoMovieCompilerFilm.IAttention,
+    "performance" | "period"
+  > {
     readonly motion: IAutoMovieStagedMotion;
   }
 
@@ -419,7 +425,10 @@ export declare namespace IAutoMovieCompilerFilm {
   }
 
   /** An ended cue returns null. Missing or mismatched assets refuse only their cues. */
-  export interface IStart extends Pick<IAutoMovieCompilerFilm.ICue, "id" | "asset" | "digest" | "gain" | "pan"> {
+  export interface IStart extends Pick<
+    IAutoMovieCompilerFilm.ICue,
+    "id" | "asset" | "digest" | "gain" | "pan"
+  > {
     /** Wall seconds until the start. */
     readonly delay: number;
     /** Offset and remaining duration in source seconds. */

@@ -1,32 +1,31 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieResolvedBones as Bones,
   IAutoMovieCompilerFinding as Finding,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieHumanLimbGoal,
   IAutoMoviePose,
-  IAutoMovieResolvedBones as Bones,
   IAutoMovieResult as Result,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { IBarGrip } from "./IBarGrip";
 
-interface IArm {
-  readonly limb: "leftArm" | "rightArm";
-  readonly fit: NonNullable<ReturnType<typeof prepareLimbFit>>;
-  goal(root: Frame): IAutoMovieHumanLimbGoal;
-}
-
-export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones, base: Frame) {
+export function barArms(
+  rig: IRig,
+  grips: readonly IBarGrip[],
+  entry: Bones,
+  base: Frame,
+) {
   const arms: IArm[] = [];
   for (const grip of grips) {
     const { side, wrist, socket } = grip;
@@ -37,12 +36,23 @@ export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones, bas
     if (!shoulder || !elbow || !fit) return undefined;
     // The same posterior elbow branch as prepareBearings, retained from
     // entry to release, including the singular straight-arm hang.
-    const length: number = V.distance(shoulder.worldPosition, elbow.worldPosition);
-    const pole = Q.rotateVector(base.rotation, V.add(shoulder.worldPosition, { x: 0, y: 0, z: -length }));
+    const length: number = V.distance(
+      shoulder.worldPosition,
+      elbow.worldPosition,
+    );
+    const pole = Q.rotateVector(
+      base.rotation,
+      V.add(shoulder.worldPosition, { x: 0, y: 0, z: -length }),
+    );
     const limits = [{ contact: socket.position, bound: Tolerance.FILM_SITE }];
     const goal = (root: Frame) => ({
-      point: wrist.position, rotation: wrist.rotation, contact: socket.position,
-      limits, bend: V.add(root.position, pole), reach: "exact" as const, planted: true,
+      point: wrist.position,
+      rotation: wrist.rotation,
+      contact: socket.position,
+      limits,
+      bend: V.add(root.position, pole),
+      reach: "exact" as const,
+      planted: true,
     });
     arms.push({ limb, fit, goal });
   }
@@ -52,7 +62,12 @@ export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones, bas
       for (const arm of arms) limbs[arm.limb] = arm.goal(root);
       return limbs;
     },
-    fit(root: Frame, pose: IAutoMoviePose, bones: Bones, action: string): Result<IAutoMoviePose, Finding, null> {
+    fit(
+      root: Frame,
+      pose: IAutoMoviePose,
+      bones: Bones,
+      action: string,
+    ): Result<IAutoMoviePose, Finding, null> {
       const world = Rigid.prepareCompose(root);
       for (const arm of arms) {
         const result = arm.fit(root, pose, bones, arm.goal(root), action);
@@ -70,4 +85,10 @@ export function barArms(rig: IRig, grips: readonly IBarGrip[], entry: Bones, bas
       return { success: true, value: pose };
     },
   };
+}
+
+interface IArm {
+  readonly limb: "leftArm" | "rightArm";
+  readonly fit: NonNullable<ReturnType<typeof prepareLimbFit>>;
+  goal(root: Frame): IAutoMovieHumanLimbGoal;
 }

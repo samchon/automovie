@@ -52,14 +52,6 @@ const OPTIONAL_RESTITUTION: IAutoMovieModelLimit<Dimension> = {
   source: "Measured normal restitution against the target surface.",
 };
 
-/** A length that is a part of the shaft's. */
-const within = (source: string): IAutoMovieModelLimit<Dimension> => ({
-  ...POSITIVE_LENGTH,
-  maximum: "length",
-  open: "both",
-  source,
-});
-
 /**
  * Declare something a weapon launches, a hand throws or a soldier loads. The
  * kinds with catalogued specimens or published ranges draw from them, or take
@@ -303,7 +295,19 @@ export function createProjectileArchetype(
   return declareProjectileBall(kind, draw, params);
 }
 
+/** A length that is a part of the shaft's. */
+const within = (source: string): IAutoMovieModelLimit<Dimension> => ({
+  ...POSITIVE_LENGTH,
+  maximum: "length",
+  open: "both",
+  source,
+});
+
 /** Whether the author gave any size of a head. */
-function headed({ head, headWidth, headMass }: AutoMovieArchetypeProjectile.IParams): boolean {
-  return head !== undefined || headWidth !== undefined || headMass !== undefined;
+function headed(
+  { head, headWidth, headMass }: AutoMovieArchetypeProjectile.IParams,
+): boolean {
+  return head !== undefined ||
+    headWidth !== undefined ||
+    headMass !== undefined;
 }

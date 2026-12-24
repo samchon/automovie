@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   AutoMovieResolvedNumbers,
   IAutoMovieMotionInterval,
@@ -23,7 +26,10 @@ import { statementInterval } from "./statementInterval";
 type IPace = AutoMovieResolvedNumbers<IAutoMovieStagingPace>;
 
 /** A frame in which places stay as they are stated. */
-const UNMOVED: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() };
+const UNMOVED: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: AutoMovieGeometryQuaternion.identity(),
+};
 
 /**
  * Sort all that the bases of one body state by coordinate, with the seconds of the keys.
@@ -44,7 +50,9 @@ export function readBases(
   findings: StagedFinding[],
 ): IBodyBases {
   const tell = (finding: Parameters<typeof leastWorkFinding>[1]): void => {
-    findings.push(leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", finding));
+    findings.push(
+      leastWorkFinding("AutoMovieKinematicsBaseLaying.lay", finding),
+    );
   };
   const { rig } = staging.bodies[body]!;
   const coordinates: IBaseUse[][] = rig.coordinates.map((): IBaseUse[] => []);
@@ -53,16 +61,31 @@ export function readBases(
   for (const [order, one] of staging.statements.entries()) {
     const { statement } = one;
     if (statement.type !== "base" || one.bodies[0] !== body) continue;
-    const interval: IAutoMovieMotionInterval | null = statementInterval(one, schedule);
+    const interval: IAutoMovieMotionInterval | null = statementInterval(
+      one,
+      schedule,
+    );
     if (interval === null) continue;
     const name: string = one.address.path.join("/");
-    const over: number | undefined = typeof statement.ramp === "object" ? schedule.seconds[one.moments.at(-1)!]! : undefined;
+    const over: number | undefined = typeof statement.ramp === "object"
+      ? schedule.seconds[one.moments.at(-1)!]!
+      : undefined;
     // What has not taken over by its end takes over all the time.
-    const ramp: number = typeof statement.ramp === "number" ? statement.ramp
-      : over === undefined ? 0 : (over < interval.end ? over : interval.end) - interval.start;
-    const add = (uses: IBaseUse[], keys: readonly IBaseKey[], pace: IPace, frame: IMovingPlace | null): void => {
+    const ramp: number = typeof statement.ramp === "number"
+      ? statement.ramp
+      : over === undefined
+        ? 0
+        : (over < interval.end ? over : interval.end) - interval.start;
+    const add = (
+      uses: IBaseUse[],
+      keys: readonly IBaseKey[],
+      pace: IPace,
+      frame: IMovingPlace | null,
+    ): void => {
       if (keys.length === 0) return;
-      const ordered: readonly IBaseKey[] = orderKeys(keys, (second: number): void =>
+      const ordered: readonly IBaseKey[] = orderKeys(keys, (
+        second: number,
+      ): void =>
         tell({
           kind: "conflict",
           value: `${second} s`,
@@ -70,10 +93,23 @@ export function readBases(
           reason: `Two keys of ${name} fall on ${second} s with different values, and the first one counts.`,
           fix: "Move one of the keys, or leave it out.",
         }));
-      uses.push({ name, order, interval, yields: false, ramp, pace, keys: ordered, in: frame });
+      uses.push({
+        name,
+        order,
+        interval,
+        yields: false,
+        ramp,
+        pace,
+        keys: ordered,
+        in: frame,
+      });
     };
 
-    const seconds: readonly number[] = Array.from(one.moments, (moment: number): number => schedule.seconds[moment] ?? Number.NaN).slice(2);
+    const seconds: readonly number[] = Array.from(one.moments, (
+      moment: number,
+    ): number => schedule.seconds[moment] ?? Number.NaN).slice(
+      2,
+    );
     // Keys of each coordinate and its part of the values that are stated for it.
     const named = new Map<number, { readonly keys: IBaseKey[]; share: number }>();
     let next: number = 0;
@@ -90,9 +126,13 @@ export function readBases(
             reason: `${name} states one value for several coordinates, which take even parts of it. ${parted}`,
             fix: "State the parts of the share or every comfort in the rig, or name its coordinates one by one.",
           });
-        const divided = typeof parted === "string" ? divideEvenly(rig, use, value, rate ?? null) : parted;
+        const divided = typeof parted === "string"
+          ? divideEvenly(rig, use, value, rate ?? null)
+          : parted;
         for (const [part, coordinate] of use.coordinates.entries()) {
-          const share: number = use.coordinates.length === 1 ? 1 : (use.shares?.[part] ?? 1 / use.coordinates.length);
+          const share: number = use.coordinates.length === 1
+            ? 1
+            : (use.shares?.[part] ?? 1 / use.coordinates.length);
           const list = named.get(coordinate) ?? { keys: [], share };
           list.keys.push({
             second: seconds[index]!,
@@ -103,10 +143,13 @@ export function readBases(
           named.set(coordinate, list);
         }
       }
-    for (const [coordinate, { keys, share }] of named) add(coordinates[coordinate]!, keys, sharePace(statement.pace, share), null);
+    for (const [coordinate, { keys, share }] of named)
+      add(coordinates[coordinate]!, keys, sharePace(statement.pace, share), null);
 
     if (statement.root === undefined) continue;
-    const frame: IAutoMovieRigidTransform | IMovingPlace | string = axes.frameOf(statement.root.in === undefined ? null : one.frames[0]!);
+    const frame: IAutoMovieRigidTransform | IMovingPlace | string = axes.frameOf(
+      statement.root.in === undefined ? null : one.frames[0]!,
+    );
     if (typeof frame === "string") {
       tell({
         kind: "unsupported",
@@ -118,25 +161,47 @@ export function readBases(
       continue;
     }
     const moving: IMovingPlace | null = "read" in frame ? frame : null;
-    const inAxes = AutoMovieGeometryRigidTransform.prepareCompose("read" in frame ? UNMOVED : frame);
+    const inAxes = AutoMovieGeometryRigidTransform.prepareCompose(
+      "read" in frame ? UNMOVED : frame,
+    );
     const turns: IBaseKey[] = [];
     const places: IBaseKey[] = [];
     for (const [index, key] of statement.root.keys.entries()) {
       const second: number = seconds[statement.keys.length + index]!;
       if (Number.isNaN(second)) continue;
       const { position, rotation } = inAxes(key.place);
-      places.push({ second, value: [position.x, position.y, position.z], rate: null });
+      places.push({
+        second,
+        value: [position.x, position.y, position.z],
+        rate: null,
+      });
       const turn: number[] = [rotation.x, rotation.y, rotation.z, rotation.w];
       const before: readonly number[] = turns.at(-1)?.value ?? turn;
-      const side: number = turn.reduce((sum: number, part: number, c: number): number => sum + part * before[c]!, 0) < 0 ? -1 : 1;
-      turns.push({ second, value: turn.map((part: number): number => side * part), rate: null });
+      const side: number = turn.reduce((
+        sum: number,
+        part: number,
+        c: number,
+      ): number => sum + part * before[c]!, 0) < 0
+        ? -1
+        : 1;
+      turns.push({
+        second,
+        value: turn.map((part: number): number => side * part),
+        rate: null,
+      });
     }
     add(place, places, statement.pace, moving);
     add(attitude, turns, statement.pace, moving);
   }
   const rising = (uses: readonly IBaseUse[]): readonly IBaseUse[] =>
-    [...uses].sort((a: IBaseUse, b: IBaseUse): number => a.interval.start - b.interval.start);
-  return { coordinates: coordinates.map(rising), place: rising(place), attitude: rising(attitude) };
+    [...uses].sort(
+      (a: IBaseUse, b: IBaseUse): number => a.interval.start - b.interval.start,
+    );
+  return {
+    coordinates: coordinates.map(rising),
+    place: rising(place),
+    attitude: rising(attitude),
+  };
 }
 
 /** Give a coordinate its part of the limits that a fastest pace states for the whole. */

@@ -2,7 +2,6 @@ import type {
   IAutoMovieLoftSectionSourceFamily,
 } from "../../../geometry/loft/IAutoMovieLoftSectionSourceFamily";
 
-
 /**
  * Tell whether a family defines whole phase functions.
  *

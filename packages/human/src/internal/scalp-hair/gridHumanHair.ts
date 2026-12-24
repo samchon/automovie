@@ -60,22 +60,41 @@ export function gridHumanHair(
         cell[2]! += py;
         cell[3]! += pz;
         // A tie turns hair around, so directions are summed to one side.
-        const sign: number = (cell[4]! * x + cell[5]! * y + cell[6]! * z < 0 ? -1 : 1) / length;
+        const sign: number = (cell[4]! * x + cell[5]! * y + cell[6]! * z < 0 ? -1 : 1) /
+          length;
         cell[4]! += sign * x;
         cell[5]! += sign * y;
         cell[6]! += sign * z;
         for (let axis: number = 0; axis < 3; ++axis) {
-          cell[7 + axis]! += tilts[a + axis]! + t * (tilts[b + axis]! - tilts[a + axis]!);
-          cell[10 + axis]! += colours[a + axis]! + t * (colours[b + axis]! - colours[a + axis]!);
+          cell[7 +
+            axis]! +=
+            tilts[a +
+            axis]! + t * (tilts[b +
+            axis]! -
+            tilts[a +
+            axis]!);
+          cell[10 +
+            axis]! +=
+            colours[a +
+            axis]! + t * (colours[b +
+            axis]! -
+            colours[a +
+            axis]!);
         }
       }
     }
   }
-  const friends: Map<number, readonly number[]> = new Map([...present].map((side: number): [number, readonly number[]] =>
+  const friends: Map<number, readonly number[]> = new Map([...present].map((
+    side: number,
+  ): [number, readonly number[]] =>
     [side, [...present].filter((other: number): boolean => meetHumanHairSides(side, other))]));
 
   return {
-    find([x, y, z]: AutoMovieVector3Tuple, side: number, along: AutoMovieVector3Tuple): IHumanHairWitness | null {
+    find(
+      [x, y, z]: AutoMovieVector3Tuple,
+      side: number,
+      along: AutoMovieVector3Tuple,
+    ): IHumanHairWitness | null {
       let best: Float64Array | null = null;
       let least: number = REACH;
       const [i, j, k]: number[] = [bin(x), bin(y), bin(z)];
@@ -89,7 +108,8 @@ export function gridHumanHair(
           const distance: number = Math.hypot(cell[1]! / n - x, cell[2]! / n - y, cell[3]! / n - z);
           if (distance >= least) continue;
           const lean: number = Math.abs(cell[4]! * along[0] + cell[5]! * along[1] + cell[6]! * along[2]);
-          if (lean < ACROSS * Math.hypot(cell[4]!, cell[5]!, cell[6]!)) continue;
+          if (lean < ACROSS * Math.hypot(cell[4]!, cell[5]!, cell[6]!))
+            continue;
           least = distance;
           best = cell;
         }
@@ -107,7 +127,14 @@ function bin(value: number): number {
 
 /** One number for a cell of a figure within two metres of the origin's cube of four. */
 function keyOf(side: number, i: number, j: number, k: number): number {
-  return (((side + 128) * SPAN + i + SPAN / 2) * SPAN + j + SPAN / 2) * SPAN + k + SPAN / 2;
+  return (((side +
+    128) * SPAN +
+    i +
+    SPAN / 2) * SPAN +
+    j +
+    SPAN / 2) * SPAN +
+    k +
+    SPAN / 2;
 }
 
 /** Cells along each axis of the space, up to four metres to either side. */

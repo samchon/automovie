@@ -17,27 +17,23 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { carriedTravel } from "../../../internal/carriage/carriedTravel";
 import type { ICarriage } from "../../../internal/carriage/ICarriage";
+import { carriedTravel } from "../../../internal/carriage/carriedTravel";
 import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { besides } from "../../../internal/gesture/besides";
 import { handPlace } from "../../../internal/gesture/handPlace";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
 import { beyondHazard } from "../../../internal/terrain/beyondHazard";
-import { AutoMovieMotionHumanSlot } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
-import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
-import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 import { AutoMovieMotionHumanStep as Step } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
+import { AutoMovieMotionHumanSlot } from "../../../primitives/human/authoring/group/AutoMovieMotionHumanSlot";
 import { AutoMovieMotionHumanBase as Base } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
+import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /** Footfalls, stairs and changes of weight-bearing support. */
 export namespace AutoMovieMotionHumanTerrain {
-  type Stances = IAutoMovieMotionHumanPartStanceSupport.IProps;
-  type Contact = IAutoMovieMotionHumanSupport.IContact;
-  type Clock = IAutoMovieMotionHumanPhases.ISequence<string, string>;
-
   export interface IMediumWalk extends Omit<
     IAutoMovieMotionHumanPartStepLocomote.IProps<"start" | "end">,
     "start" | "end" | "mode" | "path" | "straight" | "cycles"
@@ -45,7 +41,6 @@ export namespace AutoMovieMotionHumanTerrain {
     to: IAutoMovieVector3;
     via?: readonly IAutoMovieVector3[];
   }
-
   /**
    * Walk through water or sand, or against the wind, each of which the compiler lets slow
    * or lean the walk.
@@ -53,17 +48,38 @@ export namespace AutoMovieMotionHumanTerrain {
    * @todo Waits for a walk that leans against a wind, which the compiler refuses as a
    *   medium. Then this declaration plays with it as it stands.
    */
-  export function mediumWalk({ to, via, ...p }: IMediumWalk): IAutoMovieMotionHumanPlay {
-    const walk = Step.prepareLocomote({ ...p, mode: "walk", path: [...(via ?? []), to] });
-    return play("mediumWalk", walk.operation, {
-      phases: [{ name: "travel", length: span(), event: false, fixed: true }],
-      names: { end: "arrived" },
-    }, "arrived");
+  export function mediumWalk(
+    { to, via, ...p }: IMediumWalk,
+  ): IAutoMovieMotionHumanPlay {
+    const walk = Step.prepareLocomote({
+      ...p,
+      mode: "walk",
+      path: [...(via ?? []), to],
+    });
+    return play(
+      "mediumWalk",
+      walk.operation,
+      {
+        phases: [{ name: "travel", length: span(), event: false, fixed: true }],
+        names: { end: "arrived" },
+      },
+      "arrived",
+    );
   }
-
   /** The selected stance sequence supplies its own timing and support events. */
-  export function support(p: Stances | IAutoMovieMotionHumanSupport.ISided<Stances>): IAutoMovieMotionHumanPlay {
-    return stancePlay("support", "sided" in p ? AutoMovieMotionHumanReach.side(p.sided.by, Base.support(p.sided.left), Base.support(p.sided.right)) : Base.support(p));
+  export function support(
+    p: Stances | IAutoMovieMotionHumanSupport.ISided<Stances>,
+  ): IAutoMovieMotionHumanPlay {
+    return stancePlay(
+      "support",
+      "sided" in p
+        ? AutoMovieMotionHumanReach.side(
+            p.sided.by,
+            Base.support(p.sided.left),
+            Base.support(p.sided.right),
+          )
+        : Base.support(p),
+    );
   }
 
   export interface IScramble extends IAutoMovieMotionHumanSupport.IRow {
@@ -93,8 +109,12 @@ export namespace AutoMovieMotionHumanTerrain {
    * for its own foot, then rise clear. For a right knee the freed limbs are `rightFootFree`
    * and `rightKneeFree`.
    */
-  export function scramble({ durations, lift, insets, knee: kneeling, ...p }: IScramble): IAutoMovieMotionHumanPlay {
-    const stepping: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(kneeling);
+  export function scramble(
+    { durations, lift, insets, knee: kneeling, ...p }: IScramble,
+  ): IAutoMovieMotionHumanPlay {
+    const stepping: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(
+      kneeling,
+    );
     const palms: Contact[] = [
       { ...top("leftHand"), inset: insets.palms },
       { ...top("rightHand"), inset: insets.palms },
@@ -102,20 +122,58 @@ export namespace AutoMovieMotionHumanTerrain {
     const knee: Contact = { ...top(`${kneeling}Knee`), inset: insets.knee };
     const standing: Contact = { part: `${stepping}Foot`, kind: "bear" };
     const step: Contact = { ...top(`${stepping}Foot`), inset: insets.feet };
-    const feet: Contact[] = [step, { ...top(`${kneeling}Foot`), inset: insets.feet }];
-    return stancePlay("scramble", Base.support({
-      ...p, ends: { kind: "standing" },
-      stances: [
-        { contacts: [...floor, ...palms], duration: durations[0], event: "palms" },
-        { contacts: [standing, ...palms], free: [`${kneeling}Foot`], duration: durations[1], event: `${kneeling}FootFree` },
-        { contacts: [standing, ...palms, knee], duration: durations[2], event: "knee" },
-        { contacts: [...palms, knee, { ...step, lift }], duration: durations[3], event: "step" },
-        { contacts: [...palms, step], free: [`${kneeling}Knee`], duration: durations[4], event: `${kneeling}KneeFree` },
-        { contacts: [...palms, ...feet], duration: durations[5], event: "feet" },
-        { contacts: feet, free: ["leftHand", "rightHand"], duration: durations[6], event: "handsFree" },
-        { contacts: feet, duration: durations[7], event: "stance3" },
-      ],
-    }));
+    const feet: Contact[] = [
+      step,
+      { ...top(`${kneeling}Foot`), inset: insets.feet },
+    ];
+    return stancePlay(
+      "scramble",
+      Base.support({
+        ...p,
+        ends: { kind: "standing" },
+        stances: [
+          {
+            contacts: [...floor, ...palms],
+            duration: durations[0],
+            event: "palms",
+          },
+          {
+            contacts: [standing, ...palms],
+            free: [`${kneeling}Foot`],
+            duration: durations[1],
+            event: `${kneeling}FootFree`,
+          },
+          {
+            contacts: [standing, ...palms, knee],
+            duration: durations[2],
+            event: "knee",
+          },
+          {
+            contacts: [...palms, knee, { ...step, lift }],
+            duration: durations[3],
+            event: "step",
+          },
+          {
+            contacts: [...palms, step],
+            free: [`${kneeling}Knee`],
+            duration: durations[4],
+            event: `${kneeling}KneeFree`,
+          },
+          {
+            contacts: [...palms, ...feet],
+            duration: durations[5],
+            event: "feet",
+          },
+          {
+            contacts: feet,
+            free: ["leftHand", "rightHand"],
+            duration: durations[6],
+            event: "handsFree",
+          },
+          { contacts: feet, duration: durations[7], event: "stance3" },
+        ],
+      }),
+    );
   }
 
   export interface ISlideOff extends IAutoMovieMotionHumanSupport.IRow {
@@ -135,24 +193,50 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Retain both hands on the ledge until both soles bear on the floor. */
-  export function slideOff({ durations, bear, insets, ...p }: ISlideOff): IAutoMovieMotionHumanPlay {
-    const palms = [top("leftHand"), top("rightHand")].map((contact) => ({ ...contact, inset: insets.palms }));
-    return stancePlay("slideOff", Base.support({
-      ...p, ends: { kind: "standing" },
-      stances: [
-        { contacts: [{ ...top("seat"), inset: insets.seat }, ...palms], duration: durations[0], event: "braced" },
-        { contacts: [...palms, ...floor], duration: durations[1], bear, event: "landed" },
-        { contacts: floor, duration: durations[2], event: "standing" },
-      ],
+  export function slideOff(
+    { durations, bear, insets, ...p }: ISlideOff,
+  ): IAutoMovieMotionHumanPlay {
+    const palms = [top("leftHand"), top("rightHand")].map((contact) => ({
+      ...contact,
+      inset: insets.palms,
     }));
+    return stancePlay(
+      "slideOff",
+      Base.support({
+        ...p,
+        ends: { kind: "standing" },
+        stances: [
+          {
+            contacts: [{ ...top("seat"), inset: insets.seat }, ...palms],
+            duration: durations[0],
+            event: "braced",
+          },
+          {
+            contacts: [...palms, ...floor],
+            duration: durations[1],
+            bear,
+            event: "landed",
+          },
+          { contacts: floor, duration: durations[2], event: "standing" },
+        ],
+      }),
+    );
   }
 
-  const floor = [{ part: "leftFoot", kind: "bear" }, { part: "rightFoot", kind: "bear" }] as const;
-  function top(part: Contact["part"]): Contact {
-    return { part, kind: "bear", target: "on" };
-  }
+  type Stances = IAutoMovieMotionHumanPartStanceSupport.IProps;
 
-  export interface ITraverseStep extends Omit<IAutoMovieMotionHumanBase.IFootfall, "leave" | "time"> {
+  type Contact = IAutoMovieMotionHumanSupport.IContact;
+
+  type Clock = IAutoMovieMotionHumanPhases.ISequence<string, string>;
+
+  const floor = [
+    { part: "leftFoot", kind: "bear" },
+    { part: "rightFoot", kind: "bear" },
+  ] as const;
+  export interface ITraverseStep extends Omit<
+    IAutoMovieMotionHumanBase.IFootfall,
+    "leave" | "time"
+  > {
     /** Seconds from the preceding landing or entry. */
     seconds: number;
   }
@@ -165,7 +249,9 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Keep a sliding foot loaded through its step and hold the last contact frame. */
-  export function traverse({ steps, settle, ...p }: ITraverse): IAutoMovieMotionHumanPlay {
+  export function traverse(
+    { steps, settle, ...p }: ITraverse,
+  ): IAutoMovieMotionHumanPlay {
     const at = (i: number): string => i === 0 ? "start" : `footfall${i}`;
     return play("traverse", Base.footwork<string>({
       ...p, start: "start", end: at(steps.length),
@@ -184,7 +270,9 @@ export namespace AutoMovieMotionHumanTerrain {
   }
 
   /** Time ascent and settling against the same stair request. */
-  export function climbStairs({ manner, ...params }: IAutoMovieMotionHumanClimbStairs.IParams): IAutoMovieMotionHumanPlay {
+  export function climbStairs(
+    { manner, ...params }: IAutoMovieMotionHumanClimbStairs.IParams,
+  ): IAutoMovieMotionHumanPlay {
     return play("climbStairs", Step.climb({ ...params, end: "arrived" }), {
       ...(manner === undefined ? {} : { manner }),
       phases: [
@@ -274,64 +362,133 @@ export namespace AutoMovieMotionHumanTerrain {
    * @returns The play. The bearing is there from `carried` to `carriedEnd`, and a look
    *   from `<name>Held` to `<name>Leave`.
    */
-  export function stairsWithHandrailOrLoad({ stairs, coupling }: IOccupiedStairs): IAutoMovieMotionHumanPlay {
+  export function stairsWithHandrailOrLoad(
+    { stairs, coupling }: IOccupiedStairs,
+  ): IAutoMovieMotionHumanPlay {
     const { manner, ...flight } = stairs;
     const climb = Step.climb<string>({
-      ...flight, end: "arrived",
+      ...flight,
+      end: "arrived",
       ...(coupling.kind === "carriedBox" || coupling.rail === undefined ? {} : { rail: coupling.rail }),
     });
-    const { carriage, more } = coupling.kind === "handrail" ? { carriage: coupling.carriage, more: [] }
-      : coupling.kind === "carriedBox" ? { carriage: coupling.carriage, more: [boxed(coupling)] }
-      : { carriage: { ...coupling.carriage, moments: glances(coupling) }, more: [reading(coupling)] };
+    const { carriage, more } = coupling.kind === "handrail"
+      ? { carriage: coupling.carriage, more: [] }
+      : coupling.kind === "carriedBox"
+        ? { carriage: coupling.carriage, more: [boxed(coupling)] }
+        : {
+            carriage: { ...coupling.carriage, moments: glances(coupling) },
+            more: [reading(coupling)],
+          };
     return carriedTravel({
-      name: "stairsWithHandrailOrLoad", travel: climb, policy: { decisive: "carried" }, carriage, more,
+      name: "stairsWithHandrailOrLoad",
+      travel: climb,
+      policy: { decisive: "carried" },
+      carriage,
+      more,
       ...(coupling.kind === "carriedBox" ? { claims: gripped(coupling) } : {}),
       ...(manner === undefined ? {} : { manner }),
     });
   }
 
-  function gripped({ prop, leftSite, rightSite }: IWithBox): readonly IAutoMovieMotionHumanPartClaim[] {
-    return (["left", "right"] as const).map((side): IAutoMovieMotionHumanPartClaim => AutoMovieMotionHumanSlot.claim({
-      entity: prop, site: side === "left" ? leftSite : rightSite, role: "grip", side, start: "start", end: "end",
-    }));
+  function top(part: Contact["part"]): Contact {
+    return { part, kind: "bear", target: "on" };
   }
 
-  function boxed({ performer, prop, leftSite, at }: IWithBox): IAutoMovieMotionHumanOperand<string> {
+  function gripped(
+    { prop, leftSite, rightSite }: IWithBox,
+  ): readonly IAutoMovieMotionHumanPartClaim[] {
+    return (["left", "right"] as const).map(
+      (side): IAutoMovieMotionHumanPartClaim =>
+        AutoMovieMotionHumanSlot.claim({
+          entity: prop,
+          site: side === "left" ? leftSite : rightSite,
+          role: "grip",
+          side,
+          start: "start",
+          end: "end",
+        }),
+    );
+  }
+
+  function boxed(
+    { performer, prop, leftSite, at }: IWithBox,
+  ): IAutoMovieMotionHumanOperand<string> {
     const pose: IAutoMovieMotionFrameTarget = {
-      type: "proportional", of: { type: "link", link: "chest" }, axes: "heading", ...at,
+      type: "proportional",
+      of: { type: "link", link: "chest" },
+      axes: "heading",
+      ...at,
     };
-    return AutoMovieMotionHumanCustody.moveHeld<string>({ performer, prop, side: "right", axis: "prop" }, {
-      frame: { type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      path: [
-        { time: "start", pose: { type: "root", entity: prop } }, { time: "carried", pose }, { time: "end", pose },
-      ],
-      support: { site: leftSite, freedom: { type: "fixed" } },
-    });
+    return AutoMovieMotionHumanCustody.moveHeld<string>(
+      { performer, prop, side: "right", axis: "prop" },
+      {
+        frame: {
+          type: "world",
+          transform: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        },
+        path: [
+          { time: "start", pose: { type: "root", entity: prop } },
+          { time: "carried", pose },
+          { time: "end", pose },
+        ],
+        support: { site: leftSite, freedom: { type: "fixed" } },
+      },
+    );
   }
 
-  function reading({ prop, side, at }: IWithPhone): IAutoMovieMotionHumanOperand<string> {
+  function reading(
+    { prop, side, at }: IWithPhone,
+  ): IAutoMovieMotionHumanOperand<string> {
     return AutoMovieMotionHumanReach.arm<string>({
       side,
-      stages: [{
-        type: "goal", start: "carried", end: "end",
-        goal: { effector: { type: "held", prop, site: "screen" }, target: handPlace(side, at), align: "frame" },
-      }],
+      stages: [
+        {
+          type: "goal",
+          start: "carried",
+          end: "end",
+          goal: {
+            effector: { type: "held", prop, site: "screen" },
+            target: handPlace(side, at),
+            align: "frame",
+          },
+        },
+      ],
     });
   }
 
-  function glances({ prop, looks, tread }: IWithPhone): readonly ICarriage.IMoment[] {
-    return looks.map(({ at, tread: other = tread, ...look }): ICarriage.IMoment => ({
-      ...look,
-      gaze: { recruit: "head", target: at === "screen" ? { type: "site", entity: prop, site: "screen" } : other },
-    }));
+  function glances(
+    { prop, looks, tread }: IWithPhone,
+  ): readonly ICarriage.IMoment[] {
+    return looks.map(
+      ({ at, tread: other = tread, ...look }): ICarriage.IMoment => ({
+        ...look,
+        gaze: {
+          recruit: "head",
+          target: at === "screen"
+            ? { type: "site", entity: prop, site: "screen" }
+            : other,
+        },
+      }),
+    );
   }
 
   /** A box against the front of the body, its middle at the waist. The numbers are authored choices. */
-  export const BOX_PLACE = { y: { shares: { forearm: -0.9 } }, z: { shares: { forearm: 1.1 } } } as const satisfies IWithBox["at"];
+  export const BOX_PLACE = {
+    y: { shares: { forearm: -0.9 } },
+    z: { shares: { forearm: 1.1 } },
+  } as const satisfies IWithBox["at"];
 
   /** A screen before the breastbone, turned up to the face. The numbers are authored choices. */
   export const PHONE_PLACE = {
-    from: { region: "sternum" }, out: 0.2, up: 0.1, ahead: 1.05, fingers: { x: 0, y: 1, z: 0.45 }, palm: { x: 0, y: 0.4, z: -1 },
+    from: { region: "sternum" },
+    out: 0.2,
+    up: 0.1,
+    ahead: 1.05,
+    fingers: { x: 0, y: 1, z: 0.45 },
+    palm: { x: 0, y: 0.4, z: -1 },
   } as const satisfies IHandPlace;
 
   /** Bearings on the stairs. The numbers are authored choices. */
@@ -353,9 +510,30 @@ export namespace AutoMovieMotionHumanTerrain {
 
   /** The screen, the treads and the screen again. The numbers are authored choices. */
   export const STAIR_LOOKS = [
-    { name: "read", at: "screen", after: 0.05, rise: 0.25, hold: 0.7, fall: 0.15 },
-    { name: "check", at: "treads", after: 0.05, rise: 0.25, hold: 0.35, fall: 0.15 },
-    { name: "readOn", at: "screen", after: 0.05, rise: 0.25, hold: 0.6, fall: 0.15 },
+    {
+      name: "read",
+      at: "screen",
+      after: 0.05,
+      rise: 0.25,
+      hold: 0.7,
+      fall: 0.15,
+    },
+    {
+      name: "check",
+      at: "treads",
+      after: 0.05,
+      rise: 0.25,
+      hold: 0.35,
+      fall: 0.15,
+    },
+    {
+      name: "readOn",
+      at: "screen",
+      after: 0.05,
+      rise: 0.25,
+      hold: 0.6,
+      fall: 0.15,
+    },
   ] as const satisfies readonly IStairLook[];
 
   /** Something on the floor in the way, and where the way leads. */
@@ -433,33 +611,56 @@ export namespace AutoMovieMotionHumanTerrain {
    * @returns The play. The stride lasts from `planted` to `crossed`; the walk passes
    *   beside the middle of the hazard.
    */
-  export function avoidPuddleOrDebris(props: ILeapOver | ISidestep): IAutoMovieMotionHumanPlay {
+  export function avoidPuddleOrDebris(
+    props: ILeapOver | ISidestep,
+  ): IAutoMovieMotionHumanPlay {
     const middle: IAutoMovieMotionFrameTarget =
-      typeof props.hazard === "string" ? { type: "root", entity: props.hazard } : props.hazard;
-    return props.strategy === "leapOver" ? leapt(props, middle) : passed(props, middle);
+      typeof props.hazard === "string"
+        ? { type: "root", entity: props.hazard }
+        : props.hazard;
+    return props.strategy === "leapOver"
+      ? leapt(props, middle)
+      : passed(props, middle);
   }
 
-  function leapt(props: ILeapOver, middle: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanPlay {
+  function leapt(
+    props: ILeapOver,
+    middle: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieMotionHumanPlay {
     const { to, span: across, gap, lead, steps, lift, seconds, body, manner } = props;
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(lead);
     // Half the hazard, the gap and half a sole, before it or beyond it, and the thighs of a step.
     const sole = (
       side: AutoMovieHumanSide, way: 1 | -1, thighs: number,
     ): Pick<IAutoMovieMotionHumanBase.IFootfall<string>, "side" | "point" | "target"> => ({
-      side, point: "sole",
-      target: beyondHazard(middle, to, { shares: { hipHalfWidth: side === "left" ? 1 : -1 } }, {
-        metres: way * (across / 2 + gap), shares: { footLength: way * 0.5, thigh: way * thighs },
-      }),
+      side,
+      point: "sole",
+      target: beyondHazard(
+        middle,
+        to,
+        { shares: { hipHalfWidth: side === "left" ? 1 : -1 } },
+        {
+          metres: way * (across / 2 + gap),
+          shares: { footLength: way * 0.5, thigh: way * thighs },
+        },
+      ),
     });
     return supportedPlay({
-      name: "avoidPuddleOrDebris", decisive: "crossed", ...(manner === undefined ? {} : { manner }),
+      name: "avoidPuddleOrDebris",
+      decisive: "crossed",
+      ...(manner === undefined ? {} : { manner }),
       phases: [
-        { name: "nearing", length: seconds.before, event: false }, { name: "adjusted", length: seconds.plant },
-        { name: "planted", length: seconds.cross }, { name: "crossed", length: seconds.follow },
-        { name: "followed", length: seconds.close }, { name: "arrived", length: seconds.settle },
+        { name: "nearing", length: seconds.before, event: false },
+        { name: "adjusted", length: seconds.plant },
+        { name: "planted", length: seconds.cross },
+        { name: "crossed", length: seconds.follow },
+        { name: "followed", length: seconds.close },
+        { name: "arrived", length: seconds.settle },
       ],
       base: Base.footwork<string>({
-        start: "start", end: "end", lift,
+        start: "start",
+        end: "end",
+        lift,
         steps: [
           { ...sole(lead, -1, steps.before), leave: "start", time: "adjusted" },
           { ...sole(other, -1, 0), leave: "adjusted", time: "planted" },
@@ -469,13 +670,21 @@ export namespace AutoMovieMotionHumanTerrain {
         ],
       }),
       work: [
-        AutoMovieMotionHumanLook.at<string>({ target: middle, recruit: "head", start: "start", end: "planted" }),
+        AutoMovieMotionHumanLook.at<string>({
+          target: middle,
+          recruit: "head",
+          start: "start",
+          end: "planted",
+        }),
         ...(body === undefined ? [] : besides({ ...body, start: "adjusted", reached: "planted", leave: "crossed", end: "arrived" })),
       ],
     });
   }
 
-  function passed(props: ISidestep, middle: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanPlay {
+  function passed(
+    props: ISidestep,
+    middle: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieMotionHumanPlay {
     const { strategy, route, width, gap, carriage, manner } = props;
     const side: 1 | -1 = strategy === "sidestepLeft" ? 1 : -1;
     const { moments = [], ...bearing } = carriage;
@@ -499,39 +708,76 @@ export namespace AutoMovieMotionHumanTerrain {
 
   /** A stride over a puddle, the arms out. The numbers are authored choices. */
   export const LEAP_OVER = {
-    strategy: "leapOver", gap: 0.05, lead: "right", steps: { before: 0.7, after: 1.2 }, lift: 0.14,
-    seconds: { before: 0.45, plant: 0.4, cross: 0.55, follow: 0.5, close: 0.45, settle: 0.4 },
+    strategy: "leapOver",
+    gap: 0.05,
+    lead: "right",
+    steps: { before: 0.7, after: 1.2 },
+    lift: 0.14,
+    seconds: {
+      before: 0.45,
+      plant: 0.4,
+      cross: 0.55,
+      follow: 0.5,
+      close: 0.45,
+      settle: 0.4,
+    },
     body: {
-      lean: 6, angles: { leftUpperArm: [10, 42, 0], rightUpperArm: [10, 42, 0], leftLowerArm: [18, 0, 0], rightLowerArm: [18, 0, 0] },
+      lean: 6,
+      angles: {
+        leftUpperArm: [10, 42, 0],
+        rightUpperArm: [10, 42, 0],
+        leftLowerArm: [18, 0, 0],
+        rightLowerArm: [18, 0, 0],
+      },
     },
   } as const satisfies Omit<ILeapOver, "hazard" | "to" | "span">;
 
   /** A glance down before the bend, the shoulders drawn in. The numbers are authored choices. */
   export const SIDESTEP = {
-    settle: 0.3, release: 0.4, angles: { leftShoulder: [5, 0, 0], rightShoulder: [5, 0, 0] },
-    moments: [{ name: "glance", after: 0.05, rise: 0.25, hold: 0.4, fall: 0.25 }],
+    settle: 0.3,
+    release: 0.4,
+    angles: { leftShoulder: [5, 0, 0], rightShoulder: [5, 0, 0] },
+    moments: [
+      { name: "glance", after: 0.05, rise: 0.25, hold: 0.4, fall: 0.25 },
+    ],
   } as const satisfies ICarriage;
 
   function span(): IAutoMovieMotionHumanOperationLength {
     return { type: "operation", operation: { type: "input", name: "terrain" } };
   }
 
-  function stancePlay(name: string, operation: IAutoMovieMotionHumanOperand): IAutoMovieMotionHumanPlay {
-    return play(name, operation, {
-      phases: [{ name: "transfer", length: span(), fixed: true, event: false }],
-    }, "end");
+  function stancePlay(
+    name: string,
+    operation: IAutoMovieMotionHumanOperand,
+  ): IAutoMovieMotionHumanPlay {
+    return play(
+      name,
+      operation,
+      {
+        phases: [
+          { name: "transfer", length: span(), fixed: true, event: false },
+        ],
+      },
+      "end",
+    );
   }
 
-  function play(name: string, terrain: IAutoMovieMotionHumanOperand, timing: Clock, decisive: string): IAutoMovieMotionHumanPlay {
+  function play(
+    name: string,
+    terrain: IAutoMovieMotionHumanOperand,
+    timing: Clock,
+    decisive: string,
+  ): IAutoMovieMotionHumanPlay {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", operation: terrain.type, name: "terrain" },
-        parts: [], policy: { decisive },
+        parts: [],
+        policy: { decisive },
       },
       binding: { timing, operands: { terrain } },
     };
   }
 }
-

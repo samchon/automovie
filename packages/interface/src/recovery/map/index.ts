@@ -24,5 +24,5 @@ export type * from "./IAutoMovieRecoveryMapResection";
 export type * from "./IAutoMovieRecoveryMapState";
 export type * from "./IAutoMovieRecoveryMapTriangularMetric";
 export type * from "./IAutoMovieRecoveryNamedDomainsDescription";
-export type * from "./IAutoMovieRecoveryUnsupportedDomain";
 export type * from "./IAutoMovieRecoveryPixelLimitReport";
+export type * from "./IAutoMovieRecoveryUnsupportedDomain";

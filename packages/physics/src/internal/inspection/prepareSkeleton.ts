@@ -10,10 +10,14 @@ import type {
 
 import { placementError } from "./placementError";
 
-export const prepareSkeleton: IAutoMovieCompilerInspection["skeleton"] = (bodies) => {
+export const prepareSkeleton: IAutoMovieCompilerInspection["skeleton"] = (
+  bodies,
+) => {
   const ids: Set<string> = new Set();
   for (const { id, profile } of bodies) {
-    const names: Set<string> = new Set(profile.segments.map((item) => item.bone));
+    const names: Set<string> = new Set(
+      profile.segments.map((item) => item.bone),
+    );
     if (ids.has(id) || names.size !== profile.segments.length ||
         profile.joints.some((joint) => !names.has(joint.child) || !names.has(joint.parent)))
       return { success: false, value: null, errors: [
@@ -23,7 +27,9 @@ export const prepareSkeleton: IAutoMovieCompilerInspection["skeleton"] = (bodies
   }
   const plans = bodies.map(({ id, profile }) => ({
     id, bones: profile.segments.map(({ bone }) => bone),
-    joints: structuredClone(profile.joints.map(({ parent, child, parentFrame, childFrame }) =>
+    joints: structuredClone(profile.joints.map((
+      { parent, child, parentFrame, childFrame },
+    ) =>
       ({ parent, child, parentFrame, childFrame }))),
   }));
   function read(frame: IAutoMoviePhysicalFrame):
@@ -50,7 +56,8 @@ export const prepareSkeleton: IAutoMovieCompilerInspection["skeleton"] = (bodies
         append(segments, q);
         append(segments, b.position);
       }
-      if (!joints.length) for (const bone of bones) append(points, states[bone]!.position);
+      if (!joints.length)
+        for (const bone of bones) append(points, states[bone]!.position);
       if (points.length) marks.push({ kind: "joint", path: id + "/joint", label: id,
         color: 0xffcc00, shape: { type: "points", points }, flagged: false, anchor: null });
       if (segments.length) marks.push({ kind: "bone", path: id + "/bone", label: id,
@@ -58,5 +65,8 @@ export const prepareSkeleton: IAutoMovieCompilerInspection["skeleton"] = (bodies
     }
     return { success: true, value: marks };
   }
-  return { success: true, value: { read, batch: (frames) => frames.map(read) } };
+  return {
+    success: true,
+    value: { read, batch: (frames) => frames.map(read) },
+  };
 };

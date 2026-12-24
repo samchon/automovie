@@ -1,6 +1,11 @@
 import type { AutoMovieCompiler } from "@automovie/compiler";
 import type * as Compiler from "@automovie/compiler";
-import type { IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieStagedSampleBody, IAutoMovieStagingReport } from "@automovie/interface";
+import type {
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
+  IAutoMovieStagingReport,
+} from "@automovie/interface";
 import type * as Kinematics from "@automovie/kinematics";
 import assert from "node:assert/strict";
 
@@ -27,8 +32,12 @@ const INSTANTS = 48;
  * second all links, joints and loose points of every body. It is taken apart from the timed
  * reads. What is not as declared stands in `findings`, and the motion is measured all the same.
  */
-export function measureStaging({ source, seed, stage }: measureStaging.IProps): IMotionWorkload.IReport {
-  return withCompiler(source.compiler, (compiler: AutoMovieCompiler): IMotionWorkload.IReport => {
+export function measureStaging(
+  { source, seed, stage }: measureStaging.IProps,
+): IMotionWorkload.IReport {
+  return withCompiler(source.compiler, (
+    compiler: AutoMovieCompiler,
+  ): IMotionWorkload.IReport => {
     // An older version has no stagings.
     if ((compiler as Partial<AutoMovieCompiler>).staging === undefined)
       return { outcome: "unsupported", reason: "the compiler compiles no staging" };
@@ -40,13 +49,17 @@ export function measureStaging({ source, seed, stage }: measureStaging.IProps): 
       if (compiled.value === null) return { played: null, findings };
       const { motion, report } = compiled.value;
       const reader = source.kinematics.AutoMovieKinematicsMotionPlaying.prepare({ motion });
-      if (!reader.success) return { played: null, findings: [...findings, ...reader.errors] };
-      return { played: { motion, report, read: (second: number): IAutoMovieStagedSample => reader.value.read({ second }) }, findings };
+      if (!reader.success)
+        return { played: null, findings: [...findings, ...reader.errors] };
+      return { played: { motion, report, read: (
+        second: number,
+      ): IAutoMovieStagedSample => reader.value.read({ second }) }, findings };
     };
     const cold: measure.IMeasured<IPrepared> = measure(prepare);
     const warm: measure.IMeasured<IPrepared> = measure(prepare);
     const { played, findings } = warm.value;
-    if (played === null || cold.value.played === null) return { outcome: "refused", inputHash, errors: findings };
+    if (played === null || cold.value.played === null)
+      return { outcome: "refused", inputHash, errors: findings };
     const { motion, report, read } = played;
     assert.equal(motion.digest, cold.value.played.motion.digest);
     const { end }: IAutoMovieStagedMotion["interval"] = motion.interval;
@@ -111,12 +124,16 @@ export declare namespace measureStaging {
 
 /** The digests of everything that a body shows at a second. */
 function stateOf(body: IAutoMovieStagedSampleBody): unknown {
-  return body.type === "present" ? [digest(body.frames), digest(body.values), body.loose.map(digest)] : body.type;
+  return body.type === "present"
+    ? [digest(body.frames), digest(body.values), body.loose.map(digest)]
+    : body.type;
 }
 
 /** At most {@link INSTANTS} of the seconds, evenly through their order. */
 function spread(seconds: readonly number[]): number[] {
-  const distinct: number[] = [...new Set(seconds)].sort((a: number, b: number): number => a - b);
+  const distinct: number[] = [...new Set(seconds)].sort(
+    (a: number, b: number): number => a - b,
+  );
   if (distinct.length <= INSTANTS) return distinct;
   return Array.from({ length: INSTANTS }, (_: unknown, index: number): number =>
     distinct[Math.round(index * (distinct.length - 1) / (INSTANTS - 1))]!);

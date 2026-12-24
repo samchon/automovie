@@ -1,8 +1,13 @@
-import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingHeld,
+  IAutoMovieStagingReportRound,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
 
 import type { IAskedDuration } from "./IAskedDuration";
 import type { ILook } from "./ILook";
+import type { ILooseLeg } from "./ILooseLeg";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { IPassState } from "./IPassState";
@@ -11,7 +16,6 @@ import type { IPlayed } from "./IPlayed";
 import type { IRetimed } from "./IRetimed";
 import type { IRetiming } from "./IRetiming";
 import type { ISolvedKnot } from "./ISolvedKnot";
-import type { ILooseLeg } from "./ILooseLeg";
 import type { ITimed } from "./ITimed";
 import type { IWorlds } from "./IWorlds";
 import { beginChanged } from "./beginChanged";
@@ -20,8 +24,8 @@ import { boundApproaches } from "./boundApproaches";
 import { checkMovement } from "./checkMovement";
 import { collectHeld } from "./collectHeld";
 import { compareScores } from "./compareScores";
-import { findingsOf } from "./findingsOf";
 import { findLoaded } from "./findLoaded";
+import { findingsOf } from "./findingsOf";
 import { firstWay } from "./firstWay";
 import { holdFindings } from "./holdFindings";
 import { keepRests } from "./keepRests";
@@ -53,28 +57,6 @@ import { stretchTimes } from "./stretchTimes";
 import { tellUnplaced } from "./tellUnplaced";
 import { timeFlights } from "./timeFlights";
 import { trackWorlds } from "./trackWorlds";
-
-/** What the steps give at their seconds, with the staging that they have played. */
-interface IPlayedSteps extends IPlayed {
-  /**
-   * The staging at its seconds, before any contact has got its place. It is another one than was
-   * handed over only where a frame is read from the played movement, because the one that it asks for
-   * cannot be played, and where a change has begun a body, which starts in the world then.
-   */
-  readonly timed: ITimed;
-
-  /**
-   * Numbers of the steps that need no more work: those that were played, and those whose bodies all
-   * go on from before. The others begin where the leg ends.
-   */
-  readonly done: ReadonlySet<number>;
-
-  /** Every request of loose things with its runs in this leg. */
-  readonly loose: readonly ILooseLeg[];
-
-  /** The distances that the last look has heard. */
-  readonly distances: ILook["distances"];
-}
 
 /**
  * Work out the movement of all bodies at the seconds that are known.
@@ -114,35 +96,56 @@ export function playSteps(
   solve: ((state: IPassState) => IAutoMovieStagingResult<ITimed>) | null,
   inside: Omit<IWorlds, "play"> | null = null,
 ): IAutoMovieStagingResult<IPlayedSteps | IRetimed> {
-  const tracked: IAutoMovieStagingResult<ITimed> = trackWorlds(
-    declared,
-    { ...(inside ?? { passes: declared.passes, silent: new Set(), played: new Map() }), play: playInside },
-  );
+  const tracked: IAutoMovieStagingResult<ITimed> = trackWorlds(declared, {
+    ...(inside ?? { passes: declared.passes, silent: new Set(), played: new Map() }),
+    play: playInside,
+  });
   if (!tracked.success) return tracked;
   let timed: ITimed = tracked.value;
   let begun: ITimed = tracked.value;
   const base: ReturnType<typeof layBase> = layBase(timed);
   if (!base.success) return base;
-  let movement: IMovement = { ...base.value, led: [], corrections: [], masses: [] };
-  const grouped: IAutoMovieStagingResult<ITimed> = orderRequests(timed, movement, state);
+  let movement: IMovement = {
+    ...base.value,
+    led: [],
+    corrections: [],
+    masses: [],
+  };
+  const grouped: IAutoMovieStagingResult<ITimed> = orderRequests(
+    timed,
+    movement,
+    state,
+  );
   if (!grouped.success) return grouped;
   timed = grouped.value;
-  begun = { ...begun, steps: timed.steps, requests: timed.requests, rolling: timed.rolling };
+  begun =
+    { ...begun, steps: timed.steps, requests: timed.requests, rolling: timed.rolling };
   const begin: IWorlds["begin"] = inside?.begin;
   // It compares the statements with those before the leg, so it is asked before any of them gets a number.
-  const leg: IAutoMovieStagingResult<IOpenedLeg | null> = begin?.open(timed) ?? { success: true, value: null };
+  const leg: IAutoMovieStagingResult<IOpenedLeg | null> = begin?.open(timed) ??
+    { success: true, value: null };
   if (!leg.success) return leg;
   const isResumed: boolean = leg.value !== null && leg.value.finished !== null;
   if (isResumed) {
     timed = keepRests(timed, leg.value!);
-    const resumed: IAutoMovieStagingResult<IMovement> = resumeMovement(timed, base.value, leg.value!);
+    const resumed: IAutoMovieStagingResult<IMovement> = resumeMovement(
+      timed,
+      base.value,
+      leg.value!,
+    );
     if (!resumed.success) return resumed;
     movement = resumed.value;
   }
-  const settledValues: IAutoMovieStagingResult<ITimed> = settleKept(timed, movement, isResumed ? timed.schedule.seconds[timed.begin]! : -Infinity);
+  const settledValues: IAutoMovieStagingResult<ITimed> = settleKept(
+    timed,
+    movement,
+    isResumed ? timed.schedule.seconds[timed.begin]! : -Infinity,
+  );
   if (!settledValues.success) return settledValues;
   timed = settledValues.value;
-  prepareSolids(timed).findings.forEach((finding) => timed.passes.tell(finding));
+  prepareSolids(timed).findings.forEach((finding) =>
+    timed.passes.tell(finding),
+  );
   let look: ILook | null = null;
   // The ways so far tell what pushes the bodies until their own step measures it again, and tells it then.
   movement = {
@@ -151,18 +154,26 @@ export function playSteps(
   };
   // What a step tells goes with it where the work goes back behind it.
   const told: Parameters<IPasses["tell"]>[] = [];
-  timed = { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
+  timed =
+    { ...timed, passes: { ...timed.passes, tell: (...one) => told.push(one) } };
   const knots: ISolvedKnot[] = [];
   const held: IAutoMovieStagingHeld[] = [];
   const rounds: IAutoMovieStagingReportRound[] = [];
   const assumed: AutoMovieKinematicsStagingReporting.IAssumed[] = [];
   const done: Set<number> = new Set(
     timed.steps.flatMap(({ stretches, runs }, step) =>
-      leg.value !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap(({ request }) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((body) => leg.value!.bodies.has(body)) ? [step] : [],
+      leg.value !== null && ![...stretches.map(({ body }) => body), ...runs.flatMap((
+        { request },
+      ) => Array.from(bodiesOfRequest(timed.requests[request]!)))].some((
+        body,
+      ) => leg.value!.bodies.has(body))
+        ? [step]
+        : [],
     ),
   );
   /** The second from which on no work is needed. */
-  const endOf = (): number => begin?.ends({ timed: { ...begun, tracks: timed.tracks }, movement, loose: legsOfRuns(timed, movement.runs, leg.value), done }) ?? Infinity;
+  const endOf = (): number => begin?.ends({ timed: { ...begun, tracks: timed.tracks }, movement, loose: legsOfRuns(timed, movement.runs, leg.value), done }) ??
+    Infinity;
   let end: number = endOf();
   /** What pushed the bodies when each step settled them. */
   const known: (IMovement["outside"] | undefined)[] = [];
@@ -172,7 +183,10 @@ export function playSteps(
   const earlier: Map<number, { readonly timed: ITimed; readonly movement: IMovement; readonly restore: () => void } | null> = new Map();
   const keep = (): (() => void) => {
     const before = { timed, begun, movement, look, end };
-    const restore: () => void = keepWork([knots, held, rounds, assumed, told, known], [done]);
+    const restore: () => void = keepWork(
+      [knots, held, rounds, assumed, told, known],
+      [done],
+    );
     return () => {
       ({ timed, begun, movement, look, end } = before);
       restore();
@@ -181,13 +195,23 @@ export function playSteps(
   /** Run what waits for a step, and tell behind which step the work goes on. */
   const finish = (step: number): IAutoMovieStagingResult<number> => {
     known[step] = movement.outside;
-    const ran: IAutoMovieStagingResult<IMovement> = playRuns(timed, movement, step, leg.value);
+    const ran: IAutoMovieStagingResult<IMovement> = playRuns(
+      timed,
+      movement,
+      step,
+      leg.value,
+    );
     if (!ran.success) return ran;
     movement = ran.value;
     done.add(step);
     end = endOf();
-    if (timed.steps[step]!.runs.length === 0) return { success: true, value: step };
-    let loaded: ReturnType<typeof findLoaded> = findLoaded(timed, known, movement.outside);
+    if (timed.steps[step]!.runs.length === 0)
+      return { success: true, value: step };
+    let loaded: ReturnType<typeof findLoaded> = findLoaded(
+      timed,
+      known,
+      movement.outside,
+    );
     const older = earlier.get(step);
     if (older === undefined && loaded !== null) {
       earlier.set(step, { timed, movement, restore: keep() });
@@ -199,12 +223,31 @@ export function playSteps(
     if (older) {
       earlier.set(step, null);
       // Both are judged with one list of loads, that of the first run. A better one by other loads would be none.
-      const judge = (one: { readonly timed: ITimed; readonly movement: IMovement }): ReturnType<typeof checkMovement> =>
-        checkMovement(one.timed, { ...one.movement, outside: { ...one.movement.outside, loads: older.movement.outside.loads } }, null, null);
-      const [first, second]: readonly [ReturnType<typeof checkMovement>, ReturnType<typeof checkMovement>] = [judge(older), judge({ timed, movement })];
+      const judge = (
+        one: { readonly timed: ITimed; readonly movement: IMovement },
+      ): ReturnType<typeof checkMovement> =>
+        checkMovement(
+          one.timed,
+          {
+            ...one.movement,
+            outside: {
+              ...one.movement.outside,
+              loads: older.movement.outside.loads,
+            },
+          },
+          null,
+          null,
+        );
+      const [first, second]: readonly [ReturnType<typeof checkMovement>, ReturnType<typeof checkMovement>] = [
+        judge(older),
+        judge({ timed, movement }),
+      ];
       if (!first.success) return first;
       if (!second.success) return second;
-      if (compareScores(scoreMovement(timed.staging, first.value.checked), scoreMovement(timed.staging, second.value.checked)) < 0) {
+      if (
+        compareScores(scoreMovement(timed.staging, first.value.checked), scoreMovement(timed.staging, second.value.checked)) <
+        0
+      ) {
         older.restore();
         loaded = findLoaded(timed, known, movement.outside);
       }
@@ -225,56 +268,118 @@ export function playSteps(
       step = alone.value;
       continue;
     }
-    const changed: ReturnType<typeof beginChanged> = beginChanged(timed, movement, step, leg.value);
+    const changed: ReturnType<typeof beginChanged> = beginChanged(
+      timed,
+      movement,
+      step,
+      leg.value,
+    );
     if (!changed.success) return changed;
     ({ timed, movement } = changed.value);
     begun = startBodies(begun, changed.value.starts);
     if (solve !== null) {
-      const meeting: ReturnType<typeof meetContacts> = meetContacts(timed, state, step, movement, solve);
+      const meeting: ReturnType<typeof meetContacts> = meetContacts(
+        timed,
+        state,
+        step,
+        movement,
+        solve,
+      );
       if (meeting.next !== null) return { success: true, value: meeting.next };
       rounds.push(...meeting.rounds);
     }
-    const opened: IAutoMovieStagingResult<IMovement> = firstWay(timed, movement, step);
+    const opened: IAutoMovieStagingResult<IMovement> = firstWay(
+      timed,
+      movement,
+      step,
+    );
     if (!opened.success) return opened;
-    const rested: IAutoMovieStagingResult<ITimed> = placeRests(timed, opened.value, step);
+    const rested: IAutoMovieStagingResult<ITimed> = placeRests(
+      timed,
+      opened.value,
+      step,
+    );
     if (!rested.success) return rested;
     if (rested.value !== timed) {
       // A held thing hangs on the numbers that were chosen just now.
-      const kept: IAutoMovieStagingResult<IMovement> = playMovement(rested.value, opened.value);
+      const kept: IAutoMovieStagingResult<IMovement> = playMovement(
+        rested.value,
+        opened.value,
+      );
       if (!kept.success) return kept;
       movement = kept.value;
     } else movement = opened.value;
     timed = rested.value;
 
-    const led: ReturnType<typeof leadTargets> = leadTargets(timed, movement, step);
+    const led: ReturnType<typeof leadTargets> = leadTargets(
+      timed,
+      movement,
+      step,
+    );
     if (!led.success) return led;
     const { targets, plans, renew } = led.value;
     ({ timed } = led.value);
     tellUnplaced(timed, step, targets);
-    const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(timed, led.value.movement, targets, plans);
+    const bounds: IAutoMovieStagingResult<readonly IAskedDuration[]> = boundApproaches(
+      timed,
+      led.value.movement,
+      targets,
+      plans,
+    );
     if (!bounds.success) return bounds;
-    const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(timed, led.value.movement, step);
+    const lifts: ReturnType<typeof liftOverEdges> = liftOverEdges(
+      timed,
+      led.value.movement,
+      step,
+    );
     findingsOf(lifts).forEach((finding) => timed.passes.tell(finding));
     const lifted: IAutoMovieStagingResult<IMovement> =
       lifts.value.length === 0
         ? { success: true, value: led.value.movement }
-        : playMovement(timed, { ...led.value.movement, corrections: [...led.value.movement.corrections, ...lifts.value] });
+        : playMovement(timed, {
+            ...led.value.movement,
+            corrections: [...led.value.movement.corrections, ...lifts.value],
+          });
     if (!lifted.success) return lifted;
-    const around: IAutoMovieStagingResult<IMovement> = leadAround(timed, lifted.value, step, []);
+    const around: IAutoMovieStagingResult<IMovement> = leadAround(
+      timed,
+      lifted.value,
+      step,
+      [],
+    );
     if (!around.success) return around;
     // At seconds that stand no flight can ask for others.
-    const flights: ReturnType<typeof timeFlights> = solve === null ? { success: true, value: [] } : timeFlights(timed, around.value.pieces, step);
+    const flights: ReturnType<typeof timeFlights> = solve === null
+      ? { success: true, value: [] }
+      : timeFlights(timed, around.value.pieces, step);
     findingsOf(flights).forEach((finding) => timed.passes.tell(finding));
-    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(timed, state, step, around.value.pieces, [...bounds.value, ...flights.value], solve);
+    const settled: IAutoMovieStagingResult<IRetiming> = settleSeconds(
+      timed,
+      state,
+      step,
+      around.value.pieces,
+      [...bounds.value, ...flights.value],
+      solve,
+    );
     if (!settled.success) return settled;
-    if (settled.value.next !== null) return { success: true, value: settled.value.next };
-    const corrected: ReturnType<typeof settleStep> = settleStep(timed, lifted.value, around.value, step, targets, (violations) =>
-      stretchTimes(timed, state, step, violations, solve), renew,
+    if (settled.value.next !== null)
+      return { success: true, value: settled.value.next };
+    const corrected: ReturnType<typeof settleStep> = settleStep(
+      timed,
+      lifted.value,
+      around.value,
+      step,
+      targets,
+      (violations) => stretchTimes(timed, state, step, violations, solve),
+      renew,
     );
     if (!corrected.success) return corrected;
-    if (corrected.value.type === "again") return { success: true, value: corrected.value };
+    if (corrected.value.type === "again")
+      return { success: true, value: corrected.value };
     ({ timed, movement, look } = corrected.value);
-    const solved: readonly ISolvedKnot[] = corrected.value.works.flatMap((work) => work.knots);
+    const solved: readonly ISolvedKnot[] = corrected.value.works.flatMap(
+      (work) => work.knots,
+    );
     // A pose that was solved again says itself what stood against a statement.
     const played: readonly ISolvedKnot[] = [
       ...targets.map(({ knot }) => knot).filter((knot) => !solved.some((one) => one.second === knot.second)),
@@ -295,8 +400,23 @@ export function playSteps(
     step = finished.value;
   }
   // Each step looks only at its own pairs and at the frames that its own additions move.
-  if (look === null || look.pieces !== movement.pieces || timed.steps.length > 1 || movement.moved.some(({ wanted }) => wanted.some((one) => !look!.wanted.includes(one)))) {
-    const only: ReturnType<typeof checkMovement> = checkMovement(timed, movement, null, look, movement.moved);
+  if (
+    look === null ||
+    look.pieces !== movement.pieces ||
+    timed.steps.length > 1 ||
+    movement.moved.some((
+    { wanted },
+  ) => wanted.some((
+    one,
+  ) => !look!.wanted.includes(one)))
+  ) {
+    const only: ReturnType<typeof checkMovement> = checkMovement(
+      timed,
+      movement,
+      null,
+      look,
+      movement.moved,
+    );
     if (!only.success) return only;
     look = only.value;
   }
@@ -308,19 +428,58 @@ export function playSteps(
   return {
     success: true,
     value: {
-      type: "played", timed: begun, movement: { ...movement, rests: listRests(begun.staging, timed.staging) }, tracks: timed.tracks,
-      checked: look.checked, held, rounds, assumed, done, loose: legsOfRuns(timed, movement.runs, leg.value),
+      type: "played",
+      timed: begun,
+      movement: { ...movement, rests: listRests(begun.staging, timed.staging) },
+      tracks: timed.tracks,
+      checked: look.checked,
+      held,
+      rounds,
+      assumed,
+      done,
+      loose: legsOfRuns(timed, movement.runs, leg.value),
       distances: look.distances,
     },
   };
 }
 
+/** What the steps give at their seconds, with the staging that they have played. */
+interface IPlayedSteps extends IPlayed {
+  /**
+   * The staging at its seconds, before any contact has got its place. It is another one than was
+   * handed over only where a frame is read from the played movement, because the one that it asks for
+   * cannot be played, and where a change has begun a body, which starts in the world then.
+   */
+  readonly timed: ITimed;
+
+  /**
+   * Numbers of the steps that need no more work: those that were played, and those whose bodies all
+   * go on from before. The others begin where the leg ends.
+   */
+  readonly done: ReadonlySet<number>;
+
+  /** Every request of loose things with its runs in this leg. */
+  readonly loose: readonly ILooseLeg[];
+
+  /** The distances that the last look has heard. */
+  readonly distances: ILook["distances"];
+}
+
 /** Play a movement that only frames are read from, at the seconds that it has. */
-function playInside(own: ITimed, worlds: IWorlds): IAutoMovieStagingResult<IPlayedSteps> {
+function playInside(
+  own: ITimed,
+  worlds: IWorlds,
+): IAutoMovieStagingResult<IPlayedSteps> {
   const { begin, ...rest } = worlds;
-  const played: ReturnType<typeof playSteps> = playSteps(own, { durations: [], limits: new Map(), wanted: [], counts: new Map() }, null, {
-    ...rest, ...(begin === undefined ? {} : { begin: begin.beside(worlds.silent) }),
-  });
+  const played: ReturnType<typeof playSteps> = playSteps(
+    own,
+    { durations: [], limits: new Map(), wanted: [], counts: new Map() },
+    null,
+    {
+      ...rest,
+      ...(begin === undefined ? {} : { begin: begin.beside(worlds.silent) }),
+    },
+  );
   if (!played.success) return played;
   const { value } = played;
   if (value.type === "played") return { success: true, value };

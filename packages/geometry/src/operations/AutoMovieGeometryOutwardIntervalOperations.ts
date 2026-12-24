@@ -1,7 +1,7 @@
+import type { IOutwardInterval as internalIOutwardInterval } from "../internal/outward-interval/IOutwardInterval";
 import { addOutwardIntervals as internalAddOutwardIntervals } from "../internal/outward-interval/addOutwardIntervals";
 import { divideOutwardIntervals as internalDivideOutwardIntervals } from "../internal/outward-interval/divideOutwardIntervals";
 import { encloseOutwardInterval as internalEncloseOutwardInterval } from "../internal/outward-interval/encloseOutwardInterval";
-import type { IOutwardInterval as internalIOutwardInterval } from "../internal/outward-interval/IOutwardInterval";
 import { multiplyOutwardIntervals as internalMultiplyOutwardIntervals } from "../internal/outward-interval/multiplyOutwardIntervals";
 import { pointOutwardInterval as internalPointOutwardInterval } from "../internal/outward-interval/pointOutwardInterval";
 

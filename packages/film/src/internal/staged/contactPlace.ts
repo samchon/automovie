@@ -1,6 +1,10 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  IAutoMovieResolvedFrame, IAutoMovieStagedEvent, IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieVector3,
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagedEvent,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { sideVelocity } from "./sideVelocity";
@@ -24,21 +28,36 @@ export function contactPlace(
   event: IAutoMovieStagedEvent,
 ): { readonly point: IAutoMovieVector3; readonly speed: number } | null {
   const sides: readonly IAutoMovieResolvedFrame[] =
-    event.relation === -1 ? [] : [motion.relations[event.relation]!.a, motion.relations[event.relation]!.b];
-  function locate(side: IAutoMovieResolvedFrame | undefined): IAutoMovieVector3 | null {
+    event.relation === -1
+      ? []
+      : [
+          motion.relations[event.relation]!.a,
+          motion.relations[event.relation]!.b,
+        ];
+  function locate(
+    side: IAutoMovieResolvedFrame | undefined,
+  ): IAutoMovieVector3 | null {
     if (side?.type !== "fixed") return null;
     return side.body === -1 ? side.transform.position :
-      stagedFeature(sample, { body: side.body, link: side.link, local: side.transform })?.position ?? null;
+      (stagedFeature(sample, { body: side.body, link: side.link, local: side.transform })?.position ?? null);
   }
   const point: IAutoMovieVector3 | null = event.point ?? locate(sides[0]);
   if (!point) return null;
   if (event.speed !== null) return { point, speed: event.speed };
   const velocities: IAutoMovieVector3[] = [];
   for (const side of sides) {
-    const velocity: IAutoMovieVector3 | null = sideVelocity(sample, side, point);
+    const velocity: IAutoMovieVector3 | null = sideVelocity(
+      sample,
+      side,
+      point,
+    );
     if (!velocity) return null;
     velocities.push(velocity);
   }
-  return velocities.length === 2 ?
-    { point, speed: AutoMovieGeometryVector3.distance(velocities[0]!, velocities[1]!) } : null;
+  return velocities.length === 2
+    ? {
+        point,
+        speed: AutoMovieGeometryVector3.distance(velocities[0]!, velocities[1]!),
+      }
+    : null;
 }

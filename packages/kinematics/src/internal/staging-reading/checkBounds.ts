@@ -1,4 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieStagingMeasure } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieStagingMeasure,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { ReadingPath } from "./ReadingPath";
@@ -20,8 +23,12 @@ export function checkBounds(
     addFinding(report, {
       kind: "missing", segments, expected: "A least or a greatest value", reason: "Neither bound is stated, so every value is within them.", fix: "State one of both.",
     });
-  if (typeof least === "number" && typeof most === "number") checkRange(report, segments, { least, most });
-  const unit: AutoMovieStagingUnit | null = measureUnit(reading, holder["measure"] as IAutoMovieStagingMeasure);
+  if (typeof least === "number" && typeof most === "number")
+    checkRange(report, segments, { least, most });
+  const unit: AutoMovieStagingUnit | null = measureUnit(
+    reading,
+    holder["measure"] as IAutoMovieStagingMeasure,
+  );
   if (unit === null)
     addFinding(report, {
       kind: "unsupported", segments: [...around, "measure"], expected: "A measure in metres or degrees below at most two rates",

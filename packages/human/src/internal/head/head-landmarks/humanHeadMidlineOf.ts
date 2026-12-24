@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanBodyMeasures, IAutoMovieHumanHeadIdentity } from "@automovie/interface";
+import type {
+  IAutoMovieHumanBodyMeasures,
+  IAutoMovieHumanHeadIdentity,
+} from "@automovie/interface";
 
 import { HUMAN_HEADBOARD_MEANS } from "../head-prior/HUMAN_HEADBOARD_MEANS";
 import type { IHumanHeadMidline } from "./IHumanHeadMidline";
@@ -17,7 +20,9 @@ const SAGITTA: number = 1 - Math.SQRT1_2;
 export function humanHeadMidlineOf(
   measures: Pick<IAutoMovieHumanBodyMeasures, "sex" | "stature">, head: IAutoMovieHumanHeadIdentity,
 ): IHumanHeadMidline {
-  const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[measures.sex === "female" ? 0 : 1];
+  const mean: (typeof HUMAN_HEADBOARD_MEANS)[0 | 1] = HUMAN_HEADBOARD_MEANS[measures.sex === "female"
+    ? 0
+    : 1];
   /** Mean distance of `a` ahead of `b`, at this head's length. */
   function ahead(a: Landmark, b: Landmark): number {
     return ((mean[a][0] - mean[b][0]) * head.length) / mean.headLength;
@@ -78,7 +83,10 @@ export function humanHeadMidlineOf(
   const slope: number = turnHeight === undefined
     ? SAGITTA * chin * (measured === undefined ? 1 - lipShare : 1)
     : 0;
-  const sagitta: number = SAGITTA * (turnHeight ?? -chin * (measured?.[1] ?? 0));
+  const sagitta: number = SAGITTA *
+    (turnHeight ??
+    -chin * (measured?.[1] ??
+    0));
   const offset: number = sagitta - pgx;
   const rise: number = noseRise - sagitta;
   const a: number = slope * slope + (1 - slope) ** 2;

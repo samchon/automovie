@@ -37,9 +37,16 @@ export function prepareHumanLashAnchor(
   const near: number[] = [];
   const frame: Float64Array = new Float64Array(12);
   for (let offset: number = 0; offset < indices.length; offset += 3) {
-    const [a, b, c]: number[] = [indices[offset]!, indices[offset + 1]!, indices[offset + 2]!];
+    const [a, b, c]: number[] = [
+      indices[offset]!,
+      indices[offset + 1]!,
+      indices[offset + 2]!,
+    ];
     // A triangle without area has no frame to hold a shaft.
-    if (!readHumanLashFrame(positions, { corners: [a!, b!, c!], weights: [1, 0, 0] }, frame)) continue;
+    if (
+      !readHumanLashFrame(positions, { corners: [a!, b!, c!], weights: [1, 0, 0] }, frame)
+    )
+      continue;
     if ([0, 1, 2].every((k: number): boolean => {
       const [x, y, z]: number[] = [positions[3 * a! + k]!, positions[3 * b! + k]!, positions[3 * c! + k]!];
       return Math.max(x!, y!, z!) >= low[k]! && Math.min(x!, y!, z!) <= high[k]!;
@@ -51,13 +58,29 @@ export function prepareHumanLashAnchor(
     let nearest: number = Infinity;
     let best: IHumanLashAnchor | undefined;
     for (let i: number = 0; i < near.length; i += 3) {
-      const corners: [number, number, number] = [near[i]!, near[i + 1]!, near[i + 2]!];
-      const [a, b, c]: number[] = [3 * corners[0], 3 * corners[1], 3 * corners[2]];
+      const corners: [number, number, number] = [
+        near[i]!,
+        near[i + 1]!,
+        near[i + 2]!,
+      ];
+      const [a, b, c]: number[] = [
+        3 * corners[0],
+        3 * corners[1],
+        3 * corners[2],
+      ];
       const distance: number = closestPointOnTriangle(
-        x, y, z,
-        positions[a!]!, positions[a! + 1]!, positions[a! + 2]!,
-        positions[b!]!, positions[b! + 1]!, positions[b! + 2]!,
-        positions[c!]!, positions[c! + 1]!, positions[c! + 2]!,
+        x,
+        y,
+        z,
+        positions[a!]!,
+        positions[a! + 1]!,
+        positions[a! + 2]!,
+        positions[b!]!,
+        positions[b! + 1]!,
+        positions[b! + 2]!,
+        positions[c!]!,
+        positions[c! + 1]!,
+        positions[c! + 2]!,
         weights,
       );
       if (distance >= nearest) continue;

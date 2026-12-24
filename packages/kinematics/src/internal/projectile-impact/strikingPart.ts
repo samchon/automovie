@@ -16,10 +16,14 @@ export function strikingPart(
   }
   if (hand !== undefined) return null;
   if (effector.type === "foot" && bound.type === "foot" && side === effector.side &&
-      side === bound.side && bone === `${side}Foot` && (effector.point ?? "sole") === (bound.point ?? "sole"))
+      side === bound.side && bone === `${side}Foot` && (effector.point ??
+        "sole") === (bound.point ??
+        "sole"))
     return side === "left" ? "leftFoot" : "rightFoot";
   if (effector.type === "hand" && bound.type === "hand" && side === effector.side &&
-      side === bound.side && bone === `${side}Hand` && (effector.surface ?? "palm") === (bound.surface ?? "palm"))
+      side === bound.side && bone === `${side}Hand` && (effector.surface ??
+        "palm") === (bound.surface ??
+        "palm"))
     return side === "left" ? "leftHand" : "rightHand";
   return null;
 }

@@ -1,8 +1,8 @@
 import { AutoMovieGeometryBinary64Operations as Binary } from "@automovie/geometry";
 import type {
+  IAutoMovieProductionFrameRate,
   IAutoMovieCompilerMotion as Motion,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
 export function recordingSchedule(
@@ -16,7 +16,12 @@ export function recordingSchedule(
 ) {
   const { numerator, denominator } = rate;
   const { start, end } = reader.interval;
-  if (!Number.isSafeInteger(numerator) || numerator <= 0 || !Number.isSafeInteger(denominator) || denominator <= 0)
+  if (
+    !Number.isSafeInteger(numerator) ||
+    numerator <= 0 ||
+    !Number.isSafeInteger(denominator) ||
+    denominator <= 0
+  )
     return null;
   if (!(start >= 0 && end >= start && Number.isFinite(end))) return null;
   const [a, b, unit] = Binary.finiteBinary64Grid([start, end, 1]);
@@ -41,7 +46,8 @@ export function recordingSchedule(
     retain(time);
   }
   for (const { window, duration } of reader.simulations ?? []) {
-    if (window.kind === "kinematic" || window.end < start || window.start > end) continue;
+    if (window.kind === "kinematic" || window.end < start || window.start > end)
+      continue;
     const rate = 1 / (window.step ?? NaN);
     const count = Math.round(duration * rate);
     if (!(Number.isSafeInteger(rate) && rate > 0 && count > 0 && count < 0xffff_ffff &&
@@ -76,5 +82,8 @@ export function recordingSchedule(
     for (const anchor of action.instants) retain(anchor.filmSecond);
   }
   for (const event of reader.events) retain(event.filmSecond);
-  return { rate: { numerator, denominator }, filmSeconds: [...times].sort((a, b) => a - b) } satisfies Motion.ISchedule;
+  return {
+    rate: { numerator, denominator },
+    filmSeconds: [...times].sort((a, b) => a - b),
+  } satisfies Motion.ISchedule;
 }

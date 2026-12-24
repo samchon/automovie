@@ -1,3 +1,4 @@
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionTarget } from "../../target/IAutoMovieMotionTarget";
 import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd";
@@ -6,7 +7,6 @@ import type { IAutoMovieMotionHumanEnsemble } from "../performance/IAutoMovieMot
 import type { IAutoMovieMotionHumanFormation } from "../templates/interaction/IAutoMovieMotionHumanFormation";
 import type { IAutoMovieMotionHumanQueueAdvance } from "../templates/interaction/IAutoMovieMotionHumanQueueAdvance";
 import type { IAutoMovieMotionHumanResponse } from "../templates/interaction/IAutoMovieMotionHumanResponse";
-import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 
 /**
  * Contracts of the commands that move many people (`AutoMovieMotionHumanGroup`).

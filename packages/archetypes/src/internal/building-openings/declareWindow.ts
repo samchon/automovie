@@ -13,10 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeWindow.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A piece of wall up to the sill, two jambs and a head round the opening, and
  * its sashes, each of four rails round one pane.
@@ -58,14 +54,23 @@ export function declareWindow(
     color,
     shape: { type: "box", width: x, height: y, depth: z },
   });
-  const sash = (name: string, glass: string): Node<IAutoMovieModelElement>[] => {
+  const sash = (
+    name: string,
+    glass: string,
+  ): Node<IAutoMovieModelElement>[] => {
     const clear = difference<Dimension>(sashWidth, 2 * rail);
     return [
       box(`${name}-left`, rail, sashHeight, depth),
       box(`${name}-bottom`, clear, rail, depth),
       box(`${name}-right`, rail, sashHeight, depth),
       box(`${name}-top`, clear, rail, depth),
-      box(glass, clear, difference(sashHeight, 2 * rail), pane, build.glassColor),
+      box(
+        glass,
+        clear,
+        difference(sashHeight, 2 * rail),
+        pane,
+        build.glassColor,
+      ),
     ];
   };
   const place = (
@@ -274,3 +279,7 @@ export function declareWindow(
     },
   };
 }
+type Dimension = AutoMovieArchetypeWindow.Dimension;
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

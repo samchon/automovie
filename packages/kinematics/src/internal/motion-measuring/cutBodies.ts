@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import { coordinateKnots } from "./coordinateKnots";
 import { curveKnots } from "./curveKnots";
@@ -12,20 +16,33 @@ import { frameParts } from "./frameParts";
  * joins to it, one behind the other, with the edges of these relations, their loads and the
  * events of these bodies.
  */
-export function cutBodies(motion: IAutoMovieStagedMotion, bodies: Iterable<number>, interval: IAutoMovieMotionInterval): readonly number[] {
+export function cutBodies(
+  motion: IAutoMovieStagedMotion,
+  bodies: Iterable<number>,
+  interval: IAutoMovieMotionInterval,
+): readonly number[] {
   const group: Set<number> = new Set(bodies);
-  const joins: readonly (readonly number[])[] = motion.relations.map(({ a, b }) =>
-    [a, b].flatMap(frameParts).flatMap((part) => (part.type === "derived" || part.body < 0 ? [] : [part.body])),
+  const joins: readonly (readonly number[])[] = motion.relations.map(
+    ({ a, b }) =>
+      [a, b].flatMap(frameParts).flatMap(
+        (part) => (part.type === "derived" || part.body < 0 ? [] : [part.body]),
+      ),
   );
   // A set yields what is added to it while it is walked.
   const cuts: number[] = [];
   const read: Set<number> = new Set();
   for (const number of group) {
     const body: IAutoMovieStagedBody = motion.bodies[number]!;
-    cuts.push(...coordinateKnots(motion, body, body.coordinates.keys(), interval), ...existenceEdges(body));
+    cuts.push(
+      ...coordinateKnots(motion, body, body.coordinates.keys(), interval),
+      ...existenceEdges(body),
+    );
     for (const placement of body.placements) {
       cuts.push(placement.interval.start, placement.interval.end);
-      cuts.push(...curveKnots(motion.curves[placement.place]!, interval), ...curveKnots(motion.curves[placement.attitude]!, interval));
+      cuts.push(
+        ...curveKnots(motion.curves[placement.place]!, interval),
+        ...curveKnots(motion.curves[placement.attitude]!, interval),
+      );
       if (placement.type === "held") group.add(placement.body);
     }
     for (const [index, joined] of joins.entries()) {
@@ -34,10 +51,17 @@ export function cutBodies(motion: IAutoMovieStagedMotion, bodies: Iterable<numbe
       for (const other of joined) group.add(other);
       const { force, interval: during, moment, point } = motion.relations[index]!;
       cuts.push(during.start, during.end);
-      for (const curve of [force, moment, point]) if (curve >= 0) cuts.push(...curveKnots(motion.curves[curve]!, interval));
+      for (const curve of [force, moment, point])
+        if (curve >= 0)
+        cuts.push(...curveKnots(motion.curves[curve]!, interval));
     }
   }
   for (const { bodies: struck, kind, second } of motion.events)
-    if ((kind === "impact" || kind === "change") && struck.some((body) => group.has(body))) cuts.push(second);
+    if (
+      (kind === "impact" ||
+      kind === "change") &&
+      struck.some((body) => group.has(body))
+    )
+      cuts.push(second);
   return cuts;
 }

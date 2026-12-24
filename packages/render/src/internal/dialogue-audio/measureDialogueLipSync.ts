@@ -59,7 +59,9 @@ export function measureDialogueLipSync(
             },
           ]
         : planned.map(
-            (line: IAutoMovieDialogueMouthTrack.ILine): IAutoMovieDialogueLipSync =>
+            (
+              line: IAutoMovieDialogueMouthTrack.ILine,
+            ): IAutoMovieDialogueLipSync =>
               measure(entry, line),
           );
     },
@@ -119,7 +121,9 @@ export function measureDialogueLipSync(
           statelessMotion().author.visemes(weights);
         if (!result.success)
           throw new Error("Cannot read drawn visemes", { cause: result.errors });
-        mouth.push((result.value.get("jawOpen") ?? 0) * (drawn?.voiceEffort ?? 1));
+        mouth.push(
+          (result.value.get("jawOpen") ?? 0) * (drawn?.voiceEffort ?? 1),
+        );
       }
       level.push(levels[frame - entry.line.startFrame] ?? 0);
     }

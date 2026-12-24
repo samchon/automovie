@@ -11,12 +11,24 @@ export function moveRecoveryMapCameras(
   poses: readonly IAutoMovieRecoveryMapPose[],
   increment: readonly number[],
 ): IAutoMovieRecoveryMapPose[] {
-  return layout.map((block: IRecoveryMapCameraBlock, view: number): IAutoMovieRecoveryMapPose => {
-    const pose: IAutoMovieRecoveryMapPose = poses[view]!;
-    if (block.freedom === "fixed") return pose;
-    const step: number[] = increment.slice(block.offset, block.offset + block.size);
-    return block.freedom === "direction"
-      ? stepRecoveryMapSeedPose(pose, createRecoveryMapTangent(pose.translation), step)
-      : stepRecoveryMapPose(pose, step);
-  });
+  return layout.map(
+    (
+      block: IRecoveryMapCameraBlock,
+      view: number,
+    ): IAutoMovieRecoveryMapPose => {
+      const pose: IAutoMovieRecoveryMapPose = poses[view]!;
+      if (block.freedom === "fixed") return pose;
+      const step: number[] = increment.slice(
+        block.offset,
+        block.offset + block.size,
+      );
+      return block.freedom === "direction"
+        ? stepRecoveryMapSeedPose(
+            pose,
+            createRecoveryMapTangent(pose.translation),
+            step,
+          )
+        : stepRecoveryMapPose(pose, step);
+    },
+  );
 }

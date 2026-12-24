@@ -1,6 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
-import { AutoMovieGeometrySwivelJointReadings } from "../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieJointConstraint,
@@ -8,6 +5,9 @@ import type {
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySwivelJointReadings } from "../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import type { ISwivelJoint } from "./ISwivelJoint";
 import type { ISwivelRange } from "./ISwivelRange";
 import type { ISwivelReading } from "./ISwivelReading";

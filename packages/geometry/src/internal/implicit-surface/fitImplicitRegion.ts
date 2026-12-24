@@ -87,7 +87,9 @@ export function fitImplicitRegion(
   let farthest: number = -1;
   for (let at: number = 0; at < keptCount; ++at) {
     const distance: number = Math.hypot(
-      keptPos[3 * at]! - middle[0]!, keptPos[3 * at + 1]! - middle[1]!, keptPos[3 * at + 2]! - middle[2]!,
+      keptPos[3 * at]! - middle[0]!,
+      keptPos[3 * at + 1]! - middle[1]!,
+      keptPos[3 * at + 2]! - middle[2]!,
     );
     if (distance > farthest + slack) [farthest, lastIdx] = [distance, at];
   }

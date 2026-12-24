@@ -19,5 +19,9 @@ export function orderKept({
   readonly AutoMovieKinematicsValueOrder.IStep[],
   readonly AutoMovieKinematicsValueOrder.IStep[]
 > {
-  return locateFindings(staging, staging.statements, AutoMovieKinematicsValueOrder.order({ staging, schedule, reads }));
+  return locateFindings(
+    staging,
+    staging.statements,
+    AutoMovieKinematicsValueOrder.order({ staging, schedule, reads }),
+  );
 }

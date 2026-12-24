@@ -2,7 +2,10 @@ import type { AutoMovieHumanSide } from "@automovie/interface";
 
 import type { IHumanAction } from "./IHumanAction";
 
-export function gripSites(actions: readonly IHumanAction[], id: string): readonly string[] {
+export function gripSites(
+  actions: readonly IHumanAction[],
+  id: string,
+): readonly string[] {
   const sites = new Set<string>();
   function select(side?: AutoMovieHumanSide): void {
     if (side) sites.add(side === "left" ? "gripLeft" : "gripRight");
@@ -17,7 +20,8 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
     if (part.type === "custodyPush") {
       for (const { side } of part.props.handles) {
         select(side);
-        if (part.props.contact === "palm") sites.add(side === "left" ? "palmLeft" : "palmRight");
+        if (part.props.contact === "palm")
+          sites.add(side === "left" ? "palmLeft" : "palmRight");
       }
       continue;
     }
@@ -32,8 +36,7 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
       if (part.type === "gripOn" && parts.some((p) => p.type === "support" &&
           p.props.contacts?.some((c) => c.effector.type === "held" && c.effector.prop === part.props.target.entity)))
         sites.add(part.props.side === "left" ? "palmLeft" : "palmRight");
-    }
-    else if (part.type === "custodyCradle") {
+    } else if (part.type === "custodyCradle") {
       select(part.props.crook);
       sites.add(part.props.crook === "left" ? "palmRight" : "palmLeft");
     } else if (part.type === "custodyLaunch" || part.type === "custodyCarry") {
@@ -45,7 +48,8 @@ export function gripSites(actions: readonly IHumanAction[], id: string): readonl
       select(part.props.side);
     } else if (part.type === "moveHeld") {
       select(part.held.side);
-      if (part.props.support && part.held.side) select(part.held.side === "left" ? "right" : "left");
+      if (part.props.support && part.held.side)
+        select(part.held.side === "left" ? "right" : "left");
     }
   }
   return [...sites];

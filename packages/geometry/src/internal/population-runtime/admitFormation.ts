@@ -13,5 +13,8 @@ export function admitFormation(
   if (!(formation.count >= 1))
     throw new RangeError(`Formation "${formation.id}" has no member to place.`);
   if (tell !== undefined) tellFormationRoom(formation, tell);
-  return { ...formation, heroOverrides: admitFormationHeroes(formation, tell ?? refusePopulation) };
+  return {
+    ...formation,
+    heroOverrides: admitFormationHeroes(formation, tell ?? refusePopulation),
+  };
 }

@@ -56,7 +56,6 @@ export interface IRenderReport {
    */
   video: string | null;
 
-
   /**
    * Present for a transparent render: its file is a layer with straight alpha
    * and has no audio track, because the film it is composited into

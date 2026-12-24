@@ -32,13 +32,23 @@ export function writePulls(
   const { points, pulls: nodes, forces, right, elimination: { starts } } = system;
   for (let piece: number = 0; piece < lengths.length; ++piece) {
     const [a, b]: [number, number] = [pieces[2 * piece], pieces[2 * piece + 1]];
-    const way: [number, number, number] = [places[3 * b] - places[3 * a], places[3 * b + 1] - places[3 * a + 1], places[3 * b + 2] - places[3 * a + 2]];
-    const length: number = Math.sqrt(way[0] * way[0] + way[1] * way[1] + way[2] * way[2]);
+    const way: [number, number, number] = [
+      places[3 * b] - places[3 * a],
+      places[3 * b + 1] - places[3 * a + 1],
+      places[3 * b + 2] - places[3 * a + 2],
+    ];
+    const length: number = Math.sqrt(
+      way[0] * way[0] + way[1] * way[1] + way[2] * way[2],
+    );
     const along: readonly number[] = way.map((one) => one / length);
     const own: number = gives[piece] * lengths[piece];
     const share: number = own > 0 ? late.shares[owners[a]] : 0;
     const give: number = own / (1 + share);
-    const miss: number = length - lengths[piece] - (share / (1 + share)) * late.pieces[piece];
+    const miss: number = length -
+      lengths[piece] -
+      (share /
+      (1 +
+      share)) * late.pieces[piece];
     const node: number = nodes[piece];
     // Between two led points only a piece that gives has a known pull.
     if (node < 0) pulls[piece] = give > 0 ? miss / give : 0;

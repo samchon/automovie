@@ -70,7 +70,6 @@ export function prepareGltfRig(
   }
   return rig;
 
-
   /**
    * @todo Waits for the engine to pose roll helpers as helpers of the skeleton, not
    *   of `IAutoMovieMeshSkin.rollHelpers`; then the tables above report them, and

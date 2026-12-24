@@ -15,19 +15,29 @@ import type { passage } from "./passage";
  * @param from The instant the first move starts.
  * @param settle Seconds after the last pose.
  */
-export function movedLoad(moves: readonly movedLoad.IMove[], from: string, settle: number): movedLoad.IMoved {
+export function movedLoad(
+  moves: readonly movedLoad.IMove[],
+  from: string,
+  settle: number,
+): movedLoad.IMoved {
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [];
   const steps: IAutoMovieMotionHumanBase.IFootfall<string>[] = [];
   const sink: IAutoMovieMotionHumanBase.ISink<string>[] = [];
   let before: string = from;
   for (const { name, seconds, foot, squat = 0 } of moves) {
     phases.push({ name: before, length: seconds });
-    if (foot !== undefined) steps.push({ side: foot.side, point: foot.point ?? "sole", target: foot.to, leave: before, time: name });
+    if (foot !== undefined)
+      steps.push({ side: foot.side, point: foot.point ?? "sole", target: foot.to, leave: before, time: name });
     sink.push({ time: name, depth: { shares: { thigh: squat } } });
     before = name;
   }
   phases.push({ name: before, length: settle });
-  return { phases, steps, sink, path: moves.map(({ name, pose }) => ({ time: name, pose })) };
+  return {
+    phases,
+    steps,
+    sink,
+    path: moves.map(({ name, pose }) => ({ time: name, pose })),
+  };
 }
 
 /** Companion types of {@link movedLoad}. */

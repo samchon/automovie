@@ -1,10 +1,9 @@
-
+import type { IAutoMovieQuadraticConicProgram } from "../../../math/algebra/IAutoMovieQuadraticConicProgram";
+import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
 import { equilibrateQuadraticCoefficients } from "../equilibrateQuadraticCoefficients";
 import { createQuadraticConicProgram } from "./createQuadraticConicProgram";
 import { createQuadraticMemory } from "./createQuadraticMemory";
 import { solveQuadraticInterior } from "./solveQuadraticInterior";
-import type { IAutoMovieQuadraticConicProgram } from "../../../math/algebra/IAutoMovieQuadraticConicProgram";
-import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
 
 /**
  * Solve one admitted interval CSC problem by interior point.

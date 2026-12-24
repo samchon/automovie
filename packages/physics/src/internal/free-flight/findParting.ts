@@ -44,7 +44,10 @@ export function findParting(
     for (;;) {
       const [way, turn] = boundMove(move, now, now + length);
       const [side, tilt] = boundMove(solids[solid], now, now + length);
-      const travel: number = way + own * turn + side + (tilt === 0 ? 0 : other * tilt);
+      const travel: number = way +
+        own * turn +
+        side +
+        (tilt === 0 ? 0 : other * tilt);
       if (travel <= rest) break;
       length /= 2;
     }
@@ -52,7 +55,12 @@ export function findParting(
     tried = 2 * length;
     now = Math.min(to, now + length);
   }
-  report.tell("undecided", [solid, now], `a gap of ${gap} metres, or a proof that none opens`,
-    `Whether the body gets away from solid ${solid} after second ${now} is not known within ${MOST} poses. It counts as staying there until second ${to}.`, "Give the solid a simpler shape, or shorten the time.");
+  report.tell(
+    "undecided",
+    [solid, now],
+    `a gap of ${gap} metres, or a proof that none opens`,
+    `Whether the body gets away from solid ${solid} after second ${now} is not known within ${MOST} poses. It counts as staying there until second ${to}.`,
+    "Give the solid a simpler shape, or shorten the time.",
+  );
   return null;
 }

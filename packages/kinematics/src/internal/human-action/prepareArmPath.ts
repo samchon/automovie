@@ -1,15 +1,24 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsJointRotation as Joint,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometrySwingTwistRange as Range,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
 } from "@automovie/geometry";
-import { AutoMovieHumanDefaultHumanoidRom, AutoMovieHumanoidRestFrame } from "@automovie/human";
-import type { AutoMovieHumanSide, AutoMovieHumanoidBone, IAutoMovieJointPose, IAutoMoviePose, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieHumanDefaultHumanoidRom,
+  AutoMovieHumanoidRestFrame,
+} from "@automovie/human";
+import type {
+  AutoMovieHumanSide,
+  AutoMovieHumanoidBone,
+  IAutoMovieJointPose,
+  IAutoMoviePose,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import type { IRig } from "../performance/retainedRigs";
@@ -112,9 +121,17 @@ export function prepareArmPath(
     // Use the exact world product checked by prepareLimbFit. Normalizing
     // one side again would trigger IK on the pose just resolved.
     const world = Rigid.preparePoint(root);
-    return { pose, bones, goal: { point: world(tip.worldPosition),
-      rotation: Q.multiply(root.rotation, tip.worldRotation),
-      bend: world(bones[elbow]!.worldPosition), reach: "exact", contact } };
+    return {
+      pose,
+      bones,
+      goal: {
+        point: world(tip.worldPosition),
+        rotation: Q.multiply(root.rotation, tip.worldRotation),
+        bend: world(bones[elbow]!.worldPosition),
+        reach: "exact",
+        contact,
+      },
+    };
   };
   return Object.assign(read, { rates, start, end });
 }
@@ -132,27 +149,43 @@ function prepareChartTravel(
   closure: IAutoMovieJointPose | undefined,
 ) {
   const item = rig.skeleton?.bones.find((row) => row.bone === bone);
-  const constraint = item?.constraint ?? (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
-  const range = constraint?.swingTwist ? Range.humanoid(bone, constraint) : undefined;
+  const constraint = item?.constraint ??
+    (rig.human ? AutoMovieHumanDefaultHumanoidRom[bone] : undefined);
+  const range = constraint?.swingTwist
+    ? Range.humanoid(bone, constraint)
+    : undefined;
   if (!constraint || !range) return undefined;
-  const axes = item?.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+  const axes = item?.axes ??
+    AutoMovieGeometryHumanoidJointAxes[bone] ??
+    AutoMovieGeometryDefaultJointAxes;
   const frame = AutoMovieHumanoidRestFrame[bone];
-  const neutral: IAutoMovieJointPose = { bone, flexion: frame?.flexion?.neutral ?? 0,
-    abduction: frame?.abduction?.neutral ?? 0, twist: frame?.twist?.neutral ?? 0 };
+  const neutral: IAutoMovieJointPose = {
+    bone,
+    flexion: frame?.flexion?.neutral ?? 0,
+    abduction: frame?.abduction?.neutral ?? 0,
+    twist: frame?.twist?.neutral ?? 0,
+  };
   const from = opening ?? neutral, to = closure ?? neutral;
   const compose = Joint.prepareJointToQuaternionOnBasis(axes, frame);
-  const angles = Joint.prepareDecomposeJointRotation(axes, frame, { bone, constraint });
+  const angles = Joint.prepareDecomposeJointRotation(axes, frame, {
+    bone,
+    constraint,
+  });
   const a = compose(from), b = compose(to);
   const chart = Range.prepareChart(constraint, range);
   const p = chart(a), q = chart(b);
   const blend = Range.prepareBlend(constraint, range)(a, b);
   const table = range.region.table;
   const step = 2 * Math.PI / table.length;
-  const slope = table.reduce((most, radius, i) =>
-    Math.max(most, Math.abs(table[(i + 1) % table.length]! - radius) / step), 0);
+  const slope = table.reduce(
+    (most, radius, i) =>
+      Math.max(most, Math.abs(table[(i + 1) % table.length]! - radius) / step),
+    0,
+  );
   const greatest = range.region.greatest;
   return {
     travel: Math.hypot(p.x - q.x, p.y - q.y) * Math.hypot(greatest + slope, greatest) + Math.abs(q.twist - p.twist),
-    at: (u: number): IAutoMovieJointPose => u === 0 ? from : u === 1 ? to : { bone, ...angles(blend(u)) },
+    at: (u: number): IAutoMovieJointPose =>
+      u === 0 ? from : u === 1 ? to : { bone, ...angles(blend(u)) },
   };
 }

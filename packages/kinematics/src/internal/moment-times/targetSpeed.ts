@@ -15,15 +15,26 @@ export function targetSpeed(
   last: number,
 ): { readonly speed: number; readonly until: number } {
   const { cubicAcceleration, cubicRate, curveKnotSecond, locateCurvePiece } = AutoMovieGeometryCubicPieceOperations;
-  const { piece, pass, seconds, outside } = locateCurvePiece(curve.times, second, "right", curve.repeats?.count ?? 1);
-  if (outside) return { speed: 0, until: second < curve.times[0] ? Math.min(last, curve.times[0]) : last };
-  const until: number = Math.min(last, curveKnotSecond(curve.times, piece + 1, pass));
+  const { piece, pass, seconds, outside } = locateCurvePiece(
+    curve.times,
+    second,
+    "right",
+    curve.repeats?.count ?? 1,
+  );
+  if (outside)
+    return { speed: 0, until: second < curve.times[0] ? Math.min(last, curve.times[0]) : last };
+  const until: number = Math.min(
+    last,
+    curveKnotSecond(curve.times, piece + 1, pass),
+  );
   const length: number = until - second;
   const squares: number[] = [0, 0, 0];
   for (let axis: number = 0; axis < curve.width; ++axis) {
     const at: number = 4 * (curve.width * piece + axis);
     const begin: number = cubicRate(curve.coefficients, at, seconds);
-    const middle: number = begin + (length / 2) * cubicAcceleration(curve.coefficients, at, seconds);
+    const middle: number = begin +
+      (length /
+      2) * cubicAcceleration(curve.coefficients, at, seconds);
     const end: number = cubicRate(curve.coefficients, at, seconds + length);
     [begin, middle, end].forEach((rate: number, point: number): void => {
       squares[point] += rate * rate;

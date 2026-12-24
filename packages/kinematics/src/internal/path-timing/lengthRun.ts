@@ -36,8 +36,11 @@ export function lengthRun(
   { from, to, start, end }: ITimingStretch,
 ): IAutoMovieStagingResult<ITimingRun> {
   // A number that falls has the length of the one that rises as much.
-  const falls: boolean = !given.along && slopeRange(given, from, to).greatest < 0;
-  const track: ITimingTrack = falls ? { ...given, cubics: given.cubics.map((one: number): number => -one) } : given;
+  const falls: boolean = !given.along &&
+    slopeRange(given, from, to).greatest < 0;
+  const track: ITimingTrack = falls
+    ? { ...given, cubics: given.cubics.map((one: number): number => -one) }
+    : given;
   const table: ILengthTable = lengthTable(track, from, to);
   const last: number = table.lengths.length - 1;
   const begins: number = start * slopeAt(track, table.pieces[0], from)[0];
@@ -51,21 +54,57 @@ export function lengthRun(
     braking: stated.braking / room,
     jerk: stated.jerk / (1 + 2 * JERK_CLOSENESS),
   };
-  const stretch: ITimingStretch = { from: 0, to: table.lengths[last], start: begins, end: ends };
+  const stretch: ITimingStretch = {
+    from: 0,
+    to: table.lengths[last],
+    start: begins,
+    end: ends,
+  };
   // The fastest course under the stated limits keeps the lower ones when its time is longer by this factor.
-  const longer: number = Math.max(room, stated.jerk < Infinity ? AutoMovieGeometryMath.pow(1 + 2 * JERK_CLOSENESS, 1 / 3) : 1);
-  const bound = (run: IAutoMovieStagingResult<ITimingRun>): IAutoMovieStagingResult<ITimingRun> =>
-    run.success ? { success: true, value: { ...run.value, proven: start === 0 && end === 0 ? run.value.least / longer : 0 } } : run;
-  const write = (pieces: Pick<ITimingPieces, "times" | "coefficients">): ReturnType<typeof lengthPieces> =>
+  const longer: number = Math.max(
+    room,
+    stated.jerk < Infinity
+      ? AutoMovieGeometryMath.pow(1 + 2 * JERK_CLOSENESS, 1 / 3)
+      : 1,
+  );
+  const bound = (
+    run: IAutoMovieStagingResult<ITimingRun>,
+  ): IAutoMovieStagingResult<ITimingRun> =>
+    run.success
+      ? {
+          success: true,
+          value: {
+            ...run.value,
+            proven: start === 0 && end === 0 ? run.value.least / longer : 0,
+          },
+        }
+      : run;
+  const write = (
+    pieces: Pick<ITimingPieces, "times" | "coefficients">,
+  ): ReturnType<typeof lengthPieces> =>
     lengthPieces(track, table, stated, pieces);
   if (stated.jerk < Infinity)
-    return bound(jerkRun(along, limits, stretch, (course): IAutoMovieStagingResult<ITimingPieces> => {
+    return bound(jerkRun(along, limits, stretch, (
+      course,
+    ): IAutoMovieStagingResult<ITimingPieces> => {
       const pieces: ReturnType<typeof lengthPieces> = write(course);
       return pieces.success ? { success: true, value: { ...pieces.value, limited: limitedSpans(pieces.value, [track]) } } : pieces;
     }));
-  return bound(straightRun(along, limits, stretch, (profile: ITimingProfile): IAutoMovieStagingResult<ITimingPieces> => {
-    const course: ITimingPieces = profilePieces(profile);
-    const pieces: ReturnType<typeof lengthPieces> = write(course);
-    return pieces.success ? { success: true, value: { ...pieces.value, limited: course.limited } } : pieces;
-  }));
+  return bound(
+    straightRun(
+      along,
+      limits,
+      stretch,
+      (profile: ITimingProfile): IAutoMovieStagingResult<ITimingPieces> => {
+        const course: ITimingPieces = profilePieces(profile);
+        const pieces: ReturnType<typeof lengthPieces> = write(course);
+        return pieces.success
+          ? {
+              success: true,
+              value: { ...pieces.value, limited: course.limited },
+            }
+          : pieces;
+      },
+    ),
+  );
 }

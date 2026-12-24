@@ -18,9 +18,17 @@ import { handWay } from "./handWay";
  * @param from The instant the hand sets out.
  * @param after The instant the hand is back.
  */
-export function pressedBeat(props: pressedBeat.IPressed, from: string, after: string): IWorkBeat {
+export function pressedBeat(
+  props: pressedBeat.IPressed,
+  from: string,
+  after: string,
+): IWorkBeat {
   const { name, prop, hand, digit, keys, travel, reach, dwell, gap, withdraw } = props;
-  const on = (key: string): IAutoMovieMotionFrameTargetSite => ({ type: "site", entity: prop, site: key });
+  const on = (key: string): IAutoMovieMotionFrameTargetSite => ({
+    type: "site",
+    entity: prop,
+    site: key,
+  });
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [{
     ...handWay({ name: from, side: hand, to: on(keys[0]!), surface: digit, ...(reach === undefined ? {} : { seconds: reach }) }),
     event: true,
@@ -28,10 +36,23 @@ export function pressedBeat(props: pressedBeat.IPressed, from: string, after: st
   const contacts = keys.map((key, i) => {
     const down: string = `${name}${i + 1}`;
     const up: string = `${down}Up`;
-    phases.push({ name: down, length: dwell }, { name: up, length: i === keys.length - 1 ? withdraw : gap });
+    phases.push(
+      { name: down, length: dwell },
+      { name: up, length: i === keys.length - 1 ? withdraw : gap },
+    );
     return { digit, target: on(key), travel, drive: key, time: down, hold: up };
   });
-  return { phases, operations: [AutoMovieMotionHumanHand.pressSites<string>({ side: hand, start: from, end: after, contacts })] };
+  return {
+    phases,
+    operations: [
+      AutoMovieMotionHumanHand.pressSites<string>({
+        side: hand,
+        start: from,
+        end: after,
+        contacts,
+      }),
+    ],
+  };
 }
 
 /** Companion types of {@link pressedBeat}. */

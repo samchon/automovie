@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieHumanHairColor, IAutoMovieColor } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieColor,
+} from "@automovie/interface";
 
 import { humanHairTint } from "./humanHairTint";
 

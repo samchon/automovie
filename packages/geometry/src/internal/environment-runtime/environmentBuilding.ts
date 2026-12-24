@@ -1,19 +1,30 @@
 import type {
-  IAutoMovieBuiltEnvironment, IAutoMovieEnvironmentBuilding, IAutoMovieEnvironmentFinish,
-  IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentLevel, IAutoMovieEnvironmentOutline, IAutoMovieEnvironmentRouteGraph,
-  IAutoMovieRigidTransform, IAutoMovieSurface, IAutoMovieVector3,
+  IAutoMovieBuiltEnvironment,
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentBuilding,
+  IAutoMovieEnvironmentFinish,
+  IAutoMovieEnvironmentLevel,
+  IAutoMovieEnvironmentOutline,
+  IAutoMovieEnvironmentRouteGraph,
+  IAutoMovieRigidTransform,
+  IAutoMovieSurface,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
 import { pathNode } from "../path-tree/pathNode";
-import { prepareCompose, preparePoint } from "../rigid-transforms/rigidTransform";
-import { of } from "../rigid-transforms/transform/of";
+import {
+  prepareCompose,
+  preparePoint,
+} from "../rigid-transforms/rigidTransform";
 import { identity } from "../rigid-transforms/transform/identity";
+import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion/rotateVector";
 import { subtract } from "../vectors/vector3";
 import { EnvironmentFault } from "./EnvironmentFault";
 import type { IEnvironmentBuilder } from "./IEnvironmentBuilder";
 import type { IEnvironmentState } from "./IEnvironmentState";
+import type { IRoomFace } from "./IRoomFace";
 import { buildingRecord } from "./buildingRecord";
 import { buildingRoofs } from "./buildingRoofs";
 import { buildingStairs } from "./buildingStairs";
@@ -24,7 +35,6 @@ import { environmentPatch } from "./environmentPatch";
 import { environmentSlab } from "./environmentSlab";
 import { environmentSpan } from "./environmentSpan";
 import { openingFill } from "./openingFill";
-import type { IRoomFace } from "./IRoomFace";
 import { roomCells } from "./roomCells";
 import { roomWallFaces } from "./roomWallFaces";
 import { routeLink } from "./routeLink";
@@ -41,39 +51,58 @@ export function environmentBuilding(
   type V = IAutoMovieVector3;
   type Portal = IAutoMovieEnvironmentRouteGraph.IPortal;
   interface ICut {
-    left: number; right: number; bottom: number; top: number; name: string; placement: string | null;
+    left: number;
+    right: number;
+    bottom: number;
+    top: number;
+    name: string;
+    placement: string | null;
   }
   const { state, publish, qualify, report } = builder;
   const frame: IAutoMovieRigidTransform = uprightFrame(placed);
   // A wall or a slab without a thickness bounds its rooms and has no body.
-  const body: IAutoMovieEnvironmentBuilding = { ...declared,
-    wallThickness: Math.max(0, declared.wallThickness), slabThickness: Math.max(0, declared.slabThickness) };
+  const body: IAutoMovieEnvironmentBuilding = {
+    ...declared,
+    wallThickness: Math.max(0, declared.wallThickness),
+    slabThickness: Math.max(0, declared.slabThickness),
+  };
   const owner: string = qualify([id]);
   const record: IAutoMovieBuiltEnvironment = buildingRecord(owner);
   const emit: (() => void)[] = [];
   const path = ["entries", id, "content"];
   const slab: number = body.slabThickness;
-  if (placed.rotation.x || placed.rotation.z) report(new EnvironmentFault(path, "Keep the building upright"));
-  if (!body.levels.length) report(new EnvironmentFault([...path, "levels"], "A building needs a storey"));
+  if (placed.rotation.x || placed.rotation.z)
+    report(new EnvironmentFault(path, "Keep the building upright"));
+  if (!body.levels.length)
+    report(new EnvironmentFault([...path, "levels"], "A building needs a storey"));
   for (const key of ["wallThickness", "slabThickness"] as const)
-    if (declared[key] <= 0) report(new EnvironmentFault([...path, key], "Expected positive thickness"));
+    if (declared[key] <= 0)
+      report(new EnvironmentFault([...path, key], "Expected positive thickness"));
   const world = prepareCompose(frame);
   const point = preparePoint(frame);
   let top: number = 0;
   const levels: { level: IAutoMovieEnvironmentLevel; y: number; plan: ReturnType<typeof buildingWalls> }[] = [];
   for (const level of body.levels) {
     const field = [...path, "levels", level.id];
-    if (!level.id || (level.id === "stairs" && body.stairs?.length) || (level.id === "roofs" && body.roofs?.length) ||
+    if (!level.id || (level.id === "stairs" &&
+      body.stairs?.length) || (level.id === "roofs" &&
+      body.roofs?.length) ||
       levels.some((l) => l.level.id === level.id)) {
       report(new EnvironmentFault(field, "Invalid storey name"));
       continue;
     }
     if (level.height <= 0) {
-      report(new EnvironmentFault([...field, "height"], "Expected positive storey height"));
+      report(
+        new EnvironmentFault(
+          [...field, "height"],
+          "Expected positive storey height",
+        ),
+      );
       continue;
     }
     const y: number = level.elevation ?? top;
-    if (levels.length && y < top) report(new EnvironmentFault([...field, "elevation"], "Storeys overlap by " + (top - y) + " m"));
+    if (levels.length && y < top)
+      report(new EnvironmentFault([...field, "elevation"], "Storeys overlap by " + (top - y) + " m"));
     top = y + level.height + 2 * slab;
     levels.push({ level, y, plan: buildingWalls(builder, id, body, level) });
   }
@@ -91,15 +120,21 @@ export function environmentBuilding(
       const zs: number[] = rings[0]!.map((p) => p.z);
       const center: V = { x: (Math.min(...xs) + Math.max(...xs)) / 2, y, z: (Math.min(...zs) + Math.max(...zs)) / 2 };
       publish(key, world(environmentFrame(center)));
-      const inside: V[][] = rings.map((ring) => plan.inset(room, ring).map((p) => ({ ...p, y })));
+      const inside: V[][] = rings.map((ring) => plan.inset(room, ring).map((
+        p,
+      ) => ({ ...p, y })));
       // Architectural stations measure clearance from wall centrelines.
       // Walkable patches and furniture still use the inset floor.
       const cells = roomCells(local, rings.map((ring) => ring.map((p) => point({ ...p, y }))), level.height);
       record.spaces.push({ id: local, kind: "room", parent: owner, cells });
       const lower: V[][] = flights.filter((f) => f.to === local).map((f) => f.cut);
       const upper: V[][] = flights.filter((f) => f.from === local).map((f) => f.cut);
-      const holes = [...inside.slice(1), ...flights.filter((f) => f.from === local || f.to === local).map((f) => f.full)];
-      builder.rooms.set(roomId, [inside[0]!, ...holes].map((ring) => ring.map((p) =>
+      const holes = [...inside.slice(1), ...flights.filter((f) => f.from === local || f.to === local).map((
+        f,
+      ) => f.full)];
+      builder.rooms.set(roomId, [inside[0]!, ...holes].map((ring) => ring.map((
+        p,
+      ) =>
         ({ x: p.x - center.x, y: 0, z: p.z - center.z }))));
       builder.landings.set(roomId, roomId);
       const floor = body.floor ?? body.finish;
@@ -107,7 +142,8 @@ export function environmentBuilding(
         polygon: inside[0]!, holes, material: floor.material }, frame, true);
       const rows: IEnvironmentState.IPatch[] = [{ ...support, headroom: level.height }];
       patches.set(room, rows);
-      if (level === levels[0]!.level) footprint.push(plan.inset(room, rings[0]!, -1).map(point));
+      if (level === levels[0]!.level)
+        footprint.push(plan.inset(room, rings[0]!, -1).map(point));
       emit.push(() => {
         builder.space(roomId, key, rows);
         for (const row of rows) {
@@ -127,56 +163,101 @@ export function environmentBuilding(
     // The faces toward the room, whose outer rings run against the clock from above.
     function enclose(room: string, rings: V[][]): IRoomFace[] {
       const name: string = level.id + "/" + room;
-      const space = (to: string | null): string | null => to === null ? null : qualify([id, level.id, to]);
-      const inner: V[][] = rings.map((ring) => plan.inset(room, ring).map((p) => ({ ...p, y })));
+      const space = (to: string | null): string | null => to === null
+        ? null
+        : qualify([id, level.id, to]);
+      const inner: V[][] = rings.map((ring) =>
+        plan.inset(room, ring).map((p) => ({ ...p, y })),
+      );
       const slabFace = (kind: "floor" | "ceiling"): IRoomFace => {
         const up: boolean = kind === "floor";
         const laid = (ring: readonly V[], turned: boolean): V[] => {
-          const row: V[] = ring.map((p) => ({ x: p.x, y: up ? y : y + level.height, z: p.z }));
+          const row: V[] = ring.map((p) => ({
+            x: p.x,
+            y: up ? y : y + level.height,
+            z: p.z,
+          }));
           return turned ? row.reverse() : row;
         };
         return {
           id: name + "/" + kind, kind, normal: { x: 0, y: up ? 1 : -1, z: 0 }, behind: null,
-          material: (up ? body.floor ?? body.finish : body.finish).material ?? null,
+          material: (up ? (body.floor ?? body.finish) : body.finish).material ?? null,
           outline: laid(inner[0]!, !up), holes: inner.slice(1).map((ring) => laid(ring, !up)),
           // A flight's own ring runs with the clock from above.
-          openings: flights.filter((f) => (up ? f.to : f.from) === name).map((f) =>
+          openings: flights.filter((f) => (up ? f.to : f.from) === name).map((
+            f,
+          ) =>
             ({ id: f.id, outline: laid(f.cut, up), to: up ? f.spaces.from : f.spaces.to, placement: null })),
         };
       };
-      const walls: IRoomFace[] = rings.flatMap((ring, k) => ring.flatMap((p, i) => {
-        const next: number = (i + 1) % ring.length;
-        return roomWallFaces([p, ring[next]!], [inner[k]![i]!, inner[k]![next]!], level.height,
-          plan.along(room, p, ring[next]!).map((wall) => {
-            const behind: string | null = space(wall.from === room ? wall.to : wall.from);
-            return { id: level.id + "/walls/" + plan.walls.indexOf(wall), a: wall.a, b: wall.b, behind,
-              material: wall.finish.material ?? null,
-              openings: cuts.get(wall)!.map(({ name: opening, ...cut }) => ({ ...cut, id: opening, to: behind })) };
-          }));
-      }));
+      const walls: IRoomFace[] = rings.flatMap((ring, k) =>
+        ring.flatMap((p, i) => {
+          const next: number = (i + 1) % ring.length;
+          return roomWallFaces(
+            [p, ring[next]!],
+            [inner[k]![i]!, inner[k]![next]!],
+            level.height,
+            plan.along(room, p, ring[next]!).map((wall) => {
+              const behind: string | null = space(
+                wall.from === room ? wall.to : wall.from,
+              );
+              return {
+                id: level.id + "/walls/" + plan.walls.indexOf(wall),
+                a: wall.a,
+                b: wall.b,
+                behind,
+                material: wall.finish.material ?? null,
+                openings: cuts.get(wall)!.map(({ name: opening, ...cut }) => ({
+                  ...cut,
+                  id: opening,
+                  to: behind,
+                })),
+              };
+            }),
+          );
+        }),
+      );
       return [slabFace("floor"), slabFace("ceiling"), ...walls].map((face) => ({
-        ...face, normal: rotateVector(frame.rotation, face.normal),
-        outline: face.outline.map(point), holes: face.holes.map((ring) => ring.map(point)),
-        openings: face.openings.map((opening) => ({ ...opening, outline: opening.outline.map(point) })),
+        ...face,
+        normal: rotateVector(frame.rotation, face.normal),
+        outline: face.outline.map(point),
+        holes: face.holes.map((ring) => ring.map(point)),
+        openings: face.openings.map((opening) => ({
+          ...opening,
+          outline: opening.outline.map(point),
+        })),
       }));
     }
     for (const [index, wall] of plan.walls.entries()) {
       const name: string = level.id + "/walls/" + index;
-      const heading: number = atan2Binary64(wall.a.z - wall.b.z, wall.b.x - wall.a.x) * 180 / Math.PI;
-      const base = world(environmentFrame({ x: wall.a.x, y, z: wall.a.z }, heading));
+      const heading: number = atan2Binary64(wall.a.z - wall.b.z, wall.b.x - wall.a.x) * 180 /
+        Math.PI;
+      const base = world(
+        environmentFrame({ x: wall.a.x, y, z: wall.a.z }, heading),
+      );
       const spaces: string[] = [level.id + "/" + wall.from];
       if (wall.to) spaces.push(level.id + "/" + wall.to);
-      record.boundaries.push({ id: name, kind: "wall", spaces, elements: [], face: {
-        origin: base.position, rotation: base.rotation, thickness: wall.thickness,
-        outline: rect(0, wall.length, 0, level.height),
-      } });
+      record.boundaries.push({
+        id: name,
+        kind: "wall",
+        spaces,
+        elements: [],
+        face: {
+          origin: base.position,
+          rotation: base.rotation,
+          thickness: wall.thickness,
+          outline: rect(0, wall.length, 0, level.height),
+        },
+      });
       cuts.set(wall, []);
     }
     const names = new Set(plan.rooms.keys());
-    for (const opening of level.openings ?? []) builder.attempt([...field, "openings", opening.id], () => {
+    for (const opening of level.openings ??
+      []) builder.attempt([...field, "openings", opening.id], () => {
       const name: string = level.id + "/" + opening.id;
       const at = [...field, "openings", opening.id];
-      if (names.has(opening.id)) throw new EnvironmentFault(at, "Duplicate room or opening id");
+      if (names.has(opening.id))
+        throw new EnvironmentFault(at, "Duplicate room or opening id");
       names.add(opening.id);
       for (const side of ["from", "to"] as const) {
         const room = opening.wall[side];
@@ -193,14 +274,18 @@ export function environmentBuilding(
       const face = boundary.face!;
       const fill = openingFill(builder, id, name, opening.fill, [...at, "fill"]);
       const { width, height, clear, model, operation } = fill;
-      if (width <= 0 || height <= 0) throw new EnvironmentFault(at, `An opening of ${width} by ${height} m has no size`);
+      if (width <= 0 || height <= 0)
+        throw new EnvironmentFault(at, `An opening of ${width} by ${height} m has no size`);
       const bottom: number = opening.sill ?? 0;
-      const along: number = environmentSpan(wall.length, width, opening.along, (reason) =>
+      const along: number = environmentSpan(wall.length, width, opening.along, (
+        reason,
+      ) =>
         report(new EnvironmentFault([...at, "along"], reason)));
       const reverse: boolean = opening.wall.from !== wall.from;
       const x: number = reverse ? wall.length - along : along;
       const excess: number = Math.max(width / 2 - x, x + width / 2 - wall.length, -bottom, bottom + height - level.height);
-      if (excess > 0) report(new EnvironmentFault(at, "Opening exceeds wall by " + excess + " m"));
+      if (excess > 0)
+        report(new EnvironmentFault(at, "Opening exceeds wall by " + excess + " m"));
       const left: number = Math.max(0, x - width / 2);
       const right: number = Math.min(wall.length, x + width / 2);
       const low: number = Math.max(0, bottom);
@@ -209,12 +294,14 @@ export function environmentBuilding(
       const group = cuts.get(wall)!;
       for (const other of group) {
         const depth = Math.min(right - other.left, other.right - left, top - other.bottom, other.top - low);
-        if (depth > 0) report(new EnvironmentFault(at, "Overlap with " + other.name + " by " + depth + " m"));
+        if (depth > 0)
+          report(new EnvironmentFault(at, "Overlap with " + other.name + " by " + depth + " m"));
       }
       const path: Path = [id, level.id, opening.id];
       const key = qualify(path);
       // Beside its wall it stands there and cuts nothing.
-      if (cut) group.push({ left, right, bottom: low, top, name, placement: model ? key : null });
+      if (cut)
+        group.push({ left, right, bottom: low, top, name, placement: model ? key : null });
       const base = prepareCompose({ position: face.origin, rotation: face.rotation })(
         environmentFrame({ x, y: bottom, z: 0 }, reverse ? 180 : 0));
       const local = prepareCompose(base);
@@ -240,7 +327,9 @@ export function environmentBuilding(
             transform: of(base.position, base.rotation) });
         for (const element of [frameId, ...fill.origins.keys()]) {
           const origin = fill.origins.get(element) ?? environmentFrame().position;
-          const parts = model.scene.parts.filter((p) => (members.get(p.id) ?? frameId) === element).map((p) => {
+          const parts = model.scene.parts.filter((p) => (members.get(p.id) ?? frameId) === element).map((
+            p,
+          ) => {
             const transform = p.transform ?? identity();
             return { ...p, transform: { ...transform, translation: subtract(transform.translation, origin) } };
           });
@@ -300,56 +389,106 @@ export function environmentBuilding(
       emit.push(() => state.rooms.push({ spaceId: qualify([id, level.id, room]), faces }));
     });
     for (const [index, wall] of plan.walls.entries()) {
-      const boundary = record.boundaries.find((b) => b.id === level.id + "/walls/" + index)!;
+      const boundary = record.boundaries.find(
+        (b) => b.id === level.id + "/walls/" + index,
+      )!;
       const face = boundary.face!;
       const group = cuts.get(wall)!;
-      const ends: number[] = [...new Set([0, wall.length, ...group.flatMap((c) => [c.left, c.right])])].sort((a,b) => a-b);
+      const ends: number[] = [...new Set([0, wall.length, ...group.flatMap((
+        c,
+      ) => [c.left, c.right])])].sort(
+        (a, b) => a - b,
+      );
       for (let i = 1; i < ends.length; ++i) {
         const a = ends[i - 1]!;
         const b = ends[i]!;
         let bottom: number = 0;
-        for (const cut of group.filter((c) => c.left <= a && c.right >= b).sort((c,d) => c.bottom-d.bottom)) {
+        for (
+          const cut of
+          group.filter((c) => c.left <= a && c.right >= b).sort(
+            (c, d) => c.bottom - d.bottom,
+          )
+        ) {
           strip(bottom, cut.bottom);
           bottom = Math.max(bottom, cut.top);
         }
         strip(bottom, level.height);
         function strip(low: number, high: number): void {
           if (low >= high || !wall.thickness) return;
-          const part: Path = [id, level.id, "walls", String(index), String(boundary.elements.length)];
+          const part: Path = [
+            id,
+            level.id,
+            "walls",
+            String(index),
+            String(boundary.elements.length),
+          ];
           boundary.elements.push(part.slice(1).join("/"));
-          solid(part, "wall", null, { position: { ...face.origin, y: face.origin.y + low }, rotation: face.rotation },
-            { type: "rectangle", x: a, z: -wall.thickness / 2, width: b - a, depth: wall.thickness },
-            high - low, wall.finish);
+          solid(
+            part,
+            "wall",
+            null,
+            {
+              position: { ...face.origin, y: face.origin.y + low },
+              rotation: face.rotation,
+            },
+            {
+              type: "rectangle",
+              x: a,
+              z: -wall.thickness / 2,
+              width: b - a,
+              depth: wall.thickness,
+            },
+            high - low,
+            wall.finish,
+          );
         }
       }
     }
   }
   buildingRoofs(builder, id, body, levels, (path, kind, finish, corners) =>
-    raise(path, kind, null, frame, finish, (key) => environmentSlab(key, finish, corners)));
+    raise(path, kind, null, frame, finish, (key) =>
+      environmentSlab(key, finish, corners),
+    ),
+  );
   builder.footprints.set(id, footprint);
   return () => {
-    for (const build of [...emit, ...flights.map((flight) => flight.emit)]) builder.attempt(path, build);
+    for (const build of [...emit, ...flights.map((flight) => flight.emit)])
+      builder.attempt(path, build);
     state.buildings.push(record);
   };
 
   function solid(path: Path, kind: string, space: string | null, frame: IAutoMovieRigidTransform,
     outline: IAutoMovieEnvironmentOutline, height: number, finish: IAutoMovieEnvironmentFinish): void {
-    if (height) raise(path, kind, space, frame, finish, (key) => environmentMass(key, { type: "mass", height, outline, finish }));
+    if (height)
+      raise(path, kind, space, frame, finish, (key) => environmentMass(key, { type: "mass", height, outline, finish }));
   }
 
   /** Build a solid and enter it in the record. */
   function raise(path: Path, kind: string, space: string | null, frame: IAutoMovieRigidTransform,
-    finish: IAutoMovieEnvironmentFinish, make: (key: string) => ReturnType<typeof environmentMass>): void {
+    finish: IAutoMovieEnvironmentFinish, make: (
+      key: string,
+    ) => ReturnType<typeof environmentMass>): void {
     emit.push(() => {
       const { scene, shapes } = make(qualify(path));
       builder.built(path, frame, scene, shapes, finish.material);
       record.models.push(scene);
-      record.elements.push({ id: path.slice(1).join("/"), kind, space, model: scene.id, parent: owner,
-        transform: of(frame.position, frame.rotation) });
+      record.elements.push({
+        id: path.slice(1).join("/"),
+        kind,
+        space,
+        model: scene.id,
+        parent: owner,
+        transform: of(frame.position, frame.rotation),
+      });
     });
   }
 
   function rect(left: number, right: number, low: number, high: number) {
-    return [{ x: left, y: low }, { x: right, y: low }, { x: right, y: high }, { x: left, y: high }];
+    return [
+      { x: left, y: low },
+      { x: right, y: low },
+      { x: right, y: high },
+      { x: left, y: high },
+    ];
   }
 }

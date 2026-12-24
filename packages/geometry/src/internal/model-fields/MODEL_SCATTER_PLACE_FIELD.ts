@@ -12,8 +12,12 @@ export const MODEL_SCATTER_PLACE_FIELD: ModelField.IUnion<IAutoMovieModelShapePa
       at: MODEL_ANCHOR_FIELD,
       count: MODEL_PLACE.ratio,
       divergence: MODEL_PLACE.degrees,
-      radius: { fields: { inner: MODEL_PLACE.metres, outer: MODEL_PLACE.metres } },
-      pitch: { fields: { inner: MODEL_PLACE.degrees, outer: MODEL_PLACE.degrees } },
+      radius: {
+        fields: { inner: MODEL_PLACE.metres, outer: MODEL_PLACE.metres },
+      },
+      pitch: {
+        fields: { inner: MODEL_PLACE.degrees, outer: MODEL_PLACE.degrees },
+      },
       size: { fields: { inner: MODEL_PLACE.ratio, outer: MODEL_PLACE.ratio } },
     },
     twigs: {

@@ -1,11 +1,11 @@
+import { powBinary64 as internalPowBinary64 } from "../internal/binary64/binary64Operations/powBinary64";
+import { roundDyadicQuotient as internalRoundDyadicQuotient } from "../internal/binary64/binary64Operations/roundDyadicQuotient";
 import { binary64SumProductsSign as internalBinary64SumProductsSign } from "../internal/binary64/binary64SumProductsSign";
 import { finiteBinary64Grid as internalFiniteBinary64Grid } from "../internal/binary64/finiteBinary64Grid";
 import { incircle as internalIncircle } from "../internal/binary64/incircle";
 import { insphere as internalInsphere } from "../internal/binary64/insphere";
 import { orient2d as internalOrient2d } from "../internal/binary64/orient2d";
 import { orient3d as internalOrient3d } from "../internal/binary64/orient3d";
-import { powBinary64 as internalPowBinary64 } from "../internal/binary64/binary64Operations/powBinary64";
-import { roundDyadicQuotient as internalRoundDyadicQuotient } from "../internal/binary64/binary64Operations/roundDyadicQuotient";
 import { integerSqrt as internalIntegerSqrt } from "../internal/exact-polynomials/motionKeyFraction/integerSqrt";
 
 /** Shared binary64 operations. */

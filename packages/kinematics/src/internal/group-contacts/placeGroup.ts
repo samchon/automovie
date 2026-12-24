@@ -1,5 +1,11 @@
-import { AutoMovieGeometryFilmToleranceOperations as Film, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieCompilerFinding, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import {
+  AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IGroupMember } from "./IGroupMember";
 import type { IGroupSite } from "./IGroupSite";
@@ -32,7 +38,8 @@ export function placeGroup(
     const from: Vector = members.get(index)!.offset;
     for (const [target, delta] of edges.get(index)!) {
       if (reached.has(target)) continue;
-      members.get(target)!.offset = { x: from.x + delta.x, y: 0, z: from.z + delta.z };
+      members.get(target)!.offset =
+        { x: from.x + delta.x, y: 0, z: from.z + delta.z };
       reached.add(target);
     }
   }

@@ -19,7 +19,6 @@ import type {
 import { prepareResolveCameraAt } from "../camera-moves/prepareResolveCameraAt";
 import { deriveProductionSoundContact } from "../contact-foley/deriveProductionSoundContact";
 import { prepareDeriveProductionSoundFootfall } from "../contact-foley/prepareDeriveProductionSoundFootfall";
-
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";

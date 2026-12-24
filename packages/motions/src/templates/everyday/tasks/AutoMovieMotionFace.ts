@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -131,7 +134,9 @@ export namespace AutoMovieMotionFace {
    */
   export function present(props: IPresent): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ shows, arrives, helps, aims, works, lasts, returns, stance }) => {
+    return act(props, (
+      { shows, arrives, helps, aims, works, lasts, returns, stance },
+    ) => {
       const back = returned(location, at("leaves"), returns);
       const done = (count: number, scope: string): IAutoMovieInstantReference => at(count === 0 ? "shown" : `${scope}works${count - 1}/end`);
       return {
@@ -139,11 +144,20 @@ export namespace AutoMovieMotionFace {
         lasting: borne(stance, at("end")),
         way: [
           presented("shows", location, at("begin"), shows, at("shown"), at("leaves")),
-          ...helps.map((join: IAutoMovieMotionJoin, index: number): StatementDraft =>
+          ...helps.map((
+            join: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionContact.hold({ ...join, id: `helps${index}`, location, from: at("begin"), arrives: at("shown"), lasts: at("leaves"), stance: UNSTATED })),
-          ...aims.map((aim: IPresent["aims"][number], index: number): StatementDraft =>
+          ...aims.map((
+            aim: IPresent["aims"][number],
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionReach.look({ ...aim, id: `aims${index}`, location, from: at("begin"), lasts: at("leaves") })),
-          ...works.flatMap((work: IWork, index: number): readonly StatementDraft[] => [
+          ...works.flatMap((
+            work: IWork,
+            index: number,
+          ): readonly StatementDraft[] => [
             comes(`starts${index}`, done(index, ""), work.waits), worked(props, work, index),
           ]),
           ...stood(leading("shown", arrives, at("leaves")), at("shown"), stance),
@@ -194,7 +208,9 @@ export namespace AutoMovieMotionFace {
    */
   export function strikeMatch(props: IStrikeMatch): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ strikes, arrives, takes, holds, carries, burns, shakes, returns, stance }) => {
+    return act(props, (
+      { strikes, arrives, takes, holds, carries, burns, shakes, returns, stance },
+    ) => {
       const back = returned(location, at("out"), returns);
       return {
         moments: [
@@ -206,7 +222,10 @@ export namespace AutoMovieMotionFace {
           AutoMovieMotionContact.slide({
             ...strikes, b: facing(strikes.b), id: "strikes", location, from: at("begin"), arrives: at("contact"), lasts: at("struck"), stance: UNSTATED,
           }),
-          ...holds.map((place: IStrikeMatch["holds"][number], index: number): StatementDraft =>
+          ...holds.map((
+            place: IStrikeMatch["holds"][number],
+            index: number,
+          ): StatementDraft =>
             brought(`holds${index}`, location, at("begin"), { ...place, arrives: at("contact") }, at("struck"))),
           brought("carries", location, at("struck"), { ...carries, arrives: at("lit") }, at("leaves")),
           ...(shakes === null ? [] : [AutoMovieMotionPosture.layOver({ ...shakes, id: "shakes", location, from: at("leaves"), lasts: at("out") })]),
@@ -218,15 +237,32 @@ export namespace AutoMovieMotionFace {
   }
 
   /** One work at the thing. */
-  function worked({ location }: IAutoMovieMotionStart, work: IWork, index: number): StatementDraft {
-    const start: IAutoMovieMotionStart = { id: `works${index}`, location, from: at(`starts${index}`) };
+  function worked(
+    { location }: IAutoMovieMotionStart,
+    work: IWork,
+    index: number,
+  ): StatementDraft {
+    const start: IAutoMovieMotionStart = {
+      id: `works${index}`,
+      location,
+      from: at(`starts${index}`),
+    };
     switch (work.type) {
       case "presses":
         return AutoMovieMotionContact.press({ ...work.presses, ...start });
       case "slides":
-        return AutoMovieMotionContact.slide({ ...work.slides, ...start, b: facing(work.slides.b), stance: UNSTATED });
+        return AutoMovieMotionContact.slide({
+          ...work.slides,
+          ...start,
+          b: facing(work.slides.b),
+          stance: UNSTATED,
+        });
       case "drives":
-        return AutoMovieMotionContact.drive({ ...work.drives, ...start, stance: UNSTATED });
+        return AutoMovieMotionContact.drive({
+          ...work.drives,
+          ...start,
+          stance: UNSTATED,
+        });
       case "repeats":
         return AutoMovieMotionReach.repeat({ ...work.repeats, ...start });
     }

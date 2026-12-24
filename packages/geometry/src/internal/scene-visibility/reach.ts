@@ -5,13 +5,10 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { coversSight } from "./coversSight";
 import type { ISightCone } from "./ISightCone";
+import { coversSight } from "./coversSight";
 import { narrowSightCone } from "./narrowSightCone";
 import { openingSight } from "./openingSight";
-
-/** A space that sight enters, or null for the exterior. */
-type Place = string | null;
 
 /**
  * Every space that sight from the camera enters, with the spaces around them.
@@ -104,3 +101,6 @@ export function reach(props: {
       visible.add(id);
   return visible;
 }
+
+/** A space that sight enters, or null for the exterior. */
+type Place = string | null;

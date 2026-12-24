@@ -1,10 +1,11 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelSite } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelSite,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeViolinBow } from "../../models/music/AutoMovieArchetypeViolinBow";
 import { touching } from "../contact-surfaces/touching";
 import { VIOLIN_BOW_COLORS } from "./VIOLIN_BOW_COLORS";
-
-type Affordance = AutoMovieArchetypeViolinBow.Affordance;
 
 /**
  * A full-size violin bow along +X, hair on the bottom, with a grip by the frog.
@@ -119,3 +120,5 @@ export function createViolinBow(
     physics: { mass: params.mass ?? 0.061, material: "composite", acoustic: "wood" },
   };
 }
+
+type Affordance = AutoMovieArchetypeViolinBow.Affordance;

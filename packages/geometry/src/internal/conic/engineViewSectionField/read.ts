@@ -1,10 +1,9 @@
-
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 import { refuseGeometry } from "../../geometry-result/refuseGeometry";
 import { read as conicRead } from "../engineViewConic/read";
 import { evaluate } from "../engineViewSectionReading/evaluate";
 import { validate } from "../engineViewSectionReading/validate";
-import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
 
 /** Read one polar ray and its radial 2-jet over the station. */
 export function read(

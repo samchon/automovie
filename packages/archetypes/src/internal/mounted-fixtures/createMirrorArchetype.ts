@@ -71,11 +71,17 @@ export function createMirrorArchetype(
           },
           cheval: {
             limits: {
-              panel: authoredLimit("m", "The panel and its feet have a thickness."),
+              panel: authoredLimit(
+                "m",
+                "The panel and its feet have a thickness.",
+              ),
               foot: authoredLimit("m", "The feet have a height."),
               post: optional("m", "The posts have a width."),
               pivot: optional("m", "The panel hangs on pins above the floor."),
-              tilt: optional("degrees", "The panel tilts so far to either side."),
+              tilt: optional(
+                "degrees",
+                "The panel tilts so far to either side.",
+              ),
             },
             choices: {
               source: specimenChoice<Dimension>(
@@ -127,7 +133,9 @@ const WALL_ROWS: readonly Row[] = [
 ];
 
 /** What keeps a standing mirror's glass and feet at a positive size. */
-function standingRows(params: AutoMovieArchetypeMirror.IParams): readonly Row[] {
+function standingRows(
+  params: AutoMovieArchetypeMirror.IParams,
+): readonly Row[] {
   const post: Row["terms"] =
     params.post === undefined
       ? { width: 1, panel: -2 }

@@ -8,12 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeBox } from "../../models/props/container/AutoMovieArchetypeBox";
 
-type Affordance = AutoMovieArchetypeBox.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<
-  Value,
-  AutoMovieArchetypeBox.Dimension
->;
-
 /** A carton's four top flaps, hinged along its wall tops. */
 export interface IBoxFlaps {
   parts: Node<IAutoMovieModelElement>[];
@@ -21,3 +15,9 @@ export interface IBoxFlaps {
   joints: Node<IAutoMovieModelJoint<Affordance>>[];
   sites: Node<IAutoMovieModelSite<Affordance>>[];
 }
+type Affordance = AutoMovieArchetypeBox.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<
+  Value,
+  AutoMovieArchetypeBox.Dimension
+>;

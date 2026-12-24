@@ -36,8 +36,7 @@ export function extractMetaball(
     maxTriangles = 500_000,
     maxBytes = 512 * 1024 * 1024,
   } = options;
-  if (spacing <= 0)
-    throw new RangeError("Metaball spacing must be positive.");
+  if (spacing <= 0) throw new RangeError("Metaball spacing must be positive.");
   for (
     const count of
     [maxCells, maxEvaluations, maxVertices, maxTriangles, maxBytes]
@@ -116,7 +115,10 @@ export function extractMetaball(
     point: AutoMovieVector3Tuple,
   ): AutoMovieGeometryMetaball.ISample {
     chargePoint();
-    const sample: AutoMovieGeometryMetaball.ISample = sampleMetaball(root, point);
+    const sample: AutoMovieGeometryMetaball.ISample = sampleMetaball(
+      root,
+      point,
+    );
     if (sample.stationaryThreshold)
       abort("singular", "A stationary point lies on the density threshold.");
     return sample;

@@ -9,15 +9,6 @@ export type IAutoMovieMotionGarmentCut =
   | IAutoMovieMotionGarmentCut.ILine
   | IAutoMovieMotionGarmentCut.IBlade;
 export namespace IAutoMovieMotionGarmentCut {
-  interface IBase<Type extends string> {
-    readonly type: Type;
-    /** Its name among the garment's cuts. */
-    readonly id: string;
-    /** Film seconds at which it begins and ends. */
-    readonly start: number;
-    readonly end: number;
-  }
-
   /** A cut along a drawn line of the flat pattern, at an even speed. */
   export interface ILine extends IBase<"line"> {
     /** Panel of the garment's cut. */
@@ -36,5 +27,14 @@ export namespace IAutoMovieMotionGarmentCut {
     /** Sites of the prop at the two ends of its edge. */
     readonly from: string;
     readonly to: string;
+  }
+
+  interface IBase<Type extends string> {
+    readonly type: Type;
+    /** Its name among the garment's cuts. */
+    readonly id: string;
+    /** Film seconds at which it begins and ends. */
+    readonly start: number;
+    readonly end: number;
   }
 }

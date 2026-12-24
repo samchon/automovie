@@ -126,7 +126,9 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
         ][]) {
           if (value === undefined) continue;
           const at: number = places.get(link) ?? -1;
-          if (at < 0 || (tell !== undefined && !isScalarJoint(binding.ordered[at]!.joint))) {
+          if (
+            at < 0 || (tell !== undefined && !isScalarJoint(binding.ordered[at]!.joint))
+          ) {
             const reason: string = `No one-axis articulated bone ${link}`;
             if (tell === undefined) throw new RangeError(reason);
             tell(["travels", link], reason, link);
@@ -151,7 +153,8 @@ export function preparePlacedEntity<Link extends string, Site extends string>(
 
         function strict(): readonly (IAutoMovieTransform | undefined)[] {
           const posed: IAutoMovieArticulatedRigReader.IScalarResult = demand.read(angles, root, travels, order);
-          if (!posed.success) throw new RangeError(posed.errors.map((item) => item.reason).join(" / "));
+          if (!posed.success)
+            throw new RangeError(posed.errors.map((item) => item.reason).join(" / "));
           return posed.value;
         }
       };

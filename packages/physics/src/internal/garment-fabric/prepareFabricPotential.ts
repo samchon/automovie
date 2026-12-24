@@ -12,19 +12,16 @@ import type { AutoMoviePhysicsGarmentFabric as Fabric } from "../../garment/Auto
 import type { IFabricBend } from "./IFabricBend";
 import type { IFabricCurvature } from "./IFabricCurvature";
 import type { IFabricElement } from "./IFabricElement";
+import type { IFabricStrainLimit } from "./IFabricStrainLimit";
+import { holdFabricStrain } from "./holdFabricStrain";
 import { measurePackedAreas } from "./measurePackedAreas";
 import { packingPenalty } from "./packingPenalty";
 import { prepareFabricTangent } from "./prepareFabricTangent";
-import type { IFabricStrainLimit } from "./IFabricStrainLimit";
-import { holdFabricStrain } from "./holdFabricStrain";
 import { strainPenalty } from "./strainPenalty";
 import { yarnStress } from "./yarnStress";
 
 const overflowsBinary64 = AutoMovieGeometryMath.overflowsBinary64;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
-
-/** Yarn strain that a solve has to tell apart, one percent as stretch limits are written. */
-const READ: number = 0.01;
 
 /**
  * St Venant-Kirchhoff energy with independent warp, weft and shear moduli.
@@ -53,8 +50,11 @@ export function prepareFabricPotential(
   let tangent: Fabric.IPotential["tangent"] | undefined;
   let preconditioner: Fabric.IPotential["tangent"] | undefined;
   let totalArea: number = 0;
-  for (let i: number = 0; i < elements.length; ++i) totalArea += elements[i]!.area;
-  const meanArea: number = elements.length > 0 ? totalArea / elements.length : 0;
+  for (let i: number = 0; i < elements.length; ++i)
+    totalArea += elements[i]!.area;
+  const meanArea: number = elements.length > 0
+    ? totalArea / elements.length
+    : 0;
   const useSparsePreconditioner: boolean =
     count >= 256 &&
     fabric.bending > 0 &&
@@ -62,7 +62,8 @@ export function prepareFabricPotential(
     fabric.bending <= 1e-4 * Math.max(fabric.warp, fabric.weft) * meanArea;
   for (const { vertices, stretching } of elements)
     for (const v of vertices)
-      resolution[v] = Math.min(resolution[v]!, stretching * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
+      resolution[v] =
+        Math.min(resolution[v]!, stretching * Math.max(fabric.warp, fabric.weft) * READ * READ / 2);
   return {
     resolution,
     loose: limit ? Math.sqrt(limit.start) - 1 : 0,
@@ -86,12 +87,16 @@ export function prepareFabricPotential(
       return strains;
     },
     hold: (xyz): void => {
-      if (limit) visitMetrics(xyz, (i, uu, vv, uv) => holdFabricStrain(limit, uu, vv, uv, loads, i));
+      if (limit)
+        visitMetrics(xyz, (i, uu, vv, uv) => holdFabricStrain(limit, uu, vv, uv, loads, i));
     },
   };
 
   /** Visit the entries of C = FᵀF of every face. */
-  function visitMetrics(xyz: Float64Array, visit: (face: number, uu: number, vv: number, uv: number) => void): void {
+  function visitMetrics(
+    xyz: Float64Array,
+    visit: (face: number, uu: number, vv: number, uv: number) => void,
+  ): void {
     for (let i: number = 0; i < elements.length; ++i) {
       const { vertices, warp, weft } = elements[i]!;
       let uu: number = 0;
@@ -181,14 +186,20 @@ export function prepareFabricPotential(
       let g: number = fabric.shear * shear;
       membrane += area * ((uu - 1) * s / 2 + (vv - 1) * t / 2 + shear * g) / 2;
       if (square < packed[i]! * packed[i]!) {
-        membrane += area * packingPenalty(packed[i]!, Math.max(fabric.warp, fabric.weft), square, stress);
+        membrane +=
+          area * packingPenalty(packed[i]!, Math.max(fabric.warp, fabric.weft), square, stress);
         s += stress[0]! * vv;
         t += stress[0]! * uu;
         g -= stress[0]! * shear;
       }
       if (limit) {
-        const extra = strainPenalty(limit,
-          uu + loads[3 * i]!, vv + loads[3 * i + 1]!, shear + loads[3 * i + 2]!, stress);
+        const extra = strainPenalty(
+          limit,
+          uu + loads[3 * i]!,
+          vv + loads[3 * i + 1]!,
+          shear + loads[3 * i + 2]!,
+          stress,
+        );
         if (extra > 0) {
           membrane += area * extra;
           s += stress[0]!;
@@ -242,13 +253,17 @@ export function prepareFabricPotential(
       if (!gradient) continue;
       for (let w: number = 0; w < weights.length; ++w) {
         const weight: IFabricCurvature = weights[w]!;
-        moments[weight.bend]! += stiffness * (weight.xx * a + 2 * weight.xy * b + weight.yy * c);
+        moments[weight.bend]! +=
+          stiffness * (weight.xx * a +
+          2 * weight.xy * b +
+          weight.yy * c);
       }
     }
     for (let j: number = 0; j < bends.length; ++j) {
       const bend: IFabricBend = bends[j]!;
       const angle: number = angles[j]!;
-      const validAngle: boolean = Math.abs(angle) < Math.PI && !overflowsBinary64(angle);
+      const validAngle: boolean = Math.abs(angle) < Math.PI &&
+        !overflowsBinary64(angle);
       if (!gradient && validAngle) continue;
       const derivative: ArrayLike<number> | null = gradient
         ? bend.gradient(xyz, scratch)
@@ -284,3 +299,6 @@ export function prepareFabricPotential(
     return { success: true, value: { membrane, bending, boundaryBending } };
   }
 }
+
+/** Yarn strain that a solve has to tell apart, one percent as stretch limits are written. */
+const READ: number = 0.01;

@@ -1,6 +1,3 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
 import type {
   IAutoMoviePlantingFoliage,
   IAutoMoviePlantingLeaf,
@@ -9,10 +6,12 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
 import { plantingYaw } from "../planting-arrangement/plantingYaw";
 import { SALT_LEAF_ROLL } from "../planting-salts/SALT_LEAF_ROLL";
 import { SALT_LEAF_SCALE } from "../planting-salts/SALT_LEAF_SCALE";
-
 import type { IBearLeavesProps } from "./IBearLeavesProps";
 import { jitter } from "./jitter";
 import { shortestArcFromUp } from "./shortestArcFromUp";
@@ -42,7 +41,9 @@ export function bearLeaves(props: IBearLeavesProps): IAutoMoviePlantingLeaf[] {
   const align: IAutoMovieQuaternion = shortestArcFromUp(props.axis);
   const attachment: IAutoMoviePlantingLeafAttachment | undefined = foliage.attachment;
   const lean: IAutoMovieQuaternion | null =
-    attachment === undefined ? null : axisAngle({ x: 1, y: 0, z: 0 }, -attachment.insertionDeg);
+    attachment === undefined
+      ? null
+      : axisAngle({ x: 1, y: 0, z: 0 }, -attachment.insertionDeg);
   const leaves: IAutoMoviePlantingLeaf[] = [];
   for (let index: number = 0; index < count; ++index) {
     const share: number = (index + 0.5) / count;
@@ -80,9 +81,17 @@ export function bearLeaves(props: IBearLeavesProps): IAutoMoviePlantingLeaf[] {
       );
       const stand: number =
         taperAt(props.radiusStart, props.radiusEnd, share) + attachment.petiole;
-      const out: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 0, z: -stand });
+      const out: IAutoMovieVector3 = rotateVector(rotation, {
+        x: 0,
+        y: 0,
+        z: -stand,
+      });
       rotation = multiply(rotation, lean);
-      const blade: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: scale.y / 2, z: 0 });
+      const blade: IAutoMovieVector3 = rotateVector(rotation, {
+        x: 0,
+        y: scale.y / 2,
+        z: 0,
+      });
       translation.x += out.x + blade.x;
       translation.y += out.y + blade.y;
       translation.z += out.z + blade.z;

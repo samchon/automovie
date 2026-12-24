@@ -12,7 +12,10 @@
  * @param cycle Particles of the rim along the winding of the faces beside it.
  * @returns Triples of particles that close the cloth, wound as its faces are.
  */
-export function capGarmentRim(cycle: readonly number[], positions: Float64Array): number[] {
+export function capGarmentRim(
+  cycle: readonly number[],
+  positions: Float64Array,
+): number[] {
   const count: number = cycle.length;
   const least: Float64Array = new Float64Array(count * count);
   const split: Int32Array = new Int32Array(count * count);
@@ -24,7 +27,9 @@ export function capGarmentRim(cycle: readonly number[], positions: Float64Array)
     const vx: number = positions[c]! - positions[a]!;
     const vy: number = positions[c + 1]! - positions[a + 1]!;
     const vz: number = positions[c + 2]! - positions[a + 2]!;
-    return Math.sqrt((uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2);
+    return Math.sqrt(
+      (uy * vz - uz * vy) ** 2 + (uz * vx - ux * vz) ** 2 + (ux * vy - uy * vx) ** 2,
+    );
   };
   for (let span: number = 2; span < count; ++span)
     for (let i: number = 0; i + span < count; ++i) {

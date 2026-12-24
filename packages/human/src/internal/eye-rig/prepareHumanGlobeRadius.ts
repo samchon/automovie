@@ -95,7 +95,8 @@ export function prepareHumanGlobeRadius(
   }
   function radiusAt(angle: number, segment: number): number {
     const det: number =
-      Math.cos(angle) * segNegDr[segment]! - Math.sin(angle) * segNegDx[segment]!;
+      Math.cos(angle) * segNegDr[segment]! -
+        Math.sin(angle) * segNegDx[segment]!;
     return Math.abs(det) < 1e-18 ? segMaxR[segment]! : segNum[segment]! / det;
   }
   const bound: IHumanGlobeRadiusBound = {

@@ -1,7 +1,7 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRomTolerance } from "../../rom/AutoMovieGeometryRomTolerance";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryRomTolerance } from "../../rom/AutoMovieGeometryRomTolerance";
 import type { HingedIntervalBound } from "./HingedIntervalBound";
 import type { HingedUpperRotation } from "./HingedUpperRotation";
 

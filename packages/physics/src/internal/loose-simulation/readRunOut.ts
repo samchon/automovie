@@ -14,7 +14,19 @@ import { isEased } from "./isEased";
  * @param stiffness Newtons over metres of the whole touch.
  * @returns Seconds.
  */
-export function readRunOut({ sides, ratio }: Pick<ILooseRule, "sides" | "ratio">, first: number, depth: number, mass: number, stiffness: number): number {
-  if (isEased(sides, first, depth)) return (first * (sides[0].damping ?? 0) + (depth - first) * (sides[1].damping ?? 0)) / depth;
+export function readRunOut(
+  { sides, ratio }: Pick<ILooseRule, "sides" | "ratio">,
+  first: number,
+  depth: number,
+  mass: number,
+  stiffness: number,
+): number {
+  if (isEased(sides, first, depth))
+    return (first * (sides[0].damping ??
+    0) +
+    (depth -
+    first) * (sides[1].damping ??
+    0)) /
+    depth;
   return stiffness > 0 ? 2 * ratio * Math.sqrt(mass / stiffness) : 0;
 }

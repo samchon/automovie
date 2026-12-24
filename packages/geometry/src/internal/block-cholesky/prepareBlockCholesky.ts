@@ -225,7 +225,8 @@ export function prepareBlockCholesky(
       for (let p: number = 0; p < count; ++p) {
         const from: number = first[blocks[p]!]!;
         const to: number = start[p]!;
-        for (let i: number = 0; i < size[p]!; ++i) work[to + i] = rhs[from + i]!;
+        for (let i: number = 0; i < size[p]!; ++i)
+          work[to + i] = rhs[from + i]!;
       }
       for (let p: number = 0; p < count; ++p) {
         const s: number = size[p]!;
@@ -271,7 +272,8 @@ export function prepareBlockCholesky(
       for (let p: number = 0; p < count; ++p) {
         const to: number = first[blocks[p]!]!;
         const from: number = start[p]!;
-        for (let i: number = 0; i < size[p]!; ++i) out[to + i] = work[from + i]!;
+        for (let i: number = 0; i < size[p]!; ++i)
+          out[to + i] = work[from + i]!;
       }
     },
   };

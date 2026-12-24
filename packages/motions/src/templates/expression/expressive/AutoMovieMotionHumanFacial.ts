@@ -13,21 +13,21 @@ import type {
 } from "@automovie/interface";
 
 import { EMOTION_FACES } from "../../../internal/facial-expression/EMOTION_FACES";
+import type { IFacialSided } from "../../../internal/facial-expression/IFacialSided";
 import { faceEnvelope } from "../../../internal/facial-expression/faceEnvelope";
 import { facialRecipe } from "../../../internal/facial-expression/facialRecipe";
-import type { IFacialSided } from "../../../internal/facial-expression/IFacialSided";
 import { sidedRecipe } from "../../../internal/facial-expression/sidedRecipe";
 import { stagedPlay } from "../../../internal/facial-expression/stagedPlay";
 import type { DistributedOmit } from "../../../internal/gesture/DistributedOmit";
 import { skinPlace } from "../../../internal/gesture/skinPlace";
-import { blinkOperations } from "../../../internal/oculomotor/blinkOperations";
 import { CLOSED_LIDS } from "../../../internal/oculomotor/CLOSED_LIDS";
 import type { IBlinkStroke } from "../../../internal/oculomotor/IBlinkStroke";
+import { blinkOperations } from "../../../internal/oculomotor/blinkOperations";
 import { AutoMovieMotionHumanFaceAct } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceAct";
+import { AutoMovieMotionHumanFaceExpression } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanPose } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanPose";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanFaceExpression } from "../../../primitives/human/authoring/face/AutoMovieMotionHumanFaceExpression";
 
 /**
  * Acting beats of the face, each a play of its own over the entered posture or
@@ -252,8 +252,12 @@ export namespace AutoMovieMotionHumanFacial {
    * @param props The name of the play, the weights of the face, alike on both sides or led by
    *   one, and the times.
    */
-  export function show(props: (IShaped | ISided) & { readonly name: string }): IAutoMovieMotionHumanPlay {
-    return "shape" in props ? sidedBeat(props.name, props) : beat(props.name, props);
+  export function show(
+    props: (IShaped | ISided) & { readonly name: string },
+  ): IAutoMovieMotionHumanPlay {
+    return "shape" in props
+      ? sidedBeat(props.name, props)
+      : beat(props.name, props);
   }
 
   /** A smile that reaches the eyes, a polite one, an open grin or a faint one. */
@@ -402,32 +406,64 @@ export namespace AutoMovieMotionHumanFacial {
    */
   export function relief(props: IRelief): IAutoMovieMotionHumanPlay {
     const { intensity, rise, fill, exhale, close, open, hold, leave, hand, manner } = props;
-    const breath = { type: "split", of: exhale, lead: close, exact: true } as const;
-    return stagedPlay("relief", [
-      { name: "rise", length: rise },
-      { name: "exhale", length: { ...breath, take: "lead" } },
-      { name: "out", length: { ...breath, take: "rest" } },
-      { name: "peak", length: open },
-      { name: "opened", length: hold },
-      ...gesturePhases(hand),
-      { name: "leave", length: leave },
-    ], [
-      faceEnvelope(facialRecipe("reliefTension", props.tension), intensity, "start", "exhale", "exhale", "out"),
-      faceEnvelope(facialRecipe("reliefBreath", props.release), intensity, "exhale", "out", "peak", "opened"),
-      faceEnvelope(facialRecipe("reliefSmile", props.channels), intensity, "peak", "opened", "leave", "end"),
-      AutoMovieMotionHumanPose.add<string>({
-        angles: {
-          chest: [-fill.chest, 0, 0],
-          leftShoulder: [0, fill.shoulders, 0],
-          rightShoulder: [0, fill.shoulders, 0],
-        },
-        start: "start",
-        end: "peak",
-        rise: { start: "start", end: "exhale" },
-        fall: { start: "exhale", end: "peak" },
-      }),
-      ...gestureParts(hand, "leave"),
-    ], manner, freeHands(hand));
+    const breath = {
+      type: "split",
+      of: exhale,
+      lead: close,
+      exact: true,
+    } as const;
+    return stagedPlay(
+      "relief",
+      [
+        { name: "rise", length: rise },
+        { name: "exhale", length: { ...breath, take: "lead" } },
+        { name: "out", length: { ...breath, take: "rest" } },
+        { name: "peak", length: open },
+        { name: "opened", length: hold },
+        ...gesturePhases(hand),
+        { name: "leave", length: leave },
+      ],
+      [
+        faceEnvelope(
+          facialRecipe("reliefTension", props.tension),
+          intensity,
+          "start",
+          "exhale",
+          "exhale",
+          "out",
+        ),
+        faceEnvelope(
+          facialRecipe("reliefBreath", props.release),
+          intensity,
+          "exhale",
+          "out",
+          "peak",
+          "opened",
+        ),
+        faceEnvelope(
+          facialRecipe("reliefSmile", props.channels),
+          intensity,
+          "peak",
+          "opened",
+          "leave",
+          "end",
+        ),
+        AutoMovieMotionHumanPose.add<string>({
+          angles: {
+            chest: [-fill.chest, 0, 0],
+            leftShoulder: [0, fill.shoulders, 0],
+            rightShoulder: [0, fill.shoulders, 0],
+          },
+          start: "start",
+          end: "peak",
+          rise: { start: "start", end: "exhale" },
+          fall: { start: "exhale", end: "peak" },
+        }),
+        ...gestureParts(hand, "leave"),
+      ],
+      manner,
+      freeHands(hand),
+    );
   }
 
   /** The parameters of {@link tearfulTremble}. */
@@ -474,7 +510,9 @@ export namespace AutoMovieMotionHumanFacial {
   export function tearfulTremble(props: ITearful): IAutoMovieMotionHumanPlay {
     const { tremors, rise, leave, intensity, swallow, manner } = props;
     const quiver = shown(facialRecipe("quiver", props.quiver), intensity);
-    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [{ name: "rise", length: rise }];
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
+      { name: "rise", length: rise },
+    ];
     const keys: IAutoMovieMotionHumanExpressionKey<string>[] = [
       { time: "start", target: quiver, weight: 0 },
     ];
@@ -487,22 +525,48 @@ export namespace AutoMovieMotionHumanFacial {
     const after = swallow === undefined ? "leave" : "gulp0";
     if (props.blink !== undefined) {
       const { count, gap, ...stroke } = props.blink;
-      const train = blinkOperations("blink", stroke, CLOSED_LIDS, count, gap, after);
+      const train = blinkOperations(
+        "blink",
+        stroke,
+        CLOSED_LIDS,
+        count,
+        gap,
+        after,
+      );
       phases.push(...train.phases);
       keys.push({ time: "blink1Close", target: quiver, weight: 0 });
       extras.push(train.part);
     } else keys.push({ time: after, target: quiver, weight: 0 });
     if (swallow !== undefined) {
       const times = ["gulp0", "gulp1", "gulp2", "gulp3", "leave"] as const;
-      phases.push(...times.slice(0, -1).map((name) => ({ name, length: swallow })));
-      extras.push(...AutoMovieMotionHumanFaceAct.oralHabit<string>({ kind: "gulp", times, intensity }));
+      phases.push(
+        ...times.slice(0, -1).map((name) => ({ name, length: swallow })),
+      );
+      extras.push(
+        ...AutoMovieMotionHumanFaceAct.oralHabit<string>({ kind: "gulp", times, intensity }),
+      );
     }
     phases.push({ name: "leave", length: leave });
-    return stagedPlay("tearfulTremble", phases, [
-      faceEnvelope(facialRecipe("tearful", props.channels), intensity, "start", "quiver1", "leave", "end"),
-      AutoMovieMotionHumanFaceExpression.expression({ priority: "micro", face: { type: "keys", keys } }),
-      ...extras,
-    ], manner);
+    return stagedPlay(
+      "tearfulTremble",
+      phases,
+      [
+        faceEnvelope(
+          facialRecipe("tearful", props.channels),
+          intensity,
+          "start",
+          "quiver1",
+          "leave",
+          "end",
+        ),
+        AutoMovieMotionHumanFaceExpression.expression({
+          priority: "micro",
+          face: { type: "keys", keys },
+        }),
+        ...extras,
+      ],
+      manner,
+    );
   }
 
   /** The parameters of {@link eyeRoll}. */
@@ -534,34 +598,47 @@ export namespace AutoMovieMotionHumanFacial {
   /** Roll the eyes up and over, with the brows lifting at the top. */
   export function eyeRoll(props: IEyeRoll): IAutoMovieMotionHumanPlay {
     const { direction, intensity, step, counterTilt, manner } = props;
-    const first: AutoMovieHumanSide = direction === "leftToRight" ? "left" : "right";
-    const last: AutoMovieHumanSide = direction === "leftToRight" ? "right" : "left";
+    const first: AutoMovieHumanSide = direction === "leftToRight"
+      ? "left"
+      : "right";
+    const last: AutoMovieHumanSide = direction === "leftToRight"
+      ? "right"
+      : "left";
     const gaze = (side: AutoMovieHumanSide): IAutoMovieExpressionRecipe =>
       sidedRecipe(`eyeRoll-${side}`, side, props.aside);
     const top = facialRecipe("eyeRollTop", props.top);
-    return stagedPlay("eyeRoll", [
-      { name: "toSide", length: step },
-      { name: "toTop", length: step },
-      { name: "over", length: step },
-      { name: "home", length: step },
-    ], [
-      AutoMovieMotionHumanFaceExpression.expression({
-        face: {
-          type: "keys",
-          keys: [
-            { time: "start", target: gaze(first), weight: 0 },
-            { time: "toTop", target: gaze(first), weight: intensity },
-            { time: "over", target: top, weight: intensity },
-            { time: "home", target: gaze(last), weight: intensity },
-            { time: "end", target: gaze(last), weight: 0 },
-          ],
-        },
-      }),
-      AutoMovieMotionHumanLook.tilt<string>({
-        start: "start", end: "end", rise: { start: "start", end: "over" },
-        fall: { start: "over", end: "end" }, roll: counterTilt, toward: first,
-      }),
-    ], manner);
+    return stagedPlay(
+      "eyeRoll",
+      [
+        { name: "toSide", length: step },
+        { name: "toTop", length: step },
+        { name: "over", length: step },
+        { name: "home", length: step },
+      ],
+      [
+        AutoMovieMotionHumanFaceExpression.expression({
+          face: {
+            type: "keys",
+            keys: [
+              { time: "start", target: gaze(first), weight: 0 },
+              { time: "toTop", target: gaze(first), weight: intensity },
+              { time: "over", target: top, weight: intensity },
+              { time: "home", target: gaze(last), weight: intensity },
+              { time: "end", target: gaze(last), weight: 0 },
+            ],
+          },
+        }),
+        AutoMovieMotionHumanLook.tilt<string>({
+          start: "start",
+          end: "end",
+          rise: { start: "start", end: "over" },
+          fall: { start: "over", end: "end" },
+          roll: counterTilt,
+          toward: first,
+        }),
+      ],
+      manner,
+    );
   }
 
   /** The parameters of {@link gulp}. */
@@ -601,29 +678,46 @@ export namespace AutoMovieMotionHumanFacial {
 
   function beat(name: string, props: IShaped): IAutoMovieMotionHumanPlay {
     return compose(
-      name, props, facialRecipe(name, props.channels), props.follow,
+      name,
+      props,
+      facialRecipe(name, props.channels),
+      props.follow,
       props.follow && facialRecipe(`${name}Follow`, props.follow.channels),
     );
   }
 
   function sidedBeat(name: string, props: ISided): IAutoMovieMotionHumanPlay {
     return compose(
-      name, props, sidedRecipe(name, props.side, props.shape), props.follow,
+      name,
+      props,
+      sidedRecipe(name, props.side, props.shape),
+      props.follow,
       props.follow && sidedRecipe(`${name}Follow`, props.side, props.follow.shape),
     );
   }
 
   /** Show a recipe at a share of its weights. */
-  function shown(recipe: IAutoMovieExpressionRecipe, intensity: number): IAutoMovieExpressionRecipe {
-    return { name: recipe.name, bases: [{ type: "recipe", recipe, weight: intensity }], channels: {} };
+  function shown(
+    recipe: IAutoMovieExpressionRecipe,
+    intensity: number,
+  ): IAutoMovieExpressionRecipe {
+    return {
+      name: recipe.name,
+      bases: [{ type: "recipe", recipe, weight: intensity }],
+      channels: {},
+    };
   }
 
   /** The way of a hand to its place and its stay there. */
-  function gesturePhases(hand: IGesture | undefined): IAutoMovieMotionHumanPhases.IPhase[] {
-    return hand === undefined ? [] : [
-      { name: "reach", length: hand.reach },
-      { name: "reached", length: hand.stay },
-    ];
+  function gesturePhases(
+    hand: IGesture | undefined,
+  ): IAutoMovieMotionHumanPhases.IPhase[] {
+    return hand === undefined
+      ? []
+      : [
+          { name: "reach", length: hand.reach },
+          { name: "reached", length: hand.stay },
+        ];
   }
 
   /** The reach over {@link gesturePhases}, let go at the instant after them. */
@@ -643,16 +737,27 @@ export namespace AutoMovieMotionHumanFacial {
     });
     // The palm covers the place at both ends. It starts on the side of its own arm.
     const own: number = side === "left" ? 0.25 : -0.25;
-    return [AutoMovieMotionHumanReach.arm<string>({
-      side, back: "end",
-      stages: [
-        { type: "goal", start: "reached", goal: at(own) },
-        { type: "stroke", start: "reached", end: after, count: hand.count, stroke: { type: "between", from: at(own), to: at(-own) } },
-      ],
-    })];
+    return [
+      AutoMovieMotionHumanReach.arm<string>({
+        side,
+        back: "end",
+        stages: [
+          { type: "goal", start: "reached", goal: at(own) },
+          {
+            type: "stroke",
+            start: "reached",
+            end: after,
+            count: hand.count,
+            stroke: { type: "between", from: at(own), to: at(-own) },
+          },
+        ],
+      }),
+    ];
   }
 
-  function freeHands(hand: IGesture | undefined): readonly AutoMovieHumanSide[] {
+  function freeHands(
+    hand: IGesture | undefined,
+  ): readonly AutoMovieHumanSide[] {
     return hand === undefined ? [] : [hand.side];
   }
 
@@ -675,14 +780,27 @@ export namespace AutoMovieMotionHumanFacial {
     if (glances !== undefined)
       for (const [index, glance] of glances.entries()) {
         middle.push({ name: `glance${index + 1}`, length: glance.seconds });
-        operations.push(AutoMovieMotionHumanLook.at<string>({
-          target: glance.target, recruit: glance.recruit, start: `glance${index + 1}`,
-          end: index + 1 < glances.length ? `glance${index + 2}` : afterGlances,
-        }));
+        operations.push(
+          AutoMovieMotionHumanLook.at<string>({
+            target: glance.target,
+            recruit: glance.recruit,
+            start: `glance${index + 1}`,
+            end: index + 1 < glances.length
+              ? `glance${index + 2}`
+              : afterGlances,
+          }),
+        );
       }
     if (blink !== undefined) {
       const { count, gap, ...stroke } = blink;
-      const train = blinkOperations("blink", stroke, CLOSED_LIDS, count, gap, afterBlink);
+      const train = blinkOperations(
+        "blink",
+        stroke,
+        CLOSED_LIDS,
+        count,
+        gap,
+        afterBlink,
+      );
       middle.push(...train.phases);
       operations.push(train.part);
     }
@@ -726,12 +844,16 @@ export namespace AutoMovieMotionHumanFacial {
       ...(trail === undefined ? [] : [{ name: "gone", length: trail.linger }]),
     ];
 
-    operations.push(faceEnvelope(target, intensity, "start", "peak", "leave", gone));
+    operations.push(
+      faceEnvelope(target, intensity, "start", "peak", "leave", gone),
+    );
     if (follower !== undefined)
       operations.push(faceEnvelope(follower, intensity, "trail", "full", "leave", "end"));
     const held = {
-      start: "start", end: gone,
-      rise: { start: "start", end: "peak" }, fall: { start: "leave", end: gone },
+      start: "start",
+      end: gone,
+      rise: { start: "start", end: "peak" },
+      fall: { start: "leave", end: gone },
     };
     const joints = {
       ...(head?.pitch === undefined ? {} : { head: [head.pitch, 0, 0] as const }),
@@ -902,7 +1024,10 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** A locked stare; the target is the scene's. Authored choices. */
   export const GLARE = {
-    intensity: 0.75, rise: 0.25, hold: 2.5, leave: 0.4,
+    intensity: 0.75,
+    rise: 0.25,
+    hold: 2.5,
+    leave: 0.4,
     channels: EMOTION_FACES.stern.lead,
     head: { pitch: 10 },
   } as const satisfies Omit<IShaped, "gaze">;
@@ -1003,13 +1128,24 @@ export namespace AutoMovieMotionHumanFacial {
   } as const satisfies Record<string, IShaped>;
 
   /** The turn away that a recoil adds to a disgusted head; state its `toward`. Authored choice. */
-  export const DISGUST_RECOIL = { roll: 0, yaw: 12 } as const satisfies Omit<IHeadTurn, "toward">;
+  export const DISGUST_RECOIL = {
+    roll: 0,
+    yaw: 12,
+  } as const satisfies Omit<IHeadTurn, "toward">;
 
   /** Scorn on one side; the side is the scene's. Authored choices. */
   export const CONTEMPT = {
-    intensity: 0.7, rise: 0.25, hold: 1.4, leave: 0.4,
+    intensity: 0.7,
+    rise: 0.25,
+    hold: 1.4,
+    leave: 0.4,
     shape: {
-      leading: { mouthDimple: 0.7, mouthSmile: 0.35, noseSneer: 0.25, eyeDroop: 0.3 },
+      leading: {
+        mouthDimple: 0.7,
+        mouthSmile: 0.35,
+        noseSneer: 0.25,
+        eyeDroop: 0.3,
+      },
       following: { eyeDroop: 0.3 },
       central: {},
     },
@@ -1018,7 +1154,10 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** A puzzled face; the side and the tilt are the scene's. Authored choices. */
   export const CONFUSION = {
-    intensity: 0.7, rise: 0.3, hold: 1.5, leave: 0.4,
+    intensity: 0.7,
+    rise: 0.3,
+    hold: 1.5,
+    leave: 0.4,
     shape: {
       leading: { browDown: 0.55, eyeSquint: 0.35 },
       following: { browOuterUp: 0.25, browInnerUp: 0.4, eyeSquint: 0.35 },
@@ -1027,7 +1166,10 @@ export namespace AutoMovieMotionHumanFacial {
   } as const satisfies Omit<ISided, "side">;
 
   /** The tilt of the head that goes with {@link CONFUSION}; state its `toward`. Authored choice. */
-  export const CONFUSION_TILT = { roll: 10, yaw: 0 } as const satisfies Omit<IHeadTurn, "toward">;
+  export const CONFUSION_TILT = {
+    roll: 10,
+    yaw: 0,
+  } as const satisfies Omit<IHeadTurn, "toward">;
 
   /** Effort from calm to strained. Authored choices. */
   export const CONCENTRATION = {
@@ -1059,10 +1201,24 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** Doubt with one raised brow; the side is the scene's. Authored choices. */
   export const SKEPTICISM = {
-    intensity: 0.75, rise: 0.35, hold: 1.6, leave: 0.4,
+    intensity: 0.75,
+    rise: 0.35,
+    hold: 1.6,
+    leave: 0.4,
     shape: {
-      leading: { browOuterUp: 0.8, browInnerUp: 0.35, mouthDimple: 0.3, mouthPress: 0.35, eyeLookOut: 0.25 },
-      following: { browDown: 0.45, eyeSquint: 0.4, mouthPress: 0.35, eyeLookIn: 0.25 },
+      leading: {
+        browOuterUp: 0.8,
+        browInnerUp: 0.35,
+        mouthDimple: 0.3,
+        mouthPress: 0.35,
+        eyeLookOut: 0.25,
+      },
+      following: {
+        browDown: 0.45,
+        eyeSquint: 0.4,
+        mouthPress: 0.35,
+        eyeLookIn: 0.25,
+      },
       central: { chinDimple: 0.25 },
     },
     head: { pitch: 3, crane: -3 },
@@ -1070,10 +1226,19 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** Wonder, slower and softer than surprise. Authored choices. */
   export const AWE = {
-    intensity: 0.7, rise: 0.8, hold: 2.5, leave: 0.8,
+    intensity: 0.7,
+    rise: 0.8,
+    hold: 2.5,
+    leave: 0.8,
     channels: {
-      browInnerUp: 0.45, browOuterUpLeft: 0.35, browOuterUpRight: 0.35, eyeWideLeft: 0.45,
-      eyeWideRight: 0.45, jawOpen: 0.25, mouthSmileLeft: 0.15, mouthSmileRight: 0.15,
+      browInnerUp: 0.45,
+      browOuterUpLeft: 0.35,
+      browOuterUpRight: 0.35,
+      eyeWideLeft: 0.45,
+      eyeWideRight: 0.45,
+      jawOpen: 0.25,
+      mouthSmileLeft: 0.15,
+      mouthSmileRight: 0.15,
     },
     head: { pitch: -8 },
     chest: -3,
@@ -1124,13 +1289,23 @@ export namespace AutoMovieMotionHumanFacial {
   } as const satisfies Record<string, IShaped>;
 
   /** The turn of the head away from a pain; state its `toward`. Authored choice. */
-  export const WINCE_TURN = { roll: 3, yaw: 10 } as const satisfies Omit<IHeadTurn, "toward">;
+  export const WINCE_TURN = {
+    roll: 3,
+    yaw: 10,
+  } as const satisfies Omit<IHeadTurn, "toward">;
 
   /** Weariness. Authored choices; a nod is what a nodding-off adds. */
   export const EXHAUSTION = {
-    intensity: 0.75, rise: 0.8, hold: 3, leave: 0.8,
+    intensity: 0.75,
+    rise: 0.8,
+    hold: 3,
+    leave: 0.8,
     channels: {
-      eyeDroopLeft: 0.6, eyeDroopRight: 0.6, jawOpen: 0.12, mouthFrownLeft: 0.2, mouthFrownRight: 0.2,
+      eyeDroopLeft: 0.6,
+      eyeDroopRight: 0.6,
+      jawOpen: 0.12,
+      mouthFrownLeft: 0.2,
+      mouthFrownRight: 0.2,
     },
     head: { pitch: 6 },
     chest: 4,
@@ -1142,14 +1317,18 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** A smile the lips hold back once the eyes have gone down and aside. Authored choices. */
   export const EMBARRASSMENT = {
-    intensity: 0.7, rise: 0.5, hold: 1.8, leave: 0.5,
+    intensity: 0.7,
+    rise: 0.5,
+    hold: 1.8,
+    leave: 0.5,
     shape: {
       leading: { eyeLookDown: 0.6, eyeLookOut: 0.5 },
       following: { eyeLookDown: 0.6, eyeLookIn: 0.5 },
       central: {},
     },
     follow: {
-      lag: 0.2, linger: 0.2,
+      lag: 0.2,
+      linger: 0.2,
       shape: {
         leading: { mouthSmile: 0.45, mouthPress: 0.5 },
         following: { mouthSmile: 0.4, mouthPress: 0.5 },
@@ -1161,7 +1340,10 @@ export namespace AutoMovieMotionHumanFacial {
   } as const satisfies Omit<ISided, "side">;
 
   /** The turn of an embarrassed head; state its `toward`. Authored choice. */
-  export const EMBARRASSMENT_TURN = { roll: 3, yaw: 12 } as const satisfies Omit<IHeadTurn, "toward">;
+  export const EMBARRASSMENT_TURN = {
+    roll: 3,
+    yaw: 12,
+  } as const satisfies Omit<IHeadTurn, "toward">;
 
   /** Hands that go with a beat; the side is the scene's. The seconds are authored choices. */
   export const GESTURES = {
@@ -1177,14 +1359,19 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** Waiting without interest; the side is where the eyes drift. Authored choices. */
   export const BOREDOM = {
-    intensity: 0.7, rise: 0.8, hold: 3, leave: 0.8,
+    intensity: 0.7,
+    rise: 0.8,
+    hold: 3,
+    leave: 0.8,
     shape: {
       leading: {
-        eyeDroop: EMOTION_FACES.bored.lead.eyeDroopLeft, mouthFrown: EMOTION_FACES.bored.lead.mouthFrownLeft,
+        eyeDroop: EMOTION_FACES.bored.lead.eyeDroopLeft,
+        mouthFrown: EMOTION_FACES.bored.lead.mouthFrownLeft,
         eyeLookOut: 0.3,
       },
       following: {
-        eyeDroop: EMOTION_FACES.bored.lead.eyeDroopRight, mouthFrown: EMOTION_FACES.bored.lead.mouthFrownRight,
+        eyeDroop: EMOTION_FACES.bored.lead.eyeDroopRight,
+        mouthFrown: EMOTION_FACES.bored.lead.mouthFrownRight,
         eyeLookIn: 0.3,
       },
       central: { mouthShrugLower: EMOTION_FACES.bored.lead.mouthShrugLower },
@@ -1195,38 +1382,75 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** A bored puff of the cheeks. Authored choices. */
   export const PUFF = {
-    fill: 0.5, keep: 0.3, burst: 0.15, settle: 0.4, chest: 4,
+    fill: 0.5,
+    keep: 0.3,
+    burst: 0.15,
+    settle: 0.4,
+    chest: 4,
   } as const satisfies IPuff;
 
   /** Held tension, the breath that lets it out and the soft smile after it. Authored choices. */
   export const RELIEF = {
-    intensity: 0.75, rise: 0.6, exhale: 1.1, close: 0.25, open: 0.35, hold: 1.2, leave: 0.6,
+    intensity: 0.75,
+    rise: 0.6,
+    exhale: 1.1,
+    close: 0.25,
+    open: 0.35,
+    hold: 1.2,
+    leave: 0.6,
     tension: { browInnerUp: 0.4, mouthPressLeft: 0.35, mouthPressRight: 0.35 },
     fill: { chest: 4, shoulders: 5 },
-    release: { eyeBlinkLeft: 0.9, eyeBlinkRight: 0.9, jawOpen: 0.15, mouthFunnel: 0.25 },
+    release: {
+      eyeBlinkLeft: 0.9,
+      eyeBlinkRight: 0.9,
+      jawOpen: 0.15,
+      mouthFunnel: 0.25,
+    },
     channels: {
-      mouthSmileLeft: 0.35, mouthSmileRight: 0.35, cheekSquintLeft: 0.25, cheekSquintRight: 0.25,
+      mouthSmileLeft: 0.35,
+      mouthSmileRight: 0.35,
+      cheekSquintLeft: 0.25,
+      cheekSquintRight: 0.25,
     },
   } as const satisfies IRelief;
 
   /** Restrained tears with an uneven tremor. Authored choices. */
   export const TEARFUL_TREMBLE = {
-    intensity: 0.8, rise: 0.6, leave: 0.6,
+    intensity: 0.8,
+    rise: 0.6,
+    leave: 0.6,
     channels: {
-      browInnerUp: 0.8, eyeSquintLeft: 0.45, eyeSquintRight: 0.45,
-      eyeLookUpLeft: 0.25, eyeLookUpRight: 0.25,
+      browInnerUp: 0.8,
+      eyeSquintLeft: 0.45,
+      eyeSquintRight: 0.45,
+      eyeLookUpLeft: 0.25,
+      eyeLookUpRight: 0.25,
     },
-    quiver: { chinDimple: 0.4, mouthShrugLower: 0.35, mouthLowerDownLeft: 0.25, mouthLowerDownRight: 0.25 },
+    quiver: {
+      chinDimple: 0.4,
+      mouthShrugLower: 0.35,
+      mouthLowerDownLeft: 0.25,
+      mouthLowerDownRight: 0.25,
+    },
     tremors: [
-      { seconds: 0.07, share: 0.75 }, { seconds: 0.06, share: 0.35 },
-      { seconds: 0.08, share: 0.9 }, { seconds: 0.07, share: 0.5 },
-      { seconds: 0.06, share: 0.8 }, { seconds: 0.09, share: 0.3 },
-      { seconds: 0.07, share: 1 }, { seconds: 0.06, share: 0.55 },
-      { seconds: 0.08, share: 0.85 }, { seconds: 0.1, share: 0.4 },
-      { seconds: 0.24, share: 0.5 }, { seconds: 0.07, share: 0.95 },
-      { seconds: 0.06, share: 0.45 }, { seconds: 0.08, share: 1 },
-      { seconds: 0.07, share: 0.6 }, { seconds: 0.09, share: 0.9 },
-      { seconds: 0.07, share: 0.4 }, { seconds: 0.08, share: 0.7 },
+      { seconds: 0.07, share: 0.75 },
+      { seconds: 0.06, share: 0.35 },
+      { seconds: 0.08, share: 0.9 },
+      { seconds: 0.07, share: 0.5 },
+      { seconds: 0.06, share: 0.8 },
+      { seconds: 0.09, share: 0.3 },
+      { seconds: 0.07, share: 1 },
+      { seconds: 0.06, share: 0.55 },
+      { seconds: 0.08, share: 0.85 },
+      { seconds: 0.1, share: 0.4 },
+      { seconds: 0.24, share: 0.5 },
+      { seconds: 0.07, share: 0.95 },
+      { seconds: 0.06, share: 0.45 },
+      { seconds: 0.08, share: 1 },
+      { seconds: 0.07, share: 0.6 },
+      { seconds: 0.09, share: 0.9 },
+      { seconds: 0.07, share: 0.4 },
+      { seconds: 0.08, share: 0.7 },
       { seconds: 0.12, share: 0.3 },
     ],
     blink: { count: 3, gap: 0.1, close: 0.06, dwell: 0.02, open: 0.12 },
@@ -1235,11 +1459,21 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** An exasperated roll of the eyes, the lips pressed on it. Authored choices. */
   export const EYE_ROLL = {
-    intensity: 1, step: 0.18, counterTilt: 6,
-    aside: { leading: { eyeLookOut: 0.8 }, following: { eyeLookIn: 0.8 }, central: {} },
+    intensity: 1,
+    step: 0.18,
+    counterTilt: 6,
+    aside: {
+      leading: { eyeLookOut: 0.8 },
+      following: { eyeLookIn: 0.8 },
+      central: {},
+    },
     top: {
-      eyeLookUpLeft: 0.9, eyeLookUpRight: 0.9, browOuterUpLeft: 0.35, browOuterUpRight: 0.35,
-      mouthPressLeft: 0.3, mouthPressRight: 0.3,
+      eyeLookUpLeft: 0.9,
+      eyeLookUpRight: 0.9,
+      browOuterUpLeft: 0.35,
+      browOuterUpRight: 0.35,
+      mouthPressLeft: 0.3,
+      mouthPressRight: 0.3,
     },
   } as const satisfies Omit<IEyeRoll, "direction">;
 
@@ -1248,7 +1482,11 @@ export namespace AutoMovieMotionHumanFacial {
 
   /** The dart of the eyes that may go with {@link GULP}; state its `side`. Authored choice. */
   export const GULP_DART = {
-    shape: { leading: { eyeLookOut: 0.5 }, following: { eyeLookIn: 0.5 }, central: {} },
+    shape: {
+      leading: { eyeLookOut: 0.5 },
+      following: { eyeLookIn: 0.5 },
+      central: {},
+    },
   } as const satisfies Omit<NonNullable<IGulp["dart"]>, "side">;
 
   /** Playful beats. Authored choices. */

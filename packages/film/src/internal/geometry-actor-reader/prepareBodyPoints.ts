@@ -99,9 +99,12 @@ export function prepareBodyPoints({
 }
 
 function pointsOf(positions: ArrayLike<number>): IAutoMovieVector3[] {
-  return Array.from({ length: Math.floor(positions.length / 3) }, (_, index) => ({
-    x: positions[3 * index]!,
-    y: positions[3 * index + 1]!,
-    z: positions[3 * index + 2]!,
-  }));
+  return Array.from(
+    { length: Math.floor(positions.length / 3) },
+    (_, index) => ({
+      x: positions[3 * index]!,
+      y: positions[3 * index + 1]!,
+      z: positions[3 * index + 2]!,
+    }),
+  );
 }

@@ -1,9 +1,9 @@
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import { reportSceneRetirement } from "../scene-assembly/reportSceneRetirement";
 import type { IInstancedGeometry } from "./IInstancedGeometry";
@@ -60,9 +60,12 @@ export function flattenRigidParts(
       fix,
     });
   }
-  const pieces: readonly IRigidPiece[] = parts.flatMap((mesh, index): readonly IRigidPiece[] =>
-    listRigidPieces(mesh, index, (field, value, reason, fix): void =>
-      tell(`${path}[${index}].${field}`, value, `${owner} ${reason}`, fix)));
+  const pieces: readonly IRigidPiece[] = parts.flatMap(
+    (mesh, index): readonly IRigidPiece[] =>
+      listRigidPieces(mesh, index, (field, value, reason, fix): void =>
+        tell(`${path}[${index}].${field}`, value, `${owner} ${reason}`, fix),
+      ),
+  );
   if (parts.length === 0)
     tell(path, parts.length, `${owner} cannot be flattened for instancing.`,
       "Supply at least one rigid source mesh.");
@@ -75,7 +78,8 @@ export function flattenRigidParts(
       const flattened: THREE.BufferGeometry = mesh.geometry.clone();
       geometries.push(flattened);
       if (frozen) {
-        for (const name of ["skinIndex", "skinWeight", "skinRest"]) flattened.deleteAttribute(name);
+        for (const name of ["skinIndex", "skinWeight", "skinRest"])
+          flattened.deleteAttribute(name);
         flattened.morphAttributes = {};
       }
       if (colorless) flattened.deleteAttribute("color");
@@ -93,7 +97,9 @@ export function flattenRigidParts(
       flattened.setAttribute(
         "automoviePart",
         new THREE.BufferAttribute(
-          new Float32Array(flattened.getAttribute("position").count).fill(part), 1),
+          new Float32Array(flattened.getAttribute("position").count).fill(part),
+          1,
+        ),
       );
     }
     // Mixed colour presence has a defined identity across all materials.
@@ -162,7 +168,10 @@ export function flattenRigidParts(
     const geometry: THREE.BufferGeometry<
       THREE.NormalBufferAttributes,
       THREE.BufferGeometryEventMap
-    > = mergeGeometries(geometries.filter((_, i): boolean => !odd.has(i)), true);
+    > = mergeGeometries(
+      geometries.filter((_, i): boolean => !odd.has(i)),
+      true,
+    );
     if (geometry !== null) merged = geometry;
     if (geometry === null)
       tell(path, parts.length, `${owner} cannot be flattened for instancing.`,
@@ -201,11 +210,17 @@ export function flattenRigidParts(
   if (merged === undefined) return { success: false, value: null, errors };
   const ranges: IRigidPartRanges | undefined = bindings === undefined
     ? undefined
-    : readRigidPartRanges(drawn.map(({ mesh }): THREE.Mesh => mesh), merged, bindings);
+    : readRigidPartRanges(
+        drawn.map(({ mesh }): THREE.Mesh => mesh),
+        merged,
+        bindings,
+      );
   const value: IInstancedGeometry = {
     geometry: merged,
     materials: drawn.map(({ material }): THREE.Material => material),
     ...(ranges === undefined ? {} : { parts: ranges }),
   };
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

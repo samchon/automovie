@@ -17,9 +17,6 @@ import { DECK_UNITS } from "./DECK_UNITS";
 import type { IBoxRow } from "./IBoxRow";
 import { declareBoxes } from "./declareBoxes";
 
-type Dim = AutoMovieArchetypeDeck.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;
-
 /** A stretch of weather deck with a guardrail along each side. */
 export function createDeckArchetype(
   params: AutoMovieArchetypeDeck.IParams,
@@ -45,17 +42,33 @@ export function createDeckArchetype(
     left: { operator: "-", left: height, right: toprail },
     right: lowest,
   };
-  const toprailRadius: Bind<number> = { operator: "*", left: 0.5, right: toprail };
-  const post: Bind<number> = { operator: "-", left: height, right: toprailRadius };
+  const toprailRadius: Bind<number> = {
+    operator: "*",
+    left: 0.5,
+    right: toprail,
+  };
+  const post: Bind<number> = {
+    operator: "-",
+    left: height,
+    right: toprailRadius,
+  };
   const railRadius: Bind<number> = { operator: "*", left: 0.5, right: rail };
-  const lowestAxis: Bind<number> = { operator: "+", left: lowest, right: railRadius };
+  const lowestAxis: Bind<number> = {
+    operator: "+",
+    left: lowest,
+    right: railRadius,
+  };
   const step: Bind<number> = { operator: "+", left: rail, right: opening };
   const clear: Bind<number> = {
     operator: "-",
     left: beam,
     right: { operator: "*", left: 2, right: breadth },
   };
-  const bore: Bind<number> = { operator: "-", left: toprailRadius, right: wall };
+  const bore: Bind<number> = {
+    operator: "-",
+    left: toprailRadius,
+    right: wall,
+  };
   const sides = [
     { side: "left", edge: "max", sign: 1 },
     { side: "right", edge: "min", sign: -1 },
@@ -268,3 +281,6 @@ export function createDeckArchetype(
     physics: { density: AutoMovieArchetypeDensity.STEEL, material: "steel" },
   };
 }
+type Dim = AutoMovieArchetypeDeck.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dim>;

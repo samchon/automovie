@@ -26,9 +26,33 @@ export function declareVaultingPole(
   const hold = { dimension: "hold" } as const;
   const spacing = { dimension: "spacing" } as const;
   const mass = { dimension: "mass" } as const;
-  const top = ({ operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } } as const);
-  const upper = ({ operator: "+", left: { operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } }, right: -params.handLength / 2 } as const);
-  const lower = ({ operator: "+", left: { operator: "+", left: { operator: "+", left: length, right: { operator: "*", left: hold, right: -1 } }, right: { operator: "*", left: spacing, right: -1 } }, right: -params.handLength / 2 } as const);
+  const top = ({
+    operator: "+",
+    left: length,
+    right: { operator: "*", left: hold, right: -1 },
+  } as const);
+  const upper = ({
+    operator: "+",
+    left: {
+      operator: "+",
+      left: length,
+      right: { operator: "*", left: hold, right: -1 },
+    },
+    right: -params.handLength / 2,
+  } as const);
+  const lower = ({
+    operator: "+",
+    left: {
+      operator: "+",
+      left: {
+        operator: "+",
+        left: length,
+        right: { operator: "*", left: hold, right: -1 },
+      },
+      right: { operator: "*", left: spacing, right: -1 },
+    },
+    right: -params.handLength / 2,
+  } as const);
   const radius = ({ operator: "*", left: diameter, right: 1 / 2 } as const);
   const grips = [
     { name: "topGrip", y: upper },

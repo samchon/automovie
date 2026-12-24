@@ -14,11 +14,17 @@ export interface IRecoveryTriangleSelection {
   findings: IAutoMovieRecoveryError.IAdmission[];
 
   /** Number the faces of a record as in the source. */
-  restoreLineage: (record: IAutoMovieRecoverySourceLineage) => IAutoMovieRecoverySourceLineage;
+  restoreLineage: (
+    record: IAutoMovieRecoverySourceLineage,
+  ) => IAutoMovieRecoverySourceLineage;
 
   /** Number the faces of a source record as in the selection, -1 for one that was left out. */
-  locateLineage: (record: IAutoMovieRecoverySourceLineage) => IAutoMovieRecoverySourceLineage;
+  locateLineage: (
+    record: IAutoMovieRecoverySourceLineage,
+  ) => IAutoMovieRecoverySourceLineage;
 
   /** Number the faces of a slab as in the source. */
-  restoreSlab: (slab: IAutoMovieRecoverySlabObservation) => IAutoMovieRecoverySlabObservation;
+  restoreSlab: (
+    slab: IAutoMovieRecoverySlabObservation,
+  ) => IAutoMovieRecoverySlabObservation;
 }

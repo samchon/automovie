@@ -179,7 +179,9 @@ export namespace AutoMovieKinematicsPathLaying {
    *
    * The cost grows with the points, the pieces and the cells of the ground under the way.
    */
-  export function lay(props: IProps): IAutoMovieStagingResult<ILaid, ILaid | null> {
+  export function lay(
+    props: IProps,
+  ): IAutoMovieStagingResult<ILaid, ILaid | null> {
     return layWay(props);
   }
 }

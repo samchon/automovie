@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieMeshMorphTarget } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieMeshMorphTarget,
+} from "@automovie/interface";
 
 import type { IMorphCounts } from "../internal/morph-layout/IMorphCounts";
 import type { IMorphLimits } from "../internal/morph-layout/IMorphLimits";
@@ -37,7 +40,10 @@ export namespace AutoMovieFilmMorphLayoutOperations {
   }
 
   /** Plan the textures of one piece within the limits of a device. */
-  export function textures(counts: IMorphCounts, limits?: IMorphLimits): IMorphTexture[] {
+  export function textures(
+    counts: IMorphCounts,
+    limits?: IMorphLimits,
+  ): IMorphTexture[] {
     return planMorphTextures(counts, limits);
   }
 }

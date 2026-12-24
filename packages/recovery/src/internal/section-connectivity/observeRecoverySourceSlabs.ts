@@ -99,7 +99,10 @@ export function observeRecoverySourceSlabs(
     const polled: AutoMovieRecoveryBudgetCallback.ICheckpointStatus = input.checkpoint?.();
     if (polled?.success === false)
       return { ...polled, value: publish(), errors: [...findings, ...polled.errors] };
-    const fault: IAutoMovieRecoveryError.IAdmission | null = findFault(pair, pairIndex);
+    const fault: IAutoMovieRecoveryError.IAdmission | null = findFault(
+      pair,
+      pairIndex,
+    );
     if (fault !== null) {
       findings.push(fault);
       continue;

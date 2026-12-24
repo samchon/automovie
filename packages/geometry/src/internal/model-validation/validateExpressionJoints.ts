@@ -1,4 +1,3 @@
-import { AutoMovieGeometryShapeValidationOperations } from "../../operations/AutoMovieGeometryShapeValidationOperations";
 import type {
   AutoMovieSkinJoint,
   IAutoMovieBone,
@@ -9,6 +8,7 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryShapeValidationOperations } from "../../operations/AutoMovieGeometryShapeValidationOperations";
 import { GAZE_CHANNELS } from "../gaze-aim/GAZE_CHANNELS";
 
 const ARKIT_CHANNELS = AutoMovieGeometryShapeValidationOperations.ARKIT_CHANNELS;

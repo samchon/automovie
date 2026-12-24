@@ -58,12 +58,21 @@ export function humanSkeletonLawOf(
   for (const side of ["left", "right"] as const) {
     const { bones: arm, hand }: IAutoMovieHumanLimbRest.IArm = limbs.arm(side);
     const [forward, height, lateral] = inputs.sternoclavicular;
-    add(`${side}Shoulder`, "chest",
-      [forward, height, side === "left" ? lateral : -lateral], arm.shoulder);
+    add(
+      `${side}Shoulder`,
+      "chest",
+      [forward, height, side === "left" ? lateral : -lateral],
+      arm.shoulder,
+    );
     add(`${side}Scapula`, `${side}Shoulder`, arm.shoulder, arm.elbow);
     add(`${side}UpperArm`, `${side}Scapula`, arm.shoulder, arm.elbow);
     add(`${side}LowerArm`, `${side}UpperArm`, arm.elbow, arm.wrist);
-    add(`${side}Hand`, `${side}LowerArm`, arm.wrist, hand.fingers.Middle.centres[0]!);
+    add(
+      `${side}Hand`,
+      `${side}LowerArm`,
+      arm.wrist,
+      hand.fingers.Middle.centres[0]!,
+    );
     // The thumb's carpometacarpal and metacarpophalangeal joints are the ones
     // the hand's anatomy places, the IP at its proximal phalanx's share.
     chain(
@@ -79,7 +88,9 @@ export function humanSkeletonLawOf(
       );
 
     // Leg, foot and the five toes, the foot moved under the stance.
-    const { hip, knee, ankle, foot, shift }: IAutoMovieHumanLimbRest.ILeg = limbs.leg(side);
+    const { hip, knee, ankle, foot, shift }: IAutoMovieHumanLimbRest.ILeg = limbs.leg(
+      side,
+    );
     function moved(p: AutoMovieVector3Tuple): AutoMovieVector3Tuple {
       return [p[0] + shift[0], p[1], p[2] + shift[1]];
     }
@@ -114,8 +125,13 @@ export function humanSkeletonLawOf(
   ): void {
     names.forEach((name: string, i: number): void => {
       const end: AutoMovieVector3Tuple = centres[i + 1]!;
-      add(name, i === 0 ? root : names[i - 1]!, centres[i]!, end,
-        i === names.length - 1 ? end : null);
+      add(
+        name,
+        i === 0 ? root : names[i - 1]!,
+        centres[i]!,
+        end,
+        i === names.length - 1 ? end : null,
+      );
     });
   }
 }

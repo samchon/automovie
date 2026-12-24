@@ -26,10 +26,30 @@ import type { IQuadrupedJointAngles } from "../quadruped-anatomy/IQuadrupedJoint
  * own flexion and range, which add to 239.3. A gallop may extend them further.
  */
 export const EQUINE_JOINT_ANGLES: Readonly<IQuadrupedJointAngles> = {
-  elbow: { side: "cranial", flexion: 58.1 - 2 * 8.2, extension: 129.8 + 2 * 9.4 },
-  carpus: { side: "caudal", flexion: 30.6 - 2 * 4.9, extension: 186.7 + 2 * 3.6 },
-  foreFetlock: { side: "caudal", flexion: 120.4 - 2 * 7.7, extension: 242.4 + 2 * 4.7 },
-  stifle: { side: "caudal", flexion: 79.9 - 2 * 12.7, extension: 141.4 + 2 * 11.5 },
+  elbow: {
+    side: "cranial",
+    flexion: 58.1 - 2 * 8.2,
+    extension: 129.8 + 2 * 9.4,
+  },
+  carpus: {
+    side: "caudal",
+    flexion: 30.6 - 2 * 4.9,
+    extension: 186.7 + 2 * 3.6,
+  },
+  foreFetlock: {
+    side: "caudal",
+    flexion: 120.4 - 2 * 7.7,
+    extension: 242.4 + 2 * 4.7,
+  },
+  stifle: {
+    side: "caudal",
+    flexion: 79.9 - 2 * 12.7,
+    extension: 141.4 + 2 * 11.5,
+  },
   tarsus: { side: "cranial", flexion: 40 - 2 * 7, extension: 173 + 2 * 3 },
-  hindFetlock: { side: "caudal", flexion: 89.5 - 2 * 7.1, extension: 240.6 + 2 * 3.8 },
+  hindFetlock: {
+    side: "caudal",
+    flexion: 89.5 - 2 * 7.1,
+    extension: 240.6 + 2 * 3.8,
+  },
 };

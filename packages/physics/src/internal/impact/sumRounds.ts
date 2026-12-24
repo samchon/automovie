@@ -38,8 +38,12 @@ export function sumRounds(
     if (!repeats) continue;
     const rest: number = ratio / (1 - ratio);
     return {
-      pushes: now.pushes.map((push, one) => push + rest * (push - middle.pushes[one])),
-      speeds: now.speeds.map((speed, one) => speed + rest * (speed - middle.speeds[one])),
+      pushes: now.pushes.map(
+        (push, one) => push + rest * (push - middle.pushes[one]),
+      ),
+      speeds: now.speeds.map(
+        (speed, one) => speed + rest * (speed - middle.speeds[one]),
+      ),
     };
   }
   return null;

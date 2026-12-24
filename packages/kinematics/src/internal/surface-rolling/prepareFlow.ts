@@ -4,7 +4,10 @@ type State = Float64Array;
 
 /** Where each reading of one step lies, from which side, and its weight. */
 const STAGES: readonly (readonly [share: number, side: AutoMovieCompilerSide, weight: number])[] = [
-  [0, "right", 1 / 6], [1 / 2, "right", 1 / 3], [1 / 2, "right", 1 / 3], [1, "left", 1 / 6],
+  [0, "right", 1 / 6],
+  [1 / 2, "right", 1 / 3],
+  [1 / 2, "right", 1 / 3],
+  [1, "left", 1 / 6],
 ];
 
 /**
@@ -25,7 +28,11 @@ const STAGES: readonly (readonly [share: number, side: AutoMovieCompilerSide, we
  * @returns The numbers at a second between the first and the last cut.
  */
 export function prepareFlow(props: {
-  readonly rates: (second: number, side: AutoMovieCompilerSide, state: State) => State | string;
+  readonly rates: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    state: State,
+  ) => State | string;
   readonly begin: State;
   readonly cuts: readonly number[];
   readonly away: (one: State, other: State) => number;
@@ -39,8 +46,14 @@ export function prepareFlow(props: {
     const next: State = state.slice();
     let before: State = new Float64Array(state.length);
     for (const [share, side, weight] of STAGES) {
-      const there: State = state.map((value: number, index: number): number => value + share * size * before[index]!);
-      const found: State | string = rates(share === 1 ? end : start + share * size, side, there);
+      const there: State = state.map(
+        (value: number, index: number): number => value + share * size * before[index]!,
+      );
+      const found: State | string = rates(
+        share === 1 ? end : start + share * size,
+        side,
+        there,
+      );
       if (typeof found === "string") return found;
       found.forEach((rate: number, index: number): void => {
         next[index] = next[index]! + weight * size * rate;
@@ -49,17 +62,30 @@ export function prepareFlow(props: {
     }
     return next;
   };
-  const advance = (start: number, end: number, state: State, once: State): State | string => {
+  const advance = (
+    start: number,
+    end: number,
+    state: State,
+    once: State,
+  ): State | string => {
     const middle: number = start + (end - start) / 2;
     const half: State | string = step(start, middle, state);
     if (typeof half === "string") return half;
     const twice: State | string = step(middle, end, half);
     if (typeof twice === "string") return twice;
-    if (end - start <= shortest || away(once, twice) <= allowed * ((end - start) / whole)) return twice;
+    if (
+      end - start <= shortest ||
+      away(once, twice) <= allowed * ((end -
+      start) /
+      whole)
+    )
+      return twice;
     const left: State | string = advance(start, middle, state, half);
     if (typeof left === "string") return left;
     const right: State | string = step(middle, end, left);
-    return typeof right === "string" ? right : advance(middle, end, left, right);
+    return typeof right === "string"
+      ? right
+      : advance(middle, end, left, right);
   };
   const reach = (start: number, end: number, state: State): State | string => {
     if (end <= start) return state;
@@ -72,7 +98,11 @@ export function prepareFlow(props: {
     let cut: number = 0;
     while (cut + 1 < cuts.length && cuts[cut + 1]! <= second) {
       if (known.length === cut + 1) {
-        const next: State | string = reach(cuts[cut]!, cuts[cut + 1]!, known[cut]!);
+        const next: State | string = reach(
+          cuts[cut]!,
+          cuts[cut + 1]!,
+          known[cut]!,
+        );
         if (typeof next === "string") return next;
         known.push(next);
       }

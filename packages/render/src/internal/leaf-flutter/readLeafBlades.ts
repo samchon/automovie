@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+
 import type { ILeafBlades } from "./ILeafBlades";
 
 /**
@@ -11,7 +12,9 @@ import type { ILeafBlades } from "./ILeafBlades";
  * @returns The leaves, or why they cannot be told: the mesh has no texture
  *   coordinates, or a leaf's `v` does not rise from its base to its tip.
  */
-export function readLeafBlades(geometry: THREE.BufferGeometry): ILeafBlades | string {
+export function readLeafBlades(
+  geometry: THREE.BufferGeometry,
+): ILeafBlades | string {
   const position: THREE.BufferAttribute | THREE.InterleavedBufferAttribute =
     geometry.getAttribute("position");
   const uv: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined =
@@ -19,7 +22,9 @@ export function readLeafBlades(geometry: THREE.BufferGeometry): ILeafBlades | st
   if (uv === undefined) return "it has no texture coordinates";
   const count: number = position.count;
   // Union-find over the triangles' corners.
-  const root: Int32Array = new Int32Array(count).map((_, i: number): number => i);
+  const root: Int32Array = new Int32Array(count).map(
+    (_, i: number): number => i,
+  );
   const find = (i: number): number => {
     while (root[i] !== i) {
       const ancestor: number = root[root[i]!]!;

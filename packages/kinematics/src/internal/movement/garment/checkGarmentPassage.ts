@@ -3,14 +3,14 @@ import {
   AutoMovieGeometryVector3 as v,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionError,
   IAutoMovieMotionMovementClothDressing as Dressing,
+  IAutoMovieMotionError,
   IAutoMovieResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
-import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
 import { dressingFailure } from "./dressingFailure";
+import { measureHumanThreadOpening } from "./measureHumanThreadOpening";
 
 /** The centred inscribed disk supplies a conservative off-centre clearance. */
 export function checkGarmentPassage(
@@ -47,8 +47,10 @@ export function checkGarmentPassage(
       Number.isFinite(radial) &&
       (time !== start || directed >= radius) &&
       (time !== end || directed <= -radius) &&
-      (time !== passage.time || Math.abs(directed) <= tolerance.FILM_REFINEMENT) &&
-      (time === passage.time || (time < passage.time ? directed >= 0 : directed <= 0)))
+      (time !== passage.time ||
+        Math.abs(directed) <= tolerance.FILM_REFINEMENT) &&
+      (time === passage.time ||
+        (time < passage.time ? directed >= 0 : directed <= 0)))
   )
     return dressingFailure(
       "limb",

@@ -55,8 +55,7 @@ export async function verifyPageArchive(
     offset = next;
   }
   if (offset !== size) throw invalid("Incorrect archive length");
-  if (!hash.digest().equals(trailer))
-    throw invalid("Damaged archive trailer");
+  if (!hash.digest().equals(trailer)) throw invalid("Damaged archive trailer");
   if (header?.[0] !== 0x7b) throw invalid("Invalid archive header");
   let decoded: Record<string, unknown>;
   try {

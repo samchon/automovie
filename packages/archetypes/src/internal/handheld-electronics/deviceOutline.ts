@@ -9,8 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import { roundedOutline } from "../device-parts/roundedOutline";
 import type { IDeviceEdgeButton } from "./IDeviceEdgeButton";
 
-type Dimension = AutoMovieArchetypeDevice.Dimension;
-
 /**
  * The front view of an upright case about its middle, with rounded corners and
  * the recesses its edge keys need.
@@ -43,3 +41,5 @@ export function deviceOutline(
     ...(keys?.["x-max"]?.notch ?? []),
   ];
 }
+
+type Dimension = AutoMovieArchetypeDevice.Dimension;

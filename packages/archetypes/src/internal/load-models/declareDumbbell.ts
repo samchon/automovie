@@ -51,7 +51,9 @@ export function declareDumbbell(
         { name: "left", side: 1 },
         { name: "right", side: -1 },
       ] as const).map(
-        ({ name, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeDumbbell.Dimension> => ({
+        (
+          { name, side },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeDumbbell.Dimension> => ({
           id: `head-${name}`,
           color: "#2c2f33",
           shape: {

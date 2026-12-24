@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPhase } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPhase,
+} from "@automovie/interface";
 
 /**
  * Tell how far a rate may pass its limit and still count as within it.
@@ -21,5 +24,7 @@ export function rateAllowance(
   const seconds: number = phases
     .filter(({ interval }): boolean => interval.start < end && interval.end > start)
     .reduce((most: number, { interval }): number => Math.max(most, interval.end - interval.start), end - start);
-  return seconds > 0 ? limit * (AutoMovieGeometryMath.pow(1 + time / seconds, order) - 1) : 0;
+  return seconds > 0
+    ? limit * (AutoMovieGeometryMath.pow(1 + time / seconds, order) - 1)
+    : 0;
 }

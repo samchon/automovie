@@ -24,7 +24,7 @@ export function declareFieldGoal(
   params: AutoMovieArchetypeFieldGoal.IParams,
   kind: AutoMovieArchetypeFieldGoal.Kind,
   pocket: AutoMovieArchetypeFieldGoal.IPocket | null,
-):IAutoMovieModelDeclaration<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeFieldGoal.Affordance,
   AutoMovieArchetypeGoal.Dimension
 > {
@@ -35,22 +35,50 @@ export function declareFieldGoal(
   const { round, color } = FIELD_GOAL_FRAMES[kind];
   // Each post's middle stands half a bar outside the mouth, and the bar's
   // middle half a bar above it.
-  const x = (side: number) => ({ operator: "+", left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 }, right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 } } as const);
-  const radius = ({ operator: "*", left: { dimension: "bar" }, right: 0.5 } as const);
-  const y = ({ operator: "+", left: { dimension: "height" }, right: { operator: "*", left: { dimension: "bar" }, right: 0.5 } } as const);
-  const tall = ({ operator: "+", left: { dimension: "height" }, right: { dimension: "bar" } } as const);
-  const span = ({ operator: "+", left: { dimension: "width" }, right: { operator: "*", left: { dimension: "bar" }, right: 2 } } as const);
-  const middle = ({ operator: "*", left: { dimension: "height" }, right: 0.5 } as const);
+  const x = (side: number) => ({
+    operator: "+",
+    left: { operator: "*", left: { dimension: "width" }, right: side * 0.5 },
+    right: { operator: "*", left: { dimension: "bar" }, right: side * 0.5 },
+  } as const);
+  const radius = ({
+    operator: "*",
+    left: { dimension: "bar" },
+    right: 0.5,
+  } as const);
+  const y = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: { operator: "*", left: { dimension: "bar" }, right: 0.5 },
+  } as const);
+  const tall = ({
+    operator: "+",
+    left: { dimension: "height" },
+    right: { dimension: "bar" },
+  } as const);
+  const span = ({
+    operator: "+",
+    left: { dimension: "width" },
+    right: { operator: "*", left: { dimension: "bar" }, right: 2 },
+  } as const);
+  const middle = ({
+    operator: "*",
+    left: { dimension: "height" },
+    right: 0.5,
+  } as const);
   const posts = [
     { name: "post-left", site: "leftPost", x: x(1) },
     { name: "post-right", site: "rightPost", x: x(-1) },
   ] as const;
   const behind =
-    pocket === null ? { parts: [], connections: [] } : declareGoalPocket(pocket, x);
+    pocket === null
+      ? { parts: [], connections: [] }
+      : declareGoalPocket(pocket, x);
   const frame: IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension>[] = round
     ? [
         ...posts.map(
-          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+          (
+            post,
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
             id: post.name,
             color,
             shape: {
@@ -74,7 +102,9 @@ export function declareFieldGoal(
       ]
     : [
         ...posts.map(
-          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+          (
+            post,
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
             id: post.name,
             color,
             shape: {
@@ -100,7 +130,9 @@ export function declareFieldGoal(
     ? []
     : [
         ...posts.map(
-          (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
+          (
+            post,
+          ): IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, AutoMovieArchetypeGoal.Dimension> => ({
             parent: { part: null, offset: { x: post.x } },
             child: { part: post.name, align: { y: "min" } },
           }),
@@ -133,7 +165,9 @@ export function declareFieldGoal(
         length: span,
       },
       ...posts.map(
-        (post): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
+        (
+          post,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeFieldGoal.Affordance>, AutoMovieArchetypeGoal.Dimension> => ({
           id: post.site,
           kind: "bar",
           symmetry: "half",

@@ -61,7 +61,9 @@ export function prepareClothBoxQuery(
     }
     // The lowest set bit gives the largest aligned subtree starting
     // at firstSlot. Its successors cover exactly the remaining suffix.
-    let node = firstSlot === 0 ? 1 : (leaves + firstSlot) / (firstSlot & -firstSlot);
+    let node = firstSlot === 0
+      ? 1
+      : (leaves + firstSlot) / (firstSlot & -firstSlot);
     while (node) {
       const base = 6 * node;
       if (x > bounds[base + 3]!) {

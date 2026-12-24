@@ -21,13 +21,29 @@ export function findShifts(
   { start, end }: IAutoMovieMotionInterval,
 ): readonly IAutoMovieStagingOpponentStatement[] {
   const named: readonly number[] = statementBodies(staging.statements[number]!);
-  const shifts = ({ bodies, statement, statements, ...one }: IAutoMovieResolvedStatement): boolean => {
-    if (statement.type !== "manner" || statement.shift === undefined) return false;
+  const shifts = (
+    { bodies, statement, statements, ...one }: IAutoMovieResolvedStatement,
+  ): boolean => {
+    if (statement.type !== "manner" || statement.shift === undefined)
+      return false;
     const { place, time } = statement.shift;
-    if (![time, place?.x, place?.y, place?.z].some((by) => by !== undefined && by !== 0)) return false;
-    if (statement.of === undefined ? !named.includes(bodies[0]!) : !statements.includes(number)) return false;
-    const during: IAutoMovieMotionInterval | null = statementInterval(one, schedule.seconds, motion.interval.end);
+    if (
+      ![time, place?.x, place?.y, place?.z].some((by) => by !== undefined && by !== 0)
+    )
+      return false;
+    if (
+      statement.of === undefined ? !named.includes(bodies[0]!) : !statements.includes(number)
+    )
+      return false;
+    const during: IAutoMovieMotionInterval | null = statementInterval(
+      one,
+      schedule.seconds,
+      motion.interval.end,
+    );
     return during !== null && during.start <= end && during.end >= start;
   };
-  return staging.statements.filter(shifts).map(({ address }) => ({ type: "statement", statement: address }));
+  return staging.statements.filter(shifts).map(({ address }) => ({
+    type: "statement",
+    statement: address,
+  }));
 }

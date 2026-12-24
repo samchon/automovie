@@ -20,7 +20,9 @@ export namespace AutoMovieGeometryLayoutCheck {
    *   a box is not finite with `min` ≤ `max`, or an allowance names an unknown
    *   item or one item twice.
    */
-  export function check(request: IAutoMovieLayoutCheck.IRequest): IAutoMovieLayoutCheck.IResult {
+  export function check(
+    request: IAutoMovieLayoutCheck.IRequest,
+  ): IAutoMovieLayoutCheck.IResult {
     return checkLayout(request);
   }
 }

@@ -71,7 +71,10 @@ export namespace AutoMovieMotionWorkout {
         moments: [...meets("starts", arrives, null).moments, after("worked", at("way/set/end"), 0), back.end],
         lasting: borne(stance, at("end")),
         way: [
-          ...holds.map((join: IAutoMovieMotionJoin, index: number): StatementDraft => AutoMovieMotionContact.hold(stated({
+          ...holds.map((
+            join: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft => AutoMovieMotionContact.hold(stated({
             ...join, id: `holds${index}`, location, from: at("begin"), arrives: arrives === undefined ? undefined : at("starts"), lasts: at("worked"), stance: UNSTATED,
           }))),
           AutoMovieMotionPassage.repeat({ ...set, id: "set", location, from: at("starts") }),

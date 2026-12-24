@@ -1,13 +1,14 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieCompilerFilm, IAutoMovieStagedSample, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieStagedSample,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import { AutoMoviePhysicsClearanceProof } from "@automovie/physics";
 
 import type { ICameraLinks } from "./ICameraLinks";
 import { earliestSweep } from "./earliestSweep";
 import { placeCameraLinks } from "./placeCameraLinks";
-
-/** Places of the ball that a proof may try before it gives up. */
-const MOST_PLACES: number = 100_000;
 
 /**
  * Move a ball of the camera along a straight line past the bodies of one
@@ -32,28 +33,54 @@ export function sweepStagedCamera(
     readonly allowed?: ReadonlySet<string>;
   },
 ): IAutoMovieCompilerFilm.ISweep {
-  const asked: ICameraLinks["solids"] = links.solids.filter(({ body, id }): boolean =>
+  const asked: ICameraLinks["solids"] = links.solids.filter((
+    { body, id },
+  ): boolean =>
     body !== excluded && bodies[body]!.type === "present" && !allowed?.has(id));
   if (!asked.length) return { type: "clear" };
   const way: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(to, from);
   const length: number = AutoMovieGeometryVector3.length(way);
   const moving: number = links[ball];
-  const answers: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove({
-    bodies: links.bodies, domain: [{ from: 0, to: length }],
-    pairs: asked.map(({ link }): AutoMoviePhysicsClearanceProof.IPair => ({ type: "apart", a: moving, b: link, gap: 0 })),
-    slack: links.slack, resolution: Float64Array.of(links.slack), until: "first", most: MOST_PLACES,
-    place: ([metres], out): void => placeCameraLinks(links,
-      metres === 0 ? from : AutoMovieGeometryVector3.addScaled(from, way, metres! / length), bodies, out),
-    vary: ([begin], [finish], out): void => {
-      out.fill(0);
-      out[3 * moving] = finish! - begin!;
+  const answers: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove(
+    {
+      bodies: links.bodies,
+      domain: [{ from: 0, to: length }],
+      pairs: asked.map(
+        ({ link }): AutoMoviePhysicsClearanceProof.IPair => ({
+          type: "apart",
+          a: moving,
+          b: link,
+          gap: 0,
+        }),
+      ),
+      slack: links.slack,
+      resolution: Float64Array.of(links.slack),
+      until: "first",
+      most: MOST_PLACES,
+      place: ([metres], out): void =>
+        placeCameraLinks(
+          links,
+          metres === 0
+            ? from
+            : AutoMovieGeometryVector3.addScaled(from, way, metres! / length),
+          bodies,
+          out,
+        ),
+      vary: ([begin], [finish], out): void => {
+        out.fill(0);
+        out[3 * moving] = finish! - begin!;
+      },
     },
-  });
-  if (!answers.success) return { type: "uncertain", interval: [0, 1], reason: answers.errors[0]!.reason };
+  );
+  if (!answers.success)
+    return { type: "uncertain", interval: [0, 1], reason: answers.errors[0]!.reason };
   function share(metres: number): number {
     return length === 0 ? 0 : Math.min(1, metres / length);
   }
-  return earliestSweep(answers.value.map(({ type, spans, reason }, i): IAutoMovieCompilerFilm.ISweep => {
+  return earliestSweep(answers.value.map((
+    { type, spans, reason },
+    i,
+  ): IAutoMovieCompilerFilm.ISweep => {
     if (type === "clear") return { type };
     const obstacle: string = asked[i]!.id;
     const [span] = spans;
@@ -63,3 +90,6 @@ export function sweepStagedCamera(
       { type: "hit", obstacle, safeFraction: share(span.from[0]!), unsafeFraction: share(span.worst.at[0]!) };
   }));
 }
+
+/** Places of the ball that a proof may try before it gives up. */
+const MOST_PLACES: number = 100_000;

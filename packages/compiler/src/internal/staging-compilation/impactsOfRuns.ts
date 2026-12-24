@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagedEvent } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagedEvent,
+} from "@automovie/interface";
 
 import type { ILooseRun } from "./ILooseRun";
 
@@ -13,7 +16,9 @@ export function impactsOfRuns(
   runs: readonly Pick<ILooseRun, "events">[],
 ): readonly IAutoMovieStagedEvent[] {
   return runs.flatMap(({ events }) =>
-    events.flatMap(({ kind, second, statement, a, b, point, impulse, normal, speed }): readonly IAutoMovieStagedEvent[] =>
+    events.flatMap((
+      { kind, second, statement, a, b, point, impulse, normal, speed },
+    ): readonly IAutoMovieStagedEvent[] =>
       kind === "impact"
         ? [{
             second, kind, point, impulse, normal, speed,

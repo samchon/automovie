@@ -2,42 +2,6 @@ import type { IndexedClothFeature } from "../soft-body-contact/IndexedClothFeatu
 import type { GarmentPairVisitor } from "./GarmentPairVisitor";
 import type { IGarmentObstacle } from "./IGarmentObstacle";
 
-const LEAF_SIZE: number = 8;
-const ROI_PAD: number = 0.35;
-
-interface IBvh {
-  readonly count: number;
-  readonly nodeBounds: Float64Array;
-  readonly nodeLeft: Int32Array;
-  readonly nodeRight: Int32Array;
-}
-
-interface IRoiIndex {
-  readonly full: boolean;
-  readonly minX: number;
-  readonly minY: number;
-  readonly minZ: number;
-  readonly maxX: number;
-  readonly maxY: number;
-  readonly maxZ: number;
-  readonly faceBvh: IBvh;
-  readonly triVerts: Uint32Array;
-  readonly triBounds: Float64Array;
-  readonly triNorm: Float64Array;
-  readonly triClear: Float64Array;
-  readonly vertBvh: IBvh;
-  readonly vertIds: Int32Array;
-  readonly vertCoords: Float64Array;
-  readonly vertClear: Float64Array;
-  readonly edgeBvh: IBvh;
-  readonly edgeVerts: Int32Array;
-  readonly edgeBounds: Float64Array;
-  readonly edgeMid: Float64Array;
-  readonly edgeDir: Float64Array;
-  readonly edgeLenSq: Float64Array;
-  readonly edgeClear: Float64Array;
-}
-
 /**
  * ROI-pruned Morton-sorted static BVH traversal for high-resolution stationary
  * wearer skins.
@@ -112,7 +76,8 @@ export function prepareStationaryObstacleIndex(props: {
   }
 
   const freePointIds: Int32Array = new Int32Array(freePoints.length);
-  for (let i: number = 0; i < freePoints.length; ++i) freePointIds[i] = freePoints[i]![0]!;
+  for (let i: number = 0; i < freePoints.length; ++i)
+    freePointIds[i] = freePoints[i]![0]!;
   const freeFaceVerts: Int32Array = new Int32Array(3 * freeFaces.length);
   for (let i: number = 0; i < freeFaces.length; ++i) {
     const f: IndexedClothFeature = freeFaces[i]!;
@@ -155,20 +120,20 @@ export function prepareStationaryObstacleIndex(props: {
         const x0: number = positions[p0]!;
         const x1: number = positions[p1]!;
         const x2: number = positions[p2]!;
-        const tMinX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : (x1 < x2 ? x1 : x2);
-        const tMaxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : (x1 > x2 ? x1 : x2);
+        const tMinX: number = x0 < x1 ? (x0 < x2 ? x0 : x2) : x1 < x2 ? x1 : x2;
+        const tMaxX: number = x0 > x1 ? (x0 > x2 ? x0 : x2) : x1 > x2 ? x1 : x2;
         if (tMaxX < rMinX || tMinX > rMaxX) continue;
         const y0: number = positions[p0 + 1]!;
         const y1: number = positions[p1 + 1]!;
         const y2: number = positions[p2 + 1]!;
-        const tMinY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : (y1 < y2 ? y1 : y2);
-        const tMaxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : (y1 > y2 ? y1 : y2);
+        const tMinY: number = y0 < y1 ? (y0 < y2 ? y0 : y2) : y1 < y2 ? y1 : y2;
+        const tMaxY: number = y0 > y1 ? (y0 > y2 ? y0 : y2) : y1 > y2 ? y1 : y2;
         if (tMaxY < rMinY || tMinY > rMaxY) continue;
         const z0: number = positions[p0 + 2]!;
         const z1: number = positions[p1 + 2]!;
         const z2: number = positions[p2 + 2]!;
-        const tMinZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : (z1 < z2 ? z1 : z2);
-        const tMaxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : (z1 > z2 ? z1 : z2);
+        const tMinZ: number = z0 < z1 ? (z0 < z2 ? z0 : z2) : z1 < z2 ? z1 : z2;
+        const tMaxZ: number = z0 > z1 ? (z0 > z2 ? z0 : z2) : z1 > z2 ? z1 : z2;
         if (tMaxZ < rMinZ || tMinZ > rMaxZ) continue;
         rawTriIdx[triCount++] = t;
       }
@@ -176,7 +141,9 @@ export function prepareStationaryObstacleIndex(props: {
 
     // 2. Deduplicate unique vertices and unique edges inside the ROI once.
     const vertSeen: Uint8Array = new Uint8Array(totalVerts);
-    const rawVerts: Int32Array = new Int32Array(Math.min(totalVerts, 3 * triCount));
+    const rawVerts: Int32Array = new Int32Array(
+      Math.min(totalVerts, 3 * triCount),
+    );
     let vertCount: number = 0;
 
     let edgeHashCap: number = 1024;
@@ -249,7 +216,10 @@ export function prepareStationaryObstacleIndex(props: {
         const eb: number = ei === 0 ? v1 : ei === 1 ? v2 : v0;
         const lo: number = ea < eb ? ea : eb;
         const hi: number = ea < eb ? eb : ea;
-        let h: number = ((Math.imul(lo, 73856093) ^ Math.imul(hi, 19349663)) >>> 0) & edgeHashMask;
+        let h: number = ((Math.imul(lo, 73856093) ^
+          Math.imul(hi, 19349663)) >>>
+          0) &
+          edgeHashMask;
         let exists: boolean = false;
         while (edgeHashUsed[h] === 1) {
           if (edgeHashLo[h] === lo && edgeHashHi[h] === hi) {
@@ -282,8 +252,20 @@ export function prepareStationaryObstacleIndex(props: {
       const p1: number = 3 * allTriVerts[t3 + 1]!;
       const p2: number = 3 * allTriVerts[t3 + 2]!;
       const cx: number = (positions[p0]! + positions[p1]! + positions[p2]!) / 3;
-      const cy: number = (positions[p0 + 1]! + positions[p1 + 1]! + positions[p2 + 1]!) / 3;
-      const cz: number = (positions[p0 + 2]! + positions[p1 + 2]! + positions[p2 + 2]!) / 3;
+      const cy: number = (positions[p0 +
+        1]! +
+        positions[p1 +
+        1]! +
+        positions[p2 +
+        1]!) /
+        3;
+      const cz: number = (positions[p0 +
+        2]! +
+        positions[p1 +
+        2]! +
+        positions[p2 +
+        2]!) /
+        3;
       triCodes[i] = morton30(
         (cx - mMinX) * invX,
         (cy - mMinY) * invY,
@@ -516,7 +498,8 @@ export function prepareStationaryObstacleIndex(props: {
       ) {
         return roi;
       }
-      roi = buildRoi(true, -Infinity, -Infinity, -Infinity, Infinity, Infinity, Infinity);
+      roi =
+        buildRoi(true, -Infinity, -Infinity, -Infinity, Infinity, Infinity, Infinity);
       return roi;
     }
     const pad: number = outer * 4 > ROI_PAD ? outer * 4 : ROI_PAD;
@@ -575,8 +558,12 @@ export function prepareStationaryObstacleIndex(props: {
             if (ez < z0) z0 = ez;
             if (ez > z1) z1 = ez;
           }
-          x0 -= outer; y0 -= outer; z0 -= outer;
-          x1 += outer; y1 += outer; z1 += outer;
+          x0 -= outer;
+          y0 -= outer;
+          z0 -= outer;
+          x1 += outer;
+          y1 += outer;
+          z1 += outer;
           let sp: number = 0;
           stack[sp++] = 0;
           let hitAny: boolean = false;
@@ -670,21 +657,30 @@ export function prepareStationaryObstacleIndex(props: {
             const eax: number = ax + activeLimit * steps[pa]!;
             const eay: number = ay + activeLimit * steps[pa + 1]!;
             const eaz: number = az + activeLimit * steps[pa + 2]!;
-            if (eax < x0) x0 = eax; if (eax > x1) x1 = eax;
-            if (eay < y0) y0 = eay; if (eay > y1) y1 = eay;
-            if (eaz < z0) z0 = eaz; if (eaz > z1) z1 = eaz;
+            if (eax < x0) x0 = eax;
+            if (eax > x1) x1 = eax;
+            if (eay < y0) y0 = eay;
+            if (eay > y1) y1 = eay;
+            if (eaz < z0) z0 = eaz;
+            if (eaz > z1) z1 = eaz;
             const ebx: number = bx + activeLimit * steps[pb]!;
             const eby: number = by + activeLimit * steps[pb + 1]!;
             const ebz: number = bz + activeLimit * steps[pb + 2]!;
-            if (ebx < x0) x0 = ebx; if (ebx > x1) x1 = ebx;
-            if (eby < y0) y0 = eby; if (eby > y1) y1 = eby;
-            if (ebz < z0) z0 = ebz; if (ebz > z1) z1 = ebz;
+            if (ebx < x0) x0 = ebx;
+            if (ebx > x1) x1 = ebx;
+            if (eby < y0) y0 = eby;
+            if (eby > y1) y1 = eby;
+            if (ebz < z0) z0 = ebz;
+            if (ebz > z1) z1 = ebz;
             const ecx: number = cx + activeLimit * steps[pc]!;
             const ecy: number = cy + activeLimit * steps[pc + 1]!;
             const ecz: number = cz + activeLimit * steps[pc + 2]!;
-            if (ecx < x0) x0 = ecx; if (ecx > x1) x1 = ecx;
-            if (ecy < y0) y0 = ecy; if (ecy > y1) y1 = ecy;
-            if (ecz < z0) z0 = ecz; if (ecz > z1) z1 = ecz;
+            if (ecx < x0) x0 = ecx;
+            if (ecx > x1) x1 = ecx;
+            if (ecy < y0) y0 = ecy;
+            if (ecy > y1) y1 = ecy;
+            if (ecz < z0) z0 = ecz;
+            if (ecz > z1) z1 = ecz;
           }
           x0 -= outer; y0 -= outer; z0 -= outer;
           x1 += outer; y1 += outer; z1 += outer;
@@ -818,18 +814,28 @@ export function prepareStationaryObstacleIndex(props: {
             const eax: number = ax + activeLimit * steps[pa]!;
             const eay: number = ay + activeLimit * steps[pa + 1]!;
             const eaz: number = az + activeLimit * steps[pa + 2]!;
-            if (eax < x0) x0 = eax; if (eax > x1) x1 = eax;
-            if (eay < y0) y0 = eay; if (eay > y1) y1 = eay;
-            if (eaz < z0) z0 = eaz; if (eaz > z1) z1 = eaz;
+            if (eax < x0) x0 = eax;
+            if (eax > x1) x1 = eax;
+            if (eay < y0) y0 = eay;
+            if (eay > y1) y1 = eay;
+            if (eaz < z0) z0 = eaz;
+            if (eaz > z1) z1 = eaz;
             const ebx: number = bx + activeLimit * steps[pb]!;
             const eby: number = by + activeLimit * steps[pb + 1]!;
             const ebz: number = bz + activeLimit * steps[pb + 2]!;
-            if (ebx < x0) x0 = ebx; if (ebx > x1) x1 = ebx;
-            if (eby < y0) y0 = eby; if (eby > y1) y1 = eby;
-            if (ebz < z0) z0 = ebz; if (ebz > z1) z1 = ebz;
+            if (ebx < x0) x0 = ebx;
+            if (ebx > x1) x1 = ebx;
+            if (eby < y0) y0 = eby;
+            if (eby > y1) y1 = eby;
+            if (ebz < z0) z0 = ebz;
+            if (ebz > z1) z1 = ebz;
           }
-          x0 -= outer; y0 -= outer; z0 -= outer;
-          x1 += outer; y1 += outer; z1 += outer;
+          x0 -= outer;
+          y0 -= outer;
+          z0 -= outer;
+          x1 += outer;
+          y1 += outer;
+          z1 += outer;
           const cmx: number = (ax + bx) * 0.5;
           const cmy: number = (ay + by) * 0.5;
           const cmz: number = (az + bz) * 0.5;
@@ -918,6 +924,42 @@ export function prepareStationaryObstacleIndex(props: {
     },
   };
 }
+const LEAF_SIZE: number = 8;
+
+const ROI_PAD: number = 0.35;
+
+interface IBvh {
+  readonly count: number;
+  readonly nodeBounds: Float64Array;
+  readonly nodeLeft: Int32Array;
+  readonly nodeRight: Int32Array;
+}
+
+interface IRoiIndex {
+  readonly full: boolean;
+  readonly minX: number;
+  readonly minY: number;
+  readonly minZ: number;
+  readonly maxX: number;
+  readonly maxY: number;
+  readonly maxZ: number;
+  readonly faceBvh: IBvh;
+  readonly triVerts: Uint32Array;
+  readonly triBounds: Float64Array;
+  readonly triNorm: Float64Array;
+  readonly triClear: Float64Array;
+  readonly vertBvh: IBvh;
+  readonly vertIds: Int32Array;
+  readonly vertCoords: Float64Array;
+  readonly vertClear: Float64Array;
+  readonly edgeBvh: IBvh;
+  readonly edgeVerts: Int32Array;
+  readonly edgeBounds: Float64Array;
+  readonly edgeMid: Float64Array;
+  readonly edgeDir: Float64Array;
+  readonly edgeLenSq: Float64Array;
+  readonly edgeClear: Float64Array;
+}
 
 function expandBits10(raw: number): number {
   let v: number = raw < 0 ? 0 : raw > 1023 ? 1023 : raw | 0;
@@ -929,10 +971,19 @@ function expandBits10(raw: number): number {
 }
 
 function morton30(x: number, y: number, z: number): number {
-  return (expandBits10(x) | (expandBits10(y) << 1) | (expandBits10(z) << 2)) >>> 0;
+  return (expandBits10(x) |
+    (expandBits10(y) <<
+    1) |
+    (expandBits10(z) <<
+    2)) >>>
+    0;
 }
 
-function radixSortByCode(codes: Uint32Array, order: Int32Array, count: number): void {
+function radixSortByCode(
+  codes: Uint32Array,
+  order: Int32Array,
+  count: number,
+): void {
   if (count <= 1) return;
   const counts: Int32Array = new Int32Array(1024);
   const tmpOrder: Int32Array = new Int32Array(count);
@@ -943,7 +994,10 @@ function radixSortByCode(codes: Uint32Array, order: Int32Array, count: number): 
   let dstOrder: Int32Array = tmpOrder;
   for (let shift: number = 0; shift < 30; shift += 10) {
     counts.fill(0);
-    for (let i: number = 0; i < count; ++i) ++counts[(srcCodes[i]! >>> shift) & 1023]!;
+    for (let i: number = 0; i < count; ++i)
+      ++counts[(srcCodes[i]! >>>
+      shift) &
+      1023]!;
     let sum: number = 0;
     for (let b: number = 0; b < 1024; ++b) {
       const c: number = counts[b]!;
@@ -956,8 +1010,12 @@ function radixSortByCode(codes: Uint32Array, order: Int32Array, count: number): 
       dstCodes[pos] = code;
       dstOrder[pos] = srcOrder[i]!;
     }
-    const sc = srcCodes; srcCodes = dstCodes; dstCodes = sc;
-    const so = srcOrder; srcOrder = dstOrder; dstOrder = so;
+    const sc = srcCodes;
+    srcCodes = dstCodes;
+    dstCodes = sc;
+    const so = srcOrder;
+    srcOrder = dstOrder;
+    dstOrder = so;
   }
   // 3 passes => result is in tmpOrder; copy back into `order`.
   order.set(srcOrder);
@@ -1014,12 +1072,23 @@ function buildBvhFromBounds(primBounds: Float64Array, count: number): IBvh {
     nodeRight[node] = right;
     const l6: number = 6 * left;
     const r6: number = 6 * right;
-    nodeBounds[b6] = nodeBounds[l6]! < nodeBounds[r6]! ? nodeBounds[l6]! : nodeBounds[r6]!;
-    nodeBounds[b6 + 1] = nodeBounds[l6 + 1]! < nodeBounds[r6 + 1]! ? nodeBounds[l6 + 1]! : nodeBounds[r6 + 1]!;
-    nodeBounds[b6 + 2] = nodeBounds[l6 + 2]! < nodeBounds[r6 + 2]! ? nodeBounds[l6 + 2]! : nodeBounds[r6 + 2]!;
-    nodeBounds[b6 + 3] = nodeBounds[l6 + 3]! > nodeBounds[r6 + 3]! ? nodeBounds[l6 + 3]! : nodeBounds[r6 + 3]!;
-    nodeBounds[b6 + 4] = nodeBounds[l6 + 4]! > nodeBounds[r6 + 4]! ? nodeBounds[l6 + 4]! : nodeBounds[r6 + 4]!;
-    nodeBounds[b6 + 5] = nodeBounds[l6 + 5]! > nodeBounds[r6 + 5]! ? nodeBounds[l6 + 5]! : nodeBounds[r6 + 5]!;
+    nodeBounds[b6] =
+      nodeBounds[l6]! < nodeBounds[r6]! ? nodeBounds[l6]! : nodeBounds[r6]!;
+    nodeBounds[b6 +
+      1] =
+      nodeBounds[l6 + 1]! < nodeBounds[r6 + 1]! ? nodeBounds[l6 + 1]! : nodeBounds[r6 + 1]!;
+    nodeBounds[b6 +
+      2] =
+      nodeBounds[l6 + 2]! < nodeBounds[r6 + 2]! ? nodeBounds[l6 + 2]! : nodeBounds[r6 + 2]!;
+    nodeBounds[b6 +
+      3] =
+      nodeBounds[l6 + 3]! > nodeBounds[r6 + 3]! ? nodeBounds[l6 + 3]! : nodeBounds[r6 + 3]!;
+    nodeBounds[b6 +
+      4] =
+      nodeBounds[l6 + 4]! > nodeBounds[r6 + 4]! ? nodeBounds[l6 + 4]! : nodeBounds[r6 + 4]!;
+    nodeBounds[b6 +
+      5] =
+      nodeBounds[l6 + 5]! > nodeBounds[r6 + 5]! ? nodeBounds[l6 + 5]! : nodeBounds[r6 + 5]!;
     return node;
   }
 
@@ -1081,12 +1150,23 @@ function buildBvhFromPoints(coords: Float64Array, count: number): IBvh {
     nodeRight[node] = right;
     const l6: number = 6 * left;
     const r6: number = 6 * right;
-    nodeBounds[b6] = nodeBounds[l6]! < nodeBounds[r6]! ? nodeBounds[l6]! : nodeBounds[r6]!;
-    nodeBounds[b6 + 1] = nodeBounds[l6 + 1]! < nodeBounds[r6 + 1]! ? nodeBounds[l6 + 1]! : nodeBounds[r6 + 1]!;
-    nodeBounds[b6 + 2] = nodeBounds[l6 + 2]! < nodeBounds[r6 + 2]! ? nodeBounds[l6 + 2]! : nodeBounds[r6 + 2]!;
-    nodeBounds[b6 + 3] = nodeBounds[l6 + 3]! > nodeBounds[r6 + 3]! ? nodeBounds[l6 + 3]! : nodeBounds[r6 + 3]!;
-    nodeBounds[b6 + 4] = nodeBounds[l6 + 4]! > nodeBounds[r6 + 4]! ? nodeBounds[l6 + 4]! : nodeBounds[r6 + 4]!;
-    nodeBounds[b6 + 5] = nodeBounds[l6 + 5]! > nodeBounds[r6 + 5]! ? nodeBounds[l6 + 5]! : nodeBounds[r6 + 5]!;
+    nodeBounds[b6] =
+      nodeBounds[l6]! < nodeBounds[r6]! ? nodeBounds[l6]! : nodeBounds[r6]!;
+    nodeBounds[b6 +
+      1] =
+      nodeBounds[l6 + 1]! < nodeBounds[r6 + 1]! ? nodeBounds[l6 + 1]! : nodeBounds[r6 + 1]!;
+    nodeBounds[b6 +
+      2] =
+      nodeBounds[l6 + 2]! < nodeBounds[r6 + 2]! ? nodeBounds[l6 + 2]! : nodeBounds[r6 + 2]!;
+    nodeBounds[b6 +
+      3] =
+      nodeBounds[l6 + 3]! > nodeBounds[r6 + 3]! ? nodeBounds[l6 + 3]! : nodeBounds[r6 + 3]!;
+    nodeBounds[b6 +
+      4] =
+      nodeBounds[l6 + 4]! > nodeBounds[r6 + 4]! ? nodeBounds[l6 + 4]! : nodeBounds[r6 + 4]!;
+    nodeBounds[b6 +
+      5] =
+      nodeBounds[l6 + 5]! > nodeBounds[r6 + 5]! ? nodeBounds[l6 + 5]! : nodeBounds[r6 + 5]!;
     return node;
   }
 

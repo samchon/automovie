@@ -14,7 +14,9 @@ import { reachLength } from "../play/reachLength";
  * It lasts the authored seconds, or as long as the performer takes for the way the
  * compiler measures.
  */
-export function handWay(props: handWay.IProps): IAutoMovieMotionHumanPhases.IPhase<string> {
+export function handWay(
+  props: handWay.IProps,
+): IAutoMovieMotionHumanPhases.IPhase<string> {
   const { name, side, to, surface = "grip", seconds } = props;
   return {
     name,
@@ -23,7 +25,10 @@ export function handWay(props: handWay.IProps): IAutoMovieMotionHumanPhases.IPha
     length: reachLength(seconds, {
       type: "transport",
       reach: AutoMovieMotionHumanReach.travel({
-        limb: side === "left" ? "leftArm" : "rightArm", side, target: to, effector: { type: "hand", side, surface },
+        limb: side === "left" ? "leftArm" : "rightArm",
+        side,
+        target: to,
+        effector: { type: "hand", side, surface },
       }),
     }),
   };

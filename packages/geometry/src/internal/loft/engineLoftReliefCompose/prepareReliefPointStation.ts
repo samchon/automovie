@@ -1,5 +1,10 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
 import { positiveModulo } from "../../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { along } from "../engineLoftRelief/along";
@@ -7,7 +12,6 @@ import { basis } from "../engineLoftRelief/basis";
 import { jet } from "../engineLoftRelief/jet";
 import { width } from "../engineLoftRelief/width";
 import { admitPole } from "./admitPole";
-import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
 
 /**
  * Prepare a station-scoped relief displacement applicator for point evaluation.
@@ -102,7 +106,10 @@ export function prepareReliefPointStation(
       if ("relief" in entry) {
         preparedEntry = entry;
         relief = entry.relief;
-        const offset: number = positiveModulo(t - entry.phaseStart, 2 * Math.PI);
+        const offset: number = positiveModulo(
+          t - entry.phaseStart,
+          2 * Math.PI,
+        );
         if (offset >= entry.span) continue;
         const [iv, wv, dv] = basis(
           (offset / entry.span) * (relief.columns - 3),

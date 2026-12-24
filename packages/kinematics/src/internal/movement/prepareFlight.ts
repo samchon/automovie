@@ -169,7 +169,9 @@ function sample(phase: IPhase, second: number): IState {
 
 /** Plan the phases once and retain both leg boundaries for shaft drives. */
 export function prepareFlight(
-  props: IAutoMovieMotionCourseFlight, report?: (finding: IAutoMovieConstraintError) => void,
+  props: IAutoMovieMotionCourseFlight, report?: (
+    finding: IAutoMovieConstraintError,
+  ) => void,
 ) {
   const phases: IPhase[] = [];
   const legs: { start: number; end: number }[] = [];
@@ -239,8 +241,27 @@ export function prepareFlight(
       failure = true;
       return;
     }
-    const coefficients = { p, h, c, v, s, t, duration, length, accel, dh, dc, twist, circular, axial,
-      initialTrim, endTrim, roll, barrel, end };
+    const coefficients = {
+      p,
+      h,
+      c,
+      v,
+      s,
+      t,
+      duration,
+      length,
+      accel,
+      dh,
+      dc,
+      twist,
+      circular,
+      axial,
+      initialTrim,
+      endTrim,
+      roll,
+      barrel,
+      end,
+    };
     const firstState = sample(coefficients, t);
     const last = sample(coefficients, end);
     if (props.load !== undefined) {
@@ -283,8 +304,7 @@ export function prepareFlight(
         failure = true;
     }
     const rollRate = (Math.abs(roll) * Math.max(speed, target)) / length;
-    if (props.roll !== undefined && rollRate > props.roll)
-      failure = true;
+    if (props.roll !== undefined && rollRate > props.roll) failure = true;
     if (failure !== undefined) return;
     phases.push(coefficients);
     position = last.frame.transform.position;
@@ -387,13 +407,25 @@ export function prepareFlight(
       }
     }
     if (failure) {
-      if (!unreachable || !report || (leg.type !== "climb" && leg.type !== "turn" && leg.type !== "loop")) return null;
-      report({ domain: "constraint", kind: "physics", severity: "error",
-        path: "$input.course.legs[" + i + "].speed", value: leg.speed,
+      if (
+        !unreachable ||
+        !report ||
+        (leg.type !== "climb" &&
+        leg.type !== "turn" &&
+        leg.type !== "loop")
+      )
+        return null;
+      report({
+        domain: "constraint",
+        kind: "physics",
+        severity: "error",
+        path: "$input.course.legs[" + i + "].speed",
+        value: leg.speed,
         location: { filmTime: time, point: { ...position } },
         expected: "A speed reachable under the declared acceleration and braking limits.",
         reason: "The remaining flight distance cannot accommodate this speed change.",
-        fix: "Lengthen this leg or reduce the speed change." });
+        fix: "Lengthen this leg or reduce the speed change.",
+      });
       if (!phases.length) return null;
       instants.pop();
       return { start: startTime, end: time, phases, legs, instants };
@@ -405,7 +437,10 @@ export function prepareFlight(
 }
 
 export namespace prepareFlight {
-  export function frame(phases: readonly IPhase[], time: number): IAutoMovieMotionFrameSample {
+  export function frame(
+    phases: readonly IPhase[],
+    time: number,
+  ): IAutoMovieMotionFrameSample {
     let low = 0;
     let high = phases.length - 1;
     while (low < high) {

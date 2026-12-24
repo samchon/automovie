@@ -1,8 +1,8 @@
 import type { IAutoMovieEntity } from "../../../entity/IAutoMovieEntity";
 import type { IAutoMovieFluidSpraySample } from "../../../fluid/IAutoMovieFluidSpraySample";
+import type { IAutoMovieGarmentTopology } from "../../../garment/IAutoMovieGarmentTopology";
 import type { IAutoMovieRigidTransform } from "../../../geometry/primitive/IAutoMovieRigidTransform";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieGarmentTopology } from "../../../garment/IAutoMovieGarmentTopology";
 import type { IAutoMovieMesh } from "../../../model/IAutoMovieMesh";
 import type { IAutoMovieModelPart } from "../../../model/IAutoMovieModelPart";
 import type { IAutoMovieWind } from "../../../physics/IAutoMovieWind";

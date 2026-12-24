@@ -9,7 +9,19 @@ import type { IAutoMovieNumberDrawn } from "@automovie/interface";
  * @param deviation Standard deviation of both together, in the unit of the number.
  * @param key Tells the draw from others of the same statement or body.
  */
-export function drawnOff(deviation: number, per: IAutoMovieNumberDrawn["per"], key: string): IAutoMovieNumberDrawn {
+export function drawnOff(
+  deviation: number,
+  per: IAutoMovieNumberDrawn["per"],
+  key: string,
+): IAutoMovieNumberDrawn {
   const own: number = deviation * Math.SQRT1_2;
-  return { type: "drawn", law: "normal", mean: 0, deviation: own, most: 2 * own, per, key };
+  return {
+    type: "drawn",
+    law: "normal",
+    mean: 0,
+    deviation: own,
+    most: 2 * own,
+    per,
+    key,
+  };
 }

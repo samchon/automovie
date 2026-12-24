@@ -8,7 +8,12 @@
  *   76, 2008, which quotes Sawicki, Hubbard and Stronge, 2003: `1.5 S` up to `S = 0.1`, then `0.09 + 0.6 S`,
  *   measured on rough balls up to `S = 0.5`.
  */
-export function liftSpin(speed: number, turning: number, radius: number, density: number): number {
+export function liftSpin(
+  speed: number,
+  turning: number,
+  radius: number,
+  density: number,
+): number {
   const area: number = 0.5 * density * Math.PI * radius * radius;
   if (radius * turning <= 0.1 * speed) return area * 1.5 * radius;
   return area * (0.6 * radius + (0.09 * speed) / turning);

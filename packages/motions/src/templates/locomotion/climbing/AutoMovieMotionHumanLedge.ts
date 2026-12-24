@@ -162,8 +162,16 @@ export namespace AutoMovieMotionHumanLedge {
       "hang",
       Base.support<string>({
         contacts: [
-          { effector: { type: "hand", side: "left" }, target: grips.left, kind: "grip" },
-          { effector: { type: "hand", side: "right" }, target: grips.right, kind: "grip" },
+          {
+            effector: { type: "hand", side: "left" },
+            target: grips.left,
+            kind: "grip",
+          },
+          {
+            effector: { type: "hand", side: "right" },
+            target: grips.right,
+            kind: "grip",
+          },
         ],
         balance: "free",
         ends: "hanging",
@@ -205,10 +213,30 @@ export namespace AutoMovieMotionHumanLedge {
       "shimmy",
       Base.support<string>({
         contacts: [
-          { effector: { type: "hand", side: lead }, target: grips[lead], kind: "grip", end: "leadRelease" },
-          { effector: { type: "hand", side: lead }, target: next[lead], kind: "grip", start: "leadGrip" },
-          { effector: { type: "hand", side: follow }, target: grips[follow], kind: "grip", end: "followRelease" },
-          { effector: { type: "hand", side: follow }, target: next[follow], kind: "grip", start: "arrived" },
+          {
+            effector: { type: "hand", side: lead },
+            target: grips[lead],
+            kind: "grip",
+            end: "leadRelease",
+          },
+          {
+            effector: { type: "hand", side: lead },
+            target: next[lead],
+            kind: "grip",
+            start: "leadGrip",
+          },
+          {
+            effector: { type: "hand", side: follow },
+            target: grips[follow],
+            kind: "grip",
+            end: "followRelease",
+          },
+          {
+            effector: { type: "hand", side: follow },
+            target: next[follow],
+            kind: "grip",
+            start: "arrived",
+          },
         ],
         balance: "free",
         ends: "hanging",
@@ -274,7 +302,9 @@ export namespace AutoMovieMotionHumanLedge {
   export function dropDown(
     props: AutoMovieMotionHumanLadderTreeClimb.IBranchDrop,
   ): IAutoMovieMotionHumanPlay {
-    const drop: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(props);
+    const drop: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanLadderTreeClimb.dropFromBranch(
+      props,
+    );
     return {
       ...drop,
       name: "dropDown",
@@ -296,10 +326,30 @@ export namespace AutoMovieMotionHumanLedge {
       name,
       Base.support<string>({
         contacts: [
-          { effector: { type: "hand", side: "left" }, target: grips.left, kind: "grip", end: "handsFree" },
-          { effector: { type: "hand", side: "right" }, target: grips.right, kind: "grip", end: "handsFree" },
-          { effector: { type: "foot", side: lead }, target: feet[lead], kind: "bear", start: "leadFootDown" },
-          { effector: { type: "foot", side: trail }, target: feet[trail], kind: "bear", start: "bothFeetDown" },
+          {
+            effector: { type: "hand", side: "left" },
+            target: grips.left,
+            kind: "grip",
+            end: "handsFree",
+          },
+          {
+            effector: { type: "hand", side: "right" },
+            target: grips.right,
+            kind: "grip",
+            end: "handsFree",
+          },
+          {
+            effector: { type: "foot", side: lead },
+            target: feet[lead],
+            kind: "bear",
+            start: "leadFootDown",
+          },
+          {
+            effector: { type: "foot", side: trail },
+            target: feet[trail],
+            kind: "bear",
+            start: "bothFeetDown",
+          },
         ],
         keys: [
           { time: "pressed", posture: pressPose },

@@ -9,16 +9,6 @@ import type {
 import { humanCarrierTotal } from "./humanCarrierTotal";
 import { humanFinding } from "./humanFinding";
 
-type Observation = IAutoMovieHumanInput.ISegmentMass;
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
-
-interface IMeasured {
-  /** Weight of the whole person in kilograms, or `null` where only parts were weighed. */
-  readonly total: number | null;
-  /** The parts that were weighed. */
-  readonly parts: ReadonlyMap<AutoMovieHumanoidBone, Observation>;
-}
-
 /**
  * Collect what is known of a person's weight. An entry that cannot be used is
  * left out and named. Without a weight, a prior or a weighed part the masses
@@ -38,17 +28,33 @@ export function humanSegmentMasses(
   const known: ReadonlySet<AutoMovieHumanoidBone> = new Set(carriers);
   const parts: Map<AutoMovieHumanoidBone, Observation> = new Map();
   for (const [index, row] of observations.entries()) {
-    const warn = (kind: IAutoMovieModelReader.Finding, field: string, expected: string, reason: string): void => {
+    const warn = (
+      kind: IAutoMovieModelReader.Finding,
+      field: string,
+      expected: string,
+      reason: string,
+    ): void => {
       notes.push({
-        ...humanFinding("human.humanSegments", kind, ["segmentMasses", index, field], expected, reason), severity: "warning",
+        ...humanFinding("human.humanSegments", kind, ["segmentMasses", index, field], expected, reason),
+        severity: "warning",
       });
     };
     if (!known.has(row.bone)) {
-      warn("reference", "bone", "a physical carrier of this person", `This person has no part ${row.bone}. Its mass is left out.`);
+      warn(
+        "reference",
+        "bone",
+        "a physical carrier of this person",
+        `This person has no part ${row.bone}. Its mass is left out.`,
+      );
       continue;
     }
     if (!(row.massKg > 0 && row.massKg < Infinity)) {
-      warn("range", "massKg", "positive finite kilograms", `${row.bone} cannot weigh ${row.massKg} kg. The entry is left out.`);
+      warn(
+        "range",
+        "massKg",
+        "positive finite kilograms",
+        `${row.bone} cannot weigh ${row.massKg} kg. The entry is left out.`,
+      );
       continue;
     }
     if (parts.has(row.bone))
@@ -64,4 +70,14 @@ export function humanSegmentMasses(
       "The weight of this person is not stated, so the masses of the parts are unknown.")],
   };
   return { success: true, value: { total, parts }, warnings: notes };
+}
+type Observation = IAutoMovieHumanInput.ISegmentMass;
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+
+interface IMeasured {
+  /** Weight of the whole person in kilograms, or `null` where only parts were weighed. */
+  readonly total: number | null;
+  /** The parts that were weighed. */
+  readonly parts: ReadonlyMap<AutoMovieHumanoidBone, Observation>;
 }

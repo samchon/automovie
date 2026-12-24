@@ -43,7 +43,8 @@ export function coverHumanScalp(
       }
       if (arc >= REACH) continue;
       const length: number = Math.hypot(
-        positions[3 * to]! - positions[3 * from]!, positions[3 * to + 1]! - positions[3 * from + 1]!,
+        positions[3 * to]! - positions[3 * from]!,
+        positions[3 * to + 1]! - positions[3 * from + 1]!,
         positions[3 * to + 2]! - positions[3 * from + 2]!,
       );
       if (length === 0) continue;
@@ -51,10 +52,15 @@ export function coverHumanScalp(
       arc += taken;
       for (let axis: number = 0; axis < 3; ++axis)
         place[axis] = positions[3 * from + axis]! +
-          taken / (2 * length) * (positions[3 * to + axis]! - positions[3 * from + axis]!) - centre[axis]!;
+          taken / (2 *
+            length) * (positions[3 * to +
+            axis]! -
+            positions[3 * from +
+            axis]!) - centre[axis]!;
       // Straight under the hair, as far out as its root.
       const down: number = far / (Math.hypot(...place) || 1);
-      for (let axis: number = 0; axis < 3; ++axis) place[axis] = centre[axis]! + down * place[axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        place[axis] = centre[axis]! + down * place[axis]!;
       const key: string = place.map(bin).join();
       const cell: number[] | undefined = cells.get(key);
       const area: number = taken * (radii[from]! + radii[to]!);
@@ -72,7 +78,15 @@ export function coverHumanScalp(
       );
       if (cell === undefined) continue;
       for (let at: number = 0; at < cell.length; at += 4) {
-        const share: number = ((cell[at]! - x) ** 2 + (cell[at + 1]! - y) ** 2 + (cell[at + 2]! - z) ** 2) / NEAR ** 2;
+        const share: number = ((cell[at]! -
+          x) ** 2 +
+          (cell[at +
+          1]! -
+          y) ** 2 +
+          (cell[at +
+          2]! -
+          z) ** 2) /
+          NEAR ** 2;
         if (share < 1) sum += cell[at + 3]! * (1 - share) ** 2;
       }
     }
@@ -82,7 +96,9 @@ export function coverHumanScalp(
 
   function away(point: number): number {
     return Math.hypot(
-      positions[3 * point]! - centre[0], positions[3 * point + 1]! - centre[1], positions[3 * point + 2]! - centre[2],
+      positions[3 * point]! - centre[0],
+      positions[3 * point + 1]! - centre[1],
+      positions[3 * point + 2]! - centre[2],
     );
   }
 }

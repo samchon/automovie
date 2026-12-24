@@ -23,12 +23,6 @@ import type { IClothExchangeRequest } from "./IClothExchangeRequest";
 const DEFAULT_COLUMNS = 9;
 const DEFAULT_ROWS = 11;
 const FIXED_STEP_DURATION = 1 / 60;
-const SOLVER_ITERATIONS = 6;
-const REFERENCE_SPEED = 1.2;
-const DRAG = 0.4;
-const STRETCH_COMPLIANCE = 0.00001;
-const DIHEDRAL_COMPLIANCE = 0.001;
-
 /**
  * Prepare a cloth-capsule momentum exchange once: subdivide the textile panel,
  * extract the rigid capsule fixture, run the XPBD exchange simulation, and bind
@@ -54,7 +48,12 @@ export function prepareClothExchange(
 
   const columns = textile.grid?.columns ?? DEFAULT_COLUMNS;
   const rows = textile.grid?.rows ?? DEFAULT_ROWS;
-  if (!Number.isInteger(columns) || columns < 2 || !Number.isInteger(rows) || rows < 2) {
+  if (
+    !Number.isInteger(columns) ||
+    columns < 2 ||
+    !Number.isInteger(rows) ||
+    rows < 2
+  ) {
     return motionFailure(
       "motion.clothExchange",
       "parameter",
@@ -116,26 +115,32 @@ export function prepareClothExchange(
   const exchangeEntity: IAutoMovieEntity = {
     ...modelEntity,
     id: propSubject,
-    bodies: [{
-      ...body,
-      shapes: [{
-        id: tip.id,
-        kind: "capsule",
-        halfLength: height / 2,
-        radius,
-        material: tip.material,
-        transform: {
-          position: tip.transform.translation,
-          rotation: tip.transform.rotation,
-        },
-      }],
-    }],
+    bodies: [
+      {
+        ...body,
+        shapes: [
+          {
+            id: tip.id,
+            kind: "capsule",
+            halfLength: height / 2,
+            radius,
+            material: tip.material,
+            transform: {
+              position: tip.transform.translation,
+              rotation: tip.transform.rotation,
+            },
+          },
+        ],
+      },
+    ],
   };
 
-  const fabric: IAutoMovieRigidTransform = Rigid.prepareCompose(textile.placement)({
-    position: panel.translation,
-    rotation: panel.rotation,
-  });
+  const fabric: IAutoMovieRigidTransform = Rigid.prepareCompose(textile.placement)(
+    {
+      position: panel.translation,
+      rotation: panel.rotation,
+    },
+  );
   const place = Rigid.preparePoint(fabric);
   const rest: number[] = [];
   const uvs: number[] = [];
@@ -167,7 +172,9 @@ export function prepareClothExchange(
     rest,
     indices,
     uvs,
-    mass: new Array<number>(particleCount).fill((width * length * arealMass) / particleCount),
+    mass: new Array<number>(particleCount).fill(
+      (width * length * arealMass) / particleCount,
+    ),
     anchors: [],
     states: [],
     colliders: [],
@@ -214,11 +221,13 @@ export function prepareClothExchange(
     {
       type: "rigid",
       end,
-      bodies: [{
-        shape: { type: "entity" },
-        from: prop.placement,
-        velocity: prop.velocity,
-      }],
+      bodies: [
+        {
+          shape: { type: "entity" },
+          from: prop.placement,
+          velocity: prop.velocity,
+        },
+      ],
       cloth: {
         domain,
         start: 0,
@@ -231,20 +240,22 @@ export function prepareClothExchange(
     return {
       success: false,
       value: null,
-      errors: simulated.errors.map((error): IAutoMovieCompilerFinding => ({
-        domain: "compiler",
-        producer: "motion.clothExchange",
-        kind: error.kind,
-        severity: error.severity,
-        path: error.path,
-        value: error.value,
-        expected: error.expected,
-        reason: error.reason,
-        fix: error.fix,
-        sources: error.sources,
-        iterations: error.iterations,
-        segments: error.segments,
-      })),
+      errors: simulated.errors.map(
+        (error): IAutoMovieCompilerFinding => ({
+          domain: "compiler",
+          producer: "motion.clothExchange",
+          kind: error.kind,
+          severity: error.severity,
+          path: error.path,
+          value: error.value,
+          expected: error.expected,
+          reason: error.reason,
+          fix: error.fix,
+          sources: error.sources,
+          iterations: error.iterations,
+          segments: error.segments,
+        }),
+      ),
     };
   }
 
@@ -260,29 +271,36 @@ export function prepareClothExchange(
     );
   }
 
-  const propDraw = prepareEntityDraw(prop.model, { ...struck, entity: struck.entity });
+  const propDraw = prepareEntityDraw(prop.model, {
+    ...struck,
+    entity: struck.entity,
+  });
   if (!propDraw.success) {
     return {
       success: false,
       value: null,
-      errors: propDraw.errors.map((error): IAutoMovieCompilerFinding => ({
-        domain: "compiler",
-        producer: "motion.clothExchange",
-        kind: error.kind,
-        severity: error.severity,
-        path: error.path,
-        value: error.value,
-        expected: error.expected,
-        reason: error.reason,
-        fix: error.fix,
-        sources: [],
-        iterations: [],
-        segments: ["prop", error.path],
-      })),
+      errors: propDraw.errors.map(
+        (error): IAutoMovieCompilerFinding => ({
+          domain: "compiler",
+          producer: "motion.clothExchange",
+          kind: error.kind,
+          severity: error.severity,
+          path: error.path,
+          value: error.value,
+          expected: error.expected,
+          reason: error.reason,
+          fix: error.fix,
+          sources: [],
+          iterations: [],
+          segments: ["prop", error.path],
+        }),
+      ),
     };
   }
 
-  const surface = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(domain);
+  const surface = AutoMoviePhysicsSoftBody.prepareSoftBodySurfaceGeometry(
+    domain,
+  );
   const interval = { start: 0, end };
   const reader: IClothExchangeReader = {
     interval,
@@ -312,3 +330,9 @@ export function prepareClothExchange(
 
   return { success: true, value: reader };
 }
+const SOLVER_ITERATIONS = 6;
+const REFERENCE_SPEED = 1.2;
+const DRAG = 0.4;
+const STRETCH_COMPLIANCE = 0.00001;
+
+const DIHEDRAL_COMPLIANCE = 0.001;

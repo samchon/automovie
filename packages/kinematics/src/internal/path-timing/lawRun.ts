@@ -1,12 +1,12 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import type { ITimingLaw } from "./ITimingLaw";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingReach } from "./ITimingReach";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingTrack } from "./ITimingTrack";
-import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { findStep } from "./findStep";
 import { leastLaw } from "./leastLaw";
 import { limitedSpans } from "./limitedSpans";
@@ -28,19 +28,27 @@ export function lawRun(
   tracks: readonly ITimingTrack[],
   law: ITimingLaw,
 ): IAutoMovieStagingResult<ITimingRun, ITimingRun | null> {
-  const reach = (duration: number): ITimingReach | null => worstReach(law.draw(duration), tracks);
+  const reach = (duration: number): ITimingReach | null => worstReach(
+    law.draw(duration),
+    tracks,
+  );
   const unit: number = Math.min(law.most ?? Infinity, Math.max(1, law.least));
   const first: ITimingReach | null = reach(unit);
   const guess: number = first === null ? 0 : unit * scaleSeconds(first);
   if (first !== null && guess === Infinity)
     return refuseStill(`${sayLimit(along, first.track, first.by)} is 0 and holds the way where it is.`);
   const draw = (duration: number): ITimingPieces => {
-    const pieces: Pick<ITimingPieces, "times" | "coefficients"> = law.draw(duration);
+    const pieces: Pick<ITimingPieces, "times" | "coefficients"> = law.draw(
+      duration,
+    );
     return { ...pieces, limited: limitedSpans(pieces, tracks) };
   };
-  const least: number | null = law.scales || first === null ? Math.max(law.least, guess) : leastLaw(law, reach, guess);
+  const least: number | null = law.scales || first === null
+    ? Math.max(law.least, guess)
+    : leastLaw(law, reach, guess);
   if (least === null) {
-    const { track, by, ratio }: ITimingReach = reach(law.most ?? guess) ?? { track: 0, by: "speed", ratio: 0 };
+    const { track, by, ratio }: ITimingReach = reach(law.most ?? guess) ??
+      { track: 0, by: "speed", ratio: 0 };
     const { errors } = refusePath({
       kind: "missed",
       value: ratio,
@@ -56,7 +64,10 @@ export function lawRun(
         free: law.most ?? Math.max(law.least, guess),
         most: law.most,
         tight: { track, by },
-        draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => ({ success: true, value: draw(duration) }),
+        draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => ({
+          success: true,
+          value: draw(duration),
+        }),
         refuse: law.refuse,
       },
       errors,
@@ -70,9 +81,13 @@ export function lawRun(
       free: least,
       most: law.most,
       tight: first === null ? null : { track: first.track, by: first.by },
-      draw: (duration: number): IAutoMovieStagingResult<ITimingPieces, ITimingPieces> => {
+      draw: (
+        duration: number,
+      ): IAutoMovieStagingResult<ITimingPieces, ITimingPieces> => {
         const pieces: ITimingPieces = draw(duration);
-        const sharp: ITimingTrack | undefined = tracks.find(({ jerk }: ITimingTrack): boolean => jerk < Infinity);
+        const sharp: ITimingTrack | undefined = tracks.find((
+          { jerk }: ITimingTrack,
+        ): boolean => jerk < Infinity);
         const step: number | null = sharp === undefined ? null : findStep(pieces);
         if (sharp !== undefined && step !== null)
           return { ...refusePath({

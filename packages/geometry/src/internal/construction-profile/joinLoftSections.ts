@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionLoft } from "@automovie/interface";
 
-import type { IJoinedLoftSections } from "./IJoinedLoftSections";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
+import type { IJoinedLoftSections } from "./IJoinedLoftSections";
 
 /**
  * Give the knots of all sections one common phase in `[0, 1)`.
@@ -19,7 +19,9 @@ export function joinLoftSections(
   const marksOf = (
     outline: readonly IAutoMovieConstructionLoft.IKnot[],
   ): number[] =>
-    outline.flatMap((knot, i): number[] => (knot.mark === undefined ? [] : [i]));
+    outline.flatMap((knot, i): number[] => (knot.mark === undefined
+      ? []
+      : [i]));
   const cornersOf = (
     outline: readonly IAutoMovieConstructionLoft.IKnot[],
   ): number[] =>

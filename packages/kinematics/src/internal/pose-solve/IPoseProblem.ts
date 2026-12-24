@@ -1,4 +1,7 @@
-import type { AutoMovieStagingUnit, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPoseSolve } from "../../services/AutoMovieKinematicsPoseSolve";
 import type { IComfortPart } from "../motion-measuring/IComfortPart";

@@ -3,7 +3,10 @@ import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieAr
 const MASS = {
   mass: "Weigh the assembled table without shipping materials.",
 } as const;
-const RUN = { ...MASS, length: "Measure the installed run of the top." } as const;
+const RUN = {
+  ...MASS,
+  length: "Measure the installed run of the top.",
+} as const;
 
 /** The sizes of each kind that only its author knows, and how to take them. */
 export const TABLE_STATED: Readonly<

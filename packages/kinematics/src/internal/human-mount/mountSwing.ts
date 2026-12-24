@@ -4,7 +4,10 @@ import {
   AutoMovieGeometryUnitStepOperations as Unit,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import { sameAttitude } from "../human-support/sameAttitude";
 import { supportSwing } from "../human-support/supportSwing";
@@ -14,9 +17,27 @@ import { supportSwing } from "../human-support/supportSwing";
 // The world-space swing is affine in its landing point. Apply the same
 // coefficients to the moving rest's displacement. Its velocity then enters
 // with weight one at touchdown, zero at lift-off. Lift is measured at the sole.
-export function mountSwing(from: Frame, landed: Frame, root: Frame, leave: number, land: number, lift: number) {
-  const swing = supportSwing(from, landed, leave, land, lift, undefined, undefined, true);
-  if (!swing || !(from.position.y + lift >= landed.position.y)) return undefined;
+export function mountSwing(
+  from: Frame,
+  landed: Frame,
+  root: Frame,
+  leave: number,
+  land: number,
+  lift: number,
+) {
+  const swing = supportSwing(
+    from,
+    landed,
+    leave,
+    land,
+    lift,
+    undefined,
+    undefined,
+    true,
+  );
+  if (!swing || !(from.position.y + lift >=
+    landed.position.y))
+    return undefined;
   const local: Frame = Rigid.prepareRelative(root)(landed);
   return function read(time: number, rider: Frame) {
     if (time <= leave) return { frame: from, phase: 0 };
@@ -28,9 +49,11 @@ export function mountSwing(from: Frame, landed: Frame, root: Frame, leave: numbe
     const fixed: Frame = sample.frame;
     const delta: Vector = V.subtract(live.position, landed.position);
     const position: Vector = V.addScaled(fixed.position, delta, phase);
-    position.y = fixed.position.y + (u <= 0.5 ? 0 : Unit.smoothstep(2 * u - 1) * delta.y);
-    const rotation = sameAttitude(live.rotation, landed.rotation) ? fixed.rotation :
-      Q.prepareSlerp(from.rotation, live.rotation)(phase);
+    position.y =
+      fixed.position.y + (u <= 0.5 ? 0 : Unit.smoothstep(2 * u - 1) * delta.y);
+    const rotation = sameAttitude(live.rotation, landed.rotation)
+      ? fixed.rotation
+      : Q.prepareSlerp(from.rotation, live.rotation)(phase);
     return { frame: { position, rotation }, phase };
   };
 }

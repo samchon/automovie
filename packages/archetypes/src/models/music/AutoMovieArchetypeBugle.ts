@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { BUGLE_BUILD } from "../../internal/instrument-construction/BUGLE_BUILD";
 import { createBugleArchetype } from "../../internal/instrument-construction/createBugleArchetype";
 import type { AutoMovieArchetypeInstrument } from "./AutoMovieArchetypeInstrument";

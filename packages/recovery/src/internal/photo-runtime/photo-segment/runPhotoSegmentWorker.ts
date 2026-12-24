@@ -32,7 +32,9 @@ export async function runPhotoSegmentWorker(
       signal?.addEventListener("abort", stop, { once: true });
       worker.onerror = (): void => fail(`${url.href} did not run`);
       worker.onmessageerror = (): void => fail("the worker's answer could not be read");
-      worker.onmessage = (event: MessageEvent<IPhotoDetectorResult<IPhotoSegmentation>>): void => {
+      worker.onmessage = (
+        event: MessageEvent<IPhotoDetectorResult<IPhotoSegmentation>>,
+      ): void => {
         if (event.data.success) resolve(event.data.value);
         else fail(event.data.message);
       };

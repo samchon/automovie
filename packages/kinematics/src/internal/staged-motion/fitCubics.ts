@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /** How often a part is halved at most. */
 const HALVINGS: number = 10;
@@ -21,21 +24,47 @@ const SHARES: readonly number[] = [0.25, 0.5, 0.75];
  */
 export function fitCubics(
   knots: readonly number[],
-  read: (second: number, side: AutoMovieCompilerSide, part: number) => fitCubics.IState,
+  read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+    part: number,
+  ) => fitCubics.IState,
   near: (found: Float64Array, wanted: Float64Array, part: number) => boolean,
 ): readonly IAutoMovieStagedCurve[] {
   const times: number[] = [knots[0]!];
   const pieces: Float64Array[] = [];
   const width: number = read(knots[0]!, "right", 0).values.length;
-  const lay = (part: number, start: number, end: number, first: fitCubics.IState, last: fitCubics.IState, halvings: number): void => {
+  const lay = (
+    part: number,
+    start: number,
+    end: number,
+    first: fitCubics.IState,
+    last: fitCubics.IState,
+    halvings: number,
+  ): void => {
     const piece: Float64Array = new Float64Array(4 * width);
     for (let component: number = 0; component < width; ++component)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         piece, 4 * component, end - start, first.values[component]!, first.rates[component]!, last.values[component]!, last.rates[component]!,
       );
-    const inside: readonly fitCubics.IState[] = halvings === 0 ? [] : SHARES.map((share) => read(start + share * (end - start), "right", part));
+    const inside: readonly fitCubics.IState[] = halvings === 0
+      ? []
+      : SHARES.map((share) =>
+          read(start + share * (end - start), "right", part),
+        );
     const fits: boolean = inside.every(({ values }, index) =>
-      near(values.map((_, component) => AutoMovieGeometryCubicPieceOperations.cubicValue(piece, 4 * component, SHARES[index]! * (end - start))), values, part));
+      near(
+        values.map((_, component) =>
+          AutoMovieGeometryCubicPieceOperations.cubicValue(
+            piece,
+            4 * component,
+            SHARES[index]! * (end - start),
+          ),
+        ),
+        values,
+        part,
+      ),
+    );
     if (fits) {
       times.push(end);
       pieces.push(piece);
@@ -47,13 +76,29 @@ export function fitCubics(
   };
   for (const [part, start] of knots.slice(0, -1).entries()) {
     const end: number = knots[part + 1]!;
-    lay(part, start, end, read(start, "right", part), read(end, "left", part), HALVINGS);
+    lay(
+      part,
+      start,
+      end,
+      read(start, "right", part),
+      read(end, "left", part),
+      HALVINGS,
+    );
   }
   const seconds: Float64Array = Float64Array.from(times);
-  return Array.from({ length: width / 3 }, (_, curve): IAutoMovieStagedCurve => ({
-    kind: "place", width: 3, times: seconds,
-    coefficients: Float64Array.from(pieces.flatMap((piece) => Array.from(piece.subarray(12 * curve, 12 * curve + 12)))),
-  }));
+  return Array.from(
+    { length: width / 3 },
+    (_, curve): IAutoMovieStagedCurve => ({
+      kind: "place",
+      width: 3,
+      times: seconds,
+      coefficients: Float64Array.from(
+        pieces.flatMap((piece) =>
+          Array.from(piece.subarray(12 * curve, 12 * curve + 12)),
+        ),
+      ),
+    }),
+  );
 }
 export namespace fitCubics {
   /** The function at one second. */

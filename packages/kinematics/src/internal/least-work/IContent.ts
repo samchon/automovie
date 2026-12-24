@@ -1,4 +1,8 @@
-import type { AutoMovieStagingUnit, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieStagingUnit,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * The content of a problem as text, with every number as a count of steps of a grid.
@@ -8,7 +12,9 @@ import type { AutoMovieStagingUnit, IAutoMovieQuaternion, IAutoMovieVector3 } fr
  */
 export interface IContent {
   /** Add words, counts and choices as they are. */
-  readonly text: (...words: readonly (string | number | boolean | null)[]) => void;
+  readonly text: (
+    ...words: readonly (string | number | boolean | null)[]
+  ) => void;
 
   /** Add lengths, metres. */
   readonly lengths: (...values: readonly number[]) => void;
@@ -17,7 +23,10 @@ export interface IContent {
   readonly ratios: (...values: readonly number[]) => void;
 
   /** Add numbers of a unit. */
-  readonly values: (unit: AutoMovieStagingUnit, ...values: readonly number[]) => void;
+  readonly values: (
+    unit: AutoMovieStagingUnit,
+    ...values: readonly number[]
+  ) => void;
 
   /** Add a second as a share of the time of the span. */
   readonly second: (second: number) => void;

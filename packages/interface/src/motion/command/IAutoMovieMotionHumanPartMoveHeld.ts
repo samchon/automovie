@@ -23,8 +23,9 @@ export interface IAutoMovieMotionHumanPartMoveHeld<
 }
 
 export namespace IAutoMovieMotionHumanPartMoveHeld {
-  export interface IProps<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanCustody.IMove<Instant>, "phases" | "prop" | "lead" | "support"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanCustody.IMove<Instant>, "phases" | "prop" | "lead" | "support"> {
     /** The opposite hand's grip. */
     readonly support?: Omit<IAutoMovieMotionHumanCustody.ISupport<Instant>, "side">;
   }

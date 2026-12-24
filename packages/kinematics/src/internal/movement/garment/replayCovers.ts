@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
 import type { IRetainedProps } from "../../performance/retainedProps/IRetainedProps";
@@ -23,14 +26,21 @@ export function replayCovers(
   { keys, solved }: IGarmentBranch & { readonly solved: IGarmentBranch.ISolved },
 ): IAutoMovieResult<ReadonlyMap<string, IGarmentBranch & { readonly solved: IGarmentBranch.ISolved }>, IAutoMovieConstraintError, null> {
   const covers: Map<string, IGarmentBranch & { readonly solved: IGarmentBranch.ISolved }> = new Map();
-  const staged = [...materials.values()].flatMap(({ below }) => below).find((layer) => layer.id === id);
+  const staged = [...materials.values()].flatMap(({ below }) => below).find(
+    (layer) => layer.id === id,
+  );
   // Nothing rests on it.
   if (!staged) return { success: true, value: covers };
-  const changed: Map<string, Garment.ILayer> = new Map([[id, show(layGarment(solved.input, solved.history) ?? staged, keys)]]);
+  const changed: Map<string, Garment.ILayer> = new Map([
+    [id, show(layGarment(solved.input, solved.history) ?? staged, keys)],
+  ]);
   for (const [prop, { input, below }] of materials) {
     if (!below.some((layer) => changed.has(layer.id))) continue;
-    const result = replayBranch({ input, below: below.map((layer) => changed.get(layer.id) ?? layer) },
-      input.boundaries.slice(0, solved.history.frames.length), keys);
+    const result = replayBranch(
+      { input, below: below.map((layer) => changed.get(layer.id) ?? layer) },
+      input.boundaries.slice(0, solved.history.frames.length),
+      keys,
+    );
     if (!result.success)
       return { ...result, errors: result.errors.map((error) => ({ ...error, path: `over[${prop}].${error.path}` })) };
     covers.set(prop, result.value);
@@ -41,7 +51,10 @@ export function replayCovers(
 }
 
 /** Lay a garment where the keys show it at each of its steps. */
-function show(layer: Garment.ILayer, keys: readonly IGarmentKey[]): Garment.ILayer {
+function show(
+  layer: Garment.ILayer,
+  keys: readonly IGarmentKey[],
+): Garment.ILayer {
   const frames: Float64Array[] = [...layer.history.frames];
   let last: number = -1;
   // The first key of a step is the one on its boundary.

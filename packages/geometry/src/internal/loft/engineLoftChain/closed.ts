@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
 
-
 /** Tell whether a pole closes the chain at one end. */
 export function closed(
   chain: IAutoMovieLoftChain,

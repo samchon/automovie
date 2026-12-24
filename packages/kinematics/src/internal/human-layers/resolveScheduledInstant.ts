@@ -26,12 +26,21 @@ export function resolveScheduledInstant(
   }
   const layer: readonly Reader.IAnchor[] | undefined = anchors.get(of);
   if (layer) return pick(layer);
-  const named: readonly Reader.IAction[] = timing.actions.filter((row) => row.action === of);
-  const own: readonly Reader.IAction[] = named.filter((row) => row.performer === performer);
+  const named: readonly Reader.IAction[] = timing.actions.filter(
+    (row) => row.action === of,
+  );
+  const own: readonly Reader.IAction[] = named.filter(
+    (row) => row.performer === performer,
+  );
   const rows: readonly Reader.IAction[] = own.length ? own : named;
   if (rows.some((row) => row.performer !== rows[0]!.performer)) return null;
   if (rows.length) return pick(event === undefined
     ? rows.map((row) => ({ name: of, filmSecond: row.decisive ?? row.entry }))
     : rows.flatMap((row) => row.instants));
-  return pick(timing.cues.filter((cue) => cue.track === of).map((cue) => ({ name: cue.event, filmSecond: cue.filmSecond })));
+  return pick(
+    timing.cues.filter((cue) => cue.track === of).map((cue) => ({
+      name: cue.event,
+      filmSecond: cue.filmSecond,
+    })),
+  );
 }

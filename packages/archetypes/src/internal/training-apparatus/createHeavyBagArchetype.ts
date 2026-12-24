@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHeavyBag } from "../../models/gym/AutoMovieArchetypeHeavyBag";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { HEAVY_BAG_UNITS } from "./HEAVY_BAG_UNITS";

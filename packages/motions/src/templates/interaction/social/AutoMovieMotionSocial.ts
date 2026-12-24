@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { UNSTATED } from "../../../internal/statement/UNSTATED";
@@ -38,7 +41,10 @@ import { AutoMovieMotionExchange } from "../handling/AutoMovieMotionExchange";
  */
 export namespace AutoMovieMotionSocial {
   /** An axis that points at something, such as that of an eye, a head or a trunk. */
-  export interface IAttends extends Pick<AutoMovieMotionReach.ILook, "frame" | "axis" | "toward" | "within" | "approach" | "by" | "rank"> {}
+  export interface IAttends extends Pick<
+    AutoMovieMotionReach.ILook,
+    "frame" | "axis" | "toward" | "within" | "approach" | "by" | "rank"
+  > {}
 
   /** A hand that is taken and kissed. */
   export interface IHandKiss extends IAutoMovieMotionStart {
@@ -87,28 +93,48 @@ export namespace AutoMovieMotionSocial {
    */
   export function handKiss(props: IHandKiss): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ hold, offers, arrives, loads, stance, lifts, touch, kisses, dwell, bows, releases, returns }) => {
-      const back = returned(location, at("leaves"), returns);
-      return {
-        moments: [
-          comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads), comes("kissed", at("closed"), kisses),
-          comes("parts", at("kissed"), dwell), follows("leaves", at("parts"), releases), back.end,
-        ],
-        lasting: borne(stance, at("end")),
-        way: [
-          ...(offers === null ? [] : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") })]),
-          ...gripped(location, [hold], { contact: at("contact"), closed: at("closed"), until: () => at("leaves") }),
-          ...stood(leading("contact", arrives, at("closed")), at("contact"), stance),
-          brought("lifts", location, at("closed"), lifts, at("parts")),
-          AutoMovieMotionContact.rest({ ...touch, id: "touches", location, from: at("closed"), arrives: at("kissed"), lasts: at("parts"), stance: standing(bows) }),
-          ...back.way,
-        ],
-      };
-    });
+    return act(
+      props,
+      (
+        { hold, offers, arrives, loads, stance, lifts, touch, kisses, dwell, bows, releases, returns },
+      ) => {
+        const back = returned(location, at("leaves"), returns);
+        return {
+          moments: [
+            comes("contact", at("begin"), arrives),
+            follows("closed", at("contact"), loads),
+            comes("kissed", at("closed"), kisses),
+            comes("parts", at("kissed"), dwell),
+            follows("leaves", at("parts"), releases),
+            back.end,
+          ],
+          lasting: borne(stance, at("end")),
+          way: [
+            ...(offers === null ? [] : [brought("offers", location, at("begin"), { ...offers, arrives: at("contact") })]),
+            ...gripped(location, [hold], { contact: at("contact"), closed: at("closed"), until: () => at("leaves") }),
+            ...stood(leading("contact", arrives, at("closed")), at("contact"), stance),
+            brought("lifts", location, at("closed"), lifts, at("parts")),
+            AutoMovieMotionContact.rest({
+              ...touch,
+              id: "touches",
+              location,
+              from: at("closed"),
+              arrives: at("kissed"),
+              lasts: at("parts"),
+              stance: standing(bows),
+            }),
+            ...back.way,
+          ],
+        };
+      },
+    );
   }
 
   /** Members that hook into each other, and a stamp upon it. */
-  export interface IPinkyPromise extends Omit<AutoMovieMotionExchange.IHandshake, "answer"> {
+  export interface IPinkyPromise extends Omit<
+    AutoMovieMotionExchange.IHandshake,
+    "answer"
+  > {
     /** The hook, and how both shake it. Both hold it until the stamp is over. */
     readonly hook: Omit<AutoMovieMotionExchange.IClasp, "type" | "dwell">;
 
@@ -130,16 +156,40 @@ export namespace AutoMovieMotionSocial {
    */
   export function pinkyPromise(props: IPinkyPromise): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ hook, stamp, stamps, presses, bearings, balanced, until: _, ...offer }) => ({
-      moments: [
-        after("contact", at("way/hooks/contact"), 0), after("stamped", at("way/stamps/contact"), 0), after("leaves", at("way/stamps/end"), 0), after("end", at("way/hooks/end"), 0),
-      ],
-      lasting: borne({ bearings, balanced }, at("end")),
-      way: [
-        AutoMovieMotionExchange.handshake({ ...offer, bearings: [], balanced: [], id: "hooks", location, from: at("begin"), answer: { ...hook, type: "shakes", dwell: at("leaves") } }),
-        AutoMovieMotionContact.rest({ ...stamp, id: "stamps", location, from: at("hooks/shaken"), arrives: stamps, lasts: presses, stance: UNSTATED }),
-      ],
-    }));
+    return act(
+      props,
+      (
+        { hook, stamp, stamps, presses, bearings, balanced, until: _, ...offer },
+      ) => ({
+        moments: [
+          after("contact", at("way/hooks/contact"), 0),
+          after("stamped", at("way/stamps/contact"), 0),
+          after("leaves", at("way/stamps/end"), 0),
+          after("end", at("way/hooks/end"), 0),
+        ],
+        lasting: borne({ bearings, balanced }, at("end")),
+        way: [
+          AutoMovieMotionExchange.handshake({
+            ...offer,
+            bearings: [],
+            balanced: [],
+            id: "hooks",
+            location,
+            from: at("begin"),
+            answer: { ...hook, type: "shakes", dwell: at("leaves") },
+          }),
+          AutoMovieMotionContact.rest({
+            ...stamp,
+            id: "stamps",
+            location,
+            from: at("hooks/shaken"),
+            arrives: stamps,
+            lasts: presses,
+            stance: UNSTATED,
+          }),
+        ],
+      }),
+    );
   }
 
   /** An embrace. */
@@ -152,7 +202,10 @@ export namespace AutoMovieMotionSocial {
   }
   export namespace IHug {
     /** Places and touches of one pat, and how many there are. */
-    export interface IPat extends Omit<AutoMovieMotionReach.IRepeat, keyof IAutoMovieMotionStart> {
+    export interface IPat extends Omit<
+      AutoMovieMotionReach.IRepeat,
+      keyof IAutoMovieMotionStart
+    > {
       /** When the first one begins, counted from `closed`. */
       readonly begins: AutoMovieMotionWhen;
     }
@@ -171,12 +224,18 @@ export namespace AutoMovieMotionSocial {
     return act(props, ({ pats, sways, stance, until: _, ...clinch }) => ({
       moments: [
         ...["contact", "closed", "leaves"].map((name: string): StatementDraft => after(name, at(`way/holds/${name}`), 0)),
-        comesLast("end", [at("way/holds/end"), ...pats.map((_pat: IHug.IPat, index: number) => at(`way/pats${index}/end`))]),
+        comesLast("end", [at("way/holds/end"), ...pats.map((
+          _pat: IHug.IPat,
+          index: number,
+        ) => at(`way/pats${index}/end`))]),
       ],
       lasting: borne(stance, at("end")),
       way: [
         AutoMovieMotionGrappling.clinch({ ...clinch, stance: standing(stance), id: "holds", location, from: at("begin") }),
-        ...pats.flatMap(({ begins, ...pat }: IHug.IPat, index: number): readonly StatementDraft[] => [
+        ...pats.flatMap((
+          { begins, ...pat }: IHug.IPat,
+          index: number,
+        ): readonly StatementDraft[] => [
           comes(`patsFrom${index}`, at("closed"), begins), AutoMovieMotionReach.repeat({ ...pat, id: `pats${index}`, location, from: at(`patsFrom${index}`) }),
         ]),
         ...(sways === null ? [] : [AutoMovieMotionPosture.layOver({ ...sways, id: "sways", location, from: at("closed"), lasts: at("leaves") })]),
@@ -216,9 +275,13 @@ export namespace AutoMovieMotionSocial {
    * @returns The act with the moments `begin`, `thrown`, at which the beats are over, `shown`,
    *   `leaves` and `end`.
    */
-  export function rockPaperScissors(props: IRockPaperScissors): IAutoMovieStagingGroup {
+  export function rockPaperScissors(
+    props: IRockPaperScissors,
+  ): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ pumps, places, signs, opens, stays, returns, stance }) => {
+    return act(props, (
+      { pumps, places, signs, opens, stays, returns, stance },
+    ) => {
       const back = returned(location, at("leaves"), returns);
       return {
         moments: [after("thrown", at("way/pumps/end"), 0), comes("shown", at("thrown"), opens), follows("leaves", at("shown"), stays), back.end],
@@ -226,7 +289,10 @@ export namespace AutoMovieMotionSocial {
         way: [
           AutoMovieMotionReach.repeat({ ...pumps, id: "pumps", location, from: at("begin") }),
           AutoMovieMotionPosture.show({ id: "signs", location, from: at("thrown"), bends: signs, arrives: at("shown"), lasts: at("leaves") }),
-          ...places.map((place: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">, index: number): StatementDraft =>
+          ...places.map((
+            place: Omit<AutoMovieMotionReach.IThrough.IPlace, "arrives">,
+            index: number,
+          ): StatementDraft =>
             brought(`places${index}`, location, at("thrown"), { ...place, arrives: at("shown") }, at("leaves"))),
           ...back.way,
         ],
@@ -259,7 +325,9 @@ export namespace AutoMovieMotionSocial {
    */
   export function armWrestle(props: IArmWrestle): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ holds, arrives, loads, stance, swings, pin, pins, stays, returns }) => {
+    return act(props, (
+      { holds, arrives, loads, stance, swings, pin, pins, stays, returns },
+    ) => {
       const back = returned(location, at("leaves"), returns);
       const [first, ...others] = swings;
       const fought: IAutoMovieInstantReference = at(first === undefined ? "closed" : "swings/end");
@@ -331,7 +399,9 @@ export namespace AutoMovieMotionSocial {
    * @returns The act with the moments `begin` and `end`, and for each beat, counted from 0,
    *   `contact0` and `leaves0`.
    */
-  export function secretHandshake(props: ISecretHandshake): IAutoMovieStagingGroup {
+  export function secretHandshake(
+    props: ISecretHandshake,
+  ): IAutoMovieStagingGroup {
     const { location } = props;
     return act(props, ({ beats, returns, stance }) => {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `leaves${index - 1}`);
@@ -339,14 +409,20 @@ export namespace AutoMovieMotionSocial {
       const back = returned(location, last, returns);
       return {
         moments: [
-          ...beats.flatMap(({ arrives, loads, stays }: ISecretHandshake.IBeat, index: number): readonly StatementDraft[] => [
+          ...beats.flatMap((
+            { arrives, loads, stays }: ISecretHandshake.IBeat,
+            index: number,
+          ): readonly StatementDraft[] => [
             comes(`contact${index}`, before(index), arrives), follows(`closed${index}`, at(`contact${index}`), loads), follows(`leaves${index}`, at(`contact${index}`), stays),
           ]),
           back.end,
         ],
         lasting: borne(stance, at("end")),
         way: [
-          ...beats.map(({ meets, draws, pose, arrives }: ISecretHandshake.IBeat, index: number): StatementDraft =>
+          ...beats.map((
+            { meets, draws, pose, arrives }: ISecretHandshake.IBeat,
+            index: number,
+          ): StatementDraft =>
             beating(`beats${index}`, props, { meets, draws, pose, arrives }, { from: before(index), contact: at(`contact${index}`), closed: at(`closed${index}`), leaves: at(`leaves${index}`) })),
           ...back.way,
         ],
@@ -395,7 +471,10 @@ export namespace AutoMovieMotionSocial {
   }
   export namespace IChestBump {
     /** The jump of one body. */
-    export interface IJump extends Pick<AutoMovieMotionPassage.IJump, "leaves" | "lands" | "low" | "turns"> {
+    export interface IJump extends Pick<
+      AutoMovieMotionPassage.IJump,
+      "leaves" | "lands" | "low" | "turns"
+    > {
       /** How it is in the air when they meet. */
       readonly air: IAutoMovieMotionPose;
     }
@@ -409,17 +488,25 @@ export namespace AutoMovieMotionSocial {
    */
   export function chestBump(props: IChestBump): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ jumps, crouches, pushes, flies, share, meets, dwell, lasts }) => ({
+    return act(props, (
+      { jumps, crouches, pushes, flies, share, meets, dwell, lasts },
+    ) => ({
       moments: [
         comes("low", at("begin"), crouches), comes("leave", at("low"), pushes), comes("land", at("leave"), flies),
         after("contact", { type: "between", from: at("leave"), to: at("land"), share }, 0), follows("parts", at("contact"), dwell),
         ...(lasts === null ? [] : [comes("end", at("land"), lasts)]),
       ],
       way: [
-        ...jumps.map(({ air, ...jump }: IChestBump.IJump, index: number): StatementDraft => AutoMovieMotionPassage.jump({
+        ...jumps.map((
+          { air, ...jump }: IChestBump.IJump,
+          index: number,
+        ): StatementDraft => AutoMovieMotionPassage.jump({
           ...jump, id: `jumps${index}`, location, from: at("begin"), crouches: at("low"), pushes: at("leave"), flies: at("land"), air: { ...air, share }, lasts: lasts === null ? null : at("end"),
         })),
-        ...meets.map((join: IAutoMovieMotionJoin, index: number): StatementDraft =>
+        ...meets.map((
+          join: IAutoMovieMotionJoin,
+          index: number,
+        ): StatementDraft =>
           AutoMovieMotionContact.rest({ ...join, id: `meets${index}`, location, from: at("leave"), arrives: at("contact"), lasts: at("parts"), stance: UNSTATED })),
       ],
     }));
@@ -461,11 +548,20 @@ export namespace AutoMovieMotionSocial {
       moments: [after("end", at("way/walks/end"), 0)],
       way: [
         AutoMovieMotionPassage.steps({ ...steps, id: "walks", location, from: at("begin") }),
-        ...gaps.map((gap: ICrowdNavigate["gaps"][number], index: number): StatementDraft => AutoMovieMotionReach.apart({ ...gap, id: `gaps${index}`, location, from: at("begin"), lasts: at("end") })),
-        ...shows.flatMap(({ begins, ...show }: ICrowdNavigate["shows"][number], index: number): readonly StatementDraft[] => [
+        ...gaps.map((
+          gap: ICrowdNavigate["gaps"][number],
+          index: number,
+        ): StatementDraft => AutoMovieMotionReach.apart({ ...gap, id: `gaps${index}`, location, from: at("begin"), lasts: at("end") })),
+        ...shows.flatMap((
+          { begins, ...show }: ICrowdNavigate["shows"][number],
+          index: number,
+        ): readonly StatementDraft[] => [
           comes(`showsFrom${index}`, at("begin"), begins), AutoMovieMotionPosture.show({ ...show, id: `shows${index}`, location, from: at(`showsFrom${index}`) }),
         ]),
-        ...parts.flatMap(({ begins, ...part }: ICrowdNavigate["parts"][number], index: number): readonly StatementDraft[] => [
+        ...parts.flatMap((
+          { begins, ...part }: ICrowdNavigate["parts"][number],
+          index: number,
+        ): readonly StatementDraft[] => [
           comes(`partsFrom${index}`, at("begin"), begins), AutoMovieMotionContact.rest({ ...part, id: `parts${index}`, location, from: at(`partsFrom${index}`), stance: UNSTATED }),
         ]),
       ],
@@ -514,11 +610,17 @@ export namespace AutoMovieMotionSocial {
     const { location } = props;
     return act(props, ({ looks, pivot, lasts }) => ({
       moments: [
-        comesLast("faced", [...looks.map((_: ITurnToSpeaker.ILook, index: number) => at(`way/looks${index}/arrival`)), ...(pivot === null ? [] : [at("way/pivots/arrival")])]),
+        comesLast("faced", [...looks.map((
+          _: ITurnToSpeaker.ILook,
+          index: number,
+        ) => at(`way/looks${index}/arrival`)), ...(pivot === null ? [] : [at("way/pivots/arrival")])]),
         comes("end", at("faced"), lasts),
       ],
       way: [
-        ...looks.flatMap(({ begins, ...look }: ITurnToSpeaker.ILook, index: number): readonly StatementDraft[] => [
+        ...looks.flatMap((
+          { begins, ...look }: ITurnToSpeaker.ILook,
+          index: number,
+        ): readonly StatementDraft[] => [
           comes(`looksFrom${index}`, at("begin"), begins), AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at(`looksFrom${index}`), lasts: at("end") }),
         ]),
         ...pivoting(props, pivot),
@@ -568,12 +670,18 @@ export namespace AutoMovieMotionSocial {
       const before = (index: number): IAutoMovieInstantReference => at(index === 0 ? "begin" : `leaves${index - 1}`);
       return {
         moments: [
-          ...takes.flatMap(({ arrives, stays }: IDoubleTake.ITake, index: number): readonly StatementDraft[] => [
+          ...takes.flatMap((
+            { arrives, stays }: IDoubleTake.ITake,
+            index: number,
+          ): readonly StatementDraft[] => [
             comes(`arrival${index}`, before(index), arrives), comes(`leaves${index}`, at(`arrival${index}`), stays),
           ]),
           after("end", at(`leaves${takes.length - 1}`), 0),
         ],
-        way: takes.flatMap(({ looks, shows }: IDoubleTake.ITake, index: number): readonly StatementDraft[] => [
+        way: takes.flatMap((
+          { looks, shows }: IDoubleTake.ITake,
+          index: number,
+        ): readonly StatementDraft[] => [
           ...looks.map((look: IAttends, part: number): StatementDraft =>
             AutoMovieMotionReach.look({ ...look, id: `looks${index}Part${part}`, location, from: before(index), arrives: at(`arrival${index}`), lasts: at(`leaves${index}`) })),
           ...(shows === null ? [] : [AutoMovieMotionPosture.show({ ...shows, id: `shows${index}`, location, from: before(index), lasts: at(`leaves${index}`) })]),
@@ -618,7 +726,10 @@ export namespace AutoMovieMotionSocial {
         way: [
           brought("leans", location, at("begin"), { ...leans, arrives: at("out") }, at("leaves")),
           ...looks.map((look: IAttends, index: number): StatementDraft => AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("out"), lasts: at("leaves") })),
-          ...rests.map((join: IAutoMovieMotionJoin, index: number): StatementDraft =>
+          ...rests.map((
+            join: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionContact.rest({ ...join, id: `rests${index}`, location, from: at("begin"), arrives: at("out"), lasts: at("leaves"), stance: UNSTATED })),
           ...back.way,
         ],
@@ -633,19 +744,35 @@ export namespace AutoMovieMotionSocial {
     given: Pick<ISecretHandshake.IBeat, "meets" | "draws" | "pose" | "arrives">,
     times: Readonly<Record<"from" | "contact" | "closed" | "leaves", IAutoMovieInstantReference>>,
   ): StatementDraft {
-    return act({ id, location, ...given, ...times }, ({ meets, draws, pose, arrives, contact, closed, leaves }) => ({
+    return act({ id, location, ...given, ...times }, (
+      { meets, draws, pose, arrives, contact, closed, leaves },
+    ) => ({
       moments: [after("contact", contact, 0), after("closed", closed, 0), after("end", leaves, 0)],
       way: [
         ...gripped(location, meets, { contact: at("contact"), closed: at("closed"), until: () => at("end") }),
-        ...draws.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`draws${index}`, location, at("contact"), place, at("end"))),
+        ...draws.map((
+          place: AutoMovieMotionReach.IThrough.IPlace,
+          index: number,
+        ): StatementDraft => brought(`draws${index}`, location, at("contact"), place, at("end"))),
         ...stood(leading("contact", arrives, at("end")), at("contact"), pose),
       ],
     }));
   }
 
-  function pivoting({ location }: IAutoMovieMotionStart, pivot: ITurnToSpeaker["pivot"]): readonly StatementDraft[] {
+  function pivoting(
+    { location }: IAutoMovieMotionStart,
+    pivot: ITurnToSpeaker["pivot"],
+  ): readonly StatementDraft[] {
     if (pivot === null) return [];
     const { begins, ...turn } = pivot;
-    return [comes("pivotsFrom", at("begin"), begins), AutoMovieMotionPassage.turn({ ...turn, id: "pivots", location, from: at("pivotsFrom") })];
+    return [
+      comes("pivotsFrom", at("begin"), begins),
+      AutoMovieMotionPassage.turn({
+        ...turn,
+        id: "pivots",
+        location,
+        from: at("pivotsFrom"),
+      }),
+    ];
   }
 }

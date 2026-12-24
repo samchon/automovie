@@ -1,14 +1,17 @@
-import type { IAutoMovieCompilerFinding, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerEnvironment } from "./AutoMovieCompilerEnvironment";
+import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
+import { AutoMovieCompilerModel } from "./AutoMovieCompilerModel";
 import { AutoMovieCompilerMotion } from "./AutoMovieCompilerMotion";
 import { AutoMovieCompilerStaging } from "./AutoMovieCompilerStaging";
-import { AutoMovieCompilerFilm } from "./AutoMovieCompilerFilm";
-import { decode, digest, encode } from "./internal/content";
-import { AutoMovieCompilerModule } from "./internal/session";
-import { jobAddress } from "./internal/job/jobAddress";
 import { refresh } from "./internal/bundle/refresh";
+import { decode, digest, encode } from "./internal/content";
+import { jobAddress } from "./internal/job/jobAddress";
+import { AutoMovieCompilerModule } from "./internal/session";
 import type {
   IAutoMovieCompilerBundle,
   IAutoMovieCompilerExecution,
@@ -44,7 +47,11 @@ export class AutoMovieCompiler extends AutoMovieCompilerModule {
   }
 
   /** Address the result of a job by its name, its input identity and the SDK that makes it. */
-  public static jobAddress(name: string, identity: string, sdkIdentity: string): string {
+  public static jobAddress(
+    name: string,
+    identity: string,
+    sdkIdentity: string,
+  ): string {
     return jobAddress(name, identity, sdkIdentity);
   }
 

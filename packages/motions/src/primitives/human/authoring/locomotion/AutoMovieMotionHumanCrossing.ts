@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionFrameTargetSurfacePatch,
   IAutoMovieMotionHumanBase,
-  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanCrossingVault,
+  IAutoMovieMotionHumanPartSupport,
   IAutoMovieMotionHumanTimedOperation,
 } from "@automovie/interface";
 
@@ -58,7 +58,9 @@ export namespace AutoMovieMotionHumanCrossing {
     "planting" | "palmBearing" | "stepBearing" | "throughLanded" | "bothLanded",
     ReturnType<typeof declareStepVault>
   > {
-    const operation: ReturnType<typeof declareStepVault> = declareStepVault(props);
+    const operation: ReturnType<typeof declareStepVault> = declareStepVault(
+      props,
+    );
     return {
       clock: {
         phases: [
@@ -127,7 +129,9 @@ function declareStepVault(
       of: top(share),
       axes: "heading",
       toward: top(1),
-      x: { shares: { chestBreadth: side === "left" ? props.spread : -props.spread } },
+      x: {
+        shares: { chestBreadth: side === "left" ? props.spread : -props.spread },
+      },
     };
   }
 
@@ -139,7 +143,9 @@ function declareStepVault(
       type: "proportional",
       of: { type: "root" },
       axes: "heading",
-      x: { from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" } },
+      x: {
+        from: { type: "site", site: side === "left" ? "soleLeft" : "soleRight" },
+      },
       z: { from: top(1), shares: { footLength: props.clearance } },
     };
   }

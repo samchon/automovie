@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigLoose, IAutoMovieStagedLoose } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigLoose,
+  IAutoMovieStagedLoose,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRenderModelObject";
@@ -14,15 +18,6 @@ import { looseCord } from "./looseCord";
 import { looseSheet } from "./looseSheet";
 import { looseVolume } from "./looseVolume";
 import { readPaint } from "./readPaint";
-
-/** A loose part that is made of points. */
-type Matter = Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>;
-
-/** The mark on a mesh that shows loose matter. */
-const MADE: string = "automovieLooseMatter";
-
-/** The mark on a mesh of the model that its loose matter hides now. */
-const HIDDEN: string = "automovieLooseHidden";
 
 /**
  * Draw the loose parts of a body, its cloths, cords and soft volumes, by the points of
@@ -47,28 +42,52 @@ export function prepareLooseParts(
   own: (resource: IOwnedResource) => void = (): void => undefined,
 ): ILooseParts {
   // A model that is bound again shows its older matter no more.
-  for (const child of [...object.children]) if (isMesh(child) && child.userData[MADE] === true) {
+  for (const child of [...object.children]) if (
+    isMesh(child) &&
+    child.userData[MADE] === true
+  ) {
     child.removeFromParent();
     child.geometry.dispose();
   }
-  const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map((loose): IDrawn | null =>
-    loose.type === "joints" ? null : prepareMatter(loose, { object, parts }, root, own));
+  const drawn: readonly (IDrawn | null)[] = (rig.rig.loose ?? []).map(
+    (loose): IDrawn | null =>
+      loose.type === "joints"
+        ? null
+        : prepareMatter(loose, { object, parts }, root, own),
+  );
   return {
     learn: (blocks): void => {
-      for (const [number, part] of drawn.entries()) part?.learn(blocks.filter((block): boolean => block.part === number));
+      for (const [number, part] of drawn.entries())
+        part?.learn(blocks.filter((
+        block,
+      ): boolean => block.part === number));
     },
     write: ({ loose, cells }): void => {
       if (drawn.every((part): boolean => part === null)) return;
       if (object.matrixAutoUpdate) object.updateMatrix();
       const toBody: THREE.Matrix4 = object.matrix.clone().invert();
-      for (const [number, part] of drawn.entries()) part?.write(loose[number], cells[number] ?? null, toBody);
+      for (const [number, part] of drawn.entries())
+        part?.write(loose[number], cells[number] ?? null, toBody);
     },
   };
 }
 
+/** A loose part that is made of points. */
+type Matter = Exclude<IAutoMovieRigLoose, { readonly type: "joints" }>;
+
+/** The mark on a mesh that shows loose matter. */
+const MADE: string = "automovieLooseMatter";
+
+/** The mark on a mesh of the model that its loose matter hides now. */
+const HIDDEN: string = "automovieLooseHidden";
+
 interface IDrawn {
   readonly learn: (blocks: readonly IAutoMovieStagedLoose[]) => void;
-  readonly write: (points: Float32Array | undefined, cells: Uint32Array | null, toBody: THREE.Matrix4) => void;
+  readonly write: (
+    points: Float32Array | undefined,
+    cells: Uint32Array | null,
+    toBody: THREE.Matrix4,
+  ) => void;
 }
 
 function prepareMatter(
@@ -79,8 +98,13 @@ function prepareMatter(
 ): IDrawn {
   // The compiler calls a loose part like the part of its model, with an ending where the name was taken.
   const id: string = loose.id.replace(/#loose$/, "");
-  const shown: readonly THREE.Mesh[] = meshesOf(parts.get(loose.id) ?? parts.get(id), new Set(parts.values()));
-  const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((mesh): readonly [THREE.Mesh, boolean] => {
+  const shown: readonly THREE.Mesh[] = meshesOf(
+    parts.get(loose.id) ?? parts.get(id),
+    new Set(parts.values()),
+  );
+  const visible: ReadonlyMap<THREE.Mesh, boolean> = new Map(shown.map((
+    mesh,
+  ): readonly [THREE.Mesh, boolean] => {
     // One that is hidden for its matter now was shown before that.
     const before: boolean = mesh.visible || mesh.userData[HIDDEN] === true;
     delete mesh.userData[HIDDEN];
@@ -90,11 +114,18 @@ function prepareMatter(
   const [model] = shown;
   const rest: Float32Array = moved(loose.rest, root);
   const whole: ILooseSurface = surfaceOf(loose, null, rest);
-  const paint: readonly IPaint[] = model ? readPaint(model, relative(object, model), whole, rest) : [];
+  const paint: readonly IPaint[] = model
+    ? readPaint(model, relative(object, model), whole, rest)
+    : [];
   /** The paint of each set of cells that a motion makes. */
-  const known: Map<Uint32Array | null, readonly IPaint[]> = new Map([[null, paint]]);
+  const known: Map<Uint32Array | null, readonly IPaint[]> = new Map([
+    [null, paint],
+  ]);
 
-  const mesh: THREE.Mesh = new THREE.Mesh(new THREE.BufferGeometry(), materialOf(model) ?? plainMaterial(own));
+  const mesh: THREE.Mesh = new THREE.Mesh(
+    new THREE.BufferGeometry(),
+    materialOf(model) ?? plainMaterial(own),
+  );
   mesh.name = `${id}#loose`;
   mesh.userData[MADE] = true;
   mesh.visible = false;
@@ -112,20 +143,28 @@ function prepareMatter(
   function build(cells: Uint32Array | null, points: Float32Array): void {
     made = cells;
     count = points.length / 3;
-    surface = cells === null && count === rest.length / 3 ? whole : surfaceOf(loose, cells, points);
+    surface =
+      cells === null && count === rest.length / 3 ? whole : surfaceOf(loose, cells, points);
 
     mesh.geometry.dispose();
-    const geometry: THREE.BufferGeometry = mesh.geometry = new THREE.BufferGeometry();
+    const geometry: THREE.BufferGeometry = mesh.geometry =
+      new THREE.BufferGeometry();
     const vertices: number = surface.points.length;
     geometry.setIndex([...surface.triangles]);
     for (const name of ["position", "normal"]) {
-      const attribute: THREE.BufferAttribute = new THREE.BufferAttribute(new Float32Array(3 * vertices), 3);
+      const attribute: THREE.BufferAttribute = new THREE.BufferAttribute(
+        new Float32Array(3 * vertices),
+        3,
+      );
       attribute.setUsage(THREE.DynamicDrawUsage);
       geometry.setAttribute(name, attribute);
     }
     if (surface.coordinates) {
-      const names: readonly string[] = Object.keys(model?.geometry.attributes ?? {}).filter((name): boolean => /^uv\d*$/.test(name));
-      for (const name of new Set(["uv", ...names])) geometry.setAttribute(name, new THREE.BufferAttribute(surface.coordinates, 2));
+      const names: readonly string[] = Object.keys(model?.geometry.attributes ?? {}).filter(
+        (name): boolean => /^uv\d*$/.test(name),
+      );
+      for (const name of new Set(["uv", ...names]))
+        geometry.setAttribute(name, new THREE.BufferAttribute(surface.coordinates, 2));
       return;
     }
     clearDrawFaults(mesh, "loose-cut-unknown");
@@ -135,7 +174,13 @@ function prepareMatter(
       const last: number = sides[0]!.length / size - 1;
       for (const [vertex, point] of surface.points.entries()) {
         const from: number = Math.min(point, last);
-        values.set(sides[surface.sides[vertex]!]!.subarray(size * from, size * (from + 1)), size * vertex);
+        values.set(
+          sides[surface.sides[vertex]!]!.subarray(
+            size * from,
+            size * (from + 1),
+          ),
+          size * vertex,
+        );
       }
       geometry.setAttribute(name, new THREE.BufferAttribute(values, size));
     }
@@ -149,7 +194,10 @@ function prepareMatter(
     learn: (blocks): void => {
       let cells: Uint32Array | null = null;
       let last: readonly IPaint[] = paint;
-      for (const block of [...blocks].sort((a, b): number => a.interval.start - b.interval.start)) {
+      for (
+        const block of
+        [...blocks].sort((a, b): number => a.interval.start - b.interval.start)
+      ) {
         cells = block.cells ?? cells;
         if (block.from) last = cutPaint(last, block.from);
         known.set(cells, last);
@@ -188,9 +236,15 @@ function prepareMatter(
 }
 
 /** The surface around the matter by some cells, or by those of its rig. */
-function surfaceOf(loose: Matter, cells: Uint32Array | null, places: Float32Array): ILooseSurface {
-  if (loose.type === "sheet") return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
-  if (loose.type === "volume") return looseVolume(cells ?? loose.tetrahedra, places);
+function surfaceOf(
+  loose: Matter,
+  cells: Uint32Array | null,
+  places: Float32Array,
+): ILooseSurface {
+  if (loose.type === "sheet")
+    return looseSheet(cells ?? loose.triangles, loose.thickness, places.length / 3);
+  if (loose.type === "volume")
+    return looseVolume(cells ?? loose.tetrahedra, places);
   const last: number = places.length / 3 - 1;
   return looseCord(cells ?? [
     ...Array.from({ length: last }, (_, i): readonly number[] => [i, i + 1]).flat(),
@@ -199,11 +253,16 @@ function surfaceOf(loose: Matter, cells: Uint32Array | null, places: Float32Arra
 }
 
 /** The meshes of a part without those of the parts below it. */
-function meshesOf(part: THREE.Object3D | undefined, parts: ReadonlySet<THREE.Object3D>): readonly THREE.Mesh[] {
+function meshesOf(
+  part: THREE.Object3D | undefined,
+  parts: ReadonlySet<THREE.Object3D>,
+): readonly THREE.Mesh[] {
   if (!part) return [];
   return [
     ...(isMesh(part) ? [part] : []),
-    ...part.children.filter((child): boolean => !parts.has(child)).flatMap((child): readonly THREE.Mesh[] => meshesOf(child, parts)),
+    ...part.children.filter((child): boolean => !parts.has(child)).flatMap((
+      child,
+    ): readonly THREE.Mesh[] => meshesOf(child, parts)),
   ];
 }
 
@@ -211,8 +270,13 @@ function materialOf(mesh: THREE.Mesh | undefined): THREE.Material | undefined {
   return Array.isArray(mesh?.material) ? mesh.material[0] : mesh?.material;
 }
 
-function plainMaterial(own: (resource: IOwnedResource) => void): THREE.Material {
-  const material: THREE.Material = new THREE.MeshStandardMaterial({ color: 0x808080, roughness: 1 });
+function plainMaterial(
+  own: (resource: IOwnedResource) => void,
+): THREE.Material {
+  const material: THREE.Material = new THREE.MeshStandardMaterial({
+    color: 0x808080,
+    roughness: 1,
+  });
   own(material);
   return material;
 }
@@ -227,6 +291,7 @@ function relative(object: THREE.Object3D, mesh: THREE.Object3D): THREE.Matrix4 {
 function moved(points: ArrayLike<number>, by: THREE.Matrix4): Float32Array {
   const out: Float32Array = new Float32Array(points.length);
   const at: THREE.Vector3 = new THREE.Vector3();
-  for (let first: number = 0; first < points.length; first += 3) at.fromArray(points, first).applyMatrix4(by).toArray(out, first);
+  for (let first: number = 0; first < points.length; first += 3)
+    at.fromArray(points, first).applyMatrix4(by).toArray(out, first);
   return out;
 }

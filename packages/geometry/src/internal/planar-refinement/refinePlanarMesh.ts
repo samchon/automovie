@@ -3,9 +3,6 @@ import type { AutoMovieVector2Tuple } from "@automovie/interface";
 import { incircleSolidChart } from "../solid-chart-mesh/incircleSolidChart";
 import { orientSolidChart } from "../solid-chart-mesh/orientSolidChart";
 
-/** Least distance of a lattice point from a drawn line or point, as a share of the spacing. The source's value. */
-const CLEARANCE: number = 0.56;
-
 /**
  * Fill a constrained Delaunay triangulation with a triangular lattice, so that
  * its outline keeps every vertex and gains none.
@@ -37,19 +34,21 @@ export function refinePlanarMesh(
   spacing: number,
   held: readonly (readonly [number, number])[] = [],
 ): [number, number, number][] {
-  if (!(spacing > 0))
-    throw new RangeError("Expected a positive spacing.");
+  if (!(spacing > 0)) throw new RangeError("Expected a positive spacing.");
   /** The corner across each directed edge. An edge of the outline has no reverse. */
   const across: Map<number, number> = new Map();
   for (const [a, b, c] of triangles) put(a, b, c);
-  const fixed: Set<number> = new Set(held.flatMap(([a, b]) => [side(a, b), side(b, a)]));
+  const fixed: Set<number> = new Set(
+    held.flatMap(([a, b]) => [side(a, b), side(b, a)]),
+  );
   const outline: [AutoMovieVector2Tuple, AutoMovieVector2Tuple][] = [];
   for (const edge of across.keys()) {
     const [a, b] = ends(edge);
     if (!across.has(side(b, a))) outline.push([points[a]!, points[b]!]);
   }
   const lines: [AutoMovieVector2Tuple, AutoMovieVector2Tuple][] = [
-    ...outline, ...held.map(([a, b]): [AutoMovieVector2Tuple, AutoMovieVector2Tuple] => [points[a]!, points[b]!]),
+    ...outline,
+    ...held.map(([a, b]): [AutoMovieVector2Tuple, AutoMovieVector2Tuple] => [points[a]!, points[b]!]),
   ];
   if (!outline.length) return [];
   // A point that stands alone, such as a button's, keeps the lattice off as a line does.
@@ -58,24 +57,47 @@ export function refinePlanarMesh(
     if (!drawn.has(points[v]!)) lines.push([points[v]!, points[v]!]);
 
   const reach: number = CLEARANCE * spacing;
-  const left: number = outline.reduce((least, [a]) => Math.min(least, a[0]), Infinity);
-  const right: number = outline.reduce((most, [a]) => Math.max(most, a[0]), -Infinity);
-  const low: number = outline.reduce((least, [a]) => Math.min(least, a[1]), Infinity);
-  const high: number = outline.reduce((most, [a]) => Math.max(most, a[1]), -Infinity);
+  const left: number = outline.reduce(
+    (least, [a]) => Math.min(least, a[0]),
+    Infinity,
+  );
+  const right: number = outline.reduce(
+    (most, [a]) => Math.max(most, a[0]),
+    -Infinity,
+  );
+  const low: number = outline.reduce(
+    (least, [a]) => Math.min(least, a[1]),
+    Infinity,
+  );
+  const high: number = outline.reduce(
+    (most, [a]) => Math.max(most, a[1]),
+    -Infinity,
+  );
   const rise: number = spacing * Math.sqrt(0.75);
   let last: number = across.keys().next().value!;
   for (let row: number = 1; low + row * rise < high; ++row) {
     const y: number = low + row * rise;
-    const near = lines.filter(([a, b]) => Math.min(a[1], b[1]) <= y + reach && Math.max(a[1], b[1]) >= y - reach);
+    const near = lines.filter(
+      ([a, b]) => Math.min(a[1], b[1]) <= y + reach && Math.max(a[1], b[1]) >= y - reach,
+    );
     const crossings: number[] = outline
       .filter(([a, b]) => a[1] > y !== b[1] > y)
       .map(([a, b]) => a[0] + (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]))
       .sort((p, q) => p - q);
     let passed: number = 0;
-    for (let column: number = 1; left + (column - 0.5) * spacing < right; ++column) {
-      const p: AutoMovieVector2Tuple = [left + (column - (row % 2) / 2) * spacing, y];
+    for (
+      let column: number = 1;
+      left + (column -
+      0.5) * spacing < right;
+      ++column
+    ) {
+      const p: AutoMovieVector2Tuple = [
+        left + (column - (row % 2) / 2) * spacing,
+        y,
+      ];
       while (passed < crossings.length && crossings[passed]! <= p[0]) ++passed;
-      if (passed % 2 === 1 && near.every(([a, b]) => gap(p, a, b) >= reach)) insert(p);
+      if (passed % 2 === 1 && near.every(([a, b]) => gap(p, a, b) >= reach))
+        insert(p);
     }
   }
   const faces: [number, number, number][] = [];
@@ -100,7 +122,9 @@ export function refinePlanarMesh(
     return orientSolidChart(points[a]!, points[b]!, p);
   }
   /** Walk to the face that holds a point. A walk that leaves a concave piece is replaced by a search. */
-  function locate(p: AutoMovieVector2Tuple): [number, number, number] | undefined {
+  function locate(
+    p: AutoMovieVector2Tuple,
+  ): [number, number, number] | undefined {
     let edge: number = last;
     for (let step: number = 0; step < across.size; ++step) {
       const [a, b] = ends(edge);
@@ -113,7 +137,14 @@ export function refinePlanarMesh(
     }
     for (const [candidate, c] of across) {
       const [a, b] = ends(candidate);
-      if (a < b && a < c && turn(a, b, p) >= 0 && turn(b, c, p) >= 0 && turn(c, a, p) >= 0) return [a, b, c];
+      if (
+        a < b &&
+        a < c &&
+        turn(a, b, p) >= 0 &&
+        turn(b, c, p) >= 0 &&
+        turn(c, a, p) >= 0
+      )
+        return [a, b, c];
     }
     return undefined;
   }
@@ -142,7 +173,10 @@ export function refinePlanarMesh(
       put(l, j, v);
       flip([side(j, k), side(k, i), side(i, l), side(l, j)]);
     }
-    last = across.has(last) ? last : [side(v, a), side(v, b), side(v, c)].find((edge) => across.has(edge))!;
+    last =
+      across.has(last) ? last : [side(v, a), side(v, b), side(v, c)].find((
+      edge,
+    ) => across.has(edge))!;
   }
   function flip(queue: number[]): void {
     while (queue.length) {
@@ -151,7 +185,11 @@ export function refinePlanarMesh(
       const c: number | undefined = across.get(edge);
       const d: number | undefined = across.get(side(b, a));
       if (c === undefined || d === undefined || fixed.has(edge)) continue;
-      if (incircleSolidChart(points[a]!, points[b]!, points[c]!, points[d]!) <= 0) continue;
+      if (
+        incircleSolidChart(points[a]!, points[b]!, points[c]!, points[d]!) <=
+        0
+      )
+        continue;
       drop(a, b, c);
       drop(b, a, d);
       put(c, d, b);
@@ -160,6 +198,9 @@ export function refinePlanarMesh(
     }
   }
 }
+
+/** Least distance of a lattice point from a drawn line or point, as a share of the spacing. The source's value. */
+const CLEARANCE: number = 0.56;
 
 /** More vertices than an array of faces could join. Keeps the key of an edge an exact integer. */
 const STRIDE: number = 0x400_0000;
@@ -173,10 +214,19 @@ function ends(edge: number): [number, number] {
 }
 
 /** Distance from a point to a segment. */
-function gap(p: AutoMovieVector2Tuple, a: AutoMovieVector2Tuple, b: AutoMovieVector2Tuple): number {
+function gap(
+  p: AutoMovieVector2Tuple,
+  a: AutoMovieVector2Tuple,
+  b: AutoMovieVector2Tuple,
+): number {
   const x: number = b[0] - a[0];
   const y: number = b[1] - a[1];
-  const along: number = ((p[0] - a[0]) * x + (p[1] - a[1]) * y) / (x * x + y * y || 1);
+  const along: number = ((p[0] -
+    a[0]) * x +
+    (p[1] -
+    a[1]) * y) /
+    (x * x + y * y ||
+    1);
   const t: number = Math.min(1, Math.max(0, along));
   return Math.hypot(a[0] + t * x - p[0], a[1] + t * y - p[1]);
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieRigMass, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieRigMass,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsTreeSweep } from "../../services/AutoMovieKinematicsTreeSweep";
 import type { StagedFinding } from "../staged-answers/StagedFinding";

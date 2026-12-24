@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieJointPose,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";
@@ -17,8 +17,14 @@ export function layJoints(
   const pose: IAutoMoviePose | undefined = subject.motion?.pose;
   const shaped: IAutoMoviePose = {
     ...(pose ?? { skeleton: rig.skeleton.id, root: null }),
-    joints: [...(pose?.joints ?? []).filter(({ bone }) => !laid.has(bone)), ...laid.values()],
+    joints: [
+      ...(pose?.joints ?? []).filter(({ bone }) => !laid.has(bone)),
+      ...laid.values(),
+    ],
   };
-  return { ...subject, bones: rig.resolve(shaped),
-    motion: { pose: shaped, expression: subject.motion?.expression ?? null } };
+  return {
+    ...subject,
+    bones: rig.resolve(shaped),
+    motion: { pose: shaped, expression: subject.motion?.expression ?? null },
+  };
 }

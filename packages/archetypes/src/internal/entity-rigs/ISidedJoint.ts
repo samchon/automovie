@@ -1,4 +1,7 @@
-import type { IAutoMovieAngleRange, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieAngleRange,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 /** What a mirror reads of a joint, whatever its kind. */
 export interface ISidedJoint {

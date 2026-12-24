@@ -4,10 +4,10 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieBodyMeasure,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieBodyMeasure,
+  IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -15,10 +15,6 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import { motionFailure } from "../motion/motionFailure";
 import type { IClockFacts } from "../performance/IClockFacts";
 import type { ILadderClimbClock } from "./ILadderClimbClock";
-
-// OSHA 1910.23(b)(2) fixed-ladder rung spacing bounds in metres.
-const MIN_SPACING = 0.25;
-const MAX_SPACING = 0.36;
 
 /**
  * Resolve a fixed ladder's measured affordances and plan the four-beat
@@ -33,7 +29,13 @@ export function prepareLadderClimbClock(input: {
 }): IAutoMovieResult<ILadderClimbClock, Registry.IRelative<string>, null> {
   const { part, entry, seconds, stations, measure } = input;
   const owner = "motion.climb";
-  const fail = (kind: string, field: string, value: string | number | null, expected: string, reason: string) =>
+  const fail = (
+    kind: string,
+    field: string,
+    value: string | number | null,
+    expected: string,
+    reason: string,
+  ) =>
     motionFailure(owner, kind, value, expected, reason, ["props", field]);
 
   if (part.props.route.type !== "ladder")
@@ -61,7 +63,9 @@ export function prepareLadderClimbClock(input: {
       "Descending from elevated holds requires an entered ladder base.");
 
   // Verify ladder is a fixed prop with measured rungs and rails.
-  const ladderRoot = stations.find((s) => s.id === ladder && s.site === undefined);
+  const ladderRoot = stations.find(
+    (s) => s.id === ladder && s.site === undefined,
+  );
   if (!ladderRoot)
     return fail("reference", "ladder", ladder, "a fixed ladder prop",
       "The ladder must be a fixed prop with measured affordances.");
@@ -84,8 +88,12 @@ export function prepareLadderClimbClock(input: {
     return fail("reference", "ladder", ladder, "consecutive numbered crossbars from one",
       "The fixed ladder lacks consecutive numbered rung affordances.");
 
-  const leftRailSite = stations.find((s) => s.id === ladder && s.site === holds.rails[0]);
-  const rightRailSite = stations.find((s) => s.id === ladder && s.site === holds.rails[1]);
+  const leftRailSite = stations.find(
+    (s) => s.id === ladder && s.site === holds.rails[0],
+  );
+  const rightRailSite = stations.find(
+    (s) => s.id === ladder && s.site === holds.rails[1],
+  );
   if (!leftRailSite || !rightRailSite)
     return fail("reference", "ladder", ladder, "both declared rail affordances",
       "The fixed ladder must declare both side rails.");
@@ -124,21 +132,38 @@ export function prepareLadderClimbClock(input: {
 
   // Derive climber-facing horizontal basis from actual world positions so arbitrary
   // ladder yaw (0, 180, etc.) assigns left/right rails in climber space consistently.
-  const ladderCenter: Vector = { x: firstRung.position.x, y: entry.position.y, z: firstRung.position.z };
-  const railDelta = V.subtract(leftRailSite.frame.position, rightRailSite.frame.position);
+  const ladderCenter: Vector = {
+    x: firstRung.position.x,
+    y: entry.position.y,
+    z: firstRung.position.z,
+  };
+  const railDelta = V.subtract(
+    leftRailSite.frame.position,
+    rightRailSite.frame.position,
+  );
   const railHoriz = Math.hypot(railDelta.x, railDelta.z);
   if (!(railHoriz > 0))
     return fail("reference", "ladder", ladder, "distinct side rails",
       "The ladder side rails coincide horizontally.");
-  const railAxis: Vector = { x: railDelta.x / railHoriz, y: 0, z: railDelta.z / railHoriz };
+  const railAxis: Vector = {
+    x: railDelta.x / railHoriz,
+    y: 0,
+    z: railDelta.z / railHoriz,
+  };
   const candA: Vector = { x: -railAxis.z, y: 0, z: railAxis.x };
   const toClimber = V.subtract(entry.position, ladderCenter);
   const dotA = toClimber.x * candA.x + toClimber.z * candA.z;
   const front: Vector = dotA >= 0 ? candA : { x: -candA.x, y: 0, z: -candA.z };
   const climberForward: Vector = { x: -front.x, y: 0, z: -front.z };
   // Right-handed: up (0,1,0) x forward = climber's anatomical left (+X in local frame).
-  const climberLeft: Vector = { x: climberForward.z, y: 0, z: -climberForward.x };
-  const climbRotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(V.heading(climberForward));
+  const climberLeft: Vector = {
+    x: climberForward.z,
+    y: 0,
+    z: -climberForward.x,
+  };
+  const climbRotation = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    V.heading(climberForward),
+  );
 
   // Validate climber stance relative to the ladder.
   const standoff = toClimber.x * front.x + toClimber.z * front.z;
@@ -164,7 +189,8 @@ export function prepareLadderClimbClock(input: {
       "The climber is laterally outside the ladder rails.");
 
   const entryForward = Q.rotateVector(entry.rotation, { x: 0, y: 0, z: 1 });
-  const facingCos = entryForward.x * climberForward.x + entryForward.z * climberForward.z;
+  const facingCos = entryForward.x * climberForward.x +
+    entryForward.z * climberForward.z;
   if (facingCos < Math.cos(facing * Q.DEG2RAD))
     return fail("reach", "ladder", Math.acos(Math.max(-1, Math.min(1, facingCos))) / Q.DEG2RAD,
       "facing the ladder within " + facing + " degrees",
@@ -182,7 +208,9 @@ export function prepareLadderClimbClock(input: {
   const rB = railInfo(rightRailSite);
   const aLeftDot = (rA.position.x - ladderCenter.x) * climberLeft.x +
     (rA.position.z - ladderCenter.z) * climberLeft.z;
-  const rails = aLeftDot >= 0 ? { left: rA, right: rB } : { left: rB, right: rA };
+  const rails = aLeftDot >= 0
+    ? { left: rA, right: rB }
+    : { left: rB, right: rA };
 
   // Validate optional landing for climbLadderAccess.
   let resolvedLanding: ILadderClimbClock["landing"];
@@ -190,7 +218,9 @@ export function prepareLadderClimbClock(input: {
     if (landing.direction === "down")
       return fail("service", "landing", landing.direction, "an ascending access onto the landing",
         "Descending off a landing requires an entered landing stance.");
-    const surface = stations.find((s) => s.id === landing.prop && s.site === landing.point);
+    const surface = stations.find(
+      (s) => s.id === landing.prop && s.site === landing.point,
+    );
     if (!surface)
       return fail("reference", "landing", landing.prop, "a fixed landing prop and surface site",
         "The landing surface is missing or not fixed.");
@@ -201,7 +231,8 @@ export function prepareLadderClimbClock(input: {
     // staying inside the declared surface depth so the hands can hold the rails
     // during transfer before standing upright on the landing.
     const toSurface = V.subtract(surface.frame.position, ladderCenter);
-    const alongLanding = toSurface.x * climberForward.x + toSurface.z * climberForward.z;
+    const alongLanding = toSurface.x * climberForward.x +
+      toSurface.z * climberForward.z;
     const halfDepth = surface.depth !== undefined ? surface.depth / 2 : 0;
     const edgeDist = Math.max(0, alongLanding - halfDepth);
     if (halfDepth > 0 && 2 * halfDepth < footLength)
@@ -210,7 +241,10 @@ export function prepareLadderClimbClock(input: {
     // Leave room for a forefoot on either side of the ankle while turning
     // off the rails, bounded by the available deck beyond the heel.
     const desiredDist = halfDepth > 0
-      ? Math.min(edgeDist + Math.max(heel, footLength - heel), alongLanding + halfDepth - (footLength - heel))
+      ? Math.min(
+          edgeDist + Math.max(heel, footLength - heel),
+          alongLanding + halfDepth - (footLength - heel),
+        )
       : alongLanding;
     const stand: Vector = halfDepth > 0 && desiredDist < alongLanding
       ? {
@@ -219,11 +253,13 @@ export function prepareLadderClimbClock(input: {
         z: surface.frame.position.z - climberForward.z * (alongLanding - desiredDist),
       }
       : V.copy(surface.frame.position);
-    resolvedLanding = { prop: landing.prop, point: landing.point, frame: surface.frame, stand };
+    resolvedLanding =
+      { prop: landing.prop, point: landing.point, frame: surface.frame, stand };
   }
 
   // Choose initial hand hold near shoulder height above entry floor.
-  let startHandRung = Math.round((entry.position.y + shoulderHeight - firstRung.position.y) / spacing) + 1;
+  let startHandRung = Math.round((entry.position.y + shoulderHeight - firstRung.position.y) / spacing) +
+    1;
   if (grips === "rungs") {
     if (resolvedLanding) {
       // With a landing, hands transition to the side rails at the top so initial
@@ -233,7 +269,11 @@ export function prepareLadderClimbClock(input: {
       const maxStart = rungSites.length - rungs;
       startHandRung = Math.min(startHandRung, maxStart);
     }
-    if (!resolvedLanding && (startHandRung < 2 || startHandRung + rungs > rungSites.length))
+    if (
+      !resolvedLanding &&
+      (startHandRung < 2 ||
+      startHandRung + rungs > rungSites.length)
+    )
       return fail("reach", "rungs", rungs, "enough rungs above the initial hand hold",
         "The ladder has too few rungs above the hands for this climb.");
     if (rungs > rungSites.length)
@@ -263,30 +303,47 @@ export function prepareLadderClimbClock(input: {
   for (let k = 1; k <= rungs; ++k) {
     const handRung = startHandRung + k;
     const onRail = grips === "rails" || handRung > rungSites.length;
-    const height = onRail ? Math.min(highestGrip, startHandHeight + k * spacing)
+    const height = onRail
+      ? Math.min(highestGrip, startHandHeight + k * spacing)
       : rungSites[handRung - 1]!.position.y;
     for (const side of order) {
-      drafts.push({ kind: "move", limb: `${side}Hand`, rung: onRail ? undefined : handRung, height, onRail });
+      drafts.push({
+        kind: "move",
+        limb: `${side}Hand`,
+        rung: onRail ? undefined : handRung,
+        height,
+        onRail,
+      });
       drafts.push({ kind: "move", limb: `${side}Foot`, rung: k });
     }
   }
   if (resolvedLanding) {
-    const height = Math.min(highestGrip, resolvedLanding.frame.position.y + hipHeight);
-    for (const side of order) drafts.push({ kind: "move", limb: `${side}Hand`, height, onRail: true });
-    for (const side of order) drafts.push({ kind: "move", limb: `${side}Foot`, onLanding: true });
+    const height = Math.min(
+      highestGrip,
+      resolvedLanding.frame.position.y + hipHeight,
+    );
+    for (const side of order)
+      drafts.push({ kind: "move", limb: `${side}Hand`, height, onRail: true });
+    for (const side of order)
+      drafts.push({ kind: "move", limb: `${side}Foot`, onLanding: true });
     drafts.push({ kind: "handsFree" });
   }
   const beats: ILadderClimbClock.IBeat[] = [];
   const anchors: Record<string, number> = {};
   const events: { name: string; filmSecond: number }[] = [];
   const limbCount: Record<ILadderClimbClock.Limb, number> = {
-    rightHand: 0, rightFoot: 0, leftHand: 0, leftFoot: 0,
+    rightHand: 0,
+    rightFoot: 0,
+    leftHand: 0,
+    leftFoot: 0,
   };
   let moveIndex = 0;
   let prevTime = 0;
   for (let i = 0; i < drafts.length; ++i) {
     const d = drafts[i]!;
-    const endTime = i + 1 === drafts.length ? seconds : seconds * ((i + 1) / drafts.length);
+    const endTime = i + 1 === drafts.length
+      ? seconds
+      : seconds * ((i + 1) / drafts.length);
     if (!(endTime > prevTime))
       return fail("timing", "end", seconds, "distinct climb beat boundaries",
         "The climb window cannot resolve the individual limb beats.");
@@ -332,10 +389,10 @@ export function prepareLadderClimbClock(input: {
   const exitPos: Vector = resolvedLanding
     ? V.copy(resolvedLanding.stand)
     : {
-      x: ladderCenter.x + front.x * backDist,
-      y: finalFootY,
-      z: ladderCenter.z + front.z * backDist,
-    };
+        x: ladderCenter.x + front.x * backDist,
+        y: finalFootY,
+        z: ladderCenter.z + front.z * backDist,
+      };
 
   return {
     success: true,
@@ -344,7 +401,10 @@ export function prepareLadderClimbClock(input: {
       grips,
       rungs,
       rungRadius,
-      standoff, footBreadth, handBreadth, forefoot: footLength - heel,
+      standoff,
+      footBreadth,
+      handBreadth,
+      forefoot: footLength - heel,
       clearWidth,
       spacing,
       ladderCenter,
@@ -352,7 +412,11 @@ export function prepareLadderClimbClock(input: {
       climberLeft,
       climbRotation,
       rails,
-      rungSites: rungSites.map(({ index, site, position }) => ({ index, site, position })),
+      rungSites: rungSites.map(({ index, site, position }) => ({
+        index,
+        site,
+        position,
+      })),
       ...(resolvedLanding ? { landing: resolvedLanding } : {}),
       startHandRung,
       startHandHeight,
@@ -368,3 +432,7 @@ export function prepareLadderClimbClock(input: {
     },
   };
 }
+// OSHA 1910.23(b)(2) fixed-ladder rung spacing bounds in metres.
+const MIN_SPACING = 0.25;
+
+const MAX_SPACING = 0.36;

@@ -16,5 +16,9 @@ export function forwardPieces(
 ): Pick<ITimingPieces, "times" | "coefficients"> {
   const { from, to, start, end }: ITimingStretch = stretch;
   const speeds: number = start + end;
-  return evenPieces(stretch, speeds > 0 ? Math.min(duration / 2, (to - from) / speeds) : duration / 2, duration);
+  return evenPieces(
+    stretch,
+    speeds > 0 ? Math.min(duration / 2, (to - from) / speeds) : duration / 2,
+    duration,
+  );
 }

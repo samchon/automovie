@@ -11,5 +11,7 @@ export interface IJoiningDigit {
   /** The farthest that a point of a segment can be from a joint before it, in metres, by joint and segment. */
   readonly levers: readonly (readonly number[])[];
   /** Where the segments' cores are in the hand with the joints at these angles. */
-  place(joints: readonly IAutoMovieJointPose[]): readonly (readonly [Vector, Vector])[];
+  place(
+    joints: readonly IAutoMovieJointPose[],
+  ): readonly (readonly [Vector, Vector])[];
 }

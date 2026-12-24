@@ -14,9 +14,6 @@ import { smoothstep } from "../unit-step/smoothstep";
 import { prepareSkinEvaluation } from "./prepareSkinEvaluation";
 import { restoreSkinOffset } from "./restoreSkinOffset";
 
-/** Relative distance from a fold's middle up to which its share is whole. */
-const PLATEAU: number = 0.38;
-
 /**
  * Prepare the fairing of a skin's folds as rest displacements.
  *
@@ -59,7 +56,10 @@ export function prepareSkinFolds(
   for (let i: number = 0; i < moved.length; ++i) {
     const v: number = moved[i]!;
     places.forEach(
-      ({ center, radius, share: whole }: IAutoMovieMeshSkinCorrectives.IFold, k) => {
+      (
+        { center, radius, share: whole }: IAutoMovieMeshSkinCorrectives.IFold,
+        k,
+      ) => {
         const s: number =
           whole *
           bell((positions[3 * v]! - center.x) / radius.x) *
@@ -78,7 +78,9 @@ export function prepareSkinFolds(
   const near: Uint8Array = new Uint8Array(share.length);
   for (let t: number = 0; t < indices.length; t += 3) {
     const [a, b, c]: readonly [number, number, number] = [
-      indices[t]!, indices[t + 1]!, indices[t + 2]!,
+      indices[t]!,
+      indices[t + 1]!,
+      indices[t + 2]!,
     ];
     if (share[a] !== 0 || share[b] !== 0 || share[c] !== 0)
       for (const v of [a, b, c]) near[v] = 1;
@@ -140,14 +142,17 @@ export function prepareSkinFolds(
     rings.flatMap((ring): number[] => [...ring]),
   );
   const shares: Float64Array = Float64Array.from(
-    { length: count }, (_, i): number => share[nodes[i]![0]!]!,
+    { length: count },
+    (_, i): number => share[nodes[i]![0]!]!,
   );
 
   const stride: number = skin.influences ?? 4;
   const sources: number[] = nodes.map((copies) => copies[0]!);
   const evaluate: ReturnType<typeof prepareSkinEvaluation> = prepareSkinEvaluation(
     {
-      positions: sources.flatMap((v) => [0, 1, 2].map((k) => positions[3 * v + k]!)),
+      positions: sources.flatMap((v) =>
+        [0, 1, 2].map((k) => positions[3 * v + k]!),
+      ),
       normals: null,
       uvs: null,
       indices: null,
@@ -179,10 +184,15 @@ export function prepareSkinFolds(
     );
     if (gains.every((gain) => gain === 0)) return;
     sources.forEach((v, i) => {
-      for (let k: number = 0; k < 3; ++k) shift[3 * i + k] = offsets[3 * v + k]!;
+      for (let k: number = 0; k < 3; ++k)
+        shift[3 * i + k] = offsets[3 * v + k]!;
     });
     // The folds' nodes come first, so the matrices end with them.
-    evaluate(posed, helperPoses, undefined, shift)(undefined, matrices, blended);
+    evaluate(posed, helperPoses, undefined, shift)(
+      undefined,
+      matrices,
+      blended,
+    );
     points.set(blended);
     for (let pass: number = 0; pass < passes; ++pass) {
       gains.forEach((gain, k) => {
@@ -196,7 +206,8 @@ export function prepareSkinFolds(
     }
     gains.forEach((gain, k) => {
       if (gain !== 0)
-        for (let i: number = spans[k]!; i < spans[k + 1]!; ++i) restore(i, offsets);
+        for (let i: number = spans[k]!; i < spans[k + 1]!; ++i)
+          restore(i, offsets);
     });
   };
 
@@ -234,7 +245,11 @@ export function prepareSkinFolds(
 
   /** The place in `spots` of a vertex's position. */
   function find(v: number): number | undefined {
-    for (let at: number | undefined = last.get(sumOf(v)); at !== undefined && at !== -1; at = before[at]) {
+    for (
+      let at: number | undefined = last.get(sumOf(v));
+      at !== undefined && at !== -1;
+      at = before[at]
+    ) {
       const one: number = spots[at]!;
       if (
         positions[3 * one] === positions[3 * v] &&
@@ -248,13 +263,24 @@ export function prepareSkinFolds(
 
   /** A number that equal positions share and few others do. */
   function sumOf(v: number): number {
-    return positions[3 * v]! + Math.E * positions[3 * v + 1]! + Math.PI * positions[3 * v + 2]!;
+    return positions[3 *
+      v]! +
+      Math.E * positions[3 * v +
+      1]! +
+      Math.PI * positions[3 * v +
+      2]!;
   }
 
   function row(values: ArrayLike<number>, v: number): number[] {
-    return Array.from({ length: stride }, (_, k): number => values[stride * v + k]!);
+    return Array.from(
+      { length: stride },
+      (_, k): number => values[stride * v + k]!,
+    );
   }
 }
+
+/** Relative distance from a fold's middle up to which its share is whole. */
+const PLATEAU: number = 0.38;
 
 function bell(distance: number): number {
   return smoothstep(

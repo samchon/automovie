@@ -1,8 +1,8 @@
-import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
-import { bracketedCrossing } from "../numeric-search/bracketedSearch/bracketedCrossing";
 import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import { swingConeAngle } from "./swingConeAngle";
+import { bracketedCrossing } from "../numeric-search/bracketedSearch/bracketedCrossing";
 import { CONE_HALVINGS } from "./CONE_HALVINGS";
+import { ROM_TOLERANCE } from "./ROM_TOLERANCE";
+import { swingConeAngle } from "./swingConeAngle";
 
 export function prepareSwingConeBlend(
   anchorFlexion: number,

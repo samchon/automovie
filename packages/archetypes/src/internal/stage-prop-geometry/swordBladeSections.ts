@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelShapeLoft } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelShapeLoft,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeSword } from "../../models/weapons/AutoMovieArchetypeSword";
 import { quantity } from "../authored-measures/quantity";
@@ -38,7 +41,10 @@ export function swordBladeSections(
       shape.curve * at * (1 - at),
       scaled(0.5 * shape.pointPlace * lean, width),
     );
-    const across = (share: number): Bind => sum(middle, scaled(share * broad, width));
+    const across = (share: number): Bind => sum(
+      middle,
+      scaled(share * broad, width),
+    );
     const ridge: number = 0.5 * shape.thickness * thick;
     const back: number = shape.double ? half : ridge * shape.spine;
     // The shoulder lies level on the guard once the blade is turned back.

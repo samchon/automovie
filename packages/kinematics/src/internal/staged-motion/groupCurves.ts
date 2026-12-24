@@ -21,21 +21,38 @@ export function groupCurves(
   still: Float64Array,
 ): readonly ITimeGroup[] {
   const buckets: Map<string, number[][]> = new Map();
-  for (const [number, { times, width, coefficients, repeats }] of curves.entries()) {
+  for (
+    const [number, { times, width, coefficients, repeats }] of
+    curves.entries()
+  ) {
     const place: number = places[number]!;
     if (place < 0) continue;
-    if (times.length === 2 && isStill(coefficients, width) && (!repeats || repeats.rise.every((one) => one === 0))) {
-      for (let component: number = 0; component < width; ++component) still[place + component] = coefficients[4 * component]!;
+    if (
+      times.length === 2 &&
+      isStill(coefficients, width) &&
+      (!repeats ||
+      repeats.rise.every((
+      one,
+    ) => one === 0))
+    ) {
+      for (let component: number = 0; component < width; ++component)
+        still[place +
+        component] = coefficients[4 *
+        component]!;
       continue;
     }
     const key: string = `${passesOf(curves[number]!)} ${times.length} ${times[0]!} ${times[times.length >> 1]!} ${times[times.length - 1]!}`;
     const bucket: number[][] = buckets.get(key) ?? [];
     buckets.set(key, bucket);
-    const group: number[] | undefined = bucket.find((one) => equalNumbers(curves[one[0]!]!.times, times));
+    const group: number[] | undefined = bucket.find((one) =>
+      equalNumbers(curves[one[0]!]!.times, times),
+    );
     if (group) group.push(number);
     else bucket.push([number]);
   }
-  return [...buckets.values()].flat().map((numbers) => layGroup(curves, places, numbers));
+  return [...buckets.values()].flat().map((numbers) =>
+    layGroup(curves, places, numbers),
+  );
 }
 
 function layGroup(
@@ -45,15 +62,22 @@ function layGroup(
 ): ITimeGroup {
   const first: IAutoMovieStagedCurve = curves[numbers[0]!]!;
   const { times } = first;
-  const width: number = numbers.reduce((sum, number) => sum + curves[number]!.width, 0);
-  const coefficients: Float64Array = new Float64Array(4 * width * (times.length - 1));
+  const width: number = numbers.reduce(
+    (sum, number) => sum + curves[number]!.width,
+    0,
+  );
+  const coefficients: Float64Array = new Float64Array(
+    4 * width * (times.length - 1),
+  );
   const rises: Float64Array = new Float64Array(width);
   const slots: Int32Array = new Int32Array(width);
   let column: number = 0;
   for (const number of numbers) {
     const own: IAutoMovieStagedCurve = curves[number]!;
     if (own.repeats) rises.set(own.repeats.rise, column);
-    for (let component: number = 0; component < own.width; ++component) slots[column + component] = places[number]! + component;
+    for (let component: number = 0; component < own.width; ++component)
+      slots[column +
+      component] = places[number]! + component;
     for (let piece: number = 0; piece < times.length - 1; ++piece)
       coefficients.set(own.coefficients.subarray(4 * own.width * piece, 4 * own.width * (piece + 1)), 4 * (width * piece + column));
     column += own.width;

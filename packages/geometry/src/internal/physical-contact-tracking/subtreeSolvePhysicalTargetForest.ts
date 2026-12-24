@@ -14,7 +14,10 @@ export function subtreeSolvePhysicalTargetForest(
     seen.add(parent);
     ordered.push(parent);
     const row = children.get(parent);
-    if (row) for (let index = row.length - 1; index >= 0; --index) pending.push(row[index]!);
+    if (row)
+      for (let index = row.length -
+      1; index >= 0; --index)
+      pending.push(row[index]!);
   }
   return ordered;
 }

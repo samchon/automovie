@@ -1,20 +1,23 @@
+import type {
+  AutoMovieVector2Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
+import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import type { AutoMovieVector2Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import { insertSolidMeshPoints } from "../solid-chart-mesh/insertSolidMeshPoints";
 import { legalizeSolidMesh } from "../solid-chart-mesh/legalizeSolidMesh";
 import { triangulateSolidBoundary } from "../solid-chart-mesh/triangulateSolidBoundary";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
 import { regionSolidMesh } from "../solid-construction/regionSolidMesh";
 import type { ISolidMeshPlanComponent } from "./ISolidMeshPlanComponent";
-
 import { solidMeshPlanCentroid } from "./solidMeshPlanCentroid";
 import { solidMeshPlanJoin } from "./solidMeshPlanJoin";
 import { solidMeshPlanRefused } from "./solidMeshPlanRefused";
-import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
-import type { IAutoMovieSolidMeshPlan } from "../../geometry/solid/IAutoMovieSolidMeshPlan";
 
 const mapGeometryFailureReason = AutoMovieGeometryResultOperations.mapGeometryFailureReason;
 const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;
@@ -250,7 +253,9 @@ export function solidMeshPlanTriangulate(
       if (!strictCentroid(triangle)) continue;
       if (!keeps(scProbe[0], scProbe[1])) {
         const probe: Readonly<AutoMovieVector2Tuple> = [scProbe[0], scProbe[1]];
-        const cover: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(triangle);
+        const cover: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(
+          triangle,
+        );
         return refusePartition(
           `inserted triangle left the kept source partition; triangle ${JSON.stringify({ vertices: triangle.vertices, lifts: triangle.lifts, cover, probe })}`,
           probe,
@@ -266,7 +271,9 @@ export function solidMeshPlanTriangulate(
       }
     }
     if (unread >= 0) {
-      const cover: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(legal[unread]!);
+      const cover: Readonly<AutoMovieVector2Tuple>[] = coverSnapshot(
+        legal[unread]!,
+      );
       return solidMeshPlanRefused(
         `inserted grid triangle: visibility triangle has no represented strict centroid, nor any triangle of its constraint-bounded region; original vertices ${legal[unread]!.vertices.join("/")}; cover ${JSON.stringify(cover)}`,
       );

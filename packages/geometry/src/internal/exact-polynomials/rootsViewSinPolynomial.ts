@@ -1,9 +1,9 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";

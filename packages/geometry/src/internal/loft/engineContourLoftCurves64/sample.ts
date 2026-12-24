@@ -1,7 +1,7 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { at } from "./at";
 import type { IAutoMovieContourLoftCurves64 } from "../../../geometry/curve/IAutoMovieContourLoftCurves64";
+import { at } from "./at";
 
 /** Sample a closed polyline at evenly spaced phases from an offset. */
 export function sample(

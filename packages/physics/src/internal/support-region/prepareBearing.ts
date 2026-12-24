@@ -10,11 +10,17 @@ export function prepareBearing(
   middle: Vector,
 ): IBearing {
   // The axis farthest from the normal gives the best conditioned tangent.
-  const least: number = Math.min(Math.abs(normal.x), Math.abs(normal.y), Math.abs(normal.z));
+  const least: number = Math.min(
+    Math.abs(normal.x),
+    Math.abs(normal.y),
+    Math.abs(normal.z),
+  );
   const axis: Vector =
-    Math.abs(normal.x) === least ? { x: 1, y: 0, z: 0 }
-    : Math.abs(normal.y) === least ? { x: 0, y: 1, z: 0 }
-    : { x: 0, y: 0, z: 1 };
+    Math.abs(normal.x) === least
+      ? { x: 1, y: 0, z: 0 }
+      : Math.abs(normal.y) === least
+        ? { x: 0, y: 1, z: 0 }
+        : { x: 0, y: 0, z: 1 };
   return {
     arm: V.subtract(point, middle),
     normal,

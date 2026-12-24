@@ -10,8 +10,6 @@ import { FIRE_RING_SEGMENTS } from "./FIRE_RING_SEGMENTS";
 import { FIRE_RING_UNITS } from "./FIRE_RING_UNITS";
 import { declareFireRing } from "./declareFireRing";
 
-type Dimension = AutoMovieArchetypeFireRing.Dimension;
-
 /** Declare a campground fire ring. */
 export function createFireRingArchetype(
   params: AutoMovieArchetypeFireRing.IParams,
@@ -52,3 +50,5 @@ export function createFireRingArchetype(
   };
   return declareFireRing(draw, location, id, plates ?? FIRE_RING_SEGMENTS);
 }
+
+type Dimension = AutoMovieArchetypeFireRing.Dimension;

@@ -21,12 +21,6 @@ const RESTLESS: number = 0.015;
 const LIMIT: number = Math.ceil(2 / INTERVAL);
 /** Steps between two looks at its travel, the 100 ms of its `STRIDE`. */
 const STRIDE: number = Math.ceil(0.1 / INTERVAL);
-/** Newton steps of the first one, which falls onto the wearer. Those after it take what it leaves. */
-const FALL: number = 40;
-/** Share of the particles that must travel less than so many metres between two looks. */
-const SHARE: number = 0.95;
-const QUIET: number = 3e-3;
-
 /**
  * Let a cloth come to rest under its weight, fabric, supports and contacts by
  * implicit Euler steps that each start without velocity.
@@ -111,7 +105,14 @@ export function minimizeGarment(props: {
   const x: Float64Array = contacts.positions.subarray(0, size);
   const begin: Float64Array = new Float64Array(size);
   const { free, linear, progress, refresh, descend } = prepareGarmentDescent({
-    potential, contacts, masses, held, activation, offset, interval: INTERVAL, steps,
+    potential,
+    contacts,
+    masses,
+    held,
+    activation,
+    offset,
+    interval: INTERVAL,
+    steps,
   });
   const reduced: readonly number[] = stitches.map(([a, b]) =>
     masses[a]! * masses[b]! / (masses[a]! + masses[b]!));
@@ -119,12 +120,24 @@ export function minimizeGarment(props: {
   const terms: readonly IGarmentTerm[] = [
     holdGarmentLevels(x, levels ?? [], square),
     tieGarmentParticles(x, stitches, (i): number =>
-      approach ? approach.penalty() * reduced[i]! : square * GARMENT_STITCH),
+      approach ? approach.penalty() * reduced[i]! : square * GARMENT_STITCH,
+    ),
     tieGarmentParticles(x, ties, (): number => square * GARMENT_STITCH),
   ];
   let peak: number = Infinity;
-  const end = (step: number, settled: boolean, closed: boolean): ReturnType<typeof minimizeGarment> =>
-    ({ steps: step, ...progress(), acceleration: peak, linear: linear(), settled, closed });
+  const end = (
+    step: number,
+    settled: boolean,
+    closed: boolean,
+  ): ReturnType<typeof minimizeGarment> =>
+    ({
+      steps: step,
+      ...progress(),
+      acceleration: peak,
+      linear: linear(),
+      settled,
+      closed,
+    });
 
   if (props.wrapped) return settle();
   for (let step: number = 0; step < steps; ++step) {
@@ -132,7 +145,9 @@ export function minimizeGarment(props: {
     begin.set(x);
     free.set(x);
     if (!weightless)
-      for (let i: number = 0; i < masses.length; ++i) free[3 * i + 1]! -= square * weight;
+      for (let i: number = 0; i < masses.length; ++i)
+        free[3 * i +
+        1]! -= square * weight;
     const done: boolean | null = descend({
       terms,
       rest: (acceleration): boolean => {
@@ -170,23 +185,33 @@ export function minimizeGarment(props: {
     let quiet: number = 0;
     for (let step: number = 1; step <= LIMIT; ++step) {
       free.set(x);
-      for (let i: number = 0; i < masses.length; ++i) free[3 * i + 1]! -= square * weight;
+      for (let i: number = 0; i < masses.length; ++i)
+        free[3 * i +
+        1]! -= square * weight;
       // A step that uses up its Newton steps leaves a clear pose, and the next goes on from it.
       // It falls onto its wearer in the first one, and its many contacts must not stop it all at once.
-      descend({ terms, relaxing: true, ...(step === 1 && { travelling: true, limit: FALL }) });
+      descend({
+        terms,
+        relaxing: true,
+        ...(step === 1 && { travelling: true, limit: FALL }),
+      });
       if (step % STRIDE) continue;
       const travels: number[] = [];
       for (let i: number = 0; i < masses.length; ++i)
         if (!held.has(i)) travels.push(Math.hypot(
           x[3 * i]! - sampled[3 * i]!, x[3 * i + 1]! - sampled[3 * i + 1]!, x[3 * i + 2]! - sampled[3 * i + 2]!));
-      const travel: number = travels.sort((a, b) => a - b)[Math.floor(SHARE * (travels.length - 1))]!;
+      const travel: number = travels.sort((a, b) => a - b)[Math.floor(
+        SHARE * (travels.length - 1),
+      )]!;
       sampled.set(x);
       quiet = travel < QUIET ? quiet + 1 : 0;
       if (step >= LIMIT / 4 && quiet >= 3) {
         if (!props.refine?.(x)) return end(step, true, true);
         quiet = 0;
         stillest = undefined;
-      } else if (step >= LIMIT / 2 && travel < (stillest?.travel ?? Infinity)) stillest = { travel, pose: x.slice() };
+      } else if (step >= LIMIT / 2 && travel < (stillest?.travel ??
+        Infinity))
+        stillest = { travel, pose: x.slice() };
     }
     if (stillest) x.set(stillest.pose);
     refresh();
@@ -195,10 +220,16 @@ export function minimizeGarment(props: {
   /** Join the copies at once, unless a contact lies in their way. */
   function meet(): boolean {
     const target: Float64Array = props.close!(x);
-    for (let i: number = 0; i < size; ++i) contacts.steps[i] = target[i]! - x[i]!;
+    for (let i: number = 0; i < size; ++i)
+      contacts.steps[i] = target[i]! - x[i]!;
     if (contacts.advance(1) < 1) {
-      if (!approach?.stalled() || !projectGarmentSeams(contacts, stitches, target, steps)) return false;
-      for (let i: number = 0; i < size; ++i) contacts.steps[i] = target[i]! - x[i]!;
+      if (
+        !approach?.stalled() ||
+        !projectGarmentSeams(contacts, stitches, target, steps)
+      )
+        return false;
+      for (let i: number = 0; i < size; ++i)
+        contacts.steps[i] = target[i]! - x[i]!;
       if (contacts.advance(1) < 1) return false;
     }
     x.set(target);
@@ -209,7 +240,17 @@ export function minimizeGarment(props: {
   function gap(): number {
     let sum: number = 0;
     for (const [a, b] of stitches)
-      for (let k: number = 0; k < 3; ++k) sum += (x[3 * a + k]! - x[3 * b + k]!) ** 2;
+      for (let k: number = 0; k < 3; ++k)
+        sum += (x[3 * a +
+        k]! -
+        x[3 * b +
+        k]!) ** 2;
     return Math.sqrt(sum);
   }
 }
+/** Newton steps of the first one, which falls onto the wearer. Those after it take what it leaves. */
+const FALL: number = 40;
+/** Share of the particles that must travel less than so many metres between two looks. */
+const SHARE: number = 0.95;
+
+const QUIET: number = 3e-3;

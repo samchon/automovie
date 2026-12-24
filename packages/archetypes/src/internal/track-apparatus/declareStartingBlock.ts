@@ -14,13 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeStartingBlock.Dimension;
-type Affordance = AutoMovieArchetypeStartingBlock.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Pins under the rail where the author gives no count; authored. */
-const SPIKES: number = 5;
-
 /**
  * A rail back from the origin, pinned to the track, and on it two clamps that
  * slide. Each holds a covered plate at its side, which leans back by its angle
@@ -201,3 +194,10 @@ export function declareStartingBlock(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "metal" },
   };
 }
+type Dimension = AutoMovieArchetypeStartingBlock.Dimension;
+type Affordance = AutoMovieArchetypeStartingBlock.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Pins under the rail where the author gives no count; authored. */
+const SPIKES: number = 5;

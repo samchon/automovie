@@ -3,23 +3,11 @@ import type {
   IAutoMovieSurfaceNetwork,
 } from "@automovie/interface";
 
+import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { prepareSketchSection } from "../mesh-sweep/prepareSketchSection";
 import { positiveModulo } from "../scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { SURFACE_NETWORK_KEY_DIGITS } from "./SURFACE_NETWORK_KEY_DIGITS";
-import type { IAutoMovieSurfaceLayout } from "../../geometry/surface/IAutoMovieSurfaceLayout";
-
-/** Metadata carried from a network into its cage and subdivision table. */
-interface ISurfaceRigMetadata {
-  /** Cage-edge creases gathered from sketch knots, curves and rings. */
-  readonly creases: IAutoMovieSubdivisionCrease[];
-
-  /** Semantic ring loops by tag, in cage vertex order. */
-  readonly semanticLoops: Record<string, number[]>;
-
-  /** Semantic patch region face indices by tag. */
-  readonly patchTags: Record<string, number[]>;
-}
 
 /**
  * Gather crease sharpness and semantic tags from a laid-out surface network.
@@ -39,7 +27,10 @@ export function collectSurfaceRigMetadata(props: {
   readonly layout: IAutoMovieSurfaceLayout;
   readonly faces: readonly (readonly number[])[];
   readonly rings: Readonly<Record<string, number[]>>;
-  readonly count: (counts: IAutoMovieSurfaceNetwork.ICounts, what: string) => number;
+  readonly count: (
+    counts: IAutoMovieSurfaceNetwork.ICounts,
+    what: string,
+  ) => number;
 }): ISurfaceRigMetadata {
   const { network, layout, faces, rings, count } = props;
   const edges: Map<string, { from: number; to: number; sharpness: number }> =
@@ -83,7 +74,8 @@ export function collectSurfaceRigMetadata(props: {
     );
     for (let j: number = 0; j < rowCount; ++j)
       for (let i: number = 0; i < columnCount; ++i) {
-        const face: readonly number[] = faces[info.faces[j * columnCount + i]!]!;
+        const face: readonly number[] = faces[info.faces[j * columnCount +
+          i]!]!;
         const next: number = (i + 1) % used;
         grid[j]![i] = face[0]!;
         grid[j]![next] = face[1]!;
@@ -277,4 +269,16 @@ export function collectSurfaceRigMetadata(props: {
       }),
     );
   return { creases, semanticLoops, patchTags };
+}
+
+/** Metadata carried from a network into its cage and subdivision table. */
+interface ISurfaceRigMetadata {
+  /** Cage-edge creases gathered from sketch knots, curves and rings. */
+  readonly creases: IAutoMovieSubdivisionCrease[];
+
+  /** Semantic ring loops by tag, in cage vertex order. */
+  readonly semanticLoops: Record<string, number[]>;
+
+  /** Semantic patch region face indices by tag. */
+  readonly patchTags: Record<string, number[]>;
 }

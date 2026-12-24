@@ -1,6 +1,8 @@
 import type {
-  IAutoMovieModelDirectionRequest, IAutoMovieModelDirectionSample,
-  IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelDirectionRequest,
+  IAutoMovieModelDirectionSample,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { atan2Binary64 } from "../binary64/binary64Operations/atan2Binary64";
@@ -18,7 +20,8 @@ export function modelDirection(
 ): IAutoMovieModelDirectionSample {
   const unit: IAutoMovieVector3 = direction(input.from);
   if (!input.to) {
-    if (input.around) throw new RangeError("An oriented angle needs a second direction");
+    if (input.around)
+      throw new RangeError("An oriented angle needs a second direction");
     return { type: "direction", unit, angleDegrees: null };
   }
   const to: IAutoMovieVector3 = direction(input.to);
@@ -30,13 +33,23 @@ export function modelDirection(
     angle = atan2Binary64(dot(normal, cross(a, b)), dot(a, b));
   } else angle = atan2Binary64(length(cross(unit, to)), dot(unit, to));
   const degrees: number = angle * (180 / Math.PI);
-  return { type: "direction", unit, angleDegrees: degrees < 0 ? (degrees + 360) % 360 : degrees || 0 };
+  return {
+    type: "direction",
+    unit,
+    angleDegrees: degrees < 0 ? (degrees + 360) % 360 : degrees || 0,
+  };
 
-  function direction(value: IAutoMovieModelDirectionRequest.Direction): IAutoMovieVector3 {
+  function direction(
+    value: IAutoMovieModelDirectionRequest.Direction,
+  ): IAutoMovieVector3 {
     if (typeof value === "string") return axis(identity(), value);
     if ("site" in value) return axis(site(value.site), value.axis);
-    return checked(subtract(posedPoint(record, posed, sites, value.to, tell),
-      posedPoint(record, posed, sites, value.from, tell)));
+    return checked(
+      subtract(
+        posedPoint(record, posed, sites, value.to, tell),
+        posedPoint(record, posed, sites, value.from, tell),
+      ),
+    );
   }
 
   function site(id: string): IAutoMovieTransform {
@@ -48,7 +61,9 @@ export function modelDirection(
 
   function checked(value: IAutoMovieVector3): IAutoMovieVector3 {
     const normal = normalize(value);
-    if (!(length(normal) > 0)) throw new RangeError("Vanishing direction or axial projection");
+    if (!(length(normal) >
+      0))
+      throw new RangeError("Vanishing direction or axial projection");
     return normal;
   }
 }

@@ -16,7 +16,9 @@ export function sliceGarmentWearer(
 ): number[][] {
   const count: number = positions.length / 3;
   const heights: Float64Array = new Float64Array(count);
-  const level: number = origin[0] * normal[0] + origin[1] * normal[1] + origin[2] * normal[2];
+  const level: number = origin[0] * normal[0] +
+    origin[1] * normal[1] +
+    origin[2] * normal[2];
   for (let i: number = 0, k: number = 0; i < count; ++i, k += 3)
     heights[i] = positions[k]! * normal[0] + positions[k + 1]! * normal[1] +
       positions[k + 2]! * normal[2] - level;
@@ -44,7 +46,10 @@ export function sliceGarmentWearer(
     if (above === heights[b]! >= 0 && above === heights[c]! >= 0) continue;
     // The corner alone on its side of the plane.
     const [alone, next, last] = above !== heights[b]! >= 0 && above !== heights[c]! >= 0
-      ? [a, b, c] : above === heights[b]! >= 0 ? [c, a, b] : [b, c, a];
+      ? [a, b, c]
+      : above === heights[b]! >= 0
+        ? [c, a, b]
+        : [b, c, a];
     joinDisjointSet(parent, cross(alone, next), cross(alone, last));
   }
   const outlines: Map<number, number[]> = new Map();

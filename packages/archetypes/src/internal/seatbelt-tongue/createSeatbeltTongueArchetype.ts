@@ -15,9 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { SEATBELT_TONGUE_REFERENCE } from "./SEATBELT_TONGUE_REFERENCE";
 import { SEATBELT_TONGUE_UNITS } from "./SEATBELT_TONGUE_UNITS";
 
-type Dimension = AutoMovieArchetypeSeatbeltTongue.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A steel plate held at a moulded grip, with a slot for the webbing above and a
  * blade below, whose window a buckle's catch enters.
@@ -39,7 +36,10 @@ export function createSeatbeltTongueArchetype(
   const slotHead: Value = sum(slotFoot, slotHeight);
   const top: Value = sum(slotHead, rib);
   const foot: Value = scaled(-1, quantity<Dimension>("bladeLength"));
-  const windowFoot: Value = difference(quantity<Dimension>("windowRib"), quantity<Dimension>("bladeLength"));
+  const windowFoot: Value = difference(
+    quantity<Dimension>("windowRib"),
+    quantity<Dimension>("bladeLength"),
+  );
   const head: Value = scaled(0.5, quantity<Dimension>("width"));
   const blade: Value = scaled(0.5, quantity<Dimension>("bladeWidth"));
   return {
@@ -111,7 +111,11 @@ export function createSeatbeltTongueArchetype(
           ],
           holes: [
             opening(quantity("slotWidth"), slotFoot, slotHead),
-            opening(quantity("windowWidth"), windowFoot, sum(windowFoot, quantity<Dimension>("windowHeight"))),
+            opening(
+              quantity("windowWidth"),
+              windowFoot,
+              sum(windowFoot, quantity<Dimension>("windowHeight")),
+            ),
           ],
           depth: quantity<Dimension>("thickness"),
         },
@@ -149,7 +153,9 @@ export function createSeatbeltTongueArchetype(
         kind: "hook",
         at: {
           part: null,
-          offset: { y: sum<Dimension>(slotFoot, scaled<Dimension>(0.5, slotHeight)) },
+          offset: {
+            y: sum<Dimension>(slotFoot, scaled<Dimension>(0.5, slotHeight)),
+          },
           facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 } },
         },
       },
@@ -169,6 +175,9 @@ export function createSeatbeltTongueArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypeSeatbeltTongue.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** An opening through the plate's middle, `width` across between two heights. */
 function opening(

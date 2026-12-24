@@ -66,9 +66,14 @@ export function sampleSoundOccurrence(
     distanceMeters,
     spreadRadiusMeters,
   );
-  const direction: IAutoMovieVector3 = scale(local, 1 / Math.max(rmsDistanceMeters, 1e-9));
+  const direction: IAutoMovieVector3 = scale(
+    local,
+    1 / Math.max(rmsDistanceMeters, 1e-9),
+  );
   const gaps: IContactGap[] = [];
-  const struck: IAutoMovieProductionSoundEvent.IContact | undefined = contact?.(gaps);
+  const struck: IAutoMovieProductionSoundEvent.IContact | undefined = contact?.(
+    gaps,
+  );
   const warnings: IAutoMovieConstraintError[] = sound?.source ? [] : gaps
     .filter(({ missing }): boolean => missing !== "speed" || !sound?.strike)
     .map((gap): IAutoMovieConstraintError => contactGapFinding(gap, occurrence.id, occurrence.path));

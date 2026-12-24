@@ -8,7 +8,9 @@ import type { ICartHarnessLine } from "./ICartHarnessLine";
  * the rings on the breastplate's neck strap, then the saddle's terrets, to the
  * cart's line grip (Harness Stuff).
  */
-export function cartHarnessLines(traceRadius: number): readonly Readonly<ICartHarnessLine>[] {
+export function cartHarnessLines(
+  traceRadius: number,
+): readonly Readonly<ICartHarnessLine>[] {
   return [
     {
       id: "trace-left",

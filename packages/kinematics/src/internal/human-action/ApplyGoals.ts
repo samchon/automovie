@@ -1,8 +1,8 @@
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface ApplyGoals {

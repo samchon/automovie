@@ -26,7 +26,11 @@ export function wetHumanLips(
   function lined(vertex: number): boolean {
     return inLining[coordinates[3 * vertex]!] === 1;
   }
-  const rim: readonly number[] = listHumanLipRim(coordinates, indices, inLining);
+  const rim: readonly number[] = listHumanLipRim(
+    coordinates,
+    indices,
+    inLining,
+  );
   const wet: Float32Array = new Float32Array(positions.length / 3);
   for (let v: number = 0; v < wet.length; ++v) {
     if (!lined(v)) continue;

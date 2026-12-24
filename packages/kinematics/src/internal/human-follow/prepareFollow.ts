@@ -1,21 +1,21 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryHumanoidJointAxes,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsOperations as K,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
-  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryRigOperations as Rig,
+  AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieTransform,
 } from "@automovie/interface";
 
@@ -24,8 +24,6 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { poseKeys } from "../human-action/poseKeys";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRig } from "../performance/retainedRigs";
-
-type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;
 
 /**
  * Carry the opening shape on the driver and project each world swing onto
@@ -42,7 +40,9 @@ export function prepareFollow(
 ): IAutoMovieResult<Keys, IAutoMovieCompilerFinding, null> {
   const { chain, driver, frequency, damping } = part.props;
   const { skeleton, resolve } = rig;
-  const times = new Map(action.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    action.row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const start = times.get(part.props.start) ?? NaN;
   const end = times.get(part.props.end) ?? NaN;
   const errors: IAutoMovieCompilerFinding[] = [];
@@ -56,19 +56,25 @@ export function prepareFollow(
   }
   if (frequency === undefined) errors.push(...motionFailure("motion.follow", "service", null,
     "an authored frequency in hertz", "No sourced natural frequency is available.", ["props", "frequency"]).errors);
-  else if (!(frequency > 0 && Number.isFinite(frequency))) errors.push(...motionFailure("motion.follow",
+  else if (!(frequency > 0 &&
+    Number.isFinite(frequency))) errors.push(...motionFailure("motion.follow",
     "parameter", frequency, "positive hertz", "The spring needs a restoring force.", ["props", "frequency"]).errors);
   if (damping === undefined) errors.push(...motionFailure("motion.follow", "service", null,
     "an authored damping ratio", "No sourced damping ratio is available.", ["props", "damping"]).errors);
-  else if (!(damping >= 0 && Number.isFinite(damping))) errors.push(...motionFailure("motion.follow",
+  else if (!(damping >= 0 &&
+    Number.isFinite(damping))) errors.push(...motionFailure("motion.follow",
     "parameter", damping, "a nonnegative ratio", "Negative damping adds energy.", ["props", "damping"]).errors);
-  if (!(start < end && Number.isFinite(end - start))) errors.push(...motionFailure("motion.follow",
+  if (!(start < end &&
+    Number.isFinite(end - start))) errors.push(...motionFailure("motion.follow",
     "timing", part.props.end, "a named end after the start", "The response needs a positive interval.", ["props", "end"]).errors);
-  if (errors.length || frequency === undefined || damping === undefined) return { success: false, errors, value: null };
+  if (errors.length || frequency === undefined || damping === undefined)
+    return { success: false, errors, value: null };
   if (!skeleton || !resolve || !rig.parents.has(driver)) return motionFailure("motion.follow", "reference",
     driver, "a posed driver", "The skeleton cannot place the chain.");
 
-  const beneath = tracks.filter(({ keys, stop }) => stop >= action.row.interval.start && keys.start < end);
+  const beneath = tracks.filter(
+    ({ keys, stop }) => stop >= action.row.interval.start && keys.start < end,
+  );
   const initial = new Map(entered.map((joint) => [joint.bone, joint]));
   function place(t: number) {
     const joints = new Map(initial);
@@ -79,14 +85,25 @@ export function prepareFollow(
       if (state.frame) root = state.frame;
       for (const joint of state.joints) joints.set(joint.bone, joint);
     }
-    const bones = resolve!({ skeleton: skeleton!.id, root: null, joints: [...joints.values()] });
+    const bones = resolve!({
+      skeleton: skeleton!.id,
+      root: null,
+      joints: [...joints.values()],
+    });
     const compose = Rigid.prepareCompose(root);
     function frame(bone: Bone): Frame {
       const item = bones[Index[bone]]!;
-      return compose({ position: item.worldPosition, rotation: item.worldRotation });
+      return compose({
+        position: item.worldPosition,
+        rotation: item.worldRotation,
+      });
     }
     const { position, rotation } = frame(driver);
-    const anchor: IAutoMovieTransform = { translation: position, rotation, scale: { x: 1, y: 1, z: 1 } };
+    const anchor: IAutoMovieTransform = {
+      translation: position,
+      rotation,
+      scale: { x: 1, y: 1, z: 1 },
+    };
     return { frame, anchor, joints };
   }
   const opening = place(start);
@@ -95,16 +112,36 @@ export function prepareFollow(
   const last = chain[chain.length - 1]!;
   const children = skeleton.bones.filter((item) => item.parent === last)
     .map(({ bone }) => opening.frame(bone).position);
-  const tip = children.length ? V.mean(children) : Rigid.preparePoint(opening.frame(last))({
-    x: 0, y: V.length(skeleton.bones.find((item) => item.bone === last)!.rest.translation), z: 0,
-  });
-  const axes = K.skeletonJointAxes(skeleton, AutoMovieGeometryHumanoidJointAxes);
+  const tip = children.length
+    ? V.mean(children)
+    : Rigid.preparePoint(opening.frame(last))({
+        x: 0,
+        y: V.length(
+          skeleton.bones.find((item) => item.bone === last)!.rest.translation,
+        ),
+        z: 0,
+      });
+  const axes = K.skeletonJointAxes(
+    skeleton,
+    AutoMovieGeometryHumanoidJointAxes,
+  );
   const links = chain.map((bone) => {
     const item = skeleton.bones.find((record) => record.bone === bone)!;
-    const constraint = rig.human ? Rom.readJointRomConstraint(bone, item.constraint) : item.constraint;
-    const decompose = K.prepareDecomposeJointRotation(axes[bone], AutoMovieHumanoidRestFrame[bone], { bone, constraint });
-    const clamp = Rig.prepareConstraintClamp(bone, constraint, () => K.swingTwistRangeOf(bone, skeleton));
-    const carried = Q.multiply(Q.inverse(opened.rotation), opening.frame(bone).rotation);
+    const constraint = rig.human
+      ? Rom.readJointRomConstraint(bone, item.constraint)
+      : item.constraint;
+    const decompose = K.prepareDecomposeJointRotation(
+      axes[bone],
+      AutoMovieHumanoidRestFrame[bone],
+      { bone, constraint },
+    );
+    const clamp = Rig.prepareConstraintClamp(bone, constraint, () =>
+      K.swingTwistRangeOf(bone, skeleton),
+    );
+    const carried = Q.multiply(
+      Q.inverse(opened.rotation),
+      opening.frame(bone).rotation,
+    );
     return { bone, rest: item.rest.rotation, carried, clamp, decompose };
   });
   const response = AutoMovieKinematicsSecondary.prepare({
@@ -118,7 +155,9 @@ export function prepareFollow(
     })),
     anchor: (t) => t === start ? opening.anchor : place(t).anchor,
   });
-  if (!response.success) return { success: false, value: null, errors: response.errors.flatMap((issue) =>
+  if (!response.success) return { success: false, value: null, errors: response.errors.flatMap((
+    issue,
+  ) =>
     motionFailure("motion.follow", issue.kind, last, issue.expected, issue.reason, ["props", "chain"]).errors) };
   const { sample } = response.value;
   const { share } = Sampling.prepareMinimumJerk();
@@ -136,7 +175,10 @@ export function prepareFollow(
       const { segments } = sample(t, anchor);
       const weight = share(Math.min(t - start, end - t) / ramp);
       let parent = anchor.rotation;
-      return { frame: null, joints: links.map(({ bone, rest, carried, clamp, decompose }, i) => {
+      return { frame: null, joints: links.map((
+        { bone, rest, carried, clamp, decompose },
+        i,
+      ) => {
         const world = Q.multiply(segments[i]!.swing, Q.multiply(anchor.rotation, carried));
         const angles = decompose(Q.normalize(Q.multiply(Q.inverse(Q.multiply(parent, rest)), world)));
         parent = world;
@@ -151,3 +193,5 @@ export function prepareFollow(
     },
   } };
 }
+
+type Keys = Omit<NonNullable<ReturnType<typeof poseKeys>>, "jointRates">;

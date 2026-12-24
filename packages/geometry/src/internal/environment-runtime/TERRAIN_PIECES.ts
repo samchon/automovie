@@ -5,5 +5,9 @@
  * planting of the same terrain may take one of them.
  */
 export const TERRAIN_PIECES = {
-  ground: "ground", water: "water", streams: "streams", paths: "paths", regions: "regions",
+  ground: "ground",
+  water: "water",
+  streams: "streams",
+  paths: "paths",
+  regions: "regions",
 } as const;

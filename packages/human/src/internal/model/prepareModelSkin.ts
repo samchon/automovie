@@ -26,13 +26,18 @@ export function prepareModelSkin(
     context: IAutoMovieCompilerQueryContext,
     key: IAutoMovieCompilerContentKey<readonly IAutoMovieHumanInput.IObservation[]>,
   ) => IAutoMovieResult<IAutoMovieHumanSharedSkeleton, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null>,
-  readAppearance?: (parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput["parameters"]>) => void,
+  readAppearance?: (
+    parameters: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanInput["parameters"]>,
+  ) => void,
 ): IAutoMovieResult<IAutoMovieModelProducts.ISkinPreparation, IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>, null> {
   const producer: string = "human.skinPreparation";
   const scope: readonly IAutoMovieCompilerOwner[] = typeof source !== "string" && "target" in source
-    ? source.scope ?? [] : [];
+    ? (source.scope ?? [])
+    : [];
   const skin: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanConstructionInput> | undefined =
-    typeof source !== "string" && "id" in source ? context.member("skin", source.id, scope) : undefined;
+    typeof source !== "string" && "id" in source
+      ? context.member("skin", source.id, scope)
+      : undefined;
   const subject: IAutoMovieCompilerQueryContext.IProjection<IAutoMovieHumanConstructionInput["human"]> | undefined =
     skin?.child("human");
   const id: string | undefined = subject?.child("id")?.value;
@@ -40,10 +45,17 @@ export function prepareModelSkin(
     success: false, value: null,
     errors: [humanFinding(producer, "reference", [], "a registered skin", "Unknown skin declaration.")],
   };
-  const local: readonly IAutoMovieCompilerOwner[] = [...scope, { type: "skin", id: skin.id }];
+  const local: readonly IAutoMovieCompilerOwner[] = [
+    ...scope,
+    { type: "skin", id: skin.id },
+  ];
   const human: IAutoMovieCompilerQueryContext.IMember<IAutoMovieHumanInput> | undefined = readHumanScope(
-    local, subject.child("type")?.value === "reference" ? subject.child("scope")?.value : local,
-    (owners: readonly IAutoMovieCompilerOwner[]) => context.member("human", id, owners),
+    local,
+    subject.child("type")?.value === "reference"
+      ? subject.child("scope")?.value
+      : local,
+    (owners: readonly IAutoMovieCompilerOwner[]) =>
+      context.member("human", id, owners),
   );
   if (!human) return {
     success: false, value: null,
@@ -53,5 +65,12 @@ export function prepareModelSkin(
     piecesChord: skin.field("piecesChord")!.value,
     detail: skin.field("detail")!.value,
   };
-  return prepareHumanSurface(context, human, construction, calibration, skeleton, readAppearance);
+  return prepareHumanSurface(
+    context,
+    human,
+    construction,
+    calibration,
+    skeleton,
+    readAppearance,
+  );
 }

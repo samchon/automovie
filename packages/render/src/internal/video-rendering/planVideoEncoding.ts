@@ -44,7 +44,9 @@ export function planVideoEncoding(
   const { fps, width, height }: IAutoMovieRenderSpec["frameFormat"] =
     props.spec.frameFormat;
   const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
-  const frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null = clock.rate(fps).value;
+  const frameRate: IAutoMovieVideoEncodingPlan["frameRate"] | null = clock.rate(
+    fps,
+  ).value;
   const frameCount: number | null = frameRate && clock.frameCount(
     props.durationSeconds, frameRate, "exact",
   ).value;

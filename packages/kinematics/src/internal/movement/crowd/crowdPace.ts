@@ -1,11 +1,16 @@
-import { AutoMovieGeometryGravity as Gravity, AutoMovieGeometryRandom as Random } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity as Gravity,
+  AutoMovieGeometryRandom as Random,
+} from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerQueryContext as Context, IAutoMovieCrowdAgent,
-  IAutoMovieMotionHumanAttributeEffects as Effects, IAutoMovieMotionSpacingAvoiding as Spacing,
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionHumanAttributeEffects as Effects,
+  IAutoMovieCrowdAgent,
+  IAutoMovieMotionSpacingAvoiding as Spacing,
 } from "@automovie/interface";
 
-import type { IRig } from "../../performance/retainedRigs";
 import { responseDelay } from "../../human-selection/responseDelay";
+import type { IRig } from "../../performance/retainedRigs";
 
 /**
  * Froude speed and onset from 7d7e401303 prepareGroupDesiredSpeed and human-response/latency.
@@ -20,15 +25,32 @@ export function crowdPace(
     return pair ? pair.low + (pair.high - pair.low) * value : 1;
   }
   function normal(key: string): number {
-    const random = Random.createRandom(Random.deriveSeed(pace.seed, "group", subject, key));
-    return Math.sqrt(-2 * Math.log(Math.max(1e-12, random.float(0)))) * Math.cos(2 * Math.PI * random.float(1));
+    const random = Random.createRandom(
+      Random.deriveSeed(pace.seed, "group", subject, key),
+    );
+    return Math.sqrt(-2 * Math.log(Math.max(1e-12, random.float(0)))) *
+      Math.cos(2 * Math.PI * random.float(1));
   }
   const fear = flight && effects?.morale;
-  const share: number = spread ? Math.max(spread.least,
-    1 + spread.deviation / spread.mean * effect(fear?.fluctuation, morale) * normal("pace")) : 1;
+  const share: number = spread
+    ? Math.max(
+        spread.least,
+        1 + spread.deviation / spread.mean * effect(fear?.fluctuation, morale) * normal("pace"),
+      )
+    : 1;
   const speed: number = Math.sqrt(pace.froude * Gravity.STANDARD *
     (rig.measures?.get("hipHeight") ?? NaN)) * share *
     effect(effects?.fatigue.pace, rig.attributes?.fatigue ?? 0) * effect(fear?.speed, morale);
-  const delay = latency ? responseDelay(latency, Random.deriveSeed(pace.seed, "group", subject, "latency"), morale) : 0;
-  return { speed, start: start + delay, herding: fear ? effect(fear.herding, morale) : 0 };
+  const delay = latency
+    ? responseDelay(
+        latency,
+        Random.deriveSeed(pace.seed, "group", subject, "latency"),
+        morale,
+      )
+    : 0;
+  return {
+    speed,
+    start: start + delay,
+    herding: fear ? effect(fear.herding, morale) : 0,
+  };
 }

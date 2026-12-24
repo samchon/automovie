@@ -1,4 +1,3 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointPose,
@@ -7,9 +6,9 @@ import type {
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
 
-import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
 import { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
-
+import type { AutoMovieGeometryMotionKinematics } from "../../motion/chain/AutoMovieGeometryMotionKinematics";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { lastChainJoints } from "./lastChainJoints";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "./prepare-chain-fit/IWorkspace";
 import { prepareChainFitAt } from "./prepareChainFitAt";

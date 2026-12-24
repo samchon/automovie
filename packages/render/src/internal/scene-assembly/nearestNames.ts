@@ -24,7 +24,10 @@ export function nearestNames(
 
 /** Insertions, deletions and replacements that turn one text into another. */
 function editDistance(from: string, to: string): number {
-  let above: number[] = Array.from({ length: to.length + 1 }, (_: unknown, at: number): number => at);
+  let above: number[] = Array.from(
+    { length: to.length + 1 },
+    (_: unknown, at: number): number => at,
+  );
   for (let row: number = 1; row <= from.length; ++row) {
     const current: number[] = [row];
     for (let column: number = 1; column <= to.length; ++column)

@@ -8,11 +8,6 @@ import type {
 
 import type { AutoMovieArchetypeHelicopter } from "../../models/vehicles/air/AutoMovieArchetypeHelicopter";
 
-type Node<Value> = IAutoMovieModelDeclaration.INode<
-  Value,
-  AutoMovieArchetypeHelicopter.Dimension
->;
-
 /** What one group of a helicopter's parts adds to the model. */
 export interface IHelicopterPieces {
   /** Its parts. */
@@ -27,3 +22,8 @@ export interface IHelicopterPieces {
   /** Where a person holds or meets them. */
   sites: Node<IAutoMovieModelSite<AutoMovieArchetypeHelicopter.Affordance>>[];
 }
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<
+  Value,
+  AutoMovieArchetypeHelicopter.Dimension
+>;

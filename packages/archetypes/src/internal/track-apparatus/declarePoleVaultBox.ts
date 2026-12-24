@@ -8,11 +8,6 @@ import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeHighJump.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
 /**
  * The box a pole is planted in: a floor that slopes from the runway at the box's
  * front down to the stop board's foot and narrows with it, the stop board from
@@ -112,3 +107,8 @@ export function declarePoleVaultBox(): Required<
     sites: [{ id: "box", kind: "socket", at: { part: null, cast } }],
   };
 }
+type Dimension = AutoMovieArchetypeHighJump.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;

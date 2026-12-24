@@ -1,4 +1,7 @@
-import type { IAutoMovieConstraintError, IAutoMovieMotionIndexedCloth } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieMotionIndexedCloth,
+} from "@automovie/interface";
 
 import { placementError } from "../inspection/placementError";
 import { measureSoftDomainPieces } from "./measureSoftDomainPieces";
@@ -11,11 +14,21 @@ export function readSoftRims(domain: IAutoMovieMotionIndexedCloth): {
   const rims: Map<string, number[]> = new Map();
   const errors: IAutoMovieConstraintError[] = [];
   if (!domain.rims) return { rims, errors };
-  const cycles: number[][] = measureSoftDomainPieces(domain).flatMap((piece) => piece.boundaryCycles ?? []);
+  const cycles: number[][] = measureSoftDomainPieces(domain).flatMap(
+    (piece) => piece.boundaryCycles ?? [],
+  );
   for (const [name, marker] of Object.entries(domain.rims)) {
-    const matches: number[][] = cycles.filter((cycle) => cycle.includes(marker));
+    const matches: number[][] = cycles.filter((cycle) =>
+      cycle.includes(marker),
+    );
     if (matches.length !== 1 || !name.trim()) {
-      errors.push(placementError("rims." + name, marker, "a named marker on one directed boundary"));
+      errors.push(
+        placementError(
+          "rims." + name,
+          marker,
+          "a named marker on one directed boundary",
+        ),
+      );
       continue;
     }
     const cycle: number[] = matches[0]!;

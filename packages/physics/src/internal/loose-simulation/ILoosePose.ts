@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /** All coordinates of a body with loose joints, moved here or not, as its rig numbers them. */
 export interface ILoosePose {

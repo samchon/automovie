@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import { addScaled } from "../vectors/vector3/addScaled";
-import { length } from "../vectors/vector3/length";
 import { dot } from "../vectors/vector3/dot";
+import { length } from "../vectors/vector3/length";
 import { normalize } from "../vectors/vector3/normalize";
 
 /**
@@ -18,10 +18,26 @@ export function spectralSpreadAxis(
   direction: IAutoMovieVector3,
   normal: IAutoMovieVector3,
 ): IAutoMovieVector3 {
-  const square = (from: IAutoMovieVector3): IAutoMovieVector3 => addScaled(from, direction, -dot(from, direction));
+  const square = (from: IAutoMovieVector3): IAutoMovieVector3 => addScaled(
+    from,
+    direction,
+    -dot(from, direction),
+  );
   const axis: IAutoMovieVector3 = square(normal);
   // Beside rounding the direction runs along the normal.
   if (length(axis) > 4 * Number.EPSILON) return normalize(axis);
-  const [x, y, z]: readonly [number, number, number] = [Math.abs(direction.x), Math.abs(direction.y), Math.abs(direction.z)];
-  return normalize(square(x <= y && x <= z ? { x: 1, y: 0, z: 0 } : z <= y ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 }));
+  const [x, y, z]: readonly [number, number, number] = [
+    Math.abs(direction.x),
+    Math.abs(direction.y),
+    Math.abs(direction.z),
+  ];
+  return normalize(
+    square(
+      x <= y && x <= z
+        ? { x: 1, y: 0, z: 0 }
+        : z <= y
+          ? { x: 0, y: 0, z: 1 }
+          : { x: 0, y: 1, z: 0 },
+    ),
+  );
 }

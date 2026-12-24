@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieResolvedContact, IAutoMovieStagedCurve, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedContact,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { AutoMovieKinematicsMassSupport } from "../../services/AutoMovieKinematicsMassSupport";
@@ -12,7 +16,10 @@ import { cutLevelCurve } from "./cutLevelCurve";
 import { findSlide } from "./findSlide";
 import { readPolynomial } from "./readPolynomial";
 
-const WORLD: ILevelFrame = { enter: (vector) => vector, leave: (vector) => vector };
+const WORLD: ILevelFrame = {
+  enter: (vector) => vector,
+  leave: (vector) => vector,
+};
 
 /**
  * Read what is stated and known of the force of a contact at one second of a span.
@@ -31,13 +38,23 @@ export function readContactForces(
 ): Pick<AutoMovieKinematicsMassSupport.IContact, "share" | "force" | "slides" | "passes"> {
   const direct = (curve: IAutoMovieStagedCurve): Vector => {
     const { x, y, z }: ILevelPolynomials = cutLevelCurve(curve, span, turn);
-    return V.normalize({ x: readPolynomial(x, at), y: readPolynomial(y, at), z: readPolynomial(z, at) });
+    return V.normalize({
+      x: readPolynomial(x, at),
+      y: readPolynomial(y, at),
+      z: readPolynomial(z, at),
+    });
   };
-  const read = (curve: IAutoMovieStagedCurve): number => readPolynomial(cutCurveNumbers(curve, span)[0]!, at);
+  const read = (curve: IAutoMovieStagedCurve): number => readPolynomial(
+    cutCurveNumbers(curve, span)[0]!,
+    at,
+  );
   const stated: number | null = load && read(load);
-  const slide: AutoMovieKinematicsMassMovement.ISlide | undefined = findSlide(slid, span);
+  const slide: AutoMovieKinematicsMassMovement.ISlide | undefined = findSlide(
+    slid,
+    span,
+  );
   return {
-    share: share === null ? null : stated ?? share, force: force === null ? null : stated ?? force,
+    share: share === null ? null : (stated ?? share), force: force === null ? null : (stated ?? force),
     ...(slide ? { slides: { against: direct(slide.against), friction: slide.friction } }
       : passed ? { passes: { along: direct(passed.along), least: passed.least ? read(passed.least) : -Infinity, most: passed.most ? read(passed.most) : Infinity } } : {}),
   };

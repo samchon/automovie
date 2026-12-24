@@ -56,15 +56,22 @@ export function refineRecoveryPhotoBoards(
       "photo-board: invalid starting pose or chart",
       "Provide a starting pose and lens with positive depth on all anchors.",
     );
-  const record: { last: { design: IRecoveryPhotoBoardDesign; factor: IRecoveryDesignStep } | null } = { last: null };
+  const record: { last: { design: IRecoveryPhotoBoardDesign; factor: IRecoveryDesignStep } | null } = {
+    last: null,
+  };
   const fit: IRecoveryLeastSquaresFit<IRecoveryPhotoBoardState, IRecoveryPhotoBoardTrial> =
     refineRecoveryLeastSquares(
       initial,
       measured,
       {
-        evaluate: (state: IRecoveryPhotoBoardState): IRecoveryPhotoBoardTrial | null =>
+        evaluate: (
+          state: IRecoveryPhotoBoardState,
+        ): IRecoveryPhotoBoardTrial | null =>
           evaluateRecoveryPhotoTrial(views, state, policy.lossPx),
-        factor: (state: IRecoveryPhotoBoardState, trial: IRecoveryPhotoBoardTrial): IRecoveryDesignStep => {
+        factor: (
+          state: IRecoveryPhotoBoardState,
+          trial: IRecoveryPhotoBoardTrial,
+        ): IRecoveryDesignStep => {
           const design: IRecoveryPhotoBoardDesign | null =
             linearizeRecoveryPhotoBoards(trial, state.lens, columns);
           if (design === null)
@@ -73,7 +80,10 @@ export function refineRecoveryPhotoBoards(
           record.last = { design, factor };
           return factor;
         },
-        move: (state: IRecoveryPhotoBoardState, step: number[]): IRecoveryPhotoBoardState | null =>
+        move: (
+          state: IRecoveryPhotoBoardState,
+          step: number[],
+        ): IRecoveryPhotoBoardState | null =>
           stepRecoveryPhotoBoards(state, step, columns),
       },
       budget.maxRefinementIterations,
@@ -125,7 +135,9 @@ export function refineRecoveryPhotoBoards(
     for (const ray of group)
       radius = Math.max(radius, Math.hypot(ray.x, ray.y));
   const { design, factor } = record.last;
-  const surplus: number = design.right.length - columns.length - 6 * state.poses.length;
+  const surplus: number = design.right.length -
+    columns.length -
+    6 * state.poses.length;
   const spread: number = Math.hypot(...design.right) / Math.sqrt(surplus);
   const value: IRecoveryPhotoBoardSolution = {
     ...state,
@@ -133,8 +145,12 @@ export function refineRecoveryPhotoBoards(
     maximumErrorPx: evaluation.maximumErrorPx,
     designRatio: factor.designRatio,
     deviations: settled && surplus > 0
-      ? columns.map((_: readonly number[], k: number): number => spread * factor.unitDeviations[k]!)
+      ? columns.map(
+          (_: readonly number[], k: number): number => spread * factor.unitDeviations[k]!,
+        )
       : null,
   };
-  return settled && errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return settled && errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

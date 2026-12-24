@@ -6,9 +6,9 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieResult,
   IAutoMovieVector3,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -34,20 +34,6 @@ import { soleHeading } from "./soleHeading";
 
 // A planted leg leans at most 20 degrees to its side, by the walk's contract.
 const SIDE_LEAN: number = Math.sin(20 * Math.PI / 180);
-
-// A walk's step width where a style states none, hip heights.
-const WIDTH: number = 0.1;
-
-/** A stretch of the follower's own path at one velocity. */
-interface IStretch {
-  start: number;
-  end: number;
-  /** Steps taken before it and through it. */
-  before: number;
-  after: number;
-  /** The foot that leads sideways, whose partner closes; none where they pass. */
-  leading?: AutoMovieHumanSide;
-}
 
 /**
  * Plan the steps of a body that keeps a moving place, from rest to rest.
@@ -81,21 +67,42 @@ export function planPursuit(props: {
 }): IAutoMovieResult<IGaitPlan, Registry.IRelative<string>, null> {
   const { entry, body, gait, place, seconds, on } = props;
   const { hipHeight, spacing } = body;
-  const from: IAutoMovieVector3 = V.mean([entry.feet.left.position, entry.feet.right.position]);
+  const from: IAutoMovieVector3 = V.mean([
+    entry.feet.left.position,
+    entry.feet.right.position,
+  ]);
   const usual: number = resolveGaitSpeed(gait, hipHeight);
   const fastest: number = resolveFastestGait(gait, hipHeight);
-  const beat: number = resolveStepLength(usual, hipHeight, gait.stride ?? 1) / usual;
-  function late(missing: number): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> {
-    return motionFailure("motion.travel", "timing", seconds, "at least " + (seconds + missing) + " seconds",
-      "The body needs " + missing + " more seconds to rest at the moving place.");
+  const beat: number = resolveStepLength(usual, hipHeight, gait.stride ?? 1) /
+    usual;
+  function late(
+    missing: number,
+  ): IAutoMovieResult.IFailure<null, Registry.IRelative<string>> {
+    return motionFailure(
+      "motion.travel",
+      "timing",
+      seconds,
+      "at least " + (seconds + missing) + " seconds",
+      "The body needs " + missing + " more seconds to rest at the moving place.",
+    );
   }
 
   /** The steps of a body that sets off at a second. */
-  function step(start: number): IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> {
-    const meeting: { second: number; speed: number } = meetPath({ path: place, from, start, end: seconds, speed: usual });
+  function step(
+    start: number,
+  ): IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> {
+    const meeting: { second: number; speed: number } = meetPath({
+      path: place,
+      from,
+      start,
+      end: seconds,
+      speed: usual,
+    });
     if (meeting.speed > fastest)
       return late(V.horizontalDistance(from, readKnot(place)(seconds).position) / fastest - (seconds - start));
-    const path: IGaitKnot[] = [{ second: start, position: from, heading: entry.root.heading }];
+    const path: IGaitKnot[] = [
+      { second: start, position: from, heading: entry.root.heading },
+    ];
     for (const knot of [readKnot(place)(meeting.second), ...place])
       if (knot.second > path.at(-1)!.second) path.push(knot);
 
@@ -114,44 +121,72 @@ export function planPursuit(props: {
       if (distance > 0) way += Math3.shortestDegrees(V.heading(move) - way);
       headings.push(way);
       const faced: number = props.facing?.((second + knot.second) / 2) ?? way;
-      const local: IAutoMovieVector3 = Q.rotateVector(Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-faced), move);
+      const local: IAutoMovieVector3 = Q.rotateVector(
+        Q.prepareAxisAngle({ x: 0, y: 1, z: 0 })(-faced),
+        move,
+      );
       const across: number = distance > 0 ? Math.abs(local.x) / distance : 0;
       const along: number = distance > 0 ? Math.abs(local.z) / distance : 1;
-      const length: number = resolveStepLength(speed, hipHeight, gait.stride ?? 1);
+      const length: number = resolveStepLength(
+        speed,
+        hipHeight,
+        gait.stride ?? 1,
+      );
       const closing: boolean = across * length > spacing;
       // A closing pair of steps makes one advance.
       const advance: number = closing ? Math.min(length, (2 * hipHeight * SIDE_LEAN - spacing) / across,
         LONGEST_STEP * hipHeight / along) / 2 : length;
       const before: number = steps;
       if (distance > 0) steps += distance / advance;
-      stretches.push({ start: second, end: knot.second, before, after: steps,
-        ...(closing && { leading: local.x > 0 ? "left" : "right" }) });
+      stretches.push({
+        start: second,
+        end: knot.second,
+        before,
+        after: steps,
+        ...(closing && { leading: local.x > 0 ? "left" : "right" }),
+      });
     }
     const total: number = steps;
     if (total === 0) return { success: true, value: [] };
-    const counts: Float64Array = Float64Array.from(stretches, (stretch: IStretch): number => stretch.after);
-    const rested: number = Math.max(...stretches.map((stretch: IStretch): number =>
+    const counts: Float64Array = Float64Array.from(
+      stretches,
+      (stretch: IStretch): number => stretch.after,
+    );
+    const rested: number = Math.max(...stretches.map((
+      stretch: IStretch,
+    ): number =>
       stretch.after > stretch.before ? stretch.end : start));
     function stretchAt(count: number): number {
-      return Math.min(Sorted.searchSorted(counts, count, "left"), stretches.length - 1);
+      return Math.min(
+        Sorted.searchSorted(counts, count, "left"),
+        stretches.length - 1,
+      );
     }
     // When the body has made a number of steps; past the last at the usual beat.
     function when(count: number): number {
       if (count > total) return rested + (count - total) * beat;
       const { start: open, end, before, after } = stretches[stretchAt(count)]!;
-      return after > before ? open + (end - open) * (count - before) / (after - before) : open;
+      return after > before
+        ? open + (end - open) * (count - before) / (after - before)
+        : open;
     }
     const read: (second: number) => IGaitKnot = readKnot(path);
 
     const turned: Record<AutoMovieHumanSide, number> = {
-      left: soleHeading(entry.feet.left) - body.toeOut, right: soleHeading(entry.feet.right) + body.toeOut,
+      left: soleHeading(entry.feet.left) - body.toeOut,
+      right: soleHeading(entry.feet.right) + body.toeOut,
     };
-    const home: Record<AutoMovieHumanSide, boolean> = { left: false, right: false };
+    const home: Record<AutoMovieHumanSide, boolean> = {
+      left: false,
+      right: false,
+    };
     const taken: IGaitStep[] = [];
     let side: AutoMovieHumanSide = stretches[stretchAt(0.5)]!.leading ??
       (Math3.shortestDegrees(headings[0]! - entry.root.heading) > 0 ? "left" : "right");
     for (let k: number = 1; !home.left || !home.right; ++k) {
-      const ahead: number = stretches[stretchAt(Math.min(k, total))]!.leading === side ? k + 1 : k;
+      const ahead: number = stretches[stretchAt(Math.min(k, total))]!.leading === side
+        ? k + 1
+        : k;
       const arrived: boolean = ahead >= total * WHOLE;
       const passes: number = when(arrived ? total : ahead);
       const along: number = headings[stretchAt(arrived ? total : ahead)]!;
@@ -161,21 +196,29 @@ export function planPursuit(props: {
       const reach: number = (gait.turn ?? 1) * resolveTurnLimit(rest);
       const heading: number = turned[other] + Math3.clamp(rest, -reach, reach);
       const sign: number = side === "left" ? 1 : -1;
-      const width: number = arrived || stretches[stretchAt(Math.min(k, total))]!.leading ? spacing : (gait.width ?? WIDTH) * hipHeight;
+      const width: number = arrived || stretches[stretchAt(Math.min(k, total))]!.leading
+        ? spacing
+        : (gait.width ?? WIDTH) * hipHeight;
       const at: IAutoMovieVector3 = read(passes).position;
       const land: number = when(k - 0.5);
       const previous: IGaitStep | undefined = taken.at(-1);
       // A slow place lengthens the double support, never the swing.
-      const period: number = Math.min(beat, previous ? land - previous.land : Infinity);
+      const period: number = Math.min(
+        beat,
+        previous ? land - previous.land : Infinity,
+      );
       taken.push({
-        side, land, leave: land - period * (previous ? gait.swing : Math.min(gait.swing, 1)),
+        side,
+        land,
+        leave: land - period * (previous ? gait.swing : Math.min(gait.swing, 1)),
         place: {
           position: placeLevel(at, heading, { x: sign * width / 2, y: 0, z: 0 }).position,
           rotation: placeLevel(at, heading + sign * body.toeOut, at).rotation,
         },
       });
       turned[side] = heading;
-      home[side] = arrived && Math.abs(Math3.shortestDegrees(goal - heading)) <= 1e-9;
+      home[side] =
+        arrived && Math.abs(Math3.shortestDegrees(goal - heading)) <= 1e-9;
       side = other;
     }
     return { success: true, value: taken };
@@ -183,17 +226,33 @@ export function planPursuit(props: {
 
   function finalHeading(steps: readonly IGaitStep[]): number {
     const last: IGaitStep = steps.at(-1)!;
-    return soleHeading(last.place) - (last.side === "left" ? body.toeOut : -body.toeOut);
+    return soleHeading(last.place) -
+      (last.side === "left" ? body.toeOut : -body.toeOut);
   }
-  function settle(steps: readonly IGaitStep[]): { first: number; last: number } {
+  function settle(
+    steps: readonly IGaitStep[],
+  ): { first: number; last: number } {
     const { leave } = steps[0]!;
     const settled: { steps: IGaitStep[]; seconds: number } = settleSteps({
-      entry, body, heading: finalHeading(steps),
-      steps: steps.map((one: IGaitStep): IGaitStep => ({ ...one, leave: one.leave - leave, land: one.land - leave })),
+      entry,
+      body,
+      heading: finalHeading(steps),
+      steps: steps.map(
+        (one: IGaitStep): IGaitStep => ({
+          ...one,
+          leave: one.leave - leave,
+          land: one.land - leave,
+        }),
+      ),
     });
-    return { first: settled.steps[0]!.leave, last: settled.seconds - settled.steps.at(-1)!.land };
+    return {
+      first: settled.steps[0]!.leave,
+      last: settled.seconds - settled.steps.at(-1)!.land,
+    };
   }
-  const early: IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> = step(0);
+  const early: IAutoMovieResult<IGaitStep[], Registry.IRelative<string>, null> = step(
+    0,
+  );
   if (!early.success) return early;
   if (!early.value.length)
     return { success: true, value: assembleGait({ entry, body, steps: [], seconds, events: [], ...(on !== undefined && { on }) }) };
@@ -204,8 +263,30 @@ export function planPursuit(props: {
   const steps: IGaitStep[] = result.value;
   const end: number = steps.at(-1)!.land + settle(steps).last;
   if (end > seconds) return late(end - seconds);
-  return { success: true, value: assembleGait({
-    entry, body, steps, seconds, events: nameFootfalls(steps),
-    arrival: { heading: finalHeading(steps), root: body.root }, ...(on !== undefined && { on }),
-  }) };
+  return {
+    success: true,
+    value: assembleGait({
+      entry,
+      body,
+      steps,
+      seconds,
+      events: nameFootfalls(steps),
+      arrival: { heading: finalHeading(steps), root: body.root },
+      ...(on !== undefined && { on }),
+    }),
+  };
+}
+
+// A walk's step width where a style states none, hip heights.
+const WIDTH: number = 0.1;
+
+/** A stretch of the follower's own path at one velocity. */
+interface IStretch {
+  start: number;
+  end: number;
+  /** Steps taken before it and through it. */
+  before: number;
+  after: number;
+  /** The foot that leads sideways, whose partner closes; none where they pass. */
+  leading?: AutoMovieHumanSide;
 }

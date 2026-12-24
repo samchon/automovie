@@ -27,7 +27,10 @@ import { standCurve } from "./standCurve";
 export function fitMotion(props: {
   readonly interval: IAutoMovieMotionInterval;
   readonly bends: Iterable<number>;
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<ReturnType<typeof relativeMotion>>;
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagingResult<ReturnType<typeof relativeMotion>>;
   readonly tolerance: IAutoMovieTolerance;
   readonly speeds?: { readonly linear?: number; readonly angular?: number };
   readonly name: string;
@@ -35,9 +38,12 @@ export function fitMotion(props: {
 }): IAutoMovieStagingResult<IRootCurves> {
   const { interval, read, tolerance, speeds = {}, name, tell } = props;
   // The four numbers of two attitudes are half of the angle between them apart.
-  const halfOf = (degrees: number): number => AutoMovieGeometryMath.radians(degrees) / 2;
+  const halfOf = (degrees: number): number => AutoMovieGeometryMath.radians(degrees) /
+    2;
   const rate: number | undefined = speeds.linear;
-  const turning: number | undefined = speeds.angular === undefined ? undefined : halfOf(speeds.angular);
+  const turning: number | undefined = speeds.angular === undefined
+    ? undefined
+    : halfOf(speeds.angular);
   const { start, end } = interval;
   if (end <= start) {
     const one: ReturnType<typeof read> = read(start, "right");
@@ -51,7 +57,9 @@ export function fitMotion(props: {
     };
   }
   const seconds: readonly number[] = secondsWithin(interval, props.bends);
-  const fit = (kind: "place" | "attitude"): IAutoMovieStagingResult<IAutoMovieStagedCurve> =>
+  const fit = (
+    kind: "place" | "attitude",
+  ): IAutoMovieStagingResult<IAutoMovieStagedCurve> =>
     fitCurve({
       kind,
       seconds,
@@ -66,7 +74,12 @@ export function fitMotion(props: {
     });
   const place: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fit("place");
   if (!place.success) return place;
-  const attitude: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fit("attitude");
+  const attitude: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fit(
+    "attitude",
+  );
   if (!attitude.success) return attitude;
-  return { success: true, value: { place: place.value, attitude: attitude.value } };
+  return {
+    success: true,
+    value: { place: place.value, attitude: attitude.value },
+  };
 }

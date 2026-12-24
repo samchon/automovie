@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -106,7 +106,9 @@ export function declareCrossbow(
         },
       },
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           ...steel,
           shape: {
@@ -266,7 +268,9 @@ export function declareCrossbow(
           : {}),
       },
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           kind: "hinge",
           at: {
@@ -299,7 +303,9 @@ export function declareCrossbow(
       },
     ],
     lines: limbs.map(
-      (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
+      (
+        limb,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
         color: build.stringColor,
         radius: BOW_STRING,

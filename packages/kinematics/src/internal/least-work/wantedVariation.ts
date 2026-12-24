@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -21,10 +25,25 @@ export function wantedVariation(
   seen: IAutoMovieResolvedFrame,
   interval: IAutoMovieMotionInterval,
 ): AutoMovieKinematicsFrameVariation.IVariation | string {
-  const from: IAutoMovieVector3 | string = viewOrigin(staging, pieces, frameLeaves(staging, relations, seen)[0], interval);
+  const from: IAutoMovieVector3 | string = viewOrigin(
+    staging,
+    pieces,
+    frameLeaves(staging, relations, seen)[0],
+    interval,
+  );
   if (typeof from === "string") return from;
-  const other: IFrameRates | string = frameRates({ staging, pieces, tracks, interval, relations, common: 0, from }, seen);
+  const other: IFrameRates | string = frameRates(
+    { staging, pieces, tracks, interval, relations, common: 0, from },
+    seen,
+  );
   if (typeof other === "string") return other;
-  const wanted: IFrameRates | null = curveRates(place, attitude, from, interval);
-  return wanted === null ? "The wanted place passes from one piece of its curve into the next one inside the interval." : viewRates(other, wanted);
+  const wanted: IFrameRates | null = curveRates(
+    place,
+    attitude,
+    from,
+    interval,
+  );
+  return wanted === null
+    ? "The wanted place passes from one piece of its curve into the next one inside the interval."
+    : viewRates(other, wanted);
 }

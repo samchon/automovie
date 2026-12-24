@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, AutoMovieSkinHelperBone } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieSkinHelperBone,
+} from "@automovie/interface";
 import * as THREE from "three";
 
 import type { IAutoMovieRenderRollHelper } from "../../scene/animation/IAutoMovieRenderRollHelper";

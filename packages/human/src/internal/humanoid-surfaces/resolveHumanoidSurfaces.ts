@@ -15,7 +15,6 @@ import type {
 } from "@automovie/interface";
 
 import type { IHumanoidNeutralBounds } from "../humanoid-body-measure/IHumanoidNeutralBounds";
-
 import { GRIP_RADIUS } from "./GRIP_RADIUS";
 import type { IHumanoidSurfaceProfile } from "./IHumanoidSurfaceProfile";
 import type { IHumanoidSurfaceRayTools } from "./IHumanoidSurfaceRayTools";
@@ -23,10 +22,10 @@ import type { IHumanoidSurfaceSegment } from "./IHumanoidSurfaceSegment";
 import { KNUCKLE_RADIUS } from "./KNUCKLE_RADIUS";
 import { humanoidDigitSurfaces } from "./humanoidDigitSurfaces";
 import { humanoidSurfaceExtents } from "./humanoidSurfaceExtents";
+import { isHumanoidSurfaceMirror } from "./isHumanoidSurfaceMirror";
 import { prepareHumanoidSurfaceRayTools } from "./prepareHumanoidSurfaceRayTools";
 import { regionRayOrigin } from "./regionRayOrigin";
 import { regionSurfaceRay } from "./regionSurfaceRay";
-import { isHumanoidSurfaceMirror } from "./isHumanoidSurfaceMirror";
 import { resolveHumanoidSurfaceCentred } from "./resolveHumanoidSurfaceCentred";
 import { resolveHumanoidSurfaceMedian } from "./resolveHumanoidSurfaceMedian";
 import { resolveHumanoidSurfaceMirrored } from "./resolveHumanoidSurfaceMirrored";
@@ -63,10 +62,13 @@ export function resolveHumanoidSurfaces(
       name,
       def.station,
     );
-    const ray = regionSurfaceRay(name, origin, def.direction,
-      (o, d) => exit(def.station.bone, o, d));
+    const ray = regionSurfaceRay(name, origin, def.direction, (o, d) =>
+      exit(def.station.bone, o, d),
+    );
     const hit: IAutoMovieHumanoidSurfaceRays.ISurfacePoint = surface(
-      def.station.bone, ray.origin, ray.direction,
+      def.station.bone,
+      ray.origin,
+      ray.direction,
     );
     regions[name] = local(def.station.bone, hit.point, hit.normal);
   }

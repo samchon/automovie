@@ -3,7 +3,10 @@ import type { IAutoMovieCompilerMotion as Motion } from "@automovie/interface";
 import { motionFailure } from "../motion/motionFailure";
 import { prepareProbe } from "./prepareProbe";
 
-export const penetration: Motion["audit"]["penetration"] = (reader, request) => {
+export const penetration: Motion["audit"]["penetration"] = (
+  reader,
+  request,
+) => {
   const { interval: { start, end }, rate: { numerator, denominator } } = request;
   const count = Math.ceil((end - start) * numerator / denominator);
   if (!(reader.interval.start <= start && start <= end && end <= reader.interval.end &&

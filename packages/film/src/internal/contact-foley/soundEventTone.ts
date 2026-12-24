@@ -12,6 +12,10 @@ export function soundEventTone(
   noise: number,
 ): number {
   return kind === "contact"
-    ? sampleProductionContactTone(productionContactVoice(undefined, Infinity), t, noise)
+    ? sampleProductionContactTone(
+        productionContactVoice(undefined, Infinity),
+        t,
+        noise,
+      )
     : EVENT_TONES[kind].sample(t, normalized, noise);
 }

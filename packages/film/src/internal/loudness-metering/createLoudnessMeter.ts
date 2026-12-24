@@ -1,4 +1,7 @@
-import type { IAutoMovieLoudnessMeter, IAutoMovieSoundLayout } from "@automovie/interface";
+import type {
+  IAutoMovieLoudnessMeter,
+  IAutoMovieSoundLayout,
+} from "@automovie/interface";
 
 import type { ILoudnessMeterState } from "./ILoudnessMeterState";
 import { createLoudnessMeterState } from "./createLoudnessMeterState";
@@ -13,7 +16,11 @@ export function createLoudnessMeter(
   channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
   sampleRate: number,
 ): IAutoMovieLoudnessMeter {
-  const state: ILoudnessMeterState = createLoudnessMeterState(channels, sampleRate, true);
+  const state: ILoudnessMeterState = createLoudnessMeterState(
+    channels,
+    sampleRate,
+    true,
+  );
   return {
     push: (samples: ArrayLike<number>): void =>
       pushLoudnessSamples(state, samples),

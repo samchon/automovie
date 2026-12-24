@@ -44,7 +44,10 @@ export namespace AutoMovieMotionRail {
    */
   export function train(props: ITrain): IAutoMovieMotionMovementGroup {
     const { cars, ...course } = props;
-    return { type: "group", spacing: { type: "coupled", course, members: cars } };
+    return {
+      type: "group",
+      spacing: { type: "coupled", course, members: cars },
+    };
   }
 
   /** Run a single tram car on its two track points. */

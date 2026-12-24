@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieSoundPlace, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSoundPlace,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { distanceGain } from "../sound-propagation/distanceGain";
 import type { ISoundStage } from "./ISoundStage";
@@ -35,7 +38,8 @@ export function preparePlacedGains(
   function write(position: IAutoMovieVector3, out: Float64Array): void {
     const metres: number = length(position);
     stage.place(metres > 0 ? scale(position, 1 / metres) : position, out);
-    const level: number = Math.SQRT2 * (referenceMeters === undefined ? 1 : distanceGain(metres, referenceMeters));
+    const level: number = Math.SQRT2 *
+      (referenceMeters === undefined ? 1 : distanceGain(metres, referenceMeters));
     for (const [channel, gain] of out.entries()) out[channel] = gain * level;
   }
   let frame: number = startFrame - 1;
@@ -53,10 +57,19 @@ export function preparePlacedGains(
       const after: IAutoMovieSoundPlace.IKey | undefined = keys[next];
       const moving: boolean = next > 0 && after !== undefined && !after.cut;
       const step: IAutoMovieVector3 = moving
-        ? scale(subtract(after!.position, before.position), 1 / (after!.frame - before.frame))
+        ? scale(
+            subtract(after!.position, before.position),
+            1 / (after!.frame - before.frame),
+          )
         : { x: 0, y: 0, z: 0 };
-      write(add(before.position, scale(step, moving ? frame - before.frame : 0)), from);
-      write(add(before.position, scale(step, moving ? frame + 1 - before.frame : 0)), to);
+      write(
+        add(before.position, scale(step, moving ? frame - before.frame : 0)),
+        from,
+      );
+      write(
+        add(before.position, scale(step, moving ? frame + 1 - before.frame : 0)),
+        to,
+      );
     }
     const share: number = (at - start) / (end - start);
     for (let channel: number = 0; channel < gains.length; ++channel)

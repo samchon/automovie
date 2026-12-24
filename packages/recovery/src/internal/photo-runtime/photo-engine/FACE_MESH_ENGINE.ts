@@ -1,6 +1,6 @@
 import {
-  createDetector,
   SupportedModels,
+  createDetector,
   type Face,
   type FaceLandmarksDetector,
   type Keypoint,

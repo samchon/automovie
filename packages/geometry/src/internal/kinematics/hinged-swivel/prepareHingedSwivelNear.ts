@@ -1,10 +1,9 @@
-import { AutoMovieGeometryHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryKinematicsOperations } from "../../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
 import type { IAutoMovieSwivelNear } from "@automovie/interface";
 
+import { AutoMovieGeometryHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryKinematicsOperations } from "../../../operations/AutoMovieGeometryKinematicsOperations";
 import { prepareRefineHingedSwivel } from "../../hinged-arm-fit/prepareRefineHingedSwivel";
-
 import type { IHingedSwivelNearProps } from "./IHingedSwivelNearProps";
 import type { IHingedSwivelScore } from "./IHingedSwivelScore";
 

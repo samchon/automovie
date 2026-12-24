@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedLoose, IAutoMovieStagedSampleBody } from "@automovie/interface";
+import type {
+  IAutoMovieStagedLoose,
+  IAutoMovieStagedSampleBody,
+} from "@automovie/interface";
 
 import type { ILooseSpan } from "./ILooseSpan";
 import type { IPlacedBody } from "./IPlacedBody";
@@ -8,7 +11,10 @@ import { holdsAt } from "./holdsAt";
 import { placeLoose } from "./placeLoose";
 
 /** Give every body of the motion as it is played at one second, its loose parts with it. */
-export function sampleBodies(playback: IPlayback, played: IPlayedMoment): readonly IAutoMovieStagedSampleBody[] {
+export function sampleBodies(
+  playback: IPlayback,
+  played: IPlayedMoment,
+): readonly IAutoMovieStagedSampleBody[] {
   return playback.motion.bodies.map((_, number): IAutoMovieStagedSampleBody => {
     const body: IPlacedBody | undefined = playback.asked[number] ? played.bodies.get(number) : undefined;
     if (!body) return { type: "absent" };

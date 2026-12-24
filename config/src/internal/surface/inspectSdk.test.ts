@@ -38,7 +38,9 @@ function fixture(
       fileSystem: createFileSystem(Object.entries(contents)),
     });
     try {
-      const project: Project | undefined = snapshot.getConfiguredProject(config);
+      const project: Project | undefined = snapshot.getConfiguredProject(
+        config,
+      );
       assert.ok(project);
       run(project, root);
     } finally {

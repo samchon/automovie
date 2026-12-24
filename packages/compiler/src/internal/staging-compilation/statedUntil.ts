@@ -9,8 +9,15 @@ import { statedBy } from "./statedBy";
  *
  * Each of them stays where it came to rest, so nothing pulls it back to the rest of its rig.
  */
-export function statedUntil({ staging, schedule, rates }: Pick<ITimed, "staging" | "schedule" | "rates">, second: number): IStated {
-  const based: IStated = statedBy(staging, basesUntil(staging, schedule.seconds, second));
+export function statedUntil(
+  { staging, schedule, rates }: Pick<ITimed, "staging" | "schedule" | "rates">,
+  second: number,
+): IStated {
+  const based: IStated = statedBy(
+    staging,
+    basesUntil(staging, schedule.seconds, second),
+  );
   return (body, freedom) =>
-    based(body, freedom) || rates.some((one) => one.body === body && one.coordinate === freedom && one.interval.start < second);
+    based(body, freedom) ||
+      rates.some((one) => one.body === body && one.coordinate === freedom && one.interval.start < second);
 }

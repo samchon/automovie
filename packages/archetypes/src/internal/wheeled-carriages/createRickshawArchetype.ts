@@ -1,27 +1,23 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
+import type { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import { FREE_AXLE } from "../authored-measures/FREE_AXLE";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
-import { declareFoldingHood } from "../vehicle-structures/declareFoldingHood";
-import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
-import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
-import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
-import { CART_COLORS } from "./CART_COLORS";
-import type { AutoMovieArchetypeRickshaw } from "../../models/vehicles/land/AutoMovieArchetypeRickshaw";
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import { declareFoldingHood } from "../vehicle-structures/declareFoldingHood";
+import { CART_COLORS } from "./CART_COLORS";
+import { CART_RICKSHAW_FOOTBOARD } from "./CART_RICKSHAW_FOOTBOARD";
+import { CART_RICKSHAW_SEAT_WIDTH } from "./CART_RICKSHAW_SEAT_WIDTH";
+import { CART_SHAFT_RADIUS } from "./CART_SHAFT_RADIUS";
 import { CART_SIDES } from "./CART_SIDES";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { declareCartWheels } from "./declareCartWheels";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
-
-/** How much wider than the seat the hood is, authored, metres. */
-const HOOD_ROOM: number = 0.1;
 
 /** Pedestrian-drawn rickshaw. */
 export function createRickshawArchetype(
@@ -38,6 +34,11 @@ export function createRickshawArchetype(
     declareRickshaw(params.spokes ?? 12, params.hood),
   );
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeCart.Dimension>;
+
+/** How much wider than the seat the hood is, authored, metres. */
+const HOOD_ROOM: number = 0.1;
 
 /**
  * A seat over the axle, a footboard ahead of it and two shafts reaching
@@ -62,15 +63,26 @@ function declareRickshaw(
   const front: number = 0.2;
   const board: number = front + CART_RICKSHAW_FOOTBOARD;
   const tip = { operator: "-", left: d.length, right: radius } as const;
-  const hold = { operator: "-", left: tip, right: { operator: "*", left: 0.5, right: d.gripLength } } as const;
+  const hold = {
+    operator: "-",
+    left: tip,
+    right: { operator: "*", left: 0.5, right: d.gripLength },
+  } as const;
   const shaftAt = (sign: number) =>
     ({ operator: "*", left: sign / 2, right: d.shaftSpacing }) as const;
   // The seat box runs from the floor's line up to under the cushion.
-  const box = { operator: "-", left: { operator: "-", left: seat, right: 0.05 }, right: radius } as const;
+  const box = {
+    operator: "-",
+    left: { operator: "-", left: seat, right: 0.05 },
+    right: radius,
+  } as const;
   const footing = { operator: "+", left: radius, right: 0.04 } as const;
   const paint = { color: CART_COLORS.paint, density: MATERIAL_DENSITIES.pine };
   const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.ash };
-  const cloth = { color: CART_COLORS.cloth, density: MATERIAL_DENSITIES.foamRubber };
+  const cloth = {
+    color: CART_COLORS.cloth,
+    density: MATERIAL_DENSITIES.foamRubber,
+  };
   // It turns about a line over the seat's rear edge and folds down behind it.
   const cover = declareFoldingHood<AutoMovieArchetypeCart.Dimension>(
     hood,

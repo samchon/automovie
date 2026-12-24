@@ -1,4 +1,8 @@
-import type { IAutoMovieAffordance, IAutoMovieCompiledModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieCompiledModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 import type { ContentDemand } from "./ContentDemand";
 import type { IModelRecord } from "./IModelRecord";

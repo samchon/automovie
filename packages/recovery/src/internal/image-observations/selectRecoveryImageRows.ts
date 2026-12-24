@@ -31,19 +31,28 @@ export function selectRecoveryImageRows(
   for (const [index, row] of rows.entries()) {
     const address: string = `${path}.rows[${index}]`;
     const previous: Row | undefined = kept.at(-1);
-    const alone: ReturnType<typeof chart.checkRow> = chart.checkRow(row, undefined, index);
+    const alone: ReturnType<typeof chart.checkRow> = chart.checkRow(
+      row,
+      undefined,
+      index,
+    );
     if (alone !== null) {
-      record("grid", (): IAutoMovieRecoveryError.IAdmission => alone.errors[0]!);
+      record(
+        "grid",
+        (): IAutoMovieRecoveryError.IAdmission => alone.errors[0]!,
+      );
       continue;
     }
     if (previous !== undefined && previous.yMm >= row.yMm) {
-      record("order", (): IAutoMovieRecoveryError.IAdmission => recoveryAdmissionFinding(
-        address,
-        row,
-        "Support rows in increasing height.",
-        "invalid-observation: ordered, positive-width support rows required",
-        "List every occupied pixel row once, from the lowest to the highest.",
-      ));
+      record("order", (): IAutoMovieRecoveryError.IAdmission =>
+        recoveryAdmissionFinding(
+          address,
+          row,
+          "Support rows in increasing height.",
+          "invalid-observation: ordered, positive-width support rows required",
+          "List every occupied pixel row once, from the lowest to the highest.",
+        ),
+      );
       continue;
     }
     if (row.runs !== 1)

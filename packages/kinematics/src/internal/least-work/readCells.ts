@@ -15,14 +15,18 @@ export function readCells(
   { interval, worst, weight }: Pick<IFault, "interval" | "worst" | "weight">,
   read: (second: number) => number,
 ): AutoMovieKinematicsBaseChecking.ICells {
-  if (interval.start === interval.end) return fillCells(interval, (): number => weight);
+  if (interval.start === interval.end)
+    return fillCells(interval, (): number => weight);
   let before: number = read(interval.start);
   const { first, weights } = fillCells(interval, (_, to: number): number => {
     const last: number = before;
     before = read(to);
     return Math.max(last, before);
   });
-  const cell: number = Math.min(Math.max(Math.floor(worst * CELLS_PER_SECOND) - first, 0), weights.length - 1);
+  const cell: number = Math.min(
+    Math.max(Math.floor(worst * CELLS_PER_SECOND) - first, 0),
+    weights.length - 1,
+  );
   weights[cell] = Math.max(weights[cell]!, weight);
   return { first, weights };
 }

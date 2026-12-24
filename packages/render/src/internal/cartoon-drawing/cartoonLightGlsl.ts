@@ -132,7 +132,12 @@ function take(factor: string, open: string): string {
 }
 
 /** The same for a light with a flat shadow map, its shadow averaged on a disc. */
-function round(coordinate: string, matrix: string, map: string, shadow: string): string {
+function round(
+  coordinate: string,
+  matrix: string,
+  map: string,
+  shadow: string,
+): string {
   return `cartoonDisc = length( vec3( ${matrix}[ 0 ].x, ${matrix}[ 1 ].x, ${matrix}[ 2 ].x ) ) * ${shadow}.shadowMapSize.x / ${coordinate}.w;
       cartoonDisc = max( cartoonKept, ${writeGlslFloat(CARTOON_TONES.texels)} / max( cartoonDisc, 1e-6 ) );
       cartoonX = ${matrix} * vec4( cartoonDisc * cartoonAlong, 0.0 );

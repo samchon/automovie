@@ -1,4 +1,7 @@
-import type { AutoMoviePhysicsGarmentMotion as Garment, AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsGarmentMotion as Garment,
+  AutoMoviePhysicsSoftBody as Soft,
+} from "@automovie/physics";
 
 import type { IReplayInput } from "../../playback/IReplayInput";
 import type { IGarmentKey } from "./IGarmentKey";

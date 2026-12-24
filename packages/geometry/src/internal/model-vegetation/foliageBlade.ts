@@ -5,7 +5,8 @@ export function foliageBlade(blade: IAutoMovieModelBlade): {
   area: number; stations: number; profile: () => IAutoMovieModelBlade.IWidth[];
 } {
   const { widths, length, rows } = blade;
-  if (length <= 0 || !Number.isInteger(rows) || rows < 1 || (rows + 1) * 3 > 0xffffffff ||
+  if (length <= 0 || !Number.isInteger(rows) || rows < 1 || (rows +
+    1) * 3 > 0xffffffff ||
     widths.length < 2 || widths[0]!.at !== 0 || widths.at(-1)!.at !== 1)
     throw new RangeError("Invalid blade dimensions or missing end widths");
   let area: number = 0;
@@ -15,13 +16,15 @@ export function foliageBlade(blade: IAutoMovieModelBlade): {
       throw new RangeError("Only the ends of a blade can be pointed");
     if (!i) continue;
     const left = widths[i - 1]!;
-    if (at <= left.at) throw new RangeError("Blade width stations must increase");
+    if (at <= left.at)
+      throw new RangeError("Blade width stations must increase");
     if (at !== Math.round(at * rows) / rows) ++stations;
     area += (at - left.at) * (width + left.width) / 2;
   }
   area *= length;
   // Own blade area integral can overflow binary64.
-  if (area <= 0 || area === Infinity) throw new RangeError("Blade needs positive representable area");
+  if (area <= 0 || area === Infinity)
+    throw new RangeError("Blade needs positive representable area");
   return { area, stations, profile };
 
   // Wait for the complete mesh capacity check before allocating the merged rows.
@@ -34,7 +37,10 @@ export function foliageBlade(blade: IAutoMovieModelBlade): {
       const b = widths[k]!;
       if (b.at === at) continue;
       const a = widths[k - 1]!;
-      result.push({ at, width: a.width + (b.width - a.width) * ((at - a.at) / (b.at - a.at)) });
+      result.push({
+        at,
+        width: a.width + (b.width - a.width) * ((at - a.at) / (b.at - a.at)),
+      });
     }
     result.push(widths.at(-1)!);
     return result;

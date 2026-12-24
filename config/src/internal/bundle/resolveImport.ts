@@ -11,12 +11,15 @@ export async function resolveImport(
   args: EsbuildResolveArgs,
   nested: symbol,
 ): Promise<EsbuildResolveResult> {
-  const found: Awaited<ReturnType<EsbuildPluginBuild["resolve"]>> = await build.resolve(args.path, {
-    kind: args.kind,
-    importer: args.importer,
-    resolveDir: args.resolveDir,
-    pluginData: nested,
-  });
+  const found: Awaited<ReturnType<EsbuildPluginBuild["resolve"]>> = await build.resolve(
+    args.path,
+    {
+      kind: args.kind,
+      importer: args.importer,
+      resolveDir: args.resolveDir,
+      pluginData: nested,
+    },
+  );
   if (found.errors.length !== 0) return { errors: found.errors };
   if (found.external || !found.path.split(path.sep).includes("node_modules"))
     return { path: found.path, external: found.external };

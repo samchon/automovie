@@ -195,9 +195,8 @@ export function integrateFixedMotionTrajectory<Finding extends IAutoMovieError>(
     if (events.length !== 0) {
       const hermite = (at: number): number[] => {
         const u: number = (at - t) / dt;
-        return x.map(
-          (v: number, i: number): number =>
-            cubicHermiteValue(v, k1.dx[i]!, xn[i]!, kn.dx[i]!, dt, u),
+        return x.map((v: number, i: number): number =>
+          cubicHermiteValue(v, k1.dx[i]!, xn[i]!, kn.dx[i]!, dt, u),
         );
       };
       const after: number[] = events.map(

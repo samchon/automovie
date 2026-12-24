@@ -1,24 +1,18 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHandSaw } from "../../models/props/tool/AutoMovieArchetypeHandSaw";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { extrudedPart } from "../device-parts/extrudedPart";
 import { HAND_TOOL_TEETH } from "./HAND_TOOL_TEETH";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { drawHandTool } from "./drawHandTool";
-
-type Point = IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelOutlinePoint,
-  HandToolDrawDimension
->;
-
-const WOOD: string = "#8a5a35";
 
 /**
  * A hand saw, its blade along `+Y` with the teeth toward `+Z`.
@@ -43,12 +37,21 @@ export function createHandSawArchetype(
   const radius = scaled<HandToolDrawDimension>(0.5, gripDiameter);
   // A cheek is half as thick as the grip it runs into.
   const cheek = scaled<HandToolDrawDimension>(0.25, gripDiameter);
-  const inset = difference<HandToolDrawDimension>(scaled(0.5, gripLength), radius);
+  const inset = difference<HandToolDrawDimension>(
+    scaled(0.5, gripLength),
+    radius,
+  );
   const teeth: number = params.teeth ?? HAND_TOOL_TEETH;
   const front = scaled<HandToolDrawDimension>(0.5, bladeWidth);
-  const gullet = difference<HandToolDrawDimension>(front, quantity("toothDepth"));
+  const gullet = difference<HandToolDrawDimension>(
+    front,
+    quantity("toothDepth"),
+  );
   /** A place along the tooth line, as a share of the blade from its heel. */
-  const along = (share: number) => scaled<HandToolDrawDimension>(share - 0.5, blade);
+  const along = (share: number) => scaled<HandToolDrawDimension>(
+    share - 0.5,
+    blade,
+  );
   const toothed: readonly Point[] = [
     { x: scaled(-0.5, bladeWidth), y: along(0) },
     { x: gullet, y: along(0) },
@@ -161,3 +164,10 @@ export function createHandSawArchetype(
     },
   };
 }
+
+type Point = IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  HandToolDrawDimension
+>;
+
+const WOOD: string = "#8a5a35";

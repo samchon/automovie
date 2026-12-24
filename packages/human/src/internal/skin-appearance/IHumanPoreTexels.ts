@@ -10,5 +10,9 @@ export interface IHumanPoreTexels {
    * @param weights Barycentric weights. A gutter texel's may be negative.
    * @param vermilion Share of the vermilion there, which has no pores.
    */
-  depth(triangle: number, weights: readonly [number, number, number], vermilion: number): number;
+  depth(
+    triangle: number,
+    weights: readonly [number, number, number],
+    vermilion: number,
+  ): number;
 }

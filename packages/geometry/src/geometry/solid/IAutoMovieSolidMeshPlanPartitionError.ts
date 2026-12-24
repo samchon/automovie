@@ -1,7 +1,7 @@
 import type { IAutoMovieGeometryError } from "@automovie/interface";
 
-import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 import type { IAutoMovieSolidCycle } from "./IAutoMovieSolidCycle";
+import type { IAutoMovieSolidMesh } from "./IAutoMovieSolidMesh";
 
 /**
  * A planned triangle whose interior probe the keep predicate refused, so the

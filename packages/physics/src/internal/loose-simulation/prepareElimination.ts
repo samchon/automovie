@@ -35,7 +35,10 @@ export function prepareElimination(
   /** The groups beside each node. */
   const beside: readonly Set<number>[] = sizes.map(() => new Set<number>());
   function leaves(node: number): number {
-    return [...beside[node]].reduce((sum, group) => sum + spare[group], conditions[node] ? -1 : 1);
+    return [...beside[node]].reduce(
+      (sum, group) => sum + spare[group],
+      conditions[node] ? -1 : 1,
+    );
   }
   const gone: boolean[] = sizes.map(() => false);
   const order: number[] = [];
@@ -82,7 +85,10 @@ export function prepareElimination(
   }
   for (const node of order) {
     place(node, node);
-    const wide: number = later[node].reduce((sum, other) => sum + sizes[other], sizes[node]);
+    const wide: number = later[node].reduce(
+      (sum, other) => sum + sizes[other],
+      sizes[node],
+    );
     work += sizes[node] * wide * wide;
     for (const other of later[node]) {
       place(node, other);

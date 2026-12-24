@@ -100,7 +100,11 @@ export function bindHumanAttachment(
   const lost: string[] = [];
   const poses: ReturnType<typeof poseHumanAttachment> = keys === undefined
     ? new Map()
-    : poseHumanAttachment(keys, probeOf(attachment.roots, positions, bound, stride), lost);
+    : poseHumanAttachment(
+        keys,
+        probeOf(attachment.roots, positions, bound, stride),
+        lost,
+      );
   const shapes: Map<string, IShape> = new Map();
   const owned: Set<number> = new Set(Array.from(attachment.vertices));
   const sources: readonly IAutoMovieMeshMorphTarget[] = body.targets ?? [];
@@ -218,21 +222,37 @@ export function bindHumanAttachment(
       const ay: number = positions[a3 + 1]!;
       const az: number = positions[a3 + 2]!;
       const x: AutoMovieVector3Tuple = [
-        probe[p0 + 3]! - ox, probe[p0 + 4]! - oy, probe[p0 + 5]! - oz,
+        probe[p0 + 3]! - ox,
+        probe[p0 + 4]! - oy,
+        probe[p0 + 5]! - oz,
       ];
       const y: AutoMovieVector3Tuple = [
-        probe[p0 + 6]! - ox, probe[p0 + 7]! - oy, probe[p0 + 8]! - oz,
+        probe[p0 + 6]! - ox,
+        probe[p0 + 7]! - oy,
+        probe[p0 + 8]! - oz,
       ];
       const z: AutoMovieVector3Tuple = [
-        probe[p0 + 9]! - ox, probe[p0 + 10]! - oy, probe[p0 + 11]! - oz,
+        probe[p0 + 9]! - ox,
+        probe[p0 + 10]! - oy,
+        probe[p0 + 11]! - oz,
       ];
       for (const end: number = vertex + root.count; vertex < end; ++vertex) {
         const v3: number = 3 * vertex;
         const place: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x, y, z, [drawnPositions[v3]! - ox, drawnPositions[v3 + 1]! - oy, drawnPositions[v3 + 2]! - oz],
+          x,
+          y,
+          z,
+          [
+            drawnPositions[v3]! - ox,
+            drawnPositions[v3 + 1]! - oy,
+            drawnPositions[v3 + 2]! - oz,
+          ],
         );
         const normal: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.solve3(
-          x, y, z, [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
+          x,
+          y,
+          z,
+          [drawnNormals[v3]!, drawnNormals[v3 + 1]!, drawnNormals[v3 + 2]!],
         );
         // Skin without a thickness has no way back to rest, so the hair adds nothing there.
         if (place === null || normal === null) {
@@ -304,7 +324,10 @@ function probeOf(
     positions: points,
     normals: null,
     uvs: null,
-    indices: Array.from({ length: points.length / 3 }, (_: unknown, k: number): number => k)
+    indices: Array.from({ length: points.length / 3 }, (
+      _: unknown,
+      k: number,
+    ): number => k)
       .filter((k: number): boolean => k % 4 !== 3),
     skin: { ...skin, boneIndices, weights },
   };

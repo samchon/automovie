@@ -6,11 +6,17 @@ import { cutCurve } from "./cutCurve";
  * Write curves that follow each other in time as one. Between two of them the value of
  * the earlier one stays.
  */
-export function chainCurves(curves: readonly IAutoMovieStagedCurve[]): IAutoMovieStagedCurve {
+export function chainCurves(
+  curves: readonly IAutoMovieStagedCurve[],
+): IAutoMovieStagedCurve {
   const parts: IAutoMovieStagedCurve[] = curves.map(
     (curve: IAutoMovieStagedCurve, index: number): IAutoMovieStagedCurve => {
       const next: IAutoMovieStagedCurve | undefined = curves[index + 1];
-      return cutCurve(curve, curve.times[0]!, next ? next.times[0]! : curve.times.at(-1)!);
+      return cutCurve(
+        curve,
+        curve.times[0]!,
+        next ? next.times[0]! : curve.times.at(-1)!,
+      );
     },
   );
   return {
@@ -20,7 +26,9 @@ export function chainCurves(curves: readonly IAutoMovieStagedCurve[]): IAutoMovi
       parts.at(-1)!.times.at(-1)!,
     ),
     coefficients: Float64Array.from(
-      parts.flatMap(({ coefficients }: IAutoMovieStagedCurve): number[] => Array.from(coefficients)),
+      parts.flatMap(({ coefficients }: IAutoMovieStagedCurve): number[] =>
+        Array.from(coefficients),
+      ),
     ),
   };
 }

@@ -6,20 +6,20 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide as Side,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieHumanLimbGoal as Goal,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
+  AutoMovieHumanSide as Side,
 } from "@automovie/interface";
 
 import { FOOT_BEARING } from "../human-support/FOOT_BEARING";
 import { motionFailure } from "../motion/motionFailure";
 import type { ITravelClock } from "./ITravelClock";
-import { runningDistance } from "./runningDistance";
 import type { ITravelEntry } from "./ITravelEntry";
 import type { ITravelLeg } from "./ITravelLeg";
 import type { ITravelPose } from "./ITravelPose";
 import type { ITravelTrack } from "./ITravelTrack";
+import { runningDistance } from "./runningDistance";
 
 // Spring-mass stance (Blickhan, 1989) joined to projectile flight. The
 // quadratic compression matches the launch and arrival vertical velocities.
@@ -54,7 +54,9 @@ export function prepareRunningTrack(
   const endWait = inverse(2 * closeWait) / 2;
   // Reserve the ballistic rise as vertical knee compliance at toe-off.
   // Locking the knee at maximum reach makes its angular speed singular.
-  const drop = launch * flight / 4 + Math.max(0, ...[legs.left, legs.right].map((leg) =>
+  const drop = launch * flight / 4 + Math.max(0, ...[legs.left, legs.right].map((
+    leg,
+  ) =>
     leg.vertical - leg.depth(Math.abs(leg.fore) + duty * advance)));
   const maxSink = Math.max(launch, Math.abs(landing0)) * stance / 4;
   // Detects arithmetic overflow in derived running advance speed.
@@ -66,22 +68,40 @@ export function prepareRunningTrack(
   )
     return motionFailure("motion.travel", "reach", advance, "a feasible bound on stance and recovery",
       "The measured legs do not span the running stride.");
-  const enteredRootOffset = entryPose ? V.subtract(entryPose.root.position, entry.position) : undefined;
-  const enteredRootSlerp = entryPose ? Q.prepareSlerp(entryPose.root.rotation, entry.rotation) : undefined;
-  const enteredFootSlerp = entryPose ? {
-    left: Q.prepareSlerp(entryPose.ankles.left.rotation, entry.rotation),
-    right: Q.prepareSlerp(entryPose.ankles.right.rotation, entry.rotation),
-  } : undefined;
-  const enteredJoints = entryPose?.joints.filter((j) => !/Leg|Foot|Toes/.test(j.bone)) ?? [];
+  const enteredRootOffset = entryPose
+    ? V.subtract(entryPose.root.position, entry.position)
+    : undefined;
+  const enteredRootSlerp = entryPose
+    ? Q.prepareSlerp(entryPose.root.rotation, entry.rotation)
+    : undefined;
+  const enteredFootSlerp = entryPose
+    ? {
+        left: Q.prepareSlerp(entryPose.ankles.left.rotation, entry.rotation),
+        right: Q.prepareSlerp(entryPose.ankles.right.rotation, entry.rotation),
+      }
+    : undefined;
+  const enteredJoints = entryPose?.joints.filter((j) => !/Leg|Foot|Toes/.test(j.bone)) ??
+    [];
   const paths = footfalls.map(({ point, side, leave, time }, i) => {
-    const from = i < 2 && entryPose ? entryPose.ankles[side].position
-      : V.add(i < 2 ? entry.position : footfalls[i - 2]!.point, legs[side].ankle);
+    const from = i < 2 && entryPose
+      ? entryPose.ankles[side].position
+      : V.add(
+          i < 2 ? entry.position : footfalls[i - 2]!.point,
+          legs[side].ankle,
+        );
     const to = V.add(point, legs[side].ankle);
     const fromWait = !i ? startWait : i === last ? closeWait : wait;
     const toWait = i === last ? endWait : wait;
-    return { from, delta: V.subtract(to, from),
-      fromWait, scale: 1 / (1 - fromWait - toWait),
-      time, leave, side, duration: time - leave };
+    return {
+      from,
+      delta: V.subtract(to, from),
+      fromWait,
+      scale: 1 / (1 - fromWait - toWait),
+      time,
+      leave,
+      side,
+      duration: time - leave,
+    };
   });
   function at(elapsed: number): ITravelPose {
     const t = Math.min(clock.seconds, Math.max(0, elapsed));
@@ -109,20 +129,36 @@ export function prepareRunningTrack(
       // Quartic rest contact brings the knee's square-root extension
       // to zero velocity as well as stopping the pelvis.
       height = cube * u * (v0 * stance * (u - 1) - drop * (5 - 4 * u));
-      vertical = direction * cube * (v0 * (5 * u - 4) - drop * 20 * (1 - u) / stance);
+      vertical =
+        direction * cube * (v0 * (5 * u -
+        4) -
+        drop * 20 * (1 -
+        u) / stance);
     } else if (i === 1 && deltaY !== 0) {
       const u = local / stance;
       height = -drop + stance * u * (1 - u) * ((1 - u) * landing0 - u * launch);
-      vertical = (1 - 2 * u) * ((1 - u) * landing0 - u * launch) + u * (1 - u) * (-landing0 - launch);
+      vertical =
+        (1 -
+        2 * u) * ((1 -
+        u) * landing0 -
+        u * launch) + u * (1 -
+        u) * (-landing0 -
+        launch);
     } else {
       const u = local / stance;
       height = -drop - launch * local * (1 - u);
       vertical = launch * (2 * u - 1);
     }
-    const position = V.addScaled({ x: entry.position.x, y: baseY, z: entry.position.z }, forward, distance);
+    const position = V.addScaled(
+      { x: entry.position.x, y: baseY, z: entry.position.z },
+      forward,
+      distance,
+    );
     position.y += height;
     let rootRotation = { ...entry.rotation };
-    const blendU = entryPose && stance > 0 ? Math.min(1, Math.max(0, t / stance)) : 1;
+    const blendU = entryPose && stance > 0
+      ? Math.min(1, Math.max(0, t / stance))
+      : 1;
     const blendRem = entryPose ? 1 - Unit.smoothstep(blendU) : 0;
     if (enteredRootOffset && blendRem > 0) {
       position.x += enteredRootOffset.x * blendRem;
@@ -138,31 +174,51 @@ export function prepareRunningTrack(
       let rotation = { ...entry.rotation };
       if (!path) point = V.add(exit.position, leg.ankle);
       else if (planted) {
-        point = t >= path.time ? V.add(footfalls[index]!.point, leg.ankle) : { ...path.from };
-        if (entryPose && index < 2 && t <= path.leave) rotation = { ...entryPose.ankles[side].rotation };
+        point =
+          t >= path.time ? V.add(footfalls[index]!.point, leg.ankle) : { ...path.from };
+        if (entryPose && index < 2 && t <= path.leave)
+          rotation = { ...entryPose.ankles[side].rotation };
       } else {
         const u = (t - path.leave) / path.duration;
         const s = Math.max(0, Math.min(1, (u - path.fromWait) * path.scale));
         const smooth = Unit.smoothstep(s);
         point = V.addScaled(path.from, path.delta, smooth);
-        if (enteredFootSlerp && index < 2) rotation = enteredFootSlerp[side](smooth);
-        const offset = V.dot(V.subtract(point, V.add(position, leg.ankle)), forward);
-        const minimum = leg.vertical + (position.y - (point.y - leg.ankle.y)) - leg.depth(leg.fore + offset);
+        if (enteredFootSlerp && index < 2)
+          rotation = enteredFootSlerp[side](smooth);
+        const offset = V.dot(
+          V.subtract(point, V.add(position, leg.ankle)),
+          forward,
+        );
+        const minimum = leg.vertical + (position.y -
+          (point.y -
+          leg.ankle.y)) -
+          leg.depth(leg.fore + offset);
         const recovery = Unit.smoothstep(2 * Math.min(u, 1 - u));
         const rest = index === last && u > 0.5 || index === 0 && u < 0.5;
         // The closing foot travels only one advance instead of two.
         const clearance = Math.max(0, minimum) + (index === last ? lift / 2 : lift) *
           (rest ? Unit.smoothstep(recovery) : recovery);
         point.y += clearance;
-        const toe = leg.pitch(offset, leg.vertical + (position.y - (point.y - leg.ankle.y)));
+        const toe = leg.pitch(
+          offset,
+          leg.vertical + (position.y - (point.y - leg.ankle.y)),
+        );
         if (toe) rotation = Q.multiply(rotation, pitch(toe));
       }
-      return { point, bend: V.add(position, leg.pole), planted, reach: "exact", rotation,
-        ...(planted && { contact: { x: 0, y: -leg.ankle.y, z: 0 } }) };
+      return {
+        point,
+        bend: V.add(position, leg.pole),
+        planted,
+        reach: "exact",
+        rotation,
+        ...(planted && { contact: { x: 0, y: -leg.ankle.y, z: 0 } }),
+      };
     }
     const left = ankle("left", paths[i]!.side === "left" ? i : i + 1);
     const right = ankle("right", paths[i]!.side === "right" ? i : i + 1);
-    const swing = (clock.armSwing ?? 0) * 15 * V.dot(V.subtract(right.point, left.point), forward) / advance;
+    const swing = (clock.armSwing ??
+      0) * 15 * V.dot(V.subtract(right.point, left.point), forward) /
+      advance;
     const outJoints: ITravelPose["joints"][number][] = swing ? [
       { bone: "leftUpperArm", flexion: swing, abduction: null, twist: null },
       { bone: "rightUpperArm", flexion: -swing, abduction: null, twist: null },
@@ -180,14 +236,27 @@ export function prepareRunningTrack(
     }
     return {
       root: { position, rotation: rootRotation },
-      velocity: enteredRootOffset && blendRem > 0 ? null : { ...V.scale(forward, velocity), y: vertical },
-      angularVelocity: { x: 0, y: 0, z: 0 }, limbs: { leftLeg: left, rightLeg: right },
+      velocity: enteredRootOffset && blendRem > 0
+        ? null
+        : { ...V.scale(forward, velocity), y: vertical },
+      angularVelocity: { x: 0, y: 0, z: 0 },
+      limbs: { leftLeg: left, rightLeg: right },
       joints: outJoints,
     };
   }
-  return { success: true, value: { at, footfalls: footfalls.map(({ time, point, side }) => {
-    const ankle = legs[side].ankle;
-    return { time, side, point: { x: point.x + ankle.x, y: point.y, z: point.z + ankle.z },
-      velocity: { x: 0, y: 0, z: 0 } };
-  }) } };
+  return {
+    success: true,
+    value: {
+      at,
+      footfalls: footfalls.map(({ time, point, side }) => {
+        const ankle = legs[side].ankle;
+        return {
+          time,
+          side,
+          point: { x: point.x + ankle.x, y: point.y, z: point.z + ankle.z },
+          velocity: { x: 0, y: 0, z: 0 },
+        };
+      }),
+    },
+  };
 }

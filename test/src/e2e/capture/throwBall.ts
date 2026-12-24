@@ -13,34 +13,40 @@ export const throwBall: IAutoMovieStaging = {
   gravity: THROWN.gravity,
   clearance: null,
   end: { type: "instant", id: "end" },
-  bodies: [{
-    id: "ball",
-    location: LOCATION,
-    rig: {
-      type: "rig",
+  bodies: [
+    {
       id: "ball",
       location: LOCATION,
-      links: [{
+      rig: {
+        type: "rig",
         id: "ball",
-        solids: [],
-        mass: {
-          mass: 0.4,
-          centre: { x: 0, y: 0, z: 0 },
-          moments: { x: 0.002, y: 0.002, z: 0.002 },
-          products: { x: 0, y: 0, z: 0 },
-        },
-      }],
+        location: LOCATION,
+        links: [
+          {
+            id: "ball",
+            solids: [],
+            mass: {
+              mass: 0.4,
+              centre: { x: 0, y: 0, z: 0 },
+              moments: { x: 0.002, y: 0.002, z: 0.002 },
+              products: { x: 0, y: 0, z: 0 },
+            },
+          },
+        ],
+      },
+      start: {
+        in: { type: "world" },
+        place: { position: THROWN.place, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+        velocity: { linear: THROWN.velocity, angular: { x: 0, y: 0, z: 0 } },
+      },
     },
-    start: {
-      in: { type: "world" },
-      place: { position: THROWN.place, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      velocity: { linear: THROWN.velocity, angular: { x: 0, y: 0, z: 0 } },
+  ],
+  statements: [
+    {
+      type: "instant",
+      id: "end",
+      location: LOCATION,
+      at: { type: "second", second: THROWN.end },
     },
-  }],
-  statements: [{
-    type: "instant",
-    id: "end",
-    location: LOCATION,
-    at: { type: "second", second: THROWN.end },
-  }],
+  ],
 };

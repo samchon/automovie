@@ -31,7 +31,14 @@ export function faceFrame(
     of: { type: "link", link: "head" },
     axes: "heading",
     x: typeof aside === "object"
-      ? { from: { type: "between", a: from, b: { type: "site", site: aside.toward }, share: aside.share } }
+      ? {
+          from: {
+            type: "between",
+            a: from,
+            b: { type: "site", site: aside.toward },
+            share: aside.share,
+          },
+        }
       : { from, ...(aside === undefined ? {} : { metres: aside }) },
     y: { from },
     z: { from },

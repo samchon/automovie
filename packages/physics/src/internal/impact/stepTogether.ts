@@ -25,7 +25,9 @@ export function stepTogether(
   speeds: Float64Array,
 ): Float64Array {
   const size: number = speeds.length;
-  const rows: readonly number[] = aims.flatMap(({ contact: { row, wide, friction } }) =>
+  const rows: readonly number[] = aims.flatMap((
+    { contact: { row, wide, friction } },
+  ) =>
     (wide && friction > 0 ? [row, row + 1, row + 2] : [row]));
   const count: number = rows.length;
   const matrix: Float64Array = new Float64Array(count * count);
@@ -34,10 +36,17 @@ export function stepTogether(
 
   /** Ask for a change of a speed, as a share of it. */
   function ask(line: number, row: number, weight: number): void {
-    for (const [column, other] of rows.entries()) matrix[line * count + column] += weight * inverse[row * size + other];
+    for (const [column, other] of rows.entries())
+      matrix[line * count +
+      column] +=
+      weight * inverse[row * size +
+      other];
   }
 
-  for (const { contact: { row, wide, friction, normal, values }, aim, fixed } of aims) {
+  for (
+    const { contact: { row, wide, friction, normal, values }, aim, fixed } of
+    aims
+  ) {
     const reached: number = fixed ?? pushes[row] - (speeds[row] - aim) / normal;
     const open: boolean = !(reached > 0);
     if (fixed !== null || open) {
@@ -53,7 +62,9 @@ export function stepTogether(
     }
     // A speed across the normal counts as the push that would stop it alone.
     const weight: number = values[0] > 0 ? values[0] : normal;
-    const wish: readonly number[] = [1, 2].map((side) => pushes[row + side] - speeds[row + side] / weight);
+    const wish: readonly number[] = [1, 2].map(
+      (side) => pushes[row + side] - speeds[row + side] / weight,
+    );
     const length: number = Math.sqrt(wish[0] * wish[0] + wish[1] * wish[1]);
     const radius: number = open ? 0 : friction * reached;
     for (const side of [0, 1]) {
@@ -72,7 +83,12 @@ export function stepTogether(
       right[line] += weight * friction * push * along;
       matrix[line * count + at] -= weight * friction * along;
       for (const other of [0, 1]) {
-        const turn: number = (friction * push * ((side === other ? 1 : 0) - along * (wish[other] / length))) / length;
+        const turn: number = (friction *
+          push *
+          ((side === other ? 1 : 0) -
+          along * (wish[other] /
+          length))) /
+          length;
         matrix[line * count + at + 1 + other] -= weight * turn;
         ask(line, row + 1 + other, turn);
       }

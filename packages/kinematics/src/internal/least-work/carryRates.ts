@@ -36,9 +36,18 @@ export function carryRates(
   const root = rootStretch(staging, own, body, interval);
   if (typeof root === "string") return root;
   const place: Float64Array = root.place.coefficients.slice();
-  if (from !== null) [from.x, from.y, from.z].forEach((value: number, c: number): void => {
+  if (from !== null) [from.x, from.y, from.z].forEach((
+    value: number,
+    c: number,
+  ): void => {
     place[4 * c]! -= value;
   });
-  const moved: IFrameRates = shiftRates(rates, curveVariation({ coefficients: place, seconds: root.place.seconds }));
-  return { place: moved.place, turn: multiplyVariation(moved.turn, attitudeVariation(root.attitude)) };
+  const moved: IFrameRates = shiftRates(
+    rates,
+    curveVariation({ coefficients: place, seconds: root.place.seconds }),
+  );
+  return {
+    place: moved.place,
+    turn: multiplyVariation(moved.turn, attitudeVariation(root.attitude)),
+  };
 }

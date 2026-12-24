@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IAddedLayer } from "./IAddedLayer";
 import type { IMovement } from "./IMovement";
@@ -36,8 +39,16 @@ export function playMovement(
 ): IAutoMovieStagingResult<IMovement> {
   const { passes, staging } = timed;
   const { tolerance } = staging.staging;
-  const added: IAddedLayer = layAdded(timed, movement.stated, movement.added, movement);
-  const solved: readonly IAutoMovieResolvedPieces[] = [...movement.corrections, ...movement.raised];
+  const added: IAddedLayer = layAdded(
+    timed,
+    movement.stated,
+    movement.added,
+    movement,
+  );
+  const solved: readonly IAutoMovieResolvedPieces[] = [
+    ...movement.corrections,
+    ...movement.raised,
+  ];
   const joints: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
     passes,
     overlayAdded(movement.stated, added),
@@ -45,9 +56,16 @@ export function playMovement(
     tolerance,
   );
   if (!joints.success) return joints;
-  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(timed, keepRanges(timed, joints.value));
+  const stood: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepLocks(
+    timed,
+    keepRanges(timed, joints.value),
+  );
   if (!stood.success) return stood;
-  const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(timed, layJoints(stood.value, movement.runs), movement.led);
+  const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = carryRoots(
+    timed,
+    layJoints(stood.value, movement.runs),
+    movement.led,
+  );
   if (!carried.success) return carried;
   const roots: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = foldAll(
     passes,
@@ -56,12 +74,30 @@ export function playMovement(
     tolerance,
   );
   if (!roots.success) return roots;
-  const free = movement.runs.map(({ run }) => ({ pieces: run.pieces.filter(({ place }) => place !== null) }));
-  const kept: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepHolders(timed, layRuns(roots.value, free), movement.led);
+  const free = movement.runs.map(({ run }) => ({
+    pieces: run.pieces.filter(({ place }) => place !== null),
+  }));
+  const kept: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = keepHolders(
+    timed,
+    layRuns(roots.value, free),
+    movement.led,
+  );
   if (!kept.success) return kept;
-  const rolled: ReturnType<typeof layRolling> = layRolling(timed, layRuns(kept.value, free), handOver(timed.rolling, movement));
+  const rolled: ReturnType<typeof layRolling> = layRolling(
+    timed,
+    layRuns(kept.value, free),
+    handOver(timed.rolling, movement),
+  );
   return rolled.success
-    ? { success: true, value: { ...movement, added, pieces: rolled.value.pieces, slips: rolled.value.findings } }
+    ? {
+        success: true,
+        value: {
+          ...movement,
+          added,
+          pieces: rolled.value.pieces,
+          slips: rolled.value.findings,
+        },
+      }
     : rolled;
 }
 
@@ -70,14 +106,19 @@ export function playMovement(
  *
  * Their curves begin at what is there, rolling included, so nothing of it may lie on them again.
  */
-function handOver(plan: IRollingPlan, { led, taken }: Pick<IMovement, "led" | "taken">): IRollingPlan {
+function handOver(
+  plan: IRollingPlan,
+  { led, taken }: Pick<IMovement, "led" | "taken">,
+): IRollingPlan {
   if (plan.layers.length === 0) return plan;
   return {
     ...plan,
     layers: plan.layers.map((layer): IRollingPlan.ILayer => {
       const begin: number = Math.min(
         Infinity,
-        ...layer.leads.filter(({ shifts, turns }) => shifts || turns).map(({ interval }) => interval.start),
+        ...layer.leads.filter(({ shifts, turns }) => shifts || turns).map((
+          { interval },
+        ) => interval.start),
       );
       return {
         ...layer,

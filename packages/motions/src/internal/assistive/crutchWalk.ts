@@ -12,10 +12,8 @@ import { AutoMovieMotionHumanGrip as Grip } from "../../primitives/human/authori
 import { AutoMovieMotionHumanBase as Base } from "../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanReach as Reach } from "../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide as Side } from "../../primitives/human/body/AutoMovieMotionHumanSide";
-import { sided } from "../social-act/sided";
 import { supportedPlay } from "../play/supportedPlay";
-
-type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
+import { sided } from "../social-act/sided";
 
 /**
  * Walk between two crutches, which go ahead together or in turn with the feet.
@@ -25,7 +23,9 @@ type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;
  *   let go between two of them. The compiler refuses each of these today. Then both swings
  *   play as they are declared here.
  */
-export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay {
+export function crutchWalk(
+  props: crutchWalk.IProps,
+): IAutoMovieMotionHumanPlay {
   const { mode, crutches, injured, stations, style, seconds, manner } = props;
   const swings: boolean = mode !== "fourPoint";
   const healthy: AutoMovieHumanSide = Side.other(injured);
@@ -42,7 +42,8 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
     };
   };
   const foot = (side: AutoMovieHumanSide): crutchWalk.IBearer => ({
-    effector: { type: "foot", side }, lift: style.footLift,
+    effector: { type: "foot", side },
+    lift: style.footLift,
     entered: { type: "site", site: sided("sole", side) },
   });
   const movers: readonly crutchWalk.IMover[] = swings
@@ -61,7 +62,9 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
     for (const mover of movers) {
       const k: number = index + 1;
       const last: boolean = k === stations.length && mover === movers.at(-1);
-      const length: number = mover.bearers[0]!.effector.type === "held" ? seconds.tip : seconds.foot;
+      const length: number = mover.bearers[0]!.effector.type === "held"
+        ? seconds.tip
+        : seconds.foot;
       phases.push(
         ...(mover.name === "foot"
           ? [`footUp${k}`, `footPass${k}`].map((name) => ({ name, length: { type: "part" as const, of: length, share: 1 / 2 }, fixed: true }))
@@ -70,7 +73,9 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
       );
     }
 
-  const contacts: Contact[] = movers.flatMap(({ name, bearers }) => bearers.flatMap(({ effector, lift, entered, short, load }): Contact[] => [
+  const contacts: Contact[] = movers.flatMap(({ name, bearers }) => bearers.flatMap((
+    { effector, lift, entered, short, load },
+  ): Contact[] => [
     { effector, end: `${name}Up1` },
     ...stations.map((station, index): Contact => {
       const k: number = index + 1;
@@ -88,10 +93,12 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
       };
     }),
   ]));
-  if (swings) contacts.push({ effector: { type: "foot", side: injured }, end: "held" });
+  if (swings)
+    contacts.push({ effector: { type: "foot", side: injured }, end: "held" });
 
   const carried = (press: number): IAutoMovieMotionHumanExerciseKey.IShape => ({
-    trunk: { pitch: style.lean }, both: { shrug: -press },
+    trunk: { pitch: style.lean },
+    both: { shrug: -press },
   });
   const keys: IAutoMovieMotionHumanBase.ISupportKey<string>[] = [
     { time: "tipsUp1", posture: carried(0) },
@@ -105,16 +112,25 @@ export function crutchWalk(props: crutchWalk.IProps): IAutoMovieMotionHumanPlay 
   // The spared foot hangs so far above the floor under its own hip, whichever way the leg folds for it.
   const spared = Reach.leg<string>({
     side: injured,
-    stages: [{
-      type: "goal", start: "tipsUp1", end: "end",
-      goal: {
-        effector: { type: "foot", side: injured }, align: "frame", track: "live",
-        target: {
-          type: "proportional", of: { type: "link", link: `${injured}UpperLeg` }, axes: "heading",
-          y: { shares: { hipHeight: style.spared.up - 1 } }, z: { shares: { thigh: style.spared.ahead } },
+    stages: [
+      {
+        type: "goal",
+        start: "tipsUp1",
+        end: "end",
+        goal: {
+          effector: { type: "foot", side: injured },
+          align: "frame",
+          track: "live",
+          target: {
+            type: "proportional",
+            of: { type: "link", link: `${injured}UpperLeg` },
+            axes: "heading",
+            y: { shares: { hipHeight: style.spared.up - 1 } },
+            z: { shares: { thigh: style.spared.ahead } },
+          },
         },
       },
-    }],
+    ],
   });
 
   return supportedPlay({
@@ -202,3 +218,5 @@ export namespace crutchWalk {
     readonly bearers: readonly IBearer[];
   }
 }
+
+type Contact = IAutoMovieMotionHumanBase.ISupportContact<string>;

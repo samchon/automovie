@@ -1,4 +1,5 @@
 import { AutoMovieGeometryPlanarAreaOperations } from "@automovie/geometry";
+
 import type { PhysicalPlanarPolygon } from "../../physics/collision/PhysicalPlanarPolygon";
 const { clipPlanarPolygonEdge } = AutoMovieGeometryPlanarAreaOperations;
 import { planarPolygonHull } from "./planarPolygonHull";

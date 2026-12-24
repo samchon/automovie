@@ -27,11 +27,15 @@ export function planRenderSequence(
   const id: string = props.production.sequenceId;
   if (props.spec.target !== id)
     throw new Error(`render spec target "${props.spec.target}" must equal sequence "${id}"`);
-  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(props.production);
+  const schedule: IAutoMovieCompilerFilm.ISchedule = productionSchedule(
+    props.production,
+  );
   const fps: number = schedule.rate.numerator / schedule.rate.denominator;
   if (props.spec.frameFormat.fps !== fps)
     throw new Error("Render fps must match the retained production rate.");
-  const times: number[] = schedule.frames.map((frame) => frame.productionSecond);
+  const times: number[] = schedule.frames.map(
+    (frame) => frame.productionSecond,
+  );
   const shots: IAutoMovieSequenceRenderPlan["shots"] = [];
   for (const [index, entry] of props.production.layout.entries.entries()) {
     if (entry.type !== "play") continue;
@@ -49,7 +53,10 @@ export function planRenderSequence(
   const stem: string = portableFileName(id);
   const frameDir: string = props.frameDir ?? `frames/${stem}`;
   const outputPath: string = props.outputPath ?? `${stem}.mp4`;
-  const files: IAutoMovieRenderFrameSequence = describeFrames({ folder: frameDir, count: times.length });
+  const files: IAutoMovieRenderFrameSequence = describeFrames({
+    folder: frameDir,
+    count: times.length,
+  });
   const inputPattern: string = framePattern(files);
   return {
     target: { kind: "sequence", id },

@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieResult, IAutoMovieSoftBodyBoundarySample as Boundary } from "@automovie/interface";
+import type {
+  IAutoMovieSoftBodyBoundarySample as Boundary,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 import { AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
 
 import type { IRetainedProps } from "../../performance/retainedProps/IRetainedProps";
@@ -21,15 +25,23 @@ export function replayBranch(
 ): IAutoMovieResult<IGarmentBranch & { readonly solved: IGarmentBranch.ISolved }, IAutoMovieConstraintError, null> {
   const { input: { domain, worn, under }, below } = source;
   const input: IReplayInput = {
-    domain, boundaries: schedule,
+    domain,
+    boundaries: schedule,
     ...(worn && { worn: { ...worn, frames: worn.frames.slice(0, schedule.length), ...(fastened && { fastened }) } }),
     ...(under && { under }),
   };
   const result = integrateReplay(input, below);
   if (!result.success) return result;
   const replay = Soft.bindReplay(domain, result.value);
-  return { success: true, value: {
-    keys: keys.map(({ step, time }) => ({ step, time, positions: replay.positions(time) })),
-    solved: { input, below, history: result.value },
-  } };
+  return {
+    success: true,
+    value: {
+      keys: keys.map(({ step, time }) => ({
+        step,
+        time,
+        positions: replay.positions(time),
+      })),
+      solved: { input, below, history: result.value },
+    },
+  };
 }

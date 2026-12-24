@@ -9,9 +9,6 @@ import { touching } from "../contact-surfaces/touching";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 import { woodStockOptions } from "./woodStockOptions";
 
-type Affordance = AutoMovieArchetypeWoodStock.Affordance;
-type Dimension = AutoMovieArchetypeWoodStock.Dimension;
-
 /**
  * A plank lying flat along X, measured from its `+X` end. The line to cut and the
  * place to hold stand only where their author states how far in they lie.
@@ -123,3 +120,6 @@ export function createBoard(
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+type Affordance = AutoMovieArchetypeWoodStock.Affordance;
+
+type Dimension = AutoMovieArchetypeWoodStock.Dimension;

@@ -6,8 +6,8 @@ import {
 import type {
   AutoMovieHumanoidBone as Bone,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanLayer } from "./IHumanLayer";
@@ -15,10 +15,12 @@ import { findMoved } from "./findMoved";
 import { prepareYield } from "./prepareYield";
 
 /** The bones that carry a gaze. */
-const GAZE: ReadonlySet<Bone> = new Set<Bone>(["neck", "head", "leftEye", "rightEye"]);
-
-/** The fingers of each hand. */
-const FINGER: RegExp = /^(left|right)(?:Thumb|Index|Middle|Ring|Little)/;
+const GAZE: ReadonlySet<Bone> = new Set<Bone>([
+  "neck",
+  "head",
+  "leftEye",
+  "rightEye",
+]);
 
 /**
  * Prepare the sum of a performer's layers, null for one without any.
@@ -30,10 +32,14 @@ const FINGER: RegExp = /^(left|right)(?:Thumb|Index|Middle|Ring|Little)/;
  * along the way between the feet and lets it drop on the unloaded side. The loaded
  * hip keeps its height, so the planted foot of the other leg bends that knee.
  */
-export function prepareAdditions(props: prepareAdditions.IProps): prepareAdditions.IOutput | null {
+export function prepareAdditions(
+  props: prepareAdditions.IProps,
+): prepareAdditions.IOutput | null {
   const { layers, contacts, led } = props;
   if (!layers.length) return null;
-  const yielding: readonly IHumanLayer[] = layers.filter((layer) => layer.yields);
+  const yielding: readonly IHumanLayer[] = layers.filter(
+    (layer) => layer.yields,
+  );
   const gates: Map<Bone, ReturnType<typeof prepareYield>> = new Map();
   let pelvis: ReturnType<typeof prepareYield> = prepareYield([]);
   let weight: ReturnType<typeof prepareYield> = pelvis;
@@ -54,7 +60,9 @@ export function prepareAdditions(props: prepareAdditions.IProps): prepareAdditio
     }
     pelvis = prepareYield(moved.pelvis);
     if (yielding.some((layer) => layer.at(layer.start).load !== undefined)) {
-      const lifted: readonly IAutoMovieMotionInterval[] = [...moved.pelvis, ...(["leftFoot", "rightFoot"] as const).flatMap((foot) =>
+      const lifted: readonly IAutoMovieMotionInterval[] = [...moved.pelvis, ...(["leftFoot", "rightFoot"] as const).flatMap((
+        foot,
+      ) =>
         gaps(contacts.filter(({ part }) => part === foot), { start, end }))];
       weight = prepareYield(lifted);
       // Neither foot nor the pelvis moves within a stand, so one look gives the way between the feet.
@@ -62,7 +70,9 @@ export function prepareAdditions(props: prepareAdditions.IProps): prepareAdditio
         const { bones: placed } = props.read({ filmSecond: (span.start + span.end) / 2 })!;
         const { worldPosition: pelvis, worldRotation } = placed![Index.hips]!;
         const [left, right] = (["leftFoot", "rightFoot"] as const).map((foot) => placed![Index[foot]]!.worldPosition);
-        const [leftHip, rightHip] = (["leftUpperLeg", "rightUpperLeg"] as const).map((leg) =>
+        const [leftHip, rightHip] = (["leftUpperLeg", "rightUpperLeg"] as const).map((
+          leg,
+        ) =>
           V.subtract(placed![Index[leg]]!.worldPosition, pelvis));
         return { ...span, x: left!.x - right!.x, z: left!.z - right!.z, leftHip: leftHip!, rightHip: rightHip!,
           ahead: Q.rotateVector(worldRotation, { x: 0, y: 0, z: 1 }) };
@@ -77,8 +87,15 @@ export function prepareAdditions(props: prepareAdditions.IProps): prepareAdditio
   function at(second: number): prepareAdditions.ISum {
     const joints: Map<Bone, { flexion: number; abduction: number; twist: number }> = new Map();
     const offset: { x: number; y: number; z: number } = { x: 0, y: 0, z: 0 };
-    const stand: IStand | undefined = stands.find(({ start, end }) => second >= start && second <= end);
-    function turn(bone: Bone, flexion: number, abduction: number, twist: number): void {
+    const stand: IStand | undefined = stands.find(
+      ({ start, end }) => second >= start && second <= end,
+    );
+    function turn(
+      bone: Bone,
+      flexion: number,
+      abduction: number,
+      twist: number,
+    ): void {
       const sum = joints.get(bone) ?? { flexion: 0, abduction: 0, twist: 0 };
       sum.flexion += flexion;
       sum.abduction += abduction;
@@ -107,10 +124,17 @@ export function prepareAdditions(props: prepareAdditions.IProps): prepareAdditio
           const degrees: number = present * added.list.degrees;
           turn("hips", 0, degrees, 0);
           turn("spine", 0, -degrees, 0);
-          const point: IAutoMovieVector3 = V.add(stand.rightHip,
-            V.scale(V.subtract(stand.leftHip, stand.rightHip), added.list.pivot));
-          const kept: IAutoMovieVector3 = V.subtract(point,
-            Q.rotateVector(Q.fromAxisAngleVector(V.scale(stand.ahead, degrees * Q.DEG2RAD)), point));
+          const point: IAutoMovieVector3 = V.add(
+            stand.rightHip,
+            V.scale(V.subtract(stand.leftHip, stand.rightHip), added.list.pivot),
+          );
+          const kept: IAutoMovieVector3 = V.subtract(
+            point,
+            Q.rotateVector(
+              Q.fromAxisAngleVector(V.scale(stand.ahead, degrees * Q.DEG2RAD)),
+              point,
+            ),
+          );
           offset.x += kept.x;
           offset.y += kept.y;
           offset.z += kept.z;
@@ -153,6 +177,9 @@ export namespace prepareAdditions {
   }
 }
 
+/** The fingers of each hand. */
+const FINGER: RegExp = /^(left|right)(?:Thumb|Index|Middle|Ring|Little)/;
+
 /** A span on both feet, metres in the root frame. */
 interface IStand extends IAutoMovieMotionInterval {
   /** The horizontal way from the right foot to the left. */
@@ -175,7 +202,8 @@ function gaps(
   const open: IAutoMovieMotionInterval[] = [];
   let from: number = start;
   for (const cover of [...covers].sort((a, b) => a.start - b.start)) {
-    if (cover.start > from) open.push({ start: from, end: Math.min(cover.start, end) });
+    if (cover.start > from)
+      open.push({ start: from, end: Math.min(cover.start, end) });
     from = Math.max(from, cover.end);
   }
   if (from < end) open.push({ start: from, end });

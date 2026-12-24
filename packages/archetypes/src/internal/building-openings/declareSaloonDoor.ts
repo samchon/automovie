@@ -36,8 +36,20 @@ export function declareSaloonDoor(
     build.jamb + build.meeting / 2,
   );
   const leaves = [
-    { part: "leaf-left", hinge: "leftLeaf", push: "leftPush", sign: 1, jamb: "max" },
-    { part: "leaf-right", hinge: "rightLeaf", push: "rightPush", sign: -1, jamb: "min" },
+    {
+      part: "leaf-left",
+      hinge: "leftLeaf",
+      push: "leftPush",
+      sign: 1,
+      jamb: "max",
+    },
+    {
+      part: "leaf-right",
+      hinge: "rightLeaf",
+      push: "rightPush",
+      sign: -1,
+      jamb: "min",
+    },
   ] as const;
   return {
     type: "model",

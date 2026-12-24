@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieResolvedNumbers, IAutoMovieDirections } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieDirections,
+} from "@automovie/interface";
 
 import { DIRECTION_NAMES } from "./DIRECTION_NAMES";
 import type { IReadingReport } from "./IReadingReport";
@@ -7,20 +10,27 @@ import type { ReadingPath } from "./ReadingPath";
 import { addFinding } from "./addFinding";
 import { checkRange } from "./checkRange";
 
-/** Half a turn, degrees. */
-const HALF_TURN: number = 180;
-
 /**
  * Test what holds between two frames.
  *
  * @param lasting Whether it holds for a time. Half a turn then has two ways that are equally
  *   long, and the side would be left to chance.
  */
-export function checkHold(report: IReadingReport, segments: ReadingPath, hold: AutoMovieResolvedNumbers<IAutoMovieDirections>, lasting: boolean): void {
+export function checkHold(
+  report: IReadingReport,
+  segments: ReadingPath,
+  hold: AutoMovieResolvedNumbers<IAutoMovieDirections>,
+  lasting: boolean,
+): void {
   const turns: number[] = [];
   for (const name of DIRECTION_NAMES) {
     const direction = hold[name];
-    if (direction?.type === "held" && typeof direction.value === "number" && name.startsWith("turn")) turns.push(direction.value);
+    if (
+      direction?.type === "held" &&
+      typeof direction.value === "number" &&
+      name.startsWith("turn")
+    )
+      turns.push(direction.value);
     if (direction?.type !== "bounded") continue;
     const { least, most } = direction;
     if (least === undefined && most === undefined)
@@ -29,7 +39,8 @@ export function checkHold(report: IReadingReport, segments: ReadingPath, hold: A
         reason: `${name} is bounded without a bound.`, fix: "State a bound, or leave the direction open.",
         remedy: { at: [...segments, name], to: { type: "open" } },
       });
-    if (typeof least === "number" && typeof most === "number") checkRange(report, [...segments, name], { least, most });
+    if (typeof least === "number" && typeof most === "number")
+      checkRange(report, [...segments, name], { least, most });
   }
   const [x = 0, y = 0, z = 0]: readonly number[] = turns;
   const turn: number = AutoMovieGeometryMath.hypot(x, y, z);
@@ -41,3 +52,6 @@ export function checkHold(report: IReadingReport, segments: ReadingPath, hold: A
       feasible: { kind: "range", minimum: 0, maximum: HALF_TURN, unit: "deg", ...(lasting ? { open: "maximum" as const } : {}) },
     });
 }
+
+/** Half a turn, degrees. */
+const HALF_TURN: number = 180;

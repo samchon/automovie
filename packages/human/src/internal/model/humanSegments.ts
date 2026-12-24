@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerRegistry,
@@ -13,13 +16,8 @@ import { humanAnatomicalExclusions } from "../canonical-body/canonical-profile/h
 import { humanMassGroups } from "../canonical-body/canonical-profile/humanMassGroups";
 import { HUMAN_CANONICAL_SOLIDS_DIGIT } from "../canonical-body/canonical-solids/HUMAN_CANONICAL_SOLIDS_DIGIT";
 import { humanFinding } from "./humanFinding";
-import type { humanSegmentProperties } from "./humanSegmentProperties";
 import type { humanSegmentMasses } from "./humanSegmentMasses";
-
-type Geometry = Extract<ReturnType<typeof humanSegmentProperties>, { success: true }>["value"];
-type Measured = Extract<ReturnType<typeof humanSegmentMasses>, { success: true }>["value"];
-type Product = IAutoMovieModelProducts.IHumanSegments;
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
+import type { humanSegmentProperties } from "./humanSegmentProperties";
 
 /**
  * Give every part of a person its mass, its centre and its inertia. A weighed
@@ -30,20 +28,38 @@ export function humanSegments(
   geometry: Geometry,
   { total: stated, parts }: Measured,
 ): IAutoMovieResult<Product, Finding, null> {
-  const shares: ReadonlyMap<AutoMovieHumanoidBone, number> = distribute(geometry);
+  const shares: ReadonlyMap<AutoMovieHumanoidBone, number> = distribute(
+    geometry,
+  );
   const weighed: number = add([...parts.values()].map(({ massKg }) => massKg));
-  const rest: AutoMovieHumanoidBone[] = [...shares.keys()].filter((bone) => !parts.has(bone));
+  const rest: AutoMovieHumanoidBone[] = [...shares.keys()].filter(
+    (bone) => !parts.has(bone),
+  );
   const restShare: number = add(rest.map((bone) => shares.get(bone)!));
-  const partShare: number = add([...parts.keys()].map((bone) => shares.get(bone)!));
+  const partShare: number = add(
+    [...parts.keys()].map((bone) => shares.get(bone)!),
+  );
   const left: number = stated === null ? 0 : stated - weighed;
   // Whole parts of binary64 sums differ by rounding only.
-  const same: boolean = stated !== null && Math.abs(left) <= 2 * Number.EPSILON * parts.size * stated;
-  const unit: number = left > 0 && !same || parts.size === 0 ? left / restShare : weighed / partShare;
-  const total: number = stated !== null && (rest.length ? left > 0 && !same : same) ? stated
+  const same: boolean = stated !== null &&
+    Math.abs(left) <= 2 * Number.EPSILON * parts.size * stated;
+  const unit: number = left > 0 && !same || parts.size === 0
+    ? left / restShare
+    : weighed / partShare;
+  const total: number = stated !== null && (rest.length ? left > 0 && !same : same)
+    ? stated
     : weighed + (rest.length ? unit * restShare : 0);
   const warnings: Finding[] = [];
-  const warn = (path: string, expected: string, reason: string, value: string | null = null): void => {
-    warnings.push({ ...humanFinding("human.humanSegments", "range", [path], expected, reason, value), severity: "warning" });
+  const warn = (
+    path: string,
+    expected: string,
+    reason: string,
+    value: string | null = null,
+  ): void => {
+    warnings.push({
+      ...humanFinding("human.humanSegments", "range", [path], expected, reason, value),
+      severity: "warning",
+    });
   };
   if (parts.size && rest.length) warn("segmentMasses", "a mass for every physical carrier",
     `${rest.length} parts were not weighed. A prior gives their masses.`, rest.join(", "));
@@ -63,7 +79,10 @@ export function humanSegments(
         "human.humanSegments", "unsupported", ["segmentMasses"],
         "a complete mass distribution", `Missing carrier share for ${bone}.`,
       )] };
-    const inertia: IAutoMovieVector3 = V.scale(properties.inertia, mass / properties.mass);
+    const inertia: IAutoMovieVector3 = V.scale(
+      properties.inertia,
+      mass / properties.mass,
+    );
     const center = V.add(origin, properties.centerOfMass);
     centerOfMass = V.addScaled(centerOfMass, center, mass / total);
     // Detects invalid or overflowing carrier inertia or centre of mass.
@@ -82,23 +101,37 @@ export function humanSegments(
     if (parent !== null) joints.push({ parent, child: bone });
     if (observation) sources.push(`${bone}: ${observation.source}`);
     segments.push({
-      bone, neutral: { position: origin, rotation: Q.identity() }, shapes, mass,
-      centerOfMass: properties.centerOfMass, inertia, inertiaRotation: properties.inertiaRotation,
+      bone,
+      neutral: { position: origin, rotation: Q.identity() },
+      shapes,
+      mass,
+      centerOfMass: properties.centerOfMass,
+      inertia,
+      inertiaRotation: properties.inertiaRotation,
     });
   }
   return { success: true, warnings, value: {
     id: "human", segments, mass: total, centerOfMass, joints,
-    collisionExclusions: humanAnatomicalExclusions(new Set(segments.map(({ bone }) => bone))),
+    collisionExclusions: humanAnatomicalExclusions(new Set(segments.map((
+      { bone },
+    ) => bone))),
     provenance: (parts.size ? "Measured carrier masses. " : "") + (rest.length
       ? "Estimated carrier masses from Dempster fractions (Winter table 4.1), split by collider volume. " : "") + "Centres and inertias assume uniform density within each carrier's " +
       "polygon ring hulls or hand phalanx capsule. " + sources.join(". "),
   } };
 }
+type Geometry = Extract<ReturnType<typeof humanSegmentProperties>, { success: true }>["value"];
+type Measured = Extract<ReturnType<typeof humanSegmentMasses>, { success: true }>["value"];
+type Product = IAutoMovieModelProducts.IHumanSegments;
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
 // The property kernels integrated each carrier at unit density. Preserve
 // each group's fraction when splitting a hand or foot across its carriers.
 function distribute(geometry: Geometry): Map<AutoMovieHumanoidBone, number> {
-  const volume = new Map(geometry.map(({ carrier, properties }) => [carrier.bone, properties.mass]));
+  const volume = new Map(
+    geometry.map(({ carrier, properties }) => [carrier.bone, properties.mass]),
+  );
   const hands = (["left", "right"] as const).map((side) =>
     [...volume.keys()].filter((bone) => bone.startsWith(side) &&
       (bone.endsWith("Hand") || HUMAN_CANONICAL_SOLIDS_DIGIT.test(bone))));

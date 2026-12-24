@@ -13,10 +13,6 @@ import { touching } from "../contact-surfaces/touching";
 import { DESK_TOOLS_BUILDS } from "./DESK_TOOLS_BUILDS";
 import { DESK_TOOLS_UNITS } from "./DESK_TOOLS_UNITS";
 
-type Dimension = AutoMovieArchetypeDeskTools.Dimension;
-type Affordance = AutoMovieArchetypeDeskTools.Affordance;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A shut ink pad: a felt block in an open tray, standing proud of its rim,
  * under a hollow lid that rests on the rim and turns about its back edge.
@@ -209,3 +205,7 @@ export function createInkPad(
     },
   };
 }
+type Dimension = AutoMovieArchetypeDeskTools.Dimension;
+type Affordance = AutoMovieArchetypeDeskTools.Affordance;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

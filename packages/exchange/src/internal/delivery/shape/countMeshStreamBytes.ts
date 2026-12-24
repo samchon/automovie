@@ -7,12 +7,19 @@ import type { IAutoMovieMesh } from "@automovie/interface";
  */
 export function countMeshStreamBytes(mesh: IAutoMovieMesh): number {
   let bytes: number = 0;
-  for (const name of AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES) count(mesh[name]);
+  for (
+    const name of
+    AutoMovieGeometryRenderInventoryOperations.MESH_STREAM_NAMES
+  )
+    count(mesh[name]);
   for (const set of mesh.moreUvs ?? []) count(set);
   return bytes;
 
-  function count(values: number[] | Float32Array | Uint16Array | Uint32Array | null | undefined): void {
+  function count(
+    values: number[] | Float32Array | Uint16Array | Uint32Array | null | undefined,
+  ): void {
     if (values)
-      bytes += Array.isArray(values) ? values.length * Float64Array.BYTES_PER_ELEMENT : values.byteLength;
+      bytes +=
+        Array.isArray(values) ? values.length * Float64Array.BYTES_PER_ELEMENT : values.byteLength;
   }
 }

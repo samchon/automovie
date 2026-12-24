@@ -110,5 +110,12 @@ export async function createExportCard(
     model.materials[0]!.normalScale = 0.75;
   }
   // Every coordinate and every pixel is exact in the file, so no loss is allowed.
-  return (await deliverExport(modelExport({ model, format, recipient, request: { allow: [], budgets: [] } }))).files;
+  return (await deliverExport(
+    modelExport({
+      model,
+      format,
+      recipient,
+      request: { allow: [], budgets: [] },
+    }),
+  )).files;
 }

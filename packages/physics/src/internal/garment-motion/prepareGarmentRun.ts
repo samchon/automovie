@@ -13,8 +13,8 @@ import { prepareGarmentFabric } from "../garment-fabric/prepareGarmentFabric";
 import type { IGarmentTerm } from "../garment-newton/IGarmentTerm";
 import { GARMENT_ACTIVATION } from "../garment-wear/GARMENT_ACTIVATION";
 import { measureSoftDomainPieces } from "../soft-body-topology/measureSoftDomainPieces";
-import { prepareGarmentChamber } from "./prepareGarmentChamber";
 import type { prepareGarmentBodies } from "./prepareGarmentBodies";
+import { prepareGarmentChamber } from "./prepareGarmentChamber";
 import { prepareGarmentMotion } from "./prepareGarmentMotion";
 import { prepareGarmentWind } from "./prepareGarmentWind";
 
@@ -49,22 +49,43 @@ export function prepareGarmentRun(props: {
 }, IAutoMovieGeometryError, null> {
   const { topology, worn, start, surfaces, gravity, friction, interval, steps, air } = props;
   const prepared = prepareGarmentFabric(topology, worn.pattern, worn.fabric, {
-    stretch: worn.stretch, activation: GARMENT_ACTIVATION,
+    stretch: worn.stretch,
+    activation: GARMENT_ACTIVATION,
   });
-  if (!prepared.success) return { success: false, value: null, errors: prepared.errors };
+  if (!prepared.success)
+    return { success: false, value: null, errors: prepared.errors };
   const motion = prepareGarmentMotion({
-    topology, potential: prepared.value.potential(), fabric: worn.fabric, start, surfaces,
-    fastened: worn.fastened, gravity, friction: () => friction, interval, steps,
+    topology,
+    potential: prepared.value.potential(),
+    fabric: worn.fabric,
+    start,
+    surfaces,
+    fastened: worn.fastened,
+    gravity,
+    friction: () => friction,
+    interval,
+    steps,
   });
   motion.velocities.set(props.velocities);
-  if (!air) return { success: true, value: { motion, terms: [], begin: () => {}, pressure: () => 0 } };
+  if (!air)
+    return { success: true, value: { motion, terms: [], begin: () => {}, pressure: () => 0 } };
 
   const { aerodynamics, field, bodies } = air;
   const { positions, velocities } = motion;
-  const indices: readonly number[] = topology.indices.map((draw) => topology.particles[draw]!);
-  const at: AutoMoviePhysicsWind.IField["at"] = (point, seconds) => bodies.shelter(point, field.at(point, seconds));
+  const indices: readonly number[] = topology.indices.map(
+    (draw) => topology.particles[draw]!,
+  );
+  const at: AutoMoviePhysicsWind.IField["at"] = (point, seconds) => bodies.shelter(
+    point,
+    field.at(point, seconds),
+  );
   const breeze = prepareGarmentWind({
-    indices, positions, velocities, aerodynamics, field: { ...field, at }, interval,
+    indices,
+    positions,
+    velocities,
+    aerodynamics,
+    field: { ...field, at },
+    interval,
   });
   const chamber = aerodynamics.chamber && prepareGarmentChamber({
     indices, positions, velocities, masses: topology.masses, chamber: aerodynamics.chamber, air: at,
@@ -72,13 +93,16 @@ export function prepareGarmentRun(props: {
     rims: measureSoftDomainPieces({ id: "chamber", rest: Array.from(start), mass: [...topology.masses], indices: [...indices] })
       .flatMap((piece) => piece.boundaryCycles ?? []),
   });
-  return { success: true, value: {
-    motion,
-    terms: [breeze.term, ...(chamber ? [chamber.term] : [])],
-    begin: (seconds) => {
-      breeze.begin(seconds);
-      chamber?.begin(seconds);
+  return {
+    success: true,
+    value: {
+      motion,
+      terms: [breeze.term, ...(chamber ? [chamber.term] : [])],
+      begin: (seconds) => {
+        breeze.begin(seconds);
+        chamber?.begin(seconds);
+      },
+      pressure: () => chamber?.pressure() ?? 0,
     },
-    pressure: () => chamber?.pressure() ?? 0,
-  } };
+  };
 }

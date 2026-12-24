@@ -72,13 +72,17 @@ export function fitRecoveryChartSurface(
       partitions.push([...boundary.knots]);
       continue;
     }
-    const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath({
-      name: `${input.name}.boundary.${side}`,
-      pointsMm: ids.map((id: number): Readonly<AutoMovieVector3Tuple> => input.verticesMm[id]!),
-      toleranceMm: input.toleranceMm,
-      cornerDegrees: input.cornerDegrees,
-      maxSpans: input.maxSpans,
-    });
+    const fitted: ReturnType<typeof fitRecoveryChartPath> = fitRecoveryChartPath(
+      {
+        name: `${input.name}.boundary.${side}`,
+        pointsMm: ids.map(
+          (id: number): Readonly<AutoMovieVector3Tuple> => input.verticesMm[id]!,
+        ),
+        toleranceMm: input.toleranceMm,
+        cornerDegrees: input.cornerDegrees,
+        maxSpans: input.maxSpans,
+      },
+    );
     if (!fitted.success)
       return {
         ...fitted,

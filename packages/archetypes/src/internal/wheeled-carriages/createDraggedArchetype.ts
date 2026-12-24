@@ -54,17 +54,20 @@ const WIDTH = quantity<Dimension>("width");
 const HEIGHT = quantity<Dimension>("height");
 const BED_LENGTH = quantity<Dimension>("bedLength");
 
-const IRON = { color: CART_COLORS.metal, density: MATERIAL_DENSITIES.wroughtIron } as const;
-const WOOD = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak } as const;
+const IRON = {
+  color: CART_COLORS.metal,
+  density: MATERIAL_DENSITIES.wroughtIron,
+} as const;
+const WOOD = {
+  color: CART_COLORS.wood,
+  density: MATERIAL_DENSITIES.oak,
+} as const;
 
 /** Authored side of a plough's square standard, metres. */
 const STANDARD: number = 0.05;
 
 /** Authored thickness of a mouldboard and how far behind the share it stands, metres. */
 const MOULDBOARD = { sheet: 0.03, behind: 0.05 } as const;
-
-/** Authored length of the hand's place at a handle's end, metres. */
-const GRIP: number = 0.12;
 
 /** A plough, a harrow, a chained log or a sledge on runners. */
 export function createDraggedArchetype(
@@ -75,45 +78,68 @@ export function createDraggedArchetype(
 > {
   const { id, kind, location } = params;
   const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measured implement dimension.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measured implement dimension.",
   } as const;
   const form: IForm = declareForm(params);
   return {
-    type: "model", id: id ?? "dragged", location,
+    type: "model",
+    id: id ?? "dragged",
+    location,
     name: kind,
-    draw: withReference<Dimension>({
-      family: "dragged",
-      units: DRAGGED_UNITS,
-      fixed: params,
-      limits: {
-        length: span,
-        width: span,
-        mass: { ...span, unit: "kg", source: "Measured implement mass." },
-      },
-      constraints: DRAGGED_CONSTRAINTS[kind],
-      choices: { kind: { value: kind, options: {
-        plough: { limits: { height: span, handleSpread: span, handleHeight: span } },
-        harrow: { limits: { height: span } },
-        log: {},
-        sledge: {
-          limits: { height: span, bedLength: { ...span, maximum: "length" } },
+    draw: withReference<Dimension>(
+      {
+        family: "dragged",
+        units: DRAGGED_UNITS,
+        fixed: params,
+        limits: {
+          length: span,
+          width: span,
+          mass: { ...span, unit: "kg", source: "Measured implement mass." },
         },
-      } } },
-    }, DRAGGED_REFERENCE[kind]),
+        constraints: DRAGGED_CONSTRAINTS[kind],
+        choices: {
+          kind: {
+            value: kind,
+            options: {
+              plough: {
+                limits: { height: span, handleSpread: span, handleHeight: span },
+              },
+              harrow: { limits: { height: span } },
+              log: {},
+              sledge: {
+                limits: {
+                  height: span,
+                  bedLength: { ...span, maximum: "length" },
+                },
+              },
+            },
+          },
+        },
+      },
+      DRAGGED_REFERENCE[kind],
+    ),
     parts: form.parts,
     repeats: form.repeats,
     connections: form.connections,
     sites: touching([
       ...(form.sites ?? []),
       {
-        id: "coupling", kind: "hook",
+        id: "coupling",
+        kind: "hook",
         at: { part: null, offset: { y: form.hitch, z: scaled(0.5, LENGTH) } },
       },
     ]),
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+
+/** Authored length of the hand's place at a handle's end, metres. */
+const GRIP: number = 0.12;
 
 function declareForm(params: AutoMovieArchetypeDragged.IParams): IForm {
   switch (params.kind) {

@@ -8,11 +8,15 @@ import { tellApproach } from "./tellApproach";
  * met as well, so it is left out and told. So is a pose that does not lie between the two targets
  * whose way shall pass it.
  */
-export function keepTargets({ start, targets }: AutoMovieKinematicsApproachLaying.IProps, findings: StagedFinding[]): readonly INumberedTarget[] {
+export function keepTargets(
+  { start, targets }: AutoMovieKinematicsApproachLaying.IProps,
+  findings: StagedFinding[],
+): readonly INumberedTarget[] {
   const kept: INumberedTarget[] = [];
   for (const [number, target] of targets.entries()) {
     const before: number = kept.at(-1)?.second ?? start;
-    if (target.second > before) kept.push({ ...target, number, through: keepThrough(target, number, before, findings) });
+    if (target.second > before)
+      kept.push({ ...target, number, through: keepThrough(target, number, before, findings) });
     else
       findings.push(tellApproach({
         kind: "conflict", value: target.second, expected: `A second behind ${before} s`,

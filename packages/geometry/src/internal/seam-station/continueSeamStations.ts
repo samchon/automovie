@@ -1,6 +1,11 @@
-import type { IAutoMovieGeometryError, IAutoMovieLoftContract, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieLoftContract,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryStationHermite } from "../../geometry/curve/AutoMovieGeometryStationHermite";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { FINITE } from "../loft/engineLoftContract/FINITE";
 import { jet } from "../loft/engineLoftContract/jet";
@@ -11,7 +16,6 @@ import { validate as validateSection } from "../loft/engineLoftSectionSource/val
 import { readLoftSeamCurvatures } from "../loft/loftSeamSpline/readLoftSeamCurvatures";
 import { readLoftSeamSlopes } from "../loft/loftSeamSpline/readLoftSeamSlopes";
 import { validate as validateFrame } from "../surface-frame/engineLoftFrameSource/validate";
-import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
 /**
  * Give every layer of a chain the C2 station jets of the natural spline through

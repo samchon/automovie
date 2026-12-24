@@ -12,9 +12,6 @@ import { touching } from "../contact-surfaces/touching";
 import { HAIRDRYER_BUILD } from "./HAIRDRYER_BUILD";
 import { HAIR_CARE_UNITS } from "./HAIR_CARE_UNITS";
 
-type Dimension = AutoMovieArchetypeHairCare.Dimension;
-type Affordance = AutoMovieArchetypeHairCare.Affordance;
-
 /**
  * A pistol-grip dryer standing on its handle, its nozzle toward `+Z`: an open
  * housing round the motor, with a grille over the intake at the back.
@@ -92,12 +89,20 @@ export function createHairdryer(
           reason: "The nozzle narrows from the housing.",
         },
         {
-          terms: { handleSetback: 1, bodyLength: -form.shoulder, handleDepth: -0.5 },
+          terms: {
+            handleSetback: 1,
+            bodyLength: -form.shoulder,
+            handleDepth: -0.5,
+          },
           minimum: 0,
           reason: "The handle stands under the full round of the housing.",
         },
         {
-          terms: { bodyLength: form.narrowing, handleSetback: -1, handleDepth: -0.5 },
+          terms: {
+            bodyLength: form.narrowing,
+            handleSetback: -1,
+            handleDepth: -0.5,
+          },
           minimum: 0,
           reason: "The handle stands behind the housing's narrowing.",
         },
@@ -145,7 +150,11 @@ export function createHairdryer(
         shape: {
           type: "tube",
           stations: [
-            { y: 0, outer: nozzleRadius, inner: scaled(form.nozzleBore, nozzleRadius) },
+            {
+              y: 0,
+              outer: nozzleRadius,
+              inner: scaled(form.nozzleBore, nozzleRadius),
+            },
             {
               y: nozzleLength,
               outer: scaled(form.tip, nozzleRadius),
@@ -189,7 +198,10 @@ export function createHairdryer(
           type: "strut",
           radius: scaled(form.spokeWire, bodyRadius),
           from: { part: null },
-          to: { part: null, offset: { x: scaled(form.grilleReach, bodyRadius) } },
+          to: {
+            part: null,
+            offset: { x: scaled(form.grilleReach, bodyRadius) },
+          },
         },
         color: form.dark,
         surface: "steel",
@@ -313,3 +325,6 @@ export function createHairdryer(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHairCare.Dimension;
+
+type Affordance = AutoMovieArchetypeHairCare.Affordance;

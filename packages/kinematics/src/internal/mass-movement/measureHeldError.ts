@@ -32,30 +32,69 @@ const READ: readonly number[] = [1 / 4, 1 / 2, 3 / 4];
  * @returns At least the greatest miss over the pieces whose contacts rest, and the greatest
  *   that was read in the others, metres. Infinity where it could not be told.
  */
-export function measureHeldError(model: IHeldModel, cones: HeldCones, values: readonly number[]): number {
+export function measureHeldError(
+  model: IHeldModel,
+  cones: HeldCones,
+  values: readonly number[],
+): number {
   const { groups, size: { length } } = model;
-  const controls: readonly IHeldControl[] = stateHeldControls(model, cones, values, false);
+  const controls: readonly IHeldControl[] = stateHeldControls(
+    model,
+    cones,
+    values,
+    false,
+  );
   let most: number = 0;
-  for (const [number, { pieces, force: unit }] of groups.entries()) for (const [index, piece] of pieces.entries()) {
+  for (const [number, { pieces, force: unit }] of groups.entries()) for (
+    const [index, piece] of
+    pieces.entries()
+  ) {
     if (!piece.bears) continue;
     const h: number = piece.end - piece.begin;
-    const read: (at: number) => IHeldForces = readHeldForces(model, number, index, values);
-    if (groups[number]!.limited.some((one) => one.piece === index && follows(groups[number]!.level.phases[piece.phase]!.contacts[one.contact]!)))
-      for (const part of READ) most = Math.max(most, (missForces(piece, read(part * h)) * length) / unit);
+    const read: (at: number) => IHeldForces = readHeldForces(
+      model,
+      number,
+      index,
+      values,
+    );
+    if (
+      groups[number]!.limited.some((one) => one.piece === index && follows(groups[number]!.level.phases[piece.phase]!.contacts[one.contact]!))
+    )
+      for (const part of READ)
+        most =
+        Math.max(most, (missForces(piece, read(part * h)) * length) / unit);
     if (!piece.moving) {
       const { ends, rest }: IWrenchCone = cones(number, index, null, 0, false);
       if (!ends.length) continue;
-      const wrenches: readonly (readonly number[])[] = controls.filter((one) => one.group === number && one.piece === index).map(({ parts }) => parts.map((part) => readHeldSum(part, values)));
+      const wrenches: readonly (readonly number[])[] = controls.filter((one) => one.group === number && one.piece === index).map(
+        ({ parts }) => parts.map((part) => readHeldSum(part, values)),
+      );
       for (const direction of ends)
-        most = Math.max(most, length * boundControls(wrenches.map((wrench) => direction.reduce((sum, one, row) => sum + one * (wrench[row]! - rest[row]!), 0))));
+        most =
+          Math.max(most, length * boundControls(wrenches.map((wrench) => direction.reduce((
+          sum,
+          one,
+          row,
+        ) => sum + one * (wrench[row]! - rest[row]!), 0))));
       continue;
     }
     for (const part of READ) {
       const cone: IWrenchCone = cones(number, index, null, part * h, false);
       const { open: { force, moment } }: IHeldForces = read(part * h);
-      const wrench: readonly number[] = writeWrench(V.scale(force, 1 / unit), V.scale(moment, 1 / (unit * length)));
-      const missed: readonly number[] = cone.ends.map((direction) => Math.abs(direction.reduce((sum, one, row) => sum + one * (wrench[row]! - cone.rest[row]!), 0)));
-      most = Math.max(most, ...missed.map((one) => one * length), (findWrenchPlane(cone, wrench)?.away ?? Infinity) * length);
+      const wrench: readonly number[] = writeWrench(
+        V.scale(force, 1 / unit),
+        V.scale(moment, 1 / (unit * length)),
+      );
+      const missed: readonly number[] = cone.ends.map((direction) =>
+        Math.abs(
+          direction.reduce(
+            (sum, one, row) => sum + one * (wrench[row]! - cone.rest[row]!),
+            0,
+          ),
+        ),
+      );
+      most =
+        Math.max(most, ...missed.map((one) => one * length), (findWrenchPlane(cone, wrench)?.away ?? Infinity) * length);
     }
   }
   return most;
@@ -67,8 +106,13 @@ function follows({ load, slid, passed }: ILevelContact): boolean {
 }
 
 /** The greatest distance of such a contact from what is known of its force, newtons. */
-function missForces({ sides }: IHeldPiece, { contacts, limited, force }: IHeldForces): number {
-  return Math.max(0, ...limited.filter(({ contact }) => follows(contacts[contact]!)).map(({ contact, corners }) =>
+function missForces(
+  { sides }: IHeldPiece,
+  { contacts, limited, force }: IHeldForces,
+): number {
+  return Math.max(0, ...limited.filter(({ contact }) => follows(contacts[contact]!)).map((
+    { contact, corners },
+  ) =>
     // Beside a change of the contacts nothing is stated, and a load grows there from nothing.
     missContactForce(contacts[contact]!, corners, force, sides.every((side) => side.inside || (!side.joined && side.contacts.includes(contact))))));
 }

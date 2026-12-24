@@ -14,25 +14,42 @@ import { AutoMovieMotionHumanSide as Side } from "../../primitives/human/body/Au
 import { posedDigit } from "../hand/posedDigit";
 import { workPlay } from "../work/workPlay";
 
-type Stage = IAutoMovieMotionHumanReach.IStage<string>;
-
 /** Walk by listed steps with the tip of a held cane on the far side of every landing foot. */
 export function caneWalk(props: caneWalk.IProps): IAutoMovieMotionHumanPlay {
   const { cane, hand, lead, steps, aheadMetres, touching, style, seconds, probe, manner } = props;
-  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [{ name: "start", length: seconds.ready, fixed: true }];
+  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+    { name: "start", length: seconds.ready, fixed: true },
+  ];
   // The feet stand on both sides of the first place, at the height of the floor.
   const entered: IAutoMovieMotionFrameTarget = {
-    type: "proportional", of: { type: "root" }, axes: "heading", y: { from: { type: "site", site: "soleLeft" } },
+    type: "proportional",
+    of: { type: "root" },
+    axes: "heading",
+    y: { from: { type: "site", site: "soleLeft" } },
   };
-  const tip = (of: IAutoMovieMotionFrameTarget, side: AutoMovieHumanSide | "middle", up: number): IAutoMovieMotionFrameTarget => {
+  const tip = (
+    of: IAutoMovieMotionFrameTarget,
+    side: AutoMovieHumanSide | "middle",
+    up: number,
+  ): IAutoMovieMotionFrameTarget => {
     const sign: number = side === "middle" ? 0 : side === "left" ? 1 : -1;
     return {
-      type: "proportional", of, axes: "of",
-      x: { shares: { shoulderHalfWidth: sign }, metres: sign * style.marginMetres / 2 },
-      z: { metres: aheadMetres }, ...(up === 0 ? {} : { y: { metres: up } }),
+      type: "proportional",
+      of,
+      axes: "of",
+      x: {
+        shares: { shoulderHalfWidth: sign },
+        metres: sign * style.marginMetres / 2,
+      },
+      z: { metres: aheadMetres },
+      ...(up === 0 ? {} : { y: { metres: up } }),
     };
   };
-  const at = (time: string, target: IAutoMovieMotionFrameTarget, touch: boolean): Stage => ({
+  const at = (
+    time: string,
+    target: IAutoMovieMotionFrameTarget,
+    touch: boolean,
+  ): Stage => ({
     type: "goal", start: time, end: time, ...(touch ? { touch: true } : {}),
     goal: {
       effector: { type: "held", prop: cane, site: "tip" }, target, align: "contact",
@@ -43,11 +60,19 @@ export function caneWalk(props: caneWalk.IProps): IAutoMovieMotionHumanPlay {
 
   const arc: number = touching ? style.arcMetres : 0;
   // Both feet are down for a share of the step, and the tip is in the middle halfway through the rest.
-  const support: IAutoMovieMotionHumanPhases.Length = { type: "part", of: seconds.step, share: style.support };
-  const half: IAutoMovieMotionHumanPhases.Length = {
-    type: "part", of: { type: "split", of: seconds.step, lead: support, take: "rest" }, share: 1 / 2,
+  const support: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: seconds.step,
+    share: style.support,
   };
-  const landing = (index: number): AutoMovieHumanSide => index % 2 === 0 ? lead : Side.other(lead);
+  const half: IAutoMovieMotionHumanPhases.Length = {
+    type: "part",
+    of: { type: "split", of: seconds.step, lead: support, take: "rest" },
+    share: 1 / 2,
+  };
+  const landing = (index: number): AutoMovieHumanSide => index % 2 === 0
+    ? lead
+    : Side.other(lead);
   const stages: Stage[] = [at("leave1", tip(entered, lead, 0), true)];
   for (const [index, place] of steps.entries()) {
     const k: number = index + 1;
@@ -55,22 +80,56 @@ export function caneWalk(props: caneWalk.IProps): IAutoMovieMotionHumanPlay {
     phases.push(
       { name: `leave${k}`, length: half, fixed: true },
       { name: `cross${k}`, length: half, fixed: true },
-      { name: `strike${k}`, length: !last ? support : probe === undefined ? seconds.settle : probe.seconds, fixed: true },
+      {
+        name: `strike${k}`,
+        length: !last
+          ? support
+          : probe === undefined
+            ? seconds.settle
+            : probe.seconds,
+        fixed: true,
+      },
     );
     stages.push(
-      at(`cross${k}`, tip({ type: "between", a: steps[index - 1] ?? entered, b: place, axes: "b" }, "middle", arc), arc === 0),
+      at(
+        `cross${k}`,
+        tip(
+          {
+            type: "between",
+            a: steps[index - 1] ?? entered,
+            b: place,
+            axes: "b",
+          },
+          "middle",
+          arc,
+        ),
+        arc === 0,
+      ),
       at(`strike${k}`, tip(place, Side.other(landing(index)), 0), true),
     );
   }
   if (probe !== undefined) {
-    const raised: IAutoMovieMotionFrameTarget = { type: "proportional", of: probe.target, axes: "of", y: { metres: probe.liftMetres } };
-    const tapped: IAutoMovieMotionHumanPhases.Length = { type: "part", of: probe.seconds, share: 1 / 2 };
+    const raised: IAutoMovieMotionFrameTarget = {
+      type: "proportional",
+      of: probe.target,
+      axes: "of",
+      y: { metres: probe.liftMetres },
+    };
+    const tapped: IAutoMovieMotionHumanPhases.Length = {
+      type: "part",
+      of: probe.seconds,
+      share: 1 / 2,
+    };
     phases.push(
       { name: "tap1", length: tapped, fixed: true },
       { name: "lift", length: tapped, fixed: true },
       { name: "tap2", length: seconds.settle, fixed: true },
     );
-    stages.push(at("tap1", probe.target, true), at("lift", raised, false), at("tap2", probe.target, true));
+    stages.push(
+      at("tap1", probe.target, true),
+      at("lift", raised, false),
+      at("tap2", probe.target, true),
+    );
   }
   return workPlay({
     name: "whiteCaneSweepWalk", decisive: "strike1", ...(manner === undefined ? {} : { manner }),
@@ -137,3 +196,5 @@ export namespace caneWalk {
     readonly probe?: { readonly target: IAutoMovieMotionFrameTarget; readonly liftMetres: number; readonly seconds: number };
   }
 }
+
+type Stage = IAutoMovieMotionHumanReach.IStage<string>;

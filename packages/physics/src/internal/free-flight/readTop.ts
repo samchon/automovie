@@ -3,9 +3,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { IFlightWay } from "./IFlightWay";
 import { STATE } from "./STATE";
 
-/** Greatest number of halvings. A double has no more digits. */
-const HALVINGS: number = 60;
-
 /**
  * Read how far a flight rises above its begin.
  *
@@ -14,9 +11,16 @@ const HALVINGS: number = 60;
  *
  * @param up Unit direction against the weight.
  */
-export function readTop({ start, end, read }: IFlightWay, up: IAutoMovieVector3): number {
+export function readTop(
+  { start, end, read }: IFlightWay,
+  up: IAutoMovieVector3,
+): number {
   const state: Float64Array = new Float64Array(STATE);
-  const along = (at: number): number => state[at] * up.x + state[at + 1] * up.y + state[at + 2] * up.z;
+  const along = (at: number): number => state[at] * up.x +
+    state[at +
+    1] * up.y +
+    state[at +
+    2] * up.z;
   read(start, state);
   const from: number = along(0);
   if (along(7) <= 0) return 0;
@@ -32,3 +36,6 @@ export function readTop({ start, end, read }: IFlightWay, up: IAutoMovieVector3)
   read(low, state);
   return along(0) - from;
 }
+
+/** Greatest number of halvings. A double has no more digits. */
+const HALVINGS: number = 60;

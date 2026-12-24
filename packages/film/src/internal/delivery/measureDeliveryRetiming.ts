@@ -4,10 +4,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import { trackResidual } from "./trackResidual";
+import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
+import { trackResidual } from "./trackResidual";
 
 /**
  * Compare both curves at the union of their knots. Between successive knots
@@ -23,7 +23,8 @@ export function measureDeliveryRetiming(
   sample: (time: number) => number[] | IAutoMovieExportError,
 ): IAutoMovieExportError | null {
   const width: number = track.width;
-  const turns: boolean = DELIVERY_PROPERTIES[track.channel.path].measure === "turn";
+  const turns: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
+    "turn";
   const actual: number[] = new Array<number>(width);
   const expected: number[] | undefined = track.channel.interpolation === "sampled"
     ? undefined
@@ -68,7 +69,11 @@ export function measureDeliveryRetiming(
     const reference: number[] | IAutoMovieExportError = expected ??
       sample(start + instant);
     if (!Array.isArray(reference)) return reference;
-    const residual: number = trackResidual(track.channel.path, actual, reference);
+    const residual: number = trackResidual(
+      track.channel.path,
+      actual,
+      reference,
+    );
     if (residual > (track.residual ?? 0)) {
       track.residual = residual;
       track.witness = start + instant;

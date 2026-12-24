@@ -36,13 +36,20 @@ export function wantedWays(
   timed: ITimed,
   pieces: readonly IAutoMovieResolvedPieces[],
 ): IAutoMovieStagingResult<readonly AutoMovieKinematicsBaseChecking.IWanted[]> {
-  const sections: readonly IRootSection[] = timed.ways.length === 0 ? [] : rootSections(timed, true);
+  const sections: readonly IRootSection[] = timed.ways.length === 0
+    ? []
+    : rootSections(timed, true);
   const wanted: AutoMovieKinematicsBaseChecking.IWanted[] = [];
   for (const played of timed.ways) {
     const { way, interval, place, attitude } = played;
-    const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame({
-      timed, sections, frame: way.in, interval,
-    });
+    const within: IAutoMovieStagingResult<IAutoMovieRigidTransform | null> = standingFrame(
+      {
+        timed,
+        sections,
+        frame: way.in,
+        interval,
+      },
+    );
     if (!within.success) return within;
     if (within.value === null) {
       const moved: ReturnType<typeof moveWay> = moveWay(timed, pieces, played);
@@ -67,19 +74,40 @@ function moveWay(
   { way, interval, place, attitude, bends }: IPlayedWay,
 ): IAutoMovieStagingResult<Pick<AutoMovieKinematicsBaseChecking.IWanted, "place" | "attitude">> {
   const { staging, schedule } = timed;
-  const read = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
-    const frame: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [way.in], second, side);
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<ReturnType<typeof relativeMotion>> => {
+    const frame: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      pieces,
+      [way.in],
+      second,
+      side,
+    );
     if (!frame.success) return frame;
     return {
       success: true,
-      value: relativeMotion(WORLD, carryMotion(frame.value[0]!, readFrameCurves(place, attitude, second, side))),
+      value: relativeMotion(
+        WORLD,
+        carryMotion(
+          frame.value[0]!,
+          readFrameCurves(place, attitude, second, side),
+        ),
+      ),
     };
   };
   // The frame may be made of held things, so every knot of the movement counts, and every
   // second at which a relation begins or ends.
   const named: readonly number[] = bodiesOfFrame(way.in);
-  const borders: readonly number[] = staging.statements.flatMap(({ frames }, number) => {
-    if (!frames.some((frame) => bodiesOfFrame(frame).some((body) => named.includes(body)))) return [];
+  const borders: readonly number[] = staging.statements.flatMap((
+    { frames },
+    number,
+  ) => {
+    if (
+      !frames.some((frame) => bodiesOfFrame(frame).some((body) => named.includes(body)))
+    )
+      return [];
     const held = statementInterval(staging, schedule.seconds, number);
     return [held.start, held.end];
   });
@@ -94,8 +122,20 @@ function moveWay(
     read,
     tolerance: staging.staging.tolerance,
     name: "The frame of a way",
-    tell: tellAt(timed.passes, locateStatement(staging.staging.statements, staging.statements[way.statement]!.address)),
+    tell: tellAt(
+      timed.passes,
+      locateStatement(
+        staging.staging.statements,
+        staging.statements[way.statement]!.address,
+      ),
+    ),
   });
   if (!wanted.success) return wanted;
-  return { success: true, value: { place: wanted.value.place, attitude: attitude === null ? null : wanted.value.attitude } };
+  return {
+    success: true,
+    value: {
+      place: wanted.value.place,
+      attitude: attitude === null ? null : wanted.value.attitude,
+    },
+  };
 }

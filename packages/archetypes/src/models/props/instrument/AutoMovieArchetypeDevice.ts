@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { HANDHELD_DEVICE_MODELS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_MODELS";
 import { HANDHELD_DEVICE_UNITS } from "../../../internal/handheld-electronics/HANDHELD_DEVICE_UNITS";
 import { createDeviceArchetype } from "../../../internal/handheld-electronics/createDeviceArchetype";
@@ -12,7 +13,6 @@ import { AutoMovieArchetypePhone } from "./AutoMovieArchetypePhone";
 import { AutoMovieArchetypeRadio } from "./AutoMovieArchetypeRadio";
 import { AutoMovieArchetypeRemote } from "./AutoMovieArchetypeRemote";
 import { AutoMovieArchetypeTablet } from "./AutoMovieArchetypeTablet";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Replays saved handheld device recipes through their named producers. */
 export namespace AutoMovieArchetypeDevice {
@@ -178,7 +178,6 @@ export namespace AutoMovieArchetypeDevice {
   export const MODELS: Readonly<{
     [K in Kind]?: Readonly<Record<IKindModels[K], Figures>>;
   }> = HANDHELD_DEVICE_MODELS;
-
 
   /** Named device factories by saved selector. */
   export interface IProducers {

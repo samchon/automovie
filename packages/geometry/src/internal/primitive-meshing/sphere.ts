@@ -16,7 +16,9 @@ export function sphere(
   for (let r: number = 0; r <= intervals; ++r) {
     const latitude: number = bodyHeight > 0 && r > rings / 2 ? r - 1 : r;
     const phi: number = (latitude / rings) * Math.PI;
-    const sinPhi: number = latitude === 0 || latitude === rings ? 0 : Math.sin(phi);
+    const sinPhi: number = latitude === 0 || latitude === rings
+      ? 0
+      : Math.sin(phi);
     const cosPhi: number = Math.cos(phi);
     const offset: number = r <= rings / 2 ? bodyHeight / 2 : -bodyHeight / 2;
     for (const [cosine, sine] of directions) {

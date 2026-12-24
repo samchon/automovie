@@ -39,12 +39,7 @@ const MEASURED: Readonly<Record<Kind, readonly Dimension[]>> = {
     "mass",
   ],
   tableTennis: ["mass", "thickness"],
-  padel: [
-    "headWidth",
-    "headLength",
-    "handleLength",
-    "thickness",
-  ],
+  padel: ["headWidth", "headLength", "handleLength", "thickness"],
 };
 
 /** Declare a racket or a table tennis bat, a maker's or its author's own. */

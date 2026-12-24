@@ -6,26 +6,13 @@ import type {
 import type { AutoMovieArchetypeStageWeaponProp } from "../../models/props/equipment/AutoMovieArchetypeStageWeaponProp";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { touching } from "../contact-surfaces/touching";
+import type { IStageWeaponHead } from "./IStageWeaponHead";
 import { declareStageHammerHead } from "./declareStageHammerHead";
 import { declareStageLinkedHead } from "./declareStageLinkedHead";
 import { declareStageMaceHead } from "./declareStageMaceHead";
 import { declareStagePoleBladeHead } from "./declareStagePoleBladeHead";
 import { declareStageShaftHead } from "./declareStageShaftHead";
-
-type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
-
-const headOf = (
-  kind: AutoMovieArchetypeStageWeaponProp.Kind,
-): IStageWeaponHead => {
-  if (kind === "mace") return declareStageMaceHead();
-  if (kind === "linked") return declareStageLinkedHead();
-  if (kind === "offsetHammer") return declareStageHammerHead();
-  if (kind === "pike" || kind === "shuo" || kind === "halberd")
-    return declareStageShaftHead(kind);
-  return declareStagePoleBladeHead(kind);
-};
 
 /** One round padded shaft on its foot and the head of its kind. */
 export function declareStageWeaponProp(
@@ -81,3 +68,16 @@ export function declareStageWeaponProp(
     physics: { mass: dim("mass"), material: "foam" },
   };
 }
+
+type Dimension = AutoMovieArchetypeStageWeaponProp.Dimension;
+
+const headOf = (
+  kind: AutoMovieArchetypeStageWeaponProp.Kind,
+): IStageWeaponHead => {
+  if (kind === "mace") return declareStageMaceHead();
+  if (kind === "linked") return declareStageLinkedHead();
+  if (kind === "offsetHammer") return declareStageHammerHead();
+  if (kind === "pike" || kind === "shuo" || kind === "halberd")
+    return declareStageShaftHead(kind);
+  return declareStagePoleBladeHead(kind);
+};

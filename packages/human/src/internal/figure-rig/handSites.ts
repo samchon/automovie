@@ -1,9 +1,12 @@
-import { AutoMovieGeometryRotationOperations, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRotationOperations,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieHumanoidSurfaces,
-  IAutoMovieRigidTransform,
   IAutoMovieRigSite,
   IAutoMovieRigSurfacePatch,
+  IAutoMovieRigidTransform,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
@@ -25,11 +28,22 @@ import { restingFace } from "./restingFace";
  * middle of the hand. Without it the palm is the face on which the hand rests on a flat
  * board. Palms look down in the T-pose.
  */
-export function handSites({ solids, joints, palms }: Pick<IHumanFigure, "solids" | "joints" | "palms">, side: "left" | "right"): readonly IAutoMovieRigSite[] {
+export function handSites(
+  { solids, joints, palms }: Pick<IHumanFigure, "solids" | "joints" | "palms">,
+  side: "left" | "right",
+): readonly IAutoMovieRigSite[] {
   const { SITES, SKIN } = AutoMovieHumanRigIds;
-  const hand: IHumanFigure["solids"][number] = figurePart(solids, `${side}Hand`);
-  const fingers: IAutoMovieVector3 = V.subtract(figurePart(solids, `${side}MiddleProximal`).carrier.origin, hand.carrier.origin);
-  const palm = palms === null ? resting() : region(palms[side === "left" ? "palmLeft" : "palmRight"]);
+  const hand: IHumanFigure["solids"][number] = figurePart(
+    solids,
+    `${side}Hand`,
+  );
+  const fingers: IAutoMovieVector3 = V.subtract(
+    figurePart(solids, `${side}MiddleProximal`).carrier.origin,
+    hand.carrier.origin,
+  );
+  const palm = palms === null
+    ? resting()
+    : region(palms[side === "left" ? "palmLeft" : "palmRight"]);
   return [
     {
       id: SITES[`${side}Palm`], material: SKIN,
@@ -52,18 +66,30 @@ export function handSites({ solids, joints, palms }: Pick<IHumanFigure, "solids"
     }),
   ];
 
-  function region({ point, normal, radius }: IAutoMovieHumanoidSurfaces.IFrame): IPalm {
+  function region(
+    { point, normal, radius }: IAutoMovieHumanoidSurfaces.IFrame,
+  ): IPalm {
     return {
       frame: {
         position: point,
-        rotation: AutoMovieGeometryRotationOperations.aimPlane({ x: 0, y: 1, z: 0 }, { x: 0, y: 0, z: 1 }, normal, fingers, 0),
+        rotation: AutoMovieGeometryRotationOperations.aimPlane(
+          { x: 0, y: 1, z: 0 },
+          { x: 0, y: 0, z: 1 },
+          normal,
+          fingers,
+          0,
+        ),
       },
       outline: disc(radius!),
     };
   }
 
   function resting(): IPalm {
-    const { frame, width, length } = restingFace(hullPoints(hand), { x: 0, y: -1, z: 0 }, V.normalize({ ...fingers, y: 0 }));
+    const { frame, width, length } = restingFace(
+      hullPoints(hand),
+      { x: 0, y: -1, z: 0 },
+      V.normalize({ ...fingers, y: 0 }),
+    );
     return { frame, outline: rectangle(width, -length / 2, length / 2) };
   }
 }

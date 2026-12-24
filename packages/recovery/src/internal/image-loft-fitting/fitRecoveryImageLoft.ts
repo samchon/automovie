@@ -67,7 +67,13 @@ export function fitRecoveryImageLoft(
     type: "cancelled" | "failed" | "refused",
     errors: readonly IAutoMovieRecoveryError[],
   ): IAutoMovieRecoveryResult<IAutoMovieRecoveryImageFit> {
-    return { success: false, value: null, operator, type, errors: [...findings, ...errors] };
+    return {
+      success: false,
+      value: null,
+      operator,
+      type,
+      errors: [...findings, ...errors],
+    };
   }
   let callback: boolean = false;
   try {
@@ -87,7 +93,9 @@ export function fitRecoveryImageLoft(
       throw new Error(
         "invalid-image-fit: residual and rank thresholds and positive budgets required",
       );
-    const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(given);
+    const selected: IRecoveryImageViewSelection = selectRecoveryImageViews(
+      given,
+    );
     findings.push(...selected.findings);
     const observation: IAutoMovieRecoveryImageObservation = selected.observation;
     const prepared: ReturnType<typeof measureRecoveryImageSupports> =
@@ -105,7 +113,9 @@ export function fitRecoveryImageLoft(
     const unique: number[] = [];
     for (const { c } of directions) {
       const squared: number = c * c;
-      if (unique.every((other: number): boolean => Math.abs(other - squared) > policy.minimumDirectionRatio))
+      if (
+        unique.every((other: number): boolean => Math.abs(other - squared) > policy.minimumDirectionRatio)
+      )
         unique.push(squared);
     }
     if (unique.length < 3)
@@ -123,7 +133,10 @@ export function fitRecoveryImageLoft(
         policy.minimumDirectionRatio,
       );
     /** Largest silhouette displacement of one section, in pixels of its view. */
-    function displacement(row: number, [rx, rz, centreX, centreZ]: Values): number {
+    function displacement(
+      row: number,
+      [rx, rz, centreX, centreZ]: Values,
+    ): number {
       let largest: number = 0;
       for (let view: number = 0; view < dirCount; view++) {
         const direction: (typeof directions)[number] = directions[view]!;
@@ -149,14 +162,18 @@ export function fitRecoveryImageLoft(
         (view: (typeof supports)[number]): (typeof view)[number] => view[row]!,
       );
       const [rx2, rz2]: [number, number] = radiiSolver.solve(
-        measured.map(({ lowerMm, upperMm }): number => ((upperMm - lowerMm) / 2) ** 2),
+        measured.map(
+          ({ lowerMm, upperMm }): number => ((upperMm - lowerMm) / 2) ** 2,
+        ),
       );
       if (rx2 <= 0 || rz2 <= 0) {
         inconsistent.push(yMm);
         continue;
       }
       const [centreX, centreZ]: [number, number] = centreSolver.solve(
-        measured.map(({ lowerMm, upperMm }): number => lowerMm / 2 + upperMm / 2),
+        measured.map(
+          ({ lowerMm, upperMm }): number => lowerMm / 2 + upperMm / 2,
+        ),
       );
       const values: Values = [Math.sqrt(rx2), Math.sqrt(rz2), centreX, centreZ];
       familyResidual = Math.max(familyResidual, displacement(row, values));
@@ -199,7 +216,9 @@ export function fitRecoveryImageLoft(
       raiseRecoveryProfileSamples(samples);
     function evaluate(loft: IAutoMovieEllipticLoft, yMm: number): Values {
       const y: number = yMm * 0.001;
-      const above: number = loft.spans.findIndex(({ interval }): boolean => y <= interval.upperY);
+      const above: number = loft.spans.findIndex(
+        ({ interval }): boolean => y <= interval.upperY,
+      );
       const span: IAutoMovieEllipticLoft["spans"][number] =
         loft.spans[above < 0 ? loft.spans.length - 1 : above]!;
       const t: number =
@@ -212,7 +231,12 @@ export function fitRecoveryImageLoft(
       const w3: number = t * t * t;
       const at = (q: readonly [number, number, number, number]): number =>
         1000 * (w0 * q[0] + w1 * q[1] + w2 * q[2] + w3 * q[3]);
-      return [at(span.radiusX), at(span.radiusZ), at(span.centreX), at(span.centreZ)];
+      return [
+        at(span.radiusX),
+        at(span.radiusZ),
+        at(span.centreX),
+        at(span.centreZ),
+      ];
     }
     let best: { candidate: IAutoMovieRecoveryImageProfilesFitting.IResult; spans: number; residual: number } | null = null;
     let extent: RecoveryExtentRefusal | null = null;
@@ -245,8 +269,10 @@ export function fitRecoveryImageLoft(
       }
       let residual: number = 0;
       for (const [k, { yMm }] of samples.entries())
-        residual = Math.max(residual, displacement(rows[k]!, evaluate(candidate.loft, yMm)));
-      if (best === null || residual < best.residual) best = { candidate, spans, residual };
+        residual =
+          Math.max(residual, displacement(rows[k]!, evaluate(candidate.loft, yMm)));
+      if (best === null || residual < best.residual)
+        best = { candidate, spans, residual };
       callback = true;
       options.onProgress?.("image-profile-candidate", spans, policy.maxSpans);
       callback = false;
@@ -261,7 +287,8 @@ export function fitRecoveryImageLoft(
       : [recoveryFinding(operator, "cancelled", cancelled)];
     if (best === null) {
       if (cancelled !== null) return stop("cancelled", interruption);
-      if (extent === null) throw new Error("fit-budget-exhausted: no profile candidate");
+      if (extent === null)
+        throw new Error("fit-budget-exhausted: no profile candidate");
       return stop("refused", [recoveryAdmissionFinding(
         "$input.policy.maxSpans",
         { maxSpans: policy.maxSpans, ...extent.extent },
@@ -327,10 +354,12 @@ export function fitRecoveryImageLoft(
       : cancellation.callback || callback
         ? "failed"
         : "refused";
-    return stop(type, [recoveryFinding(
-      operator,
-      type,
-      failure instanceof Error ? failure.message : String(failure),
-    )]);
+    return stop(type, [
+      recoveryFinding(
+        operator,
+        type,
+        failure instanceof Error ? failure.message : String(failure),
+      ),
+    ]);
   }
 }

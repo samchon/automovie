@@ -19,19 +19,6 @@ import { separateIndexedClothStencil } from "./separateIndexedClothStencil";
 const FILM_REFINEMENT = AutoMovieGeometryFilmToleranceOperations.FILM_REFINEMENT;
 const closestPointOnTriangle = AutoMovieGeometryTriangleGeometryOperations.closestPointOnTriangle;
 
-interface IMutableVector3 {
-  x: number;
-  y: number;
-  z: number;
-}
-
-function setPoint(out: IMutableVector3, values: ArrayLike<number>, id: number): void {
-  const base: number = 3 * id;
-  out.x = values[base]!;
-  out.y = values[base + 1]!;
-  out.z = values[base + 2]!;
-}
-
 /**
  * Prepare swept face and edge bounds and mass-weighted contact stencils
  * over admitted indexed features.
@@ -72,7 +59,13 @@ export function prepareIndexedClothSelfContact({
       neighbours.begin(moment);
       const result: Cloth.IResult = { faces: 0, edges: 0, swept: 0 };
 
-      function project(id0: number, id1: number, id2: number, id3: number, split: 1 | 2): void {
+      function project(
+        id0: number,
+        id1: number,
+        id2: number,
+        id3: number,
+        split: 1 | 2,
+      ): void {
         const { position, predicted, inverseMass }: IndexedClothMoment = moment;
         const inv0: number = inverseMass[id0]!;
         const inv1: number = inverseMass[id1]!;
@@ -125,10 +118,18 @@ export function prepareIndexedClothSelfContact({
           let w3: number;
           if (split === 1) {
             closestPointOnTriangle(
-              curA.x, curA.y, curA.z,
-              curB.x, curB.y, curB.z,
-              curC.x, curC.y, curC.z,
-              curD.x, curD.y, curD.z,
+              curA.x,
+              curA.y,
+              curA.z,
+              curB.x,
+              curB.y,
+              curB.z,
+              curC.x,
+              curC.y,
+              curC.z,
+              curD.x,
+              curD.y,
+              curD.z,
               faceWeights,
             );
             w0 = 1;
@@ -136,7 +137,12 @@ export function prepareIndexedClothSelfContact({
             w2 = 0 - faceWeights[1]!;
             w3 = 0 - faceWeights[2]!;
           } else {
-            const ew: IndexedClothStencil = indexedClothEdgeWeights(curA, curB, curC, curD);
+            const ew: IndexedClothStencil = indexedClothEdgeWeights(
+              curA,
+              curB,
+              curC,
+              curD,
+            );
             w0 = ew[0];
             w1 = ew[1];
             w2 = ew[2];
@@ -155,7 +161,9 @@ export function prepareIndexedClothSelfContact({
           sepX += (curD.x - curA.x) * w3;
           sepY += (curD.y - curA.y) * w3;
           sepZ += (curD.z - curA.z) * w3;
-          const distance: number = Math.sqrt(sepX * sepX + sepY * sepY + sepZ * sepZ);
+          const distance: number = Math.sqrt(
+            sepX * sepX + sepY * sepY + sepZ * sepZ,
+          );
 
           let rX: number = 0;
           let rY: number = 0;
@@ -182,7 +190,14 @@ export function prepareIndexedClothSelfContact({
             relVec.x = rX;
             relVec.y = rY;
             relVec.z = rZ;
-            const n = indexedClothCoincidentNormal(curA, curB, curC, curD, split, relVec);
+            const n = indexedClothCoincidentNormal(
+              curA,
+              curB,
+              curC,
+              curD,
+              split,
+              relVec,
+            );
             nx = n.x;
             ny = n.y;
             nz = n.z;
@@ -190,20 +205,55 @@ export function prepareIndexedClothSelfContact({
           if (distance - gap > tolerance) {
             let closing: number = 0;
             if (split === 1) {
-              const c1: number = nx * (d1x - d0x) + ny * (d1y - d0y) + nz * (d1z - d0z);
+              const c1: number = nx * (d1x -
+                d0x) +
+                ny * (d1y -
+                d0y) +
+                nz * (d1z -
+                d0z);
               if (c1 > closing) closing = c1;
-              const c2: number = nx * (d2x - d0x) + ny * (d2y - d0y) + nz * (d2z - d0z);
+              const c2: number = nx * (d2x -
+                d0x) +
+                ny * (d2y -
+                d0y) +
+                nz * (d2z -
+                d0z);
               if (c2 > closing) closing = c2;
-              const c3: number = nx * (d3x - d0x) + ny * (d3y - d0y) + nz * (d3z - d0z);
+              const c3: number = nx * (d3x -
+                d0x) +
+                ny * (d3y -
+                d0y) +
+                nz * (d3z -
+                d0z);
               if (c3 > closing) closing = c3;
             } else {
-              const c02: number = nx * (d2x - d0x) + ny * (d2y - d0y) + nz * (d2z - d0z);
+              const c02: number = nx * (d2x -
+                d0x) +
+                ny * (d2y -
+                d0y) +
+                nz * (d2z -
+                d0z);
               if (c02 > closing) closing = c02;
-              const c03: number = nx * (d3x - d0x) + ny * (d3y - d0y) + nz * (d3z - d0z);
+              const c03: number = nx * (d3x -
+                d0x) +
+                ny * (d3y -
+                d0y) +
+                nz * (d3z -
+                d0z);
               if (c03 > closing) closing = c03;
-              const c12: number = nx * (d2x - d1x) + ny * (d2y - d1y) + nz * (d2z - d1z);
+              const c12: number = nx * (d2x -
+                d1x) +
+                ny * (d2y -
+                d1y) +
+                nz * (d2z -
+                d1z);
               if (c12 > closing) closing = c12;
-              const c13: number = nx * (d3x - d1x) + ny * (d3y - d1y) + nz * (d3z - d1z);
+              const c13: number = nx * (d3x -
+                d1x) +
+                ny * (d3y -
+                d1y) +
+                nz * (d3z -
+                d1z);
               if (c13 > closing) closing = c13;
             }
             if (closing === 0) return;
@@ -228,8 +278,12 @@ export function prepareIndexedClothSelfContact({
           const slideX: number = (rX + nx * -approach) * remaining;
           const slideY: number = (rY + ny * -approach) * remaining;
           const slideZ: number = (rZ + nz * -approach) * remaining;
-          const slideLength: number = Math.sqrt(slideX * slideX + slideY * slideY + slideZ * slideZ);
-          const slip: number = slideLength > 0 ? -Math.min(1, (friction * push) / slideLength) : 0;
+          const slideLength: number = Math.sqrt(
+            slideX * slideX + slideY * slideY + slideZ * slideZ,
+          );
+          const slip: number = slideLength > 0
+            ? -Math.min(1, (friction * push) / slideLength)
+            : 0;
           const corrX: number = nx * push + slideX * slip;
           const corrY: number = ny * push + slideY * slip;
           const corrZ: number = nz * push + slideZ * slip;
@@ -292,4 +346,21 @@ export function prepareIndexedClothSelfContact({
       }
     };
   };
+}
+
+interface IMutableVector3 {
+  x: number;
+  y: number;
+  z: number;
+}
+
+function setPoint(
+  out: IMutableVector3,
+  values: ArrayLike<number>,
+  id: number,
+): void {
+  const base: number = 3 * id;
+  out.x = values[base]!;
+  out.y = values[base + 1]!;
+  out.z = values[base + 2]!;
 }

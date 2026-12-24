@@ -22,13 +22,20 @@ import { declareQuadrupedBody } from "./declareQuadrupedBody";
 import { declareQuadrupedLead } from "./declareQuadrupedLead";
 
 const LENGTH: IAutoMovieModelLimit = {
-  minimum: 0, maximum: null, open: "minimum", unit: "m",
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
   source: "A physical collar and lead require positive lengths",
 };
 
 /** What the author states of the dog's own size. */
 const SPECIMEN: IAutoMovieModelLimit = {
-  required: true, unit: "m", minimum: 0, maximum: null, open: "minimum",
+  required: true,
+  unit: "m",
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
   source: "Positive specimen measurement",
 };
 
@@ -62,14 +69,17 @@ export function createDogArchetype(
           scale,
           body.colors.coat,
         );
-    const lead = collar === undefined ? undefined : declareQuadrupedLead(
-      collar, collar.handHeight,
-    );
+    const lead = collar === undefined
+      ? undefined
+      : declareQuadrupedLead(collar, collar.handHeight);
     const skeleton = declareQuadrupedBody({
       body,
       withers,
       foot: "paw",
-      section: { across: { dimension: "barrelWidthRadius" }, along: { dimension: "barrelDepthRadius" } },
+      section: {
+        across: { dimension: "barrelWidthRadius" },
+        along: { dimension: "barrelDepthRadius" },
+      },
       angles: { ...CANINE_JOINT_ANGLES, ...build?.angles },
       ranges: build?.ranges,
       muzzleRadius: { dimension: "headRadius" },
@@ -78,8 +88,12 @@ export function createDogArchetype(
     });
     const when = { axis: "cohort", option: cohort };
     return {
-      cohort, option, body,
-      parts: [...skeleton.parts, ...(ears?.parts ?? []), ...(lead?.parts ?? [])].map((part) => ({ ...part, when })),
+      cohort,
+      option,
+      body,
+      parts: [...skeleton.parts, ...(ears?.parts ?? []), ...(lead?.parts ?? [])].map(
+        (part) => ({ ...part, when }),
+      ),
       connections: [...skeleton.connections, ...(ears?.connections ?? []), ...(lead?.connections ?? [])].map(
         (connection) => ({ ...connection, when }),
       ),

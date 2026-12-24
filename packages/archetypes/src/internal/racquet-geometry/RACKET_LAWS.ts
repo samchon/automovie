@@ -10,7 +10,9 @@ type Row = Readonly<
 >;
 
 /** A shaft as thick as the head is deep. */
-const SHAFT: Row = { neckRadius: scaled(0.5, quantity<Dimension>("thickness")) };
+const SHAFT: Row = {
+  neckRadius: scaled(0.5, quantity<Dimension>("thickness")),
+};
 
 /**
  * Sizes that follow the head's depth where the author measures none, by kind;

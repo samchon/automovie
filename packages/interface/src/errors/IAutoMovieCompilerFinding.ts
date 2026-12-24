@@ -6,8 +6,9 @@ import type { IAutoMovieErrorFeasible } from "./IAutoMovieErrorFeasible";
 import type { IAutoMovieSolverWitness } from "./IAutoMovieSolverWitness";
 
 /** A refusal or warning at the stage that owns the failed condition. */
-export interface IAutoMovieCompilerFinding<Kind extends string = string>
-  extends IAutoMovieErrorBase<"compiler", Kind> {
+export interface IAutoMovieCompilerFinding<
+  Kind extends string = string,
+> extends IAutoMovieErrorBase<"compiler", Kind> {
   /** Registered query or service that found the condition. */
   readonly producer: string;
 

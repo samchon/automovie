@@ -1,6 +1,7 @@
-import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBollard } from "../../models/architecture/structure/AutoMovieArchetypeBollard";
+import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { declareBollard } from "./declareBollard";
 import { drawStreetFixture } from "./drawStreetFixture";
 
@@ -12,5 +13,8 @@ export function createBollardArchetype(
   AutoMovieArchetypeBollard.Affordance,
   AutoMovieArchetypeStreetFixture.Dimension
 > {
-  return declareBollard(drawStreetFixture({ ...params, kind: "bollard" }, seed), params);
+  return declareBollard(
+    drawStreetFixture({ ...params, kind: "bollard" }, seed),
+    params,
+  );
 }

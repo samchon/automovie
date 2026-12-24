@@ -43,7 +43,9 @@ export async function inspectDoctorScene(
         "viewer",
       );
     if (diagnostics === undefined) {
-      write("Inspection unavailable. The scene has no placed inspection reader.");
+      write(
+        "Inspection unavailable. The scene has no placed inspection reader.",
+      );
       return false;
     }
     for (const finding of diagnostics.findings) {

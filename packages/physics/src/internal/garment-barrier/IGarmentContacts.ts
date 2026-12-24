@@ -17,6 +17,12 @@ export interface IGarmentContacts {
    * another one earlier.
    */
   readonly impacts: (
-    known: (edges: boolean, a: number, b: number, c: number, d: number) => boolean,
+    known: (
+      edges: boolean,
+      a: number,
+      b: number,
+      c: number,
+      d: number,
+    ) => boolean,
   ) => { share: number; pairs: readonly IGarmentImpact[] };
 }

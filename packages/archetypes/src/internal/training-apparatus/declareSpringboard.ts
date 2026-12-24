@@ -13,13 +13,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { SPRINGBOARD_SHARES } from "./SPRINGBOARD_SHARES";
 
-type Dimension = AutoMovieArchetypeSpringboard.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = IAutoMovieModelDeclaration.INode<IAutoMovieModelOutlinePoint, Dimension>;
-
-/** Straight runs the arch is drawn with. */
-const ARCH: number = 12;
-
 /**
  * An arched deck over a base, sprung between them, that a vaulter runs up along
  * `+Z` and takes off from with both feet.
@@ -44,7 +37,10 @@ export function declareSpringboard(
   const rise = difference(height, front);
   /** The deck's top a share of the way from the run-up edge to the crest. */
   const top = (share: number): Length =>
-    sum(sum(front, scaled(share, rise)), scaled(4 * share * (1 - share), quantity<Dimension>("arch")));
+    sum(
+      sum(front, scaled(share, rise)),
+      scaled(4 * share * (1 - share), quantity<Dimension>("arch")),
+    );
   const arch = Array.from({ length: ARCH + 1 }, (_, index) => index / ARCH);
   // The outline's X runs with the run-up from the board's run-up edge.
   const face = (drop: Length): Corner[] => [
@@ -53,18 +49,34 @@ export function declareSpringboard(
   ];
   const back = scaled(-0.5, length);
   const count = params.springs ?? SPRINGBOARD_SHARES.springs;
-  const springs = (params.rows ?? SPRINGBOARD_SHARES.rows).flatMap((share, row) =>
-    Array.from({ length: count }, (_, index): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension> => {
-      const x = scaled((index + 0.5) / count - 0.5, width);
-      const z = sum(back, scaled(share, crest));
-      return {
-        id: `spring-${row + 1}-${index + 1}`,
-        color: "#8b9096",
-        radius: scaled(0.5, quantity<Dimension>("spring")),
-        from: { part: null, offset: { x, y: base, z } },
-        to: { part: "board", axes: "model", offset: { x, y: difference(top(share), deck), z: scaled(share, crest) } },
-      };
-    }));
+  const springs = (params.rows ?? SPRINGBOARD_SHARES.rows).flatMap(
+    (share, row) =>
+      Array.from(
+        { length: count },
+        (
+          _,
+          index,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, Dimension> => {
+          const x = scaled((index + 0.5) / count - 0.5, width);
+          const z = sum(back, scaled(share, crest));
+          return {
+            id: `spring-${row + 1}-${index + 1}`,
+            color: "#8b9096",
+            radius: scaled(0.5, quantity<Dimension>("spring")),
+            from: { part: null, offset: { x, y: base, z } },
+            to: {
+              part: "board",
+              axes: "model",
+              offset: {
+                x,
+                y: difference(top(share), deck),
+                z: scaled(share, crest),
+              },
+            },
+          };
+        },
+      ),
+  );
   return {
     type: "model", location: params.location, id: params.id ?? "springboard",
     name: "springboard",
@@ -129,3 +141,10 @@ export function declareSpringboard(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
   };
 }
+type Dimension = AutoMovieArchetypeSpringboard.Dimension;
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Corner = IAutoMovieModelDeclaration.INode<IAutoMovieModelOutlinePoint, Dimension>;
+
+/** Straight runs the arch is drawn with. */
+const ARCH: number = 12;

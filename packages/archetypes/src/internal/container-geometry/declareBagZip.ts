@@ -6,9 +6,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import type { IBagFittings } from "./IBagFittings";
 
-type Dimension = AutoMovieArchetypeBag.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A zip track along the top, its pull sliding from one end to the other.
  *
@@ -100,3 +97,6 @@ export function declareBagZip(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeBag.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

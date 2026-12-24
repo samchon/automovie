@@ -1,5 +1,4 @@
 import type {
-
   IAutoMovieBuildup,
   IAutoMovieCaptureInstant,
   IAutoMovieClassifyPlaybackBoundary,
@@ -315,8 +314,9 @@ export namespace IAutoMovieRenderDrawScene {
   }
 
   /** A step that draws into targets of its own, such as a mirror or a screen. */
-  export interface IPrepareStep<TRenderer = THREE.WebGLRenderer>
-    extends IPlacedStepIdentity {
+  export interface IPrepareStep<
+    TRenderer = THREE.WebGLRenderer,
+  > extends IPlacedStepIdentity {
     /** Discriminates drawing work. */
     readonly phase: "prepare";
 

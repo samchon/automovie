@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryFilmToleranceOperations,
   AutoMovieGeometryGravity,
-  AutoMovieGeometryVectorsOperations,
   AutoMovieGeometryKinematicsOperations,
+  AutoMovieGeometryVectorsOperations,
   AutoMovieGeometryQuaternion as Quaternion,
   AutoMovieGeometryVector3 as Vector,
   type IAutoMovieGeometryKernelError,

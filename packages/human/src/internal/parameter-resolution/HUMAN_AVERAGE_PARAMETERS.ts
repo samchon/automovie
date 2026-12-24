@@ -53,7 +53,11 @@ export const HUMAN_AVERAGE_PARAMETERS: Readonly<Record<"female" | "male", IAutoM
         },
         intercanthalWidth: 31.3,
         nose: { width: 32.6, height: 54.7, protrusion: 20.2 },
-        mouth: { width: 48.09, upperVermilionHeight: 7.4, lowerVermilionHeight: 8.5 },
+        mouth: {
+          width: 48.09,
+          upperVermilionHeight: 7.4,
+          lowerVermilionHeight: 8.5,
+        },
       },
       earPair: {
         left: { length: 59.76, breadth: 27.4, protrusion: 21.82 },
@@ -62,8 +66,18 @@ export const HUMAN_AVERAGE_PARAMETERS: Readonly<Record<"female" | "male", IAutoM
     },
     extremities: {
       hands: {
-        left: { handLength: 180.45, palmLength: 108.31, handBreadth: 79.4, thumbLength: 63.34 },
-        right: { handLength: 180.45, palmLength: 108.31, handBreadth: 79.4, thumbLength: 63.34 },
+        left: {
+          handLength: 180.45,
+          palmLength: 108.31,
+          handBreadth: 79.4,
+          thumbLength: 63.34,
+        },
+        right: {
+          handLength: 180.45,
+          palmLength: 108.31,
+          handBreadth: 79.4,
+          thumbLength: 63.34,
+        },
       },
       feet: {
         left: { footLength: 244.36, footBreadth: 89.66, ankleHeight: 60.62 },
@@ -114,11 +128,18 @@ export const HUMAN_AVERAGE_PARAMETERS: Readonly<Record<"female" | "male", IAutoM
       face: {
         eyePair: {
           left: { palpebralFissureLength: 28.79, palpebralFissureHeight: 11.61 },
-          right: { palpebralFissureLength: 28.79, palpebralFissureHeight: 11.61 },
+          right: {
+            palpebralFissureLength: 28.79,
+            palpebralFissureHeight: 11.61,
+          },
         },
         intercanthalWidth: 32.69,
         nose: { width: 36.09, height: 56.59, protrusion: 21 },
-        mouth: { width: 50.89, upperVermilionHeight: 7.5, lowerVermilionHeight: 8.7 },
+        mouth: {
+          width: 50.89,
+          upperVermilionHeight: 7.5,
+          lowerVermilionHeight: 8.7,
+        },
       },
       earPair: {
         left: { length: 64.66, breadth: 29.05, protrusion: 24.2 },
@@ -127,8 +148,18 @@ export const HUMAN_AVERAGE_PARAMETERS: Readonly<Record<"female" | "male", IAutoM
     },
     extremities: {
       hands: {
-        left: { handLength: 193.76, palmLength: 116.78, handBreadth: 90.41, thumbLength: 69.56 },
-        right: { handLength: 193.76, palmLength: 116.78, handBreadth: 90.41, thumbLength: 69.56 },
+        left: {
+          handLength: 193.76,
+          palmLength: 116.78,
+          handBreadth: 90.41,
+          thumbLength: 69.56,
+        },
+        right: {
+          handLength: 193.76,
+          palmLength: 116.78,
+          handBreadth: 90.41,
+          thumbLength: 69.56,
+        },
       },
       feet: {
         left: { footLength: 269.65, footBreadth: 100.59, ankleHeight: 67.06 },

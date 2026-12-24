@@ -24,7 +24,12 @@ export function trackResidual(
     const a1: number = a[1]!;
     const a2: number = a[2]!;
     const a3: number = a[3]!;
-    const scale: number = Math.max(Math.abs(a0), Math.abs(a1), Math.abs(a2), Math.abs(a3));
+    const scale: number = Math.max(
+      Math.abs(a0),
+      Math.abs(a1),
+      Math.abs(a2),
+      Math.abs(a3),
+    );
     // Reject zero or overflowed decoded quaternion scales before comparison.
     if (scale > 0 && scale < Infinity) {
       const b0: number = b[0]!;
@@ -33,7 +38,12 @@ export function trackResidual(
       const b3: number = b[3]!;
       if ((a0 === b0 && a1 === b1 && a2 === b2 && a3 === b3) ||
         (a0 === -b0 && a1 === -b1 && a2 === -b2 && a3 === -b3)) return 0;
-      const other: number = Math.max(Math.abs(b0), Math.abs(b1), Math.abs(b2), Math.abs(b3));
+      const other: number = Math.max(
+        Math.abs(b0),
+        Math.abs(b1),
+        Math.abs(b2),
+        Math.abs(b3),
+      );
       if (other > 0 && other < Infinity) {
         return AutoMovieGeometryQuaternion.angleAfterNormalize(
           { x: a0, y: a1, z: a2, w: a3 },

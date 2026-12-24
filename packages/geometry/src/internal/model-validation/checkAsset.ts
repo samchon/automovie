@@ -1,10 +1,10 @@
-import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import {
   IAutoMovieAssetProvenance,
   IAutoMovieAssetUse,
   type IAutoMovieTextureImageFacts,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryText } from "../../text/AutoMovieGeometryText";
 import type { ICheckAssetProps } from "./ICheckAssetProps";
 
 const compareCodeUnits = AutoMovieGeometryText.compareCodeUnits;

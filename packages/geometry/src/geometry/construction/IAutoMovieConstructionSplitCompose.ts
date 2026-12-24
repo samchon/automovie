@@ -1,8 +1,11 @@
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionSplit } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionSplit,
+} from "@automovie/interface";
 
-import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
-import type { IAutoMovieConstructionComposedEnd } from "./IAutoMovieConstructionComposedEnd";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionComposedEnd } from "./IAutoMovieConstructionComposedEnd";
+import type { IAutoMovieConstructionSkinCut } from "./IAutoMovieConstructionSkinCut";
 
 /**
  * What a split derives from its declared planes

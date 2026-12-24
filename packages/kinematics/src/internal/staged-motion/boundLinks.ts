@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ICurveStretch } from "../least-work/ICurveStretch";
 import { attitudeVariation } from "../least-work/attitudeVariation";
@@ -25,9 +28,19 @@ import { carrySpin } from "./carrySpin";
  *   190-242: one pass that carries derivatives of higher order. Only the order of the pass
  *   is taken, with bounds in the place of vectors.
  */
-export function boundLinks(chain: readonly IBoundChain[], interval: IAutoMovieMotionInterval): readonly ILinkRates[] | null {
-  const read = (curve: IAutoMovieStagedCurve): ICurveStretch => whole(curveStretch(curve, interval), interval);
-  let holder: ILinkRates = { place: new Float64Array(5), turn: Float64Array.of(1, 0, 0, 0, 0), spin: 0 };
+export function boundLinks(
+  chain: readonly IBoundChain[],
+  interval: IAutoMovieMotionInterval,
+): readonly ILinkRates[] | null {
+  const read = (curve: IAutoMovieStagedCurve): ICurveStretch => whole(
+    curveStretch(curve, interval),
+    interval,
+  );
+  let holder: ILinkRates = {
+    place: new Float64Array(5),
+    turn: Float64Array.of(1, 0, 0, 0, 0),
+    spin: 0,
+  };
   let rows: ILinkRates[] = [];
   for (const [index, { rig, links, curves }] of chain.entries()) {
     const turn: Float64Array = attitudeVariation(read(curves.attitude));
@@ -42,7 +55,8 @@ export function boundLinks(chain: readonly IBoundChain[], interval: IAutoMovieMo
         continue;
       }
       const parent: ILinkRates = rows[rig.links[link]!.parent]!;
-      rows[link] = { ...whole(linkRates(parent, rig, link, curves, interval), interval), spin: carrySpin(parent, rig, link, curves, interval) };
+      rows[link] =
+        { ...whole(linkRates(parent, rig, link, curves, interval), interval), spin: carrySpin(parent, rig, link, curves, interval) };
     }
     const next: IBoundChain | undefined = chain[index + 1];
     if (next) holder = rows[next.curves.link]!;
@@ -50,7 +64,11 @@ export function boundLinks(chain: readonly IBoundChain[], interval: IAutoMovieMo
   return rows;
 }
 
-function whole<Value>(value: Value | null, { start, end }: IAutoMovieMotionInterval): Value {
-  if (value === null) throw new Error(`A curve has a knot between ${start} and ${end} s, where its times name none.`);
+function whole<Value>(
+  value: Value | null,
+  { start, end }: IAutoMovieMotionInterval,
+): Value {
+  if (value === null)
+    throw new Error(`A curve has a knot between ${start} and ${end} s, where its times name none.`);
   return value;
 }

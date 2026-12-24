@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeScenicContainer } from "../../models/props/container/AutoMovieArchetypeScenicContainer";
 import { createCargoPodArchetype } from "./createCargoPodArchetype";
 import { createMoldedCrateArchetype } from "./createMoldedCrateArchetype";

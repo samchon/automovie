@@ -43,7 +43,10 @@ export const formations: IMotionWorkload<ISource> = {
     render: read<typeof Render>("@automovie/render"),
     three: read<typeof THREE>("three"),
   }),
-  async run(source: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    source: ISource,
+    { input, seed, report }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const count: number = Number(input.count);
     const model: IAutoMovieModel = createProxy(source, seed);
     const origin = { x: 0, y: 0, z: 0 };
@@ -130,13 +133,28 @@ export const formations: IMotionWorkload<ISource> = {
 };
 
 /** The rigid model that every member shows. */
-function createProxy({ archetypes, compiler: source }: ISource, seed: number): IAutoMovieModel {
-  const box: IAutoMovieModelDeclaration = archetypes.AutoMovieArchetypeBox.create({
-    id: "crowd-proxy",
-    location: { file: "test/src/benchmarks/motion/workloads/formations.ts", line: 1, column: 1 },
-    width: 0.4, height: 0.3, depth: 0.3, mass: 0.6,
-  }, seed);
-  const result = withCompiler(source, (compiler: AutoMovieCompiler) => compiler.model.product(box, { type: "scene" }));
+function createProxy(
+  { archetypes, compiler: source }: ISource,
+  seed: number,
+): IAutoMovieModel {
+  const box: IAutoMovieModelDeclaration = archetypes.AutoMovieArchetypeBox.create(
+    {
+      id: "crowd-proxy",
+      location: {
+        file: "test/src/benchmarks/motion/workloads/formations.ts",
+        line: 1,
+        column: 1,
+      },
+      width: 0.4,
+      height: 0.3,
+      depth: 0.3,
+      mass: 0.6,
+    },
+    seed,
+  );
+  const result = withCompiler(source, (compiler: AutoMovieCompiler) =>
+    compiler.model.product(box, { type: "scene" }),
+  );
   if (!result.success) throw new Error(JSON.stringify(result.errors));
   return result.value;
 }

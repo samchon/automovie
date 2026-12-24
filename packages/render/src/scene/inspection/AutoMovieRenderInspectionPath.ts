@@ -1,10 +1,10 @@
 import type * as THREE from "three";
 
-import { listRenderInspectionPaths } from "../../internal/inspection-identity/listRenderInspectionPaths";
 import { escapeInspectionName } from "../../internal/inspection-identity/escapeInspectionName";
+import { listRenderInspectionPaths } from "../../internal/inspection-identity/listRenderInspectionPaths";
 import { matchInspectionPath } from "../../internal/inspection-identity/matchInspectionPath";
-import { readRenderInspectionEntityPath } from "../../internal/inspection-identity/readRenderInspectionEntityPath";
 import { readInspectionSelection } from "../../internal/inspection-identity/readInspectionSelection";
+import { readRenderInspectionEntityPath } from "../../internal/inspection-identity/readRenderInspectionEntityPath";
 import { readRenderInspectionPath } from "../../internal/inspection-identity/readRenderInspectionPath";
 import { selectInspectionPath } from "../../internal/inspection-identity/selectInspectionPath";
 import type { IAutoMovieRenderInspectionPath } from "./IAutoMovieRenderInspectionPath";

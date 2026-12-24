@@ -31,5 +31,8 @@ export function listExportWriters(
   );
   return own === undefined
     ? common
-    : [own, ...common.filter(({ format }: AutoMovieExport.IWriter): boolean => format !== own.format)];
+    : [
+        own,
+        ...common.filter(({ format }: AutoMovieExport.IWriter): boolean => format !== own.format),
+      ];
 }

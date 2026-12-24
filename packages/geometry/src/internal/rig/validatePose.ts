@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryViolationCollector as Collector } from "../../validation/AutoMovieGeometryViolationCollector";
-import { prepareScanBoneRom } from "../joint-rom/prepareScanBoneRom";
 import { prepareJointSumLimits } from "../joint-rom/prepareJointSumLimits";
+import { prepareScanBoneRom } from "../joint-rom/prepareScanBoneRom";
 import { tellFreeJoints } from "../joint-rom/tellFreeJoints";
 import { DEFAULT_JOINT_AXES } from "../kinematics/joint-axes/DEFAULT_JOINT_AXES";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
@@ -33,7 +33,10 @@ export function validatePose(
     collector.push("type", "$input.skeleton", skeleton.id, pose.skeleton);
   if (pose.root) {
     validateTransformScalars({
-      transform: pose.root, path: "$input.root", label: "root transform", collector,
+      transform: pose.root,
+      path: "$input.root",
+      label: "root transform",
+      collector,
     });
   }
   const bones = new Map(skeleton.bones.map((bone) => [bone.bone, bone]));
@@ -51,12 +54,30 @@ export function validatePose(
     if (angles.some((axis) => joint[axis] !== null)) turned.push(bone);
     if (!bone.constraint) continue;
     // Read by the axes that the clamp reads, or the two would bound the joint differently.
-    prepareScanBoneRom(bone, bone.constraint, DEFAULT_JOINT_AXES)(joint, (axis, actual, excess) =>
-      collector.push("rom", path + "." + axis, "within " + joint.bone + " range", actual, excess));
+    prepareScanBoneRom(bone, bone.constraint, DEFAULT_JOINT_AXES)(
+      joint,
+      (axis, actual, excess) =>
+        collector.push(
+          "rom",
+          path + "." + axis,
+          "within " + joint.bone + " range",
+          actual,
+          excess,
+        ),
+    );
   }
   tellFreeJoints(turned, "$input.joints", collector);
-  prepareJointSumLimits(skeleton, restFrames).scan(pose.joints, ({ limit, actual, bound, excess }) =>
-    collector.push("rom", "$input.joints", "a shared sum within " + bound + " degrees (limit " + limit + ")", actual, excess));
+  prepareJointSumLimits(skeleton, restFrames).scan(
+    pose.joints,
+    ({ limit, actual, bound, excess }) =>
+      collector.push(
+        "rom",
+        "$input.joints",
+        "a shared sum within " + bound + " degrees (limit " + limit + ")",
+        actual,
+        excess,
+      ),
+  );
   for (const [i, joint] of (pose.helpers ?? []).entries()) {
     const path = "$input.helpers[" + i + "]";
     const bone = helpers.get(joint.bone);
@@ -67,8 +88,12 @@ export function validatePose(
       const value = joint[axis];
       if (value === null || !bone) continue;
       const range = bone.constraint[axis];
-      const excess = Math.max((range?.min ?? 0) - value, value - (range?.max ?? 0));
-      if (excess > 0) collector.push("rom", path + "." + axis, "within helper range", value, excess);
+      const excess = Math.max(
+        (range?.min ?? 0) - value,
+        value - (range?.max ?? 0),
+      );
+      if (excess > 0)
+        collector.push("rom", path + "." + axis, "within helper range", value, excess);
     }
     for (const axis of ["x", "y", "z"] as const) {
       const translation = path + ".translation." + axis;

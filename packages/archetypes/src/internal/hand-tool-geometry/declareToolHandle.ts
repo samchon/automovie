@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieModelElement,
   IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
@@ -8,9 +8,6 @@ import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { HandToolDrawDimension } from "./HandToolDrawDimension";
-
-type Bind = IAutoMovieModelDeclaration.IBind<number, HandToolDrawDimension>;
-type Arithmetic = IAutoMovieModelDeclaration.IArithmetic<HandToolDrawDimension>;
 
 /**
  * A straight round handle along `+Y` from the origin, and the hold on it.
@@ -40,7 +37,9 @@ export function declareToolHandle(
   const diameter = quantity<HandToolDrawDimension>("gripDiameter");
   const held: Bind = {
     operator: "min",
-    left: options.start === undefined ? length : difference(length, options.start),
+    left: options.start === undefined
+      ? length
+      : difference(length, options.start),
     right: { dimension: "gripLength" },
   };
   return {
@@ -75,3 +74,6 @@ export function declareToolHandle(
     },
   };
 }
+type Bind = IAutoMovieModelDeclaration.IBind<number, HandToolDrawDimension>;
+
+type Arithmetic = IAutoMovieModelDeclaration.IArithmetic<HandToolDrawDimension>;

@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieHumanPreparedSkin } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieHumanPreparedSkin,
+} from "@automovie/interface";
 
 import { resolveHumanHeadCharts } from "../hair-surface/resolveHumanHeadCharts";
 import { viewPreparedMesh } from "../skin-rig/archive/viewPreparedMesh";
@@ -33,7 +36,9 @@ export function plantHumanHairRoots(
   density: number,
 ): IHumanHairRoots {
   const charts: ReadonlySet<number> = resolveHumanHeadCharts(skin.owners);
-  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(skin.bodyMesh);
+  const { positions, indices }: ReturnType<typeof viewPreparedMesh> = viewPreparedMesh(
+    skin.bodyMesh,
+  );
   if (!indices || skin.coordinates.length !== positions.length)
     throw new Error("Scalp requires indexed skin and material coordinates.");
   const vertices: number = positions.length / 3;
@@ -41,7 +46,8 @@ export function plantHumanHairRoots(
   const inside: Float64Array = new Float64Array(vertices).fill(-Infinity);
   for (let v: number = 0; v < vertices; ++v)
     if (charts.has(skin.coordinates[3 * v]!))
-      inside[v] = hairline([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
+      inside[v] =
+        hairline([positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]);
 
   const faces: number[] = [];
   const crosses: number[] = [];
@@ -85,8 +91,12 @@ export function plantHumanHairRoots(
     const a: number = indices[i]!;
     const b: number = indices[i + 1]!;
     const c: number = indices[i + 2]!;
-    const random: IHumanHairRandom = createHumanHairRandom(Math.imul(i / 3 + 1, GOLDEN));
-    const count: number = Math.floor(0.5 * density * crosses[f]! + random.next());
+    const random: IHumanHairRandom = createHumanHairRandom(
+      Math.imul(i / 3 + 1, GOLDEN),
+    );
+    const count: number = Math.floor(
+      0.5 * density * crosses[f]! + random.next(),
+    );
     for (let k: number = 0; k < count; ++k) {
       const r: number = Math.sqrt((k + random.next()) / count);
       const s: number = r * random.next();
@@ -94,14 +104,24 @@ export function plantHumanHairRoots(
       const place: AutoMovieVector3Tuple = [0, 0, 0];
       for (let axis: number = 0; axis < 3; ++axis)
         place[axis] =
-          (1 - r) * positions[3 * a + axis]! + (r - s) * positions[3 * b + axis]! + s * positions[3 * c + axis]!;
+          (1 -
+            r) * positions[3 * a +
+            axis]! + (r -
+            s) * positions[3 * b +
+            axis]! + s * positions[3 * c +
+            axis]!;
       const edge: number = hairline(place);
       if (keep >= easeHumanHair(-REACH, SOFT, edge)) continue;
       places.push(...place);
       const n: number[] = [0, 0, 0];
       for (let axis: number = 0; axis < 3; ++axis) {
         n[axis] =
-          (1 - r) * normals[3 * a + axis]! + (r - s) * normals[3 * b + axis]! + s * normals[3 * c + axis]!;
+          (1 -
+            r) * normals[3 * a +
+            axis]! + (r -
+            s) * normals[3 * b +
+            axis]! + s * normals[3 * c +
+            axis]!;
       }
       const size: number = Math.hypot(n[0]!, n[1]!, n[2]!);
       outward.push(n[0]! / size, n[1]! / size, n[2]! / size);
@@ -110,9 +130,13 @@ export function plantHumanHairRoots(
     }
   }
   const count: number = edges.length;
-  if (count === 0) throw new Error("The head has no scalp inside its hairline.");
+  if (count === 0)
+    throw new Error("The head has no scalp inside its hairline.");
 
-  const order: Uint32Array = Uint32Array.from({ length: count }, (_: unknown, i: number): number => i);
+  const order: Uint32Array = Uint32Array.from(
+    { length: count },
+    (_: unknown, i: number): number => i,
+  );
   const random: IHumanHairRandom = createHumanHairRandom(SHUFFLE);
   for (let i: number = count - 1; i > 0; --i) {
     const j: number = Math.floor(random.next() * (i + 1));

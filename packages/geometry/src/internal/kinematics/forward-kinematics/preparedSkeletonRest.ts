@@ -1,8 +1,9 @@
-import type { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
 import type {
   IAutoMovieResolvedBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
+
+import type { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
 
 /** Read geometric rest frames through the rig's original reader. */
 export function preparedSkeletonRest(

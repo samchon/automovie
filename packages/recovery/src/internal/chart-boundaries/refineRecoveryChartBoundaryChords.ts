@@ -92,7 +92,10 @@ export function refineRecoveryChartBoundaryChords(
   for (const triangle of triangles) {
     let children: [number, number, number][] = [triangle];
     for (let i: number = 0; i < 3; i++) {
-      const id: number = keyRecoveryMeshEdge(triangle[i]!, triangle[(i + 1) % 3]!),
+      const id: number = keyRecoveryMeshEdge(
+        triangle[i]!,
+        triangle[(i + 1) % 3]!,
+      ),
         midpoint: number | undefined = midpoints.get(id);
       if (midpoint === undefined) continue;
       const next: [number, number, number][] = [];

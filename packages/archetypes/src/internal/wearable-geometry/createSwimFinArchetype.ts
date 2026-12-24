@@ -16,9 +16,6 @@ import { sheetOf } from "../yielding-parts/sheetOf";
 import { SWIM_FIN_REFERENCE } from "./SWIM_FIN_REFERENCE";
 import { SWIM_FIN_UNITS } from "./SWIM_FIN_UNITS";
 
-type Dimension = AutoMovieArchetypeSwimFin.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-
 /**
  * One rubber swimming fin: a hollow foot pocket, open over the ankle, with the
  * blade ahead of the toes.
@@ -197,3 +194,6 @@ export function createSwimFinArchetype(
     physics: { mass: { dimension: "mass" }, material: "rubber" },
   };
 }
+type Dimension = AutoMovieArchetypeSwimFin.Dimension;
+
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;

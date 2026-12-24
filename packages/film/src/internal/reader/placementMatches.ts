@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironment, IAutoMovieMotionPlacement } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironment,
+  IAutoMovieMotionPlacement,
+} from "@automovie/interface";
 
 export function placementMatches(
   placement: Pick<IAutoMovieEnvironment.IPlacement, "path" | "iterations">,

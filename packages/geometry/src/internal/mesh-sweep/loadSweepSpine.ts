@@ -5,9 +5,9 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { transportSweepSpine } from "./transportSweepSpine";
-import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 
 /** Prepare a spine transport from the authored path. */
 export function loadSweepSpine(

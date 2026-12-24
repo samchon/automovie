@@ -1,7 +1,7 @@
 import type { IAutoMovieArchetypeError } from "../errors/IAutoMovieArchetypeError";
 import type { IAutoMovieGeometryError } from "../errors/IAutoMovieGeometryError";
-import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieResult } from "../errors/IAutoMovieResult";
+import type { IAutoMovieVector3 } from "../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieGarmentCut } from "./IAutoMovieGarmentCut";
 import type { IAutoMovieGarmentSupport } from "./IAutoMovieGarmentSupport";
 
@@ -21,7 +21,9 @@ export interface IAutoMovieGarmentSolver {
     under: readonly IAutoMovieGarmentSolver.IObstacle[];
     indices: readonly number[];
     count: number;
-  }): IAutoMovieResult<(pose: Float64Array) => readonly IAutoMovieGeometryError[] | null, IAutoMovieGeometryError, null>;
+  }): IAutoMovieResult<(
+    pose: Float64Array,
+  ) => readonly IAutoMovieGeometryError[] | null, IAutoMovieGeometryError, null>;
 
   /**
    * Prepare a surface in one pose for the measurement of how cloths lie on it.
@@ -34,7 +36,9 @@ export interface IAutoMovieGarmentSolver {
     inner: IAutoMovieGarmentSolver.ISurface;
     /** The surface beneath encloses a body, as a skin does. */
     solid: boolean;
-  }): (cloth: IAutoMovieGarmentSolver.ISurface) => { distance: number; at: IAutoMovieVector3 };
+  }): (
+    cloth: IAutoMovieGarmentSolver.ISurface,
+  ) => { distance: number; at: IAutoMovieVector3 };
 }
 
 export namespace IAutoMovieGarmentSolver {

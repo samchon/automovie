@@ -2,9 +2,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
 
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The ends of one quarter's pocket mouth, by the shares of `CHARLIE_POCKETS`:
  * `<side>.pocketTop` on a front, which runs to the side of the hip, and
@@ -62,3 +59,6 @@ export function skirtPockets(
     },
   ];
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

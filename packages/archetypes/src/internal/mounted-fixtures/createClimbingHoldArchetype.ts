@@ -6,8 +6,6 @@ import { CLIMBING_HOLD_COLOR } from "./CLIMBING_HOLD_COLOR";
 import { CLIMBING_HOLD_UNITS } from "./CLIMBING_HOLD_UNITS";
 import { declareClimbingHold } from "./declareClimbingHold";
 
-type Dimension = AutoMovieArchetypeClimbingHold.Dimension;
-
 /** Declare a wall-mounted climbing ledge. */
 export function createClimbingHoldArchetype(
   params: AutoMovieArchetypeClimbingHold.IParams,
@@ -39,3 +37,5 @@ export function createClimbingHoldArchetype(
     params.color ?? CLIMBING_HOLD_COLOR,
   );
 }
+
+type Dimension = AutoMovieArchetypeClimbingHold.Dimension;

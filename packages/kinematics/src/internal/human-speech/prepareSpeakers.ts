@@ -16,7 +16,10 @@ export function prepareSpeakers(
   calls: readonly IPerformanceCall[],
 ): (performer: string, line: string) => readonly IPerformanceCall[] {
   let performers: Map<string, Map<string, IPerformanceCall[]>> | undefined;
-  function declare(call: IPerformanceCall, lines: Map<string, IPerformanceCall[]>): void {
+  function declare(
+    call: IPerformanceCall,
+    lines: Map<string, IPerformanceCall[]>,
+  ): void {
     function read(part: { readonly type: string }): void {
       const typed = part as IHumanAction.Part;
       if (typed.type !== "speak") return;
@@ -25,26 +28,34 @@ export function prepareSpeakers(
       if (!speakers.includes(call)) speakers.push(call);
       lines.set(line, speakers);
     }
-    function bound(input: Context.IData<IAutoMovieMotionHumanInput["binding"]>): void {
+    function bound(
+      input: Context.IData<IAutoMovieMotionHumanInput["binding"]>,
+    ): void {
       if (!input) return;
       const { operands, groups, sided, against, instead } = input;
       Object.values(operands ?? {}).forEach(read);
       for (const rows of Object.values(groups ?? {})) rows.forEach(read);
-      for (const other of [sided?.left, sided?.right, against?.match, against?.otherwise, instead?.play]) bound(other);
+      for (
+        const other of
+        [sided?.left, sided?.right, against?.match, against?.otherwise, instead?.play]
+      )
+        bound(other);
     }
     function perform(program: IMotionProgram): void {
       for (const command of program.commands) if (command.type === "compose")
         [command.law.base, ...command.law.parts, ...command.law.tail ?? []].forEach(read);
       for (const children of program.children) children.forEach(perform);
     }
-    for (const input of call.action.bindings) if (input.type === "human") bound(input.binding);
+    for (const input of call.action.bindings)
+      if (input.type === "human") bound(input.binding);
     perform(call.program);
   }
   return (performer, line) => {
     if (!performers) {
       performers = new Map();
       for (const call of calls) {
-        const lines: Map<string, IPerformanceCall[]> = performers.get(call.performer) ?? new Map();
+        const lines: Map<string, IPerformanceCall[]> = performers.get(call.performer) ??
+          new Map();
         performers.set(call.performer, lines);
         declare(call, lines);
       }

@@ -1,8 +1,8 @@
 import type {
   AutoMovieModelUnit,
   IAutoMovieCompilerLocation,
-  IAutoMovieModelDeclaration,
   IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
 import { HELICOPTER_BANDS } from "../../../internal/helicopter-geometry/HELICOPTER_BANDS";
@@ -127,7 +127,10 @@ export namespace AutoMovieArchetypeHelicopter {
   export type Dimension = DrawnDimension | FormDimension;
 
   /** The model id and any fixed dimensions. */
-  export interface IParams extends Partial<Record<DrawnDimension, number>>, Record<FormDimension, number> {
+  export interface IParams
+    extends
+      Partial<Record<DrawnDimension, number>>,
+      Record<FormDimension, number> {
     /** Where the production declares this model. */
     location: IAutoMovieCompilerLocation;
 

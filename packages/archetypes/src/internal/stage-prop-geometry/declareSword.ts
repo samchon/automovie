@@ -15,14 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { CREATE_SWORD_SHAPES_NAMES } from "./CREATE_SWORD_SHAPES_NAMES";
 import { swordBladeSections } from "./swordBladeSections";
 
-type Affordance = AutoMovieArchetypeSword.Affordance;
-type Dimension = AutoMovieArchetypeSword.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-/** How far along the blade its edges and flat are met. */
-const MIDDLE = 0.5;
-
 /**
  * A ground blade above a guard, a grip and a pommel, balanced at its measured
  * point.
@@ -58,7 +50,11 @@ export function declareSword(
               outer: 0.5 * (radius + 0.5 * shape.grip),
               inner: 0.5 * shape.grip,
             },
-            { y: 0, outer: 0.5 * (radius + 0.5 * shape.grip) - guardHeight, inner: 0 },
+            {
+              y: 0,
+              outer: 0.5 * (radius + 0.5 * shape.grip) - guardHeight,
+              inner: 0,
+            },
           ],
         };
       case "cross":
@@ -129,7 +125,10 @@ export function declareSword(
           from: knee,
           to: {
             part: null,
-            offset: { y: sum(scaled(-1, hiltLength), 0.5 * pommelHeight), z: shape.pommel },
+            offset: {
+              y: sum(scaled(-1, hiltLength), 0.5 * pommelHeight),
+              z: shape.pommel,
+            },
           },
         },
       },
@@ -172,10 +171,17 @@ export function declareSword(
   ];
 
   /** A line from outside the blade to its middle, along one of the model's axes. */
-  const met = (from: Readonly<{ x: Bind; z: Bind }>, toward: "x" | "z", sign: 1 | -1) => ({
+  const met = (
+    from: Readonly<{ x: Bind; z: Bind }>,
+    toward: "x" | "z",
+    sign: 1 | -1,
+  ) => ({
     part: "blade",
     cast: {
-      from: { part: "blade", offset: { ...from, y: scaled(MIDDLE, bladeLength) } },
+      from: {
+        part: "blade",
+        offset: { ...from, y: scaled(MIDDLE, bladeLength) },
+      },
       toward: { x: 0, y: 0, z: 0, [toward]: -sign },
     },
     axes: "model" as const,
@@ -281,3 +287,11 @@ export function declareSword(
     },
   };
 }
+type Affordance = AutoMovieArchetypeSword.Affordance;
+type Dimension = AutoMovieArchetypeSword.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+/** How far along the blade its edges and flat are met. */
+const MIDDLE = 0.5;

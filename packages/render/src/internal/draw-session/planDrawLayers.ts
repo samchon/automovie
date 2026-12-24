@@ -1,6 +1,5 @@
 import type { IAutoMoviePlaybackLayer } from "@automovie/interface";
 
-
 import { planDrawPicture } from "./planDrawPicture";
 
 /**

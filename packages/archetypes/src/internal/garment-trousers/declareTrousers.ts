@@ -100,7 +100,9 @@ export function declareTrousers(
         // `BuildMainShape` iterates `waistFactor` until the curve, less its darts,
         // is as long as the eased quarter waist, so the waist is solved with its
         // turn.
-        ...FACES.flatMap((face) => corners(params, side, face).map(({ when, lengths: corner }) => ({
+        ...FACES.flatMap((face) => corners(params, side, face).map((
+          { when, lengths: corner },
+        ) => ({
           ...(when && { when }),
           // The front's centre seam does not depend on its outer waist corner, and
           // its waist is fitted last.
@@ -181,7 +183,9 @@ export function declareTrousers(
       sewRuns("BackRise", "rightBack", "leftBack", centre),
     ],
     ...(params.fly && {
-      closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((id) => {
+      closures: [...params.fly.map((_, i) => `fly.${i}`), "fly.waist"].map((
+        id,
+      ) => {
         const point: string = id === "fly.waist" ? "waistIn.fit" : id;
         return { id, left: { panel: "leftFront", point }, right: { panel: "rightFront", point } };
       }),
@@ -201,7 +205,9 @@ export function declareTrousers(
     limits: [
       ...limits(params),
       ...SIDES.flatMap((side): IAutoMovieGarmentLimit[] => {
-        const width = (point: (face: Face) => IAutoMovieGarmentDeclaration.Point) => ({
+        const width = (
+          point: (face: Face) => IAutoMovieGarmentDeclaration.Point,
+        ) => ({
           across: FACES.map((face) => ({
             piece: `${side}${FACE[face]}`,
             point: point(face),
@@ -252,7 +258,9 @@ function piece(
   const top = (id: string): string => (face === "front" ? `${id}.fit` : id);
   const hip: string = face === "front" ? "side.out" : "side";
   const curve = { segments, allowance: seam };
-  const fly: readonly number[] | undefined = face === "front" ? params.fly : undefined;
+  const fly: readonly number[] | undefined = face === "front"
+    ? params.fly
+    : undefined;
   // Equal runs do not tell one leg from the other.
   const notches = [{ id: `${side}.innerHem`, at: 1 }];
   return {
@@ -471,7 +479,15 @@ function corners(
 ): readonly { when?: IAutoMovieGarmentDeclaration.IPresence; lengths: readonly IAutoMovieGarmentDeclaration.ILength[] }[] {
   if (face === "front" || params.side === undefined) return [{ lengths: [] }];
   return [
-    { when: wideWaist(side, face, false), lengths: [{ runs: [{ piece: `${side}${FACE[face]}`, run: "outseam.hip" }], equals: params.side }] },
+    {
+      when: wideWaist(side, face, false),
+      lengths: [
+        {
+          runs: [{ piece: `${side}${FACE[face]}`, run: "outseam.hip" }],
+          equals: params.side,
+        },
+      ],
+    },
     { when: wideWaist(side, face, true), lengths: [] },
   ];
 }

@@ -9,7 +9,9 @@
 export function listHumanLipRim(
   coordinates: ArrayLike<number>, indices: ArrayLike<number>, inLining: Uint8Array,
 ): number[] {
-  const lined = (vertex: number): boolean => inLining[coordinates[3 * vertex]!] === 1;
+  const lined = (vertex: number): boolean => inLining[coordinates[3 *
+    vertex]!] ===
+    1;
   const rim: Set<number> = new Set();
   for (let i: number = 0; i < indices.length; i += 3) {
     const corners: number[] = [indices[i]!, indices[i + 1]!, indices[i + 2]!];

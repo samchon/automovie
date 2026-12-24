@@ -1,15 +1,34 @@
 import type {
+  IAutoMovieFootfall,
+  IAutoMovieInteractionEvent,
+} from "../cinematics";
+import type {
   AutoMovieCompilerSide,
   IAutoMovieCompilerLocated,
   IAutoMovieCompilerReader,
   IAutoMovieCompilerSelection,
 } from "../compiler";
-import type { IAutoMovieFootfall, IAutoMovieInteractionEvent } from "../cinematics";
-import type { IAutoMovieGarmentHistory, IAutoMovieGarmentStretchFit } from "../garment";
 import type { IAutoMovieEnvironmentCollisionShape } from "../environment";
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerVerdict, IAutoMovieMotionError, IAutoMovieResult } from "../errors";
-import type { IAutoMovieRigidTransform, IAutoMovieTransform, IAutoMovieVector3 } from "../geometry";
-import type { IAutoMovieHumanBonePlacement, IAutoMovieHumanPose, IAutoMovieHumanPoseProjection } from "../human";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerVerdict,
+  IAutoMovieMotionError,
+  IAutoMovieResult,
+} from "../errors";
+import type {
+  IAutoMovieGarmentHistory,
+  IAutoMovieGarmentStretchFit,
+} from "../garment";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "../geometry";
+import type {
+  IAutoMovieHumanBonePlacement,
+  IAutoMovieHumanPose,
+  IAutoMovieHumanPoseProjection,
+} from "../human";
 import type { IAutoMovieCompiledModel, IAutoMovieMesh } from "../model";
 import type { IAutoMovieProjectileState } from "../physics";
 import type { IAutoMovieResolvedBones } from "../pose/IAutoMovieResolvedBones";
@@ -384,8 +403,6 @@ export namespace IAutoMoviePerformanceReader {
     readonly limits: readonly IAutoMoviePerformanceReader.ILimit[];
   }
 
-  type IRetained<Value> = { readonly [Key in keyof Value]: IRetained<Value[Key]> };
-
   /** Use the struck prop's own model and a budget through its center of mass. */
   export interface IFracture {
     readonly subject: string;
@@ -432,7 +449,10 @@ export namespace IAutoMoviePerformanceReader {
    * their indices. Generated occurrences follow in film order, breaking ties
    * by source occurrence and then part order.
    */
-  export interface ICue extends Pick<IAutoMovieMotionBeat, "track" | "event" | "index"> {
+  export interface ICue extends Pick<
+    IAutoMovieMotionBeat,
+    "track" | "event" | "index"
+  > {
     readonly filmSecond: number;
   }
 
@@ -557,4 +577,6 @@ export namespace IAutoMoviePerformanceReader {
     readonly actualDegrees: number;
     readonly excessDegrees: number;
   }
+
+  type IRetained<Value> = { readonly [Key in keyof Value]: IRetained<Value[Key]> };
 }

@@ -39,10 +39,14 @@ export class AutoMoviePerformanceBuilder {
   private readonly gazes: IAutoMovieMotionGazeAlternation[] = [];
 
   /** @param props The performance's name, its location and what belongs to no one on the stage. */
-  public constructor(private readonly props: AutoMoviePerformanceBuilder.IProps) {}
+  public constructor(
+    private readonly props: AutoMoviePerformanceBuilder.IProps,
+  ) {}
 
   /** Set the place around the stage. Without it nothing stands there but the props. */
-  public environment(environment: NonNullable<IAutoMovieMotionPerformance["environment"]>): void {
+  public environment(
+    environment: NonNullable<IAutoMovieMotionPerformance["environment"]>,
+  ): void {
     this.stage = environment;
   }
 
@@ -61,9 +65,18 @@ export class AutoMoviePerformanceBuilder {
   ): IAutoMoviePropRef<Site> {
     const { at, yaw, facing, points = {}, ...rest } = props;
     const place: AutoMoviePerformanceBuilder.IPlace = { at, yaw, facing };
-    this.placed.push({ id, place, bind: (frame) => ({
-      ...rest, points, id, location: this.props.location, subject, frame,
-    }) });
+    this.placed.push({
+      id,
+      place,
+      bind: (frame) => ({
+        ...rest,
+        points,
+        id,
+        location: this.props.location,
+        subject,
+        frame,
+      }),
+    });
     return id as IAutoMoviePropRef<Site>;
   }
 
@@ -81,9 +94,17 @@ export class AutoMoviePerformanceBuilder {
   ): void {
     const { at, yaw, facing, actions = [], ...rest } = props;
     const place: AutoMoviePerformanceBuilder.IPlace = { at, yaw, facing };
-    this.cast.push({ id, place, bind: (frame) => ({
-      ...rest, actions, id, location: this.props.location, source: { type: "spawn", subject, frame },
-    }) });
+    this.cast.push({
+      id,
+      place,
+      bind: (frame) => ({
+        ...rest,
+        actions,
+        id,
+        location: this.props.location,
+        source: { type: "spawn", subject, frame },
+      }),
+    });
   }
 
   /** Give a performer a line. */
@@ -107,7 +128,9 @@ export class AutoMoviePerformanceBuilder {
     const places: ReadonlyMap<string, IAutoMovieVector3> = new Map(
       nodes.map(({ id, place }) => [id, place.at ?? ORIGIN]),
     );
-    const bind = <T>({ id, place, bind: node }: IPlaced<T>): T => node(frameOf(id, place, places));
+    const bind = <T>({ id, place, bind: node }: IPlaced<T>): T => node(
+      frameOf(id, place, places),
+    );
     return {
       ...this.props,
       type: "performance",
@@ -153,13 +176,17 @@ export declare namespace AutoMoviePerformanceBuilder {
   }
 
   /** Where a prop stands, and everything else its declaration states. */
-  export interface IPropPlacement extends IPlace,
-    Omit<IAutoMovieMotionPerformance.IProp, "id" | "location" | "subject" | "frame" | "points">,
-    Partial<Pick<IAutoMovieMotionPerformance.IProp, "points">> {}
+  export interface IPropPlacement
+    extends
+      IPlace,
+      Omit<IAutoMovieMotionPerformance.IProp, "id" | "location" | "subject" | "frame" | "points">,
+      Partial<Pick<IAutoMovieMotionPerformance.IProp, "points">> {}
 
   /** Where a performer enters, and everything else their declaration states. */
-  export interface IActorPlacement extends IPlace,
-    Omit<IAutoMovieMotionPerformance.IPerformer, "id" | "location" | "source" | "actions"> {
+  export interface IActorPlacement
+    extends
+      IPlace,
+      Omit<IAutoMovieMotionPerformance.IPerformer, "id" | "location" | "source" | "actions"> {
     /** What they do, in order. They hold their entry pose when absent. */
     readonly actions?: IAutoMovieMotionPerformance.IPerformer["actions"];
   }
@@ -178,7 +205,9 @@ function frameOf(
   { at = ORIGIN, yaw = 0, facing }: AutoMoviePerformanceBuilder.IPlace,
   places: ReadonlyMap<string, IAutoMovieVector3>,
 ): IAutoMovieRigidTransform {
-  const target: IAutoMovieVector3 | undefined = typeof facing === "string" ? places.get(facing) : facing;
+  const target: IAutoMovieVector3 | undefined = typeof facing === "string"
+    ? places.get(facing)
+    : facing;
   if (facing !== undefined && target === undefined)
     throw new Error(`"${id}" faces "${String(facing)}", which is not on the stage.`);
   if (target !== undefined && target.x === at.x && target.z === at.z)
@@ -188,6 +217,8 @@ function frameOf(
     : Math.atan2(target.x - at.x, target.z - at.z) * (180 / Math.PI);
   return {
     position: at,
-    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading),
+    rotation: AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+      heading,
+    ),
   };
 }

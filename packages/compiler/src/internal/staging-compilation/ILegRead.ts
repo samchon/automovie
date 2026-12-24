@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedReads, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 /** One reading of a staging, with what was decided so far. */
 export interface ILegRead {

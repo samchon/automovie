@@ -8,9 +8,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { FLOOR_SLIDER_UNITS } from "./FLOOR_SLIDER_UNITS";
 
-type Affordance = AutoMovieArchetypeFloorSlider.Affordance;
-type Dimension = AutoMovieArchetypeFloorSlider.Dimension;
-
 /** A round plate that slides on the floor under a pad that holds a foot or a hand. */
 export function createFloorSlider(
   params: AutoMovieArchetypeFloorSlider.IParams,
@@ -68,3 +65,6 @@ export function createFloorSlider(
     physics: { mass: quantity<Dimension>("mass"), material: params.underside },
   };
 }
+type Affordance = AutoMovieArchetypeFloorSlider.Affordance;
+
+type Dimension = AutoMovieArchetypeFloorSlider.Dimension;

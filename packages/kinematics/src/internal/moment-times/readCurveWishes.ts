@@ -15,8 +15,14 @@ export function readCurveWishes(
   seconds: Float64Array,
 ): ReadonlyMap<number, number> {
   const read: ReturnType<typeof curveReader> = curveReader(plan, seconds);
-  return new Map(curves.flatMap((wish: ICurveWish): readonly (readonly [number, number])[] => {
-    const value: number | null = Number.isNaN(seconds[wish.from]) ? null : read(wish, seconds[wish.from]);
-    return value === null ? [] : [[wish.index, value]];
-  }));
+  return new Map(
+    curves.flatMap(
+      (wish: ICurveWish): readonly (readonly [number, number])[] => {
+        const value: number | null = Number.isNaN(seconds[wish.from])
+          ? null
+          : read(wish, seconds[wish.from]);
+        return value === null ? [] : [[wish.index, value]];
+      },
+    ),
+  );
 }

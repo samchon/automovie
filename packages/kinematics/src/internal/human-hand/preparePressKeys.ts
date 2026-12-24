@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
@@ -37,14 +37,19 @@ export function preparePressKeys(
       typeof first.hold !== "string" || typeof first.rest !== "string")
     return motionFailure("motion.hand", "timing", action, "a timed press, hold and return",
       "The fixed wrist needs explicit contact boundaries.", [action, "contacts"]);
-  const precision = row.defaults.some((item) => item.key === "contact.point") ? handPrecision(row) : undefined;
+  const precision = row.defaults.some((item) => item.key === "contact.point")
+    ? handPrecision(row)
+    : undefined;
   if (precision && !precision.success) return precision;
   const tolerance = precision?.value.metres ?? Film.FILM_SITE;
   const keys: IAutoMovieMotionHumanPartPoseKeys.IKey<string>[] = [];
   const solvers = new Map<string, NonNullable<ReturnType<typeof prepareDigitSolver>["value"]>>();
   // The arm arrives with the fingers already spanning the chord. Blend
   // from the entered fingers during approach, before the first key moves.
-  const approach = (times.get("start") ?? row.entry) < (times.get(props.start) ?? row.entry);
+  const approach = (times.get("start") ??
+    row.entry) <
+    (times.get(props.start) ??
+    row.entry);
   if (approach) keys.push({ time: "start", stop: true, posture: {
     root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints: {},
   } });
@@ -56,13 +61,22 @@ export function preparePressKeys(
     if (second === undefined || second > row.interval.end)
       return motionFailure("motion.hand", "timing", time, "a visible press key",
         "The press key is outside the action.", [action, time]);
-    const instant: Reader.IInstant = { filmSecond: second, side: second === row.interval.end ? "left" : "right" };
-    const actor = time === props.start ? entry : context.base(performer, instant);
+    const instant: Reader.IInstant = {
+      filmSecond: second,
+      side: second === row.interval.end ? "left" : "right",
+    };
+    const actor = time === props.start
+      ? entry
+      : context.base(performer, instant);
     if (!actor) return motionFailure("motion.hand", "reference", performer, "a posed wrist",
       "The pressing hand cannot read its carrier.", [action, time]);
     const pose = {
       skeleton: rig.skeleton.id,
-      root: { translation: actor.root.position, rotation: actor.root.rotation, scale: { x: 1, y: 1, z: 1 } },
+      root: {
+        translation: actor.root.position,
+        rotation: actor.root.rotation,
+        scale: { x: 1, y: 1, z: 1 },
+      },
       joints: [...(actor.motion?.pose.joints ?? entered)],
     };
     const joints: IAutoMovieMotionHumanPosture["joints"] = {};
@@ -70,7 +84,8 @@ export function preparePressKeys(
       const { digit, target, travel } = contact;
       const path = [action, "contacts", index];
       if (digit && "type" in target && target.type !== "string" && contact.drive === undefined &&
-          (contact.side ?? side) === side && contact.touch === props.start && contact.time === first.time &&
+          (contact.side ??
+            side) === side && contact.touch === props.start && contact.time === first.time &&
           contact.hold === first.hold && contact.rest === first.rest && travel !== undefined &&
           travel >= 0) {
         // Valid timed chord contact on fixed wrist.
@@ -87,7 +102,8 @@ export function preparePressKeys(
       }
       // The key travels along local -Y. Pressing leaves the fingertip free to roll.
       const point = time === first.time || time === first.hold
-        ? Rigid.preparePoint(goal.value)({ x: 0, y: -travel, z: 0 }) : goal.value.position;
+        ? Rigid.preparePoint(goal.value)({ x: 0, y: -travel, z: 0 })
+        : goal.value.position;
       const fit = solve(pose, point);
       if (fit.residual <= tolerance) {
         // Fingertip meets prescribed key travel.
@@ -96,17 +112,36 @@ export function preparePressKeys(
       for (const joint of fit.joints) {
         if (joints[joint.bone]) return motionFailure("motion.hand", "duplicate", digit, "one contact per digit",
           "Two keys claim the same finger.", path);
-        joints[joint.bone] = [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
+        joints[joint.bone] =
+          [joint.flexion ?? 0, joint.abduction ?? 0, joint.twist ?? 0];
       }
     }
-    keys.push({ time, stop: true, posture: {
-      root: { x: 0, y: 0, z: 0 }, yaw: 0, pitch: 0, roll: 0, limbs: {}, joints,
-    } });
+    keys.push({
+      time,
+      stop: true,
+      posture: {
+        root: { x: 0, y: 0, z: 0 },
+        yaw: 0,
+        pitch: 0,
+        roll: 0,
+        limbs: {},
+        joints,
+      },
+    });
   }
-  const track = poseKeys(row, { frame: "entry", channels: [`${side}Hand`], keys },
-    entry.root, entered, rig.parents.keys(), Sampling.prepareMinimumJerk());
+  const track = poseKeys(
+    row,
+    { frame: "entry", channels: [`${side}Hand`], keys },
+    entry.root,
+    entered,
+    rig.parents.keys(),
+    Sampling.prepareMinimumJerk(),
+  );
   // Detect division overflow in digit rate computation.
-  if (!track || [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity))
+  if (
+    !track ||
+    [...track.rates.values()].some((rate) => Math.abs(rate) === Infinity)
+  )
     return motionFailure("motion.hand", "timing", action, "ordered press boundaries",
       "The chord has no representable downstroke or return.", [action, "contacts"]);
   return { success: true, value: track };

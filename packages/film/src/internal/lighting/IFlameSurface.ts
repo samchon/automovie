@@ -1,4 +1,7 @@
-import type { IAutoMovieMesh, IAutoMovieQuaternion } from "@automovie/interface";
+import type {
+  IAutoMovieMesh,
+  IAutoMovieQuaternion,
+} from "@automovie/interface";
 
 /** A flame's shape and light output as functions of the shot time. */
 export interface IFlameSurface {

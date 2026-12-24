@@ -86,7 +86,7 @@ export function updateContactTargetTable(
         }
       } else {
         for (let k: number = 0; k < supportCount; ++k) {
-            const dst: number = 3 * k;
+          const dst: number = 3 * k;
           const src: number = 3 * support[k]!;
           dstPos[dst] = srcPos[src]!;
           dstPos[dst + 1] = srcPos[src + 1]!;
@@ -147,7 +147,7 @@ export function updateContactTargetTable(
         }
       } else {
         for (let k: number = 0; k < supportCount; ++k) {
-            const dst: number = 3 * k;
+          const dst: number = 3 * k;
           const src: number = vertexToOffset[support[k]!]!;
           if (src < 0) {
             dstPos[dst] = 0;

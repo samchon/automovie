@@ -1,5 +1,13 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFrameAimed, IAutoMovieResolvedFrame, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieFrameAimed,
+  IAutoMovieResolvedFrame,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFrameRates } from "./IFrameRates";
 import type { IRateGround } from "./IRateGround";
@@ -22,7 +30,10 @@ export function aimedRates(
   [own, target]: readonly [IFrameRates, IFrameRates],
   { axis, upright }: Pick<IAutoMovieFrameAimed, "axis" | "upright">,
 ): IFrameRates | string {
-  const turned = (first: number, higher: number): IFrameRates => ({ place: own.place, turn: Float64Array.of(1, first, higher, higher, higher) });
+  const turned = (first: number, higher: number): IFrameRates => ({
+    place: own.place,
+    turn: Float64Array.of(1, first, higher, higher, higher),
+  });
   const speed: number = own.place[1]! + target.place[1]!;
   const spin: number = upright === undefined ? own.turn[1]! : 0;
   if (speed === 0 && spin === 0) return turned(0, 0);
@@ -32,17 +43,27 @@ export function aimedRates(
   const { angleBetween, distance, subtract } = AutoMovieGeometryVector3;
   const [from, toward] = [middle[0]!, middle[1]!];
   const half: number = (ground.interval.end - ground.interval.start) / 2;
-  const nearest: number = distance(from.position, toward.position) - half * speed;
+  const nearest: number = distance(from.position, toward.position) -
+    half * speed;
   if (nearest <= 0) return turned(Infinity, Infinity);
   const turning: number = speed / nearest;
   const way: IAutoMovieVector3 = subtract(toward.position, from.position);
   if (upright === undefined) {
-    const open: number = angleBetween(AutoMovieGeometryQuaternion.rotateVector(from.rotation, axis), way) + half * (turning + spin);
-    return turned(open < Math.PI ? (turning + spin) / AutoMovieGeometryMath.cos(open / 2) : Infinity, Infinity);
+    const open: number = angleBetween(AutoMovieGeometryQuaternion.rotateVector(from.rotation, axis), way) +
+      half * (turning +
+      spin);
+    return turned(
+      open < Math.PI
+        ? (turning + spin) / AutoMovieGeometryMath.cos(open / 2)
+        : Infinity,
+      Infinity,
+    );
   }
   const beside: number = angleBetween(upright.toward, way);
   const [low, high] = [beside - half * turning, beside + half * turning];
   // Between two angles below half a turn the sine is least at one of them.
-  const sine: number = low > 0 && high < Math.PI ? Math.min(AutoMovieGeometryMath.sin(low), AutoMovieGeometryMath.sin(high)) : 0;
+  const sine: number = low > 0 && high < Math.PI
+    ? Math.min(AutoMovieGeometryMath.sin(low), AutoMovieGeometryMath.sin(high))
+    : 0;
   return turned(sine > 0 ? turning / sine : Infinity, Infinity);
 }

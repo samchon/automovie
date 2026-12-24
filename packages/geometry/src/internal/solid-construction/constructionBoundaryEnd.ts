@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 
-
 /*
  * The declared end is a real principal endpoint, never an interior cut or pole.
  */

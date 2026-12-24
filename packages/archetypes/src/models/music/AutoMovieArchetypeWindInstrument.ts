@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { IWindBuild } from "../../internal/wind-instrument/IWindBuild";
-import { createWindInstrumentArchetype } from "../../internal/wind-instrument/createWindInstrumentArchetype";
 import { WIND_BUILD } from "../../internal/wind-instrument/WIND_BUILD";
 import { WIND_UNITS } from "../../internal/wind-instrument/WIND_UNITS";
+import { createWindInstrumentArchetype } from "../../internal/wind-instrument/createWindInstrumentArchetype";
 
 /** Declares the wind instruments a player blows and fingers. */
 export namespace AutoMovieArchetypeWindInstrument {
@@ -124,7 +124,13 @@ export namespace AutoMovieArchetypeWindInstrument {
 
   /** One authored size of each kind, in metres and kilograms; not measured. */
   export const REFERENCE = {
-    flute: { length: 0.66, diameter: 0.019, keyDiameter: 0.017, keyTravel: 0.003, mass: 0.4 },
+    flute: {
+      length: 0.66,
+      diameter: 0.019,
+      keyDiameter: 0.017,
+      keyTravel: 0.003,
+      mass: 0.4,
+    },
     saxophone: {
       bodyLength: 0.55,
       bodyDiameter: 0.09,

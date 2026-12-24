@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedMass, IAutoMovieStagingHeld } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedMass,
+  IAutoMovieStagingHeld,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 

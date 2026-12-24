@@ -1,5 +1,11 @@
-import { AutoMovieGeometrySurfaceGapOperations, AutoMovieGeometrySurfaceLineOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedRig, IAutoMovieRigSolid } from "@automovie/interface";
+import {
+  AutoMovieGeometrySurfaceGapOperations,
+  AutoMovieGeometrySurfaceLineOperations,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSolid,
+} from "@automovie/interface";
 
 import { listSolids } from "../motion-measuring/listSolids";
 
@@ -28,11 +34,14 @@ const PREPARED: WeakMap<IAutoMovieResolvedRig, readonly ILine[]> = new WeakMap()
 export function listLines(rig: IAutoMovieResolvedRig): readonly ILine[] {
   const known: readonly ILine[] | undefined = PREPARED.get(rig);
   if (known !== undefined) return known;
-  const lines: readonly ILine[] = listSolids(rig).flatMap(({ solid, link }): readonly ILine[] => {
+  const lines: readonly ILine[] = listSolids(rig).flatMap((
+    { solid, link },
+  ): readonly ILine[] => {
     const { value: body } = AutoMovieGeometrySurfaceLineOperations.prepareSurfaceLine(solid);
     let near: ReturnType<ILine["gap"]> | undefined;
     const gap: ILine["gap"] = () => {
-      if (near === undefined) near = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid).value;
+      if (near === undefined)
+        near = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(solid).value;
       return near;
     };
     return body === null ? [] : [{ link, body, inWorld: solid.kind === "terrain", solid, gap }];

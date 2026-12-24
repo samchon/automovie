@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalMaterial, IAutoMoviePhysicalSimulationInput } from "../../../physics";
+import type {
+  IAutoMoviePhysicalMaterial,
+  IAutoMoviePhysicalSimulationInput,
+} from "../../../physics";
 
 /**
  * An explicit tracking window on the film clock. No output-rate coupling.

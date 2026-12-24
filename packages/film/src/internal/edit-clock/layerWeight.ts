@@ -4,7 +4,10 @@ import { displayTime } from "./displayTime";
 import { subtractTime } from "./subtractTime";
 
 /** Read how much of the picture under it a clip covers. */
-export function layerWeight({ start, weights }: Pick<ILayerSpan, "start" | "weights">, time: IRatio): number {
+export function layerWeight(
+  { start, weights }: Pick<ILayerSpan, "start" | "weights">,
+  time: IRatio,
+): number {
   if (weights === null) return 1;
   const second: number = displayTime(subtractTime(time, start));
   const next: number = weights.findIndex(({ at }): boolean => at > second);

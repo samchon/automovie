@@ -48,7 +48,8 @@ export function buildFilmMediumUniforms(
         ...MEDIUM_SHADOWS[shadow.kind].values(shadow),
       }),
     };
-    for (const [name, value] of Object.entries(bound)) uniforms[`${name}${i}`] = { value };
+    for (const [name, value] of Object.entries(bound))
+      uniforms[`${name}${i}`] = { value };
   });
   return uniforms;
 }

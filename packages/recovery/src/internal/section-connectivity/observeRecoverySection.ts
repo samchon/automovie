@@ -13,12 +13,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import { fitRecoveryLevelCurve } from "../level-sections/fitRecoveryLevelCurve";
 import { projectRecoveryPlanePoint } from "../mesh-measurement/projectRecoveryPlanePoint";
 import { relocateRecoveryPath } from "../operation-results/relocateRecoveryPath";
-import { fitRecoveryLevelCurve } from "../level-sections/fitRecoveryLevelCurve";
-import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import type { IRecoveryPathCorners } from "../polyline-fitting/IRecoveryPathCorners";
 import { findRecoveryPathCorners } from "../polyline-fitting/findRecoveryPathCorners";
+import { fitRecoveryBezierPolyline } from "../polyline-fitting/fitRecoveryBezierPolyline";
 import { collectRecoveryContourFaceSupport } from "./collectRecoveryContourFaceSupport";
 
 /** Observe every contour on one fixed registered millimetre plane. */
@@ -135,9 +135,13 @@ export function observeRecoverySection(
       );
       if (!fitted.success) {
         const findings: IAutoMovieRecoveryError[] = fitted.errors.map(
-          (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
+          (
+            finding,
+          ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
             ...finding,
-            path: relocateRecoveryPath(finding.path, { $input: `$input.contours[${ci}]` }),
+            path: relocateRecoveryPath(finding.path, {
+              $input: `$input.contours[${ci}]`,
+            }),
           }),
         );
         (report.findings ??= []).push(...findings);

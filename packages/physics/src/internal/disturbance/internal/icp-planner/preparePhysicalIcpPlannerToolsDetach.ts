@@ -10,9 +10,7 @@ export function preparePhysicalIcpPlannerToolsDetach(
   const f: PhysicalIcpPlannerTools.IFloor = frame.forward;
   const world: (
     point: PhysicalPlanarPolygon.IPoint,
-  ) => PhysicalIcpPlannerTools.IFloor = preparePlanarPolygonWorld(
-    frame,
-  );
+  ) => PhysicalIcpPlannerTools.IFloor = preparePlanarPolygonWorld(frame);
   return (
     attached: PhysicalIcpPlannerTools.IAttached,
   ): PhysicalIcpPlannerTools.IState => ({

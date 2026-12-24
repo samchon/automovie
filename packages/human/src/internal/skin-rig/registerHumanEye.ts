@@ -29,7 +29,8 @@ export function registerHumanEye(
 ): { positions: number[]; indices: number[] } {
   const { radial, limbusRadius, cornealRadius } = globe;
   const { axial, cornealCentre, apex } = humanEyeGlobeDerive(globe);
-  const step = (radius: number): number => 4 * Math.asin(Math.sqrt(SAG / (2 * radius)));
+  const step = (radius: number): number => 4 *
+    Math.asin(Math.sqrt(SAG / (2 * radius)));
   const segments: number = 4 * Math.ceil(Math.PI / (2 * step(radial)));
   const sclera: number = Math.PI - Math.asin(limbusRadius / radial);
   const cornea: number = Math.asin(limbusRadius / cornealRadius);
@@ -40,7 +41,10 @@ export function registerHumanEye(
   const profile: IAutoMovieVector2[] = [];
   for (let i = 0; i <= back; ++i) {
     const angle: number = sclera * i / back;
-    profile.push({ x: i ? radial * Math.sin(angle) / 1000 : 0, y: -axial * Math.cos(angle) / 1000 });
+    profile.push({
+      x: i ? radial * Math.sin(angle) / 1000 : 0,
+      y: -axial * Math.cos(angle) / 1000,
+    });
   }
   for (let i = 1; i < front; ++i) {
     const angle: number = cornea * (front - i) / front;
@@ -50,31 +54,50 @@ export function registerHumanEye(
     });
   }
   profile.push({ x: 0, y: apex / 1000 });
-  const mesh: ReturnType<typeof Mesh.revolveMeridians> = Mesh.revolveMeridians({ profile, segments });
+  const mesh: ReturnType<typeof Mesh.revolveMeridians> = Mesh.revolveMeridians({
+    profile,
+    segments,
+  });
 
   // Join the first and last meridian and both poles.
   const local: number[] = [];
   const map: number[] = [];
   for (let i = 0; i < mesh.positions.length / 3; ++i) {
     const row: number = i % profile.length;
-    if (i >= profile.length && (row === 0 || row === profile.length - 1 || i >= segments * profile.length)) {
+    if (
+      i >= profile.length &&
+      (row === 0 ||
+      row === profile.length - 1 ||
+      i >= segments * profile.length)
+    ) {
       map.push(map[row]!);
       continue;
     }
     map.push(local.length / 3);
-    local.push(mesh.positions[3 * i + 1]!, mesh.positions[3 * i]!, -mesh.positions[3 * i + 2]!);
+    local.push(
+      mesh.positions[3 * i + 1]!,
+      mesh.positions[3 * i]!,
+      -mesh.positions[3 * i + 2]!,
+    );
   }
   const indices: number[] = [];
   for (let t = 0; t < mesh.indices!.length; t += 3) {
-    const [a, b, c] = [map[mesh.indices![t]!]!, map[mesh.indices![t + 1]!]!, map[mesh.indices![t + 2]!]!];
+    const [a, b, c] = [
+      map[mesh.indices![t]!]!,
+      map[mesh.indices![t + 1]!]!,
+      map[mesh.indices![t + 2]!]!,
+    ];
     if (a !== b && b !== c && c !== a) indices.push(a, b, c);
   }
 
-  const radius: ReturnType<typeof prepareHumanGlobeRadius> = prepareHumanGlobeRadius(local);
+  const radius: ReturnType<typeof prepareHumanGlobeRadius> = prepareHumanGlobeRadius(
+    local,
+  );
   let scale: number = Infinity;
   for (const p of pocket) {
     const [x, y, z] = [p[0] - centre[0], p[1] - centre[1], p[2] - centre[2]];
-    scale = Math.min(scale, (Math.hypot(x, y, z) - humanEyelidRule.gap / 1000) / radius(x, y, z));
+    scale =
+      Math.min(scale, (Math.hypot(x, y, z) - humanEyelidRule.gap / 1000) / radius(x, y, z));
   }
   if (!(scale > 0 && scale < Infinity)) {
     scale = 1;
@@ -84,7 +107,10 @@ export function registerHumanEye(
       detail: `The pocket of the ${centre[2] > 0 ? "right" : "left"} eye leaves no room round the centre of its globe. The globe is drawn with a radius of ${radial.toFixed(1)} mm and meets the skin.`,
     });
   }
-  return { indices, positions: local.map((value, i) => centre[i % 3]! + scale * value) };
+  return {
+    indices,
+    positions: local.map((value, i) => centre[i % 3]! + scale * value),
+  };
 }
 
 /** Greatest distance in millimetres between a chord of the globe and its curve. */

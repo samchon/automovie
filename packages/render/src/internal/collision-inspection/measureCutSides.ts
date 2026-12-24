@@ -65,17 +65,27 @@ export function measureCutSides(
       if (!cut.has(`${a},${b}`)) parent.set(find(a), find(b));
     }
   const members: Map<number, number[]> = new Map();
-  for (const [a, b] of pairs) for (const place of [a, b]) members.set(find(place), []);
+  for (const [a, b] of pairs)
+    for (const place of [a, b]) members.set(find(place), []);
   for (const place of parent.keys()) members.get(find(place))?.push(place);
 
   const reached: Map<number, ICutSide> = new Map();
   /** The farthest vertex, or one farther than `enough`. */
   function reach(places: readonly number[], enough: number): ICutSide | null {
-    let farthest: ICutSide = { depth: 0, vertex: places[0]!, nearest: other.triangles[0]! };
+    let farthest: ICutSide = {
+      depth: 0,
+      vertex: places[0]!,
+      nearest: other.triangles[0]!,
+    };
     for (const vertex of places) {
       if (!spend()) return null;
-      const { nearest, owner }: INearestSurfaceTriangle = nearestSurfaceTriangle(other, tree, values[vertex]!);
-      if (nearest > farthest.depth) farthest = { depth: nearest, vertex, nearest: owner };
+      const { nearest, owner }: INearestSurfaceTriangle = nearestSurfaceTriangle(
+        other,
+        tree,
+        values[vertex]!,
+      );
+      if (nearest > farthest.depth)
+        farthest = { depth: nearest, vertex, nearest: owner };
       if (farthest.depth > enough) break;
     }
     return farthest;
@@ -87,24 +97,34 @@ export function measureCutSides(
   for (const [a, b] of pairs) {
     const ends: [number, number] = [find(a), find(b)];
     if (ends[0] === ends[1]) {
-      const [p, q]: (ICutSide | null)[] = [reach([a], Infinity), reach([b], Infinity)];
-      if (p === null || q === null || p === undefined || q === undefined) return null;
+      const [p, q]: (ICutSide | null)[] = [
+        reach([a], Infinity),
+        reach([b], Infinity),
+      ];
+      if (p === null || q === null || p === undefined || q === undefined)
+        return null;
       slits.push(p.depth <= q.depth ? p : q);
       continue;
     }
     if (done.has(`${ends[0]},${ends[1]}`)) continue;
     done.add(`${ends[0]},${ends[1]}`).add(`${ends[1]},${ends[0]}`);
-    ends.sort((x: number, y: number): number => members.get(x)!.length - members.get(y)!.length);
-    const small: ICutSide | null = reached.get(ends[0]) ?? reach(members.get(ends[0])!, Infinity);
+    ends.sort(
+      (x: number, y: number): number => members.get(x)!.length - members.get(y)!.length,
+    );
+    const small: ICutSide | null = reached.get(ends[0]) ??
+      reach(members.get(ends[0])!, Infinity);
     if (small === null) return null;
     reached.set(ends[0], small);
-    const large: ICutSide | null = reached.get(ends[1]) ?? reach(members.get(ends[1])!, small.depth);
+    const large: ICutSide | null = reached.get(ends[1]) ??
+      reach(members.get(ends[1])!, small.depth);
     if (large === null) return null;
     sides.push(small.depth <= large.depth ? small : large);
   }
   const parted: boolean = sides.length !== 0;
   return {
     parted,
-    sides: (parted ? sides : slits).sort((x: ICutSide, y: ICutSide): number => y.depth - x.depth),
+    sides: (parted ? sides : slits).sort(
+      (x: ICutSide, y: ICutSide): number => y.depth - x.depth,
+    ),
   };
 }

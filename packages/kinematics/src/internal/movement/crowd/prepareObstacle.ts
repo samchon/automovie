@@ -1,9 +1,9 @@
+import { AutoMovieGeometryPlanarArea as Area } from "@automovie/geometry";
 import type {
   IAutoMovieSolveHalfPlaneProgram,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryPlanarArea as Area } from "@automovie/geometry";
 import type { IObstacle } from "./IObstacle";
 import type { IObstacleBest } from "./IObstacleBest";
 import type { IObstacleLast } from "./IObstacleLast";
@@ -90,7 +90,9 @@ export function prepareObstacle(
       ring.pop();
     const m: number = ring.length;
     if (m < 3) return (): null => null;
-    const area: number = Area.measureDoubled(ring.map(({ x, z }) => ({ x, y: z })));
+    const area: number = Area.measureDoubled(
+      ring.map(({ x, z }) => ({ x, y: z })),
+    );
     if (Math.abs(area) < 1e-12) return (): null => null;
     if (area < 0) ring.reverse();
 

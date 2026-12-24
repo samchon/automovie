@@ -16,23 +16,23 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { BODY_FIT_PIN } from "../photo-runtime/photo-fit/BODY_FIT_PIN";
-import { BODY_FIT_DESCRIPTION } from "../photo-runtime/photo-fit/BODY_FIT_DESCRIPTION";
-import { decodePhotoFit } from "../photo-runtime/photo-fit/decodePhotoFit";
-import { FACE_FIT_FILE } from "../photo-runtime/face-fit/FACE_FIT_FILE";
-import { faceModelSource } from "./faceModelSource";
 import type { IPhotoModelSet } from "../../photo/runtime/structures/IPhotoModelSet";
 import type { IPhotoSegmenterSpec } from "../../photo/runtime/structures/IPhotoSegmenterSpec";
-import { detectorModelSources } from "./detectorModelSources";
-import { downloadPhotoModel } from "../photo-runtime/photo-model/downloadPhotoModel";
-import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
+import { FACE_FIT_FILE } from "../photo-runtime/face-fit/FACE_FIT_FILE";
+import { BODY_FIT_DESCRIPTION } from "../photo-runtime/photo-fit/BODY_FIT_DESCRIPTION";
+import { BODY_FIT_PIN } from "../photo-runtime/photo-fit/BODY_FIT_PIN";
+import { decodePhotoFit } from "../photo-runtime/photo-fit/decodePhotoFit";
 import { PHOTO_MODEL_SET } from "../photo-runtime/photo-model/PHOTO_MODEL_SET";
+import { downloadPhotoModel } from "../photo-runtime/photo-model/downloadPhotoModel";
 import { readPhotoModelSet } from "../photo-runtime/photo-model/readPhotoModelSet";
+import { verifyPhotoModelFile } from "../photo-runtime/photo-model/verifyPhotoModelFile";
 import { photoSegmenters } from "../photo-runtime/photo-segment/photoSegmenters";
+import { detectorModelSources } from "./detectorModelSources";
+import { faceModelSource } from "./faceModelSource";
 import {
+  provisionPhotoModels,
   type IPhotoModelProvision,
   type IPhotoModelSource,
-  provisionPhotoModels,
 } from "./provisionPhotoModels";
 
 const { values: flags, positionals } = parseArgs({
@@ -96,7 +96,11 @@ function download(url: string): Promise<ArrayBuffer> {
   return downloadPhotoModel(url, { cache: "no-store" }, idle);
 }
 
-const output: string = path.resolve(positionals[0] ?? "public", "models", "photo");
+const output: string = path.resolve(
+  positionals[0] ?? "public",
+  "models",
+  "photo",
+);
 provisionPhotoModels(
   output,
   sources,

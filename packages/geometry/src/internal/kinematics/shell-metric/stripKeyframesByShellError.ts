@@ -4,54 +4,6 @@ import type { IShellKeyframeStripOptions } from "./IShellKeyframeStripOptions";
 import type { IShellKeyframeStripResult } from "./IShellKeyframeStripResult";
 import { measureShellPointError } from "./measureShellPointError";
 
-interface IHeapEntry {
-  readonly error: number;
-  readonly index: number;
-  readonly version: number;
-}
-
-function entryPrecedes(a: IHeapEntry, b: IHeapEntry): boolean {
-  return a.error !== b.error ? a.error < b.error : a.index < b.index;
-}
-
-function heapPush(heap: IHeapEntry[], entry: IHeapEntry): void {
-  let pos: number = heap.length;
-  heap.push(entry);
-  while (pos > 0) {
-    const parent: number = (pos - 1) >> 1;
-    if (!entryPrecedes(heap[pos]!, heap[parent]!)) break;
-    const tmp: IHeapEntry = heap[parent]!;
-    heap[parent] = heap[pos]!;
-    heap[pos] = tmp;
-    pos = parent;
-  }
-}
-
-function heapPop(heap: IHeapEntry[]): IHeapEntry {
-  const top: IHeapEntry = heap[0]!;
-  const last: IHeapEntry = heap.pop()!;
-  if (heap.length > 0) {
-    heap[0] = last;
-    let pos: number = 0;
-    const len: number = heap.length;
-    for (;;) {
-      const left: number = (pos << 1) + 1;
-      const right: number = left + 1;
-      let smallest: number = pos;
-      if (left < len && entryPrecedes(heap[left]!, heap[smallest]!))
-        smallest = left;
-      if (right < len && entryPrecedes(heap[right]!, heap[smallest]!))
-        smallest = right;
-      if (smallest === pos) break;
-      const tmp: IHeapEntry = heap[pos]!;
-      heap[pos] = heap[smallest]!;
-      heap[smallest] = tmp;
-      pos = smallest;
-    }
-  }
-  return top;
-}
-
 /**
  * Greedily strip interior keyframes in ascending object-space shell-point error
  * order while certifying that the worst-case displacement across every original
@@ -169,4 +121,52 @@ export function stripKeyframesByShellError(
   for (let i: number = 0; i < count; ++i)
     if (alive[i] === 1) keptIndices.push(i);
   return { keptIndices, maxErrorMetres };
+}
+
+interface IHeapEntry {
+  readonly error: number;
+  readonly index: number;
+  readonly version: number;
+}
+
+function entryPrecedes(a: IHeapEntry, b: IHeapEntry): boolean {
+  return a.error !== b.error ? a.error < b.error : a.index < b.index;
+}
+
+function heapPush(heap: IHeapEntry[], entry: IHeapEntry): void {
+  let pos: number = heap.length;
+  heap.push(entry);
+  while (pos > 0) {
+    const parent: number = (pos - 1) >> 1;
+    if (!entryPrecedes(heap[pos]!, heap[parent]!)) break;
+    const tmp: IHeapEntry = heap[parent]!;
+    heap[parent] = heap[pos]!;
+    heap[pos] = tmp;
+    pos = parent;
+  }
+}
+
+function heapPop(heap: IHeapEntry[]): IHeapEntry {
+  const top: IHeapEntry = heap[0]!;
+  const last: IHeapEntry = heap.pop()!;
+  if (heap.length > 0) {
+    heap[0] = last;
+    let pos: number = 0;
+    const len: number = heap.length;
+    for (;;) {
+      const left: number = (pos << 1) + 1;
+      const right: number = left + 1;
+      let smallest: number = pos;
+      if (left < len && entryPrecedes(heap[left]!, heap[smallest]!))
+        smallest = left;
+      if (right < len && entryPrecedes(heap[right]!, heap[smallest]!))
+        smallest = right;
+      if (smallest === pos) break;
+      const tmp: IHeapEntry = heap[pos]!;
+      heap[pos] = heap[smallest]!;
+      heap[smallest] = tmp;
+      pos = smallest;
+    }
+  }
+  return top;
 }

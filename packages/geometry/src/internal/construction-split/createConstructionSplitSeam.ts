@@ -1,7 +1,15 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { cubicHermiteBasis } from "../interpolation/interpolation/cubicHermiteBasis";
 import { GAUSS_LEGENDRE_8_NODES } from "../numeric-integration/GAUSS_LEGENDRE_8_NODES";
@@ -11,10 +19,6 @@ import type { ICreateConstructionSplitSeamSpanResult } from "./ICreateConstructi
 import { endpointBasis } from "./endpointBasis";
 import { endpointCorrection } from "./endpointCorrection";
 import { endpointSlope } from "./endpointSlope";
-import type {
-  IAutoMovieConstructionSplitSeam,
-} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function createConstructionSplitSeam(
   input: IAutoMovieConstructionSplitSeam.ICreateInput,
@@ -57,7 +61,10 @@ export function createConstructionSplitSeam(
     AutoMovieGeometrySolidVector.dot(square, input.normal) < 0
       ? AutoMovieGeometrySolidVector.scale(square, -1)
       : square;
-  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(e1, e2);
+  const normal: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    e1,
+    e2,
+  );
 
   // Knots in the plane's coordinates: (along e1 from A, along e2), mm. The
   // spline below is parameterized by chord length between knots, so a knot
@@ -88,7 +95,10 @@ export function createConstructionSplitSeam(
     );
     // A direction square to the station derivative runs along the end
     // ring: it cannot leave the host.
-    if (along === null || Math.abs(AutoMovieGeometrySolidVector.dot(along, u)) <= 0)
+    if (
+      along === null ||
+      Math.abs(AutoMovieGeometrySolidVector.dot(along, u)) <= 0
+    )
       return null;
     const out: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.scale(
       along,

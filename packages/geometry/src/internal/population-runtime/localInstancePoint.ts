@@ -1,10 +1,11 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMovieExplicitInstanceTransform,
   IAutoMovieInstanceSetLayout,
   IAutoMovieInstanceSetPlacement,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 
 const seededValue = AutoMovieGeometryMath.seededValue;
 

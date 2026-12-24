@@ -3,14 +3,52 @@ import type {
   IAutoMovieHelperPose,
   IAutoMovieHumanBonePlacement,
   IAutoMovieMotionSample,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResolvedBone,
   IAutoMovieResolvedBones,
   IAutoMovieRigidTransform,
   IAutoMovieTransform,
   IAutoMovieVector3,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
+
+/** Deep-clone a sampled performer record with caller-owned writable buffers. */
+export function cloneSubjectSample(
+  subject: Reader.ISubject,
+  overrides?: {
+    readonly frames?: readonly Reader.IFrame[];
+    readonly bones?: Reader.ISubject["bones"];
+    readonly polygon?: Reader.ISubject["polygon"];
+    /** What the face shows, already owned by this sample. */
+    readonly face?: Omit<IAutoMovieMotionSample, "pose">;
+  },
+): Reader.ISubject {
+  const frames = overrides?.frames ?? subject.frames;
+  const bones = overrides && "bones" in overrides
+    ? overrides.bones
+    : subject.bones;
+  const polygon = overrides && "polygon" in overrides
+    ? overrides.polygon
+    : subject.polygon;
+  return {
+    ...subject,
+    root: cloneRigid(subject.root),
+    frames: frames.length ? cloneFrames(frames) : [],
+    motion: !subject.motion
+      ? null
+      : overrides?.face
+        ? { pose: clonePose(subject.motion.pose), ...overrides.face }
+        : cloneMotion(subject.motion),
+    bones: bones ? cloneBones(bones) : null,
+    polygon: polygon ? clonePolygon(polygon) : null,
+    velocity: subject.velocity ? cloneVector(subject.velocity) : null,
+    angularVelocity: subject.angularVelocity
+      ? cloneVector(subject.angularVelocity)
+      : null,
+    travel: subject.travel.length ? cloneTravel(subject.travel) : [],
+    limbs: subject.limbs.length ? cloneLimbs(subject.limbs) : [],
+  };
+}
 
 function cloneVector(v: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: v.x, y: v.y, z: v.z };
@@ -42,16 +80,18 @@ function cloneHelper(h: IAutoMovieHelperPose): IAutoMovieHelperPose {
   };
   if (h.translation !== undefined)
     copy.translation = h.translation ? cloneVector(h.translation) : null;
-  if (h.scale !== undefined)
-    copy.scale = h.scale ? cloneVector(h.scale) : null;
+  if (h.scale !== undefined) copy.scale = h.scale ? cloneVector(h.scale) : null;
   return copy;
 }
 
 function clonePose(pose: IAutoMoviePose): IAutoMoviePose {
-  const joints = new Array<IAutoMoviePose["joints"][number]>(pose.joints.length);
+  const joints = new Array<IAutoMoviePose["joints"][number]>(
+    pose.joints.length,
+  );
   for (let i = 0; i < pose.joints.length; ++i) {
     const j = pose.joints[i]!;
-    joints[i] = { bone: j.bone, flexion: j.flexion, abduction: j.abduction, twist: j.twist };
+    joints[i] =
+      { bone: j.bone, flexion: j.flexion, abduction: j.abduction, twist: j.twist };
   }
   const copy: IAutoMoviePose = {
     skeleton: pose.skeleton,
@@ -60,7 +100,8 @@ function clonePose(pose: IAutoMoviePose): IAutoMoviePose {
   };
   if (pose.helpers !== undefined) {
     const helpers = new Array<IAutoMovieHelperPose>(pose.helpers.length);
-    for (let i = 0; i < pose.helpers.length; ++i) helpers[i] = cloneHelper(pose.helpers[i]!);
+    for (let i = 0; i < pose.helpers.length; ++i)
+      helpers[i] = cloneHelper(pose.helpers[i]!);
     copy.helpers = helpers;
   }
   if (pose.compression !== undefined) copy.compression = pose.compression;
@@ -77,7 +118,9 @@ function cloneExpression(expr: IAutoMovieExpression): IAutoMovieExpression {
     }
   }
   return {
-    preset: expr.preset, intensity: expr.intensity, blendshapes,
+    preset: expr.preset,
+    intensity: expr.intensity,
+    blendshapes,
     ...(expr.leaving && { leaving: { preset: expr.leaving.preset, intensity: expr.leaving.intensity } }),
   };
 }
@@ -113,12 +156,15 @@ function cloneFrames(frames: readonly Reader.IFrame[]): Reader.IFrame[] {
   const out = new Array<Reader.IFrame>(len);
   for (let i = 0; i < len; ++i) {
     const f = frames[i]!;
-    out[i] = { ...f, path: [f.path[0], ...f.path.slice(1)], world: cloneTransform(f.world) };
+    out[i] =
+      { ...f, path: [f.path[0], ...f.path.slice(1)], world: cloneTransform(f.world) };
   }
   return out;
 }
 
-function clonePolygon(polygon: readonly IAutoMovieHumanBonePlacement[]): IAutoMovieHumanBonePlacement[] {
+function clonePolygon(
+  polygon: readonly IAutoMovieHumanBonePlacement[],
+): IAutoMovieHumanBonePlacement[] {
   const len = polygon.length;
   const out = new Array<IAutoMovieHumanBonePlacement>(len);
   for (let i = 0; i < len; ++i) {
@@ -138,7 +184,8 @@ function cloneTravel(travel: readonly Reader.ITravel[]): Reader.ITravel[] {
   const out = new Array<Reader.ITravel>(len);
   for (let i = 0; i < len; ++i) {
     const t = travel[i]!;
-    out[i] = { joint: t.joint, channel: t.channel, unit: t.unit, value: t.value, rate: t.rate, driven: t.driven };
+    out[i] =
+      { joint: t.joint, channel: t.channel, unit: t.unit, value: t.value, rate: t.rate, driven: t.driven };
   }
   return out;
 }
@@ -186,34 +233,4 @@ function cloneLimbs(limbs: readonly Reader.ILimb[]): Reader.ILimb[] {
     };
   }
   return out;
-}
-
-/** Deep-clone a sampled performer record with caller-owned writable buffers. */
-export function cloneSubjectSample(
-  subject: Reader.ISubject,
-  overrides?: {
-    readonly frames?: readonly Reader.IFrame[];
-    readonly bones?: Reader.ISubject["bones"];
-    readonly polygon?: Reader.ISubject["polygon"];
-    /** What the face shows, already owned by this sample. */
-    readonly face?: Omit<IAutoMovieMotionSample, "pose">;
-  },
-): Reader.ISubject {
-  const frames = overrides?.frames ?? subject.frames;
-  const bones = overrides && "bones" in overrides ? overrides.bones : subject.bones;
-  const polygon = overrides && "polygon" in overrides ? overrides.polygon : subject.polygon;
-  return {
-    ...subject,
-    root: cloneRigid(subject.root),
-    frames: frames.length ? cloneFrames(frames) : [],
-    motion: !subject.motion ? null : overrides?.face
-      ? { pose: clonePose(subject.motion.pose), ...overrides.face }
-      : cloneMotion(subject.motion),
-    bones: bones ? cloneBones(bones) : null,
-    polygon: polygon ? clonePolygon(polygon) : null,
-    velocity: subject.velocity ? cloneVector(subject.velocity) : null,
-    angularVelocity: subject.angularVelocity ? cloneVector(subject.angularVelocity) : null,
-    travel: subject.travel.length ? cloneTravel(subject.travel) : [],
-    limbs: subject.limbs.length ? cloneLimbs(subject.limbs) : [],
-  };
 }

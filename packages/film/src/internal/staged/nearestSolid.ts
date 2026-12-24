@@ -1,8 +1,14 @@
 import type {
-  IAutoMovieResolvedRig, IAutoMovieRigSolid, IAutoMovieStagedSamplePresent, IAutoMovieStagingResult, IAutoMovieVector3,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSolid,
+  IAutoMovieStagedSamplePresent,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import {
-  AutoMoviePhysicsClearancePreparing, type AutoMoviePhysicsClearanceProof, AutoMoviePhysicsClearanceReading,
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceReading,
+  type AutoMoviePhysicsClearanceProof,
 } from "@automovie/physics";
 
 /**
@@ -17,28 +23,51 @@ import {
  */
 export function nearestSolid(
   rig: Pick<IAutoMovieResolvedRig, "rig" | "links">,
-): (sample: Pick<IAutoMovieStagedSamplePresent, "frames">, point: IAutoMovieVector3) => IAutoMovieRigSolid | null {
+): (
+  sample: Pick<IAutoMovieStagedSamplePresent, "frames">,
+  point: IAutoMovieVector3,
+) => IAutoMovieRigSolid | null {
   const solids: readonly { readonly link: number; readonly solid: IAutoMovieRigSolid }[] =
-    rig.links.flatMap(({ id }, link) => rig.rig.links.find((declared): boolean => declared.id === id)!.solids
+    rig.links.flatMap(({ id }, link) => rig.rig.links.find((
+      declared,
+    ): boolean => declared.id === id)!.solids
       .map((solid) => ({ link, solid })));
   const { value: bodies }: IAutoMovieStagingResult<
     AutoMoviePhysicsClearancePreparing.IPrepared, AutoMoviePhysicsClearancePreparing.IPrepared
-  > = AutoMoviePhysicsClearancePreparing.prepare({ links: [
-      { parent: -1, line: null, solids: [{
-        kind: "sphere", id: "point", material: "point", radius: 0,
-        transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
-      }] },
+  > = AutoMoviePhysicsClearancePreparing.prepare({
+    links: [
+      {
+        parent: -1,
+        line: null,
+        solids: [
+          {
+            kind: "sphere",
+            id: "point",
+            material: "point",
+            radius: 0,
+            transform: {
+              position: { x: 0, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        ],
+      },
       ...solids.map(({ solid }) => ({ parent: -1, line: null, solids: [solid] })),
-    ] });
+    ],
+  });
   const pairs: readonly AutoMoviePhysicsClearanceProof.IPair[] =
     solids.map((_, i) => ({ type: "apart", a: 0, b: i + 1, gap: 0 }));
   return (sample, point): IAutoMovieRigSolid | null => {
     const places: Float64Array = new Float64Array(7 * (solids.length + 1));
     places.set([point.x, point.y, point.z, 0, 0, 0, 1]);
-    for (const [i, { link }] of solids.entries()) places.set(sample.frames.subarray(7 * link, 7 * link + 7), 7 * (i + 1));
+    for (const [i, { link }] of solids.entries())
+      places.set(sample.frames.subarray(7 * link, 7 * link + 7), 7 * (i + 1));
     let least: number = Infinity;
     let nearest: IAutoMovieRigSolid | null = null;
-    for (const [i, reading] of AutoMoviePhysicsClearanceReading.read({ bodies, places, pairs }).value.entries()) {
+    for (
+      const [i, reading] of
+      AutoMoviePhysicsClearanceReading.read({ bodies, places, pairs }).value.entries()
+    ) {
       if (reading === null || reading.distance >= least) continue;
       least = reading.distance;
       nearest = solids[i]!.solid;

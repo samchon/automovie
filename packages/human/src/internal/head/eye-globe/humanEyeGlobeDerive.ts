@@ -5,10 +5,10 @@ import type { IAutoMovieHumanEyeGlobe } from "@automovie/interface";
  *
  * @returns Derived axial positions in millimetres
  */
-export function humanEyeGlobeDerive(globe: IAutoMovieHumanEyeGlobe.IDimensions): IAutoMovieHumanEyeGlobe.IDerived {
-  const k: number = Math.sqrt(
-    1 - (globe.limbusRadius / globe.radial) ** 2,
-  );
+export function humanEyeGlobeDerive(
+  globe: IAutoMovieHumanEyeGlobe.IDimensions,
+): IAutoMovieHumanEyeGlobe.IDerived {
+  const k: number = Math.sqrt(1 - (globe.limbusRadius / globe.radial) ** 2);
   const capOffset: number = Math.sqrt(
     globe.cornealRadius ** 2 - globe.limbusRadius ** 2,
   );

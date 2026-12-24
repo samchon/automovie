@@ -30,7 +30,10 @@ export const settlingBoxes: IMotionWorkload<ISource> = {
     geometry: read<typeof Geometry>("@automovie/geometry"),
     prepareBoxes: read<typeof PhysicsBenchmark>("../../../../packages/physics/scripts/benchmark.ts").prepareBoxes,
   }),
-  async run({ geometry, prepareBoxes }: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    { geometry, prepareBoxes }: ISource,
+    { input, seed, report }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const count: number = Number(input.count);
     const columns: number = Math.max(1, Math.ceil(Math.sqrt(count / 3)));
     const contact = { orientation: { x: 0, y: 0, z: 0, w: 1 }, friction: 0.7, restitution: 0 };
@@ -60,7 +63,10 @@ export const settlingBoxes: IMotionWorkload<ISource> = {
       velocities: [{ step: SETTLE, box: count, velocity: { x: 2.5, y: 0.5, z: -1.5 } }],
     };
     const build = measure(() => prepareBoxes(setup));
-    const steps = (length: number): number[] => Array.from({ length }, (_: unknown, index: number): number => index);
+    const steps = (length: number): number[] => Array.from({ length }, (
+      _: unknown,
+      index: number,
+    ): number => index);
     // Each step moves the boxes on, so none may be spent on warming up.
     const settle: measureFrames.IFrameTiming =
       measureFrames((): void => build.value.step(), steps(SETTLE), 0);

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieConstructionSplit,
@@ -10,15 +9,15 @@ import { createConstructionSplitBand } from "../../internal/construction-split/c
 import { fanConstructionSplitBand } from "../../internal/construction-split/fanConstructionSplitBand";
 import { largestConstructionSplitBand } from "../../internal/construction-split/largestConstructionSplitBand";
 import { profiledConstructionSplitBand } from "../../internal/construction-split/profiledConstructionSplitBand";
-
 import { stripConstructionSplitBand } from "../../internal/construction-split/stripConstructionSplitBand";
 import { weightConstructionSplitBand } from "../../internal/construction-split/weightConstructionSplitBand";
-import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
-import type { IAutoMovieConstructionSplitBandTrace } from "./IAutoMovieConstructionSplitBandTrace";
+import { AutoMovieGeometryConstructionSplitOperations } from "../../operations/AutoMovieGeometryConstructionSplitOperations";
 import type { IAutoMovieBlendColumn } from "../solid/IAutoMovieBlendColumn";
 import type { IAutoMovieBlendCrossJet } from "../solid/IAutoMovieBlendCrossJet";
-import type { IAutoMovieConstructionBandProfile64 } from "./IAutoMovieConstructionBandProfile64";
 import type { IAutoMovieSolidSurface } from "../solid/IAutoMovieSolidSurface";
+import type { IAutoMovieConstructionBandProfile64 } from "./IAutoMovieConstructionBandProfile64";
+import type { IAutoMovieConstructionSplitBand } from "./IAutoMovieConstructionSplitBand";
+import type { IAutoMovieConstructionSplitBandTrace } from "./IAutoMovieConstructionSplitBandTrace";
 
 const railAtConstructionSplitBand = AutoMovieGeometryConstructionSplitOperations.railAtConstructionSplitBand;
 

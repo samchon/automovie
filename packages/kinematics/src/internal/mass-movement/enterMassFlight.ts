@@ -31,12 +31,22 @@ export function enterMassFlight(
   const { phases, start, turn } = group;
   const { inner } = phases[phase]!.source;
   const earlier = last?.bears ? phases[last.phase]!.source.inner : null;
-  const known: ILevelPolynomials | null = !last ? null : inner ? cutLevelCurve(inner, { begin, end: begin + length }, turn)
-    : earlier ? cutLevelCurve(earlier, { begin: last.begin, end: last.begin + last.length }, turn) : null;
-  const at: number = inner ? 0 : last?.length ?? 0;
+  const known: ILevelPolynomials | null = !last
+    ? null
+    : inner
+      ? cutLevelCurve(inner, { begin, end: begin + length }, turn)
+      : earlier
+        ? cutLevelCurve(
+            earlier,
+            { begin: last.begin, end: last.begin + last.length },
+            turn,
+          )
+        : null;
+  const at: number = inner ? 0 : (last?.length ?? 0);
   const told: Vector | null = !last ? start.turning
     : !last.bears ? turning
     : known && { x: readPolynomial(known.x, at), y: readPolynomial(known.y, at), z: readPolynomial(known.z, at) };
   const contains: boolean = !!last && last.bears && !!inner;
-  return told && (contains ? told : joinMassTurning(group, phases[phase]!, told, before, centre));
+  return told &&
+    (contains ? told : joinMassTurning(group, phases[phase]!, told, before, centre));
 }

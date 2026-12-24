@@ -1,11 +1,9 @@
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
+import type { IBedConflict } from "./IBedConflict";
 import type { IBedEdge } from "./IBedEdge";
 import type { IGroundBed } from "./IGroundBed";
 import type { IGroundSlope } from "./IGroundSlope";
-import type { IBedConflict } from "./IBedConflict";
-
-type Corner = IAutoMovieHeightRule.IBedCorner;
 
 /**
  * Measure how far the verges of one bed lie past the height of another.
@@ -76,6 +74,8 @@ export function measureBedConflict(
   }
   return worst;
 }
+
+type Corner = IAutoMovieHeightRule.IBedCorner;
 
 function along(climb: IGroundSlope, edge: IBedEdge): number {
   return climb.x * edge.tx + climb.z * edge.tz;

@@ -18,6 +18,14 @@ export function easedThirds(peak: number, first: number): IEasedStep {
   const last: number = 1 - second;
   // Three times integrated, a unit of the third derivative that begins at a bend
   // adds a sixth of the cubed rest of the time.
-  const scale: number = 6 / (rise + (turn - rise) * late * late * late + (fall - turn) * last * last * last);
-  return { bends: [first, second], thirds: [scale * rise, scale * turn, scale * fall] };
+  const scale: number = 6 /
+    (rise +
+    (turn -
+    rise) * late * late * late +
+    (fall -
+    turn) * last * last * last);
+  return {
+    bends: [first, second],
+    thirds: [scale * rise, scale * turn, scale * fall],
+  };
 }

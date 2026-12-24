@@ -10,12 +10,12 @@ import { authoredDraw } from "../device-parts/authoredDraw";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
+import { DRUM_KIT_BUILD } from "./DRUM_KIT_BUILD";
+import { DRUM_UNITS } from "./DRUM_UNITS";
 import { declareCymbal } from "./declareCymbal";
 import { declareDrum } from "./declareDrum";
 import { declareFootPedal } from "./declareFootPedal";
 import { declareStandLegs } from "./declareStandLegs";
-import { DRUM_KIT_BUILD } from "./DRUM_KIT_BUILD";
-import { DRUM_UNITS } from "./DRUM_UNITS";
 
 type Dimension = AutoMovieArchetypeDrumKit.Dimension;
 
@@ -190,7 +190,15 @@ export function createDrumKitArchetype(
     },
   ] as const;
   const cymbals = hung.map(({ id, at, y }) =>
-    declareCymbal(id, cymbalDiameter, { ...at, y }, bore, true, cymbal, paint.cymbal),
+    declareCymbal(
+      id,
+      cymbalDiameter,
+      { ...at, y },
+      bore,
+      true,
+      cymbal,
+      paint.cymbal,
+    ),
   );
   const nuts = [
     {
@@ -213,7 +221,10 @@ export function createDrumKitArchetype(
     y: scaled(strike.axle, bassDiameter),
     z: scaled(-1, beaterRadius),
   };
-  const kickAt = { x: 0, z: difference(axle.z, scaled(pedal.toe, pedalLength)) };
+  const kickAt = {
+    x: 0,
+    z: difference(axle.z, scaled(pedal.toe, pedalLength)),
+  };
   const hiHatPedalAt = {
     x: hiHatAt.x,
     z: difference(hiHatAt.z, scaled(pedal.under, pedalLength)),
@@ -233,7 +244,10 @@ export function createDrumKitArchetype(
     },
     child: { part },
   });
-  const axleEnd = (side: 1 | -1) => scaled((pedal.frame / 2) * side, pedalLength);
+  const axleEnd = (side: 1 | -1) => scaled(
+    (pedal.frame / 2) * side,
+    pedalLength,
+  );
   const kickRadius = scaled(pedal.rail / 2, pedalLength);
 
   const throneAt = { x: 0, z: behind("throneBack") };

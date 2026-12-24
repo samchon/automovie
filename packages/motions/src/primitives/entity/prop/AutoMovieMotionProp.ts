@@ -58,7 +58,8 @@ export namespace AutoMovieMotionProp {
   }
 
   /** A round body released onto a support plane, its origin at its centre. */
-  export interface IRoll extends ISlide, Omit<IAutoMovieMotionRigidShapeRound, "type"> {
+  export interface IRoll
+    extends ISlide, Omit<IAutoMovieMotionRigidShapeRound, "type"> {
     /**
      * World angular velocity, radians per second; rolling without slip when
      * absent.
@@ -67,7 +68,10 @@ export namespace AutoMovieMotionProp {
   }
 
   /** A disc let go leaning on its rim, its axis along local +Y. */
-  export interface ISpinDown extends Omit<IAutoMovieMotionRigidShapeDisc, "type"> {
+  export interface ISpinDown extends Omit<
+    IAutoMovieMotionRigidShapeDisc,
+    "type"
+  > {
     /** The rim's first contact, world metres. */
     point: IAutoMovieVector3;
 
@@ -79,7 +83,10 @@ export namespace AutoMovieMotionProp {
   }
 
   /** A thin plate let go in air, its chord along local +X and span along +Z. */
-  export interface IFlutter extends Omit<IAutoMovieMotionRigidShapePlate, "type" | "turning"> {
+  export interface IFlutter extends Omit<
+    IAutoMovieMotionRigidShapePlate,
+    "type" | "turning"
+  > {
     /** The world frame it is let go in. */
     from: IAutoMovieRigidTransform;
 
@@ -228,16 +235,27 @@ export namespace AutoMovieMotionProp {
    * The pieces keep the place they break in. Publishes `fracture`.
    */
   export function fracture(props: IFracture): IAutoMovieMotionMovementRigid {
-    return { type: "rigid", bodies: [], breaks: { ...broken(props), held: true } };
+    return {
+      type: "rigid",
+      bodies: [],
+      breaks: { ...broken(props), held: true },
+    };
   }
 
   /** Break a prop and drop its pieces from rest onto a floor. */
-  export function fractureFall(props: IFractureFall): IAutoMovieMotionMovementRigid {
+  export function fractureFall(
+    props: IFractureFall,
+  ): IAutoMovieMotionMovementRigid {
     return {
       type: "rigid",
       bodies: [],
       breaks: broken(props),
-      planes: [floorPlane(props.floor, props.friction === undefined ? {} : { friction: props.friction })],
+      planes: [
+        floorPlane(
+          props.floor,
+          props.friction === undefined ? {} : { friction: props.friction },
+        ),
+      ],
       end: props.end,
     };
   }
@@ -250,7 +268,12 @@ export namespace AutoMovieMotionProp {
       type: "rigid",
       bodies: [],
       breaks: { ...broken(props), velocities: props.velocities },
-      planes: [floorPlane(props.floor, props.friction === undefined ? {} : { friction: props.friction })],
+      planes: [
+        floorPlane(
+          props.floor,
+          props.friction === undefined ? {} : { friction: props.friction },
+        ),
+      ],
       end: props.end,
     };
   }
@@ -352,12 +375,18 @@ export namespace AutoMovieMotionProp {
   }
 
   /** Bend a branch, stalk or blade of grass without a rig in the wind. */
-  export function vegetation(props: IVegetation): IAutoMovieMotionMovementEntity {
+  export function vegetation(
+    props: IVegetation,
+  ): IAutoMovieMotionMovementEntity {
     const { base, direction, ...branch } = props.branch;
     return {
       type: "entity",
       travels: [
-        { type: "sway", branches: [{ base, direction, branch }], wind: props.wind },
+        {
+          type: "sway",
+          branches: [{ base, direction, branch }],
+          wind: props.wind,
+        },
       ],
     };
   }
@@ -402,7 +431,9 @@ export namespace AutoMovieMotionProp {
       model: props.model,
       course: { type: "placement", placement: props.placement },
       travels: props.tracks.map(
-        (track: IAutoMovieMotionProp.ITrack<Link>): IAutoMovieMotionTravelTrack => ({
+        (
+          track: IAutoMovieMotionProp.ITrack<Link>,
+        ): IAutoMovieMotionTravelTrack => ({
           type: "track",
           ...track,
         }),
@@ -443,7 +474,10 @@ export namespace AutoMovieMotionProp {
   export function toppled(props: IToppled): IAutoMovieMotionMovementRigid {
     return {
       ...props.deck,
-      watch: [...(props.deck.watch ?? []), { type: "toppling", bodies: props.pins }],
+      watch: [
+        ...(props.deck.watch ?? []),
+        { type: "toppling", bodies: props.pins },
+      ],
     };
   }
 
@@ -453,9 +487,18 @@ export namespace AutoMovieMotionProp {
       ...props.deck,
       watch: [
         ...(props.deck.watch ?? []),
-        { type: "crossing", bodies: props.balls, mouths: props.pockets.map(
-          (pocket: IAutoMovieMotionHumanPrecisionDeck.IPocket): IAutoMovieMotionRigidPocket => ({ type: "pocket", ...pocket }),
-        ) },
+        {
+          type: "crossing",
+          bodies: props.balls,
+          mouths: props.pockets.map(
+            (
+              pocket: IAutoMovieMotionHumanPrecisionDeck.IPocket,
+            ): IAutoMovieMotionRigidPocket => ({
+              type: "pocket",
+              ...pocket,
+            }),
+          ),
+        },
       ],
     };
   }
@@ -466,7 +509,11 @@ export namespace AutoMovieMotionProp {
       ...props.flight,
       watch: [
         ...(props.flight.watch ?? []),
-        { type: "crossing", bodies: [props.ball], mouths: [{ type: "aperture", prop: props.goal }] },
+        {
+          type: "crossing",
+          bodies: [props.ball],
+          mouths: [{ type: "aperture", prop: props.goal }],
+        },
       ],
     };
   }
@@ -483,7 +530,10 @@ export namespace AutoMovieMotionProp {
     blade: string,
     params: IAutoMovieMotionHumanSheath.IParams,
   ): IAutoMovieMotionMovementMate {
-    return { type: "mate", seat: { type: "socket", carrier, blade, ...params } };
+    return {
+      type: "mate",
+      seat: { type: "socket", carrier, blade, ...params },
+    };
   }
 
   /**

@@ -12,7 +12,6 @@ export namespace PhysicalSupportSpanContacts {
     points: readonly IContactPoint[];
   }
 
-
   /** A reach limit whose radius is fixed and centre may move with the body. */
   export interface IReachAt<State> extends Omit<IReach, "center"> {
     /** The fixed centre, or the reader of the centre at a body state. */
@@ -20,7 +19,6 @@ export namespace PhysicalSupportSpanContacts {
       | PhysicalPlanarPolygon.IPoint
       | ((state: State) => PhysicalPlanarPolygon.IPoint);
   }
-
 
   /** The pivot of `prepareLoads`'s reader. */
   export interface ILoadsPivot {
@@ -31,7 +29,6 @@ export namespace PhysicalSupportSpanContacts {
     z: number;
   }
 
-
   /** A planted contact's share of the weight. */
   export interface ILoad {
     /** The contact's bone. */
@@ -41,7 +38,6 @@ export namespace PhysicalSupportSpanContacts {
     share: number;
   }
 
-
   /** One element of `points` of `IContact`. */
   export interface IContactPoint {
     /** The world x coordinate, metres. */
@@ -50,7 +46,6 @@ export namespace PhysicalSupportSpanContacts {
     /** The world z coordinate, metres. */
     z: number;
   }
-
 
   /** A disc the swinging limb can reach, in the frame of {@link world}. */
   export interface IReach {

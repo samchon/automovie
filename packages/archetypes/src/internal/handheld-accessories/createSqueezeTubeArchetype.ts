@@ -1,10 +1,10 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSqueezeTube } from "../../models/props/container/AutoMovieArchetypeSqueezeTube";
 import type { AutoMovieArchetypeCareItem } from "../../models/props/equipment/AutoMovieArchetypeCareItem";
 import { touching } from "../contact-surfaces/touching";
 import { GROOMING_PROP_DRAW_NAMES } from "./GROOMING_PROP_DRAW_NAMES";
 import { drawCareItem } from "./drawCareItem";
-
 
 /** A squeeze tube laid along `+Z` with its base end at Z zero. */
 export function createSqueezeTubeArchetype(
@@ -23,7 +23,9 @@ export function createSqueezeTubeArchetype(
   const body = { operator: "-", left: length, right: capLength } as const;
   const cap = { operator: "*", left: 0.5, right: capDiameter } as const;
   return {
-    type: "model", location: params.location, id: params.id ?? "careItem",
+    type: "model",
+    location: params.location,
+    id: params.id ?? "careItem",
     name: GROOMING_PROP_DRAW_NAMES.tube,
     draw: drawCareItem("tube", params, seed),
     parts: [

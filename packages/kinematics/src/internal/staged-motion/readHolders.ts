@@ -29,12 +29,24 @@ export function readHolders(
     holdPhase(staging, relationShares(staging, schedule, phase)),
   );
   return staging.bodies.flatMap((one, body) => {
-    const existence: IAutoMovieMotionInterval | null = spanOf(schedule, one.from, one.to);
+    const existence: IAutoMovieMotionInterval | null = spanOf(
+      schedule,
+      one.from,
+      one.to,
+    );
     if (!existence) return [];
     return schedule.phases.flatMap(({ interval }, phase) => {
-      if (interval.start < existence.start || interval.end > existence.end) return [];
+      if (interval.start < existence.start || interval.end > existence.end)
+        return [];
       const { holders, givers } = phases[phase]!;
-      return [{ body, phase, holder: holders[body]!, relations: Int32Array.from(givers[body]!) }];
+      return [
+        {
+          body,
+          phase,
+          holder: holders[body]!,
+          relations: Int32Array.from(givers[body]!),
+        },
+      ];
     });
   });
 }
@@ -43,18 +55,30 @@ export function readHolders(
  * A leader whose frame is not rigid in a link names no axes that a player could read,
  * and the world holds the body then. The same holds for a leader that is the world.
  */
-function holdPhase(staging: IAutoMovieResolvedStaging, rows: readonly IRelationShareRow[]): IPhaseHolders {
+function holdPhase(
+  staging: IAutoMovieResolvedStaging,
+  rows: readonly IRelationShareRow[],
+): IPhaseHolders {
   const givers: readonly number[][] = staging.bodies.map(() => []);
   const rigid: Set<number> = new Set();
-  for (const { relation, share } of [...rows].sort((a, b) => a.relation - b.relation)) {
+  for (
+    const { relation, share } of
+    [...rows].sort((a, b) => a.relation - b.relation)
+  ) {
     if (share === null) continue;
     const { frames } = staging.statements[relation]!;
     for (const side of [0, 1] as const) {
       const followers: readonly number[] = frameBodies(frames[side]!);
-      if (share !== 1 - side && followers.length === 1) givers[followers[0]!]!.push(relation);
+      if (share !== 1 - side && followers.length === 1)
+        givers[followers[0]!]!.push(relation);
     }
     const leading: IAutoMovieResolvedFrame = frames[share === 1 ? 0 : 1]!;
     if (leading.type === "fixed" && leading.body >= 0) rigid.add(relation);
   }
-  return { givers, holders: wholeLeaders(staging, rows).map((relation) => (rigid.has(relation) ? relation : -1)) };
+  return {
+    givers,
+    holders: wholeLeaders(staging, rows).map((relation) => (rigid.has(relation)
+      ? relation
+      : -1)),
+  };
 }

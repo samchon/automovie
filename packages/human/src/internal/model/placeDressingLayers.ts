@@ -8,9 +8,9 @@ import type {
   IAutoMovieCompilerRegistry,
   IAutoMovieDressing,
   IAutoMovieGarmentCut,
+  IAutoMovieGarmentSolver,
   IAutoMovieGarmentTopology,
   IAutoMovieMeshPhysicalSource,
-  IAutoMovieGarmentSolver,
   IAutoMovieModelProducts,
   IAutoMovieModelReader,
   IAutoMovieQuaternion,
@@ -60,8 +60,15 @@ export function placeDressingLayers(
     const cut: IAutoMovieGarmentCut = cuts[index]!;
     const topology: IAutoMovieGarmentTopology | null = cut.topology;
     function refuse(kind: IAutoMovieModelReader.Finding, reason: string): void {
-      errors.push(humanFinding("human.layers", kind, ["layers", index],
-        "a separated, fully registered rest placement", reason));
+      errors.push(
+        humanFinding(
+          "human.layers",
+          kind,
+          ["layers", index],
+          "a separated, fully registered rest placement",
+          reason,
+        ),
+      );
     }
     if (!topology || !topology.indices.length) {
       refuse("closure", "Missing sewn triangles.");
@@ -70,19 +77,32 @@ export function placeDressingLayers(
     let origin: IAutoMovieVector3;
     if ("type" in layer.at) {
       const points: Readonly<Record<string, IAutoMovieVector3 | undefined>> =
-        layer.at.type === "section" ? centers : layer.at.type === "joint" ? wearer.joints : {};
-      const base: IAutoMovieVector3 | undefined = Object.hasOwn(points, layer.at.name) ? points[layer.at.name] : undefined;
+        layer.at.type === "section"
+          ? centers
+          : layer.at.type === "joint"
+            ? wearer.joints
+            : {};
+      const base: IAutoMovieVector3 | undefined = Object.hasOwn(
+        points,
+        layer.at.name,
+      )
+        ? points[layer.at.name]
+        : undefined;
       if (!base) {
         refuse("reference", `Missing support landmark ${layer.at.name}.`);
         continue;
       }
-      origin = layer.at.offset ? AutoMovieGeometryVector3.add(base, layer.at.offset) : base;
+      origin =
+        layer.at.offset ? AutoMovieGeometryVector3.add(base, layer.at.offset) : base;
     } else origin = layer.at;
     const initialErrors: number = errors.length;
     if (cut.holds.length) {
       // One origin places the garment, so it gives the level of one opening.
       if (cut.holds.length !== 1) {
-        refuse("unsupported", "Missing a registered support plane for each held opening.");
+        refuse(
+          "unsupported",
+          "Missing a registered support plane for each held opening.",
+        );
         continue;
       }
       // The pieces stand about the centre of the held opening.
@@ -100,9 +120,13 @@ export function placeDressingLayers(
           continue;
         }
         const budget: ReturnType<typeof heldOpeningBudget> = heldOpeningBudget(
-          topology, hold.opening, support.value.points, layer.stretch,
+          topology,
+          hold.opening,
+          support.value.points,
+          layer.stretch,
         );
-        if (!budget) refuse("uncertain", `${hold.opening}: cannot identify a single complete material rim.`);
+        if (!budget)
+          refuse("uncertain", `${hold.opening}: cannot identify a single complete material rim.`);
         else if (budget.maximum < budget.minimum)
           refuse("range", `${hold.opening}: extended rim at most ${budget.maximum} m, support requires at least ${budget.minimum} m.`);
       }
@@ -114,29 +138,50 @@ export function placeDressingLayers(
     const particles: Map<number, IAutoMovieVector3> = new Map();
     const rotations: Map<string, IAutoMovieQuaternion> = new Map();
     function orient(value: IAutoMovieVector3): IAutoMovieVector3 {
-      return { x: left.x * value.x - left.z * value.z, y: value.y, z: left.z * value.x + left.x * value.z };
+      return {
+        x: left.x * value.x - left.z * value.z,
+        y: value.y,
+        z: left.z * value.x + left.x * value.z,
+      };
     }
-    const drape: boolean = cut.holds.length > 0 || topology.panels.some((panel) => panel !== topology.panels[0]) ||
+    const drape: boolean = cut.holds.length > 0 || topology.panels.some((
+      panel,
+    ) => panel !== topology.panels[0]) ||
       topology.seams.length > 0 || cut.folds.length > 0 || cut.closures.length > 0;
     const worn = {
-      fabric: layer.fabric, clearance: layer.clearance, stretch: layer.stretch,
+      fabric: layer.fabric,
+      clearance: layer.clearance,
+      stretch: layer.stretch,
       ...(layer.fastened && { fastened: layer.fastened }),
     };
     if (drape) {
       if (!solver) {
-        refuse("unsupported", "The dressing service requires a sewn shell solver.");
+        refuse(
+          "unsupported",
+          "The dressing service requires a sewn shell solver.",
+        );
         continue;
       }
       if (placed.length !== index) continue;
       bearing ??= bear(wearer);
-      const solved = solver.wear(cut, {
-        wearer: bearing, at: origin, ...worn, clearance: layer.clearance + WEARER_DEVIATION,
-      }, left, placed.map((other, i) => ({
-        positions: other.surface.mesh.positions, indices: other.surface.mesh.indices!,
-        clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
-      })));
+      const solved = solver.wear(
+        cut,
+        {
+          wearer: bearing,
+          at: origin,
+          ...worn,
+          clearance: layer.clearance + WEARER_DEVIATION,
+        },
+        left,
+        placed.map((other, i) => ({
+          positions: other.surface.mesh.positions,
+          indices: other.surface.mesh.indices!,
+          clearance: (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2,
+        })),
+      );
       if (!solved.success) {
-        for (const finding of solved.errors) refuse("uncertain", finding.axis + ": " + finding.reason);
+        for (const finding of solved.errors)
+          refuse("uncertain", finding.axis + ": " + finding.reason);
         continue;
       }
       const xyz: Float64Array = solved.value.positions;
@@ -149,8 +194,12 @@ export function placeDressingLayers(
         uvs.push(topology.flat[row]!.x, topology.flat[row]!.y);
       }
     } else for (const [row, chart] of topology.panels.entries()) {
-      const placement: IAutoMovieGarmentCut.IPlacement | undefined = Object.hasOwn(cut.placements, chart)
-        ? cut.placements[chart] : undefined;
+      const placement: IAutoMovieGarmentCut.IPlacement | undefined = Object.hasOwn(
+        cut.placements,
+        chart,
+      )
+        ? cut.placements[chart]
+        : undefined;
       if (!placement) {
         refuse("reference", `Missing placement for ${chart}.`);
         break;
@@ -164,11 +213,18 @@ export function placeDressingLayers(
         rotations.set(chart, rotation);
       }
       const point: IAutoMovieVector2 = topology.flat[row]!;
-      const delta: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(rotation, {
-        x: point.x - placement.pivot.x, y: point.y - placement.pivot.y, z: 0,
-      });
-      const p: IAutoMovieVector3 = AutoMovieGeometryVector3.add(origin,
-        orient(AutoMovieGeometryVector3.add(placement.translation, delta)));
+      const delta: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+        rotation,
+        {
+          x: point.x - placement.pivot.x,
+          y: point.y - placement.pivot.y,
+          z: 0,
+        },
+      );
+      const p: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
+        origin,
+        orient(AutoMovieGeometryVector3.add(placement.translation, delta)),
+      );
       const id: number = topology.particles[row]!;
       const prior: IAutoMovieVector3 | undefined = particles.get(id);
       // Detects overflow of this operation's own placement arithmetic.
@@ -183,7 +239,9 @@ export function placeDressingLayers(
       particles.set(id, p);
       positions.push(p.x, p.y, p.z);
       uvs.push(point.x, point.y);
-      const n: IAutoMovieVector3 = orient(AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }));
+      const n: IAutoMovieVector3 = orient(
+        AutoMovieGeometryQuaternion.rotateVector(rotation, { x: 0, y: 0, z: 1 }),
+      );
       normals.push(n.x, n.y, n.z);
     }
     if (positions.length !== topology.flat.length * 3) continue;
@@ -192,7 +250,10 @@ export function placeDressingLayers(
       (other: IAutoMovieModelProducts.ILayer, i: number): boolean =>
         !separated(box, other.surface.bounds!, (layers[i]!.fabric.thickness + layer.fabric.thickness) / 2),
     ))) {
-      refuse("uncertain", "Rest bounds do not certify the required surface clearance.");
+      refuse(
+        "uncertain",
+        "Rest bounds do not certify the required surface clearance.",
+      );
       continue;
     }
     if (placed.length !== index) continue;
@@ -203,8 +264,12 @@ export function placeDressingLayers(
     const indexed = layer.fabric.indexed;
     if (indexed) {
       if (indexed.stretchCompliance < 0 ||
-          (indexed.dihedralCompliance !== undefined && indexed.dihedralCompliance < 0)) {
-        refuse("range", "Indexed edge and fold compliance must be nonnegative.");
+          (indexed.dihedralCompliance !== undefined &&
+            indexed.dihedralCompliance < 0)) {
+        refuse(
+          "range",
+          "Indexed edge and fold compliance must be nonnegative.",
+        );
         continue;
       }
       const xyz: number[] = [];
@@ -213,8 +278,14 @@ export function placeDressingLayers(
         if (!point) break;
         xyz.push(point.x, point.y, point.z);
       }
-      if (xyz.length !== 3 * topology.masses.length || particles.size !== topology.masses.length) {
-        refuse("closure", "The sewn chart and mass rows do not cover the same particles.");
+      if (
+        xyz.length !== 3 * topology.masses.length ||
+        particles.size !== topology.masses.length
+      ) {
+        refuse(
+          "closure",
+          "The sewn chart and mass rows do not cover the same particles.",
+        );
         continue;
       }
       const texture: number[] = new Array<number>(2 * topology.masses.length);
@@ -222,7 +293,14 @@ export function placeDressingLayers(
       for (const [row, id] of topology.particles.entries()) {
         const u: number = uvs[2 * row]!;
         const v: number = uvs[2 * row + 1]!;
-        if (texture[2 * id] !== undefined && (texture[2 * id] !== u || texture[2 * id + 1] !== v)) {
+        if (
+          texture[2 *
+          id] !== undefined &&
+          (texture[2 *
+          id] !== u ||
+          texture[2 * id +
+          1] !== v)
+        ) {
           single = false;
           break;
         }
@@ -230,32 +308,63 @@ export function placeDressingLayers(
         texture[2 * id + 1] = v;
       }
       rest = {
-        rest: xyz, mass: [...topology.masses], indices: topology.indices.map((row) => topology.particles[row]!),
+        rest: xyz, mass: [...topology.masses], indices: topology.indices.map((
+          row,
+        ) => topology.particles[row]!),
         ...(single && { uvs: texture }), solver: { ...indexed },
       };
     }
     placed.push({
-      id: layer.id, origin: { ...origin }, cut, rest, stance,
+      id: layer.id,
+      origin: { ...origin },
+      cut,
+      rest,
+      stance,
       support: worn,
       surface: {
-        domain: layer.id, step: 0, bounds: box,
+        domain: layer.id,
+        step: 0,
+        bounds: box,
         mesh: {
-          positions, normals: drape ? null : normals, uvs, indices: [...topology.indices], skin: null,
+          positions,
+          normals: drape ? null : normals,
+          uvs,
+          indices: [...topology.indices],
+          skin: null,
           physicalVertices: {
-            sources: topology.masses.map((_mass: number, id: number): IAutoMovieMeshPhysicalSource => ({ domain: layer.id, id })),
+            sources: topology.masses.map(
+              (_mass: number, id: number): IAutoMovieMeshPhysicalSource => ({
+                domain: layer.id,
+                id,
+              }),
+            ),
             vertices: [...topology.particles],
           },
         },
       },
     });
   }
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: placed };
+  return errors.length
+    ? { success: false, value: null, errors }
+    : { success: true, value: placed };
 }
 
 /** The part of the skin that bears cloth: the fewest of its vertices that keep its shape within the deviation. */
 function bear(
   { positions, indices, joints }: IAutoMovieModelProducts["wearer"],
 ): Pick<IAutoMovieModelProducts["wearer"], "positions" | "indices" | "joints"> {
-  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(positions, indices, WEARER_DEVIATION);
-  return { positions: vertices.flatMap((v) => [positions[3 * v]!, positions[3 * v + 1]!, positions[3 * v + 2]!]), indices: faces, joints };
+  const { vertices, indices: faces } = AutoMovieGeometryMeshReduction.reduce(
+    positions,
+    indices,
+    WEARER_DEVIATION,
+  );
+  return {
+    positions: vertices.flatMap((v) => [
+      positions[3 * v]!,
+      positions[3 * v + 1]!,
+      positions[3 * v + 2]!,
+    ]),
+    indices: faces,
+    joints,
+  };
 }

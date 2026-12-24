@@ -12,7 +12,10 @@ import type { ILeverShape } from "./ILeverShape";
  * @reference NIST Digital Library of Mathematical Functions, release 1.2.9, https://dlmf.nist.gov/22.19#i,
  *   equation 22.19.2.
  */
-export function readLever({ pace, share, amplitude }: ILeverShape, seconds: number): IAutoMovieMotionProfile.IState {
+export function readLever(
+  { pace, share, amplitude }: ILeverShape,
+  seconds: number,
+): IAutoMovieMotionProfile.IState {
   const modulus: number = Math.sqrt((1 - share) * (1 + share));
   const phase: number = readAmplitude(amplitude, pace * seconds);
   const sine: number = Math.sin(phase);

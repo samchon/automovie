@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieVector2,
   IAutoMovieRegionRing,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import type { IPlanarHoleBridge } from "./IPlanarHoleBridge";

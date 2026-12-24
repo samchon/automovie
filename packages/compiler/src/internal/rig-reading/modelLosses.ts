@@ -27,9 +27,15 @@ export function modelLosses(
   >,
   links: readonly IAutoMovieRigLink[],
 ): readonly IRigFinding[] {
-  const joints: ReadonlySet<string> = new Set(source.joints.map((joint) => joint.id));
-  const loose: ReadonlySet<string> = new Set((source.statedRig?.loose ?? []).map((part) => part.id));
-  const rigid = (names: readonly string[]): readonly string[] => names.filter((name) => !loose.has(name));
+  const joints: ReadonlySet<string> = new Set(
+    source.joints.map((joint) => joint.id),
+  );
+  const loose: ReadonlySet<string> = new Set(
+    (source.statedRig?.loose ?? []).map((part) => part.id),
+  );
+  const rigid = (names: readonly string[]): readonly string[] => names.filter(
+    (name) => !loose.has(name),
+  );
   const round: boolean = soleSphere(links) !== null;
   const struck: readonly string[] = Object.entries(source.outcome ?? {})
     .filter(([name, value]) => value !== undefined && !(name === "rolling" && round))
@@ -40,7 +46,9 @@ export function modelLosses(
   const { gear } = source;
   const drive: readonly string[] = gear === null
     ? []
-    : (["belts", "chain", "resistance", "suspension"] as const).filter((name) => Object.hasOwn(gear, name));
+    : (["belts", "chain", "resistance", "suspension"] as const).filter((name) =>
+        Object.hasOwn(gear, name),
+      );
   return [
     rigLoss(
       source.affordances
@@ -49,7 +57,9 @@ export function modelLosses(
       "A contact that travels without a joint stands still.",
     ),
     rigLoss(
-      source.affordances.filter((contact) => contact.symmetry === "half" && siteTurns(contact) === null).map((contact) => contact.id),
+      source.affordances.filter((contact) => contact.symmetry === "half" && siteTurns(contact) === null).map((
+        contact,
+      ) => contact.id),
       "A grip that fits after half a turn as well is held one way, because its surface lies beside the line about which it turns.",
     ),
     rigLoss(rigid(Object.keys(source.beams)), "Blades that bend in the wind do so in the drawing only."),

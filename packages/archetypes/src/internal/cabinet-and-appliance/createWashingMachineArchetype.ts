@@ -58,7 +58,11 @@ export function createWashingMachineArchetype(
   const lipRadius = { dimension: "lipRadius" } as const;
   const clear = { operator: "*", left: 2, right: lipRadius } as const;
   // The drum with its back and the room before and behind it.
-  const well = { operator: "+", left: drumDepth, right: sheet + 2 * gap } as const;
+  const well = {
+    operator: "+",
+    left: drumDepth,
+    right: sheet + 2 * gap,
+  } as const;
   const back = {
     operator: "-",
     left: { operator: "-", left: depth, right: door + lip },
@@ -71,7 +75,11 @@ export function createWashingMachineArchetype(
     right: { operator: "+", left: drumFlat, right: sheet },
   } as const;
   const tub = { operator: "+", left: shell, right: gap } as const;
-  const hole = { operator: "-", left: { operator: "-", left: half("height", 1), right: radius }, right: panel } as const;
+  const hole = {
+    operator: "-",
+    left: { operator: "-", left: half("height", 1), right: radius },
+    right: panel,
+  } as const;
   const seat = { operator: "-", left: hole, right: drumFlat } as const;
   const grip = handle.length / 2;
   // The dial's root on the panel, halfway up it.
@@ -80,10 +88,22 @@ export function createWashingMachineArchetype(
     align: { x: "max", y: "max", z: "max" },
   } as const;
   // The lip's opening, round the hole's centre, at its front and back faces.
-  const mouth = { part: "lip", align: { z: "max" }, offset: { y: hole } } as const;
-  const entry = { part: "lip", align: { z: "min" }, offset: { y: hole } } as const;
+  const mouth = {
+    part: "lip",
+    align: { z: "max" },
+    offset: { y: hole },
+  } as const;
+  const entry = {
+    part: "lip",
+    align: { z: "min" },
+    offset: { y: hole },
+  } as const;
   // The door's front face, its centre on the opening's axis.
-  const face = { part: "door-ring", align: { y: "max" }, axes: "model" } as const;
+  const face = {
+    part: "door-ring",
+    align: { y: "max" },
+    axes: "model",
+  } as const;
   const left = half("width", -1);
   const right = half("width", 1);
   const front: readonly IAutoMovieModelDeclaration.IBind<IAutoMovieModelOutlinePoint, AutoMovieArchetypeAppliance.Dimension>[] = [

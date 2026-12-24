@@ -26,15 +26,6 @@ import { tellAt } from "./tellAt";
 import { wantedFrames } from "./wantedFrames";
 import { worsenedMisses } from "./worsenedMisses";
 
-/** The movement of a step with its frames where additions want them. */
-interface IRaised extends Pick<ICorrected, "movement" | "look"> {
-  /** What stood against the additions. */
-  readonly held: readonly IAutoMovieStagingHeld[];
-
-  /** Work that stopped at its number of rounds. */
-  readonly rounds: readonly IAutoMovieStagingReportRound[];
-}
-
 /**
  * Lead the frames of a step to where additions want them, over a movement that has settled.
  *
@@ -52,34 +43,57 @@ interface IRaised extends Pick<ICorrected, "movement" | "look"> {
  * @param step Number of the step. An addition belongs to the one that works on a body which may move
  *   for it. In a later one its frame is asked for again from the movement as it is then.
  */
-export function raiseFrames(declared: ITimed, settled: Pick<ICorrected, "movement" | "look">, step: number): IRaised {
+export function raiseFrames(
+  declared: ITimed,
+  settled: Pick<ICorrected, "movement" | "look">,
+  step: number,
+): IRaised {
   const { staging, reads, steps, passes } = declared;
   const { movement, look: before } = settled;
   const nothing: IRaised = { movement, look: before, held: [], rounds: [] };
-  const own: ReadonlySet<number> = new Set(steps[step]!.stretches.map(({ body }) => body));
-  const asked: IMovement["added"]["frames"] = movement.added.frames.filter(({ addition }) =>
-    reads.statements[addition]!.may.some(({ body }) => own.has(body)),
+  const own: ReadonlySet<number> = new Set(
+    steps[step]!.stretches.map(({ body }) => body),
+  );
+  const asked: IMovement["added"]["frames"] = movement.added.frames.filter(
+    ({ addition }) =>
+      reads.statements[addition]!.may.some(({ body }) => own.has(body)),
   );
   if (asked.length === 0) return nothing;
   const tell = (failed: IAutoMovieStagingResult<unknown, unknown>): void =>
-    findingsOf(failed).forEach(tellAt(passes, ["bodies", steps[step]!.stretches[0]!.body]));
+    findingsOf(failed).forEach(
+      tellAt(passes, ["bodies", steps[step]!.stretches[0]!.body]),
+    );
 
   // What an earlier step has raised is no part of the place from which an addition counts.
   const below: IAutoMovieStagingResult<IMovement> =
-    movement.raised.length === 0 ? { success: true, value: movement } : playMovement(declared, { ...movement, raised: [] });
+    movement.raised.length === 0
+      ? { success: true, value: movement }
+      : playMovement(declared, { ...movement, raised: [] });
   if (!below.success) {
     tell(below);
     return nothing;
   }
-  const frames: readonly IMovedFrame[] = wantedFrames(declared, { pieces: below.value.pieces, added: { ...movement.added, frames: asked } });
+  const frames: readonly IMovedFrame[] = wantedFrames(declared, {
+    pieces: below.value.pieces,
+    added: { ...movement.added, frames: asked },
+  });
   if (frames.length === 0) return nothing;
   const start: IMovement = {
     ...movement,
-    moved: [...movement.moved.filter((one) => !frames.some((other) => sharesTarget(one, other))), ...frames],
+    moved: [
+      ...movement.moved.filter((one) => !frames.some((other) => sharesTarget(one, other))),
+      ...frames,
+    ],
   };
 
   const { timed, release } = holdFindings(declared);
-  const raised: IAutoMovieStagingResult<ICorrected> = correctSpans(timed, start, step, [], { growths: SPAN_GROWTHS, known: [], settled: before });
+  const raised: IAutoMovieStagingResult<ICorrected> = correctSpans(
+    timed,
+    start,
+    step,
+    [],
+    { growths: SPAN_GROWTHS, known: [], settled: before },
+  );
   if (!raised.success) {
     tell(raised);
     return { ...nothing, movement: start };
@@ -87,18 +101,30 @@ export function raiseFrames(declared: ITimed, settled: Pick<ICorrected, "movemen
   let { movement: played, look, works } = raised.value;
   const dropped: ISpanWork[] = [];
   while (works.length > 0) {
-    const broken: readonly AutoMovieKinematicsBaseChecking.IMiss[] = worsenedMisses(before.checked.answers, look.checked.answers).filter(isStronger);
+    const broken: readonly AutoMovieKinematicsBaseChecking.IMiss[] = worsenedMisses(before.checked.answers, look.checked.answers).filter(
+      isStronger,
+    );
     if (broken.length === 0) break;
     const near: readonly ISpanWork[] = works.filter(({ span }) =>
-      broken.some(({ interval, bodies }) => overlapInTime(interval, span.interval) && span.unknowns.some(({ body }) => bodies.includes(body))),
+      broken.some(
+        ({ interval, bodies }) => overlapInTime(interval, span.interval) && span.unknowns.some((
+          { body },
+        ) => bodies.includes(body)),
+      ),
     );
     const gone: readonly ISpanWork[] = near.length > 0 ? near : works;
     works = works.filter((work) => !gone.includes(work));
     dropped.push(...gone);
     const next: IAutoMovieStagingResult<IMovement> = playMovement(timed, {
-      ...start, raised: [...start.raised, ...works.flatMap(({ corrections }) => corrections)],
+      ...start,
+      raised: [
+        ...start.raised,
+        ...works.flatMap(({ corrections }) => corrections),
+      ],
     });
-    const looked: ReturnType<typeof checkMovement> = next.success ? checkMovement(timed, next.value, step, look, next.value.moved) : next;
+    const looked: ReturnType<typeof checkMovement> = next.success
+      ? checkMovement(timed, next.value, step, look, next.value.moved)
+      : next;
     if (!next.success || !looked.success) {
       tell(looked);
       tellDropped([...dropped, ...works]);
@@ -118,7 +144,9 @@ export function raiseFrames(declared: ITimed, settled: Pick<ICorrected, "movemen
 
   /** Whether something is missed that comes before an addition and that a smaller one would keep. */
   function isStronger(miss: AutoMovieKinematicsBaseChecking.IMiss): boolean {
-    return miss.statement >= 0 ? staging.statements[miss.statement]!.statement.type !== "addition" : !isRateLimit(miss);
+    return miss.statement >= 0
+      ? staging.statements[miss.statement]!.statement.type !== "addition"
+      : !isRateLimit(miss);
   }
 
   /** What the wishes answered there was said by the solves of the settled movement. */
@@ -126,16 +154,31 @@ export function raiseFrames(declared: ITimed, settled: Pick<ICorrected, "movemen
     return {
       ...knot,
       parts: knot.parts.map((part) => ({
-        ...part, answers: part.answers.filter(({ statement }) => statement >= 0 && staging.statements[statement]!.statement.type === "addition"),
+        ...part,
+        answers: part.answers.filter(
+          ({ statement }) => statement >= 0 && staging.statements[statement]!.statement.type === "addition",
+        ),
       })),
     };
   }
 
   function tellDropped(spans: readonly ISpanWork[]): void {
     for (const { span } of spans)
-      for (const { statement, target, interval } of frames.flatMap(({ targets }) => targets)) {
-        if (!span.statements.includes(statement) || !overlapInTime(interval, span.interval)) continue;
-        const { start: from, end: to } = { start: Math.max(interval.start, span.interval.start), end: Math.min(interval.end, span.interval.end) };
+      for (
+        const { statement, target, interval } of
+        frames.flatMap((
+        { targets },
+      ) => targets)
+      ) {
+        if (
+          !span.statements.includes(statement) ||
+          !overlapInTime(interval, span.interval)
+        )
+          continue;
+        const { start: from, end: to } = {
+          start: Math.max(interval.start, span.interval.start),
+          end: Math.min(interval.end, span.interval.end),
+        };
         passes.tell(
           placeFinding(staging, statement, stagingFinding({
             kind: "conflict",
@@ -151,6 +194,19 @@ export function raiseFrames(declared: ITimed, settled: Pick<ICorrected, "movemen
   }
 }
 
+/** The movement of a step with its frames where additions want them. */
+interface IRaised extends Pick<ICorrected, "movement" | "look"> {
+  /** What stood against the additions. */
+  readonly held: readonly IAutoMovieStagingHeld[];
+
+  /** Work that stopped at its number of rounds. */
+  readonly rounds: readonly IAutoMovieStagingReportRound[];
+}
+
 function sharesTarget(a: IMovedFrame, b: IMovedFrame): boolean {
-  return a.targets.some((one) => b.targets.some((other) => other.statement === one.statement && other.target === one.target));
+  return a.targets.some((one) =>
+    b.targets.some(
+      (other) => other.statement === one.statement && other.target === one.target,
+    ),
+  );
 }

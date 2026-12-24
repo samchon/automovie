@@ -48,40 +48,73 @@ export function prepareAirDescent(
   ): IAutoMovieResult<IAirDescentStage, IAutoMovieTrajectoryIntegrationError, null> {
     if (drag === 0) {
       const flight = prepareBallisticProjectileKinematics({
-        origin: EXIT, velocity, gravity: { x: 0, y: -Gravity.STANDARD, z: 0 },
+        origin: EXIT,
+        velocity,
+        gravity: { x: 0, y: -Gravity.STANDARD, z: 0 },
       });
-      return { success: true, value: { seconds: freeFallTime(depth, velocity.y), landed: true, at: flight.state } };
+      return {
+        success: true,
+        value: {
+          seconds: freeFallTime(depth, velocity.y),
+          landed: true,
+          at: flight.state,
+        },
+      };
     }
     const vertical = velocity.x === 0 && velocity.z === 0
-      ? solveVerticalDragFall(depth, velocity.y, drag, mass) : null;
+      ? solveVerticalDragFall(depth, velocity.y, drag, mass)
+      : null;
     return vertical
-      ? { success: true, value: {
-          seconds: vertical.seconds,
-          landed: true,
-          at: (second) => readVerticalDragFall(EXIT, velocity, vertical.drag, second),
-        } }
+      ? {
+          success: true,
+          value: {
+            seconds: vertical.seconds,
+            landed: true,
+            at: (second) =>
+              readVerticalDragFall(EXIT, velocity, vertical.drag, second),
+          },
+        }
       : descendThroughAir(velocity, depth, () => perArea * drag);
   }
 
-  const alone = steady(props.velocity, canopy ? drop - canopy.height : drop, area);
+  const alone = steady(
+    props.velocity,
+    canopy ? drop - canopy.height : drop,
+    area,
+  );
   if (!alone.success) return alone;
   if (!canopy) return { success: true, value: alone.value };
 
   const open: number = alone.value.seconds;
   const opened: IAutoMovieProjectileState = alone.value.at(open);
-  const filling = descendThroughAir(opened.velocity, canopy.height, (second) => {
-    const share: number = second / canopy.inflation;
-    const cube: number = share * share * share;
-    return perArea * (area + canopy.drag * cube * cube);
-  }, canopy.inflation);
+  const filling = descendThroughAir(
+    opened.velocity,
+    canopy.height,
+    (second) => {
+      const share: number = second / canopy.inflation;
+      const cube: number = share * share * share;
+      return perArea * (area + canopy.drag * cube * cube);
+    },
+    canopy.inflation,
+  );
   if (!filling.success) return filling;
   const full: number = open + filling.value.seconds;
-  const filled: IAutoMovieProjectileState = filling.value.at(filling.value.seconds);
-  const under = filling.value.landed ? null
-    : steady(filled.velocity, canopy.height + filled.position.y, area + canopy.drag);
+  const filled: IAutoMovieProjectileState = filling.value.at(
+    filling.value.seconds,
+  );
+  const under = filling.value.landed
+    ? null
+    : steady(
+        filled.velocity,
+        canopy.height + filled.position.y,
+        area + canopy.drag,
+      );
   if (under && !under.success) return under;
 
-  const after = (start: IAutoMovieVector3, state: IAutoMovieProjectileState): IAutoMovieProjectileState =>
+  const after = (
+    start: IAutoMovieVector3,
+    state: IAutoMovieProjectileState,
+  ): IAutoMovieProjectileState =>
     ({ position: V.add(start, state.position), velocity: state.velocity });
   const base: IAutoMovieVector3 = V.add(opened.position, filled.position);
   return {
@@ -92,7 +125,8 @@ export function prepareAirDescent(
       ...(under ? { full } : {}),
       at(second) {
         if (second < open) return alone.value.at(second);
-        if (!under || second < full) return after(opened.position, filling.value.at(second - open));
+        if (!under || second < full)
+          return after(opened.position, filling.value.at(second - open));
         return after(base, under.value.at(second - full));
       },
     },

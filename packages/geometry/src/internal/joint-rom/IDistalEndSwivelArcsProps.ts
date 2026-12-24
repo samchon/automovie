@@ -1,6 +1,4 @@
 import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-type IDistalEndSwivelReadingsProps = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReadingsProps;
-
 export interface IDistalEndSwivelArcsProps
   extends IDistalEndSwivelReadingsProps {
   /**
@@ -9,3 +7,5 @@ export interface IDistalEndSwivelArcsProps
    */
   margin: number;
 }
+
+type IDistalEndSwivelReadingsProps = AutoMovieGeometryKinematicsOperations.IDistalEndSwivelReadingsProps;

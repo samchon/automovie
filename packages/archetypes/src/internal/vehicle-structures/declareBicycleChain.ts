@@ -13,24 +13,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { AXLE } from "./AXLE";
 
-type Dimension = AutoMovieArchetypeBicycle.Dimension;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
-
-/**
- * Authored pitch of the chain, half an inch, metres. A wheel of so many teeth has
- * about that many pitches round it.
- */
-const PITCH: number = 0.0127;
-
-/** Authored thickness of a chainring and a sprocket, metres. */
-const PLATE: number = 0.003;
-
-/** Authored half height of the chain's links, metres. */
-const LINK: number = 0.004;
-
-/** Arms that hold a chainring to its crank. */
-const ARMS: number = 5;
-
 /**
  * The chainring on the crank, the sprocket on the rear wheel and the chain over
  * both, on the bicycle's right.
@@ -141,3 +123,21 @@ export function declareBicycleChain(gear: IAutoMovieVehicle.IGear | undefined): 
     driven: ["sprocket"],
   };
 }
+type Dimension = AutoMovieArchetypeBicycle.Dimension;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, Dimension>;
+
+/**
+ * Authored pitch of the chain, half an inch, metres. A wheel of so many teeth has
+ * about that many pitches round it.
+ */
+const PITCH: number = 0.0127;
+
+/** Authored thickness of a chainring and a sprocket, metres. */
+const PLATE: number = 0.003;
+
+/** Authored half height of the chain's links, metres. */
+const LINK: number = 0.004;
+
+/** Arms that hold a chainring to its crank. */
+const ARMS: number = 5;

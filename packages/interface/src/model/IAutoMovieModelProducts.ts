@@ -35,6 +35,7 @@ import type { IAutoMoviePhysicalShape } from "../physics/IAutoMoviePhysicalShape
 import type { IAutoMovieHumanoidSurfaces } from "../pose/IAutoMovieHumanoidSurfaces";
 import type { IAutoMovieJointPose } from "../pose/IAutoMovieJointPose";
 import type { IAutoMovieResolvedBone } from "../pose/IAutoMovieResolvedBone";
+import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
 import type {
   AutoMovieHumanoidBone,
   AutoMovieSkinJoint,
@@ -42,17 +43,19 @@ import type {
   IAutoMovieHelperBone,
   IAutoMovieSkeleton,
 } from "../skeleton";
-import type { IAutoMovieRig } from "../rig/IAutoMovieRig";
-import type { IAutoMovieIndexedSoftCloth, IAutoMovieSoftBodySurface } from "../soft";
+import type {
+  IAutoMovieIndexedSoftCloth,
+  IAutoMovieSoftBodySurface,
+} from "../soft";
 import type { IAutoMovieAffordance } from "./IAutoMovieAffordance";
 import type { IAutoMovieBody } from "./IAutoMovieBody";
 import type { IAutoMovieCompiledModel } from "./IAutoMovieCompiledModel";
 import type { IAutoMovieHingeResistance } from "./IAutoMovieHingeResistance";
 import type { IAutoMovieMesh } from "./IAutoMovieMesh";
+import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { IAutoMovieModelEstimate } from "./IAutoMovieModelEstimate";
 import type { IAutoMovieModelMissingMeasure } from "./IAutoMovieModelMissingMeasure";
 import type { IAutoMovieModelObservation } from "./IAutoMovieModelObservation";
-import type { IAutoMovieModel } from "./IAutoMovieModel";
 import type { AutoMovieModelMaterial } from "./declaration/AutoMovieModelMaterial";
 import type { IAutoMovieModelAnchor } from "./declaration/IAutoMovieModelAnchor";
 import type { IAutoMovieModelJoint } from "./declaration/IAutoMovieModelJoint";
@@ -259,7 +262,8 @@ export interface IAutoMovieModelProducts {
 
 export namespace IAutoMovieModelProducts {
   /** The stated part of a rig, with each site already in the frame of its link. */
-  export interface IStatedRig extends Omit<IAutoMovieModelRig, "sites">, Pick<IAutoMovieRig, "sites"> {}
+  export interface IStatedRig
+    extends Omit<IAutoMovieModelRig, "sites">, Pick<IAutoMovieRig, "sites"> {}
 
   export interface IBodySections {
     readonly floor: number;

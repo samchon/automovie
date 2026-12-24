@@ -90,11 +90,7 @@ function openArm(
   );
   const pairs = limbs.flatMap((limb: IAutoMoviePhysicalSegment) =>
     rest.flatMap((other: IAutoMoviePhysicalSegment) =>
-      Articulation.isPhysicalProfilePairExcluded(
-        profile,
-        limb.bone,
-        other.bone,
-      )
+      Articulation.isPhysicalProfilePairExcluded(profile, limb.bone, other.bone)
         ? []
         : limb.shapes.flatMap((a: IAutoMoviePhysicalShape) =>
             other.shapes.map((b: IAutoMoviePhysicalShape) => ({

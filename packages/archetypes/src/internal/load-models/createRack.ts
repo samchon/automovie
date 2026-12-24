@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeRack } from "../../models/gym/AutoMovieArchetypeRack";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -11,8 +12,6 @@ import { RACK_REFERENCE } from "./RACK_REFERENCE";
 import { RACK_RESTS } from "./RACK_RESTS";
 import { RACK_UNITS } from "./RACK_UNITS";
 import { declareRack } from "./declareRack";
-
-type Dimension = AutoMovieArchetypeRack.Dimension;
 
 /** Declare a squat rack. */
 export function createRack(
@@ -27,7 +26,11 @@ export function createRack(
   } = params;
   const band = RACK_BANDS.squat.pin!;
   const pins = params.pins ?? band.maximum + 1;
-  const published = statedOrPublished<Dimension>({ pitch: RACK_BANDS.squat.pitch }, RACK_UNITS, { pitch });
+  const published = statedOrPublished<Dimension>(
+    { pitch: RACK_BANDS.squat.pitch },
+    RACK_UNITS,
+    { pitch },
+  );
   const step = quantity<Dimension>("pitch");
   // The rows below order the author's own heights and the holes of one upright. They
   // hold for every pin, while the built rack shows only the chosen one.
@@ -79,3 +82,5 @@ export function createRack(
     ],
   }, params, pins);
 }
+
+type Dimension = AutoMovieArchetypeRack.Dimension;

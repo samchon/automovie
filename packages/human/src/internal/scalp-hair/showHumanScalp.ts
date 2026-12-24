@@ -12,8 +12,15 @@
  * @param z Follicle to its right.
  * @param edge Distance inside the hairline, metres.
  */
-export function showHumanScalp(x: number, y: number, z: number, edge: number): number {
-  const part: number = y > 0.045 ? Math.hypot(Math.max(0, END - x), z) : Infinity;
+export function showHumanScalp(
+  x: number,
+  y: number,
+  z: number,
+  edge: number,
+): number {
+  const part: number = y > 0.045
+    ? Math.hypot(Math.max(0, END - x), z)
+    : Infinity;
   const front: number = x > 0 ? Math.max(0, edge) : Infinity;
   return Math.exp(-Math.min(part, front) / FADE);
 }

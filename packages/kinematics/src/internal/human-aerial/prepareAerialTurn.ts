@@ -1,15 +1,15 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometrySolidVector as Solid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieVector3Tuple as Triple,
   IAutoMovieMotionHumanFlight as Flight,
   IAutoMovieQuaternion as Rotation,
+  AutoMovieVector3Tuple as Triple,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 

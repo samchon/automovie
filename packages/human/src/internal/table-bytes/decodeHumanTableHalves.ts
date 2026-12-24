@@ -6,7 +6,8 @@ export function decodeHumanTableHalves(bits: Uint16Array): Float32Array {
   const out: Float32Array = new Float32Array(bits.length);
   for (let i: number = 0; i < bits.length; ++i) {
     const exponent: number = (bits[i]! >> 10) & 31;
-    if (exponent === 31) throw new Error("A source table holds no finite value.");
+    if (exponent === 31)
+      throw new Error("A source table holds no finite value.");
     const fraction: number = bits[i]! & 1023;
     const size: number =
       exponent === 0

@@ -14,29 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeStick.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/**
- * A level section whose flat face lies at the front, with straight edges and a
- * back that narrows behind them.
- */
-const section = (
-  y: Bind,
-  width: Bind,
-  depth: Bind,
-  edge: Bind,
-  ridge: Bind,
-): Node<IAutoMovieVector3>[] => [
-  { x: scaled(-0.5, ridge), y, z: scaled(-1, depth) },
-  { x: scaled(0.5, ridge), y, z: scaled(-1, depth) },
-  { x: scaled(0.5, width), y, z: scaled(-1, edge) },
-  { x: scaled(0.5, width), y, z: 0 },
-  { x: scaled(-0.5, width), y, z: 0 },
-  { x: scaled(-0.5, width), y, z: scaled(-1, edge) },
-];
-
 /**
  * A stick flat at the front and rounded behind, whose head is bent into a J: a
  * quarter turn from the heel to the floor and another up to the toe. The shaft
@@ -186,3 +163,26 @@ export function declareFieldHockeyStick(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStick.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/**
+ * A level section whose flat face lies at the front, with straight edges and a
+ * back that narrows behind them.
+ */
+const section = (
+  y: Bind,
+  width: Bind,
+  depth: Bind,
+  edge: Bind,
+  ridge: Bind,
+): Node<IAutoMovieVector3>[] => [
+  { x: scaled(-0.5, ridge), y, z: scaled(-1, depth) },
+  { x: scaled(0.5, ridge), y, z: scaled(-1, depth) },
+  { x: scaled(0.5, width), y, z: scaled(-1, edge) },
+  { x: scaled(0.5, width), y, z: 0 },
+  { x: scaled(-0.5, width), y, z: 0 },
+  { x: scaled(-0.5, width), y, z: scaled(-1, edge) },
+];

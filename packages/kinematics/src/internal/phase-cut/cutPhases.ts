@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedPhase, IAutoMovieResolvedSchedule, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPhase,
+  IAutoMovieResolvedSchedule,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsPhaseCut } from "../../services/AutoMovieKinematicsPhaseCut";
 import type { IMomentGroups } from "./IMomentGroups";
@@ -24,9 +28,14 @@ export function cutPhases({
 }: AutoMovieKinematicsPhaseCut.IProps): IAutoMovieStagingResult<IAutoMovieResolvedSchedule, IAutoMovieResolvedSchedule> {
   const nearest: number = nearestCut(staging.staging.tolerance.time);
   const groups: IMomentGroups = groupMoments(seconds, nearest);
-  const joined: Float64Array = seconds.map((second: number, moment: number): number =>
-    groups.of[moment] < 0 ? second : groups.seconds[groups.of[moment]]);
-  const phases: readonly IAutoMovieResolvedPhase[] = dividePhases(staging, groups);
+  const joined: Float64Array = seconds.map(
+    (second: number, moment: number): number =>
+      groups.of[moment] < 0 ? second : groups.seconds[groups.of[moment]],
+  );
+  const phases: readonly IAutoMovieResolvedPhase[] = dividePhases(
+    staging,
+    groups,
+  );
   const value: IAutoMovieResolvedSchedule = { seconds: joined, phases, missed };
   const errors = [
     ...checkSeconds(staging, seconds, nearest),
@@ -35,5 +44,7 @@ export function cutPhases({
     ...checkLoads(staging, phases, joined),
     ...checkHolders(staging, groups),
   ];
-  return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+  return errors.length === 0
+    ? { success: true, value }
+    : { success: false, value, errors };
 }

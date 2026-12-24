@@ -12,11 +12,11 @@ import type {
   IAutoMovieMotionHumanTrace,
 } from "@automovie/interface";
 
+import { AutoMovieMotionHumanTrace } from "../contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanCustody } from "../custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanHand } from "../hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanReach } from "../reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanTrace } from "../contact/AutoMovieMotionHumanTrace";
 
 /**
  * Declares casual self-touch on the performer's own head and garments: fingers
@@ -30,8 +30,9 @@ import { AutoMovieMotionHumanTrace } from "../contact/AutoMovieMotionHumanTrace"
  */
 export namespace AutoMovieMotionHumanGrooming {
   /** A hand's or a held tool's visit to a region of the performer's own head or face. */
-  export interface IHeadTouch<Instant extends string>
-    extends Pick<AutoMovieMotionHumanReach.IWipe<Instant>, "stroke"> {
+  export interface IHeadTouch<
+    Instant extends string,
+  > extends Pick<AutoMovieMotionHumanReach.IWipe<Instant>, "stroke"> {
     /** The acting hand. */
     side: AutoMovieHumanSide;
 

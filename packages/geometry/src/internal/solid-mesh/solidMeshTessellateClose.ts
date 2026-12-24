@@ -1,7 +1,6 @@
-
-import { solidMeshWriteEmit } from "./solidMeshWriteEmit";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { solidMeshWriteEmit } from "./solidMeshWriteEmit";
 
 export function solidMeshTessellateClose(
   mesh: IAutoMovieSolidMesh.IMesh,

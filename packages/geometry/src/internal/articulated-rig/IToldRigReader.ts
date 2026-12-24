@@ -1,10 +1,15 @@
-import type { IAutoMovieArticulatedRigReader, IAutoMovieTransform } from "@automovie/interface";
+import type {
+  IAutoMovieArticulatedRigReader,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
 import type { ArticulatedRotation } from "./ArticulatedRotation";
 import type { TellPose } from "./TellPose";
 
 /** A rig's reader that also takes a pose as it was asked for, and tells what the rig does not allow of it. */
-export interface IToldRigReader<Bone extends string> extends IAutoMovieArticulatedRigReader<Bone> {
+export interface IToldRigReader<
+  Bone extends string,
+> extends IAutoMovieArticulatedRigReader<Bone> {
   demand(only?: readonly Bone[]): IToldRigReader.IDemand;
 }
 export namespace IToldRigReader {

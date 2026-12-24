@@ -9,11 +9,6 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { TRAY_MODELS } from "./TRAY_MODELS";
 import { TRAY_UNITS } from "./TRAY_UNITS";
 
-type Dimension = AutoMovieArchetypeTray.Dimension;
-
-/** How far a basket's bar folds down where its author says nothing. Authored. */
-const FOLD: number = 80;
-
 /**
  * The dimensions of a tray or a basket: one of the read models whole, or an
  * author's own outside.
@@ -88,3 +83,8 @@ export function drawTray(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeTray.Dimension;
+
+/** How far a basket's bar folds down where its author says nothing. Authored. */
+const FOLD: number = 80;

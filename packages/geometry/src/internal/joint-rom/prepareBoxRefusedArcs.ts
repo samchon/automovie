@@ -1,9 +1,9 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   IAutoMovieBoxExcludedSwivels,
   IAutoMovieJointConstraint,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type { IChart } from "./IChart";
 import type { IReading } from "./IReading";
 import type { IRefused } from "./IRefused";

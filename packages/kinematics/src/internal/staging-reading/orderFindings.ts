@@ -11,29 +11,44 @@ import type { ReadingPath } from "./ReadingPath";
  * @param declared The text in which the findings lie.
  * @param first Fields of the declaration itself that come before its others.
  */
-export function orderFindings(findings: readonly IReadingFinding[], declared: object, first: readonly string[]): IReadingFinding[] {
+export function orderFindings(
+  findings: readonly IReadingFinding[],
+  declared: object,
+  first: readonly string[],
+): IReadingFinding[] {
   const seen: Set<string> = new Set<string>();
   const met: Map<string | number, number> = new Map<string | number, number>();
-  const ranked: readonly { readonly finding: IReadingFinding; readonly ranks: readonly number[] }[] = findings.flatMap((finding) => {
-    const { kind, segments, reason } = finding;
-    const key: string = JSON.stringify([kind, segments, reason]);
-    if (seen.has(key)) return [];
-    seen.add(key);
-    for (const segment of segments) if (met.has(segment) === false) met.set(segment, met.size);
-    return [{ finding, ranks: ranksOf(segments) }];
-  });
+  const ranked: readonly { readonly finding: IReadingFinding; readonly ranks: readonly number[] }[] = findings.flatMap(
+    (finding) => {
+      const { kind, segments, reason } = finding;
+      const key: string = JSON.stringify([kind, segments, reason]);
+      if (seen.has(key)) return [];
+      seen.add(key);
+      for (const segment of segments)
+        if (met.has(segment) === false) met.set(segment, met.size);
+      return [{ finding, ranks: ranksOf(segments) }];
+    },
+  );
   return Array.from(ranked).sort(({ ranks: a }, { ranks: b }): number => {
-    for (let index: number = 0; index < Math.min(a.length, b.length); ++index) if (a[index] !== b[index]) return a[index]! - b[index]!;
+    for (let index: number = 0; index < Math.min(a.length, b.length); ++index)
+      if (
+      a[index] !== b[index]
+    )
+      return a[index]! - b[index]!;
     return a.length - b.length;
   }).map(({ finding }): IReadingFinding => finding);
 
   function ranksOf(segments: ReadingPath): readonly number[] {
     let holder: unknown = declared;
     return segments.map((segment: string | number, depth: number): number => {
-      const fields: Readonly<Record<string, unknown>> = typeof holder === "object" && holder !== null ? holder as Readonly<Record<string, unknown>> : {};
+      const fields: Readonly<Record<string, unknown>> = typeof holder === "object" && holder !== null
+        ? holder as Readonly<Record<string, unknown>>
+        : {};
       holder = fields[segment];
       if (typeof segment === "number") return segment;
-      const names: readonly string[] = depth === 0 ? [...first, ...Object.keys(fields)] : Object.keys(fields);
+      const names: readonly string[] = depth === 0
+        ? [...first, ...Object.keys(fields)]
+        : Object.keys(fields);
       const place: number = names.indexOf(segment);
       return place < 0 ? names.length + met.get(segment)! : place;
     });

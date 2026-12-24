@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { createConstructionProfileGrid } from "../../internal/construction-profile/createConstructionProfileGrid";
 import type { IAutoMovieConstructionProfileGrid } from "../curve/IAutoMovieConstructionProfileGrid";

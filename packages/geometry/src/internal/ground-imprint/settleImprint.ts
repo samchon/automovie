@@ -22,7 +22,12 @@ export function settleImprint(
   const displaced = new Map<IImprintColumn, number>();
   const changed = new Set<IImprintColumn>();
   function neighbours({ x, z }: IImprintColumn): IImprintColumn[] {
-    return [column(x - 1, z), column(x + 1, z), column(x, z - 1), column(x, z + 1)];
+    return [
+      column(x - 1, z),
+      column(x + 1, z),
+      column(x, z - 1),
+      column(x, z + 1),
+    ];
   }
   for (let x: number = x0 + 1; x < x1; ++x)
     for (let z: number = z0 + 1; z < z1; ++z) {
@@ -40,7 +45,9 @@ export function settleImprint(
     // routing material. Interior transfers carry the full upstream share.
     const distance = new Map<IImprintColumn, number>();
     const order: IImprintColumn[] = [];
-    for (const node of changed) if (neighbours(node).some((next) => !changed.has(next))) {
+    for (const node of changed) if (
+      neighbours(node).some((next) => !changed.has(next))
+    ) {
       distance.set(node, 1);
       order.push(node);
     }
@@ -50,10 +57,13 @@ export function settleImprint(
         order.push(next);
       }
     for (const node of order.reverse()) {
-      const lower = neighbours(node).filter((next) => (distance.get(next) ?? 0) < distance.get(node)!);
+      const lower = neighbours(node).filter(
+        (next) => (distance.get(next) ?? 0) < distance.get(node)!,
+      );
       const share: number = displaced.get(node)! / lower.length;
       for (const next of lower) {
-        if (distance.has(next)) displaced.set(next, displaced.get(next)! + share);
+        if (distance.has(next))
+          displaced.set(next, displaced.get(next)! + share);
         else {
           next.height += share;
           changed.add(next);
@@ -71,7 +81,11 @@ export function settleImprint(
     const changes = new Map<IImprintColumn, number>();
     for (const node of active) {
       // Own height redistribution sum can overflow binary64.
-      if (Math.abs(node.height) === Infinity || !Number.isSafeInteger(node.x) || !Number.isSafeInteger(node.z))
+      if (
+        Math.abs(node.height) === Infinity ||
+        !Number.isSafeInteger(node.x) ||
+        !Number.isSafeInteger(node.z)
+      )
         return false;
       if (limit === Infinity) continue;
       for (const next of neighbours(node)) {

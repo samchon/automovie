@@ -1,6 +1,5 @@
 import type { IAutoMovieModelShapeTube } from "@automovie/interface";
 
-
 /**
  * A strap closed round a bar along local Y, centred on it.
  *

@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { STAGE_JACKET_REFERENCE } from "../../../internal/stage-prop-geometry/STAGE_JACKET_REFERENCE";
 import { createStageJacketArchetype } from "../../../internal/stage-prop-geometry/createStageJacketArchetype";
 
@@ -130,7 +134,8 @@ export namespace AutoMovieArchetypeStageJacket {
 
   /** Input constraints and optional scene identity. */
   export interface IParams
-    extends Record<Measure, number>,
+    extends
+      Record<Measure, number>,
       Partial<Record<Exclude<Dimension, Measure>, number>> {
     location: IAutoMovieCompilerLocation;
     /** The garment's stable scene identity. */

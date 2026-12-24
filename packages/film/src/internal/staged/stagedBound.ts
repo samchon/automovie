@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompilerQueryContext, IAutoMovieShotBound, IAutoMovieShotFrame, IAutoMovieShotSecond,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieShotBound,
+  IAutoMovieShotFrame,
+  IAutoMovieShotSecond,
   IAutoMovieStagingCompilation,
 } from "@automovie/interface";
 

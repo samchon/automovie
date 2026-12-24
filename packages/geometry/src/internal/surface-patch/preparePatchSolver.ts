@@ -1,8 +1,5 @@
 import { prepareBlockCholesky } from "../block-cholesky/prepareBlockCholesky";
 
-/** Unknowns gathered into one dense block. */
-const BLOCK: number = 16;
-
 /**
  * Factor a sparse symmetric positive definite matrix whose unknowns have places
  * in space. Neighbouring unknowns share a dense block: the places are halved
@@ -82,3 +79,6 @@ export function preparePatchSolver(
     return Float64Array.from(right, (_, i) => ordered[position[i]!]!);
   };
 }
+
+/** Unknowns gathered into one dense block. */
+const BLOCK: number = 16;

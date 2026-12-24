@@ -18,7 +18,9 @@ export function gaussLegendreRule(count: number): IGaussLegendreRule {
   const weights: number[] = new Array<number>(count).fill(0);
   for (let i: number = 0; 2 * i < count; i++) {
     let x: number =
-      2 * i + 1 === count ? 0 : Math.cos((Math.PI * (i + 0.75)) / (count + 0.5));
+      2 * i + 1 === count
+        ? 0
+        : Math.cos((Math.PI * (i + 0.75)) / (count + 0.5));
     let slope: number = 0;
     let last: number = Infinity;
     for (;;) {

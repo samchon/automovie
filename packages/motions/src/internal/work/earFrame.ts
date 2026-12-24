@@ -23,7 +23,10 @@ export function earFrame(
   along: IAutoMovieVector3,
   out?: number,
 ): IAutoMovieMotionFrameTargetProportional {
-  const from: IAutoMovieMotionFrameTarget = { type: "site", site: sided("ear", side) };
+  const from: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    site: sided("ear", side),
+  };
   const sign: number = side === "left" ? 1 : -1;
   return {
     type: "proportional",

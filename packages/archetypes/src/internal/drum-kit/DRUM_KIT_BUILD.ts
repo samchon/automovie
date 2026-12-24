@@ -2,7 +2,14 @@ import type { AutoMovieArchetypeDrumKit } from "../../models/music/AutoMovieArch
 
 /** The build of a kit. All of it is authored: none was measured. */
 export const DRUM_KIT_BUILD: AutoMovieArchetypeDrumKit.IBuild = {
-  beater: { axle: 0.175, rod: 0.345, head: 0.18, gearing: 3.5, bar: 0.6, wire: 0.5 },
+  beater: {
+    axle: 0.175,
+    rod: 0.345,
+    head: 0.18,
+    gearing: 3.5,
+    bar: 0.6,
+    wire: 0.5,
+  },
   cymbal: {
     bow: 0.01,
     bell: [

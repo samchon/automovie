@@ -1,4 +1,7 @@
-import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrame,
@@ -22,34 +25,6 @@ import { rigidFrame } from "./rigidFrame";
 import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
 import { trackFrames } from "./trackFrames";
-
-type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
-type ILed = AutoMoviePhysicsLooseSimulation.ILed;
-type IPart = AutoMoviePhysicsLooseSimulation.IPart;
-
-/** The link number of the world. It stands under body -1. */
-const GROUND: number = -2;
-
-/** The ends of what holds loose things over some seconds. */
-interface IEnds {
-  /**
-   * Write a frame as an end, with another frame inside it.
-   *
-   * @param statement Number of the statement that names it.
-   * @param segments Where in that statement, from its own fields on.
-   * @returns `null` when it cannot be followed, which is told.
-   */
-  readonly write: (statement: number, segments: readonly (string | number)[], frame: IAutoMovieResolvedFrame, inside: IAutoMovieRigidTransform) => IEnd | null;
-
-  /** The world and frames that no link carries, as far as an end needed them so far. */
-  readonly led: readonly ILed[];
-
-  /**
-   * The frames that no single link carries, by the number of a body that stands for each among `led`. These
-   * numbers follow those of the staging. What such a body receives belongs to the links that make its frame.
-   */
-  readonly made: ReadonlyMap<number, IAutoMovieResolvedFrame>;
-}
 
 /**
  * Prepare the writing of the ends of holds and of ways between loose things.
@@ -75,19 +50,32 @@ export function endsOfLoose(props: {
   const { prepareCompose } = AutoMovieGeometryRigidTransform;
 
   /** Write a frame on the points of a loose part. */
-  function gather(frame: IAutoMovieResolvedFrameLoose, inside: IAutoMovieRigidTransform): IEnd | null {
+  function gather(
+    frame: IAutoMovieResolvedFrameLoose,
+    inside: IAutoMovieRigidTransform,
+  ): IEnd | null {
     const { rig } = staging.bodies[frame.body]!;
     const { on } = rig.rig.sites![frame.site]!;
     if (on.type !== "loose") return null;
-    const site: IAutoMovieRigidTransform = { position: WORLD.at.position, rotation: on.rotation ?? WORLD.at.rotation };
+    const site: IAutoMovieRigidTransform = {
+      position: WORLD.at.position,
+      rotation: on.rotation ?? WORLD.at.rotation,
+    };
     return {
-      type: "points", body: frame.body, part: rig.sites[frame.site]!.loose, at: prepareCompose(prepareCompose(site)(frame.transform))(inside),
-      points: Uint32Array.from(on.points, ({ index }) => index), weights: Float64Array.from(on.points, ({ weight }) => weight),
+      type: "points",
+      body: frame.body,
+      part: rig.sites[frame.site]!.loose,
+      at: prepareCompose(prepareCompose(site)(frame.transform))(inside),
+      points: Uint32Array.from(on.points, ({ index }) => index),
+      weights: Float64Array.from(on.points, ({ weight }) => weight),
     };
   }
 
   /** Write a frame that one link or the world carries. */
-  function fasten({ body, link, transform }: IAutoMovieResolvedFrameFixed, inside: IAutoMovieRigidTransform): IEnd {
+  function fasten(
+    { body, link, transform }: IAutoMovieResolvedFrameFixed,
+    inside: IAutoMovieRigidTransform,
+  ): IEnd {
     const at: IAutoMovieRigidTransform = prepareCompose(transform)(inside);
     if (body !== -1) return { type: "link", body, link, at };
     if (!led.some((one) => one.link === GROUND))
@@ -99,17 +87,36 @@ export function endsOfLoose(props: {
   }
 
   /** Write a frame that is made of others, of which something moves by itself. */
-  function join(statement: number, segments: readonly (string | number)[], { of, rule }: IAutoMovieResolvedFrameDerived, inside: IAutoMovieRigidTransform): IEnd | null {
+  function join(
+    statement: number,
+    segments: readonly (string | number)[],
+    { of, rule }: IAutoMovieResolvedFrameDerived,
+    inside: IAutoMovieRigidTransform,
+  ): IEnd | null {
     if (rule.type === "offset" && rule.scatter === undefined) {
       const { by, shift } = rule;
-      const position = AutoMovieGeometryVector3.add(by.position, { x: shift?.x ?? 0, y: shift?.y ?? 0, z: shift?.z ?? 0 });
-      return write(statement, segments, of[0]!, prepareCompose({ position, rotation: by.rotation })(inside));
+      const position = AutoMovieGeometryVector3.add(by.position, {
+        x: shift?.x ?? 0,
+        y: shift?.y ?? 0,
+        z: shift?.z ?? 0,
+      });
+      return write(
+        statement,
+        segments,
+        of[0]!,
+        prepareCompose({ position, rotation: by.rotation })(inside),
+      );
     }
     if (rule.type === "between") {
       const members: { readonly end: IEnd; readonly weight: number }[] = [];
       for (const [index, { weight }] of rule.members.entries()) {
         if (weight === 0) continue;
-        const end: IEnd | null = write(statement, segments, of[index]!, WORLD.at);
+        const end: IEnd | null = write(
+          statement,
+          segments,
+          of[index]!,
+          WORLD.at,
+        );
         if (end === null) return null;
         members.push({ end, weight });
       }
@@ -130,29 +137,91 @@ export function endsOfLoose(props: {
   }
 
   /** Write a frame whose movement is finished, though no single link carries it. */
-  function follow(statement: number, frame: IAutoMovieResolvedFrameDerived, inside: IAutoMovieRigidTransform): IEnd | null {
-    const life: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, [frame], interval);
+  function follow(
+    statement: number,
+    frame: IAutoMovieResolvedFrameDerived,
+    inside: IAutoMovieRigidTransform,
+  ): IEnd | null {
+    const life: IAutoMovieMotionInterval | null = lifeOfFrames(
+      staging,
+      seconds,
+      [frame],
+      interval,
+    );
     if (life === null) return null;
     const track: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
-      timed, pieces, frames: [frame], within: null, interval: life, name: "The frame of a hold",
+      timed,
+      pieces,
+      frames: [frame],
+      within: null,
+      interval: life,
+      name: "The frame of a hold",
       tell: (finding) => props.tell(placeFinding(staging, statement, finding)),
     });
     if (!track.success) {
-      track.errors.forEach((error) => props.tell(placeFinding(staging, statement, { ...error, segments: [] })));
+      track.errors.forEach((error) =>
+        props.tell(placeFinding(staging, statement, { ...error, segments: [] })),
+      );
       return null;
     }
     const body: number = staging.bodies.length + made.size;
     made.set(body, frame);
-    led.push({ body, link: 0, solid: null, material: null, move: track.value[0]! });
+    led.push({
+      body,
+      link: 0,
+      solid: null,
+      material: null,
+      move: track.value[0]!,
+    });
     return { type: "link", body, link: 0, at: inside };
   }
 
-  function write(statement: number, segments: readonly (string | number)[], frame: IAutoMovieResolvedFrame, inside: IAutoMovieRigidTransform): IEnd | null {
+  function write(
+    statement: number,
+    segments: readonly (string | number)[],
+    frame: IAutoMovieResolvedFrame,
+    inside: IAutoMovieRigidTransform,
+  ): IEnd | null {
     if (frame.type === "loose") return gather(frame, inside);
     const rigid: IAutoMovieResolvedFrameFixed | null = rigidFrame(frame);
     if (rigid !== null) return fasten(rigid, inside);
     if (frame.type === "fixed") return fasten(frame, inside);
-    return movesFrame(staging, frame, moves) ? join(statement, segments, frame, inside) : follow(statement, frame, inside);
+    return movesFrame(staging, frame, moves)
+      ? join(statement, segments, frame, inside)
+      : follow(statement, frame, inside);
   }
   return { write, led, made };
+}
+type IEnd = AutoMoviePhysicsLooseSimulation.IEnd;
+type ILed = AutoMoviePhysicsLooseSimulation.ILed;
+
+type IPart = AutoMoviePhysicsLooseSimulation.IPart;
+
+/** The link number of the world. It stands under body -1. */
+const GROUND: number = -2;
+
+/** The ends of what holds loose things over some seconds. */
+interface IEnds {
+  /**
+   * Write a frame as an end, with another frame inside it.
+   *
+   * @param statement Number of the statement that names it.
+   * @param segments Where in that statement, from its own fields on.
+   * @returns `null` when it cannot be followed, which is told.
+   */
+  readonly write: (
+    statement: number,
+    segments: readonly (string | number)[],
+    frame: IAutoMovieResolvedFrame,
+    inside: IAutoMovieRigidTransform,
+  ) => IEnd | null;
+
+  /** The world and frames that no link carries, as far as an end needed them so far. */
+  readonly led: readonly ILed[];
+
+  /**
+   * The frames that no single link carries, by the number of a body that stands for each among `led`. These
+   * numbers follow those of the staging. What such a body receives belongs to the links that make its frame.
+   */
+  readonly made: ReadonlyMap<number, IAutoMovieResolvedFrame>;
 }

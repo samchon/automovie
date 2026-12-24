@@ -1,4 +1,8 @@
-import type { IAutoMovieDirections, IAutoMovieFrameReference, IAutoMovieInstantReference } from "@automovie/interface";
+import type {
+  IAutoMovieDirections,
+  IAutoMovieFrameReference,
+  IAutoMovieInstantReference,
+} from "@automovie/interface";
 
 /** The end stands on a stated place. */
 export interface IAutoMovieMotionBearingOn {

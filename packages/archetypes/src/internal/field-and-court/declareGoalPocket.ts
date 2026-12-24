@@ -8,9 +8,6 @@ import type {
 import type { AutoMovieArchetypeFieldGoal } from "../../models/sport/field/AutoMovieArchetypeFieldGoal";
 import type { AutoMovieArchetypeGoal } from "../../models/sport/field/AutoMovieArchetypeGoal";
 
-type Bound<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeGoal.Dimension>;
-type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeGoal.Dimension>;
-
 /**
  * The stays behind a goal's mouth and the four nets between them: over the top,
  * down the rear and one on each side.
@@ -120,3 +117,6 @@ export function declareGoalPocket(
     ],
   };
 }
+type Bound<T> = IAutoMovieModelDeclaration.IBind<T, AutoMovieArchetypeGoal.Dimension>;
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, AutoMovieArchetypeGoal.Dimension>;

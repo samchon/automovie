@@ -62,7 +62,10 @@ export function encodeWave(
     view.setUint16(36, 22, true);
     view.setUint16(38, 8 * width, true);
     // The mask of places at 40 stays zero. The identifier of the samples follows it.
-    bytes.set([float ? 3 : 1, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113], 44);
+    bytes.set(
+      [float ? 3 : 1, 0, 0, 0, 0, 0, 16, 0, 128, 0, 0, 170, 0, 56, 155, 113],
+      44,
+    );
   }
   if (float) {
     tag(20 + format, "fact");

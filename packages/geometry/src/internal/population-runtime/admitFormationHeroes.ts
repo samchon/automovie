@@ -2,8 +2,6 @@ import type { IAutoMovieFormationDesign } from "@automovie/interface";
 
 import type { TellPopulation } from "./TellPopulation";
 
-
-
 /**
  * The hero overrides of a formation that can be kept, in their order.
  *

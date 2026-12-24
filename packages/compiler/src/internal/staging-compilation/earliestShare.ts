@@ -3,9 +3,6 @@ import type { AutoMovieKinematicsEasedStep } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";
 
-/** Halvings after which two shares are the same number. */
-const HALVINGS: number = 52;
-
 /**
  * Find the earliest share of its movement at which a freedom may meet its target, so that
  * what it still runs behind it fits into its room.
@@ -23,10 +20,14 @@ export function earliestShare(
   way: number,
   room: number,
 ): IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> {
-  const shape = (share: number): IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> =>
+  const shape = (
+    share: number,
+  ): IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> =>
     passes.shapeStep({ peak, meets: { type: "share", share } });
   const done: number = way / (way + room);
-  let found: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shape(peak);
+  let found: IAutoMovieStagingResult<AutoMovieKinematicsEasedStep.IStep> = shape(
+    peak,
+  );
   if (!found.success || found.value.done >= done) return found;
   let low: number = peak;
   let high: number = 1;
@@ -39,3 +40,6 @@ export function earliestShare(
   }
   return shape(high);
 }
+
+/** Halvings after which two shares are the same number. */
+const HALVINGS: number = 52;

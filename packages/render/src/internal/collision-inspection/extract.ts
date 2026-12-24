@@ -15,7 +15,11 @@ export function extract(input: ITopologyInput): ICollisionTopology | null {
   const start: number = Math.max(0, input.start);
   const end: number = Math.min(total, start + input.count);
   if (end <= start || (end - start) % 3 !== 0 || start % 3 !== 0) return null;
-  const { triangles, vertices, closes } = readTriangleConnectivity(index, start, end);
+  const { triangles, vertices, closes } = readTriangleConnectivity(
+    index,
+    start,
+    end,
+  );
   const bounds: THREE.Box3 = new THREE.Box3();
   const point: THREE.Vector3 = new THREE.Vector3();
   for (const vertex of vertices) {

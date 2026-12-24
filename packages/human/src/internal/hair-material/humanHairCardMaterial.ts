@@ -24,7 +24,10 @@ export function humanHairCardMaterial(
   pictures: { readonly shade: string; readonly flow: string; readonly cutoff: number },
 ): IAutoMovieMaterial {
   const surface: IAutoMovieMaterial = humanHairMaterial(color, true);
-  const flow: IAutoMovieTextureReference = bindHumanHairPicture(pictures.flow, "linear");
+  const flow: IAutoMovieTextureReference = bindHumanHairPicture(
+    pictures.flow,
+    "linear",
+  );
   return {
     ...surface,
     id: "hair.cards",

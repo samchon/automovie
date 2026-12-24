@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerLocation,
+} from "@automovie/interface";
 
 import { renderPath } from "./renderPath";
 
@@ -12,8 +15,17 @@ export function finding<Kind extends string>(
   fix: string,
 ): IAutoMovieCompilerFinding<Kind> {
   return {
-    domain: "compiler", producer: "compiler", kind, severity: "error",
-    segments: [...segments], path: renderPath(segments), sources: structuredClone(sources), iterations: [],
-    value, expected, reason, fix,
+    domain: "compiler",
+    producer: "compiler",
+    kind,
+    severity: "error",
+    segments: [...segments],
+    path: renderPath(segments),
+    sources: structuredClone(sources),
+    iterations: [],
+    value,
+    expected,
+    reason,
+    fix,
   };
 }

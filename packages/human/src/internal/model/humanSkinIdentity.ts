@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 
 import { PREPARED_SKIN_VERSION } from "../skin-rig/archive/PREPARED_SKIN_VERSION";
 import { digestHumanSkinTables } from "../skin-rig/archive/digestHumanSkinTables";

@@ -49,17 +49,41 @@ export function halveCoverageMipmap(
       const c: number = 4 * (row1 + column0);
       const d: number = 4 * (row1 + column1);
       const r: number =
-        top * (left * decoded[srcData[a]!]! + rightWeight * decoded[srcData[b]!]!) +
-        bottom * (left * decoded[srcData[c]!]! + rightWeight * decoded[srcData[d]!]!);
+        top * (left * decoded[srcData[a]!]! +
+          rightWeight * decoded[srcData[b]!]!) +
+        bottom * (left * decoded[srcData[c]!]! +
+          rightWeight * decoded[srcData[d]!]!);
       const g: number =
-        top * (left * decoded[srcData[a + 1]!]! + rightWeight * decoded[srcData[b + 1]!]!) +
-        bottom * (left * decoded[srcData[c + 1]!]! + rightWeight * decoded[srcData[d + 1]!]!);
+        top * (left * decoded[srcData[a +
+          1]!]! +
+          rightWeight * decoded[srcData[b +
+          1]!]!) +
+        bottom * (left * decoded[srcData[c +
+          1]!]! +
+          rightWeight * decoded[srcData[d +
+          1]!]!);
       const bl: number =
-        top * (left * decoded[srcData[a + 2]!]! + rightWeight * decoded[srcData[b + 2]!]!) +
-        bottom * (left * decoded[srcData[c + 2]!]! + rightWeight * decoded[srcData[d + 2]!]!);
+        top * (left * decoded[srcData[a +
+          2]!]! +
+          rightWeight * decoded[srcData[b +
+          2]!]!) +
+        bottom * (left * decoded[srcData[c +
+          2]!]! +
+          rightWeight * decoded[srcData[d +
+          2]!]!);
       const alpha: number =
-        top * (left * (srcData[a + 3]! / 255) + rightWeight * (srcData[b + 3]! / 255)) +
-        bottom * (left * (srcData[c + 3]! / 255) + rightWeight * (srcData[d + 3]! / 255));
+        top * (left * (srcData[a +
+          3]! /
+          255) +
+          rightWeight * (srcData[b +
+          3]! /
+          255)) +
+        bottom * (left * (srcData[c +
+          3]! /
+          255) +
+          rightWeight * (srcData[d +
+          3]! /
+          255));
       color.setRGB(r, g, bl).getRGB(encoded, space);
       const i: number = 4 * (y * width + x);
       result[i] = Math.round(255 * encoded.r);

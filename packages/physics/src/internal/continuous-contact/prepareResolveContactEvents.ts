@@ -14,6 +14,9 @@ export function prepareResolveContactEvents(
   input: Omit<IAutoMovieResolveContactEvents.IInput, "start" | "end">,
 ): (start: number, end: number) => IAutoMovieResolveContactEvents.IEvent[] {
   const resolve = prepareResolveContactEventsCertified(input);
-  return (start: number, end: number): IAutoMovieResolveContactEvents.IEvent[] =>
+  return (
+    start: number,
+    end: number,
+  ): IAutoMovieResolveContactEvents.IEvent[] =>
     resolve(start, end).events;
 }

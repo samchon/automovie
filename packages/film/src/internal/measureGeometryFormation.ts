@@ -1,9 +1,7 @@
-import { AutoMovieGeometryPopulationFormation, AutoMovieGeometryResultOperations } from "@automovie/geometry";
-import { prepareResolveCameraAt } from "./camera-moves/prepareResolveCameraAt";
-import { placeTransformedPoint } from "./film-shared/placeTransformedPoint";
-import { projectToNdc } from "./camera-projection/projectToNdc";
-import { preparePerspectiveFrustumSphere } from "./camera-projection/preparePerspectiveFrustumSphere";
-import { resolveDeliveryCrop } from "./camera-projection/resolveDeliveryCrop";
+import {
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import {
   IAutoMovieCompiledShotSource,
   IAutoMovieGeometryResult,
@@ -24,7 +22,12 @@ import {
   type IAutoMovieTransform,
 } from "@automovie/interface";
 
+import { prepareResolveCameraAt } from "./camera-moves/prepareResolveCameraAt";
+import { preparePerspectiveFrustumSphere } from "./camera-projection/preparePerspectiveFrustumSphere";
+import { projectToNdc } from "./camera-projection/projectToNdc";
+import { resolveDeliveryCrop } from "./camera-projection/resolveDeliveryCrop";
 import { createGeometryActorReader } from "./createGeometryActorReader";
+import { placeTransformedPoint } from "./film-shared/placeTransformedPoint";
 import { prepareGeometryGround } from "./prepareGeometryGround";
 
 /**
@@ -230,7 +233,8 @@ export function measureGeometryFormation(
       4096 *
       Number.EPSILON *
       Math.max(1, Math.abs(x), Math.abs(y), Math.abs(z));
-    if (sample.walkable === false || gap > Math.max(rounding, tolerance)) ++groundViolations;
+    if (sample.walkable === false || gap > Math.max(rounding, tolerance))
+      ++groundViolations;
   }
 
   const bounds: IAutoMovieFormationBounds = AutoMovieGeometryPopulationFormation.prepareTransformFormationBounds(
@@ -425,10 +429,7 @@ export function measureGeometryFormation(
     const point: IAutoMovieVector3 =
         source.poseRoot === null
           ? formed.translation
-          : placeTransformedPoint(
-              formed,
-              source.poseRoot.translation,
-            );
+          : placeTransformedPoint(formed, source.poseRoot.translation);
     const projectionRadius: number =
         runtime.projectionRadius *
         Math.max(
@@ -449,7 +450,9 @@ export function measureGeometryFormation(
           expected: "At least one level of detail",
           fix: "Give the model of the formation a level of detail and compile again.",
         },
-      ).errors.map((finding: IAutoMovieGeometryError): IAutoMovieGeometryError => ({ ...finding, severity: "warning" }));
+      ).errors.map((
+        finding: IAutoMovieGeometryError,
+      ): IAutoMovieGeometryError => ({ ...finding, severity: "warning" }));
 
   return {
     success: true,

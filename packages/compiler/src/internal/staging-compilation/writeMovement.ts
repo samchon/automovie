@@ -1,4 +1,8 @@
-import type { IAutoMovieStagedLoose, IAutoMovieStagedMotion, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagedLoose,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsMotionWriting } from "@automovie/kinematics";
 
 import type { ILooseRun } from "./ILooseRun";
@@ -26,10 +30,14 @@ export function writeMovement(
 ): IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null> {
   const { passes, staging, schedule } = timed;
   const stored: Map<number, IAutoMovieStagedLoose[]> = new Map();
-  for (const { body, parts } of props.loose.flatMap(({ loose }) => loose)) stored.set(body, [...(stored.get(body) ?? []), ...parts]);
+  for (const { body, parts } of props.loose.flatMap(({ loose }) => loose))
+    stored.set(body, [...(stored.get(body) ?? []), ...parts]);
   for (const { body, parts } of stiffLoose(staging, schedule)) {
     const known: readonly IAutoMovieStagedLoose[] = stored.get(body) ?? [];
-    stored.set(body, [...known, ...parts.filter(({ part }) => !known.some((one) => one.part === part))]);
+    stored.set(body, [
+      ...known,
+      ...parts.filter(({ part }) => !known.some((one) => one.part === part)),
+    ]);
   }
   const loose: readonly AutoMovieKinematicsMotionWriting.ILoose[] = [...stored]
     .sort(([a], [b]) => a - b)
@@ -43,7 +51,10 @@ export function writeMovement(
       pieces,
       masses,
       loose,
-      events: [...impactsOfRuns(staging, props.loose), ...eventsOfImpacts(timed, pieces, props.end ?? Infinity)],
+      events: [
+        ...impactsOfRuns(staging, props.loose),
+        ...eventsOfImpacts(timed, pieces, props.end ?? Infinity),
+      ],
       ...(props.end === undefined ? {} : { end: props.end }),
     }),
   );

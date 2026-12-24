@@ -56,7 +56,9 @@ export namespace AutoMovieMotionHumanEmote {
    */
   export function victoryCelebrate(props: IVictory): IAutoMovieMotionHumanPlay {
     const { shakes, spin, approach, hold, retract, manner, body } = props;
-    const leap = spin === undefined ? undefined : leapt("strokeEnd", spin, "landedLeave");
+    const leap = spin === undefined
+      ? undefined
+      : leapt("strokeEnd", spin, "landedLeave");
     const { clock, operations } = handPhrase({
       beats: [
         {
@@ -144,20 +146,40 @@ export namespace AutoMovieMotionHumanEmote {
   /** Triumphs. The numbers are authored choices. */
   export const VICTORIES = {
     standing: {
-      shakes: { count: 4, cycle: 0.28 }, approach: 0.35, hold: 0.8, retract: 0.6,
-      body: { face: GESTURE_FACES.grin, angles: { chest: [-8, 0, 0], head: [-12, 0, 0] } },
+      shakes: { count: 4, cycle: 0.28 },
+      approach: 0.35,
+      hold: 0.8,
+      retract: 0.6,
+      body: {
+        face: GESTURE_FACES.grin,
+        angles: { chest: [-8, 0, 0], head: [-12, 0, 0] },
+      },
     },
     spinning: {
-      shakes: { count: 3, cycle: 0.28 }, approach: 0.35, hold: 0.7, retract: 0.6,
+      shakes: { count: 3, cycle: 0.28 },
+      approach: 0.35,
+      hold: 0.7,
+      retract: 0.6,
       spin: { twists: 1, crouch: 0.3, push: 0.2, apex: 0.25, recover: 0.4 },
-      body: { face: GESTURE_FACES.grin, angles: { chest: [-6, 0, 0], head: [-8, 0, 0] } },
+      body: {
+        face: GESTURE_FACES.grin,
+        angles: { chest: [-6, 0, 0], head: [-8, 0, 0] },
+      },
     },
   } as const satisfies Record<string, IVictory>;
 
   /** The arms almost stretched in a V, and a little bent and lower at the far end. */
   const RAISED = {
-    at: { from: { reach: { out: 75, up: 62, stretch: 0.95 } }, fingers: { x: 0.35, y: 1, z: 0 }, palm: { x: -0.3, y: 0, z: 1 } },
-    to: { from: { reach: { out: 70, up: 54, stretch: 0.85 } }, fingers: { x: 0.25, y: 1, z: 0.2 }, palm: { x: -0.3, y: 0, z: 1 } },
+    at: {
+      from: { reach: { out: 75, up: 62, stretch: 0.95 } },
+      fingers: { x: 0.35, y: 1, z: 0 },
+      palm: { x: -0.3, y: 0, z: 1 },
+    },
+    to: {
+      from: { reach: { out: 70, up: 54, stretch: 0.85 } },
+      fingers: { x: 0.25, y: 1, z: 0.2 },
+      palm: { x: -0.3, y: 0, z: 1 },
+    },
   } as const satisfies IFists;
 
   /**
@@ -170,10 +192,16 @@ export namespace AutoMovieMotionHumanEmote {
   export function jumpForJoy(props: IJumpForJoy): IAutoMovieMotionHumanPlay {
     const { leap, up, back, manner, body } = props;
     const { beats, base, work } = leapt("start", leap, "end");
-    const open = (fingers: "eased" | "count5", at: IHandPlace): readonly Hand[] =>
+    const open = (
+      fingers: "eased" | "count5",
+      at: IHandPlace,
+    ): readonly Hand[] =>
       SIDES.map((side): Hand => ({ side, fingers, at }));
     const { clock, operations } = handPhrase({
-      beats: beats(open("count5", { ...UP, ...up }), open("eased", { ...SWUNG_BACK, ...back })),
+      beats: beats(
+        open("count5", { ...UP, ...up }),
+        open("eased", { ...SWUNG_BACK, ...back }),
+      ),
       retract: leap.recover,
     });
     return supportedPlay({
@@ -181,7 +209,11 @@ export namespace AutoMovieMotionHumanEmote {
       ...(manner === undefined ? {} : { manner }),
       phases: clock.phases,
       base,
-      work: [...work, ...operations, ...besides({ ...body, reached: "airborne", leave: "landed" })],
+      work: [
+        ...work,
+        ...operations,
+        ...besides({ ...body, reached: "airborne", leave: "landed" }),
+      ],
       decisive: "airborne",
     });
   }
@@ -202,19 +234,29 @@ export namespace AutoMovieMotionHumanEmote {
   export const JUMPS_FOR_JOY = {
     glad: {
       leap: { crouch: 0.35, push: 0.22, apex: 0.18, recover: 0.6 },
-      body: { face: GESTURE_FACES.smile, angles: { chest: [-6, 0, 0], head: [-8, 0, 0] } },
+      body: {
+        face: GESTURE_FACES.smile,
+        angles: { chest: [-6, 0, 0], head: [-8, 0, 0] },
+      },
     },
     ecstatic: {
       leap: { crouch: 0.4, push: 0.24, apex: 0.35, recover: 0.7 },
-      body: { face: GESTURE_FACES.grin, angles: { chest: [-10, 0, 0], head: [-14, 0, 0] } },
+      body: {
+        face: GESTURE_FACES.grin,
+        angles: { chest: [-10, 0, 0], head: [-14, 0, 0] },
+      },
     },
   } as const satisfies Record<string, IJumpForJoy>;
 
   const SWUNG_BACK = {
-    from: { reach: { out: 160, up: -60, stretch: 0.93 } }, fingers: { x: 0.1, y: -0.8, z: -0.6 }, palm: { x: -1, y: 0, z: 0 },
+    from: { reach: { out: 160, up: -60, stretch: 0.93 } },
+    fingers: { x: 0.1, y: -0.8, z: -0.6 },
+    palm: { x: -1, y: 0, z: 0 },
   } as const satisfies IHandPlace;
   const UP = {
-    from: { reach: { out: 70, up: 66, stretch: 0.96 } }, fingers: { x: 0.3, y: 1, z: 0 }, palm: { x: -0.2, y: 0, z: 1 },
+    from: { reach: { out: 70, up: 66, stretch: 0.96 } },
+    fingers: { x: 0.3, y: 1, z: 0 },
+    palm: { x: -0.2, y: 0, z: 1 },
   } as const satisfies IHandPlace;
 
   /**
@@ -226,7 +268,9 @@ export namespace AutoMovieMotionHumanEmote {
    * @returns The play. The fists are clenched at `stroke` and shake to `strokeEnd`. The
    *   foot lands at `stomp1`, `stomp2` and so on, and the rage goes from `vented`.
    */
-  export function angryTantrum(props: IAngryTantrum): IAutoMovieMotionHumanPlay {
+  export function angryTantrum(
+    props: IAngryTantrum,
+  ): IAutoMovieMotionHumanPlay {
     const { shakes, stompFoot, stomps, thrust, approach, hold, retract, manner, body } = props;
     const { count, lift, load, stamp, rest } = stomps;
     const { clock, operations } = handPhrase({
@@ -242,9 +286,15 @@ export namespace AutoMovieMotionHumanEmote {
       retract,
     });
     const rows = Array.from({ length: count }, (_, i) => ({
-      leave: i === 0 ? "loaded" : `stomp${i}Leave`, time: `stomp${i + 1}`, end: `stomp${i + 1}Leave`,
+      leave: i === 0 ? "loaded" : `stomp${i}Leave`,
+      time: `stomp${i + 1}`,
+      end: `stomp${i + 1}Leave`,
     }));
-    const over = (time: string, share: number) => ({ time, side: AutoMovieMotionHumanSide.other(stompFoot), share });
+    const over = (time: string, share: number) => ({
+      time,
+      side: AutoMovieMotionHumanSide.other(stompFoot),
+      share,
+    });
     return supportedPlay({
       name: "angryTantrum",
       ...(manner === undefined ? {} : { manner }),
@@ -276,7 +326,8 @@ export namespace AutoMovieMotionHumanEmote {
   }
 
   /** The parameters of {@link angryTantrum}. */
-  export interface IAngryTantrum extends Pick<Gesture, "manner" | "body">, IShaken {
+  export interface IAngryTantrum
+    extends Pick<Gesture, "manner" | "body">, IShaken {
     /** The fists are clenched down at the `sides`, or `raised` before the shoulders. */
     readonly fists: keyof typeof CLENCHED;
 
@@ -380,36 +431,38 @@ export namespace AutoMovieMotionHumanEmote {
 
   const CLENCHED = {
     raised: {
-      at: { out: 1.35, up: 0.35, ahead: 0.75, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.8, y: 0, z: -0.4 } },
-      to: { out: 1.35, up: 0.2, ahead: 0.85, fingers: { x: 0, y: 1, z: 0.35 }, palm: { x: -0.8, y: 0, z: -0.4 } },
+      at: {
+        out: 1.35,
+        up: 0.35,
+        ahead: 0.75,
+        fingers: { x: 0, y: 1, z: 0.1 },
+        palm: { x: -0.8, y: 0, z: -0.4 },
+      },
+      to: {
+        out: 1.35,
+        up: 0.2,
+        ahead: 0.85,
+        fingers: { x: 0, y: 1, z: 0.35 },
+        palm: { x: -0.8, y: 0, z: -0.4 },
+      },
     },
     sides: {
-      at: { out: 1.6, up: -1.35, ahead: 0.05, fingers: { x: 0.1, y: -1, z: 0.1 }, palm: { x: -1, y: 0, z: 0 } },
-      to: { out: 1.65, up: -1.33, ahead: 0.08, fingers: { x: 0.15, y: -1, z: 0.1 }, palm: { x: -1, y: 0, z: 0 } },
+      at: {
+        out: 1.6,
+        up: -1.35,
+        ahead: 0.05,
+        fingers: { x: 0.1, y: -1, z: 0.1 },
+        palm: { x: -1, y: 0, z: 0 },
+      },
+      to: {
+        out: 1.65,
+        up: -1.33,
+        ahead: 0.08,
+        fingers: { x: 0.15, y: -1, z: 0.1 },
+        palm: { x: -1, y: 0, z: 0 },
+      },
     },
   } as const satisfies Record<string, IFists>;
-
-  /** The two ends of a shake of the fists. */
-  interface IFists {
-    readonly at: IHandPlace;
-    readonly to: IHandPlace;
-  }
-
-  /** Both fists at one end of their shake, which goes to the other. */
-  function fists(own: IFists, { at, to }: IShaken): readonly Hand[] {
-    return SIDES.map((side): Hand => ({
-      side, surface: "fist", fingers: "fist", at: { ...own.at, ...at }, to: { ...own.to, ...to },
-    }));
-  }
-
-  /** The forehead this many head radii ahead of where it is, with the face level. */
-  function thrown(headRadius: number): IAutoMovieMotionFrameTarget {
-    const from = { type: "site", site: "forehead" } as const;
-    return {
-      type: "proportional", of: { type: "link", link: "chest" }, axes: "heading",
-      x: { from }, y: { from }, z: { from, shares: { headRadius } },
-    };
-  }
 
   /**
    * Welcome somebody with open arms, stepping toward them.
@@ -424,7 +477,13 @@ export namespace AutoMovieMotionHumanEmote {
     return stancePlay({
       name: "welcomeOpenArms",
       stance: props,
-      hands: SIDES.map((side): Hand => ({ side, fingers: "eased", at: { ...OPENED[props.width], ...props.at } })),
+      hands: SIDES.map(
+        (side): Hand => ({
+          side,
+          fingers: "eased",
+          at: { ...OPENED[props.width], ...props.at },
+        }),
+      ),
     });
   }
 
@@ -441,6 +500,38 @@ export namespace AutoMovieMotionHumanEmote {
 
     /** The face, the bearing and the eyes on the guest. */
     readonly body: besides.IBody & { readonly gaze: NonNullable<besides.IBody["gaze"]> };
+  }
+
+  /** The two ends of a shake of the fists. */
+  interface IFists {
+    readonly at: IHandPlace;
+    readonly to: IHandPlace;
+  }
+
+  /** Both fists at one end of their shake, which goes to the other. */
+  function fists(own: IFists, { at, to }: IShaken): readonly Hand[] {
+    return SIDES.map(
+      (side): Hand => ({
+        side,
+        surface: "fist",
+        fingers: "fist",
+        at: { ...own.at, ...at },
+        to: { ...own.to, ...to },
+      }),
+    );
+  }
+
+  /** The forehead this many head radii ahead of where it is, with the face level. */
+  function thrown(headRadius: number): IAutoMovieMotionFrameTarget {
+    const from = { type: "site", site: "forehead" } as const;
+    return {
+      type: "proportional",
+      of: { type: "link", link: "chest" },
+      axes: "heading",
+      x: { from },
+      y: { from },
+      z: { from, shares: { headRadius } },
+    };
   }
 
   /** Welcomes, stepping with the left foot. The numbers are authored choices. */
@@ -460,8 +551,20 @@ export namespace AutoMovieMotionHumanEmote {
   } as const satisfies Record<string, Omit<IWelcome, "body"> & { readonly body: Omit<besides.IBody, "gaze"> }>;
 
   const OPENED = {
-    chest: { out: 2.1, up: -0.1, ahead: 0.9, fingers: { x: 0.4, y: 0.1, z: 1 }, palm: { x: -0.3, y: 1, z: 0.4 } },
-    wide: { out: 3, up: 0.3, ahead: 0.8, fingers: { x: 0.9, y: 0.2, z: 0.6 }, palm: { x: -0.5, y: 0.4, z: 0.9 } },
+    chest: {
+      out: 2.1,
+      up: -0.1,
+      ahead: 0.9,
+      fingers: { x: 0.4, y: 0.1, z: 1 },
+      palm: { x: -0.3, y: 1, z: 0.4 },
+    },
+    wide: {
+      out: 3,
+      up: 0.3,
+      ahead: 0.8,
+      fingers: { x: 0.9, y: 0.2, z: 0.6 },
+      palm: { x: -0.5, y: 0.4, z: 0.9 },
+    },
   } as const satisfies Record<string, IHandPlace>;
 
   /**
@@ -558,21 +661,41 @@ export namespace AutoMovieMotionHumanEmote {
    *   hips or a skirt reach past this place. Then the hands name the lower back alone and
    *   these beats go.
    */
-  const BEHIND_HIPS: readonly Hand[] = SIDES.map((side): Hand => ({
-    side,
-    at: {
-      from: { side: "hip" }, out: 0.5, up: -0.2, ahead: -0.45,
-      fingers: { x: 0, y: -1, z: -0.2 }, palm: { x: -1, y: 0, z: 0 },
-    },
-  }));
+  const BEHIND_HIPS: readonly Hand[] = SIDES.map(
+    (side): Hand => ({
+      side,
+      at: {
+        from: { side: "hip" },
+        out: 0.5,
+        up: -0.2,
+        ahead: -0.45,
+        fingers: { x: 0, y: -1, z: -0.2 },
+        palm: { x: -1, y: 0, z: 0 },
+      },
+    }),
+  );
 
   const BEHIND: readonly Hand[] = [
-    { side: "left", surface: "handBack", touch: true, at: { type: "site", site: "lowerBack" } },
-    { side: "right", surface: "handBack", touch: true, at: { type: "site", site: "palmLeft" } },
+    {
+      side: "left",
+      surface: "handBack",
+      touch: true,
+      at: { type: "site", site: "lowerBack" },
+    },
+    {
+      side: "right",
+      surface: "handBack",
+      touch: true,
+      at: { type: "site", site: "palmLeft" },
+    },
   ];
   const HEM = {
-    from: { region: "abdomen" }, out: 0.2, up: -0.55, ahead: 0.3,
-    fingers: { x: -0.5, y: -0.8, z: 0.3 }, palm: { x: 0, y: 0, z: -1 },
+    from: { region: "abdomen" },
+    out: 0.2,
+    up: -0.55,
+    ahead: 0.3,
+    fingers: { x: -0.5, y: -0.8, z: 0.3 },
+    palm: { x: 0, y: 0, z: -1 },
   } as const satisfies IHandPlace;
 
   /**
@@ -582,12 +705,23 @@ export namespace AutoMovieMotionHumanEmote {
    * @returns The play. The face is covered from `stroke` to `strokeLeave`. With a peek the
    *   fingers are apart from `peeked` to `peekedLeave`.
    */
-  export function embarrassedCover(props: IEmbarrassed): IAutoMovieMotionHumanPlay {
+  export function embarrassedCover(
+    props: IEmbarrassed,
+  ): IAutoMovieMotionHumanPlay {
     const { cover, lie, peek, approach, hold, retract, manner, body, sway } = props;
-    const covering = (fingers: handDigits.Fingers): readonly Hand[] => SIDES.map((side): Hand => ({
-      side, touch: true, fingers,
-      at: laidPlace(side, { ...COVERED[cover], ...lie, region: sided("cheek", side), link: "head" }),
-    }));
+    const covering = (fingers: handDigits.Fingers): readonly Hand[] => SIDES.map(
+      (side): Hand => ({
+        side,
+        touch: true,
+        fingers,
+        at: laidPlace(side, {
+          ...COVERED[cover],
+          ...lie,
+          region: sided("cheek", side),
+          link: "head",
+        }),
+      }),
+    );
     const leave: string = peek === undefined ? "strokeLeave" : "peekedLeave";
     const { clock, operations } = handPhrase({
       beats: [
@@ -606,7 +740,9 @@ export namespace AutoMovieMotionHumanEmote {
       work: [
         ...operations,
         AutoMovieMotionHumanPose.add<string>({
-          angles: { spine: [0, sway.degrees, 0] }, start: "stroke", end: "strokeLeave",
+          angles: { spine: [0, sway.degrees, 0] },
+          start: "stroke",
+          end: "strokeLeave",
           repeat: { count: sway.count, opposite: true },
         }),
         ...besides({ ...body, reached: "stroke", leave }),
@@ -719,13 +855,25 @@ export namespace AutoMovieMotionHumanEmote {
     recovered: "landedLeave" | "end",
   ) {
     const launch = { type: "course", apex } as const;
-    const course = { start: "airborne", end: "landed", launch, landing: "feet" } as const;
+    const course = {
+      start: "airborne",
+      end: "landed",
+      launch,
+      landing: "feet",
+    } as const;
     const flight: IAutoMovieMotionHumanOperand<string> = twists === undefined
       ? AutoMovieMotionHumanFlight.arc<string>(course)
-      : AutoMovieMotionHumanFlight.rotate<string>({ ...course, turns: { somersaults: 0, twists }, shape: "straight" });
+      : AutoMovieMotionHumanFlight.rotate<string>({
+          ...course,
+          turns: { somersaults: 0, twists },
+          shape: "straight",
+        });
     return {
       /** The hands at the bottom of the crouch and in the air; they stay as they were where none is named. */
-      beats: (airborne: readonly Hand[], crouched: readonly Hand[] = []): readonly IHandPhrase.IBeat[] => [
+      beats: (
+        airborne: readonly Hand[],
+        crouched: readonly Hand[] = [],
+      ): readonly IHandPhrase.IBeat[] => [
         { name: "crouched", hands: crouched, approach: crouch },
         { name: "airborne", hands: airborne, approach: push },
         {

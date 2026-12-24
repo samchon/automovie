@@ -1,4 +1,9 @@
-import type { IAutoMovieModelProducts, IAutoMovieResolvedRig, IAutoMovieRestFrame, IAutoMovieSkeleton } from "@automovie/interface";
+import type {
+  IAutoMovieModelProducts,
+  IAutoMovieResolvedRig,
+  IAutoMovieRestFrame,
+  IAutoMovieSkeleton,
+} from "@automovie/interface";
 
 /** The body of a staging that a drawn model shows. */
 export interface IAutoMovieRenderBody {

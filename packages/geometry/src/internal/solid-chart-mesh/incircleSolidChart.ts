@@ -1,17 +1,11 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
 
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
 import { incircle } from "../binary64/incircle";
 import { SOLID_CHART_LARGEST_DIFFERENCE } from "./SOLID_CHART_LARGEST_DIFFERENCE";
 import { SOLID_CHART_SMALLEST_DIFFERENCE } from "./SOLID_CHART_SMALLEST_DIFFERENCE";
 
 const finiteBinary64Grid = AutoMovieGeometryBinary64Operations.finiteBinary64Grid;
-
-// Any nonzero coordinate difference inside [1e-65, 1e65] guarantees every
-// degree-4 product in Shewchuk's exact incircle expansion stays well inside
-// normal binary64 range [2^-1022, 2^1023] with zero overflow or underflow.
-const SHEWCHUK_MIN_DIFF: number = 1e-65;
-const SHEWCHUK_MAX_DIFF: number = 1e65;
 
 export function incircleSolidChart(
   a: Readonly<AutoMovieVector2Tuple>,
@@ -56,12 +50,24 @@ export function incircleSolidChart(
   // leaves it, and a zero difference is exact. Other inputs take the exact path.
   if (
     Math.abs(determinant) > bound &&
-    (adx === 0 || (aadx >= SOLID_CHART_SMALLEST_DIFFERENCE && aadx <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
-    (ady === 0 || (aady >= SOLID_CHART_SMALLEST_DIFFERENCE && aady <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
-    (bdx === 0 || (abdx >= SOLID_CHART_SMALLEST_DIFFERENCE && abdx <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
-    (bdy === 0 || (abdy >= SOLID_CHART_SMALLEST_DIFFERENCE && abdy <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
-    (cdx === 0 || (acdx >= SOLID_CHART_SMALLEST_DIFFERENCE && acdx <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
-    (cdy === 0 || (acdy >= SOLID_CHART_SMALLEST_DIFFERENCE && acdy <= SOLID_CHART_LARGEST_DIFFERENCE))
+    (adx === 0 ||
+      (aadx >= SOLID_CHART_SMALLEST_DIFFERENCE &&
+      aadx <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
+    (ady === 0 ||
+      (aady >= SOLID_CHART_SMALLEST_DIFFERENCE &&
+      aady <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
+    (bdx === 0 ||
+      (abdx >= SOLID_CHART_SMALLEST_DIFFERENCE &&
+      abdx <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
+    (bdy === 0 ||
+      (abdy >= SOLID_CHART_SMALLEST_DIFFERENCE &&
+      abdy <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
+    (cdx === 0 ||
+      (acdx >= SOLID_CHART_SMALLEST_DIFFERENCE &&
+      acdx <= SOLID_CHART_LARGEST_DIFFERENCE)) &&
+    (cdy === 0 ||
+      (acdy >= SOLID_CHART_SMALLEST_DIFFERENCE &&
+      acdy <= SOLID_CHART_LARGEST_DIFFERENCE))
   )
     return determinant > 0 ? 1 : -1;
   if (
@@ -84,7 +90,16 @@ export function incircleSolidChart(
     );
     return exactShewchuk > 0 ? 1 : exactShewchuk < 0 ? -1 : 0;
   }
-  const n: bigint[] = finiteBinary64Grid([a[0], a[1], b[0], b[1], c[0], c[1], dx, dy]);
+  const n: bigint[] = finiteBinary64Grid([
+    a[0],
+    a[1],
+    b[0],
+    b[1],
+    c[0],
+    c[1],
+    dx,
+    dy,
+  ]);
   const x0: bigint = n[0]! - n[6]!;
   const y0: bigint = n[1]! - n[7]!;
   const x1: bigint = n[2]! - n[6]!;
@@ -97,3 +112,9 @@ export function incircleSolidChart(
     (x2 * x2 + y2 * y2) * (x0 * y1 - x1 * y0);
   return exact > 0n ? 1 : exact < 0n ? -1 : 0;
 }
+// Any nonzero coordinate difference inside [1e-65, 1e65] guarantees every
+// degree-4 product in Shewchuk's exact incircle expansion stays well inside
+// normal binary64 range [2^-1022, 2^1023] with zero overflow or underflow.
+const SHEWCHUK_MIN_DIFF: number = 1e-65;
+
+const SHEWCHUK_MAX_DIFF: number = 1e65;

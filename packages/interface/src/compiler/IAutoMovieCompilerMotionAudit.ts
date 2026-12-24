@@ -17,7 +17,6 @@ import type {
   IAutoMovieResult,
   IAutoMovieSkeleton,
 } from "..";
-
 import type { IAutoMovieCompilerMotion } from "./IAutoMovieCompilerMotion";
 
 /**

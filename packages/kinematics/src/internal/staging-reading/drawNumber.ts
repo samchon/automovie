@@ -1,5 +1,11 @@
-import { AutoMovieGeometryMath as GeometryMath, AutoMovieGeometryRandom } from "@automovie/geometry";
-import type { IAutoMovieNumberDrawn, IAutoMovieStagingManner } from "@automovie/interface";
+import {
+  AutoMovieGeometryRandom,
+  AutoMovieGeometryMath as GeometryMath,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieNumberDrawn,
+  IAutoMovieStagingManner,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingEntry } from "./IReadingEntry";
@@ -21,7 +27,12 @@ import { statementBodyIds } from "./statementBodyIds";
  * @param segments Where the number is written, in the statement or in a manner.
  * @returns Its mean without a seed, and `null` with the fault in the report.
  */
-export function drawNumber(reading: IReading, entry: IReadingEntry, segments: ReadingPath, value: IAutoMovieNumberDrawn): number | null {
+export function drawNumber(
+  reading: IReading,
+  entry: IReadingEntry,
+  segments: ReadingPath,
+  value: IAutoMovieNumberDrawn,
+): number | null {
   const { report } = reading;
   const { law, mean, deviation, most = Infinity, per } = value;
   const sound: readonly boolean[] = [
@@ -30,35 +41,61 @@ export function drawNumber(reading: IReading, entry: IReadingEntry, segments: Re
     law !== "lognormal" || checkNumber(report, [...segments, "mean"], mean, { above: 0 }),
   ];
   if (sound.includes(false)) return null;
-  const holder: IReadingEntry = holds(entry) ? entry : reading.manners.find(holds)!;
-  const seeded: readonly IReadingEntry[] = holder.node.type === "manner" ? [holder]
-    : value.seed === undefined ? findManners(reading, entry, ({ seed: own }): boolean => own !== undefined) : [];
-  const manner: IReadingEntry | null = holder.node.type === "manner" ? holder : admitManner(reading, entry, segments, "a seed", seeded);
-  const { seed: general, body } = (manner?.node ?? {}) as Partial<IAutoMovieStagingManner>;
+  const holder: IReadingEntry = holds(entry)
+    ? entry
+    : reading.manners.find(holds)!;
+  const seeded: readonly IReadingEntry[] = holder.node.type === "manner"
+    ? [holder]
+    : value.seed === undefined
+      ? findManners(
+          reading,
+          entry,
+          ({ seed: own }): boolean => own !== undefined,
+        )
+      : [];
+  const manner: IReadingEntry | null = holder.node.type === "manner"
+    ? holder
+    : admitManner(reading, entry, segments, "a seed", seeded);
+  const { seed: general, body } = (manner?.node ??
+    {}) as Partial<IAutoMovieStagingManner>;
   const seed: number | undefined = value.seed ?? general;
   if (seed === undefined) return mean;
-  const key: string = value.key ?? segments.slice(holder.segments.length).join(".");
-  const names: readonly string[] | null = per === "body" ? bodyNames(body) : [...entry.address.path, ...entry.address.passes.map(String)];
+  const key: string = value.key ??
+    segments.slice(holder.segments.length).join(".");
+  const names: readonly string[] | null = per === "body"
+    ? bodyNames(body)
+    : [...entry.address.path, ...entry.address.passes.map(String)];
   if (names === null) return null;
-  const draw: number = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(String(seed), ...names, key)).float(0);
-  const drawn: number = law === "even" ? mean + deviation * (2 * draw - 1)
-    : law === "normal" ? mean + deviation * normalQuantile(draw) : mean * GeometryMath.exp(deviation * normalQuantile(draw));
+  const draw: number = AutoMovieGeometryRandom.createRandom(AutoMovieGeometryRandom.deriveSeed(String(seed), ...names, key)).float(
+    0,
+  );
+  const drawn: number = law === "even"
+    ? mean + deviation * (2 * draw - 1)
+    : law === "normal"
+      ? mean + deviation * normalQuantile(draw)
+      : mean * GeometryMath.exp(deviation * normalQuantile(draw));
   return Math.min(mean + most, Math.max(mean - most, drawn));
 
   function holds({ segments: own }: IReadingEntry): boolean {
-    return own.every((step: string | number, index: number): boolean => segments[index] === step);
+    return own.every(
+      (step: string | number, index: number): boolean => segments[index] === step,
+    );
   }
 
   /** The one body to which the number belongs. */
   function bodyNames(known: string | undefined): readonly string[] | null {
     const { node } = entry;
     // Among what reads numbers only a body itself stands as a group.
-    const stated: string | undefined = known ?? ("body" in node ? node.body : node.type === "group" ? node.id : undefined);
+    const stated: string | undefined = known ??
+      ("body" in node ? node.body : node.type === "group" ? node.id : undefined);
     if (stated !== undefined) return [stated];
     const ids: readonly string[] = Array.from(statementBodyIds(entry));
     if (ids.length === 1) return ids;
     addFinding(report, {
-      kind: "ambiguous", segments: [...segments, "per"], value: per, expected: "A statement of one body",
+      kind: "ambiguous",
+      segments: [...segments, "per"],
+      value: per,
+      expected: "A statement of one body",
       reason: `"${node.id}" names ${ids.length === 0 ? "no body" : ids.map((id: string): string => `"${id}"`).join(" and ")}, so nothing tells whose number it is.`,
       fix: "Draw for each occurrence, or give the seed by a manner of the body.",
     });

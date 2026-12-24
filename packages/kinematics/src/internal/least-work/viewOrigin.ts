@@ -30,5 +30,7 @@ export function viewOrigin(
   const way: IFrameWay | string = frameWay(staging, pieces, leaf, interval);
   if (typeof way === "string") return way;
   const body: number | undefined = way.nodes[0]?.body;
-  return body === undefined ? way.base : rootMiddle(staging, piecesDuring(pieces, body, interval), body, interval);
+  return body === undefined
+    ? way.base
+    : rootMiddle(staging, piecesDuring(pieces, body, interval), body, interval);
 }

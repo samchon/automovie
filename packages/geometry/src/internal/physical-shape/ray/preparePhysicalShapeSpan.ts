@@ -1,4 +1,8 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieRigSolidCylinder, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigSolidCylinder,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readPhysicalShapeHull } from "../../convex-hull/physical-hull/readPhysicalShapeHull";
 import { ZERO } from "../../vectors/vector3/ZERO";
@@ -11,7 +15,10 @@ import { spanSphere } from "./spanSphere";
 /** Prepare the part of any line that lies inside a convex solid, in the solid's own axes. */
 export function preparePhysicalShapeSpan(
   shape: IAutoMoviePhysicalShape | IAutoMovieRigSolidCylinder,
-): (from: IAutoMovieVector3, along: IAutoMovieVector3) => IPhysicalShapeRaySpan | undefined {
+): (
+  from: IAutoMovieVector3,
+  along: IAutoMovieVector3,
+) => IPhysicalShapeRaySpan | undefined {
   if (shape.kind === "sphere") {
     const { radius } = shape;
     return (from, along) => spanSphere(from, along, ZERO, radius);
@@ -22,7 +29,13 @@ export function preparePhysicalShapeSpan(
   }
   if (shape.kind === "cylinder") {
     const { radius, halfLength } = shape;
-    return (from, along) => spanCylinder(from, along, { x: 0, y: 1, z: 0 }, radius, halfLength);
+    return (from, along) => spanCylinder(
+      from,
+      along,
+      { x: 0, y: 1, z: 0 },
+      radius,
+      halfLength,
+    );
   }
   if (shape.kind === "box") {
     const { x, y, z } = shape.halfExtents;

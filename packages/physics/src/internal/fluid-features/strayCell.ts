@@ -1,9 +1,9 @@
+import { AutoMovieGeometryBuiltSpaceObservationOperations } from "@automovie/geometry";
 import type {
   IAutoMovieFluidDomain,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryBuiltSpaceObservationOperations } from "@automovie/geometry";
 import type { IStrayCellProps } from "./IStrayCellProps";
 
 /**

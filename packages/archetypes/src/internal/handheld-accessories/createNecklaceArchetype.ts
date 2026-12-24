@@ -38,9 +38,6 @@ const LOOKS = {
   },
 } as const;
 
-/** How far a clasp's gate swings open, degrees. */
-const CLASP_OPENING: number = 40;
-
 /**
  * An elliptical necklace lying in model XZ with its back at the origin and its
  * pendant toward `+Z`.
@@ -129,8 +126,14 @@ export function createNecklaceArchetype(
   } as const;
   const aperture = scaled<NecklaceDimension>(2, thread);
   // The clear opening stays inside the thread on both sides.
-  const openingWidth = difference(quantity<NecklaceDimension>("breadth"), aperture);
-  const openingHeight = difference(scaled<NecklaceDimension>(2, semiDepth), aperture);
+  const openingWidth = difference(
+    quantity<NecklaceDimension>("breadth"),
+    aperture,
+  );
+  const openingHeight = difference(
+    scaled<NecklaceDimension>(2, semiDepth),
+    aperture,
+  );
   /** A point of the loop at an angle of its ellipse, `-90` at the back centre. */
   const round = (
     angle: IAutoMovieModelDeclaration.IBind<number, NecklaceDimension>,
@@ -295,3 +298,6 @@ export function createNecklaceArchetype(
     },
   };
 }
+
+/** How far a clasp's gate swings open, degrees. */
+const CLASP_OPENING: number = 40;

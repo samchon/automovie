@@ -22,16 +22,36 @@ export function projectMember(
   function edgeOf(
     path: IInputEdge["path"], mode: IInputEdge["mode"], seen: string | undefined, field: IField | undefined,
   ): IInputEdge {
-    return { type: "input", collection, id: node.id, path, mode, digest: seen, root, inner: frame.inner, field };
+    return {
+      type: "input",
+      collection,
+      id: node.id,
+      path,
+      mode,
+      digest: seen,
+      root,
+      inner: frame.inner,
+      field,
+    };
   }
-  function project(value: unknown, path: IInputEdge["path"], selector: string | number | ISelector): object | undefined {
+  function project(
+    value: unknown,
+    path: IInputEdge["path"],
+    selector: string | number | ISelector,
+  ): object | undefined {
     check();
     const key: PropertyKey | undefined = selectChild(value, selector, request);
     const next: IInputEdge["path"] = [...path, selector];
     const name: string = next[0] as string;
-    if (key === -1) return refuseDuplicate(value as readonly ISelector[], name, selector as ISelector);
+    if (key === -1)
+      return refuseDuplicate(value as readonly ISelector[], name, selector as ISelector);
     const field: IField | undefined = node.fields.get(name);
-    let edge: IInputEdge | undefined = edgeOf(next, "presence", key === undefined ? undefined : "present", field);
+    let edge: IInputEdge | undefined = edgeOf(
+      next,
+      "presence",
+      key === undefined ? undefined : "present",
+      field,
+    );
     frame.edges?.push(edge);
     if (key === undefined) return undefined;
     const item: unknown = (value as Record<PropertyKey, unknown>)[key];
@@ -41,7 +61,8 @@ export function projectMember(
         if (edge && frame.edges) {
           const read: IInputEdge = edgeOf(next, "value", next.length === 1 ? field!.digest : digest(item), field);
           // A value also proves presence. Reads in between keep their order.
-          if (frame.edges.at(-1) === edge) frame.edges[frame.edges.length - 1] = read;
+          if (frame.edges.at(-1) === edge)
+            frame.edges[frame.edges.length - 1] = read;
           else frame.edges.push(read);
           edge = undefined;
         }
@@ -53,12 +74,18 @@ export function projectMember(
     handles.add(projection);
     return projection;
   }
-  function refuseDuplicate(rows: readonly ISelector[], field: string, { id }: ISelector): never {
+  function refuseDuplicate(
+    rows: readonly ISelector[],
+    field: string,
+    { id }: ISelector,
+  ): never {
     const sources: IAutoMovieCompilerLocation[] = [];
     for (const row of rows)
       if (row?.id === id)
         for (const one of frame.forest.roots.values()) {
-          const source: IAutoMovieCompilerLocation | undefined = one.locations.get(row);
+          const source: IAutoMovieCompilerLocation | undefined = one.locations.get(
+            row,
+          );
           if (source) sources.push(source);
         }
     request.refusal = finding("duplicate", [node.id, field, id], sources.length ? sources : node.sources, id,
@@ -73,7 +100,8 @@ export function projectMember(
       check();
       return node.id;
     },
-    field: child, child,
+    field: child,
+    child,
     digest(): string {
       check();
       const seen: string = digestMember(node);

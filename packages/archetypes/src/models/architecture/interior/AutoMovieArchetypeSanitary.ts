@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { SANITARY_BANDS } from "../../../internal/plumbing-fixtures/SANITARY_BANDS";
 import { SANITARY_CONSTRUCTION_LIFT } from "../../../internal/plumbing-fixtures/SANITARY_CONSTRUCTION_LIFT";
 import { SANITARY_UNITS } from "../../../internal/plumbing-fixtures/SANITARY_UNITS";
@@ -12,7 +13,6 @@ import { AutoMovieArchetypeBathtub } from "./AutoMovieArchetypeBathtub";
 import { AutoMovieArchetypeShower } from "./AutoMovieArchetypeShower";
 import { AutoMovieArchetypeToilet } from "./AutoMovieArchetypeToilet";
 import { AutoMovieArchetypeWashbasin } from "./AutoMovieArchetypeWashbasin";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the sanitary archetype from its recipe. */
 export namespace AutoMovieArchetypeSanitary {
@@ -200,7 +200,6 @@ export namespace AutoMovieArchetypeSanitary {
    * lays the lid, upright at rest, flat on the ring.
    */
   export const LIFT: number = SANITARY_CONSTRUCTION_LIFT;
-
 
   /** The published figures and ranges, by kind. */
   export const BANDS: Readonly<

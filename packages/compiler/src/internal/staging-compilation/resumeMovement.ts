@@ -1,10 +1,13 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
+import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import type { IMovedFrame } from "./IMovedFrame";
 import type { IMovement } from "./IMovement";
 import type { IOpenedLeg } from "./IOpenedLeg";
 import type { ITimed } from "./ITimed";
-import { EMPTY_OUTSIDE } from "./EMPTY_OUTSIDE";
 import { playMovement } from "./playMovement";
 import { resumeLaid } from "./resumeLaid";
 import { runOut } from "./runOut";
@@ -24,7 +27,11 @@ export function resumeMovement(
   { bodies, finished, loose }: Pick<IOpenedLeg, "bodies" | "finished" | "loose">,
 ): IAutoMovieStagingResult<IMovement> {
   const second: number = timed.schedule.seconds[timed.begin]!;
-  const stated: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = resumeLaid(timed, laid.stated, { bodies, finished });
+  const stated: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = resumeLaid(
+    timed,
+    laid.stated,
+    { bodies, finished },
+  );
   if (!stated.success) return stated;
   const front: Omit<IMovement, "pieces" | "slips"> = finished ?? {
     stated: [], added: laid.added, led: [], taken: [], corrections: [], raised: [], moved: [], masses: [], runs: [], outside: EMPTY_OUTSIDE,

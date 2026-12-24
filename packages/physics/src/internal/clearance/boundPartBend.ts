@@ -38,8 +38,15 @@ export function boundPartBend(
   let bend: number = 0;
   let turned: boolean = false;
   for (let link: number = outer; link !== common; link = links[link]!.parent) {
-    const slide: number = moves[3 * link]!, turn: number = moves[3 * link + 1]!, offset: number = moves[3 * link + 2]!;
-    const slideSpeed: number = rates[4 * link]!, slideBend: number = rates[4 * link + 1]!, turnSpeed: number = rates[4 * link + 2]!, turnBend: number = rates[4 * link + 3]!;
+    const slide: number = moves[3 *
+      link]!, turn: number = moves[3 * link +
+      1]!, offset: number = moves[3 * link +
+      2]!;
+    const slideSpeed: number = rates[4 *
+      link]!, slideBend: number = rates[4 * link +
+      1]!, turnSpeed: number = rates[4 * link +
+      2]!, turnBend: number = rates[4 * link +
+      3]!;
     // A slide after the turn moves in the turning frame, one before it does not.
     const after: boolean = offset > 0;
     if (after) {
@@ -47,11 +54,19 @@ export function boundPartBend(
       bend += slideBend;
     }
     if (turnSpeed > 0 || turnBend > 0) {
-      const span: number = !turned && inner === 0 && turnsInItself(links, link, part, first, scratch) ? 0 : part.span;
+      const span: number = !turned && inner === 0 && turnsInItself(links, link, part, first, scratch)
+        ? 0
+        : part.span;
       turned = true;
       const near: number =
-        (readLever(links[link]!, link, first, x0, y0, z0, scratch) + readLever(links[link]!, link, last, x1, y1, z1, scratch) + inner) / 2 + offset;
-      bend += 2 * turnSpeed * speed + (turnBend + turnSpeed * turnSpeed) * (near + span);
+        (readLever(links[link]!, link, first, x0, y0, z0, scratch) +
+          readLever(links[link]!, link, last, x1, y1, z1, scratch) +
+          inner) / 2 +
+          offset;
+      bend +=
+        2 * turnSpeed * speed + (turnBend +
+        turnSpeed * turnSpeed) * (near +
+        span);
       speed += turnSpeed * (near + span);
       inner += near * turn;
     }

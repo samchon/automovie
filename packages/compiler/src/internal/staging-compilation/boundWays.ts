@@ -23,7 +23,9 @@ export function boundWays(
     const { shortest } = way;
     const { from, to, address }: IAutoMovieResolvedStatement = staging.statements[way.statement]!;
     const binding: AutoMovieKinematicsPathTiming.ILimited | undefined = shortest.limited[0];
-    const limit: IAutoMovieStagingOpponentLimit | null = binding === undefined ? null : way.along[binding.track]!.limit;
+    const limit: IAutoMovieStagingOpponentLimit | null = binding === undefined
+      ? null
+      : way.along[binding.track]!.limit;
     return [
       {
         statement: way.statement,

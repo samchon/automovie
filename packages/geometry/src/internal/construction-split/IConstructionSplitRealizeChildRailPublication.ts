@@ -1,12 +1,11 @@
-
-import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
-import type {
-  IAutoMovieConstructionSplitBand,
-} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import type {
   IAutoMovieConstructionBandEdge,
 } from "../../geometry/construction/IAutoMovieConstructionBandEdge";
+import type {
+  IAutoMovieConstructionSplitBand,
+} from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
 
 /*
  * The child side of one split band, as both split forms hold it. The band

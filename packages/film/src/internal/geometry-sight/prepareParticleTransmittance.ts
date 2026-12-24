@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieEffectParticle,
   IAutoMovieEffectRecipe,
@@ -59,7 +62,8 @@ export function prepareParticleTransmittance(
       const x: number = sight.x * share - center.x;
       const y: number = sight.y * share - center.y;
       const z: number = sight.z * share - center.z;
-      passed *= 1 - opacity * measureParticleCover(profile, Math.sqrt(x * x + y * y + z * z) / size);
+      passed *=
+        1 - opacity * measureParticleCover(profile, Math.sqrt(x * x + y * y + z * z) / size);
     }
     return passed;
   };

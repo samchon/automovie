@@ -11,15 +11,17 @@ import { KAYAK_BANDS } from "./KAYAK_BANDS";
 import { KAYAK_REFERENCE } from "./KAYAK_REFERENCE";
 import { KAYAK_UNITS } from "./KAYAK_UNITS";
 
-type Dimension = AutoMovieArchetypeKayak.Dimension;
-
 /** The kayak's sizes: the read boat's or its author's, and the authored rest. */
 export function drawKayak(
   params: AutoMovieArchetypeKayak.IParams,
   { aft, cockpit, fore, section }: AutoMovieArchetypeKayak.IBuild,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const { bands, limits } = statedOrPublished<Dimension>(KAYAK_BANDS, KAYAK_UNITS, params);
+  const { bands, limits } = statedOrPublished<Dimension>(
+    KAYAK_BANDS,
+    KAYAK_UNITS,
+    params,
+  );
   return withReference<Dimension>(
     {
       family: "kayak",
@@ -99,3 +101,5 @@ export function drawKayak(
     KAYAK_REFERENCE,
   );
 }
+
+type Dimension = AutoMovieArchetypeKayak.Dimension;

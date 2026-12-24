@@ -28,16 +28,40 @@ const LEAST: number = 1 / 256;
  * A stated share of the load is a share of its length, which is not linear in the load. So
  * loads with it are not convex, and nothing is found.
  */
-export function findMassMargin(bearing: IBearingReader, contacts: readonly IAutoMovieResolvedContact[], force: Vector): IMassMargin | null {
-  const corners: readonly Vector[] = contacts.flatMap((contact) => contact.corners);
+export function findMassMargin(
+  bearing: IBearingReader,
+  contacts: readonly IAutoMovieResolvedContact[],
+  force: Vector,
+): IMassMargin | null {
+  const corners: readonly Vector[] = contacts.flatMap(
+    (contact) => contact.corners,
+  );
   const at: Vector = V.mean(corners);
   const weight: number = V.length(force);
-  const length: number = Math.max(...corners.map((corner) => V.distance(corner, at)));
-  if (weight === 0 || length === 0 || contacts.some(({ share }) => share !== null)) return null;
+  const length: number = Math.max(
+    ...corners.map((corner) => V.distance(corner, at)),
+  );
+  if (
+    weight === 0 ||
+    length === 0 ||
+    contacts.some(({ share }) => share !== null)
+  )
+    return null;
   for (let part: number = MOST; part >= LEAST; part /= 2) {
-    const [push, turn]: readonly [number, number] = [part * weight, part * weight * length];
-    const reserve: IAutoMovieStagingResult<number> = proveMassLoads(bearing, [{ force, moment: { x: 0, y: 0, z: 0 } }], at, push, turn, 0);
-    if (reserve.success && reserve.value >= 0) return { at, force, push, turn, reserve: reserve.value };
+    const [push, turn]: readonly [number, number] = [
+      part * weight,
+      part * weight * length,
+    ];
+    const reserve: IAutoMovieStagingResult<number> = proveMassLoads(
+      bearing,
+      [{ force, moment: { x: 0, y: 0, z: 0 } }],
+      at,
+      push,
+      turn,
+      0,
+    );
+    if (reserve.success && reserve.value >= 0)
+      return { at, force, push, turn, reserve: reserve.value };
   }
   return null;
 }

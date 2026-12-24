@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBoxingGlove } from "../../models/gym/AutoMovieArchetypeBoxingGlove";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { quantity } from "../authored-measures/quantity";
@@ -10,9 +11,6 @@ import { BOXING_GLOVE_UNITS } from "./BOXING_GLOVE_UNITS";
 import { BOXING_GLOVE_WEIGHTS } from "./BOXING_GLOVE_WEIGHTS";
 import { declareBoxingGlove } from "./declareBoxingGlove";
 
-type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;
-
-
 /** Declare a boxing glove. */
 export function createBoxingGloveArchetype(
   params: AutoMovieArchetypeBoxingGlove.IParams,
@@ -23,7 +21,9 @@ export function createBoxingGloveArchetype(
     swell = BOXING_GLOVE_FORM.swell, knuckles = BOXING_GLOVE_FORM.knuckles,
   } = params;
   const { bands, limits } = statedOrPublished<Dimension>(
-    BOXING_GLOVE_BANDS, BOXING_GLOVE_UNITS, { length, height, cuff },
+    BOXING_GLOVE_BANDS,
+    BOXING_GLOVE_UNITS,
+    { length, height, cuff },
   );
   // A glove of a stated mass is none of the rules' weights.
   const own: boolean = params.weight === undefined && mass !== undefined;
@@ -69,3 +69,5 @@ export function createBoxingGloveArchetype(
     },
   }, params);
 }
+
+type Dimension = AutoMovieArchetypeBoxingGlove.Dimension;

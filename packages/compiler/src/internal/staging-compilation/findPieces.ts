@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedPieces } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
 
 /**
  * The curves that a body has at a second as seen from one side, or `null` without any.

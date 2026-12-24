@@ -58,7 +58,10 @@ const ENDS = [
   { end: "back", edge: "min", sign: -1 },
 ] as const;
 
-const TUBE = { color: "#8a8d91", density: MATERIAL_DENSITIES.aluminium } as const;
+const TUBE = {
+  color: "#8a8d91",
+  density: MATERIAL_DENSITIES.aluminium,
+} as const;
 
 /**
  * A bassinet on a four-wheeled chassis, pushed by a bar at its back. Its front
@@ -82,8 +85,14 @@ export function createPramArchetype(
   const wall = quantity<Dim>("wall");
   const thickness = quantity<Dim>("wheelWidth");
 
-  const frontRadius: Bind<number> = scaled(0.5, quantity<Dim>("frontWheelDiameter"));
-  const rearRadius: Bind<number> = scaled(0.5, quantity<Dim>("rearWheelDiameter"));
+  const frontRadius: Bind<number> = scaled(
+    0.5,
+    quantity<Dim>("frontWheelDiameter"),
+  );
+  const rearRadius: Bind<number> = scaled(
+    0.5,
+    quantity<Dim>("rearWheelDiameter"),
+  );
   const gripRadius: Bind<number> = scaled(0.5, grip);
   // The whole length runs from the push bar's back over its reach, the bassinet
   // and the front wheels, whose axle lies under the bassinet's front.
@@ -99,7 +108,10 @@ export function createPramArchetype(
   const barLength: Bind<number> = difference(across, sum(grip, 2 * BESIDE));
   const middle: Bind<number> = scaled(0.5, difference(width, thickness));
   // A trailing wheel's crown passes over it to the pin it turns about.
-  const crown: Bind<number> = sum(scaled(2, frontRadius), sum(BESIDE, gripRadius));
+  const crown: Bind<number> = sum(
+    scaled(2, frontRadius),
+    sum(BESIDE, gripRadius),
+  );
   const pin: Bind<number> = sum(ahead, quantity<Dim>("castorTrail"));
   const head: Bind<number> = sum(crown, scaled(3, gripRadius));
   const cloth = { color: "#3a4a6b", density: MATERIAL_DENSITIES.foamRubber };
@@ -141,7 +153,11 @@ export function createPramArchetype(
             spokes: params.spokes ?? 8,
           },
           finish: {
-            tyre: { color: "#1d1f22", density: MATERIAL_DENSITIES.rubber, surface: "rubber" },
+            tyre: {
+              color: "#1d1f22",
+              density: MATERIAL_DENSITIES.rubber,
+              surface: "rubber",
+            },
             rim: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
             spoke: { color: "#55595f", density: MATERIAL_DENSITIES.nylon },
           },
@@ -149,8 +165,18 @@ export function createPramArchetype(
       };
     }),
   );
-  const bar = (id: string, from: Bar["from"], to: Bar["to"], color: string = TUBE.color): Bar => ({
-    id, radius: gripRadius, from, to, density: TUBE.density, color,
+  const bar = (
+    id: string,
+    from: Bar["from"],
+    to: Bar["to"],
+    color: string = TUBE.color,
+  ): Bar => ({
+    id,
+    radius: gripRadius,
+    from,
+    to,
+    density: TUBE.density,
+    color,
   });
   const point = (x: Bind<number>, y: Bind<number>, z: Bind<number>) => ({
     part: null,
@@ -202,7 +228,9 @@ export function createPramArchetype(
             minimum: 0,
             reason: "The rear wheels stand under the push bar's reach.",
           },
-          ...(["frontWheelDiameter", "rearWheelDiameter"] as const).map((wheel) => ({
+          ...(["frontWheelDiameter", "rearWheelDiameter"] as const).map((
+            wheel,
+          ) => ({
             terms: { [wheel]: 0.5, tyreDepth: -1, wheelRim: -1, grip: -0.5 },
             minimum: HUB,
             reason: "A wheel's spokes reach from its hub to its rim.",

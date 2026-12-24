@@ -39,7 +39,9 @@ export function sketchHumanTooth(
   ): AutoMovieVector3Tuple[] =>
     outline.filter((_: unknown, i: number): boolean => i % 4 === 0)
       .map(([side, front]): AutoMovieVector3Tuple => crown.at(above, [side * scale, front * scale]));
-  const fronts: number[] = crown.rows.at(-1)!.outline.map(([, front]): number => front);
+  const fronts: number[] = crown.rows.at(-1)!.outline.map(
+    ([, front]): number => front,
+  );
   const body: AutoMovieGeometryLoftAssembly.INode = part(name, {
     detail: Math.min(DETAIL, (Math.max(...fronts) - Math.min(...fronts)) / 3),
     start: crown.at(-HUMAN_MOUTH_PRIOR_GINGIVA / 2, [0, 0]),
@@ -67,8 +69,13 @@ export function sketchHumanTooth(
     end: crown.at(middle, put(reach, 0)),
     rows: [-1, 0, 1].map((step: number): AutoMovieVector3Tuple[] => {
       const [half, floor]: [number, number] = sketches[Math.abs(step)]!;
-      return ROUND.map(([across, up]: AutoMovieVector2Tuple): AutoMovieVector3Tuple =>
-        crown.at(middle + up * (middle - floor * height), put(step * outer, across * half)));
+      return ROUND.map(
+        ([across, up]: AutoMovieVector2Tuple): AutoMovieVector3Tuple =>
+          crown.at(
+            middle + up * (middle - floor * height),
+            put(step * outer, across * half),
+          ),
+      );
     }),
   });
   return {
@@ -96,5 +103,12 @@ const DETAIL: number = 0.6;
 
 /** Places round a cutter: across it and up. */
 const ROUND: readonly AutoMovieVector2Tuple[] = [
-  [1, 0], [0.7, 0.7], [0, 1], [-0.7, 0.7], [-1, 0], [-0.7, -0.7], [0, -1], [0.7, -0.7],
+  [1, 0],
+  [0.7, 0.7],
+  [0, 1],
+  [-0.7, 0.7],
+  [-1, 0],
+  [-0.7, -0.7],
+  [0, -1],
+  [0.7, -0.7],
 ];

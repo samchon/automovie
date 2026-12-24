@@ -8,7 +8,10 @@
  *
  * @param fourth Greatest length of the fourth rate, or infinity.
  */
-export function spanErrors(fourth: number, seconds: number): readonly [number, number, number] {
+export function spanErrors(
+  fourth: number,
+  seconds: number,
+): readonly [number, number, number] {
   const square: number = seconds * seconds;
   return [
     (square * square * fourth) / 384,

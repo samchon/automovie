@@ -21,7 +21,8 @@ export function playFinest<Answer extends object>(
   // A count is only told above the most pieces, so the tolerance grows at least by 1 / SHARE⁴.
   for (;;) {
     const answer: Answer | number = write(allowed);
-    if (typeof answer !== "number") return { answer, coarse: allowed > tolerance };
+    if (typeof answer !== "number")
+      return { answer, coarse: allowed > tolerance };
     if (!Number.isFinite(answer)) return null;
     allowed *= AutoMovieGeometryMath.pow(answer / (SHARE * MOST_PIECES), 4);
   }

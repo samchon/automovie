@@ -10,9 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { COMPACT_MIRROR_UNITS } from "./COMPACT_MIRROR_UNITS";
 import { HAND_MIRROR_BUILD } from "./HAND_MIRROR_BUILD";
 
-type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
-type Affordance = AutoMovieArchetypeCompactMirror.Affordance;
-
 /** A framed vanity mirror lying on its back, its handle toward `+Z`. */
 export function createHandMirror(
   params: AutoMovieArchetypeCompactMirror.IHandMirrorParams,
@@ -185,3 +182,6 @@ export function createHandMirror(
     },
   };
 }
+type Dimension = AutoMovieArchetypeCompactMirror.Dimension;
+
+type Affordance = AutoMovieArchetypeCompactMirror.Affordance;

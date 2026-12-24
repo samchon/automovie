@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRotationOperations as R, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as R,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ILimbAim } from "./ILimbAim";
 import type { ILimbAimer } from "./ILimbAimer";
@@ -35,19 +42,30 @@ export function prepareLimbAim(
       : Math.sqrt(distance - lateral) * (Math.sqrt(distance) * Math.sqrt(1 + lateral / distance));
     const rayDistance: number = projected - along;
     if (rayDistance < 0) return { success: false, type: "ray" };
-    if (!(rayDistance <= Number.MAX_VALUE)) return { success: false, type: "uncertain" };
+    if (!(rayDistance <=
+      Number.MAX_VALUE))
+      return { success: false, type: "uncertain" };
     const ray: IAutoMovieVector3 = V.addScaled(origin, axis, rayDistance);
     const direction: IAutoMovieVector3 = V.normalize(target.point);
-    const normal: IAutoMovieVector3 = V.normalize(V.cross(V.normalize(ray), reference));
-    const desired: IAutoMovieVector3 = V.normalize(V.cross(direction, V.normalize(target.pole)));
+    const normal: IAutoMovieVector3 = V.normalize(
+      V.cross(V.normalize(ray), reference),
+    );
+    const desired: IAutoMovieVector3 = V.normalize(
+      V.cross(direction, V.normalize(target.pole)),
+    );
     if (!(V.length(normal) > 0 && V.length(desired) > 0))
       return { success: false, type: "pole" };
     const rotation: IAutoMovieQuaternion = weightLimbRotation(
       R.aimPlane(ray, normal, direction, desired, target.twistRadians),
       target.weight,
     );
-    const positionError: number = V.distance(Q.rotateVector(rotation, ray), target.point);
-    if (!(positionError <= Number.MAX_VALUE)) return { success: false, type: "uncertain" };
+    const positionError: number = V.distance(
+      Q.rotateVector(rotation, ray),
+      target.point,
+    );
+    if (!(positionError <=
+      Number.MAX_VALUE))
+      return { success: false, type: "uncertain" };
     return { success: true, rotation, rayDistance, positionError };
   }
   return { success: true, solve };

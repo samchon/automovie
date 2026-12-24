@@ -1,10 +1,11 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBalanceBeam } from "../../models/gym/AutoMovieArchetypeBalanceBeam";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { withReference } from "../authored-measures/withReference";
-import { BALANCE_BEAM_REFERENCE } from "./BALANCE_BEAM_REFERENCE";
 import { BALANCE_BEAM_BANDS } from "./BALANCE_BEAM_BANDS";
+import { BALANCE_BEAM_REFERENCE } from "./BALANCE_BEAM_REFERENCE";
 import { BALANCE_BEAM_UNITS } from "./BALANCE_BEAM_UNITS";
 import { declareBalanceBeam } from "./declareBalanceBeam";
 
@@ -18,7 +19,9 @@ export function createBalanceBeamArchetype(
 > {
   const { location, id, ...fixed } = params;
   const { bands, limits } = statedOrPublished<AutoMovieArchetypeBalanceBeam.Dimension>(
-    BALANCE_BEAM_BANDS, BALANCE_BEAM_UNITS, fixed,
+    BALANCE_BEAM_BANDS,
+    BALANCE_BEAM_UNITS,
+    fixed,
   );
   return declareBalanceBeam(withReference<AutoMovieArchetypeBalanceBeam.Dimension>({
     family: "balanceBeam",

@@ -1,4 +1,8 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelConnection, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelConnection,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import type { ModelIssues } from "./ModelIssues";
 import { modelPartName } from "./modelPartName";
@@ -19,9 +23,12 @@ export function movingParts(
     const clear = shape.type === "strut" ? shape.clear : link?.clear;
     const stand = link?.parent.stands;
     if (!clear && !stand) continue;
-    const at = !link ? [...path(root), "shape", "clear"]
+    const at = !link
+      ? [...path(root), "shape", "clear"]
       : [...linkPath(link), ...(clear ? ["clear"] : ["parent", "stands"])];
-    const members = issues.attempt("model.assembly", at, () => gather(root, link, clear, stand));
+    const members = issues.attempt("model.assembly", at, () =>
+      gather(root, link, clear, stand),
+    );
     if (!members) continue;
     for (const id of members) owner.set(id, root);
     groups.set(root, [...members].slice(1));
@@ -45,19 +52,24 @@ export function movingParts(
         id = modelPartName(parent.part)!;
       }
     } else for (const id of clear!.with ?? []) {
-      if (!elements.has(id) || members.has(id)) throw new RangeError(`Missing or repeated moving member ${id}`);
+      if (!elements.has(id) || members.has(id))
+        throw new RangeError(`Missing or repeated moving member ${id}`);
       members.add(id);
     }
     for (const id of members) {
-      if (owner.has(id)) throw new RangeError(`Overlapping moving groups on ${id}`);
+      if (owner.has(id))
+        throw new RangeError(`Overlapping moving groups on ${id}`);
       if (id === root) continue;
       const child = elements.get(id)!.shape;
       const connection = links.get(id);
       if (connection) {
         attached(connection.parent);
         attached(connection.child);
-      }
-      else if (child.type === "strut" || child.type === "oval" || child.type === "plate") {
+      } else if (
+        child.type === "strut" ||
+        child.type === "oval" ||
+        child.type === "plate"
+      ) {
         attached(child.from);
         attached(child.to);
       } else throw new RangeError(`No rigid connection from ${root} to ${id}`);
@@ -68,7 +80,9 @@ export function movingParts(
       const name = modelPartName(at.part);
       if (!name || !members.has(name) || at.contact || at.touch || at.cast || at.nearest || at.until ||
         at.stands || (at.spread && "to" in at.spread) ||
-        (at.facing?.along && typeof at.facing.along === "object" && "to" in at.facing.along))
+        (at.facing?.along &&
+          typeof at.facing.along === "object" &&
+          "to" in at.facing.along))
         throw new RangeError(`A companion of ${root} must translate with it`);
     }
   }

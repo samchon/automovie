@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieModelProducts, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieModelProducts,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /**
  * Read the level direction to the left of a fitted skin from its hips.
@@ -10,5 +13,6 @@ export function garmentWearerLeft(
   { leftUpperLeg, rightUpperLeg }: IAutoMovieModelProducts["wearer"]["joints"],
 ): IAutoMovieVector3 {
   return leftUpperLeg && rightUpperLeg
-    ? V.normalize(V.horizontal(V.subtract(leftUpperLeg, rightUpperLeg))) : { x: 1, y: 0, z: 0 };
+    ? V.normalize(V.horizontal(V.subtract(leftUpperLeg, rightUpperLeg)))
+    : { x: 1, y: 0, z: 0 };
 }

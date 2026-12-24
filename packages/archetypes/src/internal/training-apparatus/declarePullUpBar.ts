@@ -13,9 +13,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { PULL_UP_BAR_NAMES } from "./PULL_UP_BAR_NAMES";
 
-type Dimension = AutoMovieArchetypePullUpBar.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A round bar along X, level between two uprights.
  *
@@ -43,7 +40,10 @@ export function declarePullUpBar(
     { name: "right", side: -1, end: "y-min" },
   ] as const;
   /** On an upright's axis, one radius outside the length between the two. */
-  const axis = (side: 1 | -1, y: IAutoMovieModelDeclaration.IBind<number, Dimension>): Node<IAutoMovieModelAnchor> => ({
+  const axis = (
+    side: 1 | -1,
+    y: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+  ): Node<IAutoMovieModelAnchor> => ({
     part: null,
     offset: { x: scaled(side * 0.5, length), y },
     reach: { x: scaled(side, upright) },
@@ -89,7 +89,9 @@ export function declarePullUpBar(
     })),
     lines: guyed
       ? uprights.flatMap(({ name, side }) =>
-          ([["front", 1], ["rear", -1]] as const).map(([way, ahead]): Node<IAutoMovieModelLine> => ({
+          ([["front", 1], ["rear", -1]] as const).map((
+            [way, ahead],
+          ): Node<IAutoMovieModelLine> => ({
             id: `guy-${name}-${way}`,
             color: "#8b9096",
             radius: guy,
@@ -123,3 +125,6 @@ export function declarePullUpBar(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Dimension = AutoMovieArchetypePullUpBar.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

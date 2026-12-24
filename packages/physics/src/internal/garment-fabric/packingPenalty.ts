@@ -10,14 +10,23 @@
  * @param least Share of the rest area at which the face is packed.
  * @param stiffness Newtons per metre.
  */
-export function packingPenalty(least: number, stiffness: number, square: number, out: Float64Array): number {
+export function packingPenalty(
+  least: number,
+  stiffness: number,
+  square: number,
+  out: Float64Array,
+): number {
   if (square >= least * least) return 0;
   const ratio: number = Math.sqrt(square);
   const x: number = ratio / least;
   const log: number = Math.log(x);
   const d: number = x - 1;
   const slope: number = -stiffness / least * (2 * d * log + d * d / x);
-  const bend: number = -stiffness / (least * least) * (2 * log + 4 * d / x - d * d / (x * x));
+  const bend: number = -stiffness / (least *
+    least) *
+    (2 * log + 4 * d / x -
+    d * d / (x *
+    x));
   out[0] = slope / ratio;
   out[1] = (bend * ratio - slope) / (square * ratio);
   return -stiffness * d * d * log;

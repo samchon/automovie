@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieStagedRelation, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieStagedRelation,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IWrench } from "./IWrench";
 

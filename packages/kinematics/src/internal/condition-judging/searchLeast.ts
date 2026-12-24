@@ -1,4 +1,7 @@
-import type { IAutoMovieJudgement, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  IAutoMovieJudgement,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { IEnclosed } from "../motion-measuring/IEnclosed";
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
@@ -33,10 +36,19 @@ export function searchLeast(
 ): IAutoMovieJudgement.IWindow {
   const { time } = context.staging.staging.tolerance;
   const declared: readonly IPredicateLeaf[] = listLeaves(predicate);
-  const numbers: ReadonlyMap<IPredicateLeaf, number> = new Map(declared.map((leaf, number) => [leaf, number]));
-  const leaves: readonly IJudgedLeaf[] = declared.map((leaf) => prepareLeaf(context, readers, leaf, interval, "right"));
-  const combine = (parts: readonly (ILeafPart | null)[]): IEnclosed => combineMisses(predicate, readParts(numbers, parts));
-  const known: readonly (readonly ILeafPart[])[] = leaves.map((leaf) => leaf.ask(interval));
+  const numbers: ReadonlyMap<IPredicateLeaf, number> = new Map(
+    declared.map((leaf, number) => [leaf, number]),
+  );
+  const leaves: readonly IJudgedLeaf[] = declared.map((leaf) =>
+    prepareLeaf(context, readers, leaf, interval, "right"),
+  );
+  const combine = (parts: readonly (ILeafPart | null)[]): IEnclosed => combineMisses(
+    predicate,
+    readParts(numbers, parts),
+  );
+  const known: readonly (readonly ILeafPart[])[] = leaves.map((leaf) =>
+    leaf.ask(interval),
+  );
 
   let [least, second]: [number, number] = [Infinity, interval.start];
   let by: ILeafPart["by"] = "proof";
@@ -49,10 +61,14 @@ export function searchLeast(
     (parts, { start, end }) => {
       const miss: IEnclosed = combine(parts);
       const open: number = parts.findIndex(({ missing }) => missing !== null);
-      if (open >= 0 && !(miss.least > 1)) lacking ??= { measure: leaves[open]!.measure, missing: parts[open]!.missing! };
+      if (open >= 0 && !(miss.least > 1))
+        lacking ??= { measure: leaves[open]!.measure, missing: parts[open]!.missing! };
       if (parts.some((part) => part.by === "samples")) by = "samples";
       // The end that is nearer stands for the span, so the deciding measure is asked there.
-      for (const [value, at, key] of [[miss.first, start, "first"], [miss.last, end, "last"]] as const)
+      for (
+        const [value, at, key] of
+        [[miss.first, start, "first"], [miss.last, end, "last"]] as const
+      )
         if (value < least) {
           [least, second] = [value, at];
           nearest = parts.map((part) => ({ ...part, miss: { least: part.miss[key], most: part.miss[key], first: part.miss[key], last: part.miss[key] } }));
@@ -62,16 +78,29 @@ export function searchLeast(
   );
   if (lacking !== null) {
     const { measure, missing }: { readonly measure: number | null; readonly missing: string } = lacking;
-    return { interval, measure, worst: null, outcome: { type: "untested", missing } };
+    return {
+      interval,
+      measure,
+      worst: null,
+      outcome: { type: "untested", missing },
+    };
   }
-  const [deciding] = decideWindow(predicate, readParts(numbers, nearest), (leaf) => leaves[numbers.get(leaf)!]!.cost);
+  const [deciding] = decideWindow(
+    predicate,
+    readParts(numbers, nearest),
+    (leaf) => leaves[numbers.get(leaf)!]!.cost,
+  );
   const leaf: IJudgedLeaf = leaves[numbers.get(deciding!)!]!;
   if (leaf.measure === null || !(least < Infinity))
     // Something that is there or not has no size, so the whole searched time is missing.
     return { interval, measure: null, worst: second, outcome: { type: "nearest", remains: { value: interval.end - interval.start, unit: "s" }, against: [] } };
   const remains = { value: least * leaf.tolerance, unit: leaf.unit };
   return {
-    interval, measure: leaf.measure, worst: second,
-    outcome: least > 1 ? { type: "nearest", remains, against: [] } : { type: "met", remains, by },
+    interval,
+    measure: leaf.measure,
+    worst: second,
+    outcome: least > 1
+      ? { type: "nearest", remains, against: [] }
+      : { type: "met", remains, by },
   };
 }

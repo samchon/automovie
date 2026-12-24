@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -24,7 +24,9 @@ export function bindHeldDrive(
       joint.axes.length !== 1 || forwardStop === undefined)
     return motionFailure("motion.drive", "affordance", by.site, "a pad on a bounded hinge or slider",
       "The contact needs a joint with a forward stop.", [...path, "by", "site"]);
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const a = times.get(start), b = times.get(time), c = times.get(holdEnd), d = times.get(end);
   if (a !== undefined && b !== undefined && c !== undefined && d !== undefined &&
       a < b && b <= c && c < d) {

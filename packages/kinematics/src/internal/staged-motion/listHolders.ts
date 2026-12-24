@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+} from "@automovie/interface";
 
 import { ABSENT } from "./ABSENT";
 import { overlaps } from "./overlaps";
@@ -10,10 +13,15 @@ export function listHolders(
 ): readonly { readonly part: IAutoMovieMotionInterval; readonly holders: readonly number[] }[] {
   const cuts: Float64Array = Float64Array.from(new Set([
     interval.start, interval.end,
-    ...bodies.flatMap((body) => [...body.exists, ...body.placements.map((one) => one.interval)].flatMap((one) => [one.start, one.end])),
+    ...bodies.flatMap((body) => [...body.exists, ...body.placements.map((one) => one.interval)].flatMap((
+      one,
+    ) => [one.start, one.end])),
   ])).sort((a, b) => a - b);
   return Array.from({ length: Math.max(1, cuts.length - 1) }, (_, index) => {
-    const part: IAutoMovieMotionInterval = { start: cuts[index]!, end: cuts[Math.min(index + 1, cuts.length - 1)]! };
+    const part: IAutoMovieMotionInterval = {
+      start: cuts[index]!,
+      end: cuts[Math.min(index + 1, cuts.length - 1)]!,
+    };
     return {
       part,
       holders: bodies.map(({ exists, placements }) => {

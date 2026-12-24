@@ -1,5 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
 import { stagingFinding } from "./stagingFinding";
@@ -38,20 +42,33 @@ const LOOKS: readonly number[] = [1 / 2, 1 / 4];
 export function fitCurve(props: {
   readonly kind: IAutoMovieStagedCurve["kind"];
   readonly seconds: readonly number[];
-  readonly read: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagingResult<INumbers>;
+  readonly read: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagingResult<INumbers>;
   readonly tolerance: number;
   readonly rate?: number;
   readonly name: string;
   readonly tell: IPasses["tell"];
 }): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
   const { kind, seconds, read, tolerance, rate = Infinity, name } = props;
-  const width: IAutoMovieStagedCurve["width"] = kind === "scalar" ? 1 : kind === "place" ? 3 : 4;
+  const width: IAutoMovieStagedCurve["width"] = kind === "scalar"
+    ? 1
+    : kind === "place"
+      ? 3
+      : 4;
   const times: number[] = [seconds[0]!];
   const coefficients: number[] = [];
   const ends: Float64Array[] = [];
   let unmet: number = 0;
 
-  const lay = (start: number, end: number, from: INumbers, to: INumbers, depth: number): IAutoMovieStagingResult<null> => {
+  const lay = (
+    start: number,
+    end: number,
+    from: INumbers,
+    to: INumbers,
+    depth: number,
+  ): IAutoMovieStagingResult<null> => {
     const piece: Float64Array = new Float64Array(4 * width);
     for (let c: number = 0; c < width; ++c)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
@@ -59,7 +76,10 @@ export function fitCurve(props: {
       );
     const looks: INumbers[] = [];
     for (const share of LOOKS) {
-      const one: IAutoMovieStagingResult<INumbers> = read(start + share * (end - start), "right");
+      const one: IAutoMovieStagingResult<INumbers> = read(
+        start + share * (end - start),
+        "right",
+      );
       if (!one.success) return one;
       looks.push(nearSide(kind, one.value, from.values));
     }
@@ -89,28 +109,71 @@ export function fitCurve(props: {
       return { success: true, value: null };
     }
     const middle: number = (start + end) / 2;
-    const first: IAutoMovieStagingResult<null> = lay(start, middle, from, looks[0]!, depth + 1);
-    return first.success ? lay(middle, end, looks[0]!, nearSide(kind, to, looks[0]!.values), depth + 1) : first;
+    const first: IAutoMovieStagingResult<null> = lay(
+      start,
+      middle,
+      from,
+      looks[0]!,
+      depth + 1,
+    );
+    return first.success
+      ? lay(
+          middle,
+          end,
+          looks[0]!,
+          nearSide(kind, to, looks[0]!.values),
+          depth + 1,
+        )
+      : first;
   };
 
   for (let index: number = 1; index < seconds.length; ++index) {
-    const [start, end]: readonly [number, number] = [seconds[index - 1]!, seconds[index]!];
+    const [start, end]: readonly [number, number] = [
+      seconds[index - 1]!,
+      seconds[index]!,
+    ];
     const from: IAutoMovieStagingResult<INumbers> = read(start, "right");
     if (!from.success) return from;
     const to: IAutoMovieStagingResult<INumbers> = read(end, "left");
     if (!to.success) return to;
-    const begin: INumbers = nearSide(kind, from.value, ends.at(-1) ?? from.value.values);
-    const laid: IAutoMovieStagingResult<null> = lay(start, end, begin, nearSide(kind, to.value, begin.values), 0);
+    const begin: INumbers = nearSide(
+      kind,
+      from.value,
+      ends.at(-1) ?? from.value.values,
+    );
+    const laid: IAutoMovieStagingResult<null> = lay(
+      start,
+      end,
+      begin,
+      nearSide(kind, to.value, begin.values),
+      0,
+    );
     if (!laid.success) return laid;
   }
   return {
     success: true,
-    value: { kind, width, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) },
+    value: {
+      kind,
+      width,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    },
   };
 }
 
 /** Write an attitude on the side of another one, since both signs of all four numbers are one. */
-function nearSide(kind: IAutoMovieStagedCurve["kind"], one: INumbers, other: Float64Array): INumbers {
-  if (kind !== "attitude" || one.values.reduce((sum, value, c) => sum + value * other[c]!, 0) >= 0) return one;
-  return { values: one.values.map((value) => -value), rates: one.rates.map((rate) => -rate) };
+function nearSide(
+  kind: IAutoMovieStagedCurve["kind"],
+  one: INumbers,
+  other: Float64Array,
+): INumbers {
+  if (
+    kind !== "attitude" ||
+    one.values.reduce((sum, value, c) => sum + value * other[c]!, 0) >= 0
+  )
+    return one;
+  return {
+    values: one.values.map((value) => -value),
+    rates: one.rates.map((rate) => -rate),
+  };
 }

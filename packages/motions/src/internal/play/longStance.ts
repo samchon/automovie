@@ -29,20 +29,38 @@ export function longStance(
   const { side, strideThighs, liftMetres, turnOutDegrees, holdSeconds, pace, posture } = props;
   const stays: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
   /** Where a point of a foot stands as the pose begins, under the facing. */
-  const station = (foot: AutoMovieHumanSide, point: "sole" | "heel"): IAutoMovieMotionFrameTargetProportional => {
-    const from: IAutoMovieMotionFrameTargetSite = { type: "site", site: sided(point, foot) };
-    return { type: "proportional", of: { type: "root" }, axes: "heading", x: { from }, y: { from }, z: { from } };
+  const station = (
+    foot: AutoMovieHumanSide,
+    point: "sole" | "heel",
+  ): IAutoMovieMotionFrameTargetProportional => {
+    const from: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      site: sided(point, foot),
+    };
+    return {
+      type: "proportional",
+      of: { type: "root" },
+      axes: "heading",
+      x: { from },
+      y: { from },
+      z: { from },
+    };
   };
   const entered = station(side, "sole");
   /** The staying foot with its toes turned out about its own heel. */
   const turnedOut = (degrees: number): IAutoMovieMotionFrameTarget => {
     const from = station(stays, "heel");
     return {
-      type: "turn", of: station(stays, "sole"), from, to: { ...from, y: { ...from.y, metres: 1 } },
+      type: "turn",
+      of: station(stays, "sole"),
+      from,
+      to: { ...from, y: { ...from.y, metres: 1 } },
       degrees: stays === "left" ? degrees : -degrees,
     };
   };
-  const heel = { effector: { type: "foot", side: stays, point: "heel" } } as const;
+  const heel = {
+    effector: { type: "foot", side: stays, point: "heel" },
+  } as const;
   const standing = { effector: { type: "foot", side: stays } } as const;
   return {
     decisive: "posed",

@@ -3,8 +3,8 @@ import type { IAutoMovieStagingResult } from "@automovie/interface";
 import type { IBegunLeg } from "./IBegunLeg";
 import type { IEndedLeg } from "./IEndedLeg";
 import type { IFinished } from "./IFinished";
-import type { ILegAsked } from "./ILegAsked";
 import type { IHappened } from "./IHappened";
+import type { ILegAsked } from "./ILegAsked";
 import type { IPasses } from "./IPasses";
 import type { IStepsBegin } from "./IStepsBegin";
 import type { IWorld } from "./IWorld";
@@ -31,12 +31,18 @@ import { writeMovement } from "./writeMovement";
  * @param silent What is left out, by `addressKey`.
  * @returns It in the numbers of the leg before the present one.
  */
-export function playEarlier(asked: Pick<ILegAsked, "passes" | "earlier">, silent: ReadonlySet<string>): IAutoMovieStagingResult<IWorld> {
+export function playEarlier(
+  asked: Pick<ILegAsked, "passes" | "earlier">,
+  silent: ReadonlySet<string>,
+): IAutoMovieStagingResult<IWorld> {
   const known: Map<string, IAutoMovieStagingResult<IWorld>> = new Map();
   return worldAt(silent, asked.earlier.length - 1);
 
   /** The movement through a leg and all before it. */
-  function worldAt(names: ReadonlySet<string>, index: number): IAutoMovieStagingResult<IWorld> {
+  function worldAt(
+    names: ReadonlySet<string>,
+    index: number,
+  ): IAutoMovieStagingResult<IWorld> {
     const key: string = `${index}/${worldName(asked.earlier[index]!.timed.staging, numbersOf(names, index))}`;
     const before: IAutoMovieStagingResult<IWorld> | undefined = known.get(key);
     if (before !== undefined) return before;
@@ -45,14 +51,22 @@ export function playEarlier(asked: Pick<ILegAsked, "passes" | "earlier">, silent
     return answer;
   }
 
-  function play(names: ReadonlySet<string>, index: number): IAutoMovieStagingResult<IWorld> {
+  function play(
+    names: ReadonlySet<string>,
+    index: number,
+  ): IAutoMovieStagingResult<IWorld> {
     const { leg, timed: declared } = asked.earlier[index]!;
     const numbers: ReadonlySet<number> = numbersOf(names, index);
-    const passes: IPasses = passesAside(asked.passes, `/leg/${leg.by ?? "begin"}`);
+    const passes: IPasses = passesAside(
+      asked.passes,
+      `/leg/${leg.by ?? "begin"}`,
+    );
     // Each round with other touches begins anew, and the last one counts.
     let begun: IBegunLeg | null = null;
     const begin: IStepsBegin = beginOf(names, index, (one) => (begun = one));
-    const happened: IAutoMovieStagingResult<IHappened> = begin.happened(declared.staging);
+    const happened: IAutoMovieStagingResult<IHappened> = begin.happened(
+      declared.staging,
+    );
     if (!happened.success) return happened;
     // What it asks for itself has touches of its own, so it is the same in every round.
     const others: IWorlds["played"] = new Map();
@@ -71,42 +85,86 @@ export function playEarlier(asked: Pick<ILegAsked, "passes" | "earlier">, silent
       },
     });
     if (!world.success) return world;
-    const { movement, loose }: IFinished = joinWorld(world.value, begun, leg.second);
+    const { movement, loose }: IFinished = joinWorld(
+      world.value,
+      begun,
+      leg.second,
+    );
     return { success: true, value: { ...world.value, movement, loose } };
   }
 
   /** From where it goes on in a leg: from its own end in the one before. */
-  function beginOf(names: ReadonlySet<string>, index: number, keep: (begun: IBegunLeg) => void): IStepsBegin {
+  function beginOf(
+    names: ReadonlySet<string>,
+    index: number,
+    keep: (begun: IBegunLeg) => void,
+  ): IStepsBegin {
     const { leg, timed: { staging } } = asked.earlier[index]!;
     return {
       happened: (to) => {
         const { second } = leg;
-        if (index === 0) return { success: true, value: { second, touches: [] } };
+        if (index === 0)
+          return { success: true, value: { second, touches: [] } };
         const world: IAutoMovieStagingResult<IWorld> = worldAt(names, index - 1);
         if (!world.success) return world;
         const { touches, timed: { staging: from } } = world.value;
-        return { success: true, value: { second, touches: carryTouches({ touches, from, to, second }) } };
+        return {
+          success: true,
+          value: {
+            second,
+            touches: carryTouches({ touches, from, to, second }),
+          },
+        };
       },
       open: (timed) => {
         let ended: IEndedLeg | null = null;
         if (index > 0) {
-          const world: IAutoMovieStagingResult<IWorld> = worldAt(names, index - 1);
+          const world: IAutoMovieStagingResult<IWorld> = worldAt(
+            names,
+            index - 1,
+          );
           if (!world.success) return world;
-          ended = endWorld(world.value, null, leg.second, -Infinity, asked.earlier[index - 1]!.leg.by, (at, movement, loose, end) => writeMovement(at, movement, { part: "", loose, end }));
+          ended = endWorld(world.value, null, leg.second, -Infinity, asked.earlier[index - 1]!.leg.by, (
+            at,
+            movement,
+            loose,
+            end,
+          ) => writeMovement(at, movement, { part: "", loose, end }));
         }
-        const begun: IBegunLeg | null = openLeg({ before: ended, timed, requests: timed.requests, leg });
+        const begun: IBegunLeg | null = openLeg({
+          before: ended,
+          timed,
+          requests: timed.requests,
+          leg,
+        });
         if (begun === null) return unopened(leg.second);
         keep(begun);
         return { success: true, value: begun.opened };
       },
       ends: () => Infinity,
-      beside: (numbers) => beginOf(new Set(Array.from(numbers, (number) => addressKey(staging.statements[number]!.address))), index, () => undefined),
+      beside: (numbers) =>
+        beginOf(
+          new Set(
+            Array.from(numbers, (number) =>
+              addressKey(staging.statements[number]!.address),
+            ),
+          ),
+          index,
+          () => undefined,
+        ),
     };
   }
 
   /** The numbers of what is left out, as far as the reading of a leg has it. */
-  function numbersOf(names: ReadonlySet<string>, index: number): ReadonlySet<number> {
+  function numbersOf(
+    names: ReadonlySet<string>,
+    index: number,
+  ): ReadonlySet<number> {
     const { statements } = asked.earlier[index]!.timed.staging;
-    return new Set(statements.flatMap(({ address }, number) => (names.has(addressKey(address)) ? [number] : [])));
+    return new Set(
+      statements.flatMap(
+        ({ address }, number) => (names.has(addressKey(address)) ? [number] : []),
+      ),
+    );
   }
 }

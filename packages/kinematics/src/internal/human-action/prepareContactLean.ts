@@ -1,17 +1,17 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
   IAutoMovieJointPose,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -38,8 +38,13 @@ export function prepareContactLean(
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
   const { row } = action;
   const { toward, share, angle, shift = 0, rise, fall, peak = 1, within, prepares } = part.props;
-  const fail = (reason: string) => motionFailure("motion.trunk", "service", row.action,
-    "a frozen standing response at a measured hand contact", reason);
+  const fail = (reason: string) => motionFailure(
+    "motion.trunk",
+    "service",
+    row.action,
+    "a frozen standing response at a measured hand contact",
+    reason,
+  );
   if (part.props.recoil !== undefined || toward?.type !== "target" ||
       toward.track === "live" || toward.most !== undefined ||
       share !== "hips" || within?.length || prepares || row.entryBase !== "standing" ||
@@ -47,7 +52,9 @@ export function prepareContactLean(
       typeof peak !== "number" || peak < 0 || peak > 1 ||
       typeof rise !== "object" || typeof fall !== "object" || !rig.skeleton || !rig.resolve)
     return fail("The direction or stance requires a different lean law.");
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const start = times.get(part.props.start), end = times.get(part.props.end);
   const full = times.get(rise.end), release = times.get(fall.start);
   if (start !== row.entry || times.get(rise.start) !== start || end === undefined || times.get(fall.end) !== end ||
@@ -60,7 +67,12 @@ export function prepareContactLean(
   let name: string | undefined;
   let pull: Frame | undefined;
   if (target.type === "site") for (const partner of actions) {
-    if (partner.row.performer !== target.entity || partner.row.entry > start || partner.row.interval.end < start) continue;
+    if (
+      partner.row.performer !== target.entity ||
+      partner.row.entry > start ||
+      partner.row.interval.end < start
+    )
+      continue;
     for (const reach of partner.parts) {
       if (reach.type === "gripOn") {
         const grip = reach.props;
@@ -89,14 +101,24 @@ export function prepareContactLean(
     }
   }
   const site = name && rig.sites.get(name);
-  if (!fixed && !site) return fail("The partner has no matching hand contact on the entered body.");
-  const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
+  if (!fixed && !site)
+    return fail("The partner has no matching hand contact on the entered body.");
+  const bones = rig.resolve({
+    skeleton: rig.skeleton.id,
+    root: null,
+    joints: [...entered],
+  });
   const bone = site && bones[Index[site.bone]], hips = bones[Index.hips];
-  const local = fixed ? Rigid.prepareLocalPoint(root)(fixed)
+  const local = fixed
+    ? Rigid.prepareLocalPoint(root)(fixed)
     : site && bone && Rigid.preparePoint(Rigid.bone(bone))(site.frame.position);
-  if (!local || !hips) return fail("The material or pelvis has no entered frame.");
-  const d = pull ? Rigid.prepareRelative(root)(pull).position : V.subtract(local, hips.worldPosition);
-  if (Math.hypot(d.x, d.z) <= 0) return fail("The contact lies on the hip axis.");
+  if (!local || !hips)
+    return fail("The material or pelvis has no entered frame.");
+  const d = pull
+    ? Rigid.prepareRelative(root)(pull).position
+    : V.subtract(local, hips.worldPosition);
+  if (Math.hypot(d.x, d.z) <= 0)
+    return fail("The contact lies on the hip axis.");
   const direction = V.normalize({ x: d.x, y: 0, z: d.z });
   const axis = { x: direction.z, y: 0, z: -direction.x };
   const amount = (toward.away ? -1 : 1) * peak;
@@ -108,11 +130,25 @@ export function prepareContactLean(
   for (const side of ["left", "right"] as const) {
     const hip = bones[Index[`${side}UpperLeg`]], knee = bones[Index[`${side}LowerLeg`]], foot = bones[Index[`${side}Foot`]];
     if (!hip || !knee || !foot) return fail("A planted leg is incomplete.");
-    const length = V.distance(hip.worldPosition, knee.worldPosition) + V.distance(knee.worldPosition, foot.worldPosition);
+    const length = V.distance(hip.worldPosition, knee.worldPosition) +
+      V.distance(knee.worldPosition, foot.worldPosition);
     const ankle = world(Rigid.bone(foot));
-    const bend = Rigid.preparePoint(root)({ ...knee.worldPosition, z: knee.worldPosition.z + length });
-    legs.push({ hip: hip.worldPosition, foot: foot.worldPosition, length,
-      goal: { point: ankle.position, rotation: ankle.rotation, bend, planted: true, reach: "exact" as const } });
+    const bend = Rigid.preparePoint(root)({
+      ...knee.worldPosition,
+      z: knee.worldPosition.z + length,
+    });
+    legs.push({
+      hip: hip.worldPosition,
+      foot: foot.worldPosition,
+      length,
+      goal: {
+        point: ankle.position,
+        rotation: ankle.rotation,
+        bend,
+        planted: true,
+        reach: "exact" as const,
+      },
+    });
   }
   const pivot = V.scale(V.add(legs[0]!.hip, legs[1]!.hip), 0.5);
   for (const leg of legs) {
@@ -122,8 +158,13 @@ export function prepareContactLean(
       return fail("The shift exceeds the horizontal reach of a planted leg.");
   }
   const knots = [...new Set([start, full, release, end])];
-  const weight = poseCurve(knots.map((second) => ({ second, value: second === full || second === release ? 1 : 0 })),
-    Sampling.prepareMinimumJerk());
+  const weight = poseCurve(
+    knots.map((second) => ({
+      second,
+      value: second === full || second === release ? 1 : 0,
+    })),
+    Sampling.prepareMinimumJerk(),
+  );
   const limbs = { leftLeg: legs[0]!.goal, rightLeg: legs[1]!.goal };
   return { success: true, value: { contacts: [], knots, footfalls: [],
     at(second, left) {

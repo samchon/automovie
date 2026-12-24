@@ -2,15 +2,15 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypePogoStick } from "../../models/sport/equipment/AutoMovieArchetypePogoStick";
 import { authoredLimits } from "../authored-measures/authoredLimits";
+import { difference } from "../authored-measures/difference";
 import { openLaws } from "../authored-measures/openLaws";
+import { scaled } from "../authored-measures/scaled";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { touching } from "../contact-surfaces/touching";
 import { boxPart } from "../device-parts/boxPart";
-import { difference } from "../authored-measures/difference";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 import { roundPart } from "../device-parts/roundPart";
-import { scaled } from "../authored-measures/scaled";
 import { POGO_STICK_UNITS } from "./POGO_STICK_UNITS";
 
 type Dimension = AutoMovieArchetypePogoStick.Dimension;

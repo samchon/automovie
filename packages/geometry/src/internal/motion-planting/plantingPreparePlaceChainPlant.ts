@@ -1,11 +1,11 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
-  IAutoMovieVector3,
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
 
 /**
@@ -41,7 +41,10 @@ export function plantingPreparePlaceChainPlant(
       ),
     );
     const lowerRotation: IAutoMovieQuaternion =
-    AutoMovieGeometryQuaternion.multiply(upperRotation, constants.lowerRotation);
+    AutoMovieGeometryQuaternion.multiply(
+      upperRotation,
+      constants.lowerRotation,
+    );
     const lowerPosition: IAutoMovieVector3 = AutoMovieGeometryVector3.add(
       upperPosition,
       AutoMovieGeometryQuaternion.rotateVector(

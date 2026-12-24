@@ -238,7 +238,8 @@ export namespace AutoMovieArchetypeScenicShip {
 
   /** The hull's four chief sizes, and any other in place of the kind's own. */
   export interface IParams
-    extends Partial<Record<Exclude<Dimension, ChiefDimension | "keelWidth">, number>>,
+    extends
+      Partial<Record<Exclude<Dimension, ChiefDimension | "keelWidth">, number>>,
       Record<ChiefDimension, number> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;

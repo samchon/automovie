@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 /**
  * The seconds of a statement, or `null` for one that does not happen.
@@ -18,7 +21,12 @@ export function statementInterval(
   const start: number = seconds[from]!;
   if (Number.isNaN(start)) return null;
   const stated: number = to < 0 ? last : seconds[to]!;
-  const called: readonly number[] = Array.from(cuts, (cut) => seconds[cut]!).filter((one) => !Number.isNaN(one));
+  const called: readonly number[] = Array.from(cuts, (cut) => seconds[cut]!).filter(
+    (one) => !Number.isNaN(one),
+  );
   if (called.some((one) => one <= start)) return null;
-  return { start, end: Math.min(Number.isNaN(stated) ? last : stated, ...called) };
+  return {
+    start,
+    end: Math.min(Number.isNaN(stated) ? last : stated, ...called),
+  };
 }

@@ -1,18 +1,18 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
+  IAutoMovieResult,
   IAutoMovieMotionHumanMeeting as Meeting,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -27,8 +27,6 @@ import { pairTouches } from "./pairTouches";
 import { prepareJoinedPlace } from "./prepareJoinedPlace";
 import { prepareJoinedTurns } from "./prepareJoinedTurns";
 import { rotateSwivelPole } from "./rotateSwivelPole";
-
-type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding, null>;
 
 /**
  * Join the hands that two performers declare on each other.
@@ -51,8 +49,11 @@ export function prepareJoinedHands(
   const holds = new Set<Meeting.ILinkHold<string>>();
   for (const pair of pairTouches(context, actions, consumed)) {
     const { lead, follow } = pair;
-    for (const { hold, declared } of [lead, follow]) if (declared) holds.add(hold.hold);
-    const key: string = JSON.stringify([lead, follow].map(({ hold: { row, side }, surface, declared }) =>
+    for (const { hold, declared } of [lead, follow])
+      if (declared) holds.add(hold.hold);
+    const key: string = JSON.stringify([lead, follow].map((
+      { hold: { row, side }, surface, declared },
+    ) =>
       [row.performer, row.action, side, declared ? null : surface]));
     pairs.set(key, [...pairs.get(key) ?? [], pair]);
   }
@@ -64,31 +65,67 @@ export function prepareJoinedHands(
     const chains: ITouchPair[][] = [];
     for (const joint of pair) {
       const last: ITouchPair | undefined = chains.at(-1)?.at(-1);
-      if (last && (joint.lead.hold.begin < last.lead.hold.end || joint.follow.hold.begin < last.follow.hold.end)) chains.at(-1)!.push(joint);
+      if (
+        last &&
+        (joint.lead.hold.begin < last.lead.hold.end ||
+        joint.follow.hold.begin < last.follow.hold.end)
+      )
+        chains.at(-1)!.push(joint);
       else chains.push([joint]);
     }
     for (const chain of chains) {
       const { lead, follow } = chain[0]!;
       // An act that is cut before the hands meet leaves them where they are.
-      if (lead.hold.arrival > lead.hold.row.interval.end || follow.hold.arrival > follow.hold.row.interval.end) continue;
+      if (
+        lead.hold.arrival > lead.hold.row.interval.end ||
+        follow.hold.arrival > follow.hold.row.interval.end
+      )
+        continue;
       context.visit?.(lead.hold.row);
-      const hands = [handOf(context, chain.map((joint) => joint.lead)), handOf(context, chain.map((joint) => joint.follow))] as const;
+      const hands = [
+        handOf(
+          context,
+          chain.map((joint) => joint.lead),
+        ),
+        handOf(
+          context,
+          chain.map((joint) => joint.follow),
+        ),
+      ] as const;
       if (!hands[0].success) return hands[0];
       if (!hands[1].success) return hands[1];
-      const both: readonly [IJoinedHand, IJoinedHand] = [hands[0].value, hands[1].value];
-      const turned = prepareJoinedTurns(context, both, prepareJoinedPlace(context, both));
+      const both: readonly [IJoinedHand, IJoinedHand] = [
+        hands[0].value,
+        hands[1].value,
+      ];
+      const turned = prepareJoinedTurns(
+        context,
+        both,
+        prepareJoinedPlace(context, both),
+      );
       if (!turned.success) return turned;
       for (const [index, hand] of both.entries())
-        arms.push(prepareArm(context, hand, [lead, follow][index]!.parts, (instant) => {
+        arms.push(prepareArm(context, hand, [lead, follow][index]!.parts, (
+          instant,
+        ) => {
           const frames = turned.value(instant);
           return frames.success ? { success: true, value: frames.value[index]! } : frames;
         }));
       for (const { lead: one, follow: two } of chain) {
         const start: number = Math.max(one.hold.arrival, two.hold.arrival);
-        const end: number = Math.min(one.hold.departure, two.hold.departure,
-          one.hold.row.interval.end, two.hold.row.interval.end);
+        const end: number = Math.min(
+          one.hold.departure,
+          two.hold.departure,
+          one.hold.row.interval.end,
+          two.hold.row.interval.end,
+        );
         if (start >= end) continue;
-        for (const { declared, hold: { row, side, partner, hold } } of [one, two]) if (declared) contacts.push({
+        for (
+          const { declared, hold: { row, side, partner, hold } } of
+          [one, two]
+        ) if (
+          declared
+        ) contacts.push({
           performer: row.performer, action: row.action, part: `${side}Hand`, start, end, kind: hold.kind, counterpart: partner,
           ...(hold.kind === "bear" ? { load: 0 } : {}),
           support: { kind: "person", subject: partner, type: "bone", bone: context.rigs.get(partner)!.sites.get(hold.on.site)!.bone },
@@ -109,14 +146,33 @@ export namespace prepareJoinedHands {
   }
 }
 
-function handOf(context: IGoalContext, sides: readonly ITouchPair.ISide[]): Result<IJoinedHand> {
+type Result<T> = IAutoMovieResult<T, IAutoMovieCompilerFinding, null>;
+
+function handOf(
+  context: IGoalContext,
+  sides: readonly ITouchPair.ISide[],
+): Result<IJoinedHand> {
   const { hold: { row, side, partner, hold }, surface: name } = sides[0]!;
   const rig = context.rigs.get(row.performer);
   const surface = rig?.sites.get(name);
   const fit = rig && prepareLimbFit(rig, `${side}Arm`);
-  return surface && fit ? { success: true, value: { holds: sides.map((item) => item.hold), surface: surface.frame, fit } }
-    : motionFailure("motion.link", "reference", partner, "a measured hand on a posed arm",
-      "The joined hand has no surface or no articulated arm.", [row.action, "holds", hold.on.site]);
+  return surface && fit
+    ? {
+        success: true,
+        value: {
+          holds: sides.map((item) => item.hold),
+          surface: surface.frame,
+          fit,
+        },
+      }
+    : motionFailure(
+        "motion.link",
+        "reference",
+        partner,
+        "a measured hand on a posed arm",
+        "The joined hand has no surface or no articulated arm.",
+        [row.action, "holds", hold.on.site],
+      );
 }
 
 /** Bring one of the joined hands to its place, hold it there and take it back. */
@@ -137,7 +193,10 @@ function prepareArm(
     part.type === "handClose") && part.props.side === side);
   const thumb: readonly IAutoMovieJointPose[] | undefined = !shaped &&
     rig?.skeleton?.bones.some(({ bone }) => bone === `${side}ThumbMetacarpal`) ? openPalmThumb(rig, side) : undefined;
-  const digits: ReadonlySet<Bone> | undefined = thumb && new Set(thumb.map(({ bone }) => bone));
+  const digits: ReadonlySet<Bone> | undefined = thumb &&
+    new Set(thumb.map((
+    { bone },
+  ) => bone));
   return {
     performer: row.performer, action: row.action, limb: `${side}Arm`, start: begin, end,
     freeArm: { arrival, release, digits, base: (instant) => context.base(row.performer, instant) },

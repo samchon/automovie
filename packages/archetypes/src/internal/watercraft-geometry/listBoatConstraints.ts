@@ -60,7 +60,12 @@ export function listBoatConstraints(
           reason: "The seats hang under the gunwale.",
         },
         {
-          terms: { seatHeight: 1, seatBoard: -1, bottomBoard: -1, floorBoard: -1 },
+          terms: {
+            seatHeight: 1,
+            seatBoard: -1,
+            bottomBoard: -1,
+            floorBoard: -1,
+          },
           minimum: 0,
           reason: "The seats stand over the floorboards.",
         },
@@ -70,7 +75,12 @@ export function listBoatConstraints(
           reason: "The bow seat stands behind the stem.",
         },
         {
-          terms: { length: 0.5, sternSeatAstern: -1, thwartDepth: -1, post: -0.5 },
+          terms: {
+            length: 0.5,
+            sternSeatAstern: -1,
+            thwartDepth: -1,
+            post: -0.5,
+          },
           minimum: 0.1,
           reason: "The stern seat stands ahead of the sternpost.",
         },
@@ -86,13 +96,24 @@ export function listBoatConstraints(
         },
         {
           terms: {
-            depth: 1, lock: 1, lockOverSeat: -1, seatBoard: -1, bottomBoard: -1, floorBoard: -1,
+            depth: 1,
+            lock: 1,
+            lockOverSeat: -1,
+            seatBoard: -1,
+            bottomBoard: -1,
+            floorBoard: -1,
           },
           minimum: 0,
           reason: "The thwarts stand over the floorboards.",
         },
         {
-          terms: { length: 0.5, lockAft: -1, forwardThwart: -1, thwartDepth: -1, post: -0.5 },
+          terms: {
+            length: 0.5,
+            lockAft: -1,
+            forwardThwart: -1,
+            thwartDepth: -1,
+            post: -0.5,
+          },
           minimum: 0.05,
           reason: "The forward thwart stands behind the stem.",
         },
@@ -112,7 +133,13 @@ export function listBoatConstraints(
         ...HULL,
         ...OARED,
         {
-          terms: { depth: 1, thwartBelow: -1, seatBoard: -1, bottomBoard: -1, floorBoard: -1 },
+          terms: {
+            depth: 1,
+            thwartBelow: -1,
+            seatBoard: -1,
+            bottomBoard: -1,
+            floorBoard: -1,
+          },
           minimum: 0,
           reason: "The thwarts stand over the floorboards.",
         },
@@ -123,7 +150,10 @@ export function listBoatConstraints(
         },
         {
           terms: {
-            parallel: 0.5, thwartRoom: (1 - thwarts) / 2, thwartDepth: -0.5, lockAft: -1,
+            parallel: 0.5,
+            thwartRoom: (1 - thwarts) / 2,
+            thwartDepth: -0.5,
+            lockAft: -1,
           },
           minimum: 0,
           reason: "Every oarlock stands where the sides run parallel.",

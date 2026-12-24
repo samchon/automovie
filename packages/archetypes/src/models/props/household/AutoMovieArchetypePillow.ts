@@ -6,11 +6,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { PILLOW_BUILD } from "../../../internal/pillow/PILLOW_BUILD";
 import { PILLOW_REFERENCE } from "../../../internal/pillow/PILLOW_REFERENCE";
 import { PILLOW_UNITS } from "../../../internal/pillow/PILLOW_UNITS";
 import { createPillowArchetype } from "../../../internal/pillow/createPillowArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Declares a bed pillow or a throw cushion. */
 export namespace AutoMovieArchetypePillow {
@@ -127,7 +127,10 @@ export namespace AutoMovieArchetypePillow {
   export type Kind = "bed" | "throwCushion";
 
   /** Lists the kind values accepted by `create`. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ bed: true, throwCushion: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    bed: true,
+    throwCushion: true,
+  });
 
   /** No kind has a sourced sampling range. */
   export const BANDS: Readonly<

@@ -1,14 +1,11 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 
 import { GAUSS_LEGENDRE_10 } from "../motion-path/geometry/GAUSS_LEGENDRE_10";
 import type { ILine } from "./ILine";
 import type { IRouteSpot } from "./IRouteSpot";
-
-/** Turn within which the sum over ten places is exact to rounding, radians. */
-const EXACT_TURN = 0.5;
-
-/** Share of the whole walk below which two places are one. */
-const ROUNDING = 1e-9;
 
 /**
  * Walk over a ground along bends and slopes that are cubics of the metres.
@@ -32,43 +29,99 @@ export function walkLines(
   const spots: IRouteSpot[] = [start];
   const whole: number = bends.at(-1)!.to;
   const cuts: number[] = [];
-  for (const cut of [...bends, ...slopes].map(({ from }) => from).sort((a, b) => a - b))
-    if ((cuts.length === 0 || cut - cuts.at(-1)! > ROUNDING * whole) && whole - cut > ROUNDING * whole) cuts.push(cut);
+  for (
+    const cut of
+    [...bends, ...slopes].map(({ from }) => from).sort((a, b) => a - b)
+  )
+    if (
+      (cuts.length === 0 ||
+      cut - cuts.at(-1)! > ROUNDING * whole) &&
+      whole - cut > ROUNDING * whole
+    )
+      cuts.push(cut);
   cuts.push(whole);
-  const [bending, rising]: readonly [Float64Array, Float64Array] = [new Float64Array(4), new Float64Array(4)];
+  const [bending, rising]: readonly [Float64Array, Float64Array] = [
+    new Float64Array(4),
+    new Float64Array(4),
+  ];
   let [bend, slope] = [0, 0];
   for (let cut: number = 1; cut < cuts.length; ++cut) {
     const [from, to] = [cuts[cut - 1]!, cuts[cut]!];
     const [length, middle] = [to - from, (from + to) / 2];
     while (bends[bend]!.to < middle) ++bend;
     while (slopes[slope]!.to < middle) ++slope;
-    restartCubicPiece(bending, 0, bends[bend]!.coefficients, 0, from - bends[bend]!.from);
-    restartCubicPiece(rising, 0, slopes[slope]!.coefficients, 0, from - slopes[slope]!.from);
+    restartCubicPiece(
+      bending,
+      0,
+      bends[bend]!.coefficients,
+      0,
+      from - bends[bend]!.from,
+    );
+    restartCubicPiece(
+      rising,
+      0,
+      slopes[slope]!.coefficients,
+      0,
+      from - slopes[slope]!.from,
+    );
     const greatest = (order: 0 | 1 | 2): number => {
-      const { least, greatest: most } = cubicRange(bending, 0, 0, length, order);
+      const { least, greatest: most } = cubicRange(
+        bending,
+        0,
+        0,
+        length,
+        order,
+      );
       return Math.max(-least, most);
     };
     const [steepest, change, second] = [greatest(0), greatest(1), greatest(2)];
     // The error of a cubic spline is at most 5/384 of the fourth power of its interval times
     // the greatest fourth derivative, and that of a way over its metres follows from the bend.
-    const fourth: number = AutoMovieGeometryMath.pow(steepest, 3) + 3 * steepest * change + second;
-    const interval: number = fourth === 0 ? Infinity : AutoMovieGeometryMath.pow((384 * error) / (5 * fourth), 0.25);
-    const count: number = Math.max(1, Math.ceil(length / interval), Math.ceil((steepest * length) / EXACT_TURN));
+    const fourth: number = AutoMovieGeometryMath.pow(steepest, 3) +
+      3 * steepest * change +
+      second;
+    const interval: number = fourth === 0
+      ? Infinity
+      : AutoMovieGeometryMath.pow((384 * error) / (5 * fourth), 0.25);
+    const count: number = Math.max(
+      1,
+      Math.ceil(length / interval),
+      Math.ceil((steepest * length) / EXACT_TURN),
+    );
     const begin: IRouteSpot = spots.at(-1)!;
-    const sum = ([a, b, c, d]: Float64Array, ahead: number): number => ahead * (a! + ahead * (b! / 2 + ahead * (c! / 3 + (ahead * d!) / 4)));
+    const sum = ([a, b, c, d]: Float64Array, ahead: number): number => ahead *
+      (a! +
+      ahead * (b! / 2 +
+      ahead * (c! / 3 +
+      (ahead *
+      d!) / 4)));
     let [x, z] = [begin.x, begin.z];
     for (let part: number = 1; part <= count; ++part) {
-      const [near, far] = [(length * (part - 1)) / count, (length * part) / count];
+      const [near, far] = [
+        (length * (part - 1)) / count,
+        (length * part) / count,
+      ];
       for (const [node, weight] of GAUSS_LEGENDRE_10) {
-        const at: number = begin.angle + sum(bending, (near + far + (far - near) * node) / 2);
+        const at: number = begin.angle +
+          sum(bending, (near + far + (far - near) * node) / 2);
         x += ((far - near) / 2) * weight * AutoMovieGeometryMath.sin(at);
         z += ((far - near) / 2) * weight * AutoMovieGeometryMath.cos(at);
       }
       spots.push({
-        ground: start.ground + (part === count ? to : from + far), x, z,
-        y: begin.y + sum(rising, far), angle: begin.angle + sum(bending, far), slope: cubicValue(rising, 0, far),
+        ground: start.ground + (part === count ? to : from + far),
+        x,
+        z,
+        y: begin.y + sum(rising, far),
+        angle: begin.angle + sum(bending, far),
+        slope: cubicValue(rising, 0, far),
       });
     }
   }
   return spots;
 }
+
+/** Turn within which the sum over ten places is exact to rounding, radians. */
+const EXACT_TURN = 0.5;
+
+/** Share of the whole walk below which two places are one. */
+const ROUNDING = 1e-9;

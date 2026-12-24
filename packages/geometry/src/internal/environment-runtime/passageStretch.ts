@@ -17,11 +17,16 @@ export function passageStretch(
   distance: number, breadth: number,
 ): { start: number; end: number } | null {
   /** Each corner as metres along the way and metres beside it. */
-  const corners: { along: number; beside: number }[] = footprint.map((corner) => {
-    const x: number = corner.x - from.x;
-    const z: number = corner.z - from.z;
-    return { along: x * forward.x + z * forward.z, beside: x * forward.z - z * forward.x };
-  });
+  const corners: { along: number; beside: number }[] = footprint.map(
+    (corner) => {
+      const x: number = corner.x - from.x;
+      const z: number = corner.z - from.z;
+      return {
+        along: x * forward.x + z * forward.z,
+        beside: x * forward.z - z * forward.x,
+      };
+    },
+  );
   const half: number = breadth / 2;
   let start: number = Infinity;
   let end: number = -Infinity;
@@ -40,7 +45,10 @@ export function passageStretch(
     let high: number = 1;
     // Each bound holds where its excess, which grows by the rate along the edge, is not above zero.
     for (const [excess, rate] of [
-      [a.beside - half, beside], [-a.beside - half, -beside], [-a.along, -along], [a.along - distance, along],
+      [a.beside - half, beside],
+      [-a.beside - half, -beside],
+      [-a.along, -along],
+      [a.along - distance, along],
     ] as const) {
       if (rate > 0) high = Math.min(high, -excess / rate);
       else if (rate < 0) low = Math.max(low, -excess / rate);
@@ -48,7 +56,10 @@ export function passageStretch(
     }
     if (low > high) continue;
     for (const share of [low, high]) {
-      const place: number = Math.max(0, Math.min(distance, share === 1 ? b.along : a.along + along * share));
+      const place: number = Math.max(
+        0,
+        Math.min(distance, share === 1 ? b.along : a.along + along * share),
+      );
       start = Math.min(start, place);
       end = Math.max(end, place);
     }

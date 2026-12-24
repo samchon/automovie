@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieCompilerVerdict, IAutoMovieEnvironmentCollisionShape, IAutoMovieVector3,
+  IAutoMovieCompilerVerdict,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMoviePhysicsClearance } from "@automovie/physics";
 
@@ -11,8 +13,21 @@ export function certifyFixedCamera(input: {
   readonly obstacles: readonly IAutoMovieEnvironmentCollisionShape[];
 }): readonly IAutoMovieCompilerVerdict[] {
   const { start, end, position, radius } = input;
-  return input.obstacles.map((shape: IAutoMovieEnvironmentCollisionShape): IAutoMovieCompilerVerdict => {
-    const separation: number | null = AutoMoviePhysicsClearance.point(position, shape);
-    return AutoMoviePhysicsClearance.certify(start, end, 0, 0, radius, 0, () => separation);
-  });
+  return input.obstacles.map(
+    (shape: IAutoMovieEnvironmentCollisionShape): IAutoMovieCompilerVerdict => {
+      const separation: number | null = AutoMoviePhysicsClearance.point(
+        position,
+        shape,
+      );
+      return AutoMoviePhysicsClearance.certify(
+        start,
+        end,
+        0,
+        0,
+        radius,
+        0,
+        () => separation,
+      );
+    },
+  );
 }

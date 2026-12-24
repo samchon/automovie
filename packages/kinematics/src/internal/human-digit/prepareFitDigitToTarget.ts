@@ -2,9 +2,9 @@ import {
   AutoMovieGeometryJointRomOperations,
   AutoMovieGeometryKinematicsOperations,
   AutoMovieGeometryQuaternion,
-  AutoMovieGeometryRigOperations as Rig,
   AutoMovieGeometrySkeletonBonesOperations,
   AutoMovieGeometryVector3,
+  AutoMovieGeometryRigOperations as Rig,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -20,16 +20,15 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
-import { prepareDirectionJacobian } from "./jacobian/prepareDirectionJacobian";
-import { preparePointJacobian } from "./jacobian/preparePointJacobian";
-
 import { DIGIT_AXES } from "./DIGIT_AXES";
 import type { IDigitAxisReader } from "./IDigitAxisReader";
 import type { IDigitFit } from "./IDigitFit";
 import type { IDigitFrame } from "./IDigitFrame";
 import type { IDigitLink } from "./IDigitLink";
 import type { IDigitVariable } from "./IDigitVariable";
+import type { IJacobianVariable } from "./jacobian/IJacobianVariable";
+import { prepareDirectionJacobian } from "./jacobian/prepareDirectionJacobian";
+import { preparePointJacobian } from "./jacobian/preparePointJacobian";
 import { prepareDigitAxes } from "./prepareDigitAxes";
 import { prepareSoftTarget } from "./prepareSoftTarget";
 
@@ -130,7 +129,8 @@ export function prepareFitDigitToTarget(
           Rig.prepareConstraintClamp(
             bone,
             constraint,
-            (): IAutoMovieJointRotationFrame | undefined => swingTwistRangeOf(bone, skeleton),
+            (): IAutoMovieJointRotationFrame | undefined =>
+              swingTwistRangeOf(bone, skeleton),
           ),
         )
       : undefined;
@@ -183,7 +183,10 @@ export function prepareFitDigitToTarget(
               couplingScale,
         );
   function pointOf(bone: IAutoMovieResolvedBone): IAutoMovieVector3 {
-    return AutoMovieGeometryVector3.add(bone.worldPosition, rotate(bone.worldRotation, effector.point));
+    return AutoMovieGeometryVector3.add(
+      bone.worldPosition,
+      rotate(bone.worldRotation, effector.point),
+    );
   }
 
   const varCount: number = variables.length;
@@ -331,7 +334,9 @@ export function prepareFitDigitToTarget(
       else if (!baseline) others.push(joint);
     }
     function resolve(list: IAutoMovieJointPose[]): IAutoMovieResolvedBones {
-      return baseline ? baseline(list) : raw!({ ...posed, joints: [...others, ...list] });
+      return baseline
+        ? baseline(list)
+        : raw!({ ...posed, joints: [...others, ...list] });
     }
     function boneOf(frames: IAutoMovieResolvedBones): IAutoMovieResolvedBone {
       const resolved: IAutoMovieResolvedBone | undefined =
@@ -434,7 +439,9 @@ export function prepareFitDigitToTarget(
       const tangent = forward && frame.forward && directionColumns
         ? directionColumns(axes, frame.forward)
         : undefined;
-      const totalRows: number = baseRows + (tangent ? 3 : 0) + (couplingRow ? 1 : 0);
+      const totalRows: number = baseRows +
+        (tangent ? 3 : 0) +
+        (couplingRow ? 1 : 0);
       const rows: number[][] = new Array<number[]>(totalRows);
       for (let r: number = 0; r < baseRows; ++r)
         rows[r] = new Array<number>(colCount);
@@ -521,7 +528,8 @@ export function prepareFitDigitToTarget(
         ? (): number => precision
         : contactTolerance === undefined
           ? resolution
-          : (x, jacobian): number => Math.min(contactTolerance, resolution(x, jacobian));
+          : (x, jacobian): number =>
+              Math.min(contactTolerance, resolution(x, jacobian));
     // The sum of column lengths bounds point motion per degree of maximum
     // joint change. Keep the original ROM probe when that motion is zero.
     function convergenceStep(jacobian: readonly (readonly number[])[]): number {
@@ -565,7 +573,9 @@ export function prepareFitDigitToTarget(
 
     function opposed(frame: IDigitFrame): boolean {
       return dot(frame.normal, targetNormal!) < 0 ||
-        (forward !== undefined && frame.forward !== undefined && dot(frame.forward, forward) < 0);
+        (forward !== undefined &&
+          frame.forward !== undefined &&
+          dot(frame.forward, forward) < 0);
     }
     let fitted: IAutoMovieJointPose[] = joints(x);
     let shown: IDigitFrame = place(resolve(fitted));

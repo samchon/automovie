@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, IAutoMovieModelYieldSheet } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelYieldSheet,
+} from "@automovie/interface";
+
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createPlayingCardArchetype } from "../../../internal/handheld-accessories/createPlayingCardArchetype";
 
@@ -54,7 +59,8 @@ export namespace AutoMovieArchetypePlayingCard {
 
   /** Measurements and source for the card. */
   export interface IParams
-    extends Pick<ICard, "mass" | "thickness">,
+    extends
+      Pick<ICard, "mass" | "thickness">,
       Partial<Pick<ICard, "width" | "length" | "border" | "pip">> {
     location: IAutoMovieCompilerLocation;
     /** Scene object ID, defaulting to `playingCard`. */

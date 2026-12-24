@@ -1,16 +1,10 @@
 import { AutoMovieGeometryKinematicsOperations as Playback } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerTrackClearance as Clearance,
-  IAutoMovieQuaternion as Rotation,
   IAutoMovieRigidTransform as Pose,
+  IAutoMovieQuaternion as Rotation,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
-
-interface IFigureReader {
-  playback: Playback.ISkeletonTrackPlayback;
-  read(row: number): Pose;
-  key(frame: number, row: number): Pose;
-}
 
 export function prepareTrackFigure(
   track: Clearance.ITrack,
@@ -25,11 +19,14 @@ export function prepareTrackFigure(
   const specs: Playback.IPlaybackJointSpec[] = order.map((bone) => {
     const joint = joints.get(bone)!;
     const fallback = joint.constraint === undefined
-      ? Playback.canonicalHumanoidPlaybackJoint(bone) : undefined;
+      ? Playback.canonicalHumanoidPlaybackJoint(bone)
+      : undefined;
     return {
       parent: joint.parent === null ? -1 : order.indexOf(joint.parent),
       axes: joint.axes ?? fallback?.axes,
-      constraint: joint.constraint === undefined ? fallback?.constraint : joint.constraint,
+      constraint: joint.constraint === undefined
+        ? fallback?.constraint
+        : joint.constraint,
       restRotation: joint.restRotation,
       plants: figure.plants?.filter((plant) => plant.bone === bone),
       reflected,
@@ -37,14 +34,29 @@ export function prepareTrackFigure(
   });
   const values = track.values.subarray(offset);
   const playback = Playback.prepareSkeletonTrackPlayback(
-    specs, values, width, 0, track.frames, 7, 1000, undefined, track,
+    specs,
+    values,
+    width,
+    0,
+    track.frames,
+    7,
+    1000,
+    undefined,
+    track,
   );
   function world(position: Vector, rotation: Rotation): Pose {
     // Reflection swaps X and Z and reverses the quaternion's axial vector.
-    return reflected ? {
-      position: { x: position.z, y: position.y, z: position.x },
-      rotation: { x: -rotation.z, y: -rotation.y, z: -rotation.x, w: rotation.w },
-    } : { position, rotation };
+    return reflected
+      ? {
+          position: { x: position.z, y: position.y, z: position.x },
+          rotation: {
+            x: -rotation.z,
+            y: -rotation.y,
+            z: -rotation.x,
+            w: rotation.w,
+          },
+        }
+      : { position, rotation };
   }
   function rotation(row: number): Rotation {
     const at: number = 4 * row;
@@ -61,7 +73,9 @@ export function prepareTrackFigure(
     key(frame, row): Pose {
       const at: number = frame * width + row * 7;
       const position: Vector = {
-        x: values[at]! / 1000, y: values[at + 1]! / 1000, z: values[at + 2]! / 1000,
+        x: values[at]! / 1000,
+        y: values[at + 1]! / 1000,
+        z: values[at + 2]! / 1000,
       };
       if (playback.snapped[row]) return world(position, rotation(row));
       const x: number = values[at + 3]!;
@@ -69,7 +83,18 @@ export function prepareTrackFigure(
       const z: number = values[at + 5]!;
       const w: number = values[at + 6]!;
       const length: number = Math.hypot(x, y, z, w);
-      return world(position, { x: x / length, y: y / length, z: z / length, w: w / length });
+      return world(position, {
+        x: x / length,
+        y: y / length,
+        z: z / length,
+        w: w / length,
+      });
     },
   };
+}
+
+interface IFigureReader {
+  playback: Playback.ISkeletonTrackPlayback;
+  read(row: number): Pose;
+  key(frame: number, row: number): Pose;
 }

@@ -39,9 +39,9 @@ import { boundsRadius } from "./boundsRadius";
 import { createFormationRepresentations } from "./createFormationRepresentations";
 import { describeFormationTextureSources } from "./describeFormationTextureSources";
 import { disposeFormationRepresentations } from "./disposeFormationRepresentations";
+import { noneVisible } from "./noneVisible";
 import { prepareApplyFormationCycleCadence } from "./prepareApplyFormationCycleCadence";
 import { prepareFormationSpacingOffset } from "./prepareFormationSpacingOffset";
-import { noneVisible } from "./noneVisible";
 import { preparePopulationView } from "./preparePopulationView";
 import { prepareSlotMatrix } from "./prepareSlotMatrix";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
@@ -253,7 +253,9 @@ export function buildInstancedFormation(
         },
       );
       const drawableTiers: Set<IAutoMovieCompiledFormationLod["tier"]> = new Set(
-        chunks.flatMap((chunk: IChunkObject): IAutoMovieCompiledFormationLod["tier"][] => [
+        chunks.flatMap((
+          chunk: IChunkObject,
+        ): IAutoMovieCompiledFormationLod["tier"][] => [
           ...chunk.tiers.keys(),
         ]),
       );

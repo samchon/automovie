@@ -1,4 +1,7 @@
-import { AutoMovieGeometryBinary64Operations, AutoMovieGeometryMath } from "@automovie/geometry";
+import {
+  AutoMovieGeometryBinary64Operations,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
 const { powBinary64 } = AutoMovieGeometryBinary64Operations;
 import type { PhysicalPlanarPolygon } from "../../physics/collision/PhysicalPlanarPolygon";
 import type { PhysicalDisturbanceFollow } from "../../physics/dynamics/PhysicalDisturbanceFollow";

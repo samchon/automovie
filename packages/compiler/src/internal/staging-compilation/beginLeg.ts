@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IFoundTouch } from "./IFoundTouch";
 import type { IHappened } from "./IHappened";
@@ -21,20 +24,34 @@ import { worldName } from "./worldName";
 export function beginLeg(asked: ILegAsked): IStepsBegin {
   const { leg: { second } } = asked;
   const played: Map<string, IAutoMovieStagingResult<IWorld>> = new Map();
-  const playBefore = (world: string, { statements }: IAutoMovieResolvedStaging, silent: ReadonlySet<number>): IAutoMovieStagingResult<IWorld> => {
-    const known: IAutoMovieStagingResult<IWorld> | undefined = played.get(world);
+  const playBefore = (
+    world: string,
+    { statements }: IAutoMovieResolvedStaging,
+    silent: ReadonlySet<number>,
+  ): IAutoMovieStagingResult<IWorld> => {
+    const known: IAutoMovieStagingResult<IWorld> | undefined = played.get(
+      world,
+    );
     if (known !== undefined) return known;
-    const before: IAutoMovieStagingResult<IWorld> = playEarlier(asked, new Set(Array.from(silent, (number) => addressKey(statements[number]!.address))));
+    const before: IAutoMovieStagingResult<IWorld> = playEarlier(
+      asked,
+      new Set(
+        Array.from(silent, (number) => addressKey(statements[number]!.address)),
+      ),
+    );
     played.set(world, before);
     return before;
   };
-  const answer = (opened: IOpenedLeg | null): IAutoMovieStagingResult<IOpenedLeg> =>
+  const answer = (
+    opened: IOpenedLeg | null,
+  ): IAutoMovieStagingResult<IOpenedLeg> =>
     opened === null ? unopened(second) : { success: true, value: opened };
   const beside = (silent: ReadonlySet<number>): IStepsBegin => ({
     happened: (staging): IAutoMovieStagingResult<IHappened> => {
       const world: string = worldName(staging, silent);
       const known: readonly IFoundTouch[] | null = asked.touched(world);
-      if (known !== null) return { success: true, value: { second, touches: known } };
+      if (known !== null)
+        return { success: true, value: { second, touches: known } };
       if (asked.earlier.length === 0) return unopened(second);
       const before: IAutoMovieStagingResult<IWorld> = playBefore(world, staging, silent);
       if (!before.success) return before;
@@ -53,8 +70,12 @@ export function beginLeg(asked: ILegAsked): IStepsBegin {
     beside,
   });
   return {
-    happened: () => ({ success: true, value: { second, touches: asked.state.touches ?? [] } }),
-    open: (timed) => answer(asked.open({ world: null, timed, requests: timed.requests })),
+    happened: () => ({
+      success: true,
+      value: { second, touches: asked.state.touches ?? [] },
+    }),
+    open: (timed) =>
+      answer(asked.open({ world: null, timed, requests: timed.requests })),
     ends: asked.ends,
     beside,
   };

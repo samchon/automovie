@@ -37,15 +37,23 @@ export function closeDigit(
   /** Metres that each segment is from each obstacle that it can touch. */
   function measure(joints: readonly IAutoMovieJointPose[]): number[][] {
     const cores = place(joints);
-    return links.map(({ bone, radius }, i) => obstacles.map(({ distance, meets }) =>
-      meets && !meets(bone) ? Infinity : distance(...cores[i]!) - radius));
+    return links.map(({ bone, radius }, i) =>
+      obstacles.map(({ distance, meets }) =>
+        meets && !meets(bone) ? Infinity : distance(...cores[i]!) - radius,
+      ),
+    );
   }
   let joints: readonly IAutoMovieJointPose[] = way[0]!;
   let before: number[][] = measure(joints);
   // Flesh gives way by a contact's film tolerance, and flesh that already overlaps at rest stays as it is.
-  const floors: readonly (readonly number[])[] = before.map((gaps) => gaps.map((gap) => Math.min(gap, -Film.FILM_SITE)));
+  const floors: readonly (readonly number[])[] = before.map((gaps) =>
+    gaps.map((gap) => Math.min(gap, -Film.FILM_SITE)),
+  );
   const clear = (gaps: readonly number[][], link: number): number =>
-    gaps[link]!.reduce((least, gap, k) => Math.min(least, gap - floors[link]![k]!), Infinity);
+    gaps[link]!.reduce(
+      (least, gap, k) => Math.min(least, gap - floors[link]![k]!),
+      Infinity,
+    );
   let resting: number = 0;
   for (const goal of way.slice(1)) {
     const from: readonly IAutoMovieJointPose[] = joints;
@@ -54,18 +62,31 @@ export function closeDigit(
     for (let share: number = 0; share < 1 && resting < links.length;) {
       const speeds: number[] = links.map((_, link) => {
         let speed: number = 0;
-        for (let joint: number = resting; joint <= link; ++joint) speed += turns[joint]! * levers[joint]![link]!;
+        for (let joint: number = resting; joint <= link; ++joint)
+          speed += turns[joint]! * levers[joint]![link]!;
         return speed;
       });
-      const step: number = speeds.reduce((least, speed, link) => speed > 0 && link >= resting
-        ? Math.min(least, Math.max(clear(before, link), Film.FILM_REFINEMENT) / speed) : least, 1 - share);
+      const step: number = speeds.reduce(
+        (least, speed, link) =>
+          speed > 0 && link >= resting
+            ? Math.min(
+                least,
+                Math.max(clear(before, link), Film.FILM_REFINEMENT) / speed,
+              )
+            : least,
+        1 - share,
+      );
       const next: number = step >= 1 - share ? 1 : share + step;
-      const turned: IAutoMovieJointPose[] = goal.map((joint, i) => i < resting ? joints[i]! : {
-        bone: joint.bone,
-        flexion: between(from[i]!.flexion, joint.flexion, next),
-        abduction: between(from[i]!.abduction, joint.abduction, next),
-        twist: between(from[i]!.twist, joint.twist, next),
-      });
+      const turned: IAutoMovieJointPose[] = goal.map((joint, i) =>
+        i < resting
+          ? joints[i]!
+          : {
+              bone: joint.bone,
+              flexion: between(from[i]!.flexion, joint.flexion, next),
+              abduction: between(from[i]!.abduction, joint.abduction, next),
+              twist: between(from[i]!.twist, joint.twist, next),
+            },
+      );
       const after: number[][] = measure(turned);
       const touching: number = links.reduce((last, _, link) => link >= resting && speeds[link]! > 0 &&
         clear(after, link) < Math.min(0, clear(before, link)) ? link : last, -1);
@@ -81,6 +102,10 @@ export function closeDigit(
   return joints;
 }
 
-function between(a: number | null | undefined, b: number | null | undefined, share: number): number {
+function between(
+  a: number | null | undefined,
+  b: number | null | undefined,
+  share: number,
+): number {
   return (a ?? 0) + share * ((b ?? 0) - (a ?? 0));
 }

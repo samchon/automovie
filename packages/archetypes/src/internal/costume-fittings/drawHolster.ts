@@ -6,9 +6,9 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHolster } from "../../models/weapons/AutoMovieArchetypeHolster";
-import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { countLimit } from "../authored-measures/countLimit";
 import { specimenChoice } from "../authored-measures/specimenChoice";
+import { HOLSTER_BANDS } from "../wearable-geometry/HOLSTER_BANDS";
 import { HOLSTER_BLADES } from "../wearable-geometry/HOLSTER_BLADES";
 import { HOLSTER_BLADE_BANDS } from "../wearable-geometry/HOLSTER_BLADE_BANDS";
 import { HOLSTER_MODELS } from "./HOLSTER_MODELS";

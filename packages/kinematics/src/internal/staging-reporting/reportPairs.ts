@@ -23,21 +23,34 @@ import { provePairs } from "./provePairs";
  * keep changes with time, so the time is cut wherever that can change, and each part is proven
  * for itself.
  */
-export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagingReportPair[] {
+export function reportPairs(
+  context: IMeasureContext,
+): readonly IAutoMovieStagingReportPair[] {
   const { motion, staging } = context;
   const { time } = staging.staging.tolerance;
-  const { all, during, meetings, moves, times }: IPairTable = preparePairTable(context, readRules(staging.bodies.map(({ rig }) => rig)));
+  const { all, during, meetings, moves, times }: IPairTable = preparePairTable(
+    context,
+    readRules(staging.bodies.map(({ rig }) => rig)),
+  );
 
   const findings: readonly IPairFinding[] = times.flatMap((interval) => {
     const { lawOf, present, units }: IPairTable.IDuring = during(interval);
-    const untested = (a: number, b: number, part: string | null, missing: string): IPairFinding => ({
+    const untested = (
+      a: number,
+      b: number,
+      part: string | null,
+      missing: string,
+    ): IPairFinding => ({
       a, b, statement: -1, part, interval, least: null, worst: null, outcome: { type: "untested", missing },
     });
     const missing: IPairFinding[] = [];
     for (const [index, a] of present.entries())
       for (const b of present.slice(index + 1)) {
-        const empty: number | undefined = [a, b].find((body) => !units.some((unit) => unit.body === body));
-        if (empty !== undefined && (moves[a] || moves[b])) missing.push(untested(a, b, null, `solids of ${staging.bodies[empty]!.id}`));
+        const empty: number | undefined = [a, b].find((body) => !units.some((
+          unit,
+        ) => unit.body === body));
+        if (empty !== undefined && (moves[a] || moves[b]))
+          missing.push(untested(a, b, null, `solids of ${staging.bodies[empty]!.id}`));
       }
 
     const distance = boundLinks(motion, present, interval);
@@ -47,8 +60,11 @@ export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagin
       for (const [step, other] of units.slice(a + 1).entries()) {
         if (!moves[one.body] && !moves[other.body]) continue;
         const law = lawOf(one, other);
-        if (typeof law === "string") missing.push(untested(one.body, other.body, null, law));
-        else if (law && (law.type === "inside" || distance(one.body, one.link, other.body, other.link) <= listedGap(law)))
+        if (typeof law === "string")
+          missing.push(untested(one.body, other.body, null, law));
+        else if (
+          law && (law.type === "inside" || distance(one.body, one.link, other.body, other.link) <= listedGap(law))
+        )
           asked.push({ a, b: a + 1 + step, law });
       }
     if (asked.length === 0) return missing;
@@ -56,7 +72,9 @@ export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagin
     const nameOf = ({ a, b }: IAskedPair): string | null => nameLinks(context, all, units[a]!, units[b]!);
     return [
       ...missing,
-      ...provePairs(placed, asked, interval, time).map(({ pair, ...found }): IPairFinding => ({
+      ...provePairs(placed, asked, interval, time).map((
+        { pair, ...found },
+      ): IPairFinding => ({
         a: units[pair.a]!.body, b: units[pair.b]!.body, statement: pair.law.statement,
         // What is only told is told once for both bodies. What is wrong names its links.
         part: found.outcome.type === "met" ? null : nameOf(pair),
@@ -64,18 +82,27 @@ export function reportPairs(context: IMeasureContext): readonly IAutoMovieStagin
       })),
     ];
   });
-  return joinPairs([...findings, ...findPassages(context, meetings)], time).map(({ a, b, interval, least, outcome, part, statement, worst }) => ({
-    a: staging.bodies[a]!.id,
-    b: staging.bodies[b]!.id,
-    meeting: statement < 0 ? null : staging.statements[statement]!.address,
-    least: least === null ? null : { value: least, unit: "m" },
-    answer: { interval, part, outcome, worst },
-  }));
+  return joinPairs([...findings, ...findPassages(context, meetings)], time).map(
+    ({ a, b, interval, least, outcome, part, statement, worst }) => ({
+      a: staging.bodies[a]!.id,
+      b: staging.bodies[b]!.id,
+      meeting: statement < 0 ? null : staging.statements[statement]!.address,
+      least: least === null ? null : { value: least, unit: "m" },
+      answer: { interval, part, outcome, worst },
+    }),
+  );
 }
 
 /** The ids of both links, or `null` where each body has solids on one link alone. */
-function nameLinks({ staging }: IMeasureContext, all: readonly ISolidUnit[], a: ISolidUnit, b: ISolidUnit): string | null {
-  const isSingle = ({ body, link }: ISolidUnit): boolean => all.every((unit) => unit.body !== body || unit.link === link);
+function nameLinks(
+  { staging }: IMeasureContext,
+  all: readonly ISolidUnit[],
+  a: ISolidUnit,
+  b: ISolidUnit,
+): string | null {
+  const isSingle = ({ body, link }: ISolidUnit): boolean => all.every(
+    (unit) => unit.body !== body || unit.link === link,
+  );
   if (isSingle(a) && isSingle(b)) return null;
   const nameOf = ({ body, link }: ISolidUnit): string => staging.bodies[body]!.rig.links[link]!.id;
   return `${nameOf(a)} and ${nameOf(b)}`;

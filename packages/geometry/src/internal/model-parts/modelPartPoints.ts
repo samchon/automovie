@@ -1,5 +1,3 @@
-import { AutoMovieGeometryMatrix4 } from "../../math/algebra/AutoMovieGeometryMatrix4";
-import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import type {
   IAutoMovieModel,
   IAutoMovieModelPart,
@@ -7,6 +5,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMatrix4 } from "../../math/algebra/AutoMovieGeometryMatrix4";
+import { AutoMovieGeometryPrimitiveMeshingOperations } from "../../operations/AutoMovieGeometryPrimitiveMeshingOperations";
 import { modelPartMatrices } from "./modelPartMatrices";
 
 const identityMatrix4 = AutoMovieGeometryMatrix4.identity;

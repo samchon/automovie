@@ -7,8 +7,6 @@ import { rodPart } from "../device-parts/rodPart";
 import { NEMATODE_BUILD } from "./NEMATODE_BUILD";
 import { NEMATODE_UNITS } from "./NEMATODE_UNITS";
 
-type Dimension = AutoMovieArchetypeNematode.Dimension;
-
 /** A straight chain of round links, each lying on the floor. */
 export function createNematodeArchetype(
   params: AutoMovieArchetypeNematode.IParams,
@@ -86,3 +84,5 @@ export function createNematodeArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeNematode.Dimension;

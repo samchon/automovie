@@ -13,15 +13,25 @@ import type {
  * Both maps are linear in the stored numbers, so each cubic stays one cubic and nothing
  * is approximated.
  */
-export function moveCurve(curve: IAutoMovieStagedCurve, frame: IAutoMovieRigidTransform): IAutoMovieStagedCurve {
+export function moveCurve(
+  curve: IAutoMovieStagedCurve,
+  frame: IAutoMovieRigidTransform,
+): IAutoMovieStagedCurve {
   const { width, coefficients } = curve;
   const moved: Float64Array = new Float64Array(coefficients.length);
   for (let piece: number = 0; piece < curve.times.length - 1; ++piece)
     for (let order: number = 0; order < 4; ++order) {
-      const read = (component: number): number => coefficients[4 * (width * piece + component) + order]!;
+      const read = (component: number): number => coefficients[4 * (width * piece +
+        component) +
+        order]!;
       const numbers: readonly number[] =
         curve.kind === "attitude"
-          ? turn(frame.rotation, { x: read(0), y: read(1), z: read(2), w: read(3) })
+          ? turn(frame.rotation, {
+              x: read(0),
+              y: read(1),
+              z: read(2),
+              w: read(3),
+            })
           : shift(frame, { x: read(0), y: read(1), z: read(2) }, order === 0);
       numbers.forEach((value, component): void => {
         moved[4 * (width * piece + component) + order] = value;
@@ -30,13 +40,28 @@ export function moveCurve(curve: IAutoMovieStagedCurve, frame: IAutoMovieRigidTr
   return { ...curve, coefficients: moved };
 }
 
-function turn(by: IAutoMovieQuaternion, attitude: IAutoMovieQuaternion): readonly number[] {
-  const { x, y, z, w }: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(by, attitude);
+function turn(
+  by: IAutoMovieQuaternion,
+  attitude: IAutoMovieQuaternion,
+): readonly number[] {
+  const { x, y, z, w }: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    by,
+    attitude,
+  );
   return [x, y, z, w];
 }
 
-function shift(frame: IAutoMovieRigidTransform, place: IAutoMovieVector3, constant: boolean): readonly number[] {
-  const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(frame.rotation, place);
+function shift(
+  frame: IAutoMovieRigidTransform,
+  place: IAutoMovieVector3,
+  constant: boolean,
+): readonly number[] {
+  const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    frame.rotation,
+    place,
+  );
   // The origin of the frame belongs to the value alone and to no rate.
-  return constant ? [x + frame.position.x, y + frame.position.y, z + frame.position.z] : [x, y, z];
+  return constant
+    ? [x + frame.position.x, y + frame.position.y, z + frame.position.z]
+    : [x, y, z];
 }

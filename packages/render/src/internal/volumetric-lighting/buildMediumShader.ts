@@ -65,7 +65,10 @@ export function buildMediumShader(
   const declarations: string[] = [];
   const marches: string[] = [];
   const terms: string[] = [];
-  lights.forEach(({ kind, shadow }: Pick<IMediumLight, "kind" | "shadow">, i: number): void => {
+  lights.forEach((
+    { kind, shadow }: Pick<IMediumLight, "kind" | "shadow">,
+    i: number,
+  ): void => {
     function own(text: string): string {
       return text.replaceAll("#", String(i));
     }

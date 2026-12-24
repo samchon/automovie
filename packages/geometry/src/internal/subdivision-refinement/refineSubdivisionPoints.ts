@@ -107,7 +107,11 @@ export function refineSubdivisionPoints(
       const w: number = maskEdges[i]!;
       if (w === 0) continue;
       const e: number = fanEdges[eStart + i]!;
-      const far: number = (edgeVertices[e * 2]! + edgeVertices[e * 2 + 1]! - v) * 3;
+      const far: number = (edgeVertices[e *
+        2]! + edgeVertices[e * 2 +
+        1]! -
+        v) *
+        3;
       sx += w * positions[far]!;
       sy += w * positions[far + 1]!;
       sz += w * positions[far + 2]!;
@@ -116,7 +120,10 @@ export function refineSubdivisionPoints(
     for (let i: number = 0; i < cCount; ++i) {
       const w: number = maskFaces[i]!;
       if (w === 0) continue;
-      const fAt: number = (faceBase + cornerFaces[fanCorners[cStart + i]!]!) * 3;
+      const fAt: number = (faceBase +
+        cornerFaces[fanCorners[cStart +
+        i]!]!) *
+        3;
       sx += w * points[fAt]!;
       sy += w * points[fAt + 1]!;
       sz += w * points[fAt + 2]!;

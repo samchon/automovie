@@ -19,8 +19,11 @@ export function prepareVisemes(
   fps: number,
 ): (frame: number) => IAutoMovieHumanVisemeWeights {
   const first: Readonly<IAutoMovieDialogueMouthRange> | undefined = ranges[0];
-  const last: Readonly<IAutoMovieDialogueMouthRange> | undefined = ranges.at(-1);
-  if (first === undefined || last === undefined) return (): IAutoMovieHumanVisemeWeights => ({ sil: 1 });
+  const last: Readonly<IAutoMovieDialogueMouthRange> | undefined = ranges.at(
+    -1,
+  );
+  if (first === undefined || last === undefined)
+    return (): IAutoMovieHumanVisemeWeights => ({ sil: 1 });
 
   // The time constant in frames, so distances in frames divide it directly.
   const decay: number = COARTICULATION.timeConstantSeconds * fps;

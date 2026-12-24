@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePerformanceReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** World point of a requested frame, or of a place given along its own axes. Null when the sample does not hold it. */
 export function locateFrame(
@@ -14,10 +20,16 @@ export function locateFrame(
         candidate.path.length !== frame.path.length ||
         candidate.path.some((part: string, i: number): boolean => part !== frame.path[i])) continue;
       const { translation, rotation, scale } = candidate.world;
-      return offset ? AutoMovieGeometryVector3.add(translation,
-        AutoMovieGeometryQuaternion.rotateVector(rotation, {
-          x: offset.x * scale.x, y: offset.y * scale.y, z: offset.z * scale.z,
-        })) : translation;
+      return offset
+        ? AutoMovieGeometryVector3.add(
+            translation,
+            AutoMovieGeometryQuaternion.rotateVector(rotation, {
+              x: offset.x * scale.x,
+              y: offset.y * scale.y,
+              z: offset.z * scale.z,
+            }),
+          )
+        : translation;
     }
   }
   return null;

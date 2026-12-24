@@ -149,7 +149,11 @@ export function planCaptureLayout(
     const rowHeight: number = Math.floor(budget.longest / rows);
     let cell: number = Math.max(
       1,
-      Math.min(height, rowHeight, Math.ceil(((columnWidth + 1) * height) / width) - 1),
+      Math.min(
+        height,
+        rowHeight,
+        Math.ceil(((columnWidth + 1) * height) / width) - 1,
+      ),
     );
     // Width still needs its own bound when rounding the short side to 1 px.
     let rasterWidth: number = Math.min(cellWidth(cell), columnWidth);

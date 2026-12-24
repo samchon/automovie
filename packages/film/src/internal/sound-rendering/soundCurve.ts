@@ -1,7 +1,15 @@
-import type { AutoMovieSoundCurve, IAutoMovieSoundKey } from "@automovie/interface";
+import type {
+  AutoMovieSoundCurve,
+  IAutoMovieSoundKey,
+} from "@automovie/interface";
 
 /** Prepare a curve of a sound graph, read at samples in rising order. */
-export function soundCurve(curve: AutoMovieSoundCurve, sampleRate: number): (index: number) => number {
+export function soundCurve(
+  curve: AutoMovieSoundCurve,
+  sampleRate: number,
+): (
+  index: number,
+) => number {
   if (typeof curve === "number") return (): number => curve;
   let next: number = 0;
   return (index: number): number => {

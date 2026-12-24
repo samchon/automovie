@@ -287,8 +287,7 @@ export function approximateRecoveryConicsGhosh(
     const determinant: number = crossRecoveryConicDirections(v, z);
     const vLen: number = Math.hypot(v[0], v[1]);
     const zLen: number = Math.hypot(z[0], z[1]);
-    if (Math.abs(determinant) <= roundoff * vLen * zLen)
-      return undefined;
+    if (Math.abs(determinant) <= roundoff * vLen * zLen) return undefined;
     const factor: number = crossRecoveryConicDirections(subtract(q, p), z) /
       determinant;
     const corner: Readonly<AutoMovieVector2Tuple> = [

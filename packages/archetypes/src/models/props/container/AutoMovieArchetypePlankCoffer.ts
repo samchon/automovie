@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { PLANK_COFFER_BUILD } from "../../../internal/container-geometry/PLANK_COFFER_BUILD";
 import { createPlankCofferArchetype } from "../../../internal/container-geometry/createPlankCofferArchetype";
 import type { AutoMovieArchetypeScenicContainer } from "./AutoMovieArchetypeScenicContainer";

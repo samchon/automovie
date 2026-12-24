@@ -9,15 +9,15 @@ import type {
 import type { IApproach } from "./IApproach";
 import { PLAIN_APPROACH } from "./PLAIN_APPROACH";
 
-type Approach = AutoMovieResolvedNumbers<IAutoMovieStagingApproach>;
-
 /**
  * Read how a goal or the begin of a relation is approached, or `null` when it does not say.
  *
  * What a statement names stands in lists in the order of its fields. The names of an
  * approach are found from the end of these lists, because less follows them than precedes.
  */
-export function approachOf({ statement, moments, coordinates }: IAutoMovieResolvedStatement): IApproach | null {
+export function approachOf(
+  { statement, moments, coordinates }: IAutoMovieResolvedStatement,
+): IApproach | null {
   let approach: Approach | undefined;
   let lastMoment: number = moments.length;
   let lastCoordinate: number = coordinates.length;
@@ -29,14 +29,20 @@ export function approachOf({ statement, moments, coordinates }: IAutoMovieResolv
     const behind: Approach | undefined = statement.end?.approach;
     lastMoment -= momentsOf(behind) + keysOf(statement.lead);
     if (statement.load !== undefined)
-      lastMoment -= keysOf(statement.load.type === "share" ? statement.load.share : statement.load.normal);
-    lastCoordinate -= (statement.end?.stiff?.length ?? 0) + (behind?.own?.length ?? 0);
+      lastMoment -=
+        keysOf(statement.load.type === "share" ? statement.load.share : statement.load.normal);
+    lastCoordinate -=
+      (statement.end?.stiff?.length ??
+      0) + (behind?.own?.length ??
+      0);
   }
   if (approach === undefined) return null;
 
   let moment: number = lastMoment - momentsOf(approach);
   let coordinate: number = lastCoordinate - (approach.own?.length ?? 0);
-  const from: number | null = approach.from === undefined ? null : moments[moment++]!;
+  const from: number | null = approach.from === undefined
+    ? null
+    : moments[moment++]!;
   const pace: IApproach.IPace = paceOf(approach.pace);
   return {
     from,
@@ -54,7 +60,10 @@ export function approachOf({ statement, moments, coordinates }: IAutoMovieResolv
           ({ change, pace: other }): IApproach.IBeside => ({
             from: moments[moment++]!,
             to: moments[moment++]!,
-            change: Float64Array.from(numbers, (_, part) => change * (shares?.[part] ?? 1 / numbers.length)),
+            change: Float64Array.from(
+              numbers,
+              (_, part) => change * (shares?.[part] ?? 1 / numbers.length),
+            ),
             peak: paceOf(other).peak,
           }),
         ),
@@ -63,8 +72,15 @@ export function approachOf({ statement, moments, coordinates }: IAutoMovieResolv
   };
 }
 
-function paceOf(pace: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased> | undefined): IApproach.IPace {
-  return { peak: pace?.peak ?? PLAIN_APPROACH.pace.peak, passes: pace?.passes ?? PLAIN_APPROACH.pace.passes };
+type Approach = AutoMovieResolvedNumbers<IAutoMovieStagingApproach>;
+
+function paceOf(
+  pace: AutoMovieResolvedNumbers<IAutoMovieStagingPaceEased> | undefined,
+): IApproach.IPace {
+  return {
+    peak: pace?.peak ?? PLAIN_APPROACH.pace.peak,
+    passes: pace?.passes ?? PLAIN_APPROACH.pace.passes,
+  };
 }
 
 /** How many moments an approach names. */

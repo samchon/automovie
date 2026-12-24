@@ -24,30 +24,46 @@ const ALWAYS: IShotTrack["shown"] = [[-Infinity, Infinity]];
  * Paths name placements and cues; cue contents and asset ids stay out.
  */
 export const SHOT_TRACKS: {
-  readonly [Key in keyof Required<IOmitted>]: (tracks: IOmitted) => readonly IShotTrack[];
+  readonly [Key in keyof Required<IOmitted>]: (
+    tracks: IOmitted
+  ) => readonly IShotTrack[];
 } = {
   cameraIntent({ cameraIntent = [] }: IOmitted): IShotTrack[] {
     // The latest started intent acts, and the first author wins equal starts.
     const intents: IAutoMovieCameraIntent[] = cameraIntent.slice()
       .sort((a: IAutoMovieCameraIntent, b: IAutoMovieCameraIntent): number => a.start - b.start)
-      .filter((intent: IAutoMovieCameraIntent, index: number, all: IAutoMovieCameraIntent[]): boolean =>
+      .filter((
+        intent: IAutoMovieCameraIntent,
+        index: number,
+        all: IAutoMovieCameraIntent[]
+      ): boolean =>
         intent.start !== all[index - 1]?.start);
     return [{
       feature: "focus",
       path: ["cameraIntent", "focus"],
-      shown: intents.flatMap((intent: IAutoMovieCameraIntent, index: number): [number, number][] =>
+      shown: intents.flatMap((
+        intent: IAutoMovieCameraIntent,
+        index: number
+      ): [number, number][] =>
         intent.focus !== null || intent.fNumber !== undefined || intent.focusPull !== undefined
           ? [[intent.start, intents[index + 1]?.start ?? Infinity]]
           : []),
     }];
   },
   surfaceGraphics({ surfaceGraphics = [] }: IOmitted): IShotTrack[] {
-    return surfaceGraphics.flatMap((track: IAutoMovieSurfaceGraphicTrack): IShotTrack[] => {
+    return surfaceGraphics.flatMap((
+      track: IAutoMovieSurfaceGraphicTrack
+    ): IShotTrack[] => {
       const path: string[] = ["placement", track.node, "surface", track.surface];
       function shown(
-        drawn: (graphic: IAutoMovieSurfaceGraphicTrack["keys"][number]["graphic"]) => boolean,
+        drawn: (
+          graphic: IAutoMovieSurfaceGraphicTrack["keys"][number]["graphic"]
+        ) => boolean,
       ): [number, number][] {
-        return track.keys.flatMap(({ time, graphic }, index: number): [number, number][] =>
+        return track.keys.flatMap((
+          { time, graphic },
+          index: number
+        ): [number, number][] =>
           drawn(graphic) ? [[time, track.keys[index + 1]?.time ?? Infinity]] : []);
       }
       return [{
@@ -61,7 +77,9 @@ export const SHOT_TRACKS: {
     });
   },
   practicalSurfaces({ practicalSurfaces = [] }: IOmitted): IShotTrack[] {
-    return practicalSurfaces.map(({ node, part, keys }: IAutoMoviePracticalSurfaceTrack): IShotTrack => ({
+    return practicalSurfaces.map((
+      { node, part, keys }: IAutoMoviePracticalSurfaceTrack
+    ): IShotTrack => ({
       feature: "material", path: ["placement", node, "part", part, "material"],
       shown: keys.length ? [[keys[0]!.time, Infinity]] : [],
     }));
@@ -73,7 +91,9 @@ export const SHOT_TRACKS: {
     }));
   },
   polygonBodyCues({ polygonBodyCues = [] }: IOmitted): IShotTrack[] {
-    return polygonBodyCues.map(({ subject, bone, at }: IAutoMoviePolygonBodyCue): IShotTrack => ({
+    return polygonBodyCues.map((
+      { subject, bone, at }: IAutoMoviePolygonBodyCue
+    ): IShotTrack => ({
       feature: "animation", path: ["placement", subject, "branch", bone],
       shown: [[at, Infinity]],
     }));
@@ -84,7 +104,9 @@ export const SHOT_TRACKS: {
     }));
   },
   performances({ performances = [] }: IOmitted): IShotTrack[] {
-    return performances.map(({ node, motion }: IAutoMovieShotPerformance): IShotTrack => ({
+    return performances.map((
+      { node, motion }: IAutoMovieShotPerformance
+    ): IShotTrack => ({
       feature: "animation", path: ["placement", node, "performance"],
       shown: motion === null ? [] : ALWAYS,
     }));
@@ -100,9 +122,15 @@ export const SHOT_TRACKS: {
   },
 };
 
-function clips(scope: string, motions: readonly IAutoMovieClip[]): IShotTrack[] {
-  return motions.map(({ tracks }: IAutoMovieClip, index: number): IShotTrack => ({
-    feature: "animation", path: [scope, String(index)],
-    shown: tracks.length ? ALWAYS : [],
-  }));
+function clips(
+  scope: string,
+  motions: readonly IAutoMovieClip[]
+): IShotTrack[] {
+  return motions.map(
+    ({ tracks }: IAutoMovieClip, index: number): IShotTrack => ({
+      feature: "animation",
+      path: [scope, String(index)],
+      shown: tracks.length ? ALWAYS : [],
+    }),
+  );
 }

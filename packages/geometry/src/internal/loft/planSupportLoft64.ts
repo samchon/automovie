@@ -8,11 +8,11 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieGeometryBernsteinAlgebra64 } from "../../geometry/curve/AutoMovieGeometryBernsteinAlgebra64";
-import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { restrictBernsteinScalar } from "../bernstein-polynomials/restrictBernsteinScalar";
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { rootsCubicBernstein64 } from "../curve/engineCurve/rootsCubicBernstein64";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { determinantMatrix3 } from "../matrix/matrixDifferentials/determinantMatrix3";
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { createSupportSectionQuery } from "../support-section/createSupportSectionQuery";
 import type {
   IAutoMovieSupportLoftCurve64,
@@ -46,8 +46,8 @@ export function planSupportLoft64(
   tolerance: number,
   maxEvents: number,
   maxCells: number,
-  sections: readonly ISectionSpan[] = loft.spans.map(
-    (span): ISectionSpan => straightSectionSpan(span.interval),
+  sections: readonly ISectionSpan[] = loft.spans.map((span): ISectionSpan =>
+    straightSectionSpan(span.interval),
   ),
 ): IAutoMovieResult<
   IAutoMovieSupportLoftPlan64,
@@ -211,7 +211,10 @@ export function planSupportLoft64(
       triple: readonly number[],
     ): boolean {
       const curve: IAutoMovieSupportLoftCurve64 = span.curves.get(pair)!;
-      const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.x, phase),
+      const x: number = AutoMovieGeometryBernsteinAlgebra64.scalar(
+        curve.x,
+        phase,
+      ),
         z: number = AutoMovieGeometryBernsteinAlgebra64.scalar(curve.z, phase);
       const epsilon: number = supportSlackRounding(scale, curve.determinant);
       return normals.every(
@@ -370,7 +373,9 @@ export function planSupportLoft64(
         (vertex: IAutoMovieSupportSectionVertex): string =>
           vertex.pair.join(":"),
       );
-      const absent = pairs.find((key: string): boolean => !span.curves.has(key));
+      const absent = pairs.find(
+        (key: string): boolean => !span.curves.has(key),
+      );
       if (absent !== undefined)
         return fail(
           "overflowed-support-intersection: a corner leaves binary64 coordinates within the span",

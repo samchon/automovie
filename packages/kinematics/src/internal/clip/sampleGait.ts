@@ -1,16 +1,16 @@
 import {
-  AutoMovieGeometryMath as Math3,
   AutoMovieGeometryTransform,
+  AutoMovieGeometryMath as Math3,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieFormationPoseTake,
   IAutoMovieGait,
   IAutoMovieJointPose,
   IAutoMoviePose,
   IAutoMovieResult,
   IAutoMovieTransform,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -19,7 +19,12 @@ import { phaseEase } from "./phaseEase";
 export function sampleGait(
   [skeleton, gait, samples]: [string, IAutoMovieGait, number],
 ): IAutoMovieResult<IAutoMovieFormationPoseTake, Registry.IRelative<string>, null> {
-  if (!Number.isSafeInteger(samples) || samples <= 0 || samples >= 0x1_0000_0000 || gait.period <= 0)
+  if (
+    !Number.isSafeInteger(samples) ||
+    samples <= 0 ||
+    samples >= 0x1_0000_0000 ||
+    gait.period <= 0
+  )
     return motionFailure("motion.gait", "range", samples, "a positive sample count and period",
       "The requested gait cycle cannot be represented.");
   const channels: Set<string> = new Set();
@@ -32,7 +37,13 @@ export function sampleGait(
       return motionFailure("motion.gait", "range", key, "a finite swing and an interior duty fraction",
         "The limb has no finite stance and swing.", ["limbs", i]);
     for (const control of [limb.stanceBezier, limb.swingBezier])
-      if (control && (control.x1 < 0 || control.x1 > 1 || control.x2 < 0 || control.x2 > 1))
+      if (
+        control &&
+        (control.x1 < 0 ||
+        control.x1 > 1 ||
+        control.x2 < 0 ||
+        control.x2 > 1)
+      )
         return motionFailure("motion.gait", "range", key, "finite controls with time coordinates in [0,1]",
           "The easing curve does not define a monotone time.", ["limbs", i]);
   }
@@ -78,9 +89,12 @@ export function sampleGait(
   const bobPhaseMod = bob ? bob.phase % 1 : 0;
   for (let i: number = 0; i < samples; i++) {
     const phase: number = i / samples;
-    const joints: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(boneCount);
+    const joints: IAutoMovieJointPose[] = new Array<IAutoMovieJointPose>(
+      boneCount,
+    );
     for (let b = 0; b < boneCount; ++b)
-      joints[b] = { bone: bones[b]!, flexion: null, abduction: null, twist: null };
+      joints[b] =
+        { bone: bones[b]!, flexion: null, abduction: null, twist: null };
     for (let d = 0; d < driverCount; ++d) {
       const limb = drivers[d]!;
       const shifted: number = phase + limb.phaseMod;
@@ -97,12 +111,16 @@ export function sampleGait(
     let root: IAutoMovieTransform | null = null;
     if (bob) {
       root = AutoMovieGeometryTransform.identity();
-      root.translation.y = bob.center + bob.amplitude * Math.sin(2 * Math.PI * (phase + bobPhaseMod));
+      root.translation.y =
+        bob.center + bob.amplitude * Math.sin(2 * Math.PI * (phase + bobPhaseMod));
       // Reject binary64 overflow in computed root bob height.
       if (Math3.overflowsBinary64(root.translation.y)) return motionFailure("motion.gait", "range", i,
         "a finite root displacement", "The root bob cannot be represented.", ["rootBob"]);
     }
     poses[i] = { skeleton, root, joints };
   }
-  return { success: true, value: { gait: gait.name, periodSeconds: gait.period, poses } };
+  return {
+    success: true,
+    value: { gait: gait.name, periodSeconds: gait.period, poses },
+  };
 }

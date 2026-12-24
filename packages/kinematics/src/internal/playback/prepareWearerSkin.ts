@@ -4,9 +4,9 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieModelProducts,
   IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { keyWearerCorrection } from "./keyWearerCorrection";
@@ -33,17 +33,27 @@ export function prepareWearerSkin(
   const skin = Skinning.prepareSkinMeshInto(mesh, rest, helpers);
   const subset: Int32Array = Int32Array.from(vertices);
   const whole: Float64Array = new Float64Array(mesh.positions.length);
-  const slots: Map<Bone, number> = new Map(bones.map((bone, slot) => [bone, slot]));
+  const slots: Map<Bone, number> = new Map(
+    bones.map((bone, slot) => [bone, slot]),
+  );
   // The axes of a bone of the skin differ from those that a posed body turns, by the same turn in every pose.
-  const riders = rest.map((row): { row: IAutoMovieResolvedBone; slot: number; ride: Frame } => {
-    let carrier: Bone = row.bone;
-    while (!slots.has(carrier)) carrier = parents.get(carrier) ?? "hips";
-    return { row, slot: slots.get(carrier)!, ride: Rigid.prepareRelative(frames[carrier]!)(Rigid.bone(row)) };
-  });
-  const stand = (pose: readonly Frame[]): IAutoMovieResolvedBone[] => riders.map(({ row, slot, ride }) => {
-    const { position, rotation } = Rigid.prepareCompose(pose[slot]!)(ride);
-    return { ...row, worldPosition: position, worldRotation: rotation };
-  });
+  const riders = rest.map(
+    (row): { row: IAutoMovieResolvedBone; slot: number; ride: Frame } => {
+      let carrier: Bone = row.bone;
+      while (!slots.has(carrier)) carrier = parents.get(carrier) ?? "hips";
+      return {
+        row,
+        slot: slots.get(carrier)!,
+        ride: Rigid.prepareRelative(frames[carrier]!)(Rigid.bone(row)),
+      };
+    },
+  );
+  const stand = (pose: readonly Frame[]): IAutoMovieResolvedBone[] => riders.map(
+    ({ row, slot, ride }) => {
+      const { position, rotation } = Rigid.prepareCompose(pose[slot]!)(ride);
+      return { ...row, worldPosition: position, worldRotation: rotation };
+    },
+  );
 
   let correction: ((step: number) => Float64Array) | undefined;
   const offsets: Float64Array = new Float64Array(mesh.positions.length);
@@ -53,7 +63,8 @@ export function prepareWearerSkin(
       const all: Float64Array = correct(stand(pose));
       const kept: Float64Array = new Float64Array(3 * subset.length);
       for (const [i, vertex] of subset.entries())
-        for (let axis: number = 0; axis < 3; ++axis) kept[3 * i + axis] = all[3 * vertex + axis]!;
+        for (let axis: number = 0; axis < 3; ++axis)
+          kept[3 * i + axis] = all[3 * vertex + axis]!;
       return kept;
     }, tolerance);
   }
@@ -61,11 +72,17 @@ export function prepareWearerSkin(
     const kept: Float64Array | undefined = correction?.(step);
     if (kept)
       for (const [i, vertex] of subset.entries())
-        for (let axis: number = 0; axis < 3; ++axis) offsets[3 * vertex + axis] = kept[3 * i + axis]!;
+        for (let axis: number = 0; axis < 3; ++axis)
+          offsets[3 * vertex +
+          axis] = kept[3 * i +
+          axis]!;
     skin(stand(poses[step]!), whole, undefined, undefined, subset, offsets);
     const placed: Float64Array = new Float64Array(3 * subset.length);
     for (const [i, vertex] of subset.entries())
-      for (let axis: number = 0; axis < 3; ++axis) placed[3 * i + axis] = whole[3 * vertex + axis]!;
+      for (let axis: number = 0; axis < 3; ++axis)
+        placed[3 * i +
+        axis] = whole[3 * vertex +
+        axis]!;
     return placed;
   };
 }

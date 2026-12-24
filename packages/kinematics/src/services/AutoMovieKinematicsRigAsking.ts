@@ -108,7 +108,9 @@ export namespace AutoMovieKinematicsRigAsking {
    * It gives no pose. A pose is a staging of its own or a sweep of the rig. The cost
    * doubles with each halving of each joint that counts.
    */
-  export function ask(props: IProps): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
+  export function ask(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IAnswer[], readonly IAnswer[]> {
     return askRig(props);
   }
 

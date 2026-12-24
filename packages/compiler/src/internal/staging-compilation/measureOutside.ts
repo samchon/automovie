@@ -19,17 +19,32 @@ export function measureOutside(
   outside: IOutside,
 ): IOutside {
   const { passes, staging, schedule: { phases } } = timed;
-  if (bodies.length === 0 || !staging.statements.some(({ statement: { type } }) => type === "influence")) return outside;
-  const measured: ReturnType<typeof measureInfluence> = measureInfluence(timed, pieces, bodies, { start: phases[0]!.interval.start, end: phases.at(-1)!.interval.end });
+  if (
+    bodies.length === 0 ||
+    !staging.statements.some((
+    { statement: { type } },
+  ) => type === "influence")
+  )
+    return outside;
+  const measured: ReturnType<typeof measureInfluence> = measureInfluence(
+    timed,
+    pieces,
+    bodies,
+    { start: phases[0]!.interval.start, end: phases.at(-1)!.interval.end },
+  );
   findingsOf(measured).forEach((finding) => passes.tell(finding));
   const own: IOutside.IActing = writeOutside(timed, pieces, measured.value);
-  const isOther = ({ body }: { readonly body: number }): boolean => !bodies.includes(body);
+  const isOther = ({ body }: { readonly body: number }): boolean => !bodies.includes(
+    body,
+  );
   return {
     ...outside,
     bodies: [...new Set([...outside.bodies, ...bodies])].sort((a, b) => a - b),
     influences: {
       forces: [...outside.influences.forces.filter(isOther), ...own.forces],
-      pushes: [...outside.influences.pushes.filter(isOther), ...own.pushes].sort((a, b) => a.second - b.second),
+      pushes: [...outside.influences.pushes.filter(isOther), ...own.pushes].sort(
+        (a, b) => a.second - b.second,
+      ),
     },
   };
 }

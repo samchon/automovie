@@ -1,7 +1,3 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
-import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
-import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieGeometryError,
@@ -9,31 +5,32 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
+import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
+import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySolidCycleOperations } from "../../operations/AutoMovieGeometrySolidCycleOperations";
+import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovieGeometrySolidMeshOperations";
+import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
 import { carrySolidBlendRail } from "../solid-blending/carrySolidBlendRail";
 import { raiseSolidBlendGuide } from "../solid-blending/raiseSolidBlendGuide";
 import type { ISolidGridReadings } from "../solid-chart-mesh/ISolidGridReadings";
 import type { IRealizationProfiler } from "../solid-construction/IRealizationProfiler";
-
 import type { ISolidJoinComposeScope } from "../solid-join/ISolidJoinComposeScope";
 import { solidBlendChainOf } from "../solid-join/solidBlendChainOf";
 import { solidChainSurface } from "../solid-join/solidChainSurface";
 import { solidDiffCreate } from "../solid-join/solidDiffCreate";
 import { solidJoinCreate } from "../solid-join/solidJoinCreate";
 import { solidMergeCreate } from "../solid-join/solidMergeCreate";
-
 import { solidClipRail } from "../solid-rail/solidClipRail";
 import { solidClipTrim } from "../solid-rail/solidClipTrim";
-
 import type { IPreparedSolidBodyBand } from "./IPreparedSolidBodyBand";
 import type { ISolidBodyMerged } from "./ISolidBodyMerged";
 import { solidBodyMergeAtlas } from "./solidBodyMergeAtlas";
 import { solidBodyMergeReverses } from "./solidBodyMergeReverses";
-import type { IAutoMovieSolidClip } from "../../geometry/solid/IAutoMovieSolidClip";
-import type { IAutoMovieSolidBlendChain } from "../../geometry/solid/IAutoMovieSolidBlendChain";
-import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
-import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
-import type { IAutoMovieSolidJoin } from "../../geometry/solid/IAutoMovieSolidJoin";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
@@ -115,7 +112,10 @@ export function solidBodyMergeMerge(
     body.mesh.coordinates.length = coordinates;
     body.mesh.indices.length = indices;
     body.mesh.owners.length = owners;
-    return { ...failure, value: { blend: null, join: null, diagnostics, readings: null } };
+    return {
+      ...failure,
+      value: { blend: null, join: null, diagnostics, readings: null },
+    };
   }
 
   // The part's face, and the host as the atlas of every other face.
@@ -194,7 +194,10 @@ export function solidBodyMergeMerge(
           value: created.diagnostics,
         },
       );
-      return { ...finding, value: { blend: null, join: null, diagnostics, readings: null } };
+      return {
+        ...finding,
+        value: { blend: null, join: null, diagnostics, readings: null },
+      };
     }
 
     /*
@@ -214,7 +217,13 @@ export function solidBodyMergeMerge(
       const blendSurface = preparedSurface.value;
       const carriedResult =
         input.kind === "merge" && blend.parameter === "arc"
-          ? carrySolidBlendRail(blendSurface, blend, host.faces, partSurface, join.continuity)
+          ? carrySolidBlendRail(
+              blendSurface,
+              blend,
+              host.faces,
+              partSurface,
+              join.continuity,
+            )
           : null;
       if (carriedResult !== null && !carriedResult.success)
         return carriedResult;
@@ -588,5 +597,8 @@ export function solidBodyMergeMerge(
           },
         };
   body.blends.push(published);
-  return { success: true, value: { blend: published, join, diagnostics, readings } };
+  return {
+    success: true,
+    value: { blend: published, join, diagnostics, readings },
+  };
 }

@@ -10,7 +10,9 @@ export function isMount(
     (contacts.some(({ effector }) => effector.type === "region" &&
       (effector.region === "thighInnerLeft" || effector.region === "thighInnerRight")) ||
       (action.row.entryBase === "seated" && part.props.balance === "free" &&
-        (["left", "right"] as const).every((side) => contacts.some(({ effector, target, start }) =>
+        (["left", "right"] as const).every((side) => contacts.some((
+          { effector, target, start },
+        ) =>
           effector.type === "foot" && effector.side === side && start !== undefined &&
           target && "type" in target && target.type === "site"))));
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
 import type { IBaseRead } from "./IBaseRead";
@@ -39,9 +43,18 @@ export function trackFrame(
   const { staging, schedule: { seconds } } = timed;
   const { pieces } = movement;
   const [inner] = frame.of as readonly [IAutoMovieResolvedFrame];
-  const life: IAutoMovieMotionInterval | null = lifeOfFrames(staging, seconds, [inner], interval);
+  const life: IAutoMovieMotionInterval | null = lifeOfFrames(
+    staging,
+    seconds,
+    [inner],
+    interval,
+  );
   if (life === null) return null;
-  const followed: IAutoMovieStagingResult<ILooseFollowed> = followLoose(timed, movement, leavesOnLoose(inner));
+  const followed: IAutoMovieStagingResult<ILooseFollowed> = followLoose(
+    timed,
+    movement,
+    leavesOnLoose(inner),
+  );
   if (!followed.success) {
     followed.errors.forEach(tellAt({ tell }, segments));
     return null;
@@ -49,10 +62,23 @@ export function trackFrame(
   const { bends, placeAt } = followed.value;
   const curves: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval: life,
-    bends: [...seconds, ...bendsOf(staging, pieces, bodiesOfFrame(inner)), ...bends],
+    bends: [
+      ...seconds,
+      ...bendsOf(staging, pieces, bodiesOfFrame(inner)),
+      ...bends,
+    ],
     read: (second, side) => {
-      const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [inner], second, side, placeAt);
-      return read.success ? { success: true, value: relativeMotion(WORLD, read.value[0]!) } : read;
+      const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+        timed,
+        pieces,
+        [inner],
+        second,
+        side,
+        placeAt,
+      );
+      return read.success
+        ? { success: true, value: relativeMotion(WORLD, read.value[0]!) }
+        : read;
     },
     tolerance: fineTolerance(staging.staging.tolerance),
     speeds: fineSpeeds(speeds),

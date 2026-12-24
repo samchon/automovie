@@ -1,4 +1,7 @@
-import type { IAutoMovieFilmFrameClock, IAutoMovieProductionFrameRate } from "@automovie/interface";
+import type {
+  IAutoMovieFilmFrameClock,
+  IAutoMovieProductionFrameRate,
+} from "@automovie/interface";
 
 /** Admit the output ratio and length together for a complete encoded run. */
 export function encodedGrid(

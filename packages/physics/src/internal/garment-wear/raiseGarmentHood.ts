@@ -20,22 +20,6 @@ const BEND: number = 0.1;
 const OPEN: number = 0.15;
 /** Toward the wearer's back. */
 const BACK: GarmentPoint = [0, 0, -1];
-/** Metres between two places on the way along the cloth. */
-const STEP: number = 0.01;
-
-/** A piece's runs in the chart, each as pairs of points. */
-interface IOutline {
-  readonly bottom: Side[];
-  /** Sewn to the other half behind, from the nape over the crown. */
-  readonly back: Side[];
-  /** All that is sewn to the other half, a closed front below the rim as well. */
-  readonly joined: Side[];
-  readonly rim: Side[];
-  /** The front end of the neckline. */
-  readonly front: IAutoMovieVector2;
-}
-type Side = readonly [IAutoMovieVector2, IAutoMovieVector2];
-
 /**
  * Raise a hood from the neckline of the wrapped trunk.
  *
@@ -59,8 +43,12 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
   const { flat, panels, particles, masses, seams, indices } = topology;
   const on = (draw: number) => placements[panels[draw]!]!;
   const isHood = (draw: number): boolean =>
-    (on(draw).around === "nape" || on(draw).around === "head") && !on(draw).layer;
-  const pairs = seams.flatMap(({ a, b }) => a.flatMap((first, k) => [[first, b[k]!], [b[k]!, first]] as const));
+    (on(draw).around === "nape" ||
+      on(draw).around === "head") &&
+      !on(draw).layer;
+  const pairs = seams.flatMap(({ a, b }) =>
+    a.flatMap((first, k) => [[first, b[k]!], [b[k]!, first]] as const),
+  );
   const { normals, inward } = measureGarmentNormals(topology, points);
   const feet = prepareGarmentFeet(topology);
   const sewn: Set<number> = new Set();
@@ -68,19 +56,32 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
   for (const [below, own] of pairs) {
     if (!isHood(own)) continue;
     if (on(below).around === "trunk" && points[below]) {
-      feet.add(own, { foot: points[below]!, normal: normals[below]!, inward: inward[below]!, lift: 0 });
+      feet.add(own, {
+        foot: points[below]!,
+        normal: normals[below]!,
+        inward: inward[below]!,
+        lift: 0,
+      });
       sewn.add(own);
     } else if (isHood(below)) other.add(own);
   }
   const wrapped: number[] = [];
   for (let f: number = 0; f < indices.length; f += 3) {
     const face: number[] = indices.slice(f, f + 3);
-    if (face.every((i) => points[i] && !on(i).layer)) wrapped.push(...face.map((i) => particles[i]!));
+    if (face.every((i) => points[i] && !on(i).layer))
+      wrapped.push(...face.map((
+      i,
+    ) => particles[i]!));
   }
   const cloth: Float64Array = new Float64Array(3 * masses.length);
   for (const [i, p] of points.entries()) if (p) cloth.set(p, 3 * particles[i]!);
-  const below = prepareGarmentDistance({ positions: cloth, indices: wrapped }, true);
-  const outlines: Map<string, IOutline> = new Map([...feet.panels.keys()].map((id) => [id, readOutline(id)]));
+  const below = prepareGarmentDistance(
+    { positions: cloth, indices: wrapped },
+    true,
+  );
+  const outlines: Map<string, IOutline> = new Map(
+    [...feet.panels.keys()].map((id) => [id, readOutline(id)]),
+  );
 
   for (const [i, p] of flat.entries()) {
     const outline = outlines.get(panels[i]!);
@@ -90,37 +91,63 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
     const frontIsLow: boolean = outline.front.x === low;
     const nape = (frontIsLow ? line.at(-1)! : line[0]!).value;
     const front = (frontIsLow ? line[0]! : line.at(-1)!).value;
-    const [bottom, behind, rim] = [outline.bottom, outline.back, outline.rim].map((run) => distance(run, p)) as [number, number, number];
+    const [bottom, behind, rim] = [outline.bottom, outline.back, outline.rim].map(
+      (run) => distance(run, p),
+    ) as [number, number, number];
     const v: number = bottom / (bottom + rim || 1);
     if (on(i).around === "head") {
       const root: GarmentPoint = feet.at(panels[i]!, p.x)!.value.foot;
-      const side: number = Math.sign(line.reduce((sum, { value }) => sum + value.foot[0], 0));
-      const [x, y, z] = beside(p, outline.front, frontIsLow, front.foot, nape.foot, distance(outline.joined, p));
+      const side: number = Math.sign(
+        line.reduce((sum, { value }) => sum + value.foot[0], 0),
+      );
+      const [x, y, z] = beside(
+        p,
+        outline.front,
+        frontIsLow,
+        front.foot,
+        nape.foot,
+        distance(outline.joined, p),
+      );
       points[i] = mix(root, [side * x, y, z], smooth(v / ROOT));
       continue;
     }
-    const ahead: number = Math.hypot(p.x - outline.front.x, p.y - outline.front.y);
+    const ahead: number = Math.hypot(
+      p.x - outline.front.x,
+      p.y - outline.front.y,
+    );
     const u: number = ahead / (ahead + behind);
-    const { foot, normal, inward: down } = feet.at(panels[i]!, frontIsLow ? low + u * (high - low) : high - u * (high - low))!.value;
+    const { foot, normal, inward: down } = feet.at(
+      panels[i]!,
+      frontIsLow ? low + u * (high - low) : high - u * (high - low),
+    )!.value;
     // A line's length grows from the front end to the seam behind.
-    const length: number = u * outline.back.reduce((sum, [a, b]) => sum + Math.hypot(b.x - a.x, b.y - a.y), 0);
+    const length: number = u *
+      outline.back.reduce((sum, [a, b]) => sum + Math.hypot(b.x - a.x, b.y - a.y), 0);
     const way: number = v * length;
     const depth: number = Math.min(way, length - way);
     // The lines turn to the back while they go down, so that beside the neck they stay off the arm.
-    const place = walk(foot, unit(move(down, BACK, 1)), depth) ?? { at: foot, normal };
+    const place = walk(foot, unit(move(down, BACK, 1)), depth) ??
+      { at: foot, normal };
     points[i] = move(place.at, place.normal, LAYER + OPEN * way);
   }
   hangStrings();
 
   /** Go a way along the wrapped cloth from a place on it. */
-  function walk(from: GarmentPoint, toward: GarmentPoint, length: number): { at: GarmentPoint; normal: GarmentPoint } | null {
+  function walk(
+    from: GarmentPoint,
+    toward: GarmentPoint,
+    length: number,
+  ): { at: GarmentPoint; normal: GarmentPoint } | null {
     const steps: number = Math.ceil(length / STEP);
     let place: { at: GarmentPoint; normal: GarmentPoint } | null = null;
     let way: GarmentPoint = toward;
     for (let k: number = 0; k < steps; ++k) {
-      const { at, normal } = below(move(place?.at ?? from, way, length / steps));
+      const { at, normal } = below(
+        move(place?.at ?? from, way, length / steps),
+      );
       place = { at, normal };
-      way = unit(move(way, normal, -way.reduce((sum, v, axis) => sum + v * normal[axis]!, 0)));
+      way =
+        unit(move(way, normal, -way.reduce((sum, v, axis) => sum + v * normal[axis]!, 0)));
     }
     return place;
   }
@@ -132,12 +159,17 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
   ): GarmentPoint {
     const [x, y] = [(frontIsLow ? 1 : -1) * (p.x - start.x), p.y - start.y];
     const length: number = Math.hypot(nape[1] - front[1], nape[2] - front[2]);
-    const [up, back] = [(nape[1] - front[1]) / length, (nape[2] - front[2]) / length];
+    const [up, back] = [
+      (nape[1] - front[1]) / length,
+      (nape[2] - front[2]) / length,
+    ];
     const head: number = joint("head")[1];
     let half: number = 0;
     const { positions } = meshes[0]!;
     for (let k: number = 0; k < positions.length; k += 3)
-      if (positions[k + 1]! > head) half = Math.max(half, Math.abs(positions[k]!));
+      if (positions[k +
+        1]! > head)
+        half = Math.max(half, Math.abs(positions[k]!));
     const h: number = Math.min(1, seam / BEND);
     // The chart's `x` runs from the front to the nape. `y` rises square to it.
     return [
@@ -154,7 +186,12 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
   function hangStrings(): void {
     const strings: Map<string, { x: number; foot: GarmentPoint }[]> = new Map();
     for (const [above, own] of pairs)
-      if (points[above] && isHood(above) && on(own).layer && on(own).around === on(above).around) {
+      if (
+        points[above] &&
+        isHood(above) &&
+        on(own).layer &&
+        on(own).around === on(above).around
+      ) {
         const line = strings.get(panels[own]!) ?? [];
         strings.set(panels[own]!, line);
         line.push({ x: flat[own]!.x, foot: points[above]! });
@@ -162,7 +199,8 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
     const faces: number[][] = [];
     for (let f: number = 0; f < indices.length; f += 3) {
       const face: number[] = indices.slice(f, f + 3);
-      if (face.every((i) => points[i] && !strings.has(panels[i]!))) faces.push(face);
+      if (face.every((i) => points[i] && !strings.has(panels[i]!)))
+        faces.push(face);
     }
     for (const [id, line] of strings) {
       line.sort((p, q) => p.x - q.x);
@@ -177,8 +215,13 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
           points[i] = mix(a.foot, b.foot, (x - a.x) / (b.x - a.x));
           continue;
         }
-        const place: GarmentPoint = [middle[0] + way * (x - (a.x + b.x) / 2), middle[1] - down, middle[2]];
-        points[i] = [place[0], place[1], Math.max(place[2], depth(place) + 2 * LAYER)];
+        const place: GarmentPoint = [
+          middle[0] + way * (x - (a.x + b.x) / 2),
+          middle[1] - down,
+          middle[2],
+        ];
+        points[i] =
+          [place[0], place[1], Math.max(place[2], depth(place) + 2 * LAYER)];
       }
     }
 
@@ -186,11 +229,31 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
     function depth([x, y]: GarmentPoint): number {
       let found: number = -Infinity;
       for (const face of faces) {
-        const [a, b, c] = face.map((i) => points[i]!) as [GarmentPoint, GarmentPoint, GarmentPoint];
-        const area: number = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
-        const v: number = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / area;
-        const w: number = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / area;
-        if (v >= 0 && w >= 0 && v + w <= 1) found = Math.max(found, a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2]));
+        const [a, b, c] = face.map(
+          (i) => points[i]!,
+        ) as [GarmentPoint, GarmentPoint, GarmentPoint];
+        const area: number = (b[0] -
+          a[0]) * (c[1] -
+          a[1]) -
+          (b[1] -
+          a[1]) * (c[0] -
+          a[0]);
+        const v: number = ((x -
+          a[0]) * (c[1] -
+          a[1]) -
+          (y -
+          a[1]) * (c[0] -
+          a[0])) /
+          area;
+        const w: number = ((b[0] -
+          a[0]) * (y -
+          a[1]) -
+          (b[1] -
+          a[1]) * (x -
+          a[0])) /
+          area;
+        if (v >= 0 && w >= 0 && v + w <= 1)
+          found = Math.max(found, a[2] + v * (b[2] - a[2]) + w * (c[2] - a[2]));
       }
       return found;
     }
@@ -207,32 +270,69 @@ export function raiseGarmentHood(wrap: IGarmentWrap): void {
         const key: string = a < b ? `${a} ${b}` : `${b} ${a}`;
         if (!sides.delete(key)) sides.set(key, [a, b]);
       }
-    for (const [a, b] of sides.values()) for (const [p, q] of [[a, b], [b, a]] as const) next.set(p, [...(next.get(p) ?? []), q]);
+    for (const [a, b] of sides.values())
+      for (
+      const [p, q] of
+      [[a, b], [b, a]] as const
+    )
+      next.set(p, [...(next.get(p) ?? []), q]);
     const line = feet.panels.get(id)!;
     const [first, last] = [line[0]!, line.at(-1)!];
     const front = first.value.foot[2] > last.value.foot[2] ? first : last;
-    const nape: number = [...sewn].find((i) => panels[i] === id && flat[i]!.x === (front === first ? last : first).x)!;
+    const nape: number = [...sewn].find(
+      (i) => panels[i] === id && flat[i]!.x === (front === first ? last : first).x,
+    )!;
     // The seam of both halves, from the nape on.
     const behind: Set<number> = new Set([nape]);
-    for (const i of behind) for (const k of next.get(i)!) if (other.has(k) && !sewn.has(k)) behind.add(k);
+    for (const i of behind)
+      for (const k of next.get(i)!)
+      if (
+      other.has(k) &&
+      !sewn.has(k)
+    )
+      behind.add(k);
     const outline: IOutline = {
-      bottom: [], back: [], joined: [], rim: [],
+      bottom: [],
+      back: [],
+      joined: [],
+      rim: [],
       front: flat[[...sewn].find((i) => panels[i] === id && flat[i]!.x === front.x)!]!,
     };
     for (const [a, b] of sides.values()) {
       const side: Side = [flat[a]!, flat[b]!];
-      (sewn.has(a) && sewn.has(b) ? outline.bottom : behind.has(a) && behind.has(b) ? outline.back : outline.rim).push(side);
+      (sewn.has(a) && sewn.has(b) ? outline.bottom : behind.has(a) && behind.has(b) ? outline.back : outline.rim).push(
+        side,
+      );
       if (other.has(a) && other.has(b)) outline.joined.push(side);
     }
     return outline;
   }
 }
 
+/** Metres between two places on the way along the cloth. */
+const STEP: number = 0.01;
+/** A piece's runs in the chart, each as pairs of points. */
+interface IOutline {
+  readonly bottom: Side[];
+  /** Sewn to the other half behind, from the nape over the crown. */
+  readonly back: Side[];
+  /** All that is sewn to the other half, a closed front below the rim as well. */
+  readonly joined: Side[];
+  readonly rim: Side[];
+  /** The front end of the neckline. */
+  readonly front: IAutoMovieVector2;
+}
+
+type Side = readonly [IAutoMovieVector2, IAutoMovieVector2];
+
 /** Distance in the chart from a point to a run. */
 function distance(run: readonly Side[], p: IAutoMovieVector2): number {
   return run.reduce((least, [a, b]) => {
     const [x, y] = [b.x - a.x, b.y - a.y];
-    const t: number = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y)));
+    const t: number = Math.max(
+      0,
+      Math.min(1, ((p.x - a.x) * x + (p.y - a.y) * y) / (x * x + y * y)),
+    );
     return Math.min(least, Math.hypot(a.x + t * x - p.x, a.y + t * y - p.y));
   }, Infinity);
 }

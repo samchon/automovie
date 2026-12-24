@@ -27,7 +27,10 @@ export function pairWay(
   const both: number = first + Math.sqrt(3) * ways[1];
   if (both === 0) return 0;
   const { angle, theta, phi, up } = gate;
-  const line: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(centres[1], centres[0]);
+  const line: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    centres[1],
+    centres[0],
+  );
   const length: number = AutoMovieGeometryVector3.length(line);
   const least: number = length - both / 2;
   if (least <= 0) return Infinity;
@@ -36,5 +39,7 @@ export function pairWay(
   if (sine <= 0) return Infinity;
   const inner: number = Math.PI - angle - theta / 2;
   return first + Math.sin(theta / 2) / Math.sin(angle) * both * (1 + Math.abs(Math.cos(inner)) +
-    Math.abs(Math.sin(inner)) * (Math.abs(Math.cos(phi)) / sine + Math.abs(Math.sin(phi)) * (1 + 1 / sine)));
+    Math.abs(Math.sin(inner)) * (Math.abs(Math.cos(phi)) / sine +
+      Math.abs(Math.sin(phi)) * (1 +
+      1 / sine)));
 }

@@ -7,7 +7,9 @@ export function strideCycle(
   clock: IStrideClock,
 ): IAutoMovieMotionCycle.IPlanned & Pick<IStrideClock, "stances"> {
   const { start, end, period, strides } = clock;
-  const current = (t: number) => strides[clock.contacts ? routeIndex(strides, t, s => s.start) : 0]!;
+  const current = (t: number) => strides[clock.contacts
+    ? routeIndex(strides, t, (s) => s.start)
+    : 0]!;
   function turns(t: number): number {
     const time = Math.max(start, Math.min(t, end));
     if (!clock.contacts) return (time - start) / period;
@@ -24,7 +26,10 @@ export function strideCycle(
     return row.start + (n - row.index) * (row.end - row.start);
   }
   return {
-    name: "stride", turns, when, stances: clock.stances,
+    name: "stride",
+    turns,
+    when,
+    stances: clock.stances,
     count: (t) => Math.floor(turns(t)),
     phase: (t) => turns(t) % 1,
     period(t) {

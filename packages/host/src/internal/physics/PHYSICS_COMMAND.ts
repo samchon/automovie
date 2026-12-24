@@ -13,7 +13,8 @@ export const PHYSICS_COMMAND: IHostCommand = {
   async run({ root, args }: IHostCommandContext): Promise<number> {
     const { runPhysicsCommand } = await import("./runPhysicsCommand");
     const result: AutoMovieHostPhysics.IResult = await runPhysicsCommand(root, args);
-    for (const warning of result.warnings ?? []) console.error(JSON.stringify(warning));
+    for (const warning of result.warnings ?? [])
+      console.error(JSON.stringify(warning));
     if (result.success) {
       console.log(result.value);
       return 0;

@@ -2,30 +2,6 @@ import { AutoMovieGeometryDenseLinearAlgebraOperations } from "@automovie/geomet
 
 import type { IGarmentWall } from "./IGarmentWall";
 
-/** Way in metres along the cloth between the middles of neighbouring patches. */
-const SPREAD: number = 0.06;
-
-/** Greatest steps that the patches take in one turn. */
-const STEPS: number = 10;
-
-/**
- * Share of a full step. The matrix is never softer than the pull of the
- * stretched edges, so that any share below 2 lowers their stretch.
- */
-const REACH: number = 1.6;
-
-/** Turns that share one factor of the matrix. */
-const RENEW: number = 3;
-
-/** Distance in metres over its gap at which a particle still lies on a surface. */
-const TOUCH: number = 0.001;
-
-/** Stiffness of a patch that nothing else holds, against 1 for an edge. */
-const RIDGE: number = 0.001;
-
-/** Least sine between two surfaces that leaves a particle its own direction for each. */
-const APART: number = 0.01;
-
 /**
  * Move whole patches of a cloth together. A round over single edges carries a
  * pull one edge far, so cloth that has to slide from the shin to the waist would
@@ -57,13 +33,24 @@ export function prepareGarmentPatches(props: {
   readonly sides: Uint32Array;
   readonly lengths: Float64Array;
   readonly held: readonly number[];
-  readonly hold: (positions: Float64Array, carried: Float64Array, out: Float64Array) => void;
+  readonly hold: (
+    positions: Float64Array,
+    carried: Float64Array,
+    out: Float64Array,
+  ) => void;
   readonly grip: number;
-}): () => (positions: Float64Array, carried: Float64Array, walls: readonly IGarmentWall[], clear: () => void) => void {
+}): () => (
+  positions: Float64Array,
+  carried: Float64Array,
+  walls: readonly IGarmentWall[],
+  clear: () => void,
+) => void {
   const { count, sides, lengths, held, hold, grip } = props;
   const { size, starts, patches, weights } = layPatches(count, sides, lengths);
   const wide: number = 3 * size;
-  const rows: number[][] = Array.from({ length: wide }, () => new Array<number>(wide).fill(0));
+  const rows: number[][] = Array.from({ length: wide }, () =>
+    new Array<number>(wide).fill(0),
+  );
   const scratch: Float64Array = new Float64Array(wide * wide);
   const stiffness: Float64Array = new Float64Array(count);
   for (const v of sides) ++stiffness[v]!;
@@ -90,7 +77,8 @@ export function prepareGarmentPatches(props: {
         }
         least = stretch;
         kept.set(positions);
-        if (step === 0 && turn++ % RENEW === 0) solve = factor(positions, walls);
+        if (step === 0 && turn++ % RENEW === 0)
+          solve = factor(positions, walls);
         if (!solve) return;
         move(positions, solve(restrict()));
         clear();
@@ -104,7 +92,11 @@ export function prepareGarmentPatches(props: {
     pull.fill(0);
     for (let i: number = 0; i < lengths.length; ++i) {
       const [a, b] = [3 * sides[2 * i]!, 3 * sides[2 * i + 1]!];
-      const [x, y, z] = [positions[b]! - positions[a]!, positions[b + 1]! - positions[a + 1]!, positions[b + 2]! - positions[a + 2]!];
+      const [x, y, z] = [
+        positions[b]! - positions[a]!,
+        positions[b + 1]! - positions[a + 1]!,
+        positions[b + 2]! - positions[a + 2]!,
+      ];
       const length: number = Math.sqrt(x * x + y * y + z * z);
       const over: number = length - lengths[i]!;
       if (over <= 0) continue;
@@ -122,25 +114,56 @@ export function prepareGarmentPatches(props: {
   }
 
   /** Read which way every particle may move, and factor the matrix of the patches for it. */
-  function factor(positions: Float64Array, walls: readonly IGarmentWall[]): ReturnType<typeof AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky> {
+  function factor(
+    positions: Float64Array,
+    walls: readonly IGarmentWall[],
+  ): ReturnType<typeof AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky> {
     for (let i: number = 0; i < count; ++i) release(positions, walls, i);
     for (const row of rows) row.fill(0);
     for (let i: number = 0; i < count; ++i) join(i, i, stiffness[i]!);
-    for (let i: number = 0; i < sides.length; i += 2) join(sides[i]!, sides[i + 1]!, -1);
-    return AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(rows, RIDGE, scratch);
+    for (let i: number = 0; i < sides.length; i += 2)
+      join(sides[i]!, sides[i + 1]!, -1);
+    return AutoMovieGeometryDenseLinearAlgebraOperations.prepareDenseCholesky(
+      rows,
+      RIDGE,
+      scratch,
+    );
   }
 
-  function release(positions: Float64Array, walls: readonly IGarmentWall[], i: number): void {
+  function release(
+    positions: Float64Array,
+    walls: readonly IGarmentWall[],
+    i: number,
+  ): void {
     let found: number = 0;
     for (const { planes, on, gaps } of walls) {
       const [at, to]: [number, number] = [3 * i, 4 * i];
       const [x, y, z] = [planes[to]!, planes[to + 1]!, planes[to + 2]!];
       if (!on[i] || found > 3) continue;
-      if (x * positions[at]! + y * positions[at + 1]! + z * positions[at + 2]! - planes[to + 3]! > gaps[i]! + TOUCH) continue;
+      if (
+        x * positions[at]! + y * positions[at +
+        1]! + z * positions[at +
+        2]! - planes[to +
+        3]! >
+        gaps[i]! + TOUCH
+      )
+        continue;
       // The pull may still lift it off its own surface.
-      if (found === 0 && x * pull[at]! + y * pull[at + 1]! + z * pull[at + 2]! > 0) continue;
-      const along: number = found ? x * normals[0]! + y * normals[1]! + z * normals[2]! : 0;
-      const [u, v, w] = [x - along * normals[0]!, y - along * normals[1]!, z - along * normals[2]!];
+      if (
+        found === 0 &&
+        x * pull[at]! + y * pull[at +
+        1]! + z * pull[at +
+        2]! > 0
+      )
+        continue;
+      const along: number = found
+        ? x * normals[0]! + y * normals[1]! + z * normals[2]!
+        : 0;
+      const [u, v, w] = [
+        x - along * normals[0]!,
+        y - along * normals[1]!,
+        z - along * normals[2]!,
+      ];
       const length: number = Math.sqrt(u * u + v * v + w * w);
       if (length < APART) continue;
       normals[found] = u / length;
@@ -151,7 +174,10 @@ export function prepareGarmentPatches(props: {
     for (let r: number = 0; r < 3; ++r)
       for (let c: number = 0; c < 3; ++c) {
         let value: number = r === c ? 1 : 0;
-        for (let k: number = 0; k < found; k += 3) value -= normals[k + r]! * normals[k + c]!;
+        for (let k: number = 0; k < found; k += 3)
+          value -= normals[k +
+          r]! * normals[k +
+          c]!;
         free[9 * i + 3 * r + c] = value;
       }
   }
@@ -161,7 +187,12 @@ export function prepareGarmentPatches(props: {
     for (let r: number = 0; r < 3; ++r)
       for (let c: number = 0; c < 3; ++c) {
         let sum: number = 0;
-        for (let k: number = 0; k < 3; ++k) sum += free[9 * a + 3 * r + k]! * free[9 * b + 3 * k + c]!;
+        for (let k: number = 0; k < 3; ++k)
+          sum += free[9 * a +
+          3 * r +
+          k]! * free[9 * b +
+          3 * k +
+          c]!;
         block[3 * r + c] = share * sum;
       }
     for (let i: number = starts[a]!; i < starts[a + 1]!; ++i)
@@ -171,7 +202,11 @@ export function prepareGarmentPatches(props: {
         for (let r: number = 0; r < 3; ++r)
           for (let c: number = 0; c < 3; ++c) {
             if (l <= k) rows[k + r]![l + c]! += both * block[3 * r + c]!;
-            if (a !== b && k <= l) rows[l + c]![k + r]! += both * block[3 * r + c]!;
+            if (a !== b && k <= l)
+              rows[l +
+              c]![k +
+              r]! += both * block[3 * r +
+              c]!;
           }
       }
   }
@@ -182,8 +217,15 @@ export function prepareGarmentPatches(props: {
     for (let i: number = 0; i < count; ++i)
       for (let axis: number = 0; axis < 3; ++axis) {
         let sum: number = 0;
-        for (let c: number = 0; c < 3; ++c) sum += free[9 * i + 3 * axis + c]! * pull[3 * i + c]!;
-        for (let k: number = starts[i]!; k < starts[i + 1]!; ++k) right[3 * patches[k]! + axis]! += weights[k]! * sum;
+        for (let c: number = 0; c < 3; ++c)
+          sum += free[9 * i +
+          3 * axis +
+          c]! * pull[3 * i +
+          c]!;
+        for (let k: number = starts[i]!; k < starts[i +
+          1]!; ++k)
+          right[3 * patches[k]! +
+          axis]! += weights[k]! * sum;
       }
     return right;
   }
@@ -192,12 +234,42 @@ export function prepareGarmentPatches(props: {
     for (let i: number = 0; i < count; ++i) {
       way.fill(0);
       for (let k: number = starts[i]!; k < starts[i + 1]!; ++k)
-        for (let axis: number = 0; axis < 3; ++axis) way[axis]! += weights[k]! * steps[3 * patches[k]! + axis]!;
+        for (let axis: number = 0; axis < 3; ++axis)
+          way[axis]! += weights[k]! * steps[3 * patches[k]! +
+          axis]!;
       for (let axis: number = 0; axis < 3; ++axis)
-        for (let c: number = 0; c < 3; ++c) positions[3 * i + axis]! += REACH * free[9 * i + 3 * axis + c]! * way[c]!;
+        for (let c: number = 0; c < 3; ++c)
+          positions[3 * i +
+          axis]! += REACH * free[9 * i +
+          3 * axis +
+          c]! * way[c]!;
     }
   }
 }
+
+/** Way in metres along the cloth between the middles of neighbouring patches. */
+const SPREAD: number = 0.06;
+
+/** Greatest steps that the patches take in one turn. */
+const STEPS: number = 10;
+
+/**
+ * Share of a full step. The matrix is never softer than the pull of the
+ * stretched edges, so that any share below 2 lowers their stretch.
+ */
+const REACH: number = 1.6;
+
+/** Turns that share one factor of the matrix. */
+const RENEW: number = 3;
+
+/** Distance in metres over its gap at which a particle still lies on a surface. */
+const TOUCH: number = 0.001;
+
+/** Stiffness of a patch that nothing else holds, against 1 for an edge. */
+const RIDGE: number = 0.001;
+
+/** Least sine between two surfaces that leaves a particle its own direction for each. */
+const APART: number = 0.01;
 
 /**
  * Lay patches over the cloth, each round a particle that no earlier one lies
@@ -207,10 +279,16 @@ export function prepareGarmentPatches(props: {
 function layPatches(
   count: number, sides: Uint32Array, lengths: Float64Array,
 ): { size: number; starts: Uint32Array; patches: Uint32Array; weights: Float64Array } {
-  const [rows, fill]: [Uint32Array, Uint32Array] = [new Uint32Array(count + 1), new Uint32Array(count)];
+  const [rows, fill]: [Uint32Array, Uint32Array] = [
+    new Uint32Array(count + 1),
+    new Uint32Array(count),
+  ];
   for (const v of sides) ++rows[v + 1]!;
   for (let i: number = 0; i < count; ++i) rows[i + 1]! += rows[i]!;
-  const [ends, ways]: [Uint32Array, Float64Array] = [new Uint32Array(sides.length), new Float64Array(sides.length)];
+  const [ends, ways]: [Uint32Array, Float64Array] = [
+    new Uint32Array(sides.length),
+    new Float64Array(sides.length),
+  ];
   for (let i: number = 0; i < sides.length; ++i) {
     const from: number = sides[i]!;
     const at: number = rows[from]! + fill[from]!++;
@@ -228,7 +306,9 @@ function layPatches(
     for (const v of queue)
       for (let i: number = rows[v]!; i < rows[v + 1]!; ++i) {
         const next: number = distances.get(v)! + ways[i]!;
-        if (next >= 2 * SPREAD || next >= (distances.get(ends[i]!) ?? Infinity)) continue;
+        if (next >= 2 * SPREAD || next >= (distances.get(ends[i]!) ??
+          Infinity))
+          continue;
         distances.set(ends[i]!, next);
         queue.push(ends[i]!);
       }
@@ -240,8 +320,13 @@ function layPatches(
   }
 
   const starts: Uint32Array = new Uint32Array(count + 1);
-  for (let i: number = 0; i < count; ++i) starts[i + 1] = starts[i]! + found[i]!.length;
-  const [patches, weights]: [Uint32Array, Float64Array] = [new Uint32Array(starts[count]!), new Float64Array(starts[count]!)];
+  for (let i: number = 0; i < count; ++i)
+    starts[i +
+    1] = starts[i]! + found[i]!.length;
+  const [patches, weights]: [Uint32Array, Float64Array] = [
+    new Uint32Array(starts[count]!),
+    new Float64Array(starts[count]!),
+  ];
   for (const [i, list] of found.entries()) {
     const sum: number = list.reduce((total, [, weight]) => total + weight, 0);
     for (const [k, [patch, weight]] of list.entries()) {

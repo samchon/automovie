@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFinding, IAutoMovieCompilerQueryContext } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFinding,
+  IAutoMovieCompilerQueryContext,
+} from "@automovie/interface";
 
 import type { IFrame } from "./IFrame";
 import type { IRecord } from "./IRecord";

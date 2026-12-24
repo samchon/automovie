@@ -1,5 +1,6 @@
 import type { IAutoMovieSweep } from "@automovie/interface";
 
+import type { IAutoMoviePreserveSweepVolume } from "../../geometry/sweep/IAutoMoviePreserveSweepVolume";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { evaluateTensionSpline } from "../tension-spline/evaluateTensionSpline";
 import { fitTensionSpline } from "../tension-spline/fitTensionSpline";
@@ -11,7 +12,6 @@ import { readSweepVolumeScales } from "./readSweepVolumeScales";
 import { settleVolumeFromUnitTrial } from "./settleVolumeFromUnitTrial";
 import { sumSweepVolume } from "./sumSweepVolume";
 import { writeSweepVolumeChanges } from "./writeSweepVolumeChanges";
-import type { IAutoMoviePreserveSweepVolume } from "../../geometry/sweep/IAutoMoviePreserveSweepVolume";
 
 /**
  * Bind an in-place scale writer to a sealed sweep rig.
@@ -90,7 +90,11 @@ export function preserveSweepVolume(
     writeSweepVolumeChanges(planes, changes);
     // The search leaves its final trial's spline in the fit buffers.
     const unitVolume: number = sumSweepVolume(moments, unitScales, changes);
-    const found: ISettledSweepVolume = settleVolumeFromUnitTrial(target, unitVolume, volume);
+    const found: ISettledSweepVolume = settleVolumeFromUnitTrial(
+      target,
+      unitVolume,
+      volume,
+    );
     for (let k: number = 0; k < scaleU.length; ++k) {
       const value: number = at(scaleU[k]!) * girth[k]!;
       if (value <= 0 || overflowsBinary64(value))

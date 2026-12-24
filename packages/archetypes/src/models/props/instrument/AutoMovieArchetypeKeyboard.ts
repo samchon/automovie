@@ -4,13 +4,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { KEYBOARD_HARDWARE_MODELS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_MODELS";
 import { KEYBOARD_HARDWARE_PITCH } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_PITCH";
 import { KEYBOARD_HARDWARE_UNITS } from "../../../internal/handheld-electronics/KEYBOARD_HARDWARE_UNITS";
 import { createKeyboardArchetype } from "../../../internal/handheld-electronics/createKeyboardArchetype";
 import { AutoMovieArchetypeDesktopKeyboard } from "./AutoMovieArchetypeDesktopKeyboard";
 import { AutoMovieArchetypeLaptop } from "./AutoMovieArchetypeLaptop";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Replays saved desktop keyboards and laptops. */
 export namespace AutoMovieArchetypeKeyboard {
@@ -178,7 +178,10 @@ export namespace AutoMovieArchetypeKeyboard {
   export type Model = IKindModels[Kind];
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ keyboard: true, laptop: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    keyboard: true,
+    laptop: true,
+  });
 
   /** Distance between adjacent key centres, in metres. */
   export const PITCH: number = KEYBOARD_HARDWARE_PITCH;

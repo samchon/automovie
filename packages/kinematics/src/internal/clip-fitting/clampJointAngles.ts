@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath as M } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import { CLIP_DEGENERATE } from "./CLIP_DEGENERATE";
 import type { IClipMotion } from "./IClipMotion";
@@ -39,10 +42,19 @@ export function clampJointAngles(
       return value === 0 ? 0 : bound > 0 ? value / bound : Infinity;
     });
     // A side without any room gives up its part first, and the other one keeps its own.
-    const closed: readonly boolean[] = shares.map((share) => share === Infinity);
-    const length: number = M.hypot(closed[0] ? 0 : shares[0]!, closed[1] ? 0 : shares[1]!);
+    const closed: readonly boolean[] = shares.map(
+      (share) => share === Infinity,
+    );
+    const length: number = M.hypot(
+      closed[0] ? 0 : shares[0]!,
+      closed[1] ? 0 : shares[1]!,
+    );
     for (const index of [0, 1]) {
-      const value: number = closed[index] ? 0 : length > 1 ? values[index]! / length : values[index]!;
+      const value: number = closed[index]
+        ? 0
+        : length > 1
+          ? values[index]! / length
+          : values[index]!;
       cut[index] = Math.abs(value - values[index]!);
       values[index] = value;
     }
@@ -65,7 +77,10 @@ export function clampJointAngles(
     bring(farthest);
     fixed[farthest] = true;
     const before: readonly number[] = values;
-    values = solveJointAngles(motion, wanted, fixed, before)[0]!.angles.map((angle, index) =>
+    values = solveJointAngles(motion, wanted, fixed, before)[0]!.angles.map((
+      angle,
+      index,
+    ) =>
       fixed[index] ? before[index]! : angle + 360 * Math.round((before[index]! - angle) / 360));
   }
   // What is left outside is rounding.

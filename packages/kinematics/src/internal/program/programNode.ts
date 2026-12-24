@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerOwner,
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerOwner,
   IAutoMovieMotionDefinition,
 } from "@automovie/interface";
 

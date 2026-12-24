@@ -5,8 +5,6 @@ import { authoredLimits } from "../authored-measures/authoredLimits";
 import { statedLimits } from "../authored-measures/statedLimits";
 import { WOOD_STOCK_UNITS } from "./WOOD_STOCK_UNITS";
 
-type Dimension = AutoMovieArchetypeWoodStock.Dimension;
-
 /**
  * The limits of each kind's measurements. A kind reports a measurement that
  * only the other kind has.
@@ -53,3 +51,5 @@ export function woodStockOptions(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeWoodStock.Dimension;

@@ -42,9 +42,7 @@ export function factorRecoveryMapDesign(
     rows[r] = dst;
   }
   const compressed: IAutoMovieQrDesignReduction | null =
-    rows.length >= 2 * width
-      ? reduceRecoveryDesign(rows, right)
-      : null;
+    rows.length >= 2 * width ? reduceRecoveryDesign(rows, right) : null;
   const solveRows: number[][] = compressed?.rows ?? rows;
   const solveRight: readonly number[] = compressed?.right ?? right;
   const rank: IAutoMovieSingularDecomposition =

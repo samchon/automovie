@@ -53,5 +53,7 @@ export function resolveHumanParameters(
     inferHumanBody(neutral.body.anatomy, covariates, "$.body.anatomy"),
     pose,
   );
-  return errors.length !== 0 ? { success: false, value, errors } : { success: true, value };
+  return errors.length !== 0
+    ? { success: false, value, errors }
+    : { success: true, value };
 }

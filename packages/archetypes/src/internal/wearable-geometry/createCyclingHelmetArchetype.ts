@@ -11,9 +11,6 @@ import { CYCLING_HELMET_COLOR } from "./CYCLING_HELMET_COLOR";
 import { CYCLING_HELMET_SECTORS } from "./CYCLING_HELMET_SECTORS";
 import { drawWearable } from "./drawWearable";
 
-type Dimension = AutoMovieArchetypeCyclingHelmet.Dimension;
-type Amount = IAutoMovieModelDeclaration.INode<number, Dimension>;
-
 /**
  * A cycling helmet with its open rim at Y zero and its front along `+Z`: an oval
  * shell wall under a solid cap whose flat underside rests on the head. The wall
@@ -39,7 +36,10 @@ export function createCyclingHelmetArchetype(
   const domeShare = quantity<Dimension>("domeShare");
   const wall: readonly { y: Amount; share: Amount }[] = [
     { y: 0, share: 1 },
-    { y: quantity<Dimension>("browHeight"), share: quantity<Dimension>("browShare") },
+    {
+      y: quantity<Dimension>("browHeight"),
+      share: quantity<Dimension>("browShare"),
+    },
     { y: dome, share: domeShare },
   ];
   const ring = (
@@ -54,7 +54,9 @@ export function createCyclingHelmetArchetype(
         left: { operator: "*", left: 0.5, right: share },
         right: span,
       };
-      return inner ? { operator: "-", left: outside, right: thickness } : outside;
+      return inner
+        ? { operator: "-", left: outside, right: thickness }
+        : outside;
     };
     return {
       y,
@@ -167,3 +169,6 @@ export function createCyclingHelmetArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeCyclingHelmet.Dimension;
+
+type Amount = IAutoMovieModelDeclaration.INode<number, Dimension>;

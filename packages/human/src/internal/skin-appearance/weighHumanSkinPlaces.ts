@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanSkinSites, IAutoMovieMeshSkin } from "@automovie/interface";
+import type {
+  IAutoMovieHumanSkinSites,
+  IAutoMovieMeshSkin,
+} from "@automovie/interface";
 
 import type { IHumanFaceLandmarks } from "../skin-relief/IHumanFaceLandmarks";
 import { smoothHumanRelief } from "../skin-relief/smoothHumanRelief";
@@ -32,9 +35,13 @@ export function weighHumanSkinPlaces(
   sites: Pick<IHumanSkinSites, "face" | "mole">,
   face: IHumanFaceLandmarks | null,
 ): (shares: IAutoMovieHumanSkinSites) => Float32Array {
-  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(skin.bodyMesh);
-  const positions: ArrayLike<number> = buffers?.positions ?? skin.bodyMesh.positions;
-  const normals: ArrayLike<number> | null = buffers?.normals ?? skin.bodyMesh.normals;
+  const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
+    skin.bodyMesh,
+  );
+  const positions: ArrayLike<number> = buffers?.positions ??
+    skin.bodyMesh.positions;
+  const normals: ArrayLike<number> | null = buffers?.normals ??
+    skin.bodyMesh.normals;
   if (normals === null)
     throw new Error("Skin places need a surface with normals.");
   const count: number = positions.length / 3;
@@ -47,7 +54,12 @@ export function weighHumanSkinPlaces(
   const held: Float64Array = new Float64Array(PARTS.length + 1);
   for (let v: number = 0; v < count; ++v) {
     held.fill(0);
-    for (let s: number = influences * v; s < Math.min(influences * (v + 1), boneIndices.length); ++s)
+    for (
+      let s: number = influences *
+      v;
+      s < Math.min(influences * (v + 1), boneIndices.length);
+      ++s
+    )
       held[parts[boneIndices[s]!]!]! += boneWeights[s]!;
     const v3: number = 3 * v;
     const x: number = positions[v3]!;
@@ -59,11 +71,16 @@ export function weighHumanSkinPlaces(
     let perioral: number = 0;
     let throat: number = 0;
     if (face !== null) {
-      const across: number = Math.abs(unwrapHumanFacePoint(face, x, positions[v3 + 2]!));
-      forehead = smoothHumanRelief(face.browPeak[1] - 4, face.browPeak[1] + 4, up);
+      const across: number = Math.abs(
+        unwrapHumanFacePoint(face, x, positions[v3 + 2]!),
+      );
+      forehead =
+        smoothHumanRelief(face.browPeak[1] - 4, face.browPeak[1] + 4, up);
       const wing: number = face.noseWing[0];
-      const slope: number = Math.max(0, Math.min(1,
-        (up - face.noseBase) / (face.noseRoot[1] - face.noseBase)));
+      const slope: number = Math.max(
+        0,
+        Math.min(1, (up - face.noseBase) / (face.noseRoot[1] - face.noseBase)),
+      );
       // The nose narrows from its wings to its root.
       const half: number = wing * (1.15 - 0.55 * slope);
       nose = (1 - forehead) *
@@ -109,9 +126,12 @@ export function weighHumanSkinPlaces(
     for (let p: number = 0; p < PLACES.length; ++p) {
       const share: number = shares[PLACES[p]!] ?? 0;
       if (share === 0) continue;
-      for (let v: number = 0; v < count; ++v) out[v]! += share * columns[p * count + v]!;
+      for (let v: number = 0; v < count; ++v)
+        out[v]! += share * columns[p * count +
+        v]!;
     }
-    for (let v: number = 0; v < count; ++v) out[v] = Math.min(1, out[v]! * free[v]!);
+    for (let v: number = 0; v < count; ++v)
+      out[v] = Math.min(1, out[v]! * free[v]!);
     return out;
   };
 }
@@ -138,6 +158,17 @@ const PARTS: readonly RegExp[] = [
 
 /** Every named place, in the order of the columns. */
 const PLACES: readonly (keyof IAutoMovieHumanSkinSites)[] = [
-  "forehead", "nose", "cheeks", "perioral", "scalp", "neck", "chest", "back", "abdomen", "arms", "hands",
-  "legs", "feet",
+  "forehead",
+  "nose",
+  "cheeks",
+  "perioral",
+  "scalp",
+  "neck",
+  "chest",
+  "back",
+  "abdomen",
+  "arms",
+  "hands",
+  "legs",
+  "feet",
 ];

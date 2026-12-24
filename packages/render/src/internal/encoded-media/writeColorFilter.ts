@@ -2,9 +2,6 @@ import type { IAutoMovieDeliveryFormat } from "@automovie/interface";
 
 import { COLOR_NAMES } from "./COLOR_NAMES";
 
-/** The light of a white page in a PQ or HLG film, in cd/m² (BT.2408, 2.1). */
-const GRAPHICS_WHITE: number = 203;
-
 /**
  * The FFmpeg filter that brings drawn sRGB pictures to the raster and colour of
  * a delivery.
@@ -39,3 +36,6 @@ export function writeColorFilter(
     ].join(":"),
   ].join(",");
 }
+
+/** The light of a white page in a PQ or HLG film, in cd/m² (BT.2408, 2.1). */
+const GRAPHICS_WHITE: number = 203;

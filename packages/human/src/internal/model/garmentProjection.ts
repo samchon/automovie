@@ -13,9 +13,9 @@ export function garmentProjection(
   cloth: readonly number[],
   range: IAutoMovieGarmentStretchSet.ICoverage["standoff"],
 ): { planes: Point[]; possible?: Point[] } | null {
-  const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
-    ...skin, ...cloth, range.minimum, range.maximum,
-  ]);
+  const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
+    [...skin, ...cloth, range.minimum, range.maximum],
+  );
   function point(i: number): Point {
     return [grid[i]!, grid[i + 1]!, grid[i + 2]!];
   }
@@ -23,7 +23,11 @@ export function garmentProjection(
     return [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
   }
   function cross(a: Point, b: Point): Point {
-    return [a[1] * b[2] - b[1] * a[2], a[2] * b[0] - b[2] * a[0], a[0] * b[1] - b[0] * a[1]];
+    return [
+      a[1] * b[2] - b[1] * a[2],
+      a[2] * b[0] - b[2] * a[0],
+      a[0] * b[1] - b[0] * a[1],
+    ];
   }
   function dot(a: Point, b: Point): bigint {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -49,8 +53,14 @@ export function garmentProjection(
     const inward: Point = cross(normal, subtract(panel[(i + 1) % 3]!, p));
     const sign: bigint = dot(inward, subtract(panel[(i + 2) % 3]!, p));
     if (sign === 0n) return null;
-    const axis: Point = sign > 0n ? inward : [-inward[0], -inward[1], -inward[2]];
-    const plane: Point = [dot(axis, subtract(a, p)), dot(axis, subtract(b, p)), dot(axis, subtract(c, p))];
+    const axis: Point = sign > 0n
+      ? inward
+      : [-inward[0], -inward[1], -inward[2]];
+    const plane: Point = [
+      dot(axis, subtract(a, p)),
+      dot(axis, subtract(b, p)),
+      dot(axis, subtract(c, p)),
+    ];
     if (plane.every((value: bigint): boolean => value <= 0n)) return null;
     planes.push(plane);
   }
@@ -60,7 +70,9 @@ export function garmentProjection(
   // opposite vertex. Interpolate signed height on that same denominator.
   const sum = planes[0]![0] + planes[1]![0] + planes[2]![0];
   function height(k: number): bigint {
-    return planes[0]![k]! * heights[2]! + planes[1]![k]! * heights[0]! + planes[2]![k]! * heights[1]!;
+    return planes[0]![k]! * heights[2]! +
+      planes[1]![k]! * heights[0]! +
+      planes[2]![k]! * heights[1]!;
   }
   const distances: Point = [height(0), height(1), height(2)];
   const possible = planes.slice();
@@ -71,7 +83,11 @@ export function garmentProjection(
     uncertain ||= floor !== ceil;
     function side(bound: bigint): Point {
       const base = bound * sum;
-      return [sign * (distances[0] - base), sign * (distances[1] - base), sign * (distances[2] - base)];
+      return [
+        sign * (distances[0] - base),
+        sign * (distances[1] - base),
+        sign * (distances[2] - base),
+      ];
     }
     planes.push(side(sign > 0n ? ceil : floor));
     possible.push(side(sign > 0n ? floor : ceil));

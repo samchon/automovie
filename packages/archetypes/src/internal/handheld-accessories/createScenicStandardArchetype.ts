@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeScenicStandard } from "../../models/props/equipment/AutoMovieArchetypeScenicStandard";
 import { SCENIC_STANDARD_UNITS } from "./SCENIC_STANDARD_UNITS";
 import { declareScenicStandard } from "./declareScenicStandard";
@@ -11,7 +12,10 @@ export function createScenicStandardArchetype(
   AutoMovieArchetypeScenicStandard.Affordance,
   AutoMovieArchetypeScenicStandard.Dimension
 > {
-  const { location, id, kind, sheet, ...fixed } = { sheet: undefined, ...params };
+  const { location, id, kind, sheet, ...fixed } = {
+    sheet: undefined,
+    ...params,
+  };
   return declareScenicStandard({
     family: "scenicStandard",
     units: SCENIC_STANDARD_UNITS,

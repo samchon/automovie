@@ -3,8 +3,8 @@ import * as THREE from "three";
 
 import type { IAutoMovieRendererEnvironmentHandle } from "../../scene/assembly/IAutoMovieRendererEnvironmentHandle";
 import type { IRendererEnvironmentPrior } from "./IRendererEnvironmentPrior";
-import { rendererShadowType } from "./rendererShadowType";
 import { TONE_CURVES } from "./TONE_CURVES";
+import { rendererShadowType } from "./rendererShadowType";
 
 /**
  * Configure exposure, tone mapping and shadow policy for one pass. A pass that

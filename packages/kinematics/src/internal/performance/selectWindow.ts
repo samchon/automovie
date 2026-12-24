@@ -4,24 +4,15 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
 import { cloneSubjectSample } from "./cloneSubjectSample";
 import { preparePerformanceReader } from "./preparePerformanceReader";
-import { rigsOf, rigSite } from "./retainedRigs";
 import { retainedMotion } from "./retainedMotion";
-
-function sameFrame(
-  a: Pick<Reader.ISubject["frames"][number], "type" | "path">,
-  b: Pick<Reader.IFrameRequest, "type" | "path">,
-): boolean {
-  if (a.type !== b.type || a.path.length !== b.path.length) return false;
-  for (let i = 0; i < a.path.length; ++i) if (a.path[i] !== b.path[i]) return false;
-  return true;
-}
+import { rigSite, rigsOf } from "./retainedRigs";
 
 /** Restrict retained playback without consulting a newer declaration. */
 export function selectWindow(
@@ -31,18 +22,28 @@ export function selectWindow(
   projectShapes: boolean = false,
 ): IAutoMovieResult<Reader, IAutoMovieCompilerFinding, null> {
   const interval: Reader["interval"] = demand.interval ?? reader.interval;
-  if (!(interval.start >= reader.interval.start && interval.end <= reader.interval.end && interval.start <= interval.end))
+  if (
+    !(interval.start >= reader.interval.start &&
+    interval.end <= reader.interval.end &&
+    interval.start <= interval.end)
+  )
     return motionFailure("motion.window", "range", null, "a covered interval", "The reader does not cover this interval.");
   const ids: readonly string[] | undefined = demand.performers;
   const rigs = rigsOf(reader);
   for (const { subject, names } of demand.measures ?? []) {
     const measures = rigs?.get(subject)?.measures;
-    if ((ids && !ids.includes(subject)) || names.some((name) => !measures?.has(name)))
+    if (
+      (ids &&
+      !ids.includes(subject)) ||
+      names.some((name) => !measures?.has(name))
+    )
       return motionFailure("motion.window", "reference", subject, "retained body dimensions",
         "The requested dimensions are unavailable on this reader.");
   }
   const requestedFrames = demand.frames?.length ? demand.frames : undefined;
-  const framesByPerformer = requestedFrames ? new Map<string, Reader.IFrameRequest[]>() : undefined;
+  const framesByPerformer = requestedFrames
+    ? new Map<string, Reader.IFrameRequest[]>()
+    : undefined;
   if (requestedFrames && framesByPerformer) {
     for (const frame of requestedFrames) {
       if (ids && !ids.includes(frame.performer))
@@ -53,11 +54,21 @@ export function selectWindow(
       framesByPerformer.set(frame.performer, list);
     }
   }
-  if (!ids && !demand.interval && !projectBones && !projectShapes && !requestedFrames)
+  if (
+    !ids &&
+    !demand.interval &&
+    !projectBones &&
+    !projectShapes &&
+    !requestedFrames
+  )
     return { success: true, value: reader };
   const selected = new Set(ids);
-  const keypointsSet = projectBones && demand.keypoints?.length ? new Set(demand.keypoints) : undefined;
-  const shapesSet = projectShapes && demand.shapes?.length ? new Set(demand.shapes) : undefined;
+  const keypointsSet = projectBones && demand.keypoints?.length
+    ? new Set(demand.keypoints)
+    : undefined;
+  const shapesSet = projectShapes && demand.shapes?.length
+    ? new Set(demand.shapes)
+    : undefined;
   const limited: Reader = preparePerformanceReader({
     ...reader,
     actions: reader.actions.filter((row) => (!ids || selected.has(row.performer)) &&
@@ -66,12 +77,16 @@ export function selectWindow(
     events: reader.events.filter((event) => !ids || selected.has(event.performer)),
   }, interval, (instant) => {
     const result: ReturnType<Reader["read"]> = reader.read(instant);
-    if (!result.success || (!ids && !projectBones && !projectShapes && !requestedFrames)) return result;
+    if (
+      !result.success || (!ids && !projectBones && !projectShapes && !requestedFrames)
+    )
+      return result;
     const rawPerformers = result.value.performers;
     let actors: Map<string, Reader.ISubject> | undefined;
     if (ids && rawPerformers.length > 1) {
       actors = new Map<string, Reader.ISubject>();
-      for (let i = 0; i < rawPerformers.length; ++i) actors.set(rawPerformers[i]!.id, rawPerformers[i]!);
+      for (let i = 0; i < rawPerformers.length; ++i)
+        actors.set(rawPerformers[i]!.id, rawPerformers[i]!);
     }
     const count = ids ? ids.length : rawPerformers.length;
     const performers: Reader.ISubject[] = new Array(count);
@@ -149,6 +164,17 @@ export function selectWindow(
       shapes,
     } };
   }, reader, undefined, undefined, undefined, ids ? selected : undefined);
-  if (retainedMotion in reader) Object.defineProperty(limited, retainedMotion, { value: reader[retainedMotion] });
+  if (retainedMotion in reader)
+    Object.defineProperty(limited, retainedMotion, { value: reader[retainedMotion] });
   return { success: true, value: limited };
+}
+
+function sameFrame(
+  a: Pick<Reader.ISubject["frames"][number], "type" | "path">,
+  b: Pick<Reader.IFrameRequest, "type" | "path">,
+): boolean {
+  if (a.type !== b.type || a.path.length !== b.path.length) return false;
+  for (let i = 0; i < a.path.length; ++i)
+    if (a.path[i] !== b.path[i]) return false;
+  return true;
 }

@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometrySolidVector as Solid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -45,8 +45,13 @@ export function prepareFreeFlightSpin({
     triple(spin),
   );
   if (own === null) return null;
-  const momentum: Vector = V.add({ x: own[0], y: own[1], z: own[2] }, body.relative);
-  const fly = (table: readonly IFreeFlightRow[]): readonly IFreeFlightRotationRecord[] =>
+  const momentum: Vector = V.add(
+    { x: own[0], y: own[1], z: own[2] },
+    body.relative,
+  );
+  const fly = (
+    table: readonly IFreeFlightRow[],
+  ): readonly IFreeFlightRotationRecord[] =>
     integrateFreeFlightRotation(table, Q.identity(), [], momentum).records;
 
   const tolerance: number = Tolerance.FILM_REFINEMENT_ANGLE * Q.DEG2RAD;

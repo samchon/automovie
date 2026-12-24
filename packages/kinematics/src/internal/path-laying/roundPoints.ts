@@ -60,13 +60,25 @@ const FREE = AutoMovieGeometryMath.pow(2, 60);
  *
  * @returns The values in order. Points without a round keep theirs.
  */
-export function roundPoints(points: readonly IRounded[]): readonly (readonly number[])[] {
-  if (points.length < 3 || points.every(({ round }) => round === 0)) return points.map(({ value }) => value);
-  const [count, width]: readonly [number, number] = [points.length, points[0]!.value.length];
-  const extent: number = Math.max(...points.map(({ value }) => Math.sqrt(value.reduce((sum, one, c) => sum + (one - points[0]!.value[c]!) ** 2, 0))));
+export function roundPoints(
+  points: readonly IRounded[],
+): readonly (readonly number[])[] {
+  if (points.length < 3 || points.every(({ round }) => round === 0))
+    return points.map((
+    { value },
+  ) => value);
+  const [count, width]: readonly [number, number] = [
+    points.length,
+    points[0]!.value.length,
+  ];
+  const extent: number = Math.max(
+    ...points.map(({ value }) => Math.sqrt(value.reduce((sum, one, c) => sum + (one - points[0]!.value[c]!) ** 2, 0))),
+  );
   // One place alone has nothing to round.
   if (extent === 0) return points.map(({ value }) => value);
-  const evenly = (share: number): readonly number[] => points.map(({ round }) => (round === 0 ? 0 : (extent / round) ** 2 / share));
+  const evenly = (share: number): readonly number[] => points.map(
+    ({ round }) => (round === 0 ? 0 : (extent / round) ** 2 / share),
+  );
 
   let low: number = AutoMovieGeometryMath.pow(2, -40);
   let kept: ISolved = solve(evenly(low));
@@ -98,7 +110,9 @@ export function roundPoints(points: readonly IRounded[]): readonly (readonly num
   return read(kept);
 
   function read({ states }: ISolved): readonly (readonly number[])[] {
-    return points.map((_, index) => Array.from(states.subarray(2 * width * index, 2 * width * index + width)));
+    return points.map((_, index) =>
+      Array.from(states.subarray(2 * width * index, 2 * width * index + width)),
+    );
   }
 
   /** Eliminate forward over blocks of two unknowns, the value and the slope, and read back. */
@@ -109,60 +123,135 @@ export function roundPoints(points: readonly IRounded[]): readonly (readonly num
     for (let index: number = 0; index < count; ++index) {
       const { at, value, slope, round } = points[index]!;
       const before: number = index === 0 ? 0 : 1 / (at - points[index - 1]!.at);
-      const after: number = index === count - 1 ? 0 : 1 / (points[index + 1]!.at - at);
+      const after: number = index === count - 1
+        ? 0
+        : 1 / (points[index + 1]!.at - at);
       const weight: number = weights[index]!;
       const cross: number = 6 * (after ** 2 - before ** 2);
-      const [fixed, held]: readonly [boolean, boolean] = [round === 0, slope !== null];
+      const [fixed, held]: readonly [boolean, boolean] = [
+        round === 0,
+        slope !== null,
+      ];
       const own: number[] = [
-        fixed ? 1 : 12 * (AutoMovieGeometryMath.pow(before, 3) + AutoMovieGeometryMath.pow(after, 3)) + weight, fixed ? 0 : cross,
-        held ? 0 : cross, held ? 1 : 4 * (before + after),
+        fixed
+          ? 1
+          : 12 * (AutoMovieGeometryMath.pow(before, 3) + AutoMovieGeometryMath.pow(after, 3)) + weight,
+        fixed ? 0 : cross,
+        held ? 0 : cross,
+        held ? 1 : 4 * (before + after),
       ];
       const back: readonly number[] = [
-        fixed ? 0 : -12 * AutoMovieGeometryMath.pow(before, 3), fixed ? 0 : -6 * before ** 2,
-        held ? 0 : 6 * before ** 2, held ? 0 : 2 * before,
+        fixed ? 0 : -12 * AutoMovieGeometryMath.pow(before, 3),
+        fixed ? 0 : -6 * before ** 2,
+        held ? 0 : 6 * before ** 2,
+        held ? 0 : 2 * before,
       ];
       const ahead: readonly number[] = [
-        fixed ? 0 : -12 * AutoMovieGeometryMath.pow(after, 3), fixed ? 0 : 6 * after ** 2,
-        held ? 0 : -6 * after ** 2, held ? 0 : 2 * after,
+        fixed ? 0 : -12 * AutoMovieGeometryMath.pow(after, 3),
+        fixed ? 0 : 6 * after ** 2,
+        held ? 0 : -6 * after ** 2,
+        held ? 0 : 2 * after,
       ];
       const right = (row: 0 | 1, c: number): number =>
-        row === 0 ? (fixed ? value[c]! : weight * value[c]!) : slope ? slope[c]! : 0;
+        row === 0
+          ? fixed
+            ? value[c]!
+            : weight * value[c]!
+          : slope
+            ? slope[c]!
+            : 0;
       const former: number = 4 * (index - 1);
       if (index > 0)
         for (const row of [0, 1] as const)
           for (const column of [0, 1] as const)
-            own[2 * row + column]! -= back[2 * row]! * next[former + column]! + back[2 * row + 1]! * next[former + 2 + column]!;
+            own[2 * row +
+              column]! -=
+              back[2 *
+              row]! * next[former +
+              column]! + back[2 * row +
+              1]! * next[former +
+              2 +
+              column]!;
       const [a, b, c2, d]: readonly number[] = own;
       const determinant: number = a! * d! - b! * c2!;
-      const divide = (first: number, second: number): readonly [number, number] =>
-        [(d! * first - b! * second) / determinant, (a! * second - c2! * first) / determinant];
+      const divide = (
+        first: number,
+        second: number,
+      ): readonly [number, number] =>
+        [
+          (d! * first - b! * second) / determinant,
+          (a! * second - c2! * first) / determinant,
+        ];
       for (const column of [0, 1] as const)
         [next[4 * index + column], next[4 * index + 2 + column]] = divide(ahead[column]!, ahead[2 + column]!);
       for (let c: number = 0; c < width; ++c) {
-        const [spot, prior]: readonly [number, number] = [2 * width * index + c, 2 * width * (index - 1) + c];
+        const [spot, prior]: readonly [number, number] = [
+          2 * width * index + c,
+          2 * width * (index - 1) + c,
+        ];
         const known = (row: 0 | 1): number =>
-          right(row, c) - (index === 0 ? 0 : back[2 * row]! * states[prior]! + back[2 * row + 1]! * states[prior + width]!);
+          right(row, c) -
+            (index === 0 ? 0 : back[2 * row]! * states[prior]! + back[2 * row + 1]! * states[prior + width]!);
         [states[spot], states[spot + width]] = divide(known(0), known(1));
       }
     }
     for (let index: number = count - 2; index >= 0; --index)
       for (let c: number = 0; c < width; ++c) {
-        const [spot, later]: readonly [number, number] = [2 * width * index + c, 2 * width * (index + 1) + c];
-        const [value, slope]: readonly [number, number] = [states[later]!, states[later + width]!];
-        states[spot]! -= next[4 * index]! * value + next[4 * index + 1]! * slope;
-        states[spot + width]! -= next[4 * index + 2]! * value + next[4 * index + 3]! * slope;
+        const [spot, later]: readonly [number, number] = [
+          2 * width * index + c,
+          2 * width * (index + 1) + c,
+        ];
+        const [value, slope]: readonly [number, number] = [
+          states[later]!,
+          states[later + width]!,
+        ];
+        states[spot]! -=
+          next[4 *
+          index]! * value + next[4 * index +
+          1]! * slope;
+        states[spot +
+          width]! -=
+          next[4 * index +
+          2]! * value + next[4 * index +
+          3]! * slope;
       }
 
     const distances: readonly number[] = points.map(({ value, round }, index) =>
-      round === 0 ? 0 : Math.sqrt(value.reduce((sum, one, c) => sum + (states[2 * width * index + c]! - one) ** 2, 0)));
-    const worst: number = distances.reduce((most, one, index) => (points[index]!.round === 0 ? most : Math.max(most, one / points[index]!.round)), 0);
+      round === 0
+        ? 0
+        : Math.sqrt(
+            value.reduce(
+              (sum, one, c) => sum + (states[2 * width * index + c]! - one) ** 2,
+              0,
+            ),
+          ),
+    );
+    const worst: number = distances.reduce(
+      (most, one, index) => (points[index]!.round === 0
+        ? most
+        : Math.max(most, one / points[index]!.round)),
+      0,
+    );
     let bending: number = 0;
     for (let index: number = 0; index < count - 1; ++index) {
       const h: number = points[index + 1]!.at - points[index]!.at;
       for (let c: number = 0; c < width; ++c) {
-        const [from, to]: readonly [number, number] = [2 * width * index + c, 2 * width * (index + 1) + c];
-        const [step, s0, s1]: readonly [number, number, number] = [(states[to]! - states[from]!) / h, states[from + width]!, states[to + width]!];
-        bending += (12 * step * (step - s0 - s1) + 4 * (s0 * s0 + s0 * s1 + s1 * s1)) / h;
+        const [from, to]: readonly [number, number] = [
+          2 * width * index + c,
+          2 * width * (index + 1) + c,
+        ];
+        const [step, s0, s1]: readonly [number, number, number] = [
+          (states[to]! - states[from]!) / h,
+          states[from + width]!,
+          states[to + width]!,
+        ];
+        bending +=
+          (12 * step * (step -
+          s0 -
+          s1) +
+          4 * (s0 * s0 +
+          s0 * s1 +
+          s1 * s1)) / h;
       }
     }
     return { states, distances, worst, bending };

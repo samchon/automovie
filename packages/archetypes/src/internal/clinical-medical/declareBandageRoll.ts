@@ -13,8 +13,6 @@ import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 import { CLINICAL_BUILDS } from "./CLINICAL_BUILDS";
 
-type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;
-
 /**
  * A bandage roll with its open core along `X`, lying on its own tail, which
  * runs out from under it to `+Z`.
@@ -97,3 +95,5 @@ export function declareBandageRoll(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeClinicalMedical.Dimension;

@@ -1,5 +1,8 @@
+import type {
+  IAutoMovieCompilerEnvironment,
+  IAutoMovieCompilerReference,
+} from "../../compiler";
 import type { IAutoMovieMotionAgendaRoutes } from "../schedule/IAutoMovieMotionAgendaRoutes";
-import type { IAutoMovieCompilerEnvironment, IAutoMovieCompilerReference } from "../../compiler";
 
 /**
  * The places and walkers an agenda command plans its walks with.

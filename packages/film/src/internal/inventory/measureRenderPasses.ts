@@ -110,5 +110,12 @@ export function measureRenderPasses(
     add(`texture:${image}`, "scene.environment.image", "drawCalls", 1);
     add(`texture:${image}`, "scene.environment.image", "triangles", 2);
   }
-  return { drawCalls, triangles, sceneDraws, sceneTriangles, shadowMaps: casters.length, feeds };
+  return {
+    drawCalls,
+    triangles,
+    sceneDraws,
+    sceneTriangles,
+    shadowMaps: casters.length,
+    feeds,
+  };
 }

@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedBody, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBody,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import type { ReportDamage } from "./ReportDamage";
 import { checkLoose } from "./checkLoose";
@@ -6,13 +10,25 @@ import { findBreak } from "./findBreak";
 import { pointsAt } from "./pointsAt";
 
 /** Test when a body exists, that its curves exist, and that something places it and its loose parts all that time. */
-export function checkPlacements(motion: IAutoMovieStagedMotion, number: number, report: ReportDamage): void {
+export function checkPlacements(
+  motion: IAutoMovieStagedMotion,
+  number: number,
+  report: ReportDamage,
+): void {
   const body: IAutoMovieStagedBody = motion.bodies[number]!;
   const path: readonly (string | number)[] = ["bodies", number];
   const { start, end } = motion.interval;
-  const curve = (segments: readonly (string | number)[], value: number, kind: "scalar" | "place" | "attitude", none: boolean): void => {
+  const curve = (
+    segments: readonly (string | number)[],
+    value: number,
+    kind: "scalar" | "place" | "attitude",
+    none: boolean,
+  ): void => {
     if (none && value === -1) return;
-    if (!pointsAt(value, motion.curves.length) || motion.curves[value]!.kind !== kind)
+    if (
+      !pointsAt(value, motion.curves.length) ||
+      motion.curves[value]!.kind !== kind
+    )
       report([...path, ...segments], value, `${none ? "-1 or the" : "The"} number of a curve of the kind ${kind}, of ${motion.curves.length} curves`);
   };
 
@@ -26,12 +42,17 @@ export function checkPlacements(motion: IAutoMovieStagedMotion, number: number, 
     report([...path, "exists", broken], body.exists[broken]!.start, `An interval inside ${start} to ${end} s and behind the one before it`);
 
   const count: number = body.rig.coordinates.length;
-  if (body.coordinates.length !== count) report([...path, "coordinates"], body.coordinates.length, `${count} numbers, one for each coordinate`);
+  if (body.coordinates.length !== count)
+    report([...path, "coordinates"], body.coordinates.length, `${count} numbers, one for each coordinate`);
   else body.coordinates.forEach((value, index) => curve(["coordinates", index], value, "scalar", true));
-  if (body.still.length !== count) report([...path, "still"], body.still.length, `${count} numbers, one for each coordinate`);
+  if (body.still.length !== count)
+    report([...path, "still"], body.still.length, `${count} numbers, one for each coordinate`);
 
   if (broken < 0) {
-    const gap: number = findBreak(body.placements.map((one) => one.interval), body.exists);
+    const gap: number = findBreak(
+      body.placements.map((one) => one.interval),
+      body.exists,
+    );
     if (gap >= 0)
       report([...path, "placements", gap], body.placements[gap]?.interval.start ?? null, "Placements that follow each other without a gap over the time in which the body exists");
   }
@@ -42,7 +63,9 @@ export function checkPlacements(motion: IAutoMovieStagedMotion, number: number, 
     if (placement.type === "free") return;
     if (!pointsAt(placement.relation, motion.relations.length))
       report([...path, ...at, "relation"], placement.relation, `The number of one of ${motion.relations.length} relations`);
-    if (placement.body === number || !pointsAt(placement.body, motion.bodies.length))
+    if (
+      placement.body === number || !pointsAt(placement.body, motion.bodies.length)
+    )
       return report([...path, ...at, "body"], placement.body, `The number of another one of ${motion.bodies.length} bodies`);
     const holder: IAutoMovieStagedBody = motion.bodies[placement.body]!;
     if (!pointsAt(placement.link, holder.rig.links.length))

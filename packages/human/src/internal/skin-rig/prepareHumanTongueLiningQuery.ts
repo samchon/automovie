@@ -164,7 +164,12 @@ function instantiateOpenSheetQuery(
       const shared: number = abac * abac;
       const det: number = spans - shared;
       // Detects arithmetic overflow in the triangle Gram determinant.
-      if (spans === Infinity || shared === Infinity || det === Infinity || det <= 0)
+      if (
+        spans === Infinity ||
+        shared === Infinity ||
+        det === Infinity ||
+        det <= 0
+      )
         throw new Error(
           `Signed mesh triangle arithmetic must have positive rank without overflow: triangle ${t}, determinant ${det}.`,
         );
@@ -572,7 +577,8 @@ function instantiateOpenSheetQuery(
           feature = "vertex";
           boundary = isRimVertex[wIdx] === 1;
         } else if (winRatio === 1) {
-          const wIdx: number = triWelded[base + (winSeg === 2 ? 0 : winSeg + 1)]!;
+          const wIdx: number = triWelded[base +
+            (winSeg === 2 ? 0 : winSeg + 1)]!;
           fnx = vertexNormalRaw[3 * wIdx]!;
           fny = vertexNormalRaw[3 * wIdx + 1]!;
           fnz = vertexNormalRaw[3 * wIdx + 2]!;
@@ -852,7 +858,12 @@ function instantiateOpenSheetQuery(
         if (c > 0) {
           const start: number = nodeStart[id]!;
           const end: number = start + c;
-          for (let k: number = start, bo: number = 6 * start; k < end; ++k, bo += 6) {
+          for (
+            let k: number = start, bo: number = 6 *
+            start;
+            k < end;
+            ++k, bo += 6
+          ) {
             const t: number = order[k]!;
             if (t === seed) continue;
             const lx: number = leafTriBoundsF32[bo]!;

@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalShape, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalShape,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IBody } from "./IBody";
 

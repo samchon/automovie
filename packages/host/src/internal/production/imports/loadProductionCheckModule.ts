@@ -1,6 +1,4 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
-
 import { createHash } from "node:crypto";
 import { readFileSync, realpathSync } from "node:fs";
 import {
@@ -17,6 +15,7 @@ import * as path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 import type { AutoMovieHostProduction } from "../../../production/AutoMovieHostProduction";
+import { importProductionCheckEntry } from "../../production-check/importProductionCheckEntry.mjs";
 import { createProductionCheckInputScope } from "../check/createProductionCheckInputScope";
 import { isProductionCheckPathWithin } from "./isProductionCheckPathWithin";
 import { loadProductionJsx } from "./loadProductionJsx";

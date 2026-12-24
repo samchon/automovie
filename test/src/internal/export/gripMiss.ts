@@ -1,13 +1,33 @@
-import { AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { sdkPlay } from "../../fixtures/e2e-template-sdk/internal/sdkPlay";
 
 /** Metres between the point before a palm that holds a thing, and the point of the thing that it holds. */
-export function gripMiss({ place }: Pick<sdkPlay.IPlayed, "place">, { person, side, before, thing, part, at }: gripMiss.IGrip, second: number): number {
-  const point = (body: string, frame: string | null, position: IAutoMovieVector3): IAutoMovieVector3 =>
-    AutoMovieGeometryRigidTransform.prepareCompose(place(body, frame, second))({ position, rotation: { x: 0, y: 0, z: 0, w: 1 } }).position;
-  return AutoMovieGeometryVector3.distance(point(person, `${side}Palm`, { x: 0, y: before, z: 0 }), point(thing, part, at));
+export function gripMiss(
+  { place }: Pick<sdkPlay.IPlayed, "place">,
+  { person, side, before, thing, part, at }: gripMiss.IGrip,
+  second: number,
+): number {
+  const point = (
+    body: string,
+    frame: string | null,
+    position: IAutoMovieVector3,
+  ): IAutoMovieVector3 =>
+    AutoMovieGeometryRigidTransform.prepareCompose(place(body, frame, second))({
+      position,
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
+    }).position;
+  return AutoMovieGeometryVector3.distance(
+    point(person, `${side}Palm`, { x: 0, y: before, z: 0 }),
+    point(thing, part, at),
+  );
 }
 export declare namespace gripMiss {
   /** Which hand holds what. */

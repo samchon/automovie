@@ -18,10 +18,6 @@ import { STAGE_JACKET_LAWS } from "./STAGE_JACKET_LAWS";
 import { STAGE_JACKET_REFERENCE } from "./STAGE_JACKET_REFERENCE";
 import { STAGE_JACKET_UNITS } from "./STAGE_JACKET_UNITS";
 
-type Dimension = AutoMovieArchetypeStageJacket.Dimension;
-type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A jacket of flat panels: a back, two sides and two fronts that leave the
  * middle open, hung below two square sleeves. A zipper stands in the opening and
@@ -55,7 +51,11 @@ export function createStageJacketArchetype(
   const pocketDrop = quantity<Dimension>("pocketDrop");
   const lining = quantity<Dimension>("lining");
   const measure = {
-    required: true, minimum: 0, maximum: null, unit: "m", open: "minimum",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    unit: "m",
+    open: "minimum",
     source: "Measure the rigid stage jacket in metres.",
   } as const;
   const track: Amount = sum(zipTravel, scaled(2, zipStop));
@@ -76,8 +76,22 @@ export function createStageJacketArchetype(
   // The inner sleeve wall sits on the side seam, clear of the exit.
   const sleeveX: Amount = sum(scaled(0.5, sum(width, sleeveWidth)), wall);
   const sides = [
-    { side: "left", sign: 1, center: sleeveX, x: scaled(0.5, width), outer: "max", inner: "min" },
-    { side: "right", sign: -1, center: scaled(-1, sleeveX), x: scaled(-0.5, width), outer: "min", inner: "max" },
+    {
+      side: "left",
+      sign: 1,
+      center: sleeveX,
+      x: scaled(0.5, width),
+      outer: "max",
+      inner: "min",
+    },
+    {
+      side: "right",
+      sign: -1,
+      center: scaled(-1, sleeveX),
+      x: scaled(-0.5, width),
+      outer: "min",
+      inner: "max",
+    },
   ] as const;
   const collars = [
     {
@@ -309,7 +323,9 @@ export function createStageJacketArchetype(
         }),
       ),
       ...sides.flatMap(
-        ({ side, x, center, outer, inner }): Node<IAutoMovieModelConnection>[] => [
+        (
+          { side, x, center, outer, inner },
+        ): Node<IAutoMovieModelConnection>[] => [
           {
             parent: {
               part: null,
@@ -528,3 +544,7 @@ export function createStageJacketArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "soft" },
   };
 }
+type Dimension = AutoMovieArchetypeStageJacket.Dimension;
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

@@ -1,4 +1,5 @@
 import type { IAutoMovieGeometryKernelError } from "@automovie/geometry";
+
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 
 /** Translate a kernel refusal while retaining its observed input and repair. */

@@ -32,8 +32,8 @@ import { listHumanHairEars } from "./listHumanHairEars";
 import { plantHumanHairRoots } from "./plantHumanHairRoots";
 import { prepareHumanHairShell } from "./prepareHumanHairShell";
 import { prepareHumanHairline } from "./prepareHumanHairline";
-import { settleHumanScalpHair } from "./settleHumanScalpHair";
 import { settleHumanHairCoat } from "./settleHumanHairCoat";
+import { settleHumanScalpHair } from "./settleHumanScalpHair";
 import { shadeHumanHair } from "./shadeHumanHair";
 import { showHumanScalp } from "./showHumanScalp";
 import { standHumanHair } from "./standHumanHair";
@@ -67,7 +67,9 @@ export function prepareHumanHeadHair(
   skin: IHumanHairlineSkin & Pick<IAutoMovieHumanPreparedSkin, "restBones">,
   authored: IAutoMovieHumanScalpHair,
 ): IHumanScalpHair | null {
-  const { hair }: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(authored);
+  const { hair }: ReturnType<typeof settleHumanScalpHair> = settleHumanScalpHair(
+    authored,
+  );
   if (hair.length === 0) return null;
   const findings: IHumanAppearanceFinding[] = [];
   if (!isHumanHairlineShaped(hair.hairline))
@@ -76,23 +78,36 @@ export function prepareHumanHeadHair(
   const cranium: IHumanHairCranium = prepareHumanHairCranium(skin);
   const centre: AutoMovieVector3Tuple = cranium.centre;
   const length: number = hair.length / 1000;
-  const design: IAutoMovieHumanHairDesign | null = typeof hair.style === "object" ? hair.style : null;
+  const design: IAutoMovieHumanHairDesign | null = typeof hair.style === "object"
+    ? hair.style
+    : null;
   const hem: number | null = hair.style === "bob"
     ? centre[1] + cranium.height - length
     : null;
   const parted: { readonly hem: number } | { readonly length: number } | null = hem !== null
     ? { hem }
-    : isHumanHairParted(hair) ? { length } : null;
+    : isHumanHairParted(hair)
+      ? { length }
+      : null;
   const share: number = (hair.density ?? FULL_DENSITY) / FULL_DENSITY;
   const line: ReturnType<typeof prepareHumanHairline> = prepareHumanHairline(
-    skin, hair.hairline, centre[1], (hair.recession ?? 0) / 1000,
+    skin,
+    hair.hairline,
+    centre[1],
+    (hair.recession ?? 0) / 1000,
   );
   const roots: IHumanHairRoots = plantHumanHairRoots(
     skin,
     (point: AutoMovieVector3Tuple): number => line(point) + waver(point, centre),
     share * (parted === null && design === null ? DENSITY : PARTED_DENSITY),
   );
-  if (hem !== null && roots.positions.some((value: number, i: number): boolean => i % 3 === 1 && value <= hem))
+  if (
+    hem !== null &&
+    roots.positions.some((
+    value: number,
+    i: number,
+  ): boolean => i % 3 === 1 && value <= hem)
+  )
     findings.push({
       path: "hair.length",
       reason: `${hair.length} mm cuts the bob above part of its hairline. The hair rooted under the cut keeps a short fall.`,
@@ -102,26 +117,70 @@ export function prepareHumanHeadHair(
   const points: number = countPoints(length, helix, hem !== null);
   const room: number = Math.floor(VERTICES / (2 * points));
   const count: number = Math.min(roots.count, room);
-  const stands: boolean = hair.style === "crop" && helix === null && length >= BUZZ && length <= STANDING;
-  const ears: readonly IHumanHairEar[] = parted === null ? [] : listHumanHairEars(skin, centre);
+  const stands: boolean = hair.style === "crop" &&
+    helix === null &&
+    length >= BUZZ &&
+    length <= STANDING;
+  const ears: readonly IHumanHairEar[] = parted === null
+    ? []
+    : listHumanHairEars(skin, centre);
   const shown = (i: number): number => showHumanScalp(
-    roots.positions[3 * i]! - centre[0], roots.positions[3 * i + 1]! - centre[1],
-    roots.positions[3 * i + 2]! - centre[2], roots.edges[i]!,
+    roots.positions[3 * i]! - centre[0],
+    roots.positions[3 * i + 1]! - centre[1],
+    roots.positions[3 * i + 2]! - centre[2],
+    roots.edges[i]!,
   );
-  const strands: IHumanHairStrands = settleHumanHairCoat(design !== null
-    ? dressHumanHair(design, skin, cranium, shell, roots, VERTICES, length, helix, share)
-    : parted !== null
-    ? fillHumanHair(
-      roots, count, shown, centre, Math.min(1, share),
-      (picked: IHumanPickedHairRoots): IHumanHairStrands =>
-        hangHumanHair(cranium, shell, ears, picked, points, parted, helix, (hair.lift ?? LIFT) / 1000),
-    )
-    : stands ? standHumanHair(
-      cranium, shell, roots, count, roots.count * PARTED_DENSITY / DENSITY, points, length,
-    ) : growHumanHair(
-      cranium, shell, roots, count,
-      { style: hair.style as IHumanHairCut["style"], length, helix, points },
-    ), shell, centre);
+  const strands: IHumanHairStrands = settleHumanHairCoat(
+    design !== null
+      ? dressHumanHair(
+          design,
+          skin,
+          cranium,
+          shell,
+          roots,
+          VERTICES,
+          length,
+          helix,
+          share,
+        )
+      : parted !== null
+        ? fillHumanHair(
+            roots,
+            count,
+            shown,
+            centre,
+            Math.min(1, share),
+            (picked: IHumanPickedHairRoots): IHumanHairStrands =>
+              hangHumanHair(
+                cranium,
+                shell,
+                ears,
+                picked,
+                points,
+                parted,
+                helix,
+                (hair.lift ?? LIFT) / 1000,
+              ),
+          )
+        : stands
+          ? standHumanHair(
+              cranium,
+              shell,
+              roots,
+              count,
+              roots.count * PARTED_DENSITY / DENSITY,
+              points,
+              length,
+            )
+          : growHumanHair(cranium, shell, roots, count, {
+              style: hair.style as IHumanHairCut["style"],
+              length,
+              helix,
+              points,
+            }),
+    shell,
+    centre,
+  );
   const { positions }: IHumanHairStrands = strands;
   // The laws bend a hair after its length is set, and hair under other hair moves
   // out. Both lengthen its way, so hair of one length is cut to it last.
@@ -129,7 +188,10 @@ export function prepareHumanHeadHair(
     for (let at: number = 0; at < positions.length; at += 3 * strands.points)
       trimHumanHair(positions.subarray(at, at + 3 * strands.points), length);
   // Only a style given as data knows the body under the head.
-  if (design === null && positions.some((value: number, i: number): boolean => i % 3 === 1 && value < cranium.neck))
+  if (
+    design === null &&
+    positions.some((value: number, i: number): boolean => i % 3 === 1 && value < cranium.neck)
+  )
     findings.push({ path: "hair.length", reason: `${hair.length} mm reaches the shoulders, and the hair passes through them.` });
   const shade: IHumanHairShade = shadeHumanHair(strands, centre);
   return {
@@ -147,7 +209,10 @@ export function prepareHumanHeadHair(
  * Waver of the hairline, metres, `hairline_distance` of the source: two crossed
  * sines of 1.15 and 0.62 mm over the forehead's width.
  */
-function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): number {
+function waver(
+  point: AutoMovieVector3Tuple,
+  centre: AutoMovieVector3Tuple,
+): number {
   const x: number = 1000 * (point[2] - centre[2]);
   const y: number = 1000 * (point[1] - centre[1]);
   const z: number = 1000 * (point[0] - centre[0]);
@@ -163,10 +228,23 @@ function waver(point: AutoMovieVector3Tuple, centre: AutoMovieVector3Tuple): num
  *   (MIT): the points by length.
  * @reference Humanoit src/hair-studio/curves.js at ab8ca9cf (MIT), `N`: the 24 points.
  */
-function countPoints(length: number, helix: IHumanHairHelix | null, bob: boolean): number {
-  const least: number = bob ? 24 : length < 0.0085 ? 3 : length < 0.018 ? 5 : length < 0.04 ? 7 : 10;
+function countPoints(
+  length: number,
+  helix: IHumanHairHelix | null,
+  bob: boolean,
+): number {
+  const least: number = bob
+    ? 24
+    : length < 0.0085
+      ? 3
+      : length < 0.018
+        ? 5
+        : length < 0.04
+          ? 7
+          : 10;
   if (helix === null) return least;
-  const turns: number = length / (bob ? helix.pitch : Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
+  const turns: number = length /
+    (bob ? helix.pitch : Math.hypot(helix.pitch, 2 * Math.PI * helix.radius));
   return Math.min(64, Math.max(least, Math.ceil(7 * turns)));
 }
 

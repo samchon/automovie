@@ -1,4 +1,5 @@
 import { AutoMovieGeometryCaptureRecord } from "@automovie/geometry";
+
 import type { ICaptureFolder } from "./ICaptureFolder";
 
 /**

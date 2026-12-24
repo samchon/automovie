@@ -1,11 +1,11 @@
-import type { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { prepareThroughRoot } from "./prepareThroughRoot";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
@@ -65,7 +65,10 @@ export function prepareHingedRotationStart(
       const out: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
         intoEffector,
         AutoMovieGeometryQuaternion.inverse(
-          AutoMovieGeometryQuaternion.multiply(prepared.lowerRotation, zero.lower),
+          AutoMovieGeometryQuaternion.multiply(
+            prepared.lowerRotation,
+            zero.lower,
+          ),
         ),
       );
       const local: (upper: IAutoMovieQuaternion) => IAutoMovieQuaternion =

@@ -186,7 +186,9 @@ export function planGltfAttribute(
         const vy: number = values[i + 1]!;
         const ey: number = Math.fround(vy);
         if (Math.abs(ey) < Infinity) {
-          const dy: number = Math.abs((hasOriginal ? original[i + 1]! : vy) - ey);
+          const dy: number = Math.abs(
+            (hasOriginal ? original[i + 1]! : vy) - ey,
+          );
           if (dy > maximum) {
             maximum = dy;
             witness = i + 1;
@@ -200,7 +202,9 @@ export function planGltfAttribute(
           if (Math.abs(length - 1) > UNIT_NORMAL_MISS)
             return exportError("binding", path, i + 2, "A unit normal",
               "The normal has no portable unit direction.", "Supply normalized vertex normals.");
-          const dz: number = Math.abs((hasOriginal ? original[i + 2]! : vz) - ez);
+          const dz: number = Math.abs(
+            (hasOriginal ? original[i + 2]! : vz) - ez,
+          );
           if (dz > maximum) {
             maximum = dz;
             witness = i + 2;
@@ -220,7 +224,9 @@ export function planGltfAttribute(
         if (isColor && (value < 0 || value > 1))
           return exportError("binding", path, i, "Linear color in the unit interval",
             "The color is outside the glTF range.", "Correct the vertex color.");
-        const delta: number = Math.abs((hasOriginal ? original[i]! : value) - encoded);
+        const delta: number = Math.abs(
+          (hasOriginal ? original[i]! : value) - encoded,
+        );
         if (delta > maximum) {
           maximum = delta;
           witness = i;

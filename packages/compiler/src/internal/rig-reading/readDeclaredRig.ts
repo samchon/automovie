@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerQueryContext, IAutoMovieRig } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieRig,
+} from "@automovie/interface";
 
 import type { IMadeRig } from "./IMadeRig";
 
@@ -8,7 +11,9 @@ import type { IMadeRig } from "./IMadeRig";
  * The access to a declaration gives one field at a time and leaves out the places in the
  * file, so each field is read once.
  */
-export function readDeclaredRig(member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieRig>): IMadeRig {
+export function readDeclaredRig(
+  member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieRig>,
+): IMadeRig {
   const links = member.field("links");
   const joints = member.field("joints");
   const channels = member.field("channels");

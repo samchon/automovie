@@ -62,7 +62,9 @@ export namespace AutoMovieKinematicsSolveOrder {
    * active statements, not for each second. The cost grows with the statements
    * times what they read.
    */
-  export function order(props: IProps): IAutoMovieStagingResult<IAutoMovieResolvedOrder> {
+  export function order(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedOrder> {
     return { success: true, value: orderSolve(props) };
   }
 }

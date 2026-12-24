@@ -4,5 +4,7 @@ import type { IArticulatedJacobianPoseInput } from "./IArticulatedJacobianPoseIn
 /** Reusable analytic articulated Jacobian evaluator bound once to a rig. */
 export interface IArticulatedJacobianReader {
   readonly variableCount: number;
-  evaluate(input: IArticulatedJacobianPoseInput): IArticulatedJacobianEvaluation;
+  evaluate(
+    input: IArticulatedJacobianPoseInput,
+  ): IArticulatedJacobianEvaluation;
 }

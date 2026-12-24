@@ -1,4 +1,7 @@
-import type { IAutoMoviePropSpec, IAutoMovieSceneDisplay } from "@automovie/interface";
+import type {
+  IAutoMoviePropSpec,
+  IAutoMovieSceneDisplay,
+} from "@automovie/interface";
 import type * as THREE from "three";
 
 import type { IAutoMovieRenderModelObject } from "../mesh/IAutoMovieRenderModelObject";

@@ -56,16 +56,24 @@ export namespace AutoMovieMotionJuggling {
    */
   export function juggle(props: IJuggle): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ before, prepares, pattern, after: held, lasts: stays, stance }) => {
+    return act(props, (
+      { before, prepares, pattern, after: held, lasts: stays, stance },
+    ) => {
       const { moments, end } = lasts("caught", stays);
       return {
         moments: [comes("thrown", at("begin"), prepares), after("caught", at("way/pattern/end"), 0), ...moments],
         lasting: borne(stance, end),
         way: [
-          ...before.map((join: IAutoMovieMotionJoin, index: number): StatementDraft =>
+          ...before.map((
+            join: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionContact.rest({ ...join, id: `before${index}`, location, from: at("begin"), lasts: at("thrown"), stance: UNSTATED })),
           AutoMovieMotionReach.repeat({ ...pattern, id: "pattern", location, from: at("thrown") }),
-          ...held.map((join: IAutoMovieMotionJoin, index: number): StatementDraft =>
+          ...held.map((
+            join: IAutoMovieMotionJoin,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionContact.rest({ ...join, id: `after${index}`, location, from: at("caught"), lasts: end, stance: UNSTATED })),
           ...stood(leading("thrown", prepares, at("caught")), at("thrown"), stance),
         ],

@@ -13,8 +13,6 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundedOutline } from "../device-parts/roundedOutline";
 
-type Dimension = AutoMovieArchetypePresentationTools.Dimension;
-
 /**
  * A board eraser resting on its felt, its long side along `X`, under a moulded
  * back with a narrower ridge for the hand.
@@ -60,11 +58,7 @@ export function declareBoardEraser(
     connections: [
       placeAt("felt", {}, { z: "max" }, { x: 90 }),
       placeAt("backing", { y: feltThickness }, { z: "max" }, { x: 90 }),
-      placeAt(
-        "ridge",
-        { y: sum(feltThickness, backing) },
-        { y: "min" },
-      ),
+      placeAt("ridge", { y: sum(feltThickness, backing) }, { y: "min" }),
     ],
     sites: touching([
       {
@@ -96,3 +90,5 @@ export function declareBoardEraser(
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypePresentationTools.Dimension;

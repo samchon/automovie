@@ -2,12 +2,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 
 import type { IPlainRange } from "./IPlainRange";
 
-/** Share of a limit from which it counts as reached. */
-const REACHED = 0.999;
-
-/** Difference of two shares below which a stretch is judged by its ends. */
-const BLUR = 1e-4;
-
 /**
  * Find where a share is reached between two seconds, in order of time.
  *
@@ -31,11 +25,23 @@ export function reachedSpans(
     const middle: number = (from + to) / 2;
     if (to - from > width && greatest - least > BLUR)
       return [...reachedSpans(share, from, middle, width), ...reachedSpans(share, middle, to, width)];
-    const reached = (second: number): boolean => share(second, second).greatest >= REACHED;
-    const [begins, ends]: readonly [boolean, boolean] = [reached(from), reached(to)];
+    const reached = (second: number): boolean => share(second, second).greatest >=
+      REACHED;
+    const [begins, ends]: readonly [boolean, boolean] = [
+      reached(from),
+      reached(to),
+    ];
     if (begins && ends) return [{ least: from, greatest: to }];
-    if (begins) return [{ least: from, greatest: AutoMovieGeometryMath.bracketedBisection(reached, from, to, width, "lower") }];
-    if (ends) return [{ least: AutoMovieGeometryMath.bracketedBisection(reached, to, from, width, "lower"), greatest: to }];
+    if (begins)
+      return [{ least: from, greatest: AutoMovieGeometryMath.bracketedBisection(reached, from, to, width, "lower") }];
+    if (ends)
+      return [{ least: AutoMovieGeometryMath.bracketedBisection(reached, to, from, width, "lower"), greatest: to }];
   }
   return [];
 }
+
+/** Share of a limit from which it counts as reached. */
+const REACHED = 0.999;
+
+/** Difference of two shares below which a stretch is judged by its ends. */
+const BLUR = 1e-4;

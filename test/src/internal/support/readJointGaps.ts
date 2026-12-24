@@ -1,5 +1,11 @@
-import { AutoMovieGeometryPhysics, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMoviePhysicalProfile, IAutoMovieRigidTransform } from "@automovie/interface";
+import {
+  AutoMovieGeometryPhysics,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMoviePhysicalProfile,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** How far the two sides of each joint stand apart in a pose, in metres and in the profile's order. */
 export function readJointGaps(
@@ -7,13 +13,15 @@ export function readJointGaps(
   poses: Readonly<Record<string, IAutoMovieRigidTransform>>,
 ): readJointGaps.IGap[] {
   const { preparePhysicalSupportPoint } = AutoMovieGeometryPhysics;
-  return profile.joints.map(({ id, parent, child, parentFrame, childFrame }): readJointGaps.IGap => ({
-    joint: id,
-    gap: AutoMovieGeometryVector3.distance(
-      preparePhysicalSupportPoint(parentFrame.position)(poses[parent]!),
-      preparePhysicalSupportPoint(childFrame.position)(poses[child]!),
-    ),
-  }));
+  return profile.joints.map(
+    ({ id, parent, child, parentFrame, childFrame }): readJointGaps.IGap => ({
+      joint: id,
+      gap: AutoMovieGeometryVector3.distance(
+        preparePhysicalSupportPoint(parentFrame.position)(poses[parent]!),
+        preparePhysicalSupportPoint(childFrame.position)(poses[child]!),
+      ),
+    }),
+  );
 }
 
 /** The result of {@link readJointGaps}. */

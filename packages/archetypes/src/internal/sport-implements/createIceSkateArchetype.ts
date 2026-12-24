@@ -8,20 +8,6 @@ import { ICE_SKATE_REFERENCE } from "./ICE_SKATE_REFERENCE";
 import { ICE_SKATE_UNITS } from "./ICE_SKATE_UNITS";
 import { declareIceSkate } from "./declareIceSkate";
 
-type Dimension = AutoMovieArchetypeIceSkate.Dimension;
-
-/** How far an arc of this radius rises over the middle of a chord, to its ends. */
-const sagitta = (chord: Dimension, radius: Dimension) =>
-  ({
-    operator: "/",
-    left: {
-      operator: "*",
-      left: { dimension: chord },
-      right: { dimension: chord },
-    },
-    right: { operator: "*", left: 8, right: { dimension: radius } },
-  }) as const;
-
 /** Declare a hockey skate. */
 export function createIceSkateArchetype(
   params: AutoMovieArchetypeIceSkate.IParams,
@@ -91,3 +77,17 @@ export function createIceSkateArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeIceSkate.Dimension;
+
+/** How far an arc of this radius rises over the middle of a chord, to its ends. */
+const sagitta = (chord: Dimension, radius: Dimension) =>
+  ({
+    operator: "/",
+    left: {
+      operator: "*",
+      left: { dimension: chord },
+      right: { dimension: chord },
+    },
+    right: { operator: "*", left: 8, right: { dimension: radius } },
+  }) as const;

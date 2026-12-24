@@ -7,9 +7,6 @@ import { AXLE } from "../vehicle-structures/AXLE";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-type Affordance = AutoMovieArchetypeWheelService.FastenerAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
 /**
  * A stem in a clamping flange with a hexagonal head, turning together on the
  * hub's axle. The flange reaches over the wheel's bore, so the wheel cannot
@@ -123,3 +120,6 @@ export function createWheelServiceFastener(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.FastenerAffordance;
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;

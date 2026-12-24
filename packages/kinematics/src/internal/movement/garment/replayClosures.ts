@@ -1,13 +1,13 @@
 import type {
-  IAutoMovieConstraintError,
-  IAutoMovieMotionMovementClothClosure as Closure,
-  IAutoMovieResult,
   IAutoMovieSoftBodyBoundarySample as Boundary,
+  IAutoMovieMotionMovementClothClosure as Closure,
+  IAutoMovieConstraintError,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IState } from "./contracts";
 import type { IGarmentBranch } from "./IGarmentBranch";
 import type { IGarmentKey } from "./IGarmentKey";
+import type { IState } from "./contracts";
 import { replayBranch } from "./replayBranch";
 
 /**
@@ -35,7 +35,10 @@ export function replayClosures(
   const schedule: Boundary[] = [];
   for (const boundary of boundaries) {
     if (boundary.step > end.step) break;
-    const time = Math.min(end.time, boundary.step * domain.solver.fixedStepDuration);
+    const time = Math.min(
+      end.time,
+      boundary.step * domain.solver.fixedStepDuration,
+    );
     while (index < strokes.length && strokes[index]!.end <= time) {
       const stroke = strokes[index++]!;
       if (stroke.type === "button") {
@@ -59,8 +62,15 @@ export function replayClosures(
     schedule.push({ ...boundary, joins });
   }
   // A closure that a late stroke shuts after the last step still shows in the keys.
-  if (!active && !strokes.some((stroke) => stroke.type === "button" ? stroke.close : stroke.type === "zip" && stroke.travel > 0))
+  if (
+    !active &&
+    !strokes.some((stroke) => stroke.type === "button" ? stroke.close : stroke.type === "zip" && stroke.travel > 0)
+  )
     return { success: true, value: { keys, solved: null } };
-  return replayBranch(source, schedule, keys,
-    worn?.fastened?.filter((id) => !track.some((pair) => pair.id === id)));
+  return replayBranch(
+    source,
+    schedule,
+    keys,
+    worn?.fastened?.filter((id) => !track.some((pair) => pair.id === id)),
+  );
 }

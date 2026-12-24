@@ -15,13 +15,29 @@ export function addMomentSpan(
   bound: (from: number, to: number) => number,
 ): IMomentSpan | null {
   const isBefore = (from: number, to: number): boolean => bound(from, to) >= 0;
-  if (spans.some((one: IMomentSpan): boolean => isBefore(one.from, span.from) && isBefore(span.to, one.to))) return null;
+  if (
+    spans.some((one: IMomentSpan): boolean => isBefore(one.from, span.from) && isBefore(span.to, one.to))
+  )
+    return null;
   let joined: IMomentSpan = span;
   for (let index: number = 0; index < spans.length; ) {
     const one: IMomentSpan = spans[index]!;
-    const from: number | null = isBefore(one.from, joined.from) ? one.from : isBefore(joined.from, one.from) ? joined.from : null;
-    const to: number | null = isBefore(joined.to, one.to) ? one.to : isBefore(one.to, joined.to) ? joined.to : null;
-    if (from === null || to === null || !isBefore(one.from, joined.to) || !isBefore(joined.from, one.to)) {
+    const from: number | null = isBefore(one.from, joined.from)
+      ? one.from
+      : isBefore(joined.from, one.from)
+        ? joined.from
+        : null;
+    const to: number | null = isBefore(joined.to, one.to)
+      ? one.to
+      : isBefore(one.to, joined.to)
+        ? joined.to
+        : null;
+    if (
+      from === null ||
+      to === null ||
+      !isBefore(one.from, joined.to) ||
+      !isBefore(joined.from, one.to)
+    ) {
       ++index;
       continue;
     }

@@ -16,10 +16,16 @@ import type {
  */
 export function passage(props: passage.IProps, from: string): passage.IPassage {
   const { name, steps, stops = [], seconds } = props;
-  const stopAt = (k: number): passage.IStop | undefined => stops.find(({ after }) => after === k);
+  const stopAt = (k: number): passage.IStop | undefined => stops.find(
+    ({ after }) => after === k,
+  );
   const landed = (k: number): string => k === 0 ? from : `${name}${k}`;
-  const leaving = (k: number): string => k > 0 && stopAt(k) !== undefined ? `${name}${k}Left` : landed(k);
-  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [{ name: from, length: seconds.step }];
+  const leaving = (k: number): string => k > 0 && stopAt(k) !== undefined
+    ? `${name}${k}Left`
+    : landed(k);
+  const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
+    { name: from, length: seconds.step },
+  ];
   for (let k = 1; k <= steps.length; ++k) {
     const stop: passage.IStop | undefined = stopAt(k);
     const next: number = k === steps.length ? seconds.settle : seconds.step;
@@ -27,8 +33,16 @@ export function passage(props: passage.IProps, from: string): passage.IPassage {
     else phases.push({ name: landed(k), length: stop.seconds }, ...stop.timed ?? [], { name: leaving(k), length: next, event: false });
   }
   return {
-    phases, landed, leaving,
-    footfalls: steps.map(({ side, to }, i) => ({ side, point: "sole", target: to, leave: leaving(i), time: landed(i + 1) })),
+    phases,
+    landed,
+    leaving,
+    footfalls: steps.map(({ side, to }, i) => ({
+      side,
+      point: "sole",
+      target: to,
+      leave: leaving(i),
+      time: landed(i + 1),
+    })),
   };
 }
 

@@ -98,8 +98,9 @@ export async function samplePlayedTrails(
     await placePlannedLayer(scene, plan.placed, at);
     entryIndex = plan.placed?.entry ?? null;
     const entry = plan.placed;
-    const index: number | null = at === 0 ? 0 :
-      film.clock.frameCount(at, clock, "exact").value;
+    const index: number | null = at === 0
+      ? 0
+      : film.clock.frameCount(at, clock, "exact").value;
     time = {
       filmTime: at,
       ...(index !== null && at < scene.durationSeconds

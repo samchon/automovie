@@ -14,5 +14,7 @@ export function holdOf(
   relation: number,
 ): AutoMovieResolvedNumbers<IAutoMovieDirections> {
   const { statement } = staging.statements[relation]!;
-  return statement.type === "relation" && statement.hold !== undefined ? statement.hold : {};
+  return statement.type === "relation" && statement.hold !== undefined
+    ? statement.hold
+    : {};
 }

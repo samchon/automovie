@@ -16,10 +16,6 @@ import { touching } from "../contact-surfaces/touching";
 import { BATTLE_ROPE_UNITS } from "./BATTLE_ROPE_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
-type Affordance = AutoMovieArchetypeBattleRope.Affordance;
-type Dimension = AutoMovieArchetypeBattleRope.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * One rope round an anchor, its two halves lying on the floor toward `-Z` with a
  * handle at each end.
@@ -39,8 +35,24 @@ export function createBattleRope(
   const apart = scaled(0.5, quantity<Dimension>("spread"));
   const front = scaled(-1, reach);
   const sides = [
-    { name: "left", side: 1, draw: "leftDraw", grip: "leftGrip", swing: "leftSwing", aim: "leftAim", twist: "leftTwist" },
-    { name: "right", side: -1, draw: "rightDraw", grip: "rightGrip", swing: "rightSwing", aim: "rightAim", twist: "rightTwist" },
+    {
+      name: "left",
+      side: 1,
+      draw: "leftDraw",
+      grip: "leftGrip",
+      swing: "leftSwing",
+      aim: "leftAim",
+      twist: "leftTwist",
+    },
+    {
+      name: "right",
+      side: -1,
+      draw: "rightDraw",
+      grip: "rightGrip",
+      swing: "rightSwing",
+      aim: "rightAim",
+      twist: "rightTwist",
+    },
   ] as const;
 
   return {
@@ -111,7 +123,9 @@ export function createBattleRope(
         },
       })),
     ],
-    joints: sides.flatMap(({ name, side, draw, ...turns }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+    joints: sides.flatMap((
+      { name, side, draw, ...turns },
+    ): Node<IAutoMovieModelJoint<Affordance>>[] => [
       ...declareSwivel<Affordance>(turns, { x: 1, y: 0, z: 0 }, { x: 0, y: 0, z: -1 }, null).map(
         ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
           ...hinge, kind: "hinge",
@@ -156,3 +170,7 @@ export function createBattleRope(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+type Affordance = AutoMovieArchetypeBattleRope.Affordance;
+type Dimension = AutoMovieArchetypeBattleRope.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

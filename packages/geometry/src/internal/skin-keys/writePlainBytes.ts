@@ -17,7 +17,9 @@ export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
 
   function room(size: number): void {
     if (at + size <= bytes.length) return;
-    const wider: Uint8Array<ArrayBuffer> = new Uint8Array(Math.max(2 * bytes.length, at + size));
+    const wider: Uint8Array<ArrayBuffer> = new Uint8Array(
+      Math.max(2 * bytes.length, at + size),
+    );
     wider.set(bytes);
     bytes = wider;
     view = new DataView(bytes.buffer);
@@ -50,7 +52,9 @@ export function writePlainBytes(input: unknown): Uint8Array<ArrayBuffer> {
       open(5, value.byteLength, value.byteLength);
       raw(new Uint8Array(value.buffer, value.byteOffset, value.byteLength));
     } else if (Array.isArray(value)) {
-      if (value.every((one: unknown): one is number => typeof one === "number")) {
+      if (value.every(
+        (one: unknown): one is number => typeof one === "number",
+      )) {
         const list: Float64Array = Float64Array.from(value);
         open(6, list.length, list.byteLength);
         raw(new Uint8Array(list.buffer));

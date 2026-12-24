@@ -44,4 +44,3 @@ export const BIN_LIMITS: Readonly<
     lidTravel: lidTravel(270, "The opened lid hangs down behind the back."),
   },
 };
-

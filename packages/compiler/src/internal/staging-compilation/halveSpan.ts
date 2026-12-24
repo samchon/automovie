@@ -28,15 +28,6 @@ const ROOM: number = 1 / 4;
 /** Distance within which one second serves another place too, as a share of the same time. */
 const BESIDE: number = 1 / 8;
 
-/** A corrected span with the seconds that are solved next. */
-interface IHalving {
-  /** The same object when no further second would help. */
-  readonly work: ISpanWork;
-
-  /** Misses that stay, because further solves would not take them away. */
-  readonly ended: readonly IAutoMovieStagingReportRound[];
-}
-
 /**
  * Divide the times between solved seconds in which something is still missed.
  *
@@ -64,21 +55,37 @@ export function halveSpan(
   ids: readonly string[],
 ): IHalving {
   const { span } = work;
-  const firsts: readonly number[] = [span.interval.start, ...span.seconds, span.interval.end];
-  const solved: readonly number[] = [span.interval.start, ...work.knots.map(({ second }) => second), span.interval.end];
+  const firsts: readonly number[] = [
+    span.interval.start,
+    ...span.seconds,
+    span.interval.end,
+  ];
+  const solved: readonly number[] = [
+    span.interval.start,
+    ...work.knots.map(({ second }) => second),
+    span.interval.end,
+  ];
   const halved: IHalved[] = [...work.halved];
   const seconds: Set<number> = new Set();
   const ended: IAutoMovieStagingReportRound[] = [];
   for (const violation of violations) {
-    const gap: readonly [number, number] | null = gapAround(solved, violation.worst) ?? gapBeside(solved, violation);
+    const gap: readonly [number, number] | null = gapAround(solved, violation.worst) ??
+      gapBeside(solved, violation);
     if (gap === null || !isMended(work, violation, gap)) continue;
     const [start, end]: readonly [number, number] = gap;
-    const outer: readonly [number, number] | null = gapAround(firsts, (start + end) / 2);
+    const outer: readonly [number, number] | null = gapAround(
+      firsts,
+      (start + end) / 2,
+    );
     if (outer === null) continue;
     const length: number = end - start;
-    const best: number = Math.min(end - ROOM * length, Math.max(start + ROOM * length, violation.worst));
+    const best: number = Math.min(
+      end - ROOM * length,
+      Math.max(start + ROOM * length, violation.worst),
+    );
     // One second for several misses that lie together keeps the pieces of the movement few.
-    const second: number = [...seconds].find((other) => start < other && other < end && Math.abs(other - best) <= BESIDE * length) ?? best;
+    const second: number = [...seconds].find((other) => start < other && other < end && Math.abs(other - best) <= BESIDE * length) ??
+      best;
     const one: IHalved = {
       start,
       end,
@@ -93,7 +100,8 @@ export function halveSpan(
     if (
       stands ||
       depthOf(length, outer[1] - outer[0]) >= HALVINGS ||
-      (isVain(one, own) && own.filter((other) => isVain(other, own)).length >= HALVINGS)
+      (isVain(one, own) &&
+        own.filter((other) => isVain(other, own)).length >= HALVINGS)
     ) {
       ended.push({
         work: "refinement",
@@ -104,23 +112,47 @@ export function halveSpan(
       });
       continue;
     }
-    if (!own.some((other) => other.start === start && other.end === end)) halved.push(one);
+    if (!own.some((other) => other.start === start && other.end === end))
+      halved.push(one);
     seconds.add(second);
   }
   return {
-    work: seconds.size === 0 ? work : { ...work, halved, between: [...work.between, ...seconds].sort((a, b) => a - b) },
+    work: seconds.size === 0
+      ? work
+      : {
+          ...work,
+          halved,
+          between: [...work.between, ...seconds].sort((a, b) => a - b),
+        },
     ended,
   };
 }
 
+/** A corrected span with the seconds that are solved next. */
+interface IHalving {
+  /** The same object when no further second would help. */
+  readonly work: ISpanWork;
+
+  /** Misses that stay, because further solves would not take them away. */
+  readonly ended: readonly IAutoMovieStagingReportRound[];
+}
+
 /** The two seconds around another one, or `null` where it is one of them or lies outside. */
-function gapAround(seconds: readonly number[], second: number): readonly [number, number] | null {
+function gapAround(
+  seconds: readonly number[],
+  second: number,
+): readonly [number, number] | null {
   const next: number = seconds.findIndex((one) => one > second);
-  return next < 1 || seconds[next - 1] === second ? null : [seconds[next - 1]!, seconds[next]!];
+  return next < 1 || seconds[next - 1] === second
+    ? null
+    : [seconds[next - 1]!, seconds[next]!];
 }
 
 /** The longer time beside a solved second in which a rate is too great, or `null` where nothing of it is. */
-function gapBeside(seconds: readonly number[], violation: IViolation): readonly [number, number] | null {
+function gapBeside(
+  seconds: readonly number[],
+  violation: IViolation,
+): readonly [number, number] | null {
   if (!isRateLimit(violation)) return null;
   const { interval, worst } = violation;
   const at: number = seconds.indexOf(worst);
@@ -128,7 +160,11 @@ function gapBeside(seconds: readonly number[], violation: IViolation): readonly 
     ...(at > 0 && interval.start < worst ? [[seconds[at - 1]!, worst] as const] : []),
     ...(at >= 0 && at + 1 < seconds.length && worst < interval.end ? [[worst, seconds[at + 1]!] as const] : []),
   ].filter(([start, end]) => start < end);
-  return beside.length === 0 ? null : beside.reduce((one, other) => (other[1] - other[0] > one[1] - one[0] ? other : one));
+  return beside.length === 0
+    ? null
+    : beside.reduce((one, other) => (other[1] - other[0] > one[1] - one[0]
+        ? other
+        : one));
 }
 
 /** How many halvings bring a time down to about the length of a part of it. */
@@ -141,12 +177,17 @@ function depthOf(part: number, whole: number): number {
 /** Whether the division that made this time has left more than half of the miss. */
 function isVain(one: IHalved, all: readonly IHalved[]): boolean {
   const before: IHalved | undefined = aroundOf(one, all)[0];
-  return before !== undefined && (one.missed === Infinity || one.missed > before.missed / 2);
+  return before !== undefined &&
+    (one.missed === Infinity ||
+    one.missed > before.missed / 2);
 }
 
 /** Whether the last solves stood where most was missed and have left nearly all of it. */
 function isStanding(one: IHalved, all: readonly IHalved[]): boolean {
-  const before: IHalved | undefined = aroundOf(one, all).filter(({ solves }) => solves)[TRIES - 1];
+  const before: IHalved | undefined = aroundOf(one, all).filter(
+    ({ solves }) => solves,
+  )[TRIES -
+    1];
   return before !== undefined && !(one.missed < LEFT * before.missed);
 }
 
@@ -158,11 +199,22 @@ function aroundOf(one: IHalved, all: readonly IHalved[]): readonly IHalved[] {
 }
 
 /** Whether a solve between two seconds could take a miss away that both of them do not have. */
-function isMended({ knots, copied }: ISpanWork, violation: IViolation, gap: readonly [number, number]): boolean {
+function isMended(
+  { knots, copied }: ISpanWork,
+  violation: IViolation,
+  gap: readonly [number, number],
+): boolean {
   if (needsTime(violation)) return false;
   const isOfMass: boolean = isUnborne(violation);
   // Without a place of the mass no solve can bring the body back over what bears it. A copy has not asked for one yet.
-  if (isOfMass && !copied && !knots.some(({ parts }) => parts.some(({ answers }) => answers.some(isEdge)))) return false;
+  if (
+    isOfMass &&
+    !copied &&
+    !knots.some(({ parts }) => parts.some((
+    { answers },
+  ) => answers.some(isEdge)))
+  )
+    return false;
   const isMissed = (second: number): boolean =>
     knots.some(
       (knot) =>

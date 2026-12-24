@@ -1,10 +1,15 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration, AutoMovieModelUnit, IAutoMovieModelBand } from "@automovie/interface";
+import type {
+  AutoMovieModelUnit,
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelBand,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { WINDOW_BANDS } from "../../../internal/building-openings/WINDOW_BANDS";
 import { WINDOW_BUILD } from "../../../internal/building-openings/WINDOW_BUILD";
 import { WINDOW_UNITS } from "../../../internal/building-openings/WINDOW_UNITS";
 import { createWindowArchetype } from "../../../internal/building-openings/createWindowArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs a composite window with a movable glazed sash and fixed sill. */
 export namespace AutoMovieArchetypeWindow {
@@ -147,9 +152,12 @@ export namespace AutoMovieArchetypeWindow {
     return createWindowArchetype(params, seed);
   }
 
-
   /** The three accepted sash kinds in casement, hung and sliding order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ casement: true, hung: true, sliding: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    casement: true,
+    hung: true,
+    sliding: true,
+  });
 
   /** Units used for window sizes, sash motion, assembled mass and pane fracture. */
   export const UNITS: Readonly<

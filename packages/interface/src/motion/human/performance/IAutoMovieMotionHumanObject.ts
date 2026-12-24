@@ -109,8 +109,10 @@ export namespace IAutoMovieMotionHumanObject {
   }
 
   /** A soft cord and the prop it hangs on. */
-  export interface ICord
-    extends Omit<IAutoMovieMotionHumanSoftCord, "type" | "owner" | "span"> {
+  export interface ICord extends Omit<
+    IAutoMovieMotionHumanSoftCord,
+    "type" | "owner" | "span"
+  > {
     /** The cord's subject, unique in the performance. */
     readonly subject: string;
 

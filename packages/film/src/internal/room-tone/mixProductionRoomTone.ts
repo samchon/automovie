@@ -116,7 +116,10 @@ export function mixProductionRoomTone(
       met?.crossfadeSeconds === undefined
         ? bed.crossfadeSeconds
         : Math.max(met.crossfadeSeconds, bed.crossfadeSeconds ?? 0);
-    return Math.max(1, Math.round((declared ?? AUTOMOVIE_ROOM_TONE.crossfadeSeconds) * rate));
+    return Math.max(
+      1,
+      Math.round((declared ?? AUTOMOVIE_ROOM_TONE.crossfadeSeconds) * rate),
+    );
   }
   const banks: ReadonlyMap<number, IRoomTonePreparedBank> =
     prepareRoomToneBanks(beds, rate);

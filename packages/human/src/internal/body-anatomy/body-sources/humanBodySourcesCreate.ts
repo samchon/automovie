@@ -24,9 +24,17 @@ export function humanBodySourcesCreate(
 ): IAutoMovieHumanBodySources.IOriginal {
   const { params, measures } = definition;
   const { stature } = measures;
-  const limbs: IAutoMovieHumanBodyLaw.ILimbInputs = humanBodyLawLimbInputs(definition);
-  const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(params, measures);
-  const headJoints: IAutoMovieHumanSkeletonLaw.IHead = humanHeadJointsOf(measures, head);
+  const limbs: IAutoMovieHumanBodyLaw.ILimbInputs = humanBodyLawLimbInputs(
+    definition,
+  );
+  const head: IAutoMovieHumanHeadIdentity = humanHeadAnatomyResolve(
+    params,
+    measures,
+  );
+  const headJoints: IAutoMovieHumanSkeletonLaw.IHead = humanHeadJointsOf(
+    measures,
+    head,
+  );
   const shoulder: IAutoMovieHumanLimbRest.IShoulder =
     humanShoulderDatumCreate(measures, headJoints.neck);
   const diagnostics: IAutoMovieLoftContract.IDiagnostic[] = [

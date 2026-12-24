@@ -1,19 +1,19 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieJointPose as Joint,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionTarget,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMovieJointPose as Joint,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -22,32 +22,15 @@ import type { IRig } from "../performance/retainedRigs";
 import { prepareLook } from "./prepareLook";
 
 type Observer = NonNullable<Parameters<typeof prepareLook>[8]>;
-type Base = (second: number, left: boolean) => { root: Frame; joints: readonly Joint[] };
+type Base = (
+  second: number,
+  left: boolean,
+) => { root: Frame; joints: readonly Joint[] };
 type Subject = { root: Frame; bones?: IAutoMovieResolvedBones | null };
 
 const MIN_CERTIFICATION_SPLIT = 1e-4;
 const MAX_CERTIFICATION_DEPTH = 14;
 const EYE_FORWARD: Vector = { x: 0, y: 0, z: 1 };
-
-function aim(
-  target: Context.IData<IAutoMovieMotionTarget>, performer: string, rig: IRig,
-): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieCompilerFinding, null> {
-  if (target.kind === "point") {
-    const scale = target.frame === "stature" ? rig.stature : 1;
-    if (scale === undefined || scale <= 0)
-      return motionFailure("motion.gaze", "reference", performer, "a measured stature", "Missing gaze scale.");
-    const transform = { position: V.scale(target.at, scale), rotation: Q.identity() };
-    return { success: true, value: target.frame === "world" ? { type: "world", transform } :
-      { type: "offset", of: { type: "root" }, transform } };
-  }
-  if (target.kind === "none" || (target.kind === "person" && target.tangent))
-    return motionFailure("motion.gaze", "reference", target.kind, "a resolved gaze point",
-      "The requested virtual or surface-offset point has no bound carrier.");
-  return { success: true, value: {
-    type: "site", entity: target.kind === "self" ? performer : target.subject,
-    site: target.kind === "prop" ? target.point : target.region,
-  } };
-}
 
 /** Bind an already scheduled film-clock fixation to the same chain as an action look. */
 export function prepareGazeDwell(
@@ -57,11 +40,68 @@ export function prepareGazeDwell(
 ): ReturnType<typeof prepareLook> {
   const frame = aim(dwell.target, performer, rig);
   if (!frame.success) return frame;
-  const times = new Map([["start", dwell.start], ["end", dwell.end]]);
-  return prepareLook({ type: "lookAt", props: {
-    target: frame.value, start: "start", end: "end",
-  } }, times, performer, root, entered, rig, tracks, station, observe, undefined,
-  { beneath, finalObserve, aside: dwell.aside, spanStart: dwell.spanStart, spanEnd: dwell.spanEnd, pass });
+  const times = new Map([
+    ["start", dwell.start],
+    ["end", dwell.end],
+  ]);
+  return prepareLook(
+    {
+      type: "lookAt",
+      props: {
+        target: frame.value,
+        start: "start",
+        end: "end",
+      },
+    },
+    times,
+    performer,
+    root,
+    entered,
+    rig,
+    tracks,
+    station,
+    observe,
+    undefined,
+    {
+      beneath,
+      finalObserve,
+      aside: dwell.aside,
+      spanStart: dwell.spanStart,
+      spanEnd: dwell.spanEnd,
+      pass,
+    },
+  );
+}
+
+function aim(
+  target: Context.IData<IAutoMovieMotionTarget>, performer: string, rig: IRig,
+): IAutoMovieResult<IAutoMovieMotionFrameTarget, IAutoMovieCompilerFinding, null> {
+  if (target.kind === "point") {
+    const scale = target.frame === "stature" ? rig.stature : 1;
+    if (scale === undefined || scale <= 0)
+      return motionFailure("motion.gaze", "reference", performer, "a measured stature", "Missing gaze scale.");
+    const transform = {
+      position: V.scale(target.at, scale),
+      rotation: Q.identity(),
+    };
+    return {
+      success: true,
+      value: target.frame === "world"
+        ? { type: "world", transform }
+        : { type: "offset", of: { type: "root" }, transform },
+    };
+  }
+  if (target.kind === "none" || (target.kind === "person" && target.tangent))
+    return motionFailure("motion.gaze", "reference", target.kind, "a resolved gaze point",
+      "The requested virtual or surface-offset point has no bound carrier.");
+  return {
+    success: true,
+    value: {
+      type: "site",
+      entity: target.kind === "self" ? performer : target.subject,
+      site: target.kind === "prop" ? target.point : target.region,
+    },
+  };
 }
 
 interface IEyeSample {
@@ -97,7 +137,10 @@ export namespace prepareGazeDwell {
 
   /** Certify both displayed eye rays against the final carrier across the entire fixation interval. */
   export function verify(
-    dwell: IDwell, performer: string, rig: IRig, read: (second: number, left: boolean) => Subject,
+    dwell: IDwell, performer: string, rig: IRig, read: (
+      second: number,
+      left: boolean,
+    ) => Subject,
     observe: Observer, keys: NonNullable<ReturnType<typeof prepareLook>["value"]>,
   ): IAutoMovieResult<true, IAutoMovieCompilerFinding, null> {
     const window = keys.fixation;
@@ -109,10 +152,17 @@ export namespace prepareGazeDwell {
     const frame = aim(dwell.target, performer, rig);
     if (!frame.success) return frame;
     const target = frame.value;
-    const carrier = target.type === "site" ? observe(target.entity ?? performer, target.site) : undefined;
-    const opening = target.type === "offset" ? read(dwell.start, false) : undefined;
-    const fixed = target.type === "world" ? target.transform.position :
-      target.type === "offset" && opening ? Rigid.preparePoint(opening.root)(target.transform.position) : undefined;
+    const carrier = target.type === "site"
+      ? observe(target.entity ?? performer, target.site)
+      : undefined;
+    const opening = target.type === "offset"
+      ? read(dwell.start, false)
+      : undefined;
+    const fixed = target.type === "world"
+      ? target.transform.position
+      : target.type === "offset" && opening
+        ? Rigid.preparePoint(opening.root)(target.transform.position)
+        : undefined;
 
     function sampleEye(
       eye: "leftEye" | "rightEye",
@@ -126,7 +176,8 @@ export namespace prepareGazeDwell {
       const ray = V.subtract(local, bone.worldPosition);
       const distance = V.length(ray);
       const forwardLocal = Q.rotateVector(bone.worldRotation, EYE_FORWARD);
-      const angle = Math.atan2(V.length(V.cross(forwardLocal, ray)), V.dot(forwardLocal, ray)) / Q.DEG2RAD;
+      const angle = Math.atan2(V.length(V.cross(forwardLocal, ray)), V.dot(forwardLocal, ray)) /
+        Q.DEG2RAD;
       if (distance <= 0 || angle > Film.FILM_SITE_ATTITUDE)
         return motionFailure("motion.gaze", "reach", angle, "both eye rays within the film site tolerance",
           `${performer} ${eye} misses the final target at ${time} film seconds.`, [eye], {
@@ -153,32 +204,55 @@ export namespace prepareGazeDwell {
       };
     }
 
-    function sampleAt(time: number, left: boolean): IAutoMovieResult<IInstantSample, IAutoMovieCompilerFinding, null> {
-      const pose = !left && opening && time === dwell.start ? opening : read(time, left);
+    function sampleAt(
+      time: number,
+      left: boolean,
+    ): IAutoMovieResult<IInstantSample, IAutoMovieCompilerFinding, null> {
+      const pose = !left && opening && time === dwell.start
+        ? opening
+        : read(time, left);
       const point = carrier?.(time, left).position ?? fixed;
       if (!point) return motionFailure("motion.gaze", "reference", performer,
         "a final gaze carrier", "The target cannot be resolved on the displayed pose.");
-      const local = Q.rotateVector(Q.inverse(pose.root.rotation), V.subtract(point, pose.root.position));
+      const local = Q.rotateVector(
+        Q.inverse(pose.root.rotation),
+        V.subtract(point, pose.root.position),
+      );
       const leftEye = sampleEye("leftEye", pose, local, time);
       if (!leftEye.success) return leftEye;
       const rightEye = sampleEye("rightEye", pose, local, time);
       if (!rightEye.success) return rightEye;
-      return { success: true, value: { time, target: point, leftEye: leftEye.value, rightEye: rightEye.value } };
+      return {
+        success: true,
+        value: {
+          time,
+          target: point,
+          leftEye: leftEye.value,
+          rightEye: rightEye.value,
+        },
+      };
     }
 
-    function eyeCertified(ea: IEyeSample, eb: IEyeSample, dpTarget: number): boolean {
+    function eyeCertified(
+      ea: IEyeSample,
+      eb: IEyeSample,
+      dpTarget: number,
+    ): boolean {
       const dpEye = V.length(V.subtract(eb.position, ea.position));
-      const dForward = Math.atan2(V.length(V.cross(ea.forward, eb.forward)), V.dot(ea.forward, eb.forward)) / Q.DEG2RAD;
+      const dForward = Math.atan2(V.length(V.cross(ea.forward, eb.forward)), V.dot(ea.forward, eb.forward)) /
+        Q.DEG2RAD;
       const dShift = dpEye + dpTarget;
       const dMin = Math.min(ea.distance, eb.distance) - 0.5 * dShift;
       if (dMin <= 0) return false;
       const parallax = Math.atan2(0.5 * dShift, dMin) / Q.DEG2RAD;
-      return Math.max(ea.angle, eb.angle) + 0.5 * dForward + parallax <= Film.FILM_SITE_ATTITUDE;
+      return Math.max(ea.angle, eb.angle) + 0.5 * dForward + parallax <=
+        Film.FILM_SITE_ATTITUDE;
     }
 
     function certified(a: IInstantSample, b: IInstantSample): boolean {
       const dpTarget = V.length(V.subtract(b.target, a.target));
-      return eyeCertified(a.leftEye, b.leftEye, dpTarget) && eyeCertified(a.rightEye, b.rightEye, dpTarget);
+      return eyeCertified(a.leftEye, b.leftEye, dpTarget) &&
+        eyeCertified(a.rightEye, b.rightEye, dpTarget);
     }
 
     const knots: number[] = [window[0]];
@@ -198,17 +272,30 @@ export namespace prepareGazeDwell {
       if (certified(a, b)) return { success: true, value: true };
       const span = b.time - a.time;
       if (depth >= MAX_CERTIFICATION_DEPTH || span <= MIN_CERTIFICATION_SPLIT) {
-        const measured = Math.max(a.leftEye.angle, a.rightEye.angle, b.leftEye.angle, b.rightEye.angle);
-        return motionFailure("motion.gaze", "uncertain", measured,
+        const measured = Math.max(
+          a.leftEye.angle,
+          a.rightEye.angle,
+          b.leftEye.angle,
+          b.rightEye.angle,
+        );
+        return motionFailure(
+          "motion.gaze",
+          "uncertain",
+          measured,
           "certified eye alignment across the full fixation interval",
           `${performer} gaze alignment could not be certified on [${a.time}, ${b.time}] film seconds.`,
-          undefined, {
+          undefined,
+          {
             termination: "exhausted",
             witness: {
-              task: `${performer}.gaze`, filmSecond: 0.5 * (a.time + b.time),
-              measured, bound: Film.FILM_SITE_ATTITUDE, unit: "deg",
+              task: `${performer}.gaze`,
+              filmSecond: 0.5 * (a.time + b.time),
+              measured,
+              bound: Film.FILM_SITE_ATTITUDE,
+              unit: "deg",
             },
-          });
+          },
+        );
       }
       const mid = 0.5 * (a.time + b.time);
       const midLeft = sampleAt(mid, true);

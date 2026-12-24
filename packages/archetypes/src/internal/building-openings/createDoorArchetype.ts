@@ -1,4 +1,9 @@
-import type { IAutoMovieModelChoice, IAutoMovieModelDeclaration, IAutoMovieModelDraw, IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelChoice,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/AutoMovieArchetypeDoor";
 import { authoredLimit } from "../authored-measures/authoredLimit";
@@ -20,12 +25,20 @@ export function createDoorArchetype(
   AutoMovieArchetypeDoor.Affordance | "leaf",
   DoorDrawDimension
 > {
-  const build: AutoMovieArchetypeDoor.IBuild = { ...DOOR_BUILD, ...params.build };
+  const build: AutoMovieArchetypeDoor.IBuild = {
+    ...DOOR_BUILD,
+    ...params.build,
+  };
   const { width, height, thickness, mass, swing, latchTurn, force, hardwareHeight, grip, projection, backset } = params;
   const { kind, hinge, hardware, deadbolt } = params;
-  const latchBackset = sized("backset", params.latchBackset, DOOR_SIZES.backset, {
-    backset,
-  });
+  const latchBackset = sized(
+    "backset",
+    params.latchBackset,
+    DOOR_SIZES.backset,
+    {
+      backset,
+    },
+  );
   const bands = (kit: keyof typeof DOOR_BANDS) => {
     const {
       mass: stockMass,
@@ -241,7 +254,10 @@ function sized<Name extends string>(
         limits: Object.fromEntries(
           keys.map((key) => [
             key,
-            authoredLimit(DOOR_UNITS[key], `The author's own ${what} has a ${key}.`),
+            authoredLimit(
+              DOOR_UNITS[key],
+              `The author's own ${what} has a ${key}.`,
+            ),
           ]),
         ),
       },

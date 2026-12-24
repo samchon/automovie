@@ -16,11 +16,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { WEIGHT_PLATE_UNITS } from "./WEIGHT_PLATE_UNITS";
 
-type Affordance = AutoMovieArchetypeWeightPlate.Affordance;
-type Dimension = AutoMovieArchetypeWeightPlate.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * One loose plate standing on its rim, its axis along `Z`.
  *
@@ -79,7 +74,11 @@ export function createWeightPlate(
       ];
 
   /** On the plate's middle plane, `away` from its axis at an angle from level. */
-  const spoke = (side: 1 | -1, angle: Length, away: Length): Node<IAutoMovieModelAnchor> => ({
+  const spoke = (
+    side: 1 | -1,
+    angle: Length,
+    away: Length,
+  ): Node<IAutoMovieModelAnchor> => ({
     part: null,
     offset: { y: radius },
     turn: { z: scaled(side, sum(angle, -90)) },
@@ -218,3 +217,8 @@ export function createWeightPlate(
     physics: { mass: quantity<Dimension>("mass"), material: params.material },
   };
 }
+type Affordance = AutoMovieArchetypeWeightPlate.Affordance;
+type Dimension = AutoMovieArchetypeWeightPlate.Dimension;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -4,16 +4,16 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMoviePerformanceReader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
 import { rigsOf } from "../performance/retainedRigs";
-import { garmentWearerLeft } from "./garmentWearerLeft";
 import type { IFittedGarmentLayer } from "./IFittedGarmentLayer";
+import { garmentWearerLeft } from "./garmentWearerLeft";
 
 /**
  * Read the bone frames, in the wearer's own frame, of the stance that a dressing fits
@@ -30,13 +30,18 @@ export function standGarmentWearer(
   path: (string | number)[],
 ): IAutoMovieResult<Map<AutoMovieHumanoidBone, Frame>, IAutoMovieCompilerFinding, null> {
   const rig = rigsOf(reader)?.get(wearer);
-  const bones = rig?.skeleton && rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...stance] });
+  const bones = rig?.skeleton &&
+    rig.resolve?.({ skeleton: rig.skeleton.id, root: null, joints: [...stance] });
   if (!bones) return motionFailure("motion.soft", "reference", wearer, "a wearer with an articulated skeleton",
     "The dressing's stance cannot be taken by this wearer.", [...path, "wearer"]);
   const { x, z } = garmentWearerLeft(joints);
   const place = Rigid.prepareCompose({
     position: { x: 0, y: 0, z: 0 },
-    rotation: M.quaternionFromBasis({ x, y: 0, z: -z }, { x: 0, y: 1, z: 0 }, { x: z, y: 0, z: x }),
+    rotation: M.quaternionFromBasis(
+      { x, y: 0, z: -z },
+      { x: 0, y: 1, z: 0 },
+      { x: z, y: 0, z: x },
+    ),
   });
   const frames: Map<AutoMovieHumanoidBone, Frame> = new Map();
   for (const row of bones) {

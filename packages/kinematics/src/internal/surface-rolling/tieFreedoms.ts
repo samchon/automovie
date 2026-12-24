@@ -3,9 +3,6 @@ import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
 import { listLedCoordinates } from "../rig-asking/listLedCoordinates";
 
-/** Share of the largest factor of a condition below which a factor counts as rounding. */
-const NOTHING: number = 1e-12;
-
 /**
  * List the ways in which some coordinates of a rig can move while its couplings hold.
  *
@@ -17,30 +14,52 @@ const NOTHING: number = 1e-12;
  * @param open Coordinates that may move. All others stay as they are.
  * @returns One change of all coordinates for each way, independent of each other.
  */
-export function tieFreedoms(rig: IAutoMovieResolvedRig, values: Float64Array, open: readonly number[]): readonly Float64Array[] {
+export function tieFreedoms(
+  rig: IAutoMovieResolvedRig,
+  values: Float64Array,
+  open: readonly number[],
+): readonly Float64Array[] {
   const rows: Float64Array[] = [];
-  const tie = (terms: readonly (readonly [coordinate: number, factor: number])[]): void => {
+  const tie = (
+    terms: readonly (readonly [coordinate: number, factor: number])[],
+  ): void => {
     const row: Float64Array = new Float64Array(values.length);
-    for (const [coordinate, factor] of terms) if (open.includes(coordinate)) row[coordinate]! += factor;
+    for (const [coordinate, factor] of terms)
+      if (open.includes(coordinate)) row[coordinate]! += factor;
     if (row.some((factor: number): boolean => factor !== 0)) rows.push(row);
   };
   for (const coupling of rig.couplings)
     if (coupling.type === "sum" && coupling.least === coupling.most)
       tie(Array.from(coupling.coordinates, (coordinate: number, slot: number) => [coordinate, coupling.factors[slot]!] as const));
   for (const { coupling, follower } of listLedCoordinates(rig)) {
-    const { slopes } = AutoMovieGeometryRigRoomOperations.followerOf(rig, coupling, follower, values)!;
-    tie([[follower, 1], ...slopes.map(({ leader, growing }) => [leader, -growing] as const)]);
+    const { slopes } = AutoMovieGeometryRigRoomOperations.followerOf(
+      rig,
+      coupling,
+      follower,
+      values,
+    )!;
+    tie([
+      [follower, 1],
+      ...slopes.map(({ leader, growing }) => [leader, -growing] as const),
+    ]);
   }
   for (const { coordinates, shares } of rig.shares)
     if (shares !== null)
-      for (let slot: number = 1; slot < coordinates.length; ++slot) tie([[coordinates[slot]!, shares[0]!], [coordinates[0]!, -shares[slot]!]]);
+      for (let slot: number = 1; slot < coordinates.length; ++slot)
+        tie([[coordinates[slot]!, shares[0]!], [coordinates[0]!, -shares[slot]!]]);
 
   // Each condition gives one coordinate by the others.
   const given: Map<number, Float64Array> = new Map();
   for (const row of rows) {
     const size: number = Math.max(...row.map(Math.abs));
-    for (const [coordinate, other] of given) subtract(row, other, row[coordinate]!);
-    const pivot: number = open.reduce((best: number, one: number): number => (Math.abs(row[one]!) > Math.abs(row[best]!) ? one : best), open[0]!);
+    for (const [coordinate, other] of given)
+      subtract(row, other, row[coordinate]!);
+    const pivot: number = open.reduce(
+      (best: number, one: number): number => (Math.abs(row[one]!) > Math.abs(row[best]!)
+        ? one
+        : best),
+      open[0]!,
+    );
     const factor: number = row[pivot]!;
     if (Math.abs(factor) <= NOTHING * size) continue;
     row.forEach((one: number, index: number): void => {
@@ -59,6 +78,10 @@ export function tieFreedoms(rig: IAutoMovieResolvedRig, values: Float64Array, op
     });
 }
 
+/** Share of the largest factor of a condition below which a factor counts as rounding. */
+const NOTHING: number = 1e-12;
+
 function subtract(from: Float64Array, what: Float64Array, times: number): void {
-  for (let index: number = 0; index < from.length; ++index) from[index]! -= times * what[index]!;
+  for (let index: number = 0; index < from.length; ++index)
+    from[index]! -= times * what[index]!;
 }

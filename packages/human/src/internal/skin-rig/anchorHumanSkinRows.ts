@@ -1,4 +1,7 @@
-import type { AutoMovieHumanoidBone, AutoMovieSkinJoint } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  AutoMovieSkinJoint,
+} from "@automovie/interface";
 
 import { HUMAN_MOUTH_LINING_OWNERS } from "./HUMAN_MOUTH_LINING_OWNERS";
 
@@ -33,7 +36,8 @@ export function anchorHumanSkinRows(input: {
     const bone: AutoMovieHumanoidBone | null = carrierOf(owner);
     if (bone === null) return -1;
     const slot: number | undefined = slots.get(bone);
-    if (slot === undefined) throw new RangeError(`The palette has no ${bone} for ${owner}.`);
+    if (slot === undefined)
+      throw new RangeError(`The palette has no ${bone} for ${owner}.`);
     return slot;
   });
   const count: number = coincident.length;
@@ -55,11 +59,15 @@ export function anchorHumanSkinRows(input: {
 
 /** The bone that carries a rigid surface, or null for a surface that bends. */
 function carrierOf(owner: string): AutoMovieHumanoidBone | null {
-  const nail: RegExpExecArray | null = /^(?:finger|toe)\.(left|right)\.(\w+)\.nail$/u.exec(owner);
+  const nail: RegExpExecArray | null = /^(?:finger|toe)\.(left|right)\.(\w+)\.nail$/u.exec(
+    owner,
+  );
   if (nail !== null) {
     const side = nail[1] as "left" | "right";
     const finger: keyof typeof FINGERS = nail[2] as keyof typeof FINGERS;
-    return owner.startsWith("toe.") ? `${side}Toes` : `${side}${FINGERS[finger]}Distal`;
+    return owner.startsWith("toe.")
+      ? `${side}Toes`
+      : `${side}${FINGERS[finger]}Distal`;
   }
   const low: string = owner.toLowerCase();
   return HUMAN_MOUTH_LINING_OWNERS.has(owner) ||
@@ -67,7 +75,11 @@ function carrierOf(owner: string): AutoMovieHumanoidBone | null {
 }
 
 const FINGERS = {
-  thumb: "Thumb", index: "Index", middle: "Middle", ring: "Ring", pinky: "Little",
+  thumb: "Thumb",
+  index: "Index",
+  middle: "Middle",
+  ring: "Ring",
+  pinky: "Little",
 } as const;
 
 const SKULL_SURFACES: readonly string[] = [

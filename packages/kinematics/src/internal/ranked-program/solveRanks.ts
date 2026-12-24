@@ -18,7 +18,9 @@ import { settleRows } from "./settleRows";
  *
  * @reference darnstrom/daqp 23adf78c95d9 `src/hierarchical.c` `daqp_hiqp` (MIT).
  */
-export function solveRanks(props: AutoMovieKinematicsRankedProgram.IProps): AutoMovieKinematicsRankedProgram.IStep {
+export function solveRanks(
+  props: AutoMovieKinematicsRankedProgram.IProps,
+): AutoMovieKinematicsRankedProgram.IStep {
   const { size, ranks } = props;
   let state: IRankedState = loadRanks(props, true);
   let stopped: "settled" | "rounds" = "settled";
@@ -30,10 +32,12 @@ export function solveRanks(props: AutoMovieKinematicsRankedProgram.IProps): Auto
     let ended: "exact" | "met" | "none" | "rounds" = "met";
     if (state.settled === size)
       for (let row: number = start; row < end; ++row)
-        state.misses[row] = state.most[row]! < 0 ? -state.most[row]! : state.least[row]! > 0 ? -state.least[row]! : 0;
+        state.misses[row] =
+          state.most[row]! < 0 ? -state.most[row]! : state.least[row]! > 0 ? -state.least[row]! : 0;
     else {
       const before: Float64Array = state.vector.slice();
-      ended = rank === 0 ? leastDistance(state, end) : serveRank(state, start, end);
+      ended =
+        rank === 0 ? leastDistance(state, end) : serveRank(state, start, end);
       if (ended === "none") {
         const { changes } = state;
         state = loadRanks(props, false);
@@ -54,23 +58,35 @@ export function solveRanks(props: AutoMovieKinematicsRankedProgram.IProps): Auto
     for (let row: number = start; row < end; ++row) {
       if (misses[row] === 0) continue;
       missed ||= Math.abs(misses[row]!) > RANKED_LIMITS.missed;
-      for (let column: number = 0; column < size; ++column) slope[column] = slope[column]! + misses[row]! * rows[row]![column]!;
+      for (let column: number = 0; column < size; ++column)
+        slope[column] = slope[column]! + misses[row]! * rows[row]![column]!;
     }
     if (missed) {
-      measurePressures(state, state.ends[open]!, start, slope, Float64Array.from(active, (row: number, position: number): number =>
-        soft[row] ? 0 : -RANKED_LIMITS.softness * multipliers[position]!), state.scales[rank]!);
+      measurePressures(
+        state,
+        state.ends[open]!,
+        start,
+        slope,
+        Float64Array.from(active, (row: number, position: number): number =>
+          soft[row] ? 0 : -RANKED_LIMITS.softness * multipliers[position]!,
+        ),
+        state.scales[rank]!,
+      );
       open = rank;
     }
 
     active.forEach((row: number, position: number): void => {
       const miss: number = soft[row] ? misses[row]! : 0;
       const costs: number = Math.abs(soft[row] ? miss : RANKED_LIMITS.softness * multipliers[position]!);
-      if (most[row]! - least[row]! < RANKED_LIMITS.width || (ended === "exact" && costs > RANKED_LIMITS.pressing)) {
+      if (
+        most[row]! - least[row]! < RANKED_LIMITS.width || (ended === "exact" && costs > RANKED_LIMITS.pressing)
+      ) {
         const value: number = (side[row]! < 0 ? least[row]! : most[row]!) + miss;
         least[row] = value;
         most[row] = value;
         held[row] = 1;
-      } else if (miss < -RANKED_LIMITS.violation) least[row] = least[row]! + miss;
+      } else if (miss < -RANKED_LIMITS.violation)
+        least[row] = least[row]! + miss;
       else if (miss > RANKED_LIMITS.violation) most[row] = most[row]! + miss;
     });
     soft.fill(0, start, end);
@@ -82,16 +98,22 @@ export function solveRanks(props: AutoMovieKinematicsRankedProgram.IProps): Auto
   if (settled < size && active.length) {
     // The rows at a bound balance the shortest vector. One that others imply carries nothing.
     const factor: AutoMovieGeometryDenseLinearAlgebraOperations.IIncrementalLdlFactor =
-      AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({ maxDimension: size - settled, maxActive: active.length });
+      AutoMovieGeometryDenseLinearAlgebraOperations.prepareIncrementalLdl({
+        maxDimension: size - settled,
+        maxActive: active.length,
+      });
     const free: number[] = [];
     active.forEach((row: number, position: number): void => {
       factor.addRow(rows[row]!.subarray(settled));
       if (factor.singularIndex < 0) free.push(position);
       else factor.removeRow(factor.singularIndex);
     });
-    const balance: Float64Array = Float64Array.from(free, (position: number): number => {
+    const balance: Float64Array = Float64Array.from(free, (
+      position: number,
+    ): number => {
       let sum: number = 0;
-      for (let column: number = settled; column < size; ++column) sum += rows[active[position]!]![column]! * vector[column]!;
+      for (let column: number = settled; column < size; ++column)
+        sum += rows[active[position]!]![column]! * vector[column]!;
       return sum;
     });
     factor.solve(balance, balance);
@@ -105,21 +127,36 @@ export function solveRanks(props: AutoMovieKinematicsRankedProgram.IProps): Auto
   for (let index: number = reflections.length - 1; index >= 0; --index) {
     const { at, vector: mirror, factor } = reflections[index]!;
     let sum: number = 0;
-    for (let entry: number = 0; entry < mirror.length; ++entry) sum += mirror[entry]! * step[at + entry]!;
+    for (let entry: number = 0; entry < mirror.length; ++entry)
+      sum += mirror[entry]! * step[at +
+      entry]!;
     sum *= factor;
-    for (let entry: number = 0; entry < mirror.length; ++entry) step[at + entry] = step[at + entry]! - sum * mirror[entry]!;
+    for (let entry: number = 0; entry < mirror.length; ++entry)
+      step[at +
+      entry] = step[at +
+      entry]! - sum * mirror[entry]!;
   }
-  for (let column: number = 0; column < size; ++column) step[column] = step[column]! / Math.sqrt(props.weights[column]!);
+  for (let column: number = 0; column < size; ++column)
+    step[column] = step[column]! / Math.sqrt(props.weights[column]!);
 
   const atBounds: Int32Array[] = [];
-  const missed: Float64Array[] = ranks.map(({ matrix, lower, upper }): Float64Array => {
+  const missed: Float64Array[] = ranks.map((
+    { matrix, lower, upper },
+  ): Float64Array => {
     const held: number[] = [];
-    const answer: Float64Array = lower.map((least: number, row: number): number => {
+    const answer: Float64Array = lower.map((
+      least: number,
+      row: number,
+    ): number => {
       const most: number = upper[row]!;
       let value: number = 0;
-      for (let column: number = 0; column < size; ++column) value += matrix[size * row + column]! * step[column]!;
+      for (let column: number = 0; column < size; ++column)
+        value += matrix[size * row + column]! * step[column]!;
       // An open bound gives no number on the right side, and no value is at it.
-      if (value <= least + 1e-9 * Math.max(1, Math.abs(least)) || value >= most - 1e-9 * Math.max(1, Math.abs(most))) held.push(row);
+      if (
+        value <= least + 1e-9 * Math.max(1, Math.abs(least)) || value >= most - 1e-9 * Math.max(1, Math.abs(most))
+      )
+        held.push(row);
       return value < least ? value - least : value > most ? value - most : 0;
     });
     atBounds.push(Int32Array.from(held));
@@ -130,7 +167,11 @@ export function solveRanks(props: AutoMovieKinematicsRankedProgram.IProps): Auto
     missed,
     active: atBounds,
     pressures: atBounds.map((held: Int32Array, rank: number): Float64Array =>
-      Float64Array.from(held, (row: number): number => pressures[ends[rank]! + row]!)),
+      Float64Array.from(
+        held,
+        (row: number): number => pressures[ends[rank]! + row]!,
+      ),
+    ),
     rounds: state.changes,
     stopped,
   };

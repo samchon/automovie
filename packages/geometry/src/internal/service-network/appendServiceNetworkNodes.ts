@@ -1,4 +1,3 @@
-import { prepareServiceSpaces } from "../service-crossings/prepareServiceSpaces";
 import type {
   IAutoMovieAppendServiceNetworkNodes,
   IAutoMovieServiceNode,
@@ -9,6 +8,7 @@ import type {
 import {
   appendServiceInsideSpace,
 } from "../service-crossings/appendServiceInsideSpace";
+import { prepareServiceSpaces } from "../service-crossings/prepareServiceSpaces";
 import { DIRECTIONS } from "./DIRECTIONS";
 
 /** Admit service nodes and their declared ports in order. */

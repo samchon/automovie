@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 /** The refusal of a service whose body is not written yet. */
 export function refuseUnwritten(

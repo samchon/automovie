@@ -7,5 +7,7 @@ export function findSlide(
   { begin, end }: Pick<IMassSpan, "begin" | "end">,
 ): AutoMovieKinematicsMassMovement.ISlide | undefined {
   const middle: number = (begin + end) / 2;
-  return slid.find(({ interval }) => interval.start <= middle && middle <= interval.end);
+  return slid.find(
+    ({ interval }) => interval.start <= middle && middle <= interval.end,
+  );
 }

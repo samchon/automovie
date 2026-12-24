@@ -39,9 +39,6 @@ const ROUND_MOUTH: readonly (readonly [up: number, out: number])[] = [
   [1, 0.91],
 ];
 
-/** The authored relative density of loose ash to bronze. */
-const ASH_DENSITY: number = 0.07;
-
 /** A bronze bowl on three feet, filled with ash where a stick is planted. */
 export function createIncenseBurner(
   params: AutoMovieArchetypeRitualProps.IIncenseBurnerParams,
@@ -179,3 +176,6 @@ export function createIncenseBurner(
     physics: { mass, material: "composite", acoustic: "metal" },
   };
 }
+
+/** The authored relative density of loose ash to bronze. */
+const ASH_DENSITY: number = 0.07;

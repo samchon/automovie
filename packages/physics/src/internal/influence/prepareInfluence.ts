@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
 import type { IFinding } from "../findings/IFinding";
@@ -8,19 +11,31 @@ import { createReader } from "./createReader";
 import { orderInterval } from "./orderInterval";
 import { prepareInfluences } from "./prepareInfluences";
 
-/** Metres of depth that count as met when the request admits none. A guess, which the finding names. */
-const NEAR: number = 0.001;
-
 /** Prepare what acts on one body as functions of its state. */
 export function prepareInfluence(
   { body, laws, gravity, interval: asked, tolerance }: AutoMoviePhysicsInfluencePreparing.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsInfluencePreparing.IReader, AutoMoviePhysicsInfluencePreparing.IReader> {
   const producer: string = "AutoMoviePhysicsInfluencePreparing.prepare";
   const told: IFinding[] = [];
-  const interval: IAutoMovieMotionInterval = orderInterval(producer, asked, told);
+  const interval: IAutoMovieMotionInterval = orderInterval(
+    producer,
+    asked,
+    told,
+  );
   const width: number = tolerance > 0 ? tolerance : NEAR;
   if (width !== tolerance)
     told.push(createFinding(producer, "range", tolerance, "a distance above 0 metres", `Without a depth that counts as met, a level face would enter a fluid with a jump. ${width} metres are taken.`, "Give the distance that counts as met."));
-  const { influences, pushes } = prepareInfluences(producer, { bodies: [body], laws, gravity, interval }, told, width);
-  return answerWith(createReader(body, laws, interval, influences, pushes), told);
+  const { influences, pushes } = prepareInfluences(
+    producer,
+    { bodies: [body], laws, gravity, interval },
+    told,
+    width,
+  );
+  return answerWith(
+    createReader(body, laws, interval, influences, pushes),
+    told,
+  );
 }
+
+/** Metres of depth that count as met when the request admits none. A guess, which the finding names. */
+const NEAR: number = 0.001;

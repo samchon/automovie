@@ -24,10 +24,21 @@ export function placeFixed(
 ): IPlaceState | string {
   const own: IPlaceState = { at: transform, velocity: REST_VELOCITY };
   if (body < 0) return own;
-  const pose: IAutoMovieResolvedPose.IBody | string = poseBody(staging, pieces, body, second, side, seen);
+  const pose: IAutoMovieResolvedPose.IBody | string = poseBody(
+    staging,
+    pieces,
+    body,
+    second,
+    side,
+    seen,
+  );
   if (typeof pose === "string") return pose;
   const swept = AutoMovieKinematicsTreeSweep.sweep({
-    rig: staging.bodies[body]!.rig, pose, want: { links: Int32Array.of(link), velocities: true },
+    rig: staging.bodies[body]!.rig,
+    pose,
+    want: { links: Int32Array.of(link), velocities: true },
   });
-  return swept.success ? placeCarried(sweptLink(swept.value, link), own) : swept.errors[0]!.reason;
+  return swept.success
+    ? placeCarried(sweptLink(swept.value, link), own)
+    : swept.errors[0]!.reason;
 }

@@ -1,5 +1,3 @@
-import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
@@ -9,6 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { AutoMovieGeometryChainPlant } from "../../motion/chain/AutoMovieGeometryChainPlant";
 import { AutoMovieGeometryPlantResidualEpsilon } from "../../motion/chain/AutoMovieGeometryPlantResidualEpsilon";
 import type { IWorkspace as IPrepareChainFitWorkspace } from "../motion-chain/prepare-chain-fit/IWorkspace";

@@ -1,14 +1,14 @@
 import {
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone as Bone,
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IStanceKey } from "../human-stance/IStanceKey";
@@ -24,12 +24,6 @@ import type { ISupportTrack } from "./ISupportTrack";
 import { prepareInversionFlight } from "./prepareInversionFlight";
 import type { supportPosture } from "./supportPosture";
 
-interface IKey {
-  time: string;
-  second: number;
-  posture: NonNullable<ReturnType<typeof supportPosture>>;
-}
-
 /** Transfer support between the soles and palms without changing the entered heading reference. */
 export function prepareInversion(
   input: ISupportInput, bearings: readonly IBearing[], keys: readonly IKey[],
@@ -41,7 +35,11 @@ export function prepareInversion(
   const selected = new Set<Bone>();
   const place = Rigid.prepareCompose(root);
   const tasks = bearings.map((bearing) => {
-    for (let bone = rig.sites.get(bearing.site)?.bone; bone && bone !== "hips"; bone = rig.parents.get(bone) ?? undefined)
+    for (
+      let bone = rig.sites.get(bearing.site)?.bone;
+      bone && bone !== "hips";
+      bone = rig.parents.get(bone) ?? undefined
+    )
       selected.add(bone);
     const target = bearing.frame ?? {
       position: place(rigSite(rig, input.bones, bearing.site)!).position,
@@ -49,10 +47,21 @@ export function prepareInversion(
     };
     return { bearing, target };
   });
-  for (const key of keys) for (const bone of Object.keys(key.posture.joints) as Bone[]) selected.add(bone);
+  for (const key of keys)
+    for (
+    const bone of
+    Object.keys(key.posture.joints) as Bone[]
+  )
+    selected.add(bone);
   const model = prepareStanceJoints(input, selected);
   const fit = prepareStanceFit(input, model, root.position.y);
-  const span = prepareStanceSpan(rig, root, model, fit, Sampling.prepareMinimumJerk());
+  const span = prepareStanceSpan(
+    rig,
+    root,
+    model,
+    fit,
+    Sampling.prepareMinimumJerk(),
+  );
   const spans: ((second: number) => ITravelPose)[] = [];
   const knots = keys.map((key) => key.second);
   const apices: number[] = [];
@@ -60,7 +69,9 @@ export function prepareInversion(
   let previous: (IStanceKey & { rotation: Frame["rotation"] }) | undefined;
   let prior: number[] | undefined;
   for (const { second, posture, time } of keys) {
-    const active = tasks.filter(({ bearing: b }) => b.start <= second && second <= b.end);
+    const active = tasks.filter(
+      ({ bearing: b }) => b.start <= second && second <= b.end,
+    );
     const held = active.filter(({ bearing: b }) => b.start < second);
     const { pitch, roll, yaw, joints } = posture;
     const preferred = model.angles(pitch, roll, joints, second !== start);
@@ -104,18 +115,53 @@ export function prepareInversion(
   for (const { bearing, target } of tasks) {
     const { part, region, start: on, end } = bearing;
     const foot = part === "leftFoot" || part === "rightFoot";
-    contacts.push(bearing.inherited ? { ...bearing.inherited, end } : {
-      performer, action, part, region, start: on, end, counterpart: null,
-      support: bearing.support ?? { kind: "ground", height: root.position.y },
-      kind: foot ? "plant" : "bear",
-      socket: foot ? { type: "point", point: rig.sites.get(bearing.site)!.frame.position } : undefined,
-    });
+    contacts.push(
+      bearing.inherited
+        ? { ...bearing.inherited, end }
+        : {
+            performer,
+            action,
+            part,
+            region,
+            start: on,
+            end,
+            counterpart: null,
+            support: bearing.support ?? { kind: "ground", height: root.position.y },
+            kind: foot ? "plant" : "bear",
+            socket: foot
+              ? {
+                  type: "point",
+                  point: rig.sites.get(bearing.site)!.frame.position,
+                }
+              : undefined,
+          },
+    );
     if (foot && on > start && on <= row.interval.end) {
       const pose = impacts.get(on);
-      footfalls.push({ performer, foot: part, filmSecond: on, point: target.position,
-        id: JSON.stringify([performer, action, row.occurrence.path, row.occurrence.iterations, "support", part, on]),
-        velocity: pose ? V.add(pose.velocity!, V.cross(pose.angularVelocity,
-          V.subtract(target.position, pose.root.position))) : { x: 0, y: 0, z: 0 } });
+      footfalls.push({
+        performer,
+        foot: part,
+        filmSecond: on,
+        point: target.position,
+        id: JSON.stringify([
+          performer,
+          action,
+          row.occurrence.path,
+          row.occurrence.iterations,
+          "support",
+          part,
+          on,
+        ]),
+        velocity: pose
+          ? V.add(
+              pose.velocity!,
+              V.cross(
+                pose.angularVelocity,
+                V.subtract(target.position, pose.root.position),
+              ),
+            )
+          : { x: 0, y: 0, z: 0 },
+      });
     }
   }
   function at(second: number, left: boolean): ITravelPose {
@@ -127,6 +173,20 @@ export function prepareInversion(
     }
     return spans[lo]!(second);
   }
-  return { success: true, value: { contacts, footfalls, airborne: flights,
-    knots: apices.length ? [...knots, ...apices].sort((a, b) => a - b) : knots, at } };
+  return {
+    success: true,
+    value: {
+      contacts,
+      footfalls,
+      airborne: flights,
+      knots: apices.length ? [...knots, ...apices].sort((a, b) => a - b) : knots,
+      at,
+    },
+  };
+}
+
+interface IKey {
+  time: string;
+  second: number;
+  posture: NonNullable<ReturnType<typeof supportPosture>>;
 }

@@ -35,10 +35,18 @@ export function declareVolleyballNet(
   const post = { dimension: "post" } as const;
   const mass = { dimension: "mass" } as const;
   // The posts stand the drawn offset outside the side lines.
-  const stand = (toward: number) => ({ operator: "+", left: toward * side, right: { operator: "*", left: { dimension: "offset" }, right: toward } } as const);
+  const stand = (toward: number) => ({
+    operator: "+",
+    left: toward * side,
+    right: { operator: "*", left: { dimension: "offset" }, right: toward },
+  } as const);
   const foot = ({ operator: "-", left: height, right: board } as const);
   const hem = ({ operator: "+", left: height, right: -band } as const);
-  const end = (toward: number) => ({ operator: "*", left: width, right: toward * 0.5 } as const);
+  const end = (toward: number) => ({
+    operator: "*",
+    left: width,
+    right: toward * 0.5,
+  } as const);
   const sides = [
     {
       name: "left",
@@ -61,7 +69,9 @@ export function declareVolleyballNet(
     draw,
     parts: [
       ...sides.map(
-        ({ name, post: x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+        (
+          { name, post: x },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
           id: `post-${name}`,
           color: "#d0d4d8",
           shape: {
@@ -108,7 +118,9 @@ export function declareVolleyballNet(
         shape: { type: "box", width, height: band, depth: params.meshDepth + 2 * twine },
       },
       ...sides.map(
-        ({ name, sideline: x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
+        (
+          { name, sideline: x },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeGoal.Dimension> => ({
           id: `antenna-${name}`,
           color: "#e53935",
           shape: {

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedSpan } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedSpan,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { ILocked } from "./ILocked";
@@ -8,11 +11,6 @@ import { looseLinks } from "./looseLinks";
 import { needsTime } from "./needsTime";
 import { overlapInTime } from "./overlapInTime";
 import { simulatedIn } from "./simulatedIn";
-
-/** The time of one body in one step. */
-interface IOpen extends IAutoMovieMotionInterval {
-  readonly body: number;
-}
 
 /**
  * Cut the spans of a check to what one step may move.
@@ -52,7 +50,12 @@ export function cutSpans(
   /** The coordinates of joints that move by their mechanics. */
   const looseOf = (body: number): readonly number[] => {
     const { rig } = staging.bodies[body]!;
-    return looseLinks(rig).flatMap((link) => Array.from({ length: rig.links[link]!.count }, (_, index) => rig.links[link]!.first + index));
+    return looseLinks(rig).flatMap((link) =>
+      Array.from(
+        { length: rig.links[link]!.count },
+        (_, index) => rig.links[link]!.first + index,
+      ),
+    );
   };
 
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
@@ -73,7 +76,9 @@ export function cutSpans(
     const cut: number = Math.min(span.interval.end, ...own.map((one) => one.end));
     if (cut < start) return [];
     const moves = (body: number): boolean => own.some((one) => one.body === body);
-    if (span.unknowns.some(({ body }) => !moves(body) && later.some((one) => one.body === body && overlapInTime(one, { start, end: cut }))))
+    if (
+      span.unknowns.some(({ body }) => !moves(body) && later.some((one) => one.body === body && overlapInTime(one, { start, end: cut })))
+    )
       return [];
 
     const mended: Int32Array = span.violations.filter((number) => {
@@ -88,11 +93,15 @@ export function cutSpans(
     const isFree = (body: number): boolean => {
       const own = simulated.filter(({ phase }) => overlapInTime(schedule.phases[phase]!.interval, { start, end: cut }));
       const all = schedule.phases.filter(({ interval }) => interval.start < interval.end && overlapInTime(interval, { start, end: cut }));
-      return own.length > 0 && own.length === all.length && own.every(({ bodies }) => bodies.includes(body));
+      return own.length > 0 && own.length === all.length && own.every((
+        { bodies },
+      ) => bodies.includes(body));
     };
     const unknowns: IAutoMovieResolvedSpan["unknowns"] = span.unknowns
       .filter(({ body }) => moves(body))
-      .map((one) => ({ ...one, root: one.root && !isFree(one.body), coordinates: one.coordinates.filter((coordinate) => !isWritten(one.body, coordinate)) }))
+      .map((one) => ({ ...one, root: one.root && !isFree(one.body), coordinates: one.coordinates.filter((
+        coordinate,
+      ) => !isWritten(one.body, coordinate)) }))
       .filter(({ root, coordinates }) => root || coordinates.length > 0);
     if (unknowns.length === 0) return [];
     const isBegun: boolean = own.every(({ body }) => schedule.seconds[staging.bodies[body]!.from]! < start);
@@ -120,4 +129,9 @@ export function cutSpans(
       },
     ];
   });
+}
+
+/** The time of one body in one step. */
+interface IOpen extends IAutoMovieMotionInterval {
+  readonly body: number;
 }

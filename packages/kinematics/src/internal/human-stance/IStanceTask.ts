@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone as Bone, IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IBearing } from "../human-support/IBearing";
 import type { prepareStanceShin } from "./prepareStanceShin";

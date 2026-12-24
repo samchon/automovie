@@ -11,5 +11,9 @@ export function incomingVelocity(
     const previous = (middle - first) / (mid - start);
     return incoming + ((end - mid) / (end - start)) * (incoming - previous);
   }
-  return { x: rate(a.x, b.x, c.x), y: rate(a.y, b.y, c.y), z: rate(a.z, b.z, c.z) };
+  return {
+    x: rate(a.x, b.x, c.x),
+    y: rate(a.y, b.y, c.y),
+    z: rate(a.z, b.z, c.z),
+  };
 }

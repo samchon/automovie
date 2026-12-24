@@ -4,17 +4,6 @@ import type { IGarmentContacts } from "../garment-barrier/IGarmentContacts";
 import { differentiateGarmentPair } from "../garment-barrier/differentiateGarmentPair";
 import { readGarmentPair } from "../garment-barrier/readGarmentPair";
 
-interface ISeparation {
-  readonly a: number;
-  readonly b: number;
-  readonly first?: number[];
-  readonly second?: number[];
-  readonly normal: Float64Array;
-  readonly offset: number;
-  readonly goal: number;
-  load: number;
-}
-
 /**
  * Once penalty descent stalls, project the joined seam onto the active
  * separating half-spaces. Move a whole stitch component together, sharing
@@ -56,7 +45,8 @@ export function projectGarmentSeams(
     let closest = Infinity;
     for (let i = 0; i < split; ++i)
       for (let j = split; j < 4; ++j)
-        closest = Math.min(closest, distance(vertices[i]!, vertices[j]!, contacts.positions));
+        closest =
+          Math.min(closest, distance(vertices[i]!, vertices[j]!, contacts.positions));
     if (closest <= offset) continue;
     const direction = normal.slice();
     for (let i = 0; i < split; ++i)
@@ -64,7 +54,16 @@ export function projectGarmentSeams(
         const a = vertices[i]!, b = vertices[j]!;
         const first = groups.get(a), second = groups.get(b);
         if (first === second) continue;
-        rows.push({ a, b, first, second, normal: direction, offset, goal: (closest + offset) / 2, load: 0 });
+        rows.push({
+          a,
+          b,
+          first,
+          second,
+          normal: direction,
+          offset,
+          goal: (closest + offset) / 2,
+          load: 0,
+        });
       }
   }
   // Project onto the intersection by replacing each nonnegative normal
@@ -76,7 +75,10 @@ export function projectGarmentSeams(
     for (const row of rows) {
       normal.set(row.normal);
       const deficit = row.goal - distance(row.a, row.b, target);
-      const next = Math.max(0, row.load + deficit / (row.first && row.second ? 2 : 1));
+      const next = Math.max(
+        0,
+        row.load + deficit / (row.first && row.second ? 2 : 1),
+      );
       const shift = next - row.load;
       if (!shift) continue;
       row.load = next;
@@ -104,4 +106,15 @@ export function projectGarmentSeams(
     for (const i of group)
       for (let k = 0; k < 3; ++k) target[3 * i + k]! += amount * normal[k]!;
   }
+}
+
+interface ISeparation {
+  readonly a: number;
+  readonly b: number;
+  readonly first?: number[];
+  readonly second?: number[];
+  readonly normal: Float64Array;
+  readonly offset: number;
+  readonly goal: number;
+  load: number;
 }

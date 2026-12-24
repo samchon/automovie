@@ -33,7 +33,9 @@ export function intersectArmSwivelArcs(
     : { type: "undecided", arcs: open.map(measured) };
 }
 
-function measured({ from, to }: IAutoMovieSwivelArcs.IArc): CommonArmSwivels.IArc {
+function measured(
+  { from, to }: IAutoMovieSwivelArcs.IArc,
+): CommonArmSwivels.IArc {
   return {
     from,
     to,

@@ -4,18 +4,6 @@ import type { IMeshPieceEdge } from "./IMeshPieceEdge";
 import type { IPieceTally } from "./IPieceTally";
 import { orientableOf } from "./orientableOf";
 
-function findLoopRoot(parent: Int32Array, index: number): number {
-  let root: number = index;
-  while (parent[root] !== root) root = parent[root]!;
-  let cur: number = index;
-  while (parent[cur] !== root) {
-    const next: number = parent[cur]!;
-    parent[cur] = root;
-    cur = next;
-  }
-  return root;
-}
-
 /*
  * The record of one gathered piece.
  */
@@ -80,4 +68,16 @@ export function summarize(tally: IPieceTally): IAutoMovieMeshPiece {
     consistentlyWound,
     genus: orientable === true ? (2 - euler - boundaryLoops) / 2 : null,
   };
+}
+
+function findLoopRoot(parent: Int32Array, index: number): number {
+  let root: number = index;
+  while (parent[root] !== root) root = parent[root]!;
+  let cur: number = index;
+  while (parent[cur] !== root) {
+    const next: number = parent[cur]!;
+    parent[cur] = root;
+    cur = next;
+  }
+  return root;
 }

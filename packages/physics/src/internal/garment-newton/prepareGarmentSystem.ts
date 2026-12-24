@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import { prepareBlockSparseLdl } from "./prepareBlockSparseLdl";
 
 type IQuadraticEdge = NonNullable<Parameters<typeof AutoMovieGeometryMath.orderQuadraticMatrix>[0]["edges"]>[number];
@@ -67,7 +68,10 @@ export function prepareGarmentSystem(still: Uint8Array): {
   function hashKey(key: number): number {
     const row: number = Math.floor(key / count);
     const column: number = key - row * count;
-    return ((Math.imul(row, 73856093) ^ Math.imul(column, 19349663)) >>> 0) & hashMask;
+    return ((Math.imul(row, 73856093) ^
+      Math.imul(column, 19349663)) >>>
+      0) &
+      hashMask;
   }
 
   function growSlots(minCap: number): void {
@@ -149,13 +153,28 @@ export function prepareGarmentSystem(still: Uint8Array): {
       const key: number = keys[k]!;
       const row: number = Math.floor(key / count);
       const column: number = key - row * count;
-      if (row !== column) edges.push({ row: places[row]!, column: places[column]!, value: 0 });
+      if (row !== column)
+        edges.push({ row: places[row]!, column: places[column]!, value: 0 });
     }
     const none: Float64Array = new Float64Array(0);
     const order: Int32Array = orderKktPattern({
-      n: free.length, m: 0, equalities: 0, p: none, q: none, b: none, edges,
-      columns: new Int32Array(free.length + 1), rows: new Int32Array(0), values: none,
-      originalRows: new Int32Array(0), signs: none, d: none, e: none, c: 1, normq: 0, normb: 0,
+      n: free.length,
+      m: 0,
+      equalities: 0,
+      p: none,
+      q: none,
+      b: none,
+      edges,
+      columns: new Int32Array(free.length + 1),
+      rows: new Int32Array(0),
+      values: none,
+      originalRows: new Int32Array(0),
+      signs: none,
+      d: none,
+      e: none,
+      c: 1,
+      normq: 0,
+      normb: 0,
     });
     const rank: Int32Array = new Int32Array(free.length);
     for (let i: number = 0; i < order.length; ++i) rank[order[i]!] = i;
@@ -189,8 +208,13 @@ export function prepareGarmentSystem(still: Uint8Array): {
       sourceMode[at] = rI === rJ ? 2 : rI > rJ ? 1 : 0;
     }
     return {
-      order, bp, bi, sourceBlock, sourceMode,
-      bx: new Float64Array(9 * nnzB), ldl: prepareBlockSparseLdl(m, bp, bi),
+      order,
+      bp,
+      bi,
+      sourceBlock,
+      sourceMode,
+      bx: new Float64Array(9 * nnzB),
+      ldl: prepareBlockSparseLdl(m, bp, bi),
     };
   }
 
@@ -256,7 +280,9 @@ export function prepareGarmentSystem(still: Uint8Array): {
     readDiagonal: (target): void => {
       for (let v: number = 0; v < count; ++v) {
         const from: number = 9 * diagSlots[v]!;
-        if (!still[v]) for (let i: number = 0; i < 9; ++i) target[9 * v + i] = blocks[from + i]!;
+        if (!still[v])
+          for (let i: number = 0; i < 9; ++i)
+          target[9 * v + i] = blocks[from + i]!;
       }
     },
     solve: (side): number | null => {
@@ -327,7 +353,8 @@ export function prepareGarmentSystem(still: Uint8Array): {
         const keys: Float64Array = keysScratch.subarray(0, keyCount);
         let write: number = 0;
         if (keepSuperset) {
-          for (let s: number = 0; s < patternLen; ++s) keys[write++] = slotKeys[s]!;
+          for (let s: number = 0; s < patternLen; ++s)
+            keys[write++] = slotKeys[s]!;
         } else {
           for (let s: number = 0; s < patternLen; ++s)
             if (slotStamp[s] === generation) keys[write++] = slotKeys[s]!;

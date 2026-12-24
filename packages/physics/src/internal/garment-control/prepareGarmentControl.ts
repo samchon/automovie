@@ -32,14 +32,26 @@ export function prepareGarmentControl(
   lost: number[];
 } {
   const { topology, taken, shown } = control;
-  const held: Map<number, IAutoMovieSoftAnchor> = new Map(domain.anchors.map((anchor) => [anchor.particle, anchor]));
+  const held: Map<number, IAutoMovieSoftAnchor> = new Map(
+    domain.anchors.map((anchor) => [anchor.particle, anchor]),
+  );
   const anchors: IAutoMovieSoftAnchor[] = [];
   for (const [particle, { particles, weights }] of taken.entries()) {
-    const rows: (IAutoMovieSoftAnchor | undefined)[] = particles.map((one) => held.get(one));
-    const first: IAutoMovieSoftAnchor | undefined = rows[weights.indexOf(Math.max(...weights))];
-    if (!first || rows.some((row) => !row || owner(row) !== owner(first))) continue;
-    const mean = (read: (row: IAutoMovieSoftAnchor) => IAutoMovieVector3): IAutoMovieVector3 =>
-      rows.reduce((sum, row, k) => V.addScaled(sum, read(row!), weights[k]!), ZERO);
+    const rows: (IAutoMovieSoftAnchor | undefined)[] = particles.map((one) =>
+      held.get(one),
+    );
+    const first: IAutoMovieSoftAnchor | undefined = rows[weights.indexOf(
+      Math.max(...weights),
+    )];
+    if (!first || rows.some((row) => !row || owner(row) !== owner(first)))
+      continue;
+    const mean = (
+      read: (row: IAutoMovieSoftAnchor) => IAutoMovieVector3,
+    ): IAutoMovieVector3 =>
+      rows.reduce(
+        (sum, row, k) => V.addScaled(sum, read(row!), weights[k]!),
+        ZERO,
+      );
     const { binding } = first;
     anchors.push({
       id: String(particle), particle,
@@ -48,8 +60,12 @@ export function prepareGarmentControl(
         ? { ...binding, offset: mean((row) => (row.binding as typeof binding).offset) } : binding }),
     });
   }
-  const pinned: ReadonlySet<number> = new Set(anchors.map(({ particle }) => particle));
-  const carried = (particle: number): boolean => shown[particle]!.particles.some((one) => pinned.has(one));
+  const pinned: ReadonlySet<number> = new Set(
+    anchors.map(({ particle }) => particle),
+  );
+  const carried = (particle: number): boolean => shown[particle]!.particles.some(
+    (one) => pinned.has(one),
+  );
   const beside: Map<number, Set<number>> = new Map();
   for (const [i, a] of domain.indices.entries()) {
     const b: number = domain.indices[i % 3 === 2 ? i - 2 : i + 1]!;
@@ -75,19 +91,41 @@ export function prepareGarmentControl(
   return {
     lost,
     domain: {
-      type: domain.type, version: domain.version, id: domain.id, units: domain.units,
-      rest: Array.from(blendGarmentPlaces(taken, domain.rest)), mass: [...topology.masses],
+      type: domain.type,
+      version: domain.version,
+      id: domain.id,
+      units: domain.units,
+      rest: Array.from(blendGarmentPlaces(taken, domain.rest)),
+      mass: [...topology.masses],
       indices: topology.indices.map((vertex) => topology.particles[vertex]!),
-      solver: domain.solver, anchors, states: [], wind: null, colliders: domain.colliders,
-      selfCollision: domain.selfCollision, ...(domain.contact && { contact: domain.contact }),
+      solver: domain.solver,
+      anchors,
+      states: [],
+      wind: null,
+      colliders: domain.colliders,
+      selfCollision: domain.selfCollision,
+      ...(domain.contact && { contact: domain.contact }),
     },
     boundaries: boundaries.map((sample) => {
-      const places: Map<number, IAutoMovieVector3> = new Map(sample.anchors.map(({ particle, position }) => [particle, position]));
-      return { ...sample, anchors: anchors.flatMap(({ particle }) => {
-        const { particles, weights } = taken[particle]!;
-        if (!particles.every((one) => places.has(one))) return [];
-        return [{ particle, position: particles.reduce((sum, one, k) => V.addScaled(sum, places.get(one)!, weights[k]!), ZERO) }];
-      }) };
+      const places: Map<number, IAutoMovieVector3> = new Map(
+        sample.anchors.map(({ particle, position }) => [particle, position]),
+      );
+      return {
+        ...sample,
+        anchors: anchors.flatMap(({ particle }) => {
+          const { particles, weights } = taken[particle]!;
+          if (!particles.every((one) => places.has(one))) return [];
+          return [
+            {
+              particle,
+              position: particles.reduce(
+                (sum, one, k) => V.addScaled(sum, places.get(one)!, weights[k]!),
+                ZERO,
+              ),
+            },
+          ];
+        }),
+      };
     }),
   };
 }
@@ -96,8 +134,11 @@ export function prepareGarmentControl(
 function owner({ binding, position }: IAutoMovieSoftAnchor): string {
   if (!binding) return position ? "place" : "rest";
   switch (binding.kind) {
-    case "actor-bone": return `bone ${binding.actor} ${binding.bone}`;
-    case "site": return `site ${binding.prop} ${binding.site}`;
-    case "node": return `node ${binding.node}`;
+    case "actor-bone":
+      return `bone ${binding.actor} ${binding.bone}`;
+    case "site":
+      return `site ${binding.prop} ${binding.site}`;
+    case "node":
+      return `node ${binding.node}`;
   }
 }

@@ -21,15 +21,29 @@ import { joinTimedOccupancy } from "./joinTimedOccupancy";
 export function checkLayout(
   request: IAutoMovieLayoutCheck.IRequest,
 ): IAutoMovieLayoutCheck.IResult {
-  const joined: IAutoMovieTimedOccupancy.IResult = joinTimedOccupancy(request.items);
+  const joined: IAutoMovieTimedOccupancy.IResult = joinTimedOccupancy(
+    request.items,
+  );
   const items: Map<string, IAutoMovieLayoutCheck.IItem> = new Map(
-    request.items.map((item: IAutoMovieLayoutCheck.IItem): [string, IAutoMovieLayoutCheck.IItem] => [item.id, item]),
+    request.items.map(
+      (
+        item: IAutoMovieLayoutCheck.IItem,
+      ): [string, IAutoMovieLayoutCheck.IItem] => [
+        item.id,
+        item,
+      ],
+    ),
   );
   const allowed: Map<string, [number, number][]> = new Map();
-  request.allowances.forEach((allowance: IAutoMovieLayoutCheck.IAllowance, i: number): void => {
+  request.allowances.forEach((
+    allowance: IAutoMovieLayoutCheck.IAllowance,
+    i: number,
+  ): void => {
     for (const id of [allowance.a, allowance.b])
-      if (!items.has(id)) throw new Error(`Allowance ${i} names the unknown item "${id}".`);
-    if (allowance.a === allowance.b) throw new Error(`Allowance ${i} names "${allowance.a}" twice.`);
+      if (!items.has(id))
+        throw new Error(`Allowance ${i} names the unknown item "${id}".`);
+    if (allowance.a === allowance.b)
+      throw new Error(`Allowance ${i} names "${allowance.a}" twice.`);
     if (allowance.start > allowance.end)
       throw new Error(`Allowance ${i} has the interval [${allowance.start}, ${allowance.end}], not ordered.`);
     const key: string = pairKey(allowance.a, allowance.b);
@@ -51,7 +65,9 @@ export function checkLayout(
     const spans: [number, number][] = uncovered(
       pair.start,
       pair.end,
-      (allowed.get(pairKey(pair.a, pair.b)) ?? []).slice().sort((x, y): number => x[0] - y[0] || x[1] - y[1]),
+      (allowed.get(pairKey(pair.a, pair.b)) ?? []).slice().sort(
+        (x, y): number => x[0] - y[0] || x[1] - y[1],
+      ),
     );
     if (spans.length === 0) ++covered;
     for (const [start, end] of spans)
@@ -80,7 +96,11 @@ function pairKey(a: string, b: string): string {
  * part only as long as a point is kept only when the whole interval is that
  * point and no cover holds it.
  */
-function uncovered(start: number, end: number, cover: readonly [number, number][]): [number, number][] {
+function uncovered(
+  start: number,
+  end: number,
+  cover: readonly [number, number][],
+): [number, number][] {
   if (start === end)
     return cover.some(([s, e]): boolean => s <= start && start <= e) ? [] : [[start, end]];
   const spans: [number, number][] = [];

@@ -159,7 +159,9 @@ export namespace AutoMoviePhysicsInfluenceMeasuring {
    * There are curves for every request. Findings tell beside them what was assumed or
    * left out, and where a curve misses its force by more than the tolerance.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<IMeasured, IMeasured> {
+  export function measure(
+    props: IProps,
+  ): IAutoMovieStagingResult<IMeasured, IMeasured> {
     return measureInfluence(props);
   }
 }

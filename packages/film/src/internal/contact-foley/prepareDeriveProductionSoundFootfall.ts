@@ -1,4 +1,7 @@
-import { AutoMovieGeometrySpace, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySpace,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledShotSource,
   IAutoMovieFootfall,

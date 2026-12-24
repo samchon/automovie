@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieResult,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieModelReader,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -41,7 +43,11 @@ export class ModelIssues {
   }
 
   /** Read one statement. What stops it is told at its place, and it gives nothing. */
-  public attempt<Value>(producer: string, segments: Path, read: () => Value): Value | undefined {
+  public attempt<Value>(
+    producer: string,
+    segments: Path,
+    read: () => Value,
+  ): Value | undefined {
     try {
       return read();
     } catch (error) {
@@ -52,7 +58,8 @@ export class ModelIssues {
 
   /** Leave a part out for the first finding told since there were `from` of them. */
   public block(part: string, from: number): LeftOut {
-    if (!this.blocked.has(part)) this.blocked.set(part, this.errors[from] ?? this.errors.at(-1));
+    if (!this.blocked.has(part))
+      this.blocked.set(part, this.errors[from] ?? this.errors.at(-1));
     return this.lost(part);
   }
 
@@ -63,7 +70,14 @@ export class ModelIssues {
   public collect(error: unknown, producer: string, segments: Path): void {
     if (error === this) return;
     if (error instanceof LeftOut) {
-      this.tell(producer, "reference", segments, `The ${error.what} ${error.id} is left out.`, error.id, error.cause);
+      this.tell(
+        producer,
+        "reference",
+        segments,
+        `The ${error.what} ${error.id} is left out.`,
+        error.id,
+        error.cause,
+      );
       return;
     }
     if (error instanceof ModelIssues) {
@@ -77,8 +91,16 @@ export class ModelIssues {
       return;
     }
     if (!(error instanceof RangeError)) throw error;
-    this.errors.push(familyFinding(producer, "range", segments, null, error.message,
-      "Correct the dimensions or placement at this model input."));
+    this.errors.push(
+      familyFinding(
+        producer,
+        "range",
+        segments,
+        null,
+        error.message,
+        "Correct the dimensions or placement at this model input.",
+      ),
+    );
   }
 
   /**
@@ -88,8 +110,11 @@ export class ModelIssues {
   public take<Value>(
     result: IAutoMovieResult<Value, Finding, Value | null>, segments: Path = [], dependency?: string,
   ): Value {
-    const hop = dependency === undefined ? segments : [...segments, "model", "draw"];
-    const at = (item: Finding): Finding => !hop.length ? item
+    const hop = dependency === undefined
+      ? segments
+      : [...segments, "model", "draw"];
+    const at = (item: Finding): Finding => !hop.length
+      ? item
       : { ...item, via: [{ segments: hop }, ...(item.via ?? [])] };
     if (result.warnings) this.warnings.push(...result.warnings.map(at));
     if (result.success) return result.value;

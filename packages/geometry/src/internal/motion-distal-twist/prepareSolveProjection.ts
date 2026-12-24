@@ -1,14 +1,3 @@
-import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
-import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
-import type { IClamp } from "../joint-rom/IClamp";
-import {
-  AutoMovieGeometryJointRomOperations,
-} from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryMotionDistalTwistOperations } from "../../operations/AutoMovieGeometryMotionDistalTwistOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieBone,
   IAutoMovieJointAxes,
@@ -21,10 +10,21 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { AutoMovieGeometryMotionDistalTwist } from "../../motion/chain/AutoMovieGeometryMotionDistalTwist";
-import type { AutoMovieGeometryMotionWristChord } from "../../motion/chain/AutoMovieGeometryMotionWristChord";
 import { AutoMovieGeometryMotionJointProjection } from "../../motion/chain/AutoMovieGeometryMotionJointProjection";
 import type { AutoMovieGeometryMotionJointProjectionReader } from "../../motion/chain/AutoMovieGeometryMotionJointProjectionReader";
+import type { AutoMovieGeometryMotionWristChord } from "../../motion/chain/AutoMovieGeometryMotionWristChord";
+import {
+  AutoMovieGeometryJointRomOperations,
+} from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometryMotionDistalTwistOperations } from "../../operations/AutoMovieGeometryMotionDistalTwistOperations";
+import type { IClamp } from "../joint-rom/IClamp";
+import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
+import { prepareClampJointToSkeletonOf } from "../joint-rom/prepareClampJointToSkeletonOf";
 
 const readJointRomConstraint = AutoMovieGeometryJointRomOperations.readJointRomConstraint;
 
@@ -354,12 +354,14 @@ export function prepareSolveProjection(
           iz = -pz * invLen;
           iw = pw * invLen;
         } else {
-          const invQ: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse({
-            x: px,
-            y: py,
-            z: pz,
-            w: pw,
-          });
+          const invQ: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.inverse(
+            {
+              x: px,
+              y: py,
+              z: pz,
+              w: pw,
+            },
+          );
           ix = invQ.x;
           iy = invQ.y;
           iz = invQ.z;

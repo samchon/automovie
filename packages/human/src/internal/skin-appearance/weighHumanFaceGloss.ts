@@ -47,13 +47,26 @@ export function weighHumanFaceGloss(
     width += share * (region.width - width);
   };
   lay(GLOSS.jaw, lower * smoothHumanRelief(1.4 * wing, 2.2 * wing, u));
-  lay(GLOSS.lid, smoothHumanRelief(1.4, 0.8, Math.hypot((u - face.eye[0]) / (1.2 * half), (v - face.eye[1]) / (0.7 * half))));
+  lay(
+    GLOSS.lid,
+    smoothHumanRelief(
+      1.4,
+      0.8,
+      Math.hypot(
+        (u - face.eye[0]) / (1.2 * half),
+        (v - face.eye[1]) / (0.7 * half),
+      ),
+    ),
+  );
   lay(GLOSS.forehead, smoothHumanRelief(brow - 6, brow + 8, v));
   lay(GLOSS.nose, smoothHumanRelief(1.4 * wing, 0.8 * wing, u) *
     smoothHumanRelief(face.noseBase - 4, face.noseBase + 4, v) * smoothHumanRelief(brow + 2, brow - 10, v));
   lay(GLOSS.upperLip, smoothHumanRelief(2.2 * wing, 1.4 * wing, u) *
     smoothHumanRelief(face.noseBase + 4, face.noseBase - 4, v) * smoothHumanRelief(face.mouthLine - 2, face.mouthLine + 4, v));
-  lay(GLOSS.chin, smoothHumanRelief(1.9 * wing, 1.1 * wing, u) * smoothHumanRelief(face.mouthLine - 4, face.mouthLine - 14, v));
+  lay(
+    GLOSS.chin,
+    smoothHumanRelief(1.9 * wing, 1.1 * wing, u) * smoothHumanRelief(face.mouthLine - 4, face.mouthLine - 14, v),
+  );
   return {
     strength: GLOSS.body.strength + bare * (strength - GLOSS.body.strength),
     width: GLOSS.body.width + bare * (width - GLOSS.body.width),

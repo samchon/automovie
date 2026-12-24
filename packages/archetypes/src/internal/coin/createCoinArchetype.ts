@@ -9,8 +9,6 @@ import { placeAt } from "../device-parts/placeAt";
 import { COIN_BUILD } from "./COIN_BUILD";
 import { COIN_UNITS } from "./COIN_UNITS";
 
-type Dimension = AutoMovieArchetypeCoin.Dimension;
-
 /** A coin lying flat, its struck rim standing a little above both faces. */
 export function createCoinArchetype(
   params: AutoMovieArchetypeCoin.IParams,
@@ -45,8 +43,16 @@ export function createCoinArchetype(
           type: "tube",
           stations: [
             { y: 0, outer: lip, inner: faceRadius },
-            { y: scaled(edge.height, thickness), outer: radius, inner: faceRadius },
-            { y: scaled(1 - edge.height, thickness), outer: radius, inner: faceRadius },
+            {
+              y: scaled(edge.height, thickness),
+              outer: radius,
+              inner: faceRadius,
+            },
+            {
+              y: scaled(1 - edge.height, thickness),
+              outer: radius,
+              inner: faceRadius,
+            },
             { y: thickness, outer: lip, inner: faceRadius },
           ],
         },
@@ -107,3 +113,5 @@ export function createCoinArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeCoin.Dimension;

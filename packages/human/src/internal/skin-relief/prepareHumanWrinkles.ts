@@ -188,7 +188,13 @@ export function prepareHumanWrinkles(
           segAlong = new Float64Array(segCount);
         }
         for (let e: number = start, sIdx: number = 0; e < end; e += 2, ++sIdx) {
-          const squared: number = measureSquared(c, list[e + 1]!, across, up, place);
+          const squared: number = measureSquared(
+            c,
+            list[e + 1]!,
+            across,
+            up,
+            place,
+          );
           segSqDist[sIdx] = squared;
           segAlong[sIdx] = place.along;
           if (squared >= best) continue;

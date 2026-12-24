@@ -1,6 +1,5 @@
-import { spendCollisionWork } from "./spendCollisionWork";
-import { inspectPlacement } from "./inspectPlacement";
-import type { IAutoMovieCompilerInspection,
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieSceneCollision,
   IAutoMovieSweptCapsuleCollision,
 } from "@automovie/interface";
@@ -9,6 +8,8 @@ import type { IObserveSweptCollisionProps } from "./IObserveSweptCollisionProps"
 import { cellAllowance } from "./cellAllowance";
 import { contactAllowancesAtLayer } from "./contactAllowancesAtLayer";
 import { createCollisionFinding } from "./createCollisionFinding";
+import { inspectPlacement } from "./inspectPlacement";
+import { spendCollisionWork } from "./spendCollisionWork";
 
 /**
  * Check a layer's source-certified motion cells between placed frames.
@@ -29,7 +30,8 @@ export function observeSweptCollision(
   props: IObserveSweptCollisionProps,
   inspection?: IAutoMovieCompilerInspection,
 ): void {
-  if (!inspection) return inspectPlacement((session) => observeSweptCollision(props, session));
+  if (!inspection)
+    return inspectPlacement((session) => observeSweptCollision(props, session));
   const {
     sweeps,
     allowances,

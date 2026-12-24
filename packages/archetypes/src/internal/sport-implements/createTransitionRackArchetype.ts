@@ -11,8 +11,6 @@ import { TRANSITION_RACK_REFERENCE } from "./TRANSITION_RACK_REFERENCE";
 import { TRANSITION_RACK_UNITS } from "./TRANSITION_RACK_UNITS";
 import { declareTransitionRack } from "./declareTransitionRack";
 
-type Dimension = AutoMovieArchetypeTransitionRack.Dimension;
-
 /** Declare one bay of a triathlon transition rack. */
 export function createTransitionRackArchetype(
   params: AutoMovieArchetypeTransitionRack.IParams,
@@ -56,3 +54,5 @@ export function createTransitionRackArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeTransitionRack.Dimension;

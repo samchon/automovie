@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelYieldSqueeze,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { LANDING_MAT_LAYOUTS } from "../../../internal/sport-implements/LANDING_MAT_LAYOUTS";
 import { LANDING_MAT_REFERENCE } from "../../../internal/sport-implements/LANDING_MAT_REFERENCE";
 import { LANDING_MAT_UNITS } from "../../../internal/sport-implements/LANDING_MAT_UNITS";
 import { createLandingMatArchetype } from "../../../internal/sport-implements/createLandingMatArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the landing mat archetype from its recipe. */
 export namespace AutoMovieArchetypeLandingMat {
@@ -46,7 +46,10 @@ export namespace AutoMovieArchetypeLandingMat {
   export type Kind = "highJump" | "poleVault";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ highJump: true, poleVault: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    highJump: true,
+    poleVault: true,
+  });
 
   /** The affordance ids: `surface`, the top of the bed. */
   export type Affordance = "surface";

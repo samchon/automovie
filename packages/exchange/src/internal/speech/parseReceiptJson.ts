@@ -13,7 +13,8 @@ export function parseReceiptJson(
     if (typeof value === "object" && value !== null && !Array.isArray(value))
       return value as Record<string, unknown>;
   } catch (cause) {
-    fault = `It is not UTF-8 JSON: ${cause instanceof Error ? cause.message : String(cause)}.`;
+    fault =
+      `It is not UTF-8 JSON: ${cause instanceof Error ? cause.message : String(cause)}.`;
   }
   findings.push({
     path: "json",

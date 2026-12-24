@@ -43,18 +43,40 @@ export function bindStagedBody(
   own?: (resource: IOwnedResource) => void,
 ): IAutoMovieRenderBodyBinding {
   const nodes: Map<string, readonly THREE.Object3D[]> = new Map();
-  for (const list of [target.bones, target.helpers ?? []]) for (const [id, node] of list) nodes.set(id, [node]);
+  for (const list of [target.bones, target.helpers ?? []])
+    for (
+    const [id, node] of
+    list
+  )
+    nodes.set(id, [node]);
   // The parts of the root lie at their places in the model, and the object carries them.
-  for (const { id, parts } of joints) if (!nodes.has(id) && id !== rig.links[0]!.id)
+  for (const { id, parts } of joints) if (
+    !nodes.has(id) &&
+    id !== rig.links[0]!.id
+  )
     nodes.set(id, parts.flatMap((part): readonly THREE.Object3D[] => {
       const node: THREE.Object3D | undefined = target.parts.get(part);
       return node ? [node] : [];
     }));
-  const place: ReturnType<typeof prepareStagedNodes> = prepareStagedNodes(target.object, nodes, rig);
+  const place: ReturnType<typeof prepareStagedNodes> = prepareStagedNodes(
+    target.object,
+    nodes,
+    rig,
+  );
   const roll: () => void = prepareStagedRolls(target);
-  const outputs: IStagedOutputs = prepareStagedOutputs(target, rig, joints, rests);
+  const outputs: IStagedOutputs = prepareStagedOutputs(
+    target,
+    rig,
+    joints,
+    rests,
+  );
   const skin: IStagedSkin | null = skinOf();
-  const matter: ILooseParts = prepareLooseParts(target, rig, rootOf(target.object, nodes.get(rig.links[0]!.id)?.[0]), own);
+  const matter: ILooseParts = prepareLooseParts(
+    target,
+    rig,
+    rootOf(target.object, nodes.get(rig.links[0]!.id)?.[0]),
+    own,
+  );
 
   function skinOf(): IStagedSkin | null {
     const contacts: IContactPoser[] = [];
@@ -62,7 +84,8 @@ export function bindStagedBody(
       const contact: IContactPoser | undefined = node[CONTACT_BINDING]?.();
       if (contact) contacts.push(contact);
     });
-    for (const code of ["skeleton-missing", "skin-between-keys"]) clearDrawFaults(target.object, code);
+    for (const code of ["skeleton-missing", "skin-between-keys"])
+      clearDrawFaults(target.object, code);
     if (!contacts.length) return null;
     if (!skeleton) {
       setDrawFault(target.object, {
@@ -71,7 +94,10 @@ export function bindStagedBody(
       });
       return null;
     }
-    const linkOf: (bone: string) => number = prepareStagedCarrier(rig, skeleton);
+    const linkOf: (bone: string) => number = prepareStagedCarrier(
+      rig,
+      skeleton,
+    );
     return prepareStagedSkin({
       contacts, rig, outputs, linkOf,
       tell: (second, times): void => setDrawFault(target.object, {
@@ -81,7 +107,10 @@ export function bindStagedBody(
       poseOf: prepareStagedPose({ rig, skeleton, linkOf, joints, rests, rest: contacts[0]!.source().rest }),
     });
   }
-  function write(sample: IAutoMovieStagedSampleBody, draw: (values: Float64Array) => void): void {
+  function write(
+    sample: IAutoMovieStagedSampleBody,
+    draw: (values: Float64Array) => void,
+  ): void {
     target.object.visible = sample.type === "present";
     if (sample.type !== "present") return;
     place(sample.frames);
@@ -95,7 +124,9 @@ export function bindStagedBody(
   const { object }: { readonly object: THREE.Object3D } = target;
   return {
     object,
-    bare: rig.links.slice(1).filter(({ id }): boolean => !nodes.get(id)?.length).map(({ id }): string => id),
+    bare: rig.links.slice(1).filter(({ id }): boolean => !nodes.get(id)?.length).map((
+      { id },
+    ): string => id),
     silent: outputs.silent,
 
     write: (sample): void => write(sample, (values): void => skin?.draw(values)),
@@ -107,13 +138,18 @@ export function bindStagedBody(
       };
       const player: IStagedSkinPlayer = skin.prepare(motion, workers);
       const { done, ready, stop }: IStagedSkinPlayer = player;
-      return { object, done, ready, stop, write: (sample, second, side): void => write(sample, (values): void => player.draw(values, second, side)) };
+      return { object, done, ready, stop, write: (sample, second, side): void => write(sample, (
+        values,
+      ): void => player.draw(values, second, side)) };
     },
   };
 }
 
 /** Where the root link stands in the object of its model at rest: at its bone, or at the object itself. */
-function rootOf(object: THREE.Object3D, bone: THREE.Object3D | undefined): THREE.Matrix4 {
+function rootOf(
+  object: THREE.Object3D,
+  bone: THREE.Object3D | undefined,
+): THREE.Matrix4 {
   if (!bone || bone === object) return new THREE.Matrix4();
   object.updateWorldMatrix(true, true);
   return object.matrixWorld.clone().invert().multiply(bone.matrixWorld);

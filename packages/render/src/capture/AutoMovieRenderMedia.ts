@@ -59,7 +59,9 @@ export namespace AutoMovieRenderMedia {
   }
 
   /** The pattern FFmpeg reads or writes a sequence by. */
-  export function framePattern(sequence: IAutoMovieRenderFrameSequence): string {
+  export function framePattern(
+    sequence: IAutoMovieRenderFrameSequence,
+  ): string {
     return framePatternInternal(sequence);
   }
 

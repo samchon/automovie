@@ -30,22 +30,21 @@ export function sampleDialogueMouth(
   if (speaking === null) return { jaw: 0, visemes: { sil: 1 }, voiceEffort: 1 };
 
   const jaw: number = speaking.jaw[whole - speaking.startFrame] ?? 0;
-  const open: number = Math.min(
-    1,
-    Math.max(0, jaw / DIALOGUE_JAW_OPENING_MM),
-  );
+  const open: number = Math.min(1, Math.max(0, jaw / DIALOGUE_JAW_OPENING_MM));
   const channels: IAutoMovieDialogueMouthTrack.ILine["channels"] = speaking.channels;
   if (speaking.ranges !== null) {
     const voiceEffort: number = speaking.voiceEffort ?? 1;
-    const visemes: IAutoMovieDialogueMouth["visemes"] = sampleDialogueVisemeWeights({
-      timeline: {
-        line: speaking.line,
-        actor: speaking.actor,
-        ranges: speaking.ranges,
+    const visemes: IAutoMovieDialogueMouth["visemes"] = sampleDialogueVisemeWeights(
+      {
+        timeline: {
+          line: speaking.line,
+          actor: speaking.actor,
+          ranges: speaking.ranges,
+        },
+        frame,
+        fps,
       },
-      frame,
-      fps,
-    });
+    );
     return {
       jaw,
       voiceEffort,

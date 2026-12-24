@@ -10,9 +10,9 @@ import type {
 } from "@automovie/interface";
 
 import { recoveredModel } from "../artifact-reconstruction/recoveredModel";
+import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
-import type { IRecoveryCaptureName } from "../operation-results/IRecoveryCaptureName";
 import { nameRecoveryCapture } from "../operation-results/nameRecoveryCapture";
 import { recoveryGeometryFinding } from "../operation-results/recoveryGeometryFinding";
 import { terminateRecovery } from "../operation-results/terminateRecovery";
@@ -44,7 +44,9 @@ export function compileRecoverySupportLoft(
       throw new Error(
         "invalid-support-recipe: support spans, independent scales and a plane budget required",
       );
-    if (recipe.loft.planes.some(({ normal }): boolean => Math.hypot(...normal) === 0))
+    if (
+      recipe.loft.planes.some(({ normal }): boolean => Math.hypot(...normal) === 0)
+    )
       throw new Error("invalid-support-recipe: a plane without a normal has no direction");
     const named: IRecoveryCaptureName = nameRecoveryCapture(
       recipe.objectId,

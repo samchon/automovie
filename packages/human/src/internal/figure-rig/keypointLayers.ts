@@ -26,7 +26,11 @@ const RED: IAutoMovieLandmarkSet.IColor = [1, 0, 0];
  */
 export function keypointLayers(toes: boolean): IAutoMovieLandmarkSet["layers"] {
   const feet: typeof KEYPOINT_TOES = toes ? KEYPOINT_TOES : [];
-  const limb = (from: string, to: string, color: IAutoMovieLandmarkSet.IColor): Shape =>
+  const limb = (
+    from: string,
+    to: string,
+    color: IAutoMovieLandmarkSet.IColor,
+  ): Shape =>
     ({ type: "ellipse", from, to, width: LIMB_WIDTH, color });
   const disc = (at: string, color: IAutoMovieLandmarkSet.IColor): Shape =>
     ({ type: "disc", at, radius: DISC_RADIUS, color });

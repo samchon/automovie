@@ -1,4 +1,8 @@
-import type { IAutoMovieJointAxes, IAutoMovieJointFollow, IAutoMovieModelProducts } from "@automovie/interface";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieJointFollow,
+  IAutoMovieModelProducts,
+} from "@automovie/interface";
 
 import type { IHumanJointStrengthPerson } from "../joint/read-human-joint-strength/IHumanJointStrengthPerson";
 import type { IHumanJawJoint } from "../model/IHumanJawJoint";

@@ -11,10 +11,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
-type Affordance = AutoMovieArchetypeFootballFlag.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A limp strip that hangs down along -Y from its socket at the origin, as equal
  * lengths on hinges across it.
@@ -97,3 +93,7 @@ export function declareFootballFlag(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
+type Affordance = AutoMovieArchetypeFootballFlag.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

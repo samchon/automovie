@@ -17,5 +17,10 @@ export function neckRise(
   );
   const low = bends[next - 1]!;
   const high = bends[next]!;
-  return low.rise + ((high.rise - low.rise) * (at - low.at)) / (high.at - low.at);
+  return low.rise +
+    ((high.rise -
+    low.rise) *
+    (at -
+    low.at)) / (high.at -
+    low.at);
 }

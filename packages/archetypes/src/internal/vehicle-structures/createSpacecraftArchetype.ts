@@ -4,14 +4,13 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeSpacecraft } from "../../models/vehicles/air/AutoMovieArchetypeSpacecraft";
-import type { IBarRow } from "./IBarRow";
-import type { IBoxRow } from "./IBoxRow";
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-
+import type { IBarRow } from "./IBarRow";
+import type { IBoxRow } from "./IBoxRow";
 import { SPACECRAFT_BANDS } from "./SPACECRAFT_BANDS";
 import { SPACECRAFT_BUILD } from "./SPACECRAFT_BUILD";
 import { SPACECRAFT_UNITS } from "./SPACECRAFT_UNITS";
@@ -33,7 +32,10 @@ export function createSpacecraftArchetype(
   AutoMovieArchetypeSpacecraft.Dimension
 > {
   const { location, id, sizes, walkway, engines, build: own, ...fixed } = params;
-  const build: AutoMovieArchetypeSpacecraft.IBuild = { ...SPACECRAFT_BUILD, ...own };
+  const build: AutoMovieArchetypeSpacecraft.IBuild = {
+    ...SPACECRAFT_BUILD,
+    ...own,
+  };
   const { skin, nose: snout, hatch, handrail, grip, seat, controls, engine } = build;
   const { console: desk, hullColor, deckColor, hatchColor, glassColor, railColor } = build;
   const handrails = [
@@ -337,7 +339,13 @@ export function createSpacecraftArchetype(
   const bells = (engines === true ? ([["port", 0.5], ["starboard", -0.5]] as const) : []).map(
     ([side, share]) => ({
       id: `engine-${side}`,
-      x: scaled<Dimension>(share, sum<Dimension>(difference<Dimension>(half, skin), scaled(0.5, hatchWidth))),
+      x: scaled<Dimension>(
+        share,
+        sum<Dimension>(
+          difference<Dimension>(half, skin),
+          scaled(0.5, hatchWidth),
+        ),
+      ),
     }),
   );
   return {

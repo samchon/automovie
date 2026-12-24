@@ -1,13 +1,13 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryJointRomOperations as Rom,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryKinematicsOperations as K,
   AutoMovieGeometryMath as Math3,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryRotationOperations as Rotation,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import {
@@ -17,24 +17,24 @@ import {
 import type {
   AutoMovieHumanSide,
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieResolvedBones as Bones,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
-  IAutoMovieResolvedBones as Bones,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import { AutoMoviePhysicsBalance as Balance } from "@automovie/physics";
 
 import { preparePairs } from "../audit/preparePairs";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
-import { digitChains } from "../human-hand/digitChains";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { rotateSwivelPole } from "../human-goals/rotateSwivelPole";
 import { solveArmSwivelConstraint } from "../human-goals/solveArmSwivelConstraint";
+import { digitChains } from "../human-hand/digitChains";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import { retainedPropsOf } from "../performance/retainedProps";
@@ -57,8 +57,12 @@ interface IInterceptRegistration {
 }
 
 const SOLE_SITES = [
-  "heelLeft", "ballLeft", "toeLeft",
-  "heelRight", "ballRight", "toeRight",
+  "heelLeft",
+  "ballLeft",
+  "toeLeft",
+  "heelRight",
+  "ballRight",
+  "toeRight",
 ] as const;
 
 export function prepareIntercept(
@@ -86,22 +90,38 @@ export function prepareIntercept(
   if (after !== undefined && typeof after !== "number" && caught > path.end)
     return motionFailure("motion.intercept", "timing", prop, "a crossing on the first free leg",
       "The incoming trajectory ended before the requested plane.", ["after"]);
-  if (reader.custody.some((hold) => hold.prop === prop && hold.interval.end > event.filmSecond))
+  if (
+    reader.custody.some((hold) => hold.prop === prop && hold.interval.end > event.filmSecond)
+  )
     return motionFailure("motion.intercept", "conflict", prop, "a free flight followed by one catch",
       "Another hold already controls the released prop.");
-  const sides: readonly AutoMovieHumanSide[] = receiver.type === "palms" ? ["left", "right"]
-    : receiver.type === "surface" ? receiver.sides : receiver.side ? [receiver.side] : [];
+  const sides: readonly AutoMovieHumanSide[] = receiver.type === "palms"
+    ? ["left", "right"]
+    : receiver.type === "surface"
+      ? receiver.sides
+      : receiver.side
+        ? [receiver.side]
+        : [];
   if (!sides.length || new Set(sides).size !== sides.length)
     return motionFailure("motion.intercept", "service", receiver.type, "paired palms or a specified grip hand",
       "This receiver needs another contact law or a first-hand reach solve.", ["receiver"]);
   const rig = rigsOf(reader)?.get(performer);
   const entry: ReturnType<Reader["read"]> = reader.read({ filmSecond: start });
   if (!entry.success) return entry;
-  const incoming: ReturnType<Reader["read"]> = reader.read({ filmSecond: caught, side: "left" });
+  const incoming: ReturnType<Reader["read"]> = reader.read({
+    filmSecond: caught,
+    side: "left",
+  });
   if (!incoming.success) return incoming;
-  const entered = entry.value.performers.find((subject) => subject.id === performer);
-  const actor = incoming.value.performers.find((subject) => subject.id === performer);
-  const flight = incoming.value.flights.find((item) => item.prop === prop)?.state;
+  const entered = entry.value.performers.find(
+    (subject) => subject.id === performer,
+  );
+  const actor = incoming.value.performers.find(
+    (subject) => subject.id === performer,
+  );
+  const flight = incoming.value.flights.find(
+    (item) => item.prop === prop,
+  )?.state;
   if (!rig || !entered?.bones || !actor?.bones || !flight?.rotation)
     return motionFailure("motion.intercept", "reference", performer, "a posed receiver and incoming flight",
       "The approach or the incoming limit has no measured frame.");
@@ -111,10 +131,15 @@ export function prepareIntercept(
   // Reserve half the forward clearance for the receiver's body. For
   // constant braking the distance is half the incoming speed times the
   // active interval. Hold at rest for any remaining settling time.
-  const clearance = V.dot(V.subtract(centre, actor.root.position), forward) - sphere.radius;
+  const clearance = V.dot(V.subtract(centre, actor.root.position), forward) -
+    sphere.radius;
   const closing = -V.dot(flight.velocity, forward);
   let depth = clearance;
-  const lateral: Vector = Q.rotateVector(actor.root.rotation, { x: 1, y: 0, z: 0 });
+  const lateral: Vector = Q.rotateVector(actor.root.rotation, {
+    x: 1,
+    y: 0,
+    z: 0,
+  });
   const registrations: IInterceptRegistration[] = [];
   const contacts: Reader.IContact[] = [];
   let custody: Reader.ICustody | undefined;
@@ -122,16 +147,32 @@ export function prepareIntercept(
     const hand = side === "left" ? "leftHand" : "rightHand";
     const elbow = Index[side === "left" ? "leftLowerArm" : "rightLowerArm"];
     const upper = Index[side === "left" ? "leftUpperArm" : "rightUpperArm"];
-    const palm: "palmLeft" | "palmRight" = side === "left" ? "palmLeft" : "palmRight";
-    const site = receiver.type === "grip" ? side === "left" ? "gripLeft" : "gripRight"
-      : receiver.type === "pocket" ? hand : palm;
+    const palm: "palmLeft" | "palmRight" = side === "left"
+      ? "palmLeft"
+      : "palmRight";
+    const site = receiver.type === "grip"
+      ? side === "left"
+        ? "gripLeft"
+        : "gripRight"
+      : receiver.type === "pocket"
+        ? hand
+        : palm;
     const glove = receiver.type === "pocket" ? receiver.target : undefined;
-    const worn = glove && props?.declarations.find((item) => item.id === glove.prop)?.worn;
-    const pocket = glove?.site === undefined ? worn?.offset : props?.sites.get(glove.prop)?.get(glove.site);
-    const material = !glove ? rig.sites.get(site)
-      : worn?.subject === performer && worn.bone === hand && pocket ? {
-        bone: hand, frame: glove.site ? Rigid.prepareCompose(worn.offset)(pocket) : worn.offset,
-      } : undefined;
+    const worn = glove &&
+      props?.declarations.find((item) => item.id === glove.prop)?.worn;
+    const pocket = glove?.site === undefined
+      ? worn?.offset
+      : props?.sites.get(glove.prop)?.get(glove.site);
+    const material = !glove
+      ? rig.sites.get(site)
+      : worn?.subject === performer && worn.bone === hand && pocket
+        ? {
+            bone: hand,
+            frame: glove.site
+              ? Rigid.prepareCompose(worn.offset)(pocket)
+              : worn.offset,
+          }
+        : undefined;
     const wrist = entered.bones[Index[hand]];
     const joint = actor.bones[elbow];
     if (!material || material.bone !== hand || !wrist || !joint)
@@ -144,28 +185,49 @@ export function prepareIntercept(
       return motionFailure("motion.intercept", "conflict", hand, "a free receiving hand",
         "The receiving hand is already in contact.", ["receiver"]);
     let target: Frame;
-    const handle = receiver.type === "grip" ? props?.sites.get(prop)?.get("grip") : undefined;
-    if (receiver.type !== "grip" || (handle && V.equals(handle.position, sphere.centre))) {
+    const handle = receiver.type === "grip"
+      ? props?.sites.get(prop)?.get("grip")
+      : undefined;
+    if (
+      receiver.type !== "grip" ||
+      (handle &&
+      V.equals(handle.position, sphere.centre))
+    ) {
       const normal: Vector = side === "left" ? V.scale(lateral, -1) : lateral;
-      const position: Vector = handle ? centre : V.addScaled(centre, normal, -sphere.radius);
+      const position: Vector = handle
+        ? centre
+        : V.addScaled(centre, normal, -sphere.radius);
       // ozz-animation 744eb9d9 src/animation/runtime/ik_aim_job.cc:124-175,
       // test/animation/runtime/ik_aim_job_tests.cc:157-190,449-525. Aim the
       // palm inward and align its finger tangent with the reach from the elbow.
-      let pole: Vector = V.subtract(position, Rigid.preparePoint(actor.root)(joint.worldPosition));
+      let pole: Vector = V.subtract(
+        position,
+        Rigid.preparePoint(actor.root)(joint.worldPosition),
+      );
       const length: number = V.length(V.cross(normal, pole));
       // Detect degenerate or overflowed cross-product length in own geometry.
-      if (length <= 0 || Math3.overflowsBinary64(length) || (!handle && V.dot(V.subtract(centre, position), normal) <= 0))
+      if (
+        length <= 0 ||
+        Math3.overflowsBinary64(length) ||
+        (!handle &&
+        V.dot(V.subtract(centre, position), normal) <= 0)
+      )
         return motionFailure("motion.intercept", "reach", hand, "a transverse palm direction",
           "The palm offset or its tangent cannot be resolved from the sphere and elbow.");
       // The pocket extends past the palm. Split its tangent between
       // the reach and the receiver's heading. A centred grip on a sphere
       // has no preferred roll, so align its finger axis with the reach.
       if (glove) pole = V.addScaled(pole, forward, length);
-      const tangent = handle ? { x: side === "left" ? -1 : 1, y: 0, z: 0 } : { x: 0, y: 0, z: 1 };
+      const tangent = handle
+        ? { x: side === "left" ? -1 : 1, y: 0, z: 0 }
+        : { x: 0, y: 0, z: 1 };
       // A subsequent paired throw already fixes the palm tangent. Register
       // it at catch so the sphere never rotates relative to its carrier.
       const onwardPalm = relay?.marks[0]?.[side];
-      if (onwardPalm && V.distance(normal, Q.rotateVector(onwardPalm.rotation, { x: 0, y: 1, z: 0 })) > 1e-8)
+      if (
+        onwardPalm &&
+        V.distance(normal, Q.rotateVector(onwardPalm.rotation, { x: 0, y: 1, z: 0 })) > 1e-8
+      )
         return motionFailure("motion.intercept", "reach", hand, "a stable receiving axis",
           "The returning throw turns away from the incoming grip.");
       target = { position, rotation: onwardPalm?.rotation ?? Rotation.aimPlane(
@@ -180,21 +242,44 @@ export function prepareIntercept(
     // math/test/rigid_transform_test.cc:446-514. Freeze both registrations
     // at contact. Only the common translation changes during the give.
     const from: Frame = Rigid.prepareCompose(entered.root)({
-      position: wrist.worldPosition, rotation: wrist.worldRotation,
+      position: wrist.worldPosition,
+      rotation: wrist.worldRotation,
     });
     const to: Frame = Rigid.prepareParent(material.frame)(target);
     // Reserve the measured wrist-to-contact span as the hand turns,
     // including any worn pocket. Both wrists share one braking profile.
     depth = Math.min(depth, clearance - V.length(material.frame.position));
-    const approach = prepareRigidPath([{ time: start, pose: from }, { time: caught, pose: to }]);
+    const approach = prepareRigidPath([
+      { time: start, pose: from },
+      { time: caught, pose: to },
+    ]);
     if (!approach) return motionFailure("motion.intercept", "timing", action, "a positive approach",
       "The receiving wrist cannot arrive before it starts.");
-    registrations.push({ side, hand, elbow, upper, material, to, target, approach, joint });
+    registrations.push({
+      side,
+      hand,
+      elbow,
+      upper,
+      material,
+      to,
+      target,
+      approach,
+      joint,
+    });
     contacts.push({
-      performer, action, part: hand, kind: receiver.type === "surface" ? "bear" : "grip",
-      counterpart: prop, start: caught, end: receiver.type === "surface" ? secured : terminal,
+      performer,
+      action,
+      part: hand,
+      kind: receiver.type === "surface" ? "bear" : "grip",
+      counterpart: prop,
+      start: caught,
+      end: receiver.type === "surface" ? secured : terminal,
       ...((receiver.type === "palms" || receiver.type === "surface") && { region: palm }),
-      support: { kind: "prop", subject: prop, ...(receiver.type === "grip" && { point: "grip" }) },
+      support: {
+        kind: "prop",
+        subject: prop,
+        ...(receiver.type === "grip" && { point: "grip" }),
+      },
     });
     if (receiver.type !== "surface") custody ??= { prop, carrier: performer, site, bone: hand, moving: false,
       interval: { start: caught, end: terminal }, frame: Rigid.prepareRelative(glove ? to : target)(ball) };
@@ -206,13 +291,20 @@ export function prepareIntercept(
   if (!give) return motionFailure("motion.intercept", "range", prop, "representable travel to rest",
     "The measured incoming velocity and give exceed the position range.");
   const travel = give(secured);
-  const brakingDuration = Math.min(secured - caught, braking ?? (secured - caught));
+  const brakingDuration = Math.min(
+    secured - caught,
+    braking ?? (secured - caught),
+  );
   const onward = relay && prepareRigidPath([
     { time: secured, pose: { position: V.add(ball.position, travel), rotation: ball.rotation } },
     ...relay.marks.map((mark) => ({ time: mark.time, pose: mark.ball })),
   ]);
-  const offset = onward ? (time: number) => time < secured ? give(time)
-    : V.subtract(onward(time).position, ball.position) : give;
+  const offset = onward
+    ? (time: number) =>
+        time < secured
+          ? give(time)
+          : V.subtract(onward(time).position, ball.position)
+    : give;
   for (const { hand, to, target } of registrations)
     for (const axis of ["x", "y", "z"] as const)
       // Detect own summed wrist/target position overflow.
@@ -234,7 +326,9 @@ export function prepareIntercept(
       for (const bone of chain) activeArmBones.add(bone);
     }
   }
-  const selfPairs = geometry ? preparePairs(geometry, null, activeArmBones, true) : undefined;
+  const selfPairs = geometry
+    ? preparePairs(geometry, null, activeArmBones, true)
+    : undefined;
   const slots = geometry
     ? geometry.segments.filter((seg) => seg.shapes.length)
         .map(({ bone }) => ({ bone, index: Index[bone as Bone] }))
@@ -279,7 +373,10 @@ export function prepareIntercept(
             owner: actor,
             wrist: () => ({
               success: true,
-              value: { position: V.add(reg.to.position, travel), rotation: reg.to.rotation },
+              value: {
+                position: V.add(reg.to.position, travel),
+                rotation: reg.to.rotation,
+              },
             }),
             contact: reg.material.frame.position,
           },
@@ -319,11 +416,19 @@ export function prepareIntercept(
     for (const siteName of SOLE_SITES) {
       const site = rig.sites.get(siteName);
       const carrier = site && actor.bones[Index[site.bone]];
-      if (site && carrier) solePoints.push(actorWorld(Rigid.preparePoint(Rigid.bone(carrier))(site.frame.position)));
+      if (site && carrier)
+        solePoints.push(actorWorld(Rigid.preparePoint(Rigid.bone(carrier))(site.frame.position)));
     }
     if (solePoints.length >= 3) {
-      const floorY = solePoints.reduce((min, pt) => Math.min(min, pt.y), Infinity);
-      const flatSoles = solePoints.map((pt) => ({ x: pt.x, y: floorY, z: pt.z }));
+      const floorY = solePoints.reduce(
+        (min, pt) => Math.min(min, pt.y),
+        Infinity,
+      );
+      const flatSoles = solePoints.map((pt) => ({
+        x: pt.x,
+        y: floorY,
+        z: pt.z,
+      }));
       const massSegments = massProfile.segments.map((seg) => ({
         index: Index[seg.bone as Bone],
         mass: seg.mass,
@@ -331,7 +436,8 @@ export function prepareIntercept(
       }));
       const invMass = 1 / massProfile.mass;
       const toWorld = Rigid.prepareCompose(actor.root);
-      const basePose: IAutoMoviePose = actor.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+      const basePose: IAutoMoviePose = actor.motion?.pose ??
+        { skeleton: skeleton.id, root: null, joints: [] };
       const keptJoints = basePose.joints.filter((j) => !braceBones.has(j.bone));
 
       const braceAngleOf = (
@@ -341,7 +447,9 @@ export function prepareIntercept(
         ? h.startAngle + h.forwardTravel * share
         : h.startAngle + h.backwardTravel * share;
 
-      const poseWithBrace = (share: number): { readonly pose: IAutoMoviePose; readonly bones: Bones } => {
+      const poseWithBrace = (
+        share: number,
+      ): { readonly pose: IAutoMoviePose; readonly bones: Bones } => {
         if (share === 0) return { pose: basePose, bones: actor.bones! };
         const joints: IAutoMovieJointPose[] = [
           ...keptJoints,
@@ -369,22 +477,46 @@ export function prepareIntercept(
           const reg = registrations[i]!;
           const fit = fits.get(reg.side)!;
           const pos = V.add(reg.to.position, disp);
-          const ownerAt = { ...actor, bones: curBones, motion: { pose: curPose, expression: actor.motion?.expression ?? null } };
+          const ownerAt = {
+            ...actor,
+            bones: curBones,
+            motion: {
+              pose: curPose,
+              expression: actor.motion?.expression ?? null,
+            },
+          };
           const bend = rotateSwivelPole(ownerAt, reg.side, pos, swivelDegs[i]!);
           if (!bend) return undefined;
-          const fitted = fit(actor.root, curPose, curBones, {
-            point: pos, rotation: reg.to.rotation, bend,
-            reach: "exact", contact: reg.material.frame.position,
-          }, action);
+          const fitted = fit(
+            actor.root,
+            curPose,
+            curBones,
+            {
+              point: pos,
+              rotation: reg.to.rotation,
+              bend,
+              reach: "exact",
+              contact: reg.material.frame.position,
+            },
+            action,
+          );
           if (!fitted.value) return undefined;
-          maxPosErr = Math.max(maxPosErr, fitted.value.observation.positionErrorMetres);
+          maxPosErr =
+            Math.max(maxPosErr, fitted.value.observation.positionErrorMetres);
           const excess = fitted.value.observation.limits.reduce(
-            (worst, item) => Math.max(worst, item.excessDegrees), 0);
+            (worst, item) => Math.max(worst, item.excessDegrees),
+            0,
+          );
           maxRom = Math.max(maxRom, excess);
           curPose = fitted.value.pose;
           curBones = fitted.value.bones;
         }
-        return { bones: curBones, posErr: maxPosErr, rom: maxRom, depth: selfDepthOf(curBones) };
+        return {
+          bones: curBones,
+          posErr: maxPosErr,
+          rom: maxRom,
+          depth: selfDepthOf(curBones),
+        };
       };
 
       const comOf = (bones: Bones): Vector | undefined => {
@@ -415,19 +547,46 @@ export function prepareIntercept(
         const atCatch = fitAllAt(braced, swivelDegs, dispCatch);
         const atNext = fitAllAt(braced, swivelDegs, dispNext);
         const atEnd = fitAllAt(braced, swivelDegs, dispEnd);
-        if (!atCatch || !atNext || !atEnd) return { margin: -1, posErr: 1, rom: 180, depth: 1 };
+        if (!atCatch || !atNext || !atEnd)
+          return { margin: -1, posErr: 1, rom: 180, depth: 1 };
         const c0 = comOf(atCatch.bones);
         const c1 = comOf(atNext.bones);
         const cEnd = comOf(atEnd.bones);
-        if (!c0 || !c1 || !cEnd) return { margin: -1, posErr: 1, rom: 180, depth: 1 };
+        if (!c0 || !c1 || !cEnd)
+          return { margin: -1, posErr: 1, rom: 180, depth: 1 };
         const vel1 = V.scale(V.subtract(c1, c0), 1 / dt);
-        const cp0 = Balance.resolveCapturePoint({ center: c0, velocity: vel1, floor: floorY });
-        const cp1 = Balance.resolveCapturePoint({ center: c1, velocity: vel1, floor: floorY });
-        const cpEnd = Balance.resolveCapturePoint({ center: cEnd, velocity: { x: 0, y: 0, z: 0 }, floor: floorY });
-        if (!cp0.success || !cp1.success || !cpEnd.success) return { margin: -1, posErr: 1, rom: 180, depth: 1 };
-        const m0 = Balance.evaluateSupportMargin(cp0.value.capturePoint, flatSoles, 0).margin;
-        const m1 = Balance.evaluateSupportMargin(cp1.value.capturePoint, flatSoles, 0).margin;
-        const mEnd = Balance.evaluateSupportMargin(cpEnd.value.capturePoint, flatSoles, 0).margin;
+        const cp0 = Balance.resolveCapturePoint({
+          center: c0,
+          velocity: vel1,
+          floor: floorY,
+        });
+        const cp1 = Balance.resolveCapturePoint({
+          center: c1,
+          velocity: vel1,
+          floor: floorY,
+        });
+        const cpEnd = Balance.resolveCapturePoint({
+          center: cEnd,
+          velocity: { x: 0, y: 0, z: 0 },
+          floor: floorY,
+        });
+        if (!cp0.success || !cp1.success || !cpEnd.success)
+          return { margin: -1, posErr: 1, rom: 180, depth: 1 };
+        const m0 = Balance.evaluateSupportMargin(
+          cp0.value.capturePoint,
+          flatSoles,
+          0,
+        ).margin;
+        const m1 = Balance.evaluateSupportMargin(
+          cp1.value.capturePoint,
+          flatSoles,
+          0,
+        ).margin;
+        const mEnd = Balance.evaluateSupportMargin(
+          cpEnd.value.capturePoint,
+          flatSoles,
+          0,
+        ).margin;
         return {
           margin: Math.min(m0, m1, mEnd),
           posErr: Math.max(atCatch.posErr, atNext.posErr, atEnd.posErr),
@@ -436,7 +595,9 @@ export function prepareIntercept(
         };
       };
 
-      const baseSwivelsDeg = registrations.map((reg) => swivels.get(reg.side) ?? 0);
+      const baseSwivelsDeg = registrations.map(
+        (reg) => swivels.get(reg.side) ?? 0,
+      );
       const baseSwivelsRad = baseSwivelsDeg.map((deg) => deg * Q.DEG2RAD);
       const zeroBal = balanceMarginOf(0, baseSwivelsDeg);
       if (zeroBal.margin < targetMargin) {
@@ -472,12 +633,16 @@ export function prepareIntercept(
             },
           });
           const candShare = solved.values[0]!;
-          const candSwivelsDeg = solved.values.slice(1).map((rad) => rad / Q.DEG2RAD);
+          const candSwivelsDeg = solved.values.slice(1).map(
+            (rad) => rad / Q.DEG2RAD,
+          );
           const verified = balanceMarginOf(candShare, candSwivelsDeg);
           if (verified.margin >= 0 && verified.posErr <= Film.FILM_REFINEMENT &&
               verified.rom <= Rom.ROM_TOLERANCE && verified.depth <= selfLimit) {
             braceShare = candShare;
-            registrations.forEach((reg, idx) => { swivels.set(reg.side, candSwivelsDeg[idx]!); });
+            registrations.forEach((reg, idx) => {
+              swivels.set(reg.side, candSwivelsDeg[idx]!);
+            });
             break;
           }
         }
@@ -492,13 +657,20 @@ export function prepareIntercept(
     if (braceShare === 0) return 0;
     if (time <= braceHoldEnd) return braceShare;
     if (time >= secured || braceRelaxSpan <= 0) return 0;
-    return braceShare * (1 - relaxCurve.share((time - braceHoldEnd) / braceRelaxSpan));
+    return braceShare *
+      (1 -
+      relaxCurve.share((time - braceHoldEnd) / braceRelaxSpan));
   }
 
-  function braceFitted(owner: Reader.ISubject, time: number): { readonly pose: IAutoMoviePose; readonly bones: Bones } | undefined {
+  function braceFitted(
+    owner: Reader.ISubject,
+    time: number,
+  ): { readonly pose: IAutoMoviePose; readonly bones: Bones } | undefined {
     const share = braceShareAt(time);
-    if (share === 0 || !skeleton || !resolve || !hinges.length) return undefined;
-    const basePose: IAutoMoviePose = owner.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
+    if (share === 0 || !skeleton || !resolve || !hinges.length)
+      return undefined;
+    const basePose: IAutoMoviePose = owner.motion?.pose ??
+      { skeleton: skeleton.id, root: null, joints: [] };
     const kept = basePose.joints.filter((j) => !braceBones.has(j.bone));
     const pose: IAutoMoviePose = {
       ...basePose,
@@ -519,19 +691,33 @@ export function prepareIntercept(
   for (const reg of registrations) {
     const { side, hand, elbow, material, to, approach, joint } = reg;
     const swivelDeg = swivels.get(side) ?? 0;
-    let securedElbowPose: Frame = Rigid.prepareCompose(actor.root)(Rigid.bone(joint));
+    let securedElbowPose: Frame = Rigid.prepareCompose(actor.root)(
+      Rigid.bone(joint),
+    );
     if (relay && skeleton && resolve) {
       const fit = fits.get(side);
       const secPos = V.add(to.position, travel);
       const secBend = rotateSwivelPole(actor, side, secPos, swivelDeg);
       if (fit && secBend) {
-        const basePose: IAutoMoviePose = actor.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
-        const solved = fit(actor.root, basePose, actor.bones, {
-          point: secPos, rotation: to.rotation, bend: secBend,
-          reach: "exact", contact: material.frame.position,
-        }, action);
+        const basePose: IAutoMoviePose = actor.motion?.pose ??
+          { skeleton: skeleton.id, root: null, joints: [] };
+        const solved = fit(
+          actor.root,
+          basePose,
+          actor.bones,
+          {
+            point: secPos,
+            rotation: to.rotation,
+            bend: secBend,
+            reach: "exact",
+            contact: material.frame.position,
+          },
+          action,
+        );
         const solvedEl = solved.value?.bones[elbow];
-        if (solvedEl) securedElbowPose = Rigid.prepareCompose(actor.root)(Rigid.bone(solvedEl));
+        if (solvedEl)
+          securedElbowPose =
+            Rigid.prepareCompose(actor.root)(Rigid.bone(solvedEl));
       }
     }
     const bend = relay && prepareRigidPath([
@@ -556,8 +742,8 @@ export function prepareIntercept(
           : { position: V.add(to.position, offset(filmSecond)), rotation: to.rotation };
         const solvedBend = bend && filmSecond >= secured
           ? bend(filmSecond).position
-          : rotateSwivelPole(effectiveOwner, side, pose.position, swivelDeg) ??
-            Rigid.preparePoint(effectiveOwner.root)(middle.worldPosition);
+          : (rotateSwivelPole(effectiveOwner, side, pose.position, swivelDeg) ??
+            Rigid.preparePoint(effectiveOwner.root)(middle.worldPosition));
         return { success: true, value: {
           point: pose.position, rotation: pose.rotation, reach: "exact",
           bend: solvedBend,
@@ -576,7 +762,8 @@ export function prepareIntercept(
       if (id !== prop || filmSecond < caught || filmSecond > terminal ||
           (filmSecond === caught && side === "left") ||
           (filmSecond === terminal && (relay ? side !== "left" : side === "right"))) return null;
-      if (onward && filmSecond >= secured) return structuredClone(onward(filmSecond));
+      if (onward && filmSecond >= secured)
+        return structuredClone(onward(filmSecond));
       return { position: V.add(ball.position, offset(filmSecond)), rotation: { ...ball.rotation } };
     },
   } };

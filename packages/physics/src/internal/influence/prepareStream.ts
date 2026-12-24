@@ -19,9 +19,13 @@ import type { IAutoMovieStagingInfluenceFluid } from "@automovie/interface";
 export function prepareStream(
   { flow, shear, gusts }: Pick<IAutoMovieStagingInfluenceFluid, "flow" | "shear" | "gusts">,
 ): ((along: number, height: number, second: number) => number) | null {
-  const speed: number = Math.sqrt(flow.x * flow.x + flow.y * flow.y + flow.z * flow.z);
+  const speed: number = Math.sqrt(
+    flow.x * flow.x + flow.y * flow.y + flow.z * flow.z,
+  );
   const grows: boolean = speed > 0 && shear !== undefined && shear.exponent > 0;
-  const swells: boolean = speed > 0 && gusts !== undefined && gusts.intensity > 0;
+  const swells: boolean = speed > 0 &&
+    gusts !== undefined &&
+    gusts.intensity > 0;
   if (!grows && !swells) return null;
 
   // The wave number counts in the length of the gusts, over twelve octaves.
@@ -35,14 +39,22 @@ export function prepareStream(
     spread: 0,
     seed: gusts!.seed,
   }) : [];
-  const whole: number = Math.sqrt(waves.reduce((sum, { amplitude }) => sum + amplitude * amplitude, 0));
+  const whole: number = Math.sqrt(
+    waves.reduce((sum, { amplitude }) => sum + amplitude * amplitude, 0),
+  );
   const size: number = whole > 0 ? (gusts!.intensity * Math.SQRT2) / whole : 0;
   return (along, height, second): number => {
-    const growth: number = !grows ? 1 : height <= 0 ? 0 : Math3.pow(height / shear!.reference, shear!.exponent);
+    const growth: number = !grows
+      ? 1
+      : height <= 0
+        ? 0
+        : Math3.pow(height / shear!.reference, shear!.exponent);
     if (growth === 0 || waves.length === 0) return growth;
     const way: number = (along - speed * second) / gusts!.length;
     let swell: number = 1;
-    for (const { amplitude, vector, phase } of waves) swell += size * amplitude * Math3.cos(vector.x * way + phase);
+    for (const { amplitude, vector, phase } of waves)
+      swell +=
+      size * amplitude * Math3.cos(vector.x * way + phase);
     return growth * swell;
   };
 }

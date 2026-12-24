@@ -1,9 +1,9 @@
 import { AutoMovieGeometryPicture } from "@automovie/geometry";
 import type { IAutoMovieMotionImport } from "@automovie/interface";
 
+import type { IGltfStructure } from "../../gltf/IGltfStructure";
 import { readGltfContainer } from "../../gltf/container/readGltfContainer";
 import { readGltfStructure } from "../../gltf/readGltfStructure";
-import type { IGltfStructure } from "../../gltf/IGltfStructure";
 import type { IGltfMotionSource } from "./IGltfMotionSource";
 
 /** Reads the structure of a glTF or GLB source and identifies every file it loads. */

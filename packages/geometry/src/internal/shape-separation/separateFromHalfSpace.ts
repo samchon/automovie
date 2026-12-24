@@ -27,38 +27,91 @@ export function separateFromHalfSpace(
   out: ISeparation | null,
 ): boolean {
   const x: number = up[0]!, y: number = up[1]!, z: number = up[2]!;
-  const qx: number = placedA[atA + 3]!, qy: number = placedA[atA + 4]!, qz: number = placedA[atA + 5]!, qw: number = placedA[atA + 6]!;
-  const height: number = x * placedA[atA]! + y * placedA[atA + 1]! + z * placedA[atA + 2]! - up[3]!;
+  const qx: number = placedA[atA +
+    3]!, qy: number = placedA[atA +
+    4]!, qz: number = placedA[atA +
+    5]!, qw: number = placedA[atA +
+    6]!;
+  const height: number = x * placedA[atA]! + y * placedA[atA +
+    1]! + z * placedA[atA +
+    2]! -
+    up[3]!;
   // The plane's normal in the core's frame.
-  const hx: number = -2 * (qy * z - qz * y), hy: number = -2 * (qz * x - qx * z), hz: number = -2 * (qx * y - qy * x);
+  const hx: number = -2 *
+    (qy * z -
+    qz * y), hy: number = -2 *
+    (qz * x -
+    qx * z), hz: number = -2 *
+    (qx * y -
+    qy * x);
   const nx: number = x + qw * hx - (qy * hz - qz * hy);
   const ny: number = y + qw * hy - (qz * hx - qx * hz);
   const nz: number = z + qw * hz - (qx * hy - qy * hx);
   const { centre, vertices, count } = a;
-  if (height + nx * centre[0]! + ny * centre[1]! + nz * centre[2]! - a.reach >= within) return false;
+  if (
+    height + nx * centre[0]! + ny * centre[1]! + nz * centre[2]! - a.reach >=
+    within
+  )
+    return false;
   let least: number = Infinity;
   for (let o: number = 0; o < 3 * count; o += 3)
-    least = Math.min(least, nx * vertices[o]! + ny * vertices[o + 1]! + nz * vertices[o + 2]!);
+    least =
+      Math.min(least, nx * vertices[o]! + ny * vertices[o + 1]! + nz * vertices[o + 2]!);
   if (a.disc !== null) {
     const { axis, radius } = a.disc;
-    const cx: number = ny * axis[2]! - nz * axis[1]!, cy: number = nz * axis[0]! - nx * axis[2]!, cz: number = nx * axis[1]! - ny * axis[0]!;
+    const cx: number = ny * axis[2]! -
+      nz * axis[1]!, cy: number = nz * axis[0]! -
+      nx * axis[2]!, cz: number = nx * axis[1]! -
+      ny * axis[0]!;
     least -= radius * Math.sqrt(cx * cx + cy * cy + cz * cz);
   }
   const distance: number = height + least - a.radius;
   if (distance >= within) return false;
   if (out === null) return true;
 
-  const steep: boolean = Math.abs(nz) > Math.abs(nx) && Math.abs(nz) > Math.abs(ny);
+  const steep: boolean = Math.abs(nz) > Math.abs(nx) &&
+    Math.abs(nz) > Math.abs(ny);
   const flat: number = steep ? Math.hypot(ny, nz) : Math.hypot(nx, ny);
   const ux: number = steep ? 0 : -ny / flat, uy: number = steep ? nz / flat : nx / flat, uz: number = steep ? -ny / flat : 0;
-  const vx: number = ny * uz - nz * uy, vy: number = nz * ux - nx * uz, vz: number = nx * uy - ny * ux;
+  const vx: number = ny * uz -
+    nz * uy, vy: number = nz * ux -
+    nx * uz, vz: number = nx * uy -
+    ny * ux;
   const [corners, middle] = work.polygons;
-  const size: number = gatherSeparationFeature(a, -nx, -ny, -nz, a.tolerance, ux, uy, uz, 0, vx, vy, vz, 0, corners);
+  const size: number = gatherSeparationFeature(
+    a,
+    -nx,
+    -ny,
+    -nz,
+    a.tolerance,
+    ux,
+    uy,
+    uz,
+    0,
+    vx,
+    vy,
+    vz,
+    0,
+    corners,
+  );
   readPolygonMiddle(corners, size, middle);
   out.only = size === 1;
-  const u: number = middle[0]!, v: number = middle[1]!, w: number = least - a.radius;
-  const px: number = u * ux + v * vx + w * nx, py: number = u * uy + v * vy + w * ny, pz: number = u * uz + v * vz + w * nz;
-  const kx: number = 2 * (qy * pz - qz * py), ky: number = 2 * (qz * px - qx * pz), kz: number = 2 * (qx * py - qy * px);
+  const u: number = middle[0]!, v: number = middle[1]!, w: number = least -
+    a.radius;
+  const px: number = u * ux +
+    v * vx +
+    w * nx, py: number = u * uy +
+    v * vy +
+    w * ny, pz: number = u * uz +
+    v * vz +
+    w * nz;
+  const kx: number = 2 *
+    (qy * pz -
+    qz * py), ky: number = 2 *
+    (qz * px -
+    qx * pz), kz: number = 2 *
+    (qx * py -
+    qy * px);
   const { normal, pointA, pointB } = out;
   out.distance = distance;
   normal.x = -x;

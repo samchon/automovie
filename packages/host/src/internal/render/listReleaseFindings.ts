@@ -103,7 +103,9 @@ function tellOrigin(
   reference: IAutoMovieDeliveryContentAudit.IStream | undefined,
 ): string {
   const input: string =
-    media === "video" ? "the drawn film" : "the soundtrack given to the encoder";
+    media === "video"
+      ? "the drawn film"
+      : "the soundtrack given to the encoder";
   if (outcome === "drawn")
     return `${input} has it; when it is meant, add { detector: "${detector}", start: ${writeTime(start)}, end: ${writeTime(end)} } to delivery.allowances`;
   if (outcome === "unexpected")

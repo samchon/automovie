@@ -14,7 +14,9 @@ import type { IControlFacts } from "./IControlFacts";
  * entries, or by name when the scene carries none.
  */
 export const CONTROL_CONVENTIONS: Readonly<
-  Partial<Record<string, (facts: IControlFacts) => IAutoMovieControlRecord.IConvention>>
+  Partial<Record<string, (
+    facts: IControlFacts,
+  ) => IAutoMovieControlRecord.IConvention>>
 > = {
   depth: ({ values, depth }) =>
     depth === "relative" || (depth === undefined && values.range === "relative")

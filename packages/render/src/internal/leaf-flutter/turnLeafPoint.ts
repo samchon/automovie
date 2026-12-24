@@ -38,10 +38,14 @@ export function turnLeafPoint(
   let factor: number = 1;
   for (const gust of uniforms.automovieLeafGusts.value)
     factor += gust.x * Math.cos(gust.z + gust.y * along);
-  const angle: number = Math.atan(uniforms.automovieLeafSlope.value * load * factor);
+  const angle: number = Math.atan(
+    uniforms.automovieLeafSlope.value * load * factor,
+  );
   const axis: THREE.Vector3 = d.clone().cross(across).normalize();
   const world: THREE.Vector3 = point.clone().applyMatrix4(place).sub(b);
-  const turned: THREE.Vector3 = world.clone().applyAxisAngle(axis, angle).sub(world);
+  const turned: THREE.Vector3 = world.clone().applyAxisAngle(axis, angle).sub(
+    world,
+  );
   const linear: THREE.Matrix3 = new THREE.Matrix3().setFromMatrix4(place).invert();
   return {
     point: point.clone().add(turned.applyMatrix3(linear)),

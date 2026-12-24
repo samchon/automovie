@@ -9,9 +9,20 @@ import type { IStatedDirection } from "./IStatedDirection";
  *
  * @param along Unit direction in the plane of the ground in which its value grows.
  */
-export function directionShapes({ least, most }: IStatedDirection, along: IPlanePoint, statement: IAutoMovieStagingAddress): readonly IPlaceShape[] {
+export function directionShapes(
+  { least, most }: IStatedDirection,
+  along: IPlanePoint,
+  statement: IAutoMovieStagingAddress,
+): readonly IPlaceShape[] {
   const edge = (sign: 1 | -1, size: number): IPlaceShape => ({
-    type: "edge", x: sign * along.x, z: sign * along.z, size: sign * size, by: { type: "statement", statement },
+    type: "edge",
+    x: sign * along.x,
+    z: sign * along.z,
+    size: sign * size,
+    by: { type: "statement", statement },
   });
-  return [...(least === null ? [] : [edge(-1, least)]), ...(most === null ? [] : [edge(1, most)])];
+  return [
+    ...(least === null ? [] : [edge(-1, least)]),
+    ...(most === null ? [] : [edge(1, most)]),
+  ];
 }

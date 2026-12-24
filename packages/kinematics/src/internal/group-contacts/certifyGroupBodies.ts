@@ -43,11 +43,20 @@ export function certifyGroupBodies(
           const right: Shape | undefined = b.sample(start).shapes[y.index];
           if (left?.id === x.shape.id && right?.id === y.shape.id &&
               separated(left, right, (x.speed + y.speed) * (end - start))) continue;
-          const result: IAutoMovieCompilerVerdict = Clearance.certify(start, end, x.speed, y.speed, floor, 0, distance);
+          const result: IAutoMovieCompilerVerdict = Clearance.certify(
+            start,
+            end,
+            x.speed,
+            y.speed,
+            floor,
+            0,
+            distance,
+          );
           if (result.type === "proof") continue;
           const expected: string = "body clearance throughout the group span";
           if (result.type === "undecided") {
-            unresolved ??= groupFinding(group, "uncertain", { start, end, first, second }, expected, result.reason);
+            unresolved ??=
+              groupFinding(group, "uncertain", { start, end, first, second }, expected, result.reason);
             continue;
           }
           const time: number = result.witness.filmTime!;
@@ -57,8 +66,15 @@ export function certifyGroupBodies(
               { first, second, time, distance: measured }, expected, "The moving bodies reach the clearance limit.", [], time);
             continue;
           }
-          return groupFinding(group, "clearance", { first, second, time, distance: measured },
-            expected, "The performers interpenetrate beyond the permitted skin give.", [], time);
+          return groupFinding(
+            group,
+            "clearance",
+            { first, second, time, distance: measured },
+            expected,
+            "The performers interpenetrate beyond the permitted skin give.",
+            [],
+            time,
+          );
         }
       }
     }

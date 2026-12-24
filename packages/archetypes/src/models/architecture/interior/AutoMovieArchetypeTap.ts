@@ -35,7 +35,6 @@ export namespace AutoMovieArchetypeTap {
     return createTapArchetype(params, seed);
   }
 
-
   /**
    * The affordance ids:
    *
@@ -81,7 +80,8 @@ export namespace AutoMovieArchetypeTap {
 
   /** The parameters: the author's measures and any published one to fix. */
   export interface IParams
-    extends Partial<Record<Published, number>>,
+    extends
+      Partial<Record<Published, number>>,
       Record<Exclude<Dimension, Published>, number> {
     /** The model's id, unique in a scene; `tap` when absent. */
     id?: string;

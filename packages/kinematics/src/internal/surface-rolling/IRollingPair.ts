@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISurfacePoints } from "../motion-measuring/ISurfacePoints";
 import type { ITouchPair } from "../surface-touch/ITouchPair";

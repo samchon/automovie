@@ -14,10 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeHurdle.Dimension;
-type Affordance = AutoMovieArchetypeHurdle.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * Two feet that reach toward the runner, an upright at the far end of each, the
  * top bar and a cross bar between them, and a counterweight that slides on each
@@ -197,3 +193,7 @@ export function declareHurdle(
     physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "metal" },
   };
 }
+type Dimension = AutoMovieArchetypeHurdle.Dimension;
+type Affordance = AutoMovieArchetypeHurdle.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

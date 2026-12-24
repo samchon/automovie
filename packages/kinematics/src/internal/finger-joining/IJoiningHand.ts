@@ -1,7 +1,7 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieVector3,
+  IAutoMovieCompilerMotion as Motion,
 } from "@automovie/interface";
 
 import type { IJoiningDigit } from "./IJoiningDigit";

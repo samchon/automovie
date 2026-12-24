@@ -18,7 +18,8 @@ export function carryHumanSkinCorrectives(
   const { moved, places, reflection }: IAutoMovieMeshSkinCorrectives =
     correctives;
   const rows: Map<number, number> = new Map();
-  for (let row: number = 0; row < moved.length; ++row) rows.set(moved[row]!, row);
+  for (let row: number = 0; row < moved.length; ++row)
+    rows.set(moved[row]!, row);
   const vertices: number[] = [];
   const from: number[] = [];
   // The first new row of each old one.

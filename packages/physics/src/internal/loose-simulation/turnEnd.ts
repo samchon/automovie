@@ -31,18 +31,29 @@ export function turnEnd(
   if (made) {
     const { more } = readMade(one, { made, own }, places, states, second);
     return made.members.flatMap(({ end, weight }, member) => {
-      const inner: readonly ITurned[] = turnEnd(one, system, end, places, states, second);
+      const inner: readonly ITurned[] = turnEnd(
+        one,
+        system,
+        end,
+        places,
+        states,
+        second,
+      );
       const share: readonly number[] | null = more[member];
       return inner.map(({ turn, ...node }) => ({
         ...node,
         turn: turn.map((value, entry) => {
-          const [row, column]: [number, number] = [3 * Math.floor(entry / 3), entry % 3];
+          const [row, column]: [number, number] = [
+            3 * Math.floor(entry / 3),
+            entry % 3,
+          ];
           return weight * value + (share ? share[row] * turn[column] + share[row + 1] * turn[3 + column] + share[row + 2] * turn[6 + column] : 0);
         }),
       }));
     });
   }
-  if (rigid >= 0) return [{ node: system.rigids[rigid], point: -1, turn: WHOLE }];
+  if (rigid >= 0)
+    return [{ node: system.rigids[rigid], point: -1, turn: WHOLE }];
   if (!site) return [];
   const { points, root } = turnEndSite(one, site, places, states, second);
   return [

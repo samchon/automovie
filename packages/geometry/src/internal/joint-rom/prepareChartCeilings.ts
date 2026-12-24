@@ -1,5 +1,3 @@
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
@@ -7,8 +5,9 @@ import type {
   IAutoMovieRestFrame,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import { prepareSwivelReadingRange } from "../kinematics/swivel-readings/prepareSwivelReadingRange";
-
 import type { IReading } from "./IReading";
 
 const swivelReadingInterval = AutoMovieGeometryKinematicsOperations.swivelReadingInterval;

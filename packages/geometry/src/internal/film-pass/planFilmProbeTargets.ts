@@ -1,8 +1,5 @@
 import type { IAutoMovieFilmPassPlan } from "@automovie/interface";
 
-/** Side of one probe cube face in texels. */
-const FACE: number = 32;
-
 /**
  * The probe bake's targets for a grid of `count` probes: six cube faces side by
  * side with the depth buffer their draws test, and the grid texture of nine
@@ -28,3 +25,6 @@ export function planFilmProbeTargets(
     },
   ];
 }
+
+/** Side of one probe cube face in texels. */
+const FACE: number = 32;

@@ -20,15 +20,16 @@ import { powerOfTwo } from "./powerOfTwo";
 
 /** Two over pi in pieces of 24 bits, 1584 bits in all. */
 const TWO_OVER_PI: readonly number[] = [
-  0xa2f983, 0x6e4e44, 0x1529fc, 0x2757d1, 0xf534dd, 0xc0db62, 0x95993c, 0x439041,
-  0xfe5163, 0xabdebb, 0xc561b7, 0x246e3a, 0x424dd2, 0xe00649, 0x2eea09, 0xd1921c,
-  0xfe1deb, 0x1cb129, 0xa73ee8, 0x8235f5, 0x2ebb44, 0x84e99c, 0x7026b4, 0x5f7e41,
-  0x3991d6, 0x398353, 0x39f49c, 0x845f8b, 0xbdf928, 0x3b1ff8, 0x97ffde, 0x05980f,
-  0xef2f11, 0x8b5a0a, 0x6d1f6d, 0x367ecf, 0x27cb09, 0xb74f46, 0x3f669e, 0x5fea2d,
-  0x7527ba, 0xc7ebe5, 0xf17b3d, 0x0739f7, 0x8a5292, 0xea6bfb, 0x5fb11f, 0x8d5d08,
-  0x560330, 0x46fc7b, 0x6babf0, 0xcfbc20, 0x9af436, 0x1da9e3, 0x91615e, 0xe61b08,
-  0x659985, 0x5f14a0, 0x68408d, 0xffd880, 0x4d7327, 0x310606, 0x1556ca, 0x73a8c9,
-  0x60e27b, 0xc08c6b,
+  0xa2f983, 0x6e4e44, 0x1529fc, 0x2757d1, 0xf534dd, 0xc0db62, 0x95993c,
+  0x439041, 0xfe5163, 0xabdebb, 0xc561b7, 0x246e3a, 0x424dd2, 0xe00649,
+  0x2eea09, 0xd1921c, 0xfe1deb, 0x1cb129, 0xa73ee8, 0x8235f5, 0x2ebb44,
+  0x84e99c, 0x7026b4, 0x5f7e41, 0x3991d6, 0x398353, 0x39f49c, 0x845f8b,
+  0xbdf928, 0x3b1ff8, 0x97ffde, 0x05980f, 0xef2f11, 0x8b5a0a, 0x6d1f6d,
+  0x367ecf, 0x27cb09, 0xb74f46, 0x3f669e, 0x5fea2d, 0x7527ba, 0xc7ebe5,
+  0xf17b3d, 0x0739f7, 0x8a5292, 0xea6bfb, 0x5fb11f, 0x8d5d08, 0x560330,
+  0x46fc7b, 0x6babf0, 0xcfbc20, 0x9af436, 0x1da9e3, 0x91615e, 0xe61b08,
+  0x659985, 0x5f14a0, 0x68408d, 0xffd880, 0x4d7327, 0x310606, 0x1556ca,
+  0x73a8c9, 0x60e27b, 0xc08c6b,
 ];
 
 /** Half of pi in pieces of 24 bits. */
@@ -42,12 +43,6 @@ const HALF_PI: readonly number[] = [
   2.73370053816464559624e-44, // 0x36E38222, 0x80000000
   2.16741683877804819444e-51, // 0x3569F31D, 0x00000000
 ];
-
-const TWO24: number = 16777216;
-const TWO_M24: number = 5.9604644775390625e-8;
-
-/** Pieces of two over pi that a remainder with its tail starts from. */
-const FIRST: number = 4;
 
 /**
  * Take the nearest multiple of half of pi out of any finite angle, by the method
@@ -85,7 +80,10 @@ export function reduceGreatAngle(x: number, out: Float64Array): number {
   for (let from: number = 0; ; ) {
     for (let i: number = from; i <= used; ++i) {
       let sum: number = 0;
-      for (let j: number = 0; j <= last; ++j) sum += pieces[j]! * (TWO_OVER_PI[skip + i - j] ?? 0);
+      for (let j: number = 0; j <= last; ++j)
+        sum += pieces[j]! * (TWO_OVER_PI[skip + i -
+        j] ??
+        0);
       product[i] = sum;
     }
     z = product[used]!;
@@ -160,7 +158,9 @@ export function reduceGreatAngle(x: number, out: Float64Array): number {
   const terms: number[] = [];
   for (let i: number = used; i >= 0; --i) {
     let sum: number = 0;
-    for (let k: number = 0; k <= FIRST && k <= used - i; ++k) sum += HALF_PI[k]! * product[i + k]!;
+    for (let k: number = 0; k <= FIRST && k <= used - i; ++k)
+      sum += HALF_PI[k]! * product[i +
+      k]!;
     terms[used - i] = sum;
   }
   let sum: number = 0;
@@ -171,3 +171,9 @@ export function reduceGreatAngle(x: number, out: Float64Array): number {
   out[1] = above === 0 ? tail : -tail;
   return multiple & 7;
 }
+const TWO24: number = 16777216;
+
+const TWO_M24: number = 5.9604644775390625e-8;
+
+/** Pieces of two over pi that a remainder with its tail starts from. */
+const FIRST: number = 4;

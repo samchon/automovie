@@ -5,36 +5,27 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion as Motion,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieQuaternion,
   IAutoMovieResolvedBone,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import { type IRig, projectPolygon, rigSite } from "../performance/retainedRigs";
-
-// three.js 7817146 examples/jsm/loaders/GLTFLoader.js:2181-2261.
-// Keep exact key values, linear translation and shortest-arc rotations.
-function readTrack(track: Motion.ITrack, i: number, t: number | null): Frame {
-  const a: Frame = track.frames[i]!;
-  if (t === null) {
-    const p = a.position, r = a.rotation;
-    return { position: { x: p.x, y: p.y, z: p.z }, rotation: { x: r.x, y: r.y, z: r.z, w: r.w } };
-  }
-  const b: Frame = track.frames[i + 1]!;
-  const ap = a.position;
-  const bp = b.position;
-  return {
-    position: { x: ap.x + (bp.x - ap.x) * t, y: ap.y + (bp.y - ap.y) * t, z: ap.z + (bp.z - ap.z) * t },
-    rotation: Q.prepareSlerp(a.rotation, b.rotation)(t),
-  };
-}
+import {
+  projectPolygon,
+  rigSite,
+  type IRig,
+} from "../performance/retainedRigs";
 
 /** Preserve child offsets through a turning parent, including between recorded keys. */
 export function bindTracks(
   tracks: readonly Motion.ITrack[], rig?: IRig,
-): (source: Reader.ISubject, key: number, blend: number | null) => Reader.ISubject {
+): (
+  source: Reader.ISubject,
+  key: number,
+  blend: number | null,
+) => Reader.ISubject {
   const rootTrack = tracks[0]!;
   const joints = rig && tracks.length > 1
     ? Array.from(rig.parents, ([bone, parent], index) => ({
@@ -52,7 +43,9 @@ export function bindTracks(
   }
   return (source, key, blend) => {
     const root = readTrack(rootTrack, key, blend);
-    const bones: (IAutoMovieResolvedBone | undefined)[] = boneLength ? new Array(boneLength) : [];
+    const bones: (IAutoMovieResolvedBone | undefined)[] = boneLength
+      ? new Array(boneLength)
+      : [];
     for (let i = 0; i < jointCount; ++i) {
       const { bone, boneIndex, parentIndex, track } = joints[i]!;
       const local = readTrack(track, key, blend);
@@ -81,7 +74,8 @@ export function bindTracks(
         const frame = sourceFrames[i]!;
         const { world } = frame;
         let local = rig && jointCount && (frame.type === "joint" || frame.type === "site")
-          ? rigSite(rig, bones, frame.path[0]) : undefined;
+          ? rigSite(rig, bones, frame.path[0])
+          : undefined;
         if (!local) {
           invSrcRot ??= Q.inverse(source.root.rotation);
           local = {
@@ -101,10 +95,38 @@ export function bindTracks(
     } else {
       frames = [];
     }
-    return { ...source, root,
+    return {
+      ...source,
+      root,
       bones: jointCount ? bones : source.bones,
-      polygon: rig && jointCount ? projectPolygon(rig, root, bones) : source.polygon,
+      polygon: rig && jointCount
+        ? projectPolygon(rig, root, bones)
+        : source.polygon,
       frames,
     };
+  };
+}
+
+// three.js 7817146 examples/jsm/loaders/GLTFLoader.js:2181-2261.
+// Keep exact key values, linear translation and shortest-arc rotations.
+function readTrack(track: Motion.ITrack, i: number, t: number | null): Frame {
+  const a: Frame = track.frames[i]!;
+  if (t === null) {
+    const p = a.position, r = a.rotation;
+    return {
+      position: { x: p.x, y: p.y, z: p.z },
+      rotation: { x: r.x, y: r.y, z: r.z, w: r.w },
+    };
+  }
+  const b: Frame = track.frames[i + 1]!;
+  const ap = a.position;
+  const bp = b.position;
+  return {
+    position: {
+      x: ap.x + (bp.x - ap.x) * t,
+      y: ap.y + (bp.y - ap.y) * t,
+      z: ap.z + (bp.z - ap.z) * t,
+    },
+    rotation: Q.prepareSlerp(a.rotation, b.rotation)(t),
   };
 }

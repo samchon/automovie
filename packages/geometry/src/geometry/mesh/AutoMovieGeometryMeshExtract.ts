@@ -20,11 +20,11 @@ import { pointInTupleRing } from "../../internal/planar-intersection/pointInTupl
 import { roundingBound } from "../../internal/scalar-arithmetic/roundingBound";
 import { positiveModulo } from "../../internal/scalar-arithmetic/scalarArithmetic/positiveModulo";
 import { locateSpan } from "../../internal/sorted-search/locateSpan";
-import { AutoMovieGeometryNaturalSpline } from "../curve/AutoMovieGeometryNaturalSpline";
-import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../construction/IAutoMovieConstructionProfileSource";
+import { AutoMovieGeometryNaturalSpline } from "../curve/AutoMovieGeometryNaturalSpline";
+import { AutoMovieGeometrySolidVector } from "../solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieMeshSectionFrame } from "./IAutoMovieMeshSectionFrame";
 
 /**
@@ -205,14 +205,7 @@ export namespace AutoMovieGeometryMeshExtract {
       stations: readonly number[],
       options: IOutlineOptions = {},
     ): IAutoMovieMeshSectionCut[] =>
-      outlineWithHeights(
-        mesh,
-        frame,
-        stations,
-        axis,
-        height,
-        options,
-      );
+      outlineWithHeights(mesh, frame, stations, axis, height, options);
   }
 
   /**
@@ -689,8 +682,7 @@ export namespace AutoMovieGeometryMeshExtract {
         return structuredClone(prior.cut);
       if (heights === undefined) {
         heights = new Float64Array(positions.length / 3);
-        for (let i = 0; i < heights.length; ++i)
-          heights[i] = level(i) - floor;
+        for (let i = 0; i < heights.length; ++i) heights[i] = level(i) - floor;
       }
       if (selected && mask !== undefined && subset === undefined) {
         subset = [];
@@ -1127,9 +1119,7 @@ export namespace AutoMovieGeometryMeshExtract {
         point: [number, number];
         tangent: [number, number];
       } = knots[(first + j) % k]!;
-      clocks.push(
-        positiveModulo(x.t - t0, loop.length) / loop.length,
-      );
+      clocks.push(positiveModulo(x.t - t0, loop.length) / loop.length);
       points.push([x.point[0], x.point[1]]);
       // d point / d clock = d point / d t * d t / d clock, with t = clock * length.
       tangents.push([x.tangent[0] * loop.length, x.tangent[1] * loop.length]);

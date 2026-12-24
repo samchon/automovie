@@ -87,7 +87,12 @@ export function drawSmoking(
   ) =>
     params[name] === undefined && laws[name] !== undefined
       ? {}
-      : { [name]: { ...authoredLimit<SmokingPropDrawDimension>("m", source), maximum } };
+      : {
+          [name]: {
+            ...authoredLimit<SmokingPropDrawDimension>("m", source),
+            maximum,
+          },
+        };
   const lighter: IAutoMovieModelOption<SmokingPropDrawDimension> = {
     laws: openLaws<SmokingPropDrawDimension>(params, laws),
     limits: {

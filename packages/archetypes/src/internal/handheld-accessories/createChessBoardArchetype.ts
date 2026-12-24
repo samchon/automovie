@@ -12,8 +12,6 @@ import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { CHESS_BOARD_FILES } from "./CHESS_BOARD_FILES";
 import { CHESS_BOARD_RANKS } from "./CHESS_BOARD_RANKS";
 
-type Dimension = AutoMovieArchetypeChessBoard.Dimension;
-
 /**
  * A square wooden board resting on its underside, its 64 squares inside a
  * uniform border with `a1` at the `+X`, `-Z` corner, at the left hand
@@ -28,7 +26,8 @@ export function createChessBoardArchetype(
   const { square, border, thickness, mass } = params;
   const side = { dimension: "side" } as const;
   const middle = (index: number) => ({
-    operator: "+", left: { dimension: "border" },
+    operator: "+",
+    left: { dimension: "border" },
     right: { operator: "*", left: index + 0.5, right: { dimension: "square" } },
   } as const);
   // The first square of the first file is dark, and dark squares touch dark
@@ -118,3 +117,5 @@ export function createChessBoardArchetype(
     physics: { mass: { dimension: "mass" }, material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeChessBoard.Dimension;

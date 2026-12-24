@@ -24,6 +24,7 @@ export function findRecoveryLevelJunctions(
       meet(next, nodes[i]!);
     }
   const junctions: Set<number> = new Set();
-  for (const [node, known] of neighbours) if (known.size !== 2) junctions.add(node);
+  for (const [node, known] of neighbours)
+    if (known.size !== 2) junctions.add(node);
   return junctions;
 }

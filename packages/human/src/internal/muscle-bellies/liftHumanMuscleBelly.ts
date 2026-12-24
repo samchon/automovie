@@ -27,7 +27,10 @@ export function liftHumanMuscleBelly(
 ): number {
   const { sections, contraction }: typeof belly = belly;
   if (at < sections[0]!.at || at > sections.at(-1)!.at) return 0;
-  const { width, depth }: IHumanMuscleBelly.ISection = readHumanBellySection(sections, at);
+  const { width, depth }: IHumanMuscleBelly.ISection = readHumanBellySection(
+    sections,
+    at,
+  );
   const radius: number = Math.sqrt(extent[0] * extent[1] * width * depth);
   return radius * (1 / Math.sqrt(1 - contraction) - 1);
 }

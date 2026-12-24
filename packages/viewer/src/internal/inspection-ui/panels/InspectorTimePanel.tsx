@@ -171,7 +171,6 @@ interface IProps {
    */
   rates: readonly number[];
 
-
   /**
    * Further controls of how the subject plays, such as its sound.
    */

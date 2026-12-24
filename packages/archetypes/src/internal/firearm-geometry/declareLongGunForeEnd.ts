@@ -11,11 +11,6 @@ import type { ILongGunLockSizesRod } from "../stage-mechanisms/ILongGunLockSizes
 import { declareOpenBarrel } from "./declareOpenBarrel";
 import { placeAlongGun } from "./placeAlongGun";
 
-type Dimension = AutoMovieArchetypeLongGun.Dimension;
-
-/** The sixteen sides of a round hole pass its circle when its corners stand off this share. */
-const CORNER: number = 1.02;
-
 /**
  * A long gun's fore-end round its barrel, on which a pump's slides. A musket's
  * hangs lower and has a second channel for the ramrod.
@@ -69,10 +64,11 @@ export function declareLongGunForeEnd(
         depth: build.foreEndLength,
       },
     },
-    connection: placeAt<Dimension>(
-      id,
-      { y: -rod.drop, z: back },
-      { z: "min" },
-    ),
+    connection: placeAt<Dimension>(id, { y: -rod.drop, z: back }, { z: "min" }),
   };
 }
+
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+
+/** The sixteen sides of a round hole pass its circle when its corners stand off this share. */
+const CORNER: number = 1.02;

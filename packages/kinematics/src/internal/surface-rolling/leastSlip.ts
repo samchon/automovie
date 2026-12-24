@@ -1,15 +1,3 @@
-/** Share of what a freedom could move below which its effect is rounding. */
-const NOTHING: number = 1e-9;
-
-/** What one freedom does to the speeds at all touches. */
-interface IColumn {
-  /** Speed at each touch and direction for one unit of its rate. */
-  readonly speeds: readonly number[];
-
-  /** The greatest speed that it could give there. */
-  readonly size: number;
-}
-
 /**
  * Find the rates of some freedoms with which the speeds at all touches are least, by the sum
  * of their squares.
@@ -19,12 +7,24 @@ interface IColumn {
  *
  * @param passes The speeds without any of them.
  */
-export function leastSlip(columns: readonly IColumn[], passes: readonly number[]): readonly number[] {
+export function leastSlip(
+  columns: readonly IColumn[],
+  passes: readonly number[],
+): readonly number[] {
   const basis: { readonly column: number; readonly unit: readonly number[]; readonly length: number; readonly parts: readonly number[] }[] = [];
   let left: readonly number[] = passes;
   const wanted: number[] = [];
-  const dot = (one: readonly number[], other: readonly number[]): number => one.reduce((sum: number, value: number, index: number): number => sum + value * other[index]!, 0);
-  const less = (from: readonly number[], what: readonly number[], times: number): readonly number[] => from.map((value: number, index: number): number => value - times * what[index]!);
+  const dot = (one: readonly number[], other: readonly number[]): number => one.reduce(
+    (sum: number, value: number, index: number): number => sum + value * other[index]!,
+    0,
+  );
+  const less = (
+    from: readonly number[],
+    what: readonly number[],
+    times: number,
+  ): readonly number[] => from.map(
+    (value: number, index: number): number => value - times * what[index]!,
+  );
   columns.forEach(({ speeds, size }: IColumn, column: number): void => {
     let rest: readonly number[] = speeds;
     const parts: number[] = basis.map((): number => 0);
@@ -47,8 +47,22 @@ export function leastSlip(columns: readonly IColumn[], passes: readonly number[]
   for (let index: number = basis.length - 1; index >= 0; --index) {
     const { column, length } = basis[index]!;
     let rate: number = wanted[index]!;
-    for (let later: number = index + 1; later < basis.length; ++later) rate -= basis[later]!.parts[index]! * rates[basis[later]!.column]!;
+    for (let later: number = index +
+      1; later < basis.length; ++later)
+      rate -= basis[later]!.parts[index]! * rates[basis[later]!.column]!;
     rates[column] = rate / length;
   }
   return rates;
+}
+
+/** Share of what a freedom could move below which its effect is rounding. */
+const NOTHING: number = 1e-9;
+
+/** What one freedom does to the speeds at all touches. */
+interface IColumn {
+  /** Speed at each touch and direction for one unit of its rate. */
+  readonly speeds: readonly number[];
+
+  /** The greatest speed that it could give there. */
+  readonly size: number;
 }

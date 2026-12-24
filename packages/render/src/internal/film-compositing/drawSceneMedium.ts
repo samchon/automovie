@@ -16,9 +16,12 @@ export function drawSceneMedium(
   scene: THREE.Scene,
   camera: THREE.Camera,
 ): void {
-  const stage: IFilmResponseStage = SCENE_PASS_STAGES.get(renderer) ?? createFilmResponseStage();
+  const stage: IFilmResponseStage = SCENE_PASS_STAGES.get(renderer) ??
+    createFilmResponseStage();
   SCENE_PASS_STAGES.set(renderer, stage);
-  const viewport: THREE.Vector4 = renderer.getCurrentViewport(new THREE.Vector4());
+  const viewport: THREE.Vector4 = renderer.getCurrentViewport(
+    new THREE.Vector4(),
+  );
   drawFilmResponseStage(stage, {
     renderer: renderer as IAutoMovieRenderScenePassRenderer & IAutoMovieRenderFilmResponseRenderer,
     scene,

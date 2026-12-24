@@ -1,4 +1,5 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
+
 import { LARGEST_BINADE_BINARY64 } from "./LARGEST_BINADE_BINARY64";
 import { LEAST_NORMAL_BINARY64 } from "./LEAST_NORMAL_BINARY64";
 import { dyadicProduct } from "./dyadicProduct";

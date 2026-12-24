@@ -1,11 +1,12 @@
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
-import { AutoMovieGeometryPeriodicBsplineOperations } from "../../operations/AutoMovieGeometryPeriodicBsplineOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
+
+import { AutoMovieGeometrySplineCurve } from "../../geometry/curve/AutoMovieGeometrySplineCurve";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import type { IAutoMovieSolidTraceLaw } from "../../geometry/solid/IAutoMovieSolidTraceLaw";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import { AutoMovieGeometryPeriodicBsplineOperations } from "../../operations/AutoMovieGeometryPeriodicBsplineOperations";
+import { constructionPhase } from "../scalar-arithmetic/scalarArithmetic/constructionPhase";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const periodicBSplineWeights = AutoMovieGeometryPeriodicBsplineOperations.periodicBSplineWeights;

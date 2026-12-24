@@ -34,14 +34,17 @@ export function recordCompilation(
     compute(context, { id, scope, continues }) {
       const member: IAutoMovieCompilerQueryContext.IMember<IAutoMovieStaging> | undefined =
         context.member("staging", id, scope);
-      if (member) return compile(context, { staging: readStaging(member), ...(continues && { continues }) });
+      if (member)
+        return compile(context, { staging: readStaging(member), ...(continues && { continues }) });
       return {
         success: false, value: null, errors: [{
           domain: "compiler", producer: "staging.compile", kind: "reference", severity: "error",
           segments: [], path: "", sources: [], iterations: [], value: id,
           expected: "One declared staging", reason: "The selected staging is absent in this scope.",
           fix: "Choose a declared id in the selected scope or supply the missing declaration.",
-          feasible: { kind: "alternatives", values: context.index("staging", scope).map((one): string => one.id) },
+          feasible: { kind: "alternatives", values: context.index("staging", scope).map((
+            one,
+          ): string => one.id) },
         }],
       };
     },

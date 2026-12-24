@@ -25,15 +25,21 @@ export function readTriangleConnectivity(
   start: number,
   end: number,
 ): ITriangleConnectivity {
-  const known: IRead | undefined = index === null ? undefined : latest.get(index);
+  const known: IRead | undefined = index === null
+    ? undefined
+    : latest.get(index);
   if (
     known !== undefined && known.array === index!.array && known.version === index!.version &&
     known.start === start && known.end === end
   )
     return known.connectivity;
   const triangles: Uint32Array = new Uint32Array(end - start);
-  for (let i: number = start; i < end; ++i) triangles[i - start] = index?.getX(i) ?? i;
-  const connectivity: ITriangleConnectivity = prepareTriangleConnectivity(triangles);
+  for (let i: number = start; i < end; ++i)
+    triangles[i -
+    start] = index?.getX(i) ?? i;
+  const connectivity: ITriangleConnectivity = prepareTriangleConnectivity(
+    triangles,
+  );
   if (index !== null)
     latest.set(index, { array: index.array, version: index.version, start, end, connectivity });
   return connectivity;

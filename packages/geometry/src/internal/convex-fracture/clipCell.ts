@@ -1,15 +1,20 @@
 import { type IAutoMovieVector3 } from "@automovie/interface";
-import { addMotionKeyFractions, compareMotionKeyFractions, scaleMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
-import { type Scalar } from "./Scalar";
-import { type IPoint } from "./IPoint";
-import { type IPlane } from "./IPlane";
+
+import {
+  addMotionKeyFractions,
+  compareMotionKeyFractions,
+  scaleMotionKeyFraction,
+} from "../exact-polynomials/motionKeyFraction";
 import { type ICorner } from "./ICorner";
 import { type INeighbor } from "./INeighbor";
-import { clipVertices } from "./clipVertices";
+import { type IPlane } from "./IPlane";
+import { type IPoint } from "./IPoint";
+import { type Scalar } from "./Scalar";
 import { cellReach } from "./cellReach";
+import { clipVertices } from "./clipVertices";
 import { dot } from "./dot";
-import { subtract } from "./subtract";
 import { roundedCorners } from "./roundedCorners";
+import { subtract } from "./subtract";
 
 export function clipCell(
   hull: readonly IPlane[],

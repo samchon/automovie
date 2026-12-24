@@ -13,10 +13,6 @@ import { frameHumanLimb } from "./frameHumanLimb";
 import { measureHumanLimb } from "./measureHumanLimb";
 import { turnHumanLimbSections } from "./turnHumanLimbSections";
 
-/** A place is found to this share of a bone, which is far below a micrometre of skin. */
-const EXACT: number = 1e-7;
-const ROUNDS: number = 40;
-
 /**
  * Lay the skin of a form round one person's bones, with the person's girths.
  *
@@ -29,14 +25,22 @@ export function prepareHumanLimbTube(
   form: IHumanLimbForm, joints: readonly AutoMovieVector3Tuple[], front: AutoMovieVector3Tuple,
   body: IHumanGirths, miss?: HumanGirthMiss, line?: AutoMovieVector3Tuple,
 ): IHumanLimbTube {
-  const straight: (place: number) => IHumanRigFrame = frameHumanLimb(joints, front);
-  const frame: typeof straight = form.reach.lean && line ? turnHumanLimbSections(straight, form.reach.lean, line) : straight;
+  const straight: (place: number) => IHumanRigFrame = frameHumanLimb(
+    joints,
+    front,
+  );
+  const frame: typeof straight = form.reach.lean && line
+    ? turnHumanLimbSections(straight, form.reach.lean, line)
+    : straight;
   const measures: IHumanLimbMeasures = measureHumanLimb(form, body);
   const skin: IHumanLimbSkin = fitHumanLimb(form, measures, miss);
   const { reach, stations } = form;
   const seat: number = reach.band?.to ?? reach.root;
-  const nearest: number = stations.reduce((best, { place }, i) =>
-    Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best, 0);
+  const nearest: number = stations.reduce(
+    (best, { place }, i) =>
+      Math.abs(place - seat) < Math.abs(stations[best]!.place - seat) ? i : best,
+    0,
+  );
   const ahead = (point: AutoMovieVector3Tuple, place: number): number => {
     const { origin, along } = frame(place);
     return V.dot(along, V.sub(point, origin));
@@ -88,3 +92,7 @@ export function prepareHumanLimbTube(
     },
   };
 }
+/** A place is found to this share of a bone, which is far below a micrometre of skin. */
+const EXACT: number = 1e-7;
+
+const ROUNDS: number = 40;

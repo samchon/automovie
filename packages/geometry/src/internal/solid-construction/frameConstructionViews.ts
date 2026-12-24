@@ -4,6 +4,7 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
 import { AutoMovieGeometryViewAxis } from "../../geometry/surface/AutoMovieGeometryViewAxis";
 import { AutoMovieGeometryViewParallelAxis } from "../../geometry/surface/AutoMovieGeometryViewParallelAxis";
 import { rollViewAxis } from "../view-loft-inputs/rollViewAxis";
@@ -11,7 +12,6 @@ import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import { constructionViewsKnots } from "./constructionViewsKnots";
 import { pointConstructionViews } from "./pointConstructionViews";
 import { vectorConstructionViews } from "./vectorConstructionViews";
-import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
 
 export function frameConstructionViews(
   axis: IAutoMovieConstructionAxis,

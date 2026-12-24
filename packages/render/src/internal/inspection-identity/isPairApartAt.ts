@@ -11,7 +11,11 @@ import { isPosedAt } from "./isPosedAt";
  * Whether the drawn surfaces of a pair are proven to have room between them at
  * one instant. False is also the answer when nothing proves it.
  */
-export function isPairApartAt(state: ILayerState, a: string, b: string): boolean {
+export function isPairApartAt(
+  state: ILayerState,
+  a: string,
+  b: string,
+): boolean {
   if (!isPosedAt(state, a) || !isPosedAt(state, b)) return false;
   const first: ICollisionPartSurface = state.collected.surfaces.get(a)!;
   const second: ICollisionPartSurface = state.collected.surfaces.get(b)!;

@@ -66,7 +66,10 @@ export function buildSubdivisionTopology(
 
   const vertexStarts: Int32Array = new Int32Array(vertexCount + 1);
   for (let c: number = 0; c < cornerCount; ++c)
-    vertexStarts[faceVertices[c]! + 1] = vertexStarts[faceVertices[c]! + 1]! + 1;
+    vertexStarts[faceVertices[c]! +
+      1] =
+      vertexStarts[faceVertices[c]! +
+      1]! + 1;
   for (let v: number = 0; v < vertexCount; ++v) {
     if (vertexStarts[v + 1] === 0)
       throw new Error(`subdivision cage vertex ${v} belongs to no face`);

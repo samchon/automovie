@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieGarmentDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieGarmentDeclaration,
+} from "@automovie/interface";
 
 import { hoodieStyle } from "../../internal/garment-hoodie/hoodieStyle";
 import { declareShirt } from "../../internal/garment-shirt/declareShirt";

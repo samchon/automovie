@@ -1,5 +1,8 @@
 import type {
-  AutoMovieEnvironmentFindingKind, IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry, IAutoMovieEnvironmentFinish,
+  AutoMovieEnvironmentFindingKind,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieEnvironmentFinish,
 } from "@automovie/interface";
 
 import { familyFinding } from "../family/familyFinding";
@@ -19,13 +22,22 @@ export function environmentLooks(
   type Path = readonly (string | number)[];
   const rows: { readonly material: string | null; readonly segments: Path; readonly names: string[] }[] = [];
   for (const { id, content } of entries) {
-    const at = (finish: Finish | undefined, ...path: Path): void => check(finish, id, path);
+    const at = (finish: Finish | undefined, ...path: Path): void => check(
+      finish,
+      id,
+      path,
+    );
     switch (content.type) {
       case "building":
         at(content.finish, "finish");
         at(content.floor, "floor");
-        for (const roof of content.roofs ?? []) at(roof.finish, "roofs", roof.id, "finish");
-        for (const level of content.levels) for (const [i, wall] of (level.walls ?? []).entries())
+        for (const roof of content.roofs ??
+          [])
+          at(roof.finish, "roofs", roof.id, "finish");
+        for (const level of content.levels) for (
+          const [i, wall] of
+          (level.walls ?? []).entries()
+        )
           at(wall.finish, "levels", level.id, "walls", i, "finish");
         break;
       case "lift":
@@ -34,20 +46,33 @@ export function environmentLooks(
         break;
       case "ride":
         at(content.rail.finish, "rail", "finish");
-        for (const station of content.stations ?? []) at(station.finish, "stations", station.id, "finish");
+        for (const station of content.stations ??
+          [])
+          at(station.finish, "stations", station.id, "finish");
         break;
       case "terrain":
         at(content.finish, "finish");
-        for (const path of content.paths ?? []) at(path.finish, "paths", path.id, "finish");
-        for (const water of content.water ?? []) at(water.finish, "water", water.id, "finish");
-        for (const stream of content.streams ?? []) at(stream.finish, "streams", stream.id, "finish");
-        for (const region of content.regions ?? []) at(region.finish, "regions", region.id, "finish");
+        for (const path of content.paths ??
+          [])
+          at(path.finish, "paths", path.id, "finish");
+        for (const water of content.water ??
+          [])
+          at(water.finish, "water", water.id, "finish");
+        for (const stream of content.streams ??
+          [])
+          at(stream.finish, "streams", stream.id, "finish");
+        for (const region of content.regions ??
+          [])
+          at(region.finish, "regions", region.id, "finish");
         break;
       case "mass":
-      case "passage": at(content.finish, "finish"); break;
+      case "passage":
+        at(content.finish, "finish");
+        break;
       case "furnishing":
       case "light":
-      case "object": break;
+      case "object":
+        break;
     }
   }
   return rows.map(({ material, segments, names }) => ({
@@ -61,9 +86,13 @@ export function environmentLooks(
   function check(finish: Finish | undefined, id: string, path: Path): void {
     if (!finish || finish.roughness !== undefined) return;
     const { material } = finish;
-    const known = typeof material === "string" ? COMMON_MATERIALS[material] : material;
+    const known = typeof material === "string"
+      ? COMMON_MATERIALS[material]
+      : material;
     if (known?.appearance?.roughness !== undefined) return;
-    const name: string | null = material === undefined ? null : materialId(material);
+    const name: string | null = material === undefined
+      ? null
+      : materialId(material);
     const place: string = [id, ...path].join("/");
     const row = rows.find((r) => r.material === name);
     if (row) row.names.push(place);

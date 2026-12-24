@@ -14,8 +14,6 @@ import { TREE_BANDS } from "./TREE_BANDS";
 import { TREE_UNITS } from "./TREE_UNITS";
 import { declareTree } from "./declareTree";
 
-type Dimension = AutoMovieArchetypeTree.Dimension;
-
 /** Declare dry biomass by species and bind each limb measurement to its authored value. */
 export function createTreeArchetype(
   params: AutoMovieArchetypeTree.IParams,
@@ -28,25 +26,20 @@ export function createTreeArchetype(
     name: AutoMovieArchetypeTree.Kind,
   ): IAutoMovieModelOption<Dimension> => ({
     choices: {
-      source: specimenChoice<Dimension>(
-        source,
-        TREE_BANDS[name],
-        TREE_UNITS,
-        {
-          crownBase: ruleLimit<Dimension>(
-            "",
-            0,
-            1,
-            "The crown begins between the ground and the tree's top.",
-          ),
-          moisture: ruleLimit<Dimension>(
-            "",
-            0,
-            null,
-            "Green wood holds its dry mass and its water.",
-          ),
-        },
-      ),
+      source: specimenChoice<Dimension>(source, TREE_BANDS[name], TREE_UNITS, {
+        crownBase: ruleLimit<Dimension>(
+          "",
+          0,
+          1,
+          "The crown begins between the ground and the tree's top.",
+        ),
+        moisture: ruleLimit<Dimension>(
+          "",
+          0,
+          null,
+          "Green wood holds its dry mass and its water.",
+        ),
+      }),
     },
   });
   const draw: IAutoMovieModelDraw<Dimension> = {
@@ -122,6 +115,8 @@ export function createTreeArchetype(
   };
   return declareTree(params, draw);
 }
+
+type Dimension = AutoMovieArchetypeTree.Dimension;
 
 /** Where the lower branches and the seats on them may lie. */
 function branchConstraints(

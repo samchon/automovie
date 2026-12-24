@@ -1,5 +1,3 @@
-import { AutoMovieGeometryBoneIndex } from "../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
-import { AutoMovieGeometryBoneNames } from "../../kinematics/skeleton/AutoMovieGeometryBoneNames";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointAxes,
@@ -11,6 +9,8 @@ import type {
   IAutoMovieSkeletonTopology,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryBoneIndex } from "../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
+import { AutoMovieGeometryBoneNames } from "../../kinematics/skeleton/AutoMovieGeometryBoneNames";
 import { AutoMovieGeometryKinematicsOperations as SharedKinematics } from "../../operations/AutoMovieGeometryKinematicsOperations";
 const indexSkeletonTopology = SharedKinematics.indexSkeletonTopology;
 const prepareResolvePose = SharedKinematics.prepareResolvePose;

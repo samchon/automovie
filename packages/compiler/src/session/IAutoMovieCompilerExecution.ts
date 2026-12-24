@@ -24,5 +24,8 @@ export namespace IAutoMovieCompilerExecution {
    * During execute and service events, register a closer to run on return or
    * throw. Nested operations close first. Other events have no duration.
    */
-  export type Observe = (event: IAutoMovieCompilerExecution, onComplete?: (close: () => void) => void) => void;
+  export type Observe = (
+    event: IAutoMovieCompilerExecution,
+    onComplete?: (close: () => void) => void,
+  ) => void;
 }

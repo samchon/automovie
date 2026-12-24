@@ -97,7 +97,10 @@ export namespace IAutoMovieRecoveryError {
   }
 
   /** A fit or refinement stopped without proving infeasibility. */
-  export interface IUndecided extends IAutoMovieErrorBase<"recovery", "undecided"> {
+  export interface IUndecided extends IAutoMovieErrorBase<
+    "recovery",
+    "undecided"
+  > {
     /** Stop cause and measured residual, bound or budget ceiling. */
     readonly value: IUndecidedValue;
   }

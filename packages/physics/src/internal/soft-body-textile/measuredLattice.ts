@@ -12,18 +12,6 @@ import type {
 import { placementError } from "../inspection/placementError";
 import { SOFT_MAX_COLLIDERS } from "../soft-body-limits/SOFT_MAX_COLLIDERS";
 
-interface IGrid {
-  id: string;
-  source: IAutoMovieMotionTextile | IAutoMovieMotionHumanSoftCord;
-  rows: number;
-  columns: number;
-  radius: number;
-  anchors: IAutoMovieSoftAnchor[];
-  place: (local: Point) => Point;
-  local: (row: number, column: number) => Point;
-  mass: (row: number, column: number) => number;
-}
-
 /** Emit each world rest point once. Solver and boundary admission follow in prepareSoftReplay. */
 export function measuredLattice({
   id, source, rows, columns, radius, anchors, place, local, mass,
@@ -59,13 +47,35 @@ export function measuredLattice({
   return {
     success: true,
     value: {
-      type: "lattice", version: 1, id, units: "meter", lattice: { rows, columns },
-      rest, mass: masses, anchors, states: [], wind: null,
+      type: "lattice",
+      version: 1,
+      id,
+      units: "meter",
+      lattice: { rows, columns },
+      rest,
+      mass: masses,
+      anchors,
+      states: [],
+      wind: null,
       solver: structuredClone(source.solver),
       colliders: structuredClone([...colliders]),
       contact: { thickness: radius, friction: source.friction },
-      selfCollision: source.type === "cord" ? source.selfCollision ?? false : true,
+      selfCollision: source.type === "cord"
+        ? (source.selfCollision ?? false)
+        : true,
       ...(source.type === "cord" && { tethers: { distance: "geodesic", stretch: 1 } }),
     },
   };
+}
+
+interface IGrid {
+  id: string;
+  source: IAutoMovieMotionTextile | IAutoMovieMotionHumanSoftCord;
+  rows: number;
+  columns: number;
+  radius: number;
+  anchors: IAutoMovieSoftAnchor[];
+  place: (local: Point) => Point;
+  local: (row: number, column: number) => Point;
+  mass: (row: number, column: number) => number;
 }

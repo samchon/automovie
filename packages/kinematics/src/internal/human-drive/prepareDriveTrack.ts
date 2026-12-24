@@ -1,15 +1,15 @@
 import {
+  AutoMovieGeometryOutwardIntervalOperations as Bounds,
   AutoMovieGeometryInterpolationOperations as Interpolation,
-  AutoMovieGeometryKeyframeSearch as Search,
   AutoMovieGeometryMath as Math3,
   AutoMovieGeometryMotionSampling as Sampling,
-  AutoMovieGeometryOutwardIntervalOperations as Bounds,
+  AutoMovieGeometryKeyframeSearch as Search,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieModelProducts as Model,
-  IAutoMovieMotionTrajectory as Trajectory,
   IAutoMovieResult as Result,
+  IAutoMovieMotionTrajectory as Trajectory,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -36,10 +36,18 @@ export function prepareDriveTrack(
     const times: Map<string, number | null> = new Map();
     for (const { name, filmSecond } of row.instants)
       times.set(name, times.has(name) ? null : filmSecond);
-    const firstKeyTime: number | null | undefined = keys.length ? times.get(keys[0]!.time) : undefined;
-    const lastKeyTime: number | null | undefined = keys.length ? times.get(keys.at(-1)!.time) : undefined;
-    const activeStart: number = typeof firstKeyTime === "number" ? firstKeyTime : start;
-    const activeEnd: number = typeof lastKeyTime === "number" ? Math.min(end, lastKeyTime) : end;
+    const firstKeyTime: number | null | undefined = keys.length
+      ? times.get(keys[0]!.time)
+      : undefined;
+    const lastKeyTime: number | null | undefined = keys.length
+      ? times.get(keys.at(-1)!.time)
+      : undefined;
+    const activeStart: number = typeof firstKeyTime === "number"
+      ? firstKeyTime
+      : start;
+    const activeEnd: number = typeof lastKeyTime === "number"
+      ? Math.min(end, lastKeyTime)
+      : end;
     if (row === previousRow) {
       if (activeStart < sameRowUntil) errors.push(...motionFailure("motion.drive", "conflict", row.action,
         "one writer per joint at a time", "Another drive still owns the articulation.", path).errors);
@@ -59,7 +67,11 @@ export function prepareDriveTrack(
       const key: (string | number)[] = [...path, "keys", i];
       if (typeof second !== "number") errors.push(...motionFailure("motion.drive", "reference", time,
         "one named action instant", "The drive instant is missing or ambiguous.", [...key, "time"]).errors);
-      else if (!(second >= start && (!points.length || second > points.at(-1)!.time)))
+      else if (
+        !(second >= start &&
+        (!points.length ||
+        second > points.at(-1)!.time))
+      )
         errors.push(...motionFailure("motion.drive", "timing", time,
           "strictly increasing drive instants", "The key has no forward time span.", [...key, "time"]).errors);
       if (travel === "forwardStop" && !axis.range) {
@@ -67,8 +79,17 @@ export function prepareDriveTrack(
           "The articulation has no forward limit.", [...path, "mechanism", "travel"]).errors);
         continue;
       }
-      const x: number = travel === "rest" ? 0 : travel === "forwardStop" ? axis.range![1] : exit + travel;
-      if (!(Math.abs(x) <= Number.MAX_VALUE && (!axis.range || (x >= axis.range[0] && x <= axis.range[1]))))
+      const x: number = travel === "rest"
+        ? 0
+        : travel === "forwardStop"
+          ? axis.range![1]
+          : exit + travel;
+      if (
+        !(Math.abs(x) <= Number.MAX_VALUE &&
+        (!axis.range ||
+        (x >= axis.range[0] &&
+        x <= axis.range[1])))
+      )
         errors.push(...motionFailure("motion.drive", "range", travel,
           "travel inside the model joint range", "The requested coordinate exceeds its travel.", [...key, "travel"]).errors);
       else if (!i && (typeof travel === "number" ? travel !== 0 : x !== exit))
@@ -98,7 +119,8 @@ export function prepareDriveTrack(
           Math.abs(width * right) <= Number.MAX_VALUE))
         return motionFailure("motion.drive", "range", keys[i]!.time, "representable drive rates",
           "The span cannot represent its interpolation or rate bound.", [...path, "keys", i]);
-      const curve: (u: number) => number = jerk ? (u) => a.x + (b.x - a.x) * jerk.share(u)
+      const curve: (u: number) => number = jerk
+        ? (u) => a.x + (b.x - a.x) * jerk.share(u)
         : Math3.prepareCubicHermiteValue(a.x, left, b.x, right, width);
       const low: number = Math.min(a.x, b.x);
       const high: number = Math.max(a.x, b.x);
@@ -117,7 +139,10 @@ export function prepareDriveTrack(
         if (second === a.time) return left;
         if (second === b.time) return right;
         if (jerk) return slope * jerk.rate((second - a.time) / width);
-        const [, h10, h01, h11] = Interpolation.cubicHermiteBasis((second - a.time) / width, 1);
+        const [, h10, h01, h11] = Interpolation.cubicHermiteBasis(
+          (second - a.time) / width,
+          1,
+        );
         return h01 * slope + h10 * left + h11 * right;
       }
       spans.push({ start: a.time, end: stop, exit, at, rate, speed });
@@ -126,7 +151,10 @@ export function prepareDriveTrack(
     }
   }
   if (errors.length) return { success: false, value: null, errors };
-  const firstAfter: (second: number) => number = Search.prepareFirstAfter(spans.length, (i) => spans[i]!.end);
+  const firstAfter: (second: number) => number = Search.prepareFirstAfter(
+    spans.length,
+    (i) => spans[i]!.end,
+  );
   return { success: true, value: {
     min, max,
     at(second) {
@@ -140,7 +168,7 @@ export function prepareDriveTrack(
       const span: IDriveSpan | undefined = spans[index];
       const previous: IDriveSpan | undefined = spans[index - 1];
       const active: IDriveSpan | undefined = span && span.start <= second ? span : undefined;
-      const value: number = active ? active.at(second) : previous?.exit ?? initial;
+      const value: number = active ? active.at(second) : (previous?.exit ?? initial);
       const right: number = active ? active.rate(second) : 0;
       const left: number = active && active.start < second ? right :
         previous?.end === second ? previous.rate(second) : 0;
@@ -148,7 +176,11 @@ export function prepareDriveTrack(
     },
     speed({ start, end }) {
       let speed: number = 0;
-      for (let i: number = firstAfter(start); i < spans.length && spans[i]!.start < end; ++i)
+      for (
+        let i: number = firstAfter(start);
+        i < spans.length && spans[i]!.start < end;
+        ++i
+      )
         speed = Math.max(speed, spans[i]!.speed);
       return speed;
     },
@@ -161,16 +193,30 @@ export function prepareDriveTrack(
     const add = Bounds.addOutwardIntervals;
     const point = Bounds.pointOutwardInterval;
     try {
-      const secant = Bounds.divideOutwardIntervals(add(point(b.x), point(-a.x)), add(point(b.time), point(-a.time)));
+      const secant = Bounds.divideOutwardIntervals(
+        add(point(b.x), point(-a.x)),
+        add(point(b.time), point(-a.time)),
+      );
       // Klampt 371bb984 Python/klampt/model/trajectory.py:2143-2145.
       // The normalized rate is proportional to u²(1-u)², maximal at 1/2.
       // Evaluate that rate directly, as the source's evmax doubles the peak.
       if (jerk) {
-        const peak = Bounds.multiplyOutwardIntervals(point(jerk.rate(0.5)), secant);
+        const peak = Bounds.multiplyOutwardIntervals(
+          point(jerk.rate(0.5)),
+          secant,
+        );
         return Math.max(Math.abs(peak[0]), Math.abs(peak[1]));
       }
-      const middle = add(Bounds.multiplyOutwardIntervals(point(3), secant), add(point(-left), point(-right)));
-      return Math.max(Math.abs(left), Math.abs(right), Math.abs(middle[0]), Math.abs(middle[1]));
+      const middle = add(
+        Bounds.multiplyOutwardIntervals(point(3), secant),
+        add(point(-left), point(-right)),
+      );
+      return Math.max(
+        Math.abs(left),
+        Math.abs(right),
+        Math.abs(middle[0]),
+        Math.abs(middle[1]),
+      );
     } catch {
       return Infinity;
     }

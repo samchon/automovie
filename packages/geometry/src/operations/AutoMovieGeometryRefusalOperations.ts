@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerRegistry, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerRegistry,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { SolverRefusal as internalSolverRefusal } from "../internal/refusal/SolverRefusal";
 import { refuseUnwritten } from "../internal/refusal/refuseUnwritten";

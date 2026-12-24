@@ -25,16 +25,37 @@ export function selectHumanHairStations(
       const low: number = rows[i - 1]!;
       const high: number = rows[i]!;
       const [a, b]: AutoMovieVector3Tuple[] = [path[low]!, path[high]!];
-      const chord: AutoMovieVector3Tuple = [b![0] - a![0], b![1] - a![1], b![2] - a![2]];
-      const square: number = Math.max(1e-16, chord[0] ** 2 + chord[1] ** 2 + chord[2] ** 2);
+      const chord: AutoMovieVector3Tuple = [
+        b![0] - a![0],
+        b![1] - a![1],
+        b![2] - a![2],
+      ];
+      const square: number = Math.max(
+        1e-16,
+        chord[0] ** 2 + chord[1] ** 2 + chord[2] ** 2,
+      );
       const span: number = arcs[high]! - arcs[low]!;
       for (let j: number = low + 1; j < high; ++j) {
-        const [x, y, z]: number[] = path[j]!.map((value: number, axis: number): number => value - a![axis]!);
-        const t: number = Math.min(1, Math.max(0, (x! * chord[0] + y! * chord[1] + z! * chord[2]) / square));
-        const off: number = Math.hypot(x! - t * chord[0], y! - t * chord[1], z! - t * chord[2]);
-        const balance: number = 2 * Math.min(arcs[j]! - arcs[low]!, arcs[high]! - arcs[j]!) / span;
+        const [x, y, z]: number[] = path[j]!.map(
+          (value: number, axis: number): number => value - a![axis]!,
+        );
+        const t: number = Math.min(
+          1,
+          Math.max(0, (x! * chord[0] + y! * chord[1] + z! * chord[2]) / square),
+        );
+        const off: number = Math.hypot(
+          x! - t * chord[0],
+          y! - t * chord[1],
+          z! - t * chord[2],
+        );
+        const balance: number = 2 * Math.min(arcs[j]! - arcs[low]!, arcs[high]! - arcs[j]!) /
+          span;
         const score: number = Math.max(off / 0.00048, span / SPACING * balance);
-        if (score > error) { error = score; where = i; chosen = j; }
+        if (score > error) {
+          error = score;
+          where = i;
+          chosen = j;
+        }
       }
     }
     if (where === 0) break;

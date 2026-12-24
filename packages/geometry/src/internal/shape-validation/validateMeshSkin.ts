@@ -26,7 +26,11 @@ export function validateMeshSkin(
   collector: IAutoMovieViolationAppendRangeSink,
   skeletonHelperNames: ReadonlySet<string> = new Set<string>(),
 ): void {
-  const stride: number | null = validateSkinWidth(skin.influences, path, collector);
+  const stride: number | null = validateSkinWidth(
+    skin.influences,
+    path,
+    collector,
+  );
   if (skin.strain !== undefined) {
     const { maximum, radii }: IAutoMovieMeshSkin.IStrain = skin.strain;
     collector.range(

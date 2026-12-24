@@ -103,12 +103,23 @@ export function declareGuitar(
   const halfAt = (below: Bind): Bind =>
     sum(scaled(0.5, nut), {
       operator: "*",
-      left: { operator: "/", left: difference(quantity<Dimension>("guitarFingerboardMidWidth"), nut), right: reach },
+      left: {
+        operator: "/",
+        left: difference(quantity<Dimension>("guitarFingerboardMidWidth"), nut),
+        right: reach,
+      },
       right: below,
     });
   /** One section square to the neck, with its middle's height. */
   const section = (y: Bind, halfWidth: Bind, halfDepth: Bind, z: Bind) =>
-    chamferedSection<Dimension>("xz", y, halfWidth, halfDepth, scaled(build.sectionChamfer, halfDepth), { x: 0, other: z });
+    chamferedSection<Dimension>(
+      "xz",
+      y,
+      halfWidth,
+      halfDepth,
+      scaled(build.sectionChamfer, halfDepth),
+      { x: 0, other: z },
+    );
   const loft = (
     id: string,
     outer: readonly (readonly IAutoMovieModelDeclaration.IBind<IAutoMovieVector3, Dimension>[])[],
@@ -153,7 +164,11 @@ export function declareGuitar(
     align: { x: "center", y: "max", z: "max" },
     offset: end === "nut"
       ? { x: scaled(side / 2, span), z: sum(board, low) }
-      : { x: scaled(side / 2, saddle), y: scaled(-1, scale), z: sum(board, tall) },
+      : {
+          x: scaled(side / 2, saddle),
+          y: scaled(-1, scale),
+          z: sum(board, tall),
+        },
   });
   const cross = (side: 1 | -1): Anchor => ({
     part: null,
@@ -325,7 +340,9 @@ export function declareGuitar(
     relations: [
       { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fingerboard"] },
       { type: "apart", things: STRINGS.map(({ id }) => id), from: ["fretWire"] },
-      { type: "apart", things: STRINGS.map(({ id }) => id), from: STRINGS.map(({ id }) => id) },
+      { type: "apart", things: STRINGS.map(({ id }) => id), from: STRINGS.map((
+        { id },
+      ) => id) },
       ...STRINGS.map(({ id }) => ({
         type: "apart" as const,
         things: [`${id}End`],

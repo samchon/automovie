@@ -4,13 +4,6 @@ import { measureGarmentPair } from "./measureGarmentPair";
 import { readGarmentPair } from "./readGarmentPair";
 
 /**
- * Metres, and share of its way, that a vertex may leave its expected way by before the
- * pairs are enumerated again. They change the cost only, never the pairs.
- */
-const MARGIN: number = 0.004;
-const DOUBT: number = 0.25;
-
-/**
  * Keep the pairs that can meet while cloth and surfaces travel together.
  *
  * Each vertex gets a box around its whole way, and two features whose boxes stay
@@ -34,7 +27,12 @@ export function prepareGarmentMovingPairs(props: {
    * `strays`, which marks some vertices of the cloth, only the boxes of those have changed
    * since the last call, and pairs without one of them may be left out.
    */
-  enumerate: (accept: GarmentPairVisitor, low: Float64Array, high: Float64Array, strays?: Uint8Array) => void;
+  enumerate: (
+    accept: GarmentPairVisitor,
+    low: Float64Array,
+    high: Float64Array,
+    strays?: Uint8Array,
+  ) => void;
 }): {
   /** Visit every pair that can enter contact range at `positions` or along `steps`. */
   visit: (accept: GarmentPairVisitor) => void;
@@ -155,7 +153,9 @@ export function prepareGarmentMovingPairs(props: {
     }
     let some: boolean = false;
     for (let v: number = 0; v < count; ++v) {
-      const stray: boolean = leaves(3 * v) || leaves(3 * v + 1) || leaves(3 * v + 2);
+      const stray: boolean = leaves(3 * v) ||
+        leaves(3 * v + 1) ||
+        leaves(3 * v + 2);
       strays[v] = stray ? 1 : 0;
       if (!stray) continue;
       some = true;
@@ -165,7 +165,10 @@ export function prepareGarmentMovingPairs(props: {
     let kept: number = 0;
     for (let i: number = 0; i < length; ++i) {
       const at: number = 4 * i;
-      if (strayed(vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, vertices[at + 3]!)) continue;
+      if (
+        strayed(vertices[at]!, vertices[at + 1]!, vertices[at + 2]!, vertices[at + 3]!)
+      )
+        continue;
       vertices.copyWithin(4 * kept, at, at + 4);
       kinds[kept] = kinds[i]!;
       offsets[kept] = offsets[i]!;
@@ -192,7 +195,8 @@ export function prepareGarmentMovingPairs(props: {
         const c: number = vertices[at + 2]!;
         const d: number = vertices[at + 3]!;
         const edges: boolean = kinds[i] === 1;
-        if (closes(slip, edges, a, b, c, d, gaps[i]!)) accept(edges, a, b, c, d, offsets[i]!, parallels[i]!);
+        if (closes(slip, edges, a, b, c, d, gaps[i]!))
+          accept(edges, a, b, c, d, offsets[i]!, parallels[i]!);
       }
     },
   };
@@ -215,3 +219,10 @@ export function prepareGarmentMovingPairs(props: {
     gaps = wider(gaps);
   }
 }
+/**
+ * Metres, and share of its way, that a vertex may leave its expected way by before the
+ * pairs are enumerated again. They change the cost only, never the pairs.
+ */
+const MARGIN: number = 0.004;
+
+const DOUBT: number = 0.25;

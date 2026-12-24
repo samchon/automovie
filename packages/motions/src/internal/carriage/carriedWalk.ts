@@ -15,7 +15,9 @@ import { carriedTravel } from "./carriedTravel";
  * The carriage is reached at `carried` and left at `carriedEnd`, and the clock lasts as
  * long as the walk.
  */
-export function carriedWalk(props: carriedWalk.IProps): IAutoMovieMotionHumanPlay {
+export function carriedWalk(
+  props: carriedWalk.IProps,
+): IAutoMovieMotionHumanPlay {
   const { name, route, carriage, more = [] } = props;
   return carriedTravel({
     name,

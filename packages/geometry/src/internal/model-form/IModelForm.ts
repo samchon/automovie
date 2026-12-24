@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieCompiledModel, IAutoMovieGeometry, IAutoMovieMotionBranch, IAutoMoviePhysicalShape,
-  IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieCompiledModel,
+  IAutoMovieGeometry,
+  IAutoMovieMotionBranch,
+  IAutoMoviePhysicalShape,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IGrowthTwigs } from "../model-vegetation/IGrowthTwigs";

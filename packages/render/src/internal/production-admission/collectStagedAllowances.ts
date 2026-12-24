@@ -3,7 +3,6 @@ import type { Mesh, Object3D } from "three";
 
 import { readRenderInspectionEntityPath } from "../inspection-identity/readRenderInspectionEntityPath";
 import { resolveContactMeshes } from "../inspection-identity/resolveContactMeshes";
-
 import type { IStagedContact } from "./IStagedContact";
 
 /**
@@ -32,9 +31,22 @@ export function collectStagedAllowances(
     }
     return known;
   }
-  return contacts.flatMap(({ a, b, depth, drawn, start, end, endInclusive }): readonly IAutoMovieSceneCollision.IAllowance[] =>
-    pathsOf(a).flatMap((first, i): readonly IAutoMovieSceneCollision.IAllowance[] =>
-      (a === b ? pathsOf(b).slice(i + 1) : pathsOf(b)).map((second): IAutoMovieSceneCollision.IAllowance => ({
-        first, second, startSeconds: start, endSeconds: end, endInclusive, maxPenetration: Math.max(0, depth + drawn),
-      }))));
+  return contacts.flatMap(
+    (
+      { a, b, depth, drawn, start, end, endInclusive },
+    ): readonly IAutoMovieSceneCollision.IAllowance[] =>
+      pathsOf(a).flatMap(
+        (first, i): readonly IAutoMovieSceneCollision.IAllowance[] =>
+          (a === b ? pathsOf(b).slice(i + 1) : pathsOf(b)).map(
+            (second): IAutoMovieSceneCollision.IAllowance => ({
+              first,
+              second,
+              startSeconds: start,
+              endSeconds: end,
+              endInclusive,
+              maxPenetration: Math.max(0, depth + drawn),
+            }),
+          ),
+      ),
+  );
 }

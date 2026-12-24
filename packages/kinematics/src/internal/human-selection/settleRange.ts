@@ -19,7 +19,10 @@ export function settleRange(
   proficiency: Context.IData<IAutoMovieProficiency> | undefined,
 ): number | undefined {
   const axis: IAutoMovieProficiency.Axis = range.axis ?? "path";
-  const level: number | undefined = skill ? Unit.smoothstep(skill.axes[axis])
+  const level: number | undefined = skill
+    ? Unit.smoothstep(skill.axes[axis])
     : proficiency && proficiencyShare(proficiency, axis);
-  return level === undefined ? undefined : share * (range.novice + (range.elite - range.novice) * level);
+  return level === undefined
+    ? undefined
+    : share * (range.novice + (range.elite - range.novice) * level);
 }

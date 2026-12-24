@@ -1,4 +1,7 @@
-import type { AutoMovieResolvedNumbers, IAutoMovieStagingCurve } from "@automovie/interface";
+import type {
+  AutoMovieResolvedNumbers,
+  IAutoMovieStagingCurve,
+} from "@automovie/interface";
 
 import type { IRelationShareChange } from "./IRelationShareChange";
 

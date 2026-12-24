@@ -12,9 +12,6 @@ import { createWheelServiceHub } from "./createWheelServiceHub";
 import { createWheelServiceWheel } from "./createWheelServiceWheel";
 import { declareWheelServicePart } from "./declareWheelServicePart";
 
-type Affordance = AutoMovieArchetypeWheelService.WrenchAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-
 /**
  * A socket with a hexagonal recess on a cranked bar.
  *
@@ -206,3 +203,6 @@ export function createWheelServiceWrench(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.WrenchAffordance;
+
+type Dimension = AutoMovieArchetypeWheelService.Dimension;

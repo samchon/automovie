@@ -10,8 +10,6 @@ import type { CarDimension } from "./CarDimension";
 import type { ICarSheet } from "./ICarSheet";
 import { viewCarAnchor } from "./viewCarAnchor";
 
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
-
 /**
  * An upright sheet along the car, whose outline runs in the car's side view: X
  * along the car from the middle of the wheelbase and Y up from the ground. A
@@ -32,9 +30,13 @@ export function declareCarPanel(
 ): ICarSheet {
   const { outer, sign, inside, thickness, ...part } = sheet;
   return {
-    part: { ...part, shape: {
+    part: {
+      ...part,
+      shape: {
         type: "extrusion",
-        outer: outer.map((corner) => ("part" in corner ? viewCarAnchor(corner) : corner)),
+        outer: outer.map((corner) => ("part" in corner
+          ? viewCarAnchor(corner)
+          : corner)),
         depth: thickness,
       },
     },
@@ -48,3 +50,5 @@ export function declareCarPanel(
     },
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

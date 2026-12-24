@@ -1,14 +1,17 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
-import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
-import { createConstructionSplitBandRefine } from "./createConstructionSplitBandRefine";
 import type {
   IAutoMovieConstructionSplitBand,
 } from "../../geometry/construction/IAutoMovieConstructionSplitBand";
 import type {
   IAutoMovieConstructionSplitBandTrace,
 } from "../../geometry/construction/IAutoMovieConstructionSplitBandTrace";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+import { createConstructionSplitBandBuild } from "./createConstructionSplitBandBuild";
+import { createConstructionSplitBandRefine } from "./createConstructionSplitBandRefine";
 
 export function createConstructionSplitBand(
   input: IAutoMovieConstructionSplitBand.IInput,

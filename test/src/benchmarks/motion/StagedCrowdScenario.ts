@@ -24,9 +24,9 @@ import type {
 } from "@automovie/interface";
 import {
   AutoMovieMotionHumanChain,
-  type AutoMovieMotionHumanChainCore,
   AutoMovieMotionHumanGait,
   AutoMovieMotionHumanPose,
+  type AutoMovieMotionHumanChainCore,
 } from "@automovie/motions";
 import { AutoMovieRenderFormation } from "@automovie/render";
 import assert from "node:assert/strict";
@@ -47,7 +47,9 @@ const ORIGIN = { x: 0, y: 0, z: 0 };
 const IDENTITY = { x: 0, y: 0, z: 0, w: 1 };
 const BODY_IDS = ["man", "woman"] as const satisfies readonly Body[];
 const location: IAutoMovieCompilerLocation = {
-  file: "test/src/benchmarks/motion/StagedCrowdScenario.ts", line: 1, column: 1,
+  file: "test/src/benchmarks/motion/StagedCrowdScenario.ts",
+  line: 1,
+  column: 1,
 };
 const yaw = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 });
 
@@ -126,7 +128,10 @@ export namespace StagedCrowdScenario {
   }
 
   /** The instant between two contact windows at which each group's second member has nodded. */
-  export const NODDED: { readonly filmSecond: number; readonly degrees: number } = { filmSecond: MIDDLE, degrees: NOD };
+  export const NODDED: { readonly filmSecond: number; readonly degrees: number } = {
+    filmSecond: MIDDLE,
+    degrees: NOD,
+  };
 
   /** Build a staged crowd specification for the requested count, seed, density, and collider mode. */
   export function specifyStagedCrowd(
@@ -167,7 +172,9 @@ export namespace StagedCrowdScenario {
 
   /** The declaration of every body the crowd holds. */
   export function prepareStagedCrowdBodies(): ReadonlyMap<Body, IAutoMovieHumanInput> {
-    return new Map(Object.entries(crowdBodies()) as [Body, IAutoMovieHumanInput][]);
+    return new Map(
+      Object.entries(crowdBodies()) as [Body, IAutoMovieHumanInput][],
+    );
   }
 
   /** Compile the foreground, the material contacts and every walker that performs together. */
@@ -187,19 +194,36 @@ export namespace StagedCrowdScenario {
     const groups = input.groupPeople.map((members) =>
       groupContacts(members, input.groupMaterial),
     );
-    const performers = people.map((person) => performer(
-      person, bodies.get(person.body)!,
-      person.to.length === 0
-        ? contactSpan(person, input.duration, undefined, movingHeads.has(person.subject))
-        : walkThrough(person),
-      String(input.seed),
-    ));
+    const performers = people.map((person) =>
+      performer(
+        person,
+        bodies.get(person.body)!,
+        person.to.length === 0
+          ? contactSpan(
+              person,
+              input.duration,
+              undefined,
+              movingHeads.has(person.subject),
+            )
+          : walkThrough(person),
+        String(input.seed),
+      ),
+    );
     const ids = people.map(({ subject }) => subject);
     const compiler = new AutoMovieCompiler();
     try {
-      const result = compiler.motion.author.prepare({
-        type: "performance", id: "crowd", location, performers, groupContacts: groups,
-      }, polygon ? { polygon: ids } : { keypoints: ids, shapes: [groupPeople[0]!.subject] });
+      const result = compiler.motion.author.prepare(
+        {
+          type: "performance",
+          id: "crowd",
+          location,
+          performers,
+          groupContacts: groups,
+        },
+        polygon
+          ? { polygon: ids }
+          : { keypoints: ids, shapes: [groupPeople[0]!.subject] },
+      );
       if (!result.success) throw new Error(JSON.stringify(result.errors));
       const performance = result.value;
       return { performance, people, groupPeople, groups, articulated };
@@ -226,22 +250,42 @@ export namespace StagedCrowdScenario {
     if (!middle.success) throw new Error(JSON.stringify(middle.errors));
     const position = ({ subject }: IPerson) =>
       middle.value.performers.find(({ id }) => id === subject)!.root.position;
-    const displacement = AutoMovieGeometryVector3.subtract(position(entered!), position(intruder!));
+    const displacement = AutoMovieGeometryVector3.subtract(
+      position(entered!),
+      position(intruder!),
+    );
     const bodies = prepareStagedCrowdBodies();
     const compiler = new AutoMovieCompiler();
     try {
       const attempted = compiler.motion.author.prepare({
-        type: "performance", id: "staged-crowd-contact-refusal", location,
-        performers: people.map((person) => performer(
-          person, bodies.get(person.body)!,
-          contactSpan(person, input.duration, person === intruder ? displacement : undefined),
-          "staged-crowd-contact-refusal",
-        )),
-        groupContacts: [{ ...group, contacts: group.contacts.map((edge, index) =>
-          index === 0 ? { ...edge, end: INVASION.start } : { ...edge, start: INVASION.end },
-        ) }],
+        type: "performance",
+        id: "staged-crowd-contact-refusal",
+        location,
+        performers: people.map((person) =>
+          performer(
+            person,
+            bodies.get(person.body)!,
+            contactSpan(
+              person,
+              input.duration,
+              person === intruder ? displacement : undefined,
+            ),
+            "staged-crowd-contact-refusal",
+          ),
+        ),
+        groupContacts: [
+          {
+            ...group,
+            contacts: group.contacts.map((edge, index) =>
+              index === 0
+                ? { ...edge, end: INVASION.start }
+                : { ...edge, start: INVASION.end },
+            ),
+          },
+        ],
       });
-      if (attempted.success) throw new Error("The intrusive native contact sequence was admitted");
+      if (attempted.success)
+        throw new Error("The intrusive native contact sequence was admitted");
       const collision = attempted.errors.find((error) =>
         "axis" in error && error.axis === "groupContacts[0]" && error.reason.includes("interpenetrate"));
       const value = collision?.value;
@@ -252,7 +296,11 @@ export namespace StagedCrowdScenario {
         !("first" in value) || !("second" in value) ||
         value.time <= INVASION.start || value.time >= INVASION.end || value.distance >= -0.01
       ) throw new Error(JSON.stringify(attempted.errors));
-      const named = new Set([value.first, value.second].map((end) => (end as { subject?: string }).subject));
+      const named = new Set(
+        [value.first, value.second].map(
+          (end) => (end as { subject?: string }).subject,
+        ),
+      );
       assert.deepEqual(named, new Set([entered!.subject, intruder!.subject]));
       assert.ok(attempted.value);
       const read = attempted.value.read({ filmSecond: value.time });
@@ -269,20 +317,31 @@ export namespace StagedCrowdScenario {
     const compiler = new AutoMovieCompiler();
     try {
       return input.formations.map(({ body, design, motions }) => {
-        const rig = compiler.model.product(bodies.get(body)!, { type: "humanoid" });
+        const rig = compiler.model.product(bodies.get(body)!, {
+          type: "humanoid",
+        });
         if (!rig.success) throw new Error(JSON.stringify(rig.errors));
         const models = new Map([
-          [body as string, backgroundModel(body, body, true, rig.value.skeleton)],
-          [`${body}-far`, backgroundModel(`${body}-far`, body, false, rig.value.skeleton)],
+          [
+            body as string,
+            backgroundModel(body, body, true, rig.value.skeleton),
+          ],
+          [
+            `${body}-far`,
+            backgroundModel(`${body}-far`, body, false, rig.value.skeleton),
+          ],
         ]);
         const compiled = AutoMovieGeometryPopulationRuntime.materializeCompiledFormation(
           { formation: design, models },
         );
         return AutoMovieRenderFormation.buildInstancedFormation({
           formation: compiled,
-          models: new Map(compiled.lod.map(({ model, runtimeModel }) => [
-            runtimeModel, models.get(model)!,
-          ])),
+          models: new Map(
+            compiled.lod.map(({ model, runtimeModel }) => [
+              runtimeModel,
+              models.get(model)!,
+            ]),
+          ),
           motions,
         });
       });
@@ -307,16 +366,26 @@ function passer(
   [z, ...rest]: readonly [number, ...number[]],
 ): StagedCrowdScenario.IPerson {
   return {
-    subject, body, x, z, yaw: rest[0]! > z ? 0 : 180, proficiency: "trained",
+    subject,
+    body,
+    x,
+    z,
+    yaw: rest[0]! > z ? 0 : 180,
+    proficiency: "trained",
     to: rest.map((next) => ({ x, y: 0, z: next })),
   };
 }
 
-function walkThrough({ subject, to }: StagedCrowdScenario.IPerson): readonly IAutoMovieMotionPerformance.IAction[] {
+function walkThrough(
+  { subject, to }: StagedCrowdScenario.IPerson,
+): readonly IAutoMovieMotionPerformance.IAction[] {
   return to.reduce(
-    (chain: AutoMovieMotionHumanChainCore, place, index) => chain.play({
-      id: `walk-${index}`, location, ...AutoMovieMotionHumanGait.walk({ to: place }),
-    }),
+    (chain: AutoMovieMotionHumanChainCore, place, index) =>
+      chain.play({
+        id: `walk-${index}`,
+        location,
+        ...AutoMovieMotionHumanGait.walk({ to: place }),
+      }),
     AutoMovieMotionHumanChain.subject(subject),
   ).actions;
 }
@@ -477,7 +546,10 @@ function formation(
         z: at.z,
         yaw: 0,
         proficiency: member % 3 === 0 ? "novice" : "trained",
-        to: [advancing(place(first.arrangement)), reforming(place(second.arrangement))],
+        to: [
+          advancing(place(first.arrangement)),
+          reforming(place(second.arrangement)),
+        ],
       };
     },
   );
@@ -491,9 +563,12 @@ function performer(
   seed: string,
 ): IAutoMovieMotionPerformance.IPerformer {
   return {
-    id: person.subject, seed, location,
+    id: person.subject,
+    seed,
+    location,
     source: {
-      type: "spawn", subject: body,
+      type: "spawn",
+      subject: body,
       frame: {
         position: { x: person.x, y: person.y ?? 0, z: person.z },
         rotation: yaw(person.yaw),
@@ -554,31 +629,57 @@ function contactSpan(
     ],
   });
   const posture = (delta: number) => ({
-    root: ORIGIN, yaw: 0, pitch: 0, roll: 0, limbs: {},
+    root: ORIGIN,
+    yaw: 0,
+    pitch: 0,
+    roll: 0,
+    limbs: {},
     joints: { head: [delta, 0, 0] as const },
   });
-  const head = nod ? AutoMovieMotionHumanPose.keys<ProbeInstant>({
-    frame: "entry", channels: ["head"],
-    keys: [
-      { time: "start", posture: posture(0) },
-      { time: "intrusion", posture: posture(NOD), stop: true },
-      { time: "end", posture: posture(0) },
-    ],
-  }) : undefined;
+  const head = nod
+    ? AutoMovieMotionHumanPose.keys<ProbeInstant>({
+        frame: "entry",
+        channels: ["head"],
+        keys: [
+          { time: "start", posture: posture(0) },
+          { time: "intrusion", posture: posture(NOD), stop: true },
+          { time: "end", posture: posture(0) },
+        ],
+      })
+    : undefined;
   return AutoMovieMotionHumanChain.subject(person.subject).play({
-    id: "probe", name: "contact-probe", location,
+    id: "probe",
+    name: "contact-probe",
+    location,
     law: {
-      type: "human", timing: { type: "input" },
+      type: "human",
+      timing: { type: "input" },
       base: { type: "entered", props: {} },
-      parts: [{ type: "inputs", name: "probe" }], policy: {},
+      parts: [{ type: "inputs", name: "probe" }],
+      policy: {},
     },
     binding: {
       timing: {
         phases: [
           { name: "opening", length: INVASION.start, fixed: true, event: false },
-          { name: "crossing", length: MIDDLE - INVASION.start, fixed: true, event: false },
-          { name: "intrusion", length: INVASION.end - MIDDLE, fixed: true, event: false },
-          { name: "return", length: duration - INVASION.end, fixed: true, event: false },
+          {
+            name: "crossing",
+            length: MIDDLE - INVASION.start,
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "intrusion",
+            length: INVASION.end - MIDDLE,
+            fixed: true,
+            event: false,
+          },
+          {
+            name: "return",
+            length: duration - INVASION.end,
+            fixed: true,
+            event: false,
+          },
         ],
       },
       groups: { probe: head === undefined ? [travel] : [travel, head] },

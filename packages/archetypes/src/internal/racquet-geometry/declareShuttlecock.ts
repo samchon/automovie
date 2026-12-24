@@ -36,7 +36,10 @@ export function declareShuttlecock(
   // part: only those stand in the frame of their own copy round the skirt.
   const base: Anchor = {
     part: null,
-    offset: { x: scaled(0.5, quantity<Dimension>("quillCircle")), y: corkHeight },
+    offset: {
+      x: scaled(0.5, quantity<Dimension>("quillCircle")),
+      y: corkHeight,
+    },
   };
   // The tip stands at the feather's length from the base's top, straight above
   // the skirt's rim.
@@ -64,7 +67,9 @@ export function declareShuttlecock(
       stop: {
         plane: {
           part: null,
-          offset: { y: difference(corkHeight, quantity<Dimension>("seatDepth")) },
+          offset: {
+            y: difference(corkHeight, quantity<Dimension>("seatDepth")),
+          },
         },
       },
     },
@@ -80,7 +85,10 @@ export function declareShuttlecock(
   };
   const section = (at: Anchor, thickness: Width, width: Width): Anchor[] =>
     ([[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] as const).map(
-      ([x, z]): Anchor => ({ ...at, offset: { x: scaled(x, thickness), z: scaled(z, width) } }),
+      ([x, z]): Anchor => ({
+        ...at,
+        offset: { x: scaled(x, thickness), z: scaled(z, width) },
+      }),
     );
   const copies = (part: string): string[] =>
     Array.from({ length: SHUTTLECOCK_FEATHERS }, (_, i) => `${part}-${i + 1}`);

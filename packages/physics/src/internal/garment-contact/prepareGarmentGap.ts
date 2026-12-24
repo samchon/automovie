@@ -2,7 +2,11 @@ import {
   AutoMovieGeometryMeshCrossingQuery,
   AutoMovieGeometryMeshSeparationOperations,
 } from "@automovie/geometry";
-import type { IAutoMovieGarmentSolver, IAutoMovieMesh, IAutoMovieMeshCrossing } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentSolver,
+  IAutoMovieMesh,
+  IAutoMovieMeshCrossing,
+} from "@automovie/interface";
 
 import { wearerContainsAnyPoint } from "../garment-wear/wearerContainsAnyPoint";
 
@@ -24,9 +28,13 @@ const ROUNDING: number = 1e-9;
  *
  * Both surfaces are read at their middle, without thickness.
  */
-export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = ({ inner, solid }) => {
+export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = (
+  { inner, solid },
+) => {
   const beneath: IAutoMovieMesh = meshOf(inner);
-  const query: AutoMovieGeometryMeshCrossingQuery = AutoMovieGeometryMeshCrossingQuery.prepare(beneath);
+  const query: AutoMovieGeometryMeshCrossingQuery = AutoMovieGeometryMeshCrossingQuery.prepare(
+    beneath,
+  );
   let surface: ReturnType<typeof surfaceOf> | undefined;
   return (outer) => {
     const cloth: IAutoMovieMesh = meshOf(outer);
@@ -40,34 +48,69 @@ export const prepareGarmentGap: IAutoMovieGarmentSolver["prepareGap"] = ({ inner
         },
       })
       .filter(({ coplanar }) => !coplanar);
-    if (!crossings.length && !(solid && wearerContainsAnyPoint(inner, cloth.positions))) {
-      const { distance, first } = locateMeshGap(surfaceOf(cloth), surface ??= surfaceOf(beneath));
+    if (
+      !crossings.length &&
+      !(solid &&
+      wearerContainsAnyPoint(inner, cloth.positions))
+    ) {
+      const { distance, first } = locateMeshGap(
+        surfaceOf(cloth),
+        surface ??= surfaceOf(beneath),
+      );
       return { distance, at: { x: first[0]!, y: first[1]!, z: first[2]! } };
     }
 
     let depth: number = 0;
     let at: readonly number[] = touched;
-    const under = pierce(cloth, beneath, crossings.map(({ triangle, other }) => [triangle, other]), -1);
-    reach(cloth, crossings.length ? under : { ends: cloth.indices!, edges: new Set() }, beneath, (distance, point) => {
-      if (distance <= depth) return;
-      depth = distance;
-      at = point;
-    });
-    const over = pierce(beneath, cloth, crossings.map(({ triangle, other }) => [other, triangle]), 1);
+    const under = pierce(
+      cloth,
+      beneath,
+      crossings.map(({ triangle, other }) => [triangle, other]),
+      -1,
+    );
+    reach(
+      cloth,
+      crossings.length ? under : { ends: cloth.indices!, edges: new Set() },
+      beneath,
+      (distance, point) => {
+        if (distance <= depth) return;
+        depth = distance;
+        at = point;
+      },
+    );
+    const over = pierce(
+      beneath,
+      cloth,
+      crossings.map(({ triangle, other }) => [other, triangle]),
+      1,
+    );
     reach(beneath, over, cloth, (distance, _, nearest) => {
       if (distance <= depth) return;
       depth = distance;
       at = nearest;
     });
-    return { distance: depth > 0 ? -depth : 0, at: { x: at[0]!, y: at[1]!, z: at[2]! } };
+    return {
+      distance: depth > 0 ? -depth : 0,
+      at: { x: at[0]!, y: at[1]!, z: at[2]! },
+    };
   };
 };
 
-function meshOf({ positions, indices }: IAutoMovieGarmentSolver.ISurface): IAutoMovieMesh {
-  return { positions: Array.from(positions), indices: Array.from(indices), normals: null, uvs: null, skin: null };
+function meshOf(
+  { positions, indices }: IAutoMovieGarmentSolver.ISurface,
+): IAutoMovieMesh {
+  return {
+    positions: Array.from(positions),
+    indices: Array.from(indices),
+    normals: null,
+    uvs: null,
+    skin: null,
+  };
 }
 
-function surfaceOf(mesh: IAutoMovieMesh): ReturnType<typeof prepareMeshGapSurface> {
+function surfaceOf(
+  mesh: IAutoMovieMesh,
+): ReturnType<typeof prepareMeshGapSurface> {
   return prepareMeshGapSurface(mesh, "A garment's surface");
 }
 
@@ -77,7 +120,9 @@ interface IPiercing {
   readonly edges: ReadonlySet<string>;
 }
 
-const keyOf = (a: number, b: number): string => (a < b ? `${a} ${b}` : `${b} ${a}`);
+const keyOf = (a: number, b: number): string => (a < b
+  ? `${a} ${b}`
+  : `${b} ${a}`);
 
 /** Find the edges of the first surface's faces that pierce the paired faces of the second. */
 function pierce(
@@ -89,7 +134,9 @@ function pierce(
   const ends: Set<number> = new Set();
   const edges: Set<string> = new Set();
   for (const [face, facing] of pairs) {
-    const [a, b, c] = [0, 1, 2].map((k) => pointOf(other, other.indices![3 * facing + k]!)) as [
+    const [a, b, c] = [0, 1, 2].map((k) =>
+      pointOf(other, other.indices![3 * facing + k]!),
+    ) as [
       number[], number[], number[],
     ];
     for (let k: number = 0; k < 3; ++k) {
@@ -98,8 +145,16 @@ function pierce(
       const [p, q] = [pointOf(mesh, from), pointOf(mesh, to)];
       const [low, high] = [volume(a, b, c, p), volume(a, b, c, q)];
       if (low * high >= 0) continue;
-      const turns: number[] = [volume(p, q, a, b), volume(p, q, b, c), volume(p, q, c, a)];
-      if (!turns.every((turn) => turn >= 0) && !turns.every((turn) => turn <= 0)) continue;
+      const turns: number[] = [
+        volume(p, q, a, b),
+        volume(p, q, b, c),
+        volume(p, q, c, a),
+      ];
+      if (
+        !turns.every((turn) => turn >= 0) &&
+        !turns.every((turn) => turn <= 0)
+      )
+        continue;
       edges.add(keyOf(from, to));
       ends.add(low * side > 0 ? from : to);
     }
@@ -112,7 +167,11 @@ function reach(
   { positions, indices }: IAutoMovieMesh,
   { ends, edges }: IPiercing,
   other: IAutoMovieMesh,
-  visit: (distance: number, point: readonly number[], nearest: readonly number[]) => void,
+  visit: (
+    distance: number,
+    point: readonly number[],
+    nearest: readonly number[],
+  ) => void,
 ): void {
   const seen: Set<number> = new Set(ends);
   if (!seen.size) return;
@@ -128,12 +187,26 @@ function reach(
   const rim: IAutoMovieMesh = rimOf(other);
   const border = rim.indices!.length ? surfaceOf(rim) : null;
   for (const vertex of seen) {
-    const point: number[] = Array.from(positions.slice(3 * vertex, 3 * vertex + 3));
-    const spot = surfaceOf({ positions: [...point, ...point, ...point], indices: [0, 1, 2], normals: null, uvs: null, skin: null });
+    const point: number[] = Array.from(
+      positions.slice(3 * vertex, 3 * vertex + 3),
+    );
+    const spot = surfaceOf({
+      positions: [...point, ...point, ...point],
+      indices: [0, 1, 2],
+      normals: null,
+      uvs: null,
+      skin: null,
+    });
     const { distance, second } = locateMeshGap(spot, surface);
-    if (border && locateMeshGap(spot, border).distance <= distance * (1 + ROUNDING)) continue;
+    if (
+      border &&
+      locateMeshGap(spot, border).distance <= distance * (1 +
+      ROUNDING)
+    )
+      continue;
     visit(distance, point, second);
-    for (const next of joined.get(vertex)!) if (!edges.has(keyOf(vertex, next))) seen.add(next);
+    for (const next of joined.get(vertex)!)
+      if (!edges.has(keyOf(vertex, next))) seen.add(next);
   }
 }
 
@@ -146,7 +219,10 @@ function rimOf(mesh: IAutoMovieMesh): IAutoMovieMesh {
     const key: string = keyOf(from, to);
     if (!single.delete(key)) single.set(key, [from, to]);
   }
-  return { ...mesh, indices: [...single.values()].flatMap(([a, b]) => [a, b, b]) };
+  return {
+    ...mesh,
+    indices: [...single.values()].flatMap(([a, b]) => [a, b, b]),
+  };
 }
 
 function pointOf({ positions }: IAutoMovieMesh, vertex: number): number[] {
@@ -154,9 +230,19 @@ function pointOf({ positions }: IAutoMovieMesh, vertex: number): number[] {
 }
 
 /** Six times the volume of a tetrahedron, positive where `d` lies on the outer side of `a b c`. */
-function volume(a: readonly number[], b: readonly number[], c: readonly number[], d: readonly number[]): number {
+function volume(
+  a: readonly number[],
+  b: readonly number[],
+  c: readonly number[],
+  d: readonly number[],
+): number {
   const [ux, uy, uz] = [b[0]! - a[0]!, b[1]! - a[1]!, b[2]! - a[2]!];
   const [vx, vy, vz] = [c[0]! - a[0]!, c[1]! - a[1]!, c[2]! - a[2]!];
   const [wx, wy, wz] = [d[0]! - a[0]!, d[1]! - a[1]!, d[2]! - a[2]!];
-  return (uy * vz - uz * vy) * wx + (uz * vx - ux * vz) * wy + (ux * vy - uy * vx) * wz;
+  return (uy * vz -
+    uz * vy) * wx +
+    (uz * vx -
+    ux * vz) * wy +
+    (ux * vy -
+    uy * vx) * wz;
 }

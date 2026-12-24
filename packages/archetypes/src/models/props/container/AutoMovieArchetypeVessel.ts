@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { VESSEL_BANDS } from "../../../internal/container-geometry/VESSEL_BANDS";
 import { VESSEL_BUILDS } from "../../../internal/container-geometry/VESSEL_BUILDS";
 import { VESSEL_COLORS } from "../../../internal/container-geometry/VESSEL_COLORS";
@@ -18,7 +19,6 @@ import { AutoMovieArchetypeAshtray } from "../household/AutoMovieArchetypeAshtra
 import { AutoMovieArchetypeCookingPot } from "../household/AutoMovieArchetypeCookingPot";
 import { AutoMovieArchetypeBowl } from "./AutoMovieArchetypeBowl";
 import { AutoMovieArchetypeVase } from "./AutoMovieArchetypeVase";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Replays saved bowls, ashtrays, cooking pots and vases. */
 export namespace AutoMovieArchetypeVessel {

@@ -1,6 +1,7 @@
+import type { IAutoMovieJointAxes } from "@automovie/interface";
+
 import { AutoMovieGeometryDefaultJointAxes } from "../../kinematics/joint/AutoMovieGeometryDefaultJointAxes";
 import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import type { IAutoMovieJointAxes } from "@automovie/interface";
 
 const normalizeClinicalJointAxes = AutoMovieGeometryKinematicsOperations.normalizeClinicalJointAxes;
 

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieMotionContactFreedom as Freedom, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieMotionContactFreedom as Freedom,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IContactTurn } from "./IContactTurn";
 
@@ -11,7 +14,8 @@ import type { IContactTurn } from "./IContactTurn";
  * @reference `IAutoMovieMotionContactFreedom`
  */
 export function contactTurn(freedom: Freedom): IContactTurn | null {
-  if (freedom.type === "fixed") return { axis: { x: 0, y: 1, z: 0 }, from: 0, to: 0, bias: 0 };
+  if (freedom.type === "fixed")
+    return { axis: { x: 0, y: 1, z: 0 }, from: 0, to: 0, bias: 0 };
   let axis: Vector;
   let from: number = -Infinity;
   let to: number = Infinity;
@@ -26,5 +30,6 @@ export function contactTurn(freedom: Freedom): IContactTurn | null {
   const length: number = V.length(axis);
   bias ??= Math.min(Math.max(0, from), to);
   return length > 0 && length < Infinity && from <= bias && bias <= to
-    ? { axis: V.scale(axis, 1 / length), from, to, bias } : null;
+    ? { axis: V.scale(axis, 1 / length), from, to, bias }
+    : null;
 }

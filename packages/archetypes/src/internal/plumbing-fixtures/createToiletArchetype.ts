@@ -10,9 +10,6 @@ import { SANITARY_CONSTRUCTION_CHINA as CHINA } from "./SANITARY_CONSTRUCTION_CH
 import { SANITARY_CONSTRUCTION_LIFT as LIFT } from "./SANITARY_CONSTRUCTION_LIFT";
 import { drawSanitary } from "./drawSanitary";
 
-type Dimension = AutoMovieArchetypeSanitary.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /** A wall-backed toilet with a hollow bowl, a seat ring and a lowering lid. */
 export function createToiletArchetype(
   params: AutoMovieArchetypeToilet.IParams,
@@ -179,6 +176,9 @@ export function createToiletArchetype(
     },
   };
 }
+type Dimension = AutoMovieArchetypeSanitary.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
 
 /** Half of each of an oval's two diameters. */
 function oval(width: Value, depth: Value) {

@@ -1,5 +1,12 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieRigFlow, IAutoMovieRigLink, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieRigFlow,
+  IAutoMovieRigLink,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IModelSource } from "./IModelSource";
 import type { IModelTree } from "./IModelTree";
@@ -27,20 +34,35 @@ export function modelFlow(
 ): readonly IAutoMovieRigLink[] {
   if (drag === null) return links;
   const measured: number = drag.coefficient * drag.area;
-  const give = (flowOf: (link: IAutoMovieRigLink) => IAutoMovieRigFlow): readonly IAutoMovieRigLink[] =>
-    links.map((link): IAutoMovieRigLink => (link.solids.length === 0 ? link : { ...link, flow: flowOf(link) }));
+  const give = (
+    flowOf: (link: IAutoMovieRigLink) => IAutoMovieRigFlow,
+  ): readonly IAutoMovieRigLink[] =>
+    links.map((link): IAutoMovieRigLink => (link.solids.length === 0
+      ? link
+      : { ...link, flow: flowOf(link) }));
   const radius: number | null = soleSphere(links);
-  if (radius !== null) return give(() => ({ face: 0, round: measured / (Math.PI * radius ** 2) }));
+  if (radius !== null)
+    return give(() => ({ face: 0, round: measured / (Math.PI * radius ** 2) }));
   if (drag.out === undefined) return links;
 
   const out: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(drag.out);
-  const [round, whole, usual]: readonly number[] = [{ face: 0 }, { face: 1 }, null].map((flow) => pushOfLinks(links, tree, out, flow));
+  const [round, whole, usual]: readonly number[] = [{ face: 0 }, { face: 1 }, null].map(
+    (flow) => pushOfLinks(links, tree, out, flow),
+  );
   // The push grows evenly with the number of the faces, so two of them tell every other one.
   const faces: number = whole! - round!;
   const own: number = (measured - round!) / faces;
   if (!(faces > 0) || own < 0) return links;
   return give(({ id }) => ({
     face: (usual! - round!) / faces,
-    sides: [{ out: AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(tree.frames.get(id)!.rotation), out), face: own }],
+    sides: [
+      {
+        out: AutoMovieGeometryQuaternion.rotateVector(
+          AutoMovieGeometryQuaternion.inverse(tree.frames.get(id)!.rotation),
+          out,
+        ),
+        face: own,
+      },
+    ],
   }));
 }

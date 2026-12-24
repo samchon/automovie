@@ -5,6 +5,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createObstacleArchetype } from "../../../internal/mounted-fixtures/createObstacleArchetype";
 import { fixtureDrawObstacle } from "../../../internal/mounted-fixtures/fixtureDrawObstacle";
 import { OBSTACLE_BANDS } from "../../../internal/outdoor-structures/OBSTACLE_BANDS";
@@ -13,7 +14,6 @@ import { AutoMovieArchetypeCrowdBarrier } from "./AutoMovieArchetypeCrowdBarrier
 import { AutoMovieArchetypeJerseyBarrier } from "./AutoMovieArchetypeJerseyBarrier";
 import { AutoMovieArchetypeRopeStanchions } from "./AutoMovieArchetypeRopeStanchions";
 import { AutoMovieArchetypeSandbag } from "./AutoMovieArchetypeSandbag";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /**
  * Creates a deterministic obstacle fixture and exposes its construction

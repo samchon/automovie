@@ -1,9 +1,8 @@
 import type { IAutoMovieAffordance } from "@automovie/interface";
 
-import { articulationJoint } from "./articulationJoint";
-import type { ILoweredJoint } from "./ILoweredJoint";
-
 import { ARTICULATION_KINDS } from "../affordance-admission/ARTICULATION_KINDS";
+import type { ILoweredJoint } from "./ILoweredJoint";
+import { articulationJoint } from "./articulationJoint";
 
 /** The joints among a model's affordances, in their order. */
 export function lowerArticulations(

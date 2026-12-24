@@ -1,6 +1,10 @@
-import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createBathtubArchetype } from "../../../internal/plumbing-fixtures/createBathtubArchetype";
+import type { AutoMovieArchetypeSanitary } from "./AutoMovieArchetypeSanitary";
 
 /** Public operations for Auto Movie Archetype Bathtub. */
 export namespace AutoMovieArchetypeBathtub {

@@ -1,9 +1,9 @@
+import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 import {
   AutoMovieRenderPass,
   type IAutoMovieRenderDrawScene,
   type IAutoMovieRenderPass,
 } from "@automovie/render";
-import type { IAutoMovieInspectionRequest } from "@automovie/interface";
 
 import { findInspectorPass } from "./findInspectorPass";
 import { messageOfInspectorError } from "./messageOfInspectorError";

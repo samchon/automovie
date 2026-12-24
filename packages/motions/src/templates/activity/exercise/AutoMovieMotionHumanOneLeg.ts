@@ -5,16 +5,16 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
+import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
 import type { exerciseClock } from "../../../internal/exercise/exerciseClock";
+import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothArms } from "../../../internal/exercise/shapes/bothArms";
 import { hanging } from "../../../internal/exercise/shapes/hanging";
+import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { ahead } from "../../../internal/exercise/stations/ahead";
 import { aside } from "../../../internal/exercise/stations/aside";
 import { entered } from "../../../internal/exercise/stations/entered";
 import { onSurface } from "../../../internal/exercise/stations/onSurface";
-import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
-import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
-import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Contact = stagedExercise.Contact;
@@ -160,15 +160,32 @@ export namespace AutoMovieMotionHumanOneLeg {
    */
   export function reverseLunge(props: ILunge): IAutoMovieMotionHumanPlay {
     const { depth = SQUARE, stride = 1, lift } = props;
-    return lunge("reverseLunge", props, {
-      pitch: UPRIGHT, joints: { leftLowerLeg: { flexion: depth }, rightLowerLeg: { flexion: depth } },
-    }, (at, works, rests) => [
-      { effector: { type: "foot", side: works }, start: at.opens, end: at.home },
+    return lunge(
+      "reverseLunge",
+      props,
       {
-        effector: { type: "foot", side: rests, point: "ball" }, kind: "pivot", target: ahead(rests, -stride), lift,
-        start: at.leave, end: `stepIn${at.n}`,
+        pitch: UPRIGHT,
+        joints: {
+          leftLowerLeg: { flexion: depth },
+          rightLowerLeg: { flexion: depth },
+        },
       },
-    ]);
+      (at, works, rests) => [
+        {
+          effector: { type: "foot", side: works },
+          start: at.opens,
+          end: at.home,
+        },
+        {
+          effector: { type: "foot", side: rests, point: "ball" },
+          kind: "pivot",
+          target: ahead(rests, -stride),
+          lift,
+          start: at.leave,
+          end: `stepIn${at.n}`,
+        },
+      ],
+    );
   }
 
   /**
@@ -202,7 +219,9 @@ export namespace AutoMovieMotionHumanOneLeg {
    * @see https://www.roguefitness.com/gb/theindex/movement-library/movement-demo-walking-lunges
    * @see https://www.outsideonline.com/health/training-performance/how-to-lunge-properly
    */
-  export function walkingLunge(props: IWalkingLunge): IAutoMovieMotionHumanPlay {
+  export function walkingLunge(
+    props: IWalkingLunge,
+  ): IAutoMovieMotionHumanPlay {
     const { side, depth = SQUARE, stride = 1, step, lift } = props;
     const worked = (n: number): AutoMovieHumanSide => working(side, true, n);
     return stagedExercise({
@@ -240,7 +259,9 @@ export namespace AutoMovieMotionHumanOneLeg {
    * @see https://www.nasm.org/resource-center/exercise-library/bulgarian-split-squat
    * @see https://pmc.ncbi.nlm.nih.gov/articles/PMC8136570/
    */
-  export function bulgarianSplitSquat(props: IBulgarianSplitSquat): IAutoMovieMotionHumanPlay {
+  export function bulgarianSplitSquat(
+    props: IBulgarianSplitSquat,
+  ): IAutoMovieMotionHumanPlay {
     const { side, bench, lift, depth = SQUARE } = props;
     const rear = AutoMovieMotionHumanSide.other(side);
     return stagedExercise({
@@ -283,7 +304,10 @@ export namespace AutoMovieMotionHumanOneLeg {
         const first = repetitions[0]!;
         const lead = working(side, alternate, 1);
         // A foot stays on the floor until it goes up as the lead one or follows.
-        const floor = (foot: AutoMovieHumanSide, n: number): string | undefined => {
+        const floor = (
+          foot: AutoMovieHumanSide,
+          n: number,
+        ): string | undefined => {
           const at = repetitions[n - 1];
           return at === undefined ? undefined : foot === working(side, alternate, n) ? at.opens : at.leave;
         };
@@ -325,17 +349,28 @@ export namespace AutoMovieMotionHumanOneLeg {
     const { depth = 125 } = props;
     // The arms reach ahead as a counterweight for the hips.
     const reach = bothArms({ flexion: 90, abduction: 0 }, 0);
-    return standing("pistolSquat", props, {
-      pitch: 0,
-      joints: {
-        rightLowerLeg: { flexion: 0 }, leftUpperLeg: { flexion: 45 }, leftLowerLeg: { flexion: 0 }, ...reach,
+    return standing(
+      "pistolSquat",
+      props,
+      {
+        pitch: 0,
+        joints: {
+          rightLowerLeg: { flexion: 0 },
+          leftUpperLeg: { flexion: 45 },
+          leftLowerLeg: { flexion: 0 },
+          ...reach,
+        },
       },
-    }, {
-      pitch: 35,
-      joints: {
-        rightLowerLeg: { flexion: depth }, leftUpperLeg: { flexion: 110 }, leftLowerLeg: { flexion: 0 }, ...reach,
+      {
+        pitch: 35,
+        joints: {
+          rightLowerLeg: { flexion: depth },
+          leftUpperLeg: { flexion: 110 },
+          leftLowerLeg: { flexion: 0 },
+          ...reach,
+        },
       },
-    });
+    );
   }
 
   /**
@@ -345,7 +380,9 @@ export namespace AutoMovieMotionHumanOneLeg {
    * @returns The set, decided at the last `bottom<n>`. It ends standing.
    * @see https://barbend.com/single-leg-romanian-deadlift/
    */
-  export function singleLegDeadlift(props: ISingleLegDeadlift): IAutoMovieMotionHumanPlay {
+  export function singleLegDeadlift(
+    props: ISingleLegDeadlift,
+  ): IAutoMovieMotionHumanPlay {
     const { pitch = 80 } = props;
     const flat = { spine: { flexion: 0 }, chest: { flexion: 0 } };
     return standing("singleLegDeadlift", props, {
@@ -369,7 +406,11 @@ export namespace AutoMovieMotionHumanOneLeg {
     name: string,
     props: ILunge,
     bottom: Shape,
-    apart: (at: exerciseClock.IRepetition, works: AutoMovieHumanSide, rests: AutoMovieHumanSide) => readonly Contact[],
+    apart: (
+      at: exerciseClock.IRepetition,
+      works: AutoMovieHumanSide,
+      rests: AutoMovieHumanSide,
+    ) => readonly Contact[],
   ): IAutoMovieMotionHumanPlay {
     const { side, step, lift, alternate } = props;
     return stagedExercise({
@@ -395,7 +436,12 @@ export namespace AutoMovieMotionHumanOneLeg {
   }
 
   /** Stand on one leg through the whole set, over the right leg as stated. */
-  function standing(name: string, props: ISet, rest: Shape, bottom: Shape): IAutoMovieMotionHumanPlay {
+  function standing(
+    name: string,
+    props: ISet,
+    rest: Shape,
+    bottom: Shape,
+  ): IAutoMovieMotionHumanPlay {
     const { side } = props;
     const free = AutoMovieMotionHumanSide.other(side);
     const mirror = side === "left" ? { mirrored: true } : {};
@@ -412,8 +458,14 @@ export namespace AutoMovieMotionHumanOneLeg {
   }
 
   /** The leg that works in repetition `n`. */
-  function working(side: AutoMovieHumanSide, alternate: boolean | undefined, n: number): AutoMovieHumanSide {
-    return alternate && n % 2 === 0 ? AutoMovieMotionHumanSide.other(side) : side;
+  function working(
+    side: AutoMovieHumanSide,
+    alternate: boolean | undefined,
+    n: number,
+  ): AutoMovieHumanSide {
+    return alternate && n % 2 === 0
+      ? AutoMovieMotionHumanSide.other(side)
+      : side;
   }
 }
 

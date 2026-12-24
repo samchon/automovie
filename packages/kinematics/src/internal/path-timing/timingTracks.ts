@@ -13,7 +13,10 @@ export function timingTracks({
   pace,
 }: Pick<AutoMovieKinematicsPathTiming.IProps, "along" | "pace">): readonly ITimingTrack[] {
   return along
-    .map((track: AutoMovieKinematicsPathTiming.ITrack, index: number): ITimingTrack => {
+    .map((
+      track: AutoMovieKinematicsPathTiming.ITrack,
+      index: number,
+    ): ITimingTrack => {
       const { curve }: AutoMovieKinematicsPathTiming.ITrack = track;
       const asked = index === 0 && pace.type === "fastest" ? pace : null;
       const gain: number = Math.min(track.acceleration ?? Infinity, asked?.acceleration ?? Infinity);
@@ -33,7 +36,9 @@ export function timingTracks({
         jerk: Math.min(track.jerk ?? Infinity, asked?.jerk ?? Infinity),
       };
     })
-    .filter(({ speed, gain, braking, jerk, along: length, squares, cubics }: ITimingTrack): boolean =>
+    .filter((
+      { speed, gain, braking, jerk, along: length, squares, cubics }: ITimingTrack,
+    ): boolean =>
       Math.min(speed, gain, braking, jerk) < Infinity &&
       // A curve that never moves bounds nothing. The first coefficient of a number is where it stands.
       !(squares.every((square: number): boolean => square === 0) &&

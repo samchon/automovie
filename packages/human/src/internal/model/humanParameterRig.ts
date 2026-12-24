@@ -48,9 +48,17 @@ export function humanParameterRig(
     return calibrate(parameters, producer);
   } catch (error) {
     return {
-      success: false, value: null,
-      errors: [humanFinding(producer, "unsupported", ["parameters"],
-        "compatible body measurements", error instanceof Error ? error.message : "Cannot calibrate the body.")],
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          producer,
+          "unsupported",
+          ["parameters"],
+          "compatible body measurements",
+          error instanceof Error ? error.message : "Cannot calibrate the body.",
+        ),
+      ],
     };
   }
 }
@@ -80,7 +88,11 @@ function calibrate(
   if (!calibrated.success) return calibrated;
   const { skeleton, bind, canonical } = calibrated.value;
   const dimensions = humanCanonicalBodyDimensions(
-    definition, sources, anatomy, 1 / 1000, "resolved",
+    definition,
+    sources,
+    anatomy,
+    1 / 1000,
+    "resolved",
   );
   // Straightening restores the feet's native orientation. Apply the same
   // ankle translation to the measured heel and ball planes.
@@ -104,5 +116,8 @@ function calibrate(
       } } : {}),
     };
   });
-  return { success: true, value: { skeleton, bind, measures: definition.measures, observations } };
+  return {
+    success: true,
+    value: { skeleton, bind, measures: definition.measures, observations },
+  };
 }

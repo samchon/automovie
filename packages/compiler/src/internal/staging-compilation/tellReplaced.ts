@@ -1,5 +1,12 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsTreeSweep } from "@automovie/kinematics";
 import { AutoMoviePhysicsBodyParting } from "@automovie/physics";
 
@@ -28,11 +35,15 @@ export function tellReplaced(
   before: readonly IAutoMovieResolvedPose.IBody[],
   after: readonly IAutoMovieResolvedPose.IBody[],
 ): void {
-  const tell = (finding: IPasses.IFinding): void => passes.tell(placeFinding(staging, change, finding));
-  const unknown: readonly string[] = [...before, ...after].flatMap(({ body }) => {
-    const { id, rig } = staging.bodies[body]!;
-    return rig.mass === null ? [id] : [];
-  });
+  const tell = (finding: IPasses.IFinding): void => passes.tell(
+    placeFinding(staging, change, finding),
+  );
+  const unknown: readonly string[] = [...before, ...after].flatMap(
+    ({ body }) => {
+      const { id, rig } = staging.bodies[body]!;
+      return rig.mass === null ? [id] : [];
+    },
+  );
   if (unknown.length > 0) {
     tell(
       stagingFinding({
@@ -47,14 +58,26 @@ export function tellReplaced(
     );
     return;
   }
-  const [old, now]: readonly [IMassState | null, IMassState | null] = [stateOf(before), stateOf(after)];
+  const [old, now]: readonly [IMassState | null, IMassState | null] = [
+    stateOf(before),
+    stateOf(after),
+  ];
   const [whole, pieces] = [massesOf(before), massesOf(after)];
   if (old === null || now === null || whole === null || pieces === null) return;
 
-  const parted: ReturnType<typeof AutoMoviePhysicsBodyParting.part> = AutoMoviePhysicsBodyParting.part({
-    whole: { ...joinMasses(whole), linear: old.velocity, angular: before[0]?.velocity?.angular ?? ZERO },
-    pieces: pieces.map((one, index) => ({ ...one, origin: after[index]!.root.position })),
-  });
+  const parted: ReturnType<typeof AutoMoviePhysicsBodyParting.part> = AutoMoviePhysicsBodyParting.part(
+    {
+      whole: {
+        ...joinMasses(whole),
+        linear: old.velocity,
+        angular: before[0]?.velocity?.angular ?? ZERO,
+      },
+      pieces: pieces.map((one, index) => ({
+        ...one,
+        origin: after[index]!.root.position,
+      })),
+    },
+  );
   if (!parted.success) {
     parted.errors.forEach(tell);
     return;
@@ -62,7 +85,10 @@ export function tellReplaced(
 
   // Two speeds agree when what differs in one second is no more than an error of a place.
   const { distance, angle } = staging.staging.tolerance;
-  const speed: number = AutoMovieGeometryVector3.distance(now.velocity, old.velocity);
+  const speed: number = AutoMovieGeometryVector3.distance(
+    now.velocity,
+    old.velocity,
+  );
   if (speed > distance)
     tell(
       stagingFinding({
@@ -76,7 +102,10 @@ export function tellReplaced(
     );
   const { inertia } = joinMasses(whole);
   const greatest: number = Math.max(inertia[0]!, inertia[1]!, inertia[2]!);
-  const missing: number = AutoMovieGeometryVector3.distance(now.turning, old.turning);
+  const missing: number = AutoMovieGeometryVector3.distance(
+    now.turning,
+    old.turning,
+  );
   // The turning speed that this angular momentum gives at least.
   if (greatest > 0 && AutoMovieGeometryMath.degrees(missing / greatest) > angle)
     tell(
@@ -90,42 +119,81 @@ export function tellReplaced(
       }),
     );
 
-  function stateOf(bodies: readonly IAutoMovieResolvedPose.IBody[]): IMassState | null {
-    const state: IAutoMovieStagingResult<IMassState> = massAt(passes, staging, { bodies }, bodies.map(({ body }) => body));
+  function stateOf(
+    bodies: readonly IAutoMovieResolvedPose.IBody[],
+  ): IMassState | null {
+    const state: IAutoMovieStagingResult<IMassState> = massAt(
+      passes,
+      staging,
+      { bodies },
+      bodies.map(({ body }) => body),
+    );
     if (!state.success) state.errors.forEach(tell);
     return state.success ? state.value : null;
   }
 
-  function massesOf(bodies: readonly IAutoMovieResolvedPose.IBody[]): readonly AutoMoviePhysicsBodyParting.IMass[] | null {
+  function massesOf(
+    bodies: readonly IAutoMovieResolvedPose.IBody[],
+  ): readonly AutoMoviePhysicsBodyParting.IMass[] | null {
     const masses: AutoMoviePhysicsBodyParting.IMass[] = [];
     for (const pose of bodies) {
-      const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree({
-        rig: staging.bodies[pose.body]!.rig, pose, want: { mass: true },
-      });
+      const swept: IAutoMovieStagingResult<AutoMovieKinematicsTreeSweep.ISweep> = passes.sweepTree(
+        {
+          rig: staging.bodies[pose.body]!.rig,
+          pose,
+          want: { mass: true },
+        },
+      );
       // `massAt` has told it already.
       if (!swept.success) return null;
       const { mass, centre, turning } = swept.value.mass!;
       const width: number = turning.length / 3;
       // Three turns of the root in degrees stand behind its three shifts.
-      const read = (row: number, column: number): number => turning[row * width + 3 + column]! / AutoMovieGeometryMath.radians(1);
-      masses.push({ mass, centre, inertia: Float64Array.of(read(0, 0), read(1, 1), read(2, 2), read(1, 2), read(2, 0), read(0, 1)) });
+      const read = (row: number, column: number): number => turning[row * width +
+        3 +
+        column]! /
+        AutoMovieGeometryMath.radians(1);
+      masses.push({
+        mass,
+        centre,
+        inertia: Float64Array.of(
+          read(0, 0),
+          read(1, 1),
+          read(2, 2),
+          read(1, 2),
+          read(2, 0),
+          read(0, 1),
+        ),
+      });
     }
     return masses;
   }
 }
 
 /** Several masses as one that stands still in itself. */
-function joinMasses(masses: readonly AutoMoviePhysicsBodyParting.IMass[]): AutoMoviePhysicsBodyParting.IMass {
+function joinMasses(
+  masses: readonly AutoMoviePhysicsBodyParting.IMass[],
+): AutoMoviePhysicsBodyParting.IMass {
   const mass: number = masses.reduce((sum, one) => sum + one.mass, 0);
   const centre: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
-    masses.reduce((sum, one) => AutoMovieGeometryVector3.addScaled(sum, one.centre, one.mass), ZERO), mass > 0 ? 1 / mass : 0,
+    masses.reduce(
+      (sum, one) =>
+        AutoMovieGeometryVector3.addScaled(sum, one.centre, one.mass),
+      ZERO,
+    ),
+    mass > 0 ? 1 / mass : 0,
   );
   const inertia: Float64Array = new Float64Array(6);
   for (const one of masses) {
-    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(one.centre, centre);
-    [y * y + z * z, z * z + x * x, x * x + y * y, -y * z, -z * x, -x * y].forEach((far, index): void => {
-      inertia[index]! += one.inertia[index]! + one.mass * far;
-    });
+    const { x, y, z }: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      one.centre,
+      centre,
+    );
+    [y * y + z * z, z * z + x * x, x * x + y * y, -y * z, -z * x, -x * y].forEach(
+      (far, index): void => {
+        inertia[index]! += one.inertia[index]! + one.mass * far;
+      },
+    );
   }
   return { mass, centre, inertia };
 }

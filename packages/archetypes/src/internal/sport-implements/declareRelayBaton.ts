@@ -9,8 +9,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeRelayBaton.Dimension;
-
 /** A smooth round tube standing on its back end, open at both. */
 export function declareRelayBaton(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -79,3 +77,5 @@ export function declareRelayBaton(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeRelayBaton.Dimension;

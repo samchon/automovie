@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeExerciseMat } from "../../models/gym/AutoMovieArchetypeExerciseMat";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -19,7 +20,8 @@ export function createExerciseMat(
   const { length, width, thickness, mass, rolled } = params;
   const stated = { length, width, thickness, mass };
   // A mat measured whole is of no catalogue size.
-  const measured = Object.values(stated).every((value) => value !== undefined) && params.size === undefined;
+  const measured = Object.values(stated).every((value) => value !== undefined) &&
+    params.size === undefined;
   return declareExerciseMat({
     family: "exerciseMat",
     units: EXERCISE_MAT_UNITS,

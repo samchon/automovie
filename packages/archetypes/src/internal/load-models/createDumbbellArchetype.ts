@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeDumbbell } from "../../models/gym/AutoMovieArchetypeDumbbell";
 import { DUMBBELL_UNITS } from "./DUMBBELL_UNITS";
 import { declareDumbbell } from "./declareDumbbell";
@@ -13,18 +14,30 @@ export function createDumbbellArchetype(
 > {
   const { handle, diameter, mass, squat } = params;
   const length = {
-    required: true, minimum: 0, maximum: null, open: "minimum", unit: "m",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
     source: "Measured handle dimensions.",
   } as const;
-  return declareDumbbell({
-    family: "dumbbell",
-    units: DUMBBELL_UNITS,
-    ...(seed === undefined ? {} : { seed }),
-    fixed: { handle, diameter, mass, squat },
-    limits: {
-      handle: length, diameter: length,
-      mass: { ...length, unit: "kg", source: "Complete dumbbell mass." },
-      squat: { ...length, unit: "", source: "Measured head thickness per radius." },
+  return declareDumbbell(
+    {
+      family: "dumbbell",
+      units: DUMBBELL_UNITS,
+      ...(seed === undefined ? {} : { seed }),
+      fixed: { handle, diameter, mass, squat },
+      limits: {
+        handle: length,
+        diameter: length,
+        mass: { ...length, unit: "kg", source: "Complete dumbbell mass." },
+        squat: {
+          ...length,
+          unit: "",
+          source: "Measured head thickness per radius.",
+        },
+      },
     },
-  }, params);
+    params,
+  );
 }

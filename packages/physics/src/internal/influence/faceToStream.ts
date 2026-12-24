@@ -22,7 +22,10 @@ export function faceToStream(
   if (sides === undefined || speed === 0) return face;
   let [shares, sum]: [number, number] = [0, 0];
   for (const { out, face: own } of sides) {
-    const cosine: number = Math.max(0, (out.x * x + out.y * y + out.z * z) / speed);
+    const cosine: number = Math.max(
+      0,
+      (out.x * x + out.y * y + out.z * z) / speed,
+    );
     shares += cosine * cosine;
     sum += cosine * cosine * own;
   }

@@ -12,7 +12,9 @@ export const MODEL_FOLIAGE_FIELD: ModelField.IRecord<IAutoMovieModelShapeFoliage
     blade: {
       fields: {
         length: MODEL_PLACE.metres,
-        widths: { list: { fields: { at: MODEL_PLACE.ratio, width: MODEL_PLACE.metres } } },
+        widths: {
+          list: { fields: { at: MODEL_PLACE.ratio, width: MODEL_PLACE.metres } },
+        },
         bend: MODEL_PLACE.degrees,
         cup: { number: "1/m" },
         twist: MODEL_PLACE.degrees,
@@ -23,7 +25,10 @@ export const MODEL_FOLIAGE_FIELD: ModelField.IRecord<IAutoMovieModelShapeFoliage
     place: {
       types: {
         ...MODEL_SCATTER_PLACE_FIELD.types,
-        twigs: { ...MODEL_SCATTER_PLACE_FIELD.types.twigs, scaled: MODEL_PLACE.fixed },
+        twigs: {
+          ...MODEL_SCATTER_PLACE_FIELD.types.twigs,
+          scaled: MODEL_PLACE.fixed,
+        },
       },
     },
     vary: {

@@ -1,37 +1,32 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryMotionSampling as Sampling,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryTransform as Transform,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { preparePairs } from "../audit/preparePairs";
 import type { IHumanAction } from "../human-action/IHumanAction";
 import { enteredLimbPole } from "../human-action/enteredLimbPole";
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
-import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { handleWraps } from "../human-custody/handleWraps";
+import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import { transverseWrap } from "../human-custody/transverseWrap";
 import { digitChains } from "../human-hand/digitChains";
 import { motionFailure } from "../motion/motionFailure";
-import { goalFrame } from "./goalFrame";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
+import { goalFrame } from "./goalFrame";
 import { rotateSwivelPole } from "./rotateSwivelPole";
-
-interface IDrawAcrossTrack {
-  readonly arm: IGoalTrack;
-  readonly contacts: readonly Reader.IContact[];
-}
 
 /**
  * Draw the straight edge of a held prop across one sounding point of a bar,
@@ -51,14 +46,20 @@ export function prepareDrawAcross(
       Number.isFinite(travel[0]) && Number.isFinite(travel[1])))
     return motionFailure("motion.drawAcross", "range", action, "valid bar share, tilt, travel and clearance",
       "The drawAcross parameters are outside their geometric domain.", [action, side]);
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const entry = row.entry;
   const ready = times.get(props.ready);
   const start = times.get(props.start);
   const end = times.get(props.end);
   const lifted = times.get(props.lifted);
   if (ready === undefined || start === undefined || end === undefined || lifted === undefined ||
-      !(entry <= ready && ready < start && start < end && end < lifted && lifted <= row.interval.end))
+      !(entry <= ready &&
+        ready < start &&
+        start < end &&
+        end < lifted &&
+        lifted <= row.interval.end))
     return motionFailure("motion.drawAcross", "timing", action, "ordered ready, start, end and lifted instants",
       "The drawAcross phases are missing or out of order.", [action, side]);
 
@@ -87,12 +88,23 @@ export function prepareDrawAcross(
       "The edge sites coincide.", [action, side, "edge"]);
   const edgeDir = V.scale(edgeVec, 1 / edgeLen);
   const edgeOut = Q.rotateVector(fromSite.rotation, { x: 0, y: 1, z: 0 });
-  const localBasis = Transform.facing({ x: 0, y: 0, z: 0 }, edgeOut, edgeDir).rotation;
+  const localBasis = Transform.facing(
+    { x: 0, y: 0, z: 0 },
+    edgeOut,
+    edgeDir,
+  ).rotation;
 
-  const barAffordance = context.props.participants?.get(bar.entity)?.affordances?.find((item) => item.id === bar.site);
+  const barAffordance = context.props.participants?.get(bar.entity)?.affordances?.find(
+    (item) => item.id === bar.site,
+  );
   const barLength = barAffordance?.length ?? 0;
-  const enteredActor = context.base(performer, { filmSecond: entry, side: entry > 0 ? "left" : "right" });
-  const barResolved = enteredActor ? goalFrame(context, bar, { filmSecond: start }, enteredActor) : undefined;
+  const enteredActor = context.base(performer, {
+    filmSecond: entry,
+    side: entry > 0 ? "left" : "right",
+  });
+  const barResolved = enteredActor
+    ? goalFrame(context, bar, { filmSecond: start }, enteredActor)
+    : undefined;
   if (!enteredActor || !barResolved)
     return motionFailure("motion.drawAcross", "reference", performer, "an entered performer",
       "The drawAcross performer has no opening pose.", [action, side]);
@@ -122,13 +134,20 @@ export function prepareDrawAcross(
     return motionFailure("motion.drawAcross", "reference", performer, "a measured entered wrist",
       "The operating arm has no entered wrist pose.", [action, side]);
 
-  const poleFor = (actor: Reader.ISubject, wristPos: Frame["position"]): Frame["position"] => {
+  const poleFor = (
+    actor: Reader.ISubject,
+    wristPos: Frame["position"],
+  ): Frame["position"] => {
     const middle = actor.bones?.[elbowIndex];
     const shoulder = actor.bones?.[shoulderIndex];
     const wrist = actor.bones?.[handIndex];
     if (elbow?.type === "forearmLevel" && shoulder && middle && wrist) {
       const sWorld = Rigid.preparePoint(actor.root)(shoulder.worldPosition);
-      const outward = Q.rotateVector(actor.root.rotation, { x: side === "left" ? 1 : -1, y: 0, z: 0 });
+      const outward = Q.rotateVector(actor.root.rotation, {
+        x: side === "left" ? 1 : -1,
+        y: 0,
+        z: 0,
+      });
       // At wrist height the elbow lies on the forearm circle about the wrist
       // and the horizontal section of the upper arm sphere. Their common
       // chord is normal to the horizontal shoulder-to-wrist line.
@@ -137,12 +156,25 @@ export function prepareDrawAcross(
       const forearm = V.distance(wrist.worldPosition, middle.worldPosition);
       const upper = V.distance(shoulder.worldPosition, middle.worldPosition);
       if (distance > 0 && forearm > 0) {
-        const along = Math.max(-forearm, Math.min(forearm,
-          (V.dot(delta, delta) + forearm * forearm - upper * upper) / (2 * distance)));
+        const along = Math.max(
+          -forearm,
+          Math.min(
+            forearm,
+            (V.dot(delta, delta) + forearm * forearm - upper * upper) / (2 * distance),
+          ),
+        );
         const normal = { x: delta.z / distance, y: 0, z: -delta.x / distance };
         const across = Math.sqrt((forearm - along) * (forearm + along));
-        const center = V.addScaled(wristPos, { x: delta.x, y: 0, z: delta.z }, along / distance);
-        return V.addScaled(center, normal, V.dot(normal, outward) < 0 ? -across : across);
+        const center = V.addScaled(
+          wristPos,
+          { x: delta.x, y: 0, z: delta.z },
+          along / distance,
+        );
+        return V.addScaled(
+          center,
+          normal,
+          V.dot(normal, outward) < 0 ? -across : across,
+        );
       }
       return V.addScaled(wristPos, outward, forearm);
     }
@@ -154,7 +186,11 @@ export function prepareDrawAcross(
   // symmetric grip may also rotate at the declared socket.
   const buildPropRot = (dirSign: 1 | -1) => {
     const worldEdgeDir = Q.rotateVector(tiltTurn, V.scale(barZ, dirSign));
-    const worldBasis = Transform.facing({ x: 0, y: 0, z: 0 }, worldEdgeOut, worldEdgeDir).rotation;
+    const worldBasis = Transform.facing(
+      { x: 0, y: 0, z: 0 },
+      worldEdgeOut,
+      worldEdgeDir,
+    ).rotation;
     return Q.multiply(worldBasis, Q.inverse(localBasis));
   };
   const wristAtWith = (
@@ -163,7 +199,9 @@ export function prepareDrawAcross(
     shareOnEdge: number,
     lift: number,
   ): Frame => {
-    const edgeLocal = V.prepareLerp(fromSite.position, toSite.position)(shareOnEdge);
+    const edgeLocal = V.prepareLerp(fromSite.position, toSite.position)(
+      shareOnEdge,
+    );
     const worldContact = V.addScaled(soundingPoint, barY, lift);
     const propPose: Frame = {
       position: V.subtract(worldContact, Q.rotateVector(propRot, edgeLocal)),
@@ -174,9 +212,12 @@ export function prepareDrawAcross(
 
   let chosenRot = buildPropRot(1);
   let chosenSwivel = 0;
-  const fit = rig.skeleton && rig.human ? prepareLimbFit(rig, `${side}Arm`) : null;
+  const fit = rig.skeleton && rig.human
+    ? prepareLimbFit(rig, `${side}Arm`)
+    : null;
   if (fit && enteredActor.bones) {
-    const basePose = enteredActor.motion?.pose ?? { skeleton: rig.skeleton!.id, root: null, joints: [] };
+    const basePose = enteredActor.motion?.pose ??
+      { skeleton: rig.skeleton!.id, root: null, joints: [] };
     const checks: readonly [number, number][] = [
       [travel[0], clearance],
       [travel[0], 0],
@@ -187,13 +228,20 @@ export function prepareDrawAcross(
       [travel[1], clearance],
     ];
     const body = rig.geometry ?? rig.segments ?? rig.profile;
-    const armBones = new Set<string>([`${side}UpperArm`, `${side}LowerArm`, `${side}Hand`,
-      ...Object.values(digitChains(side)).flat()]);
+    const armBones = new Set<string>([
+      `${side}UpperArm`,
+      `${side}LowerArm`,
+      `${side}Hand`,
+      ...Object.values(digitChains(side)).flat(),
+    ]);
     const compare = body ? preparePairs(body, null, armBones, true) : undefined;
-    const selfDepth = (bones: NonNullable<Reader.ISubject["bones"]>): number => {
+    const selfDepth = (
+      bones: NonNullable<Reader.ISubject["bones"]>,
+    ): number => {
       if (!compare) return 0;
       const frames = new Map<string, Frame>();
-      for (const bone of bones) if (bone) frames.set(bone.bone, Rigid.bone(bone));
+      for (const bone of bones)
+        if (bone) frames.set(bone.bone, Rigid.bone(bone));
       return compare(frames)?.depth ?? Infinity;
     };
     const clearLimit = Film.FILM_SELF - Film.FILM_REFINEMENT;
@@ -210,11 +258,23 @@ export function prepareDrawAcross(
         const basePole = poleFor(enteredActor, w.position);
         const bend = swivelDeg === 0
           ? basePole
-          : rotateSwivelPole(enteredActor, side, w.position, swivelDeg, basePole) ?? basePole;
-        const edgeContact = Rigid.preparePoint(w2p)(V.prepareLerp(fromSite.position, toSite.position)(s));
-        const res = fit(enteredActor.root, basePose, enteredActor.bones!, {
-          point: w.position, rotation: w.rotation, bend, reach: "exact", contact: edgeContact,
-        }, action);
+          : (rotateSwivelPole(enteredActor, side, w.position, swivelDeg, basePole) ?? basePole);
+        const edgeContact = Rigid.preparePoint(w2p)(
+          V.prepareLerp(fromSite.position, toSite.position)(s),
+        );
+        const res = fit(
+          enteredActor.root,
+          basePose,
+          enteredActor.bones!,
+          {
+            point: w.position,
+            rotation: w.rotation,
+            bend,
+            reach: "exact",
+            contact: edgeContact,
+          },
+          action,
+        );
         if (!res.success) return Infinity;
         fitted.push(res.value.bones);
       }
@@ -228,19 +288,31 @@ export function prepareDrawAcross(
     };
     const decl = context.declarations.get(edge.prop);
     const initialGrip = decl?.held?.subject === performer && decl.held.side === side && entry === 0
-      ? context.props.sites.get(edge.prop)?.get(decl.held.site) : undefined;
+      ? context.props.sites.get(edge.prop)?.get(decl.held.site)
+      : undefined;
     const gripAff = decl?.held
-      ? context.props.participants?.get(edge.prop)?.affordances?.find((item) => item.id === decl.held!.site) : undefined;
-    const adjustable = context.refineInitialGrip && (gripAff?.symmetry === "half" || gripAff?.symmetry === "round");
+      ? context.props.participants?.get(edge.prop)?.affordances?.find(
+          (item) => item.id === decl.held!.site,
+        )
+      : undefined;
+    const adjustable = context.refineInitialGrip &&
+      (gripAff?.symmetry === "half" ||
+      gripAff?.symmetry === "round");
     let bestDepth = Infinity;
-    let bestChoice: { rot: Frame["rotation"]; custody: Frame; w2p: Frame; toW: (p: Frame) => Frame; swivel: number } | undefined;
+    let bestChoice: { rot: Frame["rotation"]; custody: Frame; w2p: Frame; toW: (
+      p: Frame,
+    ) => Frame; swivel: number
+    } | undefined;
     const buildCandidates = (rot: Frame["rotation"]): Frame[] => {
       const attachments: Frame[] = [custody.frame];
       if (initialGrip && adjustable) {
         const wrist = wristAtWith(toWrist, rot, (travel[0] + travel[1]) / 2, 0);
         const world = Rigid.prepareCompose(wrist)(grip.frame);
         const pole = poleFor(enteredActor, wrist.position);
-        for (const wrap of handleWraps(side, initialGrip, { world, elbow: pole }))
+        for (
+          const wrap of
+          handleWraps(side, initialGrip, { world, elbow: pole })
+        )
           attachments.push(Rigid.inverse(wrap));
         if (gripAff?.symmetry === "round" || gripAff?.symmetry === "half") {
           const roll = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
@@ -253,7 +325,9 @@ export function prepareDrawAcross(
           const rolls = gripAff.symmetry === "round"
             ? [0, 45, -45, 90, -90, 135, -135, 180]
             : [0, 180];
-          const halfSpan = gripAff.length !== undefined && gripAff.length > 0 ? gripAff.length / 2 : 0;
+          const halfSpan = gripAff.length !== undefined && gripAff.length > 0
+            ? gripAff.length / 2
+            : 0;
           const alongs = halfSpan > 0 ? [0, -halfSpan, halfSpan] : [0];
           for (const along of alongs) {
             const shifted = along === 0
@@ -261,10 +335,15 @@ export function prepareDrawAcross(
               : Rigid.preparePoint(initialGrip)({ x: along, y: 0, z: 0 });
             for (const flip of flips) {
               for (const deg of rolls) {
-                attachments.push(Rigid.inverse({
-                  position: shifted,
-                  rotation: Q.multiply(initialGrip.rotation, Q.multiply(roll(deg), flip)),
-                }));
+                attachments.push(
+                  Rigid.inverse({
+                    position: shifted,
+                    rotation: Q.multiply(
+                      initialGrip.rotation,
+                      Q.multiply(roll(deg), flip),
+                    ),
+                  }),
+                );
               }
             }
           }
@@ -278,12 +357,21 @@ export function prepareDrawAcross(
       for (const dirSign of [1, -1] as const) {
         const rot = buildPropRot(dirSign);
         for (const candidateCustody of buildCandidates(rot)) {
-          const candidateW2P = Rigid.prepareCompose(grip.frame)(candidateCustody);
+          const candidateW2P = Rigid.prepareCompose(grip.frame)(
+            candidateCustody,
+          );
           const candidateToWrist = Rigid.prepareParent(candidateW2P);
-          const depth = scoreStroke(candidateToWrist, candidateW2P, rot, swivelDeg, bestDepth);
+          const depth = scoreStroke(
+            candidateToWrist,
+            candidateW2P,
+            rot,
+            swivelDeg,
+            bestDepth,
+          );
           if (depth < bestDepth) {
             bestDepth = depth;
-            bestChoice = { rot, custody: candidateCustody, w2p: candidateW2P, toW: candidateToWrist, swivel: swivelDeg };
+            bestChoice =
+              { rot, custody: candidateCustody, w2p: candidateW2P, toW: candidateToWrist, swivel: swivelDeg };
             if (depth === 0) break search;
           }
         }
@@ -300,14 +388,23 @@ export function prepareDrawAcross(
     }
   }
 
-  const wristAt = (propRot: Frame["rotation"], shareOnEdge: number, lift: number): Frame =>
+  const wristAt = (
+    propRot: Frame["rotation"],
+    shareOnEdge: number,
+    lift: number,
+  ): Frame =>
     wristAtWith(toWrist, propRot, shareOnEdge, lift);
 
   const readyWrist = wristAt(chosenRot, travel[0], clearance);
   const contactWrist = wristAt(chosenRot, travel[0], 0);
   const liftWrist = wristAt(chosenRot, travel[1], 0);
   const liftedWrist = wristAt(chosenRot, travel[1], clearance);
-  const approach = ready > entry ? prepareRigidPath([{ time: entry, pose: enteredWrist }, { time: ready, pose: readyWrist }]) : null;
+  const approach = ready > entry
+    ? prepareRigidPath([
+        { time: entry, pose: enteredWrist },
+        { time: ready, pose: readyWrist },
+      ])
+    : null;
   const { share } = Sampling.prepareMinimumJerk();
   const arm: IGoalTrack = {
     performer, action, held: edge.prop, limb: `${side}Arm`, start: entry, end: stop,
@@ -340,7 +437,7 @@ export function prepareDrawAcross(
       const basePole = poleFor(owner, pose.position);
       const bend = chosenSwivel === 0
         ? basePole
-        : rotateSwivelPole(owner, side, pose.position, chosenSwivel, basePole) ?? basePole;
+        : (rotateSwivelPole(owner, side, pose.position, chosenSwivel, basePole) ?? basePole);
       const contact = Rigid.preparePoint(wristToProp)(V.prepareLerp(fromSite.position, toSite.position)(edgeShare));
       return { success: true, value: {
         point: pose.position, rotation: pose.rotation, bend, reach: "exact", contact,
@@ -348,4 +445,9 @@ export function prepareDrawAcross(
     },
   };
   return { success: true, value: { arm, contacts: [] } };
+}
+
+interface IDrawAcrossTrack {
+  readonly arm: IGoalTrack;
+  readonly contacts: readonly Reader.IContact[];
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedSpan, IAutoMovieResolvedViolation } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedSpan,
+  IAutoMovieResolvedViolation,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IMovedFrame } from "./IMovedFrame";
@@ -25,14 +28,19 @@ export function spansOfRaised(
   moved: readonly IMovedFrame[],
   works: readonly Pick<ISpanWork, "knots">[],
 ): readonly IAutoMovieResolvedSpan[] {
-  const worse: readonly IAutoMovieResolvedViolation[] = worsenedMisses(settled, answers);
+  const worse: readonly IAutoMovieResolvedViolation[] = worsenedMisses(
+    settled,
+    answers,
+  );
   const isOpen = (one: IAutoMovieResolvedViolation): boolean =>
     worse.some(
       ({ statement, worst, interval: { start, end }, remains }) =>
         statement === one.statement && worst === one.worst && remains.value === one.remains.value && start === one.interval.start && end === one.interval.end,
     ) && !isTaken(one);
   return spans.flatMap((span): readonly IAutoMovieResolvedSpan[] => {
-    const own: Int32Array = span.violations.filter((number) => isOpen(violations[number]!));
+    const own: Int32Array = span.violations.filter((number) =>
+      isOpen(violations[number]!),
+    );
     return own.length === 0 ? [] : [{ ...span, violations: own }];
   });
 
@@ -40,15 +48,22 @@ export function spansOfRaised(
   function isTaken({ statement, worst }: IAutoMovieResolvedViolation): boolean {
     // All additions on one frame are answered under the first of them.
     const same: ReadonlySet<number> = new Set(
-      moved.filter(({ targets }) => targets.some((one) => one.statement === statement)).flatMap(({ targets }) => targets.map((one) => one.statement)),
+      moved.filter(({ targets }) => targets.some((one) => one.statement === statement)).flatMap(
+        ({ targets }) => targets.map((one) => one.statement),
+      ),
     );
     if (same.size === 0) return false;
-    const answersOf = ({ parts }: ISolvedKnot) => parts.flatMap((part) => part.answers.filter((answer) => same.has(answer.statement)));
+    const answersOf = ({ parts }: ISolvedKnot) => parts.flatMap((part) =>
+      part.answers.filter((answer) => same.has(answer.statement)),
+    );
     const knots: readonly ISolvedKnot[] = works
       .flatMap((work) => work.knots)
       .filter((knot) => answersOf(knot).length > 0)
       .sort((a, b) => a.second - b.second);
-    const beside: readonly (ISolvedKnot | undefined)[] = [knots.filter(({ second }) => second <= worst).at(-1), knots.find(({ second }) => second >= worst)];
+    const beside: readonly (ISolvedKnot | undefined)[] = [
+      knots.filter(({ second }) => second <= worst).at(-1),
+      knots.find(({ second }) => second >= worst),
+    ];
     return beside.some(
       (knot) =>
         knot !== undefined &&

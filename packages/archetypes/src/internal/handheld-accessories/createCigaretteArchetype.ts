@@ -5,9 +5,6 @@ import type { AutoMovieArchetypeSmoking } from "../../models/props/equipment/Aut
 import { touching } from "../contact-surfaces/touching";
 import { drawSmoking } from "./drawSmoking";
 
-/** Where the fingers hold it unless the author says: just past the filter. */
-const PINCH: number = 0.17;
-
 /** A cigarette lying along `+Z`, from its filter's end to its lit end. */
 export function createCigaretteArchetype(
   params: AutoMovieArchetypeCigarette.IParams,
@@ -94,3 +91,6 @@ export function createCigaretteArchetype(
     },
   };
 }
+
+/** Where the fingers hold it unless the author says: just past the filter. */
+const PINCH: number = 0.17;

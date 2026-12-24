@@ -1,6 +1,5 @@
 import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
-
 /**
  * Measured source section.
  *

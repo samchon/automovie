@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedSchedule } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedSchedule,
+} from "@automovie/interface";
 
 /**
  * The seconds between two moments, or `null` when nothing lies between them.
@@ -18,6 +21,9 @@ export function spanOf(
 ): IAutoMovieMotionInterval | null {
   const start: number = Math.max(seconds[from]!, seconds[0]!);
   let end: number = last;
-  for (const moment of [to, ...cuts]) if (seconds[moment]! <= end) end = seconds[moment]!;
-  return start < end || (start === end && seconds[0] === last) ? { start, end } : null;
+  for (const moment of [to, ...cuts])
+    if (seconds[moment]! <= end) end = seconds[moment]!;
+  return start < end || (start === end && seconds[0] === last)
+    ? { start, end }
+    : null;
 }

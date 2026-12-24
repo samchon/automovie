@@ -14,11 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeObstacle.Dimension;
-
-/** Straight pieces of a hanging rope; an odd count, so that the middle one lies level. */
-const PIECES: number = 9;
-
 /**
  * Two posts on round bases and a rope between their shafts, its ends level with
  * their tops. The rope is straight unless its author states how far it hangs
@@ -212,3 +207,8 @@ export function declareRopeStanchions(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeObstacle.Dimension;
+
+/** Straight pieces of a hanging rope; an odd count, so that the middle one lies level. */
+const PIECES: number = 9;

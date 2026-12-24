@@ -26,18 +26,30 @@ import { taperHumanLash } from "./taperHumanLash";
  * @param set Lashes of one side.
  * @param positions Skin of the set's generation, which every pose has to match.
  */
-export function coverHumanLashes(set: IHumanLashSet, positions: ArrayLike<number>): IHumanLashCards {
+export function coverHumanLashes(
+  set: IHumanLashSet,
+  positions: ArrayLike<number>,
+): IHumanLashCards {
   const { count, segments, rows }: IHumanLashSet = set;
   const points: number = segments + 1;
-  const lashes: readonly IHumanLashRoot[] = rows.flatMap(({ roots }: IHumanLashRow): readonly IHumanLashRoot[] => roots);
+  const lashes: readonly IHumanLashRoot[] = rows.flatMap(
+    ({ roots }: IHumanLashRow): readonly IHumanLashRoot[] => roots,
+  );
   const laid: ReturnType<typeof layHumanLashCards> = layHumanLashCards(lashes);
-  const cards: readonly IHumanHairCard[] = laid.map(({ card }: typeof laid[number]): IHumanHairCard => card);
+  const cards: readonly IHumanHairCard[] = laid.map(
+    ({ card }: typeof laid[number]): IHumanHairCard => card,
+  );
   const random: IHumanHairRandom = createHumanHairRandom(DYES);
   const strands: IHumanHairStrands = {
     count,
     points,
-    positions: Float64Array.from(lashes.flatMap(({ path }: IHumanLashRoot): number[] => [...path])),
-    radii: Float32Array.from({ length: count * points }, (_: unknown, i: number): number =>
+    positions: Float64Array.from(lashes.flatMap((
+      { path }: IHumanLashRoot,
+    ): number[] => [...path])),
+    radii: Float32Array.from({ length: count * points }, (
+      _: unknown,
+      i: number,
+    ): number =>
       lashes[Math.floor(i / points)]!.radius * taperHumanLash(i % points / segments)),
     tones: new Float32Array(count).fill(1),
     keys: Uint32Array.from({ length: count }, (): number => {
@@ -46,16 +58,26 @@ export function coverHumanLashes(set: IHumanLashSet, positions: ArrayLike<number
     }),
   };
   // Every lash is one hair, however thick.
-  const thickest: number = Math.max(...lashes.map(({ radius }: IHumanLashRoot): number => radius));
+  const thickest: number = Math.max(
+    ...lashes.map(({ radius }: IHumanLashRoot): number => radius),
+  );
   function draw(blend: IHumanHairBlend | null): IHumanHairAtlas {
     const dyes: IHumanHairRandom = createHumanHairRandom(DYES);
     const colours: Float32Array = new Float32Array(3 * count * points).fill(1);
     if (blend !== null)
       for (let lash: number = 0; lash < count; ++lash) {
         if (dyes.next() < blend.share) continue;
-        for (let k: number = 0; k < points; ++k) colours.set(blend.pigment, 3 * (points * lash + k));
+        for (let k: number = 0; k < points; ++k)
+          colours.set(blend.pigment, 3 * (points * lash + k));
       }
-    return bakeHumanHairAtlas(strands, colours, new Float32Array(count * points).fill(1), cards, SIZE, thickest);
+    return bakeHumanHairAtlas(
+      strands,
+      colours,
+      new Float32Array(count * points).fill(1),
+      cards,
+      SIZE,
+      thickest,
+    );
   }
   const { tiles }: IHumanHairAtlas = draw(null);
 
@@ -86,7 +108,10 @@ export function coverHumanLashes(set: IHumanLashSet, positions: ArrayLike<number
         });
       }
   });
-  const rails: readonly [IHumanLashRow, IHumanLashRow] = [{ ...rows[0], roots: above! }, { ...rows[1], roots: below! }];
+  const rails: readonly [IHumanLashRow, IHumanLashRow] = [
+    { ...rows[0], roots: above! },
+    { ...rows[1], roots: below! },
+  ];
   const size: number = 3 * stations * 4 * count;
   return {
     rails: {

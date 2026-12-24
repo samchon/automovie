@@ -89,7 +89,9 @@ export namespace AutoMovieCompilerStagingCompilation {
    * frame rate.
    */
   export function install(props: IProps): ICompile {
-    const passes: ReturnType<typeof registerPasses> = registerPasses(props.records);
+    const passes: ReturnType<typeof registerPasses> = registerPasses(
+      props.records,
+    );
     return (context, { staging, continues }) =>
       compileStaging({
         passes: passes(context),

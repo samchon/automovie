@@ -1,23 +1,22 @@
-import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieConstructionSplit,
   IAutoMovieGeometryError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
-import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
-
-import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
-import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
-import { cutConstructionSplitCompose } from "./cutConstructionSplitCompose";
+import { AutoMovieGeometryConstructionViews } from "../../geometry/construction/AutoMovieGeometryConstructionViews";
 import type {
   IAutoMovieConstructionSkinCut,
 } from "../../geometry/construction/IAutoMovieConstructionSkinCut";
 import type {
   IAutoMovieConstructionSplitCompose,
 } from "../../geometry/construction/IAutoMovieConstructionSplitCompose";
+import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import type { IPreparedConstructionSkinCut } from "../construction-skin/IPreparedConstructionSkinCut";
+import type { IConstructionSplitRealizeFace } from "./IConstructionSplitRealizeFace";
+import type { IConstructionSplitRealizeRail } from "./IConstructionSplitRealizeRail";
+import { cutConstructionSplitCompose } from "./cutConstructionSplitCompose";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 const CONSTRUCTION_VIEWS_SCALE = AutoMovieGeometryConstructionViews.SCALE;

@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -14,7 +14,11 @@ export function validateDemand(
   demand: Reader.IRequest,
 ): IAutoMovieResult<readonly string[], IAutoMovieCompilerFinding, null> {
   const interval: IAutoMovieMotionInterval = demand.interval ?? timingInterval;
-  if (interval.start < timingInterval.start || interval.end > timingInterval.end || interval.end < interval.start)
+  if (
+    interval.start < timingInterval.start ||
+    interval.end > timingInterval.end ||
+    interval.end < interval.start
+  )
     return motionFailure("motion.window", "range", null,
       "an interval covered by the performance", "The requested interval is outside playback.");
   const ids: readonly string[] = demand.performers ?? performers;

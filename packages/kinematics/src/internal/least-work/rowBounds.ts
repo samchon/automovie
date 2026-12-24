@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { AutoMovieKinematicsFrameReading } from "../../services/AutoMovieKinematicsFrameReading";
@@ -15,7 +18,12 @@ import { surfaceReach } from "./surfaceReach";
 import { turnVectorRate } from "./turnVectorRate";
 import { wantedVariation } from "./wantedVariation";
 
-const NONE: IRowBound = { first: Infinity, second: Infinity, fourth: Infinity, asked: null };
+const NONE: IRowBound = {
+  first: Infinity,
+  second: Infinity,
+  fourth: Infinity,
+  asked: null,
+};
 
 /**
  * Bound how fast each number of a statement between two frames changes over an interval,
@@ -48,32 +56,67 @@ export function rowBounds(
   const { staging, pieces, tracks = [] } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = one;
-  const interval: IAutoMovieMotionInterval = { start: first.second, end: last.second };
+  const interval: IAutoMovieMotionInterval = {
+    start: first.second,
+    end: last.second,
+  };
   const [a, b] = comparedFrames(one, wanted);
-  const seen = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, tracks, frame: b, in: a, interval, relations });
+  const seen = AutoMovieKinematicsFrameVariation.bound({
+    staging,
+    pieces,
+    tracks,
+    frame: b,
+    in: a,
+    interval,
+    relations,
+  });
   if (!seen.success) return seen.errors[0]!.reason;
   if (statement.type === "goal" && statement.aim.type === "measure") {
-    const bound: IRowBound | string = measureBound(props, number, seen.value, [first, last]);
+    const bound: IRowBound | string = measureBound(props, number, seen.value, [
+      first,
+      last,
+    ]);
     return typeof bound === "string" ? bound : [bound];
   }
 
   const { place } = seen.value;
-  const follows: AutoMovieKinematicsFrameVariation.IVariation | string | null = wanted === null ? null : wantedVariation(props, relations, wanted, a, interval);
+  const follows: AutoMovieKinematicsFrameVariation.IVariation | string | null = wanted === null
+    ? null
+    : wantedVariation(props, relations, wanted, a, interval);
   if (typeof follows === "string") return follows;
   const axes: Float64Array =
-    follows === null ? seen.value.axes : multiplyVariation(Float64Array.of(1, ...seen.value.axes), Float64Array.of(1, ...follows.axes)).slice(1);
+    follows === null
+      ? seen.value.axes
+      : multiplyVariation(Float64Array.of(1, ...seen.value.axes), Float64Array.of(1, ...follows.axes)).slice(
+          1,
+        );
   const degree: number = AutoMovieGeometryMath.degrees(1);
   const shift: IRowBound = {
-    first: place[0]!, second: place[1]!, fourth: place[3]! + (follows?.place[3] ?? 0),
-    asked: follows === null ? null : { first: follows.place[0]!, second: follows.place[1]! },
+    first: place[0]!,
+    second: place[1]!,
+    fourth: place[3]! + (follows?.place[3] ?? 0),
+    asked: follows === null
+      ? null
+      : { first: follows.place[0]!, second: follows.place[1]! },
   };
 
   const greatest: number =
-    Math.max(turnOf(first), turnOf(last)) * AutoMovieGeometryMath.radians(1) + (axes[0]! * (interval.end - interval.start)) / 2;
-  if (axes[0]! < Infinity && greatest === Infinity && first.rows.some(({ part, least, most }): boolean => isTurn(part) && (least !== 0 || most !== 0)))
+    Math.max(turnOf(first), turnOf(last)) * AutoMovieGeometryMath.radians(1) +
+      (axes[0]! *
+      (interval.end -
+      interval.start)) / 2;
+  if (
+    axes[0]! < Infinity &&
+    greatest === Infinity &&
+    first.rows.some((
+    { part, least, most },
+  ): boolean => isTurn(part) && (least !== 0 || most !== 0))
+  )
     return "A turn that is held away from 0 or in a range beside an open one is not bounded over time yet.";
   // Beside an open turn the others are held at 0, and the vector that misses them least is never beyond half a turn.
-  const half: number = greatest === Infinity ? Math.PI / 2 : Math.max(greatest, Math.PI) / 2;
+  const half: number = greatest === Infinity
+    ? Math.PI / 2
+    : Math.max(greatest, Math.PI) / 2;
   const below: boolean = greatest < Math.PI;
   const turn: IRowBound = {
     first: half < Math.PI ? (half / AutoMovieGeometryMath.sin(half)) * axes[0]! * degree : Infinity,
@@ -85,11 +128,26 @@ export function rowBounds(
 
   let height: IRowBound | null = null;
   if (statement.type === "relation" && statement.meet === "surfaces") {
-    const reaches: readonly (number | "ground" | null)[] = [surfaceReach(staging, a), surfaceReach(staging, b)];
-    if (reaches.includes(null)) return "How far the surface of a site reaches is not known.";
-    const other = AutoMovieKinematicsFrameVariation.bound({ staging, pieces, tracks, frame: a, in: b, interval, relations });
+    const reaches: readonly (number | "ground" | null)[] = [
+      surfaceReach(staging, a),
+      surfaceReach(staging, b),
+    ];
+    if (reaches.includes(null))
+      return "How far the surface of a site reaches is not known.";
+    const other = AutoMovieKinematicsFrameVariation.bound({
+      staging,
+      pieces,
+      tracks,
+      frame: a,
+      in: b,
+      interval,
+      relations,
+    });
     if (!other.success) return other.errors[0]!.reason;
-    const reach: number = Math.max(0, ...reaches.filter((one): one is number => typeof one === "number"));
+    const reach: number = Math.max(
+      0,
+      ...reaches.filter((one): one is number => typeof one === "number"),
+    );
     height = {
       ...NONE,
       first: Math.max(
@@ -106,7 +164,9 @@ export function rowBounds(
 
 /** The whole turn in degrees, or infinity when one of its three numbers is not read. */
 function turnOf({ rows }: ISampled): number {
-  const turns: readonly number[] = rows.filter(({ part }): boolean => isTurn(part)).map(({ value }): number => value);
+  const turns: readonly number[] = rows.filter(({ part }): boolean => isTurn(part)).map(
+    ({ value }): number => value,
+  );
   return turns.length === 3 ? Math.hypot(...turns) : Infinity;
 }
 

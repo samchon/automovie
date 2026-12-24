@@ -7,8 +7,14 @@ export function crossControls(
 ): readonly (readonly number[])[] {
   const [x, y, z] = b;
   return [
-    z!.map((value: number, index: number): number => a.y * value - a.z * y![index]!),
-    x!.map((value: number, index: number): number => a.z * value - a.x * z![index]!),
-    y!.map((value: number, index: number): number => a.x * value - a.y * x![index]!),
+    z!.map(
+      (value: number, index: number): number => a.y * value - a.z * y![index]!,
+    ),
+    x!.map(
+      (value: number, index: number): number => a.z * value - a.x * z![index]!,
+    ),
+    y!.map(
+      (value: number, index: number): number => a.x * value - a.y * x![index]!,
+    ),
   ];
 }

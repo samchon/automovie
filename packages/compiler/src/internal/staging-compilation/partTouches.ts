@@ -31,7 +31,10 @@ export function partTouches(
     const laid = timed.touches?.find(({ relation, a }) => relation !== -1 && a === touch.a);
     if (laid === undefined || touch.until !== null) return touch;
     const { statement: met } = staging.statements[laid.meeting]!;
-    if (met.type !== "meeting" || met.law.type !== "stick" || met.law.breaks === undefined) return touch;
+    if (
+      met.type !== "meeting" || met.law.type !== "stick" || met.law.breaks === undefined
+    )
+      return touch;
     motion = motion === undefined ? write() : motion;
     const { address, from, to } = staging.statements[laid.relation]!;
     const key: string = addressKey(address);

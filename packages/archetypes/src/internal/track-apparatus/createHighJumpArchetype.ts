@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHighJump } from "../../models/sport/equipment/AutoMovieArchetypeHighJump";
-import { HIGH_JUMP_BANDS } from "./HIGH_JUMP_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";
+import { HIGH_JUMP_BANDS } from "./HIGH_JUMP_BANDS";
 import { HIGH_JUMP_REFERENCE } from "./HIGH_JUMP_REFERENCE";
 import { HIGH_JUMP_RULES_SOURCE } from "./HIGH_JUMP_RULES_SOURCE";
 import { HIGH_JUMP_UNITS } from "./HIGH_JUMP_UNITS";
@@ -19,7 +19,10 @@ type Dimension = AutoMovieArchetypeHighJump.Dimension;
 type Limits = Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>>;
 
 const ABOVE = ruleLimit<Dimension>(
-  "m", 0.1, null, `${HIGH_JUMP_WA_SOURCE}, Technical Rule 27.6: the uprights at least 0.10 m above the bar`,
+  "m",
+  0.1,
+  null,
+  `${HIGH_JUMP_WA_SOURCE}, Technical Rule 27.6: the uprights at least 0.10 m above the bar`,
 );
 
 /** What the rules bound beside the bands, by kind. */
@@ -39,26 +42,13 @@ const RULE: Readonly<Record<AutoMovieArchetypeHighJump.Kind, Limits>> = {
       maximum: 0.055,
     },
     pegBacking: ruleLimit(
-      "m", 0.035, 0.04, `${HIGH_JUMP_WA_SOURCE}, Technical Rule 28.10: backings 35 to 40 mm above the pegs`,
+      "m",
+      0.035,
+      0.04,
+      `${HIGH_JUMP_WA_SOURCE}, Technical Rule 28.10: backings 35 to 40 mm above the pegs`,
     ),
   },
 };
-
-/** The sizes of a kind that a band gives, which an author's own apparatus states. */
-const own = (kind: AutoMovieArchetypeHighJump.Kind): Limits => ({
-  ...authoredLimits<Dimension>(
-    HIGH_JUMP_UNITS,
-    Object.fromEntries(
-      Object.keys(HIGH_JUMP_BANDS[kind]).map((key) => [
-        key,
-        `The specimen has a ${key}.`,
-      ]),
-    ),
-  ),
-  ...(kind === "poleVault"
-    ? { setback: ruleLimit<Dimension>("m", 0, null, "The specimen has a setback.") }
-    : {}),
-});
 
 /** Declare a high jump's or a pole vault's apparatus. */
 export function createHighJumpArchetype(
@@ -99,3 +89,19 @@ export function createHighJumpArchetype(
     params,
   );
 }
+
+/** The sizes of a kind that a band gives, which an author's own apparatus states. */
+const own = (kind: AutoMovieArchetypeHighJump.Kind): Limits => ({
+  ...authoredLimits<Dimension>(
+    HIGH_JUMP_UNITS,
+    Object.fromEntries(
+      Object.keys(HIGH_JUMP_BANDS[kind]).map((key) => [
+        key,
+        `The specimen has a ${key}.`,
+      ]),
+    ),
+  ),
+  ...(kind === "poleVault"
+    ? { setback: ruleLimit<Dimension>("m", 0, null, "The specimen has a setback.") }
+    : {}),
+});

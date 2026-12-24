@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieRigSite } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieRigSite,
+} from "@automovie/interface";
 
 import type { IReadingReport } from "./IReadingReport";
 import type { IRigLayout } from "./IRigLayout";
@@ -14,18 +17,26 @@ export function readRigFrame(
   segments: ReadingPath,
   name: string,
 ): IAutoMovieResolvedRig.IFixed | null {
-  const found: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(name);
+  const found: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(
+    name,
+  );
   if (found === undefined) {
     refuseName(report, segments, name, "a link or a site", names.frames.keys());
     return null;
   }
   if (found.kind === "link")
     return { link: places[found.index]!, transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } };
-  const owner: IAutoMovieRigSite.IOwner | null = found.kind === "site" ? rig.sites![found.index]!.on : null;
+  const owner: IAutoMovieRigSite.IOwner | null = found.kind === "site"
+    ? rig.sites![found.index]!.on
+    : null;
   if (owner?.type === "link") {
-    const link: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(owner.id);
+    const link: IRigPart<"link" | "site" | "loose"> | undefined = names.frames.get(
+      owner.id,
+    );
     // A site without its link is reported at the site.
-    return link?.kind === "link" ? { link: places[link.index]!, transform: owner.frame } : null;
+    return link?.kind === "link"
+      ? { link: places[link.index]!, transform: owner.frame }
+      : null;
   }
   addFinding(report, {
     kind: "unsupported",

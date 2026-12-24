@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerFilm, IAutoMovieStagedEvent } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerFilm,
+  IAutoMovieStagedEvent,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import { displayTime } from "../edit-clock/displayTime";
@@ -20,7 +23,13 @@ export function claimedTouch(
 ): IAutoMovieStagedEvent | string {
   const { motion, report, tolerance } = staged;
   const start: number = displayTime(binding.range.start);
-  return declaredContact(motion, report, subjects.map((id) => ({ id, body: stagedBody(staged, id) })), filmSecond,
-    window ? { start: start + window.from, end: start + window.to } :
-      { start: filmSecond - tolerance.time, end: filmSecond + tolerance.time });
+  return declaredContact(
+    motion,
+    report,
+    subjects.map((id) => ({ id, body: stagedBody(staged, id) })),
+    filmSecond,
+    window
+      ? { start: start + window.from, end: start + window.to }
+      : { start: filmSecond - tolerance.time, end: filmSecond + tolerance.time },
+  );
 }

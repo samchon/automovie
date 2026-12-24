@@ -1,4 +1,7 @@
-import type { IAutoMovieRigidTransform, IAutoMovieStagingVelocity } from "@automovie/interface";
+import type {
+  IAutoMovieRigidTransform,
+  IAutoMovieStagingVelocity,
+} from "@automovie/interface";
 
 /** A frame that moves, in the axes of another one. */
 export interface IMoving {

@@ -12,23 +12,6 @@ import type {
 import type { IHumanBodyWeightBinding } from "../body-weights/IHumanBodyWeightBinding";
 
 /**
- * Passes over the folds of a mesh of `SOURCE_VERTICES`.
- *
- * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`:
- *   the default of `passes`.
- */
-const SOURCE_PASSES: number = 18;
-
-/**
- * Vertices of the mesh those passes were set on, the first level of detail of
- * the Momentum Human Rig.
- *
- * @reference Meta MHR eaa6b64da2 (Apache-2.0),
- *   `tools/mhr_smpl_conversion/conversion.py`, `_NUM_VERTICES_MHR_LOD1`.
- */
-const SOURCE_VERTICES: number = 18_439;
-
-/**
  * Place the folds of a Human's skin that a pose works.
  *
  * They are the crotch, the armpits, the backs of the knees and the groins. Each
@@ -156,9 +139,14 @@ export function deriveHumanSkinFolds(
     return [x, y, z];
   }
 
-  function lengthOf(from: AutoMovieHumanoidBone, to: AutoMovieHumanoidBone): number {
+  function lengthOf(
+    from: AutoMovieHumanoidBone,
+    to: AutoMovieHumanoidBone,
+  ): number {
     const end: number[] = placeOf(to);
-    return Math.hypot(...placeOf(from).map((x: number, k: number): number => end[k]! - x));
+    return Math.hypot(
+      ...placeOf(from).map((x: number, k: number): number => end[k]! - x),
+    );
   }
 
   /** The skin first met from inside the body. */
@@ -193,6 +181,23 @@ export function deriveHumanSkinFolds(
     };
   }
 }
+
+/**
+ * Passes over the folds of a mesh of `SOURCE_VERTICES`.
+ *
+ * @reference Humanoit ab8ca9cfab (MIT), `src/body/creases.js`, `makeFairing`:
+ *   the default of `passes`.
+ */
+const SOURCE_PASSES: number = 18;
+
+/**
+ * Vertices of the mesh those passes were set on, the first level of detail of
+ * the Momentum Human Rig.
+ *
+ * @reference Meta MHR eaa6b64da2 (Apache-2.0),
+ *   `tools/mhr_smpl_conversion/conversion.py`, `_NUM_VERTICES_MHR_LOD1`.
+ */
+const SOURCE_VERTICES: number = 18_439;
 
 /** Where the skin is met from a joint, and how far from it. */
 interface IMeeting {

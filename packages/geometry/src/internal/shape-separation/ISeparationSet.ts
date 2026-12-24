@@ -1,4 +1,7 @@
-import type { IAutoMovieModelProducts, IAutoMoviePhysicalShape } from "@automovie/interface";
+import type {
+  IAutoMovieModelProducts,
+  IAutoMoviePhysicalShape,
+} from "@automovie/interface";
 
 import type { ISeparation } from "./ISeparation";
 import type { ISeparationHalfSpace } from "./ISeparationHalfSpace";
@@ -15,9 +18,17 @@ export interface ISeparationSet {
    * @param band Metres, one for all or one for each pair.
    * @param excludes Leaves a pair out of this call, such as a declared contact.
    */
-  near(placements: readonly Float64Array[], band: number | Float64Array, excludes?: (pair: ISeparationSet.IPair) => boolean): number[];
+  near(
+    placements: readonly Float64Array[],
+    band: number | Float64Array,
+    excludes?: (pair: ISeparationSet.IPair) => boolean,
+  ): number[];
   /** Read one pair, however far apart it is. */
-  read(pair: number, placements: readonly Float64Array[], out: ISeparation): void;
+  read(
+    pair: number,
+    placements: readonly Float64Array[],
+    out: ISeparation,
+  ): void;
 }
 
 /** Companion types of {@link ISeparationSet}. */

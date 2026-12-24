@@ -25,6 +25,9 @@ export function deriveRecoveryMapTolerance(
   }
   const count: number = Math.max(1, verticesMm.length);
   // A coarse tolerance still keeps a shift below the mean share of one vertex.
-  const share: number = Math.min(1 / count, extent > 0 ? toleranceMm / extent : 1);
+  const share: number = Math.min(
+    1 / count,
+    extent > 0 ? toleranceMm / extent : 1,
+  );
   return Math.max(share / count, Number.EPSILON * count);
 }

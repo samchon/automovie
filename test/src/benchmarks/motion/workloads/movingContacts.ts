@@ -57,10 +57,15 @@ export const movingContacts: IMotionWorkload<ISource> = {
       "../../../../packages/physics/src/internal/continuous-contact/CONTACT_IMPACT_SCAN_RESOLUTION.ts",
     ).CONTACT_IMPACT_SCAN_RESOLUTION,
   }),
-  async run({ geometry, physics, tolerance }: ISource, { input, seed, report }: IMotionWorkload.ITrial): Promise<void> {
+  async run(
+    { geometry, physics, tolerance }: ISource,
+    { input, seed, report }: IMotionWorkload.ITrial,
+  ): Promise<void> {
     const count: number = Number(input.count);
     const layout: typeof LAYOUTS[keyof typeof LAYOUTS] = LAYOUTS[input.layout as keyof typeof LAYOUTS];
-    const places: IAutoMovieVector3[] = place(layout, count, (index: number): number =>
+    const places: IAutoMovieVector3[] = place(layout, count, (
+      index: number,
+    ): number =>
       geometry.AutoMovieGeometryMath.seededValue(seed, index));
     const bodies: IAutoMovieResolveContactEvents.IBody[] = places.map(target);
     const weapons: IAutoMovieResolveContactEvents.IWeapon[] = places.map(mover);
@@ -86,9 +91,14 @@ export const movingContacts: IMotionWorkload<ISource> = {
     const former: readonly IEvent[] = base.events as readonly IEvent[];
     const latter: readonly IEvent[] = head.events as readonly IEvent[];
     const named = (events: readonly IEvent[]): string =>
-      JSON.stringify(events.map(({ mover, against }: IEvent): [string, string] => [mover, against]));
+      JSON.stringify(events.map((
+        { mover, against }: IEvent,
+      ): [string, string] => [mover, against]));
     if (named(former) !== named(latter)) return ["the contacts differ"];
-    return former.flatMap(({ mover, against, time }: IEvent, index: number): string[] => {
+    return former.flatMap((
+      { mover, against, time }: IEvent,
+      index: number,
+    ): string[] => {
       const apart: number = Math.abs(latter[index]!.time - time);
       return apart > (head.tolerance as number) ? [`${mover} meets ${against} ${apart} s apart`] : [];
     });
@@ -101,8 +111,14 @@ function place(
   random: (index: number) => number,
 ): IAutoMovieVector3[] {
   const side: number = layout.pair > 0 ? 2 : 1;
-  const columns: number = Math.max(2, Math.ceil(Math.sqrt(Math.ceil(count / side))));
-  return Array.from({ length: count }, (_: unknown, index: number): IAutoMovieVector3 => {
+  const columns: number = Math.max(
+    2,
+    Math.ceil(Math.sqrt(Math.ceil(count / side))),
+  );
+  return Array.from({ length: count }, (
+    _: unknown,
+    index: number,
+  ): IAutoMovieVector3 => {
     const cell: number = Math.floor(index / side);
     return {
       x: cell % columns * layout.spacing + index % side * layout.pair + (random(index * 2) - 0.5) * layout.jitter,
@@ -112,8 +128,15 @@ function place(
   });
 }
 
-function target(at: IAutoMovieVector3, index: number): IAutoMovieResolveContactEvents.IBody {
-  const bounds: IAutoMovieResolveContactEvents.IBounds = around(at, at, TARGET_RADIUS);
+function target(
+  at: IAutoMovieVector3,
+  index: number,
+): IAutoMovieResolveContactEvents.IBody {
+  const bounds: IAutoMovieResolveContactEvents.IBounds = around(
+    at,
+    at,
+    TARGET_RADIUS,
+  );
   return {
     id: `target-${index}`,
     distance: ({ x, y, z }: IAutoMovieVector3): number => Math.hypot(x - at.x, y - at.y, z - at.z) - TARGET_RADIUS,
@@ -123,11 +146,17 @@ function target(at: IAutoMovieVector3, index: number): IAutoMovieResolveContactE
 }
 
 /** A sphere that leaves its own target and goes straight for a second, each second one the other way. */
-function mover(at: IAutoMovieVector3, index: number): IAutoMovieResolveContactEvents.IWeapon {
+function mover(
+  at: IAutoMovieVector3,
+  index: number,
+): IAutoMovieResolveContactEvents.IWeapon {
   const way: number = index % 2 === 0 ? 1 : -1;
   const start: number = at.x + way * (TARGET_RADIUS + MOVER_RADIUS + 0.05);
   const position = (time: number): IAutoMovieVector3 =>
-    ({ ...at, x: start + way * TRAVEL * Math.max(0, Math.min(1, time / DURATION)) });
+    ({
+      ...at,
+      x: start + way * TRAVEL * Math.max(0, Math.min(1, time / DURATION)),
+    });
   return {
     id: `mover-${index}`,
     owner: `target-${index}`,
@@ -136,15 +165,30 @@ function mover(at: IAutoMovieVector3, index: number): IAutoMovieResolveContactEv
     end: DURATION,
     position,
     speed: () => (): number => TRAVEL / DURATION,
-    bounds: (from: number, to: number): IAutoMovieResolveContactEvents.IBounds =>
+    bounds: (
+      from: number,
+      to: number,
+    ): IAutoMovieResolveContactEvents.IBounds =>
       around(position(from), position(to), MOVER_RADIUS),
   };
 }
 
 /** The box about a sphere at two places. */
-function around(a: IAutoMovieVector3, b: IAutoMovieVector3, radius: number): IAutoMovieResolveContactEvents.IBounds {
+function around(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+  radius: number,
+): IAutoMovieResolveContactEvents.IBounds {
   return {
-    min: { x: Math.min(a.x, b.x) - radius, y: Math.min(a.y, b.y) - radius, z: Math.min(a.z, b.z) - radius },
-    max: { x: Math.max(a.x, b.x) + radius, y: Math.max(a.y, b.y) + radius, z: Math.max(a.z, b.z) + radius },
+    min: {
+      x: Math.min(a.x, b.x) - radius,
+      y: Math.min(a.y, b.y) - radius,
+      z: Math.min(a.z, b.z) - radius,
+    },
+    max: {
+      x: Math.max(a.x, b.x) + radius,
+      y: Math.max(a.y, b.y) + radius,
+      z: Math.max(a.z, b.z) + radius,
+    },
   };
 }

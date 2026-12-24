@@ -2,6 +2,7 @@ import {
   AutoMovieGeometryMath,
   AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
+
 import type { IOrbitAscentFlight } from "./IOrbitAscentFlight";
 
 /** Bound the convex vertical burn at its lowest endpoint or zero velocity. */

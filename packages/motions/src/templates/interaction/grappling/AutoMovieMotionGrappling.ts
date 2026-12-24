@@ -65,7 +65,11 @@ export namespace AutoMovieMotionGrappling {
   export function clinch(props: IClinch): IAutoMovieStagingGroup {
     return act(props, (given) => ({
       ...taking(props, given),
-      moments: [...closing(given), comes("leaves", at("closed"), given.lasts), returned(props.location, at("leaves"), given.returns).end],
+      moments: [
+        ...closing(given),
+        comes("leaves", at("closed"), given.lasts),
+        returned(props.location, at("leaves"), given.returns).end,
+      ],
     }));
   }
 
@@ -121,26 +125,40 @@ export namespace AutoMovieMotionGrappling {
         moments: [
           ...closing(given),
           ...(outcome.type === "denied" ? [comes("leaves", at("closed"), outcome.lasts)] : [
-            comesLast("moved", outcome.places.map((_: AutoMovieMotionReach.IThrough.IPlace, index: number) => at(`way/moves${index}/arrival`))),
+            comesLast("moved", outcome.places.map((
+              _: AutoMovieMotionReach.IThrough.IPlace,
+              index: number,
+            ) => at(`way/moves${index}/arrival`))),
             follows("leaves", at("moved"), outcome.stays),
           ]),
           returned(location, at("leaves"), returns).end,
         ],
         way: [
           ...taken.way,
-          ...(outcome.type === "denied" ? [] : outcome.places.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft =>
+          ...(outcome.type === "denied" ? [] : outcome.places.map((
+            place: AutoMovieMotionReach.IThrough.IPlace,
+            index: number,
+          ): StatementDraft =>
             brought(`moves${index}`, location, at("closed"), place, at("leaves")))),
         ],
       };
     });
   }
 
-  function closing({ arrives, loads }: Omit<ITakesHold, "id" | "location">): readonly StatementDraft[] {
-    return [comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads)];
+  function closing(
+    { arrives, loads }: Omit<ITakesHold, "id" | "location">,
+  ): readonly StatementDraft[] {
+    return [
+      comes("contact", at("begin"), arrives),
+      follows("closed", at("contact"), loads),
+    ];
   }
 
   /** The holds from `contact` to `leaves`, how the body stands, and the ways back. */
-  function taking({ location }: IAutoMovieMotionStart, { holds, arrives, stance, returns }: Omit<ITakesHold, "id" | "location">): { readonly lasting: readonly StatementDraft[]; readonly way: readonly StatementDraft[] } {
+  function taking(
+    { location }: IAutoMovieMotionStart,
+    { holds, arrives, stance, returns }: Omit<ITakesHold, "id" | "location">,
+  ): { readonly lasting: readonly StatementDraft[]; readonly way: readonly StatementDraft[] } {
     return {
       lasting: borne(stance, at("end")),
       way: [

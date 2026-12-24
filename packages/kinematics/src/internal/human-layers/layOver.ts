@@ -11,7 +11,9 @@ export function layOver(
     const beneath: ApplyGoals | undefined = under.get(id);
     laid.set(id, (instant, actor) => {
       const posed = beneath?.(instant, actor);
-      return posed && !posed.success ? posed : apply(instant, posed?.value ?? actor);
+      return posed && !posed.success
+        ? posed
+        : apply(instant, posed?.value ?? actor);
     });
   }
   return laid;

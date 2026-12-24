@@ -21,11 +21,19 @@ export function garmentRegionPlanes(
   const points: IAutoMovieVector3[] = [l, r, a ?? l, b ?? r, k ?? l, j ?? r];
   const planes: Point[] = [];
   for (const bound of part.bounds) {
-    const value: number = bound.type === "within" ? bound.width :
-      "leg" in bound.height ? bound.height.leg : bound.height.torso;
-    const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid([
-      ...skin, ...points.flatMap((point: IAutoMovieVector3): number[] => [point.x, point.y, point.z]), value, 1,
-    ]);
+    const value: number = bound.type === "within"
+      ? bound.width
+      : "leg" in bound.height
+        ? bound.height.leg
+        : bound.height.torso;
+    const grid: bigint[] = AutoMovieGeometryBinary64Operations.finiteBinary64Grid(
+      [
+        ...skin,
+        ...points.flatMap((point: IAutoMovieVector3): number[] => [point.x, point.y, point.z]),
+        value,
+        1,
+      ],
+    );
     const unit: bigint = grid[28]!;
     const factor: bigint = grid[27]!;
     const hip: bigint = grid[10]! + grid[13]!;
@@ -39,12 +47,23 @@ export function garmentRegionPlanes(
       if (lower ? !k || !j || leg <= 0n : !a || !b || torso <= 0n) return null;
       const level: bigint = hip * unit + factor * (lower ? leg : torso);
       const sign: bigint = bound.type === "above" ? 1n : -1n;
-      planes.push(corners((i: number): bigint => sign * (2n * grid[i + 1]! * unit - level)));
+      planes.push(
+        corners(
+          (i: number): bigint => sign * (2n * grid[i + 1]! * unit - level),
+        ),
+      );
       continue;
     }
     const { midline, axis }: IAutoMovieGarmentStretchSet.IFrame = part.frame;
     if (factor < 0n || axis !== part.frame.unit) return null;
-    if ((axis === "shoulders" || midline === "torso") && (!a || !b || torso <= 0n)) return null;
+    if (
+      (axis === "shoulders" ||
+      midline === "torso") &&
+      (!a ||
+      !b ||
+      torso <= 0n)
+    )
+      return null;
     const start: number = axis === "hips" ? 9 : 15;
     const x: bigint = grid[start]! - grid[start + 3]!;
     const z: bigint = grid[start + 2]! - grid[start + 5]!;

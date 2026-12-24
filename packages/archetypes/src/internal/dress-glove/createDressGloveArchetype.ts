@@ -83,7 +83,11 @@ export function createDressGloveArchetype(
       difference(depthHalf, thickness),
       corner,
     );
-  const wall = (id: string, from: Amount, to: Amount): Node<IAutoMovieModelElement> => ({
+  const wall = (
+    id: string,
+    from: Amount,
+    to: Amount,
+  ): Node<IAutoMovieModelElement> => ({
     id,
     shape: {
       type: "loft",
@@ -187,7 +191,9 @@ export function createDressGloveArchetype(
       id: "web",
       shape: {
         type: "extrusion",
-        outer: chamferedSection("xy", 0, palmHalf, depthHalf, corner).map(({ x, y }) => ({ x, y })),
+        outer: chamferedSection("xy", 0, palmHalf, depthHalf, corner).map((
+          { x, y },
+        ) => ({ x, y })),
         holes: digits.map(({ x }) => [
           {
             center: { x, y: 0 },

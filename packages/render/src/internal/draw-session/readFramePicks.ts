@@ -30,7 +30,12 @@ export function readFramePicks(
     point: IAutoMovieInspectionPickPoint,
   ): IAutoMovieInspectionPick {
     return pickInspection(
-      { scene, camera, point, ...(describers === undefined ? {} : { describers }) },
+      {
+        scene,
+        camera,
+        point,
+        ...(describers === undefined ? {} : { describers }),
+      },
       scope ? observe : undefined,
     );
   }

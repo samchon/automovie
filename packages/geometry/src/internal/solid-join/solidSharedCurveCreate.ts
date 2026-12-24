@@ -1,23 +1,26 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
+import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
+import type { IAutoMovieSolidSharedCurve } from "../../geometry/solid/IAutoMovieSolidSharedCurve";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
 import { solidDomainJet1 } from "../solid-trace/solidDomainJet1";
 import { solidIntersectionTraceAtlas } from "../solid-trace/solidIntersectionTraceAtlas";
-
 import type { ISolidSharedCurveFootRead } from "./ISolidSharedCurveFootRead";
 import type { ISolidSurfaceJet1 } from "./ISolidSurfaceJet1";
 import { SOLID_SHARED_CURVE_GRID } from "./SOLID_SHARED_CURVE_GRID";
 import { SOLID_SHARED_CURVE_ROUNDING } from "./SOLID_SHARED_CURVE_ROUNDING";
 import { SOLID_SHARED_CURVE_STEPS } from "./SOLID_SHARED_CURVE_STEPS";
 import { solidSharedCurveRefuseFoot } from "./solidSharedCurveRefuseFoot";
-import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
-import type { IAutoMovieSolidIntersection } from "../../geometry/solid/IAutoMovieSolidIntersection";
-import type { IAutoMovieSolidRail } from "../../geometry/solid/IAutoMovieSolidRail";
-import type { IAutoMovieSolidSharedCurve } from "../../geometry/solid/IAutoMovieSolidSharedCurve";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
@@ -67,10 +70,12 @@ export function solidSharedCurveCreate(
       );
 
     // The host's map of the loop: the curve's point and its two clock derivatives.
-    const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
-      [c.first[0], b.u],
-      [c.first[1], b.v],
-    ]);
+    const tangent: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
+      [
+        [c.first[0], b.u],
+        [c.first[1], b.v],
+      ],
+    );
     const second: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
       [c.first[0] * c.first[0], b.uu],
       [2 * c.first[0] * c.first[1], b.uv],
@@ -98,7 +103,10 @@ export function solidSharedCurveCreate(
         return solidSharedCurveRefuseFoot(
           `the part has no jet at [${s}, ${phi}] on the way to the loop point's foot`,
         );
-      const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(a.p, b.p);
+      const r: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+        a.p,
+        b.p,
+      );
       const move: [number, number] | null = AutoMovieGeometrySolidVector.solve2(
         AutoMovieGeometrySolidVector.dot(a.u, a.u) + AutoMovieGeometrySolidVector.dot(a.uu, r),
         AutoMovieGeometrySolidVector.dot(a.u, a.v) + AutoMovieGeometrySolidVector.dot(a.uv, r),
@@ -397,14 +405,19 @@ export function solidSharedCurveCreate(
     if (!partSample.success) return partSample;
     const b: ISolidSurfaceJet1 = hostSample.value;
     const a: ISolidSurfaceJet1 = partSample.value;
-    const along: number = AutoMovieGeometrySolidVector.dot(p.tangent, p.tangent);
+    const along: number = AutoMovieGeometrySolidVector.dot(
+      p.tangent,
+      p.tangent,
+    );
     if (along <= 0) return { success: true, value: null };
 
     // The host's direction square to the curve on the loop's outside: the chart's outward normal mapped, less its part along the curve.
-    const outward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine([
-      [sense * p.rate[3], b.u],
-      [-sense * p.rate[2], b.v],
-    ]);
+    const outward: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.combine(
+      [
+        [sense * p.rate[3], b.u],
+        [-sense * p.rate[2], b.v],
+      ],
+    );
     const hostSide: AutoMovieVector3Tuple | null = AutoMovieGeometrySolidVector.unit(
       AutoMovieGeometrySolidVector.sub(
         outward,

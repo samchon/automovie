@@ -25,12 +25,18 @@ export class CellMesh {
   private readonly around: Map<number, Set<number>> = new Map();
 
   /** @param known How many points are given. */
-  constructor({ cells, faces, front }: Pick<IDivideCells, "cells" | "faces" | "front">, private readonly known: number) {
+  constructor(
+    { cells, faces, front }: Pick<IDivideCells, "cells" | "faces" | "front">,
+    private readonly known: number,
+  ) {
     this.cells = Array.from(cells);
     this.parents = Array.from({ length: cells.length / 4 }, (_, cell) => cell);
-    this.faces = Array.from({ length: faces.length / 3 }, (_, face) => [...faces.subarray(3 * face, 3 * face + 3)]);
-    this.front = Array.from({ length: front.length / 2 }, (_, side) => [...front.subarray(2 * side, 2 * side + 2)]);
-    for (const [at, point] of this.cells.entries()) this.cellsAt(point).add(at >> 2);
+    this.faces =
+      Array.from({ length: faces.length / 3 }, (_, face) => [...faces.subarray(3 * face, 3 * face + 3)]);
+    this.front =
+      Array.from({ length: front.length / 2 }, (_, side) => [...front.subarray(2 * side, 2 * side + 2)]);
+    for (const [at, point] of this.cells.entries())
+      this.cellsAt(point).add(at >> 2);
   }
 
   /** The cells around a point. */
@@ -51,13 +57,27 @@ export class CellMesh {
   divide(a: number, b: number, share: number): number {
     const sums: Map<number, number> = new Map();
     for (const [end, weight] of [[a, 1 - share], [b, share]] as const)
-      for (const [point, own] of end < this.known ? [[end, 1] as const] : this.origins[end - this.known]!) sums.set(point, (sums.get(point) ?? 0) + weight * own);
-    const made: number = this.known + this.origins.push([...sums].sort(([one], [other]) => one - other)) - 1;
-    for (let k: number = 0; k < 5; ++k) this.heights.push((1 - share) * this.heights[5 * a + k]! + share * this.heights[5 * b + k]!);
+      for (
+        const [point, own] of
+        end < this.known ? [[end, 1] as const] : this.origins[end - this.known]!
+      )
+        sums.set(point, (sums.get(point) ?? 0) + weight * own);
+    const made: number = this.known + this.origins.push([...sums].sort((
+      [one],
+      [other],
+    ) => one - other)) -
+      1;
+    for (let k: number = 0; k < 5; ++k)
+      this.heights.push((1 - share) * this.heights[5 * a + k]! + share * this.heights[5 * b + k]!);
 
     const { cells, parents } = this;
     const far: Set<number> = this.cellsAt(b);
-    for (const cell of [...this.cellsAt(a)].filter((one) => far.has(one)).sort((one, other) => one - other)) {
+    for (
+      const cell of
+      [...this.cellsAt(a)].filter((one) => far.has(one)).sort(
+        (one, other) => one - other,
+      )
+    ) {
       const twin: number = cells.length / 4;
       for (let at: number = 4 * cell; at < 4 * cell + 4; ++at) {
         const corner: number = cells[at]!;

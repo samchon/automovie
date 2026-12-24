@@ -18,7 +18,9 @@ export function readBallDistance(
   places: Float64Array,
   out: IClearanceReadout,
 ): number {
-  const radiusA: number = balls[4 * a + 3]!, radiusB: number = balls[4 * b + 3]!;
+  const radiusA: number = balls[4 * a +
+    3]!, radiusB: number = balls[4 * b +
+    3]!;
   if (type === "inside" || radiusA === Infinity || radiusB === Infinity) {
     out.near = -Infinity;
     return out.near;
@@ -27,7 +29,10 @@ export function readBallDistance(
   const from: Float64Array = new Float64Array(3), to: Float64Array = new Float64Array(3);
   placePoint(places, 7 * a, balls, 4 * a, from);
   placePoint(places, 7 * b, balls, 4 * b, to);
-  const x: number = to[0]! - from[0]!, y: number = to[1]! - from[1]!, z: number = to[2]! - from[2]!;
+  const x: number = to[0]! -
+    from[0]!, y: number = to[1]! -
+    from[1]!, z: number = to[2]! -
+    from[2]!;
   const between: number = Math.hypot(x, y, z);
   out.near = between - radiusA - radiusB;
   if (between === 0) return out.near;

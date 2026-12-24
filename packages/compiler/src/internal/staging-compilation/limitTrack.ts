@@ -1,4 +1,7 @@
-import type { IAutoMovieStagedCurve, IAutoMovieStagingOpponentLimit } from "@automovie/interface";
+import type {
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingOpponentLimit,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
 
 /**

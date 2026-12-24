@@ -1,5 +1,12 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieResolvedPieces } from "@automovie/interface";
-import { type AutoMovieKinematicsStatementMeasuring, AutoMovieKinematicsSurfaceRolling } from "@automovie/kinematics";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsSurfaceRolling,
+  type AutoMovieKinematicsStatementMeasuring,
+} from "@automovie/kinematics";
 
 import type { ITimed } from "./ITimed";
 import { statementInterval } from "./statementInterval";
@@ -20,13 +27,44 @@ export function rolledAt(
   second: number,
   side: AutoMovieCompilerSide,
 ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] {
-  return staging.statements.flatMap(({ statement, moments }, number): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] => {
-    const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, number);
-    if (statement.type !== "relation" || statement.meet !== "surfaces" || !(start < second && second <= end)) return [];
-    const { value: rolling } = AutoMovieKinematicsSurfaceRolling.read({ staging, statement: number, stated: [] });
-    if (rolling === null) return [];
-    const { value: places } = AutoMovieKinematicsSurfaceRolling.follow({ staging, seconds, pieces, statement: number, at: Float64Array.of(second), side });
-    const there: AutoMovieKinematicsStatementMeasuring.IRolled | null | undefined = places?.[0];
-    return there ? [{ ...there, slip: [0, 0], kept: Array.from(moments, (moment) => ({ moment, slip: [0, 0] })) }] : [];
-  });
+  return staging.statements.flatMap(
+    (
+      { statement, moments },
+      number,
+    ): readonly AutoMovieKinematicsStatementMeasuring.IRolled[] => {
+      const { start, end }: IAutoMovieMotionInterval = statementInterval(
+        staging,
+        seconds,
+        number,
+      );
+      if (
+        statement.type !== "relation" || statement.meet !== "surfaces" || !(start < second && second <= end)
+      )
+        return [];
+      const { value: rolling } = AutoMovieKinematicsSurfaceRolling.read({
+        staging,
+        statement: number,
+        stated: [],
+      });
+      if (rolling === null) return [];
+      const { value: places } = AutoMovieKinematicsSurfaceRolling.follow({
+        staging,
+        seconds,
+        pieces,
+        statement: number,
+        at: Float64Array.of(second),
+        side,
+      });
+      const there: AutoMovieKinematicsStatementMeasuring.IRolled | null | undefined = places?.[0];
+      return there
+        ? [
+            {
+              ...there,
+              slip: [0, 0],
+              kept: Array.from(moments, (moment) => ({ moment, slip: [0, 0] })),
+            },
+          ]
+        : [];
+    },
+  );
 }

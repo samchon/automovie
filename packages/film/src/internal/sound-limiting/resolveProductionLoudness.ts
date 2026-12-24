@@ -46,9 +46,18 @@ export function resolveProductionLoudness(
       );
   }
   const limiter: IAutoMovieLoudnessIntent.ILimiter = applied.limiter ?? {};
-  for (const field of ["marginDb", "attackSeconds", "releaseSeconds"] as const) {
+  for (const field of [
+    "marginDb",
+    "attackSeconds",
+    "releaseSeconds",
+  ] as const) {
     const value: number | undefined = limiter[field];
-    if (value !== undefined && (value < 0 || (field === "releaseSeconds" && value === 0)))
+    if (
+      value !== undefined &&
+      (value < 0 ||
+      (field === "releaseSeconds" &&
+      value === 0))
+    )
       throw new Error(
         `The loudness intent's limiter.${field} must be ${field === "releaseSeconds" ? "positive" : "nonnegative"}, not ${value}.`,
       );

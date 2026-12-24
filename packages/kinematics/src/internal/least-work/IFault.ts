@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieQuantity } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieQuantity,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 

@@ -5,11 +5,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 import { PACKING_TOOLS_BANDS } from "../../../internal/packing-tools/PACKING_TOOLS_BANDS";
 import { PACKING_TOOLS_REFERENCE } from "../../../internal/packing-tools/PACKING_TOOLS_REFERENCE";
 import { PACKING_TOOLS_UNITS } from "../../../internal/packing-tools/PACKING_TOOLS_UNITS";
 import { createPackingToolsArchetype } from "../../../internal/packing-tools/createPackingToolsArchetype";
-import { BOX_CUTTER_BUILD } from "../../../internal/packing-tools/BOX_CUTTER_BUILD";
 
 /**
  * Declares packing tools: a retractable box cutter and a hand-held packing-tape
@@ -136,7 +136,8 @@ export namespace AutoMovieArchetypePackingTools {
 
   /** Source location, optional scene ID and box-cutter measurements. */
   export interface IBoxCutterParams
-    extends Record<BoxCutterDimension, number>,
+    extends
+      Record<BoxCutterDimension, number>,
       Partial<Record<BoxCutterOpenDimension, number>> {
     /** How it is made, over {@link CUTTER_BUILD}. */
     build?: Partial<IBoxCutterBuild>;
@@ -153,7 +154,8 @@ export namespace AutoMovieArchetypePackingTools {
 
   /** Source location, optional scene ID and dispenser measurements. */
   export interface IPackingTapeDispenserParams
-    extends Record<PackingTapeDispenserDimension, number>,
+    extends
+      Record<PackingTapeDispenserDimension, number>,
       Partial<Record<PackingTapeDispenserOpenDimension, number>> {
     /**
      * Points of the cutter across the tape.

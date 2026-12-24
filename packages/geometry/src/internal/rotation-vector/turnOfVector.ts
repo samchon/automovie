@@ -10,10 +10,18 @@ import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath"
  *
  * @param out Receives four numbers from `at` on.
  */
-export function turnOfVector(x: number, y: number, z: number, out: Float64Array, at: number): void {
+export function turnOfVector(
+  x: number,
+  y: number,
+  z: number,
+  out: Float64Array,
+  at: number,
+): void {
   const angle: number = Math.sqrt(x * x + y * y + z * z);
   const half: number = angle / 2;
-  const factor: number = angle > 0 ? AutoMovieGeometryMath.sin(half) / angle : 0.5;
+  const factor: number = angle > 0
+    ? AutoMovieGeometryMath.sin(half) / angle
+    : 0.5;
   out[at] = factor * x;
   out[at + 1] = factor * y;
   out[at + 2] = factor * z;

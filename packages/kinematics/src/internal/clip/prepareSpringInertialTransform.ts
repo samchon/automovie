@@ -23,7 +23,10 @@ export function prepareSpringInertialTransform(
 ): (t: number, frame: IAutoMovieTransform) => IAutoMovieTransform {
   const [earlier, from] = source;
   const [to, later] = target;
-  const offset: IAutoMovieVector3 = V.subtract(from.translation, to.translation);
+  const offset: IAutoMovieVector3 = V.subtract(
+    from.translation,
+    to.translation,
+  );
   const velocity: IAutoMovieVector3 = V.scale(
     V.subtract(
       V.subtract(from.translation, earlier.translation),

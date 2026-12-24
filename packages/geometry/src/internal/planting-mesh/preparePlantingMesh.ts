@@ -1,4 +1,3 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -9,12 +8,13 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import type { IPlantingLimb } from "./IPlantingLimb";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
+import type { IPlantingLimb } from "./IPlantingLimb";
+import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";
 import { keepPlantingLeaves } from "./keepPlantingLeaves";
 import { limbPlanting } from "./limbPlanting";
 import { plantingLeaf } from "./plantingLeaf";
-import type { IPreparedPlantingMesh } from "./IPreparedPlantingMesh";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   IAutoMovieJointPose,
   IAutoMoviePrepareJointRotationCoefficientDots,
@@ -6,11 +5,11 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { prepareBilinearQuaternionSwivelRoots } from "../rotation/prepareBilinearQuaternionSwivelRoots";
-import { prepareFiniteQuaternionDot } from "../rotation/prepareFiniteQuaternionDot";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IClinicalAxis as IPrepareClinicalAxisClinicalAxis } from "../hinged-arm-fit/prepare-clinical-axis/IClinicalAxis";
 import { prepareClinicalAxis } from "../hinged-arm-fit/prepareClinicalAxis";
-
+import { prepareBilinearQuaternionSwivelRoots } from "../rotation/prepareBilinearQuaternionSwivelRoots";
+import { prepareFiniteQuaternionDot } from "../rotation/prepareFiniteQuaternionDot";
 import type { IFactor } from "./IFactor";
 import type { IFixed } from "./IFixed";
 import type { IJointRotationCoefficientReader } from "./IJointRotationCoefficientReader";

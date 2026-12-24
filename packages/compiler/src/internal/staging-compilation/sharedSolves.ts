@@ -1,5 +1,12 @@
-import type { IAutoMovieResolvedSpan, IAutoMovieStagingResult, IAutoMovieResolvedPieces } from "@automovie/interface";
-import { type AutoMovieKinematicsBaseChecking, AutoMovieKinematicsWorkSharing } from "@automovie/kinematics";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedSpan,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
+import {
+  AutoMovieKinematicsWorkSharing,
+  type AutoMovieKinematicsBaseChecking,
+} from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -34,9 +41,13 @@ export function sharedSolves(
   // A plan leaves out why a span is solved, and what counts beside its curves hangs on that.
   const spans: readonly IAutoMovieResolvedSpan[] = works.map(({ span }) => ({
     ...span,
-    violations: Int32Array.from(new Set(asking.filter((one) => coversSpan(span, one)).flatMap((one) => Array.from(one.violations)))).sort(),
+    violations: Int32Array.from(new Set(asking.filter((one) => coversSpan(span, one)).flatMap((
+      one,
+    ) => Array.from(one.violations)))).sort(),
   }));
-  const shared: ReturnType<typeof AutoMovieKinematicsWorkSharing.share> = AutoMovieKinematicsWorkSharing.share({ staging, schedule, reads, violations, spans, pieces });
+  const shared: ReturnType<typeof AutoMovieKinematicsWorkSharing.share> = AutoMovieKinematicsWorkSharing.share(
+    { staging, schedule, reads, violations, spans, pieces },
+  );
   if (!shared.success) return () => null;
 
   return (number, solved) => {
@@ -45,14 +56,24 @@ export function sharedSolves(
     const source: ISpanWork = solved[copy.span]!;
     const work: ISpanWork = works[number]!;
     const first: number = source.span.interval.start;
-    const secondOf = (second: number): number => work.span.interval.start + copy.pace * (second - first);
+    const secondOf = (second: number): number => work.span.interval.start +
+      copy.pace * (second -
+      first);
     const isAlike: boolean =
       source.between.length === work.between.length &&
       source.between.every((second, index) => Math.abs(secondOf(second) - work.between[index]!) <= staging.staging.tolerance.time);
-    if (!isAlike || source.findings.length > 0 || !source.knots.every(isMet)) return null;
-    const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = AutoMovieKinematicsWorkSharing.carry({
-      staging, spans, pieces, span: number, copy, corrections: source.corrections,
-    });
+    if (!isAlike || source.findings.length > 0 || !source.knots.every(isMet))
+      return null;
+    const carried: IAutoMovieStagingResult<readonly IAutoMovieResolvedPieces[]> = AutoMovieKinematicsWorkSharing.carry(
+      {
+        staging,
+        spans,
+        pieces,
+        span: number,
+        copy,
+        corrections: source.corrections,
+      },
+    );
     if (!carried.success) return null;
     return {
       ...work,
@@ -61,7 +82,9 @@ export function sharedSolves(
         .map((second): ISolvedKnot => ({ second, pose: { bodies: [] }, asked: [], parts: [], unsteady: [] })),
       corrections: carried.value,
       swings: source.swings.flatMap((swing): readonly ISwing[] => {
-        const image: AutoMovieKinematicsWorkSharing.IImage | undefined = copy.bodies.find(({ of }) => of === swing.body);
+        const image: AutoMovieKinematicsWorkSharing.IImage | undefined = copy.bodies.find((
+          { of },
+        ) => of === swing.body);
         if (image === undefined) return [];
         const { freedom } = swing;
         return [{
@@ -81,5 +104,8 @@ export function sharedSolves(
 
 /** Whether a solve has met all that it was asked, with a firm pose. */
 function isMet({ parts, unsteady }: ISolvedKnot): boolean {
-  return unsteady.length === 0 && parts.every(({ answers, stopped }) => stopped !== "rounds" && answers.every(({ outcome }) => outcome.type === "met"));
+  return unsteady.length === 0 &&
+    parts.every(({ answers, stopped }) => stopped !== "rounds" && answers.every((
+    { outcome },
+  ) => outcome.type === "met"));
 }

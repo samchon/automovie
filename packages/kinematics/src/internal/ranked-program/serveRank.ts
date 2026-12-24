@@ -15,7 +15,11 @@ import { leastDistance } from "./leastDistance";
  * `daqp_hq_proximal` (MIT). All rows with one value enter at once, and the
  * softness is taken out however small the miss is.
  */
-export function serveRank(state: IRankedState, start: number, end: number): "exact" | "met" | "rounds" {
+export function serveRank(
+  state: IRankedState,
+  start: number,
+  end: number,
+): "exact" | "met" | "rounds" {
   const { rows, least, most, status, side, held, soft, vector, size, settled, misses } = state;
   for (let row: number = start; row < end; ++row) {
     soft[row] = 1;
@@ -32,14 +36,19 @@ export function serveRank(state: IRankedState, start: number, end: number): "exa
       if (status[row] === 2) continue;
       const entries: Float64Array = rows[row]!;
       let value: number = 0;
-      for (let column: number = settled; column < size; ++column) value += entries[column]! * by[column]!;
+      for (let column: number = settled; column < size; ++column)
+        value += entries[column]! * by[column]!;
       least[row] = least[row]! + sign * value;
       most[row] = most[row]! + sign * value;
     }
   };
   const centre: Float64Array = new Float64Array(size);
   let exact: boolean = false;
-  for (let round: number = 0; round < RANKED_LIMITS.exactRounds && !exact; ++round) {
+  for (
+    let round: number = 0;
+    round < RANKED_LIMITS.exactRounds && !exact;
+    ++round
+  ) {
     if (!state.active.some((row: number, position: number): boolean =>
       soft[row] === 1 && Math.abs(RANKED_LIMITS.softness * state.multipliers[position]!) > RANKED_LIMITS.exact)) break;
     move(vector, -1);
@@ -56,9 +65,11 @@ export function serveRank(state: IRankedState, start: number, end: number): "exa
     if (!exact && leastDistance(state, end) !== "met") return "rounds";
   }
   move(centre, 1);
-  for (let column: number = settled; column < size; ++column) vector[column] = vector[column]! + centre[column]!;
+  for (let column: number = settled; column < size; ++column)
+    vector[column] = vector[column]! + centre[column]!;
   state.active.forEach((row: number, position: number): void => {
-    if (soft[row]) misses[row] = RANKED_LIMITS.softness * state.multipliers[position]!;
+    if (soft[row])
+      misses[row] = RANKED_LIMITS.softness * state.multipliers[position]!;
   });
   return exact ? "exact" : "met";
 }

@@ -5,9 +5,6 @@ import { BRIEFS_BACK_LEG } from "./BRIEFS_BACK_LEG";
 import { UMBRA_BLOCK } from "./UMBRA_BLOCK";
 import { share } from "./share";
 
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The construction points of one half of the front or the back, outward from the
  * centre line and up to the waist at `Y = 0`.
@@ -62,7 +59,12 @@ export function briefsPoints(
           minimum: {
             at: 0,
             of: [
-              { measure: "y", from: { x: 0, y: 0 }, to: "back.centre", times: 1 },
+              {
+                measure: "y",
+                from: { x: 0, y: 0 },
+                to: "back.centre",
+                times: 1,
+              },
               { ...side, times: 1 },
             ],
           },
@@ -225,6 +227,9 @@ export function briefsPoints(
     };
   }
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
 
 /** A sum of shares of declared figures. */
 function of(plus: Readonly<Record<string, number>>): Coordinate {

@@ -25,7 +25,8 @@ export function prepareHullSurface(
       rotation: R.axisAngle({ x: 0, y: 1, z: 0 }, yaw * R.RAD2DEG),
     });
   }
-  if (surface.type !== "surface" || surface.displacement.type === "imprint") return null;
+  if (surface.type !== "surface" || surface.displacement.type === "imprint")
+    return null;
   const { displacement } = surface;
   const result = displacement.type === "wake"
     ? AutoMoviePhysicsWaterSurface.prepareWake(displacement)
@@ -50,7 +51,8 @@ export function prepareHullSurface(
   const determinant = xx * zz - xz * xz;
   if (!(determinant > 1e-12 * (xx + zz) ** 2)) return null;
   const weights = samples.map(({ x, z }) => ({
-    x, z,
+    x,
+    z,
     a: ((x - cx) * zz - (z - cz) * xz) / determinant,
     b: ((z - cz) * xx - (x - cx) * xz) / determinant,
   }));
@@ -62,15 +64,20 @@ export function prepareHullSurface(
     const c = Math.cos(yaw), s = Math.sin(yaw);
     let h = 0, a = 0, b = 0;
     for (const point of weights) {
-      const { height } = at(x + c * point.x + s * point.z, z - s * point.x + c * point.z);
+      const { height } = at(
+        x + c * point.x + s * point.z,
+        z - s * point.x + c * point.z,
+      );
       h += height;
       a += point.a * height;
       b += point.b * height;
     }
     return {
       position: { x, y: h / samples.length - a * cx - b * cz, z },
-      rotation: Q.multiply(R.axisAngle(up, yaw * R.RAD2DEG),
-        R.aimPlane(front, up, { x: 0, y: b, z: 1 }, { x: -a, y: 1, z: -b }, 0)),
+      rotation: Q.multiply(
+        R.axisAngle(up, yaw * R.RAD2DEG),
+        R.aimPlane(front, up, { x: 0, y: b, z: 1 }, { x: -a, y: 1, z: -b }, 0),
+      ),
     };
   };
 }

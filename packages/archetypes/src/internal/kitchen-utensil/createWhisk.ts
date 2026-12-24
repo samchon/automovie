@@ -11,11 +11,6 @@ import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareKitchenDraw } from "./declareKitchenDraw";
 
-type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
-type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;
-
-
-
 /**
  * A balloon whisk lying along `+Z` on the butt of its handle and on the belly
  * of its wire loops, so that its axis rises toward the loops.
@@ -160,3 +155,6 @@ export function createWhisk(
     },
   };
 }
+type Dimension = AutoMovieArchetypeKitchenUtensil.Dimension;
+
+type Affordance = AutoMovieArchetypeKitchenUtensil.Affordance;

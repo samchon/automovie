@@ -1,5 +1,9 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieExportSource, IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieExportSource,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 /**
  * Give a curve of a motion as the cubic channel of a file format.
@@ -28,16 +32,29 @@ export function curveTrack(
   const { width, times, repeats } = curve;
   const { curveKnotSecond, readStagedCurve } = AutoMovieGeometryCubicPieceOperations;
   // Adding the start back to a key can miss the knot by a rounding and read its other side.
-  const seconds: Map<number, number> = new Map([[0, interval.start], [interval.end - interval.start, interval.end]]);
+  const seconds: Map<number, number> = new Map([
+    [0, interval.start],
+    [interval.end - interval.start, interval.end],
+  ]);
   for (let pass: number = 0; pass < (repeats?.count ?? 1); ++pass)
     for (let knot: number = 0; knot < times.length; ++knot) {
       const second: number = curveKnotSecond(times, knot, pass);
-      if (second > interval.start && second < interval.end) seconds.set(second - interval.start, second);
+      if (second > interval.start && second < interval.end)
+        seconds.set(second - interval.start, second);
     }
-  function evaluate(at: number, side: "before" | "after"): { values: Float64Array; rates: Float64Array } {
+  function evaluate(
+    at: number,
+    side: "before" | "after",
+  ): { values: Float64Array; rates: Float64Array } {
     const values: Float64Array = new Float64Array(width);
     const rates: Float64Array = new Float64Array(width);
-    readStagedCurve(curve, seconds.get(at) ?? interval.start + at, side === "before" ? "left" : "right", values, rates);
+    readStagedCurve(
+      curve,
+      seconds.get(at) ?? interval.start + at,
+      side === "before" ? "left" : "right",
+      values,
+      rates,
+    );
     return { values, rates };
   }
   return {

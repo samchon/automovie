@@ -1,4 +1,8 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IMomentPlan } from "./IMomentPlan";
@@ -36,16 +40,32 @@ export function solveMoments(
   for (;;) {
     const solution: IMomentSolution = solveCurves(props, plan);
     const cut: number | null = nextCut(plan.cuts, solution.seconds);
-    if (come < events.length && (cut === null || events[come].second <= solution.seconds[cut] + props.tolerance)) {
+    if (
+      come < events.length &&
+      (cut === null ||
+      events[come].second <= solution.seconds[cut] + props.tolerance)
+    ) {
       const { moment, second } = events[come++];
       plan = passEvent(plan, solution, moment, second);
     } else if (cut !== null) {
-      if (before === null && endsAny(plan.cuts, solution.seconds, cut, props.tolerance)) before = { ...answerTimes(props, plan, solution), moment: cut };
+      if (
+        before === null &&
+        endsAny(plan.cuts, solution.seconds, cut, props.tolerance)
+      )
+        before = { ...answerTimes(props, plan, solution), moment: cut };
       plan = callOff(props, plan, solution, cut);
     } else {
-      const errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [...solution.given.map(({ finding }) => finding), ...solution.told];
-      const value: AutoMovieKinematicsMomentTimes.ITimes = { ...answerTimes(props, plan, solution), before };
-      return errors.length === 0 ? { success: true, value } : { success: false, value, errors };
+      const errors: readonly IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>[] = [
+        ...solution.given.map(({ finding }) => finding),
+        ...solution.told,
+      ];
+      const value: AutoMovieKinematicsMomentTimes.ITimes = {
+        ...answerTimes(props, plan, solution),
+        before,
+      };
+      return errors.length === 0
+        ? { success: true, value }
+        : { success: false, value, errors };
     }
   }
 }

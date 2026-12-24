@@ -10,8 +10,8 @@ import type {
 } from "@automovie/interface";
 import type { AutoMovieKinematicsFrameReading } from "@automovie/kinematics";
 
-import type { ITimed } from "./ITimed";
 import { DIRECTIONS } from "./DIRECTIONS";
+import type { ITimed } from "./ITimed";
 import { activeAt } from "./activeAt";
 import { directionsBetween } from "./directionsBetween";
 import { frameFromDirections } from "./frameFromDirections";
@@ -41,39 +41,69 @@ export function meetByRoot(
   body: number,
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const pair = [frames[0]!, frames[1]!] as const;
-  const kept: ReturnType<typeof keptFrames> = keptFrames({ passes, staging, schedule, tracks }, pair, second, "left", (at) =>
-    at === second
-      ? { success: true, value: pose }
-      : readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second: at, side: "left" }),
+  const kept: ReturnType<typeof keptFrames> = keptFrames(
+    { passes, staging, schedule, tracks },
+    pair,
+    second,
+    "left",
+    (at) =>
+      at === second
+        ? { success: true, value: pose }
+        : readPose({
+            passes,
+            staging,
+            pieces,
+            bodies: staging.bodies.keys(),
+            second: at,
+            side: "left",
+          }),
   );
   if (!kept.success) return kept;
-  const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn({
-    passes, staging, pose, frames: pair, relations: activeAt(staging, schedule.seconds, second), kept: kept.value,
-  });
+  const placed: IAutoMovieStagingResult<readonly AutoMovieKinematicsFrameReading.IPlaced[]> = placeFramesIn(
+    {
+      passes,
+      staging,
+      pose,
+      frames: pair,
+      relations: activeAt(staging, schedule.seconds, second),
+      kept: kept.value,
+    },
+  );
   if (!placed.success) return placed;
   const [target, own] = placed.value as readonly [
     AutoMovieKinematicsFrameReading.IPlaced,
     AutoMovieKinematicsFrameReading.IPlaced,
   ];
-  const isMass: boolean = pair[1].type === "derived" && pair[1].rule.type === "mass";
+  const isMass: boolean = pair[1].type === "derived" &&
+    pair[1].rule.type === "mass";
   const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> =
-    statement.type === "goal" && statement.aim.type === "frame" ? (statement.aim.hold ?? {}) : {};
+    statement.type === "goal" && statement.aim.type === "frame"
+      ? (statement.aim.hold ?? {})
+      : {};
   const six: Float64Array = directionsBetween(target.at, own.at);
   DIRECTIONS.forEach((name, index): void => {
     if (isMass && index >= 3) return;
     const direction = hold[name];
     const middle: number | null = direction?.type === "bounded" ? middleOf(direction) : null;
     if (direction === undefined) six[index] = 0;
-    else if (direction.type === "held" && typeof direction.value === "number") six[index] = direction.value;
+    else if (direction.type === "held" && typeof direction.value === "number")
+      six[index] = direction.value;
     else if (middle !== null) six[index] = middle;
   });
   const { prepareCompose } = AutoMovieGeometryRigidTransform;
-  const wanted: IAutoMovieRigidTransform = prepareCompose(target.at)(frameFromDirections(six));
+  const wanted: IAutoMovieRigidTransform = prepareCompose(target.at)(
+    frameFromDirections(six),
+  );
   return {
     success: true,
     value: {
       bodies: pose.bodies.map((one) =>
-        one.body === body ? { ...one, root: prepareCompose(wanted)(relativeTo(own.at, one.root)) } : one,
+        one.body === body
+          ? {
+              ...one,
+              root: prepareCompose(wanted)(relativeTo(own.at, one.root)),
+            }
+          : one,
       ),
     },
   };

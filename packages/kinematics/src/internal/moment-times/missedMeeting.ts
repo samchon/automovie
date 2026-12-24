@@ -1,4 +1,7 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMeetingTime } from "../../services/AutoMovieKinematicsMeetingTime";
 import { timesFinding } from "../path-timing/timesFinding";
@@ -23,19 +26,22 @@ export function missedMeeting(
   left: number,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
   const metres: string = `${Number(left.toPrecision(3))} m`;
-  const bounds: readonly string[] = goers.flatMap((goer: AutoMovieKinematicsMeetingTime.IGoer): readonly string[] => {
-    if (goer.leaves >= interval.end) return [`its leaving at ${saySeconds(goer.leaves)}`];
-    if (isUnbounded(goer)) return [];
-    const { limit }: ICover = coverDistance(goer, interval.end - goer.leaves);
-    switch (limit) {
-      case "speed":
-        return [`the greatest speed of ${goer.speed} m/s`];
-      case "change":
-        return ["the greatest gain and loss of speed"];
-      case "wish":
-        return ["the time that it wants"];
-    }
-  });
+  const bounds: readonly string[] = goers.flatMap(
+    (goer: AutoMovieKinematicsMeetingTime.IGoer): readonly string[] => {
+      if (goer.leaves >= interval.end)
+        return [`its leaving at ${saySeconds(goer.leaves)}`];
+      if (isUnbounded(goer)) return [];
+      const { limit }: ICover = coverDistance(goer, interval.end - goer.leaves);
+      switch (limit) {
+        case "speed":
+          return [`the greatest speed of ${goer.speed} m/s`];
+        case "change":
+          return ["the greatest gain and loss of speed"];
+        case "wish":
+          return ["the time that it wants"];
+      }
+    },
+  );
   return timesFinding("AutoMovieKinematicsMeetingTime.find", {
     kind: "missed",
     value: left,

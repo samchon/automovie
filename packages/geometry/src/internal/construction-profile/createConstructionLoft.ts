@@ -27,7 +27,10 @@ export function createConstructionLoft(
     path: string,
     value: unknown,
   ): IAutoMovieResult.IFailure<null, IAutoMovieGeometryError> =>
-    refuseGeometry("construction", `Loft ${loft.name}: ${reason}.`, { path, value });
+    refuseGeometry("construction", `Loft ${loft.name}: ${reason}.`, {
+      path,
+      value,
+    });
   if (loft.loops.length === 0)
     return refuse("at least one loop required", "loops", 0);
   if (new Set(loft.loops.map((loop) => loop.name)).size !== loft.loops.length)

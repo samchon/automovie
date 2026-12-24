@@ -1,10 +1,10 @@
-import { gradeOcclusion } from "./gradeOcclusion";
 import type {
   IAutoMovieCameraInspection,
   IAutoMovieInspectionDiagnostics,
 } from "@automovie/interface";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { gradeOcclusion } from "./gradeOcclusion";
 
 /**
  * Report a pixel count that breaks the authored limit or finds no subject, with

@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
 import { sided } from "../social-act/sided";
 

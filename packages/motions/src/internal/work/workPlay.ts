@@ -17,12 +17,19 @@ import type { IWorkBeat } from "./IWorkBeat";
  */
 export function workPlay(props: workPlay.IProps): IAutoMovieMotionHumanPlay {
   const { name, beats, decisive = "end", base, manner } = props;
-  const shared: IAutoMovieMotionHumanTemplateParams = manner === undefined ? {} : { manner };
+  const shared: IAutoMovieMotionHumanTemplateParams = manner === undefined
+    ? {}
+    : { manner };
   const phases = beats.flatMap((beat) => beat.phases)
     .map((phase) => phase.name === "start" ? { ...phase, name: "opening", event: false } : phase);
   const work = beats.flatMap((beat) => beat.operations);
   return base === undefined
-    ? contactPlay.sequence(name, contactPlay.clock(shared, phases), work, decisive)
+    ? contactPlay.sequence(
+        name,
+        contactPlay.clock(shared, phases),
+        work,
+        decisive,
+      )
     : supportedPlay({ name, phases, base, work, decisive, ...shared });
 }
 

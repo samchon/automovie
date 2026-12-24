@@ -14,11 +14,13 @@ import * as THREE from "three";
 import type { IStagedJoint } from "./IStagedJoint";
 
 /** The orders of three turns, from the child to the parent, as a basis states them. */
-const ORDERS: ReadonlyMap<string, Pick<IAutoMovieJointAxes, "twistPlacement" | "rotationOrder">> = new Map([
-  ["flexion abduction twist", { twistPlacement: "proximal" }],
-  ["twist flexion abduction", { twistPlacement: "distal" }],
-  ["twist abduction flexion", { rotationOrder: "flexion-abduction-twist" }],
-]);
+const ORDERS: ReadonlyMap<string, Pick<IAutoMovieJointAxes, "twistPlacement" | "rotationOrder">> = new Map(
+  [
+    ["flexion abduction twist", { twistPlacement: "proximal" }],
+    ["twist flexion abduction", { twistPlacement: "distal" }],
+    ["twist abduction flexion", { rotationOrder: "flexion-abduction-twist" }],
+  ],
+);
 
 /** A range that decides nothing between two readings of one turn. */
 const WHOLE: IAutoMovieAngleRange = { min: -180, max: 180 };
@@ -43,11 +45,17 @@ export function prepareStagedAngles(
 ): ((frames: Float64Array) => IAutoMovieResolvedJointAngles) | null {
   const link: number = rig.links.findIndex((one): boolean => one.id === id);
   const bound: IAutoMovieResolvedLink | undefined = rig.links[link];
-  const order = ORDERS.get(axes.map(({ channel }): string => channel).join(" "));
+  const order = ORDERS.get(
+    axes.map(({ channel }): string => channel).join(" "),
+  );
   if (!bound || bound.parent < 0 || !order) return null;
   const { parent, joint } = bound;
-  const by: ReadonlyMap<string, IAutoMovieModelProducts.IAxis> = new Map(axes.map((axis) => [axis.channel, axis]));
-  const [flexion, abduction, twist] = ["flexion", "abduction", "twist"].map((channel): IAutoMovieModelProducts.IAxis => by.get(channel)!) as
+  const by: ReadonlyMap<string, IAutoMovieModelProducts.IAxis> = new Map(
+    axes.map((axis) => [axis.channel, axis]),
+  );
+  const [flexion, abduction, twist] = ["flexion", "abduction", "twist"].map(
+    (channel): IAutoMovieModelProducts.IAxis => by.get(channel)!,
+  ) as
     [IAutoMovieModelProducts.IAxis, IAutoMovieModelProducts.IAxis, IAutoMovieModelProducts.IAxis];
   const read: (rotation: THREE.Quaternion) => IAutoMovieResolvedJointAngles = AutoMovieGeometryKinematicsJointRotation.prepareDecomposeJointRotation(
     { flexion: flexion.direction, abduction: abduction.direction, twist: twist.direction, ...order },
@@ -61,11 +69,19 @@ export function prepareStagedAngles(
   const { x, y, z, w } = rig.rig.joints![joint]!.frame.rotation;
   const mounted: THREE.Quaternion = new THREE.Quaternion(x, y, z, w);
   return (frames): IAutoMovieResolvedJointAngles => {
-    const carrier: THREE.Quaternion = new THREE.Quaternion().fromArray(frames, 7 * parent + 3).multiply(mounted);
-    return read(carrier.conjugate().multiply(new THREE.Quaternion().fromArray(frames, 7 * link + 3)));
+    const carrier: THREE.Quaternion = new THREE.Quaternion().fromArray(frames, 7 * parent + 3).multiply(
+      mounted,
+    );
+    return read(
+      carrier.conjugate().multiply(
+        new THREE.Quaternion().fromArray(frames, 7 * link + 3),
+      ),
+    );
   };
 }
 
-function rangeOf({ range }: IAutoMovieModelProducts.IAxis): IAutoMovieAngleRange {
+function rangeOf(
+  { range }: IAutoMovieModelProducts.IAxis,
+): IAutoMovieAngleRange {
   return range === null ? WHOLE : { min: range[0], max: range[1] };
 }

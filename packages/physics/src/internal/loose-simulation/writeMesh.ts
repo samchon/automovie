@@ -7,10 +7,23 @@ import type { ILooseMesh } from "./ILooseMesh";
  * points and the origin of each cell, the origins of each point with their weights, four numbers for each side and
  * both lists of statements.
  */
-export function writeMesh({ count, cells, parents, points, weights, sides, laid, parted }: ILooseMesh): readonly number[] {
+export function writeMesh(
+  { count, cells, parents, points, weights, sides, laid, parted }: ILooseMesh,
+): readonly number[] {
   const own: readonly number[] = [
-    count, cells.length, parents.length, sides.length, laid.length, parted.length,
-    ...cells, ...parents, ...points, ...weights, ...sides.flatMap(({ a, b, second, statement }) => [a, b, second, statement]), ...laid, ...parted,
+    count,
+    cells.length,
+    parents.length,
+    sides.length,
+    laid.length,
+    parted.length,
+    ...cells,
+    ...parents,
+    ...points,
+    ...weights,
+    ...sides.flatMap(({ a, b, second, statement }) => [a, b, second, statement]),
+    ...laid,
+    ...parted,
   ];
   return [own.length, ...own];
 }

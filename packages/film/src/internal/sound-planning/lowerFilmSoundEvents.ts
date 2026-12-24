@@ -16,7 +16,6 @@ import type {
 import { prepareSoundPropagation } from "../sound-propagation/prepareSoundPropagation";
 import { soundPropagationProfileFindings } from "../sound-propagation/soundPropagationProfileFindings";
 import { productionSoundFinding } from "../sound-rendering/productionSoundFinding";
-
 import type { IEntryFrameSpan } from "./IEntryFrameSpan";
 import type { IShotSoundSource } from "./IShotSoundSource";
 import type { ISoundOccurrence } from "./ISoundOccurrence";
@@ -177,9 +176,12 @@ export function lowerFilmSoundEvents(
         if (sample === undefined) {
           const measured: ReturnType<typeof sampleSoundOccurrence> =
             sampleSoundOccurrence(occurrence, source.listenerAt);
-          function locate(finding: IAutoMovieConstraintError): IAutoMovieConstraintError {
+          function locate(
+            finding: IAutoMovieConstraintError,
+          ): IAutoMovieConstraintError {
             return {
-              ...finding, path: `${shotPath}${finding.path.slice("$input".length)}`,
+              ...finding,
+              path: `${shotPath}${finding.path.slice("$input".length)}`,
               location: { ...finding.location, filmTime: frame / props.fps },
             };
           }
@@ -243,5 +245,10 @@ export function lowerFilmSoundEvents(
   const advice = warnings.length === 0 ? {} : { warnings };
   return errors.length === 0
     ? { success: true, value, ...advice }
-    : { success: false, value: events.length === 0 ? null : value, errors, ...advice };
+    : {
+        success: false,
+        value: events.length === 0 ? null : value,
+        errors,
+        ...advice,
+      };
 }

@@ -18,7 +18,8 @@ export function wishedValue(
   for (const wish of wishes) {
     const { statement, coordinates, bodies } = wish;
     if (statement.type === "keys" && bodies[0] === body) {
-      const value: number | null = keyedAt(wish, seconds, second).get(coordinate)?.value ?? null;
+      const value: number | null = keyedAt(wish, seconds, second).get(coordinate)?.value ??
+        null;
       if (value !== null) return value;
     }
     if (statement.type !== "goal" || statement.aim.type !== "measure") continue;
@@ -26,7 +27,12 @@ export function wishedValue(
     const use = coordinates[0];
     if (measure.type !== "coordinate" || use === undefined) continue;
     // A share of several joints is one number for all of them and gives none its own.
-    if (use.body !== body || use.coordinates.length !== 1 || use.coordinates[0] !== coordinate) continue;
+    if (
+      use.body !== body ||
+      use.coordinates.length !== 1 ||
+      use.coordinates[0] !== coordinate
+    )
+      continue;
     const middle: number | null = middleOf(within);
     if (middle !== null) return middle;
   }

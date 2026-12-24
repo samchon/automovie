@@ -6,12 +6,6 @@ import type {
   IAutoMovieResolvedStatement,
 } from "@automovie/interface";
 
-/** The statements that hold at a second, as they count there. */
-interface IOpened {
-  readonly staging: IAutoMovieResolvedStaging;
-  readonly active: Int32Array;
-}
-
 /**
  * Leave out what is kept from the very moment that is solved.
  *
@@ -36,7 +30,8 @@ export function openOwnMoment(props: {
       if (seconds[moment] !== second) continue;
       if (of.type === "frame") met.add(number);
       else if (resolved.statement.type === "relation")
-        hold = { ...(hold ?? resolved.statement.hold), [of.direction]: { type: "open" } };
+        hold =
+          { ...(hold ?? resolved.statement.hold), [of.direction]: { type: "open" } };
     }
     if (hold !== null && resolved.statement.type === "relation")
       changed.set(number, { ...resolved, statement: { ...resolved.statement, hold } });
@@ -48,4 +43,10 @@ export function openOwnMoment(props: {
         : { ...staging, statements: staging.statements.map((one, number) => changed.get(number) ?? one) },
     active: props.active.filter((number) => !met.has(number)),
   };
+}
+
+/** The statements that hold at a second, as they count there. */
+interface IOpened {
+  readonly staging: IAutoMovieResolvedStaging;
+  readonly active: Int32Array;
 }

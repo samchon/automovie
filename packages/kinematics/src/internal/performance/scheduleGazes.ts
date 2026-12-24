@@ -1,25 +1,17 @@
 import { AutoMovieGeometryRandom as Random } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionGazeAlternation as Gaze,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
-import type { prepareGazeDwell } from "../human-action/prepareGazeDwell";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import type { prepareGazeDwell } from "../human-action/prepareGazeDwell";
 import { motionFailure } from "../motion/motionFailure";
 
 const directions = ["left", "right", "up", "down", "diagonal"] as const;
-type Row = { subject: string; dwells: readonly prepareGazeDwell.IDwell[] };
-
-function claimsGazeChannel(
-  part: IHumanAction.Part,
-): part is Extract<IHumanAction.Part, { type: "lookAt" | "lookTilt" }> {
-  return part.type === "lookAt" || part.type === "lookTilt";
-}
-
 /** Place seeded dwells on the bound film clock. Each named span owns its draws. */
 export function scheduleGazes(
   gazes: readonly Context.IData<Gaze>[],
@@ -39,7 +31,11 @@ export function scheduleGazes(
     for (let j = 0; j < spans.length; ++j) {
       const span = spans[j]!;
       const path = ["gazes", i, "spans", j];
-      if (span.start >= last && span.end > span.start && span.end <= interval.end) {
+      if (
+        span.start >= last &&
+        span.end > span.start &&
+        span.end <= interval.end
+      ) {
         group.push({ span, path });
         last = span.end;
       } else
@@ -55,19 +51,31 @@ export function scheduleGazes(
       "a performer with a declared seed", "Dwell timing requires the performer's stream.", [...group[0]!.path.slice(0, 2), "subject"]);
     const anchors = new Set<string>();
     const dwells: prepareGazeDwell.IDwell[] = [];
-    const shared = Random.createRandom(Random.deriveSeed(String(seed), subject, "gaze"));
+    const shared = Random.createRandom(
+      Random.deriveSeed(String(seed), subject, "gaze"),
+    );
     let cursor = 0;
-    for (const { span, path } of group.sort((a, b) => a.span.start - b.span.start)) {
+    for (
+      const { span, path } of
+      group.sort((a, b) => a.span.start - b.span.start)
+    ) {
       const { start, end, anchor } = span;
       if (start < (dwells.at(-1)?.end ?? interval.start))
         return motionFailure("motion.gaze", "conflict", subject, "one gaze driver per instant",
           "Two gaze alternations overlap.", path);
       for (const { row, parts } of actions) {
-        if (row.performer !== subject || row.interval.end <= start || row.interval.start >= end) continue;
+        if (
+          row.performer !== subject ||
+          row.interval.end <= start ||
+          row.interval.start >= end
+        )
+          continue;
         for (const part of parts) {
           if (!claimsGazeChannel(part)) continue;
-          const from = row.instants.find((a) => a.name === part.props.start)?.filmSecond ?? row.entry;
-          const to = row.instants.find((a) => a.name === part.props.end)?.filmSecond ?? row.interval.end;
+          const from = row.instants.find((a) => a.name === part.props.start)?.filmSecond ??
+            row.entry;
+          const to = row.instants.find((a) => a.name === part.props.end)?.filmSecond ??
+            row.interval.end;
           if (from < end && to > start) return motionFailure("motion.gaze", "conflict", row.action,
             "one gaze driver per instant", "An action already controls gaze during this span.", path);
         }
@@ -100,21 +108,38 @@ export function scheduleGazes(
             weights[k] = sum;
             continue;
           }
-          return motionFailure("motion.gaze", "parameter", k,
+          return motionFailure(
+            "motion.gaze",
+            "parameter",
+            k,
             "a preceding target in the same span and positive direction mass",
             "The aside has no usable distribution or origin in this span.",
-            [...path, "dwells", k, "target"], { termination: "invalidInput" });
+            [...path, "dwells", k, "target"],
+            { termination: "invalidInput" },
+          );
         }
-        return motionFailure("motion.gaze", "parameter", mean,
-          "a positive dwell mean", "The dwell distribution is undefined.", [...path, "dwells", k, "mean"]);
+        return motionFailure(
+          "motion.gaze",
+          "parameter",
+          mean,
+          "a positive dwell mean",
+          "The dwell distribution is undefined.",
+          [...path, "dwells", k, "mean"],
+        );
       }
-      const random = anchor === undefined ? shared :
-        Random.createRandom(Random.deriveSeed(String(seed), subject, "gaze", anchor));
+      const random = anchor === undefined
+        ? shared
+        : Random.createRandom(
+            Random.deriveSeed(String(seed), subject, "gaze", anchor),
+          );
       let draw = anchor === undefined ? cursor : 0;
       for (let t = start, i = 0; t < end; i = (i + 1) % span.dwells.length) {
         const { mean, target } = span.dwells[i]!;
         // SciPy e29dcb6 scipy/stats/_continuous_distns.py:2091, exponential quantile.
-        const until = Math.min(end, t - mean * Math.log1p(-random.float(draw++)));
+        const until = Math.min(
+          end,
+          t - mean * Math.log1p(-random.float(draw++)),
+        );
         if (until > t) {
           if (target.kind === "aside") {
             let point = random.float(draw++) * weights[i]!;
@@ -129,8 +154,19 @@ export function scheduleGazes(
             }
             if (!direction) return motionFailure("motion.gaze", "timing", point, "a direction inside the distribution",
               "The sampled direction falls outside the represented weights.", [...path, "dwells", i]);
-            const aside = direction === "diagonal" ? (random.float(draw++) < 0.5 ? "diagonalLeft" : "diagonalRight") : direction;
-            dwells.push({ start: t, end: until, spanStart: start, spanEnd: end, target: dwells.at(-1)!.target, aside });
+            const aside = direction === "diagonal"
+              ? random.float(draw++) < 0.5
+                ? "diagonalLeft"
+                : "diagonalRight"
+              : direction;
+            dwells.push({
+              start: t,
+              end: until,
+              spanStart: start,
+              spanEnd: end,
+              target: dwells.at(-1)!.target,
+              aside,
+            });
           } else dwells.push({ start: t, end: until, spanStart: start, spanEnd: end, target });
           t = until;
         } else return motionFailure("motion.gaze", "timing", t, "a representable dwell",
@@ -141,4 +177,12 @@ export function scheduleGazes(
     result.push({ subject, dwells });
   }
   return { success: true, value: result };
+}
+
+type Row = { subject: string; dwells: readonly prepareGazeDwell.IDwell[] };
+
+function claimsGazeChannel(
+  part: IHumanAction.Part,
+): part is Extract<IHumanAction.Part, { type: "lookAt" | "lookTilt" }> {
+  return part.type === "lookAt" || part.type === "lookTilt";
 }

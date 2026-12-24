@@ -2,7 +2,6 @@ import { AutoMovieGeometryRenderInventoryOperations } from "@automovie/geometry"
 import type { IAutoMovieFilmPassPlan } from "@automovie/interface";
 
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
-
 import { renderDepthTexelBytes } from "./renderDepthTexelBytes";
 
 const readTextureFormatBytes = AutoMovieGeometryRenderInventoryOperations.readTextureFormatBytes;

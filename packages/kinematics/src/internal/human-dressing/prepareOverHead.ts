@@ -1,25 +1,25 @@
 import {
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
   AutoMovieHumanSide,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
-import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import type { IHumanAction } from "../human-action/IHumanAction";
-import { gripFrame } from "../human-custody/gripFrame";
-import { handleWraps } from "../human-custody/handleWraps";
+import { prepareGripGoals } from "../human-action/prepareGripGoals";
 import type { IArmTrack } from "../human-custody/IArmTrack";
 import type { IHold } from "../human-custody/IHold";
+import { gripFrame } from "../human-custody/gripFrame";
+import { handleWraps } from "../human-custody/handleWraps";
 import { prepareRigidPath } from "../human-custody/prepareRigidPath";
 import type { IArmSwivelKey } from "../human-goals/IArmSwivelKey";
 import type { IGoalContext } from "../human-goals/IGoalContext";
@@ -32,8 +32,6 @@ import { measureOverHeadClearance } from "./measureOverHeadClearance";
 import { prepareWearSeat } from "./prepareWearSeat";
 import { wearContactPart } from "./wearContactPart";
 import { wearFrame } from "./wearFrame";
-
-type OverHeadPart = Extract<IHumanAction.Part, { type: "reachOverHead" }>;
 
 /**
  * Prepare an overhead shell donning/doffing (`dressHelmet`) or two-hand
@@ -59,11 +57,19 @@ export function prepareOverHead(
   const declaration = context.declarations.get(prop);
   if (!declaration || declaration.soft || declaration.tracks?.length ||
       declaration.fixed || declaration.mounted || declaration.mate) {
-    return motionFailure("motion.dressing", "service", prop, "a rigid wearable prop",
-      "An overhead transfer requires a rigid wearable prop.", ["prop"]);
+    return motionFailure(
+      "motion.dressing",
+      "service",
+      prop,
+      "a rigid wearable prop",
+      "An overhead transfer requires a rigid wearable prop.",
+      ["prop"],
+    );
   }
 
-  const times = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const start = row.entry;
   const lifted = times.get(p.times.lifted);
   const placed = times.get(p.times.placed);
@@ -74,9 +80,14 @@ export function prepareOverHead(
     row.interval.start > start || start >= lifted || lifted >= placed ||
     placed > release || release > end || end > terminal
   ) {
-    return motionFailure("motion.dressing", "timing", prop,
+    return motionFailure(
+      "motion.dressing",
+      "timing",
+      prop,
       "strictly ordered start, lifted, placed and release instants",
-      "The overhead dressing clock is incomplete, collapsed or outside the action.", ["times"]);
+      "The overhead dressing clock is incomplete, collapsed or outside the action.",
+      ["times"],
+    );
   }
 
   const matches = custody.filter((item) => item.prop === prop &&
@@ -84,20 +95,37 @@ export function prepareOverHead(
   const previous = matches[0];
   if (!previous || matches.length !== 1 || previous.moving || previous.interval.end !== terminal ||
       custody.some((item) => item !== previous && item.prop === prop && item.interval.end > start)) {
-    return motionFailure("motion.dressing", "conflict", prop, "one continuing rigid attachment",
-      "The overhead wearable lacks unique custody at entry.", ["prop"]);
+    return motionFailure(
+      "motion.dressing",
+      "conflict",
+      prop,
+      "one continuing rigid attachment",
+      "The overhead wearable lacks unique custody at entry.",
+      ["prop"],
+    );
   }
 
   if (direction !== "on") {
-    return motionFailure("motion.dressing", "service", prop,
+    return motionFailure(
+      "motion.dressing",
+      "service",
+      prop,
       "an overhead donning transfer",
-      "Overhead shell removal requires an explicit doffing target.", ["prop"]);
+      "Overhead shell removal requires an explicit doffing target.",
+      ["prop"],
+    );
   }
 
   const owner = base(performer, { filmSecond: start });
   if (!owner) {
-    return motionFailure("motion.dressing", "reference", performer, "a posed actor at entry",
-      "The dresser has no entry pose.", ["prop"]);
+    return motionFailure(
+      "motion.dressing",
+      "reference",
+      performer,
+      "a posed actor at entry",
+      "The dresser has no entry pose.",
+      ["prop"],
+    );
   }
 
   // Gather active grip(s) holding the prop at entry.
@@ -111,20 +139,37 @@ export function prepareOverHead(
     }
   } else if (previous.carrier === performer &&
       (previous.site === "gripLeft" || previous.site === "gripRight")) {
-    const side: AutoMovieHumanSide = previous.site === "gripLeft" ? "left" : "right";
-    activeGrips.push({ side, site: wearSite, local: Rigid.inverse(previous.frame) });
+    const side: AutoMovieHumanSide = previous.site === "gripLeft"
+      ? "left"
+      : "right";
+    activeGrips.push({
+      side,
+      site: wearSite,
+      local: Rigid.inverse(previous.frame),
+    });
   }
   if (!activeGrips.length) {
-    return motionFailure("motion.dressing", "reference", prop,
+    return motionFailure(
+      "motion.dressing",
+      "reference",
+      prop,
       "one or two hands holding the wearable at entry",
-      "The overhead wearable is not held by the dresser at entry.", ["prop"]);
+      "The overhead wearable is not held by the dresser at entry.",
+      ["prop"],
+    );
   }
 
   const primaryGrip = activeGrips[0]!;
   const primaryHand = gripFrame(rigs, owner, primaryGrip.side);
   if (!primaryHand) {
-    return motionFailure("motion.dressing", "reference", performer, "a measured grip socket at entry",
-      "The holding hand lacks a measured grip frame.", ["prop"]);
+    return motionFailure(
+      "motion.dressing",
+      "reference",
+      performer,
+      "a measured grip socket at entry",
+      "The holding hand lacks a measured grip frame.",
+      ["prop"],
+    );
   }
   const carriedPath = carried?.paths.at(-1);
   const entryPose: Frame = carriedPath && carriedPath.stop <= start
@@ -147,8 +192,14 @@ export function prepareOverHead(
 
   const ownerAtLifted = base(performer, { filmSecond: lifted });
   if (!ownerAtLifted) {
-    return motionFailure("motion.dressing", "reference", performer, "a posed actor at the lifted apex",
-      "The dresser has no pose at the lifted instant.", ["times", "lifted"]);
+    return motionFailure(
+      "motion.dressing",
+      "reference",
+      performer,
+      "a posed actor at the lifted apex",
+      "The dresser has no pose at the lifted instant.",
+      ["times", "lifted"],
+    );
   }
   const crownAtLifted = wearFrame(
     context,
@@ -159,7 +210,9 @@ export function prepareOverHead(
   );
   if (!crownAtLifted.success) return crownAtLifted;
 
-  const upAxis = V.normalize(Q.rotateVector(crownAtLifted.value.rotation, { x: 0, y: 1, z: 0 }));
+  const upAxis = V.normalize(
+    Q.rotateVector(crownAtLifted.value.rotation, { x: 0, y: 1, z: 0 }),
+  );
   const clearance = measureOverHeadClearance(
     props,
     prop,
@@ -174,7 +227,9 @@ export function prepareOverHead(
       ? Rigid.prepareCompose(seat.landing)(wearLocal).rotation
       : seat.landing.rotation,
   };
-  const liftedPose: Frame = wearLocal ? Rigid.prepareParent(wearLocal)(liftedGoal) : liftedGoal;
+  const liftedPose: Frame = wearLocal
+    ? Rigid.prepareParent(wearLocal)(liftedGoal)
+    : liftedGoal;
 
   const move = prepareRigidPath([
     { time: start, pose: entryPose },
@@ -182,17 +237,29 @@ export function prepareOverHead(
     { time: placed, pose: seat.landing },
   ]);
   if (!move) {
-    return motionFailure("motion.dressing", "timing", prop,
+    return motionFailure(
+      "motion.dressing",
+      "timing",
+      prop,
       "strictly ordered overhead key poses",
-      "Could not construct the overhead lifting and seating trajectory.", ["times"]);
+      "Could not construct the overhead lifting and seating trajectory.",
+      ["times"],
+    );
   }
 
   const wearerRig = rigs.get(seat.carrier);
-  const bearingPart = wearerRig ? wearContactPart(wearerRig, seat.bone) : undefined;
+  const bearingPart = wearerRig
+    ? wearContactPart(wearerRig, seat.bone)
+    : undefined;
   if (!bearingPart) {
-    return motionFailure("motion.dressing", "conflict", seat.bone,
+    return motionFailure(
+      "motion.dressing",
+      "conflict",
+      seat.bone,
       "an independent wearer contact part",
-      "The overhead wear bone has no bearing contact part.", ["prop"]);
+      "The overhead wear bone has no bearing contact part.",
+      ["prop"],
+    );
   }
 
   const exitActor = timeEqual(placed, release)
@@ -202,23 +269,34 @@ export function prepareOverHead(
     ? seat.landing
     : exitActor && seat.at({ filmSecond: release, side: "left" }, exitActor);
   if (!finalPose) {
-    return motionFailure("motion.dressing", "reference", seat.carrier,
+    return motionFailure(
+      "motion.dressing",
+      "reference",
+      seat.carrier,
       "a posed wearer at release",
-      "The seated wearable frame cannot be read at release.", ["times", "release"]);
+      "The seated wearable frame cannot be read at release.",
+      ["times", "release"],
+    );
   }
 
   // For a neckLoop entering in one hand, let the free opposite hand assist on
   // the opposite handle (`holdLeft`/`holdRight`) if declared on the prop.
   const assistingGrips: { readonly side: AutoMovieHumanSide; readonly site: string; readonly local: Frame }[] = [];
   if (isNeckLoop && activeGrips.length === 1) {
-    const otherSide: AutoMovieHumanSide = primaryGrip.side === "right" ? "left" : "right";
+    const otherSide: AutoMovieHumanSide = primaryGrip.side === "right"
+      ? "left"
+      : "right";
     const otherHandleName = otherSide === "left" ? "holdLeft" : "holdRight";
     const otherLocal = props.sites.get(prop)?.get(otherHandleName);
     const otherSocket = otherSide === "left" ? "gripLeft" : "gripRight";
     const otherBusy = custody.some((item) => item.carrier === performer && item.site === otherSocket &&
       item.interval.start < end && item.interval.end > start);
     if (otherLocal && !otherBusy && gripFrame(rigs, owner, otherSide)) {
-      assistingGrips.push({ side: otherSide, site: otherHandleName, local: otherLocal });
+      assistingGrips.push({
+        side: otherSide,
+        site: otherHandleName,
+        local: otherLocal,
+      });
     }
   }
 
@@ -228,8 +306,13 @@ export function prepareOverHead(
   const freeLift = activeGrips.length === 1;
   let refinedFrame: Frame | undefined;
   let activeMove = move;
-  const propAt = (instant: Reader.IInstant, actor: Reader.ISubject): Frame | null => {
-    const pose = instant.filmSecond < placed ? activeMove(instant.filmSecond) : seat.at(instant, actor);
+  const propAt = (
+    instant: Reader.IInstant,
+    actor: Reader.ISubject,
+  ): Frame | null => {
+    const pose = instant.filmSecond < placed
+      ? activeMove(instant.filmSecond)
+      : seat.at(instant, actor);
     return pose ?? null;
   };
 
@@ -238,10 +321,16 @@ export function prepareOverHead(
     const entryHand = gripFrame(rigs, owner, g.side);
     let gripLocal: Frame = g.local;
     let assistApproach = isAssist && entryHand
-      ? prepareRigidPath([{ time: start, pose: entryHand }, { time: lifted, pose: Rigid.prepareCompose(liftedPose)(gripLocal) }])
+      ? prepareRigidPath([
+          { time: start, pose: entryHand },
+          { time: lifted, pose: Rigid.prepareCompose(liftedPose)(gripLocal) },
+        ])
       : undefined;
 
-    const gripAt = (instant: Reader.IInstant, actor: Reader.ISubject): Frame | null => {
+    const gripAt = (
+      instant: Reader.IInstant,
+      actor: Reader.ISubject,
+    ): Frame | null => {
       if (assistApproach && instant.filmSecond < lifted) {
         return assistApproach(instant.filmSecond);
       }
@@ -249,7 +338,9 @@ export function prepareOverHead(
       return propPose ? Rigid.prepareCompose(propPose)(gripLocal) : null;
     };
 
-    const gripSite = dresserRig?.sites.get(g.side === "left" ? "gripLeft" : "gripRight");
+    const gripSite = dresserRig?.sites.get(
+      g.side === "left" ? "gripLeft" : "gripRight",
+    );
     const toWrist = gripSite ? Rigid.prepareParent(gripSite.frame) : undefined;
     const useCarryLift = freeLift || isAssist;
     const { share } = Sampling.prepareMinimumJerk();
@@ -263,7 +354,13 @@ export function prepareOverHead(
     let liftedPoseSolved: IAutoMoviePose | undefined;
     let releasePoseSolved: IAutoMoviePose | undefined;
 
-    if (dresserRig?.human && dresserRig.skeleton && dresserRig.resolve && gripSite && toWrist) {
+    if (
+      dresserRig?.human &&
+      dresserRig.skeleton &&
+      dresserRig.resolve &&
+      gripSite &&
+      toWrist
+    ) {
       const sampleTimes: number[] = useCarryLift
         ? [lifted, (lifted + placed) / 2, placed]
         : [start, (start + lifted) / 2, lifted, (lifted + placed) / 2, placed];
@@ -273,8 +370,11 @@ export function prepareOverHead(
       const collarScales = new Map<Reader.ISubject, number>();
       for (let i = 0; i < sampleTimes.length; ++i) {
         const t = sampleTimes[i]!;
-        const isReleaseLeft = i === sampleTimes.length - 1 && !timeEqual(placed, release);
-        const instant: Reader.IInstant = isReleaseLeft ? { filmSecond: t, side: "left" } : { filmSecond: t };
+        const isReleaseLeft = i === sampleTimes.length - 1 &&
+          !timeEqual(placed, release);
+        const instant: Reader.IInstant = isReleaseLeft
+          ? { filmSecond: t, side: "left" }
+          : { filmSecond: t };
         const actor = base(performer, instant);
         if (!actor?.bones) continue;
         const propPose = propAt(instant, actor);
@@ -292,7 +392,9 @@ export function prepareOverHead(
       }
       if (swivelKeys.length > 0) {
         const collarBone = `${g.side}Shoulder` as const;
-        const collarJoint = dresserRig.skeleton.bones.find((item) => item.bone === collarBone);
+        const collarJoint = dresserRig.skeleton.bones.find(
+          (item) => item.bone === collarBone,
+        );
         const collarRange = collarJoint?.constraint ?? Range[collarBone];
         const skeletonId = dresserRig.skeleton.id;
         const resolve = dresserRig.resolve;
@@ -303,12 +405,16 @@ export function prepareOverHead(
               Math.max(collarRange.flexion!.min, Math.min(collarRange.flexion!.max, protract!)),
               Math.max(collarRange.abduction!.min, Math.min(collarRange.abduction!.max, lift!)),
             ],
-            applyPose: (actor: Reader.ISubject, [protract, lift]: readonly number[]) => {
+            applyPose: (
+              actor: Reader.ISubject,
+              [protract, lift]: readonly number[],
+            ) => {
               const scale = collarScales.get(actor) ?? 1;
               const f = protract! * scale;
               const a = lift! * scale;
               const pose = actor.motion?.pose ?? { skeleton: skeletonId, root: null, joints: [] };
-              if (f === 0 && a === 0 && actor.bones) return { pose, bones: actor.bones };
+              if (f === 0 && a === 0 && actor.bones)
+                return { pose, bones: actor.bones };
               const adjusted: IAutoMoviePose = {
                 ...pose,
                 joints: [
@@ -330,19 +436,32 @@ export function prepareOverHead(
         // For initial-custody grips (no prior pickUp) or assisting grips, solve
         // the attachment angle over the site's declared affordance symmetry
         // coupled with swivel and shoulder girdle (matching prepareDrawAcross).
-        const canRefine = !solved.success && (isAssist || !carried || carried.paths.length === 0);
+        const canRefine = !solved.success &&
+          (isAssist ||
+          !carried ||
+          carried.paths.length === 0);
         if (canRefine) {
-          const aff = props.participants?.get(prop)?.affordances?.find((a) => a.id === g.site);
+          const aff = props.participants?.get(prop)?.affordances?.find(
+            (a) => a.id === g.site,
+          );
           const sym = aff?.symmetry;
-          const idHandle: Frame = { position: { x: 0, y: 0, z: 0 }, rotation: Q.identity() };
-          const baseWrap = sym === "none" ? handleWraps(g.side, idHandle)[0]!.rotation : undefined;
+          const idHandle: Frame = {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: Q.identity(),
+          };
+          const baseWrap = sym === "none"
+            ? handleWraps(g.side, idHandle)[0]!.rotation
+            : undefined;
           const spinY = Q.prepareAxisAngle({ x: 0, y: 1, z: 0 });
           const rollX = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
           const localAt = (deg: number): Frame => {
             if (sym === "none" && baseWrap) {
               return {
                 position: g.local.position,
-                rotation: Q.multiply(g.local.rotation, Q.multiply(spinY(deg), baseWrap)),
+                rotation: Q.multiply(
+                  g.local.rotation,
+                  Q.multiply(spinY(deg), baseWrap),
+                ),
               };
             }
             return {
@@ -358,8 +477,15 @@ export function prepareOverHead(
               const refinedKeys: IArmSwivelKey[] = swivelKeys.map((k, idx) => ({
                 ...k,
                 wrist: (ext?: readonly number[]) => {
-                  const deg = sym === "half" ? alphaSeed : (ext?.[alphaIdx] ?? alphaSeed);
-                  return { success: true, value: toWrist(Rigid.prepareCompose(keyPropPoses[idx]!)(localAt(deg))) };
+                  const deg = sym === "half"
+                    ? alphaSeed
+                    : (ext?.[alphaIdx] ?? alphaSeed);
+                  return {
+                    success: true,
+                    value: toWrist(
+                      Rigid.prepareCompose(keyPropPoses[idx]!)(localAt(deg)),
+                    ),
+                  };
                 },
               }));
               const refinedExtra = sym === "half"
@@ -370,7 +496,10 @@ export function prepareOverHead(
                     const deg = Math.max(-360, Math.min(360, vals[alphaIdx]!));
                     return hasCollar ? [...collarExtra.project(vals.slice(0, 2)), deg] : [deg];
                   },
-                  applyPose: (actor: Reader.ISubject, vals: readonly number[]) =>
+                  applyPose: (
+                    actor: Reader.ISubject,
+                    vals: readonly number[],
+                  ) =>
                     hasCollar
                       ? collarExtra.applyPose(actor, vals.slice(0, 2))
                       : {
@@ -386,19 +515,29 @@ export function prepareOverHead(
                 ...(refinedExtra ? { extra: refinedExtra } : {}),
               });
               if (trial.success) {
-                const chosenDeg = sym === "half" ? alphaSeed : trial.value.extra[alphaIdx]!;
+                const chosenDeg = sym === "half"
+                  ? alphaSeed
+                  : trial.value.extra[alphaIdx]!;
                 gripLocal = localAt(chosenDeg);
                 if (isAssist && entryHand) {
                   assistApproach = prepareRigidPath([
                     { time: start, pose: entryHand },
                     { time: lifted, pose: Rigid.prepareCompose(liftedPose)(gripLocal) },
                   ]);
-                } else if (!isAssist && g === primaryGrip && (!carried || carried.paths.length === 0)) {
+                } else if (
+                  !isAssist &&
+                  g === primaryGrip &&
+                  (!carried ||
+                  carried.paths.length === 0)
+                ) {
                   refinedFrame = Rigid.inverse(gripLocal);
                   if (carried && carried.grips[0]) {
-                    carried.grips[0] = { ...carried.grips[0], local: gripLocal };
+                    carried.grips[0] =
+                      { ...carried.grips[0], local: gripLocal };
                   }
-                  const refinedEntry = Rigid.prepareCompose(primaryHand)(refinedFrame);
+                  const refinedEntry = Rigid.prepareCompose(primaryHand)(
+                    refinedFrame,
+                  );
                   const nextMove = prepareRigidPath([
                     { time: start, pose: refinedEntry },
                     { time: lifted, pose: liftedPose },
@@ -422,9 +561,11 @@ export function prepareOverHead(
           swivelDeg = solved.value.swivelDegrees;
           if (solved.value.extra.length === 2 &&
               (solved.value.extra[0] !== 0 || solved.value.extra[1] !== 0)) {
-            collarSolved = { flexion: solved.value.extra[0]!, abduction: solved.value.extra[1]! };
+            collarSolved =
+              { flexion: solved.value.extra[0]!, abduction: solved.value.extra[1]! };
           }
-          liftedPoseSolved = useCarryLift ? solved.value.keyPoses[0]?.pose : undefined;
+          liftedPoseSolved =
+            useCarryLift ? solved.value.keyPoses[0]?.pose : undefined;
           releasePoseSolved = solved.value.keyPoses.at(-1)?.pose;
         }
       }
@@ -432,13 +573,18 @@ export function prepareOverHead(
 
     const bend = toWrist
       ? (_instant: Reader.IInstant, actor: Reader.ISubject, frame: Frame) =>
-        rotateSwivelPole(actor, g.side, toWrist(frame).position, swivelDeg)
+          rotateSwivelPole(actor, g.side, toWrist(frame).position, swivelDeg)
       : undefined;
     const collarAt = collarSolved
       ? (instant: Reader.IInstant) => {
-        const s = collarRamp(instant.filmSecond);
-        return s === 0 ? undefined : { flexion: collarSolved.flexion * s, abduction: collarSolved.abduction * s };
-      }
+          const s = collarRamp(instant.filmSecond);
+          return s === 0
+            ? undefined
+            : {
+                flexion: collarSolved.flexion * s,
+                abduction: collarSolved.abduction * s,
+              };
+        }
       : undefined;
     const entryBasePose: IAutoMoviePose | undefined = dresserRig?.skeleton
       ? (owner.motion?.pose ?? { skeleton: dresserRig.skeleton.id, root: null, joints: [] })
@@ -461,9 +607,14 @@ export function prepareOverHead(
     if (end > release) {
       const from = Rigid.prepareCompose(finalPose)(gripLocal);
       const returnActor = base(performer, { filmSecond: end, side: "left" });
-      const restHand = returnActor ? gripFrame(rigs, returnActor, g.side) : undefined;
+      const restHand = returnActor
+        ? gripFrame(rigs, returnActor, g.side)
+        : undefined;
       if (restHand) {
-        const withdraw = prepareRigidPath([{ time: release, pose: from }, { time: end, pose: restHand }]);
+        const withdraw = prepareRigidPath([
+          { time: release, pose: from },
+          { time: end, pose: restHand },
+        ]);
         const restPose: IAutoMoviePose | undefined = dresserRig?.skeleton && returnActor
           ? (returnActor.motion?.pose ?? { skeleton: dresserRig.skeleton.id, root: null, joints: [] })
           : undefined;
@@ -487,18 +638,26 @@ export function prepareOverHead(
 
   const goals = prepareGripGoals(tracks, rigs);
   if (!goals.success) return goals;
-  const arms: IGoalTrack[] = goals.value.map((goal): IGoalTrack => goal.start !== start ? goal : {
-    ...goal,
-    held: prop,
-    at(instant, actor) {
-      const result = goal.at(instant, actor);
-      return result.success && !result.value
-        ? motionFailure("motion.dressing", "reference", seat.carrier,
-          "a posed wearer throughout the overhead placement",
-          "The overhead attachment lost its carrier.")
-        : result;
-    },
-  });
+  const arms: IGoalTrack[] = goals.value.map((goal): IGoalTrack =>
+    goal.start !== start
+      ? goal
+      : {
+          ...goal,
+          held: prop,
+          at(instant, actor) {
+            const result = goal.at(instant, actor);
+            return result.success && !result.value
+              ? motionFailure(
+                  "motion.dressing",
+                  "reference",
+                  seat.carrier,
+                  "a posed wearer throughout the overhead placement",
+                  "The overhead attachment lost its carrier.",
+                )
+              : result;
+          },
+        },
+  );
 
   const region = isNeckLoop ? "nape" as const : "crown" as const;
   return {
@@ -531,6 +690,8 @@ export function prepareOverHead(
     },
   };
 }
+
+type OverHeadPart = Extract<IHumanAction.Part, { type: "reachOverHead" }>;
 
 function timeEqual(a: number, b: number): boolean {
   return Math.abs(a - b) <= 1e-12;

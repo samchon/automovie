@@ -2,7 +2,6 @@ import type { IAutoMovieModelAnchor } from "@automovie/interface";
 
 import { UPRIGHT } from "../vehicle-structures/UPRIGHT";
 
-
 /**
  * The place a line from `from`, straight out to the equid's left or right, ends
  * at the plane that stands `out` metres beyond the barrel's widest point. Its

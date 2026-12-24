@@ -9,10 +9,6 @@ import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ShipFittings } from "./ShipFittings";
 import { declareOar } from "./declareOar";
 
-type Affordance = AutoMovieArchetypeScenicShip.Affordance;
-type Dimension = AutoMovieArchetypeScenicShip.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * An oared ship's benches along both sides of the passage, and before each an
  * oar in a lock on the deck's edge.
@@ -29,11 +25,17 @@ export function declareShipOars(benches: number): ShipFittings & {
   const own = (dimension: Dimension): Expr => quantity<Dimension>(dimension);
   const deck: Expr = own("freeboard");
   // Over the edge that the rail's posts stand on.
-  const edge: Expr = difference<Dimension>(scaled<Dimension>(0.5, own("beam")), own("railRadius"));
+  const edge: Expr = difference<Dimension>(
+    scaled<Dimension>(0.5, own("beam")),
+    own("railRadius"),
+  );
   // A bench stands before the middle of its oar's handle.
   const seat: Expr = difference<Dimension>(
     edge,
-    difference<Dimension>(own("oarInboard"), scaled<Dimension>(0.5, own("gripLength"))),
+    difference<Dimension>(
+      own("oarInboard"),
+      scaled<Dimension>(0.5, own("gripLength")),
+    ),
   );
   const astern: number = Math.floor(benches / 2);
   const places: Expr[] = Array.from({ length: benches }, (_, k): Expr => {
@@ -136,3 +138,7 @@ export function declareShipOars(benches: number): ShipFittings & {
     ],
   };
 }
+type Affordance = AutoMovieArchetypeScenicShip.Affordance;
+type Dimension = AutoMovieArchetypeScenicShip.Dimension;
+
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;

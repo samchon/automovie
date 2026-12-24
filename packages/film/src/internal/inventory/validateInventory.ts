@@ -1,4 +1,8 @@
-import type { IAutoMovieConstraintError, IAutoMovieMeasureRenderInventory, IAutoMovieModel } from "@automovie/interface";
+import type {
+  IAutoMovieConstraintError,
+  IAutoMovieMeasureRenderInventory,
+  IAutoMovieModel,
+} from "@automovie/interface";
 
 import { inventoryError } from "./inventoryError";
 
@@ -38,10 +42,14 @@ export function validateInventory(
   for (const [i, body] of (subject.waterBodies ?? []).entries())
     if (!body.domain) for (const field of ["cells", "particles"] as const) {
       const value: number | null = body[field];
-      if (value !== null) count(`$input.subject.waterBodies[${i}].${field}`, value, 0);
+      if (value !== null)
+        count(`$input.subject.waterBodies[${i}].${field}`, value, 0);
     }
   for (const [i, { cost }] of (subject.drawables ?? []).entries())
-    if (cost) for (const field of ["triangles", "vertices", "drawCalls", "instanceSlots", "geometryBytes"] as const)
+    if (cost) for (
+      const field of
+      ["triangles", "vertices", "drawCalls", "instanceSlots", "geometryBytes"] as const
+    )
       count(`$input.subject.drawables[${i}].cost.${field}`, cost[field], 0);
   return errors;
 }

@@ -1,7 +1,6 @@
-
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 import { samples } from "../engineViewConic/samples";
 import type { Measured } from "./Measured";
-import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /** Build the public observation records, keeping failed-source numbers. */
 export function observations(value: Measured): IAutoMovieViewSection.ISection {

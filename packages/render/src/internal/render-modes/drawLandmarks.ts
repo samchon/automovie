@@ -117,10 +117,13 @@ interface IBuilder {
 }
 
 function divideCircle(segments: number): IUnit[] {
-  return Array.from({ length: segments }, (_: unknown, index: number): IUnit => {
-    const angle: number = ((index + 1) / segments) * Math.PI * 2;
-    return { cos: Math.cos(angle), sin: Math.sin(angle) };
-  });
+  return Array.from(
+    { length: segments },
+    (_: unknown, index: number): IUnit => {
+      const angle: number = ((index + 1) / segments) * Math.PI * 2;
+      return { cos: Math.cos(angle), sin: Math.sin(angle) };
+    },
+  );
 }
 
 /** Append one shape of one figure, unless a point of it is absent. */

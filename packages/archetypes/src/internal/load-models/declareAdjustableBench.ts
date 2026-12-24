@@ -50,19 +50,43 @@ export function declareAdjustableBench(
   const rollerHeight = { dimension: "rollerHeight" } as const;
   const rollerLength = { dimension: "rollerLength" } as const;
   const rollerDiameter = { dimension: "rollerDiameter" } as const;
-  const halfGap = { operator: "*", left: 0.5, right: { dimension: "gap" } } as const;
+  const halfGap = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "gap" },
+  } as const;
   const halfTube = { operator: "*", left: 0.5, right: tube } as const;
   const thin = { operator: "*", left: 0.5, right: axle } as const;
   /** The height of both axles. */
-  const level = { operator: "-", left: height, right: { dimension: "drop" } } as const;
-  const behind = { operator: "*", left: -1, right: { operator: "+", left: halfGap, right: backInset } } as const;
+  const level = {
+    operator: "-",
+    left: height,
+    right: { dimension: "drop" },
+  } as const;
+  const behind = {
+    operator: "*",
+    left: -1,
+    right: { operator: "+", left: halfGap, right: backInset },
+  } as const;
   const ahead = { operator: "+", left: halfGap, right: seatInset } as const;
   /** How far the yoke's top lies under the axles, less half of a tube. */
-  const swept = { operator: "max", left: { dimension: "backNose" }, right: { dimension: "seatNose" } } as const;
-  const yoke = { operator: "-", left: level, right: { operator: "+", left: swept, right: halfTube } } as const;
+  const swept = {
+    operator: "max",
+    left: { dimension: "backNose" },
+    right: { dimension: "seatNose" },
+  } as const;
+  const yoke = {
+    operator: "-",
+    left: level,
+    right: { operator: "+", left: swept, right: halfTube },
+  } as const;
   /** Between the two arms: the pad and half an axle's play on either side. */
   const between = { operator: "+", left: width, right: axle } as const;
-  const outer = { operator: "+", left: between, right: { operator: "*", left: 2, right: tube } } as const;
+  const outer = {
+    operator: "+",
+    left: between,
+    right: { operator: "*", left: 2, right: tube },
+  } as const;
   const rollerZ = {
     operator: "+",
     left: { operator: "+", left: halfGap, right: seat },
@@ -74,7 +98,11 @@ export function declareAdjustableBench(
   ] as const;
   const feet = [
     { name: "foot-front", span: { dimension: "frontFoot" }, z: front },
-    { name: "foot-rear", span: { dimension: "rearFoot" }, z: { operator: "*", left: -1, right: rear } },
+    {
+      name: "foot-rear",
+      span: { dimension: "rearFoot" },
+      z: { operator: "*", left: -1, right: rear },
+    },
   ] as const;
   const axles = [
     { name: "axle-back", z: behind },

@@ -10,11 +10,6 @@ import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { carryHandle } from "./carryHandle";
 import { drawFloorCushion } from "./drawFloorCushion";
 
-type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
-/** Place of the back's contact, as a share of the bolster above the seat. */
-const BACK = 0.25;
-
 /**
  * A bean bag: a slumped round bag with a raised back bolster.
  *
@@ -118,3 +113,8 @@ export function createBeanBagArchetype(
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
+
+/** Place of the back's contact, as a share of the bolster above the seat. */
+const BACK = 0.25;

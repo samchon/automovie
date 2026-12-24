@@ -15,10 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
-type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
-type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A closed flat band: two bends with an upper and a lower run between them.
  *
@@ -39,8 +35,22 @@ export function createLoopBand(
   const run = sum(inside, scaled(0.5, thickness));
   const color = params.color ?? "#1f2124";
   const ends = [
-    { part: "bend-near", grip: "near", hole: "nearLoop", z: 0, side: -1, arc: { from: 180, to: 360 } },
-    { part: "bend-far", grip: "far", hole: "farLoop", z: length, side: 1, arc: { from: 0, to: 180 } },
+    {
+      part: "bend-near",
+      grip: "near",
+      hole: "nearLoop",
+      z: 0,
+      side: -1,
+      arc: { from: 180, to: 360 },
+    },
+    {
+      part: "bend-far",
+      grip: "far",
+      hole: "farLoop",
+      z: length,
+      side: 1,
+      arc: { from: 0, to: 180 },
+    },
   ] as const;
   const turns = { swing: "swing", aim: "aim", twist: "twist" } as const;
   const runs = [
@@ -132,7 +142,9 @@ export function createLoopBand(
       from: { part: "bend-near", axes: "model", offset: { y: scaled(side, run) } },
       to: { part: "bend-far", axes: "model", offset: { y: scaled(side, run) } },
     })),
-    sites: touching(ends.flatMap(({ part, grip, hole, side }): Node<IAutoMovieModelSite<Affordance>>[] => [
+    sites: touching(ends.flatMap((
+      { part, grip, hole, side },
+    ): Node<IAutoMovieModelSite<Affordance>>[] => [
       {
         id: grip,
         kind: "handle",
@@ -176,3 +188,7 @@ export function createLoopBand(
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }
+type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
+type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

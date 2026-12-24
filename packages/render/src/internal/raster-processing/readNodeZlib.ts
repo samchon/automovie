@@ -1,9 +1,5 @@
 import type { INodeZlib } from "./INodeZlib";
 
-interface IProcessWithZlib {
-  getBuiltinModule?(id: "node:zlib"): INodeZlib | undefined;
-}
-
 /**
  * Resolve Node's built-in `node:zlib` module through the standard
  * `process.getBuiltinModule` runtime hook (Node.js >= 22.3), returning
@@ -14,4 +10,8 @@ export function readNodeZlib(): INodeZlib | undefined {
     process?: IProcessWithZlib;
   };
   return host.process?.getBuiltinModule?.("node:zlib");
+}
+
+interface IProcessWithZlib {
+  getBuiltinModule?(id: "node:zlib"): INodeZlib | undefined;
 }

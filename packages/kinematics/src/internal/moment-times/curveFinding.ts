@@ -1,4 +1,8 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieResolvedMoment } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieResolvedMoment,
+} from "@automovie/interface";
 
 import { timesFinding } from "../path-timing/timesFinding";
 import type { ICurveWish } from "./ICurveWish";
@@ -18,9 +22,13 @@ export function curveFinding(
   curves: readonly ICurveWish[],
   { moment, second, miss }: Pick<Extract<SettledSeconds<unknown>, { type: "open" }>, "moment" | "second" | "miss">,
 ): IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind> {
-  const { statement, from, to }: ICurveWish = curves.find((wish: ICurveWish): boolean =>
+  const { statement, from, to }: ICurveWish = curves.find((
+    wish: ICurveWish,
+  ): boolean =>
     wish.from === moment || wish.curve.keys.some((key): boolean => key.moment === moment)) ?? curves[0];
-  const who: string = statement === null ? `the duration from ${sayMoment(moments, from)} to ${sayMoment(moments, to)}` : sayAddress(statement);
+  const who: string = statement === null
+    ? `the duration from ${sayMoment(moments, from)} to ${sayMoment(moments, to)}`
+    : sayAddress(statement);
   return timesFinding("AutoMovieKinematicsMomentTimes.solve", {
     kind: "undecided",
     value: miss,

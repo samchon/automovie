@@ -20,7 +20,9 @@ export function joinTiming(
     times.push(times[times.length - 1] + seconds);
     coefficients.push(at, 0, 0, 0);
   };
-  const inner: readonly AutoMovieKinematicsPathTiming.IRest[] = rests.filter(({ at }): boolean => at > 0 && at < 1);
+  const inner: readonly AutoMovieKinematicsPathTiming.IRest[] = rests.filter(
+    ({ at }): boolean => at > 0 && at < 1,
+  );
   rests.filter(({ at }): boolean => at <= 0).forEach(wait);
   stretches.forEach((pieces: ITimingPieces, index: number): void => {
     const begin: number = times[times.length - 1];
@@ -36,7 +38,12 @@ export function joinTiming(
     duration,
     least: least ?? duration,
     most,
-    progress: { kind: "scalar", width: 1, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) },
+    progress: {
+      kind: "scalar",
+      width: 1,
+      times: Float64Array.from(times),
+      coefficients: Float64Array.from(coefficients),
+    },
     limited,
   };
 }

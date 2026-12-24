@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedCoordinate, IAutoMovieResolvedRig, IAutoMovieRigRange } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedCoordinate,
+  IAutoMovieResolvedRig,
+  IAutoMovieRigRange,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsRigAsking } from "../../services/AutoMovieKinematicsRigAsking";
 import { coordinateName } from "../least-work/coordinateName";
@@ -18,15 +22,21 @@ export function narrowRanges(
   within: readonly AutoMovieKinematicsRigAsking.IWithin[],
   errors: StagedFinding[],
 ): readonly IAutoMovieRigRange[] {
-  const ranges: IAutoMovieRigRange[] = rig.coordinates.map(({ least, most }) => ({ least, most }));
+  const ranges: IAutoMovieRigRange[] = rig.coordinates.map(
+    ({ least, most }) => ({ least, most }),
+  );
   for (const [index, { coordinate, range }] of within.entries()) {
     const own: IAutoMovieResolvedCoordinate | undefined = rig.coordinates[coordinate];
     if (own === undefined) {
-      errors.push(refuseAsking(["within", index, "coordinate"], {
-        kind: "reference", value: coordinate, expected: `The number of one of the ${rig.coordinates.length} coordinates`,
-        reason: `The rig ${rig.rig.id} has no coordinate ${coordinate}.`,
-        fix: "Name a coordinate of the rig by its number.",
-      }));
+      errors.push(
+        refuseAsking(["within", index, "coordinate"], {
+          kind: "reference",
+          value: coordinate,
+          expected: `The number of one of the ${rig.coordinates.length} coordinates`,
+          reason: `The rig ${rig.rig.id} has no coordinate ${coordinate}.`,
+          fix: "Name a coordinate of the rig by its number.",
+        }),
+      );
       continue;
     }
     const known: IAutoMovieRigRange = ranges[coordinate]!;
@@ -36,8 +46,13 @@ export function narrowRanges(
       ranges[coordinate] = { least, most };
       continue;
     }
-    const nearest: number | null = range.least > known.most ? known.most : range.most < known.least ? known.least : null;
-    if (range.least <= range.most && nearest !== null) ranges[coordinate] = { least: nearest, most: nearest };
+    const nearest: number | null = range.least > known.most
+      ? known.most
+      : range.most < known.least
+        ? known.least
+        : null;
+    if (range.least <= range.most && nearest !== null)
+      ranges[coordinate] = { least: nearest, most: nearest };
     errors.push(refuseAsking(["within", index, "range"], {
       kind: "range", value: [range.least, range.most], expected: `A range that meets that from ${known.least} to ${known.most}`,
       reason: `"${coordinateName(rig, coordinate)}" takes no value from ${range.least} to ${range.most}. It is asked from ${ranges[coordinate]!.least} to ${ranges[coordinate]!.most}.`,

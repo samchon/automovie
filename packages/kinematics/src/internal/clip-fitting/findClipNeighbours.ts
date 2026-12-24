@@ -13,14 +13,27 @@ export function findClipNeighbours(
 ): readonly IClipNeighbour[] {
   const last: number = frames.length - 1;
   const { time } = frames[index]!;
-  if (repeats && last > 1 && (index === 0 || index === last) && !frames[0]!.jumps && !frames[last - 1]!.jumps)
+  if (
+    repeats &&
+    last > 1 &&
+    (index === 0 ||
+    index === last) &&
+    !frames[0]!.jumps &&
+    !frames[last -
+    1]!.jumps
+  )
     return [
       { index: last - 1, from: last, seconds: frames[last - 1]!.time - frames[last]!.time },
       { index: 1, from: 0, seconds: frames[1]!.time - frames[0]!.time },
     ];
   const beside = (step: -1 | 1): readonly number[] => {
     const found: number[] = [];
-    for (let at: number = index + step; at >= 0 && at <= last && found.length < 2; at += step) {
+    for (
+      let at: number = index +
+      step;
+      at >= 0 && at <= last && found.length < 2;
+      at += step
+    ) {
       if (frames[Math.min(at, at - step)]!.jumps) break;
       found.push(at);
     }
@@ -28,6 +41,12 @@ export function findClipNeighbours(
   };
   const before: readonly number[] = beside(-1);
   const behind: readonly number[] = beside(1);
-  const chosen: readonly number[] = before.length && behind.length ? [before[0]!, behind[0]!] : [...before, ...behind];
-  return chosen.map((at) => ({ index: at, from: index, seconds: frames[at]!.time - time }));
+  const chosen: readonly number[] = before.length && behind.length
+    ? [before[0]!, behind[0]!]
+    : [...before, ...behind];
+  return chosen.map((at) => ({
+    index: at,
+    from: index,
+    seconds: frames[at]!.time - time,
+  }));
 }

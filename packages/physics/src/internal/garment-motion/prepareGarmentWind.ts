@@ -1,4 +1,7 @@
-import type { IAutoMovieSoftAerodynamics, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSoftAerodynamics,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsWind } from "../../physics/dynamics/AutoMoviePhysicsWind";
 import type { IGarmentTerm } from "../garment-newton/IGarmentTerm";
@@ -40,12 +43,20 @@ export function prepareGarmentWind(props: {
   const block: Float64Array = new Float64Array(9);
 
   const point = (rows: Float64Array, particle: number): IAutoMovieVector3 =>
-    ({ x: rows[3 * particle]!, y: rows[3 * particle + 1]!, z: rows[3 * particle + 2]! });
+    ({
+      x: rows[3 * particle]!,
+      y: rows[3 * particle + 1]!,
+      z: rows[3 * particle + 2]!,
+    });
   function middle(rows: Float64Array, face: number): IAutoMovieVector3 {
     const a: IAutoMovieVector3 = point(rows, indices[3 * face]!);
     const b: IAutoMovieVector3 = point(rows, indices[3 * face + 1]!);
     const c: IAutoMovieVector3 = point(rows, indices[3 * face + 2]!);
-    return { x: (a.x + b.x + c.x) / 3, y: (a.y + b.y + c.y) / 3, z: (a.z + b.z + c.z) / 3 };
+    return {
+      x: (a.x + b.x + c.x) / 3,
+      y: (a.y + b.y + c.y) / 3,
+      z: (a.z + b.z + c.z) / 3,
+    };
   }
   /** The way of a centroid that the air has not carried it. */
   function lag(face: number): [number, number, number] {
@@ -99,7 +110,8 @@ export function prepareGarmentWind(props: {
           const way = lag(f);
           for (let axis: number = 0; axis < 3; ++axis) {
             const share: number = (hold[f]! * way[axis]! - rise[3 * f + axis]!) / 3;
-            for (let k: number = 0; k < 3; ++k) gradient[3 * indices[3 * f + k]! + axis]! += share;
+            for (let k: number = 0; k < 3; ++k)
+              gradient[3 * indices[3 * f + k]! + axis]! += share;
           }
         }
       },

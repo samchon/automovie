@@ -46,7 +46,11 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       height: MODEL_PLACE.metres,
       depth: MODEL_PLACE.metres,
     },
-    sphere: { type: MODEL_PLACE.fixed, radius: MODEL_PLACE.metres, deviation: MODEL_PLACE.metres },
+    sphere: {
+      type: MODEL_PLACE.fixed,
+      radius: MODEL_PLACE.metres,
+      deviation: MODEL_PLACE.metres,
+    },
     capsule: ROUND,
     cylinder: ROUND,
     cone: ROUND,
@@ -61,7 +65,13 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
           minimum: MODEL_PLACE.metres,
         },
       },
-      section: { fields: { width: MODEL_PLACE.metres, depth: MODEL_PLACE.metres, across: modelAxesField(null) } },
+      section: {
+        fields: {
+          width: MODEL_PLACE.metres,
+          depth: MODEL_PLACE.metres,
+          across: modelAxesField(null),
+        },
+      },
       from: MODEL_ANCHOR_FIELD,
       to: MODEL_ANCHOR_FIELD,
       length: { fields: { radii: MODEL_PLACE.ratio } },
@@ -125,7 +135,14 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
     },
     path: {
       type: MODEL_PLACE.fixed,
-      points: { list: { fields: { ...MODEL_ELLIPTIC_ARC_FIELD.fields, ...MODEL_POINT_FIELD.fields } } },
+      points: {
+        list: {
+          fields: {
+            ...MODEL_ELLIPTIC_ARC_FIELD.fields,
+            ...MODEL_POINT_FIELD.fields,
+          },
+        },
+      },
       radius: MODEL_PLACE.metres,
       closed: MODEL_PLACE.fixed,
       round: MODEL_PLACE.fixed,
@@ -169,7 +186,9 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       type: MODEL_PLACE.fixed,
       outer: { list: MODEL_OUTLINE_POINT_FIELD },
       holes: { list: { list: MODEL_OUTLINE_POINT_FIELD } },
-      wall: { fields: { thickness: MODEL_PLACE.metres, open: MODEL_PLACE.fixed } },
+      wall: {
+        fields: { thickness: MODEL_PLACE.metres, open: MODEL_PLACE.fixed },
+      },
       depth: MODEL_PLACE.metres,
     },
     loft: {
@@ -183,7 +202,9 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       width: MODEL_PLACE.metres,
       height: MODEL_PLACE.metres,
       depth: MODEL_PLACE.metres,
-      block: { fields: { width: MODEL_PLACE.metres, height: MODEL_PLACE.metres } },
+      block: {
+        fields: { width: MODEL_PLACE.metres, height: MODEL_PLACE.metres },
+      },
       loose: {
         fields: {
           x: MODEL_PLACE.metres,
@@ -210,7 +231,13 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       arc: MODEL_ARC_FIELD,
       radii: MODEL_PLACE.fixed,
       round: MODEL_PLACE.fixed,
-      winds: { fields: { turns: MODEL_PLACE.ratio, length: MODEL_PLACE.metres, after: MODEL_PLACE.parts } },
+      winds: {
+        fields: {
+          turns: MODEL_PLACE.ratio,
+          length: MODEL_PLACE.metres,
+          after: MODEL_PLACE.parts,
+        },
+      },
     },
     tube: {
       type: MODEL_PLACE.fixed,
@@ -220,7 +247,12 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
             y: MODEL_PLACE.metres,
             outer: MODEL_PLACE.metres,
             inner: MODEL_PLACE.metres,
-            round: { fields: { radius: MODEL_PLACE.metres, segments: MODEL_PLACE.ratio } },
+            round: {
+              fields: {
+                radius: MODEL_PLACE.metres,
+                segments: MODEL_PLACE.ratio,
+              },
+            },
           },
         },
       },
@@ -251,7 +283,9 @@ export const MODEL_SHAPE_FIELD: ModelField.IUnion<IAutoMovieModelShape> = {
       outline: { list: MODEL_OUTLINE_POINT_FIELD },
       columns: MODEL_PLACE.ratio,
       rows: MODEL_PLACE.ratio,
-      seat: { fields: { length: MODEL_PLACE.metres, depth: MODEL_PLACE.metres } },
+      seat: {
+        fields: { length: MODEL_PLACE.metres, depth: MODEL_PLACE.metres },
+      },
     },
     track: {
       type: MODEL_PLACE.fixed,

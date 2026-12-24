@@ -20,7 +20,16 @@ export function sourceCubics(
   const { cubicAcceleration, cubicRange, cubicRate, cubicValue } = AutoMovieGeometryCubicPieceOperations;
   const at = [cubicValue, cubicRate, cubicAcceleration][order]!;
   const range = (least: number, most: number, first: number, last: number) =>
-    ({ type: "range", least, most, first, last, by: "proof", bend: 0, state: null }) as const;
+    ({
+      type: "range",
+      least,
+      most,
+      first,
+      last,
+      by: "proof",
+      bend: 0,
+      state: null,
+    }) as const;
   return {
     unit,
     cuts,

@@ -32,7 +32,9 @@ export function accumulateFlockInfluences(
       const repelling: boolean = distance < repulsion;
       if (!repelling && sum.away !== undefined && other.away !== undefined)
         continue;
-      const direction: Vector = Number.isFinite(1 / distance) ? V.scale(offset, 1 / distance) : V.normalize(offset);
+      const direction: Vector = Number.isFinite(1 / distance)
+        ? V.scale(offset, 1 / distance)
+        : V.normalize(offset);
       if (repelling) {
         sum.away = V.subtract(sum.away ?? zero, direction);
         other.away = V.add(other.away ?? zero, direction);

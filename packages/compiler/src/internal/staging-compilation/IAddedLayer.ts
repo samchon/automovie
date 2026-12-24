@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsMotionAddition } from "@automovie/kinematics";
 
 import type { IPasses } from "./IPasses";

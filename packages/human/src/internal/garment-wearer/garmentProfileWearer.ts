@@ -52,7 +52,10 @@ export function garmentProfileWearer(
           shape.transform.position,
           rotateVector(shape.transform.rotation, vertex),
         );
-        const { x, y, z } = add(neutral.position, rotateVector(neutral.rotation, local));
+        const { x, y, z } = add(
+          neutral.position,
+          rotateVector(neutral.rotation, local),
+        );
         positions.push(x, y, z);
       }
       for (const { loop } of faces)
@@ -63,7 +66,9 @@ export function garmentProfileWearer(
   return { success: true, value: { positions, indices, joints } };
 }
 
-function readHull(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalHullFaces.IHull {
+function readHull(
+  shape: IAutoMoviePhysicalShape,
+): IAutoMoviePhysicalHullFaces.IHull {
   if (shape.kind === "hull")
     return shape.hull ?? buildPhysicalHullFaces(shape.points, false);
   const { positions } = tessellate(
@@ -76,11 +81,16 @@ function readHull(shape: IAutoMoviePhysicalShape): IAutoMoviePhysicalHullFaces.I
         }
       : shape.kind === "sphere"
         ? { type: "sphere", radius: shape.radius }
-        : { type: "capsule", radius: shape.radius, height: 2 * shape.halfLength },
+        : {
+            type: "capsule",
+            radius: shape.radius,
+            height: 2 * shape.halfLength,
+          },
   );
   // Faces drawn apart repeat their corners, and a hull takes each point once.
   const points: IAutoMovieVector3[] = [];
   for (const [i, vertex] of weldMeshVertices(positions).vertices.entries())
-    points[vertex] ??= { x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! };
+    points[vertex] ??=
+      { x: positions[3 * i]!, y: positions[3 * i + 1]!, z: positions[3 * i + 2]! };
   return buildPhysicalHullFaces(points, false);
 }

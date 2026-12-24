@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieMotionFrameTarget } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieMotionFrameTarget,
+} from "@automovie/interface";
 
 import type { IHandPlace } from "../gesture/IHandPlace";
 import { handPlace } from "../gesture/handPlace";
@@ -9,15 +12,24 @@ import { handPlace } from "../gesture/handPlace";
  * The grip's +Z runs up the rod and its +Y looks back at the body. The tip turns the rod
  * about its grip and leaves the way the hand closes round it as it was.
  */
-export function tippedPlace(props: tippedPlace.IProps): IAutoMovieMotionFrameTarget {
+export function tippedPlace(
+  props: tippedPlace.IProps,
+): IAutoMovieMotionFrameTarget {
   const { side, at, tip } = props;
-  const upright = handPlace(side, { ...at, fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: -1 } });
+  const upright = handPlace(side, {
+    ...at,
+    fingers: { x: 0, y: 1, z: 0 },
+    palm: { x: 0, y: 0, z: -1 },
+  });
   if (tip === undefined) return upright;
   const { facing, ...level } = upright;
   return {
     type: "proportional",
     of: {
-      type: "proportional", of: { ...level, yaw: tip.azimuth, pitch: tip.degrees }, axes: "of", yaw: -tip.azimuth,
+      type: "proportional",
+      of: { ...level, yaw: tip.azimuth, pitch: tip.degrees },
+      axes: "of",
+      yaw: -tip.azimuth,
     },
     axes: "of",
     ...(facing === undefined ? {} : { facing }),

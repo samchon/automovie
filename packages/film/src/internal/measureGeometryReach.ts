@@ -1,4 +1,9 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryResultOperations, AutoMovieGeometryTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryResultOperations,
+  AutoMovieGeometryTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import {
   IAutoMovieGeometryResult,
   IAutoMovieTransform,
@@ -17,9 +22,6 @@ import type { ILimbReach } from "./geometry-reach/ILimbReach";
 import { listChainJoints } from "./geometry-reach/listChainJoints";
 import { listRigLimbs } from "./geometry-reach/listRigLimbs";
 import { prepareLimbReach } from "./geometry-reach/prepareLimbReach";
-
-/** A remaining distance up to this many model metres counts as reached. */
-const REACHED: number = 1e-6;
 
 /**
  * Measure how near every limb of an actor's rig comes to a point.
@@ -169,6 +171,9 @@ export function measureGeometryReach(
     },
   };
 }
+
+/** A remaining distance up to this many model metres counts as reached. */
+const REACHED: number = 1e-6;
 
 function toModelPoint(
   point: IAutoMovieVector3,

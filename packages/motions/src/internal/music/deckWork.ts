@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionFrameTarget, IAutoMovieMotionHumanPose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameTarget,
+  IAutoMovieMotionHumanPose,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionHumanGroove as Groove } from "../../primitives/human/authoring/dance/AutoMovieMotionHumanGroove";
 import type { IConsoleWork } from "./IConsoleWork";
@@ -8,9 +11,13 @@ import type { ISungPassage } from "./ISungPassage";
 export function deckWork(props: deckWork.IProps): IConsoleWork {
   const { stage, beats, travels, poses, headphones } = props;
   // A record or a fader goes away and comes back, from the second beat to the last one.
-  const shuttle = (travel: number, every: number): readonly IConsoleWork.IKey[] =>
+  const shuttle = (
+    travel: number,
+    every: number,
+  ): readonly IConsoleWork.IKey[] =>
     Array.from({ length: (beats - 2) / every + 1 }, (_, n) => ({
-      beat: 2 + n * every, travel: n % 2 === 0 ? 0 : travel,
+      beat: 2 + n * every,
+      travel: n % 2 === 0 ? 0 : travel,
     }));
   switch (stage) {
     case "cue":
@@ -38,16 +45,27 @@ export function deckWork(props: deckWork.IProps): IConsoleWork {
     case "scratch":
       return {
         hands: { right: { site: "rightPlatter" }, left: { site: "crossfader" } },
-        joints: { rightPlatter: shuttle(travels.scratch, 0.25), crossfader: shuttle(travels.crossfader, 0.5) },
+        joints: {
+          rightPlatter: shuttle(travels.scratch, 0.25),
+          crossfader: shuttle(travels.crossfader, 0.5),
+        },
       };
     case "eqBuild": {
       const full: number = beats - 0.25;
       const build = (travel: number): readonly IConsoleWork.IKey[] => [
-        { beat: 2, travel: 0 }, { beat: full, travel, stop: true }, { beat: beats, travel: 0 },
+        { beat: 2, travel: 0 },
+        { beat: full, travel, stop: true },
+        { beat: beats, travel: 0 },
       ];
       return {
-        hands: { left: { site: "eqLowRight" }, right: { site: "channelFaderRight" } },
-        joints: { eqLowRight: build(travels.knob), channelFaderRight: build(travels.fader) },
+        hands: {
+          left: { site: "eqLowRight" },
+          right: { site: "channelFaderRight" },
+        },
+        joints: {
+          eqLowRight: build(travels.knob),
+          channelFaderRight: build(travels.fader),
+        },
         body: { lean: poses.build, there: full },
       };
     }
@@ -56,8 +74,10 @@ export function deckWork(props: deckWork.IProps): IConsoleWork {
         hands: { left: { site: "crossfader" }, right: { palms: poses.raised } },
         joints: {
           crossfader: [
-            { beat: 2, travel: 0 }, { beat: 2.5, travel: travels.crossfader, stop: true },
-            { beat: beats - 0.5, travel: travels.crossfader, stop: true }, { beat: beats, travel: 0 },
+            { beat: 2, travel: 0 },
+            { beat: 2.5, travel: travels.crossfader, stop: true },
+            { beat: beats - 0.5, travel: travels.crossfader, stop: true },
+            { beat: beats, travel: 0 },
           ],
         },
         moves: poses.drop,

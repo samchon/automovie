@@ -33,33 +33,68 @@ export function createBarrelArchetype(
   const looks = BARREL_LOOKS[kind];
   const mass = { dimension: "mass" } as const;
   const height = { dimension: "height" } as const;
-  const radius = { operator: "*", left: 0.5, right: { dimension: "diameter" } } as const;
+  const radius = {
+    operator: "*",
+    left: 0.5,
+    right: { dimension: "diameter" },
+  } as const;
   const draw: IAutoMovieModelDraw<AutoMovieArchetypeBarrel.Dimension> = {
     family: "barrel",
     units: BARREL_UNITS,
     seed,
     fixed: { ...fixed, load: contents?.mass },
     limits: {
-      load: { unit: "kg", minimum: 0, maximum: null, source: "Weighed contents." },
+      load: {
+        unit: "kg",
+        minimum: 0,
+        maximum: null,
+        source: "Weighed contents.",
+      },
     },
-    choices: { kind: { value: kind, options: {
-      steelDrum: {
-        choices: { sizes: specimenChoice(sizes, BARREL_BANDS.steelDrum, BARREL_UNITS, undefined, {
-          choices: { model: { value: model, options: {
-            DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
-            DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
-          } } },
-          fixes: ["height", "mass"],
-        }) },
+    choices: {
+      kind: {
+        value: kind,
+        options: {
+          steelDrum: {
+            choices: {
+              sizes: specimenChoice(
+                sizes,
+                BARREL_BANDS.steelDrum,
+                BARREL_UNITS,
+                undefined,
+                {
+                  choices: {
+                    model: {
+                      value: model,
+                      options: {
+                        DWG20459: { figures: BARREL_DRUMS.steelDrum!.DWG20459 },
+                        DWG20443: { figures: BARREL_DRUMS.steelDrum!.DWG20443 },
+                      },
+                    },
+                  },
+                  fixes: ["height", "mass"],
+                },
+              ),
+            },
+          },
+          keg: {
+            choices: {
+              sizes: specimenChoice(sizes, BARREL_BANDS.keg, BARREL_UNITS),
+            },
+            limits: {
+              mass: {
+                required: true,
+                minimum: 0,
+                maximum: null,
+                open: "minimum",
+                unit: "kg",
+                source: "Measured empty keg.",
+              },
+            },
+          },
+        },
       },
-      keg: {
-        choices: { sizes: specimenChoice(sizes, BARREL_BANDS.keg, BARREL_UNITS) },
-        limits: { mass: {
-          required: true, minimum: 0, maximum: null, open: "minimum",
-          unit: "kg", source: "Measured empty keg.",
-        } },
-      },
-    } } },
+    },
   };
   return {
     type: "model", location, id: id ?? "barrel",

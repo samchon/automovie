@@ -48,10 +48,18 @@ function locateTrianglePair(
   for (let i: number = 0; i < 9; i += 3)
     for (const [corners, other] of [[a, b], [b, a]] as const) {
       const distance2: number = closestPointOnTriangle(
-        corners[i]!, corners[i + 1]!, corners[i + 2]!,
-        other[0]!, other[1]!, other[2]!,
-        other[3]!, other[4]!, other[5]!,
-        other[6]!, other[7]!, other[8]!,
+        corners[i]!,
+        corners[i + 1]!,
+        corners[i + 2]!,
+        other[0]!,
+        other[1]!,
+        other[2]!,
+        other[3]!,
+        other[4]!,
+        other[5]!,
+        other[6]!,
+        other[7]!,
+        other[8]!,
         shares,
       );
       if (distance2 >= least) continue;
@@ -70,7 +78,12 @@ function locateTrianglePair(
 }
 
 /** The place at one share of the way from corner `i` to corner `j`. */
-function along(corners: Float64Array, i: number, j: number, share: number): number[] {
+function along(
+  corners: Float64Array,
+  i: number,
+  j: number,
+  share: number,
+): number[] {
   return [0, 1, 2].map(
     (axis: number): number =>
       corners[i + axis]! + share * (corners[j + axis]! - corners[i + axis]!),

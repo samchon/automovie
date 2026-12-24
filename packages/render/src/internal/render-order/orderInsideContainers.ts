@@ -16,7 +16,10 @@ import { DEPTH_OFFSET_KEY } from "./DEPTH_OFFSET_KEY";
  * @param content The mesh inside.
  * @param root The object whose meshes may hold it.
  */
-export function orderInsideContainers(content: THREE.Mesh, root: THREE.Object3D): void {
+export function orderInsideContainers(
+  content: THREE.Mesh,
+  root: THREE.Object3D,
+): void {
   updateWorldPlacement(root, true);
   const centre: THREE.Vector3 = readCentre(content);
   const box: THREE.Box3 = new THREE.Box3();
@@ -26,7 +29,8 @@ export function orderInsideContainers(content: THREE.Mesh, root: THREE.Object3D)
     if (object === content || !isMesh(object)) return;
     const materials: readonly THREE.Material[] = [object.material].flat();
     if (!materials.some(({ transparent }): boolean => transparent)) return;
-    if (object.geometry.boundingBox === null) object.geometry.computeBoundingBox();
+    if (object.geometry.boundingBox === null)
+      object.geometry.computeBoundingBox();
     box.copy(object.geometry.boundingBox!).applyMatrix4(object.matrixWorld);
     if (!box.containsPoint(centre)) return;
     held = true;
@@ -43,6 +47,9 @@ const TIE = 1e-6;
 
 /** The centre that three.js sorts a mesh by, in the world. */
 function readCentre(mesh: THREE.Mesh): THREE.Vector3 {
-  if (mesh.geometry.boundingSphere === null) mesh.geometry.computeBoundingSphere();
-  return mesh.geometry.boundingSphere!.center.clone().applyMatrix4(mesh.matrixWorld);
+  if (mesh.geometry.boundingSphere === null)
+    mesh.geometry.computeBoundingSphere();
+  return mesh.geometry.boundingSphere!.center.clone().applyMatrix4(
+    mesh.matrixWorld,
+  );
 }

@@ -1,10 +1,10 @@
 import type {
-  IAutoMovieMotionHumanPartIntercept,
   AutoMovieHumanSide,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionFrameTargetProportional,
   IAutoMovieMotionHumanCustody,
   IAutoMovieMotionHumanInterruptRow,
+  IAutoMovieMotionHumanPartIntercept,
   IAutoMovieMotionHumanPhases,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionPerformance,
@@ -18,9 +18,9 @@ import { throwStride } from "../../../internal/sport/throwStride";
 import { throwSwing } from "../../../internal/sport/throwSwing";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanIntercept } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanIntercept";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Deliveries and receptions bound to the named actions of a performance. */
 export namespace AutoMovieMotionHumanThrowing {
@@ -49,7 +49,9 @@ export namespace AutoMovieMotionHumanThrowing {
         follow: { metres: props.follow },
         end: "end",
       },
-      approach: [{ name: "deliver", length: props.deliver, fixed: true, event: false }],
+      approach: [
+        { name: "deliver", length: props.deliver, fixed: true, event: false },
+      ],
       recover: props.recover,
     });
   }
@@ -125,7 +127,10 @@ export namespace AutoMovieMotionHumanThrowing {
     return delivery("throwObject", props);
   }
 
-  export interface IStyledThrow extends Omit<IDelivery, "prop" | "from" | "aim"> {
+  export interface IStyledThrow extends Omit<
+    IDelivery,
+    "prop" | "from" | "aim"
+  > {
     ball: string;
     target: IAutoMovieMotionFrameTarget;
 
@@ -149,7 +154,8 @@ export namespace AutoMovieMotionHumanThrowing {
    * @returns The throw, decisive at the release.
    */
   export function throwBall(props: IStyledThrow): IAutoMovieMotionHumanPlay {
-    const { ball, target, angle = THROW_FORMS[props.style ?? "overarm"].elevation, tolerance, ...rest } = props;
+    const { ball, target, angle = THROW_FORMS[props.style ??
+      "overarm"].elevation, tolerance, ...rest } = props;
     return delivery("throwBall", {
       ...rest,
       prop: ball,
@@ -162,7 +168,10 @@ export namespace AutoMovieMotionHumanThrowing {
     });
   }
 
-  export interface IStrideThrow extends Omit<IStyledThrow, "angle" | "target" | "tolerance" | "approach" | "seconds"> {
+  export interface IStrideThrow extends Omit<
+    IStyledThrow,
+    "angle" | "target" | "tolerance" | "approach" | "seconds"
+  > {
     target: IAutoMovieVector3;
 
     /** Release speed in m/s. */
@@ -203,64 +212,6 @@ export namespace AutoMovieMotionHumanThrowing {
     }, rest.style === "windmill" ? undefined : { shares: { thigh: 0.6, shank: 0.6 } });
   }
 
-  function delivery(
-    name: string, props: IDelivery, step?: IAutoMovieMotionFrameTargetProportional.IDistance,
-  ): IAutoMovieMotionHumanPlay {
-    const { side, style = "overarm", seconds, recover, stride, swing, approach, ...launch } = props;
-    const stated = stride === undefined ? step : { metres: stride };
-    const { approach: before, after, turns, ahead, swing: arm }: throwSwing.ISwung = swing === undefined
-      ? throwSwing(THROW_FORMS[style], side, {
-        ...seconds, ...(recover === undefined ? {} : { recover }), ...(stated === undefined ? {} : { ahead: stated }),
-      })
-      : {
-        approach: approach ?? [{ name: "deliver", length: 0.5, fixed: true, event: false }],
-        after: [{ name: "release", length: recover ?? 0.4, fixed: true }],
-        swing, turns: [], ...(stated === undefined ? {} : { ahead: stated }),
-      };
-    const cuts: readonly IAutoMovieMotionHumanInterruptRow[] = [
-      { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 },
-    ];
-    const turned = turns.length > 0;
-    return {
-      name,
-      law: {
-        type: "human",
-        timing: { type: "input" },
-        base: ahead === undefined
-          ? AutoMovieMotionHumanBase.entered()
-          : { type: "input", name: "stride", operation: "footwork" },
-        parts: [
-          ...(turned ? [{ type: "inputs", name: "shoulders", over: ["base"], chained: true, as: "turned" } as const] : []),
-          {
-            type: "input", name: "launch", operation: "custodyLaunch", as: "delivery",
-            over: turned ? ["base", "turned"] : ["base"],
-          },
-          { type: "inputs", name: "release", over: turned ? ["base", "turned", "delivery"] : ["base", "delivery"] },
-        ],
-        policy: {
-          family: "throwObject",
-          decisive: "release",
-          interrupts: ahead === undefined ? { stand: cuts } : { any: cuts },
-        },
-      },
-      binding: {
-        timing: { phases: [...before, ...after] },
-        operands: {
-          ...(ahead === undefined ? {} : { stride: throwStride(side === "left" ? "right" : "left", ahead) }),
-          launch: AutoMovieMotionHumanCustody.prepareLaunch({
-            ...launch, swing: arm, sides: [side], time: "release",
-          }),
-        },
-        groups: {
-          ...(turned ? { shoulders: turns } : {}),
-          release: launch.from === undefined
-            ? [AutoMovieMotionHumanHand.shape({ side, shape: "flat", start: "release" })]
-            : [],
-        },
-      },
-    };
-  }
-
   export interface ICatch {
     /** Omit for paired palms. */
     hand?: AutoMovieHumanSide;
@@ -278,7 +229,9 @@ export namespace AutoMovieMotionHumanThrowing {
       prop: props.ball,
       against: props.partner,
       ...(props.intercept === undefined ? {} : { after: props.intercept }),
-      start: "start", time: "contact", end: "end",
+      start: "start",
+      time: "contact",
+      end: "end",
     };
     const secured: readonly IAutoMovieMotionHumanInterruptRow[] = [
       { window: { start: "secured", end: 1 }, kind: "inertialize", entry: 0 },
@@ -292,12 +245,24 @@ export namespace AutoMovieMotionHumanThrowing {
         type: "human",
         timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered(),
-        parts: [{ type: "input", name: "catch", operation: "intercept", over: ["base"] }],
+        parts: [
+          {
+            type: "input",
+            name: "catch",
+            operation: "intercept",
+            over: ["base"],
+          },
+        ],
         policy: {
           family: "catchObject",
           decisive: "contact",
           accepts: { gesture: approach, look: approach },
-          interrupts: { ballSport: secured, throwObject: secured, stand: secured, walk: secured },
+          interrupts: {
+            ballSport: secured,
+            throwObject: secured,
+            stand: secured,
+            walk: secured,
+          },
         },
       },
       binding: {
@@ -305,7 +270,11 @@ export namespace AutoMovieMotionHumanThrowing {
           phases: [
             {
               name: "approach",
-              length: { type: "operation", operation: { type: "input", name: "catch" }, end: "caught" },
+              length: {
+                type: "operation",
+                operation: { type: "input", name: "catch" },
+                end: "caught",
+              },
               fixed: true,
               event: false,
             },
@@ -316,7 +285,10 @@ export namespace AutoMovieMotionHumanThrowing {
         operands: {
           catch: props.hand === undefined
             ? AutoMovieMotionHumanIntercept.takePaired(flight)
-            : AutoMovieMotionHumanIntercept.take({ ...flight, side: props.hand }),
+            : AutoMovieMotionHumanIntercept.take({
+                ...flight,
+                side: props.hand,
+              }),
         },
       },
     };
@@ -342,8 +314,13 @@ export namespace AutoMovieMotionHumanThrowing {
   /** Receive the hit at the bottom of the crouch while the feet stay planted. */
   export function fieldGrounder(props: IGrounder): IAutoMovieMotionHumanPlay {
     const { grounder, side, knee, pitch, set, hold, relax } = props;
-    const reception = { prop: grounder.ball, against: grounder.partner, side, time: "ready",
-      ...(grounder.after === undefined ? {} : { after: grounder.after }) };
+    const reception = {
+      prop: grounder.ball,
+      against: grounder.partner,
+      side,
+      time: "ready",
+      ...(grounder.after === undefined ? {} : { after: grounder.after }),
+    };
     return {
       name: "fieldGrounder",
       law: {
@@ -351,13 +328,32 @@ export namespace AutoMovieMotionHumanThrowing {
         timing: { type: "input" },
         base: { type: "input", name: "feet", operation: "stand" },
         parts: [
-          { type: "input", name: "crouch", operation: "trunkCrouch", over: ["base"], as: "low" },
-          { type: "input", name: "receive", operation: "intercept", over: ["base", "low"] },
+          {
+            type: "input",
+            name: "crouch",
+            operation: "trunkCrouch",
+            over: ["base"],
+            as: "low",
+          },
+          {
+            type: "input",
+            name: "receive",
+            operation: "intercept",
+            over: ["base", "low"],
+          },
         ],
         policy: {
           family: "baseball",
           decisive: "ready",
-          interrupts: { any: [{ window: { start: "ready", end: 1 }, kind: "inertialize", entry: 0 }] },
+          interrupts: {
+            any: [
+              {
+                window: { start: "ready", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+              },
+            ],
+          },
         },
       },
       binding: {
@@ -371,7 +367,8 @@ export namespace AutoMovieMotionHumanThrowing {
         operands: {
           feet: AutoMovieMotionHumanBase.stand({}),
           crouch: AutoMovieMotionHumanTrunk.crouch({
-            start: "start", end: "end",
+            start: "start",
+            end: "end",
             rise: { start: "start", end: "ready" },
             fall: { start: "relax", end: "end" },
             depth: { type: "knee", degrees: knee, heels: "flat" },
@@ -380,8 +377,87 @@ export namespace AutoMovieMotionHumanThrowing {
           receive: grounder.glove === undefined
             ? AutoMovieMotionHumanIntercept.take(reception)
             : AutoMovieMotionHumanIntercept.takeGloved({
-                ...reception, target: { type: "worn", prop: grounder.glove, site: "pocket" },
+                ...reception,
+                target: { type: "worn", prop: grounder.glove, site: "pocket" },
               }),
+        },
+      },
+    };
+  }
+
+  function delivery(
+    name: string, props: IDelivery, step?: IAutoMovieMotionFrameTargetProportional.IDistance,
+  ): IAutoMovieMotionHumanPlay {
+    const { side, style = "overarm", seconds, recover, stride, swing, approach, ...launch } = props;
+    const stated = stride === undefined ? step : { metres: stride };
+    const { approach: before, after, turns, ahead, swing: arm }: throwSwing.ISwung = swing === undefined
+      ? throwSwing(THROW_FORMS[style], side, {
+          ...seconds,
+          ...(recover === undefined ? {} : { recover }),
+          ...(stated === undefined ? {} : { ahead: stated }),
+        })
+      : {
+          approach: approach ?? [{ name: "deliver", length: 0.5, fixed: true, event: false }],
+          after: [{ name: "release", length: recover ?? 0.4, fixed: true }],
+          swing,
+          turns: [],
+          ...(stated === undefined ? {} : { ahead: stated }),
+        };
+    const cuts: readonly IAutoMovieMotionHumanInterruptRow[] = [
+      { window: { start: "release", end: 1 }, kind: "inertialize", entry: 0 },
+    ];
+    const turned = turns.length > 0;
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: ahead === undefined
+          ? AutoMovieMotionHumanBase.entered()
+          : { type: "input", name: "stride", operation: "footwork" },
+        parts: [
+          ...(turned ? [{ type: "inputs", name: "shoulders", over: ["base"], chained: true, as: "turned" } as const] : []),
+          {
+            type: "input",
+            name: "launch",
+            operation: "custodyLaunch",
+            as: "delivery",
+            over: turned ? ["base", "turned"] : ["base"],
+          },
+          {
+            type: "inputs",
+            name: "release",
+            over: turned ? ["base", "turned", "delivery"] : ["base", "delivery"],
+          },
+        ],
+        policy: {
+          family: "throwObject",
+          decisive: "release",
+          interrupts: ahead === undefined ? { stand: cuts } : { any: cuts },
+        },
+      },
+      binding: {
+        timing: { phases: [...before, ...after] },
+        operands: {
+          ...(ahead === undefined ? {} : { stride: throwStride(side === "left" ? "right" : "left", ahead) }),
+          launch: AutoMovieMotionHumanCustody.prepareLaunch({
+            ...launch,
+            swing: arm,
+            sides: [side],
+            time: "release",
+          }),
+        },
+        groups: {
+          ...(turned ? { shoulders: turns } : {}),
+          release: launch.from === undefined
+            ? [
+                AutoMovieMotionHumanHand.shape({
+                  side,
+                  shape: "flat",
+                  start: "release",
+                }),
+              ]
+            : [],
         },
       },
     };

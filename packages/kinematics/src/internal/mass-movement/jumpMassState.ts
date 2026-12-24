@@ -8,11 +8,23 @@ import type { IMassJump } from "./IMassJump";
  * The force of everything that bore them before is also the same right after, so the
  * accelerations are averaged by mass too.
  */
-export function jumpMassState({ joins, pushed, kept, source: { mass } }: ILevelPhase, axis: "x" | "y" | "z"): IMassJump {
+export function jumpMassState(
+  { joins, pushed, kept, source: { mass } }: ILevelPhase,
+  axis: "x" | "y" | "z",
+): IMassJump {
   return {
     kept,
-    place: joins.reduce((sum, join) => sum + (join.mass * join.centre[axis]) / mass, 0),
-    speed: joins.reduce((sum, join) => sum + (join.mass * join.velocity[axis]) / mass, pushed[axis]),
-    acceleration: joins.reduce((sum, join) => sum + (join.mass * join.acceleration[axis]) / mass, 0),
+    place: joins.reduce(
+      (sum, join) => sum + (join.mass * join.centre[axis]) / mass,
+      0,
+    ),
+    speed: joins.reduce(
+      (sum, join) => sum + (join.mass * join.velocity[axis]) / mass,
+      pushed[axis],
+    ),
+    acceleration: joins.reduce(
+      (sum, join) => sum + (join.mass * join.acceleration[axis]) / mass,
+      0,
+    ),
   };
 }

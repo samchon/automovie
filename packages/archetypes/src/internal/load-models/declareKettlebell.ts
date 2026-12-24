@@ -36,7 +36,10 @@ export function declareKettlebell(
   const end = (side: 1 | -1) =>
     ({
       part: null,
-      offset: { x: { operator: "*", left: side * 0.5, right: window }, y: height },
+      offset: {
+        x: { operator: "*", left: side * 0.5, right: window },
+        y: height,
+      },
       reach: { x: { operator: "*", left: side, right: slim }, y: under },
     }) as const;
   type Site = IAutoMovieModelDeclaration.INode<
@@ -45,7 +48,13 @@ export function declareKettlebell(
   >;
   const hands = [
     { name: "left", grip: "gripLeft", horn: "hornLeft", edge: "max", side: 1 },
-    { name: "right", grip: "gripRight", horn: "hornRight", edge: "min", side: -1 },
+    {
+      name: "right",
+      grip: "gripRight",
+      horn: "hornRight",
+      edge: "min",
+      side: -1,
+    },
   ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "kettlebell",
@@ -87,7 +96,9 @@ export function declareKettlebell(
         },
       },
       ...hands.map(
-        ({ name, edge, side }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension> => ({
+        (
+          { name, edge, side },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeKettlebell.Dimension> => ({
           id: `horn-${name}`,
           color: "#b8bcc2",
           shape: {

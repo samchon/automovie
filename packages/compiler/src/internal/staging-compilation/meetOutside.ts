@@ -17,21 +17,46 @@ import { strikesAt } from "./strikesAt";
  * @param pieces The movement with the speeds of now.
  * @param step The step that works. What an impact misses is told by the step that finishes its last side.
  */
-export function meetOutside(timed: ITimed, pieces: readonly IAutoMovieResolvedPieces[], outside: IOutside, step: number): IOutside {
+export function meetOutside(
+  timed: ITimed,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  outside: IOutside,
+  step: number,
+): IOutside {
   const pushes: IOutside.IPush[] = [];
   for (const [second, strikes] of strikesAt(timed)) {
-    const found: ReturnType<typeof impactsAt> = impactsAt(timed, pieces, strikes);
-    if (lastStep(strikes, second) === step) findingsOf(found).forEach((finding) => timed.passes.tell(finding, second));
-    for (const gain of found.value.gains) pushes.push(...pushesOfStop(gain).map((push) => ({ ...push, body: gain.body, second })));
+    const found: ReturnType<typeof impactsAt> = impactsAt(
+      timed,
+      pieces,
+      strikes,
+    );
+    if (lastStep(strikes, second) === step)
+      findingsOf(found).forEach((
+      finding,
+    ) => timed.passes.tell(finding, second));
+    for (const gain of found.value.gains)
+      pushes.push(...pushesOfStop(gain).map((
+      push,
+    ) => ({ ...push, body: gain.body, second })));
   }
   if (pushes.length === 0) return outside;
   const { influences } = outside;
-  return { ...outside, influences: { ...influences, pushes: [...influences.pushes, ...pushes].sort((a, b) => a.second - b.second) } };
+  return {
+    ...outside,
+    influences: {
+      ...influences,
+      pushes: [...influences.pushes, ...pushes].sort(
+        (a, b) => a.second - b.second,
+      ),
+    },
+  };
 
   /** The last step that works on a side of some strikes at their second. */
   function lastStep(strikes: readonly IStrike[], second: number): number {
     const { steps, schedule: { seconds } } = timed;
     return steps.reduce((last, { stretches }, number) =>
-      (stretches.some(({ body, from, to }) => seconds[from]! <= second && second <= seconds[to]! && strikes.some(({ a, b }) => a.body === body || b.body === body)) ? number : last), -1);
+      (stretches.some(({ body, from, to }) => seconds[from]! <= second && second <= seconds[to]! && strikes.some((
+        { a, b },
+      ) => a.body === body || b.body === body)) ? number : last), -1);
   }
 }

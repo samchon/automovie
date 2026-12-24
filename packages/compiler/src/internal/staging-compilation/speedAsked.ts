@@ -21,19 +21,34 @@ export function speedAsked(
 ): number | null {
   const { statement } = staging.statements[number]!;
   if (statement.type === "keys")
-    return [...keyedAt(staging.statements[number]!, schedule.seconds, second).values()].some(({ rate }) => (rate ?? 0) !== 0) ? 0 : null;
-  const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, schedule.seconds, number);
+    return [...keyedAt(staging.statements[number]!, schedule.seconds, second).values()].some((
+      { rate },
+    ) => (rate ?? 0) !== 0) ? 0 : null;
+  const { start, end }: IAutoMovieMotionInterval = statementInterval(
+    staging,
+    schedule.seconds,
+    number,
+  );
   if (statement.type === "goal") {
-    if (statement.aim.type === "measure") return statement.aim.measure.type === "rate" ? 0 : null;
+    if (statement.aim.type === "measure")
+      return statement.aim.measure.type === "rate" ? 0 : null;
     if (statement.aim.velocity === undefined) return null;
     const { linear } = statement.aim.velocity;
     return linear === undefined ? 0 : AutoMovieGeometryVector3.length(linear);
   }
   if (statement.type === "relation") {
     const speed: number | undefined =
-      second === start ? statement.begin?.speed : second === end ? statement.end?.speed : undefined;
+      second === start
+        ? statement.begin?.speed
+        : second === end
+          ? statement.end?.speed
+          : undefined;
     return speed ?? null;
   }
-  const way = waysAt(ways, second, second === end ? "left" : "right").find((one) => one.statement === number);
-  return way === undefined ? null : AutoMovieGeometryVector3.length(way.velocity.linear);
+  const way = waysAt(ways, second, second === end ? "left" : "right").find(
+    (one) => one.statement === number,
+  );
+  return way === undefined
+    ? null
+    : AutoMovieGeometryVector3.length(way.velocity.linear);
 }

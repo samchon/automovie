@@ -3,9 +3,6 @@ import { AutoMovieGeometrySpatialSearchOperations } from "@automovie/geometry";
 import { SURFACE_TREE_HEADER } from "./SURFACE_TREE_HEADER";
 import { encloseSurfaceTree } from "./encloseSurfaceTree";
 
-/** Triangles that one leaf holds at most. */
-const LEAF: number = 4;
-
 /**
  * Build a tree of boxes over triangles, each half with as many triangles as the
  * other along the longest side of its box.
@@ -20,10 +17,15 @@ const LEAF: number = 4;
  */
 export function buildSurfaceTree(corners: Float64Array): Float64Array {
   const triangles: number = corners.length / 9;
-  const order: Int32Array = Int32Array.from({ length: triangles }, (_, triangle) => triangle);
+  const order: Int32Array = Int32Array.from(
+    { length: triangles },
+    (_, triangle) => triangle,
+  );
   const nodes: number[] = [];
   split(0, triangles);
-  const tree: Float64Array = new Float64Array(SURFACE_TREE_HEADER + nodes.length + corners.length);
+  const tree: Float64Array = new Float64Array(
+    SURFACE_TREE_HEADER + nodes.length + corners.length,
+  );
   tree[0] = nodes.length / 8;
   tree.set(nodes, SURFACE_TREE_HEADER);
   encloseSurfaceTree(tree);
@@ -46,9 +48,13 @@ export function buildSurfaceTree(corners: Float64Array): Float64Array {
     if (to - from <= LEAF) return;
     let longest: number = 0;
     for (let axis: number = 1; axis < 3; ++axis)
-      if (high[axis]! - low[axis]! > high[longest]! - low[longest]!) longest = axis;
+      if (high[axis]! - low[axis]! > high[longest]! - low[longest]!)
+        longest = axis;
     const middle: number = (from + to) >> 1;
-    AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, middle, from, to - 1, (a, b) =>
+    AutoMovieGeometrySpatialSearchOperations.partitionMeshOrdinals(order, middle, from, to - 1, (
+      a,
+      b,
+    ) =>
       across(a, longest) - across(b, longest) || a - b);
     split(from, middle);
     nodes[node + 6] = nodes.length / 8;
@@ -57,6 +63,16 @@ export function buildSurfaceTree(corners: Float64Array): Float64Array {
   }
 
   function across(triangle: number, axis: number): number {
-    return corners[9 * triangle + axis]! + corners[9 * triangle + 3 + axis]! + corners[9 * triangle + 6 + axis]!;
+    return corners[9 * triangle +
+      axis]! +
+      corners[9 * triangle +
+      3 +
+      axis]! +
+      corners[9 * triangle +
+      6 +
+      axis]!;
   }
 }
+
+/** Triangles that one leaf holds at most. */
+const LEAF: number = 4;

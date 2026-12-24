@@ -1,12 +1,10 @@
-import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type {
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type { IJointProjectionEvaluation } from "./IJointProjectionEvaluation";
-
-type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
 
 /**
  * A reader of a query's selected joint, paired with its composition only when the caller
@@ -27,3 +25,5 @@ export function preparePairJointProjection(
   ): IJointProjectionEvaluation =>
     requested ? { joint, quaternion: quaternion ?? compose(joint) } : joint;
 }
+
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;

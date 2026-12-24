@@ -19,12 +19,15 @@ export interface IAutoMovieMotionHumanPartPoseKeys<
 }
 
 export namespace IAutoMovieMotionHumanPartPoseKeys {
-  export interface IProps<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "keys"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanPose.IKeys<Instant>, "phases" | "keys"> {
     readonly keys: readonly IAutoMovieMotionHumanPartPoseKeys.IKey<Instant>[];
   }
 
-  export interface IKey<Instant extends string> extends Omit<IAutoMovieMotionHumanPose.IKey<Instant>, "posture"> {
+  export interface IKey<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanPose.IKey<Instant>, "posture"> {
     readonly posture: IAutoMovieMotionHumanPartLimb.IPosture;
   }
 }

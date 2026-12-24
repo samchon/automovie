@@ -1,9 +1,6 @@
 import type { IGarmentPin } from "./IGarmentPin";
 import type { IGarmentTerm } from "./IGarmentTerm";
 
-/** Stiffness of a pin in particle masses, the source's default `strength_rate`. */
-const STRENGTH: number = 100;
-
 /**
  * Springs that draw particles to the places where something holds them.
  *
@@ -21,7 +18,10 @@ export function pinGarmentParticles(
   pins: () => readonly IGarmentPin[],
 ): IGarmentTerm & {
   /** Force in newtons that holds a pin's particle, for a step of these squared seconds. */
-  readonly reaction: (pin: IGarmentPin, square: number) => { x: number; y: number; z: number };
+  readonly reaction: (
+    pin: IGarmentPin,
+    square: number,
+  ) => { x: number; y: number; z: number };
 } {
   const block: Float64Array = new Float64Array(9);
   return {
@@ -60,3 +60,6 @@ export function pinGarmentParticles(
     },
   };
 }
+
+/** Stiffness of a pin in particle masses, the source's default `strength_rate`. */
+const STRENGTH: number = 100;

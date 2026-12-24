@@ -18,13 +18,27 @@ export function findLooseMover(
 ): number {
   // Nothing alone moves a frame that is made of others.
   if (frame.type === "made") return -1;
-  if (frame.type === "moves") return movers.push({ body: -1, link: -1, move: frame.move }) - 1;
+  if (frame.type === "moves")
+    return movers.push({ body: -1, link: -1, move: frame.move }) -
+    1;
   const { body, link } = frame;
-  const known: number = movers.findIndex((one) => one.body === body && one.link === link);
+  const known: number = movers.findIndex(
+    (one) => one.body === body && one.link === link,
+  );
   if (known >= 0) return known;
-  const solid: AutoMoviePhysicsLooseSimulation.ILed | undefined = led.find((one) => one.body === body && one.link === link);
+  const solid: AutoMoviePhysicsLooseSimulation.ILed | undefined = led.find(
+    (one) => one.body === body && one.link === link,
+  );
   if (solid) return movers.push({ body, link, move: solid.move }) - 1;
   const pieces = bodies.find((one) => one.body === body)?.pieces;
-  if (link !== 0 || !pieces || pieces.holder >= 0 || !pieces.place || !pieces.attitude) return -1;
-  return movers.push({ body, link, move: { place: pieces.place, attitude: pieces.attitude } }) - 1;
+  if (
+    link !== 0 ||
+    !pieces ||
+    pieces.holder >= 0 ||
+    !pieces.place ||
+    !pieces.attitude
+  )
+    return -1;
+  return movers.push({ body, link, move: { place: pieces.place, attitude: pieces.attitude } }) -
+    1;
 }

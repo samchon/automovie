@@ -2,17 +2,15 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
+import type { CarDimension } from "./CarDimension";
 import type { ICarBuild } from "./ICarBuild";
 import type { ICarLayout } from "./ICarLayout";
 import { lookCar } from "./lookCar";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /** The references that a car's dimensions fix, and its stations as places. */
 export function layoutCar(
@@ -33,7 +31,9 @@ export function layoutCar(
     right: sum(floor, build.sheet.liner),
   };
   // A pickup's belt is its bed's rail.
-  const belt: Bind<number> = kind === "pickup" ? sum(d.bedFloor, d.bedDepth) : d.beltHeight;
+  const belt: Bind<number> = kind === "pickup"
+    ? sum(d.bedFloor, d.bedDepth)
+    : d.beltHeight;
 
   const front = sum(axle, d.frontOverhang);
   const rear = difference(front, d.length);
@@ -65,7 +65,10 @@ export function layoutCar(
   // partition's cab face, back down its length to the hinge, and down to the
   // floor's plane.
   const face = station(
-    sum(kind === "pickup" ? back : pillar, build.sheet.partition + build.seat.gap),
+    sum(
+      kind === "pickup" ? back : pillar,
+      build.sheet.partition + build.seat.gap,
+    ),
   );
   const reclined: Bind<IAutoMovieModelAnchor> = {
     part: null,
@@ -121,7 +124,11 @@ export function layoutCar(
       doorEnd: station(doorEnd),
       firewall: shiftCarAnchor(seat, { z: d.footwell }),
       seat,
-      rearSeat: kind === "pickup" ? reclined : station(sum(back, d.rearSeatPillar)),
+      rearSeat: kind === "pickup"
+        ? reclined
+        : station(sum(back, d.rearSeatPillar)),
     },
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

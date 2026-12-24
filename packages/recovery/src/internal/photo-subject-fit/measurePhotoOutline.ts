@@ -23,7 +23,11 @@ export function measurePhotoOutline(
   const { positions, indices } = surface;
   const pixels: AutoMovieVector2Tuple[] = [];
   for (let i: number = 0; i + 2 < positions.length; i += 3) {
-    const pixel: AutoMovieVector2Tuple | null = projectPhotoSubject(camera, [positions[i]!, positions[i + 1]!, positions[i + 2]!]);
+    const pixel: AutoMovieVector2Tuple | null = projectPhotoSubject(camera, [
+      positions[i]!,
+      positions[i + 1]!,
+      positions[i + 2]!,
+    ]);
     if (pixel === null) return null;
     pixels.push(pixel);
   }
@@ -60,7 +64,11 @@ export function measurePhotoOutline(
       const v: number = y - ay!;
       const along: number = u * dx! + v * dy!;
       const across: number = u * dy! - v * dx!;
-      const beyond: number = along < 0 ? along : along > length! ? along - length! : 0;
+      const beyond: number = along < 0
+        ? along
+        : along > length!
+          ? along - length!
+          : 0;
       const distance: number = across * across + beyond * beyond;
       if (distance < nearest) {
         nearest = distance;

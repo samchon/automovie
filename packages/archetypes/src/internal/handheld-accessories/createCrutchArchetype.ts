@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 import type { AutoMovieArchetypeCrutch } from "../../models/props/equipment/AutoMovieArchetypeCrutch";
 import { takeStatedSizes } from "../authored-measures/takeStatedSizes";
@@ -31,8 +32,12 @@ export function createCrutchArchetype(
   AutoMovieArchetypeCrutch.Dimension
 > {
   const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measured support component.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measured support component.",
   } as const;
   const height = { dimension: "height" } as const;
   const shaft = { dimension: "shaft" } as const;
@@ -48,7 +53,11 @@ export function createCrutchArchetype(
     left: { operator: "*", left: 0.5, right: { dimension: "cuffDiameter" } },
     right: cuffSection,
   } as const;
-  const top = { operator: "+", left: height, right: { dimension: "rise" } } as const;
+  const top = {
+    operator: "+",
+    left: height,
+    right: { dimension: "rise" },
+  } as const;
   return {
     type: "model", id: params.id ?? "crutch", location: params.location,
     name: "forearm crutch",

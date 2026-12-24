@@ -1,6 +1,5 @@
-
-import { powBinary64 } from "../../binary64/binary64Operations";
 import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import { powBinary64 } from "../../binary64/binary64Operations";
 
 /**
  * Read polar slope and second derivative from direction and log curvature.

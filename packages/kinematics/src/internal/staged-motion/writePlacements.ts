@@ -43,16 +43,48 @@ export function writePlacements(
   }
   return runs.map((run): IAutoMovieStagedPlacement => {
     const { body, holder } = run[0]!;
-    const interval: IAutoMovieMotionInterval = { start: run[0]!.interval.start, end: run[run.length - 1]!.interval.end };
-    const write = (kind: "place" | "attitude"): number => {
-      const curve: IAutoMovieStagedCurve = joinCurves(gatherParts(run, (entry) => entry[kind]!, `the ${kind} of the root of ${staging.bodies[body]!.id}`, report));
-      if (curve.times.length === 2 || !isStill(curve.coefficients, curve.width)) return list.add(curve);
-      return list.add(holdValue(kind, Array.from({ length: curve.width }, (_, component) => curve.coefficients[4 * component]!), interval));
+    const interval: IAutoMovieMotionInterval = {
+      start: run[0]!.interval.start,
+      end: run[run.length - 1]!.interval.end,
     };
-    const root = { interval, place: write("place"), attitude: write("attitude") };
+    const write = (kind: "place" | "attitude"): number => {
+      const curve: IAutoMovieStagedCurve = joinCurves(
+        gatherParts(
+          run,
+          (entry) => entry[kind]!,
+          `the ${kind} of the root of ${staging.bodies[body]!.id}`,
+          report,
+        ),
+      );
+      if (curve.times.length === 2 || !isStill(curve.coefficients, curve.width))
+        return list.add(curve);
+      return list.add(
+        holdValue(
+          kind,
+          Array.from(
+            { length: curve.width },
+            (_, component) => curve.coefficients[4 * component]!,
+          ),
+          interval,
+        ),
+      );
+    };
+    const root = {
+      interval,
+      place: write("place"),
+      attitude: write("attitude"),
+    };
     if (!((numbers[holder] ?? -1) >= 0)) return { type: "free", ...root };
-    const leader: ReturnType<typeof leadingLink> = leadingLink(staging, holder, body);
-    const there: boolean = leader.body >= 0 && leader.body !== body && exists[leader.body]!.some((one) => one.start <= interval.start && one.end >= interval.end);
-    return there ? { type: "held", ...root, relation: numbers[holder]!, ...leader } : { type: "free", ...root };
+    const leader: ReturnType<typeof leadingLink> = leadingLink(
+      staging,
+      holder,
+      body,
+    );
+    const there: boolean = leader.body >= 0 && leader.body !== body && exists[leader.body]!.some((
+      one,
+    ) => one.start <= interval.start && one.end >= interval.end);
+    return there
+      ? { type: "held", ...root, relation: numbers[holder]!, ...leader }
+      : { type: "free", ...root };
   });
 }

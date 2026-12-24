@@ -1,9 +1,9 @@
-import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieSwivelArcs,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySwivelArcsOperations } from "../../operations/AutoMovieGeometrySwivelArcsOperations";
 import type { ISwingTwistExcludedSwivelsProps } from "./ISwingTwistExcludedSwivelsProps";
 import { prepareSwingTwistRefusedArcs } from "./prepareSwingTwistRefusedArcs";
 

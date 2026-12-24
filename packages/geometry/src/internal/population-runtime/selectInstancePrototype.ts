@@ -1,4 +1,7 @@
-import type { IAutoMovieCompiledInstancePrototype, IAutoMovieSelectInstancePrototype } from "@automovie/interface";
+import type {
+  IAutoMovieCompiledInstancePrototype,
+  IAutoMovieSelectInstancePrototype,
+} from "@automovie/interface";
 
 import type { TellPopulation } from "./TellPopulation";
 import { prepareSelectInstancePrototype } from "./prepareSelectInstancePrototype";

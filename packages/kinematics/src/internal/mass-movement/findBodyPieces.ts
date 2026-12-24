@@ -13,5 +13,7 @@ export function findBodyPieces(
   { start, end }: IAutoMovieMotionInterval,
 ): IAutoMovieResolvedPieces | undefined {
   const middle: number = (start + end) / 2;
-  return pieces.find((one) => one.body === body && one.interval.start <= middle && middle <= one.interval.end);
+  return pieces.find(
+    (one) => one.body === body && one.interval.start <= middle && middle <= one.interval.end,
+  );
 }

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeBalancePole } from "../../models/gym/AutoMovieArchetypeBalancePole";
 import { BALANCE_POLE_UNITS } from "./BALANCE_POLE_UNITS";
 import { declareBalancePole } from "./declareBalancePole";

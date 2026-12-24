@@ -25,7 +25,10 @@ export class AutoMovieRecoveryPhotoSession {
   public constructor(
     private readonly models: string = "/models/photo",
     private readonly budget: IPhotoDetectorBudget = {},
-    private readonly backends: readonly PhotoDetectorBackend[] = ["webgl", "cpu"],
+    private readonly backends: readonly PhotoDetectorBackend[] = [
+      "webgl",
+      "cpu",
+    ],
     private readonly set: IPhotoModelSet = PHOTO_MODEL_SET,
   ) {
     if (backends.length === 0)
@@ -67,7 +70,12 @@ export class AutoMovieRecoveryPhotoSession {
       for (;;) {
         if (!this.session) {
           const opened: IPhotoDetectorResult<IPhotoDetectorSession> =
-            await PhotoDetector.open(this.models, this.backends[this.turn], signal, this.set);
+            await PhotoDetector.open(
+              this.models,
+              this.backends[this.turn],
+              signal,
+              this.set,
+            );
           if (signal.aborted && opened.success) opened.value.close();
           signal.throwIfAborted();
           if (!opened.success) {

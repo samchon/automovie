@@ -4,12 +4,12 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
-  IAutoMovieMotionPropLaunch as Launch,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBone,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMovieMotionPropLaunch as Launch,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -26,10 +26,18 @@ export function sphereTouch(
   let tolerance: number | undefined;
   for (const { key, unit, source, value } of row.defaults) {
     if (key !== "contact.touch") continue;
-    if (source.type === "provisional" || !(source.type === "cited" ? source.citation : source.formula).trim())
+    if (
+      source.type === "provisional" ||
+      !(source.type === "cited" ? source.citation : source.formula).trim()
+    )
       return motionFailure("motion.impact", "service", key, "a sourced touch tolerance",
         "The contact distance has no measurement or derivation.", [key]);
-    if (unit !== "m" || typeof value !== "number" || !(value >= 0 && value < Infinity))
+    if (
+      unit !== "m" ||
+      typeof value !== "number" ||
+      !(value >= 0 &&
+      value < Infinity)
+    )
       return motionFailure("motion.impact", "range", key, "a nonnegative distance in metres",
         "The contact distance cannot be applied to the sphere.", [key]);
     if (tolerance !== undefined && tolerance !== value)
@@ -37,7 +45,9 @@ export function sphereTouch(
         "The action specifies different contact distances.", [key]);
     tolerance = value;
   }
-  const actor: Reader.ISubject | undefined = sample.performers.find((item) => item.id === row.performer);
+  const actor: Reader.ISubject | undefined = sample.performers.find(
+    (item) => item.id === row.performer,
+  );
   const joint: IAutoMovieResolvedBone | undefined = actor?.bones?.[Index[point.bone]];
   if (!actor || !joint) return motionFailure("motion.impact", "reference", point.bone,
     "the fitted striking joint", "The selected material point has no displayed frame.", ["effector"]);
@@ -66,12 +76,29 @@ export function sphereTouch(
   const limit: number = tolerance ?? 32 * Number.EPSILON * Math.max(1, radius);
   terms.push([-radius, radius], [-limit, limit]);
   type Sign = ReturnType<typeof Binary.binary64SumProductsSign>;
-  const outside: Sign = Binary.binary64SumProductsSign([...terms, [-2, radius, limit]]);
-  const inside: Sign = limit === 0 ? outside : Binary.binary64SumProductsSign([...terms, [2, radius, limit]]);
-  if ((outside === 0 || outside === -1) && (limit >= radius || inside === 0 || inside === 1))
+  const outside: Sign = Binary.binary64SumProductsSign([
+    ...terms,
+    [-2, radius, limit],
+  ]);
+  const inside: Sign = limit === 0
+    ? outside
+    : Binary.binary64SumProductsSign([...terms, [2, radius, limit]]);
+  if (
+    (outside === 0 ||
+    outside === -1) &&
+    (limit >= radius ||
+    inside === 0 ||
+    inside === 1)
+  )
     return { success: true, value: null };
-  const gap: number = Math.hypot(surface.x - centre.x, surface.y - centre.y, surface.z - centre.z) - radius;
-  return motionFailure("motion.impact", "reach", gap < Infinity ? gap : null,
+  const gap: number = Math.hypot(surface.x - centre.x, surface.y - centre.y, surface.z - centre.z) -
+    radius;
+  return motionFailure(
+    "motion.impact",
+    "reach",
+    gap < Infinity ? gap : null,
     `a sphere surface within ${limit} m of the displayed effector`,
-    "The striking point misses or penetrates the ball at impact.", ["contact"]);
+    "The striking point misses or penetrates the ball at impact.",
+    ["contact"],
+  );
 }

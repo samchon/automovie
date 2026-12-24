@@ -37,16 +37,32 @@ export function curlHumanHair(
     arcs[k] = arcs[k - 1]! + Math.hypot(
       line[3 * k]! - line[3 * k - 3]!, line[3 * k + 1]! - line[3 * k - 2]!, line[3 * k + 2]! - line[3 * k - 1]!,
     );
-  const open: number = Math.max(1e-6, Math.min(arcs[count - 1]! / 4, helix.pitch));
+  const open: number = Math.max(
+    1e-6,
+    Math.min(arcs[count - 1]! / 4, helix.pitch),
+  );
   for (let k: number = 1; k < count; ++k) {
-    const [x, y, z]: number[] = [line[3 * k]!, line[3 * k + 1]!, line[3 * k + 2]!];
+    const [x, y, z]: number[] = [
+      line[3 * k]!,
+      line[3 * k + 1]!,
+      line[3 * k + 2]!,
+    ];
     const turn: number = 2 * Math.PI * arcs[k]! / helix.pitch + phase;
     const wide: number = helix.radius * ease(0, open, arcs[k]!);
-    const room: number = y! > NECK ? Math.max(0, Math.hypot(x!, y!, z!) - shell.radius(x!, y!, z!) - 0.001) : wide;
+    const room: number = y! > NECK
+      ? Math.max(0, Math.hypot(x!, y!, z!) - shell.radius(x!, y!, z!) - 0.001)
+      : wide;
     const a: number = wide * Math.cos(turn);
-    const b: number = Math.min(helix.pitch > WAVE ? 0.4 * wide : wide, room) * Math.sin(turn);
+    const b: number = Math.min(helix.pitch > WAVE ? 0.4 * wide : wide, room) *
+      Math.sin(turn);
     for (let axis: number = 0; axis < 3; ++axis)
-      path[3 * (from + k) + axis]! += a * frames[6 * k + axis]! + b * frames[6 * k + axis + 3]!;
+      path[3 * (from +
+        k) +
+        axis]! +=
+        a * frames[6 * k +
+        axis]! + b * frames[6 * k +
+        axis +
+        3]!;
   }
 }
 

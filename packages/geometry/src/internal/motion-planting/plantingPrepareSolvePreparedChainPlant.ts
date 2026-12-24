@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieVector3,
   IAutoMovieSolvePreparedChainPlantProps,
   IAutoMovieSolvedChainPlant,
   IAutoMovieTwoBoneArticulation,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { AutoMovieGeometryKinematicsChains } from "../../motion/chain/AutoMovieGeometryKinematicsChains";

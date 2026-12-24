@@ -28,8 +28,10 @@ export namespace IAutoMovieMotionLeggedTimingBinding {
     | IAutoMovieMotionLeggedTimingModel;
 
   /** Gait and trajectory inputs common to both timing sources. */
-  export interface ICourse
-    extends Omit<IAutoMovieMotionLegged.IProps<string, string, string>, "trajectory" | "body"> {
+  export interface ICourse extends Omit<
+    IAutoMovieMotionLegged.IProps<string, string, string>,
+    "trajectory" | "body"
+  > {
     readonly trajectory: IAutoMovieMotionTrajectory.ITrajectory;
   }
 }

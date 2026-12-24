@@ -4,10 +4,10 @@ import type {
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
-import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { DELIVERY_PROPERTIES } from "./DELIVERY_PROPERTIES";
-import { trackResidual } from "./trackResidual";
+import type { IDeliveryTrack } from "./IDeliveryTrack";
 import { prepareDeliveryArc } from "./prepareDeliveryArc";
+import { trackResidual } from "./trackResidual";
 
 /**
  * A sibling's finer grid can reveal an error between a track's probes.
@@ -33,7 +33,8 @@ export function shareDeliveryRefinement(
   );
   const gridLength: number = grid.length;
   const gridRows: number[][][] = new Array<number[][]>(gridLength);
-  for (let g: number = 0; g < gridLength; ++g) gridRows[g] = samples.get(grid[g]!)!;
+  for (let g: number = 0; g < gridLength; ++g)
+    gridRows[g] = samples.get(grid[g]!)!;
   const mandatory: Set<number> = new Set(cuts);
   for (let slot: number = 0; slot < tracks.length; ++slot) {
     if (dirty && !dirty.has(slot)) continue;
@@ -43,9 +44,14 @@ export function shareDeliveryRefinement(
     );
     const width: number = track.width;
     const estimate: number[] = new Array<number>(width);
-    const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure === "turn";
-    const aFround: Float64Array | null = isRotation ? null : new Float64Array(width);
-    const dFround: Float64Array | null = isRotation ? null : new Float64Array(width);
+    const isRotation: boolean = DELIVERY_PROPERTIES[track.channel.path].measure ===
+      "turn";
+    const aFround: Float64Array | null = isRotation
+      ? null
+      : new Float64Array(width);
+    const dFround: Float64Array | null = isRotation
+      ? null
+      : new Float64Array(width);
     const trackPath: IDeliveryTrack["channel"]["path"] = track.channel.path;
     const tolerance: number = track.tolerance!;
     let cursor: number = 0;

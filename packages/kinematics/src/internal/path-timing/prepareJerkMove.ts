@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
+
 import type { IJerkMove } from "./IJerkMove";
 import type { IJerkProfile } from "./IJerkProfile";
 import type { ITimed } from "./ITimed";
@@ -45,7 +46,11 @@ export function prepareJerkMove(
   }
   const minimum: number = 2 * (2 * ramp + plateau) + cruise;
   // Reject degenerate ramp or binary64 overflow in distance/minimum duration.
-  if (ramp <= 0 || Math3.overflowsBinary64(minimum) || Math3.overflowsBinary64(distance))
+  if (
+    ramp <= 0 ||
+    Math3.overflowsBinary64(minimum) ||
+    Math3.overflowsBinary64(distance)
+  )
     return { success: false, type: "uncertain", index: 0 };
   if (duration !== undefined && duration < minimum)
     return { success: false, type: "timing", index: 0 };
@@ -64,7 +69,12 @@ export function prepareJerkMove(
   ) {
     // A rounded algebraic minimum can put a derivative one ulp over its
     // cap. Only a free clock may stretch. Recheck every cap on the result.
-    if (duration === undefined && (Math.abs(speed) > rate || Math.abs(peak) > acceleration || Math.abs(slope) > jerk)) {
+    if (
+      duration === undefined &&
+      (Math.abs(speed) > rate ||
+      Math.abs(peak) > acceleration ||
+      Math.abs(slope) > jerk)
+    ) {
       const longer = minimum + minimum * Number.EPSILON;
       // Reject binary64 overflow when nudging the minimum duration by one ulp.
       if (!Math3.overflowsBinary64(longer) && longer > minimum)
@@ -75,8 +85,15 @@ export function prepareJerkMove(
   return {
     success: true,
     value: {
-      from, to, duration: seconds, ramp, plateau, cruise, speed,
-      acceleration: peak, jerk: slope,
+      from,
+      to,
+      duration: seconds,
+      ramp,
+      plateau,
+      cruise,
+      speed,
+      acceleration: peak,
+      jerk: slope,
     },
   };
 }

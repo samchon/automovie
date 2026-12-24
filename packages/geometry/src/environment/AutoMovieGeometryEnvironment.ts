@@ -5,7 +5,9 @@ import { installEnvironment } from "../internal/environment-runtime/installEnvir
 /** Spatial compilation and retained environment queries. */
 export namespace AutoMovieGeometryEnvironment {
   /** Install the environment family in the owning compiler's registry. */
-  export function install(registry: IAutoMovieCompilerRegistry): ReturnType<typeof installEnvironment> {
+  export function install(
+    registry: IAutoMovieCompilerRegistry,
+  ): ReturnType<typeof installEnvironment> {
     return installEnvironment(registry);
   }
 }

@@ -47,9 +47,14 @@ export async function observePhotoImages(
           await reader.read(image, crops.get(index) ?? null, signal);
         signal.throwIfAborted();
         if (!found.success) {
-          errors.push(refuseRecoveryHumanPhoto(
-            `$input.images[${index}].image`, found.reason, "a readable photo", found.message,
-          ));
+          errors.push(
+            refuseRecoveryHumanPhoto(
+              `$input.images[${index}].image`,
+              found.reason,
+              "a readable photo",
+              found.message,
+            ),
+          );
           views.push({ type, face: null, marks: { levels: {}, spans: {} } });
           continue;
         }
@@ -64,5 +69,7 @@ export async function observePhotoImages(
       owned?.close();
     }
   }
-  return errors.length === 0 ? { success: true, value: views } : { success: false, value: views, errors };
+  return errors.length === 0
+    ? { success: true, value: views }
+    : { success: false, value: views, errors };
 }

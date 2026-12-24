@@ -1,7 +1,7 @@
 import {
-  type AutoMovieGeometryImplicitSkinning as Contact,
   AutoMovieGeometryRigidTransform as R,
   AutoMovieGeometryVector3 as V,
+  type AutoMovieGeometryImplicitSkinning as Contact,
 } from "@automovie/geometry";
 import type { IAutoMovieResolvedBone } from "@automovie/interface";
 
@@ -19,16 +19,27 @@ export function prepareHumanKneeFold(
 ): ((angle: number) => Contact.RefineProjection | undefined) | undefined {
   if (job.bone !== "leftLowerLeg" && job.bone !== "rightLowerLeg") return;
   const side = job.bone === "leftLowerLeg" ? "left" : "right";
-  const joint = context.restBones.find((b: IAutoMovieResolvedBone) => b.bone === job.bone);
-  const hip = context.restBones.find((b: IAutoMovieResolvedBone) => b.bone === `${side}UpperLeg`);
-  const ankle = context.restBones.find((b: IAutoMovieResolvedBone) => b.bone === `${side}Foot`);
+  const joint = context.restBones.find(
+    (b: IAutoMovieResolvedBone) => b.bone === job.bone,
+  );
+  const hip = context.restBones.find(
+    (b: IAutoMovieResolvedBone) => b.bone === `${side}UpperLeg`,
+  );
+  const ankle = context.restBones.find(
+    (b: IAutoMovieResolvedBone) => b.bone === `${side}Foot`,
+  );
   const hinge = context.jointAxes[job.bone]?.flexion;
   if (!joint || !hip || !ankle || !hinge || job.pairs.length !== 1) return;
   const origin = joint.worldPosition;
-  const length = Math.min(V.distance(origin, ankle.worldPosition), V.distance(origin, hip.worldPosition));
+  const length = Math.min(
+    V.distance(origin, ankle.worldPosition),
+    V.distance(origin, hip.worldPosition),
+  );
   if (!(length > 0)) return;
   const axis = V.normalize(R.prepareDirection(R.bone(joint))(hinge));
-  const back = V.normalize(V.cross(V.subtract(hip.worldPosition, ankle.worldPosition), axis));
+  const back = V.normalize(
+    V.cross(V.subtract(hip.worldPosition, ankle.worldPosition), axis),
+  );
   const up = V.cross(axis, back);
   const [lower, upper] = job.pairs[0]!;
   const { positions, vertexRegions } = context;
@@ -68,17 +79,25 @@ export function prepareHumanKneeFold(
       let a = 0;
       let b = 0;
       while (a < vertices.length || b < contact.vertices.length) {
-        const index = Math.min(vertices[a] ?? Infinity, contact.vertices[b] ?? Infinity);
+        const index = Math.min(
+          vertices[a] ?? Infinity,
+          contact.vertices[b] ?? Infinity,
+        );
         const out = 3 * count;
         ids[count++] = index;
         if (index === contact.vertices[b]) {
-          for (let d = 0; d < 3; ++d) shifts[out + d] = contact.shifts[3 * b + d]!;
+          for (let d = 0; d < 3; ++d)
+            shifts[out +
+            d] = contact.shifts[3 * b +
+            d]!;
           ++b;
         }
         if (index !== vertices[a]) continue;
         const x = rows[3 * a]!;
         const y = rows[3 * a + 1]!;
-        const gain = rows[3 * a + 2]! * smooth((reach - Math.abs(x) / length) / 0.22);
+        const gain = rows[3 * a +
+          2]! *
+          smooth((reach - Math.abs(x) / length) / 0.22);
         ++a;
         if (!gain) {
           if (index !== contact.vertices[b - 1]) --count;
@@ -96,12 +115,18 @@ export function prepareHumanKneeFold(
         const behind = c * v - s * u - y;
         for (let d = 0; d < 3; ++d) {
           const axis = COMPONENTS[d]!;
-          const desired = positions[3 * index + d]! + along * up[axis] + behind * back[axis];
+          const desired = positions[3 * index +
+            d]! +
+            along * up[axis] +
+            behind * back[axis];
           const delta = desired - posed[3 * index + d]!;
           shifts[out + d] = shifts[out + d]! * (1 - gain) + delta * gain;
         }
       }
-      return { vertices: ids.subarray(0, count), shifts: shifts.subarray(0, 3 * count) };
+      return {
+        vertices: ids.subarray(0, count),
+        shifts: shifts.subarray(0, 3 * count),
+      };
     };
   };
 }

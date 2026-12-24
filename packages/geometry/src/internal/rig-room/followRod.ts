@@ -1,6 +1,10 @@
 import type { IAutoMovieResolvedRig } from "@automovie/interface";
 
-import { asinBinary64, cosBinary64, sinBinary64 } from "../binary64/binary64Operations";
+import {
+  asinBinary64,
+  cosBinary64,
+  sinBinary64,
+} from "../binary64/binary64Operations";
 import type { IRigFollow } from "./IRigFollow";
 
 const RADIAN: number = Math.PI / 180;
@@ -13,10 +17,16 @@ const RADIAN: number = Math.PI / 180;
  * in one line, at `sin t = offset / (crank + rod)`, and there the leader has the value `dead`.
  * The rod is longer than crank and offset together, so the root never vanishes.
  */
-export function followRod({ leader, crank, rod, offset, dead }: IAutoMovieResolvedRig.IRod, value: number): IRigFollow {
+export function followRod(
+  { leader, crank, rod, offset, dead }: IAutoMovieResolvedRig.IRod,
+  value: number,
+): IRigFollow {
   const whole: number = crank + rod;
   const turn: number = asinBinary64(offset / whole) + (value - dead) * RADIAN;
-  const [sine, cosine]: readonly [number, number] = [sinBinary64(turn), cosBinary64(turn)];
+  const [sine, cosine]: readonly [number, number] = [
+    sinBinary64(turn),
+    cosBinary64(turn),
+  ];
   const beside: number = crank * sine - offset;
   const along: number = Math.sqrt((rod - beside) * (rod + beside));
   const slope: number = -crank * (sine + (beside * cosine) / along) * RADIAN;

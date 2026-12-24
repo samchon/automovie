@@ -137,7 +137,8 @@ export function prepareHumanEyelashes(
     const { positions }: IHumanLashSurface = skinned;
     if (margins === undefined) {
       // Drawn lids know their edges. The rim of the hollow runs behind the caruncle.
-      margins = new Map([...deriveHumanLidMargins(skinned, skinned.lidMargins).margins, ...traceHumanLidRing(skinned)]);
+      margins =
+        new Map([...deriveHumanLidMargins(skinned, skinned.lidMargins).margins, ...traceHumanLidRing(skinned)]);
       if (profile) ++profile.margins;
     }
     const lids: readonly [readonly number[], readonly number[]] | undefined =
@@ -149,22 +150,41 @@ export function prepareHumanEyelashes(
         }],
       };
     // The margins run toward the wearer's right.
-    const [first, second]: number[][] = lids.map((path: readonly number[]): number[] =>
-      side === "right" ? [...path] : [...path].reverse());
+    const [first, second]: number[][] = lids.map(
+      (path: readonly number[]): number[] =>
+        side === "right" ? [...path] : [...path].reverse(),
+    );
     function height(path: readonly number[]): number {
-      return path.reduce((sum: number, vertex: number): number => sum + positions[3 * vertex + 1]!, 0) / path.length;
+      return path.reduce((sum: number, vertex: number): number => sum + positions[3 * vertex + 1]!, 0) /
+        path.length;
     }
     const raised: boolean = height(first!) > height(second!);
     const upper: IHumanLashRow | null =
-      prepareHumanLashRow(skinned, raised ? first! : second!, side, "upper", law);
+      prepareHumanLashRow(
+        skinned,
+        raised ? first! : second!,
+        side,
+        "upper",
+        law,
+      );
     const lower: IHumanLashRow | null =
-      prepareHumanLashRow(skinned, raised ? second! : first!, side, "lower", law);
+      prepareHumanLashRow(
+        skinned,
+        raised ? second! : first!,
+        side,
+        "lower",
+        law,
+      );
     if (profile) profile.rows += 2;
     if (upper === null || lower === null)
       return {
         success: false, length, diagnostics: ([["upper", upper], ["lower", lower]] as const)
-          .filter(([, grown]: readonly ["upper" | "lower", IHumanLashRow | null]): boolean => grown === null)
-          .map(([row]: readonly ["upper" | "lower", IHumanLashRow | null]): IHumanLashDiagnostic => ({
+          .filter((
+            [, grown]: readonly ["upper" | "lower", IHumanLashRow | null],
+          ): boolean => grown === null)
+          .map((
+            [row]: readonly ["upper" | "lower", IHumanLashRow | null],
+          ): IHumanLashDiagnostic => ({
             side, row, path: `$skin.eyelid.${side}.${row}`, vertex: null,
             reason: "the lid margin is shorter than its lash-free ends",
           })),
@@ -180,7 +200,9 @@ export function prepareHumanEyelashes(
     }
     const rows: readonly [IHumanLashRow, IHumanLashRow] = [upper, lower];
     const all: readonly IHumanLashRoot[] = [...upper.roots, ...lower.roots];
-    const used: Set<number> = new Set(all.flatMap((root: IHumanLashRoot): readonly number[] => root.corners));
+    const used: Set<number> = new Set(
+      all.flatMap((root: IHumanLashRoot): readonly number[] => root.corners),
+    );
     const points: number = 3 * (law.segments + 1) * all.length;
     return {
       success: true,

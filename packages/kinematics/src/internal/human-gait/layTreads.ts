@@ -24,11 +24,21 @@ export function layTreads(props: {
   direction: "up" | "down";
 }): IGaitTread[] {
   const { entry, body, count, riser, tread, start, direction } = props;
-  const middle: IAutoMovieVector3 = V.mean([entry.feet.left.position, entry.feet.right.position]);
+  const middle: IAutoMovieVector3 = V.mean([
+    entry.feet.left.position,
+    entry.feet.right.position,
+  ]);
   const first: number = body.soleLength / 2 + start;
   const rise: number = direction === "up" ? riser : -riser;
-  return Array.from({ length: count }, (_tread: unknown, k: number): IGaitTread => ({
-    place: placeLevel(middle, entry.root.heading, { x: 0, y: (k + 1) * rise, z: first + (k + 0.5) * tread }),
-    depth: tread,
-  }));
+  return Array.from(
+    { length: count },
+    (_tread: unknown, k: number): IGaitTread => ({
+      place: placeLevel(middle, entry.root.heading, {
+        x: 0,
+        y: (k + 1) * rise,
+        z: first + (k + 0.5) * tread,
+      }),
+      depth: tread,
+    }),
+  );
 }

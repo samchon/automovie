@@ -1,10 +1,10 @@
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
-  AutoMovieHumanoidBone as Bone,
-  IAutoMovieJointPose,
   IAutoMovieMotionHumanBase as Base,
-  IAutoMoviePerformanceReader as Reader,
+  AutoMovieHumanoidBone as Bone,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieJointPose,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { poseKeys } from "../human-action/poseKeys";
@@ -28,16 +28,22 @@ export function aerialPosture(
   for (const key of keys) {
     const time: number | undefined = times.get(key.time);
     const posture = supportPosture(key, entry, rig.parents);
-    if (time === undefined || !(start <= time && time <= end) || !posture) return null;
-    for (const bone of Object.keys(posture.joints) as Bone[]) selected.add(bone);
+    if (time === undefined || !(start <= time &&
+      time <= end) || !posture)
+      return null;
+    for (const bone of Object.keys(posture.joints) as Bone[])
+      selected.add(bone);
     rows.push({ time: key.time, posture, stop: key.stop });
   }
   if (!rows.length) return null;
   if (times.get(rows[0]!.time) !== start) {
     const opening = instants.find((a) => a.filmSecond === start);
     if (!opening) return null;
-    rows.unshift({ time: opening.name, stop: true,
-      posture: supportPosture({ time: opening.name, posture: "entered" }, entry, rig.parents)! });
+    rows.unshift({
+      time: opening.name,
+      stop: true,
+      posture: supportPosture({ time: opening.name, posture: "entered" }, entry, rig.parents)!,
+    });
   }
   if (times.get(rows[rows.length - 1]!.time) !== end) {
     const close = instants.find((a) => a.filmSecond === end);
@@ -55,7 +61,13 @@ export function aerialPosture(
     row.posture.joints[bone] ??= [joint?.flexion ?? base?.flexion?.neutral ?? 0,
       joint?.abduction ?? base?.abduction?.neutral ?? 0, joint?.twist ?? base?.twist?.neutral ?? 0];
   }
-  const result = poseKeys({ instants }, { keys: rows, frame: "entry" }, root, entered, selected);
+  const result = poseKeys(
+    { instants },
+    { keys: rows, frame: "entry" },
+    root,
+    entered,
+    selected,
+  );
   if (!result || !(result.spin <= Number.MAX_VALUE) ||
       [...result.rates.values()].some((v) => !(v <= Number.MAX_VALUE))) return null;
   return result;

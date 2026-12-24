@@ -12,6 +12,10 @@ export function orbitAscentPitch(
   up: number,
 ): { angle: number; command: number } {
   if (t < start) return { angle: 0, command: 0 };
-  const command: number = Math.min(angle, t - start) * AutoMovieGeometryQuaternion.DEG2RAD;
-  return { angle: ahead > 0 ? Math.max(command, Math.atan2(ahead, up)) : command, command };
+  const command: number = Math.min(angle, t - start) *
+    AutoMovieGeometryQuaternion.DEG2RAD;
+  return {
+    angle: ahead > 0 ? Math.max(command, Math.atan2(ahead, up)) : command,
+    command,
+  };
 }

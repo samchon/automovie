@@ -1,7 +1,7 @@
 import type { IAutoMoviePerformanceReader as Reader } from "@automovie/interface";
 
-import { sampledMaterial } from "./sampledMaterial";
 import type { MaterialProjection } from "./MaterialProjection";
+import { sampledMaterial } from "./sampledMaterial";
 
 /** A material point has no roll unless an oriented site supplies it. */
 export function sampleProp(

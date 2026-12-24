@@ -12,10 +12,6 @@ import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { PILLOW_BUILD } from "./PILLOW_BUILD";
 import { drawPillow } from "./drawPillow";
 
-type Affordance = AutoMovieArchetypePillow.Affordance;
-type Dimension = AutoMovieArchetypePillow.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /** A stuffed bed pillow or throw cushion lying on its broad face. */
 export function createPillowArchetype(
   params: AutoMovieArchetypePillow.IParams,
@@ -46,7 +42,7 @@ export function createPillowArchetype(
       },
       grip: "precision",
       aperture: thicknessAt<Dimension>("cushion", x, z),
-      length: mul(0.5 - build.corner,add<Dimension>(width, length)),
+      length: mul(0.5 - build.corner, add<Dimension>(width, length)),
     };
   };
   const face = (
@@ -102,3 +98,7 @@ export function createPillowArchetype(
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }
+type Affordance = AutoMovieArchetypePillow.Affordance;
+type Dimension = AutoMovieArchetypePillow.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

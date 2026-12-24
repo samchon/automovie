@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieMotionHumanPartClaim,
   IAutoMovieMotionHumanOperand,
+  IAutoMovieMotionHumanPartClaim,
   IAutoMovieMotionHumanPlay,
   IAutoMovieMotionManner,
 } from "@automovie/interface";
@@ -14,10 +14,13 @@ import { carriedAttitude } from "./carriedAttitude";
  * The carriage is reached at `carried` and left at `carriedEnd`, and the clock lasts as
  * long as the travel.
  */
-export function carriedTravel(props: carriedTravel.IProps): IAutoMovieMotionHumanPlay {
+export function carriedTravel(
+  props: carriedTravel.IProps,
+): IAutoMovieMotionHumanPlay {
   const { name, travel, policy, carriage, manner, claims = [], more = [] } = props;
   const { clock, operations } = carriedAttitude(
-    { type: "operation", operation: { type: "input", name: "route" } }, carriage,
+    { type: "operation", operation: { type: "input", name: "route" } },
+    carriage,
   );
   return {
     name,
@@ -25,7 +28,10 @@ export function carriedTravel(props: carriedTravel.IProps): IAutoMovieMotionHuma
       type: "human",
       timing: { type: "input" },
       base: { type: "input", operation: travel.type, name: "route" },
-      parts: [...claims, { type: "inputs", name: "carriage", over: ["base"], chained: true }],
+      parts: [
+        ...claims,
+        { type: "inputs", name: "carriage", over: ["base"], chained: true },
+      ],
       policy,
     },
     binding: {

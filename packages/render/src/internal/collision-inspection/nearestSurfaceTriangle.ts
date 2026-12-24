@@ -81,7 +81,11 @@ export function nearestSurfaceTriangle(
 
   visit(
     hierarchy,
-    AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(hierarchy, query, bestSq),
+    AutoMovieGeometryMeshQueryHierarchyOperations.boundMeshQueryPoint(
+      hierarchy,
+      query,
+      bestSq,
+    ),
   );
   return {
     nearest: owner < 0 ? Infinity : Math.sqrt(bestSq),

@@ -18,7 +18,9 @@ import { coupleSteps } from "./coupleSteps";
 import type { dancePlay } from "./dancePlay";
 
 /** Sway in each other's arms, a small step on one and on three, both around the same place. */
-export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
+export function slowDance(
+  props: slowDance.IProps,
+): readonly [IAutoMovieMotionHumanPlay, IAutoMovieMotionHumanPlay] {
   const { music, first, second, holds, cheek, turnDegrees, style } = props;
   const clock = Groove.clock({ ...music, count: music.bars * 4, parts: 4 });
   const { at, windows, last } = clock;
@@ -26,19 +28,36 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
   // Every step turns the couple by an equal share of the whole turn.
   const share: number = turnDegrees / (music.bars * 2);
   const figure: ICoupleFigure = {
-    beats: 4, hold: "closed", end: { turn: share * 2 },
-    steps: [{ at: 0, lead: { turn: share } }, { at: 2, lead: { turn: share * 2 } }],
+    beats: 4,
+    hold: "closed",
+    end: { turn: share * 2 },
+    steps: [
+      { at: 0, lead: { turn: share } },
+      { at: 2, lead: { turn: share * 2 } },
+    ],
   };
 
-  function part(role: "first" | "second", partner: string): IAutoMovieMotionHumanPlay {
+  function part(
+    role: "first" | "second",
+    partner: string,
+  ): IAutoMovieMotionHumanPlay {
     const own = role === "second";
     // The second one's body carries the joined hands, whoever's arm it is.
     const entity = own ? {} : { entity: partner };
     const person = own ? {} : { person: partner };
     const beside: IAutoMovieMotionFrameTarget = {
-      type: "proportional", of: { type: "link", ...entity, link: "chest" }, axes: "heading",
-      x: { ...person, shares: { shoulderHalfWidth: -1, forearm: -style.joined.out } },
-      y: { ...person, from: { type: "site", ...entity, site: "shoulderRight" }, shares: { forearm: style.joined.up } },
+      type: "proportional",
+      of: { type: "link", ...entity, link: "chest" },
+      axes: "heading",
+      x: {
+        ...person,
+        shares: { shoulderHalfWidth: -1, forearm: -style.joined.out },
+      },
+      y: {
+        ...person,
+        from: { type: "site", ...entity, site: "shoulderRight" },
+        shares: { forearm: style.joined.up },
+      },
       z: { ...person, shares: { forearm: style.joined.ahead } },
     };
     return supportedPlay({
@@ -68,7 +87,9 @@ export function slowDance(props: slowDance.IProps): readonly [IAutoMovieMotionHu
         // Then neither part says that it leads the link.
         Meeting.link<string>({
           role: "lead", partner, start: at(-2), end: last,
-          holds: holds[role].map(({ type, side, on, joined }): IAutoMovieMotionHumanMeeting.ILinkHold<string> => ({
+          holds: holds[role].map((
+            { type, side, on, joined },
+          ): IAutoMovieMotionHumanMeeting.ILinkHold<string> => ({
             effector: { type, side }, on: { type: "site", entity: partner, site: on }, kind: joined ? "grip" : "bear",
             ...(joined ? { at: beside } : {}),
           })),

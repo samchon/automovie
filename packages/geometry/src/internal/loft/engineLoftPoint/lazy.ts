@@ -1,18 +1,22 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
+import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
+import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
+import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
+import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 import { AutoMovieGeometryInterpolationOperations } from "../../../operations/AutoMovieGeometryInterpolationOperations";
 import { AutoMovieGeometryLoftChainSamplingOperations } from "../../../operations/AutoMovieGeometryLoftChainSamplingOperations";
 import { AutoMovieGeometryLoftCoefficientSourceOperations } from "../../../operations/AutoMovieGeometryLoftCoefficientSourceOperations";
 import { AutoMovieGeometryLoftReliefComposeOperations } from "../../../operations/AutoMovieGeometryLoftReliefComposeOperations";
-import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
-import { AutoMovieGeometrySplineCurve } from "../../../geometry/curve/AutoMovieGeometrySplineCurve";
-import { AutoMovieGeometryStationHermite } from "../../../geometry/curve/AutoMovieGeometryStationHermite";
 import { AutoMovieGeometrySurfaceFrameOperations } from "../../../operations/AutoMovieGeometrySurfaceFrameOperations";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
+import { constructionPhase } from "../../scalar-arithmetic/scalarArithmetic/constructionPhase";
 import type { Entry } from "./Entry";
 import type { Pick } from "./Pick";
-import type { IAutoMovieLoftChain } from "../../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieLoftCoefficientSource } from "../../../geometry/loft/IAutoMovieLoftCoefficientSource";
-import type { IAutoMovieLoftSectionNative } from "../../../geometry/loft/IAutoMovieLoftSectionNative";
 
 const cubicHermiteBasis = AutoMovieGeometryInterpolationOperations.cubicHermiteBasis;
 const normal = AutoMovieGeometrySurfaceFrameOperations.normal;
@@ -61,7 +65,12 @@ export function lazy(
     bc: readonly number[] | undefined,
   ): ((k: number) => number) => {
     if (ac !== undefined && bc !== undefined) {
-      const w: number[] = AutoMovieGeometryStationHermite.weights(u, H, 0, true);
+      const w: number[] = AutoMovieGeometryStationHermite.weights(
+        u,
+        H,
+        0,
+        true,
+      );
       return (k: number): number =>
         w[0]! * av(k) +
         w[1]! * am(k) +

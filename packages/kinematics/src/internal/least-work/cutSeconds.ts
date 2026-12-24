@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { curveKnots } from "./curveKnots";
 
@@ -11,5 +14,9 @@ export function cutSeconds(
   const inside: number[] = [...curves.flatMap((curve) => (curve === null ? [] : curveKnots(curve))), ...others]
     .filter((second: number): boolean => second > start && second < end)
     .sort((a: number, b: number): number => a - b);
-  return [start, ...inside.filter((second: number, index: number): boolean => second !== inside[index - 1]), end];
+  return [
+    start,
+    ...inside.filter((second: number, index: number): boolean => second !== inside[index - 1]),
+    end,
+  ];
 }

@@ -4,13 +4,6 @@ import { measureGarmentPair } from "./measureGarmentPair";
 import { readGarmentPair } from "./readGarmentPair";
 
 /**
- * Metres that a particle may move before the pairs are enumerated again. It
- * changes the cost only, never the pairs: a wider margin lists more of them, a
- * narrower one enumerates more often.
- */
-const MARGIN: number = 0.008;
-
-/**
  * Keep the pairs that lie close to contact range, so that a query of a slowly
  * moving cloth need not search its surroundings again.
  *
@@ -38,7 +31,12 @@ export function prepareGarmentNearPairs(props: {
    * negative when it covers nothing. A visit that may stay partial covers less
    * instead of nothing where the cloth leaves the margin on the way.
    */
-  visit: (sweep: boolean, accept: GarmentPairVisitor, limit: number, partial: boolean) => number;
+  visit: (
+    sweep: boolean,
+    accept: GarmentPairVisitor,
+    limit: number,
+    partial: boolean,
+  ) => number;
 } {
   const { count, positions, steps, activation, enumerate } = props;
   const size: number = 3 * count;
@@ -104,7 +102,9 @@ export function prepareGarmentNearPairs(props: {
     pair[2] = c;
     pair[3] = d;
     readGarmentPair(edges, pair, positions, pose);
-    const distance: number = Math.sqrt(measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose));
+    const distance: number = Math.sqrt(
+      measureGarmentPair(edges, classifyGarmentPair(edges, pose), pose),
+    );
     const gap: number = distance - offset - activation;
     // Both features approach each other only when both belong to the cloth.
     if (gap > (a < count && c < count ? 2 : 1) * MARGIN) return;
@@ -129,7 +129,14 @@ export function prepareGarmentNearPairs(props: {
   const fits = (limit: number): boolean => {
     const most: number = MARGIN / (2 * limit);
     for (let i: number = 0; i < size; i += 3)
-      if (steps[i]! * steps[i]! + steps[i + 1]! * steps[i + 1]! + steps[i + 2]! * steps[i + 2]! > most * most)
+      if (
+        steps[i]! * steps[i]! + steps[i +
+        1]! * steps[i +
+        1]! + steps[i +
+        2]! * steps[i +
+        2]! >
+        most * most
+      )
         return false;
     return true;
   };
@@ -137,7 +144,11 @@ export function prepareGarmentNearPairs(props: {
   const calm = (): boolean => {
     let still: boolean = visited;
     for (let i: number = 0; still && i < size; i += 3)
-      still = (positions[i]! - last[i]!) ** 2 + (positions[i + 1]! - last[i + 1]!) ** 2 +
+      still = (positions[i]! -
+        last[i]!) ** 2 + (positions[i +
+        1]! -
+        last[i +
+        1]!) ** 2 +
         (positions[i + 2]! - last[i + 2]!) ** 2 <= MARGIN * MARGIN;
     last.set(positions.subarray(0, size));
     visited = true;
@@ -171,7 +182,8 @@ export function prepareGarmentNearPairs(props: {
         const closing: number = edges
           ? (ta > tb ? ta : tb) + second
           : ta + (tb > second ? tb : second);
-        if (gaps[i]! <= closing) accept(edges, a, b, c, d, offsets[i]!, parallels[i]!);
+        if (gaps[i]! <= closing)
+          accept(edges, a, b, c, d, offsets[i]!, parallels[i]!);
       }
       return share;
     },
@@ -195,3 +207,10 @@ export function prepareGarmentNearPairs(props: {
     gaps = wider(gaps);
   }
 }
+
+/**
+ * Metres that a particle may move before the pairs are enumerated again. It
+ * changes the cost only, never the pairs: a wider margin lists more of them, a
+ * narrower one enumerates more often.
+ */
+const MARGIN: number = 0.008;

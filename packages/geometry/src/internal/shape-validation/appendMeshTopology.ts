@@ -1,12 +1,13 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { pointLabel } from "../mesh-topology/physicalMeshPartition/pointLabel";
-import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 import {
   IAutoMovieMesh,
   type IAutoMovieResolvedPhysicalVertices,
   type IAutoMovieViolationAppendSink,
   type IAutoMovieWeldMeshVertices,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { pointLabel } from "../mesh-topology/physicalMeshPartition/pointLabel";
+import { weldMeshVertices } from "../mesh-topology/physicalMeshPartition/weldMeshVertices";
 
 const resolveMeshPhysicalVertices =
   AutoMovieGeometryMath.resolveMeshPhysicalVertices;

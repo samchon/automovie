@@ -6,6 +6,7 @@ import type {
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BAG_BUILDS } from "../../../internal/container-geometry/BAG_BUILDS";
 import { BAG_GROSS_LIMITS } from "../../../internal/container-geometry/BAG_GROSS_LIMITS";
 import { BAG_HANDLE } from "../../../internal/container-geometry/BAG_HANDLE";
@@ -15,7 +16,6 @@ import { BAG_UNITS } from "../../../internal/container-geometry/BAG_UNITS";
 import { BAG_WALL } from "../../../internal/container-geometry/BAG_WALL";
 import { createBagArchetype } from "../../../internal/container-geometry/createBagArchetype";
 import { BAG_BANDS } from "../../../internal/handheld-accessories/BAG_BANDS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** A bag, case or toolbox carried by hand, on a shoulder or on the back. */
 export namespace AutoMovieArchetypeBag {

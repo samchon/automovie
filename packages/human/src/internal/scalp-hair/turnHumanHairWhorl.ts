@@ -27,7 +27,8 @@ export function turnHumanHairWhorl(
   const tx: number = normal[1] * z - normal[2] * y;
   const ty: number = normal[2] * x - normal[0] * z;
   const tz: number = normal[0] * y - normal[1] * x;
-  const turn: number = 0.35 * Math.exp(-0.5 * (away / 0.045) ** 2) / Math.max(1e-6, Math.hypot(tx, ty, tz));
+  const turn: number = 0.35 * Math.exp(-0.5 * (away / 0.045) ** 2) /
+    Math.max(1e-6, Math.hypot(tx, ty, tz));
   return [turn * tx, turn * ty, turn * tz];
 }
 

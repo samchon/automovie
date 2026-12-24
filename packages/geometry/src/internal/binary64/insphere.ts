@@ -7,10 +7,143 @@ import { shewchukScale } from "./shewchuk/shewchukScale";
 import { shewchukSum } from "./shewchuk/shewchukSum";
 import { shewchukSumThree } from "./shewchuk/shewchukSumThree";
 
-const ISP_ERR_BOUND_A: number = (16 + 224 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
+const ISP_ERR_BOUND_A: number = (16 +
+  224 * SHEWCHUK_EPSILON) *
+  SHEWCHUK_EPSILON;
 const ISP_ERR_BOUND_B: number = (5 + 72 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON;
 const ISP_ERR_BOUND_C: number =
   (71 + 1408 * SHEWCHUK_EPSILON) * SHEWCHUK_EPSILON * SHEWCHUK_EPSILON;
+
+/**
+ * Exact adaptive-precision 3D insphere predicate (Shewchuk 1997).
+ *
+ * When `orient3d(a, b, c, d) > 0`, returns a positive value if `e` lies
+ * strictly inside the circumsphere of `(a, b, c, d)`, negative if outside,
+ * and `0` if cospherical. Reversing the orientation of `(a, b, c, d)` reverses
+ * the sign (so for positive right-hand tetrahedron volume `orient3d < 0`,
+ * strictly inside is negative). The Stage-A fast filter uses stack-local
+ * scalars only with zero heap allocations and zero module-level mutable
+ * scratch arrays.
+ *
+ * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
+ * `src/insphere.js:1-270`.
+ */
+export function insphere(
+  ax: number,
+  ay: number,
+  az: number,
+  bx: number,
+  by: number,
+  bz: number,
+  cx: number,
+  cy: number,
+  cz: number,
+  dx: number,
+  dy: number,
+  dz: number,
+  ex: number,
+  ey: number,
+  ez: number,
+): number {
+  const aex: number = ax - ex;
+  const bex: number = bx - ex;
+  const cex: number = cx - ex;
+  const dex: number = dx - ex;
+  const aey: number = ay - ey;
+  const bey: number = by - ey;
+  const cey: number = cy - ey;
+  const dey: number = dy - ey;
+  const aez: number = az - ez;
+  const bez: number = bz - ez;
+  const cez: number = cz - ez;
+  const dez: number = dz - ez;
+
+  const aexbey: number = aex * bey;
+  const bexaey: number = bex * aey;
+  const ab: number = aexbey - bexaey;
+  const bexcey: number = bex * cey;
+  const cexbey: number = cex * bey;
+  const bc: number = bexcey - cexbey;
+  const cexdey: number = cex * dey;
+  const dexcey: number = dex * cey;
+  const cd: number = cexdey - dexcey;
+  const dexaey: number = dex * aey;
+  const aexdey: number = aex * dey;
+  const da: number = dexaey - aexdey;
+  const aexcey: number = aex * cey;
+  const cexaey: number = cex * aey;
+  const ac: number = aexcey - cexaey;
+  const bexdey: number = bex * dey;
+  const dexbey: number = dex * bey;
+  const bd: number = bexdey - dexbey;
+
+  const alift: number = aex * aex + aey * aey + aez * aez;
+  const blift: number = bex * bex + bey * bey + bez * bez;
+  const clift: number = cex * cex + cey * cey + cez * cez;
+  const dlift: number = dex * dex + dey * dey + dez * dez;
+
+  const det: number =
+    dlift * (aez * bc - bez * ac + cez * ab) -
+    clift * (dez * ab + aez * bd + bez * da) +
+    (blift * (cez * da + dez * ac + aez * cd) -
+      alift * (bez * cd - cez * bd + dez * bc));
+
+  const aezplus: number = Math.abs(aez);
+  const bezplus: number = Math.abs(bez);
+  const cezplus: number = Math.abs(cez);
+  const dezplus: number = Math.abs(dez);
+  const aexbeyplus: number = Math.abs(aexbey) + Math.abs(bexaey);
+  const bexceyplus: number = Math.abs(bexcey) + Math.abs(cexbey);
+  const cexdeyplus: number = Math.abs(cexdey) + Math.abs(dexcey);
+  const dexaeyplus: number = Math.abs(dexaey) + Math.abs(aexdey);
+  const aexceyplus: number = Math.abs(aexcey) + Math.abs(cexaey);
+  const bexdeyplus: number = Math.abs(bexdey) + Math.abs(dexbey);
+  const permanent: number =
+    (cexdeyplus * bezplus +
+      bexdeyplus * cezplus +
+      bexceyplus * dezplus) * alift +
+    (dexaeyplus * cezplus +
+      aexceyplus * dezplus +
+      cexdeyplus * aezplus) * blift +
+    (aexbeyplus * dezplus +
+      bexdeyplus * aezplus +
+      dexaeyplus * bezplus) * clift +
+    (bexceyplus * aezplus +
+      aexceyplus * bezplus +
+      aexbeyplus * cezplus) * dlift;
+
+  const errbound: number = ISP_ERR_BOUND_A * permanent;
+  if (det > errbound || -det > errbound) return det;
+
+  // Coincident vertex makes the corresponding lifted row identically zero, so
+  // the exact determinant is zero without allocating expansion buffers.
+  if (
+    (aex === 0 && aey === 0 && aez === 0) ||
+    (bex === 0 && bey === 0 && bez === 0) ||
+    (cex === 0 && cey === 0 && cez === 0) ||
+    (dex === 0 && dey === 0 && dez === 0)
+  )
+    return 0;
+
+  return insphereAdapt(
+    ax,
+    ay,
+    az,
+    bx,
+    by,
+    bz,
+    cx,
+    cy,
+    cz,
+    dx,
+    dy,
+    dz,
+    ex,
+    ey,
+    ez,
+    permanent,
+  );
+}
 
 function sumThreeScale(
   a: Float64Array,
@@ -143,28 +276,213 @@ function insphereExact(
   shewchukCrossProduct(dx, dy, ax, ay, da);
   shewchukCrossProduct(ex, ey, bx, by, eb);
 
-  const abcLen: number = sumThreeScale(ab, bc, ac, cz, az, -bz, s8, s8b, s8c, s16, abc);
-  const bcdLen: number = sumThreeScale(bc, cd, bd, dz, bz, -cz, s8, s8b, s8c, s16, bcd);
-  const cdeLen: number = sumThreeScale(cd, de, ce, ez, cz, -dz, s8, s8b, s8c, s16, cde);
-  const deaLen: number = sumThreeScale(de, ea, da, az, dz, -ez, s8, s8b, s8c, s16, dea);
-  const eabLen: number = sumThreeScale(ea, ab, eb, bz, ez, -az, s8, s8b, s8c, s16, eab);
-  const abdLen: number = sumThreeScale(ab, bd, da, dz, az, bz, s8, s8b, s8c, s16, abd);
-  const bceLen: number = sumThreeScale(bc, ce, eb, ez, bz, cz, s8, s8b, s8c, s16, bce);
-  const cdaLen: number = sumThreeScale(cd, da, ac, az, cz, dz, s8, s8b, s8c, s16, cda);
-  const debLen: number = sumThreeScale(de, eb, bd, bz, dz, ez, s8, s8b, s8c, s16, deb);
-  const eacLen: number = sumThreeScale(ea, ac, ce, cz, ez, az, s8, s8b, s8c, s16, eac);
+  const abcLen: number = sumThreeScale(
+    ab,
+    bc,
+    ac,
+    cz,
+    az,
+    -bz,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    abc,
+  );
+  const bcdLen: number = sumThreeScale(
+    bc,
+    cd,
+    bd,
+    dz,
+    bz,
+    -cz,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    bcd,
+  );
+  const cdeLen: number = sumThreeScale(
+    cd,
+    de,
+    ce,
+    ez,
+    cz,
+    -dz,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    cde,
+  );
+  const deaLen: number = sumThreeScale(
+    de,
+    ea,
+    da,
+    az,
+    dz,
+    -ez,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    dea,
+  );
+  const eabLen: number = sumThreeScale(
+    ea,
+    ab,
+    eb,
+    bz,
+    ez,
+    -az,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    eab,
+  );
+  const abdLen: number = sumThreeScale(
+    ab,
+    bd,
+    da,
+    dz,
+    az,
+    bz,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    abd,
+  );
+  const bceLen: number = sumThreeScale(
+    bc,
+    ce,
+    eb,
+    ez,
+    bz,
+    cz,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    bce,
+  );
+  const cdaLen: number = sumThreeScale(
+    cd,
+    da,
+    ac,
+    az,
+    cz,
+    dz,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    cda,
+  );
+  const debLen: number = sumThreeScale(
+    de,
+    eb,
+    bd,
+    bz,
+    dz,
+    ez,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    deb,
+  );
+  const eacLen: number = sumThreeScale(
+    ea,
+    ac,
+    ce,
+    cz,
+    ez,
+    az,
+    s8,
+    s8b,
+    s8c,
+    s16,
+    eac,
+  );
 
   const deterLen: number = shewchukSumThree(
-    liftExact(cdeLen, cde, bceLen, bce, debLen, deb, bcdLen, bcd, ax, ay, az, adet),
+    liftExact(
+      cdeLen,
+      cde,
+      bceLen,
+      bce,
+      debLen,
+      deb,
+      bcdLen,
+      bcd,
+      ax,
+      ay,
+      az,
+      adet,
+    ),
     adet,
-    liftExact(deaLen, dea, cdaLen, cda, eacLen, eac, cdeLen, cde, bx, by, bz, bdet),
+    liftExact(
+      deaLen,
+      dea,
+      cdaLen,
+      cda,
+      eacLen,
+      eac,
+      cdeLen,
+      cde,
+      bx,
+      by,
+      bz,
+      bdet,
+    ),
     bdet,
     shewchukSumThree(
-      liftExact(eabLen, eab, debLen, deb, abdLen, abd, deaLen, dea, cx, cy, cz, cdet),
+      liftExact(
+        eabLen,
+        eab,
+        debLen,
+        deb,
+        abdLen,
+        abd,
+        deaLen,
+        dea,
+        cx,
+        cy,
+        cz,
+        cdet,
+      ),
       cdet,
-      liftExact(abcLen, abc, eacLen, eac, bceLen, bce, eabLen, eab, dx, dy, dz, ddet),
+      liftExact(
+        abcLen,
+        abc,
+        eacLen,
+        eac,
+        bceLen,
+        bce,
+        eabLen,
+        eab,
+        dx,
+        dy,
+        dz,
+        ddet,
+      ),
       ddet,
-      liftExact(bcdLen, bcd, abdLen, abd, cdaLen, cda, abcLen, abc, ex, ey, ez, edet),
+      liftExact(
+        bcdLen,
+        bcd,
+        abdLen,
+        abd,
+        cdaLen,
+        cda,
+        abcLen,
+        abc,
+        ex,
+        ey,
+        ez,
+        edet,
+      ),
       edet,
       cddet,
       cdedet,
@@ -233,7 +551,19 @@ function insphereAdapt(
     z: number,
     out: Float64Array,
   ): number {
-    const len: number = sumThreeScale(a, b, c, azv, bzv, czv, s8, s8b, s8c, s16, s24);
+    const len: number = sumThreeScale(
+      a,
+      b,
+      c,
+      azv,
+      bzv,
+      czv,
+      s8,
+      s8b,
+      s8c,
+      s16,
+      s24,
+    );
     return shewchukSumThree(
       shewchukScale(shewchukScale(len, s24, x, s48), s48, x, xdet),
       xdet,
@@ -268,7 +598,10 @@ function insphereAdapt(
 
   const finLen: number = shewchukSum(
     shewchukSum(
-      shewchukNegate(liftAdapt(bc, cd, bd, dez, bez, -cez, aex, aey, aez, adet), adet),
+      shewchukNegate(
+        liftAdapt(bc, cd, bd, dez, bez, -cez, aex, aey, aez, adet),
+        adet,
+      ),
       adet,
       liftAdapt(cd, da, ac, aez, cez, dez, bex, bey, bez, bdet),
       bdet,
@@ -276,7 +609,10 @@ function insphereAdapt(
     ),
     abdet,
     shewchukSum(
-      shewchukNegate(liftAdapt(da, ab, bd, bez, dez, aez, cex, cey, cez, cdet), cdet),
+      shewchukNegate(
+        liftAdapt(da, ab, bd, bez, dez, aez, cex, cey, cez, cdet),
+        cdet,
+      ),
       cdet,
       liftAdapt(ab, bc, ac, cez, aez, -bez, dex, dey, dez, ddet),
       ddet,
@@ -331,28 +667,71 @@ function insphereAdapt(
   )
     return det;
 
-  errbound = ISP_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
+  errbound =
+    ISP_ERR_BOUND_C * permanent + SHEWCHUK_RESULT_ERR_BOUND * Math.abs(det);
 
-  const abeps: number = aex * beytail + bey * aextail - (aey * bextail + bex * aeytail);
-  const bceps: number = bex * ceytail + cey * bextail - (bey * cextail + cex * beytail);
-  const cdeps: number = cex * deytail + dey * cextail - (cey * dextail + dex * ceytail);
-  const daeps: number = dex * aeytail + aey * dextail - (dey * aextail + aex * deytail);
-  const aceps: number = aex * ceytail + cey * aextail - (aey * cextail + cex * aeytail);
-  const bdeps: number = bex * deytail + dey * bextail - (bey * dextail + dex * beytail);
+  const abeps: number = aex * beytail + bey * aextail -
+    (aey * bextail +
+    bex * aeytail);
+  const bceps: number = bex * ceytail + cey * bextail -
+    (bey * cextail +
+    cex * beytail);
+  const cdeps: number = cex * deytail + dey * cextail -
+    (cey * dextail +
+    dex * ceytail);
+  const daeps: number = dex * aeytail + aey * dextail -
+    (dey * aextail +
+    aex * deytail);
+  const aceps: number = aex * ceytail + cey * aextail -
+    (aey * cextail +
+    cex * aeytail);
+  const bdeps: number = bex * deytail + dey * bextail -
+    (bey * dextail +
+    dex * beytail);
   det +=
     (bex * bex + bey * bey + bez * bez) *
-      (cez * daeps + dez * aceps + aez * cdeps + (ceztail * da3 + deztail * ac3 + aeztail * cd3)) +
+      (cez * daeps +
+        dez * aceps +
+        aez * cdeps +
+        (ceztail * da3 +
+        deztail * ac3 +
+        aeztail * cd3)) +
     (dex * dex + dey * dey + dez * dez) *
-      (aez * bceps - bez * aceps + cez * abeps + (aeztail * bc3 - beztail * ac3 + ceztail * ab3)) -
+      (aez * bceps - bez * aceps +
+        cez * abeps +
+        (aeztail * bc3 - beztail * ac3 +
+        ceztail * ab3)) -
     ((aex * aex + aey * aey + aez * aez) *
-      (bez * cdeps - cez * bdeps + dez * bceps + (beztail * cd3 - ceztail * bd3 + deztail * bc3)) +
+      (bez * cdeps - cez * bdeps +
+        dez * bceps +
+        (beztail * cd3 - ceztail * bd3 +
+        deztail * bc3)) +
       (cex * cex + cey * cey + cez * cez) *
-        (dez * abeps + aez * bdeps + bez * daeps + (deztail * ab3 + aeztail * bd3 + beztail * da3))) +
+        (dez * abeps +
+          aez * bdeps +
+          bez * daeps +
+          (deztail * ab3 +
+          aeztail * bd3 +
+          beztail * da3))) +
     2 *
-      ((bex * bextail + bey * beytail + bez * beztail) * (cez * da3 + dez * ac3 + aez * cd3) +
-        (dex * dextail + dey * deytail + dez * deztail) * (aez * bc3 - bez * ac3 + cez * ab3) -
-        ((aex * aextail + aey * aeytail + aez * aeztail) * (bez * cd3 - cez * bd3 + dez * bc3) +
-          (cex * cextail + cey * ceytail + cez * ceztail) * (dez * ab3 + aez * bd3 + bez * da3)));
+      ((bex * bextail +
+        bey * beytail +
+        bez * beztail) * (cez * da3 +
+        dez * ac3 +
+        aez * cd3) +
+        (dex * dextail +
+          dey * deytail +
+          dez * deztail) * (aez * bc3 - bez * ac3 +
+          cez * ab3) -
+        ((aex * aextail +
+          aey * aeytail +
+          aez * aeztail) * (bez * cd3 - cez * bd3 +
+          dez * bc3) +
+          (cex * cextail +
+            cey * ceytail +
+            cez * ceztail) * (dez * ab3 +
+            aez * bd3 +
+            bez * da3)));
 
   if (det >= errbound || -det >= errbound) return det;
 
@@ -372,128 +751,5 @@ function insphereAdapt(
     ex,
     ey,
     ez,
-  );
-}
-
-/**
- * Exact adaptive-precision 3D insphere predicate (Shewchuk 1997).
- *
- * When `orient3d(a, b, c, d) > 0`, returns a positive value if `e` lies
- * strictly inside the circumsphere of `(a, b, c, d)`, negative if outside,
- * and `0` if cospherical. Reversing the orientation of `(a, b, c, d)` reverses
- * the sign (so for positive right-hand tetrahedron volume `orient3d < 0`,
- * strictly inside is negative). The Stage-A fast filter uses stack-local
- * scalars only with zero heap allocations and zero module-level mutable
- * scratch arrays.
- *
- * Source: `mourner/robust-predicates@4b3c7422fd` (Unlicense / Public Domain),
- * `src/insphere.js:1-270`.
- */
-export function insphere(
-  ax: number,
-  ay: number,
-  az: number,
-  bx: number,
-  by: number,
-  bz: number,
-  cx: number,
-  cy: number,
-  cz: number,
-  dx: number,
-  dy: number,
-  dz: number,
-  ex: number,
-  ey: number,
-  ez: number,
-): number {
-  const aex: number = ax - ex;
-  const bex: number = bx - ex;
-  const cex: number = cx - ex;
-  const dex: number = dx - ex;
-  const aey: number = ay - ey;
-  const bey: number = by - ey;
-  const cey: number = cy - ey;
-  const dey: number = dy - ey;
-  const aez: number = az - ez;
-  const bez: number = bz - ez;
-  const cez: number = cz - ez;
-  const dez: number = dz - ez;
-
-  const aexbey: number = aex * bey;
-  const bexaey: number = bex * aey;
-  const ab: number = aexbey - bexaey;
-  const bexcey: number = bex * cey;
-  const cexbey: number = cex * bey;
-  const bc: number = bexcey - cexbey;
-  const cexdey: number = cex * dey;
-  const dexcey: number = dex * cey;
-  const cd: number = cexdey - dexcey;
-  const dexaey: number = dex * aey;
-  const aexdey: number = aex * dey;
-  const da: number = dexaey - aexdey;
-  const aexcey: number = aex * cey;
-  const cexaey: number = cex * aey;
-  const ac: number = aexcey - cexaey;
-  const bexdey: number = bex * dey;
-  const dexbey: number = dex * bey;
-  const bd: number = bexdey - dexbey;
-
-  const alift: number = aex * aex + aey * aey + aez * aez;
-  const blift: number = bex * bex + bey * bey + bez * bez;
-  const clift: number = cex * cex + cey * cey + cez * cez;
-  const dlift: number = dex * dex + dey * dey + dez * dez;
-
-  const det: number =
-    dlift * (aez * bc - bez * ac + cez * ab) -
-    clift * (dez * ab + aez * bd + bez * da) +
-    (blift * (cez * da + dez * ac + aez * cd) -
-      alift * (bez * cd - cez * bd + dez * bc));
-
-  const aezplus: number = Math.abs(aez);
-  const bezplus: number = Math.abs(bez);
-  const cezplus: number = Math.abs(cez);
-  const dezplus: number = Math.abs(dez);
-  const aexbeyplus: number = Math.abs(aexbey) + Math.abs(bexaey);
-  const bexceyplus: number = Math.abs(bexcey) + Math.abs(cexbey);
-  const cexdeyplus: number = Math.abs(cexdey) + Math.abs(dexcey);
-  const dexaeyplus: number = Math.abs(dexaey) + Math.abs(aexdey);
-  const aexceyplus: number = Math.abs(aexcey) + Math.abs(cexaey);
-  const bexdeyplus: number = Math.abs(bexdey) + Math.abs(dexbey);
-  const permanent: number =
-    (cexdeyplus * bezplus + bexdeyplus * cezplus + bexceyplus * dezplus) * alift +
-    (dexaeyplus * cezplus + aexceyplus * dezplus + cexdeyplus * aezplus) * blift +
-    (aexbeyplus * dezplus + bexdeyplus * aezplus + dexaeyplus * bezplus) * clift +
-    (bexceyplus * aezplus + aexceyplus * bezplus + aexbeyplus * cezplus) * dlift;
-
-  const errbound: number = ISP_ERR_BOUND_A * permanent;
-  if (det > errbound || -det > errbound) return det;
-
-  // Coincident vertex makes the corresponding lifted row identically zero, so
-  // the exact determinant is zero without allocating expansion buffers.
-  if (
-    (aex === 0 && aey === 0 && aez === 0) ||
-    (bex === 0 && bey === 0 && bez === 0) ||
-    (cex === 0 && cey === 0 && cez === 0) ||
-    (dex === 0 && dey === 0 && dez === 0)
-  )
-    return 0;
-
-  return insphereAdapt(
-    ax,
-    ay,
-    az,
-    bx,
-    by,
-    bz,
-    cx,
-    cy,
-    cz,
-    dx,
-    dy,
-    dz,
-    ex,
-    ey,
-    ez,
-    permanent,
   );
 }

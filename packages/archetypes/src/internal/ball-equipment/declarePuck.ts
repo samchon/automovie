@@ -8,13 +8,6 @@ import { touching } from "../contact-surfaces/touching";
 import { BALL_BUILD_COLORS } from "./BALL_BUILD_COLORS";
 import { declareBallSites } from "./declareBallSites";
 
-/** The puck's sizes, and those that only the balls of its draw have. */
-type Dimension =
-  | AutoMovieArchetypePuck.Dimension
-  | "circumference"
-  | "wall"
-  | "rebound";
-
 /** A rubber disc lying flat on the ice. */
 export function declarePuck(
   draw: IAutoMovieModelDraw<Dimension>,
@@ -62,3 +55,10 @@ export function declarePuck(
     },
   };
 }
+
+/** The puck's sizes, and those that only the balls of its draw have. */
+type Dimension =
+  | AutoMovieArchetypePuck.Dimension
+  | "circumference"
+  | "wall"
+  | "rebound";

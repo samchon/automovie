@@ -10,11 +10,23 @@ export function repeatSeconds(
 ): number | "timing" | "service" {
   if (operation.type === "traceAlong") {
     const { path, speed } = operation.props;
-    if (start !== undefined || end !== undefined || path.type !== "circle" || typeof speed !== "number")
+    if (
+      start !== undefined ||
+      end !== undefined ||
+      path.type !== "circle" ||
+      typeof speed !== "number"
+    )
       return "service";
     const { radius, turns = 1 } = path;
-    if (typeof radius !== "number" || typeof turns !== "number") return "service";
-    if (!(radius > 0 && speed > 0 && Number.isSafeInteger(turns) && turns !== 0)) return "timing";
+    if (typeof radius !== "number" || typeof turns !== "number")
+      return "service";
+    if (
+      !(radius > 0 &&
+      speed > 0 &&
+      Number.isSafeInteger(turns) &&
+      turns !== 0)
+    )
+      return "timing";
     // A negative number of turns runs the circle the other way, in the same time.
     const seconds = 2 * Math.PI * (radius / speed) * Math.abs(turns);
     return seconds > 0 && Number.isFinite(seconds) ? seconds : "timing";
@@ -41,12 +53,16 @@ export function repeatSeconds(
     period = 2 * inside.depth / speed;
   }
   if (!(period > 0 && Number.isFinite(period))) return "timing";
-  function index(name: string | undefined, fallback: number): number | undefined {
+  function index(
+    name: string | undefined,
+    fallback: number,
+  ): number | undefined {
     if (name === undefined) return fallback;
     if (name === firstEvent) return repeatSeconds.point(stroke.type, 1);
     if (!events || !name.startsWith(events)) return;
     const n = Number(name.slice(events.length));
-    if (!Number.isSafeInteger(n) || n < 1 || n > count || name !== events + n) return;
+    if (!Number.isSafeInteger(n) || n < 1 || n > count || name !== events + n)
+      return;
     return repeatSeconds.point(stroke.type, n);
   }
   const first = index(start, 0);
@@ -57,7 +73,10 @@ export function repeatSeconds(
 
 export namespace repeatSeconds {
   /** In cycle units, pivots land at the end and returning strokes turn halfway. */
-  export function point(stroke: IAutoMovieMotionHumanRepeat.IStroke["type"], cycle: number): number {
+  export function point(
+    stroke: IAutoMovieMotionHumanRepeat.IStroke["type"],
+    cycle: number,
+  ): number {
     return stroke === "pivot" ? cycle : cycle - 0.5;
   }
 }

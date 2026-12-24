@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedLoose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedLoose,
+} from "@automovie/interface";
 
 import { endLoose } from "./endLoose";
 import { placeLoose } from "./placeLoose";

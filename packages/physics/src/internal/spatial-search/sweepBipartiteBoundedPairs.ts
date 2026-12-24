@@ -2,8 +2,6 @@ import type { ISweptBoundedItem } from "./ISweptBoundedItem";
 import type { ISweptProjectedItem } from "./ISweptProjectedItem";
 import { projectBoundedAxis } from "./projectBoundedAxis";
 
-const BIPARTITE_SWEEP_THRESHOLD: number = 16;
-
 /**
  * Visit all potentially overlapping pairs between two disjoint collections via
  * conservative optimal-axis merge-sweep once `left.length * right.length`
@@ -53,3 +51,5 @@ export function sweepBipartiteBoundedPairs<T extends ISweptBoundedItem>(
     }
   }
 }
+
+const BIPARTITE_SWEEP_THRESHOLD: number = 16;

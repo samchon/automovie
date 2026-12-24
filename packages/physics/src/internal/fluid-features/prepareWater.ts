@@ -1,4 +1,3 @@
-import type { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import type {
   IAutoMovieFluidSpraySample,
   IAutoMovieFluidState,
@@ -7,6 +6,7 @@ import type {
   IAutoMovieWaterFeatureFrame,
 } from "@automovie/interface";
 
+import type { AutoMoviePhysicsStepHistoryOperations } from "../../operations/AutoMoviePhysicsStepHistoryOperations";
 import { fluidDomainStep } from "../fluid-solver/fluidDomainStep";
 import { prepareFluidDomainReplay } from "../fluid-solver/prepareFluidDomainReplay";
 import { prepareFluidSpray } from "../fluid-spray/prepareFluidSpray";

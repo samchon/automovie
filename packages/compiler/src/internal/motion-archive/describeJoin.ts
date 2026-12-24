@@ -8,7 +8,9 @@ import type { ICompilationInput } from "./ICompilationInput";
  * a stored motion good. A rig stands in it by its own digest, which holds no place in the
  * source.
  */
-export function describeJoin(continues: ICompilationInput["continues"]): string | null {
+export function describeJoin(
+  continues: ICompilationInput["continues"],
+): string | null {
   return continues && digest({
     ...continues, bodies: continues.bodies.map(({ rig, ...body }) => ({ ...body, rig: rig.digest })),
   });

@@ -1,9 +1,5 @@
 import type { IAutoMovieMotionHumanPose } from "@automovie/interface";
 
-type Shape = IAutoMovieMotionHumanPose.IBodyShape;
-type Joint = IAutoMovieMotionHumanPose.IJointShape;
-type Angle = IAutoMovieMotionHumanPose.Angle;
-
 /** Both arms alike: the attitude of the upper arm and the bend of the elbow. */
 export function bothArms(upper: Joint, elbow: Angle): Shape["joints"] {
   return {
@@ -13,3 +9,7 @@ export function bothArms(upper: Joint, elbow: Angle): Shape["joints"] {
     rightLowerArm: { flexion: elbow },
   };
 }
+type Shape = IAutoMovieMotionHumanPose.IBodyShape;
+type Joint = IAutoMovieMotionHumanPose.IJointShape;
+
+type Angle = IAutoMovieMotionHumanPose.Angle;

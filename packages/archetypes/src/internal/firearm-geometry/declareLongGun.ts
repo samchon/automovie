@@ -9,8 +9,8 @@ import type { AutoMovieArchetypeLongGun } from "../../models/weapons/AutoMovieAr
 import { chamferedSection } from "../authored-measures/chamferedSection";
 import { difference } from "../authored-measures/difference";
 import { sum } from "../authored-measures/sum";
-import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import { touching } from "../contact-surfaces/touching";
+import type { ILongGunLockSizes } from "../stage-mechanisms/ILongGunLockSizes";
 import { LONG_GUN_NAMES } from "../stage-mechanisms/LONG_GUN_NAMES";
 import { LONG_GUN_TRIGGER } from "../stage-mechanisms/LONG_GUN_TRIGGER";
 import type { IFirearmMechanism } from "./IFirearmMechanism";
@@ -21,12 +21,6 @@ import { declareLongGunForeEnd } from "./declareLongGunForeEnd";
 import { declareLongGunReceiver } from "./declareLongGunReceiver";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 import { placeAlongGun } from "./placeAlongGun";
-
-type Dimension = AutoMovieArchetypeLongGun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * A long gun along `+Z` from its butt plate at the origin, the barrel's line at
@@ -291,3 +285,9 @@ export function declareLongGun(
     },
   };
 }
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

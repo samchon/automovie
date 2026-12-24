@@ -7,8 +7,8 @@ import type {
   IAutoMovieRecoveryRefusal,
 } from "@automovie/interface";
 
-import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 import { RecoveryRefusal } from "../operation-results/RecoveryRefusal";
+import { readRecoveryRefusal } from "../operation-results/readRecoveryRefusal";
 
 /**
  * Realize admitted named analytic domains from saved curve coefficients and
@@ -275,7 +275,9 @@ export function realizeRecoveryAnalyticDomains(
     }
     try {
       const realization: ReturnType<typeof AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64> =
-        AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(domain.geometry);
+        AutoMovieGeometryBicubicAtlasOperations.realizeBicubicAtlas64(
+          domain.geometry,
+        );
       if (!realization.success || !realization.value.complete) {
         const diagnostics: string[] = [
           ...new Set([...(realization.value?.diagnostics ?? []), ...(!realization.success ? realization.errors.map((

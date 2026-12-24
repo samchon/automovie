@@ -19,7 +19,17 @@ export function createFinding(
   fix: string,
 ): IFinding {
   return {
-    domain: "compiler", producer, kind, severity: kind === "missing" ? "warning" : "error", segments: [], path: "",
-    sources: [], iterations: [], value, expected, reason, fix,
+    domain: "compiler",
+    producer,
+    kind,
+    severity: kind === "missing" ? "warning" : "error",
+    segments: [],
+    path: "",
+    sources: [],
+    iterations: [],
+    value,
+    expected,
+    reason,
+    fix,
   };
 }

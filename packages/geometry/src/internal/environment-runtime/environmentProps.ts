@@ -1,9 +1,12 @@
 import type {
-  IAutoMoviePropSpec, IAutoMovieVector3, IAutoMovieWorldBounds,
+  IAutoMoviePropSpec,
+  IAutoMovieVector3,
+  IAutoMovieWorldBounds,
 } from "@automovie/interface";
 
 import { prepareVertices } from "../convex-hull/planarHull/prepareVertices";
 import { placedExtent } from "../family/placedExtent";
+import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { restExtent } from "../model-runtime/restExtent";
 import type { IPathTree } from "../path-tree/IPathTree";
 import { pathNode } from "../path-tree/pathNode";
@@ -14,16 +17,18 @@ import { of } from "../rigid-transforms/transform/of";
 import { rotateVector } from "../rotation/quaternion";
 import { prepareGroundRule } from "../surface-ground/prepareGroundRule";
 import { distance, dot } from "../vectors/vector3";
-import { placeWeldDistance } from "../mesh-topology/placeWeldDistance";
 import { EnvironmentFault } from "./EnvironmentFault";
+import type { IEnvironmentState } from "./IEnvironmentState";
 import { affordanceContact } from "./affordanceContact";
 import { contactMisfit } from "./contactMisfit";
 import { lineProbes } from "./lineProbes";
-import type { IEnvironmentState } from "./IEnvironmentState";
 import { supportProbes } from "./supportProbes";
 
 /** Measure how staged props bear, hang and keep clear. Each stands as staged either way. */
-export function environmentProps(state: IEnvironmentState, report: (fault: EnvironmentFault) => void): void {
+export function environmentProps(
+  state: IEnvironmentState,
+  report: (fault: EnvironmentFault) => void,
+): void {
   type Box = IAutoMovieWorldBounds;
   type V = IAutoMovieVector3;
   const axes = ["x", "y", "z"] as const;
@@ -31,7 +36,9 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
   const placements = new Map(state.layout.placements.map((p) => [p.id, p]));
   const staged = new Map(state.props.map((prop) => [prop.node, stage(prop)]));
   const contacts = new Map<string, Set<string>>();
-  const eps = placeWeldDistance([...staged.values()].flatMap(({ box }) => [box.min, box.max]));
+  const eps = placeWeldDistance(
+    [...staged.values()].flatMap(({ box }) => [box.min, box.max]),
+  );
   for (const [id, row] of staged) {
     const { prop, path, box, transform } = row;
     const placement = prop.placement;
@@ -39,14 +46,20 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
     const exclusions = new Set<string>();
     for (const c of placement.clearance) {
       const at = [...path, "clearance", c.id];
-      if (!c.id.trim() || exclusions.has(c.id)) errors.push(new EnvironmentFault(at, "Blank or repeated clearance id"));
+      if (!c.id.trim() || exclusions.has(c.id))
+        errors.push(new EnvironmentFault(at, "Blank or repeated clearance id"));
       exclusions.add(c.id);
       if (!valid(c)) {
-        errors.push(new EnvironmentFault(at, "A clearance needs positive spans"));
+        errors.push(
+          new EnvironmentFault(at, "A clearance needs positive spans"),
+        );
         continue;
       }
       const keep = placedExtent(c, transform);
-      for (const [node, other] of staged) if (node !== id && overlap(keep, other.box))
+      for (const [node, other] of staged) if (
+        node !== id &&
+        overlap(keep, other.box)
+      )
         errors.push(new EnvironmentFault(at, 'clearance "' + c.id + '" intersects staged prop "' + node + '"'));
     }
     const seen: IPathTree<string, true> = { next: new Map() };
@@ -57,28 +70,58 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
       const { kind, target } = relation;
       const at = [...path, "relations", index];
       // A prop stands in one space and fills one opening, whichever they are.
-      const stated = pathNode(seen, kind === "in-space" || kind === "fill-opening" ? [kind] :
-        [kind, ...Object.entries(target).sort(([a], [b]) => a.localeCompare(b)).flat()]);
-      if (stated.value) errors.push(new EnvironmentFault(at, "Repeated prop relation"));
+      const stated = pathNode(
+        seen,
+        kind === "in-space" || kind === "fill-opening"
+          ? [kind]
+          : [
+              kind,
+              ...Object.entries(target).sort(([a], [b]) => a.localeCompare(b)).flat(),
+            ],
+      );
+      if (stated.value)
+        errors.push(new EnvironmentFault(at, "Repeated prop relation"));
       stated.value = true;
       if ((relation.site !== undefined || relation.free) &&
-        (target.kind !== "prop-affordance" || kind !== "attached" && (kind !== "suspended" || relation.free)))
+        (target.kind !== "prop-affordance" ||
+          kind !== "attached" && (kind !== "suspended" ||
+          relation.free)))
         errors.push(new EnvironmentFault(at, "Only a prop attached to or suspended from another prop meets it by a site"));
       if (target.kind === "prop-affordance") {
         const host = staged.get(target.prop);
-        const site = host?.prop.model.affordances?.find((item) => item.id === target.affordance);
-        if (!host || host === row || !site || kind !== "on-support" && kind !== "attached" && kind !== "suspended") {
-          errors.push(new EnvironmentFault(at, "Select an affordance on another staged prop"));
+        const site = host?.prop.model.affordances?.find(
+          (item) => item.id === target.affordance,
+        );
+        if (
+          !host ||
+          host === row ||
+          !site ||
+          kind !== "on-support" && kind !== "attached" && kind !== "suspended"
+        ) {
+          errors.push(
+            new EnvironmentFault(
+              at,
+              "Select an affordance on another staged prop",
+            ),
+          );
           continue;
         }
         links.add(target.prop);
         const pose = compose(host.transform, site.frame);
         if (kind !== "on-support") {
           if (relation.site === undefined) continue;
-          const own = prop.model.affordances?.find((item) => item.id === relation.site);
-          if (!own) errors.push(new EnvironmentFault([...at, "site"], "Name an affordance of the prop itself"));
+          const own = prop.model.affordances?.find(
+            (item) => item.id === relation.site,
+          );
+          if (!own)
+            errors.push(new EnvironmentFault([...at, "site"], "Name an affordance of the prop itself"));
           else {
-            const { place, turn } = contactMisfit(compose(transform, own.frame), pose, relation.free, distance(box.min, box.max));
+            const { place, turn } = contactMisfit(
+              compose(transform, own.frame),
+              pose,
+              relation.free,
+              distance(box.min, box.max),
+            );
             if (place > eps || kind === "attached" && turn > eps)
               errors.push(new EnvironmentFault(at, kind === "attached" && turn > eps ?
                 "The site is turned against the cited one by " + turn + " m over the prop's size" :
@@ -86,9 +129,14 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
           }
           continue;
         }
-        const world = preparePoint({ position: pose.translation, rotation: pose.rotation });
+        const world = preparePoint({
+          position: pose.translation,
+          rotation: pose.rotation,
+        });
         const { points, lift } = affordanceContact(site);
-        const placed = points.map((p) => world({ x: p.x * pose.scale.x, y: 0, z: p.z * pose.scale.z }));
+        const placed = points.map((p) =>
+          world({ x: p.x * pose.scale.x, y: 0, z: p.z * pose.scale.z }),
+        );
         if (placed.length < 3) {
           bearing(at, lineProbes(box, placed), (p) => p.y + lift);
           continue;
@@ -97,30 +145,49 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
         if (!normal.y) continue;
         const face = prepareVertices("x", "z")(placed);
         const h = dot(normal, pose.translation);
-        bearing(at, supportProbes(box, face, []), (p) => (h - normal.x * p.x - normal.z * p.z) / normal.y);
+        bearing(
+          at,
+          supportProbes(box, face, []),
+          (p) => (h - normal.x * p.x - normal.z * p.z) / normal.y,
+        );
         continue;
       }
       const building = state.buildings.find((b) => b.id === target.environment);
       environments.add(target.environment);
       if (!building) {
-        errors.push(new EnvironmentFault(at, "Unknown building " + target.environment));
+        errors.push(
+          new EnvironmentFault(at, "Unknown building " + target.environment),
+        );
         continue;
       }
-      if (kind === "in-space" && target.kind === "space" && building.spaces.some((s) => s.id === target.space)) {
+      if (
+        kind === "in-space" &&
+        target.kind === "space" &&
+        building.spaces.some((
+        s,
+      ) => s.id === target.space)
+      ) {
         const spaces = new Set([target.space]);
-        for (const s of building.spaces) if (s.parent && spaces.has(s.parent)) spaces.add(s.id);
-        const cells = building.spaces.filter((s) => spaces.has(s.id)).flatMap((s) => s.cells);
+        for (const s of building.spaces)
+          if (s.parent && spaces.has(s.parent)) spaces.add(s.id);
+        const cells = building.spaces.filter((s) => spaces.has(s.id)).flatMap(
+          (s) => s.cells,
+        );
         if (cells.length && corners(box).some((p) => !cells.some((cell) =>
           cell.planes.every(({ normal, offset }) => dot(normal, p) <= offset + eps))))
           errors.push(new EnvironmentFault(at, "Footprint leaves " + target.space));
         continue;
       }
       if (kind === "on-support" && target.kind === "surface") {
-        const patch = state.patches.find((p) => p.support.entryId === building.id && p.support.surfaceId === target.surface);
+        const patch = state.patches.find(
+          (p) => p.support.entryId === building.id && p.support.surfaceId === target.surface,
+        );
         if (patch) {
           const { boundary, holes } = patch.support;
           const ground = prepareGroundRule(patch.rule);
-          bearing(at, supportProbes(box, boundary, holes), (p) => ground.height(p.x, p.z));
+          bearing(at, supportProbes(box, boundary, holes), (p) =>
+            ground.height(p.x, p.z),
+          );
           continue;
         }
       }
@@ -128,39 +195,66 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
         const opening = building.openings.find((o) => o.id === target.opening);
         if (opening) {
           const extent = placements.get(building.id + "/" + opening.id)?.bounds;
-          if (extent && axes.some((k) => box.min[k] < extent.min[k] - eps || box.max[k] > extent.max[k] + eps))
+          if (
+            extent &&
+            axes.some((k) => box.min[k] < extent.min[k] - eps || box.max[k] > extent.max[k] + eps)
+          )
             errors.push(new EnvironmentFault(at, "Footprint exceeds opening fill"));
           continue;
         }
       }
       if (kind === "against-boundary" && target.kind === "boundary" &&
         building.boundaries.some((b) => b.id === target.boundary)) continue;
-      if ((kind === "attached" || kind === "suspended") && target.kind === "element" &&
+      if ((kind === "attached" ||
+        kind === "suspended") && target.kind === "element" &&
         building.elements.some((e) => e.id === target.element)) continue;
-      errors.push(new EnvironmentFault(at, "Missing or incompatible building target for " + kind));
+      errors.push(
+        new EnvironmentFault(
+          at,
+          "Missing or incompatible building target for " + kind,
+        ),
+      );
     }
-    if (environments.size > 1) errors.push(new EnvironmentFault(path, "Placement cites multiple buildings"));
+    if (environments.size > 1)
+      errors.push(new EnvironmentFault(path, "Placement cites multiple buildings"));
 
-    function bearing(at: (string | number)[], points: V[], height: (p: V) => number): void {
-      if (!points.length) errors.push(new EnvironmentFault(at, "No overlap with support"));
+    function bearing(
+      at: (string | number)[],
+      points: V[],
+      height: (p: V) => number,
+    ): void {
+      if (!points.length)
+        errors.push(new EnvironmentFault(at, "No overlap with support"));
       else {
         const top = points.reduce((v, p) => Math.max(v, height(p)), -Infinity);
         const gap = box.min.y - top;
-        if (Math.abs(gap) > eps) errors.push(new EnvironmentFault(at, "Support gap is " + gap + " m"));
+        if (Math.abs(gap) > eps)
+          errors.push(new EnvironmentFault(at, "Support gap is " + gap + " m"));
       }
     }
   }
   const pending = new Set<string>();
   const visited = new Set<string>();
   for (const id of contacts.keys()) visit(id);
-  for (const [id, a] of staged) if (a.prop.placement) for (const [other, b] of staged) {
-    if (id === other || b.prop.placement && id > other || contacts.get(id)?.has(other) || contacts.get(other)?.has(id)) continue;
-    if (overlap(a.box, b.box)) errors.push(new EnvironmentFault(a.path, "Occupancy intersects staged prop " + other));
+  for (const [id, a] of staged) if (a.prop.placement) for (
+    const [other, b] of
+    staged
+  ) {
+    if (
+      id === other ||
+      b.prop.placement && id > other ||
+      contacts.get(id)?.has(other) ||
+      contacts.get(other)?.has(id)
+    )
+      continue;
+    if (overlap(a.box, b.box))
+      errors.push(new EnvironmentFault(a.path, "Occupancy intersects staged prop " + other));
   }
   for (const fault of errors) report(fault);
 
   function visit(id: string): void {
-    if (pending.has(id)) errors.push(new EnvironmentFault(staged.get(id)!.path, "Cyclic prop contact at " + id));
+    if (pending.has(id))
+      errors.push(new EnvironmentFault(staged.get(id)!.path, "Cyclic prop contact at " + id));
     if (visited.has(id)) return;
     pending.add(id);
     visited.add(id);
@@ -170,13 +264,28 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
 
   function stage(prop: IAutoMoviePropSpec) {
     const { frame, path: occurrence } = placements.get(prop.node)!;
-    const path = ["entries", occurrence[0], "content", ...occurrence.slice(1), "prop", "placement"];
+    const path = [
+      "entries",
+      occurrence[0],
+      "content",
+      ...occurrence.slice(1),
+      "prop",
+      "placement",
+    ];
     const transform = of(frame.position, frame.rotation);
     const footprint = prop.placement?.footprint;
-    if (footprint && !valid(footprint)) errors.push(new EnvironmentFault([...path, "footprint"], "Expected positive spans"));
-    const box = footprint && valid(footprint) ? placedExtent(footprint, transform) : prop.model.parts.length ?
-      restExtent(prop.model.parts.map((part) => ({ geometry: part.geometry,
-        transform: compose(transform, part.transform ?? identity()) }))) : { min: frame.position, max: frame.position };
+    if (footprint && !valid(footprint))
+      errors.push(new EnvironmentFault([...path, "footprint"], "Expected positive spans"));
+    const box = footprint && valid(footprint)
+      ? placedExtent(footprint, transform)
+      : prop.model.parts.length
+        ? restExtent(
+            prop.model.parts.map((part) => ({
+              geometry: part.geometry,
+              transform: compose(transform, part.transform ?? identity()),
+            })),
+          )
+        : { min: frame.position, max: frame.position };
     return { box, path, transform, prop };
   }
 
@@ -184,11 +293,16 @@ export function environmentProps(state: IEnvironmentState, report: (fault: Envir
     return axes.every((k) => box.min[k] < box.max[k]);
   }
   function overlap(a: Box, b: Box): boolean {
-    return axes.every((k) => Math.min(a.max[k], b.max[k]) > Math.max(a.min[k], b.min[k]));
+    return axes.every(
+      (k) => Math.min(a.max[k], b.max[k]) > Math.max(a.min[k], b.min[k]),
+    );
   }
   function corners({ min, max }: Box): V[] {
     const points: V[] = [];
-    for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (const z of [min.z, max.z])
+    for (const x of [min.x, max.x]) for (const y of [min.y, max.y]) for (
+      const z of
+      [min.z, max.z]
+    )
       points.push({ x, y, z });
     return points;
   }

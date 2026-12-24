@@ -37,7 +37,9 @@ export function lowerPlantingInstallation(
   }
   // A recipe that outgrows its caps still grows: the plant keeps what they hold
   // and tells the rest itself.
-  const admitted: IAutoMovieConstraintValidation = validatePlantingDomain({ domain });
+  const admitted: IAutoMovieConstraintValidation = validatePlantingDomain({
+    domain,
+  });
   if (
     admitted.success === false &&
     admitted.errors.some(({ path }): boolean => !path.startsWith("$input.budget."))

@@ -12,14 +12,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
+import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { besides } from "../../../internal/gesture/besides";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { handPlace } from "../../../internal/gesture/handPlace";
-import type { IHandPhrase } from "../../../internal/gesture/IHandPhrase";
-import type { IHandPlace } from "../../../internal/gesture/IHandPlace";
 import { handDigits } from "../../../internal/hand/handDigits";
-import { handledBeat } from "../../../internal/work/handledBeat";
 import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
+import { handledBeat } from "../../../internal/work/handledBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -31,14 +31,6 @@ const { other } = AutoMovieMotionHumanSide;
 
 /** Cooking at a counter and at a stove. Food is not cut, kneaded or cooked: the hands and the tools do their work. */
 export namespace AutoMovieMotionHumanKitchen {
-  interface IShared extends IAutoMovieMotionHumanTemplateParams {
-    /** The hand that does the work; the tool is in it as the act opens. */
-    readonly hand: AutoMovieHumanSide;
-
-    /** The trunk, the head, the face and the eyes during the work; still when absent. */
-    readonly body?: besides.IBody;
-  }
-
   /** The way of a blade through one cut. */
   export type ICut = IStroke | IRock;
 
@@ -67,6 +59,14 @@ export namespace AutoMovieMotionHumanKitchen {
      * @exclusiveMaximum 90
      */
     readonly degrees: number;
+  }
+
+  interface IShared extends IAutoMovieMotionHumanTemplateParams {
+    /** The hand that does the work; the tool is in it as the act opens. */
+    readonly hand: AutoMovieHumanSide;
+
+    /** The trunk, the head, the face and the eyes during the work; still when absent. */
+    readonly body?: besides.IBody;
   }
 
   /** Three ways to cut. The numbers are authored choices. */
@@ -136,16 +136,45 @@ export namespace AutoMovieMotionHumanKitchen {
     const { hand, knife, at, cut, cuts, feed, claw, body, pace, manner } = props;
     const free: AutoMovieHumanSide = other(hand);
     /** Away from the blade is to the left of a knife in the right hand. */
-    const away = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({ x: hand === "right" ? x : -x, y, z });
-    const cycle = (from: number, amplitude: number, phase: number): IAutoMovieMotionHumanReachCourseStage.ICurve =>
+    const away = ({ x, y, z }: IAutoMovieVector3): IAutoMovieVector3 => ({
+      x: hand === "right" ? x : -x,
+      y,
+      z,
+    });
+    const cycle = (
+      from: number,
+      amplitude: number,
+      phase: number,
+    ): IAutoMovieMotionHumanReachCourseStage.ICurve =>
       ({ from, waves: [{ amplitude, turns: cuts, phase }] });
-    const fed: IAutoMovieMotionHumanReachCourseStage.ICurve = { from: 0, to: away({ x: feed, y: 0, z: 0 }).x };
+    const fed: IAutoMovieMotionHumanReachCourseStage.ICurve = {
+      from: 0,
+      to: away({ x: feed, y: 0, z: 0 }).x,
+    };
     const unit = { metres: 1 };
     /** The slope of an edge that lies flat at each cut and is twice as steep as `middle` between two. */
-    const sloped = (middle: number): IAutoMovieMotionHumanReachCourseStage.IVector => ({ x: 0, y: -1, z: cycle(-middle, middle, 90) });
+    const sloped = (
+      middle: number,
+    ): IAutoMovieMotionHumanReachCourseStage.IVector => ({
+      x: 0,
+      y: -1,
+      z: cycle(-middle, middle, 90),
+    });
     const way: Pick<IAutoMovieMotionHumanReachCourseStage, "place" | "up"> & { readonly site: "face" | "tip" } = cut.type === "rock"
-      ? { site: "tip", place: { x: fed, y: 0, z: 0 }, up: sloped(Math.tan(cut.degrees * Math.PI / 180) / 2) }
-      : { site: "face", place: { x: fed, y: cycle(cut.lift, cut.lift, -90), z: cycle(0, cut.push, 90) }, up: sloped(cut.slope) };
+      ? {
+          site: "tip",
+          place: { x: fed, y: 0, z: 0 },
+          up: sloped(Math.tan(cut.degrees * Math.PI / 180) / 2),
+        }
+      : {
+          site: "face",
+          place: {
+            x: fed,
+            y: cycle(cut.lift, cut.lift, -90),
+            z: cycle(0, cut.push, 90),
+          },
+          up: sloped(cut.slope),
+        };
     return workPlay({
       name: "diceAndMince", decisive: "cutting", ...(manner === undefined ? {} : { manner }),
       beats: [
@@ -180,16 +209,6 @@ export namespace AutoMovieMotionHumanKitchen {
   }
 
   const UNTURNED = { x: 0, y: 0, z: 0, w: 1 } as const;
-
-  /** The fingers of a hand held in a shape from one instant to another. */
-  function digits(
-    side: AutoMovieHumanSide, shape: handDigits.Fingers, from: string, to: string,
-  ): readonly IAutoMovieMotionHumanOperand<string>[] {
-    const shown = handDigits(side, shape);
-    return [AutoMovieMotionHumanHand.sequence<string>({
-      side, back: "end", keys: [{ time: from, digits: shown, stop: true }, { time: to, digits: shown, stop: true }],
-    })];
-  }
 
   /** One stroke of a blade over food, or of food over a grater, gone through again and again. */
   export interface IScrape {
@@ -284,72 +303,6 @@ export namespace AutoMovieMotionHumanKitchen {
     return props.mode === "peel" ? peeled(props) : grated(props);
   }
 
-  function scraped(name: string, site: string, { on, points, strokes, seconds }: IScrape, way: number): handledBeat.IStop {
-    return { name, seconds: way, hold: seconds, move: { type: "trace", site, frame: on, points, rounds: strokes, align: "contact" } };
-  }
-
-  function peeled(props: IPeel): IAutoMovieMotionHumanPlay {
-    const { hand, tool, food, foodSite, held, scrape, turns, body, pace, manner } = props;
-    const free: AutoMovieHumanSide = other(hand);
-    const sides: number = turns?.count ?? 1;
-    const last: string = `peeling${sides}Left`;
-    return workPlay({
-      name: "peelAndGrate", decisive: "peeling1", ...(manner === undefined ? {} : { manner }),
-      beats: [
-        handledBeat({
-          name: "peeler", prop: tool, hand, start: { type: "held" }, back: pace.withdraw,
-          stops: Array.from({ length: sides }, (_, i) =>
-            scraped(`peeling${i + 1}`, "bladeEdge", scrape, i === 0 || turns === undefined ? pace.approach : turns.seconds)),
-        }, "start", "end"),
-        {
-          phases: [],
-          operations: [
-            AutoMovieMotionHumanReach.arm<string>({
-              side: free, back: "end",
-              stages: [{
-                type: "goal", start: "peeling1", end: last, goal: { effector: { type: "held", prop: food, site: foodSite }, target: held, align: "frame" },
-              }],
-            }),
-            ...(turns === undefined ? [] : Array.from({ length: sides - 1 }, (_, i) => AutoMovieMotionHumanCustody.regrip<string>({
-              prop: food, side: free, move: { type: "roll", site: { type: "site", entity: food, site: turns.site } },
-              start: `peeling${i + 1}Left`, end: `peeling${i + 2}`,
-            }))),
-            ...besides({ ...body, reached: "peeling1", leave: last }),
-          ],
-        },
-      ],
-    });
-  }
-
-  function grated(props: IGrate): IAutoMovieMotionHumanPlay {
-    const { hand, tool, food, foodSite, scrape, body, pace, manner } = props;
-    return workPlay({
-      name: "peelAndGrate", decisive: "grating", ...(manner === undefined ? {} : { manner }),
-      beats: [
-        handledBeat({
-          name: "food", prop: food, hand, start: { type: "held" }, back: pace.withdraw,
-          stops: [scraped("grating", foodSite, scrape, pace.approach)],
-        }, "start", "end"),
-        steadied(tool, "topHandle", other(hand), "grating", "gratingLeft", body),
-      ],
-    });
-  }
-
-  /** The other hand on a thing that stands where it is, and the rest of the body meanwhile. */
-  function steadied(
-    prop: string, site: string, side: AutoMovieHumanSide, from: string, to: string, body: besides.IBody | undefined,
-  ): IWorkBeat {
-    return {
-      phases: [],
-      operations: [
-        AutoMovieMotionHumanGrip.on<string>({
-          target: { type: "site", entity: prop, site }, side, start: "start", time: from, release: to, back: "end", take: false,
-        }),
-        ...besides({ ...body, reached: from, leave: to }),
-      ],
-    };
-  }
-
   /** The parameters of {@link kneadAndRollDough}. */
   export type IDough = IKnead | IRoll;
 
@@ -409,81 +362,6 @@ export namespace AutoMovieMotionHumanKitchen {
    */
   export function kneadAndRollDough(props: IDough): IAutoMovieMotionHumanPlay {
     return props.mode === "knead" ? kneaded(props) : rolled(props);
-  }
-
-  /** The numbers 1 to a count. */
-  function counted(count: number): readonly number[] {
-    return Array.from({ length: count }, (_, i) => i + 1);
-  }
-
-  /** The trunk goes ahead with the first stage of every round and comes back with the next one. */
-  function pressed(
-    degrees: number | undefined, rounds: number, times: (round: number) => { start: string; reached: string; end: string },
-  ): readonly IAutoMovieMotionHumanOperand<string>[] {
-    return degrees === undefined ? [] : counted(rounds).flatMap((round) => {
-      const { start, reached, end } = times(round);
-      return besides({ start, reached, leave: reached, end, lean: degrees });
-    });
-  }
-
-  function kneaded(props: IKnead): IAutoMovieMotionHumanPlay {
-    const { steps, rounds, leanDegrees, body, pace, manner } = props;
-    const beat = (name: string, step: keyof IKnead["steps"], approach: number): IHandPhrase.IBeat => ({
-      name, approach,
-      hands: (["left", "right"] as const).map((side) => ({
-        side, at: steps[step][side], touch: true, fingers: step === "folded" ? "clasped" : "eased",
-      })),
-    });
-    const { clock, operations } = handPhrase({
-      beats: counted(rounds).flatMap((round) => [
-        beat(`pushed${round}`, "pushed", pace.push), beat(`folded${round}`, "folded", pace.fold), beat(`turned${round}`, "turned", pace.turn),
-      ]),
-      retract: pace.withdraw,
-    });
-    return workPlay({
-      name: "kneadAndRollDough", decisive: "pushed1", ...(manner === undefined ? {} : { manner }),
-      beats: [{
-        phases: clock.phases,
-        operations: [
-          ...operations,
-          ...pressed(leanDegrees, rounds, (round) => ({
-            start: round === 1 ? "start" : `turned${round - 1}`, reached: `pushed${round}`, end: `folded${round}`,
-          })),
-          ...besides({ ...body, reached: "pushed1", leave: `turned${rounds}` }),
-        ],
-      }],
-    });
-  }
-
-  function rolled(props: IRoll): IAutoMovieMotionHumanPlay {
-    const { pin, on, taken, far, near, rounds, leanDegrees, body, pace, manner } = props;
-    /** The last way in ends with the act. */
-    const back = (round: number): string => round === rounds ? "end" : `in${round}`;
-    return workPlay({
-      name: "kneadAndRollDough", decisive: "out1", ...(manner === undefined ? {} : { manner }),
-      beats: [{
-        phases: [
-          { name: "start", length: pace.reach }, { name: "rolling", length: pace.out },
-          ...counted(rounds).flatMap((round) => [
-            { name: `out${round}`, length: pace.in }, ...(round === rounds ? [] : [{ name: `in${round}`, length: pace.out }]),
-          ]),
-        ],
-        operations: [
-          AutoMovieMotionHumanCustody.share<string>({
-            prop: pin, frame: on, approach: "together",
-            holders: [{ side: "left", site: "leftHandle", start: "rolling" }, { side: "right", site: "rightHandle", start: "rolling" }],
-            path: [
-              { time: "rolling", pose: taken },
-              ...counted(rounds).flatMap((round) => [{ time: `out${round}`, pose: far }, { time: back(round), pose: near }]),
-            ],
-          }),
-          ...pressed(leanDegrees, rounds, (round) => ({
-            start: round === 1 ? "rolling" : `in${round - 1}`, reached: `out${round}`, end: back(round),
-          })),
-          ...besides({ ...body, reached: "rolling", leave: "end" }),
-        ],
-      }],
-    });
   }
 
   /** The parameters of {@link sauteAndFlipPan}. */
@@ -564,6 +442,214 @@ export namespace AutoMovieMotionHumanKitchen {
     readonly seconds: number;
   }
 
+  /** The fingers of a hand held in a shape from one instant to another. */
+  function digits(
+    side: AutoMovieHumanSide, shape: handDigits.Fingers, from: string, to: string,
+  ): readonly IAutoMovieMotionHumanOperand<string>[] {
+    const shown = handDigits(side, shape);
+    return [
+      AutoMovieMotionHumanHand.sequence<string>({
+        side,
+        back: "end",
+        keys: [
+          { time: from, digits: shown, stop: true },
+          { time: to, digits: shown, stop: true },
+        ],
+      }),
+    ];
+  }
+
+  function scraped(
+    name: string,
+    site: string,
+    { on, points, strokes, seconds }: IScrape,
+    way: number,
+  ): handledBeat.IStop {
+    return {
+      name,
+      seconds: way,
+      hold: seconds,
+      move: {
+        type: "trace",
+        site,
+        frame: on,
+        points,
+        rounds: strokes,
+        align: "contact",
+      },
+    };
+  }
+
+  function peeled(props: IPeel): IAutoMovieMotionHumanPlay {
+    const { hand, tool, food, foodSite, held, scrape, turns, body, pace, manner } = props;
+    const free: AutoMovieHumanSide = other(hand);
+    const sides: number = turns?.count ?? 1;
+    const last: string = `peeling${sides}Left`;
+    return workPlay({
+      name: "peelAndGrate", decisive: "peeling1", ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat({
+          name: "peeler", prop: tool, hand, start: { type: "held" }, back: pace.withdraw,
+          stops: Array.from({ length: sides }, (_, i) =>
+            scraped(`peeling${i + 1}`, "bladeEdge", scrape, i === 0 || turns === undefined ? pace.approach : turns.seconds)),
+        }, "start", "end"),
+        {
+          phases: [],
+          operations: [
+            AutoMovieMotionHumanReach.arm<string>({
+              side: free, back: "end",
+              stages: [{
+                type: "goal", start: "peeling1", end: last, goal: { effector: { type: "held", prop: food, site: foodSite }, target: held, align: "frame" },
+              }],
+            }),
+            ...(turns === undefined ? [] : Array.from({ length: sides - 1 }, (
+              _,
+              i,
+            ) => AutoMovieMotionHumanCustody.regrip<string>({
+              prop: food, side: free, move: { type: "roll", site: { type: "site", entity: food, site: turns.site } },
+              start: `peeling${i + 1}Left`, end: `peeling${i + 2}`,
+            }))),
+            ...besides({ ...body, reached: "peeling1", leave: last }),
+          ],
+        },
+      ],
+    });
+  }
+
+  function grated(props: IGrate): IAutoMovieMotionHumanPlay {
+    const { hand, tool, food, foodSite, scrape, body, pace, manner } = props;
+    return workPlay({
+      name: "peelAndGrate",
+      decisive: "grating",
+      ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat(
+          {
+            name: "food",
+            prop: food,
+            hand,
+            start: { type: "held" },
+            back: pace.withdraw,
+            stops: [scraped("grating", foodSite, scrape, pace.approach)],
+          },
+          "start",
+          "end",
+        ),
+        steadied(tool, "topHandle", other(hand), "grating", "gratingLeft", body),
+      ],
+    });
+  }
+
+  /** The other hand on a thing that stands where it is, and the rest of the body meanwhile. */
+  function steadied(
+    prop: string, site: string, side: AutoMovieHumanSide, from: string, to: string, body: besides.IBody | undefined,
+  ): IWorkBeat {
+    return {
+      phases: [],
+      operations: [
+        AutoMovieMotionHumanGrip.on<string>({
+          target: { type: "site", entity: prop, site },
+          side,
+          start: "start",
+          time: from,
+          release: to,
+          back: "end",
+          take: false,
+        }),
+        ...besides({ ...body, reached: from, leave: to }),
+      ],
+    };
+  }
+
+  /** The numbers 1 to a count. */
+  function counted(count: number): readonly number[] {
+    return Array.from({ length: count }, (_, i) => i + 1);
+  }
+
+  /** The trunk goes ahead with the first stage of every round and comes back with the next one. */
+  function pressed(
+    degrees: number | undefined, rounds: number, times: (
+      round: number,
+    ) => { start: string; reached: string; end: string },
+  ): readonly IAutoMovieMotionHumanOperand<string>[] {
+    return degrees === undefined ? [] : counted(rounds).flatMap((round) => {
+      const { start, reached, end } = times(round);
+      return besides({ start, reached, leave: reached, end, lean: degrees });
+    });
+  }
+
+  function kneaded(props: IKnead): IAutoMovieMotionHumanPlay {
+    const { steps, rounds, leanDegrees, body, pace, manner } = props;
+    const beat = (
+      name: string,
+      step: keyof IKnead["steps"],
+      approach: number,
+    ): IHandPhrase.IBeat => ({
+      name,
+      approach,
+      hands: (["left", "right"] as const).map((side) => ({
+        side,
+        at: steps[step][side],
+        touch: true,
+        fingers: step === "folded" ? "clasped" : "eased",
+      })),
+    });
+    const { clock, operations } = handPhrase({
+      beats: counted(rounds).flatMap((round) => [
+        beat(`pushed${round}`, "pushed", pace.push),
+        beat(`folded${round}`, "folded", pace.fold),
+        beat(`turned${round}`, "turned", pace.turn),
+      ]),
+      retract: pace.withdraw,
+    });
+    return workPlay({
+      name: "kneadAndRollDough", decisive: "pushed1", ...(manner === undefined ? {} : { manner }),
+      beats: [{
+        phases: clock.phases,
+        operations: [
+          ...operations,
+          ...pressed(leanDegrees, rounds, (round) => ({
+            start: round === 1 ? "start" : `turned${round - 1}`, reached: `pushed${round}`, end: `folded${round}`,
+          })),
+          ...besides({ ...body, reached: "pushed1", leave: `turned${rounds}` }),
+        ],
+      }],
+    });
+  }
+
+  function rolled(props: IRoll): IAutoMovieMotionHumanPlay {
+    const { pin, on, taken, far, near, rounds, leanDegrees, body, pace, manner } = props;
+    /** The last way in ends with the act. */
+    const back = (round: number): string => round === rounds
+      ? "end"
+      : `in${round}`;
+    return workPlay({
+      name: "kneadAndRollDough", decisive: "out1", ...(manner === undefined ? {} : { manner }),
+      beats: [{
+        phases: [
+          { name: "start", length: pace.reach }, { name: "rolling", length: pace.out },
+          ...counted(rounds).flatMap((round) => [
+            { name: `out${round}`, length: pace.in }, ...(round === rounds ? [] : [{ name: `in${round}`, length: pace.out }]),
+          ]),
+        ],
+        operations: [
+          AutoMovieMotionHumanCustody.share<string>({
+            prop: pin, frame: on, approach: "together",
+            holders: [{ side: "left", site: "leftHandle", start: "rolling" }, { side: "right", site: "rightHandle", start: "rolling" }],
+            path: [
+              { time: "rolling", pose: taken },
+              ...counted(rounds).flatMap((round) => [{ time: `out${round}`, pose: far }, { time: back(round), pose: near }]),
+            ],
+          }),
+          ...pressed(leanDegrees, rounds, (round) => ({
+            start: round === 1 ? "rolling" : `in${round - 1}`, reached: `out${round}`, end: back(round),
+          })),
+          ...besides({ ...body, reached: "rolling", leave: "end" }),
+        ],
+      }],
+    });
+  }
+
   /** The dip, the snap up and back and the soft catch. The numbers are authored choices. */
   export const FLIP = {
     dipped: { ahead: 0.08, up: 0.05, pitch: 12, seconds: 0.35 },
@@ -625,43 +711,112 @@ export namespace AutoMovieMotionHumanKitchen {
   function rounded(
     { about, radius, turns }: IRound, site: string, attitude: IStir["attitude"],
   ): handledBeat.ICourse {
-    const swing = (phase: number): IAutoMovieMotionHumanReachCourseStage.ICurve => ({ from: 0, waves: [{ amplitude: radius, turns, phase }] });
-    return { type: "course", site, of: about, unit: { metres: 1 }, place: { x: swing(0), y: 0, z: swing(90) }, ...attitude };
+    const swing = (
+      phase: number,
+    ): IAutoMovieMotionHumanReachCourseStage.ICurve => ({
+      from: 0,
+      waves: [{ amplitude: radius, turns, phase }],
+    });
+    return {
+      type: "course",
+      site,
+      of: about,
+      unit: { metres: 1 },
+      place: { x: swing(0), y: 0, z: swing(90) },
+      ...attitude,
+    };
   }
 
   function stirred(props: IStir): IAutoMovieMotionHumanPlay {
     const { hand, utensil, tip, attitude, round, vessel, handle, body, pace, manner } = props;
     return workPlay({
-      name: "sauteAndFlipPan", decisive: "stirring", ...(manner === undefined ? {} : { manner }),
+      name: "sauteAndFlipPan",
+      decisive: "stirring",
+      ...(manner === undefined ? {} : { manner }),
       beats: [
-        handledBeat({
-          name: "utensil", prop: utensil, hand, start: { type: "held" }, back: pace.withdraw,
-          stops: [{ name: "stirring", seconds: pace.approach, hold: round.seconds, move: rounded(round, tip, attitude) }],
-        }, "start", "end"),
+        handledBeat(
+          {
+            name: "utensil",
+            prop: utensil,
+            hand,
+            start: { type: "held" },
+            back: pace.withdraw,
+            stops: [
+              {
+                name: "stirring",
+                seconds: pace.approach,
+                hold: round.seconds,
+                move: rounded(round, tip, attitude),
+              },
+            ],
+          },
+          "start",
+          "end",
+        ),
         handle === undefined
-          ? { phases: [], operations: besides({ ...body, reached: "stirring", leave: "stirringLeft" }) }
-          : steadied(vessel, handle, other(hand), "stirring", "stirringLeft", body),
+          ? {
+              phases: [],
+              operations: besides({
+                ...body,
+                reached: "stirring",
+                leave: "stirringLeft",
+              }),
+            }
+          : steadied(
+              vessel,
+              handle,
+              other(hand),
+              "stirring",
+              "stirringLeft",
+              body,
+            ),
       ],
     });
   }
 
   /** A pan as it stands on a stove. */
-  const LEVEL = { forward: { x: 0, y: 0, z: 1 }, up: { x: 0, y: 1, z: 0 } } as const;
+  const LEVEL = {
+    forward: { x: 0, y: 0, z: 1 },
+    up: { x: 0, y: 1, z: 0 },
+  } as const;
+
+  /** The parameters of {@link tasteAndPlate}. */
+  export type ITastePlate = ITaste | IPlate;
 
   function swirled(props: ISwirl): IAutoMovieMotionHumanPlay {
     const { hand, pan, round, rest, pace } = props;
-    return panned(props, "swirling", handledBeat({
-      name: "pan", prop: pan, hand, start: { type: "taken", grip: "handle", reach: pace.reach },
-      stops: [{ name: "swirling", seconds: pace.way, hold: round.seconds, move: rounded(round, "cookingSurface", LEVEL) }],
-      place: { target: rest, seconds: pace.way, withdraw: pace.withdraw },
-    }, "start", "end"));
+    return panned(
+      props,
+      "swirling",
+      handledBeat(
+        {
+          name: "pan",
+          prop: pan,
+          hand,
+          start: { type: "taken", grip: "handle", reach: pace.reach },
+          stops: [
+            {
+              name: "swirling",
+              seconds: pace.way,
+              hold: round.seconds,
+              move: rounded(round, "cookingSurface", LEVEL),
+            },
+          ],
+          place: { target: rest, seconds: pace.way, withdraw: pace.withdraw },
+        },
+        "start",
+        "end",
+      ),
+    );
   }
 
   function flipped(props: IFlip): IAutoMovieMotionHumanPlay {
     const { hand, pan, stove, toss, tosses, rest, pace } = props;
     return panned(props, "snapped1", handledBeat({
       name: "pan", prop: pan, hand, start: { type: "taken", grip: "handle", reach: pace.reach },
-      stops: counted(tosses).flatMap((round) => (["dipped", "snapped", "caught"] as const).map((name): handledBeat.IStop => {
+      stops: counted(tosses).flatMap((round) => (["dipped", "snapped", "caught"] as const).map((
+        name,
+      ): handledBeat.IStop => {
         const { ahead, up, pitch, seconds } = toss[name];
         return {
           name: `${name}${round}`, seconds,
@@ -680,17 +835,28 @@ export namespace AutoMovieMotionHumanKitchen {
     { body, manner }: ISwirl | IFlip, decisive: string, beat: IWorkBeat,
   ): IAutoMovieMotionHumanPlay {
     return workPlay({
-      name: "sauteAndFlipPan", decisive, ...(manner === undefined ? {} : { manner }),
-      beats: [beat, { phases: [], operations: besides({ ...body, reached: "panTaken", leave: "panPlaced" }) }],
+      name: "sauteAndFlipPan",
+      decisive,
+      ...(manner === undefined ? {} : { manner }),
+      beats: [
+        beat,
+        {
+          phases: [],
+          operations: besides({
+            ...body,
+            reached: "panTaken",
+            leave: "panPlaced",
+          }),
+        },
+      ],
     });
   }
 
-  /** The parameters of {@link tasteAndPlate}. */
-  export type ITastePlate = ITaste | IPlate;
-
   /** Lips that blow on hot food. An authored choice. */
   export const BLOW: IAutoMovieExpressionRecipe = {
-    name: "blowToCool", bases: [], channels: { mouthPucker: 0.7, mouthFunnel: 0.3, cheekPuff: 0.25 },
+    name: "blowToCool",
+    bases: [],
+    channels: { mouthPucker: 0.7, mouthFunnel: 0.3, cheekPuff: 0.25 },
   };
 
   /** A spoon dipped, raised, cooled with breath and tasted. */
@@ -771,8 +937,15 @@ export namespace AutoMovieMotionHumanKitchen {
 
   function tasted(props: ITaste): IAutoMovieMotionHumanPlay {
     const { hand, utensil, bowl, places, catch: caught, blow, verdict, body, pace, manner } = props;
-    const stop = (name: keyof ITaste["places"], seconds: number, hold?: number): handledBeat.IStop => ({
-      name, seconds, move: { type: "at", site: bowl, target: places[name] }, ...(hold === undefined ? {} : { hold }),
+    const stop = (
+      name: keyof ITaste["places"],
+      seconds: number,
+      hold?: number,
+    ): handledBeat.IStop => ({
+      name,
+      seconds,
+      move: { type: "at", site: bowl, target: places[name] },
+      ...(hold === undefined ? {} : { hold }),
     });
     const free: AutoMovieHumanSide = other(hand);
     const { seconds: judging, ...judged } = verdict ?? { seconds: undefined };
@@ -814,7 +987,11 @@ export namespace AutoMovieMotionHumanKitchen {
 
   function plated(props: IPlate): IAutoMovieMotionHumanPlay {
     const { hand, utensil, bowl, food, plate, places, garnish, body, pace, manner } = props;
-    const cue = (name: string, approach: number): IHandPhrase.IBeat => ({ name, approach, hands: [] });
+    const cue = (name: string, approach: number): IHandPhrase.IBeat => ({
+      name,
+      approach,
+      hands: [],
+    });
     const { clock, operations } = handPhrase({
       beats: [
         cue("over", pace.over), cue("laid", pace.lay), cue("cleared", pace.clear),
@@ -826,23 +1003,36 @@ export namespace AutoMovieMotionHumanKitchen {
       retract: pace.withdraw,
     });
     return workPlay({
-      name: "tasteAndPlate", decisive: "laid", ...(manner === undefined ? {} : { manner }),
-      beats: [{
-        phases: clock.phases,
-        operations: [
-          AutoMovieMotionHumanReach.arm<string>({
-            side: hand, back: "end",
-            stages: (["over", "laid", "cleared"] as const).map((name) => ({
-              type: "goal", start: name, goal: { effector: { type: "held", prop: utensil, site: bowl }, target: places[name], align: "frame" },
-            })),
-          }),
-          AutoMovieMotionHumanCustody.transfer<string>({
-            prop: food, to: { type: "mount", entity: plate.prop, site: plate.site }, time: "laid",
-          }),
-          ...operations,
-          ...besides({ ...body, reached: "over", leave: "cleared" }),
-        ],
-      }],
+      name: "tasteAndPlate",
+      decisive: "laid",
+      ...(manner === undefined ? {} : { manner }),
+      beats: [
+        {
+          phases: clock.phases,
+          operations: [
+            AutoMovieMotionHumanReach.arm<string>({
+              side: hand,
+              back: "end",
+              stages: (["over", "laid", "cleared"] as const).map((name) => ({
+                type: "goal",
+                start: name,
+                goal: {
+                  effector: { type: "held", prop: utensil, site: bowl },
+                  target: places[name],
+                  align: "frame",
+                },
+              })),
+            }),
+            AutoMovieMotionHumanCustody.transfer<string>({
+              prop: food,
+              to: { type: "mount", entity: plate.prop, site: plate.site },
+              time: "laid",
+            }),
+            ...operations,
+            ...besides({ ...body, reached: "over", leave: "cleared" }),
+          ],
+        },
+      ],
     });
   }
 }

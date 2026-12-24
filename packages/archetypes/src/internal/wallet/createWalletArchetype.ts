@@ -30,8 +30,20 @@ const CARD = { length: 0.0856, thickness: 0.00076 } as const;
 const LEVEL = { x: 90 } as const;
 
 /** The layers of each leaf, from its hide inward. */
-const LOWER = ["lowerLeaf", "billHem", "liner", "cardHem", "cardPocket"] as const;
-const UPPER = ["upperLeaf", "upperHem", "upperLiner", "upperCardHem", "upperCardPocket"] as const;
+const LOWER = [
+  "lowerLeaf",
+  "billHem",
+  "liner",
+  "cardHem",
+  "cardPocket",
+] as const;
+const UPPER = [
+  "upperLeaf",
+  "upperHem",
+  "upperLiner",
+  "upperCardHem",
+  "upperCardPocket",
+] as const;
 
 /** The fold's axis along the spine, positive as the upper leaf opens. */
 const FOLD = {
@@ -40,7 +52,10 @@ const FOLD = {
 } as const;
 
 /** Out of a compartment's mouth. */
-const MOUTH = { out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 } } as const;
+const MOUTH = {
+  out: { x: 0, y: 1, z: 0 },
+  along: { x: 1, y: 0, z: 0 },
+} as const;
 
 /**
  * A bi-fold wallet lying shut on its lower leaf, its spine on `-X`. Each leaf is an
@@ -69,20 +84,37 @@ export function createWalletArchetype(
   const leafWidth = difference<Dimension>(quantity("width"), leather);
   // The two closed leaves share the thickness.
   const leaf = scaled<Dimension>(0.5, thickness);
-  const edge = difference<Dimension>(difference<Dimension>(leaf, leather), cardGap);
+  const edge = difference<Dimension>(
+    difference<Dimension>(leaf, leather),
+    cardGap,
+  );
   const billGap = difference<Dimension>(edge, scaled<Dimension>(2, leather));
   /** From the middle of the hide to the middle of the leaf's edge. */
   const inward = scaled<Dimension>(0.5, difference<Dimension>(edge, leather));
 
-  const outline = roundedOutline<Dimension>(leafWidth, height, quantity("corner"));
+  const outline = roundedOutline<Dimension>(
+    leafWidth,
+    height,
+    quantity("corner"),
+  );
   const pocket = roundedOutline<Dimension>(pocketWidth, pocketHeight, seam);
   const layers = (
     [hide, hem, liner, cardHem, card]: typeof LOWER | typeof UPPER,
   ): Node<IAutoMovieModelElement>[] => [
     extrudedPart(hide, outline, leather, "#5a3a22"),
-    extrudedPart(hem, pocketOutline<Dimension>(leafWidth, height, seam), billGap, "#4a2f1b"),
+    extrudedPart(
+      hem,
+      pocketOutline<Dimension>(leafWidth, height, seam),
+      billGap,
+      "#4a2f1b",
+    ),
     extrudedPart(liner, outline, leather, "#6b4729"),
-    extrudedPart(cardHem, pocketOutline<Dimension>(pocketWidth, pocketHeight, seam), cardGap, "#4a2f1b"),
+    extrudedPart(
+      cardHem,
+      pocketOutline<Dimension>(pocketWidth, pocketHeight, seam),
+      cardGap,
+      "#4a2f1b",
+    ),
     extrudedPart(card, pocket, leather, "#7a5231"),
   ];
   /** Each layer on the one before it; `in` is the side of a plate that faces in. */

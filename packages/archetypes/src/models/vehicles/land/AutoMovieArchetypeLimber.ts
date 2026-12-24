@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createLimberArchetype } from "../../../internal/wheeled-carriages/createLimberArchetype";
 import type { AutoMovieArchetypeCart } from "./AutoMovieArchetypeCart";
 

@@ -1,13 +1,5 @@
 import type { IAutoMovieResolvedStaging } from "@automovie/interface";
 
-/** The coordinates that one base states and those that it lets a correction move. */
-interface IRights {
-  readonly body: number;
-  readonly states: ReadonlySet<number>;
-  /** `null` when it lets go all of them. */
-  readonly lets: ReadonlySet<number> | null;
-}
-
 /**
  * Tell which coordinates some bases let move away from what they state.
  *
@@ -20,7 +12,9 @@ export function freedBy(
   staging: IAutoMovieResolvedStaging,
   bases: readonly number[],
 ): (body: number, coordinate: number) => boolean {
-  const rights: readonly IRights[] = bases.flatMap((number): readonly IRights[] => {
+  const rights: readonly IRights[] = bases.flatMap((
+    number,
+  ): readonly IRights[] => {
     const { statement, bodies, coordinates } = staging.statements[number]!;
     if (statement.type !== "base") return [];
     // The coordinates of the keys come first, then those that the correction names.
@@ -34,7 +28,18 @@ export function freedBy(
   });
   return (body, coordinate) => {
     const own: readonly IRights[] = rights.filter((one) => one.body === body);
-    const lets = (one: IRights): boolean => one.lets === null || one.lets.has(coordinate);
-    return own.every((one) => lets(one) || own.some((other) => other !== one && other.states.has(coordinate) && lets(other)));
+    const lets = (one: IRights): boolean => one.lets === null ||
+      one.lets.has(coordinate);
+    return own.every(
+      (one) => lets(one) || own.some((other) => other !== one && other.states.has(coordinate) && lets(other)),
+    );
   };
+}
+
+/** The coordinates that one base states and those that it lets a correction move. */
+interface IRights {
+  readonly body: number;
+  readonly states: ReadonlySet<number>;
+  /** `null` when it lets go all of them. */
+  readonly lets: ReadonlySet<number> | null;
 }

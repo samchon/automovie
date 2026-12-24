@@ -52,7 +52,10 @@ export namespace AutoMovieArchetypeBalancePole {
   > = BALANCE_POLE_UNITS;
 
   /** Measurements of one specimen. */
-  export interface IParams extends Record<Exclude<Dimension, "drop">, number>, Partial<Record<"drop", number>> {
+  export interface IParams
+    extends
+      Record<Exclude<Dimension, "drop">, number>,
+      Partial<Record<"drop", number>> {
     location: IAutoMovieCompilerLocation;
     /** The model's id, unique in a scene; `balancePole` when absent. */
     id?: string;

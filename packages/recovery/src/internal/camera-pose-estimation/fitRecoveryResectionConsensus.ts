@@ -22,8 +22,8 @@ import {
   sampleRecoveryCameraIndices,
 } from "../image-calibration/sampleRecoveryCameraIndices";
 import { RECOVERY_LEAST_SQUARES_RULES } from "../least-squares/RECOVERY_LEAST_SQUARES_RULES";
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import { createRecoveryPixelRay } from "./createRecoveryPixelRay";
 import { fitRecoveryResectionDesign } from "./fitRecoveryResectionDesign";
 import { refineRecoveryResection } from "./refineRecoveryResection";
@@ -61,7 +61,8 @@ export function fitRecoveryResectionConsensus(
           onTrace(structuredClone(event))
       : undefined;
   const rays: AutoMovieVector3Tuple[] = pixels.map(
-    (pixel: readonly [number, number]): AutoMovieVector3Tuple => createRecoveryPixelRay(inverse, pixel),
+    (pixel: readonly [number, number]): AutoMovieVector3Tuple =>
+      createRecoveryPixelRay(inverse, pixel),
   );
   let trials: number = 0,
     localRefinements: number = 0,
@@ -87,14 +88,19 @@ export function fitRecoveryResectionConsensus(
               projection.pixel[1] - pixels[at]![1],
             );
       if (error <= policy.maximumReprojectionErrorPx) indices.push(at);
-      const clamped: number = Math.min(error, policy.maximumReprojectionErrorPx);
+      const clamped: number = Math.min(
+        error,
+        policy.maximumReprojectionErrorPx,
+      );
       cost += clamped * clamped;
     }
     return { indices, cost };
   }
   /** The sentence of a stopped solve. Every other error stays thrown. */
   function explain(error: unknown): string {
-    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(
+      error,
+    );
     if (refusal === null) throw error;
     numericalRefusals++;
     return refusal.message;
@@ -107,7 +113,9 @@ export function fitRecoveryResectionConsensus(
     try {
       const fit: IAutoMovieRecoveryResectionRefinement.IResult = refineRecoveryResection(
         pose,
-        indices.map((at: number): readonly [number, number, number] => points[at]!),
+        indices.map(
+          (at: number): readonly [number, number, number] => points[at]!,
+        ),
         indices.map((at: number): readonly [number, number] => pixels[at]!),
         intrinsic,
         policy,
@@ -170,7 +178,8 @@ export function fitRecoveryResectionConsensus(
         if (completed?.success === false) return completed;
         if (fit.converged) {
           const next: IAutoMovieRecoveryResectionScore = score(fit.pose);
-          at = { pose: fit.pose, score: next, refinement: fit, stable: next.indices.join() === support };
+          at =
+            { pose: fit.pose, score: next, refinement: fit, stable: next.indices.join() === support };
         } else at = { ...before, refinement: fit };
       }
       const moved: boolean = fit?.converged === true;
@@ -216,7 +225,8 @@ export function fitRecoveryResectionConsensus(
     let drawn: Pick<ICandidate, "pose" | "score"> | null = null;
     for (const pose of poses) {
       const measured: IAutoMovieRecoveryResectionScore = score(pose);
-      if (drawn === null || excels(measured, drawn.score)) drawn = { pose, score: measured };
+      if (drawn === null || excels(measured, drawn.score))
+        drawn = { pose, score: measured };
     }
     if (drawn === null) {
       numericalRefusals++;
@@ -249,7 +259,8 @@ export function fitRecoveryResectionConsensus(
       if (checked?.success === false) return refuse(checked);
       if (local.fit?.converged) {
         const fitted: IAutoMovieRecoveryResectionScore = score(local.fit.pose);
-        if (excels(fitted, drawn.score)) candidate = { pose: local.fit.pose, score: fitted };
+        if (excels(fitted, drawn.score))
+          candidate = { pose: local.fit.pose, score: fitted };
       }
     }
     emit?.({
@@ -285,21 +296,34 @@ export function fitRecoveryResectionConsensus(
     let minima: IAutoMovieRecoveryMapPose[] | null = null;
     try {
       const { pose, alternatives: others } = fitRecoveryResectionDesign(
-        best.score.indices.map((at: number): readonly [number, number, number] => points[at]!),
-        best.score.indices.map((at: number): readonly [number, number] => pixels[at]!),
+        best.score.indices.map(
+          (at: number): readonly [number, number, number] => points[at]!,
+        ),
+        best.score.indices.map(
+          (at: number): readonly [number, number] => pixels[at]!,
+        ),
         inverse,
         policy,
         budget,
       );
-      minima = [pose, ...others.map((other: (typeof others)[number]): IAutoMovieRecoveryMapPose => other.pose)];
+      minima =
+        [pose, ...others.map((
+        other: (typeof others)[number],
+      ): IAutoMovieRecoveryMapPose => other.pose)];
     } catch (error: unknown) {
       explain(error);
     }
     if (minima !== null) {
       const accepted: ICandidate[] = [best];
       for (const pose of minima) {
-        if (accepted.some((other: ICandidate): boolean => matches(other.pose, pose, SAME_START))) continue;
-        const settled: ReturnType<typeof settle> = settle({ pose, score: score(pose) });
+        if (
+          accepted.some((other: ICandidate): boolean => matches(other.pose, pose, SAME_START))
+        )
+          continue;
+        const settled: ReturnType<typeof settle> = settle({
+          pose,
+          score: score(pose),
+        });
         if ("success" in settled) return refuse(settled);
         if (
           settled.stable &&
@@ -308,14 +332,21 @@ export function fitRecoveryResectionConsensus(
         )
           accepted.push(settled);
       }
-      accepted.sort((a: ICandidate, b: ICandidate): number => (excels(a.score, b.score) ? -1 : excels(b.score, a.score) ? 1 : 0));
+      accepted.sort(
+        (a: ICandidate, b: ICandidate): number => (excels(a.score, b.score)
+          ? -1
+          : excels(b.score, a.score)
+            ? 1
+            : 0),
+      );
       best = accepted[0]!;
       alternatives = accepted
         .slice(1)
         .map((other: ICandidate): IAutoMovieRecoveryResectionAlternative => ({ pose: other.pose, score: other.score }));
     }
   }
-  const support: IAutoMovieRecoveryResectionScore = best?.score ?? { indices: [], cost: Infinity };
+  const support: IAutoMovieRecoveryResectionScore = best?.score ??
+    { indices: [], cost: Infinity };
   required = requiredRecoveryCameraTrials(
     points.length,
     support.indices.length,
@@ -323,10 +354,12 @@ export function fitRecoveryResectionConsensus(
     policy.samplingConfidence,
   );
   const refusalReasons: string[] = [];
-  if (!qualifies(support)) refusalReasons.push("insufficient-resection-support");
+  if (!qualifies(support))
+    refusalReasons.push("insufficient-resection-support");
   if (best === null) refusalReasons.push("no-resection-initializer");
   if (!best?.stable) refusalReasons.push("unstable-resection-support");
-  if (!best?.refinement?.converged) refusalReasons.push("resection-not-converged");
+  if (!best?.refinement?.converged)
+    refusalReasons.push("resection-not-converged");
   // Detects overflow of this code's own arithmetic, so no NaN reaches the solvers.
   if (
     required === Infinity ||
@@ -337,13 +370,23 @@ export function fitRecoveryResectionConsensus(
 }
 
 /** Whether a score explains more points, or as many at less cost. */
-function excels(a: IAutoMovieRecoveryResectionScore, b: IAutoMovieRecoveryResectionScore): boolean {
-  return a.indices.length > b.indices.length || (a.indices.length === b.indices.length && a.cost < b.cost);
+function excels(
+  a: IAutoMovieRecoveryResectionScore,
+  b: IAutoMovieRecoveryResectionScore,
+): boolean {
+  return a.indices.length > b.indices.length ||
+    (a.indices.length === b.indices.length &&
+    a.cost < b.cost);
 }
 
 /** Whether two poses turn the camera alike within a tolerance in radians. */
-function matches(a: IAutoMovieRecoveryMapPose, b: IAutoMovieRecoveryMapPose, tolerance: number): boolean {
-  return Math.hypot(...a.rotation.map((value: number, at: number): number => value - b.rotation[at]!)) <= tolerance;
+function matches(
+  a: IAutoMovieRecoveryMapPose,
+  b: IAutoMovieRecoveryMapPose,
+  tolerance: number,
+): boolean {
+  return Math.hypot(...a.rotation.map((value: number, at: number): number => value - b.rotation[at]!)) <=
+    tolerance;
 }
 
 /** Three pairs of a world point and a pixel fix the six unknowns of a pose. */

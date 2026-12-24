@@ -29,7 +29,10 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
     light.width = declared.width;
     light.height = declared.height;
   },
-  caster: (light: THREE.RectAreaLight, needed?: boolean): THREE.PointLight | null =>
+  caster: (
+    light: THREE.RectAreaLight,
+    needed?: boolean,
+  ): THREE.PointLight | null =>
     PANEL_CASTERS.get(light) ?? (needed === true ? addPanelCaster(light) : null),
   frameShadow: (): boolean => false,
   // A disc of the panel's area.
@@ -53,7 +56,9 @@ export const AREA_LIGHT: ILightKind<IAutoMovieAreaLight, THREE.RectAreaLight> = 
     source: { centre: "uPosition#", spread: "length(uAcross# + uUp#)" },
     statements:
       "vec3 toward = normalize(uPosition# - x); vec3 e = uColor# * panel(x, uPosition#, uAcross#, uUp#, uDirection#);",
-    values: (light: THREE.RectAreaLight): Record<string, IMediumShading.Value> => {
+    values: (
+      light: THREE.RectAreaLight,
+    ): Record<string, IMediumShading.Value> => {
       const rotation: THREE.Matrix4 = new THREE.Matrix4().extractRotation(light.matrixWorld);
       return {
         uPosition: new THREE.Vector3().setFromMatrixPosition(light.matrixWorld),

@@ -1,5 +1,17 @@
-import { AutoMovieGeometryMath as M, AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V, AutoMovieGeometryRandom as Random } from "@automovie/geometry";
-import type { IAutoMovieQuaternion, IAutoMovieMotionFrameSample, IAutoMovieMotionSpacingSteered as Flock, IAutoMovieVector3 as Vector, IAutoMovieMotionMoved as Moved, IAutoMovieCompilerQueryContext as Context } from "@automovie/interface";
+import {
+  AutoMovieGeometryMath as M,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRandom as Random,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieMotionSpacingSteered as Flock,
+  IAutoMovieMotionFrameSample,
+  IAutoMovieQuaternion,
+  IAutoMovieMotionMoved as Moved,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { IFlockInfluence } from "./IFlockInfluence";
 import type { IFlockObstacle } from "./IFlockObstacle";
@@ -24,9 +36,7 @@ export function prepareFlock(
   const lead = props.lead ?? 0.5;
   const floor = props.floor ?? -Infinity;
   const ceiling = props.ceiling ?? Infinity;
-  const random = Random.createRandom(
-    Random.deriveSeed(props.seed, "flock"),
-  );
+  const random = Random.createRandom(Random.deriveSeed(props.seed, "flock"));
   let points = props.agents.map((agent) => V.copy(agent.at));
   let headings = props.agents.map((agent) => V.normalize(agent.velocity));
   const zero: Vector = V.create();
@@ -70,7 +80,15 @@ export function prepareFlock(
     const elapsed = k * step;
     const t = start + elapsed;
     const dt = Math.min(step, end - start - elapsed);
-    if (!(dt > 0 && Number.isFinite(Math.PI / dt) && (k === 0 || t > start + (k - 1) * step) && t < end)) return null;
+    if (
+      !(dt > 0 &&
+      Number.isFinite(Math.PI / dt) &&
+      (k === 0 ||
+      t > start + (k -
+      1) * step) &&
+      t < end)
+    )
+      return null;
     const turnLimit = turnRate * dt;
     const travel = speed * dt;
     let turnCosine: number | undefined;
@@ -154,7 +172,8 @@ export function prepareFlock(
       rotations[i] = rotation;
       return next;
     });
-    if (points.some((p) => !Number.isFinite(Math.hypot(p.x, p.y, p.z)))) return null;
+    if (points.some((p) => !Number.isFinite(Math.hypot(p.x, p.y, p.z))))
+      return null;
     headings = nextHeadings;
   }
   function locate(t: number) {

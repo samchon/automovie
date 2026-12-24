@@ -1,34 +1,26 @@
-import { type AutoMovieGeometryLoftAssembly, AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector as V,
+  type AutoMovieGeometryLoftAssembly,
+} from "@automovie/geometry";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
 import { smoothHumanShare } from "../limb/smoothHumanShare";
 import type { IHumanEar } from "./IHumanEar";
 import { rootHumanEar } from "./rootHumanEar";
 
-const DETAIL: number = 1.9;
-/** Points of a sketch round the ear. */
-const POINTS: number = 48;
-/**
- * The hollow lies this far under the floor of the concha and outside its wall, so
- * the two skins do not pass into each other. Where the head's skin runs over this
- * way under the floor, nothing is taken from it. Millimetres.
- */
-const UNDER: number = 6;
-const CLEAR: number = 3;
-const ASIDE: number = 5.5;
-/** Share of the way from the rim to the edge that the auricle covers on the head. */
-const COVER: number = 0.6;
-/** It is open this far over the rim of the concha, in millimetres. */
-const OPEN: number = 12;
-
 /**
  * Draw the hollow that the left ear leaves in the head, for the concha lies
  * deeper than the skin of the head would run there. The hollow stays inside the
  * shell of the auricle, so the ear covers all of its walls.
  */
-export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembly.ISketch {
+export function drawHumanEarHollow(
+  ear: IHumanEar,
+): AutoMovieGeometryLoftAssembly.ISketch {
   const { middle, narrow } = ear;
-  const columns: readonly (readonly AutoMovieVector3Tuple[])[] = Array.from({ length: POINTS }, (_, i) => {
+  const columns: readonly (readonly AutoMovieVector3Tuple[])[] = Array.from({ length: POINTS }, (
+    _,
+    i,
+  ) => {
     const turn: number = i / POINTS;
     const [foot, rim, behind, edge] = [ear.foot(turn), ear.rim(turn), ear.behind(turn), ear.edge(turn)];
     const way: AutoMovieVector3Tuple = V.sub(rim, middle);
@@ -55,10 +47,33 @@ export function drawHumanEarHollow(ear: IHumanEar): AutoMovieGeometryLoftAssembl
     ];
   });
   const mean = (k: number): AutoMovieVector3Tuple =>
-    ear.place([middle[0], middle[1], columns.reduce((sum, column) => sum + column[k]![2], 0) / columns.length]);
+    ear.place([
+      middle[0],
+      middle[1],
+      columns.reduce((sum, column) => sum + column[k]![2], 0) / columns.length,
+    ]);
   return {
     detail: DETAIL,
-    rows: columns[0]!.map((_, k) => columns.map((column) => ear.place(column[k]!))),
-    start: mean(0), end: mean(5),
+    rows: columns[0]!.map((_, k) =>
+      columns.map((column) => ear.place(column[k]!)),
+    ),
+    start: mean(0),
+    end: mean(5),
   };
 }
+const DETAIL: number = 1.9;
+/** Points of a sketch round the ear. */
+const POINTS: number = 48;
+/**
+ * The hollow lies this far under the floor of the concha and outside its wall, so
+ * the two skins do not pass into each other. Where the head's skin runs over this
+ * way under the floor, nothing is taken from it. Millimetres.
+ */
+const UNDER: number = 6;
+const CLEAR: number = 3;
+const ASIDE: number = 5.5;
+/** Share of the way from the rim to the edge that the auricle covers on the head. */
+const COVER: number = 0.6;
+
+/** It is open this far over the rim of the concha, in millimetres. */
+const OPEN: number = 12;

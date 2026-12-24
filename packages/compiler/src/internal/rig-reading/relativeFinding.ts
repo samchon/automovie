@@ -4,8 +4,20 @@ import type { IRigFinding } from "./IRigFinding";
 
 /** The kinds that a finding of the staging has as well. */
 const SHARED: ReadonlySet<string> = new Set<IRigFinding["kind"]>([
-  "duplicate", "reference", "function", "unsupported", "cycle", "range",
-  "missing", "conflict", "missed", "ambiguous", "budget", "damaged", "undecided", "uncalculated",
+  "duplicate",
+  "reference",
+  "function",
+  "unsupported",
+  "cycle",
+  "range",
+  "missing",
+  "conflict",
+  "missed",
+  "ambiguous",
+  "budget",
+  "damaged",
+  "undecided",
+  "uncalculated",
 ]);
 
 /**
@@ -16,15 +28,22 @@ const SHARED: ReadonlySet<string> = new Set<IRigFinding["kind"]>([
  * that is not there is `unsupported`, an answer without a proof `undecided`, and what does
  * not fit together a `conflict`.
  */
-export function relativeFinding(finding: IAutoMovieCompilerFinding): IRigFinding {
+export function relativeFinding(
+  finding: IAutoMovieCompilerFinding,
+): IRigFinding {
   const { kind, value } = finding;
-  const number: boolean = Array.isArray(value) && value.every((entry) => typeof entry === "number");
+  const number: boolean = Array.isArray(value) &&
+    value.every((entry) => typeof entry === "number");
   return {
     domain: "compiler",
     producer: finding.producer,
     kind: SHARED.has(kind)
       ? kind as IRigFinding["kind"]
-      : kind === "service" ? "unsupported" : kind === "uncertain" ? "undecided" : "conflict",
+      : kind === "service"
+        ? "unsupported"
+        : kind === "uncertain"
+          ? "undecided"
+          : "conflict",
     severity: finding.severity,
     segments: finding.segments,
     path: "",
@@ -32,7 +51,9 @@ export function relativeFinding(finding: IAutoMovieCompilerFinding): IRigFinding
     iterations: [],
     value: value === null || typeof value === "string" || typeof value === "number" || typeof value === "boolean"
       ? value
-      : number ? value as readonly number[] : null,
+      : number
+        ? value as readonly number[]
+        : null,
     expected: finding.expected,
     reason: SHARED.has(kind) ? finding.reason : `${kind}: ${finding.reason}`,
     fix: finding.fix,

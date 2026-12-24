@@ -35,7 +35,9 @@ export function* assembleRecoveryChartBatch(
   const warnings: IAutoMovieRecoveryError[] = reconciled.success
     ? []
     : reconciled.errors.map(
-        (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
+        (
+          finding,
+        ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
           ...finding,
           severity: "warning",
         }),
@@ -70,7 +72,9 @@ export function* assembleRecoveryChartBatch(
             diagnostics: network.diagnostics,
           },
           errors: independent.errors.map(
-            (finding): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
+            (
+              finding,
+            ): IAutoMovieRecoveryError.IAdmission | IAutoMovieRecoveryError.IUndecided => ({
               ...finding,
               path: relocateRecoveryPath(finding.path, {
                 "$input.charts[0]": `$input.charts[${index}]`,

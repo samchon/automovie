@@ -15,7 +15,10 @@ import { holdRest } from "./holdRest";
  * One that sets in later is chosen anew when one of its bodies begins in the leg, because that body
  * may come there another way.
  */
-export function keepRests(timed: ITimed, { bodies, finished }: Pick<IOpenedLeg, "bodies" | "finished">): ITimed {
+export function keepRests(
+  timed: ITimed,
+  { bodies, finished }: Pick<IOpenedLeg, "bodies" | "finished">,
+): ITimed {
   const rests: IMovement["rests"] = finished?.rests;
   if (rests === undefined || rests.size === 0) return timed;
   const { staging, schedule } = timed;
@@ -27,7 +30,9 @@ export function keepRests(timed: ITimed, { bodies, finished }: Pick<IOpenedLeg, 
       statements: staging.statements.map((one) => {
         const rest: IRest | undefined = rests.get(addressKey(one.address));
         if (rest === undefined) return one;
-        const stands: boolean = schedule.seconds[one.from]! < second || !one.frames.slice(0, 2).flatMap(bodiesOfFrame).some((body) => bodies.has(body));
+        const stands: boolean = schedule.seconds[one.from]! < second || !one.frames.slice(0, 2).flatMap(bodiesOfFrame).some((
+          body,
+        ) => bodies.has(body));
         if (!stands) return one;
         const turned: IAutoMovieResolvedStatement = keepTurns(one, rest);
         return rest.values === null ? turned : holdRest(turned, rest.values);
@@ -36,13 +41,18 @@ export function keepRests(timed: ITimed, { bodies, finished }: Pick<IOpenedLeg, 
   };
 }
 
-function keepTurns(resolved: IAutoMovieResolvedStatement, { turned }: IRest): IAutoMovieResolvedStatement {
+function keepTurns(
+  resolved: IAutoMovieResolvedStatement,
+  { turned }: IRest,
+): IAutoMovieResolvedStatement {
   if (turned[0] === null && turned[1] === null) return resolved;
   return {
     ...resolved,
     frames: resolved.frames.map((frame, side) => {
       const transform = turned[side] ?? null;
-      return transform === null || frame.type === "derived" ? frame : { ...frame, transform };
+      return transform === null || frame.type === "derived"
+        ? frame
+        : { ...frame, transform };
     }),
   };
 }

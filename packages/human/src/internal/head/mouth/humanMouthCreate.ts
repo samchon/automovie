@@ -47,10 +47,11 @@ export function humanMouthCreate(
   // the labrale, the vermilion border's front (Holdaway), read on their
   // crowns as built (`humanToothLabialProfile`) at its height within them,
   // and their edges the rest display below the stomion.
-  const dentition: IHumanDentition = resolveHumanDentition(inputs.dentition, inputs.sex);
-  const cant: number = Math.tan(
-    (dentition.occlusalCant * Math.PI) / 180,
+  const dentition: IHumanDentition = resolveHumanDentition(
+    inputs.dentition,
+    inputs.sex,
   );
+  const cant: number = Math.tan((dentition.occlusalCant * Math.PI) / 180);
   const labial: number = labrale - dentition.upperLipThickness;
   const tip: number = inputs.stomion - dentition.incisorDisplay;
 

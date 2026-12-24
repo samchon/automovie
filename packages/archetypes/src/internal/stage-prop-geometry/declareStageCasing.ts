@@ -10,9 +10,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeStageCasing.Dimension;
-type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * An empty casing upright on its rim: a solid head with a groove, and a hollow
  * body that narrows over a shoulder to an open neck.
@@ -130,3 +127,6 @@ export function declareStageCasing(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStageCasing.Dimension;
+
+type Length = IAutoMovieModelDeclaration.IBind<number, Dimension>;

@@ -12,7 +12,13 @@ import type {
 
 import type { IJointComposer } from "../kinematics/joint-rotation/IJointComposer";
 import { prepareJointToQuaternion } from "../pose-resolution/prepareJointToQuaternion";
-import { DEG2RAD, identity, inverse, multiply, rotateVector } from "../rotation/quaternion";
+import {
+  DEG2RAD,
+  identity,
+  inverse,
+  multiply,
+  rotateVector,
+} from "../rotation/quaternion";
 import { RAD2DEG } from "../rotation/quaternion/RAD2DEG";
 import { clampHelperAngle } from "./clampHelperAngle";
 import { findLastHelperPose } from "./findLastHelperPose";
@@ -65,11 +71,16 @@ export function prepareHelperFloor(
   seatOf: (
     placed: readonly IAutoMovieHelperPose[], pose: Pick<IAutoMoviePose, "joints">,
   ) => Pick<IAutoMovieTransform, "rotation" | "translation"> = (): typeof SEATED => SEATED,
-): (placed: IAutoMovieHelperPose[], pose?: Pick<IAutoMoviePose, "joints">) => IAutoMovieHelperPose[] {
+): (
+  placed: IAutoMovieHelperPose[],
+  pose?: Pick<IAutoMoviePose, "joints">,
+) => IAutoMovieHelperPose[] {
   const { chain, end, points, ceiling } = floor;
   const normal: IAutoMovieVector3 = unit(floor.normal);
   const under: ISurface = prepareSurface(floor);
-  const over: ISurface | null = ceiling === undefined ? null : prepareSurface(ceiling);
+  const over: ISurface | null = ceiling === undefined
+    ? null
+    : prepareSurface(ceiling);
 
   // The joint that carries the plane has slot 0. Its frame is the frame of
   // every vector here.
@@ -78,23 +89,43 @@ export function prepareHelperFloor(
   const first: AutoMovieSkinHelperBone = chain[0]!.bone;
   for (const helper of helpers) {
     if (helper.bone === first) slots.set(helper.parent, 0);
-    else if (!slots.has(helper.parent) || slots.get(helper.parent) === 0) continue;
-    governed.push({ helper, parent: slots.get(helper.parent)!, compose: prepareJointToQuaternion(helper.axes) });
+    else if (!slots.has(helper.parent) || slots.get(helper.parent) === 0)
+      continue;
+    governed.push({
+      helper,
+      parent: slots.get(helper.parent)!,
+      compose: prepareJointToQuaternion(helper.axes),
+    });
     slots.set(helper.bone, governed.length);
   }
   const heights: Float64Array = new Float64Array(governed.length + 1);
-  const ups: IAutoMovieVector3[] = [normal, ...governed.map((): IAutoMovieVector3 => normal)];
-  const frames: IFrame[] = [{ position: { x: 0, y: 0, z: 0 }, rotation: identity() }];
+  const ups: IAutoMovieVector3[] = [
+    normal,
+    ...governed.map((): IAutoMovieVector3 => normal),
+  ];
+  const frames: IFrame[] = [
+    { position: { x: 0, y: 0, z: 0 }, rotation: identity() },
+  ];
 
   /** Frame of a helper on its parent's, with its height and normal. */
-  function place(slot: number, turn: IAutoMovieQuaternion | null, slide: IAutoMovieVector3 | null): void {
+  function place(
+    slot: number,
+    turn: IAutoMovieQuaternion | null,
+    slide: IAutoMovieVector3 | null,
+  ): void {
     const { helper, parent }: IGoverned = governed[slot - 1]!;
     const { position, rotation }: IFrame = frames[parent]!;
     const rest: IAutoMovieQuaternion = multiply(rotation, helper.rest.rotation);
     const frame: IFrame = {
-      position: add(position, rotateVector(rotation, slide === null
-        ? helper.rest.translation
-        : add(helper.rest.translation, slide))),
+      position: add(
+        position,
+        rotateVector(
+          rotation,
+          slide === null
+            ? helper.rest.translation
+            : add(helper.rest.translation, slide),
+        ),
+      ),
       rotation: turn === null ? rest : multiply(rest, turn),
     };
     frames[slot] = frame;
@@ -111,18 +142,28 @@ export function prepareHelperFloor(
     const { helper, parent }: IGoverned = governed[slot - 1]!;
     return {
       slot,
-      clearance: Math.min(clearance, heights[slot]!, heights[parent]! + dot(ups[parent]!, helper.rest.translation)),
+      clearance: Math.min(
+        clearance,
+        heights[slot]!,
+        heights[parent]! + dot(ups[parent]!, helper.rest.translation),
+      ),
     };
   });
   const last: number = links.at(-1)!.slot;
   const tail: IAutoMovieVector3 = rotateVector(
-    inverse(frames[last]!.rotation), subtract(end.position, frames[last]!.position),
+    inverse(frames[last]!.rotation),
+    subtract(end.position, frames[last]!.position),
   );
-  const tailClearance: number = Math.min(end.clearance, heights[last]! + dot(ups[last]!, tail));
+  const tailClearance: number = Math.min(
+    end.clearance,
+    heights[last]! + dot(ups[last]!, tail),
+  );
 
   // Each influence keeps the point's place in the joint's frame and its weight.
   const starts: Int32Array = new Int32Array(points.length + 1);
-  points.forEach(({ joints }, i): void => { starts[i + 1] = starts[i]! + joints.length; });
+  points.forEach(({ joints }, i): void => {
+    starts[i + 1] = starts[i]! + joints.length;
+  });
   const carriers: Int32Array = new Int32Array(starts[points.length]!);
   const arms: Float64Array = new Float64Array(4 * carriers.length);
   const limits: Float64Array = new Float64Array(points.length);
@@ -131,7 +172,10 @@ export function prepareHelperFloor(
     joints.forEach((joint, k): void => {
       const slot: number = slots.get(joint)!;
       const at: number = starts[i]! + k;
-      const { x, y, z } = rotateVector(inverse(frames[slot]!.rotation), subtract(position, frames[slot]!.position));
+      const { x, y, z } = rotateVector(
+        inverse(frames[slot]!.rotation),
+        subtract(position, frames[slot]!.position),
+      );
       carriers[at] = slot;
       arms.set([x, y, z, weights[k]!], 4 * at);
       if (slot !== 0) shares[i] = shares[i]! + weights[k]!;
@@ -139,19 +183,27 @@ export function prepareHelperFloor(
   });
   const places: Float64Array = new Float64Array(3 * points.length);
   skin();
-  for (let i = 0; i < points.length; ++i) limits[i] = Math.min(0, under(places, 3 * i));
+  for (let i = 0; i < points.length; ++i)
+    limits[i] = Math.min(0, under(places, 3 * i));
   const resting: Float64Array = places.slice();
 
   /** Place the points on the joints' frames. */
   function skin(): void {
-    const turns: Float64Array[] = frames.map(({ rotation }) => axesOf(rotation));
+    const turns: Float64Array[] = frames.map(({ rotation }) =>
+      axesOf(rotation),
+    );
     for (let i = 0; i < points.length; ++i) {
       let [x, y, z] = [0, 0, 0];
       for (let at = starts[i]!; at < starts[i + 1]!; ++at) {
         const slot: number = carriers[at]!;
         const { position }: IFrame = frames[slot]!;
         const m: Float64Array = turns[slot]!;
-        const [a, b, c, weight] = [arms[4 * at]!, arms[4 * at + 1]!, arms[4 * at + 2]!, arms[4 * at + 3]!];
+        const [a, b, c, weight] = [
+          arms[4 * at]!,
+          arms[4 * at + 1]!,
+          arms[4 * at + 2]!,
+          arms[4 * at + 3]!,
+        ];
         x += weight * (position.x + m[0]! * a + m[1]! * b + m[2]! * c);
         y += weight * (position.y + m[3]! * a + m[4]! * b + m[5]! * c);
         z += weight * (position.z + m[6]! * a + m[7]! * b + m[8]! * c);
@@ -173,13 +225,20 @@ export function prepareHelperFloor(
     if (over === null) return write(placed, full);
 
     // The ceiling stands still while the joint turns and slides under it.
-    const { rotation, translation: { x: ahead, y: aloft, z: aside } } = seatOf(placed, pose);
+    const { rotation, translation: { x: ahead, y: aloft, z: aside } } = seatOf(
+      placed,
+      pose,
+    );
     const turn: Float64Array = axesOf(rotation);
     const slide: readonly number[] = [ahead, aloft, aside];
     const moved: Float64Array = new Float64Array(3);
     const clear = (from: Float64Array, i: number): number => {
       const [x, y, z] = [from[3 * i]!, from[3 * i + 1]!, from[3 * i + 2]!];
-      for (let k = 0; k < 3; ++k) moved[k] = slide[k]! + turn[3 * k]! * x + turn[3 * k + 1]! * y + turn[3 * k + 2]! * z;
+      for (let k = 0; k < 3; ++k)
+        moved[k] = slide[k]! + turn[3 *
+        k]! * x + turn[3 * k +
+        1]! * y + turn[3 * k +
+        2]! * z;
       return over(moved, 0);
     };
     const passes = (): boolean => {
@@ -191,7 +250,9 @@ export function prepareHelperFloor(
       return false;
     };
     if (!passes()) return write(placed, full);
-    const share = (part: number): ILaid => lie(asked.map((helper) => helper && scaleHelper(helper, part)));
+    const share = (part: number): ILaid => lie(
+      asked.map((helper) => helper && scaleHelper(helper, part)),
+    );
     let blocked: number = 1;
     let open: number = 1;
     let halted: ILaid;
@@ -206,7 +267,9 @@ export function prepareHelperFloor(
       if (passes()) blocked = middle;
       else [open, halted] = [middle, next];
     }
-    asked.forEach((helper, i): void => { if (helper !== undefined) halted.changed.add(i + 1); });
+    asked.forEach((helper, i): void => {
+      if (helper !== undefined) halted.changed.add(i + 1);
+    });
     return write(placed, halted);
   };
 
@@ -223,12 +286,21 @@ export function prepareHelperFloor(
     }
     /** Slide a helper along the normal. */
     function raise(slot: number, rise: number): void {
-      const along: IAutoMovieVector3 = scale(ups[governed[slot - 1]!.parent]!, rise);
-      change(slot, { translation: add(poses[slot - 1]?.translation ?? ZERO, along) });
+      const along: IAutoMovieVector3 = scale(
+        ups[governed[slot - 1]!.parent]!,
+        rise,
+      );
+      change(slot, {
+        translation: add(poses[slot - 1]?.translation ?? ZERO, along),
+      });
     }
     function settle(slot: number): void {
       const pose: IAutoMovieHelperPose | undefined = poses[slot - 1];
-      place(slot, pose === undefined ? null : governed[slot - 1]!.compose(pose), pose?.translation ?? null);
+      place(
+        slot,
+        pose === undefined ? null : governed[slot - 1]!.compose(pose),
+        pose?.translation ?? null,
+      );
     }
 
     links.forEach(({ slot, clearance }, i): void => {
@@ -269,7 +341,8 @@ export function prepareHelperFloor(
     skin();
     let rise: number = 0;
     for (let i = 0; i < points.length; ++i)
-      if (shares[i] !== 0) rise = Math.max(rise, (limits[i]! - under(places, 3 * i)) / shares[i]!);
+      if (shares[i] !== 0)
+        rise = Math.max(rise, (limits[i]! - under(places, 3 * i)) / shares[i]!);
     if (rise > 0) {
       raise(links[0]!.slot, rise);
       for (let i = 0; i < points.length; ++i) {
@@ -281,7 +354,10 @@ export function prepareHelperFloor(
     return { poses, changed };
   }
 
-  function write(placed: IAutoMovieHelperPose[], { poses, changed }: ILaid): IAutoMovieHelperPose[] {
+  function write(
+    placed: IAutoMovieHelperPose[],
+    { poses, changed }: ILaid,
+  ): IAutoMovieHelperPose[] {
     if (changed.size === 0) return placed;
     const stopped: IAutoMovieHelperPose[] = [...placed];
     for (const slot of changed) {
@@ -307,30 +383,56 @@ function prepareSurface(
   { normal: out, offset, relief }: Pick<IAutoMovieHelperFloor, "normal" | "offset" | "relief">,
 ): ISurface {
   const normal: IAutoMovieVector3 = unit(out);
-  const plane: ISurface = (p, i) => normal.x * p[i]! + normal.y * p[i + 1]! + normal.z * p[i + 2]! - offset;
+  const plane: ISurface = (p, i) => normal.x * p[i]! + normal.y * p[i +
+    1]! + normal.z * p[i +
+    2]! -
+    offset;
   if (relief === undefined) return plane;
   const { corner, step, columns, heights } = relief;
   const u: IAutoMovieVector3 = scale(
-    unit(subtract(relief.along, scale(normal, dot(relief.along, normal)))), 1 / step,
+    unit(subtract(relief.along, scale(normal, dot(relief.along, normal)))),
+    1 / step,
   );
   const v: IAutoMovieVector3 = cross(normal, u);
   const [startU, startV] = [dot(corner, u), dot(corner, v)];
   const [lastU, lastV] = [columns - 1, heights.length / columns - 1];
   return (p, i): number => {
-    const a: number = Math.max(0, Math.min(lastU, u.x * p[i]! + u.y * p[i + 1]! + u.z * p[i + 2]! - startU));
-    const b: number = Math.max(0, Math.min(lastV, v.x * p[i]! + v.y * p[i + 1]! + v.z * p[i + 2]! - startV));
+    const a: number = Math.max(
+      0,
+      Math.min(lastU, u.x * p[i]! + u.y * p[i + 1]! + u.z * p[i + 2]! - startU),
+    );
+    const b: number = Math.max(
+      0,
+      Math.min(lastV, v.x * p[i]! + v.y * p[i + 1]! + v.z * p[i + 2]! - startV),
+    );
     const column: number = Math.min(lastU - 1, Math.floor(a));
     const row: number = Math.min(lastV - 1, Math.floor(b));
     const at: number = columns * row + column;
-    const near: number = heights[at]! + (a - column) * (heights[at + 1]! - heights[at]!);
-    const far: number = heights[at + columns]! + (a - column) * (heights[at + columns + 1]! - heights[at + columns]!);
+    const near: number = heights[at]! +
+      (a -
+      column) * (heights[at +
+      1]! -
+      heights[at]!);
+    const far: number = heights[at +
+      columns]! +
+      (a -
+      column) * (heights[at +
+      columns +
+      1]! -
+      heights[at +
+      columns]!);
     return plane(p, i) - near - (b - row) * (far - near);
   };
 }
 
 /** A share of a helper's way from rest. */
-function scaleHelper(helper: IAutoMovieHelperPose, share: number): IAutoMovieHelperPose {
-  const part = (angle: number | null): number | null => (angle === null ? null : angle * share);
+function scaleHelper(
+  helper: IAutoMovieHelperPose,
+  share: number,
+): IAutoMovieHelperPose {
+  const part = (angle: number | null): number | null => (angle === null
+    ? null
+    : angle * share);
   return {
     ...helper,
     flexion: part(helper.flexion),
@@ -348,7 +450,9 @@ function scaleHelper(helper: IAutoMovieHelperPose, share: number): IAutoMovieHel
 /** Rows of the matrix of a unit quaternion. */
 function axesOf(q: IAutoMovieQuaternion): Float64Array {
   const [x, y, z] = [
-    rotateVector(q, { x: 1, y: 0, z: 0 }), rotateVector(q, { x: 0, y: 1, z: 0 }), rotateVector(q, { x: 0, y: 0, z: 1 }),
+    rotateVector(q, { x: 1, y: 0, z: 0 }),
+    rotateVector(q, { x: 0, y: 1, z: 0 }),
+    rotateVector(q, { x: 0, y: 0, z: 1 }),
   ] as const;
   return Float64Array.of(x.x, y.x, z.x, x.y, y.y, z.y, x.z, y.z, z.z);
 }
@@ -366,7 +470,8 @@ const STILL: Pick<IAutoMoviePose, "joints"> = { joints: [] };
 
 /** A joint at its rest place. */
 const SEATED: Pick<IAutoMovieTransform, "rotation" | "translation"> = {
-  rotation: identity(), translation: { x: 0, y: 0, z: 0 },
+  rotation: identity(),
+  translation: { x: 0, y: 0, z: 0 },
 };
 
 interface IGoverned {
@@ -391,7 +496,10 @@ function add(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
   return { x: a.x + b.x, y: a.y + b.y, z: a.z + b.z };
 }
 
-function subtract(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
+function subtract(
+  a: IAutoMovieVector3,
+  b: IAutoMovieVector3,
+): IAutoMovieVector3 {
   return { x: a.x - b.x, y: a.y - b.y, z: a.z - b.z };
 }
 
@@ -404,7 +512,11 @@ function unit(v: IAutoMovieVector3): IAutoMovieVector3 {
 }
 
 function cross(a: IAutoMovieVector3, b: IAutoMovieVector3): IAutoMovieVector3 {
-  return { x: a.y * b.z - a.z * b.y, y: a.z * b.x - a.x * b.z, z: a.x * b.y - a.y * b.x };
+  return {
+    x: a.y * b.z - a.z * b.y,
+    y: a.z * b.x - a.x * b.z,
+    z: a.x * b.y - a.y * b.x,
+  };
 }
 
 function dot(a: IAutoMovieVector3, b: IAutoMovieVector3): number {

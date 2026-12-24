@@ -14,13 +14,20 @@ import { readStatement } from "./readStatement";
  *
  * @param first Place of the first one to read.
  */
-export function readEntries(reading: IReading, first: number = 0): readonly IAutoMovieResolvedStatement[] {
-  return reading.entries.slice(first).flatMap((entry: IReadingEntry): readonly IAutoMovieResolvedStatement[] => {
-    const { node, number } = entry;
-    findStop(reading, entry);
-    if (node.type === "cycle") boundCycle(reading, entry, node);
-    if (node.type === "choice") choiceMoment(reading, entry);
-    const statement: IAutoMovieResolvedStatement | null = number < 0 ? null : readStatement(reading, entry);
-    return statement === null ? [] : [statement];
-  });
+export function readEntries(
+  reading: IReading,
+  first: number = 0,
+): readonly IAutoMovieResolvedStatement[] {
+  return reading.entries.slice(first).flatMap(
+    (entry: IReadingEntry): readonly IAutoMovieResolvedStatement[] => {
+      const { node, number } = entry;
+      findStop(reading, entry);
+      if (node.type === "cycle") boundCycle(reading, entry, node);
+      if (node.type === "choice") choiceMoment(reading, entry);
+      const statement: IAutoMovieResolvedStatement | null = number < 0
+        ? null
+        : readStatement(reading, entry);
+      return statement === null ? [] : [statement];
+    },
+  );
 }

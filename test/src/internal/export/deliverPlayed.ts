@@ -1,4 +1,7 @@
-import type { IAutoMovieExportFile, IAutoMovieExportOutcome } from "@automovie/interface";
+import type {
+  IAutoMovieExportFile,
+  IAutoMovieExportOutcome,
+} from "@automovie/interface";
 import assert from "node:assert/strict";
 
 import { deliverExport } from "../../fixtures/e2e-template-sdk/internal/deliverExport";
@@ -18,11 +21,17 @@ export async function deliverPlayed(
   format: "glb" | "gltf",
   recipient: string,
 ): Promise<{ readonly files: readonly IAutoMovieExportFile[]; readonly pointers: readonly string[] }> {
-  const { files, report } = await deliverExport(modelExport({ model, clip, format, recipient }));
-  const feature: IAutoMovieExportOutcome["feature"] = model.skeleton ? "hierarchy" : "geometry";
+  const { files, report } = await deliverExport(
+    modelExport({ model, clip, format, recipient }),
+  );
+  const feature: IAutoMovieExportOutcome["feature"] = model.skeleton
+    ? "hierarchy"
+    : "geometry";
   const kind: string = model.skeleton ? "joint" : "part";
   const pointers: string[] = playedFrames(model).map((id: string): string => {
-    const outcome: IAutoMovieExportOutcome | undefined = report.outcomes.find((item: IAutoMovieExportOutcome): boolean =>
+    const outcome: IAutoMovieExportOutcome | undefined = report.outcomes.find((
+      item: IAutoMovieExportOutcome,
+    ): boolean =>
       item.feature === feature && item.source.at(-2) === kind && item.source.at(-1) === id);
     assert.ok(outcome?.destination, `The report does not say where ${kind} ${id} went.`);
     return outcome.destination.pointer;

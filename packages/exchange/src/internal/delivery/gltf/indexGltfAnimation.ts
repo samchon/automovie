@@ -22,11 +22,16 @@ export function indexGltfAnimation(
     if (rows) rows.push(channel);
     else entries.set(id, [channel]);
   }
-  const paths: IGltfPathIndex<IAutoMovieExportOutcome[]> = { children: new Map() };
+  const paths: IGltfPathIndex<IAutoMovieExportOutcome[]> = {
+    children: new Map(),
+  };
   for (const item of outcomes) {
     const source = item.source;
     if (source[0] !== "shot" && source[0] !== "clip") continue;
-    const matches: IAutoMovieExportOutcome[] | undefined = getGltfPath(paths, source);
+    const matches: IAutoMovieExportOutcome[] | undefined = getGltfPath(
+      paths,
+      source,
+    );
     if (matches) matches.push(item);
     else setGltfPath(paths, source, [item]);
   }

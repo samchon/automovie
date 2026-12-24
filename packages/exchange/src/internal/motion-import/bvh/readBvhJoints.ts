@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionImport, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionImport,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { ImportFault } from "../../fault/ImportFault";
 import type { IBvhChannel } from "./IBvhChannel";

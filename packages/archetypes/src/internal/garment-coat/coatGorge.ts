@@ -1,10 +1,5 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
-/** Degrees between the free ends of the collar and the lapel, the source's `collarNotchAngle`. */
-const NOTCH_ANGLE: number = 45;
-
 /**
  * The seam between a lapel and its collar on a chart whose neckline lies along `X`.
  *
@@ -59,3 +54,8 @@ export function coatGorge(props: {
     { type: "shift", id: id("tip"), from: id("notch"), degrees: turn(NOTCH_ANGLE), length: notch },
   ];
 }
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
+
+/** Degrees between the free ends of the collar and the lapel, the source's `collarNotchAngle`. */
+const NOTCH_ANGLE: number = 45;

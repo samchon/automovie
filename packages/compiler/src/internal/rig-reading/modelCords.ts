@@ -1,4 +1,10 @@
-import { AutoMovieGeometryGravity, AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGravity,
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAffordance,
   IAutoMovieCompiledModel,
@@ -32,21 +38,6 @@ const ROUNDING: number = 1e-9;
 
 /** The axes of the model. */
 const UPRIGHT: IAutoMovieQuaternion = { x: 0, y: 0, z: 0, w: 1 };
-
-/** Where a cord is made fast. */
-interface ICordEnd {
-  /** Id of the link. */
-  readonly link: string;
-
-  /** The place in the model at rest. */
-  readonly at: IAutoMovieVector3;
-
-  /** The axes in the model in which the end states a direction. */
-  readonly axes: IAutoMovieQuaternion;
-
-  /** How far the line runs on beyond it, metres. */
-  readonly beyond: number;
-}
 
 /**
  * Make a cord of each line of a model whose matter and length are stated.
@@ -83,39 +74,58 @@ export function modelCords(
   report: IRigFinding[],
 ): readonly IAutoMovieRigLooseCord[] {
   const losses: [name: string, reason: string][] = [];
-  const stated: ReadonlySet<string> = new Set((source.statedRig?.loose ?? []).map((part) => part.id));
+  const stated: ReadonlySet<string> = new Set(
+    (source.statedRig?.loose ?? []).map((part) => part.id),
+  );
   const frames: ReadonlyMap<string, IAutoMovieRigidTransform> = new Map(
-    source.features.map((feature) => [feature.partId, rigidFrame(feature.frame)]),
+    source.features.map((feature) => [
+      feature.partId,
+      rigidFrame(feature.frame),
+    ]),
   );
   const carriers: ReadonlyMap<string, string> = new Map(
-    [...linkParts(source, tree)].flatMap(([link, parts]) => parts.map((part): readonly [string, string] => [part, link])),
+    [...linkParts(source, tree)].flatMap(([link, parts]) =>
+      parts.map((part): readonly [string, string] => [part, link]),
+    ),
   );
   const toRoot = AutoMovieGeometryRigidTransform.preparePoint(
     AutoMovieGeometryRigidTransform.inverse(tree.frames.get(tree.root)!),
   );
-  const turnToRoot = AutoMovieGeometryRigidTransform.prepareLocalDirection(tree.frames.get(tree.root)!);
-  const cords: readonly IAutoMovieRigLooseCord[] = source.lines.flatMap((line): readonly IAutoMovieRigLooseCord[] => {
-    if (stated.has(line.id)) return [];
-    const cord: IAutoMovieRigLooseCord | string | null = lay(line);
-    if (cord === null) return [];
-    if (typeof cord !== "string") return [cord];
-    losses.push([line.id, cord]);
-    return [];
-  });
+  const turnToRoot = AutoMovieGeometryRigidTransform.prepareLocalDirection(
+    tree.frames.get(tree.root)!,
+  );
+  const cords: readonly IAutoMovieRigLooseCord[] = source.lines.flatMap(
+    (line): readonly IAutoMovieRigLooseCord[] => {
+      if (stated.has(line.id)) return [];
+      const cord: IAutoMovieRigLooseCord | string | null = lay(line);
+      if (cord === null) return [];
+      if (typeof cord !== "string") return [cord];
+      losses.push([line.id, cord]);
+      return [];
+    },
+  );
   report.push(...rigLosses(losses));
   return cords;
 
   /** Lay a line out, or say why it is no cord. It is `null` where the line is reported and has no length left. */
-  function lay(line: IAutoMovieCompiledModel.ILine): IAutoMovieRigLooseCord | string | null {
+  function lay(
+    line: IAutoMovieCompiledModel.ILine,
+  ): IAutoMovieRigLooseCord | string | null {
     const { matter, length, deviation } = line;
-    if (matter === null || length === null) return "A line that states no matter or no length of its own is drawn between its ends only.";
+    if (matter === null || length === null)
+      return "A line that states no matter or no length of its own is drawn between its ends only.";
     const mass: number = source.masses[line.id] ?? 0;
-    if (mass <= 0) return "A line without a mass is drawn between its ends only.";
+    if (mass <= 0)
+      return "A line without a mass is drawn between its ends only.";
     const [from, to] = [endOf(line.from), endOf(line.to)];
-    if (from === null || to === null) return "A line that is made fast to no rigid part is drawn between its ends only.";
+    if (from === null || to === null)
+      return "A line that is made fast to no rigid part is drawn between its ends only.";
     const apart: number = AutoMovieGeometryVector3.distance(from.at, to.at);
     const left: number = length - from.beyond - to.beyond;
-    const short: boolean = left <= 0 || (matter.stretch === null && left < apart * (1 - ROUNDING));
+    const short: boolean = left <= 0 ||
+      (matter.stretch === null &&
+      left < apart * (1 -
+      ROUNDING));
     const free: number = short ? apart : left;
     const whole: number = short ? from.beyond + apart + to.beyond : length;
     if (short)
@@ -138,28 +148,45 @@ export function modelCords(
     const inside: number = Math.max(2, Math.ceil(free / piece));
     const after: number = Math.ceil(to.beyond / piece);
     const steps: readonly number[] = [
-      ...evenly(from.beyond, before), ...evenly(free, inside), ...evenly(to.beyond, after),
+      ...evenly(from.beyond, before),
+      ...evenly(free, inside),
+      ...evenly(to.beyond, after),
     ];
     const along: IAutoMovieVector3 = apart > whole * ROUNDING
-      ? AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.subtract(to.at, from.at), 1 / apart)
+      ? AutoMovieGeometryVector3.scale(
+          AutoMovieGeometryVector3.subtract(to.at, from.at),
+          1 / apart,
+        )
       : { x: 1, y: 0, z: 0 };
     let way: number = 0 - from.beyond;
     const rest: readonly IAutoMovieVector3[] = [0, ...steps].map((step) => {
       way += step;
       return AutoMovieGeometryVector3.addScaled(from.at, along, way);
     });
-    losses.push([line.id, `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(curvature, free / inside)} m, and one of the radius r by the square of that length over 8 r.`]);
-    const flat: IAutoMovieRigLooseCord.IFlat | null = line.section === null ? null : flatOf(line.section, from.axes, along, matter.bend, steps.length);
+    losses.push([
+      line.id,
+      `${deviation === undefined ? "It states no deviation." : `Its deviation of ${deviation} m is kept for a limp line at rest.`} Its pieces are up to ${Math.max(...steps)} m long and miss the curve in which a limp line would hang there at rest by up to ${cordError(curvature, free / inside)} m, and one of the radius r by the square of that length over 8 r.`,
+    ]);
+    const flat: IAutoMovieRigLooseCord.IFlat | null = line.section === null
+      ? null
+      : flatOf(line.section, from.axes, along, matter.bend, steps.length);
     if (line.section !== null)
       losses.push([line.id, `${flat === null ? "Its width has no direction across it, so it bends to all sides alike." : `It is taken as even matter, so it resists a bend within its flat side by ${flat.bend} N m².`} It meets others as a round cord of the same cross section.`]);
     return {
       type: "cord",
       id: looseId(line.id, taken),
       closed: false,
-      rest: Float64Array.from(rest.flatMap((point) => AutoMovieGeometryVector3.toTuple(toRoot(point)))),
-      fixed: fixedBy([[from, before], [to, before + inside]]),
+      rest: Float64Array.from(
+        rest.flatMap((point) => AutoMovieGeometryVector3.toTuple(toRoot(point))),
+      ),
+      fixed: fixedBy([
+        [from, before],
+        [to, before + inside],
+      ]),
       material: `${line.id}#surface`,
-      radius: line.section === null ? line.radius! : Math.sqrt((line.section.width * line.section.thickness) / Math.PI),
+      radius: line.section === null
+        ? line.radius!
+        : Math.sqrt((line.section.width * line.section.thickness) / Math.PI),
       density,
       stretch: matter.stretch,
       bend: matter.bend,
@@ -177,47 +204,100 @@ export function modelCords(
     bend: number,
     count: number,
   ): IAutoMovieRigLooseCord.IFlat | null {
-    const wide: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(AutoMovieGeometryQuaternion.rotateVector(axes, across));
+    const wide: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      AutoMovieGeometryQuaternion.rotateVector(axes, across),
+    );
     const out: IAutoMovieVector3 = AutoMovieGeometryVector3.cross(along, wide);
     const size: number = AutoMovieGeometryVector3.length(out);
     if (!(size > ROUNDING)) return null;
-    const side: readonly number[] = AutoMovieGeometryVector3.toTuple(turnToRoot(AutoMovieGeometryVector3.scale(out, 1 / size)));
-    return { out: Float64Array.from({ length: 3 * count }, (_, k) => side[k % 3]!), bend: bend * (width / thickness) ** 2 };
+    const side: readonly number[] = AutoMovieGeometryVector3.toTuple(
+      turnToRoot(AutoMovieGeometryVector3.scale(out, 1 / size)),
+    );
+    return {
+      out: Float64Array.from({ length: 3 * count }, (_, k) => side[k % 3]!),
+      bend: bend * (width / thickness) ** 2,
+    };
   }
 
   /** Where an end is made fast, or `null` where nothing rigid holds it. */
   function endOf(end: IAutoMovieCompiledModel.ILineEnd): ICordEnd | null {
     if (end.type === "affordance") {
-      const contact: IAutoMovieAffordance | undefined = source.affordances.find((one) => one.id === end.affordance);
+      const contact: IAutoMovieAffordance | undefined = source.affordances.find(
+        (one) => one.id === end.affordance,
+      );
       if (contact === undefined) return null;
-      const id: string = tree.frames.has(contact.id) ? `${contact.id}#contact` : contact.id;
-      if (sites.some((site) => site.id === id && site.on.type === "loose")) return null;
-      return { link: contactLink(contact, source.joints, tree), at: contact.frame.translation, axes: contact.frame.rotation, beyond: end.overhang ?? 0 };
+      const id: string = tree.frames.has(contact.id)
+        ? `${contact.id}#contact`
+        : contact.id;
+      if (sites.some((site) => site.id === id && site.on.type === "loose"))
+        return null;
+      return {
+        link: contactLink(contact, source.joints, tree),
+        at: contact.frame.translation,
+        axes: contact.frame.rotation,
+        beyond: end.overhang ?? 0,
+      };
     }
-    if (end.part === null) return { link: tree.root, at: end.at, axes: UPRIGHT, beyond: 0 };
+    if (end.part === null)
+      return { link: tree.root, at: end.at, axes: UPRIGHT, beyond: 0 };
     const link: string | undefined = carriers.get(end.part);
     const frame: IAutoMovieRigidTransform | undefined = frames.get(end.part);
-    if (link === undefined || frame === undefined || limp.has(end.part)) return null;
-    return { link, at: AutoMovieGeometryRigidTransform.preparePoint(frame)(end.at), axes: frame.rotation, beyond: 0 };
+    if (link === undefined || frame === undefined || limp.has(end.part))
+      return null;
+    return {
+      link,
+      at: AutoMovieGeometryRigidTransform.preparePoint(frame)(end.at),
+      axes: frame.rotation,
+      beyond: 0,
+    };
   }
 
   /** Each held point on its link, at the place where the line is made fast to it. */
-  function fixedBy(held: readonly (readonly [end: ICordEnd, point: number])[]): readonly IAutoMovieRigLooseMatter.IFixed[] {
+  function fixedBy(
+    held: readonly (readonly [end: ICordEnd, point: number])[],
+  ): readonly IAutoMovieRigLooseMatter.IFixed[] {
     return [...new Set(held.map(([{ link }]) => link))].map((link) => {
-      const toLink = AutoMovieGeometryRigidTransform.prepareLocalPoint(tree.frames.get(link)!);
-      const own: readonly (readonly [end: ICordEnd, point: number])[] = held.filter(([end]) => end.link === link);
+      const toLink = AutoMovieGeometryRigidTransform.prepareLocalPoint(
+        tree.frames.get(link)!,
+      );
+      const own: readonly (readonly [end: ICordEnd, point: number])[] = held.filter(
+        ([end]) => end.link === link,
+      );
       return {
         link,
         points: Uint32Array.from(own, ([, point]) => point),
-        at: Float64Array.from(own.flatMap(([{ at }]) => AutoMovieGeometryVector3.toTuple(toLink(at)))),
+        at: Float64Array.from(
+          own.flatMap(([{ at }]) =>
+            AutoMovieGeometryVector3.toTuple(toLink(at)),
+          ),
+        ),
       };
     });
   }
 }
 
+/** Where a cord is made fast. */
+interface ICordEnd {
+  /** Id of the link. */
+  readonly link: string;
+
+  /** The place in the model at rest. */
+  readonly at: IAutoMovieVector3;
+
+  /** The axes in the model in which the end states a direction. */
+  readonly axes: IAutoMovieQuaternion;
+
+  /** How far the line runs on beyond it, metres. */
+  readonly beyond: number;
+}
+
 /** Half of the length at which a cord bends under its own weight. */
-function cellOf({ bend }: IAutoMovieModelLine.IMatter, density: number): number {
-  return AutoMovieGeometryMath.pow(bend / (density * AutoMovieGeometryGravity.STANDARD), 1 / 3) / 2;
+function cellOf(
+  { bend }: IAutoMovieModelLine.IMatter,
+  density: number,
+): number {
+  return AutoMovieGeometryMath.pow(bend / (density * AutoMovieGeometryGravity.STANDARD), 1 / 3) /
+    2;
 }
 
 /** A length in equal steps. */

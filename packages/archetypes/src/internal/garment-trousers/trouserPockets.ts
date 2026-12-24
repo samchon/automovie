@@ -3,9 +3,6 @@ import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
 import { CHARLIE_POCKETS } from "../garment-pattern/CHARLIE_POCKETS";
 
-type Construction = IAutoMovieGarmentDeclaration.Construction;
-type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;
-
 /**
  * The ends of a quarter's pocket mouth, by the lines of `CHARLIE_POCKETS`: for a
  * front `pocketTop`, and for a back `pocketOuter` and `pocketInner`.
@@ -67,7 +64,9 @@ export function trouserPockets(
     ];
   const { centre, below, width } = CHARLIE_POCKETS.back;
   // `charlie/src/back.mjs` 65-68: the dart ends in the middle of the mouth.
-  const darted: boolean = params.darts.some(({ quarter }) => quarter === (side === "left" ? "backLeft" : "backRight"));
+  const darted: boolean = params.darts.some(
+    ({ quarter }) => quarter === (side === "left" ? "backLeft" : "backRight"),
+  );
   const middle: string = darted ? "dartTip" : "pocketCentre";
   return [
     ...(darted ? [] : [
@@ -102,3 +101,6 @@ export function trouserPockets(
     },
   ];
 }
+type Construction = IAutoMovieGarmentDeclaration.Construction;
+
+type Coordinate = IAutoMovieGarmentDeclaration.Coordinate;

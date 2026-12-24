@@ -32,7 +32,9 @@ export function declareDeskStandMicrophone(
   const muteDiameter = { dimension: "muteDiameter" } as const;
   const muteTravel = { dimension: "muteTravel" } as const;
   const mass = { dimension: "mass" } as const;
-  const half = (value: typeof baseDiameter | typeof neckDiameter | typeof capsuleDiameter | typeof grilleDiameter | typeof muteDiameter | typeof grilleLength) =>
+  const half = (
+    value: typeof baseDiameter | typeof neckDiameter | typeof capsuleDiameter | typeof grilleDiameter | typeof muteDiameter | typeof grilleLength,
+  ) =>
     ({ operator: "*", left: 0.5, right: value }) as const;
   const baseRadius = half(baseDiameter);
   const neckRadius = half(neckDiameter);

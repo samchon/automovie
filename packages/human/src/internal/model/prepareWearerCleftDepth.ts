@@ -5,35 +5,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-interface IPoint2 {
-  readonly x: number;
-  readonly z: number;
-}
-
-interface ISagittalPoint {
-  readonly y: number;
-  readonly s: number;
-}
-
-interface IHullLoop {
-  readonly loop: readonly IPoint2[];
-  readonly hull: readonly IPoint2[];
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minZ: number;
-  readonly maxZ: number;
-}
-
-interface IWallHull {
-  readonly faces: readonly IAutoMoviePhysicalHullFaces.IFace[];
-  readonly minX: number;
-  readonly maxX: number;
-  readonly minY: number;
-  readonly maxY: number;
-  readonly minZ: number;
-  readonly maxZ: number;
-}
-
 /**
  * Measure a posed skin triangle's local concavity depth `d_cleft >= 0` along
  * its outward normal against the taut-membrane convex envelope of the wearer's
@@ -66,7 +37,10 @@ export function prepareWearerCleftDepth(
   const shL = joints.leftUpperArm;
   const shR = joints.rightUpperArm;
   const hasTorsoBand: boolean =
-    hipL !== undefined && hipR !== undefined && shL !== undefined && shR !== undefined;
+    hipL !== undefined &&
+      hipR !== undefined &&
+      shL !== undefined &&
+      shR !== undefined;
   const hipY: number = hasTorsoBand ? 0.5 * (hipL!.y + hipR!.y) : -Infinity;
   const shY: number = hasTorsoBand ? 0.5 * (shL!.y + shR!.y) : Infinity;
   const bandMinY: number = hasTorsoBand ? hipY - 0.3 : -Infinity;
@@ -110,7 +84,8 @@ export function prepareWearerCleftDepth(
     const z2: number = skin[i2 + 2]!;
     const zlo: number = Math.min(z0, z1, z2);
     const zhi: number = Math.max(z0, z1, z2);
-    if (zhi < midZ - halfTorsoZ || zlo > midZ + halfTorsoZ || zlo === zhi) continue;
+    if (zhi < midZ - halfTorsoZ || zlo > midZ + halfTorsoZ || zlo === zhi)
+      continue;
     const zb0: number = Math.floor(zlo / binSize);
     const zb1: number = Math.floor(zhi / binSize);
     for (let zb: number = zb0; zb <= zb1; ++zb) {
@@ -163,11 +138,15 @@ export function prepareWearerCleftDepth(
       const y0: number = skin[i0 + 1]!;
       const y1: number = skin[i1 + 1]!;
       const y2: number = skin[i2 + 1]!;
-      if (Math.max(y0, y1, y2) < antMinY || Math.min(y0, y1, y2) > antMaxY) continue;
+      if (Math.max(y0, y1, y2) < antMinY || Math.min(y0, y1, y2) > antMaxY)
+        continue;
       const z0: number = skin[i0 + 2]!;
       const z1: number = skin[i1 + 2]!;
       const z2: number = skin[i2 + 2]!;
-      if (Math.max(z0, z1, z2) < midZ - halfTorsoZ || Math.min(z0, z1, z2) > midZ + halfTorsoZ)
+      if (
+        Math.max(z0, z1, z2) < midZ - halfTorsoZ ||
+        Math.min(z0, z1, z2) > midZ + halfTorsoZ
+      )
         continue;
       const x0: number = skin[i0]!;
       const x1: number = skin[i1]!;
@@ -197,10 +176,16 @@ export function prepareWearerCleftDepth(
       const vxCoord: number = skin[3 * v]!;
       const vyCoord: number = skin[3 * v + 1]!;
       const vzCoord: number = skin[3 * v + 2]!;
-      if (vyCoord < antMinY || vyCoord > antMaxY || Math.abs(vzCoord - midZ) > halfTorsoZ)
+      if (
+        vyCoord < antMinY ||
+        vyCoord > antMaxY ||
+        Math.abs(vzCoord - midZ) > halfTorsoZ
+      )
         continue;
       const root: number = findRoot(v);
-      let cells: Map<string, IAutoMovieVector3> | undefined = compCells.get(root);
+      let cells: Map<string, IAutoMovieVector3> | undefined = compCells.get(
+        root,
+      );
       if (cells === undefined) {
         cells = new Map();
         compCells.set(root, cells);
@@ -241,8 +226,12 @@ export function prepareWearerCleftDepth(
       const floorX: number = bnd.minX - 0.1;
       for (const p of yzHull) points.push({ x: floorX, y: p.x, z: p.z });
       const built: IAutoMoviePhysicalHullFaces.IHull =
-        AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces(points, false);
-      if (built.faces.length >= 4) builtList.push({ faces: built.faces, ...bnd });
+        AutoMovieGeometryConvexHullOperations.buildPhysicalHullFaces(
+          points,
+          false,
+        );
+      if (built.faces.length >= 4)
+        builtList.push({ faces: built.faces, ...bnd });
     }
     anteriorWallHulls = builtList;
     return anteriorWallHulls;
@@ -300,9 +289,19 @@ export function prepareWearerCleftDepth(
       const ta: number = (y - ys) / (ya - ys);
       const tb: number = (y - ys) / (yb - ys);
       const ax: number = skin[solo]! + ta * (skin[pairA]! - skin[solo]!);
-      const az: number = skin[solo + 2]! + ta * (skin[pairA + 2]! - skin[solo + 2]!);
+      const az: number = skin[solo +
+        2]! +
+        ta * (skin[pairA +
+        2]! -
+        skin[solo +
+        2]!);
       const bx: number = skin[solo]! + tb * (skin[pairB]! - skin[solo]!);
-      const bz: number = skin[solo + 2]! + tb * (skin[pairB + 2]! - skin[solo + 2]!);
+      const bz: number = skin[solo +
+        2]! +
+        tb * (skin[pairB +
+        2]! -
+        skin[solo +
+        2]!);
       const ka: string = keyOf(ax, az);
       const kb: string = keyOf(bx, bz);
       if (ka === kb) continue;
@@ -340,7 +339,9 @@ export function prepareWearerCleftDepth(
         const neighbours: string[] | undefined = adj.get(curr);
         if (neighbours === undefined || neighbours.length !== 2) break;
         cycle.push(pointOfKey.get(curr)!);
-        const next: string = neighbours[0] === prev ? neighbours[1]! : neighbours[0]!;
+        const next: string = neighbours[0] === prev
+          ? neighbours[1]!
+          : neighbours[0]!;
         prev = curr;
         curr = next;
       }
@@ -434,9 +435,19 @@ export function prepareWearerCleftDepth(
       const zb: number = skin[pairB + 2]!;
       const ta: number = (z - zs) / (za - zs);
       const tb: number = (z - zs) / (zb - zs);
-      const ay: number = skin[solo + 1]! + ta * (skin[pairA + 1]! - skin[solo + 1]!);
+      const ay: number = skin[solo +
+        1]! +
+        ta * (skin[pairA +
+        1]! -
+        skin[solo +
+        1]!);
       const ax: number = skin[solo]! + ta * (skin[pairA]! - skin[solo]!);
-      const by: number = skin[solo + 1]! + tb * (skin[pairB + 1]! - skin[solo + 1]!);
+      const by: number = skin[solo +
+        1]! +
+        tb * (skin[pairB +
+        1]! -
+        skin[solo +
+        1]!);
       const bx: number = skin[solo]! + tb * (skin[pairB]! - skin[solo]!);
       if (ay >= minY && ay <= maxY) pts.push({ y: ay, s: sign * ax });
       if (by >= minY && by <= maxY) pts.push({ y: by, s: sign * bx });
@@ -521,7 +532,12 @@ export function prepareWearerCleftDepth(
     uyN: number,
     uzN: number,
   ): number {
-    if (uxN <= 0.35 || cy <= antMinY || cy >= antMaxY || Math.abs(cz - midZ) > halfTorsoZ)
+    if (
+      uxN <= 0.35 ||
+      cy <= antMinY ||
+      cy >= antMaxY ||
+      Math.abs(cz - midZ) > halfTorsoZ
+    )
       return 0;
     const hulls = getAnteriorWallHulls();
     if (hulls.length === 0) return 0;
@@ -558,7 +574,8 @@ export function prepareWearerCleftDepth(
           if (t < tExit) tExit = t;
         }
       }
-      if (inside && tExit > 1e-4 && tExit < Infinity && tExit > best) best = tExit;
+      if (inside && tExit > 1e-4 && tExit < Infinity && tExit > best)
+        best = tExit;
     }
     return best;
   }
@@ -646,6 +663,35 @@ export function prepareWearerCleftDepth(
   };
 }
 
+interface IPoint2 {
+  readonly x: number;
+  readonly z: number;
+}
+
+interface ISagittalPoint {
+  readonly y: number;
+  readonly s: number;
+}
+
+interface IHullLoop {
+  readonly loop: readonly IPoint2[];
+  readonly hull: readonly IPoint2[];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
+interface IWallHull {
+  readonly faces: readonly IAutoMoviePhysicalHullFaces.IFace[];
+  readonly minX: number;
+  readonly maxX: number;
+  readonly minY: number;
+  readonly maxY: number;
+  readonly minZ: number;
+  readonly maxZ: number;
+}
+
 /** Upper convex envelope of 1D points `(y, s)` maximizing `s` over `y`. */
 function upperEnvelope1D(points: readonly ISagittalPoint[]): ISagittalPoint[] {
   if (points.length < 2) return [];
@@ -674,19 +720,27 @@ function upperEnvelope1D(points: readonly ISagittalPoint[]): ISagittalPoint[] {
 }
 
 function convexHull2D(points: readonly IPoint2[]): IPoint2[] {
-  const sorted: IPoint2[] = points.slice().sort((a, b) => (a.x !== b.x ? a.x - b.x : a.z - b.z));
+  const sorted: IPoint2[] = points.slice().sort((a, b) => (a.x !== b.x
+    ? a.x - b.x
+    : a.z - b.z));
   const cross = (o: IPoint2, a: IPoint2, b: IPoint2): number =>
     (a.x - o.x) * (b.z - o.z) - (a.z - o.z) * (b.x - o.x);
   const lower: IPoint2[] = [];
   for (const p of sorted) {
-    while (lower.length >= 2 && cross(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0)
+    while (
+      lower.length >= 2 &&
+      cross(lower[lower.length - 2]!, lower[lower.length - 1]!, p) <= 0
+    )
       lower.pop();
     lower.push(p);
   }
   const upper: IPoint2[] = [];
   for (let i: number = sorted.length - 1; i >= 0; --i) {
     const p: IPoint2 = sorted[i]!;
-    while (upper.length >= 2 && cross(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0)
+    while (
+      upper.length >= 2 &&
+      cross(upper[upper.length - 2]!, upper[upper.length - 1]!, p) <= 0
+    )
       upper.pop();
     upper.push(p);
   }
@@ -695,7 +749,11 @@ function convexHull2D(points: readonly IPoint2[]): IPoint2[] {
   return [...lower, ...upper];
 }
 
-function minDistSqToLoop(x: number, z: number, loop: readonly IPoint2[]): number {
+function minDistSqToLoop(
+  x: number,
+  z: number,
+  loop: readonly IPoint2[],
+): number {
   let best: number = Infinity;
   for (let k: number = 0; k < loop.length; ++k) {
     const a: IPoint2 = loop[k]!;
@@ -703,7 +761,9 @@ function minDistSqToLoop(x: number, z: number, loop: readonly IPoint2[]): number
     const ex: number = b.x - a.x;
     const ez: number = b.z - a.z;
     const len2: number = ex * ex + ez * ez;
-    const t: number = len2 > 0 ? Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / len2)) : 0;
+    const t: number = len2 > 0
+      ? Math.max(0, Math.min(1, ((x - a.x) * ex + (z - a.z) * ez) / len2))
+      : 0;
     const dx: number = a.x + t * ex - x;
     const dz: number = a.z + t * ez - z;
     const d2: number = dx * dx + dz * dz;

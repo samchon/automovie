@@ -22,7 +22,8 @@ export function readLoftSolid(
   limit: number = Infinity,
 ): ILoftSolidReading | null {
   const { solid, root, middle } = part;
-  if (root === null) return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
+  if (root === null)
+    return { distance: -Infinity, normal: [0, 0, 0], vertices: [0, 0, 0], shares: [1, 0, 0] };
   const { positions, normals, triangles, nodes } = solid;
   // The curved surface stands off its triangles by the rise at most.
   const reach: number = Math.max(0, limit) + solid.rise;
@@ -60,10 +61,15 @@ export function readLoftSolid(
   }
   // No passage lies between the point and a middle closer than every triangle.
   const turns: number = middle && (middle.x - x) ** 2 + (middle.y - y) ** 2 + (middle.z - z) ** 2 < best * (1 - 1e-12)
-    ? middle.turns : windLoftSolid(part, x, y, z);
+    ? middle.turns
+    : windLoftSolid(part, x, y, z);
   if (nearest < 0) return turns > 0 ? readLoftSolid(part, x, y, z) : null;
   const vertices: [number, number, number] =
-    [triangles[3 * nearest]!, triangles[3 * nearest + 1]!, triangles[3 * nearest + 2]!];
+    [
+      triangles[3 * nearest]!,
+      triangles[3 * nearest + 1]!,
+      triangles[3 * nearest + 2]!,
+    ];
   const shares: [number, number, number] = [1 - s1 - s2, s1, s2];
   const normal: [number, number, number] = [0, 0, 0];
   const foot: [number, number, number] = [0, 0, 0];
@@ -79,9 +85,18 @@ export function readLoftSolid(
   }
   // Half the mean depth under the corners' tangent planes is how far the curved
   // surface rises over the flat triangle.
-  const rise: number = (heights - normal[0] * foot[0] - normal[1] * foot[1] - normal[2] * foot[2]) / 2;
+  const rise: number = (heights -
+    normal[0] * foot[0] -
+    normal[1] * foot[1] -
+    normal[2] * foot[2]) /
+    2;
   const away: number = Math.sqrt(best);
-  return { distance: (turns > 0 ? -away : away) - rise, normal, vertices, shares };
+  return {
+    distance: (turns > 0 ? -away : away) - rise,
+    normal,
+    vertices,
+    shares,
+  };
 }
 
 function measure(
@@ -115,11 +130,15 @@ function measure(
     const e1: number = uu > 0 ? Math.min(1, Math.max(0, pu / uu)) : 0;
     const e2: number = vv > 0 ? Math.min(1, Math.max(0, pv / vv)) : 0;
     const ww: number = uu - 2 * uv + vv;
-    const e3: number = ww > 0 ? Math.min(1, Math.max(0, (uu - uv + pv - pu) / ww)) : 0;
+    const e3: number = ww > 0
+      ? Math.min(1, Math.max(0, (uu - uv + pv - pu) / ww))
+      : 0;
     const d1: number = e1 * e1 * uu - 2 * e1 * pu;
     const d2: number = e2 * e2 * vv - 2 * e2 * pv;
     const f3: number = 1 - e3;
-    const d3: number = f3 * f3 * uu + 2 * f3 * e3 * uv + e3 * e3 * vv - 2 * f3 * pu - 2 * e3 * pv;
+    const d3: number = f3 * f3 * uu + 2 * f3 * e3 * uv + e3 * e3 * vv -
+      2 * f3 * pu -
+      2 * e3 * pv;
     if (d1 <= d2 && d1 <= d3) {
       s = e1;
       t = 0;

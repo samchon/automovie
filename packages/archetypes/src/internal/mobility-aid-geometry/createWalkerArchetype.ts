@@ -16,8 +16,20 @@ type Dimension = AutoMovieArchetypeWalker.Dimension;
 
 /** Each side of the frame, `sign` toward its `X`. */
 const SIDES = [
-  { side: "left", grip: "leftGrip", back: "legBackLeft", front: "legFrontLeft", sign: 1 },
-  { side: "right", grip: "rightGrip", back: "legBackRight", front: "legFrontRight", sign: -1 },
+  {
+    side: "left",
+    grip: "leftGrip",
+    back: "legBackLeft",
+    front: "legFrontLeft",
+    sign: 1,
+  },
+  {
+    side: "right",
+    grip: "rightGrip",
+    back: "legBackRight",
+    front: "legFrontRight",
+    sign: -1,
+  },
 ] as const;
 
 /**
@@ -39,7 +51,12 @@ export function createWalkerArchetype(
   const frontZ = difference<Dimension>(scaled(0.5, depth), wheel);
   const backZ = scaled<Dimension>(-0.5, difference(depth, diameter));
   const top = difference<Dimension>(quantity("height"), radius);
-  const upright = (id: string, sign: number, foot: typeof wheel | 0, z: typeof frontZ | typeof backZ) =>
+  const upright = (
+    id: string,
+    sign: number,
+    foot: typeof wheel | 0,
+    z: typeof frontZ | typeof backZ,
+  ) =>
     rodPart<Dimension>(
       id,
       radius,

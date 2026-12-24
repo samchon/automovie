@@ -23,15 +23,35 @@ export function addCarried(
 ): void {
   const [x, y, z] = lever;
   for (let axis: number = 0; axis < 3; ++axis) {
-    const [ax, ay, az]: [number, number, number] = [axes[axis], axes[3 + axis], axes[6 + axis]];
+    const [ax, ay, az]: [number, number, number] = [
+      axes[axis],
+      axes[3 + axis],
+      axes[6 + axis],
+    ];
     // A way along this axis meets a turning about the root by the lever across it.
-    const row: readonly number[] = [ax, ay, az, y * az - z * ay, z * ax - x * az, x * ay - y * ax];
+    const row: readonly number[] = [
+      ax,
+      ay,
+      az,
+      y * az - z * ay,
+      z * ax - x * az,
+      x * ay - y * ax,
+    ];
     const spin: readonly number[] = [0, 0, 0, ax, ay, az];
-    const way: number = follows[axis] * (ax * speed[0] + ay * speed[1] + az * speed[2]);
-    const turn: number = turns[axis] * (ax * turning[0] + ay * turning[1] + az * turning[2]);
+    const way: number = follows[axis] *
+      (ax * speed[0] +
+      ay * speed[1] +
+      az * speed[2]);
+    const turn: number = turns[axis] *
+      (ax * turning[0] +
+      ay * turning[1] +
+      az * turning[2]);
     for (let i: number = 0; i < 6; ++i) {
       if (driven) driven[i] += way * row[i] + turn * spin[i];
-      if (mass) for (let j: number = 0; j < 6; ++j) mass[6 * i + j] += follows[axis] * row[i] * row[j] + turns[axis] * spin[i] * spin[j];
+      if (mass)
+        for (let j: number = 0; j < 6; ++j)
+        mass[6 * i +
+        j] += follows[axis] * row[i] * row[j] + turns[axis] * spin[i] * spin[j];
     }
   }
 }

@@ -18,8 +18,13 @@ import type { IHumanSkinAppearanceSkin } from "./IHumanSkinAppearanceSkin";
 export function weighHumanLidMargins(
   { coordinates, owners }: Pick<IHumanSkinAppearanceSkin, "coordinates" | "owners">,
 ): Float32Array {
-  const drawn: readonly boolean[] = owners.map((name: string): boolean => name.startsWith(HUMAN_LID_RING.owner));
-  return Float32Array.from({ length: coordinates.length / 3 }, (_: unknown, v: number): number => {
+  const drawn: readonly boolean[] = owners.map((name: string): boolean =>
+    name.startsWith(HUMAN_LID_RING.owner),
+  );
+  return Float32Array.from({ length: coordinates.length / 3 }, (
+    _: unknown,
+    v: number,
+  ): number => {
     if (!drawn[coordinates[3 * v]!]) return 0;
     // The second half of the turn lies inside the lid.
     const turn: number = coordinates[3 * v + 2]! / (2 * Math.PI);

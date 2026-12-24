@@ -9,9 +9,14 @@ export function knotCurve(
   knots: readonly ICurveKnot[],
 ): IAutoMovieStagedCurve {
   const width: number = knots[0]!.value.length;
-  const coefficients: Float64Array = new Float64Array(4 * width * (knots.length - 1));
+  const coefficients: Float64Array = new Float64Array(
+    4 * width * (knots.length - 1),
+  );
   for (let piece: number = 0; piece < knots.length - 1; ++piece) {
-    const [from, to]: readonly [ICurveKnot, ICurveKnot] = [knots[piece]!, knots[piece + 1]!];
+    const [from, to]: readonly [ICurveKnot, ICurveKnot] = [
+      knots[piece]!,
+      knots[piece + 1]!,
+    ];
     for (let c: number = 0; c < width; ++c)
       AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
         coefficients,

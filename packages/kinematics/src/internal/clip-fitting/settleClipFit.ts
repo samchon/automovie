@@ -11,9 +11,6 @@ import { settleClipLinks } from "./settleClipLinks";
 import { settleClipMap } from "./settleClipMap";
 import { settleClipTracks } from "./settleClipTracks";
 
-/** Seconds between two readings where the tolerance of time allows nothing. */
-const TIME: number = 0.001;
-
 /**
  * Bring a request into one that can be computed, before anything is computed.
  *
@@ -30,15 +27,37 @@ export function settleClipFit(
     findings.push(clipFinding(severity, finding));
   };
   const clip: IAutoMovieClip = settleClipTracks(props.clip, tell);
-  const links: readonly AutoMovieKinematicsClipFitting.ILink[] = settleClipLinks(props.links, tell);
-  let tolerance: IAutoMovieTolerance = settleTolerance(props.tolerance, CLIP_FITTING, findings);
+  const links: readonly AutoMovieKinematicsClipFitting.ILink[] = settleClipLinks(
+    props.links,
+    tell,
+  );
+  let tolerance: IAutoMovieTolerance = settleTolerance(
+    props.tolerance,
+    CLIP_FITTING,
+    findings,
+  );
   if (!(tolerance.time > 0)) {
     tell({
-      kind: "range", segments: ["tolerance", "time"], value: tolerance.time, expected: "A tolerance above 0",
-      reason: `Two readings lie no nearer than the tolerance of time, and ${tolerance.time} s has no end. ${TIME} s is taken.`, fix: "State a tolerance above 0.",
+      kind: "range",
+      segments: ["tolerance", "time"],
+      value: tolerance.time,
+      expected: "A tolerance above 0",
+      reason: `Two readings lie no nearer than the tolerance of time, and ${tolerance.time} s has no end. ${TIME} s is taken.`,
+      fix: "State a tolerance above 0.",
     });
     tolerance = { ...tolerance, time: TIME };
   }
-  const { map, origins } = settleClipMap(props.map, links, clip, props.rig, props.body, tolerance, tell);
+  const { map, origins } = settleClipMap(
+    props.map,
+    links,
+    clip,
+    props.rig,
+    props.body,
+    tolerance,
+    tell,
+  );
   return { props: { ...props, clip, links, tolerance, map }, origins };
 }
+
+/** Seconds between two readings where the tolerance of time allows nothing. */
+const TIME: number = 0.001;

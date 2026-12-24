@@ -16,19 +16,34 @@ import { readWhen } from "./readWhen";
  *
  * @param first Place of the first occurrence to look at.
  */
-export function readChoices(reading: IReading, first: number = 0): readonly IReadingChoice[] {
+export function readChoices(
+  reading: IReading,
+  first: number = 0,
+): readonly IReadingChoice[] {
   const entries: readonly IReadingEntry[] = reading.entries.slice(first);
-  const conditions: ReadonlyMap<IReadingEntry, IReadingChoice["when"]> = new Map(entries.flatMap((entry) => {
-    const { node, open } = entry;
-    if (node.type !== "choice" || open === false) return [];
-    return [[entry, node.groups.map(({ when }, group: number) => (when === undefined ? null : readWhen(reading, entry, node, group, when)))] as const];
-  }));
+  const conditions: ReadonlyMap<IReadingEntry, IReadingChoice["when"]> = new Map(
+    entries.flatMap((entry) => {
+      const { node, open } = entry;
+      if (node.type !== "choice" || open === false) return [];
+      return [
+        [entry, node.groups.map(({ when }, group: number) => (when === undefined ? null : readWhen(reading, entry, node, group, when)))] as const,
+      ];
+    }),
+  );
   return entries.flatMap((entry: IReadingEntry): readonly IReadingChoice[] => {
     const { node, inside, address } = entry;
     if (node.type !== "choice") return [];
     const when: IReadingChoice["when"] | undefined = conditions.get(entry);
-    if (when !== undefined) return [{ entry, when, trials: node.groups.map((_, group: number) => readTrial(reading, entry, node, group)) }];
-    if (isLateChoice(node) === false && address.passes.every((pass: number): boolean => pass === 0))
+    if (when !== undefined)
+      return [{ entry, when, trials: node.groups.map((
+      _,
+      group: number,
+    ) => readTrial(reading, entry, node, group)) }];
+    if (
+      isLateChoice(node) === false && address.passes.every((
+      pass: number,
+    ): boolean => pass === 0)
+    )
       node.groups.forEach(({ id }, group: number): void => {
         const taken: string | undefined = Array.from(inside[0]?.entries.values() ?? [])[0]?.address.path[address.path.length];
         if (id !== taken) readTrial(reading, entry, node, group);

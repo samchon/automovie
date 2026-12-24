@@ -21,25 +21,42 @@ import { blendSunken } from "./blendSunken";
  *   force and moment between nominally rigid objects, 2019: the surface ends where the pressure
  *   is 0.
  */
-export function pressFace(corners: readonly ILooseSunken[], levels: readonly number[]): readonly ILoosePressed[] {
+export function pressFace(
+  corners: readonly ILooseSunken[],
+  levels: readonly number[],
+): readonly ILoosePressed[] {
   const bounds: readonly number[] = [0, ...levels];
   return bounds.flatMap((low, k) => {
     const deep: readonly ILooseSunken[] = cutDepth(corners, low, 1);
-    const band: readonly ILooseSunken[] = k + 1 < bounds.length ? cutDepth(deep, bounds[k + 1], -1) : deep;
+    const band: readonly ILooseSunken[] = k + 1 < bounds.length
+      ? cutDepth(deep, bounds[k + 1], -1)
+      : deep;
     return band.slice(2).flatMap((last, at): ILoosePressed[] => {
       const triangle: readonly ILooseSunken[] = [band[0], band[at + 1], last];
       const area: number = measureAcross(triangle);
       if (!(area > 0)) return [];
-      return triangle.map((one, side) => ({ ...blendSunken(one, triangle[(side + 1) % 3], 1 / 2), area: area / 3, growth: 0, round: 0 }));
+      return triangle.map((one, side) => ({
+        ...blendSunken(one, triangle[(side + 1) % 3], 1 / 2),
+        area: area / 3,
+        growth: 0,
+        round: 0,
+      }));
     });
   });
 }
 
 /** Keep of an outline what lies deeper than a level, or less deep. */
-function cutDepth(corners: readonly ILooseSunken[], level: number, sign: 1 | -1): readonly ILooseSunken[] {
+function cutDepth(
+  corners: readonly ILooseSunken[],
+  level: number,
+  sign: 1 | -1,
+): readonly ILooseSunken[] {
   return corners.flatMap((one, k) => {
     const next: ILooseSunken = corners[(k + 1) % corners.length];
-    const [near, far]: [number, number] = [sign * (one.depth - level), sign * (next.depth - level)];
+    const [near, far]: [number, number] = [
+      sign * (one.depth - level),
+      sign * (next.depth - level),
+    ];
     const kept: ILooseSunken[] = near >= 0 ? [one] : [];
     if (near * far < 0) kept.push(blendSunken(one, next, near / (near - far)));
     return kept;
@@ -48,8 +65,14 @@ function cutDepth(corners: readonly ILooseSunken[], level: number, sign: 1 | -1)
 
 /** Area of a triangle as it is seen along its normals, square metres. */
 function measureAcross([a, b, c]: readonly ILooseSunken[]): number {
-  const [[x, y, z], [u, v, w]]: readonly (readonly number[])[] = [b, c].map(({ place }) => place.map((value, axis) => value - a.place[axis]));
-  const [i, j, k]: readonly number[] = [0, 1, 2].map((axis) => a.normal[axis] + b.normal[axis] + c.normal[axis]);
+  const [[x, y, z], [u, v, w]]: readonly (readonly number[])[] = [b, c].map(
+    ({ place }) => place.map((value, axis) => value - a.place[axis]),
+  );
+  const [i, j, k]: readonly number[] = [0, 1, 2].map(
+    (axis) => a.normal[axis] + b.normal[axis] + c.normal[axis],
+  );
   const size: number = Math.sqrt(i * i + j * j + k * k);
-  return size > 0 ? Math.abs(i * (y * w - z * v) + j * (z * u - x * w) + k * (x * v - y * u)) / 2 / size : 0;
+  return size > 0
+    ? Math.abs(i * (y * w - z * v) + j * (z * u - x * w) + k * (x * v - y * u)) / 2 / size
+    : 0;
 }

@@ -3,8 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-type Distance = IAutoMovieMotionFrameTargetProportional.IDistance;
-
 /**
  * The place of a weight held in both hands, before the middle of the performer.
  *
@@ -15,9 +13,15 @@ type Distance = IAutoMovieMotionFrameTargetProportional.IDistance;
  * @param place The height, the distance ahead and the way the palms face.
  * @returns The place, read live on the performer's own body measures.
  */
-export function weightPlace(place: weightPlace.IProps): IAutoMovieMotionFrameTargetProportional {
+export function weightPlace(
+  place: weightPlace.IProps,
+): IAutoMovieMotionFrameTargetProportional {
   const { up, ahead, palms, along = { x: 1, y: 0, z: 0 } } = place;
-  const y: IAutoMovieVector3 = { x: opposite(palms.x), y: opposite(palms.y), z: opposite(palms.z) };
+  const y: IAutoMovieVector3 = {
+    x: opposite(palms.x),
+    y: opposite(palms.y),
+    z: opposite(palms.z),
+  };
   return {
     type: "proportional",
     of: { type: "root" },
@@ -55,6 +59,8 @@ export namespace weightPlace {
     readonly along?: IAutoMovieVector3;
   }
 }
+
+type Distance = IAutoMovieMotionFrameTargetProportional.IDistance;
 
 function opposite(value: number): number {
   return value === 0 ? 0 : -value;

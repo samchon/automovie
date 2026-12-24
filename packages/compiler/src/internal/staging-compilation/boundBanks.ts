@@ -14,24 +14,6 @@ import { missingTime } from "./missingTime";
 import { playWay } from "./playWay";
 import { rollLimit } from "./rollLimit";
 
-/** How often a way is played to find its least time. */
-const TRIALS: number = 8;
-
-/** Share of the limit by which the least time may stay below it. */
-const CLOSENESS: number = 1e-3;
-
-/** A way as it is played in some time. */
-interface ITrial {
-  /** Its time over the present one. */
-  readonly scale: number;
-
-  /** How fast its bank changes at most, degrees per second. */
-  readonly roll: number;
-
-  /** What it was asked to bank by. */
-  readonly bank: NonNullable<AutoMovieKinematicsPathPlaying.IProps["bank"]>;
-}
-
 /**
  * Bound the time of each way whose bank would change faster than its rig allows.
  *
@@ -72,7 +54,8 @@ export function boundBanks(props: {
             const answer: ReturnType<IPasses["playWay"]> = passes.playWay(unit + name, asked);
             const { bank } = asked;
             const { roll } = answer.value;
-            if (bank !== null && roll !== null) heard.push({ scale, roll, bank });
+            if (bank !== null && roll !== null)
+              heard.push({ scale, roll, bank });
             return answer;
           },
           // Whatever is wrong with the way is told where it is played for good.
@@ -95,7 +78,10 @@ export function boundBanks(props: {
     let short: ITrial = now;
     let long: ITrial | null = null;
     while (trials <= TRIALS) {
-      if (long !== null && (long.roll >= most * (1 - CLOSENESS) || (long.scale - short.scale) * duration <= tolerance)) break;
+      if (
+        long !== null && (long.roll >= most * (1 - CLOSENESS) || (long.scale - short.scale) * duration <= tolerance)
+      )
+        break;
       const next: ITrial | null = play(long === null ? (short.scale * short.roll) / most : between(short, long));
       if (next === null) break;
       if (next.roll <= most) long = next;
@@ -116,4 +102,22 @@ export function boundBanks(props: {
       return before.scale + Math.min(1, share) * (after.scale - before.scale);
     }
   });
+}
+
+/** How often a way is played to find its least time. */
+const TRIALS: number = 8;
+
+/** Share of the limit by which the least time may stay below it. */
+const CLOSENESS: number = 1e-3;
+
+/** A way as it is played in some time. */
+interface ITrial {
+  /** Its time over the present one. */
+  readonly scale: number;
+
+  /** How fast its bank changes at most, degrees per second. */
+  readonly roll: number;
+
+  /** What it was asked to bank by. */
+  readonly bank: NonNullable<AutoMovieKinematicsPathPlaying.IProps["bank"]>;
 }

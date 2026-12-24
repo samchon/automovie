@@ -23,7 +23,12 @@ export function delivered(
   { grips: [grip, ...grips], holds, goes, raises, returns, ...blow }: Omit<AutoMovieMotionStriking.IBlow, "id" | "location">,
 ): Required<IActParts> {
   const back = returned(location, at("finish"), returns);
-  const strikes: AutoMovieMotionStrike.IStrike = { ...blow, id: "hits", location, from: at("begin") };
+  const strikes: AutoMovieMotionStrike.IStrike = {
+    ...blow,
+    id: "hits",
+    location,
+    from: at("begin"),
+  };
   return {
     moments: [...(["turn", "contact"] as const).map((name): StatementDraft => after(name, at(`hits/${name}`), 0)), after("finish", at("hits/end"), 0), back.end],
     // A blow that is called off still stands and holds its thing, and what may meet still does.
@@ -32,7 +37,10 @@ export function delivered(
       grip === undefined ? AutoMovieMotionStrike.strike(strikes) : AutoMovieMotionStrike.swing({ ...strikes, grips: [grip, ...grips], holds }),
     ],
     way: [
-      ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
+      ...raises.map((
+        place: AutoMovieMotionReach.IThrough.IPlace,
+        index: number,
+      ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, at("end"))),
       ...back.way,
     ],
   };

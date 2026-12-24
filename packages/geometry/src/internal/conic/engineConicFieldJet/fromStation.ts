@@ -1,6 +1,5 @@
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
-
 /**
  * Lift a station scalar `[value, ds, dss]` to a jet.
  *

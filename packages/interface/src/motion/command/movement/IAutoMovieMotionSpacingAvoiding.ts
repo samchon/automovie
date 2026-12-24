@@ -1,11 +1,11 @@
+import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieVector3 } from "../../../geometry/primitive/IAutoMovieVector3";
 import type { IAutoMovieMotionHumanResponse } from "../../human/templates/interaction/IAutoMovieMotionHumanResponse";
-import type { IAutoMoviePassageObstacle } from "../../../environment/IAutoMoviePassageObstacle";
 import type { IAutoMovieSteerCrowd } from "../../trajectory/IAutoMovieSteerCrowd";
-import type { IAutoMovieMotionSpacingPace } from "./IAutoMovieMotionSpacingPace";
-import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWalker";
 import type { IAutoMovieMotionCourse } from "./IAutoMovieMotionCourse";
 import type { IAutoMovieMotionMovementOccurrence } from "./IAutoMovieMotionMovementOccurrence";
+import type { IAutoMovieMotionSpacingPace } from "./IAutoMovieMotionSpacingPace";
+import type { IAutoMovieMotionSpacingWalker } from "./IAutoMovieMotionSpacingWalker";
 
 /**
  * Performers on foot who head for their own goals and avoid one another and the

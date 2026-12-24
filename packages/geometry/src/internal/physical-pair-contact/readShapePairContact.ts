@@ -297,7 +297,11 @@ function solveConvexPairContact(
   const dcy: number = frameB.centre.y - frameA.centre.y;
   const dcz: number = frameB.centre.z - frameA.centre.z;
   // Guard before rotation multiplication so wide separations cannot overflow binary64.
-  if (Math.abs(dcx) >= 1e140 || Math.abs(dcy) >= 1e140 || Math.abs(dcz) >= 1e140)
+  if (
+    Math.abs(dcx) >= 1e140 ||
+    Math.abs(dcy) >= 1e140 ||
+    Math.abs(dcz) >= 1e140
+  )
     return FALLBACK;
   const tx: number = a00 * dcx + a10 * dcy + a20 * dcz;
   const ty: number = a01 * dcx + a11 * dcy + a21 * dcz;
@@ -340,237 +344,230 @@ function solveConvexPairContact(
   const bPoints: Float64Array = work.bPoints;
   const supports: readonly IHullSegmentVertex[] = gjk.supports;
 
-    function support(
+  function support(
       dx: number,
       dy: number,
       dz: number,
       out: IHullSegmentVertex,
     ): void {
-      let ax: number = 0;
-      let ay: number = 0;
-      let az: number = 0;
-      let idA: number = 0;
-      if (coreA.kind === "hull") {
-        const coords: Float64Array = coreA.coords;
-        const count: number = coreA.count;
-        let most: number = -Infinity;
-        for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-          const along: number =
+    let ax: number = 0;
+    let ay: number = 0;
+    let az: number = 0;
+    let idA: number = 0;
+    if (coreA.kind === "hull") {
+      const coords: Float64Array = coreA.coords;
+      const count: number = coreA.count;
+      let most: number = -Infinity;
+      for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
+        const along: number =
             coords[o]! * dx + coords[o + 1]! * dy + coords[o + 2]! * dz;
-          if (along > most) {
-            most = along;
-            idA = i;
-          }
-        }
-        const base: number = idA * 3;
-        ax = coords[base]!;
-        ay = coords[base + 1]!;
-        az = coords[base + 2]!;
-      } else if (coreA.kind === "box") {
-        const sx: number = dx >= 0 ? 1 : -1;
-        const sy: number = dy >= 0 ? 1 : -1;
-        const sz: number = dz >= 0 ? 1 : -1;
-        ax = sx * coreA.hx;
-        ay = sy * coreA.hy;
-        az = sz * coreA.hz;
-        idA = (sx > 0 ? 1 : 0) | (sy > 0 ? 2 : 0) | (sz > 0 ? 4 : 0);
-      } else if (coreA.kind === "capsule") {
-        if (dy >= 0) {
-          ay = coreA.halfLength;
-          idA = 1;
-        } else {
-          ay = -coreA.halfLength;
-          idA = 0;
+        if (along > most) {
+          most = along;
+          idA = i;
         }
       }
-
-      const bdx: number = -(r00 * dx + r10 * dy + r20 * dz);
-      const bdy: number = -(r01 * dx + r11 * dy + r21 * dz);
-      const bdz: number = -(r02 * dx + r12 * dy + r22 * dz);
-      let bx: number = 0;
-      let by: number = 0;
-      let bz: number = 0;
-      let idB: number = 0;
-      if (coreB.kind === "hull") {
-        const coords: Float64Array = coreB.coords;
-        const count: number = coreB.count;
-        let most: number = -Infinity;
-        for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
-          const along: number =
-            coords[o]! * bdx + coords[o + 1]! * bdy + coords[o + 2]! * bdz;
-          if (along > most) {
-            most = along;
-            idB = i;
-          }
-        }
-        const base: number = idB * 3;
-        bx = coords[base]!;
-        by = coords[base + 1]!;
-        bz = coords[base + 2]!;
-      } else if (coreB.kind === "box") {
-        const sx: number = bdx >= 0 ? 1 : -1;
-        const sy: number = bdy >= 0 ? 1 : -1;
-        const sz: number = bdz >= 0 ? 1 : -1;
-        bx = sx * coreB.hx;
-        by = sy * coreB.hy;
-        bz = sz * coreB.hz;
-        idB = (sx > 0 ? 1 : 0) | (sy > 0 ? 2 : 0) | (sz > 0 ? 4 : 0);
-      } else if (coreB.kind === "capsule") {
-        if (bdy >= 0) {
-          by = coreB.halfLength;
-          idB = 1;
-        } else {
-          by = -coreB.halfLength;
-          idB = 0;
-        }
+      const base: number = idA * 3;
+      ax = coords[base]!;
+      ay = coords[base + 1]!;
+      az = coords[base + 2]!;
+    } else if (coreA.kind === "box") {
+      const sx: number = dx >= 0 ? 1 : -1;
+      const sy: number = dy >= 0 ? 1 : -1;
+      const sz: number = dz >= 0 ? 1 : -1;
+      ax = sx * coreA.hx;
+      ay = sy * coreA.hy;
+      az = sz * coreA.hz;
+      idA = (sx > 0 ? 1 : 0) | (sy > 0 ? 2 : 0) | (sz > 0 ? 4 : 0);
+    } else if (coreA.kind === "capsule") {
+      if (dy >= 0) {
+        ay = coreA.halfLength;
+        idA = 1;
+      } else {
+        ay = -coreA.halfLength;
+        idA = 0;
       }
-
-      const bAx: number = r00 * bx + r01 * by + r02 * bz + tx;
-      const bAy: number = r10 * bx + r11 * by + r12 * bz + ty;
-      const bAz: number = r20 * bx + r21 * by + r22 * bz + tz;
-      const offset: number = out.slot * 3;
-      aPoints[offset] = ax;
-      aPoints[offset + 1] = ay;
-      aPoints[offset + 2] = az;
-      bPoints[offset] = bAx;
-      bPoints[offset + 1] = bAy;
-      bPoints[offset + 2] = bAz;
-      out.vertex = idA;
-      out.end = idB;
-      out.w.x = ax - bAx;
-      out.w.y = ay - bAy;
-      out.w.z = az - bAz;
     }
 
-    const first: IHullSegmentVertex = supports[0]!;
-    const hasOffset: boolean = tx !== 0 || ty !== 0 || tz !== 0;
-    support(
-      hasOffset ? -tx : 1,
-      hasOffset ? -ty : 0,
-      hasOffset ? -tz : 0,
-      first,
-    );
-    let simplex: IHullSegmentSimplex = gjk.first;
-    let reduced: IHullSegmentSimplex = gjk.second;
-    isolateHullSegmentVertex(simplex, first);
-    let used: number = 1;
-    let v: IAutoMovieVector3 = first.w;
-    let maxSq: number = v.x * v.x + v.y * v.y + v.z * v.z;
+    const bdx: number = -(r00 * dx + r10 * dy + r20 * dz);
+    const bdy: number = -(r01 * dx + r11 * dy + r21 * dz);
+    const bdz: number = -(r02 * dx + r12 * dy + r22 * dz);
+    let bx: number = 0;
+    let by: number = 0;
+    let bz: number = 0;
+    let idB: number = 0;
+    if (coreB.kind === "hull") {
+      const coords: Float64Array = coreB.coords;
+      const count: number = coreB.count;
+      let most: number = -Infinity;
+      for (let i: number = 0, o: number = 0; i < count; ++i, o += 3) {
+        const along: number =
+            coords[o]! * bdx + coords[o + 1]! * bdy + coords[o + 2]! * bdz;
+        if (along > most) {
+          most = along;
+          idB = i;
+        }
+      }
+      const base: number = idB * 3;
+      bx = coords[base]!;
+      by = coords[base + 1]!;
+      bz = coords[base + 2]!;
+    } else if (coreB.kind === "box") {
+      const sx: number = bdx >= 0 ? 1 : -1;
+      const sy: number = bdy >= 0 ? 1 : -1;
+      const sz: number = bdz >= 0 ? 1 : -1;
+      bx = sx * coreB.hx;
+      by = sy * coreB.hy;
+      bz = sz * coreB.hz;
+      idB = (sx > 0 ? 1 : 0) | (sy > 0 ? 2 : 0) | (sz > 0 ? 4 : 0);
+    } else if (coreB.kind === "capsule") {
+      if (bdy >= 0) {
+        by = coreB.halfLength;
+        idB = 1;
+      } else {
+        by = -coreB.halfLength;
+        idB = 0;
+      }
+    }
 
-    function buildSeparated(
+    const bAx: number = r00 * bx + r01 * by + r02 * bz + tx;
+    const bAy: number = r10 * bx + r11 * by + r12 * bz + ty;
+    const bAz: number = r20 * bx + r21 * by + r22 * bz + tz;
+    const offset: number = out.slot * 3;
+    aPoints[offset] = ax;
+    aPoints[offset + 1] = ay;
+    aPoints[offset + 2] = az;
+    bPoints[offset] = bAx;
+    bPoints[offset + 1] = bAy;
+    bPoints[offset + 2] = bAz;
+    out.vertex = idA;
+    out.end = idB;
+    out.w.x = ax - bAx;
+    out.w.y = ay - bAy;
+    out.w.z = az - bAz;
+  }
+
+  const first: IHullSegmentVertex = supports[0]!;
+  const hasOffset: boolean = tx !== 0 || ty !== 0 || tz !== 0;
+  support(hasOffset ? -tx : 1, hasOffset ? -ty : 0, hasOffset ? -tz : 0, first);
+  let simplex: IHullSegmentSimplex = gjk.first;
+  let reduced: IHullSegmentSimplex = gjk.second;
+  isolateHullSegmentVertex(simplex, first);
+  let used: number = 1;
+  let v: IAutoMovieVector3 = first.w;
+  let maxSq: number = v.x * v.x + v.y * v.y + v.z * v.z;
+
+  function buildSeparated(
       finalSimplex: IHullSegmentSimplex,
       vx: number,
       vy: number,
       vz: number,
       vLen: number,
     ): IContactGjkOutcome {
-      let pAx: number = 0;
-      let pAy: number = 0;
-      let pAz: number = 0;
-      let pBx: number = 0;
-      let pBy: number = 0;
-      let pBz: number = 0;
-      for (let i: number = 0; i < finalSimplex.size; ++i) {
-        const w: number = finalSimplex.weights[i]!;
-        const off: number = finalSimplex.vertices[i]!.slot * 3;
-        pAx += w * aPoints[off]!;
-        pAy += w * aPoints[off + 1]!;
-        pAz += w * aPoints[off + 2]!;
-        pBx += w * bPoints[off]!;
-        pBy += w * bPoints[off + 1]!;
-        pBz += w * bPoints[off + 2]!;
-      }
-      const invLen: number = 1 / vLen;
-      const nlx: number = -vx * invLen;
-      const nly: number = -vy * invLen;
-      const nlz: number = -vz * invLen;
-      const wAx: number = pAx + nlx * radiusA;
-      const wAy: number = pAy + nly * radiusA;
-      const wAz: number = pAz + nlz * radiusA;
-      const wBx: number = pBx - nlx * radiusB;
-      const wBy: number = pBy - nly * radiusB;
-      const wBz: number = pBz - nlz * radiusB;
-      const cx: number = frameA.centre.x;
-      const cy: number = frameA.centre.y;
-      const cz: number = frameA.centre.z;
-      return {
-        kind: "separated",
-        contact: {
-          distance: vLen - radiusA - radiusB,
-          normal: {
-            x: a00 * nlx + a01 * nly + a02 * nlz,
-            y: a10 * nlx + a11 * nly + a12 * nlz,
-            z: a20 * nlx + a21 * nly + a22 * nlz,
-          },
-          pointA: {
-            x: cx + a00 * wAx + a01 * wAy + a02 * wAz,
-            y: cy + a10 * wAx + a11 * wAy + a12 * wAz,
-            z: cz + a20 * wAx + a21 * wAy + a22 * wAz,
-          },
-          pointB: {
-            x: cx + a00 * wBx + a01 * wBy + a02 * wBz,
-            y: cy + a10 * wBx + a11 * wBy + a12 * wBz,
-            z: cz + a20 * wBx + a21 * wBy + a22 * wBz,
-          },
-        },
-      };
+    let pAx: number = 0;
+    let pAy: number = 0;
+    let pAz: number = 0;
+    let pBx: number = 0;
+    let pBy: number = 0;
+    let pBz: number = 0;
+    for (let i: number = 0; i < finalSimplex.size; ++i) {
+      const w: number = finalSimplex.weights[i]!;
+      const off: number = finalSimplex.vertices[i]!.slot * 3;
+      pAx += w * aPoints[off]!;
+      pAy += w * aPoints[off + 1]!;
+      pAz += w * aPoints[off + 2]!;
+      pBx += w * bPoints[off]!;
+      pBy += w * bPoints[off + 1]!;
+      pBz += w * bPoints[off + 2]!;
     }
+    const invLen: number = 1 / vLen;
+    const nlx: number = -vx * invLen;
+    const nly: number = -vy * invLen;
+    const nlz: number = -vz * invLen;
+    const wAx: number = pAx + nlx * radiusA;
+    const wAy: number = pAy + nly * radiusA;
+    const wAz: number = pAz + nlz * radiusA;
+    const wBx: number = pBx - nlx * radiusB;
+    const wBy: number = pBy - nly * radiusB;
+    const wBz: number = pBz - nlz * radiusB;
+    const cx: number = frameA.centre.x;
+    const cy: number = frameA.centre.y;
+    const cz: number = frameA.centre.z;
+    return {
+      kind: "separated",
+      contact: {
+        distance: vLen - radiusA - radiusB,
+        normal: {
+          x: a00 * nlx + a01 * nly + a02 * nlz,
+          y: a10 * nlx + a11 * nly + a12 * nlz,
+          z: a20 * nlx + a21 * nly + a22 * nlz,
+        },
+        pointA: {
+          x: cx + a00 * wAx + a01 * wAy + a02 * wAz,
+          y: cy + a10 * wAx + a11 * wAy + a12 * wAz,
+          z: cz + a20 * wAx + a21 * wAy + a22 * wAz,
+        },
+        pointB: {
+          x: cx + a00 * wBx + a01 * wBy + a02 * wBz,
+          y: cy + a10 * wBx + a11 * wBy + a12 * wBz,
+          z: cz + a20 * wBx + a21 * wBy + a22 * wBz,
+        },
+      },
+    };
+  }
 
-    for (let step: number = 0; step < 64; ++step) {
-      const vx: number = v.x;
-      const vy: number = v.y;
-      const vz: number = v.z;
-      const vv: number = vx * vx + vy * vy + vz * vz;
-      if (vv > maxSq) maxSq = vv;
-      const overlapSq: number = 1e-28 * (maxSq > 1e-300 ? maxSq : 1e-300);
-      if (vv <= overlapSq) return OVERLAPPING;
+  for (let step: number = 0; step < 64; ++step) {
+    const vx: number = v.x;
+    const vy: number = v.y;
+    const vz: number = v.z;
+    const vv: number = vx * vx + vy * vy + vz * vz;
+    if (vv > maxSq) maxSq = vv;
+    const overlapSq: number = 1e-28 * (maxSq > 1e-300 ? maxSq : 1e-300);
+    if (vv <= overlapSq) return OVERLAPPING;
 
-      let free: number = 0;
-      while ((used & (1 << free)) !== 0) ++free;
-      const next: IHullSegmentVertex = supports[free]!;
-      support(-vx, -vy, -vz, next);
+    let free: number = 0;
+    while ((used & (1 << free)) !== 0) ++free;
+    const next: IHullSegmentVertex = supports[free]!;
+    support(-vx, -vy, -vz, next);
 
-      const nSq: number =
+    const nSq: number =
         next.w.x * next.w.x + next.w.y * next.w.y + next.w.z * next.w.z;
-      if (nSq > maxSq) maxSq = nSq;
+    if (nSq > maxSq) maxSq = nSq;
 
-      const vDotW: number =
+    const vDotW: number =
         vx * next.w.x + vy * next.w.y + vz * next.w.z;
-      if (vv - vDotW <= 1e-14 * vv)
+    if (vv - vDotW <= 1e-14 * vv)
         return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
 
-      let duplicate: boolean = false;
-      for (let i: number = 0; i < simplex.size; ++i) {
-        const prior: IHullSegmentVertex = simplex.vertices[i]!;
-        if (prior.vertex === next.vertex && prior.end === next.end) {
-          duplicate = true;
-          break;
-        }
+    let duplicate: boolean = false;
+    for (let i: number = 0; i < simplex.size; ++i) {
+      const prior: IHullSegmentVertex = simplex.vertices[i]!;
+      if (prior.vertex === next.vertex && prior.end === next.end) {
+        duplicate = true;
+        break;
       }
-      if (duplicate) {
-        if (vDotW > 0)
-          return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
-        return FALLBACK;
-      }
-
-      simplex.vertices[simplex.size++] = next;
-      if (!reduceHullSegmentSimplex(simplex, reduced, gjk)) return OVERLAPPING;
-      const u: IAutoMovieVector3 = combineHullSegmentSimplex(reduced, gjk.ray);
-      const uu: number = u.x * u.x + u.y * u.y + u.z * u.z;
-      if (uu >= vv) {
-        --simplex.size;
-        if (vDotW > 0)
-          return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
-        return FALLBACK;
-      }
-
-      const previous: IHullSegmentSimplex = simplex;
-      simplex = reduced;
-      reduced = previous;
-      v = u;
-      used = 0;
-      for (let i: number = 0; i < simplex.size; ++i)
-        used |= 1 << simplex.vertices[i]!.slot;
     }
-    return FALLBACK;
+    if (duplicate) {
+      if (vDotW > 0) return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
+      return FALLBACK;
+    }
+
+    simplex.vertices[simplex.size++] = next;
+    if (!reduceHullSegmentSimplex(simplex, reduced, gjk)) return OVERLAPPING;
+    const u: IAutoMovieVector3 = combineHullSegmentSimplex(reduced, gjk.ray);
+    const uu: number = u.x * u.x + u.y * u.y + u.z * u.z;
+    if (uu >= vv) {
+      --simplex.size;
+      if (vDotW > 0) return buildSeparated(simplex, vx, vy, vz, Math.sqrt(vv));
+      return FALLBACK;
+    }
+
+    const previous: IHullSegmentSimplex = simplex;
+    simplex = reduced;
+    reduced = previous;
+    v = u;
+    used = 0;
+    for (let i: number = 0; i < simplex.size; ++i)
+        used |= 1 << simplex.vertices[i]!.slot;
+  }
+  return FALLBACK;
 }

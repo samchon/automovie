@@ -11,8 +11,6 @@ import { GOLF_CLUB_REFERENCE } from "./GOLF_CLUB_REFERENCE";
 import { GOLF_CLUB_UNITS } from "./GOLF_CLUB_UNITS";
 import { declareGolfClub } from "./declareGolfClub";
 
-type Dimension = AutoMovieArchetypeGolfClub.Dimension;
-
 /** Declare a golf club. */
 export function createGolfClubArchetype(
   params: AutoMovieArchetypeGolfClub.IParams,
@@ -101,3 +99,5 @@ export function createGolfClubArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeGolfClub.Dimension;

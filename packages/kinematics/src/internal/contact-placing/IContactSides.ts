@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedFrameFixed, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 /** Which frame of a relation is the end of a chain, and which one it stands on. */
 export interface IContactSides {

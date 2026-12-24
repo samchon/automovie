@@ -1,14 +1,17 @@
 import type {
   IAutoMovieBoneBuffer,
+  IAutoMovieOrientedPlane,
   IAutoMovieQuaternion,
   IAutoMovieRigSweep,
   IAutoMovieSweep,
-  IAutoMovieOrientedPlane,
   IAutoMovieSweepSection,
   IAutoMovieSweepSurface,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
+import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
 import { overflowsBinary64 } from "../binary64/overflowsBinary64";
 import { multiplyQuaternionRows } from "../quaternion-rows/multiplyQuaternionRows";
 import { normalizeQuaternionRow } from "../quaternion-rows/normalizeQuaternionRow";
@@ -24,9 +27,6 @@ import { compileSweep } from "./compileSweep";
 import { orientSweep } from "./orientSweep";
 import { sampleParameterSweep } from "./sampleParameterSweep";
 import { transportSweepSpine } from "./transportSweepSpine";
-import type { IAutoMovieSweepOrientation } from "../../geometry/sweep/IAutoMovieSweepOrientation";
-import type { IAutoMovieSweepTransport } from "../../geometry/sweep/IAutoMovieSweepTransport";
-import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 /** Prepare a sweep rig open for sample registration. */
 export function rigSweep(props: IAutoMovieRigSweep.IProps): IAutoMovieSweepRig {

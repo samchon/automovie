@@ -9,9 +9,6 @@ import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { LANDMINE_UNITS } from "./LANDMINE_UNITS";
 
-type Affordance = AutoMovieArchetypeLandmine.Affordance;
-type Dimension = AutoMovieArchetypeLandmine.Dimension;
-
 /**
  * A tube on a pivot that holds one end of a bar.
  *
@@ -157,3 +154,6 @@ export function createLandmine(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeLandmine.Affordance;
+
+type Dimension = AutoMovieArchetypeLandmine.Dimension;

@@ -1,5 +1,3 @@
-export * from "./devices";
-export * from "./worn";
 export * from "./AutoMovieArchetypeCamera";
 export * from "./AutoMovieArchetypeDesktopKeyboard";
 export * from "./AutoMovieArchetypeDevice";
@@ -10,3 +8,5 @@ export * from "./AutoMovieArchetypeRadio";
 export * from "./AutoMovieArchetypeRemote";
 export * from "./AutoMovieArchetypeTablet";
 export * from "./AutoMovieArchetypeWatch";
+export * from "./devices";
+export * from "./worn";

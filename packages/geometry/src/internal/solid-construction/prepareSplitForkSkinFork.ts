@@ -1,6 +1,13 @@
-import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionSplitSeam,
+} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
+import { AutoMovieGeometrySolidVector as V } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import type { IPrepareSplitForkSkinFork } from "./IPrepareSplitForkSkinFork";
 import type { IPrepareSplitForkSkinReading } from "./IPrepareSplitForkSkinReading";
 import type { PrepareSplitForkSkinJet } from "./PrepareSplitForkSkinJet";
@@ -8,10 +15,6 @@ import type { PrepareSplitForkSkinPair } from "./PrepareSplitForkSkinPair";
 import type { PrepareSplitForkSkinVec } from "./PrepareSplitForkSkinVec";
 import { prepareSplitForkSkinExtend } from "./prepareSplitForkSkinExtend";
 import { prepareSplitForkSkinInvalid } from "./prepareSplitForkSkinInvalid";
-import type {
-  IAutoMovieConstructionSplitSeam,
-} from "../../geometry/construction/IAutoMovieConstructionSplitSeam";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 
 export function prepareSplitForkSkinFork(
   host: IAutoMovieSolidSurface,

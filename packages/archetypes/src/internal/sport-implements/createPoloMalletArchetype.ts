@@ -8,8 +8,6 @@ import { POLO_MALLET_REFERENCE } from "./POLO_MALLET_REFERENCE";
 import { POLO_MALLET_UNITS } from "./POLO_MALLET_UNITS";
 import { declarePoloMallet } from "./declarePoloMallet";
 
-type Dimension = AutoMovieArchetypePoloMallet.Dimension;
-
 /** Declare a polo mallet. */
 export function createPoloMalletArchetype(
   params: AutoMovieArchetypePoloMallet.IParams,
@@ -66,3 +64,5 @@ export function createPoloMalletArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypePoloMallet.Dimension;

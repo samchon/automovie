@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieQuaternion as Rotation, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieQuaternion as Rotation,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ITouchPull } from "./ITouchPull";
 
@@ -25,47 +31,71 @@ const NONE: Vector = { x: 0, y: 0, z: 0 };
  *
  * @returns The turn, and the way of the hips' middle in the world.
  */
-export function solveHipHinge({ pivot, trunk, legs, demands }: solveHipHinge.IProps): solveHipHinge.ISolution {
-  const near: readonly ITouchPull.IDemand[] = demands.filter(({ within }) => within > 0);
-  const exact: readonly ITouchPull.IDemand[] = demands.filter(({ within }) => within === 0);
+export function solveHipHinge(
+  { pivot, trunk, legs, demands }: solveHipHinge.IProps,
+): solveHipHinge.ISolution {
+  const near: readonly ITouchPull.IDemand[] = demands.filter(
+    ({ within }) => within > 0,
+  );
+  const exact: readonly ITouchPull.IDemand[] = demands.filter(
+    ({ within }) => within === 0,
+  );
   // The trunk moves its own mass. The pelvis moves all of it but half of what the legs weigh.
-  const answer: number = trunk ? Math.min(trunk.share / (trunk.share + (1 - trunk.share) / 2),
-    ANSWER * Math.min(...demands.map(({ from }) => V.distance(from, pivot))) / V.distance(trunk.centre, pivot)) : 0;
+  const answer: number = trunk
+    ? Math.min(
+        trunk.share / (trunk.share + (1 - trunk.share) / 2),
+        ANSWER * Math.min(...demands.map(({ from }) => V.distance(from, pivot))) / V.distance(trunk.centre, pivot),
+      )
+    : 0;
   let rotation: Rotation = Q.identity();
   let shift: Vector = NONE;
   /** How far the hips come along to a place above the arc. */
   let along: Vector = NONE;
   for (let pass: number = 0; pass < PASSES; ++pass) {
-    const turned = (point: Vector): Vector => Q.rotateVector(rotation, V.subtract(point, pivot));
+    const turned = (point: Vector): Vector => Q.rotateVector(
+      rotation,
+      V.subtract(point, pivot),
+    );
     let sway: Vector = NONE;
     if (trunk) {
-      const way: Vector = V.horizontal(V.subtract(turned(trunk.centre), V.subtract(trunk.centre, pivot)));
+      const way: Vector = V.horizontal(
+        V.subtract(turned(trunk.centre), V.subtract(trunk.centre, pivot)),
+      );
       const mass: number = trunk.share * V.length(way);
-      if (mass > trunk.room) sway = V.scale(way, -answer * (1 - trunk.room / mass));
+      if (mass > trunk.room)
+        sway = V.scale(way, -answer * (1 - trunk.room / mass));
     }
     let sink: number = 0;
     for (const { hip, ankle, length } of legs) {
       const at: Vector = V.add(V.add(V.add(pivot, sway), along), turned(hip));
       const flat: number = V.horizontalDistance(at, ankle);
-      sink = Math.max(sink, at.y - ankle.y - Math.sqrt(Math.max(0, length * length - flat * flat)));
+      sink =
+        Math.max(sink, at.y - ankle.y - Math.sqrt(Math.max(0, length * length - flat * flat)));
     }
 
     // Distances that are too long are closed together, so none of them turns the trunk aside.
     const turns: Vector[] = [];
     for (const { from, to, within } of near) {
       const arm: Vector = turned(from);
-      const way: Vector = V.subtract(to, V.add(V.add(pivot, along), { ...sway, y: -sink }));
+      const way: Vector = V.subtract(
+        to,
+        V.add(V.add(pivot, along), { ...sway, y: -sink }),
+      );
       const far: number = V.length(way);
       if (V.distance(arm, way) <= within || !(far > 0)) continue;
       const radius: number = V.length(arm);
-      const reach: number = Math.min(radius, (radius * radius + far * far - within * within) / (2 * far));
+      const reach: number = Math.min(
+        radius,
+        (radius * radius + far * far - within * within) / (2 * far),
+      );
       const ahead: Vector = V.scale(way, 1 / far);
       const aside: Vector = V.addScaled(arm, ahead, -V.dot(arm, ahead));
       const wide: number = V.length(aside);
       if (wide > 0) turns.push(between(arm,
         V.addScaled(V.scale(ahead, reach), aside, Math.sqrt(Math.max(0, radius * radius - reach * reach)) / wide)));
     }
-    if (turns.length) rotation = turn(V.scale(turns.reduce(V.add), 1 / turns.length), rotation);
+    if (turns.length)
+      rotation = turn(V.scale(turns.reduce(V.add), 1 / turns.length), rotation);
 
     along = NONE;
     for (const { from, to } of exact) {
@@ -73,12 +103,14 @@ export function solveHipHinge({ pivot, trunk, legs, demands }: solveHipHinge.IPr
       const radius: number = V.length(arm);
       let way: Vector = V.subtract(to, V.add(pivot, { ...sway, y: -sink }));
       const flat: number = V.length(V.horizontal(way));
-      const over: number = Math.sqrt(Math.max(0, radius * radius - flat * flat)) - way.y;
+      const over: number = Math.sqrt(Math.max(0, radius * radius - flat * flat)) -
+        way.y;
       if (over > 0) {
         sink += over;
         way = { ...way, y: way.y + over };
       } else if (flat > 0) {
-        along = V.scale(V.horizontal(way), 1 - Math.sqrt(Math.max(0, radius * radius - way.y * way.y)) / flat);
+        along =
+          V.scale(V.horizontal(way), 1 - Math.sqrt(Math.max(0, radius * radius - way.y * way.y)) / flat);
         way = V.subtract(way, along);
       }
       rotation = turn(between(arm, way), rotation);
@@ -116,9 +148,13 @@ export namespace solveHipHinge {
 function between(from: Vector, to: Vector): Vector {
   const axis: Vector = V.cross(from, to);
   const sine: number = V.length(axis);
-  return sine > 0 ? V.scale(axis, Math.atan2(sine, V.dot(from, to)) / sine) : NONE;
+  return sine > 0
+    ? V.scale(axis, Math.atan2(sine, V.dot(from, to)) / sine)
+    : NONE;
 }
 
 function turn(way: Vector, rotation: Rotation): Rotation {
-  return Q.normalize(Q.multiply(Q.prepareAxisAngle(way)(V.length(way) / Q.DEG2RAD), rotation));
+  return Q.normalize(
+    Q.multiply(Q.prepareAxisAngle(way)(V.length(way) / Q.DEG2RAD), rotation),
+  );
 }

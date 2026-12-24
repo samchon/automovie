@@ -1,4 +1,5 @@
 import { type IAutoMovieVector3 } from "@automovie/interface";
+
 import { roundMotionKeyFraction } from "../exact-polynomials/motionKeyFraction";
 import { type IPoint } from "./IPoint";
 

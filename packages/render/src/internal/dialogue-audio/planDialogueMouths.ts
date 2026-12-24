@@ -42,11 +42,18 @@ export function planDialogueMouths(
     );
     if (bound.length === 0) continue;
 
-    const levels: Float64Array = AutoMovieFilmSound.dialogueFrameLevels(clock, entry.line, entry.samples);
+    const levels: Float64Array = AutoMovieFilmSound.dialogueFrameLevels(
+      clock,
+      entry.line,
+      entry.samples,
+    );
     // A crowd that shares the usual range shares one envelope.
     const jaws: Map<IAutoMovieDialogueActivityRange | undefined, number[]> = new Map();
-    function jawOf(range: IAutoMovieDialogueActivityRange | undefined): number[] {
-      const jaw: number[] = jaws.get(range) ?? AutoMovieFilmSound.dialogueEnvelopeJaws(levels, range);
+    function jawOf(
+      range: IAutoMovieDialogueActivityRange | undefined,
+    ): number[] {
+      const jaw: number[] = jaws.get(range) ??
+        AutoMovieFilmSound.dialogueEnvelopeJaws(levels, range);
       jaws.set(range, jaw);
       return jaw;
     }

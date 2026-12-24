@@ -1,18 +1,6 @@
 import type { ILooseSystem } from "./ILooseSystem";
 import { addBlock } from "./addBlock";
 
-/** How a number that a pull works on grows with one node of the system. */
-interface IMoved {
-  /** Number of the node, or -1 for a point that is led. */
-  readonly node: number;
-
-  /** Number of the point, or -1 for a rigid body. */
-  readonly point: number;
-
-  /** Its change for each number of the node. */
-  readonly numbers: readonly number[];
-}
-
 /**
  * Let a pull act against the growth of one number that several nodes move.
  *
@@ -41,13 +29,46 @@ export function addMoves(
   if (stiffness !== 0)
     for (const one of pushed)
       for (const other of moves)
-        addBlock(system, one.node, other.node, one.numbers.flatMap((value) => other.numbers.map((more) => value * more)), stiffness);
+        addBlock(system, one.node, other.node, one.numbers.flatMap((value) => other.numbers.map((
+          more,
+        ) => value * more)), stiffness);
   if (!condition) return;
   const { node, row, miss, give } = condition;
   const size: number = sizes[node];
-  const unit: readonly number[] = Array.from({ length: size }, (_, at) => (at === row ? 1 : 0));
+  const unit: readonly number[] = Array.from(
+    { length: size },
+    (_, at) => (at === row ? 1 : 0),
+  );
   right[starts[node] + row] -= miss - give * pull;
-  addBlock(system, node, node, unit.flatMap((value) => unit.map((more) => value * more)), -give);
-  for (const { node: one, numbers } of moves) addBlock(system, node, one, unit.flatMap((value) => numbers.map((more) => value * more)), 1);
-  for (const { node: one, numbers } of pushed) addBlock(system, one, node, numbers.flatMap((value) => unit.map((more) => value * more)), 1);
+  addBlock(
+    system,
+    node,
+    node,
+    unit.flatMap((value) => unit.map((more) => value * more)),
+    -give,
+  );
+  for (const { node: one, numbers } of moves)
+    addBlock(system, node, one, unit.flatMap((
+    value,
+  ) => numbers.map((
+    more,
+  ) => value * more)), 1);
+  for (const { node: one, numbers } of pushed)
+    addBlock(system, one, node, numbers.flatMap((
+    value,
+  ) => unit.map((
+    more,
+  ) => value * more)), 1);
+}
+
+/** How a number that a pull works on grows with one node of the system. */
+interface IMoved {
+  /** Number of the node, or -1 for a point that is led. */
+  readonly node: number;
+
+  /** Number of the point, or -1 for a rigid body. */
+  readonly point: number;
+
+  /** Its change for each number of the node. */
+  readonly numbers: readonly number[];
 }

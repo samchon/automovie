@@ -1,8 +1,6 @@
 import { AutoMovieGeometryValidationDiagnosticsOperations as Diagnostics } from "@automovie/geometry";
 import type { IAutoMovieViolationCollector } from "@automovie/interface";
 
-
-
 /**
  * Check nonnegative endpoints and strict end-after-start ordering; null
  * end is unbounded. Scalar checks append their own findings without mutating
@@ -23,7 +21,14 @@ export function window(
     out.items,
   );
   if (end === null) return;
-  Diagnostics.validateRange(end, `${path}.end`, 0, Infinity, "activity end", out.items);
+  Diagnostics.validateRange(
+    end,
+    `${path}.end`,
+    0,
+    Infinity,
+    "activity end",
+    out.items,
+  );
   if (end <= start)
     out.push(
       "range",

@@ -23,11 +23,29 @@ export function placeHeldBearers(
   at: number,
   habit: boolean,
 ): { readonly about: Vector; readonly contacts: readonly ILevelContact[]; readonly holds: readonly Vector[] } {
-  const read = ({ x, y, z }: ILevelPolynomials): Vector => ({ x: readPolynomial(x, at), y: readPolynomial(y, at), z: readPolynomial(z, at) });
+  const read = ({ x, y, z }: ILevelPolynomials): Vector => ({
+    x: readPolynomial(x, at),
+    y: readPolynomial(y, at),
+    z: readPolynomial(z, at),
+  });
   const about: Vector = read(piece.about);
   return {
     about,
-    contacts: placeMassContacts(level, { phase: piece.phase, begin: piece.begin, length: piece.end - piece.begin }, at, habit),
-    holds: piece.holds.map((hold) => V.subtract(read(cutLevelCurve(hold.at, piece, level.turn, level.set)), about)),
+    contacts: placeMassContacts(
+      level,
+      {
+        phase: piece.phase,
+        begin: piece.begin,
+        length: piece.end - piece.begin,
+      },
+      at,
+      habit,
+    ),
+    holds: piece.holds.map((hold) =>
+      V.subtract(
+        read(cutLevelCurve(hold.at, piece, level.turn, level.set)),
+        about,
+      ),
+    ),
   };
 }

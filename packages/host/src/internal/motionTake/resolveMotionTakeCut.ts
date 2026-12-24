@@ -31,7 +31,9 @@ export function resolveMotionTakeCut(
     ...(prepared.warnings ?? []),
   ];
   if (!prepared.success) return { ...prepared, warnings };
-  const cut: AutoMovieHostMotionTake.ICutTimeline = { production: prepared.value };
+  const cut: AutoMovieHostMotionTake.ICutTimeline = {
+    production: prepared.value,
+  };
   const anchored: ReturnType<IAutoMovieCompilerFilm["anchor"]> =
     compiler.film.anchor(
       {
@@ -46,7 +48,11 @@ export function resolveMotionTakeCut(
   return anchored.success
     ? {
         success: true,
-        value: { ...cut, occurrence: anchored.value, anchor: anchored.value.saved },
+        value: {
+          ...cut,
+          occurrence: anchored.value,
+          anchor: anchored.value.saved,
+        },
         warnings,
       }
     : { ...anchored, value: cut, warnings };

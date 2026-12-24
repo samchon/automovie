@@ -1,13 +1,14 @@
-import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryPhysicalJointChartOperations } from "../../operations/AutoMovieGeometryPhysicalJointChartOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import type { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
 import type {
   IAutoMoviePhysicalJoint,
   IAutoMoviePhysicalJointAxis,
   IAutoMovieQuaternion,
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
+
+import type { AutoMovieGeometrySwingTwistRange } from "../../kinematics/joint/AutoMovieGeometrySwingTwistRange";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometryPhysicalJointChartOperations } from "../../operations/AutoMovieGeometryPhysicalJointChartOperations";
 
 const prepareProjectSwingTwist = AutoMovieGeometryKinematicsOperations.prepareProjectSwingTwist;
 const prepareJointChartCompose = AutoMovieGeometryPhysicalJointChartOperations.prepareJointChartCompose;

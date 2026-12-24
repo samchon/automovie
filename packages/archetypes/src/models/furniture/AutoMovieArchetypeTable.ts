@@ -4,11 +4,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { TABLE_REFERENCE } from "../../internal/table-geometry/TABLE_REFERENCE";
 import { TABLE_SIZES } from "../../internal/table-geometry/TABLE_SIZES";
 import { TABLE_UNITS } from "../../internal/table-geometry/TABLE_UNITS";
 import { createTableArchetype } from "../../internal/table-geometry/createTableArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Creates tables and counters with named work surfaces and edges. */
 export namespace AutoMovieArchetypeTable {

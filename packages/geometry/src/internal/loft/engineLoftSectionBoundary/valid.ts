@@ -1,7 +1,6 @@
-
-import { chained } from "./chained";
 import type { IAutoMovieLoftViewRead } from "../../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieViewSectionField } from "../../../geometry/loft/IAutoMovieViewSectionField";
+import { chained } from "./chained";
 
 /**
  * Tell whether inputs carry admitted scalar second-order jets.

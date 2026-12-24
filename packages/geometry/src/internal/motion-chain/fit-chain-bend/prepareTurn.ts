@@ -1,5 +1,6 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IAutoMovieQuaternion } from "@automovie/interface";
+
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 
 /**
  * A reader of the squared-radian turn from a raw candidate rotation to the

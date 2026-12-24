@@ -1,4 +1,10 @@
-import type { IAutoMovieCoordinateReference, IAutoMovieInstantNamed, IAutoMovieStagingGroup, IAutoMovieStagingNumber, IAutoMovieStagingPace } from "@automovie/interface";
+import type {
+  IAutoMovieCoordinateReference,
+  IAutoMovieInstantNamed,
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingNumber,
+  IAutoMovieStagingPace,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../internal/statement/StatementDraft";
 import { act } from "../../internal/statement/act";
@@ -47,7 +53,10 @@ export namespace AutoMovieMotionVehicleCabin {
   }
 
   /** Something that points between two beats. */
-  export interface IAim extends Omit<AutoMovieMotionReach.ILook, keyof IAutoMovieMotionStart | "lasts">, AutoMovieMotionPassage.ICourse.ISpan {}
+  export interface IAim
+    extends
+      Omit<AutoMovieMotionReach.ILook, keyof IAutoMovieMotionStart | "lasts">,
+      AutoMovieMotionPassage.ICourse.ISpan {}
 
   /** Work at controls. */
   export interface IOperate extends IAutoMovieMotionStart {
@@ -93,11 +102,17 @@ export namespace AutoMovieMotionVehicleCabin {
         lasting: borne({ bearings, balanced: [] }, at("end")),
         way: [
           AutoMovieMotionPassage.course({ ...goes, id: "goes", location, from: at("begin") }),
-          ...drives.map(({ coordinate: { body, of, axis }, values, pace }: IDriven, index: number): StatementDraft => ({
+          ...drives.map((
+            { coordinate: { body, of, axis }, values, pace }: IDriven,
+            index: number,
+          ): StatementDraft => ({
             type: "keys", id: `drives${index}`, body, pace,
             keys: values.map(({ beat, value }: IDriven.IValue) => ({ at: beatOf(beat), values: [stated({ of, axis, value })] })),
           })),
-          ...aims.map(({ from, to, ...look }: IAim, index: number): StatementDraft =>
+          ...aims.map((
+            { from, to, ...look }: IAim,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionReach.look({ ...look, id: `aims${index}`, location, from: beatOf(from), lasts: to === null ? null : beatOf(to) })),
           ...back.way,
         ],

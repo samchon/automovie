@@ -1,13 +1,13 @@
-import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
-import { gradeOcclusion } from "./gradeOcclusion";
 import type { IAutoMovieCameraInspection } from "@automovie/interface";
 import { Box3, Frustum, Matrix4, Mesh, Plane } from "three";
 
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
+import { updateWorldPlacement } from "../scene-assembly/updateWorldPlacement";
 import type { IPreparedCameraSubject } from "./IPreparedCameraSubject";
 import { boundCameraSubject } from "./boundCameraSubject";
 import { copyCameraSubjectBox } from "./copyCameraSubjectBox";
 import { crossesFrustumPlane } from "./crossesFrustumPlane";
+import { gradeOcclusion } from "./gradeOcclusion";
 import { hasStockCameraBounds } from "./hasStockCameraBounds";
 import { isDisplayed } from "./isDisplayed";
 import { listCameraSubjectMeshes } from "./listCameraSubjectMeshes";

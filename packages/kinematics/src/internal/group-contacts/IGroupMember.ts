@@ -22,7 +22,10 @@ export interface IGroupMember {
     readonly physical: IAutoMoviePhysicalShape;
     readonly speed: number;
   }[];
-  readonly rates: (bone: Bone, radius: number) => { speed: number; spin: number } | null;
+  readonly rates: (
+    bone: Bone,
+    radius: number,
+  ) => { speed: number; spin: number } | null;
   readonly sample: (time: number) => ReturnType<IGroupTrack["sample"]>;
   offset: IAutoMovieVector3;
 }

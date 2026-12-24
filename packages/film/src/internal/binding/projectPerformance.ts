@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompilerQueryContext, IAutoMovieCompilerSelection, IAutoMovieMotionPerformance, IAutoMovieMotionSpawn,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerSelection,
+  IAutoMovieMotionPerformance,
+  IAutoMovieMotionSpawn,
 } from "@automovie/interface";
 
 import type { IBinding } from "./IBinding";
@@ -18,8 +21,16 @@ export function projectPerformance(
   // A placed performer takes its model from the environment. A prop may have none.
   function select(type: "performer" | "prop", id: string,
     use: IAutoMovieCompilerQueryContext.IData<IAutoMovieMotionSpawn["subject"]>): void {
-    const target: IBinding.Subject = use.type === "reference" ? use.target : use.type;
-    models.push({ id, selection: findScope(context, target, use, [...eachOwner(selection), { type, id }]) });
+    const target: IBinding.Subject = use.type === "reference"
+      ? use.target
+      : use.type;
+    models.push({
+      id,
+      selection: findScope(context, target, use, [
+        ...eachOwner(selection),
+        { type, id },
+      ]),
+    });
   }
   for (const { id, source } of member.field("performers")!.value) {
     performers.push(id);

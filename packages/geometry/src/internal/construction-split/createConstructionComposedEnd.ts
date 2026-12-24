@@ -1,5 +1,12 @@
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionComposedEnd,
+} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { bracketedMinimum } from "../numeric-search/bracketedSearch/bracketedMinimum";
@@ -10,9 +17,6 @@ import type { CreateConstructionComposedEndV2 } from "./CreateConstructionCompos
 import type { ICreateConstructionComposedEndCut } from "./ICreateConstructionComposedEndCut";
 import type { ICreateConstructionComposedEndNearestItem } from "./ICreateConstructionComposedEndNearestItem";
 import type { ICreateConstructionComposedEndNext } from "./ICreateConstructionComposedEndNext";
-import type {
-  IAutoMovieConstructionComposedEnd,
-} from "../../geometry/construction/IAutoMovieConstructionComposedEnd";
 
 export function createConstructionComposedEnd(
   input: IAutoMovieConstructionComposedEnd.IInput,
@@ -50,7 +54,10 @@ export function createConstructionComposedEnd(
     return refuseGeometry("construction", "the end plane has no normal");
   // Bound after the refusal, so the hoisted readers below see a present axis.
   const e1: AutoMovieVector3Tuple = axis;
-  const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(normal, e1);
+  const e2: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.cross(
+    normal,
+    e1,
+  );
   function flat(p: AutoMovieVector3Tuple): CreateConstructionComposedEndV2 {
     return [
       AutoMovieGeometrySolidVector.dot(

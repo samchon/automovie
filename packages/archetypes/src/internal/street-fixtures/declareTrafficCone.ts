@@ -15,12 +15,6 @@ import { touching } from "../contact-surfaces/touching";
 import { circleOutline } from "../device-parts/circleOutline";
 import { extrudedPart } from "../device-parts/extrudedPart";
 
-type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-const ORANGE: string = "#ff6a13";
-const WHITE: string = "#f2f2f2";
-
 /**
  * A tapered shell with white collars round it, open below through its square
  * foot plate, so cones nest.
@@ -68,7 +62,8 @@ export function declareTrafficCone(
   let reached: Value = 0;
   for (const [from, to] of collars) {
     // Two collars that meet, or one at the tip, leave no orange between.
-    if (from !== reached) bands.push({ from: reached, to: from, color: ORANGE });
+    if (from !== reached)
+      bands.push({ from: reached, to: from, color: ORANGE });
     bands.push({ from, to, color: WHITE });
     reached = to;
   }
@@ -139,3 +134,9 @@ export function declareTrafficCone(
     },
   };
 }
+type Dimension = AutoMovieArchetypeStreetFixture.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+const ORANGE: string = "#ff6a13";
+
+const WHITE: string = "#f2f2f2";

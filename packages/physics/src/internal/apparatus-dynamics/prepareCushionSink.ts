@@ -27,14 +27,19 @@ export function prepareCushionSink(
   const rest: number = gravity / (pulse * pulse);
   const slope: number = speed - pulse * rest;
   // A slower body than this only creeps down to the static depth.
-  const deepest: number = slope > 0 ? rest + (slope / pulse) * Math.exp(-speed / slope) : rest;
+  const deepest: number = slope > 0
+    ? rest + (slope / pulse) * Math.exp(-speed / slope)
+    : rest;
   return {
     deepest,
     rest,
     at(second) {
       const decay: number = Math.exp(-pulse * second);
       const offset: number = slope * second - rest;
-      return { depth: rest + offset * decay, speed: (slope - pulse * offset) * decay };
+      return {
+        depth: rest + offset * decay,
+        speed: (slope - pulse * offset) * decay,
+      };
     },
     drift(second) {
       const decay: number = Math.exp(-pulse * second);

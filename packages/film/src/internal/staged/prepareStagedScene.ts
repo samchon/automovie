@@ -1,7 +1,13 @@
 import type {
-  IAutoMovieCompilerRequest, IAutoMovieEnvironment, IAutoMovieStagedSample, IAutoMovieVector3,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironment,
+  IAutoMovieStagedSample,
+  IAutoMovieVector3,
 } from "@automovie/interface";
-import { AutoMovieKinematicsMotionNaming, AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
+import {
+  AutoMovieKinematicsMotionNaming,
+  AutoMovieKinematicsMotionPlaying,
+} from "@automovie/kinematics";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -40,14 +46,24 @@ export function prepareStagedScene(
   radius: number | null,
 ): IFilmResult<IStagedScene, IStagedScene | null> {
   const { selection, tolerance, replaces } = staging;
-  const compiled: ReturnType<typeof request.staging.compile> = request.staging.compile({ staging: selection });
-  if (!compiled.value) return { success: false, value: null, errors: (compiled.success ? [] : compiled.errors).map((cause) =>
+  const compiled: ReturnType<typeof request.staging.compile> = request.staging.compile(
+    { staging: selection },
+  );
+  if (!compiled.value) return { success: false, value: null, errors: (compiled.success ? [] : compiled.errors).map((
+    cause,
+  ) =>
     causedFinding("film.prepare", cause.kind === "stale" ? "stale" : "service", ["scene", "staging"], selection.id, cause)) };
   const { motion, report } = compiled.value;
-  const named: ReturnType<typeof AutoMovieKinematicsMotionNaming.index> = AutoMovieKinematicsMotionNaming.index({ motion });
-  const played: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare({ motion });
+  const named: ReturnType<typeof AutoMovieKinematicsMotionNaming.index> = AutoMovieKinematicsMotionNaming.index(
+    { motion },
+  );
+  const played: ReturnType<typeof AutoMovieKinematicsMotionPlaying.prepare> = AutoMovieKinematicsMotionPlaying.prepare(
+    { motion },
+  );
   if (!named.success || !played.success) return { success: false, value: null,
-    errors: [named, played].flatMap((result) => result.success ? [] : result.errors).map(({ expected, reason, fix, value }) =>
+    errors: [named, played].flatMap((result) => result.success ? [] : result.errors).map((
+      { expected, reason, fix, value },
+    ) =>
       filmFinding("film.prepare", "service", ["scene", "staging"], value, expected, reason, fix)) };
   const { value: names } = named;
   const { value: player } = played;
@@ -56,35 +72,66 @@ export function prepareStagedScene(
   const features: Map<object, IStagedFeature> = new Map();
   function resolve(key: object, segments: readonly (string | number)[],
     frame: Parameters<typeof resolveFeature>[2], offset: IAutoMovieVector3 | undefined): void {
-    const found: IFilmResult<IStagedFeature> = resolveFeature(motion, names, frame, offset);
+    const found: IFilmResult<IStagedFeature> = resolveFeature(
+      motion,
+      names,
+      frame,
+      offset,
+    );
     if (found.success) features.set(key, found.value);
-    else for (const error of found.errors) told.errors.push({ ...error, segments, path: filmPath(segments) });
+    else for (const error of found.errors)
+      told.errors.push({ ...error, segments, path: filmPath(segments) });
   }
   const places: Map<object, readonly (string | number)[]> = new Map();
   for (const [i, { id }] of shot.subjects.entries())
-    for (const key of inputs.regions.get(id) ?? []) places.set(key, ["subjects", i]);
+    for (const key of inputs.regions.get(id) ??
+      [])
+      places.set(key, ["subjects", i]);
   for (const mark of focusMarks(shot.focus)) places.set(mark, ["focus"]);
-  if (shot.clearance.type === "push") places.set(shot.clearance.safe, ["clearance", "safe"]);
-  for (const [key, { frame, offset }] of inputs.points) resolve(key, places.get(key) ?? ["placement"], frame, offset);
+  if (shot.clearance.type === "push")
+    places.set(shot.clearance.safe, ["clearance", "safe"]);
+  for (const [key, { frame, offset }] of inputs.points)
+    resolve(key, places.get(key) ?? ["placement"], frame, offset);
   for (const [i, { predicates = [] }] of (shot.events ?? []).entries())
     for (const [j, fact] of predicates.entries())
-      for (const selector of fact.kind === "distance" ? [fact.from, fact.to] : fact.kind === "position" ? [fact.subject] : [])
-        if (selector.kind === "feature") resolve(selector, ["events", i, "predicates", j], selector.frame, selector.offset);
+      for (
+        const selector of
+        fact.kind === "distance" ? [fact.from, fact.to] : fact.kind === "position" ? [fact.subject] : []
+      )
+        if (selector.kind === "feature")
+          resolve(selector, ["events", i, "predicates", j], selector.frame, selector.offset);
 
   const placed: Map<string, IAutoMovieEnvironment.IPlacement> = new Map();
   for (const [body, { path, iterations }] of replaces) {
     const found: IAutoMovieEnvironment.IPlacement | undefined =
-      placements.find((item): boolean => placementMatches(item, { type: "placement", path, iterations }));
+      placements.find((item): boolean =>
+        placementMatches(item, { type: "placement", path, iterations }),
+      );
     if (found) placed.set(body, found);
     else told.errors.push(filmFinding("film.prepare", "edit", ["scene", "staging"], [...path, ...iterations].join("/"),
       "A placement of the environment of the scene",
       `The body "${body}" stands for a placement that the environment does not have.`,
       "Name an existing placement with its passes, or leave the body to stand for itself."));
   }
-  const links: ICameraLinks | null = radius === null ? null : gather(told, prepareCameraLinks(motion, radius, tolerance));
-  return conclude<IStagedScene | null>({
-    motion, report, tolerance, names, features, placed, links,
-    read: (second, side, rates): IAutoMovieStagedSample =>
-      player.read({ second, ...(side ? { side } : {}), ...(rates ? { rates } : {}) }),
-  }, told);
+  const links: ICameraLinks | null = radius === null
+    ? null
+    : gather(told, prepareCameraLinks(motion, radius, tolerance));
+  return conclude<IStagedScene | null>(
+    {
+      motion,
+      report,
+      tolerance,
+      names,
+      features,
+      placed,
+      links,
+      read: (second, side, rates): IAutoMovieStagedSample =>
+        player.read({
+          second,
+          ...(side ? { side } : {}),
+          ...(rates ? { rates } : {}),
+        }),
+    },
+    told,
+  );
 }

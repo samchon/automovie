@@ -113,7 +113,12 @@ export function bindHumanFaceUnits(
   const sources: number[] = [];
   const weights: number[] = [];
   /** Put the closest facing point into `nearest`. */
-  function find({ query }: IAdmitted, x: number, y: number, z: number): boolean {
+  function find(
+    { query }: IAdmitted,
+    x: number,
+    y: number,
+    z: number,
+  ): boolean {
     return (
       query.queryWithin(x, y, z, Infinity, undefined, nearest, facing) <
       Infinity

@@ -1,15 +1,15 @@
-import { AutoMovieGeometryHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
-import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRomTolerance } from "../../../rom/AutoMovieGeometryRomTolerance";
-import { AutoMovieGeometrySwivelJointReadings } from "../../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
 import type {
   IAutoMovieHingedArmSwivel,
   IAutoMovieQuaternion,
   IAutoMovieResolvedJointAngles,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryHingedArmSwivel } from "../../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometrySwivelJointReadings } from "../../../kinematics/inverse/AutoMovieGeometrySwivelJointReadings";
+import { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
+import { AutoMovieGeometryMath } from "../../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryRomTolerance } from "../../../rom/AutoMovieGeometryRomTolerance";
 import type { ICandidate } from "./ICandidate";
 import type { IProps as IFitHingedClosedRootsProps } from "./IProps";
 import type { IPropsEnd as IFitHingedClosedRootsPropsEnd } from "./IPropsEnd";
@@ -162,7 +162,9 @@ export function prepareFitHingedClosedRoots(
       const stop: IAutoMovieHingedArmSwivel.IStop = found[branch]!;
       const posed: (
         swivel: number,
-      ) => AutoMovieGeometryHingedArmSwivel.IPoseResult = geometry.pose(stop.theta);
+      ) => AutoMovieGeometryHingedArmSwivel.IPoseResult = geometry.pose(
+        stop.theta,
+      );
       for (const angle of roots(posed)) {
         const delta: number = shortestDegrees(angle - near.swivel);
         if (Math.abs(delta) >= AutoMovieGeometryHingedArmSwivel.reach(near))

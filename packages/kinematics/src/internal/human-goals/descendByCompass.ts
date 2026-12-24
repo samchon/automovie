@@ -1,9 +1,3 @@
-/** Degrees of the first step, and of the last one that is still tried. */
-const FIRST: number = 45;
-const LAST: number = 0.5;
-/** The gain that a step has to bring, a share of its square. */
-const GAIN: number = 1e-4;
-
 /**
  * Lower a cost over angles by steps along each of them until it vanishes.
  *
@@ -29,11 +23,16 @@ export function descendByCompass(
   let least: number = cost(angles);
   for (let step: number = FIRST; least > 0 && step >= LAST;) {
     let gained: boolean = false;
-    for (const [index, [from, to]] of spans.entries()) for (const way of [step, -step]) {
+    for (const [index, [from, to]] of spans.entries()) for (
+      const way of
+      [step, -step]
+    ) {
       if (least === 0) break;
       const value: number = Math.min(Math.max(angles[index]! + way, from), to);
       if (value === angles[index]) continue;
-      const trial: number[] = angles.map((angle, other) => other === index ? value : angle);
+      const trial: number[] = angles.map((angle, other) =>
+        other === index ? value : angle,
+      );
       const found: number = cost(trial);
       if (found === 0 || found < least - GAIN * step * step) {
         angles = trial;
@@ -45,3 +44,9 @@ export function descendByCompass(
   }
   return { angles, cost: least };
 }
+/** Degrees of the first step, and of the last one that is still tried. */
+const FIRST: number = 45;
+const LAST: number = 0.5;
+
+/** The gain that a step has to bring, a share of its square. */
+const GAIN: number = 1e-4;

@@ -8,7 +8,11 @@ export interface ISoundRooms {
    * The first echoes of a sound in a room, or null where the room is unknown or
    * faulty, declares no face, or no echo reaches the listener.
    */
-  echoes(id: string | null, source: IAutoMovieVector3, listener: IAutoMovieVector3): IRoomEchoes | null;
+  echoes(
+    id: string | null,
+    source: IAutoMovieVector3,
+    listener: IAutoMovieVector3,
+  ): IRoomEchoes | null;
 
   /**
    * Let a sound reverberate in a room. `referenceMeters` is the distance at which

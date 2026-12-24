@@ -3,8 +3,8 @@ import type {
   IAutoMovieMotionEquine,
   IAutoMovieMotionLegged,
   IAutoMovieMotionMovementHitch,
-  IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionMovementLeggedAct,
+  IAutoMovieMotionMovementLeggedPose,
   IAutoMovieMotionMovementLeggedSpans,
   IAutoMovieMotionMovementRecurring,
 } from "@automovie/interface";
@@ -80,7 +80,10 @@ export namespace AutoMovieMotionEquine {
   }
 
   const LIMBS: readonly AutoMovieQuadrupedLimb[] = [
-    "leftFore", "rightFore", "leftHind", "rightHind",
+    "leftFore",
+    "rightFore",
+    "leftHind",
+    "rightHind",
   ];
 
   /** Gather over the haunches and raise the forehand. */
@@ -211,11 +214,13 @@ export namespace AutoMovieMotionEquine {
     const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
       posture: "rear",
       pitch: props.pitch,
-      reaches: (["leftFore", "rightFore"] as const).map((effector: AutoMovieQuadrupedLimb) => ({
-        effector,
-        point: { x: 0, y: props.tuck.up, z: -props.tuck.back },
-        frame: "rest" as const,
-      })),
+      reaches: (["leftFore", "rightFore"] as const).map(
+        (effector: AutoMovieQuadrupedLimb) => ({
+          effector,
+          point: { x: 0, y: props.tuck.up, z: -props.tuck.back },
+          frame: "rest" as const,
+        }),
+      ),
       stop: true,
     };
     return AutoMovieMotionLegged.keyed(
@@ -322,10 +327,14 @@ export namespace AutoMovieMotionEquine {
     props: IPlaced<IAutoMovieMotionEquine.IStepAside> & { lift: number; order: IOrder },
   ): IAutoMovieMotionMovementLeggedAct {
     return AutoMovieMotionLegged.act(props, {
-      type: "steps", limbs: LIMBS, lift: props.lift,
+      type: "steps",
+      limbs: LIMBS,
+      lift: props.lift,
       count: 1,
       stride: { x: props.side === "left" ? props.width : -props.width, z: 0 },
-      sequence: props.order.map((limb: AutoMovieQuadrupedLimb) => ({ limbs: [limb] })),
+      sequence: props.order.map((limb: AutoMovieQuadrupedLimb) => ({
+        limbs: [limb],
+      })),
     });
   }
 
@@ -339,10 +348,15 @@ export namespace AutoMovieMotionEquine {
     },
   ): IAutoMovieMotionMovementLeggedAct {
     const hinds: readonly (readonly AutoMovieQuadrupedLimb[])[] =
-      props.hind === "together" ? [["leftHind", "rightHind"]]
-        : props.hind === "left" ? [["leftHind"], ["rightHind"]] : [["rightHind"], ["leftHind"]];
+      props.hind === "together"
+        ? [["leftHind", "rightHind"]]
+        : props.hind === "left"
+          ? [["leftHind"], ["rightHind"]]
+          : [["rightHind"], ["leftHind"]];
     return AutoMovieMotionLegged.act(props, {
-      type: "steps", limbs: LIMBS, lift: props.lift,
+      type: "steps",
+      limbs: LIMBS,
+      lift: props.lift,
       count: props.count,
       stride: { x: 0, z: props.length },
       sequence: [
@@ -359,18 +373,20 @@ export namespace AutoMovieMotionEquine {
   export function spin(
     props: IPlaced<IAutoMovieMotionEquine.ISpin> & { round: number; order: IOrder },
   ): IAutoMovieMotionMovementLeggedAct {
-    return AutoMovieMotionLegged.keyed(props, [{
-      share: 0,
-      posture: "stand",
-      heading: {
-        degrees: props.degrees,
-        round: props.round,
-        about: props.about === "haunches"
-          ? ["leftHind", "rightHind"]
-          : ["leftFore", "rightFore", "leftHind", "rightHind"],
-        steps: props.order,
+    return AutoMovieMotionLegged.keyed(props, [
+      {
+        share: 0,
+        posture: "stand",
+        heading: {
+          degrees: props.degrees,
+          round: props.round,
+          about: props.about === "haunches"
+            ? ["leftHind", "rightHind"]
+            : ["leftFore", "rightFore", "leftHind", "rightHind"],
+          steps: props.order,
+        },
       },
-    }]);
+    ]);
   }
 
   /**
@@ -540,7 +556,10 @@ export namespace AutoMovieMotionEquine {
     props: IPlaced<IAutoMovieMotionEquine.ILimbed> & { goal: IHoofGoal },
   ): IAutoMovieMotionMovementLeggedAct {
     const key = { ...raised(props.limb, props.goal), stop: true };
-    return AutoMovieMotionLegged.keyed(props, [{ ...key, share: 0 }, { ...key, share: 1 }]);
+    return AutoMovieMotionLegged.keyed(props, [
+      { ...key, share: 0 },
+      { ...key, share: 1 },
+    ]);
   }
 
   /**
@@ -590,12 +609,16 @@ export namespace AutoMovieMotionEquine {
       pair: [
         {
           posture: "stand",
-          reaches: [{ effector, point: { x: 0, y: 0, z: props.ahead }, frame: "rest" }],
+          reaches: [
+            { effector, point: { x: 0, y: 0, z: props.ahead }, frame: "rest" },
+          ],
           bears: { [effector]: 0 },
         },
         {
           posture: "stand",
-          reaches: [{ effector, point: { x: 0, y: 0, z: -props.behind }, frame: "rest" }],
+          reaches: [
+            { effector, point: { x: 0, y: 0, z: -props.behind }, frame: "rest" },
+          ],
           bears: { [effector]: 0 },
         },
       ],
@@ -669,7 +692,13 @@ export namespace AutoMovieMotionEquine {
     if (props.carriage !== "swish") {
       const key: Omit<IAutoMovieMotionLegged.IPoseKey, "time"> = {
         posture: "stand",
-        turns: { tail: [props.carriage === "raised" ? props.amplitude : -props.amplitude, 0, 0] },
+        turns: {
+          tail: [
+            props.carriage === "raised" ? props.amplitude : -props.amplitude,
+            0,
+            0,
+          ],
+        },
         stop: true,
       };
       return AutoMovieMotionLegged.keyed(props, [
@@ -683,7 +712,15 @@ export namespace AutoMovieMotionEquine {
         { posture: "stand", share: 0 },
         { posture: "stand", share: 1 },
       ],
-      shakes: [{ window: "hold", links: ["tail"], axis: "z", rate: props.rate, amplitude: props.amplitude }],
+      shakes: [
+        {
+          window: "hold",
+          links: ["tail"],
+          axis: "z",
+          rate: props.rate,
+          amplitude: props.amplitude,
+        },
+      ],
     });
   }
 
@@ -695,8 +732,18 @@ export namespace AutoMovieMotionEquine {
       type: "keyed",
       keys: [],
       shakes: [
-        { window: "act", links: ["neck"], amplitude: props.neck, rate: props.rate },
-        { window: "act", links: ["trunk"], amplitude: props.trunk, rate: props.rate },
+        {
+          window: "act",
+          links: ["neck"],
+          amplitude: props.neck,
+          rate: props.rate,
+        },
+        {
+          window: "act",
+          links: ["trunk"],
+          amplitude: props.trunk,
+          rate: props.rate,
+        },
       ],
     });
   }

@@ -4,11 +4,11 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeHurdle } from "../../models/sport/field/AutoMovieArchetypeHurdle";
-import { HURDLE_BANDS } from "./HURDLE_BANDS";
 import { authoredLimit } from "../authored-measures/authoredLimit";
 import { authoredLimits } from "../authored-measures/authoredLimits";
 import { ruleLimit } from "../authored-measures/ruleLimit";
 import { withReference } from "../authored-measures/withReference";
+import { HURDLE_BANDS } from "./HURDLE_BANDS";
 import { HURDLE_REFERENCE } from "./HURDLE_REFERENCE";
 import { HURDLE_RULE_SOURCE } from "./HURDLE_RULE_SOURCE";
 import { HURDLE_UNITS } from "./HURDLE_UNITS";
@@ -23,8 +23,18 @@ const RULE: Readonly<Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>>
     ...authoredLimit<Dimension>("m", `${HURDLE_RULE_SOURCE}: a base 0.70 m long at most`),
     maximum: 0.7,
   },
-  barHeight: ruleLimit("m", 0.065, 0.075, `${HURDLE_RULE_SOURCE}: the top bar 70 mm high, within 5 mm`),
-  barDepth: ruleLimit("m", 0.01, 0.025, `${HURDLE_RULE_SOURCE}: the top bar 10 to 25 mm thick`),
+  barHeight: ruleLimit(
+    "m",
+    0.065,
+    0.075,
+    `${HURDLE_RULE_SOURCE}: the top bar 70 mm high, within 5 mm`,
+  ),
+  barDepth: ruleLimit(
+    "m",
+    0.01,
+    0.025,
+    `${HURDLE_RULE_SOURCE}: the top bar 10 to 25 mm thick`,
+  ),
 };
 
 /** Declare a track hurdle. */

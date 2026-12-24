@@ -34,13 +34,24 @@ export function settleLayer(
   let state: IMomentState = start;
   for (;;) {
     const { set, times }: IMomentState = state;
-    const open: IMomentRow[] = wishes.filter(({ from, to }: IMomentRow): boolean => set[from] !== set[to]);
+    const open: IMomentRow[] = wishes.filter(
+      ({ from, to }: IMomentRow): boolean => set[from] !== set[to],
+    );
     if (open.length === 0) return state;
-    const edges: IMomentEdge[] = [...heldEdges(rows, late, floor, state), ...wishEdges(open, state)];
+    const edges: IMomentEdge[] = [
+      ...heldEdges(rows, late, floor, state),
+      ...wishEdges(open, state),
+    ];
     const after: Float64Array = times.slice();
     const links: (readonly [number, number])[] = [];
     for (const block of momentBlocks(times.length, edges)) {
-      const joined: readonly (readonly [number, number])[] | null = settleBlock(block, edges, times, after, slack);
+      const joined: readonly (readonly [number, number])[] | null = settleBlock(
+        block,
+        edges,
+        times,
+        after,
+        slack,
+      );
       if (joined === null) return null;
       links.push(...joined);
     }

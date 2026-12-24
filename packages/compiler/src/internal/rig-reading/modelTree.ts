@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieModelProducts,
   IAutoMovieRigJoint,
@@ -25,16 +28,28 @@ import { rigidFrame } from "./rigidFrame";
  * @param coupled Joints that a coupling names. They keep their coordinate where they are
  *   held at 0. Nobody who reads the frames alone needs them.
  */
-export function modelTree(source: Pick<IModelSource, "joints" | "entity">, coupled: ReadonlySet<string> = new Set()): IModelTree {
-  const ids: ReadonlySet<string> = new Set(source.joints.map((joint) => joint.id));
-  const base = source.entity?.rig.bones.find((bone) => bone.parent === null && !ids.has(bone.bone));
+export function modelTree(
+  source: Pick<IModelSource, "joints" | "entity">,
+  coupled: ReadonlySet<string> = new Set(),
+): IModelTree {
+  const ids: ReadonlySet<string> = new Set(
+    source.joints.map((joint) => joint.id),
+  );
+  const base = source.entity?.rig.bones.find(
+    (bone) => bone.parent === null && !ids.has(bone.bone),
+  );
   const root: string = base?.bone ?? "root";
-  const frames: Map<string, IAutoMovieRigidTransform> = new Map([[
-    root,
-    base === undefined
-      ? { position: { x: 0, y: 0, z: 0 }, rotation: AutoMovieGeometryQuaternion.identity() }
-      : rigidFrame(base.rest),
-  ]]);
+  const frames: Map<string, IAutoMovieRigidTransform> = new Map([
+    [
+      root,
+      base === undefined
+        ? {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: AutoMovieGeometryQuaternion.identity(),
+          }
+        : rigidFrame(base.rest),
+    ],
+  ]);
   const joints: IAutoMovieRigJoint[] = [];
   for (const joint of source.joints) {
     const parent: string = joint.parent ?? root;
@@ -53,7 +68,16 @@ export function modelTree(source: Pick<IModelSource, "joints" | "entity">, coupl
     frame: IAutoMovieRigidTransform,
     axes: readonly IAutoMovieModelProducts.IAxis[],
   ): void {
-    joints.push({ id, parent, child: id, frame, motion: jointMotion(axes, coupled.has(id)) });
-    frames.set(id, AutoMovieGeometryRigidTransform.prepareCompose(frames.get(parent)!)(frame));
+    joints.push({
+      id,
+      parent,
+      child: id,
+      frame,
+      motion: jointMotion(axes, coupled.has(id)),
+    });
+    frames.set(
+      id,
+      AutoMovieGeometryRigidTransform.prepareCompose(frames.get(parent)!)(frame),
+    );
   }
 }

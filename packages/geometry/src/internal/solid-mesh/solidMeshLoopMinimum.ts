@@ -1,8 +1,7 @@
-
 import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import { solidMeshLoopDistance } from "./solidMeshLoopDistance";
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { solidMeshLoopDistance } from "./solidMeshLoopDistance";
 
 /** Read the live metric minimum after kept-side acceptance. */
 export function solidMeshLoopMinimum(

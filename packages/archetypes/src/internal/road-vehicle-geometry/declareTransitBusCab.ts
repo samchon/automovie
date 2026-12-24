@@ -11,8 +11,6 @@ import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import type { ITransitBusPlan } from "./ITransitBusPlan";
 
-type Affordance = AutoMovieArchetypeTransitBus.Affordance;
-
 /**
  * The driver's raised floor behind the street side's front corner, the seat on
  * it and the steering wheel on its column, whose face looks back along the
@@ -170,3 +168,5 @@ export function declareTransitBusCab(
     ],
   };
 }
+
+type Affordance = AutoMovieArchetypeTransitBus.Affordance;

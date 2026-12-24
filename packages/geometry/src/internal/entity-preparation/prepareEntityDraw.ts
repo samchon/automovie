@@ -4,7 +4,6 @@ import type {
   IAutoMovieMotionPose,
 } from "@automovie/interface";
 
-
 import { prepareEntityDrawFromLinks } from "./prepareEntityDrawFromLinks";
 
 /** Prepare the pose reader that projects each resolved model-local link. */
@@ -12,7 +11,10 @@ export function prepareEntityDraw<Link extends string, Site extends string>(
   model: IAutoMovieModel,
   prepared: IAutoMovieEntity.IPrepared<Link, Site>,
 ): (pose: IAutoMovieMotionPose<Link>) => IAutoMovieModel {
-  const root = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  const root = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
   const rest = prepared.pose({
     root,
     links: {},

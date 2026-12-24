@@ -1,6 +1,12 @@
 import type {
-  AutoMovieModelMaterial, IAutoMovieEnvironmentAnchor, IAutoMovieEnvironmentModelSource, IAutoMovieEnvironmentObject,
-  IAutoMovieModel, IAutoMoviePhysicalShape, IAutoMovieRigidTransform, IAutoMovieVector3,
+  AutoMovieModelMaterial,
+  IAutoMovieEnvironmentAnchor,
+  IAutoMovieEnvironmentModelSource,
+  IAutoMovieEnvironmentObject,
+  IAutoMovieModel,
+  IAutoMoviePhysicalShape,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { EnvironmentFault } from "./EnvironmentFault";
@@ -15,14 +21,33 @@ export interface IEnvironmentBuilder {
   /** Tell what is drawn otherwise than declared, and go on. */
   report(fault: EnvironmentFault): void;
   /** Leave out what `operation` cannot finish and report why, at `segments` where it names no place. */
-  attempt<Value>(segments: readonly (string | number)[], operation: () => Value): Value | undefined;
-  modelSites(model: IEnvironmentInput.IModel): ReadonlyMap<string, IAutoMovieRigidTransform>;
-  sites(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel): void;
+  attempt<Value>(
+    segments: readonly (string | number)[],
+    operation: () => Value,
+  ): Value | undefined;
+  modelSites(
+    model: IEnvironmentInput.IModel,
+  ): ReadonlyMap<string, IAutoMovieRigidTransform>;
+  sites(
+    path: IAutoMovieEnvironmentAnchor["path"],
+    frame: IAutoMovieRigidTransform,
+    model: IEnvironmentInput.IModel,
+  ): void;
   qualify(path: IAutoMovieEnvironmentAnchor["path"]): string;
   anchor(path: IAutoMovieEnvironmentAnchor["path"]): IAutoMovieRigidTransform;
-  publish(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform): void;
-  lookup(id: string, source: IAutoMovieEnvironmentModelSource): IEnvironmentInput.IModel;
-  space(id: string, path: IAutoMovieEnvironmentAnchor["path"], patches: IEnvironmentState.IPatch[]): void;
+  publish(
+    path: IAutoMovieEnvironmentAnchor["path"],
+    frame: IAutoMovieRigidTransform,
+  ): void;
+  lookup(
+    id: string,
+    source: IAutoMovieEnvironmentModelSource,
+  ): IEnvironmentInput.IModel;
+  space(
+    id: string,
+    path: IAutoMovieEnvironmentAnchor["path"],
+    patches: IEnvironmentState.IPatch[],
+  ): void;
   built(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IAutoMovieModel,
     shapes: readonly IAutoMoviePhysicalShape[], material?: AutoMovieModelMaterial): void;
   place(path: IAutoMovieEnvironmentAnchor["path"], frame: IAutoMovieRigidTransform, model: IEnvironmentInput.IModel,

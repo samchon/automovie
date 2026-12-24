@@ -1,7 +1,6 @@
-import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 import type { IAutoMovieRestFrame } from "@automovie/interface";
 
-type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;
+import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
 
 /*
  * What every query of one projector shares.
@@ -28,3 +27,5 @@ export interface ICoordinateSweepFixed {
     twist: number | null,
   ) => void;
 }
+
+type IJointComposer = AutoMovieGeometryKinematicsOperations.IJointComposer;

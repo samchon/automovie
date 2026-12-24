@@ -3,10 +3,10 @@ import type {
   AutoMovieHumanoidBone,
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 export interface IGoalTrack {
@@ -39,7 +39,9 @@ export interface IGoalTrack {
   /** A second grip reads the displayed pose of the hand carrying the prop. */
   readonly follows?: AutoMovieHumanLimb;
   /** Resolve a follower grip's fixed local attachment once from the live lead arm poses. */
-  resolveFollow?(leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined): void;
+  resolveFollow?(
+    leadAt: (instant: Reader.IInstant) => Reader.ISubject | undefined,
+  ): void;
   /** An extended reach solves the shoulder girdle as well as the arm. */
   readonly bearing?: boolean;
   /** End of explicit transport. Only its trailing carry may yield to a held reach. */
@@ -57,7 +59,10 @@ export interface IGoalTrack {
   /** Optional decisive film seconds within [start, end] for preparation-time key solving. */
   readonly decisive?: readonly number[];
   /** Check material constraints after all simultaneous limb fits. */
-  checkFit?(instant: Reader.IInstant, subject: Reader.ISubject): readonly IAutoMovieCompilerFinding[] | undefined;
+  checkFit?(
+    instant: Reader.IInstant,
+    subject: Reader.ISubject,
+  ): readonly IAutoMovieCompilerFinding[] | undefined;
   at(
     instant: Reader.IInstant,
     owner: Reader.ISubject,

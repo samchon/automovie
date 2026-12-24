@@ -7,6 +7,9 @@ import type { IAutoMovieMotionHumanReach } from "../human/reach/IAutoMovieMotion
  *   constraints, follows paths and applies forces. Then those operations over
  *   declared sites replace this operand.
  */
-export interface IAutoMovieMotionHumanThreadGlove extends Pick<IAutoMovieMotionHumanReach.IThreadGlove, "restTriangles" | "stalls"> {
+export interface IAutoMovieMotionHumanThreadGlove extends Pick<
+  IAutoMovieMotionHumanReach.IThreadGlove,
+  "restTriangles" | "stalls"
+> {
   readonly type: "glove";
 }

@@ -21,14 +21,16 @@ export interface IAutoMovieMotionHumanPartSupport<
 
 export namespace IAutoMovieMotionHumanPartSupport {
   /** Explicit contact windows on the enclosing clock. */
-  export interface IWindows<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanBase.ISupport<Instant>, "phases"> {
+  export interface IWindows<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanBase.ISupport<Instant>, "phases"> {
     readonly stances?: never;
   }
 
   /** Named changes of support on the enclosing clock, independent of posture keys. */
-  export interface IStances<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanBase.ISupport<Instant>, "phases" | "contacts"> {
+  export interface IStances<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanBase.ISupport<Instant>, "phases" | "contacts"> {
     readonly contacts?: never;
     /**
      * Strictly increasing instants. Entry supports last until the first change.

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IFacePlane } from "./IFacePlane";
 
@@ -11,7 +14,9 @@ const { create, cross, dot, length, mean, scale, subtract } = AutoMovieGeometryV
  *
  * @returns Null for an outline without an area.
  */
-export function facePlane(outline: readonly IAutoMovieVector3[]): IFacePlane | null {
+export function facePlane(
+  outline: readonly IAutoMovieVector3[],
+): IFacePlane | null {
   if (outline.length < 3) return null;
   const middle: IAutoMovieVector3 = mean(outline);
   let x: number = 0;
@@ -19,7 +24,9 @@ export function facePlane(outline: readonly IAutoMovieVector3[]): IFacePlane | n
   let z: number = 0;
   for (const [index, corner] of outline.entries()) {
     const turn: IAutoMovieVector3 = cross(
-      subtract(corner, middle), subtract(outline[(index + 1) % outline.length]!, middle));
+      subtract(corner, middle),
+      subtract(outline[(index + 1) % outline.length]!, middle),
+    );
     x += turn.x;
     y += turn.y;
     z += turn.z;
@@ -27,7 +34,11 @@ export function facePlane(outline: readonly IAutoMovieVector3[]): IFacePlane | n
   const area: number = length(create(x, y, z));
   if (!(area > 0 && area < Infinity)) return null;
   const normal: IAutoMovieVector3 = scale(create(x, y, z), 1 / area);
-  const [ax, ay, az]: number[] = [Math.abs(normal.x), Math.abs(normal.y), Math.abs(normal.z)];
+  const [ax, ay, az]: number[] = [
+    Math.abs(normal.x),
+    Math.abs(normal.y),
+    Math.abs(normal.z),
+  ];
   return {
     normal,
     depth: (point): number => dot(subtract(point, middle), normal),

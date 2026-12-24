@@ -31,8 +31,7 @@ export function commonDuration(
       limiting = index;
     }
     for (const [a, b] of blocked ?? []) {
-      if (a < 0 || a >= b)
-        return { success: false, type: "input", index };
+      if (a < 0 || a >= b) return { success: false, type: "input", index };
       holes.push([a, b]);
     }
   }

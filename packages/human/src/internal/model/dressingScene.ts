@@ -16,10 +16,17 @@ export function dressingScene(
   dressed: IAutoMovieModelProducts.IDressed,
 ): IAutoMovieModel {
   const parts: IAutoMovieModelPart[] = [];
-  function append(key: string, name: string, mesh: IAutoMovieMesh, swatch?: string): void {
+  function append(
+    key: string,
+    name: string,
+    mesh: IAutoMovieMesh,
+    swatch?: string,
+  ): void {
     const draw: IAutoMovieMesh = structuredClone(mesh);
     if (swatch !== undefined) {
-      const { r, g, b }: IAutoMovieColor = AutoMovieGeometryMath.srgbHexToLinearColor(swatch);
+      const { r, g, b }: IAutoMovieColor = AutoMovieGeometryMath.srgbHexToLinearColor(
+        swatch,
+      );
       const colors: number[] = new Array<number>(draw.positions.length);
       for (let i: number = 0; i < colors.length; i += 3) {
         colors[i] = r;
@@ -29,15 +36,26 @@ export function dressingScene(
       draw.colors = colors;
     }
     parts.push({
-      id: key, name, geometry: { type: "mesh", mesh: draw },
-      material: null, attachedBone: null, transform: null,
+      id: key,
+      name,
+      geometry: { type: "mesh", mesh: draw },
+      material: null,
+      attachedBone: null,
+      transform: null,
     });
   }
-  for (const [index, mesh] of dressed.body.entries()) append(`body.${index}`, "body", mesh);
+  for (const [index, mesh] of dressed.body.entries())
+    append(`body.${index}`, "body", mesh);
   for (const [index, layer] of dressed.layers.entries())
     append(`layer.${layer.id}`, layer.id, layer.surface.mesh, layers[index]!.color);
   return {
-    id, name: id, origin: "generated", parts, materials: [],
-    skeleton: null, body: null, asset: null,
+    id,
+    name: id,
+    origin: "generated",
+    parts,
+    materials: [],
+    skeleton: null,
+    body: null,
+    asset: null,
   };
 }

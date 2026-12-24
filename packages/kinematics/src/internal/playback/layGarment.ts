@@ -1,4 +1,7 @@
-import type { AutoMoviePhysicsGarmentMotion as Garment, AutoMoviePhysicsSoftBody as Soft } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsGarmentMotion as Garment,
+  AutoMoviePhysicsSoftBody as Soft,
+} from "@automovie/physics";
 
 import type { IReplayInput } from "./IReplayInput";
 
@@ -10,7 +13,15 @@ export function layGarment(
   { domain, worn }: IReplayInput,
   history: Soft.IHistory | Garment.IHistory,
 ): Garment.ILayer | null {
-  if (!worn || domain.type !== "indexed-cloth" || !("approach" in history)) return null;
+  if (!worn || domain.type !== "indexed-cloth" || !("approach" in
+    history))
+    return null;
   const { indices, rest } = history.cut?.domain ?? domain;
-  return { id: domain.id, indices, thickness: worn.fabric.thickness, start: rest, history };
+  return {
+    id: domain.id,
+    indices,
+    thickness: worn.fabric.thickness,
+    start: rest,
+    history,
+  };
 }

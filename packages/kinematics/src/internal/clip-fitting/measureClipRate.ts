@@ -12,7 +12,8 @@ export function measureClipRate(
   neighbours.forEach(({ index, from }, order) => {
     const there: Float64Array = row(index);
     const here: Float64Array = row(from);
-    for (let c: number = 0; c < width; ++c) rate[c] = rate[c]! + weights[order]! * (there[c]! - here[c]!);
+    for (let c: number = 0; c < width; ++c)
+      rate[c] = rate[c]! + weights[order]! * (there[c]! - here[c]!);
   });
   return rate;
 }

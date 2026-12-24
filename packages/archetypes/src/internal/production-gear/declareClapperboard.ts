@@ -13,11 +13,6 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
-type Dimension = AutoMovieArchetypeProductionGear.Dimension;
-
-/** Share of a stick's height that a stripe leaves bare above and below it. */
-const BARE: number = 0.06;
-
 /**
  * A slate standing on its lower edge under two striped sticks, the upper one
  * turning on a bolt at the `-X` end, where the two sticks meet.
@@ -152,3 +147,8 @@ export function declareClapperboard(
     physics: { mass: quantity<Dimension>("mass"), material: "wood" },
   };
 }
+
+type Dimension = AutoMovieArchetypeProductionGear.Dimension;
+
+/** Share of a stick's height that a stripe leaves bare above and below it. */
+const BARE: number = 0.06;

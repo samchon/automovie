@@ -3,13 +3,13 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
+import type { CarDimension } from "./CarDimension";
 import type { ICarDoorFitting } from "./ICarDoorFitting";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
@@ -24,6 +24,23 @@ const UP = { x: 0, y: 1, z: 0 };
 const DOWN = { x: 0, y: -1, z: 0 };
 const AHEAD = { x: 0, y: 0, z: 1 };
 const AFT = { x: 0, y: 0, z: -1 };
+
+/**
+ * The hinged doors with their handles and sliding windows, and a van's sliding
+ * door on its kerb side.
+ */
+export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
+  const groups: ICarGroup[] = [
+    ...doors(l).map((door) => hinged(l, door, cockpit)),
+    ...(l.kind === "van" ? [sliding(l)] : []),
+  ];
+  return {
+    parts: groups.flatMap((group) => group.parts),
+    connections: groups.flatMap((group) => group.connections ?? []),
+    joints: groups.flatMap((group) => group.joints ?? []),
+    sites: groups.flatMap((group) => group.sites ?? []),
+  };
+}
 
 /** A hinged door between the station of its hinge and its rear edge. */
 interface IDoor {
@@ -42,23 +59,6 @@ interface IDoor {
 
   /** The leaf's length from its hinge to its rear edge. */
   span: Bind<number>;
-}
-
-/**
- * The hinged doors with their handles and sliding windows, and a van's sliding
- * door on its kerb side.
- */
-export function declareCarDoors(l: ICarLayout, cockpit: boolean): ICarGroup {
-  const groups: ICarGroup[] = [
-    ...doors(l).map((door) => hinged(l, door, cockpit)),
-    ...(l.kind === "van" ? [sliding(l)] : []),
-  ];
-  return {
-    parts: groups.flatMap((group) => group.parts),
-    connections: groups.flatMap((group) => group.connections ?? []),
-    joints: groups.flatMap((group) => group.joints ?? []),
-    sites: groups.flatMap((group) => group.sites ?? []),
-  };
 }
 
 /** The front pair and, except on a van, the rear pair. */

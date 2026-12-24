@@ -4,8 +4,8 @@ import type {
   IAutoMovieMotionHumanHandShape,
 } from "@automovie/interface";
 
-import { emblemDigits } from "./emblemDigits";
 import { FOLDED_FINGER } from "./FOLDED_FINGER";
+import { emblemDigits } from "./emblemDigits";
 import { posedDigit } from "./posedDigit";
 
 /** The authored digits of a closed fist, the thumb across the fingers. */

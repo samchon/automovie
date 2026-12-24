@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { chainCurves } from "./chainCurves";
 import { cutCurve } from "./cutCurve";
@@ -39,9 +42,17 @@ export function overwriteCurve(props: {
     parts.push(part);
     reached = part.times.at(-1)!;
     stay = new Float64Array(values.length);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(part, reached, "left", stay, null, 0);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      part,
+      reached,
+      "left",
+      stay,
+      null,
+      0,
+    );
   }
-  if (reached < time.end) parts.push(standCurve(kind, stay, { start: reached, end: time.end }));
+  if (reached < time.end)
+    parts.push(standCurve(kind, stay, { start: reached, end: time.end }));
   if (time.end < life.end)
     parts.push(
       before === null

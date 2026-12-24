@@ -34,7 +34,9 @@ export function interruptedRecovery<T>(
     return { ...interruption, value: interruption.value, operator, type: "partial" };
   const undecided: IAutoMovieRecoveryError.IUndecided[] =
     interruption.errors.filter(
-      (finding: IAutoMovieRecoveryError): finding is IAutoMovieRecoveryError.IUndecided =>
+      (
+        finding: IAutoMovieRecoveryError,
+      ): finding is IAutoMovieRecoveryError.IUndecided =>
         finding.kind === "undecided",
     );
   if (undecided.length > 0 && undecided.length === interruption.errors.length)

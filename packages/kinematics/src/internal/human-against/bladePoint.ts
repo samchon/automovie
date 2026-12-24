@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanCustody as Custody,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
@@ -17,9 +17,16 @@ export function bladePoint(
   const { prop, from, tip } = tool;
   if (from === undefined) return motionFailure("motion.against", "reference", prop,
     "a named start of the working line", "The tool only identifies its tip.", ["against", "from"]);
-  const point = propMaterial({
-    type: "held", prop, axis: { from, to: tip }, along: share ?? 0.5,
-  }, props.sites.get(prop), ["against", prop]);
+  const point = propMaterial(
+    {
+      type: "held",
+      prop,
+      axis: { from, to: tip },
+      along: share ?? 0.5,
+    },
+    props.sites.get(prop),
+    ["against", prop],
+  );
   if (!point.success) return point;
   return { success: true, value: point.value!.position };
 }

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointConstraint,
@@ -6,6 +5,8 @@ import type {
   IAutoMovieQuaternion,
   IAutoMovieScanJointRom,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 
 type IRomGate = AutoMovieGeometryJointRomOperations.IRomGate;
 const gatedRange = AutoMovieGeometryJointRomOperations.gatedRange;

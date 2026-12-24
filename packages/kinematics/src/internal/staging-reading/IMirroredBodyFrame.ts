@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameBody, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieFrameBody,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 /** The image of a frame of the mirrored body, and what turns its axes into the mirrored ones. */
 export interface IMirroredBodyFrame {

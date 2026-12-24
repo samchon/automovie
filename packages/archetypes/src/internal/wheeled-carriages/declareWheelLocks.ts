@@ -11,9 +11,6 @@ import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 import type { measureWheelchair } from "./measureWheelchair";
 
-type Dimension = AutoMovieArchetypeWheelchair.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A push-to-lock lever ahead of each rear tyre, on a bracket from the frame's
  * front post. Its top goes forward and its shoe rearward and up, until the shoe
@@ -32,7 +29,10 @@ export function declareWheelLocks(
   const half: Value = scaled(0.5, quantity<Dimension>("tyreWidth"));
   const touching: Value = sum(places.wheel, shoe);
   const station: Value = sum(touching, quantity<Dimension>("lockThrow"));
-  const top: Value = sum(quantity<Dimension>("seatHeight"), quantity<Dimension>("lockRise"));
+  const top: Value = sum(
+    quantity<Dimension>("seatHeight"),
+    quantity<Dimension>("lockRise"),
+  );
   const metal = { color: "#c9ced3", density: MATERIAL_DENSITIES.steel };
   const at = (sign: number, y: Value) => ({
     part: null,
@@ -140,3 +140,6 @@ export function declareWheelLocks(
     })),
   };
 }
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;

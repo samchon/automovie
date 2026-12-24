@@ -16,8 +16,14 @@ import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
 export function fillDuration(
   time: (period: number) => number, seconds: number, longest: number,
 ): { period: number; missing: number } {
-  const least: Math3.IBracketedMinimumResult = Math3.bracketedMinimum(time, 0, longest, longest * 1e-9);
-  if (least.value > seconds) return { period: least.at, missing: least.value - seconds };
+  const least: Math3.IBracketedMinimumResult = Math3.bracketedMinimum(
+    time,
+    0,
+    longest,
+    longest * 1e-9,
+  );
+  if (least.value > seconds)
+    return { period: least.at, missing: least.value - seconds };
   return { missing: 0, period: Math3.bracketedCrossing({
     f: (period: number): number => time(period) - seconds,
     past: (value: number): boolean => value > 0,

@@ -19,17 +19,35 @@ export function settleHeldMasses(
   tolerance: number,
 ): { readonly values: readonly number[]; readonly findings: readonly StagedFinding[] } {
   const { groups, size, units } = model;
-  const free: IMassSolution = solveMassWishes({ ...statics, units, rows: statics.rows.filter(({ states }) => states === undefined) });
-  const values: readonly number[] = free.type === "solved" ? free.values : units.map(() => 0);
+  const free: IMassSolution = solveMassWishes({
+    ...statics,
+    units,
+    rows: statics.rows.filter(({ states }) => states === undefined),
+  });
+  const values: readonly number[] = free.type === "solved"
+    ? free.values
+    : units.map(() => 0);
   const phases = groups.flatMap(({ level }) => level.phases);
   return {
     values,
     findings: (["end", "speed"] as const).flatMap((kind) => {
-      const away: readonly number[] = statics.rows.filter(({ states }) => states === kind).map(({ on, lower, upper }) => {
-        const sum: number = on.reduce((total, [unknown, factor]) => total + factor * values[unknown]!, 0);
-        return Math.max(sum - upper, lower - sum);
-      });
-      return tellMassBreach({ phases }, spanHeldPieces(model), kind, { excess: Math.max(0, ...away), pieces: [] }, size, tolerance);
+      const away: readonly number[] = statics.rows.filter(({ states }) => states === kind).map(
+        ({ on, lower, upper }) => {
+          const sum: number = on.reduce(
+            (total, [unknown, factor]) => total + factor * values[unknown]!,
+            0,
+          );
+          return Math.max(sum - upper, lower - sum);
+        },
+      );
+      return tellMassBreach(
+        { phases },
+        spanHeldPieces(model),
+        kind,
+        { excess: Math.max(0, ...away), pieces: [] },
+        size,
+        tolerance,
+      );
     }),
   };
 }

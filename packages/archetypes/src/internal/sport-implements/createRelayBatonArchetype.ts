@@ -7,8 +7,6 @@ import { RELAY_BATON_REFERENCE } from "./RELAY_BATON_REFERENCE";
 import { RELAY_BATON_UNITS } from "./RELAY_BATON_UNITS";
 import { declareRelayBaton } from "./declareRelayBaton";
 
-type Dimension = AutoMovieArchetypeRelayBaton.Dimension;
-
 /** Declare a relay baton. */
 export function createRelayBatonArchetype(
   params: AutoMovieArchetypeRelayBaton.IParams,
@@ -40,3 +38,5 @@ export function createRelayBatonArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeRelayBaton.Dimension;

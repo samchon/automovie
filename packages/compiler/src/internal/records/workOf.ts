@@ -8,7 +8,10 @@ export function workOf(
   revision: number,
 ): IAutoMovieCompilerExecution {
   return {
-    type, name: record.query.name, entry: record.entry, revision,
+    type,
+    name: record.query.name,
+    entry: record.entry,
+    revision,
     ...(record.key.occurrence && { occurrence: structuredClone(record.key.occurrence) }),
   };
 }

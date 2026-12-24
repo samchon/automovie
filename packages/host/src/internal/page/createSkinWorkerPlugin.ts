@@ -57,14 +57,16 @@ export function createSkinWorkerPlugin(root: string, port: number): Plugin {
     const render: string = createRequire(path.join(root, "package.json")).resolve(
       "@automovie/render/package.json",
     );
-    const { outputFiles }: Esbuild.BuildResult<{ write: false }> = await esbuild.build({
-      stdin: { contents: PROGRAM, resolveDir: path.dirname(render) },
-      bundle: true,
-      write: false,
-      platform: "browser",
-      format: "esm",
-      logLevel: "silent",
-    });
+    const { outputFiles }: Esbuild.BuildResult<{ write: false }> = await esbuild.build(
+      {
+        stdin: { contents: PROGRAM, resolveDir: path.dirname(render) },
+        bundle: true,
+        write: false,
+        platform: "browser",
+        format: "esm",
+        logLevel: "silent",
+      },
+    );
     return outputFiles[0]!.text;
   }
 }

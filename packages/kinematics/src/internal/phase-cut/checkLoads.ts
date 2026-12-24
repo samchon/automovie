@@ -14,15 +14,6 @@ import { cutFinding } from "./cutFinding";
 import { greatestSum } from "./greatestSum";
 import { shareCurve } from "./shareCurve";
 
-/** Part by which a sum of shares may pass 1 through the rounding of its numbers. */
-const SUM_ROUNDING = 1e-9;
-
-/** The stated shares of one body in a phase, with the relations that state them. */
-interface IStatedShares {
-  readonly curves: IAutoMovieStagedCurve[];
-  readonly of: number[];
-}
-
 /**
  * One finding for each group of relations whose stated shares of one body are more than
  * the whole at any second, and one for each share that nothing states.
@@ -41,10 +32,16 @@ export function checkLoads(
   const told: Set<string> = new Set();
   for (const { interval, relations } of phases) {
     // A curve needs a length to be written, and in a still pose its first value is read.
-    const written: IAutoMovieMotionInterval = interval.end > interval.start ? interval : { start: interval.start, end: interval.start + 1 };
+    const written: IAutoMovieMotionInterval = interval.end > interval.start
+      ? interval
+      : { start: interval.start, end: interval.start + 1 };
     const shares: Map<number, IStatedShares> = new Map();
     for (const index of relations) {
-      const curve: IAutoMovieStagedCurve | null | undefined = shareCurve(statements[index], seconds, written);
+      const curve: IAutoMovieStagedCurve | null | undefined = shareCurve(
+        statements[index],
+        seconds,
+        written,
+      );
       if (curve === undefined) continue;
       if (curve === null) {
         silent(index);
@@ -60,7 +57,10 @@ export function checkLoads(
     for (const [body, { curves, of }] of shares) {
       const key: string = `${body}:${of.join()}`;
       if (told.has(key)) continue;
-      const { sum, second }: { readonly sum: number; readonly second: number } = greatestSum(curves, { ...written, end: interval.end });
+      const { sum, second }: { readonly sum: number; readonly second: number } = greatestSum(
+        curves,
+        { ...written, end: interval.end },
+      );
       if (sum <= 1 + SUM_ROUNDING) continue;
       told.add(key);
       errors.push(cutFinding({
@@ -85,4 +85,13 @@ export function checkLoads(
       fix: "State a key at a moment that happens, or a plain number.",
     }));
   }
+}
+
+/** Part by which a sum of shares may pass 1 through the rounding of its numbers. */
+const SUM_ROUNDING = 1e-9;
+
+/** The stated shares of one body in a phase, with the relations that state them. */
+interface IStatedShares {
+  readonly curves: IAutoMovieStagedCurve[];
+  readonly of: number[];
 }

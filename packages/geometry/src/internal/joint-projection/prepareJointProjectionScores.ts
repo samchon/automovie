@@ -1,10 +1,3 @@
-import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
-import type { IClamp } from "../joint-rom/IClamp";
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
 import type {
   AutoMovieClinicalAxis,
   AutoMovieHumanoidBone,
@@ -18,8 +11,14 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { AutoMovieGeometryMotionJointProjection } from "../../motion/chain/AutoMovieGeometryMotionJointProjection";
-
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
+import type { AutoMovieGeometryKinematicsOperations } from "../../operations/AutoMovieGeometryKinematicsOperations";
+import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
+import type { IClamp } from "../joint-rom/IClamp";
+import type { IOwnedJointClamp } from "../joint-rom/IOwnedJointClamp";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import { GAMMA } from "./GAMMA";
 import type { IJointClamp } from "./IJointClamp";
 import type { IJointProjectionClamp } from "./IJointProjectionClamp";

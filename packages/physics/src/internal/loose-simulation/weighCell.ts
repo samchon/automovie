@@ -7,23 +7,42 @@
  *
  * @param rest Three numbers for each point.
  */
-export function weighCell(rest: ArrayLike<number>, corners: readonly number[], place: readonly number[]): readonly number[] {
+export function weighCell(
+  rest: ArrayLike<number>,
+  corners: readonly number[],
+  place: readonly number[],
+): readonly number[] {
   function way(to: number): readonly [number, number, number] {
     const [a, b]: [number, number] = [3 * corners[0], 3 * corners[to]];
-    return [rest[b] - rest[a], rest[b + 1] - rest[a + 1], rest[b + 2] - rest[a + 2]];
+    return [
+      rest[b] - rest[a],
+      rest[b + 1] - rest[a + 1],
+      rest[b + 2] - rest[a + 2],
+    ];
   }
   function dot(a: readonly number[], b: readonly number[]): number {
     return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
   }
-  const off: readonly number[] = place.map((value, axis) => value - rest[3 * corners[0] + axis]);
+  const off: readonly number[] = place.map(
+    (value, axis) => value - rest[3 * corners[0] + axis],
+  );
   const u: readonly number[] = way(1);
   if (corners.length === 2) {
     const share: number = dot(off, u) / dot(u, u);
     return [1 - share, share];
   }
   const v: readonly number[] = way(2);
-  const [uu, uv, vv, ou, ov]: readonly number[] = [dot(u, u), dot(u, v), dot(v, v), dot(off, u), dot(off, v)];
+  const [uu, uv, vv, ou, ov]: readonly number[] = [
+    dot(u, u),
+    dot(u, v),
+    dot(v, v),
+    dot(off, u),
+    dot(off, v),
+  ];
   const flat: number = uu * vv - uv * uv;
-  const [b, c]: [number, number] = [(vv * ou - uv * ov) / flat, (uu * ov - uv * ou) / flat];
+  const [b, c]: [number, number] = [
+    (vv * ou - uv * ov) / flat,
+    (uu * ov - uv * ou) / flat,
+  ];
   return [1 - b - c, b, c];
 }

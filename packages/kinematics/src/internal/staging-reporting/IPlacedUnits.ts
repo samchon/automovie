@@ -1,4 +1,7 @@
-import type { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 /** Units of solids with their movement, as a proof of distances reads them. */
 export interface IPlacedUnits {

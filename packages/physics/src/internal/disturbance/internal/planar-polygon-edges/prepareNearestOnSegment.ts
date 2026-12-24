@@ -1,4 +1,5 @@
 import { AutoMovieGeometrySegmentGeometryOperations } from "@automovie/geometry";
+
 import type { PhysicalPlanarPolygon } from "../../physics/collision/PhysicalPlanarPolygon";
 import type { PhysicalPlanarPolygonEdges } from "../../physics/collision/PhysicalPlanarPolygonEdges";
 const { segmentShare } = AutoMovieGeometrySegmentGeometryOperations;

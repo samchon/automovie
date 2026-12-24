@@ -16,8 +16,10 @@ export function surfaceFault(solid: IAutoMovieRigSolidMesh): string | null {
     return `has ${indices.length} corner numbers, which make no list of triangles.`;
   const count: number = positions.length / 3;
   for (const [place, corner] of indices.entries())
-    if (corner >= count) return `names corner ${corner} in triangle ${Math.floor(place / 3)} and has ${count} corners.`;
-  if (placeSurfaceCorners(solid).length === 0) return "has only triangles without an area.";
+    if (corner >= count)
+      return `names corner ${corner} in triangle ${Math.floor(place / 3)} and has ${count} corners.`;
+  if (placeSurfaceCorners(solid).length === 0)
+    return "has only triangles without an area.";
   if (!closed) return null;
   const places: Map<string, number> = new Map();
   const own: Int32Array = new Int32Array(count);
@@ -31,16 +33,24 @@ export function surfaceFault(solid: IAutoMovieRigSolidMesh): string | null {
   /** How much more often each edge is run through upward than downward. */
   const edges: Map<number, number> = new Map();
   for (let at: number = 0; at < indices.length; at += 3) {
-    const triangle: readonly number[] = [own[indices[at]!]!, own[indices[at + 1]!]!, own[indices[at + 2]!]!];
+    const triangle: readonly number[] = [
+      own[indices[at]!]!,
+      own[indices[at + 1]!]!,
+      own[indices[at + 2]!]!,
+    ];
     for (const [corner, from] of triangle.entries()) {
       const to: number = triangle[(corner + 1) % 3]!;
       if (from === to) continue;
       const key: number = Math.min(from, to) * count + Math.max(from, to);
       const before: number | undefined = edges.get(key);
-      edges.set(key, (before === undefined ? 0 : before) + (from < to ? 1 : -1));
+      edges.set(
+        key,
+        (before === undefined ? 0 : before) + (from < to ? 1 : -1),
+      );
     }
   }
   for (const [key, sum] of edges)
-    if (sum !== 0) return `states a volume, and its edge between corners ${Math.floor(key / count)} and ${key % count} has a side that is open.`;
+    if (sum !== 0)
+      return `states a volume, and its edge between corners ${Math.floor(key / count)} and ${key % count} has a side that is open.`;
   return null;
 }

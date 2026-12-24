@@ -73,7 +73,9 @@ export namespace AutoMovieKinematicsClipFitting {
    * names is reported as left out.
    * The cost grows with the seconds of the recording that carry news times the links.
    */
-  export function fit(props: IProps): IAutoMovieStagingResult<IAutoMovieClipFit, IAutoMovieClipFit> {
+  export function fit(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieClipFit, IAutoMovieClipFit> {
     return fitClip(props);
   }
 }

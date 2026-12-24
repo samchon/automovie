@@ -1,12 +1,8 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeInfant } from "../../models/props/equipment/AutoMovieArchetypeInfant";
 import { touching } from "../contact-surfaces/touching";
 import { INFANT_UNITS } from "./INFANT_UNITS";
-
-
-/** An authored place of the supporting hand up the back, and how far a head falls. */
-const BACK: number = 0.55;
-const NECK: number = 45;
 
 /**
  * A swaddled infant: a coarse bundle with a head, carried as a prop. Its seat
@@ -27,15 +23,23 @@ export function createInfantArchetype(
   const headMass = { dimension: "headMass" } as const;
   const length = { dimension: "length" } as const;
   const body = { operator: "-", left: length, right: head } as const;
-  const back = { operator: "*", left: { dimension: "back" }, right: body } as const;
+  const back = {
+    operator: "*",
+    left: { dimension: "back" },
+    right: body,
+  } as const;
   const radius = { operator: "*", left: 0.5, right: head } as const;
   const behind = {
     out: { x: 0, y: 0, z: -1 },
     along: { x: -1, y: 0, z: 0 },
   } as const;
   const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measured swaddled prop span.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measured swaddled prop span.",
   } as const;
   return {
     type: "model",
@@ -149,3 +153,7 @@ export function createInfantArchetype(
     physics: { mass, material: "fabric" },
   };
 }
+/** An authored place of the supporting hand up the back, and how far a head falls. */
+const BACK: number = 0.55;
+
+const NECK: number = 45;

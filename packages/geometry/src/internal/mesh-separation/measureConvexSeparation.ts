@@ -1,10 +1,3 @@
-import { overflowsBinary64 } from "../binary64/overflowsBinary64";
-import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
-import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
-import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
-import { cross } from "../vectors/vector3/cross";
-import { subtract } from "../vectors/vector3/subtract";
 import type {
   IAutoMovieClosestSegmentPoints,
   IAutoMovieGeometryError,
@@ -12,6 +5,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { overflowsBinary64 } from "../binary64/overflowsBinary64";
+import { refuseGeometry } from "../geometry-result/refuseGeometry";
+import type { IPreparedClosestSegment } from "../segment-geometry/IPreparedClosestSegment";
+import { closestPreparedSegmentPoints } from "../segment-geometry/closestPreparedSegmentPoints";
+import { prepareClosestSegment } from "../segment-geometry/prepareClosestSegment";
+import { cross } from "../vectors/vector3/cross";
+import { subtract } from "../vectors/vector3/subtract";
 import { boundProjectionSeparation } from "./boundProjectionSeparation";
 import { divideVector } from "./divideVector";
 import { vertexPairs } from "./vertexPairs";

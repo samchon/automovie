@@ -1,14 +1,13 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMovieAffordance,
   IAutoMovieVector3,
   IAutoMovieViolationAppendRotationSink,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import { validateTransformScalars } from "../model-validation/validateTransformScalars";
 import { DIMENSIONS } from "./DIMENSIONS";
-
 import { validateOutline } from "./validateOutline";
 
 const prepareConvexHull2D = AutoMovieGeometryMath.prepareConvexHull2D;

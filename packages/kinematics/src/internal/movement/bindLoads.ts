@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerRequest,
-  IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionMovementOutput,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionPose,
+  IAutoMovieMotionMoved as Moved,
 } from "@automovie/interface";
 
 import type { IEntityClock } from "./IEntityClock";
@@ -26,7 +26,14 @@ export function bindLoads(
     const take = cues.get(load.take);
     const release = cues.get(load.release);
     if (take === undefined || release === undefined || !(take < release)) {
-      errors.push(movementFinding(occurrence, path, load, "Name two ordered carrier cues."));
+      errors.push(
+        movementFinding(
+          occurrence,
+          path,
+          load,
+          "Name two ordered carrier cues.",
+        ),
+      );
       continue;
     }
     const { id, target, scope } = load.model;
@@ -37,16 +44,49 @@ export function bindLoads(
       continue;
     }
     const rig = prepareEntityRig(result.value, new Set());
-    const root = prepareCarry((time) => carrier.frame("link", load.holder, time), load.placement, take, release);
-    if (!root || !rig || !rig.admits({ root: load.placement, links: {}, travels: {} })) {
-      errors.push(movementFinding(occurrence, path, load, "Use an existing holder and a load admitting its rest pose."));
+    const root = prepareCarry(
+      (time) => carrier.frame("link", load.holder, time),
+      load.placement,
+      take,
+      release,
+    );
+    if (
+      !root ||
+      !rig ||
+      !rig.admits({ root: load.placement, links: {}, travels: {} })
+    ) {
+      errors.push(
+        movementFinding(
+          occurrence,
+          path,
+          load,
+          "Use an existing holder and a load admitting its rest pose.",
+        ),
+      );
       continue;
     }
-    const pose = (time: number): IAutoMovieMotionPose => ({ root: root(time), links: {}, travels: {} });
-    bodies.push({ start: carrier.start, end: carrier.end, entity: structuredClone(result.value),
-      cycles: [], instants: [], root, pose, rate: () => null,
-      frame: (type, name, time) => rig.frame(pose(time), type, name) });
+    const pose = (time: number): IAutoMovieMotionPose => ({
+      root: root(time),
+      links: {},
+      travels: {},
+    });
+    bodies.push({
+      start: carrier.start,
+      end: carrier.end,
+      entity: structuredClone(result.value),
+      cycles: [],
+      instants: [],
+      root,
+      pose,
+      rate: () => null,
+      frame: (type, name, time) => rig.frame(pose(time), type, name),
+    });
   }
-  return { type: "movement", occurrence, value: errors.length
-    ? { success: false, value: null, errors } : { success: true, value: { bodies } } };
+  return {
+    type: "movement",
+    occurrence,
+    value: errors.length
+      ? { success: false, value: null, errors }
+      : { success: true, value: { bodies } },
+  };
 }

@@ -21,12 +21,18 @@ export namespace PhysicalSupportFixtures {
     duration: number,
     supports: Readonly<Record<string, readonly string[]>>,
   ): IAutoMoviePhysicalSimulationInput.IBody {
-    const endpoints: IAutoMoviePhysicalSegment[] = Object.keys(supports).map((bone: string): IAutoMoviePhysicalSegment => {
-      const segment: IAutoMoviePhysicalSegment | undefined = profile.segments.find((found): boolean => found.bone === bone);
-      if (segment === undefined) throw new Error(`${profile.id} has no segment ${bone} to stand on`);
-      return segment;
-    });
-    if (endpoints.length === 0) throw new Error(`${profile.id} declares no support`);
+    const endpoints: IAutoMoviePhysicalSegment[] = Object.keys(supports).map(
+      (bone: string): IAutoMoviePhysicalSegment => {
+        const segment: IAutoMoviePhysicalSegment | undefined = profile.segments.find(
+          (found): boolean => found.bone === bone,
+        );
+        if (segment === undefined)
+          throw new Error(`${profile.id} has no segment ${bone} to stand on`);
+        return segment;
+      },
+    );
+    if (endpoints.length === 0)
+      throw new Error(`${profile.id} declares no support`);
     const pattern: IAutoMovieFootfallPattern = {
       id: "declared-supports",
       minimumSupports: 1,
@@ -80,7 +86,10 @@ export namespace PhysicalSupportFixtures {
       PhysicalFixtures.body(profile.id, profile, duration);
     for (const target of result.targets) target.strength = 1;
     // The whole body answers as one spring of ten radians per second.
-    const { stiffness, damping } = springOf(profile.mass, { frequency: 10, dampingRatio: 0.75 });
+    const { stiffness, damping } = springOf(profile.mass, {
+      frequency: 10,
+      dampingRatio: 0.75,
+    });
     result.rootStiffness = stiffness;
     result.rootDamping = damping;
     // @todo The limits below, the longest step, its time and the gains of the

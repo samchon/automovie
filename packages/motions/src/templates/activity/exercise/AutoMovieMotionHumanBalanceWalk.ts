@@ -6,8 +6,8 @@ import type {
   IAutoMovieRigidTransform,
 } from "@automovie/interface";
 
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Actions along a beam or a staged line. */
 export namespace AutoMovieMotionHumanBalanceWalk {
@@ -101,26 +101,35 @@ export namespace AutoMovieMotionHumanBalanceWalk {
    */
   export function lineWalk(props: Params): IAutoMovieMotionHumanPlay {
     const { on, phases } = props;
-    function station(transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameTargetOffset {
+    function station(
+      transform: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionFrameTargetOffset {
       return { type: "offset", of: { type: "root", entity: on }, transform };
     }
     const feet = props.type === "keyed"
       ? AutoMovieMotionHumanBase.support<string>({
           contacts: props.contacts.map(({ target, ...contact }) => ({
-            ...contact, target: station(target), kind: "bear",
+            ...contact,
+            target: station(target),
+            kind: "bear",
           })),
           keys: props.keys,
           ends: "standing",
         })
       : AutoMovieMotionHumanBase.footwork<string>({
-          on, start: "start", end: "end",
+          on,
+          start: "start",
+          end: "end",
           steps: props.steps.map(({ target, event: _event, ...step }) => ({
-            ...step, target: station(target),
+            ...step,
+            target: station(target),
           })),
           ...(props.sink === undefined ? {} : { sink: props.sink }),
           ...(props.lift === undefined ? {} : { lift: props.lift }),
         });
-    const pole: string | undefined = props.type === "footwork" ? props.pole : undefined;
+    const pole: string | undefined = props.type === "footwork"
+      ? props.pole
+      : undefined;
     return {
       name: "lineWalk",
       law: {

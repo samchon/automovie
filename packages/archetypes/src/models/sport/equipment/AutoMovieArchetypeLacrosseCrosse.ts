@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+
 import { createLacrosseCrosseArchetype } from "../../../internal/sport-implements/createLacrosseCrosseArchetype";
 import type { AutoMovieArchetypeStick } from "./AutoMovieArchetypeStick";
 

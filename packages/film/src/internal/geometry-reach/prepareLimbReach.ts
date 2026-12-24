@@ -22,18 +22,6 @@ import { solveDampedStep } from "./solveDampedStep";
 const FIELDS = ["flexion", "abduction", "twist"] as const;
 
 /**
- * Starts after the authored pose; a descent finds only the nearest minimum.
- * More starts find more, and none of them proves that a point is out of reach.
- */
-const RESTARTS: number = 12;
-
-/** Steps of one descent. It normally stops long before by gaining nothing. */
-const STEPS: number = 100;
-
-/** Degrees between the two poses that give one column of the Jacobian. */
-const DIFFERENCE: number = 1e-3;
-
-/**
  * Prepare how near the end of one limb comes to a point.
  *
  * The limb's base stays where the pose puts it. From there the joints of the
@@ -67,7 +55,9 @@ export function prepareLimbReach(
   // @todo `IAutoMovieBone` declares no rest angle, so only a human's joints have
   // one other than zero. Once a joint declares its own, it is read here.
   const neutral: number[] = names.flatMap((name) =>
-    FIELDS.map((field) => AutoMovieHumanoidRestFrame[name]?.[field]?.neutral ?? 0),
+    FIELDS.map(
+      (field) => AutoMovieHumanoidRestFrame[name]?.[field]?.neutral ?? 0,
+    ),
   );
   const ranges: IAutoMovieAngleRange[] = limb.flatMap(({ constraint }) =>
     FIELDS.map((field): IAutoMovieAngleRange =>
@@ -150,7 +140,9 @@ export function prepareLimbReach(
       for (let step: number = 0; step < STEPS && gap > enough; ++step) {
         const columns: IAutoMovieVector3[] = angles.map((_, index) => {
           const moved: IAutoMovieVector3 = place(
-            angles.map((angle, at) => (at === index ? angle + DIFFERENCE : angle)),
+            angles.map((angle, at) => (at === index
+              ? angle + DIFFERENCE
+              : angle)),
           );
           return AutoMovieGeometryVector3.scale(
             AutoMovieGeometryVector3.subtract(moved, end),
@@ -171,7 +163,8 @@ export function prepareLimbReach(
           const nextGap: number = AutoMovieGeometryVector3.length(
             AutoMovieGeometryVector3.subtract(target, nextEnd),
           );
-          if (nextGap < gap) better = { angles: next, end: nextEnd, gap: nextGap };
+          if (nextGap < gap)
+            better = { angles: next, end: nextEnd, gap: nextGap };
           else damping *= 4;
         }
         if (better === null) return gap;
@@ -235,3 +228,15 @@ export function prepareLimbReach(
     };
   };
 }
+
+/**
+ * Starts after the authored pose; a descent finds only the nearest minimum.
+ * More starts find more, and none of them proves that a point is out of reach.
+ */
+const RESTARTS: number = 12;
+
+/** Steps of one descent. It normally stops long before by gaining nothing. */
+const STEPS: number = 100;
+
+/** Degrees between the two poses that give one column of the Jacobian. */
+const DIFFERENCE: number = 1e-3;

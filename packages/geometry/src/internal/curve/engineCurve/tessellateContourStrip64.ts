@@ -1,12 +1,12 @@
 import { type AutoMovieVector3Tuple } from "@automovie/interface";
 
+import type { IAutoMovieObservation } from "../../../geometry/curve/IAutoMovieObservation";
 import { AutoMovieGeometryContourLoftCurves64 } from "../../../geometry/loft/AutoMovieGeometryContourLoftCurves64";
 import type { IBinaryMinHeap } from "../../priority-queue/IBinaryMinHeap";
 import { createBinaryMinHeap } from "../../priority-queue/createBinaryMinHeap";
 import { sub as sub64 } from "../engineCurveMath64/sub";
 import type { IContourEdgeRowsUse } from "./IContourEdgeRowsUse";
 import type { IContourEdgeUse } from "./IContourEdgeUse";
-import type { IAutoMovieObservation } from "../../../geometry/curve/IAutoMovieObservation";
 
 /** Emit a periodic triangle strip between two area-spanning walks. */
 export function tessellateContourStrip64(

@@ -12,10 +12,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import type { IBoxFlaps } from "./IBoxFlaps";
 
-type Dimension = AutoMovieArchetypeBox.Dimension;
-type Affordance = AutoMovieArchetypeBox.Affordance;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * Declare the four shut flaps of a carton: the front and back flaps meet along
  * the seam over the two inner side flaps, and together they close the top at
@@ -131,10 +127,34 @@ export function declareBoxFlaps(color: string): IBoxFlaps {
       ),
     ],
     sites: [
-      edge("flapFrontEdge", "flapFront", { z: "min" }, { x: 0, z: -1 }, { x: 1, z: 0 }),
-      edge("flapBackEdge", "flapBack", { z: "max" }, { x: 0, z: 1 }, { x: 1, z: 0 }),
-      edge("flapLeftEdge", "flapLeft", { x: "min" }, { x: -1, z: 0 }, { x: 0, z: 1 }),
-      edge("flapRightEdge", "flapRight", { x: "max" }, { x: 1, z: 0 }, { x: 0, z: 1 }),
+      edge(
+        "flapFrontEdge",
+        "flapFront",
+        { z: "min" },
+        { x: 0, z: -1 },
+        { x: 1, z: 0 },
+      ),
+      edge(
+        "flapBackEdge",
+        "flapBack",
+        { z: "max" },
+        { x: 0, z: 1 },
+        { x: 1, z: 0 },
+      ),
+      edge(
+        "flapLeftEdge",
+        "flapLeft",
+        { x: "min" },
+        { x: -1, z: 0 },
+        { x: 0, z: 1 },
+      ),
+      edge(
+        "flapRightEdge",
+        "flapRight",
+        { x: "max" },
+        { x: 1, z: 0 },
+        { x: 0, z: 1 },
+      ),
       {
         id: "seamLine",
         kind: "bar",
@@ -146,3 +166,7 @@ export function declareBoxFlaps(color: string): IBoxFlaps {
     ],
   };
 }
+type Dimension = AutoMovieArchetypeBox.Dimension;
+type Affordance = AutoMovieArchetypeBox.Affordance;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

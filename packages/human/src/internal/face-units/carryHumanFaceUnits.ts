@@ -201,7 +201,8 @@ export function carryHumanFaceUnits(
     let spreadCount: number = 0;
     const source: Float64Array = new Float64Array(3 * units.vertexCount);
     target.indices.forEach((u: number, r: number): void => {
-      for (let k: number = 0; k < 3; ++k) source[3 * u + k] = target.deltas[3 * r + k]!;
+      for (let k: number = 0; k < 3; ++k)
+        source[3 * u + k] = target.deltas[3 * r + k]!;
     });
     const laid: Float64Array = transfer(source);
     for (const u of target.indices) {

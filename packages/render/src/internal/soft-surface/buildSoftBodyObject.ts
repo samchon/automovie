@@ -168,6 +168,7 @@ export function buildSoftBodyObject(
 function holds(buffer: THREE.TypedArray, values: ArrayLike<number>): boolean {
   const single: boolean = isFloat32Array(buffer);
   for (let i: number = 0; i < values.length; ++i)
-    if (buffer[i] !== (single ? Math.fround(values[i]!) : values[i])) return false;
+    if (buffer[i] !== (single ? Math.fround(values[i]!) : values[i]))
+      return false;
   return true;
 }

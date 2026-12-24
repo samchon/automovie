@@ -24,9 +24,18 @@ export function readSides(
   aways: readonly number[],
   kept: ILooseSides.IKept | null,
 ): ILooseSides {
-  const far: number = aways.reduce((best, away, corner) => (away > aways[best] ? corner : best), 0);
+  const far: number = aways.reduce(
+    (best, away, corner) => (away > aways[best] ? corner : best),
+    0,
+  );
   const known: number = kept ? kept.corner : far;
-  const behind: boolean = kept !== null && kept.through !== passesSheet(sheet, kept.foot, places[known]);
-  const through: readonly boolean[] = places.map((place) => behind !== passesSheet(sheet, places[known], place));
-  return { through, kept: { corner: far, foot: places[far], through: through[far] } };
+  const behind: boolean = kept !== null &&
+    kept.through !== passesSheet(sheet, kept.foot, places[known]);
+  const through: readonly boolean[] = places.map(
+    (place) => behind !== passesSheet(sheet, places[known], place),
+  );
+  return {
+    through,
+    kept: { corner: far, foot: places[far], through: through[far] },
+  };
 }

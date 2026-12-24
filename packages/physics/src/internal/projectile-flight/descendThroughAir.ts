@@ -51,7 +51,8 @@ export function descendThroughAir(
         return { dx: [x[3]!, x[4]!, x[5]!, -drag * x[3]!, -Gravity.STANDARD - drag * x[4]!, -drag * x[5]!] };
       },
     });
-    if (!solved.success) return { success: false, value: null, errors: solved.errors };
+    if (!solved.success)
+      return { success: false, value: null, errors: solved.errors };
     const span: IAutoMovieIntegrateMotionTrajectory.ITrajectory = solved.value;
     spans.push(span);
     state = span.at(end).x;
@@ -67,7 +68,9 @@ export function descendThroughAir(
       seconds,
       landed,
       at(second) {
-        const { x } = spans[Math.min(spans.length - 1, Math.floor(second / window))]!.at(second);
+        const { x } = spans[Math.min(spans.length - 1, Math.floor(second / window))]!.at(
+          second,
+        );
         return {
           position: { x: x[0]!, y: x[1]!, z: x[2]! },
           velocity: { x: x[3]!, y: x[4]!, z: x[5]! },

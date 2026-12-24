@@ -11,11 +11,11 @@ import type {
 import * as THREE from "three";
 
 import { bindCollisionGeometry } from "../collision-inspection/bindCollisionGeometry";
+import { setDrawFault } from "../draw-faults/setDrawFault";
 import type { IMorphRegion } from "./IMorphRegion";
 import type { IOwnedResource } from "./IOwnedResource";
 import type { IPreparedMeshBuffers } from "./IPreparedMeshBuffers";
 import type { ISparseMorphLayout } from "./ISparseMorphLayout";
-import { setDrawFault } from "../draw-faults/setDrawFault";
 import { SPARSE_MORPH_NORMAL_INDEX } from "./SPARSE_MORPH_NORMAL_INDEX";
 import { buildSparseMorphLayout } from "./buildSparseMorphLayout";
 import { constructOwnedSceneResources } from "./constructOwnedSceneResources";
@@ -163,7 +163,11 @@ export function buildGeometry(
           buildSparseMorphLayout(mesh.targets, positions.length / 3),
         );
         geo.userData.automovieMorphLayout = layout;
-        if (mesh.targets.slice(SPARSE_MORPH_NORMAL_INDEX.limit).some(({ normals: turned }): boolean => turned !== null))
+        if (
+          mesh.targets.slice(SPARSE_MORPH_NORMAL_INDEX.limit).some((
+          { normals: turned },
+        ): boolean => turned !== null)
+        )
           setDrawFault(geo, {
             code: "morph-normals",
             message: `The surface keeps its normals under the morph targets past the first ${SPARSE_MORPH_NORMAL_INDEX.limit} of ${mesh.targets.length}, which no texel can name.`,

@@ -34,9 +34,16 @@ export function listMovementKnots(
   const seconds: number[] = [...others];
   // A set is read on while it grows, so every holder is reached.
   for (const body of asked)
-    for (const { interval, holder, place, attitude, coordinates } of pieces.filter((one) => one.body === body)) {
+    for (
+      const { interval, holder, place, attitude, coordinates } of
+      pieces.filter((
+      one,
+    ) => one.body === body)
+    ) {
       seconds.push(interval.start, interval.end);
-      curves.push(...[place, attitude, ...coordinates].filter((curve) => curve !== null));
+      curves.push(
+        ...[place, attitude, ...coordinates].filter((curve) => curve !== null),
+      );
       if (holder < 0) continue;
       for (const frame of staging.statements[holder]!.frames.slice(0, 2)) {
         let base: IAutoMovieResolvedFrame = frame;
@@ -48,5 +55,9 @@ export function listMovementKnots(
   const inside: readonly number[] = [...seconds, ...curves.flatMap(listCurveKnots)]
     .filter((second) => second > start + near && second < end - near)
     .sort((a, b) => a - b);
-  return [start, ...inside.filter((second, index) => index === 0 || second - inside[index - 1]! > near), end];
+  return [
+    start,
+    ...inside.filter((second, index) => index === 0 || second - inside[index - 1]! > near),
+    end,
+  ];
 }

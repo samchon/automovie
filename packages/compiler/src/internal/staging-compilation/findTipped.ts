@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedViolation } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedViolation,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsBaseChecking } from "@automovie/kinematics";
 
 import type { IMassAsked } from "./IMassAsked";
@@ -7,15 +10,6 @@ import type { ITimed } from "./ITimed";
 import { findLed } from "./findLed";
 import { isUnborne } from "./isUnborne";
 import { overlapInTime } from "./overlapInTime";
-
-/** What tips over in one step. */
-interface ITipped {
-  /** The violations that a movement of the mass can mend. */
-  readonly violations: readonly IAutoMovieResolvedViolation[];
-
-  /** Bodies on a known way among them, whose mass was not moved yet or has to be again. */
-  readonly asked: readonly IMassAsked[];
-}
 
 /**
  * Find the bodies of one step that their contacts do not bear.
@@ -35,19 +29,32 @@ export function findTipped(
 ): ITipped {
   const { staging, schedule, steps } = timed;
   const led: readonly IMovement.ILed[] = findLed(timed);
-  const now: readonly (IAutoMovieMotionInterval & { readonly body: number })[] = steps[step]!.stretches.map(({ body, from, to }) => ({
-    body, start: schedule.seconds[from]!, end: schedule.seconds[to]!,
-  }));
+  const now: readonly (IAutoMovieMotionInterval & { readonly body: number })[] = steps[step]!.stretches.map(
+    ({ body, from, to }) => ({
+      body,
+      start: schedule.seconds[from]!,
+      end: schedule.seconds[to]!,
+    }),
+  );
   const found: readonly IAutoMovieResolvedViolation[] = violations.filter(
     (one) => isUnborne(one) && now.some((own) => one.bodies.includes(own.body) && own.start <= one.worst && one.worst <= own.end),
   );
-  const times: Map<number, IAutoMovieMotionInterval> = new Map(before.map(({ body, interval }) => [body, interval]));
+  const times: Map<number, IAutoMovieMotionInterval> = new Map(
+    before.map(({ body, interval }) => [body, interval]),
+  );
   for (const { bodies, interval } of found)
     for (const body of bodies) {
       const { rig } = staging.bodies[body]!;
-      if (rig.mass === null || !rig.links.some(({ count }) => count > 0)) continue;
-      const own: readonly IAutoMovieMotionInterval[] = now.filter((one) => one.body === body && overlapInTime(one, interval));
-      if (own.length === 0 || led.some((one) => one.body === body && overlapInTime(one.interval, interval))) continue;
+      if (rig.mass === null || !rig.links.some(({ count }) => count > 0))
+        continue;
+      const own: readonly IAutoMovieMotionInterval[] = now.filter(
+        (one) => one.body === body && overlapInTime(one, interval),
+      );
+      if (
+        own.length === 0 ||
+        led.some((one) => one.body === body && overlapInTime(one.interval, interval))
+      )
+        continue;
       const within: IAutoMovieMotionInterval = {
         start: Math.min(...own.map(({ start }) => start)),
         end: Math.max(...own.map(({ end }) => end)),
@@ -57,9 +64,34 @@ export function findTipped(
         .filter((phase) => overlapInTime(phase, interval) && overlapInTime(phase, within));
       const known: IAutoMovieMotionInterval | undefined = times.get(body);
       times.set(body, {
-        start: Math.max(within.start, Math.min(known?.start ?? Infinity, ...phases.map(({ start }) => start))),
-        end: Math.min(within.end, Math.max(known?.end ?? -Infinity, ...phases.map(({ end }) => end))),
+        start: Math.max(
+          within.start,
+          Math.min(
+            known?.start ?? Infinity,
+            ...phases.map(({ start }) => start),
+          ),
+        ),
+        end: Math.min(
+          within.end,
+          Math.max(known?.end ?? -Infinity, ...phases.map(({ end }) => end)),
+        ),
       });
     }
-  return { violations: found, asked: Array.from(times, ([body, interval]) => ({ body, interval, isLed: false })) };
+  return {
+    violations: found,
+    asked: Array.from(times, ([body, interval]) => ({
+      body,
+      interval,
+      isLed: false,
+    })),
+  };
+}
+
+/** What tips over in one step. */
+interface ITipped {
+  /** The violations that a movement of the mass can mend. */
+  readonly violations: readonly IAutoMovieResolvedViolation[];
+
+  /** Bodies on a known way among them, whose mass was not moved yet or has to be again. */
+  readonly asked: readonly IMassAsked[];
 }

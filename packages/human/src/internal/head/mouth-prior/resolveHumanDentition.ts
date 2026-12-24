@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanDentition, IAutoMovieHumanMouthPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDentition,
+  IAutoMovieHumanMouthPrior,
+} from "@automovie/interface";
 
 import { HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE } from "./HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE";
 import { HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE } from "./HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE";
@@ -18,13 +21,19 @@ import type { IHumanDentition } from "./IHumanDentition";
  * @param given Measures known of this person.
  * @param sex Masculine (-1) to feminine (1).
  */
-export function resolveHumanDentition(given: IAutoMovieHumanDentition | undefined, sex: number): IHumanDentition {
+export function resolveHumanDentition(
+  given: IAutoMovieHumanDentition | undefined,
+  sex: number,
+): IHumanDentition {
   const { upper, lower, ...measures }: IAutoMovieHumanDentition = given ?? {};
   const feminine: number = (1 + Math.max(-1, Math.min(1, sex))) / 2;
   const row = (
     mean: readonly IAutoMovieHumanMouthPrior.ITooth[], own: IAutoMovieHumanDentition.IQuadrant = {},
   ): IAutoMovieHumanMouthPrior.ITooth[] =>
-    mean.map((tooth) => ({ ...tooth, ...own[tooth.name as keyof IAutoMovieHumanDentition.IQuadrant] }));
+    mean.map((tooth) => ({
+      ...tooth,
+      ...own[tooth.name as keyof IAutoMovieHumanDentition.IQuadrant],
+    }));
   return {
     incisorDisplay: HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE +
       feminine * (HUMAN_MOUTH_PRIOR_DISPLAY_FEMININE - HUMAN_MOUTH_PRIOR_DISPLAY_MASCULINE),

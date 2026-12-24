@@ -14,5 +14,8 @@ export interface IHumanHairShade {
    * @param point Place of the skin, figure metres.
    * @param normal Unit outward normal there.
    */
-  readonly reach: (point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple) => number;
+  readonly reach: (
+    point: AutoMovieVector3Tuple,
+    normal: AutoMovieVector3Tuple,
+  ) => number;
 }

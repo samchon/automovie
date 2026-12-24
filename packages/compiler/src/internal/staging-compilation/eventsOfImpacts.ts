@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPieces, IAutoMovieStagedEvent } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedEvent,
+} from "@automovie/interface";
 
 import type { ITimed } from "./ITimed";
 import { impactsAt } from "./impactsAt";
@@ -11,9 +14,15 @@ import { strikesAt } from "./strikesAt";
  *
  * @param end Second behind which nothing counts.
  */
-export function eventsOfImpacts(timed: ITimed, pieces: readonly IAutoMovieResolvedPieces[], end: number): readonly IAutoMovieStagedEvent[] {
+export function eventsOfImpacts(
+  timed: ITimed,
+  pieces: readonly IAutoMovieResolvedPieces[],
+  end: number,
+): readonly IAutoMovieStagedEvent[] {
   return [...strikesAt(timed)].flatMap(([second, strikes]) => (second > end ? [] : impactsAt(timed, pieces, strikes).value.met).map(
-    ({ strike: { statement, a, b }, point, normal, impulse, speed }): IAutoMovieStagedEvent => ({
+    (
+      { strike: { statement, a, b }, point, normal, impulse, speed },
+    ): IAutoMovieStagedEvent => ({
       second, kind: "impact", point, normal, impulse, speed,
       statement: timed.staging.statements[statement]!.address,
       bodies: Int32Array.from(new Set([a.body, b.body].filter((body) => body !== -1))),

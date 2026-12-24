@@ -22,9 +22,9 @@ import { handGesture } from "../../../internal/gesture/handGesture";
 import { handPhrase } from "../../../internal/gesture/handPhrase";
 import { twoStepGesture } from "../../../internal/gesture/twoStepGesture";
 import type { handDigits } from "../../../internal/hand/handDigits";
-import { sided } from "../../../internal/social-act/sided";
 import { materialGrip } from "../../../internal/play/materialGrip";
 import { supportedPlay } from "../../../internal/play/supportedPlay";
+import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanStep } from "../../../primitives/human/authoring/foot/AutoMovieMotionHumanStep";
 import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
@@ -148,43 +148,73 @@ export namespace AutoMovieMotionHumanGestureGreeting {
   const ARCS = {
     shoulder: {
       fingers: "eased",
-      at: { out: 1.25, up: 0.6, ahead: 0.75, fingers: { x: -0.35, y: 1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
-      to: { out: 1.75, up: 0.52, ahead: 0.75, fingers: { x: 0.45, y: 1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
+      at: {
+        out: 1.25,
+        up: 0.6,
+        ahead: 0.75,
+        fingers: { x: -0.35, y: 1, z: 0.1 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
+      to: {
+        out: 1.75,
+        up: 0.52,
+        ahead: 0.75,
+        fingers: { x: 0.45, y: 1, z: 0.1 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
     },
     overhead: {
       fingers: "count5",
-      at: { out: 0.9, up: 1.75, ahead: 0.45, fingers: { x: -0.4, y: 1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
-      to: { out: 2.1, up: 1.5, ahead: 0.45, fingers: { x: 0.6, y: 1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
+      at: {
+        out: 0.9,
+        up: 1.75,
+        ahead: 0.45,
+        fingers: { x: -0.4, y: 1, z: 0.1 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
+      to: {
+        out: 2.1,
+        up: 1.5,
+        ahead: 0.45,
+        fingers: { x: 0.6, y: 1, z: 0.1 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
     },
     ribs: {
       fingers: "eased",
-      at: { out: 1.1, up: 0.05, ahead: 0.8, fingers: { x: -0.2, y: 1, z: 0.4 }, palm: { x: 0, y: 0, z: 1 } },
-      to: { out: 1.3, up: 0.03, ahead: 0.8, fingers: { x: 0.3, y: 1, z: 0.4 }, palm: { x: 0, y: 0, z: 1 } },
+      at: {
+        out: 1.1,
+        up: 0.05,
+        ahead: 0.8,
+        fingers: { x: -0.2, y: 1, z: 0.4 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
+      to: {
+        out: 1.3,
+        up: 0.03,
+        ahead: 0.8,
+        fingers: { x: 0.3, y: 1, z: 0.4 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
     },
     turning: {
       fingers: "saluteFlat",
-      at: { out: 1.4, up: 0.6, ahead: 0.7, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: -0.7, y: 0, z: 1 } },
-      to: { out: 1.4, up: 0.6, ahead: 0.7, fingers: { x: 0, y: 1, z: 0.1 }, palm: { x: 0.7, y: 0, z: 1 } },
+      at: {
+        out: 1.4,
+        up: 0.6,
+        ahead: 0.7,
+        fingers: { x: 0, y: 1, z: 0.1 },
+        palm: { x: -0.7, y: 0, z: 1 },
+      },
+      to: {
+        out: 1.4,
+        up: 0.6,
+        ahead: 0.7,
+        fingers: { x: 0, y: 1, z: 0.1 },
+        palm: { x: 0.7, y: 0, z: 1 },
+      },
     },
   } as const satisfies Record<string, Shown & { readonly to: IHandPlace }>;
-
-  function arc({ form, at, to }: Pick<IArc, "form" | "at" | "to">): Omit<Hand, "side"> {
-    const own = ARCS[form];
-    return { fingers: own.fingers, at: { ...own.at, ...at }, to: { ...own.to, ...to } };
-  }
-
-  function trailing(
-    sides: readonly AutoMovieHumanSide[],
-    trail: IArc["trail"],
-    start: string,
-    end: string,
-  ): readonly IAutoMovieMotionHumanOperand<string>[] {
-    return trail === undefined ? [] : sides.map((side) => AutoMovieMotionHumanSecondary.follow<string>({
-      driver: side === "left" ? "leftLowerArm" : "rightLowerArm",
-      chain: [side === "left" ? "leftHand" : "rightHand"],
-      ...trail, start, end,
-    }));
-  }
 
   /**
    * Take leave: wave to somebody, turn to go and wave once more over the shoulder.
@@ -196,25 +226,44 @@ export namespace AutoMovieMotionHumanGestureGreeting {
    * @returns The play. The waves are `wave` and `farewell`, and the hand is back
    *   down at `walked`.
    */
-  export function farewellTurnAndWave(props: IFarewell): IAutoMovieMotionHumanPlay {
+  export function farewellTurnAndWave(
+    props: IFarewell,
+  ): IAutoMovieMotionHumanPlay {
     const { side, partner, first, last, walk, during, approach, body, manner } = props;
     const route: IAutoMovieMotionHumanPhases.Length = {
-      type: "operation", operation: { type: "input", name: "support" },
+      type: "operation",
+      operation: { type: "input", name: "support" },
     };
-    const until = (share: number): IAutoMovieMotionHumanPhases.Length => ({ type: "part", of: route, share });
+    const until = (share: number): IAutoMovieMotionHumanPhases.Length => ({
+      type: "part",
+      of: route,
+      share,
+    });
     const after = (
       of: IAutoMovieMotionHumanPhases.Length,
       lead: IAutoMovieMotionHumanPhases.Length,
-    ): IAutoMovieMotionHumanPhases.Length => ({ type: "split", of, lead, take: "rest" });
+    ): IAutoMovieMotionHumanPhases.Length => ({
+      type: "split",
+      of,
+      lead,
+      take: "rest",
+    });
     const phrase = handPhrase({
       beats: [
         {
-          name: "wave", repeat: first.repeat, hands: [{ side, ...arc(first) }],
+          name: "wave",
+          repeat: first.repeat,
+          hands: [{ side, ...arc(first) }],
           ...(approach === undefined ? {} : { approach }),
         },
         {
-          name: "farewell", hands: [{ side, ...arc(last) }], approach: until(during.raised),
-          repeat: { count: last.count, within: after(until(during.waved), until(during.raised)) },
+          name: "farewell",
+          hands: [{ side, ...arc(last) }],
+          approach: until(during.raised),
+          repeat: {
+            count: last.count,
+            within: after(until(during.waved), until(during.raised)),
+          },
         },
       ],
       retract: after(until(during.lowered), until(during.waved)),
@@ -227,18 +276,29 @@ export namespace AutoMovieMotionHumanGestureGreeting {
       ...(manner === undefined ? {} : { manner }),
       phases: [
         ...phrase.clock.phases,
-        { name: "walked", length: after(route, until(during.lowered)), fixed: true },
+        {
+          name: "walked",
+          length: after(route, until(during.lowered)),
+          fixed: true,
+        },
       ],
       base: { ...operation, props: { ...operation.props, start: "waveEnd" } },
       work: [
         ...phrase.operations,
         ...trailing([side], first.trail, "wave", "waveEnd"),
         AutoMovieMotionHumanLook.at<string>({
-          target: partner, recruit: "auto", start: "start", end: "waveEnd",
+          target: partner,
+          recruit: "auto",
+          start: "start",
+          end: "waveEnd",
         }),
         AutoMovieMotionHumanLook.at<string>({
-          target: partner, recruit: "trunk", start: "waveEnd", end: "walked",
-          rise: { start: "waveEnd", end: "farewell" }, fall: { start: "farewellEnd", end: "walked" },
+          target: partner,
+          recruit: "trunk",
+          start: "waveEnd",
+          end: "walked",
+          rise: { start: "waveEnd", end: "farewell" },
+          fall: { start: "farewellEnd", end: "walked" },
         }),
         ...besides({ ...body, reached: "wave", leave: "farewellEnd" }),
       ],
@@ -276,9 +336,43 @@ export namespace AutoMovieMotionHumanGestureGreeting {
     readonly body?: Omit<besides.IBody, "gaze">;
   }
 
+  function arc(
+    { form, at, to }: Pick<IArc, "form" | "at" | "to">,
+  ): Omit<Hand, "side"> {
+    const own = ARCS[form];
+    return {
+      fingers: own.fingers,
+      at: { ...own.at, ...at },
+      to: { ...own.to, ...to },
+    };
+  }
+
+  function trailing(
+    sides: readonly AutoMovieHumanSide[],
+    trail: IArc["trail"],
+    start: string,
+    end: string,
+  ): readonly IAutoMovieMotionHumanOperand<string>[] {
+    return trail === undefined
+      ? []
+      : sides.map((side) =>
+          AutoMovieMotionHumanSecondary.follow<string>({
+            driver: side === "left" ? "leftLowerArm" : "rightLowerArm",
+            chain: [side === "left" ? "leftHand" : "rightHand"],
+            ...trail,
+            start,
+            end,
+          }),
+        );
+  }
+
   /** A warm leave. The numbers are authored choices. */
   export const FAREWELL = {
-    first: { form: "shoulder", repeat: { count: 3, cycle: 0.4 }, trail: { frequency: 6, damping: 0.9 } },
+    first: {
+      form: "shoulder",
+      repeat: { count: 3, cycle: 0.4 },
+      trail: { frequency: 6, damping: 0.9 },
+    },
     last: { form: "shoulder", count: 2 },
     during: { raised: 0.45, waved: 0.7, lowered: 0.85 },
     body: { face: GESTURE_FACES.smile },
@@ -295,15 +389,24 @@ export namespace AutoMovieMotionHumanGestureGreeting {
   export function bow(props: IBow): IAutoMovieMotionHumanPlay {
     const { degrees, backThighs, arms, approach, hold, retract, manner, body } = props;
     const inclined = AutoMovieMotionHumanTrunk.lean<string>({
-      toward: { type: "heading", azimuth: 0 }, angle: degrees, share: "rhythm",
+      toward: { type: "heading", azimuth: 0 },
+      angle: degrees,
+      share: "rhythm",
       ...(backThighs === undefined ? {} : { shift: { shares: { thigh: -backThighs } } }),
-      start: "start", end: "end",
-      rise: { start: "start", end: "stroke" }, fall: { start: "strokeLeave", end: "end" },
+      start: "start",
+      end: "end",
+      rise: { start: "start", end: "stroke" },
+      fall: { start: "strokeLeave", end: "end" },
     });
     if (arms !== "sides" && arms !== "knees")
       return handGesture("bow", props, BOW_HANDS[arms], undefined, [inclined]);
-    const palms = (region: "thighOuter" | "thighFront" | "knee"): readonly Hand[] => SIDES.map((side) => ({
-      side, fingers: "saluteFlat", touch: true, at: { type: "site", site: sided(region, side) },
+    const palms = (
+      region: "thighOuter" | "thighFront" | "knee",
+    ): readonly Hand[] => SIDES.map((side) => ({
+      side,
+      fingers: "saluteFlat",
+      touch: true,
+      at: { type: "site", site: sided(region, side) },
     }));
     return gesturePlay("bow", handPhrase({
       beats: [
@@ -319,9 +422,6 @@ export namespace AutoMovieMotionHumanGestureGreeting {
       ...(manner === undefined ? {} : { manner }),
     }), "stroke", [...besides({ ...body, reached: "stroke", leave: "strokeLeave" }), inclined]);
   }
-
-  /** The share of the way down in which the hanging palms come to the thighs; an authored choice. */
-  const LAID = 0.25;
 
   /** The parameters of {@link bow}. */
   export interface IBow extends Gesture {
@@ -347,12 +447,33 @@ export namespace AutoMovieMotionHumanGestureGreeting {
     readonly arms: keyof typeof BOW_HANDS | "knees";
   }
 
+  /** The share of the way down in which the hanging palms come to the thighs; an authored choice. */
+  const LAID = 0.25;
+
   /** Bows by their depth. The numbers are authored choices; the way up is the slower one. */
   export const BOWS = {
     casual: { degrees: 15, approach: 0.45, hold: 0.3, retract: 0.6 },
-    polite: { degrees: 30, backThighs: 0.12, approach: 0.7, hold: 0.6, retract: 0.9 },
-    formal: { degrees: 45, backThighs: 0.2, approach: 0.9, hold: 1, retract: 1.2 },
-    deepApology: { degrees: 70, backThighs: 0.3, approach: 1.1, hold: 1.8, retract: 1.45 },
+    polite: {
+      degrees: 30,
+      backThighs: 0.12,
+      approach: 0.7,
+      hold: 0.6,
+      retract: 0.9,
+    },
+    formal: {
+      degrees: 45,
+      backThighs: 0.2,
+      approach: 0.9,
+      hold: 1,
+      retract: 1.2,
+    },
+    deepApology: {
+      degrees: 70,
+      backThighs: 0.3,
+      approach: 1.1,
+      hold: 1.8,
+      retract: 1.45,
+    },
   } as const satisfies Record<string, Omit<IBow, "arms">>;
 
   /**
@@ -366,7 +487,8 @@ export namespace AutoMovieMotionHumanGestureGreeting {
   export function curtsy(props: ICurtsy): IAutoMovieMotionHumanPlay {
     const { backFoot, behind, across, depth, clearance, nodDegrees, skirt, hands, seconds, body, manner } = props;
     const sole: IAutoMovieMotionFrameTarget = {
-      type: "site", site: backFoot === "left" ? "soleLeft" : "soleRight",
+      type: "site",
+      site: backFoot === "left" ? "soleLeft" : "soleRight",
     };
     const sign: number = backFoot === "left" ? 1 : -1;
     /** Where the foot stood as the curtsy began, and from there back and across. */
@@ -375,19 +497,40 @@ export namespace AutoMovieMotionHumanGestureGreeting {
       time: string,
       offset?: { readonly x: number; readonly z: number },
     ): IAutoMovieMotionHumanBase.IFootfall<string> => ({
-      side: backFoot, leave, time, kept: true, point: offset === undefined ? "sole" : "ball",
+      side: backFoot,
+      leave,
+      time,
+      kept: true,
+      point: offset === undefined ? "sole" : "ball",
       target: {
-        type: "proportional", of: { type: "root" }, axes: "heading",
-        x: { from: sole, ...(offset === undefined ? {} : { shares: { hipHalfWidth: offset.x } }) },
+        type: "proportional",
+        of: { type: "root" },
+        axes: "heading",
+        x: {
+          from: sole,
+          ...(offset === undefined ? {} : { shares: { hipHalfWidth: offset.x } }),
+        },
         y: { from: sole },
-        z: { from: sole, ...(offset === undefined ? {} : { shares: { footLength: offset.z } }) },
+        z: {
+          from: sole,
+          ...(offset === undefined ? {} : { shares: { footLength: offset.z } }),
+        },
       },
     });
     const spread = handPhrase({
-      beats: [{
-        name: "stroke", hold: seconds.hold,
-        hands: SIDES.map((side): Hand => ({ side, fingers: "eased", at: { ...SPREAD, ...hands } })),
-      }],
+      beats: [
+        {
+          name: "stroke",
+          hold: seconds.hold,
+          hands: SIDES.map(
+            (side): Hand => ({
+              side,
+              fingers: "eased",
+              at: { ...SPREAD, ...hands },
+            }),
+          ),
+        },
+      ],
       back: "risen",
     });
     return supportedPlay({
@@ -480,17 +623,29 @@ export namespace AutoMovieMotionHumanGestureGreeting {
   /** Curtsies by their depth. The numbers are authored choices. */
   export const CURTSIES = {
     light: {
-      behind: 1, across: 1.4, depth: 0.08, clearance: 0.03, nodDegrees: 8,
+      behind: 1,
+      across: 1.4,
+      depth: 0.08,
+      clearance: 0.03,
+      nodDegrees: 8,
       seconds: { step: 0.4, lower: 0.5, hold: 0.3, rise: 0.6 },
     },
     formal: {
-      behind: 1.2, across: 1.8, depth: 0.2, clearance: 0.03, nodDegrees: 16,
+      behind: 1.2,
+      across: 1.8,
+      depth: 0.2,
+      clearance: 0.03,
+      nodDegrees: 16,
       seconds: { step: 0.5, lower: 0.9, hold: 0.8, rise: 1.1 },
     },
   } as const satisfies Record<string, Omit<ICurtsy, "backFoot">>;
 
   const SPREAD: IHandPlace = {
-    out: 1.9, up: -0.85, ahead: 0.35, fingers: { x: 0.6, y: -1, z: 0.3 }, palm: { x: -0.4, y: -0.2, z: -1 },
+    out: 1.9,
+    up: -0.85,
+    ahead: 0.35,
+    fingers: { x: 0.6, y: -1, z: 0.3 },
+    palm: { x: -0.4, y: -0.2, z: -1 },
   };
 
   /**
@@ -501,7 +656,9 @@ export namespace AutoMovieMotionHumanGestureGreeting {
    */
   export function raiseHand(props: IRaiseHand): IAutoMovieMotionHumanPlay {
     const { fingers, at } = RAISED[props.form];
-    return handGesture("raiseHand", props, [{ side: props.side, fingers, at: { ...at, ...props.at } }]);
+    return handGesture("raiseHand", props, [
+      { side: props.side, fingers, at: { ...at, ...props.at } },
+    ]);
   }
 
   /** The parameters of {@link raiseHand}. */
@@ -521,21 +678,27 @@ export namespace AutoMovieMotionHumanGestureGreeting {
       fingers: "saluteFlat",
       at: {
         from: { reach: { out: 0, up: 85, stretch: 1 } },
-        fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 },
+        fingers: { x: 0, y: 1, z: 0 },
+        palm: { x: 0, y: 0, z: 1 },
       },
     },
     tentative: {
       fingers: "eased",
       at: {
-        from: { side: "ear" }, out: 0.6, up: -0.1, ahead: 0.3,
-        fingers: { x: 0, y: 1, z: 0.2 }, palm: { x: -0.2, y: 0, z: 1 },
+        from: { side: "ear" },
+        out: 0.6,
+        up: -0.1,
+        ahead: 0.3,
+        fingers: { x: 0, y: 1, z: 0.2 },
+        palm: { x: -0.2, y: 0, z: 1 },
       },
     },
     hailTaxi: {
       fingers: "eased",
       at: {
         from: { reach: { out: 15, up: 45, stretch: 0.95 } },
-        fingers: { x: 0.3, y: 1, z: 0.8 }, palm: { x: 0, y: -0.6, z: 1 },
+        fingers: { x: 0.3, y: 1, z: 0.8 },
+        palm: { x: 0, y: -0.6, z: 1 },
       },
     },
   } as const satisfies Record<string, Shown>;
@@ -547,14 +710,18 @@ export namespace AutoMovieMotionHumanGestureGreeting {
    * @returns The play. The palm stands from `stroke` to `strokeLeave`.
    */
   export function stopPalm(props: IStopPalm): IAutoMovieMotionHumanPlay {
-    return handGesture("stopPalm", props, [{
-      side: props.side, fingers: "count5",
-      at: {
-        from: { reach: { out: 0, up: 0, stretch: 0.95 } },
-        fingers: { x: 0, y: 1, z: 0 }, palm: { x: 0, y: 0, z: 1 },
-        ...props.at,
+    return handGesture("stopPalm", props, [
+      {
+        side: props.side,
+        fingers: "count5",
+        at: {
+          from: { reach: { out: 0, up: 0, stretch: 0.95 } },
+          fingers: { x: 0, y: 1, z: 0 },
+          palm: { x: 0, y: 0, z: 1 },
+          ...props.at,
+        },
       },
-    }]);
+    ]);
   }
 
   /** The parameters of {@link stopPalm}. */
@@ -568,7 +735,10 @@ export namespace AutoMovieMotionHumanGestureGreeting {
 
   /** A firm stop. The numbers are authored choices. */
   export const STOP_PALM = {
-    approach: 0.3, hold: 0.9, retract: 0.45, body: { face: GESTURE_FACES.stern },
+    approach: 0.3,
+    hold: 0.9,
+    retract: 0.45,
+    body: { face: GESTURE_FACES.stern },
   } as const satisfies Omit<IStopPalm, "side">;
 
   /**
@@ -579,7 +749,11 @@ export namespace AutoMovieMotionHumanGestureGreeting {
    */
   export function beckon(props: IBeckon): IAutoMovieMotionHumanPlay {
     const { repeat } = props;
-    const window = { start: "stroke", end: "strokeEnd", repeat: { count: repeat.count } };
+    const window = {
+      start: "stroke",
+      end: "strokeEnd",
+      repeat: { count: repeat.count },
+    };
     if (props.form === "headJerk") {
       const { side, tossDegrees, approach, retract, manner, body } = props;
       const turn: number = side === "left" ? tossDegrees : -tossDegrees;
@@ -603,12 +777,27 @@ export namespace AutoMovieMotionHumanGestureGreeting {
     }
     const { side, curl, wristDegrees } = props;
     const { digits, fingers, at } = CALLS[props.form];
-    return handGesture("beckon", props, [{
-      side, fingers, at: { ...at, ...props.at },
-    }], repeat, [AutoMovieMotionHumanPose.add<string>({
-      ...window,
-      angles: { ...digitBend([side], digits, curl), [side === "left" ? "leftHand" : "rightHand"]: [wristDegrees, 0, 0] },
-    })]);
+    return handGesture(
+      "beckon",
+      props,
+      [
+        {
+          side,
+          fingers,
+          at: { ...at, ...props.at },
+        },
+      ],
+      repeat,
+      [
+        AutoMovieMotionHumanPose.add<string>({
+          ...window,
+          angles: {
+            ...digitBend([side], digits, curl),
+            [side === "left" ? "leftHand" : "rightHand"]: [wristDegrees, 0, 0],
+          },
+        }),
+      ],
+    );
   }
 
   /** The parameters of {@link beckon}. */
@@ -651,24 +840,66 @@ export namespace AutoMovieMotionHumanGestureGreeting {
 
   /** Ways to call. The numbers are authored choices. */
   export const BECKONS = {
-    palmUpIndex: { form: "palmUpIndex", repeat: { count: 2, cycle: 0.5 }, curl: [45, 75, 40], wristDegrees: 8 },
-    palmUpAllFingers: { form: "palmUpAllFingers", repeat: { count: 2, cycle: 0.55 }, curl: [55, 60, 30], wristDegrees: 15 },
-    palmDown: { form: "palmDown", repeat: { count: 3, cycle: 0.45 }, curl: [60, 55, 30], wristDegrees: 25 },
-    headJerk: { form: "headJerk", repeat: { count: 1, cycle: 0.5 }, tossDegrees: 10, approach: 0.15, retract: 0.2 },
+    palmUpIndex: {
+      form: "palmUpIndex",
+      repeat: { count: 2, cycle: 0.5 },
+      curl: [45, 75, 40],
+      wristDegrees: 8,
+    },
+    palmUpAllFingers: {
+      form: "palmUpAllFingers",
+      repeat: { count: 2, cycle: 0.55 },
+      curl: [55, 60, 30],
+      wristDegrees: 15,
+    },
+    palmDown: {
+      form: "palmDown",
+      repeat: { count: 3, cycle: 0.45 },
+      curl: [60, 55, 30],
+      wristDegrees: 25,
+    },
+    headJerk: {
+      form: "headJerk",
+      repeat: { count: 1, cycle: 0.5 },
+      tossDegrees: 10,
+      approach: 0.15,
+      retract: 0.2,
+    },
   } as const satisfies Record<string, DistributedOmit<IBeckon, "side">>;
 
   const CALLS = {
     palmUpIndex: {
-      digits: ["Index"], fingers: "count1",
-      at: { out: 0.7, up: 0, ahead: 1, fingers: { x: -0.1, y: 0.4, z: 1 }, palm: { x: -0.2, y: 1, z: 0 } },
+      digits: ["Index"],
+      fingers: "count1",
+      at: {
+        out: 0.7,
+        up: 0,
+        ahead: 1,
+        fingers: { x: -0.1, y: 0.4, z: 1 },
+        palm: { x: -0.2, y: 1, z: 0 },
+      },
     },
     palmUpAllFingers: {
-      digits: ["Index", "Middle", "Ring", "Little"], fingers: "eased",
-      at: { out: 0.8, up: -0.05, ahead: 1.05, fingers: { x: -0.1, y: 0.4, z: 1 }, palm: { x: -0.2, y: 1, z: 0 } },
+      digits: ["Index", "Middle", "Ring", "Little"],
+      fingers: "eased",
+      at: {
+        out: 0.8,
+        up: -0.05,
+        ahead: 1.05,
+        fingers: { x: -0.1, y: 0.4, z: 1 },
+        palm: { x: -0.2, y: 1, z: 0 },
+      },
     },
     palmDown: {
-      digits: ["Index", "Middle", "Ring", "Little"], fingers: "eased",
-      at: { out: 1, up: 0.25, ahead: 1.35, fingers: { x: 0, y: 0.1, z: 1 }, palm: { x: 0, y: -1, z: 0 } },
+      digits: ["Index", "Middle", "Ring", "Little"],
+      fingers: "eased",
+      at: {
+        out: 1,
+        up: 0.25,
+        ahead: 1.35,
+        fingers: { x: 0, y: 0.1, z: 1 },
+        palm: { x: 0, y: -1, z: 0 },
+      },
     },
   } as const satisfies Record<string, Shown & { digits: readonly digitBend.Digit[] }>;
 
@@ -682,13 +913,20 @@ export namespace AutoMovieMotionHumanGestureGreeting {
   export function salute(props: ISalute): IAutoMovieMotionHumanPlay {
     const { side, brim } = props;
     // The tip lies on that very point, with the slant of the hand its service asks for.
-    const from: IHandPlace["from"] = brim === undefined ? { side: "temple" } : { frame: brim };
+    const from: IHandPlace["from"] = brim === undefined
+      ? { side: "temple" }
+      : { frame: brim };
     if (props.form === "casualTwoFinger") return twoStepGesture("salute", props,
       [{ side, surface: "indexTip", fingers: TWO_FINGERS, at: { from, ...TOUCHED_OFF, ...props.at } }],
       [{ side, surface: "indexTip", at: { from, ...FLICKED, ...props.to } }]);
-    return handGesture("salute", props, [{
-      side, surface: "indexTip", fingers: "saluteFlat", at: { from, ...SALUTES[props.form], ...props.at },
-    }]);
+    return handGesture("salute", props, [
+      {
+        side,
+        surface: "indexTip",
+        fingers: "saluteFlat",
+        at: { from, ...SALUTES[props.form], ...props.at },
+      },
+    ]);
   }
 
   /** The parameters of {@link salute}. */
@@ -718,20 +956,42 @@ export namespace AutoMovieMotionHumanGestureGreeting {
   /** Salutes. The numbers are authored choices. */
   export const SALUTE_STYLES = {
     militaryUS: { form: "militaryUS", approach: 0.32, hold: 1.2, retract: 0.25 },
-    militaryBritish: { form: "militaryBritish", approach: 0.34, hold: 1.2, retract: 0.25 },
+    militaryBritish: {
+      form: "militaryBritish",
+      approach: 0.34,
+      hold: 1.2,
+      retract: 0.25,
+    },
     casualTwoFinger: {
-      form: "casualTwoFinger", approach: 0.3, move: 0.2, hold: 0.15, retract: 0.35,
+      form: "casualTwoFinger",
+      approach: 0.3,
+      move: 0.2,
+      hold: 0.15,
+      retract: 0.35,
       body: { face: GESTURE_FACES.sly, angles: { head: [0, 5, 0] } },
     },
   } as const satisfies Record<string, DistributedOmit<ISalute, "side" | "brim">>;
 
   const SALUTES = {
-    militaryUS: { fingers: { x: -0.75, y: 0.65, z: 0.15 }, palm: { x: -0.2, y: -0.7, z: 0.6 } },
-    militaryBritish: { fingers: { x: -0.75, y: 0.65, z: 0 }, palm: { x: 0, y: 0, z: 1 } },
+    militaryUS: {
+      fingers: { x: -0.75, y: 0.65, z: 0.15 },
+      palm: { x: -0.2, y: -0.7, z: 0.6 },
+    },
+    militaryBritish: {
+      fingers: { x: -0.75, y: 0.65, z: 0 },
+      palm: { x: 0, y: 0, z: 1 },
+    },
   } as const satisfies Record<string, IHandPlace>;
-  const TOUCHED_OFF: IHandPlace = { fingers: { x: -0.6, y: 0.8, z: 0 }, palm: { x: 0, y: -0.2, z: 1 } };
+  const TOUCHED_OFF: IHandPlace = {
+    fingers: { x: -0.6, y: 0.8, z: 0 },
+    palm: { x: 0, y: -0.2, z: 1 },
+  };
   const FLICKED: IHandPlace = {
-    out: 0.7, up: 0.35, ahead: 0.75, fingers: { x: 0.2, y: 0.8, z: 0.6 }, palm: { x: -0.3, y: -0.4, z: 1 },
+    out: 0.7,
+    up: 0.35,
+    ahead: 0.75,
+    fingers: { x: 0.2, y: 0.8, z: 0.6 },
+    palm: { x: -0.3, y: -0.4, z: 1 },
   };
 
   /** The index and the middle together, the others folded. */

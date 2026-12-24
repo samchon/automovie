@@ -55,7 +55,8 @@ export function prepareFilmResponseTargets(
       });
     else {
       releaseFilmGlareTargets(stage.targets);
-      stage.targets = allocateFilmTargets(width, height, kernels, stage.targets);
+      stage.targets =
+        allocateFilmTargets(width, height, kernels, stage.targets);
     }
   }
   const targets: IFilmTargets = stage.targets;

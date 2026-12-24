@@ -8,4 +8,6 @@ import type * as THREE from "three";
  * three.js copies the uniforms of its programs for each material and keeps the
  * reference to such an array, so that one write reaches every material.
  */
-export const FILM_SAMPLE_UNIFORM: THREE.IUniform<Float32Array> = { value: new Float32Array(1) };
+export const FILM_SAMPLE_UNIFORM: THREE.IUniform<Float32Array> = {
+  value: new Float32Array(1),
+};

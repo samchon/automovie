@@ -1,12 +1,12 @@
 import type {
-  AutoMovieHumanSide as Side,
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  AutoMovieHumanSide as Side,
 } from "@automovie/interface";
 
-import { bearsLoad } from "../human-action/bearsLoad";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { bearsLoad } from "../human-action/bearsLoad";
 import { motionFailure } from "../motion/motionFailure";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { IHold } from "./IHold";
@@ -24,7 +24,12 @@ export function admitHands(
 ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
   const { entry, performer } = row;
   for (const part of parts) {
-    if (part.type !== "entered" && part.type !== "enteredStanding" && part.type !== "standingEntry") continue;
+    if (
+      part.type !== "entered" &&
+      part.type !== "enteredStanding" &&
+      part.type !== "standingEntry"
+    )
+      continue;
     const require = part.props.require;
     if (!require) continue;
     for (const [index, { partner }] of (require.partner ?? []).entries())
@@ -32,8 +37,12 @@ export function admitHands(
         return motionFailure("motion.entry", "participant", partner ?? null, "a distinct staged partner",
           "The required partner is absent or names the acting performer.", ["require", "partner", index, "partner"]);
     const windows = temporary.length && (require.bearing?.length || require.free?.length)
-      ? [...supports, ...temporary] : supports;
-    for (const [index, { part: body, kind }] of (require.bearing ?? []).entries())
+      ? [...supports, ...temporary]
+      : supports;
+    for (
+      const [index, { part: body, kind }] of
+      (require.bearing ?? []).entries()
+    )
       if (!windows.some((c) => c.performer === performer &&
           c.start < entry && entry <= c.end && c.part === body && c.kind === kind && bearsLoad(c)))
         return motionFailure("motion.entry", "base", body, "an incoming " + kind + " support",
@@ -54,16 +63,34 @@ export function admitHands(
     for (const item of history) {
       if (item.performer !== performer) continue;
       for (const grip of item.grips)
-        if (grip.start <= entry && (entry < grip.end || (terminal === 0 && entry === 0 && grip.end === 0))) occupied.set(grip.side, item.prop);
+        if (
+          grip.start <= entry &&
+          (entry < grip.end ||
+          (terminal === 0 &&
+          entry === 0 &&
+          grip.end === 0))
+        )
+          occupied.set(grip.side, item.prop);
     }
-    for (const [index, { prop, side, takenBy }] of (require.held ?? []).entries()) {
+    for (
+      const [index, { prop, side, takenBy }] of
+      (require.held ?? []).entries()
+    ) {
       if (takenBy && !verifyTakenAfterFit) return motionFailure("motion.entry", "service", prop,
         "an achieved parry against the entered held attack", "The blade meeting has no verified contact.",
         ["require", "held", index, "takenBy"]);
-      if (side ? occupied.get(side) === prop : occupied.get("left") === prop || occupied.get("right") === prop)
+      if (
+        side ? occupied.get(side) === prop : occupied.get("left") === prop || occupied.get("right") === prop
+      )
         continue;
-      return motionFailure("motion.entry", "participant", prop, "a matching grip on entry",
-        "The performer does not hold the required prop in the specified hand.", ["require", "held", index]);
+      return motionFailure(
+        "motion.entry",
+        "participant",
+        prop,
+        "a matching grip on entry",
+        "The performer does not hold the required prop in the specified hand.",
+        ["require", "held", index],
+      );
     }
     for (const [index, side] of (require.free ?? []).entries()) {
       const partName = side === "left" ? "leftHand" : "rightHand";

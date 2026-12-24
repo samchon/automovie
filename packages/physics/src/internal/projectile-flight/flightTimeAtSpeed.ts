@@ -14,12 +14,18 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
  *
  * @returns The seconds, or null beyond reach.
  */
-export function flightTimeAtSpeed(delta: IAutoMovieVector3, speed: number, arc: "low" | "high"): number | null {
+export function flightTimeAtSpeed(
+  delta: IAutoMovieVector3,
+  speed: number,
+  arc: "low" | "high",
+): number | null {
   const g: number = Gravity.STANDARD;
   const distance: number = V.length(delta);
   const b: number = speed * speed - g * delta.y;
   const reach: number = g * distance;
   if (b < reach) return null;
   const high: number = (b + Math.sqrt((b - reach) * (b + reach))) / 2;
-  return arc === "high" || distance === 0 ? (2 * Math.sqrt(high)) / g : distance / Math.sqrt(high);
+  return arc === "high" || distance === 0
+    ? (2 * Math.sqrt(high)) / g
+    : distance / Math.sqrt(high);
 }

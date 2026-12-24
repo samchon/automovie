@@ -34,7 +34,9 @@ export function createBoxArchetype(
     params;
   const made = { ...BOX_BUILD, ...build };
   const { bar } = made;
-  const flapped = flaps === undefined ? undefined : declareBoxFlaps(made.flapColor);
+  const flapped = flaps === undefined
+    ? undefined
+    : declareBoxFlaps(made.flapColor);
   const width = { dimension: "width" } as const;
   const height = { dimension: "height" } as const;
   const depth = { dimension: "depth" } as const;
@@ -315,7 +317,7 @@ function declareBar(
   side: (typeof SIDES)[number],
   bar: AutoMovieArchetypeBox.IBar,
   color: string,
-):IAutoMovieModelElement[] {
+): IAutoMovieModelElement[] {
   const wall = { part: "box", align: { x: side.edge, y: "center" } } as const;
   const x: number = side.out * bar.stand;
   const along = (end: number): number => (end * bar.length) / 2;
@@ -348,6 +350,10 @@ function declareBar(
 }
 
 const LENGTH = {
-  minimum: 0, maximum: null, required: true, unit: "m", open: "minimum",
+  minimum: 0,
+  maximum: null,
+  required: true,
+  unit: "m",
+  open: "minimum",
   source: "Positive carton dimensions with room for the selected mounts.",
 } as const;

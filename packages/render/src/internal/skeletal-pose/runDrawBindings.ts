@@ -25,7 +25,8 @@ export function runDrawBindings(
   const bindings: readonly DrawBinding[] | undefined =
     DRAW_BINDINGS.get(material) ?? DRAW_BINDINGS.get(source);
   if (bindings === undefined) return;
-  for (const bind of bindings) bind(renderer, geometry, object.morphTargetInfluences);
+  for (const bind of bindings)
+    bind(renderer, geometry, object.morphTargetInfluences);
   if (isShaderMaterial(material)) material.uniformsNeedUpdate = true;
   else renderer.state?.useProgram?.(null as unknown as WebGLProgram);
 }

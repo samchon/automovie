@@ -15,10 +15,20 @@ export function humanBindFindings(
   const rest: Map<string, IAutoMovieHumanSharedSkeleton.ILine> = new Map();
   for (const line of input.skeleton.centerlines) rest.set(line.id, line);
   for (const [index, line] of input.bind.entries()) {
-    const path: IAutoMovieHumanSharedSkeleton.ILine | undefined = rest.get(line.id);
+    const path: IAutoMovieHumanSharedSkeleton.ILine | undefined = rest.get(
+      line.id,
+    );
     function missing(reason: string): void {
-      errors.push(humanFinding("human.skinPreparation", "reference", ["bind", index],
-        "a native path paired with its T path", reason, line.id));
+      errors.push(
+        humanFinding(
+          "human.skinPreparation",
+          "reference",
+          ["bind", index],
+          "a native path paired with its T path",
+          reason,
+          line.id,
+        ),
+      );
     }
     if (!path || path.region !== line.region || path.side !== line.side) {
       missing("Unknown, duplicated or differently sided bind path.");
@@ -30,7 +40,8 @@ export function humanBindFindings(
       for (const joint of station.joints) joints.set(joint, station.id);
     for (const station of line.stations)
       for (const joint of station.joints) {
-        if (joints.get(joint) !== station.id) missing(`Unpaired bind joint ${joint} at ${station.id}.`);
+        if (joints.get(joint) !== station.id)
+          missing(`Unpaired bind joint ${joint} at ${station.id}.`);
         else joints.delete(joint);
       }
     for (const joint of joints.keys()) missing(`Missing bind joint ${joint}.`);

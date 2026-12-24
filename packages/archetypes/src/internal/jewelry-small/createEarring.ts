@@ -12,9 +12,6 @@ import { JEWELRY_UNITS } from "./JEWELRY_UNITS";
 /** Colour and finish of the wire. */
 const GOLD = { color: "#d4af37", surface: "steel" } as const;
 
-/** Swing of the drop to either side where the author states none, degrees. */
-const SWING: number = 60;
-
 /**
  * A hoop with a stone on a drop, upright on the stone as it hangs in an ear. The
  * drop swings fore and aft about the hoop's wire at its lowest point.
@@ -137,3 +134,6 @@ export function createEarring(
     },
   };
 }
+
+/** Swing of the drop to either side where the author states none, degrees. */
+const SWING: number = 60;

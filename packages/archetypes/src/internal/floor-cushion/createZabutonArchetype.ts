@@ -8,11 +8,6 @@ import { thicknessAt } from "../soft-cushion/thicknessAt";
 import { FLOOR_CUSHION_COLORS } from "./FLOOR_CUSHION_COLORS";
 import { drawFloorCushion } from "./drawFloorCushion";
 
-type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
-
-/** Where fingers pinch the side, as a share of the width. */
-const EDGE = 0.46;
-
 /** A flat stuffed Japanese floor cushion. */
 export function createZabutonArchetype(
   params: AutoMovieArchetypeFloorCushion.IZabutonParams,
@@ -81,3 +76,8 @@ export function createZabutonArchetype(
     physics: { mass: { dimension: "mass" }, material: "fabric" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFloorCushion.Dimension;
+
+/** Where fingers pinch the side, as a share of the width. */
+const EDGE = 0.46;

@@ -1,10 +1,9 @@
-
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { geometry } from "../engineConicPreparation/geometry";
 import { ELLIPSE } from "../engineViewSection/ELLIPSE";
 import { CIRCLE_TURN_PARAMETERS } from "./CIRCLE_TURN_PARAMETERS";
 import { turned } from "./turned";
-import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 /** Prepare exact conics and only their necessary shared-curvature supports. */
 export function create(
@@ -68,7 +67,8 @@ export function create(
       params[8] = 0.5;
     } else {
       for (let i: number = 1; i < 16; ++i)
-        params[i] = turned(arc.extents[0], arc.extents[1], arc.shoulder, i / 16);
+        params[i] =
+          turned(arc.extents[0], arc.extents[1], arc.shoulder, i / 16);
     }
     arc.parameters = params;
   }

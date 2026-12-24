@@ -9,8 +9,6 @@ import { RUNNER_SLED_REFERENCE } from "./RUNNER_SLED_REFERENCE";
 import { RUNNER_SLED_UNITS } from "./RUNNER_SLED_UNITS";
 import { declareRunnerSled } from "./declareRunnerSled";
 
-type Dimension = AutoMovieArchetypeRunnerSled.Dimension;
-
 /** Declare a steel-runner sled. */
 export function createRunnerSledArchetype(
   params: AutoMovieArchetypeRunnerSled.IParams,
@@ -76,3 +74,5 @@ export function createRunnerSledArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeRunnerSled.Dimension;

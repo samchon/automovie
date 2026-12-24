@@ -1,8 +1,8 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanInput,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { exchangeSide } from "../human-mirror/exchangeSide";
@@ -31,15 +31,24 @@ export function selectHumanBinding(
     if (binding.sided) {
       const { by } = binding.sided;
       const side: ReturnType<typeof selectHumanSide> = selectHumanSide(
-        mirrored ? reflectValue(by, { performer: state.performer, row: {}, local: false }) as typeof by : by,
-        state, [...path, "sided", "by"]);
+        mirrored
+          ? reflectValue(by, { performer: state.performer, row: {}, local: false }) as typeof by
+          : by,
+        state,
+        [...path, "sided", "by"],
+      );
       if (!side.success) return side;
-      const branch: "left" | "right" = mirrored ? exchangeSide(side.value) as "left" | "right" : side.value;
+      const branch: "left" | "right" = mirrored
+        ? exchangeSide(side.value) as "left" | "right"
+        : side.value;
       path.push("sided", branch);
       binding = binding.sided[branch];
     } else if (binding.against) {
-      const match: ReturnType<typeof humanAgainst> = humanAgainst(binding.against.when, state,
-        [...path, "against", "when"]);
+      const match: ReturnType<typeof humanAgainst> = humanAgainst(
+        binding.against.when,
+        state,
+        [...path, "against", "when"],
+      );
       if (!match.success) return match;
       const branch: "match" | "otherwise" = match.value ? "match" : "otherwise";
       path.push("against", branch);
@@ -64,7 +73,11 @@ export function selectHumanBinding(
       binding = binding.instead.play;
     } else break;
   }
-  if (!binding || !!binding.mirror === mirrored) return { success: true, value: binding };
+  if (!binding || !!binding.mirror === mirrored)
+    return { success: true, value: binding };
   const { mirror: _, ...stated } = binding;
-  return { success: true, value: mirrored ? { ...stated, mirror: true } : stated };
+  return {
+    success: true,
+    value: mirrored ? { ...stated, mirror: true } : stated,
+  };
 }

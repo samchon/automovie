@@ -4,8 +4,8 @@ import type {
   IAutoMovieHumanLimbRest,
 } from "@automovie/interface";
 
-import { HUMAN_SHOULDER_DATUM_FORWARD } from "./HUMAN_SHOULDER_DATUM_FORWARD";
 import { humanShoulderJointOf } from "../shoulder-joint/humanShoulderJointOf";
+import { HUMAN_SHOULDER_DATUM_FORWARD } from "./HUMAN_SHOULDER_DATUM_FORWARD";
 
 /**
  * The left shoulder point and the shoulder joint's centre under it.

@@ -16,7 +16,9 @@ export const MODEL_SURFACE_FIELD: ModelField.IUnion<NonNullable<IAutoMovieAfford
     },
     patch: {
       type: MODEL_PLACE.fixed,
-      outline: { list: { fields: { x: MODEL_PLACE.metres, z: MODEL_PLACE.metres } } },
+      outline: {
+        list: { fields: { x: MODEL_PLACE.metres, z: MODEL_PLACE.metres } },
+      },
     },
   },
 };

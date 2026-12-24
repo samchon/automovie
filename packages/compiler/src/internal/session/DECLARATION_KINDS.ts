@@ -28,4 +28,6 @@ const KINDS: Readonly<Record<IAutoMovieDeclaration["type"], IDeclarationKind>> =
 };
 
 /** The kinds of declaration of the compiler. A new kind states here what it is made of. */
-export const DECLARATION_KINDS: DeclarationKinds = new Map(Object.entries(KINDS));
+export const DECLARATION_KINDS: DeclarationKinds = new Map(
+  Object.entries(KINDS),
+);

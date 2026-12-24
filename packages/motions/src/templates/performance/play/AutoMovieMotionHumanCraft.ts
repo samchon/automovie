@@ -15,8 +15,8 @@ import type {
 } from "@automovie/interface";
 
 import { besides } from "../../../internal/gesture/besides";
-import { heldDrive } from "../../../internal/play/heldDrive";
 import { WORLD_FRAME } from "../../../internal/play/WORLD_FRAME";
+import { heldDrive } from "../../../internal/play/heldDrive";
 import { sided } from "../../../internal/social-act/sided";
 import { heldPlace } from "../../../internal/work/heldPlace";
 import { workPlay } from "../../../internal/work/workPlay";
@@ -175,7 +175,10 @@ export namespace AutoMovieMotionHumanCraft {
   }
 
   /** The other hand turns or slides what carries the work, by a handle on it. */
-  export interface ITurned extends Pick<IAutoMovieMotionHumanDriveKeys<string>, "prop" | "articulation" | "keys"> {
+  export interface ITurned extends Pick<
+    IAutoMovieMotionHumanDriveKeys<string>,
+    "prop" | "articulation" | "keys"
+  > {
     readonly type: "turned";
 
     /** The site it holds from the first work to the last. */
@@ -262,7 +265,8 @@ export namespace AutoMovieMotionHumanCraft {
   export function workSurface(props: IWorkSurface): IAutoMovieMotionHumanPlay {
     const { hand, by, passes, withdraw, other: aside, moments = [], looks = [], tilt, steps, body, manner } = props;
     const effector: IAutoMovieMotionHumanEffector = by.type === "tool"
-      ? { type: "held", prop: by.prop, site: by.site } : { type: "hand", side: hand, surface: by.surface };
+      ? { type: "held", prop: by.prop, site: by.site }
+      : { type: "hand", side: hand, surface: by.surface };
     const phases: Phase[] = [{ name: "start", length: passes[0]!.approach }];
     const stages: Stage[] = [];
     const first: string = passes[0]!.name;
@@ -271,13 +275,27 @@ export namespace AutoMovieMotionHumanCraft {
       const after: number = passes[i + 1]?.approach ?? withdraw;
       const meet = (time: string, place: IPlace): void => {
         stages.push({
-          type: "goal", start: time, end: time,
-          goal: { effector, target: { ...placed(on, place), facing: { z: attitude.forward, y: attitude.up } }, align: "frame" },
+          type: "goal",
+          start: time,
+          end: time,
+          goal: {
+            effector,
+            target: {
+              ...placed(on, place),
+              facing: { z: attitude.forward, y: attitude.up },
+            },
+            align: "frame",
+          },
         });
       };
-      const row: readonly IMark[] = path.type === "through" ? wayMarks(name, path) : strokeMarks(name, path);
+      const row: readonly IMark[] = path.type === "through"
+        ? wayMarks(name, path)
+        : strokeMarks(name, path);
       for (const [k, { time, place }] of row.entries()) {
-        phases.push({ name: time, length: row[k + 1]?.seconds ?? clear?.seconds ?? after });
+        phases.push({
+          name: time,
+          length: row[k + 1]?.seconds ?? clear?.seconds ?? after,
+        });
         meet(time, place);
       }
       const { place } = row.at(-1)!;
@@ -287,7 +305,9 @@ export namespace AutoMovieMotionHumanCraft {
       phases.push({ name: last, length: after });
       meet(last, { ...place, y: (place.y ?? 0) + clear.metres });
     }
-    phases.push(...moments.map(({ name, seconds }) => ({ name, length: seconds })));
+    phases.push(
+      ...moments.map(({ name, seconds }) => ({ name, length: seconds })),
+    );
     return workPlay({
       name: "workSurface", decisive: first, ...(manner === undefined ? {} : { manner }),
       ...(steps === undefined ? {} : {
@@ -302,7 +322,7 @@ export namespace AutoMovieMotionHumanCraft {
             if (brace === undefined) return [];
             const digits = [{ type: "contact", digit: brace.digit, target: placed(on, brace.at) }] as const;
             return [Hand.sequence<string>({
-              side: hand, start: name, back: clear === undefined ? passes[i + 1]?.name ?? moments[0]?.name ?? "end" : `${name}Clear`,
+              side: hand, start: name, back: clear === undefined ? (passes[i + 1]?.name ?? moments[0]?.name ?? "end") : `${name}Clear`,
               keys: [{ time: name, digits, stop: true }, { time: `${name}Left`, digits, stop: true }],
             })];
           }),
@@ -414,7 +434,11 @@ export namespace AutoMovieMotionHumanCraft {
       } : {}),
       stages: passes.flatMap(({ name, hands }): readonly Stage[] => {
         const { from, to } = hands[side];
-        const on = (start: string, end: string, { surface, x, z, up, out, fingers }: IClayHand): Stage => ({
+        const on = (
+          start: string,
+          end: string,
+          { surface, x, z, up, out, fingers }: IClayHand,
+        ): Stage => ({
           type: "goal", start, end,
           goal: {
             effector: { type: "hand", side, surface }, align: "contact", track: "live",
@@ -480,7 +504,9 @@ export namespace AutoMovieMotionHumanCraft {
    * @param props The tape, the end it catches, the length and the paces.
    * @returns The play. The tape stays in the hand.
    */
-  export function measureByTape(props: IMeasureByTape): IAutoMovieMotionHumanPlay {
+  export function measureByTape(
+    props: IMeasureByTape,
+  ): IAutoMovieMotionHumanPlay {
     const { tape, hand, end, hook, length, body, pace, manner } = props;
     const free: AutoMovieHumanSide = other(hand);
     return workPlay({
@@ -537,9 +563,14 @@ export namespace AutoMovieMotionHumanCraft {
     ];
   }
 
-  function strokeMarks(name: string, { from, to, count, seconds, step = {} }: IStrokes): readonly IMark[] {
+  function strokeMarks(
+    name: string,
+    { from, to, count, seconds, step = {} }: IStrokes,
+  ): readonly IMark[] {
     const moved = (place: IPlace, strokes: number): IPlace => ({
-      x: (place.x ?? 0) + (step.x ?? 0) * strokes, y: (place.y ?? 0) + (step.y ?? 0) * strokes, z: (place.z ?? 0) + (step.z ?? 0) * strokes,
+      x: (place.x ?? 0) + (step.x ?? 0) * strokes,
+      y: (place.y ?? 0) + (step.y ?? 0) * strokes,
+      z: (place.z ?? 0) + (step.z ?? 0) * strokes,
     });
     return [
       { time: name, place: moved(from, 0) },
@@ -550,12 +581,26 @@ export namespace AutoMovieMotionHumanCraft {
     ];
   }
 
-  function placed(of: IAutoMovieMotionFrameTarget, { x = 0, y = 0, z = 0 }: IPlace) {
-    return { type: "proportional", of, x: { metres: x }, y: { metres: y }, z: { metres: z } } as const;
+  function placed(
+    of: IAutoMovieMotionFrameTarget,
+    { x = 0, y = 0, z = 0 }: IPlace,
+  ) {
+    return {
+      type: "proportional",
+      of,
+      x: { metres: x },
+      y: { metres: y },
+      z: { metres: z },
+    } as const;
   }
 
   /** The other hand through the work. */
-  function asideOf(aside: ILaid | IHeldAt | ITurned, side: AutoMovieHumanSide, first: string, last: string): readonly Operand[] {
+  function asideOf(
+    aside: ILaid | IHeldAt | ITurned,
+    side: AutoMovieHumanSide,
+    first: string,
+    last: string,
+  ): readonly Operand[] {
     switch (aside.type) {
       case "laid":
         return [Reach.arm<string>({
@@ -585,15 +630,36 @@ export namespace AutoMovieMotionHumanCraft {
         })];
       case "turned": {
         const { prop, articulation, keys, handle } = aside;
-        return heldDrive({ prop, articulation, keys, handle, side, start: "start", time: first, release: last, end: "end" });
+        return heldDrive({
+          prop,
+          articulation,
+          keys,
+          handle,
+          side,
+          start: "start",
+          time: first,
+          release: last,
+          end: "end",
+        });
       }
     }
   }
 
-  function soleStep({ foot, ahead, leave, land }: IStep): IAutoMovieMotionHumanBase.IFootfall<string> {
+  function soleStep(
+    { foot, ahead, leave, land }: IStep,
+  ): IAutoMovieMotionHumanBase.IFootfall<string> {
     return {
-      side: foot, leave, time: land, kept: true, point: "sole",
-      target: { type: "proportional", of: { type: "site", site: sided("sole", foot) }, axes: "heading", z: { metres: ahead } },
+      side: foot,
+      leave,
+      time: land,
+      kept: true,
+      point: "sole",
+      target: {
+        type: "proportional",
+        of: { type: "site", site: sided("sole", foot) },
+        axes: "heading",
+        z: { metres: ahead },
+      },
     };
   }
 }

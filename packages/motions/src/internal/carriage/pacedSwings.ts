@@ -9,7 +9,10 @@ import { pacedCount } from "./pacedCount";
  * @param seconds How long they go on.
  * @returns The same swings, each with its count.
  */
-export function pacedSwings(swings: readonly IPacedSwing[], seconds: number): readonly ICarriage.ISwing[] {
+export function pacedSwings(
+  swings: readonly IPacedSwing[],
+  seconds: number,
+): readonly ICarriage.ISwing[] {
   return swings.map(({ angles, repeat }) => {
     if (!("perMinute" in repeat)) return { angles, repeat };
     const { perMinute, ...way } = repeat;

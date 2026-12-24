@@ -28,7 +28,9 @@ export function observeRecoverySourceTerminals(
 ): IAutoMovieResult<IAutoMovieRecoverySourceTerminal[], IAutoMovieRecoveryError.ICancelled | IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoverySourceTerminal[] | null> {
   if (!input.seeds.length) return { success: true, value: [] };
   const { prepared, heights }: typeof input = input;
-  function rises(seed: Pick<IAutoMovieRecoverySourceTerminalsObservation.IInputSeed, "direction">): boolean {
+  function rises(
+    seed: Pick<IAutoMovieRecoverySourceTerminalsObservation.IInputSeed, "direction">,
+  ): boolean {
     return seed.direction !== "decreasing";
   }
   const uniqueHeights: number[] = [...new Set(heights)].sort(
@@ -41,7 +43,9 @@ export function observeRecoverySourceTerminals(
       "Positive source extent along the terminal observation axis.",
       "Terminal observation needs a source projection range", "Use an axis with distinct source heights.");
   // The largest finite value has no finite successor to bound the half-space.
-  if (input.seeds.some((seed): boolean => (rises(seed) ? high : -low) === Number.MAX_VALUE))
+  if (
+    input.seeds.some((seed): boolean => (rises(seed) ? high : -low) === Number.MAX_VALUE)
+  )
     return refuseRecoveryAdmission("$input.heights", { low, high }, "A source end with a representable bound beyond it.",
       "Source end has no half-space bound beyond it", "Work in the registered millimetre frame within the available range.");
   const events: IAutoMovieMeshCriticalVertex[] = findRecoveryCriticalVertices(
@@ -126,7 +130,8 @@ export function observeRecoverySourceTerminals(
     }
     let end: number = seed.coordinateMm;
     for (const vertex of component)
-      end = rising ? Math.max(end, heights[vertex]!) : Math.min(end, heights[vertex]!);
+      end =
+        rising ? Math.max(end, heights[vertex]!) : Math.min(end, heights[vertex]!);
     const ends: number[] = [...component].filter(
       (vertex: number): boolean => heights[vertex] === end,
     );

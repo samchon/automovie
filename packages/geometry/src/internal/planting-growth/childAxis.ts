@@ -1,12 +1,11 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import type {
   IAutoMoviePlantingDomain,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
 import { SALT_DIRECTION } from "../planting-salts/SALT_DIRECTION";
 import type { IChildAxisFrame } from "./IChildAxisFrame";
-
 import { unitOr } from "./unitOr";
 
 const seededValue = AutoMovieGeometryMath.seededValue;

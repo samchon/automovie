@@ -15,12 +15,6 @@ import type { IBoxRow } from "../vehicle-structures/IBoxRow";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
 import { declareOarlock } from "./declareOarlock";
 
-type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
-type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
-type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-
 /**
  * One sculler's place: a seat sliding on two rails over a board across the hull,
  * two sloping footplates on a bar, and a pair of sculls in locks at the riggers'
@@ -365,6 +359,12 @@ export function declareSculler(
     ],
   };
 }
+type Affordance = AutoMovieArchetypeDoubleScull.Affordance;
+type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
+type Expr = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Anchor = IAutoMovieModelDeclaration.IBind<IAutoMovieModelAnchor, Dimension>;
+
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
 
 /** The hull's inner side abreast of the middle of one footplate's back. */
 function footBarEnd(

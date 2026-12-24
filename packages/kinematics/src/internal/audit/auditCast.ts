@@ -1,19 +1,19 @@
 import { AutoMovieGeometryFilmToleranceOperations as Film } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieMotionHumanVerdicts as Human,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieProductionFrameRate as Rate,
+  IAutoMovieCompilerFinding,
   IAutoMovieResult,
+  IAutoMovieCompilerMotion as Motion,
+  IAutoMovieProductionFrameRate as Rate,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
 import { rigsOf } from "../performance/retainedRigs";
 import { auditTimes } from "./auditTimes";
 import type { humanSignature } from "./humanSignature";
-import { planBearings } from "./planBearings";
 import { placeFinding } from "./placeFinding";
+import { planBearings } from "./planBearings";
 import { prepareDisplayedCast } from "./prepareDisplayedCast";
 import { prepareHumanAudit } from "./prepareHumanAudit";
 import { preparePairs } from "./preparePairs";
@@ -55,7 +55,13 @@ export function auditCast(
       const row = sample.value.performers[i]!;
       const { id } = row;
       ids.add(id);
-      if (rigs?.get(id)?.human ?? !!(row.clinical || row.motion || row.bones || basePerformers.has(id)))
+      if (
+        rigs?.get(id)?.human ??
+        !!(row.clinical ||
+        row.motion ||
+        row.bones ||
+        basePerformers.has(id))
+      )
         humans.add(id);
     }
     const world = decoded?.begin([...humans], time);
@@ -72,10 +78,15 @@ export function auditCast(
         person = prepareHumanAudit(reader, id, full, interval, decoded?.refine);
         people.set(id, person);
         const gap = missing.get(id);
-        if (gap !== undefined) person.unresolved("balance", gap, "No representable observation inside double support.");
-        if (time !== interval.start) person.unresolved("balance", interval.start, "Missing opening observation.");
+        if (gap !== undefined)
+          person.unresolved("balance", gap, "No representable observation inside double support.");
+        if (time !== interval.start)
+          person.unresolved("balance", interval.start, "Missing opening observation.");
       }
-      current.set(id, person.observe(posed, row, tracks.get(id)?.(time) ?? [], world?.get(id)));
+      current.set(
+        id,
+        person.observe(posed, row, tracks.get(id)?.(time) ?? [], world?.get(id)),
+      );
       if (decoded?.failure) return decoded.failure;
       if (person.path?.failure) return person.path.failure;
     }
@@ -93,13 +104,25 @@ export function auditCast(
           const key = a + "+" + b;
           const other = people.get(b)!;
           const second = current.get(b);
-          if (!pairs.has(key) && one.profile && other.profile) pairs.set(key, preparePairs(one.profile, other.profile));
-          const result = first && second && pairs.get(key)?.(first.joints, second.joints);
+          if (!pairs.has(key) && one.profile && other.profile)
+            pairs.set(key, preparePairs(one.profile, other.profile));
+          const result = first &&
+            second &&
+            pairs.get(key)?.(first.joints, second.joints);
           if (!result) {
-            one.unresolved("partner", time, "Missing physical evidence for " + key + ".", key);
+            one.unresolved(
+              "partner",
+              time,
+              "Missing physical evidence for " + key + ".",
+              key,
+            );
             continue;
           }
-          if (result.depth > Film.FILM_SELF && result.depth > (partners.get(key)?.value ?? 0))
+          if (
+            result.depth > Film.FILM_SELF &&
+            result.depth > (partners.get(key)?.value ??
+            0)
+          )
             partners.set(key, placeFinding(reader, key, time, "partner", result.where, result.depth, Film.FILM_SELF, a));
         }
       }
@@ -124,6 +147,11 @@ export function auditCast(
   }
   findings.push(...partners.values());
   const errors = [...people.values()].flatMap((p) => [...p.errors.values()]);
-  const report = { clean: !findings.length && !errors.length, findings, errors, unended };
+  const report = {
+    clean: !findings.length && !errors.length,
+    findings,
+    errors,
+    unended,
+  };
   return { success: true, value: { checks, report, times, ids: [...ids] } };
 }

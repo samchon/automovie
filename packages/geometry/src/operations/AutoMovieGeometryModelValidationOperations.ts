@@ -1,19 +1,19 @@
+import { affordanceLeadingTravel as internalAffordanceLeadingTravel } from "../internal/affordance-admission/affordanceLeadingTravel";
+import { validateAffordance as internalValidateAffordance } from "../internal/affordance-admission/validateAffordance";
+import { VISEMES as internalVISEMES } from "../internal/dialogue-visemes/VISEMES";
+import { isMaterialExtension as internalIsMaterialExtension } from "../internal/model-validation/isMaterialExtension";
+import { materialTextureSlots as internalMaterialTextureSlots } from "../internal/model-validation/materialTextureSlots";
+import { readImageFacts as internalReadImageFacts } from "../internal/model-validation/readImageFacts";
+import { validateDeclaredReferences as internalValidateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
+import { validateExpressionJoints as internalValidateExpressionJoints } from "../internal/model-validation/validateExpressionJoints";
+import { validateModel as internalValidateModel } from "../internal/model-validation/validateModel";
+import { validateProfileCapabilities as internalValidateProfileCapabilities } from "../internal/model-validation/validateProfileCapabilities";
+import { validateSkeletonHelpers as internalValidateSkeletonHelpers } from "../internal/model-validation/validateSkeletonHelpers";
 import { validateTextureAssets as internalValidateTextureAssets } from "../internal/model-validation/validateTextureAssets";
 import { validateTextureScale as internalValidateTextureScale } from "../internal/model-validation/validateTextureScale";
-import { validateDeclaredReferences as internalValidateDeclaredReferences } from "../internal/model-validation/validateDeclaredReferences";
-import { isMaterialExtension as internalIsMaterialExtension } from "../internal/model-validation/isMaterialExtension";
 import { validateTransformScalars as internalValidateTransformScalars } from "../internal/model-validation/validateTransformScalars";
 import { validateUniqueValues as internalValidateUniqueValues } from "../internal/model-validation/validateUniqueValues";
 import { validateVisemeJoints as internalValidateVisemeJoints } from "../internal/model-validation/validateVisemeJoints";
-import { validateProfileCapabilities as internalValidateProfileCapabilities } from "../internal/model-validation/validateProfileCapabilities";
-import { validateSkeletonHelpers as internalValidateSkeletonHelpers } from "../internal/model-validation/validateSkeletonHelpers";
-import { validateModel as internalValidateModel } from "../internal/model-validation/validateModel";
-import { readImageFacts as internalReadImageFacts } from "../internal/model-validation/readImageFacts";
-import { affordanceLeadingTravel as internalAffordanceLeadingTravel } from "../internal/affordance-admission/affordanceLeadingTravel";
-import { validateExpressionJoints as internalValidateExpressionJoints } from "../internal/model-validation/validateExpressionJoints";
-import { VISEMES as internalVISEMES } from "../internal/dialogue-visemes/VISEMES";
-import { validateAffordance as internalValidateAffordance } from "../internal/affordance-admission/validateAffordance";
-import { materialTextureSlots as internalMaterialTextureSlots } from "../internal/model-validation/materialTextureSlots";
 
 /** Shared model validation operations. */
 export namespace AutoMovieGeometryModelValidationOperations {
@@ -30,7 +30,7 @@ export namespace AutoMovieGeometryModelValidationOperations {
   export const validateModel = internalValidateModel;
   export const validateSkeletonHelpers = internalValidateSkeletonHelpers;
   export const validateProfileCapabilities = internalValidateProfileCapabilities;
-    export const validateVisemeJoints = internalValidateVisemeJoints;
+  export const validateVisemeJoints = internalValidateVisemeJoints;
   export const validateUniqueValues = internalValidateUniqueValues;
   export const validateTransformScalars = internalValidateTransformScalars;
 }

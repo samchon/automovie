@@ -1,11 +1,10 @@
-
+import type { IAutoMovieSource } from "../../../geometry/construction/IAutoMovieSource";
+import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 import { NUMBER } from "../engineConicFieldJet/NUMBER";
 import { curvatures } from "../engineConicPreparation/curvatures";
 import { create } from "../engineViewConic/create";
-import type { IAutoMoviePolarSector } from "../../../geometry/curve/IAutoMoviePolarSector";
-import type { IAutoMovieSource } from "../../../geometry/construction/IAutoMovieSource";
-import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
-import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /** Prepare shared guides and the native quadrature partition. */
 export function prepare(

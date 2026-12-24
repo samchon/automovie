@@ -18,11 +18,23 @@ export function findBend(
   rests: readonly AutoMovieKinematicsPathTiming.IRest[],
 ): number | null {
   const { knots }: ITimingTrack = track;
-  const ends: readonly (readonly [first: number, last: number])[] = Array.from(knots.subarray(1), (to: number, piece: number): readonly [number, number] =>
+  const ends: readonly (readonly [first: number, last: number])[] = Array.from(knots.subarray(1), (
+    to: number,
+    piece: number,
+  ): readonly [number, number] =>
     [slopeAt(track, piece, knots[piece])[1], slopeAt(track, piece, to)[1]]);
   const greatest: number = ends.reduce(
-    (most: number, [first, last]: readonly [number, number], piece: number): number =>
-      Math.max(most, Math.abs(first), Math.abs(last), Math.abs(slopeAt(track, piece, knots[piece])[0])),
+    (
+      most: number,
+      [first, last]: readonly [number, number],
+      piece: number,
+    ): number =>
+      Math.max(
+        most,
+        Math.abs(first),
+        Math.abs(last),
+        Math.abs(slopeAt(track, piece, knots[piece])[0]),
+      ),
     0,
   );
   for (let piece: number = 1; piece < ends.length; ++piece)

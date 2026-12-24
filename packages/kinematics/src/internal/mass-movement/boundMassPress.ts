@@ -16,9 +16,6 @@ import { repeatMassPlace } from "./repeatMassPlace";
 /** Rounding of a place that comes from a few products. */
 const ROUNDING: number = 64 * Number.EPSILON;
 
-/** Precision of a load that comes from a solved height, as a part of the weight. */
-const PRECISION: number = 1e-7;
-
 /**
  * Bound where the whole load presses at both ends of each piece.
  *
@@ -40,31 +37,74 @@ export function boundMassPress(
   tolerance: number,
 ): readonly (readonly [IMassPress, IMassPress] | null)[] | null {
   const { phases, repeats, gravity } = group;
-  const { turn: [[xx, xz], [zx, zz]], shift }: IMassRepeat = repeatMassPlace(group);
+  const { turn: [[xx, xz], [zx, zz]], shift }: IMassRepeat = repeatMassPlace(
+    group,
+  );
   // Contacts of the first phase, where they are at the end of the last one.
-  const next = (contacts: readonly ILevelContact[]): readonly ILevelContact[] => contacts.map((contact) => ({
-    ...contact,
-    corners: contact.corners.map(({ x, y, z }): Vector => ({ x: xx * x + xz * z + shift[0], y, z: zx * x + zz * z + shift[1] })),
-  }));
+  const next = (contacts: readonly ILevelContact[]): readonly ILevelContact[] => contacts.map(
+    (contact) => ({
+      ...contact,
+      corners: contact.corners.map(
+        ({ x, y, z }): Vector => ({
+          x: xx * x + xz * z + shift[0],
+          y,
+          z: zx * x + zz * z + shift[1],
+        }),
+      ),
+    }),
+  );
 
   // What bears on over a change of phases, or nothing where nothing does.
-  function keep(own: readonly ILevelContact[], side: 0 | 1, index: number): readonly ILevelContact[] {
+  function keep(
+    own: readonly ILevelContact[],
+    side: 0 | 1,
+    index: number,
+  ): readonly ILevelContact[] {
     const piece: IMassPiece = pieces[index]!;
-    const wraps: boolean = index + (side ? 1 : -1) === (side ? pieces.length : -1);
+    const wraps: boolean = index + (side ? 1 : -1) ===
+      (side ? pieces.length : -1);
     if (wraps && !repeats) return [];
-    const other: IMassPiece = pieces[wraps ? (side ? 0 : pieces.length - 1) : index + (side ? 1 : -1)]!;
-    const [before, after]: readonly [IMassPiece, IMassPiece] = side ? [piece, other] : [other, piece];
+    const other: IMassPiece = pieces[wraps
+      ? side
+        ? 0
+        : pieces.length - 1
+      : index + (side ? 1 : -1)]!;
+    const [before, after]: readonly [IMassPiece, IMassPiece] = side
+      ? [piece, other]
+      : [other, piece];
     const { joins, contacts, source } = phases[after.phase]!;
-    const jump: number = readPolynomial(after.plane, 0) - readPolynomial(before.plane, before.length) + (wraps ? group.turn.enter(repeats!.shift).y : 0);
-    if (!other.bears || Math.abs(jump) > tolerance || (joins.length > 0 && contacts.length === source.contacts.length)) return [];
-    if (!wraps) return own.filter(({ relation }) => phases[other.phase]!.contacts.some((one) => one.relation === relation));
+    const jump: number = readPolynomial(after.plane, 0) - readPolynomial(before.plane, before.length) +
+      (wraps ? group.turn.enter(repeats!.shift).y : 0);
+    if (
+      !other.bears ||
+      Math.abs(jump) > tolerance ||
+      (joins.length > 0 &&
+      contacts.length === source.contacts.length)
+    )
+      return [];
+    if (!wraps)
+      return own.filter(({ relation }) => phases[other.phase]!.contacts.some((
+      one,
+    ) => one.relation === relation));
     // A repeated movement meets the same places again, though not under the same number.
-    const met: readonly ILevelContact[] = placeMassContacts(group, other, side ? 0 : other.length, habit);
-    const [here, there]: readonly (readonly ILevelContact[])[] = side ? [own, next(met)] : [next(own), met];
-    return own.filter((_, one) => there!.some(({ corners }) => {
-      const way: Vector = V.subtract(V.mean(corners), V.mean(here![one]!.corners));
-      return Math.hypot(way.x, way.z) <= tolerance;
-    }));
+    const met: readonly ILevelContact[] = placeMassContacts(
+      group,
+      other,
+      side ? 0 : other.length,
+      habit,
+    );
+    const [here, there]: readonly (readonly ILevelContact[])[] = side
+      ? [own, next(met)]
+      : [next(own), met];
+    return own.filter((_, one) =>
+      there!.some(({ corners }) => {
+        const way: Vector = V.subtract(
+          V.mean(corners),
+          V.mean(here![one]!.corners),
+        );
+        return Math.hypot(way.x, way.z) <= tolerance;
+      }),
+    );
   }
 
   const presses: (readonly [IMassPress, IMassPress] | null)[] = [];
@@ -75,21 +115,47 @@ export function boundMassPress(
     }
     const sides: IMassPress[] = [];
     for (const side of [0, 1] as const) {
-      const own: readonly ILevelContact[] = placeMassContacts(group, piece, side * piece.length, habit);
-      const inside: boolean = pieces[index + (side ? 1 : -1)]?.phase === piece.phase;
-      const kept: readonly ILevelContact[] = inside ? own : keep(own, side, index);
+      const own: readonly ILevelContact[] = placeMassContacts(
+        group,
+        piece,
+        side * piece.length,
+        habit,
+      );
+      const inside: boolean = pieces[index +
+        (side ? 1 : -1)]?.phase ===
+        piece.phase;
+      const kept: readonly ILevelContact[] = inside
+        ? own
+        : keep(own, side, index);
       const joined: boolean = kept.length > 0;
       const contacts: readonly ILevelContact[] = joined ? kept : own;
-      const heights: readonly number[] = own.flatMap(({ corners }) => corners.map(({ y }) => y));
-      if (Math.max(...heights) - Math.min(...heights) > 2 * tolerance) return null;
-      const force: Vector = { x: 0, y: readPolynomial(piece.press, side * piece.length), z: 0 };
+      const heights: readonly number[] = own.flatMap(({ corners }) =>
+        corners.map(({ y }) => y),
+      );
+      if (Math.max(...heights) - Math.min(...heights) > 2 * tolerance)
+        return null;
+      const force: Vector = {
+        x: 0,
+        y: readPolynomial(piece.press, side * piece.length),
+        z: 0,
+      };
       const loaded: boolean = force.y > PRECISION * piece.mass * gravity;
-      const region: ILoadRegion = outlineSharedLoad(contacts.map((contact) => {
-        const states: boolean = contact.share !== null || contact.force !== null;
-        if (states && !inside && joined) return { corners: contact.corners, least: 0, most: 1 };
-        if (!loaded) return { corners: contact.corners, least: contact.share ?? 0, most: contact.share ?? 1 };
-        return { corners: contact.corners, ...readContactShare(contact, force) };
-      }), ROUNDING * Math.max(tolerance, ...own.flatMap(({ corners }) => corners.map(({ x, z }) => Math.hypot(x, z)))));
+      const region: ILoadRegion = outlineSharedLoad(
+        contacts.map((contact) => {
+          const states: boolean = contact.share !== null || contact.force !== null;
+          if (states && !inside && joined)
+            return { corners: contact.corners, least: 0, most: 1 };
+          if (!loaded)
+            return { corners: contact.corners, least: contact.share ?? 0, most: contact.share ?? 1 };
+          return {
+            corners: contact.corners,
+            ...readContactShare(contact, force),
+          };
+        }),
+        ROUNDING * Math.max(tolerance, ...own.flatMap(({ corners }) => corners.map((
+          { x, z },
+        ) => Math.hypot(x, z)))),
+      );
       if (!region.bears) return null;
       sides.push({ contacts, region, joined });
     }
@@ -97,3 +163,6 @@ export function boundMassPress(
   }
   return presses;
 }
+
+/** Precision of a load that comes from a solved height, as a part of the weight. */
+const PRECISION: number = 1e-7;

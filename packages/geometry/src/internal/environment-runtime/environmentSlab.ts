@@ -18,9 +18,18 @@ export function environmentSlab(
     return (Math.min(...values) + Math.max(...values)) / 2;
   }
   const centre = {
-    x: middle(corners.map(({ x }) => x)), y: middle(corners.flatMap(({ low, high }) => [low, high])), z: middle(corners.map(({ z }) => z)),
+    x: middle(corners.map(({ x }) => x)),
+    y: middle(corners.flatMap(({ low, high }) => [low, high])),
+    z: middle(corners.map(({ z }) => z)),
   };
-  const form = convexForm(corners.flatMap(({ x, z, low, high }) =>
-    (low === high ? [low] : [low, high]).map((y) => ({ x: x - centre.x, y: y - centre.y, z: z - centre.z }))));
+  const form = convexForm(
+    corners.flatMap(({ x, z, low, high }) =>
+      (low === high ? [low] : [low, high]).map((y) => ({
+        x: x - centre.x,
+        y: y - centre.y,
+        z: z - centre.z,
+      })),
+    ),
+  );
   return environmentSolid(id, finish, [form], environmentFrame(centre));
 }

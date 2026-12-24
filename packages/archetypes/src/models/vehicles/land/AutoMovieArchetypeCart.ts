@@ -8,13 +8,30 @@ import type {
 } from "@automovie/interface";
 
 import { createCartArchetype } from "../../../internal/seeded-parameters/createCartArchetype";
-import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
+import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
+import { CART_BOARD } from "../../../internal/wheeled-carriages/CART_BOARD";
+import { CART_CARRIAGE } from "../../../internal/wheeled-carriages/CART_CARRIAGE";
+import { CART_COLORS } from "../../../internal/wheeled-carriages/CART_COLORS";
+import { CART_GRIP } from "../../../internal/wheeled-carriages/CART_GRIP";
+import { CART_KINDS } from "../../../internal/wheeled-carriages/CART_KINDS";
+import { CART_LIMBER } from "../../../internal/wheeled-carriages/CART_LIMBER";
+import { CART_LINE } from "../../../internal/wheeled-carriages/CART_LINE";
 import { CART_LINE_LENGTH } from "../../../internal/wheeled-carriages/CART_LINE_LENGTH";
+import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
+import { CART_NAMES } from "../../../internal/wheeled-carriages/CART_NAMES";
+import { CART_RESTS } from "../../../internal/wheeled-carriages/CART_RESTS";
+import { CART_RICKSHAW_FOOTBOARD } from "../../../internal/wheeled-carriages/CART_RICKSHAW_FOOTBOARD";
+import { CART_RICKSHAW_SEAT_WIDTH } from "../../../internal/wheeled-carriages/CART_RICKSHAW_SEAT_WIDTH";
+import { CART_SHAFT_RADIUS } from "../../../internal/wheeled-carriages/CART_SHAFT_RADIUS";
+import { CART_SOURCES } from "../../../internal/wheeled-carriages/CART_SOURCES";
+import { CART_UNITS } from "../../../internal/wheeled-carriages/CART_UNITS";
+import { CART_WAGON } from "../../../internal/wheeled-carriages/CART_WAGON";
 import type { ICartCarriage } from "../../../internal/wheeled-carriages/ICartCarriage";
 import type { ICartHarnessLine } from "../../../internal/wheeled-carriages/ICartHarnessLine";
 import type { ICartLimber } from "../../../internal/wheeled-carriages/ICartLimber";
 import type { ICartModels } from "../../../internal/wheeled-carriages/ICartModels";
 import type { ICartWagon } from "../../../internal/wheeled-carriages/ICartWagon";
+import { cartHarnessLines } from "../../../internal/wheeled-carriages/cartHarnessLines";
 import { AutoMovieArchetypeCarriage } from "./AutoMovieArchetypeCarriage";
 import { AutoMovieArchetypeChariot } from "./AutoMovieArchetypeChariot";
 import { AutoMovieArchetypeHorseCart } from "./AutoMovieArchetypeHorseCart";
@@ -23,23 +40,6 @@ import { AutoMovieArchetypeRickshaw } from "./AutoMovieArchetypeRickshaw";
 import { AutoMovieArchetypeShoppingTrolley } from "./AutoMovieArchetypeShoppingTrolley";
 import { AutoMovieArchetypeWagon } from "./AutoMovieArchetypeWagon";
 import { AutoMovieArchetypeWheelbarrow } from "./AutoMovieArchetypeWheelbarrow";
-import { CART_KINDS } from "../../../internal/wheeled-carriages/CART_KINDS";
-import { CART_NAMES } from "../../../internal/wheeled-carriages/CART_NAMES";
-import { CART_RESTS } from "../../../internal/wheeled-carriages/CART_RESTS";
-import { CART_MODELS } from "../../../internal/wheeled-carriages/CART_MODELS";
-import { CART_GRIP } from "../../../internal/wheeled-carriages/CART_GRIP";
-import { CART_LINE } from "../../../internal/wheeled-carriages/CART_LINE";
-import { CART_RICKSHAW_SEAT_WIDTH } from "../../../internal/wheeled-carriages/CART_RICKSHAW_SEAT_WIDTH";
-import { CART_RICKSHAW_FOOTBOARD } from "../../../internal/wheeled-carriages/CART_RICKSHAW_FOOTBOARD";
-import { CART_SHAFT_RADIUS } from "../../../internal/wheeled-carriages/CART_SHAFT_RADIUS";
-import { CART_BOARD } from "../../../internal/wheeled-carriages/CART_BOARD";
-import { CART_COLORS } from "../../../internal/wheeled-carriages/CART_COLORS";
-import { CART_LIMBER } from "../../../internal/wheeled-carriages/CART_LIMBER";
-import { CART_WAGON } from "../../../internal/wheeled-carriages/CART_WAGON";
-import { CART_CARRIAGE } from "../../../internal/wheeled-carriages/CART_CARRIAGE";
-import { CART_UNITS } from "../../../internal/wheeled-carriages/CART_UNITS";
-import { CART_SOURCES } from "../../../internal/wheeled-carriages/CART_SOURCES";
-import { CART_BANDS } from "../../../internal/wheeled-carriages/CART_BANDS";
 
 /** Wheeled load carriers, pushed by hand or drawn. */
 export namespace AutoMovieArchetypeCart {
@@ -285,7 +285,9 @@ export namespace AutoMovieArchetypeCart {
    * driving line passes from the bit through the ring on the breastplate's neck
    * strap and the saddle's terret to the cart's line grip (Harness Stuff).
    */
-  export function harnessLines(traceRadius: number): readonly Readonly<ICartHarnessLine>[] {
+  export function harnessLines(
+    traceRadius: number,
+  ): readonly Readonly<ICartHarnessLine>[] {
     return cartHarnessLines(traceRadius);
   }
   /**

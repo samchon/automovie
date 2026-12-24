@@ -7,7 +7,11 @@
  * @param groups Numbers of the points of each group.
  * @param widths Metres by which the box of each group is wider on every side.
  */
-export function boundPoints(all: readonly Float64Array[], groups: readonly ArrayLike<number>[], widths: ArrayLike<number>): Float64Array {
+export function boundPoints(
+  all: readonly Float64Array[],
+  groups: readonly ArrayLike<number>[],
+  widths: ArrayLike<number>,
+): Float64Array {
   const boxes: Float64Array = new Float64Array(6 * groups.length);
   for (const [group, points] of groups.entries())
     for (let axis: number = 0; axis < 3; ++axis) {

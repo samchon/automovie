@@ -25,7 +25,10 @@ export function cutSurfaces(
   secondTree: IHierarchy,
   owns?: (point: THREE.Vector3) => boolean,
 ): ISurfaceCut {
-  const edges: [Map<number, Set<number>>, Map<number, Set<number>>] = [new Map(), new Map()];
+  const edges: [Map<number, Set<number>>, Map<number, Set<number>>] = [
+    new Map(),
+    new Map(),
+  ];
   let length: number = 0;
   let found: THREE.Vector3 | null = null;
   const ends: THREE.Vector3[] = [];
@@ -54,8 +57,10 @@ export function cutSurfaces(
       const behind: number = normal.dot(new THREE.Vector3().subVectors(q, a));
       if (before >= 0 === behind >= 0) continue;
       const line: THREE.Vector3 = new THREE.Vector3().subVectors(q, p);
-      const [x, y, z]: THREE.Vector3[] = [a, b, c].map((corner: THREE.Vector3): THREE.Vector3 =>
-        new THREE.Vector3().subVectors(corner, p));
+      const [x, y, z]: THREE.Vector3[] = [a, b, c].map(
+        (corner: THREE.Vector3): THREE.Vector3 =>
+          new THREE.Vector3().subVectors(corner, p),
+      );
       const volumes: number[] = [
         line.dot(new THREE.Vector3().crossVectors(x!, y!)),
         line.dot(new THREE.Vector3().crossVectors(y!, z!)),
@@ -66,7 +71,9 @@ export function cutSurfaces(
         !volumes.every((volume: number): boolean => volume <= 0)
       )
         continue;
-      ends.push(new THREE.Vector3().lerpVectors(p, q, before / (before - behind)));
+      ends.push(
+        new THREE.Vector3().lerpVectors(p, q, before / (before - behind)),
+      );
       passed.push([side, Math.min(u, v), Math.max(u, v)]);
     }
   }
@@ -81,9 +88,12 @@ export function cutSurfaces(
           passed.length = 0;
           pierce(0, first, i * 3, second, j * 3);
           pierce(1, second, j * 3, first, i * 3);
-          if (ends.length === 0 || (owns !== undefined && !ends.some(owns))) continue;
+          if (ends.length === 0 || (owns !== undefined &&
+            !ends.some(owns)))
+            continue;
           found ??= ends[0]!;
-          length += Math.max(...ends.map((end: THREE.Vector3): number => end.distanceTo(ends[0]!)));
+          length +=
+            Math.max(...ends.map((end: THREE.Vector3): number => end.distanceTo(ends[0]!)));
           for (const [side, u, v] of passed) {
             const held: Set<number> | undefined = edges[side]!.get(u);
             if (held === undefined) edges[side]!.set(u, new Set([v]));
@@ -104,7 +114,10 @@ export function cutSurfaces(
   return { length, edges, point: found };
 }
 
-function overlaps(a: Pick<IHierarchy, "low" | "high">, b: Pick<IHierarchy, "low" | "high">): boolean {
+function overlaps(
+  a: Pick<IHierarchy, "low" | "high">,
+  b: Pick<IHierarchy, "low" | "high">,
+): boolean {
   return [0, 1, 2].every((axis: number): boolean =>
     a.low[axis]! <= b.high[axis]! && b.low[axis]! <= a.high[axis]!);
 }

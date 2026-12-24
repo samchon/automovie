@@ -1,4 +1,7 @@
-import type { IAutoMovieRigFactor, IAutoMovieRigStrength } from "@automovie/interface";
+import type {
+  IAutoMovieRigFactor,
+  IAutoMovieRigStrength,
+} from "@automovie/interface";
 
 /**
  * The greatest moment or force of a coordinate at a value and a speed.
@@ -8,19 +11,36 @@ import type { IAutoMovieRigFactor, IAutoMovieRigStrength } from "@automovie/inte
  *
  * @param raises Whether it works toward greater values.
  */
-export function readStrength(strength: IAutoMovieRigStrength, value: number, speed: number, raises: boolean): number {
+export function readStrength(
+  strength: IAutoMovieRigStrength,
+  value: number,
+  speed: number,
+  raises: boolean,
+): number {
   const along: number = raises ? speed : -speed;
-  const { most, byValue, bySpeed, braking }: IAutoMovieRigStrength.IDirection = raises ? strength.raising : strength.lowering;
-  const whole: number = most * readFactor(byValue, value) * readFactor(bySpeed, along);
+  const { most, byValue, bySpeed, braking }: IAutoMovieRigStrength.IDirection = raises
+    ? strength.raising
+    : strength.lowering;
+  const whole: number = most *
+    readFactor(byValue, value) *
+    readFactor(bySpeed, along);
   return along < 0 && braking !== undefined ? Math.min(whole, braking) : whole;
 }
 
 /** Read a table that is straight between its rows and constant beyond them. An absent one is 1. */
-function readFactor(rows: readonly IAutoMovieRigFactor[] | undefined, at: number): number {
+function readFactor(
+  rows: readonly IAutoMovieRigFactor[] | undefined,
+  at: number,
+): number {
   if (!rows || rows.length === 0) return 1;
   const next: number = rows.findIndex((row) => row.at > at);
   if (next === 0) return rows[0]!.factor;
   if (next < 0) return rows.at(-1)!.factor;
   const [one, other] = [rows[next - 1]!, rows[next]!];
-  return one.factor + ((other.factor - one.factor) * (at - one.at)) / (other.at - one.at);
+  return one.factor +
+    ((other.factor -
+    one.factor) *
+    (at -
+    one.at)) / (other.at -
+    one.at);
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPose } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
+} from "@automovie/interface";
 
 import type { IAttitude } from "../../../../internal/attitude/IAttitude";
 import { attitudes } from "../../../../internal/attitude/attitudes";

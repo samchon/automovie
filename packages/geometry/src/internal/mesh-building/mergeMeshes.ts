@@ -1,11 +1,11 @@
-import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshPhysicalSource,
   IAutoMovieMeshPhysicalVertices,
 } from "@automovie/interface";
 
+import { resolveMeshPhysicalVertices } from "../mesh-topology/physicalMeshPartition";
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { allocateIndices } from "./allocateIndices";
 import { allocateStream } from "./allocateStream";
 
@@ -30,7 +30,9 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
       throw new Error(`${label} needs one normal per vertex`);
     if (mesh.uvs !== null && mesh.uvs.length !== count * 2)
       throw new Error(`${label} needs one uv pair per vertex`);
-    if (mesh.moreUvs?.some((set: ArrayLike<number>): boolean => set.length !== count * 2))
+    if (
+      mesh.moreUvs?.some((set: ArrayLike<number>): boolean => set.length !== count * 2)
+    )
       throw new Error(`${label} needs one uv pair per vertex in every set`);
     moreSets = Math.min(moreSets, mesh.moreUvs?.length ?? 0);
     if (mesh.colors !== undefined && mesh.colors.length !== count * 3)
@@ -52,22 +54,46 @@ export function mergeMeshes(meshes: readonly IAutoMovieMesh[]): IAutoMovieMesh {
   };
   const sourceTable: Map<string, number> = new Map();
   const positions: number[] | Float32Array = allocateStream(
-    meshes.map((mesh: IAutoMovieMesh) => mesh.positions), totalVertices * 3);
+    meshes.map((mesh: IAutoMovieMesh) => mesh.positions),
+    totalVertices * 3,
+  );
   const normals: number[] | Float32Array = keepNormals
-    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.normals), totalVertices * 3)
+    ? allocateStream(
+        meshes.map((mesh: IAutoMovieMesh) => mesh.normals),
+        totalVertices * 3,
+      )
     : [];
   const uvs: number[] | Float32Array = keepUvs
-    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.uvs), totalVertices * 2)
+    ? allocateStream(
+        meshes.map((mesh: IAutoMovieMesh) => mesh.uvs),
+        totalVertices * 2,
+      )
     : [];
-  const moreUvs: (number[] | Float32Array)[] = Array.from({ length: moreSets }, (_, set: number) =>
-    allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.moreUvs![set]), totalVertices * 2));
+  const moreUvs: (number[] | Float32Array)[] = Array.from(
+    { length: moreSets },
+    (_, set: number) =>
+      allocateStream(
+        meshes.map((mesh: IAutoMovieMesh) => mesh.moreUvs![set]),
+        totalVertices * 2,
+      ),
+  );
   const colors: number[] | Float32Array = keepColors
-    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.colors), totalVertices * 3)
+    ? allocateStream(
+        meshes.map((mesh: IAutoMovieMesh) => mesh.colors),
+        totalVertices * 3,
+      )
     : [];
   const reliefWeights: number[] | Float32Array = keepRelief
-    ? allocateStream(meshes.map((mesh: IAutoMovieMesh) => mesh.reliefWeights), totalVertices)
+    ? allocateStream(
+        meshes.map((mesh: IAutoMovieMesh) => mesh.reliefWeights),
+        totalVertices,
+      )
     : [];
-  const indices: number[] | Uint16Array | Uint32Array = allocateIndices(meshes, totalVertices, totalIndices);
+  const indices: number[] | Uint16Array | Uint32Array = allocateIndices(
+    meshes,
+    totalVertices,
+    totalIndices,
+  );
 
   let vertexBase: number = 0;
   let indexCursor: number = 0;

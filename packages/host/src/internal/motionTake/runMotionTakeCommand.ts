@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieConstraintError,
   IAutoMovieCompilerMotion,
+  IAutoMovieConstraintError,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -97,7 +97,10 @@ export async function runMotionTakeCommand(props: {
     value: JSON.stringify({
       take,
       poses: Object.fromEntries(
-        replay.sample.performers.map(({ id, motion }) => [id, motion?.pose ?? null]),
+        replay.sample.performers.map(({ id, motion }) => [
+          id,
+          motion?.pose ?? null,
+        ]),
       ),
       ...describeMotionTakeSubjects(take.anchor, replay),
     }),

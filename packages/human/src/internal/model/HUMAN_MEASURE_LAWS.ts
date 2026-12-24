@@ -65,7 +65,9 @@ export const HUMAN_MEASURE_LAWS: readonly IHumanMeasureLaw<IParameters>[] = [
     ].map((key: string): string[] => ["body", "anatomy", key]),
     judge: (person: IParameters): string | null => refusal((): void => void sources(person)),
   },
-  ...(["left", "right"] as const).flatMap((side: AutoMovieHumanSide): IHumanMeasureLaw<IParameters>[] => [
+  ...(["left", "right"] as const).flatMap((
+    side: AutoMovieHumanSide,
+  ): IHumanMeasureLaw<IParameters>[] => [
     {
       fields: [
         ["extremities", "hands", side],

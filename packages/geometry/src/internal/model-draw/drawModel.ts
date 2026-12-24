@@ -1,7 +1,18 @@
 import type {
-  AutoMovieModelUnit, IAutoMovieBodyMeasure, IAutoMovieCompilerQueryContext, IAutoMovieCompilerRegistry,
-  IAutoMovieErrorFeasible, IAutoMovieModelBand, IAutoMovieModelChoice, IAutoMovieModelConstraint, IAutoMovieModelDeclaration,
-  IAutoMovieModelDraw, IAutoMovieModelFigures, IAutoMovieModelLaw, IAutoMovieModelLimit, IAutoMovieModelReader,
+  AutoMovieModelUnit,
+  IAutoMovieBodyMeasure,
+  IAutoMovieCompilerQueryContext,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieErrorFeasible,
+  IAutoMovieModelBand,
+  IAutoMovieModelChoice,
+  IAutoMovieModelConstraint,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+  IAutoMovieModelFigures,
+  IAutoMovieModelLaw,
+  IAutoMovieModelLimit,
+  IAutoMovieModelReader,
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -20,14 +31,6 @@ import { modelLaw } from "./modelLaw";
 import { modelMeasure } from "./modelMeasure";
 import { roundedLaw } from "./roundedLaw";
 import { roundedSum } from "./roundedSum";
-
-type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
-type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
-type Law =
-  | IAutoMovieModelLaw
-  | IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IArithmetic<string>>
-  | IAutoMovieModelDeclaration.IMeasure;
-type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
 
 /**
  * Resolve the sizes of a model, with the options of each axis chosen before any size that
@@ -81,38 +84,76 @@ export function drawModel(
     }
     if (authored.get(key) === undefined) blocked.add(key);
   }
-  const choiceInput = measured ? { ...draw, fixed: Object.fromEntries(authored) } : draw;
-  for (const [axis, { name, option }] of chooseModelOptions(choiceInput, random, errors, unavailable)) {
+  const choiceInput = measured
+    ? { ...draw, fixed: Object.fromEntries(authored) }
+    : draw;
+  for (
+    const [axis, { name, option }] of
+    chooseModelOptions(choiceInput, random, errors, unavailable)
+  ) {
     options.set(axis, name);
-    for (const [key, value] of Object.entries(option.fixed ?? {}).sort(compare)) {
+    for (const [key, value] of Object.entries(option.fixed ?? {}).sort(
+      compare,
+    )) {
       if (value === undefined) continue;
-      if (Object.hasOwn(draw.wearer ?? {}, key) || (authored.get(key) !== undefined && authored.get(key) !== value))
+      if (
+        Object.hasOwn(draw.wearer ?? {}, key) ||
+        (authored.get(key) !== undefined &&
+        authored.get(key) !== value)
+      )
         tell(["choices", axis, "options", name, "fixed", key], "Conflicting authored measurements.");
       if (authored.get(key) === undefined) authored.set(key, value);
       activeInputs.add(key);
     }
-    for (const [key, limit] of Object.entries(option.limits ?? {}).sort(compare)) {
+    for (
+      const [key, limit] of
+      Object.entries(option.limits ?? {}).sort(compare)
+    ) {
       if (!limit) continue;
-      if (bounds.has(key)) tell(["choices", axis, "options", name, "limits", key], "Multiple measurement limits.");
+      if (bounds.has(key))
+        tell(["choices", axis, "options", name, "limits", key], "Multiple measurement limits.");
       else bounds.set(key, limit);
     }
-    for (const [key, value] of Object.entries(option.figures ?? {}).sort(compare)) {
+    for (
+      const [key, value] of
+      Object.entries(option.figures ?? {}).sort(compare)
+    ) {
       if (value === undefined) continue;
-      if (values.has(key) || !Object.hasOwn(draw.units, key)) tell(["choices", axis], `Conflicting figure ${key}`);
+      if (values.has(key) || !Object.hasOwn(draw.units, key))
+        tell(["choices", axis], `Conflicting figure ${key}`);
       if (values.has(key) || !Object.hasOwn(draw.units, key)) continue;
       values.set(key, value);
       figures.set(key, name);
     }
-    for (const [key, band] of Object.entries(option.bands ?? {}).sort(compare)) if (band) raw.set(key, band);
-    for (const [key, law] of Object.entries(option.laws ?? {}).sort(compare)) if (law) laws.set(key, law);
-    for (const [key, band] of Object.entries(option.narrows ?? {}).sort(compare))
+    for (const [key, band] of Object.entries(option.bands ?? {}).sort(compare))
+      if (
+      band
+    )
+      raw.set(key, band);
+    for (const [key, law] of Object.entries(option.laws ?? {}).sort(compare))
+      if (
+      law
+    )
+      laws.set(key, law);
+    for (
+      const [key, band] of
+      Object.entries(option.narrows ?? {}).sort(compare)
+    )
       if (band) narrows.set(key, [...(narrows.get(key) ?? []), band]);
   }
   for (const [name, unit] of Object.entries(draw.units).sort(compare)) {
-    const spec: IAutoMovieModelBand | IAutoMovieModelFigures | undefined = raw.get(name);
+    const spec: IAutoMovieModelBand | IAutoMovieModelFigures | undefined = raw.get(
+      name,
+    );
     const limit: IAutoMovieModelLimit | undefined = bounds.get(name);
     const fixed: number | undefined = authored.get(name);
-    if (Object.hasOwn(draw.wearer ?? {}, name) && (spec || laws.has(name) || values.has(name) || narrows.has(name))) {
+    if (
+      Object.hasOwn(draw.wearer ?? {}, name) &&
+      (spec ||
+      laws.has(name) ||
+      values.has(name) ||
+      narrows.has(name))
+    ) {
       tell(["wearer", name], "Wearer dimensions cannot have another provider.");
       if (fixed !== undefined) {
         values.set(name, fixed);
@@ -125,25 +166,41 @@ export function drawModel(
     else if (limit) {
       if (fixed !== undefined) {
         const broken: boolean = !!limit.whole && !Number.isSafeInteger(fixed);
-        if (broken) tell(["fixed", name], `Not a whole number, which ${limit.source} asks for`, undefined, fixed);
+        if (broken)
+          tell(["fixed", name], `Not a whole number, which ${limit.source} asks for`, undefined, fixed);
         // The laws read the value that is drawn.
         values.set(name, broken ? Math.round(fixed) : fixed);
         limits.set(name, limit);
       } else if (limit.required) {
-        tell(["fixed", name], `Supply the required measurement from ${limit.source}`);
+        tell(
+          ["fixed", name],
+          `Supply the required measurement from ${limit.source}`,
+        );
         blocked.add(name);
       }
       continue;
     }
     if (values.has(name)) {
-      if (fixed !== undefined) tell(["fixed", name], "A selected option fixes this measurement.");
+      if (fixed !== undefined)
+        tell(["fixed", name], "A selected option fixes this measurement.");
       continue;
     }
     if (!spec) {
-      if (fixed !== undefined && (laws.has(name) || (!activeInputs.has(name) && inactive(draw.choices ?? {}, name))))
+      if (
+        fixed !== undefined &&
+        (laws.has(name) ||
+        (!activeInputs.has(name) &&
+        inactive(draw.choices ?? {}, name)))
+      )
         tell(["fixed", name], "A law owns the quantity or its option is inactive.");
       else if (fixed !== undefined) values.set(name, fixed);
-      if (!values.has(name) && !laws.has(name) && (fixed !== undefined || unavailable.has(name))) blocked.add(name);
+      if (
+        !values.has(name) &&
+        !laws.has(name) &&
+        (fixed !== undefined ||
+        unavailable.has(name))
+      )
+        blocked.add(name);
       continue;
     }
     const band: IAutoMovieModelBand | undefined = narrowed(name, unit, spec);
@@ -161,9 +218,10 @@ export function drawModel(
     values.set(name, whole ? Math.round(fixed) : fixed);
   }
   const rows: IAutoMovieModelConstraint[] = (draw.constraints ?? []).filter(
-    (row: IAutoMovieModelConstraint): boolean => Object.keys(row.terms).every(
-      (key: string): boolean => values.has(key) || bands.has(key),
-    ),
+    (row: IAutoMovieModelConstraint): boolean =>
+      Object.keys(row.terms).every(
+        (key: string): boolean => values.has(key) || bands.has(key),
+      ),
   );
   for (const [name, band] of bands) {
     if (values.has(name)) continue;
@@ -178,8 +236,14 @@ export function drawModel(
     }
     if (low !== high && draw.seed === undefined && draw.unseeded !== "midpoint")
       tell(["bands", name], `Supply a seed or a fixed ${name}`);
-    values.set(name, low === high ? low : draw.seed === undefined ? middle(low, high, !!band.whole)
-      : sample(low, high, !!band.whole, random("dimension", name)));
+    values.set(
+      name,
+      low === high
+        ? low
+        : draw.seed === undefined
+          ? middle(low, high, !!band.whole)
+          : sample(low, high, !!band.whole, random("dimension", name)),
+    );
   }
   for (const [name, law] of laws) {
     if (!law || values.has(name) || bands.has(name)) continue;
@@ -216,10 +280,16 @@ export function drawModel(
       if (limit.unit !== draw.units[name] || !limit.source || (minimum !== null && maximum !== null &&
         (minimum > maximum || (minimum === maximum && limit.open))))
         throw new RangeError("Inconsistent measurement limit.");
-      if ((minimum !== null && ((fixed < minimum && fixed < minimum - rounded(limit.minimum)) ||
-        (fixed === minimum && (limit.open === "minimum" || limit.open === "both")))) ||
-        (maximum !== null && ((fixed > maximum && fixed > maximum + rounded(limit.maximum)) ||
-        (fixed === maximum && (limit.open === "maximum" || limit.open === "both")))))
+      if ((minimum !== null && ((fixed < minimum &&
+        fixed < minimum - rounded(limit.minimum)) ||
+        (fixed === minimum &&
+          (limit.open === "minimum" ||
+          limit.open === "both")))) ||
+        (maximum !== null && ((fixed > maximum &&
+          fixed > maximum + rounded(limit.maximum)) ||
+        (fixed === maximum &&
+          (limit.open === "maximum" ||
+          limit.open === "both")))))
         tell(["fixed", name], `Value outside ${limit.source}`, "Choose a value in the resolved interval.", fixed, {
           kind: "range", minimum, maximum, unit: limit.unit, ...(limit.open ? { open: limit.open } : {}) });
     } catch (error) {
@@ -231,7 +301,10 @@ export function drawModel(
   for (const [index, row] of (draw.constraints ?? []).entries()) {
     const terms = Object.entries(row.terms).sort(compare);
     // A row about a size that is left out says nothing about the others.
-    if (terms.some(([name, factor]) => factor && (strained.has(name) || !values.has(name)))) continue;
+    if (
+      terms.some(([name, factor]) => factor && (strained.has(name) || !values.has(name)))
+    )
+      continue;
     let total: number = 0;
     for (const [name, factor] of terms)
       if (factor) total += factor * values.get(name)!;
@@ -240,39 +313,73 @@ export function drawModel(
     // Weighted sum of dimensions can overflow to Infinity.
     if (Math.abs(total) !== Infinity) {
       if (total >= least && total <= most) continue;
-      const error: number = roundedSum(terms.flatMap(([name, factor]) =>
-        factor ? [{ factor, term: { value: values.get(name)!, error: rounding(name) } }] : []));
+      const error: number = roundedSum(
+        terms.flatMap(([name, factor]) =>
+          factor
+            ? [
+                {
+                  factor,
+                  term: { value: values.get(name)!, error: rounding(name) },
+                },
+              ]
+            : [],
+        ),
+      );
       if (total >= least - error && total <= most + error) continue;
     }
-    tell(["constraints", index], row.reason,
-      `Correct ${terms.filter(([, factor]) => factor).map(([name]) => name).join(", ")} in ${draw.family}.`);
+    tell(
+      ["constraints", index],
+      row.reason,
+      `Correct ${terms.filter(([, factor]) => factor).map(([name]) => name).join(", ")} in ${draw.family}.`,
+    );
   }
   const value: IModelDraw = {
-    dimensions: Object.fromEntries(values), provenance: {
-      bands: Object.fromEntries(bands), models: Object.fromEntries(options),
-      figures: Object.fromEntries(figures), units: draw.units,
+    dimensions: Object.fromEntries(values),
+    provenance: {
+      bands: Object.fromEntries(bands),
+      models: Object.fromEntries(options),
+      figures: Object.fromEntries(figures),
+      units: draw.units,
     },
   };
-  return errors.length ? { success: false, value, errors } : { success: true, value };
+  return errors.length
+    ? { success: false, value, errors }
+    : { success: true, value };
 
   /** The band of a size with each narrowing that can be read, or none without a usable range. */
   function narrowed(
     name: string, unit: AutoMovieModelUnit, spec: IAutoMovieModelBand | IAutoMovieModelFigures,
   ): IAutoMovieModelBand | undefined {
     let band: IAutoMovieModelBand | undefined = "minimum" in spec && spec.minimum <= spec.maximum && spec.unit === unit
-      ? { unit, source: spec.source, minimum: spec.minimum, maximum: spec.maximum } : undefined;
+      ? {
+          unit,
+          source: spec.source,
+          minimum: spec.minimum,
+          maximum: spec.maximum,
+        }
+      : undefined;
     try {
       const own: IAutoMovieModelBand = modelBand(spec);
-      if (own.unit !== unit || !own.source || own.minimum > own.maximum || !counts(own))
+      if (
+        own.unit !== unit ||
+        !own.source ||
+        own.minimum > own.maximum ||
+        !counts(own)
+      )
         throw new RangeError("Invalid range, count or unit");
       band = own;
       for (const narrow of narrows.get(name) ?? []) {
         modelBand(narrow);
-        if (narrow.unit !== unit) throw new RangeError("Narrowing uses the wrong unit");
-        const next: IAutoMovieModelBand = { ...band,
-          minimum: Math.max(band.minimum, narrow.minimum), maximum: Math.min(band.maximum, narrow.maximum),
-          ...(narrow.whole && { whole: true }) };
-        if (next.minimum > next.maximum || !counts(next)) throw new RangeError("Invalid range, count or unit");
+        if (narrow.unit !== unit)
+          throw new RangeError("Narrowing uses the wrong unit");
+        const next: IAutoMovieModelBand = {
+          ...band,
+          minimum: Math.max(band.minimum, narrow.minimum),
+          maximum: Math.min(band.maximum, narrow.maximum),
+          ...(narrow.whole && { whole: true }),
+        };
+        if (next.minimum > next.maximum || !counts(next))
+          throw new RangeError("Invalid range, count or unit");
         band = next;
       }
     } catch (error) {
@@ -284,7 +391,8 @@ export function drawModel(
 
   function measure(name: string): IModelMeasure {
     const unit: AutoMovieModelUnit | undefined = draw.units[name];
-    if (unit === undefined || !Object.hasOwn(draw.units, name)) throw new RangeError(`Unknown dimension ${name}`);
+    if (unit === undefined || !Object.hasOwn(draw.units, name))
+      throw new RangeError(`Unknown dimension ${name}`);
     const value: number | undefined = values.get(name);
     if (value !== undefined) return { value, unit };
     if (blocked.has(name)) throw blocked;
@@ -295,13 +403,18 @@ export function drawModel(
     try {
       const inputs: Set<string> = new Set();
       dependencies.set(name, inputs);
-      const result: IModelMeasure = evaluate(law, (field: string): IModelMeasure => {
-        inputs.add(field);
-        return measure(field);
-      });
+      const result: IModelMeasure = evaluate(
+        law,
+        (field: string): IModelMeasure => {
+          inputs.add(field);
+          return measure(field);
+        },
+      );
       // Law or arithmetic evaluation can overflow to Infinity.
-      if (Math.abs(result.value) === Infinity) throw new RangeError(`Nonfinite dimension ${name}`);
-      if (result.unit !== undefined && result.unit !== unit) throw new RangeError(`Expected ${unit} for ${name}`);
+      if (Math.abs(result.value) === Infinity)
+        throw new RangeError(`Nonfinite dimension ${name}`);
+      if (result.unit !== undefined && result.unit !== unit)
+        throw new RangeError(`Expected ${unit} for ${name}`);
       values.set(name, result.value);
       if ("source" in law) figures.set(name, law.source);
       return { value: result.value, unit };
@@ -310,11 +423,15 @@ export function drawModel(
     }
   }
 
-  function evaluate(law: Law, resolve: (field: string) => IModelMeasure): IModelMeasure {
+  function evaluate(
+    law: Law,
+    resolve: (field: string) => IModelMeasure,
+  ): IModelMeasure {
     return "source" in law ? modelLaw(law, resolve)
       : "type" in law ? modelMeasure(law, resolve)
       : modelArithmetic(law, (q: Quantity): IModelMeasure => {
-        if (q.model) throw new RangeError("Draw arithmetic only reads local dimensions");
+        if (q.model)
+          throw new RangeError("Draw arithmetic only reads local dimensions");
         return resolve(q.dimension);
       });
   }
@@ -328,19 +445,30 @@ export function drawModel(
     const law: Law | undefined = laws.get(name);
     let error: number;
     // A stated number is a decimal, which its binary form meets to half a unit.
-    if (!inputs || !law || authored.get(name) === value) error = Number.EPSILON / 2 * Math.abs(value);
-    else error = roundedLaw(value, new Map([...inputs].map((input): [string, IRounded] =>
-      [input, { value: values.get(input)!, error: rounding(input) }])), (input, moved) =>
-      evaluate(law, (field) => field === input ? { value: moved, unit: draw.units[field]! }: measure(field)).value);
+    if (!inputs || !law || authored.get(name) === value)
+      error = Number.EPSILON / 2 * Math.abs(value);
+    else error = roundedLaw(value, new Map([...inputs].map((
+      input,
+    ): [string, IRounded] =>
+      [input, { value: values.get(input)!, error: rounding(input) }])), (
+        input,
+        moved,
+      ) =>
+      evaluate(law, (field) => field === input ? { value: moved, unit: draw.units[field]! } : measure(field)).value);
     roundings.set(name, error);
     return error;
   }
 
   function random(kind: string, name: string): number {
-    return createRandom(deriveSeed(String(draw.seed), draw.family, kind, name)).float(0);
+    return createRandom(deriveSeed(String(draw.seed), draw.family, kind, name)).float(
+      0,
+    );
   }
 
-  function inactive(choices: Readonly<Record<string, Choice>>, name: string): boolean {
+  function inactive(
+    choices: Readonly<Record<string, Choice>>,
+    name: string,
+  ): boolean {
     for (const choice of Object.values(choices))
       for (const option of Object.values(choice.options))
         if (option.bands?.[name] || option.figures?.[name] !== undefined || option.laws?.[name] ||
@@ -356,31 +484,55 @@ export function drawModel(
   ): void {
     if (typeof path[1] === "string" && unavailable.has(path[1]) &&
       ["fixed", "bands", "laws", "limits", "wearer"].includes(String(path[0]))) return;
-    errors.push({ ...familyFinding("model.draw", "range", path, value, reason, fix), ...(feasible && { feasible }) });
+    errors.push({
+      ...familyFinding("model.draw", "range", path, value, reason, fix),
+      ...(feasible && { feasible }),
+    });
   }
 
   // Record order is immaterial to compiler content identity.
-  function compare(a: readonly [string, unknown], b: readonly [string, unknown]): number {
+  function compare(
+    a: readonly [string, unknown],
+    b: readonly [string, unknown],
+  ): number {
     return a[0] < b[0] ? -1 : a[0] === b[0] ? 0 : 1;
   }
 }
+type Draw = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDraw>;
+type Choice = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelChoice>;
+type Law =
+  | IAutoMovieModelLaw
+  | IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IArithmetic<string>>
+  | IAutoMovieModelDeclaration.IMeasure;
+
+type Quantity = IAutoMovieCompilerQueryContext.IData<IAutoMovieModelDeclaration.IQuantity>;
 
 /** Whether a band for whole numbers ends at whole numbers. */
 function counts({ whole, minimum, maximum }: IAutoMovieModelBand): boolean {
-  return !whole || (Number.isSafeInteger(minimum) && Number.isSafeInteger(maximum));
+  return !whole ||
+    (Number.isSafeInteger(minimum) &&
+    Number.isSafeInteger(maximum));
 }
 
 function middle(low: number, high: number, whole: boolean): number {
   // Opposite signs keep the sum exact for safe integers. For like
   // signs the difference is safe even at the last adjacent integers.
-  if (whole) return low < 0 && high > 0 ? Math.ceil((low + high) / 2) || 0 : low + Math.ceil((high - low) / 2);
+  if (whole)
+    return low < 0 && high > 0 ? Math.ceil((low + high) / 2) || 0 : low + Math.ceil((high - low) / 2);
   const sum: number = low + high;
   // Sum of large like-sign bounds can overflow to Infinity.
   return Math.abs(sum) === Infinity ? low / 2 + high / 2 : sum / 2;
 }
 
 /** A value between two bounds by a share of them. Rounding does not carry it past one. */
-function sample(low: number, high: number, whole: boolean, share: number): number {
-  const value: number = whole ? low + Math.floor(share * (high - low + 1)) : low + share * (high - low);
+function sample(
+  low: number,
+  high: number,
+  whole: boolean,
+  share: number,
+): number {
+  const value: number = whole
+    ? low + Math.floor(share * (high - low + 1))
+    : low + share * (high - low);
   return Math.max(low, Math.min(high, value));
 }

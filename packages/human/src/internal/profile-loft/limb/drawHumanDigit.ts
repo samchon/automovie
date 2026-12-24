@@ -42,17 +42,36 @@ export function drawHumanDigit(
   const [root, edge]: [number, number] = [nail.placeAt(0), nail.placeAt(1)];
   const lay = (place: number, turn: number): AutoMovieVector3Tuple => {
     const bare: AutoMovieVector3Tuple = tube.at(place, turn);
-    const sunk: AutoMovieVector3Tuple = V.scale(tube.bearing(bare, place).out, -sinkHumanLimb(tube, place, turn));
+    const sunk: AutoMovieVector3Tuple = V.scale(
+      tube.bearing(bare, place).out,
+      -sinkHumanLimb(tube, place, turn),
+    );
     const share: number = (place - root) / (edge - root);
-    const off: number = nail.distance(share, (((90 - turn) % 360 + 540) % 360 - 180) / nail.span);
+    const off: number = nail.distance(
+      share,
+      (((90 - turn) % 360 + 540) % 360 - 180) / nail.span,
+    );
     if (off >= BANK.from) return V.add(bare, sunk);
-    const bank: number = BANK.height * (1 - nail.free(share)) * smoothHumanShare((BANK.from - off) / (BANK.from - BANK.crest));
-    const bed: number = BED.depth * smoothHumanShare((BANK.crest - off) / (BANK.crest - BED.from));
-    return V.add(bare, V.add(sunk, V.scale(nail.out(place, turn), nail.wide * (bank - bed))));
+    const bank: number = BANK.height *
+      (1 -
+      nail.free(share)) *
+      smoothHumanShare((BANK.from - off) / (BANK.from - BANK.crest));
+    const bed: number = BED.depth *
+      smoothHumanShare((BANK.crest - off) / (BANK.crest - BED.from));
+    return V.add(
+      bare,
+      V.add(sunk, V.scale(nail.out(place, turn), nail.wide * (bank - bed))),
+    );
   };
-  const turns: number[] = Array.from({ length: POINTS }, (_, i) => 360 * i / POINTS);
+  const turns: number[] = Array.from(
+    { length: POINTS },
+    (_, i) => 360 * i / POINTS,
+  );
   return {
-    skin: { ...drawHumanTube(tube, turns, STEP, DETAIL, lay), half: tube.girdle },
+    skin: {
+      ...drawHumanTube(tube, turns, STEP, DETAIL, lay),
+      half: tube.girdle,
+    },
     nail: { ...drawHumanNail(nail, tube), half: nail.wide },
   };
 }

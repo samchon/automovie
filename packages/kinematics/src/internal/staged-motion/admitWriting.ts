@@ -4,38 +4,50 @@ import type { AutoMovieKinematicsMotionWriting } from "../../services/AutoMovieK
 import type { ReportFinding } from "./ReportFinding";
 import { pointsAt } from "./pointsAt";
 
-/** A request in which every number names something, with the second at which the motion ends. */
-type IAdmitted = AutoMovieKinematicsMotionWriting.IProps & { readonly end: number };
-
 /**
  * Name every number that the staging does not have, and an end outside of its time.
  *
  * What names nothing is left out. An end outside the time of the staging goes to the nearest
  * second of it, and one that is no number to its end.
  */
-export function admitWriting(props: AutoMovieKinematicsMotionWriting.IProps, report: ReportFinding): IAdmitted {
+export function admitWriting(
+  props: AutoMovieKinematicsMotionWriting.IProps,
+  report: ReportFinding,
+): IAdmitted {
   const { staging, schedule, pieces, masses, loose, events, end } = props;
   const first: number = schedule.seconds[0]!;
   let last: number = schedule.seconds[1]!;
   let timed: IAutoMovieResolvedSchedule = schedule;
   if ((first <= last) === false) {
     report({
-      kind: "range", segments: ["end"], value: last, expected: `A second from ${first} on`,
-      reason: `The staging ends at ${last} s and begins at ${first} s, so it has no length.`, fix: "Let the staging end behind its begin.",
+      kind: "range",
+      segments: ["end"],
+      value: last,
+      expected: `A second from ${first} on`,
+      reason: `The staging ends at ${last} s and begins at ${first} s, so it has no length.`,
+      fix: "Let the staging end behind its begin.",
     });
     last = first;
-    timed = { ...schedule, seconds: schedule.seconds.map((second, moment) => (moment === 1 ? first : second)) };
+    timed =
+      { ...schedule, seconds: schedule.seconds.map((second, moment) => (moment === 1 ? first : second)) };
   } else if (end !== undefined && (end >= first && end <= last) === false)
     report({
       kind: "range", segments: ["end"], value: end, expected: `A second from ${first} to ${last}`,
       reason: `The motion shall end at ${end} s, outside the time of its staging.`, fix: "Name a second of the staging, or none.",
     });
   const { bodies, statements } = staging;
-  const names = (segments: readonly (string | number)[], body: number): boolean => {
+  const names = (
+    segments: readonly (string | number)[],
+    body: number,
+  ): boolean => {
     if (pointsAt(body, bodies.length)) return true;
     report({
-      kind: "reference", segments, value: body, expected: `The number of one of ${bodies.length} bodies`,
-      reason: `The staging has no body with the number ${body}.`, fix: "Name a body that the staging has.",
+      kind: "reference",
+      segments,
+      value: body,
+      expected: `The number of one of ${bodies.length} bodies`,
+      reason: `The staging has no body with the number ${body}.`,
+      fix: "Name a body that the staging has.",
     });
     return false;
   };
@@ -67,3 +79,6 @@ export function admitWriting(props: AutoMovieKinematicsMotionWriting.IProps, rep
     }),
   };
 }
+
+/** A request in which every number names something, with the second at which the motion ends. */
+type IAdmitted = AutoMovieKinematicsMotionWriting.IProps & { readonly end: number };

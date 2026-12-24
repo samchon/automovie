@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieMotionLattice,
@@ -33,20 +36,37 @@ export function prepareCord({
     errors.push(placementError("span", span, "distinct finite endpoints"));
   if (length === null || length <= 0 || length < distance)
     errors.push(placementError("length", length, "a positive finite rest length covering the span"));
-  if (!place || length === null || errors.length) return { success: false, errors, value: null };
+  if (!place || length === null || errors.length)
+    return { success: false, errors, value: null };
   const rows: number = links + 1;
   const kg: number = mass / rows;
   const axis: IAutoMovieVector3 = V.normalize(delta);
   const excess: number = (length - distance) / 2;
   return measuredLattice({
-    id, source: cord, rows, columns: 1, radius, place,
+    id,
+    source: cord,
+    rows,
+    columns: 1,
+    radius,
+    place,
     anchors: [
-      { id: "from", particle: 0, position: null, binding: { kind: "node", node: owner, offset: { ...from } } },
-      { id: "to", particle: links, position: null, binding: { kind: "node", node: owner, offset: { ...to } } },
+      {
+        id: "from",
+        particle: 0,
+        position: null,
+        binding: { kind: "node", node: owner, offset: { ...from } },
+      },
+      {
+        id: "to",
+        particle: links,
+        position: null,
+        binding: { kind: "node", node: owner, offset: { ...to } },
+      },
     ],
-    local: (row) => row === links
-      ? V.addScaled(to, axis, excess)
-      : V.addScaled(from, axis, length * (row / links) - excess),
+    local: (row) =>
+      row === links
+        ? V.addScaled(to, axis, excess)
+        : V.addScaled(from, axis, length * (row / links) - excess),
     mass: () => kg,
   });
 }

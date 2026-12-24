@@ -1,8 +1,11 @@
-import type { IAutoMovieCompilerModelProvider, IAutoMovieCompilerRegistry } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerModelProvider,
+  IAutoMovieCompilerRegistry,
+} from "@automovie/interface";
 
+import { installModel } from "../internal/model-runtime/installModel";
 import { modelMovementRig } from "../internal/model-runtime/modelMovementRig";
 import { modelReshape } from "../internal/model-runtime/modelReshape";
-import { installModel } from "../internal/model-runtime/installModel";
 
 /** Model compilation and immutable pose readers for one compiler registry. */
 export namespace AutoMovieGeometryModel {

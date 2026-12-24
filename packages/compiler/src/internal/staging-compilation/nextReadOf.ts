@@ -9,7 +9,10 @@ export function nextReadOf(
 ): number {
   const { root, coordinates } = reads.bodies[body]!;
   let next: number = until;
-  for (const statement of new Set([root, ...coordinates].flatMap((all) => Array.from(all)))) {
+  for (
+    const statement of
+    new Set([root, ...coordinates].flatMap((all) => Array.from(all)))
+  ) {
     const { from, to, moments } = staging.statements[statement]!;
     for (const moment of [from, to, ...moments]) {
       const at: number = moment < 0 ? Number.NaN : seconds[moment]!;

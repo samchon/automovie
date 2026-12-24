@@ -1,14 +1,14 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMovieMotionFrameTarget as Target,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionFrameTarget as Target,
 } from "@automovie/interface";
 
-import { resolveAgainst } from "../human-against/resolveAgainst";
 import { resolveFrame } from "../human-action/resolveFrame";
+import { resolveAgainst } from "../human-against/resolveAgainst";
 import { motionFailure } from "../motion/motionFailure";
 import { rigSite } from "../performance/retainedRigs";
 import type { IGoalContext } from "./IGoalContext";
@@ -56,7 +56,8 @@ export function goalFrame(
         else if (!rig?.human) {
           const projected = actor?.frames.find((item) =>
             (item.type === "site" || item.type === "joint") && item.path.length === 1 && item.path[0] === name);
-          if (projected) frame = { position: projected.world.translation, rotation: projected.world.rotation };
+          if (projected)
+            frame = { position: projected.world.translation, rotation: projected.world.rotation };
         }
       }
     } else {

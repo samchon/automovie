@@ -28,7 +28,10 @@ export const RACKET_RULES: Readonly<Record<AutoMovieArchetypeRacket.Kind, Row>> 
     },
     badminton: {
       length: most(0.68, `${RACKET_BWF_SOURCE}: at most 680 mm long`),
-      headWidth: most(0.23, `${RACKET_BWF_SOURCE}: the frame at most 230 mm wide`),
+      headWidth: most(
+        0.23,
+        `${RACKET_BWF_SOURCE}: the frame at most 230 mm wide`,
+      ),
       headLength: most(
         0.28,
         `${RACKET_BWF_SOURCE}: the strung area at most 280 mm long, which the model's whole head keeps`,

@@ -1,5 +1,7 @@
 import type {
-  AutoMovieHumanSide, IAutoMovieMotionHumanPhases, IAutoMovieMotionHumanPose,
+  AutoMovieHumanSide,
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
 import type { IHandPhrase } from "../gesture/IHandPhrase";

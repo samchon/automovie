@@ -8,13 +8,6 @@ import { readLeans } from "./readLeans";
 import { readSiteShift } from "./readSiteShift";
 import { siteSlopes } from "./siteSlopes";
 
-/** Greatest number of steps to one pose. */
-const STEPS: number = 6;
-/** Share of a step's bound below which it changes nothing more. */
-const STILL: number = 1e-3;
-/** Share of the stiffness of all departures that is added to each, so that one that cannot be reached asks for nothing endless. */
-const DAMPING: number = 1e-6;
-
 /**
  * Find the pose of least cost in which the points of a site are shifted against each
  * other by two lengths in its plane, and its free departure has a third length.
@@ -28,15 +21,26 @@ const DAMPING: number = 1e-6;
  * @param from Departures from which it starts.
  * @returns `null` when there is no pose on the way to it.
  */
-export function shiftPoint(search: IWaySearch, site: IWaySite, wanted: readonly number[], from: Float64Array): Float64Array | null {
+export function shiftPoint(
+  search: IWaySearch,
+  site: IWaySite,
+  wanted: readonly number[],
+  from: Float64Array,
+): Float64Array | null {
   const { ease } = search;
   const { extent, free, room } = site;
   let departures: Float64Array = from;
   for (let round: number = 0; round < STEPS; ++round) {
     if (!placeWay(search, site.share, departures)) return null;
     const placed: Float64Array = placeSitePoints(search, site);
-    const leans: Float64Array = readLeans(search, site.index, site.share, departures,
-      { x: placed[0]!, y: placed[1]!, z: placed[2]! }, { x: placed[3]!, y: placed[4]!, z: placed[5]! });
+    const leans: Float64Array = readLeans(
+      search,
+      site.index,
+      site.share,
+      departures,
+      { x: placed[0]!, y: placed[1]!, z: placed[2]! },
+      { x: placed[3]!, y: placed[4]!, z: placed[5]! },
+    );
     const slopes: readonly Float64Array[] = siteSlopes(site, leans);
     const shift: readonly number[] = readSiteShift(site, placed);
     // The free departure is even in the freedoms, so nothing of it was reached unevenly.
@@ -44,11 +48,17 @@ export function shiftPoint(search: IWaySearch, site: IWaySite, wanted: readonly 
       ? wanted[way]! - shift[way]! + slope.reduce((sum, value, k) => sum + value * departures[k]!, 0)
       : wanted[way]!);
     const stiffness: readonly (readonly number[])[] = slopes.map((slope) =>
-      slopes.map((other) => slope.reduce((sum, value, k) => sum + value * other[k]! * ease[k]!, 0)));
-    const damping: number = DAMPING * stiffness.reduce((sum, row, way) => sum + row[way]!, 0);
+      slopes.map((other) =>
+        slope.reduce((sum, value, k) => sum + value * other[k]! * ease[k]!, 0),
+      ),
+    );
+    const damping: number = DAMPING *
+      stiffness.reduce((sum, row, way) => sum + row[way]!, 0);
     if (damping === 0) return null;
     const pulls: readonly number[] | null = AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(
-      stiffness.map((row, way) => row.map((value, other) => way === other ? value + damping : value)),
+      stiffness.map((row, way) =>
+        row.map((value, other) => way === other ? value + damping : value),
+      ),
       missing,
     );
     if (pulls === null) return null;
@@ -58,7 +68,10 @@ export function shiftPoint(search: IWaySearch, site: IWaySite, wanted: readonly 
     });
     // In units of the bound of each freedom.
     const size: number = change.reduce((most, value, k) => {
-      const carried: number = Math.max(Math.hypot(leans[3 * k]!, leans[3 * k + 1]!, leans[3 * k + 2]!), free === null ? 0 : Math.abs(free[k]!));
+      const carried: number = Math.max(
+        Math.hypot(leans[3 * k]!, leans[3 * k + 1]!, leans[3 * k + 2]!),
+        free === null ? 0 : Math.abs(free[k]!),
+      );
       return Math.max(most, (Math.abs(value) * carried) / extent);
     }, 0);
     const share: number = size > 1 ? 1 / size : 1;
@@ -67,3 +80,10 @@ export function shiftPoint(search: IWaySearch, site: IWaySite, wanted: readonly 
   }
   return departures;
 }
+/** Greatest number of steps to one pose. */
+const STEPS: number = 6;
+/** Share of a step's bound below which it changes nothing more. */
+const STILL: number = 1e-3;
+
+/** Share of the stiffness of all departures that is added to each, so that one that cannot be reached asks for nothing endless. */
+const DAMPING: number = 1e-6;

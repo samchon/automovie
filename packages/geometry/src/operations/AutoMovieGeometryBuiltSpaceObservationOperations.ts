@@ -1,7 +1,7 @@
+import { prepareSpaceObservationStations as internalPrepareSpaceObservationStations } from "../internal/built-space-observation/prepareSpaceObservationStations";
 import { builtSpaceStatesVolume as internalBuiltSpaceStatesVolume } from "../internal/built-space-volume/builtSpaceStatesVolume";
 import { prepareBuiltSpaceContainment as internalPrepareBuiltSpaceContainment } from "../internal/built-space-volume/prepareBuiltSpaceContainment";
 import { prepareSpaceSubtreeContainment as internalPrepareSpaceSubtreeContainment } from "../internal/built-space-volume/prepareSpaceSubtreeContainment";
-import { prepareSpaceObservationStations as internalPrepareSpaceObservationStations } from "../internal/built-space-observation/prepareSpaceObservationStations";
 import { requireBuiltSpace as internalRequireBuiltSpace } from "../internal/built-space-volume/requireBuiltSpace";
 
 /** Shared built space observation operations. */

@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieMotionInterval,
@@ -23,15 +27,6 @@ import { invertMotion } from "./invertMotion";
 import { relativeMotion } from "./relativeMotion";
 import { stagingFinding } from "./stagingFinding";
 
-/** A straight edge of one length that moves. */
-interface ITrackedEdge {
-  /** Movement of the frame of its first end in the world. */
-  readonly move: IRootCurves;
-
-  /** Its other end in that frame, metres. The first one is the origin. */
-  readonly to: IAutoMovieVector3;
-}
-
 /**
  * Follow the straight edge between two frames as one stiff thing.
  *
@@ -54,8 +49,17 @@ export function trackEdge(
 ): IAutoMovieStagingResult<ITrackedEdge | null> {
   const { staging } = timed;
   /** The second end as the first one sees it, and the first one in the world. */
-  const read = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<readonly [IMoving, IMoving]> => {
-    const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, ends, second, side);
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<readonly [IMoving, IMoving]> => {
+    const both: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      pieces,
+      ends,
+      second,
+      side,
+    );
     if (!both.success) return both;
     const [a, b] = both.value as readonly [IMoving, IMoving];
     return { success: true, value: [a, carryMotion(invertMotion(a), b)] };
@@ -64,11 +68,17 @@ export function trackEdge(
   if (!first.success) return first;
   const to: IAutoMovieVector3 = first.value[1].at.position;
   const length: number = AutoMovieGeometryVector3.length(to);
-  if (length <= staging.staging.tolerance.distance) return { success: true, value: null };
-  const begin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(to, 1 / length);
+  if (length <= staging.staging.tolerance.distance)
+    return { success: true, value: null };
+  const begin: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    to,
+    1 / length,
+  );
 
   let apart: number = 0;
-  const bodies: readonly number[] = ends.some(({ type }) => type === "derived") ? [...staging.bodies.keys()] : ends.flatMap(bodiesOfFrame);
+  const bodies: readonly number[] = ends.some(({ type }) => type === "derived")
+    ? [...staging.bodies.keys()]
+    : ends.flatMap(bodiesOfFrame);
   const move: IAutoMovieStagingResult<IRootCurves> = fitMotion({
     interval,
     bends: bendsOf(staging, pieces, bodies),
@@ -78,7 +88,13 @@ export function trackEdge(
       const [a, { at: { position }, velocity: { linear } }] = now.value;
       const far: number = AutoMovieGeometryVector3.length(position);
       apart = Math.max(apart, Math.abs(far - length));
-      return { success: true, value: relativeMotion(WORLD, carryMotion(a, turnToward(begin, position, far, linear))) };
+      return {
+        success: true,
+        value: relativeMotion(
+          WORLD,
+          carryMotion(a, turnToward(begin, position, far, linear)),
+        ),
+      };
     },
     tolerance: staging.staging.tolerance,
     name: "The edge that cuts",
@@ -99,28 +115,68 @@ export function trackEdge(
   return { success: true, value: { move: move.value, to } };
 }
 
+/** A straight edge of one length that moves. */
+interface ITrackedEdge {
+  /** Movement of the frame of its first end in the world. */
+  readonly move: IRootCurves;
+
+  /** Its other end in that frame, metres. The first one is the origin. */
+  readonly to: IAutoMovieVector3;
+}
+
 /** The shortest turn from one direction to that of a moving place, with its speed. */
-function turnToward(begin: IAutoMovieVector3, place: IAutoMovieVector3, far: number, speed: IAutoMovieVector3): IMoving {
-  const still: IMoving = { at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } }, velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } } };
+function turnToward(
+  begin: IAutoMovieVector3,
+  place: IAutoMovieVector3,
+  far: number,
+  speed: IAutoMovieVector3,
+): IMoving {
+  const still: IMoving = {
+    at: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+    velocity: { linear: { x: 0, y: 0, z: 0 }, angular: { x: 0, y: 0, z: 0 } },
+  };
   // Both ends are at one place, so there is no direction to turn to.
   if (far === 0) return still;
   const now: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(place, 1 / far);
   const along: number = AutoMovieGeometryVector3.dot(now, speed);
-  const change: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(AutoMovieGeometryVector3.addScaled(speed, now, -along), 1 / far);
-  const raw: IAutoMovieQuaternion = { ...AutoMovieGeometryVector3.cross(begin, now), w: 1 + AutoMovieGeometryVector3.dot(begin, now) };
+  const change: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
+    AutoMovieGeometryVector3.addScaled(speed, now, -along),
+    1 / far,
+  );
+  const raw: IAutoMovieQuaternion = {
+    ...AutoMovieGeometryVector3.cross(begin, now),
+    w: 1 + AutoMovieGeometryVector3.dot(begin, now),
+  };
   const size: number = AutoMovieGeometryQuaternion.dot(raw, raw);
   // Turned by a half, every axis across the edge serves as well as any other.
   if (size === 0) {
     const { x, y, z } = begin;
-    const side: IAutoMovieVector3 = Math.abs(x) < Math.abs(y) ? { x: 0, y: z, z: -y } : { x: -z, y: 0, z: x };
-    return { ...still, at: { ...still.at, rotation: AutoMovieGeometryQuaternion.normalize({ ...side, w: 0 }) } };
+    const side: IAutoMovieVector3 = Math.abs(x) < Math.abs(y)
+      ? { x: 0, y: z, z: -y }
+      : { x: -z, y: 0, z: x };
+    return {
+      ...still,
+      at: {
+        ...still.at,
+        rotation: AutoMovieGeometryQuaternion.normalize({ ...side, w: 0 }),
+      },
+    };
   }
-  const rate: IAutoMovieQuaternion = { ...AutoMovieGeometryVector3.cross(begin, change), w: AutoMovieGeometryVector3.dot(begin, change) };
+  const rate: IAutoMovieQuaternion = {
+    ...AutoMovieGeometryVector3.cross(begin, change),
+    w: AutoMovieGeometryVector3.dot(begin, change),
+  };
   // Twice the vector part of the change times the inverse. A change of the length alone gives none.
-  const { x, y, z }: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(rate, { x: -raw.x, y: -raw.y, z: -raw.z, w: raw.w });
+  const { x, y, z }: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.multiply(
+    rate,
+    { x: -raw.x, y: -raw.y, z: -raw.z, w: raw.w },
+  );
   const twice: number = AutoMovieGeometryMath.degrees(2 / size);
   return {
     at: { ...still.at, rotation: AutoMovieGeometryQuaternion.normalize(raw) },
-    velocity: { linear: still.velocity.linear, angular: { x: twice * x, y: twice * y, z: twice * z } },
+    velocity: {
+      linear: still.velocity.linear,
+      angular: { x: twice * x, y: twice * y, z: twice * z },
+    },
   };
 }

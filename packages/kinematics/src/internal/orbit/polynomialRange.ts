@@ -1,4 +1,5 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
+
 import type { IRange } from "./IRange";
 
 /** Evaluate both endpoints and all interior stationary points. */

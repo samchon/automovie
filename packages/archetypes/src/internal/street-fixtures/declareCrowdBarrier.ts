@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -6,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCrowdBarrier } from "../../models/architecture/structure/AutoMovieArchetypeCrowdBarrier";
+import type { AutoMovieArchetypeObstacle } from "../../models/architecture/structure/AutoMovieArchetypeObstacle";
 import { touching } from "../contact-surfaces/touching";
 
 /**
@@ -28,7 +28,11 @@ export function declareCrowdBarrier(
   const bottomRail = { dimension: "bottomRail" } as const;
   const picket = { dimension: "picket" } as const;
   const radius = { operator: "*", left: 0.5, right: tube } as const;
-  const span = { operator: "-", left: length, right: { operator: "*", left: 2, right: tube } } as const;
+  const span = {
+    operator: "-",
+    left: length,
+    right: { operator: "*", left: 2, right: tube },
+  } as const;
   const track = { operator: "-", left: length, right: tube } as const;
   const color: string = "#a7abb0";
   return {
@@ -41,7 +45,9 @@ export function declareCrowdBarrier(
       ...[
         { side: "left", x: { operator: "*", left: 0.5, right: track } as const },
         { side: "right", x: { operator: "*", left: -0.5, right: track } as const },
-      ].flatMap(({ side, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeObstacle.Dimension>[] => [
+      ].flatMap((
+        { side, x },
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeObstacle.Dimension>[] => [
         {
           id: `foot-${side}`,
           color,

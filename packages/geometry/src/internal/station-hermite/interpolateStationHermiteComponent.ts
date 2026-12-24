@@ -1,6 +1,5 @@
 import type { IAutoMovieStationHermite } from "../../geometry/curve/IAutoMovieStationHermite";
 
-
 /** Weighted sum of one component of two layer ends; absent curvatures add 0. */
 export function interpolateStationHermiteComponent(
   a: IAutoMovieStationHermite.IEnd,

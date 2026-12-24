@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentCollisionShape, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 export function candidates(
   shapes: readonly IAutoMovieEnvironmentCollisionShape[],
@@ -14,7 +17,9 @@ export function candidates(
         shape.bounds.max[axis] < Math.min(from[axis], to[axis]) - radius) return false;
     return true;
   }
-  const result: IAutoMovieEnvironmentCollisionShape[] = shapes.filter(intersects);
+  const result: IAutoMovieEnvironmentCollisionShape[] = shapes.filter(
+    intersects,
+  );
   for (const shape of active)
     if (shape.entryId !== excluded && intersects(shape)) result.push(shape);
   return result;

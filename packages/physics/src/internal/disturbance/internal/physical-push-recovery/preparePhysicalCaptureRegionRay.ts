@@ -1,4 +1,5 @@
 import { AutoMovieGeometryPolynomialRootsOperations } from "@automovie/geometry";
+
 import type { PhysicalPlanarPolygon } from "../../physics/collision/PhysicalPlanarPolygon";
 const { quadraticRoots } = AutoMovieGeometryPolynomialRootsOperations;
 

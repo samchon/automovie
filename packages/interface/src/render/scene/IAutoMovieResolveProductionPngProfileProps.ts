@@ -1,5 +1,5 @@
-import type { IAutoMovieProductionPngProfile } from "./IAutoMovieProductionPngProfile";
 import type { AutoMovieProductionPngRole } from "./AutoMovieProductionPngRole";
+import type { IAutoMovieProductionPngProfile } from "./IAutoMovieProductionPngProfile";
 
 /**
  * What a PNG is for, the size it is drawn at and how its values are stored. A picture of a frame takes the

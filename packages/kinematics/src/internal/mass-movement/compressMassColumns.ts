@@ -19,6 +19,8 @@ export function compressMassColumns(
     index.push(key % rows);
     value.push(sum);
   }
-  for (let column: number = 0; column < columns; ++column) start[column + 1]! += start[column]!;
+  for (let column: number = 0; column < columns; ++column)
+    start[column +
+    1]! += start[column]!;
   return { rows, columns, start, index, value };
 }

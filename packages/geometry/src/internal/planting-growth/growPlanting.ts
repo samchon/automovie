@@ -1,5 +1,3 @@
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryRandom } from "../../random/AutoMovieGeometryRandom";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
@@ -11,6 +9,8 @@ import type {
   IAutoMoviePlantingStructure,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryRandom } from "../../random/AutoMovieGeometryRandom";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { plantingCanopyBounds } from "../planting-bounds/plantingCanopyBounds";
 import { plantingLeaf } from "../planting-mesh/plantingLeaf";
@@ -202,7 +202,10 @@ export function growPlanting(
     ({ props, length }: IGrownPlantingBranch): number =>
       leavesOf(domain.foliage, props.level, length),
   );
-  const total: number = asked.reduce((sum: number, count: number): number => sum + count, 0);
+  const total: number = asked.reduce(
+    (sum: number, count: number): number => sum + count,
+    0,
+  );
   const room: number = Math.max(0, Math.floor(domain.budget.maxLeaves));
   if (total > room)
     findings.push(

@@ -36,33 +36,18 @@ import { AutoMovieMotionHumanEveryday } from "../tasks/AutoMovieMotionHumanEvery
 
 /** Work performed with held utensils or at a fixture. */
 export namespace AutoMovieMotionHumanUtensilTasks {
-  function action(
-    name: string,
-    decisive: string,
-    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    work: readonly IAutoMovieMotionHumanOperand[],
-  ): IAutoMovieMotionHumanPlay {
-    return contactPlay.sequence(name, timing, work, decisive);
-  }
-
-  function stroke(p: IWheelStroke): IAutoMovieMotionHumanPhases.ISequence<string, string> {
-    return {
-      phases: [
-        { name: "approach", length: p.approachSeconds, fixed: true, event: false },
-        { name: "engaged", length: p.strokeSeconds, fixed: true },
-        { name: "turned", length: p.returnSeconds, fixed: true },
-      ],
-      names: { end: "returned" },
-    };
-  }
-
   /** Mate the wrench to the fastener, drive its joint and withdraw. */
   export function turnFastener(p: IFastenerTurn): IAutoMovieMotionHumanPlay {
     return action("turnFastener", "turned", stroke(p), [
       AutoMovieMotionHumanGrip.driveTool({
-        target: p.fastener, tool: { prop: p.wrench.entity, site: p.wrench.site },
-        side: p.side, angle: p.angle, clearance: p.clearance,
-        time: "engaged", holdEnd: "turned", end: "returned",
+        target: p.fastener,
+        tool: { prop: p.wrench.entity, site: p.wrench.site },
+        side: p.side,
+        angle: p.angle,
+        clearance: p.clearance,
+        time: "engaged",
+        holdEnd: "turned",
+        end: "returned",
       }),
     ]);
   }
@@ -71,9 +56,13 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function crankJack(p: IJackCrank): IAutoMovieMotionHumanPlay {
     return action("crankJack", "turned", stroke(p), [
       AutoMovieMotionHumanGrip.drive({
-        target: p.handle, effector: { type: "hand", side: p.side, surface: "grip" },
+        target: p.handle,
+        effector: { type: "hand", side: p.side, surface: "grip" },
         mechanism: { type: "swing", angle: p.angle, toward: "hinge" },
-        time: "engaged", holdEnd: "turned", release: "turned", end: "returned",
+        time: "engaged",
+        holdEnd: "turned",
+        release: "turned",
+        end: "returned",
       }),
     ]);
   }
@@ -81,39 +70,68 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   /** Withdraw along the hub's outward axis and return both grips to the mount. */
   export function reseatWheel(p: IWheelReseat): IAutoMovieMotionHumanPlay {
     const away: IAutoMovieMotionFrameTarget = {
-      type: "proportional", of: p.hub, axes: "of", y: { metres: p.clearance },
+      type: "proportional",
+      of: p.hub,
+      axes: "of",
+      y: { metres: p.clearance },
     };
-    return action("reseatWheel", "mounted", {
-      phases: [
-        { name: "brace", length: p.braceSeconds, fixed: true, event: false },
-        { name: "supported", length: p.extractSeconds, fixed: true },
-        { name: "removed", length: p.holdSeconds, fixed: true },
-        { name: "install", length: p.installSeconds, fixed: true, event: false },
-        { name: "mounted", length: p.releaseSeconds, fixed: true },
-      ],
-      names: { end: "handsClear" },
-    }, [
-      AutoMovieMotionHumanCustody.place({
-        prop: p.wheel.entity, side: p.lead, via: p.wheel.site,
-        target: { type: "mount", entity: p.hub.entity, site: p.hub.site },
-        setback: p.clearance, freedom: { type: "fixed" },
-        support: {
-          side: p.lead === "left" ? "right" : "left", site: p.support,
-          freedom: { type: "fixed" }, start: "supported", end: "mounted",
-        },
-        stages: [{
-          type: "goal", start: "removed", end: "install",
-          goal: {
-            effector: { type: "held", prop: p.wheel.entity, site: p.wheel.site },
-            target: away, align: "frame", freedom: { type: "fixed" },
+    return action(
+      "reseatWheel",
+      "mounted",
+      {
+        phases: [
+          { name: "brace", length: p.braceSeconds, fixed: true, event: false },
+          { name: "supported", length: p.extractSeconds, fixed: true },
+          { name: "removed", length: p.holdSeconds, fixed: true },
+          {
+            name: "install",
+            length: p.installSeconds,
+            fixed: true,
+            event: false,
           },
-        }],
-        start: "supported", time: "mounted", end: "handsClear",
-      }),
-    ]);
+          { name: "mounted", length: p.releaseSeconds, fixed: true },
+        ],
+        names: { end: "handsClear" },
+      },
+      [
+        AutoMovieMotionHumanCustody.place({
+          prop: p.wheel.entity,
+          side: p.lead,
+          via: p.wheel.site,
+          target: { type: "mount", entity: p.hub.entity, site: p.hub.site },
+          setback: p.clearance,
+          freedom: { type: "fixed" },
+          support: {
+            side: p.lead === "left" ? "right" : "left",
+            site: p.support,
+            freedom: { type: "fixed" },
+            start: "supported",
+            end: "mounted",
+          },
+          stages: [
+            {
+              type: "goal",
+              start: "removed",
+              end: "install",
+              goal: {
+                effector: {
+                  type: "held",
+                  prop: p.wheel.entity,
+                  site: p.wheel.site,
+                },
+                target: away,
+                align: "frame",
+                freedom: { type: "fixed" },
+              },
+            },
+          ],
+          start: "supported",
+          time: "mounted",
+          end: "handsClear",
+        }),
+      ],
+    );
   }
-
-  type Kneel = Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "rise">;
 
   /**
    * Append the change of a wheel in order: every fastener loosened on the ground, the jack
@@ -125,50 +143,158 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     p: IWheelService,
   ): AutoMovieMotionHumanChainCore {
     const { wrench, hand, wheel, stations } = p;
-    const take: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.pickUp({
-      prop: wrench.site.entity, handle: wrench.grip, hand, lift: wrench.lift, gripClosed: wrench.gripClosed,
-    });
-    const rest: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.putDown({
-      ...wrench.rest, type: "world", prop: wrench.site.entity, hand,
-    });
+    const take: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.pickUp(
+      {
+        prop: wrench.site.entity,
+        handle: wrench.grip,
+        hand,
+        lift: wrench.lift,
+        gripClosed: wrench.gripClosed,
+      },
+    );
+    const rest: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanHandling.putDown(
+      {
+        ...wrench.rest,
+        type: "world",
+        prop: wrench.site.entity,
+        hand,
+      },
+    );
     function append(
       track: AutoMovieMotionHumanChainCore, id: string, play: IAutoMovieMotionHumanPlay,
     ): AutoMovieMotionHumanChainCore {
       return track.play({ ...play, id: p.id + "." + id, location: p.location });
     }
-    function visit(track: AutoMovieMotionHumanChainCore, id: string, station: IStation, kneel: Kneel): AutoMovieMotionHumanChainCore {
-      const up = append(track, id + ".rise", AutoMovieMotionHumanFloor.getUp(station.rise));
-      const there = append(up, id + ".walk", AutoMovieMotionHumanGait.walk(station.walk));
-      return append(there, id + ".kneel", AutoMovieMotionHumanEveryday.kneel({ ...kneel, rise: false }));
+    function visit(
+      track: AutoMovieMotionHumanChainCore,
+      id: string,
+      station: IStation,
+      kneel: Kneel,
+    ): AutoMovieMotionHumanChainCore {
+      const up = append(
+        track,
+        id + ".rise",
+        AutoMovieMotionHumanFloor.getUp(station.rise),
+      );
+      const there = append(
+        up,
+        id + ".walk",
+        AutoMovieMotionHumanGait.walk(station.walk),
+      );
+      return append(
+        there,
+        id + ".kneel",
+        AutoMovieMotionHumanEveryday.kneel({ ...kneel, rise: false }),
+      );
     }
-    function jack(track: AutoMovieMotionHumanChainCore, id: string, turn: IWheelStroke): AutoMovieMotionHumanChainCore {
-      const atJack = stations ? visit(track, id + ".jack", stations.jack, stations.jack.kneel) : track;
-      const cranked = append(atJack, id, crankJack({ ...turn, handle: p.jack, side: hand }));
-      return stations ? visit(cranked, id + ".wheel", stations.wheel, p.kneel) : cranked;
+    function jack(
+      track: AutoMovieMotionHumanChainCore,
+      id: string,
+      turn: IWheelStroke,
+    ): AutoMovieMotionHumanChainCore {
+      const atJack = stations
+        ? visit(track, id + ".jack", stations.jack, stations.jack.kneel)
+        : track;
+      const cranked = append(
+        atJack,
+        id,
+        crankJack({ ...turn, handle: p.jack, side: hand }),
+      );
+      return stations
+        ? visit(cranked, id + ".wheel", stations.wheel, p.kneel)
+        : cranked;
     }
-    const seated = append(chain, "kneel", AutoMovieMotionHumanEveryday.kneel({ ...p.kneel, rise: false }));
+    const seated = append(
+      chain,
+      "kneel",
+      AutoMovieMotionHumanEveryday.kneel({ ...p.kneel, rise: false }),
+    );
     // One after another in the author's order, such as a star over five of them.
-    function turnAll(track: AutoMovieMotionHumanChainCore, id: string, turn: IWheelStroke & { clearance: number }): AutoMovieMotionHumanChainCore {
-      return p.fasteners.reduce((before, fastener, i) => append(before, p.fasteners.length === 1 ? id : `${id}${i + 1}`, turnFastener({
-        ...turn, wrench: wrench.site, fastener, side: hand,
-      })), track);
+    function turnAll(
+      track: AutoMovieMotionHumanChainCore,
+      id: string,
+      turn: IWheelStroke & { clearance: number },
+    ): AutoMovieMotionHumanChainCore {
+      return p.fasteners.reduce(
+        (before, fastener, i) =>
+          append(
+            before,
+            p.fasteners.length === 1 ? id : `${id}${i + 1}`,
+            turnFastener({
+              ...turn,
+              wrench: wrench.site,
+              fastener,
+              side: hand,
+            }),
+          ),
+        track,
+      );
     }
     const nuts: readonly IWheelNut[] = p.nuts ?? [];
     const loosened = turnAll(append(seated, "take", take), "loosen", p.loosen);
     const raised = jack(append(loosened, "rest", rest), "raise", p.raise);
-    const bared = nuts.reduce((track, { prop, grip, tray }, i) => append(
-      append(track, `nut${i + 1}`, AutoMovieMotionHumanHandling.takeFromCarrier({ prop, handle: grip, hand, lift: 0 })),
-      `nut${i + 1}Off`, AutoMovieMotionHumanHandling.putDown({ ...tray, type: "world", prop, hand }),
-    ), raised);
-    const held = append(bared, "wheel", AutoMovieMotionHumanHandling.takeFromCarrier({
-      prop: wheel.wheel.entity, handle: wheel.grip, hand: wheel.lead, lift: 0,
-    }));
-    const closed = nuts.reduce((track, { prop, grip, stud }, i) => append(
-      append(track, `nut${i + 1}Back`, AutoMovieMotionHumanHandling.pickUp({ prop, handle: grip, hand, lift: stud.lift })),
-      `nut${i + 1}On`, AutoMovieMotionHumanHandling.putDown({ ...stud.seat, type: "socket", prop, hand }),
-    ), append(held, "reseat", reseatWheel(wheel)));
+    const bared = nuts.reduce(
+      (track, { prop, grip, tray }, i) =>
+        append(
+          append(
+            track,
+            `nut${i + 1}`,
+            AutoMovieMotionHumanHandling.takeFromCarrier({
+              prop,
+              handle: grip,
+              hand,
+              lift: 0,
+            }),
+          ),
+          `nut${i + 1}Off`,
+          AutoMovieMotionHumanHandling.putDown({
+            ...tray,
+            type: "world",
+            prop,
+            hand,
+          }),
+        ),
+      raised,
+    );
+    const held = append(
+      bared,
+      "wheel",
+      AutoMovieMotionHumanHandling.takeFromCarrier({
+        prop: wheel.wheel.entity,
+        handle: wheel.grip,
+        hand: wheel.lead,
+        lift: 0,
+      }),
+    );
+    const closed = nuts.reduce(
+      (track, { prop, grip, stud }, i) =>
+        append(
+          append(
+            track,
+            `nut${i + 1}Back`,
+            AutoMovieMotionHumanHandling.pickUp({
+              prop,
+              handle: grip,
+              hand,
+              lift: stud.lift,
+            }),
+          ),
+          `nut${i + 1}On`,
+          AutoMovieMotionHumanHandling.putDown({
+            ...stud.seat,
+            type: "socket",
+            prop,
+            hand,
+          }),
+        ),
+      append(held, "reseat", reseatWheel(wheel)),
+    );
     const lowered = jack(closed, "lower", p.lower);
-    const tightened = turnAll(append(lowered, "retake", take), "tighten", p.tighten);
+    const tightened = turnAll(
+      append(lowered, "retake", take),
+      "tighten",
+      p.tighten,
+    );
     return append(tightened, "store", rest);
   }
 
@@ -290,60 +416,86 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     tighten: IWheelStroke & IWheelServiceClearance;
   }
 
-  function carry(prop: string, side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
-    return AutoMovieMotionHumanCustody.prepareCarry({
-      prop, sides: [side], start: "start", end: "end",
-    });
-  }
-
   /** Open the scissors by the thumb ring, dwell and close the blades. */
   export function snip(p: ISnip): IAutoMovieMotionHumanPlay {
-    return action("snip", "snipped", {
-      phases: [
-        { name: "opening", length: p.openSeconds, fixed: true, event: false },
-        { name: "opened", length: p.dwellSeconds, fixed: true },
-        { name: "closing", length: p.closeSeconds, fixed: true },
+    return action(
+      "snip",
+      "snipped",
+      {
+        phases: [
+          { name: "opening", length: p.openSeconds, fixed: true, event: false },
+          { name: "opened", length: p.dwellSeconds, fixed: true },
+          { name: "closing", length: p.closeSeconds, fixed: true },
+        ],
+        names: { end: "snipped" },
+      },
+      [
+        carry(p.scissors, p.side),
+        AutoMovieMotionHumanHand.driveHeld({
+          prop: p.scissors,
+          side: p.side,
+          by: { digit: "thumb", site: p.thumbRing },
+          start: "start",
+          time: "opened",
+          holdEnd: "closing",
+          end: "snipped",
+        }),
       ],
-      names: { end: "snipped" },
-    }, [
-      carry(p.scissors, p.side),
-      AutoMovieMotionHumanHand.driveHeld({
-        prop: p.scissors, side: p.side, by: { digit: "thumb", site: p.thumbRing },
-        start: "start", time: "opened", holdEnd: "closing", end: "snipped",
-      }),
-    ]);
+    );
   }
 
   /** Close the upper stick with the index pad and return to the entered opening. */
-  export function pinchChopsticks(p: IPinchChopsticks): IAutoMovieMotionHumanPlay {
-    return action("pinchChopsticks", "pinched", {
-      phases: [
-        { name: "pinch", length: p.pinchSeconds, fixed: true, event: false },
-        { name: "pinched", length: p.dwellSeconds, fixed: true },
-        { name: "opening", length: p.openSeconds, fixed: true },
+  export function pinchChopsticks(
+    p: IPinchChopsticks,
+  ): IAutoMovieMotionHumanPlay {
+    return action(
+      "pinchChopsticks",
+      "pinched",
+      {
+        phases: [
+          { name: "pinch", length: p.pinchSeconds, fixed: true, event: false },
+          { name: "pinched", length: p.dwellSeconds, fixed: true },
+          { name: "opening", length: p.openSeconds, fixed: true },
+        ],
+      },
+      [
+        carry(p.chopsticks, p.side),
+        AutoMovieMotionHumanHand.driveHeld({
+          prop: p.chopsticks,
+          side: p.side,
+          by: { digit: "index", site: p.indexSite },
+          start: "start",
+          time: "pinched",
+          holdEnd: "opening",
+          end: "end",
+        }),
       ],
-    }, [
-      carry(p.chopsticks, p.side),
-      AutoMovieMotionHumanHand.driveHeld({
-        prop: p.chopsticks, side: p.side, by: { digit: "index", site: p.indexSite },
-        start: "start", time: "pinched", holdEnd: "opening", end: "end",
-      }),
-    ]);
+    );
   }
 
   /** Trace the blade through the food while the other hand steadies the fork. */
-  export function cutWithKnifeAndFork(p: ICutWithKnifeAndFork): IAutoMovieMotionHumanPlay {
-    return action("cutWithKnifeAndFork", "cutEnd", {
-      phases: [{ name: "cutStart", length: p.seconds, fixed: true }],
-      names: { end: "cutEnd" },
-    }, [
-      carry(p.fork, p.forkSide),
-      carry(p.knife, p.knifeSide),
-      AutoMovieMotionHumanTrace.tool({
-        effector: { type: "held", prop: p.knife, site: p.blade },
-        frame: p.course, path: p.path, start: "cutStart", end: "cutEnd",
-      }),
-    ]);
+  export function cutWithKnifeAndFork(
+    p: ICutWithKnifeAndFork,
+  ): IAutoMovieMotionHumanPlay {
+    return action(
+      "cutWithKnifeAndFork",
+      "cutEnd",
+      {
+        phases: [{ name: "cutStart", length: p.seconds, fixed: true }],
+        names: { end: "cutEnd" },
+      },
+      [
+        carry(p.fork, p.forkSide),
+        carry(p.knife, p.knifeSide),
+        AutoMovieMotionHumanTrace.tool({
+          effector: { type: "held", prop: p.knife, site: p.blade },
+          frame: p.course,
+          path: p.path,
+          start: "cutStart",
+          end: "cutEnd",
+        }),
+      ],
+    );
   }
 
   /**
@@ -354,7 +506,9 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   export function scoop(p: IScoop): IAutoMovieMotionHumanPlay {
     const work: IAutoMovieMotionHumanOperand[] = [
       AutoMovieMotionHumanCustody.move({
-        prop: p.spoon, lead: p.side, frame: p.frame,
+        prop: p.spoon,
+        lead: p.side,
+        frame: p.frame,
         path: [
           { time: "start", pose: p.ready },
           { time: "scooped", pose: p.loaded },
@@ -368,17 +522,37 @@ export namespace AutoMovieMotionHumanUtensilTasks {
         time: "scooped",
       }));
     const { into = "handToFace" } = p;
-    const play = action("scoop", "scooped", {
-      phases: [
-        { name: "scoop", length: p.scoopSeconds, fixed: true, event: false },
-        { name: "scooped", length: p.liftSeconds, fixed: true },
-      ],
-      names: { end: "lifted" },
-    }, work);
-    return { ...play, law: { ...play.law, policy: {
-      ...play.law.policy,
-      interrupts: { [into]: [{ window: { start: "lifted", end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }] },
-    } } };
+    const play = action(
+      "scoop",
+      "scooped",
+      {
+        phases: [
+          { name: "scoop", length: p.scoopSeconds, fixed: true, event: false },
+          { name: "scooped", length: p.liftSeconds, fixed: true },
+        ],
+        names: { end: "lifted" },
+      },
+      work,
+    );
+    return {
+      ...play,
+      law: {
+        ...play.law,
+        policy: {
+          ...play.law.policy,
+          interrupts: {
+            [into]: [
+              {
+                window: { start: "lifted", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+                keep: ["grip"],
+              },
+            ],
+          },
+        },
+      },
+    };
   }
 
   /** One scoop and lift of a held spoon. */
@@ -422,39 +596,6 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     liftSeconds: number;
   }
 
-  function floorStroke(
-    name: string,
-    turn: string,
-    p: IMop | IVacuum,
-  ): IAutoMovieMotionHumanPlay {
-    const approach = "approachSeconds" in p ? p.approachSeconds : undefined;
-    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
-    if (approach !== undefined)
-      phases.push({ name: "approach", length: approach, fixed: true, event: false });
-    phases.push(
-      { name: "stroke", length: p.strokeSeconds, fixed: true },
-      { name: turn, length: p.recoverSeconds, fixed: true },
-    );
-    const close = approach === undefined ? {} : { start: "stroke" };
-    return action(name, turn, { phases, names: { end: "recovered" } }, [
-      AutoMovieMotionHumanCustody.share({
-        prop: p.tool, frame: p.frame,
-        ...(approach === undefined ? {} : { approach: "together" }),
-        holders: "grip" in p
-          ? [{ side: p.side, site: p.grip }]
-          : [
-              { side: "left", site: p.leftGrip, ...close },
-              { side: "right", site: p.rightGrip, ...close },
-            ],
-        path: [
-          { time: "stroke", pose: p.ready },
-          { time: turn, pose: p.far },
-          { time: "recovered", pose: p.recovered },
-        ],
-      }),
-    ]);
-  }
-
   /** Sweep to the far pose and recover with both shaft grips maintained. */
   export function sweep(p: ITwoHandFloorStroke): IAutoMovieMotionHumanPlay {
     return floorStroke("sweep", "swept", p);
@@ -477,30 +618,6 @@ export namespace AutoMovieMotionHumanUtensilTasks {
 
     /** The foot that steps while the tool goes out, and where its sole lands, +Y up and +Z ahead; both feet stay when absent. */
     readonly step?: { readonly side: AutoMovieHumanSide; readonly to: IAutoMovieMotionFrameTarget };
-  }
-
-  interface ICleanFloorShared extends IAutoMovieMotionHumanTemplateParams {
-    readonly tool: string;
-
-    /** The tool at both ends of a stroke, in the place of each pass. */
-    readonly near: IAutoMovieRigidTransform;
-    readonly far: IAutoMovieRigidTransform;
-
-    /**
-     * The passes in order along the way.
-     *
-     * @minItems 1
-     */
-    readonly passes: readonly IFloorPass[];
-
-    /** Metres a stepping foot rises; the performer's own step clearance when absent. */
-    readonly lift?: number;
-
-    /** The trunk, the hips, the head, the face and the eyes during the passes; still when absent. */
-    readonly body?: besides.IBody;
-
-    /** Seconds to the first place, of each stroke out and of each way back. Each is longer than 0. */
-    readonly pace: Readonly<Record<"approach" | "out" | "back", number>>;
   }
 
   /** A broom or a mop in both hands. */
@@ -533,12 +650,17 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    * @param props The tool, its two poses, the passes and the paces.
    * @returns The play. Dirt and water are not shown.
    */
-  export function cleanFloorAlongPath(props: ICleanFloor): IAutoMovieMotionHumanPlay {
+  export function cleanFloorAlongPath(
+    props: ICleanFloor,
+  ): IAutoMovieMotionHumanPlay {
     const { mode, tool, near, far, passes, lift, body, pace, manner } = props;
     const taken: boolean = mode !== "vacuum" && props.taken === true;
     const closes = taken ? { start: "pass1" } : {};
     const names: readonly string[] = passes.map((_, i) => `pass${i + 1}`);
-    const posed = (of: IAutoMovieMotionFrameTarget, transform: IAutoMovieRigidTransform): IAutoMovieMotionFrameTarget =>
+    const posed = (
+      of: IAutoMovieMotionFrameTarget,
+      transform: IAutoMovieRigidTransform,
+    ): IAutoMovieMotionFrameTarget =>
       ({ type: "offset", of, transform });
     return workPlay({
       name: "cleanFloorAlongPath", decisive: "pass1", ...(manner === undefined ? {} : { manner }),
@@ -572,17 +694,139 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     });
   }
 
-  const ORIGIN: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+  function action(
+    name: string,
+    decisive: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    work: readonly IAutoMovieMotionHumanOperand[],
+  ): IAutoMovieMotionHumanPlay {
+    return contactPlay.sequence(name, timing, work, decisive);
+  }
 
-  function open(name: string, container: string, closure: string, p: IClosureCourse): IAutoMovieMotionHumanPlay {
+  function stroke(
+    p: IWheelStroke,
+  ): IAutoMovieMotionHumanPhases.ISequence<string, string> {
+    return {
+      phases: [
+        {
+          name: "approach",
+          length: p.approachSeconds,
+          fixed: true,
+          event: false,
+        },
+        { name: "engaged", length: p.strokeSeconds, fixed: true },
+        { name: "turned", length: p.returnSeconds, fixed: true },
+      ],
+      names: { end: "returned" },
+    };
+  }
+
+  type Kneel = Omit<Parameters<typeof AutoMovieMotionHumanEveryday.kneel>[0], "rise">;
+
+  function carry(
+    prop: string,
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanOperand {
+    return AutoMovieMotionHumanCustody.prepareCarry({
+      prop,
+      sides: [side],
+      start: "start",
+      end: "end",
+    });
+  }
+
+  function floorStroke(
+    name: string,
+    turn: string,
+    p: IMop | IVacuum,
+  ): IAutoMovieMotionHumanPlay {
+    const approach = "approachSeconds" in p ? p.approachSeconds : undefined;
+    const phases: IAutoMovieMotionHumanPhases.IPhase[] = [];
+    if (approach !== undefined)
+      phases.push({ name: "approach", length: approach, fixed: true, event: false });
+    phases.push(
+      { name: "stroke", length: p.strokeSeconds, fixed: true },
+      { name: turn, length: p.recoverSeconds, fixed: true },
+    );
+    const close = approach === undefined ? {} : { start: "stroke" };
+    return action(name, turn, { phases, names: { end: "recovered" } }, [
+      AutoMovieMotionHumanCustody.share({
+        prop: p.tool,
+        frame: p.frame,
+        ...(approach === undefined ? {} : { approach: "together" }),
+        holders: "grip" in p
+          ? [{ side: p.side, site: p.grip }]
+          : [
+              { side: "left", site: p.leftGrip, ...close },
+              { side: "right", site: p.rightGrip, ...close },
+            ],
+        path: [
+          { time: "stroke", pose: p.ready },
+          { time: turn, pose: p.far },
+          { time: "recovered", pose: p.recovered },
+        ],
+      }),
+    ]);
+  }
+
+  interface ICleanFloorShared extends IAutoMovieMotionHumanTemplateParams {
+    readonly tool: string;
+
+    /** The tool at both ends of a stroke, in the place of each pass. */
+    readonly near: IAutoMovieRigidTransform;
+    readonly far: IAutoMovieRigidTransform;
+
+    /**
+     * The passes in order along the way.
+     *
+     * @minItems 1
+     */
+    readonly passes: readonly IFloorPass[];
+
+    /** Metres a stepping foot rises; the performer's own step clearance when absent. */
+    readonly lift?: number;
+
+    /** The trunk, the hips, the head, the face and the eyes during the passes; still when absent. */
+    readonly body?: besides.IBody;
+
+    /** Seconds to the first place, of each stroke out and of each way back. Each is longer than 0. */
+    readonly pace: Readonly<Record<"approach" | "out" | "back", number>>;
+  }
+
+  const ORIGIN: IAutoMovieRigidTransform = {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  };
+
+  function open(
+    name: string,
+    container: string,
+    closure: string,
+    p: IClosureCourse,
+  ): IAutoMovieMotionHumanPlay {
     const { side, steady, mouth, before, turnDegrees, rise = 0, lifted } = p;
-    const sits: IAutoMovieMotionFrameTargetSite = { type: "site", entity: container, site: mouth };
+    const sits: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      entity: container,
+      site: mouth,
+    };
     // The closure in the vessel's mouth, turned about its middle and raised off it.
-    function turned(degrees: number, { x, y, z }: IAutoMovieVector3): IAutoMovieMotionFrameTarget {
+    function turned(
+      degrees: number,
+      { x, y, z }: IAutoMovieVector3,
+    ): IAutoMovieMotionFrameTarget {
       const place: IAutoMovieMotionFrameTarget = {
-        type: "proportional", of: sits, axes: "of", x: { metres: x }, y: { metres: y }, z: { metres: z }, yaw: degrees,
+        type: "proportional",
+        of: sits,
+        axes: "of",
+        x: { metres: x },
+        y: { metres: y },
+        z: { metres: z },
+        yaw: degrees,
       };
-      return p.seat === undefined ? place : { type: "offset", of: place, transform: p.seat };
+      return p.seat === undefined
+        ? place
+        : { type: "offset", of: place, transform: p.seat };
     }
     return action(name, "opened", {
       phases: [
@@ -638,66 +882,122 @@ export namespace AutoMovieMotionHumanUtensilTasks {
    */
   export function wrenchTurn(p: IWrenchTurn): IAutoMovieMotionHumanPlay {
     const { wrench, fastener, side, throws, angle, clearance } = p;
-    const count: readonly number[] = Array.from({ length: throws }, (_, i) => i + 1);
+    const count: readonly number[] = Array.from(
+      { length: throws },
+      (_, i) => i + 1,
+    );
     const { entity, site, joint } = fastener;
     // The fastener has gone round by every throw before this one, and the wrench goes back by as much.
     function on(done: number, off: number): IAutoMovieMotionHumanEffectorGoal {
       return {
         effector: { type: "held", prop: wrench.entity, site: wrench.site },
         target: {
-          type: "proportional", of: { type: "site", entity, site }, axes: "of", y: { metres: off }, yaw: -done * angle,
+          type: "proportional",
+          of: { type: "site", entity, site },
+          axes: "of",
+          y: { metres: off },
+          yaw: -done * angle,
         },
-        align: "frame", track: "live",
+        align: "frame",
+        track: "live",
       };
     }
-    return action("wrenchTurn", "seated1", {
-      phases: count.flatMap((i) => [
-        { name: `back${i}`, length: p.approachSeconds, fixed: true, event: false },
-        { name: `before${i}`, length: p.seatSeconds, fixed: true, event: false },
-        { name: `seated${i}`, length: p.throwSeconds, fixed: true },
-        { name: `thrown${i}`, length: p.seatSeconds, fixed: true },
-      ]),
-      names: { end: "turned" },
-    }, [
-      carry(wrench.entity, side),
-      AutoMovieMotionHumanMechanism.drive<string>({
-        prop: entity, articulation: joint,
-        keys: count.flatMap((i) => [
-          { time: `seated${i}`, travel: (i - 1) * angle, stop: true }, { time: `thrown${i}`, travel: i * angle, stop: true },
+    return action(
+      "wrenchTurn",
+      "seated1",
+      {
+        phases: count.flatMap((i) => [
+          {
+            name: `back${i}`,
+            length: p.approachSeconds,
+            fixed: true,
+            event: false,
+          },
+          {
+            name: `before${i}`,
+            length: p.seatSeconds,
+            fixed: true,
+            event: false,
+          },
+          { name: `seated${i}`, length: p.throwSeconds, fixed: true },
+          { name: `thrown${i}`, length: p.seatSeconds, fixed: true },
         ]),
-      }),
-      AutoMovieMotionHumanReach.arm<string>({
-        side,
-        stages: count.flatMap((i) => [
-          { type: "goal" as const, start: `before${i}`, goal: on(i - 1, clearance) },
-          { type: "goal" as const, start: `seated${i}`, end: `thrown${i}`, goal: on(i - 1, 0) },
-          { type: "goal" as const, start: i === throws ? "turned" : `back${i + 1}`, goal: on(i - 1, clearance) },
-        ]),
-      }),
-    ]);
+        names: { end: "turned" },
+      },
+      [
+        carry(wrench.entity, side),
+        AutoMovieMotionHumanMechanism.drive<string>({
+          prop: entity,
+          articulation: joint,
+          keys: count.flatMap((i) => [
+            { time: `seated${i}`, travel: (i - 1) * angle, stop: true },
+            { time: `thrown${i}`, travel: i * angle, stop: true },
+          ]),
+        }),
+        AutoMovieMotionHumanReach.arm<string>({
+          side,
+          stages: count.flatMap((i) => [
+            {
+              type: "goal" as const,
+              start: `before${i}`,
+              goal: on(i - 1, clearance),
+            },
+            {
+              type: "goal" as const,
+              start: `seated${i}`,
+              end: `thrown${i}`,
+              goal: on(i - 1, 0),
+            },
+            {
+              type: "goal" as const,
+              start: i === throws ? "turned" : `back${i + 1}`,
+              goal: on(i - 1, clearance),
+            },
+          ]),
+        }),
+      ],
+    );
   }
 
   /** Hold the trigger down while the bit feeds to depth and withdraws. */
   export function drill(p: IDrill): IAutoMovieMotionHumanPlay {
-    return action("drill", "fed", {
-      phases: [
-        { name: "squeeze", length: p.squeezeSeconds, fixed: true, event: false },
-        { name: "feed", length: p.feedSeconds, fixed: true },
-        { name: "fed", length: p.withdrawSeconds, fixed: true },
-        { name: "withdrawn", length: p.releaseSeconds, fixed: true },
+    return action(
+      "drill",
+      "fed",
+      {
+        phases: [
+          {
+            name: "squeeze",
+            length: p.squeezeSeconds,
+            fixed: true,
+            event: false,
+          },
+          { name: "feed", length: p.feedSeconds, fixed: true },
+          { name: "fed", length: p.withdrawSeconds, fixed: true },
+          { name: "withdrawn", length: p.releaseSeconds, fixed: true },
+        ],
+      },
+      [
+        carry(p.drill, p.side),
+        AutoMovieMotionHumanHand.driveHeld({
+          prop: p.drill,
+          side: p.side,
+          by: { digit: "index", site: p.trigger },
+          start: "start",
+          time: "feed",
+          holdEnd: "withdrawn",
+          end: "end",
+        }),
+        AutoMovieMotionHumanTrace.tool({
+          effector: { type: "held", prop: p.drill, site: p.bit },
+          frame: p.work,
+          path: { type: "polyline", points: [p.ready, p.depth, p.ready] },
+          start: "feed",
+          end: "withdrawn",
+          times: ["feed", "fed", "withdrawn"],
+        }),
       ],
-    }, [
-      carry(p.drill, p.side),
-      AutoMovieMotionHumanHand.driveHeld({
-        prop: p.drill, side: p.side, by: { digit: "index", site: p.trigger },
-        start: "start", time: "feed", holdEnd: "withdrawn", end: "end",
-      }),
-      AutoMovieMotionHumanTrace.tool({
-        effector: { type: "held", prop: p.drill, site: p.bit },
-        frame: p.work, path: { type: "polyline", points: [p.ready, p.depth, p.ready] },
-        start: "feed", end: "withdrawn", times: ["feed", "fed", "withdrawn"],
-      }),
-    ]);
+    );
   }
 
   /** A scissor cycle starting from the closed position. */
@@ -967,6 +1267,23 @@ export namespace AutoMovieMotionHumanUtensilTasks {
     releaseSeconds: number;
   }
 
+  /** A loose nut that keeps the wheel on, where it waits and where it goes back. */
+  export interface IWheelNut {
+    /** The nut. */
+    prop: string;
+    /** Its place for the fingers. */
+    grip: string;
+    /** Where it waits meanwhile. */
+    tray: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">
+      & Pick<AutoMovieMotionHumanHandling.IPutDown, "releaseSeconds" | "setback" | "retreat">;
+    /** The way back: the metres it is raised out of the tray, and its seat on the hub. */
+    stud: {
+      lift: number;
+      seat: Omit<IAutoMovieMotionHumanPutDownSocket, "type" | "prop" | "hand">
+        & Pick<AutoMovieMotionHumanHandling.IPutDown, "releaseSeconds" | "setback" | "retreat">;
+    };
+  }
+
   /** The held wrench, its bite site and its storage place. */
   interface IWheelServiceWrench {
     /** Vertical pick-up travel in metres at the storage location. */
@@ -1004,23 +1321,6 @@ export namespace AutoMovieMotionHumanUtensilTasks {
   /** The place on the wheel that the lead hand takes. */
   interface IWheelGrip {
     grip: string;
-  }
-
-  /** A loose nut that keeps the wheel on, where it waits and where it goes back. */
-  export interface IWheelNut {
-    /** The nut. */
-    prop: string;
-    /** Its place for the fingers. */
-    grip: string;
-    /** Where it waits meanwhile. */
-    tray: Omit<IAutoMovieMotionHumanPutDownWorld, "type" | "prop" | "hand">
-      & Pick<AutoMovieMotionHumanHandling.IPutDown, "releaseSeconds" | "setback" | "retreat">;
-    /** The way back: the metres it is raised out of the tray, and its seat on the hub. */
-    stud: {
-      lift: number;
-      seat: Omit<IAutoMovieMotionHumanPutDownSocket, "type" | "prop" | "hand">
-        & Pick<AutoMovieMotionHumanHandling.IPutDown, "releaseSeconds" | "setback" | "retreat">;
-    };
   }
 
   /** The clearance required for a wheel-service stroke. */

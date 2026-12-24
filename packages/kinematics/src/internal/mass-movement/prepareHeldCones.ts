@@ -18,13 +18,22 @@ import { prepareWrenchCone } from "./prepareWrenchCone";
  *
  * @param habit Whether a contact is only the part that is pressed by habit, if it has one.
  */
-export function prepareHeldCones({ groups, size }: IHeldModel, habit: boolean): HeldCones {
+export function prepareHeldCones(
+  { groups, size }: IHeldModel,
+  habit: boolean,
+): HeldCones {
   const cones: Map<string, IWrenchCone> = new Map();
   return (group, index, side, at, free) => {
     const own: IHeldModel.IGroup = groups[group]!;
     const piece: IHeldPiece = own.pieces[index]!;
-    const bearing: readonly number[] = side ? side.contacts : own.level.phases[piece.phase]!.contacts.map((_, contact) => contact);
-    const name: string = [group, piece.phase, bearing.join("+"), piece.holds.map(({ number }) => number).join("+"), piece.moving ? `${index}:${at}` : ""].join("/");
+    const bearing: readonly number[] = side
+      ? side.contacts
+      : own.level.phases[piece.phase]!.contacts.map((_, contact) => contact);
+    const name: string = [group, piece.phase, bearing.join("+"), piece.holds.map((
+      { number },
+    ) => number).join("+"), piece.moving ? `${index}:${at}` : ""].join(
+      "/",
+    );
     const key: string = `${free}/${name}`;
     const known: IWrenchCone | undefined = cones.get(key);
     if (known) return known;
@@ -33,10 +42,19 @@ export function prepareHeldCones({ groups, size }: IHeldModel, habit: boolean): 
     const placed = bearing.map((contact) => contacts[contact]!);
     const others: readonly IWrenchBearer[] = [
       ...holds.map((arm, hold) => ({ arm, pushes: listContactPushes({ normal: null, friction: null, pull: null }), turns: piece.holds[hold]!.turns })),
-      ...placed.filter(isLimitedContact).flatMap((contact) => contact.corners.map((corner) =>
+      ...placed.filter(isLimitedContact).flatMap((contact) => contact.corners.map((
+        corner,
+      ) =>
         ({ arm: V.subtract(corner, about), pushes: listContactPushes(contact), turns: false }))),
     ];
-    const cone: IWrenchCone = prepareWrenchCone(placed.filter((contact) => !isLimitedContact(contact)), others, about, size.length, own.force, free);
+    const cone: IWrenchCone = prepareWrenchCone(
+      placed.filter((contact) => !isLimitedContact(contact)),
+      others,
+      about,
+      size.length,
+      own.force,
+      free,
+    );
     // What bounds the wider cone bounds this one too.
     if (!free) cone.planes.push(...(cones.get(`true/${name}`)?.planes ?? []));
     cones.set(key, cone);

@@ -1,5 +1,8 @@
 import { AutoMovieGeometryText } from "@automovie/geometry";
-import type { AutoMovieRenderMetric, IAutoMovieMeasureRenderSimulation } from "@automovie/interface";
+import type {
+  AutoMovieRenderMetric,
+  IAutoMovieMeasureRenderSimulation,
+} from "@automovie/interface";
 
 import type { IFrameDrawable } from "../frame-drawables/IFrameDrawable";
 import type { IFrameDrawableGap } from "../frame-drawables/IFrameDrawableGap";
@@ -25,16 +28,25 @@ export function measureInventorySimulation(
       sums[metric] = (sums[metric] ?? 0) + cost;
       add(id, source, metric, cost);
     }
-    for (const { material, owner, cited } of materials) cite(material, owner, source, cited);
-    if (gap !== null) lacking.set(gap.law, [...(lacking.get(gap.law) ?? []), gap.subject]);
+    for (const { material, owner, cited } of materials)
+      cite(material, owner, source, cited);
+    if (gap !== null)
+      lacking.set(gap.law, [...(lacking.get(gap.law) ?? []), gap.subject]);
   }
 
   const missing: Set<AutoMovieRenderMetric> = new Set();
   for (const [{ metrics, status, reason, remedy }, subjects] of lacking) {
-    const first: string = [...subjects].sort(AutoMovieGeometryText.compareCodeUnits)[0]!;
+    const first: string = [...subjects].sort(
+      AutoMovieGeometryText.compareCodeUnits,
+    )[0]!;
     for (const metric of metrics) {
       missing.add(metric);
-      gaps.push({ metric, status, reason: reason(subjects.length, first), remedy });
+      gaps.push({
+        metric,
+        status,
+        reason: reason(subjects.length, first),
+        remedy,
+      });
     }
   }
   return {

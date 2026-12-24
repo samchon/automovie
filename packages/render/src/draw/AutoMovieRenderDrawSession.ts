@@ -185,7 +185,10 @@ export class AutoMovieRenderDrawSession {
    * in both where the flow is unknown. It is ordered and timed with the draw
    * calls, and rejects naming `what`.
    */
-  public flow(call: IAutoMovieDrawFlowCall, what: string): Promise<Float32Array> {
+  public flow(
+    call: IAutoMovieDrawFlowCall,
+    what: string,
+  ): Promise<Float32Array> {
     return flowDrawSession(this.session_, call, what);
   }
 

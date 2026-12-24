@@ -1,10 +1,10 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import { addressKey } from "./addressKey";
 import { worldName } from "./worldName";
-
-/** The addresses that a reading of a staging knows. */
-type Reading = Pick<IAutoMovieResolvedStaging, "statements">;
 
 /**
  * Find the movement of an earlier reading that a world goes on from.
@@ -29,11 +29,22 @@ export function earlierWorld({ world, worlds, before, after }: {
   if (world === worldName.BASE) return undefined;
   const wanted: string = sharedIn(world, before);
   if (wanted === "[]") return null;
-  return worlds.find((one) => one !== worldName.BASE && sharedIn(one, after) === wanted);
+  return worlds.find(
+    (one) => one !== worldName.BASE && sharedIn(one, after) === wanted,
+  );
 }
+
+/** The addresses that a reading of a staging knows. */
+type Reading = Pick<IAutoMovieResolvedStaging, "statements">;
 
 /** What a world leaves out, without what a reading does not know. */
 function sharedIn(world: string, { statements }: Reading): string {
-  const known: ReadonlySet<string> = new Set(statements.map(({ address }: IAutoMovieResolvedStatement) => addressKey(address)));
-  return JSON.stringify((JSON.parse(world) as readonly string[]).filter((one) => known.has(one)));
+  const known: ReadonlySet<string> = new Set(
+    statements.map(({ address }: IAutoMovieResolvedStatement) =>
+      addressKey(address),
+    ),
+  );
+  return JSON.stringify(
+    (JSON.parse(world) as readonly string[]).filter((one) => known.has(one)),
+  );
 }

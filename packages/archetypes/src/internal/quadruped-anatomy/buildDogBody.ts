@@ -1,4 +1,5 @@
 import type { AutoMovieArchetypeQuadrupedBody } from "../../models/animals/domestic/AutoMovieArchetypeQuadrupedBody";
+import { quantity } from "../authored-measures/quantity";
 import { DOG_BODY_MEASURES } from "./DOG_BODY_MEASURES";
 import { DOG_LIMB_SEGMENTS } from "./DOG_LIMB_SEGMENTS";
 import { DOG_SKELETON_SITES } from "./DOG_SKELETON_SITES";
@@ -6,7 +7,6 @@ import { DOG_TORSO } from "./DOG_TORSO";
 import type { DogCohort } from "./DogCohort";
 import type { IDogBodyMeasures } from "./IDogBodyMeasures";
 import type { IDogSkeletonSites } from "./IDogSkeletonSites";
-import { quantity } from "../authored-measures/quantity";
 
 /**
  * A coarse Husky from one whole cohort's mean measures.

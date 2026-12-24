@@ -4,5 +4,7 @@ import { constraintResult } from "../../rig/constraintResult";
 export function admitSceneOperation<Args extends unknown[], T>(
   operation: (...args: Args) => T,
 ) {
-  return (...args: Args) => constraintResult("$input", () => operation(...args));
+  return (...args: Args) => constraintResult("$input", () =>
+    operation(...args),
+  );
 }

@@ -6,11 +6,11 @@ import type {
   IAutoMovieMotionManner,
 } from "@automovie/interface";
 
+import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothArms } from "../../../internal/exercise/shapes/bothArms";
 import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
 import { overhead } from "../../../internal/exercise/shapes/overhead";
 import { rangeShare } from "../../../internal/exercise/shapes/rangeShare";
-import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
@@ -153,19 +153,27 @@ export namespace AutoMovieMotionHumanTrunkHold {
     const table: Shape = {
       pitch: -90,
       joints: {
-        ...FLAT, ...bothArms({ flexion: 90, abduction: 0 }, 0), ...bothKnees(90),
-        leftUpperLeg: { flexion: 90 }, rightUpperLeg: { flexion: 90 },
+        ...FLAT,
+        ...bothArms({ flexion: 90, abduction: 0 }, 0),
+        ...bothKnees(90),
+        leftUpperLeg: { flexion: 90 },
+        rightUpperLeg: { flexion: 90 },
       },
     };
     const reached: Shape = {
       pitch: -90,
       joints: {
-        ...table.joints, rightUpperArm: { flexion: SHORT_OF_FLOOR.arm, abduction: 0 },
-        leftUpperLeg: { flexion: SHORT_OF_FLOOR.leg }, leftLowerLeg: { flexion: 0 },
+        ...table.joints,
+        rightUpperArm: { flexion: SHORT_OF_FLOOR.arm, abduction: 0 },
+        leftUpperLeg: { flexion: SHORT_OF_FLOOR.leg },
+        leftLowerLeg: { flexion: 0 },
       },
     };
     return stagedExercise({
-      name: "deadBug", set: props, lowers: "out", ends: "lying",
+      name: "deadBug",
+      set: props,
+      lowers: "out",
+      ends: "lying",
       rest: { posture: table },
       effort: (n) => ({
         posture: reached,
@@ -182,7 +190,9 @@ export namespace AutoMovieMotionHumanTrunkHold {
    * @returns The set, decided at the last `top<n>`. It ends lying.
    * @see https://www.acefitness.org/resources/everyone/exercise-library/9/supermans/
    */
-  export function superman(props: repeatedExercise.IRepetition): IAutoMovieMotionHumanPlay {
+  export function superman(
+    props: repeatedExercise.IRepetition,
+  ): IAutoMovieMotionHumanPlay {
     return stagedExercise({
       name: "superman", set: props, lowers: "back", ends: "lying",
       rest: { posture: { pitch: 90, joints: { ...FLAT, ...overhead(0), ...straightLegs(0) } } },
@@ -286,7 +296,11 @@ export namespace AutoMovieMotionHumanTrunkHold {
   }
 
   function straightLegs(flexion: number): Shape["joints"] {
-    return { ...bothKnees(0), leftUpperLeg: { flexion }, rightUpperLeg: { flexion } };
+    return {
+      ...bothKnees(0),
+      leftUpperLeg: { flexion },
+      rightUpperLeg: { flexion },
+    };
   }
 
   function elbows(flexion: number): Shape["joints"] {
@@ -301,7 +315,8 @@ const FLAT: Shape["joints"] = { spine: { flexion: 0 }, chest: { flexion: 0 } };
 
 /** The pelvis and the lower back lie on the floor. */
 const BACK: readonly Contact[] = [
-  { effector: { type: "pelvis", point: "seat" } }, { effector: { type: "back" } },
+  { effector: { type: "pelvis", point: "seat" } },
+  { effector: { type: "back" } },
 ];
 
 /** An arm and a leg that stop just short of the floor beside a trunk that lies on it. */

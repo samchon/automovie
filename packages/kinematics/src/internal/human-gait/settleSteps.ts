@@ -1,5 +1,9 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieRigidTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IGaitBody } from "./IGaitBody";
 import type { IGaitRoot } from "./IGaitRoot";
@@ -28,18 +32,41 @@ export function settleSteps(props: {
   earliest?: (shift: number) => number;
 }): { steps: IGaitStep[]; seconds: number } {
   const { entry, body, steps, heading, earliest } = props;
-  const feet: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = { ...entry.feet };
+  const feet: Record<AutoMovieHumanSide, IAutoMovieRigidTransform> = {
+    ...entry.feet,
+  };
   for (const step of steps) feet[step.side] = step.place;
-  const middle: IAutoMovieVector3 = V.mean([feet.left.position, feet.right.position]);
-  const last: IGaitRoot = { position: placeLevel(middle, heading, body.root).position, heading };
+  const middle: IAutoMovieVector3 = V.mean([
+    feet.left.position,
+    feet.right.position,
+  ]);
+  const last: IGaitRoot = {
+    position: placeLevel(middle, heading, body.root).position,
+    heading,
+  };
   const landed: number = steps.at(-1)!.land;
   const spans: readonly IPressureSpan[] = layPressure({
-    entry, steps, seconds: landed, root: body.root, rest: last.position,
+    entry,
+    steps,
+    seconds: landed,
+    root: body.root,
+    rest: last.position,
   });
-  const shift: { first: number; last: number } = measureWeightShift({ spans, body, first: entry.root, last });
+  const shift: { first: number; last: number } = measureWeightShift({
+    spans,
+    body,
+    first: entry.root,
+    last,
+  });
   const first: number = earliest ? earliest(shift.first) : shift.first;
   return {
-    steps: steps.map((step: IGaitStep): IGaitStep => ({ ...step, leave: step.leave + first, land: step.land + first })),
+    steps: steps.map(
+      (step: IGaitStep): IGaitStep => ({
+        ...step,
+        leave: step.leave + first,
+        land: step.land + first,
+      }),
+    ),
     seconds: first + landed + shift.last,
   };
 }

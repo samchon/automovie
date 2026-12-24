@@ -9,15 +9,8 @@ import type {
 
 /** Motor-driven actions on authored machine rigs. */
 export namespace AutoMovieMotionMachine {
-  /** A fixed machine and its world placement. */
-  interface IPlaced {
-    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
-    placement: IAutoMovieRigidTransform;
-  }
-
   /** A bounded motor stroke on a rig with authored follower couplings. */
-  export interface IStroke<Link extends string>
-    extends IPlaced {
+  export interface IStroke<Link extends string> extends IPlaced {
     /** Motor joint, in degrees for a hinge or metres for a slide. */
     motor: Link;
 
@@ -29,8 +22,9 @@ export namespace AutoMovieMotionMachine {
   }
 
   /** A ticking clock driven at its first gear. */
-  export interface IClock<Link extends string>
-    extends Omit<IStroke<Link>, "stroke" | "announce"> {
+  export interface IClock<
+    Link extends string,
+  > extends Omit<IStroke<Link>, "stroke" | "announce"> {
     /** Successive rest-to-rest steps in degrees, in film-second order. */
     ticks: readonly [ITick, ...ITick[]];
   }
@@ -39,8 +33,7 @@ export namespace AutoMovieMotionMachine {
   export type ITick = Omit<IAutoMovieMotionProfileMinimumJerk, "type">;
 
   /** A machine moving a separate payload between two resting contacts. */
-  export interface IHandling<Machine extends string>
-    extends IPlaced {
+  export interface IHandling<Machine extends string> extends IPlaced {
     /** The payload goes from this world placement to the release pose. */
     load: IAutoMovieMotionLoad["model"];
 
@@ -137,15 +130,25 @@ export namespace AutoMovieMotionMachine {
     props: IHandling<Machine>,
   ): IAutoMovieMotionMovementEntity {
     const { model, placement, start, approach, carry, retreat } = props;
-    const phases: readonly IHandlingPhase<Machine>[] = [approach, ...carry, retreat];
+    const phases: readonly IHandlingPhase<Machine>[] = [
+      approach,
+      ...carry,
+      retreat,
+    ];
     return {
       type: "entity",
       model,
       course: { type: "placement", placement },
       travels: phases.flatMap(
-        ({ end, moves }: IHandlingPhase<Machine>, index: number): IAutoMovieMotionTravelTrack[] =>
+        (
+          { end, moves }: IHandlingPhase<Machine>,
+          index: number,
+        ): IAutoMovieMotionTravelTrack[] =>
           moves.map(
-            ({ link, from, to }: IJointMove<Machine>, joint: number): IAutoMovieMotionTravelTrack => ({
+            (
+              { link, from, to }: IJointMove<Machine>,
+              joint: number,
+            ): IAutoMovieMotionTravelTrack => ({
               type: "track",
               link,
               profile: {
@@ -170,5 +173,11 @@ export namespace AutoMovieMotionMachine {
         },
       ],
     };
+  }
+
+  /** A fixed machine and its world placement. */
+  interface IPlaced {
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
+    placement: IAutoMovieRigidTransform;
   }
 }

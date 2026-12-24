@@ -33,9 +33,6 @@ const PLANE_ROUNDOFF: number = 8 * Number.EPSILON;
 /** Roundoff when comparing unit normals on the same supporting plane. */
 const COPLANAR_ROUNDOFF: number = 4 * PLANE_ROUNDOFF;
 
-/** Dimensionless guard for a barycentric solve's products and division. */
-const BARYCENTRIC_ROUNDOFF: number = 1e-10;
-
 /**
  * Read how deep two overlapping convex colliders interpenetrate.
  *
@@ -97,6 +94,9 @@ export function physicalShapePenetration(
   if (result !== null) result.depth *= unit;
   return result;
 }
+
+/** Dimensionless guard for a barycentric solve's products and division. */
+const BARYCENTRIC_ROUNDOFF: number = 1e-10;
 
 /** Undefined asks for a new simplex. Null requires a separating support plane. */
 function expand(
@@ -446,13 +446,27 @@ function expand(
     }
     if (defect || nextCount === 0) return undefined;
     faceCount = nextCount;
-    let tmpI: Int32Array = fA; fA = nA; nA = tmpI;
-    tmpI = fB; fB = nB; nB = tmpI;
-    tmpI = fC; fC = nC; nC = tmpI;
-    let tmpF: Float64Array = fNx; fNx = nNx; nNx = tmpF;
-    tmpF = fNy; fNy = nNy; nNy = tmpF;
-    tmpF = fNz; fNz = nNz; nNz = tmpF;
-    tmpF = fDist; fDist = nDist; nDist = tmpF;
+    let tmpI: Int32Array = fA;
+    fA = nA;
+    nA = tmpI;
+    tmpI = fB;
+    fB = nB;
+    nB = tmpI;
+    tmpI = fC;
+    fC = nC;
+    nC = tmpI;
+    let tmpF: Float64Array = fNx;
+    fNx = nNx;
+    nNx = tmpF;
+    tmpF = fNy;
+    fNy = nNy;
+    nNy = tmpF;
+    tmpF = fNz;
+    fNz = nNz;
+    nNz = tmpF;
+    tmpF = fDist;
+    fDist = nDist;
+    nDist = tmpF;
   }
   if (nearestIdx < 0) return undefined;
   const finalDist: number = fDist[nearestIdx]!;

@@ -2,15 +2,6 @@ import type { ILooseSweep } from "./ILooseSweep";
 import { solveSmall } from "./solveSmall";
 import { turnRigid } from "./turnRigid";
 
-/** How a rigid body goes with some conditions. */
-interface ICarrier {
-  /** Its number. */
-  readonly rigid: number;
-
-  /** By how much each condition grows with each metre and radian of it, six numbers for each condition. */
-  readonly moves: Float64Array;
-}
-
 /**
  * Meet some conditions together by moving what they join, each side by its lightness.
  *
@@ -48,26 +39,48 @@ export function moveRows(
     if (light === 0) continue;
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = row; column < rows; ++column) {
-        const [a, b]: [number, number] = [wide * row + 3 * k, wide * column + 3 * k];
-        matrix[rows * row + column] += light * (moves[a] * moves[b] + moves[a + 1] * moves[b + 1] + moves[a + 2] * moves[b + 2]);
+        const [a, b]: [number, number] = [
+          wide * row + 3 * k,
+          wide * column + 3 * k,
+        ];
+        matrix[rows * row +
+          column] +=
+          light * (moves[a] * moves[b] +
+          moves[a +
+          1] * moves[b +
+          1] +
+          moves[a +
+          2] * moves[b +
+          2]);
       }
   }
   /** What each condition gives a rigid body for each newton. */
-  const turned: readonly Float64Array[] = carriers.map(({ rigid, moves: own }) => {
+  const turned: readonly Float64Array[] = carriers.map((
+    { rigid, moves: own },
+  ) => {
     const out: Float64Array = new Float64Array(own.length);
-    for (let row: number = 0; row < rows; ++row) out.set(turnRigid(inerts, rigid, own.subarray(6 * row, 6 * row + 6)), 6 * row);
+    for (let row: number = 0; row < rows; ++row)
+      out.set(turnRigid(inerts, rigid, own.subarray(6 * row, 6 * row + 6)), 6 * row);
     return out;
   });
   for (const [k, { moves: own }] of carriers.entries())
     for (let row: number = 0; row < rows; ++row)
       for (let column: number = row; column < rows; ++column)
-        for (let at: number = 0; at < 6; ++at) matrix[rows * row + column] += square * (1 + lag) * own[6 * row + at] * turned[k][6 * column + at];
+        for (let at: number = 0; at < 6; ++at)
+          matrix[rows * row +
+          column] += square * (1 +
+          lag) * own[6 * row +
+          at] * turned[k][6 * column +
+          at];
 
   solveSmall(matrix, misses);
   for (let k: number = 0; k < points.length; ++k)
     for (let axis: number = 0; axis < 3; ++axis) {
       let force: number = 0;
-      for (let row: number = 0; row < rows; ++row) force -= misses[row] * moves[wide * row + 3 * k + axis];
+      for (let row: number = 0; row < rows; ++row)
+        force -= misses[row] * moves[wide * row +
+        3 * k +
+        axis];
       forces[3 * points[k] + axis] += force;
       places[3 * points[k] + axis] += square * lightness[points[k]] * force;
     }
@@ -78,7 +91,18 @@ export function moveRows(
         thrusts[6 * rigid + at] -= misses[row] * own[6 * row + at];
         way[at] -= square * misses[row] * turned[k][6 * row + at];
       }
-    for (let at: number = 0; at < 6; ++at) sweep.moved[6 * rigid + at] += way[at];
+    for (let at: number = 0; at < 6; ++at)
+      sweep.moved[6 * rigid +
+      at] += way[at];
   }
   return misses;
+}
+
+/** How a rigid body goes with some conditions. */
+interface ICarrier {
+  /** Its number. */
+  readonly rigid: number;
+
+  /** By how much each condition grows with each metre and radian of it, six numbers for each condition. */
+  readonly moves: Float64Array;
 }

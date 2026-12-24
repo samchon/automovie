@@ -28,7 +28,7 @@ export function declareCartridgeBox(
     build?: Partial<AutoMovieArchetypeHolster.IBoxBuild>;
   },
   seed?: number,
-):IAutoMovieModelDeclaration<
+): IAutoMovieModelDeclaration<
   AutoMovieArchetypeHolster.Affordance,
   AutoMovieArchetypeHolster.Dimension
 > {

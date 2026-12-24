@@ -18,9 +18,9 @@ import type {
 
 import { besides } from "../../../internal/gesture/besides";
 import { contactPlay } from "../../../internal/play/contactPlay";
+import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handledBeat } from "../../../internal/work/handledBeat";
-import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
@@ -31,15 +31,6 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 
 /** Household actions on the performer's entered supports. */
 export namespace AutoMovieMotionHumanHousehold {
-  function action(
-    name: string,
-    decisive: string,
-    phases: IAutoMovieMotionHumanPhases.IPhase<string>[],
-    work: readonly IAutoMovieMotionHumanOperand<string>[],
-  ): IAutoMovieMotionHumanPlay {
-    return contactPlay.sequence(name, { phases }, work, decisive);
-  }
-
   /**
    * Put a bundle into a washer or a basket, steady it, let go and draw the hand out.
    *
@@ -51,24 +42,52 @@ export namespace AutoMovieMotionHumanHousehold {
    */
   export function loadLaundry(p: ILoadLaundry): IAutoMovieMotionHumanPlay {
     const { opening } = p;
-    const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = opening === undefined ? [] : [{
-      type: "goal", start: "entered", end: "entered",
-      goal: { effector: { type: "held", prop: p.bundle, site: p.baseSite }, target: opening.at, align: "frame" },
-    }];
-    return action("loadLaundry", "loaded", [
-      { name: "approach", length: p.approachSeconds, fixed: true, event: false },
-      ...(opening === undefined ? [] : [{ name: "entered", length: opening.seconds, fixed: true }]),
-      { name: "loaded", length: p.dwellSeconds, fixed: true },
-      { name: "released", length: p.retractSeconds, fixed: true },
-    ], [
-      AutoMovieMotionHumanCustody.place<string>({
-        prop: p.bundle, side: p.side, via: p.baseSite,
-        setback: p.setback, retreat: p.retreat, ...(p.approach === undefined ? {} : { approach: p.approach }),
-        target: { type: "rest", on: p.receiving }, freedom: { type: "fixed" },
-        ...(opening === undefined ? {} : { stages }),
-        start: "start", time: "loaded", holdEnd: "released", end: "end",
-      }),
-    ]);
+    const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = opening === undefined
+      ? []
+      : [
+          {
+            type: "goal",
+            start: "entered",
+            end: "entered",
+            goal: {
+              effector: { type: "held", prop: p.bundle, site: p.baseSite },
+              target: opening.at,
+              align: "frame",
+            },
+          },
+        ];
+    return action(
+      "loadLaundry",
+      "loaded",
+      [
+        {
+          name: "approach",
+          length: p.approachSeconds,
+          fixed: true,
+          event: false,
+        },
+        ...(opening === undefined ? [] : [{ name: "entered", length: opening.seconds, fixed: true }]),
+        { name: "loaded", length: p.dwellSeconds, fixed: true },
+        { name: "released", length: p.retractSeconds, fixed: true },
+      ],
+      [
+        AutoMovieMotionHumanCustody.place<string>({
+          prop: p.bundle,
+          side: p.side,
+          via: p.baseSite,
+          setback: p.setback,
+          retreat: p.retreat,
+          ...(p.approach === undefined ? {} : { approach: p.approach }),
+          target: { type: "rest", on: p.receiving },
+          freedom: { type: "fixed" },
+          ...(opening === undefined ? {} : { stages }),
+          start: "start",
+          time: "loaded",
+          holdEnd: "released",
+          end: "end",
+        }),
+      ],
+    );
   }
 
   /**
@@ -83,22 +102,58 @@ export namespace AutoMovieMotionHumanHousehold {
   export function washDish(p: IWashDish): IAutoMovieMotionHumanPlay {
     const { sponge, side, from, to, count, clear, body, pace, manner } = p;
     return workPlay({
-      name: "washDish", decisive: "scrubbing", ...(manner === undefined ? {} : { manner }),
+      name: "washDish",
+      decisive: "scrubbing",
+      ...(manner === undefined ? {} : { manner }),
       beats: [
-        handledBeat({
-          name: "sponge", prop: sponge, hand: side, start: { type: "held" },
-          stops: [
-            {
-              name: "scrubbing", seconds: pace.approach, hold: pace.scrub,
-              move: { type: "strokes", site: "face", from, to, count, align: "contact", events: "scrubTurn" },
-            },
-            {
-              name: "lifted", seconds: pace.lift,
-              move: { type: "at", site: "face", target: { type: "proportional", of: from, y: { metres: clear } }, align: "contact" },
-            },
-          ],
-        }, "start", "end"),
-        { phases: [], operations: besides({ ...body, reached: "scrubbing", leave: "scrubbingLeft" }) },
+        handledBeat(
+          {
+            name: "sponge",
+            prop: sponge,
+            hand: side,
+            start: { type: "held" },
+            stops: [
+              {
+                name: "scrubbing",
+                seconds: pace.approach,
+                hold: pace.scrub,
+                move: {
+                  type: "strokes",
+                  site: "face",
+                  from,
+                  to,
+                  count,
+                  align: "contact",
+                  events: "scrubTurn",
+                },
+              },
+              {
+                name: "lifted",
+                seconds: pace.lift,
+                move: {
+                  type: "at",
+                  site: "face",
+                  target: {
+                    type: "proportional",
+                    of: from,
+                    y: { metres: clear },
+                  },
+                  align: "contact",
+                },
+              },
+            ],
+          },
+          "start",
+          "end",
+        ),
+        {
+          phases: [],
+          operations: besides({
+            ...body,
+            reached: "scrubbing",
+            leave: "scrubbingLeft",
+          }),
+        },
       ],
     });
   }
@@ -118,12 +173,22 @@ export namespace AutoMovieMotionHumanHousehold {
   export function chopOnBoard(p: IChopOnBoard): IAutoMovieMotionHumanPlay {
     const { knife, side, board, height, count, slice = 0, body, pace, manner } = p;
     /** The edge looks down and its point ahead on the board. */
-    const stop = (name: string, seconds: number, cuts: number, up: number): handledBeat.IStop => ({
-      name, seconds,
+    const stop = (
+      name: string,
+      seconds: number,
+      cuts: number,
+      up: number,
+    ): handledBeat.IStop => ({
+      name,
+      seconds,
       move: {
-        type: "at", site: "face",
+        type: "at",
+        site: "face",
         target: {
-          type: "proportional", of: board, x: { metres: cuts * slice }, y: { metres: up },
+          type: "proportional",
+          of: board,
+          x: { metres: cuts * slice },
+          y: { metres: up },
           facing: { y: { x: 0, y: -1, z: 0 }, z: { x: 1, y: 0, z: 0 } },
         },
       },
@@ -147,15 +212,17 @@ export namespace AutoMovieMotionHumanHousehold {
     });
   }
 
+  function action(
+    name: string,
+    decisive: string,
+    phases: IAutoMovieMotionHumanPhases.IPhase<string>[],
+    work: readonly IAutoMovieMotionHumanOperand<string>[],
+  ): IAutoMovieMotionHumanPlay {
+    return contactPlay.sequence(name, { phases }, work, decisive);
+  }
+
   /** The performer's own mouth: +Y out of the face, -Z up along it and +X to the left. */
   const MOUTH: IAutoMovieMotionFrameTarget = { type: "site", site: "mouth" };
-
-  /** A place these metres before the mouth, turned with the head as `facing` states in the frame of the mouth. */
-  function beforeMouth(
-    gap: number, facing: IAutoMovieMotionFrameTargetProportional.IFacing, pitch: number,
-  ): IAutoMovieMotionFrameTargetProportional {
-    return { type: "proportional", of: MOUTH, y: { metres: gap }, facing, pitch };
-  }
 
   /**
    * Drink a dose from a small cup in the hand, and lower it.
@@ -169,7 +236,11 @@ export namespace AutoMovieMotionHumanHousehold {
   export function takeMedicine(p: ITakeMedicine): IAutoMovieMotionHumanPlay {
     const { cup, side, gap, tipDegrees, swallow, body, pace, manner } = p;
     /** Upright before the face, the drinking side of the rim to the mouth. */
-    const lips = (tilt: number) => beforeMouth(gap, { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: -1, z: 0 } }, tilt);
+    const lips = (tilt: number) => beforeMouth(
+      gap,
+      { y: { x: 0, y: 0, z: -1 }, z: { x: 0, y: -1, z: 0 } },
+      tilt,
+    );
     const gulp = ["gulp1", "gulp2", "gulp3", "gulp4"] as const;
     return workPlay({
       name: "takeMedicine", decisive: "tipped", ...(manner === undefined ? {} : { manner }),
@@ -239,17 +310,27 @@ export namespace AutoMovieMotionHumanHousehold {
 
   /** Release at the displayed grip velocity and relax the hand as the prop falls. */
   export function dropObject(p: IDropObject): IAutoMovieMotionHumanPlay {
-    return action("dropObject", "dropped", [
-      { name: "hold", length: p.holdSeconds, fixed: true, event: false },
-      { name: "dropped", length: p.openSeconds, fixed: true },
-    ], [
-      AutoMovieMotionHumanCustody.prepareLaunch({
-        prop: p.prop, sides: [p.side], time: "dropped", aim: { type: "inherit" },
-      }),
-      AutoMovieMotionHumanHand.shape({
-        side: p.side, start: "dropped", shape: "relaxed",
-      }),
-    ]);
+    return action(
+      "dropObject",
+      "dropped",
+      [
+        { name: "hold", length: p.holdSeconds, fixed: true, event: false },
+        { name: "dropped", length: p.openSeconds, fixed: true },
+      ],
+      [
+        AutoMovieMotionHumanCustody.prepareLaunch({
+          prop: p.prop,
+          sides: [p.side],
+          time: "dropped",
+          aim: { type: "inherit" },
+        }),
+        AutoMovieMotionHumanHand.shape({
+          side: p.side,
+          start: "dropped",
+          shape: "relaxed",
+        }),
+      ],
+    );
   }
 
   /** A face of a dish scrubbed with a sponge. */
@@ -345,7 +426,9 @@ export namespace AutoMovieMotionHumanHousehold {
    * @param props The dish, the sponge, the faces and the paces.
    * @returns The play. Water, foam and dirt are not shown.
    */
-  export function washAndDryDishes(props: IWashDishes): IAutoMovieMotionHumanPlay {
+  export function washAndDryDishes(
+    props: IWashDishes,
+  ): IAutoMovieMotionHumanPlay {
     const { dish, sponge, hand, faces, rinse, dry, rest, body, pace, manner } = props;
     const first: string = faces[0]!.site;
     const scrubs: readonly string[] = faces.map((_, i) => `scrubbed${i + 1}`);
@@ -353,8 +436,20 @@ export namespace AutoMovieMotionHumanHousehold {
     const ended: string = rest === undefined ? "back" : "dishDown";
     const dried: string = dry === undefined ? ended : "drying";
     const washed: string = rinse === undefined ? dried : "washed";
-    const held = (site: string, target: IAutoMovieMotionFrameTarget, start: string, end: string): IAutoMovieMotionHumanReach.IStage<string> => ({
-      type: "goal", start, end, goal: { effector: { type: "held", prop: dish, site }, target, align: "frame" },
+    const held = (
+      site: string,
+      target: IAutoMovieMotionFrameTarget,
+      start: string,
+      end: string,
+    ): IAutoMovieMotionHumanReach.IStage<string> => ({
+      type: "goal",
+      start,
+      end,
+      goal: {
+        effector: { type: "held", prop: dish, site },
+        target,
+        align: "frame",
+      },
     });
     const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = [
       ...faces.map(({ site, held: at }, i) => held(site, at, scrubs[i]!, `${scrubs[i]!}Left`)),
@@ -367,8 +462,13 @@ export namespace AutoMovieMotionHumanHousehold {
       beats: [
         handledBeat({
           name: "sponge", prop: sponge, hand, start: { type: "held" },
-          stops: faces.map(({ site, radius, turns, seconds }, i): handledBeat.IStop => {
-            const swing = (phase: number): IAutoMovieMotionHumanReachCourseStage.ICurve => ({ from: 0, waves: [{ amplitude: radius, turns, phase }] });
+          stops: faces.map((
+            { site, radius, turns, seconds },
+            i,
+          ): handledBeat.IStop => {
+            const swing = (
+              phase: number,
+            ): IAutoMovieMotionHumanReachCourseStage.ICurve => ({ from: 0, waves: [{ amplitude: radius, turns, phase }] });
             return {
               name: scrubs[i]!, seconds: i === 0 ? pace.approach : pace.turn, hold: seconds,
               move: {
@@ -408,14 +508,6 @@ export namespace AutoMovieMotionHumanHousehold {
 
   /** One piece of the work on a bed. */
   export type IBedStage = IDrawCover | ITuckCorner | IFluffPillow;
-
-  interface IBedWork {
-    /** The stem of the published instants, unlike that of any other stage. */
-    readonly name: string;
-
-    /** The trunk, the head, the face and the eyes during the stage; still when absent. */
-    readonly body?: besides.IBody;
-  }
 
   /** A cover drawn up by its edge with both hands and smoothed with both palms. */
   export interface IDrawCover extends IBedWork {
@@ -520,10 +612,13 @@ export namespace AutoMovieMotionHumanHousehold {
   export function makeBed(props: IMakeBed): IAutoMovieMotionHumanPlay {
     const { stages, manner } = props;
     return workPlay({
-      name: "makeBed", ...(manner === undefined ? {} : { manner }),
+      name: "makeBed",
+      ...(manner === undefined ? {} : { manner }),
       beats: stages.map((stage, i) => {
         const from: string = i === 0 ? "start" : `${stage.name}Reach`;
-        const after: string = i === stages.length - 1 ? "end" : `${stages[i + 1]!.name}Reach`;
+        const after: string = i === stages.length - 1
+          ? "end"
+          : `${stages[i + 1]!.name}Reach`;
         switch (stage.kind) {
           case "smoothSheet":
             return drawnCover(stage, from, after);
@@ -536,105 +631,28 @@ export namespace AutoMovieMotionHumanHousehold {
     });
   }
 
+  /** A place these metres before the mouth, turned with the head as `facing` states in the frame of the mouth. */
+  function beforeMouth(
+    gap: number, facing: IAutoMovieMotionFrameTargetProportional.IFacing, pitch: number,
+  ): IAutoMovieMotionFrameTargetProportional {
+    return {
+      type: "proportional",
+      of: MOUTH,
+      y: { metres: gap },
+      facing,
+      pitch,
+    };
+  }
+
+  interface IBedWork {
+    /** The stem of the published instants, unlike that of any other stage. */
+    readonly name: string;
+
+    /** The trunk, the head, the face and the eyes during the stage; still when absent. */
+    readonly body?: besides.IBody;
+  }
+
   const SIDES = ["left", "right"] as const;
-
-  /** Both hands on one thing over an instant and another one. */
-  function holders(grips: Readonly<Record<AutoMovieHumanSide, string>>, start: string, end: string) {
-    return SIDES.map((side) => ({ side, site: grips[side], start, end }));
-  }
-
-  /** A palm that strokes from a place to another one while it touches both. */
-  function swept(
-    side: AutoMovieHumanSide, { from, to }: Readonly<Record<"from" | "to", IAutoMovieMotionFrameTarget>>, count: number,
-    window: Readonly<Record<"start" | "at" | "end" | "back", string>>,
-  ): IAutoMovieMotionHumanOperand<string> {
-    const place = (target: IAutoMovieMotionFrameTarget) => ({ effector: { type: "hand", side, surface: "palm" }, target, align: "contact" }) as const;
-    return AutoMovieMotionHumanReach.arm<string>({
-      side, start: window.start, back: window.back,
-      stages: [
-        { type: "goal", start: window.at, touch: true, goal: place(from) },
-        { type: "stroke", start: window.at, end: window.end, count, stroke: { type: "between", from: place(from), to: place(to) } },
-      ],
-    });
-  }
-
-  /**
-   * @todo Waits for a soft thing that a hand carries by one of its own places while the rest
-   *   of it follows and lies down. Then the cover folds and spreads under the hands.
-   */
-  function drawnCover(stage: IDrawCover, from: string, after: string): IWorkBeat {
-    const { name, cover, grips, on, lying, drawn, sweeps, count, body, pace } = stage;
-    return {
-      phases: [
-        { name: from, length: pace.reach, event: false }, { name: `${name}Held`, length: pace.draw }, { name: `${name}Drawn`, length: pace.lay },
-        { name: `${name}Smoothing`, length: pace.sweep }, { name: `${name}Smoothed`, length: pace.withdraw },
-      ],
-      operations: [
-        AutoMovieMotionHumanCustody.share<string>({
-          prop: cover, frame: on, approach: "together", holders: holders(grips, `${name}Held`, `${name}Drawn`),
-          path: [{ time: `${name}Held`, pose: lying }, { time: `${name}Drawn`, pose: drawn }],
-        }),
-        ...SIDES.map((side) => swept(side, sweeps[side], count, {
-          start: `${name}Drawn`, at: `${name}Smoothing`, end: `${name}Smoothed`, back: after,
-        })),
-        ...besides({ ...body, start: from, reached: `${name}Held`, leave: `${name}Smoothed`, end: after }),
-      ],
-    };
-  }
-
-  /**
-   * @todo Waits for a yielding body that rises where a hand lifts it, and for a soft thing
-   *   that a hand pushes along. Then the mattress and the sheet follow the hands.
-   */
-  function tuckedCorner(stage: ITuckCorner, from: string, after: string): IWorkBeat {
-    const { name, hand, corner, push, count, body, pace } = stage;
-    const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    const palm = (target: IAutoMovieMotionFrameTarget) => ({ effector: { type: "hand", side: free, surface: "palm" }, target, align: "contact" }) as const;
-    return {
-      phases: [
-        { name: from, length: pace.reach, event: false }, { name: `${name}Taken`, length: pace.lift },
-        { name: `${name}Lifted`, length: pace.push }, { name: `${name}Tucked`, length: pace.withdraw },
-      ],
-      operations: [
-        AutoMovieMotionHumanReach.arm<string>({
-          side: free, start: from, back: after,
-          stages: [
-            { type: "goal", start: `${name}Taken`, touch: true, goal: palm(corner.taken) },
-            { type: "goal", start: `${name}Lifted`, end: `${name}Tucked`, goal: palm(corner.lifted) },
-          ],
-        }),
-        swept(hand, push, count, { start: from, at: `${name}Lifted`, end: `${name}Tucked`, back: after }),
-        ...besides({ ...body, start: from, reached: `${name}Taken`, leave: `${name}Tucked`, end: after }),
-      ],
-    };
-  }
-
-  function fluffedPillow(stage: IFluffPillow, from: string, after: string): IWorkBeat {
-    const { name, pillow, grips, on, poses, shakes, body, pace } = stage;
-    const rounds: readonly number[] = Array.from({ length: shakes }, (_, i) => i + 1);
-    /** The pillow goes down to the bed from the top of its last shake. */
-    const raised = (round: number): string => round === 0 ? `${name}Up` : `${name}Up${round}`;
-    return {
-      phases: [
-        { name: from, length: pace.reach, event: false }, { name: `${name}Held`, length: pace.raise },
-        ...rounds.flatMap((round) => [
-          { name: raised(round - 1), length: pace.shake }, { name: `${name}Down${round}`, length: pace.shake },
-        ]),
-        { name: raised(shakes), length: pace.lay }, { name: `${name}Laid`, length: pace.withdraw },
-      ],
-      operations: [
-        AutoMovieMotionHumanCustody.share<string>({
-          prop: pillow, frame: on, approach: "together", holders: holders(grips, `${name}Held`, `${name}Laid`),
-          path: [
-            { time: `${name}Held`, pose: poses.lying }, { time: raised(0), pose: poses.up },
-            ...rounds.flatMap((round) => [{ time: `${name}Down${round}`, pose: poses.down }, { time: raised(round), pose: poses.up }]),
-            { time: `${name}Laid`, pose: poses.laid },
-          ],
-        }),
-        ...besides({ ...body, start: from, reached: `${name}Held`, leave: `${name}Laid`, end: after }),
-      ],
-    };
-  }
 
   /** The parameters of {@link hangAndIronLaundry}. */
   export type ILaundryCare = IHang | IIron;
@@ -725,69 +743,10 @@ export namespace AutoMovieMotionHumanHousehold {
    * @param props The mode, the props, their places and the paces.
    * @returns The play. The garment keeps its form.
    */
-  export function hangAndIronLaundry(props: ILaundryCare): IAutoMovieMotionHumanPlay {
+  export function hangAndIronLaundry(
+    props: ILaundryCare,
+  ): IAutoMovieMotionHumanPlay {
     return props.mode === "hang" ? hung(props) : ironed(props);
-  }
-
-  function hung(props: IHang): IAutoMovieMotionHumanPlay {
-    const { hanger, hand, held, garment, threads, carries, rail, body, pace, manner } = props;
-    return workPlay({
-      name: "hangAndIronLaundry", decisive: "hung", ...(manner === undefined ? {} : { manner }),
-      beats: [
-        handledBeat({
-          name: "garment", prop: garment, hand: AutoMovieMotionHumanSide.other(hand), start: { type: "held" },
-          stops: threads.map(({ site, at: target }, i) => ({ name: `threaded${i + 1}`, seconds: pace.thread, move: { type: "at", site, target } })),
-          place: { target: { type: "mount", entity: hanger, site: carries }, seconds: pace.seat, withdraw: pace.clear },
-        }, "start", "lifting"),
-        {
-          phases: [{ name: "lifting", length: pace.lift, event: false }, { name: "hung", length: pace.withdraw }],
-          operations: [
-            AutoMovieMotionHumanCustody.place<string>({
-              prop: hanger, side: hand, target: rail, via: "hook", setback: 0, start: "start", time: "hung", end: "end",
-              stages: [{
-                type: "goal", start: "threaded1", end: "lifting", goal: { effector: { type: "held", prop: hanger, site: "hook" }, target: held, align: "frame" },
-              }],
-            }),
-            ...besides({ ...body, reached: "threaded1", leave: "hung" }),
-          ],
-        },
-      ],
-    });
-  }
-
-  function ironed(props: IIron): IAutoMovieMotionHumanPlay {
-    const { iron, hand, on, points, passes, flat, steam, rest, body, pace, manner } = props;
-    const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    return workPlay({
-      name: "hangAndIronLaundry", decisive: "ironing", ...(manner === undefined ? {} : { manner }),
-      beats: [
-        handledBeat({
-          name: "iron", prop: iron, hand, start: { type: "taken", grip: "handle", reach: pace.reach },
-          stops: [{
-            name: "ironing", seconds: pace.lay, hold: pace.iron,
-            ...(steam === undefined ? {} : { within: [{ name: "steaming", length: steam.seconds }, { name: "steamed", length: steam.after }] }),
-            move: { type: "trace", site: "soleplate", frame: on, points, rounds: passes, align: "contact" },
-          }],
-          place: { target: rest, via: "heelRest", seconds: pace.stand, withdraw: pace.withdraw },
-        }, "start", "end"),
-        {
-          phases: [],
-          operations: [
-            ...(flat === undefined ? [] : [AutoMovieMotionHumanReach.arm<string>({
-              side: free, back: "end", shape: "flat",
-              stages: [{
-                type: "goal", start: "ironTaken", end: "ironingLeft", touch: true,
-                goal: { effector: { type: "hand", side: free, surface: "palm" }, target: flat, align: "contact" },
-              }],
-            })]),
-            ...(steam === undefined ? [] : [AutoMovieMotionHumanHand.driveHeld<string>({
-              prop: iron, side: hand, by: { digit: "thumb", site: steam.button ?? "steamButtonPad" }, start: "ironing", time: "steaming", holdEnd: "steamed", end: "ironingLeft",
-            })]),
-            ...besides({ ...body, reached: "ironing", leave: "ironingLeft" }),
-          ],
-        },
-      ],
-    });
   }
 
   /** A plant that is watered. */
@@ -867,9 +826,13 @@ export namespace AutoMovieMotionHumanHousehold {
       beats: [
         handledBeat({
           name: "can", prop: can, hand, start: grip === undefined ? { type: "held" } : { type: "taken", grip, reach: pace.reach },
-          stops: plants.flatMap(({ name, at, gap, sweep, count, seconds }): readonly handledBeat.IStop[] => {
+          stops: plants.flatMap((
+            { name, at, gap, sweep, count, seconds },
+          ): readonly handledBeat.IStop[] => {
             /** The rose above the soil beside its middle, the can turned as it was. */
-            const rose = (x: number): IAutoMovieMotionFrameTargetProportional => {
+            const rose = (
+              x: number,
+            ): IAutoMovieMotionFrameTargetProportional => {
               const from: IAutoMovieMotionFrameTarget = { type: "proportional", of: at, x: { metres: x }, y: { metres: gap } };
               return { type: "proportional", of: { type: "site", entity: can, site: "roseHead" }, axes: "of", x: { from }, y: { from }, z: { from } };
             };
@@ -912,9 +875,264 @@ export namespace AutoMovieMotionHumanHousehold {
     readonly opposite?: string;
   }
 
+  /** Both hands on one thing over an instant and another one. */
+  function holders(
+    grips: Readonly<Record<AutoMovieHumanSide, string>>,
+    start: string,
+    end: string,
+  ) {
+    return SIDES.map((side) => ({ side, site: grips[side], start, end }));
+  }
+
+  /** A palm that strokes from a place to another one while it touches both. */
+  function swept(
+    side: AutoMovieHumanSide, { from, to }: Readonly<Record<"from" | "to", IAutoMovieMotionFrameTarget>>, count: number,
+    window: Readonly<Record<"start" | "at" | "end" | "back", string>>,
+  ): IAutoMovieMotionHumanOperand<string> {
+    const place = (target: IAutoMovieMotionFrameTarget) => ({
+      effector: { type: "hand", side, surface: "palm" },
+      target,
+      align: "contact",
+    }) as const;
+    return AutoMovieMotionHumanReach.arm<string>({
+      side,
+      start: window.start,
+      back: window.back,
+      stages: [
+        { type: "goal", start: window.at, touch: true, goal: place(from) },
+        {
+          type: "stroke",
+          start: window.at,
+          end: window.end,
+          count,
+          stroke: { type: "between", from: place(from), to: place(to) },
+        },
+      ],
+    });
+  }
+
+  /**
+   * @todo Waits for a soft thing that a hand carries by one of its own places while the rest
+   *   of it follows and lies down. Then the cover folds and spreads under the hands.
+   */
+  function drawnCover(
+    stage: IDrawCover,
+    from: string,
+    after: string,
+  ): IWorkBeat {
+    const { name, cover, grips, on, lying, drawn, sweeps, count, body, pace } = stage;
+    return {
+      phases: [
+        { name: from, length: pace.reach, event: false }, { name: `${name}Held`, length: pace.draw }, { name: `${name}Drawn`, length: pace.lay },
+        { name: `${name}Smoothing`, length: pace.sweep }, { name: `${name}Smoothed`, length: pace.withdraw },
+      ],
+      operations: [
+        AutoMovieMotionHumanCustody.share<string>({
+          prop: cover, frame: on, approach: "together", holders: holders(grips, `${name}Held`, `${name}Drawn`),
+          path: [{ time: `${name}Held`, pose: lying }, { time: `${name}Drawn`, pose: drawn }],
+        }),
+        ...SIDES.map((side) => swept(side, sweeps[side], count, {
+          start: `${name}Drawn`, at: `${name}Smoothing`, end: `${name}Smoothed`, back: after,
+        })),
+        ...besides({ ...body, start: from, reached: `${name}Held`, leave: `${name}Smoothed`, end: after }),
+      ],
+    };
+  }
+
+  /**
+   * @todo Waits for a yielding body that rises where a hand lifts it, and for a soft thing
+   *   that a hand pushes along. Then the mattress and the sheet follow the hands.
+   */
+  function tuckedCorner(
+    stage: ITuckCorner,
+    from: string,
+    after: string,
+  ): IWorkBeat {
+    const { name, hand, corner, push, count, body, pace } = stage;
+    const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
+    const palm = (target: IAutoMovieMotionFrameTarget) => ({
+      effector: { type: "hand", side: free, surface: "palm" },
+      target,
+      align: "contact",
+    }) as const;
+    return {
+      phases: [
+        { name: from, length: pace.reach, event: false },
+        { name: `${name}Taken`, length: pace.lift },
+        { name: `${name}Lifted`, length: pace.push },
+        { name: `${name}Tucked`, length: pace.withdraw },
+      ],
+      operations: [
+        AutoMovieMotionHumanReach.arm<string>({
+          side: free,
+          start: from,
+          back: after,
+          stages: [
+            {
+              type: "goal",
+              start: `${name}Taken`,
+              touch: true,
+              goal: palm(corner.taken),
+            },
+            {
+              type: "goal",
+              start: `${name}Lifted`,
+              end: `${name}Tucked`,
+              goal: palm(corner.lifted),
+            },
+          ],
+        }),
+        swept(hand, push, count, {
+          start: from,
+          at: `${name}Lifted`,
+          end: `${name}Tucked`,
+          back: after,
+        }),
+        ...besides({ ...body, start: from, reached: `${name}Taken`, leave: `${name}Tucked`, end: after }),
+      ],
+    };
+  }
+
+  function fluffedPillow(
+    stage: IFluffPillow,
+    from: string,
+    after: string,
+  ): IWorkBeat {
+    const { name, pillow, grips, on, poses, shakes, body, pace } = stage;
+    const rounds: readonly number[] = Array.from(
+      { length: shakes },
+      (_, i) => i + 1,
+    );
+    /** The pillow goes down to the bed from the top of its last shake. */
+    const raised = (round: number): string => round === 0
+      ? `${name}Up`
+      : `${name}Up${round}`;
+    return {
+      phases: [
+        { name: from, length: pace.reach, event: false }, { name: `${name}Held`, length: pace.raise },
+        ...rounds.flatMap((round) => [
+          { name: raised(round - 1), length: pace.shake }, { name: `${name}Down${round}`, length: pace.shake },
+        ]),
+        { name: raised(shakes), length: pace.lay }, { name: `${name}Laid`, length: pace.withdraw },
+      ],
+      operations: [
+        AutoMovieMotionHumanCustody.share<string>({
+          prop: pillow, frame: on, approach: "together", holders: holders(grips, `${name}Held`, `${name}Laid`),
+          path: [
+            { time: `${name}Held`, pose: poses.lying }, { time: raised(0), pose: poses.up },
+            ...rounds.flatMap((round) => [{ time: `${name}Down${round}`, pose: poses.down }, { time: raised(round), pose: poses.up }]),
+            { time: `${name}Laid`, pose: poses.laid },
+          ],
+        }),
+        ...besides({ ...body, start: from, reached: `${name}Held`, leave: `${name}Laid`, end: after }),
+      ],
+    };
+  }
+
+  function hung(props: IHang): IAutoMovieMotionHumanPlay {
+    const { hanger, hand, held, garment, threads, carries, rail, body, pace, manner } = props;
+    return workPlay({
+      name: "hangAndIronLaundry",
+      decisive: "hung",
+      ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat(
+          {
+            name: "garment",
+            prop: garment,
+            hand: AutoMovieMotionHumanSide.other(hand),
+            start: { type: "held" },
+            stops: threads.map(({ site, at: target }, i) => ({
+              name: `threaded${i + 1}`,
+              seconds: pace.thread,
+              move: { type: "at", site, target },
+            })),
+            place: {
+              target: { type: "mount", entity: hanger, site: carries },
+              seconds: pace.seat,
+              withdraw: pace.clear,
+            },
+          },
+          "start",
+          "lifting",
+        ),
+        {
+          phases: [
+            { name: "lifting", length: pace.lift, event: false },
+            { name: "hung", length: pace.withdraw },
+          ],
+          operations: [
+            AutoMovieMotionHumanCustody.place<string>({
+              prop: hanger,
+              side: hand,
+              target: rail,
+              via: "hook",
+              setback: 0,
+              start: "start",
+              time: "hung",
+              end: "end",
+              stages: [
+                {
+                  type: "goal",
+                  start: "threaded1",
+                  end: "lifting",
+                  goal: {
+                    effector: { type: "held", prop: hanger, site: "hook" },
+                    target: held,
+                    align: "frame",
+                  },
+                },
+              ],
+            }),
+            ...besides({ ...body, reached: "threaded1", leave: "hung" }),
+          ],
+        },
+      ],
+    });
+  }
+
+  function ironed(props: IIron): IAutoMovieMotionHumanPlay {
+    const { iron, hand, on, points, passes, flat, steam, rest, body, pace, manner } = props;
+    const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
+    return workPlay({
+      name: "hangAndIronLaundry", decisive: "ironing", ...(manner === undefined ? {} : { manner }),
+      beats: [
+        handledBeat({
+          name: "iron", prop: iron, hand, start: { type: "taken", grip: "handle", reach: pace.reach },
+          stops: [{
+            name: "ironing", seconds: pace.lay, hold: pace.iron,
+            ...(steam === undefined ? {} : { within: [{ name: "steaming", length: steam.seconds }, { name: "steamed", length: steam.after }] }),
+            move: { type: "trace", site: "soleplate", frame: on, points, rounds: passes, align: "contact" },
+          }],
+          place: { target: rest, via: "heelRest", seconds: pace.stand, withdraw: pace.withdraw },
+        }, "start", "end"),
+        {
+          phases: [],
+          operations: [
+            ...(flat === undefined ? [] : [AutoMovieMotionHumanReach.arm<string>({
+              side: free, back: "end", shape: "flat",
+              stages: [{
+                type: "goal", start: "ironTaken", end: "ironingLeft", touch: true,
+                goal: { effector: { type: "hand", side: free, surface: "palm" }, target: flat, align: "contact" },
+              }],
+            })]),
+            ...(steam === undefined ? [] : [AutoMovieMotionHumanHand.driveHeld<string>({
+              prop: iron, side: hand, by: { digit: "thumb", site: steam.button ?? "steamButtonPad" }, start: "ironing", time: "steaming", holdEnd: "steamed", end: "ironingLeft",
+            })]),
+            ...besides({ ...body, reached: "ironing", leave: "ironingLeft" }),
+          ],
+        },
+      ],
+    });
+  }
+
   /** The curtain, the blinds and the window of the archetypes. A thing of one's own states its {@link ICovering}. */
   export const COVERINGS = {
-    curtain: { articulation: "track", handle: "leftDrawEdge", opposite: "rightDrawEdge" },
+    curtain: {
+      articulation: "track",
+      handle: "leftDrawEdge",
+      opposite: "rightDrawEdge",
+    },
     curtainWand: { articulation: "track", handle: "wand" },
     blindsTilt: { articulation: "slatTilt", handle: "tiltWand" },
     blindsLift: { articulation: "cordPull", handle: "liftCord" },
@@ -923,26 +1141,6 @@ export namespace AutoMovieMotionHumanHousehold {
 
   /** The parameters of {@link operateCurtainsAndWindow}. */
   export type IWindowWork = ICoveringWork | ICurtainWork;
-
-  interface ICoveringShared extends IAutoMovieMotionHumanTemplateParams {
-    readonly prop: string;
-    readonly hand: AutoMovieHumanSide;
-
-    /**
-     * The pulls or turns in order: how far the joint is then from where it stood as the
-     * action was entered, in degrees or metres, or `rest` for its own zero; and the
-     * seconds of the way and of a rest after it, each longer than 0.
-     *
-     * @minItems 1
-     */
-    readonly travels: readonly { readonly travel: number | "rest"; readonly seconds: number; readonly hold?: number }[];
-
-    /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
-    readonly body?: besides.IBody;
-
-    /** Seconds to the handle, on it at the end and back. Each is longer than 0. */
-    readonly pace: Readonly<Record<"reach" | "settle" | "withdraw", number>>;
-  }
 
   /** A sash, a blind or a curtain on its wand, worked by one hand. */
   export interface ICoveringWork extends ICoveringShared {
@@ -975,10 +1173,14 @@ export namespace AutoMovieMotionHumanHousehold {
    * @param props The thing, its travels and the paces.
    * @returns The play. The joint stays where the last travel left it.
    */
-  export function operateCurtainsAndWindow(props: IWindowWork): IAutoMovieMotionHumanPlay {
+  export function operateCurtainsAndWindow(
+    props: IWindowWork,
+  ): IAutoMovieMotionHumanPlay {
     const { prop, hand, kind, both, palm, travels, body, pace, manner } = props;
     const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(hand);
-    const { articulation, handle, opposite }: ICovering = typeof kind === "string" ? COVERINGS[kind] : kind;
+    const { articulation, handle, opposite }: ICovering = typeof kind === "string"
+      ? COVERINGS[kind]
+      : kind;
     return workPlay({
       name: "operateCurtainsAndWindow", decisive: "moved1", ...(manner === undefined ? {} : { manner }),
       beats: [
@@ -1035,15 +1237,6 @@ export namespace AutoMovieMotionHumanHousehold {
     dwellSeconds: number;
     /** Seconds to open the hand and pull it clear. */
     retractSeconds: number;
-  }
-
-  /** What each of the short acts at the sink, the board and the mouth takes. */
-  interface IShortAct extends IAutoMovieMotionHumanTemplateParams {
-    /** The hand that holds the thing as the act opens and keeps it. */
-    readonly side: AutoMovieHumanSide;
-
-    /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
-    readonly body?: besides.IBody;
   }
 
   /** The parameters of {@link washDish}. */
@@ -1145,5 +1338,34 @@ export namespace AutoMovieMotionHumanHousehold {
     holdSeconds: number;
     /** Seconds to relax the hand after release. */
     openSeconds: number;
+  }
+
+  interface ICoveringShared extends IAutoMovieMotionHumanTemplateParams {
+    readonly prop: string;
+    readonly hand: AutoMovieHumanSide;
+
+    /**
+     * The pulls or turns in order: how far the joint is then from where it stood as the
+     * action was entered, in degrees or metres, or `rest` for its own zero; and the
+     * seconds of the way and of a rest after it, each longer than 0.
+     *
+     * @minItems 1
+     */
+    readonly travels: readonly { readonly travel: number | "rest"; readonly seconds: number; readonly hold?: number }[];
+
+    /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
+    readonly body?: besides.IBody;
+
+    /** Seconds to the handle, on it at the end and back. Each is longer than 0. */
+    readonly pace: Readonly<Record<"reach" | "settle" | "withdraw", number>>;
+  }
+
+  /** What each of the short acts at the sink, the board and the mouth takes. */
+  interface IShortAct extends IAutoMovieMotionHumanTemplateParams {
+    /** The hand that holds the thing as the act opens and keeps it. */
+    readonly side: AutoMovieHumanSide;
+
+    /** The trunk, the head, the face and the eyes meanwhile; still when absent. */
+    readonly body?: besides.IBody;
   }
 }

@@ -6,15 +6,6 @@ import { HELMET_COVER } from "./HELMET_COVER";
 import type { IArmourShell } from "./IArmourShell";
 import { armourPadding } from "./armourPadding";
 
-type Arc = IAutoMovieModelShapeTube.IArc;
-
-/** Turn of one flat face of a helmet, degrees. */
-const FACET: number = 22.5;
-
-/** Flat faces over an arc, at least one. */
-const facets = ({ from, to }: Arc): number =>
-  Math.max(1, Math.round((to - from) / FACET));
-
 /**
  * A full crown over the selected record's eye and jaw openings, with the visor
  * of a model that has one on a pin at each temple.
@@ -85,10 +76,7 @@ export function declareHelmet(
     { id: "visor-left", side: 1, middle: 0 },
     { id: "visor-right", side: -1, middle: 180 },
   ] as const;
-  const moving = [
-    "visor",
-    ...temples.flatMap(({ id }) => [id, `${id}-pin`]),
-  ];
+  const moving = ["visor", ...temples.flatMap(({ id }) => [id, `${id}-pin`])];
   return {
     parts: [
       ...shells.flatMap(({ cover, radii, when }) => [
@@ -179,3 +167,12 @@ export function declareHelmet(
     })),
   };
 }
+
+type Arc = IAutoMovieModelShapeTube.IArc;
+
+/** Turn of one flat face of a helmet, degrees. */
+const FACET: number = 22.5;
+
+/** Flat faces over an arc, at least one. */
+const facets = ({ from, to }: Arc): number =>
+  Math.max(1, Math.round((to - from) / FACET));

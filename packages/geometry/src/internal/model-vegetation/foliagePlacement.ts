@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelShapeFoliage, IAutoMovieModelShapePattern, IAutoMovieTransform,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelShapeFoliage,
+  IAutoMovieModelShapePattern,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
@@ -10,7 +13,9 @@ import { foliageCover } from "./foliageCover";
 
 /** Measure placement once. Each blade then needs only its ordinal and its own random coordinates. */
 export function foliagePlacement(
-  place: IAutoMovieModelShapeFoliage["place"], area: number, part: (id: string) => IModelPlacement,
+  place: IAutoMovieModelShapeFoliage["place"], area: number, part: (
+    id: string,
+  ) => IModelPlacement,
   anchor: (a: IAutoMovieModelAnchor) => IAutoMovieTransform,
 ): {
   frame: IAutoMovieTransform; count: number; unit: number;
@@ -20,39 +25,83 @@ export function foliagePlacement(
 } {
   if (place.type === "rosette") {
     const { count, pitch, divergence, radius, size } = place;
-    if (radius.inner < 0 || radius.outer < 0 || (size?.inner ?? 1) <= 0 || (size?.outer ?? 1) <= 0)
+    if (
+      radius.inner < 0 ||
+      radius.outer < 0 ||
+      (size?.inner ??
+      1) <= 0 ||
+      (size?.outer ??
+      1) <= 0
+    )
       throw new RangeError("Invalid rosette radius or size");
     const frame = identity();
-    return { frame: anchor(place.at), count, unit: 1, read(i) {
-      const t = count === 1 ? 0 : i / (count - 1);
-      const value = ({ inner, outer }: IAutoMovieModelShapePattern.ISpread): number => inner + (outer - inner) * t;
-      return { frame, pitch: value(pitch), turn: divergence * i, radius: value(radius), size: size ? value(size) : 1 };
-    } };
+    return {
+      frame: anchor(place.at),
+      count,
+      unit: 1,
+      read(i) {
+        const t = count === 1 ? 0 : i / (count - 1);
+        const value = (
+          { inner, outer }: IAutoMovieModelShapePattern.ISpread,
+        ): number => inner + (outer - inner) * t;
+        return {
+          frame,
+          pitch: value(pitch),
+          turn: divergence * i,
+          radius: value(radius),
+          size: size ? value(size) : 1,
+        };
+      },
+    };
   }
   const support = part(place.part);
   const frame = support.frame;
   const common = { pitch: place.pitch, radius: 0, size: 1 };
   if (place.type === "cover") {
     const cover = foliageCover(support, place.index, area);
-    return { frame, count: cover.count, unit: 1, read(i, u, v) {
-      return { ...common, frame: cover.at(i, u, v), turn: 360 * i * (3 - Math.sqrt(5)) / 2 };
-    } };
+    return {
+      frame,
+      count: cover.count,
+      unit: 1,
+      read(i, u, v) {
+        return {
+          ...common,
+          frame: cover.at(i, u, v),
+          turn: 360 * i * (3 - Math.sqrt(5)) / 2,
+        };
+      },
+    };
   }
   const twigs = support.forms[0]?.twigs;
   const { start, count } = place;
-  if (!twigs || start < 0 || start >= 1 || !Number.isSafeInteger(count) || count <= 0)
+  if (
+    !twigs ||
+    start < 0 ||
+    start >= 1 ||
+    !Number.isSafeInteger(count) ||
+    count <= 0
+  )
     throw new RangeError("Leaves need a growth and valid insertion positions");
-  return { frame, count: twigs.branches.length * count, unit: place.scaled ? twigs.scale : 1, read(i, u, v) {
-    const twig = twigs.branches[Math.floor(i / count)]!;
-    const j = i % count;
-    const address = (start + (1 - start) * ((j + u) / count)) * (twig.length - 1);
-    const k = Math.min(Math.floor(address), twig.length - 2);
-    const a = twig[k]!;
-    const b = twig[k + 1]!;
-    const t = address - k;
-    return { ...common, turn: 360 * (j + v) / count, frame: of(
-      add(a.translation, scale(subtract(b.translation, a.translation), t)),
-      prepareSlerp(a.rotation, b.rotation)(t),
-    ) };
-  } };
+  return {
+    frame,
+    count: twigs.branches.length * count,
+    unit: place.scaled ? twigs.scale : 1,
+    read(i, u, v) {
+      const twig = twigs.branches[Math.floor(i / count)]!;
+      const j = i % count;
+      const address = (start + (1 - start) * ((j + u) / count)) * (twig.length - 1);
+      const k = Math.min(Math.floor(address), twig.length - 2);
+      const a = twig[k]!;
+      const b = twig[k + 1]!;
+      const t = address - k;
+      return {
+        ...common,
+        turn: 360 * (j + v) / count,
+        frame: of(
+          add(a.translation, scale(subtract(b.translation, a.translation), t)),
+          prepareSlerp(a.rotation, b.rotation)(t),
+        ),
+      };
+    },
+  };
 }

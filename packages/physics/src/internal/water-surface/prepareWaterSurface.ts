@@ -70,7 +70,9 @@ export function prepareWaterSurface(
         "Give a choppiness from zero to one.",
         { type: "range", minimum: 0, maximum: 1, unit: "ratio" },
       );
-    const inverseScale: number = AutoMovieGeometryGravity.STANDARD / windSpeed / windSpeed;
+    const inverseScale: number = AutoMovieGeometryGravity.STANDARD /
+      windSpeed /
+      windSpeed;
     const highest: number = (2 * Math.PI) / sea.shortest;
     // The Phillips exponential rounds to zero below this band.
     const lowest: number = inverseScale / Math.sqrt(746);
@@ -112,7 +114,10 @@ export function prepareWaterSurface(
       });
     }
     // The summed slope can overflow for an extreme wind sea.
-    if (waves.length === 0 || AutoMovieGeometryMath.overflowsBinary64(totalSlope))
+    if (
+      waves.length === 0 ||
+      AutoMovieGeometryMath.overflowsBinary64(totalSlope)
+    )
       return refuseWaterSurface("spectrum", "wind", windSpeed, "Give a wind sea with representable energy and slopes.");
     const factor: number = choppiness / Math.max(1, 2 * totalSlope);
     for (const wave of waves) wave.steepness *= factor;

@@ -3,8 +3,6 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-const SMALL_HALF_ANGLE_SQUARED: number = 1e-5;
-
 /**
  * Exponential map from an axis-angle vector `r` (radians) to a unit quaternion,
  * using degree-2 even-polynomial Taylor series for `h^2 = 0.25 * ||r||^2 <= 1e-5`
@@ -31,3 +29,5 @@ export function fromAxisAngleVector(
   const w: number = Math.cos(h);
   return { x: s * rx, y: s * ry, z: s * rz, w };
 }
+
+const SMALL_HALF_ANGLE_SQUARED: number = 1e-5;

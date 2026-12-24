@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 /** One stay of a hand at its work, in film seconds. */
@@ -26,5 +26,8 @@ export interface IHandVisit {
   /** The instants whose poses bound every other one of the work. */
   readonly decisive: readonly number[];
   /** Where the working frame lies. */
-  place(instant: Reader.IInstant, owner: Reader.ISubject): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
+  place(
+    instant: Reader.IInstant,
+    owner: Reader.ISubject,
+  ): IAutoMovieResult<Frame, IAutoMovieCompilerFinding, null>;
 }

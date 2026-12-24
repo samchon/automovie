@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createBookcaseArchetype } from "../../internal/storage-mechanisms/createBookcaseArchetype";
 import type { AutoMovieArchetypeStorage } from "./AutoMovieArchetypeStorage";
 

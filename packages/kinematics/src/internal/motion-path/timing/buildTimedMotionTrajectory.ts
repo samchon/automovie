@@ -43,7 +43,9 @@ export function buildTimedMotionTrajectory(
   samples.forEach(({ time }, i: number): void => {
     const previous: number | undefined = times.at(-1);
     times.push(time);
-    if (!Number.isFinite(time) || (previous !== undefined && !(time > previous && Number.isFinite(time - previous))))
+    if (
+      !Number.isFinite(time) || (previous !== undefined && !(time > previous && Number.isFinite(time - previous)))
+    )
       errors.push(
         readMotionTrajectoryError(
           `samples[${i}].time`,
@@ -452,7 +454,9 @@ export function buildTimedMotionTrajectory(
     const yaw: IAutoMovieQuaternion = yawed(facing.heading);
     const climb: number = facing.climb;
     const distance: number = distanceAt(t);
-    const speed: number = uniform ? lineSpeed : AutoMovieGeometryVector3.length(v);
+    const speed: number = uniform
+      ? lineSpeed
+      : AutoMovieGeometryVector3.length(v);
     const curvature: number = curvatureOf(at);
     // κ = c / g³ with c = (a × v)_y and g the ground speed, so with P = (v ·
     // a)_ground = g g', κ' = c' / g³ − 3 c P / g⁵ and κ'' = c'' / g³ − 6 c' P

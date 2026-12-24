@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import { SEESAW_UNITS } from "../../../internal/mounted-fixtures/SEESAW_UNITS";
-import { declareSeesawBeam } from "../../../internal/mounted-fixtures/declareSeesawBeam";
 import { declareSeesaw } from "../../../internal/mounted-fixtures/declareSeesaw";
+import { declareSeesawBeam } from "../../../internal/mounted-fixtures/declareSeesawBeam";
 
 /** Constructs the seesaw archetype from its recipe. */
 export namespace AutoMovieArchetypeSeesaw {

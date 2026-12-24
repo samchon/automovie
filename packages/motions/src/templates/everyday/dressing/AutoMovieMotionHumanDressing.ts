@@ -11,8 +11,8 @@ import type {
 
 import { reachLength } from "../../../internal/play/reachLength";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 
 /** Action templates for dressing. */
 export namespace AutoMovieMotionHumanDressing {
@@ -33,11 +33,21 @@ export namespace AutoMovieMotionHumanDressing {
     },
   ): IAutoMovieMotionHumanPlay {
     const { hand, duration, approach, recover, ...fixture } = p;
-    const by: IAutoMovieMotionHumanSideRule = { type: "dominant", limb: "hand" };
-    const target = p.fastener.type === "button" ? p.fastener.button : p.fastener.pull[0];
+    const by: IAutoMovieMotionHumanSideRule = {
+      type: "dominant",
+      limb: "hand",
+    };
+    const target = p.fastener.type === "button"
+      ? p.fastener.button
+      : p.fastener.pull[0];
     function stroke(side: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
       return AutoMovieMotionHumanHand.fasten<string>({
-        ...fixture, side, start: "start", time: "stroke", holdEnd: "relax", end: "end",
+        ...fixture,
+        side,
+        start: "start",
+        time: "stroke",
+        holdEnd: "relax",
+        end: "end",
       });
     }
     function length(
@@ -45,12 +55,19 @@ export namespace AutoMovieMotionHumanDressing {
       authored: IAutoMovieMotionHumanReachTiming | undefined,
     ): IAutoMovieMotionHumanPhases.Length {
       if (typeof authored === "number") return authored;
-      function travel(side: AutoMovieHumanSide): IAutoMovieMotionHumanPhases.Length {
+      function travel(
+        side: AutoMovieHumanSide,
+      ): IAutoMovieMotionHumanPhases.Length {
         const reach = AutoMovieMotionHumanReach.travel({
-          side, limb: side === "left" ? "leftArm" : "rightArm", target,
+          side,
+          limb: side === "left" ? "leftArm" : "rightArm",
+          target,
           effector: { type: "hand", side, surface: "wrist" },
         });
-        return reachLength(authored, type === "aimed" ? { type, reach, target: 0 } : { type, reach });
+        return reachLength(
+          authored,
+          type === "aimed" ? { type, reach, target: 0 } : { type, reach },
+        );
       }
       return hand === undefined
         ? { type: "sided", by, left: travel("left"), right: travel("right") }
@@ -59,27 +76,46 @@ export namespace AutoMovieMotionHumanDressing {
     return {
       name: "fasten",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: {
           decisive: "fastened",
-          interrupts: { any: [{ window: { start: "relax", end: 1 }, kind: "inertialize", entry: 0 }] },
+          interrupts: {
+            any: [
+              {
+                window: { start: "relax", end: 1 },
+                kind: "inertialize",
+                entry: 0,
+              },
+            ],
+          },
         },
       },
       binding: {
         timing: {
           phases: [
-            { name: "approach", length: length("aimed", approach), event: false },
+            {
+              name: "approach",
+              length: length("aimed", approach),
+              event: false,
+            },
             { name: "stroke", length: duration },
             { name: "relax", length: length("transport", recover) },
           ],
           names: { stroke: "pinched", relax: "fastened" },
         },
         groups: {
-          work: [hand === undefined
-            ? AutoMovieMotionHumanReach.side(by, stroke("left"), stroke("right"))
-            : stroke(hand)],
+          work: [
+            hand === undefined
+              ? AutoMovieMotionHumanReach.side(
+                  by,
+                  stroke("left"),
+                  stroke("right"),
+                )
+              : stroke(hand),
+          ],
         },
       },
     };
@@ -123,7 +159,8 @@ export namespace AutoMovieMotionHumanDressing {
     return {
       name: "separatingZip",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered(),
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: { decisive: finish },
@@ -138,9 +175,15 @@ export namespace AutoMovieMotionHumanDressing {
           ],
         },
         groups: {
-          work: [AutoMovieMotionHumanHand.separatingZip<string>({
-            ...fixture, start: "start", first, transfer, finish,
-          })],
+          work: [
+            AutoMovieMotionHumanHand.separatingZip<string>({
+              ...fixture,
+              start: "start",
+              first,
+              transfer,
+              finish,
+            }),
+          ],
         },
       },
     };

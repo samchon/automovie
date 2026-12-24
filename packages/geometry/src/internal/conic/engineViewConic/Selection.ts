@@ -1,6 +1,5 @@
 import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
-
 /** Numeric branch data shared before either reader inverts. */
 export interface Selection {
   /** Original quarter. */

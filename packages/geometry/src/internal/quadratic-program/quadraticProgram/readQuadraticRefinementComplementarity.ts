@@ -1,6 +1,5 @@
 import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
 
-
 /**
  * Complementarity of a row value and multiplier.
  *

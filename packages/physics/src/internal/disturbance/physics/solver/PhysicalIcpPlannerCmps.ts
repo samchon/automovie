@@ -15,7 +15,6 @@ export namespace PhysicalIcpPlannerCmps {
     polygon: readonly PhysicalPlanarPolygon.IPoint[];
   }
 
-
   /** The pivot parameters. */
   export interface IParameters {
     /** The entry pivot's forward and inside offset from the centroid, m. */
@@ -44,7 +43,6 @@ export namespace PhysicalIcpPlannerCmps {
     chicken: number;
   }
 
-
   /** Prepared entry pivot and the exit pivot toward a particular landing. */
   export interface IPreparedStep {
     /** The entry pivot on the floor. */
@@ -54,7 +52,6 @@ export namespace PhysicalIcpPlannerCmps {
     exit(upcoming: PhysicalIcpPlannerTools.IFloor):
       PhysicalIcpPlannerTools.IFloor;
   }
-
 
   /** A closed interval. */
   export interface IBounds {

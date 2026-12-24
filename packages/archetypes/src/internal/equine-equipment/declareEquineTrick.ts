@@ -12,7 +12,9 @@ import { placeEquineBeside } from "./placeEquineBeside";
  * handhold on each side of it, a foot strap hanging on each side for the drags
  * and a hippodrome strap across the seat that a standing rider's feet go under.
  */
-export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackForm {
+export function declareEquineTrick(
+  d: IEquineTackProps<"trick">,
+): IEquineTackForm {
   const { deck, gripRise, gripRadius } = d.fit.tree;
   const own = d.fit.trick;
   const { horn, strap, hippodrome } = d.trick;
@@ -29,7 +31,11 @@ export function declareEquineTrick(d: IEquineTackProps<"trick">): IEquineTackFor
   const place = (x: number, y: number, z: number) =>
     placeEquineBack(d.saddleBehind, { x, y, z });
   const hang = (sign: number, y: number) =>
-    placeEquineBeside(placeEquineBack(d.saddleBehind, { y, z: pommel }), sign, own.clear);
+    placeEquineBeside(
+      placeEquineBack(d.saddleBehind, { y, z: pommel }),
+      sign,
+      own.clear,
+    );
   return {
     parts: declareBars([
       {

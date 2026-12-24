@@ -29,11 +29,14 @@ export function readSubjectRange(
       "boundingSphere" in mesh
         ? (mesh as THREE.Mesh & { boundingSphere: THREE.Sphere | null; computeBoundingSphere: () => void })
         : mesh.geometry;
-    if (mesh.frustumCulled && bounded.boundingSphere === null) bounded.computeBoundingSphere();
+    if (mesh.frustumCulled && bounded.boundingSphere === null)
+      bounded.computeBoundingSphere();
     const reach: ICameraOcclusionDrawRange | undefined =
       mesh.frustumCulled && bounded.boundingSphere !== null
         ? projectRange(
-            sphere.copy(bounded.boundingSphere).applyMatrix4(mesh.matrixWorld).getBoundingBox(box),
+            sphere.copy(bounded.boundingSphere).applyMatrix4(mesh.matrixWorld).getBoundingBox(
+              box,
+            ),
             projection,
           )
         : undefined;

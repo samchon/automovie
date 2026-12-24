@@ -105,7 +105,9 @@ export namespace AutoMovieKinematicsMeetingTime {
    *
    * It reads no rig. The cost grows with the pieces of the target's curve.
    */
-  export function find(props: IProps): IAutoMovieStagingResult<IMeeting, IMeeting> {
+  export function find(
+    props: IProps,
+  ): IAutoMovieStagingResult<IMeeting, IMeeting> {
     return findMeeting(props);
   }
 }

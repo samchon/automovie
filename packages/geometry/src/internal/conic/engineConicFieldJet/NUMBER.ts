@@ -1,6 +1,5 @@
 import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
 
-
 /** Scalar algebra with ordinary `Math` semantics. */
 export const NUMBER: IAutoMovieConicFieldJet.IAlgebra<number> = {
   /** Identity primal reading. */

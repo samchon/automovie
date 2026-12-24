@@ -8,11 +8,6 @@ import type { AutoMovieArchetypeTabletopSocialProps } from "../../models/props/h
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 
-type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
 /**
  * Cards lying flat one on another from the floor up, their long edges along
  * `+Z` and their backs up: `card0` is the lowest and `back0` its back.
@@ -80,3 +75,8 @@ export function declareStackedCards(cards: number): {
     ]),
   };
 }
+type Dimension = AutoMovieArchetypeTabletopSocialProps.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

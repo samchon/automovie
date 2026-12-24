@@ -228,7 +228,8 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /** The brush's parameters. */
   export interface IBrushParams
-    extends Record<BrushDimension, number>,
+    extends
+      Record<BrushDimension, number>,
       Partial<Record<BrushOpenDimension, number>> {
     /** Selects the brush. */
     kind: "makeupBrush";
@@ -242,7 +243,8 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /** The mascara tube's parameters. */
   export interface IMascaraTubeParams
-    extends Record<MascaraTubeDimension, number>,
+    extends
+      Record<MascaraTubeDimension, number>,
       Partial<Record<MascaraTubeOpenDimension, number>> {
     /** Selects the mascara tube. */
     kind: "mascaraTube";
@@ -256,7 +258,8 @@ export namespace AutoMovieArchetypeMakeupItem {
 
   /** The mascara wand's parameters. */
   export interface IMascaraWandParams
-    extends Record<MascaraWandDimension, number>,
+    extends
+      Record<MascaraWandDimension, number>,
       Partial<Record<MascaraWandOpenDimension, number>> {
     /** Selects the mascara wand. */
     kind: "mascaraWand";

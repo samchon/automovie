@@ -9,9 +9,6 @@ import { playedNodes } from "../../internal/export/playedNodes";
 import { playedRadii } from "../../internal/export/playedRadii";
 import type { IExportPlay } from "./IExportPlay";
 
-/** Half a millimetre, below what a film at any distance of its camera shows. */
-const BOUND: number = 0.0005;
-
 /**
  * Read a moving skinned model at every probe and make its files on demand.
  *
@@ -30,7 +27,11 @@ export function prepareExportPlay(
   const vertices: number[] = [];
   for (const seconds of probes) {
     const frame: IPlayedModel.IFrame = played.read(seconds);
-    nodes.push(playedNodes(played, frame).map((world: THREE.Matrix4): number[] => world.toArray()));
+    nodes.push(
+      playedNodes(played, frame).map((world: THREE.Matrix4): number[] =>
+        world.toArray(),
+      ),
+    );
     for (const value of skin(seconds, frame)) vertices.push(value);
   }
   return {
@@ -46,3 +47,6 @@ export function prepareExportPlay(
       deliverPlayed(played, clip, format, recipient),
   };
 }
+
+/** Half a millimetre, below what a film at any distance of its camera shows. */
+const BOUND: number = 0.0005;

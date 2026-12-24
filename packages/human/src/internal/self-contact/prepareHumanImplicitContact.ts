@@ -1,7 +1,7 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryImplicitSkinning,
   AutoMovieGeometryMeshInspectionOperations as Inspection,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidBone,
@@ -19,6 +19,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
+import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import type { IHumanContactBakeContext } from "./IHumanContactBakeContext";
 import type { IHumanContactBakeJob } from "./IHumanContactBakeJob";
 import type { IHumanContactFieldTask } from "./IHumanContactFieldTask";
@@ -27,8 +29,6 @@ import type { IHumanContactSampleRequest } from "./IHumanContactSampleRequest";
 import type { IHumanContactSampleResult } from "./IHumanContactSampleResult";
 import type { IHumanImplicitContact } from "./IHumanImplicitContact";
 import type { IHumanWorkDivision } from "./IHumanWorkDivision";
-import { skinShapeSteps } from "../skin-rig/archive/skinShapeSteps";
-import { HUMAN_CONTACT_WORK } from "./HUMAN_CONTACT_WORK";
 import { prepareHumanContactMirror } from "./prepareHumanContactMirror";
 import { readHumanSelfContactRegions } from "./readHumanSelfContactRegions";
 
@@ -277,7 +277,9 @@ export function prepareHumanImplicitContact(input: {
   ) => IHumanContactSampleResult[] = work("contactSample", bakeContext);
   function bakeJobs(indices: readonly number[]): void {
     AutoMovieGeometryImplicitSkinning.bakeInBetweensBatch(
-      indices.map((index: number): AutoMovieGeometryImplicitSkinning.IInBetweenSpec => ({
+      indices.map((
+        index: number,
+      ): AutoMovieGeometryImplicitSkinning.IInBetweenSpec => ({
         from: 0,
         to: jobs[index]!.limit,
         tolerance: TOLERANCE,
@@ -319,7 +321,12 @@ export function prepareHumanImplicitContact(input: {
   });
   const probed: IHumanContactSampleResult[] = evaluate(
     copies.flatMap(({ index, kept, probes }): IHumanContactSampleRequest[] =>
-      probes.map((at: number): IHumanContactSampleRequest => ({ job: index, angle: kept[at]!.angle })),
+      probes.map(
+        (at: number): IHumanContactSampleRequest => ({
+          job: index,
+          angle: kept[at]!.angle,
+        }),
+      ),
     ),
   );
   let read: number = 0;
@@ -392,9 +399,19 @@ export function prepareHumanImplicitContact(input: {
     type IItem = Parameters<ReturnType<(typeof HUMAN_CONTACT_WORK)[K]>>[0];
     type IAnswer = ReturnType<ReturnType<(typeof HUMAN_CONTACT_WORK)[K]>>;
     if (input.divide !== undefined)
-      return input.divide(kind, shared) as (items: readonly IItem[]) => IAnswer[];
-    const run = (HUMAN_CONTACT_WORK[kind] as (shared: unknown) => (item: IItem) => IAnswer)(shared);
-    return (items: readonly IItem[]): IAnswer[] => items.map((item: IItem): IAnswer => run(item));
+      return input.divide(kind, shared) as (
+        items: readonly IItem[],
+      ) => IAnswer[];
+    const run = (HUMAN_CONTACT_WORK[kind] as (
+      shared: unknown,
+    ) => (
+      item: IItem,
+    ) => IAnswer)(
+      shared,
+    );
+    return (items: readonly IItem[]): IAnswer[] => items.map(
+      (item: IItem): IAnswer => run(item),
+    );
   }
 
   /**

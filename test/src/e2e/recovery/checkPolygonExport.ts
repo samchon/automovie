@@ -17,21 +17,41 @@ export async function checkPolygonExport(
   assert.ok(subject.rig);
   const rig: NonNullable<IRegeneration["rig"]> = subject.rig;
   const model: IAutoMovieModel = {
-    id: "subject", name: null, origin: "generated", asset: null, body: null,
-    materials: [], skeleton: rig.skeleton,
-    parts: [{
-      id: "body", name: null, attachedBone: null, material: null, transform: null,
-      geometry: {
-        type: "mesh",
-        mesh: exportPolygonMesh(rig.skeleton, Object.entries(subject.parts).map(
-          ([bone, positions]) => ({ bone, positions, ...rig.modules[bone]! }),
-        )),
+    id: "subject",
+    name: null,
+    origin: "generated",
+    asset: null,
+    body: null,
+    materials: [],
+    skeleton: rig.skeleton,
+    parts: [
+      {
+        id: "body",
+        name: null,
+        attachedBone: null,
+        material: null,
+        transform: null,
+        geometry: {
+          type: "mesh",
+          mesh: exportPolygonMesh(
+            rig.skeleton,
+            Object.entries(subject.parts).map(([bone, positions]) => ({
+              bone,
+              positions,
+              ...rig.modules[bone]!,
+            })),
+          ),
+        },
       },
-    }],
+    ],
   };
-  const { files, report } = await deliverExport(modelExport({
-    model, format: "glb", recipient: `Three r${THREE.REVISION}`,
-  }));
+  const { files, report } = await deliverExport(
+    modelExport({
+      model,
+      format: "glb",
+      recipient: `Three r${THREE.REVISION}`,
+    }),
+  );
   await validateGltf(files);
   const file = files[0]!;
   const { scene, parser } = await new GLTFLoader().parseAsync(
@@ -107,9 +127,7 @@ export async function checkPolygonExport(
       for (let i = 0; i < before.length; i += 3) {
         assert.equal(joints.getX(vertex), joint);
         assert.equal(weights.getX(vertex), 1);
-        mesh.getVertexPosition(vertex++, point).applyMatrix4(
-          mesh.matrixWorld,
-        );
+        mesh.getVertexPosition(vertex++, point).applyMatrix4(mesh.matrixWorld);
         // Check the registered coordinates independently of the export matrix.
         after.push(point.z, point.y, point.x);
         assert.ok(
@@ -134,9 +152,7 @@ export async function checkPolygonExport(
     for (const id of Object.keys(subject.parts)) {
       const expected = rig.bent[id]!;
       for (let i = 0; i < expected.length; i += 3) {
-        mesh.getVertexPosition(vertex++, point).applyMatrix4(
-          mesh.matrixWorld,
-        );
+        mesh.getVertexPosition(vertex++, point).applyMatrix4(mesh.matrixWorld);
         assert.ok(
           Math.hypot(point.z - expected[i]!, point.y - expected[i + 1]!, point.x - expected[i + 2]!) < 1e-6,
           id + " elbow flexion",
@@ -177,7 +193,14 @@ function checkTurns(
   for (const [bone, target] of nodes) {
     const world: THREE.Matrix4 = worlds.get(bone)!;
     const kept: THREE.Quaternion = target.quaternion.clone();
-    for (const axis of [new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)]) {
+    for (
+      const axis of
+      [
+        new THREE.Vector3(1, 0, 0),
+        new THREE.Vector3(0, 1, 0),
+        new THREE.Vector3(0, 0, 1),
+      ]
+    ) {
       target.rotateOnAxis(axis, Math.PI / 2);
       scene.updateMatrixWorld(true);
       const turn: THREE.Matrix4 = world.clone()
@@ -185,12 +208,19 @@ function checkTurns(
         .multiply(world.clone().invert());
       let vertex: number = 0;
       for (const [id, before] of Object.entries(parts)) {
-        const carried: boolean = chains.get(modules[id]!.carrier)!.includes(bone);
+        const carried: boolean = chains.get(modules[id]!.carrier)!.includes(
+          bone,
+        );
         for (let i: number = 0; i < before.length; i += 3) {
-          mesh.getVertexPosition(vertex++, point).applyMatrix4(mesh.matrixWorld);
+          mesh.getVertexPosition(vertex++, point).applyMatrix4(
+            mesh.matrixWorld,
+          );
           expected.set(before[i + 2]!, before[i + 1]!, before[i]!);
           if (carried) expected.applyMatrix4(turn);
-          assert.ok(point.distanceTo(expected) < 1e-6, `${id} as ${bone} turns about ${axis.toArray()}`);
+          assert.ok(
+            point.distanceTo(expected) < 1e-6,
+            `${id} as ${bone} turns about ${axis.toArray()}`,
+          );
         }
       }
       target.quaternion.copy(kept);

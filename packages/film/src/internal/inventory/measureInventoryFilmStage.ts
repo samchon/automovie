@@ -8,7 +8,6 @@ import type {
 
 import type { IFilmStageProps } from "./IFilmStageProps";
 import type { IFilmStageResult } from "./IFilmStageResult";
-
 import type { IRenderTargetAllocation } from "./IRenderTargetAllocation";
 import { measureFilmPassTargets } from "./measureFilmPassTargets";
 

@@ -1,18 +1,21 @@
 import {
-  AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryViolationCollector,
+  AutoMovieGeometryQuaternion as Q,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerMotion as Motion,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerMotion as Motion,
 } from "@automovie/interface";
 
-import type { Rigs } from "../performance/retainedRigs";
 import { motionFailure } from "../motion/motionFailure";
+import type { Rigs } from "../performance/retainedRigs";
 import { prepareDisplayedPose } from "./prepareDisplayedPose";
 
 /** Share one decoded cast at each requested time, including continuity refinements. */
-export function prepareDisplayedCast(display: Motion.IDisplayedCast, rigs: Rigs | undefined) {
+export function prepareDisplayedCast(
+  display: Motion.IDisplayedCast,
+  rigs: Rigs | undefined,
+) {
   const poses = new Map<string, NonNullable<ReturnType<typeof prepareDisplayedPose>>>();
   const cache = new Map<number, Map<string, Map<string, Frame>>>();
   const collector = new AutoMovieGeometryViolationCollector();
@@ -28,25 +31,34 @@ export function prepareDisplayedCast(display: Motion.IDisplayedCast, rigs: Rigs 
       return undefined;
     }
     for (const { subject, bones } of display.read(time)) {
-      if (result.has(subject)) return refuse("duplicate", subject, "The displayed performer is repeated.");
+      if (result.has(subject))
+        return refuse("duplicate", subject, "The displayed performer is repeated.");
       const pose = poses.get(subject);
-      if (!pose) return refuse("reference", subject, "The displayed subject is outside the selected Human cast.");
+      if (!pose)
+        return refuse("reference", subject, "The displayed subject is outside the selected Human cast.");
       const frames = new Map<string, Frame>();
       for (const { bone, position, rotation } of bones) {
-        if (!pose.names.has(bone)) return refuse("reference", subject, "The rig has no such bone.", bone);
-        if (frames.has(bone)) return refuse("duplicate", subject, "The displayed bone is repeated.", bone);
+        if (!pose.names.has(bone))
+          return refuse("reference", subject, "The rig has no such bone.", bone);
+        if (frames.has(bone))
+          return refuse("duplicate", subject, "The displayed bone is repeated.", bone);
         collector.unitQuaternion("rotation", rotation, "displayed rotation");
         if (collector.items.length || ![position.x, position.y, position.z,
           rotation.x, rotation.y, rotation.z, rotation.w].every(Number.isFinite))
           return refuse("range", subject, "A displayed frame is nonfinite or its rotation is not unit.", bone);
-        frames.set(bone, { position: { ...position }, rotation: Q.normalize(rotation) });
+        frames.set(bone, {
+          position: { ...position },
+          rotation: Q.normalize(rotation),
+        });
       }
       if (frames.size !== pose.names.size) for (const name of pose.names)
-        if (!frames.has(name)) return refuse("reference", subject, "The displayed bone is missing.", name);
+        if (!frames.has(name))
+          return refuse("reference", subject, "The displayed bone is missing.", name);
       result.set(subject, frames);
     }
     for (const id of poses.keys())
-      if (!result.has(id)) return refuse("reference", id, "The displayed performer is missing.");
+      if (!result.has(id))
+        return refuse("reference", id, "The displayed performer is missing.");
     cache.set(time, result);
     return result;
   }

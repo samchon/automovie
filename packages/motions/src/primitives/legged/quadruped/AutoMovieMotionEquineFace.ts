@@ -16,7 +16,11 @@ export namespace AutoMovieMotionEquineFace {
   export function ears(
     props: AutoMovieMotionLegged.IAct & { ears: IEars },
   ): IAutoMovieMotionMovementLeggedAct {
-    return hold(props, { posture: "stand", directions: props.ears, stop: true });
+    return hold(props, {
+      posture: "stand",
+      directions: props.ears,
+      stop: true,
+    });
   }
 
   /** Open through the stated angle. For chewing, oscillate from closed to open. */
@@ -26,18 +30,30 @@ export namespace AutoMovieMotionEquineFace {
       | { action: "open" | "yawn" }
     ),
   ): IAutoMovieMotionMovementLeggedAct {
-    const angle: number = props.action === "chew" ? props.degrees / 2 : props.degrees;
+    const angle: number = props.action === "chew"
+      ? props.degrees / 2
+      : props.degrees;
     const key: IAutoMovieMotionMovementLeggedAct.IPose = {
-      posture: "stand", turns: { jaw: [angle, 0, 0] }, stop: true,
+      posture: "stand",
+      turns: { jaw: [angle, 0, 0] },
+      stop: true,
     };
     if (props.action !== "chew") return hold(props, key);
     return AutoMovieMotionLegged.act(props, {
       type: "keyed",
-      keys: [{ ...key, share: 0 }, { ...key, share: 1 }],
-      shakes: [{
-        window: "hold", links: ["jaw"], axis: "x",
-        rate: props.perMinute / 60, amplitude: angle,
-      }],
+      keys: [
+        { ...key, share: 0 },
+        { ...key, share: 1 },
+      ],
+      shakes: [
+        {
+          window: "hold",
+          links: ["jaw"],
+          axis: "x",
+          rate: props.perMinute / 60,
+          amplitude: angle,
+        },
+      ],
     });
   }
 
@@ -82,13 +98,22 @@ export namespace AutoMovieMotionEquineFace {
     props: IThreat,
   ): IAutoMovieMotionMovementLeggedAct {
     const { watch, pinned, turns, ...act } = props;
-    return hold({ ...act, attention: [{ ...watch, links: ["neck", "head"] }] }, {
-      posture: "stand", directions: pinned, ...(turns === undefined ? {} : { turns }), stop: true,
-    });
+    return hold(
+      { ...act, attention: [{ ...watch, links: ["neck", "head"] }] },
+      {
+        posture: "stand",
+        directions: pinned,
+        ...(turns === undefined ? {} : { turns }),
+        stop: true,
+      },
+    );
   }
 
   /** A threat to one other animal. */
-  export interface IThreat extends Omit<AutoMovieMotionLegged.IAct, "attention"> {
+  export interface IThreat extends Omit<
+    AutoMovieMotionLegged.IAct,
+    "attention"
+  > {
     /** The animal threatened, as a target, and the window and pace of the turn on it. */
     watch: Omit<IAutoMovieMotionLeggedAttention, "links">;
 

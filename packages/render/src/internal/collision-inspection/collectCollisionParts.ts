@@ -1,4 +1,3 @@
-import { affordsCollisionWork } from "./affordsCollisionWork";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import * as THREE from "three";
 
@@ -21,6 +20,7 @@ import type { ICollisionGeometryReadings } from "./ICollisionGeometryReadings";
 import type { ICollisionPartLayer } from "./ICollisionPartLayer";
 import type { ICollisionPartOwner } from "./ICollisionPartOwner";
 import type { ICollisionPartSurface } from "./ICollisionPartSurface";
+import { affordsCollisionWork } from "./affordsCollisionWork";
 import { readBoundCollisionCord } from "./readBoundCollisionCord";
 import { readCollisionAssemblyContacts } from "./readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "./readCollisionAssemblyGroups";

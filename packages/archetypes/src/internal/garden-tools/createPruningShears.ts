@@ -16,12 +16,6 @@ import { GARDEN_TOOLS_FORMS } from "./GARDEN_TOOLS_FORMS";
 import { GARDEN_TOOLS_OPTIONS } from "./GARDEN_TOOLS_OPTIONS";
 import { GARDEN_TOOLS_UNITS } from "./GARDEN_TOOLS_UNITS";
 
-type Affordance = AutoMovieArchetypeGardenTool.Affordance;
-type Dimension = AutoMovieArchetypeGardenTool.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Corner = Readonly<{ x: Value; y: Value }>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-
 /**
  * Bypass pruning shears lying flat with the pivot at the origin.
  *
@@ -254,3 +248,9 @@ export function createPruningShears(
     physics: { mass, material: "steel" },
   };
 }
+type Affordance = AutoMovieArchetypeGardenTool.Affordance;
+type Dimension = AutoMovieArchetypeGardenTool.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Corner = Readonly<{ x: Value; y: Value }>;
+
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;

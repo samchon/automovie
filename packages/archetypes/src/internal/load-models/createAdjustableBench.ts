@@ -14,12 +14,18 @@ export function createAdjustableBench(
 > {
   const { location: _location, id: _id, kind: _kind, squeeze: _squeeze, ...fixed } = params;
   const span = {
-    minimum: 0, maximum: null, required: true, unit: "m",
+    minimum: 0,
+    maximum: null,
+    required: true,
+    unit: "m",
     source: "Measured adjustable bench dimensions.",
   } as const;
   const size = { ...span, open: "minimum" } as const;
   const turned = {
-    minimum: 0, maximum: 90, required: true, unit: "degrees",
+    minimum: 0,
+    maximum: 90,
+    required: true,
+    unit: "degrees",
     source: "Angle from level to upright.",
   } as const;
   const rollers: boolean = params.rollerLength !== undefined;

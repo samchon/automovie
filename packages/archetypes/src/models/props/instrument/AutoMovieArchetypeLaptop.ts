@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { LAPTOP_BUILD } from "../../../internal/handheld-electronics/LAPTOP_BUILD";
 import { createLaptopArchetype } from "../../../internal/handheld-electronics/createLaptopArchetype";
 import type { AutoMovieArchetypeKeyboard } from "./AutoMovieArchetypeKeyboard";
@@ -101,7 +105,8 @@ export namespace AutoMovieArchetypeLaptop {
 
   /** A laptop of the author's own sizes, metres and kilograms. */
   export interface ISpecimenParams
-    extends ICommonParams,
+    extends
+      ICommonParams,
       Record<"width" | "depth" | "closedHeight" | "mass", number> {
     sizes: "specimen";
   }

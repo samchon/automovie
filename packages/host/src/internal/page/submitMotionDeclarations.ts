@@ -15,8 +15,12 @@ export function submitMotionDeclarations(
   declarations: IMotionModule.IStaging["declarations"],
   write: (line: string) => void,
 ): void {
-  const submitted: ReturnType<AutoMovieCompiler["replace"]> = session.replace(declarations);
-  for (const warning of submitted.warnings ?? []) write(JSON.stringify(warning));
+  const submitted: ReturnType<AutoMovieCompiler["replace"]> = session.replace(
+    declarations,
+  );
+  for (const warning of submitted.warnings ??
+    [])
+    write(JSON.stringify(warning));
   if (!submitted.success)
     throw new Error(JSON.stringify(submitted.errors), { cause: submitted.errors });
 }

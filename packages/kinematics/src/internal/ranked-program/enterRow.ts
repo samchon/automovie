@@ -2,8 +2,15 @@ import type { IRankedState } from "./IRankedState";
 import { RANKED_LIMITS } from "./RANKED_LIMITS";
 
 /** Put a row to its bound, behind all that are there. */
-export function enterRow(state: IRankedState, row: number, multiplier: number): void {
-  state.factor.addRow(state.rows[row]!.subarray(state.settled), state.soft[row] ? RANKED_LIMITS.softness : 0);
+export function enterRow(
+  state: IRankedState,
+  row: number,
+  multiplier: number,
+): void {
+  state.factor.addRow(
+    state.rows[row]!.subarray(state.settled),
+    state.soft[row] ? RANKED_LIMITS.softness : 0,
+  );
   state.active.push(row);
   state.multipliers.push(multiplier);
   state.status[row] = 1;

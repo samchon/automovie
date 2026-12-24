@@ -1,13 +1,13 @@
-import type { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
-import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMoviePreparedChainPlant,
   IAutoMovieQuaternion,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryHingedArmSwivel } from "../../kinematics/inverse/AutoMovieGeometryHingedArmSwivel";
+import { AutoMovieGeometryMath } from "../../math/algebra/AutoMovieGeometryMath";
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import { prepareThroughRoot } from "./prepareThroughRoot";
 
 const positiveModulo = AutoMovieGeometryMath.positiveModulo;
@@ -53,7 +53,9 @@ export function prepareHingedTwistStart(
 ) => (
   posed: (swivel: number) => AutoMovieGeometryHingedArmSwivel.IPoseResult,
 ) => number | null {
-  const length: number = AutoMovieGeometryVector3.length(prepared.effectorOffset);
+  const length: number = AutoMovieGeometryVector3.length(
+    prepared.effectorOffset,
+  );
   if (length <= 1e-12) return (): (() => null) => (): null => null;
   const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.scale(
     prepared.effectorOffset,

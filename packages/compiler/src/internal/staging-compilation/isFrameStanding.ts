@@ -1,24 +1,16 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedFrame, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
+import { DIRECTIONS } from "./DIRECTIONS";
 import type { IRootSection } from "./IRootSection";
 import type { ITimed } from "./ITimed";
-import { DIRECTIONS } from "./DIRECTIONS";
 import { holdOf } from "./holdOf";
 import { holderLink } from "./holderLink";
 import { isRootAsked } from "./isRootAsked";
 import { overlapInTime } from "./overlapInTime";
-
-/** What tells whether something moves. */
-interface IScene {
-  /** The staging at its seconds. */
-  readonly timed: ITimed;
-
-  /** What gives each root its place, with the bases. */
-  readonly sections: readonly IRootSection[];
-
-  /** Number of the statement that asks. It moves nothing that it asks about. */
-  readonly statement: number;
-}
 
 /**
  * Whether a frame keeps its place in the world all along an interval, as far as the
@@ -47,6 +39,18 @@ export function isFrameStanding(
   );
 }
 
+/** What tells whether something moves. */
+interface IScene {
+  /** The staging at its seconds. */
+  readonly timed: ITimed;
+
+  /** What gives each root its place, with the bases. */
+  readonly sections: readonly IRootSection[];
+
+  /** Number of the statement that asks. It moves nothing that it asks about. */
+  readonly statement: number;
+}
+
 function isLinkStanding(
   scene: IScene,
   { body, link }: { readonly body: number; readonly link: number },
@@ -56,13 +60,23 @@ function isLinkStanding(
   const { timed, sections, statement } = scene;
   const { staging } = timed;
   const { rig, fixed } = staging.bodies[body]!;
-  for (let one: number = link; one > 0; one = rig.links[one]!.parent) if (rig.links[one]!.count > 0) return false;
+  for (let one: number = link; one > 0; one = rig.links[one]!.parent)
+    if (
+    rig.links[one]!.count >
+    0
+  )
+    return false;
   if (isRootAsked(timed, body, interval, statement)) return false;
-  return sections.every(({ body: other, interval: own, by, holder }): boolean => {
+  return sections.every((
+    { body: other, interval: own, by, holder },
+  ): boolean => {
     if (other !== body || !overlapInTime(own, interval)) return true;
     if (by === "base" || typeof by === "object") return false;
     // A body with joints that nothing fixes is moved by its mass, also over what bears it.
-    if (by === "rest" && !fixed && (holder === -1 || rig.coordinates.length > 0)) return false;
+    if (
+      by === "rest" && !fixed && (holder === -1 || rig.coordinates.length > 0)
+    )
+      return false;
     const relation: number = by === "rest" ? holder : by;
     // What the asking contact itself will bear is not moved before it.
     if (relation === -1 || relation === statement) return true;
@@ -79,7 +93,10 @@ function isLinkStanding(
 }
 
 /** Whether no held value of a relation changes over time. */
-function isHoldSteady(staging: IAutoMovieResolvedStaging, relation: number): boolean {
+function isHoldSteady(
+  staging: IAutoMovieResolvedStaging,
+  relation: number,
+): boolean {
   const hold: ReturnType<typeof holdOf> = holdOf(staging, relation);
   return DIRECTIONS.every((name) => {
     const direction: (typeof hold)[typeof name] = hold[name];

@@ -86,16 +86,27 @@ const PALETTES: WeakMap<THREE.Scene, IMaskPalette> = new WeakMap();
 
 function paletteOf(scene: THREE.Scene): IMaskPalette {
   const seen: Map<string, number> = new Map();
-  const addresses: string[] = scene.children.map((child: THREE.Object3D): string => {
-    const id: string = SCENE_NODE_IDS.get(child) ?? child.name;
-    const count: number = seen.get(id) ?? 0;
-    seen.set(id, count + 1);
-    return count === 0 && id !== "" ? id : `${id}#${count}`;
-  });
+  const addresses: string[] = scene.children.map(
+    (child: THREE.Object3D): string => {
+      const id: string = SCENE_NODE_IDS.get(child) ?? child.name;
+      const count: number = seen.get(id) ?? 0;
+      seen.set(id, count + 1);
+      return count === 0 && id !== "" ? id : `${id}#${count}`;
+    },
+  );
   const known: IMaskPalette | undefined = PALETTES.get(scene);
-  if (known?.addresses.length === addresses.length && addresses.every((address: string, i: number): boolean => address === known.addresses[i]))
+  if (
+    known?.addresses.length === addresses.length &&
+    addresses.every((
+    address: string,
+    i: number,
+  ): boolean => address === known.addresses[i])
+  )
     return known;
-  const palette: IMaskPalette = { addresses, colors: colorMaskAddresses(addresses) };
+  const palette: IMaskPalette = {
+    addresses,
+    colors: colorMaskAddresses(addresses),
+  };
   PALETTES.set(scene, palette);
   return palette;
 }

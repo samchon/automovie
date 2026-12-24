@@ -4,12 +4,6 @@ import type {
   IAutoMovieModelOutlinePoint,
 } from "@automovie/interface";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-type Ring<D extends string> = readonly IAutoMovieModelDeclaration.IBind<
-  IAutoMovieModelOutlinePoint,
-  D
->[];
-
 /**
  * A plate cut from its outline in local X and Y with openings through its whole
  * depth along local Z, on which it is centred. Laid level by a turn of 90
@@ -31,3 +25,9 @@ export function extrudedPart<D extends string>(
 ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, D> {
   return { id, shape: { type: "extrusion", outer, holes, depth }, color };
 }
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+type Ring<D extends string> = readonly IAutoMovieModelDeclaration.IBind<
+  IAutoMovieModelOutlinePoint,
+  D
+>[];

@@ -20,7 +20,9 @@ export function readHumanJawSeparation(
 ): IAutoMovieHumanJawArticulation {
   const notes: IAutoMovieConstructionDiagnostic[] = [];
   if (jaw.type === "chord") {
-    const { diagnostics = [], ...articulation } = readHumanJawPose(jaw, { opening: separation });
+    const { diagnostics = [], ...articulation } = readHumanJawPose(jaw, {
+      opening: separation,
+    });
     return { ...articulation, diagnostics: [{
       node: "jaw",
       contract: "the edge of the upper incisors is measured",
@@ -29,8 +31,11 @@ export function readHumanJawSeparation(
   }
   const beginsAtRest: boolean = jaw.phase <= 0;
   const reached: number = reachHumanJaw(
-    "The distance between the edges of the incisors", separation,
-    beginsAtRest ? jaw.neutral : jaw.minimumDistance, jaw.maximum, notes,
+    "The distance between the edges of the incisors",
+    separation,
+    beginsAtRest ? jaw.neutral : jaw.minimumDistance,
+    jaw.maximum,
+    notes,
   );
   return {
     flexion: reached === jaw.maximum

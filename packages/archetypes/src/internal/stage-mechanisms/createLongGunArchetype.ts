@@ -15,15 +15,9 @@ import { declareLongGun } from "../firearm-geometry/declareLongGun";
 import { declareMusketAction } from "../firearm-geometry/declareMusketAction";
 import { declareSlidingAction } from "../firearm-geometry/declareSlidingAction";
 import type { ILongGunLockSizes } from "./ILongGunLockSizes";
-import { LONG_GUN_LOCK_SIZES } from "./LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_LOCK_PIPES } from "./LONG_GUN_LOCK_PIPES";
+import { LONG_GUN_LOCK_SIZES } from "./LONG_GUN_LOCK_SIZES";
 import { LONG_GUN_UNITS } from "./LONG_GUN_UNITS";
-
-type Dimension = AutoMovieArchetypeLongGun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
 
 /**
  * Declare a carbine, a shotgun, a musket, a rifle or a lever action.
@@ -137,7 +131,9 @@ export function createLongGunArchetype(
                     model: {
                       value: params.model,
                       options: {
-                        shortLand: { figures: LONG_GUN_MODELS.musket!.shortLand },
+                        shortLand: {
+                          figures: LONG_GUN_MODELS.musket!.shortLand,
+                        },
                       },
                     },
                   },
@@ -254,3 +250,9 @@ export function createLongGunArchetype(
     draw,
   );
 }
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

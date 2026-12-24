@@ -12,5 +12,9 @@ export function createOvalBallArchetype(
   AutoMovieArchetypeOvalBall.Affordance,
   AutoMovieArchetypeOvalBall.Dimension | "rebound"
 > {
-  return declareOvalBall(drawBall(params.kind, params, seed), params, params.kind);
+  return declareOvalBall(
+    drawBall(params.kind, params, seed),
+    params,
+    params.kind,
+  );
 }

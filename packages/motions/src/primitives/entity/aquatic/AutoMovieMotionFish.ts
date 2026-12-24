@@ -89,13 +89,15 @@ export namespace AutoMovieMotionFish {
         type: "entity",
         model,
         course: { type: "placement", placement },
-        travels: [{
-          type: "chainWave",
-          ...wave,
-          hinges,
-          plane,
-          shape: { type: "quadratic", tailRatio },
-        }],
+        travels: [
+          {
+            type: "chainWave",
+            ...wave,
+            hinges,
+            plane,
+            shape: { type: "quadratic", tailRatio },
+          },
+        ],
         start,
         end,
       };

@@ -19,7 +19,10 @@ import { playedRadii } from "./playedRadii";
  * @todo Waits for `exchange` to take one bound on the skin in the request and to
  *   place the keys by it. Then the request states the bound and this goes.
  */
-export function playedAccuracy(played: IPlayedModel, bound: number): modelExport.IMeasuredClip["accuracy"] {
+export function playedAccuracy(
+  played: IPlayedModel,
+  bound: number,
+): modelExport.IMeasuredClip["accuracy"] {
   const { model }: IPlayedModel = played;
   const radii: ReadonlyMap<string, number> = playedRadii(model);
   const { joints, parts }: IPlayedModel.IFrame = played.read(0);
@@ -35,7 +38,9 @@ export function playedAccuracy(played: IPlayedModel, bound: number): modelExport
       chains.push(lever([0, ...lengths], radii.get(bone) ?? 0));
     }
   } else
-    chains.push(...model.parts.map(({ id, transform }: IAutoMovieModelPart): number => {
+    chains.push(...model.parts.map((
+      { id, transform }: IAutoMovieModelPart,
+    ): number => {
       const { x, y, z } = transform?.translation ?? { x: 0, y: 0, z: 0 };
       const offset: number = Math.hypot(x, y, z);
       const radius: number = radii.get(id) ?? 0;

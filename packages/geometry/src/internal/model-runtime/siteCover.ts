@@ -26,9 +26,11 @@ export function siteCover(
         high = Math.max(high, p[axis]);
       }
       const gap = Math.max(low, -high);
-      if (gap > 0) alternatives.push(line(Number(axis === "x"), Number(axis === "z"), gap));
+      if (gap > 0)
+        alternatives.push(line(Number(axis === "x"), Number(axis === "z"), gap));
     }
-    if (!alternatives.length) throw new RangeError("A wall covers the site centre");
+    if (!alternatives.length)
+      throw new RangeError("A wall covers the site centre");
     groups.push(alternatives);
   }
   const all = [...lines.values()];
@@ -41,11 +43,19 @@ export function siteCover(
       if (det) consider((d - b) / det, (a - c) / det);
     }
   }
-  if (!width || !depth) throw new RangeError("No positive clear rectangle about the site");
-  return [{ x: -width, y: 0, z: -depth }, { x: -width, y: 0, z: depth },
-    { x: width, y: 0, z: depth }, { x: width, y: 0, z: -depth }];
+  if (!width || !depth)
+    throw new RangeError("No positive clear rectangle about the site");
+  return [
+    { x: -width, y: 0, z: -depth },
+    { x: -width, y: 0, z: depth },
+    { x: width, y: 0, z: depth },
+    { x: width, y: 0, z: -depth },
+  ];
 
-  function edges(loop: readonly IAutoMovieVector3[], alternatives?: Line[]): void {
+  function edges(
+    loop: readonly IAutoMovieVector3[],
+    alternatives?: Line[],
+  ): void {
     let p = loop.at(-1)!;
     for (const q of loop) {
       const x = q.z - p.z;
@@ -54,7 +64,8 @@ export function siteCover(
       if (alternatives) {
         if (offset < 0) alternatives.push(line(x, z, -offset));
       } else {
-        if (offset <= 0) throw new RangeError("The support must contain the site centre");
+        if (offset <= 0)
+          throw new RangeError("The support must contain the site centre");
         groups.push([line(x, z, offset)]);
       }
       p = q;
@@ -69,7 +80,8 @@ export function siteCover(
 
   function consider(x: number, z: number): void {
     // Area product x * z of candidate clear rectangle can overflow to Infinity.
-    if (x <= 0 || z <= 0 || x * z === Infinity || x * z <= width * depth) return;
+    if (x <= 0 || z <= 0 || x * z === Infinity || x * z <= width * depth)
+      return;
     let factor = 1;
     for (const group of groups) {
       let least = Infinity;

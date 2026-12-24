@@ -34,9 +34,16 @@ export function prepareHumanFaceUnitTransfer(
   const gradients: number[] = [];
   const areas: number[] = [];
   for (let t: number = 0; t < triangles.length; t += 3) {
-    const corners: [number, number, number] = [triangles[t]!, triangles[t + 1]!, triangles[t + 2]!];
+    const corners: [number, number, number] = [
+      triangles[t]!,
+      triangles[t + 1]!,
+      triangles[t + 2]!,
+    ];
     const inverse: number[] | null = invert(frame(from, null, corners));
-    const slopes: { area: number; values: number[] } | null = slope(to, corners);
+    const slopes: { area: number; values: number[] } | null = slope(
+      to,
+      corners,
+    );
     if (inverse === null || slopes === null) continue;
     kept.push(...corners);
     inverses.push(...inverse);
@@ -45,7 +52,10 @@ export function prepareHumanFaceUnitTransfer(
   }
 
   // The Laplacian's rows, compressed. A corner pair adds area * grad_a . grad_b.
-  const rows: Map<number, number>[] = Array.from({ length: vertexCount }, () => new Map());
+  const rows: Map<number, number>[] = Array.from(
+    { length: vertexCount },
+    () => new Map(),
+  );
   areas.forEach((area, f): void => {
     for (let a: number = 0; a < 3; ++a)
       for (let b: number = 0; b < 3; ++b) {
@@ -58,7 +68,9 @@ export function prepareHumanFaceUnitTransfer(
       }
   });
   const starts: Int32Array = new Int32Array(vertexCount + 1);
-  rows.forEach((row, v): void => { starts[v + 1] = starts[v]! + row.size; });
+  rows.forEach((row, v): void => {
+    starts[v + 1] = starts[v]! + row.size;
+  });
   const columns: Int32Array = new Int32Array(starts[vertexCount]!);
   const values: Float64Array = new Float64Array(starts[vertexCount]!);
   const diagonal: Float64Array = new Float64Array(vertexCount);
@@ -74,15 +86,29 @@ export function prepareHumanFaceUnitTransfer(
   return (shifts: Float64Array): Float64Array => {
     const free: number[] = [];
     for (let v: number = 0; v < vertexCount; ++v)
-      if (diagonal[v]! > 0 && (shifts[3 * v] !== 0 || shifts[3 * v + 1] !== 0 || shifts[3 * v + 2] !== 0))
+      if (
+        diagonal[v]! > 0 &&
+        (shifts[3 *
+        v] !== 0 ||
+        shifts[3 * v +
+        1] !== 0 ||
+        shifts[3 * v +
+        2] !== 0)
+      )
         free.push(v);
     const out: Float64Array = Float64Array.from(shifts);
     if (free.length === 0) return out;
     // The weak divergence of the wanted gradients.
     const right: Float64Array = new Float64Array(3 * vertexCount);
     for (let f: number = 0; f < areas.length; ++f) {
-      const corners: [number, number, number] = [kept[3 * f]!, kept[3 * f + 1]!, kept[3 * f + 2]!];
-      if (corners.every((v): boolean => shifts[3 * v] === 0 && shifts[3 * v + 1] === 0 && shifts[3 * v + 2] === 0))
+      const corners: [number, number, number] = [
+        kept[3 * f]!,
+        kept[3 * f + 1]!,
+        kept[3 * f + 2]!,
+      ];
+      if (
+        corners.every((v): boolean => shifts[3 * v] === 0 && shifts[3 * v + 1] === 0 && shifts[3 * v + 2] === 0)
+      )
         continue;
       const posed: number[] = frame(from, shifts, corners);
       for (let i: number = 0; i < 3; ++i) {
@@ -94,7 +120,11 @@ export function prepareHumanFaceUnitTransfer(
           const g: number = 9 * f + 3 * a;
           const at: number = 3 * corners[a]! + i;
           right[at] = right[at]! + areas[f]! *
-            (s[0]! * gradients[g]! + s[1]! * gradients[g + 1]! + s[2]! * gradients[g + 2]!);
+            (s[0]! * gradients[g]! +
+              s[1]! * gradients[g +
+              1]! +
+              s[2]! * gradients[g +
+              2]!);
         }
       }
     }
@@ -102,7 +132,12 @@ export function prepareHumanFaceUnitTransfer(
     return out;
   };
 
-  function solve(free: readonly number[], right: Float64Array, x: Float64Array, i: number): void {
+  function solve(
+    free: readonly number[],
+    right: Float64Array,
+    x: Float64Array,
+    i: number,
+  ): void {
     const residual: Float64Array = new Float64Array(vertexCount);
     const direction: Float64Array = new Float64Array(vertexCount);
     const image: Float64Array = new Float64Array(vertexCount);
@@ -110,17 +145,26 @@ export function prepareHumanFaceUnitTransfer(
     let scale: number = 0;
     for (const v of free) {
       let sum: number = right[3 * v + i]!;
-      for (let k: number = starts[v]!; k < starts[v + 1]!; ++k) sum -= values[k]! * x[3 * columns[k]! + i]!;
+      for (let k: number = starts[v]!; k < starts[v +
+        1]!; ++k)
+        sum -= values[k]! * x[3 * columns[k]! +
+        i]!;
       residual[v] = sum;
       direction[v] = sum / diagonal[v]!;
       energy += sum * direction[v]!;
       scale += right[3 * v + i]! * right[3 * v + i]! / diagonal[v]!;
     }
-    for (let round: number = 0; energy > TOLERANCE * TOLERANCE * scale && round < free.length; ++round) {
+    for (
+      let round: number = 0;
+      energy > TOLERANCE * TOLERANCE * scale && round < free.length;
+      ++round
+    ) {
       let curvature: number = 0;
       for (const v of free) {
         let sum: number = 0;
-        for (let k: number = starts[v]!; k < starts[v + 1]!; ++k) sum += values[k]! * direction[columns[k]!]!;
+        for (let k: number = starts[v]!; k < starts[v +
+          1]!; ++k)
+          sum += values[k]! * direction[columns[k]!]!;
         image[v] = sum;
         curvature += sum * direction[v]!;
       }
@@ -132,7 +176,9 @@ export function prepareHumanFaceUnitTransfer(
         residual[v] = left;
         next += left * left / diagonal[v]!;
       }
-      for (const v of free) direction[v] = residual[v]! / diagonal[v]! + next / energy * direction[v]!;
+      for (const v of free)
+        direction[v] =
+        residual[v]! / diagonal[v]! + next / energy * direction[v]!;
       energy = next;
     }
   }
@@ -144,7 +190,9 @@ function frame(
   shifts: Float64Array | null,
   [a, b, c]: readonly [number, number, number],
 ): number[] {
-  const at = (v: number, k: number): number => p[3 * v + k]! + (shifts === null ? 0 : shifts[3 * v + k]!);
+  const at = (v: number, k: number): number => p[3 * v +
+    k]! +
+    (shifts === null ? 0 : shifts[3 * v + k]!);
   const u: number[] = [0, 1, 2].map((k): number => at(b, k) - at(a, k));
   const w: number[] = [0, 1, 2].map((k): number => at(c, k) - at(a, k));
   const n: number[] = cross(u, w);
@@ -164,7 +212,9 @@ function cross(a: readonly number[], b: readonly number[]): number[] {
 function invert(m: readonly number[]): number[] | null {
   const [u, w, n] = [m.slice(0, 3), m.slice(3, 6), m.slice(6, 9)];
   const [first, second, third] = [cross(w, n), cross(n, u), cross(u, w)];
-  const volume: number = u[0]! * first[0]! + u[1]! * first[1]! + u[2]! * first[2]!;
+  const volume: number = u[0]! * first[0]! +
+    u[1]! * first[1]! +
+    u[2]! * first[2]!;
   if (!(volume > 0)) return null;
   return [...first, ...second, ...third].map((x): number => x / volume);
 }
@@ -175,14 +225,17 @@ function slope(
   corners: readonly [number, number, number],
 ): { area: number; values: number[] } | null {
   const edge = (a: number, b: number): number[] =>
-    [0, 1, 2].map((k): number => p[3 * corners[b]! + k]! - p[3 * corners[a]! + k]!);
+    [0, 1, 2].map(
+      (k): number => p[3 * corners[b]! + k]! - p[3 * corners[a]! + k]!,
+    );
   const n: number[] = cross(edge(0, 1), edge(0, 2));
   const square: number = n[0]! * n[0]! + n[1]! * n[1]! + n[2]! * n[2]!;
   if (!(square > 0)) return null;
   return {
     area: Math.sqrt(square) / 2,
     values: [edge(1, 2), edge(2, 0), edge(0, 1)].flatMap((opposite): number[] =>
-      cross(n, opposite).map((x): number => x / square)),
+      cross(n, opposite).map((x): number => x / square),
+    ),
   };
 }
 

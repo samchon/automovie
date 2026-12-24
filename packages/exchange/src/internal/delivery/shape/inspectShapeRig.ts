@@ -1,4 +1,7 @@
-import { AutoMovieGeometryModelValidationOperations, AutoMovieGeometryViolationCollector } from "@automovie/geometry";
+import {
+  AutoMovieGeometryModelValidationOperations,
+  AutoMovieGeometryViolationCollector,
+} from "@automovie/geometry";
 import type {
   IAutoMovieAxisFrame,
   IAutoMovieBone,
@@ -57,9 +60,15 @@ export function inspectShapeRig(
     });
     // Detect binary32 conversion overflow of rest transform components.
     if (collector.items.length !== before ||
-        [p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z].some((value: number): boolean =>
+        [p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z].some((
+          value: number,
+        ): boolean =>
           !(Math.abs(Math.fround(value)) < Infinity))) {
-      invalid("restTransforms", bone, "The rest of the joint is no finite rigid frame. The joint keeps the template's.");
+      invalid(
+        "restTransforms",
+        bone,
+        "The rest of the joint is no finite rigid frame. The joint keeps the template's.",
+      );
       continue;
     }
     restTransforms[bone] = rest;
@@ -73,7 +82,9 @@ export function inspectShapeRig(
       absent("restFrames", bone);
       continue;
     }
-    const axes: [string, IAutoMovieAxisFrame | undefined][] = Object.entries(rest);
+    const axes: [string, IAutoMovieAxisFrame | undefined][] = Object.entries(
+      rest,
+    );
     const usable: [string, IAutoMovieAxisFrame | undefined][] = axes.filter(
       ([, axis]: [string, IAutoMovieAxisFrame | undefined]): boolean =>
         axis !== undefined && (axis.sign === 1 || axis.sign === -1),
@@ -89,7 +100,11 @@ export function inspectShapeRig(
   return { bytes, restTransforms, restFrames };
 
   function absent(field: string, bone: string): void {
-    invalid(field, bone, "The template has no such joint. The edit goes on without it.");
+    invalid(
+      field,
+      bone,
+      "The template has no such joint. The edit goes on without it.",
+    );
   }
 
   function invalid(field: string, bone: string, reason: string): void {

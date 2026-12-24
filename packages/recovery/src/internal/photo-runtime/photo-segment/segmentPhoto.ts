@@ -39,7 +39,10 @@ export async function segmentPhoto(
     const found: IPhotoDetectorResult<IPhotoEngineInstance[]> =
       await opened.value.open[0]!.session.detect(request.image);
     return found.success
-      ? { success: true, value: readPhotoSegmentation(request.image, classes, found.value) }
+      ? {
+          success: true,
+          value: readPhotoSegmentation(request.image, classes, found.value),
+        }
       : found;
   } catch (error: unknown) {
     return {

@@ -15,5 +15,8 @@ export function meshPlanting(
   const { plan, buildWood, buildLeaves } = prepared.value;
   const wood = buildWood();
   if (!wood.success) return wood;
-  return { success: true, value: { plan, wood: wood.value, leaves: buildLeaves() } };
+  return {
+    success: true,
+    value: { plan, wood: wood.value, leaves: buildLeaves() },
+  };
 }

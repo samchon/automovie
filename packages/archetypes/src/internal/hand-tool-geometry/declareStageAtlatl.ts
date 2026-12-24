@@ -1,4 +1,3 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -6,6 +5,7 @@ import type {
 
 import type { AutoMovieArchetypeStageAtlatl } from "../../models/props/equipment/AutoMovieArchetypeStageAtlatl";
 import { touching } from "../contact-surfaces/touching";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
  * A flat shaft along `+Y` with its handle at the butt. Near the far end a spur

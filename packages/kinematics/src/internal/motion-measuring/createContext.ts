@@ -10,5 +10,12 @@ export function createContext(
   { staging, schedule, motion, tracks = [] }: Pick<IMeasureContext, "staging" | "schedule" | "motion"> & Partial<Pick<IMeasureContext, "tracks">>,
   laid: IMeasureContext["laid"],
 ): IMeasureContext {
-  return { staging, schedule, motion, pieces: viewPieces(staging, motion), tracks, laid };
+  return {
+    staging,
+    schedule,
+    motion,
+    pieces: viewPieces(staging, motion),
+    tracks,
+    laid,
+  };
 }

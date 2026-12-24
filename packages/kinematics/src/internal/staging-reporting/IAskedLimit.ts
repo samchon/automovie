@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieQuantity } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieQuantity,
+} from "@automovie/interface";
 
 import type { ISourceQuestion } from "./ISourceQuestion";
 
@@ -21,5 +24,7 @@ export interface IAskedLimit {
   readonly without: readonly IAutoMovieMotionInterval[];
 
   /** Prepare what is read over a time in which the body exists. */
-  readonly ask: (interval: IAutoMovieMotionInterval) => readonly ISourceQuestion[];
+  readonly ask: (
+    interval: IAutoMovieMotionInterval,
+  ) => readonly ISourceQuestion[];
 }

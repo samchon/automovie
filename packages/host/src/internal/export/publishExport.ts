@@ -27,7 +27,8 @@ export async function publishExport(
     for (const [index, part] of parts.entries()) {
       validateExportName(part);
       key += "/" + part.normalize("NFC").toUpperCase();
-      if (names.has(key)) throw new Error(`Two files of the delivery are named ${JSON.stringify(file.name)}, whose case some file systems ignore.`);
+      if (names.has(key))
+        throw new Error(`Two files of the delivery are named ${JSON.stringify(file.name)}, whose case some file systems ignore.`);
       if (index + 1 < parts.length) directories.add(key);
       else if (directories.has(key))
         throw new Error("File and directory collision.");

@@ -1,4 +1,3 @@
-import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieJointPose,
@@ -9,7 +8,7 @@ import type {
 import { distalTwistPrepare } from "../../internal/motion-distal-twist/distalTwistPrepare";
 import { distalTwistPrepareSolve } from "../../internal/motion-distal-twist/distalTwistPrepareSolve";
 import { distalTwistPrepareWithProjection } from "../../internal/motion-distal-twist/distalTwistPrepareWithProjection";
-
+import { AutoMovieGeometryKinematicsJointRotation } from "../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type { AutoMovieGeometryMotionJointProjectionPairReader } from "./AutoMovieGeometryMotionJointProjectionPairReader";
 import type { AutoMovieGeometryMotionJointProjectionReader } from "./AutoMovieGeometryMotionJointProjectionReader";
 

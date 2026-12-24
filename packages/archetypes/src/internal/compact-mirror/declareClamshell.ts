@@ -7,18 +7,13 @@ import type {
   IAutoMovieModelSite,
 } from "@automovie/interface";
 
+import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-import type { AutoMovieArchetypeCompactMirror } from "../../models/props/household/AutoMovieArchetypeCompactMirror";
 import { CLAMSHELL_BUILD } from "./CLAMSHELL_BUILD";
 import type { IClamshell } from "./IClamshell";
-
-type Dimension = "diameter" | "thickness";
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-type Name<Id> = IAutoMovieModelDeclaration.IBind<Id, Dimension>;
 
 /**
  * Declare a round clamshell standing on its base, its hinge behind its `-Z`
@@ -318,3 +313,8 @@ export function declareClamshell<Id extends string>(
   ];
   return { constraints, parts, connections, joints, sites };
 }
+type Dimension = "diameter" | "thickness";
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+type Name<Id> = IAutoMovieModelDeclaration.IBind<Id, Dimension>;

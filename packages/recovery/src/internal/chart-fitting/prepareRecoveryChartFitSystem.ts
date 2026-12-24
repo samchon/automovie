@@ -13,14 +13,19 @@ import { prepareRecoveryChartFit } from "./prepareRecoveryChartFit";
 export function prepareRecoveryChartFitSystem(
   input: IAutoMovieRecoveryChartFit.IInput,
 ): IAutoMovieResult<IAssembledFit, IAutoMovieRecoveryError.IAdmission, null> {
-  const prepared: ReturnType<typeof prepareRecoveryChartFit> = prepareRecoveryChartFit(input);
+  const prepared: ReturnType<typeof prepareRecoveryChartFit> = prepareRecoveryChartFit(
+    input,
+  );
   if (!prepared.success) return prepared;
   const system: ReturnType<typeof createRecoveryChartFitSystem> = createRecoveryChartFitSystem(
     input,
     prepared.value,
   );
   if (!system.success) return system;
-  return { success: true, value: { prepared: prepared.value, system: system.value } };
+  return {
+    success: true,
+    value: { prepared: prepared.value, system: system.value },
+  };
 }
 
 interface IAssembledFit {

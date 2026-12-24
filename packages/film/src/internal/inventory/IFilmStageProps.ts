@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieMeasureRenderSimulation, IAutoMovieRenderAnalysisGap, IAutoMovieRenderSubject, IAutoMovieRenderTargetSettings,
+  IAutoMovieMeasureRenderSimulation,
+  IAutoMovieRenderAnalysisGap,
+  IAutoMovieRenderSubject,
+  IAutoMovieRenderTargetSettings,
 } from "@automovie/interface";
 
 export interface IFilmStageProps {

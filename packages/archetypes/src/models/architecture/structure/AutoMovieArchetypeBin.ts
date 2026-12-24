@@ -4,10 +4,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { BIN_UNITS } from "../../../internal/mounted-fixtures/BIN_UNITS";
 import { createBinArchetype } from "../../../internal/mounted-fixtures/createBinArchetype";
 import { BIN_MODELS } from "../../../internal/street-fixtures/BIN_MODELS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the bin archetype from its recipe. */
 export namespace AutoMovieArchetypeBin {
@@ -55,7 +55,10 @@ export namespace AutoMovieArchetypeBin {
   export type Kind = "wheelieBin" | "dumpster";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ wheelieBin: true, dumpster: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    wheelieBin: true,
+    dumpster: true,
+  });
 
   /**
    * The affordance ids:

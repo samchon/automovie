@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createDieArchetype } from "../../../internal/handheld-accessories/createDieArchetype";
 

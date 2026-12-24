@@ -23,8 +23,16 @@ export function createBathtubArchetype(
   const wellLength = { dimension: "wellLength" } as const;
   const wellWidth = { dimension: "wellWidth" } as const;
   const mass = { dimension: "mass" } as const;
-  const end = { operator: "*", left: 0.5, right: { operator: "-", left: length, right: wellLength } } as const;
-  const side = { operator: "*", left: 0.5, right: { operator: "-", left: width, right: wellWidth } } as const;
+  const end = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: length, right: wellLength },
+  } as const;
+  const side = {
+    operator: "*",
+    left: 0.5,
+    right: { operator: "-", left: width, right: wellWidth },
+  } as const;
   const floor = { operator: "-", left: rim, right: wellDepth } as const;
   const sitting = { operator: "*", left: 0.5, right: wellLength } as const;
   return {

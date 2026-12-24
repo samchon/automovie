@@ -2,7 +2,6 @@ import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type { IAutoMovieProductionSoundRaster } from "@automovie/interface";
 
 import { AutoMovieFilmProductionSoundEvidenceRasters } from "../../sound/AutoMovieFilmProductionSoundEvidenceRasters";
-
 import { setPixel } from "../sound-limiting/setPixel";
 import { assertRasterInput } from "./assertRasterInput";
 
@@ -50,7 +49,9 @@ export function soundSpectrogram(
       for (let tap: number = tapStart; tap < tapEnd; ++tap) {
         const sample: number = center + tap + firstOffset - halfWindow;
         let sum: number = 0;
-        for (let channel: number = 0; channel < channels; ++channel) sum += pcm[sample * channels + channel]!;
+        for (let channel: number = 0; channel < channels; ++channel)
+          sum += pcm[sample * channels +
+          channel]!;
         weightedBuffer[tap] = (sum / channels) * window[tap]!;
       }
     }

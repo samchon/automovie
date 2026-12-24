@@ -1,5 +1,10 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval, IAutoMovieStagedMotion, IAutoMovieStagedRelation } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedRelation,
+} from "@automovie/interface";
 
 import type { IMeasureOpen } from "../motion-measuring/IMeasureOpen";
 import type { IMeasureSource } from "../motion-measuring/IMeasureSource";
@@ -20,10 +25,18 @@ export function sourcePress(
   relations: readonly IAutoMovieStagedRelation[],
   interval: IAutoMovieMotionInterval,
 ): IMeasureSource {
-  const holding = (second: number, side: AutoMovieCompilerSide): readonly number[] | IMeasureOpen => {
-    const held: readonly IAutoMovieStagedRelation[] = relations.filter((one) => holdsAt(one.interval, second, side));
-    const unknown: IAutoMovieStagedRelation | undefined = held.find(({ force }) => force < 0);
-    if (unknown) return { type: "open", missing: `force of relation ${nameStatement(unknown.statement)}`, halve: false };
+  const holding = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): readonly number[] | IMeasureOpen => {
+    const held: readonly IAutoMovieStagedRelation[] = relations.filter((one) =>
+      holdsAt(one.interval, second, side),
+    );
+    const unknown: IAutoMovieStagedRelation | undefined = held.find(
+      ({ force }) => force < 0,
+    );
+    if (unknown)
+      return { type: "open", missing: `force of relation ${nameStatement(unknown.statement)}`, halve: false };
     return held.map(({ force }) => force);
   };
   return sourceCubics(

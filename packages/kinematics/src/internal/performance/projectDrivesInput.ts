@@ -2,7 +2,12 @@ import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 
 const DRIVE_PARTS: ReadonlySet<string> = new Set([
-  "drive", "gripDrive", "gripDriveTool", "handDriveHeld", "handFasten", "handSeparatingZip",
+  "drive",
+  "gripDrive",
+  "gripDriveTool",
+  "handDriveHeld",
+  "handFasten",
+  "handSeparatingZip",
 ]);
 
 /**

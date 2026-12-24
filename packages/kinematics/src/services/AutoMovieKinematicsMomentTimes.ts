@@ -175,7 +175,9 @@ export namespace AutoMovieKinematicsMomentTimes {
    *
    * The cost grows with the moments times the durations.
    */
-  export function solve(props: IProps): IAutoMovieStagingResult<ITimes, ITimes> {
+  export function solve(
+    props: IProps,
+  ): IAutoMovieStagingResult<ITimes, ITimes> {
     return solveMoments(props);
   }
 }

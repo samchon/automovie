@@ -1,15 +1,15 @@
 import type {
-  IAutoMovieCompilerLocated,
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieCompilerLocated,
   IAutoMovieCompilerRequest,
   IAutoMovieConstraintError,
   IAutoMovieMotionError,
-  IAutoMovieMotionMoved as Moved,
   IAutoMovieMotionMovementOutput,
-  IAutoMovieMotionMovementRecurring as Recurring,
   IAutoMovieMotionOccurrence,
   IAutoMovieMotionPose,
   IAutoMovieQuaternion,
+  IAutoMovieMotionMoved as Moved,
+  IAutoMovieMotionMovementRecurring as Recurring,
 } from "@automovie/interface";
 
 import type { IRecurringForm } from "./IRecurringForm";
@@ -29,7 +29,11 @@ export function bindRecurring(
   const { start, end, acts, chain } = movement;
   const errors: IAutoMovieCompilerLocated<IAutoMovieMotionError | IAutoMovieConstraintError>[] = [];
   const failure = (): IAutoMovieMotionMovementOutput =>
-    ({ type: "movement", occurrence, value: { success: false, value: null, errors } });
+    ({
+      type: "movement",
+      occurrence,
+      value: { success: false, value: null, errors },
+    });
   if (!(end > start && Number.isFinite(end - start)))
     errors.push(movementFinding(occurrence, "end", end, "The standing window must advance by finite seconds."));
   let subject: Context.IData<Recurring.IForm> | undefined;
@@ -42,7 +46,8 @@ export function bindRecurring(
     const result: IRecurringForm[] = [];
     for (const [i, form] of forms.entries()) {
       const use: IAutoMovieMotionOccurrence = {
-        ...occurrence, path: [...occurrence.path, group, String(index), "forms", String(i)],
+        ...occurrence,
+        path: [...occurrence.path, group, String(index), "forms", String(i)],
       };
       subject ??= form;
       const { model, ground } = form;
@@ -56,11 +61,23 @@ export function bindRecurring(
         errors.push(movementFinding(use, "ground", ground, "Every form needs the same stationary plane.", "service"));
       const clock = prepareLeggedKeys(form);
       if (!clock) {
-        errors.push(movementFinding(use, "keys", form.type, "The form needs an advancing local clock."));
+        errors.push(
+          movementFinding(
+            use,
+            "keys",
+            form.type,
+            "The form needs an advancing local clock.",
+          ),
+        );
         continue;
       }
       const { keys, shakes } = clock;
-      const nested = solveMovement(request, use, { ...form, type: "leggedPose", keys, shakes }).value;
+      const nested = solveMovement(request, use, {
+        ...form,
+        type: "leggedPose",
+        keys,
+        shakes,
+      }).value;
       if (!nested.success) {
         errors.push(...nested.errors);
         continue;
@@ -73,15 +90,29 @@ export function bindRecurring(
               !("x" in point) || point.x || point.y || point.z) ||
             Object.keys(key.directions ?? {}).length ||
             Object.values(key.turns ?? {}).some((turn) => turn?.some((angle) => angle !== 0)))) {
-        errors.push(movementFinding(use, "keys", form.type, "A recurring form must start and end at rest."));
+        errors.push(
+          movementFinding(
+            use,
+            "keys",
+            form.type,
+            "A recurring form must start and end at rest.",
+          ),
+        );
         continue;
       }
       standing ??= body;
       const turns: Set<string> = new Set(keys.flatMap((key) =>
         [...Object.keys(key.turns ?? {}), ...Object.keys(key.directions ?? {})]));
-      for (const shake of shakes ?? []) for (const link of shake.links) turns.add(link);
-      result.push({ body, turns: [...turns],
-        support: keys.some((key) => key.posture !== "stand" || key.pitch || key.shift || key.reaches?.length) });
+      for (const shake of shakes ??
+        [])
+        for (const link of shake.links) turns.add(link);
+      result.push({
+        body,
+        turns: [...turns],
+        support: keys.some(
+          (key) => key.posture !== "stand" || key.pitch || key.shift || key.reaches?.length,
+        ),
+      });
     }
     return result;
   }
@@ -99,15 +130,21 @@ export function bindRecurring(
     errors.push(movementFinding(occurrence, "chain", chain.length, "Transitions need at least two states."));
   const ids: Set<string> = new Set(chain?.map(({ id }) => id));
   const seen: Set<string> = new Set();
-  const states: IRecurringForm[][] = (chain ?? []).map(({ id, forms, stays, next }, i) => {
-    if (seen.has(id)) errors.push(movementFinding(occurrence, `chain.${i}.id`, id, "Duplicate state."));
+  const states: IRecurringForm[][] = (chain ?? []).map((
+    { id, forms, stays, next },
+    i,
+  ) => {
+    if (seen.has(id))
+      errors.push(movementFinding(occurrence, `chain.${i}.id`, id, "Duplicate state."));
     seen.add(id);
     const prepared: IRecurringForm[] = bind("chain", i, forms);
     if (!(stays >= 0 && stays < 1))
       errors.push(movementFinding(occurrence, `chain.${i}.stays`, stays, "The stay probability must be in [0, 1)."));
     let sum: number = 0;
     for (const [name, weight] of Object.entries(next)) {
-      if (name === id || !ids.has(name) || !(weight >= 0 && Number.isFinite(weight)))
+      if (
+        name === id || !ids.has(name) || !(weight >= 0 && Number.isFinite(weight))
+      )
         errors.push(movementFinding(occurrence, `chain.${i}.next.${name}`, weight, "Weight another state by a finite nonnegative amount."));
       else sum += weight;
     }
@@ -119,9 +156,20 @@ export function bindRecurring(
     errors.push(movementFinding(occurrence, "acts", acts, "At least one form must identify the standing animal."));
   if (errors.length || !standing?.entity) return failure();
   const rig = prepareEntityRig(standing.entity, new Set());
-  const tracks: IRecurringSpan[][] | null = scheduleRecurring(movement, forms, states);
+  const tracks: IRecurringSpan[][] | null = scheduleRecurring(
+    movement,
+    forms,
+    states,
+  );
   if (!tracks || !rig) {
-    errors.push(movementFinding(occurrence, "acts", acts, "The forms and their frequencies must fit advancing standing clocks."));
+    errors.push(
+      movementFinding(
+        occurrence,
+        "acts",
+        acts,
+        "The forms and their frequencies must fit advancing standing clocks.",
+      ),
+    );
     return failure();
   }
   const rest: IAutoMovieMotionPose = standing.pose(standing.start);
@@ -130,10 +178,16 @@ export function bindRecurring(
     let body: IAutoMovieMotionPose | undefined;
     const links: Record<string, IAutoMovieQuaternion> = Object.create(null);
     for (const track of tracks!) {
-      const span: IRecurringSpan = track[routeIndex(track, t, (row) => row.start)]!;
+      const span: IRecurringSpan = track[routeIndex(
+        track,
+        t,
+        (row) => row.start,
+      )]!;
       if (t < span.start || t >= span.end) continue;
       const { form } = span;
-      const local: number = form.body.start + (t - span.start) / (span.end - span.start) *
+      const local: number = form.body.start + (t -
+        span.start) / (span.end -
+        span.start) *
         (form.body.end - form.body.start);
       const value: IAutoMovieMotionPose = form.body.pose(local);
       if (form.support) body = value;
@@ -143,8 +197,18 @@ export function bindRecurring(
     return { ...body, links: { ...body.links, ...links } };
   }
   const body: Moved.IBody = {
-    entity: standing.entity, start, end, cycles: [], instants: [], pose, rate: () => null,
+    entity: standing.entity,
+    start,
+    end,
+    cycles: [],
+    instants: [],
+    pose,
+    rate: () => null,
     frame: (type, id, time) => rig.frame(pose(time), type, id),
   };
-  return { type: "movement", occurrence, value: { success: true, value: { bodies: [body] } } };
+  return {
+    type: "movement",
+    occurrence,
+    value: { success: true, value: { bodies: [body] } },
+  };
 }

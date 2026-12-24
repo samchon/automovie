@@ -6,9 +6,9 @@ import type {
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
 
-import { validateDeclaredReferences } from "../model-validation/validateDeclaredReferences";
 import { appendRegionDefects } from "../built-outline/appendRegionDefects";
 import { outlineIsClosed } from "../built-outline/outlineIsClosed";
+import { validateDeclaredReferences } from "../model-validation/validateDeclaredReferences";
 import { collectDeclaredIds } from "../validation-shared/collectDeclaredIds";
 
 export function validateBuiltBoundaries(

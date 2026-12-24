@@ -1,8 +1,8 @@
-import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 import type { IAutoMovieLoftRelief } from "../../../geometry/loft/IAutoMovieLoftRelief";
+import { AutoMovieGeometryLoftReliefOperations } from "../../../operations/AutoMovieGeometryLoftReliefOperations";
+import type { IPreparedReliefStationEntry } from "./IPreparedReliefStationEntry";
 
 const width = AutoMovieGeometryLoftReliefOperations.width;
 

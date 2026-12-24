@@ -403,7 +403,9 @@ export namespace AutoMovieKinematicsMassMovement {
    * numbers for each phase, whatever the bodies are, so the cost grows with the
    * phases and with the corners of the contacts.
    */
-  export function move(props: IProps): IAutoMovieStagingResult<IAnswer, IAnswer> {
+  export function move(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAnswer, IAnswer> {
     return moveCommonMasses(props);
   }
 }

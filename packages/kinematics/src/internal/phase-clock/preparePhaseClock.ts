@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
+  IAutoMovieResult,
   IAutoMovieMotionHumanPhases as Phases,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
@@ -18,7 +18,9 @@ export function preparePhaseClock(
   inputs: IPhaseInputs,
 ): IAutoMovieResult<IPhasePlan, Registry.IRelative<string>, null> {
   let shortage: { entity: string; event: string; available: number } | undefined;
-  const beats = prepareBeatSource(inputs, (entity, event, available) => { shortage = { entity, event, available }; });
+  const beats = prepareBeatSource(inputs, (entity, event, available) => {
+    shortage = { entity, event, available };
+  });
   const spans: number[] = [];
   const instants: Reader.IAnchor[] = [];
   const events: Reader.IAnchor[] = [];
@@ -34,10 +36,24 @@ export function preparePhaseClock(
     errors.push(motionFinding(producer, "service", ["manner"], null,
       "a supported tempo law", "No measured timing law is available for the requested variation.",
       "Supply measured phase lengths or a supported pace."));
-  function add(name: string, second: number, emit: boolean, path: readonly (string | number)[]): void {
+  function add(
+    name: string,
+    second: number,
+    emit: boolean,
+    path: readonly (string | number)[],
+  ): void {
     if (!name || names.has(name)) {
-      errors.push(motionFinding(producer, "parameter", path, name, "a unique instant name",
-        "An instant must identify one boundary.", "Give the instant an unused name."));
+      errors.push(
+        motionFinding(
+          producer,
+          "parameter",
+          path,
+          name,
+          "a unique instant name",
+          "An instant must identify one boundary.",
+          "Give the instant an unused name.",
+        ),
+      );
       return;
     }
     names.add(name);
@@ -45,12 +61,18 @@ export function preparePhaseClock(
     instants.push(anchor);
     if (emit) events.push(anchor);
   }
-  function mark(name: string, second: number, emit: boolean, index: number): void {
+  function mark(
+    name: string,
+    second: number,
+    emit: boolean,
+    index: number,
+  ): void {
     add(name, second, emit, ["phases", index, "name"]);
     if (!sequence.names || !Object.hasOwn(sequence.names, name)) return;
     const aliases: string | readonly string[] | undefined = sequence.names[name];
     // A phase may keep its own name silent. A declared alias is always an event.
-    if (typeof aliases === "string") add(aliases, second, true, ["names", name]);
+    if (typeof aliases === "string")
+      add(aliases, second, true, ["names", name]);
     else aliases?.forEach((alias, i) => add(alias, second, true, ["names", name, i]));
   }
   mark("start", 0, true, 0);
@@ -59,33 +81,76 @@ export function preparePhaseClock(
     source.add(phase.name);
     mark(phase.name, seconds, phase.event !== false, index);
     const length: typeof phase.length = phase.length;
-    if (typeof length === "number" && !(length >= 0 && Number.isFinite(length))) {
-      errors.push(motionFinding(producer, "parameter", ["phases", index, "length"], length,
-        "finite nonnegative seconds", "A declared duration is invalid.", "Supply a nonnegative duration."));
+    if (typeof length === "number" && !(length >= 0 &&
+      Number.isFinite(length))) {
+      errors.push(
+        motionFinding(
+          producer,
+          "parameter",
+          ["phases", index, "length"],
+          length,
+          "finite nonnegative seconds",
+          "A declared duration is invalid.",
+          "Supply a nonnegative duration.",
+        ),
+      );
       break;
     }
-    if (typeof length !== "number" && length.type === "operation" && length.operation.type === "of") {
+    if (
+      typeof length !== "number" &&
+      length.type === "operation" &&
+      length.operation.type === "of"
+    ) {
       const { count } = length.operation.props;
       if (!Number.isSafeInteger(count) || count <= 0) {
-        errors.push(motionFinding(producer, "parameter", ["phases", index, "length", "operation", "props", "count"],
-          count, "a positive safe integer", "The stroke needs a whole number of cycles.", "Provide at least one cycle."));
+        errors.push(
+          motionFinding(
+            producer,
+            "parameter",
+            ["phases", index, "length", "operation", "props", "count"],
+            count,
+            "a positive safe integer",
+            "The stroke needs a whole number of cycles.",
+            "Provide at least one cycle.",
+          ),
+        );
         break;
       }
     }
     const kind: string = typeof length === "number" ? "seconds" : length.type;
-    const measured: ReturnType<typeof measurePhase> = measurePhase(length, seconds, inputs, false, beats);
+    const measured: ReturnType<typeof measurePhase> = measurePhase(
+      length,
+      seconds,
+      inputs,
+      false,
+      beats,
+    );
     if (shortage) {
       // Recover the authored path only on refusal, including nested alternatives.
       const { entity, event, available } = shortage;
-      function locate(value: Context.IData<Phases.Length>, path: (number | string)[]): boolean {
+      function locate(
+        value: Context.IData<Phases.Length>,
+        path: (number | string)[],
+      ): boolean {
         if (typeof value === "number") return false;
-        if (value.type === "longest") return value.of.some((v, i) => locate(v, [...path, "of", i]));
-        if (value.type === "entered") return locate(value.otherwise, [...path, "otherwise"]);
+        if (value.type === "longest")
+          return value.of.some((v, i) => locate(v, [...path, "of", i]));
+        if (value.type === "entered")
+          return locate(value.otherwise, [...path, "otherwise"]);
         if (value.type !== "beat" || value.source.type === "tempo" || value.source.entity !== entity ||
-            (value.source.event ?? "beat") !== event || value.count <= available) return false;
-        errors.push(motionFinding(producer, "parameter", [...path, "count"], value.count,
-          "at most " + available + " available beats", "The cue track ends before the requested count.",
-          "Provide the missing beats or lower the declared count."));
+            (value.source.event ??
+              "beat") !== event || value.count <= available) return false;
+        errors.push(
+          motionFinding(
+            producer,
+            "parameter",
+            [...path, "count"],
+            value.count,
+            "at most " + available + " available beats",
+            "The cue track ends before the requested count.",
+            "Provide the missing beats or lower the declared count.",
+          ),
+        );
         return true;
       }
       if (!locate(length, ["phases", index, "length"]))
@@ -97,12 +162,18 @@ export function preparePhaseClock(
       kind === "film" || kind === "until" || kind === "reaction" || kind === "action-tempo";
     if (measured === "service") {
       /** The free movement whose missing pace left this phase without a time. */
-      function unpaced(value: Context.IData<Phases.Length>, path: (number | string)[]): (number | string)[] | null {
+      function unpaced(
+        value: Context.IData<Phases.Length>,
+        path: (number | string)[],
+      ): (number | string)[] | null {
         if (typeof value === "number") return null;
         if (value.type === "transport") return value.pace ? null : path;
-        if (value.type === "part" || value.type === "split") return unpaced(value.of, [...path, "of"]);
+        if (value.type === "part" || value.type === "split")
+          return unpaced(value.of, [...path, "of"]);
         if (value.type !== "longest") return null;
-        const i = value.of.findIndex((option) => typeof measurePhase(option, seconds, inputs, false, beats) !== "number");
+        const i = value.of.findIndex(
+          (option) => typeof measurePhase(option, seconds, inputs, false, beats) !== "number",
+        );
         return i < 0 ? null : unpaced(value.of[i]!, [...path, "of", i]);
       }
       const free = unpaced(length, ["phases", index, "length"]);
@@ -116,12 +187,30 @@ export function preparePhaseClock(
       break;
     }
     const span: number = measured === "timing" || measured < 0 || !Number.isFinite(measured)
-      ? NaN : pinned || phase.fixed ? measured : measured / pace;
-    const next: number = typeof length !== "number" && length.type === "at" ? length.time : seconds + span;
-    if (!(span >= 0 && Number.isFinite(next) && (measured === 0 || next > seconds))) {
-      errors.push(motionFinding(producer, "timing", ["phases", index, "length"],
-        Number.isFinite(span) ? span : null, "a representable nonnegative span",
-        "The phase cannot end at the requested instant.", "Check the opening, rate, and requested end."));
+      ? NaN
+      : pinned || phase.fixed
+        ? measured
+        : measured / pace;
+    const next: number = typeof length !== "number" && length.type === "at"
+      ? length.time
+      : seconds + span;
+    if (
+      !(span >= 0 &&
+      Number.isFinite(next) &&
+      (measured === 0 ||
+      next > seconds))
+    ) {
+      errors.push(
+        motionFinding(
+          producer,
+          "timing",
+          ["phases", index, "length"],
+          Number.isFinite(span) ? span : null,
+          "a representable nonnegative span",
+          "The phase cannot end at the requested instant.",
+          "Check the opening, rate, and requested end.",
+        ),
+      );
       break;
     }
     spans.push(span);
@@ -135,6 +224,7 @@ export function preparePhaseClock(
         errors.push(motionFinding(producer, "reference", ["names", key], key,
           "a declared phase", "This alias has no boundary.", "Name an existing phase, start or end."));
   }
-  return errors.length ? { success: false, value: null, errors }
+  return errors.length
+    ? { success: false, value: null, errors }
     : { success: true, value: { seconds, spans, instants, events } };
 }

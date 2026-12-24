@@ -24,18 +24,29 @@ import { incompleteFirstKind } from "./incompleteFirstKind";
  * @param load The mass and the bed's spring.
  * @param speed Metres per second at the rest level, not negative.
  */
-export function prepareBedContact({ mass, linear, cubic }: IBedSpringLoad, speed: number): IBedContact {
+export function prepareBedContact(
+  { mass, linear, cubic }: IBedSpringLoad,
+  speed: number,
+): IBedContact {
   const gravity: number = Gravity.STANDARD;
   const square: number = linear / mass;
   const fourth: number = cubic / (2 * mass);
   // Without the quartic term the roots lie outside those with it. Newton's
   // method on the concave quartic then closes on each root from outside.
-  const swing: number = gravity + Math.hypot(gravity, speed * Math.sqrt(square));
+  const swing: number = gravity +
+    Math.hypot(gravity, speed * Math.sqrt(square));
   function root(outer: number): number {
     let x: number = outer;
     for (;;) {
-      const energy: number = speed * speed + x * (2 * gravity - x * (square + fourth * x * x));
-      const next: number = x - energy / (2 * (gravity - x * (square + 2 * fourth * x * x)));
+      const energy: number = speed * speed +
+        x * (2 * gravity -
+        x * (square +
+        fourth * x * x));
+      const next: number = x -
+        energy / (2 *
+        (gravity -
+        x * (square +
+        2 * fourth * x * x)));
       if (Math.abs(next) >= Math.abs(x)) return x;
       x = next;
     }
@@ -45,14 +56,23 @@ export function prepareBedContact({ mass, linear, cubic }: IBedSpringLoad, speed
 
   // The distances from each real root to the complex pair, scaled by the root
   // of the leading coefficient. Their difference is formed without cancellation.
-  const deep: number = Math.sqrt(square + fourth * (a * (3 * a + 2 * b) + b * b));
-  const high: number = Math.sqrt(square + fourth * (b * (3 * b + 2 * a) + a * a));
+  const deep: number = Math.sqrt(
+    square + fourth * (a * (3 * a + 2 * b) + b * b),
+  );
+  const high: number = Math.sqrt(
+    square + fourth * (b * (3 * b + 2 * a) + a * a),
+  );
   const span: number = a - b;
   const spread: number = (2 * fourth * span * (a + b)) / (deep + high);
-  const m: number = (fourth * span * span - spread * spread) / (4 * deep * high);
+  const m: number = (fourth * span * span -
+    spread * spread) /
+    (4 *
+    deep *
+    high);
   const jacobi = Elliptic.prepareJacobi(m);
   const frequency: number = Math.sqrt(deep * high);
-  const touch: number = 2 * Math.atan2(Math.sqrt(a * high), Math.sqrt(-b * deep));
+  const touch: number = 2 *
+    Math.atan2(Math.sqrt(a * high), Math.sqrt(-b * deep));
   return {
     depth: a,
     duration: incompleteFirstKind(touch, m) / frequency,

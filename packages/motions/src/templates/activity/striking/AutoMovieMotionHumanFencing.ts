@@ -13,8 +13,8 @@ import type {
 import { CUT_PACE } from "../../../internal/fight/CUT_PACE";
 import { CUT_SWING } from "../../../internal/fight/CUT_SWING";
 import { CUT_WINDUP } from "../../../internal/fight/CUT_WINDUP";
-import { THRUST_PACE } from "../../../internal/fight/THRUST_PACE";
 import type { IBladePace } from "../../../internal/fight/IBladePace";
+import { THRUST_PACE } from "../../../internal/fight/THRUST_PACE";
 import { fightBlade } from "../../../internal/fight/fightBlade";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
 import { AutoMovieMotionHumanWeapon } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanWeapon";
@@ -30,29 +30,46 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** Keep the weapon on the travelling hand through waits and stops. */
-  export function armedTravel({ prop, side, ...route }: IArmedTravel): IAutoMovieMotionHumanPlay {
-    const travel: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanLocomotion.travel(route);
+  export function armedTravel(
+    { prop, side, ...route }: IArmedTravel,
+  ): IAutoMovieMotionHumanPlay {
+    const travel: IAutoMovieMotionHumanPlay = AutoMovieMotionHumanLocomotion.travel(
+      route,
+    );
     return {
       name: "armedTravel",
       law: {
         ...travel.law,
-        parts: [...travel.law.parts, { type: "inputs", name: "weapon", over: ["base"] }],
+        parts: [
+          ...travel.law.parts,
+          { type: "inputs", name: "weapon", over: ["base"] },
+        ],
       },
       binding: {
         ...travel.binding,
         groups: {
           ...travel.binding?.groups,
-          weapon: [AutoMovieMotionHumanCustody.prepareCarry({
-            prop, sides: [side], start: "start", end: "end",
-          })],
+          weapon: [
+            AutoMovieMotionHumanCustody.prepareCarry({
+              prop,
+              sides: [side],
+              start: "start",
+              end: "end",
+            }),
+          ],
         },
       },
     };
   }
 
   /** Release with the weapon's entered motion at dropped. */
-  export function dropWeapon(props: AutoMovieMotionHumanHousehold.IDropObject): IAutoMovieMotionHumanPlay {
-    return { ...AutoMovieMotionHumanHousehold.dropObject(props), name: "dropWeapon" };
+  export function dropWeapon(
+    props: AutoMovieMotionHumanHousehold.IDropObject,
+  ): IAutoMovieMotionHumanPlay {
+    return {
+      ...AutoMovieMotionHumanHousehold.dropObject(props),
+      name: "dropWeapon",
+    };
   }
 
   export interface IGuard {
@@ -88,12 +105,20 @@ export namespace AutoMovieMotionHumanFencing {
    * @param p The blade, the guard and its seconds.
    * @returns The guard, decided at `stroke`.
    */
-  export function guard({ blade, side, guard, goal = fightBlade.guard(side, guard), raise = 0.5, hold, support }: IGuard): IAutoMovieMotionHumanPlay {
+  export function guard(
+    { blade, side, guard, goal = fightBlade.guard(
+      side,
+      guard,
+    ), raise = 0.5, hold, support }: IGuard,
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "guard",
       law: {
-        type: "human", timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered({ require: { held: [{ prop: blade, side }] } }),
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: { held: [{ prop: blade, side }] },
+        }),
         parts: [{ type: "inputs", name: "weapon", over: ["base"] }],
         policy: { decisive: "stroke" },
       },
@@ -105,11 +130,20 @@ export namespace AutoMovieMotionHumanFencing {
           ],
           names: { stroke: guard },
         },
-        groups: { weapon: [AutoMovieMotionHumanCustody.move({
-          prop: blade, lead: side, frame: { type: "root" },
-          path: [{ time: "stroke", pose: goal }, { time: "end", pose: goal }],
-          ...(support === undefined ? {} : { support }),
-        })] },
+        groups: {
+          weapon: [
+            AutoMovieMotionHumanCustody.move({
+              prop: blade,
+              lead: side,
+              frame: { type: "root" },
+              path: [
+                { time: "stroke", pose: goal },
+                { time: "end", pose: goal },
+              ],
+              ...(support === undefined ? {} : { support }),
+            }),
+          ],
+        },
       },
     };
   }
@@ -192,7 +226,10 @@ export namespace AutoMovieMotionHumanFencing {
   }
 
   /** The target is the staged parry contact. The opposing blade takes over there. */
-  export interface ITaken extends Omit<IThrust, "outcome" | "follow" | "followSeconds" | "recovery" | "taken"> {
+  export interface ITaken extends Omit<
+    IThrust,
+    "outcome" | "follow" | "followSeconds" | "recovery" | "taken"
+  > {
     blade: string;
     taken: true;
     recovery?: never;
@@ -231,11 +268,24 @@ export namespace AutoMovieMotionHumanFencing {
    * @param p The blade, the line and the target.
    * @returns The cut, decided at `stroke`.
    */
-  export function cut({ edge = "edge", from, windup, windupSeconds = CUT_WINDUP, swing = CUT_SWING, ...attack }: ICut | ITakenCut): IAutoMovieMotionHumanPlay {
+  export function cut(
+    { edge = "edge", from, windup, windupSeconds = CUT_WINDUP, swing = CUT_SWING, ...attack }: ICut | ITakenCut,
+  ): IAutoMovieMotionHumanPlay {
     const tool = wielded(attack, edge);
-    return stroke("cut", attack, tool, CUT_PACE, from, fightBlade.through(attack.side, from), {
-      edge, windupSeconds, windup: windup ?? { target: fightBlade.windup(tool, from) }, swing,
-    });
+    return stroke(
+      "cut",
+      attack,
+      tool,
+      CUT_PACE,
+      from,
+      fightBlade.through(attack.side, from),
+      {
+        edge,
+        windupSeconds,
+        windup: windup ?? { target: fightBlade.windup(tool, from) },
+        swing,
+      },
+    );
   }
 
   /**
@@ -245,10 +295,17 @@ export namespace AutoMovieMotionHumanFencing {
    * @returns The thrust, decided at `stroke`.
    */
   export function thrust(attack: IThrust | ITaken): IAutoMovieMotionHumanPlay {
-    return stroke("thrust", attack, wielded(attack), THRUST_PACE, "thrust", { x: 0, y: 0, z: 1 });
+    return stroke("thrust", attack, wielded(attack), THRUST_PACE, "thrust", {
+      x: 0,
+      y: 0,
+      z: 1,
+    });
   }
 
-  function wielded({ blade, side, handle = "grip", tip = "point" }: IThrust | ITaken, site: string = tip): fightBlade.ITool {
+  function wielded(
+    { blade, side, handle = "grip", tip = "point" }: IThrust | ITaken,
+    site: string = tip,
+  ): fightBlade.ITool {
     return { blade, side, handle, tip, site };
   }
 
@@ -257,15 +314,20 @@ export namespace AutoMovieMotionHumanFencing {
     way: IAutoMovieVector3, cut?: Required<Omit<ILine, "from">>,
   ): IAutoMovieMotionHumanPlay {
     const {
-      blade: _, side: _side, handle: _handle, tip: _tip, taken: _taken, target = fightBlade.ahead({ blade, side, handle, tip, site }),
-      outcome = attack.target === undefined ? { type: "extend" } : { type: "land" }, parried = false, advance, lead, footwork,
+      blade: _, side: _side, handle: _handle, tip: _tip, taken: _taken, target = fightBlade.ahead(
+        { blade, side, handle, tip, site },
+      ),
+      outcome = attack.target === undefined
+        ? { type: "extend" }
+        : { type: "land" }, parried = false, advance, lead, footwork,
       speed = pace.speed, delivery = pace.delivery, recovery = pace.recovery, through, follow: authored, followSeconds, ...drive
     } = attack;
     // A parried stroke and a feint go nowhere past their mark, and a taken one does not come back.
     const stops = attack.taken === true || parried || outcome.type === "feint";
     const follow = authored ?? (stops ? 0 : pace.follow);
     const own = through === undefined ? fightBlade.seen(target) : target;
-    const feet = footwork ?? (advance === undefined ? undefined : fightBlade.advance(advance, lead, attack.taken === true));
+    const feet = footwork ??
+      (advance === undefined ? undefined : fightBlade.advance(advance, lead, attack.taken === true));
     return {
       name,
       law: {

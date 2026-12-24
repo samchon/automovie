@@ -11,9 +11,6 @@ import { factorSymmetric } from "./factorSymmetric";
 import { readFreedomRates } from "./readFreedomRates";
 import { tellImpact } from "./tellImpact";
 
-/** Kilograms of a body of which no mass is known. Against something that nothing moves every mass gives the same speeds. */
-const UNKNOWN: number = 1;
-
 /**
  * Prepare a body for pushes: its unknown speeds and its factored mass matrix.
  *
@@ -57,20 +54,27 @@ export function prepareImpactBody(
   let weighed: AutoMoviePhysicsImpact.IBody = source;
   if (unknown.length > 0) {
     const known: readonly number[] = links.flatMap(({ mass }) => mass ?? []);
-    const mean: number = known.length > 0 ? known.reduce((sum, mass) => sum + mass, 0) / known.length : UNKNOWN;
-    weighed = { ...source, links: links.map((link, at) => (unknown.includes(at) ? { ...link, mass: mean } : link)) };
+    const mean: number = known.length > 0
+      ? known.reduce((sum, mass) => sum + mass, 0) / known.length
+      : UNKNOWN;
+    weighed =
+      { ...source, links: links.map((link, at) => (unknown.includes(at) ? { ...link, mass: mean } : link)) };
     told.push(tellImpact(
       "missing", [index, ...unknown], "The mass of each link that answers an impact",
       `Link ${unknown.join(" and ")} of body ${index} has to answer the impact and has no mass. It counts as ${mean} kilograms${known.length > 0 ? ", the mean of the other links" : ""}.`,
       "State the mass of the link, or let this side go on as it was.",
     ));
   }
-  let mass: ISymmetricFactor = factorSymmetric(composeMass(weighed.links, movements, origin), movements.length);
+  let mass: ISymmetricFactor = factorSymmetric(
+    composeMass(weighed.links, movements, origin),
+    movements.length,
+  );
   const held: Set<number> = new Set();
   while (mass.broken >= 0) {
     held.add(movements[mass.broken].link);
     movements = movements.filter((_, at) => at !== mass.broken);
-    mass = factorSymmetric(composeMass(weighed.links, movements, origin), movements.length);
+    mass =
+      factorSymmetric(composeMass(weighed.links, movements, origin), movements.length);
   }
   if (held.size > 0)
     told.push(tellImpact(
@@ -80,7 +84,14 @@ export function prepareImpactBody(
     ));
   if (movements.length === 0) return null;
   return {
-    source: weighed, movements, mass, rates: readFreedomRates(source),
-    push: new Float64Array(movements.length), change: new Float64Array(movements.length),
+    source: weighed,
+    movements,
+    mass,
+    rates: readFreedomRates(source),
+    push: new Float64Array(movements.length),
+    change: new Float64Array(movements.length),
   };
 }
+
+/** Kilograms of a body of which no mass is known. Against something that nothing moves every mass gives the same speeds. */
+const UNKNOWN: number = 1;

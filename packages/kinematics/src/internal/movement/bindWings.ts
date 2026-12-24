@@ -1,7 +1,10 @@
-import type { IAutoMovieEntity, IAutoMovieMotionCycle } from "@automovie/interface";
+import type {
+  IAutoMovieEntity,
+  IAutoMovieMotionCycle,
+} from "@automovie/interface";
 
-import type { prepareWings } from "./prepareWings";
 import { preparePeriodicCycle } from "./preparePeriodicCycle";
+import type { prepareWings } from "./prepareWings";
 import { readPeriodicCycle } from "./readPeriodicCycle";
 
 export function bindWings(
@@ -19,7 +22,8 @@ export function bindWings(
     const bone = bones.get(link);
     const joint = bone?.joint;
     if (!bone?.parent || joint?.type !== "revolute" || joint.coupling || joint.interlock ||
-        driven.has(link) || !(joint.limit.min <= min && max <= joint.limit.max)) return false;
+        driven.has(link) || !(joint.limit.min <= min &&
+          max <= joint.limit.max)) return false;
     driven.add(link);
     return true;
   }
@@ -31,7 +35,8 @@ export function bindWings(
     if (!fold || !fold.folded || Math.abs(fold.folded) > 180 ||
         !hinge(fold.link, Math.min(0, fold.folded), Math.max(0, fold.folded))) return null;
     let parent = bones.get(fold.link)?.parent;
-    for (let i = 0; i < bones.size && parent && parent !== shoulder; ++i) parent = bones.get(parent)?.parent;
+    for (let i = 0; i < bones.size && parent && parent !== shoulder; ++i)
+      parent = bones.get(parent)?.parent;
     if (parent !== shoulder) return null;
   }
   const cycles: IAutoMovieMotionCycle.IPlanned[] = [];
@@ -44,7 +49,9 @@ export function bindWings(
   function drive(t: number, travels: Record<string, number>): void {
     if (!shoulders) return;
     const time = t - start;
-    const phase = intermittent ? Math.min(1, (time % period) * frequency) : time * frequency % 1;
+    const phase = intermittent
+      ? Math.min(1, (time % period) * frequency)
+      : time * frequency % 1;
     const stroke = Math.cos(2 * Math.PI * phase);
     travels[shoulders.left] = signed * stroke;
     travels[shoulders.right] = travels[shoulders.left]!;

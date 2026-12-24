@@ -15,7 +15,10 @@ export interface IHumanLimbTube {
   /** Place whose section holds a point, or null beyond the ends. */
   placeOf(point: AutoMovieVector3Tuple): number | null;
   /** Direction of a point round the bones at its place, in degrees, and its unit way out from them. */
-  bearing(point: AutoMovieVector3Tuple, place: number): { readonly direction: number; readonly out: AutoMovieVector3Tuple };
+  bearing(
+    point: AutoMovieVector3Tuple,
+    place: number,
+  ): { readonly direction: number; readonly out: AutoMovieVector3Tuple };
   /** How far a point stands out of the skin in the section of its place. */
   over(point: AutoMovieVector3Tuple, place: number): number;
 }

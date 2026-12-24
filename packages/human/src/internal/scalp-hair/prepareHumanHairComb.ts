@@ -73,10 +73,18 @@ export function prepareHumanHairComb(
     if (Math.abs(bearings[i]!) < 48 && y > 0) arch.push(starts[3 * i + 1]!);
   }
   const skull: number = sizes.slice().sort()[count >> 1]!;
-  const floor: number = arch.sort((a: number, b: number): number => a - b)[Math.floor(0.12 * arch.length)] ?? cy;
+  const floor: number = arch.sort((a: number, b: number): number => a - b)[Math.floor(0.12 * arch.length)] ??
+    cy;
 
   return {
-    comb(root: number, side: number, end: number, reach: number, length: number | null, path: Float64Array): void {
+    comb(
+      root: number,
+      side: number,
+      end: number,
+      reach: number,
+      length: number | null,
+      path: Float64Array,
+    ): void {
       const points: number = path.length / 3;
       const x0: number = starts[3 * root]!;
       const y0: number = starts[3 * root + 1]!;
@@ -216,7 +224,12 @@ export function prepareHumanHairComb(
  * Lay a point over the crown on the hair under it. The hold ends where the head
  * is steep enough for the hair to hang free.
  */
-function rest(path: Float64Array, at: number, shell: IHumanHairShell, layer: number): void {
+function rest(
+  path: Float64Array,
+  at: number,
+  shell: IHumanHairShell,
+  layer: number,
+): void {
   const x: number = path[at]!;
   const y: number = path[at + 1]!;
   const z: number = path[at + 2]!;
@@ -230,7 +243,12 @@ function rest(path: Float64Array, at: number, shell: IHumanHairShell, layer: num
 }
 
 /** Distance from a point to an ear, metres, or the comb's reach round it if that is less. */
-function measureEar({ points }: IHumanHairEar, x: number, y: number, z: number): number {
+function measureEar(
+  { points }: IHumanHairEar,
+  x: number,
+  y: number,
+  z: number,
+): number {
   let least: number = EAR ** 2;
   for (let at: number = 0; at < points.length; at += 3)
     least = Math.min(
@@ -264,7 +282,13 @@ function cutHair(path: Float64Array, end: number): void {
     const from: number = Math.min(last - 1, Math.floor(place));
     const share: number = place - from;
     for (let axis: number = 0; axis < 3; ++axis)
-      path[3 * i + axis] = (1 - share) * held[3 * from + axis]! + share * held[3 * from + 3 + axis]!;
+      path[3 * i +
+        axis] =
+        (1 -
+        share) * held[3 * from +
+        axis]! + share * held[3 * from +
+        3 +
+        axis]!;
   }
 }
 

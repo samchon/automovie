@@ -2,11 +2,8 @@ import type { AutoMovieArchetypeHairCare } from "../../models/props/household/Au
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
 import type { IHairbrushHead } from "./IHairbrushHead";
 import { declareHairbrushPin } from "./declareHairbrushPin";
-
-type Dimension = AutoMovieArchetypeHairCare.Dimension;
 
 /**
  * A flat oval paddle whose bristles stand on a domed rubber cushion.
@@ -121,3 +118,5 @@ export function declarePaddleHead(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeHairCare.Dimension;

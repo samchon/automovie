@@ -10,5 +10,16 @@ export function sizeRow(
   [least, most]: readonly [number, number],
   tolerance: number,
 ): ISampledRow {
-  return { part, pair: -1, unit, value, least, most, tolerance, change: null, leastRate: 0, mostRate: 0 };
+  return {
+    part,
+    pair: -1,
+    unit,
+    value,
+    least,
+    most,
+    tolerance,
+    change: null,
+    leastRate: 0,
+    mostRate: 0,
+  };
 }

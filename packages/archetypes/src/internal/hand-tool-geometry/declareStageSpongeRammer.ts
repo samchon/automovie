@@ -1,4 +1,3 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -12,10 +11,8 @@ import { sum } from "../authored-measures/sum";
 import { FIELD_IMPLEMENTS_ASH } from "./FIELD_IMPLEMENTS_ASH";
 import { FIELD_IMPLEMENTS_HEAD_WOODS } from "./FIELD_IMPLEMENTS_HEAD_WOODS";
 import type { IStageImplementRod } from "./IStageImplementRod";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import { declareStageFieldImplement } from "./declareStageFieldImplement";
-
-/** Authored share of the rammer head's length that its neck takes. */
-const NECK: number = 0.25;
 
 /**
  * A rammer head and a woollen sponge on one ash staff. The wool carries its
@@ -113,3 +110,6 @@ export function declareStageSpongeRammer(
     ],
   };
 }
+
+/** Authored share of the rammer head's length that its neck takes. */
+const NECK: number = 0.25;

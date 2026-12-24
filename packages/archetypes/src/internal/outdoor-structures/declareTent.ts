@@ -20,14 +20,6 @@ import { placeAt } from "../device-parts/placeAt";
 const SIDES = ["Left", "Right"] as const;
 const ENDS = ["Front", "Back"] as const;
 
-type Dimension = AutoMovieArchetypeTent.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-type Connection = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelConnection,
-  Dimension
->;
-
 /**
  * An outer tent of cloth over an inner one, both hollow and open at their
  * doors.
@@ -42,7 +34,7 @@ export function declareTent(
   draw: IAutoMovieModelDraw<Dimension>,
   location: IAutoMovieCompilerLocation,
   id: string | undefined,
-):IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
+): IAutoMovieModelDeclaration<AutoMovieArchetypeTent.Affordance, Dimension> {
   const outer: string = "#c9c2a8";
   const inner: string = "#e6e1d2";
   const canvas: Bind = quantity("canvas");
@@ -139,11 +131,7 @@ export function declareTent(
     );
     const outward = z === 1 ? "max" : "min";
     connections.push(
-      placeAt(
-        `innerEnd${end}`,
-        { z: half("cabinLength", z) },
-        { z: outward },
-      ),
+      placeAt(`innerEnd${end}`, { z: half("cabinLength", z) }, { z: outward }),
     );
     for (const [side, x] of [
       ["Left", 1],
@@ -252,3 +240,11 @@ export function declareTent(
     },
   };
 }
+type Dimension = AutoMovieArchetypeTent.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+type Connection = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  Dimension
+>;

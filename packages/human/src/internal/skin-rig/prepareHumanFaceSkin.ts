@@ -83,16 +83,29 @@ export function prepareHumanFaceSkin(
   const vertexCount: number = positions.length / 3;
   const palette: AutoMovieSkinJoint[] = [...input.palette];
   const paletteIndex: Map<AutoMovieSkinJoint, number> = new Map(
-    palette.map((joint: AutoMovieSkinJoint, slot: number): [AutoMovieSkinJoint, number] => [joint, slot]),
+    palette.map(
+      (joint: AutoMovieSkinJoint, slot: number): [AutoMovieSkinJoint, number] => [
+        joint,
+        slot,
+      ],
+    ),
   );
   const boneIndices: number[] = input.boneIndices.slice();
   const weights: number[] = input.weights.slice();
   const stride = 8 as const;
   const tongue: IHumanTongueRig = deriveHumanTongueRig(
-    mouth.tongue, jaw.headTurn, jawFrame, undefined, mouth,
+    mouth.tongue,
+    jaw.headTurn,
+    jawFrame,
+    undefined,
+    mouth,
   );
   const resolveRest: ReturnType<typeof AutoMovieGeometryKinematicsOperations.prepareResolvePose> =
-    AutoMovieGeometryKinematicsOperations.prepareResolvePose(rig.skeleton, rig.jointAxes, rig.restFrames);
+    AutoMovieGeometryKinematicsOperations.prepareResolvePose(
+      rig.skeleton,
+      rig.jointAxes,
+      rig.restFrames,
+    );
 
   // HM08's face bound to the skin, and its head and jaw weights carried onto
   // the face, as MPFB2 carries a proxy's weights from its base mesh.
@@ -316,12 +329,19 @@ export function prepareHumanFaceSkin(
   );
   // The base of the tongue slides with every one of these jaw motions.
   const slides: ReturnType<typeof deriveHumanTongueSlides> =
-    deriveHumanTongueSlides([...jaw.channels, ...visemeJaws], jawFrame.rotation);
+    deriveHumanTongueSlides(
+      [...jaw.channels, ...visemeJaws],
+      jawFrame.rotation,
+    );
 
   const skeleton: IAutoMovieSkeleton = {
     ...rig.skeleton,
-    helpers: skeletonHelpers.map((helper: IAutoMovieHelperBone): IAutoMovieHelperBone =>
-      helper.bone === "tongueBase" ? { ...helper, slide: slides.range } : helper),
+    helpers: skeletonHelpers.map(
+      (helper: IAutoMovieHelperBone): IAutoMovieHelperBone =>
+        helper.bone === "tongueBase"
+          ? { ...helper, slide: slides.range }
+          : helper,
+    ),
     floors: [tongue.floor],
   };
 
@@ -574,7 +594,11 @@ export function prepareHumanFaceSkin(
   const tMouth: number = emitSubStage === undefined ? 0 : performance.now();
   const inside: Uint8Array = new Uint8Array(vertexCount);
   for (const v of region.lining) inside[v] = 2;
-  for (const v of liningField?.vertices ?? followers?.vertices ?? []) inside[v] = 1;
+  for (const v of liningField?.vertices ??
+    followers?.vertices ??
+    [])
+    inside[v] =
+    1;
   for (const v of liningField?.crease.keys() ?? []) inside[v] = 1;
   const seal: IHumanLipSeal | null = prepareHumanLipSeal({
     positions,
@@ -604,7 +628,9 @@ export function prepareHumanFaceSkin(
             corrective: opening,
             full,
             limit: jaw.flexionLimit,
-            speech: visemeJaws.flatMap((spoken: IHumanJawRig.IMotion): [IAutoMovieMeshMorphTarget, number][] => {
+            speech: visemeJaws.flatMap((
+              spoken: IHumanJawRig.IMotion,
+            ): [IAutoMovieMeshMorphTarget, number][] => {
               const target: IAutoMovieMeshMorphTarget | undefined = articulation.find(
                 (t: IAutoMovieMeshMorphTarget): boolean => t.name === spoken.channel,
               );
@@ -633,7 +659,11 @@ export function prepareHumanFaceSkin(
       },
     });
   }
-  const targets: IAutoMovieMeshMorphTarget[] = [...expressions, ...lidTargets, ...articulation];
+  const targets: IAutoMovieMeshMorphTarget[] = [
+    ...expressions,
+    ...lidTargets,
+    ...articulation,
+  ];
   const expressionJoints: IAutoMovieExpressionJoint[] = jaw.channels.map(
     (channel: IHumanJawRig.IChannel): IAutoMovieExpressionJoint => ({
       channel: channel.channel,
@@ -644,7 +674,9 @@ export function prepareHumanFaceSkin(
     }),
   );
   for (const { channel } of jaw.channels) {
-    const slide: IAutoMovieJointMotion | undefined = slides.motions.get(channel);
+    const slide: IAutoMovieJointMotion | undefined = slides.motions.get(
+      channel,
+    );
     if (slide !== undefined) expressionJoints.push({ channel, ...slide });
   }
   expressionJoints.push(
@@ -653,22 +685,36 @@ export function prepareHumanFaceSkin(
   );
   // A pair of expressions can fold skin that neither folds alone.
   const tMix: number = emitSubStage === undefined ? 0 : performance.now();
-  const hidden: boolean[] = mesh.owners.map((name: string): boolean => name.startsWith("eye.pocket"));
-  const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0 ? [] : prepareHumanMixTargets({
-    mesh: { ...boundMesh, targets },
-    skeleton,
-    restBones,
-    resolve: resolveRest,
-    follow,
-    express: prepareHumanExpression(skeleton, { expressionJoints, visemeJoints }),
-    channels: jaw.channels.map(({ channel }: IHumanJawRig.IChannel): string => channel),
-    coincident: nano,
-    vertices: [...targetReach, ...(seal?.vertices ?? [])],
-    seen: Uint8Array.from({ length: vertexCount }, (_: unknown, v: number): number =>
-      hidden[mesh.coordinates[3 * v]!] ? 0 : 1),
-    held: Uint8Array.from(rimSides, (side: number): number => side === 0 ? 0 : 1),
-    shape,
-  });
+  const hidden: boolean[] = mesh.owners.map((name: string): boolean =>
+    name.startsWith("eye.pocket"),
+  );
+  const mixed: IAutoMovieMeshMorphTarget[] = targets.length === 0
+    ? []
+    : prepareHumanMixTargets({
+        mesh: { ...boundMesh, targets },
+        skeleton,
+        restBones,
+        resolve: resolveRest,
+        follow,
+        express: prepareHumanExpression(skeleton, {
+          expressionJoints,
+          visemeJoints,
+        }),
+        channels: jaw.channels.map(
+          ({ channel }: IHumanJawRig.IChannel): string => channel,
+        ),
+        coincident: nano,
+        vertices: [...targetReach, ...(seal?.vertices ?? [])],
+        seen: Uint8Array.from(
+          { length: vertexCount },
+          (_: unknown, v: number): number =>
+            hidden[mesh.coordinates[3 * v]!] ? 0 : 1,
+        ),
+        held: Uint8Array.from(rimSides, (side: number): number =>
+          side === 0 ? 0 : 1,
+        ),
+        shape,
+      });
   targets.push(...mixed);
   if (emitSubStage !== undefined) {
     emitSubStage({
@@ -687,8 +733,16 @@ export function prepareHumanFaceSkin(
     });
   }
   return {
-    palette, boneIndices, weights, skeleton, physicalVertices,
-    targets, expressionJoints, visemeJoints, visemeJaws, notes,
+    palette,
+    boneIndices,
+    weights,
+    skeleton,
+    physicalVertices,
+    targets,
+    expressionJoints,
+    visemeJoints,
+    visemeJaws,
+    notes,
   };
 }
 

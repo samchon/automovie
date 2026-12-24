@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerOwner, IAutoMovieDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerOwner,
+  IAutoMovieDeclaration,
+} from "@automovie/interface";
 
 /** Name one collection as a text that no other kind and scope gives. */
 export function collectionKey(

@@ -20,9 +20,6 @@ import { declareCart } from "./declareCart";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
 
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
-
 /** Wheelbarrow. */
 export function createWheelbarrowArchetype(
   params: Omit<AutoMovieArchetypeCart.IParams, "kind">,
@@ -31,10 +28,16 @@ export function createWheelbarrowArchetype(
   AutoMovieArchetypeWheelbarrow.Affordance,
   AutoMovieArchetypeCart.Dimension
 > {
-  return declareCart("wheelbarrow", params, drawCart("wheelbarrow", params, seed), [
-    declareWheelbarrow(),
-  ]);
+  return declareCart(
+    "wheelbarrow",
+    params,
+    drawCart("wheelbarrow", params, seed),
+    [declareWheelbarrow()],
+  );
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /**
  * A tray that opens upward, on a tubular frame whose two rails run back from the
@@ -68,7 +71,10 @@ function declareWheelbarrow(): ICartForm {
   // The rails bend up to the handles just behind the floor they carry.
   const bend = difference(floorBack, tube);
   const deck = difference(trayHeight, rail);
-  const beside = sum(sum(scaled(0.5, wheelWidth), quantity<Dimension>("wheelRoom")), rail);
+  const beside = sum(
+    sum(scaled(0.5, wheelWidth), quantity<Dimension>("wheelRoom")),
+    rail,
+  );
   const spread = scaled(0.5, quantity<Dimension>("frameWidth"));
 
   const steel = {

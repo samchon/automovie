@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieStagedCurve, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieStagedCurve,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IRollingLead } from "./IRollingLead";
 

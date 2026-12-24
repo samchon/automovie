@@ -39,9 +39,6 @@ const STALLS: Readonly<
   catcher: [{ id: "fingers", length: "length" }],
 };
 
-const LEATHER = "#8b4513";
-const LACING = "#c79a62";
-
 /**
  * A ball glove lying open on its back, the wrist's opening toward `-Z`, the
  * fingers toward `+Z` and the palm up, its length halved by the origin.
@@ -85,7 +82,13 @@ export function declareGlove(
   const connections: Connection[] = [];
 
   /** One flat panel by its size and its middle, `x` counted toward the thumb. */
-  const panel = (id: string, size: Point, x: Length, y: Length, z: Length): void => {
+  const panel = (
+    id: string,
+    size: Point,
+    x: Length,
+    y: Length,
+    z: Length,
+  ): void => {
     parts.push({
       id,
       color: LEATHER,
@@ -231,7 +234,11 @@ export function declareGlove(
   connections.push({
     parent: {
       part: null,
-      offset: { x: scaled(side, sum(edge, webBottom)), y: middle, z: ahead(heel) },
+      offset: {
+        x: scaled(side, sum(edge, webBottom)),
+        y: middle,
+        z: ahead(heel),
+      },
       facing: {
         out: {
           x: scaled(side, difference(quantity<Dimension>("webTop"), webBottom)),
@@ -267,7 +274,11 @@ export function declareGlove(
             {
               part: "thumb",
               align: { x: "max" as const, y: "min" as const, z: inner },
-              offset: { x: scaled(-1, depth), y: reach, z: scaled(side, corner) },
+              offset: {
+                x: scaled(-1, depth),
+                y: reach,
+                z: scaled(side, corner),
+              },
             },
           ]),
         ),
@@ -335,6 +346,9 @@ export function declareGlove(
     physics: { mass: quantity<Dimension>("mass"), material: "leather" },
   };
 }
+const LEATHER = "#8b4513";
+
+const LACING = "#c79a62";
 
 /** What the tapering end leaves of a length at a stall's root. */
 function narrowed(length: Length): Length {

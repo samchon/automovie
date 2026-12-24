@@ -1,4 +1,3 @@
-import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type {
   IAutoMovieClassifyPlaybackBoundary,
   IAutoMovieTransform,
@@ -8,6 +7,7 @@ import type { IAutoMovieRenderObservePlacedSceneCheck } from "../../scene/inspec
 import type { IAutoMovieRenderSelectPlacedChecksContinuity } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksContinuity";
 import type { IAutoMovieRenderSelectPlacedChecksProps } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksProps";
 import type { IAutoMovieRenderSelectPlacedChecksTrack } from "../../scene/inspection/IAutoMovieRenderSelectPlacedChecksTrack";
+import { withFrameGrid } from "../encoded-timing/withFrameGrid";
 import type { IEnvelope } from "./IEnvelope";
 import type { IObservation } from "./IObservation";
 import type { ITrackChecksStep } from "./ITrackChecksStep";

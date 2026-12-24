@@ -29,252 +29,6 @@ import { SAMPLE_OFFSETS } from "./SAMPLE_OFFSETS";
 import { projectedRectangle } from "./projectedRectangle";
 import { supportsRay } from "./supportsRay";
 
-interface IPreparedStockRayMesh {
-  readonly mesh: Mesh;
-  readonly worldSphere: Sphere;
-  readonly inverseMatrix: Matrix4;
-  readonly boundingBox: Box3 | null;
-  readonly positions: ArrayLike<number>;
-  readonly indices: ArrayLike<number> | null;
-  readonly start: number;
-  readonly end: number;
-  readonly side: Side;
-}
-
-interface IRayCandidate {
-  readonly mesh: Mesh;
-  readonly stock: IPreparedStockRayMesh | null;
-}
-
-interface IClosestRayHit {
-  object: Object3D;
-  distance: number;
-  readonly point: Vector3;
-}
-
-function prepareCandidate(mesh: Mesh): IRayCandidate {
-  const material: Material | Material[] = mesh.material;
-  const position = mesh.geometry.attributes.position;
-  const index = mesh.geometry.index;
-  if (
-    !isMaterial(material) ||
-    !(position instanceof BufferAttribute) ||
-    position.normalized ||
-    position.itemSize !== 3 ||
-    (index !== null && (!(index instanceof BufferAttribute) || index.normalized))
-  )
-    return { mesh, stock: null };
-  if (mesh.geometry.boundingSphere === null)
-    mesh.geometry.computeBoundingSphere();
-  const localSphere: Sphere | null = mesh.geometry.boundingSphere;
-  if (localSphere === null) return { mesh, stock: null };
-  const worldSphere: Sphere = localSphere.clone().applyMatrix4(mesh.matrixWorld);
-  const inverseMatrix: Matrix4 = new Matrix4().copy(mesh.matrixWorld).invert();
-  const drawRange = mesh.geometry.drawRange;
-  const start: number = Math.max(0, drawRange.start);
-  const count: number = index !== null ? index.count : position.count;
-  const end: number = Math.min(count, drawRange.start + drawRange.count);
-  return {
-    mesh,
-    stock: {
-      mesh,
-      worldSphere,
-      inverseMatrix,
-      boundingBox: mesh.geometry.boundingBox,
-      positions: position.array,
-      indices: index !== null ? index.array : null,
-      start,
-      end,
-      side: material.side,
-    },
-  };
-}
-
-/**
- * Watertight ray/triangle intersection matching Three r187 `Mesh.prototype.raycast`
- * and `Ray.prototype.intersectTriangle` (Woop, Benthin, Wald, JCGT 2013) without
- * per-ray matrix inversion or per-hit object allocation.
- */
-function intersectStockCandidate(
-  candidate: IPreparedStockRayMesh,
-  raycaster: Raycaster,
-  frustum: ISampleCameraOcclusionProps["frustum"],
-  localRay: Ray,
-  hitWorld: Vector3,
-  best: IClosestRayHit | undefined,
-  earlyStopDistance: number | undefined,
-): IClosestRayHit | undefined {
-  const worldRay: Ray = raycaster.ray;
-  if (!worldRay.intersectsSphere(candidate.worldSphere)) return best;
-  localRay.copy(worldRay).applyMatrix4(candidate.inverseMatrix);
-  if (
-    candidate.boundingBox !== null &&
-    !localRay.intersectsBox(candidate.boundingBox)
-  )
-    return best;
-
-  const ox: number = localRay.origin.x;
-  const oy: number = localRay.origin.y;
-  const oz: number = localRay.origin.z;
-  const dx: number = localRay.direction.x;
-  const dy: number = localRay.direction.y;
-  const dz: number = localRay.direction.z;
-  const adx: number = Math.abs(dx);
-  const ady: number = Math.abs(dy);
-  const adz: number = Math.abs(dz);
-
-  // Permute ray direction once per ray so kz is the maximal axis.
-  let kx: number;
-  let ky: number;
-  let kz: number;
-  let okx: number;
-  let oky: number;
-  let okz: number;
-  let dkx: number;
-  let dky: number;
-  let dkz: number;
-  if (adx >= ady && adx >= adz) {
-    kz = 0;
-    okz = ox;
-    dkz = dx;
-    if (dx >= 0) {
-      kx = 1;
-      ky = 2;
-      okx = oy;
-      oky = oz;
-      dkx = dy;
-      dky = dz;
-    } else {
-      kx = 2;
-      ky = 1;
-      okx = oz;
-      oky = oy;
-      dkx = dz;
-      dky = dy;
-    }
-  } else if (ady >= adz) {
-    kz = 1;
-    okz = oy;
-    dkz = dy;
-    if (dy >= 0) {
-      kx = 2;
-      ky = 0;
-      okx = oz;
-      oky = ox;
-      dkx = dz;
-      dky = dx;
-    } else {
-      kx = 0;
-      ky = 2;
-      okx = ox;
-      oky = oz;
-      dkx = dx;
-      dky = dz;
-    }
-  } else {
-    kz = 2;
-    okz = oz;
-    dkz = dz;
-    if (dz >= 0) {
-      kx = 0;
-      ky = 1;
-      okx = ox;
-      oky = oy;
-      dkx = dx;
-      dky = dy;
-    } else {
-      kx = 1;
-      ky = 0;
-      okx = oy;
-      oky = ox;
-      dkx = dy;
-      dky = dx;
-    }
-  }
-  if (dkz === 0) return best;
-
-  const sx: number = dkx / dkz;
-  const sy: number = dky / dkz;
-  const sz: number = 1 / dkz;
-  const side: Side = candidate.side;
-  const isBackSide: boolean = side === BackSide;
-  const backfaceCulling: boolean = isBackSide || side === FrontSide;
-  const pos: ArrayLike<number> = candidate.positions;
-  const idx: ArrayLike<number> | null = candidate.indices;
-  const mesh: Mesh = candidate.mesh;
-  const near: number = raycaster.near;
-  const far: number = raycaster.far;
-  let closest: IClosestRayHit | undefined = best;
-
-  for (let i: number = candidate.start; i + 2 < candidate.end; i += 3) {
-    let i0: number;
-    let i1: number;
-    let i2: number;
-    if (idx === null) {
-      i0 = i;
-      i1 = i + 1;
-      i2 = i + 2;
-    } else {
-      i0 = idx[i]!;
-      i1 = idx[i + 1]!;
-      i2 = idx[i + 2]!;
-    }
-    const oA: number = (isBackSide ? i2 : i0) * 3;
-    const oB: number = i1 * 3;
-    const oC: number = (isBackSide ? i0 : i2) * 3;
-
-    const akx: number = pos[oA + kx]! - okx;
-    const aky: number = pos[oA + ky]! - oky;
-    const akz: number = pos[oA + kz]! - okz;
-    const bkx: number = pos[oB + kx]! - okx;
-    const bky: number = pos[oB + ky]! - oky;
-    const bkz: number = pos[oB + kz]! - okz;
-    const ckx: number = pos[oC + kx]! - okx;
-    const cky: number = pos[oC + ky]! - oky;
-    const ckz: number = pos[oC + kz]! - okz;
-
-    const ax: number = akx - sx * akz;
-    const ay: number = aky - sy * akz;
-    const bx: number = bkx - sx * bkz;
-    const by: number = bky - sy * bkz;
-    const cx: number = ckx - sx * ckz;
-    const cy: number = cky - sy * ckz;
-
-    const u: number = cx * by - cy * bx;
-    const v: number = ax * cy - ay * cx;
-    const w: number = bx * ay - by * ax;
-    if (backfaceCulling) {
-      if (u < 0 || v < 0 || w < 0) continue;
-    } else {
-      if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue;
-    }
-    const det: number = u + v + w;
-    if (det === 0) continue;
-    const tScaled: number = sz * (u * akz + v * bkz + w * ckz);
-    if (det > 0 ? tScaled < 0 : tScaled > 0) continue;
-
-    localRay.at(tScaled / det, hitWorld).applyMatrix4(mesh.matrixWorld);
-    const distance: number = worldRay.origin.distanceTo(hitWorld);
-    if (distance < near || distance > far) continue;
-    if (!frustum.containsPoint(hitWorld)) continue;
-    if (closest === undefined || distance < closest.distance) {
-      if (closest === undefined)
-        closest = { object: mesh, distance, point: hitWorld.clone() };
-      else {
-        closest.object = mesh;
-        closest.distance = distance;
-        closest.point.copy(hitWorld);
-      }
-      if (
-        earlyStopDistance !== undefined &&
-        distance < earlyStopDistance
-      )
-        return closest;
-    }
-  }
-  return closest;
-}
-
 /**
  * Finds bounded depth-order witnesses on ordinary rigid, opaque mesh surfaces.
  */
@@ -492,4 +246,255 @@ export function sampleCameraOcclusion(
       } else witnesses.uncertain = (witnesses.uncertain ?? 0) + 1;
     }
   return witnesses.blocked > 0 || witnesses.clear > 0 ? witnesses : undefined;
+}
+
+interface IPreparedStockRayMesh {
+  readonly mesh: Mesh;
+  readonly worldSphere: Sphere;
+  readonly inverseMatrix: Matrix4;
+  readonly boundingBox: Box3 | null;
+  readonly positions: ArrayLike<number>;
+  readonly indices: ArrayLike<number> | null;
+  readonly start: number;
+  readonly end: number;
+  readonly side: Side;
+}
+
+interface IRayCandidate {
+  readonly mesh: Mesh;
+  readonly stock: IPreparedStockRayMesh | null;
+}
+
+interface IClosestRayHit {
+  object: Object3D;
+  distance: number;
+  readonly point: Vector3;
+}
+
+function prepareCandidate(mesh: Mesh): IRayCandidate {
+  const material: Material | Material[] = mesh.material;
+  const position = mesh.geometry.attributes.position;
+  const index = mesh.geometry.index;
+  if (
+    !isMaterial(material) ||
+    !(position instanceof BufferAttribute) ||
+    position.normalized ||
+    position.itemSize !== 3 ||
+    (index !== null &&
+      (!(index instanceof
+      BufferAttribute) ||
+      index.normalized))
+  )
+    return { mesh, stock: null };
+  if (mesh.geometry.boundingSphere === null)
+    mesh.geometry.computeBoundingSphere();
+  const localSphere: Sphere | null = mesh.geometry.boundingSphere;
+  if (localSphere === null) return { mesh, stock: null };
+  const worldSphere: Sphere = localSphere.clone().applyMatrix4(
+    mesh.matrixWorld,
+  );
+  const inverseMatrix: Matrix4 = new Matrix4().copy(mesh.matrixWorld).invert();
+  const drawRange = mesh.geometry.drawRange;
+  const start: number = Math.max(0, drawRange.start);
+  const count: number = index !== null ? index.count : position.count;
+  const end: number = Math.min(count, drawRange.start + drawRange.count);
+  return {
+    mesh,
+    stock: {
+      mesh,
+      worldSphere,
+      inverseMatrix,
+      boundingBox: mesh.geometry.boundingBox,
+      positions: position.array,
+      indices: index !== null ? index.array : null,
+      start,
+      end,
+      side: material.side,
+    },
+  };
+}
+
+/**
+ * Watertight ray/triangle intersection matching Three r187 `Mesh.prototype.raycast`
+ * and `Ray.prototype.intersectTriangle` (Woop, Benthin, Wald, JCGT 2013) without
+ * per-ray matrix inversion or per-hit object allocation.
+ */
+function intersectStockCandidate(
+  candidate: IPreparedStockRayMesh,
+  raycaster: Raycaster,
+  frustum: ISampleCameraOcclusionProps["frustum"],
+  localRay: Ray,
+  hitWorld: Vector3,
+  best: IClosestRayHit | undefined,
+  earlyStopDistance: number | undefined,
+): IClosestRayHit | undefined {
+  const worldRay: Ray = raycaster.ray;
+  if (!worldRay.intersectsSphere(candidate.worldSphere)) return best;
+  localRay.copy(worldRay).applyMatrix4(candidate.inverseMatrix);
+  if (
+    candidate.boundingBox !== null &&
+    !localRay.intersectsBox(candidate.boundingBox)
+  )
+    return best;
+
+  const ox: number = localRay.origin.x;
+  const oy: number = localRay.origin.y;
+  const oz: number = localRay.origin.z;
+  const dx: number = localRay.direction.x;
+  const dy: number = localRay.direction.y;
+  const dz: number = localRay.direction.z;
+  const adx: number = Math.abs(dx);
+  const ady: number = Math.abs(dy);
+  const adz: number = Math.abs(dz);
+
+  // Permute ray direction once per ray so kz is the maximal axis.
+  let kx: number;
+  let ky: number;
+  let kz: number;
+  let okx: number;
+  let oky: number;
+  let okz: number;
+  let dkx: number;
+  let dky: number;
+  let dkz: number;
+  if (adx >= ady && adx >= adz) {
+    kz = 0;
+    okz = ox;
+    dkz = dx;
+    if (dx >= 0) {
+      kx = 1;
+      ky = 2;
+      okx = oy;
+      oky = oz;
+      dkx = dy;
+      dky = dz;
+    } else {
+      kx = 2;
+      ky = 1;
+      okx = oz;
+      oky = oy;
+      dkx = dz;
+      dky = dy;
+    }
+  } else if (ady >= adz) {
+    kz = 1;
+    okz = oy;
+    dkz = dy;
+    if (dy >= 0) {
+      kx = 2;
+      ky = 0;
+      okx = oz;
+      oky = ox;
+      dkx = dz;
+      dky = dx;
+    } else {
+      kx = 0;
+      ky = 2;
+      okx = ox;
+      oky = oz;
+      dkx = dx;
+      dky = dz;
+    }
+  } else {
+    kz = 2;
+    okz = oz;
+    dkz = dz;
+    if (dz >= 0) {
+      kx = 0;
+      ky = 1;
+      okx = ox;
+      oky = oy;
+      dkx = dx;
+      dky = dy;
+    } else {
+      kx = 1;
+      ky = 0;
+      okx = oy;
+      oky = ox;
+      dkx = dy;
+      dky = dx;
+    }
+  }
+  if (dkz === 0) return best;
+
+  const sx: number = dkx / dkz;
+  const sy: number = dky / dkz;
+  const sz: number = 1 / dkz;
+  const side: Side = candidate.side;
+  const isBackSide: boolean = side === BackSide;
+  const backfaceCulling: boolean = isBackSide || side === FrontSide;
+  const pos: ArrayLike<number> = candidate.positions;
+  const idx: ArrayLike<number> | null = candidate.indices;
+  const mesh: Mesh = candidate.mesh;
+  const near: number = raycaster.near;
+  const far: number = raycaster.far;
+  let closest: IClosestRayHit | undefined = best;
+
+  for (let i: number = candidate.start; i + 2 < candidate.end; i += 3) {
+    let i0: number;
+    let i1: number;
+    let i2: number;
+    if (idx === null) {
+      i0 = i;
+      i1 = i + 1;
+      i2 = i + 2;
+    } else {
+      i0 = idx[i]!;
+      i1 = idx[i + 1]!;
+      i2 = idx[i + 2]!;
+    }
+    const oA: number = (isBackSide ? i2 : i0) * 3;
+    const oB: number = i1 * 3;
+    const oC: number = (isBackSide ? i0 : i2) * 3;
+
+    const akx: number = pos[oA + kx]! - okx;
+    const aky: number = pos[oA + ky]! - oky;
+    const akz: number = pos[oA + kz]! - okz;
+    const bkx: number = pos[oB + kx]! - okx;
+    const bky: number = pos[oB + ky]! - oky;
+    const bkz: number = pos[oB + kz]! - okz;
+    const ckx: number = pos[oC + kx]! - okx;
+    const cky: number = pos[oC + ky]! - oky;
+    const ckz: number = pos[oC + kz]! - okz;
+
+    const ax: number = akx - sx * akz;
+    const ay: number = aky - sy * akz;
+    const bx: number = bkx - sx * bkz;
+    const by: number = bky - sy * bkz;
+    const cx: number = ckx - sx * ckz;
+    const cy: number = cky - sy * ckz;
+
+    const u: number = cx * by - cy * bx;
+    const v: number = ax * cy - ay * cx;
+    const w: number = bx * ay - by * ax;
+    if (backfaceCulling) {
+      if (u < 0 || v < 0 || w < 0) continue;
+    } else {
+      if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue;
+    }
+    const det: number = u + v + w;
+    if (det === 0) continue;
+    const tScaled: number = sz * (u * akz + v * bkz + w * ckz);
+    if (det > 0 ? tScaled < 0 : tScaled > 0) continue;
+
+    localRay.at(tScaled / det, hitWorld).applyMatrix4(mesh.matrixWorld);
+    const distance: number = worldRay.origin.distanceTo(hitWorld);
+    if (distance < near || distance > far) continue;
+    if (!frustum.containsPoint(hitWorld)) continue;
+    if (closest === undefined || distance < closest.distance) {
+      if (closest === undefined)
+        closest = { object: mesh, distance, point: hitWorld.clone() };
+      else {
+        closest.object = mesh;
+        closest.distance = distance;
+        closest.point.copy(hitWorld);
+      }
+      if (
+        earlyStopDistance !== undefined &&
+        distance < earlyStopDistance
+      )
+        return closest;
+    }
+  }
+  return closest;
 }

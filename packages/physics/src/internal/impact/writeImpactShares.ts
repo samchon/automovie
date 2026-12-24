@@ -1,4 +1,7 @@
-import { AutoMovieGeometryMath as Math3, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath as Math3,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMoviePhysicsImpact } from "../../services/AutoMoviePhysicsImpact";
@@ -23,17 +26,25 @@ export function writeImpactShares(
   way: Vector,
   origin: Vector,
 ): IImpactShare[] {
-  return sides.filter(([{ body }]) => body >= 0).map(([{ body, link, answers }, sign]) => {
-    const { origin: own, linear, angular } = bodies[body].links[link];
-    const spin: Vector = V.scale(angular, Math3.radians(1));
-    const base: Vector = V.add(linear, V.cross(V.subtract(own, origin), spin));
-    const one: IImpactBody | null = prepared[body];
-    const read: Float64Array = Float64Array.from(one?.movements ?? [], (move) =>
-      move.link <= link && link <= move.last ? sign * (V.dot(turn, move.turn) + V.dot(way, move.way)) : 0);
-    return {
-      body, read,
-      speed: sign * (V.dot(turn, spin) + V.dot(way, base)),
-      moved: answers && one ? solveSymmetric(one.mass, read) : null,
-    };
-  });
+  return sides.filter(([{ body }]) => body >= 0).map(
+    ([{ body, link, answers }, sign]) => {
+      const { origin: own, linear, angular } = bodies[body].links[link];
+      const spin: Vector = V.scale(angular, Math3.radians(1));
+      const base: Vector = V.add(linear, V.cross(V.subtract(own, origin), spin));
+      const one: IImpactBody | null = prepared[body];
+      const read: Float64Array = Float64Array.from(
+        one?.movements ?? [],
+        (move) =>
+          move.link <= link && link <= move.last
+            ? sign * (V.dot(turn, move.turn) + V.dot(way, move.way))
+            : 0,
+      );
+      return {
+        body,
+        read,
+        speed: sign * (V.dot(turn, spin) + V.dot(way, base)),
+        moved: answers && one ? solveSymmetric(one.mass, read) : null,
+      };
+    },
+  );
 }

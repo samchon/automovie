@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentCut, IAutoMovieGarmentTopology } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentCut,
+  IAutoMovieGarmentTopology,
+} from "@automovie/interface";
 
 import { standGarment } from "./standGarment";
 
@@ -32,11 +35,21 @@ export function lapGarmentFront(
     ++row.count;
     row.least = Math.min(row.least, across);
   }
-  const outer: Set<string> = new Set([...rows].flatMap(([id, { sum }]) => sum > 0 ? [id] : []));
-  const lapped: boolean = [...outer].some((id) => !placements[id]!.layer && rows.get(id)!.least < 0);
+  const outer: Set<string> = new Set(
+    [...rows].flatMap(([id, { sum }]) => sum > 0 ? [id] : []),
+  );
+  const lapped: boolean = [...outer].some(
+    (id) => !placements[id]!.layer && rows.get(id)!.least < 0,
+  );
   return (panel, x, y) => {
     if (!lapped || !outer.has(panel)) return 0;
-    const t: number = Math.max(0, Math.min(1, (FADE[1] - standGarment(placements[panel]!, x, y)[0]) / (FADE[1] - FADE[0])));
+    const t: number = Math.max(
+      0,
+      Math.min(
+        1,
+        (FADE[1] - standGarment(placements[panel]!, x, y)[0]) / (FADE[1] - FADE[0]),
+      ),
+    );
     return LIFT * t * t * (3 - 2 * t);
   };
 }

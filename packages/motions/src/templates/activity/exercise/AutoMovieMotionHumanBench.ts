@@ -6,13 +6,13 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
+import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
+import { CHEST } from "../../../internal/exercise/places/CHEST";
+import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothArms } from "../../../internal/exercise/shapes/bothArms";
 import { turned } from "../../../internal/exercise/shapes/turned";
-import { entered } from "../../../internal/exercise/stations/entered";
-import type { IExerciseLoad } from "../../../internal/exercise/IExerciseLoad";
-import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { stagedExercise } from "../../../internal/exercise/stagedExercise";
-import { CHEST } from "../../../internal/exercise/places/CHEST";
+import { entered } from "../../../internal/exercise/stations/entered";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Contact = stagedExercise.Contact;
@@ -93,7 +93,9 @@ export namespace AutoMovieMotionHumanBench {
   export function inclinePress(props: ISloped): IAutoMovieMotionHumanPlay {
     // Halfway from the breastbone to the throat.
     return pressed("inclinePress", props, props.incline ?? 45, {
-      type: "between", a: { type: "site", site: "sternum" }, b: { type: "site", site: "throat" },
+      type: "between",
+      a: { type: "site", site: "sternum" },
+      b: { type: "site", site: "throat" },
     });
   }
 
@@ -105,7 +107,10 @@ export namespace AutoMovieMotionHumanBench {
    * @see https://www.acefitness.org/resources/everyone/exercise-library/19/chest-press/
    */
   export function dumbbellPress(props: ISloped): IAutoMovieMotionHumanPlay {
-    return pressed("dumbbellPress", props, props.incline ?? 0, { type: "site", site: "sternum" });
+    return pressed("dumbbellPress", props, props.incline ?? 0, {
+      type: "site",
+      site: "sternum",
+    });
   }
 
   /**
@@ -140,8 +145,14 @@ export namespace AutoMovieMotionHumanBench {
   export function pullover(props: ISet): IAutoMovieMotionHumanPlay {
     const { range = 1 } = props;
     const arms = (flexion: number): Shape["joints"] =>
-      ({ ...bothArms({ flexion, abduction: 0 }, SOFT), ...turned(PALMS_TO_FEET, SOFT) });
-    return lying("pullover", props, 0, { rest: arms(90), effort: arms(toward(90, 180, range)) });
+      ({
+        ...bothArms({ flexion, abduction: 0 }, SOFT),
+        ...turned(PALMS_TO_FEET, SOFT),
+      });
+    return lying("pullover", props, 0, {
+      rest: arms(90),
+      effort: arms(toward(90, 180, range)),
+    });
   }
 
   /**
@@ -152,11 +163,19 @@ export namespace AutoMovieMotionHumanBench {
    * @returns The set, decided at the last `bottom<n>`. It ends seated after a `release`.
    * @see https://www.acefitness.org/resources/everyone/exercise-library/36/lying-barbell-triceps-extensions
    */
-  export function lyingTricepsExtension(props: ISet): IAutoMovieMotionHumanPlay {
+  export function lyingTricepsExtension(
+    props: ISet,
+  ): IAutoMovieMotionHumanPlay {
     const { range = 1 } = props;
     const arms = (elbow: number): Shape["joints"] =>
-      ({ ...bothArms({ flexion: 90, abduction: 0 }, elbow), ...turned(PALMS_TO_FEET, elbow) });
-    return lying("lyingTricepsExtension", props, 0, { rest: arms(0), effort: arms(110 * range) });
+      ({
+        ...bothArms({ flexion: 90, abduction: 0 }, elbow),
+        ...turned(PALMS_TO_FEET, elbow),
+      });
+    return lying("lyingTricepsExtension", props, 0, {
+      rest: arms(0),
+      effort: arms(110 * range),
+    });
   }
 
   /**
@@ -166,7 +185,9 @@ export namespace AutoMovieMotionHumanBench {
    * @returns The set, decided at the last `top<n>`. It ends standing after a `release`.
    * @see https://www.acefitness.org/resources/everyone/exercise-library/126/single-arm-row/
    */
-  export function supportedRow(props: ISupportedRow): IAutoMovieMotionHumanPlay {
+  export function supportedRow(
+    props: ISupportedRow,
+  ): IAutoMovieMotionHumanPlay {
     const { on, side, lift, range = 1, enter, release, load } = props;
     const other = AutoMovieMotionHumanSide.other(side);
     const mirror = side === "left" ? { mirrored: true as const } : {};
@@ -186,8 +207,12 @@ export namespace AutoMovieMotionHumanBench {
     });
     /** On the pad, some trunk lengths ahead of its middle. */
     const place = (ahead: number): IAutoMovieMotionFrameTarget => ({
-      type: "proportional", of: { type: "root" }, axes: "heading",
-      x: { from: on }, y: { from: on }, z: { from: on, shares: { shoulderHeight: ahead, hipHeight: -ahead } },
+      type: "proportional",
+      of: { type: "root" },
+      axes: "heading",
+      x: { from: on },
+      y: { from: on },
+      z: { from: on, shares: { shoulderHeight: ahead, hipHeight: -ahead } },
     });
     return stagedExercise({
       name: "supportedRow", set: props, load, lowers: "back", ends: release === undefined ? "leaning" : "standing",
@@ -244,19 +269,32 @@ export namespace AutoMovieMotionHumanBench {
   }
 
   /** Lie on the pad with both feet on the floor and lower a weight with the arms. */
-  function lying(name: string, props: ISet, incline: number, { rest, effort, weight }: IArms): IAutoMovieMotionHumanPlay {
+  function lying(
+    name: string,
+    props: ISet,
+    incline: number,
+    { rest, effort, weight }: IArms,
+  ): IAutoMovieMotionHumanPlay {
     const { on, enter, release, load } = props;
     const back = (arms: Shape["joints"]): stagedExercise.IPosition =>
       ({ posture: { pitch: incline - 90, joints: { ...FLAT, ...arms } } });
     return stagedExercise({
-      name, set: props, load, lowers: "out", ends: release === undefined ? "lying" : "seated",
-      rest: back(rest), effort: back(effort), weight,
+      name,
+      set: props,
+      load,
+      lowers: "out",
+      ends: release === undefined ? "lying" : "seated",
+      rest: back(rest),
+      effort: back(effort),
+      weight,
       contacts: ({ first, closes }) => [
         ...SIDES.map((side): Contact => ({ effector: { type: "foot", side } })),
         { effector: { type: "pelvis", point: "seat" } },
         {
-          effector: { type: "back" }, target: on,
-          ...(enter === undefined ? {} : { start: first }), ...(release === undefined ? {} : { end: closes }),
+          effector: { type: "back" },
+          target: on,
+          ...(enter === undefined ? {} : { start: first }),
+          ...(release === undefined ? {} : { end: closes }),
         },
       ],
       balance: "free",
@@ -273,11 +311,18 @@ export namespace AutoMovieMotionHumanBench {
   function overShoulders(incline: number): IAutoMovieMotionFrameTarget {
     const slope: number = (incline * Math.PI) / 180;
     const [head, breast] = [Math.sin(slope), Math.cos(slope)];
-    const arm = (share: number) => ({ from: SHOULDER, shares: { upperArm: share, forearm: share, hand: share * 0.45 } });
+    const arm = (share: number) => ({
+      from: SHOULDER,
+      shares: { upperArm: share, forearm: share, hand: share * 0.45 },
+    });
     // Out of the handle, away from palms that face halfway between up and the feet.
     const y = { x: 0, y: breast - head, z: -(head + breast) };
     return {
-      type: "proportional", of: CHEST, axes: "of", y: arm(0.97 * head), z: arm(0.97 * breast),
+      type: "proportional",
+      of: CHEST,
+      axes: "of",
+      y: arm(0.97 * head),
+      z: arm(0.97 * breast),
       facing: { y, z: { x: 0, y: -y.z, z: y.y } },
     };
   }
@@ -290,7 +335,11 @@ export namespace AutoMovieMotionHumanBench {
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-const SHOULDER: IAutoMovieMotionFrameTarget = { type: "place", name: "shoulder", side: "left" };
+const SHOULDER: IAutoMovieMotionFrameTarget = {
+  type: "place",
+  name: "shoulder",
+  side: "left",
+};
 
 /** The trunk in its own rest, neither bent nor arched. */
 const FLAT: Shape["joints"] = { spine: { flexion: 0 }, chest: { flexion: 0 } };

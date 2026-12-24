@@ -2,9 +2,6 @@ import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMovi
 import type { IFindingReport } from "../findings/IFindingReport";
 import { reachLink } from "../influence/reachLink";
 
-type IFrame = AutoMoviePhysicsInfluencePreparing.IFrame;
-type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;
-
 /**
  * State the laws that reach some links of a body for these links alone, by their places in the list.
  *
@@ -21,14 +18,20 @@ export function seatLaws(
   laws: readonly ILaw[],
   body: number,
   links: readonly number[],
-  follow: (frame: AutoMoviePhysicsInfluencePreparing.IFrameOnLink) => AutoMoviePhysicsInfluencePreparing.IFrameTold | null,
+  follow: (
+    frame: AutoMoviePhysicsInfluencePreparing.IFrameOnLink,
+  ) => AutoMoviePhysicsInfluencePreparing.IFrameTold | null,
 ): readonly ILaw[] {
   /** The frames of which one is made, itself when it is made of none. */
   function leavesOf(frame: IFrame): readonly IFrame[] {
-    return frame.type === "made" ? frame.members.flatMap((member) => leavesOf(member.frame)) : [frame];
+    return frame.type === "made"
+      ? frame.members.flatMap((member) => leavesOf(member.frame))
+      : [frame];
   }
   function carries(frame: IFrame): boolean {
-    return leavesOf(frame).some((own) => own.type === "link" && own.body === body && links.includes(own.link));
+    return leavesOf(frame).some(
+      (own) => own.type === "link" && own.body === body && links.includes(own.link),
+    );
   }
   function seatIn(statement: number, frame: IFrame): IFrame {
     if (frame.type === "made")
@@ -40,27 +43,41 @@ export function seatLaws(
         },
       };
     if (frame.type !== "link") return frame;
-    return carries(frame) ? { ...frame, link: links.indexOf(frame.link) } : follow(frame) ?? frame;
+    return carries(frame)
+      ? { ...frame, link: links.indexOf(frame.link) }
+      : (follow(frame) ?? frame);
   }
   /** The frames of a law, and whether it reaches one of the links. */
-  function read(law: ILaw): { readonly frames: readonly IFrame[]; readonly reaches: boolean } {
-    if (law.type === "force" || law.type === "impulse") return { frames: [law.at, law.in], reaches: carries(law.at) };
+  function read(
+    law: ILaw,
+  ): { readonly frames: readonly IFrame[]; readonly reaches: boolean } {
+    if (law.type === "force" || law.type === "impulse")
+      return { frames: [law.at, law.in], reaches: carries(law.at) };
     if (law.type === "tie") {
       const frames: readonly IFrame[] = [law.a, ...law.over, law.b];
       return { frames, reaches: frames.some(carries) };
     }
-    return { frames: [law.type === "field" ? law.in : law.surface], reaches: links.some((link) => reachLink(law, body, link)?.length !== 0) };
+    return {
+      frames: [law.type === "field" ? law.in : law.surface],
+      reaches: links.some((link) => reachLink(law, body, link)?.length !== 0),
+    };
   }
   function place(law: ILaw): ILaw {
     function seat(frame: IFrame): IFrame {
       return seatIn(law.statement, frame);
     }
-    if (law.type === "force") return { ...law, at: seat(law.at), in: seat(law.in) };
-    if (law.type === "impulse") return { ...law, at: seat(law.at), in: seat(law.in) };
-    if (law.type === "tie") return { ...law, a: seat(law.a), over: law.over.map(seat), b: seat(law.b) };
+    if (law.type === "force")
+      return { ...law, at: seat(law.at), in: seat(law.in) };
+    if (law.type === "impulse")
+      return { ...law, at: seat(law.at), in: seat(law.in) };
+    if (law.type === "tie")
+      return { ...law, a: seat(law.a), over: law.over.map(seat), b: seat(law.b) };
     const only = law.only?.flatMap((one) => {
-      if (one.body !== body || (one.link !== null && !links.includes(one.link))) return [];
-      return [{ ...one, link: one.link === null ? null : links.indexOf(one.link) }];
+      if (one.body !== body || (one.link !== null && !links.includes(one.link)))
+        return [];
+      return [
+        { ...one, link: one.link === null ? null : links.indexOf(one.link) },
+      ];
     });
     if (law.type === "field") return { ...law, only, in: seat(law.in) };
     return { ...law, only, surface: seat(law.surface) };
@@ -75,3 +92,6 @@ export function seatLaws(
     return [];
   });
 }
+type IFrame = AutoMoviePhysicsInfluencePreparing.IFrame;
+
+type ILaw = AutoMoviePhysicsInfluencePreparing.ILaw;

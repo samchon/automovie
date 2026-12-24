@@ -32,13 +32,25 @@ export function prepareDigitRig(
     return i === 0 ? { ...bone, parent: null } : bone;
   });
   const parent = declared.get(bones[0]!)!.parent;
-  const prefix = parent === null ? undefined : K.preparePoseResolution(
-    skeleton, axes, restFrames, K.indexSkeletonTopology(skeleton), [parent], true,
-  );
+  const prefix = parent === null
+    ? undefined
+    : K.preparePoseResolution(
+        skeleton,
+        axes,
+        restFrames,
+        K.indexSkeletonTopology(skeleton),
+        [parent],
+        true,
+      );
   const subtree: IAutoMovieSkeleton = { id: skeleton.id, bones: chain };
   const jointAxes = K.skeletonJointAxes(subtree, axes);
   const resolve = K.preparePoseResolution(
-    subtree, axes, restFrames, K.indexSkeletonTopology(subtree), undefined, true,
+    subtree,
+    axes,
+    restFrames,
+    K.indexSkeletonTopology(subtree),
+    undefined,
+    true,
   );
   return {
     jointAxes,

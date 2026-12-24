@@ -1,7 +1,7 @@
 import {
   AutoMovieGeometryMeshExtract,
-  AutoMovieGeometryMeshReduction as Reduction,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryMeshReduction as Reduction,
   AutoMovieGeometryRigidTransform as Rigid,
 } from "@automovie/geometry";
 import type {
@@ -36,69 +36,35 @@ import { humanFinding } from "./humanFinding";
 import { humanSkinIdentity } from "./humanSkinIdentity";
 import { prepareHumanSkinSurface } from "./prepareHumanSkinSurface";
 
-type IWearerContact = Pick<IAutoMovieModelProducts.IWearerSkin, "vertices" | "indices">;
-type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
-type IResult<Value> = IAutoMovieResult<Value, ReturnType<typeof humanFinding>, null>;
-
-// Store the normalized drawing once. The anatomical palette differs only in
-// its toe channels. Neither reader closures nor the shared corrective network
-// can cross a structured clone and still satisfy the preparation contract.
-interface IRegisteredArchive extends IAutoMovieModelProducts.ISkinArchive,
-  Pick<IAutoMovieModelProducts.ISkin, "joints" | "meshes"> {
-  readonly palette: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices">;
-}
-
-interface IAppearanceInput {
-  readonly preparation: IPreparation;
-  readonly author: Parameters<typeof dressHumanSkin>[1];
-  readonly size: number;
-}
-
-/** Something that the model shows otherwise than it was asked. */
-function notice(
-  segments: readonly (string | number)[], expected: string, reason: string, value: number | string,
-): ReturnType<typeof humanFinding> {
-  return { ...humanFinding("human.appearance", "range", segments, expected, reason, value), severity: "warning" };
-}
-
-interface IBakedAppearance extends IAutoMovieModelProducts.IAppearance {
-  readonly buffers: readonly (IPreparedMeshBuffers | undefined)[];
-}
-
-interface IRegisteredWearer {
-  readonly neutral: IAutoMovieModelProducts["wearer"];
-  readonly vertices: readonly number[];
-}
-
-interface IQueries {
-  sections(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.IBodySections>;
-  wearer(context: IAutoMovieCompilerQueryContext, input: IPreparation, stance?: readonly IAutoMovieJointPose[]): IResult<IRegisteredWearer>;
-  wearerSkin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.IWearerSkin>;
-  appearance(
-    context: IAutoMovieCompilerQueryContext, input: IPreparation,
-    author: Parameters<typeof dressHumanSkin>[1], size?: number,
-  ): IResult<IAutoMovieModelProducts.IAppearance>;
-  skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin>;
-  encode(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkinArchive>;
-}
-
-/** Edge of the skin's images where none is asked for, pixels. */
-const IMAGE_EDGE: number = 4096;
-
-export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries {
-  const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding, "content">({
-    name: "human.skinSurface", keying: "content",
-    execute: (_current, key) => prepareHumanSkinSurface(key.input),
-  });
-  const query = registry.register<IPreparation, IRegisteredArchive, IAutoMovieModelReader.Finding, "content">({
-    name: "human.skin", keying: "content",
-    execute: (current, key) => {
-      const source = surface(current, key);
-      return source.success ? compile(key.input, source.value) : source;
+export function installModelSkin(
+  registry: IAutoMovieCompilerRegistry,
+): IQueries {
+  const surface = registry.register<IPreparation, IRegisteredHumanConstruction.IPacked, IAutoMovieModelReader.Finding, "content">(
+    {
+      name: "human.skinSurface",
+      keying: "content",
+      execute: (_current, key) => prepareHumanSkinSurface(key.input),
     },
-  });
-  function restore(archive: Uint8Array<ArrayBuffer>, input: IPreparation): IAutoMovieHumanPreparedSkin {
-    const prepared: IAutoMovieHumanPreparedSkin = decodeHumanSkin(archive, input.identity, archive.byteLength);
+  );
+  const query = registry.register<IPreparation, IRegisteredArchive, IAutoMovieModelReader.Finding, "content">(
+    {
+      name: "human.skin",
+      keying: "content",
+      execute: (current, key) => {
+        const source = surface(current, key);
+        return source.success ? compile(key.input, source.value) : source;
+      },
+    },
+  );
+  function restore(
+    archive: Uint8Array<ArrayBuffer>,
+    input: IPreparation,
+  ): IAutoMovieHumanPreparedSkin {
+    const prepared: IAutoMovieHumanPreparedSkin = decodeHumanSkin(
+      archive,
+      input.identity,
+      archive.byteLength,
+    );
     // The decoder reattaches the package's corrective template. Detach it
     // before the drawing and anatomical mesh share the recipient's copy.
     const correctives: IAutoMovieMeshSkinCorrectives | undefined = prepared.bodyMesh.skin?.correctives;
@@ -148,20 +114,40 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
   });
   // Only chart readers request material coordinates. Preserve the compact
   // draw-only preparation for every other consumer.
-  function withCharts(context: IAutoMovieCompilerQueryContext, input: IPreparation): IPreparation {
+  function withCharts(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IPreparation {
     if (input.construction.detail !== "draw") return input;
-    const construction = { ...input.construction, detail: "coordinates" as const };
-    return { ...input, construction, identity: humanSkinIdentity(context, { ...input, construction }) };
+    const construction = {
+      ...input.construction,
+      detail: "coordinates" as const,
+    };
+    return {
+      ...input,
+      construction,
+      identity: humanSkinIdentity(context, { ...input, construction }),
+    };
   }
-  const appearance: IQueries["appearance"] = (context, input, author, asked = IMAGE_EDGE) => {
+  const appearance: IQueries["appearance"] = (
+    context,
+    input,
+    author,
+    asked = IMAGE_EDGE,
+  ) => {
     if (!author.appearance && !author.pigmentation) {
       const neutral = skin(context, input);
-      return neutral.success ? { success: true, value: { model: neutral.value.model, losses: [] } } : neutral;
+      return neutral.success
+        ? { success: true, value: { model: neutral.value.model, losses: [] } }
+        : neutral;
     }
     input = withCharts(context, input);
     const sized: boolean = Number.isSafeInteger(asked) && asked >= 1;
     const size: number = sized ? asked : IMAGE_EDGE;
-    const result = bake(context, { type: "content", input: { preparation: input, author, size } });
+    const result = bake(context, {
+      type: "content",
+      input: { preparation: input, author, size },
+    });
     if (!result.success) return result;
     const { model, losses, buffers } = result.value;
     for (const [index, part] of model.parts.entries()) {
@@ -173,31 +159,60 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       ...sized ? [] : [notice(["size"], "a positive image edge in pixels", `No image has this edge, and ${size} pixels are drawn.`, asked)],
       ...result.warnings ?? [],
     ];
-    return { success: true, value: { model, losses }, ...warnings.length === 0 ? {} : { warnings } };
+    return {
+      success: true,
+      value: { model, losses },
+      ...warnings.length === 0 ? {} : { warnings },
+    };
   };
-  function skin(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkin> {
-    const result: IResult<IRegisteredArchive> = query(context, { type: "content", input });
+  function skin(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IResult<IAutoMovieModelProducts.ISkin> {
+    const result: IResult<IRegisteredArchive> = query(context, {
+      type: "content",
+      input,
+    });
     if (!result.success) return result;
     const { archive, joints, meshes, palette } = result.value;
     const prepared = restore(archive, input);
     const { model, eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics } = prepared;
-    return { success: true, value: {
-      model, bodyMesh: registeredBodyMesh(prepared.bodyMesh, palette),
-      eyeMeshes, mouthMeshes, constructionDiagnostics, pieceDiagnostics,
-      skeleton: input.skeleton, bind: input.identity, joints, meshes,
-      coordinates: input.construction.detail === "draw" ? null : {
-        coordinate: prepared.coordinate, locate: prepared.locate,
+    return {
+      success: true,
+      value: {
+        model,
+        bodyMesh: registeredBodyMesh(prepared.bodyMesh, palette),
+        eyeMeshes,
+        mouthMeshes,
+        constructionDiagnostics,
+        pieceDiagnostics,
+        skeleton: input.skeleton,
+        bind: input.identity,
+        joints,
+        meshes,
+        coordinates: input.construction.detail === "draw"
+          ? null
+          : {
+              coordinate: prepared.coordinate,
+              locate: prepared.locate,
+            },
       },
-    } };
+    };
   }
-  function encode(context: IAutoMovieCompilerQueryContext, input: IPreparation): IResult<IAutoMovieModelProducts.ISkinArchive> {
+  function encode(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IResult<IAutoMovieModelProducts.ISkinArchive> {
     if (humanSkinIdentity(context, input) !== input.identity)
       return {
         success: false, value: null,
         errors: [humanFinding("human.encodeSkin", "reference", ["identity"],
           "the current preparation identity", "The resolved skin inputs have changed.")],
       };
-    const result: IResult<IRegisteredArchive> = query(context, { type: "content", input });
+    const result: IResult<IRegisteredArchive> = query(context, {
+      type: "content",
+      input,
+    });
     if (!result.success) return {
       ...result, errors: result.errors.map((error) =>
         error.producer === "human.skin" ? { ...error, producer: "human.encodeSkin" } : error),
@@ -247,7 +262,9 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
         ++next;
       }
       return { success: true, value: { vertices, neutral: {
-        positions, indices: used === remap.length ? mesh.indices : mesh.indices.map((index) => remap[index]!),
+        positions, indices: used === remap.length ? mesh.indices : mesh.indices.map((
+          index,
+        ) => remap[index]!),
         joints, frames, orientation: { pelvis: Q.identity(), thorax: Q.identity() },
       } } };
     },
@@ -277,15 +294,23 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
       }) };
     },
   });
-  const contact = registry.register<IPreparation, IWearerContact, IAutoMovieModelReader.Finding, "content">({
-    name: "human.wearerContact", keying: "content",
-    execute: (current, { input }) => {
-      const registered = query(current, { type: "content", input });
-      if (!registered.success) return registered;
-      const { positions, indices } = viewPreparedMesh(restore(registered.value.archive, input).bodyMesh);
-      return { success: true, value: Reduction.reduce(positions, indices!, WEARER_DEVIATION) };
+  const contact = registry.register<IPreparation, IWearerContact, IAutoMovieModelReader.Finding, "content">(
+    {
+      name: "human.wearerContact",
+      keying: "content",
+      execute: (current, { input }) => {
+        const registered = query(current, { type: "content", input });
+        if (!registered.success) return registered;
+        const { positions, indices } = viewPreparedMesh(
+          restore(registered.value.archive, input).bodyMesh,
+        );
+        return {
+          success: true,
+          value: Reduction.reduce(positions, indices!, WEARER_DEVIATION),
+        };
+      },
     },
-  });
+  );
   const wearerSkin: IQueries["wearerSkin"] = (current, input) => {
     const preparation = withCharts(current, input);
     const surface = contact(current, { type: "content", input: preparation });
@@ -294,11 +319,21 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     if (!neutral.success) return neutral;
     const registered = query(current, { type: "content", input: preparation });
     if (!registered.success) return registered;
-    const { bodyMesh, restBones, skeleton } = restore(registered.value.archive, preparation);
-    return { success: true, value: {
-      mesh: viewPreparedMesh(bodyMesh), rest: restBones, helpers: skeleton.helpers ?? [],
-      frames: neutral.value.neutral.frames!, ...surface.value, deviation: WEARER_DEVIATION,
-    } };
+    const { bodyMesh, restBones, skeleton } = restore(
+      registered.value.archive,
+      preparation,
+    );
+    return {
+      success: true,
+      value: {
+        mesh: viewPreparedMesh(bodyMesh),
+        rest: restBones,
+        helpers: skeleton.helpers ?? [],
+        frames: neutral.value.neutral.frames!,
+        ...surface.value,
+        deviation: WEARER_DEVIATION,
+      },
+    };
   };
   // The legs carry the skin of the hips. Below the crotch they part into two
   // outlines, which no torso reading accepts.
@@ -306,12 +341,25 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     const result = surface(context, { type: "content", input });
     if (!result.success) return result;
     const { positions, indices, coordinates, owners } = result.value.mesh;
-    return { success: true, value: AutoMovieGeometryMeshExtract.prepareUpright({
-      positions: Array.from(positions), indices: Array.from(indices), coordinates: Array.from(coordinates), owners,
-    }, (owner) => /^(?:trunk(?:\.crotch)?|leg\.(?:left|right))$/u.test(owner)) };
+    return {
+      success: true,
+      value: AutoMovieGeometryMeshExtract.prepareUpright(
+        {
+          positions: Array.from(positions),
+          indices: Array.from(indices),
+          coordinates: Array.from(coordinates),
+          owners,
+        },
+        (owner) => /^(?:trunk(?:\.crotch)?|leg\.(?:left|right))$/u.test(owner),
+      ),
+    };
   };
   return {
-    skin, encode, appearance, sections, wearerSkin,
+    skin,
+    encode,
+    appearance,
+    sections,
+    wearerSkin,
     wearer: (current, input, stance) => {
       const preparation = withCharts(current, input);
       return stance?.length
@@ -320,8 +368,81 @@ export function installModelSkin(registry: IAutoMovieCompilerRegistry): IQueries
     },
   };
 }
+type IWearerContact = Pick<IAutoMovieModelProducts.IWearerSkin, "vertices" | "indices">;
+type IPreparation = IAutoMovieModelProducts.ISkinPreparation;
 
-function compile(input: IPreparation, source: IRegisteredHumanConstruction.IPacked): IResult<IRegisteredArchive> {
+type IResult<Value> = IAutoMovieResult<Value, ReturnType<typeof humanFinding>, null>;
+
+// Store the normalized drawing once. The anatomical palette differs only in
+// its toe channels. Neither reader closures nor the shared corrective network
+// can cross a structured clone and still satisfy the preparation contract.
+interface IRegisteredArchive
+  extends
+    IAutoMovieModelProducts.ISkinArchive,
+    Pick<IAutoMovieModelProducts.ISkin, "joints" | "meshes"> {
+  readonly palette: Pick<IAutoMovieMeshSkin, "joints" | "boneIndices">;
+}
+
+interface IAppearanceInput {
+  readonly preparation: IPreparation;
+  readonly author: Parameters<typeof dressHumanSkin>[1];
+  readonly size: number;
+}
+
+/** Something that the model shows otherwise than it was asked. */
+function notice(
+  segments: readonly (string | number)[], expected: string, reason: string, value: number | string,
+): ReturnType<typeof humanFinding> {
+  return {
+    ...humanFinding("human.appearance", "range", segments, expected, reason, value),
+    severity: "warning",
+  };
+}
+
+interface IBakedAppearance extends IAutoMovieModelProducts.IAppearance {
+  readonly buffers: readonly (IPreparedMeshBuffers | undefined)[];
+}
+
+interface IRegisteredWearer {
+  readonly neutral: IAutoMovieModelProducts["wearer"];
+  readonly vertices: readonly number[];
+}
+
+interface IQueries {
+  sections(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IResult<IAutoMovieModelProducts.IBodySections>;
+  wearer(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+    stance?: readonly IAutoMovieJointPose[],
+  ): IResult<IRegisteredWearer>;
+  wearerSkin(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IResult<IAutoMovieModelProducts.IWearerSkin>;
+  appearance(
+    context: IAutoMovieCompilerQueryContext, input: IPreparation,
+    author: Parameters<typeof dressHumanSkin>[1], size?: number,
+  ): IResult<IAutoMovieModelProducts.IAppearance>;
+  skin(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IResult<IAutoMovieModelProducts.ISkin>;
+  encode(
+    context: IAutoMovieCompilerQueryContext,
+    input: IPreparation,
+  ): IResult<IAutoMovieModelProducts.ISkinArchive>;
+}
+
+/** Edge of the skin's images where none is asked for, pixels. */
+const IMAGE_EDGE: number = 4096;
+
+function compile(
+  input: IPreparation,
+  source: IRegisteredHumanConstruction.IPacked,
+): IResult<IRegisteredArchive> {
   const { identity, construction } = input;
   let binding: ReturnType<typeof bindRegisteredHumanSkin>;
   try {
@@ -329,17 +450,39 @@ function compile(input: IPreparation, source: IRegisteredHumanConstruction.IPack
   } catch (error) {
     if (!(error instanceof RangeError)) throw error;
     return {
-      success: false, value: null,
-      errors: [humanFinding("human.skin", "unsupported", ["bind"],
-        "a registered binding supporting the requested detail", error.message)],
+      success: false,
+      value: null,
+      errors: [
+        humanFinding(
+          "human.skin",
+          "unsupported",
+          ["bind"],
+          "a registered binding supporting the requested detail",
+          error.message,
+        ),
+      ],
     };
   }
   const { joints, meshes, bodyMesh } = binding.skin;
   const { joints: names, boneIndices } = bodyMesh.skin!;
   // The synchronous model API has no storage budget. The preparation queue
   // applies the recipient's byte limit before admitting or storing the bytes.
-  const archive: Uint8Array<ArrayBuffer> = encodeHumanSkin(binding.prepared, identity, Number.MAX_SAFE_INTEGER, {
-    includeCoordinates: construction.detail !== "draw",
-  });
-  return { success: true, value: { identity, archive, joints, meshes, palette: { joints: names, boneIndices } } };
+  const archive: Uint8Array<ArrayBuffer> = encodeHumanSkin(
+    binding.prepared,
+    identity,
+    Number.MAX_SAFE_INTEGER,
+    {
+      includeCoordinates: construction.detail !== "draw",
+    },
+  );
+  return {
+    success: true,
+    value: {
+      identity,
+      archive,
+      joints,
+      meshes,
+      palette: { joints: names, boneIndices },
+    },
+  };
 }

@@ -1,12 +1,10 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieMotionHumanPhases as Phases,
   IAutoMovieMotionHumanPhasesPaced as Paced,
+  IAutoMovieMotionHumanPhases as Phases,
 } from "@automovie/interface";
 
 import type { IPhaseRequest } from "./IPhaseRequest";
-
-type Length = Context.IData<Phases.Length>;
 
 /**
  * Time each free movement that states no pace at the performer's own. The pace
@@ -27,13 +25,35 @@ export function paceTransport(
         const pace = own();
         return pace ? { ...length, pace } : length;
       }
-      case "longest": return { ...length, of: length.of.map((option) => bind(option)) };
-      case "part": return { ...length, of: bind(length.of) };
-      case "split": return { ...length, of: bind(length.of), lead: bind(length.lead) };
-      case "reaction": return { ...length, movement: bind(length.movement) };
-      case "sided": return { ...length, left: bind(length.left), right: bind(length.right) };
-      case "oneFooted": return { ...length, match: bind(length.match), otherwise: bind(length.otherwise) };
-      case "entered": return { ...length, otherwise: bind(length.otherwise) };
+      case "longest":
+        return {
+          ...length,
+          of: length.of.map((option) => bind(option)),
+        };
+      case "part":
+        return { ...length, of: bind(length.of) };
+      case "split":
+        return {
+          ...length,
+          of: bind(length.of),
+          lead: bind(length.lead),
+        };
+      case "reaction":
+        return { ...length, movement: bind(length.movement) };
+      case "sided":
+        return {
+          ...length,
+          left: bind(length.left),
+          right: bind(length.right),
+        };
+      case "oneFooted":
+        return {
+          ...length,
+          match: bind(length.match),
+          otherwise: bind(length.otherwise),
+        };
+      case "entered":
+        return { ...length, otherwise: bind(length.otherwise) };
       case "action-tempo":
       case "aimed":
       case "anticipation":
@@ -52,8 +72,17 @@ export function paceTransport(
       case "range":
       case "scaled":
       case "scattered":
-      case "until": return length;
+      case "until":
+        return length;
     }
   }
-  return { ...sequence, phases: sequence.phases.map((phase) => ({ ...phase, length: bind(phase.length) })) };
+  return {
+    ...sequence,
+    phases: sequence.phases.map((phase) => ({
+      ...phase,
+      length: bind(phase.length),
+    })),
+  };
 }
+
+type Length = Context.IData<Phases.Length>;

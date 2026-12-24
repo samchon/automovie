@@ -40,7 +40,9 @@ export function declareSled(
         shape: { type: "box", width, height: base, depth: length },
       },
       ...sides.map(
-        ({ name, x }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSled.Dimension> => ({
+        (
+          { name, x },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeSled.Dimension> => ({
           id: `${name}Pole`,
           mass: poleMass,
           color: "#8a8d91",
@@ -65,7 +67,9 @@ export function declareSled(
     ],
     sites: touching([
       ...sides.map(
-        ({ name }): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance>, AutoMovieArchetypeSled.Dimension> => ({
+        (
+          { name },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelSite<AutoMovieArchetypeSled.Affordance>, AutoMovieArchetypeSled.Dimension> => ({
           id: name,
           kind: "handle",
           symmetry: "round",

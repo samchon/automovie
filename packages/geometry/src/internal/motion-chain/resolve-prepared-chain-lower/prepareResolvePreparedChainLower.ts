@@ -1,10 +1,10 @@
-import type { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type {
   IAutoMovieChainBone,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import type { AutoMovieGeometryKinematicsJointRotation } from "../../../kinematics/joint/AutoMovieGeometryKinematicsJointRotation";
 import type { IResolvePreparedChainLowerSource } from "./IResolvePreparedChainLowerSource";
 import { prepareComposer } from "./prepareComposer";
 import { prepareFromRotations } from "./prepareFromRotations";

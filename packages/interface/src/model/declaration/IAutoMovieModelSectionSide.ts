@@ -19,7 +19,9 @@ export namespace IAutoMovieModelSectionSide {
   }
 
   /** One side of a section with known proportions, in metres. */
-  export interface IProportion<Dimension extends string> extends IBase<Dimension> {
+  export interface IProportion<
+    Dimension extends string,
+  > extends IBase<Dimension> {
     readonly other?: never;
 
     /** Positive transverse and longitudinal weights in the same unit. */

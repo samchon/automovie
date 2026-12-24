@@ -1,5 +1,13 @@
-import { AutoMovieGeometryFilmPassOperations, AutoMovieGeometryRenderTextureOperations } from "@automovie/geometry";
-import type { IAutoMovieAffordance, IAutoMovieConstraintError, IAutoMovieModel, IAutoMovieRenderSubject } from "@automovie/interface";
+import {
+  AutoMovieGeometryFilmPassOperations,
+  AutoMovieGeometryRenderTextureOperations,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieAffordance,
+  IAutoMovieConstraintError,
+  IAutoMovieModel,
+  IAutoMovieRenderSubject,
+} from "@automovie/interface";
 
 import { FEED_BYTES_PER_PIXEL } from "./FEED_BYTES_PER_PIXEL";
 import type { IFeedResult } from "./IFeedResult";
@@ -22,22 +30,41 @@ export function measureInventoryFeeds(
     let passes: number = 0;
     const path: string = `$input.subject.surfaceGraphics[${i}]`;
     const id: string | undefined = nodes.get(track.node);
-    const face: IAutoMovieAffordance | undefined = id === undefined ? undefined :
-      models.get(id)?.affordances?.find((entry): boolean => entry.id === track.surface);
+    const face: IAutoMovieAffordance | undefined = id === undefined
+      ? undefined
+      : models.get(id)?.affordances?.find(
+          (entry): boolean => entry.id === track.surface,
+        );
     for (const [j, key] of track.keys.entries()) {
       let simultaneous: number = 0;
       for (const [k, layer] of key.graphic.layers.entries()) {
         if (layer.kind !== "feed") continue;
         if (face?.kind !== "surface" || face.width === undefined || face.depth === undefined ||
           face.width <= 0 || face.depth <= 0) {
-          errors.push(inventoryError(path + ".surface", track.surface, "The feed needs a sized surface.", "coverage"));
+          errors.push(
+            inventoryError(
+              path + ".surface",
+              track.surface,
+              "The feed needs a sized surface.",
+              "coverage",
+            ),
+          );
           continue tracks;
         }
-        const width: number = AutoMovieGeometryRenderTextureOperations.surfaceFeedWidth(layer, face.width, face.depth);
+        const width: number = AutoMovieGeometryRenderTextureOperations.surfaceFeedWidth(
+          layer,
+          face.width,
+          face.depth,
+        );
         if (!Number.isSafeInteger(layer.pixels) || layer.pixels <= 0 || !Number.isSafeInteger(width) || width <= 0 ||
           layer.width <= 0 || layer.height <= 0) {
-          errors.push(inventoryError(path + `.keys[${j}].graphic.layers[${k}]`, layer.pixels,
-            "The feed needs a positive, addressable raster."));
+          errors.push(
+            inventoryError(
+              path + `.keys[${j}].graphic.layers[${k}]`,
+              layer.pixels,
+              "The feed needs a positive, addressable raster.",
+            ),
+          );
           continue;
         }
         ++simultaneous;
@@ -55,7 +82,12 @@ export function measureInventoryFeeds(
       passes = Math.max(passes, simultaneous);
     }
     if (!passes) continue;
-    result.tracks.push({ owner: `surface-graphic:${track.node}/${track.surface}`, targets, bytes, passes });
+    result.tracks.push({
+      owner: `surface-graphic:${track.node}/${track.surface}`,
+      targets,
+      bytes,
+      passes,
+    });
     result.targets += targets;
     result.bytes += bytes;
     result.passes += passes;

@@ -9,8 +9,8 @@ import {
 import { builtSpaceContainsPoint } from "../built-space-volume/builtSpaceContainsPoint";
 import { builtSpaceStatesVolume } from "../built-space-volume/builtSpaceStatesVolume";
 import { compareCodeUnits } from "../text-order/compareCodeUnits";
-import { cameraSight } from "./cameraSight";
 import type { ISightCone } from "./ISightCone";
+import { cameraSight } from "./cameraSight";
 import { reach } from "./reach";
 
 export function roomVisibility(

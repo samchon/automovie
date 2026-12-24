@@ -7,8 +7,8 @@ import type {
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
-import { handGoal } from "../../../internal/social-act/handGoal";
 import { contactPlay } from "../../../internal/play/contactPlay";
+import { handGoal } from "../../../internal/social-act/handGoal";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanTrunk } from "../../../primitives/human/authoring/pose/AutoMovieMotionHumanTrunk";
 import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
@@ -34,16 +34,27 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     route: IAutoMovieMotionHumanBase.IRoute & Required<Pick<IAutoMovieMotionHumanBase.IRoute, "between">>;
     armTuck: "atSides" | "handsAtChest";
   }): IAutoMovieMotionHumanPlay {
-    const parts: Operand[] = [AutoMovieMotionHumanBase.travel({
-      ...props.route, armSwing: 0, start: "walk", end: "release",
-    })];
+    const parts: Operand[] = [
+      AutoMovieMotionHumanBase.travel({
+        ...props.route,
+        armSwing: 0,
+        start: "walk",
+        end: "release",
+      }),
+    ];
     if (props.armTuck === "handsAtChest")
       for (const side of SIDES)
         parts.push(handGoal({
           side, surface: "palm", align: "contact", start: "walk", end: "release",
           target: { type: "site", site: side === "left" ? "chestLeft" : "chestRight" },
         }));
-    return contactPlay("braceAndPassTightSpace", props, parts, "walk", "release");
+    return contactPlay(
+      "braceAndPassTightSpace",
+      props,
+      parts,
+      "walk",
+      "release",
+    );
   }
 
   /** Which way a seated trunk leans, and how far. */
@@ -108,19 +119,42 @@ export namespace AutoMovieMotionHumanAdHocSurface {
       const rest = rests[side];
       return rest?.surface === "elbow" ? [elbowOn(side, rest.on)] : [];
     });
-    const parts: Operand[] = degrees === 0 && elbows.length === 0 ? [] : [AutoMovieMotionHumanTrunk.lean({
-      ...(degrees === 0 ? {} : { toward: { type: "heading", azimuth }, angle: degrees }),
-      ...(elbows.length === 0 ? {} : { within: elbows }),
-      start: "seated", end: release,
-    })];
+    const parts: Operand[] = degrees === 0 && elbows.length === 0
+      ? []
+      : [
+          AutoMovieMotionHumanTrunk.lean({
+            ...(degrees === 0 ? {} : { toward: { type: "heading", azimuth }, angle: degrees }),
+            ...(elbows.length === 0 ? {} : { within: elbows }),
+            start: "seated",
+            end: release,
+          }),
+        ];
     for (const side of SIDES) {
       const rest = rests[side];
       if (rest === undefined) continue;
-      parts.push(rest.surface === "elbow" ? AutoMovieMotionHumanReach.arm({
-        side, stages: [{ type: "goal", start: "seated", end: release, goal: elbowOn(side, rest.on) }],
-      }) : handGoal({
-        side, surface: "palm", align: "contact", target: rest.on, start: "seated", end: release, touch: true,
-      }));
+      parts.push(
+        rest.surface === "elbow"
+          ? AutoMovieMotionHumanReach.arm({
+              side,
+              stages: [
+                {
+                  type: "goal",
+                  start: "seated",
+                  end: release,
+                  goal: elbowOn(side, rest.on),
+                },
+              ],
+            })
+          : handGoal({
+              side,
+              surface: "palm",
+              align: "contact",
+              target: rest.on,
+              start: "seated",
+              end: release,
+              touch: true,
+            }),
+      );
     }
     if (crossedAnkles !== undefined)
       parts.push(AutoMovieMotionHumanReach.leg({
@@ -158,8 +192,10 @@ export namespace AutoMovieMotionHumanAdHocSurface {
       contacts: [
         { effector: { type: "foot", side: standing } },
         {
-          effector: { type: "foot", side: foot }, target: props.support,
-          start: "rest", end: "relax",
+          effector: { type: "foot", side: foot },
+          target: props.support,
+          start: "rest",
+          end: "relax",
         },
       ],
       keys: [
@@ -168,38 +204,60 @@ export namespace AutoMovieMotionHumanAdHocSurface {
         { time: "relax", posture: "entered", stop: true },
         { time: "end", posture: "entered", stop: true },
       ],
-      balance: "static", ends: "standing",
+      balance: "static",
+      ends: "standing",
     });
     const goal: IAutoMovieMotionHumanEffectorGoal = {
       effector: { type: "forearm", side: foot },
-      target: { type: "site", site: foot === "left" ? "thighFrontLeft" : "thighFrontRight" },
+      target: {
+        type: "site",
+        site: foot === "left" ? "thighFrontLeft" : "thighFrontRight",
+      },
       align: "contact",
     };
     // @todo Waits for a lean that keeps the goal of a forearm within reach (`within` plays
     // only for the head, the chest and the back). Then this declaration plays as it stands.
-    const parts: Operand[] = props.forearmOnThigh ? [
-      AutoMovieMotionHumanTrunk.lean({
-        within: [goal], start: "start", end: "end",
-        rise: { start: "start", end: "rest" }, fall: { start: "relax", end: "end" },
-      }),
-      AutoMovieMotionHumanReach.arm({
-        side: foot, back: "end", stages: [{ type: "goal", start: "rest", end: "relax", goal }],
-      }),
-    ] : [];
-    return supported("footPropAndStepRest", base, [
-      { name: "approach", length: props.approach, fixed: true, event: false },
-      { name: "rest", length: props.hold, fixed: true },
-      { name: "relax", length: props.withdraw, fixed: true },
-    ], parts, "rest");
+    const parts: Operand[] = props.forearmOnThigh
+      ? [
+          AutoMovieMotionHumanTrunk.lean({
+            within: [goal],
+            start: "start",
+            end: "end",
+            rise: { start: "start", end: "rest" },
+            fall: { start: "relax", end: "end" },
+          }),
+          AutoMovieMotionHumanReach.arm({
+            side: foot,
+            back: "end",
+            stages: [{ type: "goal", start: "rest", end: "relax", goal }],
+          }),
+        ]
+      : [];
+    return supported(
+      "footPropAndStepRest",
+      base,
+      [
+        { name: "approach", length: props.approach, fixed: true, event: false },
+        { name: "rest", length: props.hold, fixed: true },
+        { name: "relax", length: props.withdraw, fixed: true },
+      ],
+      parts,
+      "rest",
+    );
   }
 
   /** What each arm of a named pose rests on. */
-  function restsOf(hands: PerchHands): Readonly<Partial<Record<AutoMovieHumanSide, IRest>>> {
+  function restsOf(
+    hands: PerchHands,
+  ): Readonly<Partial<Record<AutoMovieHumanSide, IRest>>> {
     switch (hands.handPose) {
       case "placed":
         return hands.hands;
       case "braceEdge":
-        return { left: { surface: "palm", on: hands.edges.left }, right: { surface: "palm", on: hands.edges.right } };
+        return {
+          left: { surface: "palm", on: hands.edges.left },
+          right: { surface: "palm", on: hands.edges.right },
+        };
       case "elbowsOnKnees":
         return {
           left: { surface: "elbow", on: { type: "site", site: "kneeLeft" } },
@@ -212,8 +270,14 @@ export namespace AutoMovieMotionHumanAdHocSurface {
         };
       case "pockets":
         return {
-          left: { surface: "palm", on: { type: "site", site: "pocketFrontLeft" } },
-          right: { surface: "palm", on: { type: "site", site: "pocketFrontRight" } },
+          left: {
+            surface: "palm",
+            on: { type: "site", site: "pocketFrontLeft" },
+          },
+          right: {
+            surface: "palm",
+            on: { type: "site", site: "pocketFrontRight" },
+          },
         };
     }
   }
@@ -224,7 +288,10 @@ export namespace AutoMovieMotionHumanAdHocSurface {
    * @todo Waits for a lean that keeps the goal of an elbow within reach (`within` plays only
    *   for the head, the chest and the back). Then the lean of the perch plays as it stands.
    */
-  function elbowOn(side: AutoMovieHumanSide, on: IAutoMovieMotionFrameTarget): IAutoMovieMotionHumanEffectorGoal {
+  function elbowOn(
+    side: AutoMovieHumanSide,
+    on: IAutoMovieMotionFrameTarget,
+  ): IAutoMovieMotionHumanEffectorGoal {
     return { effector: { type: "elbow", side }, target: on, align: "contact" };
   }
 
@@ -238,12 +305,17 @@ export namespace AutoMovieMotionHumanAdHocSurface {
     return {
       name,
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", operation: base.type, name: "support" },
         parts: [{ type: "inputs", name: "work", over: ["base"] }],
         policy: { decisive },
       },
-      binding: { timing: { phases }, operands: { support: base }, groups: { work: parts } },
+      binding: {
+        timing: { phases },
+        operands: { support: base },
+        groups: { work: parts },
+      },
     };
   }
 }

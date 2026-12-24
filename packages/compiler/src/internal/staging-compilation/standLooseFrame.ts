@@ -1,4 +1,8 @@
-import { AutoMovieGeometryCubicPieceOperations, AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations,
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieCompilerSide,
   IAutoMovieQuaternion,
@@ -54,47 +58,89 @@ export function standLooseFrame(
 ): IAutoMovieStagingResult<IAutoMovieResolvedFrameFixed> {
   const { passes, staging, schedule: { seconds } } = timed;
   const { frames } = staging.statements[relation]!;
-  const other: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [frames[1 - loose]!], second, side);
+  const other: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+    timed,
+    pieces,
+    [frames[1 - loose]!],
+    second,
+    side,
+  );
   if (!other.success) return other;
   const { position, rotation }: IAutoMovieRigidTransform = other.value[0]!.at;
 
   let keeps: boolean = false;
-  const asked: readonly IAskedDirection[] = askDirections(staging, seconds, relation, () => {
-    keeps = true;
-    return new Float64Array(6);
-  });
-  const inside: AutoMovieCompilerSide = second === statementInterval(staging, seconds, relation).start ? "right" : "left";
+  const asked: readonly IAskedDirection[] = askDirections(
+    staging,
+    seconds,
+    relation,
+    () => {
+      keeps = true;
+      return new Float64Array(6);
+    },
+  );
+  const inside: AutoMovieCompilerSide = second === statementInterval(staging, seconds, relation).start
+    ? "right"
+    : "left";
   const six: Float64Array = new Float64Array(6);
   for (const { axis, still, least, most } of asked)
-    six[axis] = still ?? Math.min(Math.max(0, valueOf(least) ?? -Infinity), valueOf(most) ?? Infinity);
-  const { position: beside, rotation: turn }: IAutoMovieRigidTransform = frameFromDirections(six);
+    six[axis] =
+      still ?? Math.min(Math.max(0, valueOf(least) ?? -Infinity), valueOf(most) ?? Infinity);
+  const { position: beside, rotation: turn }: IAutoMovieRigidTransform = frameFromDirections(
+    six,
+  );
 
   if (loose === 1)
     return stand(
       AutoMovieGeometryVector3.add(position, AutoMovieGeometryQuaternion.rotateVector(rotation, beside)),
       AutoMovieGeometryQuaternion.multiply(rotation, turn),
     );
-  const isTurned: boolean = !keeps && asked.filter(({ axis, still, least, most }) => axis > 2 && (still !== null || least === most)).length === 3;
+  const isTurned: boolean = !keeps &&
+    asked.filter((
+    { axis, still, least, most },
+  ) => axis > 2 && (still !== null || least === most)).length === 3;
   const own: IAutoMovieQuaternion =
-    (isTurned ? null : knownAttitude()) ?? AutoMovieGeometryQuaternion.multiply(rotation, AutoMovieGeometryQuaternion.inverse(turn));
-  return stand(AutoMovieGeometryVector3.subtract(position, AutoMovieGeometryQuaternion.rotateVector(own, beside)), own);
+    (isTurned ? null : knownAttitude()) ??
+      AutoMovieGeometryQuaternion.multiply(rotation, AutoMovieGeometryQuaternion.inverse(turn));
+  return stand(
+    AutoMovieGeometryVector3.subtract(
+      position,
+      AutoMovieGeometryQuaternion.rotateVector(own, beside),
+    ),
+    own,
+  );
 
-  function stand(at: IAutoMovieVector3, attitude: IAutoMovieQuaternion): IAutoMovieStagingResult<IAutoMovieResolvedFrameFixed> {
-    const transform: IAutoMovieRigidTransform = { position: at, rotation: AutoMovieGeometryQuaternion.normalize(attitude) };
-    return { success: true, value: { type: "fixed", body: -1, link: -1, site: -1, transform } };
+  function stand(
+    at: IAutoMovieVector3,
+    attitude: IAutoMovieQuaternion,
+  ): IAutoMovieStagingResult<IAutoMovieResolvedFrameFixed> {
+    const transform: IAutoMovieRigidTransform = {
+      position: at,
+      rotation: AutoMovieGeometryQuaternion.normalize(attitude),
+    };
+    return {
+      success: true,
+      value: { type: "fixed", body: -1, link: -1, site: -1, transform },
+    };
   }
 
   /** The value of a bound at the contact, or `null` without one. */
   function valueOf(curve: IAutoMovieStagedCurve | null): number | null {
     if (curve === null) return null;
     const value: Float64Array = new Float64Array(1);
-    AutoMovieGeometryCubicPieceOperations.readStagedCurve(curve, second, inside, value);
+    AutoMovieGeometryCubicPieceOperations.readStagedCurve(
+      curve,
+      second,
+      inside,
+      value,
+    );
     return value[0]!;
   }
 
   /** The attitude of the loose frame as far as it has moved, or `null` where nothing tells it. */
   function knownAttitude(): IAutoMovieQuaternion | null {
-    const leaves: readonly IAutoMovieResolvedFrameLoose[] = leavesOnLoose(frames[loose]!);
+    const leaves: readonly IAutoMovieResolvedFrameLoose[] = leavesOnLoose(
+      frames[loose]!,
+    );
     const members: readonly ILooseRequest.IMember[] = leaves.map((leaf) => {
       const { from, to } = staging.bodies[leaf.body]!;
       return { part: partOfFrame(staging, leaf)!, from, to };
@@ -104,17 +150,34 @@ export function standLooseFrame(
       .filter(({ run }) => run.interval.end <= second)
       .sort((a, b) => b.run.interval.end - a.run.interval.end)
       .flatMap(({ run }) => run.end);
-    const placeAt = placeBegun(timed, pieces, beginStates({ timed, pieces, members, second, known, tell: passes.tell }), second);
+    const placeAt = placeBegun(
+      timed,
+      pieces,
+      beginStates({ timed, pieces, members, second, known, tell: passes.tell }),
+      second,
+    );
     const placed: AutoMovieKinematicsFrameReading.ILoose[] = [];
     for (const frame of leaves) {
       const at: IAutoMovieRigidTransform | null = placeAt(frame);
       if (at === null) return null;
       placed.push({ frame, at, velocity: null });
     }
-    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({ passes, staging, pieces, bodies: staging.bodies.keys(), second, side });
+    const pose: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
+      passes,
+      staging,
+      pieces,
+      bodies: staging.bodies.keys(),
+      second,
+      side,
+    });
     if (!pose.success) return null;
     const read: ReturnType<typeof placeFramesIn> = placeFramesIn({
-      passes, staging, pose: pose.value, frames: [frames[loose]!], relations: activeAt(staging, seconds, second), loose: placed,
+      passes,
+      staging,
+      pose: pose.value,
+      frames: [frames[loose]!],
+      relations: activeAt(staging, seconds, second),
+      loose: placed,
     });
     return read.success ? read.value[0]!.at.rotation : null;
   }

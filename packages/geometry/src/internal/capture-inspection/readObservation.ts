@@ -8,23 +8,6 @@ import { readCaptureRecordFields as fieldsOf } from "../capture-journal/readCapt
 import { isMeasurement } from "./isMeasurement";
 import { isPoint } from "./isPoint";
 
-/** Check the object a finding concerns. */
-function isSubject(value: unknown): boolean {
-  const subject: IFields | null = fieldsOf(value);
-  if (subject === null || typeof subject.path !== "string") return false;
-  if (subject.part === undefined) return true;
-  const part: IFields | null = fieldsOf(subject.part);
-  if (
-    part === null ||
-    typeof part.name !== "string" ||
-    (part.index !== undefined && typeof part.index !== "number")
-  )
-    return false;
-  if (part.bounds === undefined) return true;
-  const bounds: IFields | null = fieldsOf(part.bounds);
-  return bounds !== null && isPoint(bounds.min) && isPoint(bounds.max);
-}
-
 /**
  * Read the finding payload carried by a round comparison.
  */
@@ -80,4 +63,21 @@ export function readObservation(
       },
     },
   };
+}
+
+/** Check the object a finding concerns. */
+function isSubject(value: unknown): boolean {
+  const subject: IFields | null = fieldsOf(value);
+  if (subject === null || typeof subject.path !== "string") return false;
+  if (subject.part === undefined) return true;
+  const part: IFields | null = fieldsOf(subject.part);
+  if (
+    part === null ||
+    typeof part.name !== "string" ||
+    (part.index !== undefined && typeof part.index !== "number")
+  )
+    return false;
+  if (part.bounds === undefined) return true;
+  const bounds: IFields | null = fieldsOf(part.bounds);
+  return bounds !== null && isPoint(bounds.min) && isPoint(bounds.max);
 }

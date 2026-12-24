@@ -1,5 +1,10 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryMatrix4, AutoMovieGeometryProductionModelOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryMatrix4,
+  AutoMovieGeometryProductionModelOperations,
+} from "@automovie/geometry";
 import type {
+  IAutoMovieBone,
   IAutoMovieCompilerModel,
   IAutoMovieExportError,
   IAutoMovieExportObservation,
@@ -7,7 +12,6 @@ import type {
   IAutoMovieExportOutcome,
   IAutoMovieExportRequest,
   IAutoMovieExportSource,
-  IAutoMovieBone,
   IAutoMovieGeometry,
   IAutoMovieHelperBone,
   IAutoMovieMesh,
@@ -27,7 +31,6 @@ import type { IGltfAsset } from "./IGltfAsset";
 import type { IGltfCoordinates } from "./IGltfCoordinates";
 import type { IGltfEvaluation } from "./IGltfEvaluation";
 import type { IGltfGeometry } from "./IGltfGeometry";
-
 import type { IGltfReduction } from "./IGltfReduction";
 import type { IGltfRig } from "./IGltfRig";
 import type { IGltfSurface } from "./IGltfSurface";
@@ -124,7 +127,8 @@ export function prepareGltfAsset(
   // The admission has told each record that the generation lacks.
   if (request.type === "model") {
     const model: IAutoMovieModel | undefined = models.get(request.model);
-    if (model) place(model, null, null, ["model", request.model], request.model, "");
+    if (model)
+      place(model, null, null, ["model", request.model], request.model, "");
   } else {
     const scene: IAutoMovieSceneDisplay = catalog.scenes.get(request.scene)!;
     if (request.type === "selection") {
@@ -132,19 +136,29 @@ export function prepareGltfAsset(
       for (const node of scene.nodes) nodes.set(node.id, node);
       for (const item of request.placements) {
         const node: IAutoMovieSceneNode | undefined = nodes.get(item.id);
-        const model: IAutoMovieModel | undefined = node && models.get(node.model);
+        const model: IAutoMovieModel | undefined = node &&
+          models.get(node.model);
         if (!node || !model) continue;
         // The request check has told a placement that is named twice.
         nodes.delete(item.id);
-        place(model, node.transform, item.parts, [
-          "scene",
-          scene.id,
-          "placement",
+        place(
+          model,
+          node.transform,
+          item.parts,
+          ["scene", scene.id, "placement", node.id],
           node.id,
-        ], node.id, request.placements.length > 1 ? `${node.id}/` : "");
+          request.placements.length > 1 ? `${node.id}/` : "",
+        );
       }
     } else {
-      prepareGltfScene(asset, request, scene, outcomes, errors, catalog.compiler().film);
+      prepareGltfScene(
+        asset,
+        request,
+        scene,
+        outcomes,
+        errors,
+        catalog.compiler().film,
+      );
       for (const node of scene.nodes) {
         const model: IAutoMovieModel | undefined = models.get(node.model);
         if (model) place(model, node.transform, null, ["scene", scene.id, "placement", node.id],
@@ -154,15 +168,33 @@ export function prepareGltfAsset(
   }
   if (!full && request.evaluation.type !== "rest") {
     const first: number = evaluation.targets.length;
-    prepareGltfAnimation(asset, request, catalog.clips, outcomes, errors, evaluation);
-    const document: string | undefined = evaluation.origin ?? evaluation.targets[first]?.name;
+    prepareGltfAnimation(
+      asset,
+      request,
+      catalog.clips,
+      outcomes,
+      errors,
+      evaluation,
+    );
+    const document: string | undefined = evaluation.origin ??
+      evaluation.targets[first]?.name;
     if (document !== undefined) {
-      for (const { node, joints, inverse, source, geometry, evidence } of studies) {
+      for (
+        const { node, joints, inverse, source, geometry, evidence } of
+        studies
+      ) {
         const { indices, weights } = geometry.influences!;
         evaluation.influences.push({
           study: {
-            document, node, joints, inverse, source, indices, weights,
-            positions: geometry.positions, targets: geometry.source.targets,
+            document,
+            node,
+            joints,
+            inverse,
+            source,
+            indices,
+            weights,
+            positions: geometry.positions,
+            targets: geometry.source.targets,
           },
           evidence,
         });
@@ -282,12 +314,18 @@ export function prepareGltfAsset(
       if (!partJoints.has(part.id)) continue;
       const parent: number = carrier(part);
       const index: number = asset.nodes.length;
-      const t: IAutoMovieTransform | null = level(part.transform, partAddress(part));
+      const t: IAutoMovieTransform | null = level(
+        part.transform,
+        partAddress(part),
+      );
       let matrix: number[] | undefined = t
         ? compose(t.translation, t.rotation, t.scale)
         : undefined;
       if (!fits(matrix)) {
-        tell(partAddress(part), "The joint leaves the range of a binary32 number. It is written at its parent.");
+        tell(
+          partAddress(part),
+          "The joint leaves the range of a binary32 number. It is written at its parent.",
+        );
         matrix = undefined;
       }
       (asset.nodes[parent]!.children ??= []).push(index);
@@ -296,7 +334,12 @@ export function prepareGltfAsset(
         matrix,
       });
       rig.parts.set(part.id, index);
-      preserve([...path, "part", part.id], "hierarchy", `/nodes/${index}`, noted(t));
+      preserve(
+        [...path, "part", part.id],
+        "hierarchy",
+        `/nodes/${index}`,
+        noted(t),
+      );
     }
     if (!matrices.has(model))
       matrices.set(model, modelPartMatrices({ ...model, skeleton: skeleton && chain(skeleton), parts: visible }));
@@ -307,7 +350,11 @@ export function prepareGltfAsset(
       let streams: IGltfGeometry | undefined = geometry.get(part.geometry);
       if (streams === undefined) {
         const { length, views, streams: written, accessors } = asset.buffer;
-        const filled: readonly number[] = [views.length, written.length, accessors.length];
+        const filled: readonly number[] = [
+          views.length,
+          written.length,
+          accessors.length,
+        ];
         const prepared: IGltfGeometry | IAutoMovieExportError =
           placeGltfGeometry(
             asset.buffer,
@@ -333,9 +380,14 @@ export function prepareGltfAsset(
       const form: IGltfGeometry = streams;
       const { skin } = form;
       const own: number[] | undefined = part.transform
-        ? compose(part.transform.translation, part.transform.rotation, part.transform.scale)
+        ? compose(
+            part.transform.translation,
+            part.transform.rotation,
+            part.transform.scale,
+          )
         : undefined;
-      const attached: number[] | undefined = matrices.get(model)!.get(part) ?? undefined;
+      const attached: number[] | undefined = matrices.get(model)!.get(part) ??
+        undefined;
       const loose: number[] | undefined = placement && own
         ? multiply(placement, own)
         : (placement ?? own);
@@ -368,7 +420,10 @@ export function prepareGltfAsset(
           ? multiply(placement, matrix)
           : (placement ?? matrix);
       if (!fits(matrix) || !fits(world)) {
-        tell(address, "The part leaves the range of a binary32 number. It is left out.");
+        tell(
+          address,
+          "The part leaves the range of a binary32 number. It is left out.",
+        );
         continue;
       }
       const flat: boolean = flattened(world);
@@ -402,7 +457,10 @@ export function prepareGltfAsset(
           address,
         );
         if ("domain" in set) {
-          record({ ...set, reason: `${set.reason} The coordinates are written unmapped.` });
+          record({
+            ...set,
+            reason: `${set.reason} The coordinates are written unmapped.`,
+          });
           if (full) return;
           sets.push(streams.uvs.get(binding.set)!.accessor);
           continue;
@@ -431,7 +489,8 @@ export function prepareGltfAsset(
         const attributes: Record<string, number> = { ...streams.attributes };
         if (rigid)
           for (const name of Object.keys(attributes))
-            if (name.startsWith("JOINTS_") || name.startsWith("WEIGHTS_")) delete attributes[name];
+            if (name.startsWith("JOINTS_") || name.startsWith("WEIGHTS_"))
+              delete attributes[name];
         for (const [set, accessor] of sets.entries())
           attributes[`TEXCOORD_${set}`] = accessor;
         if (frame && frame.accessor !== null)
@@ -467,9 +526,9 @@ export function prepareGltfAsset(
                     reason: "A flattened surface has no tangent frame to compare.",
                   },
                 ]
-            : world && !(uniform(transform) && uniform(part.transform))
-              ? measureGltfFrameStretch(world, streams.normals, frame.values)
-              : [];
+              : world && !(uniform(transform) && uniform(part.transform))
+                ? measureGltfFrameStretch(world, streams.normals, frame.values)
+                : [];
       if (stretch.length)
         outcomes.push({
           source: location,
@@ -504,11 +563,15 @@ export function prepareGltfAsset(
           if (!defaults) return;
           if (defaults.length !== targets.length)
             tell(address, "The morph defaults have another length than the targets. A target without one rests at zero.");
-          asset.nodes[index]!.weights = targets.map((_: unknown, slot: number): number => {
+          asset.nodes[index]!.weights = targets.map((
+            _: unknown,
+            slot: number,
+          ): number => {
             const value: number = defaults[slot] ?? 0;
             // Detect binary32 conversion overflow of a morph weight.
             const fitting: boolean = Math.abs(Math.fround(value)) < Infinity;
-            if (!fitting) tell(address, `The default of morph target ${slot} is no binary32 number. The target rests at zero.`);
+            if (!fitting)
+              tell(address, `The default of morph target ${slot} is no binary32 number. The target rests at zero.`);
             return fitting ? value : 0;
           });
         });
@@ -554,7 +617,9 @@ export function prepareGltfAsset(
       } else {
         const joint: number | undefined = rig.parts.get(part.id);
         const parent: number = joint ?? carrier(part);
-        const local: number[] | undefined = joint === undefined ? own : undefined;
+        const local: number[] | undefined = joint === undefined
+          ? own
+          : undefined;
         index = asset.nodes.length;
         (asset.nodes[parent]!.children ??= []).push(index);
         asset.nodes.push({
@@ -660,7 +725,9 @@ export function prepareGltfAsset(
       ...skeleton,
       bones: [
         ...skeleton.bones,
-        ...(skeleton.helpers ?? []).map((helper: IAutoMovieHelperBone): IAutoMovieBone => ({
+        ...(skeleton.helpers ?? []).map((
+          helper: IAutoMovieHelperBone,
+        ): IAutoMovieBone => ({
           bone: helper.bone as string as IAutoMovieBone["bone"],
           parent: helper.parent as string as IAutoMovieBone["bone"],
           rest: helper.rest,
@@ -719,9 +786,7 @@ export function prepareGltfAsset(
       catalog.compiler().model.tangents({
         positions: streams.positions,
         normals: streams.normals,
-        uvs: map
-          ? Float32Array.from(mapGltfUvs(source, map))
-          : packed,
+        uvs: map ? Float32Array.from(mapGltfUvs(source, map)) : packed,
         indices: streams.source.indices,
       });
     let frame: IGltfTangents;
@@ -733,7 +798,8 @@ export function prepareGltfAsset(
         vertices,
         address,
       );
-      if (typeof accessor === "number") frame = { accessor, values: result.value };
+      if (typeof accessor === "number")
+        frame = { accessor, values: result.value };
       else if (accessor.kind === "capacity") return accessor;
       else frame = { accessor: null, reason: accessor.reason };
     } else
@@ -775,10 +841,13 @@ export function prepareGltfAsset(
     if (transform === null) return null;
     let settled: IAutoMovieTransform | undefined = levels.get(transform);
     if (settled === undefined) {
-      const result: ReturnType<typeof levelGltfTransform> = levelGltfTransform(transform);
+      const result: ReturnType<typeof levelGltfTransform> = levelGltfTransform(
+        transform,
+      );
       if (result === null)
         tell(address, "The rotation has no direction. The record is written unturned.");
-      settled = result?.transform ?? { ...transform, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+      settled =
+        result?.transform ?? { ...transform, rotation: { x: 0, y: 0, z: 0, w: 1 } };
       if (result?.notes.length) notes.set(settled, result.notes);
       levels.set(transform, settled);
     }

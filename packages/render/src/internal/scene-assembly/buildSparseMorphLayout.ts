@@ -25,7 +25,10 @@ export function buildSparseMorphLayout(
   const targets: readonly IAutoMovieMeshMorphTarget[] = supplied.length <= SPARSE_MORPH_NORMAL_INDEX.limit
     ? supplied
     : supplied.map((target, index): IAutoMovieMeshMorphTarget =>
-        index < SPARSE_MORPH_NORMAL_INDEX.limit ? target : { ...target, normals: null });
+        index < SPARSE_MORPH_NORMAL_INDEX.limit
+          ? target
+          : { ...target, normals: null },
+      );
   const targetCount: number = targets.length;
   const names: string[] = new Array<string>(targetCount);
   const posCounts: Uint32Array = new Uint32Array(vertexCount);
@@ -73,7 +76,7 @@ export function buildSparseMorphLayout(
       }
     } else if (indices === null) {
       for (let k: number = 0; k < count; ++k) {
-          const o: number = 3 * k;
+        const o: number = 3 * k;
         const posNz: boolean =
           positions[o] !== 0 ||
           positions[o + 1] !== 0 ||
@@ -93,7 +96,7 @@ export function buildSparseMorphLayout(
       }
     } else {
       for (let k: number = 0; k < count; ++k) {
-          const o: number = 3 * k;
+        const o: number = 3 * k;
         const posNz: boolean =
           positions[o] !== 0 ||
           positions[o + 1] !== 0 ||
@@ -138,7 +141,6 @@ export function buildSparseMorphLayout(
   const normEntryCount: number = normRunning;
   const hasNormals: boolean = normEntryCount > 0;
 
-
   const [posEntryWidth, posEntryHeight, posEntryLayers]: readonly [number, number, number] =
     AutoMovieFilmMorphLayoutOperations.size(posEntryCount);
   const posEntries: Float32Array<ArrayBuffer> = new Float32Array(
@@ -161,7 +163,8 @@ export function buildSparseMorphLayout(
   if (hasNormals) {
     [normOffsetWidth, normOffsetHeight, normOffsetLayers] =
       AutoMovieFilmMorphLayoutOperations.size(offsetTexels);
-    normOffsetBuffer = new Uint32Array(normOffsetWidth * normOffsetHeight * normOffsetLayers);
+    normOffsetBuffer =
+      new Uint32Array(normOffsetWidth * normOffsetHeight * normOffsetLayers);
     let cursor: number = 0;
     for (let v: number = 0; v < vertexCount; ++v) {
       normOffsetBuffer[v] = cursor;
@@ -170,7 +173,8 @@ export function buildSparseMorphLayout(
     normOffsetBuffer[vertexCount] = cursor;
     [normEntryWidth, normEntryHeight, normEntryLayers] =
       AutoMovieFilmMorphLayoutOperations.size(normEntryCount);
-    normEntries = new Uint16Array(normEntryWidth * normEntryHeight * normEntryLayers * 4);
+    normEntries =
+      new Uint16Array(normEntryWidth * normEntryHeight * normEntryLayers * 4);
     normCursor = new Uint32Array(normOffsetBuffer.subarray(0, vertexCount));
   }
 

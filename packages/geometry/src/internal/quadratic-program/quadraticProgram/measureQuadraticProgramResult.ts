@@ -1,9 +1,9 @@
 import { type IAutoMovieQuadraticRow } from "@automovie/interface";
 
-import { powBinary64 } from "../../binary64/binary64Operations";
-import { addCompensatedProduct } from "../addCompensatedProduct";
 import type { IAutoMovieSolveQuadraticKernel } from "../../../math/algebra/IAutoMovieSolveQuadraticKernel";
 import type { IAutoMovieSolveQuadraticProgram } from "../../../math/algebra/IAutoMovieSolveQuadraticProgram";
+import { powBinary64 } from "../../binary64/binary64Operations";
+import { addCompensatedProduct } from "../addCompensatedProduct";
 
 const SPLIT_FACTOR: number = powBinary64(2, 27) + 1;
 const SAFE_OPERAND_BOUND: number = powBinary64(2, 500);

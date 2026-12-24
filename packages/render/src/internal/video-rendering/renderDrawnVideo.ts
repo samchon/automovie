@@ -1,11 +1,11 @@
 import { AutoMovieCompiler } from "@automovie/compiler";
-import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import type {
   IAutoMovieConstraintError,
   IAutoMovieControlRecordCamera,
   IAutoMovieDialogueMouthTrack,
   IAutoMovieDrawnMouth,
   IAutoMovieDrawnPass,
+  IAutoMovieDrawnSurfacePoint,
   IAutoMovieDrawnVideoResult,
   IAutoMovieFilmSound,
   IAutoMovieInspectionDiagnostics,
@@ -13,7 +13,6 @@ import type {
   IAutoMovieMixFilmSound,
   IAutoMovieRenderSpec,
   IAutoMovieResult,
-  IAutoMovieDrawnSurfacePoint,
   IAutoMovieTrackSeed,
   IAutoMovieTrackedPoint,
   IAutoMovieVideoEncodingError,
@@ -22,8 +21,8 @@ import type {
   IAutoMovieWholeBodyLandmarkState,
 } from "@automovie/interface";
 
-import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import type { IAutoMovieRenderFrameSequence } from "../../capture/IAutoMovieRenderFrameSequence";
+import type { IAutoMovieRenderDrawnVideoProps } from "../../draw/IAutoMovieRenderDrawnVideoProps";
 import { describeFrames } from "../capture-guides/describeFrames";
 import { framePath } from "../capture-guides/framePath";
 import type { IControlChannelWriter } from "../delivery-verification/IControlChannelWriter";
@@ -46,17 +45,18 @@ import { mixFilmSound } from "../dialogue-audio/mixFilmSound";
 import { planDialogueMouths } from "../dialogue-audio/planDialogueMouths";
 import { DRAW_AHEAD_BYTES } from "../draw-session/DRAW_AHEAD_BYTES";
 import type { IDrawAhead } from "../draw-session/IDrawAhead";
-import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { admitDrawControlPasses } from "../draw-session/admitDrawControlPasses";
+import { createDrawAhead } from "../draw-session/createDrawAhead";
 import { observeDrawActivity } from "../draw-session/observeDrawActivity";
+import { buildEncodedFrameTimes } from "../encoded-timing/buildEncodedFrameTimes";
 import { encodeRasterPng } from "../raster-processing/encodeRasterPng";
+import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import { checkPoseLandmarks } from "../render-modes/checkPoseLandmarks";
 import { BEAUTY_PASS } from "../render-passes/BEAUTY_PASS";
 import { DEPTH_PASS } from "../render-passes/DEPTH_PASS";
 import { POSE_PASS } from "../render-passes/POSE_PASS";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 import { readPassSettings } from "../render-passes/readPassSettings";
-import { hashRasterImage } from "../raster-processing/hashRasterImage";
 import type { IRenderDrawnVideoFrame } from "./IRenderDrawnVideoFrame";
 import type { ISpeech } from "./ISpeech";
 import { findFrozenFrames } from "./findFrozenFrames";
@@ -205,7 +205,9 @@ export async function renderDrawnVideo(
       readPassSettings(pass, text);
     } catch (cause: unknown) {
       return refuseVideoEncoding(
-        "controls", `$input.controls.settings.${id}`, text,
+        "controls",
+        `$input.controls.settings.${id}`,
+        text,
         "Settings of a pass drawn beside the film, in the text of a request.",
         cause instanceof Error ? cause.message : String(cause),
         "Request the pass and give each setting a value it takes.",
@@ -361,7 +363,9 @@ export async function renderDrawnVideo(
       passes.includes(POSE_PASS.id);
   } catch (cause: unknown) {
     return refuseVideoEncoding(
-      "controls", "$input.controls.pose", props.controls?.pose,
+      "controls",
+      "$input.controls.pose",
+      props.controls?.pose,
       "Settings the pose pass takes.",
       cause instanceof Error ? cause.message : String(cause),
       "Name a keypoint set of the pose pass, or leave it out.",
@@ -381,7 +385,9 @@ export async function renderDrawnVideo(
     checkPoseLandmarks(landmarks);
   } catch (cause: unknown) {
     return refuseVideoEncoding(
-      "controls", "$input.controls.landmarks", landmarks.length,
+      "controls",
+      "$input.controls.landmarks",
+      landmarks.length,
       "Landmarks the whole-body pose pass can draw.",
       cause instanceof Error ? cause.message : String(cause),
       "Bind the feet (17 to 22) and the inner face (40 to 90), each once per skin.",

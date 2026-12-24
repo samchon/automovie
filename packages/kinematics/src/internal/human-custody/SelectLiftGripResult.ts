@@ -1,7 +1,7 @@
 import type {
   AutoMovieSolverTermination,
-  IAutoMoviePose,
   IAutoMovieRigidTransform as Frame,
+  IAutoMoviePose,
   IAutoMovieSolverWitness,
 } from "@automovie/interface";
 

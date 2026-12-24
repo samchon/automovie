@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { createStageHammerPropArchetype } from "../../../internal/stage-prop-geometry/createStageHammerPropArchetype";
 import { type AutoMovieArchetypeStageWeaponProp } from "../equipment/AutoMovieArchetypeStageWeaponProp";
 

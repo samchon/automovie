@@ -16,7 +16,8 @@ export function nameHumanSkinMiss(
 ): IAutoMovieGeometryError {
   const { load, stretched, leaned, flat }: AutoMovieGeometryImplicitSkinning.IMiss = miss;
   const left: string[] = [];
-  if (load > 0) left.push(`${(100 * load).toFixed(1)} percent of the load of its shape is left over`);
+  if (load > 0)
+    left.push(`${(100 * load).toFixed(1)} percent of the load of its shape is left over`);
   if (stretched) left.push("a triangle is longer than its strain allows");
   if (leaned) left.push("a triangle leans further than it may");
   if (flat > 0) left.push(`the joints press ${flat} of its vertices flat`);

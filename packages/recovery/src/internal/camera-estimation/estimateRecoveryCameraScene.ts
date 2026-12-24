@@ -58,7 +58,9 @@ export function estimateRecoveryCameraScene(
   try {
     if (pollRecoveryCancellation(polling))
       return interruptedRecovery(operator, recoveryCancellation("camera-scene-admission"));
-    const selection: IRecoveryCameraViewSelection = selectRecoveryCameraViews(input);
+    const selection: IRecoveryCameraViewSelection = selectRecoveryCameraViews(
+      input,
+    );
     const { objectId, named, order, unusable }: IRecoveryCameraViewSelection = selection;
     const findings: IAutoMovieRecoveryError[] = [...selection.findings];
     let seedViews: IAutoMovieRecoveryCameraSceneInput["seedViews"];

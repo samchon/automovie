@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import { QUADRUPED_KINDS } from "../../../internal/quadruped-anatomy/QUADRUPED_KINDS";
 import type { CreateCohortQuadrupedAffordance } from "../../../internal/quadruped-placement/CreateCohortQuadrupedAffordance";
 import { AutoMovieArchetypeEquine } from "../equine/AutoMovieArchetypeEquine";
@@ -36,25 +37,45 @@ export namespace AutoMovieArchetypeQuadruped {
   ): IAutoMovieModelDeclaration<Affordance> {
     const { kind, location, id } = params;
     switch (params.kind) {
-      case "horse": return PRODUCERS.horse(params, seed);
-      case "pony": return PRODUCERS.pony(params, seed);
-      case "donkey": return PRODUCERS.donkey(params, seed);
-      case "mule": return PRODUCERS.mule(params, seed);
-      case "dog": return PRODUCERS.dog(params, seed);
-      case "cat": return PRODUCERS.cat(params, seed);
-      case "ox": return PRODUCERS.ox(params, seed);
-      case "camel": return PRODUCERS.camel(params, seed);
-      case "deer": return PRODUCERS.deer(params, seed);
+      case "horse":
+        return PRODUCERS.horse(params, seed);
+      case "pony":
+        return PRODUCERS.pony(params, seed);
+      case "donkey":
+        return PRODUCERS.donkey(params, seed);
+      case "mule":
+        return PRODUCERS.mule(params, seed);
+      case "dog":
+        return PRODUCERS.dog(params, seed);
+      case "cat":
+        return PRODUCERS.cat(params, seed);
+      case "ox":
+        return PRODUCERS.ox(params, seed);
+      case "camel":
+        return PRODUCERS.camel(params, seed);
+      case "deer":
+        return PRODUCERS.deer(params, seed);
     }
     // Untyped callers can name an unknown species. Keep the supplied choice
     // and all admissible alternatives for the compiler to diagnose.
     return {
-      type: "model", location, id: id ?? "quadruped", name: "quadruped",
+      type: "model",
+      location,
+      id: id ?? "quadruped",
+      name: "quadruped",
       draw: {
-        family: "quadruped", units: {}, seed,
-        choices: { kind: { value: kind, options: Object.fromEntries(KINDS.map((key) => [key, {}])) } },
+        family: "quadruped",
+        units: {},
+        seed,
+        choices: {
+          kind: {
+            value: kind,
+            options: Object.fromEntries(KINDS.map((key) => [key, {}])),
+          },
+        },
       },
-      parts: [], physics: null,
+      parts: [],
+      physics: null,
     };
   }
   /**

@@ -16,10 +16,12 @@ export function passedTimes(
   { by, second, passed, curved }: Pick<ILeg, "by" | "second" | "passed" | "curved">,
 ): Pick<AutoMovieKinematicsMomentTimes.IProps, "events" | "past"> {
   const keys: readonly string[] = momentKeys(staging);
-  const events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = openMoments(staging).events.map(({ moment }) => ({
-    moment,
-    second: passed.get(keys[moment]!) ?? null,
-  }));
+  const events: readonly AutoMovieKinematicsMomentTimes.IEvent[] = openMoments(staging).events.map(
+    ({ moment }) => ({
+      moment,
+      second: passed.get(keys[moment]!) ?? null,
+    }),
+  );
   if (by === null) return { events, past: null };
   return {
     events,

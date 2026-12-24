@@ -21,7 +21,6 @@ import type {
 } from "@automovie/interface";
 
 import { measureHumanoidNeutralBounds } from "../kinematics/rest-geometry/measureHumanoidNeutralBounds";
-
 import type { IHumanoidNeutralBounds } from "./IHumanoidNeutralBounds";
 import type { IMeasureHumanoidBodyRunChest } from "./IMeasureHumanoidBodyRunChest";
 import type { IMeasureHumanoidBodyRunHead } from "./IMeasureHumanoidBodyRunHead";

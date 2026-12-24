@@ -13,7 +13,8 @@ export function stepRecoveryMapSeedPose(
   step: readonly number[],
 ): IAutoMovieRecoveryMapPose {
   const radius: number = Math.hypot(...pose.translation);
-  if (radius <= 0) throw new RecoverySolverRefusal("singular", "camera-map: a zero translation has no direction");
+  if (radius <= 0)
+    throw new RecoverySolverRefusal("singular", "camera-map: a zero translation has no direction");
   const result: IAutoMovieRecoveryMapPose = stepRecoveryRelativePose(
     pose,
     tangent,

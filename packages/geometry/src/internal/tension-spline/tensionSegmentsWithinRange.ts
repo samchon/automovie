@@ -30,7 +30,16 @@ export function tensionSegmentsWithinRange(
     const loBound: number = low - allowed;
     const h: number = periodicWidth(xs, n, period, k);
     for (const t of tensionSegmentTurns(h, y1 - y0, m[k]!, m[l]!, tension)) {
-      const y: number = evaluateTensionSegment(xs, ys, m, n, period, tension, k, t);
+      const y: number = evaluateTensionSegment(
+        xs,
+        ys,
+        m,
+        n,
+        period,
+        tension,
+        k,
+        t,
+      );
       if (y > hiBound || y < loBound) return false;
     }
   }

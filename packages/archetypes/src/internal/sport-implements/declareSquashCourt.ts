@@ -12,9 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeSquashCourt.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * Four walls round the floor, the front one at +Z to its out line and the sides
  * falling from it to the back wall's, with the tin across the front.
@@ -137,3 +134,6 @@ export function declareSquashCourt(
     physics: { mass: quantity<Dimension>("mass"), material: "concrete" },
   };
 }
+type Dimension = AutoMovieArchetypeSquashCourt.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

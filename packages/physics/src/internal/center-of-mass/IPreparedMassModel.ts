@@ -1,10 +1,11 @@
-import type { AutoMoviePhysicsMomentumOperations as Momentum } from "../../operations/AutoMoviePhysicsMomentumOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieResolveCenterOfMass,
   IAutoMovieResolvedBones,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import type { AutoMoviePhysicsMomentumOperations as Momentum } from "../../operations/AutoMoviePhysicsMomentumOperations";
 
 export interface IPreparedMassModel {
   /** The record's kind. */

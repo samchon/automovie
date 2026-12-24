@@ -176,7 +176,10 @@ export function humanPreparedKinematicsPrepare(
 
       // Arm elevation drives its ancestor girdle even when only the hand is requested.
       const lifts: Map<string, number> = new Map();
-      for (const follow of AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_FOLLOWS) {
+      for (
+        const follow of
+        AutoMovieGeometryHumanoidRomOperations.DEFAULT_HUMANOID_FOLLOWS
+      ) {
         const arm: string = follow.of;
         const r: Record<string, number> | undefined = rig.get(arm);
         if (r === undefined) continue;

@@ -8,11 +8,15 @@ import type { ISolvedKnot } from "./ISolvedKnot";
  * It gives reasons and no outcomes, because only the finished motion says what was reached.
  * A solve that was stopped by its number of rounds has proven nothing, so it names nobody.
  */
-export function collectHeld(knots: readonly ISolvedKnot[]): readonly IAutoMovieStagingHeld[] {
+export function collectHeld(
+  knots: readonly ISolvedKnot[],
+): readonly IAutoMovieStagingHeld[] {
   return knots
     .flatMap(({ second, parts }) =>
       parts.flatMap(({ answers, stopped }) =>
-        answers.flatMap(({ statement, outcome }): readonly IAutoMovieStagingHeld[] => {
+        answers.flatMap((
+          { statement, outcome },
+        ): readonly IAutoMovieStagingHeld[] => {
           if (statement === -1 || stopped === "rounds") return [];
           if (outcome.type === "impossible")
             return [{ statement, second, type: "impossible", reason: outcome.reason, against: outcome.against }];

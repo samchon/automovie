@@ -10,9 +10,13 @@ export function frameBodies(frame: IAutoMovieResolvedFrame): readonly number[] {
   if (frame.type !== "derived") return frame.body < 0 ? [] : [frame.body];
   switch (frame.rule.type) {
     case "mass":
-      return Array.from(new Set(frame.bodies)).sort((a: number, b: number): number => a - b);
+      return Array.from(new Set(frame.bodies)).sort(
+        (a: number, b: number): number => a - b,
+      );
     case "between":
-      return Array.from(new Set(frame.of.flatMap(frameBodies))).sort((a: number, b: number): number => a - b);
+      return Array.from(new Set(frame.of.flatMap(frameBodies))).sort(
+        (a: number, b: number): number => a - b,
+      );
     case "held":
     case "base":
       return [];

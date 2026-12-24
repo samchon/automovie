@@ -1,4 +1,9 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedPieces, IAutoMovieResolvedPose, IAutoMovieResolvedStaging } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedPieces,
+  IAutoMovieResolvedPose,
+  IAutoMovieResolvedStaging,
+} from "@automovie/interface";
 
 import type { IPlaceState } from "../least-work/IPlaceState";
 import { placeSeenFrom } from "../least-work/placeSeenFrom";
@@ -14,8 +19,22 @@ export function placeRound(
   side: AutoMovieCompilerSide,
 ): IPlaceState | string {
   const seen: Map<number, IAutoMovieResolvedPose.IBody> = new Map();
-  const around: IPlaceState | string = placeFixed(staging, pieces, flat, second, side, seen);
+  const around: IPlaceState | string = placeFixed(
+    staging,
+    pieces,
+    flat,
+    second,
+    side,
+    seen,
+  );
   if (typeof around === "string") return around;
-  const there: IPlaceState | string = placeFixed(staging, pieces, round, second, side, seen);
+  const there: IPlaceState | string = placeFixed(
+    staging,
+    pieces,
+    round,
+    second,
+    side,
+    seen,
+  );
   return typeof there === "string" ? there : placeSeenFrom(around, there);
 }

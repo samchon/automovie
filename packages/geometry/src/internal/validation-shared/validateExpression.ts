@@ -1,10 +1,11 @@
-import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 import {
   IAutoMovieBlendshapeChannel,
   IAutoMovieExpression,
   type IAutoMovieValidateExpression,
   type IAutoMovieViolationAppendRangeSink,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryViolationCollector } from "../../validation/AutoMovieGeometryViolationCollector";
 
 /**
  * Admit intensity/weight ranges and duplicate facial channels.

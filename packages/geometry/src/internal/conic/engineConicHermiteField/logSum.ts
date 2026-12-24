@@ -1,6 +1,5 @@
-
-import { sumAtMaximum } from "./sumAtMaximum";
 import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
+import { sumAtMaximum } from "./sumAtMaximum";
 
 /** Stable logarithm of a positive sum with a primal scaling gauge. */
 export function logSum<T>(

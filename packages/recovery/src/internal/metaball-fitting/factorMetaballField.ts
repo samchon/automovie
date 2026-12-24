@@ -68,13 +68,19 @@ export function factorMetaballField(
   );
   const normal: number[][] = matrix.map((row: number[], i: number): number[] =>
     row.map((value: number, j: number): number =>
-      i === j ? 1 : value / lengths[i]! / lengths[j]!),
+      i === j ? 1 : value / lengths[i]! / lengths[j]!,
+    ),
   );
-  const target: number[] = right.map((value: number, i: number): number => value / lengths[i]!);
+  const target: number[] = right.map(
+    (value: number, i: number): number => value / lengths[i]!,
+  );
   function solve(damping: number): IRecoveryLeastSquaresStep<number[]> {
     const step: number[] | null = AutoMovieGeometryMath.solveLinearSystem(
       normal.map((row: number[], i: number): number[] =>
-        row.map((value: number, j: number): number => (i === j ? 1 + damping : value))),
+        row.map((value: number, j: number): number => (i === j
+          ? 1 + damping
+          : value)),
+      ),
       target,
     );
     // Without a pivot the step is refused, and the refinement damps it more.
@@ -94,7 +100,10 @@ export function factorMetaballField(
     };
   }
   return {
-    gradient: target.reduce((most: number, value: number): number => Math.max(most, Math.abs(value)), 0),
+    gradient: target.reduce(
+      (most: number, value: number): number => Math.max(most, Math.abs(value)),
+      0,
+    ),
     solve,
   };
 }

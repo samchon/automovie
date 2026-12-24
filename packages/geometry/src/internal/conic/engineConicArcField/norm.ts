@@ -1,6 +1,5 @@
 import type { IAutoMovieAlgebra } from "../../../geometry/construction/IAutoMovieAlgebra";
 
-
 /** Euclidean norm of a regular vector with a frozen scaling gauge. */
 export function norm<T>(ops: IAutoMovieAlgebra<T>, a: T, b: T): T {
   const scale: number = Math.max(

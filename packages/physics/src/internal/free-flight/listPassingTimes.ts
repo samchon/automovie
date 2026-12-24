@@ -22,13 +22,22 @@ const FINE: number = 1 / 1_073_741_824;
  * @param read How near the flight that lasts so long comes to the place, metres.
  * @returns In rising order of the seconds.
  */
-export function listPassingTimes(guess: number, read: (seconds: number) => number): readonly { readonly seconds: number; readonly distance: number }[] {
-  const times: readonly number[] = Array.from({ length: 2 * OCTAVES * STEPS + 1 }, (_, step) => guess * Math3.pow(2, step / STEPS - OCTAVES));
+export function listPassingTimes(
+  guess: number,
+  read: (seconds: number) => number,
+): readonly { readonly seconds: number; readonly distance: number }[] {
+  const times: readonly number[] = Array.from(
+    { length: 2 * OCTAVES * STEPS + 1 },
+    (_, step) => guess * Math3.pow(2, step / STEPS - OCTAVES),
+  );
   const values: readonly number[] = times.map(read);
   return times.flatMap((seconds, index) => {
     if (index === 0 || index + 1 === times.length) return [];
     // Of equal neighbours the first one counts.
-    if (!(values[index] < values[index - 1] && values[index] <= values[index + 1])) return [];
+    if (
+      !(values[index] < values[index - 1] && values[index] <= values[index + 1])
+    )
+      return [];
     const { at, value } = Math3.bracketedMinimum(read, times[index - 1], times[index + 1], FINE * seconds);
     return value <= values[index] ? [{ seconds: at, distance: value }] : [{ seconds, distance: values[index] }];
   });

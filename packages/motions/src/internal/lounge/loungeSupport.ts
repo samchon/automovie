@@ -29,7 +29,9 @@ export function loungeSupport(
 ): IAutoMovieMotionHumanPartSupport<Instant> {
   const { base, posture, against = [], feet = {}, wraps = [] } = props;
   const until: { end?: Instant } = returns ? { end: "leaving" } : {};
-  const contacts: Contact[] = base === "seated" ? [{ effector: { type: "pelvis" } }] : [];
+  const contacts: Contact[] = base === "seated"
+    ? [{ effector: { type: "pelvis" } }]
+    : [];
   for (const side of SIDES) {
     const drawn = feet[side];
     const effector: Contact["effector"] = { type: "foot", side };
@@ -37,10 +39,17 @@ export function loungeSupport(
       contacts.push({ effector });
       continue;
     }
-    contacts.push({ effector, target: drawn.on, lift: drawn.lift, start: "lounging", ...until });
+    contacts.push({
+      effector,
+      target: drawn.on,
+      lift: drawn.lift,
+      start: "lounging",
+      ...until,
+    });
     if (returns) contacts.push({ effector, lift: drawn.lift, start: "end" });
   }
-  for (const { effector, on } of against) contacts.push({ effector, target: on, start: "lounging", ...until });
+  for (const { effector, on } of against)
+    contacts.push({ effector, target: on, start: "lounging", ...until });
   const keys: Key[] = [
     { time: "start", posture: "entered", stop: true },
     { time: "lounging", posture, stop: true },

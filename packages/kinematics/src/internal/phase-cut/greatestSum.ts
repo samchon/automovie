@@ -1,5 +1,8 @@
 import { AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import { sumPieces } from "../motion-addition/sumPieces";
 
@@ -15,12 +18,28 @@ export function greatestSum(
   curves: readonly IAutoMovieStagedCurve[],
   { start, end }: IAutoMovieMotionInterval,
 ): { readonly sum: number; readonly second: number } {
-  const { times, coefficients }: IAutoMovieStagedCurve = sumPieces(curves, [start, end]);
-  let greatest: { readonly sum: number; readonly second: number } = { sum: -Infinity, second: start };
-  for (let piece: number = 0; piece < times.length - 1 && times[piece] <= end; ++piece) {
+  const { times, coefficients }: IAutoMovieStagedCurve = sumPieces(curves, [
+    start,
+    end,
+  ]);
+  let greatest: { readonly sum: number; readonly second: number } = {
+    sum: -Infinity,
+    second: start,
+  };
+  for (
+    let piece: number = 0;
+    piece < times.length - 1 && times[piece] <= end;
+    ++piece
+  ) {
     const { greatest: sum, greatestAt }: AutoMovieGeometryCubicPieceOperations.ICubicRange =
-      AutoMovieGeometryCubicPieceOperations.cubicRange(coefficients, 4 * piece, 0, Math.min(end, times[piece + 1]) - times[piece]);
-    if (sum > greatest.sum) greatest = { sum, second: times[piece] + greatestAt };
+      AutoMovieGeometryCubicPieceOperations.cubicRange(
+        coefficients,
+        4 * piece,
+        0,
+        Math.min(end, times[piece + 1]) - times[piece],
+      );
+    if (sum > greatest.sum)
+      greatest = { sum, second: times[piece] + greatestAt };
   }
   return greatest;
 }

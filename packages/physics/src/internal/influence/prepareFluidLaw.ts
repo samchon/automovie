@@ -42,34 +42,66 @@ export function prepareFluidLaw(
   solids: readonly IFlowSolid[],
   readCarrier: IFrameReader,
   bounds: readonly { readonly read: IFrameReader; readonly during: { readonly start: number; readonly end: number } }[],
-  pull: (second: number, links: readonly Float64Array[], place: readonly number[]) => [number, number, number],
+  pull: (
+    second: number,
+    links: readonly Float64Array[],
+    place: readonly number[],
+  ) => [number, number, number],
   width: number,
 ): IInfluenceLaw {
   const { statement, during, size, flow, density, viscosity, bounded } = law;
   const vary = prepareStream(law);
-  const length: number = Math.sqrt(flow.x * flow.x + flow.y * flow.y + flow.z * flow.z);
+  const length: number = Math.sqrt(
+    flow.x * flow.x + flow.y * flow.y + flow.z * flow.z,
+  );
   const carrier: Float64Array = new Float64Array(FRAME);
   const other: Float64Array = new Float64Array(FRAME);
 
   /** Read what a link meets, once for all of its solids. */
   function meet(second: number, all: readonly Float64Array[], link: number): {
-    surfaces: readonly IFlowSurface[]; push: IFlowPush; drift: (x: number, y: number, z: number) => [number, number, number];
+    surfaces: readonly IFlowSurface[]; push: IFlowPush; drift: (
+      x: number,
+      y: number,
+      z: number,
+    ) => [number, number, number];
   } {
     const links: Float64Array = all[body];
-    const surfaces: readonly IFlowSurface[] = bounds.flatMap(({ read, during: time }) => {
-      if (second < time.start || second >= time.end) return [];
-      read(second, all, other);
-      return [readFlowSurface(other, links, link)];
-    });
-    const { normal, height, speed: [vx, vy, vz], turning } = readFlowSurface(carrier, links, link);
+    const surfaces: readonly IFlowSurface[] = bounds.flatMap(
+      ({ read, during: time }) => {
+        if (second < time.start || second >= time.end) return [];
+        read(second, all, other);
+        return [readFlowSurface(other, links, link)];
+      },
+    );
+    const { normal, height, speed: [vx, vy, vz], turning } = readFlowSurface(
+      carrier,
+      links,
+      link,
+    );
     const at: number = FRAME * link;
-    const [dx, dy, dz] = turnInto(links, at, ...turnVector(carrier, flow, readSize(size, second)));
-    const [ex, ey, ez] = length === 0 ? [0, 0, 0] : turnInto(links, at, ...turnVector(carrier, flow, 1 / length));
-    const way: number = length === 0 ? 0
-      : [0, 1, 2].reduce((sum, axis) => sum + (links[at + axis] - carrier[axis]) * turnVector(carrier, flow, 1 / length)[axis], 0);
+    const [dx, dy, dz] = turnInto(
+      links,
+      at,
+      ...turnVector(carrier, flow, readSize(size, second)),
+    );
+    const [ex, ey, ez] = length === 0
+      ? [0, 0, 0]
+      : turnInto(links, at, ...turnVector(carrier, flow, 1 / length));
+    const way: number = length === 0
+      ? 0
+      : [0, 1, 2].reduce(
+          (sum, axis) => sum + (links[at + axis] - carrier[axis]) * turnVector(carrier, flow, 1 / length)[axis],
+          0,
+        );
     const factor = (x: number, y: number, z: number): number => (vary
-      ? vary(way + ex * x + ey * y + ez * z, height + normal[0] * x + normal[1] * y + normal[2] * z, second) : 1);
-    const { face, sides, round, spin }: IAutoMovieRigFlow = own[link].flow ?? { face: FACE };
+      ? vary(
+          way + ex * x + ey * y + ez * z,
+          height + normal[0] * x + normal[1] * y + normal[2] * z,
+          second,
+        )
+      : 1);
+    const { face, sides, round, spin }: IAutoMovieRigFlow = own[link].flow ??
+      { face: FACE };
     const [wx, wy, wz] = turning;
     return {
       surfaces,
@@ -98,22 +130,42 @@ export function prepareFluidLaw(
     };
   }
 
-  const reached: readonly number[] = [...new Set(solids.map(({ link }) => link))];
-  const depths: readonly ((second: number, links: readonly Float64Array[]) => [number, number])[] = bounds.flatMap(({ read }) =>
-    solids.map((solid) => (second: number, links: readonly Float64Array[]): [number, number] => {
-      read(second, links, other);
-      const { normal, height } = readFlowSurface(other, links[body], solid.link);
-      return readDepths(solid, normal, height);
-    }));
+  const reached: readonly number[] = [
+    ...new Set(solids.map(({ link }) => link)),
+  ];
+  const depths: readonly ((
+    second: number,
+    links: readonly Float64Array[],
+  ) => [number, number])[] = bounds.flatMap(({ read }) =>
+    solids.map(
+      (solid) => (
+        second: number,
+        links: readonly Float64Array[],
+      ): [number, number] => {
+        read(second, links, other);
+        const { normal, height } = readFlowSurface(
+          other,
+          links[body],
+          solid.link,
+        );
+        return readDepths(solid, normal, height);
+      },
+    ),
+  );
   return {
     statement, during, links: reached, even: false, parts: null, inside: null,
     doubts: reached.map((link) => solids.reduce((most, solid) => {
       const stated: boolean = own[link].flow !== null && !solid.rod && (solid.rounds.length === 0 || own[link].flow?.round !== undefined);
       return solid.link !== link || stated ? most : Math.max(most, solid.doubt);
     }, 0)),
-    entry: bounded && depths.length > 0 ? (second, links): number => Math.min(...depths.map((read) => read(second, links)[0])) : null,
+    entry: bounded && depths.length > 0 ? (second, links): number => Math.min(...depths.map((
+      read,
+    ) => read(second, links)[0])) : null,
     seconds: [size, law.surface].flatMap(listFrameSeconds),
-    signs: depths.flatMap((read) => [0, 1].map((end) => (second: number, links: readonly Float64Array[]): number => read(second, links)[end])),
+    signs: depths.flatMap((read) => [0, 1].map((end) => (
+      second: number,
+      links: readonly Float64Array[],
+    ): number => read(second, links)[end])),
     act: (second, links, out): void => {
       readCarrier(second, links, carrier);
       const frames: Float64Array = links[body];
@@ -126,7 +178,9 @@ export function prepareFluidLaw(
           if (share > 0 && volume > 0) {
             const place: [number, number, number] = readPoint(frames, FRAME * link, { x, y, z });
             const weight: number = -density * volume;
-            addWrench(frames, link, place, pull(second, links, place).map((one) => weight * one), out);
+            addWrench(frames, link, place, pull(second, links, place).map((
+              one,
+            ) => weight * one), out);
           }
           pushSolid(solid, push, share, sum);
         }
@@ -159,7 +213,9 @@ export function prepareFluidLaw(
             frames[at + 12] + wy * lz - wz * ly, frames[at + 13] + wz * lx - wx * lz, frames[at + 14] + wx * ly - wy * lx,
           ];
           const stream: [number, number, number] = drift(x, y, z);
-          const follows: readonly number[] = solid.ellipsoid.follows.map((one) => density * share * one);
+          const follows: readonly number[] = solid.ellipsoid.follows.map((
+            one,
+          ) => density * share * one);
           const turns: readonly number[] = solid.ellipsoid.turns.map((one) => density * share * one);
           const [ux, uy, uz]: [number, number, number] = [root[15], root[16], root[17]];
           if (mass || driven) addCarried(lever, axes, follows, turns, [
@@ -177,7 +233,9 @@ export function prepareFluidLaw(
           lost[4] += stream[2] * carried[0] - stream[0] * carried[2];
           lost[5] += stream[0] * carried[1] - stream[1] * carried[0];
           // A fluid that is left behind keeps its momentum.
-          if (change < 0) for (let k: number = 0; k < 6; ++k) lost[k] += (change / share) * carried[k];
+          if (change < 0)
+            for (let k: number = 0; k < 6; ++k)
+            lost[k] += (change / share) * carried[k];
         }
       }
     },

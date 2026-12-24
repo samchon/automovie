@@ -18,5 +18,11 @@ export function placeFinding(
 ): IPasses.IFinding {
   const [first] = finding.segments;
   if (first === "statements" || first === "bodies") return finding;
-  return { ...finding, segments: [...locateStatement(staging.statements, statements[statement]!.address), ...finding.segments] };
+  return {
+    ...finding,
+    segments: [
+      ...locateStatement(staging.statements, statements[statement]!.address),
+      ...finding.segments,
+    ],
+  };
 }

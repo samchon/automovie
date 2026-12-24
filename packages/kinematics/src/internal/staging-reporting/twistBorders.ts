@@ -9,7 +9,9 @@ import type { ILeadBorder } from "./ILeadBorder";
  * The first ones hold the edges of every triangle. The others part the sides from the corners
  * for what lies outside of all samples.
  */
-export function twistBorders(samples: readonly IAutoMovieRigJointBall.ITwist[]): readonly ILeadBorder[] {
+export function twistBorders(
+  samples: readonly IAutoMovieRigJointBall.ITwist[],
+): readonly ILeadBorder[] {
   return samples.flatMap((a, index) =>
     samples.slice(index + 1).flatMap((b) => {
       const [dx, dy] = [b.x - a.x, b.y - a.y];
@@ -19,5 +21,6 @@ export function twistBorders(samples: readonly IAutoMovieRigJointBall.ITwist[]):
         { weights: [dx, dy], value: dx * a.x + dy * a.y },
         { weights: [dx, dy], value: dx * b.x + dy * b.y },
       ];
-    }));
+    }),
+  );
 }

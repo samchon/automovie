@@ -1,8 +1,7 @@
-
+import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 import type { Measured } from "./Measured";
 import { diagonals } from "./diagonals";
 import { observations } from "./observations";
-import type { IAutoMovieViewSection } from "../../../geometry/loft/IAutoMovieViewSection";
 
 /** Decorate a selected public section, keeping its measured girth. */
 export function completed(value: Measured): IAutoMovieViewSection.ISection {

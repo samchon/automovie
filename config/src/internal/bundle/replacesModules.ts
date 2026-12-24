@@ -17,11 +17,16 @@ export function replacesModules(code: string): boolean {
   const namespaces: Set<string> = new Set();
   const program: ISyntaxNode = parseAst(code) as unknown as ISyntaxNode;
   for (const statement of program["body"] as ISyntaxNode[]) {
-    if (statement.type !== "ImportDeclaration" || (statement["source"] as ISyntaxNode)["value"] !== "vitest") continue;
+    if (
+      statement.type !== "ImportDeclaration" ||
+      (statement["source"] as ISyntaxNode)["value"] !== "vitest"
+    )
+      continue;
     for (const specifier of statement["specifiers"] as ISyntaxNode[]) {
       const local: string = nameOf(specifier["local"])!;
       if (specifier.type === "ImportNamespaceSpecifier") namespaces.add(local);
-      else if (["vi", "vitest"].includes(nameOf(specifier["imported"]) ?? "")) objects.add(local);
+      else if (["vi", "vitest"].includes(nameOf(specifier["imported"]) ?? ""))
+        objects.add(local);
     }
   }
 
@@ -29,33 +34,54 @@ export function replacesModules(code: string): boolean {
     if (node.type === "Identifier") return objects.has(node["name"] as string);
     return node.type === "MemberExpression" &&
       namespaces.has(nameOf(node["object"]) ?? "") &&
-      (node["computed"] === true || ["vi", "vitest"].includes(nameOf(node["property"]) ?? ""));
+      (node["computed"] === true ||
+        ["vi", "vitest"].includes(nameOf(node["property"]) ?? ""));
   }
 
   function visit(value: unknown): boolean {
     if (Array.isArray(value)) return value.some(visit);
     if (!isNode(value) || value.type === "ImportDeclaration") return false;
-    if (value.type === "MemberExpression" && isMockObject(value["object"] as ISyntaxNode))
-      return value["computed"] === true || !BUNDLED_MOCK_MEMBERS.has(nameOf(value["property"]) ?? "");
+    if (
+      value.type === "MemberExpression" &&
+      isMockObject(value["object"] as ISyntaxNode)
+    )
+      return value["computed"] === true ||
+        !BUNDLED_MOCK_MEMBERS.has(nameOf(value["property"]) ?? "");
     if (isMockObject(value)) return true;
-    if (value.type === "MemberExpression" && namespaces.has(nameOf(value["object"]) ?? "")) return false;
-    if (value.type === "Identifier" && namespaces.has(value["name"] as string)) return true;
+    if (
+      value.type === "MemberExpression" &&
+      namespaces.has(nameOf(value["object"]) ?? "")
+    )
+      return false;
+    if (value.type === "Identifier" && namespaces.has(value["name"] as string))
+      return true;
     // A name that is not a reference: a property read, or the key of an entry.
     const named: string | undefined =
-      value["computed"] === true ? undefined
-      : value.type === "MemberExpression" ? "property"
-      : value.type === "Property" || value.type === "PropertyDefinition" || value.type === "MethodDefinition" ? "key"
-      : undefined;
-    return Object.entries(value).some(([field, child]: [string, unknown]): boolean => field !== named && visit(child));
+      value["computed"] === true
+        ? undefined
+        : value.type === "MemberExpression"
+          ? "property"
+          : value.type === "Property" || value.type === "PropertyDefinition" || value.type === "MethodDefinition"
+            ? "key"
+            : undefined;
+    return Object.entries(value).some(
+      ([field, child]: [string, unknown]): boolean => field !== named && visit(child),
+    );
   }
-  return (objects.size !== 0 || namespaces.size !== 0) && visit(program["body"]);
+  return (objects.size !== 0 ||
+    namespaces.size !== 0) &&
+    visit(program["body"]);
 }
 
 function isNode(value: unknown): value is ISyntaxNode {
-  return typeof value === "object" && value !== null && typeof (value as ISyntaxNode).type === "string";
+  return typeof value === "object" &&
+    value !== null &&
+    typeof (value as ISyntaxNode).type === "string";
 }
 
 function nameOf(value: unknown): string | undefined {
   if (!isNode(value)) return undefined;
-  return (value.type === "Identifier" ? value["name"] : value["value"]) as string | undefined;
+  return (value.type === "Identifier"
+    ? value["name"]
+    : value["value"]) as string | undefined;
 }

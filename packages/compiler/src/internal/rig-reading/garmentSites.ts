@@ -1,4 +1,7 @@
-import { AutoMovieGeometryGarment, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryGarment,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieGarmentTopology,
   IAutoMovieRigLooseSheet,
@@ -30,7 +33,10 @@ export function garmentSites(
     const frame: IAutoMovieRigidTransform | null = AutoMovieGeometryGarment.readSite(site, placeOf);
     if (frame === null) return [];
     const shares: Map<number, number> = new Map();
-    for (const [index, weight] of (site.type === "face" ? site.weights : rimWeights(site.particles)).entries()) {
+    for (
+      const [index, weight] of
+      (site.type === "face" ? site.weights : rimWeights(site.particles)).entries()
+    ) {
       const point: number = numbers[site.particles[index]!]!;
       shares.set(point, (shares.get(point) ?? 0) + weight);
     }
@@ -51,8 +57,14 @@ export function garmentSites(
 
   function rimWeights(particles: readonly number[]): readonly number[] {
     const chords: readonly number[] = particles.map((particle, index) =>
-      AutoMovieGeometryVector3.distance(placeOf(particle), placeOf(particles[(index + 1) % particles.length]!)));
+      AutoMovieGeometryVector3.distance(
+        placeOf(particle),
+        placeOf(particles[(index + 1) % particles.length]!),
+      ),
+    );
     const length: number = chords.reduce((sum, chord) => sum + chord, 0);
-    return chords.map((chord, index) => (chord + chords[(index + chords.length - 1) % chords.length]!) / (2 * length));
+    return chords.map(
+      (chord, index) => (chord + chords[(index + chords.length - 1) % chords.length]!) / (2 * length),
+    );
   }
 }

@@ -11,8 +11,6 @@ import { bevelledBlock } from "../device-parts/bevelledBlock";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
-type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
-
 /** A wall doorbell facing `+Z`, its mount face at Z zero. */
 export function declareDoorbell(
   params: AutoMovieArchetypeAccessHardware.IParams,
@@ -93,3 +91,5 @@ export function declareDoorbell(
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

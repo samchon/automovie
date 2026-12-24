@@ -1,8 +1,8 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  type AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
+  type AutoMovieGeometryMotionSampling as Sampling,
 } from "@automovie/geometry";
 
 import type { IBearing } from "../human-support/IBearing";
@@ -29,7 +29,14 @@ export function prepareCrossingSwing(
   const apex = height + lift;
   const up = apex - a.position.y, down = apex - b.position.y;
   const length = up + travel + down;
-  if (!(lift > 0 && travel > 0 && up > 0 && down > 0 && Number.isFinite(length))) return;
+  if (
+    !(lift > 0 &&
+    travel > 0 &&
+    up > 0 &&
+    down > 0 &&
+    Number.isFinite(length))
+  )
+    return;
   // The through foot must pass between the planted palm and opposite
   // sole. Maximize room on both sides by bisecting their lateral stations.
   // Hold the prescribed approach and exit exactly at the two endpoints.
@@ -37,8 +44,11 @@ export function prepareCrossingSwing(
     item.frame?.position.y === height);
   const palm = atop.find((item) => item.part.endsWith("Hand"))?.frame;
   const foot = atop.find((item) => item.part.endsWith("Foot"))?.frame;
-  const center = palm && foot && V.addScaled(palm.position, V.subtract(foot.position, palm.position), 0.5);
-  const lateral = center && Q.rotateVector(input.root.rotation, { x: 1, y: 0, z: 0 });
+  const center = palm &&
+    foot &&
+    V.addScaled(palm.position, V.subtract(foot.position, palm.position), 0.5);
+  const lateral = center &&
+    Q.rotateVector(input.root.rotation, { x: 1, y: 0, z: 0 });
   return (u: number): IStanceTask => {
     const arc = u * length;
     const share = rest.share(Math.min(1, Math.max(0, (arc - up) / travel)));
@@ -49,6 +59,10 @@ export function prepareCrossingSwing(
     }
     position.y = arc < up ? a.position.y + up * rest.share(arc / up)
       : arc > length - down ? b.position.y + down * rest.share((length - arc) / down) : apex;
-    return { bearing: to, moving: true, target: { position, rotation: b.rotation } };
+    return {
+      bearing: to,
+      moving: true,
+      target: { position, rotation: b.rotation },
+    };
   };
 }

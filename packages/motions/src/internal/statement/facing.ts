@@ -1,4 +1,7 @@
-import type { IAutoMovieFrameOffset, IAutoMovieFrameReference } from "@automovie/interface";
+import type {
+  IAutoMovieFrameOffset,
+  IAutoMovieFrameReference,
+} from "@automovie/interface";
 
 import { shifted } from "./shifted";
 

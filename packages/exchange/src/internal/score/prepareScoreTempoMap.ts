@@ -22,9 +22,11 @@ export function prepareScoreTempoMap(
 ): IScoreTempoMap {
   const tempos: IAutoMovieDecodedScore.ITempo[] = [];
   for (const { tick, secondsPerQuarter } of changes) {
-    const last: IAutoMovieDecodedScore.ITempo | undefined = tempos[tempos.length - 1];
+    const last: IAutoMovieDecodedScore.ITempo | undefined = tempos[tempos.length -
+      1];
     if (last !== undefined && last.tick === tick) tempos.pop();
-    const before: IAutoMovieDecodedScore.ITempo | undefined = tempos[tempos.length - 1];
+    const before: IAutoMovieDecodedScore.ITempo | undefined = tempos[tempos.length -
+      1];
     tempos.push({
       tick,
       secondsPerQuarter,
@@ -55,7 +57,10 @@ export function prepareScoreTempoMap(
       else high = mid - 1;
     }
     const tempo: IAutoMovieDecodedScore.ITempo = tempos[low]!;
-    return tempo.second + ((tick - tempo.tick) / division) * tempo.secondsPerQuarter;
+    return tempo.second +
+      ((tick -
+      tempo.tick) /
+      division) * tempo.secondsPerQuarter;
   };
   return { tempos, seconds, missing };
 }

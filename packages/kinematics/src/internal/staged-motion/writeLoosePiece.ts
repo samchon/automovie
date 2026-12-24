@@ -6,7 +6,12 @@ import type { IAutoMovieStagedLoose } from "@automovie/interface";
  * coefficients for each of x, y and z in seconds since that step. A block of one step keeps
  * its places.
  */
-export function writeLoosePiece({ step, points, places, speeds }: IAutoMovieStagedLoose, at: number, point: number, out: Float64Array): void {
+export function writeLoosePiece(
+  { step, points, places, speeds }: IAutoMovieStagedLoose,
+  at: number,
+  point: number,
+  out: Float64Array,
+): void {
   const from: number = 3 * (points * at + point);
   const to: number = from + 3 * points;
   for (let axis: number = 0; axis < 3; ++axis) {

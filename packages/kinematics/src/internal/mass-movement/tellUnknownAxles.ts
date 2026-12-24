@@ -1,13 +1,13 @@
-import { AutoMovieGeometryCubicPieceOperations as Cubic, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryCubicPieceOperations as Cubic,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 as Vector } from "@automovie/interface";
 
 import type { AutoMovieKinematicsMassMovement } from "../../services/AutoMovieKinematicsMassMovement";
 import type { StagedFinding } from "../staged-answers/StagedFinding";
 import { readLevelNumbers } from "./readLevelNumbers";
 import { tellMass } from "./tellMass";
-
-/** Part of the weight below which a force asks nothing of an axle, as its bounds are written. */
-const ASKED: number = 1e-3;
 
 /**
  * Name the axles of unknown strength that a movement asks for a force.
@@ -22,7 +22,9 @@ export function tellUnknownAxles(
   { masses }: Pick<AutoMovieKinematicsMassMovement.IMovement, "masses">,
   fall: number,
 ): readonly StagedFinding[] {
-  return phases.flatMap(({ phase, mass, contacts }) => contacts.flatMap(({ at: { relation }, passes }): readonly StagedFinding[] => {
+  return phases.flatMap(({ phase, mass, contacts }) => contacts.flatMap((
+    { at: { relation }, passes },
+  ): readonly StagedFinding[] => {
     if (!passes || passes.least || passes.most) return [];
     const { along } = passes;
     let greatest: number = 0;
@@ -49,3 +51,6 @@ export function tellUnknownAxles(
     )];
   }));
 }
+
+/** Part of the weight below which a force asks nothing of an axle, as its bounds are written. */
+const ASKED: number = 1e-3;

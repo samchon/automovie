@@ -31,5 +31,7 @@ export function buildTriangleHierarchy(
       centre: [minX / 2 + maxX / 2, minY / 2 + maxY / 2, minZ / 2 + maxZ / 2],
     };
   }
-  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(entries);
+  return AutoMovieGeometryMeshQueryHierarchyOperations.buildMeshQueryHierarchy(
+    entries,
+  );
 }

@@ -9,11 +9,6 @@ import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 
-type Dimension = AutoMovieArchetypeGardenTool.NurseryPotDimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
-type Draw = NonNullable<IAutoMovieModelDeclaration<string, Dimension>["draw"]>;
-
 /**
  * The parts of an open nursery pot: its floor, its flaring wall and the band
  * round its rim, one wall thickness proud of the wall.
@@ -123,3 +118,8 @@ export function declareNurseryPot(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeGardenTool.NurseryPotDimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Node<Element> = IAutoMovieModelDeclaration.INode<Element, Dimension>;
+
+type Draw = NonNullable<IAutoMovieModelDeclaration<string, Dimension>["draw"]>;

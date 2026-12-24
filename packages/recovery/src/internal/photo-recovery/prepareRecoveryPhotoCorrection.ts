@@ -40,7 +40,7 @@ export function prepareRecoveryPhotoCorrection(
     distortion: source.distortion === null ? null : [...source.distortion],
   };
   const model: IRecoveryPhotoLensModel = resolveRecoveryPhotoLensModel(
-    lens.distortion === null ? "pinhole" : lens.model ?? "brown",
+    lens.distortion === null ? "pinhole" : (lens.model ?? "brown"),
   );
   const k: readonly number[] = lens.matrix;
   if (
@@ -118,14 +118,19 @@ export function prepareRecoveryPhotoCorrection(
       if (error === Infinity) return null;
       if (error <= limit) return [px, py];
       if (error < least) {
-        const [a, b, c, d] = model.differentiate(x, y, lens.distortion ?? []).ray;
+        const [a, b, c, d] = model.differentiate(
+          x,
+          y,
+          lens.distortion ?? [],
+        ).ray;
         const determinant: number = a * d - b * c;
         const du: number = u - scratch.u;
         const dv: number = v - scratch.v;
         least = error;
         fraction = 1;
         from = [x, y];
-        move = [(d * du - b * dv) / determinant, (a * dv - c * du) / determinant];
+        move =
+          [(d * du - b * dv) / determinant, (a * dv - c * du) / determinant];
       } else fraction /= 2;
       x = from[0] + fraction * move[0];
       y = from[1] + fraction * move[1];

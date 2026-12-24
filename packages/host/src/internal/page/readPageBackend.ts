@@ -1,5 +1,4 @@
 import type { AutoMovieHostCaptureBackend } from "../../capture/AutoMovieHostCaptureBackend";
-
 import { PAGE_BACKEND_DEFAULT } from "./PAGE_BACKEND_DEFAULT";
 
 /** Read the browser drawing backend shared by capture and render. */

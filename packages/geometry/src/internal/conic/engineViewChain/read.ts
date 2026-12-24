@@ -1,12 +1,9 @@
+import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 import { AutoMovieGeometryConicOperations } from "../../../operations/AutoMovieGeometryConicOperations";
-
 import { compileChainSection } from "./compileChainSection";
 import { solveChainRay } from "./solveChainRay";
-import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
 
 const CHAIN_RAY_HIT = AutoMovieGeometryConicOperations.CHAIN_RAY_HIT;
-type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;
-
 /**
  * Prepare the reader that finds where a phase's ray meets the chain.
  *
@@ -27,3 +24,5 @@ export function read(
           sided: CHAIN_RAY_HIT.sided,
         };
 }
+
+type ICompiledChainSection = AutoMovieGeometryConicOperations.ICompiledChainSection;

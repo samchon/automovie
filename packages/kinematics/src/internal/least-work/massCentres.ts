@@ -1,18 +1,18 @@
-import type { IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStaging, IAutoMovieRigMass } from "@automovie/interface";
-
-/** One link with a mass. */
-interface IMassCentre {
-  /** Kilograms. */
-  readonly mass: number;
-
-  /** Its own centre of mass as a frame of the link. */
-  readonly frame: IAutoMovieResolvedFrameFixed;
-}
+import type {
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedStaging,
+  IAutoMovieRigMass,
+} from "@automovie/interface";
 
 /** List the links of a body that weigh something, or give `null` when a mass is not stated. */
-export function massCentres({ bodies }: IAutoMovieResolvedStaging, body: number): readonly IMassCentre[] | null {
+export function massCentres(
+  { bodies }: IAutoMovieResolvedStaging,
+  body: number,
+): readonly IMassCentre[] | null {
   const { rig } = bodies[body]!;
-  const masses: ReadonlyMap<string, IAutoMovieRigMass | null> = new Map(rig.rig.links.map(({ id, mass }) => [id, mass]));
+  const masses: ReadonlyMap<string, IAutoMovieRigMass | null> = new Map(
+    rig.rig.links.map(({ id, mass }) => [id, mass]),
+  );
   const centres: IMassCentre[] = [];
   for (const [link, { id }] of rig.links.entries()) {
     const own: IAutoMovieRigMass | null = masses.get(id)!;
@@ -24,4 +24,13 @@ export function massCentres({ bodies }: IAutoMovieResolvedStaging, body: number)
       });
   }
   return centres;
+}
+
+/** One link with a mass. */
+interface IMassCentre {
+  /** Kilograms. */
+  readonly mass: number;
+
+  /** Its own centre of mass as a frame of the link. */
+  readonly frame: IAutoMovieResolvedFrameFixed;
 }

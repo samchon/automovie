@@ -26,7 +26,9 @@ const hull2D = AutoMovieGeometryMath.prepareConvexHull2D();
 export function prepareGarmentTube(props: {
   around: IAutoMovieGarmentDeclaration.Around | "hips";
   meshes: readonly { positions: Float64Array; indices: ArrayLike<number> }[];
-  joint: (name: "neck" | "head" | `${"left" | "right"}${"UpperArm" | "LowerArm" | "Hand" | "UpperLeg" | "LowerLeg" | "Foot"}`) => GarmentPoint;
+  joint: (
+    name: "neck" | "head" | `${"left" | "right"}${"UpperArm" | "LowerArm" | "Hand" | "UpperLeg" | "LowerLeg" | "Foot"}`,
+  ) => GarmentPoint;
   from: number;
   to: number;
 }): IGarmentTube {
@@ -34,21 +36,36 @@ export function prepareGarmentTube(props: {
   const axis: IGarmentTube["axis"] = prepareAxis(around, joint);
   // The arms join the trunk at the shoulder joints.
   const shoulder: number = around === "trunk"
-    ? Math.min(joint("leftUpperArm")[0], -joint("rightUpperArm")[0]) : Infinity;
-  const limb: number = around === "leftArm" || around === "leftLeg" ? 1 : around === "rightArm" || around === "rightLeg" ? -1 : 0;
+    ? Math.min(joint("leftUpperArm")[0], -joint("rightUpperArm")[0])
+    : Infinity;
+  const limb: number = around === "leftArm" || around === "leftLeg"
+    ? 1
+    : around === "rightArm" || around === "rightLeg"
+      ? -1
+      : 0;
   // Beside the hips only what reaches between both hip joints belongs to them. A hand hangs outside.
-  const hip: number = around === "hips" ? Math.min(joint("leftUpperLeg")[0], -joint("rightUpperLeg")[0]) : Infinity;
+  const hip: number = around === "hips"
+    ? Math.min(joint("leftUpperLeg")[0], -joint("rightUpperLeg")[0])
+    : Infinity;
   // The foot reaches far before a leg that cloth hangs around.
-  const ankle: number = around === "leftLeg" ? joint("leftFoot")[1] : around === "rightLeg" ? joint("rightFoot")[1] : -Infinity;
+  const ankle: number = around === "leftLeg"
+    ? joint("leftFoot")[1]
+    : around === "rightLeg"
+      ? joint("rightFoot")[1]
+      : -Infinity;
   const count: number = Math.max(1, Math.ceil((to - from) / STEP));
-  const rows: (IGarmentTube.IRow | null)[] = Array.from({ length: count + 1 }, (_, i) =>
-    section(from + (to - from) * i / count));
-  if (rows.every((row) => !row)) throw new Error(`No section of the wearer's ${around} lies at the garment`);
+  const rows: (IGarmentTube.IRow | null)[] = Array.from(
+    { length: count + 1 },
+    (_, i) => section(from + (to - from) * i / count),
+  );
+  if (rows.every((row) => !row))
+    throw new Error(`No section of the wearer's ${around} lies at the garment`);
   // A plane that finds no such part takes the shape of the nearest that does.
   return {
     axis,
     rows: rows.map((row, i): IGarmentTube.IRow => {
-      for (let k: number = 0; !row; ++k) row = rows[i + k] ?? rows[i - k] ?? null;
+      for (let k: number = 0; !row; ++k)
+        row = rows[i + k] ?? rows[i - k] ?? null;
       return { ...row, level: from + (to - from) * i / count };
     }),
   };
@@ -60,16 +77,27 @@ export function prepareGarmentTube(props: {
     /** Whether the body's arms leave its trunk above this level. */
     let parted: boolean = false;
     for (const [i, mesh] of meshes.entries()) {
-      const outlines = sliceGarmentWearer(mesh, origin, along).map((outline) => ({
-        outline, flat: Array.from({ length: outline.length / 3 }, (_, k) => {
-          const p: GarmentPoint = [
-            outline[3 * k]! - origin[0], outline[3 * k + 1]! - origin[1], outline[3 * k + 2]! - origin[2],
-          ];
-          return { x: dot(p, side), y: 0, z: dot(p, front) };
+      const outlines = sliceGarmentWearer(mesh, origin, along).map(
+        (outline) => ({
+          outline,
+          flat: Array.from({ length: outline.length / 3 }, (_, k) => {
+            const p: GarmentPoint = [
+              outline[3 * k]! - origin[0],
+              outline[3 * k + 1]! - origin[1],
+              outline[3 * k + 2]! - origin[2],
+            ];
+            return { x: dot(p, side), y: 0, z: dot(p, front) };
+          }),
         }),
-      }));
-      const middle = (flat: readonly { x: number }[]): number => flat.reduce((sum, p) => sum + p.x, 0) / flat.length;
-      if (around === "trunk" && i === 0) parted = (["left", "right"] as const).every((name) =>
+      );
+      const middle = (flat: readonly { x: number }[]): number => flat.reduce((
+        sum,
+        p,
+      ) => sum + p.x, 0) /
+        flat.length;
+      if (around === "trunk" && i === 0) parted = (["left", "right"] as const).every((
+        name,
+      ) =>
         level < joint(`${name}Hand`)[1] || outlines.some(({ flat }) => middle(flat) * joint(`${name}UpperArm`)[0] > 0 &&
           Math.abs(middle(flat)) >= shoulder));
       for (const { outline, flat } of outlines) {
@@ -77,24 +105,40 @@ export function prepareGarmentTube(props: {
           if (Math.abs(middle(flat)) >= shoulder) continue;
           // An outline that reaches past the middle of an arm holds that arm too, as in a sleeve
           // that begins below the armpit.
-          const joined: boolean = !parted || flat.some(({ x }) => Math.abs(x) > beside(level));
-          points.push(...joined ? flat.filter(({ x }) => Math.abs(x) <= shoulder) : flat);
+          const joined: boolean = !parted ||
+            flat.some(({ x }) => Math.abs(x) > beside(level));
+          points.push(
+            ...joined ? flat.filter(({ x }) => Math.abs(x) <= shoulder) : flat,
+          );
           continue;
         }
         if (around === "hips") {
-          if (least(flat, "x") < hip && least(flat, "x", -1) < hip) points.push(...flat);
+          if (least(flat, "x") < hip && least(flat, "x", -1) < hip)
+            points.push(...flat);
           continue;
         }
-        if (!(least(flat, "x") < 0 && least(flat, "x", -1) < 0 && least(flat, "z") < 0 && least(flat, "z", -1) < 0))
+        if (
+          !(least(flat, "x") < 0 &&
+          least(flat, "x", -1) < 0 &&
+          least(flat, "z") < 0 &&
+          least(flat, "z", -1) < 0)
+        )
           continue;
         // Beside the shoulder and above the fork the plane also cuts the trunk.
-        for (let k: number = 0; limb && k < outline.length; k += 3) if (limb * outline[k]! <= 0) return null;
+        for (let k: number = 0; limb && k < outline.length; k += 3)
+          if (
+          limb * outline[k]! <=
+          0
+        )
+          return null;
         if (i === 0 || limb) points.push(...flat);
       }
     }
     const hull = hull2D(points);
     if (hull.length < 3) return null;
-    const u: number = around === "trunk" || around === "hips" ? 0 : (least(hull, "x") - least(hull, "x", -1)) / 2;
+    const u: number = around === "trunk" || around === "hips"
+      ? 0
+      : (least(hull, "x") - least(hull, "x", -1)) / 2;
     const v: number = (least(hull, "z") - least(hull, "z", -1)) / 2;
     return {
       level,
@@ -131,7 +175,11 @@ export function prepareGarmentTube(props: {
 }
 
 /** Least of a coordinate, or with `sign` -1 the least of its opposite. */
-function least(points: readonly { x: number; z: number }[], key: "x" | "z", sign: number = 1): number {
+function least(
+  points: readonly { x: number; z: number }[],
+  key: "x" | "z",
+  sign: number = 1,
+): number {
   return points.reduce((low, p) => Math.min(low, sign * p[key]), Infinity);
 }
 
@@ -141,20 +189,34 @@ function prepareAxis(
 ): IGarmentTube["axis"] {
   if (around === "leftLeg" || around === "rightLeg") {
     const leg = around === "leftLeg" ? "left" : "right";
-    const line: GarmentPoint[] = [joint(`${leg}UpperLeg`), joint(`${leg}LowerLeg`), joint(`${leg}Foot`)];
+    const line: GarmentPoint[] = [
+      joint(`${leg}UpperLeg`),
+      joint(`${leg}LowerLeg`),
+      joint(`${leg}Foot`),
+    ];
     return (level) => {
-      const [p, q] = level > line[1]![1] ? [line[0]!, line[1]!] : [line[1]!, line[2]!];
-      const t: number = Math.max(0, Math.min(1, (level - p[1]) / (q[1] - p[1])));
+      const [p, q] = level > line[1]![1]
+        ? [line[0]!, line[1]!]
+        : [line[1]!, line[2]!];
+      const t: number = Math.max(
+        0,
+        Math.min(1, (level - p[1]) / (q[1] - p[1])),
+      );
       return {
         origin: [p[0] + t * (q[0] - p[0]), level, p[2] + t * (q[2] - p[2])],
-        along: [0, 1, 0], side: [1, 0, 0], front: [0, 0, 1],
+        along: [0, 1, 0],
+        side: [1, 0, 0],
+        front: [0, 0, 1],
       };
     };
   }
   if (around === "trunk" || around === "hips" || around === "head") {
     const at: GarmentPoint = around === "head" ? joint("head") : [0, 0, 0];
     return (level) => ({
-      origin: [at[0], level, at[2]], along: [0, 1, 0], side: [1, 0, 0], front: [0, 0, 1],
+      origin: [at[0], level, at[2]],
+      along: [0, 1, 0],
+      side: [1, 0, 0],
+      front: [0, 0, 1],
     });
   }
   if (around === "neck") {
@@ -163,7 +225,12 @@ function prepareAxis(
     const side: GarmentPoint = square([1, 0, 0], along);
     return (level) => {
       const t: number = (level - neck[1]) / along[1];
-      return { origin: move(neck, along, t), along, side, front: cross(side, along) };
+      return {
+        origin: move(neck, along, t),
+        along,
+        side,
+        front: cross(side, along),
+      };
     };
   }
   const name = around === "leftArm" ? "left" : "right";
@@ -176,11 +243,16 @@ function prepareAxis(
     s < length ? move(shoulder, upper, s) : move(elbow, lower, s - length);
   return (level) => {
     // The bend is spread over the sections beside the elbow.
-    const along: GarmentPoint = toward(place(level - 2 * STEP), place(level + 2 * STEP));
+    const along: GarmentPoint = toward(
+      place(level - 2 * STEP),
+      place(level + 2 * STEP),
+    );
     const side: GarmentPoint = square([0, 1, 0], along);
     const front: GarmentPoint = cross(side, along);
     return {
-      origin: place(level), along, side,
+      origin: place(level),
+      along,
+      side,
       front: front[2] < 0 ? [-front[0], -front[1], -front[2]] : front,
     };
   };
@@ -210,5 +282,9 @@ function square(a: GarmentPoint, along: GarmentPoint): GarmentPoint {
 }
 
 function cross(a: GarmentPoint, b: GarmentPoint): GarmentPoint {
-  return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  return [
+    a[1] * b[2] - a[2] * b[1],
+    a[2] * b[0] - a[0] * b[2],
+    a[0] * b[1] - a[1] * b[0],
+  ];
 }

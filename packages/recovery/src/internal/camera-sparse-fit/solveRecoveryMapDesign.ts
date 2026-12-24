@@ -17,8 +17,15 @@ export function solveRecoveryMapDesign(
   damping: number,
   budget: Pick<IAutoMovieRecoveryCameraMapBudget, "maxSingularSweeps">,
 ): IAutoMovieRecoveryMapDesignFit {
-  if (damping < 0)
-    throw new Error("camera-map: nonnegative damping required");
-  const factor: IRecoveryDesignStep = factorRecoveryDesignStep({ rows: design, right }, minimumRatio, budget);
-  return { step: factor.solve(damping).step, designRatio: factor.designRatio, gradient: factor.gradient };
+  if (damping < 0) throw new Error("camera-map: nonnegative damping required");
+  const factor: IRecoveryDesignStep = factorRecoveryDesignStep(
+    { rows: design, right },
+    minimumRatio,
+    budget,
+  );
+  return {
+    step: factor.solve(damping).step,
+    designRatio: factor.designRatio,
+    gradient: factor.gradient,
+  };
 }

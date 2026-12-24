@@ -11,11 +11,6 @@ import type { IFreeFlightInertiaSample } from "./IFreeFlightInertiaSample";
 import type { IFreeFlightRotationRecord } from "./IFreeFlightRotationRecord";
 import type { IFreeFlightRotationResult } from "./IFreeFlightRotationResult";
 
-interface IIntegrationState {
-  readonly q: Rotation;
-  readonly tangent: Vector[];
-}
-
 /**
  * Integrate rigid-body free-flight rotation `R' = R [w]x` with
  * `w = I^-1 (R^T L - h)` and its three exact body-frame sensitivity tangents
@@ -42,7 +37,10 @@ export function integrateFreeFlightRotation(
   let tilt: number = 0;
   let twist: number = 0;
 
-  function rate({ q, tangent }: IIntegrationState, shape: IFreeFlightInertiaSample) {
+  function rate(
+    { q, tangent }: IIntegrationState,
+    shape: IFreeFlightInertiaSample,
+  ) {
     const inverse: Rotation = Q.inverse(q);
     const carried: Vector = Q.rotateVector(inverse, momentum);
     const w: Vector = shape.solve(V.subtract(carried, shape.relative));
@@ -52,7 +50,10 @@ export function integrateFreeFlightRotation(
       tangent: tangent.map((eta: Vector, i: number): Vector =>
         V.subtract(
           shape.solve(
-            V.add(V.cross(carried, eta), Q.rotateVector(inverse, directions[i]!)),
+            V.add(
+              V.cross(carried, eta),
+              Q.rotateVector(inverse, directions[i]!),
+            ),
           ),
           V.cross(w, eta),
         ),
@@ -144,4 +145,9 @@ export function integrateFreeFlightRotation(
     },
   );
   return { records, tangent: state.tangent, jacobian, pitch, tilt, twist };
+}
+
+interface IIntegrationState {
+  readonly q: Rotation;
+  readonly tangent: Vector[];
 }

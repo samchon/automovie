@@ -4,7 +4,12 @@ import { AutoMovieMotionHumanSide } from "../../primitives/human/body/AutoMovieM
 import type { FightStepDirection } from "./FightStepDirection";
 
 /** The foot on the side of the way, which leaves first. */
-export function nearFoot(lead: AutoMovieHumanSide, direction: FightStepDirection): AutoMovieHumanSide {
+export function nearFoot(
+  lead: AutoMovieHumanSide,
+  direction: FightStepDirection,
+): AutoMovieHumanSide {
   if (direction === "forward") return lead;
-  return direction === "back" ? AutoMovieMotionHumanSide.other(lead) : direction;
+  return direction === "back"
+    ? AutoMovieMotionHumanSide.other(lead)
+    : direction;
 }

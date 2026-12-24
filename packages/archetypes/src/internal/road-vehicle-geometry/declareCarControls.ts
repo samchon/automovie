@@ -2,21 +2,19 @@ import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
-import type { CarDimension } from "./CarDimension";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { declareBars } from "../vehicle-structures/declareBars";
+import type { CarDimension } from "./CarDimension";
 import type { ICarCockpit } from "./ICarCockpit";
 import type { ICarGroup } from "./ICarGroup";
 import type { ICarLayout } from "./ICarLayout";
 import { declareCarPedalStems } from "./declareCarPedalStems";
 import { declareCarSteeringFittings } from "./declareCarSteeringFittings";
 import { shiftCarAnchor } from "./shiftCarAnchor";
-
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;
 
 /**
  * The steering wheel on its column, the accelerator under the driver's right
@@ -32,9 +30,21 @@ export function declareCarControls(
   const { footOffset, footLength } = l.d;
   const { steering, pedal } = l.build;
   const rim = { part: "steering-rim" };
-  const radius: Bind<number> = { operator: "*", left: 0.5, right: steeringDiameter };
-  const spoke: Bind<number> = { operator: "*", left: -1, right: radius } as const;
-  const lean: Bind<number> = { operator: "*", left: -1, right: l.pedal } as const;
+  const radius: Bind<number> = {
+    operator: "*",
+    left: 0.5,
+    right: steeringDiameter,
+  };
+  const spoke: Bind<number> = {
+    operator: "*",
+    left: -1,
+    right: radius,
+  } as const;
+  const lean: Bind<number> = {
+    operator: "*",
+    left: -1,
+    right: l.pedal,
+  } as const;
   const ball = l.d.seatAft;
   const ballFloor = shiftCarAnchor(l.at.seat, { z: ball });
   const heel: Bind<IAutoMovieModelAnchor> = {
@@ -74,7 +84,10 @@ export function declareCarControls(
   const stems =
     cockpit === undefined
       ? undefined
-      : declareCarPedalStems(l, ["pedal-accelerator", ...pedals.map(({ part }) => part)]);
+      : declareCarPedalStems(l, [
+          "pedal-accelerator",
+          ...pedals.map(({ part }) => part),
+        ]);
   return {
     parts: [
       {
@@ -269,3 +282,5 @@ export function declareCarControls(
     ],
   };
 }
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, CarDimension>;

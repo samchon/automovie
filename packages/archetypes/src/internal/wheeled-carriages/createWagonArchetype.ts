@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelJointTravel } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelJointTravel,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeCart } from "../../models/vehicles/land/AutoMovieArchetypeCart";
 import type { AutoMovieArchetypeWagon } from "../../models/vehicles/land/AutoMovieArchetypeWagon";
@@ -8,17 +11,12 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { declareBoxes } from "../vehicle-structures/declareBoxes";
-
 import { CART_COLORS } from "./CART_COLORS";
 import type { ICartForm } from "./ICartForm";
 import { declareCart } from "./declareCart";
 import { declareCartGear } from "./declareCartGear";
 import { drawCart } from "./drawCart";
 import { placeCart } from "./placeCart";
-
-type Dimension = AutoMovieArchetypeCart.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
-
 
 /** Four-wheeled wagon. */
 export function createWagonArchetype(
@@ -35,6 +33,9 @@ export function createWagonArchetype(
     declareWagon(params.spokes),
   );
 }
+type Dimension = AutoMovieArchetypeCart.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /**
  * An open body of boards on two bolsters over the running gear, with a tongue.
@@ -54,7 +55,10 @@ function declareWagon(spokes: number | undefined): ICartForm[] {
   const foot = sum(front, quantity<Dimension>("noseRise"));
   // The end boards close over both side boards.
   const across = scaled(2, quantity<Dimension>("noseAcross"));
-  const paint = { color: CART_COLORS.coachPaint, density: MATERIAL_DENSITIES.pine };
+  const paint = {
+    color: CART_COLORS.coachPaint,
+    density: MATERIAL_DENSITIES.pine,
+  };
   const wood = { color: CART_COLORS.wood, density: MATERIAL_DENSITIES.oak };
   // Turned to the left, the rear of the left wheel comes in toward the body.
   const lock: Bind<IAutoMovieModelJointTravel.IEnd> = {

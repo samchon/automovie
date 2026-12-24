@@ -33,11 +33,17 @@ export namespace AutoMovieMotionHumanBend {
     outward: number,
     forward: number,
   ): IAutoMovieMotionHumanReachPole {
-    const shoulder: IAutoMovieMotionFrameTarget = { type: "link", link: `${side}UpperArm` };
+    const shoulder: IAutoMovieMotionFrameTarget = {
+      type: "link",
+      link: `${side}UpperArm`,
+    };
     return toward({
       type: "proportional",
       of: { type: "root" },
-      x: { from: shoulder, shares: { upperArm: side === "left" ? outward : -outward } },
+      x: {
+        from: shoulder,
+        shares: { upperArm: side === "left" ? outward : -outward },
+      },
       y: { from: height === "hips" ? { type: "link", link: "hips" } : shoulder },
       z: { from: shoulder, shares: { upperArm: forward } },
     });
@@ -84,7 +90,9 @@ export namespace AutoMovieMotionHumanBend {
   }
 
   /** The inputs of {@link crossed}. */
-  export interface ICrossed<Instant extends string> extends IAutoMovieMotionHumanBend.ICrossed<Instant> {
+  export interface ICrossed<
+    Instant extends string,
+  > extends IAutoMovieMotionHumanBend.ICrossed<Instant> {
     /** The arm whose forearm lies on the other one. */
     over: AutoMovieHumanSide;
 
@@ -120,9 +128,14 @@ export namespace AutoMovieMotionHumanBend {
   export function crossed<Instant extends string>(
     props: ICrossed<Instant>,
   ): IAutoMovieMotionHumanPartReachBoth<Instant> {
-    return { type: "reachBoth", props: { left: arm("left"), right: arm("right") } };
+    return {
+      type: "reachBoth",
+      props: { left: arm("left"), right: arm("right") },
+    };
 
-    function arm(side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
+    function arm(
+      side: AutoMovieHumanSide,
+    ): IAutoMovieMotionHumanPartReachArm<Instant>["props"] {
       const other: AutoMovieHumanSide = side === "left" ? "right" : "left";
       const { height, outward, forward } = props.elbows[side];
       return {

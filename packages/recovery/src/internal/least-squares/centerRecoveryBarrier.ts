@@ -27,9 +27,16 @@ export function centerRecoveryBarrier<State, Evaluation extends { readonly cost:
     measured,
     {
       ...problem,
-      evaluate: (trial: State): Evaluation | null => problem.evaluate(trial, weight, weight),
-      factor: (at: State, evaluation: Evaluation): IRecoveryLeastSquaresModel<Step> => {
-        const model: IRecoveryLeastSquaresModel<Step> = problem.factor(at, evaluation);
+      evaluate: (trial: State): Evaluation | null =>
+        problem.evaluate(trial, weight, weight),
+      factor: (
+        at: State,
+        evaluation: Evaluation,
+      ): IRecoveryLeastSquaresModel<Step> => {
+        const model: IRecoveryLeastSquaresModel<Step> = problem.factor(
+          at,
+          evaluation,
+        );
         return weight > 0 && model.solve(rules.damping).predicted <= weight / 100
           ? { ...model, gradient: 0 }
           : model;

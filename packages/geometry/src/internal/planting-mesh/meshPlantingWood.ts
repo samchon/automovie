@@ -1,14 +1,14 @@
-import { AutoMovieGeometryMeshSweepOperations } from "../../operations/AutoMovieGeometryMeshSweepOperations";
-import { AutoMovieGeometrySweep } from "../../geometry/sweep/AutoMovieGeometrySweep";
-import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieGeometryError,
   IAutoMovieMesh,
   IAutoMoviePlantingMeshPlan,
-  IAutoMovieVector2,
   IAutoMovieResult,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
+import { AutoMovieGeometrySweep } from "../../geometry/sweep/AutoMovieGeometrySweep";
+import { AutoMovieGeometryVector3 } from "../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryMeshSweepOperations } from "../../operations/AutoMovieGeometryMeshSweepOperations";
 import type { IPlantingLimb } from "./IPlantingLimb";
 
 const chordShares = AutoMovieGeometryMeshSweepOperations.chordShares;
@@ -48,7 +48,10 @@ export function meshPlantingWood(
         },
         stations: [{ at: 0, section: { type: "polygon", points: circle } }],
         correspondence: "parameter",
-        scale: rows.map((at: number, ring: number) => ({ at, value: radii[ring]! })),
+        scale: rows.map((at: number, ring: number) => ({
+          at,
+          value: radii[ring]!,
+        })),
       },
       rows,
       shading: "smooth",
@@ -56,7 +59,9 @@ export function meshPlantingWood(
     if (!swept.success)
       return {
         ...swept,
-        errors: swept.errors.map((error: IAutoMovieGeometryError): IAutoMovieGeometryError => ({
+        errors: swept.errors.map((
+          error: IAutoMovieGeometryError,
+        ): IAutoMovieGeometryError => ({
           ...error,
           reason: `limb "${limb.branches[0]!.id}": ${error.reason}`,
           path: "$input.plant.branches",
@@ -87,13 +92,19 @@ export function meshPlantingWood(
       indices[slot++] = base + index - (index < wall ? 0 : skipped);
     }
   }
-  return { success: true, value: { positions, normals, uvs, indices, skin: null } };
+  return {
+    success: true,
+    value: { positions, normals, uvs, indices, skin: null },
+  };
 }
 
 /** Corners of a unit circle's inscribed polygon, counterclockwise. */
 function circleOf(sides: number): IAutoMovieVector2[] {
-  return Array.from({ length: sides }, (_: unknown, side: number): IAutoMovieVector2 => {
-    const angle: number = (2 * Math.PI * side) / sides;
-    return { x: Math.cos(angle), y: Math.sin(angle) };
-  });
+  return Array.from(
+    { length: sides },
+    (_: unknown, side: number): IAutoMovieVector2 => {
+      const angle: number = (2 * Math.PI * side) / sides;
+      return { x: Math.cos(angle), y: Math.sin(angle) };
+    },
+  );
 }

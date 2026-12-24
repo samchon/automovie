@@ -17,5 +17,8 @@ export function dotRange(
 ): AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval {
   const [, longA] = lengthRange(a, 0);
   const [, longB] = lengthRange(b, 0);
-  return controlRange(dotControls(a, b), errorA * longB + errorB * longA + errorA * errorB);
+  return controlRange(
+    dotControls(a, b),
+    errorA * longB + errorB * longA + errorA * errorB,
+  );
 }

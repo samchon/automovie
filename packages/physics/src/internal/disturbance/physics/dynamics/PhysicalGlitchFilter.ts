@@ -10,7 +10,6 @@ export namespace PhysicalGlitchFilter {
     count: number;
   }
 
-
   /** Inputs for one controller update. */
   export interface IInput {
     /** Previous controller state. */

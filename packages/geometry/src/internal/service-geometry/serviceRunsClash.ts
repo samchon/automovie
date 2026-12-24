@@ -1,4 +1,7 @@
-import type { IAutoMoviePropBox, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMoviePropBox,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import { weldDistance } from "../mesh-topology/weldDistance";
 import { propBoundsOverlap } from "../prop-staging/propBoundsOverlap";
@@ -10,7 +13,10 @@ import { readSurfaceGap } from "../surface-gap/readSurfaceGap";
 import type { IServiceRun } from "./IServiceRun";
 
 /** The solids of a run stand in the axes of the world. */
-const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
+const WORLD: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /**
  * Whether two runs occupy one volume anywhere but in a fitting they share.
@@ -27,16 +33,27 @@ const WORLD: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotati
  *
  * @param work Made by `createSurfaceGapWorkspace` for the solids of both runs among others.
  */
-export function serviceRunsClash(left: IServiceRun, right: IServiceRun, work: ISurfaceGapWorkspace): boolean {
+export function serviceRunsClash(
+  left: IServiceRun,
+  right: IServiceRun,
+  work: ISurfaceGapWorkspace,
+): boolean {
   let extent: number = 0;
   for (const { route } of [left, right])
     for (const point of route)
-      extent = Math.max(extent, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
+      extent =
+        Math.max(extent, Math.abs(point.x), Math.abs(point.y), Math.abs(point.z));
   const slack: number = weldDistance(extent);
   const columns: number = right.spans.length;
   const gap: ISurfaceGap = createSurfaceGap();
-  const overlap = (a: ISurfaceGapBody | undefined, b: ISurfaceGapBody | undefined): boolean =>
-    a !== undefined && b !== undefined && readSurfaceGap(a, WORLD, b, WORLD, 0, work, gap) && gap.distance < -slack;
+  const overlap = (
+    a: ISurfaceGapBody | undefined,
+    b: ISurfaceGapBody | undefined,
+  ): boolean =>
+    a !== undefined &&
+      b !== undefined &&
+      readSurfaceGap(a, WORLD, b, WORLD, 0, work, gap) &&
+      gap.distance < -slack;
 
   const overlaps: Set<number> = new Set();
   left.boxes.forEach((box: IAutoMoviePropBox, i: number): void =>
@@ -69,13 +86,19 @@ export function serviceRunsClash(left: IServiceRun, right: IServiceRun, work: IS
       reached.add(cell);
       waiting.push([i, j]);
     }
-    if (meets(a, b)) enter(Math.min(a, left.spans.length - 1), Math.min(b, columns - 1));
+    if (meets(a, b))
+      enter(Math.min(a, left.spans.length - 1), Math.min(b, columns - 1));
     while (waiting.length !== 0) {
       const [i, j]: [number, number] = waiting.pop()!;
       if (i > 0 && overlap(left.joints[i], right.spans[j])) enter(i - 1, j);
-      if (i + 1 < left.spans.length && overlap(left.joints[i + 1], right.spans[j])) enter(i + 1, j);
+      if (
+        i + 1 < left.spans.length &&
+        overlap(left.joints[i + 1], right.spans[j])
+      )
+        enter(i + 1, j);
       if (j > 0 && overlap(left.spans[i], right.joints[j])) enter(i, j - 1);
-      if (j + 1 < columns && overlap(left.spans[i], right.joints[j + 1])) enter(i, j + 1);
+      if (j + 1 < columns && overlap(left.spans[i], right.joints[j + 1]))
+        enter(i, j + 1);
     }
     return reached;
   }
@@ -99,9 +122,15 @@ export function serviceRunsClash(left: IServiceRun, right: IServiceRun, work: IS
   if (overlaps.size !== fitted.size) return true;
 
   /** Whether a point of `run` that is at no common node lies inside `other`. */
-  function enters(run: IServiceRun, other: IServiceRun, fittings: ReadonlySet<number>): boolean {
+  function enters(
+    run: IServiceRun,
+    other: IServiceRun,
+    fittings: ReadonlySet<number>,
+  ): boolean {
     return run.places.some((place: ISurfaceGapBody, index: number): boolean =>
-      !fittings.has(index) && other.spans.some((span: ISurfaceGapBody): boolean => overlap(place, span)));
+      !fittings.has(index) && other.spans.some((
+        span: ISurfaceGapBody,
+      ): boolean => overlap(place, span)));
   }
   return (
     enters(left, right, new Set(common.map(([a]: [number, number]): number => a))) ||

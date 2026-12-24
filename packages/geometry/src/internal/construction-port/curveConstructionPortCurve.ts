@@ -4,6 +4,12 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type {
+  IAutoMovieConstructionPortCurve,
+} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
+import type {
+  IAutoMovieConstructionPortField,
+} from "../../geometry/construction/IAutoMovieConstructionPortField";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { solidCycleShift } from "../solid-cycle/solidCycleShift";
 import type { ICurveConstructionPortCurveAtResult } from "./ICurveConstructionPortCurveAtResult";
@@ -12,12 +18,6 @@ import type { ICurveConstructionPortCurveDirectionResult } from "./ICurveConstru
 import { chartConstructionPortCurve } from "./chartConstructionPortCurve";
 import { constantConstructionPortField } from "./constantConstructionPortField";
 import { periodicConstructionPortField } from "./periodicConstructionPortField";
-import type {
-  IAutoMovieConstructionPortCurve,
-} from "../../geometry/construction/IAutoMovieConstructionPortCurve";
-import type {
-  IAutoMovieConstructionPortField,
-} from "../../geometry/construction/IAutoMovieConstructionPortField";
 
 export function curveConstructionPortCurve(
   loop: IAutoMovieConstructionPortLoop,

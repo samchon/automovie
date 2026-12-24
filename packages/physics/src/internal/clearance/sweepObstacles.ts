@@ -20,9 +20,15 @@ export function sweepObstacles(
   radius: number,
   shapes: readonly IAutoMovieEnvironmentCollisionShape[],
 ): IAutoMoviePhysicsSweep {
-  if (!(radius >= 0) || ![radius, from.x, from.y, from.z, to.x, to.y, to.z].every(Number.isFinite))
+  if (
+    !(radius >=
+    0) ||
+    ![radius, from.x, from.y, from.z, to.x, to.y, to.z].every(Number.isFinite)
+  )
     return {
-      type: "uncertain", safe: null, interval: [0, 1], ids: shapes.map((shape) => shape.id),
+      type: "uncertain", safe: null, interval: [0, 1], ids: shapes.map((
+        shape,
+      ) => shape.id),
       reason: "A cast needs finite endpoints and a finite nonnegative radius.",
     };
   const candidates: [string, AutoMovieGeometryPhysics.SegmentDistance | null][] = [];
@@ -34,7 +40,11 @@ export function sweepObstacles(
       continue;
     candidates.push([shape.id, prepareObstacle(shape)]);
   }
-  function prefix(end: IAutoMovieVector3, safe: number | null, hit: number): IAutoMoviePhysicsSweep {
+  function prefix(
+    end: IAutoMovieVector3,
+    safe: number | null,
+    hit: number,
+  ): IAutoMoviePhysicsSweep {
     const overlap: string[] = [];
     const unresolved: string[] = [];
     for (const [id, distance] of candidates) {
@@ -59,12 +69,17 @@ export function sweepObstacles(
   let ids: readonly string[] = end.ids;
   for (;;) {
     const t: number = low + (high - low) / 2;
-    if (t === low || t === high) return { type: "hit", safe: low, hit: high, ids };
-    const result: IAutoMoviePhysicsSweep = prefix({
-      x: (1 - t) * from.x + t * to.x,
-      y: (1 - t) * from.y + t * to.y,
-      z: (1 - t) * from.z + t * to.z,
-    }, low, t);
+    if (t === low || t === high)
+      return { type: "hit", safe: low, hit: high, ids };
+    const result: IAutoMoviePhysicsSweep = prefix(
+      {
+        x: (1 - t) * from.x + t * to.x,
+        y: (1 - t) * from.y + t * to.y,
+        z: (1 - t) * from.z + t * to.z,
+      },
+      low,
+      t,
+    );
     if (result.type === "uncertain") return result;
     if (result.type === "clear") low = t;
     else {

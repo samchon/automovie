@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanDentition, IAutoMovieHumanMouthPrior } from "@automovie/interface";
+import type {
+  IAutoMovieHumanDentition,
+  IAutoMovieHumanMouthPrior,
+} from "@automovie/interface";
 
 /** Every measure of a person's teeth, measured or the mean. */
 export interface IHumanDentition extends Readonly<Required<Omit<IAutoMovieHumanDentition, "upper" | "lower">>> {

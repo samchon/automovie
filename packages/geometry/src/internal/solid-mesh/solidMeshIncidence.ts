@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidMesh } from "../../geometry/solid/IAutoMovieSolidMesh";
 
-
 /**
  * Read the edge incidence of every triangle a mesh holds now.
  *

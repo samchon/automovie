@@ -77,20 +77,22 @@ export function declareRockerSwitch(
         rides: null,
       },
     ],
-    sites: touching(HALVES.map(({ id, up }) => ({
-      id,
-      kind: "surface" as const,
-      direction: "normal" as const,
-      at: {
-        part: "face",
-        align: { z: "max" as const },
-        offset: { y: scaled<Dimension>(0.25 * up, size) },
-        facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
-      },
-      width,
-      depth: scaled<Dimension>(0.5, size),
-      rides: "press" as const,
-    }))),
+    sites: touching(
+      HALVES.map(({ id, up }) => ({
+        id,
+        kind: "surface" as const,
+        direction: "normal" as const,
+        at: {
+          part: "face",
+          align: { z: "max" as const },
+          offset: { y: scaled<Dimension>(0.25 * up, size) },
+          facing: { out: { x: 0, y: 0, z: 1 }, along: { x: 1, y: 0, z: 0 } },
+        },
+        width,
+        depth: scaled<Dimension>(0.5, size),
+        rides: "press" as const,
+      })),
+    ),
     physics: {
       mass: quantity<Dimension>("mass"),
       material: "composite",

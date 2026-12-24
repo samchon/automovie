@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeAppliance } from "../../models/architecture/interior/AutoMovieArchetypeAppliance";
 import { createMicrowaveArchetype } from "./createMicrowaveArchetype";
 import { createRangeArchetype } from "./createRangeArchetype";

@@ -8,7 +8,11 @@
  * @param size Number of locks.
  * @param pool Leading follicles to choose from.
  */
-export function spreadHumanHairLocks(starts: Float64Array, size: number, pool: number): readonly number[] {
+export function spreadHumanHairLocks(
+  starts: Float64Array,
+  size: number,
+  pool: number,
+): readonly number[] {
   const chosen: number[] = [0];
   const gaps: Float64Array = new Float64Array(pool).fill(Infinity);
   while (chosen.length < size) {

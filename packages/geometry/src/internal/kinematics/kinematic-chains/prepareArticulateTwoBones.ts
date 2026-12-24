@@ -1,12 +1,12 @@
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
-import { AutoMovieGeometryRotationOperations } from "../../../operations/AutoMovieGeometryRotationOperations";
-import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieTwoBoneArticulation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
+import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
+import { AutoMovieGeometryRotationOperations } from "../../../operations/AutoMovieGeometryRotationOperations";
 import type { ITwoBoneSource } from "./ITwoBoneSource";
 import type { ITwoBoneTarget } from "./ITwoBoneTarget";
 import { POLE } from "./POLE";
@@ -42,7 +42,8 @@ export function prepareArticulateTwoBones(
     let normal: IAutoMovieVector3 =
     bendNormal ?? cross(axis, POLE);
     // A reach along the pole leaves nothing but the rounding of its direction.
-    if (length(normal) <= (bendNormal === undefined ? target.slack : 0)) normal = cross(axis, POLE_FALLBACK);
+    if (length(normal) <= (bendNormal === undefined ? target.slack : 0))
+      normal = cross(axis, POLE_FALLBACK);
     normal = normalize(normal);
 
     const upperDir: IAutoMovieVector3 = rotateVector(

@@ -1,20 +1,20 @@
-import type { IAutoMovieGarmentLeast } from "./IAutoMovieGarmentLeast";
-import type { IAutoMovieGarmentLeastBy } from "./IAutoMovieGarmentLeastBy";
-import type { IAutoMovieGarmentMost } from "./IAutoMovieGarmentMost";
-import type { IAutoMovieGarmentProduct } from "./IAutoMovieGarmentProduct";
-import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
-import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
 import type { IAutoMovieCompilerNode } from "../compiler";
 import type { IAutoMovieVector2 } from "../geometry/primitive/IAutoMovieVector2";
-import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
-import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentFinish } from "./IAutoMovieGarmentFinish";
 import type { IAutoMovieGarmentFold } from "./IAutoMovieGarmentFold";
+import type { IAutoMovieGarmentLeast } from "./IAutoMovieGarmentLeast";
+import type { IAutoMovieGarmentLeastBy } from "./IAutoMovieGarmentLeastBy";
 import type { IAutoMovieGarmentLimit } from "./IAutoMovieGarmentLimit";
+import type { IAutoMovieGarmentMost } from "./IAutoMovieGarmentMost";
 import type { IAutoMovieGarmentNotch } from "./IAutoMovieGarmentNotch";
 import type { IAutoMovieGarmentOverlay } from "./IAutoMovieGarmentOverlay";
+import type { IAutoMovieGarmentProduct } from "./IAutoMovieGarmentProduct";
 import type { IAutoMovieGarmentSeam } from "./IAutoMovieGarmentSeam";
+import type { IAutoMovieGarmentSectionHeight } from "./IAutoMovieGarmentSectionHeight";
+import type { IAutoMovieGarmentSectionMeasure } from "./IAutoMovieGarmentSectionMeasure";
 import type { IAutoMovieGarmentSite } from "./IAutoMovieGarmentSite";
+import type { IAutoMovieGarmentSum } from "./IAutoMovieGarmentSum";
+import type { IAutoMovieGarmentTangent } from "./IAutoMovieGarmentTangent";
 
 /**
  * Everything a family states about one garment, as plain data in metres. The
@@ -193,16 +193,6 @@ export namespace IAutoMovieGarmentDeclaration {
     | IConstruction.ICross
     | IConstruction.IAlong;
   export namespace IConstruction {
-    interface IBase<Type extends string> {
-      readonly type: Type;
-
-      /** @minLength 1 */
-      readonly id: string;
-
-      /** Find the point only under this condition. */
-      readonly when?: IPresence;
-    }
-
     /** A stated place. */
     export interface IPoint extends IBase<"point"> {
       readonly x: Coordinate;
@@ -291,6 +281,16 @@ export namespace IAutoMovieGarmentDeclaration {
 
       /** Arc length from the curve's start, at most the curve's length. */
       readonly length?: Coordinate;
+    }
+
+    interface IBase<Type extends string> {
+      readonly type: Type;
+
+      /** @minLength 1 */
+      readonly id: string;
+
+      /** Find the point only under this condition. */
+      readonly when?: IPresence;
     }
   }
 

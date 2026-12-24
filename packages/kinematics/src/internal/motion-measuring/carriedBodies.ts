@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import { frameParts } from "./frameParts";
 import { relationsAt } from "./relationsAt";
@@ -20,14 +23,26 @@ export function carriedBodies(
   const group: Set<number> = new Set(bodies);
   const relations = relationsAt(motion, second, side).map(({ a, b, lead }) => {
     const owners = (frame: typeof a): readonly number[] =>
-      frameParts(frame).flatMap((part) => (part.type === "derived" ? [] : [part.body])).filter((body) => body >= 0);
+      frameParts(frame).flatMap((part) => (part.type === "derived" ? [] : [part.body])).filter(
+        (body) => body >= 0,
+      );
     return { a: owners(a), b: owners(b), lead };
   });
   for (let size: number = -1; size !== group.size; ) {
     size = group.size;
     for (const { a, b, lead } of relations) {
-      if (lead > 0 && a.some((body) => group.has(body))) for (const body of b) if (!isFixed(body)) group.add(body);
-      if (lead < 1 && b.some((body) => group.has(body))) for (const body of a) if (!isFixed(body)) group.add(body);
+      if (lead > 0 && a.some((body) => group.has(body)))
+        for (const body of b)
+        if (
+        !isFixed(body)
+      )
+        group.add(body);
+      if (lead < 1 && b.some((body) => group.has(body)))
+        for (const body of a)
+        if (
+        !isFixed(body)
+      )
+        group.add(body);
     }
   }
   return group;

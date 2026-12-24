@@ -18,9 +18,18 @@ const hull: ReturnType<typeof AutoMovieGeometryMath.prepareConvexHull2D> = AutoM
  *
  * @param parts Convex parts of the end from its own origin, in the axes of the ground.
  */
-export function takenShapes(taken: readonly ITakenPlace[], parts: readonly (readonly IPlanePoint[])[]): readonly (readonly IPlaceShape[])[] {
-  return taken.flatMap(({ outline, by }) => parts.flatMap((part): readonly (readonly IPlaceShape[])[] => {
-    const area: readonly IPlanePoint[] = hull(outline.flatMap((corner) => part.map(({ x, z }) => ({ x: corner.x - x, y: 0, z: corner.z - z }))));
-    return area.length > 2 ? [borderShapes(area, [ORIGIN], by)] : [];
-  }));
+export function takenShapes(
+  taken: readonly ITakenPlace[],
+  parts: readonly (readonly IPlanePoint[])[],
+): readonly (readonly IPlaceShape[])[] {
+  return taken.flatMap(({ outline, by }) =>
+    parts.flatMap((part): readonly (readonly IPlaceShape[])[] => {
+      const area: readonly IPlanePoint[] = hull(
+        outline.flatMap((corner) =>
+          part.map(({ x, z }) => ({ x: corner.x - x, y: 0, z: corner.z - z })),
+        ),
+      );
+      return area.length > 2 ? [borderShapes(area, [ORIGIN], by)] : [];
+    }),
+  );
 }

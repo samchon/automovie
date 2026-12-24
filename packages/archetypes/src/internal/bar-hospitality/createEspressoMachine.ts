@@ -11,9 +11,6 @@ import { BAR_HOSPITALITY_BUILD } from "./BAR_HOSPITALITY_BUILD";
 import { BAR_HOSPITALITY_UNITS } from "./BAR_HOSPITALITY_UNITS";
 import { declareTamper } from "./declareTamper";
 
-type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
-type Affordance = AutoMovieArchetypeBarHospitality.Affordance;
-
 /**
  * An espresso machine facing `+Z`: a plinth with its cup tray, a back column, an
  * overhanging head with a group, its hollow portafilter locked in with the
@@ -547,3 +544,6 @@ export function createEspressoMachine(
     },
   };
 }
+type Dimension = AutoMovieArchetypeBarHospitality.Dimension;
+
+type Affordance = AutoMovieArchetypeBarHospitality.Affordance;

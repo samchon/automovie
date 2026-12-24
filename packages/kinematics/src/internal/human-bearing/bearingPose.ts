@@ -7,18 +7,18 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanoidRegion,
-  IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanBearing as Bearing,
-  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
   IAutoMoviePose,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { prepareLimbFit } from "../human-action/prepareLimbFit";
 import { motionFailure } from "../motion/motionFailure";
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 import { alignBearing } from "./alignBearing";
 
 interface IPartner {
@@ -47,33 +47,71 @@ export function bearingPose(
   from: number = start,
   to: number = end,
 ): IAutoMovieResult<{ bearer: IHeld; borne: IHeld }, IAutoMovieCompilerFinding, null> {
-  const fail = (reason: string) => motionFailure("motion.bearPerson", "contact", borne.source.id,
-    "measured opposing surfaces and reachable holds", reason);
+  const fail = (reason: string) => motionFailure(
+    "motion.bearPerson",
+    "contact",
+    borne.source.id,
+    "measured opposing surfaces and reachable holds",
+    reason,
+  );
   const { rests, on } = key;
   if (!rests || !on || key.ground || key.straddles || key.rise)
     return fail("This bearing requires a separate seat, floor or raised grip solution.");
-  if (!bearer.rig.skeleton || !borne.rig.skeleton || !borne.rig.resolve || !bearer.source.bones)
+  if (
+    !bearer.rig.skeleton ||
+    !borne.rig.skeleton ||
+    !borne.rig.resolve ||
+    !bearer.source.bones
+  )
     return fail("The participants lack articulated skeletons.");
-  const first = bearer.source.motion?.pose ?? { skeleton: bearer.rig.skeleton.id, root: null, joints: [] };
-  const second = borne.source.motion?.pose ?? { skeleton: borne.rig.skeleton.id, root: null, joints: [] };
+  const first = bearer.source.motion?.pose ??
+    { skeleton: bearer.rig.skeleton.id, root: null, joints: [] };
+  const second = borne.source.motion?.pose ??
+    { skeleton: borne.rig.skeleton.id, root: null, joints: [] };
   const angles = new Map(second.joints.map((j) => [j.bone, j]));
   for (const [i, side] of (["left", "right"] as const).entries()) {
     const [hip, knee, spread] = key.legs;
-    angles.set(`${side}UpperLeg`, { bone: `${side}UpperLeg`, flexion: hip, abduction: spread, twist: 0 });
-    angles.set(`${side}LowerLeg`, { bone: `${side}LowerLeg`, flexion: knee, abduction: 0, twist: 0 });
+    angles.set(`${side}UpperLeg`, {
+      bone: `${side}UpperLeg`,
+      flexion: hip,
+      abduction: spread,
+      twist: 0,
+    });
+    angles.set(`${side}LowerLeg`, {
+      bone: `${side}LowerLeg`,
+      flexion: knee,
+      abduction: 0,
+      twist: 0,
+    });
     const [shoulder, raise, elbow] = key.arms?.[i] ?? [0, 0, 0];
-    angles.set(`${side}UpperArm`, { bone: `${side}UpperArm`, flexion: shoulder, abduction: raise, twist: 0 });
-    angles.set(`${side}LowerArm`, { bone: `${side}LowerArm`, flexion: elbow, abduction: 0, twist: 0 });
+    angles.set(`${side}UpperArm`, {
+      bone: `${side}UpperArm`,
+      flexion: shoulder,
+      abduction: raise,
+      twist: 0,
+    });
+    angles.set(`${side}LowerArm`, {
+      bone: `${side}LowerArm`,
+      flexion: elbow,
+      abduction: 0,
+      twist: 0,
+    });
   }
   const pose = { ...second, joints: [...angles.values()] };
   const skeleton = borne.rig.resolve(pose);
   const anchor = rigSite(bearer.rig, bearer.source.bones, on);
   const socket = rigSite(borne.rig, skeleton, rests);
-  if (!anchor || !socket) return fail("The resting region or its receiving surface is missing.");
+  if (!anchor || !socket)
+    return fail("The resting region or its receiving surface is missing.");
   const base = bearer.source.root;
   const tip = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 })(key.pitch);
   const center = Rigid.preparePoint(base)(anchor.position);
-  const firstBody = { ...bearer, pose: first, root: base, bones: bearer.source.bones };
+  const firstBody = {
+    ...bearer,
+    pose: first,
+    root: base,
+    bones: bearer.source.bones,
+  };
   interface IArmChoice {
     readonly pose: IAutoMoviePose;
     readonly bones: IAutoMovieResolvedBones;
@@ -100,8 +138,16 @@ export function bearingPose(
     const joint = world(shoulder.worldPosition);
     const reach = V.subtract(target.position, joint);
     const fingers = V.subtract(reach, V.scale(normal, V.dot(normal, reach)));
-    const direction = V.length(fingers) ? fingers : Q.rotateVector(target.rotation, forward);
-    const aligned = Rotation.aimPlane(up, forward, V.scale(normal, -1), direction, 0);
+    const direction = V.length(fingers)
+      ? fingers
+      : Q.rotateVector(target.rotation, forward);
+    const aligned = Rotation.aimPlane(
+      up,
+      forward,
+      V.scale(normal, -1),
+      direction,
+      0,
+    );
     const wrist = Rigid.prepareParent(hand.frame);
     const spinTurn = Q.prepareAxisAngle(normal);
     const resting = world(elbow.worldPosition);
@@ -109,7 +155,10 @@ export function bearingPose(
     const forwardWorld = Q.rotateVector(owner.root.rotation, forward);
     const bends = [
       resting,
-      V.add(V.addScaled(joint, up, -upperSpan), V.scale(forwardWorld, upperSpan)),
+      V.add(
+        V.addScaled(joint, up, -upperSpan),
+        V.scale(forwardWorld, upperSpan),
+      ),
     ];
     const choices: IArmChoice[] = [];
     let failure: IAutoMovieResult<never, IAutoMovieCompilerFinding, null> | undefined;
@@ -117,12 +166,24 @@ export function bearingPose(
     // tangent branch first and its reversed branch second; alignBearing then
     // optimizes the continuous arm, trunk and torso yaw/pitch/roll jointly.
     for (const spin of [0, 180]) {
-      const goal = wrist({ position: target.position, rotation: Q.multiply(spinTurn(spin), aligned) });
+      const goal = wrist({
+        position: target.position,
+        rotation: Q.multiply(spinTurn(spin), aligned),
+      });
       for (const bend of bends) {
-        const fitted = fit(owner.root, owner.pose, owner.bones, {
-          point: goal.position, rotation: goal.rotation, bend,
-          contact: hand.frame.position, reach: "exact",
-        }, owner.row.action);
+        const fitted = fit(
+          owner.root,
+          owner.pose,
+          owner.bones,
+          {
+            point: goal.position,
+            rotation: goal.rotation,
+            bend,
+            contact: hand.frame.position,
+            reach: "exact",
+          },
+          owner.row.action,
+        );
         if (!fitted.success) {
           failure ??= { success: false, value: null, errors: fitted.errors };
           continue;
@@ -131,7 +192,9 @@ export function bearingPose(
         break;
       }
     }
-    if (!choices.length) return failure ?? fail("The hand cannot reach the partner region.");
+    if (!choices.length)
+      return failure ??
+      fail("The hand cannot reach the partner region.");
     return { success: true, value: choices };
   }
   const holds: IHoldSpec[] = [];
@@ -142,15 +205,42 @@ export function bearingPose(
   for (const [i, side] of (["left", "right"] as const).entries()) {
     const grip = key.holds[i];
     if (!grip) continue;
-    if (grip.grips.type !== "borne" || grip.fingers || (grip.shape && grip.shape !== "flat"))
+    if (
+      grip.grips.type !== "borne" ||
+      grip.fingers ||
+      (grip.shape &&
+      grip.shape !== "flat")
+    )
       return fail("A linked hand seat or prescribed hand attitude needs another grip fit.");
     holds.push({ owner: 0, side, region: grip.grips.region });
   }
-  const planned: Reader.IContact[] = [{ performer: borne.source.id, action: borne.row.action, start: from, end: to, kind: "bear",
-    region: rests, part: "chest", counterpart: bearer.source.id,
-    support: { kind: "person", subject: bearer.source.id, type: "region", region: on } }];
-  if (borne.row.exitBase === "standing" && borne.rig.parents.has("leftFoot") && borne.rig.parents.has("rightFoot")) {
-    const ground = { kind: "ground" as const, height: borne.source.root.position.y };
+  const planned: Reader.IContact[] = [
+    {
+      performer: borne.source.id,
+      action: borne.row.action,
+      start: from,
+      end: to,
+      kind: "bear",
+      region: rests,
+      part: "chest",
+      counterpart: bearer.source.id,
+      support: {
+        kind: "person",
+        subject: bearer.source.id,
+        type: "region",
+        region: on,
+      },
+    },
+  ];
+  if (
+    borne.row.exitBase === "standing" &&
+    borne.rig.parents.has("leftFoot") &&
+    borne.rig.parents.has("rightFoot")
+  ) {
+    const ground = {
+      kind: "ground" as const,
+      height: borne.source.root.position.y,
+    };
     for (const part of ["leftFoot", "rightFoot"] as const)
       planned.push({ performer: borne.source.id, action: borne.row.action, start: to, end: to,
         kind: "plant", part, counterpart: null, support: ground });
@@ -159,9 +249,22 @@ export function bearingPose(
     const owner = spec.owner === 0 ? firstBody : borne;
     const other = spec.owner === 0 ? borne : firstBody;
     const palm = spec.side === "left" ? "palmLeft" : "palmRight";
-    planned.push({ performer: owner.source.id, action: owner.row.action, start, end,
-      part: `${spec.side}Hand`, region: palm, kind: "grip", counterpart: other.source.id,
-      support: { kind: "person", subject: other.source.id, type: "region", region: spec.region } });
+    planned.push({
+      performer: owner.source.id,
+      action: owner.row.action,
+      start,
+      end,
+      part: `${spec.side}Hand`,
+      region: palm,
+      kind: "grip",
+      counterpart: other.source.id,
+      support: {
+        kind: "person",
+        subject: other.source.id,
+        type: "region",
+        region: spec.region,
+      },
+    });
   }
   let bestFailure: IAutoMovieResult<{ bearer: IHeld; borne: IHeld }, IAutoMovieCompilerFinding, null> | undefined;
   let bestDepth = Infinity;
@@ -169,17 +272,23 @@ export function bearingPose(
   // pitch, roll, yaw and arm/trunk joints jointly over both bodies.
   const turn = Q.prepareAxisAngle(up)(key.turn);
   const rotation = Q.multiply(base.rotation, Q.multiply(turn, tip));
-  const root = { rotation, position: V.subtract(center, Q.rotateVector(rotation, socket.position)) };
+  const root = {
+    rotation,
+    position: V.subtract(center, Q.rotateVector(rotation, socket.position)),
+  };
   const secondBody = { ...borne, pose, root, bones: skeleton };
   const branches: IArmChoice[][] = [];
   for (const spec of holds) {
     const owner = spec.owner === 0 ? firstBody : secondBody;
     const other = spec.owner === 0 ? secondBody : firstBody;
     const list = candidates(owner, other, spec.side, spec.region);
-    if (!list.success) return { success: false, value: null, errors: list.errors };
+    if (!list.success)
+      return { success: false, value: null, errors: list.errors };
     branches.push(list.value);
   }
-  const totalAttempts = holds.length ? branches.reduce((n, list) => n * list.length, 1) : 1;
+  const totalAttempts = holds.length
+    ? branches.reduce((n, list) => n * list.length, 1)
+    : 1;
   const tried: number[] = holds.map(() => 0);
   for (let attempt = 0; attempt < totalAttempts; ++attempt) {
     let rem = attempt;
@@ -189,8 +298,14 @@ export function bearingPose(
       rem = Math.floor(rem / len);
     }
     const bodies: [typeof firstBody, typeof secondBody] = [
-      { ...firstBody, pose: { ...firstBody.pose, joints: [...firstBody.pose.joints] } },
-      { ...secondBody, pose: { ...secondBody.pose, joints: [...secondBody.pose.joints] } },
+      {
+        ...firstBody,
+        pose: { ...firstBody.pose, joints: [...firstBody.pose.joints] },
+      },
+      {
+        ...secondBody,
+        pose: { ...secondBody.pose, joints: [...secondBody.pose.joints] },
+      },
     ];
     for (const [h, spec] of holds.entries()) {
       const body = bodies[spec.owner];
@@ -199,7 +314,10 @@ export function bearingPose(
       const prefix = spec.side;
       for (const j of choice.pose.joints)
         if (j.bone.startsWith(prefix)) merged.set(j.bone, j);
-      const nextPose: IAutoMoviePose = { ...body.pose, joints: [...merged.values()] };
+      const nextPose: IAutoMoviePose = {
+        ...body.pose,
+        joints: [...merged.values()],
+      };
       body.pose = nextPose;
       body.bones = body.rig.resolve!(nextPose);
     }

@@ -9,7 +9,8 @@ export function playback(
   elapsed: number,
 ): ReturnType<IAutoMovieCompilerFilm["playback"]> {
   const [start, end] = clock.interval;
-  const grid: IPreparedFrameClock | null = clock.grid && prepareFrameClock(clock.grid.rate);
+  const grid: IPreparedFrameClock | null = clock.grid &&
+    prepareFrameClock(clock.grid.rate);
   const span: number = end - start;
   // Detect overflow of the transport span subtraction.
   if (
@@ -17,14 +18,17 @@ export function playback(
     span === Infinity ||
     clock.second < start ||
     clock.second > end ||
-    (clock.placed !== undefined && (clock.placed < start || clock.placed > clock.second)) ||
+    (clock.placed !== undefined &&
+      (clock.placed < start ||
+      clock.placed > clock.second)) ||
     clock.rate <= 0 ||
     elapsed < 0 ||
     (clock.grid && !grid)
   )
     return refuse("film.playback", "clock", ["clock"], clock, "A bounded clock with a positive rate",
       "The transport cannot advance on this interval.", "Check interval, cursor, grid and elapsed seconds.");
-  const reached: number = clock.second + (clock.playing ? elapsed * clock.rate : 0);
+  const reached: number = clock.second +
+    (clock.playing ? elapsed * clock.rate : 0);
   // Detect overflow of the scaled transport advance.
   if (Math.abs(reached) === Infinity)
     return refuse("film.playback", "clock", ["elapsedWallSeconds"], elapsed, "Finite transport time",
@@ -32,12 +36,17 @@ export function playback(
   if (reached >= end && (clock.mode === "once" || !clock.playing))
     return { success: true, value: { next: { ...clock, second: end, playing: false }, second: end, side: "left" } };
   const wrapped: boolean = reached >= end;
-  const cursor: number = wrapped ? start + (reached - start) % (end - start) : reached;
-  const floor: number = wrapped ? start : clock.placed ?? clock.second;
+  const cursor: number = wrapped
+    ? start + (reached - start) % (end - start)
+    : reached;
+  const floor: number = wrapped ? start : (clock.placed ?? clock.second);
   let second: number = cursor;
   if (grid && clock.grid) {
     const origin: number = clock.grid.origin;
-    const index: number | null = grid.frames(Math.max(0, cursor - origin), "floor");
+    const index: number | null = grid.frames(
+      Math.max(0, cursor - origin),
+      "floor",
+    );
     if (index === null)
       return refuse("film.playback", "clock", ["grid"], clock.grid, "An addressable frame",
         "The cursor is too far from the grid origin.", "Move the origin closer to the interval.");
@@ -47,7 +56,8 @@ export function playback(
     second = origin > cursor ? floor : Math.max(floor, origin +
       (next !== null && origin + next <= cursor ? next : grid.seconds(index)!));
   }
-  const next: IAutoMovieCompilerFilm.ITransport = grid ?
-    { ...clock, second: cursor, placed: second } : { ...clock, second: cursor };
+  const next: IAutoMovieCompilerFilm.ITransport = grid
+    ? { ...clock, second: cursor, placed: second }
+    : { ...clock, second: cursor };
   return { success: true, value: { next, second } };
 }

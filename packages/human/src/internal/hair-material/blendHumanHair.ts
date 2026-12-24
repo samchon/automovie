@@ -1,4 +1,7 @@
-import type { AutoMovieHumanHairColor, IAutoMovieColor } from "@automovie/interface";
+import type {
+  AutoMovieHumanHairColor,
+  IAutoMovieColor,
+} from "@automovie/interface";
 
 import { HUMAN_HAIR_MIXTURES } from "./HUMAN_HAIR_MIXTURES";
 import type { IHumanHairBlend } from "./IHumanHairBlend";
@@ -12,7 +15,10 @@ import { shareHumanWhiteHair } from "./shareHumanWhiteHair";
  * @param color Hair colour.
  * @param seed Appearance seed that draws the white share.
  */
-export function blendHumanHair(color: AutoMovieHumanHairColor, seed: number): IHumanHairBlend | null {
+export function blendHumanHair(
+  color: AutoMovieHumanHairColor,
+  seed: number,
+): IHumanHairBlend | null {
   const mixture: IHumanHairMixture | undefined = HUMAN_HAIR_MIXTURES[color];
   if (mixture === undefined) return null;
   const base: IAutoMovieColor = humanHairTint(mixture.base);

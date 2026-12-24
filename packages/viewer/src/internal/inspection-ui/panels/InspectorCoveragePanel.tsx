@@ -25,7 +25,9 @@ export function InspectorCoveragePanel(
   const [typed, setTyped] = useState<string>("");
   const path: string = typed.trim();
   function read(): IAutoMovieInspectionDiagnostics | null {
-    return path === "" ? null : props.reports.read(INSPECTOR_REPORTS.diagnostics);
+    return path === ""
+      ? null
+      : props.reports.read(INSPECTOR_REPORTS.diagnostics);
   }
   const packet: IAutoMovieInspectionDiagnostics | null = useSyncExternalStore(
     (listener: () => void): (() => void) =>

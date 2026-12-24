@@ -1,6 +1,6 @@
+import type { IAutoMovieDrawnSurfacePoint } from "../inspection/IAutoMovieDrawnSurfacePoint";
 import type { IAutoMovieInspectionDiagnostics } from "../inspection/IAutoMovieInspectionDiagnostics";
 import type { IAutoMovieInspectionRequest } from "../inspection/IAutoMovieInspectionRequest";
-import type { IAutoMovieDrawnSurfacePoint } from "../inspection/IAutoMovieDrawnSurfacePoint";
 import type { IAutoMovieWholeBodyLandmark } from "../inspection/IAutoMovieWholeBodyLandmark";
 
 /**

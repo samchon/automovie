@@ -1,4 +1,8 @@
-import type { AutoMovieStagingFindingKind, IAutoMovieCompilerRegistry, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  AutoMovieStagingFindingKind,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import type {
   AutoMovieKinematicsApproachLaying,
   AutoMovieKinematicsBaseChecking,
@@ -30,7 +34,11 @@ import type {
   AutoMovieKinematicsStretchOrder,
   AutoMovieKinematicsTreeSweep,
 } from "@automovie/kinematics";
-import type { AutoMoviePhysicsFlight, AutoMoviePhysicsLooseSimulation, AutoMoviePhysicsWaySearch } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsFlight,
+  AutoMoviePhysicsLooseSimulation,
+  AutoMoviePhysicsWaySearch,
+} from "@automovie/physics";
 
 /**
  * The services that one compilation calls, bound to its request.
@@ -88,7 +96,9 @@ export namespace IPasses {
   export type IFinding = IAutoMovieCompilerRegistry.IRelative<AutoMovieStagingFindingKind>;
 
   /** A service whose answers are kept, each under the name of what it belongs to. */
-  export type IRecorded<Service> = Service extends (props: infer Props) => IAutoMovieStagingResult<infer Value, infer Fallback>
+  export type IRecorded<Service> = Service extends (
+    props: infer Props,
+  ) => IAutoMovieStagingResult<infer Value, infer Fallback>
     ? (unit: string, props: Props) => IAutoMovieStagingResult<Value, Fallback>
     : never;
 }

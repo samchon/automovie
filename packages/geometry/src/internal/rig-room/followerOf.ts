@@ -30,13 +30,25 @@ export function followerOf(
 ): IRigFollow | null {
   if (!followersOf(coupling).includes(follower)) return null;
   if (coupling.type === "table") {
-    const { value, falling, growing }: IRigRow = readRigRow(coupling.rows, 2, values[coupling.leader]!, 1);
+    const { value, falling, growing }: IRigRow = readRigRow(
+      coupling.rows,
+      2,
+      values[coupling.leader]!,
+      1,
+    );
     return { value, slopes: [{ leader: coupling.leader, falling, growing }] };
   }
-  if (coupling.type === "rod") return followRod(coupling, values[coupling.leader]!);
+  if (coupling.type === "rod")
+    return followRod(coupling, values[coupling.leader]!);
   if (coupling.type === "swing") {
     const { ball } = coupling;
-    return followSwing(rig, coupling, values[ball]!, values[ball + 1]!, step === null ? [0, 0] : [step[ball]!, step[ball + 1]!]);
+    return followSwing(
+      rig,
+      coupling,
+      values[ball]!,
+      values[ball + 1]!,
+      step === null ? [0, 0] : [step[ball]!, step[ball + 1]!],
+    );
   }
   if (coupling.type !== "sum") return null;
   const { coordinates, factors, most } = coupling;

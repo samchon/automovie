@@ -57,7 +57,9 @@ export namespace AutoMovieKinematicsValueOrder {
    *
    * It needs no pose. The cost grows with the kept values.
    */
-  export function order(props: IProps): IAutoMovieStagingResult<readonly IStep[], readonly IStep[]> {
+  export function order(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IStep[], readonly IStep[]> {
     return orderValues(props);
   }
 }

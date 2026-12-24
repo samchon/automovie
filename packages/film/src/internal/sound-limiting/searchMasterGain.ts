@@ -1,8 +1,3 @@
-/** A tenth of the finest step that a loudness meter shows, in LU. */
-const PRECISION_LU: number = 0.01;
-/** A gain step that no loudness meter can tell, in dB. */
-const FINEST_STEP_DB: number = 0.001;
-
 /**
  * Find the gain in dB that brings a limited mix to its loudness.
  *
@@ -38,7 +33,8 @@ export function searchMasterGain(
     const secant: number =
       near.gain + near.miss * (far.gain - near.gain) / (near.miss - far.miss);
     const inside: boolean =
-      Math.abs(secant - near.gain) < width && Math.abs(secant - far.gain) < width;
+      Math.abs(secant - near.gain) < width &&
+        Math.abs(secant - far.gain) < width;
     const next: IPoint = attempt(
       inside && width <= before / 2 ? secant : (near.gain + far.gain) / 2,
     );
@@ -58,6 +54,11 @@ export function searchMasterGain(
     return Math.abs(best.miss) <= PRECISION_LU;
   }
 }
+/** A tenth of the finest step that a loudness meter shows, in LU. */
+const PRECISION_LU: number = 0.01;
+
+/** A gain step that no loudness meter can tell, in dB. */
+const FINEST_STEP_DB: number = 0.001;
 
 interface IPoint {
   readonly gain: number;

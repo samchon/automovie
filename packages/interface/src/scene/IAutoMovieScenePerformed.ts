@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
 import type { IAutoMovieMotionPerformance } from "../motion";
 
 /** A scene whose movement is a performance. The performance owns its environment. */

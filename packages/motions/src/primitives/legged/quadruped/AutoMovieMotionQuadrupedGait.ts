@@ -80,7 +80,10 @@ export namespace AutoMovieMotionQuadrupedGait {
   };
 
   /** Specify the gait shape and phasing independently of the measured clock. */
-  export interface IWalk extends Omit<IAutoMovieGaitTable.IGait<AutoMovieQuadrupedLimb>, "change"> {
+  export interface IWalk extends Omit<
+    IAutoMovieGaitTable.IGait<AutoMovieQuadrupedLimb>,
+    "change"
+  > {
     /** Metres at the withers of the animal whose clock the rows are. */
     reference: number;
     follow: ITable["follow"];
@@ -111,13 +114,15 @@ export namespace AutoMovieMotionQuadrupedGait {
         trot: {
           ...pose,
           phases: { leftFore: 0, rightFore: 0.5, leftHind: 0.5, rightHind: 0 },
-          rows: [{
-            speed: 2.69,
-            stride: 0.57,
-            stance: 0.23,
-            hindStance: 0.21,
-            deviation: 0,
-          }],
+          rows: [
+            {
+              speed: 2.69,
+              stride: 0.57,
+              stance: 0.23,
+              hindStance: 0.21,
+              deviation: 0,
+            },
+          ],
         },
       },
       reference,

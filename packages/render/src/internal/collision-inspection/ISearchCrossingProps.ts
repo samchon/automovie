@@ -4,8 +4,10 @@ import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
 import type { IPosedSurface } from "./IPosedSurface";
 
 /** Two drawn surfaces of which one at least bounds no solid. */
-export interface ISearchCrossingProps
-  extends Pick<IFindCollisionWitnessProps, "allowance" | "budget" | "observeAllowed"> {
+export interface ISearchCrossingProps extends Pick<
+  IFindCollisionWitnessProps,
+  "allowance" | "budget" | "observeAllowed"
+> {
   /** One part of the pair. */
   readonly first: ISearchCrossingProps.IPart;
 

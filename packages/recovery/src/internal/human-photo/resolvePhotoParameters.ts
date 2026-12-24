@@ -14,7 +14,11 @@ export function resolvePhotoParameters<Estimate>(
 ): IAutoMovieResult<Photo.IPreview<Estimate>, IAutoMovieHumanError, Photo.IPreview<Estimate> | null> {
   function preview(author: Photo.IAdmission): Photo.IPreview<Estimate> {
     const { parameters } = author;
-    return { parameters, author, measures: human.AutoMovieHumanBodyAnatomy.resolve(parameters) };
+    return {
+      parameters,
+      author,
+      measures: human.AutoMovieHumanBodyAnatomy.resolve(parameters),
+    };
   }
   let checked: IAutoMovieResult<Photo.IAdmission, IAutoMovieHumanError, Photo.IAdmission | null>;
   if (typeof input === "string")
@@ -29,5 +33,8 @@ export function resolvePhotoParameters<Estimate>(
   }
   return checked.success
     ? { ...checked, value: preview(checked.value) }
-    : { ...checked, value: checked.value === null ? null : preview(checked.value) };
+    : {
+        ...checked,
+        value: checked.value === null ? null : preview(checked.value),
+      };
 }

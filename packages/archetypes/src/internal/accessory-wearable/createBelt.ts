@@ -15,10 +15,6 @@ import { ACCESSORY_UNITS } from "./ACCESSORY_UNITS";
 import { BELT_COLORS } from "./BELT_COLORS";
 import { beltBuckle } from "./beltBuckle";
 
-type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
-type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * An open belt lying flat along X on Y zero, its buckle at the `+X` end and its
  * tongue toward `-X`.
@@ -227,3 +223,7 @@ export function createBelt(
     },
   };
 }
+type Dimension = AutoMovieArchetypeAccessoryWearable.Dimension;
+type Amount = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

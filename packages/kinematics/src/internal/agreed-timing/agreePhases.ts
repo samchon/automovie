@@ -1,13 +1,13 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import { commonDuration } from "../path-timing/commonDuration";
 import type { IDurationDomain } from "../path-timing/IDurationDomain";
+import { commonDuration } from "../path-timing/commonDuration";
 import type { IPerformanceCall } from "../performance/IPerformanceCall";
 import type { IPhaseRequest } from "../performance/IPhaseRequest";
 import { paceTransport } from "../performance/paceTransport";
@@ -36,7 +36,9 @@ export function agreePhases(
     readonly boundaries: number[];
   }
 
-  const order: readonly string[] = roles[0]!.law.props.phases.map((phase) => phase.name);
+  const order: readonly string[] = roles[0]!.law.props.phases.map(
+    (phase) => phase.name,
+  );
   const names: Set<string> = new Set(order);
   const members: IMeasured[] = [];
   const errors: Registry.IRelative<string>[] = [];
@@ -53,33 +55,63 @@ export function agreePhases(
     const start: number = starts.get(role.call)!;
     const sizes = phaseSizes(role.call, props, lengths);
     const parameters: IPhaseRequest["parameters"] = role.call === call
-      ? request.parameters : peerParameters(role.call);
+      ? request.parameters
+      : peerParameters(role.call);
     const phases: Array<typeof props.phases[number]> = [];
     for (const [i, phase] of props.phases.entries()) {
       const { length } = phase;
-      if (lengths && Object.hasOwn(lengths, phase.name) && lengths[phase.name] !== undefined)
+      if (
+        lengths &&
+        Object.hasOwn(lengths, phase.name) &&
+        lengths[phase.name] !== undefined
+      )
         phases.push({ ...phase, length: lengths[phase.name]! });
       else if (typeof length !== "number" && length.type === "until" &&
           length.after !== undefined && typeof length.after !== "number") {
         // The delay is relative to the later of the opening and the cue.
         // Measure it independently of either instant and keep it in the clock.
-        const after: ReturnType<typeof measurePhase> = measurePhase(length.after, 0, { start, parameters, ...sizes }, true);
+        const after: ReturnType<typeof measurePhase> = measurePhase(
+          length.after,
+          0,
+          { start, parameters, ...sizes },
+          true,
+        );
         if (typeof after !== "number") return motionFailure("motion.phase", after, phase.name,
           "an independent delay", "The delay needs an unavailable timing input.",
           ["roles", role.name, "props", "phases", i, "length", "after"]);
         phases.push({ ...phase, length: { ...length, after } });
       } else phases.push(phase);
     }
-    const sequence = paceTransport({ ...props, phases }, () => role.call.transport);
-    const input: IPhaseRequest = { ...request, ...sizes, start, parameters, sequence };
-    const measured: ReturnType<typeof clock> = clock(context, { type: "content", input });
+    const sequence = paceTransport(
+      { ...props, phases },
+      () => role.call.transport,
+    );
+    const input: IPhaseRequest = {
+      ...request,
+      ...sizes,
+      start,
+      parameters,
+      sequence,
+    };
+    const measured: ReturnType<typeof clock> = clock(context, {
+      type: "content",
+      input,
+    });
     if (!measured.success) {
       for (const error of measured.errors)
         errors.push({ ...error, segments: ["roles", role.name, "props", ...error.segments] });
       continue;
     }
-    members.push({ role, input, plan: measured.value, spans: [], boundaries: [0],
-      instants: new Map(measured.value.instants.map((a) => [a.name, a.filmSecond])) });
+    members.push({
+      role,
+      input,
+      plan: measured.value,
+      spans: [],
+      boundaries: [0],
+      instants: new Map(
+        measured.value.instants.map((a) => [a.name, a.filmSecond]),
+      ),
+    });
   }
   if (errors.length) return { success: false, value: null, errors };
 
@@ -97,15 +129,29 @@ export function agreePhases(
         if (length.type === "at" || length.type === "beat") {
           pinned = true;
           least = target - opening;
-        } else if ((length.type === "film" || length.type === "until") && opening !== instants.get(name)) {
-          const after: number = length.type === "until" && typeof length.after === "number" ? length.after : 0;
+        } else if (
+          (length.type === "film" ||
+          length.type === "until") &&
+          opening !== instants.get(name)
+        ) {
+          const after: number = length.type === "until" && typeof length.after === "number"
+            ? length.after
+            : 0;
           least = Math.max(after, target - opening);
         }
       }
       const { blocked } = role.law;
-      const domain: IDurationDomain | null = phaseDomain(offset, least, pinned,
-        blocked && Object.hasOwn(blocked, name) ? blocked[name] : undefined);
-      if (!domain || (domain.maximum !== undefined && domain.maximum < domain.minimum))
+      const domain: IDurationDomain | null = phaseDomain(
+        offset,
+        least,
+        pinned,
+        blocked && Object.hasOwn(blocked, name) ? blocked[name] : undefined,
+      );
+      if (
+        !domain ||
+        (domain.maximum !== undefined &&
+        domain.maximum < domain.minimum)
+      )
         return motionFailure("motion.phase", !domain ? "timing" : "participant", name,
           "a representable duration within the role's limits",
           "This phase cannot reach its required end.", ["roles", role.name, "props", "phases", i]);
@@ -114,16 +160,22 @@ export function agreePhases(
     const common: ReturnType<typeof commonDuration> = commonDuration(domains);
     if (!common.success) {
       const role: string = members[common.index]!.role.name;
-      return motionFailure("motion.phase", common.type === "input" ? "parameter" : "participant", name,
+      return motionFailure(
+        "motion.phase",
+        common.type === "input" ? "parameter" : "participant",
+        name,
         "a common admissible length",
-        "The required span violates a role's duration domain.", ["roles", role, "blocked", name]);
+        "The required span violates a role's duration domain.",
+        ["roles", role, "blocked", name],
+      );
     }
     const next: number = end + common.value;
     for (const { role, input, spans, boundaries, instants } of members) {
       const local: number = next - input.start;
       const span: number = i === 0 ? local : common.value;
       const { length } = input.sequence.phases[i]!;
-      if (typeof length !== "number" && (length.type === "at" || length.type === "beat") &&
+      if (typeof length !== "number" && (length.type === "at" ||
+        length.type === "beat") &&
           local !== instants.get(order[i + 1] ?? "end"))
         return motionFailure("motion.phase", "uncertain", name, "the pinned action second",
           "The selected film instant moved a pin.", ["roles", role.name, "props", "phases", i]);

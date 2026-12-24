@@ -2,9 +2,6 @@ import { overflowsBinary64 } from "../../binary64/overflowsBinary64";
 import type { IIncrementalLdlFactor } from "../../dense-linear-algebra/IIncrementalLdlFactor";
 import type { IActiveSetLdpResult } from "./IActiveSetLdpResult";
 
-const PRIMAL_TOL: number = 1e-11;
-const DUAL_TOL: number = 1e-12;
-
 /**
  * Solve the strictly convex active-set inequality QP subproblem
  * `min_h 0.5 (h - hUnc)^T (L L^T) (h - hUnc)` subject to `C_free h + c <= 0`
@@ -60,8 +57,7 @@ export function solveActiveSetLdp(
     for (let p: number = 0; p < m; ++p) dot += row[free[p]!]! * hUnc[p]!;
     const margin: number = -(c[i]! + dot);
     // Detects own arithmetic overflow.
-    if (overflowsBinary64(margin))
-      return { status: "infeasible", pivots: 0 };
+    if (overflowsBinary64(margin)) return { status: "infeasible", pivots: 0 };
     rhs[i] = margin;
     if (margin < -PRIMAL_TOL) anyViolated = true;
   }
@@ -115,8 +111,7 @@ export function solveActiveSetLdp(
         s -= choleskyLower[offR + k]! * rowsM[rowBase + k]!;
       const val: number = s / choleskyLower[offR + r]!;
       // Detects own arithmetic overflow.
-      if (overflowsBinary64(val))
-        return { status: "infeasible", pivots: 0 };
+      if (overflowsBinary64(val)) return { status: "infeasible", pivots: 0 };
       rowsM[rowBase + r] = val;
     }
     let normSq: number = 0;
@@ -125,8 +120,7 @@ export function solveActiveSetLdp(
       normSq += vr * vr;
     }
     // Detects own arithmetic overflow.
-    if (overflowsBinary64(normSq))
-      return { status: "infeasible", pivots: 0 };
+    if (overflowsBinary64(normSq)) return { status: "infeasible", pivots: 0 };
     if (normSq === 0) {
       if (!isSoft && rhs[i]! < -PRIMAL_TOL)
         return { status: "infeasible", pivots: 0 };
@@ -157,7 +151,10 @@ export function solveActiveSetLdp(
   const ws: number[] = [mostViolated];
   const lam: number[] = [0];
   inWs[mostViolated] = 1;
-  ldl.addRow(rowsM.subarray(mostViolated * m, (mostViolated + 1) * m), softSlack);
+  ldl.addRow(
+    rowsM.subarray(mostViolated * m, (mostViolated + 1) * m),
+    softSlack,
+  );
 
   let pivots: number = 0;
   while (pivots < limit) {
@@ -278,3 +275,6 @@ export function solveActiveSetLdp(
 
   return { status: "infeasible", pivots };
 }
+const PRIMAL_TOL: number = 1e-11;
+
+const DUAL_TOL: number = 1e-12;

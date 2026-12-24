@@ -2,9 +2,6 @@ import type { IComfortPart } from "../motion-measuring/IComfortPart";
 import type { IPoseEase } from "./IPoseEase";
 import type { IPoseProblem } from "./IPoseProblem";
 
-/** Unit of a coordinate below which it stands at its value of least cost. */
-const AT_BEST: number = 1e-9;
-
 /**
  * Make one square of the cost of each unknown at a pose.
  *
@@ -16,12 +13,19 @@ const AT_BEST: number = 1e-9;
  *
  * @param values The value of each unknown that is a coordinate, in its own unit.
  */
-export function easeWeights(freedoms: readonly IPoseProblem.IFreedom[], values: Float64Array, departure: Float64Array): IPoseEase {
+export function easeWeights(
+  freedoms: readonly IPoseProblem.IFreedom[],
+  values: Float64Array,
+  departure: Float64Array,
+): IPoseEase {
   const weights: Float64Array = new Float64Array(freedoms.length);
   const offsets: Float64Array = new Float64Array(freedoms.length);
   const bends: Float64Array = new Float64Array(freedoms.length);
   let sum: number = 0;
-  freedoms.forEach(({ cost, comfort, scale }: IPoseProblem.IFreedom, unknown: number): void => {
+  freedoms.forEach((
+    { cost, comfort, scale }: IPoseProblem.IFreedom,
+    unknown: number,
+  ): void => {
     const away: number = departure[unknown]!;
     sum += cost * away * away;
     weights[unknown] = cost;
@@ -46,3 +50,6 @@ export function easeWeights(freedoms: readonly IPoseProblem.IFreedom[], values: 
   });
   return { cost: sum, weights, offsets, bends };
 }
+
+/** Unit of a coordinate below which it stands at its value of least cost. */
+const AT_BEST: number = 1e-9;

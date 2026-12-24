@@ -23,7 +23,12 @@ export function soundWaveform(
       Math.floor((frames * (x + 1)) / width),
     );
     let amplitude: number = 0;
-    for (let at: number = from * channels; at < Math.min(to, frames) * channels; ++at)
+    for (
+      let at: number = from *
+      channels;
+      at < Math.min(to, frames) * channels;
+      ++at
+    )
       amplitude = Math.max(amplitude, Math.abs(pcm[at]!));
     const radius: number = Math.round(amplitude * Math.max(0, height / 2 - 2));
     for (

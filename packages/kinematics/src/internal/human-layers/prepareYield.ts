@@ -1,9 +1,6 @@
 import { AutoMovieGeometryMotionSampling as Sampling } from "@automovie/geometry";
 import type { IAutoMovieMotionInterval } from "@automovie/interface";
 
-/** Seconds over which unrest dies down before a movement and returns after it. Authored. */
-const RAMP: number = 0.5;
-
 /**
  * Prepare how much of an unrest is there while an action claims its part: 0
  * over every claimed span, and 1 again half a second away from them.
@@ -17,7 +14,9 @@ export function prepareYield(claims: readonly IAutoMovieMotionInterval[]): {
   const spans: IAutoMovieMotionInterval[] = [];
   for (const { start, end } of [...claims].sort((a, b) => a.start - b.start)) {
     const last: IAutoMovieMotionInterval | undefined = spans.at(-1);
-    if (last && start <= last.end) spans[spans.length - 1] = { start: last.start, end: Math.max(last.end, end) };
+    if (last && start <= last.end)
+      spans[spans.length -
+      1] = { start: last.start, end: Math.max(last.end, end) };
     else spans.push({ start, end });
   }
   const { share } = Sampling.prepareMinimumJerk();
@@ -28,9 +27,13 @@ export function prepareYield(claims: readonly IAutoMovieMotionInterval[]): {
       let present: number = 1;
       for (const { start, end } of spans) {
         if (start - RAMP > second) break;
-        if (second < end + RAMP) present *= second < start ? share((start - second) / RAMP) : share((second - end) / RAMP);
+        if (second < end + RAMP)
+          present *= second < start ? share((start - second) / RAMP) : share((second - end) / RAMP);
       }
       return present;
     },
   };
 }
+
+/** Seconds over which unrest dies down before a movement and returns after it. Authored. */
+const RAMP: number = 0.5;

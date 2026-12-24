@@ -12,9 +12,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeHammerThrow.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * A metal head on the floor with its wire upright and a two-hand handle: a grip
  * across the top, held by a brace from either end to the loop at the wire's end.
@@ -125,3 +122,6 @@ export function declareHammerThrow(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHammerThrow.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

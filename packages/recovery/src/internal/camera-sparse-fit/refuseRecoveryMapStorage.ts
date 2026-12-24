@@ -4,9 +4,9 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { estimateRecoveryMapStorage } from "./estimateRecoveryMapStorage";
 import type { IRecoveryMapSize } from "./IRecoveryMapSize";
 import type { IRecoveryMapStorage } from "./IRecoveryMapStorage";
+import { estimateRecoveryMapStorage } from "./estimateRecoveryMapStorage";
 
 /**
  * Compare the matrices of one joint fit with the caller's memory limits before
@@ -18,9 +18,14 @@ export function refuseRecoveryMapStorage(
   size: IRecoveryMapSize,
   budget: IAutoMovieRecoveryCameraMapBudget,
 ): IAutoMovieResult.IFailure<null, IAutoMovieRecoveryError.ICameraBudget> | undefined {
-  const { design, elimination, factor, total }: IRecoveryMapStorage = estimateRecoveryMapStorage(size);
+  const { design, elimination, factor, total }: IRecoveryMapStorage = estimateRecoveryMapStorage(
+    size,
+  );
   for (const [field, required] of [
-    ["maxLinearEntries", Math.max(design, elimination, factor) / Float64Array.BYTES_PER_ELEMENT],
+    [
+      "maxLinearEntries",
+      Math.max(design, elimination, factor) / Float64Array.BYTES_PER_ELEMENT,
+    ],
     ["maxResidentLinearEntries", total / Float64Array.BYTES_PER_ELEMENT],
   ] as const) {
     const limit: number | undefined = budget[field];

@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeAxillaryCrutch } from "../../models/props/equipment/AutoMovieArchetypeAxillaryCrutch";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { touching } from "../contact-surfaces/touching";
@@ -17,11 +18,17 @@ export function createAxillaryCrutchArchetype(
   AutoMovieArchetypeAxillaryCrutch.Dimension
 > {
   const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum",
-    unit: "m", source: "Measured support component.",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
+    source: "Measured support component.",
   } as const;
   const published = statedOrPublished<AutoMovieArchetypeAxillaryCrutch.Dimension>(
-    AXILLARY_CRUTCH_BANDS, AXILLARY_CRUTCH_UNITS, params,
+    AXILLARY_CRUTCH_BANDS,
+    AXILLARY_CRUTCH_UNITS,
+    params,
   );
   const length = { dimension: "length" } as const;
   const diameter = { dimension: "diameter" } as const;

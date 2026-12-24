@@ -32,14 +32,27 @@ export function deriveHumanTongueSlides(
   const motions: Map<string, IAutoMovieJointMotion> = new Map();
   for (const { channel, rotation, residual } of jaws) {
     if (Math.hypot(...residual) <= SIGNIFICANT_SHIFT) continue;
-    const [x, y, z, w]: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(rotation, jaw);
+    const [x, y, z, w]: AutoMovieQuaternionTuple = humanSkeletonMathMultiply(
+      rotation,
+      jaw,
+    );
     const shift = humanSkeletonMathRotate([-x, -y, -z, w], residual);
-    const translation: IAutoMovieVector3 = { x: shift[0], y: shift[1], z: shift[2] };
+    const translation: IAutoMovieVector3 = {
+      x: shift[0],
+      y: shift[1],
+      z: shift[2],
+    };
     for (const axis of ["x", "y", "z"] as const) {
       min[axis] += Math.min(0, translation[axis]);
       max[axis] += Math.max(0, translation[axis]);
     }
-    motions.set(channel, { joint: "tongueBase", flexion: 0, abduction: 0, twist: 0, translation });
+    motions.set(channel, {
+      joint: "tongueBase",
+      flexion: 0,
+      abduction: 0,
+      twist: 0,
+      translation,
+    });
   }
   return { motions, range: { min, max } };
 }

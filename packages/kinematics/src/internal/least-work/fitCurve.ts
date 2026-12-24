@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ICurveKnot } from "./ICurveKnot";
 import { chainCurves } from "./chainCurves";
@@ -29,14 +32,28 @@ export function fitCurve(
 ): IAutoMovieStagedCurve | string {
   const pieces: IAutoMovieStagedCurve[] = [];
   let near: readonly number[] | null = null;
-  const look = (second: number, side: AutoMovieCompilerSide): ICurveKnot | string => {
+  const look = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): ICurveKnot | string => {
     const found: ICurveKnot | string = read(second, side);
-    if (typeof found === "string" || kind !== "attitude" || near === null) return found;
-    if (near.reduce((sum: number, one: number, c: number): number => sum + one * found.value[c]!, 0) >= 0) return found;
-    const turned = (numbers: readonly number[]): number[] => numbers.map((one: number): number => -one);
+    if (typeof found === "string" || kind !== "attitude" || near === null)
+      return found;
+    if (
+      near.reduce((sum: number, one: number, c: number): number => sum + one * found.value[c]!, 0) >=
+      0
+    )
+      return found;
+    const turned = (numbers: readonly number[]): number[] => numbers.map(
+      (one: number): number => -one,
+    );
     return { second, value: turned(found.value), rate: turned(found.rate) };
   };
-  const lay = (from: ICurveKnot, end: number, side: AutoMovieCompilerSide): string | null => {
+  const lay = (
+    from: ICurveKnot,
+    end: number,
+    side: AutoMovieCompilerSide,
+  ): string | null => {
     near = from.value;
     const middle: ICurveKnot | string = look((from.second + end) / 2, "right");
     if (typeof middle === "string") return middle;
@@ -47,17 +64,21 @@ export function fitCurve(
     const piece: IAutoMovieStagedCurve = knotCurve(kind, [from, to]);
     let fits: boolean = true;
     for (const share of [1 / 4, 1 / 2, 3 / 4]) {
-      const at: ICurveKnot | string = share === 1 / 2 ? middle : look(from.second + share * (end - from.second), "right");
+      const at: ICurveKnot | string = share === 1 / 2
+        ? middle
+        : look(from.second + share * (end - from.second), "right");
       if (typeof at === "string") return at;
       const { value }: ICurveKnot = readKnot(piece, at.second, "right");
-      fits &&= Math.hypot(...value.map((one: number, c: number): number => one - at.value[c]!)) <= SHARE * tolerance;
+      fits &&=
+        Math.hypot(...value.map((one: number, c: number): number => one - at.value[c]!)) <= SHARE * tolerance;
     }
     if (fits) {
       pieces.push(piece);
       near = to.value;
       return null;
     }
-    if (end - from.second <= shortest) return `It changes too fast around ${from.second} s to be written within ${tolerance}.`;
+    if (end - from.second <= shortest)
+      return `It changes too fast around ${from.second} s to be written within ${tolerance}.`;
     return lay(from, middle.second, "left") ?? lay({ ...middle }, end, side);
   };
 

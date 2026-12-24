@@ -6,7 +6,9 @@
  * passage square to the opening, between the leaf and the edge it latches to.
  * It is zero while the leaf still crosses the whole opening.
  */
-export interface IAutoMovieModelSwingClearance<Dimension extends string = string> {
+export interface IAutoMovieModelSwingClearance<
+  Dimension extends string = string,
+> {
   readonly type: "swing-clearance";
 
   /** Positive width of the leaf and its opening in metres. */

@@ -9,7 +9,10 @@ export namespace AutoMovieFilmRenderNode {
   }
 
   /** Name of the viewer mesh drawing the particles of one effect. */
-  export function autoMovieEffectNodeName(zone: string, effect: string): string {
+  export function autoMovieEffectNodeName(
+    zone: string,
+    effect: string,
+  ): string {
     return `effect:${zone}:${effect}`;
   }
 

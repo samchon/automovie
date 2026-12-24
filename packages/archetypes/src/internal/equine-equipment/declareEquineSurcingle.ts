@@ -1,9 +1,8 @@
-import type { IEquineTackProps } from "./IEquineTackProps";
-
 import type { IBarRow } from "../vehicle-structures/IBarRow";
 import { declareBars } from "../vehicle-structures/declareBars";
 import { EQUINE_HARNESS_SIDES } from "./EQUINE_HARNESS_SIDES";
 import type { IEquineTackForm } from "./IEquineTackForm";
+import type { IEquineTackProps } from "./IEquineTackProps";
 import { placeEquineBack } from "./placeEquineBack";
 import { placeEquineFlank } from "./placeEquineFlank";
 
@@ -12,7 +11,9 @@ import { placeEquineFlank } from "./placeEquineFlank";
  * and the back pad behind it, which a vaulter kneels, stands and sits astride
  * on.
  */
-export function declareEquineSurcingle(d: IEquineTackProps<"surcingle">): IEquineTackForm {
+export function declareEquineSurcingle(
+  d: IEquineTackProps<"surcingle">,
+): IEquineTackForm {
   const { thick, length, width } = d.pad;
   const { rise, length: grip } = d.handle;
   const { radius, segments } = d;

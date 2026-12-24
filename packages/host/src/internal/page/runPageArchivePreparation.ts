@@ -5,8 +5,8 @@ import { addAbortListener } from "node:events";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import * as path from "node:path";
 
-import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
 import type { IPageArchiveOutcome } from "./IPageArchiveOutcome";
+import type { IPageArchivePreparationProps } from "./IPageArchivePreparationProps";
 import { abortedPageArchivePreparation } from "./abortedPageArchivePreparation";
 import { bundlePageArchivePreparation } from "./bundlePageArchivePreparation";
 import { trimCacheFolder } from "./trimCacheFolder";
@@ -43,7 +43,8 @@ export async function runPageArchivePreparation(
     text = cached;
   } else {
     try {
-      text = await bundlePageArchivePreparation(props.esbuild, resolvedRoot, entryFile, props.prepares, REPORT);
+      text =
+        await bundlePageArchivePreparation(props.esbuild, resolvedRoot, entryFile, props.prepares, REPORT);
       if (props.signal?.aborted) return abortedPageArchivePreparation();
       props.bundleCache?.set(cacheKey, text);
     } catch (error) {
@@ -54,7 +55,8 @@ export async function runPageArchivePreparation(
     await writeFile(bundle, text);
     if (props.signal?.aborted) return abortedPageArchivePreparation();
     const outcome: IPageArchiveOutcome = await run(props, bundle);
-    if (props.stages !== undefined) await trimCacheFolder(props.stages, STAGE_BYTES);
+    if (props.stages !== undefined)
+      await trimCacheFolder(props.stages, STAGE_BYTES);
     return outcome;
   } finally {
     await rm(bundle, { force: true });
@@ -149,8 +151,7 @@ async function run(
                 `preparation exited with ${signal ?? code}` +
                 (reason === null ? "" : `: ${reason}`),
             });
-          }
-          else resolve(report(stdout.join("")));
+          } else resolve(report(stdout.join("")));
         },
       );
       // A crashing child closes stdin. Its close event owns settlement.
@@ -172,7 +173,9 @@ function readReport(stdout: string): string | undefined {
 /** The error the child reported before it exited; null when it died without one. */
 function readFailure(stdout: string): string | null {
   try {
-    const { failure }: { failure?: unknown } = JSON.parse(readReport(stdout) ?? "{}");
+    const { failure }: { failure?: unknown } = JSON.parse(
+      readReport(stdout) ?? "{}",
+    );
     return typeof failure === "string" ? failure : null;
   } catch {
     return null;

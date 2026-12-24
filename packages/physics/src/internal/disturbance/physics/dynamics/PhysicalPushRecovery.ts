@@ -18,7 +18,6 @@ export namespace PhysicalPushRecovery {
     large: boolean;
   }
 
-
   /** This controller's update period and the reference controller's. */
   export interface IPeriods {
     /** This controller's update period, seconds. */
@@ -27,7 +26,6 @@ export namespace PhysicalPushRecovery {
     /** The reference controller's period, seconds, timing the safe window. */
     period: number;
   }
-
 
   /** The input of `prepareDoubleSupport`'s update. */
   export interface IDoubleSupportInput {
@@ -50,7 +48,6 @@ export namespace PhysicalPushRecovery {
     feet: readonly PhysicalPlanarPolygon.IPoint[];
   }
 
-
   /** The result of `prepareDoubleSupport`'s update. */
   export interface IDoubleSupportResult {
     /** The module's next state. */
@@ -60,7 +57,6 @@ export namespace PhysicalPushRecovery {
     swing?: number;
   }
 
-
   /** A trial time and the region it qualified on, if it qualified. */
   export interface ISwingTime {
     /** The selected trial time, or the fallback when none qualified. */
@@ -69,7 +65,6 @@ export namespace PhysicalPushRecovery {
     /** The region `time` qualified on, or undefined for the fallback. */
     region: PhysicalPlanarPolygon.IPoint[] | undefined;
   }
-
 
   /** The `input` argument of `singleSupport`. */
   export interface ISingleSupportInput {

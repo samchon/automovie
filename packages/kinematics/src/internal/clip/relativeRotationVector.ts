@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryRotationOperations as Rotation,
   AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRotationOperations as Rotation,
 } from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,

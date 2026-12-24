@@ -29,8 +29,12 @@ type Draw = IAutoMovieModelDraw<Dimension>;
 type Params = Omit<AutoMovieArchetypeArmour.IKindParams<Kind>, "kind">;
 
 const LENGTH = {
-  required: true, minimum: 0, maximum: null, open: "minimum",
-  unit: "m", source: "Positive shell and wearer measurements in metres.",
+  required: true,
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  source: "Positive shell and wearer measurements in metres.",
 } as const;
 
 const MEASURES: Record<Kind, readonly Measure[]> = {
@@ -54,17 +58,21 @@ export function createWornArmour(
   const build: Build = { ...ARMOUR_BUILD, ...params.build };
   const fitted = wearer !== undefined || measure !== undefined;
   const names = fitted ? MEASURES[kind] : [];
-  const helmet = kind === "openHelmet" || kind === "closedHelmet" || kind === "brimmedHelmet";
+  const helmet = kind === "openHelmet" ||
+    kind === "closedHelmet" ||
+    kind === "brimmedHelmet";
   const options = Object.fromEntries<IAutoMovieModelOption<Dimension>>(
     Object.entries<Partial<Record<Dimension, number>>>(ARMOUR_MODELS[kind]).map(
       ([name, record]) => [
         name,
         {
-          figures: fitted ? {
-            mass: record.mass,
-            ...(kind === "mail" ? { height: record.height } : {}),
-            ...(kind === "brimmedHelmet" ? { depth: record.depth } : {}),
-          } : record,
+          figures: fitted
+            ? {
+                mass: record.mass,
+                ...(kind === "mail" ? { height: record.height } : {}),
+                ...(kind === "brimmedHelmet" ? { depth: record.depth } : {}),
+              }
+            : record,
           ...(!fitted && record.depth === undefined ? { limits: { depth: LENGTH } } : {}),
         },
       ],

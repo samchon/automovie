@@ -20,7 +20,11 @@ type Supports = readonly NonNullable<ReturnType<typeof readSupport>>[];
  */
 export namespace balanceSample {
   /** Metres by which the capture point lies outside, null without a support or height. */
-  export function capture(center: Vector, velocity: Vector, supports: Supports): number | null {
+  export function capture(
+    center: Vector,
+    velocity: Vector,
+    supports: Supports,
+  ): number | null {
     return outside(center, supports, (floor) => {
       const captured = Balance.resolveCapturePoint({ center, velocity, floor });
       return captured.success ? captured.value.capturePoint : null;
@@ -28,16 +32,30 @@ export namespace balanceSample {
   }
 
   /** Metres by which the centre of pressure lies outside, null without a support or height. */
-  export function pressure(center: Vector, acceleration: Vector, supports: Supports): number | null {
+  export function pressure(
+    center: Vector,
+    acceleration: Vector,
+    supports: Supports,
+  ): number | null {
     const load: number = Gravity.STANDARD + acceleration.y;
     return outside(center, supports, (floor) => {
       const lever: number = (center.y - floor) / load;
-      return load > 0 ? { x: center.x - acceleration.x * lever, y: floor, z: center.z - acceleration.z * lever } : null;
+      return load > 0
+        ? {
+            x: center.x - acceleration.x * lever,
+            y: floor,
+            z: center.z - acceleration.z * lever,
+          }
+        : null;
     });
   }
 }
 
-function outside(center: Vector, supports: Supports, at: (floor: number) => Vector | null): number | null {
+function outside(
+  center: Vector,
+  supports: Supports,
+  at: (floor: number) => Vector | null,
+): number | null {
   let points: readonly Vector[];
   if (supports.length === 0) return null;
   if (supports.length === 1) {

@@ -19,10 +19,18 @@ export function prepareRimWhole(
   for (const { particles, names } of rims)
     for (const [i, name] of names.entries()) {
       if (name !== opening) continue;
-      if (names[(i || names.length) - 1] !== opening) begins.push(particles[i]!);
+      if (names[(i ||
+        names.length) -
+        1] !== opening)
+        begins.push(particles[i]!);
       const next: number = (i + 1) % names.length;
       if (names[next] !== opening) ends.push(particles[next]!);
     }
-  return (positions) => ends.every((end) => begins.some((begin) =>
-    [0, 1, 2].every((axis) => positions[3 * end + axis] === positions[3 * begin + axis])));
+  return (positions) => ends.every((end) =>
+    begins.some((begin) =>
+      [0, 1, 2].every(
+        (axis) => positions[3 * end + axis] === positions[3 * begin + axis],
+      ),
+    ),
+  );
 }

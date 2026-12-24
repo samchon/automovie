@@ -1,4 +1,7 @@
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 /** Generated head as the solid that hair stays outside, figure metres. */
 export interface IHumanHairCranium {

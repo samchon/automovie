@@ -28,7 +28,10 @@ export function convexClearance(
   const axis: IGjkEnclosedVector = vector(direction);
   const outer: End = [moving, math.scale(axis, exact(range[1]))];
   const obstacle: End[] = [[fixed, vector({ x: 0, y: 0, z: 0 })]];
-  const radius: IGjkInterval = math.add(exact(moving.radius), exact(fixed.radius));
+  const radius: IGjkInterval = math.add(
+    exact(moving.radius),
+    exact(fixed.radius),
+  );
   // The kernel stops at lower >= floor or upper < floor. The next
   // representable value gives strict separation and inclusive contact.
   const floor: number = readGjkAdjacentDouble(gap, true);
@@ -37,7 +40,11 @@ export function convexClearance(
   const full: Bound = prefix(hit);
   if (full.lower > gap) return null;
   if (full.upper > gap) unresolved(hit, full);
-  const speed: number = math.normUpperExact(direction.x, direction.y, direction.z);
+  const speed: number = math.normUpperExact(
+    direction.x,
+    direction.y,
+    direction.z,
+  );
   while (math.addUpper(safe, -hit) > gjkConvergenceGap / speed) {
     const middle: number = hit / 2 + safe / 2;
     if (hit >= middle || middle >= safe)
@@ -62,9 +69,15 @@ export function convexClearance(
   function prefix(t: number): Bound {
     const sweep: End[] = [outer, [moving, math.scale(axis, exact(t))]];
     const query = (start: IAutoMovieVector3): Bound => certifyGjkDistance(
-      sweep, obstacle, ([solid, shift]: End): IGjkEnclosedVector =>
+      sweep,
+      obstacle,
+      ([solid, shift]: End): IGjkEnclosedVector =>
         math.vectorSum(vector(solid.points[0]!), shift),
-      probe, radius, floor, start, math,
+      probe,
+      radius,
+      floor,
+      start,
+      math,
     );
     let bound: Bound = query(seed);
     if (bound.lower <= gap && bound.upper > gap) bound = query(scale(seed, -1));
@@ -72,7 +85,10 @@ export function convexClearance(
     return bound;
   }
 
-  function probe(ends: readonly End[], normal: IAutoMovieVector3): IGjkSupportProbe {
+  function probe(
+    ends: readonly End[],
+    normal: IAutoMovieVector3,
+  ): IGjkSupportProbe {
     const [solid, first] = ends[0]!;
     const support: IGjkSupportProbe = probeGjkExact(solid.points, normal);
     if (ends.length === 1) return support;

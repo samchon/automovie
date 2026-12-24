@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedDuration, IAutoMovieResolvedMoment } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMomentTimes } from "../../services/AutoMovieKinematicsMomentTimes";
 import type { IMomentPlan } from "./IMomentPlan";
@@ -25,23 +28,34 @@ export function callOff(
   const never: Set<number> = new Set(kept.never);
   const left: Set<number> = new Set(kept.left);
   const inner: Set<number> = new Set(kept.inner);
-  const passed = (moment: number): boolean => solution.seconds[moment] <= second;
-  for (const { from, to } of kept.cuts.filter(({ moment }): boolean => moment === cut)) {
-    const isOf = ({ statement }: IAutoMovieResolvedDuration | IAutoMovieResolvedMoment): boolean =>
+  const passed = (moment: number): boolean => solution.seconds[moment] <=
+    second;
+  for (
+    const { from, to } of
+    kept.cuts.filter(({ moment }): boolean => moment === cut)
+  ) {
+    const isOf = (
+      { statement }: IAutoMovieResolvedDuration | IAutoMovieResolvedMoment,
+    ): boolean =>
       isSameStatement(statement, moments[to].statement);
     if (!(solution.seconds[from] < second - tolerance)) {
       for (const moment of [from, to]) {
         never.add(moment);
         seconds[moment] = null;
       }
-      durations.forEach((duration: IAutoMovieResolvedDuration, index: number): void => {
-        if (isOf(duration)) left.add(index);
-      });
+      durations.forEach(
+        (duration: IAutoMovieResolvedDuration, index: number): void => {
+          if (isOf(duration)) left.add(index);
+        },
+      );
       continue;
     }
     if (passed(to)) continue;
     seconds[to] = second;
-    durations.forEach((duration: IAutoMovieResolvedDuration, index: number): void => {
+    durations.forEach((
+      duration: IAutoMovieResolvedDuration,
+      index: number,
+    ): void => {
       const back: boolean = duration.from === to && passed(duration.to);
       const limited: boolean = duration.limit !== null && isOf(duration) && !passed(duration.to);
       if (duration.to === to || back || limited) left.add(index);
@@ -50,5 +64,12 @@ export function callOff(
       if (index !== to && isOf(moment) && !passed(index)) inner.add(index);
     });
   }
-  return { ...kept, seconds, never, left, inner, cuts: kept.cuts.filter(({ moment }): boolean => moment !== cut) };
+  return {
+    ...kept,
+    seconds,
+    never,
+    left,
+    inner,
+    cuts: kept.cuts.filter(({ moment }): boolean => moment !== cut),
+  };
 }

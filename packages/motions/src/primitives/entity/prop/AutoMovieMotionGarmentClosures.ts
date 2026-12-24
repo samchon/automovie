@@ -9,4 +9,3 @@ export namespace AutoMovieMotionGarmentClosures {
     return { ...props, type: "clothClosure" };
   }
 }
-

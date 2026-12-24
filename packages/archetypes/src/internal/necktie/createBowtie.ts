@@ -81,13 +81,7 @@ export function createBowtie(
   const section = (
     height: IAutoMovieModelDeclaration.IArithmetic<AutoMovieArchetypeNecktie.Dimension>,
   ) =>
-    chamferedSection(
-      "xz",
-      height,
-      knot,
-      thickness,
-      scaled(0.5, thickness),
-    );
+    chamferedSection("xz", height, knot, thickness, scaled(0.5, thickness));
   return {
     type: "model",
     location,

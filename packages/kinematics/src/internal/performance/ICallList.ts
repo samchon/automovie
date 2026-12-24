@@ -12,7 +12,7 @@ export interface ICallList {
   readonly cues: readonly Reader.ICue[];
 
   /** The lines spoken whatever the performers do. Absent: none. */
-  readonly speech?:readonly ICallList.ISpeech[];
+  readonly speech?: readonly ICallList.ISpeech[];
 }
 
 export namespace ICallList {

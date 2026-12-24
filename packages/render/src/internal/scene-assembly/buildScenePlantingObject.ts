@@ -1,4 +1,7 @@
-import { AutoMovieGeometryPopulationFormation, AutoMovieGeometryResultOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryPopulationFormation,
+  AutoMovieGeometryResultOperations,
+} from "@automovie/geometry";
 import type {
   IAutoMovieCompiledFormationLod,
   IAutoMovieGeometryError,
@@ -18,10 +21,6 @@ import { drawPlantingLevels } from "./drawPlantingLevels";
 import { reportSceneRetirement } from "./reportSceneRetirement";
 import { samePlainValue } from "./samePlainValue";
 import { updateWorldPlacement } from "./updateWorldPlacement";
-
-type Level = IAutoMovieRenderPlantingObject.ILevel;
-
-const FAULT: string = "planting-fault";
 
 /**
  * Draw one grown plant at every place of its arrangement, as one instanced mesh
@@ -59,7 +58,9 @@ export function buildScenePlantingObject(
   const owned: Map<"wood" | "leaves", THREE.Material> = new Map();
   function materialOf(part: "wood" | "leaves"): THREE.Material {
     const borrowed: THREE.Material | undefined =
-      part === "wood" ? drawing.props.branchMaterial : drawing.props.leafMaterial;
+      part === "wood"
+        ? drawing.props.branchMaterial
+        : drawing.props.leafMaterial;
     if (borrowed !== undefined) return borrowed;
     let material: THREE.Material | undefined = owned.get(part);
     if (material === undefined) {
@@ -77,7 +78,9 @@ export function buildScenePlantingObject(
     return material;
   }
   /** The value with what the current inputs lack. */
-  function answer<Value>(value: Value): IAutoMovieResult<Value, IAutoMovieGeometryError> {
+  function answer<Value>(
+    value: Value,
+  ): IAutoMovieResult<Value, IAutoMovieGeometryError> {
     clearDrawFaults(group, FAULT);
     if (levels.length !== 0) return { success: true, value };
     const reason: string = `Planting "${drawing.props.arrangement.cluster}" has no level of detail, so its plants are not drawn.`;
@@ -120,7 +123,8 @@ export function buildScenePlantingObject(
             mesh.material = materialOf(part);
             mesh.instanceMatrix = matrices;
             mesh.count = arrangement.placements.length;
-            if (mesh.count > 0 && cornersOf(mesh) > 0) mesh.computeBoundingSphere();
+            if (mesh.count > 0 && cornersOf(mesh) > 0)
+              mesh.computeBoundingSphere();
             else mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 0);
             return mesh;
           },
@@ -136,7 +140,11 @@ export function buildScenePlantingObject(
     group.userData.stage = plant.stage;
     group.userData.rejected = arrangement.rejected;
     reach = measureReach(drawing.props, matrices, bed);
-    show(levels.some(({ tier }): boolean => tier === shown) ? shown : (levels[0]?.tier ?? null));
+    show(
+      levels.some(({ tier }): boolean => tier === shown)
+        ? shown
+        : (levels[0]?.tier ?? null),
+    );
   }
   mount();
   return answer<IAutoMovieRenderPlantingObject>({
@@ -199,6 +207,10 @@ export function buildScenePlantingObject(
   });
 }
 
+type Level = IAutoMovieRenderPlantingObject.ILevel;
+
+const FAULT: string = "planting-fault";
+
 /** Indices one instance of a batch draws. */
 function cornersOf(mesh: THREE.InstancedMesh): number {
   return mesh.geometry.index!.count;
@@ -258,7 +270,8 @@ function measureReach(
     const placement = placements[at]!;
     matrix.fromArray(matrices.array, 16 * at);
     whole.union(member.copy(plant).applyMatrix4(matrix));
-    scale = Math.max(scale, placement.scale.x, placement.scale.y, placement.scale.z);
+    scale =
+      Math.max(scale, placement.scale.x, placement.scale.y, placement.scale.z);
   }
   whole.getBoundingSphere(bed);
   return (scale * plant.getSize(member.min).length()) / 2;

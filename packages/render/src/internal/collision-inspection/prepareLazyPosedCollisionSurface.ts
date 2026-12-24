@@ -4,8 +4,8 @@ import type { ICollisionSurfaceBudget } from "./ICollisionSurfaceBudget";
 import type { ICollisionTopology } from "./ICollisionTopology";
 import type { IPosedSurface } from "./IPosedSurface";
 import type { IPreparedSurfaceRead } from "./IPreparedSurfaceRead";
-import { spendCollisionWork } from "./spendCollisionWork";
 import { poseSurface } from "./poseSurface";
+import { spendCollisionWork } from "./spendCollisionWork";
 
 /** Prepare the live vertex reader and its error only after admission. */
 export function prepareLazyPosedCollisionSurface(

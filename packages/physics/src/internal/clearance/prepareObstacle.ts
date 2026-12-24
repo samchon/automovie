@@ -12,7 +12,8 @@ export function prepareObstacle(
   const { geometry, frame, id } = shape;
   if (geometry.kind === "ground") return prepareGroundDistance(geometry);
   const base: IAutoMoviePhysicalShape.IBase = {
-    id, material: shape.material ?? "",
+    id,
+    material: shape.material ?? "",
     transform: {
       position: { x: 0, y: 0, z: 0 },
       rotation: { x: 0, y: 0, z: 0, w: 1 },
@@ -21,5 +22,7 @@ export function prepareObstacle(
   const solid: IAutoMoviePhysicalShape = geometry.kind === "hull"
     ? { ...base, kind: "hull", points: [...geometry.points] }
     : { ...base, ...geometry };
-  return AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(solid)(frame);
+  return AutoMovieGeometryPhysics.preparePhysicalShapeSegmentDistance(solid)(
+    frame,
+  );
 }

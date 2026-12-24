@@ -1,14 +1,27 @@
 import type {
-  IAutoMovieCompilerRegistry, IAutoMovieModelReader, IAutoMovieImage, IAutoMovieMaterial, IAutoMovieModelAnchor, IAutoMovieModelBend, IAutoMovieModelConnection,
-  IAutoMovieModelDeclaration, IAutoMovieModelElement, IAutoMovieModelEntity,
-  IAutoMovieModelFragment, IAutoMovieModelJoint, IAutoMovieModelLine, IAutoMovieModelPhysics,
-  IAutoMovieModelRelation, IAutoMovieModelRepeat, IAutoMovieModelSite, IAutoMovieModelVehicle, IAutoMovieTransform,
+  IAutoMovieCompilerRegistry,
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelBend,
+  IAutoMovieModelConnection,
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+  IAutoMovieModelEntity,
+  IAutoMovieModelFragment,
+  IAutoMovieModelJoint,
+  IAutoMovieModelLine,
+  IAutoMovieModelPhysics,
+  IAutoMovieModelReader,
+  IAutoMovieModelRelation,
+  IAutoMovieModelRepeat,
+  IAutoMovieModelSite,
+  IAutoMovieModelVehicle,
+  IAutoMovieTransform,
 } from "@automovie/interface";
 
 import type { IModelDraw } from "../model-draw/IModelDraw";
 import type { IModelRecord } from "./IModelRecord";
-
-type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;
 
 export interface IModelInput extends IModelDraw {
   readonly id: string;
@@ -44,3 +57,5 @@ export interface IModelInput extends IModelDraw {
   readonly runningGear?: IAutoMovieModelVehicle;
   readonly correction?: IAutoMovieModelDeclaration.IMassBound;
 }
+
+type Finding = IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding>;

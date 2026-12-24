@@ -20,7 +20,10 @@ export async function writeExportSubject(
     source: exportSource,
   });
   return JSON.stringify({
-    files: files.map((file: IAutoMovieExportFile): [string, number[]] => [file.name, Array.from(file.bytes)]),
+    files: files.map((file: IAutoMovieExportFile): [string, number[]] => [
+      file.name,
+      Array.from(file.bytes),
+    ]),
     report,
   });
 }

@@ -23,7 +23,9 @@ export function prepareBranchSway(
 ):
   | IAutoMovieResult.ISuccess<AutoMoviePhysicsWind.ISway, never>
   | IKernelRefusal<"branch"> {
-  const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(branch);
+  const measured: ReturnType<typeof measureBranchBeam> = measureBranchBeam(
+    branch,
+  );
   if (!measured.success) return measured;
   const directionLength: number = Vector.length(branch.direction);
   if (directionLength <= 0)
@@ -112,11 +114,14 @@ export function prepareBranchSway(
     speed === 0 ? fallback : Vector.normalize(Vector.cross(direction, lateral));
   if (speed === 0 || spectrum.harmonics.length === 0) {
     const steady: AutoMoviePhysicsWind.IBend = bend(lateral, mean, axis);
-    return bounded(() => ({
-      ...steady,
-      tip: { ...steady.tip },
-      axis: { ...steady.axis },
-    }), mean);
+    return bounded(
+      () => ({
+        ...steady,
+        tip: { ...steady.tip },
+        axis: { ...steady.axis },
+      }),
+      mean,
+    );
   }
   const modes: IWindSpectrum["harmonics"][number][] = spectrum.harmonics.map((
     { amplitude, rate, phase },

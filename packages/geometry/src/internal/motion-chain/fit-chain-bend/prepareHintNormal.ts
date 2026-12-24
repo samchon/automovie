@@ -1,5 +1,6 @@
-import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 import type { IAutoMovieVector3 } from "@automovie/interface";
+
+import { AutoMovieGeometryVector3 } from "../../../math/algebra/AutoMovieGeometryVector3";
 
 /**
  * A reader of the bend-plane normal that displaces the mid joint toward a hint: the hint's
@@ -15,11 +16,19 @@ export function prepareHintNormal(
   root: IAutoMovieVector3,
   bend: IAutoMovieVector3,
 ): (target: IAutoMovieVector3) => IAutoMovieVector3 | undefined {
-  const toward: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(bend, root);
+  const toward: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+    bend,
+    root,
+  );
   return (target: IAutoMovieVector3): IAutoMovieVector3 | undefined => {
-    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(target, root);
+    const axis: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
+      target,
+      root,
+    );
     if (AutoMovieGeometryVector3.length(axis) < 1e-9) return undefined;
-    const unitAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(axis);
+    const unitAxis: IAutoMovieVector3 = AutoMovieGeometryVector3.normalize(
+      axis,
+    );
     const across: IAutoMovieVector3 = AutoMovieGeometryVector3.subtract(
       toward,
       AutoMovieGeometryVector3.scale(

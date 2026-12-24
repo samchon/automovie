@@ -78,7 +78,11 @@ export function declareQuiver(
       },
     ],
     sites: touching([
-      { id: "socket", kind: "socket", at: { part: "tube", align: { y: "max" } } },
+      {
+        id: "socket",
+        kind: "socket",
+        at: { part: "tube", align: { y: "max" } },
+      },
       {
         id: "belt",
         kind: "hook",

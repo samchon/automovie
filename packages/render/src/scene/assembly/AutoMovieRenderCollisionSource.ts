@@ -2,7 +2,6 @@ import type { AutoMovieHumanModel } from "@automovie/human";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 import type * as THREE from "three";
 
-import { declareHumanPolygonBody } from "../../internal/polygon-body/declareHumanPolygonBody";
 import { bindCollisionAssembly } from "../../internal/collision-inspection/bindCollisionAssembly";
 import { bindCollisionCord } from "../../internal/collision-inspection/bindCollisionCord";
 import { bindCollisionInstances } from "../../internal/collision-inspection/bindCollisionInstances";
@@ -15,6 +14,7 @@ import { readCollisionAssembly } from "../../internal/collision-inspection/readC
 import { readCollisionAssemblyContacts } from "../../internal/collision-inspection/readCollisionAssemblyContacts";
 import { readCollisionAssemblyGroups } from "../../internal/collision-inspection/readCollisionAssemblyGroups";
 import { readCollisionJointedBody } from "../../internal/collision-inspection/readCollisionJointedBody";
+import { declareHumanPolygonBody } from "../../internal/polygon-body/declareHumanPolygonBody";
 
 /**
  * Collision identities that a scene generator attaches to the native objects it

@@ -23,8 +23,9 @@ export interface IAutoMovieMotionHumanPartReachThread<
 }
 
 export namespace IAutoMovieMotionHumanPartReachThread {
-  export interface IProps<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanReach.IThread<Instant>, "phases" | "material"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanReach.IThread<Instant>, "phases" | "material"> {
     /** Read the holder's garment and opening. Refuse cycles or missing coverage. */
     readonly material?: IAutoMovieMotionHumanPartReachThread.ISource<Instant> & (
       | IAutoMovieMotionHumanThreadRim

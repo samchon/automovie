@@ -1,6 +1,5 @@
 import type { ISweepRotation } from "./ISweepRotation";
 
-
 /** Write a vector rotated by a unit quaternion. */
 export function rotateVectorByQuaternionRow(
   q: ArrayLike<number>,

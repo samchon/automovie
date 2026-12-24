@@ -65,8 +65,12 @@ export function prepareResolveHumanoidSurfaceOffset(
     region,
     def.station,
   );
-  const { origin, direction } = regionSurfaceRay(region, station, def.direction,
-    (o, d) => exit(def.station.bone, o, d));
+  const { origin, direction } = regionSurfaceRay(
+    region,
+    station,
+    def.direction,
+    (o, d) => exit(def.station.bone, o, d),
+  );
   const d: IAutoMovieVector3 = normalize(direction);
   const reference: IAutoMovieVector3 =
     Math.abs(d.y) > 0.9 ? { x: 0, y: 0, z: 1 } : { x: 0, y: 1, z: 0 };

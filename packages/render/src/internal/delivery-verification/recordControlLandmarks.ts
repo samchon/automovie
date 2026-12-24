@@ -15,7 +15,10 @@ export function recordControlLandmarks(
   frames: readonly (readonly IAutoMovieWholeBodyLandmarkState[])[],
 ): IAutoMovieControlRecordLandmark[] {
   return landmarks.map(
-    ({ index, site }: IAutoMovieWholeBodyLandmark, order: number): IAutoMovieControlRecordLandmark => {
+    (
+      { index, site }: IAutoMovieWholeBodyLandmark,
+      order: number,
+    ): IAutoMovieControlRecordLandmark => {
       const counts: IAutoMovieControlRecordLandmark = {
         index,
         path: site.path,

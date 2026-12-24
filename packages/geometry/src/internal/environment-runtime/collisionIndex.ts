@@ -1,4 +1,7 @@
-import type { IAutoMovieEnvironmentCollisionShape, IAutoMovieWorldBounds } from "@automovie/interface";
+import type {
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieWorldBounds,
+} from "@automovie/interface";
 
 // Jolt QuadTree.cpp:1137-1188 and AABox.h:164-168. Keep touching bounds
 // and restore publication order after traversing spatially partitioned leaves.
@@ -11,7 +14,9 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
     readonly children: readonly IBranch[];
   }
   const axes = ["x", "y", "z"] as const;
-  const root = shapes.length ? build(shapes.map((_, i: number): number => i)) : null;
+  const root = shapes.length
+    ? build(shapes.map((_, i: number): number => i))
+    : null;
   return (query: IAutoMovieWorldBounds): readonly T[] => {
     for (const key of axes)
       if (query.min[key] > query.max[key])
@@ -20,17 +25,23 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
     const hits: number[] = [];
     while (stack.length) {
       const branch = stack.pop()!;
-      if (axes.some((key) => branch.bounds.min[key] > query.max[key] || branch.bounds.max[key] < query.min[key]))
+      if (
+        axes.some((key) => branch.bounds.min[key] > query.max[key] || branch.bounds.max[key] < query.min[key])
+      )
         continue;
       if (branch.children.length) stack.push(...branch.children);
       else hits.push(branch.index);
     }
-    return hits.sort((a: number, b: number): number => a - b).map((i: number) => shapes[i]!);
+    return hits.sort((a: number, b: number): number => a - b).map(
+      (i: number) => shapes[i]!,
+    );
   };
 
   function build(indices: number[]): IBranch {
     const index: number = indices[0]!;
-    const bounds: IAutoMovieWorldBounds = structuredClone(shapes[index]!.bounds);
+    const bounds: IAutoMovieWorldBounds = structuredClone(
+      shapes[index]!.bounds,
+    );
     if (indices.length === 1) return { bounds, index, children: [] };
     for (const i of indices) {
       const b = shapes[i]!.bounds;
@@ -41,9 +52,19 @@ export function collisionIndex<T extends Pick<IAutoMovieEnvironmentCollisionShap
     }
     let axis: typeof axes[number] = "x";
     for (const key of axes)
-      if (bounds.max[key] - bounds.min[key] > bounds.max[axis] - bounds.min[axis]) axis = key;
-    indices.sort((i: number, j: number): number => shapes[i]!.bounds.min[axis] - shapes[j]!.bounds.min[axis]);
+      if (
+        bounds.max[key] - bounds.min[key] >
+        bounds.max[axis] - bounds.min[axis]
+      )
+        axis = key;
+    indices.sort(
+      (i: number, j: number): number => shapes[i]!.bounds.min[axis] - shapes[j]!.bounds.min[axis],
+    );
     const middle: number = Math.floor(indices.length / 2);
-    return { bounds, index, children: [build(indices.slice(0, middle)), build(indices.slice(middle))] };
+    return {
+      bounds,
+      index,
+      children: [build(indices.slice(0, middle)), build(indices.slice(middle))],
+    };
   }
 }

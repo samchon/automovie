@@ -6,14 +6,14 @@ import type { IPreparedTracks as internalIPreparedTracks } from "../internal/key
 import type { ISampleClip as internalISampleClip } from "../internal/keyframes/clip-playback/ISampleClip";
 import type { ISampleClipSequence as internalISampleClipSequence } from "../internal/keyframes/clip-playback/ISampleClipSequence";
 import { prepareClipSequence as internalPrepareClipSequence } from "../internal/keyframes/clip-playback/prepareClipSequence";
-import { prepareEase as internalPrepareEase } from "../internal/keyframes/motion-sampling/prepareEase";
-import { prepareLerp as internalPrepareLerp } from "../internal/keyframes/envelopes/prepareLerp";
-import { prepareNativePlaybackTime as internalPrepareNativePlaybackTime } from "../internal/keyframes/motion-sampling/prepareNativePlaybackTime";
-import { prepareNormalizeClipTime as internalPrepareNormalizeClipTime } from "../internal/keyframes/normalizeClipTime/prepareNormalizeClipTime";
-import { preparePlaybackTime as internalPreparePlaybackTime } from "../internal/keyframes/motion-sampling/preparePlaybackTime";
 import { prepareSampleClip as internalPrepareSampleClip } from "../internal/keyframes/clip-playback/prepareSampleClip";
 import { prepareSampleClipSequence as internalPrepareSampleClipSequence } from "../internal/keyframes/clip-playback/prepareSampleClipSequence";
 import { prepareTracks as internalPrepareTracks } from "../internal/keyframes/clip-playback/prepareTracks";
+import { prepareLerp as internalPrepareLerp } from "../internal/keyframes/envelopes/prepareLerp";
+import { prepareEase as internalPrepareEase } from "../internal/keyframes/motion-sampling/prepareEase";
+import { prepareNativePlaybackTime as internalPrepareNativePlaybackTime } from "../internal/keyframes/motion-sampling/prepareNativePlaybackTime";
+import { preparePlaybackTime as internalPreparePlaybackTime } from "../internal/keyframes/motion-sampling/preparePlaybackTime";
+import { prepareNormalizeClipTime as internalPrepareNormalizeClipTime } from "../internal/keyframes/normalizeClipTime/prepareNormalizeClipTime";
 
 /** Shared keyframes operations. */
 export namespace AutoMovieGeometryKeyframesOperations {

@@ -9,7 +9,11 @@ import { readPose } from "./readPose";
  *
  * @param turns Radians and metres of all loose coordinates at that second.
  */
-export function listLatched({ poses, latches, locks }: Pick<ILooseCase, "poses" | "latches" | "locks">, turns: Float64Array, second: number): ReadonlySet<number> {
+export function listLatched(
+  { poses, latches, locks }: Pick<ILooseCase, "poses" | "latches" | "locks">,
+  turns: Float64Array,
+  second: number,
+): ReadonlySet<number> {
   return new Set([
     ...locks.flatMap(({ number, during }) => (during.start <= second && second < during.end ? [number] : [])),
     ...latches.flatMap(({ pose, number, by, least, most }) => {

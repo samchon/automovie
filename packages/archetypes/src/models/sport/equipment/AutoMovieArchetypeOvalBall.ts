@@ -1,7 +1,11 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { createOvalBallArchetype } from "../../../internal/ball-equipment/createOvalBallArchetype";
 import type { AutoMovieArchetypeBall } from "./AutoMovieArchetypeBall";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Canonical producer and authoring contract for Oval Ball. */
 export namespace AutoMovieArchetypeOvalBall {
@@ -28,7 +32,10 @@ export namespace AutoMovieArchetypeOvalBall {
   export type Affordance = "grip" | "top";
 
   /** The sport profiles sharing this shape and its contacts. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rugby: true, americanFootball: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    rugby: true,
+    americanFootball: true,
+  });
 
   /**
    * The sport profile:

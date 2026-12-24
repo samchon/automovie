@@ -10,11 +10,6 @@ import { sum } from "../authored-measures/sum";
 import { placeAt } from "../device-parts/placeAt";
 import { roundPart } from "../device-parts/roundPart";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
-/** Authored thickness of a skin whose author states none, of the drum's depth. */
-const SKIN_SHARE = 0.03;
-
 /**
  * A drum with a hollow shell, a skin over either end and a hoop round each:
  * the parts `<id>`, `<id>Head`, `<id>Resonant`, `<id>Hoop` and
@@ -62,7 +57,13 @@ export function declareDrum<D extends string>(
     );
   return {
     parts: [
-      roundPart(id, radius, share(1 - 2 * skin), paint.shell, scaled(0.5 - shell, size.diameter)),
+      roundPart(
+        id,
+        radius,
+        share(1 - 2 * skin),
+        paint.shell,
+        scaled(0.5 - shell, size.diameter),
+      ),
       roundPart(near, radius, share(skin), paint.skin),
       roundPart(far, radius, share(skin), paint.skin),
       hooped(nearHoop),
@@ -77,3 +78,8 @@ export function declareDrum<D extends string>(
     ],
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
+
+/** Authored thickness of a skin whose author states none, of the drum's depth. */
+const SKIN_SHARE = 0.03;

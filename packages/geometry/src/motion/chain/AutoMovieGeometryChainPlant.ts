@@ -1,6 +1,5 @@
 import type {
   AutoMovieHumanoidBone,
-  IAutoMovieVector3,
   IAutoMovieChainBone,
   IAutoMovieFitChainToTargetProps,
   IAutoMovieJointAxes,
@@ -15,6 +14,7 @@ import type {
   IAutoMovieSkeletonPoseResolution,
   IAutoMovieSolvePreparedChainPlantProps,
   IAutoMovieSolvedChainPlant,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { plantingPrepareChainConstants } from "../../internal/motion-planting/plantingPrepareChainConstants";

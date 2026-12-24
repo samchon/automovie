@@ -13,5 +13,8 @@ export function createTableArchetype(
   AutoMovieArchetypeTable.Affordance,
   AutoMovieArchetypeTable.Dimension
 > {
-  return addTableContacts(declareTable(params, drawTable(params, seed)), params);
+  return addTableContacts(
+    declareTable(params, drawTable(params, seed)),
+    params,
+  );
 }

@@ -1,5 +1,8 @@
 import type {
-  IAutoMovieCompilerFilm, IAutoMovieCompilerRequest, IAutoMovieMotionInterval, IAutoMoviePerformanceReader,
+  IAutoMovieCompilerFilm,
+  IAutoMovieCompilerRequest,
+  IAutoMovieMotionInterval,
+  IAutoMoviePerformanceReader,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -20,10 +23,10 @@ import { subtractTime } from "../edit-clock/subtractTime";
 import type { IStagedScene } from "../staged/IStagedScene";
 import { addressText } from "../staged/addressText";
 import { prepareStagedScene } from "../staged/prepareStagedScene";
-import { filmInterval } from "./filmInterval";
+import type { IShotReader } from "./IShotReader";
 import { eventFact } from "./eventFact";
 import { eventFrames } from "./eventFrames";
-import type { IShotReader } from "./IShotReader";
+import { filmInterval } from "./filmInterval";
 import { stagedFacts } from "./stagedFacts";
 
 /**
@@ -48,29 +51,52 @@ export function playEvents(
   const found: IFindings = { errors: [], warnings: [] };
   function fault(kind: "edit" | "service", segments: readonly (string | number)[], value: unknown,
     expected: string, reason: string, fix: string): void {
-    found.errors.push(filmFinding("film.events", kind, segments, value, expected, reason, fix));
+    found.errors.push(
+      filmFinding("film.events", kind, segments, value, expected, reason, fix),
+    );
   }
   let environment: IShotReader["stage"] | undefined = prepared?.stage;
-  function stageOf(segments: readonly (string | number)[], id: string): IShotReader["stage"] {
-    if (environment !== undefined || !binding.environment) return environment ?? null;
-    const stage: ReturnType<typeof request.environment.compile> = request.environment.compile(binding.environment);
-    for (const { reason, fix } of stage.success ? [] : stage.errors) fault("service", segments, id, "A resolved stage", reason, fix);
+  function stageOf(
+    segments: readonly (string | number)[],
+    id: string,
+  ): IShotReader["stage"] {
+    if (environment !== undefined || !binding.environment)
+      return environment ??
+      null;
+    const stage: ReturnType<typeof request.environment.compile> = request.environment.compile(
+      binding.environment,
+    );
+    for (const { reason, fix } of stage.success ? [] : stage.errors)
+      fault("service", segments, id, "A resolved stage", reason, fix);
     environment = stage.value;
     return environment;
   }
   let staged: IStagedScene | null = prepared?.staged ?? null;
-  let reader: IAutoMoviePerformanceReader | null = prepared && !prepared.staged ? prepared.reader : null;
+  let reader: IAutoMoviePerformanceReader | null = prepared && !prepared.staged
+    ? prepared.reader
+    : null;
   if (!prepared && staging) {
-    const stage: IShotReader["stage"] = stageOf(["scene", "environment"], binding.scene.id);
+    const stage: IShotReader["stage"] = stageOf(
+      ["scene", "environment"],
+      binding.scene.id,
+    );
     // Only the facts of the events are asked, so no feature of the camera is looked up.
     staged = gather(found, prepareStagedScene(request, { shot, staging },
       { points: new Map(), regions: new Map() }, stage?.placements ?? [], null));
   } else if (!prepared) {
     const joints: Set<string> = new Set();
     for (const event of shot.events ?? [])
-      for (const fact of event.predicates ?? []) if (fact.kind === "joint-angle") joints.add(fact.actor);
-    const projected: ReturnType<typeof request.motion.author.prepare> = request.motion.author.prepare(performance!,
-      { interval, keypoints: [...joints], frames: eventFrames(shot.events) });
+      for (const fact of event.predicates ??
+        [])
+        if (
+        fact.kind ===
+        "joint-angle"
+      )
+        joints.add(fact.actor);
+    const projected: ReturnType<typeof request.motion.author.prepare> = request.motion.author.prepare(
+      performance!,
+      { interval, keypoints: [...joints], frames: eventFrames(shot.events) },
+    );
     if (!projected.success) fault("service", ["scene", "performance"], performance!.id, "A performance event window",
       `${projected.errors[0]!.reason} Only the events that the shot declares are listed.`, projected.errors[0]!.fix);
     reader = projected.value;
@@ -79,13 +105,28 @@ export function playEvents(
   function add(id: string, local: IRatio, origin: Partial<Pick<IAutoMovieCompilerFilm.IEvent,
     "action" | "cue" | "interaction" | "footfall" | "staged">> = {}): void {
     const time: IRatio = outputTime(span, local);
-    if (subtractTime(time, span.activeStart).n < 0n || subtractTime(span.activeEnd, time).n <= 0n) return;
+    if (
+      subtractTime(time, span.activeStart).n < 0n ||
+      subtractTime(span.activeEnd, time).n <= 0n
+    )
+      return;
     const index: number | null = frameIndex(time, edit.display.rate, "nearest");
-    const frame: number | null = index !== null && index < edit.count ? index : null;
+    const frame: number | null = index !== null && index < edit.count
+      ? index
+      : null;
     const filmSecond: number = displayTime(addTime(span.origin, local));
     events.push({
-      id, action: null, cue: null, interaction: null, footfall: null, ...origin, productionSecond: displayTime(time), frame,
-      entryId: span.entry.entryId, shotId: shot.id, shotSecond: displayTime(local),
+      id,
+      action: null,
+      cue: null,
+      interaction: null,
+      footfall: null,
+      ...origin,
+      productionSecond: displayTime(time),
+      frame,
+      entryId: span.entry.entryId,
+      shotId: shot.id,
+      shotSecond: displayTime(local),
       filmSecond,
     });
   }
@@ -93,19 +134,28 @@ export function playEvents(
     const before: number = events.length;
     add(event.id, event.second);
     // The binding leaves out events, so the positions of its own list are not those of the shot.
-    const i: number = (shot.events ?? []).findIndex(({ id }): boolean => id === event.id);
+    const i: number = (shot.events ?? []).findIndex(
+      ({ id }): boolean => id === event.id,
+    );
     const predicates = shot.events?.[i]?.predicates;
     if (events.length === before || !predicates?.length) continue;
     const { filmSecond } = events[before]!;
     const pose = reader?.read({ filmSecond }).value ?? null;
     if (!pose && !staged) {
-      fault("service", ["events", i], event.id, "A measured performance and stage",
-        "The event pose cannot be read, so its facts are not measured.", "Review the performance and declared stage.");
+      fault(
+        "service",
+        ["events", i],
+        event.id,
+        "A measured performance and stage",
+        "The event pose cannot be read, so its facts are not measured.",
+        "Review the performance and declared stage.",
+      );
       continue;
     }
     const stage: IShotReader["stage"] = stageOf(["events", i], event.id);
-    const source: Parameters<typeof eventFact>[0] = pose ? { performance: pose, environment: stage } :
-      stagedFacts(staged!, staged!.read(filmSecond), stage);
+    const source: Parameters<typeof eventFact>[0] = pose
+      ? { performance: pose, environment: stage }
+      : stagedFacts(staged!, staged!.read(filmSecond), stage);
     for (const [j, predicate] of predicates.entries()) {
       const fact: ReturnType<typeof eventFact> = eventFact(source, predicate);
       if (!fact.holds) fault("edit", ["events", i, "predicates", j], predicate,
@@ -119,9 +169,13 @@ export function playEvents(
   for (const event of staged?.motion.events ?? [])
     add(`${addressText(event.statement)}@${event.kind}`, localTo(event.second), { staged: event });
   if (!reader) return conclude(events, found);
-  for (const event of reader.events) add(event.name, localTo(event.filmSecond), { action: event });
-  for (const cue of reader.cues) add(cue.event, localTo(cue.filmSecond), { cue });
-  for (const hit of reader.interactions) add(hit.id, localTo(hit.filmSecond), { interaction: hit });
-  for (const step of reader.footfalls) add(step.id, localTo(step.filmSecond), { footfall: step });
+  for (const event of reader.events)
+    add(event.name, localTo(event.filmSecond), { action: event });
+  for (const cue of reader.cues)
+    add(cue.event, localTo(cue.filmSecond), { cue });
+  for (const hit of reader.interactions)
+    add(hit.id, localTo(hit.filmSecond), { interaction: hit });
+  for (const step of reader.footfalls)
+    add(step.id, localTo(step.filmSecond), { footfall: step });
   return conclude(events, found);
 }

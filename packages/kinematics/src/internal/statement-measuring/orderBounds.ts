@@ -9,7 +9,12 @@ import { tellMeasured } from "./tellMeasured";
  * ones, so the least one counts, because it is stated first. Within the tolerance they are
  * taken for one value and nothing is told.
  */
-export function orderBounds(asked: IAskedRange, tolerance: number, statement: number, findings: StagedFinding[]): IAskedRange {
+export function orderBounds(
+  asked: IAskedRange,
+  tolerance: number,
+  statement: number,
+  findings: StagedFinding[],
+): IAskedRange {
   const { least, most, leastRate } = asked;
   if (!(least > most)) return asked;
   if (least - most > tolerance)

@@ -1,9 +1,13 @@
-import * as Q from "./quaternion";
-import { axisAngle } from "./quaternion/axisAngle";
-import { RAD2DEG } from "./quaternion/RAD2DEG";
-import { shortestArcBetween } from "./shortestArcBetween";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
+
 import * as V from "../vectors/vector3";
-import type { IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import * as Q from "./quaternion";
+import { RAD2DEG } from "./quaternion/RAD2DEG";
+import { axisAngle } from "./quaternion/axisAngle";
+import { shortestArcBetween } from "./shortestArcBetween";
 
 // ozz-animation 744eb9d99f606eda849acb0b1204f7a3dc20bca1
 // src/animation/runtime/ik_two_bone_job.cc:215-297 and ik_aim_job.cc:114-173.

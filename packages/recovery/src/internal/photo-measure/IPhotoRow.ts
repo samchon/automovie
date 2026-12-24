@@ -1,4 +1,7 @@
-import type { AutoMovieRecoveryPhotoSource, AutoMovieVector3Tuple } from "@automovie/interface";
+import type {
+  AutoMovieRecoveryPhotoSource,
+  AutoMovieVector3Tuple,
+} from "@automovie/interface";
 
 import type { IPhotoFamily } from "./IPhotoFamily";
 

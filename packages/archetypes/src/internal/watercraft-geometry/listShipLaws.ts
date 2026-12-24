@@ -19,9 +19,27 @@ const FORM: Readonly<
     Record<"sternWidth" | "quarterBeam" | "runWidth" | "keelWidth" | "helmAt", number>
   >
 > = {
-  oared: { sternWidth: 0.14, quarterBeam: 0.45, runWidth: 0.05, keelWidth: 0.07, helmAt: -0.322 },
-  squareSail: { sternWidth: 0.58, quarterBeam: 0.6, runWidth: 0.2, keelWidth: 0.35, helmAt: -0.322 },
-  wheelhouse: { sternWidth: 0.9, quarterBeam: 0.8, runWidth: 0.75, keelWidth: 0.15, helmAt: 0.16 },
+  oared: {
+    sternWidth: 0.14,
+    quarterBeam: 0.45,
+    runWidth: 0.05,
+    keelWidth: 0.07,
+    helmAt: -0.322,
+  },
+  squareSail: {
+    sternWidth: 0.58,
+    quarterBeam: 0.6,
+    runWidth: 0.2,
+    keelWidth: 0.35,
+    helmAt: -0.322,
+  },
+  wheelhouse: {
+    sternWidth: 0.9,
+    quarterBeam: 0.8,
+    runWidth: 0.75,
+    keelWidth: 0.15,
+    helmAt: 0.16,
+  },
 };
 
 /** The section area under water at a station, per metre of draft. */
@@ -31,7 +49,10 @@ const mean = (bottom: Dimension, water: Dimension): Law =>
 /** What the underwater ends hold per metre of draft, but for the middle body. */
 const ENDS: Law = {
   operator: "*",
-  left: scaled<Dimension>(0.25, difference<Dimension>(own("length"), own("straight"))),
+  left: scaled<Dimension>(
+    0.25,
+    difference<Dimension>(own("length"), own("straight")),
+  ),
   right: sum<Dimension>(
     sum<Dimension>(mean("stemWidth", "runWidth"), own("stemWidth")),
     scaled<Dimension>(2, mean("stemWidth", "quarterBeam")),

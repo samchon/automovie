@@ -6,4 +6,6 @@ import type {
 
 import type { RideState } from "./RideState";
 
-export type RideRoot = (instant: Reader.IInstant) => Result<RideState | null, Finding, null>;
+export type RideRoot = (
+  instant: Reader.IInstant,
+) => Result<RideState | null, Finding, null>;

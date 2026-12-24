@@ -19,44 +19,25 @@ import { strokeStages } from "../../../internal/play/strokeStages";
 import { sided } from "../../../internal/social-act/sided";
 import { AutoMovieMotionHumanTrace } from "../../../primitives/human/authoring/contact/AutoMovieMotionHumanTrace";
 import { AutoMovieMotionHumanCustody } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
+import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanHand } from "../../../primitives/human/authoring/hand/AutoMovieMotionHumanHand";
 import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
-import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
-import { AutoMovieMotionHumanLook } from "../../../primitives/human/authoring/gaze/AutoMovieMotionHumanLook";
 import { AutoMovieMotionHumanBearing } from "../../../primitives/human/authoring/navigation/AutoMovieMotionHumanBearing";
+import { AutoMovieMotionHumanReach } from "../../../primitives/human/authoring/reach/AutoMovieMotionHumanReach";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 /** Work, craft and care tasks on the performer's action clock. */
 export namespace AutoMovieMotionHumanTasks {
-  function action(
-    name: string,
-    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
-    parts: readonly IAutoMovieMotionHumanOperand[],
-    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
-    base: IAutoMovieMotionHumanPartEntered | IAutoMovieMotionHumanOperand = AutoMovieMotionHumanBase.entered(),
-  ): IAutoMovieMotionHumanPlay {
-    return {
-      name,
-      law: {
-        type: "human", timing: { type: "input" },
-        base: base.type === "entered" ? base : { type: "input", operation: base.type, name: "support" },
-        parts: [{ type: "inputs", name: "work", over: ["base"] }],
-        policy,
-      },
-      binding: {
-        timing, groups: { work: parts },
-        ...(base.type === "entered" ? {} : { operands: { support: base } }),
-      },
-    };
-  }
-
   /** Bring the held infant to the elbow crook and keep the carrying grip. */
   export function holdInfant(
     { prop, hand, sway, approachSeconds, holdSeconds, support }: IHoldInfant,
   ): IAutoMovieMotionHumanPlay {
     function cradle(crook: AutoMovieHumanSide): IAutoMovieMotionHumanOperand {
       return AutoMovieMotionHumanCustody.cradle({
-        prop, crook, time: "held", ...(sway === undefined ? {} : { sway }),
+        prop,
+        crook,
+        time: "held",
+        ...(sway === undefined ? {} : { sway }),
       });
     }
     return action("holdInfant", {
@@ -85,12 +66,39 @@ export namespace AutoMovieMotionHumanTasks {
     });
   }
 
+  function action(
+    name: string,
+    timing: IAutoMovieMotionHumanPhases.ISequence<string, string>,
+    parts: readonly IAutoMovieMotionHumanOperand[],
+    policy: IAutoMovieMotionHumanPlay["law"]["policy"],
+    base: IAutoMovieMotionHumanPartEntered | IAutoMovieMotionHumanOperand = AutoMovieMotionHumanBase.entered(),
+  ): IAutoMovieMotionHumanPlay {
+    return {
+      name,
+      law: {
+        type: "human",
+        timing: { type: "input" },
+        base: base.type === "entered"
+          ? base
+          : { type: "input", operation: base.type, name: "support" },
+        parts: [{ type: "inputs", name: "work", over: ["base"] }],
+        policy,
+      },
+      binding: {
+        timing,
+        groups: { work: parts },
+        ...(base.type === "entered" ? {} : { operands: { support: base } }),
+      },
+    };
+  }
+
   /**
    * Authored compression choice: 30 compressions of 5.5 cm in 16.4 seconds, 110 a
    * minute.
    */
   export const CPR = {
-    compressions: { count: 30, seconds: 16.4 }, depthMetres: 0.055,
+    compressions: { count: 30, seconds: 16.4 },
+    depthMetres: 0.055,
   } as const;
 
   /**
@@ -98,18 +106,35 @@ export namespace AutoMovieMotionHumanTasks {
    *
    * One palm presses the sternum and the other one lies on the back of that hand.
    */
-  export function cprCompressionsAndRescue(p: ICprCompressions): IAutoMovieMotionHumanPlay {
+  export function cprCompressionsAndRescue(
+    p: ICprCompressions,
+  ): IAutoMovieMotionHumanPlay {
     const { checkResponsiveness: check, airwayTiltAfter: airway, under = "left" } = p;
     const over: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(under);
     const site = (name: string): IAutoMovieMotionFrameTarget => ({
-      type: "site", entity: p.casualty, site: name,
+      type: "site",
+      entity: p.casualty,
+      site: name,
     });
     const along = (y: number): IAutoMovieRigidTransform => ({
-      position: { x: 0, y, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+      position: { x: 0, y, z: 0 },
+      rotation: { x: 0, y: 0, z: 0, w: 1 },
     });
-    function arm(side: AutoMovieHumanSide, head: string, tapped?: string): IAutoMovieMotionHumanOperand {
-      const effector = { type: "hand" as const, side, surface: "palm" as const };
-      const press = { effector, target: site("sternum"), align: "contact" as const };
+    function arm(
+      side: AutoMovieHumanSide,
+      head: string,
+      tapped?: string,
+    ): IAutoMovieMotionHumanOperand {
+      const effector = {
+        type: "hand" as const,
+        side,
+        surface: "palm" as const,
+      };
+      const press = {
+        effector,
+        target: site("sternum"),
+        align: "contact" as const,
+      };
       return AutoMovieMotionHumanReach.arm<string>({
         side, back: "end",
         stages: [
@@ -158,130 +183,233 @@ export namespace AutoMovieMotionHumanTasks {
   }
 
   /** Lift a shared piece, carry it over the floor, pivot and set it down. */
-  export function twoPersonFurnitureMove(p: IFurnitureMove): IAutoMovieMotionHumanPlay {
+  export function twoPersonFurnitureMove(
+    p: IFurnitureMove,
+  ): IAutoMovieMotionHumanPlay {
     const support = AutoMovieMotionHumanBase.travel({
-      ...p.route, armSwing: 0, start: "carried", end: "arrived",
+      ...p.route,
+      armSwing: 0,
+      start: "carried",
+      end: "arrived",
     });
-    return action("twoPersonFurnitureMove", {
-      phases: [
-        { name: "grip", length: p.liftSeconds, fixed: true, event: false },
-        { name: "carried", length: {
-          type: "operation", operation: { type: "input", name: "support" },
-        }, fixed: true },
-        { name: "arrived", length: p.setDownSeconds, fixed: true },
-      ],
-      names: { end: "set" },
-    }, [
-      AutoMovieMotionHumanCustody.share<FurnitureInstant>({
-        prop: p.prop, holders: p.holders, frame: p.frame,
-        path: [
-          { time: "start", pose: p.rest },
-          { time: "carried", pose: p.lifted },
-          { time: "arrived", pose: p.doorway ?? p.arrived },
-          { time: "set", pose: p.destination },
+    return action(
+      "twoPersonFurnitureMove",
+      {
+        phases: [
+          { name: "grip", length: p.liftSeconds, fixed: true, event: false },
+          {
+            name: "carried",
+            length: {
+              type: "operation",
+              operation: { type: "input", name: "support" },
+            },
+            fixed: true,
+          },
+          { name: "arrived", length: p.setDownSeconds, fixed: true },
         ],
-      }),
-    ], { decisive: "set" }, support);
+        names: { end: "set" },
+      },
+      [
+        AutoMovieMotionHumanCustody.share<FurnitureInstant>({
+          prop: p.prop,
+          holders: p.holders,
+          frame: p.frame,
+          path: [
+            { time: "start", pose: p.rest },
+            { time: "carried", pose: p.lifted },
+            { time: "arrived", pose: p.doorway ?? p.arrived },
+            { time: "set", pose: p.destination },
+          ],
+        }),
+      ],
+      { decisive: "set" },
+      support,
+    );
   }
 
   /** Trace a held brush on the surface and keep the grip for another stroke. */
   export function paintStroke(p: IPaintStroke): IAutoMovieMotionHumanPlay {
-    return action("paintStroke", {
-      phases: [{ name: "stroke", length: p.seconds, fixed: true }],
-    }, [
-      AutoMovieMotionHumanTrace.tool({
-        effector: { type: "held", prop: p.brush, site: p.tip },
-        path: p.path, frame: p.surface, start: "stroke", end: "end",
-      }),
-    ], {
-      decisive: "stroke",
-      interrupts: { paintStroke: [{ window: { start: 1, end: 1 }, kind: "inertialize", entry: 0, keep: ["grip"] }] },
-    });
+    return action(
+      "paintStroke",
+      {
+        phases: [{ name: "stroke", length: p.seconds, fixed: true }],
+      },
+      [
+        AutoMovieMotionHumanTrace.tool({
+          effector: { type: "held", prop: p.brush, site: p.tip },
+          path: p.path,
+          frame: p.surface,
+          start: "stroke",
+          end: "end",
+        }),
+      ],
+      {
+        decisive: "stroke",
+        interrupts: {
+          paintStroke: [
+            {
+              window: { start: 1, end: 1 },
+              kind: "inertialize",
+              entry: 0,
+              keep: ["grip"],
+            },
+          ],
+        },
+      },
+    );
   }
 
   /** Lower the blade to the soil, draw it through the bed and lift it clear. */
   export function hoeBed(p: IHoeBed): IAutoMovieMotionHumanPlay {
-    return action("hoeBed", {
-      phases: [
-        { name: "lower", length: p.lowerSeconds, fixed: true, event: false },
-        { name: "bite", length: p.pullSeconds, fixed: true },
-        { name: "pullEnd", length: p.liftSeconds, fixed: true },
+    return action(
+      "hoeBed",
+      {
+        phases: [
+          { name: "lower", length: p.lowerSeconds, fixed: true, event: false },
+          { name: "bite", length: p.pullSeconds, fixed: true },
+          { name: "pullEnd", length: p.liftSeconds, fixed: true },
+        ],
+        names: { end: "lifted" },
+      },
+      [
+        AutoMovieMotionHumanTrace.tool({
+          effector: { type: "held", prop: p.hoe, site: p.blade },
+          frame: p.bed,
+          path: {
+            type: "polyline",
+            points: [p.raised, p.bite, p.pullEnd, p.lifted],
+          },
+          start: "start",
+          end: "lifted",
+          times: ["start", "bite", "pullEnd", "lifted"],
+        }),
       ],
-      names: { end: "lifted" },
-    }, [
-      AutoMovieMotionHumanTrace.tool({
-        effector: { type: "held", prop: p.hoe, site: p.blade }, frame: p.bed,
-        path: { type: "polyline", points: [p.raised, p.bite, p.pullEnd, p.lifted] },
-        start: "start", end: "lifted", times: ["start", "bite", "pullEnd", "lifted"],
-      }),
-    ], { decisive: "bite" });
+      { decisive: "bite" },
+    );
   }
 
   /** Align the bedding site with the course and hold it square through the dwell. */
   export function setBrick(p: ISetBrick): IAutoMovieMotionHumanPlay {
-    return action("setBrick", {
-      phases: [
-        { name: "approach", length: p.approachSeconds, fixed: true, event: false },
-        { name: "bedded", length: p.bedSeconds, fixed: true },
-        { name: "released", length: p.withdrawSeconds, fixed: true },
+    return action(
+      "setBrick",
+      {
+        phases: [
+          {
+            name: "approach",
+            length: p.approachSeconds,
+            fixed: true,
+            event: false,
+          },
+          { name: "bedded", length: p.bedSeconds, fixed: true },
+          { name: "released", length: p.withdrawSeconds, fixed: true },
+        ],
+      },
+      [
+        AutoMovieMotionHumanCustody.place({
+          prop: p.brick,
+          side: p.side,
+          via: p.beddingSite,
+          setback: p.setback,
+          retreat: p.retreat,
+          target: { type: "rest", on: p.course },
+          freedom: { type: "fixed" },
+          start: "start",
+          time: "bedded",
+          holdEnd: "released",
+          end: "end",
+        }),
       ],
-    }, [
-      AutoMovieMotionHumanCustody.place({
-        prop: p.brick, side: p.side, via: p.beddingSite,
-        setback: p.setback, retreat: p.retreat,
-        target: { type: "rest", on: p.course }, freedom: { type: "fixed" },
-        start: "start", time: "bedded", holdEnd: "released", end: "end",
-      }),
-    ], { decisive: "bedded" });
+      { decisive: "bedded" },
+    );
   }
 
   /** Give all holders one load path and each performer a separate route. */
   export function carryWorkLoad(p: ICarryWorkLoad): IAutoMovieMotionHumanPlay {
     const support = p.route === undefined
       ? AutoMovieMotionHumanBase.stand()
-      : AutoMovieMotionHumanBase.travel({ ...p.route, armSwing: 0, start: "carry", end: "carried" });
-    return action("carryWorkLoad", {
-      phases: [
-        {
-          name: "carry",
-          length: p.route === undefined
-            ? p.travelSeconds
-            : { type: "operation", operation: { type: "input", name: "support" } },
-          fixed: true,
-        },
-        { name: "carried", length: p.settleSeconds, fixed: true },
-      ],
-    }, [
-      AutoMovieMotionHumanCustody.share<WorkCarryInstant>({
-        prop: p.load, holders: p.holders, frame: p.frame,
-        path: [
-          { time: "carry", pose: p.departure },
-          { time: "carried", pose: p.arrival },
-          { time: "end", pose: p.arrival },
+      : AutoMovieMotionHumanBase.travel({
+          ...p.route,
+          armSwing: 0,
+          start: "carry",
+          end: "carried",
+        });
+    return action(
+      "carryWorkLoad",
+      {
+        phases: [
+          {
+            name: "carry",
+            length: p.route === undefined
+              ? p.travelSeconds
+              : {
+                  type: "operation",
+                  operation: { type: "input", name: "support" },
+                },
+            fixed: true,
+          },
+          { name: "carried", length: p.settleSeconds, fixed: true },
         ],
-      }),
-    ], { decisive: "carried" }, support);
+      },
+      [
+        AutoMovieMotionHumanCustody.share<WorkCarryInstant>({
+          prop: p.load,
+          holders: p.holders,
+          frame: p.frame,
+          path: [
+            { time: "carry", pose: p.departure },
+            { time: "carried", pose: p.arrival },
+            { time: "end", pose: p.arrival },
+          ],
+        }),
+      ],
+      { decisive: "carried" },
+      support,
+    );
   }
 
   /** Reach the inspection point and withdraw without leaving the lying support. */
   export function workUnderCar(p: IWorkUnderCar): IAutoMovieMotionHumanPlay {
-    return action("workUnderCar", {
-      phases: [
-        { name: "approach", length: p.approachSeconds, fixed: true, event: false },
-        { name: "contact", length: p.holdSeconds, fixed: true },
-        { name: "withdraw", length: p.withdrawSeconds, fixed: true },
+    return action(
+      "workUnderCar",
+      {
+        phases: [
+          {
+            name: "approach",
+            length: p.approachSeconds,
+            fixed: true,
+            event: false,
+          },
+          { name: "contact", length: p.holdSeconds, fixed: true },
+          { name: "withdraw", length: p.withdrawSeconds, fixed: true },
+        ],
+      },
+      [
+        AutoMovieMotionHumanReach.arm({
+          side: p.side,
+          back: "end",
+          stages: [
+            {
+              type: "goal",
+              start: "contact",
+              end: "withdraw",
+              goal: {
+                effector: { type: "hand", side: p.side },
+                target: p.target,
+                align: "contact",
+              },
+            },
+          ],
+        }),
       ],
-    }, [
-      AutoMovieMotionHumanReach.arm({
-        side: p.side, back: "end",
-        stages: [{
-          type: "goal", start: "contact", end: "withdraw",
-          goal: { effector: { type: "hand", side: p.side }, target: p.target, align: "contact" },
-        }],
+      { decisive: "contact" },
+      AutoMovieMotionHumanBase.entered({
+        require: {
+          base: "lying",
+          bearing: [{ part: "back", kind: "lie" }],
+          free: [p.side],
+        },
       }),
-    ], { decisive: "contact" }, AutoMovieMotionHumanBase.entered({
-      require: { base: "lying", bearing: [{ part: "back", kind: "lie" }], free: [p.side] },
-    }));
+    );
   }
 
   /**
@@ -294,37 +422,23 @@ export namespace AutoMovieMotionHumanTasks {
    *   the way and lies on the limb behind the roll.
    */
   export function wrapBandage(p: IWrapBandage): IAutoMovieMotionHumanPlay {
-    return action("wrapBandage", {
-      phases: [{ name: "wrap", length: p.seconds, fixed: true }],
-      names: { end: "wrapped" },
-    }, [
-      AutoMovieMotionHumanTrace.tool({
-        effector: { type: "held", prop: p.roll, site: p.site },
-        frame: p.limb, path: p.path, start: "wrap", end: "wrapped",
-      }),
-    ], { decisive: "wrapped" });
-  }
-
-  function needle(
-    p: ISewStitch | IKnitStitch,
-    frame: IAutoMovieMotionFrameTarget,
-    points: readonly IAutoMovieVector3[],
-    times: readonly string[],
-  ): IAutoMovieMotionHumanOperand[] {
-    const work: IAutoMovieMotionHumanOperand[] = [
-      AutoMovieMotionHumanCustody.prepareCarry({
-        prop: p.needle, sides: [p.side], start: "start", end: "end",
-      }),
-      AutoMovieMotionHumanTrace.tool<string>({
-        effector: { type: "held", prop: p.needle, site: p.tip },
-        frame, path: { type: "polyline", points }, times, start: "insert", end: "end",
-      }),
-    ];
-    if (p.digits.length !== 0)
-      work.push(AutoMovieMotionHumanHand.sequence<string>({
-        side: p.side, prop: p.needle, keys: p.digits,
-      }));
-    return work;
+    return action(
+      "wrapBandage",
+      {
+        phases: [{ name: "wrap", length: p.seconds, fixed: true }],
+        names: { end: "wrapped" },
+      },
+      [
+        AutoMovieMotionHumanTrace.tool({
+          effector: { type: "held", prop: p.roll, site: p.site },
+          frame: p.limb,
+          path: p.path,
+          start: "wrap",
+          end: "wrapped",
+        }),
+      ],
+      { decisive: "wrapped" },
+    );
   }
 
   /**
@@ -379,33 +493,65 @@ export namespace AutoMovieMotionHumanTasks {
 
   /** Place both palms together from a kneel and keep them there. */
   export function cprReach(p: ICprReach): IAutoMovieMotionHumanPlay {
-    function palm(side: AutoMovieHumanSide, target: IAutoMovieMotionFrameTarget) {
+    function palm(
+      side: AutoMovieHumanSide,
+      target: IAutoMovieMotionFrameTarget,
+    ) {
       return AutoMovieMotionHumanReach.arm({
-        side, recourse: p.recourse ?? ["lean"],
-        stages: [{
-          type: "goal", start: "handsPlaced", end: "end",
-          goal: { effector: { type: "hand", side }, target, align: "frame" },
-        }],
+        side,
+        recourse: p.recourse ?? ["lean"],
+        stages: [
+          {
+            type: "goal",
+            start: "handsPlaced",
+            end: "end",
+            goal: { effector: { type: "hand", side }, target, align: "frame" },
+          },
+        ],
       }).props;
     }
-    return action("cprReach", {
-      phases: [
-        { name: "reach", length: p.reachSeconds, fixed: true, event: false },
-        { name: "handsPlaced", length: p.holdSeconds, fixed: true },
+    return action(
+      "cprReach",
+      {
+        phases: [
+          { name: "reach", length: p.reachSeconds, fixed: true, event: false },
+          { name: "handsPlaced", length: p.holdSeconds, fixed: true },
+        ],
+      },
+      [
+        AutoMovieMotionHumanReach.both({
+          left: palm("left", p.leftPalm),
+          right: palm("right", p.rightPalm),
+        }),
       ],
-    }, [
-      AutoMovieMotionHumanReach.both({ left: palm("left", p.leftPalm), right: palm("right", p.rightPalm) }),
-    ], { decisive: "handsPlaced" }, AutoMovieMotionHumanBase.entered({ require: { base: "kneeling" } }));
+      { decisive: "handsPlaced" },
+      AutoMovieMotionHumanBase.entered({ require: { base: "kneeling" } }),
+    );
   }
 
   /** Let the sternum yield to the partner's live press on the entered lying support. */
-  export function cprChestResponse(p: ICprChestResponse): IAutoMovieMotionHumanPlay {
-    return action("cprChestResponse", {
-      phases: [{ name: "compressionWindow", length: p.seconds, fixed: true }],
-    }, [AutoMovieMotionHumanBearing.compress({
-      site: { type: "site", site: "sternum" }, by: p.by, depth: p.depth,
-      start: "compressionWindow", end: "end",
-    })], {}, AutoMovieMotionHumanBase.entered({ require: { base: "lying", bearing: [{ part: "back", kind: "lie" }] } }));
+  export function cprChestResponse(
+    p: ICprChestResponse,
+  ): IAutoMovieMotionHumanPlay {
+    return action(
+      "cprChestResponse",
+      {
+        phases: [{ name: "compressionWindow", length: p.seconds, fixed: true }],
+      },
+      [
+        AutoMovieMotionHumanBearing.compress({
+          site: { type: "site", site: "sternum" },
+          by: p.by,
+          depth: p.depth,
+          start: "compressionWindow",
+          end: "end",
+        }),
+      ],
+      {},
+      AutoMovieMotionHumanBase.entered({
+        require: { base: "lying", bearing: [{ part: "back", kind: "lie" }] },
+      }),
+    );
   }
 
   /** An infant cradled in its carrying arm. */
@@ -696,4 +842,33 @@ export namespace AutoMovieMotionHumanTasks {
     | "drawn"
     | "slipped"
     | "end";
+
+  function needle(
+    p: ISewStitch | IKnitStitch,
+    frame: IAutoMovieMotionFrameTarget,
+    points: readonly IAutoMovieVector3[],
+    times: readonly string[],
+  ): IAutoMovieMotionHumanOperand[] {
+    const work: IAutoMovieMotionHumanOperand[] = [
+      AutoMovieMotionHumanCustody.prepareCarry({
+        prop: p.needle,
+        sides: [p.side],
+        start: "start",
+        end: "end",
+      }),
+      AutoMovieMotionHumanTrace.tool<string>({
+        effector: { type: "held", prop: p.needle, site: p.tip },
+        frame,
+        path: { type: "polyline", points },
+        times,
+        start: "insert",
+        end: "end",
+      }),
+    ];
+    if (p.digits.length !== 0)
+      work.push(AutoMovieMotionHumanHand.sequence<string>({
+        side: p.side, prop: p.needle, keys: p.digits,
+      }));
+    return work;
+  }
 }

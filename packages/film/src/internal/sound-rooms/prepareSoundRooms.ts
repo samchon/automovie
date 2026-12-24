@@ -1,6 +1,8 @@
 import { AutoMovieGeometryBinary64Operations } from "@automovie/geometry";
 import type {
-  IAutoMovieConstraintError, IAutoMovieProductionSoundPlan, IAutoMovieSoundRoom,
+  IAutoMovieConstraintError,
+  IAutoMovieProductionSoundPlan,
+  IAutoMovieSoundRoom,
 } from "@automovie/interface";
 
 import type { IRoomEchoes } from "../early-reflections/IRoomEchoes";
@@ -29,16 +31,31 @@ export function prepareSoundRooms(
   channels: readonly number[],
   errors: IAutoMovieConstraintError[],
 ): ISoundRooms {
-  const rooms: Map<string, { readonly room: IAutoMovieSoundRoom | null; readonly sends: ((bus: Float32Array<ArrayBufferLike>) => void)[] }> = new Map();
+  const rooms: Map<string, { readonly room: IAutoMovieSoundRoom | null; readonly sends: ((
+    bus: Float32Array<ArrayBufferLike>,
+  ) => void)[]
+  }> = new Map();
   const tracers: Map<IAutoMovieSoundRoom, ReturnType<typeof prepareRoomEchoes>> = new Map();
   for (const [index, room] of (plan.rooms ?? []).entries()) {
     const path: string = `$input.plan.rooms[${index}]`;
     if (rooms.has(room.id)) {
-      errors.push(productionSoundFinding("coverage", `${path}.id`, room.id, "A room id used once.",
-        `The film declares the sound room "${room.id}" more than once.`, "Give each room its own id."));
+      errors.push(
+        productionSoundFinding(
+          "coverage",
+          `${path}.id`,
+          room.id,
+          "A room id used once.",
+          `The film declares the sound room "${room.id}" more than once.`,
+          "Give each room its own id.",
+        ),
+      );
       continue;
     }
-    const faults: IAutoMovieConstraintError[] = soundRoomFindings(room, path, plan.totalFrames);
+    const faults: IAutoMovieConstraintError[] = soundRoomFindings(
+      room,
+      path,
+      plan.totalFrames,
+    );
     errors.push(...faults);
     rooms.set(room.id, { room: faults.length ? null : room, sends: [] });
   }

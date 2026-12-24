@@ -1,6 +1,6 @@
-import * as V from "../vectors/vector3";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
+import * as V from "../vectors/vector3";
 import type { IPathSpan } from "./IPathSpan";
 
 /**
@@ -25,7 +25,10 @@ export function arcParameters(
   const start: IAutoMovieVector3 = V.scale(span.quadratic, 2);
   const end: IAutoMovieVector3 = V.add(start, V.scale(span.cubic, 6));
   const bend: number = Math.max(V.length(start), V.length(end));
-  const steps: number = Math.max(1, Math.ceil(Math.sqrt(bend / (8 * deviation))));
+  const steps: number = Math.max(
+    1,
+    Math.ceil(Math.sqrt(bend / (8 * deviation))),
+  );
   // An array has at most 2^32 - 1 entries.
   if (!(steps < 0xffff_ffff)) return null;
   return Array.from({ length: steps + 1 }, (_, i) => i / steps);

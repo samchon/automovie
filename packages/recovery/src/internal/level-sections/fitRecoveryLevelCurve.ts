@@ -31,20 +31,29 @@ export function fitRecoveryLevelCurve(
   for (const [k, start] of breaks.entries()) {
     const end: number = breaks[(k + 1) % breaks.length]!;
     const length: number = (end - start + count) % count || count;
-    const run: number[] = Array.from({ length: length + 1 }, (_: unknown, i: number): number => (start + i) % count);
+    const run: number[] = Array.from(
+      { length: length + 1 },
+      (_: unknown, i: number): number => (start + i) % count,
+    );
     const reversed: boolean = precedes(
-      run.map((i: number): Readonly<AutoMovieVector3Tuple> => input.pointsMm[i]!),
+      run.map(
+        (i: number): Readonly<AutoMovieVector3Tuple> => input.pointsMm[i]!,
+      ),
     );
     if (reversed) run.reverse();
-    const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline({
-      ...input,
-      closed: false,
-      pointsMm: run.map((i: number): Readonly<AutoMovieVector3Tuple> => input.pointsMm[i]!),
-      corners: run.flatMap((i: number, at: number): number[] =>
-        at > 0 && at < run.length - 1 && corners.has(i) ? [at] : [],
-      ),
-      maxSpans: Math.max(1, input.maxSpans - spans.length),
-    });
+    const fitted: ReturnType<typeof fitRecoveryBezierPolyline> = fitRecoveryBezierPolyline(
+      {
+        ...input,
+        closed: false,
+        pointsMm: run.map(
+          (i: number): Readonly<AutoMovieVector3Tuple> => input.pointsMm[i]!,
+        ),
+        corners: run.flatMap((i: number, at: number): number[] =>
+          at > 0 && at < run.length - 1 && corners.has(i) ? [at] : [],
+        ),
+        maxSpans: Math.max(1, input.maxSpans - spans.length),
+      },
+    );
     if (!fitted.success) return { ...fitted, value: null };
     const piece: IAutoMoviePolylineFit = fitted.value;
     const controls: AutoMovieCubicBezierControls3[] = [...piece.curve.spans],
@@ -53,10 +62,12 @@ export function fitRecoveryLevelCurve(
       controls.reverse();
       widths.reverse();
     }
-    for (const [a, b, c, d] of controls) spans.push(reversed ? [d, c, b, a] : [a, b, c, d]);
+    for (const [a, b, c, d] of controls)
+      spans.push(reversed ? [d, c, b, a] : [a, b, c, d]);
     phaseIntervals.push(...widths);
     sampleMaximumMm = Math.max(sampleMaximumMm, piece.sampleMaximumMm);
-    polylineUpperEstimateMm = Math.max(polylineUpperEstimateMm, piece.polylineUpperEstimateMm);
+    polylineUpperEstimateMm =
+      Math.max(polylineUpperEstimateMm, piece.polylineUpperEstimateMm);
     toleranceMet &&= piece.toleranceMet;
     handleFallbacks += piece.handleFallbacks;
   }

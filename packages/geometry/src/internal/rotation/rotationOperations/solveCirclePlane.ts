@@ -36,8 +36,5 @@ export function solveCirclePlane(
     cosine * b - xi * sine,
   );
   if (xi === 0) return [first];
-  return [
-    first,
-    Math.atan2(sine * b - xi * cosine, cosine * b + xi * sine),
-  ];
+  return [first, Math.atan2(sine * b - xi * cosine, cosine * b + xi * sine)];
 }

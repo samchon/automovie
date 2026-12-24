@@ -10,7 +10,10 @@ import { roundSegments } from "./roundSegments";
  * `n` equal chords lies `bend / (4 n²)` off it. A box is as wide as the bar at its
  * middle, so its ends miss the taper by a `4 n`th of what the bar loses in width.
  */
-export function barSegments({ width, depth, bend = 0, taper = 1 }: IAutoMovieModelShapeBar, span: number): number {
+export function barSegments(
+  { width, depth, bend = 0, taper = 1 }: IAutoMovieModelShapeBar,
+  span: number,
+): number {
   return Math.max(
     Math.ceil(Math.sqrt(Math.abs(bend) / (4 * FILM_REFINEMENT))),
     Math.ceil(Math.max(width, depth) * Math.abs(1 - taper) / (4 * FILM_REFINEMENT)),

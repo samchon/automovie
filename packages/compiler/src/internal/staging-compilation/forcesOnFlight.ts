@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   IAutoMovieMotionInterval,
   IAutoMovieResolvedFrameFixed,
@@ -22,8 +25,6 @@ import { placeFinding } from "./placeFinding";
 import { readLaws } from "./readLaws";
 import { stagingFinding } from "./stagingFinding";
 import { trackFrames } from "./trackFrames";
-
-type IReader = AutoMoviePhysicsInfluencePreparing.IReader;
 
 /**
  * Prepare the influences on a body whose flight has no time yet, or answer `null` when there are
@@ -57,21 +58,42 @@ export function forcesOnFlight(props: {
 }): IReader | null {
   const { timed, pieces, flight: { body, interval: { start } }, root, centre, carried, repeats, tell } = props;
   const { staging, schedule: { seconds } } = timed;
-  const interval: IAutoMovieMotionInterval = { start, end: seconds[staging.bodies[body]!.to]! };
+  const interval: IAutoMovieMotionInterval = {
+    start,
+    end: seconds[staging.bodies[body]!.to]!,
+  };
   const group: readonly number[] = [body, ...carried];
   const guessed: Set<number> = new Set();
   const laws: ReturnType<typeof readLaws> = readLaws({
-    timed, pieces, bodies: group, owns: () => true, finds: () => true, interval, tell,
+    timed,
+    pieces,
+    bodies: group,
+    owns: () => true,
+    finds: () => true,
+    interval,
+    tell,
     guess: (statement) => {
       guessed.add(statement);
     },
   });
   if (laws.length === 0) return null;
   if (!repeats)
-    for (const statement of new Set(laws.flatMap((law) => (guessed.has(law.statement) ? [law.statement] : [])))) {
+    for (
+      const statement of
+      new Set(laws.flatMap((law) => (guessed.has(law.statement) ? [law.statement] : [])))
+    ) {
       const { statement: influence, frames: [at, axes] } = staging.statements[statement]!;
-      const isPush: boolean = influence.type === "influence" && (influence.law.type === "force" || influence.law.type === "impulse");
-      if (isPush && bodiesOfFrame(at!).every((one) => group.includes(one)) && !bodiesOfFrame(axes!).some((one) => group.includes(one))) continue;
+      const isPush: boolean = influence.type === "influence" &&
+        (influence.law.type === "force" ||
+        influence.law.type === "impulse");
+      if (
+        isPush &&
+        bodiesOfFrame(at!).every((one) => group.includes(one)) &&
+        !bodiesOfFrame(axes!).some((
+        one,
+      ) => group.includes(one))
+      )
+        continue;
       tell(placeFinding(staging, statement, stagingFinding({
         kind: "uncalculated",
         segments: ["law"],
@@ -85,7 +107,10 @@ export function forcesOnFlight(props: {
   const base: IAutoMovieResolvedFrameFixed = {
     ...linkFrame(body, 0),
     transform: {
-      position: AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(root.rotation), AutoMovieGeometryVector3.subtract(centre, root.position)),
+      position: AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(root.rotation),
+        AutoMovieGeometryVector3.subtract(centre, root.position),
+      ),
       rotation: { x: 0, y: 0, z: 0, w: 1 },
     },
   };
@@ -93,8 +118,13 @@ export function forcesOnFlight(props: {
   for (const one of group) {
     const { id, rig, to } = staging.bodies[one]!;
     const moves: IAutoMovieStagingResult<readonly IRootCurves[]> = trackFrames({
-      timed, pieces, interval: { start, end: Math.min(interval.end, seconds[to]!) }, tell,
-      frames: rig.links.map((_, link) => linkFrame(one, link)), within: base, name: `A link of ${id}`,
+      timed,
+      pieces,
+      interval: { start, end: Math.min(interval.end, seconds[to]!) },
+      tell,
+      frames: rig.links.map((_, link) => linkFrame(one, link)),
+      within: base,
+      name: `A link of ${id}`,
     });
     if (!moves.success) {
       moves.errors.forEach((finding) => tell(finding));
@@ -102,11 +132,24 @@ export function forcesOnFlight(props: {
     }
     links.push(...influencedBody(one, rig, moves.value).links);
   }
-  const prepared: IAutoMovieStagingResult<IReader, IReader> = AutoMoviePhysicsInfluencePreparing.prepare({
-    body: { body, links },
-    laws: joinLaws(laws, group.map((one) => ({ body: one, links: staging.bodies[one]!.rig.links.length }))),
-    gravity: staging.staging.gravity, interval, tolerance: staging.staging.tolerance.distance,
-  });
-  for (const finding of findingsOf(prepared)) tell({ ...finding, segments: ["bodies", body] });
+  const prepared: IAutoMovieStagingResult<IReader, IReader> = AutoMoviePhysicsInfluencePreparing.prepare(
+    {
+      body: { body, links },
+      laws: joinLaws(
+        laws,
+        group.map((one) => ({
+          body: one,
+          links: staging.bodies[one]!.rig.links.length,
+        })),
+      ),
+      gravity: staging.staging.gravity,
+      interval,
+      tolerance: staging.staging.tolerance.distance,
+    },
+  );
+  for (const finding of findingsOf(prepared))
+    tell({ ...finding, segments: ["bodies", body] });
   return prepared.value;
 }
+
+type IReader = AutoMoviePhysicsInfluencePreparing.IReader;

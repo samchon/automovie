@@ -29,8 +29,14 @@ export function compositeTransitionDisplays(
     renderer,
     { fade: displays.fade, dissolve: displays.dissolve },
     layers.length > 1 && rest > layers.length * Number.EPSILON
-      ? [...layers, { type: "color", weight: rest,
-          color: { r: 0, g: 0, b: 0, a: transparent ? 0 : 1, hex: "#000000" } }]
+      ? [
+          ...layers,
+          {
+            type: "color",
+            weight: rest,
+            color: { r: 0, g: 0, b: 0, a: transparent ? 0 : 1, hex: "#000000" },
+          },
+        ]
       : layers,
     (layer: { slot: number; weight: number }): void =>
       replayTransitionDisplay(displays, renderer, layer.slot),

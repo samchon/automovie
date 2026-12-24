@@ -11,7 +11,12 @@ export function createTableTexture(
   format: THREE.PixelFormat,
   type: THREE.TextureDataType,
 ): THREE.DataArrayTexture {
-  const texture: THREE.DataArrayTexture = new THREE.DataArrayTexture(data, width, height, layers);
+  const texture: THREE.DataArrayTexture = new THREE.DataArrayTexture(
+    data,
+    width,
+    height,
+    layers,
+  );
   texture.format = format;
   texture.type = type;
   texture.minFilter = THREE.NearestFilter;

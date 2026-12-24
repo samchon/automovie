@@ -1,4 +1,3 @@
-import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 import type {
   IAutoMovieModelAnchor,
   IAutoMovieModelDeclaration,
@@ -7,6 +6,7 @@ import type {
 
 import type { AutoMovieArchetypeStageSling } from "../../models/props/equipment/AutoMovieArchetypeStageSling";
 import { touching } from "../contact-surfaces/touching";
+import type { LongImplementDrawDimension } from "./LongImplementDrawDimension";
 
 /**
  * A sling hung folded from the hand. Two taut cords of equal length run from the
@@ -31,7 +31,11 @@ export function declareStageSling(
   const loop = { dimension: "loop" } as const;
   const knot = { dimension: "knot" } as const;
   const wool = "#a08a6a";
-  const cordRadius = { operator: "*", left: 0.5, right: shaftDiameter } as const;
+  const cordRadius = {
+    operator: "*",
+    left: 0.5,
+    right: shaftDiameter,
+  } as const;
   const cords = [
     { id: "cord-loop", from: { part: "pouch", align: { z: "max" } } },
     { id: "cord-release", from: { part: "pouch", align: { z: "min" } } },

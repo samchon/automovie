@@ -19,13 +19,17 @@ export function locksOfLoose(
 ): readonly AutoMoviePhysicsLooseSimulation.ILock[] {
   function isLoose(body: number, coordinate: number): boolean {
     const { rig } = staging.bodies[body]!;
-    return members.some(({ part }) => part.body === body && part.loose !== null && looseLinks(rig, part.loose).includes(rig.coordinates[coordinate]!.link));
+    return members.some(
+      ({ part }) => part.body === body && part.loose !== null && looseLinks(rig, part.loose).includes(rig.coordinates[coordinate]!.link),
+    );
   }
   return staging.statements.flatMap(({ statement, coordinates }, number) => {
     if (statement.type !== "lock" || statement.while !== undefined) return [];
     const during = statementInterval(staging, seconds, number);
     return coordinates.flatMap(({ body, coordinates: own }) =>
-      [...own].filter((coordinate) => isLoose(body, coordinate)).map((coordinate) => ({ statement: number, body, coordinate, during })),
+      [...own].filter((coordinate) => isLoose(body, coordinate)).map(
+        (coordinate) => ({ statement: number, body, coordinate, during }),
+      ),
     );
   });
 }

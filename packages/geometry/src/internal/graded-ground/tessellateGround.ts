@@ -1,30 +1,22 @@
-import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
-import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
-import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
 import type {
   IAutoMovieHeightRule,
   IAutoMovieTessellation,
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-
+import { AutoMovieGeometryBinary64Operations } from "../../operations/AutoMovieGeometryBinary64Operations";
+import type { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
+import { AutoMovieGeometrySurfaceGroundOperations } from "../../operations/AutoMovieGeometrySurfaceGroundOperations";
+import type { IGroundDivision } from "./IGroundDivision";
 import type { IGroundFace } from "./IGroundFace";
-
+import type { IGroundTriangles } from "./IGroundTriangles";
 import type { IGroundWeld } from "./IGroundWeld";
 import { createGroundWeld } from "./createGroundWeld";
 import { groundClipDistance } from "./groundClipDistance";
-import type { IGroundTriangles } from "./IGroundTriangles";
-import type { IGroundDivision } from "./IGroundDivision";
 import { subtractBed } from "./subtractBed";
 
 const powBinary64 = AutoMovieGeometryBinary64Operations.powBinary64;
 const upwardNormal = AutoMovieGeometrySurfaceGroundOperations.upwardNormal;
-type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
-type IGroundBed = AutoMovieGeometryGradedGroundOperations.IGroundBed;
-type IGroundSlope = AutoMovieGeometryGradedGroundOperations.IGroundSlope;
-
-type Corner = IAutoMovieHeightRule.IBedCorner;
-
 /**
  * Draw a divided ground, one mesh for each face and one for what is left.
  *
@@ -54,9 +46,7 @@ export function tessellateGround(
   );
   const borders: readonly IBorder[] = faces.flatMap(
     ({ pieces }: IGroundFace, i: number): IBorder[] =>
-      pieces.map(
-        (piece: readonly Corner[]): IBorder => createBorder(i, piece),
-      ),
+      pieces.map((piece: readonly Corner[]): IBorder => createBorder(i, piece)),
   );
 
   const clip: number = groundClipDistance(ground.extent);
@@ -271,6 +261,12 @@ export function tessellateGround(
     return mesh.positions.length / 3 - 1;
   }
 }
+type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
+type IGroundBed = AutoMovieGeometryGradedGroundOperations.IGroundBed;
+
+type IGroundSlope = AutoMovieGeometryGradedGroundOperations.IGroundSlope;
+
+type Corner = IAutoMovieHeightRule.IBedCorner;
 
 /** A convex area with the index of what it belongs to. */
 interface IBorder {
@@ -394,9 +390,7 @@ function between(
   const tz: number = (b.z - a.z) / length;
   const along: number = (p.x - a.x) * tx + (p.z - a.z) * tz;
   const aside: number = (p.x - a.x) * tz - (p.z - a.z) * tx;
-  return Math.abs(aside) <= clip && along > 0 && along < length
-    ? along
-    : null;
+  return Math.abs(aside) <= clip && along > 0 && along < length ? along : null;
 }
 
 /** Whether a convex ring divides into triangles from one corner. */

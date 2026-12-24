@@ -1,17 +1,17 @@
 import type {
   AutoMovieHumanSide,
   IAutoMovieCompilerFinding,
+  IAutoMovieResult,
   IAutoMovieMotionHumanMeeting as Meeting,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
-import { checkTakenPlace } from "./checkTakenPlace";
 import type { IGoalContext } from "./IGoalContext";
 import type { IGoalTrack } from "./IGoalTrack";
 import type { IPartnerHold } from "./IPartnerHold";
 import type { MeetingFrames } from "./MeetingFrames";
+import { checkTakenPlace } from "./checkTakenPlace";
 import { prepareReach } from "./prepareReach";
 import { readPartnerHold } from "./readPartnerHold";
 
@@ -41,7 +41,11 @@ export function preparePartnerReaches(
   for (const hold of link.holds) {
     if (played.has(hold)) continue;
     const { effector, kind, on, at } = hold;
-    if (effector.type !== "hand" || (on.entity !== undefined && on.entity !== partner))
+    if (
+      effector.type !== "hand" ||
+      (on.entity !== undefined &&
+      on.entity !== partner)
+    )
       return motionFailure("motion.link", "service", kind, "a hand bearing on its partner",
         "The hold requires a different chain or a grip solution.", [row.action, partner]);
     const read = readPartnerHold(row, link, hold, effector.side);
@@ -63,15 +67,22 @@ export function preparePartnerReaches(
   for (const [side, chains] of hands) for (const chain of chains) {
     const first: IPartnerHold = chain[0]!;
     // A rig without a human's joint ranges is laid on without a way there.
-    const start: string | undefined = rig?.human ? first.names.begin : first.names.arrival;
+    const start: string | undefined = rig?.human
+      ? first.names.begin
+      : first.names.arrival;
     const track = prepareReach(context, meetings, row, {
       side,
       ...(start !== undefined ? { start } : {}),
       back: endOf(chain.at(-1)!).name,
       stages: chain.map(({ hold: { effector, on, kind, freedom }, names }) => ({
-        type: "goal" as const, start: names.arrival, end: names.departure, touch: true as const,
+        type: "goal" as const,
+        start: names.arrival,
+        end: names.departure,
+        touch: true as const,
         goal: {
-          effector: kind === "grip" || effector.type !== "hand" ? { type: "hand" as const, side, surface: "palm" as const } : effector,
+          effector: kind === "grip" || effector.type !== "hand"
+            ? { type: "hand" as const, side, surface: "palm" as const }
+            : effector,
           target: { ...on, entity: partner },
           align: "contact" as const,
           track: "live" as const,
@@ -103,6 +114,10 @@ export namespace preparePartnerReaches {
 }
 
 /** When the hand is its own again: a touch that opens with its link leaves the hand to what follows the link. */
-function endOf({ hold, names, departure, end }: IPartnerHold): { readonly name: string | undefined; readonly time: number } {
-  return hold.end === undefined ? { name: names.departure, time: departure } : { name: names.end, time: end };
+function endOf(
+  { hold, names, departure, end }: IPartnerHold,
+): { readonly name: string | undefined; readonly time: number } {
+  return hold.end === undefined
+    ? { name: names.departure, time: departure }
+    : { name: names.end, time: end };
 }

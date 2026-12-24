@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeSanitary } from "../../models/architecture/interior/AutoMovieArchetypeSanitary";
 import { createBathtubArchetype } from "./createBathtubArchetype";
 import { createShowerArchetype } from "./createShowerArchetype";

@@ -1,10 +1,14 @@
-import { IAutoMovieDriver, IAutoMovieResolveMiss, IAutoMovieTransform } from "@automovie/interface";
+import {
+  IAutoMovieDriver,
+  IAutoMovieResolveMiss,
+  IAutoMovieTransform,
+} from "@automovie/interface";
 
+import { TARGET_TOLERANCE } from "./TARGET_TOLERANCE";
 import { applyAim } from "./applyAim";
 import { applyIterativeIK } from "./applyIterativeIK";
 import { applyParent } from "./applyParent";
 import { applyTwoBoneIK } from "./applyTwoBoneIK";
-import { TARGET_TOLERANCE } from "./TARGET_TOLERANCE";
 
 /**
  * Select the world pass of each driver once, keeping the rest deferred.
@@ -34,7 +38,11 @@ export function prepareResolveWorldDrivers(
       read.push((world, local) => applyAim(d, world, local, childrenById));
     else if (d.type === "parent")
       read.push((world, local) => applyParent(d, world, local, childrenById));
-    else if (d.type === "ik" && (d.solver !== "twoBone" || d.chain.length === 3)) {
+    else if (
+      d.type === "ik" &&
+      (d.solver !== "twoBone" ||
+      d.chain.length === 3)
+    ) {
       const solve = d.solver === "twoBone" ? applyTwoBoneIK : applyIterativeIK;
       read.push((world, local, misses) => {
         const distance: number = solve(d, world, local, childrenById);

@@ -31,13 +31,16 @@ export function sampleRun(
   // Cumulative polyline path length can overflow binary64 to Infinity.
   if (run / segments <= 0 || run > total || total === Infinity)
     throw new RangeError("Choose a positive run within one circuit of the cut");
-  const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(segments + 1);
+  const points: IAutoMovieVector3[] = new Array<IAutoMovieVector3>(
+    segments + 1,
+  );
   points[0] = path[0]!;
   let end: number = 1;
   let previous: number = 0;
   for (let i: number = 1; i <= segments; ++i) {
     const at: number = run * (i / segments);
-    if (at <= previous) throw new RangeError("The wrapping station distances collapse");
+    if (at <= previous)
+      throw new RangeError("The wrapping station distances collapse");
     while (cumulative[end]! < at) ++end;
     const start: number = cumulative[end - 1]!;
     const p: IAutoMovieVector3 = path[end - 1]!;

@@ -1,4 +1,9 @@
-import type { IAutoMovieRigLooseCord, IAutoMovieRigLooseSheet, IAutoMovieRigLooseVolume, IAutoMovieRigMaterial } from "@automovie/interface";
+import type {
+  IAutoMovieRigLooseCord,
+  IAutoMovieRigLooseSheet,
+  IAutoMovieRigLooseVolume,
+  IAutoMovieRigMaterial,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsLooseSimulation } from "../../services/AutoMoviePhysicsLooseSimulation";
 import type { ILooseMesh } from "./ILooseMesh";

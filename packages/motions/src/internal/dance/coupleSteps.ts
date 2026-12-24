@@ -18,27 +18,38 @@ import { danceEnding } from "./danceEnding";
  * dance that stops inside a figure takes only the steps that have landed by then, and the
  * other foot closes to the last of them if it is asked to.
  */
-export function coupleSteps(props: coupleSteps.IProps): readonly coupleSteps.IFall[] {
+export function coupleSteps(
+  props: coupleSteps.IProps,
+): readonly coupleSteps.IFall[] {
   const { role, leader, floor, figures, stance, swing, stop } = props;
   const own = role === "lead" ? {} : { person: leader };
   const moved = (
     from: IAutoMovieMotionFrameTarget, { way = 0, aside = 0, ahead = 0, turn = 0 }: ICoupleFigure.IFrame,
   ): IAutoMovieMotionFrameTarget => ({
-    type: "proportional", axes: "of",
-    of: way === 0 ? from : { type: "proportional", of: from, axes: "of", yaw: way },
-    x: { ...own, shares: { footLength: aside } }, z: { ...own, shares: { footLength: ahead } }, yaw: turn - way,
+    type: "proportional",
+    axes: "of",
+    of: way === 0
+      ? from
+      : { type: "proportional", of: from, axes: "of", yaw: way },
+    x: { ...own, shares: { footLength: aside } },
+    z: { ...own, shares: { footLength: ahead } },
+    yaw: turn - way,
   });
   const sign: number = role === "lead" ? -1 : 1;
   const place = (
     from: IAutoMovieMotionFrameTarget, { apart = 1, spin = 0, ...frame }: ICoupleFigure.IPlace,
     side: AutoMovieHumanSide, heel: boolean,
   ): IAutoMovieMotionFrameTarget => ({
-    type: "proportional", axes: "of",
+    type: "proportional",
+    axes: "of",
     of: {
-      type: "proportional", of: moved(from, frame), axes: "of",
+      type: "proportional",
+      of: moved(from, frame),
+      axes: "of",
       x: { shares: { hipHalfWidth: -sign * stance.aside } },
       z: {
-        shares: { footLength: sign * apart * (1 - FOOT_SHARES.ball) }, metres: sign * apart * stance.gapMetres / 2,
+        shares: { footLength: sign * apart * (1 - FOOT_SHARES.ball) },
+        metres: sign * apart * stance.gapMetres / 2,
       },
       yaw: (role === "lead" ? 0 : 180) + spin,
     },
@@ -56,10 +67,18 @@ export function coupleSteps(props: coupleSteps.IProps): readonly coupleSteps.IFa
       if (stop !== undefined && (from + step.at) * 4 > stop.total) continue;
       const left: boolean = (index % 2 === 0) === (role === "lead");
       const side: AutoMovieHumanSide = left ? "left" : "right";
-      const to: ICoupleFigure.IPlace = role === "lead" ? step.lead : step.follow ?? step.lead;
+      const to: ICoupleFigure.IPlace = role === "lead"
+        ? step.lead
+        : (step.follow ?? step.lead);
       const time: number = (from + step.at) * 4;
       const heel: boolean = step.heel === role;
-      falls.push({ side, leave: time - swing, time, point: heel ? "heel" : "ball", target: place(station, to, side, heel) });
+      falls.push({
+        side,
+        leave: time - swing,
+        time,
+        point: heel ? "heel" : "ball",
+        target: place(station, to, side, heel),
+      });
       closing = left ? "right" : "left";
       landed = { time, from: station, to };
     }
@@ -67,8 +86,13 @@ export function coupleSteps(props: coupleSteps.IProps): readonly coupleSteps.IFa
     from += figure.beats;
   }
   if (closing === undefined || landed === undefined) return falls;
-  const shut = { side: closing, point: "ball", stay: danceEnding.STANDS } as const;
-  if (stop === undefined) falls.push({ ...shut, target: place(station, {}, closing, false) });
+  const shut = {
+    side: closing,
+    point: "ball",
+    stay: danceEnding.STANDS,
+  } as const;
+  if (stop === undefined)
+    falls.push({ ...shut, target: place(station, {}, closing, false) });
   else if (stop.closes)
     falls.push({
       ...shut, ...danceEnding.closing(landed.time, swing, stop.total), target: place(landed.from, landed.to, closing, false),
@@ -109,7 +133,10 @@ export namespace coupleSteps {
   }
 
   /** A foot set down, by quarters of a beat; after the music when it has no time. */
-  export interface IFall extends Pick<IAutoMovieMotionHumanBase.IFootfall<string>, "side" | "target" | "stay"> {
+  export interface IFall extends Pick<
+    IAutoMovieMotionHumanBase.IFootfall<string>,
+    "side" | "target" | "stay"
+  > {
     readonly leave?: number;
     readonly time?: number;
     readonly point: "ball" | "heel";

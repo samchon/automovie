@@ -40,14 +40,18 @@ export function solveAimedFlight(
       const rise: number = range * Math.tan(aim.elevation * (Math.PI / 180));
       if (rise <= delta.y) return null;
       duration = Math.sqrt((2 * (rise - delta.y)) / Gravity.STANDARD);
-    } else duration = aim.speed > 0 ? flightTimeAtSpeed(delta, aim.speed, aim.arc ?? "low") : null;
-    if (duration === null || duration <= 0 || Math3.overflowsBinary64(duration)) return null;
+    } else duration =
+      aim.speed > 0 ? flightTimeAtSpeed(delta, aim.speed, aim.arc ?? "low") : null;
+    if (duration === null || duration <= 0 || Math3.overflowsBinary64(duration))
+      return null;
     const velocity: IAutoMovieVector3 = launchToReach(delta, duration);
     if (Math3.overflowsBinary64(V.length(velocity))) return null;
     return drag && drag.coefficient > 0 && drag.area > 0
-      ? correctDragLaunch(delta, aim, velocity, duration, drag) : { time: duration, velocity };
+      ? correctDragLaunch(delta, aim, velocity, duration, drag)
+      : { time: duration, velocity };
   }
   const drawn: IAutoMovieBallisticSolution | null = "type" in aim && aim.type === "angle" && aim.scattered
-    ? pass(aim.scattered) : null;
+    ? pass(aim.scattered)
+    : null;
   return drawn ?? pass(aim.point);
 }

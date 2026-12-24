@@ -11,11 +11,11 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { clampHelperPose } from "../helper-joints/clampHelperPose";
+import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
 import type { ISum } from "./ISum";
 import { addTurn } from "./addTurn";
 import { moveHelper } from "./moveHelper";
-import { clampHelperPose } from "../helper-joints/clampHelperPose";
-import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
 
 /**
  * Prepare the sum of weighted joint motions onto a pose.
@@ -36,7 +36,8 @@ export function prepareAddJointMotions(
   motions: readonly IAutoMovieJointMotion[],
   supplied?: IAutoMovieClampPose.IJoints,
 ): (pose: IAutoMoviePose, weights: readonly number[]) => IAutoMoviePose {
-  if (motions.length === 0) return (pose: IAutoMoviePose): IAutoMoviePose => pose;
+  if (motions.length === 0)
+    return (pose: IAutoMoviePose): IAutoMoviePose => pose;
   const helpers: Map<AutoMovieSkinJoint, IAutoMovieHelperBone> = new Map(
     (skeleton.helpers ?? []).map(
       (
@@ -76,7 +77,8 @@ export function prepareAddJointMotions(
       : undefined);
   let active: boolean = false;
   return (pose: IAutoMoviePose, weights: readonly number[]): IAutoMoviePose => {
-    if (active) return prepareAddJointMotions(skeleton, motions, clamp)(pose, weights);
+    if (active)
+      return prepareAddJointMotions(skeleton, motions, clamp)(pose, weights);
     active = true;
     try {
       return apply(pose, weights);
@@ -85,7 +87,10 @@ export function prepareAddJointMotions(
     }
   };
 
-  function apply(pose: IAutoMoviePose, weights: readonly number[]): IAutoMoviePose {
+  function apply(
+    pose: IAutoMoviePose,
+    weights: readonly number[],
+  ): IAutoMoviePose {
     let moved: boolean = false;
     for (const sum of joints) {
       sum.moved = false;
@@ -116,7 +121,8 @@ export function prepareAddJointMotions(
     const bones: IAutoMovieJointPose[] = pose.joints.map(
       (joint: IAutoMovieJointPose): IAutoMovieJointPose => {
         const sum: ISum | undefined = slots.get(joint.bone);
-        if (sum === undefined || !sum.moved || clamp === undefined) return joint;
+        if (sum === undefined || !sum.moved || clamp === undefined)
+          return joint;
         done.add(joint.bone);
         return clamp.values(
           joint.bone,

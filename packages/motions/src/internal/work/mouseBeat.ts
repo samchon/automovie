@@ -22,25 +22,55 @@ import { handWay } from "./handWay";
  * @param from The instant the hand leaves for the mouse.
  * @param after The instant the hand is back.
  */
-export function mouseBeat(props: mouseBeat.IMouse, from: string, after: string): IWorkBeat {
+export function mouseBeat(
+  props: mouseBeat.IMouse,
+  from: string,
+  after: string,
+): IWorkBeat {
   const { name, mouse, hand, at, reach, grip, clickTravel, acts, withdraw } = props;
   const left: string = `${name}Left`;
   const phases: IAutoMovieMotionHumanPhases.IPhase<string>[] = [
-    handWay({ name: from, side: hand, to: { type: "site", entity: mouse, site: "bodyGrip" }, ...(reach === undefined ? {} : { seconds: reach }) }),
+    handWay({
+      name: from,
+      side: hand,
+      to: { type: "site", entity: mouse, site: "bodyGrip" },
+      ...(reach === undefined ? {} : { seconds: reach }),
+    }),
     { name: `${name}Held`, length: grip, fixed: true },
   ];
   const operations: IAutoMovieMotionHumanOperand<string>[] = [];
   const glides: readonly mouseBeat.IStand[] = acts.flatMap((act, i) =>
-    act.type === "glide" ? [{ on: act.to, from: acts[i + 1]?.name ?? left, leaves: act.name }] : []);
+    act.type === "glide"
+      ? [{ on: act.to, from: acts[i + 1]?.name ?? left, leaves: act.name }]
+      : [],
+  );
   // The mouse stands where it was found until the first glide and where each glide took it until the next one.
-  const stands: readonly Omit<mouseBeat.IStand, "leaves">[] = glides.length === 0 ? [] : [{ on: at, from: acts[0]!.name }, ...glides];
-  const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = stands.flatMap(({ on, from: start }, i) => {
-    const end: string = glides[i]?.leaves ?? left;
-    return start === end ? [] : [{
-      type: "goal" as const, start, end,
-      goal: { effector: { type: "held" as const, prop: mouse, site: "baseSlide" }, target: on, align: "contact" as const },
-    }];
-  });
+  const stands: readonly Omit<mouseBeat.IStand, "leaves">[] = glides.length === 0
+    ? []
+    : [{ on: at, from: acts[0]!.name }, ...glides];
+  const stages: readonly IAutoMovieMotionHumanReach.IStage<string>[] = stands.flatMap(
+    ({ on, from: start }, i) => {
+      const end: string = glides[i]?.leaves ?? left;
+      return start === end
+        ? []
+        : [
+            {
+              type: "goal" as const,
+              start,
+              end,
+              goal: {
+                effector: {
+                  type: "held" as const,
+                  prop: mouse,
+                  site: "baseSlide",
+                },
+                target: on,
+                align: "contact" as const,
+              },
+            },
+          ];
+    },
+  );
   for (const [i, act] of acts.entries()) {
     const next: string = acts[i + 1]?.name ?? left;
     switch (act.type) {
@@ -55,26 +85,50 @@ export function mouseBeat(props: mouseBeat.IMouse, from: string, after: string):
           const up: string = `${down}Up`;
           phases.push(
             { name: down, length: hold, fixed: true },
-            { name: up, length: k === times - 1 ? press : gap, fixed: true, event: false },
+            {
+              name: up,
+              length: k === times - 1 ? press : gap,
+              fixed: true,
+              event: false,
+            },
           );
           return {
-            digit: button === "leftButton" ? "indexTip" as const : "middleTip" as const,
+            digit: button === "leftButton"
+              ? "indexTip" as const
+              : "middleTip" as const,
             target: { type: "site" as const, entity: mouse, site: button },
-            travel: clickTravel, drive: button, time: down, hold: up,
+            travel: clickTravel,
+            drive: button,
+            time: down,
+            hold: up,
           };
         });
-        operations.push(AutoMovieMotionHumanHand.pressSites<string>({
-          side: hand, arms: "kept", start: act.name, end: next, contacts,
-        }));
+        operations.push(
+          AutoMovieMotionHumanHand.pressSites<string>({
+            side: hand,
+            arms: "kept",
+            start: act.name,
+            end: next,
+            contacts,
+          }),
+        );
         break;
       }
       case "scroll": {
-        const touch = { type: "contact", digit: "indexPad", target: act.on } as const;
+        const touch = {
+          type: "contact",
+          digit: "indexPad",
+          target: act.on,
+        } as const;
         phases.push({ name: act.name, length: act.seconds });
         operations.push(
           AutoMovieMotionHumanMechanism.drive<string>({
-            prop: mouse, articulation: "scrollWheel",
-            keys: [{ time: act.name, travel: 0 }, { time: next, travel: act.degrees, stop: true }],
+            prop: mouse,
+            articulation: "scrollWheel",
+            keys: [
+              { time: act.name, travel: 0 },
+              { time: next, travel: act.degrees, stop: true },
+            ],
           }),
           AutoMovieMotionHumanHand.sequence<string>({
             side: hand,
@@ -94,8 +148,13 @@ export function mouseBeat(props: mouseBeat.IMouse, from: string, after: string):
     phases,
     operations: [
       AutoMovieMotionHumanGrip.on<string>({
-        target: { type: "site", entity: mouse, site: "bodyGrip" }, side: hand, digits: { close: ["Thumb", "Ring", "Little"] },
-        start: from, time: `${name}Held`, release: left, back: after,
+        target: { type: "site", entity: mouse, site: "bodyGrip" },
+        side: hand,
+        digits: { close: ["Thumb", "Ring", "Little"] },
+        start: from,
+        time: `${name}Held`,
+        release: left,
+        back: after,
         ...(stages.length === 0 ? {} : { stages }),
       }),
       ...operations,

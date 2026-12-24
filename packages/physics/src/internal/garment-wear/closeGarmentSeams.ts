@@ -32,7 +32,12 @@ export function closeGarmentSeams(
       joinDisjointSet(parent, a, b);
       const root: number = findDisjointSet(parent, a);
       for (let k: number = 0; k < 3; ++k)
-        vertices[3 * root + k] = (vertices[3 * a + k]! + vertices[3 * b + k]!) / 2;
+        vertices[3 * root +
+          k] =
+          (vertices[3 * a +
+          k]! +
+          vertices[3 * b +
+          k]!) / 2;
     }
   const joined: Float64Array = new Float64Array(3 * masses.length);
   for (const [draw, particle] of particles.entries()) {

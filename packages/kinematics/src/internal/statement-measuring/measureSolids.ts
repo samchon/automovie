@@ -15,13 +15,30 @@ export function measureSolids(
 ): readonly IComparedRow[] {
   const { solids } = scene;
   if (solids === null) {
-    findings.push(tellMeasured(
-      statement, "missing", "Solids of both bodies", "The statement asks for a distance of solids, and no solids were given, so the distance counts for nothing here.",
-      "Prepare the solids that the statement names, and hand them on.",
-    ));
+    findings.push(
+      tellMeasured(
+        statement,
+        "missing",
+        "Solids of both bodies",
+        "The statement asks for a distance of solids, and no solids were given, so the distance counts for nothing here.",
+        "Prepare the solids that the statement names, and hand them on.",
+      ),
+    );
     return [];
   }
-  const numbers: readonly number[] = solids.pairs.flatMap((one, number: number): readonly number[] => (one.statement === statement ? [number] : []));
-  const read = readSolids(scene, solids, numbers, null, findings).filter(({ exact }) => exact);
-  return boundSolids(read, (pair: number): number => solids.pairs[pair]!.pair.gap, asked, 0, tolerance);
+  const numbers: readonly number[] = solids.pairs.flatMap(
+    (one, number: number): readonly number[] => (one.statement === statement
+      ? [number]
+      : []),
+  );
+  const read = readSolids(scene, solids, numbers, null, findings).filter(
+    ({ exact }) => exact,
+  );
+  return boundSolids(
+    read,
+    (pair: number): number => solids.pairs[pair]!.pair.gap,
+    asked,
+    0,
+    tolerance,
+  );
 }

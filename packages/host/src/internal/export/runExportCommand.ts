@@ -1,5 +1,8 @@
 import type { AutoMovieExport } from "@automovie/exchange";
-import type { IAutoMovieExportError, IAutoMovieExportFile } from "@automovie/interface";
+import type {
+  IAutoMovieExportError,
+  IAutoMovieExportFile,
+} from "@automovie/interface";
 
 import { describeCliError } from "../command/describeCliError";
 import { awaitProductionLoad } from "../production/imports/awaitProductionLoad";
@@ -35,13 +38,23 @@ export async function runExportCommand(
       signal,
       loadExportWriter,
     );
-    const module: AutoMovieExport.IModule = await readExportSource(root, options.module, signal);
-    const writer: AutoMovieExport.IWriter = selectExportWriter(exchange.writers(module), options.format);
+    const module: AutoMovieExport.IModule = await readExportSource(
+      root,
+      options.module,
+      signal,
+    );
+    const writer: AutoMovieExport.IWriter = selectExportWriter(
+      exchange.writers(module),
+      options.format,
+    );
     signal.throwIfAborted();
-    const admitted: ReturnType<AutoMovieExport.IWriter["admit"]> = writer.admit(module, {
-      strict: options.strict,
-      maximumBytes: options.maximum,
-    });
+    const admitted: ReturnType<AutoMovieExport.IWriter["admit"]> = writer.admit(
+      module,
+      {
+        strict: options.strict,
+        maximumBytes: options.maximum,
+      },
+    );
     if (!admitted.success)
       return { exitCode: 1, line: JSON.stringify(admitted) };
     const admission: AutoMovieExport.IWriterAdmission = admitted.value;
@@ -55,7 +68,10 @@ export async function runExportCommand(
     if (!prepared.success)
       return { exitCode: 1, line: JSON.stringify(signal.aborted ? { ...prepared, aborted: true } : prepared) };
     const plan: AutoMovieExport.IWriterPrepared = prepared.value;
-    const findings: IAutoMovieExportError[] = [...(admitted.warnings ?? []), ...(prepared.warnings ?? [])];
+    const findings: IAutoMovieExportError[] = [
+      ...(admitted.warnings ?? []),
+      ...(prepared.warnings ?? []),
+    ];
     const result: IExportCommandOutput = await useExportLease(plan, async (): Promise<IExportCommandOutput> => {
       signal.throwIfAborted();
       if (options.out === undefined) return { exitCode: 0, line: describe() };

@@ -30,10 +30,13 @@ const SIDES = [
 ] as const;
 
 /** The seams the four side panels are sewn along: the mouth's edges and the base. */
-const SEAMS = ["mouth--1", "mouth-1", "mouth-end--1", "mouth-end-1", "base"] as const;
-
-/** How far the stem's trailing face runs past a lip's far edge before it is open. */
-const LIP_OPENING: number = 0.02;
+const SEAMS = [
+  "mouth--1",
+  "mouth-1",
+  "mouth-end--1",
+  "mouth-end-1",
+  "base",
+] as const;
 
 /**
  * A pouch whose straight zipper opens a hollow interior. The four side panels
@@ -356,3 +359,6 @@ export function createZipperPouchArchetype(
     physics: { mass: quantity<Dimension>("mass"), material: "fabric" },
   };
 }
+
+/** How far the stem's trailing face runs past a lip's far edge before it is open. */
+const LIP_OPENING: number = 0.02;

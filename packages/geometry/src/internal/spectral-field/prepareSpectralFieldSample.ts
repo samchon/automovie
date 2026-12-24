@@ -6,7 +6,10 @@ import type { IPreparedSpectralWave } from "./IPreparedSpectralWave";
 // Tessendorf 2004, "Simulating Ocean Water", section 3.
 export function prepareSpectralFieldSample(
   waves: readonly AutoMovieGeometrySpectralField.IWave[],
-): (point: IAutoMovieVector3, t: number) => AutoMovieGeometrySpectralField.ISample {
+): (
+  point: IAutoMovieVector3,
+  t: number,
+) => AutoMovieGeometrySpectralField.ISample {
   const prepared: IPreparedSpectralWave[] = waves.map(
     (wave: AutoMovieGeometrySpectralField.IWave): IPreparedSpectralWave => ({
       ...wave,

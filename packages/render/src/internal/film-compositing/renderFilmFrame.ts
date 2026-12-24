@@ -90,7 +90,9 @@ export function renderFilmFrame<Layer extends { weight: number }>(
     renderer.clear();
     renderer.setClearColor(prior, alpha);
   }
-  function displayBytes({ color }: IAutoMovieFilmColorLayer): IDisplayFlat["bytes"] {
+  function displayBytes(
+    { color }: IAutoMovieFilmColorLayer,
+  ): IDisplayFlat["bytes"] {
     const { r, g, b }: THREE.RGB = new THREE.Color()
       .setRGB(color.r, color.g, color.b, THREE.LinearSRGBColorSpace)
       .getRGB({ r: 0, g: 0, b: 0 }, THREE.SRGBColorSpace);

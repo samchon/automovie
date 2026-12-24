@@ -5,9 +5,9 @@ import {
 import type {
   IAutoMovieCompilerFinding,
   IAutoMovieHumanLimbGoal,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -20,8 +20,6 @@ import type { IStepClock } from "./IStepClock";
 import { prepareStepSwing } from "./prepareStepSwing";
 import { stepWindows } from "./stepWindows";
 
-type Swing = NonNullable<ReturnType<typeof prepareStepSwing>["value"]>;
-
 export function prepareStepTrack(
   clock: IStepClock, rig: IRig, { row }: IHumanAction,
 ): IAutoMovieResult<ISupportTrack, IAutoMovieCompilerFinding, null> {
@@ -30,13 +28,32 @@ export function prepareStepTrack(
   const windows: ReturnType<typeof stepWindows> = stepWindows(clock, row);
   if (!windows) return motionFailure(owner, "timing", action, "four ordered swing instants",
     "The placed clock cannot identify both complete swings.", ["props", "times"]);
-  if (!rig.human || !rig.resolve || !rig.skeleton || row.entryBase !== "standing")
+  if (
+    !rig.human ||
+    !rig.resolve ||
+    !rig.skeleton ||
+    row.entryBase !== "standing"
+  )
     return motionFailure(owner, "base", performer, "a measured standing Human",
       "Crossing requires both standing leg chains.");
-  const bones: IAutoMovieResolvedBones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [] });
-  const first: ReturnType<typeof prepareStepSwing> = prepareStepSwing(clock, rig, bones, windows.lead);
+  const bones: IAutoMovieResolvedBones = rig.resolve({
+    skeleton: rig.skeleton.id,
+    root: null,
+    joints: [],
+  });
+  const first: ReturnType<typeof prepareStepSwing> = prepareStepSwing(
+    clock,
+    rig,
+    bones,
+    windows.lead,
+  );
   if (!first.success) return first;
-  const last: ReturnType<typeof prepareStepSwing> = prepareStepSwing(clock, rig, bones, windows.trail);
+  const last: ReturnType<typeof prepareStepSwing> = prepareStepSwing(
+    clock,
+    rig,
+    bones,
+    windows.trail,
+  );
   if (!last.success) return last;
   const lead: Swing = first.value;
   const trail: Swing = last.value;
@@ -54,11 +71,21 @@ export function prepareStepTrack(
         "The measured hip and ankle heights leave no clearance for the folded leg.", ["props", "obstacle"]);
     const { side, leave, touch } = swing.window;
     const part = `${side}Foot` as const;
-    for (const t of swing.knots) if (t >= interval.start && t <= interval.end) knots.add(t);
+    for (const t of swing.knots)
+      if (t >= interval.start && t <= interval.end) knots.add(t);
     function plant(start: number, end: number): void {
       if (start > end) return;
-      contacts.push({ performer, action, part, start, end, kind: "plant", counterpart: null,
-        socket: { type: "point", point: swing.contact }, support: { kind: "ground", height: entry.position.y } });
+      contacts.push({
+        performer,
+        action,
+        part,
+        start,
+        end,
+        kind: "plant",
+        counterpart: null,
+        socket: { type: "point", point: swing.contact },
+        support: { kind: "ground", height: entry.position.y },
+      });
     }
     plant(interval.start, Math.min(leave, interval.end));
     plant(Math.max(touch, interval.start), interval.end);
@@ -86,23 +113,42 @@ export function prepareStepTrack(
     // feet travel on parallel lines, their offsets have opposite signs.
     let sink: number = 0;
     let sinkRate: number | null = 0;
-    function goal(swing: Swing, forward: number, speed: number): IAutoMovieHumanLimbGoal {
+    function goal(
+      swing: Swing,
+      forward: number,
+      speed: number,
+    ): IAutoMovieHumanLimbGoal {
       const { leg, window } = swing;
       const phase = swing.rise.at(t, left);
       const height: number = swing.lift * phase.value;
       const offset: number = leg.fore + (forward - middle);
       const depth: number = leg.depth(offset);
       const correction: number = leg.vertical - height - depth;
-      const derivative: number = offset / depth * (speed - rate) - swing.lift * phase.rate;
+      const derivative: number = offset / depth * (speed -
+        rate) -
+        swing.lift * phase.rate;
       if (correction > sink) {
         sink = correction;
         sinkRate = derivative;
-      } else if (correction === sink && derivative !== sinkRate) sinkRate = null;
-      const point: Vector = V.add(leg.ankle, V.addScaled(entry.position, heading, forward));
+      } else if (correction === sink && derivative !== sinkRate)
+        sinkRate = null;
+      const point: Vector = V.add(
+        leg.ankle,
+        V.addScaled(entry.position, heading, forward),
+      );
       point.y += height;
-      const planted: boolean = left ? t <= window.leave || t > window.touch : t < window.leave || t >= window.touch;
-      return { point, rotation: swing.rotation(phase.value), reach: "exact", planted,
-        contact: planted ? swing.contact : undefined, limits: swing.limits, bend: V.add(position, leg.pole) };
+      const planted: boolean = left
+        ? t <= window.leave || t > window.touch
+        : t < window.leave || t >= window.touch;
+      return {
+        point,
+        rotation: swing.rotation(phase.value),
+        reach: "exact",
+        planted,
+        contact: planted ? swing.contact : undefined,
+        limits: swing.limits,
+        bend: V.add(position, leg.pole),
+      };
     }
     const firstGoal: IAutoMovieHumanLimbGoal = goal(lead, a.value, a.rate);
     const lastGoal: IAutoMovieHumanLimbGoal = goal(trail, b.value, b.rate);
@@ -110,15 +156,35 @@ export function prepareStepTrack(
     firstGoal.bend.y -= sink;
     lastGoal.bend.y -= sink;
     if (sinkRate !== null) velocity.y = -sinkRate;
-    return { root: { position, rotation: entry.rotation }, velocity: sinkRate === null ? null : velocity,
-      angularVelocity: zero, joints: [], limbs: clock.lead === "left"
-        ? { leftLeg: firstGoal, rightLeg: lastGoal } : { rightLeg: firstGoal, leftLeg: lastGoal } };
+    return {
+      root: { position, rotation: entry.rotation },
+      velocity: sinkRate === null ? null : velocity,
+      angularVelocity: zero,
+      joints: [],
+      limbs: clock.lead === "left"
+        ? { leftLeg: firstGoal, rightLeg: lastGoal }
+        : { rightLeg: firstGoal, leftLeg: lastGoal },
+    };
   }
 
-  const footSpeed: NonNullable<ISupportTrack["footSpeed"]> = (bone, radius, start, end) => {
-    if (!(interval.start <= start && start < end && end <= interval.end && radius >= 0)) return null;
-    const side = bone === "leftFoot" || bone === "leftToes" ? "left"
-      : bone === "rightFoot" || bone === "rightToes" ? "right" : null;
+  const footSpeed: NonNullable<ISupportTrack["footSpeed"]> = (
+    bone,
+    radius,
+    start,
+    end,
+  ) => {
+    if (
+      !(interval.start <= start &&
+      start < end &&
+      end <= interval.end &&
+      radius >= 0)
+    )
+      return null;
+    const side = bone === "leftFoot" || bone === "leftToes"
+      ? "left"
+      : bone === "rightFoot" || bone === "rightToes"
+        ? "right"
+        : null;
     if (!side) return null;
     const swing: Swing = side === clock.lead ? lead : trail;
     if (end <= swing.window.leave || start >= swing.window.touch) return 0;
@@ -128,5 +194,16 @@ export function prepareStepTrack(
     const bound: number = swing.speed + lever * swing.spin;
     return bound <= Number.MAX_VALUE ? bound : null;
   };
-  return { success: true, value: { at, contacts, footfalls, footSpeed, knots: [...knots].sort((a, b) => a - b) } };
+  return {
+    success: true,
+    value: {
+      at,
+      contacts,
+      footfalls,
+      footSpeed,
+      knots: [...knots].sort((a, b) => a - b),
+    },
+  };
 }
+
+type Swing = NonNullable<ReturnType<typeof prepareStepSwing>["value"]>;

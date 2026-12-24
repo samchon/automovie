@@ -15,12 +15,6 @@ import type {
  * its trips.
  */
 export namespace AutoMovieMotionFixture {
-  /** The rig and its fixed world frame. */
-  interface IPlaced {
-    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
-    placement: IAutoMovieRigidTransform;
-  }
-
   /** A belt with its own rated incline and speed envelope. */
   export interface IConveyor<Link extends string>
     extends IPlaced, Omit<IAutoMovieMotionTravelBand, "type" | "link" | "ratings"> {
@@ -128,9 +122,7 @@ export namespace AutoMovieMotionFixture {
       type: "entity",
       model,
       course: { type: "placement", placement },
-      travels: [
-        { type: "band", link: band, ...loop },
-      ],
+      travels: [{ type: "band", link: band, ...loop }],
     };
   }
 
@@ -184,7 +176,10 @@ export namespace AutoMovieMotionFixture {
           begin: "release",
           finish: "landed",
         },
-        ...props.pushes.map((push: number, index: number): IAutoMovieMotionTravelTrack => {
+        ...props.pushes.map((
+          push: number,
+          index: number,
+        ): IAutoMovieMotionTravelTrack => {
           const from: number = index % 2 === 0 ? limit : -limit;
           const stops = { from, to: -from };
           return {
@@ -247,7 +242,10 @@ export namespace AutoMovieMotionFixture {
           acceleration: props.rated.acceleration,
           jerk: props.rated.jerk,
           trips: props.trips.map(
-            (trip: IAutoMovieMotionFixture.ITrip, index: number): IAutoMovieMotionTravelIndexed.ITrip => ({
+            (
+              trip: IAutoMovieMotionFixture.ITrip,
+              index: number,
+            ): IAutoMovieMotionTravelIndexed.ITrip => ({
               start: trip.start,
               to: trip.to,
               begin: `shut${index + 1}`,
@@ -259,5 +257,11 @@ export namespace AutoMovieMotionFixture {
         },
       ],
     };
+  }
+
+  /** The rig and its fixed world frame. */
+  interface IPlaced {
+    model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
+    placement: IAutoMovieRigidTransform;
   }
 }

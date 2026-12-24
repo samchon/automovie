@@ -34,11 +34,15 @@ export function gatherSeparationFeature(
   let offU: number = shiftU, offV: number = shiftV;
   let most: number = -Infinity;
   for (let o: number = 0; o < 3 * count; o += 3)
-    most = Math.max(most, vertices[o]! * x + vertices[o + 1]! * y + vertices[o + 2]! * z);
+    most =
+      Math.max(most, vertices[o]! * x + vertices[o + 1]! * y + vertices[o + 2]! * z);
   if (disc !== null) {
     const { axis, radius } = disc;
     const along: number = axis[0]! * x + axis[1]! * y + axis[2]! * z;
-    const px: number = x - along * axis[0]!, py: number = y - along * axis[1]!, pz: number = z - along * axis[2]!;
+    const px: number = x -
+      along * axis[0]!, py: number = y -
+      along * axis[1]!, pz: number = z -
+      along * axis[2]!;
     const lean: number = Math.sqrt(px * px + py * py + pz * pz);
     if (2 * radius * lean <= slack) return sweepRim(radius);
     offU += radius * (ux * px + uy * py + uz * pz) / lean;
@@ -46,7 +50,13 @@ export function gatherSeparationFeature(
   }
   let size: number = 0;
   for (let o: number = 0; o < 3 * count; o += 3) {
-    if (vertices[o]! * x + vertices[o + 1]! * y + vertices[o + 2]! * z < most - slack) continue;
+    if (
+      vertices[o]! * x + vertices[o +
+      1]! * y + vertices[o +
+      2]! * z <
+      most - slack
+    )
+      continue;
     if (size < 2) put(o, size);
     ++size;
   }
@@ -66,22 +76,42 @@ export function gatherSeparationFeature(
   return corners;
 
   function put(o: number, at: number): void {
-    const px: number = vertices[o]!, py: number = vertices[o + 1]!, pz: number = vertices[o + 2]!;
+    const px: number = vertices[o]!, py: number = vertices[o +
+      1]!, pz: number = vertices[o +
+      2]!;
     out[2 * at] = ux * px + uy * py + uz * pz + offU;
     out[2 * at + 1] = vx * px + vy * py + vz * pz + offV;
   }
 
   /** For each direction around, the vertex furthest along it and the rim there. */
   function sweepRim(radius: number): number {
-    const turn: number = (uy * vz - uz * vy) * x + (uz * vx - ux * vz) * y + (ux * vy - uy * vx) * z < 0 ? -1 : 1;
+    const turn: number = (uy * vz - uz * vy) * x + (uz * vx - ux * vz) * y + (ux * vy - uy * vx) * z < 0
+      ? -1
+      : 1;
     const corners: number = SEPARATION_RIM.length / 2;
     for (let i: number = 0; i < corners; ++i) {
-      const cosine: number = SEPARATION_RIM[2 * i]!, sine: number = turn * SEPARATION_RIM[2 * i + 1]!;
-      const wx: number = cosine * ux + sine * vx, wy: number = cosine * uy + sine * vy, wz: number = cosine * uz + sine * vz;
+      const cosine: number = SEPARATION_RIM[2 *
+        i]!, sine: number = turn *
+        SEPARATION_RIM[2 * i +
+        1]!;
+      const wx: number = cosine * ux +
+        sine * vx, wy: number = cosine * uy +
+        sine * vy, wz: number = cosine * uz +
+        sine * vz;
       let furthest: number = -Infinity, at: number = 0;
       for (let o: number = 0; o < 3 * count; o += 3) {
-        if (vertices[o]! * x + vertices[o + 1]! * y + vertices[o + 2]! * z < most - slack) continue;
-        const reach: number = vertices[o]! * wx + vertices[o + 1]! * wy + vertices[o + 2]! * wz;
+        if (
+          vertices[o]! * x + vertices[o +
+          1]! * y + vertices[o +
+          2]! * z <
+          most - slack
+        )
+          continue;
+        const reach: number = vertices[o]! * wx +
+          vertices[o +
+          1]! * wy +
+          vertices[o +
+          2]! * wz;
         if (reach <= furthest) continue;
         furthest = reach;
         at = o;

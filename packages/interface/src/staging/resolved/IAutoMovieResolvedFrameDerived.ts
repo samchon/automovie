@@ -5,8 +5,8 @@ import type { IAutoMovieFrameHeld } from "../term/IAutoMovieFrameHeld";
 import type { IAutoMovieFrameMass } from "../term/IAutoMovieFrameMass";
 import type { IAutoMovieFrameOffset } from "../term/IAutoMovieFrameOffset";
 import type { IAutoMovieFrameProjected } from "../term/IAutoMovieFrameProjected";
-import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
 import type { AutoMovieResolvedNumbers } from "./AutoMovieResolvedNumbers";
+import type { IAutoMovieResolvedFrame } from "./IAutoMovieResolvedFrame";
 
 /** A frame that a rule makes from other frames. */
 export interface IAutoMovieResolvedFrameDerived {

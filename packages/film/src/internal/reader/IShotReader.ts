@@ -1,5 +1,12 @@
-import type { AutoMovieCompilerSide, IAutoMovieCompilerFilm, IAutoMovieEnvironmentCollisionShape,
-  IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieProductionSoundEvent, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieCompilerFilm,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieFilmView,
+  IAutoMoviePerformanceReader,
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
 import type { IFilmResult } from "../binding/IFilmResult";
@@ -30,9 +37,15 @@ export namespace IShotReader {
       readonly measured: boolean;
     }>;
     /** The picture at a film second. Null where the scene has no pose or the camera no place. */
-    read(second: number, side?: AutoMovieCompilerSide): IFilmResult<IAutoMovieFilmView, IAutoMovieFilmView | null>;
+    read(
+      second: number,
+      side?: AutoMovieCompilerSide,
+    ): IFilmResult<IAutoMovieFilmView, IAutoMovieFilmView | null>;
     /** The camera of `read`. What moves is read only when the camera follows it. */
-    camera(second: number, side?: AutoMovieCompilerSide): IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">>;
+    camera(
+      second: number,
+      side?: AutoMovieCompilerSide,
+    ): IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">>;
   }
 
   /** The performance of its scene. */

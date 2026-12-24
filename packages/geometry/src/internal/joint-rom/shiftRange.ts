@@ -1,8 +1,9 @@
-import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 import type {
   IAutoMovieAngleRange,
   IAutoMovieAxisFrame,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryJointRomOperations } from "../../operations/AutoMovieGeometryJointRomOperations";
 
 const clinicalToRig = AutoMovieGeometryJointRomOperations.clinicalToRig;
 

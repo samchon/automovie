@@ -1,5 +1,5 @@
-import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 import type { IRasterLabelFont } from "./IRasterLabelFont";
+import { RASTER_LABEL_FONT } from "./RASTER_LABEL_FONT";
 
 /**
  * Size, in font pixels, of the box one line of text is stamped in: the glyphs

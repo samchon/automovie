@@ -42,12 +42,23 @@ export function openLeg(props: {
   const state: IAutoMovieStagedState | null = before.state();
   if (state === null) return null;
 
-  const finished: IFinished = renumberFinished(before.finished, numbersBetween(before.timed.staging, staging), schedule.phases);
-  const idsOf = (bodies: Int32Array): readonly string[] => Array.from(bodies, (body) => staging.bodies[body]!.id);
-  const running = finished.loose.filter(({ runs }) => runs.length > 0 && second < runs.at(-1)!.interval.end);
+  const finished: IFinished = renumberFinished(
+    before.finished,
+    numbersBetween(before.timed.staging, staging),
+    schedule.phases,
+  );
+  const idsOf = (bodies: Int32Array): readonly string[] => Array.from(
+    bodies,
+    (body) => staging.bodies[body]!.id,
+  );
+  const running = finished.loose.filter(
+    ({ runs }) => runs.length > 0 && second < runs.at(-1)!.interval.end,
+  );
   const asked = requests.filter(({ to }) => second < schedule.seconds[to]!);
   const names: readonly string[] = asked.map((one) => looseKey(staging, one));
-  const locks: ReadonlySet<string> = new Set(leg.locks.filter((one) => one.second === second).map(({ lock }) => lock));
+  const locks: ReadonlySet<string> = new Set(
+    leg.locks.filter((one) => one.second === second).map(({ lock }) => lock),
+  );
   const ids: ReadonlySet<string> = changedBodies({
     before: before.timed,
     after: timed,
@@ -55,16 +66,33 @@ export function openLeg(props: {
     tracked: movedTracks(before.timed, timed, second),
     begun: [
       ...before.open,
-      ...running.filter(({ members }) => !names.includes(members)).flatMap(({ bodies }) => idsOf(bodies)),
-      ...asked.filter((_, index) => !running.some(({ members }) => members === names[index])).flatMap((one) => idsOf(bodiesOfRequest(one))),
+      ...running.filter(({ members }) => !names.includes(members)).flatMap((
+        { bodies },
+      ) => idsOf(bodies)),
+      ...asked.filter((_, index) => !running.some(({ members }) => members === names[index])).flatMap((
+        one,
+      ) => idsOf(bodiesOfRequest(one))),
       ...staging.statements.flatMap(({ address }, number) => (locks.has(addressKey(address)) ? idsOf(reads.statements[number]!.changes) : [])),
     ],
-    together: [...running.map(({ bodies }) => idsOf(bodies)), ...asked.map((one) => idsOf(bodiesOfRequest(one)))],
+    together: [
+      ...running.map(({ bodies }) => idsOf(bodies)),
+      ...asked.map((one) => idsOf(bodiesOfRequest(one))),
+    ],
   });
-  const bodies: ReadonlySet<number> = new Set([...staging.bodies.entries()].flatMap(([body, { id }]) => (ids.has(id) ? [body] : [])));
+  const bodies: ReadonlySet<number> = new Set(
+    [...staging.bodies.entries()].flatMap(([body, { id }]) => (ids.has(id)
+      ? [body]
+      : [])),
+  );
   const front: IFinished = cutFinished(finished, timed, bodies, second);
   return {
-    opened: { moment: leg.by === null ? 0 : momentKeys(staging).indexOf(leg.by), bodies, state, finished: front.movement, loose: front.loose },
+    opened: {
+      moment: leg.by === null ? 0 : momentKeys(staging).indexOf(leg.by),
+      bodies,
+      state,
+      finished: front.movement,
+      loose: front.loose,
+    },
     front,
   };
 }

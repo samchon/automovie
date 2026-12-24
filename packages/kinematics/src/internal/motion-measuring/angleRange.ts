@@ -1,11 +1,9 @@
-import { AutoMovieGeometryMath, type AutoMovieGeometryOutwardIntervalOperations } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  type AutoMovieGeometryOutwardIntervalOperations,
+} from "@automovie/geometry";
 
 import { commonRange } from "./commonRange";
-
-type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
-
-const fromCosine = (c: number): number => AutoMovieGeometryMath.atan2(Math.sqrt(Math.max(0, 1 - c * c)), c);
-const fromSine = (s: number): number => AutoMovieGeometryMath.atan2(s, Math.sqrt(Math.max(0, 1 - s * s)));
 
 /**
  * The range of an angle from 0 to half a turn, in radians, from those of its cosine and its sine.
@@ -24,3 +22,14 @@ export function angleRange(cosine: Range, sine: Range): Range {
       : [0, Math.PI];
   return commonRange([fromCosine(cosine[1]), fromCosine(cosine[0])], across);
 }
+
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
+const fromCosine = (c: number): number => AutoMovieGeometryMath.atan2(
+  Math.sqrt(Math.max(0, 1 - c * c)),
+  c,
+);
+
+const fromSine = (s: number): number => AutoMovieGeometryMath.atan2(
+  s,
+  Math.sqrt(Math.max(0, 1 - s * s)),
+);

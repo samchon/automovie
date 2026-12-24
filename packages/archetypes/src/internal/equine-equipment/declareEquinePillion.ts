@@ -6,7 +6,9 @@ import { placeEquineBack } from "./placeEquineBack";
  * A pillion pad on the loins behind the riding saddle's cantle, with the
  * passenger's seat astride on it, entered from the near side.
  */
-export function declareEquinePillion(d: IEquineTackProps<"double">): IEquineTackForm {
+export function declareEquinePillion(
+  d: IEquineTackProps<"double">,
+): IEquineTackForm {
   const { depth, thick } = d.pillion;
   return {
     parts: [

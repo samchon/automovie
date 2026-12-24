@@ -15,7 +15,11 @@ import type { IAttitude } from "./IAttitude";
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
 /** The face of an attitude that states none. */
-const STILL: IAutoMovieExpressionRecipe = { name: "still", bases: [], channels: {} };
+const STILL: IAutoMovieExpressionRecipe = {
+  name: "still",
+  bases: [],
+  channels: {},
+};
 
 /**
  * Pass through attitudes, each of which comes as the one before goes.
@@ -26,17 +30,31 @@ const STILL: IAutoMovieExpressionRecipe = { name: "still", bases: [], channels: 
  * @todo Waits for consecutive attitudes that the compiler blends. Then each attitude is
  *   stated by itself, and which hands stay between two of them is found there.
  */
-export function attitudes(turns: readonly IAttitude[], retract: number): handPhrase.IPhrase {
-  const beats: readonly IHandPhrase.IBeat[] = turns.map(({ name, approach, hold, hands = [] }) => ({
-    name, approach, hold, hands,
-  }));
-  const { clock } = handPhrase({ beats: beats.map((beat) => ({ ...beat, hands: [] })), retract });
+export function attitudes(
+  turns: readonly IAttitude[],
+  retract: number,
+): handPhrase.IPhrase {
+  const beats: readonly IHandPhrase.IBeat[] = turns.map(
+    ({ name, approach, hold, hands = [] }) => ({
+      name,
+      approach,
+      hold,
+      hands,
+    }),
+  );
+  const { clock } = handPhrase({
+    beats: beats.map((beat) => ({ ...beat, hands: [] })),
+    retract,
+  });
   const next = (index: number): string => turns[index + 1]?.name ?? "end";
   return {
     clock,
     operations: [
       ...turns.flatMap((_, first) => raised(beats, first, next)),
-      ...turns.flatMap(({ name, approach, hold, hands, swings = [], face, ...body }, index) => [
+      ...turns.flatMap((
+        { name, approach, hold, hands, swings = [], face, ...body },
+        index,
+      ) => [
         ...besides({
           ...body,
           ...(index === 0 ? {} : { start: `${turns[index - 1]!.name}Leave` }),
@@ -62,7 +80,9 @@ function raised(
     while (named(index + 1, side)) ++index;
     return index;
   };
-  const opened = SIDES.filter((side) => named(first, side) && !named(first - 1, side));
+  const opened = SIDES.filter(
+    (side) => named(first, side) && !named(first - 1, side),
+  );
   // Hands that go down together stay one movement of both arms.
   return [...new Set(opened.map(last))].flatMap((until) => handPhrase({
     beats: beats.slice(0, until + 1).map((beat, index) => ({
@@ -74,16 +94,26 @@ function raised(
 }
 
 /** One face that runs through those of all attitudes, so no two of them meet on a channel. */
-function shown(turns: readonly IAttitude[]): readonly IAutoMovieMotionHumanOperand<string>[] {
+function shown(
+  turns: readonly IAttitude[],
+): readonly IAutoMovieMotionHumanOperand<string>[] {
   if (turns.every(({ face }) => face === undefined)) return [];
-  const keys = turns.flatMap(({ name, face = STILL }): IAutoMovieMotionHumanExpressionKey<string>[] => [
-    { time: name, target: face, weight: 1 },
-    { time: `${name}Leave`, target: face, weight: 1 },
-  ]);
-  return [AutoMovieMotionHumanFaceExpression.expression<string>({
-    face: {
-      type: "keys",
-      keys: [{ time: "start", target: STILL, weight: 0 }, ...keys, { time: "end", target: STILL, weight: 0 }],
-    },
-  })];
+  const keys = turns.flatMap(
+    ({ name, face = STILL }): IAutoMovieMotionHumanExpressionKey<string>[] => [
+      { time: name, target: face, weight: 1 },
+      { time: `${name}Leave`, target: face, weight: 1 },
+    ],
+  );
+  return [
+    AutoMovieMotionHumanFaceExpression.expression<string>({
+      face: {
+        type: "keys",
+        keys: [
+          { time: "start", target: STILL, weight: 0 },
+          ...keys,
+          { time: "end", target: STILL, weight: 0 },
+        ],
+      },
+    }),
+  ];
 }

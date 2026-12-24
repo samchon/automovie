@@ -12,7 +12,10 @@ export interface IAutoMoviePreparationHost {
   ): () => void;
 
   /** Completed clock diagnoses, including repeated rows for one authored action. */
-  __automovieMotionDiagnosis?(id: string, rows: readonly IAutoMovieCompilerMotion.IOutcome[]): void;
+  __automovieMotionDiagnosis?(
+    id: string,
+    rows: readonly IAutoMovieCompilerMotion.IOutcome[],
+  ): void;
 
   /** Report preparation events synchronously without changing the playback. */
   __automovieMotionProgress?: (event: IAutoMoviePreparationHost.IEvent) => void;

@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
@@ -41,18 +41,23 @@ export function tiltFloorRest(props: {
   const level: Vector = V.horizontal(Q.rotateVector(rotation, UP));
   if (!centre || !(V.length(level) > 0)) return rotation;
   const headward: Vector = V.normalize(level);
-  const points = ((rig.geometry ?? rig.segments ?? rig.profile)?.segments ?? []).flatMap((segment) => {
-    const link = bones[Index[segment.bone as Bone]];
-    if (!link || !bears(segment.bone as Bone)) return [];
-    const place = Rigid.preparePoint(Rigid.bone(link));
-    return segment.shapes.flatMap((shape) => {
-      const { points: vertices, radius } = Physics.modelSolidCore(shape);
-      return vertices.map((vertex) => {
-        const point: Vector = V.subtract(Q.rotateVector(rotation, place(vertex)), centre);
-        return { along: V.dot(point, headward), height: point.y, radius };
+  const points = ((rig.geometry ?? rig.segments ?? rig.profile)?.segments ?? []).flatMap(
+    (segment) => {
+      const link = bones[Index[segment.bone as Bone]];
+      if (!link || !bears(segment.bone as Bone)) return [];
+      const place = Rigid.preparePoint(Rigid.bone(link));
+      return segment.shapes.flatMap((shape) => {
+        const { points: vertices, radius } = Physics.modelSolidCore(shape);
+        return vertices.map((vertex) => {
+          const point: Vector = V.subtract(
+            Q.rotateVector(rotation, place(vertex)),
+            centre,
+          );
+          return { along: V.dot(point, headward), height: point.y, radius };
+        });
       });
-    });
-  });
+    },
+  );
   const tilt = Q.prepareAxisAngle(V.cross(headward, UP));
   let low: number = -90, high: number = 90, angle: number = 0;
   while (low < angle && angle < high) {
@@ -70,5 +75,7 @@ export function tiltFloorRest(props: {
     else high = angle;
     angle = (low + high) / 2;
   }
-  return angle === 0 ? rotation : Q.normalize(Q.multiply(tilt(angle), rotation));
+  return angle === 0
+    ? rotation
+    : Q.normalize(Q.multiply(tilt(angle), rotation));
 }

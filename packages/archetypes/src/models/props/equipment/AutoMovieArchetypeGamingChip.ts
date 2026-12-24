@@ -1,4 +1,8 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieCompilerLocation } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createGamingChipArchetype } from "../../../internal/handheld-accessories/createGamingChipArchetype";
 

@@ -9,11 +9,11 @@ import {
 
 import { AutoMovieGeometryBernsteinSubdivision64 } from "../../../geometry/curve/AutoMovieGeometryBernsteinSubdivision64";
 import { AutoMovieGeometrySolidVector } from "../../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 import { boundBicubicSecondDerivatives64 } from "../boundBicubicSecondDerivatives64";
 import { phase as canonicalPhase64 } from "../engineCanonicalBoundary64/phase";
 import { clone as clone64 } from "../engineCurveMath64/clone";
 import { prepareBicubicAtlasBoundary64 } from "./prepareBicubicAtlasBoundary64";
-import type { IAutoMovieBicubicAtlasPlan64 } from "../../../geometry/surface/IAutoMovieBicubicAtlasPlan64";
 
 /**
  * Plan bicubic atlas leaves under a shared cell budget.

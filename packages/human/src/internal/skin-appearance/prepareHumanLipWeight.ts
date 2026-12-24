@@ -40,12 +40,29 @@ export function prepareHumanLipWeight(
   indices: ArrayLike<number>,
   inLining: Uint8Array,
 ): IHumanLipWeight | null {
-  const lay = (owners: Uint8Array, weigh: IHumanLipWeight["weigh"]): IHumanLipWeight => {
-    const wet: Float32Array = wetHumanLips(skin.coordinates, positions, indices, inLining);
-    const rim: readonly number[] = listHumanLipRim(skin.coordinates, indices, inLining);
-    const heights: readonly [number, number] = [skin.mouth.upper / 1000, skin.mouth.lower / 1000];
+  const lay = (
+    owners: Uint8Array,
+    weigh: IHumanLipWeight["weigh"],
+  ): IHumanLipWeight => {
+    const wet: Float32Array = wetHumanLips(
+      skin.coordinates,
+      positions,
+      indices,
+      inLining,
+    );
+    const rim: readonly number[] = listHumanLipRim(
+      skin.coordinates,
+      indices,
+      inLining,
+    );
+    const heights: readonly [number, number] = [
+      skin.mouth.upper / 1000,
+      skin.mouth.lower / 1000,
+    ];
     return {
-      owners, wet, weigh,
+      owners,
+      wet,
+      weigh,
       place: placeHumanLips(positions, rim, skin.mouth.vermilion, heights),
     };
   };
@@ -53,8 +70,13 @@ export function prepareHumanLipWeight(
     return lay(
       Uint8Array.from(skin.owners, (name: string): number => Number(name === "lips")), weighBorder(skin.mouth.vermilion),
     );
-  const weigh: IHumanLipWeight["weigh"] | null = weighRim(skin, positions, indices);
-  return weigh && lay(inLining.map((lined: number): number => 1 - lined), weigh);
+  const weigh: IHumanLipWeight["weigh"] | null = weighRim(
+    skin,
+    positions,
+    indices,
+  );
+  return weigh &&
+    lay(inLining.map((lined: number): number => 1 - lined), weigh);
 }
 
 /**
@@ -73,7 +95,10 @@ function smoothstep(a: number, b: number, x: number): number {
 function weighBorder(
   { upper, lower }: NonNullable<IHumanSkinAppearanceSkin["mouth"]["vermilion"]>,
 ): IHumanLipWeight["weigh"] {
-  const loop: readonly AutoMovieVector3Tuple[] = [...upper, ...[...lower].reverse()];
+  const loop: readonly AutoMovieVector3Tuple[] = [
+    ...upper,
+    ...[...lower].reverse(),
+  ];
   return (_x: number, y: number, z: number): number => {
     const [up, right]: [number, number] = [1000 * y, 1000 * z];
     let square: number = Infinity;
@@ -85,9 +110,15 @@ function weighBorder(
       const t: number = span === 0
         ? 0
         : Math.max(0, Math.min(1, ((up - py) * dy + (right - pz) * dz) / span));
-      const [ey, ez]: [number, number] = [up - py - t * dy, right - pz - t * dz];
+      const [ey, ez]: [number, number] = [
+        up - py - t * dy,
+        right - pz - t * dz,
+      ];
       square = Math.min(square, ey * ey + ez * ez);
-      if (pz > right !== qz > right && up < py + ((right - pz) / dz) * dy) inside = !inside;
+      if (pz > right !== qz > right && up < py + ((right -
+        pz) /
+        dz) * dy)
+        inside = !inside;
       py = qy;
       pz = qz;
     }
@@ -162,7 +193,12 @@ function weighRim(
   let nearDistSq: number = Infinity;
   let nearPlace: number = 0;
   // Squared distance to a rim polyline and the lateral place of the closest point.
-  function measureRim(coords: Float64Array, px: number, py: number, pz: number): void {
+  function measureRim(
+    coords: Float64Array,
+    px: number,
+    py: number,
+    pz: number,
+  ): void {
     let best: number = Infinity;
     let place: number = 0;
     const count: number = coords.length / 3;
@@ -195,7 +231,15 @@ function weighRim(
   }
   const invHalf: number = 1 / half;
   return (px: number, py: number, pz: number): number => {
-    if (px < lowX || px > highX || py < lowY || py > highY || pz < lowZ || pz > highZ) return 0;
+    if (
+      px < lowX ||
+      px > highX ||
+      py < lowY ||
+      py > highY ||
+      pz < lowZ ||
+      pz > highZ
+    )
+      return 0;
     measureRim(upperCoords, px, py, pz);
     const topDistSq: number = nearDistSq;
     const topPlace: number = nearPlace;
@@ -210,7 +254,10 @@ function weighRim(
   };
 }
 
-function packRim(rim: readonly number[], positions: ArrayLike<number>): Float64Array {
+function packRim(
+  rim: readonly number[],
+  positions: ArrayLike<number>,
+): Float64Array {
   const packed: Float64Array = new Float64Array(3 * rim.length);
   for (let i: number = 0; i < rim.length; ++i) {
     const src: number = 3 * rim[i]!;

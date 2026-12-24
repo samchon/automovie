@@ -1,56 +1,56 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  AutoMovieHumanSide as Side,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieMotionFrameTarget,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
+  AutoMovieHumanSide as Side,
 } from "@automovie/interface";
 
-import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
-import { surfaceSpin } from "../human-held-reach/surfaceSpin";
-import { shaftOpening } from "../human-held-reach/shaftOpening";
-import { propMaterial } from "../human-held-reach/propMaterial";
-import { admitStationary } from "../human-action/admitStationary";
 import type { IHumanAction } from "../human-action/IHumanAction";
+import { admitStationary } from "../human-action/admitStationary";
 import { resolveFrame } from "../human-action/resolveFrame";
+import { prepareCradle } from "../human-cradle/prepareCradle";
+import { measureOverHeadClearance } from "../human-dressing/measureOverHeadClearance";
+import { prepareDressing } from "../human-dressing/prepareDressing";
+import type { IGoalContext } from "../human-goals/IGoalContext";
+import type { IGoalTrack } from "../human-goals/IGoalTrack";
+import { drivenLimbs } from "../human-goals/drivenLimbs";
+import { prepareAxisWrist } from "../human-held-reach/prepareAxisWrist";
+import { propMaterial } from "../human-held-reach/propMaterial";
+import { shaftOpening } from "../human-held-reach/shaftOpening";
+import { surfaceSpin } from "../human-held-reach/surfaceSpin";
+import { prepareHandlebars } from "../human-ride/prepareHandlebars";
 import { motionFailure } from "../motion/motionFailure";
 import type { IPerformanceSnapshot } from "../performance/IPerformanceSnapshot";
 import type { IRetainedProps } from "../performance/retainedProps";
 import type { Rigs } from "../performance/retainedRigs";
 import { sampleProp } from "../performance/sampleProp";
-import { prepareCradle } from "../human-cradle/prepareCradle";
-import { prepareDressing } from "../human-dressing/prepareDressing";
-import { measureOverHeadClearance } from "../human-dressing/measureOverHeadClearance";
-import { drivenLimbs } from "../human-goals/drivenLimbs";
-import type { IGoalContext } from "../human-goals/IGoalContext";
-import type { IGoalTrack } from "../human-goals/IGoalTrack";
-import { admitHands } from "./admitHands";
 import type { IArmTrack } from "./IArmTrack";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { ICustodyPlan } from "./ICustodyPlan";
 import type { IFrameKey } from "./IFrameKey";
 import type { IHold } from "./IHold";
+import type { IPushPath } from "./IPushPath";
+import { admitHands } from "./admitHands";
+import { heldFrame } from "./heldFrame";
 import { prepareGrasp } from "./prepareGrasp";
 import { prepareHandover } from "./prepareHandover";
-import { prepareMaterialGrip } from "./prepareMaterialGrip";
-import { heldFrame } from "./heldFrame";
 import { prepareHeldBearing } from "./prepareHeldBearing";
 import { prepareHeldMove } from "./prepareHeldMove";
 import { prepareLaunchRelease } from "./prepareLaunchRelease";
-import type { IPushPath } from "./IPushPath";
-import { preparePush } from "./preparePush";
+import { prepareMaterialGrip } from "./prepareMaterialGrip";
 import { preparePlacement } from "./preparePlacement";
+import { preparePush } from "./preparePush";
 import { prepareSharedCarry } from "./prepareSharedCarry";
 import { publishHold } from "./publishHold";
-import { prepareHandlebars } from "../human-ride/prepareHandlebars";
 
 export function prepareCustody(
   snapshot: IPerformanceSnapshot,
@@ -65,7 +65,9 @@ export function prepareCustody(
 ): IAutoMovieResult<ICustodyPlan, IAutoMovieCompilerFinding, null> {
   const { timing } = snapshot;
   const terminal: number = timing.interval.end;
-  const actions: IHumanAction[] = [...(timing.humans ?? [])].sort((a, b) => a.row.entry - b.row.entry);
+  const actions: IHumanAction[] = [...(timing.humans ?? [])].sort(
+    (a, b) => a.row.entry - b.row.entry,
+  );
   const custody: Reader.ICustody[] = [...initial];
   const arms: IArmTrack[] = [];
   const handlebars = new Map<Reader.IAction, NonNullable<ReturnType<typeof prepareHandlebars>>>();
@@ -73,7 +75,9 @@ export function prepareCustody(
   const solvedSpins = new Map<object, number>();
   let driven: ReturnType<typeof drivenLimbs> | undefined;
   const contacts: Reader.IContact[] = [];
-  const declarations = new Map(props.declarations.map((prop) => [prop.id, prop]));
+  const declarations = new Map(
+    props.declarations.map((prop) => [prop.id, prop]),
+  );
   const held = new Map<string, IHold>();
   const shared = new Set<IHumanAction.Part>();
   const history: IHold[] = [];
@@ -82,7 +86,8 @@ export function prepareCustody(
     prop: string; carrier: string; site: string; start: number; end: number; giver?: IHold;
   }>();
   function mounted(prop: string): boolean {
-    return transfers.has(prop) || custody.some((row) => row.prop === prop && row.bone === null);
+    return transfers.has(prop) ||
+      custody.some((row) => row.prop === prop && row.bone === null);
   }
   const pushes = new Map<string, IPushPath[]>();
   const locations = new Map<string, { start: number; end: number; pose: Frame }[]>();
@@ -93,27 +98,39 @@ export function prepareCustody(
     if (!local || held.has(row.prop)) return motionFailure("motion.custody", "reference", row.prop,
       "one measured initial grip", "The initial hold is ambiguous or lacks its affordance.");
     const hold: IHold = {
-      index, performer: row.carrier, prop: row.prop, paths: [], requiredUntil: row.interval.start,
+      index,
+      performer: row.carrier,
+      prop: row.prop,
+      paths: [],
+      requiredUntil: row.interval.start,
       grips: [{ ...row.interval, side: hand.side, site: hand.site, local }],
     };
     held.set(row.prop, hold);
     history.push(hold);
   }
 
-  function resolveAttached(id: string, second: number, seen: Set<string> = new Set()): Frame | undefined {
+  function resolveAttached(
+    id: string,
+    second: number,
+    seen: Set<string> = new Set(),
+  ): Frame | undefined {
     if (seen.has(id)) return undefined;
     seen.add(id);
     const active = custody.find((row) => row.prop === id && !row.moving &&
       row.interval.start <= second && (row.interval.end > second || (second === terminal && row.interval.end === second)));
     if (!active) {
       const rest = locations.get(id)?.at(-1);
-      return rest && rest.start <= second ? rest.pose : declarations.get(id)?.frame;
+      return rest && rest.start <= second
+        ? rest.pose
+        : declarations.get(id)?.frame;
     }
     if (active.bone !== null) {
       const carrier = base?.(active.carrier, { filmSecond: second });
       const bone = carrier?.bones?.[Index[active.bone]];
       if (!carrier || !bone) return undefined;
-      return Rigid.prepareCompose(Rigid.prepareCompose(carrier.root)(Rigid.bone(bone)))(active.frame);
+      return Rigid.prepareCompose(Rigid.prepareCompose(carrier.root)(Rigid.bone(bone)))(
+        active.frame,
+      );
     }
     const parent = resolveAttached(active.carrier, second, seen);
     if (!parent) return undefined;
@@ -126,12 +143,29 @@ export function prepareCustody(
     return socket && Rigid.prepareCompose(socket)(active.frame);
   }
 
-  function mountRests(carrier: string, site: string, start: number, end: number, seen: Set<string> = new Set()): boolean {
-    if (seen.has(carrier) || held.has(carrier) || launched.has(carrier) || locations.has(carrier)) return false;
+  function mountRests(
+    carrier: string,
+    site: string,
+    start: number,
+    end: number,
+    seen: Set<string> = new Set(),
+  ): boolean {
+    if (
+      seen.has(carrier) ||
+      held.has(carrier) ||
+      launched.has(carrier) ||
+      locations.has(carrier)
+    )
+      return false;
     seen.add(carrier);
     const decl = declarations.get(carrier);
-    if (!decl || decl.held || decl.worn || decl.mate || decl.tracks?.length) return false;
-    if (props.drives?.has(carrier) && !props.drives.rests?.(carrier, site, { start, end })) return false;
+    if (!decl || decl.held || decl.worn || decl.mate || decl.tracks?.length)
+      return false;
+    if (
+      props.drives?.has(carrier) &&
+      !props.drives.rests?.(carrier, site, { start, end })
+    )
+      return false;
     const active = custody.find((row) => row.prop === carrier && row.bone === null && !row.moving &&
       row.interval.start <= start && row.interval.end >= end);
     if (!active) return !mounted(carrier);
@@ -140,7 +174,8 @@ export function prepareCustody(
 
   function close(hold: IHold, time: number): void {
     const row = custody[hold.index]!;
-    custody[hold.index] = { ...row, interval: { start: row.interval.start, end: time } };
+    custody[hold.index] =
+      { ...row, interval: { start: row.interval.start, end: time } };
     for (const grip of hold.grips) grip.end = time;
     held.delete(hold.prop);
   }
@@ -149,11 +184,15 @@ export function prepareCustody(
     const { filmSecond: t, side } = instant;
     const push = pushes.get(id)?.find(({ start, end }) =>
       side === "left" || (side === undefined && t === terminal)
-        ? start < t && t <= end : start <= t && t < end);
+        ? start < t && t <= end
+        : start <= t && t < end,
+    );
     if (push) return structuredClone(push.at(t));
     const found = locations.get(id)?.find(({ start, end }) =>
       side === "left" || (side === undefined && t === terminal)
-        ? start < t && t <= end : start <= t && t < end);
+        ? start < t && t <= end
+        : start <= t && t < end,
+    );
     return found ? structuredClone(found.pose) : null;
   }
 
@@ -163,10 +202,17 @@ export function prepareCustody(
     if (target.type === "proportional")
       return moving(target.of) || moving(target.toward) || moving(target.x?.from) ||
         moving(target.y?.from) || moving(target.z?.from);
-    if (target.type === "root" || target.type === "site" || target.type === "link") {
+    if (
+      target.type === "root" ||
+      target.type === "site" ||
+      target.type === "link"
+    ) {
       if (target.entity === undefined) return true;
       const decl = declarations.get(target.entity);
-      return !decl || decl.worn !== undefined || mounted(target.entity) || held.has(target.entity);
+      return !decl ||
+        decl.worn !== undefined ||
+        mounted(target.entity) ||
+        held.has(target.entity);
     }
     return true;
   }
@@ -184,13 +230,21 @@ export function prepareCustody(
       const rests = locations.get(carrier) ?? [];
       const prior = rests.at(-1);
       if (!item || item.tracks?.length || item.worn || item.mate || mounted(carrier) || held.has(carrier) ||
-          launched.has(carrier) || (item.fixed && part.props.contact !== "palm") ||
-          (paths.at(-1)?.release ?? -Infinity) > row.entry || (prior && prior.start > row.entry) ||
+          launched.has(carrier) || (item.fixed &&
+            part.props.contact !== "palm") ||
+          (paths.at(-1)?.release ??
+            -Infinity) > row.entry || (prior &&
+            prior.start > row.entry) ||
           [...held.values()].some((hold) => hold.performer === performer &&
             handles.some(({ side }) => hold.grips.some((g) => g.side === side))))
         return motionFailure("motion.custody", "conflict", carrier, "an available carrier and free hands",
           "The carrier or its operating hands have another owner.");
-      const result = preparePush(context, part.props, prior?.pose ?? item.frame, contacts);
+      const result = preparePush(
+        context,
+        part.props,
+        prior?.pose ?? item.frame,
+        contacts,
+      );
       if (!result.success) return result;
       const path = result.value;
       if (prior) prior.end = path.start;
@@ -222,7 +276,10 @@ export function prepareCustody(
       if (!giverOk && !scoopTransfer)
         return motionFailure("motion.custody", "conflict", prop, "a closing hold by the giving performer",
           "The transfer has no matching incoming grip.", ["prop"]);
-      if (!declarations.has(to.entity) || !props.sites.get(to.entity)?.has(to.site))
+      if (
+        !declarations.has(to.entity) ||
+        !props.sites.get(to.entity)?.has(to.site)
+      )
         return motionFailure("motion.custody", "reference", to.site, "a measured receiving socket",
           "The receiving prop has no such socket.", ["to", "site"]);
       const seen = new Set([prop]);
@@ -243,10 +300,18 @@ export function prepareCustody(
           c.interval.start <= time && c.interval.end > time);
         if (mountedIndex >= 0) {
           const prev = custody[mountedIndex]!;
-          custody[mountedIndex] = { ...prev, interval: { start: prev.interval.start, end: time } };
+          custody[mountedIndex] =
+            { ...prev, interval: { start: prev.interval.start, end: time } };
         }
       }
-      transfers.set(prop, { prop, carrier: to.entity, site: to.site, start: time, end: terminal, giver: hold });
+      transfers.set(prop, {
+        prop,
+        carrier: to.entity,
+        site: to.site,
+        start: time,
+        end: terminal,
+        giver: hold,
+      });
       return done;
     }
     if (part.type === "custodyLoose") {
@@ -259,12 +324,21 @@ export function prepareCustody(
       const item = declarations.get(prop);
       const hold = held.get(prop);
       const transfer = transfers.get(prop);
-      if (!item || item.fixed || ((item.worn || item.mate) && !hold && !transfer) || launched.has(prop))
+      if (
+        !item ||
+        item.fixed ||
+        ((item.worn ||
+        item.mate) &&
+        !hold &&
+        !transfer) ||
+        launched.has(prop)
+      )
         return motionFailure("motion.custody", "conflict", prop, "one available rigid projectile",
           "The projectile is missing, constrained or already released.");
       if (hold) {
         if (!side || hold.performer !== performer || hold.grips.length !== 1 || hold.grips[0]!.side !== side ||
-            hold.grips[0]!.start >= time || time > hold.grips[0]!.end || (hold.paths.at(-1)?.stop ?? row.entry) > time)
+            hold.grips[0]!.start >= time || time > hold.grips[0]!.end || (hold.paths.at(-1)?.stop ??
+              row.entry) > time)
           return motionFailure("motion.custody", "conflict", prop, "one closing grip on the projectile",
             "The requested release disagrees with the held prop.");
         close(hold, time);
@@ -274,7 +348,9 @@ export function prepareCustody(
         if (transfer.start >= time ||
             (side && (!transfer.giver || transfer.giver.performer !== performer ||
               !transfer.giver.grips.some((grip) => grip.side === side))) ||
-            (line?.type === "mouth" && (line.prop !== transfer.carrier || line.site !== transfer.site)))
+            (line?.type === "mouth" &&
+              (line.prop !== transfer.carrier ||
+              line.site !== transfer.site)))
           return motionFailure("motion.custody", "conflict", prop, "an entered launcher mount",
             "The release does not follow the declared transfer.");
         transfer.end = time;
@@ -282,17 +358,36 @@ export function prepareCustody(
         const index = custody.findIndex((entry) => entry.prop === prop && entry.bone === null &&
           entry.interval.start < time && time <= entry.interval.end);
         const mount = custody[index];
-        if (!mount || (line?.type === "mouth" && (mount.carrier !== line.prop || mount.site !== line.site)))
+        if (
+          !mount ||
+          (line?.type === "mouth" &&
+          (mount.carrier !== line.prop ||
+          mount.site !== line.site))
+        )
           return motionFailure("motion.custody", "conflict", prop, "the stated launcher mount",
             "The projectile has no matching attachment.");
-        custody[index] = { ...mount, interval: { start: mount.interval.start, end: time } };
+        custody[index] =
+          { ...mount, interval: { start: mount.interval.start, end: time } };
       } else if (line?.type === "mouth") {
-        if (prop === line.prop || !declarations.has(line.prop) || launched.has(line.prop))
+        if (
+          prop === line.prop ||
+          !declarations.has(line.prop) ||
+          launched.has(line.prop)
+        )
           return motionFailure("motion.custody", "reference", line.prop, "a distinct staged launcher",
             "The projectile cannot follow this launcher.");
-        custody.push({ prop, carrier: line.prop, site: line.site, bone: null, moving: false,
+        custody.push({
+          prop,
+          carrier: line.prop,
+          site: line.site,
+          bone: null,
+          moving: false,
           interval: { start: timing.interval.start, end: time },
-          frame: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } });
+          frame: {
+            position: { x: 0, y: 0, z: 0 },
+            rotation: { x: 0, y: 0, z: 0, w: 1 },
+          },
+        });
       } else if (side)
         return motionFailure("motion.custody", "reference", prop, "an incoming grip",
           "The named hand does not hold the projectile.");
@@ -300,7 +395,11 @@ export function prepareCustody(
       return done;
     }
     if (part.type === "custodyLaunch") {
-      return prepareLaunchRelease(context, part.props, held, (hold, time, caught) => {
+      return prepareLaunchRelease(context, part.props, held, (
+        hold,
+        time,
+        caught,
+      ) => {
         // Snapshot the registration before close shortens the incoming
         // windows. No grip, load or arm path spans the free flight.
         const prior = custody[hold.index]!;
@@ -321,30 +420,55 @@ export function prepareCustody(
       const prop = target.entity;
       const item = prop === undefined ? undefined : declarations.get(prop);
       for (const other of held.values()) {
-        if (other.performer === performer && other.grips.some((g) => g.side === side))
+        if (
+          other.performer === performer &&
+          other.grips.some((g) => g.side === side)
+        )
           return motionFailure("motion.custody", "conflict", prop ?? null, "a free hand",
             "The hand already grips " + other.prop + ".");
       }
       // A handle on another performer follows that body by default.
       // Only staged props may transfer to the gripping hand.
-      if (!item && prop && prop !== performer && take !== true && timing.performers.includes(prop)) {
+      if (
+        !item &&
+        prop &&
+        prop !== performer &&
+        take !== true &&
+        timing.performers.includes(prop)
+      ) {
         // The paired contact solver follows an articulated partner directly.
         if (rigs.get(prop)?.human) return done;
         const at = props.carrier?.(prop, undefined, { filmSecond: row.entry });
         if (!at) return motionFailure("motion.custody", "reference", prop, "an independent handle carrier",
           "No placement is available for the moving station.");
-        const grasp = prepareGrasp(context, { ...part.props, take: false }, undefined, at, custody, contacts,
-          context.rowing?.hull === prop || context.handlebars?.id === prop ? row.interval.end : terminal);
+        const grasp = prepareGrasp(
+          context,
+          { ...part.props, take: false },
+          undefined,
+          at,
+          custody,
+          contacts,
+          context.rowing?.hull === prop || context.handlebars?.id === prop
+            ? row.interval.end
+            : terminal,
+        );
         return grasp.success ? done : grasp;
       }
       // A non-taking site grip on the performer's own body routes to self-body
       // hand contact in prepareGoals without transferring rigid prop custody.
-      if (!item && target.type === "site" && (!prop || prop === performer) && take !== true) {
+      if (
+        !item &&
+        target.type === "site" &&
+        (!prop ||
+        prop === performer) &&
+        take !== true
+      ) {
         return done;
       }
       if (!item || prop === undefined) return motionFailure("motion.custody", "reference", prop ?? null,
         "a staged rigid prop", "The grip does not name a staged prop.");
-      if (target.type === "material") return prepareMaterialGrip(context, part.props, item, contacts, terminal);
+      if (target.type === "material")
+        return prepareMaterialGrip(context, part.props, item, contacts, terminal);
       const closeTime = times.get(part.props.time);
       const attached = (item.worn || mounted(prop)) && !held.has(prop) && take === true &&
         release === undefined && closeTime !== undefined
@@ -361,7 +485,9 @@ export function prepareCustody(
       const rest = locations.get(prop)?.at(-1);
       if (rest && rest.start > row.entry) return motionFailure("motion.custody", "conflict", prop,
         "an established rest before the reach", "The prop is still being placed.");
-      const initialFrame = attached >= 0 ? resolveAttached(prop, closeTime!) : rest?.pose ?? item.frame;
+      const initialFrame = attached >= 0
+        ? resolveAttached(prop, closeTime!)
+        : (rest?.pose ?? item.frame);
       if (!initialFrame) return motionFailure("motion.custody", "reference", prop,
         "a measured placement at closure", "The attached prop has no available frame at closure.");
       // A continuing grip switches from the stationary carrier to the driven
@@ -370,15 +496,27 @@ export function prepareCustody(
         ? actions.find(({ row: next, parts }) => next.performer === performer && next.entry >= closeTime &&
           parts.some((p) => p.type === "custodyPush" && p.props.carrier === prop &&
             p.props.handles.some((h) => h.side === side && h.site === target.site))) : undefined;
-      const push = continuation?.parts.find((p) => p.type === "custodyPush" && p.props.carrier === prop);
+      const push = continuation?.parts.find(
+        (p) => p.type === "custodyPush" && p.props.carrier === prop,
+      );
       const until = push?.type === "custodyPush"
-        ? continuation?.row.instants.find((i) => i.name === push.props.start)?.filmSecond : undefined;
-      const result = prepareGrasp(context, part.props, prior, initialFrame, custody, contacts, until ?? terminal);
+        ? continuation?.row.instants.find((i) => i.name === push.props.start)?.filmSecond
+        : undefined;
+      const result = prepareGrasp(
+        context,
+        part.props,
+        prior,
+        initialFrame,
+        custody,
+        contacts,
+        until ?? terminal,
+      );
       if (!result.success) return result;
       if (result.value && !prior) {
         if (attached >= 0) {
           const prev = custody[attached]!;
-          custody[attached] = { ...prev, interval: { start: prev.interval.start, end: result.value.grips[0]!.start } };
+          custody[attached] =
+            { ...prev, interval: { start: prev.interval.start, end: result.value.grips[0]!.start } };
         } else if (rest) rest.end = result.value.grips[0]!.start;
         held.set(prop, result.value);
         history.push(result.value);
@@ -391,22 +529,36 @@ export function prepareCustody(
       const partnerGive = actions.find((other) => other.row.performer !== performer &&
         other.parts.some((p) => p.type === "custodyGive" && p.props.prop === prop && !shared.has(p)));
       if (partnerGive) return done;
-      return motionFailure("motion.custody", "conflict", prop ?? row.action,
-        "a matching giver for the handover", "No partner offers this prop at the handover.");
+      return motionFailure(
+        "motion.custody",
+        "conflict",
+        prop ?? row.action,
+        "a matching giver for the handover",
+        "No partner offers this prop at the handover.",
+      );
     }
     if (part.type === "custodyGive") {
       if (shared.has(part)) return done;
       const prop = part.props.prop;
       const hold = prop === undefined ? undefined : held.get(prop);
       if (!hold || hold.performer !== performer) {
-        return motionFailure("motion.custody", "reference", prop ?? row.action,
-          "a prop held by " + performer, "The handover has no matching incoming hold.");
+        return motionFailure(
+          "motion.custody",
+          "reference",
+          prop ?? row.action,
+          "a prop held by " + performer,
+          "The handover has no matching incoming hold.",
+        );
       }
       let match: { row: Reader.IAction; part: Extract<IHumanAction.Part, { type: "custodyReceive" }> } | undefined;
       for (const other of actions) {
         if (other.row.performer === performer) continue;
         for (const candidate of other.parts) {
-          if (candidate.type === "custodyReceive" && candidate.props.prop === prop && !shared.has(candidate)) {
+          if (
+            candidate.type === "custodyReceive" &&
+            candidate.props.prop === prop &&
+            !shared.has(candidate)
+          ) {
             match = { row: other.row, part: candidate };
             break;
           }
@@ -414,12 +566,26 @@ export function prepareCustody(
         if (match) break;
       }
       if (!match) {
-        return motionFailure("motion.custody", "conflict", prop ?? row.action,
-          "a matching receiver for the handover", "No partner receives this prop at the handover.");
+        return motionFailure(
+          "motion.custody",
+          "conflict",
+          prop ?? row.action,
+          "a matching receiver for the handover",
+          "No partner receives this prop at the handover.",
+        );
       }
       shared.add(part);
       shared.add(match.part);
-      const handed = prepareHandover(context, part, match.row, match.part, hold, custody, close, terminal);
+      const handed = prepareHandover(
+        context,
+        part,
+        match.row,
+        match.part,
+        hold,
+        custody,
+        close,
+        terminal,
+      );
       if (!handed.success) return handed;
       if (handed.value.receiverHold) {
         held.set(prop!, handed.value.receiverHold);
@@ -430,11 +596,25 @@ export function prepareCustody(
     if (part.type === "custodyShare") {
       const { prop, path, holders, approach, recourse } = part.props;
       if (shared.has(part)) return done;
-      if (holders.some((g) => g.subject !== undefined && g.subject !== performer)) {
-        if (held.has(prop) || mounted(prop) || launched.has(prop) || locations.has(prop))
+      if (
+        holders.some((g) => g.subject !== undefined && g.subject !== performer)
+      ) {
+        if (
+          held.has(prop) ||
+          mounted(prop) ||
+          launched.has(prop) ||
+          locations.has(prop)
+        )
           return motionFailure("motion.custody", "conflict", prop, "an independent shared load",
             "The shared load is already in custody.");
-        const plan = prepareSharedCarry(context, part, actions, history, custody.length, terminal);
+        const plan = prepareSharedCarry(
+          context,
+          part,
+          actions,
+          history,
+          custody.length,
+          terminal,
+        );
         if (!plan.success) return plan;
         for (const item of plan.value.consumed) shared.add(item);
         custody.push(plan.value.custody);
@@ -456,17 +636,24 @@ export function prepareCustody(
           return motionFailure("motion.custody", "conflict", prop, "simultaneous closure on the first key",
             "The two hands must meet the unheld prop together.");
         for (const grip of holders) {
-          const result = bind(context, { type: "gripOn", props: {
-            side: grip.side, target: { type: "site", entity: prop, site: grip.site },
-            time: first.time, take: true,
-          } });
+          const result = bind(context, {
+            type: "gripOn",
+            props: {
+              side: grip.side,
+              target: { type: "site", entity: prop, site: grip.site },
+              time: first.time,
+              take: true,
+            },
+          });
           if (!result.success) return result;
         }
       } else if (holders.some((g) => g.start !== undefined))
         return motionFailure("motion.custody", "service", prop, "entered hand contacts",
           "The path has no approach to the named grip.");
       const hold = held.get(prop);
-      if (!hold || hold.performer !== performer || hold.grips.length !== holders.length || holders.some((g) =>
+      if (!hold || hold.performer !== performer || hold.grips.length !== holders.length || holders.some((
+        g,
+      ) =>
           !hold.grips.some((grip) => grip.side === g.side && grip.site === g.site && grip.start <= (approach ? times.get(first.time)! : row.entry))))
         return motionFailure("motion.custody", "reference", prop, "the declared grips",
           "The performer does not hold the shared prop at exactly these sites.");
@@ -490,7 +677,9 @@ export function prepareCustody(
     }
     if (part.type !== "custodyCarry" && part.type !== "custodyMove" && part.type !== "moveHeld" &&
         part.type !== "custodyCradle" && part.type !== "custodyPlace" && part.type !== "custodyRegrip") return done;
-    const prop: string = part.type === "moveHeld" ? part.held.prop : part.props.prop;
+    const prop: string = part.type === "moveHeld"
+      ? part.held.prop
+      : part.props.prop;
     const hold = held.get(prop);
     if (!hold || hold.performer !== performer)
       return motionFailure("motion.custody", "reference", prop, "a prop held by " + performer,
@@ -499,13 +688,24 @@ export function prepareCustody(
       const { side, move, start: startName, end: endName } = part.props;
       const start = times.get(startName);
       const stop = times.get(endName);
-      if (start === undefined || stop === undefined || row.interval.start > start || start >= stop || stop > row.interval.end)
+      if (
+        start === undefined ||
+        stop === undefined ||
+        row.interval.start > start ||
+        start >= stop ||
+        stop > row.interval.end
+      )
         return motionFailure("motion.custody", "timing", prop, "ordered regrip instants",
           "The regrip clock is incomplete or reversed.");
       if (move.type !== "twist")
         return motionFailure("motion.custody", "service", move.type, "a rigid hand-and-prop twist",
           "This regrip requires digit repositioning or an exchange solve.", ["move"]);
-      if (hold.grips.length !== 1 || hold.grips[0]!.side !== side || hold.grips[0]!.start > start || stop > hold.grips[0]!.end)
+      if (
+        hold.grips.length !== 1 ||
+        hold.grips[0]!.side !== side ||
+        hold.grips[0]!.start > start ||
+        stop > hold.grips[0]!.end
+      )
         return motionFailure("motion.custody", "conflict", prop, "one holding hand throughout the regrip",
           "The named hand does not hold the prop across the twist.");
       const axisSite = props.sites.get(prop)?.get(move.axis);
@@ -514,7 +714,10 @@ export function prepareCustody(
           "The twist axis is missing or invalid.", ["move", "axis"]);
       const owner = context.base(performer, { filmSecond: start });
       const entry = owner && heldFrame(hold, owner, start, rigs);
-      const endRoot = context.base(performer, { filmSecond: stop, side: "left" })?.root;
+      const endRoot = context.base(performer, {
+        filmSecond: stop,
+        side: "left",
+      })?.root;
       const previous = hold.paths.at(-1);
       if (!owner || !entry || !endRoot)
         return motionFailure("motion.custody", "reference", prop, "measured entry and exit frames",
@@ -528,12 +731,20 @@ export function prepareCustody(
       const composeEntry = Rigid.prepareCompose(entry);
       const zero = { x: 0, y: 0, z: 0 };
       const atAngle = (degrees: number): Frame =>
-        composeEntry(composeAxis(Rigid.prepareCompose({ position: zero, rotation: turnX(degrees) })(invAxis)));
+        composeEntry(
+          composeAxis(
+            Rigid.prepareCompose({ position: zero, rotation: turnX(degrees) })(
+              invAxis,
+            ),
+          ),
+        );
       const finish = atAngle(move.angle);
       const carried = Rigid.prepareRelative(endRoot)(finish);
       const { share } = Sampling.prepareMinimumJerk();
       hold.paths.push({
-        action: row.action, start, stop,
+        action: row.action,
+        start,
+        stop,
         at(second, subject) {
           if (second > stop) return Rigid.prepareCompose(subject.root)(carried);
           if (second <= start) return entry;
@@ -556,7 +767,13 @@ export function prepareCustody(
     if (part.type === "custodyCarry") {
       const { start, end, sides, orientation } = part.props;
       const a = times.get(start), b = times.get(end);
-      if (a === undefined || b === undefined || a > b || a < row.interval.start || b > row.interval.end)
+      if (
+        a === undefined ||
+        b === undefined ||
+        a > b ||
+        a < row.interval.start ||
+        b > row.interval.end
+      )
         return motionFailure("motion.custody", "timing", prop, "an ordered carry window",
           "The carry window is outside the placed action.");
       if (!sides.length || new Set(sides).size !== sides.length ||
@@ -568,7 +785,8 @@ export function prepareCustody(
       hold.requiredUntil = Math.max(hold.requiredUntil, b);
       return done;
     }
-    if (part.type !== "custodyPlace") return prepareHeldMove(context, hold, part);
+    if (part.type !== "custodyPlace")
+      return prepareHeldMove(context, hold, part);
     const target = part.props.target;
     const placeStart = times.get(part.props.start);
     const placeEnd = times.get(part.props.end);
@@ -581,10 +799,18 @@ export function prepareCustody(
     const result = preparePlacement(context, hold, part.props);
     if (!result.success) return result;
     const { time, pose, refinedLocal } = result.value;
-    if (refinedLocal) custody[hold.index] = { ...custody[hold.index]!, frame: Rigid.inverse(refinedLocal) };
+    if (refinedLocal)
+      custody[hold.index] =
+        { ...custody[hold.index]!, frame: Rigid.inverse(refinedLocal) };
     close(hold, time);
     if (result.value.mount) {
-      custody.push({ ...result.value.mount, prop, bone: null, moving: false, interval: { start: time, end: terminal } });
+      custody.push({
+        ...result.value.mount,
+        prop,
+        bone: null,
+        moving: false,
+        interval: { start: time, end: terminal },
+      });
       return done;
     }
     const rests = locations.get(prop) ?? [];
@@ -614,10 +840,20 @@ export function prepareCustody(
         p.type === "reachThread" || p.type === "reachOverHead" ||
         (p.type === "custodyPlace" && p.props.target.type === "wear") ||
         (p.type === "gripOn" && p.props.place?.target.type === "wear"))) {
-      const dressing = prepareDressing({ ...snapshot, timing: { ...timing, humans: [action] } }, {
-        actors: new Set(timing.performers), props, rigs, base: base ?? (() => undefined),
-        declarations, custody, terminal, driven: driven ??= drivenLimbs(actions, rigs),
-      }, held);
+      const dressing = prepareDressing(
+        { ...snapshot, timing: { ...timing, humans: [action] } },
+        {
+          actors: new Set(timing.performers),
+          props,
+          rigs,
+          base: base ?? (() => undefined),
+          declarations,
+          custody,
+          terminal,
+          driven: driven ??= drivenLimbs(actions, rigs),
+        },
+        held,
+      );
       if (!dressing.success) return dressing;
       const plan = dressing.value;
       // The placement replaces only the previous attachment. Keep earlier
@@ -646,10 +882,16 @@ export function prepareCustody(
         (p.type === "claim" && p.props.role === "grip")))
       continue;
     const support = parts.find((p) => p.type === "support");
-    const bearing = support?.props.contacts?.find((c) => c.effector.type === "held")?.effector;
+    const bearing = support?.props.contacts?.find(
+      (c) => c.effector.type === "held",
+    )?.effector;
     const ride = parts.find((p) => p.type === "ride");
-    const seat = ride?.props.posture === "seat" && ride.props.feet ? ride.props.site : undefined;
-    const rowing = seat?.type === "site" && seat.entity && timing.entities?.some((item) =>
+    const seat = ride?.props.posture === "seat" && ride.props.feet
+      ? ride.props.site
+      : undefined;
+    const rowing = seat?.type === "site" && seat.entity && timing.entities?.some((
+      item,
+    ) =>
       item.performer === seat.entity && item.clock.route?.rowing)
       ? { hull: seat.entity, seat: seat.site } : undefined;
     let context: ICustodyAction = {
@@ -664,7 +906,9 @@ export function prepareCustody(
         for (let i = actionIndex + 1; i < actions.length; ++i) {
           const next = actions[i]!;
           if (next.row.performer !== row.performer) continue;
-          const nextTimes = new Map(next.row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+          const nextTimes = new Map(next.row.instants.map((
+            { name, filmSecond },
+          ) => [name, filmSecond]));
           if (carrying && !next.parts.some((p) => (p.type === "custodyMove" || p.type === "custodyPlace" ||
               p.type === "custodyTransfer" || p.type === "custodyLaunch" || p.type === "custodyLoose") &&
               p.props.prop === prop) && next.parts.some((p) => p.type === "support" || p.type === "gripDriveTool")) {
@@ -687,10 +931,12 @@ export function prepareCustody(
                 if ("type" in key.pose) continue;
                 const t = nextTimes.get(key.time);
                 if (t === undefined) continue;
-                if (composeWorld) out.push({ time: t, pose: composeWorld(key.pose) });
+                if (composeWorld)
+                  out.push({ time: t, pose: composeWorld(key.pose) });
                 else {
                   const actor = base?.(row.performer, { filmSecond: t });
-                  if (actor) out.push({ time: t, pose: Rigid.prepareCompose(actor.root)(key.pose) });
+                  if (actor)
+                    out.push({ time: t, pose: Rigid.prepareCompose(actor.root)(key.pose) });
                 }
               }
             } else if (part.type === "reachArm" && part.props.side === side) {
@@ -707,7 +953,9 @@ export function prepareCustody(
                     const align = first.goal.align ?? (first.goal.target.type === "site" ? "contact" : "frame");
                     const placed = first.goal.offset ? Rigid.prepareCompose(resolved.value)(first.goal.offset) : resolved.value;
                     const { effector } = first.goal;
-                    if (effector.type === "held" && effector.axis && !effector.axis.edge && carrying && !carrying.carrySocket) {
+                    if (
+                      effector.type === "held" && effector.axis && !effector.axis.edge && carrying && !carrying.carrySocket
+                    ) {
                       // A shaft with no edge specifies a direction, not a full
                       // working frame. Transport its entered roll exactly as
                       // the trace binding does, in the prop's own coordinates.
@@ -715,7 +963,9 @@ export function prepareCustody(
                       if (local.success && local.value) {
                         const path = second?.type === "stroke" && second.stroke.type === "trace" ? second.stroke.path : undefined;
                         const offset = first.goal.offset;
-                        if (path?.type === "circle" && path.opening && typeof path.radius === "number") {
+                        if (
+                          path?.type === "circle" && path.opening && typeof path.radius === "number"
+                        ) {
                           const rim = context.resolve(path.opening, origin, prop, actor, t);
                           if (!rim.success) continue;
                           const opening = shaftOpening(props, effector, path.opening, resolved.value, rim.value, path.radius);
@@ -756,7 +1006,9 @@ export function prepareCustody(
                       : { position: placed.position, rotation: Q.multiply(placed.rotation, { x: 0, y: 0, z: 1, w: 0 }) };
                     const parent = Rigid.prepareParent(tipSite);
                     const freedom = first.goal.freedom ?? (align === "contact" ? surfaceSpin(props, first.goal.effector) : undefined);
-                    if (freedom?.type === "slab" && !freedom.of && V.length(freedom.normal) > 0) {
+                    if (
+                      freedom?.type === "slab" && !freedom.of && V.length(freedom.normal) > 0
+                    ) {
                       const from = freedom.turn?.from ?? -180, to = freedom.turn?.to ?? 180;
                       const bias = freedom.bias ?? Math.min(to, Math.max(from, 0));
                       const spin = Q.prepareAxisAngle(V.normalize(freedom.normal));
@@ -773,7 +1025,9 @@ export function prepareCustody(
                       continue;
                     }
                     out.push({ time: t, pose: parent(face) });
-                    if (second?.type === "stroke" && second.stroke.type === "twist" && Math.abs(second.stroke.angle) !== Infinity) {
+                    if (
+                      second?.type === "stroke" && second.stroke.type === "twist" && Math.abs(second.stroke.angle) !== Infinity
+                    ) {
                       const normal = Q.rotateVector(face.rotation, { x: 0, y: 1, z: 0 });
                       const half = Q.prepareAxisAngle(normal)(second.stroke.angle);
                       out.push({ time: t, pose: Rigid.prepareParent(tipSite)({
@@ -784,7 +1038,9 @@ export function prepareCustody(
                 }
               }
             } else if (part.type === "custodyPlace" && part.props.prop === prop) {
-              if (part.props.side === side && part.props.target.type === "rest" && !moving(part.props.target.on)) {
+              if (
+                part.props.side === side && part.props.target.type === "rest" && !moving(part.props.target.on)
+              ) {
                 const t = nextTimes.get(part.props.time);
                 const actor = t === undefined ? undefined : base?.(row.performer, { filmSecond: t });
                 if (t !== undefined && actor) {
@@ -830,7 +1086,9 @@ export function prepareCustody(
                 }
               }
               return out;
-            } else if (part.type === "reachOverHead" && part.props.prop === prop) {
+            } else if (
+              part.type === "reachOverHead" && part.props.prop === prop
+            ) {
               carrying = undefined;
               const p = part.props;
               const isNeckLoop = "type" in p && p.type === "neckLoop";
@@ -910,7 +1168,9 @@ export function prepareCustody(
     }
     if (errors.length === before) for (const [index, part] of parts.entries()) {
       if (part.type !== "support") continue;
-      const bearings = part.props.contacts?.filter((c) => c.effector.type === "held");
+      const bearings = part.props.contacts?.filter(
+        (c) => c.effector.type === "held",
+      );
       if (!bearings?.length) continue;
       const result = prepareHeldBearing(context, bearings, held);
       if (!result.success) for (const error of result.errors)
@@ -921,7 +1181,9 @@ export function prepareCustody(
   if (!errors.length) for (const hold of history) {
     if (hold.requiredUntil > custody[hold.index]!.interval.end) {
       const claim = hold.paths.at(-1)?.action;
-      visit?.(actions.find(({ row }) => row.performer === hold.performer && row.action === claim)?.row);
+      visit?.(
+        actions.find(({ row }) => row.performer === hold.performer && row.action === claim)?.row,
+      );
       errors.push(...motionFailure("motion.custody", "conflict", hold.prop,
         "a grip through the claimed interval", "Release cuts short a carry or handle claim.").errors);
       break;
@@ -936,35 +1198,72 @@ export function prepareCustody(
     const key: string = `${arm.performer.length}:${arm.performer}:${arm.side}`;
     const end = ends.get(key);
     if (end !== undefined && end > arm.start) {
-      visit?.(actions.find(({ row }) => row.performer === arm.performer && row.action === arm.action)?.row);
-      return motionFailure("motion.custody", "conflict", arm.action,
-      "a single target per hand", "Two trajectories drive the same grip at once.");
+      visit?.(
+        actions.find(({ row }) => row.performer === arm.performer && row.action === arm.action)?.row,
+      );
+      return motionFailure(
+        "motion.custody",
+        "conflict",
+        arm.action,
+        "a single target per hand",
+        "Two trajectories drive the same grip at once.",
+      );
     }
     ends.set(key, arm.end);
   }
   // automovie 2765abcd, motion-compiler/grip/prepareCustodyTransfer. A transfer
   // changes the carrier without moving the object. Use one fitted left limit
   // for both frames, before any following launch reads the mounted object.
-  function attach(reader: Reader): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
-    for (const { prop, carrier, site, start, end } of [...transfers.values()].sort((a, b) => a.start - b.start)) {
+  function attach(
+    reader: Reader,
+  ): IAutoMovieResult<null, IAutoMovieCompilerFinding, null> {
+    for (
+      const { prop, carrier, site, start, end } of
+      [...transfers.values()].sort((a, b) => a.start - b.start)
+    ) {
       const instant: Reader.IInstant = { filmSecond: start, side: "left" };
       const sample = reader.read(instant);
       if (!sample.success) return sample;
       const incoming = sampleProp(reader, sample.value, instant, prop);
       const socket = sampleProp(reader, sample.value, instant, carrier, site);
-      if (!incoming || !socket || !("rotation" in incoming) || !("rotation" in socket))
+      if (
+        !incoming ||
+        !socket ||
+        !("rotation" in
+        incoming) ||
+        !("rotation" in
+        socket)
+      )
         return motionFailure("motion.custody", "reference", prop, "two oriented frames at transfer",
           "The prop or its receiving socket has no incoming pose.");
       const frame: Frame = Rigid.prepareRelative(socket)(incoming);
-      custody.push({ prop, carrier, site, frame, interval: { start, end }, bone: null, moving: false });
+      custody.push({
+        prop,
+        carrier,
+        site,
+        frame,
+        interval: { start, end },
+        bone: null,
+        moving: false,
+      });
     }
     return { success: true, value: null };
   }
-  return { success: true, value: { custody, arms, contacts, placed, goals, handlebars,
-    solvedSpins: solvedSpins.size ? solvedSpins : undefined,
-    refineInitialGrip(hold, frame) {
-      const index = custody.indexOf(hold);
-      if (index >= 0) custody[index] = { ...hold, frame };
+  return {
+    success: true,
+    value: {
+      custody,
+      arms,
+      contacts,
+      placed,
+      goals,
+      handlebars,
+      solvedSpins: solvedSpins.size ? solvedSpins : undefined,
+      refineInitialGrip(hold, frame) {
+        const index = custody.indexOf(hold);
+        if (index >= 0) custody[index] = { ...hold, frame };
+      },
+      attach: transfers.size ? attach : undefined,
     },
-    attach: transfers.size ? attach : undefined } };
+  };
 }

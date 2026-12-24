@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedCoordinateUse, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedCoordinateUse,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IMeasureBound } from "../motion-measuring/IMeasureBound";
@@ -23,12 +27,36 @@ export function lockFaults(
   interval: IAutoMovieMotionInterval,
 ): IFault[] {
   const { staging, pieces } = props;
-  const faults: IFault[] = staging.statements[number]!.coordinates.slice(0, count).flatMap((use: IAutoMovieResolvedCoordinateUse): IFault[] => {
-    const { rig }: { readonly rig: IAutoMovieResolvedRig } = staging.bodies[use.body]!;
-    const first: number = use.coordinates[0]!;
-    const bound: IMeasureBound = boundNumber(readCoordinate(staging, pieces, use, begin, "right").value);
-    const tolerance: number = coordinateTolerance(rig, first, staging.staging.tolerance);
-    return valueFaults(props, use, { least: bound, most: bound, order: 0, tolerance, unit: rig.coordinates[first]!.unit, side: "right" }, interval);
-  });
-  return joinFaults(faults.sort((a: IFault, b: IFault): number => a.interval.start - b.interval.start));
+  const faults: IFault[] = staging.statements[number]!.coordinates.slice(0, count).flatMap(
+    (use: IAutoMovieResolvedCoordinateUse): IFault[] => {
+      const { rig }: { readonly rig: IAutoMovieResolvedRig } = staging.bodies[use.body]!;
+      const first: number = use.coordinates[0]!;
+      const bound: IMeasureBound = boundNumber(
+        readCoordinate(staging, pieces, use, begin, "right").value,
+      );
+      const tolerance: number = coordinateTolerance(
+        rig,
+        first,
+        staging.staging.tolerance,
+      );
+      return valueFaults(
+        props,
+        use,
+        {
+          least: bound,
+          most: bound,
+          order: 0,
+          tolerance,
+          unit: rig.coordinates[first]!.unit,
+          side: "right",
+        },
+        interval,
+      );
+    },
+  );
+  return joinFaults(
+    faults.sort(
+      (a: IFault, b: IFault): number => a.interval.start - b.interval.start,
+    ),
+  );
 }

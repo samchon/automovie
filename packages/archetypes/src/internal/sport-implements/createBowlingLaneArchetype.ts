@@ -10,8 +10,6 @@ import { BOWLING_LANE_REFERENCE } from "./BOWLING_LANE_REFERENCE";
 import { BOWLING_LANE_UNITS } from "./BOWLING_LANE_UNITS";
 import { declareBowlingLane } from "./declareBowlingLane";
 
-type Dimension = AutoMovieArchetypeBowlingLane.Dimension;
-
 /** Declare a bowling lane. */
 export function createBowlingLaneArchetype(
   params: AutoMovieArchetypeBowlingLane.IParams,
@@ -50,3 +48,5 @@ export function createBowlingLaneArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeBowlingLane.Dimension;

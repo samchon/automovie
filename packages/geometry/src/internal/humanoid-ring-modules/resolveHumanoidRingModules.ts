@@ -6,8 +6,8 @@ import type {
 import { ellipsePerimeterRamanujan1 } from "../ellipse-atlas/ellipsePerimeterRamanujan1";
 import { circleDirections } from "../primitive-meshing/circleDirections";
 import {
-  add as addVector3,
   addScaled,
+  add as addVector3,
   cross as crossVector3,
   dot,
   length as lengthVector3,
@@ -17,7 +17,6 @@ import {
   subtract,
 } from "../vectors/vector3";
 import { UP } from "../vectors/vector3/UP";
-
 import { CHEST_SHARE } from "./CHEST_SHARE";
 import { HAND_DIGIT } from "./HAND_DIGIT";
 import type { IFootAxes } from "./IFootAxes";
@@ -42,7 +41,11 @@ export function resolveHumanoidRingModules(
   type Bone = IAutoMovieResolveHumanoidRingModules.IBone;
   const named: Map<string, Bone> = new Map();
   const children: Map<string, Bone[]> = new Map();
-  const footSide = selected === "leftFoot" ? "left" : selected === "rightFoot" ? "right" : undefined;
+  const footSide = selected === "leftFoot"
+    ? "left"
+    : selected === "rightFoot"
+      ? "right"
+      : undefined;
   for (const bone of bones) {
     named.set(bone.bone, bone);
     if (selected !== undefined && (!footSide || !bone.bone.startsWith(footSide) ||
@@ -155,18 +158,26 @@ export function resolveHumanoidRingModules(
   function measuredAxis(
     heel: readonly [number, number, number], tip: readonly [number, number, number],
   ): IAutoMovieVector3 {
-    const axis: IAutoMovieVector3 = { x: tip[0] - heel[0], y: 0, z: tip[2] - heel[2] };
+    const axis: IAutoMovieVector3 = {
+      x: tip[0] - heel[0],
+      y: 0,
+      z: tip[2] - heel[2],
+    };
     const length: number = lengthVector3(axis);
     // Own heel-to-tip vector length can overflow binary64.
     if (length <= 0 || length === Infinity)
       throw new Error("A polygon foot needs a horizontal heel-to-tip direction");
     return scale(axis, 1 / length);
   }
-  if (selected !== undefined && selected !== "chest" && selected !== "head" && selected !== "neck") {
+  if (
+    selected !== undefined &&
+    selected !== "chest" &&
+    selected !== "head" &&
+    selected !== "neck"
+  ) {
     if (selected === "leftHand" || selected === "rightHand")
       palm(selected === "leftHand" ? "left" : "right");
-    else if (selected === "hips")
-      pelvis(boneAt("hips"), boneAt("spine"));
+    else if (selected === "hips") pelvis(boneAt("hips"), boneAt("spine"));
     else if (selected === "spine") {
       const spine: Bone = boneAt("spine");
       const chest: Bone = boneAt("chest");
@@ -176,10 +187,13 @@ export function resolveHumanoidRingModules(
         spine,
         trunk(spine, undefined),
         trunk(chest, undefined),
-        section(average([left, right]), chest.radius, span(left, right, chest.radius)),
+        section(
+          average([left, right]),
+          chest.radius,
+          span(left, right, chest.radius),
+        ),
       );
-    }
-    else if (selected === "leftUpperLeg" || selected === "rightUpperLeg" ||
+    } else if (selected === "leftUpperLeg" || selected === "rightUpperLeg" ||
         selected === "leftUpperArm" || selected === "rightUpperArm") {
       const proximal: Bone = boneAt(selected);
       const hinge: Bone = boneAt(selected.replace("Upper", "Lower"));
@@ -190,14 +204,22 @@ export function resolveHumanoidRingModules(
       const side = selected === "leftLowerLeg" ? "left" : "right";
       const shank: Bone = boneAt(selected);
       const ankle: Bone = boneAt(`${side}Foot`);
-      if (shank.parent !== `${side}UpperLeg` || shank.tip !== null || ankle.parent !== selected)
+      if (
+        shank.parent !== `${side}UpperLeg` ||
+        shank.tip !== null ||
+        ankle.parent !== selected
+      )
         throw new Error(`Expected a thigh, shank and ankle for ${selected}`);
       segment(shank, ankle);
     } else if (selected === "leftLowerArm" || selected === "rightLowerArm") {
       const side = selected === "leftLowerArm" ? "left" : "right";
       const forearm: Bone = boneAt(selected);
       const wrist: Bone = boneAt(`${side}Hand`);
-      if (forearm.parent !== `${side}UpperArm` || forearm.tip !== null || wrist.parent !== selected)
+      if (
+        forearm.parent !== `${side}UpperArm` ||
+        forearm.tip !== null ||
+        wrist.parent !== selected
+      )
         throw new Error(`Expected an upper arm, forearm and wrist for ${selected}`);
       segment(forearm, wrist);
     } else if (footSide) {
@@ -215,11 +237,17 @@ export function resolveHumanoidRingModules(
       if (digit.tip === null)
         throw new Error(`Missing fingertip on ${selected}`);
       segment(digit);
-    } else if (selected === "leftHalluxDistal" || selected === "rightHalluxDistal") {
-      const side: "left" | "right" = selected === "leftHalluxDistal" ? "left" : "right";
+    } else if (
+      selected === "leftHalluxDistal" ||
+      selected === "rightHalluxDistal"
+    ) {
+      const side: "left" | "right" = selected === "leftHalluxDistal"
+        ? "left"
+        : "right";
       const heel = named.get(`${side}Foot`)?.heel;
       const toe = boneAt(selected);
-      if (!heel || !toe.tip) throw new Error(`Missing heel or toe tip on ${selected}`);
+      if (!heel || !toe.tip)
+        throw new Error(`Missing heel or toe tip on ${selected}`);
       footAxes[side] = measuredAxis(heel, toe.tip);
       segment(toe);
     } else throw new Error(`Unsupported ring selection: ${selected}`);
@@ -333,7 +361,11 @@ export function resolveHumanoidRingModules(
       (2 * Math.PI * head.radius) /
       ellipsePerimeterRamanujan1(1, cranialBreadthRatio);
     const brow: IAutoMovieVector3 = crownAt(0.35);
-    const previousBrow: ISection = section(brow, head.radius, 0.92 * head.radius);
+    const previousBrow: ISection = section(
+      brow,
+      head.radius,
+      0.92 * head.radius,
+    );
     brow.x += previousBrow.depth - depth;
     const band: number = (0.75 - 0.35) / (1 - 0.35);
     const topBand: IAutoMovieVector3 = prepareLerp(brow, crown)(band);
@@ -417,13 +449,22 @@ export function resolveHumanoidRingModules(
   );
   addLumbar(spine, lumbarRing, chestRing, shoulderRing);
 
-  function addLumbar(carrier: Bone, waist: ISection, ribs: ISection, shoulders: ISection): void {
+  function addLumbar(
+    carrier: Bone,
+    waist: ISection,
+    ribs: ISection,
+    shoulders: ISection,
+  ): void {
     // Duplicating the rib cage on the lumbar carrier exposes its upper
     // facets when the chest twists.
     const socket: ISection = lumbarSocket(waist, ribs, shoulders);
     add(
       carrier,
-      [waist, socket, hingeBevel(socket.centre, UP, socket.depth, 1, socket.breadth)],
+      [
+        waist,
+        socket,
+        hingeBevel(socket.centre, UP, socket.depth, 1, socket.breadth),
+      ],
       UP,
       null,
       null,
@@ -454,19 +495,29 @@ export function resolveHumanoidRingModules(
     const leftThigh: Bone = boneAt("leftUpperLeg");
     const rightThigh: Bone = boneAt("rightUpperLeg");
     const hipRing: ISection = trunk(
-      hips, shoulders === undefined ? undefined : span(leftThigh, rightThigh, hips.radius),
+      hips,
+      shoulders === undefined
+        ? undefined
+        : span(leftThigh, rightThigh, hips.radius),
     );
     const lumbarRing: ISection = trunk(
-      spine, shoulders === undefined ? undefined : Math.max(spine.radius, WAIST_SHARE * shoulders),
+      spine,
+      shoulders === undefined
+        ? undefined
+        : Math.max(spine.radius, WAIST_SHARE * shoulders),
     );
     const pelvisBottom: IAutoMovieVector3 = at(hips);
     const thighRadius: number = Math.min(leftThigh.radius, rightThigh.radius);
     pelvisBottom.y -= thighRadius;
     if (chestHeight === undefined) {
-      if (pelvisBottom.y >= hipRing.centre.y || hipRing.centre.y >= lumbarRing.centre.y)
+      if (
+        pelvisBottom.y >= hipRing.centre.y ||
+        hipRing.centre.y >= lumbarRing.centre.y
+      )
         throw new Error("Expected ordered lower cap, hips and waist sections");
     } else if (spine.section?.height !== undefined &&
-      (hipRing.centre.y >= lumbarRing.centre.y || lumbarRing.centre.y >= chestHeight))
+      (hipRing.centre.y >= lumbarRing.centre.y ||
+        lumbarRing.centre.y >= chestHeight))
       throw new Error("The natural waist must lie between pelvis and chest");
     // Narrow to the medial thigh borders at the crotch. Where the two tubes
     // touch, keep the central section inside their shared proximal width.
@@ -481,7 +532,11 @@ export function resolveHumanoidRingModules(
       chestHeight === undefined ? undefined : chestHeight - lumbarRing.centre.y;
     const nominalRise: number = lumbarRing.depth * Math.SQRT1_2;
     let waistBevel: ISection;
-    if (lumbarSpan !== undefined && lumbarSpan > 0 && nominalRise > 0.75 * lumbarSpan) {
+    if (
+      lumbarSpan !== undefined &&
+      lumbarSpan > 0 &&
+      nominalRise > 0.75 * lumbarSpan
+    ) {
       const rise: number = 0.75 * lumbarSpan;
       const ratio: number = rise / lumbarRing.depth;
       const latitude: number = Math.sqrt(Math.max(0, 1 - ratio * ratio));
@@ -525,8 +580,7 @@ export function resolveHumanoidRingModules(
       throw new Error(`Missing wrist radius on ${hand.bone}`);
     const wrist: number =
       measured ?? Math.min(hand.radius, boneAt(`${side}LowerArm`).radius);
-    if (wrist <= 0)
-      throw new Error(`Invalid wrist radius on ${hand.bone}`);
+    if (wrist <= 0) throw new Error(`Invalid wrist radius on ${hand.bone}`);
     const roots: Bone[] = [
       "Index",
       "Middle",
@@ -658,7 +712,10 @@ export function resolveHumanoidRingModules(
         foot!.ballBreadth <= 0
       )
         throw new Error(`A polygon ball needs its middle and breadth: ${foot!.bone}`);
-      const across: number = dot(subtract(vector(foot!.ballMiddle), toeCentre), lateral);
+      const across: number = dot(
+        subtract(vector(foot!.ballMiddle), toeCentre),
+        lateral,
+      );
       inner = across - foot!.ballBreadth / 2;
       outer = across + foot!.ballBreadth / 2;
     }
@@ -748,10 +805,10 @@ export function resolveHumanoidRingModules(
 
   function segment(bone: Bone, knee?: Bone): void {
     const next: Bone | undefined = bone.tip === null
-      ? knee ?? children.get(bone.bone)?.find(
+      ? (knee ?? children.get(bone.bone)?.find(
           (child: Bone): boolean =>
             child.bone !== "jaw" && !child.bone.endsWith("Eye"),
-        )
+        ))
       : undefined;
     const end: readonly [number, number, number] | undefined =
       bone.tip ?? next?.position;
@@ -806,7 +863,9 @@ export function resolveHumanoidRingModules(
     // not interpenetrate in upright stance or narrow-stance walking without
     // disabling genuine thigh-crossing collision checks.
     const oppositeThigh: Bone | undefined = upperLeg
-      ? named.get(bone.bone.startsWith("left") ? "rightUpperLeg" : "leftUpperLeg")
+      ? named.get(
+          bone.bone.startsWith("left") ? "rightUpperLeg" : "leftUpperLeg",
+        )
       : undefined;
     const halfHipSpan: number | undefined =
       oppositeThigh === undefined
@@ -828,7 +887,11 @@ export function resolveHumanoidRingModules(
       : middleRadius;
     const sections: ISection[] = [
       { centre: start, depth: proximal, breadth: proximalBreadth },
-      { centre: lineAt(middleShare), depth: middleRadius, breadth: middleBreadth },
+      {
+        centre: lineAt(middleShare),
+        depth: middleRadius,
+        breadth: middleBreadth,
+      },
       section(last, distal, distal),
     ];
     if (startIsHinge || endIsHinge) {

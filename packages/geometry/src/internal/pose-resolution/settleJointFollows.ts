@@ -3,8 +3,8 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
-import { prepareResolvePose } from "./prepareResolvePose";
 import { listJointFollows } from "./listJointFollows";
+import { prepareResolvePose } from "./prepareResolvePose";
 import { segmentRaise } from "./segmentRaise";
 
 /**

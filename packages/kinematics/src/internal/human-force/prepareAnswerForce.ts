@@ -1,10 +1,15 @@
 import {
-  AutoMovieGeometryQuaternion as Q, AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding, IAutoMovieJointPose, IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult, IAutoMovieRigidTransform as Frame, IAutoMovieVector3 as Vector,
+  IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieJointPose,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 import { AutoMoviePhysicsPhysicalBalance as Balance } from "@automovie/physics";
 
@@ -13,7 +18,7 @@ import type { ISupportTrack } from "../human-support/ISupportTrack";
 import { supportSwing } from "../human-support/supportSwing";
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import { motionFailure } from "../motion/motionFailure";
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 
 export function prepareAnswerForce(
   action: IHumanAction, part: Extract<IHumanAction.Part, { type: "answerForce" }>,
@@ -28,7 +33,11 @@ export function prepareAnswerForce(
   const sample = Balance.bind(span);
   const zero = { x: 0, y: 0, z: 0 };
   const toWorld = Rigid.prepareCompose(placement);
-  const bones = rig.resolve({ skeleton: rig.skeleton.id, root: null, joints: [...entered] });
+  const bones = rig.resolve({
+    skeleton: rig.skeleton.id,
+    root: null,
+    joints: [...entered],
+  });
   const inverse = Q.inverse(placement.rotation);
   const contacts: Reader.IContact[] = [];
   const support = { kind: "ground" as const, height: placement.position.y };
@@ -42,7 +51,9 @@ export function prepareAnswerForce(
     // 2765abcd3784 motions/src/internal/walk-foot-contacts/WALK_NATIVE_SWING_LIFT.ts.
     // A single push leaves and lands every recovery step at rest.
     const lift = 0.063 * (hip.y - support.height);
-    const swings = refusal ? [] : span.swings.filter((step) => step.bone === foot).map(({ start, end, from, to }) => ({
+    const swings = refusal ? [] : span.swings.filter((step) => step.bone === foot).map((
+      { start, end, from, to },
+    ) => ({
       start, sample: supportSwing(
         { position: { ...from.position, y: ankle.position.y }, rotation: ankle.rotation },
         { position: { ...to, y: ankle.position.y }, rotation: ankle.rotation },
@@ -74,9 +85,12 @@ export function prepareAnswerForce(
       "A recovery swing exceeds the representable time or distance range.");
   function at(second: number): ITravelPose {
     const time = second - row.entry;
-    if (refusal || time <= push) return { root: placement, joints: [], limbs: {}, velocity: zero, angularVelocity: zero };
+    if (refusal || time <= push)
+      return { root: placement, joints: [], limbs: {}, velocity: zero, angularVelocity: zero };
     const state = sample(time);
-    const shift = span.swings.length ? { ...zero } : V.subtract(state.center, center);
+    const shift = span.swings.length
+      ? { ...zero }
+      : V.subtract(state.center, center);
     // During a step the pendulum centre is not the pelvis. Carry the
     // hips over the ankle midpoint, as in IHMC 4d2cfccb
     // MovingMidFootZUpGroundFrame.java:47-84 and its test:37-90.
@@ -90,8 +104,13 @@ export function prepareAnswerForce(
     const limbs: ITravelPose["limbs"] = {};
     for (const { side, ankle, hip, place, reach } of legs) {
       const point = place(time);
-      const radius = Math.hypot(point.x - hip.x - shift.x, point.z - hip.z - shift.z);
-      const height = Math.sqrt(Math.max(0, (reach - radius) * (reach + radius)));
+      const radius = Math.hypot(
+        point.x - hip.x - shift.x,
+        point.z - hip.z - shift.z,
+      );
+      const height = Math.sqrt(
+        Math.max(0, (reach - radius) * (reach + radius)),
+      );
       shift.y = Math.min(shift.y, point.y + height - hip.y);
       limbs[side === "left" ? "leftLeg" : "rightLeg"] = {
         point, bend: point, rotation: ankle.rotation, reach: "exact",
@@ -99,24 +118,54 @@ export function prepareAnswerForce(
     }
     for (const { side, hip, thigh, shank } of legs) {
       const goal = limbs[side === "left" ? "leftLeg" : "rightLeg"]!;
-      const delta = Q.rotateVector(inverse, V.subtract(goal.point, V.add(hip, shift)));
+      const delta = Q.rotateVector(
+        inverse,
+        V.subtract(goal.point, V.add(hip, shift)),
+      );
       // With foot twist locked the inverse ankle turn is Rx(f) Rz(-a).
       // In that frame the flexed knee leaves a horizontal component
       // thigh*sin(k) and a vertical component shank + thigh*cos(k).
       const length = V.length(delta);
-      const cosine = Math.min(1, Math.max(-1,
-        (length * length - thigh * thigh - shank * shank) / (2 * thigh * shank)));
+      const cosine = Math.min(
+        1,
+        Math.max(
+          -1,
+          (length * length - thigh * thigh - shank * shank) / (2 * thigh * shank),
+        ),
+      );
       const vertical = shank + thigh * cosine;
       const roll = Math.asin(Math.min(1, Math.max(-1, delta.x / vertical)));
       const angle = Math.atan2(-delta.z, -delta.y) +
         Math.atan2(thigh * Math.sqrt(1 - cosine * cosine), vertical * Math.cos(roll));
-      const normal = Q.rotateVector(placement.rotation, { x: Math.cos(roll),
-        y: Math.sin(roll) * Math.cos(angle), z: Math.sin(roll) * Math.sin(angle) });
-      goal.bend = V.add(goal.point, V.cross(V.subtract(goal.point, V.add(hip, shift)), normal));
+      const normal = Q.rotateVector(placement.rotation, {
+        x: Math.cos(roll),
+        y: Math.sin(roll) * Math.cos(angle),
+        z: Math.sin(roll) * Math.sin(angle),
+      });
+      goal.bend =
+        V.add(goal.point, V.cross(V.subtract(goal.point, V.add(hip, shift)), normal));
     }
-    return { root: { position: V.add(placement.position, shift), rotation: placement.rotation },
-      joints: [], limbs, velocity: null, angularVelocity: zero };
+    return {
+      root: {
+        position: V.add(placement.position, shift),
+        rotation: placement.rotation,
+      },
+      joints: [],
+      limbs,
+      velocity: null,
+      angularVelocity: zero,
+    };
   }
-  return { success: true, value: { at, contacts, footfalls: [],
-    knots: [row.entry + push, ...span.branches.map((step) => row.entry + step.time)] } };
+  return {
+    success: true,
+    value: {
+      at,
+      contacts,
+      footfalls: [],
+      knots: [
+        row.entry + push,
+        ...span.branches.map((step) => row.entry + step.time),
+      ],
+    },
+  };
 }

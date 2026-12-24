@@ -10,14 +10,26 @@ import { stagingFinding } from "./stagingFinding";
  * pose that was solved at that second. The movement of its mass gives none, because it sets
  * off from the place that the body has then. Such a body begins at the origin of the world.
  */
-export function tellUnplaced(timed: ITimed, step: number, targets: readonly IPosedTarget[]): void {
+export function tellUnplaced(
+  timed: ITimed,
+  step: number,
+  targets: readonly IPosedTarget[],
+): void {
   const { passes, staging, schedule, steps } = timed;
   for (const { body, interval, by } of rootSections(timed, true)) {
     const { id, start, from } = staging.bodies[body]!;
     const first: number = schedule.seconds[from]!;
     if (start !== null || by !== "rest" || interval.start !== first) continue;
-    if (!steps[step]!.stretches.some((one) => one.body === body && schedule.seconds[one.from] === first)) continue;
-    if (targets.some(({ second, laid }) => second === first && laid.some((one) => one.body === body && one.root))) continue;
+    if (
+      !steps[step]!.stretches.some((one) => one.body === body && schedule.seconds[one.from] === first)
+    )
+      continue;
+    if (
+      targets.some(({ second, laid }) => second === first && laid.some((
+      one,
+    ) => one.body === body && one.root))
+    )
+      continue;
     passes.tell(
       stagingFinding({
         kind: "missing",

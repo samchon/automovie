@@ -5,10 +5,10 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { CELL_FRONT_BANDS } from "../../../internal/mounted-fixtures/CELL_FRONT_BANDS";
 import { CELL_FRONT_UNITS } from "../../../internal/mounted-fixtures/CELL_FRONT_UNITS";
 import { createCellFrontArchetype } from "../../../internal/mounted-fixtures/createCellFrontArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Constructs the cell front archetype from its recipe. */
 export namespace AutoMovieArchetypeCellFront {

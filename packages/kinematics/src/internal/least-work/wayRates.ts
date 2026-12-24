@@ -26,12 +26,22 @@ export function wayRates(
   common: number,
   from: IAutoMovieVector3,
 ): IFrameRates | string {
-  let rates: IFrameRates = { place: new Float64Array(5), turn: Float64Array.of(1, 0, 0, 0, 0) };
+  let rates: IFrameRates = {
+    place: new Float64Array(5),
+    turn: Float64Array.of(1, 0, 0, 0, 0),
+  };
   if (nodes.length === 0)
     return shiftRates(rates, Float64Array.of(AutoMovieGeometryVector3.distance(base, from) + tail, 0, 0, 0, 0));
   for (let index: number = common; index < nodes.length; ++index) {
     const node: IFrameWay.INode = nodes[index]!;
-    const next: IFrameRates | string = carryRates(staging, piecesDuring(pieces, node.body, interval), interval, rates, node, index === 0 ? from : null);
+    const next: IFrameRates | string = carryRates(
+      staging,
+      piecesDuring(pieces, node.body, interval),
+      interval,
+      rates,
+      node,
+      index === 0 ? from : null,
+    );
     if (typeof next === "string") return next;
     rates = next;
   }

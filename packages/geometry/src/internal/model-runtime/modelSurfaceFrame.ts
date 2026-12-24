@@ -1,4 +1,7 @@
-import type { IAutoMovieTransform, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieTransform,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
 import { preparePhysicalShapeNearest } from "../physical-shape-reads/preparePhysicalShapeNearest";
@@ -17,7 +20,8 @@ export function modelSurfaceFrame(
   let point: IAutoMovieVector3 | undefined;
   let normal: IAutoMovieVector3 | undefined;
   for (const form of forms) {
-    if (!form.solid) throw new RangeError("Surface placement needs a physical form");
+    if (!form.solid)
+      throw new RangeError("Surface placement needs a physical form");
     const world = compose(frame, form.frame);
     const pose = { position: world.translation, rotation: world.rotation };
     if (!direction) {
@@ -33,19 +37,31 @@ export function modelSurfaceFrame(
     }
     const placed = preparePhysicalShapeFrame(form.solid)(pose);
     const local = inverse(placed.rotation);
-    const hit = solidInterval(form.solid, rotateVector(local, subtract(start, placed.centre)), rotateVector(local, direction));
+    const hit = solidInterval(
+      form.solid,
+      rotateVector(local, subtract(start, placed.centre)),
+      rotateVector(local, direction),
+    );
     if (!hit) continue;
     if (!exit && hit.enter < 0 && hit.exit > 0)
       throw new RangeError("A ray starting inside the selected material requires an exit");
     const t = exit ? hit.exit : hit.enter;
     // Ray exit on an unbounded half-space or division can be Infinity.
-    if (t < 0 || Math.abs(t) === Infinity || (exit ? t <= best : t >= best)) continue;
+    if (t < 0 || Math.abs(t) === Infinity || (exit ? t <= best : t >= best))
+      continue;
     best = t;
     point = add(start, scale(direction, t));
-    normal = rotateVector(placed.rotation, exit ? hit.exitNormal : hit.entryNormal);
+    normal =
+      rotateVector(placed.rotation, exit ? hit.exitNormal : hit.entryNormal);
   }
-  if (!normal || !point) throw new RangeError("No forward material surface on the selected part");
+  if (!normal || !point)
+    throw new RangeError("No forward material surface on the selected part");
   const along = rotateVector(frame.rotation, { x: 0, y: 1, z: 0 });
-  return facing(point, normal, length(cross(along, normal)) > 0 ? along
-    : rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }));
+  return facing(
+    point,
+    normal,
+    length(cross(along, normal)) > 0
+      ? along
+      : rotateVector(frame.rotation, { x: 1, y: 0, z: 0 }),
+  );
 }

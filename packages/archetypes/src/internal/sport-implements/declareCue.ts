@@ -14,16 +14,6 @@ import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeCue.Dimension;
-type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** One turned length, from this far along the cue. */
-interface ILength {
-  part: Node<IAutoMovieModelElement>;
-  from: Bind<number>;
-}
-
 /**
  * A butt that narrows to the joint and a shaft that narrows from it to the tip,
  * lying along X with the joint at the origin. Either half is declared alone when
@@ -220,4 +210,14 @@ export function declareCue(
       acoustic: "wood",
     },
   };
+}
+type Dimension = AutoMovieArchetypeCue.Dimension;
+type Bind<Value> = IAutoMovieModelDeclaration.IBind<Value, Dimension>;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** One turned length, from this far along the cue. */
+interface ILength {
+  part: Node<IAutoMovieModelElement>;
+  from: Bind<number>;
 }

@@ -8,11 +8,6 @@ import { touching } from "../contact-surfaces/touching";
 import { authoredDraw } from "../device-parts/authoredDraw";
 import { ROUNDABOUT_DISC_UNITS } from "./ROUNDABOUT_DISC_UNITS";
 
-type Dimension = AutoMovieArchetypeRoundabout.DiscDimension;
-
-/** Grab bars of a disc whose author states no count: authored. */
-const BARS: number = 4;
-
 /**
  * A round platform on the spindle with upright grab bars inboard of its rim,
  * spaced evenly round it.
@@ -156,3 +151,8 @@ export function declareRoundaboutDisc(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeRoundabout.DiscDimension;
+
+/** Grab bars of a disc whose author states no count: authored. */
+const BARS: number = 4;

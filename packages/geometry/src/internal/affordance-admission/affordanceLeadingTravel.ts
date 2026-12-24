@@ -1,8 +1,9 @@
-import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 import type {
   IAutoMovieAffordanceCoupling,
   IAutoMovieAffordanceTravelRange,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryAffordanceAdmissionOperations } from "../../operations/AutoMovieGeometryAffordanceAdmissionOperations";
 
 const prepareAffordanceLeadingTravel = AutoMovieGeometryAffordanceAdmissionOperations.prepareAffordanceLeadingTravel;
 

@@ -5,7 +5,9 @@ import {
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding, IAutoMoviePerformanceReader as Reader, IAutoMovieResult,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -21,7 +23,10 @@ export function initialCustody(
 ): IAutoMovieResult<Reader.ICustody[], IAutoMovieCompilerFinding, null> {
   const custody: Reader.ICustody[] = [];
   const occupied = new Map<string, Set<string>>();
-  for (const [index, { id, held, worn, mounted, mate }] of props.declarations.entries()) {
+  for (
+    const [index, { id, held, worn, mounted, mate }] of
+    props.declarations.entries()
+  ) {
     if (held) {
       const carrier = held.subject;
       const site = held.side === "left" ? "gripLeft" : "gripRight";
@@ -34,43 +39,95 @@ export function initialCustody(
         "Two props occupy the same hand.", ["props", index, "held", "side"]);
       hands.add(site);
       occupied.set(carrier, hands);
-      custody.push({ interval, prop: id, carrier, site, bone: grip.bone, moving: false, frame: Rigid.inverse(handle) });
+      custody.push({
+        interval,
+        prop: id,
+        carrier,
+        site,
+        bone: grip.bone,
+        moving: false,
+        frame: Rigid.inverse(handle),
+      });
     } else if (worn) {
       if (!rigs.get(worn.subject)?.parents.has(worn.bone)) return motionFailure("motion.prop", "reference",
         worn.bone, "a reachable carrier bone", "The worn prop has no carrier.", ["props", index, "worn"]);
-      custody.push({ interval, prop: id, carrier: worn.subject, site: worn.bone, bone: worn.bone,
-        moving: false, frame: worn.offset });
+      custody.push({
+        interval,
+        prop: id,
+        carrier: worn.subject,
+        site: worn.bone,
+        bone: worn.bone,
+        moving: false,
+        frame: worn.offset,
+      });
     } else if (mounted) {
       if (!props.sites.get(mounted.prop)?.has(mounted.point)) return motionFailure("motion.prop", "reference",
         mounted.point, "an oriented mount", "The prop mount is missing.", ["props", index, "mounted"]);
-      custody.push({ interval, prop: id, carrier: mounted.prop, site: mounted.point, bone: null,
-        moving: false, frame: mounted.offset });
+      custody.push({
+        interval,
+        prop: id,
+        carrier: mounted.prop,
+        site: mounted.point,
+        bone: null,
+        moving: false,
+        frame: mounted.offset,
+      });
     } else if (mate?.type === "hip" || mate?.type === "segment") {
       const bone = mate.type === "hip" ? "hips" : mate.bone;
       const rig = rigs.get(mate.wearer);
       const frame = rig?.parents.has(bone) && wearerSeat(rig, mate);
       if (!frame) return motionFailure("motion.prop", "parameter", id,
         "a measured carrier and valid seat", "Cannot place this piece on the wearer.", ["props", index, "mate"]);
-      custody.push({ interval, prop: id, carrier: mate.wearer, site: bone, bone, moving: false, frame });
+      custody.push({
+        interval,
+        prop: id,
+        carrier: mate.wearer,
+        site: bone,
+        bone,
+        moving: false,
+        frame,
+      });
     } else if (mate?.type === "contact") {
       const region = rigs.get(mate.wearer)?.sites.get(mate.region);
       const socket = props.sites.get(id)?.get(mate.site);
       if (!region || region.bone !== mate.bone || !socket) return motionFailure("motion.prop", "reference",
         mate.site, "opposing material frames on the named carriers", "Missing mate frame.", ["props", index, "mate"]);
-      const normal = Q.rotateVector(region.frame.rotation, { x: 0, y: -1, z: 0 });
-      const tangent = Q.rotateVector(mate.offset.rotation, Q.rotateVector(socket.rotation, { x: 1, y: 0, z: 0 }));
-      if (!(V.length(V.cross(normal, tangent)) > 0)) return motionFailure("motion.prop", "parameter", id,
+      const normal = Q.rotateVector(region.frame.rotation, {
+        x: 0,
+        y: -1,
+        z: 0,
+      });
+      const tangent = Q.rotateVector(
+        mate.offset.rotation,
+        Q.rotateVector(socket.rotation, { x: 1, y: 0, z: 0 }),
+      );
+      if (!(V.length(V.cross(normal, tangent)) >
+        0)) return motionFailure("motion.prop", "parameter", id,
         "a transverse site direction", "The requested tangent is singular.", ["props", index, "mate", "offset"]);
       const frame = Rigid.prepareParent(socket)({
         position: V.add(region.frame.position, mate.offset.position),
-        rotation: Rotation.aimPlane({ x: 0, y: 1, z: 0 }, { x: 1, y: 0, z: 0 }, normal, tangent, 0),
+        rotation: Rotation.aimPlane(
+          { x: 0, y: 1, z: 0 },
+          { x: 1, y: 0, z: 0 },
+          normal,
+          tangent,
+          0,
+        ),
       });
-      custody.push({ interval, prop: id, carrier: mate.wearer, site: mate.bone, bone: mate.bone,
-        moving: false, frame });
+      custody.push({
+        interval,
+        prop: id,
+        carrier: mate.wearer,
+        site: mate.bone,
+        bone: mate.bone,
+        moving: false,
+        frame,
+      });
     }
   }
   const parents = new Map(custody.map((row) => [row.prop, row.carrier]));
-  for (const prop of props.declarations) if (prop.mate?.type === "socket") parents.set(prop.id, prop.mate.carrier);
+  for (const prop of props.declarations)
+    if (prop.mate?.type === "socket") parents.set(prop.id, prop.mate.carrier);
   const done = new Set<string>();
   for (const id of parents.keys()) {
     const path = new Set<string>();

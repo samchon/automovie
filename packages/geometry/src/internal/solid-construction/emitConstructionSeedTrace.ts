@@ -2,7 +2,6 @@ import type {
   IAutoMovieConstructionSeedTrace,
 } from "../../geometry/construction/IAutoMovieConstructionSeedTrace";
 
-
 export function emitConstructionSeedTrace(
   sink: IAutoMovieConstructionSeedTrace.Sink | undefined,
   event: IAutoMovieConstructionSeedTrace.IEvent,

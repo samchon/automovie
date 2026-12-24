@@ -1,5 +1,3 @@
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
-import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import type {
   IAutoMovieConstructionContinuation,
   IAutoMovieConstructionNode,
@@ -7,17 +5,17 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
+import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
 import { AutoMovieGeometryLoftChain } from "../../geometry/loft/AutoMovieGeometryLoftChain";
+import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
 import { AutoMovieGeometrySolidBody } from "../../geometry/solid/AutoMovieGeometrySolidBody";
-
+import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import { AutoMovieGeometrySolidConstructionOperations } from "../../operations/AutoMovieGeometrySolidConstructionOperations";
 import { applyConstructionContinuation } from "./applyConstructionContinuation";
 import { constructionBridgeRealize } from "./constructionBridgeRealize";
 import { createConstructionRing } from "./createConstructionRing";
-
 import { signConstructionContinuation } from "./signConstructionContinuation";
-import type { IAutoMovieConstructionState } from "../../geometry/construction/IAutoMovieConstructionState";
-import type { IAutoMovieLoftChain } from "../../geometry/loft/IAutoMovieLoftChain";
-import type { IAutoMovieSolidBody } from "../../geometry/solid/IAutoMovieSolidBody";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const restoreConstructionState = AutoMovieGeometrySolidConstructionOperations.restoreConstructionState;

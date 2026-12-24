@@ -13,14 +13,22 @@ import type { IMomentGroups } from "./IMomentGroups";
  * @param seconds The second of each moment. Not a number for one that never comes. One that lies outside of the staging is in no group.
  * @param nearest Seconds from which on two moments are two cuts.
  */
-export function groupMoments(seconds: Float64Array, nearest: number): IMomentGroups {
+export function groupMoments(
+  seconds: Float64Array,
+  nearest: number,
+): IMomentGroups {
   const [begin, end]: Float64Array = seconds;
   const isBefore = (second: number): boolean => begin - second >= nearest;
-  const of: Int32Array = Int32Array.from(seconds, (second: number): number => (isBefore(second) ? BEFORE_BEGIN : -1));
+  const of: Int32Array = Int32Array.from(
+    seconds,
+    (second: number): number => (isBefore(second) ? BEFORE_BEGIN : -1),
+  );
   const names: number[] = [];
   const groups: number[] = [];
   // What rounding puts just outside the staging belongs to its nearer end.
-  const placed: Float64Array = seconds.map((second: number): number => Math.min(end, Math.max(begin, second)));
+  const placed: Float64Array = seconds.map((second: number): number =>
+    Math.min(end, Math.max(begin, second)),
+  );
   const order: Int32Array = Int32Array.from(seconds.keys())
     .filter((moment: number): boolean => seconds[moment] - end < nearest && !isBefore(seconds[moment]))
     .sort((a: number, b: number): number => placed[a] - placed[b] || a - b);

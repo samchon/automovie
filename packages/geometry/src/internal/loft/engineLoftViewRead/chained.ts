@@ -1,6 +1,5 @@
 import type { IAutoMovieLoftViewSource } from "../../../geometry/loft/IAutoMovieLoftViewSource";
 
-
 /**
  * Tell whether a source's sections are conic chains.
  *

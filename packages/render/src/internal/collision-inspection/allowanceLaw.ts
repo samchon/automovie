@@ -1,7 +1,7 @@
-import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 import type { IAutoMovieSceneCollision } from "@automovie/interface";
 
 import type { IFindCollisionWitnessProps } from "./IFindCollisionWitnessProps";
+import { beforeAllowanceEnd } from "./beforeAllowanceEnd";
 
 /**
  * The allowed depth of a witness on one part's surface: the tightest named

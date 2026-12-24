@@ -1,4 +1,7 @@
-import { AutoMovieCompiler, type IAutoMovieCompilerStorage } from "@automovie/compiler";
+import {
+  AutoMovieCompiler,
+  type IAutoMovieCompilerStorage,
+} from "@automovie/compiler";
 
 import { hashBytes } from "../file/hashBytes";
 import { hashText } from "../file/hashText";
@@ -36,42 +39,63 @@ export async function loadMotionArchive({ compiler, program, storage, entry, bun
   readonly bundle: string;
   readonly write?: (line: string) => void;
 }): Promise<IMotionArchive> {
-  const address: string = "prepared-value:" + hashText(JSON.stringify([entry, bundle, program]));
+  const address: string = "prepared-value:" +
+    hashText(JSON.stringify([entry, bundle, program]));
   let stored: IAutoMovieCompilerStorage.IStored | null = null;
   let isRead: boolean = true;
   try {
     stored = await storage.read(address);
   } catch (error) {
     isRead = false;
-    write(`The stored result of ${entry} could not be read and is computed again: ${String(error)}`);
+    write(
+      `The stored result of ${entry} could not be read and is computed again: ${String(error)}`,
+    );
   }
-  const kept: IPreparedValue | null = stored && readPreparedValue(stored.bytes, address);
+  const kept: IPreparedValue | null = stored &&
+    readPreparedValue(stored.bytes, address);
   if (kept) {
     for (const line of kept.lines) write(line);
-    return { key: hashBytes(kept.payload), cache: "hit", bytes: Buffer.from(kept.payload), identity: null };
+    return {
+      key: hashBytes(kept.payload),
+      cache: "hit",
+      bytes: Buffer.from(kept.payload),
+      identity: null,
+    };
   }
-  if (stored) write(`The stored result of ${entry} is damaged and is computed again.`);
+  if (stored)
+    write(`The stored result of ${entry} is damaged and is computed again.`);
 
   const lines: string[] = [];
   function report(line: string): void {
     lines.push(line);
     write(line);
   }
-  const source: IMotionModule = readMotionModule(await runMotionBundle(entry, bundle, report));
+  const source: IMotionModule = readMotionModule(
+    await runMotionBundle(entry, bundle, report),
+  );
   if (source.type === "staging")
     return loadStagingArchive(compiler.open(entry), program, storage, source, write);
   const payload: Uint8Array = AutoMovieCompiler.encode(
-    source.type === "value" ? source.value : recordMotionPerformance(compiler.open(entry), source, report),
+    source.type === "value"
+      ? source.value
+      : recordMotionPerformance(compiler.open(entry), source, report),
   );
   // Without the generation that was read nobody knows what a write would replace.
   if (isRead)
     try {
       // False means that another process stored the same result first.
       await storage.store({
-        address, expected: stored?.generation ?? null, bytes: writePreparedValue({ address, lines, payload }),
+        address,
+        expected: stored?.generation ?? null,
+        bytes: writePreparedValue({ address, lines, payload }),
       });
     } catch (error) {
       write(`The result of ${entry} could not be stored: ${String(error)}`);
     }
-  return { key: hashBytes(payload), cache: "miss", bytes: Buffer.from(payload), identity: null };
+  return {
+    key: hashBytes(payload),
+    cache: "miss",
+    bytes: Buffer.from(payload),
+    identity: null,
+  };
 }

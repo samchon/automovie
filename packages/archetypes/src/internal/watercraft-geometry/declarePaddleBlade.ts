@@ -1,31 +1,11 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelElement } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelElement,
+} from "@automovie/interface";
 
 import { difference } from "../authored-measures/difference";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
-
-/** A paddle's blade along X, from its shoulder on the shaft outward. */
-interface IBlade<D extends string> {
-  /** The blade's id; its two halves are `<id>-left` and `<id>-right`. */
-  id: string;
-
-  /** The shoulder's place along X, metres. */
-  shoulder: IAutoMovieModelDeclaration.IBind<number, D>;
-
-  /** The way the blade points along X. */
-  direction: -1 | 1;
-
-  length: IAutoMovieModelDeclaration.IBind<number, D>;
-  width: IAutoMovieModelDeclaration.IBind<number, D>;
-  thickness: IAutoMovieModelDeclaration.IBind<number, D>;
-
-  /** Diameter of the shaft that the blade's root grows out of. */
-  shaft: IAutoMovieModelDeclaration.IBind<number, D>;
-
-  /** The centre ridge's height over the blade's edges, metres. */
-  ridge: IAutoMovieModelDeclaration.IBind<number, D>;
-  color: string;
-}
 
 /**
  * The two halves of a blade of even thickness, which meet at a centre ridge. The
@@ -74,4 +54,27 @@ export function declarePaddleBlade<D extends string>({
     },
     color,
   }));
+}
+
+/** A paddle's blade along X, from its shoulder on the shaft outward. */
+interface IBlade<D extends string> {
+  /** The blade's id; its two halves are `<id>-left` and `<id>-right`. */
+  id: string;
+
+  /** The shoulder's place along X, metres. */
+  shoulder: IAutoMovieModelDeclaration.IBind<number, D>;
+
+  /** The way the blade points along X. */
+  direction: -1 | 1;
+
+  length: IAutoMovieModelDeclaration.IBind<number, D>;
+  width: IAutoMovieModelDeclaration.IBind<number, D>;
+  thickness: IAutoMovieModelDeclaration.IBind<number, D>;
+
+  /** Diameter of the shaft that the blade's root grows out of. */
+  shaft: IAutoMovieModelDeclaration.IBind<number, D>;
+
+  /** The centre ridge's height over the blade's edges, metres. */
+  ridge: IAutoMovieModelDeclaration.IBind<number, D>;
+  color: string;
 }

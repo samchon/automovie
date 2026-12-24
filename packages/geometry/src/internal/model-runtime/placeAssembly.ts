@@ -1,6 +1,11 @@
 import type {
-  IAutoMovieCompiledModel, IAutoMovieImage, IAutoMovieMaterial,
-  IAutoMovieModelFriction, IAutoMovieModelProducts, IAutoMovieModelSubstance, IAutoMovieModelYield,
+  IAutoMovieCompiledModel,
+  IAutoMovieImage,
+  IAutoMovieMaterial,
+  IAutoMovieModelFriction,
+  IAutoMovieModelProducts,
+  IAutoMovieModelSubstance,
+  IAutoMovieModelYield,
   IAutoMoviePhysicalShape,
 } from "@automovie/interface";
 
@@ -11,10 +16,10 @@ import { rotateVector } from "../rotation/quaternion";
 import type { IModelPiece } from "./IModelPiece";
 import type { IModelPlacement } from "./IModelPlacement";
 import type { IModelRecord } from "./IModelRecord";
-import { invertFrame } from "./invertFrame";
 import type { ModelIssues } from "./ModelIssues";
-import type { modelJoints } from "./modelJoints";
 import { addSubstance } from "./addSubstance";
+import { invertFrame } from "./invertFrame";
+import type { modelJoints } from "./modelJoints";
 import { nestedMaterials } from "./nestedMaterials";
 
 // CadQuery 037c089c891b cadquery/assembly.py Assembly.add and _flatten.
@@ -31,13 +36,18 @@ export function placeAssembly(
     yields: Map<string, IAutoMovieModelYield>; physical: boolean;
   },
   issues: ModelIssues, path: readonly (string | number)[],
-): (rig: ReturnType<typeof modelJoints>, contacts: IAutoMovieModelProducts.IContact[]) => void {
+): (
+  rig: ReturnType<typeof modelJoints>,
+  contacts: IAutoMovieModelProducts.IContact[],
+) => void {
   const parent = element.id;
   const material = nestedMaterials(parent, child, output);
   const ids = new Map<string, string>();
   const names = new Map<string, string>();
-  for (const joint of child.joints) names.set(joint.id, allocate(output.names, joint.id));
-  for (const { id } of child.model.affordances) if (!names.has(id)) names.set(id, allocate(output.names, id));
+  for (const joint of child.joints)
+    names.set(joint.id, allocate(output.names, joint.id));
+  for (const { id } of child.model.affordances)
+    if (!names.has(id)) names.set(id, allocate(output.names, id));
   for (const own of Object.values(child.model.substances ?? {}))
     issues.attempt("model.material", path, () => { addSubstance(output.substances, own); });
   const at = { position: frame.translation, rotation: frame.rotation };
@@ -51,22 +61,45 @@ export function placeAssembly(
     ids.set(source.id, id);
     const form = forms[index]!;
     const transform = compose(frame, form.frame);
-    const part = { ...source, id, transform, material: material(source.material) };
-    output.pieces.push({ element, part, form, frame: transform, member: source.id });
+    const part = {
+      ...source,
+      id,
+      transform,
+      material: material(source.material),
+    };
+    output.pieces.push({
+      element,
+      part,
+      form,
+      frame: transform,
+      member: source.id,
+    });
     if (physical) {
       if (form.cell) output.cells.set(id, form.cell);
-      const shapes = Object.hasOwn(child.solids, source.id) && child.solids[source.id];
+      const shapes = Object.hasOwn(child.solids, source.id) &&
+        child.solids[source.id];
       if (shapes) output.solids.set(id, shapes.map((shape, k) => ({
         ...shape, id: shapes.length === 1 ? id : allocate(output.used, JSON.stringify([source.id, k])),
         transform: mount(shape.transform),
       })));
     }
-    if (Object.hasOwn(child.model.surfaces, source.id)) output.surfaces.set(id, child.model.surfaces[source.id]!);
-    if (Object.hasOwn(child.model.frictions, source.id)) output.frictions.set(id, child.model.frictions[source.id]!);
-    const give = Object.hasOwn(child.model.yields, source.id) ? child.model.yields[source.id] : undefined;
-    if (give) output.yields.set(id, give.type === "sheet" ? { ...give, held: give.held.flatMap((name) => contactId(name) ?? []) } : give);
-    output.features.push({ source: { path: [parent], feature: index }, partId: id, frame: transform,
-      cells: output.cells.has(id) ? [index] : [] });
+    if (Object.hasOwn(child.model.surfaces, source.id))
+      output.surfaces.set(id, child.model.surfaces[source.id]!);
+    if (Object.hasOwn(child.model.frictions, source.id))
+      output.frictions.set(id, child.model.frictions[source.id]!);
+    const give = Object.hasOwn(child.model.yields, source.id)
+      ? child.model.yields[source.id]
+      : undefined;
+    if (give)
+      output.yields.set(id, give.type === "sheet" ? { ...give, held: give.held.flatMap((
+      name,
+    ) => contactId(name) ?? []) } : give);
+    output.features.push({
+      source: { path: [parent], feature: index },
+      partId: id,
+      frame: transform,
+      cells: output.cells.has(id) ? [index] : [],
+    });
   }
   for (const feature of child.features) for (const id of partId(feature.partId)) output.features.push({
     partId: id, source: { ...feature.source, path: [parent, ...feature.source.path] },
@@ -78,7 +111,9 @@ export function placeAssembly(
     if (owner) {
       const slot = rig.joints.findIndex((joint) => joint.id === owner);
       const joint = rig.joints[slot]!;
-      const moving = new Set(child.joints.flatMap((row) => row.parts.flatMap(partId)));
+      const moving = new Set(
+        child.joints.flatMap((row) => row.parts.flatMap(partId)),
+      );
       const parts = joint.parts.filter((id) => !moving.has(id));
       rig.joints[slot] = { ...joint, parts };
       const site = rig.affordances.find((a) => a.id === owner);
@@ -86,28 +121,48 @@ export function placeAssembly(
     }
     for (const joint of child.joints) {
       const id = names.get(joint.id)!;
-      if (child.drives && Object.hasOwn(child.drives, joint.id)) rig.drives.set(id, child.drives[joint.id]!);
-      const base = joint.parent === null ? owner ?? null : names.get(joint.parent)!;
-      const world = compose(joint.parent === null ? frame : rig.frames.get(base!)!, joint.rest);
+      if (child.drives && Object.hasOwn(child.drives, joint.id))
+        rig.drives.set(id, child.drives[joint.id]!);
+      const base = joint.parent === null
+        ? (owner ?? null)
+        : names.get(joint.parent)!;
+      const world = compose(
+        joint.parent === null ? frame : rig.frames.get(base!)!,
+        joint.rest,
+      );
       rig.frames.set(id, world);
       const parts = joint.parts.flatMap(partId);
-      rig.joints.push({ ...joint, id, parent: base, parts, rest: joint.parent !== null
-        ? joint.rest : local ? compose(local, world) : world });
+      rig.joints.push({
+        ...joint,
+        id,
+        parent: base,
+        parts,
+        rest: joint.parent !== null
+          ? joint.rest
+          : local
+            ? compose(local, world)
+            : world,
+      });
       for (const part of parts) rig.owners.set(part, id);
     }
     for (const site of child.model.affordances) {
       const { rides: riding, gate: gated, follows: followed, materialPart: matter, ...own } = site;
-      const rides = riding ? contactId(riding) ?? owner : owner;
+      const rides = riding ? (contactId(riding) ?? owner) : owner;
       const gate = gated ? contactId(gated) : undefined;
       const leader = followed && contactId(followed.id);
       const materialPart = matter ? partId(matter)[0] : undefined;
-      rig.affordances.push({ ...own, id: names.get(site.id)!, frame: compose(frame, site.frame),
-        ...(rides && { rides }), ...(site.parts && { parts: site.parts.flatMap(partId) }),
+      rig.affordances.push({
+        ...own,
+        id: names.get(site.id)!,
+        frame: compose(frame, site.frame),
+        ...(rides && { rides }),
+        ...(site.parts && { parts: site.parts.flatMap(partId) }),
         ...(materialPart && { materialPart }),
         ...(gate && { gate }),
         ...(followed && leader && { follows: { ...followed, id: leader } }),
         ...(site.footrests && { footrests: sides(site.footrests) }),
-        ...(site.handholds && { handholds: sides(site.handholds) }) });
+        ...(site.handholds && { handholds: sides(site.handholds) }),
+      });
     }
     for (const contact of child.contacts) {
       const id = contactId(contact.id);
@@ -126,11 +181,14 @@ export function placeAssembly(
   /** The new name of a contact of the child, told where the child has none. */
   function contactId(name: string): string | undefined {
     const id = names.get(name);
-    if (!id) issues.tell("model.assembly", "reference", path, `Missing assembly contact ${name}`, name);
+    if (!id)
+      issues.tell("model.assembly", "reference", path, `Missing assembly contact ${name}`, name);
     return id;
   }
 
-  function sides(input: Partial<Record<"left" | "right", string>>): Partial<Record<"left" | "right", string>> {
+  function sides(
+    input: Partial<Record<"left" | "right", string>>,
+  ): Partial<Record<"left" | "right", string>> {
     const left = input.left && contactId(input.left);
     const right = input.right && contactId(input.right);
     return { ...(left && { left }), ...(right && { right }) };
@@ -138,9 +196,16 @@ export function placeAssembly(
 
   /** The new name of a member of the child, or none, which is told. */
   function partId(name: string): [string] | [] {
-    const id = ids.get(name) ?? ids.get(child.features.find((row) => row.source.path[0] === name)?.partId ?? "");
+    const id = ids.get(name) ??
+      ids.get(child.features.find((row) => row.source.path[0] === name)?.partId ?? "");
     if (id) return [id];
-    issues.tell("model.assembly", "reference", path, `Missing assembly member ${name}`, name);
+    issues.tell(
+      "model.assembly",
+      "reference",
+      path,
+      `Missing assembly member ${name}`,
+      name,
+    );
     return [];
   }
 }

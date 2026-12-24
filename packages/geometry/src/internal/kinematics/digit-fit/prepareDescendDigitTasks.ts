@@ -6,7 +6,6 @@ import { prepareDenseCholesky } from "../../dense-linear-algebra/prepareDenseCho
 import { prepareDenseSolver } from "../../dense-linear-algebra/prepareDenseSolver";
 import { prepareIncrementalLdl } from "../../dense-linear-algebra/prepareIncrementalLdl";
 import { solveDenseSystem } from "../../dense-linear-algebra/solveDenseSystem";
-
 import type { DigitTaskDescentTermination } from "./DigitTaskDescentTermination";
 import type { IActiveSetLdpResult } from "./IActiveSetLdpResult";
 import type { IDigitTaskDescentProps } from "./IDigitTaskDescentProps";
@@ -23,52 +22,6 @@ import { retractManifold } from "./retractManifold";
 import { solveActiveSetLdp } from "./solveActiveSetLdp";
 import { squared } from "./squared";
 import { times } from "./times";
-
-// Ceres Solver 70d6efc7c7 (BSD-3-Clause), include/ceres/solver.h:274-319.
-const DEFAULT_INITIAL_RADIUS: number = 1e4;
-const DEFAULT_MAX_RADIUS: number = 1e16;
-const DEFAULT_MIN_RADIUS: number = 1e-32;
-const DEFAULT_MIN_RELATIVE_DECREASE: number = 1e-3;
-const DEFAULT_MIN_DIAGONAL: number = 1e-6;
-const DEFAULT_MAX_DIAGONAL: number = 1e32;
-const DEFAULT_MAX_CONSECUTIVE_INVALID_STEPS: number = 5;
-const DEFAULT_FUNCTION_TOLERANCE: number = 1e-6;
-const DEFAULT_GRADIENT_TOLERANCE: number = 1e-10;
-const DEFAULT_PARAMETER_TOLERANCE: number = 1e-8;
-
-function hasOverflow(values: readonly number[]): boolean {
-  // Detects the solver's own arithmetic overflow.
-  for (let i: number = 0; i < values.length; ++i)
-    if (overflowsBinary64(values[i]!)) return true;
-  return false;
-}
-
-function maxViolation(inequalities: readonly number[]): number {
-  let worst: number = 0;
-  for (let k: number = 0; k < inequalities.length; ++k) {
-    const value: number = inequalities[k]!;
-    if (value > worst) worst = value;
-  }
-  return worst;
-}
-
-function positiveSquared(inequalities: readonly number[]): number {
-  let total: number = 0;
-  for (let k: number = 0; k < inequalities.length; ++k) {
-    const value: number = inequalities[k]!;
-    if (value > 0) total += value * value;
-  }
-  return total;
-}
-
-function vectorNorm(values: readonly number[]): number {
-  let sum: number = 0;
-  for (let i: number = 0; i < values.length; ++i) {
-    const value: number = values[i]!;
-    sum += value * value;
-  }
-  return Math.sqrt(sum);
-}
 
 /**
  * Prepare the projected task-priority Levenberg-Marquardt descent and retain
@@ -297,7 +250,12 @@ export function prepareDescendDigitTasks(
       let ineq: number[] =
         opening.inequalities !== undefined ? [...opening.inequalities] : [];
       let r2: number[] = [...opening.secondary];
-      if (hasOverflow(x) || hasOverflow(r1) || hasOverflow(ineq) || hasOverflow(r2))
+      if (
+        hasOverflow(x) ||
+        hasOverflow(r1) ||
+        hasOverflow(ineq) ||
+        hasOverflow(r2)
+      )
         return resultOf(x, r1, r2, ineq, [], "nonfinite", false);
       if (n === 0)
         return resultOf(
@@ -455,11 +413,17 @@ export function prepareDescendDigitTasks(
         const effectivePrimary: number[] =
           activeInequalities.length === 0
             ? r1
-            : [...r1, ...activeInequalities.map((k: number): number => aimed[k]!)];
+            : [
+                ...r1,
+                ...activeInequalities.map((k: number): number => aimed[k]!),
+              ];
         const effectiveJacobian: number[][] =
           activeInequalities.length === 0
             ? J1
-            : [...J1, ...activeInequalities.map((k: number): number[] => JIneq[k]!)];
+            : [
+                ...J1,
+                ...activeInequalities.map((k: number): number[] => JIneq[k]!),
+              ];
 
         const primaryRows: number[][] = [];
         const purePrimaryRows: number[][] = [];
@@ -608,7 +572,11 @@ export function prepareDescendDigitTasks(
           }
           // When Phase 1 is not served but gradient is already stationary, stop.
           // When Phase 2 is served, check secondary projected gradient too.
-          if (!served || J2.length === 0 || maxProjectedGradient <= gradientTolerance) {
+          if (
+            !served ||
+            J2.length === 0 ||
+            maxProjectedGradient <= gradientTolerance
+          ) {
             // Only stop when no unserved secondary task has nonzero gradient.
             if (!useSecondary || served) {
               stopReason = "gradient";
@@ -797,7 +765,8 @@ export function prepareDescendDigitTasks(
         }
 
         if (ineq.length > 0 && !onward) {
-          choleskyPure = prepareDenseCholesky(primaryOnlyGram, d2, choleskyLower);
+          choleskyPure =
+            prepareDenseCholesky(primaryOnlyGram, d2, choleskyLower);
           if (choleskyPure !== null) {
             const hUnc: number[] = choleskyPure(primaryOnlyRight);
             const qCount: number = ineq.length;
@@ -853,7 +822,8 @@ export function prepareDescendDigitTasks(
           if (solvePrimary === null) {
             if (activeInequalities.length > 0) {
               choleskyPrimary = prepareDenseCholesky(G, d2, choleskyLower);
-              solvePrimary = choleskyPrimary ?? prepareDenseSolver(damped(G, d2));
+              solvePrimary =
+                choleskyPrimary ?? prepareDenseSolver(damped(G, d2));
             } else if (choleskyPure !== null) {
               choleskyPrimary = choleskyPure;
               solvePrimary = choleskyPure;
@@ -903,10 +873,10 @@ export function prepareDescendDigitTasks(
               const solveSecondary:
                 | ((rhs: readonly number[]) => number[])
                 | null = prepareDenseCholesky(
-                secondaryGram,
-                d2Sec,
-                secondaryCholeskyLower,
-              );
+                  secondaryGram,
+                  d2Sec,
+                  secondaryCholeskyLower,
+                );
               const z: number[] | null =
                 solveSecondary !== null
                   ? solveSecondary(negGrad)
@@ -967,10 +937,10 @@ export function prepareDescendDigitTasks(
               const solveSecondary:
                 | ((rhs: readonly number[]) => number[])
                 | null = prepareDenseCholesky(
-                secondaryGram,
-                d2Sec,
-                secondaryCholeskyLower,
-              );
+                  secondaryGram,
+                  d2Sec,
+                  secondaryCholeskyLower,
+                );
               const z: number[] | null =
                 solveSecondary !== null
                   ? solveSecondary(negGrad)
@@ -1050,7 +1020,12 @@ export function prepareDescendDigitTasks(
         let modelCostChange: number = predictedDecrease(h);
         // If an unserved secondary blend increased the linearized primary model,
         // fall back to the pure primary Gauss-Newton/LM step h1.
-        if (!served && h !== h1 && (modelCostChange <= 0 || overflowsBinary64(modelCostChange))) {
+        if (
+          !served &&
+          h !== h1 &&
+          (modelCostChange <= 0 ||
+          overflowsBinary64(modelCostChange))
+        ) {
           h = h1;
           modelCostChange = predictedDecrease(h);
         }
@@ -1186,7 +1161,9 @@ export function prepareDescendDigitTasks(
               Math.sqrt(t1Squared) > met
                 ? t1.map((value, r) => value - r1[r]!)
                 : null,
-              tIneq.map((value: number, k: number): number => value + margins[k]!),
+              tIneq.map(
+                (value: number, k: number): number => value + margins[k]!,
+              ),
             );
             if (correction !== null) {
               excess = left;
@@ -1316,4 +1293,50 @@ export function prepareDescendDigitTasks(
       if (ownShared) sharedBusy = false;
     }
   };
+}
+// Ceres Solver 70d6efc7c7 (BSD-3-Clause), include/ceres/solver.h:274-319.
+const DEFAULT_INITIAL_RADIUS: number = 1e4;
+const DEFAULT_MAX_RADIUS: number = 1e16;
+const DEFAULT_MIN_RADIUS: number = 1e-32;
+const DEFAULT_MIN_RELATIVE_DECREASE: number = 1e-3;
+const DEFAULT_MIN_DIAGONAL: number = 1e-6;
+const DEFAULT_MAX_DIAGONAL: number = 1e32;
+const DEFAULT_MAX_CONSECUTIVE_INVALID_STEPS: number = 5;
+const DEFAULT_FUNCTION_TOLERANCE: number = 1e-6;
+const DEFAULT_GRADIENT_TOLERANCE: number = 1e-10;
+
+const DEFAULT_PARAMETER_TOLERANCE: number = 1e-8;
+
+function hasOverflow(values: readonly number[]): boolean {
+  // Detects the solver's own arithmetic overflow.
+  for (let i: number = 0; i < values.length; ++i)
+    if (overflowsBinary64(values[i]!)) return true;
+  return false;
+}
+
+function maxViolation(inequalities: readonly number[]): number {
+  let worst: number = 0;
+  for (let k: number = 0; k < inequalities.length; ++k) {
+    const value: number = inequalities[k]!;
+    if (value > worst) worst = value;
+  }
+  return worst;
+}
+
+function positiveSquared(inequalities: readonly number[]): number {
+  let total: number = 0;
+  for (let k: number = 0; k < inequalities.length; ++k) {
+    const value: number = inequalities[k]!;
+    if (value > 0) total += value * value;
+  }
+  return total;
+}
+
+function vectorNorm(values: readonly number[]): number {
+  let sum: number = 0;
+  for (let i: number = 0; i < values.length; ++i) {
+    const value: number = values[i]!;
+    sum += value * value;
+  }
+  return Math.sqrt(sum);
 }

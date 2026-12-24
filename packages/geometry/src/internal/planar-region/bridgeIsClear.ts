@@ -1,7 +1,7 @@
 import type { IAutoMovieVector2 } from "@automovie/interface";
 
-import { segmentsTouch } from "../planar-outline/segmentsTouch";
 import { pointInPlanarRing } from "../planar-intersection/pointInPlanarRing";
+import { segmentsTouch } from "../planar-outline/segmentsTouch";
 
 /**
  * Does one candidate bridge stay inside the region and meet nothing?

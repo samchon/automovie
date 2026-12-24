@@ -1,13 +1,17 @@
 import {
   AutoMovieGeometryBoneIndex as Index,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryPhysics as Physics,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
-import type { AutoMovieHumanoidBone as Bone, IAutoMovieJointPose, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone as Bone,
+  IAutoMovieJointPose,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 import type { ITravelPose } from "../human-travel/ITravelPose";
 import type { IRig } from "../performance/retainedRigs";
@@ -40,8 +44,18 @@ export function prepareFloorTransfer(
       const change = (joint[key] ?? x) - x;
       return (u: number) => x + u * change;
     };
-    const flexion = axis("flexion"), abduction = axis("abduction"), twist = axis("twist");
-    return { bone, read: (u: number): IAutoMovieJointPose => ({ bone, flexion: flexion(u), abduction: abduction(u), twist: twist(u) }) };
+    const flexion = axis("flexion"), abduction = axis("abduction"), twist = axis(
+      "twist",
+    );
+    return {
+      bone,
+      read: (u: number): IAutoMovieJointPose => ({
+        bone,
+        flexion: flexion(u),
+        abduction: abduction(u),
+        twist: twist(u),
+      }),
+    };
   });
   const jerk = Sampling.prepareMinimumJerk();
   const rig = clearance?.rig;
@@ -51,10 +65,13 @@ export function prepareFloorTransfer(
   // Evaluate the lowest point of each posed solid, including the toes,
   // instead of lifting the pelvis on a fixed progress schedule.
   const solids = geometry?.segments.flatMap((segment) =>
-    clearance?.borne?.has(segment.bone as Bone) ? [] : segment.shapes.map((shape) => ({
-      index: Index[segment.bone as Bone],
-      lowest: Physics.preparePhysicalShapeBoundsLowest(shape),
-    })));
+    clearance?.borne?.has(segment.bone as Bone)
+      ? []
+      : segment.shapes.map((shape) => ({
+          index: Index[segment.bone as Bone],
+          lowest: Physics.preparePhysicalShapeBoundsLowest(shape),
+        })),
+  );
   function interpolate(u: number) {
     const rotation = turn(u);
     const center = V.addScaled(a, delta, u);
@@ -70,12 +87,17 @@ export function prepareFloorTransfer(
     let lowest = Infinity;
     for (const solid of solids!) {
       const bone = bones[solid.index];
-      if (bone) lowest = Math.min(lowest, solid.lowest(world(Rigid.bone(bone))));
+      if (bone)
+        lowest = Math.min(lowest, solid.lowest(world(Rigid.bone(bone))));
     }
     return lowest < Infinity ? floor - lowest : 0;
   }
-  const lifted = clearance && solids?.length && resolve && skeleton ? clearance : undefined;
-  const ends = lifted?.borneThrough ? [depth(0, lifted.floor), depth(1, lifted.floor)] as const : undefined;
+  const lifted = clearance && solids?.length && resolve && skeleton
+    ? clearance
+    : undefined;
+  const ends = lifted?.borneThrough
+    ? [depth(0, lifted.floor), depth(1, lifted.floor)] as const
+    : undefined;
   const lift = lifted && prepareFloorCurve((u) => ({
     height: ends ? depth(u, lifted.floor) - ends[0] * (1 - u) - ends[1] * u : Math.max(0, depth(u, lifted.floor)),
     angle: 0 }));
@@ -85,7 +107,12 @@ export function prepareFloorTransfer(
     const u = jerk.share((second - start) / (end - start));
     const { position, rotation, pose } = interpolate(u);
     if (lift) position.y += lift(u).height;
-    return { root: { position, rotation }, joints: pose, limbs: {},
-      velocity: null, angularVelocity: { x: 0, y: 0, z: 0 } };
+    return {
+      root: { position, rotation },
+      joints: pose,
+      limbs: {},
+      velocity: null,
+      angularVelocity: { x: 0, y: 0, z: 0 },
+    };
   };
 }

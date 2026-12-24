@@ -108,7 +108,9 @@ export function observeRecoverySlabs(
       u: [...frame.u],
       v: [...frame.v],
     };
-    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(input);
+    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(
+      input,
+    );
     const found: IAutoMovieRecoveryError[] = [...selection.findings];
     let stopped: ReturnType<typeof progress> = progress(
       "source-slab-cuts",
@@ -119,13 +121,20 @@ export function observeRecoverySlabs(
       return interruptedRecovery(operator, stopped);
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(
-        { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+        {
+          triangles: selection.triangles,
+          exactCoordinateAliases: input.exactCoordinateAliases,
+        },
         input.verticesMm,
       );
     const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
     const index: IAutoMovieRecoveryScalarIndex.ICreateResult =
       createRecoveryScalarIndex(selection.triangles, heights);
-    const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(prepared, heights, frame);
+    const cut: ReturnType<typeof prepareRecoverySavedCuts> = prepareRecoverySavedCuts(
+      prepared,
+      heights,
+      frame,
+    );
     const sections: IAutoMovieRecoverySlabs["sections"] = [];
     function observation(
       slabs: IAutoMovieRecoverySlabObservation[],
@@ -139,10 +148,14 @@ export function observeRecoverySlabs(
         axis: [...input.axis],
         reference: [...input.reference],
         frame: physicalFrame,
-        sections: sections.map((section: IAutoMovieRecoverySlabs["sections"][number]): typeof section => ({
-          ...section,
-          sourceLineage: section.sourceLineage.map(selection.restoreLineage),
-        })),
+        sections: sections.map(
+          (
+            section: IAutoMovieRecoverySlabs["sections"][number],
+          ): typeof section => ({
+            ...section,
+            sourceLineage: section.sourceLineage.map(selection.restoreLineage),
+          }),
+        ),
         slabs: slabs.map(selection.restoreSlab),
       };
       return completeRecovery(
@@ -162,7 +175,11 @@ export function observeRecoverySlabs(
       slabs: IAutoMovieRecoverySlabObservation[] = [],
     ): IAutoMovieRecoveryResult<IAutoMovieRecoverySlabs> {
       return sections.length === 0 && slabs.length === 0
-        ? interruptedRecovery(operator, { ...failure, value: null, errors: [...found, ...failure.errors] })
+        ? interruptedRecovery(operator, {
+            ...failure,
+            value: null,
+            errors: [...found, ...failure.errors],
+          })
         : observation(slabs, "partial", [
             ...(failure.warnings ?? []),
             ...failure.errors,
@@ -186,14 +203,19 @@ export function observeRecoverySlabs(
         ));
       else {
         const { bound }: ReturnType<typeof cut> = cut(
-          { ...saved, sourceLineage: saved.sourceLineage.map(selection.locateLineage) },
+          {
+            ...saved,
+            sourceLineage: saved.sourceLineage.map(selection.locateLineage),
+          },
           checkpoint,
         );
         if (bound.success) {
           if (bound.value === null)
             throw new Error("Saved section binding produced no section.");
           sections.push(bound.value);
-        } else if (bound.errors.some(({ kind }): boolean => kind === "cancelled"))
+        } else if (
+          bound.errors.some(({ kind }): boolean => kind === "cancelled")
+        )
           return interrupted(bound);
         else
           found.push(...bound.errors.map((finding): IAutoMovieRecoveryError => ({

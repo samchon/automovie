@@ -1,4 +1,3 @@
-import { productionSchedule } from "../production-scheduling/productionSchedule";
 import type {
   IAutoMovieCaptureInstant,
   IAutoMovieCaptureSubject,
@@ -12,10 +11,10 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMo
 import type { IAutoMovieRenderInspectionPath } from "../../scene/inspection/IAutoMovieRenderInspectionPath";
 import { INSPECTION_NAMED_VIEWPOINTS } from "../camera-inspection/INSPECTION_NAMED_VIEWPOINTS";
 import type { IInspectionIdentities } from "../inspection-identity/IInspectionIdentities";
-
 import { INSPECTION_KINDS } from "../inspection-identity/INSPECTION_KINDS";
 import { listRenderInspectionPaths } from "../inspection-identity/listRenderInspectionPaths";
 import { readInspectionIdentities } from "../inspection-identity/readInspectionIdentities";
+import { productionSchedule } from "../production-scheduling/productionSchedule";
 import { describeRenderPasses } from "../render-passes/describeRenderPasses";
 
 /**
@@ -69,11 +68,11 @@ export function describeDrawScene(
   // Kinds the subject supplies, then those the inspection measures.
   const declared: ReadonlySet<string> = new Set(scene.markKinds);
   const readMarks: IAutoMovieRenderDrawScene["marks"] =
-    scene.prepareMarks?.((kind: string): boolean => !declared.has(kind)) ?? scene.marks;
+    scene.prepareMarks?.((kind: string): boolean => !declared.has(kind)) ??
+      scene.marks;
   const supplied: string[] = (readMarks?.(0) ?? []).map(
     (mark: IAutoMovieMark): string => mark.kind,
   );
-
 
   return {
     name,

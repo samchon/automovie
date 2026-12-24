@@ -19,7 +19,13 @@ export function measurePhotoMarks<Field extends string>(
 ): IAutoMovieResult<IAutoMovieRecoveryPhotoMeasurement<Field>, IAutoMovieRecoveryError.IAdmission> {
   const errors: IAutoMovieRecoveryError.IAdmission[] = [];
   const result: ReturnType<typeof measurePhotoSubject<Field>> = measurePhotoSubject(
-    subject, views.map((view: IPhotoMarks | IAutoMovieRecoveryPhotoView, i: number) => readPhotoMarks(view, i, errors)), known, locate);
+    subject,
+    views.map((view: IPhotoMarks | IAutoMovieRecoveryPhotoView, i: number) =>
+      readPhotoMarks(view, i, errors),
+    ),
+    known,
+    locate,
+  );
   if (errors.length === 0) return result;
   if (!result.success) errors.push(...result.errors);
   return { success: false, errors, value: result.value };

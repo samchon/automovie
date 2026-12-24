@@ -16,8 +16,6 @@ import { CONTROL_UNITS } from "./CONTROL_UNITS";
 import { declareControl } from "./declareControl";
 import { declareSelectorDial } from "./declareSelectorDial";
 
-type Dimension = AutoMovieArchetypeControl.Dimension;
-
 /** Declare a ball lever or a selector dial. */
 export function createControlArchetype(
   params: AutoMovieArchetypeControl.IParams,
@@ -110,9 +108,17 @@ export function createControlArchetype(
     : declareControl(draw, params);
 }
 
+type Dimension = AutoMovieArchetypeControl.Dimension;
+
 /** An angle the author may leave out, above zero where stated. */
 function optional(source: string): IAutoMovieModelLimit<Dimension> {
-  return { unit: "degrees", minimum: 0, maximum: null, open: "minimum", source };
+  return {
+    unit: "degrees",
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    source,
+  };
 }
 
 const LEVER_ROWS: readonly IAutoMovieModelConstraint<Dimension>[] = [

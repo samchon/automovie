@@ -1,6 +1,3 @@
-import { AutoMovieGeometryLoftViewRead } from "../../geometry/loft/AutoMovieGeometryLoftViewRead";
-import { AutoMovieGeometryLoftViewSource } from "../../geometry/loft/AutoMovieGeometryLoftViewSource";
-import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import type {
   AutoMovieVector2Tuple,
   IAutoMovieConstructionProfile,
@@ -9,20 +6,22 @@ import type {
   IAutoMovieResult,
 } from "@automovie/interface";
 
-import { AutoMovieGeometryLoftSectionNative } from "../../geometry/loft/AutoMovieGeometryLoftSectionNative";
-
-import type { IConstructionNativeProfileStation } from "./IConstructionNativeProfileStation";
-import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
 import type {
   IAutoMovieConstructionNativeProfile,
 } from "../../geometry/construction/IAutoMovieConstructionNativeProfile";
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../../geometry/construction/IAutoMovieConstructionProfileSource";
+import { AutoMovieGeometryLoftSectionNative } from "../../geometry/loft/AutoMovieGeometryLoftSectionNative";
+import { AutoMovieGeometryLoftViewRead } from "../../geometry/loft/AutoMovieGeometryLoftViewRead";
+import { AutoMovieGeometryLoftViewSource } from "../../geometry/loft/AutoMovieGeometryLoftViewSource";
 import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
 import type { IAutoMovieLoftSectionPhase } from "../../geometry/loft/IAutoMovieLoftSectionPhase";
+import type { IAutoMovieLoftViewRead } from "../../geometry/loft/IAutoMovieLoftViewRead";
 import type { IAutoMovieLoftViewSource } from "../../geometry/loft/IAutoMovieLoftViewSource";
 import type { IAutoMovieViewPart } from "../../geometry/loft/IAutoMovieViewPart";
+import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
+import type { IConstructionNativeProfileStation } from "./IConstructionNativeProfileStation";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

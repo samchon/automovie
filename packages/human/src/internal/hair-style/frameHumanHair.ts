@@ -38,9 +38,17 @@ export function frameHumanHair(path: Float64Array): Float64Array {
     ax! /= across;
     ay! /= across;
     az! /= across;
-    frames.set([
-      ax!, ay!, az!, ty * az! - tz * ay!, tz * ax! - tx * az!, tx * ay! - ty * ax!,
-    ], 6 * k);
+    frames.set(
+      [
+        ax!,
+        ay!,
+        az!,
+        ty * az! - tz * ay!,
+        tz * ax! - tx * az!,
+        tx * ay! - ty * ax!,
+      ],
+      6 * k,
+    );
   }
   return frames;
 }

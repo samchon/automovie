@@ -180,77 +180,77 @@ export function certifyGjkDistance<Point>(
   // the limit before the query needs a simplex.
   const simplex: IGjkSimplex = createGjkSimplex(true);
   let direction: IAutoMovieVector3 = representative(start.difference);
-    appendGjkSimplex(
-      simplex,
-      direction.x,
-      direction.y,
-      direction.z,
-      undefined,
-      start,
-    );
-    let squared: number = dotVector3(direction, direction);
-    for (;;) {
-      const length: number = Math.sqrt(squared);
+  appendGjkSimplex(
+    simplex,
+    direction.x,
+    direction.y,
+    direction.z,
+    undefined,
+    start,
+  );
+  let squared: number = dotVector3(direction, direction);
+  for (;;) {
+    const length: number = Math.sqrt(squared);
       // Own squared direction norm can overflow binary64.
-      if (length === Infinity || length <= gjkZeroDistance) {
+    if (length === Infinity || length <= gjkZeroDistance) {
         // The cores meet within rounding: the distance of the last combination
         // is a proof where exact membership of the origin is not.
-        retainUpper(
-          containsOrigin(simplex, arithmetic)
-            ? 0
-            : feasibleUpper(simplex, arithmetic),
-        );
-        return finish();
-      }
-      const next: IGjkProofPair = support(direction, length);
-      if (
+      retainUpper(
+        containsOrigin(simplex, arithmetic)
+          ? 0
+          : feasibleUpper(simplex, arithmetic),
+      );
+      return finish();
+    }
+    const next: IGjkProofPair = support(direction, length);
+    if (
         settled() ||
         length - estimatedLower <= gjkConvergenceGap
       ) {
-        if (simplex.count > 1 && !settled())
+      if (simplex.count > 1 && !settled())
           retainUpper(feasibleUpper(simplex, arithmetic));
+      return finish();
+    }
+    const diff: IGjkEnclosedVector = next.difference;
+    appendGjkSimplex(
+      simplex,
+      midpointGjkInterval(diff[0]),
+      midpointGjkInterval(diff[1]),
+      midpointGjkInterval(diff[2]),
+      undefined,
+      next,
+    );
+    const held: boolean = !reduceGjkSimplex(simplex);
+    if (held) {
+      if (containsOrigin(simplex, arithmetic)) {
+        retainUpper(0);
         return finish();
       }
-      const diff: IGjkEnclosedVector = next.difference;
-      appendGjkSimplex(
-        simplex,
-        midpointGjkInterval(diff[0]),
-        midpointGjkInterval(diff[1]),
-        midpointGjkInterval(diff[2]),
-        undefined,
-        next,
-      );
-      const held: boolean = !reduceGjkSimplex(simplex);
-      if (held) {
-        if (containsOrigin(simplex, arithmetic)) {
-          retainUpper(0);
-          return finish();
-        }
         // The origin lies within rounding of a face, so the nearest face
         // bounds the distance.
-        if (!reduceGjkSimplex(simplex, true)) return finish();
-      }
-      const after: number =
+      if (!reduceGjkSimplex(simplex, true)) return finish();
+    }
+    const after: number =
         simplex.closestX * simplex.closestX +
         simplex.closestY * simplex.closestY +
         simplex.closestZ * simplex.closestZ;
-      const stopped: boolean = held || after >= squared;
-      if (
+    const stopped: boolean = held || after >= squared;
+    if (
         stopped ||
         (floor !== undefined &&
           Math.sqrt(after) - radius[0] <= floor + Math.abs(floor) * 1e-12 + 1e-12)
       ) {
-        retainUpper(feasibleUpper(simplex, arithmetic));
-        if (settled()) return finish();
-      }
-      if (stopped) return finish();
-      direction = {
+      retainUpper(feasibleUpper(simplex, arithmetic));
+      if (settled()) return finish();
+    }
+    if (stopped) return finish();
+    direction = {
         x: simplex.closestX,
         y: simplex.closestY,
         z: simplex.closestZ,
       };
-      squared = after;
-    }
+    squared = after;
+  }
 }
 
 function scaledDirection(
@@ -393,7 +393,8 @@ function certifyExactCoords(
     const dzHi: number = addScalarUpper(az, -bz);
     const coreUpper: number = normUpperPair(ax, ay, az, bx, by, bz, arithmetic);
     const candUpper: number = addScalarUpper(coreUpper, -radiusLo);
-    if (Math.abs(candUpper) !== Infinity && candUpper < upper) upper = candUpper;
+    if (Math.abs(candUpper) !== Infinity && candUpper < upper)
+      upper = candUpper;
 
     if (seed !== undefined) {
       const mag: number = Math.max(
@@ -512,265 +513,269 @@ function certifyExactCoords(
   const staged: Float64Array = work.staged;
 
   let startAx: number;
-    let startAy: number;
-    let startAz: number;
-    let startBx: number;
-    let startBy: number;
-    let startBz: number;
+  let startAy: number;
+  let startAz: number;
+  let startBx: number;
+  let startBy: number;
+  let startBz: number;
 
-    let initDx: number = 0;
-    let initDy: number = 0;
-    let initDz: number = 0;
-    let hasInit: boolean = false;
-    if (seed !== undefined) {
-      const mag: number = Math.max(
-        Math.abs(seed.x),
-        Math.abs(seed.y),
-        Math.abs(seed.z),
+  let initDx: number = 0;
+  let initDy: number = 0;
+  let initDz: number = 0;
+  let hasInit: boolean = false;
+  if (seed !== undefined) {
+    const mag: number = Math.max(
+      Math.abs(seed.x),
+      Math.abs(seed.y),
+      Math.abs(seed.z),
+    );
+    if (mag !== 0) {
+      hasInit = true;
+      if (mag >= FAST_MIN && mag <= FAST_MAX) {
+        initDx = seed.x;
+        initDy = seed.y;
+        initDz = seed.z;
+      } else {
+        initDx = seed.x / mag;
+        initDy = seed.y / mag;
+        initDz = seed.z / mag;
+      }
+    }
+  }
+
+  if (hasInit) {
+    probeGjkExactScalar(aCoords, -initDx, -initDy, -initDz, probeA);
+    probeGjkExactScalar(bCoords, initDx, initDy, initDz, probeB);
+    const projection: number = addScalarLower(-probeA[3]!, -probeB[3]!);
+    if (projection >= 0 && projection !== Infinity) {
+      const len: number = normUpperExactScalar(
+        initDx,
+        initDy,
+        initDz,
+        arithmetic,
       );
-      if (mag !== 0) {
-        hasInit = true;
-        if (mag >= FAST_MIN && mag <= FAST_MAX) {
-          initDx = seed.x;
-          initDy = seed.y;
-          initDz = seed.z;
-        } else {
-          initDx = seed.x / mag;
-          initDy = seed.y / mag;
-          initDz = seed.z / mag;
+      if (len > 0 && len !== Infinity) {
+        const candLow: number = addScalarLower(
+          divScalarLower(projection, len),
+          -radiusHi,
+        );
+        if (Math.abs(candLow) !== Infinity && candLow > lower) {
+          lower = candLow;
+          axisX = initDx;
+          axisY = initDy;
+          axisZ = initDz;
+          hasAxis = true;
         }
       }
     }
-
-    if (hasInit) {
-      probeGjkExactScalar(aCoords, -initDx, -initDy, -initDz, probeA);
-      probeGjkExactScalar(bCoords, initDx, initDy, initDz, probeB);
-      const projection: number = addScalarLower(-probeA[3]!, -probeB[3]!);
-      if (projection >= 0 && projection !== Infinity) {
-        const len: number = normUpperExactScalar(
-          initDx,
-          initDy,
-          initDz,
-          arithmetic,
-        );
-        if (len > 0 && len !== Infinity) {
-          const candLow: number = addScalarLower(
-            divScalarLower(projection, len),
-            -radiusHi,
-          );
-          if (Math.abs(candLow) !== Infinity && candLow > lower) {
-            lower = candLow;
-            axisX = initDx;
-            axisY = initDy;
-            axisZ = initDz;
-            hasAxis = true;
-          }
-        }
-      }
-      startAx = probeA[0]!;
-      startAy = probeA[1]!;
-      startAz = probeA[2]!;
-      startBx = probeB[0]!;
-      startBy = probeB[1]!;
-      startBz = probeB[2]!;
-      const startUpper: number = addScalarUpper(
-        normUpperPair(
-          startAx,
-          startAy,
-          startAz,
-          startBx,
-          startBy,
-          startBz,
-          arithmetic,
-        ),
-        -radiusLo,
-      );
-      if (Math.abs(startUpper) !== Infinity && startUpper < upper) upper = startUpper;
-      const initLen: number = Math.hypot(initDx, initDy, initDz);
-      const est: number =
+    startAx = probeA[0]!;
+    startAy = probeA[1]!;
+    startAz = probeA[2]!;
+    startBx = probeB[0]!;
+    startBy = probeB[1]!;
+    startBz = probeB[2]!;
+    const startUpper: number = addScalarUpper(
+      normUpperPair(
+        startAx,
+        startAy,
+        startAz,
+        startBx,
+        startBy,
+        startBz,
+        arithmetic,
+      ),
+      -radiusLo,
+    );
+    if (Math.abs(startUpper) !== Infinity && startUpper < upper)
+        upper = startUpper;
+    const initLen: number = Math.hypot(initDx, initDy, initDz);
+    const est: number =
         (initDx * diffMid(startAx, startBx) +
           initDy * diffMid(startAy, startBy) +
           initDz * diffMid(startAz, startBz)) /
         initLen;
-      if (est > estimatedLower) estimatedLower = est;
-    } else {
-      startAx = aCoords[0]!;
-      startAy = aCoords[1]!;
-      startAz = aCoords[2]!;
-      startBx = bCoords[0]!;
-      startBy = bCoords[1]!;
-      startBz = bCoords[2]!;
-      const startUpper: number = addScalarUpper(
-        normUpperPair(
-          startAx,
-          startAy,
-          startAz,
-          startBx,
-          startBy,
-          startBz,
-          arithmetic,
-        ),
-        -radiusLo,
-      );
-      if (Math.abs(startUpper) !== Infinity && startUpper < upper) upper = startUpper;
-    }
-    if (floor !== undefined && (lower >= floor || upper < floor)) {
-      if (lower > upper) return unresolvedGjkBound();
-      return lower > 0 && hasAxis
-        ? { lower, upper, axis: { x: axisX, y: axisY, z: axisZ } }
-        : { lower, upper };
-    }
-
-    let dirX: number = diffMid(startAx, startBx);
-    let dirY: number = diffMid(startAy, startBy);
-    let dirZ: number = diffMid(startAz, startBz);
-    coords[0] = startAx;
-    coords[1] = startAy;
-    coords[2] = startAz;
-    coords[3] = startBx;
-    coords[4] = startBy;
-    coords[5] = startBz;
-    appendGjkSimplex(simplex, dirX, dirY, dirZ, undefined);
-    let squared: number = dirX * dirX + dirY * dirY + dirZ * dirZ;
-    const weights: Float64Array = simplex.proof!.weights;
-    const kept: Int8Array = simplex.kept;
-
-    for (;;) {
-      const length: number = Math.sqrt(squared);
-      // Own squared direction norm can overflow binary64.
-      if (length === Infinity || length <= gjkZeroDistance) {
-        // The cores meet within rounding: the distance of the last combination
-        // is a proof where exact membership of the origin is not.
-        const zUpper: number = addScalarUpper(
-          checkContainsOrigin(simplex.count, coords, arithmetic)
-            ? 0
-            : feasibleUpperCoords(simplex.count, weights, coords, arithmetic),
-          -radiusLo,
-        );
-        if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
-        break;
-      }
-      probeGjkExactScalar(aCoords, -dirX, -dirY, -dirZ, probeA);
-      probeGjkExactScalar(bCoords, dirX, dirY, dirZ, probeB);
-      const projection: number = addScalarLower(-probeA[3]!, -probeB[3]!);
-      if (projection >= 0 && projection !== Infinity) {
-        const len: number = normUpperExactScalar(dirX, dirY, dirZ, arithmetic);
-        if (len > 0 && len !== Infinity) {
-          const candLow: number = addScalarLower(
-            divScalarLower(projection, len),
-            -radiusHi,
-          );
-          if (Math.abs(candLow) !== Infinity && candLow > lower) {
-            lower = candLow;
-            axisX = dirX;
-            axisY = dirY;
-            axisZ = dirZ;
-            hasAxis = true;
-          }
-        }
-      }
-      const nAx: number = probeA[0]!;
-      const nAy: number = probeA[1]!;
-      const nAz: number = probeA[2]!;
-      const nBx: number = probeB[0]!;
-      const nBy: number = probeB[1]!;
-      const nBz: number = probeB[2]!;
-      const nDx: number = diffMid(nAx, nBx);
-      const nDy: number = diffMid(nAy, nBy);
-      const nDz: number = diffMid(nAz, nBz);
-      const pairEstSq: number = nDx * nDx + nDy * nDy + nDz * nDz;
-      if (
-        pairEstSq === Infinity ||
-        Math.sqrt(pairEstSq) - radiusLo <=
-          upper + Math.abs(upper) * 1e-12 + 1e-12
-      ) {
-        const pairUpper: number = addScalarUpper(
-          normUpperPair(nAx, nAy, nAz, nBx, nBy, nBz, arithmetic),
-          -radiusLo,
-        );
-        if (Math.abs(pairUpper) !== Infinity && pairUpper < upper) upper = pairUpper;
-      }
-      const est: number = (dirX * nDx + dirY * nDy + dirZ * nDz) / length;
-      if (est > estimatedLower) estimatedLower = est;
-      if (
-        (floor !== undefined && (lower >= floor || upper < floor)) ||
-        length - estimatedLower <= gjkConvergenceGap
-      ) {
-        if (
-          simplex.count > 1 &&
-          !(floor !== undefined && (lower >= floor || upper < floor))
-        ) {
-          const feasUpper: number = addScalarUpper(
-            feasibleUpperCoords(simplex.count, weights, coords, arithmetic),
-            -radiusLo,
-          );
-          if (Math.abs(feasUpper) !== Infinity && feasUpper < upper)
-            upper = feasUpper;
-        }
-        break;
-      }
-
-      const slotOff: number = simplex.count * 6;
-      coords[slotOff] = nAx;
-      coords[slotOff + 1] = nAy;
-      coords[slotOff + 2] = nAz;
-      coords[slotOff + 3] = nBx;
-      coords[slotOff + 4] = nBy;
-      coords[slotOff + 5] = nBz;
-      appendGjkSimplex(simplex, nDx, nDy, nDz, undefined);
-      const held: boolean = !reduceGjkSimplex(simplex);
-      if (held) {
-        if (checkContainsOrigin(simplex.count, coords, arithmetic)) {
-          const zUpper: number = addScalarUpper(0, -radiusLo);
-          if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
-          break;
-        }
-        // The origin lies within rounding of a face, so the nearest face
-        // bounds the distance.
-        if (!reduceGjkSimplex(simplex, true)) break;
-      }
-      const keptCount: number = simplex.count;
-      for (let i: number = 0; i < keptCount; ++i) {
-        const sOff: number = kept[i]! * 6;
-        const dOff: number = i * 6;
-        staged[dOff] = coords[sOff]!;
-        staged[dOff + 1] = coords[sOff + 1]!;
-        staged[dOff + 2] = coords[sOff + 2]!;
-        staged[dOff + 3] = coords[sOff + 3]!;
-        staged[dOff + 4] = coords[sOff + 4]!;
-        staged[dOff + 5] = coords[sOff + 5]!;
-      }
-      for (let i: number = 0; i < keptCount * 6; ++i) coords[i] = staged[i]!;
-
-      const cx: number = simplex.closestX;
-      const cy: number = simplex.closestY;
-      const cz: number = simplex.closestZ;
-      const after: number = cx * cx + cy * cy + cz * cz;
-      const stopped: boolean = held || after >= squared;
-      // Certify the convex combination only when needed: on the final simplex
-      // or when the reduced simplex may settle `upper < floor` early.
-      if (
-        stopped ||
-        (floor !== undefined &&
-          Math.sqrt(after) - radiusLo <= floor + Math.abs(floor) * 1e-12 + 1e-12)
-      ) {
-        const feasUpper: number = addScalarUpper(
-          feasibleUpperCoords(keptCount, weights, coords, arithmetic),
-          -radiusLo,
-        );
-        if (Math.abs(feasUpper) !== Infinity && feasUpper < upper) upper = feasUpper;
-        if (floor !== undefined && (lower >= floor || upper < floor)) break;
-      }
-      if (stopped) break;
-      dirX = cx;
-      dirY = cy;
-      dirZ = cz;
-      squared = after;
-    }
+    if (est > estimatedLower) estimatedLower = est;
+  } else {
+    startAx = aCoords[0]!;
+    startAy = aCoords[1]!;
+    startAz = aCoords[2]!;
+    startBx = bCoords[0]!;
+    startBy = bCoords[1]!;
+    startBz = bCoords[2]!;
+    const startUpper: number = addScalarUpper(
+      normUpperPair(
+        startAx,
+        startAy,
+        startAz,
+        startBx,
+        startBy,
+        startBz,
+        arithmetic,
+      ),
+      -radiusLo,
+    );
+    if (Math.abs(startUpper) !== Infinity && startUpper < upper)
+        upper = startUpper;
+  }
+  if (floor !== undefined && (lower >= floor || upper < floor)) {
     if (lower > upper) return unresolvedGjkBound();
     return lower > 0 && hasAxis
       ? { lower, upper, axis: { x: axisX, y: axisY, z: axisZ } }
       : { lower, upper };
+  }
+
+  let dirX: number = diffMid(startAx, startBx);
+  let dirY: number = diffMid(startAy, startBy);
+  let dirZ: number = diffMid(startAz, startBz);
+  coords[0] = startAx;
+  coords[1] = startAy;
+  coords[2] = startAz;
+  coords[3] = startBx;
+  coords[4] = startBy;
+  coords[5] = startBz;
+  appendGjkSimplex(simplex, dirX, dirY, dirZ, undefined);
+  let squared: number = dirX * dirX + dirY * dirY + dirZ * dirZ;
+  const weights: Float64Array = simplex.proof!.weights;
+  const kept: Int8Array = simplex.kept;
+
+  for (;;) {
+    const length: number = Math.sqrt(squared);
+      // Own squared direction norm can overflow binary64.
+    if (length === Infinity || length <= gjkZeroDistance) {
+        // The cores meet within rounding: the distance of the last combination
+        // is a proof where exact membership of the origin is not.
+      const zUpper: number = addScalarUpper(
+        checkContainsOrigin(simplex.count, coords, arithmetic)
+          ? 0
+          : feasibleUpperCoords(simplex.count, weights, coords, arithmetic),
+        -radiusLo,
+      );
+      if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
+      break;
+    }
+    probeGjkExactScalar(aCoords, -dirX, -dirY, -dirZ, probeA);
+    probeGjkExactScalar(bCoords, dirX, dirY, dirZ, probeB);
+    const projection: number = addScalarLower(-probeA[3]!, -probeB[3]!);
+    if (projection >= 0 && projection !== Infinity) {
+      const len: number = normUpperExactScalar(dirX, dirY, dirZ, arithmetic);
+      if (len > 0 && len !== Infinity) {
+        const candLow: number = addScalarLower(
+          divScalarLower(projection, len),
+          -radiusHi,
+        );
+        if (Math.abs(candLow) !== Infinity && candLow > lower) {
+          lower = candLow;
+          axisX = dirX;
+          axisY = dirY;
+          axisZ = dirZ;
+          hasAxis = true;
+        }
+      }
+    }
+    const nAx: number = probeA[0]!;
+    const nAy: number = probeA[1]!;
+    const nAz: number = probeA[2]!;
+    const nBx: number = probeB[0]!;
+    const nBy: number = probeB[1]!;
+    const nBz: number = probeB[2]!;
+    const nDx: number = diffMid(nAx, nBx);
+    const nDy: number = diffMid(nAy, nBy);
+    const nDz: number = diffMid(nAz, nBz);
+    const pairEstSq: number = nDx * nDx + nDy * nDy + nDz * nDz;
+    if (
+        pairEstSq === Infinity ||
+        Math.sqrt(pairEstSq) - radiusLo <=
+          upper + Math.abs(upper) * 1e-12 + 1e-12
+      ) {
+      const pairUpper: number = addScalarUpper(
+        normUpperPair(nAx, nAy, nAz, nBx, nBy, nBz, arithmetic),
+        -radiusLo,
+      );
+      if (Math.abs(pairUpper) !== Infinity && pairUpper < upper)
+          upper = pairUpper;
+    }
+    const est: number = (dirX * nDx + dirY * nDy + dirZ * nDz) / length;
+    if (est > estimatedLower) estimatedLower = est;
+    if (
+        (floor !== undefined && (lower >= floor || upper < floor)) ||
+        length - estimatedLower <= gjkConvergenceGap
+      ) {
+      if (
+          simplex.count > 1 &&
+          !(floor !== undefined && (lower >= floor || upper < floor))
+        ) {
+        const feasUpper: number = addScalarUpper(
+          feasibleUpperCoords(simplex.count, weights, coords, arithmetic),
+          -radiusLo,
+        );
+        if (Math.abs(feasUpper) !== Infinity && feasUpper < upper)
+            upper = feasUpper;
+      }
+      break;
+    }
+
+    const slotOff: number = simplex.count * 6;
+    coords[slotOff] = nAx;
+    coords[slotOff + 1] = nAy;
+    coords[slotOff + 2] = nAz;
+    coords[slotOff + 3] = nBx;
+    coords[slotOff + 4] = nBy;
+    coords[slotOff + 5] = nBz;
+    appendGjkSimplex(simplex, nDx, nDy, nDz, undefined);
+    const held: boolean = !reduceGjkSimplex(simplex);
+    if (held) {
+      if (checkContainsOrigin(simplex.count, coords, arithmetic)) {
+        const zUpper: number = addScalarUpper(0, -radiusLo);
+        if (Math.abs(zUpper) !== Infinity && zUpper < upper) upper = zUpper;
+        break;
+      }
+        // The origin lies within rounding of a face, so the nearest face
+        // bounds the distance.
+      if (!reduceGjkSimplex(simplex, true)) break;
+    }
+    const keptCount: number = simplex.count;
+    for (let i: number = 0; i < keptCount; ++i) {
+      const sOff: number = kept[i]! * 6;
+      const dOff: number = i * 6;
+      staged[dOff] = coords[sOff]!;
+      staged[dOff + 1] = coords[sOff + 1]!;
+      staged[dOff + 2] = coords[sOff + 2]!;
+      staged[dOff + 3] = coords[sOff + 3]!;
+      staged[dOff + 4] = coords[sOff + 4]!;
+      staged[dOff + 5] = coords[sOff + 5]!;
+    }
+    for (let i: number = 0; i < keptCount * 6; ++i) coords[i] = staged[i]!;
+
+    const cx: number = simplex.closestX;
+    const cy: number = simplex.closestY;
+    const cz: number = simplex.closestZ;
+    const after: number = cx * cx + cy * cy + cz * cz;
+    const stopped: boolean = held || after >= squared;
+      // Certify the convex combination only when needed: on the final simplex
+      // or when the reduced simplex may settle `upper < floor` early.
+    if (
+        stopped ||
+        (floor !== undefined &&
+          Math.sqrt(after) - radiusLo <= floor + Math.abs(floor) * 1e-12 + 1e-12)
+      ) {
+      const feasUpper: number = addScalarUpper(
+        feasibleUpperCoords(keptCount, weights, coords, arithmetic),
+        -radiusLo,
+      );
+      if (Math.abs(feasUpper) !== Infinity && feasUpper < upper)
+          upper = feasUpper;
+      if (floor !== undefined && (lower >= floor || upper < floor)) break;
+    }
+    if (stopped) break;
+    dirX = cx;
+    dirY = cy;
+    dirZ = cz;
+    squared = after;
+  }
+  if (lower > upper) return unresolvedGjkBound();
+  return lower > 0 && hasAxis
+    ? { lower, upper, axis: { x: axisX, y: axisY, z: axisZ } }
+    : { lower, upper };
 }
 
 function addScalarLower(a: number, b: number): number {

@@ -8,16 +8,22 @@ export function supportExit(
 ): Reader.IAction["exitBase"] {
   if (part.type === "footwork") return "standing";
   const { contacts, stances, flights, ends } = part.props;
-  const times = new Map(row?.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const times = new Map(
+    row?.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const end = times.get("end");
   const stop = row?.interval.end ?? end;
   if (ends && stop === end) return ends;
   function atExit(start?: string, release?: string): boolean {
     if (stop === undefined) return !release || release === "end";
     return (start === undefined || times.get(start)! <= stop) &&
-      (release === undefined || times.get(release)! > stop || (stop === end && times.get(release) === end));
+      (release === undefined ||
+        times.get(release)! > stop ||
+        (stop === end &&
+        times.get(release) === end));
   }
-  if (flights?.some((flight) => atExit(flight.start, flight.end))) return "airborne";
+  if (flights?.some((flight) => atExit(flight.start, flight.end)))
+    return "airborne";
   const final = stances
     ? [...stances].reverse().find((s) => stop === undefined || atExit(s.time))?.contacts
     : contacts.filter((c) => atExit(c.start, c.end));

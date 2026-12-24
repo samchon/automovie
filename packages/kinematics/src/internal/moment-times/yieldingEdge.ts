@@ -26,11 +26,15 @@ export function yieldingEdge(
     if (statement !== null) return 2;
     return to === 1 && tail === from ? 3 : 0;
   };
-  const numberOf = ({ duration }: IMomentEdge): number => duration < -1 ? -2 - duration : duration;
+  const numberOf = ({ duration }: IMomentEdge): number => duration < -1
+    ? -2 - duration
+    : duration;
   let found: IMomentEdge | null = null;
   for (const edge of edges) {
     if (edge.duration === -1) continue;
-    const more: number = found === null ? 1 : rankOf(edge) - rankOf(found) || numberOf(edge) - numberOf(found);
+    const more: number = found === null
+      ? 1
+      : rankOf(edge) - rankOf(found) || numberOf(edge) - numberOf(found);
     if (more > 0) found = edge;
   }
   return found;

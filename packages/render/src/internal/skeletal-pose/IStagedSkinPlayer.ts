@@ -9,7 +9,11 @@ export interface IStagedSkinPlayer {
    * @param values The values of all coordinates at that second.
    * @param side The side that is read where a value jumps. Absent, the right one.
    */
-  readonly draw: (values: Float64Array, second: number, side?: AutoMovieCompilerSide) => void;
+  readonly draw: (
+    values: Float64Array,
+    second: number,
+    side?: AutoMovieCompilerSide,
+  ) => void;
 
   /** Resolves once every key is solved, or once it is stopped. Rejects when a pose cannot be solved. */
   readonly done: Promise<void>;

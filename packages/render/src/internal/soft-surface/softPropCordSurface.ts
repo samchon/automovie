@@ -94,7 +94,11 @@ export function softPropCordSurface(
       .addScaledVector(frame.binormal, Math.sin(angle));
   }
   function push(frame: ICordFrame, width: number, u: number, v: number): void {
-    normals.push(Math.fround(normal.x), Math.fround(normal.y), Math.fround(normal.z));
+    normals.push(
+      Math.fround(normal.x),
+      Math.fround(normal.y),
+      Math.fround(normal.z),
+    );
     // The extents follow the exact Float32 vertices uploaded to the mesh.
     vertex.set(
       Math.fround(frame.place.x + width * outward.x),

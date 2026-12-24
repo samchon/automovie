@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerNode, IAutoMovieCompilerUse } from "../compiler";
+import type {
+  IAutoMovieCompilerNode,
+  IAutoMovieCompilerUse,
+} from "../compiler";
 import type { IAutoMovieHumanInput } from "./IAutoMovieHumanInput";
 
 /** One skin demand. Changing detail leaves joint placement unchanged. */

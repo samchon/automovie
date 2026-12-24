@@ -1,4 +1,8 @@
-import type { IAutoMovieQuaternion, IAutoMovieTrack, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieQuaternion,
+  IAutoMovieTrack,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { readNodeTrack } from "../clip/readNodeTrack";
 import type { IClipFrame } from "./IClipFrame";
@@ -14,14 +18,24 @@ export function readClipFrame(
   time: number,
   jumps: boolean,
 ): IClipFrame {
-  const vector = (track: IAutoMovieTrack | null, rest: IAutoMovieVector3): IAutoMovieVector3 => {
+  const vector = (
+    track: IAutoMovieTrack | null,
+    rest: IAutoMovieVector3,
+  ): IAutoMovieVector3 => {
     if (!track) return rest;
     const [x, y, z] = readNodeTrack(track, time, 3) as [number, number, number];
     return { x, y, z };
   };
-  const turn = (track: IAutoMovieTrack | null, rest: IAutoMovieQuaternion): IAutoMovieQuaternion => {
+  const turn = (
+    track: IAutoMovieTrack | null,
+    rest: IAutoMovieQuaternion,
+  ): IAutoMovieQuaternion => {
     if (!track) return rest;
-    const [x, y, z, w] = readNodeTrack(track, time, 4) as [number, number, number, number];
+    const [x, y, z, w] = readNodeTrack(
+      track,
+      time,
+      4,
+    ) as [number, number, number, number];
     return { x, y, z, w };
   };
   return {

@@ -4,8 +4,8 @@ import type {
   IAutoMoviePinStanceTargets,
 } from "@automovie/interface";
 
-import type { IPinStance } from "./IPinStance";
 import type { IPinLeg } from "./IPinLeg";
+import type { IPinStance } from "./IPinStance";
 import type { IStaticPinLeg } from "./IStaticPinLeg";
 import { prepareContactHeight } from "./prepareContactHeight";
 import { preparePinStaticStanceTargets } from "./preparePinStaticStanceTargets";

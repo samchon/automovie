@@ -14,9 +14,6 @@ import { closeHumanLips } from "./closeHumanLips";
 import { layHumanHead } from "./layHumanHead";
 import { openHumanLids } from "./openHumanLids";
 
-/** Points of a border of the lips on each side of the midline. */
-const BORDER: number = 12;
-
 /**
  * Lay the head of one person with the openings of its eyes and its mouth, and
  * read its landmarks. Nothing is drawn yet.
@@ -31,17 +28,32 @@ export function layHumanFace(
   const head: IHumanHead = layHumanHead(joints, measures, identity, notes);
   const lids: IHumanLidOpening = openHumanLids(joints.leftEye!, identity);
   const mouth: IHumanMouth = closeHumanLips(head, identity);
-  const contact = (side: number): AutoMovieVector3Tuple => [side * mouth.half, ...mouth.contact(side)];
-  const border = (lip: "upper" | "lower"): AutoMovieVector3Tuple[] => Array.from({ length: 2 * BORDER + 1 }, (_, i) => {
-    const side: number = i / BORDER - 1;
-    return [side * mouth.half, ...mouth.border(Math.abs(side), lip)];
-  });
+  const contact = (side: number): AutoMovieVector3Tuple => [
+    side * mouth.half,
+    ...mouth.contact(side),
+  ];
+  const border = (lip: "upper" | "lower"): AutoMovieVector3Tuple[] => Array.from(
+    { length: 2 * BORDER + 1 },
+    (_, i) => {
+      const side: number = i / BORDER - 1;
+      return [side * mouth.half, ...mouth.border(Math.abs(side), lip)];
+    },
+  );
   return {
-    head, lids, mouth,
+    head,
+    lids,
+    mouth,
     landmarks: {
-      ...head.landmarks, stomion: contact(0), cheilion: contact(1), tragion: head.tragion,
-      endocanthion: V.add(lids.eye, lids.margin(0, "upper")), exocanthion: V.add(lids.eye, lids.margin(1, "upper")),
+      ...head.landmarks,
+      stomion: contact(0),
+      cheilion: contact(1),
+      tragion: head.tragion,
+      endocanthion: V.add(lids.eye, lids.margin(0, "upper")),
+      exocanthion: V.add(lids.eye, lids.margin(1, "upper")),
     },
     vermilion: { upper: border("upper"), lower: border("lower") },
   };
 }
+
+/** Points of a border of the lips on each side of the midline. */
+const BORDER: number = 12;

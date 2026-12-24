@@ -3,9 +3,9 @@ import { writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { isMainThread, workerData } from "node:worker_threads";
 
+import type { IStageKeeper } from "./IStageKeeper";
 import type { IWorkKinds } from "./IWorkKinds";
 import type { IWorkThreads } from "./IWorkThreads";
-import type { IStageKeeper } from "./IStageKeeper";
 import { keepStageResults } from "./keepStageResults";
 import { openWorkThreads } from "./openWorkThreads";
 import { serveWorkThread } from "./serveWorkThread";
@@ -41,9 +41,12 @@ export async function runPageArchiveChild(
 
   // The caller of the threads works too. Half of the machine stays free.
   const threads: IWorkThreads | undefined =
-    divided && openWorkThreads(process.argv[1]!, divided, Math.min(LANES, availableParallelism() >> 1) - 1);
+    divided &&
+      openWorkThreads(process.argv[1]!, divided, Math.min(LANES, availableParallelism() >> 1) - 1);
   const keep: IStageKeeper | undefined =
-    input.stages === undefined ? undefined : keepStageResults({ folder: input.stages, programs });
+    input.stages === undefined
+      ? undefined
+      : keepStageResults({ folder: input.stages, programs });
   let stage: string | undefined;
   /** Keep a stage, and remember the innermost one that has not finished. */
   function keepNamed<I, O>(name: string, run: (value: I) => O, value: I): O {
@@ -67,7 +70,9 @@ export async function runPageArchiveChild(
     threads?.close();
     writeFileSync(input.output, prepared.archive);
   } catch (error) {
-    const message: string = error instanceof Error ? error.message : String(error);
+    const message: string = error instanceof Error
+      ? error.message
+      : String(error);
     process.stdout.write(
       `${reportSentinel} ${JSON.stringify({
         failure: stage === undefined ? message : `in ${stage}: ${message}`,

@@ -8,5 +8,7 @@ export function rigAnswer<Value>(
   errors: readonly IRigFinding[],
   warnings: readonly IRigFinding[],
 ): IAutoMovieStagingResult<Value, Value> {
-  return errors.length > 0 ? { success: false, value, errors, warnings } : { success: true, value, warnings };
+  return errors.length > 0
+    ? { success: false, value, errors, warnings }
+    : { success: true, value, warnings };
 }

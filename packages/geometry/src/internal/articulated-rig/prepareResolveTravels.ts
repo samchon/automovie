@@ -86,7 +86,10 @@ export function prepareResolveTravels<Bone extends string>(
     const loose: (number | undefined)[] = [];
     const beyond: Set<number> = new Set();
     // Whoever is not told gets the first refusal as the answer.
-    const stops = (failure: IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>, at: number): boolean => {
+    const stops = (
+      failure: IAutoMovieResult.IFailure<null, IAutoMovieConstraintError>,
+      at: number,
+    ): boolean => {
       if (tell === undefined) return true;
       for (const { reason, value } of failure.errors)
         tell(["travels", names[at]!], reason, typeof value === "number" ? value : null);
@@ -108,7 +111,10 @@ export function prepareResolveTravels<Bone extends string>(
         limit !== null &&
         passes(value, limit, unit)
       ) {
-        const failure = refuse(at, value, "range",
+        const failure = refuse(
+          at,
+          value,
+          "range",
           `Articulated ${names[at]} value ${value} violates its declared range [${limit.min}, ${limit.max}]`,
           "Set the joint within its declared travel range.",
           { kind: "range", minimum: limit.min, maximum: limit.max, unit },
@@ -125,7 +131,10 @@ export function prepareResolveTravels<Bone extends string>(
         coupling = placed[follower]?.coupling ?? null
       ) {
         if (coupling.invert === null) {
-          const failure = refuse(follower, value, "type",
+          const failure = refuse(
+            follower,
+            value,
+            "type",
             follower === at
               ? `Articulated ${names[at]} is coupled and cannot be set directly`
               : `Articulated ${names[at]} leads back to ${names[follower]}, which is coupled without a way back`,
@@ -148,7 +157,10 @@ export function prepareResolveTravels<Bone extends string>(
         const known: number | undefined = given[coupling.leader];
         if (known !== undefined && known !== derived) {
           const setter: number | undefined = setters[coupling.leader];
-          const failure = refuse(at, travels[at], "type",
+          const failure = refuse(
+            at,
+            travels[at],
+            "type",
             setter === undefined
               ? `Articulated ${names[at]} and its leader ${names[coupling.leader]} conflict`
               : `Articulated ${names[at]} and ${names[setter]} need ${names[coupling.leader]} at different values`,
@@ -171,7 +183,10 @@ export function prepareResolveTravels<Bone extends string>(
           ? (given[at] ?? 0)
           : coupling.apply(values[coupling.leader]!));
       if (limit !== null && !beyond.has(at) && passes(value, limit, unit)) {
-        const failure = refuse(at, value, "range",
+        const failure = refuse(
+          at,
+          value,
+          "range",
           `Articulated ${names[at]} value ${value} violates its declared range [${limit.min}, ${limit.max}]`,
           "Set the joint within its declared travel range.",
           { kind: "range", minimum: limit.min, maximum: limit.max, unit },
@@ -185,10 +200,18 @@ export function prepareResolveTravels<Bone extends string>(
       if (interlock === null || values[at] === 0) continue;
       const held: number = values[interlock.at] ?? 0;
       if (passes(held, interlock.free, placed[interlock.at]!.unit)) {
-        const failure = refuse(interlock.at, held, "range",
+        const failure = refuse(
+          interlock.at,
+          held,
+          "range",
           `Articulated ${names[at]} is locked: ${interlock.by} at ${held} lies outside its free range [${interlock.free.min}, ${interlock.free.max}]`,
           "Move the holder into its free range before moving the interlocked joint.",
-          { kind: "range", minimum: interlock.free.min, maximum: interlock.free.max, unit: placed[interlock.at]!.unit },
+          {
+            kind: "range",
+            minimum: interlock.free.min,
+            maximum: interlock.free.max,
+            unit: placed[interlock.at]!.unit,
+          },
         );
         if (stops(failure, at)) return failure;
       }
@@ -196,7 +219,11 @@ export function prepareResolveTravels<Bone extends string>(
     return { success: true, value: values };
   };
 
-  function passes(value: number, range: IAutoMovieAngleRange, unit: ITravelJoint["unit"]): boolean {
+  function passes(
+    value: number,
+    range: IAutoMovieAngleRange,
+    unit: ITravelJoint["unit"],
+  ): boolean {
     const past: number = unit === "m" ? 0 : ANGLE_PAST_RANGE;
     return value < range.min - past || value > range.max + past;
   }

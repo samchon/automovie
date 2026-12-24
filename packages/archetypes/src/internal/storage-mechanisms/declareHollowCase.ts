@@ -4,8 +4,6 @@ import type {
   IAutoMovieModelElement,
 } from "@automovie/interface";
 
-type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * An upright case of five panels, open toward `+Z`: the parts `side-left` on
  * `+X`, `side-right`, `back`, `bottom` and `roof`. The bottom and the roof lie
@@ -78,3 +76,5 @@ export function declareHollowCase<D extends string>(
     ],
   };
 }
+
+type Value<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

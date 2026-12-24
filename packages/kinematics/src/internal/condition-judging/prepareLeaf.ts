@@ -1,4 +1,7 @@
-import type { AutoMovieCompilerSide, IAutoMovieMotionInterval } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieMotionInterval,
+} from "@automovie/interface";
 
 import type { IMeasureContext } from "../motion-measuring/IMeasureContext";
 import type { IMeasureReader } from "../motion-measuring/IMeasureReader";
@@ -23,6 +26,10 @@ export function prepareLeaf(
     case "active":
       return judgeTimes(activeTimes(context, leaf.statement), leaf.holds, side);
     case "taken":
-      return judgeTimes(takenTimes(context.motion, leaf.frame), leaf.holds, side);
+      return judgeTimes(
+        takenTimes(context.motion, leaf.frame),
+        leaf.holds,
+        side,
+      );
   }
 }

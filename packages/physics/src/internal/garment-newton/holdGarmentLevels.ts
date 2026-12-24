@@ -1,9 +1,6 @@
 import type { IGarmentLevel } from "./IGarmentLevel";
 import type { IGarmentTerm } from "./IGarmentTerm";
 
-/** GarmentCode's `attachment_stiffness` in N/m. */
-const ATTACHMENT: number = 1000;
-
 /**
  * Springs that draw particles to horizontal planes.
  *
@@ -46,3 +43,6 @@ export function holdGarmentLevels(
     },
   };
 }
+
+/** GarmentCode's `attachment_stiffness` in N/m. */
+const ATTACHMENT: number = 1000;

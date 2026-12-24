@@ -23,7 +23,9 @@ import { styleInspectorValues } from "./styleInspectorValues";
  * A button pauses, seeks to the frame nearest to its event and dispatches the second as the slider does. Events closer than a button is wide share one, which lists them all. The strip is as long as the way of the thumb's centre, so a tick stands where the thumb goes at its second. It never reads the playhead's second, and it is memoized, so playing frames and the play button leave it as it is.
  */
 export const InspectorEventTicks: NamedExoticComponent<IInspectorEventTicksProps> =
-  memo(function InspectorEventTicks(props: IInspectorEventTicksProps): JSX.Element {
+  memo(function InspectorEventTicks(
+    props: IInspectorEventTicksProps,
+  ): JSX.Element {
     const { events, durationSeconds, fps }: IInspectorEventTicksProps = props;
     const strip: RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
     const size: RefObject<HTMLSpanElement | null> = useRef<HTMLSpanElement>(null);
@@ -31,7 +33,9 @@ export const InspectorEventTicks: NamedExoticComponent<IInspectorEventTicksProps
     const [share, setShare] = useState<number>(0);
     useEffect((): (() => void) | undefined => {
       const [line, tick]: (HTMLElement | null)[] = [strip.current, size.current];
-      if (line === null || tick === null || typeof ResizeObserver === "undefined")
+      if (
+        line === null || tick === null || typeof ResizeObserver === "undefined"
+      )
         return undefined;
       const observer: ResizeObserver = new ResizeObserver((): void => {
         const width: number = line.getBoundingClientRect().width;

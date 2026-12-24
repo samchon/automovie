@@ -9,8 +9,6 @@ import { CONSOLE_SIZES } from "./CONSOLE_SIZES";
 import { CONSOLE_UNITS } from "./CONSOLE_UNITS";
 import { declareConsole } from "./declareConsole";
 
-type Dimension = AutoMovieArchetypeConsole.Dimension;
-
 /** A control console of a listed or an author's width. */
 export function createConsoleArchetype(
   params: AutoMovieArchetypeConsole.IParams,
@@ -51,3 +49,5 @@ export function createConsoleArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeConsole.Dimension;

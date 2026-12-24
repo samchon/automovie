@@ -1,4 +1,9 @@
-import type { IAutoMovieResolvedDecision, IAutoMovieStagedMotion, IAutoMovieStagedState, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedDecision,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedState,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import { AutoMovieKinematicsMotionPlaying } from "@automovie/kinematics";
 
 import type { IBegunLeg } from "./IBegunLeg";
@@ -37,23 +42,6 @@ import { placeTold } from "./placeTold";
 import { stopLoose } from "./stopLoose";
 import { withoutTouches } from "./withoutTouches";
 
-/** What one leg leaves to the next one. */
-interface IBefore {
-  /** The reading in whose numbers it was played. */
-  readonly staging: ILegRead["staging"];
-
-  /** What its rounds have found. */
-  readonly state: IPassState;
-
-  /** The declared movement at its end. */
-  readonly declared: IEndedLeg;
-
-  /** The movements that lack some statements, by their names. */
-  readonly worlds: ReadonlyMap<string, IEndedLeg>;
-}
-
-type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;
-
 /**
  * Play a staging from one decision to the next, and join what was played.
  *
@@ -74,18 +62,35 @@ type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedM
  */
 export function playLegs(props: {
   readonly passes: IPasses;
-  readonly read: (decided: readonly IAutoMovieResolvedDecision[]) => IAutoMovieStagingResult<ILegRead, ILegRead | null>;
+  readonly read: (
+    decided: readonly IAutoMovieResolvedDecision[],
+  ) => IAutoMovieStagingResult<ILegRead, ILegRead | null>;
   readonly play: (asked: ILegAsked) => IAutoMovieStagingResult<ILegPlayed>;
-  readonly write: (timed: ITimed, movement: IMovement, loose: readonly ILooseRun[], end?: number) => Written;
+  readonly write: (
+    timed: ITimed,
+    movement: IMovement,
+    loose: readonly ILooseRun[],
+    end?: number,
+  ) => Written;
 }): IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> {
   const { passes, write } = props;
   // What a decision tells is never decided again, so no later leg takes it back.
   const settled: IPasses.IFinding[] = [];
   const earlier: ILegAsked.IEarlier[] = [];
-  let next: ILeg = { second: -Infinity, by: null, decided: [], passed: new Map(), curved: new Map(), locks: [] };
+  let next: ILeg = {
+    second: -Infinity,
+    by: null,
+    decided: [],
+    passed: new Map(),
+    curved: new Map(),
+    locks: [],
+  };
   let before: IBefore | null = null;
   for (;;) {
-    const answer: { readonly leg: ILeg; readonly before: IBefore } | IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> = playOne(next, before);
+    const answer: { readonly leg: ILeg; readonly before: IBefore } | IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> = playOne(
+      next,
+      before,
+    );
     if ("success" in answer) return answer;
     ({ leg: next, before } = answer);
   }
@@ -95,9 +100,12 @@ export function playLegs(props: {
     begun: ILeg,
     last: IBefore | null,
   ): { readonly leg: ILeg; readonly before: IBefore } | IAutoMovieStagingResult<IPlayedLegs, ILegRead | null> {
-    const got: IAutoMovieStagingResult<ILegRead, ILegRead | null> = props.read(begun.decided);
+    const got: IAutoMovieStagingResult<ILegRead, ILegRead | null> = props.read(
+      begun.decided,
+    );
     const reading: ILegRead | null = got.value;
-    if (reading === null) return { success: false, value: null, errors: [...findingsOf(got)] };
+    if (reading === null)
+      return { success: false, value: null, errors: [...findingsOf(got)] };
     const { staging, leg } = markLocks(reading.staging, begun);
     const keys: readonly string[] = momentKeys(staging);
     const state: IPassState =
@@ -111,49 +119,112 @@ export function playLegs(props: {
           };
 
     const opened: Map<string | null, IBegunLeg> = new Map();
-    const open: ILegAsked["open"] = ({ world, timed, requests, before: played }) => {
-      const ended: IEndedLeg | null | undefined = last === null ? null : played !== undefined ? endWorld(played, null, leg.second, -Infinity, earlier.at(-1)!.leg.by, write) : endedOf(world, last);
-      const one: IBegunLeg | null = ended === undefined ? null : openLeg({ before: ended, timed, requests, leg });
+    const open: ILegAsked["open"] = (
+      { world, timed, requests, before: played },
+    ) => {
+      const ended: IEndedLeg | null | undefined = last === null
+        ? null
+        : played !== undefined
+          ? endWorld(
+              played,
+              null,
+              leg.second,
+              -Infinity,
+              earlier.at(-1)!.leg.by,
+              write,
+            )
+          : endedOf(world, last);
+      const one: IBegunLeg | null = ended === undefined
+        ? null
+        : openLeg({ before: ended, timed, requests, leg });
       if (one === null) opened.delete(world);
       else opened.set(world, one);
       return one?.opened ?? null;
     };
     const touched: ILegAsked["touched"] = (world) => {
-      const ended: IEndedLeg | undefined = last === null ? undefined : endedOf(world, last);
+      const ended: IEndedLeg | undefined = last === null
+        ? undefined
+        : endedOf(world, last);
       if (ended === undefined) return last === null ? [] : null;
-      return carryTouches({ touches: ended.touches, from: ended.timed.staging, to: staging, second: leg.second });
+      return carryTouches({
+        touches: ended.touches,
+        from: ended.timed.staging,
+        to: staging,
+        second: leg.second,
+      });
     };
-    const decide = (timed: ITimed, loose: readonly ILooseLeg[], done: ReadonlySet<number>, motion: () => IAutoMovieStagedMotion | null) =>
-      nextDecision({ staging, timed, cut: timed.cut, motion, leg, finished: finishedSeconds(timed, loose, done) });
+    const decide = (
+      timed: ITimed,
+      loose: readonly ILooseLeg[],
+      done: ReadonlySet<number>,
+      motion: () => IAutoMovieStagedMotion | null,
+    ) =>
+      nextDecision({
+        staging,
+        timed,
+        cut: timed.cut,
+        motion,
+        leg,
+        finished: finishedSeconds(timed, loose, done),
+      });
     const answer: IAutoMovieStagingResult<ILegPlayed> = props.play({
-      staging, reads: reading.reads, passes, leg, state, earlier, open, touched,
+      staging,
+      reads: reading.reads,
+      passes,
+      leg,
+      state,
+      earlier,
+      open,
+      touched,
       ends: ({ timed, movement, loose, done }) => {
-        const runs: readonly ILooseRun[] = [...(opened.get(null)?.opened.loose ?? []), ...loose].flatMap((one) => one.runs);
+        const runs: readonly ILooseRun[] = [...(opened.get(null)?.opened.loose ?? []), ...loose].flatMap(
+          (one) => one.runs,
+        );
         return decide(timed, loose, done, () => write(timed, movement, runs).value).value?.second ?? Infinity;
       },
     });
     if (!answer.success) return { ...answer, value: reading };
     const { played, loose, done, worlds, told } = answer.value;
     const timed: ITimed = { ...answer.value.timed, tracks: played.tracks };
-    const whole: IFinished = joinBehind(opened.get(null) ?? null, timed, leg.second, {
-      movement: played.movement,
-      loose: coursesOfLegs(timed, loose),
-      held: played.held,
-      rounds: played.rounds,
-      assumed: played.assumed,
-      untested: played.checked.untested,
-      told: placeTold(staging, timed, told),
-    });
+    const whole: IFinished = joinBehind(
+      opened.get(null) ?? null,
+      timed,
+      leg.second,
+      {
+        movement: played.movement,
+        loose: coursesOfLegs(timed, loose),
+        held: played.held,
+        rounds: played.rounds,
+        assumed: played.assumed,
+        untested: played.checked.untested,
+        told: placeTold(staging, timed, told),
+      },
+    );
 
     let motion: Written | null = null;
-    const writeWhole = (): Written => (motion ??= write(timed, whole.movement, whole.loose.flatMap(({ runs }) => runs)));
-    const found: ReturnType<typeof nextDecision> = decide(timed, loose, done, () => writeWhole().value);
-    settled.push(...placeTold(staging, timed, findingsOf(found).map((finding) => ({ finding, second: null }))).map(({ finding }) => finding));
+    const writeWhole = (): Written => (motion ??=
+      write(timed, whole.movement, whole.loose.flatMap((
+      { runs },
+    ) => runs)));
+    const found: ReturnType<typeof nextDecision> = decide(
+      timed,
+      loose,
+      done,
+      () => writeWhole().value,
+    );
+    settled.push(
+      ...placeTold(staging, timed, findingsOf(found).map((finding) => ({ finding, second: null }))).map((
+        { finding },
+      ) => finding),
+    );
     const decision: IDecision | null = found.value;
     if (decision === null) {
       const written: Written = writeWhole();
-      if (written.value === null) return { success: false, value: reading, errors: [...findingsOf(written)] };
-      const faults: readonly IPasses.IFinding[] = placeTold(staging, timed, findingsOf(written).map((finding) => ({ finding, second: null }))).map(
+      if (written.value === null)
+        return { success: false, value: reading, errors: [...findingsOf(written)] };
+      const faults: readonly IPasses.IFinding[] = placeTold(staging, timed, findingsOf(written).map((
+        finding,
+      ) => ({ finding, second: null }))).map(
         ({ finding }) => finding,
       );
       const { movement, held, rounds, assumed, untested } = whole;
@@ -161,31 +232,78 @@ export function playLegs(props: {
         success: true,
         value: {
           timed,
-          played: { type: "played", movement, tracks: played.tracks, checked: { ...played.checked, untested }, held, rounds, assumed },
+          played: {
+            type: "played",
+            movement,
+            tracks: played.tracks,
+            checked: { ...played.checked, untested },
+            held,
+            rounds,
+            assumed,
+          },
           loose: whole.loose.flatMap(({ runs }) => runs),
           motion: written.value,
-          findings: distinctFindings([...findingsOf(got), ...settled, ...whole.told.map(({ finding }) => finding), ...faults]),
+          findings: distinctFindings([
+            ...findingsOf(got),
+            ...settled,
+            ...whole.told.map(({ finding }) => finding),
+            ...faults,
+          ]),
         },
       };
     }
 
     const { second } = decision;
-    const finished: IFinished = { ...whole, loose: stopLoose(timed, whole.movement, whole.loose, loose.map(({ request }) => request), second, leg.by) };
-    const stopped: readonly ILooseRun[] = finished.loose.flatMap((course) => course.stopped);
-    const reached: Written = write(timed, { ...whole.movement, pieces: layRuns(whole.movement.pieces, stopped) }, stopped, second);
-    if (reached.value === null) return { success: false, value: reading, errors: [...findingsOf(reached)] };
-    const there: IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> = AutoMovieKinematicsMotionPlaying.state({
-      motion: reached.value, second, side: "left",
+    const finished: IFinished = {
+      ...whole,
+      loose: stopLoose(
+        timed,
+        whole.movement,
+        whole.loose,
+        loose.map(({ request }) => request),
+        second,
+        leg.by,
+      ),
+    };
+    const stopped: readonly ILooseRun[] = finished.loose.flatMap(
+      (course) => course.stopped,
+    );
+    const reached: Written = write(
+      timed,
+      { ...whole.movement, pieces: layRuns(whole.movement.pieces, stopped) },
+      stopped,
+      second,
+    );
+    if (reached.value === null)
+      return { success: false, value: reading, errors: [...findingsOf(reached)] };
+    const there: IAutoMovieStagingResult<IAutoMovieStagedState, IAutoMovieStagedState | null> = AutoMovieKinematicsMotionPlaying.state(
+      {
+        motion: reached.value,
+        second,
+        side: "left",
+      },
+    );
+    if (there.value === null)
+      return { success: false, value: reading, errors: [...findingsOf(there)] };
+    const decided: ReturnType<typeof decideAt> = decideAt({
+      staging,
+      timed,
+      motion: reached.value,
+      decision,
     });
-    if (there.value === null) return { success: false, value: reading, errors: [...findingsOf(there)] };
-    const decided: ReturnType<typeof decideAt> = decideAt({ staging, timed, motion: reached.value, decision });
-    settled.push(...placeTold(staging, timed, findingsOf(decided).map((finding) => ({ finding, second }))).map(({ finding }) => finding));
+    settled.push(
+      ...placeTold(staging, timed, findingsOf(decided).map((finding) => ({ finding, second }))).map((
+        { finding },
+      ) => finding),
+    );
     earlier.push({ leg, timed });
     const left: ReadonlySet<string> = new Set(
       [...timed.steps.entries()].flatMap(([step, { stretches, runs }]) =>
         done.has(step)
           ? []
-          : [...stretches.map(({ body }) => body), ...runs.flatMap(({ request }) => Array.from(bodiesOfRequest(loose[request]!.request)))].map(
+          : [...stretches.map(({ body }) => body), ...runs.flatMap((
+            { request },
+          ) => Array.from(bodiesOfRequest(loose[request]!.request)))].map(
               (body) => timed.staging.bodies[body]!.id,
             ),
       ),
@@ -194,24 +312,73 @@ export function playLegs(props: {
       leg: {
         ...passMoments({ staging, seconds: timed.schedule.seconds, curved: timed.curved, decision, leg }),
         second,
-        by: decision.moments.length === 0 ? null : keys[decision.moments[0]!.moment]!,
+        by: decision.moments.length === 0
+          ? null
+          : keys[decision.moments[0]!.moment]!,
         decided: [...leg.decided, ...decided.value],
         locks: [...leg.locks, ...decision.locks],
       },
       before: {
         staging,
         state: answer.value.state,
-        declared: { timed, finished, open: left, touches: answer.value.state.touches ?? [], state: () => there.value },
-        worlds: new Map([...worlds].map(([name, world]) => [name, endWorld(world, opened.get(name) ?? null, second, leg.second, leg.by, write)])),
+        declared: {
+          timed,
+          finished,
+          open: left,
+          touches: answer.value.state.touches ?? [],
+          state: () => there.value,
+        },
+        worlds: new Map(
+          [...worlds].map(([name, world]) => [
+            name,
+            endWorld(
+              world,
+              opened.get(name) ?? null,
+              second,
+              leg.second,
+              leg.by,
+              write,
+            ),
+          ]),
+        ),
       },
     };
 
     /** The movement from which a world goes on, or `undefined` when nobody has played it. */
-    function endedOf(world: string | null, { staging: from, declared, worlds: known }: IBefore): IEndedLeg | undefined {
+    function endedOf(
+      world: string | null,
+      { staging: from, declared, worlds: known }: IBefore,
+    ): IEndedLeg | undefined {
       if (world === null) return declared;
-      const name: string | null | undefined = earlierWorld({ world, worlds: [...known.keys()], before: from, after: staging });
-      return name === undefined ? undefined : name === null ? declared : known.get(name);
+      const name: string | null | undefined = earlierWorld({
+        world,
+        worlds: [...known.keys()],
+        before: from,
+        after: staging,
+      });
+      return name === undefined
+        ? undefined
+        : name === null
+          ? declared
+          : known.get(name);
     }
   }
 
 }
+
+/** What one leg leaves to the next one. */
+interface IBefore {
+  /** The reading in whose numbers it was played. */
+  readonly staging: ILegRead["staging"];
+
+  /** What its rounds have found. */
+  readonly state: IPassState;
+
+  /** The declared movement at its end. */
+  readonly declared: IEndedLeg;
+
+  /** The movements that lack some statements, by their names. */
+  readonly worlds: ReadonlyMap<string, IEndedLeg>;
+}
+
+type Written = IAutoMovieStagingResult<IAutoMovieStagedMotion, IAutoMovieStagedMotion | null>;

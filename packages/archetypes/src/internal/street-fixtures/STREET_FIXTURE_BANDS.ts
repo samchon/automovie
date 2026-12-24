@@ -3,13 +3,13 @@ import type { IAutoMovieModelBand } from "@automovie/interface";
 import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/structure/AutoMovieArchetypeStreetFixture";
 import { AutoMovieArchetypeBand } from "../../models/core/AutoMovieArchetypeBand";
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import { FIRE_HYDRANT_BORES } from "./FIRE_HYDRANT_BORES";
 import { STREET_FIXTURE_BOLLARD } from "./STREET_FIXTURE_BOLLARD";
 import { STREET_FIXTURE_DARLING } from "./STREET_FIXTURE_DARLING";
 import { STREET_FIXTURE_POST } from "./STREET_FIXTURE_POST";
 import { STREET_FIXTURE_SIGN } from "./STREET_FIXTURE_SIGN";
 import { STREET_FIXTURE_STERNBERG } from "./STREET_FIXTURE_STERNBERG";
 import { STREET_FIXTURE_WAVE } from "./STREET_FIXTURE_WAVE";
-import { FIRE_HYDRANT_BORES } from "./FIRE_HYDRANT_BORES";
 
 /** The hydrant whose nozzle and nut sizes were read, another than the one whose reaches were. */
 const MUELLER: string =

@@ -13,6 +13,7 @@ export function holderLink(
   relation: number,
 ): { readonly body: number; readonly link: number } | null {
   for (const frame of staging.statements[relation]!.frames.slice(0, 2))
-    if (frame.type === "fixed" && frame.body !== body) return { body: frame.body, link: frame.link };
+    if (frame.type === "fixed" && frame.body !== body)
+      return { body: frame.body, link: frame.link };
   return null;
 }

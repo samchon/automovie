@@ -21,15 +21,25 @@ export function buildHumanMouthPieces(
   const jaw = (name: "upper" | "lower"): IHumanMouthPiece[] => {
     const right: IAutoMovieHumanToothPlacement[] =
       teeth.filter((tooth): boolean => tooth.jaw === name && tooth.neck[2] > 0);
-    const crowns: IHumanMouthPiece = { name: `mouth.teeth.${name}`, positions: [], indices: [] };
+    const crowns: IHumanMouthPiece = {
+      name: `mouth.teeth.${name}`,
+      positions: [],
+      indices: [],
+    };
     for (const tooth of right) {
-      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(sketchHumanTooth(tooth));
+      const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
+        sketchHumanTooth(tooth),
+      );
       append(crowns, mesh, false);
       append(crowns, mesh, true);
     }
     return [crowns, loft(`mouth.gum.${name}`, sketchHumanGum(right))];
   };
-  return [...jaw("upper"), ...jaw("lower"), loft("mouth.tongue", sketchHumanTongue(tongue))];
+  return [
+    ...jaw("upper"),
+    ...jaw("lower"),
+    loft("mouth.tongue", sketchHumanTongue(tongue)),
+  ];
 }
 
 interface IHumanMouthPiece {
@@ -38,9 +48,21 @@ interface IHumanMouthPiece {
   indices: number[];
 }
 
-function loft(name: string, sketch: AutoMovieGeometryLoftAssembly.ISketch): IHumanMouthPiece {
+function loft(
+  name: string,
+  sketch: AutoMovieGeometryLoftAssembly.ISketch,
+): IHumanMouthPiece {
   const piece: IHumanMouthPiece = { name, positions: [], indices: [] };
-  append(piece, AutoMovieGeometryLoftAssembly.mesh({ type: "part", name, sketch, mirrored: false }), false);
+  append(
+    piece,
+    AutoMovieGeometryLoftAssembly.mesh({
+      type: "part",
+      name,
+      sketch,
+      mirrored: false,
+    }),
+    false,
+  );
   return piece;
 }
 
@@ -55,6 +77,10 @@ function append(
     );
   for (let i: number = 0; i < indices.length; i += 3) {
     const [b, c]: [number, number] = reflected ? [2, 1] : [1, 2];
-    piece.indices.push(base + indices[i]!, base + indices[i + b]!, base + indices[i + c]!);
+    piece.indices.push(
+      base + indices[i]!,
+      base + indices[i + b]!,
+      base + indices[i + c]!,
+    );
   }
 }

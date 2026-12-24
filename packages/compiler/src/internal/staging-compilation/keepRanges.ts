@@ -28,8 +28,14 @@ export function keepRanges(
         const { least, most } = rig.coordinates[coordinate]!;
         const reading: Int32Array = reads.bodies[one.body]!.coordinates[coordinate]!;
         const isRead = (second: number): boolean =>
-          activeAt(staging, schedule.seconds, second).some((statement) => reading.includes(statement));
-        const slack: number = AutoMovieKinematicsCoordinateTolerance.allowance({ rig, coordinate, tolerance: staging.staging.tolerance });
+          activeAt(staging, schedule.seconds, second).some((statement) =>
+            reading.includes(statement),
+          );
+        const slack: number = AutoMovieKinematicsCoordinateTolerance.allowance({
+          rig,
+          coordinate,
+          tolerance: staging.staging.tolerance,
+        });
         return keepRange(curve, least, most, isRead, slack);
       },
     );

@@ -1,4 +1,7 @@
-import type { IAutoMovieBodyMeasure, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieBodyMeasure,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 

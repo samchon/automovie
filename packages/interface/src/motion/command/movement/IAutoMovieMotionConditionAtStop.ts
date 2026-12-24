@@ -2,8 +2,10 @@ import type { IAutoMovieMotionConditionStanding } from "./IAutoMovieMotionCondit
 import type { IAutoMovieMotionStops } from "./IAutoMovieMotionStops";
 
 /** Require the stop coordinate and all its engaged followers to stand still. */
-export interface IAutoMovieMotionConditionAtStop
-  extends Pick<IAutoMovieMotionConditionStanding, "subject" | "from" | "to"> {
+export interface IAutoMovieMotionConditionAtStop extends Pick<
+  IAutoMovieMotionConditionStanding,
+  "subject" | "from" | "to"
+> {
   readonly type: "at-stop";
   readonly stops: IAutoMovieMotionStops;
   /**

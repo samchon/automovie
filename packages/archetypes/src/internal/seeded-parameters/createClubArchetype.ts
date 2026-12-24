@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeClub } from "../../models/weapons/AutoMovieArchetypeClub";
 import { createBaseballBatArchetype } from "../stage-prop-geometry/createBaseballBatArchetype";
 import { createPracticeBatonArchetype } from "../stage-prop-geometry/createPracticeBatonArchetype";

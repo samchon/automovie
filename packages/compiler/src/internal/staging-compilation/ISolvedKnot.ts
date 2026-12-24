@@ -1,4 +1,8 @@
-import type { IAutoMovieQuantity, IAutoMovieResolvedPart, IAutoMovieResolvedPose } from "@automovie/interface";
+import type {
+  IAutoMovieQuantity,
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedPose,
+} from "@automovie/interface";
 import type { AutoMovieKinematicsPoseSolve } from "@automovie/kinematics";
 
 /** A second whose pose was solved. */

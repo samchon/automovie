@@ -14,9 +14,6 @@ import { repeated } from "./repeated";
 
 const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
 
-type Length = IAutoMovieMotionHumanPhases.Length;
-type Beat = IHandPhrase.IBeat;
-
 /**
  * Lay a carriage over a length somebody else decides, such as that of a walk.
  *
@@ -30,7 +27,10 @@ type Beat = IHandPhrase.IBeat;
  * @todo Waits for consecutive attitudes that the compiler blends. Then the carriage and
  *   each moment in it are stated by themselves over the length of the movement.
  */
-export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.IPhrase {
+export function carriedAttitude(
+  whole: Length,
+  carriage: ICarriage,
+): handPhrase.IPhrase {
   const { hands = [], digits = {}, swings = [], moments = [], settle, release, ...body } = carriage;
   let left: Length = whole;
   /** Cut the next seconds out of what is left of the whole. */
@@ -42,12 +42,21 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
   const beats: Beat[] = [{ name: "carried", hands, approach: cut(settle) }];
   const passing: IAutoMovieMotionHumanOperand<string>[] = [];
   const names: Record<string, string> = {};
-  for (const { name, after, rise, hold, fall, hands: busy = [], strokes, swings: passed = [], ...moved } of moments) {
-    const kept = hands.filter(({ side }) => busy.some((hand) => hand.side === side));
-    const free = busy.filter(({ side }) => !hands.some((hand) => hand.side === side));
+  for (
+    const { name, after, rise, hold, fall, hands: busy = [], strokes, swings: passed = [], ...moved } of
+    moments
+  ) {
+    const kept = hands.filter(({ side }) =>
+      busy.some((hand) => hand.side === side),
+    );
+    const free = busy.filter(
+      ({ side }) => !hands.some((hand) => hand.side === side),
+    );
     beats.push({ name, hands: [], approach: cut(after) });
     const held: Beat = {
-      name: `${name}Held`, hands: busy.filter((hand) => !free.includes(hand)), approach: cut(rise),
+      name: `${name}Held`,
+      hands: busy.filter((hand) => !free.includes(hand)),
+      approach: cut(rise),
     };
     if (strokes === undefined)
       beats.push(held, { name: `${name}Leave`, hands: [], approach: cut(hold) });
@@ -91,3 +100,6 @@ export function carriedAttitude(whole: Length, carriage: ICarriage): handPhrase.
     ],
   };
 }
+type Length = IAutoMovieMotionHumanPhases.Length;
+
+type Beat = IHandPhrase.IBeat;

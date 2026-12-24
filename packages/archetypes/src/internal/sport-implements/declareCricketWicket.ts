@@ -79,7 +79,11 @@ export function declareCricketWicket(
           { name: "leftBail", sign: -1, from: "leftStump", to: "middleStump" },
           { name: "rightBail", sign: 1, from: "middleStump", to: "rightStump" },
         ] as const);
-  const seat = (from: string, to: string, x: Measure): Node<IAutoMovieModelAnchor> => ({
+  const seat = (
+    from: string,
+    to: string,
+    x: Measure,
+  ): Node<IAutoMovieModelAnchor> => ({
     part: from,
     align: { y: "max" },
     spread: {
@@ -135,7 +139,9 @@ export function declareCricketWicket(
           }),
         ),
       ]),
-      ...bails.flatMap(({ name, sign, from, to }): Node<IAutoMovieModelElement>[] => [
+      ...bails.flatMap((
+        { name, sign, from, to },
+      ): Node<IAutoMovieModelElement>[] => [
         {
           id: name,
           color: ASH,
@@ -166,14 +172,18 @@ export function declareCricketWicket(
     ),
     sites: touching([
       ...stumps.map(
-        ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
+        (
+          { name },
+        ): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
           kind: "socket",
           at: { part: name },
         }),
       ),
       ...bails.map(
-        ({ name }): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
+        (
+          { name },
+        ): Node<IAutoMovieModelSite<AutoMovieArchetypeCricketWicket.Affordance>> => ({
           id: name,
           kind: "socket",
           at: { part: name },

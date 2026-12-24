@@ -5,11 +5,6 @@ import type { IWayCurve } from "./IWayCurve";
 import { evaluateBeamKernel } from "./evaluateBeamKernel";
 import { loadBeam } from "./loadBeam";
 
-/** Share of what is asked below which a miss is rounding. */
-const ROUNDING: number = 1e-9;
-/** Share of its own stiffness below which a condition says nothing beside those that hold. */
-const DEPENDENT: number = 1e-12;
-
 /**
  * Find the departures of least squared second derivative, weighted by their costs, that
  * meet all conditions and have value and rate 0 at both ends.
@@ -24,9 +19,15 @@ const DEPENDENT: number = 1e-12;
  * @param ease One over the cost of each freedom.
  * @returns The curve, or `null` when the conditions stand against each other.
  */
-export function solveLeastCurve(conditions: readonly IWayCondition[], ease: Float64Array): IWayCurve | null {
+export function solveLeastCurve(
+  conditions: readonly IWayCondition[],
+  ease: Float64Array,
+): IWayCurve | null {
   const gram: readonly (readonly number[])[] = conditions.map((one) =>
-    conditions.map((other) => one.slope.reduce((sum, slope, k) => sum + slope * other.slope[k]! * ease[k]!, 0) * evaluateBeamKernel(one.share, other.share)));
+    conditions.map(
+      (other) => one.slope.reduce((sum, slope, k) => sum + slope * other.slope[k]! * ease[k]!, 0) * evaluateBeamKernel(one.share, other.share),
+    ),
+  );
   const held: number[] = [];
   const forces: number[] = [];
   let measure: number = 0;
@@ -34,7 +35,10 @@ export function solveLeastCurve(conditions: readonly IWayCondition[], ease: Floa
     const next: number = dearest();
     if (next === -1) return loadBeam(conditions, held, forces, ease, measure);
     if (!hold(next)) return null;
-    const grown: number = held.reduce((sum, index, k) => sum + forces[k]! * conditions[index]!.least, 0);
+    const grown: number = held.reduce(
+      (sum, index, k) => sum + forces[k]! * conditions[index]!.least,
+      0,
+    );
     if (!(grown > measure)) return null;
     measure = grown;
   }
@@ -57,7 +61,10 @@ export function solveLeastCurve(conditions: readonly IWayCondition[], ease: Floa
   }
 
   function reach(index: number): number {
-    return held.reduce((sum, other, k) => sum + forces[k]! * gram[index]![other]!, 0);
+    return held.reduce(
+      (sum, other, k) => sum + forces[k]! * gram[index]![other]!,
+      0,
+    );
   }
 
   /** Raise the force of one condition until it holds, or find that nothing lets it hold. */
@@ -66,13 +73,18 @@ export function solveLeastCurve(conditions: readonly IWayCondition[], ease: Floa
     let missed: number = conditions[next]!.least - reach(next);
     let force: number = 0;
     for (;;) {
-      const follow: readonly number[] | null = held.length === 0 ? [] : AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(
-        held.map((one) => held.map((other) => gram[one]![other]!)),
-        held.map((one) => gram[one]![next]!),
-      );
+      const follow: readonly number[] | null = held.length === 0
+        ? []
+        : AutoMovieGeometryDenseLinearAlgebraOperations.solveDenseSystem(
+            held.map((one) => held.map((other) => gram[one]![other]!)),
+            held.map((one) => gram[one]![next]!),
+          );
       if (follow === null) return false;
-      const stiffness: number = own - follow.reduce((sum, part, k) => sum + part * gram[next]![held[k]!]!, 0);
-      const whole: number = stiffness > DEPENDENT * own ? missed / stiffness : Infinity;
+      const stiffness: number = own -
+        follow.reduce((sum, part, k) => sum + part * gram[next]![held[k]!]!, 0);
+      const whole: number = stiffness > DEPENDENT * own
+        ? missed / stiffness
+        : Infinity;
       let step: number = whole;
       let leaving: number = -1;
       for (const [k, part] of follow.entries()) {
@@ -94,3 +106,8 @@ export function solveLeastCurve(conditions: readonly IWayCondition[], ease: Floa
     }
   }
 }
+/** Share of what is asked below which a miss is rounding. */
+const ROUNDING: number = 1e-9;
+
+/** Share of its own stiffness below which a condition says nothing beside those that hold. */
+const DEPENDENT: number = 1e-12;

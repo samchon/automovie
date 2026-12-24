@@ -46,7 +46,9 @@ export namespace AutoMovieMotionSnake {
    *
    * @see {@link https://doi.org/10.1186/s40638-014-0003-6 | Hirose's serpenoid curve in Rezapour et al. (2014)}
    */
-  export function serpentine(props: ISerpentine): IAutoMovieMotionMovementEntity {
+  export function serpentine(
+    props: ISerpentine,
+  ): IAutoMovieMotionMovementEntity {
     const { winding, bias, ...wave } = props;
     return {
       type: "entity",
@@ -55,7 +57,11 @@ export namespace AutoMovieMotionSnake {
           type: "wave",
           ...wave,
           plane: { x: 1, y: 0, z: 0 },
-          shape: { type: "serpenoid", winding, ...(bias === undefined ? {} : { bias }) },
+          shape: {
+            type: "serpenoid",
+            winding,
+            ...(bias === undefined ? {} : { bias }),
+          },
         },
       ],
     };
@@ -78,7 +84,9 @@ export namespace AutoMovieMotionSnake {
     const { model, hinges, placement, start, end, winding, bias, ...wave } = props;
     const plane = { x: 1, y: 0, z: 0 };
     const shape: IAutoMovieMotionWaveSerpenoid = {
-      type: "serpenoid", winding, ...(bias === undefined ? {} : { bias }),
+      type: "serpenoid",
+      winding,
+      ...(bias === undefined ? {} : { bias }),
     };
     return {
       type: "entity",

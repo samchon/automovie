@@ -38,7 +38,11 @@ export function prepareGarmentIncrement(props: {
   const free: Float64Array = new Float64Array(size);
   const elastic: Float64Array = new Float64Array(size);
   const block: Float64Array = new Float64Array(9);
-  const addElastic = (row: number, column: number, values: Float64Array): void => {
+  const addElastic = (
+    row: number,
+    column: number,
+    values: Float64Array,
+  ): void => {
     for (let i: number = 0; i < 9; ++i) block[i] = square * values[i]!;
     add(row, column, block);
   };
@@ -64,7 +68,8 @@ export function prepareGarmentIncrement(props: {
         gradient[b + 2] = square * elastic[b + 2]! + m * (cloth[b + 2]! - free[b + 2]!);
       }
       for (const term of terms) term.force(gradient);
-      for (let p: number = 0; p < count; ++p) if (still[p]) gradient.fill(0, 3 * p, 3 * p + 3);
+      for (let p: number = 0; p < count; ++p)
+        if (still[p]) gradient.fill(0, 3 * p, 3 * p + 3);
       return true;
     },
     stiffen: (terms, relaxing): void => {

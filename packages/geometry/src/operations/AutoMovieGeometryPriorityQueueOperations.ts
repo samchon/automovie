@@ -1,5 +1,5 @@
-import { createBinaryMinHeap as internalCreateBinaryMinHeap } from "../internal/priority-queue/createBinaryMinHeap";
 import type { IBinaryMinHeap as internalIBinaryMinHeap } from "../internal/priority-queue/IBinaryMinHeap";
+import { createBinaryMinHeap as internalCreateBinaryMinHeap } from "../internal/priority-queue/createBinaryMinHeap";
 
 /** Shared priority queue operations. */
 export namespace AutoMovieGeometryPriorityQueueOperations {

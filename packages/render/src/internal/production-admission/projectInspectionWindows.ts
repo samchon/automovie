@@ -19,7 +19,9 @@ export function projectInspectionWindows(
   errors: IAutoMovieCompilerFinding[];
 } {
   const errors: IAutoMovieCompilerFinding[] = [];
-  function project(interval: IAutoMovieMotionInterval): IAutoMovieProductionReader.IProjection | null {
+  function project(
+    interval: IAutoMovieMotionInterval,
+  ): IAutoMovieProductionReader.IProjection | null {
     if (!play)
       return { ...interval, source: interval, endInclusive: interval.end === source.interval.end };
     const result = play.production.project(play.entryId, interval);

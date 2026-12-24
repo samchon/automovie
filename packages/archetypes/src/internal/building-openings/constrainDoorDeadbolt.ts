@@ -4,21 +4,6 @@ import type { AutoMovieArchetypeDoor } from "../../models/architecture/building/
 import type { CreateDoorMeasuresHardware } from "./CreateDoorMeasuresHardware";
 import type { DoorDrawDimension } from "./DoorDrawDimension";
 
-type Terms = IAutoMovieModelConstraint<DoorDrawDimension>["terms"];
-
-/** What a thumbturn clears below it, above the hardware's own height. */
-const below = ({
-  bar,
-  plate,
-  pull,
-}: AutoMovieArchetypeDoor.IBuild): Readonly<
-  Record<CreateDoorMeasuresHardware, { terms: Terms; minimum: number }>
-> => ({
-  lever: { terms: {}, minimum: bar },
-  knob: { terms: { grip: -0.5 }, minimum: 0 },
-  plate: { terms: {}, minimum: plate.y + plate.height / 2 - pull.y },
-});
-
 /**
  * The room a deadbolt's thumbturn sweeps: clear of the hardware below it, under
  * the top edge and inside the latch edge, beyond which the jamb stands.
@@ -62,3 +47,18 @@ export function constrainDoorDeadbolt(
     },
   ];
 }
+
+type Terms = IAutoMovieModelConstraint<DoorDrawDimension>["terms"];
+
+/** What a thumbturn clears below it, above the hardware's own height. */
+const below = ({
+  bar,
+  plate,
+  pull,
+}: AutoMovieArchetypeDoor.IBuild): Readonly<
+  Record<CreateDoorMeasuresHardware, { terms: Terms; minimum: number }>
+> => ({
+  lever: { terms: {}, minimum: bar },
+  knob: { terms: { grip: -0.5 }, minimum: 0 },
+  plate: { terms: {}, minimum: plate.y + plate.height / 2 - pull.y },
+});

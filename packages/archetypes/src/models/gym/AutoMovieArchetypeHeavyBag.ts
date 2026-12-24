@@ -69,7 +69,10 @@ export namespace AutoMovieArchetypeHeavyBag {
   > = HEAVY_BAG_UNITS;
 
   /** Measurements of the installed apparatus. */
-  export interface IParams extends Record<"height" | "diameter" | "mass", number> {
+  export interface IParams extends Record<
+    "height" | "diameter" | "mass",
+    number
+  > {
     location: IAutoMovieCompilerLocation;
 
     /** The chain it hangs on; hung straight from its top when absent. */

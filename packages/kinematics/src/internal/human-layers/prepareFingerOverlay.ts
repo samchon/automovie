@@ -1,12 +1,15 @@
-import { AutoMovieHumanDefaultHumanoidRom as Rom, AutoMovieHumanoidRestFrame as Rest } from "@automovie/human";
+import {
+  AutoMovieHumanoidRestFrame as Rest,
+  AutoMovieHumanDefaultHumanoidRom as Rom,
+} from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
-  AutoMovieMotionHumanFingerJoint as Joint,
   IAutoMovieCompilerFinding,
   IAutoMovieJointPose,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  AutoMovieMotionHumanFingerJoint as Joint,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { ApplyGoals } from "../human-action/ApplyGoals";
@@ -17,11 +20,6 @@ import { layJoints } from "./layJoints";
 import { prepareEnvelope } from "./prepareEnvelope";
 
 const AXES = ["flexion", "abduction", "twist"] as const;
-
-interface IOverlay extends prepareEnvelope.IOutput {
-  readonly weight: number;
-  readonly joints: ReadonlyMap<Bone, readonly [number, number, number]>;
-}
 
 /**
  * Prepare the finger shapes that actions lay over a hand, whatever the body and
@@ -48,7 +46,10 @@ export function prepareFingerOverlay(
     const { start, end } = shown.value;
     const rig = rigs.get(performer);
     const joints: Map<Bone, readonly [number, number, number]> = new Map();
-    for (const [joint, angles] of Object.entries(stated) as [Joint, readonly [number, number, number]][]) {
+    for (
+      const [joint, angles] of
+      Object.entries(stated) as [Joint, readonly [number, number, number]][]
+    ) {
       const bone: Bone = `${side}${joint}`;
       const item = rig?.skeleton?.bones.find((other) => other.bone === bone);
       if (!item)
@@ -58,7 +59,10 @@ export function prepareFingerOverlay(
       for (const [k, axis] of AXES.entries()) {
         const range = limits?.[axis];
         const angle: number = angles[k]!;
-        if (limits && !(range ? angle >= range.min && angle <= range.max : angle === 0))
+        if (
+          limits &&
+          !(range ? angle >= range.min && angle <= range.max : angle === 0)
+        )
           return motionFailure("motion.hand", "range", angle, "a joint angle within its clinical range",
             `The shape of ${action} turns "${bone}" of ${performer} by ${angle} degrees of ${axis}.`, [action, side, joint, axis]);
       }
@@ -71,7 +75,9 @@ export function prepareFingerOverlay(
         `The ${side} hand of ${performer} has a ${hold.kind} of ${hold.action} while ${action} shapes its fingers.`,
         [action, side]);
     const others: IOverlay[] = overlays.get(performer) ?? [];
-    const shared: Bone | undefined = [...joints.keys()].find((bone) => others.some((other) =>
+    const shared: Bone | undefined = [...joints.keys()].find((bone) => others.some((
+      other,
+    ) =>
       other.joints.has(bone) && other.start < end && start < other.end));
     if (shared)
       return motionFailure("motion.hand", "conflict", shared, "one shape per finger joint at a time",
@@ -80,23 +86,39 @@ export function prepareFingerOverlay(
     overlays.set(performer, others);
   }
 
-  function apply(instant: Reader.IInstant, subject: Reader.ISubject): ReturnType<ApplyGoals> {
+  function apply(
+    instant: Reader.IInstant,
+    subject: Reader.ISubject,
+  ): ReturnType<ApplyGoals> {
     const second: number = instant.filmSecond;
     const laid: Map<Bone, IAutoMovieJointPose> = new Map();
     for (const { at, weight, joints } of overlays.get(subject.id) ?? []) {
       const share: number = weight * at(second);
       if (share > 0) for (const [bone, angles] of joints) {
-        const beneath: IAutoMovieJointPose | undefined = subject.motion?.pose.joints.find((joint) => joint.bone === bone);
+        const beneath: IAutoMovieJointPose | undefined = subject.motion?.pose.joints.find(
+          (joint) => joint.bone === bone,
+        );
         const [flexion, abduction, twist] = AXES.map((axis, k) => {
           const from: number = beneath?.[axis] ?? Rest[bone]?.[axis]?.neutral ?? 0;
           return from + share * (angles[k]! - from);
         });
-        laid.set(bone, { bone, flexion: flexion!, abduction: abduction!, twist: twist! });
+        laid.set(bone, {
+          bone,
+          flexion: flexion!,
+          abduction: abduction!,
+          twist: twist!,
+        });
       }
     }
-    return { success: true, value: layJoints(subject, rigs.get(subject.id), laid) };
+    return {
+      success: true,
+      value: layJoints(subject, rigs.get(subject.id), laid),
+    };
   }
-  return { success: true, value: { performers: [...overlays.keys()], consumed, apply } };
+  return {
+    success: true,
+    value: { performers: [...overlays.keys()], consumed, apply },
+  };
 }
 
 export namespace prepareFingerOverlay {
@@ -114,4 +136,9 @@ export namespace prepareFingerOverlay {
     readonly consumed: ReadonlySet<IHumanAction.Part>;
     readonly apply: ApplyGoals;
   }
+}
+
+interface IOverlay extends prepareEnvelope.IOutput {
+  readonly weight: number;
+  readonly joints: ReadonlyMap<Bone, readonly [number, number, number]>;
 }

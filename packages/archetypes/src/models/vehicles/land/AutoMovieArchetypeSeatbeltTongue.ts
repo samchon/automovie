@@ -83,7 +83,9 @@ export namespace AutoMovieArchetypeSeatbeltTongue {
 
   /** Source location, optional scene ID and the measurements. */
   export interface IParams
-    extends Record<StatedDimension, number>, Partial<Record<PlateDimension, number>> {
+    extends
+      Record<StatedDimension, number>,
+      Partial<Record<PlateDimension, number>> {
     /** Source position of the authored model declaration. */
     location: IAutoMovieCompilerLocation;
 

@@ -9,7 +9,8 @@ import type { IContactCurves } from "./IContactCurves";
  * In world axes a point `p` of it goes to `turns p + moves`. How it slides and what it passes on
  * at one second is known where it was placed at one, and else its curves alone.
  */
-export interface ILevelContact extends AutoMovieKinematicsMassSupport.IContact, IContactCurves {
+export interface ILevelContact
+  extends AutoMovieKinematicsMassSupport.IContact, IContactCurves {
   /** Shift in world axes from its place at the begin of the phase, or `null` at rest. */
   readonly moves: IAutoMovieStagedCurve | null;
 

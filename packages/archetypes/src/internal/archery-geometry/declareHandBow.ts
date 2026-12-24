@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieModelDeclaration,
   IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
   IAutoMovieModelElement,
   IAutoMovieModelJoint,
@@ -46,10 +46,19 @@ export function declareHandBow(
     : ({ operator: "*", left: build.brace, right: length } as const);
   const radius = { operator: "*", left: 0.5, right: depth } as const;
   const string = { operator: "+", left: radius, right: brace } as const;
-  const hinge = longbow ? 0
+  const hinge = longbow
+    ? 0
     : { operator: "*", left: 0.5, right: { dimension: "riserLength" } } as const;
-  const riser = { operator: "*", left: 0.5 * build.riser, right: depth } as const;
-  const draw = { operator: "-", left: build.drawLength, right: string } as const;
+  const riser = {
+    operator: "*",
+    left: 0.5 * build.riser,
+    right: depth,
+  } as const;
+  const draw = {
+    operator: "-",
+    left: build.drawLength,
+    right: string,
+  } as const;
   const tip = { operator: "*", left: 0.5, right: length } as const;
   const wood = longbow ? ({ surface: "wood" } as const) : {};
   const lowerHinge = { operator: "*", left: -1, right: hinge } as const;
@@ -82,7 +91,9 @@ export function declareHandBow(
             },
           ] as const)),
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           color: build.limbColor,
           ...wood,
@@ -130,7 +141,9 @@ export function declareHandBow(
         rides: null,
       },
       ...limbs.map(
-        (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
+        (
+          limb,
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelJoint<AutoMovieArchetypeBow.Affordance>, AutoMovieArchetypeBow.Dimension> => ({
           id: limb.id,
           kind: "hinge",
           at: {
@@ -147,7 +160,9 @@ export function declareHandBow(
       ),
     ],
     lines: limbs.map(
-      (limb): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
+      (
+        limb,
+      ): IAutoMovieModelDeclaration.INode<IAutoMovieModelLine, AutoMovieArchetypeBow.Dimension> => ({
         id: limb.line,
         color: build.stringColor,
         radius: build.string,

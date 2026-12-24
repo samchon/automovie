@@ -25,8 +25,13 @@ export function meetTurn(
   const first: number = after.step.times[1]!;
   const most: number = Math.min(stated, (first / (1 - first)) * after.seconds);
   // Behind the least share the end of the movement would still go on when the next is fastest.
-  const tail: number = after.step.peak * after.seconds - (1 - after.step.peak) * most;
-  const least: number = Math.max(before.step.times[2]!, before.seconds / (before.seconds + tail));
+  const tail: number = after.step.peak * after.seconds -
+    (1 -
+    after.step.peak) * most;
+  const least: number = Math.max(
+    before.step.times[2]!,
+    before.seconds / (before.seconds + tail),
+  );
 
   const leaving = (share: number): number => {
     const [done, rate] = readTerm(before.step, share, "left");
@@ -35,7 +40,10 @@ export function meetTurn(
   const [met] = readTerm(after.step, after.share, "left");
   const coming = (lead: number): number => {
     const whole: number = (after.seconds + lead) / after.share;
-    return (after.size * readTerm(after.step, lead / whole, "left")[1]) / met / whole;
+    return (after.size *
+      readTerm(after.step, lead / whole, "left")[1]) /
+      met /
+      whole;
   };
   if (coming(most) <= leaving(least))
     return {
@@ -44,6 +52,11 @@ export function meetTurn(
     };
   return {
     share: least,
-    lead: AutoMovieGeometryMath.bracketedBisection((lead) => coming(lead) < leaving(least), 0, most, 1e-13 * after.seconds),
+    lead: AutoMovieGeometryMath.bracketedBisection(
+      (lead) => coming(lead) < leaving(least),
+      0,
+      most,
+      1e-13 * after.seconds,
+    ),
   };
 }

@@ -1,4 +1,7 @@
-import type { IAutoMovieCompilerSelection, IAutoMovieDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerSelection,
+  IAutoMovieDeclaration,
+} from "@automovie/interface";
 
 /**
  * Which declaration is read: its type, its id and the declarations that hold it.

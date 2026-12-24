@@ -22,11 +22,23 @@ export function guitarLaws({
   IAutoMovieModelOption<AutoMovieArchetypeInstrument.Dimension>["laws"]
 > {
   return {
-    guitarNeckReach: { type: "octave", length: "scale", step: joint, octave: 12 },
-    guitarBoardLength: { type: "octave", length: "scale", step: frets + 1, octave: 12 },
+    guitarNeckReach: {
+      type: "octave",
+      length: "scale",
+      step: joint,
+      octave: 12,
+    },
+    guitarBoardLength: {
+      type: "octave",
+      length: "scale",
+      step: frets + 1,
+      octave: 12,
+    },
     guitarFirstFret: { type: "octave", length: "scale", step: 1, octave: 12 },
     guitarFingerboardLength: {
-      operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarNeckReach" },
+      operator: "-",
+      left: { dimension: "scale" },
+      right: { dimension: "guitarNeckReach" },
     },
     guitarFingerboardMidWidth: {
       operator: "+",
@@ -34,22 +46,34 @@ export function guitarLaws({
       right: {
         operator: "*",
         left: {
-          operator: "/", left: { dimension: "guitarNeckReach" }, right: { dimension: "scale" },
+          operator: "/",
+          left: { dimension: "guitarNeckReach" },
+          right: { dimension: "scale" },
         },
         right: {
           operator: "/",
           left: {
             operator: "-",
             left: { dimension: "saddle" },
-            right: { operator: "*", left: { dimension: "nut" }, right: strings.span },
+            right: {
+              operator: "*",
+              left: { dimension: "nut" },
+              right: strings.span,
+            },
           },
           right: 2,
         },
       },
     },
-    guitarFretStart: { operator: "/", left: { dimension: "guitarFirstFret" }, right: 2 },
+    guitarFretStart: {
+      operator: "/",
+      left: { dimension: "guitarFirstFret" },
+      right: 2,
+    },
     guitarFretSpan: {
-      operator: "-", left: { dimension: "scale" }, right: { dimension: "guitarFretStart" },
+      operator: "-",
+      left: { dimension: "scale" },
+      right: { dimension: "guitarFretStart" },
     },
   };
 }

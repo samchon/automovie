@@ -1,5 +1,14 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { IAutoMovieFilmView, IAutoMovieQuaternion, IAutoMovieResolvedCamera, IAutoMovieShotSingle, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieFilmView,
+  IAutoMovieQuaternion,
+  IAutoMovieResolvedCamera,
+  IAutoMovieShotSingle,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { ISingleGate } from "./ISingleGate";
 import { aimRotation } from "./aimRotation";
@@ -20,15 +29,32 @@ export function prepareSingle(
     z: -p.near,
   };
   const origin: IAutoMovieResolvedCamera = {
-    position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 },
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
   };
-  const rotation: IAutoMovieQuaternion | null = aimRotation(origin,
-    AutoMovieGeometryVector3.scale(bearing, -1), ray, up);
+  const rotation: IAutoMovieQuaternion | null = aimRotation(
+    origin,
+    AutoMovieGeometryVector3.scale(bearing, -1),
+    ray,
+    up,
+  );
   if (!rotation) return null;
   const upper: number = (p.top - top * height) / p.near;
   const lower: number = (p.top - bottom * height) / p.near;
   const centre: number = ray.x / p.near;
   // Own-arithmetic overflow check on near-plane slope divisions.
-  if (upper <= lower || Math.abs(upper) === Infinity || Math.abs(lower) === Infinity || Math.abs(centre) === Infinity) return null;
-  return { rotation, inverse: AutoMovieGeometryQuaternion.inverse(rotation), upper, lower, centre };
+  if (
+    upper <= lower ||
+    Math.abs(upper) === Infinity ||
+    Math.abs(lower) === Infinity ||
+    Math.abs(centre) === Infinity
+  )
+    return null;
+  return {
+    rotation,
+    inverse: AutoMovieGeometryQuaternion.inverse(rotation),
+    upper,
+    lower,
+    centre,
+  };
 }

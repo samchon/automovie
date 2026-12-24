@@ -12,9 +12,12 @@ import type { IFaceDesign } from "./IFaceDesign";
 export const HM08_FACE_DESIGN: IFaceDesign = {
   seed: "face-v1",
   modifiers: [
-    "eyes/l-eye-scale", "eyes/r-eye-scale",
-    "mouth/mouth-scale-horiz", "mouth/mouth-lowerlip-height",
-    "nose/nose-scale-vert", "nose/nose-scale-depth",
+    "eyes/l-eye-scale",
+    "eyes/r-eye-scale",
+    "mouth/mouth-scale-horiz",
+    "mouth/mouth-lowerlip-height",
+    "nose/nose-scale-vert",
+    "nose/nose-scale-depth",
   ],
   sites: HM08_FACE_SITES,
   inputs: Object.keys(FACE_SPANS.spans),

@@ -19,7 +19,9 @@ export const MODEL_ENTITY_FIELD: ModelField.IRecord<IAutoMovieModelEntity> = {
           at: MODEL_ANCHOR_FIELD,
           optional: MODEL_PLACE.fixed,
           chain: MODEL_PLACE.contacts,
-          swingFold: { fields: { link: MODEL_PLACE.contact, direction: MODEL_PLACE.ratio } },
+          swingFold: {
+            fields: { link: MODEL_PLACE.contact, direction: MODEL_PLACE.ratio },
+          },
         },
       },
     },

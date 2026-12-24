@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryMath,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
 } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
@@ -24,7 +24,9 @@ export function prepareWaterSurfaceWaves(
   maximumWavenumber: number,
   waves: readonly IWaterSurfaceWave[],
 ): AutoMoviePhysicsWaterSurface.IPrepared {
-  const phaseTolerance: number = (Tolerance.FILM_REFINEMENT_ANGLE * Math.PI) / 180;
+  const phaseTolerance: number = (Tolerance.FILM_REFINEMENT_ANGLE *
+    Math.PI) /
+    180;
   // Tessendorf, eqs. 29–30. A rest-position error d changes each phase
   // by at most |k| d, which can move the normal even for sub-millimetre d.
   const tolerance: number =
@@ -190,9 +192,7 @@ export function prepareWaterSurfaceWaves(
         normal: { x: nx / norm, y: up, z: nz / norm },
         velocity,
       };
-    throw new RangeError(
-      "The upward water surface normal is unrepresentable.",
-    );
+    throw new RangeError("The upward water surface normal is unrepresentable.");
   }
 
   return {

@@ -3,7 +3,11 @@ import { test } from "vitest";
 
 import { isSameRotation } from "./isSameRotation";
 
-const AXES = [[1, 0, 0], [0, 1, 0], [0, 0, 1]] as const;
+const AXES = [
+  [1, 0, 0],
+  [0, 1, 0],
+  [0, 0, 1],
+] as const;
 
 test("compares two rotations by the angle between them", (): void => {
   for (const [x, y, z] of AXES)
@@ -19,11 +23,18 @@ test("refuses a value that is no unit quaternion", (): void => {
   const half = turn(0, 1, 0, 1);
   const twice = { x: 2 * half.x, y: 2 * half.y, z: 2 * half.z, w: 2 * half.w };
   assert.ok(!isSameRotation(twice, half, 1e-6));
-  assert.ok(!isSameRotation({ x: half.x / 2, y: half.y / 2, z: half.z / 2, w: half.w / 2 }, twice, 1e-6));
+  assert.ok(
+    !isSameRotation({ x: half.x / 2, y: half.y / 2, z: half.z / 2, w: half.w / 2 }, twice, 1e-6),
+  );
   assert.ok(!isSameRotation({ ...half, x: Number.NaN }, half, 1));
 });
 
-function turn(x: number, y: number, z: number, angle: number): { x: number; y: number; z: number; w: number } {
+function turn(
+  x: number,
+  y: number,
+  z: number,
+  angle: number,
+): { x: number; y: number; z: number; w: number } {
   const sine: number = Math.sin(angle / 2);
   return { x: x * sine, y: y * sine, z: z * sine, w: Math.cos(angle / 2) };
 }

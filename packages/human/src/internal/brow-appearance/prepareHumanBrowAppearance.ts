@@ -61,12 +61,19 @@ export function prepareHumanBrowAppearance(
     const buffers: IPreparedMeshBuffers | undefined = readPreparedMeshBuffers(
       bodyMesh,
     );
-    const positions: ArrayLike<number> = buffers?.positions ?? bodyMesh.positions;
-    const indices: ArrayLike<number> | null = buffers?.indices ?? bodyMesh.indices;
+    const positions: ArrayLike<number> = buffers?.positions ??
+      bodyMesh.positions;
+    const indices: ArrayLike<number> | null = buffers?.indices ??
+      bodyMesh.indices;
     if (!indices || indices.length % 3 !== 0 || positions.length % 3 !== 0 ||
         positions.length !== skin.coordinates.length)
       throw new Error("Brow attachment needs an indexed skin with aligned charts");
-    return { positions, indices, coordinates: skin.coordinates, owners: skin.owners };
+    return {
+      positions,
+      indices,
+      coordinates: skin.coordinates,
+      owners: skin.owners,
+    };
   }
 
   function prepare(
@@ -83,8 +90,20 @@ export function prepareHumanBrowAppearance(
       appearance: IAutoMovieHumanBrowAppearance,
       findings: IHumanAppearanceFinding[],
     ): IHumanBrowSet | undefined => {
-      const thickness: number = settleHumanValue(`${path}.thickness`, appearance.thickness ?? 1, 0.3, 2, findings);
-      const density: number = settleHumanValue(`${path}.density`, appearance.density ?? 0.85, 0, 1, findings);
+      const thickness: number = settleHumanValue(
+        `${path}.thickness`,
+        appearance.thickness ?? 1,
+        0.3,
+        2,
+        findings,
+      );
+      const density: number = settleHumanValue(
+        `${path}.density`,
+        appearance.density ?? 0.85,
+        0,
+        1,
+        findings,
+      );
       if (density === 0) return undefined;
       surface ??= read();
       if (boundaries === undefined) {
@@ -96,10 +115,14 @@ export function prepareHumanBrowAppearance(
         if (profile) ++profile.lines;
       }
       if (line === null) {
-        findings.push({ path, reason: "The head has no corners of this eye to place a brow by. None is drawn." });
+        findings.push({
+          path,
+          reason: "The head has no corners of this eye to place a brow by. None is drawn.",
+        });
         return undefined;
       }
-      if (line.strays) findings.push({ path, reason: "The brow does not stand over its eye. It is drawn where it falls." });
+      if (line.strays)
+        findings.push({ path, reason: "The brow does not stand over its eye. It is drawn where it falls." });
       if (hairs?.thickness !== thickness || hairs.density !== density) {
         hairs = {
           thickness,
@@ -112,7 +135,10 @@ export function prepareHumanBrowAppearance(
         if (profile) ++profile.hairs;
       }
       if (hairs.value === null) {
-        findings.push({ path, reason: "No skin lies behind the brow. None is drawn." });
+        findings.push({
+          path,
+          reason: "No skin lies behind the brow. None is drawn.",
+        });
         return undefined;
       }
       const { missing, count }: IHumanBrowHairs = hairs.value;

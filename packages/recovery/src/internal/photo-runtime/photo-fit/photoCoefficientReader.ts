@@ -12,7 +12,10 @@ import { verifyPhotoModelFile } from "../photo-model/verifyPhotoModelFile";
  */
 export function photoCoefficientReader<T>(
   pin: IPhotoModelFile,
-  prepare: (read: () => Promise<ArrayBuffer>, file: IPhotoModelFile) => () => Promise<T>,
+  prepare: (
+    read: () => Promise<ArrayBuffer>,
+    file: IPhotoModelFile,
+  ) => () => Promise<T>,
 ): (models?: string | PhotoModelLoader, file?: IPhotoModelFile) => Promise<T> {
   let source: string | PhotoModelLoader | undefined;
   let digest: string | undefined;

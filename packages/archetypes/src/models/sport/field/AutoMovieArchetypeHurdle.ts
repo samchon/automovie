@@ -5,13 +5,13 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
+import { HURDLE_HEIGHTS } from "../../../internal/track-apparatus/HURDLE_HEIGHTS";
 import { HURDLE_REFERENCE } from "../../../internal/track-apparatus/HURDLE_REFERENCE";
+import { HURDLE_SHARED } from "../../../internal/track-apparatus/HURDLE_SHARED";
 import { HURDLE_UNITS } from "../../../internal/track-apparatus/HURDLE_UNITS";
 import { createHurdleArchetype } from "../../../internal/track-apparatus/createHurdleArchetype";
-import { HURDLE_HEIGHTS } from "../../../internal/track-apparatus/HURDLE_HEIGHTS";
-import { HURDLE_SHARED } from "../../../internal/track-apparatus/HURDLE_SHARED";
-import { HURDLE_BANDS } from "../../../internal/track-apparatus/HURDLE_BANDS";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the hurdle archetype from its recipe. */
 export namespace AutoMovieArchetypeHurdle {

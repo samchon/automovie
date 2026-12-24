@@ -6,11 +6,11 @@ import {
 } from "@automovie/geometry";
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerFinding,
-  IAutoMovieMotionHumanReachGoalStage as Stage,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
+  IAutoMovieMotionHumanReachGoalStage as Stage,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -30,14 +30,21 @@ export function prepareHeldAim(
   const anchor = stage.goal.effector;
   const contact = base.material;
   if (!contact || anchor.type !== "held" || effector.type !== "held" || anchor.prop !== effector.prop ||
-      root !== side + "Hand" || aim.delay !== undefined || (aim.peak !== undefined && aim.peak !== 1) ||
+      root !== side + "Hand" || aim.delay !== undefined || (aim.peak !== undefined &&
+        aim.peak !== 1) ||
       times.get(aim.start) !== opening || times.get(aim.end) !== back ||
       typeof rise !== "object" || times.get(rise.start) !== opening || times.get(rise.end) !== base.start ||
       typeof fall !== "object" || times.get(fall.start) !== base.end || times.get(fall.end) !== back)
     return motionFailure("motion.aim", "service", row.action, "one wrist and coincident reach and aim ramps",
       "The aimed site requires another controller or clock.", [row.action, side]);
-  const carried = heldMaterial(context, row, side, { ...stage, goal: { ...stage.goal, effector } },
-    opening, Math.min(back, row.interval.end));
+  const carried = heldMaterial(
+    context,
+    row,
+    side,
+    { ...stage, goal: { ...stage.goal, effector } },
+    opening,
+    Math.min(back, row.interval.end),
+  );
   if (!carried.success) return carried;
   const pivot = contact.position;
   const delta = V.subtract(carried.value.position, pivot);
@@ -63,10 +70,21 @@ export function prepareHeldAim(
       // Valid ray intersection beyond anchor sphere.
     } else return motionFailure("motion.aim", "reach", row.action, "a target beyond the aimed site",
       "The held ray cannot reach the target from this contact.", [row.action, side]);
-    const current = Q.rotateVector(held.rotation, V.addScaled(delta, direction, distance));
-    const turn = Rotation.prepareShortestArcFrom(V.normalize(current))(V.normalize(ray));
+    const current = Q.rotateVector(
+      held.rotation,
+      V.addScaled(delta, direction, distance),
+    );
+    const turn = Rotation.prepareShortestArcFrom(V.normalize(current))(
+      V.normalize(ray),
+    );
     const rotation = Q.multiply(turn, held.rotation);
-    return { success: true, value: { position: V.subtract(point, Q.rotateVector(rotation, pivot)), rotation } };
+    return {
+      success: true,
+      value: {
+        position: V.subtract(point, Q.rotateVector(rotation, pivot)),
+        rotation,
+      },
+    };
   }
   let frozen = target.type === "world" ? target.transform : undefined;
   if (!frozen && aim.track === "frozen") {
@@ -81,16 +99,29 @@ export function prepareHeldAim(
   if (base.fixed && frozen) {
     const result = turnTo(base.fixed, frozen);
     if (!result.success) return result;
-    return { success: true, value: { ...base, fixed: result.value, wrist: () => result, independent: () => result } };
+    return {
+      success: true,
+      value: {
+        ...base,
+        fixed: result.value,
+        wrist: () => result,
+        independent: () => result,
+      },
+    };
   }
-  return { success: true, value: {
-    ...base, fixed: undefined, independent: undefined,
-    wrist(instant, owner) {
-      const held = base.wrist(instant, owner);
-      if (!held.success) return held;
-      if (frozen) return turnTo(held.value, frozen);
-      const mark = goalFrame(context, target, instant, owner);
-      return mark.success ? turnTo(held.value, mark.value) : mark;
+  return {
+    success: true,
+    value: {
+      ...base,
+      fixed: undefined,
+      independent: undefined,
+      wrist(instant, owner) {
+        const held = base.wrist(instant, owner);
+        if (!held.success) return held;
+        if (frozen) return turnTo(held.value, frozen);
+        const mark = goalFrame(context, target, instant, owner);
+        return mark.success ? turnTo(held.value, mark.value) : mark;
+      },
     },
-  } };
+  };
 }

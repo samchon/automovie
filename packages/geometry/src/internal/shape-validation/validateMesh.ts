@@ -141,7 +141,11 @@ export function validateMesh(
         mesh.partSkin,
       );
     // The joints name the owning model's parts, which the model judges.
-    const width: number | null = validateSkinWidth(mesh.partSkin.influences, `${path}.partSkin`, collector);
+    const width: number | null = validateSkinWidth(
+      mesh.partSkin.influences,
+      `${path}.partSkin`,
+      collector,
+    );
     if (width !== null)
       validateSkinInfluences(
         mesh.partSkin,

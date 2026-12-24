@@ -1,4 +1,3 @@
-import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieBone,
@@ -12,6 +11,7 @@ import type {
   IAutoMovieSkeleton,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion as Q } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import { prepareClampJointToSkeleton } from "../joint-rom/prepareClampJointToSkeleton";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
 import { jointFollowTurn } from "./jointFollowTurn";
@@ -20,9 +20,6 @@ import { prepareDecomposeJointRotation } from "./prepareDecomposeJointRotation";
 import { prepareJointToQuaternion } from "./prepareJointToQuaternion";
 import { prepareResolvePose } from "./prepareResolvePose";
 import { segmentRaise } from "./segmentRaise";
-
-/** Degrees below which a turn is the rounding of a segment at its first raise. */
-const LEAST: number = 1e-9;
 
 /**
  * Prepare to complete a pose with the joints that turn along with a raised
@@ -132,9 +129,14 @@ export function prepareFollowPose(
   };
 }
 
+/** Degrees below which a turn is the rounding of a segment at its first raise. */
+const LEAST: number = 1e-9;
+
 function sameAngles(a: IAutoMovieJointPose, b: IAutoMovieJointPose): boolean {
   return (
-    a.flexion === b.flexion && a.abduction === b.abduction && a.twist === b.twist
+    a.flexion === b.flexion &&
+      a.abduction === b.abduction &&
+      a.twist === b.twist
   );
 }
 

@@ -1,4 +1,5 @@
 import { AutoMovieGeometryShortestPathOperations } from "@automovie/geometry";
+
 import type { ISoftTetherEdge } from "./ISoftTetherEdge";
 
 type IShortestPathEntry = AutoMovieGeometryShortestPathOperations.IShortestPathEntry;

@@ -22,8 +22,10 @@ export namespace AutoMovieMotionSpacecraft {
   }
 
   /** An orbital coast described by the craft's state at entry. */
-  export interface IStateOrbit
-    extends Pick<IAutoMovieMotionCourseOrbit, "epoch" | "mu"> {
+  export interface IStateOrbit extends Pick<
+    IAutoMovieMotionCourseOrbit,
+    "epoch" | "mu"
+  > {
     /** The model with its rig origin at the position described by the orbit. */
     model: NonNullable<IAutoMovieMotionMovementEntity["model"]>;
 

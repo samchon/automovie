@@ -18,10 +18,17 @@ export function humanResult<Value>(
   };
   return { success: false, value: null, errors: result.errors.map(locate) };
 
-  function locate(error: IAutoMovieHumanError): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> {
+  function locate(
+    error: IAutoMovieHumanError,
+  ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> {
     const segments: (string | number)[] = error.path.split(".").slice(1)
       .map((segment: string): string | number => /^\d+$/u.test(segment) ? Number(segment) : segment);
-    if (segments[0] === "body" || segments[0] === "head" || segments[0] === "extremities") segments.unshift("parameters");
+    if (
+      segments[0] === "body" ||
+      segments[0] === "head" ||
+      segments[0] === "extremities"
+    )
+      segments.unshift("parameters");
     return {
       ...humanFinding(
         producer, error.kind === "measurement" ? "range" : "unsupported",

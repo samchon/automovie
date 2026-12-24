@@ -1,5 +1,7 @@
 import type {
-  IAutoMoviePropRelationFreedom, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMoviePropRelationFreedom,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { invertFrame } from "../model-runtime/invertFrame";
@@ -27,6 +29,8 @@ export function contactMisfit(
   const axes: IAutoMovieVector3[] = (["x", "y", "z"] as const)
     .filter((axis) => !free?.turn || axis === free.axis)
     .map((axis) => ({ x: 0, y: 0, z: 0, [axis]: 1 }));
-  const turn: number = Math.max(...axes.map((axis) => distance(rotateVector(rotation, axis), axis)));
+  const turn: number = Math.max(
+    ...axes.map((axis) => distance(rotateVector(rotation, axis), axis)),
+  );
   return { place: length(away), turn: turn * reach };
 }

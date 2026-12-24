@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingCompilation, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingCompilation,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 import { AutoMovieKinematicsMotionChecking } from "@automovie/kinematics";
 
 import { refuseStored } from "./refuseStored";
@@ -15,7 +18,9 @@ export function checkCompilation(
 ): IAutoMovieStagingResult<IAutoMovieStagingCompilation> {
   const { motion, report } = compilation;
   const checked = AutoMovieKinematicsMotionChecking.check({ motion });
-  const errors: ReturnType<typeof refuseStored>["errors"][number][] = checked.success ? [] : [...checked.errors];
+  const errors: ReturnType<typeof refuseStored>["errors"][number][] = checked.success
+    ? []
+    : [...checked.errors];
   for (const [field, found, wanted] of [
     ["motion", report.motion, motion.digest],
     ["staging", report.staging, motion.staging],
@@ -26,5 +31,7 @@ export function checkCompilation(
       reason: `The report belongs to another ${field} than the motion beside it.`,
       fix: "Give motion and report of one compilation.",
     }).errors);
-  return errors.length ? { success: false, value: null, errors } : { success: true, value: compilation };
+  return errors.length
+    ? { success: false, value: null, errors }
+    : { success: true, value: compilation };
 }

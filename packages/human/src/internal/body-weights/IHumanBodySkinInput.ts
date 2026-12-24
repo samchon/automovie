@@ -3,7 +3,10 @@ import type { IAutoMovieResolvedBone } from "@automovie/interface";
 import type { IHumanBodyWeightBinding } from "./IHumanBodyWeightBinding";
 
 /** Everything that decides the binding of the body's skin. */
-export interface IHumanBodySkinInput extends Omit<IHumanBodyWeightBinding, "rows"> {
+export interface IHumanBodySkinInput extends Omit<
+  IHumanBodyWeightBinding,
+  "rows"
+> {
   /** Four palette slots per vertex, aligned with `weights`. */
   readonly boneIndices: number[];
 

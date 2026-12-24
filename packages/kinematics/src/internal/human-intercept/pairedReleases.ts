@@ -5,15 +5,15 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
 import type { IGoalContext } from "../human-goals/IGoalContext";
 import type { IGoalTrack } from "../human-goals/IGoalTrack";
 import { motionFailure } from "../motion/motionFailure";
-import { rigsOf, rigSite } from "../performance/retainedRigs";
+import { rigSite, rigsOf } from "../performance/retainedRigs";
 import type { IPairedRelease } from "./IPairedRelease";
 
 /** A later throw can depend only on a secured ball and the new thrower's
@@ -26,7 +26,8 @@ export function pairedReleases(
 ): IAutoMovieResult<Map<string, IPairedRelease>, IAutoMovieCompilerFinding, null> {
   const result = new Map<string, IPairedRelease>();
   for (const { intercept } of humans) {
-    if (!intercept?.release || intercept.part.props.receiver.type !== "palms") continue;
+    if (!intercept?.release || intercept.part.props.receiver.type !== "palms")
+      continue;
     const { performer, release, clock } = intercept;
     const { prop } = intercept.part.props;
     const next = humans.find(({ row }) => row.performer === performer && row.overlay === null &&
@@ -34,10 +35,14 @@ export function pairedReleases(
     if (!next) continue;
     const { row, parts } = next;
     visit?.(row);
-    const part = parts.find((item) => item.type === "custodyLaunch" && item.props.prop === prop);
+    const part = parts.find(
+      (item) => item.type === "custodyLaunch" && item.props.prop === prop,
+    );
     if (part?.type !== "custodyLaunch" || !part.props.holding) continue;
     const { props } = part;
-    const time = row.instants.find((item) => item.name === props.time)?.filmSecond;
+    const time = row.instants.find(
+      (item) => item.name === props.time,
+    )?.filmSecond;
     const { rotation, sphere, attitude } = release.launch;
     const rig = rigsOf(reader)?.get(performer);
     const tracks = arms.filter((arm) => arm.performer === performer && arm.action === row.action &&
@@ -56,8 +61,11 @@ export function pairedReleases(
     for (const filmSecond of [a[0].start, time]) {
       const sample = reader.read({ filmSecond });
       if (!sample.success) return sample;
-      const actor = sample.value.performers.find((item) => item.id === performer);
-      const site = (name: string) => actor?.bones && rigSite(rig, actor.bones, name);
+      const actor = sample.value.performers.find(
+        (item) => item.id === performer,
+      );
+      const site = (name: string) => actor?.bones &&
+        rigSite(rig, actor.bones, name);
       const l = site("palmLeft"), r = site("palmRight");
       const le = site("leftLowerArm"), re = site("rightLowerArm");
       if (!actor || !l || !r || !le || !re)
@@ -68,7 +76,11 @@ export function pairedReleases(
       const centre = V.prepareLerp(left.position, right.position)(0.5);
       for (const side of ["left", "right"] as const) {
         const palm = side === "left" ? left : right;
-        const fromPalm = Rigid.preparePoint(palm)({ x: 0, y: sphere.radius, z: 0 });
+        const fromPalm = Rigid.preparePoint(palm)({
+          x: 0,
+          y: sphere.radius,
+          z: 0,
+        });
         const prior = marks[0]?.[side];
         const tangent = { x: 0, y: 0, z: 1 };
         // Nanometre-scale roundoff in the fitted frames is admissible.
@@ -78,10 +90,23 @@ export function pairedReleases(
           return motionFailure("motion.intercept", "reach", prop, "opposed palms tangent to the ball",
             "The two fitted palms do not register the same sphere.");
       }
-      marks.push({ time: filmSecond, ball: { position: V.subtract(centre, offset), rotation },
-        left, right, leftPole: world(le), rightPole: world(re) });
+      marks.push({
+        time: filmSecond,
+        ball: { position: V.subtract(centre, offset), rotation },
+        left,
+        right,
+        leftPole: world(le),
+        rightPole: world(re),
+      });
     }
-    result.set(release.event.id, { row, props, time, prop, frame: marks[1]!.ball, marks });
+    result.set(release.event.id, {
+      row,
+      props,
+      time,
+      prop,
+      frame: marks[1]!.ball,
+      marks,
+    });
   }
   return { success: true, value: result };
 }

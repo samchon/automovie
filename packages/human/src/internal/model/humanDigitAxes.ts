@@ -1,5 +1,11 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
-import type { IAutoMovieJointAxes, IAutoMovieVector3 } from "@automovie/interface";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieJointAxes,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { HUMAN_FINGER_FORMS } from "../profile-loft/limb/HUMAN_FINGER_FORMS";
 import type { IHumanDigitBone } from "./IHumanDigitBone";
@@ -24,8 +30,12 @@ import type { IHumanDigitBone } from "./IHumanDigitBone";
  *   leads to multimodal distributions of Denavit-Hartenberg parameters for the human
  *   thumb", IEEE Transactions on Biomedical Engineering 53(2), Table I.
  */
-export function humanDigitAxes(bones: readonly IHumanDigitBone[]): ReadonlyMap<string, IAutoMovieJointAxes> {
-  const digits: readonly IHumanDigitBone[] = bones.filter(({ bone }) => DIGIT.test(bone));
+export function humanDigitAxes(
+  bones: readonly IHumanDigitBone[],
+): ReadonlyMap<string, IAutoMovieJointAxes> {
+  const digits: readonly IHumanDigitBone[] = bones.filter(({ bone }) =>
+    DIGIT.test(bone),
+  );
   const next: ReadonlyMap<string | null, IAutoMovieVector3> = new Map(
     digits.map(({ parent, rest }) => [parent, rest.translation]),
   );
@@ -36,13 +46,17 @@ export function humanDigitAxes(bones: readonly IHumanDigitBone[]): ReadonlyMap<s
       (bone.endsWith("Distal") ? rest.translation
         : anatomicalToRest && Q.rotateVector(anatomicalToRest.rotation, UP));
     if (along === undefined || V.length(along) === 0) continue;
-    const out: IAutoMovieVector3 = V.scale(V.normalize(along), bone.startsWith("left") ? 1 : -1);
+    const out: IAutoMovieVector3 = V.scale(
+      V.normalize(along),
+      bone.startsWith("left") ? 1 : -1,
+    );
     const upright: IAutoMovieVector3 = V.subtract(UP, V.scale(out, out.y));
     if (V.length(upright) === 0) continue;
     const level: IAutoMovieVector3 = V.normalize(upright);
     const roll: number = /Thumb(Proximal|Distal)$/u.test(bone) ? THUMB_ROLL : 0;
     const back: IAutoMovieVector3 = V.add(
-      V.scale(level, Math.cos(roll)), V.scale(V.cross(out, level), Math.sin(roll)),
+      V.scale(level, Math.cos(roll)),
+      V.scale(V.cross(out, level), Math.sin(roll)),
     );
     result.set(bone, {
       flexion: plain(V.cross(out, back)),

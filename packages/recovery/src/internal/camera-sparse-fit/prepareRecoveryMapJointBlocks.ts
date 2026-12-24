@@ -21,8 +21,7 @@ export function prepareRecoveryMapJointBlocks(
 ): IAutoMovieRecoveryMapJointPreparation {
   const cameraWidth: number = blocks[0]?.cameraRows[0]?.length ?? -1;
   const localWidth: number = cameraWidth + 4;
-  if (cameraWidth < 0)
-    throw new Error("camera-map: joint blocks required");
+  if (cameraWidth < 0) throw new Error("camera-map: joint blocks required");
   const cameraScales: number[] = new Array<number>(cameraWidth).fill(0);
   const pointScales: number[][] = [];
   let minimumPointDesignRatio: number = Infinity,

@@ -8,11 +8,6 @@ import type { AutoMovieHumanoidBone as Bone } from "@automovie/interface";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import type { IRig } from "./retainedRigs";
 
-interface IProjection {
-  eyes: boolean;
-  resolve: NonNullable<IRig["resolve"]>;
-}
-
 /** A material point only follows its parent chain. Prepare that projection once per targeted site. */
 export function gazeProjection(
   gazes: NonNullable<IPerformanceSnapshot["gazes"]>,
@@ -32,11 +27,20 @@ export function gazeProjection(
     }
     if (sites.has(target.region)) continue;
     const chain = new Set<Bone>();
-    for (let bone: Bone | null = site.bone; bone && !chain.has(bone); bone = rig.parents.get(bone) ?? null)
+    for (
+      let bone: Bone | null = site.bone;
+      bone && !chain.has(bone);
+      bone = rig.parents.get(bone) ?? null
+    )
       chain.add(bone);
-    const resolve = K.prepareResolvePose({
-      id: rig.skeleton.id, bones: rig.skeleton.bones.filter(({ bone }) => chain.has(bone)),
-    }, AutoMovieGeometryHumanoidJointAxes, AutoMovieHumanoidRestFrame);
+    const resolve = K.prepareResolvePose(
+      {
+        id: rig.skeleton.id,
+        bones: rig.skeleton.bones.filter(({ bone }) => chain.has(bone)),
+      },
+      AutoMovieGeometryHumanoidJointAxes,
+      AutoMovieHumanoidRestFrame,
+    );
     sites.set(target.region, {
       eyes: chain.has("leftEye") || chain.has("rightEye"),
       resolve: (pose) => {
@@ -51,4 +55,9 @@ export function gazeProjection(
     });
   }
   return projections;
+}
+
+interface IProjection {
+  eyes: boolean;
+  resolve: NonNullable<IRig["resolve"]>;
 }

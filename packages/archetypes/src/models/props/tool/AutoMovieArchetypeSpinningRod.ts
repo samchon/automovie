@@ -108,7 +108,8 @@ export namespace AutoMovieArchetypeSpinningRod {
    * an optional scene id.
    */
   export interface IParams
-    extends Record<StatedDimension, number>,
+    extends
+      Record<StatedDimension, number>,
       Partial<Record<BuildDimension, number>> {
     location: IAutoMovieCompilerLocation;
     /** The longest rod the place takes, which `length` may not pass; no bound when absent. */

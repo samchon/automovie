@@ -15,13 +15,29 @@ export function placeFinding(
 ): Human.IFinding {
   let active: Reader.IAction | undefined;
   for (const action of reader.actions) {
-    if (action.performer !== owner || action.interval.start > time || action.interval.end < time) continue;
-    if (!active || action.interval.start >= active.interval.start) active = action;
+    if (
+      action.performer !== owner ||
+      action.interval.start > time ||
+      action.interval.end < time
+    )
+      continue;
+    if (!active || action.interval.start >= active.interval.start)
+      active = action;
   }
   let instance = 0;
   if (active) for (const action of reader.actions) {
-    if (action.performer === owner && action.action === active.action) instance++;
+    if (action.performer === owner && action.action === active.action)
+      instance++;
     if (action === active) break;
   }
-  return { subject, time, check, where, value, limit, act: active?.action ?? "", instance };
+  return {
+    subject,
+    time,
+    check,
+    where,
+    value,
+    limit,
+    act: active?.action ?? "",
+    instance,
+  };
 }

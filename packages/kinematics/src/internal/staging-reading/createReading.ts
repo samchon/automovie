@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieStaging } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieStaging,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingDecisions } from "./IReadingDecisions";
@@ -16,14 +19,39 @@ export function createReading(
 ): IReading {
   const bodies: Map<string, number> = new Map<string, number>();
   const reading: IReading = {
-    staging, bodies, closed, decisions,
+    staging,
+    bodies,
+    closed,
+    decisions,
     report: openReport(producer),
-    rigs: staging.bodies.map(({ id }): IAutoMovieResolvedRig | null => rigs[id] ?? null),
-    top: { parent: null, holder: null, entries: new Map(), cycle: null, pass: 0 },
-    entries: [], manners: [], durations: [], derived: new Map(), bases: new Map(), named: new Map(), open: [], order: null,
-    layouts: new Map(), rests: new Map(), ordinals: rankOrdinals(staging.statements), usedValues: new Set(),
+    rigs: staging.bodies.map(
+      ({ id }): IAutoMovieResolvedRig | null => rigs[id] ?? null,
+    ),
+    top: {
+      parent: null,
+      holder: null,
+      entries: new Map(),
+      cycle: null,
+      pass: 0,
+    },
+    entries: [],
+    manners: [],
+    durations: [],
+    derived: new Map(),
+    bases: new Map(),
+    named: new Map(),
+    open: [],
+    order: null,
+    layouts: new Map(),
+    rests: new Map(),
+    ordinals: rankOrdinals(staging.statements),
+    usedValues: new Set(),
     moments: (["begin", "end"] as const).map((side) => ({
-      statement: null, side, second: side === "begin" ? 0 : null, between: null, shift: 0,
+      statement: null,
+      side,
+      second: side === "begin" ? 0 : null,
+      between: null,
+      shift: 0,
     })),
   };
   staging.bodies.forEach(({ id }, index: number): void => {

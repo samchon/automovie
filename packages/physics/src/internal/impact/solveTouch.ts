@@ -42,16 +42,26 @@ export function solveTouch(
       push > 0 ? friction * push : 0,
     );
   }
-  function write(push: number, [x, y]: readonly [number, number]): [number, number, number] {
+  function write(
+    push: number,
+    [x, y]: readonly [number, number],
+  ): [number, number, number] {
     return [push, cosine * x - sine * y, sine * x + cosine * y];
   }
 
   if (fixed !== null) return write(fixed, rub(fixed).push);
   if (values[1] > 0) {
-    const given: readonly [number, number] = [coupling[0] / values[0], coupling[1] / values[1]];
-    const rest: number = normal - given[0] * coupling[0] - given[1] * coupling[1];
+    const given: readonly [number, number] = [
+      coupling[0] / values[0],
+      coupling[1] / values[1],
+    ];
+    const rest: number = normal -
+      given[0] * coupling[0] -
+      given[1] * coupling[1];
     if (rest > LOCKED * normal) {
-      const push: number = (given[0] * across[0] + given[1] * across[1] - lack) / rest;
+      const push: number = (given[0] * across[0] + given[1] * across[1] -
+        lack) /
+        rest;
       if (push > 0) {
         const held: IDiskFriction = rub(push);
         if (held.slip === 0) return write(push, held.push);
@@ -64,21 +74,32 @@ export function solveTouch(
   let push: number = -lack / normal;
   for (;;) {
     const { push: rubbed, slip } = rub(push);
-    const speed: number = lack + normal * push + coupling[0] * rubbed[0] + coupling[1] * rubbed[1];
+    const speed: number = lack +
+      normal * push +
+      coupling[0] * rubbed[0] +
+      coupling[1] * rubbed[1];
     if (speed > 0) high = push;
     else low = push;
 
     // How friction follows the push: on the rim its length grows by the coefficient.
-    const soft: readonly number[] = values.map((value) => (value + slip > 0 ? 1 / (value + slip) : 0));
-    const turned: number = rubbed[0] * coupling[0] * soft[0] + rubbed[1] * coupling[1] * soft[1];
-    const held: number = rubbed[0] * rubbed[0] * soft[0] + rubbed[1] * rubbed[1] * soft[1];
-    const loosened: number = slip > 0 ? -(friction * friction * push + turned) / held : 0;
+    const soft: readonly number[] = values.map((value) => (value + slip > 0
+      ? 1 / (value + slip)
+      : 0));
+    const turned: number = rubbed[0] * coupling[0] * soft[0] +
+      rubbed[1] * coupling[1] * soft[1];
+    const held: number = rubbed[0] * rubbed[0] * soft[0] +
+      rubbed[1] * rubbed[1] * soft[1];
+    const loosened: number = slip > 0
+      ? -(friction * friction * push + turned) / held
+      : 0;
     const slope: number = normal
       - coupling[0] * (coupling[0] + loosened * rubbed[0]) * soft[0]
       - coupling[1] * (coupling[1] + loosened * rubbed[1]) * soft[1];
     let next: number = push - speed / slope;
     if (Math.abs(next - push) <= SETTLED * push) return write(push, rubbed);
-    if (!(next > low && next < high)) next = high === Infinity ? 2 * push : (low + high) / 2;
+    if (!(next > low &&
+      next < high))
+      next = high === Infinity ? 2 * push : (low + high) / 2;
     if (next === low || next === high) return write(push, rubbed);
     push = next;
   }

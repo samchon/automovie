@@ -27,7 +27,9 @@ export function affordanceTravelRange(
   const travel: number | null = affordance.travel ?? null;
   if (affordance.kind === "crank" && travel === null)
     return { minimum: null, maximum: null };
-  const alike: number = affordance.kind === "wheel" ? travel ?? 0 : 0;
-  const back: number = REVERSIBLE.has(affordance.kind) ? affordance.reverse ?? alike : 0;
+  const alike: number = affordance.kind === "wheel" ? (travel ?? 0) : 0;
+  const back: number = REVERSIBLE.has(affordance.kind)
+    ? (affordance.reverse ?? alike)
+    : 0;
   return { minimum: 0 - back, maximum: travel ?? 0 };
 }

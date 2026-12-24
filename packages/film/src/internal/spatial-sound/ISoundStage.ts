@@ -1,4 +1,7 @@
-import type { IAutoMovieSoundLayout, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieSoundLayout,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The channels of a mix and what a sound sends to each of them. */
 export interface ISoundStage {

@@ -4,9 +4,9 @@ import {
 } from "@automovie/geometry";
 import type {
   IAutoMovieModelReader,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMoviePhysicalShape,
   IAutoMovieTransform,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IClearanceBody } from "./IClearanceBody";
@@ -17,7 +17,9 @@ export function bindPropSolids(
   id: string,
   drives: ReadonlySet<string>,
   rest: readonly IAutoMoviePhysicalShape[],
-  resolve: (state: IAutoMovieModelReader.IState) => readonly IAutoMoviePhysicalShape[] | null,
+  resolve: (
+    state: IAutoMovieModelReader.IState,
+  ) => readonly IAutoMoviePhysicalShape[] | null,
 ): IClearanceBody["read"] {
   return (instant) => {
     const pose: ReturnType<Reader["propPose"]> = reader.propPose(id, instant);
@@ -29,9 +31,19 @@ export function bindPropSolids(
       if (travel === undefined || !Number.isFinite(travel)) return null;
       state.set(joint, [travel]);
     }
-    const posed: readonly IAutoMoviePhysicalShape[] | null = resolve(Object.fromEntries(state));
-    if (!posed || posed.length !== rest.length || posed.some((shape, i) => shape.id !== rest[i]!.id)) return null;
-    const world: IAutoMovieTransform = Transform.of(root.position, root.rotation);
+    const posed: readonly IAutoMoviePhysicalShape[] | null = resolve(
+      Object.fromEntries(state),
+    );
+    if (
+      !posed ||
+      posed.length !== rest.length ||
+      posed.some((shape, i) => shape.id !== rest[i]!.id)
+    )
+      return null;
+    const world: IAutoMovieTransform = Transform.of(
+      root.position,
+      root.rotation,
+    );
     return posed.map((shape) => Geometry.modelSolidCore(shape, world));
   };
 }

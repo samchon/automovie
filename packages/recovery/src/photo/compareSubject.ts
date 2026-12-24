@@ -34,5 +34,11 @@ export function compareSubject(
       Partial<Pick<IAutoMovieConstructionRealization.IMesh, "coordinates" | "owners">> },
   known: Readonly<Record<string, number>> = {},
 ): IAutoMovieResult<IPhotoComparison[], IAutoMovieRecoveryError.IAdmission, IPhotoComparison[] | null> {
-  return comparePhotoMarks(subject, views, model, known, (field: string): string => `$input.known.${field}`);
+  return comparePhotoMarks(
+    subject,
+    views,
+    model,
+    known,
+    (field: string): string => `$input.known.${field}`,
+  );
 }

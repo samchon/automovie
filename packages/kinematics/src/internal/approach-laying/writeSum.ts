@@ -26,41 +26,87 @@ export function writeSum(
   const [start, last] = [anchors[0]!.second, anchors.at(-1)!.second];
   const knots: Set<number> = new Set([start, last]);
   for (const { times } of terms)
-    for (const second of times) if (second > start && (stop === null || second < last)) knots.add(second);
+    for (const second of times)
+      if (
+      second > start &&
+      (stop === null ||
+      second < last)
+    )
+      knots.add(second);
   const times: number[] = [...knots].sort((a, b) => a - b);
 
   const coefficients: number[] = [];
   let anchor: number = 0;
   let known: Float64Array = sumTerms(terms, width, start, "right").values;
   const part: Float64Array = new Float64Array(4);
-  const write = (second: number, from: Float64Array, before: Float64Array, live: readonly ICurveTerm[]): void => {
+  const write = (
+    second: number,
+    from: Float64Array,
+    before: Float64Array,
+    live: readonly ICurveTerm[],
+  ): void => {
     const piece: Float64Array = new Float64Array(4 * width);
     const now: Float64Array = new Float64Array(width);
     for (const term of live) {
-      const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(term.times, second, "right");
-      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(part, 0, term.coefficients, 4 * spot.piece, spot.seconds);
+      const spot = AutoMovieGeometryCubicPieceOperations.locateCurvePiece(
+        term.times,
+        second,
+        "right",
+      );
+      AutoMovieGeometryCubicPieceOperations.restartCubicPiece(
+        part,
+        0,
+        term.coefficients,
+        4 * spot.piece,
+        spot.seconds,
+      );
       for (let c: number = 0; c < width; ++c) {
         now[c] = now[c]! + term.sizes[c]! * part[0]!;
         if (!spot.outside)
           for (let order: number = 1; order < 4; ++order)
-            piece[4 * c + order] = piece[4 * c + order]! + term.sizes[c]! * part[order]!;
+            piece[4 * c +
+              order] =
+              piece[4 * c +
+              order]! + term.sizes[c]! * part[order]!;
       }
     }
-    for (let c: number = 0; c < width; ++c) piece[4 * c] = from[c]! + (now[c]! - before[c]!);
+    for (let c: number = 0; c < width; ++c)
+      piece[4 *
+      c] = from[c]! + (now[c]! -
+      before[c]!);
     coefficients.push(...piece);
   };
   for (const second of times.slice(0, -1)) {
-    while (anchor + 1 < anchors.length && anchors[anchor + 1]!.second <= second) {
+    while (anchor + 1 < anchors.length && anchors[anchor +
+      1]!.second <= second) {
       ++anchor;
-      known = sumTerms(terms.filter((term) => term.times.at(-1)! > anchors[anchor]!.second), width, anchors[anchor]!.second, "right").values;
+      known =
+        sumTerms(terms.filter((term) => term.times.at(-1)! > anchors[anchor]!.second), width, anchors[anchor]!.second, "right").values;
     }
     const from = anchors[anchor]!;
-    write(second, from.value, known, anchor === 0 ? terms : terms.filter((term) => term.times.at(-1)! > from.second));
+    write(
+      second,
+      from.value,
+      known,
+      anchor === 0
+        ? terms
+        : terms.filter((term) => term.times.at(-1)! > from.second),
+    );
   }
   if (stop !== null && terms.some((term) => term.times.at(-1)! > last)) {
-    const rest: ICurveTerm = placeRunOut(last, stop, sumTerms(terms, width, last, "left").rates);
+    const rest: ICurveTerm = placeRunOut(
+      last,
+      stop,
+      sumTerms(terms, width, last, "left").rates,
+    );
     times.push(rest.times[1]!, rest.times[2]!);
-    for (const second of rest.times.slice(0, 2)) write(second, anchors.at(-1)!.value, new Float64Array(width), [rest]);
+    for (const second of rest.times.slice(0, 2))
+      write(second, anchors.at(-1)!.value, new Float64Array(width), [rest]);
   }
-  return { kind, width, times: Float64Array.from(times), coefficients: Float64Array.from(coefficients) };
+  return {
+    kind,
+    width,
+    times: Float64Array.from(times),
+    coefficients: Float64Array.from(coefficients),
+  };
 }

@@ -6,6 +6,13 @@
  *
  * @param fourth Greatest size of the fourth derivative over the seconds.
  */
-export function countPieces(seconds: number, fourth: number, tolerance: number): number {
-  return Math.max(1, Math.ceil(seconds / Math.sqrt(Math.sqrt((384 * tolerance) / fourth))));
+export function countPieces(
+  seconds: number,
+  fourth: number,
+  tolerance: number,
+): number {
+  return Math.max(
+    1,
+    Math.ceil(seconds / Math.sqrt(Math.sqrt((384 * tolerance) / fourth))),
+  );
 }

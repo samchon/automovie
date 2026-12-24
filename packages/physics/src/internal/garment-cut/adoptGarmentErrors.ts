@@ -9,7 +9,11 @@ export function adoptGarmentErrors(
   sources: readonly IAutoMovieGeometryError[],
 ): IAutoMovieArchetypeError[] {
   return sources.map((source) => ({
-    domain: "archetype", severity: "error", path: source.path, expected: source.reason, feasible: null,
+    domain: "archetype",
+    severity: "error",
+    path: source.path,
+    expected: source.reason,
+    feasible: null,
     kind: "parameter",
     archetype: name,
     axis: source.path,

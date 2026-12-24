@@ -4,9 +4,9 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { RAKE_UNITS } from "../../../internal/hand-tool-geometry/RAKE_UNITS";
 import { createRakeArchetype } from "../../../internal/hand-tool-geometry/createRakeArchetype";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the rake archetype from its recipe. */
 export namespace AutoMovieArchetypeRake {
@@ -41,7 +41,10 @@ export namespace AutoMovieArchetypeRake {
   export type Kind = "rake" | "hoe";
 
   /** Both kinds in gallery order. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ rake: true, hoe: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    rake: true,
+    hoe: true,
+  });
 
   /**
    * The affordance ids. The tool stands on its tines or blade with the handle

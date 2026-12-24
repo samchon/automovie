@@ -4,8 +4,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
-import { handPlace } from "../gesture/handPlace";
 import type { IHandPlace } from "../gesture/IHandPlace";
+import { handPlace } from "../gesture/handPlace";
 
 /**
  * The frame of a held prop's site at a place stated for the hand that holds it.
@@ -17,9 +17,16 @@ import type { IHandPlace } from "../gesture/IHandPlace";
  * @param side The hand that holds the prop.
  * @param place Where the site is and which way it looks in the left hand.
  */
-export function heldPlace(side: AutoMovieHumanSide, place: heldPlace.IPlace): IAutoMovieMotionFrameTargetProportional {
+export function heldPlace(
+  side: AutoMovieHumanSide,
+  place: heldPlace.IPlace,
+): IAutoMovieMotionFrameTargetProportional {
   const { y, z, ...position } = place;
-  return handPlace(side, { ...position, palm: y, fingers: side === "left" ? z : { x: -z.x, y: -z.y, z: -z.z } });
+  return handPlace(side, {
+    ...position,
+    palm: y,
+    fingers: side === "left" ? z : { x: -z.x, y: -z.y, z: -z.z },
+  });
 }
 
 /** Companion types of {@link heldPlace}. */

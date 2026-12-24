@@ -1,5 +1,4 @@
 import type { IAutoMovieStagedSampleBody } from "@automovie/interface";
-
 import type { Object3D } from "three";
 
 import type { IAutoMovieRenderBodyMotion } from "./IAutoMovieRenderBodyMotion";
@@ -35,5 +34,8 @@ export interface IAutoMovieRenderBodyBinding {
    *   with any number of them. Without them the whole motion is solved before this
    *   returns.
    */
-  prepare(motion: IAutoMovieRenderBodyMotion, workers?: IAutoMovieRenderSkinWorkers): IAutoMovieRenderBodyPlayer;
+  prepare(
+    motion: IAutoMovieRenderBodyMotion,
+    workers?: IAutoMovieRenderSkinWorkers,
+  ): IAutoMovieRenderBodyPlayer;
 }

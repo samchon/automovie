@@ -4,8 +4,8 @@ import type {
 } from "@automovie/interface";
 
 import type { IAutoMovieViewerInspectorScene } from "../../inspector/IAutoMovieViewerInspectorScene";
-import { INSPECTOR_REPORTS } from "./INSPECTOR_REPORTS";
 import type { IInspectorReportStore } from "./IInspectorReportStore";
+import { INSPECTOR_REPORTS } from "./INSPECTOR_REPORTS";
 import { describeInspectorIncident } from "./describeInspectorIncident";
 
 /**

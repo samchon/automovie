@@ -1,6 +1,5 @@
 import type { IAutoMovieViewConic } from "./IAutoMovieViewConic";
 
-
 /** Data and callback contracts shared by the LoftPhaseSource operations. */
 export namespace IAutoMovieLoftPhaseSource {
   /**

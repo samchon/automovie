@@ -12,8 +12,6 @@ import { DOUBLE_SCULL_BANDS } from "./DOUBLE_SCULL_BANDS";
 import { DOUBLE_SCULL_REFERENCE } from "./DOUBLE_SCULL_REFERENCE";
 import { DOUBLE_SCULL_UNITS } from "./DOUBLE_SCULL_UNITS";
 
-type Dimension = AutoMovieArchetypeDoubleScull.Dimension;
-
 /**
  * The double scull's sizes: the read shell's and scull's or their author's, and
  * the authored rest.
@@ -118,3 +116,5 @@ export function drawDoubleScull(
     { ...DOUBLE_SCULL_REFERENCE, hullMass: whole ? undefined : DOUBLE_SCULL_REFERENCE.hullMass },
   );
 }
+
+type Dimension = AutoMovieArchetypeDoubleScull.Dimension;

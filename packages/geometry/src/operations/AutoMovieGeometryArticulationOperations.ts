@@ -2,12 +2,12 @@ import { prepareHullMargin as internalPrepareHullMargin } from "../internal/cent
 import { preparePosedSegmentBone as internalPreparePosedSegmentBone } from "../internal/center-of-mass/preparePosedSegmentBone";
 import { prepareResolveCenterOfMassMargin as internalPrepareResolveCenterOfMassMargin } from "../internal/center-of-mass/prepareResolveCenterOfMassMargin";
 import { prepareResolveCenterOfMassMean as internalPrepareResolveCenterOfMassMean } from "../internal/center-of-mass/prepareResolveCenterOfMassMean";
-import { prepareResolveCenterOfMassPoint as internalPrepareResolveCenterOfMassPoint } from "../internal/center-of-mass/prepareResolveCenterOfMassPoint";
 import { prepareResolveCenterOfMassPlace as internalPrepareResolveCenterOfMassPlace } from "../internal/center-of-mass/prepareResolveCenterOfMassPlace";
+import { prepareResolveCenterOfMassPoint as internalPrepareResolveCenterOfMassPoint } from "../internal/center-of-mass/prepareResolveCenterOfMassPoint";
 import { segmentIndices as internalSegmentIndices } from "../internal/center-of-mass/segmentIndices";
-import { isPhysicalProfilePairExcluded as internalIsPhysicalProfilePairExcluded } from "../internal/physical-profile/isPhysicalProfilePairExcluded";
 import { prepareMeasurePhysicalJointLimits as internalPrepareMeasurePhysicalJointLimits } from "../internal/physical-joint-targets/prepareMeasurePhysicalJointLimits";
 import { prepareSolvePhysicalArticulationTargets as internalPrepareSolvePhysicalArticulationTargets } from "../internal/physical-joint-targets/prepareSolvePhysicalArticulationTargets";
+import { isPhysicalProfilePairExcluded as internalIsPhysicalProfilePairExcluded } from "../internal/physical-profile/isPhysicalProfilePairExcluded";
 
 /** Prepare rigid joint fits, mass centres and signed XZ support margins. */
 export namespace AutoMovieGeometryArticulationOperations {

@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IArrival } from "./IArrival";
 import type { IMovement } from "./IMovement";
@@ -36,7 +39,9 @@ export function ratedPose(
     success: true,
     value: {
       bodies: knot.pose.bodies.map((body): IAutoMovieResolvedPose.IBody => {
-        const now: IAutoMovieResolvedPose.IBody | undefined = there.value.bodies.find((one) => one.body === body.body);
+        const now: IAutoMovieResolvedPose.IBody | undefined = there.value.bodies.find((
+          one,
+        ) => one.body === body.body);
         let velocity: IAutoMovieResolvedPose.IBody["velocity"] = now?.velocity ?? {
           linear: { x: 0, y: 0, z: 0 },
           angular: { x: 0, y: 0, z: 0 },

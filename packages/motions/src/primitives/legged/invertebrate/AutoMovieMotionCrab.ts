@@ -9,7 +9,10 @@ export namespace AutoMovieMotionCrab {
   export type IWalkingPair = Required<IAutoMovieMotionTravelStride.IPair>;
 
   /** The four walking pairs, step offsets and film clock. */
-  export interface IMetachronal extends Omit<IAutoMovieMotionTravelStride, "type" | "pairs"> {
+  export interface IMetachronal extends Omit<
+    IAutoMovieMotionTravelStride,
+    "type" | "pairs"
+  > {
     /** Four walking pairs from front to back, with distinct effector ids. */
     pairs: readonly [IWalkingPair, IWalkingPair, IWalkingPair, IWalkingPair];
   }
@@ -38,7 +41,9 @@ export namespace AutoMovieMotionCrab {
    * Each pair ahead lands `lag` turns later and the right foot of each pair
    * `opposition` turns after the left.
    */
-  export function metachronal(props: IMetachronal): IAutoMovieMotionMovementEntity {
+  export function metachronal(
+    props: IMetachronal,
+  ): IAutoMovieMotionMovementEntity {
     return { type: "entity", travels: [{ type: "stride", ...props }] };
   }
 }

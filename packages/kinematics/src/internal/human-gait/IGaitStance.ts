@@ -1,4 +1,7 @@
-import type { AutoMovieHumanSide, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  AutoMovieHumanSide,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IGaitRoot } from "./IGaitRoot";
 

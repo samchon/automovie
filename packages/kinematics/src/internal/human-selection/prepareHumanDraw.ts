@@ -1,8 +1,8 @@
 import type {
-  IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionHumanChance as Chance,
+  IAutoMovieCompilerQueryContext as Context,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFailure } from "../motion/motionFailure";
@@ -16,7 +16,8 @@ export function prepareHumanDraw(digest: Context["digest"]) {
   function sample(key: readonly unknown[]): number {
     // Thirteen hexadecimal digits give 52 exact bits, strictly below one.
     const prefix: number = "sha256:".length;
-    return Number.parseInt(digest(key).slice(prefix, prefix + 13), 16) * Number.EPSILON;
+    return Number.parseInt(digest(key).slice(prefix, prefix + 13), 16) *
+      Number.EPSILON;
   }
 
   return function draw(
@@ -35,12 +36,16 @@ export function prepareHumanDraw(digest: Context["digest"]) {
         return motionFailure("motion.chance", "parameter", source.type, "a cited or derived probability",
           "The rate lacks a measured or derived basis.", ["source"]);
       if (rate === 0 || rate === 1) return { success: true, value: rate === 1 };
-      const seed: string | number | undefined = state.performers.find((p) => p.id === performer)?.seed;
+      const seed: string | number | undefined = state.performers.find(
+        (p) => p.id === performer,
+      )?.seed;
       if (seed === undefined)
         return motionFailure("motion.chance", "reference", performer, "a performer seed",
           "No trial stream is declared for this performer.");
-      return { success: true,
-        value: sample(["rate", seed, performer, state.action, state.occurrence, key]) < rate };
+      return {
+        success: true,
+        value: sample(["rate", seed, performer, state.action, state.occurrence, key]) < rate,
+      };
     }
     const { among, count, seed } = chance;
     if (!Number.isInteger(count) || count < 0 || count > among.length)
@@ -54,13 +59,17 @@ export function prepareHumanDraw(digest: Context["digest"]) {
       if (subjects.size !== among.length)
         return motionFailure("motion.chance", "conflict", key, "distinct group subjects",
           "A subject occurs more than once in the draw.", ["among"]);
-      const pool: string[] = count === 0 || count === among.length ? [] : [...among];
+      const pool: string[] = count === 0 || count === among.length
+        ? []
+        : [...among];
       selected = count === among.length ? subjects : new Set();
       // Partial Fisher-Yates. Stop once the selected suffix is complete.
       // curv 710fc10895, extern/googletest/googletest/src/gtest-internal-inl.h:307-329
       // and test/gtest_unittest.cc:933-960,973-989.
       while (selected.size < count) {
-        const index: number = Math.floor(sample(["drawn", seed, key, pool.length]) * pool.length);
+        const index: number = Math.floor(
+          sample(["drawn", seed, key, pool.length]) * pool.length,
+        );
         selected.add(pool[index]!);
         pool[index] = pool[pool.length - 1]!;
         pool.pop();

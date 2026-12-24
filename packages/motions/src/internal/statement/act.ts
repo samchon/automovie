@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingGroup, IAutoMovieStagingStatement } from "@automovie/interface";
+import type {
+  IAutoMovieStagingGroup,
+  IAutoMovieStagingStatement,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionStart } from "../../primitives/act/IAutoMovieMotionStart";
 import type { IActParts } from "./IActParts";
@@ -17,18 +20,31 @@ import { stated } from "./stated";
  * @param write States the act. It gets what the author gave, as it reads from inside
  *   the group, and names its own moments plainly.
  */
-export function act<Props extends IAutoMovieMotionStart>(props: Props, write: (given: Omit<Props, "id" | "location">) => IActParts): IAutoMovieStagingGroup {
+export function act<Props extends IAutoMovieMotionStart>(
+  props: Props,
+  write: (given: Omit<Props, "id" | "location">) => IActParts,
+): IAutoMovieStagingGroup {
   const { id, location, ...rest } = props;
   const given: Omit<Props, "id" | "location"> = outward(rest);
   const { moments, lasting = [], way } = write(given);
   const inner: readonly IAutoMovieStagingStatement[] = located(location, way);
   const { from, until } = given as Pick<IAutoMovieMotionStart, "from" | "until">;
-  const called: IAutoMovieStagingGroup = { type: "group", id: "way", location, statements: outward(inner, [idsOf(inner)]) };
+  const called: IAutoMovieStagingGroup = {
+    type: "group",
+    id: "way",
+    location,
+    statements: outward(inner, [idsOf(inner)]),
+  };
   return {
-    type: "group", id, location,
+    type: "group",
+    id,
+    location,
     statements: [
       ...located(location, [after("begin", from, 0), ...moments, ...lasting]),
-      stated({ ...called, until: until === undefined ? undefined : outward(until, [idsOf(inner)]) }),
+      stated({
+        ...called,
+        until: until === undefined ? undefined : outward(until, [idsOf(inner)]),
+      }),
     ],
   };
 }

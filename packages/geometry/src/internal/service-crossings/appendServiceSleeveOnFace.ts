@@ -3,8 +3,8 @@ import type {
   IAutoMovieBuiltBoundary,
   IAutoMovieBuiltEnvironment,
   IAutoMovieBuiltOpening,
-  IAutoMovieVector2,
   IAutoMovieServicePenetration,
+  IAutoMovieVector2,
   IAutoMovieVector3,
   IAutoMovieViolationAppendSink,
 } from "@automovie/interface";
@@ -41,7 +41,10 @@ export function appendServiceSleeveOnFace(
     z: sleeve.position.z - face.origin.z,
   };
   const local: IAutoMovieVector3 = rotateVector(inverse(face.rotation), offset);
-  if (Math.abs(local.z) > face.thickness / 2 + placeWeldDistance([sleeve.position, face.origin]))
+  if (
+    Math.abs(local.z) >
+    face.thickness / 2 + placeWeldDistance([sleeve.position, face.origin])
+  )
     out.push(
       "range",
       `${path}.position`,

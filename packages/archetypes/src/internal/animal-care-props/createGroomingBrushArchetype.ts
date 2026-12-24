@@ -16,9 +16,17 @@ function row({
 }: Readonly<Record<AutoMovieArchetypeGroomingBrush.Dimension, number>>) {
   return {
     bands: {
-      length: AutoMovieArchetypeBand.metres(length, length, GROOMING_BRUSH_SOURCE),
+      length: AutoMovieArchetypeBand.metres(
+        length,
+        length,
+        GROOMING_BRUSH_SOURCE,
+      ),
       width: AutoMovieArchetypeBand.metres(width, width, GROOMING_BRUSH_SOURCE),
-      bristle: AutoMovieArchetypeBand.metres(bristle, bristle, GROOMING_BRUSH_SOURCE),
+      bristle: AutoMovieArchetypeBand.metres(
+        bristle,
+        bristle,
+        GROOMING_BRUSH_SOURCE,
+      ),
     },
   };
 }
@@ -57,10 +65,22 @@ export function createGroomingBrushArchetype(
       units: { ...GROOMING_BRUSH_UNITS, mass: "kg", backThickness: "m" },
       fixed,
       limits: {
-        mass: { minimum: 0, maximum: null, open: "minimum", required: true,
-          unit: "kg", source: "Weigh the complete brush." },
-        backThickness: { minimum: 0, maximum: null, open: "minimum", required: true,
-          unit: "m", source: "Measure the wooden back." },
+        mass: {
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          required: true,
+          unit: "kg",
+          source: "Weigh the complete brush.",
+        },
+        backThickness: {
+          minimum: 0,
+          maximum: null,
+          open: "minimum",
+          required: true,
+          unit: "m",
+          source: "Measure the wooden back.",
+        },
       },
       choices: {
         model: params.sizes === "specimen"

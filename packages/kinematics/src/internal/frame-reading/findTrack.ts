@@ -9,5 +9,7 @@ export function findTrack(
   frame: AutoMovieKinematicsFrameReading.ITrack["frame"],
   { start, end }: IAutoMovieMotionInterval,
 ): AutoMovieKinematicsFrameReading.ITrack | undefined {
-  return tracks.find((one): boolean => one.interval.start <= start && end <= one.interval.end && sameContent(one.frame, frame));
+  return tracks.find(
+    (one): boolean => one.interval.start <= start && end <= one.interval.end && sameContent(one.frame, frame),
+  );
 }

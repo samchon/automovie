@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDraw, IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeTable } from "../../models/furniture/AutoMovieArchetypeTable";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -21,11 +24,6 @@ const STEPPED: Readonly<Partial<Record<Kind, Partial<Record<Dimension, string>>>
   serviceCounter: { length: "Measure the counter's length." },
   pupilDesk: { height: "Measure the top above the floor." },
 };
-
-const sizesOf = (kind: Kind): Dimension[] => [
-  ...SHARED,
-  ...(Object.keys(TABLE_REFERENCE[kind]) as Dimension[]),
-];
 
 /** The dimensions of the table family and the sizes its makers list. */
 export function drawTable(
@@ -89,3 +87,8 @@ export function drawTable(
     TABLE_REFERENCE[kind],
   );
 }
+
+const sizesOf = (kind: Kind): Dimension[] => [
+  ...SHARED,
+  ...(Object.keys(TABLE_REFERENCE[kind]) as Dimension[]),
+];

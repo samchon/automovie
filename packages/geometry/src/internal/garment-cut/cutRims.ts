@@ -15,7 +15,8 @@ export function cutRims(
   for (const [a, b, name] of [...open, ...laid]) {
     const from: number = particle[a]!;
     const to: number = particle[b]!;
-    if (!name || from === to || edges.has(from)) throw new RangeError(`Broken opening ${name}`);
+    if (!name || from === to || edges.has(from))
+      throw new RangeError(`Broken opening ${name}`);
     edges.set(from, [to, name]);
   }
   const rims: IAutoMovieGarmentRim[] = [];

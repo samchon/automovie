@@ -30,7 +30,15 @@ export function readHumanParameterGroup(
   check?: IHumanParameterGroup["check"],
   average?: unknown,
 ): Readonly<Record<string, unknown>> | undefined {
-  return readGroup(input, fields, path, external, errors, check, average).mended;
+  return readGroup(
+    input,
+    fields,
+    path,
+    external,
+    errors,
+    check,
+    average,
+  ).mended;
 }
 
 /** What a field says, and what stands in its place. Both are `undefined` where nothing can be read. */
@@ -53,7 +61,14 @@ function readGroup(
   average: unknown,
 ): IReading<IGroup> {
   if (input === null || typeof input !== "object" || Array.isArray(input)) {
-    errors.push(humanParameterError("syntax", path, "an object", "Expected a measurement group."));
+    errors.push(
+      humanParameterError(
+        "syntax",
+        path,
+        "an object",
+        "Expected a measurement group.",
+      ),
+    );
     return UNREAD;
   }
   const source: IGroup = input as IGroup;
@@ -70,9 +85,12 @@ function readGroup(
     const field: string = `${path}.${key}`;
     if (value === undefined && !rule.optional)
       errors.push(humanParameterError("syntax", field, "a required value", "Missing observation."));
-    const reading: IReading = value === undefined ? UNREAD : readField(value, rule, field, external, errors, typical?.[key]);
+    const reading: IReading = value === undefined
+      ? UNREAD
+      : readField(value, rule, field, external, errors, typical?.[key]);
     if (reading.stated !== undefined) stated[key] = reading.stated;
-    const kept: unknown = reading.mended ?? (rule.optional ? undefined : typicalOf(rule, field, typical?.[key]));
+    const kept: unknown = reading.mended ??
+      (rule.optional ? undefined : typicalOf(rule, field, typical?.[key]));
     if (kept !== undefined) mended[key] = kept;
     else if (!rule.optional) complete = false;
   }
@@ -97,7 +115,11 @@ function readGroup(
     }
     // Each round leaves one field out, so the rounds end.
     if (complete)
-      for (let last: string | undefined; (last = check(mended, path, [])[0]?.at(-1)) !== undefined;)
+      for (
+        let last: string | undefined;
+        (last =
+        check(mended, path, [])[0]?.at(-1)) !== undefined;
+      )
         delete mended[last];
   }
   humanParameterExtraFields(
@@ -107,7 +129,10 @@ function readGroup(
     errors,
     path === "$" || path === "$.parameters",
   );
-  return { stated: Object.freeze(stated), mended: complete ? Object.freeze(mended) : undefined };
+  return {
+    stated: Object.freeze(stated),
+    mended: complete ? Object.freeze(mended) : undefined,
+  };
 }
 
 /** Read one value under its rule. */
@@ -118,14 +143,34 @@ function readField(
   const alike = (read: unknown): IReading => ({ stated: read, mended: read });
   switch (rule.type) {
     case "group":
-      return readGroup(value, rule.fields, field, external, errors, rule.check, average);
+      return readGroup(
+        value,
+        rule.fields,
+        field,
+        external,
+        errors,
+        rule.check,
+        average,
+      );
     case "range": {
       if (external && typeof value !== "number") {
-        errors.push(humanParameterError("syntax", field, "a number", "Invalid numeric field."));
+        errors.push(
+          humanParameterError(
+            "syntax",
+            field,
+            "a number",
+            "Invalid numeric field.",
+          ),
+        );
         return UNREAD;
       }
       const number: number = value as number;
-      if (number >= rule.min && number <= rule.max && (!rule.integer || Number.isInteger(number)))
+      if (
+        number >= rule.min &&
+        number <= rule.max &&
+        (!rule.integer ||
+        Number.isInteger(number))
+      )
         return alike(number === 0 ? 0 : number);
       errors.push(humanParameterError(
         "measurement",
@@ -137,23 +182,52 @@ function readField(
       // Neither infinity nor NaN is a measure, so nothing lies near it.
       if (!Number.isFinite(number)) return UNREAD;
       const near: number = Math.min(rule.max, Math.max(rule.min, number));
-      return { stated: undefined, mended: rule.integer ? Math.round(near) : near };
+      return {
+        stated: undefined,
+        mended: rule.integer ? Math.round(near) : near,
+      };
     }
     case "choice":
     case "variant":
-      if (rule.type === "variant" && typeof value === "object" && value !== null) {
+      if (
+        rule.type === "variant" &&
+        typeof value === "object" &&
+        value !== null
+      ) {
         const before: number = errors.length;
         const read: unknown = rule.read(value, field, errors);
         return errors.length > before ? UNREAD : alike(read);
       }
-      if (external && (typeof value !== "string" || !Object.hasOwn(rule.values, value))) {
-        errors.push(humanParameterError("syntax", field, Object.keys(rule.values).join(" or "), "Unknown category."));
+      if (
+        external &&
+        (typeof value !== "string" ||
+        !Object.hasOwn(rule.values, value))
+      ) {
+        errors.push(
+          humanParameterError(
+            "syntax",
+            field,
+            Object.keys(rule.values).join(" or "),
+            "Unknown category.",
+          ),
+        );
         return UNREAD;
       }
       return alike(value);
     case "color":
-      if ((external && typeof value !== "string") || !/^#[0-9A-Fa-f]{6}$/.test(value as string)) {
-        errors.push(humanParameterError("syntax", field, "an sRGB #RRGGBB colour", "Invalid colour."));
+      if (
+        (external &&
+        typeof value !== "string") ||
+        !/^#[0-9A-Fa-f]{6}$/.test(value as string)
+      ) {
+        errors.push(
+          humanParameterError(
+            "syntax",
+            field,
+            "an sRGB #RRGGBB colour",
+            "Invalid colour.",
+          ),
+        );
         return UNREAD;
       }
       return alike(value);
@@ -161,7 +235,13 @@ function readField(
 }
 
 /** What stands in for a required field: the average, or a group whose fields may all be left out. */
-function typicalOf(rule: IHumanParameterRule, field: string, average: unknown): unknown {
+function typicalOf(
+  rule: IHumanParameterRule,
+  field: string,
+  average: unknown,
+): unknown {
   const value: unknown = average ?? (rule.type === "group" ? {} : undefined);
-  return value === undefined ? undefined : readField(value, rule, field, false, [], average).mended;
+  return value === undefined
+    ? undefined
+    : readField(value, rule, field, false, [], average).mended;
 }

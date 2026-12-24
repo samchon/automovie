@@ -12,7 +12,13 @@ export function reachShapes(
   spots: readonly IReachSpot[], reach: { readonly least: number; readonly most: number }, grown: number,
   body: string, end: string,
 ): readonly IPlaceShape[] {
-  const by = (value: number): IAutoMovieStagingOpponent => ({ type: "limit", body, part: end, field: "site", limit: { value, unit: "m" } });
+  const by = (value: number): IAutoMovieStagingOpponent => ({
+    type: "limit",
+    body,
+    part: end,
+    field: "site",
+    limit: { value, unit: "m" },
+  });
   const [least, most] = [reach.least, reach.most + grown];
   return spots.flatMap(({ x, z, height, far }): readonly IPlaceShape[] => {
     const rise: number = Math.abs(height);

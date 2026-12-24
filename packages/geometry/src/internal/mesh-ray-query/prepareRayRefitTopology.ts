@@ -1,8 +1,6 @@
 import type { AutoMovieGeometrySpatialSearchOperations } from "../../operations/AutoMovieGeometrySpatialSearchOperations";
 import type { IRayRefitTopology } from "./IRayRefitTopology";
 
-type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;
-
 /** Keep one slot per referenced vertex, even for a small subset of a mesh. */
 export function prepareRayRefitTopology(
   tree: IRayHierarchy,
@@ -41,3 +39,5 @@ export function prepareRayRefitTopology(
     sources: sources.subarray(0, count),
   };
 }
+
+type IRayHierarchy = AutoMovieGeometrySpatialSearchOperations.IRayHierarchy;

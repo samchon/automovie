@@ -42,17 +42,30 @@ export function trackFrames(props: {
 }): IAutoMovieStagingResult<readonly IRootCurves[]> {
   const { timed, pieces, frames, within, interval, name, tell } = props;
   const { staging, schedule: { seconds } } = timed;
-  const asked: readonly IAutoMovieResolvedFrame[] = within === null ? frames : [...frames, within];
+  const asked: readonly IAutoMovieResolvedFrame[] = within === null
+    ? frames
+    : [...frames, within];
   // A frame that is made of others may read what its bodies carry, and that changes at moments.
   const bends: readonly number[] = asked.some(({ type }) => type === "derived")
     ? [...seconds, ...bendsOf(staging, pieces, staging.bodies.keys())]
     : bendsOf(staging, pieces, asked.flatMap(bodiesOfFrame));
   const known: Map<string, IAutoMovieStagingResult<readonly IMoving[]>> = new Map();
-  const readAll = (second: number, side: AutoMovieCompilerSide): IAutoMovieStagingResult<readonly IMoving[]> => {
+  const readAll = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IAutoMovieStagingResult<readonly IMoving[]> => {
     const key: string = `${side}/${second}`;
-    const before: IAutoMovieStagingResult<readonly IMoving[]> | undefined = known.get(key);
+    const before: IAutoMovieStagingResult<readonly IMoving[]> | undefined = known.get(
+      key,
+    );
     if (before !== undefined) return before;
-    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, asked, second, side);
+    const read: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      pieces,
+      asked,
+      second,
+      side,
+    );
     known.set(key, read);
     return read;
   };
@@ -63,9 +76,18 @@ export function trackFrames(props: {
       interval,
       bends,
       read: (second, side) => {
-        const read: IAutoMovieStagingResult<readonly IMoving[]> = readAll(second, side);
+        const read: IAutoMovieStagingResult<readonly IMoving[]> = readAll(
+          second,
+          side,
+        );
         if (!read.success) return read;
-        return { success: true, value: relativeMotion(within === null ? WORLD : read.value.at(-1)!, read.value[index]!) };
+        return {
+          success: true,
+          value: relativeMotion(
+            within === null ? WORLD : read.value.at(-1)!,
+            read.value[index]!,
+          ),
+        };
       },
       tolerance: fineTolerance(staging.staging.tolerance),
       name,

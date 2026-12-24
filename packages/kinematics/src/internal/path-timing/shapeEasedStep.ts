@@ -31,7 +31,9 @@ export function shapeEasedStep({
       ],
     };
   const step: IEasedStep = easedStep(peak);
-  const share: number = meets.type === "share" ? meets.share : easedShare(step, meets.product);
+  const share: number = meets.type === "share"
+    ? meets.share
+    : easedShare(step, meets.product);
   return {
     success: true,
     value: {

@@ -112,17 +112,23 @@ export namespace AutoMovieMotionHumanPhases {
           ...step,
           leave: step.leave + index,
           arrive: step.arrive + index,
-          hold: step.seconds === 0 ? props.hold ?? step.hold ?? 0 : step.hold ?? 0,
+          hold: step.seconds === 0 ? (props.hold ?? step.hold ?? 0) : (step.hold ?? 0),
         });
     const end: IAutoMovieMotionHumanPhases.IPhase =
-      typeof props.end === "string" ? { name: props.end, length: 0 } : props.end;
+      typeof props.end === "string"
+        ? { name: props.end, length: 0 }
+        : props.end;
     const keys: IAutoMovieMotionHumanPhases.IRepeatedKey<Value>[] = [];
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [props.enter];
     if (props.first !== undefined && legs[0])
       keys.push({ time: legs[0].leave, value: props.first });
     for (const [index, leg] of legs.entries()) {
       phases.push(
-        { name: leg.leave, length: leg.seconds, ...(leg.fixed === undefined ? {} : { fixed: leg.fixed }) },
+        {
+          name: leg.leave,
+          length: leg.seconds,
+          ...(leg.fixed === undefined ? {} : { fixed: leg.fixed }),
+        },
         { name: leg.arrive, length: leg.hold, still: true },
       );
       if (leg.seconds !== 0 || keys.length === 0)
@@ -132,11 +138,15 @@ export namespace AutoMovieMotionHumanPhases {
     }
     if (props.release) {
       phases.push(props.release);
-      if (props.last !== undefined) keys.push({ time: end.name, value: props.last });
+      if (props.last !== undefined)
+        keys.push({ time: end.name, value: props.last });
     }
     phases.push(end);
     return {
-      timing: sequenceResult({ phases, ...(props.manner === undefined ? {} : { manner: props.manner }) }),
+      timing: sequenceResult({
+        phases,
+        ...(props.manner === undefined ? {} : { manner: props.manner }),
+      }),
       keys,
     };
   }

@@ -19,7 +19,6 @@ export const GOLF_CLUB_BANDS: Readonly<
       46 * AutoMovieArchetypeUnits.INCH,
       "PING G440 MAX driver, standard 45 1/2 and 46 in by shaft (https://ping.com/clubs/drivers/g440-max), inside the R&A rule 2.1c's 48 in",
     ),
-
   },
   iron: {},
   putter: {
@@ -28,6 +27,5 @@ export const GOLF_CLUB_BANDS: Readonly<
       35 * AutoMovieArchetypeUnits.INCH,
       "PING putters, the G Le4 Anser 2D's 33 in and the 2024 Anser D's 35 in standard lengths (https://ping.com/en-us/golf-clubs/womens/g-le4-anser-2d-putter, https://ping.com/en-us/golf-clubs/putters/2024-2023-anser-d-putter)",
     ),
-
   },
 };

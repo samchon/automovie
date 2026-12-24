@@ -8,8 +8,6 @@ import { LECTERN_REFERENCE } from "./LECTERN_REFERENCE";
 import { LECTERN_UNITS } from "./LECTERN_UNITS";
 import { declareLectern } from "./declareLectern";
 
-type Dimension = AutoMovieArchetypeLectern.Dimension;
-
 /** A wooden lectern whose reading surface slopes down toward `+Z`. */
 export function createLecternArchetype(
   params: AutoMovieArchetypeLectern.IParams,
@@ -63,3 +61,5 @@ export function createLecternArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeLectern.Dimension;

@@ -78,7 +78,8 @@ export namespace AutoMovieArchetypeDiveMask {
 
   /** Source location, optional scene identity and positive dimensions. */
   export interface IParams
-    extends Record<LensDimension, number>,
+    extends
+      Record<LensDimension, number>,
       Partial<Record<ShapeDimension, number>> {
     /** Where the production declares this model. */
     readonly location: IAutoMovieCompilerLocation;

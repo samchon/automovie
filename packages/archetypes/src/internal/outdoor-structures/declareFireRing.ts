@@ -10,8 +10,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Dimension = AutoMovieArchetypeFireRing.Dimension;
-
 /**
  * A wall of flat plates whose outer faces touch the outside circle, the middle
  * of the first of them toward `+Z`.
@@ -75,3 +73,5 @@ export function declareFireRing(
     physics: { mass: quantity<Dimension>("mass"), material: "steel" },
   };
 }
+
+type Dimension = AutoMovieArchetypeFireRing.Dimension;

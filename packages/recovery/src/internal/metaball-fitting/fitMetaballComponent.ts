@@ -56,11 +56,21 @@ export function fitMetaballComponent(
     bound: surface.diameter,
     hardness,
   };
-  const price: number = ((hardness === null ? 5 : 4) / 2) * Math.log(probes.length);
+  const price: number = ((hardness === null ? 5 : 4) /
+    2) *
+    Math.log(probes.length);
   const worthless: number = 0.5;
   let iterations: number = 0;
-  function create(index: number, { center, size }: IMetaballSphere): IAutoMovieMetaball.IBall {
-    return createMetaball(`${id}/${index}`, center, size, hardness ?? METABALL_START_HARDNESS);
+  function create(
+    index: number,
+    { center, size }: IMetaballSphere,
+  ): IAutoMovieMetaball.IBall {
+    return createMetaball(
+      `${id}/${index}`,
+      center,
+      size,
+      hardness ?? METABALL_START_HARDNESS,
+    );
   }
   function refine(
     balls: Balls,
@@ -82,7 +92,11 @@ export function fitMetaballComponent(
     return fit;
   }
   /** Add a ball at the sample furthest on one side, or `null` without any. */
-  function grow(balls: Balls, { distances }: IMetaballEvaluation, side: 1 | -1): Fit | null {
+  function grow(
+    balls: Balls,
+    { distances }: IMetaballEvaluation,
+    side: 1 | -1,
+  ): Fit | null {
     let place: number = -1;
     let furthest: number = 0;
     for (const [index, { value }] of distances.entries()) {
@@ -92,9 +106,15 @@ export function fitMetaballComponent(
     }
     if (place < 0) return null;
     const added: IAutoMovieMetaball.IBall =
-      create(balls.length, inscribeMetaball(surface, probes[place]!, tolerance));
+      create(
+        balls.length,
+        inscribeMetaball(surface, probes[place]!, tolerance),
+      );
     const next: Balls = [...balls, added];
-    const evaluation: IMetaballEvaluation | null = measureMetaballField(next, objective);
+    const evaluation: IMetaballEvaluation | null = measureMetaballField(
+      next,
+      objective,
+    );
     if (evaluation === null) return null;
     const free: number[] = [...next.keys()].filter((index: number): boolean => {
       const { center, radius }: IAutoMovieMetaball.IBall = next[index]!;
@@ -115,8 +135,12 @@ export function fitMetaballComponent(
   }
   if (largest === null) throw new RangeError("No face has a wall behind it.");
   const start: Balls = [create(0, largest)];
-  const measured: IMetaballEvaluation | null = measureMetaballField(start, objective);
-  if (measured === null) throw new RangeError("The surface exceeds the range of the field.");
+  const measured: IMetaballEvaluation | null = measureMetaballField(
+    start,
+    objective,
+  );
+  if (measured === null)
+    throw new RangeError("The surface exceeds the range of the field.");
   let fit: Fit = refine(start, measured, [0], worthless);
   let quality: IMetaballCoverage = measureMetaballCoverage(fit.state, probes);
   function finish(termination: Artifact.Termination): Artifact.IPart {
@@ -157,7 +181,10 @@ export function fitMetaballComponent(
   }
   if (interrupted) return finish("cancelled");
   const last: Fit = refine(fit.state, fit.evaluation, [...fit.state.keys()], 0);
-  const settled: IMetaballCoverage = measureMetaballCoverage(last.state, probes);
+  const settled: IMetaballCoverage = measureMetaballCoverage(
+    last.state,
+    probes,
+  );
   // The smallest sum of squares may leave a sample that was within reach.
   if (settled.complete || !quality.complete) {
     fit = last;
@@ -165,5 +192,7 @@ export function fitMetaballComponent(
   }
   if (last.interruption !== null) return finish("cancelled");
   if (quality.complete) return finish("tolerance");
-  return finish(iterations >= policy.maxIterations ? "iteration-limit" : termination);
+  return finish(
+    iterations >= policy.maxIterations ? "iteration-limit" : termination,
+  );
 }

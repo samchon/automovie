@@ -8,37 +8,20 @@ import {
 } from "@automovie/geometry";
 import { AutoMovieHumanDefaultHumanoidRom as Range } from "@automovie/human";
 import type {
-  IAutoMovieMotionFrameTargetMeeting as Meeting,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieMotionHumanHand,
   IAutoMovieMotionHumanMeeting,
   IAutoMovieMotionHumanTargetGrid,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMovieMotionFrameTargetMeeting as Meeting,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 import type { IGoalContext } from "./IGoalContext";
-import { meetingPalm } from "./meetingPalm";
 import { handSite } from "./handSite";
+import { meetingPalm } from "./meetingPalm";
 
 const up: Vector = { x: 0, y: 1, z: 0 };
 const forward: Vector = { x: 0, y: 0, z: 1 };
-
-
-type Interval = readonly [low: number, high: number];
-
-/** Subtract open dead-zone `(cutLow, cutHigh)` from closed vertical intervals. */
-function excludeOpen(intervals: readonly Interval[], cutLow: number, cutHigh: number): Interval[] {
-  if (cutHigh <= cutLow) return [...intervals];
-  const out: Interval[] = [];
-  for (const [lo, hi] of intervals) {
-    if (cutHigh <= lo || cutLow >= hi) out.push([lo, hi]);
-    else {
-      if (lo <= cutLow) out.push([lo, cutLow]);
-      if (cutHigh <= hi) out.push([cutHigh, hi]);
-    }
-  }
-  return out;
-}
 
 /** Place an unplaced two-hand meeting on the reach-proportional line between the
  * participants inside the exact intersection of both arms' measured reach bounds.
@@ -64,7 +47,8 @@ export function placeMeeting(
     const elbow = actor?.bones?.[Index[`${side}LowerArm`]];
     const wrist = actor?.bones?.[Index[`${side}Hand`]];
     const hips = actor?.bones?.[Index.hips];
-    if (!actor || !rig || !site || !shoulder || !elbow || !wrist || !hips) return;
+    if (!actor || !rig || !site || !shoulder || !elbow || !wrist || !hips)
+      return;
     const world = Rigid.preparePoint(actor.root);
     const shoulderW = world(shoulder.worldPosition);
     const elbowW = world(elbow.worldPosition);
@@ -85,18 +69,35 @@ export function placeMeeting(
     const totalSpan = armSpan + handLen;
     let band: number | undefined;
     switch (placement.height) {
-      case "floor": band = actor.root.position.y; break;
+      case "floor":
+        band = actor.root.position.y;
+        break;
       case "knee":
         band = leftKnee && rightKnee
           ? (world(leftKnee.worldPosition).y + world(rightKnee.worldPosition).y) / 2
           : (actor.root.position.y + hipW.y) / 2;
         break;
-      case "hip": band = hipW.y; break;
-      case "waist": band = spine ? world(spine.worldPosition).y : elbowW.y; break;
-      case "chest": band = chest ? world(chest.worldPosition).y : (elbowW.y + shoulderW.y) / 2; break;
-      case "shoulder": band = shoulderW.y; break;
-      case "neck": band = neck ? world(neck.worldPosition).y : headW ? (shoulderW.y + headW.y) / 2 : undefined; break;
-      case "eye": band = headW?.y; break;
+      case "hip":
+        band = hipW.y;
+        break;
+      case "waist":
+        band =
+        spine ? world(spine.worldPosition).y : elbowW.y;
+        break;
+      case "chest":
+        band =
+        chest ? world(chest.worldPosition).y : (elbowW.y + shoulderW.y) / 2;
+        break;
+      case "shoulder":
+        band = shoulderW.y;
+        break;
+      case "neck":
+        band =
+        neck ? world(neck.worldPosition).y : headW ? (shoulderW.y + headW.y) / 2 : undefined;
+        break;
+      case "eye":
+        band = headW?.y;
+        break;
       case "crown": {
         const crownBone = crown ? actor.bones?.[Index[crown.bone]] : undefined;
         band = crown && crownBone
@@ -104,15 +105,28 @@ export function placeMeeting(
           : headW?.y;
         break;
       }
-      case "overhead": band = headW ? headW.y + upper : undefined; break;
+      case "overhead":
+        band = headW ? headW.y + upper : undefined;
+        break;
     }
     if (band === undefined) return;
     const collarBone = `${side}Shoulder` as const;
     const collar = actor.bones?.[Index[collarBone]];
-    const collarJoint = rig.skeleton?.bones.find((item) => item.bone === collarBone);
-    const collarRange = collarJoint?.constraint ?? (rig.human ? Range[collarBone] : undefined);
+    const collarJoint = rig.skeleton?.bones.find(
+      (item) => item.bone === collarBone,
+    );
+    const collarRange = collarJoint?.constraint ??
+      (rig.human ? Range[collarBone] : undefined);
     return {
-      side, actor, rig, site, armSpan, innerSpan, totalSpan, shoulder: shoulderW, band,
+      side,
+      actor,
+      rig,
+      site,
+      armSpan,
+      innerSpan,
+      totalSpan,
+      shoulder: shoulderW,
+      band,
       pivot: rig.resolve && collar ? world(collar.worldPosition) : undefined,
       collarBone,
       collarFlex: collarRange?.flexion,
@@ -121,13 +135,22 @@ export function placeMeeting(
   }
   const a = measure(first);
   const b = measure(second);
-  if (!a || !b || a.armSpan <= 0 || b.armSpan <= 0 || Math3.overflowsBinary64(a.totalSpan + b.totalSpan)) return;
+  if (
+    !a ||
+    !b ||
+    a.armSpan <= 0 ||
+    b.armSpan <= 0 ||
+    Math3.overflowsBinary64(a.totalSpan + b.totalSpan)
+  )
+    return;
   const line = V.subtract(b.shoulder, a.shoulder);
   const horizontal = { x: line.x, y: 0, z: line.z };
   const hLen = V.length(horizontal);
   if (hLen <= 0) return;
   const toward = V.scale(horizontal, 1 / hLen);
-  const position = V.prepareLerp(a.shoulder, b.shoulder)(a.totalSpan / (a.totalSpan + b.totalSpan));
+  const position = V.prepareLerp(a.shoulder, b.shoulder)(
+    a.totalSpan / (a.totalSpan + b.totalSpan),
+  );
   let rotation: Frame["rotation"];
   if (placement.facing === "up") {
     rotation = Q.prepareAxisAngle(up)(Math.atan2(line.x, line.z) / Q.DEG2RAD);
@@ -144,14 +167,20 @@ export function placeMeeting(
   let rotB: Frame["rotation"];
   if (surface === "fist") {
     const downAxis = V.scale(up, -1);
-    const palmA = placement.roll === "medial" ? V.scale(V.cross(up, toward), a.side === "right" ? 1 : -1) : downAxis;
+    const palmA = placement.roll === "medial"
+      ? V.scale(V.cross(up, toward), a.side === "right" ? 1 : -1)
+      : downAxis;
     const rev = V.scale(toward, -1);
-    const palmB = placement.roll === "medial" ? V.scale(V.cross(up, rev), b.side === "right" ? 1 : -1) : downAxis;
+    const palmB = placement.roll === "medial"
+      ? V.scale(V.cross(up, rev), b.side === "right" ? 1 : -1)
+      : downAxis;
     rotA = Rotation.aimPlane(up, forward, toward, palmA, 0);
     rotB = Rotation.aimPlane(up, forward, rev, palmB, 0);
   } else {
-    rotA = meetingPalm(rotation, false, a.side, clasp ? context.rigs.get(first.subject) : undefined);
-    rotB = meetingPalm(rotation, true, b.side, clasp ? context.rigs.get(second.subject) : undefined);
+    rotA =
+      meetingPalm(rotation, false, a.side, clasp ? context.rigs.get(first.subject) : undefined);
+    rotB =
+      meetingPalm(rotation, true, b.side, clasp ? context.rigs.get(second.subject) : undefined);
   }
   const desiredY: number = (a.band + b.band) / 2;
   position.y = desiredY;
@@ -159,10 +188,17 @@ export function placeMeeting(
   // reach. Translate both shells to contact coordinates before intersecting
   // them with a line through the preferred meeting point.
   const shells = ([[a, rotA], [b, rotB]] as const).map(([arm, turn]) => {
-    const wrist = Rigid.prepareParent(arm.site.frame)({ position, rotation: turn });
+    const wrist = Rigid.prepareParent(arm.site.frame)({
+      position,
+      rotation: turn,
+    });
     return { arm, offset: V.subtract(wrist.position, arm.shoulder) };
   });
-  function nearest(axis: Vector, low: number, high: number): number | undefined {
+  function nearest(
+    axis: Vector,
+    low: number,
+    high: number,
+  ): number | undefined {
     let valid: Interval[] = [[low, high]];
     for (const { arm, offset } of shells) {
       const center: number = -V.dot(axis, offset);
@@ -182,7 +218,8 @@ export function placeMeeting(
     let best: number | undefined;
     for (const [lo, hi] of valid) {
       const candidate: number = Math.max(lo, Math.min(hi, 0));
-      if (best === undefined || Math.abs(candidate) < Math.abs(best)) best = candidate;
+      if (best === undefined || Math.abs(candidate) < Math.abs(best))
+        best = candidate;
     }
     return best;
   }
@@ -190,7 +227,8 @@ export function placeMeeting(
   // shoulder segment. Opposed upward and downward palms have unequal reach.
   const along: number = hLen * a.totalSpan / (a.totalSpan + b.totalSpan);
   const shift: number | undefined = nearest(toward, -along, hLen - along);
-  if (shift !== undefined) return [{ position: V.addScaled(position, toward, shift), rotation }, rotA, rotB];
+  if (shift !== undefined)
+    return [{ position: V.addScaled(position, toward, shift), rotation }, rotA, rotB];
   // A movable clavicle adds a third link, bounded by its declared flexion and
   // abduction ROM. Preserve the preferred height only when both arms can reach
   // it within their actual clavicle range; otherwise lift/lower along world up.
@@ -205,8 +243,11 @@ export function placeMeeting(
     const resolve = arm.rig.resolve;
     const skeleton = arm.rig.skeleton;
     if (resolve && skeleton && arm.collarFlex && arm.collarAbd) {
-      const basePose = arm.actor.motion?.pose ?? { skeleton: skeleton.id, root: null, joints: [] };
-      const otherJoints = basePose.joints.filter((item) => item.bone !== arm.collarBone);
+      const basePose = arm.actor.motion?.pose ??
+        { skeleton: skeleton.id, root: null, joints: [] };
+      const otherJoints = basePose.joints.filter(
+        (item) => item.bone !== arm.collarBone,
+      );
       const toWorld = Rigid.preparePoint(arm.actor.root);
       const upperIdx = Index[`${arm.side}UpperArm`];
       const flexVals = [arm.collarFlex.min, 0, arm.collarFlex.max];
@@ -216,11 +257,17 @@ export function placeMeeting(
           if (fl === 0 && ab === 0) continue;
           const bones = resolve({
             ...basePose,
-            joints: [...otherJoints, { bone: arm.collarBone, flexion: fl, abduction: ab, twist: 0 }],
+            joints: [
+              ...otherJoints,
+              { bone: arm.collarBone, flexion: fl, abduction: ab, twist: 0 },
+            ],
           });
           const moved = bones[upperIdx];
           if (!moved) continue;
-          const distance: number = V.distance(toWorld(moved.worldPosition), wristPos);
+          const distance: number = V.distance(
+            toWorld(moved.worldPosition),
+            wristPos,
+          );
           if (distance >= arm.innerSpan && distance <= arm.armSpan) return true;
         }
       }
@@ -237,4 +284,24 @@ export function placeMeeting(
   const rise: number | undefined = nearest(up, -Infinity, Infinity);
   if (rise === undefined) return;
   return [{ position: V.addScaled(position, up, rise), rotation }, rotA, rotB];
+}
+
+type Interval = readonly [low: number, high: number];
+
+/** Subtract open dead-zone `(cutLow, cutHigh)` from closed vertical intervals. */
+function excludeOpen(
+  intervals: readonly Interval[],
+  cutLow: number,
+  cutHigh: number,
+): Interval[] {
+  if (cutHigh <= cutLow) return [...intervals];
+  const out: Interval[] = [];
+  for (const [lo, hi] of intervals) {
+    if (cutHigh <= lo || cutLow >= hi) out.push([lo, hi]);
+    else {
+      if (lo <= cutLow) out.push([lo, cutLow]);
+      if (cutHigh <= hi) out.push([cutHigh, hi]);
+    }
+  }
+  return out;
 }

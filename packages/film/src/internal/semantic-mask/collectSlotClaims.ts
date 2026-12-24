@@ -10,9 +10,19 @@ import type { IClaim } from "./IClaim";
  */
 export function collectSlotClaims(subject: IAutoMovieRenderSubject): IClaim[] {
   const claims: IClaim[] = [];
-  function claim(kind: string, set: string, owner: string, index: number): void {
+  function claim(
+    kind: string,
+    set: string,
+    owner: string,
+    index: number,
+  ): void {
     claims.push({
-      id: `${kind}:${set}#${index}`, kind, label: null, owner, nodes: [], slot: { instanceSet: set, index },
+      id: `${kind}:${set}#${index}`,
+      kind,
+      label: null,
+      owner,
+      nodes: [],
+      slot: { instanceSet: set, index },
     });
   }
   for (const { id, count } of subject.instanceSets ?? [])

@@ -1,13 +1,13 @@
 import {
   AutoMovieGeometryCounterRandomOperations as CounterRandom,
-  AutoMovieGeometryMotionSampling as Sampling,
   AutoMovieGeometryRandom as Random,
+  AutoMovieGeometryMotionSampling as Sampling,
 } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieProficiency,
   IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -18,26 +18,27 @@ import type { IScoreClock } from "./IScoreClock";
 // Feit, Weir and Oulasvirta, CHI 2016. The columns and speed range
 // follow AutoMovie c86e551ac2^, hand and device-touch/type-text-timing.
 const columns = [
-  ["left", "littleTip", "`1qaz"], ["left", "ringTip", "2wsx"],
-  ["left", "middleTip", "3edc"], ["left", "indexTip", "4rfv5tgb"],
-  ["right", "indexTip", "6yhn7ujm"], ["right", "middleTip", "8ik,"],
-  ["right", "ringTip", "9ol."], ["right", "littleTip", "0p;/-['=]\\"],
+  ["left", "littleTip", "`1qaz"],
+  ["left", "ringTip", "2wsx"],
+  ["left", "middleTip", "3edc"],
+  ["left", "indexTip", "4rfv5tgb"],
+  ["right", "indexTip", "6yhn7ujm"],
+  ["right", "middleTip", "8ik,"],
+  ["right", "ringTip", "9ol."],
+  ["right", "littleTip", "0p;/-['=]\\"],
   ["right", "thumbTip", " "],
 ] as const;
 
 const keyColumns: ReadonlyMap<string, readonly [IScoreClock.IContact["side"], IScoreClock.IContact["digit"]]> =
-  new Map(columns.flatMap(([side, digit, keys]) => [...keys].map((key) => [key, [side, digit] as const])));
+  new Map(
+    columns.flatMap(([side, digit, keys]) =>
+      [...keys].map((key) => [key, [side, digit] as const]),
+    ),
+  );
 
 // Sarlegna, Przybyla and Sainburg (2009), table 1: peak minimum-jerk stroke
 // speed 1.5 m/s, matching AutoMovie c86e551ac2^ preparePressSitesSchedule.
 const secondsPerMetre = Sampling.prepareMinimumJerk().rate(0.5) / 1.5;
-// Dhakal, Feit, Kristensson and Oulasvirta (2018), CHI, table 3: mean keypress
-// hold duration 116.25 ms.
-const pressHold = 0.11625;
-// Desktop keyboards publish fixed cap surfaces; typing measures the tip at
-// depression, 4 mm below the cap.
-const keyTravel = 0.004;
-
 export function prepareTypingClock(
   props: Extract<IHumanAction.Part, { type: "typing" | "pressSites" }>["props"],
   profile: Context.IData<IAutoMovieProficiency> | undefined,
@@ -48,12 +49,26 @@ export function prepareTypingClock(
   const text = "text" in props ? props.text : undefined;
   const pause = "text" in props ? props.pauseAfter : undefined;
   const first = "contacts" in props ? props.contacts[0]?.target : undefined;
-  const keyboard = "text" in props ? props.keyboard :
-    first && "type" in first && first.type === "site" ? first.entity : undefined;
-  if (text === "" || !keyboard || (windowStart === undefined && props.start !== "start"))
+  const keyboard = "text" in props
+    ? props.keyboard
+    : first && "type" in first && first.type === "site"
+      ? first.entity
+      : undefined;
+  if (
+    text === "" ||
+    !keyboard ||
+    (windowStart === undefined &&
+    props.start !== "start")
+  )
     return motionFailure("motion.typing", "parameter", text ?? null, "a row of sites on one instrument",
       "A typing passage requires a keyboard, a starting instant and at least one key.");
-  if (pause && (!Number.isSafeInteger(pause.key) || pause.key <= 0 || pause.key >= text!.length || pause.duration < 0))
+  if (
+    pause &&
+    (!Number.isSafeInteger(pause.key) ||
+    pause.key <= 0 ||
+    pause.key >= text!.length ||
+    pause.duration < 0)
+  )
     return motionFailure("motion.typing", "parameter", pause.key, "a nonnegative pause between characters",
       "The pause must follow a key other than the last one.", ["pauseAfter"]);
   if (!profile || seed === undefined)
@@ -96,7 +111,8 @@ export function prepareTypingClock(
     } else {
       const hand = item.side ?? ("contacts" in props ? props.side : undefined);
       const target = item.target;
-      if (!hand || !item.digit || !("type" in target) || target.type !== "site" ||
+      if (!hand || !item.digit || !("type" in
+        target) || target.type !== "site" ||
           target.entity !== keyboard || target.along || item.time !== undefined || item.drive ||
           item.touch !== undefined || item.rest !== undefined || item.hold !== undefined)
         return motionFailure("motion.hand", "service", index, "paced sites with assigned fingers",
@@ -112,7 +128,10 @@ export function prepareTypingClock(
     }
     if (!index) cursor += travel * secondsPerMetre;
     if (index > 0) {
-      const [draw] = CounterRandom.drawNormal(random.float(2 * index), random.float(2 * index + 1));
+      const [draw] = CounterRandom.drawNormal(
+        random.float(2 * index),
+        random.float(2 * index + 1),
+      );
       const span = Math.exp(location + scale * draw);
       const extra = pause?.key === index ? pause.duration : 0;
       const next = cursor + span + extra;
@@ -142,7 +161,10 @@ export function prepareTypingClock(
       }
     }
     const maxLift = nextSameSide
-      ? Math.min(nextSameSide.down - 2.5 * descent, down + (nextSameSide.down - down) * 0.4)
+      ? Math.min(
+          nextSameSide.down - 2.5 * descent,
+          down + (nextSameSide.down - down) * 0.4,
+        )
       : Infinity;
     const lift = Math.max(down, Math.min(down + pressHold, maxLift));
     const rest = lift + descent;
@@ -151,12 +173,40 @@ export function prepareTypingClock(
         down > lift || rest === Infinity)
       return motionFailure("motion.typing", "timing", down, "ordered key depression and release",
         "The typing key stroke cannot fit its depression and return.", ["text", index]);
-    contacts.push({ index, side, digit, site, travel, touch, down, lift, rest });
+    contacts.push({
+      index,
+      side,
+      digit,
+      site,
+      travel,
+      touch,
+      down,
+      lift,
+      rest,
+    });
     const name = "press" + (index + 1);
     anchors[name] = down;
     events.push({ name, filmSecond: down });
     seconds = Math.max(seconds, rest);
   }
   const returnEnd = seconds + transport;
-  return { success: true, value: { start, returnEnd, contacts, anchors, events, seconds: returnEnd, prop: keyboard } };
+  return {
+    success: true,
+    value: {
+      start,
+      returnEnd,
+      contacts,
+      anchors,
+      events,
+      seconds: returnEnd,
+      prop: keyboard,
+    },
+  };
 }
+// Dhakal, Feit, Kristensson and Oulasvirta (2018), CHI, table 3: mean keypress
+// hold duration 116.25 ms.
+const pressHold = 0.11625;
+
+// Desktop keyboards publish fixed cap surfaces; typing measures the tip at
+// depression, 4 mm below the cap.
+const keyTravel = 0.004;

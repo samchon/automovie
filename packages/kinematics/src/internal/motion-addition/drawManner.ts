@@ -1,5 +1,13 @@
-import { AutoMovieGeometryCounterRandomOperations, AutoMovieGeometryCubicPieceOperations } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedReads, IAutoMovieResolvedStatement, IAutoMovieStagedCurve } from "@automovie/interface";
+import {
+  AutoMovieGeometryCounterRandomOperations,
+  AutoMovieGeometryCubicPieceOperations,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedReads,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsMotionAddition } from "../../services/AutoMovieKinematicsMotionAddition";
 import { AutoMovieKinematicsStatementReads } from "../../services/AutoMovieKinematicsStatementReads";
@@ -9,19 +17,6 @@ import type { IDrawnUse } from "./IDrawnUse";
 import { drawNumber } from "./drawNumber";
 import { scalarPieces } from "./scalarPieces";
 import { statementSpan } from "./statementSpan";
-
-/** The seconds in which one number stays, with what it is drawn for. */
-interface IHold {
-  readonly key: string;
-  readonly start: number;
-  readonly end: number;
-}
-
-/** A wish that the body takes part in. */
-interface IWish extends IHold {
-  /** The coordinates of the body that it reads. */
-  readonly coordinates: ReadonlySet<number>;
-}
 
 /**
  * Draw a change of the pose for every joint and slide of a body.
@@ -50,7 +45,13 @@ export function drawManner(
   const read: IAutoMovieResolvedStatement = staging.statements[number]!;
   const { statement } = read;
   const span: IAutoMovieMotionInterval | null = statementSpan(props, number);
-  if (statement.type !== "manner" || statement.seed === undefined || !statement.shift?.free || span === null || span.start === span.end)
+  if (
+    statement.type !== "manner" ||
+    statement.seed === undefined ||
+    !statement.shift?.free ||
+    span === null ||
+    span.start === span.end
+  )
     return [];
   const { of } = statement;
   const seed: number = statement.seed;
@@ -59,10 +60,15 @@ export function drawManner(
   const whole: IAutoMovieMotionInterval | null = movement(body);
   if (whole === null) return [];
   const { id, rig } = staging.bodies[body]!;
-  const reads: IAutoMovieResolvedReads | null = takeStaged(AutoMovieKinematicsStatementReads.find({ staging }), findings);
+  const reads: IAutoMovieResolvedReads | null = takeStaged(
+    AutoMovieKinematicsStatementReads.find({ staging }),
+    findings,
+  );
   if (reads === null) return [];
 
-  const named: readonly number[] = of === undefined ? Array.from(staging.statements.keys()) : Array.from(read.statements);
+  const named: readonly number[] = of === undefined
+    ? Array.from(staging.statements.keys())
+    : Array.from(read.statements);
   const wishes: readonly IWish[] = named.flatMap((one): readonly IWish[] => {
     const { address, rank } = staging.statements[one]!;
     const unknown = reads.statements[one]!.unknowns.find((other) => other.body === body);
@@ -71,15 +77,34 @@ export function drawManner(
       ? [{ ...lasts, key: JSON.stringify([address.path, address.passes]), coordinates: new Set(unknown!.coordinates) }] : [];
   }).sort((a, b) => a.start - b.start || (a.key < b.key ? -1 : 1));
   const middle: number = (span.start + span.end) / 2;
-  const alone: IHold = { key: JSON.stringify([read.address.path, read.address.passes]), start: middle, end: middle };
+  const alone: IHold = {
+    key: JSON.stringify([read.address.path, read.address.passes]),
+    start: middle,
+    end: middle,
+  };
 
-  return rig.coordinates.flatMap(({ of: joint, axis, motion }, coordinate): readonly IDrawnUse[] => {
-    if (motion === "channel") return [];
-    const own: readonly IWish[] = wishes.filter(({ coordinates }) => coordinates.has(coordinate));
-    const holds: readonly IHold[] = joinHolds(own.length > 0 ? own : wishes.length > 0 ? wishes : [alone]);
-    const name: number = hash(JSON.stringify([id, joint, axis]));
-    return [{ body, coordinate, curve: draw(holds, ({ key }) => free * drawNumber(seed, hash(key), name)) }];
-  });
+  return rig.coordinates.flatMap(
+    ({ of: joint, axis, motion }, coordinate): readonly IDrawnUse[] => {
+      if (motion === "channel") return [];
+      const own: readonly IWish[] = wishes.filter(({ coordinates }) =>
+        coordinates.has(coordinate),
+      );
+      const holds: readonly IHold[] = joinHolds(
+        own.length > 0 ? own : wishes.length > 0 ? wishes : [alone],
+      );
+      const name: number = hash(JSON.stringify([id, joint, axis]));
+      return [
+        {
+          body,
+          coordinate,
+          curve: draw(
+            holds,
+            ({ key }) => free * drawNumber(seed, hash(key), name),
+          ),
+        },
+      ];
+    },
+  );
 
   function hash(text: string): number {
     return AutoMovieGeometryCounterRandomOperations.hashFnv1a32(text);
@@ -91,18 +116,26 @@ export function drawManner(
     for (const one of all) {
       const last: IHold | undefined = holds.at(-1);
       if (last === undefined || one.start > last.end) holds.push(one);
-      else holds[holds.length - 1] = { ...last, end: Math.max(last.end, one.end) };
+      else holds[holds.length -
+        1] =
+        { ...last, end: Math.max(last.end, one.end) };
     }
     return holds;
   }
 
-  function draw(holds: readonly IHold[], numberOf: (hold: IHold) => number): IAutoMovieStagedCurve {
+  function draw(
+    holds: readonly IHold[],
+    numberOf: (hold: IHold) => number,
+  ): IAutoMovieStagedCurve {
     const { start, end } = span!;
     const times: number[] = [start];
     const coefficients: number[] = [];
     let before: number = 0;
     for (const hold of holds) {
-      const still: boolean = (hold.start <= start && start > whole!.start) || (hold.end >= end && end < whole!.end);
+      const still: boolean = (hold.start <= start &&
+        start > whole!.start) ||
+        (hold.end >= end &&
+        end < whole!.end);
       const value: number = still ? 0 : numberOf(hold);
       go(Math.max(start, hold.start), value);
       go(Math.min(end, hold.end), value);
@@ -114,11 +147,32 @@ export function drawManner(
       const seconds: number = second - times[times.length - 1]!;
       if (seconds > 0) {
         const cubic: Float64Array = new Float64Array(4);
-        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(cubic, 0, seconds, before, 0, value, 0);
+        AutoMovieGeometryCubicPieceOperations.writeCubicPiece(
+          cubic,
+          0,
+          seconds,
+          before,
+          0,
+          value,
+          0,
+        );
         coefficients.push(...cubic);
         times.push(second);
       }
       before = value;
     }
   }
+}
+
+/** The seconds in which one number stays, with what it is drawn for. */
+interface IHold {
+  readonly key: string;
+  readonly start: number;
+  readonly end: number;
+}
+
+/** A wish that the body takes part in. */
+interface IWish extends IHold {
+  /** The coordinates of the body that it reads. */
+  readonly coordinates: ReadonlySet<number>;
 }

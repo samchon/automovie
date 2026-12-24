@@ -28,22 +28,36 @@ export function carryState(props: {
   const { from, to, state, passed, begin } = props;
   const old: readonly string[] = momentKeys(from);
   const keys: readonly string[] = momentKeys(to);
-  const moments: ReadonlyMap<string, number> = new Map(keys.map((key, moment) => [key, moment]));
-  const statements: ReadonlyMap<string, number> = new Map(to.statements.map(({ address }, statement) => [addressKey(address), statement]));
-  const bodies: ReadonlyMap<string, number> = new Map(to.bodies.map(({ id }, body) => [id, body]));
+  const moments: ReadonlyMap<string, number> = new Map(
+    keys.map((key, moment) => [key, moment]),
+  );
+  const statements: ReadonlyMap<string, number> = new Map(
+    to.statements.map(({ address }, statement) => [
+      addressKey(address),
+      statement,
+    ]),
+  );
+  const bodies: ReadonlyMap<string, number> = new Map(
+    to.bodies.map(({ id }, body) => [id, body]),
+  );
 
   const limits: Map<string, readonly IAskedDuration[]> = new Map();
   for (const [step, asked] of state.limits) {
     const [body, moment] = step.split("/").map(Number) as [number, number];
     const mover: number | undefined = bodies.get(from.bodies[body]!.id);
-    const start: number | undefined = passed.has(old[moment]!) ? begin : moments.get(old[moment]!);
+    const start: number | undefined = passed.has(old[moment]!)
+      ? begin
+      : moments.get(old[moment]!);
     const kept: readonly IAskedDuration[] = asked.flatMap(carry);
-    if (mover === undefined || start === undefined || kept.length === 0) continue;
+    if (mover === undefined || start === undefined || kept.length === 0)
+      continue;
     const name: string = `${mover}/${start}`;
     limits.set(name, [...(limits.get(name) ?? []), ...kept]);
   }
   const named: readonly string[] = durationKeys(from, old);
-  const durations: ReadonlyMap<string, number> = new Map(durationKeys(to, keys).map((key, duration) => [key, duration]));
+  const durations: ReadonlyMap<string, number> = new Map(
+    durationKeys(to, keys).map((key, duration) => [key, duration]),
+  );
   return {
     durations: state.durations.flatMap(carry),
     limits,
@@ -56,11 +70,30 @@ export function carryState(props: {
 
   function carry(one: IAskedDuration): readonly IAskedDuration[] {
     const { bound, statement }: IAskedDuration = one;
-    const [first, last]: readonly [string, string] = [old[bound.from]!, old[bound.to]!];
+    const [first, last]: readonly [string, string] = [
+      old[bound.from]!,
+      old[bound.to]!,
+    ];
     const start: number | undefined = moments.get(first);
     const end: number | undefined = moments.get(last);
-    if (start === undefined || end === undefined || (passed.has(first) && passed.has(last))) return [];
-    const number: number | undefined = statement === -1 ? -1 : statements.get(addressKey(from.statements[statement]!.address));
-    return number === undefined ? [] : [{ ...one, bound: { ...bound, from: start, to: end }, statement: number }];
+    if (
+      start === undefined ||
+      end === undefined ||
+      (passed.has(first) &&
+      passed.has(last))
+    )
+      return [];
+    const number: number | undefined = statement === -1
+      ? -1
+      : statements.get(addressKey(from.statements[statement]!.address));
+    return number === undefined
+      ? []
+      : [
+          {
+            ...one,
+            bound: { ...bound, from: start, to: end },
+            statement: number,
+          },
+        ];
   }
 }

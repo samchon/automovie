@@ -73,14 +73,6 @@ export namespace AutoMovieArchetypeJewelrySmall {
     | "swing"
     | "mass";
 
-  interface IBase {
-    /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
-
-    /** Scene object ID, defaulting to the kind's name. */
-    id?: string;
-  }
-
   /** The earring's parameters. */
   export interface IEarringParams
     extends IBase,
@@ -99,15 +91,15 @@ export namespace AutoMovieArchetypeJewelrySmall {
 
   /** The bracelet's parameters. */
   export interface IBraceletParams
-    extends IBase,
-      Record<"diameter" | "wire" | "mass", number> {
+    extends IBase, Record<"diameter" | "wire" | "mass", number> {
     /** Selects the bracelet. */
     kind: "bracelet";
   }
 
   /** The hairpin's parameters. */
   export interface IHairpinParams
-    extends IBase,
+    extends
+      IBase,
       Record<"length" | "wire" | "ornamentDiameter" | "mass", number> {
     /** Selects the hairpin. */
     kind: "decorativeHairpin";
@@ -117,6 +109,14 @@ export namespace AutoMovieArchetypeJewelrySmall {
 
   /** Parameters of any kind. */
   export type IParams = IEarringParams | IBraceletParams | IHairpinParams;
+
+  interface IBase {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to the kind's name. */
+    id?: string;
+  }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

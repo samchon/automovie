@@ -16,7 +16,6 @@ import type {
   IAutoMovieRecoverySourceLineage,
   IAutoMovieRecoverySourceTerminal,
   IAutoMovieRecoverySourceTerminalsObservation,
-
   IAutoMovieResult,
 } from "@automovie/interface";
 
@@ -30,11 +29,11 @@ import {
   convertRecoveryCurveBundle,
 } from "../curve-conversion/convertRecoveryCurveBundle";
 import { createRecoveryPlaneFrame } from "../mesh-measurement/createRecoveryPlaneFrame";
-import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
-import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import {
   findRecoverySourceOrientation,
 } from "../mesh-measurement/findRecoverySourceOrientation";
+import { measureRecoveryHeights } from "../mesh-measurement/measureRecoveryHeights";
+import { moveRecoveryPlaneFrame } from "../mesh-measurement/moveRecoveryPlaneFrame";
 import { completeRecovery } from "../operation-results/completeRecovery";
 import { interruptedRecovery } from "../operation-results/interruptedRecovery";
 import { recoveryAdmissionFinding } from "../operation-results/recoveryAdmissionFinding";
@@ -103,7 +102,9 @@ export function observeRecoverySections<
           "Plane coordinates, registered triangles and a valid fit policy are required",
         ],
       );
-    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(input);
+    const selection: IRecoveryTriangleSelection = selectRecoveryTriangles(
+      input,
+    );
     if (selection.triangles.length === 0)
       return interruptedRecovery(operator, { success: false, value: null, errors: selection.findings });
     const findings: IAutoMovieRecoveryError[] = [...selection.findings];
@@ -140,7 +141,10 @@ export function observeRecoverySections<
       return interruptedRecovery(operator, recoveryCancellation("fixed-sections"));
     const prepared: IAutoMovieRecoveryMeshIncidencePreparation.IResult =
       prepareRecoveryMeshIncidence(
-        { triangles: selection.triangles, exactCoordinateAliases: input.exactCoordinateAliases },
+        {
+          triangles: selection.triangles,
+          exactCoordinateAliases: input.exactCoordinateAliases,
+        },
         input.verticesMm,
       );
     const heights: number[] = measureRecoveryHeights(input.verticesMm, frame.n);
@@ -237,7 +241,10 @@ export function observeRecoverySections<
       const coordinateMm: number = coordinates[planeIndex]!;
       if (pollRecoveryCancellation(cancellation))
         return interrupted(recoveryCancellation("fixed-sections"));
-      const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(frame, coordinateMm);
+      const plane: IAutoMoviePlaneFrame = moveRecoveryPlaneFrame(
+        frame,
+        coordinateMm,
+      );
       const observation: ReturnType<typeof observeRecoverySection> =
         observeRecoverySection({
           coordinateMm,

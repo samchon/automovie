@@ -19,12 +19,6 @@ import { declareHandgunSights } from "./declareHandgunSights";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 import { placeAlongGun } from "./placeAlongGun";
 
-type Dimension = AutoMovieArchetypeHandgun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * A revolver: the frame over the grip, as wide as the cylinder it holds, the
  * hammer at its rear and the barrel ahead of the cylinder.
@@ -305,3 +299,9 @@ export function declareRevolver(
     },
   };
 }
+type Dimension = AutoMovieArchetypeHandgun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsMotionBounding } from "../../services/AutoMovieKinematicsMotionBounding";
 
@@ -16,12 +19,26 @@ export function boundLinks(
   bodies: readonly number[],
   interval: IAutoMovieMotionInterval,
 ): (a: number, linkA: number, b: number, linkB: number) => number {
-  const bounds = AutoMovieKinematicsMotionBounding.bound({ motion, interval, bodies: Int32Array.from(bodies), links: true });
-  const boxes = new Map(bounds.value.map((bound) => [`${bound.body}.${bound.link}`, bound]));
+  const bounds = AutoMovieKinematicsMotionBounding.bound({
+    motion,
+    interval,
+    bodies: Int32Array.from(bodies),
+    links: true,
+  });
+  const boxes = new Map(
+    bounds.value.map((bound) => [`${bound.body}.${bound.link}`, bound]),
+  );
   return (a, linkA, b, linkB) => {
-    const [one, other] = [boxes.get(`${a}.${linkA}`), boxes.get(`${b}.${linkB}`)];
+    const [one, other] = [
+      boxes.get(`${a}.${linkA}`),
+      boxes.get(`${b}.${linkB}`),
+    ];
     if (!one || !other) return 0;
-    const gap = (axis: "x" | "y" | "z"): number => Math.max(0, one.least[axis] - other.most[axis], other.least[axis] - one.most[axis]);
+    const gap = (axis: "x" | "y" | "z"): number => Math.max(
+      0,
+      one.least[axis] - other.most[axis],
+      other.least[axis] - one.most[axis],
+    );
     return Math.sqrt(gap("x") ** 2 + gap("y") ** 2 + gap("z") ** 2);
   };
 }

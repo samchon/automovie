@@ -1,6 +1,5 @@
 import type { IAutoMovieSolidCycle } from "../../geometry/solid/IAutoMovieSolidCycle";
 
-
 /** Read the same directed phase share on the adjoining face. */
 export function mapNeighbourPhase(
   n: IAutoMovieSolidCycle.INeighbour,

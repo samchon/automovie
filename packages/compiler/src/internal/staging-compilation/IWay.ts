@@ -1,5 +1,11 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedStatement } from "@automovie/interface";
-import type { AutoMovieKinematicsPathLaying, AutoMovieKinematicsPathTiming } from "@automovie/kinematics";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
+import type {
+  AutoMovieKinematicsPathLaying,
+  AutoMovieKinematicsPathTiming,
+} from "@automovie/kinematics";
 
 /** A declared path between the moment at which it is laid and the one at which it is played. */
 export interface IWay {

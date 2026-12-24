@@ -5,12 +5,12 @@ import type {
   IAutoMovieModelLimit,
 } from "@automovie/interface";
 
-import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 import { DECK_COLORS } from "../../../internal/vehicle-structures/DECK_COLORS";
 import { DECK_GUARD } from "../../../internal/vehicle-structures/DECK_GUARD";
 import { DECK_RULES } from "../../../internal/vehicle-structures/DECK_RULES";
 import { DECK_UNITS } from "../../../internal/vehicle-structures/DECK_UNITS";
 import { createDeckArchetype } from "../../../internal/vehicle-structures/createDeckArchetype";
+import { AutoMovieArchetypeUnits } from "../../core/AutoMovieArchetypeUnits";
 
 /** Constructs the deck archetype from its recipe. */
 export namespace AutoMovieArchetypeDeck {

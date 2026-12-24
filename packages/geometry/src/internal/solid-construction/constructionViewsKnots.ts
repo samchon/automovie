@@ -1,7 +1,7 @@
 import type { IAutoMovieConstructionOutline } from "@automovie/interface";
 
-import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 import type { IAutoMovieViewAxis } from "../../geometry/loft/IAutoMovieViewAxis";
+import { CONSTRUCTION_VIEWS_SCALE } from "./CONSTRUCTION_VIEWS_SCALE";
 
 /** Convert an outline to a scalar path of lengths in millimetres. */
 export function constructionViewsKnots(

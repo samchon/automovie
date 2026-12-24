@@ -7,6 +7,7 @@ import type { IAutoMovieSurfacePatch } from "../../geometry/surface/IAutoMovieSu
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import type { IPatchMesh } from "./IPatchMesh";
 import type { IPatchRim } from "./IPatchRim";
+import type { IPatchStep } from "./IPatchStep";
 import { measurePatchErrors } from "./measurePatchErrors";
 import { measurePatchMove } from "./measurePatchMove";
 import { patchNormals } from "./patchNormals";
@@ -14,7 +15,6 @@ import { readPatchRim } from "./readPatchRim";
 import { refinePatchMesh } from "./refinePatchMesh";
 import { roughenPatch } from "./roughenPatch";
 import { sizePatchEdges } from "./sizePatchEdges";
-import type { IPatchStep } from "./IPatchStep";
 import { smoothPatch } from "./smoothPatch";
 import { spanPatchBoundaries } from "./spanPatchBoundaries";
 
@@ -52,9 +52,6 @@ const SETTLED_SHARE: number = 1 / 16;
  * its crest and its trough.
  */
 const LONGEST_EDGE_SHARE: number = 1 / 4;
-
-/** Steps on one mesh before the iteration counts as failed. */
-const MOST_STEPS: number = 20;
 
 /**
  * Lay a smooth surface between closed boundaries.
@@ -155,7 +152,7 @@ export function layPatch(
     if (!roughenPatch(mesh, rim)) return failed();
   }
   let moved: number = Infinity;
-  for (let fine: number = 1; ; fine *= Math.SQRT1_2) {
+  for (let fine: number = 1;; fine *= Math.SQRT1_2) {
     const before: IPatchMesh = { ...mesh, positions: [...mesh.positions] };
     let ample: boolean = true;
     for (let step: number = 0; step < MESH_STEPS; ++step) {
@@ -185,3 +182,6 @@ export function layPatch(
     },
   };
 }
+
+/** Steps on one mesh before the iteration counts as failed. */
+const MOST_STEPS: number = 20;

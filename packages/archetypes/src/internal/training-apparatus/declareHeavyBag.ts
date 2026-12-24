@@ -11,13 +11,6 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 
-type Affordance = AutoMovieArchetypeHeavyBag.Affordance;
-type Dimension = AutoMovieArchetypeHeavyBag.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
-/** Strands of a chain whose author counts none. */
-const STRANDS: number = 4;
-
 /**
  * A cylinder hanging from its hook at the origin, straight or on the strands of
  * a chain.
@@ -54,9 +47,27 @@ export function declareHeavyBag(
         },
       }));
   const hinges = [
-    { id: "swing", out: { x: 1, y: 0, z: 0 }, along: { x: 0, y: 1, z: 0 }, travel: 90, rides: null },
-    { id: "sway", out: { x: 0, y: 0, z: 1 }, along: { x: 0, y: 1, z: 0 }, travel: 90, rides: "swing" },
-    { id: "twist", out: { x: 0, y: 1, z: 0 }, along: { x: 1, y: 0, z: 0 }, travel: 180, rides: "sway" },
+    {
+      id: "swing",
+      out: { x: 1, y: 0, z: 0 },
+      along: { x: 0, y: 1, z: 0 },
+      travel: 90,
+      rides: null,
+    },
+    {
+      id: "sway",
+      out: { x: 0, y: 0, z: 1 },
+      along: { x: 0, y: 1, z: 0 },
+      travel: 90,
+      rides: "swing",
+    },
+    {
+      id: "twist",
+      out: { x: 0, y: 1, z: 0 },
+      along: { x: 1, y: 0, z: 0 },
+      travel: 180,
+      rides: "sway",
+    },
   ] as const;
   return {
     type: "model", location: params.location, id: params.id ?? "heavyBag",
@@ -79,7 +90,9 @@ export function declareHeavyBag(
         child: { part: "bag", align: { y: "max" } },
       },
     ],
-    joints: hinges.map(({ id, out, along, travel, rides }): Node<IAutoMovieModelJoint<Affordance>> => ({
+    joints: hinges.map((
+      { id, out, along, travel, rides },
+    ): Node<IAutoMovieModelJoint<Affordance>> => ({
       id, kind: "hinge",
       at: { part: null, facing: { out, along } },
       travel, reverse: travel,
@@ -109,3 +122,10 @@ export function declareHeavyBag(
     },
   };
 }
+type Affordance = AutoMovieArchetypeHeavyBag.Affordance;
+type Dimension = AutoMovieArchetypeHeavyBag.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
+
+/** Strands of a chain whose author counts none. */
+const STRANDS: number = 4;

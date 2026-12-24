@@ -1,8 +1,8 @@
 import type { IAutoMovieVector3 } from "../../geometry/primitive/IAutoMovieVector3";
-import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
 import type { IAutoMovieStagingVelocity } from "../IAutoMovieStagingVelocity";
 import type { IAutoMovieDirections } from "../term/IAutoMovieDirections";
 import type { IAutoMovieFrameReference } from "../term/IAutoMovieFrameReference";
+import type { IAutoMovieStagingStiffness } from "../term/IAutoMovieStagingStiffness";
 import type { IAutoMovieTolerance } from "../term/IAutoMovieTolerance";
 
 /** A frame at a place, with an attitude or a speed. */

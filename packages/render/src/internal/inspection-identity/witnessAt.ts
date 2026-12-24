@@ -1,4 +1,5 @@
-import type { IAutoMovieCompilerInspection,
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieSceneCollision,
   IAutoMovieSubjectBox,
 } from "@automovie/interface";
@@ -102,7 +103,10 @@ export function witnessAt(
   spendCollisionWork(
     budget,
     "comparisons",
-    Object.values(result.compared).reduce((x: number, y: number): number => x + y, 0),
+    Object.values(result.compared).reduce(
+      (x: number, y: number): number => x + y,
+      0,
+    ),
   );
   for (const hit of result.findings) {
     // A drawn surface is read at the state's instant: from its snapshot when
@@ -119,7 +123,8 @@ export function witnessAt(
       if (replay === undefined)
         return { kind: "limit", reason: "motion-layer-unavailable" };
       // Rebind IDs against the replayed graph; a seek may replace a mesh or a layer root.
-      if (replay !== state) return witnessAt(replay, a, b, budget, exact, inspection);
+      if (replay !== state)
+        return witnessAt(replay, a, b, budget, exact, inspection);
     }
     const outcome: CollisionHitResolution = resolveCollisionHit({
       hit,

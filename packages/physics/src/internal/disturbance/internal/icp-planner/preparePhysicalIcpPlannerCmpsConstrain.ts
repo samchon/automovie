@@ -21,9 +21,7 @@ export function preparePhysicalIcpPlannerCmpsConstrain(
   offset: PhysicalPlanarPolygon.IPoint,
   bounds: IPhysicalIcpPlannerCmpsConstrainBounds,
 ) => PhysicalPlanarPolygon.IPoint {
-  const center: PhysicalPlanarPolygon.IPoint = planarPolygonCentroid(
-    hull,
-  );
+  const center: PhysicalPlanarPolygon.IPoint = planarPolygonCentroid(hull);
   const project: (
     point: PhysicalPlanarPolygon.IPoint,
   ) => PhysicalPlanarPolygon.IPoint =

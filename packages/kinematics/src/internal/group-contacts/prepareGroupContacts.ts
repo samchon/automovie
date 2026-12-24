@@ -2,8 +2,8 @@ import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieMotionInterval,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -32,7 +32,9 @@ export function prepareGroupContacts(
   const errors: Finding[] = [];
   if (!snapshot.groupContacts.length)
     return { success: true, value: { offsets, read: groupReader(published) } };
-  const indices: Map<string, number> = new Map(plans.map(({ id }, i) => [id, i]));
+  const indices: Map<string, number> = new Map(
+    plans.map(({ id }, i) => [id, i]),
+  );
   const actions: Map<string, Reader.IAction[]> = new Map();
   for (const action of snapshot.timing.actions) {
     const rows: Reader.IAction[] = actions.get(action.performer) ?? [];
@@ -52,7 +54,9 @@ export function prepareGroupContacts(
     let closing: number = -Infinity;
     let commonStart: number = snapshot.timing.interval.start;
     let commonEnd: number = snapshot.timing.interval.end;
-    const valid: boolean = !material || (Number.isFinite(material.radius) && material.radius > 0);
+    const valid: boolean = !material ||
+      (Number.isFinite(material.radius) &&
+      material.radius > 0);
     if (!valid) errors.push(groupFinding(group, "range", material?.radius,
       "a positive marker radius in metres", "The marker radius is invalid.", ["material", "radius"]));
     if (!contacts.length) errors.push(groupFinding(group, "range", contacts.length,
@@ -60,29 +64,61 @@ export function prepareGroupContacts(
     for (const [i, id] of members.entries()) {
       const path: readonly (string | number)[] = ["members", i];
       if (ids.has(id)) {
-        errors.push(groupFinding(group, "duplicate", id, "distinct members", "This member occurs twice.", path));
+        errors.push(
+          groupFinding(
+            group,
+            "duplicate",
+            id,
+            "distinct members",
+            "This member occurs twice.",
+            path,
+          ),
+        );
         continue;
       }
       ids.add(id);
       const index: number | undefined = indices.get(id);
       const rig: IRig | undefined = rigs.get(id);
       if (index === undefined || !rig) {
-        errors.push(groupFinding(group, "reference", id, "a placed performer with a rig",
-          "This member has no prepared rig or placement.", path));
+        errors.push(
+          groupFinding(
+            group,
+            "reference",
+            id,
+            "a placed performer with a rig",
+            "This member has no prepared rig or placement.",
+            path,
+          ),
+        );
         continue;
       }
       const rows: readonly Reader.IAction[] = actions.get(id) ?? [];
-      const span: IAutoMovieMotionInterval = rows[0]?.interval ?? snapshot.timing.interval;
+      const span: IAutoMovieMotionInterval = rows[0]?.interval ??
+        snapshot.timing.interval;
       commonStart = Math.max(commonStart, span.start);
       commonEnd = Math.min(commonEnd, span.end);
       if (rows.length > 1 || snapshot.simulations.some((window) =>
         window.kind !== "kinematic" && Object.hasOwn(window.subjects, id))) {
-        errors.push(groupFinding(group, "service", id, "one continuous kinematic span",
-          "The member has several actions or participates in simulation.", path));
+        errors.push(
+          groupFinding(
+            group,
+            "service",
+            id,
+            "one continuous kinematic span",
+            "The member has several actions or participates in simulation.",
+            path,
+          ),
+        );
         continue;
       }
       if (!valid) continue;
-      const member: IGroupMember | null = prepareGroupMember(plans[index]!, index, rig, span.start, material);
+      const member: IGroupMember | null = prepareGroupMember(
+        plans[index]!,
+        index,
+        rig,
+        span.start,
+        material,
+      );
       if (member) participants.set(index, member);
       else errors.push(groupFinding(group, "service", id, "posed colliders and a bounded track",
         "The group lacks a carrier, its material or a continuous motion bound.", path));
@@ -105,18 +141,29 @@ export function prepareGroupContacts(
         const id: string = endpoint.subject;
         used.add(id);
         if (!ids.has(id)) {
-          errors.push(groupFinding(group, "reference", id, "a declared group member",
-            "The contact names a performer outside the group.", [...path, side, "subject"]));
+          errors.push(
+            groupFinding(
+              group,
+              "reference",
+              id,
+              "a declared group member",
+              "The contact names a performer outside the group.",
+              [...path, side, "subject"],
+            ),
+          );
           continue;
         }
-        const member: IGroupMember | undefined = participants.get(indices.get(id)!);
+        const member: IGroupMember | undefined = participants.get(
+          indices.get(id)!,
+        );
         if (!member) continue;
         const site: IGroupSite | null = prepareGroupSite(member, endpoint);
         if (site) sites.push(site);
         else errors.push(groupFinding(group, "service", id, "a measured site on the declared part",
           "The contact has no matching material carrier.", [...path, side]));
       }
-      if (sites.length === 2) touches.push({ group, contact, start, end, a: sites[0]!, b: sites[1]! });
+      if (sites.length === 2)
+        touches.push({ group, contact, start, end, a: sites[0]!, b: sites[1]! });
       opening = Math.min(opening, start);
       closing = Math.max(closing, end);
       knots.add(start);
@@ -130,7 +177,12 @@ export function prepareGroupContacts(
       continue;
     }
     if (anchor !== undefined) {
-      const error: Finding | null = placeGroup(group, participants, touches, participants.get(indices.get(anchor)!)!);
+      const error: Finding | null = placeGroup(
+        group,
+        participants,
+        touches,
+        participants.get(indices.get(anchor)!)!,
+      );
       if (error) {
         errors.push(error);
         readable = false;
@@ -141,21 +193,42 @@ export function prepareGroupContacts(
       const prior: Vector | undefined = offsets.get(id);
       if (prior && !V.equals(prior, offset)) {
         readable = false;
-        errors.push(groupFinding(group, "contact", id, "one consistent placement per performer",
-          "Two groups require different starting places for the same performer."));
+        errors.push(
+          groupFinding(
+            group,
+            "contact",
+            id,
+            "one consistent placement per performer",
+            "Two groups require different starting places for the same performer.",
+          ),
+        );
       } else offsets.set(id, offset);
-      for (const time of times) if (opening < time && time < closing) knots.add(time);
+      for (const time of times)
+        if (opening < time && time < closing) knots.add(time);
     }
     if (errors.length !== before) continue;
     const times: number[] = [...knots].sort((a, b) => a - b);
-    const collision: Finding | null = certifyGroupBodies(group, [...participants.values()], times);
+    const collision: Finding | null = certifyGroupBodies(
+      group,
+      [...participants.values()],
+      times,
+    );
     if (collision) errors.push(collision);
     for (const touch of touches) {
-      const error: Finding | null = certifyGroupTouch(touch, participants, times);
+      const error: Finding | null = certifyGroupTouch(
+        touch,
+        participants,
+        times,
+      );
       if (error) errors.push(error);
     }
     published.push(...touches);
   }
-  const value: IPreparedGroupContacts = { offsets, read: groupReader(published) };
-  return errors.length ? { success: false, errors, value: readable ? value : null } : { success: true, value };
+  const value: IPreparedGroupContacts = {
+    offsets,
+    read: groupReader(published),
+  };
+  return errors.length
+    ? { success: false, errors, value: readable ? value : null }
+    : { success: true, value };
 }

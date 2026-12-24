@@ -9,10 +9,6 @@ import { AutoMovieMotionHumanReach } from "../../primitives/human/authoring/reac
 import { sided } from "../social-act/sided";
 import { repeatedExercise } from "./repeatedExercise";
 
-/** The share of the outstretched arm that goes sideways, and the share that swings round it. */
-const OUT = 0.8;
-const ROUND = 0.5;
-
 /**
  * Both arms held out to the sides draw circles: down, up in front, over the shoulder and
  * down behind.
@@ -29,10 +25,13 @@ export function circledArms(
 ): IAutoMovieMotionHumanPlay {
   const { count, pause, enter, release } = props;
   const play = repeatedExercise({
-    ...props, side: "right",
+    ...props,
+    side: "right",
     move: { lowers: "out", rest: "entered", effort: { pitch: 0, joints: {} } },
   });
-  const arm = (side: AutoMovieHumanSide): IAutoMovieMotionHumanPartReachArm<string>["props"] => {
+  const arm = (
+    side: AutoMovieHumanSide,
+  ): IAutoMovieMotionHumanPartReachArm<string>["props"] => {
     const frame = circleFrame(side);
     return {
       side, shape: "flat", start: "start",
@@ -61,10 +60,21 @@ export function circledArms(
     ...play,
     binding: {
       ...play.binding,
-      groups: { arms: [AutoMovieMotionHumanReach.both({ left: arm("left"), right: arm("right") })] },
+      groups: {
+        arms: [
+          AutoMovieMotionHumanReach.both({
+            left: arm("left"),
+            right: arm("right"),
+          }),
+        ],
+      },
     },
   };
 }
+/** The share of the outstretched arm that goes sideways, and the share that swings round it. */
+const OUT = 0.8;
+
+const ROUND = 0.5;
 
 /** The upright plane beside a shoulder: +Y out to the side, +Z down. */
 function circleFrame(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
@@ -76,14 +86,29 @@ function startOf(side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget {
   return beside(side, ROUND);
 }
 
-function beside(side: AutoMovieHumanSide, below: number): IAutoMovieMotionFrameTarget {
-  const from: IAutoMovieMotionFrameTarget = { type: "site", site: sided("shoulder", side) };
+function beside(
+  side: AutoMovieHumanSide,
+  below: number,
+): IAutoMovieMotionFrameTarget {
+  const from: IAutoMovieMotionFrameTarget = {
+    type: "site",
+    site: sided("shoulder", side),
+  };
   const out: number = side === "left" ? OUT : -OUT;
   return {
-    type: "proportional", of: { type: "link", link: "chest" }, axes: "heading",
+    type: "proportional",
+    of: { type: "link", link: "chest" },
+    axes: "heading",
     x: { from, shares: { upperArm: out, forearm: out, hand: out } },
-    y: { from, ...(below === 0 ? {} : { shares: { upperArm: -below, forearm: -below, hand: -below } }) },
+    y: {
+      from,
+      ...(below === 0 ? {} : { shares: { upperArm: -below, forearm: -below, hand: -below } }),
+    },
     z: { from },
-    facing: { y: { x: side === "left" ? 1 : -1, y: 0, z: 0 }, z: { x: 0, y: -1, z: 0 }, exact: "y" },
+    facing: {
+      y: { x: side === "left" ? 1 : -1, y: 0, z: 0 },
+      z: { x: 0, y: -1, z: 0 },
+      exact: "y",
+    },
   };
 }

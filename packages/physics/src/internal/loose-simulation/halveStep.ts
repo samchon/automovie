@@ -32,8 +32,19 @@ export function halveStep(
 ): number | null {
   const middle: number = second + step.length / 2;
   let state: ILooseState = from;
-  for (const [begin, end] of [[second, middle], [middle, step.second]]) {
-    const read: ILooseStep | number = stepLoose(one, span, state, begin, end, opens, budget);
+  for (const [begin, end] of [
+    [second, middle],
+    [middle, step.second],
+  ]) {
+    const read: ILooseStep | number = stepLoose(
+      one,
+      span,
+      state,
+      begin,
+      end,
+      opens,
+      budget,
+    );
     if (typeof read === "number") return null;
     ({ state } = read);
   }

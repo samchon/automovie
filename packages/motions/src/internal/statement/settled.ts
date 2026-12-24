@@ -1,4 +1,10 @@
-import type { IAutoMovieDirection, IAutoMovieInstantReference, IAutoMovieStagingGoal, IAutoMovieStagingInterval, IAutoMovieStagingNumber } from "@automovie/interface";
+import type {
+  IAutoMovieDirection,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGoal,
+  IAutoMovieStagingInterval,
+  IAutoMovieStagingNumber,
+} from "@automovie/interface";
 
 import type { IAutoMovieMotionPlacing } from "../../primitives/act/IAutoMovieMotionPlacing";
 import { OPEN_TURNS } from "./OPEN_TURNS";
@@ -18,12 +24,28 @@ export function settled(
   { frame, in: carrier, place, facing, spread }: IAutoMovieMotionPlacing,
   from?: IAutoMovieInstantReference,
 ): Omit<IAutoMovieStagingGoal, "location"> {
-  const wanted = (value: IAutoMovieStagingNumber | undefined): IAutoMovieDirection => (value === undefined ? { type: "open" } : { type: "held", value });
+  const wanted = (
+    value: IAutoMovieStagingNumber | undefined,
+  ): IAutoMovieDirection => (value === undefined
+    ? { type: "open" }
+    : { type: "held", value });
   return stated({
-    type: "goal" as const, id, when: windowOf(when), approach: from === undefined ? undefined : { from },
+    type: "goal" as const,
+    id,
+    when: windowOf(when),
+    approach: from === undefined ? undefined : { from },
     aim: {
-      type: "frame" as const, in: carrier, frame, tolerance: spread,
-      hold: { x: wanted(place?.x), y: wanted(place?.y), z: wanted(place?.z), ...OPEN_TURNS, turnY: wanted(facing) },
+      type: "frame" as const,
+      in: carrier,
+      frame,
+      tolerance: spread,
+      hold: {
+        x: wanted(place?.x),
+        y: wanted(place?.y),
+        z: wanted(place?.z),
+        ...OPEN_TURNS,
+        turnY: wanted(facing),
+      },
     },
   });
 }

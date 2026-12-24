@@ -51,7 +51,11 @@ export function stateLeggedRig<Dimension extends string>({
         ends: ends.filter(({ from }) => from === link).map(({ id }) => id),
       })),
       symmetries: [
-        mirrorSides(joints, [...sites, ...entity.effectors].map(({ id }) => id), turned ?? []),
+        mirrorSides(
+          joints,
+          [...sites, ...entity.effectors].map(({ id }) => id),
+          turned ?? [],
+        ),
       ],
     },
   };

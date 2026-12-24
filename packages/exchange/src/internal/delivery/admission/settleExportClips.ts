@@ -26,8 +26,16 @@ export function settleExportClips(
   for (const [id, clip] of clips) {
     const usable: boolean = clip.duration >= 0 && clip.duration < Infinity;
     if (!usable) {
-      errors.push(exportError("interval", "source.clips", id, "A nonnegative finite duration",
-        "The clip has no usable length. The delivery goes without it.", "State the length of the evaluator in seconds."));
+      errors.push(
+        exportError(
+          "interval",
+          "source.clips",
+          id,
+          "A nonnegative finite duration",
+          "The clip has no usable length. The delivery goes without it.",
+          "State the length of the evaluator in seconds.",
+        ),
+      );
       clips.delete(id);
       continue;
     }
@@ -35,14 +43,22 @@ export function settleExportClips(
     clips.set(id, {
       ...clip,
       channels: clip.channels.map(
-        (channel: IAutoMovieExportSource.IChannel): IAutoMovieExportSource.IChannel => {
+        (
+          channel: IAutoMovieExportSource.IChannel,
+        ): IAutoMovieExportSource.IChannel => {
           if (!cannotStayCubic(channel)) return channel;
-          errors.push(exportError("binding", "source.clips", JSON.stringify([id, ...channel.source, channel.path]),
-            "A cubic channel of a node with its rates",
-            channel.derivative
-              ? "The file has no cubic form for this property. The channel is sampled."
-              : "The channel states no rates. It is sampled.",
-            "Supply the derivative, or declare the channel as sampled."));
+          errors.push(
+            exportError(
+              "binding",
+              "source.clips",
+              JSON.stringify([id, ...channel.source, channel.path]),
+              "A cubic channel of a node with its rates",
+              channel.derivative
+                ? "The file has no cubic form for this property. The channel is sampled."
+                : "The channel states no rates. It is sampled.",
+              "Supply the derivative, or declare the channel as sampled.",
+            ),
+          );
           return { ...channel, interpolation: "sampled" };
         },
       ),

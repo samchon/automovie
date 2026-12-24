@@ -29,7 +29,9 @@ export function surfaceGraphicTextMesh(
 ): IAutoMovieResult<ISurfaceGraphicMesh, IAutoMovieConstraintError | IAutoMovieGeometryError, ISurfaceGraphicMesh | null> {
   const { width, depth, graphic, owned }: typeof props = props;
   const errors: (IAutoMovieConstraintError | IAutoMovieGeometryError)[] = [];
-  const font: IAutoMovieFont | undefined = layer.font === undefined ? undefined : props.font(layer.font);
+  const font: IAutoMovieFont | undefined = layer.font === undefined
+    ? undefined
+    : props.font(layer.font);
   if (layer.font !== undefined && font === undefined)
     errors.push(fontSourceFinding(`${path}.font`, layer.font,
       "A decoded font in the shot's font list.",
@@ -61,9 +63,18 @@ export function surfaceGraphicTextMesh(
   if (text.value === null) return { success: false, value: null, errors };
   const { at }: typeof text.value = text.value;
   owned.push(text.value);
-  const quad: THREE.BufferGeometry = createSurfaceGraphicQuad(width, depth, layer);
-  const corners: readonly THREE.Vector3[] = [0, 1, 2, 3].map((index: number): THREE.Vector3 =>
-    new THREE.Vector3().fromBufferAttribute(quad.getAttribute("position"), index));
+  const quad: THREE.BufferGeometry = createSurfaceGraphicQuad(
+    width,
+    depth,
+    layer,
+  );
+  const corners: readonly THREE.Vector3[] = [0, 1, 2, 3].map(
+    (index: number): THREE.Vector3 =>
+      new THREE.Vector3().fromBufferAttribute(
+        quad.getAttribute("position"),
+        index,
+      ),
+  );
   // The ink is in the picture, whose coloured glyphs keep their own.
   const material: ISurfaceGraphicMesh["material"] = createSurfaceGraphicMaterial(
     graphic.emission,
@@ -72,7 +83,11 @@ export function surfaceGraphicTextMesh(
   );
   const mesh: ISurfaceGraphicMesh = surfaceGraphicMesh(quad, material, owned);
   const viewport: THREE.Vector4 = new THREE.Vector4();
-  mesh.onBeforeRender = (renderer: THREE.WebGLRenderer, _scene: THREE.Scene, camera: THREE.Camera): void => {
+  mesh.onBeforeRender = (
+    renderer: THREE.WebGLRenderer,
+    _scene: THREE.Scene,
+    camera: THREE.Camera,
+  ): void => {
     renderer.getCurrentViewport(viewport);
     material.map = at(readTextRasterEdge(
       corners,

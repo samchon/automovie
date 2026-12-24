@@ -1,6 +1,5 @@
 import { AutoMovieGeometrySolidChartMeshOperations } from "../../operations/AutoMovieGeometrySolidChartMeshOperations";
 import type { ITriangulateSolidBoundaryCorner } from "./ITriangulateSolidBoundaryCorner";
-
 import { triangulateSolidBoundaryRepresented } from "./triangulateSolidBoundaryRepresented";
 
 const orientSolidChart = AutoMovieGeometrySolidChartMeshOperations.orientSolidChart;

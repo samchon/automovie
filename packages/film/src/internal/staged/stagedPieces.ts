@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieStagedMotion } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedMotion,
+} from "@automovie/interface";
 
 /**
  * Cut an interval where a body can jump, and leave out what it does not live
@@ -27,10 +30,21 @@ export function stagedPieces(
   const seen: Set<string> = new Set();
   for (const link of chain) {
     const { exists, placements } = motion.bodies[link.body]!;
-    for (const { start, end } of [...exists, ...placements.map((placement): IAutoMovieMotionInterval => placement.interval)])
-      for (const second of [start, end]) if (second >= link.start && second <= link.end) cut(second);
+    for (
+      const { start, end } of
+      [...exists, ...placements.map((
+      placement,
+    ): IAutoMovieMotionInterval => placement.interval)]
+    )
+      for (const second of [start, end])
+        if (
+        second >= link.start &&
+        second <= link.end
+      )
+        cut(second);
     for (const event of motion.events)
-      if ((event.kind === "change" || event.kind === "impact") && event.bodies.includes(link.body) &&
+      if ((event.kind === "change" ||
+        event.kind === "impact") && event.bodies.includes(link.body) &&
         event.second >= link.start && event.second <= link.end) cut(event.second);
     for (const placement of placements) {
       if (placement.type !== "held") continue;
@@ -42,8 +56,13 @@ export function stagedPieces(
       chain.push({ body: placement.body, start, end });
     }
   }
-  const seconds: readonly number[] = [...cuts].sort((a: number, b: number): number => a - b);
-  return seconds.slice(1).map((end: number, i: number): IAutoMovieMotionInterval => ({ start: seconds[i]!, end }))
+  const seconds: readonly number[] = [...cuts].sort(
+    (a: number, b: number): number => a - b,
+  );
+  return seconds.slice(1).map((
+    end: number,
+    i: number,
+  ): IAutoMovieMotionInterval => ({ start: seconds[i]!, end }))
     .filter(({ start, end }): boolean =>
       motion.bodies[body]!.exists.some((life): boolean => life.start <= start && life.end >= end));
 }

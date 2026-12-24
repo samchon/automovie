@@ -1,11 +1,6 @@
-import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 import { MODEL_MIRROR } from "../../../internal/entity-rigs/MODEL_MIRROR";
 import type { IQuadrupedJointAngles } from "../../../internal/quadruped-anatomy/IQuadrupedJointAngles";
 import type { IQuadrupedJointRanges } from "../../../internal/quadruped-anatomy/IQuadrupedJointRanges";
-import type { IQuadrupedProportionsRay } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsRay";
-import { QUADRUPED_SCAPULA_CENTRE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_CENTRE";
-import { QUADRUPED_SCAPULA_LENGTH } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_LENGTH";
-import { QUADRUPED_SCAPULA_SLOPE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_SLOPE";
 import type { IQuadrupedProportionsBodyMass } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsBodyMass";
 import type { IQuadrupedProportionsChain } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsChain";
 import type { IQuadrupedProportionsColors } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsColors";
@@ -13,11 +8,16 @@ import type { IQuadrupedProportionsCroup } from "../../../internal/quadruped-ana
 import type { IQuadrupedProportionsHead } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsHead";
 import type { IQuadrupedProportionsLengths } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsLengths";
 import type { IQuadrupedProportionsNeck } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsNeck";
+import type { IQuadrupedProportionsRay } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsRay";
 import type { IQuadrupedProportionsSection } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsSection";
 import type { IQuadrupedProportionsStance } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsStance";
 import type { IQuadrupedProportionsTail } from "../../../internal/quadruped-anatomy/IQuadrupedProportionsTail";
-import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
+import { QUADRUPED_SCAPULA_CENTRE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_CENTRE";
+import { QUADRUPED_SCAPULA_LENGTH } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_LENGTH";
+import { QUADRUPED_SCAPULA_SLOPE } from "../../../internal/quadruped-anatomy/QUADRUPED_SCAPULA_SLOPE";
 import type { QuadrupedProportion } from "../../../internal/quadruped-anatomy/QuadrupedProportion";
+import type { QuadrupedScapulaBone } from "../../../internal/quadruped-anatomy/QuadrupedScapulaBone";
+import type { AutoMovieArchetypeFriction } from "../../core/AutoMovieArchetypeFriction";
 
 /**
  * A four-legged animal's body as one bar per bone: the bone vocabulary every

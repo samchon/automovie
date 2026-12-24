@@ -1,6 +1,6 @@
-import { AutoMovieGeometryRomTolerance } from "../../../rom/AutoMovieGeometryRomTolerance";
 import type { IAutoMovieAngleRange } from "@automovie/interface";
 
+import { AutoMovieGeometryRomTolerance } from "../../../rom/AutoMovieGeometryRomTolerance";
 import { ADMITTED } from "./ADMITTED";
 
 export function prepareHeld(

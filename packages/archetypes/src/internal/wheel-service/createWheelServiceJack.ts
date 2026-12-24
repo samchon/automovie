@@ -9,20 +9,9 @@ import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
-import { createWheelServiceHub } from "./createWheelServiceHub";
 import { WHEEL_SERVICE_COLORS } from "./WHEEL_SERVICE_COLORS";
+import { createWheelServiceHub } from "./createWheelServiceHub";
 import { declareWheelServicePart } from "./declareWheelServicePart";
-
-type Affordance = AutoMovieArchetypeWheelService.JackAffordance;
-type Dimension = AutoMovieArchetypeWheelService.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-type Connection = IAutoMovieModelDeclaration.INode<
-  IAutoMovieModelConnection,
-  Dimension
->;
-
-type Paint = Readonly<{ color: string; surface: "steel" }>;
 
 /**
  * A rack in a square guide, raised by a crank on its pinion. The hub it lifts
@@ -76,13 +65,7 @@ export function createWheelServiceJack(
         },
       ],
       [
-        box(
-          `guide-z-${side}`,
-          guideOpening,
-          guideHeight,
-          guideWall,
-          HOUSING,
-        ),
+        box(`guide-z-${side}`, guideOpening, guideHeight, guideWall, HOUSING),
         {
           parent: {
             part: "base",
@@ -329,3 +312,14 @@ export function createWheelServiceJack(
     ]),
   });
 }
+type Affordance = AutoMovieArchetypeWheelService.JackAffordance;
+type Dimension = AutoMovieArchetypeWheelService.Dimension;
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Part = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+type Connection = IAutoMovieModelDeclaration.INode<
+  IAutoMovieModelConnection,
+  Dimension
+>;
+
+type Paint = Readonly<{ color: string; surface: "steel" }>;

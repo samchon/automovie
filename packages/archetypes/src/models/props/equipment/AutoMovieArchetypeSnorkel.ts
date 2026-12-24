@@ -48,7 +48,8 @@ export namespace AutoMovieArchetypeSnorkel {
    * the author states others.
    */
   export interface IParams
-    extends Record<"length" | "mass", number>,
+    extends
+      Record<"length" | "mass", number>,
       Partial<Record<"diameter" | "bore" | "reach", number>> {
     /** Authoring source location. */
     location: IAutoMovieCompilerLocation;

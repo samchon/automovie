@@ -8,6 +8,9 @@ import type { RigCoupling } from "./RigCoupling";
  */
 export function followersOf(coupling: RigCoupling): readonly number[] {
   if (coupling.type === "sum")
-    return coupling.least === coupling.most ? [...coupling.coordinates].filter((_, term) => coupling.factors[term] !== 0) : [];
+    return coupling.least === coupling.most ? [...coupling.coordinates].filter((
+      _,
+      term,
+    ) => coupling.factors[term] !== 0) : [];
   return "follower" in coupling ? [coupling.follower] : [];
 }

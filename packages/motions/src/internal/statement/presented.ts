@@ -1,4 +1,9 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantNamed, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantNamed,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import { AutoMovieMotionContact } from "../../primitives/contact/AutoMovieMotionContact";
 import type { AutoMovieMotionFace } from "../../templates/everyday/tasks/AutoMovieMotionFace";
@@ -17,5 +22,11 @@ export function presented(
   if (shows.type === "laid")
     return AutoMovieMotionContact.rest({ ...shows.touch, id, location, from, arrives, lasts: leaves, stance: UNSTATED });
   const { type: _, ...target } = shows;
-  return brought(id, location, from, { ...target, arrives, stance: UNSTATED }, leaves);
+  return brought(
+    id,
+    location,
+    from,
+    { ...target, arrives, stance: UNSTATED },
+    leaves,
+  );
 }

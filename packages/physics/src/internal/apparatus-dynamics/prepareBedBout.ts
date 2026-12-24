@@ -24,17 +24,23 @@ import { restBedDepth } from "./restBedDepth";
  *
  * @returns The bout, or null when the legs cannot reach one of the heights.
  */
-export function prepareBedBout({ load, push, keep, apex, count }: IBedBoutProps): IBedBout | null {
+export function prepareBedBout(
+  { load, push, keep, apex, count }: IBedBoutProps,
+): IBedBout | null {
   const gravity: number = Gravity.STANDARD;
   const rest: number = restBedDepth(load);
   const still: IBedState = { depth: rest, speed: 0 };
-  const stiffness: number = Math.sqrt((load.linear + 3 * load.cubic * rest * rest) / load.mass);
+  const stiffness: number = Math.sqrt(
+    (load.linear + 3 * load.cubic * rest * rest) / load.mass,
+  );
   function dip(speed: number): IBedStroke | null {
     // On a linear bed the dip leaves a swing about the rest depth with its
     // phase counted from the dip's middle, which fixes the duration.
     const half: number = Math.PI + Math.atan((stiffness * rest) / speed);
-    return prepareBedStroke(load, still, { depth: 0, speed: -speed }, LEG_DIP,
-      { crouch: rest, duration: (2 * half) / stiffness });
+    return prepareBedStroke(load, still, { depth: 0, speed: -speed }, LEG_DIP, {
+      crouch: rest,
+      duration: (2 * half) / stiffness,
+    });
   }
 
   const speeds: number[] = [];
@@ -50,11 +56,16 @@ export function prepareBedBout({ load, push, keep, apex, count }: IBedBoutProps)
   const contacts: IBedStroke[] = [];
   for (let i: number = 1; i < count; ++i) {
     const before: number = speeds[i - 1]!, after: number = speeds[i]!;
-    const contact: IBedStroke | null = prepareBedStroke(load, { depth: 0, speed: before }, { depth: 0, speed: -after },
-      LEG_EXTENSION, {
+    const contact: IBedStroke | null = prepareBedStroke(
+      load,
+      { depth: 0, speed: before },
+      { depth: 0, speed: -after },
+      LEG_EXTENSION,
+      {
         crouch: 0,
         duration: prepareBedContact(load, before).duration + prepareBedContact(load, after).duration,
-      });
+      },
+    );
     if (!contact) return null;
     contacts.push(contact);
   }
@@ -65,15 +76,26 @@ export function prepareBedBout({ load, push, keep, apex, count }: IBedBoutProps)
     const contact: IBedStroke | undefined = contacts[i];
     const arrival: number = contact ? contact.at(0).bed.speed : speed;
     const touchdown: number = takeoff + (speed + arrival) / gravity;
-    flights.push({ takeoff, apex: takeoff + speed / gravity, touchdown, height: (speed * speed) / (2 * gravity) });
+    flights.push({
+      takeoff,
+      apex: takeoff + speed / gravity,
+      touchdown,
+      height: (speed * speed) / (2 * gravity),
+    });
     if (contact) takeoff = touchdown + contact.duration;
   }
   const last: number = flights[count - 1]!.touchdown;
 
-  function read(stroke: IBedStroke, second: number, sense: 1 | -1): ReturnType<IBedBout["at"]> {
+  function read(
+    stroke: IBedStroke,
+    second: number,
+    sense: 1 | -1,
+  ): ReturnType<IBedBout["at"]> {
     const { bed, crouch, speed } = stroke.at(second);
     return {
-      drop: bed.depth + crouch, fall: sense * (bed.speed + speed), crouch,
+      drop: bed.depth + crouch,
+      fall: sense * (bed.speed + speed),
+      crouch,
       bed: { depth: bed.depth, speed: sense * bed.speed },
     };
   }
@@ -84,11 +106,13 @@ export function prepareBedBout({ load, push, keep, apex, count }: IBedBoutProps)
     crouches: [first, ...contacts, landing].map(({ crouch }) => crouch),
     at(second) {
       if (second < first.duration) return read(first, second, 1);
-      if (second >= last) return read(landing, last + landing.duration - second, -1);
+      if (second >= last)
+        return read(landing, last + landing.duration - second, -1);
       let i: number = 0;
       while (i < count - 1 && second >= flights[i + 1]!.takeoff) ++i;
       const flight = flights[i]!;
-      if (second >= flight.touchdown) return read(contacts[i]!, second - flight.touchdown, 1);
+      if (second >= flight.touchdown)
+        return read(contacts[i]!, second - flight.touchdown, 1);
       const elapsed: number = second - flight.takeoff;
       return {
         drop: elapsed * ((gravity * elapsed) / 2 - speeds[i]!),

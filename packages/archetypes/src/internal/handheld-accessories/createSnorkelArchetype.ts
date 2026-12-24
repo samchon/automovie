@@ -20,11 +20,6 @@ const TUBE = { diameter: 0.022, bore: 0.019, reach: 0.05 } as const;
  */
 const WAY = { x: 0.768, y: -0.28, z: -0.576 } as const;
 
-/** The mouthpiece's widths in shares of the tube's. */
-const NARROW: number = 0.5;
-
-const RUBBER: string = "#1f2a36";
-
 /**
  * A snorkel with a mouthpiece and a vertical tube beside the head. The
  * mouthpiece opens into a chamber under the tube, so the air passes from the
@@ -38,7 +33,10 @@ export function createSnorkelArchetype(
   const outer = scaled<Dimension>(0.5, quantity("diameter"));
   const inner = scaled<Dimension>(0.5, quantity("bore"));
   const reach = quantity<Dimension>("reach");
-  const foot = { x: scaled<Dimension>(WAY.x, reach), z: scaled<Dimension>(WAY.z, reach) };
+  const foot = {
+    x: scaled<Dimension>(WAY.x, reach),
+    z: scaled<Dimension>(WAY.z, reach),
+  };
   // The mouthpiece ends in the middle of the chamber's height.
   const floor = scaled<Dimension>(2 * WAY.y, reach);
   const wall = difference<Dimension>(outer, inner);
@@ -132,3 +130,8 @@ export function createSnorkelArchetype(
     physics: { mass: quantity("mass"), material: "rubber" },
   };
 }
+
+/** The mouthpiece's widths in shares of the tube's. */
+const NARROW: number = 0.5;
+
+const RUBBER: string = "#1f2a36";

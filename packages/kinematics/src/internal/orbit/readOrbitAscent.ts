@@ -1,9 +1,13 @@
 import {
-  AutoMovieGeometryGravity as Gravity,
   AutoMovieGeometryKeyframeSearch,
   AutoMovieGeometryQuaternion,
+  AutoMovieGeometryGravity as Gravity,
 } from "@automovie/geometry";
-import type { IAutoMovieMotionFrameSample, IAutoMovieQuaternion, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieMotionFrameSample,
+  IAutoMovieQuaternion,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { IOrbitAscentFlight } from "./IOrbitAscentFlight";
 import type { IOrbitAscentPhase } from "./IOrbitAscentPhase";
@@ -22,15 +26,30 @@ export function readOrbitAscent(
   const x: number = Math.sin(heading * AutoMovieGeometryQuaternion.DEG2RAD);
   const z: number = Math.cos(heading * AutoMovieGeometryQuaternion.DEG2RAD);
   const axis: IAutoMovieVector3 = { x: z, y: 0, z: -x };
-  const turn: (deg: number) => IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle(axis);
-  const yaw: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(heading);
-  const flights: readonly ((t: number) => IOrbitAscentFlight)[] = phases.map(readOrbitAscentPhase);
+  const turn: (deg: number) => IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle(
+    axis,
+  );
+  const yaw: IAutoMovieQuaternion = AutoMovieGeometryQuaternion.prepareAxisAngle({ x: 0, y: 1, z: 0 })(
+    heading,
+  );
+  const flights: readonly ((t: number) => IOrbitAscentFlight)[] = phases.map(
+    readOrbitAscentPhase,
+  );
   const find: (t: number) => number = AutoMovieGeometryKeyframeSearch.prepareFirstAfter(
     phases.length,
     (index: number): number => phases[index]!.end,
   );
-  function frame(t: number, sample: IOrbitAscentFlight, thrust: number): IAutoMovieMotionFrameSample {
-    const { angle, command } = orbitAscentPitch(pitch, t, sample.ahead, sample.up);
+  function frame(
+    t: number,
+    sample: IOrbitAscentFlight,
+    thrust: number,
+  ): IAutoMovieMotionFrameSample {
+    const { angle, command } = orbitAscentPitch(
+      pitch,
+      t,
+      sample.ahead,
+      sample.up,
+    );
     const rate: number = t < pitch.start
       ? 0
       : sample.ahead > 0 && angle > command
@@ -46,7 +65,10 @@ export function readOrbitAscent(
           y: pad.y + sample.height,
           z: pad.z + z * sample.distance,
         },
-        rotation: AutoMovieGeometryQuaternion.multiply(turn(angle / AutoMovieGeometryQuaternion.DEG2RAD), yaw),
+        rotation: AutoMovieGeometryQuaternion.multiply(
+          turn(angle / AutoMovieGeometryQuaternion.DEG2RAD),
+          yaw,
+        ),
       },
       velocity: { x: x * sample.ahead, y: sample.up, z: z * sample.ahead },
       angularVelocity: { x: axis.x * rate, y: 0, z: axis.z * rate },
@@ -57,7 +79,10 @@ export function readOrbitAscent(
       },
     };
   }
-  const entry: IAutoMovieMotionFrameSample["transform"] = { position: pad, rotation: yaw };
+  const entry: IAutoMovieMotionFrameSample["transform"] = {
+    position: pad,
+    rotation: yaw,
+  };
   const last: IAutoMovieMotionFrameSample = frame(end, cutoff, 0);
   return (t: number): IAutoMovieMotionFrameSample => {
     if (t < start) return holdOrbitAscentFrame(entry);
@@ -65,7 +90,9 @@ export function readOrbitAscent(
     if (t === end) return copyOrbitalFrame(last);
     const index: number = find(t);
     const phase: IOrbitAscentPhase = phases[index]!;
-    const drive: number = phase.type === "coast" ? 0 : phase.burn.thrust / orbitAscentBurnMass(phase.burn, t);
+    const drive: number = phase.type === "coast"
+      ? 0
+      : phase.burn.thrust / orbitAscentBurnMass(phase.burn, t);
     return frame(t, flights[index]!(t - phase.start), drive);
   };
 }

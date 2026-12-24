@@ -1,4 +1,7 @@
-import type { IAutoMovieGarmentPanel, IAutoMovieVector2 } from "@automovie/interface";
+import type {
+  IAutoMovieGarmentPanel,
+  IAutoMovieVector2,
+} from "@automovie/interface";
 
 import { cutNearest } from "./cutNearest";
 
@@ -15,7 +18,13 @@ export function cutTouch(
   let nearest: ReturnType<typeof cutNearest> | null = null;
   for (const edge of panel.edges) {
     const found = cutNearest({ edges: [edge] }, point, near);
-    if (found.gap <= (edge.sag ?? 0) + 2 * near && (!nearest || found.gap < nearest.gap)) nearest = found;
+    if (
+      found.gap <= (edge.sag ??
+      0) + 2 * near &&
+      (!nearest ||
+      found.gap < nearest.gap)
+    )
+      nearest = found;
   }
   return nearest;
 }

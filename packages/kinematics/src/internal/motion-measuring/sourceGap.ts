@@ -1,5 +1,8 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
-import type { AutoMovieCompilerSide, AutoMovieStagingUnit } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  AutoMovieStagingUnit,
+} from "@automovie/interface";
 
 import type { IRoundTouch } from "../surface-touch/IRoundTouch";
 import type { ITouchPair } from "../surface-touch/ITouchPair";
@@ -24,15 +27,33 @@ import { speedRange } from "./speedRange";
  *
  * @param track The upper frame seen from the lower one.
  */
-export function sourceGap(track: ITrack, surface: ISurfacePoints, touch: ITouchPair, unit: AutoMovieStagingUnit): IMeasureSource {
+export function sourceGap(
+  track: ITrack,
+  surface: ISurfacePoints,
+  touch: ITouchPair,
+  unit: AutoMovieStagingUnit,
+): IMeasureSource {
   const { points, radius, disc } = surface;
-  const reach: number = Math.max(...points.map(AutoMovieGeometryVector3.length)) + radius + (disc?.radius ?? 0);
-  const meet = (end: ITrackEnd): IRoundTouch => meetRound(touch, surface, placeOfEnd(end));
-  const read = (second: number, side: AutoMovieCompilerSide): IMeasureRange | IMeasureOpen => {
+  const reach: number = Math.max(...points.map(AutoMovieGeometryVector3.length)) +
+    radius +
+    (disc?.radius ??
+    0);
+  const meet = (end: ITrackEnd): IRoundTouch => meetRound(
+    touch,
+    surface,
+    placeOfEnd(end),
+  );
+  const read = (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ): IMeasureRange | IMeasureOpen => {
     const end: ITrackEnd | IMeasureOpen = track.read(second, side);
     if ("type" in end) return end;
     const { distance }: IRoundTouch = meet(end);
-    return rangeOf({ least: distance, most: distance, first: distance, last: distance }, "proof");
+    return rangeOf(
+      { least: distance, most: distance, first: distance, last: distance },
+      "proof",
+    );
   };
   return {
     unit,
@@ -40,11 +61,22 @@ export function sourceGap(track: ITrack, surface: ISurfacePoints, touch: ITouchP
     enclose: (start, end) => {
       const span = track.span(start, end);
       if ("type" in span) return span;
-      const [first, last]: readonly [IRoundTouch, IRoundTouch] = [meet(span.begin), meet(span.end)];
+      const [first, last]: readonly [IRoundTouch, IRoundTouch] = [
+        meet(span.begin),
+        meet(span.end),
+      ];
       const fastest: number = span.speed + (reach === 0 ? 0 : span.turning * reach);
-      if (!first.bounded || !last.bounded || fastest === Infinity) return sampleMeasure(read, start, end, null);
-      const [least, most] = speedRange(first.distance, last.distance, fastest * span.seconds);
-      return rangeOf({ least, most, first: first.distance, last: last.distance }, "proof");
+      if (!first.bounded || !last.bounded || fastest === Infinity)
+        return sampleMeasure(read, start, end, null);
+      const [least, most] = speedRange(
+        first.distance,
+        last.distance,
+        fastest * span.seconds,
+      );
+      return rangeOf(
+        { least, most, first: first.distance, last: last.distance },
+        "proof",
+      );
     },
     read,
   };

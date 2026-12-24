@@ -12,7 +12,10 @@ import { speedRange } from "./speedRange";
  * It is a component of the place and of the three axes together, so one cubic with the sum
  * of their errors.
  */
-export function heightRange(span: ITrackSpan, point: IAutoMovieVector3): IEnclosed {
+export function heightRange(
+  span: ITrackSpan,
+  point: IAutoMovieVector3,
+): IEnclosed {
   const { place, axes, seconds, placeErrors, axesErrors, speed, turning } = span;
   const controls: readonly number[] = place[1]!.map(
     (value, index) => value + point.x * axes[1]![index]! + point.y * axes[4]![index]! + point.z * axes[7]![index]!,
@@ -22,7 +25,17 @@ export function heightRange(span: ITrackSpan, point: IAutoMovieVector3): IEnclos
   const arm: number = AutoMovieGeometryVector3.length(point);
   // A rate that nobody bounds and an arm of 0 have no product.
   const lever = (rate: number): number => (arm === 0 ? 0 : arm * rate);
-  const cubic = cubicControlRange(controls, seconds, 0, placeErrors[0] + lever(axesErrors[0]));
+  const cubic = cubicControlRange(
+    controls,
+    seconds,
+    0,
+    placeErrors[0] + lever(axesErrors[0]),
+  );
   const travel = speedRange(first, last, (speed + lever(turning)) * seconds);
-  return { least: Math.max(cubic[0], travel[0]), most: Math.min(cubic[1], travel[1]), first, last };
+  return {
+    least: Math.max(cubic[0], travel[0]),
+    most: Math.min(cubic[1], travel[1]),
+    first,
+    last,
+  };
 }

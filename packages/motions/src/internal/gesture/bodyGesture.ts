@@ -1,10 +1,15 @@
-import type { IAutoMovieMotionHumanPhases, IAutoMovieMotionManner } from "@automovie/interface";
+import type {
+  IAutoMovieMotionHumanPhases,
+  IAutoMovieMotionManner,
+} from "@automovie/interface";
 
 /**
  * The clock of a gesture of the trunk, the head or the shoulders: `prepare`, the
  * attitude reached at `stroke`, and the way back from `strokeLeave`.
  */
-export function bodyGesture(props: bodyGesture.ITiming): IAutoMovieMotionHumanPhases.ISequence<string> {
+export function bodyGesture(
+  props: bodyGesture.ITiming,
+): IAutoMovieMotionHumanPhases.ISequence<string> {
   const { approach, hold, retract, manner } = props;
   return {
     phases: [

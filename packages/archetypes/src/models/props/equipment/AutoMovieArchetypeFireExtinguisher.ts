@@ -3,8 +3,8 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
-import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 import { kindsOf } from "../../../internal/authored-measures/kindsOf";
+import { createFireExtinguisherArchetype } from "../../../internal/handheld-accessories/createFireExtinguisherArchetype";
 
 /** Public operations for Auto Movie Archetype Fire Extinguisher. */
 export namespace AutoMovieArchetypeFireExtinguisher {

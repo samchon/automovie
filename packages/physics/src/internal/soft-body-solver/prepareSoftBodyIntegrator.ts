@@ -22,7 +22,6 @@ import type {
 import {
   prepareSoftBodyAerodynamics,
 } from "../soft-body-aerodynamics/prepareSoftBodyAerodynamics";
-import { projectSoftBodyJoins } from "./projectSoftBodyJoins";
 import {
   prepareSoftBodyDihedralAngle,
 } from "../soft-body-bending/prepareSoftBodyDihedralAngle";
@@ -140,6 +139,7 @@ import {
 import {
   prepareSoftBodyCompliantSweepSolve,
 } from "./prepareSoftBodyCompliantSweepSolve";
+import { projectSoftBodyJoins } from "./projectSoftBodyJoins";
 import { saveSoftBodyCheckpoint } from "./saveSoftBodyCheckpoint";
 
 /** Prepare fixed topology and open an independent integration. */
@@ -619,8 +619,7 @@ export function prepareSoftBodyIntegrator(
         skinProjection?.placeBackStops(inverseMass, posed.target, posed.normal);
       for (let sweep: number = 0; sweep < iterations; ++sweep) {
         if (sweepBends !== null) sweepBends(predicted, inverseMass, bendLambda);
-        if (compliant !== null)
-          compliant.sweep(compliantMoment);
+        if (compliant !== null) compliant.sweep(compliantMoment);
         else {
           const correction: Float64Array<ArrayBufferLike> = gatherCorrections!({
             predicted,

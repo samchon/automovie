@@ -1,5 +1,9 @@
 import type {
-  IAutoMovieModelAnchor, IAutoMovieModelShapeDrape, IAutoMovieQuaternion, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelAnchor,
+  IAutoMovieModelShapeDrape,
+  IAutoMovieQuaternion,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IModelForm } from "../model-form/IModelForm";
@@ -7,7 +11,10 @@ import { primitiveForm } from "../model-form/primitiveForm";
 import type { IModelPlacement } from "../model-runtime/IModelPlacement";
 import { preparePoint } from "../rigid-transforms/rigidTransform/preparePoint";
 import { facing } from "../rigid-transforms/transform/facing";
-import { multiply, normalize as normalizeQuaternion } from "../rotation/quaternion";
+import {
+  multiply,
+  normalize as normalizeQuaternion,
+} from "../rotation/quaternion";
 import { addScaled, dot, subtract } from "../vectors/vector3";
 import type { IWrapSection } from "./IWrapSection";
 import type { TellWrap } from "./TellWrap";
@@ -25,14 +32,26 @@ export function drapeForms(
   if (shape.width <= 0 || shape.thickness <= 0 || shape.length <= 0)
     throw new RangeError("Specify positive pad width, thickness and run");
   const count: number = countBars(shape.segments, tell);
-  const cut: IWrapSection = wrapSection(shape, part, anchor, { margin: 0, half: shape.width / 2, flat: false });
-  if (!cut.slab.length) throw new RangeError("The pad's width misses its support");
+  const cut: IWrapSection = wrapSection(shape, part, anchor, {
+    margin: 0,
+    half: shape.width / 2,
+    flat: false,
+  });
+  if (!cut.slab.length)
+    throw new RangeError("The pad's width misses its support");
   const out: IAutoMovieVector3 | null = cut.direction(shape.out);
-  if (!out) throw new RangeError("A pad starts in a direction in its plane, and `out` is square to it");
+  if (!out)
+    throw new RangeError("A pad starts in a direction in its plane, and `out` is square to it");
   const toward: IAutoMovieVector3 | null = cut.direction(shape.toward);
-  let sign: number = toward ? Math.sign(out.x * toward.z - out.z * toward.x) : 0;
+  let sign: number = toward
+    ? Math.sign(out.x * toward.z - out.z * toward.x)
+    : 0;
   if (!sign) {
-    tell("undecided", "toward", "This direction does not say to which side the pad runs from its start. It runs to the first.");
+    tell(
+      "undecided",
+      "toward",
+      "This direction does not say to which side the pad runs from its start. It runs to the first.",
+    );
     sign = 1;
   }
   const { ring, normals } = cut;
@@ -60,7 +79,11 @@ export function drapeForms(
   const round: number = runLength(path, false);
   if (shape.length > round)
     tell("range", "length", `The part is ${round} m round. The pad goes round it once.`, shape.length);
-  const points: IAutoMovieVector3[] = sampleRun(path, count, shape.length > round ? undefined : shape.length);
+  const points: IAutoMovieVector3[] = sampleRun(
+    path,
+    count,
+    shape.length > round ? undefined : shape.length,
+  );
   const slabCount: number = cut.slab.length;
   const slabX: Float64Array = new Float64Array(slabCount);
   const slabZ: Float64Array = new Float64Array(slabCount);
@@ -117,7 +140,9 @@ export function drapeForms(
     }
     const midX: number = a.x + dx * 0.5;
     const midZ: number = a.z + dz * 0.5;
-    const offset: number = prevSupport - (nx * midX + nz * midZ) + halfThickness;
+    const offset: number = prevSupport - (nx * midX +
+      nz * midZ) +
+      halfThickness;
     const center: IAutoMovieVector3 = {
       x: midX + nx * offset,
       y: a.y,

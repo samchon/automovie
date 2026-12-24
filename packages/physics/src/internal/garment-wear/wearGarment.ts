@@ -34,9 +34,6 @@ import { suspendGarment } from "./suspendGarment";
 import { wearerContainsAnyPoint } from "./wearerContainsAnyPoint";
 import { wrapGarment } from "./wrapGarment";
 
-/** The forty seconds of the source's `max_sim_steps` in the solver's steps. */
-const STEPS: number = 1000;
-
 /**
  * Sew a cut garment around its support and let it come to rest there.
  *
@@ -60,7 +57,7 @@ export function wearGarment(
   support: IAutoMovieGarmentSupport,
   left: IAutoMovieVector3,
   under: readonly IGarmentObstacle[] = [],
-): IAutoMovieResult<{positions: Float64Array; extension: number}, IAutoMovieArchetypeError, null> {
+): IAutoMovieResult<{ positions: Float64Array; extension: number }, IAutoMovieArchetypeError, null> {
   const { topology, pattern } = cut;
   const { wearer, fabric, clearance, stretch, at, fastened } = support;
   const errors: IAutoMovieArchetypeError[] = [];
@@ -87,7 +84,8 @@ export function wearGarment(
   for (const id of fastened ?? [])
     if (!cut.closures.some((closure) => closure.id === id))
       reject("fastened", id, "a shut closure is one of the cut's");
-  if (!topology || errors.length) return { success: false, value: null, errors };
+  if (!topology || errors.length)
+    return { success: false, value: null, errors };
 
   const limit = { stretch, activation: GARMENT_ACTIVATION };
   const prepared = prepareGarmentFabric(topology, pattern, fabric, limit);
@@ -95,7 +93,11 @@ export function wearGarment(
   const { unresolvedFaces } = prepared.value;
   if (unresolvedFaces.length) {
     // Such a face would fold at no cost.
-    reject("spacing", unresolvedFaces, "the vertices stand too far apart to bend every face");
+    reject(
+      "spacing",
+      unresolvedFaces,
+      "the vertices stand too far apart to bend every face",
+    );
     return { success: false, value: null, errors };
   }
   const levels: readonly IGarmentLevel[] = levelGarment(cut, topology, at.y);
@@ -103,18 +105,32 @@ export function wearGarment(
   const pieces = prepareGarmentFabric(open.topology, pattern, fabric, limit);
   if (!pieces.success) return refuse(pieces.errors);
   const placed: Float64Array = placeGarment(topology, cut.placements, at, left);
-  for (const { id, side, above, below } of findMisplacedOverlays(topology, placed))
+  for (
+    const { id, side, above, below } of
+    findMisplacedOverlays(topology, placed)
+  )
     reject(`pieces[${topology.panels[above[0]!]!}].placement`, side,
       `overlay ${id} lies on the ${side} face of ${topology.panels[below[0]!]!}, and the piece does not start on that side`);
   if (errors.length) return { success: false, value: null, errors };
-  wrapGarment({ topology, cut, wearer, under, at, left, placed, thickness: fabric.thickness, clearance });
+  wrapGarment({
+    topology,
+    cut,
+    wearer,
+    under,
+    at,
+    left,
+    placed,
+    thickness: fabric.thickness,
+    clearance,
+  });
   // Float32 rounds each normal coordinate by at most 2^-24 of its
   // magnitude. Reserve both endpoints' displacement at the initial
   // scene scale in the potential only. The draw is still checked with
   // the exact requested clearance, even if particles leave this box.
   let scale = 0;
   for (const { positions } of [wearer, ...under, { positions: placed }])
-    for (let i = 0; i < positions.length; ++i) scale = Math.max(scale, Math.abs(positions[i]!));
+    for (let i = 0; i < positions.length; ++i)
+      scale = Math.max(scale, Math.abs(positions[i]!));
   const margin = 2 * Math.sqrt(3) * scale / (1 << 24);
   const obstacles = [{ positions: wearer.positions, indices: wearer.indices, clearance }, ...under]
     .map((one) => ({ ...one, clearance: one.clearance + margin }));
@@ -124,7 +140,10 @@ export function wearGarment(
       const inside: string[] = topology.flat.flatMap(({ x, y }, i) => {
         const [px, py, pz] = placed.subarray(3 * i, 3 * i + 3);
         return topology.panels[i] === id && wearerContainsAnyPoint(wearer, [px!, py!, pz!])
-          ? [`(${x.toFixed(3)}, ${y.toFixed(3)}) at (${px!.toFixed(3)}, ${py!.toFixed(3)}, ${pz!.toFixed(3)})`] : [];
+          ? [
+              `(${x.toFixed(3)}, ${y.toFixed(3)}) at (${px!.toFixed(3)}, ${py!.toFixed(3)}, ${pz!.toFixed(3)})`,
+            ]
+          : [];
       });
       if (inside.length)
         reject(`pieces[${id}].placement`, cut.placements[id],
@@ -138,16 +157,24 @@ export function wearGarment(
   let previous = Infinity;
   // Pieces that are all wrapped already meet at their seams, so they are sewn from
   // the first step.
-  const wrapped: boolean = pattern.panels.every(({ id }) => cut.placements[id]!.around);
-  const drawn = wrapped ? { success: true as const, value: placed } : rest(
-    open.topology,
-    pieces.value.potential(),
-    placed,
-    levels.length ? levels.flatMap(({ particle, height }) =>
-      open.copies[particle]!.map((draw): IGarmentLevel => ({ particle: draw, height })))
-      : suspendGarment(topology, placed),
-    open.stitches,
+  const wrapped: boolean = pattern.panels.every(
+    ({ id }) => cut.placements[id]!.around,
   );
+  const drawn = wrapped
+    ? { success: true as const, value: placed }
+    : rest(
+        open.topology,
+        pieces.value.potential(),
+        placed,
+        levels.length
+          ? levels.flatMap(({ particle, height }) =>
+              open.copies[particle]!.map(
+                (draw): IGarmentLevel => ({ particle: draw, height }),
+              ),
+            )
+          : suspendGarment(topology, placed),
+        open.stitches,
+      );
   if (!drawn.success) return drawn;
   const worn = rest(
     topology,
@@ -156,9 +183,15 @@ export function wearGarment(
     levels,
   );
   if (!worn.success) return worn;
-  const { extension, place, yarns } = final ?? measureGarmentExtension(topology, pattern, worn.value);
-  if (extension <= stretch) return { success: true, value: { positions: worn.value, extension } };
-  reject("stretch", stretch, `${place} must stretch by ${extension}${yarns} to fit${rested}`);
+  const { extension, place, yarns } = final ??
+    measureGarmentExtension(topology, pattern, worn.value);
+  if (extension <= stretch)
+    return { success: true, value: { positions: worn.value, extension } };
+  reject(
+    "stretch",
+    stretch,
+    `${place} must stretch by ${extension}${yarns} to fit${rested}`,
+  );
   return { success: false, value: null, errors };
 
   /** Let a cloth, sewn or still in pieces, come to rest from a start clear of everything. */
@@ -197,18 +230,27 @@ export function wearGarment(
       if (!stitches) return refuse(before);
       for (const { value } of before) {
         const { kind, pair, clothFace, otherFace, gap } = value as Contact.IWitness;
-        const piece = (face: number): string => topology!.panels[cloth.indices[3 * face]!]!;
+        const piece = (face: number): string => topology!.panels[cloth.indices[3 *
+          face]!]!;
         const id: string = piece(clothFace);
-        const other: string = pair === "wearer" ? "the body"
-          : piece(otherFace) === id ? "itself" : `"${piece(otherFace)}"`;
+        const other: string = pair === "wearer"
+          ? "the body"
+          : piece(otherFace) === id
+            ? "itself"
+            : `"${piece(otherFace)}"`;
         const triangle = (face: number): string => cloth.indices.slice(3 * face, 3 * face + 3)
           .map((i) => {
             const { x, y } = cloth.flat[i]!;
             return "(" + x + "," + y + ")";
           }).join(" ");
-        const witness = pair === "self" ? triangle(otherFace) : "body face " + otherFace;
-        reject(`pieces[${id}].placement`, cut.placements[id],
-          `the piece starts against ${other} (${kind}, gap ${gap} m): ${triangle(clothFace)} against ${witness}`);
+        const witness = pair === "self"
+          ? triangle(otherFace)
+          : "body face " + otherFace;
+        reject(
+          `pieces[${id}].placement`,
+          cut.placements[id],
+          `the piece starts against ${other} (${kind}, gap ${gap} m): ${triangle(clothFace)} against ${witness}`,
+        );
       }
       return { success: false, value: null, errors };
     }
@@ -242,7 +284,8 @@ export function wearGarment(
           joined[3 * topology!.particles[Math.floor(i / 3)]! + i % 3]!);
       },
     });
-    rested = ` after ${result.steps} steps and ${result.iterations} Newton steps`;
+    rested =
+      ` after ${result.steps} steps and ${result.iterations} Newton steps`;
     if (!result.settled) {
       reject("at", at, `the cloth does not come to rest there within ${result.steps} steps ` +
         `and ${result.iterations} Newton steps, the last taking ${result.share} of ${result.speed} m/s`);
@@ -250,16 +293,26 @@ export function wearGarment(
     }
     if (!result.closed) {
       // The cloth lies at rest in its pieces, pulled tight over something.
-      const { extension, place, yarns } = measureGarmentExtension(cloth, pattern, pose);
+      const { extension, place, yarns } = measureGarmentExtension(
+        cloth,
+        pattern,
+        pose,
+      );
       const opening = measureGarmentOpening(cloth, stitches ?? [], pose);
       // Where the pieces were placed, so that a seam held apart by a limb can
       // be told from one placed across it.
       const point = (p: IAutoMovieVector3 | null | undefined): string =>
-        p ? `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})` : "none";
+        p
+          ? `(${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)})`
+          : "none";
       const { leftUpperLeg, rightUpperLeg } = wearer.joints;
       // Where its copies started and came to rest tells a seam placed across
       // a limb from one drawn around it on the way.
-      const vertex = (p: ArrayLike<number>, i: number): string => point({ x: p[3 * i]!, y: p[3 * i + 1]!, z: p[3 * i + 2]! });
+      const vertex = (p: ArrayLike<number>, i: number): string => point({
+        x: p[3 * i]!,
+        y: p[3 * i + 1]!,
+        z: p[3 * i + 2]!,
+      });
       const open: string = (opening
         ? `; its seam at ${opening.place} stays ${opening.gap} m apart, its copies placed at ` +
           `${vertex(start, opening.pair[0])} and ${vertex(start, opening.pair[1])} and resting at ` +
@@ -278,6 +331,13 @@ export function wearGarment(
   function refuse(
     sources: readonly IAutoMovieGeometryError[],
   ): IAutoMovieResult.IFailure<null, IAutoMovieArchetypeError> {
-    return { success: false, value: null, errors: adoptGarmentErrors(cut.name, sources) };
+    return {
+      success: false,
+      value: null,
+      errors: adoptGarmentErrors(cut.name, sources),
+    };
   }
 }
+
+/** The forty seconds of the source's `max_sim_steps` in the solver's steps. */
+const STEPS: number = 1000;

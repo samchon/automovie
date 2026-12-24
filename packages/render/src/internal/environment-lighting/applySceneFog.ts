@@ -12,13 +12,18 @@ export function applySceneFog(
   scene: THREE.Scene,
   fog: IAutoMovieFog | null | undefined,
 ): void {
-  const loss: number | undefined = fog?.medium && fog.medium.absorption + fog.medium.scattering;
+  const loss: number | undefined = fog?.medium &&
+    fog.medium.absorption + fog.medium.scattering;
   // A medium that takes no light is clear air.
   if (fog === null || fog === undefined || loss === 0) {
     scene.fog = null;
     return;
   }
-  const color: THREE.Color = new THREE.Color().setRGB(fog.color.r, fog.color.g, fog.color.b);
+  const color: THREE.Color = new THREE.Color().setRGB(
+    fog.color.r,
+    fog.color.g,
+    fog.color.b,
+  );
   if (loss === undefined) {
     const squared: THREE.FogExp2 = new THREE.FogExp2(0x000000, fog.density);
     squared.color.copy(color);

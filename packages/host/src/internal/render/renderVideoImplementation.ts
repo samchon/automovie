@@ -22,9 +22,9 @@ import * as path from "node:path";
 
 import type { AutoMovieHostFfmpeg } from "../../ffmpeg/AutoMovieHostFfmpeg";
 import type { AutoMovieHostRender } from "../../render/AutoMovieHostRender";
+import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { DeliveryLoudnessMeter } from "../delivery/DeliveryLoudnessMeter";
 import type { IDeliveryProfileFinding } from "../delivery/IDeliveryProfileFinding";
-import { DELIVERY_THRESHOLDS } from "../delivery/DELIVERY_THRESHOLDS";
 import type { IDeliveryVideoLog } from "../delivery/IDeliveryVideoLog";
 import { auditDeliveryFormat } from "../delivery/auditDeliveryFormat";
 import { auditDeliveryProfile } from "../delivery/auditDeliveryProfile";
@@ -43,8 +43,8 @@ import type { IFrameBufferSlot } from "../page/IFrameBufferSlot";
 import { PRODUCTION_FILES } from "../production/layout/PRODUCTION_FILES";
 import { readProductionLayout } from "../production/layout/readProductionLayout";
 import { readProductionRevision } from "../production/readProductionRevision";
-import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import { DELIVERY_PROFILES } from "./DELIVERY_PROFILES";
+import type { IOpenRenderCheckpointResult } from "./IOpenRenderCheckpointResult";
 import type { IRenderReport } from "./IRenderReport";
 import { RENDER_REPORT_FORMAT } from "./RENDER_REPORT_FORMAT";
 import { auditAlphaSamples } from "./auditAlphaSamples";
@@ -737,7 +737,8 @@ export async function renderVideoImplementation(
                 audio: encodedSound !== null,
               });
       } catch (cause) {
-        unfinished = `unfinished-audit: ${cause instanceof Error ? cause.message : String(cause)}`;
+        unfinished =
+          `unfinished-audit: ${cause instanceof Error ? cause.message : String(cause)}`;
       }
       const found: readonly string[] = [
         ...(unfinished === null ? [] : [unfinished]),
@@ -773,7 +774,9 @@ export async function renderVideoImplementation(
         | IAutoMovieDeliveryDecodeError
       )[] = [
         ...(referenceVideo.success ? [] : referenceVideo.errors).map(
-          (error: IAutoMovieDeliveryDecodeError): IAutoMovieDeliveryDecodeError => ({
+          (
+            error: IAutoMovieDeliveryDecodeError,
+          ): IAutoMovieDeliveryDecodeError => ({
             ...error,
             severity: "warning",
           }),
@@ -995,5 +998,8 @@ async function writeControlRecord(
   folder: string,
   record: IAutoMovieControlRecord,
 ): Promise<void> {
-  await writeRenderReportJson(path.join(folder, PRODUCTION_FILES.record), record);
+  await writeRenderReportJson(
+    path.join(folder, PRODUCTION_FILES.record),
+    record,
+  );
 }

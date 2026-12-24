@@ -22,7 +22,13 @@ export function stateWishRows(
   tolerance: number,
 ): readonly IMassWishRow[] {
   return lines.map(({ x, y, z, value }) => ({
-    on: ([[knot, x], [knot + 2, z]] as const).filter(([, factor]) => factor !== 0),
-    value: value - y * height, slack: y === 0 ? 0 : PART * tolerance, unit, rank, weight,
+    on: ([[knot, x], [knot + 2, z]] as const).filter(
+      ([, factor]) => factor !== 0,
+    ),
+    value: value - y * height,
+    slack: y === 0 ? 0 : PART * tolerance,
+    unit,
+    rank,
+    weight,
   }));
 }

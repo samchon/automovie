@@ -1,4 +1,8 @@
-import type { IAutoMovieConstructionProfile, IAutoMovieConstructionProfilePiece } from "@automovie/interface";
+import type {
+  IAutoMovieConstructionProfile,
+  IAutoMovieConstructionProfilePiece,
+} from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../../geometry/construction/IAutoMovieConstructionProfileSource";

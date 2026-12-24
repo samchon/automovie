@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
 import { flatDoubledArea } from "../planar-area/flatDoubledArea";
@@ -21,7 +24,8 @@ export function polygonTrianglesOverlapInterior(
       // Own overlap area can overflow binary64 on large polygons.
       if (area === Infinity)
         return refuseGeometry("measurement", "The overlap area exceeds binary64.");
-      if (area > flatDoubledArea(overlap.value, 0, 1)) return { success: true, value: true };
+      if (area > flatDoubledArea(overlap.value, 0, 1))
+        return { success: true, value: true };
     }
   return { success: true, value: false };
 }

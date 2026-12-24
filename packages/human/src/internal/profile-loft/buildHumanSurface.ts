@@ -26,27 +26,49 @@ export function buildHumanSurface(
     if (typeof radius === "number") return radius;
     return Math.min(...radius.of.map((name) => {
       const { half, detail } = find(name);
-      if (half === undefined) throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
+      if (half === undefined)
+        throw new RangeError(`A join is measured by a part without a breadth: ${name}`);
       // A transition narrower than one cell breaks into teeth.
       return Math.max(detail, radius.share * half);
     }));
   };
-  const compose = (node: IHumanSkinNode, mirrored: boolean): AutoMovieGeometryLoftAssembly.INode => {
+  const compose = (
+    node: IHumanSkinNode,
+    mirrored: boolean,
+  ): AutoMovieGeometryLoftAssembly.INode => {
     if (typeof node === "string") {
       used.add(node);
-      return { type: "part", name: mirrored ? `${node}.right` : node, sketch: find(node), mirrored };
+      return {
+        type: "part",
+        name: mirrored ? `${node}.right` : node,
+        sketch: find(node),
+        mirrored,
+      };
     }
     const radius: number = widthOf(node.radius);
     if (node.type === "pair") return {
       type: "union", radius, children: [compose(node.child, false), compose(node.child, true)],
     };
-    return { ...node, radius, children: node.children.map((child) => compose(child, mirrored)) };
+    return {
+      ...node,
+      radius,
+      children: node.children.map((child) => compose(child, mirrored)),
+    };
   };
   // The left side stands for both.
-  const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(compose(assembly, false), true);
-  const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((name) => !used.has(name)).map((node) => ({
-    node, contract: "every part in the skin", detail: "The part was sketched, and the assembly of the skin does not name it.",
-  }));
+  const mesh: AutoMovieGeometryLoftAssembly.IMesh = AutoMovieGeometryLoftAssembly.mesh(
+    compose(assembly, false),
+    true,
+  );
+  const notes: IAutoMovieConstructionDiagnostic[] = Object.keys(sketches).filter((
+    name,
+  ) => !used.has(name)).map(
+    (node) => ({
+      node,
+      contract: "every part in the skin",
+      detail: "The part was sketched, and the assembly of the skin does not name it.",
+    }),
+  );
   // Millimetres left, up, forward become metres forward, up, right.
   const turn = (source: Float64Array, scale: number): Float64Array => {
     const out: Float64Array = new Float64Array(source.length);
@@ -57,5 +79,10 @@ export function buildHumanSurface(
     }
     return out;
   };
-  return keepOuterSkin({ ...mesh, notes, positions: turn(mesh.positions, 0.001), normals: turn(mesh.normals, 1) });
+  return keepOuterSkin({
+    ...mesh,
+    notes,
+    positions: turn(mesh.positions, 0.001),
+    normals: turn(mesh.normals, 1),
+  });
 }

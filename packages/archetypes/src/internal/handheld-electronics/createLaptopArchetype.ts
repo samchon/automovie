@@ -1,4 +1,5 @@
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
 import type { AutoMovieArchetypeLaptop } from "../../models/props/instrument/AutoMovieArchetypeLaptop";
 import { LAPTOP_BUILD } from "./LAPTOP_BUILD";
 import { declareLaptop } from "./declareLaptop";

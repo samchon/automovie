@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
@@ -118,7 +121,9 @@ export namespace AutoMovieMotionStriking {
    */
   export function guard(props: IGuard): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ goes, raises, arrives, lasts: stays, sways, looks, stance }) => {
+    return act(props, (
+      { goes, raises, arrives, lasts: stays, sways, looks, stance },
+    ) => {
       const { moments, end } = meets("arrival", arrives, stays);
       return {
         moments,
@@ -127,11 +132,20 @@ export namespace AutoMovieMotionStriking {
           ...borne(stance, end),
         ],
         way: [
-          ...raises.map((place: AutoMovieMotionReach.IThrough.IPlace, index: number): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
+          ...raises.map((
+            place: AutoMovieMotionReach.IThrough.IPlace,
+            index: number,
+          ): StatementDraft => brought(`raises${index}`, location, at("begin"), place, end)),
           ...stood(leading("arrival", arrives, end), at("arrival"), stance),
-          ...looks.map((look: AutoMovieMotionSocial.IAttends, index: number): StatementDraft =>
+          ...looks.map((
+            look: AutoMovieMotionSocial.IAttends,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("arrival"), lasts: end })),
-          ...sways.map((sway: IGuard["sways"][number], index: number): StatementDraft =>
+          ...sways.map((
+            sway: IGuard["sways"][number],
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionPosture.layOver({ ...sway, id: `sways${index}`, location, from: at("arrival"), lasts: end })),
         ],
       };
@@ -190,7 +204,9 @@ export namespace AutoMovieMotionStriking {
    */
   export function defend(props: IDefend): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ reads, goes, answers, arrives, contact, lasts, returns, stance }) => {
+    return act(props, (
+      { reads, goes, answers, arrives, contact, lasts, returns, stance },
+    ) => {
       const back = returned(location, at("leaves"), returns);
       return {
         moments: [
@@ -202,7 +218,10 @@ export namespace AutoMovieMotionStriking {
           ...borne(stance, at("end")),
         ],
         way: [
-          ...answers.map((answer: IDefend.IAnswer, index: number): StatementDraft =>
+          ...answers.map((
+            answer: IDefend.IAnswer,
+            index: number,
+          ): StatementDraft =>
             brought(`answers${index}`, location, at("read"), { ...answer, arrives: at("arrival") }, at("leaves"))),
           ...stood(during(at("read"), at("arrival")), at("arrival"), stance),
           ...back.way,

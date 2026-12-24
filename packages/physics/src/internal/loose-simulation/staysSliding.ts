@@ -14,6 +14,16 @@ import { dotAcross } from "./dotAcross";
  * @param after The same at the end.
  * @param normal Unit normal of the touch.
  */
-export function staysSliding({ friction, sliding }: Pick<ILooseRule, "friction" | "sliding">, slides: boolean, slips: boolean, before: ArrayLike<number>, after: ArrayLike<number>, normal: ArrayLike<number>): boolean {
-  return sliding < friction && slips && (!slides || dotAcross(before, after, normal) >= 0);
+export function staysSliding(
+  { friction, sliding }: Pick<ILooseRule, "friction" | "sliding">,
+  slides: boolean,
+  slips: boolean,
+  before: ArrayLike<number>,
+  after: ArrayLike<number>,
+  normal: ArrayLike<number>,
+): boolean {
+  return sliding < friction &&
+    slips &&
+    (!slides ||
+    dotAcross(before, after, normal) >= 0);
 }

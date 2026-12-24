@@ -24,21 +24,33 @@ export function openContact(
   const { from: moment } = resolved;
   const met: number = seconds[moment]!;
   const free: ReadonlySet<number> = listFree(staging);
-  const movers: ReadonlySet<number> = new Set(reads.statements[statement]!.may.map(({ body }) => body));
+  const movers: ReadonlySet<number> = new Set(
+    reads.statements[statement]!.may.map(({ body }) => body),
+  );
 
   const left: readonly number[] = [
     ...Array.from(movers, (body) => staging.bodies[body]!.from),
     ...staging.statements.flatMap(({ statement: { type }, from, to }, number) =>
-      from !== -1 && type !== "addition" && reads.statements[number]!.may.some(({ body }) => movers.has(body)) ? [from, to] : [],
+      from !== -1 && type !== "addition" && reads.statements[number]!.may.some((
+        { body },
+      ) => movers.has(body)) ? [from, to] : [],
     ),
   ].filter((one) => one !== moment && seconds[one]! < met);
   const from: number =
-    approachOf(resolved)?.from ?? left.reduce((last, one) => (seconds[one]! > seconds[last]! ? one : last), 0);
+    approachOf(resolved)?.from ??
+      left.reduce((last, one) => (seconds[one]! > seconds[last]! ? one : last), 0);
 
   const latest: number = Math.min(
-    ...staging.durations.filter((one) => one.to === moment && one.most !== Infinity).map((one) => seconds[one.from]! + one.most),
+    ...staging.durations.filter((one) => one.to === moment && one.most !== Infinity).map((
+      one,
+    ) => seconds[one.from]! + one.most),
   );
-  const behind: readonly number[] = Array.from(seconds.keys()).filter((one) => !free.has(one) && seconds[one]! >= latest);
-  const to: number = behind.reduce((first, one) => (seconds[one]! < seconds[first]! ? one : first), 1);
+  const behind: readonly number[] = Array.from(seconds.keys()).filter(
+    (one) => !free.has(one) && seconds[one]! >= latest,
+  );
+  const to: number = behind.reduce(
+    (first, one) => (seconds[one]! < seconds[first]! ? one : first),
+    1,
+  );
   return { statement, open: { moment, from, to } };
 }

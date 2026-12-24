@@ -19,13 +19,21 @@ import { turnVariation } from "./turnVariation";
  * @param most Greatest turn, radians. A whole turn has no bound.
  * @param order Which rate.
  */
-export function turnVectorRate(axes: Float64Array, most: number, order: 2 | 4): number {
+export function turnVectorRate(
+  axes: Float64Array,
+  most: number,
+  order: 2 | 4,
+): number {
   const half: number = Math.max(most / 2, Math.PI / 6);
   if (half >= Math.PI) return Infinity;
   const speeds: Float64Array = new Float64Array(5);
   for (let rate: number = 1; rate <= 4; ++rate)
-    speeds[rate] = axes[rate - 1]! + (rate < 3 ? 0 : turnVariation(speeds)[rate]!);
-  const numbers: Float64Array = turnVariation(speeds.map((speed: number): number => speed / 2));
+    speeds[rate] =
+      axes[rate -
+      1]! + (rate < 3 ? 0 : turnVariation(speeds)[rate]!);
+  const numbers: Float64Array = turnVariation(
+    speeds.map((speed: number): number => speed / 2),
+  );
 
   const c: number = AutoMovieGeometryMath.cos(half);
   const s: number = AutoMovieGeometryMath.sin(half);
@@ -35,7 +43,12 @@ export function turnVectorRate(axes: Float64Array, most: number, order: 2 | 4): 
   for (let k: number = 1; k < 4; ++k)
     f.push((k * k * f[k - 1]! + (2 * k + 1) * c * f[k]!) / (s * s));
   const size = (k: number): number => Math.abs(f[k]!);
-  const [a, b, d, e]: readonly [number, number, number, number] = [numbers[1]!, numbers[2]!, numbers[3]!, numbers[4]!];
+  const [a, b, d, e]: readonly [number, number, number, number] = [
+    numbers[1]!,
+    numbers[2]!,
+    numbers[3]!,
+    numbers[4]!,
+  ];
   const factor: Float64Array = Float64Array.of(
     size(0),
     size(1) * a,

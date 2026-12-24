@@ -24,7 +24,8 @@ export function planInspectorRows(
         known.length;
   // offsets[i] is where row i starts, and the last entry the list's length.
   const offsets: number[] = [0];
-  for (const height of heights) offsets.push(offsets.at(-1)! + (height ?? mean));
+  for (const height of heights)
+    offsets.push(offsets.at(-1)! + (height ?? mean));
   const top: number =
     anchor === null ? props.top : offsets[anchor.index]! + anchor.within;
 

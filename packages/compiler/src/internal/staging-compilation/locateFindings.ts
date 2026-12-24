@@ -1,4 +1,8 @@
-import type { IAutoMovieResolvedStaging, IAutoMovieResolvedStatement, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedStaging,
+  IAutoMovieResolvedStatement,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IPasses } from "./IPasses";
 import { locateStatement } from "./locateStatement";
@@ -20,11 +24,23 @@ export function locateFindings<Value, Fallback>(
   const locate = (finding: IPasses.IFinding): IPasses.IFinding => {
     const [list, number, ...rest] = finding.segments;
     const statement: IAutoMovieResolvedStatement | undefined =
-      list === "statements" && typeof number === "number" ? statements[number] : undefined;
+      list === "statements" && typeof number === "number"
+        ? statements[number]
+        : undefined;
     return statement === undefined
       ? finding
-      : { ...finding, segments: [...locateStatement(staging.statements, statement.address), ...rest] };
+      : {
+          ...finding,
+          segments: [
+            ...locateStatement(staging.statements, statement.address),
+            ...rest,
+          ],
+        };
   };
-  const warnings = answer.warnings === undefined ? {} : { warnings: answer.warnings.map(locate) };
-  return answer.success ? { ...answer, ...warnings } : { ...answer, ...warnings, errors: answer.errors.map(locate) };
+  const warnings = answer.warnings === undefined
+    ? {}
+    : { warnings: answer.warnings.map(locate) };
+  return answer.success
+    ? { ...answer, ...warnings }
+    : { ...answer, ...warnings, errors: answer.errors.map(locate) };
 }

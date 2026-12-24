@@ -1,4 +1,7 @@
-import { AutoMovieGeometryQuaternion, AutoMovieGeometryRigidTransform } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion,
+  AutoMovieGeometryRigidTransform,
+} from "@automovie/geometry";
 import type {
   IAutoMovieQuaternion,
   IAutoMovieResolvedFrame,
@@ -17,12 +20,6 @@ import { rigidFrame } from "./rigidFrame";
 
 const NONE: IAutoMovieVector3 = { x: 0, y: 0, z: 0 };
 
-/** The strikes of some statements, with the staging in which they are turned. */
-interface ITurned {
-  readonly timed: ITimed;
-  readonly strikes: readonly ILedStrike[];
-}
-
 /**
  * Turn the end of each strike along the direction in which it has to push.
  *
@@ -38,28 +35,57 @@ interface ITurned {
  * @param pieces The movement in which the struck bodies are finished, or have their first way.
  * @param statements Numbers of the statements that a step asks a pose for.
  */
-export function turnStrikes(timed: ITimed, { pieces }: Pick<IMovement, "pieces">, statements: Iterable<number>): IAutoMovieStagingResult<ITurned> {
+export function turnStrikes(
+  timed: ITimed,
+  { pieces }: Pick<IMovement, "pieces">,
+  statements: Iterable<number>,
+): IAutoMovieStagingResult<ITurned> {
   const { staging, schedule: { seconds } } = timed;
   const strikes: ILedStrike[] = [];
   let turned: ITimed = timed;
   for (const statement of new Set(statements)) {
     const { statement: goal, frames, from } = staging.statements[statement]!;
-    if (goal.type !== "goal" || goal.aim.type !== "frame" || timed.struck?.has(statement)) continue;
+    if (
+      goal.type !== "goal" ||
+      goal.aim.type !== "frame" ||
+      timed.struck?.has(statement)
+    )
+      continue;
     const { value: pushed } = pushOfStrike(timed, { pieces }, statement);
     if (!pushed) continue;
     strikes.push({ statement, pushed });
 
     const { hold = {} } = goal.aim;
     const place: IAutoMovieVector3 | null = placeOf(hold.x, hold.y, hold.z);
-    const isFree: boolean = [hold.turnX, hold.turnY, hold.turnZ].every((one) => one?.type === "open");
-    if (!isFree || place === null || (rigidFrame(frames[1]!)?.site ?? -1) === -1) continue;
+    const isFree: boolean = [hold.turnX, hold.turnY, hold.turnZ].every(
+      (one) => one?.type === "open",
+    );
+    if (
+      !isFree ||
+      place === null ||
+      (rigidFrame(frames[1]!)?.site ??
+      -1) === -1
+    )
+      continue;
     const second: number = seconds[from]!;
-    const around: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [frames[0]!], second, second === seconds[0] ? "right" : "left");
+    const around: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+      timed,
+      pieces,
+      [frames[0]!],
+      second,
+      second === seconds[0] ? "right" : "left",
+    );
     if (!around.success) return around;
     const turn: IAutoMovieQuaternion = turnUp(
-      AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(around.value[0]!.at.rotation), pushed.normal),
+      AutoMovieGeometryQuaternion.rotateVector(
+        AutoMovieGeometryQuaternion.inverse(around.value[0]!.at.rotation),
+        pushed.normal,
+      ),
     );
-    const inward = (one: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(AutoMovieGeometryQuaternion.inverse(turn), one);
+    const inward = (one: IAutoMovieVector3): IAutoMovieVector3 => AutoMovieGeometryQuaternion.rotateVector(
+      AutoMovieGeometryQuaternion.inverse(turn),
+      one,
+    );
     const { x, y, z }: IAutoMovieVector3 = inward(place);
     turned = restateAim(turned, statement, ({ aim, in: given }) => ({
       in: turnFrame(given, turn),
@@ -79,30 +105,66 @@ export function turnStrikes(timed: ITimed, { pieces }: Pick<IMovement, "pieces">
     }));
   }
   if (strikes.length === 0) return { success: true, value: { timed, strikes } };
-  return { success: true, value: { timed: { ...turned, struck: new Set([...(timed.struck ?? []), ...strikes.map((one) => one.statement)]) }, strikes } };
+  return {
+    success: true,
+    value: {
+      timed: {
+        ...turned,
+        struck: new Set([
+          ...(timed.struck ?? []),
+          ...strikes.map((one) => one.statement),
+        ]),
+      },
+      strikes,
+    },
+  };
+}
+
+/** The strikes of some statements, with the staging in which they are turned. */
+interface ITurned {
+  readonly timed: ITimed;
+  readonly strikes: readonly ILedStrike[];
 }
 
 /** A place that is a number in each direction, or `null`. An absent direction is held at 0. */
-function placeOf(...directions: readonly ({ readonly type: string; readonly value?: unknown } | undefined)[]): IAutoMovieVector3 | null {
-  const [x, y, z] = directions.map((one) => (one === undefined ? 0 : one.type === "held" ? one.value : null));
-  return typeof x === "number" && typeof y === "number" && typeof z === "number" ? { x, y, z } : null;
+function placeOf(
+  ...directions: readonly ({ readonly type: string; readonly value?: unknown } | undefined)[]
+): IAutoMovieVector3 | null {
+  const [x, y, z] = directions.map((one) => (one === undefined
+    ? 0
+    : one.type === "held"
+      ? one.value
+      : null));
+  return typeof x === "number" && typeof y === "number" && typeof z === "number"
+    ? { x, y, z }
+    : null;
 }
 
 /** A least turn that brings +Y to a unit direction. Past a right angle it goes over the opposite one, which keeps it exact. */
 function turnUp({ x, y, z }: IAutoMovieVector3): IAutoMovieQuaternion {
-  if (y >= 0) return AutoMovieGeometryQuaternion.normalize({ x: z, y: 0, z: -x, w: 1 + y });
+  if (y >= 0)
+    return AutoMovieGeometryQuaternion.normalize({ x: z, y: 0, z: -x, w: 1 + y });
   return AutoMovieGeometryQuaternion.multiply(
-    AutoMovieGeometryQuaternion.normalize({ x: -z, y: 0, z: x, w: 1 - y }), { x: 1, y: 0, z: 0, w: 0 },
+    AutoMovieGeometryQuaternion.normalize({ x: -z, y: 0, z: x, w: 1 - y }),
+    { x: 1, y: 0, z: 0, w: 0 },
   );
 }
 
 /** A frame at the same place whose axes are turned within it. */
-function turnFrame(frame: IAutoMovieResolvedFrame, rotation: IAutoMovieQuaternion): IAutoMovieResolvedFrame {
+function turnFrame(
+  frame: IAutoMovieResolvedFrame,
+  rotation: IAutoMovieQuaternion,
+): IAutoMovieResolvedFrame {
   const by = { position: NONE, rotation };
-  if (frame.type !== "derived") return { ...frame, transform: AutoMovieGeometryRigidTransform.prepareCompose(frame.transform)(by) };
+  if (frame.type !== "derived")
+    return { ...frame, transform: AutoMovieGeometryRigidTransform.prepareCompose(frame.transform)(by) };
   // The name of the frame that it is made of is read from `of` alone.
   return {
-    type: "derived", rule: { type: "offset", from: { type: "world" }, by }, of: [frame],
-    bodies: new Int32Array(0), statements: new Int32Array(0), moment: -1,
+    type: "derived",
+    rule: { type: "offset", from: { type: "world" }, by },
+    of: [frame],
+    bodies: new Int32Array(0),
+    statements: new Int32Array(0),
+    moment: -1,
   };
 }

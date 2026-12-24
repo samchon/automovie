@@ -4,7 +4,10 @@ import { refuseWay } from "../path-laying/refuseWay";
 import type { StagedFinding } from "./StagedFinding";
 
 /** What the engine takes where a tolerance is not above 0. */
-const OWN: Readonly<Record<"distance" | "angle", number>> = { distance: 0.001, angle: 0.1 };
+const OWN: Readonly<Record<"distance" | "angle", number>> = {
+  distance: 0.001,
+  angle: 0.1,
+};
 
 /**
  * The tolerance by which a way is written, with those of the engine where one allows nothing.
@@ -15,7 +18,11 @@ const OWN: Readonly<Record<"distance" | "angle", number>> = { distance: 0.001, a
  * @param producer Name of the service that asks.
  * @param findings Gets what was put in the place of a stated tolerance.
  */
-export function settleTolerance(tolerance: IAutoMovieTolerance, producer: string, findings: StagedFinding[]): IAutoMovieTolerance {
+export function settleTolerance(
+  tolerance: IAutoMovieTolerance,
+  producer: string,
+  findings: StagedFinding[],
+): IAutoMovieTolerance {
   const settle = (unit: "distance" | "angle"): number => {
     if (tolerance[unit] > 0) return tolerance[unit];
     findings.push(...refuseWay(producer, {

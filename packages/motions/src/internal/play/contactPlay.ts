@@ -48,7 +48,9 @@ export namespace contactPlay {
   }
 
   /** The performers of an act under their role names, in the order given. */
-  export function roles(cast: Readonly<Record<string, Omit<Role, "role">>>): readonly Role[] {
+  export function roles(
+    cast: Readonly<Record<string, Omit<Role, "role">>>,
+  ): readonly Role[] {
     return Object.entries(cast).map(([role, actor]) => ({ ...actor, role }));
   }
 
@@ -57,7 +59,10 @@ export namespace contactPlay {
     props: IAutoMovieMotionHumanTemplateParams,
     phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[],
   ): IAutoMovieMotionHumanPhases.ISequence<string, string> {
-    return { phases, ...(props.manner === undefined ? {} : { manner: props.manner }) };
+    return {
+      phases,
+      ...(props.manner === undefined ? {} : { manner: props.manner }),
+    };
   }
 
   /** Use the same authored clock for every participant, with role-specific event aliases. */

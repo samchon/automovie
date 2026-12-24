@@ -1,9 +1,8 @@
-import { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IAutoMovieHeightRule } from "@automovie/interface";
 
-import { divideGround } from "./divideGround";
-
+import { AutoMovieGeometryGradedGroundOperations } from "../../operations/AutoMovieGeometryGradedGroundOperations";
 import type { IGroundDrawing } from "./IGroundDrawing";
+import { divideGround } from "./divideGround";
 
 type IGradedGround = AutoMovieGeometryGradedGroundOperations.IGradedGround;
 const prepareGradedGround = AutoMovieGeometryGradedGroundOperations.prepareGradedGround;

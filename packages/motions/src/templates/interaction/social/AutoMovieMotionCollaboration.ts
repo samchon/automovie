@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 
 import type { StatementDraft } from "../../../internal/statement/StatementDraft";
 import { act } from "../../../internal/statement/act";
@@ -35,10 +38,16 @@ import type { AutoMovieMotionSocial } from "./AutoMovieMotionSocial";
  */
 export namespace AutoMovieMotionCollaboration {
   /** The steps of one body. */
-  export interface ISteps extends Omit<AutoMovieMotionPassage.ISteps, keyof IAutoMovieMotionStart> {}
+  export interface ISteps extends Omit<
+    AutoMovieMotionPassage.ISteps,
+    keyof IAutoMovieMotionStart
+  > {}
 
   /** Things that go from hand to hand along a line. */
-  export interface IBucketBrigade extends IAutoMovieMotionStart, Pick<IAutoMovieMotionStance, "bearings" | "balanced"> {
+  export interface IBucketBrigade
+    extends
+      IAutoMovieMotionStart,
+      Pick<IAutoMovieMotionStance, "bearings" | "balanced"> {
     /**
      * The things in the order in which they are taken up. Each goes along the same line.
      *
@@ -66,7 +75,10 @@ export namespace AutoMovieMotionCollaboration {
     }
 
     /** One change of the holder. */
-    export interface IPass extends Omit<AutoMovieMotionExchange.IHandOver, keyof IAutoMovieMotionStart | "grip" | "answer" | "bearings" | "balanced"> {
+    export interface IPass extends Omit<
+      AutoMovieMotionExchange.IHandOver,
+      keyof IAutoMovieMotionStart | "grip" | "answer" | "bearings" | "balanced"
+    > {
       /** How the next one takes it. */
       readonly takes: Omit<AutoMovieMotionExchange.ITakes, "type" | "holds">;
     }
@@ -81,17 +93,28 @@ export namespace AutoMovieMotionCollaboration {
    * @returns The act with the moments `begin` and `end`, and for each thing, counted from 0,
    *   `placed0`, at which it lies on its place.
    */
-  export function bucketBrigadePass(props: IBucketBrigade): IAutoMovieStagingGroup {
+  export function bucketBrigadePass(
+    props: IBucketBrigade,
+  ): IAutoMovieStagingGroup {
     const { location } = props;
     const name = (item: number, step: number): string => `item${item}Step${step}`;
     return act(props, ({ items, bearings, balanced }) => ({
       moments: [
-        ...items.map(({ passes }: IBucketBrigade.IItem, item: number): StatementDraft => after(`placed${item}`, at(`way/${name(item, passes.length + 1)}/contact`), 0)),
-        comesLast("end", items.flatMap(({ passes }: IBucketBrigade.IItem, item: number) =>
+        ...items.map((
+          { passes }: IBucketBrigade.IItem,
+          item: number,
+        ): StatementDraft => after(`placed${item}`, at(`way/${name(item, passes.length + 1)}/contact`), 0)),
+        comesLast("end", items.flatMap((
+          { passes }: IBucketBrigade.IItem,
+          item: number,
+        ) =>
           Array.from({ length: passes.length + 1 }, (_, step: number) => at(`way/${name(item, step + 1)}/end`)))),
       ],
       lasting: borne({ bearings, balanced }, at("end")),
-      way: items.flatMap(({ lifts, passes, stacks }: IBucketBrigade.IItem, item: number): readonly StatementDraft[] => {
+      way: items.flatMap((
+        { lifts, passes, stacks }: IBucketBrigade.IItem,
+        item: number,
+      ): readonly StatementDraft[] => {
         // Who takes part in a step gave the thing before away one step further on.
         const ready = (step: number): StatementDraft => {
           const earlier: IBucketBrigade.IItem | undefined = items[item - 1];
@@ -106,7 +129,10 @@ export namespace AutoMovieMotionCollaboration {
         const { pose: stacked, ...last } = stacks;
         return [
           ready(0), AutoMovieMotionHandling.pickUp({ ...first, ...start(0), holds: given(0), stance: standing(lifted) }),
-          ...passes.flatMap(({ takes, ...pass }: IBucketBrigade.IPass, index: number): readonly StatementDraft[] => [
+          ...passes.flatMap((
+            { takes, ...pass }: IBucketBrigade.IPass,
+            index: number,
+          ): readonly StatementDraft[] => [
             ready(index + 1),
             AutoMovieMotionExchange.handOver({ ...pass, ...start(index + 1), grip: null, answer: { ...takes, type: "takes", holds: given(index + 1) }, bearings: [], balanced: [] }),
           ]),
@@ -141,12 +167,17 @@ export namespace AutoMovieMotionCollaboration {
    */
   export function tugOfWar(props: ITugOfWar): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ holds, arrives, loads, stance, heaves, steps, returns }) => {
+    return act(props, (
+      { holds, arrives, loads, stance, heaves, steps, returns },
+    ) => {
       const back = returned(location, at("leaves"), returns);
       return {
         moments: [
           comes("contact", at("begin"), arrives), follows("closed", at("contact"), loads),
-          comesLast("leaves", [at("way/heaves/end"), ...steps.map((_: ISteps, index: number) => at(`way/steps${index}/end`))]), back.end,
+          comesLast("leaves", [at("way/heaves/end"), ...steps.map((
+            _: ISteps,
+            index: number,
+          ) => at(`way/steps${index}/end`))]), back.end,
         ],
         // On the way the steps bear the bodies from there on.
         lasting: borne(stance, at(steps.length === 0 ? "end" : "closed")),
@@ -183,9 +214,13 @@ export namespace AutoMovieMotionCollaboration {
    * @returns The act with the moments `begin`, `ready`, at which the last step is done, `contact`,
    *   `closed`, `leaves` and `end`.
    */
-  export function blockAndShieldPartner(props: IBlockAndShieldPartner): IAutoMovieStagingGroup {
+  export function blockAndShieldPartner(
+    props: IBlockAndShieldPartner,
+  ): IAutoMovieStagingGroup {
     const { location } = props;
-    return act(props, ({ steps, holds, arrives, loads, lasts, stance, looks, returns }) => {
+    return act(props, (
+      { steps, holds, arrives, loads, lasts, stance, looks, returns },
+    ) => {
       const back = returned(location, at("leaves"), returns);
       const settles = (when: AutoMovieMotionWhen) => (when === 0 ? during(at("contact"), at("leaves")) : during(at("ready"), at("contact")));
       return {
@@ -198,7 +233,10 @@ export namespace AutoMovieMotionCollaboration {
           ...steps.map((one: ISteps, index: number): StatementDraft => AutoMovieMotionPassage.steps({ ...one, id: `steps${index}`, location, from: at("begin") })),
           ...gripped(location, holds, { contact: at("contact"), closed: at("closed"), until: () => at("leaves") }),
           ...stood(settles(arrives), at("contact"), stance),
-          ...looks.map((look: AutoMovieMotionSocial.IAttends, index: number): StatementDraft =>
+          ...looks.map((
+            look: AutoMovieMotionSocial.IAttends,
+            index: number,
+          ): StatementDraft =>
             AutoMovieMotionReach.look({ ...look, id: `looks${index}`, location, from: at("begin"), arrives: at("contact"), lasts: at("leaves") })),
           ...back.way,
         ],

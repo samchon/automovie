@@ -15,7 +15,9 @@ import { hasStockPositions } from "./hasStockPositions";
 export function prepareCameraWorldVertices(
   mesh: Mesh,
   index: BufferAttribute | null,
-  shared?: (vertexCount?: number) => Map<number, Vector3> | ICameraWorldVertexCache,
+  shared?: (
+    vertexCount?: number,
+  ) => Map<number, Vector3> | ICameraWorldVertexCache,
 ): ReadWorldVertex {
   function read(vertex: number, target: Vector3): void {
     mesh.getVertexPosition(vertex, target).applyMatrix4(mesh.matrixWorld);

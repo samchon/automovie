@@ -15,7 +15,14 @@ import type { IIdle } from "./IIdle";
  * @todo Waits for actions that share a body by the joints and contacts each of them uses. Then
  *   this list and the row of interruptions go.
  */
-const YIELDED = ["head", "leftHand", "rightHand", "leftArm", "rightArm", "trunkTurn"] as const;
+const YIELDED = [
+  "head",
+  "leftHand",
+  "rightHand",
+  "leftArm",
+  "rightArm",
+  "trunkTurn",
+] as const;
 
 /**
  * Pass the time in a bearing over a base that stays.
@@ -45,12 +52,23 @@ export function idlePlay(props: idlePlay.IProps): IAutoMovieMotionHumanPlay {
         decisive: "carried",
         yields: YIELDED,
         interrupts: {
-          any: [{ window: { start: 0, end: 1 }, kind: "inertialize", entry: 0, blend: bearing.release }],
+          any: [
+            {
+              window: { start: 0, end: 1 },
+              kind: "inertialize",
+              entry: 0,
+              blend: bearing.release,
+            },
+          ],
         },
       },
     },
     binding: {
-      timing: { ...clock, names: { ...clock.names, ...names }, ...(manner === undefined ? {} : { manner }) },
+      timing: {
+        ...clock,
+        names: { ...clock.names, ...names },
+        ...(manner === undefined ? {} : { manner }),
+      },
       ...(base.type === "entered" ? {} : { operands: { support: base } }),
       groups: { life: [...besides, ...operations] },
     },

@@ -5,8 +5,8 @@ import type {
 } from "@automovie/interface";
 
 import type { AutoMovieArchetypeCraftTool } from "../../models/props/tool/AutoMovieArchetypeCraftTool";
-import { difference } from "../authored-measures/difference";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
+import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { sum } from "../authored-measures/sum";
@@ -14,31 +14,6 @@ import { extrudedPart } from "../device-parts/extrudedPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rectangleOutline } from "../device-parts/rectangleOutline";
 import { roundPart } from "../device-parts/roundPart";
-
-type Dimension = AutoMovieArchetypeCraftTool.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
-type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
-
-const METAL: string = "#b9bec4";
-const WOOD: string = "#c8a874";
-
-/** Lays a part built along its own `+Y` along the tool from a stated place. */
-const along = (id: string, z: Bind): Connection =>
-  placeAt<Dimension>(id, { z }, undefined, { x: 90 });
-
-/** Flat sides of a loop's wire. A multiple of four keeps its thickness both ways. */
-const WIRE_SIDES: number = 12;
-
-/** A brush hair's share of the room the tuft takes. */
-const HAIRS: number = 0.5;
-
-/** How much wider a tuft's belly and a ferrule are than the shaft. */
-const BELLY: number = 1.15;
-
-/** A flattened needle's thickness and its eye's width, shares of its own width. */
-const FLAT: number = 0.7;
-const EYE: number = 0.5;
 
 /**
  * What stands on a craft tool's shaft: a brush's ferrule and hairs, a point, a
@@ -155,3 +130,28 @@ export function craftToolEnds(
   }
   return { parts, connections, from, to };
 }
+type Dimension = AutoMovieArchetypeCraftTool.Dimension;
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+type Element = IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension>;
+
+type Connection = IAutoMovieModelDeclaration.INode<IAutoMovieModelConnection, Dimension>;
+const METAL: string = "#b9bec4";
+
+const WOOD: string = "#c8a874";
+
+/** Lays a part built along its own `+Y` along the tool from a stated place. */
+const along = (id: string, z: Bind): Connection =>
+  placeAt<Dimension>(id, { z }, undefined, { x: 90 });
+
+/** Flat sides of a loop's wire. A multiple of four keeps its thickness both ways. */
+const WIRE_SIDES: number = 12;
+
+/** A brush hair's share of the room the tuft takes. */
+const HAIRS: number = 0.5;
+
+/** How much wider a tuft's belly and a ferrule are than the shaft. */
+const BELLY: number = 1.15;
+/** A flattened needle's thickness and its eye's width, shares of its own width. */
+const FLAT: number = 0.7;
+
+const EYE: number = 0.5;

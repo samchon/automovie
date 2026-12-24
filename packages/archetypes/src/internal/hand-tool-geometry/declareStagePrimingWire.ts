@@ -1,14 +1,14 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeStagePrimingWire } from "../../models/props/equipment/AutoMovieArchetypeStagePrimingWire";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { touching } from "../contact-surfaces/touching";
-
-/** Flat sides of the wire, round its ring as round its stem. */
-const SIDES: number = 12;
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 
 /** An open ring with the pointed stem seated at its crown. */
 export function declareStagePrimingWire(
@@ -19,7 +19,9 @@ export function declareStagePrimingWire(
   const ring = quantity<HandToolDrawDimension>("ring");
   const length = quantity<HandToolDrawDimension>("length");
   const stem = difference<HandToolDrawDimension>(length, ring);
-  const round = (y: 0 | IAutoMovieModelDeclaration.IArithmetic<HandToolDrawDimension>) =>
+  const round = (
+    y: 0 | IAutoMovieModelDeclaration.IArithmetic<HandToolDrawDimension>,
+  ) =>
     Array.from({ length: SIDES }, (_, side) => {
       const turn: number = (2 * Math.PI * side) / SIDES;
       return {
@@ -62,7 +64,11 @@ export function declareStagePrimingWire(
     ],
     connections: [
       {
-        parent: { part: null, offset: { y: scaled(0.5, ring) }, turn: { z: -90 } },
+        parent: {
+          part: null,
+          offset: { y: scaled(0.5, ring) },
+          turn: { z: -90 },
+        },
         child: { part: "ring" },
       },
       {
@@ -99,3 +105,6 @@ export function declareStagePrimingWire(
     },
   };
 }
+
+/** Flat sides of the wire, round its ring as round its stem. */
+const SIDES: number = 12;

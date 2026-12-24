@@ -1,4 +1,7 @@
-import type { IAutoMovieHumanError, IAutoMovieHumanParameters } from "@automovie/interface";
+import type {
+  IAutoMovieHumanError,
+  IAutoMovieHumanParameters,
+} from "@automovie/interface";
 
 import { humanBodyParameterConstraints } from "../parameter-resolution/humanBodyParameterConstraints";
 import type { IHumanMeasureLaw } from "./IHumanMeasureLaw";

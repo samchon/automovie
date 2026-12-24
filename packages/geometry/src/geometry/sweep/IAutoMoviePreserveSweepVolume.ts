@@ -1,4 +1,7 @@
-import type { IAutoMovieOrientedPlane, IAutoMovieSweepSurface } from "@automovie/interface";
+import type {
+  IAutoMovieOrientedPlane,
+  IAutoMovieSweepSurface,
+} from "@automovie/interface";
 
 import type { IAutoMovieSweepOrientation } from "./IAutoMovieSweepOrientation";
 

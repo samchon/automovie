@@ -1,6 +1,7 @@
-import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
-import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
 import type { IAutoMovieModelDeclaration } from "@automovie/interface";
+
+import type { ILongImplementDrawParams } from "../../../internal/hand-tool-geometry/ILongImplementDrawParams";
+import type { LongImplementDrawDimension } from "../../../internal/hand-tool-geometry/LongImplementDrawDimension";
 import { createMopArchetype } from "../../../internal/hand-tool-geometry/createMopArchetype";
 
 /** Public operations for Auto Movie Archetype Mop. */

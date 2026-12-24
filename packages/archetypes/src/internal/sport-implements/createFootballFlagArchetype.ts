@@ -9,8 +9,6 @@ import { FOOTBALL_FLAG_THICKNESS } from "./FOOTBALL_FLAG_THICKNESS";
 import { FOOTBALL_FLAG_WIDTH } from "./FOOTBALL_FLAG_WIDTH";
 import { declareFootballFlag } from "./declareFootballFlag";
 
-type Dimension = AutoMovieArchetypeFootballFlag.Dimension;
-
 /** Declare one flag of a flag football belt. */
 export function createFootballFlagArchetype(
   params: AutoMovieArchetypeFootballFlag.IParams,
@@ -53,3 +51,5 @@ export function createFootballFlagArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeFootballFlag.Dimension;

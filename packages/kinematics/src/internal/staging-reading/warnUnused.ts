@@ -1,4 +1,9 @@
-import type { IAutoMovieResolvedBody, IAutoMovieResolvedDuration, IAutoMovieResolvedMoment, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBody,
+  IAutoMovieResolvedDuration,
+  IAutoMovieResolvedMoment,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { IReading } from "./IReading";
 import type { IReadingChoice } from "./IReadingChoice";
@@ -18,20 +23,37 @@ export function warnUnused(
   end: number,
 ): void {
   const { report, entries, usedValues } = reading;
-  const trials: readonly IReadingTrial[] = choices.flatMap((choice): readonly IReadingTrial[] => choice.trials);
-  const known: readonly IReading[] = [reading, ...trials.map((trial): IReading => trial.reading)];
+  const trials: readonly IReadingTrial[] = choices.flatMap(
+    (choice): readonly IReadingTrial[] => choice.trials,
+  );
+  const known: readonly IReading[] = [
+    reading,
+    ...trials.map((trial): IReading => trial.reading),
+  ];
   const read: ReadonlySet<number> = new Set([
     end,
     ...bodies.flatMap(({ from, to }): readonly number[] => [from, to]),
-    ...[...statements, ...choices.flatMap(({ when }) => when.flatMap((one) => (one === null ? [] : [one]))), ...trials.flatMap((trial) => trial.statements)]
+    ...[...statements, ...choices.flatMap(({ when }) => when.flatMap((one) => (one === null ? [] : [one]))), ...trials.flatMap((
+      trial,
+    ) => trial.statements)]
       .flatMap((one): readonly number[] => Array.from(one.moments)),
     ...entries.flatMap((entry): readonly number[] => (entry.number < 0 ? [findStop(reading, entry)] : [])),
-    ...known.flatMap((one) => one.moments).flatMap(({ between }: IAutoMovieResolvedMoment): readonly number[] => (between === null ? [] : [between.from, between.to])),
-    ...known.flatMap((one) => one.durations).flatMap(({ from, to, prefers }: IAutoMovieResolvedDuration): readonly number[] =>
-      prefers !== null && typeof prefers !== "number" && prefers.type === "curve" ? [from, to, ...prefers.keys.map(({ moment }): number => moment)] : [from, to]),
+    ...known.flatMap((one) => one.moments).flatMap((
+      { between }: IAutoMovieResolvedMoment,
+    ): readonly number[] => (between === null ? [] : [between.from, between.to])),
+    ...known.flatMap((one) => one.durations).flatMap((
+      { from, to, prefers }: IAutoMovieResolvedDuration,
+    ): readonly number[] =>
+      prefers !== null && typeof prefers !== "number" && prefers.type === "curve" ? [from, to, ...prefers.keys.map((
+        { moment },
+      ): number => moment)] : [from, to]),
   ]);
   for (const { node, moment, segments } of entries) {
-    if (node.type === "instant" && node.at === undefined && read.has(moment) === false)
+    if (
+      node.type === "instant" &&
+      node.at === undefined &&
+      read.has(moment) === false
+    )
       addFinding(report, {
         warning: true, kind: "missing", segments, value: node.id, expected: "A bound, a second or a reader",
         reason: `Nothing fixes "${node.id}" and nothing happens at it.`, fix: "State its bounds, or remove it.",

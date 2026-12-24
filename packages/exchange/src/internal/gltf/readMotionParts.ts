@@ -21,11 +21,7 @@ export function readMotionParts(
   facing: "turned" | "as stored",
 ): IMotionParts {
   const stored: ITurnedModel = {
-    nodes: readGltfNodes(
-      structure.nodes,
-      structure.parentByIndex,
-      findings,
-    ),
+    nodes: readGltfNodes(structure.nodes, structure.parentByIndex, findings),
     takes: readGltfTakes(structure, findings),
   };
   const { nodes, takes }: ITurnedModel =

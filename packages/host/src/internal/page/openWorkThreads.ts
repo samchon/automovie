@@ -1,4 +1,9 @@
-import { MessageChannel, Worker, receiveMessageOnPort, type MessagePort } from "node:worker_threads";
+import {
+  MessageChannel,
+  Worker,
+  receiveMessageOnPort,
+  type MessagePort,
+} from "node:worker_threads";
 
 import type { IWorkAnswer } from "./IWorkAnswer";
 import type { IWorkKinds } from "./IWorkKinds";
@@ -20,13 +25,22 @@ import { prepareWork } from "./prepareWork";
  * @param count How many threads work beside the caller. They start with the
  *   first work.
  */
-export function openWorkThreads(file: string, kinds: IWorkKinds, count: number): IWorkThreads {
+export function openWorkThreads(
+  file: string,
+  kinds: IWorkKinds,
+  count: number,
+): IWorkThreads {
   const turn: Int32Array = new Int32Array(new SharedArrayBuffer(4));
   const ports: MessagePort[] = [];
   let shares: number = 0;
   let runs: number = 0;
   return {
-    divide: (kind: string, shared: unknown): ((items: readonly unknown[]) => unknown[]) => {
+    divide: (
+      kind: string,
+      shared: unknown,
+    ): ((
+      items: readonly unknown[],
+    ) => unknown[]) => {
       const share: number = shares++;
       const own: (item: unknown) => unknown = prepareWork(kinds, kind, shared);
       let sent: boolean = false;
@@ -43,16 +57,28 @@ export function openWorkThreads(file: string, kinds: IWorkKinds, count: number):
         Atomics.notify(turn, 0);
         const answers: unknown[] = new Array<unknown>(items.length);
         const missing: Set<number> = new Set(items.keys());
-        for (let i: number; (i = Atomics.add(counters, WORK_COUNTERS.taken, 1)) < items.length; ) {
+        for (
+          let i: number;
+          (i = Atomics.add(counters, WORK_COUNTERS.taken, 1)) < items.length;
+        ) {
           answers[i] = own(items[i]);
           missing.delete(i);
           Atomics.add(counters, WORK_COUNTERS.done, 1);
         }
-        for (let done: number; (done = Atomics.load(counters, WORK_COUNTERS.done)) < items.length; )
+        for (
+          let done: number;
+          (done = Atomics.load(counters, WORK_COUNTERS.done)) < items.length;
+        )
           // A thread that died gives no answer, and nothing else would tell.
-          if (Atomics.wait(counters, WORK_COUNTERS.done, done, PATIENCE) === "timed-out") break;
+          if (
+            Atomics.wait(counters, WORK_COUNTERS.done, done, PATIENCE) === "timed-out"
+          )
+            break;
         for (const port of ports)
-          for (let got: { message: IWorkAnswer } | undefined; (got = receiveMessageOnPort(port)); ) {
+          for (
+            let got: { message: IWorkAnswer } | undefined;
+            (got = receiveMessageOnPort(port));
+          ) {
             const { run: of, index, answer, error }: IWorkAnswer = got.message;
             if (of !== run) continue;
             if (error !== undefined)
@@ -76,9 +102,14 @@ export function openWorkThreads(file: string, kinds: IWorkKinds, count: number):
     for (let i: number = 0; i < count; ++i) {
       const { port1, port2 }: MessageChannel = new MessageChannel();
       const workerData: IWorkThreadData = { turn, port: port2 };
-      const worker: Worker = new Worker(file, { workerData, transferList: [port2] });
+      const worker: Worker = new Worker(file, {
+        workerData,
+        transferList: [port2],
+      });
       // The caller does what a thread leaves, so a thread's end is no failure of the work.
-      worker.on("error", (error: unknown): void => console.error("work thread:", error));
+      worker.on("error", (error: unknown): void =>
+        console.error("work thread:", error),
+      );
       worker.unref();
       port1.unref();
       ports.push(port1);

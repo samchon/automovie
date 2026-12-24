@@ -6,12 +6,12 @@ import type {
   IAutoMovieMotionHumanPose,
 } from "@automovie/interface";
 
+import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
 import { bothArms } from "../../../internal/exercise/shapes/bothArms";
 import { bothKnees } from "../../../internal/exercise/shapes/bothKnees";
+import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { entered } from "../../../internal/exercise/stations/entered";
 import { onSurface } from "../../../internal/exercise/stations/onSurface";
-import type { repeatedExercise } from "../../../internal/exercise/repeatedExercise";
-import { stagedExercise } from "../../../internal/exercise/stagedExercise";
 import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMovieMotionHumanSide";
 
 type Contact = stagedExercise.Contact;
@@ -26,7 +26,10 @@ type Shape = IAutoMovieMotionHumanPose.IBodyShape;
  */
 export namespace AutoMovieMotionHumanPlyometric {
   /** A set of jumps. The body stands before each of them and after the last. */
-  export interface ISet extends Omit<repeatedExercise.IRepetition, "enter" | "release"> {
+  export interface ISet extends Omit<
+    repeatedExercise.IRepetition,
+    "enter" | "release"
+  > {
     /**
      * Seconds in the air. The body rises above the straight line between the take-off and
      * the landing by `g t² / 8`: 0.31 m in half a second.
@@ -180,12 +183,25 @@ export namespace AutoMovieMotionHumanPlyometric {
     contacts(n: number, until: { end?: string }): readonly Contact[];
   }
 
-  function jump(name: string, props: ISet, kind: IKind): IAutoMovieMotionHumanPlay {
+  function jump(
+    name: string,
+    props: ISet,
+    kind: IKind,
+  ): IAutoMovieMotionHumanPlay {
     const { flight, absorb, recover, depth = 70, count } = props;
     const { leave = TALL, tuck, land, after = [], contacts } = kind;
-    const dip: Shape = { pitch: 40, joints: { ...bothKnees(depth), ...bothArms({ flexion: -45, abduction: 5 }, 10) } };
+    const dip: Shape = {
+      pitch: 40,
+      joints: {
+        ...bothKnees(depth),
+        ...bothArms({ flexion: -45, abduction: 5 }, 10),
+      },
+    };
     const taken: Shape = { pitch: 40, joints: { ...bothKnees(75), ...AHEAD } };
-    const passing = (posture: Shape): stagedExercise.IPosition => ({ posture, stop: false });
+    const passing = (posture: Shape): stagedExercise.IPosition => ({
+      posture,
+      stop: false,
+    });
     const half = { type: "part", of: flight, share: 0.5 } as const;
     return stagedExercise({
       name, set: props, lowers: "out", ends: "standing",
@@ -212,8 +228,16 @@ export namespace AutoMovieMotionHumanPlyometric {
   }
 
   /** A sole some metres ahead of where it was entered. */
-  function beyond(side: AutoMovieHumanSide, metres: number): IAutoMovieMotionFrameTarget {
-    return { type: "proportional", of: entered(side), axes: "heading", z: { metres } };
+  function beyond(
+    side: AutoMovieHumanSide,
+    metres: number,
+  ): IAutoMovieMotionFrameTarget {
+    return {
+      type: "proportional",
+      of: entered(side),
+      axes: "heading",
+      z: { metres },
+    };
   }
 }
 
@@ -231,4 +255,7 @@ const THROWN = bothArms({ flexion: 150, abduction: 10 }, 10);
 const TALL: Shape = { pitch: 5, joints: { ...bothKnees(5), ...THROWN } };
 
 /** Knees that already give as the feet touch, the trunk a little ahead. */
-const SOFT_LANDING: Shape = { pitch: 20, joints: { ...bothKnees(35), ...AHEAD } };
+const SOFT_LANDING: Shape = {
+  pitch: 20,
+  joints: { ...bothKnees(35), ...AHEAD },
+};

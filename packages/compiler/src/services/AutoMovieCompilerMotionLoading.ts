@@ -1,4 +1,7 @@
-import type { IAutoMovieStagingCompilation, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieStagingCompilation,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import { readStored } from "../internal/motion-archive/readStored";
 
@@ -21,7 +24,9 @@ export namespace AutoMovieCompilerMotionLoading {
    * in the value. It never returns a part of a motion. Nothing is repaired. The cost
    * grows with the bytes.
    */
-  export function load(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingCompilation> {
+  export function load(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagingCompilation> {
     return readStored(props.bytes, props.identity);
   }
 }

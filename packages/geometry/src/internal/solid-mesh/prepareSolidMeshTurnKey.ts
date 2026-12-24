@@ -2,12 +2,6 @@ import { AutoMovieGeometrySolidMeshOperations } from "../../operations/AutoMovie
 const solidMeshConstraintsTurnKey = AutoMovieGeometrySolidMeshOperations.solidMeshConstraintsTurnKey;
 
 /**
- * The largest vertex bound whose turn identities pack into one safe integer:
- * `(lo * bound + hi) * 3 + 2` stays below 2^53.
- */
-const MAX_PACKED_TURN_BOUND: number = 54_794_158;
-
-/**
  * Prepare the identity of a directed vertex pair with its cover turn.
  *
  * A pair of vertex ids below `bound` joined by a turn of -1, 0 or 1 packs into
@@ -43,3 +37,9 @@ export function prepareSolidMeshTurnKey(
     return solidMeshConstraintsTurnKey(a, b, turn);
   };
 }
+
+/**
+ * The largest vertex bound whose turn identities pack into one safe integer:
+ * `(lo * bound + hi) * 3 + 2` stays below 2^53.
+ */
+const MAX_PACKED_TURN_BOUND: number = 54_794_158;

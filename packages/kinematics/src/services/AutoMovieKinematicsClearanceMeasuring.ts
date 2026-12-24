@@ -8,7 +8,10 @@ import type {
   IAutoMovieResolvedStaging,
   IAutoMovieStagingResult,
 } from "@automovie/interface";
-import type { AutoMoviePhysicsClearancePreparing, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import type {
+  AutoMoviePhysicsClearancePreparing,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 import { measureClearances } from "../internal/clearance-measuring/measureClearances";
 import { prepareReader } from "../internal/clearance-measuring/prepareReader";
@@ -192,7 +195,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    *
    * @param props.rigs The rig of each body, in the order of the staging.
    */
-  export function prepare(props: { readonly rigs: readonly IAutoMovieResolvedRig[] }): IAutoMovieStagingResult<IPrepared, IPrepared> {
+  export function prepare(
+    props: { readonly rigs: readonly IAutoMovieResolvedRig[] },
+  ): IAutoMovieStagingResult<IPrepared, IPrepared> {
     return prepareSolids(props.rigs);
   }
 
@@ -207,7 +212,9 @@ export namespace AutoMovieKinematicsClearanceMeasuring {
    * for each time in which it was read too near. The cost is that of the proof over the pairs
    * that come near.
    */
-  export function measure(props: IProps): IAutoMovieStagingResult<readonly IMeasured[], readonly IMeasured[]> {
+  export function measure(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IMeasured[], readonly IMeasured[]> {
     return measureClearances(props);
   }
 

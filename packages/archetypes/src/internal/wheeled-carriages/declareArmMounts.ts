@@ -11,21 +11,6 @@ import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_ARM_STATIONS } from "./WHEELCHAIR_ARM_STATIONS";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 
-type Dimension = AutoMovieArchetypeWheelchair.Dimension;
-type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
-/** Authored running fit between a post and its socket's bore, metres on radius. */
-const FIT: number = 0.0005;
-
-/** Authored room between a lifted post's foot and its socket's mouth, metres. */
-const LIFTED: number = 0.02;
-
-/** Authored height of a post's collar, metres. */
-const COLLAR: number = 0.008;
-
-/** Authored wall under a seated post's foot, metres. */
-const FOOT: number = 0.01;
-
 /**
  * Two posts under each armrest standing in sockets on the seat's side. A
  * collar on each post rests on its socket's mouth, and the armrest lifts
@@ -42,13 +27,20 @@ export function declareArmMounts(): IWheelchairFittings {
   const mouth: Value = sum(seatHeight, scaled(0.5, depth));
   const steel = { color: "#55595f", density: MATERIAL_DENSITIES.steel };
   const mounts = WHEELCHAIR_SIDES.flatMap(({ side, sign }) =>
-    WHEELCHAIR_ARM_STATIONS.map(({ name, share }) => ({ id: `${side}-${name}`, sign, share })),
+    WHEELCHAIR_ARM_STATIONS.map(({ name, share }) => ({
+      id: `${side}-${name}`,
+      sign,
+      share,
+    })),
   );
   // A place on a mount's upright, whose socket bears on the seat's edge.
   const at = ({ sign, share }: (typeof mounts)[number], y: Value) => ({
     part: null,
     offset: {
-      x: scaled(sign, sum(scaled(0.5, quantity<Dimension>("seatWidth")), socket)),
+      x: scaled(
+        sign,
+        sum(scaled(0.5, quantity<Dimension>("seatWidth")), socket),
+      ),
       y,
       z: scaled(share, quantity<Dimension>("seatDepth")),
     },
@@ -109,3 +101,18 @@ export function declareArmMounts(): IWheelchairFittings {
     sites: [],
   };
 }
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+
+type Value = IAutoMovieModelDeclaration.IBind<number, Dimension>;
+
+/** Authored running fit between a post and its socket's bore, metres on radius. */
+const FIT: number = 0.0005;
+
+/** Authored room between a lifted post's foot and its socket's mouth, metres. */
+const LIFTED: number = 0.02;
+
+/** Authored height of a post's collar, metres. */
+const COLLAR: number = 0.008;
+
+/** Authored wall under a seated post's foot, metres. */
+const FOOT: number = 0.01;

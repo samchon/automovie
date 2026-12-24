@@ -13,6 +13,10 @@ export function tellJoin(
   body: number | null,
   severity: StagedFinding["severity"] = "error",
 ): StagedFinding {
-  const [told] = refuseWay("AutoMovieKinematicsPoseJoining.join", finding, body === null ? [] : ["bodies", body]).errors;
+  const [told] = refuseWay(
+    "AutoMovieKinematicsPoseJoining.join",
+    finding,
+    body === null ? [] : ["bodies", body],
+  ).errors;
   return { ...told!, severity };
 }

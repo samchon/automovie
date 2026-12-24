@@ -41,15 +41,29 @@ export function nearTarget(
   solved: readonly ISolvedKnot[],
 ): IAutoMovieStagingResult<IAutoMovieResolvedPose> {
   const { passes, staging, schedule } = timed;
-  const side: AutoMovieCompilerSide = second === schedule.seconds[0] ? "right" : "left";
+  const side: AutoMovieCompilerSide = second === schedule.seconds[0]
+    ? "right"
+    : "left";
   const there: IAutoMovieStagingResult<IAutoMovieResolvedPose> = readPose({
-    passes, staging, pieces, bodies: staging.bodies.keys(), second, side,
+    passes,
+    staging,
+    pieces,
+    bodies: staging.bodies.keys(),
+    second,
+    side,
   });
   if (!there.success) return there;
 
-  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(staging, schedule.seconds, second);
+  const wishes: readonly IAutoMovieResolvedStatement[] = wishesAt(
+    staging,
+    schedule.seconds,
+    second,
+  );
   const last: ISolvedKnot | null = solved.reduce<ISolvedKnot | null>(
-    (found, one) => (one.second < second && (found === null || found.second < one.second) ? one : found), null,
+    (found, one) => (one.second < second && (found === null || found.second < one.second)
+      ? one
+      : found),
+    null,
   );
   let pose: IAutoMovieResolvedPose = {
     bodies: there.value.bodies.map((one): IAutoMovieResolvedPose.IBody => {
@@ -68,7 +82,9 @@ export function nearTarget(
   };
 
   for (const body of roots) {
-    const wish: IAutoMovieResolvedStatement | undefined = wishes.find(({ statement, frames }) => {
+    const wish: IAutoMovieResolvedStatement | undefined = wishes.find((
+      { statement, frames },
+    ) => {
       const own = frames[1];
       return (
         statement.type === "goal" &&
@@ -80,7 +96,14 @@ export function nearTarget(
       );
     });
     if (wish === undefined) continue;
-    const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(timed, pieces, pose, second, wish, body);
+    const met: IAutoMovieStagingResult<IAutoMovieResolvedPose> = meetByRoot(
+      timed,
+      pieces,
+      pose,
+      second,
+      wish,
+      body,
+    );
     if (!met.success) return met;
     pose = met.value;
   }

@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieProductionReader } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieProductionReader,
+} from "@automovie/interface";
 
 import { refuse } from "../diagnostics/refuse";
 import type { ISpan } from "../edit-clock/ISpan";
@@ -31,14 +34,21 @@ export function projectInterval(
   function production(second: number): number {
     if (second === first) return span.entry.activeStart;
     if (second === last) return span.entry.activeEnd;
-    if (second === displayTime(addTime(span.origin, span.offset))) return span.entry.start;
-    if (second === displayTime(addTime(span.origin, localTime(span, span.end)))) return span.entry.end;
-    return displayTime(outputTime(span, subtractTime(exactSeconds(second), span.origin)));
+    if (second === displayTime(addTime(span.origin, span.offset)))
+      return span.entry.start;
+    if (second === displayTime(addTime(span.origin, localTime(span, span.end))))
+      return span.entry.end;
+    return displayTime(
+      outputTime(span, subtractTime(exactSeconds(second), span.origin)),
+    );
   }
   const start: number = production(source.start);
   const end: number = production(source.end);
   if (start >= end)
     return refuse("film.project", "clock", ["interval"], source, "Distinct production endpoints",
       "This visible interval collapses on the production clock.", "Choose a longer interval or slower playback.");
-  return { success: true, value: { start, end, source, endInclusive: terminal && source.end === last } };
+  return {
+    success: true,
+    value: { start, end, source, endInclusive: terminal && source.end === last },
+  };
 }

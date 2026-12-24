@@ -1,10 +1,20 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieCompilerSide, IAutoMovieCompilerVerdict, IAutoMovieEnvironmentCollisionShape, IAutoMovieMotionInterval,
-  IAutoMovieStagedBound, IAutoMovieStagedMotion, IAutoMovieStagedSample, IAutoMovieTolerance, IAutoMovieVector3,
+  AutoMovieCompilerSide,
+  IAutoMovieCompilerVerdict,
+  IAutoMovieEnvironmentCollisionShape,
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedBound,
+  IAutoMovieStagedMotion,
+  IAutoMovieStagedSample,
+  IAutoMovieTolerance,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 import { AutoMovieKinematicsMotionBounding } from "@automovie/kinematics";
-import { AutoMoviePhysicsClearance, AutoMoviePhysicsClearanceProof } from "@automovie/physics";
+import {
+  AutoMoviePhysicsClearance,
+  AutoMoviePhysicsClearanceProof,
+} from "@automovie/physics";
 
 import type { ICameraSample } from "../camera/ICameraSample";
 import type { IFeatureTravel } from "../camera/IFeatureTravel";
@@ -13,9 +23,6 @@ import type { ICameraLinks } from "../staged/ICameraLinks";
 import type { IStagedFeature } from "../staged/IStagedFeature";
 import { placeCameraLinks } from "../staged/placeCameraLinks";
 import { stagedPieces } from "../staged/stagedPieces";
-
-/** Poses that a proof may place before it gives up. */
-const MOST_POSES: number = 100_000;
 
 /**
  * Check that nothing enters the ball of a camera at any instant of an interval.
@@ -40,7 +47,10 @@ export function certifyStagedCamera(input: {
   /** Whether the pose at the last second itself is seen. */
   readonly terminal: boolean;
   readonly features: ReadonlyMap<object, IStagedFeature>;
-  readonly sample: (second: number, side: AutoMovieCompilerSide) => IAutoMovieStagedSample | null;
+  readonly sample: (
+    second: number,
+    side: AutoMovieCompilerSide,
+  ) => IAutoMovieStagedSample | null;
   readonly camera: (sample: ICameraSample) => IAutoMovieVector3 | null;
   /** The bound of its way, or null for a camera that rests. */
   readonly course: ReturnType<typeof preparePlacementWay>;
@@ -57,7 +67,10 @@ export function certifyStagedCamera(input: {
     motion.bodies.map((_, body) => stagedPieces(motion, body, interval));
   const cuts: number[] = [...new Set([
     start, end, ...lives.flatMap((pieces) => pieces.flatMap((piece) => [piece.start, piece.end])), ...course?.times ?? [],
-  ])].filter((second): boolean => second >= start && second <= end).sort((a, b): number => a - b);
+  ])].filter((second): boolean => second >= start && second <= end).sort((
+    a,
+    b,
+  ): number => a - b);
   for (let i: number = 1; i < cuts.length; ++i) certify(cuts[i - 1]!, cuts[i]!);
   if (terminal || start === end) certify(end, end);
   return verdicts;
@@ -71,37 +84,87 @@ export function certifyStagedCamera(input: {
       return read(second, from < to && second === to ? "left" : "right");
     }
     function placeOf(sample: IAutoMovieStagedSample): IAutoMovieVector3 | null {
-      return camera({ filmSecond: sample.second, side: sample.side, staged: sample, features });
+      return camera({
+        filmSecond: sample.second,
+        side: sample.side,
+        staged: sample,
+        features,
+      });
     }
     const opening: IAutoMovieStagedSample | null = sampleAt(from);
     const eye: IAutoMovieVector3 | null = opening && placeOf(opening);
     if (!opening || !eye) {
-      verdicts.push({ id: motion.staging, domain, verdict: undecided("The camera has no place.") });
+      verdicts.push({
+        id: motion.staging,
+        domain,
+        verdict: undecided("The camera has no place."),
+      });
       return;
     }
-    const present: readonly number[] = motion.bodies.flatMap((_, body): number[] => (from === to ?
-      opening.bodies[body]!.type === "present" : lives[body]!.some((piece): boolean => piece.start <= from && piece.end >= to)) ? [body] : []);
+    const present: readonly number[] = motion.bodies.flatMap(
+      (_, body): number[] =>
+        (from === to
+          ? opening.bodies[body]!.type === "present"
+          : lives[body]!.some(
+              (piece): boolean => piece.start <= from && piece.end >= to,
+            ))
+          ? [body]
+          : [],
+    );
     /** Bounds by the number of the link in the proof, or of the body when links are not asked. Empty where none is known. */
-    function boundsOf(lo: number, hi: number, each: boolean): ReadonlyMap<number, IAutoMovieStagedBound> {
-      const bounds: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> | null = present.length ?
-        AutoMovieKinematicsMotionBounding.bound({
-          motion, interval: { start: lo, end: hi }, bodies: Int32Array.from(present), links: each,
-        }) : null;
-      return new Map((bounds?.success ? bounds.value : []).filter(({ link }): boolean => each === (link !== -1))
+    function boundsOf(
+      lo: number,
+      hi: number,
+      each: boolean,
+    ): ReadonlyMap<number, IAutoMovieStagedBound> {
+      const bounds: ReturnType<typeof AutoMovieKinematicsMotionBounding.bound> | null = present.length
+        ? AutoMovieKinematicsMotionBounding.bound({
+            motion,
+            interval: { start: lo, end: hi },
+            bodies: Int32Array.from(present),
+            links: each,
+          })
+        : null;
+      return new Map((bounds?.success ? bounds.value : []).filter((
+        { link },
+      ): boolean => each === (link !== -1))
         .map((bound): [number, IAutoMovieStagedBound] => [each ? first[bound.body]! + bound.link : bound.body, bound]));
     }
     /** Metres that the camera travels between two instants of the piece. */
-    function wayOf(lo: number, hi: number, bounds: ReadonlyMap<number, IAutoMovieStagedBound>): number {
+    function wayOf(
+      lo: number,
+      hi: number,
+      bounds: ReadonlyMap<number, IAutoMovieStagedBound>,
+    ): number {
       if (!course) return 0;
-      const middle: IAutoMovieStagedSample | null = sampleAt(lo + (hi - lo) / 2);
+      const middle: IAutoMovieStagedSample | null = sampleAt(
+        lo + (hi - lo) / 2,
+      );
       if (!middle) return Infinity;
-      return course.way(lo, hi, { filmSecond: middle.second, side: middle.side, staged: middle, features }, (key): IFeatureTravel => {
-        const { body, link, local }: IStagedFeature = features.get(key)!;
-        const bound: IAutoMovieStagedBound | undefined = bounds.get(first[body]! + link);
-        if (!bound) return { part: `${body}/${link}`, way: Infinity, turn: Infinity };
-        const turn: number = Math.PI / 180 * bound.turn * (hi - lo);
-        return { part: `${body}/${link}`, turn, way: bound.speed * (hi - lo) + turn * AutoMovieGeometryVector3.length(local.position) };
-      });
+      return course.way(
+        lo,
+        hi,
+        {
+          filmSecond: middle.second,
+          side: middle.side,
+          staged: middle,
+          features,
+        },
+        (key): IFeatureTravel => {
+          const { body, link, local }: IStagedFeature = features.get(key)!;
+          const bound: IAutoMovieStagedBound | undefined = bounds.get(
+            first[body]! + link,
+          );
+          if (!bound)
+            return { part: `${body}/${link}`, way: Infinity, turn: Infinity };
+          const turn: number = Math.PI / 180 * bound.turn * (hi - lo);
+          return {
+            part: `${body}/${link}`,
+            turn,
+            way: bound.speed * (hi - lo) + turn * AutoMovieGeometryVector3.length(local.position),
+          };
+        },
+      );
     }
 
     const reached: Set<number> = new Set(present);
@@ -110,14 +173,22 @@ export function certifyStagedCamera(input: {
         if ((["x", "y", "z"] as const).every((axis): boolean =>
           eye[axis] + reach >= least[axis] && eye[axis] - reach <= most[axis])) continue;
         reached.delete(body);
-        verdicts.push({ id: motion.bodies[body]!.id, domain, verdict: { type: "proof", representation: "proxy" } });
+        verdicts.push({
+          id: motion.bodies[body]!.id,
+          domain,
+          verdict: { type: "proof", representation: "proxy" },
+        });
       }
     /** Where the place of the camera stands among the places of all links. */
     const at: number = 7 * links.camera;
     const pairs: { readonly id: string; readonly pair: AutoMoviePhysicsClearanceProof.IPair | AutoMoviePhysicsClearanceProof.IMeasured }[] = [];
     for (const shape of obstacles) {
       if (AutoMoviePhysicsClearance.point(eye, shape) === null) {
-        verdicts.push({ id: shape.id, domain, verdict: undecided("The obstacle has no distance.") });
+        verdicts.push({
+          id: shape.id,
+          domain,
+          verdict: undecided("The obstacle has no distance."),
+        });
         continue;
       }
       pairs.push({ id: shape.id, pair: {
@@ -130,7 +201,8 @@ export function certifyStagedCamera(input: {
       } });
     }
     for (const { body, id, link } of solids)
-      if (reached.has(body)) pairs.push({ id, pair: { type: "apart", a: links.camera, b: link, gap: 0 } });
+      if (reached.has(body))
+        pairs.push({ id, pair: { type: "apart", a: links.camera, b: link, gap: 0 } });
     if (!pairs.length) return;
 
     const answers: ReturnType<typeof AutoMoviePhysicsClearanceProof.prove> = AutoMoviePhysicsClearanceProof.prove({
@@ -149,18 +221,34 @@ export function certifyStagedCamera(input: {
         out[3 * links.camera] = wayOf(begin, finish, bounds);
         // The speed covers every point of the solids, so their turns are in it.
         for (const { body, link } of solids)
-          if (reached.has(body)) out[3 * link] = (bounds.get(link)?.speed ?? Infinity) * (finish - begin);
+          if (reached.has(body))
+            out[3 * link] = (bounds.get(link)?.speed ?? Infinity) * (finish - begin);
       },
     });
-    const failure: string | null = lost ? "The camera has no place at an instant of this interval." :
-      answers.success ? null : answers.errors[0]!.reason;
+    const failure: string | null = lost
+      ? "The camera has no place at an instant of this interval."
+      : answers.success
+        ? null
+        : answers.errors[0]!.reason;
     for (const [i, { id }] of pairs.entries())
       verdicts.push({ id, domain, verdict: failure === null ? verdictOf(answers.value![i]!) : undecided(failure) });
   }
-  function verdictOf({ type, spans, reason }: AutoMoviePhysicsClearanceProof.IAnswer): IAutoMovieCompilerVerdict {
+  function verdictOf(
+    { type, spans, reason }: AutoMoviePhysicsClearanceProof.IAnswer,
+  ): IAutoMovieCompilerVerdict {
     if (type === "clear") return { type: "proof", representation: "proxy" };
-    const breach: AutoMoviePhysicsClearanceProof.IWorst | null | undefined = spans.find(({ worst }): boolean => worst !== null)?.worst;
-    return breach ? { type: "violation", representation: "proxy", witness: { filmTime: breach.at[0]! } } :
-      undecided(reason ?? "The distance is not decided within the tolerance.");
+    const breach: AutoMoviePhysicsClearanceProof.IWorst | null | undefined = spans.find(
+      ({ worst }): boolean => worst !== null,
+    )?.worst;
+    return breach
+      ? {
+          type: "violation",
+          representation: "proxy",
+          witness: { filmTime: breach.at[0]! },
+        }
+      : undecided(reason ?? "The distance is not decided within the tolerance.");
   }
 }
+
+/** Poses that a proof may place before it gives up. */
+const MOST_POSES: number = 100_000;

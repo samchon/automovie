@@ -13,8 +13,6 @@ import { movingBodies } from "./movingBodies";
 import { pushedBodies } from "./pushedBodies";
 import { wholeBody } from "./wholeBody";
 
-type IUnknown = IAutoMovieResolvedPart.IUnknown;
-
 /**
  * Tell what a statement can change and what it reads for it.
  *
@@ -32,11 +30,26 @@ export function statementDemand(
 ): IStatementDemand {
   const { statement, frames, bodies, sets, coordinates, from, to } = one;
   const whole = (body: number): IUnknown => wholeBody(staging, body);
-  const uses = (some: readonly IAutoMovieResolvedCoordinateUse[]): readonly IUnknown[] =>
-    some.map((use): IUnknown => ({ body: use.body, root: false, coordinates: use.coordinates }));
-  const inSets: readonly IUnknown[] = sets.flatMap(({ parts }) => parts.map(({ body }): IUnknown => whole(body)));
-  const inFrames: readonly IUnknown[] = frames.flatMap((frame) => frameUnknowns(staging, frame));
-  const demand = (writes: readonly IUnknown[], reads: readonly IUnknown[] = unknowns): IStatementDemand => ({
+  const uses = (
+    some: readonly IAutoMovieResolvedCoordinateUse[],
+  ): readonly IUnknown[] =>
+    some.map(
+      (use): IUnknown => ({
+        body: use.body,
+        root: false,
+        coordinates: use.coordinates,
+      }),
+    );
+  const inSets: readonly IUnknown[] = sets.flatMap(({ parts }) =>
+    parts.map(({ body }): IUnknown => whole(body)),
+  );
+  const inFrames: readonly IUnknown[] = frames.flatMap((frame) =>
+    frameUnknowns(staging, frame),
+  );
+  const demand = (
+    writes: readonly IUnknown[],
+    reads: readonly IUnknown[] = unknowns,
+  ): IStatementDemand => ({
     writes,
     reads,
     span: from < 0 ? null : { from, to },
@@ -47,7 +60,9 @@ export function statementDemand(
     loose: Array.from(loose),
     weighed: asksForForces(one) === false ? [] : [...new Set([
       ...bodies, ...coordinates.map(({ body }): number => body), ...frames.flatMap(movingBodies),
-      ...Array.from(one.statements).flatMap((other: number): readonly number[] => staging.statements[other]!.frames.flatMap(movingBodies)),
+      ...Array.from(one.statements).flatMap((
+        other: number,
+      ): readonly number[] => staging.statements[other]!.frames.flatMap(movingBodies)),
     ])],
   });
 
@@ -62,7 +77,12 @@ export function statementDemand(
     case "lock":
       return demand(uses(coordinates.slice(0, statement.coordinates.length)));
     case "addition": {
-      const own: readonly IUnknown[] = uses(coordinates.slice(0, statement.on.filter(({ type }): boolean => type === "coordinate").length));
+      const own: readonly IUnknown[] = uses(
+        coordinates.slice(
+          0,
+          statement.on.filter(({ type }): boolean => type === "coordinate").length,
+        ),
+      );
       // Each target that is a frame names itself and then the frame in which it is moved.
       const moved: readonly IUnknown[] = statement.on
         .filter(({ type }): boolean => type === "frame")
@@ -74,18 +94,26 @@ export function statementDemand(
     case "replace":
     case "cut":
     case "shape":
-      return { ...demand(Array.from(bodies, whole), [...inFrames, ...Array.from(bodies, whole)]), loose: statement.type === "replace" ? [] : Array.from(bodies) };
+      return {
+        ...demand(Array.from(bodies, whole), [...inFrames, ...Array.from(bodies, whole)]),
+        loose: statement.type === "replace" ? [] : Array.from(bodies),
+      };
     case "manner":
       return demand(Array.from(bodies, whole), []);
     case "meeting":
-      return statement.law.type === "solid" || statement.law.type === "stick" ? demand(inSets, inSets) : demand([], []);
+      return statement.law.type === "solid" || statement.law.type === "stick"
+        ? demand(inSets, inSets)
+        : demand([], []);
     case "instant":
       if (statement.at?.type !== "event") return demand([], []);
       return {
         ...demand([], [...inFrames, ...inSets, ...uses(coordinates), ...Array.from(bodies, whole)]),
-        span: { from: 0, to }, statements: Array.from(one.statements),
+        span: { from: 0, to },
+        statements: Array.from(one.statements),
       };
     case "condition":
       return demand([]);
   }
 }
+
+type IUnknown = IAutoMovieResolvedPart.IUnknown;

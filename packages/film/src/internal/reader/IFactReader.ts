@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieShotPredicateJointAngle, IAutoMovieShotSpatialSelector, IAutoMovieVector3,
+  IAutoMovieShotPredicateJointAngle,
+  IAutoMovieShotSpatialSelector,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 /** What a declared fact measures at one instant. A text says why it cannot be measured. */

@@ -39,7 +39,8 @@ export function drawFilmResponseStage(
     drawBeautyScene(renderer, scene, camera);
     return;
   }
-  const optics: IAutoMovieFilmOptics = props.optics ?? readRendererOptics(renderer);
+  const optics: IAutoMovieFilmOptics = props.optics ??
+    readRendererOptics(renderer);
   const targets: IFilmTargets = prepareFilmResponseTargets(
     stage,
     props.width,
@@ -48,7 +49,8 @@ export function drawFilmResponseStage(
   );
   // Like the renderer's own draw, a plain one keeps the clear's alpha, and
   // writes light instead of a picture into a target that is not displayed.
-  stage.final.uniforms.uAlpha!.value = props.alpha === undefined && !plain ? 0 : 1;
+  stage.final.uniforms.uAlpha!.value =
+    props.alpha === undefined && !plain ? 0 : 1;
   stage.final.uniforms.uBlock!.value = props.supersample ?? 1;
   const prior: IFilmResponseStagePrior = {
     target: renderer.getRenderTarget(),

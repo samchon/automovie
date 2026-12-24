@@ -10,7 +10,9 @@ import type { IPasses } from "./IPasses";
  *   those of the played movement too.
  */
 export function passesAside(passes: IPasses, part: string): IPasses {
-  const under = <Props, Answer>(service: (unit: string, props: Props) => Answer) =>
+  const under = <Props, Answer>(
+    service: (unit: string, props: Props) => Answer,
+  ) =>
     (unit: string, props: Props): Answer => service(`${unit}${part}`, props);
   return {
     ...passes,

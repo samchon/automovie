@@ -5,7 +5,9 @@
  *
  * @param terms Factors of its powers, from the constant one on.
  */
-export function bernsteinCoefficients(terms: readonly number[]): readonly number[] {
+export function bernsteinCoefficients(
+  terms: readonly number[],
+): readonly number[] {
   const degree: number = terms.length - 1;
   return terms.map((_, at: number): number => {
     let share: number = 1;

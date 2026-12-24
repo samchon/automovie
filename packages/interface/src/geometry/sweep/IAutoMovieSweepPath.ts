@@ -1,5 +1,5 @@
-import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 import type { IAutoMovieOrientedPlane } from "../primitive/IAutoMovieOrientedPlane";
+import type { IAutoMovieVector3 } from "../primitive/IAutoMovieVector3";
 
 /**
  * A spine path's point, unit tangent and rotation-minimizing frame under

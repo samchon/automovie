@@ -22,7 +22,10 @@ export function onSurface(
   // +Z points at the performer, so +X lies to the right of one who looks at the surface.
   const left: number = faces === "toward" ? -1 : 1;
   return {
-    type: "proportional", of: on, axes: "heading", toward: { type: "root" },
+    type: "proportional",
+    of: on,
+    axes: "heading",
+    toward: { type: "root" },
     x: { shares: { hipHalfWidth: side === "left" ? left : -left } },
     ...(faces === "toward" ? { yaw: 180 } : {}),
   };

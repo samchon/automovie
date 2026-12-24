@@ -17,7 +17,11 @@ export function waitingMoments(
 ): ReadonlySet<number> {
   const waits: number[][] = moments.map((): number[] => []);
   for (const duration of durations)
-    if (duration.to > 1 && seconds[duration.to] === null && isOwnDuration(moments, duration))
+    if (
+      duration.to > 1 &&
+      seconds[duration.to] === null &&
+      isOwnDuration(moments, duration)
+    )
       waits[duration.from].push(duration.to);
   moments.forEach(({ between }, moment: number): void => {
     if (between === null || seconds[moment] !== null) return;
@@ -25,6 +29,7 @@ export function waitingMoments(
     waits[between.to].push(moment);
   });
   const found: Set<number> = new Set(first);
-  for (const moment of found) for (const later of waits[moment]) found.add(later);
+  for (const moment of found)
+    for (const later of waits[moment]) found.add(later);
   return found;
 }

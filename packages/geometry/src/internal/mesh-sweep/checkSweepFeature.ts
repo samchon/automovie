@@ -15,6 +15,11 @@ export function checkSweepFeature(
         `sweep feature ${index} point lies off the surface's domain`,
       );
   });
-  if (f.type === "radius" && f.points.some((p: IAutoMovieSweep.IRadiusPoint): boolean => p.radius <= 0))
+  if (
+    f.type === "radius" &&
+    f.points.some((
+    p: IAutoMovieSweep.IRadiusPoint,
+  ): boolean => p.radius <= 0)
+  )
     throw new Error(`sweep feature ${index} radius must be positive`);
 }

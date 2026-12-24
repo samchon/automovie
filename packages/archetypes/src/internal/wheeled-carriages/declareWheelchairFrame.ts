@@ -1,4 +1,7 @@
-import type { IAutoMovieModelAnchor, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieModelAnchor,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeWheelchair } from "../../models/vehicles/land/AutoMovieArchetypeWheelchair";
 import { MATERIAL_DENSITIES } from "../authored-measures/MATERIAL_DENSITIES";
@@ -12,9 +15,6 @@ import type { IWheelchairFittings } from "./IWheelchairFittings";
 import { WHEELCHAIR_ARM_STATIONS } from "./WHEELCHAIR_ARM_STATIONS";
 import { WHEELCHAIR_SIDES } from "./WHEELCHAIR_SIDES";
 import { measureWheelchair } from "./measureWheelchair";
-
-type Dimension = AutoMovieArchetypeWheelchair.Dimension;
-type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;
 
 /**
  * Two tubular side frames, each of two rails between a rear post and a front one,
@@ -49,7 +49,9 @@ export function declareWheelchairFrame(
     offset: { x, y, z },
   });
   // Straight up from a place to the upper rails' slope.
-  const rail = (from: Bind<IAutoMovieModelAnchor>): Bind<IAutoMovieModelAnchor> => ({
+  const rail = (
+    from: Bind<IAutoMovieModelAnchor>,
+  ): Bind<IAutoMovieModelAnchor> => ({
     part: null,
     cast: { from, stop: { plane: at.seatAt("front", below) } },
   });
@@ -186,3 +188,6 @@ export function declareWheelchairFrame(
     }),
   ]);
 }
+type Dimension = AutoMovieArchetypeWheelchair.Dimension;
+
+type Bind<T> = IAutoMovieModelDeclaration.IBind<T, Dimension>;

@@ -44,12 +44,32 @@ export function prepareFreeWay(
   writeAttitude(state[3], state[4], state[5], state[6], turn, 0);
   const inertia: Float64Array = turnInertia(shape, 6, turn);
   const momentum: [number, number, number] = applyInertia(inertia, spin);
-  for (let row: number = 0; row < 3; ++row) momentum[row] += turn[3 * row] * shape[12] + turn[3 * row + 1] * shape[13] + turn[3 * row + 2] * shape[14];
+  for (let row: number = 0; row < 3; ++row)
+    momentum[row] += turn[3 *
+    row] * shape[12] + turn[3 * row +
+    1] * shape[13] + turn[3 * row +
+    2] * shape[14];
   const [[lx, ly, lz], [wx, wy, wz]] = [momentum, spin];
-  const across: number = (wy * lz - wz * ly) ** 2 + (wz * lx - wx * lz) ** 2 + (wx * ly - wy * lx) ** 2;
-  if (body.firm && across <= ALONG * ALONG * (lx * lx + ly * ly + lz * lz) * (wx * wx + wy * wy + wz * wz)) return even;
+  const across: number = (wy * lz -
+    wz * ly) ** 2 +
+    (wz * lx -
+    wx * lz) ** 2 +
+    (wx * ly -
+    wy * lx) ** 2;
+  if (
+    body.firm &&
+    across <= ALONG * ALONG * (lx * lx +
+    ly * ly +
+    lz * lz) * (wx * wx +
+    wy * wy +
+    wz * wz)
+  )
+    return even;
 
-  const readTurning = (second: number, attitude: Float64Array): [number, number, number] => {
+  const readTurning = (
+    second: number,
+    attitude: Float64Array,
+  ): [number, number, number] => {
     writeAttitude(attitude[0], attitude[1], attitude[2], attitude[3], turn, 0);
     body.read(second, shape);
     const rest: readonly number[] = [0, 1, 2].map((row) =>
@@ -57,7 +77,10 @@ export function prepareFreeWay(
     return solveInertia(turnInertia(shape, 6, turn), rest);
   };
   const path: ISystem.IPath = integrateSystem({
-    start, end, state: state.slice(3, 7), knots: [],
+    start,
+    end,
+    state: state.slice(3, 7),
+    knots: [],
     rate: (second, attitude, out): void => {
       const [x, y, z, w] = attitude;
       const [a, b, c] = readTurning(second, attitude);
@@ -71,12 +94,19 @@ export function prepareFreeWay(
   if (!path.done) return null;
   const attitude: Float64Array = new Float64Array(4);
   return {
-    start, end, knots: [],
+    start,
+    end,
+    knots: [],
     read: (second, out): void => {
       path.read(second, attitude);
-      const size: number = Math.sqrt(attitude.reduce((sum, one) => sum + one * one, 0));
+      const size: number = Math.sqrt(
+        attitude.reduce((sum, one) => sum + one * one, 0),
+      );
       even.read(second, out);
-      out.set(attitude.map((one) => one / size), 3);
+      out.set(
+        attitude.map((one) => one / size),
+        3,
+      );
       out.set(readTurning(second, attitude), STATE - 3);
     },
   };

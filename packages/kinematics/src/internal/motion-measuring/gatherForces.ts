@@ -1,4 +1,8 @@
-import type { AutoMovieCompilerSide, IAutoMovieResolvedFrameFixed, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  AutoMovieCompilerSide,
+  IAutoMovieResolvedFrameFixed,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import { AutoMovieKinematicsContactReading } from "../../services/AutoMovieKinematicsContactReading";
 import type { IForceContact } from "./IForceContact";
@@ -27,45 +31,80 @@ export function gatherForces(
   side: AutoMovieCompilerSide,
   body: number,
 ): IForceSystem | IMeasureOpen {
-  const open = (missing: string): IMeasureOpen => ({ type: "open", missing, halve: false });
-  const phase: number = schedule.phases.findIndex(({ interval }) => holdsAt(interval, second, side));
+  const open = (missing: string): IMeasureOpen => ({
+    type: "open",
+    missing,
+    halve: false,
+  });
+  const phase: number = schedule.phases.findIndex(({ interval }) =>
+    holdsAt(interval, second, side),
+  );
   if (phase < 0) return open("a phase of the schedule at this second");
   const numbers: number[] = [body];
   for (const number of numbers)
     for (const relation of motion.relations) {
       if (!holdsAt(relation.interval, second, side)) continue;
-      const [a, b]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [anchorFrame(relation.a), anchorFrame(relation.b)];
-      if (!a || !b) return open(`the link that carries a frame of relation ${nameStatement(relation.statement)}`);
+      const [a, b]: readonly (IAutoMovieResolvedFrameFixed | null)[] = [
+        anchorFrame(relation.a),
+        anchorFrame(relation.b),
+      ];
+      if (!a || !b)
+        return open(`the link that carries a frame of relation ${nameStatement(relation.statement)}`);
       if (a.body !== number && b.body !== number) continue;
-      if (a.body === b.body) return open(`force of relation ${nameStatement(relation.statement)}, which joins two links of one body`);
+      if (a.body === b.body)
+        return open(`force of relation ${nameStatement(relation.statement)}, which joins two links of one body`);
       const other: number = a.body === number ? b.body : a.body;
-      if (other >= 0 && !staging.bodies[other]!.fixed && !numbers.includes(other)) numbers.push(other);
+      if (
+        other >= 0 &&
+        !staging.bodies[other]!.fixed &&
+        !numbers.includes(other)
+      )
+        numbers.push(other);
     }
 
   const members: IWeighedBody[] = [];
   for (const number of numbers) {
-    const weighed: IWeighedBody | string = weighBody(number, staging.bodies[number]!, read(number), staging.staging.gravity);
+    const weighed: IWeighedBody | string = weighBody(
+      number,
+      staging.bodies[number]!,
+      read(number),
+      staging.staging.gravity,
+    );
     if (typeof weighed === "string") return open(weighed);
     members.push(weighed);
   }
   const contacts: IForceContact[] = [];
   const seen: Set<number> = new Set();
   for (const [member, number] of numbers.entries()) {
-    const found = AutoMovieKinematicsContactReading.read({ staging, schedule, pieces, bodies: Int32Array.of(number), phase, second, slips: false });
+    const found = AutoMovieKinematicsContactReading.read({
+      staging,
+      schedule,
+      pieces,
+      bodies: Int32Array.of(number),
+      phase,
+      second,
+      slips: false,
+    });
     if (!found.success) return openMeasure(found);
     for (const { at: contact } of found.value) {
       if (seen.has(contact.relation)) continue;
       seen.add(contact.relation);
       const { address, frames, statement }: IAutoMovieResolvedStatement = staging.statements[contact.relation]!;
-      if (contact.share !== null) return open(`force of the stated share of ${nameStatement(address)}`);
-      if (contact.normal && contact.friction === null) return open(`friction of relation ${nameStatement(address)}`);
-      const [a, b]: readonly IAutoMovieResolvedFrameFixed[] = frames.slice(0, 2).map((frame) => anchorFrame(frame)!);
+      if (contact.share !== null)
+        return open(`force of the stated share of ${nameStatement(address)}`);
+      if (contact.normal && contact.friction === null)
+        return open(`friction of relation ${nameStatement(address)}`);
+      const [a, b]: readonly IAutoMovieResolvedFrameFixed[] = frames.slice(0, 2).map(
+        (frame) => anchorFrame(frame)!,
+      );
       const [own, other] = a!.body === number ? [a!, b!] : [b!, a!];
       const against: number = numbers.indexOf(other.body);
       const hold = statement.type === "relation" ? statement.hold : undefined;
       contacts.push({
         contact,
-        turns: contact.normal === null && [hold?.turnX, hold?.turnY, hold?.turnZ].every((one) => one?.type !== "open"),
+        turns: contact.normal === null && [hold?.turnX, hold?.turnY, hold?.turnZ].every((
+          one,
+        ) => one?.type !== "open"),
         sides: [
           { member, link: own.link, factor: 1 },
           ...(against < 0 ? [] : [{ member: against, link: other.link, factor: -1 as const }]),
@@ -73,5 +112,9 @@ export function gatherForces(
       });
     }
   }
-  return { members, fixed: numbers.map((number) => staging.bodies[number]!.fixed), contacts };
+  return {
+    members,
+    fixed: numbers.map((number) => staging.bodies[number]!.fixed),
+    contacts,
+  };
 }

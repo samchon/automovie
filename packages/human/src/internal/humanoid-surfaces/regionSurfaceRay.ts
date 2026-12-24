@@ -1,8 +1,6 @@
 import { AutoMovieGeometryVector3 as V } from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
-type Point = IAutoMovieVector3;
-
 /** Centre each dorsal support halfway from spine to lateral rim. */
 export function regionSurfaceRay(
   site: string,
@@ -17,3 +15,5 @@ export function regionSurfaceRay(
     direction: { x: 0, y: 0, z: -1 },
   };
 }
+
+type Point = IAutoMovieVector3;

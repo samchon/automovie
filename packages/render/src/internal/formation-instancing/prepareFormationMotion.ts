@@ -7,9 +7,6 @@ import type { IAutoMovieRenderModelObject } from "../../scene/mesh/IAutoMovieRen
 import { bindStagedBody } from "../skeletal-pose/bindStagedBody";
 import type { IFormationCycleSource } from "./IFormationCycleSource";
 
-/** How far a part may be from its place at the begin when the period ends, metres. */
-const CLOSING: number = 0.005;
-
 /**
  * Prepare one period of a motion for the bake of a crowd. The model has to be at rest.
  *
@@ -41,17 +38,26 @@ export function prepareFormationMotion(
   const before: readonly THREE.Vector3[] = parts.flatMap(corners);
   write(end, "left");
   const way: THREE.Vector3 = object.position.clone().sub(begin).setY(0);
-  const apart: number = parts.flatMap(corners).reduce((most, corner, i): number =>
-    Math.max(most, corner.sub(way).distanceTo(before[i]!)), 0);
+  const apart: number = parts.flatMap(corners).reduce(
+    (most, corner, i): number =>
+      Math.max(most, corner.sub(way).distanceTo(before[i]!)),
+    0,
+  );
   if (apart > CLOSING) tell({
     domain: "constraint", kind: "range", severity: "error", path, value: apart,
     expected: `A period whose end meets its begin within ${CLOSING} m`,
     reason: `The motion "${name}" of a crowd ends ${apart.toFixed(3)} m from where it begins, so its members jump at each repetition.`,
     fix: "Give the interval of one whole repetition.",
   });
-  const lift: THREE.Vector3 = new THREE.Vector3(begin.x - rest.x, 0, begin.z - rest.z);
+  const lift: THREE.Vector3 = new THREE.Vector3(
+    begin.x - rest.x,
+    0,
+    begin.z - rest.z,
+  );
   return {
-    gait: name, periodSeconds: end - start, strideMeters: way.length(),
+    gait: name,
+    periodSeconds: end - start,
+    strideMeters: way.length(),
     place: (sample): void => {
       const share: number = sample / samples;
       binding.write(read(start + share * (end - start), "right"));
@@ -61,10 +67,18 @@ export function prepareFormationMotion(
   };
 }
 
+/** How far a part may be from its place at the begin when the period ends, metres. */
+const CLOSING: number = 0.005;
+
 /** The corners of the box of a part, where they stand now. */
 function corners(part: THREE.Mesh): readonly THREE.Vector3[] {
   if (!part.geometry.boundingBox) part.geometry.computeBoundingBox();
   const { min, max }: THREE.Box3 = part.geometry.boundingBox!;
-  return [min.x, max.x].flatMap((x) => [min.y, max.y].flatMap((y) => [min.z, max.z].map((z): THREE.Vector3 =>
-    new THREE.Vector3(x, y, z).applyMatrix4(part.matrixWorld))));
+  return [min.x, max.x].flatMap((x) =>
+    [min.y, max.y].flatMap((y) =>
+      [min.z, max.z].map((z): THREE.Vector3 =>
+        new THREE.Vector3(x, y, z).applyMatrix4(part.matrixWorld),
+      ),
+    ),
+  );
 }

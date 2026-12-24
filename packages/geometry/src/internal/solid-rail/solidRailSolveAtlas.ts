@@ -1,23 +1,25 @@
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
+
+import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
+import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
+import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
+import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
 import { AutoMovieGeometryNumericSearchOperations } from "../../operations/AutoMovieGeometryNumericSearchOperations";
 import { AutoMovieGeometryResultOperations } from "../../operations/AutoMovieGeometryResultOperations";
 import { AutoMovieGeometrySolidTraceOperations } from "../../operations/AutoMovieGeometrySolidTraceOperations";
-import { AutoMovieGeometrySolidVector } from "../../geometry/solid/AutoMovieGeometrySolidVector";
-import type { AutoMovieVector3Tuple, IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
-
-import type { AutoMovieGeometrySolidTraceSolve } from "../../geometry/solid/AutoMovieGeometrySolidTraceSolve";
-
 import type { ISolidTraceTrial1 } from "../solid-construction/ISolidTraceTrial1";
 import type { ISolidTraceTrialWarning } from "../solid-construction/ISolidTraceTrialWarning";
 import { solidTraceTrial1 } from "../solid-construction/solidTraceTrial1";
-import { solve2 } from "../vectors/tuple3/solve2";
 import type { ISolidSurfaceJet1 } from "../solid-join/ISolidSurfaceJet1";
-
+import { solve2 } from "../vectors/tuple3/solve2";
 import type { ISolidRailAtlasJet } from "./ISolidRailAtlasJet";
-import { solidRailSolveProject } from "./solidRailSolveProject";
 import type { ISolidRailSolve } from "./ISolidRailSolve";
 import type { ISolidRailSolveAtlasSection } from "./ISolidRailSolveAtlasSection";
-import type { IAutoMovieSolidAtlas } from "../../geometry/solid/IAutoMovieSolidAtlas";
-import type { IAutoMovieSolidSurface } from "../../geometry/solid/IAutoMovieSolidSurface";
+import { solidRailSolveProject } from "./solidRailSolveProject";
 
 const readGeometryFailureReason = AutoMovieGeometryResultOperations.readGeometryFailureReason;
 const searchBracketedCrossing = AutoMovieGeometryNumericSearchOperations.searchBracketedCrossing;
@@ -219,7 +221,9 @@ export function solidRailSolveAtlas(
     const f1: number = r0 * m0 + r1 * m1 + r2 * m2;
     const f2: number = r0 * r0 + r1 * r1 + r2 * r2 - widthSq;
     const done: boolean = Math.abs(f1) <= tolF1 && Math.abs(f2) <= tolF2;
-    if (visited[visited.length - 1] !== current.face) visited.push(current.face);
+    if (visited[visited.length -
+      1] !== current.face)
+      visited.push(current.face);
     let held: boolean = classifiedKept;
     classifiedKept = false;
     if (!held) {

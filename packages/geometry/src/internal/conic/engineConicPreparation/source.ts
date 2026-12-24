@@ -1,13 +1,33 @@
-
+import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
+import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
+import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 import { AD } from "../engineConicFieldJet/AD";
 import type { Own } from "./Own";
 import { build } from "./build";
 import { policy } from "./policy";
-import type { IAutoMovieConicFieldJet } from "../../../geometry/curve/IAutoMovieConicFieldJet";
-import type { IAutoMovieConicHermite } from "../../../geometry/curve/IAutoMovieConicHermite";
-import type { IAutoMovieViewConic } from "../../../geometry/loft/IAutoMovieViewConic";
 
 const LOG_EMPTY_OWN: readonly number[] = [];
+
+/**
+ * Prepare copied station tuples in the source-Hessian algebra.
+ *
+ * The caller supplies fresh numeric tuples from `fromStation`.
+ */
+export function source(
+  extents: readonly IAutoMovieConicFieldJet.IJet[],
+  shoulders: readonly IAutoMovieConicFieldJet.IJet[],
+): IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet> {
+  if (isStationOnly(extents, shoulders))
+    return sourceStationOnly(extents, shoulders);
+  const own: Own<IAutoMovieConicFieldJet.IJet> = { before: [], after: [] };
+  const shared: [
+    IAutoMovieConicFieldJet.IJet,
+    IAutoMovieConicFieldJet.IJet,
+    IAutoMovieConicFieldJet.IJet,
+    IAutoMovieConicFieldJet.IJet,
+  ] = policy(AD, extents, shoulders, own);
+  return build(AD, extents, shoulders, shared, own);
+}
 
 /** Whether every extent and shoulder jet has exact `+0` phase derivatives. */
 function isStationOnly(
@@ -457,7 +477,9 @@ function sourceStationOnly(
     loadStation(reg, i, extents[i]!);
     loadStation(reg, 4 + i, shoulders[i]!);
   }
-  const sharedJets: IAutoMovieConicFieldJet.IJet[] = new Array<IAutoMovieConicFieldJet.IJet>(4);
+  const sharedJets: IAutoMovieConicFieldJet.IJet[] = new Array<IAutoMovieConicFieldJet.IJet>(
+    4,
+  );
   for (let g: number = 0; g < 4; ++g) {
     const before: number = (g + 3) % 4;
     const after: number = (g + 1) % 4;
@@ -540,25 +562,4 @@ function sourceStationOnly(
     });
   }
   return { quarters, failure: null };
-}
-
-/**
- * Prepare copied station tuples in the source-Hessian algebra.
- *
- * The caller supplies fresh numeric tuples from `fromStation`.
- */
-export function source(
-  extents: readonly IAutoMovieConicFieldJet.IJet[],
-  shoulders: readonly IAutoMovieConicFieldJet.IJet[],
-): IAutoMovieViewConic.ICurve<IAutoMovieConicFieldJet.IJet> {
-  if (isStationOnly(extents, shoulders))
-    return sourceStationOnly(extents, shoulders);
-  const own: Own<IAutoMovieConicFieldJet.IJet> = { before: [], after: [] };
-  const shared: [
-    IAutoMovieConicFieldJet.IJet,
-    IAutoMovieConicFieldJet.IJet,
-    IAutoMovieConicFieldJet.IJet,
-    IAutoMovieConicFieldJet.IJet,
-  ] = policy(AD, extents, shoulders, own);
-  return build(AD, extents, shoulders, shared, own);
 }

@@ -63,7 +63,12 @@ export function prepareHumanLidChords(
     }
     // Convert the picometre depth resolution to a fraction of this edge.
     const inner: AutoMovieGeometryMath.IBracketedMinimumResult =
-      AutoMovieGeometryMath.bracketedMinimum(evalClearance, 0, 1, 1e-12 / length);
+      AutoMovieGeometryMath.bracketedMinimum(
+        evalClearance,
+        0,
+        1,
+        1e-12 / length,
+      );
     if (start <= inner.value && start <= end) return { at: 0, value: start };
     if (end <= inner.value) return { at: 1, value: end };
     return inner;
@@ -98,7 +103,14 @@ export function prepareHumanLidChords(
     const x: number = 0.5 * (ax + bx);
     const y: number = 0.5 * (ay + by);
     const z: number = 0.5 * (az + bz);
-    if ((x === ax && y === ay && z === az) || (x === bx && y === by && z === bz))
+    if (
+      (x === ax &&
+      y === ay &&
+      z === az) ||
+      (x === bx &&
+      y === by &&
+      z === bz)
+    )
       return false;
     if (Math.hypot(x, y, z) - surface(x, y, z) < floor) return false;
     return (

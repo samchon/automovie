@@ -201,7 +201,10 @@ function inside(hull: readonly ISlab[], p: AutoMovieVector3Tuple): boolean {
   if (best === null) return false;
 
   // The point in the ring's plane against its outline.
-  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(p, best.centre);
+  const d: AutoMovieVector3Tuple = AutoMovieGeometrySolidVector.sub(
+    p,
+    best.centre,
+  );
   const x: number = AutoMovieGeometrySolidVector.dot(d, best.e1);
   const y: number = AutoMovieGeometrySolidVector.dot(d, best.e2);
   const outline: [number, number][] = best.outline;

@@ -1,4 +1,8 @@
-import type { AutoMovieHumanoidBone, IAutoMoviePerformanceReader, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  AutoMovieHumanoidBone,
+  IAutoMoviePerformanceReader,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import type { prepareRootTracks } from "../performance/prepareRootTracks";
 

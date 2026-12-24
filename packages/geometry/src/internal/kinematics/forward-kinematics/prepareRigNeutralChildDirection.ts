@@ -1,8 +1,9 @@
-import type { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieSkeletonPoseResolution,
 } from "@automovie/interface";
+
+import type { AutoMovieGeometryChainFitOperations as Fit } from "../../../motion/chain/AutoMovieGeometryChainFitOperations";
 
 /**
  * Bind a direct child's neutral displacement on a rig's own original readers.

@@ -15,7 +15,9 @@ export function joinCloseCorners(
 ): IAutoMovieVector2[][] {
   let reach: number = 0;
   for (const ring of rings)
-    for (const { x, y } of ring) reach = Math.max(reach, Math.abs(x), Math.abs(y));
+    for (const { x, y } of ring)
+      reach =
+      Math.max(reach, Math.abs(x), Math.abs(y));
   const near: number = weldDistance(reach);
   const corners: IAutoMovieVector2[] = [];
   const joined: IAutoMovieVector2[][] = rings.map(

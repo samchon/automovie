@@ -17,10 +17,6 @@ import { touching } from "../contact-surfaces/touching";
 import { RESISTANCE_BAND_UNITS } from "./RESISTANCE_BAND_UNITS";
 import { declareSwivel } from "./declareSwivel";
 
-type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
-type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
-type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;
-
 /**
  * An elastic tube held at its middle, with a handle on a strap at either end.
  *
@@ -37,12 +33,32 @@ export function createTubeBand(
   const handleDiameter = quantity<Dimension>("handleDiameter");
   const radius = scaled(0.5, diameter);
   /** The level of the tube and of both handles, on the floor by the thicker. */
-  const level = { operator: "max", left: radius, right: scaled(0.5, handleDiameter) } as const;
+  const level = {
+    operator: "max",
+    left: radius,
+    right: scaled(0.5, handleDiameter),
+  } as const;
   const reach = sum(scaled(0.5, length), strap);
   const color = params.color ?? "#1f2124";
   const halves = [
-    { name: "left", side: 1, grip: "leftGrip", stretch: "leftStretch", swing: "leftSwing", aim: "leftAim", twist: "leftTwist" },
-    { name: "right", side: -1, grip: "rightGrip", stretch: "rightStretch", swing: "rightSwing", aim: "rightAim", twist: "rightTwist" },
+    {
+      name: "left",
+      side: 1,
+      grip: "leftGrip",
+      stretch: "leftStretch",
+      swing: "leftSwing",
+      aim: "leftAim",
+      twist: "leftTwist",
+    },
+    {
+      name: "right",
+      side: -1,
+      grip: "rightGrip",
+      stretch: "rightStretch",
+      swing: "rightSwing",
+      aim: "rightAim",
+      twist: "rightTwist",
+    },
   ] as const;
 
   return {
@@ -88,7 +104,9 @@ export function createTubeBand(
         to: { part: null, offset: { x: scaled(side, reach), y: level, z: scaled(0.5, handleLength) } },
       },
     })),
-    joints: halves.flatMap(({ name, side, stretch, swing, aim, twist }): Node<IAutoMovieModelJoint<Affordance>>[] => [
+    joints: halves.flatMap((
+      { name, side, stretch, swing, aim, twist },
+    ): Node<IAutoMovieModelJoint<Affordance>>[] => [
       ...declareSwivel<Affordance>({ swing, aim, twist }, { x: 0, y: 0, z: side }, { x: side, y: 0, z: 0 }, null).map(
         ({ facing, ...hinge }): Node<IAutoMovieModelJoint<Affordance>> => ({
           ...hinge, kind: "hinge", at: { part: null, offset: { y: level }, facing }, carries: [],
@@ -134,7 +152,9 @@ export function createTubeBand(
         width: scaled(0.5, length),
         depth: diameter,
       },
-      ...halves.map(({ name, side, grip }): Node<IAutoMovieModelSite<Affordance>> => ({
+      ...halves.map((
+        { name, side, grip },
+      ): Node<IAutoMovieModelSite<Affordance>> => ({
         id: grip,
         kind: "handle",
         symmetry: "round",
@@ -150,3 +170,7 @@ export function createTubeBand(
     physics: { mass: quantity<Dimension>("mass"), material: "rubber" },
   };
 }
+type Affordance = AutoMovieArchetypeResistanceBand.Affordance;
+type Dimension = AutoMovieArchetypeResistanceBand.Dimension;
+
+type Node<Value> = IAutoMovieModelDeclaration.INode<Value, Dimension>;

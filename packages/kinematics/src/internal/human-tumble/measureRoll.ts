@@ -3,24 +3,14 @@ import {
   AutoMovieGeometryRigidTransform as Rigid,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
-import type { IAutoMovieResolvedBones, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedBones,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
-import { type IRig, rigSite } from "../performance/retainedRigs";
+import { rigSite, type IRig } from "../performance/retainedRigs";
 import type { IRollPoint } from "./IRollPoint";
 import { rollEnvelope } from "./rollEnvelope";
-
-function contact(bone: string): IRollPoint["part"] {
-  switch (bone) {
-    case "hips": return "seat";
-    case "neck": case "head": case "jaw": case "leftEye": case "rightEye": return "head";
-    case "leftFoot": case "leftToes": return "leftFoot";
-    case "rightFoot": case "rightToes": return "rightFoot";
-    case "leftUpperLeg": case "rightUpperLeg": case "leftLowerLeg": case "rightLowerLeg":
-    case "leftUpperArm": case "rightUpperArm": case "leftLowerArm": case "rightLowerArm": return bone;
-    case "leftShoulder": case "rightShoulder": return "back";
-    default: return bone.startsWith("left") ? "leftHand" : bone.startsWith("right") ? "rightHand" : "back";
-  }
-}
 
 export function measureRoll(
   rig: IRig, bones: IAutoMovieResolvedBones, normal: Vector, direction: Vector,
@@ -37,9 +27,51 @@ export function measureRoll(
       const core = Physics.modelSolidCore(shape);
       for (const point of core.points) {
         const p = place(point);
-        points.push({ cosine: -V.dot(normal, p), sine: V.dot(direction, p), radius: core.radius, part });
+        points.push({
+          cosine: -V.dot(normal, p),
+          sine: V.dot(direction, p),
+          radius: core.radius,
+          part,
+        });
       }
     }
   }
   return rollEnvelope(points);
+}
+
+function contact(bone: string): IRollPoint["part"] {
+  switch (bone) {
+    case "hips":
+      return "seat";
+    case "neck":
+    case "head":
+    case "jaw":
+    case "leftEye":
+    case "rightEye":
+      return "head";
+    case "leftFoot":
+    case "leftToes":
+      return "leftFoot";
+    case "rightFoot":
+    case "rightToes":
+      return "rightFoot";
+    case "leftUpperLeg":
+    case "rightUpperLeg":
+    case "leftLowerLeg":
+    case "rightLowerLeg":
+    case "leftUpperArm":
+    case "rightUpperArm":
+    case "leftLowerArm":
+    case "rightLowerArm":
+      return bone;
+    case "leftShoulder":
+    case "rightShoulder":
+      return "back";
+    default:
+      return bone.startsWith("left")
+        ? "leftHand"
+        : bone.startsWith("right")
+          ? "rightHand"
+          : "back";
+  }
 }

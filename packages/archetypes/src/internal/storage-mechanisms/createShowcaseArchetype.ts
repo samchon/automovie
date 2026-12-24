@@ -9,8 +9,6 @@ import { SHOWCASE_REFERENCE } from "./SHOWCASE_REFERENCE";
 import { SHOWCASE_UNITS } from "./SHOWCASE_UNITS";
 import { declareShowcase } from "./declareShowcase";
 
-type Dimension = AutoMovieArchetypeShowcase.Dimension;
-
 /** A glass display case of a catalogue's or an author's length and weight. */
 export function createShowcaseArchetype(
   params: AutoMovieArchetypeShowcase.IParams,
@@ -48,3 +46,5 @@ export function createShowcaseArchetype(
     ),
   );
 }
+
+type Dimension = AutoMovieArchetypeShowcase.Dimension;

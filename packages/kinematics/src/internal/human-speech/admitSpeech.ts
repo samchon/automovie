@@ -1,7 +1,7 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
   IAutoMovieMotionSpeechLine,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import { motionFinding } from "../motion/motionFinding";
@@ -12,9 +12,22 @@ export function admitSpeech(
   path: readonly (string | number)[],
 ): Registry.IRelative<string> | null {
   const { line, ranges, words, phrases } = speech;
-  function refuse(field: string, index: number, value: number, expected: string, reason: string): Registry.IRelative<string> {
-    return motionFinding("motion.speech", "timing", [...path, field, index], value, expected,
-      `Line "${line}" ${reason}`, "Take the ranges, words and phrases from one timing of the line.");
+  function refuse(
+    field: string,
+    index: number,
+    value: number,
+    expected: string,
+    reason: string,
+  ): Registry.IRelative<string> {
+    return motionFinding(
+      "motion.speech",
+      "timing",
+      [...path, field, index],
+      value,
+      expected,
+      `Line "${line}" ${reason}`,
+      "Take the ranges, words and phrases from one timing of the line.",
+    );
   }
   const opening: number = ranges[0]!.startFrame;
   let closing: number = opening;
@@ -24,10 +37,17 @@ export function admitSpeech(
         "has a viseme that is empty or begins inside the one before it.");
     closing = endFrame;
   }
-  for (const [field, rows] of [["words", words], ["phrases", phrases]] as const) {
+  for (const [field, rows] of [
+    ["words", words],
+    ["phrases", phrases],
+  ] as const) {
     let previous: number = opening;
     for (const [i, row] of rows.entries()) {
-      if (row.startFrame < previous || row.endFrame <= row.startFrame || row.endFrame > closing)
+      if (
+        row.startFrame < previous ||
+        row.endFrame <= row.startFrame ||
+        row.endFrame > closing
+      )
         return refuse(field, i, row.startFrame, "spans in order inside the line's visemes",
           `has one of its ${field} out of order or outside its visemes.`);
       previous = row.endFrame;

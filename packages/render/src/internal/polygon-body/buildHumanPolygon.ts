@@ -243,7 +243,9 @@ export function buildHumanPolygon(
   try {
     compiler = new AutoMovieCompiler();
     detachments.add((): void => compiler.close());
-    const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(output.bones);
+    const rings: ReturnType<typeof AutoMovieHumanModel.rings> = AutoMovieHumanModel.rings(
+      output.bones,
+    );
     if (!rings.success)
       throw new Error("Cannot draw polygon ring modules", { cause: rings.errors });
     ({ headObject, headMesh, headBox } = buildHumanPolygonParts(
@@ -269,7 +271,9 @@ export function buildHumanPolygon(
     setPartColors(options.partColors);
     if (options.profile !== undefined) {
       const contacts: ReturnType<typeof AutoMovieHumanModel.polygonContacts> =
-        AutoMovieHumanModel.polygonContacts(options.profile, [...partMeshes.keys()]);
+        AutoMovieHumanModel.polygonContacts(options.profile, [
+          ...partMeshes.keys(),
+        ]);
       if (!contacts.success)
         throw new Error("Cannot bind polygon contacts", { cause: contacts.errors });
       declareHumanPolygonBody(object, partMeshes, contacts.value);

@@ -11,9 +11,9 @@ import type {
 } from "@automovie/interface";
 
 import { jumpPlay } from "../../../internal/play/jumpPlay";
+import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 import { AutoMovieMotionHumanFlight as Flight } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanFlight";
 import { AutoMovieMotionHumanWater as Water } from "../../../primitives/human/perform/AutoMovieMotionHumanWater";
-import { AutoMovieMotionHumanBase } from "../../../primitives/human/authoring/locomotion/AutoMovieMotionHumanBase";
 
 /** Actions in the air: jumps, saltos, dives, canopy descents and landings. */
 export namespace AutoMovieMotionHumanAerial {
@@ -100,23 +100,49 @@ export namespace AutoMovieMotionHumanAerial {
   }
 
   /** Free fall, canopy inflation and descent to first contact. Play land next. */
-  export function canopyDescent(props: ICanopyDescent): IAutoMovieMotionHumanPlay {
-    const fall = Flight.fall<CanopyInstant>({ ...props, start: "start", open: "deploy", end: "end" });
+  export function canopyDescent(
+    props: ICanopyDescent,
+  ): IAutoMovieMotionHumanPlay {
+    const fall = Flight.fall<CanopyInstant>({
+      ...props,
+      start: "start",
+      open: "deploy",
+      end: "end",
+    });
     const operation = { type: "input", name: "fall" } as const;
     return {
       name: "canopyDescent",
       law: {
-        type: "human", timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered({ require: { base: "airborne" } }),
-        parts: [{ type: "input", name: "fall", operation: "flightFall", over: ["base"] }],
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: { base: "airborne" },
+        }),
+        parts: [
+          {
+            type: "input",
+            name: "fall",
+            operation: "flightFall",
+            over: ["base"],
+          },
+        ],
         policy: { decisive: "touchdown" },
       },
       binding: {
         timing: {
           phases: [
-            { name: "fall", length: { type: "operation", operation, end: "deploy" }, fixed: true, event: false },
+            {
+              name: "fall",
+              length: { type: "operation", operation, end: "deploy" },
+              fixed: true,
+              event: false,
+            },
             { name: "deploy", length: props.canopy.inflation, fixed: true },
-            { name: "full", length: { type: "operation", operation, start: "full" }, fixed: true },
+            {
+              name: "full",
+              length: { type: "operation", operation, start: "full" },
+              fixed: true,
+            },
           ],
           names: { end: "touchdown" },
         },
@@ -131,54 +157,96 @@ export namespace AutoMovieMotionHumanAerial {
   }
 
   /** Close into the authored flight shape and open to land on the feet. */
-  export function salto({ shape, somersaults, twists, axis, ...props }: ISalto): IAutoMovieMotionHumanPlay {
+  export function salto(
+    { shape, somersaults, twists, axis, ...props }: ISalto,
+  ): IAutoMovieMotionHumanPlay {
     return jumpPlay({
-      ...props, name: "salto", feet: "both",
+      ...props,
+      name: "salto",
+      feet: "both",
       turning: {
         shape,
-        turns: { somersaults, ...(twists === undefined ? {} : { twists }), ...(axis === undefined ? {} : { axis }) },
+        turns: {
+          somersaults,
+          ...(twists === undefined ? {} : { twists }),
+          ...(axis === undefined ? {} : { axis }),
+        },
       },
     });
   }
 
   /** Line up for a hands-first entry and decelerate under the surface. */
-  export function dive(props: IAutoMovieMotionHumanPlatformDive.IParams): IAutoMovieMotionHumanPlay {
+  export function dive(
+    props: IAutoMovieMotionHumanPlatformDive.IParams,
+  ): IAutoMovieMotionHumanPlay {
     const { to, apex, support, depth, lineup, shape, water } = props;
     const launch: IAutoMovieMotionHumanFlightCourse = {
-      type: "course", start: "support", end: to, apex,
+      type: "course",
+      start: "support",
+      end: to,
+      apex,
     };
     const flight = Flight.arc({
-      launch, start: "takeoff", end: "waterEntry", land: to, landing: "hands",
+      launch,
+      start: "takeoff",
+      end: "waterEntry",
+      land: to,
+      landing: "hands",
       arrival: { shape, held: lineup },
     });
-    const duration: IAutoMovieMotionHumanOperationLength = { type: "operation", operation: flight };
+    const duration: IAutoMovieMotionHumanOperationLength = {
+      type: "operation",
+      operation: flight,
+    };
     return {
       name: "dive",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", name: "push", operation: "flightTakeoff" },
-        parts: [{ type: "inputs", name: "descent", over: ["base"], chained: true }],
+        parts: [
+          { type: "inputs", name: "descent", over: ["base"], chained: true },
+        ],
         policy: { decisive: "waterEntry" },
       },
       binding: {
         timing: {
           phases: [
             { name: "push", length: props.push, event: false, fixed: true },
-            { name: "takeoff", length: { type: "split", of: duration, lead: lineup, take: "rest", exact: true }, fixed: true },
+            {
+              name: "takeoff",
+              length: {
+                type: "split",
+                of: duration,
+                lead: lineup,
+                take: "rest",
+                exact: true,
+              },
+              fixed: true,
+            },
             { name: "lined", length: lineup, fixed: true },
             { name: "waterEntry", length: props.stop, fixed: true },
           ],
         },
         operands: {
           push: Flight.takeoff({
-            start: "start", time: "takeoff", feet: "both", launch, support,
+            start: "start",
+            time: "takeoff",
+            feet: "both",
+            launch,
+            support,
             ...(depth === undefined ? {} : { depth }),
           }),
         },
         groups: {
           descent: [
             flight,
-            Water.immersed({ start: "waterEntry", end: "end", water: { surface: water }, stop: true }),
+            Water.immersed({
+              start: "waterEntry",
+              end: "end",
+              water: { surface: water },
+              stop: true,
+            }),
           ],
         },
       },
@@ -186,13 +254,25 @@ export namespace AutoMovieMotionHumanAerial {
   }
 
   /** Absorb the incoming velocity on the selected feet and return to standing. */
-  export function land({ recover, ...contact }: ILand): IAutoMovieMotionHumanPlay {
+  export function land(
+    { recover, ...contact }: ILand,
+  ): IAutoMovieMotionHumanPlay {
     return {
       name: "land",
       law: {
-        type: "human", timing: { type: "input" },
-        base: AutoMovieMotionHumanBase.entered({ require: { base: "airborne" } }),
-        parts: [{ type: "input", name: "landing", operation: "flightLand", over: ["base"] }],
+        type: "human",
+        timing: { type: "input" },
+        base: AutoMovieMotionHumanBase.entered({
+          require: { base: "airborne" },
+        }),
+        parts: [
+          {
+            type: "input",
+            name: "landing",
+            operation: "flightLand",
+            over: ["base"],
+          },
+        ],
         policy: { decisive: "touchdown" },
       },
       binding: {
@@ -200,7 +280,9 @@ export namespace AutoMovieMotionHumanAerial {
           phases: [{ name: "touchdown", length: recover, fixed: true }],
           names: { end: "settled" },
         },
-        operands: { landing: Flight.land({ ...contact, time: "touchdown", end: "end" }) },
+        operands: {
+          landing: Flight.land({ ...contact, time: "touchdown", end: "end" }),
+        },
       },
     };
   }

@@ -6,18 +6,8 @@ import type {
 } from "@automovie/interface";
 
 import { taperAt } from "../planting-growth/taperAt";
-import type { IPlantingLimb } from "./IPlantingLimb";
 import { circleSides } from "../primitive-tessellation/circleSides";
-
-/** A drawn branch with the numbers read off it once. */
-interface ISpan {
-  branch: IAutoMoviePlantingBranch;
-  length: number;
-  axis: IAutoMovieVector3;
-
-  /** Drawn branches that start at its tip. */
-  tips: ISpan[];
-}
+import type { IPlantingLimb } from "./IPlantingLimb";
 
 /**
  * Join a grown plant's branches into the limbs a level draws.
@@ -67,21 +57,40 @@ export function limbPlanting(
     if (joined.has(span)) continue;
     const chain: ISpan[] = [span];
     for (;;) {
-      const next: ISpan | null = follow(chain[chain.length - 1]!, detail.joinDeg);
+      const next: ISpan | null = follow(
+        chain[chain.length - 1]!,
+        detail.joinDeg,
+      );
       if (next === null) break;
       joined.add(next);
       chain.push(next);
     }
     limbs.push(
-      ringLimb(chain, detail, span.branch.parent === null || !spans.has(span.branch.parent)),
+      ringLimb(
+        chain,
+        detail,
+        span.branch.parent === null || !spans.has(span.branch.parent),
+      ),
     );
   }
   return limbs;
 }
 
+/** A drawn branch with the numbers read off it once. */
+interface ISpan {
+  branch: IAutoMoviePlantingBranch;
+  length: number;
+  axis: IAutoMovieVector3;
+
+  /** Drawn branches that start at its tip. */
+  tips: ISpan[];
+}
+
 /** Cosine of the turn from one branch into another. */
 function cosine(from: ISpan, to: ISpan): number {
-  return from.axis.x * to.axis.x + from.axis.y * to.axis.y + from.axis.z * to.axis.z;
+  return from.axis.x * to.axis.x +
+    from.axis.y * to.axis.y +
+    from.axis.z * to.axis.z;
 }
 
 /** The child at a branch's tip that turns least, if it carries the branch on. */
@@ -119,7 +128,9 @@ function ringLimb(
   // How far a ring stands off a turn, where the turn needs one.
   const collar = (from: ISpan, to: ISpan): number => {
     const radius: number = from.branch.radiusEnd;
-    const turn: number = Math.sqrt(Math.max(0, (1 - cosine(from, to)) / (1 + cosine(from, to))));
+    const turn: number = Math.sqrt(
+      Math.max(0, (1 - cosine(from, to)) / (1 + cosine(from, to))),
+    );
     return radius * turn > detail.tolerance
       ? Math.min(radius, from.length / 3, to.length / 3)
       : 0;

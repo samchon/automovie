@@ -5,14 +5,14 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { FIELD_GUN_SHARES } from "../../internal/firearm-geometry/FIELD_GUN_SHARES";
 import { CANNON_BANDS } from "../../internal/stage-mechanisms/CANNON_BANDS";
 import { CANNON_MODELS } from "../../internal/stage-mechanisms/CANNON_MODELS";
 import { CANNON_PIECES_SIZES } from "../../internal/stage-mechanisms/CANNON_PIECES_SIZES";
-import { SWIVEL_GUN_BUILD } from "../../internal/stage-mechanisms/SWIVEL_GUN_BUILD";
 import { CANNON_UNITS } from "../../internal/stage-mechanisms/CANNON_UNITS";
+import { SWIVEL_GUN_BUILD } from "../../internal/stage-mechanisms/SWIVEL_GUN_BUILD";
 import { createCannonArchetype } from "../../internal/stage-mechanisms/createCannonArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the cannon archetype from its recipe. */
 export namespace AutoMovieArchetypeCannon {

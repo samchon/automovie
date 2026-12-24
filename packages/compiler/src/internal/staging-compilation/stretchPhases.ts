@@ -36,7 +36,12 @@ export function stretchPhases(
           ? start <= interval.start && interval.end <= end
           : start < interval.end && interval.start < end;
       if (!inside || end <= start) continue;
-      const more: number = missingTime(of.limit.value + certain, of.limit.value, of.field === "speed" ? 1 : 2, end - start);
+      const more: number = missingTime(
+        of.limit.value + certain,
+        of.limit.value,
+        of.field === "speed" ? 1 : 2,
+        end - start,
+      );
       if (more > (asked.get(phase)?.[0] ?? 0)) asked.set(phase, [more, of]);
     }
   }

@@ -43,7 +43,8 @@ export function createTensorEngine<Role extends string>(
       try {
         for (const role of roles) {
           const files: IPhotoEngineFile[] | undefined = request.files[role];
-          if (files === undefined) throw new Error(`The ${role} graph is absent`);
+          if (files === undefined)
+            throw new Error(`The ${role} graph is absent`);
           graphs[role] = io.fromMemory(await preparePhotoModelArtifacts(files));
         }
       } catch (error: unknown) {

@@ -16,11 +16,11 @@ import { authoredLimit } from "../authored-measures/authoredLimit";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { sum } from "../authored-measures/sum";
 import { touching } from "../contact-surfaces/touching";
 import { BAG_BANDS } from "../handheld-accessories/BAG_BANDS";
 import { sheetOf } from "../yielding-parts/sheetOf";
-import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BAG_BUILDS } from "./BAG_BUILDS";
 import { BAG_HANDLE } from "./BAG_HANDLE";
 import { BAG_MODELS } from "./BAG_MODELS";
@@ -247,7 +247,10 @@ function drawBag(
     }
 
     const limits: Partial<Record<Dimension, IAutoMovieModelLimit<Dimension>>> = {
-      handleDiameter: authoredLimit("m", `Author-supplied ${kind} handle diameter`),
+      handleDiameter: authoredLimit(
+        "m",
+        `Author-supplied ${kind} handle diameter`,
+      ),
       mass: authoredLimit("kg", `Author-supplied ${kind} empty mass`),
       load: {
         minimum: 0,
@@ -278,7 +281,8 @@ function drawBag(
       limits.depth = authoredLimit("m", `Author-supplied ${kind} depth`);
     }
     if (kind === "tote" || kind === "handbag") {
-      limits.handleDrop = authoredLimit("m", `Author-supplied ${kind} handle drop`);
+      limits.handleDrop =
+        authoredLimit("m", `Author-supplied ${kind} handle drop`);
     }
     if (kind === "tote") {
       limits.strapDrop = authoredLimit("m", "Author-supplied tote strap drop");
@@ -287,11 +291,13 @@ function drawBag(
     if (raised)
       limits.pullHeight = authoredLimit("m", "Author-supplied pull height");
     if (wheels !== undefined) {
-      limits.wheelDiameter = authoredLimit("m", "Author-supplied wheel diameter");
+      limits.wheelDiameter =
+        authoredLimit("m", "Author-supplied wheel diameter");
       limits.wheelWidth = authoredLimit("m", "Author-supplied wheel width");
     }
     if (wear !== undefined) {
-      limits.strapClearance = authoredLimit("m", "Author-supplied strap clearance");
+      limits.strapClearance =
+        authoredLimit("m", "Author-supplied strap clearance");
     }
     if (zip !== undefined) {
       limits.zipPullLength = authoredLimit("m", "Author-supplied pull length");
@@ -799,8 +805,16 @@ function declareShoulderStraps(
   clearance: Quantity | undefined,
 ): IBagFittings {
   const straps = [
-    { id: "strap-left", site: "leftStrap", x: scaled(-shares.apart / 2, dim("width")) },
-    { id: "strap-right", site: "rightStrap", x: scaled(shares.apart / 2, dim("width")) },
+    {
+      id: "strap-left",
+      site: "leftStrap",
+      x: scaled(-shares.apart / 2, dim("width")),
+    },
+    {
+      id: "strap-right",
+      site: "rightStrap",
+      x: scaled(shares.apart / 2, dim("width")),
+    },
   ] as const;
   const low: Quantity = scaled(shares.low, dim("height"));
   const high: Quantity = scaled(shares.high, dim("height"));

@@ -17,13 +17,15 @@ export function boundEdges(
   state: IMomentState,
   gives: boolean,
 ): readonly IMomentEdge[] {
-  const edges: IMomentEdge[] = late.map(
-    (moment: number): IMomentEdge => momentEdge(state, 0, moment, floor, 0, -1),
+  const edges: IMomentEdge[] = late.map((moment: number): IMomentEdge =>
+    momentEdge(state, 0, moment, floor, 0, -1),
   );
   for (const { duration, from, to, least, most, own } of rows) {
     const share: number = gives && own ? 1 : 0;
-    if (least > -Infinity) edges.push(momentEdge(state, from, to, least, share, duration));
-    if (most < Infinity) edges.push(momentEdge(state, to, from, -most, share, duration));
+    if (least > -Infinity)
+      edges.push(momentEdge(state, from, to, least, share, duration));
+    if (most < Infinity)
+      edges.push(momentEdge(state, to, from, -most, share, duration));
   }
   return edges;
 }

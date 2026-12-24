@@ -1,8 +1,8 @@
+import { integrateMotionTrajectoryStepImplementation } from "../../internal/motion-trajectory/integrateMotionTrajectoryStepImplementation";
 import { MOTION_TRAJECTORY_INTEGRATION_STEP } from "../../internal/motion-trajectory/integration/MOTION_TRAJECTORY_INTEGRATION_STEP";
+import { integrateMotionTrajectoryDynamics } from "../../internal/motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 import type { IMotionTrajectoryFixed } from "../../internal/motion-trajectory/sampling/IMotionTrajectoryFixed";
 import { prepareFixedMotionTrajectoryVector } from "../../internal/motion-trajectory/sampling/prepareFixedMotionTrajectoryVector";
-import { integrateMotionTrajectoryStepImplementation } from "../../internal/motion-trajectory/integrateMotionTrajectoryStepImplementation";
-import { integrateMotionTrajectoryDynamics } from "../../internal/motion-trajectory/integration/integrateMotionTrajectoryDynamics";
 
 /** Integrate a vector state and optional orientation on a shared clock. */
 export namespace AutoMoviePhysicsTrajectory {

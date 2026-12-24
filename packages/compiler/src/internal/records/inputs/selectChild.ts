@@ -11,7 +11,8 @@ export function selectChild(
   request: ISelection,
 ): PropertyKey | undefined {
   if (value === null || value === undefined) return undefined;
-  if (typeof key !== "object") return Object.hasOwn(value, key) ? key : undefined;
+  if (typeof key !== "object")
+    return Object.hasOwn(value, key) ? key : undefined;
   if (!Array.isArray(value)) return undefined;
   const rows: readonly ISelector[] = value;
   if (rows.length < 2) return rows[0]?.id === key.id ? 0 : undefined;

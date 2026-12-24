@@ -15,12 +15,22 @@ export function measureHumanLimb(
     return value;
   };
   const girths: number[] = stations.map(({ girth }) =>
-    Object.entries(girth).reduce((sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths), 0));
-  const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(stations.map(({ place }) => place), girths);
+    Object.entries(girth).reduce(
+      (sum, [tape, share]) => sum + share * read(tape as keyof IHumanGirths),
+      0,
+    ),
+  );
+  const girthAt: IAutoMovieNaturalCubicSpline = Spline.create(
+    stations.map(({ place }) => place),
+    girths,
+  );
   return {
     girths,
-    swellings: Object.fromEntries(Object.entries(swellings).map(([name, { place, height, over }]) => [
-      name, height * (over ? body[over[0]] - body[over[1]] : Spline.evaluate(girthAt, place)) / (2 * Math.PI),
-    ])),
+    swellings: Object.fromEntries(
+      Object.entries(swellings).map(([name, { place, height, over }]) => [
+        name,
+        height * (over ? body[over[0]] - body[over[1]] : Spline.evaluate(girthAt, place)) / (2 * Math.PI),
+      ]),
+    ),
   };
 }

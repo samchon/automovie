@@ -1,7 +1,12 @@
 import { AutoMovieGeometryVector3 } from "@automovie/geometry";
 import type {
-  AutoMovieAcousticMaterial, IAutoMovieCompilerRequest, IAutoMovieEnvironment, IAutoMovieEnvironmentGround,
-  IAutoMovieFilmView, IAutoMoviePerformanceReader, IAutoMovieProductionSoundEvent,
+  AutoMovieAcousticMaterial,
+  IAutoMovieCompilerRequest,
+  IAutoMovieEnvironment,
+  IAutoMovieEnvironmentGround,
+  IAutoMovieFilmView,
+  IAutoMoviePerformanceReader,
+  IAutoMovieProductionSoundEvent,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -23,26 +28,42 @@ export function footfallContacts(
   for (const step of reader.footfalls) {
     const id: string = step.performer;
     if (!footwear.has(id)) {
-      const selected: IBinding["models"][number] | undefined = binding.models.find((item): boolean => item.id === id);
+      const selected: IBinding["models"][number] | undefined = binding.models.find(
+        (item): boolean => item.id === id,
+      );
       const placement: string = placed.get(id)?.id ?? id;
-      const shoe: AutoMovieAcousticMaterial | undefined = selected ?
-        request.model.product(selected.selection, { type: "scene" }).value?.footwear :
-        draws.find((item): boolean => item.placement === placement)?.model.footwear;
+      const shoe: AutoMovieAcousticMaterial | undefined = selected
+        ? request.model.product(selected.selection, { type: "scene" }).value?.footwear
+        : draws.find((item): boolean => item.placement === placement)?.model.footwear;
       footwear.set(id, shoe ?? "soft");
     }
     const { x, y, z } = step.point;
     const surfaces: IAutoMovieEnvironmentGround[] = [];
     if (stage) for (const space of stage.spaces) {
-      const ground = request.environment.ground({ environment: stage, spaceId: space.id, x, z, below: y });
-      if (ground.success && ground.value?.height === y) surfaces.push(ground.value);
+      const ground = request.environment.ground({
+        environment: stage,
+        spaceId: space.id,
+        x,
+        z,
+        below: y,
+      });
+      if (ground.success && ground.value?.height === y)
+        surfaces.push(ground.value);
     }
     if (surfaces.length > 1) continue;
     const surface: IAutoMovieEnvironmentGround | undefined = surfaces[0];
     const sizeMeters: number = CONTACT_MODES.referenceSizeMeters;
-    contacts.set(step.id, { participants: [
-      { subject: id, material: footwear.get(id)!, sizeMeters },
-      { subject: surface?.surfaceId ?? "ground", material: surface?.acoustic ?? "soft", sizeMeters },
-    ], impactSpeed: AutoMovieGeometryVector3.length(step.velocity) });
+    contacts.set(step.id, {
+      participants: [
+        { subject: id, material: footwear.get(id)!, sizeMeters },
+        {
+          subject: surface?.surfaceId ?? "ground",
+          material: surface?.acoustic ?? "soft",
+          sizeMeters,
+        },
+      ],
+      impactSpeed: AutoMovieGeometryVector3.length(step.velocity),
+    });
   }
   return contacts;
 }

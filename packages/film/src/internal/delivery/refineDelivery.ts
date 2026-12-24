@@ -49,7 +49,9 @@ export function refineDelivery(
     return rows[slot]!;
   }
   const splits: Map<number, Map<number, number>> = new Map();
-  const foreign: boolean = adaptive.some((track): boolean => track.keys.size < cuts.length);
+  const foreign: boolean = adaptive.some(
+    (track): boolean => track.keys.size < cuts.length,
+  );
   let extended: boolean = false;
   function split(left: number, right: number, middle: number): void {
     const ends: Map<number, number> = splits.get(left) ?? new Map();
@@ -60,9 +62,17 @@ export function refineDelivery(
   }
   for (let slot: number = 0; slot < adaptive.length; ++slot) {
     const track: IDeliveryTrack = adaptive[slot]!;
-    const error: IAutoMovieExportError | null = refineDeliveryTrack(track, start, track.tolerance!,
-      (time: number) => read(slot, time), name, tell, adaptive.length > 1 ? split : undefined, undefined,
-      track.keys.size < cuts.length ? cuts : undefined);
+    const error: IAutoMovieExportError | null = refineDeliveryTrack(
+      track,
+      start,
+      track.tolerance!,
+      (time: number) => read(slot, time),
+      name,
+      tell,
+      adaptive.length > 1 ? split : undefined,
+      undefined,
+      track.keys.size < cuts.length ? cuts : undefined,
+    );
     if (error) return false;
   }
   let dirty: Set<number> | undefined;
@@ -70,13 +80,29 @@ export function refineDelivery(
     extended = false;
     const changed: Set<number> = new Set();
     const before: number = samples.size;
-    const error: IAutoMovieExportError | null = shareDeliveryRefinement(adaptive, start, samples, splits,
-      foreign ? cuts : [], (slot, interval): IAutoMovieExportError | null => {
+    const error: IAutoMovieExportError | null = shareDeliveryRefinement(
+      adaptive,
+      start,
+      samples,
+      splits,
+      foreign ? cuts : [],
+      (slot, interval): IAutoMovieExportError | null => {
         changed.add(slot);
         if (interval[3]) split(interval[0], interval[2], interval[1]);
         const track: IDeliveryTrack = adaptive[slot]!;
-        return refineDeliveryTrack(track, start, track.tolerance!, (t: number) => read(slot, t), name, tell, split, interval);
-      }, dirty);
+        return refineDeliveryTrack(
+          track,
+          start,
+          track.tolerance!,
+          (t: number) => read(slot, t),
+          name,
+          tell,
+          split,
+          interval,
+        );
+      },
+      dirty,
+    );
     if (error) return false;
     if (!changed.size) break;
     dirty = !extended && before === samples.size ? changed : undefined;

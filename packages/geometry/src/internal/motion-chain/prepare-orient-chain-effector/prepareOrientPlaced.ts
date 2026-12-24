@@ -1,5 +1,3 @@
-import { AutoMovieGeometryBoneIndex } from "../../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
-import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import type {
   AutoMovieHumanoidBone,
   IAutoMovieChainBone,
@@ -10,6 +8,8 @@ import type {
   IAutoMovieResolvedBones,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryBoneIndex } from "../../../kinematics/skeleton/AutoMovieGeometryBoneIndex";
+import { AutoMovieGeometryQuaternion } from "../../../math/algebra/AutoMovieGeometryQuaternion";
 import { prepareBoneMap } from "../../motion-retargeting/prepareBoneMap";
 import { prepareResolveChainEffectorBaseRotation } from "../resolve-chain-effector-base-rotation/prepareResolveChainEffectorBaseRotation";
 import type { IOrientChainEffectorSource as IPrepareOrientChainEffectorOrientChainEffectorSource } from "./IOrientChainEffectorSource";

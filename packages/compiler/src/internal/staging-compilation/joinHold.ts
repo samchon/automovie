@@ -28,12 +28,24 @@ export function joinHold(
   { relation, a, b, interval }: IMassGroup.IHold,
 ): IAutoMovieStagingResult<AutoMovieKinematicsMassMovement.IHold> {
   const { staging } = timed;
-  const frames: readonly IAutoMovieResolvedFrame[] = staging.statements[relation]!.frames.slice(0, 2);
+  const frames: readonly IAutoMovieResolvedFrame[] = staging.statements[relation]!.frames.slice(
+    0,
+    2,
+  );
   const at: IAutoMovieStagingResult<IAutoMovieStagedCurve> = fitCurve({
     kind: "place",
-    seconds: secondsWithin(interval, bendsOf(staging, pieces, bodiesOfFrame(frames[0]!))),
+    seconds: secondsWithin(
+      interval,
+      bendsOf(staging, pieces, bodiesOfFrame(frames[0]!)),
+    ),
     read: (second, side) => {
-      const moving: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(timed, pieces, [frames[0]!], second, side);
+      const moving: IAutoMovieStagingResult<readonly IMoving[]> = frameMotion(
+        timed,
+        pieces,
+        [frames[0]!],
+        second,
+        side,
+      );
       if (!moving.success) return moving;
       const { at: { position }, velocity: { linear } } = moving.value[0]!;
       return {
@@ -63,7 +75,9 @@ export function joinHold(
       b,
       interval,
       at: at.value,
-      turns: ([hold.turnX, hold.turnY, hold.turnZ] as const).every((turn) => turn?.type !== "open"),
+      turns: ([hold.turnX, hold.turnY, hold.turnZ] as const).every(
+        (turn) => turn?.type !== "open",
+      ),
       most: loads.length === 0 ? null : Math.min(...loads),
     },
   };

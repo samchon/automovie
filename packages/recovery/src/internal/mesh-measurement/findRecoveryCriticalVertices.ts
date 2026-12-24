@@ -1,12 +1,15 @@
-import { AutoMovieGeometrySolidVector, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometrySolidVector,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type {
   AutoMovieVector3Tuple,
   IAutoMovieMeshCriticalVertex,
   IAutoMovieRecoveryIndexedMesh,
 } from "@automovie/interface";
 
-import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import type { IRecoveryVertexLink } from "../mesh-topology/IRecoveryVertexLink";
+import { classifyRecoveryVertexLink } from "../mesh-topology/classifyRecoveryVertexLink";
 import { keyRecoveryMeshEdge } from "../mesh-topology/keyRecoveryMeshEdge";
 import { linkRecoveryTriangle } from "../mesh-topology/linkRecoveryTriangle";
 import { walkRecoveryComponents } from "../mesh-topology/walkRecoveryComponents";
@@ -136,7 +139,9 @@ export function findRecoveryCriticalVertices(
     }
     const lower: number = components(true),
       upper: number = components(false);
-    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(link);
+    const { kind, ends }: IRecoveryVertexLink<number> = classifyRecoveryVertexLink(
+      link,
+    );
     const manifold: boolean = kind === "circle";
     const flat: boolean = [...link.keys()].some(
       (other: number): boolean => heights[other] === level,

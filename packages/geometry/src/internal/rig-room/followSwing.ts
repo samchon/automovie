@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedRig, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedRig,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { AutoMovieGeometryVector3 as V } from "../../math/algebra/AutoMovieGeometryVector3";
 import { hypotBinary64 } from "../binary64/binary64Operations";
@@ -10,9 +13,6 @@ import { readRigRow } from "./readRigRow";
 import { swingAxis } from "./swingAxis";
 import { swungAngle } from "./swungAngle";
 
-/** Sine below which two directions are one or opposite, as rounding. */
-const ROUNDING: number = 1e-12;
-
 /**
  * Value of a coordinate that follows how far a ball has swung away from a direction.
  *
@@ -22,16 +22,35 @@ const ROUNDING: number = 1e-12;
  *
  * @param step Change of both values of the swing that is wanted, in any length.
  */
-export function followSwing(rig: IAutoMovieResolvedRig, { ball, from, rows }: IAutoMovieResolvedRig.ISwing, x: number, y: number, step: readonly [x: number, y: number]): IRigFollow {
-  const { direction, byX, byY }: ISwungAxis = swingAxis(ballOf(rig, ball), x, y);
+export function followSwing(
+  rig: IAutoMovieResolvedRig,
+  { ball, from, rows }: IAutoMovieResolvedRig.ISwing,
+  x: number,
+  y: number,
+  step: readonly [x: number, y: number],
+): IRigFollow {
+  const { direction, byX, byY }: ISwungAxis = swingAxis(
+    ballOf(rig, ball),
+    x,
+    y,
+  );
   const { angle, sine } = swungAngle(from, direction);
   const { value, falling, growing }: IRigRow = readRigRow(rows, 2, angle, 1);
   if (sine < ROUNDING) {
-    const way: IAutoMovieVector3 = V.addScaled(V.scale(byX, step[0]), byY, step[1]);
+    const way: IAutoMovieVector3 = V.addScaled(
+      V.scale(byX, step[0]),
+      byY,
+      step[1],
+    );
     const length: number = hypotBinary64(way.x, way.y, way.z);
     const slope: number = V.dot(from, direction) > 0 ? growing : -falling;
-    const along = (leader: number, by: IAutoMovieVector3): IRigFollow.ISlope => {
-      const change: number = length === 0 ? 0 : (slope * V.dot(by, way)) / length;
+    const along = (
+      leader: number,
+      by: IAutoMovieVector3,
+    ): IRigFollow.ISlope => {
+      const change: number = length === 0
+        ? 0
+        : (slope * V.dot(by, way)) / length;
       return { leader, falling: change, growing: change };
     };
     return { value, slopes: [along(ball, byX), along(ball + 1, byY)] };
@@ -39,7 +58,14 @@ export function followSwing(rig: IAutoMovieResolvedRig, { ball, from, rows }: IA
   const by = (leader: number, change: IAutoMovieVector3): IRigFollow.ISlope => {
     /** Degrees of the angle for one degree of the leader. */
     const opens: number = -V.dot(from, change) / sine;
-    return { leader, falling: opens * (opens > 0 ? falling : growing), growing: opens * (opens > 0 ? growing : falling) };
+    return {
+      leader,
+      falling: opens * (opens > 0 ? falling : growing),
+      growing: opens * (opens > 0 ? growing : falling),
+    };
   };
   return { value, slopes: [by(ball, byX), by(ball + 1, byY)] };
 }
+
+/** Sine below which two directions are one or opposite, as rounding. */
+const ROUNDING: number = 1e-12;

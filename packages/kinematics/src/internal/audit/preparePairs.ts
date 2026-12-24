@@ -6,14 +6,6 @@ import { AutoMoviePhysicsCompositionContact as Contact } from "@automovie/physic
 
 import type { IBodyGeometry } from "../performance/IBodyGeometry";
 
-function carriers(body: IBodyGeometry) {
-  return body.segments.filter(({ shapes }) => shapes.length).map(({ bone, shapes }) => ({
-    bone, solids: shapes.map((shape) => ({ shape, bounds: Geometry.preparePhysicalShapeBounds(shape) })),
-  }));
-}
-
-type Solid = ReturnType<typeof carriers>[number]["solids"][number];
-
 export function preparePairs(
   first: IBodyGeometry,
   second: IBodyGeometry | null,
@@ -51,7 +43,8 @@ export function preparePairs(
   const places: { bone: string; solid: Solid; other: boolean; segment: number }[] = [];
   function append(body: typeof left, other: boolean) {
     for (const [segment, carrier] of body.entries()) if (needed(carrier.bone))
-      for (const solid of carrier.solids) places.push({ bone: carrier.bone, solid, other, segment });
+      for (const solid of carrier.solids)
+        places.push({ bone: carrier.bone, solid, other, segment });
   }
   append(left, false);
   if (second) append(segments, true);
@@ -119,12 +112,14 @@ export function preparePairs(
       const a = places[i]!, b = places[j]!;
       let distance = distances.get(key);
       if (!distance) {
-        distance = Geometry.preparePhysicalShapePairDistance(a.solid.shape, b.solid.shape);
+        distance =
+          Geometry.preparePhysicalShapePairDistance(a.solid.shape, b.solid.shape);
         distances.set(key, distance);
       }
       const gap = distance(posed[i]!, posed[j]!, overlap ? 0 : -depth);
       if (!(Math.abs(gap) <= Number.MAX_VALUE)) return null;
-      if (gap < 0) overlap?.(key, a.bone, b.bone, -gap, distance, a.solid.shape, b.solid.shape);
+      if (gap < 0)
+        overlap?.(key, a.bone, b.bone, -gap, distance, a.solid.shape, b.solid.shape);
       if (-gap > depth) {
         depth = -gap;
         where = a.bone + "/" + b.bone;
@@ -133,3 +128,17 @@ export function preparePairs(
     return { depth, where };
   };
 }
+
+function carriers(body: IBodyGeometry) {
+  return body.segments.filter(({ shapes }) => shapes.length).map(
+    ({ bone, shapes }) => ({
+      bone,
+      solids: shapes.map((shape) => ({
+        shape,
+        bounds: Geometry.preparePhysicalShapeBounds(shape),
+      })),
+    }),
+  );
+}
+
+type Solid = ReturnType<typeof carriers>[number]["solids"][number];

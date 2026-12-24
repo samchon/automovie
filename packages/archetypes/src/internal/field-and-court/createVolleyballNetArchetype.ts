@@ -18,11 +18,8 @@ export function createVolleyballNetArchetype(
     net, sizes, build: _build, netDensity: _density, postDiameter: _post, meshDepth: _mesh,
     antennaRadius: _antenna, ...fixed
   } = params;
-  return declareVolleyballNet(drawGoal(
-      "volleyballNet",
-      fixed,
-      seed,
-      sizes,
-      net,
-    ), params);
+  return declareVolleyballNet(
+    drawGoal("volleyballNet", fixed, seed, sizes, net),
+    params,
+  );
 }

@@ -1,4 +1,7 @@
-import type { IAutoMoviePhysicalHullFaces, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMoviePhysicalHullFaces,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 import { cross } from "../vectors/vector3/cross";
 import { dot } from "../vectors/vector3/dot";
@@ -22,7 +25,8 @@ import { relationMetres } from "./relationMetres";
 export function relationOn(
   carrier: IRelationCarrier, placed: readonly IRelationPlaced[], margin: number, near: number,
 ): IRelationMiss {
-  if (carrier.radius || !carrier.faces.length) throw new RangeError("A round or flat part has no face to rest on");
+  if (carrier.radius || !carrier.faces.length)
+    throw new RangeError("A round or flat part has no face to rest on");
   let best: IRelationMiss | undefined;
   for (const face of carrier.faces) {
     const miss: IRelationMiss = measure(face);
@@ -30,13 +34,19 @@ export function relationOn(
   }
   return best!;
 
-  function measure({ normal, offset, loop }: IAutoMoviePhysicalHullFaces.IFace): IRelationMiss {
+  function measure(
+    { normal, offset, loop }: IAutoMoviePhysicalHullFaces.IFace,
+  ): IRelationMiss {
     let height: number = Infinity;
     for (const { points, radius } of placed)
-      for (const point of points) height = Math.min(height, dot(normal, point) - offset - radius);
+      for (const point of points)
+        height =
+        Math.min(height, dot(normal, point) - offset - radius);
     let over: number = -Infinity;
     for (const [i, corner] of loop.entries()) {
-      const outward: IAutoMovieVector3 = normalize(cross(subtract(loop[(i + 1) % loop.length]!, corner), normal));
+      const outward: IAutoMovieVector3 = normalize(
+        cross(subtract(loop[(i + 1) % loop.length]!, corner), normal),
+      );
       for (const { points, radius } of placed)
         for (const point of points)
           if (dot(normal, point) - offset - radius <= height + near)
@@ -49,7 +59,8 @@ export function relationOn(
     };
     return {
       missing: over + margin,
-      reason: over > 0 ? `reaches ${relationMetres(over)} over the edge of a face of`
+      reason: over > 0
+        ? `reaches ${relationMetres(over)} over the edge of a face of`
         : `lies ${relationMetres(-over)} within the edge of a face of`,
     };
   }

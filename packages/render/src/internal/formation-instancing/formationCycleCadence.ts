@@ -28,9 +28,12 @@ export function formationCycleCadence(
   cycle: Pick<IAutoMovieRenderFormationCycle, "takes" | "fallback">,
   segments: readonly IAutoMovieFormationCadenceSegment[],
 ): IAutoMovieRenderFormationCadence {
-  return segments.reduce(AutoMovieGeometryPopulationFormation.prepareFormationCadenceSegment(cycle), {
-    take: cycle.fallback,
-    advance: 0,
-    turn: 0,
-  });
+  return segments.reduce(
+    AutoMovieGeometryPopulationFormation.prepareFormationCadenceSegment(cycle),
+    {
+      take: cycle.fallback,
+      advance: 0,
+      turn: 0,
+    },
+  );
 }

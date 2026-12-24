@@ -10,10 +10,18 @@ export function buildEncodedFrameTimes(
 ): number[] {
   if (fps <= 0 || durationSeconds <= 0) return [];
   const clock: IAutoMovieFilmFrameClock = statelessFilm().clock;
-  const { rate, count }: ReturnType<typeof encodedGrid> = encodedGrid(clock, fps, durationSeconds);
+  const { rate, count }: ReturnType<typeof encodedGrid> = encodedGrid(
+    clock,
+    fps,
+    durationSeconds,
+  );
   return Array.from({ length: count }, (_: unknown, index: number): number => {
-    const time: ReturnType<IAutoMovieFilmFrameClock["seconds"]> = clock.seconds(index, rate);
-    if (!time.success) throw new RangeError("Invalid encoded frame", { cause: time.errors });
+    const time: ReturnType<IAutoMovieFilmFrameClock["seconds"]> = clock.seconds(
+      index,
+      rate,
+    );
+    if (!time.success)
+      throw new RangeError("Invalid encoded frame", { cause: time.errors });
     return time.value;
   });
 }

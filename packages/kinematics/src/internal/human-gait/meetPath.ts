@@ -6,14 +6,6 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IGaitKnot } from "./IGaitKnot";
 
-/** A stretch of a path at one velocity. */
-interface IStretch {
-  start: number;
-  end: number;
-  position: IAutoMovieVector3;
-  velocity: IAutoMovieVector3;
-}
-
 /**
  * Find where a straight walk first meets a moving place.
  *
@@ -46,26 +38,51 @@ export function meetPath(props: {
     })),
     { start: path.at(-1)!.second, end: Infinity, position: path.at(-1)!.position, velocity: still },
   ];
-  let least: { second: number; speed: number } = { second: end, speed: Infinity };
+  let least: { second: number; speed: number } = {
+    second: end,
+    speed: Infinity,
+  };
   for (const stretch of stretches) {
     const low: number = Math.max(stretch.start, start), high: number = Math.min(stretch.end, end);
     if (low > high) continue;
     // The place's offset from the walk's start: a + u t, t from the departure.
     const base: number = stretch.velocity === still ? start : stretch.start;
-    const a: IAutoMovieVector3 = V.addScaled(V.horizontal(V.subtract(stretch.position, from)), stretch.velocity, start - base);
-    const [aa, au, uu]: readonly number[] = [V.dot(a, a), V.dot(a, stretch.velocity), V.dot(stretch.velocity, stretch.velocity)];
+    const a: IAutoMovieVector3 = V.addScaled(
+      V.horizontal(V.subtract(stretch.position, from)),
+      stretch.velocity,
+      start - base,
+    );
+    const [aa, au, uu]: readonly number[] = [
+      V.dot(a, a),
+      V.dot(a, stretch.velocity),
+      V.dot(stretch.velocity, stretch.velocity),
+    ];
     const first: number = low - start, last: number = high - start;
     function reached(t: number): boolean {
       return aa! + 2 * au! * t + uu! * t * t <= speed * speed * t * t;
     }
     if (reached(first)) return { second: low, speed };
     const root: number | undefined = Roots.quadraticRoots(uu! - speed * speed, 2 * au!, aa!)
-      .filter((t: number): boolean => t > first && t <= last).sort((x: number, y: number): number => x - y)[0];
+      .filter((t: number): boolean => t > first && t <= last).sort((
+        x: number,
+        y: number,
+      ): number => x - y)[0];
     if (root !== undefined) return { second: start + root, speed };
     // |a / t + u| is least where 1 / t = -a u / a^2.
-    const best: number = au! < 0 ? Math.min(last, Math.max(first, -aa! / au!)) : last;
-    const needed: number = Math.sqrt(aa! + 2 * au! * best + uu! * best * best) / best;
+    const best: number = au! < 0
+      ? Math.min(last, Math.max(first, -aa! / au!))
+      : last;
+    const needed: number = Math.sqrt(aa! + 2 * au! * best + uu! * best * best) /
+      best;
     if (needed < least.speed) least = { second: start + best, speed: needed };
   }
   return least;
+}
+
+/** A stretch of a path at one velocity. */
+interface IStretch {
+  start: number;
+  end: number;
+  position: IAutoMovieVector3;
+  velocity: IAutoMovieVector3;
 }

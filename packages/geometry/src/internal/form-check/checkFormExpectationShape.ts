@@ -1,5 +1,3 @@
-import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
-import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import type {
   IAutoMovieFormCheck,
   IAutoMovieFormExpectation,
@@ -9,6 +7,8 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import { measureMeshPieces } from "../mesh-inspection/measureMeshPieces";
+import { createMeshWindingQuery } from "../mesh-winding/createMeshWindingQuery";
 import { CHECK_FORM_EXPECTATION_AXES } from "./CHECK_FORM_EXPECTATION_AXES";
 import { ascending } from "./ascending";
 

@@ -1,12 +1,12 @@
-import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
-import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
-import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
 import type {
   IAutoMovieAxisFrame,
   IAutoMovieJointPose,
   IAutoMovieQuaternion,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryRotationOperations } from "../../operations/AutoMovieGeometryRotationOperations";
+import { AutoMovieGeometryScalarArithmeticOperations } from "../../operations/AutoMovieGeometryScalarArithmeticOperations";
+import { borrowClampJoint } from "../joint-rom/borrowClampJoint";
 import type { IComposed } from "./IComposed";
 import type { ICoordinateSweepFixed } from "./ICoordinateSweepFixed";
 import type { ICoordinateSweepInput } from "./ICoordinateSweepInput";

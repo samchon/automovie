@@ -1,7 +1,13 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedClearance } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedClearance,
+} from "@automovie/interface";
 
 /** Two links that came too near each other, with what is asked of them from then on. */
-export interface IKeptGap extends Pick<IAutoMovieResolvedClearance, "a" | "b" | "statement"> {
+export interface IKeptGap extends Pick<
+  IAutoMovieResolvedClearance,
+  "a" | "b" | "statement"
+> {
   /** Seconds in which one of them may leave its way. */
   readonly interval: IAutoMovieMotionInterval;
 

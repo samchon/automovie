@@ -1,5 +1,11 @@
-import type { IAutoMovieStagingHeld, IAutoMovieStagingReportRound } from "@automovie/interface";
-import type { AutoMovieKinematicsBaseChecking, AutoMovieKinematicsStagingReporting } from "@automovie/kinematics";
+import type {
+  IAutoMovieStagingHeld,
+  IAutoMovieStagingReportRound,
+} from "@automovie/interface";
+import type {
+  AutoMovieKinematicsBaseChecking,
+  AutoMovieKinematicsStagingReporting,
+} from "@automovie/kinematics";
 
 import type { IMovement } from "./IMovement";
 import type { ITimed } from "./ITimed";

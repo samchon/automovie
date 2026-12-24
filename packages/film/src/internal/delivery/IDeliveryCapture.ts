@@ -1,4 +1,8 @@
-import type { AutoMovieExportMetric, IAutoMovieExportSource, IAutoMovieFilmDeliveryPlan } from "@automovie/interface";
+import type {
+  AutoMovieExportMetric,
+  IAutoMovieExportSource,
+  IAutoMovieFilmDeliveryPlan,
+} from "@automovie/interface";
 
 export interface IDeliveryCapture {
   readonly metrics: readonly AutoMovieExportMetric[];

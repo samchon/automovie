@@ -11,7 +11,6 @@ export namespace PhysicalIcpPlannerTools {
     z: number;
   }
 
-
   /** A capture point and its rate. */
   export interface IState {
     /** The capture point, metres. */
@@ -20,7 +19,6 @@ export namespace PhysicalIcpPlannerTools {
     /** Its rate, metres per second. */
     velocity: IFloor;
   }
-
 
   /** The `input` argument of `cornerPoints`. */
   export interface ICornerPointsInput {
@@ -49,7 +47,6 @@ export namespace PhysicalIcpPlannerTools {
     omega: number;
   }
 
-
   /** The result of `cornerPoints`. */
   export interface ICornerPointsResult {
     /** Each single support's entry corner; undefined where skipped. */
@@ -59,7 +56,6 @@ export namespace PhysicalIcpPlannerTools {
     exits: (IFloor | undefined)[];
   }
 
-
   /** A capture point and its rate in a frame's own coordinates. */
   export interface IAttached {
     /** The point in the frame, x forward and y to the left, metres. */
@@ -68,7 +64,6 @@ export namespace PhysicalIcpPlannerTools {
     /** Its rate in the frame, metres per second. */
     velocity: PhysicalPlanarPolygon.IPoint;
   }
-
 
   /** A cubic per axis from an initial to a final point and rate. */
   export interface ICubic {

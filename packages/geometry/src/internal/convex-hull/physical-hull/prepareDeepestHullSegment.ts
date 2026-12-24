@@ -32,8 +32,12 @@ export function prepareDeepestHullSegment(
     }
     const ownShared: boolean = !sharedBusy;
     if (ownShared) sharedBusy = true;
-    const level: Float64Array = ownShared ? sharedLevel! : new Float64Array(count);
-    const slope: Float64Array = ownShared ? sharedSlope! : new Float64Array(count);
+    const level: Float64Array = ownShared
+      ? sharedLevel!
+      : new Float64Array(count);
+    const slope: Float64Array = ownShared
+      ? sharedSlope!
+      : new Float64Array(count);
     try {
       const ax: number = a.x;
       const ay: number = a.y;

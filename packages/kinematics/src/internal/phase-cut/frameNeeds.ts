@@ -10,7 +10,8 @@ export function frameNeeds(
   frame: IAutoMovieResolvedFrame,
   held: number = -1,
 ): readonly (readonly [body: number, moment: number])[] {
-  if (frame.type !== "derived") return frame.body < 0 ? [] : [[frame.body, held]];
+  if (frame.type !== "derived")
+    return frame.body < 0 ? [] : [[frame.body, held]];
   const at: number = frame.rule.type === "held" ? frame.moment : held;
   return [
     ...frame.of.flatMap((one: IAutoMovieResolvedFrame) => frameNeeds(one, at)),

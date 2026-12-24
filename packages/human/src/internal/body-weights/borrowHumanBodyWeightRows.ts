@@ -18,7 +18,9 @@ export function borrowHumanBodyWeightRows(
   const { positions, coincident, boneIndices, weights, rows, palette }: IHumanBodyRowBinding = input;
   const lenders: number[] = [];
   for (let v: number = 0; v < coincident.length; ++v)
-    if (coincident[v] === v && (rows.counts[v]! > 0 || anchored(v))) lenders.push(v);
+    if (coincident[v] === v && (rows.counts[v]! > 0 ||
+      anchored(v)))
+      lenders.push(v);
   if (lenders.length === 0) return [];
 
   const values: Float64Array = new Float64Array(palette.length);

@@ -17,7 +17,6 @@ export namespace PhysicalDisturbanceFollow {
     state: PhysicalDisturbanceForm.IState;
   }
 
-
   /** An authored piece and its two prepared readers. */
   export interface IPreparedPiece extends PhysicalDisturbanceForm.IPiece {
     /** The piece's capture point and rate at second `t`. */
@@ -26,7 +25,6 @@ export namespace PhysicalDisturbanceFollow {
     /** The piece's centre of mass on the floor at second `t`. */
     center(t: number): PhysicalIcpPlannerTools.IFloor;
   }
-
 
   /** A swing foot's cubic to its footstep. */
   export interface ISwing {
@@ -49,7 +47,6 @@ export namespace PhysicalDisturbanceFollow {
     at(t: number): PhysicalIcpPlannerTools.IState;
   }
 
-
   /** The fixed-reference evaluator and its interval solver. */
   export interface IPreparedFollow {
     /** The reference's capture point and rate at second `t`. */
@@ -58,7 +55,6 @@ export namespace PhysicalDisturbanceFollow {
     /** Follow the reference from a state over an interval, as `follow`. */
     follow(input: IPhysicalDisturbanceFollowState): IFollowResult;
   }
-
 
   /** One element of the `split` argument of `prepareCrossing`'s reader. */
   export interface ICrossingSplitItem {
@@ -69,7 +65,6 @@ export namespace PhysicalDisturbanceFollow {
     gain: number;
   }
 
-
   /** One element of the `split` argument of `prepareReentry`'s reader. */
   export interface IReentrySplitItem {
     /** The error term's direction and size (`decompose`). */
@@ -78,7 +73,6 @@ export namespace PhysicalDisturbanceFollow {
     /** The controller gain on this term; the pivot gains `1 + gain`. */
     gain: number;
   }
-
 
   /** The `input` argument of `follow`. */
   export interface IFollowInput {
@@ -111,7 +105,6 @@ export namespace PhysicalDisturbanceFollow {
     omega: number;
   }
 
-
   /** The `input` argument of `prepareSpan`. */
   export interface ISpanInput {
     /** The response's closed-form pieces in time order. */
@@ -135,7 +128,6 @@ export namespace PhysicalDisturbanceFollow {
     /** Each contact change, with the outlines of the feet it keeps planted. */
     contacts: readonly ISpanContact[];
   }
-
 
   /** A contact key and the outlines holding until the next key. */
   export interface ISpanContact {

@@ -19,29 +19,63 @@ const LEAST: number = 1 / 1_073_741_824;
  * @reference Baraff, Linear-time dynamics using Lagrange multipliers, SIGGRAPH 1996: the conditions of a chain in one pass.
  * @reference Macklin, Müller and Chentanez, XPBD, MIG 2016: a condition with a give and a damping in one step.
  */
-export function pullThread(sweep: ILooseSweep, { points, lengths, closed }: ILooseThread, first: number, wear: ArrayLike<number>, gives: ArrayLike<number>, lag: number): Float64Array {
+export function pullThread(
+  sweep: ILooseSweep,
+  { points, lengths, closed }: ILooseThread,
+  first: number,
+  wear: ArrayLike<number>,
+  gives: ArrayLike<number>,
+  lag: number,
+): Float64Array {
   const { length, places, before, lightness, forces } = sweep;
   const count: number = lengths.length;
   const square: number = length * length * (1 + lag);
   const ways: Float64Array = new Float64Array(3 * count);
-  const [whole, beside, right, rim, pivots]: readonly Float64Array[] = Array.from({ length: 5 }, () => new Float64Array(count));
+  const [whole, beside, right, rim, pivots]: readonly Float64Array[] = Array.from(
+    { length: 5 },
+    () => new Float64Array(count),
+  );
   function pointOf(edge: number): number {
     return first + points[edge % points.length];
   }
   for (let edge: number = 0; edge < count; ++edge) {
     const [a, b]: [number, number] = [3 * pointOf(edge), 3 * pointOf(edge + 1)];
-    const [x, y, z]: readonly number[] = [places[b] - places[a], places[b + 1] - places[a + 1], places[b + 2] - places[a + 2]];
+    const [x, y, z]: readonly number[] = [
+      places[b] - places[a],
+      places[b + 1] - places[a + 1],
+      places[b + 2] - places[a + 2],
+    ];
     const size: number = Math.sqrt(x * x + y * y + z * z);
-    if (size > 0) for (const [axis, value] of [x, y, z].entries()) ways[3 * edge + axis] = value / size / lengths[edge];
+    if (size > 0)
+      for (const [axis, value] of [x, y, z].entries())
+      ways[3 * edge +
+      axis] =
+      value / size / lengths[edge];
     let drift: number = 0;
-    for (let axis: number = 0; axis < 3; ++axis) drift += ways[3 * edge + axis] * (places[b + axis] - before[b + axis] - places[a + axis] + before[a + axis]);
+    for (let axis: number = 0; axis < 3; ++axis)
+      drift += ways[3 * edge +
+      axis] * (places[b +
+      axis] - before[b +
+      axis] - places[a +
+      axis] +
+      before[a +
+      axis]);
     right[edge] = size / lengths[edge] - 1 - wear[edge] + lag * drift;
-    whole[edge] = gives[edge] + (size > 0 ? (square * (lightness[a / 3] + lightness[b / 3])) / (lengths[edge] * lengths[edge]) : 0);
+    whole[edge] =
+      gives[edge] + (size > 0 ? (square * (lightness[a / 3] + lightness[b / 3])) / (lengths[edge] * lengths[edge]) : 0);
   }
   for (let edge: number = 0; edge < count; ++edge) {
     const next: number = 3 * ((edge + 1) % count);
     if (edge + 1 === count && !closed) break;
-    beside[edge] = -square * lightness[pointOf(edge + 1)] * (ways[3 * edge] * ways[next] + ways[3 * edge + 1] * ways[next + 1] + ways[3 * edge + 2] * ways[next + 2]);
+    beside[edge] =
+      -square * lightness[pointOf(edge + 1)] * (ways[3 *
+      edge] * ways[next] +
+      ways[3 * edge +
+      1] * ways[next +
+      1] +
+      ways[3 * edge +
+      2] * ways[next +
+      2]);
   }
 
   // Of a closed one the last edge stands at the rim of all others.
@@ -54,7 +88,11 @@ export function pullThread(sweep: ILooseSweep, { points, lengths, closed }: ILoo
   const start: number = whole[last];
   for (let edge: number = 0; edge < main; ++edge) {
     const pivot: number = whole[edge];
-    const own: number = gives[edge] + (square * (lightness[pointOf(edge)] + lightness[pointOf(edge + 1)])) / (lengths[edge] * lengths[edge]);
+    const own: number = gives[edge] +
+      (square *
+      (lightness[pointOf(edge)] +
+      lightness[pointOf(edge + 1)])) / (lengths[edge] *
+      lengths[edge]);
     if (!(pivot > LEAST * own)) continue;
     pivots[edge] = pivot;
     if (edge + 1 < main) {
@@ -69,9 +107,13 @@ export function pullThread(sweep: ILooseSweep, { points, lengths, closed }: ILoo
     }
   }
   const pulls: Float64Array = new Float64Array(count);
-  if (closed) pulls[last] = whole[last] > LEAST * start ? right[last] / whole[last] : 0;
+  if (closed)
+    pulls[last] = whole[last] > LEAST * start ? right[last] / whole[last] : 0;
   for (let edge: number = main - 1; edge >= 0; --edge)
-    if (pivots[edge] > 0) pulls[edge] = (right[edge] - (edge + 1 < main ? beside[edge] * pulls[edge + 1] : 0) - (closed ? rim[edge] * pulls[last] : 0)) / pivots[edge];
+    if (pivots[edge] > 0)
+      pulls[edge] = (right[edge] -
+      (edge + 1 < main ? beside[edge] * pulls[edge + 1] : 0) -
+      (closed ? rim[edge] * pulls[last] : 0)) / pivots[edge];
 
   for (let edge: number = 0; edge < count; ++edge)
     for (const [point, sign] of [[pointOf(edge), 1], [pointOf(edge + 1), -1]])

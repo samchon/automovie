@@ -16,18 +16,6 @@ import { SURFBOARD_REFERENCE } from "./SURFBOARD_REFERENCE";
 import { SURFBOARD_UNITS } from "./SURFBOARD_UNITS";
 import { declareSurfboard } from "./declareSurfboard";
 
-type Dimension = AutoMovieArchetypeSurfboard.Dimension;
-
-/** A distance of the rider's from the board's middle, which an author may give. */
-const place = (required: boolean): IAutoMovieModelLimit<Dimension> => ({
-  minimum: 0,
-  maximum: null,
-  open: "minimum",
-  unit: "m",
-  source: "An authored distance on the deck from the board's middle.",
-  ...(required ? { required: true } : {}),
-});
-
 /** Declare a shortboard, a maker's or one of its author's own sizes. */
 export function createSurfboardArchetype(
   params: AutoMovieArchetypeSurfboard.IParams,
@@ -162,3 +150,15 @@ export function createSurfboardArchetype(
     params,
   );
 }
+
+type Dimension = AutoMovieArchetypeSurfboard.Dimension;
+
+/** A distance of the rider's from the board's middle, which an author may give. */
+const place = (required: boolean): IAutoMovieModelLimit<Dimension> => ({
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  unit: "m",
+  source: "An authored distance on the deck from the board's middle.",
+  ...(required ? { required: true } : {}),
+});

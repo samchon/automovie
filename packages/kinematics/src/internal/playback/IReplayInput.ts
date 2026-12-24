@@ -1,7 +1,7 @@
 import type {
+  IAutoMovieSoftBodyBoundarySample as Boundary,
   IAutoMovieMotionIndexedCloth,
   IAutoMovieMotionLattice,
-  IAutoMovieSoftBodyBoundarySample as Boundary,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 

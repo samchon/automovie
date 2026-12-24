@@ -1,5 +1,9 @@
 import { AutoMovieGeometryMath as Math3 } from "@automovie/geometry";
-import type { IAutoMovieMotionInterval, IAutoMovieStagedCurve, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieStagedCurve,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { AutoMoviePhysicsInfluenceMeasuring } from "../../services/AutoMoviePhysicsInfluenceMeasuring";
 import type { AutoMoviePhysicsInfluencePreparing } from "../../services/AutoMoviePhysicsInfluencePreparing";
@@ -23,28 +27,40 @@ import { readSolidSphere } from "./readSolidSphere";
 import { turnVector } from "./turnVector";
 import { writeForceCurves } from "./writeForceCurves";
 
-const PRODUCER: string = "AutoMoviePhysicsInfluenceMeasuring.measure";
-
-/** The acceleration by which a share of the weight is counted, metres per second squared. */
-const WEIGHT: number = 9.80665;
-
 /** Measure what acts on bodies along movements that are known. */
 export function measureInfluence(
   props: AutoMoviePhysicsInfluenceMeasuring.IProps,
 ): IAutoMovieStagingResult<AutoMoviePhysicsInfluenceMeasuring.IMeasured, AutoMoviePhysicsInfluenceMeasuring.IMeasured> {
   const { roots, laws, gravity, tolerance } = props;
   const told: IFinding[] = [];
-  const interval: IAutoMovieMotionInterval = orderInterval(PRODUCER, props.interval, told);
+  const interval: IAutoMovieMotionInterval = orderInterval(
+    PRODUCER,
+    props.interval,
+    told,
+  );
   const { start, end } = interval;
   if (roots.length !== props.bodies.length)
     told.push(createFinding(PRODUCER, "range", [roots.length, props.bodies.length], "one movement for each body", `${roots.length} movements are given for ${props.bodies.length} bodies. What has no partner is left out.`, "Give each body the movement of its root."));
-  const bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[] = props.bodies.slice(0, roots.length);
+  const bodies: readonly AutoMoviePhysicsInfluencePreparing.IBody[] = props.bodies.slice(
+    0,
+    roots.length,
+  );
   // Each curve has a knot where a face enters, so a jump there is exact.
-  const { influences, pushes, weigh, fill } = prepareInfluences(PRODUCER, { bodies, laws, gravity, interval }, told, 0);
+  const { influences, pushes, weigh, fill } = prepareInfluences(
+    PRODUCER,
+    { bodies, laws, gravity, interval },
+    told,
+    0,
+  );
 
   const root: Float64Array = new Float64Array(FRAME);
-  const frames: readonly Float64Array[] = bodies.map(({ links }) => new Float64Array(FRAME * links.length));
-  function place(second: number, reads: readonly number[]): readonly Float64Array[] {
+  const frames: readonly Float64Array[] = bodies.map(
+    ({ links }) => new Float64Array(FRAME * links.length),
+  );
+  function place(
+    second: number,
+    reads: readonly number[],
+  ): readonly Float64Array[] {
     for (const body of reads) {
       readMoveFrame(roots[body], second, root, 0);
       readBodyFrames(bodies[body], second, root, frames[body]);
@@ -59,7 +75,16 @@ export function measureInfluence(
     let mass: number = weigh(body).reduce((sum, own) => sum + own, 0);
     if (!(mass > 0)) {
       mass = assumeMass(bodies[body].links.flatMap(({ solids }) => solids));
-      told.push(createFinding(PRODUCER, "missing", [bodies[body].body, mass], "a mass above 0 kilograms", `Body ${bodies[body].body} has no mass, and the error that its forces may have is a share of its weight. ${mass} kilograms are assumed for it.`, "Give one of its links a mass."));
+      told.push(
+        createFinding(
+          PRODUCER,
+          "missing",
+          [bodies[body].body, mass],
+          "a mass above 0 kilograms",
+          `Body ${bodies[body].body} has no mass, and the error that its forces may have is a share of its weight. ${mass} kilograms are assumed for it.`,
+          "Give one of its links a mass.",
+        ),
+      );
     }
     counted.set(body, mass);
     return mass;
@@ -79,15 +104,22 @@ export function measureInfluence(
     const lever: number = readLever(bodies[body], laws[source]);
     const own: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
     // A body without any extent is turned by a stated moment alone, whose own size counts then.
-    const turn: number = lever > 0 ? limit * lever
-      : own.type === "force" && own.moment ? tolerance * Math.sqrt(own.moment.x ** 2 + own.moment.y ** 2 + own.moment.z ** 2) : Infinity;
+    const turn: number = lever > 0
+      ? limit * lever
+      : own.type === "force" && own.moment
+        ? tolerance * Math.sqrt(own.moment.x ** 2 + own.moment.y ** 2 + own.moment.z ** 2)
+        : Infinity;
     const limits: readonly number[] = law.links.flatMap(() => [limit, turn]);
 
     /** The first reading at which the centre of a field was within a link without a volume. */
     const within: (readonly [link: number, second: number])[] = [];
     const wrench: Float64Array = new Float64Array(6 * links.length);
     const read = (second: number, out: Float64Array): void => {
-      if (present && !present.some(({ start: from, end: to }) => second >= from && second < to)) return;
+      if (
+        present &&
+        !present.some(({ start: from, end: to }) => second >= from && second < to)
+      )
+        return;
       const placed: readonly Float64Array[] = place(second, reads);
       if (inside && within.length === 0) {
         const [link, depth] = inside(second, placed);
@@ -95,56 +127,105 @@ export function measureInfluence(
       }
       wrench.fill(0);
       law.act(second, placed, wrench);
-      for (const [index, link] of law.links.entries()) out.set(wrench.subarray(6 * link, 6 * link + 6), 6 * index);
+      for (const [index, link] of law.links.entries())
+        out.set(wrench.subarray(6 * link, 6 * link + 6), 6 * index);
     };
-    const signs: readonly ((second: number) => number)[] = law.signs.map((sign) => (second: number): number => sign(second, place(second, reads)));
+    const signs: readonly ((second: number) => number)[] = law.signs.map(
+      (sign) => (second: number): number => sign(second, place(second, reads)),
+    );
     const first: number = Math.max(start, law.during.start);
     const known: number | undefined = partings.get(source);
     // An interval without a length still has its forces, held for a second.
     const until: number = end > start ? end : start + 1;
     const last: number = known ?? Math.min(until, law.during.end);
-    const moved: readonly number[] = reads.flatMap((one) => [roots[one], ...bodies[one].links.map(({ moves }) => moves)].flatMap(listFrameSeconds));
-    const edges: readonly number[] = (present ?? []).flatMap((time) => [time.start, time.end]);
+    const moved: readonly number[] = reads.flatMap((one) =>
+      [roots[one], ...bodies[one].links.map(({ moves }) => moves)].flatMap(
+        listFrameSeconds,
+      ),
+    );
+    const edges: readonly number[] = (present ?? []).flatMap((time) => [
+      time.start,
+      time.end,
+    ]);
     const knots = (stop: number): readonly number[] => [
-      first, ...[...new Set([...law.seconds, ...moved, ...edges])].filter((second) => second > first && second < stop).sort((a, b) => a - b), stop,
+      first,
+      ...[...new Set([...law.seconds, ...moved, ...edges])].filter((second) => second > first && second < stop).sort((
+        a,
+        b,
+      ) => a - b),
+      stop,
     ];
-    const nothing: IForceFit = { times: [first, last > first ? last : until], coefficients: [new Float64Array(24 * law.links.length)], miss: null };
-    let fit: IForceFit = last > first ? fitForces(read, 6 * law.links.length, knots(last), signs, limits) : nothing;
+    const nothing: IForceFit = {
+      times: [first, last > first ? last : until],
+      coefficients: [new Float64Array(24 * law.links.length)],
+      miss: null,
+    };
+    let fit: IForceFit = last > first
+      ? fitForces(read, 6 * law.links.length, knots(last), signs, limits)
+      : nothing;
 
     // Every piece shows five places in time, close enough to have a cubic between them.
     const { times } = fit;
     const marks: readonly number[] = times.slice(1).flatMap((to, piece) =>
-      [0, 1, 2, 3].map((quarter) => times[piece] + ((to - times[piece]) * quarter) / 4).concat(Math3.adjacentFloat64(to, false)));
+      [0, 1, 2, 3].map((quarter) => times[piece] + ((to - times[piece]) * quarter) / 4).concat(
+        Math3.adjacentFloat64(to, false),
+      ),
+    );
     if (own.type === "fluid") {
       const volume: number = fill(body, source);
-      borne.push({ statement: own.statement, body: number, volume, density: volume > 0 ? massOf(body) / volume : null });
-      const kept = surrounded.get(source) ?? { bodies: [], seconds: new Set<number>() };
+      borne.push({
+        statement: own.statement,
+        body: number,
+        volume,
+        density: volume > 0 ? massOf(body) / volume : null,
+      });
+      const kept = surrounded.get(source) ??
+        { bodies: [], seconds: new Set<number>() };
       kept.bodies.push(body);
       for (const second of times) kept.seconds.add(second);
       surrounded.set(source, kept);
     }
     if (parts && known === undefined && last > first) {
-      const over = (second: number): number => parts.pull(second, place(second, reads)) - parts.most;
-      const second: number | null = over(first) > 0 ? first : findRise(over, marks);
+      const over = (second: number): number => parts.pull(second, place(second, reads)) -
+        parts.most;
+      const second: number | null = over(first) > 0
+        ? first
+        : findRise(over, marks);
       if (second !== null) {
         partings.set(source, second);
-        fit = second > first ? fitForces(read, 6 * law.links.length, knots(second), signs, limits) : nothing;
+        fit =
+          second > first ? fitForces(read, 6 * law.links.length, knots(second), signs, limits) : nothing;
       }
     }
     if (entry) {
-      const second: number | null = findRise((one) => -entry(one, place(one, reads)), marks);
-      if (second !== null) entered.push({ second, statement: law.statement, body: number });
+      const second: number | null = findRise(
+        (one) => -entry(one, place(one, reads)),
+        marks,
+      );
+      if (second !== null)
+        entered.push({ second, statement: law.statement, body: number });
     }
     for (const [link, second] of within)
       told.push(createFinding(PRODUCER, "missing", [law.statement, number, link, second], "solids that bound a volume", `The centre of the field of statement ${law.statement} is within link ${link} of body ${number} at second ${second}, and no solid of that link bounds a volume, so nothing tells how its mass is spread. It is assumed to lie at the centre of mass.`, "Close a mesh of the link, or give it a solid with a volume."));
     if (fit.miss)
       told.push(createFinding(PRODUCER, "missed", [law.statement, number, fit.miss.second, fit.miss.error], "an error of 1 as a multiple of the allowed one", `The force of statement ${law.statement} on body ${number} is missed by ${fit.miss.error} times the allowed error near second ${fit.miss.second}. The nearest curve is given.`, "Allow a greater error, or smooth what jumps there."));
 
-    const curves: readonly IAutoMovieStagedCurve[] = writeForceCurves(fit, 2 * law.links.length, { start, end: until });
+    const curves: readonly IAutoMovieStagedCurve[] = writeForceCurves(
+      fit,
+      2 * law.links.length,
+      { start, end: until },
+    );
     for (const [index, link] of law.links.entries()) {
-      applied.push({ statement: law.statement, body: number, link, force: curves[2 * index], moment: curves[2 * index + 1] });
+      applied.push({
+        statement: law.statement,
+        body: number,
+        link,
+        force: curves[2 * index],
+        moment: curves[2 * index + 1],
+      });
       const doubt: number = law.doubts[index];
-      if (doubt > 0) assumed.push({ statement: law.statement, body: number, link, error: doubt });
+      if (doubt > 0)
+        assumed.push({ statement: law.statement, body: number, link, error: doubt });
     }
   }
 
@@ -152,19 +233,36 @@ export function measureInfluence(
     const law: AutoMoviePhysicsInfluencePreparing.ILaw = laws[source];
     if (law.type !== "fluid" || among.length < 2) continue;
     const { statement, flow, gusts, surface } = law;
-    if (gusts && gusts.intensity > 0 && (flow.x !== 0 || flow.y !== 0 || flow.z !== 0))
+    if (
+      gusts &&
+      gusts.intensity > 0 &&
+      (flow.x !== 0 ||
+      flow.y !== 0 ||
+      flow.z !== 0)
+    )
       told.push(createFinding(PRODUCER, "missing", [statement, gusts.intensity], "how gusts differ across the stream", `The stream of statement ${statement} swells by ${gusts.intensity} of its mean, and nobody states how far that reaches across it. Every body beside another one is assumed to feel the same gust at once.`, "Give each body a stream with a seed of its own where they stand far apart."));
     const reader = prepareFrameReader(surface, bodies);
     if (typeof reader === "number") continue;
-    for (const { second, front, back } of listShades(law, bodies, among, [...seconds].sort((a, b) => a - b), reader, place))
+    for (
+      const { second, front, back } of
+      listShades(law, bodies, among, [...seconds].sort((
+      a,
+      b,
+    ) => a - b), reader, place)
+    )
       told.push(createFinding(PRODUCER, "missing", [statement, bodies[front].body, bodies[back].body, second], "the stream behind a body", `Body ${bodies[back].body} lies within its own width behind body ${bodies[front].body} in the stream of statement ${statement} at second ${second}. How much of the stream is left there is not known. All of it is assumed.`, "Give the body behind a stream of its own that is as weak as it should be."));
   }
 
   return answerWith({
     applied, assumed, borne,
     entered: entered.sort((a, b) => a.second - b.second),
-    parted: [...partings].map(([source, second]) => ({ second, statement: laws[source].statement })).sort((a, b) => a.second - b.second),
-    pushes: pushes.flatMap(({ body, load, reads, law, place: readPlace, axes }): readonly AutoMoviePhysicsInfluenceMeasuring.IPushed[] => {
+    parted: [...partings].map(([source, second]) => ({ second, statement: laws[source].statement })).sort((
+      a,
+      b,
+    ) => a.second - b.second),
+    pushes: pushes.flatMap((
+      { body, load, reads, law, place: readPlace, axes },
+    ): readonly AutoMoviePhysicsInfluenceMeasuring.IPushed[] => {
       const { during: { start: second }, size, impulse, moment, statement } = law;
       const placed: readonly Float64Array[] = place(second, reads);
       const [at, frame]: [Float64Array, Float64Array] = [new Float64Array(FRAME), new Float64Array(FRAME)];
@@ -198,18 +296,34 @@ export function measureInfluence(
   }, told);
 }
 
+const PRODUCER: string = "AutoMoviePhysicsInfluenceMeasuring.measure";
+
+/** The acceleration by which a share of the weight is counted, metres per second squared. */
+const WEIGHT: number = 9.80665;
+
 /**
  * Read how far from the origin of a link something acts at most: at its solids, at its centre
  * of mass, or where the law itself takes hold.
  */
-function readLever({ body, links }: AutoMoviePhysicsInfluencePreparing.IBody, law: AutoMoviePhysicsInfluencePreparing.ILaw): number {
-  const grips: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie" ? [law.a, ...law.over, law.b] : law.type === "force" ? [law.at] : [];
-  function reachOf(frame: AutoMoviePhysicsInfluencePreparing.IFrame): readonly number[] {
+function readLever(
+  { body, links }: AutoMoviePhysicsInfluencePreparing.IBody,
+  law: AutoMoviePhysicsInfluencePreparing.ILaw,
+): number {
+  const grips: readonly AutoMoviePhysicsInfluencePreparing.IFrame[] = law.type === "tie"
+    ? [law.a, ...law.over, law.b]
+    : law.type === "force"
+      ? [law.at]
+      : [];
+  function reachOf(
+    frame: AutoMoviePhysicsInfluencePreparing.IFrame,
+  ): readonly number[] {
     if (frame.type !== "link" && frame.type !== "made") return [];
     const { x, y, z } = frame.at.position;
     const own: number = Math.sqrt(x * x + y * y + z * z);
     if (frame.type === "link") return frame.body === body ? [own] : [];
-    return frame.members.flatMap((member) => reachOf(member.frame).map((reach) => reach + own));
+    return frame.members.flatMap((member) =>
+      reachOf(member.frame).map((reach) => reach + own),
+    );
   }
   return Math.max(0,
     ...links.flatMap(({ centre, solids }) => [

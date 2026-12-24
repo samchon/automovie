@@ -1,9 +1,5 @@
 import type { IPoseProblem } from "./IPoseProblem";
 
-/** Least and greatest factor, against a division by nearly nothing. */
-const LEAST: number = 0.1;
-const MOST: number = 2;
-
 /**
  * Prepare the factor that shortens or lengthens an even series of steps.
  *
@@ -16,7 +12,11 @@ const MOST: number = 2;
  * @returns A function that gives the factor of each step of the series, in its order, and
  *   begins a new series with `null`.
  */
-export function prepareSeries(freedoms: readonly IPoseProblem.IFreedom[]): (step: Float64Array | null) => number {
+export function prepareSeries(
+  freedoms: readonly IPoseProblem.IFreedom[],
+): (
+  step: Float64Array | null,
+) => number {
   let before: Float64Array | null = null;
   let factor: number = 1;
   return (step: Float64Array | null): number => {
@@ -25,10 +25,12 @@ export function prepareSeries(freedoms: readonly IPoseProblem.IFreedom[]): (step
       factor = 1;
       return factor;
     }
-    const now: Float64Array = step.map((change: number, unknown: number): number => {
-      const { width } = freedoms[unknown]!;
-      return width > 0 ? change / width : 0;
-    });
+    const now: Float64Array = step.map(
+      (change: number, unknown: number): number => {
+        const { width } = freedoms[unknown]!;
+        return width > 0 ? change / width : 0;
+      },
+    );
     if (before !== null) {
       let [along, square]: [number, number] = [0, 0];
       for (const [unknown, last] of before.entries()) {
@@ -36,9 +38,14 @@ export function prepareSeries(freedoms: readonly IPoseProblem.IFreedom[]): (step
         along += last * turned;
         square += turned * turned;
       }
-      factor = square > 0 ? Math.min(Math.max(Math.abs((factor * along) / square), LEAST), MOST) : 1;
+      factor =
+        square > 0 ? Math.min(Math.max(Math.abs((factor * along) / square), LEAST), MOST) : 1;
     }
     before = now;
     return factor;
   };
 }
+/** Least and greatest factor, against a division by nearly nothing. */
+const LEAST: number = 0.1;
+
+const MOST: number = 2;

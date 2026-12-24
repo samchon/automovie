@@ -1,5 +1,5 @@
 import type { IAutoMovieSubjectBox } from "@automovie/interface";
-import { type Camera, Vector3 } from "three";
+import { Vector3, type Camera } from "three";
 
 /**
  * Read the smallest depth along the view axis among the corners of the boxes

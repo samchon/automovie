@@ -1,15 +1,15 @@
 import {
-  AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryMath,
+  AutoMovieGeometryBinary64Operations as Binary,
   AutoMovieGeometryPolynomialRootsOperations as Roots,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
+  IAutoMovieMotionFlightReader as Flight,
+  IAutoMovieProjectileState,
   IAutoMovieMotionFlightImpact as Impact,
   IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieMotionFlightPlane as Plane,
-  IAutoMovieMotionFlightReader as Flight,
-  IAutoMovieProjectileState,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -28,8 +28,16 @@ export function resolvePlaneImpact(
   plane: Plane,
   levelGap?: number,
 ): Impact | null | string {
-  const length: number = Math.hypot(plane.normal.x, plane.normal.y, plane.normal.z);
-  if (!plane.id.length || length <= 0 || AutoMovieGeometryMath.overflowsBinary64(length))
+  const length: number = Math.hypot(
+    plane.normal.x,
+    plane.normal.y,
+    plane.normal.z,
+  );
+  if (
+    !plane.id.length ||
+    length <= 0 ||
+    AutoMovieGeometryMath.overflowsBinary64(length)
+  )
     return "The plane needs an id and a nonzero normal.";
   const normal: Vector = {
     x: plane.normal.x / length,
@@ -38,7 +46,8 @@ export function resolvePlaneImpact(
   };
   const a: number = V.dot(launch.gravity, normal) / 2;
   const b: number = V.dot(V.subtract(launch.velocity, plane.velocity), normal);
-  const c: number = levelGap ?? V.dot(V.subtract(launch.origin, plane.point), normal) - launch.radius;
+  const c: number = levelGap ??
+    V.dot(V.subtract(launch.origin, plane.point), normal) - launch.radius;
   // Detect this operation's own arithmetic overflow.
   if (
     AutoMovieGeometryMath.overflowsBinary64(a) ||
@@ -50,7 +59,10 @@ export function resolvePlaneImpact(
   if (c === 0 && b === 0 && a <= 0)
     return "A sustained initial contact requires a support law.";
   if (a >= 0 && b >= 0) return null;
-  const sign = Binary.binary64SumProductsSign([[b, b], [-4, a, c]]);
+  const sign = Binary.binary64SumProductsSign([
+    [b, b],
+    [-4, a, c],
+  ]);
   if (sign === -1) return null;
   const roots: number[] = Roots.quadraticRoots(a, b, c);
   if (!roots.length || (a !== 0 && sign === 1 && roots.length !== 2))

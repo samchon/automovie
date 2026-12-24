@@ -9,8 +9,8 @@ import type {
 
 import { HUMANOID_JOINT_AXES } from "../kinematics/joint-axes/HUMANOID_JOINT_AXES";
 import { skeletonJointAxes } from "../kinematics/joint-axes/skeletonJointAxes";
-import { cross, length, normalize } from "../vectors/vector3";
 import { nestedCoordinateRounding } from "../scalar-arithmetic/nestedCoordinateRounding";
+import { cross, length, normalize } from "../vectors/vector3";
 import { axisText } from "./axisText";
 
 export function armChainFault(

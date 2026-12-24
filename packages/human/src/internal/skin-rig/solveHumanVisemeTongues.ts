@@ -214,7 +214,9 @@ export function solveHumanVisemeTongues(input: {
   const { ceiling: _, ...floor } = rig.floor;
   const settle: ReturnType<typeof AutoMovieGeometryRigOperations.prepareResolveHelperFollow> =
     AutoMovieGeometryRigOperations.prepareResolveHelperFollow({
-      bones: [], helpers: rig.helpers, floors: [floor],
+      bones: [],
+      helpers: rig.helpers,
+      floors: [floor],
     });
 
   // Flat world frame arrays indexed by frameIndexOf (0 = jaw, 1..H = helpers).
@@ -330,7 +332,8 @@ export function solveHumanVisemeTongues(input: {
       turn,
       input.jaw.rotation,
     );
-    const [ahead, aloft, aside]: AutoMovieVector3Tuple = motion?.residual ?? [0, 0, 0];
+    const [ahead, aloft, aside]: AutoMovieVector3Tuple = motion?.residual ??
+      [0, 0, 0];
     const jawPx: number = input.jaw.position[0]! + ahead;
     const jawPy: number = input.jaw.position[1]! + aloft;
     const jawPz: number = input.jaw.position[2]! + aside;

@@ -1,4 +1,5 @@
 import { AutoMovieGeometryKeyframeSearch as Search } from "@automovie/geometry";
+
 import type { ICell } from "./ICell";
 import type { Query } from "./Query";
 import { key as steerCrowdNeighboursKey } from "./key";

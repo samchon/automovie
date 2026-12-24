@@ -144,7 +144,9 @@ export namespace AutoMovieKinematicsFrameReading {
    * without a place, such as one on a body that is absent, is told with its reason. The cost is a few steps for each frame, and one
    * search for each frame on a surface.
    */
-  export function place(props: IProps): IAutoMovieStagingResult<readonly IPlaced[]> {
+  export function place(
+    props: IProps,
+  ): IAutoMovieStagingResult<readonly IPlaced[]> {
     return placeFrames(props);
   }
 }

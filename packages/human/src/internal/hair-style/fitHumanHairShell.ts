@@ -11,15 +11,31 @@ import type { IHumanHairShell } from "../scalp-hair/IHumanHairShell";
  * @param root Root from the centre of the head, metres.
  * @param length Way from the root to the end of the hair, metres.
  */
-export function fitHumanHairShell(shell: IHumanHairShell, root: ArrayLike<number>, length: number): IHumanHairShell {
+export function fitHumanHairShell(
+  shell: IHumanHairShell,
+  root: ArrayLike<number>,
+  length: number,
+): IHumanHairShell {
   const own: number = Math.hypot(root[0]!, root[1]!, root[2]!);
-  if (length >= CLIMB * (shell.radius(root[0]!, root[1]!, root[2]!) - own)) return shell;
-  const radius = (x: number, y: number, z: number): number => Math.min(own, shell.radius(x, y, z));
+  if (length >= CLIMB * (shell.radius(root[0]!, root[1]!, root[2]!) -
+    own))
+    return shell;
+  const radius = (x: number, y: number, z: number): number => Math.min(
+    own,
+    shell.radius(x, y, z),
+  );
   return {
     radius,
     clear(points: Float64Array, at: number, margin: number): void {
-      const [x, y, z]: number[] = [points[at]!, points[at + 1]!, points[at + 2]!];
-      const grow: number = Math.max(1, (radius(x!, y!, z!) + margin) / Math.max(1e-6, Math.hypot(x!, y!, z!)));
+      const [x, y, z]: number[] = [
+        points[at]!,
+        points[at + 1]!,
+        points[at + 2]!,
+      ];
+      const grow: number = Math.max(
+        1,
+        (radius(x!, y!, z!) + margin) / Math.max(1e-6, Math.hypot(x!, y!, z!)),
+      );
       for (let axis: number = 0; axis < 3; ++axis) points[at + axis]! *= grow;
     },
   };

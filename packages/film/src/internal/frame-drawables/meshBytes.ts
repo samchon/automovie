@@ -9,7 +9,13 @@ import {
  *
  * @param further Bytes of each vertex in its other streams.
  */
-export function meshBytes(vertices: number, triangles: number, further: number): number {
-  return vertices * (AutoMovieGeometryPositionBytes + AutoMovieGeometryNormalBytes + further) +
+export function meshBytes(
+  vertices: number,
+  triangles: number,
+  further: number,
+): number {
+  return vertices * (AutoMovieGeometryPositionBytes +
+    AutoMovieGeometryNormalBytes +
+    further) +
     triangles * 3 * AutoMovieGeometryIndexBytes;
 }

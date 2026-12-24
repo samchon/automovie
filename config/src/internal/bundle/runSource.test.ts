@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { type SpawnSyncReturns, spawnSync } from "node:child_process";
+import { spawnSync, type SpawnSyncReturns } from "node:child_process";
 import * as fs from "node:fs";
 import * as os from "node:os";
 import * as path from "node:path";
@@ -15,19 +15,35 @@ function withWorkspace(run: (app: string, lib: string) => void): void {
     fs.mkdtempSync(path.join(os.tmpdir(), "run-source-")),
   );
   try {
-    const [app, lib]: [string, string] = [path.join(root, "app"), path.join(root, "lib")];
-    write(path.join(app, "package.json"), JSON.stringify({
-      main: "main.ts",
-      engines: { node: ">=22" },
-      dependencies: { lib: "workspace:*", vitest: "*", absent: "*" },
-    }));
-    write(path.join(lib, "package.json"), JSON.stringify({
-      name: "lib",
-      exports: { ".": "./index.ts", "./tool": "./tool.ts", "./data": "./data.json" },
-      devDependencies: { app: "workspace:*" },
-    }));
+    const [app, lib]: [string, string] = [
+      path.join(root, "app"),
+      path.join(root, "lib"),
+    ];
+    write(
+      path.join(app, "package.json"),
+      JSON.stringify({
+        main: "main.ts",
+        engines: { node: ">=22" },
+        dependencies: { lib: "workspace:*", vitest: "*", absent: "*" },
+      }),
+    );
+    write(
+      path.join(lib, "package.json"),
+      JSON.stringify({
+        name: "lib",
+        exports: {
+          ".": "./index.ts",
+          "./tool": "./tool.ts",
+          "./data": "./data.json",
+        },
+        devDependencies: { app: "workspace:*" },
+      }),
+    );
     write(path.join(lib, "index.ts"), "export const seen: string[] = [];\n");
-    write(path.join(lib, "tool.ts"), 'import { seen } from "./index";\nexport const add = (text: string): number => seen.push(text);\n');
+    write(
+      path.join(lib, "tool.ts"),
+      'import { seen } from "./index";\nexport const add = (text: string): number => seen.push(text);\n',
+    );
     link(lib, path.join(app, "node_modules", "lib"));
     link(app, path.join(lib, "node_modules", "app"));
     link(

@@ -2,9 +2,9 @@ import { AutoMovieGeometryGarment as Cloth } from "@automovie/geometry";
 import type {
   IAutoMovieCompilerFinding as Finding,
   IAutoMovieGarmentControl,
+  IAutoMovieResult,
   IAutoMovieGarmentLevel as Level,
   IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
 } from "@automovie/interface";
 import type { AutoMoviePhysicsGarmentMotion as Garment } from "@automovie/physics";
 
@@ -28,14 +28,18 @@ export function prepareGarmentLevels(
   reader: Reader,
   { wearer, spacings }: Omit<Level.IProps, "performance">,
   services: {
-    readonly solve: (input: IReplayInput) => IAutoMovieResult<ReturnType<typeof integrateReplay>, Finding, null>;
+    readonly solve: (
+      input: IReplayInput,
+    ) => IAutoMovieResult<ReturnType<typeof integrateReplay>, Finding, null>;
     /** Compare a coarser solve with the full one, or say why there is none. */
     readonly certify: (full: IReplayInput, coarse: IReplayInput) =>
       IAutoMovieResult<IAutoMovieGarmentControl.ICertificate | string, Finding, null>;
   },
 ): IAutoMovieResult<readonly Level[], Finding, null> {
   const props = retainedPropsOf(reader);
-  const garments = [...props?.materials ?? []].flatMap(([prop, { input, below, cut }]) =>
+  const garments = [...props?.materials ?? []].flatMap((
+    [prop, { input, below, cut }],
+  ) =>
     input.worn?.wearer === wearer && cut ? [{ prop, input, worn: input.worn, below, cut }] : [])
     .sort((a, b) => a.below.length - b.below.length);
   if (!props || !garments.length) return motionFailure("motion.soft", "reference", wearer,
@@ -53,41 +57,63 @@ export function prepareGarmentLevels(
       const input: IReplayInput = inputs.get(id)!;
       const solved = services.solve(input);
       if (!solved.success) throw new Error(solved.errors[0]!.reason);
-      if (!solved.value.success) throw new Error(solved.value.errors[0]!.reason);
+      if (!solved.value.success)
+        throw new Error(solved.value.errors[0]!.reason);
       const below: Garment.ILayer[] = [];
-      for (let one = input.under; one; one = one.under) below.push(laid.get(one.domain.id)!);
+      for (let one = input.under; one; one = one.under)
+        below.push(laid.get(one.domain.id)!);
       laid.set(id, layGarment(input, solved.value.value)!);
       played.set(prop, bindMaterial(input, solved.value.value, wearer));
       materials.set(prop, { input, below, cut });
     }
     const opening = reader.read({ filmSecond: reader.interval.start });
     const performers = new Set(opening.value?.performers.map(({ id }) => id));
-    return playMaterials(reader, props!.declarations, performers, played, materials);
+    return playMaterials(
+      reader,
+      props!.declarations,
+      performers,
+      played,
+      materials,
+    );
   }
 
-  const levels: Level[] = [{ id: "full", drift: 0, certificates: {}, performance: () => reader }];
+  const levels: Level[] = [
+    { id: "full", drift: 0, certificates: {}, performance: () => reader },
+  ];
   for (const spacing of [...spacings].sort((a, b) => a - b)) {
     const path = ["spacings", spacings.indexOf(spacing)];
     const inputs: Map<string, IReplayInput> = new Map();
     const certificates: Record<string, IAutoMovieGarmentControl.ICertificate> = {};
     for (const { prop, input, worn, cut } of garments) {
-      const refuse = (reason: string) => motionFailure("motion.soft", "range", spacing,
-        "a spacing above that of every worn garment that keeps its openings and holds", `${prop}: ${reason}`, path);
+      const refuse = (reason: string) => motionFailure(
+        "motion.soft",
+        "range",
+        spacing,
+        "a spacing above that of every worn garment that keeps its openings and holds",
+        `${prop}: ${reason}`,
+        path,
+      );
       const control = Cloth.coarsen(cut, spacing);
       if (!control.success) return refuse(control.errors[0]!.reason);
       const coarse: IReplayInput = {
-        ...input, worn: { ...worn, control: control.value },
+        ...input,
+        worn: { ...worn, control: control.value },
         ...(input.under && { under: inputs.get(input.under.domain.id)! }),
       };
       inputs.set(input.domain.id, coarse);
       const certificate = services.certify(input, coarse);
       if (!certificate.success) return certificate;
-      if (typeof certificate.value === "string") return refuse(certificate.value);
+      if (typeof certificate.value === "string")
+        return refuse(certificate.value);
       certificates[prop] = certificate.value;
     }
     levels.push({
-      id: String(spacing), certificates, performance: () => play(inputs),
-      drift: Math.max(...Object.values(certificates).map(({ drift }) => drift.maximum)),
+      id: String(spacing),
+      certificates,
+      performance: () => play(inputs),
+      drift: Math.max(
+        ...Object.values(certificates).map(({ drift }) => drift.maximum),
+      ),
     });
   }
   return { success: true, value: levels };

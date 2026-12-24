@@ -1,9 +1,9 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
 import type {
-  IAutoMovieMotionFlightLaunch as Launch,
   IAutoMovieMotionFlightReader as Flight,
-  IAutoMovieVector3 as Vector,
   IAutoMovieWorldBounds,
+  IAutoMovieMotionFlightLaunch as Launch,
+  IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
 /**

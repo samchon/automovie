@@ -19,17 +19,31 @@ export function prepareTracePath(
 ): Result<ITracePath, Finding, null> {
   const { action } = row;
   const { path, times, ratios } = props;
-  const clock = new Map(row.instants.map(({ name, filmSecond }) => [name, filmSecond]));
+  const clock = new Map(
+    row.instants.map(({ name, filmSecond }) => [name, filmSecond]),
+  );
   const start: number | undefined = clock.get(props.start);
   const end: number | undefined = clock.get(props.end);
-  if (start === undefined || end === undefined || !(start >= row.entry && end > start && end < Infinity))
+  if (
+    start === undefined ||
+    end === undefined ||
+    !(start >= row.entry &&
+    end > start &&
+    end < Infinity)
+  )
     return motionFailure("motion.trace", "timing", action, "a positive placed trace interval",
       "The trace has no ordered opening and closing instants.", [action, "start", "end"]);
   let touch: ITracePath["touch"];
   if (props.touch) {
     const from: number | undefined = clock.get(props.touch[0]);
     const to: number | undefined = clock.get(props.touch[1]);
-    if (from === undefined || to === undefined || !(start <= from && from <= to && to <= end))
+    if (
+      from === undefined ||
+      to === undefined ||
+      !(start <= from &&
+      from <= to &&
+      to <= end)
+    )
       return motionFailure("motion.trace", "timing", action, "ordered contact instants inside the trace",
         "The surface contact lies outside its stroke or has no placed instant.", [action, "touch"]);
     touch = [from, to];
@@ -69,8 +83,16 @@ export function prepareTracePath(
       if (paced) length += distance;
       segments.push(V.prepareLerp(before, point));
     }
-    const key: number | undefined = times ? clock.get(times[i]!) : ratios ? ratios[i] : length;
-    if (key === undefined || !(key < Infinity && (i === 0 ? key === (times ? start : 0) : key > keys[i - 1]!)))
+    const key: number | undefined = times
+      ? clock.get(times[i]!)
+      : ratios
+        ? ratios[i]
+        : length;
+    if (
+      key === undefined ||
+      !(key < Infinity &&
+      (i === 0 ? key === (times ? start : 0) : key > keys[i - 1]!))
+    )
       return motionFailure("motion.trace", "timing", i, "a strictly increasing vertex clock",
         "The vertex is unplaced or has no travel time.", [action, field, i]);
     keys.push(key);
@@ -82,7 +104,9 @@ export function prepareTracePath(
     keys[0] = start;
     keys[count - 1] = end;
     for (let i: number = 1; i < count; ++i) {
-      if (i < count - 1) keys[i] = start + (end - start) * (paced ? keys[i]! / length : keys[i]!);
+      if (i < count - 1)
+        keys[i] = start + (end -
+        start) * (paced ? keys[i]! / length : keys[i]!);
       if (!(keys[i]! > keys[i - 1]!))
         return motionFailure("motion.trace", "timing", i, "distinct placed vertex times",
           "The placed clock cannot separate these vertices.", [action, field, i]);
@@ -91,7 +115,11 @@ export function prepareTracePath(
 
   // Drake a09e1934 common/trajectories/piecewise_polynomial.cc:790-810,
   // test/piecewise_polynomial_test.cc:458-462 and test/piecewise_trajectory_test.cc:53-80.
-  const segment = Search.prepareSegment(count, (i: number): number => keys[i]!, "next");
+  const segment = Search.prepareSegment(
+    count,
+    (i: number): number => keys[i]!,
+    "next",
+  );
   function at(second: number): Vector {
     const i: number = segment(second);
     const a: number = keys[i]!;

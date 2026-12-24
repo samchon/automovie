@@ -13,7 +13,12 @@ export function bearingHandle(
   // fingers with the handle, leaving the thumb beside the cylinder.
   const surface: Frame = Rigid.prepareCompose(handle)({
     position: { x: along, y: diameter / 2, z: 0 },
-    rotation: { x: Math.SQRT1_2, y: 0, z: along < 0 ? -Math.SQRT1_2 : Math.SQRT1_2, w: 0 },
+    rotation: {
+      x: Math.SQRT1_2,
+      y: 0,
+      z: along < 0 ? -Math.SQRT1_2 : Math.SQRT1_2,
+      w: 0,
+    },
   });
   const wrist: Frame = Rigid.prepareParent(palm)(surface);
   return { wrist, socket: Rigid.prepareCompose(wrist)(grip) };

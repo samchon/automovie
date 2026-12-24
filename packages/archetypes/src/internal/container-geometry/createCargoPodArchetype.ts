@@ -19,9 +19,6 @@ type Dimension = AutoMovieArchetypeCargoPod.Dimension;
 /** Where a corner of the eight-sided shell halfway between its axes lies. */
 const CORNER: number = Math.SQRT1_2 / 2;
 
-/** How far along the hatch's outer facet, from its free edge, its grip stands. */
-const GRIP: number = 0.1;
-
 /**
  * A faceted fictional pod: a hollow shell whose front quarter is a hatch hinged
  * at the right, a flat cap and a socket under its base. A `saved` pod has no
@@ -203,3 +200,6 @@ export function createCargoPodArchetype(
     },
   };
 }
+
+/** How far along the hatch's outer facet, from its free edge, its grip stands. */
+const GRIP: number = 0.1;

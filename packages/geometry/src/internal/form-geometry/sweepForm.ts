@@ -23,11 +23,16 @@ export function sweepForm(
   const first: IAutoMovieSweep.IParameterStation | undefined = props.sweep.stations[0];
   if (!first)
     return refuseGeometry("surface", "A sweep needs a section.", { path: "$input.sweep.stations" });
-  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(props);
+  const counts: ReturnType<typeof countSweepLoopPoints> = countSweepLoopPoints(
+    props,
+  );
   if (!counts.success) return counts;
   const rows: number = props.rows?.length ?? props.sweep.spine.points.length;
   const holes: number = first.holes?.length ?? 0;
-  const width: number = counts.value.reduce((sum: number, count: number): number => sum + count, 0);
+  const width: number = counts.value.reduce(
+    (sum: number, count: number): number => sum + count,
+    0,
+  );
   const walls: number = 6 * width * (rows - 1);
   const ends: number = props.caps === false ? 0 : 2;
   const failure: ReturnType<typeof formCapacityFailure> = formCapacityFailure(

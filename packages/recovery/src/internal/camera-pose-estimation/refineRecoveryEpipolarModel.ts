@@ -33,12 +33,23 @@ export function refineRecoveryEpipolarModel(
   function end(
     refusal: IAutoMovieRecoveryEpipolarModelRefinement.IResult["refusal"],
   ): IAutoMovieRecoveryEpipolarModelRefinement.IResult {
-    return { matrix: fittedMatrix, score, fits, converged: refusal === null, refusal };
+    return {
+      matrix: fittedMatrix,
+      score,
+      fits,
+      converged: refusal === null,
+      refusal,
+    };
   }
-  function pick(points: readonly (readonly [number, number])[]): (readonly [number, number])[] {
-    return score.indices.map((at: number): readonly [number, number] => points[at]!);
+  function pick(
+    points: readonly (readonly [number, number])[],
+  ): (readonly [number, number])[] {
+    return score.indices.map(
+      (at: number): readonly [number, number] => points[at]!,
+    );
   }
-  if (score.indices.length < UNKNOWNS) return end("insufficient-refined-support");
+  if (score.indices.length < UNKNOWNS)
+    return end("insufficient-refined-support");
   const initial: IAutoMovieRecoveryCameraPoseSelection.IResult = selectRecoveryCameraPose(
     matrix,
     pick(firstPoints),
@@ -53,7 +64,11 @@ export function refineRecoveryEpipolarModel(
     translation: initial.translation,
   };
   const seen: Set<string> = new Set();
-  for (let support: string = score.indices.join(); !seen.has(support); support = score.indices.join()) {
+  for (
+    let support: string = score.indices.join();
+    !seen.has(support);
+    support = score.indices.join()
+  ) {
     seen.add(support);
     const fit: IAutoMovieRecoveryCameraPoseRefinement.IResult = refineRecoveryCameraPose(
       pose,
@@ -70,9 +85,11 @@ export function refineRecoveryEpipolarModel(
     );
     fits.push(fit);
     fittedMatrix = fit.fundamental;
-    score = scoreRecoveryEpipolarMatrix(fittedMatrix, firstPoints, secondPoints, policy.maximumSampsonErrorPx);
+    score =
+      scoreRecoveryEpipolarMatrix(fittedMatrix, firstPoints, secondPoints, policy.maximumSampsonErrorPx);
     if (!fit.converged) return end("optimizer-termination");
-    if (score.indices.length < UNKNOWNS) return end("insufficient-refined-support");
+    if (score.indices.length < UNKNOWNS)
+      return end("insufficient-refined-support");
     if (score.indices.join() === support) return end(null);
     pose = { rotation: fit.rotation, translation: fit.translation };
   }

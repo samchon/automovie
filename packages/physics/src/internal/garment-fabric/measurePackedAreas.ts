@@ -9,8 +9,15 @@ import type { IFabricElement } from "./IFabricElement";
  * its own faces, and the yarn law here lets a sheared face lose all of its area at a finite
  * cost. So the face itself keeps that thickness, by the same barrier.
  */
-export function measurePackedAreas(thickness: number, elements: readonly IFabricElement[]): Float64Array {
+export function measurePackedAreas(
+  thickness: number,
+  elements: readonly IFabricElement[],
+): Float64Array {
   // The gradient of a corner's share is one over its height above the opposite edge.
   return Float64Array.from(elements, ({ warp: [a, b], weft: [c, d] }) =>
-    Math.min(1, thickness * Math.max(Math.hypot(a, c), Math.hypot(b, d), Math.hypot(a + b, c + d))));
+    Math.min(
+      1,
+      thickness * Math.max(Math.hypot(a, c), Math.hypot(b, d), Math.hypot(a + b, c + d)),
+    ),
+  );
 }

@@ -16,16 +16,6 @@ import { GLOVE_RULES } from "./GLOVE_RULES";
 import { GLOVE_UNITS } from "./GLOVE_UNITS";
 import { declareGlove } from "./declareGlove";
 
-type Dimension = AutoMovieArchetypeGlove.Dimension;
-type Constraint = IAutoMovieModelConstraint<Dimension>;
-
-/** Every stall ends in a tip past the palm. */
-const reaches = (finger: Dimension): Constraint => ({
-  terms: { [finger]: 1, fingerRoot: -1, tipLength: -1 },
-  minimum: 0,
-  reason: "A finger reaches past the palm by more than its tip.",
-});
-
 /**
  * Declare a fielder's glove or a catcher's mitt, within the baseball rules or
  * free of them.
@@ -166,3 +156,13 @@ export function createGloveArchetype(
     params,
   );
 }
+type Dimension = AutoMovieArchetypeGlove.Dimension;
+
+type Constraint = IAutoMovieModelConstraint<Dimension>;
+
+/** Every stall ends in a tip past the palm. */
+const reaches = (finger: Dimension): Constraint => ({
+  terms: { [finger]: 1, fingerRoot: -1, tipLength: -1 },
+  minimum: 0,
+  reason: "A finger reaches past the palm by more than its tip.",
+});

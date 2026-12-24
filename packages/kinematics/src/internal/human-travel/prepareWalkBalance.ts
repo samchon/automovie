@@ -11,9 +11,6 @@ import type { IPressureSpan } from "../human-gait/IPressureSpan";
 const MIRRORED = 8;
 /** Seconds between two rows of the balance, a quarter of a film frame. */
 const ROW = 1 / 96;
-/** The legs carry a sixth of what the pelvis moves, so two rounds leave a thirtieth of the first error. */
-const ROUNDS = 2;
-
 /**
  * Find how far a walking pelvis must leave its pendulum to press where it should.
  *
@@ -38,7 +35,10 @@ export function prepareWalkBalance(props: {
   const begin: number = spans[0]!.start, end: number = spans.at(-1)!.end;
   const rows: number = Math.max(2, Math.ceil((end - begin) / ROW));
   const step: number = (end - begin) / rows;
-  const times: number[] = Array.from({ length: rows + 1 }, (_, i) => begin + i * step);
+  const times: number[] = Array.from(
+    { length: rows + 1 },
+    (_, i) => begin + i * step,
+  );
   const floor: Vector[] = [];
   const shares: [first: number, last: number][] = [];
   let k = 0;
@@ -51,37 +51,83 @@ export function prepareWalkBalance(props: {
   const offset: Vector[] = times.map(() => ({ x: 0, y: 0, z: 0 }));
   const placed: Vector[] = times.map(pelvis);
   for (let round = 0; round < ROUNDS; ++round) {
-    const masses: Vector[] = times.map((time, i) => centre(time, V.add(placed[i]!, offset[i]!)));
+    const masses: Vector[] = times.map((time, i) =>
+      centre(time, V.add(placed[i]!, offset[i]!)),
+    );
     const stiffness: number[] = masses.map(({ y }, i) => {
-      const rise: number = i === 0 || i === rows ? 0 : (masses[i - 1]!.y - 2 * y + masses[i + 1]!.y) / step / step;
+      const rise: number = i === 0 || i === rows
+        ? 0
+        : (masses[i - 1]!.y - 2 * y + masses[i + 1]!.y) / step / step;
       return step * step * (Gravity.STANDARD + rise) / (y - floor[i]!.y);
     });
     for (const axis of ["x", "z"] as const) {
       const rest: number = masses[0]![axis], stop: number = masses[rows]![axis];
-      const path: number[] = eliminate(stiffness, floor.map((p) => p[axis]), rest, stop);
-      const first: number[] = eliminate(stiffness, shares.map(([share]) => share), 0, 0);
-      const last: number[] = eliminate(stiffness, shares.map(([, share]) => share), 0, 0);
+      const path: number[] = eliminate(
+        stiffness,
+        floor.map((p) => p[axis]),
+        rest,
+        stop,
+      );
+      const first: number[] = eliminate(
+        stiffness,
+        shares.map(([share]) => share),
+        0,
+        0,
+      );
+      const last: number[] = eliminate(
+        stiffness,
+        shares.map(([, share]) => share),
+        0,
+        0,
+      );
       // A resting end leaves its place by half a row of its acceleration.
-      const leave = (ys: readonly number[], p: number): number => ys[1]! - ys[0]! - stiffness[0]! / 2 * (ys[0]! - p);
-      const arrive = (ys: readonly number[], p: number): number => ys[rows - 1]! - ys[rows]! - stiffness[rows]! / 2 * (ys[rows]! - p);
+      const leave = (ys: readonly number[], p: number): number => ys[1]! -
+        ys[0]! -
+        stiffness[0]! / 2 * (ys[0]! -
+        p);
+      const arrive = (ys: readonly number[], p: number): number => ys[rows -
+        1]! -
+        ys[rows]! -
+        stiffness[rows]! / 2 * (ys[rows]! -
+        p);
       const a: number = leave(first, shares[0]![0]), b: number = leave(last, shares[0]![1]), e: number = leave(path, floor[0]![axis]);
       const c: number = arrive(first, shares[rows]![0]), d: number = arrive(last, shares[rows]![1]), f: number = arrive(path, floor[rows]![axis]);
       const scale: number = a * d - b * c;
-      const early: number = (b * f - d * e) / scale, late: number = (c * e - a * f) / scale;
+      const early: number = (b * f -
+        d * e) /
+        scale, late: number = (c * e -
+        a * f) /
+        scale;
       for (let i = 0; i <= rows; ++i)
-        offset[i]![axis] += path[i]! + early * first[i]! + late * last[i]! - masses[i]![axis];
+        offset[i]![axis] +=
+          path[i]! + early * first[i]! + late * last[i]! - masses[i]![axis];
     }
   }
   // Rows mirrored about both ends hold the spline level there, where the body rests.
   const mirror = Math.min(MIRRORED, rows);
-  const mirrored = <T>(values: readonly T[], reflect: (value: T, about: T) => T): T[] => [
-    ...values.slice(1, mirror + 1).reverse().map((value) => reflect(value, values[0]!)), ...values,
-    ...values.slice(-mirror - 1, -1).reverse().map((value) => reflect(value, values.at(-1)!))];
+  const mirrored = <T>(
+    values: readonly T[],
+    reflect: (value: T, about: T) => T,
+  ): T[] => [
+    ...values.slice(1, mirror + 1).reverse().map((value) => reflect(value, values[0]!)),
+    ...values,
+    ...values.slice(-mirror - 1, -1).reverse().map((value) => reflect(value, values.at(-1)!)),
+  ];
   const knots: number[] = mirrored(times, (time, about) => 2 * about - time);
-  const curve = (axis: "x" | "z") => Spline.create(knots, mirrored(offset.map((v) => v[axis]), (value) => value));
+  const curve = (axis: "x" | "z") => Spline.create(
+    knots,
+    mirrored(
+      offset.map((v) => v[axis]),
+      (value) => value,
+    ),
+  );
   const x = curve("x"), z = curve("z");
   const bound = (pick: (...values: number[]) => number): Vector =>
-    ({ x: pick(...offset.map((v) => v.x)), y: 0, z: pick(...offset.map((v) => v.z)) });
+    ({
+      x: pick(...offset.map((v) => v.x)),
+      y: 0,
+      z: pick(...offset.map((v) => v.z)),
+    });
   return {
     least: bound(Math.min), most: bound(Math.max),
     read(second) {
@@ -93,8 +139,16 @@ export function prepareWalkBalance(props: {
   };
 }
 
+/** The legs carry a sixth of what the pelvis moves, so two rounds leave a thirtieth of the first error. */
+const ROUNDS = 2;
+
 /** Solve `y[i-1] - (2 + k[i]) y[i] + y[i+1] = -k[i] p[i]` between two held ends (Thomas 1949). */
-function eliminate(k: readonly number[], p: readonly number[], first: number, last: number): number[] {
+function eliminate(
+  k: readonly number[],
+  p: readonly number[],
+  first: number,
+  last: number,
+): number[] {
   const n: number = k.length - 1;
   const upper: number[] = [0], held: number[] = [first];
   for (let i = 1; i < n; ++i) {

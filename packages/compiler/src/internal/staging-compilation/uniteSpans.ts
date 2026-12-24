@@ -1,5 +1,8 @@
 import { AutoMovieGeometryDependency } from "@automovie/geometry";
-import type { IAutoMovieResolvedPart, IAutoMovieResolvedSpan } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPart,
+  IAutoMovieResolvedSpan,
+} from "@automovie/interface";
 
 /**
  * Make one span of all that touch in time and share an unknown.
@@ -11,13 +14,19 @@ import type { IAutoMovieResolvedPart, IAutoMovieResolvedSpan } from "@automovie/
  * @param spans New spans, then older ones. The numbers of violations belong to one check,
  *   so an older span comes without any.
  */
-export function uniteSpans(spans: readonly IAutoMovieResolvedSpan[]): readonly IAutoMovieResolvedSpan[] {
+export function uniteSpans(
+  spans: readonly IAutoMovieResolvedSpan[],
+): readonly IAutoMovieResolvedSpan[] {
   const links: [number, number][] = [];
   spans.forEach((one, a): void => {
     for (let b: number = 0; b < a; ++b)
-      if (touch(one, spans[b]!) && shareUnknown(one, spans[b]!)) links.push([a, b]);
+      if (touch(one, spans[b]!) && shareUnknown(one, spans[b]!))
+        links.push([a, b]);
   });
-  const group: readonly number[] = AutoMovieGeometryDependency.group(spans.length, links);
+  const group: readonly number[] = AutoMovieGeometryDependency.group(
+    spans.length,
+    links,
+  );
   return spans
     .flatMap((_, slot): readonly IAutoMovieResolvedSpan[] =>
       group[slot] === slot ? [spans.filter((__, other) => group[other] === slot).reduce(unite)] : [],
@@ -26,10 +35,14 @@ export function uniteSpans(spans: readonly IAutoMovieResolvedSpan[]): readonly I
 }
 
 function touch(a: IAutoMovieResolvedSpan, b: IAutoMovieResolvedSpan): boolean {
-  return a.interval.start <= b.interval.end && b.interval.start <= a.interval.end;
+  return a.interval.start <= b.interval.end &&
+    b.interval.start <= a.interval.end;
 }
 
-function shareUnknown(a: IAutoMovieResolvedSpan, b: IAutoMovieResolvedSpan): boolean {
+function shareUnknown(
+  a: IAutoMovieResolvedSpan,
+  b: IAutoMovieResolvedSpan,
+): boolean {
   return a.unknowns.some((one) =>
     b.unknowns.some(
       (other) =>
@@ -39,7 +52,10 @@ function shareUnknown(a: IAutoMovieResolvedSpan, b: IAutoMovieResolvedSpan): boo
   );
 }
 
-function unite(a: IAutoMovieResolvedSpan, b: IAutoMovieResolvedSpan): IAutoMovieResolvedSpan {
+function unite(
+  a: IAutoMovieResolvedSpan,
+  b: IAutoMovieResolvedSpan,
+): IAutoMovieResolvedSpan {
   const wider = (
     one: IAutoMovieResolvedSpan["interval"],
     other: IAutoMovieResolvedSpan["interval"],

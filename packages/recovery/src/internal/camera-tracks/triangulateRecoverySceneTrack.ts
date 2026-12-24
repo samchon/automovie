@@ -12,8 +12,8 @@ import type {
 
 import { evaluateRecoveryScenePoint } from "../camera-scene/evaluateRecoveryScenePoint";
 import { decomposeRecoveryMatrix } from "../least-squares/decomposeRecoveryMatrix";
-import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 import type { RecoverySolverRefusal } from "../operation-results/RecoverySolverRefusal";
+import { readRecoverySolverRefusal } from "../operation-results/readRecoverySolverRefusal";
 
 /** Triangulate a track from observations in already registered views. */
 export function triangulateRecoverySceneTrack(
@@ -63,7 +63,9 @@ export function triangulateRecoverySceneTrack(
   try {
     factors = decomposeRecoveryMatrix(rows, budget.maxSingularSweeps);
   } catch (error: unknown) {
-    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(error);
+    const refusal: RecoverySolverRefusal | null = readRecoverySolverRefusal(
+      error,
+    );
     if (refusal === null) throw error;
     return {
       point: null,

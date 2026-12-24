@@ -7,9 +7,7 @@ import type { IAutoMovieMotionHumanLook } from "../human/authoring/IAutoMovieMot
  *   constraints, follows paths and applies forces. Then those operations over
  *   declared sites replace this operand.
  */
-export interface IAutoMovieMotionHumanPartAim<
-  Instant extends string = string,
-> {
+export interface IAutoMovieMotionHumanPartAim<Instant extends string = string> {
   /** Operation requested by a reached input. */
   readonly type: "aim";
 

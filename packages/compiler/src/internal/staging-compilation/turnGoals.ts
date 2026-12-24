@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IMovement } from "./IMovement";
 import type { ISolvedKnot } from "./ISolvedKnot";
@@ -36,12 +39,18 @@ export function turnGoals(
   let turned: IAutoMovieResolvedPose = pose;
   for (const number of goals) {
     const second: number = heldBefore(timed, number);
-    const known: ISolvedKnot | undefined = solved.find((one) => one.second === second);
+    const known: ISolvedKnot | undefined = solved.find(
+      (one) => one.second === second,
+    );
     const from: IAutoMovieStagingResult<IAutoMovieResolvedPose> =
       known !== undefined
         ? { success: true, value: known.pose }
         : readPose({
-            passes, staging, pieces: movement.pieces, bodies: staging.bodies.keys(), second,
+            passes,
+            staging,
+            pieces: movement.pieces,
+            bodies: staging.bodies.keys(),
+            second,
             side: second === schedule.seconds[0] ? "right" : "left",
           });
     if (!from.success) {
@@ -49,11 +58,22 @@ export function turnGoals(
       continue;
     }
     const open: ITarget["open"] = target.open.map((one) => {
-      const [first, now] = [pose, turned].map(({ bodies }) => bodies.find(({ body }) => body === one.body)!.values);
-      return { ...one, coordinates: one.coordinates.filter((coordinate) => first![coordinate] === now![coordinate]) };
+      const [first, now] = [pose, turned].map(
+        ({ bodies }) => bodies.find(({ body }) => body === one.body)!.values,
+      );
+      return {
+        ...one,
+        coordinates: one.coordinates.filter(
+          (coordinate) => first![coordinate] === now![coordinate],
+        ),
+      };
     });
     const answer: ReturnType<typeof turnsOfTarget> = turnsOfTarget(
-      timed, movement, { second: target.second, statements: [number], open }, from.value, turned,
+      timed,
+      movement,
+      { second: target.second, statements: [number], open },
+      from.value,
+      turned,
     );
     findingsOf(answer).forEach((finding) => passes.tell(finding));
     turned = answer.value;

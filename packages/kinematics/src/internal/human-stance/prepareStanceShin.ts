@@ -1,10 +1,10 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryFilmToleranceOperations as Film,
-  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryPhysics as Geometry,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryJointRomOperations as Rom,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
@@ -26,9 +26,12 @@ import type { IRig } from "../performance/retainedRigs";
 export function prepareStanceShin(rig: IRig, site: string, tucked = false) {
   const knee = rig.sites.get(site);
   if (!knee || !((site === "kneeLeft" && knee.bone === "leftLowerLeg") ||
-      (site === "kneeRight" && knee.bone === "rightLowerLeg"))) return undefined;
+      (site === "kneeRight" &&
+        knee.bone === "rightLowerLeg"))) return undefined;
   const { bone, frame } = knee;
-  const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find((s) => s.bone === bone)?.shapes;
+  const shapes = (rig.geometry ?? rig.segments ?? rig.profile)?.segments.find(
+    (s) => s.bone === bone,
+  )?.shapes;
   if (!shapes?.length) return undefined;
   const cores = shapes.map((shape) => Geometry.modelSolidCore(shape));
   let rotation = frame.rotation;
@@ -39,13 +42,19 @@ export function prepareStanceShin(rig: IRig, site: string, tucked = false) {
     const toes = rig.skeleton?.bones.find((b) => b.bone === side + "Toes");
     const tip = rig.sites.get(side === "left" ? "toeLeft" : "toeRight");
     if (!ankle || !toes || tip?.bone !== toes.bone) return undefined;
-    const toe = Rom.readJointRomConstraint(toes.bone, toes.constraint)?.flexion?.max;
+    const toe = Rom.readJointRomConstraint(
+      toes.bone,
+      toes.constraint,
+    )?.flexion?.max;
     if (toe === undefined) return undefined;
     const pitch = Q.prepareAxisAngle({ x: 1, y: 0, z: 0 });
     // A flat toe puts the ankle h above ground. With the forefoot
     // tucked to its flexion limit, incline the shank from vertical until
     // its nearest rounded vertex touches: dy cos(t) - dz sin(t) = r - h.
-    const foot = V.add(Q.rotateVector(pitch(toe), toes.rest.translation), tip.frame.position);
+    const foot = V.add(
+      Q.rotateVector(pitch(toe), toes.rest.translation),
+      tip.frame.position,
+    );
     let tilt = Math.PI;
     for (const core of cores) for (const centre of core.points) {
       const { y, z } = V.subtract(centre, ankle.rest.translation);
@@ -67,7 +76,9 @@ export function prepareStanceShin(rig: IRig, site: string, tucked = false) {
   let depth = -Infinity;
   for (const [index, shape] of shapes.entries()) {
     const core = cores[index]!;
-    if (!core.points.length || !(core.radius >= 0 && core.radius < Infinity)) return undefined;
+    if (!core.points.length || !(core.radius >= 0 &&
+      core.radius < Infinity))
+      return undefined;
     for (const centre of core.points) {
       const point = V.addScaled(centre, axis, core.radius);
       const extent = V.dot(point, axis);
@@ -78,14 +89,18 @@ export function prepareStanceShin(rig: IRig, site: string, tucked = false) {
     low.push(Geometry.preparePhysicalShapeBoundsLowest(shape));
   }
   const first = points.find((p) => p.depth === depth);
-  if (!first || !Number.isFinite(reach) || !Number.isFinite(depth)) return undefined;
+  if (!first || !Number.isFinite(reach) || !Number.isFinite(depth))
+    return undefined;
   const local = { position: first.point, rotation };
   const relative = Rigid.prepareLocalPoint(local);
   const patch = points.filter((p) => p !== first && depth - p.depth <= Film.FILM_REFINEMENT)
     .map(({ point }) => relative(point));
   const parent = Rigid.prepareParent(local);
   return {
-    bone, reach, patch, flexion,
+    bone,
+    reach,
+    patch,
+    flexion,
     read(bones: Bones): Frame {
       return Rigid.prepareCompose(Rigid.bone(bones[Index[bone]]!))(local);
     },

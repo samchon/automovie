@@ -8,12 +8,6 @@ import type { IFirearmMechanism } from "./IFirearmMechanism";
 import { declareFlintlock } from "./declareFlintlock";
 import { declareOpenBarrel } from "./declareOpenBarrel";
 
-type Dimension = AutoMovieArchetypeLongGun.Dimension;
-type Quantity =
-  | number
-  | IAutoMovieModelDeclaration.IQuantity<Dimension>
-  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;
-
 /**
  * A musket's flintlock, its ramrod in four open pipes under the barrel, its head
  * at the muzzle, and the bayonet's seat over the muzzle, with the stud on the
@@ -139,3 +133,9 @@ export function declareMusketAction(
     ],
   };
 }
+type Dimension = AutoMovieArchetypeLongGun.Dimension;
+
+type Quantity =
+  | number
+  | IAutoMovieModelDeclaration.IQuantity<Dimension>
+  | IAutoMovieModelDeclaration.IArithmetic<Dimension>;

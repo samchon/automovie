@@ -1,4 +1,8 @@
-import { AutoMovieGeometryMath, AutoMovieGeometryOutwardIntervalOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryMath,
+  AutoMovieGeometryOutwardIntervalOperations,
+  AutoMovieGeometryVector3,
+} from "@automovie/geometry";
 import type { IAutoMovieVector3 } from "@automovie/interface";
 
 import type { IEnclosed } from "./IEnclosed";
@@ -14,8 +18,6 @@ import { pointAxisControls } from "./pointAxisControls";
 import { rateControls } from "./rateControls";
 import { speedRange } from "./speedRange";
 import { squareRange } from "./squareRange";
-
-type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;
 
 /**
  * Enclose the angle in space between an axis of the first frame and one of the second, or
@@ -34,29 +36,53 @@ export function encloseAngle(
   const { cross, dot, length } = AutoMovieGeometryVector3;
   const from: IAutoMovieVector3 = pointAxis(span.begin.axes, axisB);
   const to: IAutoMovieVector3 = pointAxis(span.end.axes, axisB);
-  const angleOf = (d: IAutoMovieVector3): number => AutoMovieGeometryMath.atan2(length(cross(axisA, d)), dot(axisA, d));
-  const axis: readonly (readonly number[])[] = pointAxisControls(span.axes, axisB);
+  const angleOf = (d: IAutoMovieVector3): number => AutoMovieGeometryMath.atan2(
+    length(cross(axisA, d)),
+    dot(axisA, d),
+  );
+  const axis: readonly (readonly number[])[] = pointAxisControls(
+    span.axes,
+    axisB,
+  );
   const along: readonly number[] = mixControls(axis, axisA);
-  const cosine: Range = commonRange(cubicControlRange(along, seconds, 0, e0), [-1, 1]);
-  const sine: Range = commonRange(lengthRange(crossControls(axisA, axis), e0), [0, 1]);
+  const cosine: Range = commonRange(
+    cubicControlRange(along, seconds, 0, e0),
+    [-1, 1],
+  );
+  const sine: Range = commonRange(
+    lengthRange(crossControls(axisA, axis), e0),
+    [0, 1],
+  );
   const first: number = angleOf(from);
   const last: number = angleOf(to);
-  const angle: Range = commonRange(angleRange(cosine, sine), speedRange(first, last, span.turning * seconds));
+  const angle: Range = commonRange(
+    angleRange(cosine, sine),
+    speedRange(first, last, span.turning * seconds),
+  );
   if (order === 0) return { least: angle[0], most: angle[1], first, last };
   if (sine[0] <= 0) return null;
 
   const { divideOutwardIntervals, addOutwardIntervals, multiplyOutwardIntervals } = AutoMovieGeometryOutwardIntervalOperations;
   const against: IAutoMovieVector3 = { x: -axisA.x, y: -axisA.y, z: -axisA.z };
   const rate: Range = commonRange(
-    divideOutwardIntervals(cubicControlRange(mixControls(axis, against), seconds, 1, e1), sine),
+    divideOutwardIntervals(
+      cubicControlRange(mixControls(axis, against), seconds, 1, e1),
+      sine,
+    ),
     [-span.turning, span.turning],
   );
-  const rateFrom: number = dot(against, pointAxis(span.begin.axesRate, axisB)) / length(cross(axisA, from));
-  const rateTo: number = dot(against, pointAxis(span.end.axesRate, axisB)) / length(cross(axisA, to));
-  if (order === 1) return { least: rate[0], most: rate[1], first: rateFrom, last: rateTo };
+  const rateFrom: number = dot(against, pointAxis(span.begin.axesRate, axisB)) /
+    length(cross(axisA, from));
+  const rateTo: number = dot(against, pointAxis(span.end.axesRate, axisB)) /
+    length(cross(axisA, to));
+  if (order === 1)
+    return { least: rate[0], most: rate[1], first: rateFrom, last: rateTo };
 
   // u'' = (-a . d'' - cos u u'^2) / sin u
-  const bend: readonly number[] = rateControls(rateControls([mixControls(axis, against)], seconds), seconds)[0]!;
+  const bend: readonly number[] = rateControls(
+    rateControls([mixControls(axis, against)], seconds),
+    seconds,
+  )[0]!;
   const [least, most] = divideOutwardIntervals(
     addOutwardIntervals(
       cubicControlRange(mixControls(axis, against), seconds, 2, e2),
@@ -71,3 +97,5 @@ export function encloseAngle(
     last: (bend[1]! - dot(axisA, to) * rateTo * rateTo) / length(cross(axisA, to)),
   };
 }
+
+type Range = AutoMovieGeometryOutwardIntervalOperations.IOutwardInterval;

@@ -1,4 +1,7 @@
-import type { IAutoMovieModelDraw, IAutoMovieModelOption } from "@automovie/interface";
+import type {
+  IAutoMovieModelDraw,
+  IAutoMovieModelOption,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeElevator } from "../../models/architecture/building/AutoMovieArchetypeElevator";
 import { authoredLimits } from "../authored-measures/authoredLimits";
@@ -10,9 +13,6 @@ import { ELEVATOR_DOORS } from "./ELEVATOR_DOORS";
 import { ELEVATOR_REFERENCE } from "./ELEVATOR_REFERENCE";
 import { ELEVATOR_UNITS } from "./ELEVATOR_UNITS";
 
-type Dimension = AutoMovieArchetypeElevator.Dimension;
-type Doorways = Readonly<Record<string, IAutoMovieModelOption<Dimension>>>;
-
 /**
  * The lift's sizes. The two heights are a pair the maker lists, chosen by name or by
  * the seed, unless the author states both.
@@ -21,10 +21,16 @@ export function drawElevator(
   params: AutoMovieArchetypeElevator.IParams,
   seed?: number,
 ): IAutoMovieModelDraw<Dimension> {
-  const published = statedOrPublished<Dimension>(ELEVATOR_BANDS, ELEVATOR_UNITS, params);
+  const published = statedOrPublished<Dimension>(
+    ELEVATOR_BANDS,
+    ELEVATOR_UNITS,
+    params,
+  );
   const { heights, car, doorway } = params;
   // A maker's car named beside the author's own heights is reported for its figures.
-  const own = heights !== undefined && car === undefined && doorway === undefined;
+  const own = heights !== undefined &&
+    car === undefined &&
+    doorway === undefined;
   return withReference<Dimension>(
     {
       family: "elevator",
@@ -66,15 +72,27 @@ export function drawElevator(
     ELEVATOR_REFERENCE,
   );
 }
+type Dimension = AutoMovieArchetypeElevator.Dimension;
+
+type Doorways = Readonly<Record<string, IAutoMovieModelOption<Dimension>>>;
 
 /** The maker's cars, each with the doorways whose header it leaves space for. */
 function listCars(
   doorway: AutoMovieArchetypeElevator.Height | undefined,
 ): Record<string, IAutoMovieModelOption<Dimension>> {
   const low: Doorways = { "2000": { figures: ELEVATOR_DOORS["2000"]! } };
-  const medium: Doorways = { ...low, "2100": { figures: ELEVATOR_DOORS["2100"]! } };
-  const tall: Doorways = { ...medium, "2200": { figures: ELEVATOR_DOORS["2200"]! } };
-  const high: Doorways = { ...tall, "2300": { figures: ELEVATOR_DOORS["2300"]! } };
+  const medium: Doorways = {
+    ...low,
+    "2100": { figures: ELEVATOR_DOORS["2100"]! },
+  };
+  const tall: Doorways = {
+    ...medium,
+    "2200": { figures: ELEVATOR_DOORS["2200"]! },
+  };
+  const high: Doorways = {
+    ...tall,
+    "2300": { figures: ELEVATOR_DOORS["2300"]! },
+  };
   const car = (height: AutoMovieArchetypeElevator.Height, options: Doorways) => ({
     figures: ELEVATOR_CARS[height]!,
     choices: { doorway: { value: doorway, options } },

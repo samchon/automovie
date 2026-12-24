@@ -1,9 +1,9 @@
 import type {
   IAutoMovieCompilerQueryContext as Context,
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieMotionHumanPosturalMood as Mood,
   IAutoMovieMotionInterval,
   IAutoMovieResult,
+  IAutoMovieMotionHumanPosturalMood as Mood,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { ISpokenLine } from "../human-speech/ISpokenLine";
@@ -24,8 +24,6 @@ import { preparePosturalMood } from "./preparePosturalMood";
 import { prepareSpeechCadence } from "./prepareSpeechCadence";
 import { scheduleSpokenBreaths } from "./scheduleSpokenBreaths";
 
-type Prepared = IAutoMovieResult<IHumanLayer | null, Registry.IRelative<string>, null>;
-
 /**
  * Prepare what a performer's carriage and layers add to the body, in the order
  * of the layers. The blinks of an `eyes` layer, the brows of a `speechCadence`
@@ -35,37 +33,71 @@ export function prepareHumanLayers(
   { performer, seed, mood, layers, lines = [], led, seen, interval }: prepareHumanLayers.IProps,
 ): IAutoMovieResult<readonly IHumanLayer[], Registry.IRelative<string>, null> {
   const own = { performer, seed, interval };
-  const cadences: readonly ILayerSpan[] = layers.filter(({ layer }) => layer.type === "speechCadence");
+  const cadences: readonly ILayerSpan[] = layers.filter(
+    ({ layer }) => layer.type === "speechCadence",
+  );
   for (const [i, { index, start, end }] of cadences.entries())
-    if (cadences.slice(0, i).some((other) => start < other.end && other.start < end))
+    if (
+      cadences.slice(0, i).some((other) => start < other.end && other.start < end)
+    )
       return motionFailure("motion.layer", "conflict", index, "one cadence of speech at a time",
         `Two layers of ${performer} follow the same speech.`, ["performers", performer, "layers", index]);
 
   // A line that leads the breath leads it in every layer that breathes.
-  const taken: readonly ISpokenBreath[] = cadences.length ? scheduleSpokenBreaths(spokenPhrases(lines), (second) =>
+  const taken: readonly ISpokenBreath[] = cadences.length ? scheduleSpokenBreaths(spokenPhrases(lines), (
+    second,
+  ) =>
     Math.max(1, ...layers.map(({ layer, start, end }) => layer.type === "breath" && second >= start && second <= end
       ? breathDemand(layer.exertion ?? [], second).depth : 1))) : [];
   function breaths(span: ILayerSpan): readonly ISpokenBreath[] {
     return span.layer.type === "speechCadence" && span.layer.breathCoupling
-      ? taken.filter((breath) => holdsWhole(span, interval, breath)) : [];
+      ? taken.filter((breath) => holdsWhole(span, interval, breath))
+      : [];
   }
-  const spoken: readonly ISpokenBreath[] = cadences.flatMap(breaths).sort((a, b) => a.start - b.start);
+  const spoken: readonly ISpokenBreath[] = cadences.flatMap(breaths).sort(
+    (a, b) => a.start - b.start,
+  );
   function prepare(span: ILayerSpan): Prepared {
     const { layer } = span;
     switch (layer.type) {
-      case "affect": return prepareAffect({ ...own, span: { ...span, layer } });
-      case "breath": return prepareBreath({ ...own, spoken, span: { ...span, layer } });
-      case "eyes": return prepareFixation({ ...own, led, seen, span: { ...span, layer } });
-      case "idle": return prepareIdle({ ...own, span: { ...span, layer } });
-      case "posturalMood": return preparePosturalMood({ performer, interval, span, mood: layer.mood });
-      case "speechCadence": return { success: true, value:
+      case "affect":
+        return prepareAffect({ ...own, span: { ...span, layer } });
+      case "breath":
+        return prepareBreath({
+          ...own,
+          spoken,
+          span: { ...span, layer },
+        });
+      case "eyes":
+        return prepareFixation({
+          ...own,
+          led,
+          seen,
+          span: { ...span, layer },
+        });
+      case "idle":
+        return prepareIdle({ ...own, span: { ...span, layer } });
+      case "posturalMood":
+        return preparePosturalMood({
+          performer,
+          interval,
+          span,
+          mood: layer.mood,
+        });
+      case "speechCadence":
+        return { success: true, value:
         prepareSpeechCadence({ performer, interval, lines, breaths: breaths(span), span: { ...span, layer } }) };
     }
   }
 
   const prepared: IHumanLayer[] = [];
   if (mood) {
-    const worn: Prepared = preparePosturalMood({ performer, interval, mood, span: { index: 0, ...interval, fade: 0 } });
+    const worn: Prepared = preparePosturalMood({
+      performer,
+      interval,
+      mood,
+      span: { index: 0, ...interval, fade: 0 },
+    });
     if (!worn.success) return worn;
     if (worn.value) prepared.push(worn.value);
   }
@@ -97,3 +129,5 @@ export namespace prepareHumanLayers {
     readonly interval: IAutoMovieMotionInterval;
   }
 }
+
+type Prepared = IAutoMovieResult<IHumanLayer | null, Registry.IRelative<string>, null>;

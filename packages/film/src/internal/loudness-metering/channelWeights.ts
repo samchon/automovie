@@ -12,10 +12,15 @@ import type { IAutoMovieSoundLayout } from "@automovie/interface";
 export function channelWeights(
   channels: number | readonly IAutoMovieSoundLayout.ISpeaker[],
 ): number[] {
-  if (typeof channels === "number") return Array.from({ length: channels }, (): number => 1);
-  return channels.map(({ azimuthDegrees, elevationDegrees, lowFrequencyEffects }): number => {
-    if (lowFrequencyEffects) return 0;
-    const aside: number = Math.abs(azimuthDegrees);
-    return Math.abs(elevationDegrees ?? 0) < 30 && aside >= 60 && aside <= 120 ? 1.41 : 1;
-  });
+  if (typeof channels === "number")
+    return Array.from({ length: channels }, (): number => 1);
+  return channels.map(
+    ({ azimuthDegrees, elevationDegrees, lowFrequencyEffects }): number => {
+      if (lowFrequencyEffects) return 0;
+      const aside: number = Math.abs(azimuthDegrees);
+      return Math.abs(elevationDegrees ?? 0) < 30 && aside >= 60 && aside <= 120
+        ? 1.41
+        : 1;
+    },
+  );
 }

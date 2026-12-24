@@ -65,7 +65,9 @@ export function prepareSkinKeySolver({
   let turned: Float64Array | undefined;
   return { solve, shade };
 
-  function solve({ bones, helpers: joints, driven, resolved }: ISkinKeyRequest): ISkinSurface {
+  function solve(
+    { bones, helpers: joints, driven, resolved }: ISkinKeyRequest,
+  ): ISkinSurface {
     // The rest pose keeps the rest shape to the bit.
     const offsets: Float64Array | undefined =
       correct === undefined || sameResolvedBones(rest, bones)
@@ -104,7 +106,9 @@ export function prepareSkinKeySolver({
   }
 
   /** Round the displacements in the correctives' reach to steps of the largest. */
-  function pack(offsets: Float64Array | undefined): Pick<ISkinSurface, "corrected" | "unit"> {
+  function pack(
+    offsets: Float64Array | undefined,
+  ): Pick<ISkinSurface, "corrected" | "unit"> {
     const corrected: Int16Array = new Int16Array(3 * reach.length);
     if (offsets === undefined) return { corrected, unit: 0 };
     let most: number = 0;
@@ -115,7 +119,9 @@ export function prepareSkinKeySolver({
     if (unit !== 0)
       for (let i: number = 0; i < reach.length; ++i)
         for (let k: number = 0; k < 3; ++k)
-          corrected[3 * i + k] = Math.round(stepOf(offsets, 3 * reach[i]! + k) / unit);
+          corrected[3 * i +
+            k] =
+            Math.round(stepOf(offsets, 3 * reach[i]! + k) / unit);
     return { corrected, unit };
   }
 
@@ -128,7 +134,10 @@ export function prepareSkinKeySolver({
     const { moved }: IAutoMovieMeshSkinCorrectives = correctives!;
     const out: Float64Array = new Float64Array(3 * moved.length);
     for (let i: number = 0; i < moved.length; ++i)
-      for (let k: number = 0; k < 3; ++k) out[3 * i + k] = offsets[3 * moved[i]! + k]!;
+      for (let k: number = 0; k < 3; ++k)
+        out[3 * i +
+        k] = offsets[3 * moved[i]! +
+        k]!;
     return out;
   }
 
@@ -143,7 +152,10 @@ export function prepareSkinKeySolver({
       spread ??= new Float64Array(positions.length);
       turned ??= new Float64Array(positions.length);
       for (let i: number = 0; i < moved.length; ++i)
-        for (let k: number = 0; k < 3; ++k) spread[3 * moved[i]! + k] = offsets[3 * i + k]!;
+        for (let k: number = 0; k < 3; ++k)
+          spread[3 * moved[i]! +
+          k] = offsets[3 * i +
+          k]!;
       for (let i: number = 0; i < reach.length; ++i)
         for (let at: number = 3 * reach[i]!, k: number = at; k < at + 3; ++k)
           turned[k] = shading[k]!;

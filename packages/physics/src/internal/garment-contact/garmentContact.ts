@@ -25,8 +25,7 @@ export function garmentContact(
     errors.push(...refuseGeometry("mesh", reason, { path }).errors);
   }
   for (const field of ["clearance", "selfClearance", "activation"] as const)
-    if (trial[field] < 0)
-      reject(field, "Expected a nonnegative distance.");
+    if (trial[field] < 0) reject(field, "Expected a nonnegative distance.");
   if (timeTolerance <= 0 || timeTolerance > 1)
     reject("timeTolerance", "Invalid time fraction.");
   if (!Number.isSafeInteger(budget) || budget <= 0)
@@ -94,7 +93,9 @@ export function garmentContact(
   const { sewn } = trial;
   /** Whether a corner of one face is, or will be sewn to, a corner of another. */
   const shares = (v: number, face: readonly number[]): boolean =>
-    face.some((w: number): boolean => w === v || (sewn !== undefined && sewn[w] === sewn[v]));
+    face.some(
+      (w: number): boolean => w === v || (sewn !== undefined && sewn[w] === sewn[v]),
+    );
   function inspect(bank: number[][], self: boolean): void {
     const margin: number = (self ? selfClearance : clearance) + activation + guard +
       cloth.deviation + (self ? cloth : wearer!).deviation;
@@ -122,7 +123,9 @@ export function garmentContact(
           }
           // Faces whose corners will all be sewn together keep no pair; a face
           // repeated with the same corners is still measured whole.
-          if (freeA.length || freeB.length || a.some((v: number): boolean => !b.includes(v)))
+          if (
+            freeA.length || freeB.length || a.some((v: number): boolean => !b.includes(v))
+          )
             return;
         }
         report = boundGarmentPair(trial, moment, a, b, i, j, self, guard, report);

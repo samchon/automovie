@@ -1,13 +1,13 @@
 import { FILM_BEARING as internalFILM_BEARING } from "../internal/film-tolerance/FILM_BEARING";
 import { FILM_JUMP as internalFILM_JUMP } from "../internal/film-tolerance/FILM_JUMP";
 import { FILM_RANGE as internalFILM_RANGE } from "../internal/film-tolerance/FILM_RANGE";
+import { FILM_REFINEMENT as internalFILM_REFINEMENT } from "../internal/film-tolerance/FILM_REFINEMENT";
+import { FILM_REFINEMENT_ANGLE as internalFILM_REFINEMENT_ANGLE } from "../internal/film-tolerance/FILM_REFINEMENT_ANGLE";
 import { FILM_RIGID as internalFILM_RIGID } from "../internal/film-tolerance/FILM_RIGID";
 import { FILM_SELF as internalFILM_SELF } from "../internal/film-tolerance/FILM_SELF";
 import { FILM_SITE as internalFILM_SITE } from "../internal/film-tolerance/FILM_SITE";
 import { FILM_SITE_ATTITUDE as internalFILM_SITE_ATTITUDE } from "../internal/film-tolerance/FILM_SITE_ATTITUDE";
 import { FILM_SLIP as internalFILM_SLIP } from "../internal/film-tolerance/FILM_SLIP";
-import { FILM_REFINEMENT as internalFILM_REFINEMENT } from "../internal/film-tolerance/FILM_REFINEMENT";
-import { FILM_REFINEMENT_ANGLE as internalFILM_REFINEMENT_ANGLE } from "../internal/film-tolerance/FILM_REFINEMENT_ANGLE";
 
 /** Shared film tolerance operations. */
 export namespace AutoMovieGeometryFilmToleranceOperations {

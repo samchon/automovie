@@ -73,12 +73,18 @@ export async function capturePreparedSession(
       > = render.AutoMovieRenderVideo.frameRate(fps);
       if (!rate.success) return rate;
       warnings.push(...(rate.warnings ?? []));
-      const frameRate: IAutoMovieProductionFrameRate = session.subject.schedule?.rate ?? rate.value;
+      const frameRate: IAutoMovieProductionFrameRate = session.subject.schedule?.rate ??
+        rate.value;
       let totalFrames: number;
-      if (session.subject.schedule) totalFrames = session.subject.schedule.frames.length;
+      if (session.subject.schedule)
+        totalFrames = session.subject.schedule.frames.length;
       else {
-        const compiler: AutoMovieCompiler = (host.compiler ??= new AutoMovieCompiler());
-        const count = compiler.film.clock.frameCount(durationSeconds, frameRate);
+        const compiler: AutoMovieCompiler = (host.compiler ??=
+          new AutoMovieCompiler());
+        const count = compiler.film.clock.frameCount(
+          durationSeconds,
+          frameRate,
+        );
         if (!count.success)
           return {
             success: false, value: null, warnings,

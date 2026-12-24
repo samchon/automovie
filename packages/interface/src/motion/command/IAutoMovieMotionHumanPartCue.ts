@@ -6,9 +6,7 @@
  *   constraints, follows paths and applies forces. Then those operations over
  *   declared sites replace this operand.
  */
-export interface IAutoMovieMotionHumanPartCue<
-  Instant extends string = string,
-> {
+export interface IAutoMovieMotionHumanPartCue<Instant extends string = string> {
   /** The operation that produces the part. */
   readonly type: "cue";
 

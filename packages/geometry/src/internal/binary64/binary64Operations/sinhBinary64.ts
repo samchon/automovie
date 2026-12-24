@@ -1,8 +1,5 @@
 import { expBinary64 } from "./expBinary64";
 
-/** From here on the exponential itself overflows before the result does. */
-const GREAT: number = 709;
-
 /**
  * Evaluate the hyperbolic sine of a number identically on every IEEE 754 binary64 host.
  *
@@ -15,10 +12,20 @@ export function sinhBinary64(x: number): number {
   if (size < 1) {
     const square: number = x * x;
     let sum: number = 1;
-    for (let k: number = 9; k >= 1; --k) sum = 1 + (square / (2 * k * (2 * k + 1))) * sum;
+    for (let k: number = 9; k >= 1; --k)
+      sum = 1 + (square /
+      (2 *
+      k *
+      (2 * k +
+      1))) * sum;
     return x * sum;
   }
   const half: number = size > GREAT ? expBinary64(size / 2) : 0;
-  const value: number = half ? (half / 2) * half : (expBinary64(size) - expBinary64(-size)) / 2;
+  const value: number = half
+    ? (half / 2) * half
+    : (expBinary64(size) - expBinary64(-size)) / 2;
   return x < 0 ? -value : value;
 }
+
+/** From here on the exponential itself overflows before the result does. */
+const GREAT: number = 709;

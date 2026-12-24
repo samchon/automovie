@@ -109,14 +109,19 @@ export function prepareImplicitRegions(
     regions.map((): (Float64Array | null | undefined)[] => []);
   /** Half the distance of each listed vertex from the seam, in the list's order. */
   function seamOf(self: number, r: number): Float64Array | null {
-    const distances: ReadonlyMap<number, number> | null = index.geodesicToPartner(self, r);
+    const distances: ReadonlyMap<number, number> | null = index.geodesicToPartner(
+      self,
+      r,
+    );
     if (distances === null) return null;
     if (order === undefined) {
       order = new Int32Array(input.vertexRegions.length);
       for (const list of lists)
         for (let i: number = 0; i < list.length; ++i) order[list[i]!] = i;
     }
-    const seam: Float64Array = new Float64Array(lists[self]!.length).fill(Infinity);
+    const seam: Float64Array = new Float64Array(lists[self]!.length).fill(
+      Infinity,
+    );
     for (const [v, distance] of distances) seam[order[v]!] = 0.5 * distance;
     return seam;
   }
@@ -128,10 +133,15 @@ export function prepareImplicitRegions(
   // meets few vertices, so each is measured when one first asks. The grids hold
   // their own copies of the fields from here on.
   const grids: (ReturnType<IImplicitRegionIndex["gridOf"]> | null)[] = partners.map(
-    (by: number[], r: number): ReturnType<IImplicitRegionIndex["gridOf"]> | null =>
+    (
+      by: number[],
+      r: number,
+    ): ReturnType<IImplicitRegionIndex["gridOf"]> | null =>
       by.length === 0 ? null : index.gridOf(r),
   );
-  const restExcess: Float64Array = new Float64Array(input.vertexRegions.length).fill(NaN);
+  const restExcess: Float64Array = new Float64Array(input.vertexRegions.length).fill(
+    NaN,
+  );
   function restExcessOf(self: number, v: number): number {
     let excess: number = restExcess[v]!;
     if (!Number.isNaN(excess)) return excess;
@@ -139,8 +149,7 @@ export function prepareImplicitRegions(
     const y: number = input.restPositions[3 * v + 1]!;
     const z: number = input.restPositions[3 * v + 2]!;
     let peak: number = 0;
-    for (const r of partners[self]!)
-      peak = Math.max(peak, grids[r]!(x, y, z));
+    for (const r of partners[self]!) peak = Math.max(peak, grids[r]!(x, y, z));
     excess = peak - grids[self]!(x, y, z);
     restExcess[v] = excess;
     return excess;
@@ -603,9 +612,18 @@ export function prepareImplicitRegions(
         const rx: number = rest.worldPosition.x;
         const ry: number = rest.worldPosition.y;
         const rz: number = rest.worldPosition.z;
-        const sx: number = posed.worldPosition.x - (m0 * rx + m1 * ry + m2 * rz);
-        const sy: number = posed.worldPosition.y - (m3 * rx + m4 * ry + m5 * rz);
-        const sz: number = posed.worldPosition.z - (m6 * rx + m7 * ry + m8 * rz);
+        const sx: number = posed.worldPosition.x -
+          (m0 * rx +
+          m1 * ry +
+          m2 * rz);
+        const sy: number = posed.worldPosition.y -
+          (m3 * rx +
+          m4 * ry +
+          m5 * rz);
+        const sz: number = posed.worldPosition.z -
+          (m6 * rx +
+          m7 * ry +
+          m8 * rz);
         shifts[3 * r] = sx;
         shifts[3 * r + 1] = sy;
         shifts[3 * r + 2] = sz;
@@ -723,7 +741,8 @@ export function prepareImplicitRegions(
           seams[self]!;
         const list: Int32Array = lists[self]!;
         const tree: IRegionClusters =
-          clusters[self] ??= clusterRegionMembers(input.restPositions, list, CLUSTER_LIMIT);
+          clusters[self] ??=
+            clusterRegionMembers(input.restPositions, list, CLUSTER_LIMIT);
         meetFields(self, tree, positions);
         const { leafOf } = tree;
         const against: readonly number[] = candidates[self]!;
@@ -736,7 +755,8 @@ export function prepareImplicitRegions(
           const z0: number = positions[3 * v + 2]!;
           let count: number = 0;
           for (let i: number = 0; i < against.length; ++i)
-            if (contains(posedBounds, 6 * against[i]!, x0, y0, z0)) by[count++] = against[i]!;
+            if (contains(posedBounds, 6 * against[i]!, x0, y0, z0))
+              by[count++] = against[i]!;
           if (count === 0) continue;
           // Fast implicit pre-check before touching posed surface BVHs.
           const d0: number = excess(self, by, count, x0, y0, z0, slopeOf);
@@ -792,7 +812,9 @@ export function prepareImplicitRegions(
                 ? fieldDistance(slopeOf[3]!, fx, fy, fz)
                 : fieldDistance(
                     fieldAt(r, x0, y0, z0, other),
-                    other[0]!, other[1]!, other[2]!,
+                    other[0]!,
+                    other[1]!,
+                    other[2]!,
                   );
               fieldDepth = distance < clearance
                 ? Math.min(clearance, restFieldOf(v, r)) - distance
@@ -831,7 +853,8 @@ export function prepareImplicitRegions(
             }
             const pbdDepth: number =
               Math.min(clearance, restDistanceOf(v, r)) - signed;
-            if (rim) depthsIn(depthByPartner, r).set(v, Math.min(pbdDepth, fieldDepth));
+            if (rim)
+              depthsIn(depthByPartner, r).set(v, Math.min(pbdDepth, fieldDepth));
             if (pbdDepth <= 0) {
               if (rim) hasRim = true;
               continue;
@@ -891,7 +914,8 @@ export function prepareImplicitRegions(
                   if (depth === undefined) continue;
                   const entry = activeEntries[entryByVert.get(w)!]!;
                   if (Number.isNaN(depth)) {
-                    depth = depthOf(w, r, entry.x0, entry.y0, entry.z0, positions);
+                    depth =
+                      depthOf(w, r, entry.x0, entry.y0, entry.z0, positions);
                     depths.set(w, depth);
                   }
                   const edgeBudget: number = peak + Math.min(0, depth);
@@ -932,7 +956,15 @@ export function prepareImplicitRegions(
               entry.invaders[0] === entry.initialRegion;
             const d: number = initial
               ? entry.initialExcess
-              : excess(self, entry.invaders, entry.invaders.length, x, y, z, slopeOf);
+              : excess(
+                  self,
+                  entry.invaders,
+                  entry.invaders.length,
+                  x,
+                  y,
+                  z,
+                  slopeOf,
+                );
             const gx: number = initial ? entry.gx : slopeOf[0]!;
             const gy: number = initial ? entry.gy : slopeOf[1]!;
             const gz: number = initial ? entry.gz : slopeOf[2]!;
@@ -1008,7 +1040,9 @@ export function prepareImplicitRegions(
       if (!surface.open) return depth;
       const distance: number = fieldDistance(
         fieldAt(r, x, y, z, other),
-        other[0]!, other[1]!, other[2]!,
+        other[0]!,
+        other[1]!,
+        other[2]!,
       );
       return Math.min(depth, Math.min(clearance, restFieldOf(v, r)) - distance);
     }

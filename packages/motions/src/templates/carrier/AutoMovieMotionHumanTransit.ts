@@ -17,8 +17,8 @@ import type { IRideMove } from "../../internal/transit/IRideMove";
 import { RIDE_MOVES } from "../../internal/transit/RIDE_MOVES";
 import { movedLoad } from "../../internal/transit/movedLoad";
 import { passage } from "../../internal/transit/passage";
-import { drivenBeat } from "../../internal/work/drivenBeat";
 import type { IWorkBeat } from "../../internal/work/IWorkBeat";
+import { drivenBeat } from "../../internal/work/drivenBeat";
 import { pressedBeat } from "../../internal/work/pressedBeat";
 import { workPlay } from "../../internal/work/workPlay";
 import { AutoMovieMotionHumanCustody as Custody } from "../../primitives/human/authoring/custody/AutoMovieMotionHumanCustody";
@@ -33,7 +33,11 @@ type Operand = IAutoMovieMotionHumanOperand<string>;
 type Phase = IAutoMovieMotionHumanPhases.IPhase<string>;
 
 const WORLD: IAutoMovieMotionFrameTarget = {
-  type: "world", transform: { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+  type: "world",
+  transform: {
+    position: { x: 0, y: 0, z: 0 },
+    rotation: { x: 0, y: 0, z: 0, w: 1 },
+  },
 };
 
 /** Passengers and their luggage: in and out of a vehicle, standing in it, and a wheeled suitcase. */
@@ -176,89 +180,32 @@ export namespace AutoMovieMotionHumanTransit {
    * @param props The kind of vehicle, the places of the feet and what the hands do.
    * @returns The play. It ends on the last places of the feet.
    */
-  export function boardAndAlightTransit(props: IPassage): IAutoMovieMotionHumanPlay {
+  export function boardAndAlightTransit(
+    props: IPassage,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.vehicleType) {
       case "bus": {
         const { fare } = props;
-        return passed(props, fare === undefined ? [] : [{
-          after: fare.after, seconds: fare.reach, timed: [{ name: "tapped", length: fare.dwell }],
-        }], (way) => fare === undefined ? [] : [tapped(fare, way, props.steps.length)]);
+        return passed(
+          props,
+          fare === undefined
+            ? []
+            : [
+                {
+                  after: fare.after,
+                  seconds: fare.reach,
+                  timed: [{ name: "tapped", length: fare.dwell }],
+                },
+              ],
+          (way) =>
+            fare === undefined ? [] : [tapped(fare, way, props.steps.length)],
+        );
       }
       case "rail":
         return passed(props, [], () => []);
       case "elevator":
         return lifted(props);
     }
-  }
-
-  function passed(
-    props: IWay, stops: readonly passage.IStop[], more: (way: passage.IPassage) => readonly Operand[],
-  ): IAutoMovieMotionHumanPlay {
-    const way: passage.IPassage = passage({ name: "step", steps: props.steps, stops, seconds: props.seconds }, "start");
-    return stepped(props, way, [{ phases: way.phases, operations: [...accompanied(props, way), ...more(way)] }]);
-  }
-
-  function stepped(props: IWay, way: passage.IPassage, beats: readonly IWorkBeat[]): IAutoMovieMotionHumanPlay {
-    return workPlay({
-      ...sharedOf(props), name: "boardAndAlightTransit", beats, decisive: way.landed(props.steps.length),
-      base: Base.footwork<string>({ start: "start", end: "end", lift: props.lift, steps: way.footfalls }),
-    });
-  }
-
-  /** What the eyes and the hand on the bar do on the way. */
-  function accompanied({ looks = [], rail, steps }: IWay, way: passage.IPassage): readonly Operand[] {
-    return [
-      ...looks.map(({ target, recruit, from, until }) => Look.at<string>({
-        target, recruit, start: way.leaving(from - 1), end: way.landed(until),
-      })),
-      ...(rail === undefined ? [] : [Grip.on<string>({
-        target: { type: "site", entity: rail.prop, site: rail.site }, side: rail.hand, take: false,
-        ...(rail.along === undefined ? {} : { along: rail.along }),
-        start: way.leaving(rail.from - 1), time: way.landed(rail.from), release: way.landed(rail.until), back: after(way, rail.until, steps.length),
-      })]),
-    ];
-  }
-
-  /** The landing after a step, or the end after the last one. */
-  function after(way: passage.IPassage, k: number, count: number): string {
-    return k >= count ? "end" : way.landed(k + 1);
-  }
-
-  function tapped(fare: NonNullable<IBus["fare"]>, way: passage.IPassage, count: number): Operand {
-    const { by, hand, reader } = fare;
-    const goal: IAutoMovieMotionHumanEffectorGoal = {
-      effector: by === "palm" ? { type: "hand", side: hand, surface: "palm" } : { type: "held", ...by },
-      target: reader, align: "contact",
-    };
-    return Reach.arm<string>({
-      side: hand, start: way.landed(fare.after), back: after(way, fare.after, count),
-      ...(by === "palm" ? { shape: "flat" } : {}),
-      stages: [{ type: "goal", start: "tapped", end: way.leaving(fare.after), touch: true, goal }],
-    });
-  }
-
-  function lifted(props: IElevator): IAutoMovieMotionHumanPlay {
-    const { call, doors, floor, steps, seconds } = props;
-    // Whatever comes first begins at the start.
-    const entering: string = call === undefined && doors === undefined ? "start" : "entering";
-    const waiting: string = call === undefined ? "start" : "waiting";
-    const way: passage.IPassage = passage({ name: "step", steps, seconds }, entering);
-    const pressed = (name: string, { prop, button, hand, travel, seconds: { reach, press, withdraw } }: IButton, from: string, to: string): IWorkBeat =>
-      pressedBeat({ name, prop, hand, digit: "indexTip", keys: [button], travel, reach, dwell: press, gap: press, withdraw }, from, to);
-    return stepped(props, way, [
-      ...(call === undefined ? [] : [pressed("call", call, "start", doors === undefined ? entering : waiting)]),
-      ...(doors === undefined ? [] : [{
-        phases: [{ name: waiting, length: doors.wait }, { name: "doorsOpening", length: doors.open }],
-        operations: doors.leaves.map(({ articulation, travel }) => Mechanism.drive<string>({
-          prop: doors.prop, articulation, keys: [
-            { time: "doorsOpening", travel: 0 }, { time: entering, travel, stop: true },
-            ...(doors.shut ? [{ time: floor === undefined ? way.landed(steps.length) : "floor1Up", travel, stop: true as const }, { time: "end", travel: 0 }] : []),
-          ],
-        })),
-      }]),
-      { phases: way.phases, operations: accompanied(props, way) },
-      ...(floor === undefined ? [] : [pressed("floor", floor, "choosing", "end")]),
-    ]);
   }
 
   /** The parameters of {@link standRideWithStrapOrPole}. */
@@ -300,6 +247,143 @@ export namespace AutoMovieMotionHumanTransit {
     };
   }
 
+  function passed(
+    props: IWay, stops: readonly passage.IStop[], more: (
+      way: passage.IPassage,
+    ) => readonly Operand[],
+  ): IAutoMovieMotionHumanPlay {
+    const way: passage.IPassage = passage(
+      { name: "step", steps: props.steps, stops, seconds: props.seconds },
+      "start",
+    );
+    return stepped(props, way, [
+      {
+        phases: way.phases,
+        operations: [...accompanied(props, way), ...more(way)],
+      },
+    ]);
+  }
+
+  function stepped(
+    props: IWay,
+    way: passage.IPassage,
+    beats: readonly IWorkBeat[],
+  ): IAutoMovieMotionHumanPlay {
+    return workPlay({
+      ...sharedOf(props),
+      name: "boardAndAlightTransit",
+      beats,
+      decisive: way.landed(props.steps.length),
+      base: Base.footwork<string>({
+        start: "start",
+        end: "end",
+        lift: props.lift,
+        steps: way.footfalls,
+      }),
+    });
+  }
+
+  /** What the eyes and the hand on the bar do on the way. */
+  function accompanied(
+    { looks = [], rail, steps }: IWay,
+    way: passage.IPassage,
+  ): readonly Operand[] {
+    return [
+      ...looks.map(({ target, recruit, from, until }) => Look.at<string>({
+        target, recruit, start: way.leaving(from - 1), end: way.landed(until),
+      })),
+      ...(rail === undefined ? [] : [Grip.on<string>({
+        target: { type: "site", entity: rail.prop, site: rail.site }, side: rail.hand, take: false,
+        ...(rail.along === undefined ? {} : { along: rail.along }),
+        start: way.leaving(rail.from - 1), time: way.landed(rail.from), release: way.landed(rail.until), back: after(way, rail.until, steps.length),
+      })]),
+    ];
+  }
+
+  /** The landing after a step, or the end after the last one. */
+  function after(way: passage.IPassage, k: number, count: number): string {
+    return k >= count ? "end" : way.landed(k + 1);
+  }
+
+  function tapped(
+    fare: NonNullable<IBus["fare"]>,
+    way: passage.IPassage,
+    count: number,
+  ): Operand {
+    const { by, hand, reader } = fare;
+    const goal: IAutoMovieMotionHumanEffectorGoal = {
+      effector: by === "palm"
+        ? { type: "hand", side: hand, surface: "palm" }
+        : { type: "held", ...by },
+      target: reader,
+      align: "contact",
+    };
+    return Reach.arm<string>({
+      side: hand,
+      start: way.landed(fare.after),
+      back: after(way, fare.after, count),
+      ...(by === "palm" ? { shape: "flat" } : {}),
+      stages: [
+        {
+          type: "goal",
+          start: "tapped",
+          end: way.leaving(fare.after),
+          touch: true,
+          goal,
+        },
+      ],
+    });
+  }
+
+  function lifted(props: IElevator): IAutoMovieMotionHumanPlay {
+    const { call, doors, floor, steps, seconds } = props;
+    // Whatever comes first begins at the start.
+    const entering: string = call === undefined && doors === undefined
+      ? "start"
+      : "entering";
+    const waiting: string = call === undefined ? "start" : "waiting";
+    const way: passage.IPassage = passage(
+      { name: "step", steps, seconds },
+      entering,
+    );
+    const pressed = (
+      name: string,
+      { prop, button, hand, travel, seconds: { reach, press, withdraw } }: IButton,
+      from: string,
+      to: string,
+    ): IWorkBeat =>
+      pressedBeat(
+        {
+          name,
+          prop,
+          hand,
+          digit: "indexTip",
+          keys: [button],
+          travel,
+          reach,
+          dwell: press,
+          gap: press,
+          withdraw,
+        },
+        from,
+        to,
+      );
+    return stepped(props, way, [
+      ...(call === undefined ? [] : [pressed("call", call, "start", doors === undefined ? entering : waiting)]),
+      ...(doors === undefined ? [] : [{
+        phases: [{ name: waiting, length: doors.wait }, { name: "doorsOpening", length: doors.open }],
+        operations: doors.leaves.map(({ articulation, travel }) => Mechanism.drive<string>({
+          prop: doors.prop, articulation, keys: [
+            { time: "doorsOpening", travel: 0 }, { time: entering, travel, stop: true },
+            ...(doors.shut ? [{ time: floor === undefined ? way.landed(steps.length) : "floor1Up", travel, stop: true as const }, { time: "end", travel: 0 }] : []),
+          ],
+        })),
+      }]),
+      { phases: way.phases, operations: accompanied(props, way) },
+      ...(floor === undefined ? [] : [pressed("floor", floor, "choosing", "end")]),
+    ]);
+  }
+
   /**
    * Answers of a standing passenger to an even stretch, to hard braking and to two curves, as
    * degrees of lean and thigh lengths of sinking. One's own answers replace them.
@@ -320,43 +404,92 @@ export namespace AutoMovieMotionHumanTransit {
    * @param props The vehicle, the hold, the stance and the answers to the ride.
    * @returns The play. The feet stay on the vehicle.
    */
-  export function standRideWithStrapOrPole(props: IStandRide): IAutoMovieMotionHumanPlay {
+  export function standRideWithStrapOrPole(
+    props: IStandRide,
+  ): IAutoMovieMotionHumanPlay {
     const { vehicle, support, stance, lift, way, moves, seconds } = props;
     const { letGo } = seconds;
-    const taken: passage.IPassage = passage({ name: "stance", steps: stance, seconds }, "start");
+    const taken: passage.IPassage = passage(
+      { name: "stance", steps: stance, seconds },
+      "start",
+    );
     const held: string = taken.landed(stance.length);
     const phases: Phase[] = [...taken.phases];
-    const steps: IAutoMovieMotionHumanBase.IFootfall<string>[] = [...taken.footfalls];
+    const steps: IAutoMovieMotionHumanBase.IFootfall<string>[] = [
+      ...taken.footfalls,
+    ];
     const sink: IAutoMovieMotionHumanBase.ISink<string>[] = [];
     const leans: Operand[] = [];
-    for (const { name, seconds: { rise, hold, fall, rest }, lean, knees, step } of moves) {
-      const [full, eased, over] = [`${name}Full`, `${name}Eased`, `${name}Over`] as const;
-      phases.push({ name, length: rise }, { name: full, length: hold }, { name: eased, length: fall }, { name: over, length: rest });
-      sink.push(...([[name, 0], [full, knees], [eased, knees], [over, 0]] as const).map(([time, thigh]) => ({ time, depth: { shares: { thigh } } })));
+    for (
+      const { name, seconds: { rise, hold, fall, rest }, lean, knees, step } of
+      moves
+    ) {
+      const [full, eased, over] = [
+        `${name}Full`,
+        `${name}Eased`,
+        `${name}Over`,
+      ] as const;
+      phases.push(
+        { name, length: rise },
+        { name: full, length: hold },
+        { name: eased, length: fall },
+        { name: over, length: rest },
+      );
+      sink.push(
+        ...([[name, 0], [full, knees], [eased, knees], [over, 0]] as const).map((
+          [time, thigh],
+        ) => ({ time, depth: { shares: { thigh } } })),
+      );
       leans.push(...besides({
         start: name, reached: full, leave: eased, end: over, lean: { degrees: lean.degrees, azimuth: way + lean.azimuth },
       }));
-      if (step !== undefined) steps.push({ side: step.side, point: "sole", target: step.to, leave: name, time: full });
+      if (step !== undefined)
+        steps.push({ side: step.side, point: "sole", target: step.to, leave: name, time: full });
     }
     if (letGo !== undefined) phases.push({ name: "letGo", length: letGo });
-    const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(support.hand);
+    const free: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(
+      support.hand,
+    );
     const play: IAutoMovieMotionHumanPlay = workPlay({
-      ...sharedOf(props), name: "standRideWithStrapOrPole", decisive: held,
-      base: Base.footwork<string>({ on: vehicle, start: "start", end: "end", lift, steps, ...(sink.length === 0 ? {} : { sink }) }),
-      beats: [{
-        phases,
-        operations: [
-          Grip.on<string>({
-            target: { type: "site", entity: vehicle, site: support.site }, side: support.hand, start: "start", time: held, take: false,
-            ...(support.along === undefined ? {} : { along: support.along }), ...(letGo === undefined ? {} : { release: "letGo", back: "end" }),
-          }),
-          ...leans,
-        ],
-      }],
+      ...sharedOf(props),
+      name: "standRideWithStrapOrPole",
+      decisive: held,
+      base: Base.footwork<string>({
+        on: vehicle,
+        start: "start",
+        end: "end",
+        lift,
+        steps,
+        ...(sink.length === 0 ? {} : { sink }),
+      }),
+      beats: [
+        {
+          phases,
+          operations: [
+            Grip.on<string>({
+              target: { type: "site", entity: vehicle, site: support.site },
+              side: support.hand,
+              start: "start",
+              time: held,
+              take: false,
+              ...(support.along === undefined ? {} : { along: support.along }),
+              ...(letGo === undefined ? {} : { release: "letGo", back: "end" }),
+            }),
+            ...leans,
+          ],
+        },
+      ],
     });
     return {
-      ...play, law: {
-        ...play.law, policy: { ...play.law.policy, yields: free === "left" ? ["head", "leftArm", "leftHand"] : ["head", "rightArm", "rightHand"] },
+      ...play,
+      law: {
+        ...play.law,
+        policy: {
+          ...play.law.policy,
+          yields: free === "left"
+            ? ["head", "leftArm", "leftHand"]
+            : ["head", "rightArm", "rightHand"],
+        },
       },
     };
   }
@@ -515,7 +648,9 @@ export namespace AutoMovieMotionHumanTransit {
    * @param props The mode, the suitcase and where it goes.
    * @returns The play.
    */
-  export function rollAndLiftSuitcase(props: ISuitcaseWork): IAutoMovieMotionHumanPlay {
+  export function rollAndLiftSuitcase(
+    props: ISuitcaseWork,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.mode) {
       case "rollOnly":
         return rolled(props);
@@ -524,11 +659,26 @@ export namespace AutoMovieMotionHumanTransit {
       case "stowHandle": {
         const { suitcase, hand, seconds: { reach, push, settle, withdraw } } = props;
         return workPlay({
-          ...sharedOf(props), name: "rollAndLiftSuitcase", decisive: "stowed",
-          beats: [drivenBeat({
-            name: "pull", prop: suitcase, articulation: "telescope", handle: "pull", hand, reach, settle, withdraw,
-            travels: [{ name: "stowed", travel: "rest", seconds: push }],
-          }, "start", "end")],
+          ...sharedOf(props),
+          name: "rollAndLiftSuitcase",
+          decisive: "stowed",
+          beats: [
+            drivenBeat(
+              {
+                name: "pull",
+                prop: suitcase,
+                articulation: "telescope",
+                handle: "pull",
+                hand,
+                reach,
+                settle,
+                withdraw,
+                travels: [{ name: "stowed", travel: "rest", seconds: push }],
+              },
+              "start",
+              "end",
+            ),
+          ],
         });
       }
       case "hoistToTarget":
@@ -536,9 +686,15 @@ export namespace AutoMovieMotionHumanTransit {
     }
   }
 
-  function rolled(props: IRolling, drawn?: Pick<IExtendAndRoll, "travel" | "draw">): IAutoMovieMotionHumanPlay {
+  function rolled(
+    props: IRolling,
+    drawn?: Pick<IExtendAndRoll, "travel" | "draw">,
+  ): IAutoMovieMotionHumanPlay {
     const { suitcase, hand, wheelStyle, rolling, parked = rolling, route, resistance, bumps = [], seconds } = props;
-    const standing: IAutoMovieMotionFrameTarget = { type: "root", entity: suitcase };
+    const standing: IAutoMovieMotionFrameTarget = {
+      type: "root",
+      entity: suitcase,
+    };
     const tilting: string = drawn === undefined ? "pullHeld" : "extended";
     const phases: Phase[] = [
       { name: "start", length: seconds.reach },
@@ -546,28 +702,50 @@ export namespace AutoMovieMotionHumanTransit {
       { name: tilting, length: seconds.tilt },
     ];
     const path: IAutoMovieMotionHumanCustody.IKey<string>[] = [
-      { time: "pullHeld", pose: standing }, ...(drawn === undefined ? [] : [{ time: tilting, pose: standing }]), { time: "rolling", pose: rolling },
+      { time: "pullHeld", pose: standing },
+      ...(drawn === undefined ? [] : [{ time: tilting, pose: standing }]),
+      { time: "rolling", pose: rolling },
     ];
     let before: string = "rolling";
     let lead: number = 0;
     for (const { name, after: until, lift, seconds: half } of bumps) {
       phases.push(
-        { name: before, length: until, fixed: true }, { name, length: half, fixed: true }, { name: `${name}Up`, length: half, fixed: true },
+        { name: before, length: until, fixed: true },
+        { name, length: half, fixed: true },
+        { name: `${name}Up`, length: half, fixed: true },
       );
       path.push(
         { time: name, pose: rolling },
-        { time: `${name}Up`, pose: { ...rolling, position: { ...rolling.position, y: rolling.position.y + lift } } },
+        {
+          time: `${name}Up`,
+          pose: {
+            ...rolling,
+            position: { ...rolling.position, y: rolling.position.y + lift },
+          },
+        },
         { time: `${name}Down`, pose: rolling },
       );
       before = `${name}Down`;
       lead += until + 2 * half;
     }
-    const walk = { type: "operation", operation: { type: "input", name: "support" } } as const;
+    const walk = {
+      type: "operation",
+      operation: { type: "input", name: "support" },
+    } as const;
     phases.push(
-      { name: before, length: bumps.length === 0 ? walk : { type: "split", of: walk, lead, exact: true, take: "rest" }, fixed: true },
+      {
+        name: before,
+        length: bumps.length === 0
+          ? walk
+          : { type: "split", of: walk, lead, exact: true, take: "rest" },
+        fixed: true,
+      },
       { name: "stopped", length: seconds.settle },
     );
-    path.push({ time: "stopped", pose: rolling }, { time: "end", pose: parked });
+    path.push(
+      { time: "stopped", pose: rolling },
+      { time: "end", pose: parked },
+    );
     return workPlay({
       ...sharedOf(props), name: "rollAndLiftSuitcase", decisive: "rolling",
       base: Base.travel<string>({ ...route, start: "rolling", end: "stopped" }),
@@ -615,11 +793,20 @@ export namespace AutoMovieMotionHumanTransit {
     });
   }
 
-  function lidded({ travel, seconds, ...lid }: NonNullable<IHoist["lid"]>, from: string): IWorkBeat {
-    return drivenBeat({ ...lid, name: "lid", travels: [{ name: "lidShut", travel, seconds }] }, from, "end");
+  function lidded(
+    { travel, seconds, ...lid }: NonNullable<IHoist["lid"]>,
+    from: string,
+  ): IWorkBeat {
+    return drivenBeat(
+      { ...lid, name: "lid", travels: [{ name: "lidShut", travel, seconds }] },
+      from,
+      "end",
+    );
   }
 
-  function sharedOf({ manner }: IAutoMovieMotionHumanTemplateParams): IAutoMovieMotionHumanTemplateParams {
+  function sharedOf(
+    { manner }: IAutoMovieMotionHumanTemplateParams,
+  ): IAutoMovieMotionHumanTemplateParams {
     return manner === undefined ? {} : { manner };
   }
 }

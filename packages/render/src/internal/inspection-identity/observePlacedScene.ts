@@ -1,5 +1,5 @@
-import { inspectPlacement } from "../collision-inspection/inspectPlacement";
-import type { IAutoMovieCompilerInspection,
+import type {
+  IAutoMovieCompilerInspection,
   IAutoMovieInspectionDiagnostics,
   IAutoMoviePlacedContinuity,
 } from "@automovie/interface";
@@ -10,6 +10,7 @@ import type { IAutoMovieRenderObservePlacedSceneResult } from "../../scene/assem
 import type { IPlacedObligation } from "../collision-inspection/IPlacedObligation";
 import { NATIVE_CHECK } from "../collision-inspection/NATIVE_CHECK";
 import { inspectNativePlacement } from "../collision-inspection/inspectNativePlacement";
+import { inspectPlacement } from "../collision-inspection/inspectPlacement";
 import { measurePlacedObligation } from "../collision-inspection/measurePlacedObligation";
 import { listDrawFaults } from "../draw-faults/listDrawFaults";
 import type { IPlacedCheck } from "./IPlacedCheck";

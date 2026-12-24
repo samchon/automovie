@@ -63,7 +63,11 @@ export function prepareSubdivisionRingEigenbasis(
   const near: number = 1e-6;
   const rounding: number = 16 * size * Number.EPSILON;
   let moved: number[] = [Infinity, Infinity, Infinity];
-  for (let step: number = 0; step < EIGEN_STEPS || Math.max(...moved) > near; ++step) {
+  for (
+    let step: number = 0;
+    step < EIGEN_STEPS || Math.max(...moved) > near;
+    ++step
+  ) {
     const before: readonly (readonly number[])[] = [limit, first, second];
     limit = times(limit);
     first = normalise(zeroSum(times(first)));

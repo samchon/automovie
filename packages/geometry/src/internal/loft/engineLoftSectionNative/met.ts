@@ -1,8 +1,11 @@
-import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
-import type { Reader } from "./Reader";
 import type { IAutoMovieViewChain } from "../../../geometry/loft/IAutoMovieViewChain";
+import { AutoMovieGeometryResultOperations } from "../../../operations/AutoMovieGeometryResultOperations";
+import type { Reader } from "./Reader";
 
 const refuseGeometry = AutoMovieGeometryResultOperations.refuseGeometry;
 

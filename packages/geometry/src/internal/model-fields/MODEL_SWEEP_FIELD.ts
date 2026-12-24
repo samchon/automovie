@@ -13,11 +13,15 @@ export const MODEL_SWEEP_FIELD: ModelField.IRecord<IAutoMovieSweep> = {
       fields: {
         points: { list: modelAxesField("m") },
         normal: modelAxesField(null),
-        tangents: { fields: { start: modelAxesField(null), end: modelAxesField(null) } },
+        tangents: {
+          fields: { start: modelAxesField(null), end: modelAxesField(null) },
+        },
       },
     },
     orientation: MODEL_PLACE.fixed,
-    scale: { list: { fields: { at: MODEL_PLACE.ratio, value: MODEL_PLACE.ratio } } },
+    scale: {
+      list: { fields: { at: MODEL_PLACE.ratio, value: MODEL_PLACE.ratio } },
+    },
     stations: {
       list: {
         fields: {
@@ -25,7 +29,12 @@ export const MODEL_SWEEP_FIELD: ModelField.IRecord<IAutoMovieSweep> = {
           section: MODEL_SWEEP_SECTION_FIELD,
           holes: { list: MODEL_SWEEP_SECTION_FIELD },
           rotation: {
-            fields: { x: MODEL_PLACE.ratio, y: MODEL_PLACE.ratio, z: MODEL_PLACE.ratio, w: MODEL_PLACE.ratio },
+            fields: {
+              x: MODEL_PLACE.ratio,
+              y: MODEL_PLACE.ratio,
+              z: MODEL_PLACE.ratio,
+              w: MODEL_PLACE.ratio,
+            },
           },
         },
       },
@@ -34,7 +43,11 @@ export const MODEL_SWEEP_FIELD: ModelField.IRecord<IAutoMovieSweep> = {
       list: {
         fields: {
           angle: MODEL_PLACE.ratio,
-          radii: { list: { fields: { at: MODEL_PLACE.ratio, value: MODEL_PLACE.metres } } },
+          radii: {
+            list: {
+              fields: { at: MODEL_PLACE.ratio, value: MODEL_PLACE.metres },
+            },
+          },
         },
       },
     },

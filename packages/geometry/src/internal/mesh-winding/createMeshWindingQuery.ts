@@ -1,9 +1,9 @@
-import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshWinding,
 } from "@automovie/interface";
 
+import { AutoMovieGeometryMeshTopologyOperations } from "../../operations/AutoMovieGeometryMeshTopologyOperations";
 import { STRIDE } from "./STRIDE";
 import { meshSurfaceRounding } from "./meshSurfaceRounding";
 import { onTriangle } from "./onTriangle";
@@ -13,7 +13,10 @@ const triangleIndicesOf = AutoMovieGeometryMeshTopologyOperations.triangleIndice
 export function createMeshWindingQuery(
   mesh: IAutoMovieMesh,
 ): (point: readonly number[]) => IAutoMovieMeshWinding {
-  const indices: ArrayLike<number> = triangleIndicesOf(mesh, "Mesh winding queries");
+  const indices: ArrayLike<number> = triangleIndicesOf(
+    mesh,
+    "Mesh winding queries",
+  );
   if (indices.length === 0)
     throw new Error("Mesh winding queries need at least one triangle.");
 

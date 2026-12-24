@@ -12,12 +12,18 @@ import { smoothHumanShare } from "./smoothHumanShare";
  * @param base Skin of the hand or the foot without its digits.
  * @returns The digit with the skin that it has beside that base.
  */
-export function raiseHumanDigit(digit: IHumanLimbTube, base: IHumanLimbTube): IHumanLimbTube {
+export function raiseHumanDigit(
+  digit: IHumanLimbTube,
+  base: IHumanLimbTube,
+): IHumanLimbTube {
   const { band, depth } = digit.reach;
   if (!band) return digit;
   const { from, to } = base.reach;
   // The base goes on as it is before its end closes round, so a digit beyond it does not count as standing out.
-  const last: number = Math.min(to, ...(base.reach.round ?? []).filter((end) => end.to > end.from).map((end) => end.from));
+  const last: number = Math.min(
+    to,
+    ...(base.reach.round ?? []).filter((end) => end.to > end.from).map((end) => end.from),
+  );
   return { ...digit, at: (place, direction) => {
     const point: AutoMovieVector3Tuple = digit.at(place, direction);
     if (place >= band.to) return point;

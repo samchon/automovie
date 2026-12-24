@@ -27,7 +27,9 @@ export function prepareClosestPointOnSegmentXZ(
     // Own span subtraction can overflow binary64 on wide representable segments.
     if (axis && high - low !== Infinity) {
       const value = Math.max(low, Math.min(high, point[axis]));
-      return axis === "x" ? { x: value, y: 0, z: flatStart.z } : { x: flatStart.x, y: 0, z: value };
+      return axis === "x"
+        ? { x: value, y: 0, z: flatStart.z }
+        : { x: flatStart.x, y: 0, z: value };
     }
     const query: IAutoMovieVector3 = { x: point.x, y: 0, z: point.z };
     return closestPreparedSegmentPoints(

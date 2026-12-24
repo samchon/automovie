@@ -23,9 +23,13 @@ export function prepareSoftReplay(
 ): IAutoMovieResult<Soft.IReplay, IAutoMovieConstraintError, null> {
   const errors: IAutoMovieConstraintError[] = [];
   let rims: Map<string, number[]> = new Map();
-  let begin: (initial: IAutoMovieSoftBodyBoundarySample) => Soft.ISoftBodyBoundaryIntegration;
+  let begin: (
+    initial: IAutoMovieSoftBodyBoundarySample,
+  ) => Soft.ISoftBodyBoundaryIntegration;
   if (domain.type === "indexed-cloth") {
-    const checked: ReturnType<typeof prepareIndexedSoftClothDomain> = prepareIndexedSoftClothDomain(domain);
+    const checked: ReturnType<typeof prepareIndexedSoftClothDomain> = prepareIndexedSoftClothDomain(
+      domain,
+    );
     if (!checked.success) return checked;
     if (domain.cuffHandoff)
       errors.push(placementError("cuffHandoff", domain.id, "resolved hand and foot ownership at the transfer"));
@@ -34,7 +38,9 @@ export function prepareSoftReplay(
     errors.push(...named.errors);
     begin = checked.value.prepareStepWithBoundaries();
   } else {
-    const checked: ReturnType<typeof validateSoftBodyDomain> = validateSoftBodyDomain({ domain });
+    const checked: ReturnType<typeof validateSoftBodyDomain> = validateSoftBodyDomain(
+      { domain },
+    );
     if (!checked.success) return checked;
     begin = prepareSoftBodyBoundaryIntegration(domain, null, []);
   }
@@ -43,7 +49,12 @@ export function prepareSoftReplay(
   if (errors.length) return { success: false, value: null, errors };
   const hands: Map<string, number[]> = new Map();
   for (const { binding, particle } of domain.anchors) {
-    if (binding?.kind !== "actor-bone" || (binding.bone !== "rightHand" && binding.bone !== "leftHand")) continue;
+    if (
+      binding?.kind !== "actor-bone" ||
+      (binding.bone !== "rightHand" &&
+      binding.bone !== "leftHand")
+    )
+      continue;
     const key: string = binding.bone + "/" + binding.actor;
     let group: number[] | undefined = hands.get(key);
     if (!group) hands.set(key, group = []);
@@ -70,12 +81,25 @@ export function prepareSoftReplay(
   try {
     const run: Soft.ISoftBodyBoundaryIntegration = begin(boundaries[0]!);
     frames.push(Float64Array.from(run.read().positions));
-    for (index = 1; index < boundaries.length; ++index) run.advance(boundaries[index]!, observer);
+    for (index = 1; index < boundaries.length; ++index)
+      run.advance(boundaries[index]!, observer);
   } catch (error) {
-    if (!(error instanceof Error) || !error.message.startsWith('soft body "' + domain.id + '"')) throw error;
-    return { success: false, value: null, errors: [
-      placementError("boundaries[" + index + "]", index, error.message),
-    ] };
+    if (
+      !(error instanceof
+      Error) ||
+      !error.message.startsWith('soft body "' + domain.id + '"')
+    )
+      throw error;
+    return {
+      success: false,
+      value: null,
+      errors: [
+        placementError("boundaries[" + index + "]", index, error.message),
+      ],
+    };
   }
-  return { success: true, value: bindSoftReplay(domain, { frames, forces, rims }) };
+  return {
+    success: true,
+    value: bindSoftReplay(domain, { frames, forces, rims }),
+  };
 }

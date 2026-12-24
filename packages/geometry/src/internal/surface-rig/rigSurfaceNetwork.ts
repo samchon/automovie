@@ -15,6 +15,13 @@ import type {
   IAutoMovieVector3,
 } from "@automovie/interface";
 
+import type {
+  IAutoMoviePlanSurfaceRigPatchesOutput,
+} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
+import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
+import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
+import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
+import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 import { powBinary64 } from "../binary64/binary64Operations";
 import { missGeometry } from "../geometry-result/missGeometry";
 import { bufferBones } from "../mesh-sweep/bufferBones";
@@ -36,13 +43,6 @@ import { prepareSurfaceConstruction } from "./prepareSurfaceConstruction";
 import { reachSurfaceCell } from "./reachSurfaceCell";
 import { registerSurfaceVertices } from "./registerSurfaceVertices";
 import { rigSurfaceCurve } from "./rigSurfaceCurve";
-import type {
-  IAutoMoviePlanSurfaceRigPatchesOutput,
-} from "../../geometry/surface/IAutoMoviePlanSurfaceRigPatchesOutput";
-import type { IAutoMovieSurfaceRegistry } from "../../geometry/surface/IAutoMovieSurfaceRegistry";
-import type { IAutoMovieSurfaceSample } from "../../geometry/surface/IAutoMovieSurfaceSample";
-import type { IAutoMovieSurfacePoint } from "../../geometry/surface/IAutoMovieSurfacePoint";
-import type { IAutoMovieSweepRig } from "../../geometry/sweep/IAutoMovieSweepRig";
 
 /**
  * Compile a tier's rest cage and fixed topology for repeated posing.
@@ -527,7 +527,8 @@ export function rigSurfaceNetwork(
       const left: number = place(positions);
       missed = missFit(left);
       for (const [name, rig] of sweeps)
-        if (rig.volume !== 1) missed.push(missSweepVolume(`network.sweeps.${name}`, rig.volume));
+        if (rig.volume !== 1)
+          missed.push(missSweepVolume(`network.sweeps.${name}`, rig.volume));
       return left;
     },
   };

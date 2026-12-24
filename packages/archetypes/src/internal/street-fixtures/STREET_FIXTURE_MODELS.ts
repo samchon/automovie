@@ -2,8 +2,12 @@ import type { AutoMovieArchetypeStreetFixture } from "../../models/architecture/
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
 
 const measured = {
-  required: true, minimum: 0, open: "minimum", maximum: null,
-  unit: "m", source: "Measured 18 inch cone dimensions",
+  required: true,
+  minimum: 0,
+  open: "minimum",
+  maximum: null,
+  unit: "m",
+  source: "Measured 18 inch cone dimensions",
 } as const;
 
 /**

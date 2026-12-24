@@ -1,9 +1,9 @@
 import type {
   AutoMovieHumanSide,
-  IAutoMovieCompilerModel as Model,
   IAutoMovieCompilerQueryContext as Context,
   IAutoMovieMotionHumanPhasesAimed,
   IAutoMovieMotionHumanPhasesTransport,
+  IAutoMovieCompilerModel as Model,
 } from "@automovie/interface";
 
 import type { IAimedPoint } from "./IAimedPoint";
@@ -20,13 +20,19 @@ export function aimedSite(
       reach.limb !== `${reach.side}Arm`) return undefined;
   const { entity, site } = reach.target;
   if (target !== undefined && typeof target !== "number" && (target.side !== reach.side || target.target.type !== "site" ||
-      target.target.entity !== entity || target.target.site !== site || (target.target.along ?? 0) !== 0)) return undefined;
+      target.target.entity !== entity || target.target.site !== site || (target.target.along ??
+        0) !== 0)) return undefined;
   const { effector, side } = reach;
-  if (effector && (effector.type !== "hand" || effector.side !== side)) return undefined;
+  if (effector && (effector.type !== "hand" ||
+    effector.side !== side))
+    return undefined;
   const surface = effector?.surface ?? "palm";
   // The wrist is the hand bone's origin. Every other surface has its own station.
-  const socket = surface === "wrist" ? `${side}Hand` as const
+  const socket = surface === "wrist"
+    ? `${side}Hand` as const
     : `${surface}${side === "left" ? "Left" : "Right"}` as const;
   if (entity) return { point: { type: "prop", entity, site }, socket, side };
-  return humanSite(site) ? { point: { type: "own", site }, socket, side } : undefined;
+  return humanSite(site)
+    ? { point: { type: "own", site }, socket, side }
+    : undefined;
 }

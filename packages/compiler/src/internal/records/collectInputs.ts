@@ -18,12 +18,21 @@ export function collectInputs(record: IRecord): readonly IRead[] {
     if (walked.has(from)) return;
     walked.add(from);
     for (const edge of from.edges) {
-      const laid: readonly string[] = [...added, ...edge.inner.map(({ key }) => key)];
+      const laid: readonly string[] = [
+        ...added,
+        ...edge.inner.map(({ key }) => key),
+      ];
       if (edge.type === "record") walk(edge.record, laid);
       else if (edge.root === undefined || !laid.includes(edge.root)) {
         const { collection, root, id, path, mode, digest }: IRead = edge;
-        const place: string = JSON.stringify([collection, id ?? null, path, mode]);
-        if (!found.has(place)) found.set(place, { collection, root, id, path, mode, digest });
+        const place: string = JSON.stringify([
+          collection,
+          id ?? null,
+          path,
+          mode,
+        ]);
+        if (!found.has(place))
+          found.set(place, { collection, root, id, path, mode, digest });
       }
     }
   }

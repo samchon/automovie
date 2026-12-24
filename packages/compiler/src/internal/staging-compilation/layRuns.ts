@@ -1,4 +1,8 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedPieces, IAutoMovieStagedCurve } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedPieces,
+  IAutoMovieStagedCurve,
+} from "@automovie/interface";
 
 import type { ILooseRun } from "./ILooseRun";
 import { cutPieces } from "./cutPieces";
@@ -16,7 +20,9 @@ export function layRuns(
   pieces: readonly IAutoMovieResolvedPieces[],
   runs: readonly Pick<ILooseRun, "pieces">[],
 ): readonly IAutoMovieResolvedPieces[] {
-  const laid: readonly IAutoMovieResolvedPieces[] = runs.flatMap((run) => run.pieces);
+  const laid: readonly IAutoMovieResolvedPieces[] = runs.flatMap(
+    (run) => run.pieces,
+  );
   if (laid.length === 0) return pieces;
   return pieces.flatMap((one) => {
     const { start, end }: IAutoMovieMotionInterval = one.interval;
@@ -26,7 +32,9 @@ export function layRuns(
     );
     if (own.length === 0) return [one];
     if (start === end) return [own.reduce(cover, one)];
-    const borders: readonly number[] = secondsWithin(one.interval, own.flatMap(({ interval }) => [interval.start, interval.end]));
+    const borders: readonly number[] = secondsWithin(one.interval, own.flatMap((
+      { interval },
+    ) => [interval.start, interval.end]));
     return borders.slice(1).map((to, index) => {
       const interval: IAutoMovieMotionInterval = { start: borders[index]!, end: to };
       return own
@@ -37,12 +45,23 @@ export function layRuns(
 }
 
 /** Take what a run states, and the rest from below it. */
-function cover(below: IAutoMovieResolvedPieces, run: IAutoMovieResolvedPieces): IAutoMovieResolvedPieces {
-  const root = run.place === null ? {} : { holder: run.holder, place: run.place, attitude: run.attitude };
+function cover(
+  below: IAutoMovieResolvedPieces,
+  run: IAutoMovieResolvedPieces,
+): IAutoMovieResolvedPieces {
+  const root = run.place === null
+    ? {}
+    : { holder: run.holder, place: run.place, attitude: run.attitude };
   return {
     ...below,
     ...root,
-    coordinates: below.coordinates.map((curve, coordinate): IAutoMovieStagedCurve | null => run.coordinates[coordinate] ?? curve),
-    still: below.still.map((value, coordinate) => ((run.coordinates[coordinate] ?? null) === null ? value : run.still[coordinate]!)),
+    coordinates: below.coordinates.map(
+      (curve, coordinate): IAutoMovieStagedCurve | null => run.coordinates[coordinate] ?? curve,
+    ),
+    still: below.still.map(
+      (value, coordinate) => ((run.coordinates[coordinate] ?? null) === null
+        ? value
+        : run.still[coordinate]!),
+    ),
   };
 }

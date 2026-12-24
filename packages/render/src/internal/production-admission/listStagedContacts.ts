@@ -21,9 +21,13 @@ import type { IStagedContact } from "./IStagedContact";
  */
 export function listStagedContacts(
   { motion, report }: Pick<IAutoMovieStagingCompilation, "motion" | "report">,
-  project: (interval: IAutoMovieMotionInterval) => IAutoMovieProductionReader.IProjection | null,
+  project: (
+    interval: IAutoMovieMotionInterval,
+  ) => IAutoMovieProductionReader.IProjection | null,
 ): readonly IStagedContact[] {
-  return report.pairs.flatMap(({ a, b, meeting, least, answer: { interval, outcome } }): readonly IStagedContact[] => {
+  return report.pairs.flatMap((
+    { a, b, meeting, least, answer: { interval, outcome } },
+  ): readonly IStagedContact[] => {
     if (!meeting || outcome.type !== "met") return [];
     const seen: IAutoMovieProductionReader.IProjection | null = project(interval);
     if (!seen) return [];
@@ -37,8 +41,15 @@ export function listStagedContacts(
 
 /** How far a body is drawn outside of its solids at most, or `Infinity` where a link with solids does not state it. */
 function standOut(bodies: readonly IAutoMovieStagedBody[], id: string): number {
-  const body: IAutoMovieStagedBody | undefined = bodies.find((one): boolean => one.id === id);
+  const body: IAutoMovieStagedBody | undefined = bodies.find(
+    (one): boolean => one.id === id,
+  );
   return body
-    ? Math.max(0, ...body.rig.rig.links.filter(({ solids }): boolean => solids.length > 0).map(({ drawn }): number => drawn ?? Infinity))
+    ? Math.max(
+        0,
+        ...body.rig.rig.links.filter(({ solids }): boolean => solids.length > 0).map((
+          { drawn },
+        ): number => drawn ?? Infinity),
+      )
     : Infinity;
 }

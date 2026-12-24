@@ -59,7 +59,10 @@ export function listHumanSkinMarkLayers(
       diameterMm: acne.diameterMm, contrast: acne.severity, ink: HUMAN_SKIN_MARK_COLOR.inflamed,
     });
   const marks: IAutoMovieHumanSkinMarks = appearance.marks ?? {};
-  for (const name of Object.keys(HUMAN_SKIN_MARK_KINDS) as (keyof IAutoMovieHumanSkinMarks)[]) {
+  for (
+    const name of
+    Object.keys(HUMAN_SKIN_MARK_KINDS) as (keyof IAutoMovieHumanSkinMarks)[]
+  ) {
     const mark: IAutoMovieHumanSkinMark | undefined = marks[name];
     if (mark === undefined) continue;
     const kind: IHumanSkinMarkKind = HUMAN_SKIN_MARK_KINDS[name];
@@ -70,15 +73,30 @@ export function listHumanSkinMarkLayers(
     admitShare(contrast, name, "contrast");
     if (diameterMm < 0.5 || diameterMm > 200)
       throw new RangeError(`prepareHumanSkinMarks: ${name} size outside [0.5, 200] mm`);
-    for (const [place, share] of Object.entries(shares) as [string, number | undefined][])
+    for (
+      const [place, share] of
+      Object.entries(shares) as [string, number | undefined][]
+    )
       if (share !== undefined) admitShare(share, name, place);
     const own: number = admitSeed(mark.seed ?? seed);
     if (mark.amount === 0 || contrast === 0) continue;
     const onset: number = kind.onset ?? 1;
     layers.push({
-      name, seed: own, stream: kind.stream, population: kind.population, amount: mark.amount, fade: FADE,
-      diameterMm: diameterMm * (onset + (1 - onset) * mark.amount), spread: kind.spread, contrast, variation: kind.variation, softness: kind.softness,
-      irregularity: kind.irregularity, relief: kind.relief, ink: kind.pigment, weights: weigh(shares),
+      name,
+      seed: own,
+      stream: kind.stream,
+      population: kind.population,
+      amount: mark.amount,
+      fade: FADE,
+      diameterMm: diameterMm * (onset + (1 - onset) * mark.amount),
+      spread: kind.spread,
+      contrast,
+      variation: kind.variation,
+      softness: kind.softness,
+      irregularity: kind.irregularity,
+      relief: kind.relief,
+      ink: kind.pigment,
+      weights: weigh(shares),
       ...(kind.onset === undefined ? {} : { spreads: true }),
       ...(closed === undefined ? {} : { closed }),
     });
@@ -97,7 +115,15 @@ const FADE: number = 0.1;
 const PLAIN: Pick<
   IHumanSkinMarkField,
   "amount" | "fade" | "irregularity" | "relief" | "softness" | "spread" | "variation"
-> = { amount: 1, fade: 0, irregularity: 0, relief: 0, softness: 0, spread: 3, variation: 0 };
+> = {
+  amount: 1,
+  fade: 0,
+  irregularity: 0,
+  relief: 0,
+  softness: 0,
+  spread: 3,
+  variation: 0,
+};
 
 /** A seed within its contract. */
 function admitSeed(seed: number): number {

@@ -1,14 +1,14 @@
 import {
-  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryRigidTransform as Rigid,
+  AutoMovieGeometryFilmToleranceOperations as Tolerance,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
-  IAutoMoviePerformanceReader as Reader,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -25,13 +25,28 @@ export function bindFastenerDrive(
   positiveStroke?: boolean,
 ): IAutoMovieResult<{ articulation: string; input: IDriveInput; opposite?: Frame }, IAutoMovieCompilerFinding, null> {
   const { fastener, time, holdEnd, direction } = props;
-  const refuse = (reason: string) => motionFailure("motion.dressing", "affordance", row.action,
-    "opposing contacts on one bounded slider", reason, [...path, "fastener"]);
-  if (props.steady) return refuse("The closure requires an independent supporting hand.");
+  const refuse = (reason: string) => motionFailure(
+    "motion.dressing",
+    "affordance",
+    row.action,
+    "opposing contacts on one bounded slider",
+    reason,
+    [...path, "fastener"],
+  );
+  if (props.steady)
+    return refuse("The closure requires an independent supporting hand.");
   const thumb = fastener.type === "zip" ? fastener.pull[0] : fastener.button;
   const a = model.affordances.find(({ id }) => id === thumb.site);
-  const articulation = fastener.type === "zip" ? fastener.articulation : a?.rides;
-  if (!a || !articulation || a.rides !== articulation || !thumb.entity || thumb.along)
+  const articulation = fastener.type === "zip"
+    ? fastener.articulation
+    : a?.rides;
+  if (
+    !a ||
+    !articulation ||
+    a.rides !== articulation ||
+    !thumb.entity ||
+    thumb.along
+  )
     return refuse("The first contact must ride the slider.");
   const joint = model.joints.find(({ id }) => id === articulation);
   const axis = joint?.axes[0];
@@ -39,15 +54,30 @@ export function bindFastenerDrive(
       axis.range && axis.range[0] === 0 && axis.range[1] > 0) {
     // Valid linear slider with zero stop and positive stroke.
   } else return refuse("The pull needs a linear slider with a zero stop and a positive stroke.");
-  if (fastener.type === "zip" && fastener.travel !== undefined && fastener.travel !== axis.range[1])
+  if (
+    fastener.type === "zip" &&
+    fastener.travel !== undefined &&
+    fastener.travel !== axis.range[1]
+  )
     return refuse("A partial stroke requires an explicit terminal slider coordinate.");
-  const slider = model.affordances.find(({ id, kind }) => id === articulation && kind === "slider");
+  const slider = model.affordances.find(
+    ({ id, kind }) => id === articulation && kind === "slider",
+  );
   const parts = new Set([...joint.parts, ...slider?.parts ?? []]);
-  const forward = positiveStroke ?? ((direction === "open") === (fastener.type === "zip"));
-  const input: IDriveInput = { row, path, minimumJerk: true, keys: [
-    { time, travel: forward ? "rest" : "forwardStop" },
-    { time: holdEnd, travel: forward ? "forwardStop" : "rest" },
-  ] };
+  const forward = positiveStroke ??
+    ((direction ===
+    "open") ===
+    (fastener.type ===
+    "zip"));
+  const input: IDriveInput = {
+    row,
+    path,
+    minimumJerk: true,
+    keys: [
+      { time, travel: forward ? "rest" : "forwardStop" },
+      { time: holdEnd, travel: forward ? "forwardStop" : "rest" },
+    ],
+  };
   if (fastener.type === "button") {
     const { opening, opposite, turn } = fastener;
     const hole = model.affordances.find(({ id }) => id === opening.site);
@@ -61,7 +91,11 @@ export function bindFastenerDrive(
     for (const part of parts) for (const shape of model.solids?.[part] ?? []) {
       if (shape.kind !== "sphere" || shape.radius <= 0) continue;
       const centre = shape.transform.position;
-      if (V.distance(V.addScaled(centre, face, shape.radius), a.frame.translation) > Tolerance.FILM_RIGID) continue;
+      if (
+        V.distance(V.addScaled(centre, face, shape.radius), a.frame.translation) >
+        Tolerance.FILM_RIGID
+      )
+        continue;
       // A sphere projects to a disk. A straight slider stays inside the
       // aperture cylinder if both endpoint disks fit, by convexity.
       const start = V.subtract(centre, hole.frame.translation);
@@ -70,12 +104,22 @@ export function bindFastenerDrive(
       const after = V.dot(end, normal);
       if (before <= -shape.radius && after >= shape.radius &&
           Math.max(V.length(V.cross(start, normal)), V.length(V.cross(end, normal))) + shape.radius <= hole.radius) {
-        return { success: true, value: { articulation, input, opposite: {
-          position: { x: 0, y: -2 * shape.radius, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 },
-        } } };
+        return {
+          success: true,
+          value: {
+            articulation,
+            input,
+            opposite: {
+              position: { x: 0, y: -2 * shape.radius, z: 0 },
+              rotation: { x: 1, y: 0, z: 0, w: 0 },
+            },
+          },
+        };
       }
     }
-    return refuse("The measured sphere must pass completely through the opening without touching its rim.");
+    return refuse(
+      "The measured sphere must pass completely through the opening without touching its rim.",
+    );
   }
   const finger = fastener.pull[1];
   if (thumb.entity !== finger.entity || finger.along)
@@ -88,7 +132,9 @@ export function bindFastenerDrive(
   // accept sites floating beyond the edges or carried on different solids.
   // A supplied rig can have physical shapes without visual parts. Its
   // slider affordance names the solids that travel on the link.
-  const supported = [...parts].some((part) => model.solids?.[part]?.some((shape) => {
+  const supported = [...parts].some((part) => model.solids?.[part]?.some((
+    shape,
+  ) => {
     if (shape.kind !== "box") return false;
     const local = Rigid.prepareRelative(shape.transform);
     const [first, second] = [a, b].map(({ frame }) => local({
@@ -103,7 +149,8 @@ export function bindFastenerDrive(
       const radius = shape.halfExtents[key];
       const sign = Math.sign(u[key]);
       const alignment = Math.cos(Tolerance.FILM_SITE_ATTITUDE * Q.DEG2RAD);
-      if (!sign || Math.abs(u[key]) < alignment || -sign * v[key] < alignment) return false;
+      if (!sign || Math.abs(u[key]) < alignment || -sign * v[key] < alignment)
+        return false;
       return Math.abs(x.position[key] - sign * radius) <= Tolerance.FILM_RIGID &&
         Math.abs(y.position[key] + sign * radius) <= Tolerance.FILM_RIGID &&
         V.dot(V.subtract(x.position, y.position), u) > 0 &&
@@ -111,6 +158,7 @@ export function bindFastenerDrive(
           Math.max(Math.abs(x.position[other]), Math.abs(y.position[other])) <= shape.halfExtents[other]);
     });
   }));
-  if (!supported) return refuse("The slider has no solid supporting the two opposed faces.");
+  if (!supported)
+    return refuse("The slider has no solid supporting the two opposed faces.");
   return { success: true, value: { articulation, input } };
 }

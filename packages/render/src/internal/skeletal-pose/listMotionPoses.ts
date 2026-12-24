@@ -16,7 +16,9 @@ export function listMotionPoses(
   for (const { weights } of samples)
     for (const name of weights.keys()) channels.add(name);
   return samples.map(
-    ({ bones, helpers, weights }: IAutoMovieCompilerMotion.IRigSample): Float64Array => {
+    (
+      { bones, helpers, weights }: IAutoMovieCompilerMotion.IRigSample,
+    ): Float64Array => {
       const values: number[] = [];
       for (const { localRotation } of bones) turn(localRotation);
       for (const { translation, rotation, scale } of helpers) {

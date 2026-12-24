@@ -1,13 +1,13 @@
 import type { IAutoMovieStagingResult } from "@automovie/interface";
 
 import type { AutoMovieKinematicsPathTiming } from "../../services/AutoMovieKinematicsPathTiming";
+import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import type { IJerkCourse } from "./IJerkCourse";
 import type { IJerkDips } from "./IJerkDips";
 import type { IStraightLimits } from "./IStraightLimits";
 import type { ITimingPieces } from "./ITimingPieces";
 import type { ITimingRun } from "./ITimingRun";
 import type { ITimingStretch } from "./ITimingStretch";
-import { DURATION_CLOSENESS } from "./DURATION_CLOSENESS";
 import { fastJerkCourse } from "./fastJerkCourse";
 import { jerkDips } from "./jerkDips";
 import { jerkRamp } from "./jerkRamp";
@@ -36,11 +36,15 @@ export function jerkRun(
   along: readonly AutoMovieKinematicsPathTiming.ITrack[],
   stated: IStraightLimits,
   stretch: ITimingStretch,
-  paint: (pieces: Pick<ITimingPieces, "times" | "coefficients">) => IAutoMovieStagingResult<ITimingPieces>,
+  paint: (
+    pieces: Pick<ITimingPieces, "times" | "coefficients">,
+  ) => IAutoMovieStagingResult<ITimingPieces>,
 ): IAutoMovieStagingResult<ITimingRun> {
   const { from, to, start, end }: ITimingStretch = stretch;
   const greatest: number = Math.max(start, end);
-  if (greatest > stated.speed * (1 + DURATION_CLOSENESS)) return refuseEndSpeed(along, stated, stretch);
+  if (greatest > stated.speed * (1 +
+    DURATION_CLOSENESS))
+    return refuseEndSpeed(along, stated, stretch);
   const limits: IStraightLimits = fastJerkCourse(stated, stretch) === null
     ? slowLimits(stated, 1 / (1 + DURATION_CLOSENESS), greatest)
     : stated;
@@ -49,8 +53,12 @@ export function jerkRun(
     return refuseShortWay(along, { track: limits.jerkTrack, by: "jerk" }, jerkRamp(start, end, limits).way / (to - from));
   if (fastest.seconds === Infinity)
     return refuseStill(`${sayLimit(along, limits.jerkTrack, "jerk")} and the other limits hold the way where it is.`);
-  const dips: IJerkDips | null = Math.min(start, end) > 0 ? jerkDips(limits, stretch) : null;
-  const most: number | null = dips === null || dips.until === Infinity || dips.lower !== null ? null : dips.until;
+  const dips: IJerkDips | null = Math.min(start, end) > 0
+    ? jerkDips(limits, stretch)
+    : null;
+  const most: number | null = dips === null || dips.until === Infinity || dips.lower !== null
+    ? null
+    : dips.until;
   return {
     success: true,
     value: {
@@ -60,9 +68,13 @@ export function jerkRun(
       most,
       tight: { track: limits.jerkTrack, by: "jerk" },
       draw: (duration: number): IAutoMovieStagingResult<ITimingPieces> => {
-        const course: IJerkCourse | null = duration <= fastest.seconds ? fastest : longJerkCourse(limits, stretch, dips, duration);
+        const course: IJerkCourse | null = duration <= fastest.seconds
+          ? fastest
+          : longJerkCourse(limits, stretch, dips, duration);
         if (course === null) {
-          const [before, after]: readonly number[] = [dips?.until ?? 0, dips?.again ?? 0].map((second: number): number => Number(second.toPrecision(6)));
+          const [before, after]: readonly number[] = [dips?.until ?? 0, dips?.again ?? 0].map(
+            (second: number): number => Number(second.toPrecision(6)),
+          );
           return refusePath({
             kind: "missed",
             value: duration,
@@ -73,7 +85,8 @@ export function jerkRun(
         }
         return paint(segmentPieces(from, start, course.segments));
       },
-      refuse: (duration: number): IAutoMovieStagingResult<never> => refuseLongTime(duration, most ?? Infinity),
+      refuse: (duration: number): IAutoMovieStagingResult<never> =>
+        refuseLongTime(duration, most ?? Infinity),
     },
   };
 }

@@ -31,17 +31,6 @@ import { stagingFinding } from "./stagingFinding";
 import { standCurve } from "./standCurve";
 import { wantedReach } from "./wantedReach";
 
-/** How often the meeting is looked for again with the speed at which the gap grows there. */
-const ROUNDS: number = 3;
-
-/** A frame that takes part in a contact, with the metres around it that do so too. */
-interface IReached {
-  readonly frame: IAutoMovieResolvedFrame;
-  readonly around: number;
-}
-
-type Limits = Extract<ReturnType<typeof limitGoer>, { readonly success: true }>["value"];
-
 /**
  * Find when a contact comes about that is no meeting of two frames of two bodies, and ask for that time.
  *
@@ -75,20 +64,36 @@ export function meetGap(
     start: Math.max(leaves, earliestContact(timed, contact, asked)),
     end: Math.max(leaves, seconds[open.to]!),
   };
-  const [a, b]: readonly [readonly IReached[], readonly IReached[]] = [reachedOf(0), reachedOf(1)];
+  const [a, b]: readonly [readonly IReached[], readonly IReached[]] = [
+    reachedOf(0),
+    reachedOf(1),
+  ];
   const { may } = reads.statements[statement]!;
-  const inStep: ReadonlySet<number> = new Set(steps[step]!.stretches.map(({ body }) => body));
-  const shared: number | null = bodyOfBoth(a.map(({ frame }) => frame), b.map(({ frame }) => frame));
+  const inStep: ReadonlySet<number> = new Set(
+    steps[step]!.stretches.map(({ body }) => body),
+  );
+  const shared: number | null = bodyOfBoth(
+    a.map(({ frame }) => frame),
+    b.map(({ frame }) => frame),
+  );
   const sides: readonly (readonly (readonly [reached: IReached, body: number, own: IAutoMovieResolvedPart.IUnknown])[])[] =
     [goersOf(a, b), goersOf(b, a)].filter(({ length }) => length > 0);
   if (sides.length === 0) return { success: true, value: null };
 
-  const gapAt: ReturnType<typeof measureGap> = measureGap(timed, pieces, statement);
+  const gapAt: ReturnType<typeof measureGap> = measureGap(
+    timed,
+    pieces,
+    statement,
+  );
   const origin = { x: 0, y: 0, z: 0 };
   const findings: IPasses.IFinding[] = [];
   let last: { readonly second: number; readonly limit: Limits["limit"] } | null = null;
   for (const unit of ["m", "deg"] as const) {
-    const first: ReturnType<typeof gapAt> = gapAt(leaves, leaves === 0 ? "right" : "left", unit);
+    const first: ReturnType<typeof gapAt> = gapAt(
+      leaves,
+      leaves === 0 ? "right" : "left",
+      unit,
+    );
     if (!first.success) return { ...first, value: null };
     if (first.value === null) continue;
     const bounds: Limits[] = [];
@@ -98,97 +103,186 @@ export function meetGap(
       bounds.push(limit.value);
     }
     // A turn that nothing bounds takes no time beside a way, which says itself when nothing bounds it.
-    if (unit === "deg" && last !== null && bounds.some(({ speed }) => speed === null)) continue;
-    const target: IAutoMovieStagingResult<IAutoMovieStagedCurve> = trackGap(unit, first.value.left);
+    if (
+      unit === "deg" &&
+      last !== null &&
+      bounds.some(({ speed }) => speed === null)
+    )
+      continue;
+    const target: IAutoMovieStagingResult<IAutoMovieStagedCurve> = trackGap(
+      unit,
+      first.value.left,
+    );
     if (!target.success) return { ...target, value: null };
-    const wants: AutoMovieKinematicsMeetingTime.IWanted | null = unit === "m" && sides.length === 1 ? wantedReach(timed, contact) : null;
-    const find = (start: number, end: number): ReturnType<typeof AutoMovieKinematicsMeetingTime.find> =>
+    const wants: AutoMovieKinematicsMeetingTime.IWanted | null = unit === "m" && sides.length === 1
+      ? wantedReach(timed, contact)
+      : null;
+    const find = (
+      start: number,
+      end: number,
+    ): ReturnType<typeof AutoMovieKinematicsMeetingTime.find> =>
       AutoMovieKinematicsMeetingTime.find({
         target: target.value,
         interval: { start, end: Math.max(start, interval.end) },
         tolerance: tolerance.time,
         goers: bounds.map(({ speed, acceleration }) => ({
-          leaves, at: origin, start: 0, end: Math.min(end, speed ?? Infinity), speed, acceleration, braking: acceleration, detour: 1, wants,
+          leaves,
+          at: origin,
+          start: 0,
+          end: Math.min(end, speed ?? Infinity),
+          speed,
+          acceleration,
+          braking: acceleration,
+          detour: 1,
+          wants,
         })),
       });
 
     let end: number = 0;
     let found: ReturnType<typeof find> = find(interval.start, end);
     for (let round: number = 0; sides.length === 1 && round < ROUNDS; ++round) {
-      const there: ReturnType<typeof gapAt> = gapAt(found.value.second, found.value.second === 0 ? "right" : "left", unit);
+      const there: ReturnType<typeof gapAt> = gapAt(
+        found.value.second,
+        found.value.second === 0 ? "right" : "left",
+        unit,
+      );
       if (!there.success) return { ...there, value: null };
       const faced: number = Math.max(0, there.value?.rate ?? 0);
       // Its speed may change by as much as a quarter of the tolerance allows in that of time.
-      if (Math.abs(faced - end) * tolerance.time <= (unit === "m" ? tolerance.distance : tolerance.angle) / 4) break;
+      if (
+        Math.abs(faced - end) * tolerance.time <=
+        (unit === "m" ? tolerance.distance : tolerance.angle) / 4
+      )
+        break;
       end = faced;
       found = find(found.value.second, end);
     }
-    const { limit }: Limits = bounds.reduce((slow, next) => ((next.speed ?? Infinity) < (slow.speed ?? Infinity) ? next : slow));
-    if (last === null || found.value.second > last.second) last = { second: found.value.second, limit };
+    const { limit }: Limits = bounds.reduce(
+      (slow, next) => ((next.speed ?? Infinity) < (slow.speed ?? Infinity)
+        ? next
+        : slow),
+    );
+    if (last === null || found.value.second > last.second)
+      last = { second: found.value.second, limit };
     if (!found.success)
       findings.push(...found.errors.map((error) =>
         placeFinding(staging, statement, unit === "deg" && error.kind === "missed" ? missedTurn(found.value.second, typeof error.value === "number" ? error.value : null) : { ...error, segments: [] })));
   }
   if (last === null) return { success: true, value: null };
-  return answerWith<IAskedDuration | null>({
-    statement,
-    bound: {
-      from: open.from,
-      to: open.moment,
-      least: last.second - leaves,
-      most: Infinity,
-      prefers: null,
-      statement: last.limit === null ? resolved.address : null,
-      limit: last.limit,
+  return answerWith<IAskedDuration | null>(
+    {
+      statement,
+      bound: {
+        from: open.from,
+        to: open.moment,
+        least: last.second - leaves,
+        most: Infinity,
+        prefers: null,
+        statement: last.limit === null ? resolved.address : null,
+        limit: last.limit,
+      },
     },
-  }, findings);
+    findings,
+  );
 
   /** What one side of the contact brings, each solid as the ball around its link. */
   function reachedOf(side: 0 | 1): readonly IReached[] {
-    if (resolved.frames.length > 1) return [{ frame: resolved.frames[side]!, around: 0 }];
+    if (resolved.frames.length > 1)
+      return [{ frame: resolved.frames[side]!, around: 0 }];
     const { prepared: { bodies, first } } = prepareSolids(timed);
     return (resolved.sets[side]?.parts ?? []).flatMap((part) =>
-      linksOfPart(staging.bodies[part.body]!.rig, part).map((link): IReached => {
-        const ball: number = 4 * (first[part.body]! + link);
-        const [x, y, z, around] = bodies.balls.subarray(ball, ball + 4) as unknown as readonly [number, number, number, number];
-        return {
-          frame: { type: "fixed", body: part.body, link, site: -1, transform: { position: { x, y, z }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-          around,
-        };
-      }));
+      linksOfPart(staging.bodies[part.body]!.rig, part).map(
+        (link): IReached => {
+          const ball: number = 4 * (first[part.body]! + link);
+          const [x, y, z, around] = bodies.balls.subarray(ball, ball + 4) as unknown as readonly [number, number, number, number];
+          return {
+            frame: {
+              type: "fixed",
+              body: part.body,
+              link,
+              site: -1,
+              transform: {
+                position: { x, y, z },
+                rotation: { x: 0, y: 0, z: 0, w: 1 },
+              },
+            },
+            around,
+          };
+        },
+      ),
+    );
   }
 
   /** The frames of a side that go to the other one in this step, with what may move them against it. */
-  function goersOf(side: readonly IReached[], other: readonly IReached[]): (typeof sides)[number] {
+  function goersOf(
+    side: readonly IReached[],
+    other: readonly IReached[],
+  ): (typeof sides)[number] {
     return side.flatMap((reached) =>
-      [...new Set(ownersOfFrame(reached.frame))].filter((body) => inStep.has(body)).flatMap((body): (typeof sides)[number] => {
-        const own: IAutoMovieResolvedPart.IUnknown | undefined = may.find((one) => one.body === body);
-        if (own === undefined) return [];
-        if (shared === null) return own.root || own.coordinates.length > 0 ? [[reached, body, own]] : [];
-        const { rig } = staging.bodies[shared]!;
-        const links: readonly number[] | null = linksApart(rig, [reached.frame], other.map(({ frame }) => frame));
-        const coordinates: Int32Array = links === null ? own.coordinates : own.coordinates.filter((one) => links.includes(rig.coordinates[one]!.link));
-        return coordinates.length === 0 ? [] : [[reached, body, { body, root: false, coordinates }]];
-      }));
+      [...new Set(ownersOfFrame(reached.frame))].filter((body) => inStep.has(body)).flatMap(
+        (body): (typeof sides)[number] => {
+          const own: IAutoMovieResolvedPart.IUnknown | undefined = may.find(
+            (one) => one.body === body,
+          );
+          if (own === undefined) return [];
+          if (shared === null)
+            return own.root || own.coordinates.length > 0 ? [[reached, body, own]] : [];
+          const { rig } = staging.bodies[shared]!;
+          const links: readonly number[] | null = linksApart(
+            rig,
+            [reached.frame],
+            other.map(({ frame }) => frame),
+          );
+          const coordinates: Int32Array = links === null
+            ? own.coordinates
+            : own.coordinates.filter((one) =>
+                links.includes(rig.coordinates[one]!.link),
+              );
+          return coordinates.length === 0
+            ? []
+            : [[reached, body, { body, root: false, coordinates }]];
+        },
+      ),
+    );
   }
 
   /** The bound of the frame that goes fastest, since the nearest one of a side is any of them. */
-  function limitSide(side: (typeof sides)[number], unit: "m" | "deg"): IAutoMovieStagingResult<Limits> {
+  function limitSide(
+    side: (typeof sides)[number],
+    unit: "m" | "deg",
+  ): IAutoMovieStagingResult<Limits> {
     let fastest: Limits | null = null;
     let acceleration: number | null = 0;
     for (const [{ frame, around }, body, own] of side) {
-      const limit: IAutoMovieStagingResult<Limits> = limitGoer(timed, body, frame, [own], { unit, around });
+      const limit: IAutoMovieStagingResult<Limits> = limitGoer(
+        timed,
+        body,
+        frame,
+        [own],
+        { unit, around },
+      );
       if (!limit.success) return limit;
-      if (fastest === null || (limit.value.speed ?? Infinity) > (fastest.speed ?? Infinity)) fastest = limit.value;
-      acceleration = acceleration === null || limit.value.acceleration === null ? null : Math.max(acceleration, limit.value.acceleration);
+      if (
+        fastest === null ||
+        (limit.value.speed ??
+        Infinity) > (fastest.speed ??
+        Infinity)
+      )
+        fastest = limit.value;
+      acceleration =
+        acceleration === null || limit.value.acceleration === null ? null : Math.max(acceleration, limit.value.acceleration);
     }
     return { success: true, value: { ...fastest!, acceleration } };
   }
 
   /** The gap over the time in which the contact can come. */
-  function trackGap(unit: "m" | "deg", left: number): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
+  function trackGap(
+    unit: "m" | "deg",
+    left: number,
+  ): IAutoMovieStagingResult<IAutoMovieStagedCurve> {
     const time: IAutoMovieMotionInterval = { start: leaves, end: interval.end };
-    if (time.start === time.end) return { success: true, value: standCurve("place", [left, 0, 0], time) };
+    if (time.start === time.end)
+      return { success: true, value: standCurve("place", [left, 0, 0], time) };
     const fine = fineTolerance(tolerance);
     return fitCurve({
       kind: "place",
@@ -218,3 +312,14 @@ export function meetGap(
     });
   }
 }
+
+/** How often the meeting is looked for again with the speed at which the gap grows there. */
+const ROUNDS: number = 3;
+
+/** A frame that takes part in a contact, with the metres around it that do so too. */
+interface IReached {
+  readonly frame: IAutoMovieResolvedFrame;
+  readonly around: number;
+}
+
+type Limits = Extract<ReturnType<typeof limitGoer>, { readonly success: true }>["value"];

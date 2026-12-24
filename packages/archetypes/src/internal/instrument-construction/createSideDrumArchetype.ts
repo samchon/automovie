@@ -16,9 +16,6 @@ import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { SIDE_DRUM_BUILD } from "./SIDE_DRUM_BUILD";
 
-type Dimension = AutoMovieArchetypeInstrument.Dimension;
-type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;
-
 /**
  * A side drum standing on its lower hoop: a hollow shell, a skin and a hoop at
  * either end, the rods that draw both hoops together with a lug on the shell for
@@ -97,7 +94,10 @@ export function createSideDrumArchetype(
     : Array.from({ length: snares.count }, (_, index) => {
         const radius = scaled<Dimension>(snares.thick / 2, diameter);
         const y = difference<Dimension>(foot, radius);
-        const z = scaled<Dimension>(snares.wide * (index / (snares.count - 1) - 0.5), diameter);
+        const z = scaled<Dimension>(
+          snares.wide * (index / (snares.count - 1) - 0.5),
+          diameter,
+        );
         return rodPart<Dimension>(
           `snare${index + 1}`,
           radius,
@@ -122,25 +122,30 @@ export function createSideDrumArchetype(
           value: "sideDrum",
           options: {
             ...INSTRUMENT_OPTIONS,
-            sideDrum: statedOrPublished(INSTRUMENT_BANDS.sideDrum, INSTRUMENT_BUILD_UNITS, params),
+            sideDrum: statedOrPublished(
+              INSTRUMENT_BANDS.sideDrum,
+              INSTRUMENT_BUILD_UNITS,
+              params,
+            ),
           },
         },
       },
     },
-    parts: [
-      ...drum.parts,
-      ...tension.flatMap((rod) => rod.parts),
-      ...strands,
-    ],
-    connections: [
-      ...drum.connections,
-      ...tension.map((rod) => rod.connection),
-    ],
+    parts: [...drum.parts, ...tension.flatMap((rod) => rod.parts), ...strands],
+    connections: [...drum.connections, ...tension.map((rod) => rod.connection)],
     relations: strands.length === 0
       ? []
       : [
-          { type: "apart", things: strands.map(({ id }) => id), from: strands.map(({ id }) => id) },
-          { type: "apart", things: strands.map(({ id }) => id), from: ["shellResonantHoop"] },
+          {
+            type: "apart",
+            things: strands.map(({ id }) => id),
+            from: strands.map(({ id }) => id),
+          },
+          {
+            type: "apart",
+            things: strands.map(({ id }) => id),
+            from: ["shellResonantHoop"],
+          },
         ],
     sites: touching([
       {
@@ -162,6 +167,13 @@ export function createSideDrumArchetype(
         },
       },
     ]),
-    physics: { mass: quantity<Dimension>("mass"), material: "composite", acoustic: "wood" },
+    physics: {
+      mass: quantity<Dimension>("mass"),
+      material: "composite",
+      acoustic: "wood",
+    },
   };
 }
+type Dimension = AutoMovieArchetypeInstrument.Dimension;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, Dimension>;

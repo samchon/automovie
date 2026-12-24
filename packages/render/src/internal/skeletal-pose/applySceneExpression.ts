@@ -33,5 +33,9 @@ export function applySceneExpression(
   visemes?: IAutoMovieHumanVisemeWeights,
   voiceEffort?: number,
 ): void {
-  prepareApplySceneExpression(statelessMotion().author, target)(expression, visemes, voiceEffort);
+  prepareApplySceneExpression(statelessMotion().author, target)(
+    expression,
+    visemes,
+    voiceEffort,
+  );
 }

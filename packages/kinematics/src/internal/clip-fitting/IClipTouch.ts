@@ -1,4 +1,7 @@
-import type { IAutoMovieClipContact, IAutoMovieRigidTransform } from "@automovie/interface";
+import type {
+  IAutoMovieClipContact,
+  IAutoMovieRigidTransform,
+} from "@automovie/interface";
 
 import type { IClipSpot } from "./IClipSpot";
 

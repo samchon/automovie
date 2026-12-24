@@ -2,8 +2,8 @@ import type { IAutoMovieModelDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeInstrument } from "../../models/music/AutoMovieArchetypeInstrument";
 import type { AutoMovieArchetypeViolin } from "../../models/music/AutoMovieArchetypeViolin";
-import { declareViolin } from "../stringed-instruments/declareViolin";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
+import { declareViolin } from "../stringed-instruments/declareViolin";
 import { INSTRUMENT_BUILD_UNITS } from "./INSTRUMENT_BUILD_UNITS";
 import { INSTRUMENT_OPTIONS } from "./INSTRUMENT_OPTIONS";
 import { VIOLIN_SIZES } from "./VIOLIN_SIZES";
@@ -34,7 +34,10 @@ export function createViolinArchetype(
         value: "violin",
         options: {
           ...INSTRUMENT_OPTIONS,
-          violin: { bands, limits: { ...INSTRUMENT_OPTIONS.violin.limits, ...limits } },
+          violin: {
+            bands,
+            limits: { ...INSTRUMENT_OPTIONS.violin.limits, ...limits },
+          },
         },
       },
     },

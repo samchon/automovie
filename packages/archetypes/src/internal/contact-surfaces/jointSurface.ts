@@ -7,12 +7,6 @@ import { scaled } from "../authored-measures/scaled";
 import { circlePoints } from "./circlePoints";
 import { roundFace } from "./roundFace";
 
-type Joint = IAutoMovieModelDeclaration.INode<IAutoMovieModelJointTravel, string>;
-type Bind = IAutoMovieModelDeclaration.IBind<number, string>;
-
-/** Points of the polygon that stands for a wheel's rim. */
-const RIM_POINTS: number = 24;
-
 /**
  * The surface at which a joint is taken itself, from the sizes its author states,
  * in the joint's own frame with `+Y` outward: a rectangle for what is trodden on,
@@ -32,7 +26,12 @@ export function jointSurface(joint: Joint): Joint["surface"] {
       const [left, right, back, front] = [...ends(width), ...ends(depth)];
       return {
         type: "patch",
-        outline: [{ x: left, z: back }, { x: right, z: back }, { x: right, z: front }, { x: left, z: front }],
+        outline: [
+          { x: left, z: back },
+          { x: right, z: back },
+          { x: right, z: front },
+          { x: left, z: front },
+        ],
       };
     }
     case "wheel":
@@ -40,7 +39,11 @@ export function jointSurface(joint: Joint): Joint["surface"] {
         ? undefined
         : {
             type: "line",
-            points: circlePoints(radius, RIM_POINTS).map(({ x, z }) => ({ x, y: 0, z })),
+            points: circlePoints(radius, RIM_POINTS).map(({ x, z }) => ({
+              x,
+              y: 0,
+              z,
+            })),
             closed: true,
             radius: aperture === undefined ? 0 : ends(aperture)[1],
           };
@@ -54,6 +57,12 @@ export function jointSurface(joint: Joint): Joint["surface"] {
       return undefined;
   }
 }
+type Joint = IAutoMovieModelDeclaration.INode<IAutoMovieModelJointTravel, string>;
+
+type Bind = IAutoMovieModelDeclaration.IBind<number, string>;
+
+/** Points of the polygon that stands for a wheel's rim. */
+const RIM_POINTS: number = 24;
 
 /** Both ends of a size about its middle. */
 function ends(size: Bind): readonly [Bind, Bind] {

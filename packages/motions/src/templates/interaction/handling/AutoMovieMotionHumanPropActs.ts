@@ -23,7 +23,9 @@ export namespace AutoMovieMotionHumanPropActs {
   }
 
   /** A held object inherits hand velocity. A launcher adds speed along the projectile's own line. */
-  export function release({ hand, prop, launch, before, after }: IRelease): IAutoMovieMotionHumanPlay {
+  export function release(
+    { hand, prop, launch, before, after }: IRelease,
+  ): IAutoMovieMotionHumanPlay {
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     if (prop !== undefined || launch === undefined)
       parts.push(Custody.prepareLaunch({
@@ -35,7 +37,8 @@ export namespace AutoMovieMotionHumanPropActs {
     return {
       name: "release",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: Base.entered(),
         parts: [{ type: "inputs", name: "release", over: ["base"] }],
         policy: { decisive: "open" },
@@ -81,25 +84,46 @@ export namespace AutoMovieMotionHumanPropActs {
    */
   export function pushPull(p: IPushPull): IAutoMovieMotionHumanPlay {
     const start = p.moves === false ? "press" : "roll";
-    const route = p.moves === false ? undefined : Base.travel({
-      target: { type: "world", transform: { position: p.to, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-      facing: p.way === "pull" ? "entry" : "path",
-      arrivalFacing: p.way === "pull" ? "entry" : "path",
-      steps: p.steps, start, end: "release",
-    });
+    const route = p.moves === false
+      ? undefined
+      : Base.travel({
+          target: {
+            type: "world",
+            transform: { position: p.to, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+          },
+          facing: p.way === "pull" ? "entry" : "path",
+          arrivalFacing: p.way === "pull" ? "entry" : "path",
+          steps: p.steps,
+          start,
+          end: "release",
+        });
     const cut: IAutoMovieMotionHumanInterruptRow = {
-      window: { start: "release", end: 1 }, kind: "inertialize", entry: 0,
+      window: { start: "release", end: 1 },
+      kind: "inertialize",
+      entry: 0,
       ...(p.blend === undefined ? {} : { blend: p.blend }),
     };
     return {
       name: "pushPull",
       law: {
-        type: "human", timing: { type: "input" },
-        base: route === undefined ? Base.enteredStanding()
+        type: "human",
+        timing: { type: "input" },
+        base: route === undefined
+          ? Base.enteredStanding()
           : { type: "input", name: "travel", operation: "travel" },
         parts: [
-          { type: "input", name: "lean", operation: "trunkLean", over: ["base"] },
-          { type: "input", name: "load", operation: "custodyPush", over: ["base", "lean"] },
+          {
+            type: "input",
+            name: "lean",
+            operation: "trunkLean",
+            over: ["base"],
+          },
+          {
+            type: "input",
+            name: "load",
+            operation: "custodyPush",
+            over: ["base", "lean"],
+          },
         ],
         policy: { decisive: p.moves === false ? "press" : "release" },
       },
@@ -108,9 +132,14 @@ export namespace AutoMovieMotionHumanPropActs {
           phases: [
             { name: "set", length: p.set, fixed: true, event: false },
             {
-              name: start, fixed: true,
-              length: p.moves === false ? p.duration
-                : { type: "operation", operation: { type: "input", name: "travel" } },
+              name: start,
+              fixed: true,
+              length: p.moves === false
+                ? p.duration
+                : {
+                    type: "operation",
+                    operation: { type: "input", name: "travel" },
+                  },
             },
             { name: "release", length: p.recover, fixed: true },
           ],
@@ -118,19 +147,27 @@ export namespace AutoMovieMotionHumanPropActs {
         operands: {
           ...(route === undefined ? {} : { travel: route }),
           lean: Trunk.lean<string>({
-            start: "start", end: "end", rise: { start: "start", end: start }, fall: { start: "release", end: "end" },
+            start: "start",
+            end: "end",
+            rise: { start: "start", end: start },
+            fall: { start: "release", end: "end" },
             toward: { type: "heading", azimuth: p.way === "pull" ? 180 : 0 },
-            angle: { type: "force", newtons: p.force, share: 1 }, share: "ankles",
+            angle: { type: "force", newtons: p.force, share: 1 },
+            share: "ankles",
           }),
           load: Custody.push({
-            carrier: p.prop, direction: p.way,
+            carrier: p.prop,
+            direction: p.way,
             handles: [
               { side: "left", site: p.left ?? "left" },
               { side: "right", site: p.right ?? "right" },
             ],
             resistance: { type: "force", newtons: p.force },
             contact: p.moves === false ? "palm" : "grip",
-            set: "start", start, end: "release", release: "release",
+            set: "start",
+            start,
+            end: "release",
+            release: "release",
           }),
         },
         ...(p.blend === undefined ? {} : { interrupts: { any: [cut] } }),

@@ -20,10 +20,6 @@ const STEEL: string = "#c3c7cc";
 /** The three columns' own names, from `-X`. Other counts number theirs. */
 const THREE: readonly string[] = ["toothRight", "toothMiddle", "toothLeft"];
 
-/** Room under the top handle where the author states none, metres. */
-const GRIP_ROOM: number = 0.035;
-
-
 /**
  * A box grater standing on its open base, its cutting face toward `+Z`: a
  * raised tooth stands out over the lower edge of each opening. The openings
@@ -279,3 +275,6 @@ export function createGrater(
     },
   };
 }
+
+/** Room under the top handle where the author states none, metres. */
+const GRIP_ROOM: number = 0.035;

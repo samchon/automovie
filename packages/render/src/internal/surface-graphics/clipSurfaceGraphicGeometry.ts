@@ -65,13 +65,20 @@ export function clipSurfaceGraphicGeometry(
     .slice(0, Math.max(0, shading))
     .reduce((sum: number, n: number): number => sum + n, 0);
   // Put a flat vertex on the surface over its cell.
-  function lay(flat: number[], { a, b, c, relief }: ISurfaceOutlineCell): number[] {
+  function lay(
+    flat: number[],
+    { a, b, c, relief }: ISurfaceOutlineCell,
+  ): number[] {
     if (relief === undefined) return flat;
     const at: THREE.Vector2 = new THREE.Vector2(x(flat), z(flat));
     const whole: number = signedTriangleArea2(a, b, c);
     const second: number = signedTriangleArea2(a, at, c) / whole;
     const third: number = signedTriangleArea2(a, b, at) / whole;
-    const shares: readonly [number, number, number] = [1 - second - third, second, third];
+    const shares: readonly [number, number, number] = [
+      1 - second - third,
+      second,
+      third,
+    ];
     const laid: number[] = [...flat];
     laid[offset + 1] = shares.reduce(
       (sum: number, share: number, k: number): number => sum + share * relief.heights[k]!,

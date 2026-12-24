@@ -18,7 +18,13 @@ import { prepareRecoveryChartFitSystem } from "./prepareRecoveryChartFitSystem";
 export function fitRecoveryChart(
   input: IAutoMovieRecoveryChartFit.IInput,
 ): IAutoMovieResult<IAutoMovieRecoveryChartFit.IResult, IAutoMovieRecoveryError.IAdmission, IAutoMovieRecoveryChartFit.IResult | null> {
-  const assembled: ReturnType<typeof prepareRecoveryChartFitSystem> = prepareRecoveryChartFitSystem(input);
+  const assembled: ReturnType<typeof prepareRecoveryChartFitSystem> = prepareRecoveryChartFitSystem(
+    input,
+  );
   if (!assembled.success) return assembled;
-  return completeRecoveryChartFit(input, assembled.value.prepared, assembled.value.system);
+  return completeRecoveryChartFit(
+    input,
+    assembled.value.prepared,
+    assembled.value.system,
+  );
 }

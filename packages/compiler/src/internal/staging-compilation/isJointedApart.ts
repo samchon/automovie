@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedFrame, IAutoMovieResolvedRig } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedFrame,
+  IAutoMovieResolvedRig,
+} from "@automovie/interface";
 
 import { linksApart } from "./linksApart";
 
@@ -8,5 +11,6 @@ export function isJointedApart(
   frames: readonly IAutoMovieResolvedFrame[],
   others: readonly IAutoMovieResolvedFrame[],
 ): boolean {
-  return linksApart(rig, frames, others)?.some((link) => rig.links[link]!.count > 0) ?? true;
+  return linksApart(rig, frames, others)?.some((link) => rig.links[link]!.count > 0) ??
+    true;
 }

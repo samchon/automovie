@@ -8,8 +8,8 @@ import type {
 } from "@automovie/interface";
 import { AutoMovieKinematicsNumberWriting } from "@automovie/kinematics";
 
-import type { IAskedDirection } from "./IAskedDirection";
 import { DIRECTIONS } from "./DIRECTIONS";
+import type { IAskedDirection } from "./IAskedDirection";
 import { holdOf } from "./holdOf";
 import { standCurve } from "./standCurve";
 import { statementInterval } from "./statementInterval";
@@ -26,23 +26,44 @@ export function askDirections(
   relation: number,
   had: () => Float64Array,
 ): readonly IAskedDirection[] {
-  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(staging, relation);
+  const hold: AutoMovieResolvedNumbers<IAutoMovieDirections> = holdOf(
+    staging,
+    relation,
+  );
   const { moments } = staging.statements[relation]!;
-  const { start, end }: IAutoMovieMotionInterval = statementInterval(staging, seconds, relation);
-  const interval: IAutoMovieMotionInterval = { start, end: end > start ? end : start + 1 };
+  const { start, end }: IAutoMovieMotionInterval = statementInterval(
+    staging,
+    seconds,
+    relation,
+  );
+  const interval: IAutoMovieMotionInterval = {
+    start,
+    end: end > start ? end : start + 1,
+  };
   // Both moments of the interval stand before those of the directions.
   let next: number = 2;
   /** Write a number over time, whose keys have the next moments of the statement. */
-  function write(scalar: AutoMovieResolvedNumbers<IAutoMovieStagingScalar> | undefined): IAutoMovieStagedCurve | null {
+  function write(
+    scalar: AutoMovieResolvedNumbers<IAutoMovieStagingScalar> | undefined,
+  ): IAutoMovieStagedCurve | null {
     if (scalar === undefined) return null;
-    if (typeof scalar === "number") return standCurve("scalar", [scalar], interval);
-    const keys: readonly number[] = Array.from(moments.subarray(next, (next += scalar.keys.length)), (moment) => seconds[moment]!);
-    return AutoMovieKinematicsNumberWriting.write({ scalar, seconds: keys, interval });
+    if (typeof scalar === "number")
+      return standCurve("scalar", [scalar], interval);
+    const keys: readonly number[] = Array.from(
+      moments.subarray(next, (next += scalar.keys.length)),
+      (moment) => seconds[moment]!,
+    );
+    return AutoMovieKinematicsNumberWriting.write({
+      scalar,
+      seconds: keys,
+      interval,
+    });
   }
   return DIRECTIONS.flatMap((name, index): readonly IAskedDirection[] => {
     const axis = index as IAskedDirection["axis"];
     const direction = hold[name];
-    if (direction === undefined) return [{ axis, still: 0, least: null, most: null }];
+    if (direction === undefined)
+      return [{ axis, still: 0, least: null, most: null }];
     if (direction.type === "open") return [];
     if (direction.type === "bounded") {
       const least: IAutoMovieStagedCurve | null = write(direction.least);
@@ -50,7 +71,8 @@ export function askDirections(
       return least === null && most === null ? [] : [{ axis, still: null, least, most }];
     }
     if (direction.type === "held") {
-      if (typeof direction.value === "number") return [{ axis, still: direction.value, least: null, most: null }];
+      if (typeof direction.value === "number")
+        return [{ axis, still: direction.value, least: null, most: null }];
       const value: IAutoMovieStagedCurve | null = write(direction.value);
       // Where none of its keys ever comes it stays at the first one.
       return [{ axis, still: value === null ? direction.value.keys[0]!.value : null, least: value, most: value }];

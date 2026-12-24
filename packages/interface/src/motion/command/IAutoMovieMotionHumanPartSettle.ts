@@ -19,8 +19,9 @@ export interface IAutoMovieMotionHumanPartSettle<
 }
 
 export namespace IAutoMovieMotionHumanPartSettle {
-  export interface IProps<Instant extends string>
-    extends Omit<IAutoMovieMotionHumanBase.ISettle<Instant>, "phases" | "posture"> {
+  export interface IProps<
+    Instant extends string,
+  > extends Omit<IAutoMovieMotionHumanBase.ISettle<Instant>, "phases" | "posture"> {
     readonly posture: IAutoMovieMotionHumanPartLimb.IPosture;
   }
 }

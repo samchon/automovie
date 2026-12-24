@@ -25,9 +25,18 @@ export function handleWraps(
     readonly elbow?: Frame["position"];
   },
 ): Frame[] {
-  const primary = side === "left" ? { x: 0, y: 0, z: 1, w: 0 } : { x: 1, y: 0, z: 0, w: 0 };
-  const alternate = side === "left" ? { x: 1, y: 0, z: 0, w: 0 } : { x: 0, y: 0, z: 1, w: 0 };
-  const wraps: Frame["rotation"][] = [primary, transverseWrap(1), transverseWrap(-1), alternate];
+  const primary = side === "left"
+    ? { x: 0, y: 0, z: 1, w: 0 }
+    : { x: 1, y: 0, z: 0, w: 0 };
+  const alternate = side === "left"
+    ? { x: 1, y: 0, z: 0, w: 0 }
+    : { x: 0, y: 0, z: 1, w: 0 };
+  const wraps: Frame["rotation"][] = [
+    primary,
+    transverseWrap(1),
+    transverseWrap(-1),
+    alternate,
+  ];
   if (options?.world && options.elbow) {
     const localRay = Q.rotateVector(
       Q.inverse(options.world.rotation),
@@ -38,7 +47,9 @@ export function handleWraps(
       const distal = V.normalize(planar);
       const axis = { x: side === "right" ? 1 : -1, y: 0, z: 0 };
       const opposed = { x: 0, y: -1, z: 0 };
-      wraps.push(Rotation.aimPlane({ x: 0, y: 1, z: 0 }, axis, opposed, distal, 0));
+      wraps.push(
+        Rotation.aimPlane({ x: 0, y: 1, z: 0 }, axis, opposed, distal, 0),
+      );
       // Closed-form midpoint between the forearm ray and the handle's along (+X)
       // axis splits wrist deviation evenly across lifts or slides on flat walls.
       const along = { x: distal.x >= 0 ? 1 : -1, y: 0, z: 0 };
@@ -47,10 +58,12 @@ export function handleWraps(
         wraps.push(Rotation.aimPlane({ x: 0, y: 1, z: 0 }, axis, opposed, V.normalize(mid), 0));
     }
   }
-  const out = wraps.map((wrap): Frame => ({
-    position: handle.position,
-    rotation: Q.multiply(handle.rotation, wrap),
-  }));
+  const out = wraps.map(
+    (wrap): Frame => ({
+      position: handle.position,
+      rotation: Q.multiply(handle.rotation, wrap),
+    }),
+  );
   if (options?.includeRaw) out.push(handle);
   return out;
 }

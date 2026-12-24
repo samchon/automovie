@@ -1,7 +1,7 @@
 import type {
   IAutoMovieMesh,
-  IAutoMovieVector2,
   IAutoMovieRevolveProfile,
+  IAutoMovieVector2,
 } from "@automovie/interface";
 
 import { meshOf } from "./meshOf";
@@ -49,12 +49,10 @@ export function revolveMeridians(
     const cosine: number = Math.cos(angle);
     const sine: number = Math.sin(angle);
     const chartAngle: number = Math.PI * 2 - angle;
-    props.profile.forEach(
-      (point: IAutoMovieVector2, index: number): void => {
-        positions.push(point.x * cosine, point.y, point.x * sine);
-        uvs.push(chartAngle * point.x, meridian[index]!);
-      },
-    );
+    props.profile.forEach((point: IAutoMovieVector2, index: number): void => {
+      positions.push(point.x * cosine, point.y, point.x * sine);
+      uvs.push(chartAngle * point.x, meridian[index]!);
+    });
   }
   const count: number = props.profile.length;
   const indices: number[] = [];

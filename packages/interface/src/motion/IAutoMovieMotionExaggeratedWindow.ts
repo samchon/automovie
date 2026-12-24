@@ -9,5 +9,6 @@ import type { IAutoMovieMotionHumanSimulationWindow } from "./human/performance/
  *   that one record replaces this type.
  */
 export interface IAutoMovieMotionExaggeratedWindow
-  extends Readonly<IAutoMoviePerformanceModeExaggerated>,
+  extends
+    Readonly<IAutoMoviePerformanceModeExaggerated>,
     IAutoMovieMotionHumanSimulationWindow {}

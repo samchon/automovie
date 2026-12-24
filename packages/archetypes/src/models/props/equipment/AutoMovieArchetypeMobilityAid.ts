@@ -4,6 +4,7 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 import { INFUSION_STAND } from "../../../internal/mobility-aid-geometry/INFUSION_STAND";
 import { MOBILITY_AID_BANDS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_BANDS";
 import { MOBILITY_AID_MODELS } from "../../../internal/mobility-aid-geometry/MOBILITY_AID_MODELS";
@@ -13,7 +14,6 @@ import { createMobilityAidArchetype } from "../../../internal/mobility-aid-geome
 import { AutoMovieArchetypeCane } from "./AutoMovieArchetypeCane";
 import { AutoMovieArchetypeInfusionStand } from "./AutoMovieArchetypeInfusionStand";
 import { AutoMovieArchetypeWalker } from "./AutoMovieArchetypeWalker";
-import { kindsOf } from "../../../internal/authored-measures/kindsOf";
 
 /** Constructs the mobility aid archetype from its recipe. */
 export namespace AutoMovieArchetypeMobilityAid {
@@ -89,7 +89,11 @@ export namespace AutoMovieArchetypeMobilityAid {
   export type Kind = "cane" | "walker" | "infusionStand";
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ cane: true, walker: true, infusionStand: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    cane: true,
+    walker: true,
+    infusionStand: true,
+  });
 
   /**
    * The infusion stand's read construction, metres and kilograms: its castors'

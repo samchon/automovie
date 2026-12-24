@@ -10,9 +10,18 @@ import { soleOrigin } from "./soleOrigin";
  *
  * @returns The number of the earlier hold, or -1 for a new one.
  */
-export function traceHolds(before: readonly ILooseHold[], after: readonly ILooseHold[], growth: ILooseGrowth): readonly number[] {
-  function nameOf({ statement, a, b }: ILooseHold, trace: (point: number) => number): string {
-    return statement >= 0 ? `${statement}` : `/${[...a.points, ...b.points].map(trace).join()}`;
+export function traceHolds(
+  before: readonly ILooseHold[],
+  after: readonly ILooseHold[],
+  growth: ILooseGrowth,
+): readonly number[] {
+  function nameOf(
+    { statement, a, b }: ILooseHold,
+    trace: (point: number) => number,
+  ): string {
+    return statement >= 0
+      ? `${statement}`
+      : `/${[...a.points, ...b.points].map(trace).join()}`;
   }
   const known: Map<string, number[]> = new Map();
   for (const [hold, one] of before.entries()) {

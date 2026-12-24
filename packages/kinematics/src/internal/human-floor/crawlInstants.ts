@@ -15,8 +15,15 @@ export function crawlInstants(
   const period = (end - start) / props.count;
   const { knees, paired } = crawlGait(props);
   const rear = knees ? "Knee" : "Foot";
-  const groups = paired ? [["leftHand", "rightHand"], ["left" + rear, "right" + rear]]
-    : [["leftHand", "right" + rear], ["rightHand", "left" + rear]];
+  const groups = paired
+    ? [
+        ["leftHand", "rightHand"],
+        ["left" + rear, "right" + rear],
+      ]
+    : [
+        ["leftHand", "right" + rear],
+        ["rightHand", "left" + rear],
+      ];
   const marks: Reader.IAnchor[] = [];
   for (let i = 0; i < props.count; ++i) {
     const a = start + i * period;
@@ -26,7 +33,10 @@ export function crawlInstants(
     for (const [j, pair] of groups.entries())
       for (const limb of pair) {
         marks.push({ name: limb + "Liftoff" + (i + 1), filmSecond: j ? b : a });
-        marks.push({ name: limb + "Touchdown" + (i + 1), filmSecond: j ? c : b });
+        marks.push({
+          name: limb + "Touchdown" + (i + 1),
+          filmSecond: j ? c : b,
+        });
       }
   }
   return marks;

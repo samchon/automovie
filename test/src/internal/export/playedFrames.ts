@@ -1,4 +1,8 @@
-import type { IAutoMovieBone, IAutoMovieModel, IAutoMovieModelPart } from "@automovie/interface";
+import type {
+  IAutoMovieBone,
+  IAutoMovieModel,
+  IAutoMovieModelPart,
+} from "@automovie/interface";
 
 /**
  * Name the frames that move a model: the bones of its skeleton in order, or the
@@ -6,7 +10,8 @@ import type { IAutoMovieBone, IAutoMovieModel, IAutoMovieModelPart } from "@auto
  * the frames of its skin move it.
  */
 export function playedFrames({ skeleton, parts }: IAutoMovieModel): string[] {
-  if (skeleton) return skeleton.bones.map(({ bone }: IAutoMovieBone): string => bone);
+  if (skeleton)
+    return skeleton.bones.map(({ bone }: IAutoMovieBone): string => bone);
   return parts
     .filter(({ geometry }: IAutoMovieModelPart): boolean =>
       geometry.type !== "mesh" || !(geometry.mesh.skin ?? geometry.mesh.partSkin))

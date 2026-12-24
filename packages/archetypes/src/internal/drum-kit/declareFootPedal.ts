@@ -12,8 +12,6 @@ import { boxPart } from "../device-parts/boxPart";
 import { placeAt } from "../device-parts/placeAt";
 import { rodPart } from "../device-parts/rodPart";
 
-type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;
-
 /**
  * A foot pedal and its floor frame, toe toward `+Z`: the parts `<id>Plate`, on
  * its hinge at the heel, `<id>Heel` behind the hinge, `<id>RailLeft` and
@@ -51,8 +49,21 @@ export function declareFootPedal<D extends string>(
         share(form.bevel),
         paint.plate,
       ),
-      boxPart(`${id}Heel`, share(form.frame + form.rail), size.height, share(form.heel), paint.heel),
-      rodPart(`${id}RailLeft`, radius, corner(1, -form.behind), corner(1, form.toe), paint.steel, false),
+      boxPart(
+        `${id}Heel`,
+        share(form.frame + form.rail),
+        size.height,
+        share(form.heel),
+        paint.heel,
+      ),
+      rodPart(
+        `${id}RailLeft`,
+        radius,
+        corner(1, -form.behind),
+        corner(1, form.toe),
+        paint.steel,
+        false,
+      ),
       rodPart(
         `${id}RailRight`,
         radius,
@@ -80,3 +91,5 @@ export function declareFootPedal<D extends string>(
     ],
   };
 }
+
+type Bind<D extends string> = IAutoMovieModelDeclaration.IBind<number, D>;

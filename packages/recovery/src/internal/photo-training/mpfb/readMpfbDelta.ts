@@ -3,12 +3,16 @@ import type { IMpfbGeometry } from "./IMpfbGeometry";
 import { appendMetres } from "./appendMetres";
 
 /** Target indices start at zero, unlike face references in the OBJ. */
-export function readMpfbDelta(text: string, geometry: IMpfbGeometry): IMpfbDelta {
+export function readMpfbDelta(
+  text: string,
+  geometry: IMpfbGeometry,
+): IMpfbDelta {
   const offsets: number[] = [];
   const values: number[] = [];
   for (const line of text.split(/\r?\n/)) {
     const trimmed: string = line.trim();
-    if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith('"')) continue;
+    if (!trimmed || trimmed.startsWith("#") || trimmed.startsWith('"'))
+      continue;
     const row: string[] = trimmed.split(/\s+/);
     const index: number = Number(row[0]);
     if (
@@ -22,5 +26,8 @@ export function readMpfbDelta(text: string, geometry: IMpfbGeometry): IMpfbDelta
     offsets.push(3 * index);
     appendMetres(values, row);
   }
-  return { offsets: Uint32Array.from(offsets), values: Float64Array.from(values) };
+  return {
+    offsets: Uint32Array.from(offsets),
+    values: Float64Array.from(values),
+  };
 }

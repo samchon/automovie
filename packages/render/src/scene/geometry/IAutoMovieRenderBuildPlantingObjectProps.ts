@@ -47,8 +47,10 @@ export interface IAutoMovieRenderBuildPlantingObjectProps {
 /** Parts of the inputs. */
 export namespace IAutoMovieRenderBuildPlantingObjectProps {
   /** One level of detail and the smallest size it is drawn at. */
-  export interface ILevel
-    extends Pick<IAutoMovieCompiledFormationLod, "tier" | "minimumPixels" | "deadband"> {
+  export interface ILevel extends Pick<
+    IAutoMovieCompiledFormationLod,
+    "tier" | "minimumPixels" | "deadband"
+  > {
     /** How finely the plant is drawn. */
     detail: IAutoMoviePlantingDetail;
   }

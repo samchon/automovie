@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieModelDeclaration } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieModelDeclaration,
+} from "@automovie/interface";
+
 import { createGuitarArchetype } from "../../internal/instrument-construction/createGuitarArchetype";
 import { GUITAR_BUILD } from "../../internal/stringed-instruments/GUITAR_BUILD";
 import type { AutoMovieArchetypeCello } from "./AutoMovieArchetypeCello";

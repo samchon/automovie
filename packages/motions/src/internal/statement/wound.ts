@@ -15,13 +15,31 @@ import { stated } from "./stated";
  *
  * @param through Name of the moment.
  */
-export function wound(joints: readonly IAutoMovieMotionJointWay[], through: string): readonly StatementDraft[] {
-  return joints.map(({ coordinate: { body, of, axis }, begins, turn, at: value, share, peak }: IAutoMovieMotionJointWay, index: number): StatementDraft => {
-    const key = (when: IAutoMovieInstantReference, wanted: IAutoMovieMotionJointWay["turn"]) => ({ at: when, values: [{ of, ...(axis === undefined ? {} : { axis }), value: wanted }] });
-    return {
-      type: "base", id: `joint${index}`, body, during: during(at("begin"), at("end")),
-      keys: [key(at(through, -begins), turn), key(at(through), value)],
-      pace: stated({ type: "eased" as const, passes: share, peak }), ramp: at(through, -begins),
-    };
-  });
+export function wound(
+  joints: readonly IAutoMovieMotionJointWay[],
+  through: string,
+): readonly StatementDraft[] {
+  return joints.map(
+    (
+      { coordinate: { body, of, axis }, begins, turn, at: value, share, peak }: IAutoMovieMotionJointWay,
+      index: number,
+    ): StatementDraft => {
+      const key = (
+        when: IAutoMovieInstantReference,
+        wanted: IAutoMovieMotionJointWay["turn"],
+      ) => ({
+        at: when,
+        values: [{ of, ...(axis === undefined ? {} : { axis }), value: wanted }],
+      });
+      return {
+        type: "base",
+        id: `joint${index}`,
+        body,
+        during: during(at("begin"), at("end")),
+        keys: [key(at(through, -begins), turn), key(at(through), value)],
+        pace: stated({ type: "eased" as const, passes: share, peak }),
+        ramp: at(through, -begins),
+      };
+    },
+  );
 }

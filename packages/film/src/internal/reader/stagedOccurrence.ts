@@ -1,6 +1,15 @@
 import type {
-  AutoMovieAcousticMaterial, IAutoMovieCompilerFilm, IAutoMovieConstraintError, IAutoMovieFilmView, IAutoMovieProductionSoundEvent, IAutoMovieResult,
-  IAutoMovieShotEventContract, IAutoMovieStagedEvent, IAutoMovieStagedSample, IAutoMovieStagedSampleBody, IAutoMovieVector3,
+  AutoMovieAcousticMaterial,
+  IAutoMovieCompilerFilm,
+  IAutoMovieConstraintError,
+  IAutoMovieFilmView,
+  IAutoMovieProductionSoundEvent,
+  IAutoMovieResult,
+  IAutoMovieShotEventContract,
+  IAutoMovieStagedEvent,
+  IAutoMovieStagedSample,
+  IAutoMovieStagedSampleBody,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import type { IBinding } from "../binding/IBinding";
@@ -46,17 +55,39 @@ export function stagedOccurrence(
   event: IAutoMovieCompilerFilm.IEvent, path: string,
 ): IAutoMovieResult<(ISoundOccurrenceSample & Pick<IAutoMovieShotEventContract, "kind"> & { readonly filmSecond: number }) | null,
   IAutoMovieConstraintError, null> {
-  function fail(reason: string): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
-    return { success: false, value: null, errors: [productionSoundFinding("coverage", path, event.id,
-      "One located occurrence with resolvable participants", reason, "Check the event subjects and the staging.")] };
+  function fail(
+    reason: string,
+  ): IAutoMovieResult.IFailure<null, IAutoMovieConstraintError> {
+    return {
+      success: false,
+      value: null,
+      errors: [
+        productionSoundFinding(
+          "coverage",
+          path,
+          event.id,
+          "One located occurrence with resolvable participants",
+          reason,
+          "Check the event subjects and the staging.",
+        ),
+      ],
+    };
   }
   const { motion } = staged;
   const own: IAutoMovieStagedEvent | null = event.staged ?? null;
   const declaration: Pick<NonNullable<IBinding["shot"]["events"]>[number], "kind" | "window" | "sound"> & {
-    readonly subjects: readonly string[] } | undefined =
-    own ? { kind: "contact", subjects: [...new Set(own.bodies)].map((body): string => motion.bodies[body]!.id) } :
-      binding.shot.events?.find((item): boolean => item.id === event.id);
-  if (!declaration) return fail("The shot has no declaration for the occurrence.");
+    readonly subjects: readonly string[];
+  } | undefined =
+    own
+      ? {
+          kind: "contact",
+          subjects: [...new Set(own.bodies)].map(
+            (body): string => motion.bodies[body]!.id,
+          ),
+        }
+      : binding.shot.events?.find((item): boolean => item.id === event.id);
+  if (!declaration)
+    return fail("The shot has no declaration for the occurrence.");
   const { kind, subjects, sound } = declaration;
   const start: number = displayTime(binding.range.start);
   let filmSecond: number = event.filmSecond;
@@ -64,14 +95,25 @@ export function stagedOccurrence(
   const touched: Map<string, AutoMovieAcousticMaterial> = new Map();
   let impactSpeed: number = 0;
   if (kind === "contact") {
-    const touch: IAutoMovieStagedEvent | string = own ?? claimedTouch({ binding, staged }, event, declaration);
+    const touch: IAutoMovieStagedEvent | string = own ??
+      claimedTouch({ binding, staged }, event, declaration);
     if (typeof touch === "string") return fail(touch);
     filmSecond = touch.second;
     // The speed before the touch is asked, so the bodies are read from the left.
-    const sample: IAutoMovieStagedSample = staged.read(filmSecond, "left", true);
-    const place: ReturnType<typeof contactPlace> = contactPlace(motion, sample, touch);
+    const sample: IAutoMovieStagedSample = staged.read(
+      filmSecond,
+      "left",
+      true,
+    );
+    const place: ReturnType<typeof contactPlace> = contactPlace(
+      motion,
+      sample,
+      touch,
+    );
     if (!place && !own) return fail("The contact has no place on both bodies.");
-    if (!place) return { success: true, value: null, ...(own!.bodies.some((body): boolean => sample.bodies[body]!.type === "absent") ? {} : {
+    if (!place) return { success: true, value: null, ...(own!.bodies.some((
+      body,
+    ): boolean => sample.bodies[body]!.type === "absent") ? {} : {
       warnings: [{ ...productionSoundFinding("coverage", path, addressText(own!.statement), "A touch whose two sides are carried by links or by the world",
         "The speed at which the bodies meet is unknown, because a side of the touch is a loose point, a centre of mass, a projection or a base. It is silent.",
         "Relate a site or a link of each body at this touch."), severity: "warning" }],
@@ -81,25 +123,43 @@ export function stagedOccurrence(
       const body: number = stagedBody(staged, id)!;
       const state: IAutoMovieStagedSampleBody = sample.bodies[body]!;
       const material: AutoMovieAcousticMaterial | null =
-        state.type === "present" ? touchedMaterial(motion.bodies[body]!.rig, state, place.point) : null;
+        state.type === "present"
+          ? touchedMaterial(motion.bodies[body]!.rig, state, place.point)
+          : null;
       if (material) touched.set(id, material);
     }
     sources.push({ centroid: place.point, count: 1, variance: 0 });
     impactSpeed = place.speed;
   } else {
-    const facts: ReturnType<typeof stagedFacts> = stagedFacts(staged, staged.read(filmSecond), stage);
+    const facts: ReturnType<typeof stagedFacts> = stagedFacts(
+      staged,
+      staged.read(filmSecond),
+      stage,
+    );
     for (const id of subjects) {
-      const centroid: IAutoMovieVector3 | string = facts.point({ kind: "node", id });
+      const centroid: IAutoMovieVector3 | string = facts.point({
+        kind: "node",
+        id,
+      });
       if (typeof centroid === "string") return fail(centroid);
       sources.push({ centroid, count: 1, variance: 0 });
     }
   }
-  const view: IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">> = camera(filmSecond);
+  const view: IFilmResult<Pick<IAutoMovieFilmView, "camera" | "projection">> = camera(
+    filmSecond,
+  );
   if (!view.success) return fail(view.errors[0]!.reason);
   const { camera: listener } = view.value;
-  const mass: ReturnType<typeof resolveSourceMass> = resolveSourceMass(binding, subjects, sources, path);
+  const mass: ReturnType<typeof resolveSourceMass> = resolveSourceMass(
+    binding,
+    subjects,
+    sources,
+    path,
+  );
   if (!mass.success) return mass;
-  const participants: readonly IAutoMovieProductionSoundEvent.IContactParticipant[] = subjects.map((subject) => {
+  const participants: readonly IAutoMovieProductionSoundEvent.IContactParticipant[] = subjects.map((
+    subject,
+  ) => {
     const model: IAutoMovieProductionSoundEvent.IContactParticipant | undefined = contacts.get(subject)?.participant;
     return { subject, material: touched.get(subject) ?? model?.material ?? "soft",
       sizeMeters: model?.sizeMeters ?? CONTACT_MODES.referenceSizeMeters };
@@ -107,7 +167,9 @@ export function stagedOccurrence(
   const measured: ReturnType<typeof sampleSoundOccurrence> = sampleSoundOccurrence({
     id: event.id, path, kind, sound, time: filmSecond - start,
     read: () => ({ success: true, value: { mass: mass.value, ...(kind === "contact" ? {
-      contact: (missing: IContactGap[]): IAutoMovieProductionSoundEvent.IContact => {
+      contact: (
+        missing: IContactGap[],
+      ): IAutoMovieProductionSoundEvent.IContact => {
         for (const { subject, material } of participants) {
           const known = contacts.get(subject);
           const gap: IContactGap | null = bodyGap(subject, !!known || touched.has(subject), known?.measured ?? false, material);
@@ -117,5 +179,7 @@ export function stagedOccurrence(
       },
     } : {}) } }),
   }, () => listener);
-  return measured.success ? { ...measured, value: { ...measured.value, kind, filmSecond } } : measured;
+  return measured.success
+    ? { ...measured, value: { ...measured.value, kind, filmSecond } }
+    : measured;
 }

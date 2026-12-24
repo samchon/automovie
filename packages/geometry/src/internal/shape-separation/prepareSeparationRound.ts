@@ -24,18 +24,41 @@ export function prepareSeparationRound(
   points: readonly IAutoMovieVector3[], axis: IAutoMovieVector3, disc: number, radius: number,
 ): ISeparationCore {
   // Of the three axes the one that leans most from the disc's own gives the clearest direction across.
-  const [x, y, z]: readonly [number, number, number] = [Math.abs(axis.x), Math.abs(axis.y), Math.abs(axis.z)];
-  const one: IAutoMovieVector3 = normalize(cross(axis, x <= y && x <= z ? { x: 1, y: 0, z: 0 } : y <= z ? { x: 0, y: 1, z: 0 } : { x: 0, y: 0, z: 1 }));
+  const [x, y, z]: readonly [number, number, number] = [
+    Math.abs(axis.x),
+    Math.abs(axis.y),
+    Math.abs(axis.z),
+  ];
+  const one: IAutoMovieVector3 = normalize(
+    cross(
+      axis,
+      x <= y && x <= z
+        ? { x: 1, y: 0, z: 0 }
+        : y <= z
+          ? { x: 0, y: 1, z: 0 }
+          : { x: 0, y: 0, z: 1 },
+    ),
+  );
   const two: IAutoMovieVector3 = cross(axis, one);
   const reach: number = disc / cosBinary64(Math.PI / SEPARATION_SIDES);
-  const rim: readonly IAutoMovieVector3[] = Array.from({ length: SEPARATION_SIDES }, (_, side) => {
-    const angle: number = (2 * Math.PI * side) / SEPARATION_SIDES;
-    return addScaled(scale(one, reach * cosBinary64(angle)), two, reach * sinBinary64(angle));
-  });
+  const rim: readonly IAutoMovieVector3[] = Array.from(
+    { length: SEPARATION_SIDES },
+    (_, side) => {
+      const angle: number = (2 * Math.PI * side) / SEPARATION_SIDES;
+      return addScaled(
+        scale(one, reach * cosBinary64(angle)),
+        two,
+        reach * sinBinary64(angle),
+      );
+    },
+  );
   return prepareSeparationHull(points, radius, {
     axis: Float64Array.of(axis.x, axis.y, axis.z),
     radius: disc,
     margin: reach - disc,
-    outer: prepareSeparationHull(points.flatMap((point) => rim.map((corner) => add(point, corner))), radius),
+    outer: prepareSeparationHull(
+      points.flatMap((point) => rim.map((corner) => add(point, corner))),
+      radius,
+    ),
   });
 }

@@ -22,8 +22,14 @@ export interface IFloorPalm {
   readonly settled: number;
 
   /** Lean the trunk over the palm by a share of its sideways range. */
-  lean(joints: readonly IAutoMovieJointPose[], share: number): readonly IAutoMovieJointPose[];
+  lean(
+    joints: readonly IAutoMovieJointPose[],
+    share: number,
+  ): readonly IAutoMovieJointPose[];
 
   /** Fit the arm to the palm, or return undefined where its reach or a joint range refuses. */
-  fit(root: IAutoMovieRigidTransform, joints: readonly IAutoMovieJointPose[]): readonly IAutoMovieJointPose[] | undefined;
+  fit(
+    root: IAutoMovieRigidTransform,
+    joints: readonly IAutoMovieJointPose[],
+  ): readonly IAutoMovieJointPose[] | undefined;
 }

@@ -25,21 +25,42 @@ export function assumedGrowth(
 ): readonly IAutoMovieStagingAssumedOpen[] {
   const resolved = staging.statements[number]!;
   const { statement } = resolved;
-  if (statement.type !== "base" || statement.correction?.fade !== undefined) return [];
-  const during: IAutoMovieMotionInterval | null = statementInterval(resolved, schedule.seconds, motion.interval.end);
+  if (statement.type !== "base" || statement.correction?.fade !== undefined)
+    return [];
+  const during: IAutoMovieMotionInterval | null = statementInterval(
+    resolved,
+    schedule.seconds,
+    motion.interval.end,
+  );
   const own: number = resolved.bodies[0]!;
   const { id, rig } = staging.bodies[own]!;
-  if (during === null || !corrections.some(({ body, interval }) => body === id && interval.start < during.end && interval.end > during.start)) return [];
+  if (
+    during === null ||
+    !corrections.some(({ body, interval }) => body === id && interval.start < during.end && interval.end > during.start)
+  )
+    return [];
 
-  const named: number = statement.keys.reduce((sum, { values }) => sum + values.length, 0);
+  const named: number = statement.keys.reduce(
+    (sum, { values }) => sum + values.length,
+    0,
+  );
   const by: number | undefined = statement.correction?.by?.length;
   const free: readonly number[] = by === undefined
-    ? [...keyedCoordinates(resolved), ...reads.statements.flatMap(({ may }) => may.filter(({ body }) => body === own).flatMap(({ coordinates }) => [...coordinates]))]
-    : resolved.coordinates.slice(named, named + by).flatMap(({ coordinates }) => [...coordinates]);
+    ? [
+        ...keyedCoordinates(resolved),
+        ...reads.statements.flatMap(({ may }) => may.filter(({ body }) => body === own).flatMap((
+          { coordinates },
+        ) => [...coordinates])),
+      ]
+    : resolved.coordinates.slice(named, named + by).flatMap(
+        ({ coordinates }) => [...coordinates],
+      );
   const tells = (coordinate: number): boolean => {
     const { least, most } = rig.coordinates[coordinate]!;
     const { acceleration, speed } = statedRates(rig, coordinate);
-    return most - least < Infinity && (speed !== undefined || acceleration !== undefined);
+    return most - least < Infinity &&
+      (speed !== undefined ||
+      acceleration !== undefined);
   };
   return free.some(tells) ? [] : [{ type: "growth" }];
 }

@@ -1,13 +1,16 @@
-import type { IAutoMovieModelDeclaration, IAutoMovieModelDraw } from "@automovie/interface";
+import type {
+  IAutoMovieModelDeclaration,
+  IAutoMovieModelDraw,
+} from "@automovie/interface";
 
 import type { AutoMovieArchetypeMicrophone } from "../../models/music/AutoMovieArchetypeMicrophone";
+import { specimenChoice } from "../authored-measures/specimenChoice";
 import { BOOM_STAND_LIMITS } from "../microphone/BOOM_STAND_LIMITS";
 import { DESK_STAND_LIMITS } from "../microphone/DESK_STAND_LIMITS";
 import { HANDHELD_LIMITS } from "../microphone/HANDHELD_LIMITS";
 import { LAVALIER_LIMITS } from "../microphone/LAVALIER_LIMITS";
 import { declareDeskStandMicrophone } from "../microphone/declareDeskStandMicrophone";
 import { declareLavalierMicrophone } from "../microphone/declareLavalierMicrophone";
-import { specimenChoice } from "../authored-measures/specimenChoice";
 import { MICROPHONE_BANDS } from "./MICROPHONE_BANDS";
 import { MICROPHONE_UNITS } from "./MICROPHONE_UNITS";
 import { declareHandheldMicrophone } from "./declareHandheldMicrophone";

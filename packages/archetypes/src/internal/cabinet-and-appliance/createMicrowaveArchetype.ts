@@ -10,8 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { MICROWAVE_BUILD } from "./MICROWAVE_BUILD";
 import { drawAppliance } from "./drawAppliance";
 
-type Dimension = AutoMovieArchetypeAppliance.Dimension;
-
 /**
  * A countertop microwave with a cavity floor, a top support and a left-hinged
  * door.
@@ -169,3 +167,5 @@ export function createMicrowaveArchetype(
     },
   };
 }
+
+type Dimension = AutoMovieArchetypeAppliance.Dimension;

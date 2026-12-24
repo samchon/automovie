@@ -15,13 +15,26 @@ import { linkPose } from "./linkPose";
  * read off the hand: at them the bent thumb's tip comes nearest to the middle
  * finger's knuckle, which holds on either side of the body.
  */
-export function thumbWrap(digit: IJoiningDigit, knuckle: IAutoMovieVector3): readonly (readonly IAutoMovieJointPose[])[] {
+export function thumbWrap(
+  digit: IJoiningDigit,
+  knuckle: IAutoMovieVector3,
+): readonly (readonly IAutoMovieJointPose[])[] {
   const { links, place } = digit;
   const [base, ...rest] = links;
-  const pose = (flexion: number, abduction: number, twist: number, bent: boolean): readonly IAutoMovieJointPose[] =>
-    [linkPose(base!, flexion, abduction, twist), ...rest.map((link) => linkPose(link, bent ? link.flexion.max : 0))];
+  const pose = (
+    flexion: number,
+    abduction: number,
+    twist: number,
+    bent: boolean,
+  ): readonly IAutoMovieJointPose[] =>
+    [
+      linkPose(base!, flexion, abduction, twist),
+      ...rest.map((link) => linkPose(link, bent ? link.flexion.max : 0)),
+    ];
   const { flexion, abduction, twist } = base!;
-  const closed = [abduction.min, abduction.max].flatMap((swing) => [twist.min, twist.max].map((turn) => {
+  const closed = [abduction.min, abduction.max].flatMap((swing) => [twist.min, twist.max].map((
+    turn,
+  ) => {
     const [, tip] = place(pose(flexion.max, swing, turn, true)).at(-1)!;
     return { swing, turn, far: V.distance(tip, knuckle) };
   })).reduce((best, item) => item.far < best.far ? item : best);

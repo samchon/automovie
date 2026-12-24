@@ -65,7 +65,10 @@ export namespace AutoMovieMotionHumanGestureRestless {
     const wrist = side === "left" ? "leftHand" : "rightHand";
     const last: string = `snap${count}`;
     const leave: string = hold === undefined ? last : `${last}Leave`;
-    const each: readonly number[] = Array.from({ length: count }, (_, i) => i + 1);
+    const each: readonly number[] = Array.from(
+      { length: count },
+      (_, i) => i + 1,
+    );
     return gesturePlay("snapFingers", handPhrase({
       beats: each.flatMap((n): readonly Beat[] => {
         const way = n === 1 ? approach : reload;
@@ -139,25 +142,50 @@ export namespace AutoMovieMotionHumanGestureRestless {
   /** Snaps by their meaning. The numbers are authored choices. */
   export const SNAPS = {
     eureka: {
-      count: 1, press: 0.18, snap: 0.05, reload: 0.2, flickDegrees: 18, hold: 0.4, body: { face: GESTURE_FACES.eureka },
+      count: 1,
+      press: 0.18,
+      snap: 0.05,
+      reload: 0.2,
+      flickDegrees: 18,
+      hold: 0.4,
+      body: { face: GESTURE_FACES.eureka },
     },
     attention: {
-      count: 2, press: 0.12, snap: 0.05, reload: 0.15, flickDegrees: 18, hold: 0.2, body: { face: GESTURE_FACES.stern },
+      count: 2,
+      press: 0.12,
+      snap: 0.05,
+      reload: 0.15,
+      flickDegrees: 18,
+      hold: 0.2,
+      body: { face: GESTURE_FACES.stern },
     },
     rhythm: {
-      count: 4, press: 0.15, snap: 0.05, reload: 0.3, flickDegrees: 15, body: { face: GESTURE_FACES.smile },
+      count: 4,
+      press: 0.15,
+      snap: 0.05,
+      reload: 0.3,
+      flickDegrees: 15,
+      body: { face: GESTURE_FACES.smile },
     },
   } as const satisfies Record<string, Omit<ISnap, "side">>;
 
   const SNAPPING: IHandPlace = {
-    out: 1.05, up: 0.35, ahead: 0.9, fingers: { x: -0.4, y: 0.9, z: 0.5 }, palm: { x: -1, y: 0.1, z: 0.2 },
+    out: 1.05,
+    up: 0.35,
+    ahead: 0.9,
+    fingers: { x: -0.4, y: 0.9, z: 0.5 },
+    palm: { x: -1, y: 0.1, z: 0.2 },
   };
 
   function pressed(side: AutoMovieHumanSide): handDigits.Fingers {
     return [
       { type: "pose", digit: "thumb", flexion: [25, 25, 15] },
       { type: "pose", digit: "index", flexion: [20, 30, 15] },
-      { type: "contact", digit: "middlePad", target: { type: "site", site: sided("thumbPad", side) } },
+      {
+        type: "contact",
+        digit: "middlePad",
+        target: { type: "site", site: sided("thumbPad", side) },
+      },
       { type: "pose", digit: "ring", flexion: [80, 90, 60] },
       { type: "pose", digit: "little", flexion: [80, 90, 60] },
     ];
@@ -189,8 +217,14 @@ export namespace AutoMovieMotionHumanGestureRestless {
    */
   export function drumFingers(props: IDrum): IAutoMovieMotionHumanPlay {
     const { side, surface, repeat, stagger, liftDegrees, approach, retract, manner, body } = props;
-    const mark = (name: string, length: IHandPhrase.Way): Beat => ({ name, hands: [], approach: length });
-    const after = (of: IAutoMovieMotionHumanPhases.Length): IAutoMovieMotionHumanPhases.Length =>
+    const mark = (name: string, length: IHandPhrase.Way): Beat => ({
+      name,
+      hands: [],
+      approach: length,
+    });
+    const after = (
+      of: IAutoMovieMotionHumanPhases.Length,
+    ): IAutoMovieMotionHumanPhases.Length =>
       ({ type: "split", of, lead: stagger, take: "rest" });
     const outward: number = side === "left" ? 1 : -1;
     const phrase = handPhrase({
@@ -263,15 +297,42 @@ export namespace AutoMovieMotionHumanGestureRestless {
 
   /** Out of patience. The numbers are authored choices. */
   export const DRUM_FINGERS = {
-    repeat: { count: 5, cycle: 0.625 }, stagger: 0.1, liftDegrees: 20, body: { face: GESTURE_FACES.impatient },
+    repeat: { count: 5, cycle: 0.625 },
+    stagger: 0.1,
+    liftDegrees: 20,
+    body: { face: GESTURE_FACES.impatient },
   } as const satisfies Omit<IDrum, "side" | "surface">;
 
   /** The drumming fingers, where each rests across the hand toward the thumb, and when it drums. */
   const DRUMMING = [
-    { digit: "Little", pad: "littlePad", across: 0.4, start: "stroke", end: "littleEnd" },
-    { digit: "Ring", pad: "ringPad", across: 0.14, start: "ring", end: "ringEnd" },
-    { digit: "Middle", pad: "middlePad", across: -0.12, start: "middle", end: "middleEnd" },
-    { digit: "Index", pad: "indexPad", across: -0.38, start: "index", end: "indexEnd" },
+    {
+      digit: "Little",
+      pad: "littlePad",
+      across: 0.4,
+      start: "stroke",
+      end: "littleEnd",
+    },
+    {
+      digit: "Ring",
+      pad: "ringPad",
+      across: 0.14,
+      start: "ring",
+      end: "ringEnd",
+    },
+    {
+      digit: "Middle",
+      pad: "middlePad",
+      across: -0.12,
+      start: "middle",
+      end: "middleEnd",
+    },
+    {
+      digit: "Index",
+      pad: "indexPad",
+      across: -0.38,
+      start: "index",
+      end: "indexEnd",
+    },
   ] as const;
 
   /**
@@ -287,7 +348,8 @@ export namespace AutoMovieMotionHumanGestureRestless {
     const last: string = `tap${repeat.count}`;
     if (props.form === "forefootTap") {
       const { clock } = handPhrase({
-        beats: [{ name: "stroke", hands: [], approach }, ...tapBeats(repeat)], retract,
+        beats: [{ name: "stroke", hands: [], approach }, ...tapBeats(repeat)],
+        retract,
       });
       return supportedPlay({
         name: "tapFoot",
@@ -301,22 +363,42 @@ export namespace AutoMovieMotionHumanGestureRestless {
         decisive: "tap1",
       });
     }
-    return gesturePlay("tapFoot", {
-      clock: {
-        phases: [
-          { name: "prepare", length: approach },
-          {
-            name: "stroke", fixed: true,
-            length: { type: "paced", amount: repeat.count, pace: { amount: 1, seconds: repeat.cycle } },
-          },
-          { name: "strokeEnd", length: retract },
+    return gesturePlay(
+      "tapFoot",
+      {
+        clock: {
+          phases: [
+            { name: "prepare", length: approach },
+            {
+              name: "stroke",
+              fixed: true,
+              length: {
+                type: "paced",
+                amount: repeat.count,
+                pace: { amount: 1, seconds: repeat.cycle },
+              },
+            },
+            { name: "strokeEnd", length: retract },
+          ],
+          ...(manner === undefined ? {} : { manner }),
+        },
+        operations: [
+          AutoMovieMotionHumanFoot.bounce<string>({
+            side,
+            start: "stroke",
+            end: "strokeEnd",
+            count: repeat.count,
+            angle: props.liftDegrees,
+          }),
         ],
-        ...(manner === undefined ? {} : { manner }),
       },
-      operations: [AutoMovieMotionHumanFoot.bounce<string>({
-        side, start: "stroke", end: "strokeEnd", count: repeat.count, angle: props.liftDegrees,
-      })],
-    }, "stroke", besides({ ...(face === undefined ? {} : { face }), reached: "stroke", leave: "strokeEnd" }));
+      "stroke",
+      besides({
+        ...(face === undefined ? {} : { face }),
+        reached: "stroke",
+        leave: "strokeEnd",
+      }),
+    );
   }
 
   /** The parameters of {@link tapFoot}. */
@@ -368,56 +450,22 @@ export namespace AutoMovieMotionHumanGestureRestless {
   /** Impatient or nervous feet. The numbers are authored choices. */
   export const FOOT_TAPS = {
     forefootTap: {
-      form: "forefootTap", repeat: { count: 6, cycle: 0.5 }, liftDegrees: 12, weight: 0.5, approach: 0.5, retract: 0.5,
+      form: "forefootTap",
+      repeat: { count: 6, cycle: 0.5 },
+      liftDegrees: 12,
+      weight: 0.5,
+      approach: 0.5,
+      retract: 0.5,
       face: GESTURE_FACES.impatient,
     },
     seatedHeelBounce: {
-      form: "seatedHeelBounce", repeat: { count: 12, cycle: 0.25 }, liftDegrees: 10, approach: 0.2, retract: 0.2,
+      form: "seatedHeelBounce",
+      repeat: { count: 12, cycle: 0.25 },
+      liftDegrees: 10,
+      approach: 0.2,
+      retract: 0.2,
     },
   } as const satisfies Record<string, DistributedOmit<ITapFoot, "side">>;
-
-  /** The instants of a tapping forefoot, from the beat before them on. */
-  function tapBeats({ count, cycle }: IHandPhrase.IRepeat): readonly Beat[] {
-    const approach = { type: "part", of: cycle, share: 0.5 } as const;
-    return Array.from({ length: count }, (_, i): readonly Beat[] => [
-      { name: `up${i + 1}`, hands: [], approach },
-      { name: `tap${i + 1}`, hands: [], approach },
-    ]).flat();
-  }
-
-  /** A forefoot that taps over its planted heel on the instants of {@link tapBeats}. */
-  function tapping(
-    side: AutoMovieHumanSide,
-    { count }: IHandPhrase.IRepeat,
-    rise: number,
-    start: string,
-  ): IAutoMovieMotionHumanOperand<string> {
-    return AutoMovieMotionHumanFoot.plant<string>({
-      side, point: "heel", start, end: `tap${count}`, fall: 0,
-      turns: [
-        { time: start },
-        ...Array.from({ length: count }, (_, i): readonly IAutoMovieMotionHumanFoot.ITurn<string>[] => [
-          { time: `up${i + 1}`, rise }, { time: `tap${i + 1}` },
-        ]).flat(),
-      ],
-    });
-  }
-
-  /** Both feet planted, the hips over one of them for a while. */
-  function standOn(
-    side: AutoMovieHumanSide,
-    share: number,
-    reached: string,
-    leave: string,
-  ): IAutoMovieMotionHumanOperand<string> {
-    return AutoMovieMotionHumanBase.footwork<string>({
-      start: "start", end: "end", steps: [],
-      weight: [
-        { time: "start", side, share: 0 }, { time: reached, side, share },
-        { time: leave, side, share }, { time: "end", side, share: 0 },
-      ],
-    });
-  }
 
   /**
    * Wait with no patience left: the weight on one hip, a tapping foot, a look at
@@ -427,7 +475,9 @@ export namespace AutoMovieMotionHumanGestureRestless {
    * @returns The play. The arms are set at `stroke`, the taps are `up1`, `tap1`
    *   and so on, the wrist is up at `glance` and the arms are back at `resumed`.
    */
-  export function impatientWait(props: IImpatientWait): IAutoMovieMotionHumanPlay {
+  export function impatientWait(
+    props: IImpatientWait,
+  ): IAutoMovieMotionHumanPlay {
     const { side, arms, weight, repeat, liftDegrees, watch, settle, sigh, body, manner } = props;
     const waiting: readonly Hand[] = WAITING[arms];
     const { clock, operations } = handPhrase({
@@ -441,13 +491,17 @@ export namespace AutoMovieMotionHumanGestureRestless {
               side: watch.wrist, surface: "handBack", fingers: "eased", at: readPlace(watch.wrist, { ...READING, ...watch.at }),
             }],
           },
-          { name: "resumed", approach: watch.lift, hands: waiting.filter((hand) => hand.side === watch.wrist) },
+          { name: "resumed", approach: watch.lift, hands: waiting.filter((
+            hand,
+          ) => hand.side === watch.wrist) },
         ] satisfies readonly Beat[]),
         { name: "sighed", hands: [], approach: sigh.seconds },
       ],
       retract: settle,
     });
-    const before: string = watch === undefined ? `tap${repeat.count}` : "resumed";
+    const before: string = watch === undefined
+      ? `tap${repeat.count}`
+      : "resumed";
     return supportedPlay({
       name: "impatientWait",
       ...(manner === undefined ? {} : { manner }),
@@ -525,32 +579,117 @@ export namespace AutoMovieMotionHumanGestureRestless {
     readonly sigh: { readonly seconds: number; readonly degrees: number };
   }
 
+  /** The instants of a tapping forefoot, from the beat before them on. */
+  function tapBeats({ count, cycle }: IHandPhrase.IRepeat): readonly Beat[] {
+    const approach = { type: "part", of: cycle, share: 0.5 } as const;
+    return Array.from({ length: count }, (_, i): readonly Beat[] => [
+      { name: `up${i + 1}`, hands: [], approach },
+      { name: `tap${i + 1}`, hands: [], approach },
+    ]).flat();
+  }
+
+  /** A forefoot that taps over its planted heel on the instants of {@link tapBeats}. */
+  function tapping(
+    side: AutoMovieHumanSide,
+    { count }: IHandPhrase.IRepeat,
+    rise: number,
+    start: string,
+  ): IAutoMovieMotionHumanOperand<string> {
+    return AutoMovieMotionHumanFoot.plant<string>({
+      side, point: "heel", start, end: `tap${count}`, fall: 0,
+      turns: [
+        { time: start },
+        ...Array.from({ length: count }, (
+          _,
+          i,
+        ): readonly IAutoMovieMotionHumanFoot.ITurn<string>[] => [
+          { time: `up${i + 1}`, rise }, { time: `tap${i + 1}` },
+        ]).flat(),
+      ],
+    });
+  }
+
+  /** Both feet planted, the hips over one of them for a while. */
+  function standOn(
+    side: AutoMovieHumanSide,
+    share: number,
+    reached: string,
+    leave: string,
+  ): IAutoMovieMotionHumanOperand<string> {
+    return AutoMovieMotionHumanBase.footwork<string>({
+      start: "start",
+      end: "end",
+      steps: [],
+      weight: [
+        { time: "start", side, share: 0 },
+        { time: reached, side, share },
+        { time: leave, side, share },
+        { time: "end", side, share: 0 },
+      ],
+    });
+  }
+
   /** Waits for somebody late. The numbers are authored choices. */
   export const IMPATIENT_WAITS = {
     crossed: {
-      arms: "crossed", weight: 0.5, repeat: { count: 4, cycle: 0.55 }, liftDegrees: 12,
-      watch: { wrist: "left", lift: 0.5, read: 0.6 }, settle: 0.7, sigh: { seconds: 1.4, degrees: 5 },
+      arms: "crossed",
+      weight: 0.5,
+      repeat: { count: 4, cycle: 0.55 },
+      liftDegrees: 12,
+      watch: { wrist: "left", lift: 0.5, read: 0.6 },
+      settle: 0.7,
+      sigh: { seconds: 1.4, degrees: 5 },
       body: { face: GESTURE_FACES.impatient },
     },
     hips: {
-      arms: "hips", weight: 0.5, repeat: { count: 6, cycle: 0.55 }, liftDegrees: 12,
-      settle: 0.6, sigh: { seconds: 1.4, degrees: 5 }, body: { face: GESTURE_FACES.impatient },
+      arms: "hips",
+      weight: 0.5,
+      repeat: { count: 6, cycle: 0.55 },
+      liftDegrees: 12,
+      settle: 0.6,
+      sigh: { seconds: 1.4, degrees: 5 },
+      body: { face: GESTURE_FACES.impatient },
     },
   } as const satisfies Record<string, Omit<IImpatientWait, "side">>;
 
   const WAITING = {
     crossed: [
-      { side: "left", fingers: "eased", touch: true, at: { type: "site", site: "upperArmRight" } },
-      { side: "right", fingers: "eased", touch: true, at: { type: "site", site: "upperArmLeft" } },
+      {
+        side: "left",
+        fingers: "eased",
+        touch: true,
+        at: { type: "site", site: "upperArmRight" },
+      },
+      {
+        side: "right",
+        fingers: "eased",
+        touch: true,
+        at: { type: "site", site: "upperArmLeft" },
+      },
     ],
     hips: [
-      { side: "left", fingers: "eased", touch: true, at: { type: "site", site: "hipLeft" } },
-      { side: "right", fingers: "eased", touch: true, at: { type: "site", site: "hipRight" } },
+      {
+        side: "left",
+        fingers: "eased",
+        touch: true,
+        at: { type: "site", site: "hipLeft" },
+      },
+      {
+        side: "right",
+        fingers: "eased",
+        touch: true,
+        at: { type: "site", site: "hipRight" },
+      },
     ],
   } as const satisfies Record<string, readonly Hand[]>;
 
   /** Before the chest, the forearm across it. */
-  const READING: Omit<IHandPlace, "palm"> = { out: 0.1, up: 0.25, ahead: 0.95, fingers: { x: -1, y: 0.05, z: 0.1 } };
+  const READING: Omit<IHandPlace, "palm"> = {
+    out: 0.1,
+    up: 0.25,
+    ahead: 0.95,
+    fingers: { x: -1, y: 0.05, z: 0.1 },
+  };
 
   /**
    * Stretch the way one does at a desk or on waking.
@@ -593,8 +732,14 @@ export namespace AutoMovieMotionHumanGestureRestless {
       const { way, repeat, bowDegrees, backDegrees, tiltDegrees, approach, retract, body, manner } = props;
       const roll = { start: "stroke", end: "strokeEnd" };
       // Half of every angle for the neck and half for the head.
-      const bent = (flexion: number, tilt: number): Record<"neck" | "head", [number, number, number]> =>
-        ({ neck: [flexion / 2, tilt / 2, 0], head: [flexion / 2, tilt / 2, 0] });
+      const bent = (
+        flexion: number,
+        tilt: number,
+      ): Record<"neck" | "head", [number, number, number]> =>
+        ({
+          neck: [flexion / 2, tilt / 2, 0],
+          head: [flexion / 2, tilt / 2, 0],
+        });
       return gesturePlay("casualStretch", {
         clock: {
           phases: [
@@ -626,22 +771,37 @@ export namespace AutoMovieMotionHumanGestureRestless {
     }
     const { chest, spine } = props.archDegrees;
     const arched = besides({
-      reached: "stroke", leave: "strokeLeave", angles: { chest: [-chest, 0, 0], spine: [-spine, 0, 0] },
+      reached: "stroke",
+      leave: "strokeLeave",
+      angles: { chest: [-chest, 0, 0], spine: [-spine, 0, 0] },
     });
-    if (props.form === "backArch") return handGesture("casualStretch", props, SIDES.map((side): Hand => ({
+    if (props.form === "backArch") return handGesture("casualStretch", props, SIDES.map((
+      side,
+    ): Hand => ({
       side, fingers: "eased", touch: true, at: { type: "site", site: sided("kidney", side) },
     })), undefined, arched);
     const { swayDegrees, from, to } = props;
-    return twoStepGesture("casualStretch", props,
-      SIDES.map((side): Hand => ({ side, fingers: "clasped", at: { ...LACED_LOW, ...from } })),
+    return twoStepGesture(
+      "casualStretch",
+      props,
+      SIDES.map(
+        (side): Hand => ({
+          side,
+          fingers: "clasped",
+          at: { ...LACED_LOW, ...from },
+        }),
+      ),
       SIDES.map((side): Hand => ({ side, at: { ...LACED_HIGH, ...to } })),
       [
         ...arched,
         AutoMovieMotionHumanPose.add<string>({
-          angles: { spine: [0, swayDegrees, 0] }, start: "stroke", end: "strokeLeave",
+          angles: { spine: [0, swayDegrees, 0] },
+          start: "stroke",
+          end: "strokeLeave",
           repeat: { count: 1, opposite: true },
         }),
-      ]);
+      ],
+    );
   }
 
   /** The parameters of {@link casualStretch}. */
@@ -785,11 +945,28 @@ export namespace AutoMovieMotionHumanGestureRestless {
    *   hand has the place, both close on each other, and the second place and the bent
    *   digits of `clasped` go.
    */
-  const LACED_LOW: IHandPlace = { out: 0.12, up: 0, ahead: 0.9, fingers: { x: -1, y: 0.2, z: 0 }, palm: { x: 0, y: 0, z: -1 } };
-  const LACED_HIGH: IHandPlace = {
-    from: { region: "crown" }, out: 0.12, up: 1, ahead: 0, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 1, z: 0 },
+  const LACED_LOW: IHandPlace = {
+    out: 0.12,
+    up: 0,
+    ahead: 0.9,
+    fingers: { x: -1, y: 0.2, z: 0 },
+    palm: { x: 0, y: 0, z: -1 },
   };
-  const LACED_OUT: IHandPlace = { out: 0.12, up: 0.1, ahead: 1.8, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 0, z: 1 } };
+  const LACED_HIGH: IHandPlace = {
+    from: { region: "crown" },
+    out: 0.12,
+    up: 1,
+    ahead: 0,
+    fingers: { x: -1, y: 0, z: 0 },
+    palm: { x: 0, y: 1, z: 0 },
+  };
+  const LACED_OUT: IHandPlace = {
+    out: 0.12,
+    up: 0.1,
+    ahead: 1.8,
+    fingers: { x: -1, y: 0, z: 0 },
+    palm: { x: 0, y: 0, z: 1 },
+  };
 
   /**
    * Crack the knuckles: joined hands pushed out palms first, or one hand pressed
@@ -805,16 +982,27 @@ export namespace AutoMovieMotionHumanGestureRestless {
       SIDES.map((side): Hand => ({ side, at: { ...LACED_OUT, ...props.to } })));
     const { fist, repeat, pressMetres } = props;
     const pressed: IHandPlace = { ...PRESSED_FIST, ...props.at };
-    return handGesture("crackKnuckles", props, [
-      {
-        side: fist, surface: "fist", fingers: "fist", events: "crack",
-        at: pressed, to: { ...pressed, upMetres: (pressed.upMetres ?? 0) - pressMetres },
-      },
-      {
-        side: other(fist), fingers: "eased", touch: true,
-        at: { type: "site", site: sided("handBack", fist) },
-      },
-    ], repeat);
+    return handGesture(
+      "crackKnuckles",
+      props,
+      [
+        {
+          side: fist,
+          surface: "fist",
+          fingers: "fist",
+          events: "crack",
+          at: pressed,
+          to: { ...pressed, upMetres: (pressed.upMetres ?? 0) - pressMetres },
+        },
+        {
+          side: other(fist),
+          fingers: "eased",
+          touch: true,
+          at: { type: "site", site: sided("handBack", fist) },
+        },
+      ],
+      repeat,
+    );
   }
 
   /** The parameters of {@link crackKnuckles}. */
@@ -849,15 +1037,28 @@ export namespace AutoMovieMotionHumanGestureRestless {
   /** Getting down to business. The numbers are authored choices. */
   export const CRACKS = {
     interlacedPush: {
-      form: "interlacedPush", approach: 0.5, move: 0.4, hold: 0.8, retract: 0.6, body: { face: GESTURE_FACES.determined },
+      form: "interlacedPush",
+      approach: 0.5,
+      move: 0.4,
+      hold: 0.8,
+      retract: 0.6,
+      body: { face: GESTURE_FACES.determined },
     },
     singleHandPress: {
-      form: "singleHandPress", repeat: { count: 3, cycle: 0.45 }, pressMetres: 0.025, approach: 0.45, hold: 0.3,
+      form: "singleHandPress",
+      repeat: { count: 3, cycle: 0.45 },
+      pressMetres: 0.025,
+      approach: 0.45,
+      hold: 0.3,
       body: { angles: { head: [0, 7, 0] }, face: GESTURE_FACES.determined },
     },
   } as const satisfies Record<string, DistributedOmit<ICrack, "fist">>;
 
   const PRESSED_FIST: IHandPlace = {
-    out: 0.05, up: 0.05, ahead: 1, fingers: { x: -0.7, y: 0, z: 0.7 }, palm: { x: 0, y: -1, z: 0 },
+    out: 0.05,
+    up: 0.05,
+    ahead: 1,
+    fingers: { x: -0.7, y: 0, z: 0.7 },
+    palm: { x: 0, y: -1, z: 0 },
   };
 }

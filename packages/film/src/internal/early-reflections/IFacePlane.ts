@@ -1,4 +1,7 @@
-import type { IAutoMovieVector2, IAutoMovieVector3 } from "@automovie/interface";
+import type {
+  IAutoMovieVector2,
+  IAutoMovieVector3,
+} from "@automovie/interface";
 
 /** The plane of a flat outline. */
 export interface IFacePlane {

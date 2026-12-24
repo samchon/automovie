@@ -10,8 +10,6 @@ import { touching } from "../contact-surfaces/touching";
 import { cardPart } from "../device-parts/cardPart";
 import { placeAt } from "../device-parts/placeAt";
 
-type Dimension = AutoMovieArchetypeAccessHardware.Dimension;
-
 /** A rigid card lying flat, its long side along `+X`. */
 export function declareKeycard(
   params: AutoMovieArchetypeAccessHardware.IParams,
@@ -31,7 +29,9 @@ export function declareKeycard(
     name: "keycard",
     draw,
     stands: true,
-    parts: [cardPart("card", cardWidth, cardHeight, cardThickness, build.cardColor)],
+    parts: [
+      cardPart("card", cardWidth, cardHeight, cardThickness, build.cardColor),
+    ],
     connections: [
       placeAt("card", { y: scaled(0.5, cardThickness) }, undefined, { x: 90 }),
     ],
@@ -68,3 +68,5 @@ export function declareKeycard(
     physics: { mass: quantity<Dimension>("mass"), material: "plastic" },
   };
 }
+
+type Dimension = AutoMovieArchetypeAccessHardware.Dimension;

@@ -23,10 +23,14 @@ export function preparePerformanceInspection(
   let play: Parameters<typeof projectInspectionWindows>[2];
   let performance: IAutoMoviePerformanceReader;
   if ("entryId" in source) {
-    if (!production) throw new Error("An inspection entry requires retained playback.");
+    if (!production)
+      throw new Error("An inspection entry requires retained playback.");
     const selected = production.performance(source.entryId);
     if (!selected.success) {
-      const refused = projectInspectionRefusal("performance-admission", selected.errors);
+      const refused = projectInspectionRefusal(
+        "performance-admission",
+        selected.errors,
+      );
       return { custody: { paths, windows: [] }, diagnostics: () => refused };
     }
     play = { production, entryId: source.entryId };
@@ -44,7 +48,11 @@ export function preparePerformanceInspection(
       compiler.close();
     }
   }
-  const { windows, spans, errors } = projectInspectionWindows(performance, observations, play);
+  const { windows, spans, errors } = projectInspectionWindows(
+    performance,
+    observations,
+    play,
+  );
   const custody = { paths, windows };
   errors.push(...failures);
   const read: ReturnType<typeof projectMotionDiagnostics> = spans.length

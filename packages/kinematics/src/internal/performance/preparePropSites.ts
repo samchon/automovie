@@ -1,22 +1,22 @@
 import type {
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieCompilerFinding,
   IAutoMovieCompilerModel,
   IAutoMovieCompilerRequest,
+  IAutoMovieResult,
   IAutoMovieMotionHumanProp as Prop,
   IAutoMovieMotionHumanSheath as Sheath,
-  IAutoMovieResult,
-  IAutoMovieRigidTransform as Frame,
 } from "@automovie/interface";
 
-import { flightBody } from "../projectile-flight/flightBody";
-import type { IFlightBody } from "../projectile-flight/IFlightBody";
 import { motionFailure } from "../motion/motionFailure";
+import type { IFlightBody } from "../projectile-flight/IFlightBody";
+import { flightBody } from "../projectile-flight/flightBody";
+import { withoutValue } from "../query-answer/withoutValue";
 import type { IPerformanceSnapshot } from "./IPerformanceSnapshot";
 import { projectPropsInput } from "./projectPropsInput";
 import type { IRetainedProps } from "./retainedProps";
-import { wornOrigin } from "./wornOrigin";
 import { stageSheath } from "./stageSheath";
-import { withoutValue } from "../query-answer/withoutValue";
+import { wornOrigin } from "./wornOrigin";
 
 export function preparePropSites(
   request: IAutoMovieCompilerRequest,
@@ -37,7 +37,10 @@ export namespace preparePropSites {
     // One run names the fault of every prop. A refused prop stages nothing more.
     const errors: IAutoMovieCompilerFinding[] = [];
     const refused = new Set<string>();
-    function refuse(id: string, failure: IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding>): void {
+    function refuse(
+      id: string,
+      failure: IAutoMovieResult.IFailure<null, IAutoMovieCompilerFinding>,
+    ): void {
       errors.push(...failure.errors);
       refused.add(id);
     }
@@ -74,9 +77,20 @@ export namespace preparePropSites {
       if (mate) ++authorities;
       if (prop.fixed) ++authorities;
       if (authorities > 1 ||
-          (mate?.type === "socket" && (mate.blade !== id || mate.carrier === id))) {
-        refuse(id, motionFailure("motion.prop", "conflict", id, "a single placement authority",
-          "The prop has incompatible initial attachments.", ["props", index]));
+          (mate?.type === "socket" &&
+            (mate.blade !== id ||
+            mate.carrier === id))) {
+        refuse(
+          id,
+          motionFailure(
+            "motion.prop",
+            "conflict",
+            id,
+            "a single placement authority",
+            "The prop has incompatible initial attachments.",
+            ["props", index],
+          ),
+        );
         continue;
       }
       if (!subject) {
@@ -86,17 +100,28 @@ export namespace preparePropSites {
       }
       const model: IAutoMovieCompilerModel.ISource = subject.type === "reference"
         ? { target: subject.target, id: subject.id, scope: subject.scope }
-        : { target: subject.type, id: subject.id, scope: [...(selection.scope ?? []),
-          { type: "performance", id: selection.id }, { type: "prop", id }] };
+        : {
+            target: subject.type,
+            id: subject.id,
+            scope: [
+              ...(selection.scope ?? []),
+              { type: "performance", id: selection.id },
+              { type: "prop", id },
+            ],
+          };
       const available = request.model.product(model, { type: "affordances" });
       if (!available.success) {
         refuse(id, withoutValue(available));
         continue;
       }
       const handles = pickups.get(id);
-      const round = handles && !spheres.has(id) && available.value.some((site) =>
+      const round = handles && !spheres.has(id) && available.value.some((
+        site,
+      ) =>
         handles.has(site.id) && site.kind === "handle" && site.symmetry === "round" && site.aperture);
-      const solids = physical.has(id) || round ? request.model.product(model, { type: "solids" }) : undefined;
+      const solids = physical.has(id) || round
+        ? request.model.product(model, { type: "solids" })
+        : undefined;
       if (solids && !solids.success) {
         refuse(id, withoutValue(solids));
         continue;
@@ -107,16 +132,33 @@ export namespace preparePropSites {
         for (const list of Object.values(solids.value))
           for (let i = 0; i < list.length; ++i) shapes.push(list[i]!);
       }
-      participants.set(id, { subject: id, frame: prop.frame, points: prop.points,
+      participants.set(id, {
+        subject: id,
+        frame: prop.frame,
+        points: prop.points,
         ...(shapes && { shapes }),
-        affordances: available.value, worn: prop.worn, mounted: prop.mounted, held: prop.held, fixed: prop.fixed });
+        affordances: available.value,
+        worn: prop.worn,
+        mounted: prop.mounted,
+        held: prop.held,
+        fixed: prop.fixed,
+      });
       const frames = new Map<string, Frame>();
       const stationarySeatProp = !prop.fixed && !prop.held && !prop.worn && !prop.mounted && !prop.mate
         && !prop.tracks?.length && !prop.soft && !prop.softSpan && !taken.has(id);
       let seatNames: Set<string> | undefined;
       for (const item of available.value) {
-        frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
-        if (prop.fixed && item.id === "mouth" && item.kind === "aperture" && item.width && item.height)
+        frames.set(item.id, {
+          position: item.frame.translation,
+          rotation: item.frame.rotation,
+        });
+        if (
+          prop.fixed &&
+          item.id === "mouth" &&
+          item.kind === "aperture" &&
+          item.width &&
+          item.height
+        )
           apertures.set(id, { width: item.width, height: item.height });
         if (stationarySeatProp && item.kind === "seat") {
           seatNames ??= new Set();
@@ -136,8 +178,17 @@ export namespace preparePropSites {
       if (worn?.anchor !== undefined) {
         const anchor = frames.get(worn.anchor);
         if (!anchor) {
-          refuse(id, motionFailure("motion.prop", "reference", worn.anchor,
-            "an affordance on the worn prop", "The attachment site does not exist.", ["props", index, "worn", "anchor"]));
+          refuse(
+            id,
+            motionFailure(
+              "motion.prop",
+              "reference",
+              worn.anchor,
+              "an affordance on the worn prop",
+              "The attachment site does not exist.",
+              ["props", index, "worn", "anchor"],
+            ),
+          );
           continue;
         }
         declarations[index] = { ...prop, worn: { subject: worn.subject, bone: worn.bone,
@@ -148,7 +199,12 @@ export namespace preparePropSites {
     const occupied = new Set<string>();
     for (let index = 0; index < declarations.length; ++index) {
       const { mate, id } = declarations[index]!;
-      if (mate?.type !== "socket" || refused.has(id) || refused.has(mate.carrier)) continue;
+      if (
+        mate?.type !== "socket" ||
+        refused.has(id) ||
+        refused.has(mate.carrier)
+      )
+        continue;
       if (occupied.has(mate.carrier)) {
         errors.push(...motionFailure("motion.prop", "conflict", mate.carrier,
           "one guide per carrier", "Two blades require the same slider.", ["props", index, "mate"]).errors);
@@ -167,14 +223,22 @@ export namespace preparePropSites {
       sheaths.set(id, staged);
       const frames = sites.get(mate.carrier)!;
       for (const item of staged.carrier.affordances!)
-        if (!frames.has(item.id)) frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
+        if (!frames.has(item.id))
+          frames.set(item.id, { position: item.frame.translation, rotation: item.frame.rotation });
     }
     if (errors.length) return { success: false, value: null, errors };
     const bearingCourses = slice.hasHeldSupport ? new Map() : undefined;
     return {
       success: true,
       value: {
-        declarations, sites, bodies, spheres, sheaths, apertures, participants, bearingCourses,
+        declarations,
+        sites,
+        bodies,
+        spheres,
+        sheaths,
+        apertures,
+        participants,
+        bearingCourses,
         ...(seatStations.size ? { seatStations } : {}),
       },
     };

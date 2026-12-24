@@ -1,4 +1,7 @@
-import type { IAutoMovieMotionInterval, IAutoMovieResolvedStatement } from "@automovie/interface";
+import type {
+  IAutoMovieMotionInterval,
+  IAutoMovieResolvedStatement,
+} from "@automovie/interface";
 
 import type { AutoMovieKinematicsBaseChecking } from "../../services/AutoMovieKinematicsBaseChecking";
 import type { IFaults } from "./IFaults";
@@ -29,17 +32,40 @@ export function statementFaults(
 ): IFaults {
   const { staging, schedule } = props;
   const one: IAutoMovieResolvedStatement = staging.statements[number]!;
-  const look: IStatementLook = { number, wanted, bounds: statementBounds(one, schedule.seconds), rolled: followRound(props, number) };
+  const look: IStatementLook = {
+    number,
+    wanted,
+    bounds: statementBounds(one, schedule.seconds),
+    rolled: followRound(props, number),
+  };
   const frames = comparedFrames(one, wanted);
   return searchFaults({
-    seconds: movementCuts(props, one, frames, wanted === null ? [] : [wanted.place, wanted.attitude], interval),
+    seconds: movementCuts(
+      props,
+      one,
+      frames,
+      wanted === null ? [] : [wanted.place, wanted.attitude],
+      interval,
+    ),
     shortest: staging.staging.tolerance.time,
     side: one.from === one.to ? "left" : "right",
-    read: (second, side): ISampled | string => sampleStatement(props, look, second, side),
+    read: (second, side): ISampled | string =>
+      sampleStatement(props, look, second, side),
     enclose: (first, last) => {
-      const relations = carriedRelations(props, frames, (first.second + last.second) / 2);
-      const bounds: readonly IRowBound[] | string = rowBounds(props, look, relations, [first, last]);
-      return typeof bounds === "string" ? bounds : encloseRows(first, last, bounds);
+      const relations = carriedRelations(
+        props,
+        frames,
+        (first.second + last.second) / 2,
+      );
+      const bounds: readonly IRowBound[] | string = rowBounds(
+        props,
+        look,
+        relations,
+        [first, last],
+      );
+      return typeof bounds === "string"
+        ? bounds
+        : encloseRows(first, last, bounds);
     },
   });
 }

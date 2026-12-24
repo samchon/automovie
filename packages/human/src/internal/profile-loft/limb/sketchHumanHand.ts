@@ -1,5 +1,9 @@
 import { AutoMovieGeometrySolidVector as V } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieConstructionDiagnostic, IAutoMovieHumanBodyMeasures } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieConstructionDiagnostic,
+  IAutoMovieHumanBodyMeasures,
+} from "@automovie/interface";
 
 import type { IHumanSkinSketch } from "../IHumanSkinSketch";
 import { noteHumanGirths } from "../noteHumanGirths";
@@ -26,18 +30,32 @@ export function sketchHumanHand(
   notes: IAutoMovieConstructionDiagnostic[],
 ): { readonly palm: IHumanLimbTube; readonly digits: Readonly<Record<string, IHumanSkinSketch>> } {
   const [wrist, middle, index, little]: AutoMovieVector3Tuple[] =
-    ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map((name) => {
-      const joint: AutoMovieVector3Tuple | undefined = joints[name];
-      if (!joint) throw new RangeError(`Missing joint: ${name}`);
-      return joint;
-    });
+    ["leftHand", "leftMiddleProximal", "leftIndexProximal", "leftLittleProximal"].map(
+      (name) => {
+        const joint: AutoMovieVector3Tuple | undefined = joints[name];
+        if (!joint) throw new RangeError(`Missing joint: ${name}`);
+        return joint;
+      },
+    );
   // The knuckles lie on a line, and the back of the hand holds it and the metacarpal.
   const line: AutoMovieVector3Tuple = V.sub(index!, little!);
   const back: AutoMovieVector3Tuple = V.cross(line, V.sub(middle!, wrist!));
-  const palm: IHumanLimbTube = prepareHumanLimbTube(HUMAN_PALM_FORM, [wrist!, middle!], back, body, noteHumanGirths(notes, "palm"), line);
+  const palm: IHumanLimbTube = prepareHumanLimbTube(
+    HUMAN_PALM_FORM,
+    [wrist!, middle!],
+    back,
+    body,
+    noteHumanGirths(notes, "palm"),
+    line,
+  );
   const digits: Record<string, IHumanSkinSketch> = {};
   for (const [name, form] of Object.entries(HUMAN_FINGER_FORMS)) {
-    const bare: IHumanLimbTube = prepareHumanLimbTube(form.skin, ...layHumanDigit(form, joints, back), body, noteHumanGirths(notes, name));
+    const bare: IHumanLimbTube = prepareHumanLimbTube(
+      form.skin,
+      ...layHumanDigit(form, joints, back),
+      body,
+      noteHumanGirths(notes, name),
+    );
     const tube: IHumanLimbTube = raiseHumanDigit(bare, palm);
     const { skin, nail } = drawHumanDigit(form, tube);
     digits[name] = skin;

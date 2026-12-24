@@ -3,6 +3,7 @@ import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelYieldSheet,
 } from "@automovie/interface";
+
 import type { TabletopStackContact } from "../../../internal/handheld-accessories/TabletopStackContact";
 import { createBanknoteArchetype } from "../../../internal/handheld-accessories/createBanknoteArchetype";
 

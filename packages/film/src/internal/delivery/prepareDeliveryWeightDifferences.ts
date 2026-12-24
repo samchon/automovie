@@ -4,7 +4,6 @@ import type {
   IAutoMovieMeshSkin,
 } from "@automovie/interface";
 
-
 /**
  * Place each joint's signed change at its first positive source slot.
  * Source duplicates are combined in the same order as normalization.

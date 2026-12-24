@@ -5,8 +5,9 @@ import type { IAutoMovieModelSpaceOctave } from "./IAutoMovieModelSpaceOctave";
  * metres. Uses the same spacing as a repeated course. Step zero is at
  * the start and one octave is halfway along the length.
  */
-export interface IAutoMovieModelOctave<Dimension extends string = string>
-  extends Readonly<IAutoMovieModelSpaceOctave> {
+export interface IAutoMovieModelOctave<
+  Dimension extends string = string,
+> extends Readonly<IAutoMovieModelSpaceOctave> {
   readonly type: "octave";
   /** Named positive course length in metres. */
   readonly length: Dimension;

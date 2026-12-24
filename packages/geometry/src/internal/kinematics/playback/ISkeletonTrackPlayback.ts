@@ -30,7 +30,11 @@ export interface ISkeletonTrackPlayback {
    * Compute per-joint conservative chord-error padding (metres) and angular
    * turn bounds (radians) across key interval `[frame, frame + 1]`.
    */
-  intervalBounds(frame: number, padding: Float64Array, turns: Float64Array): number;
+  intervalBounds(
+    frame: number,
+    padding: Float64Array,
+    turns: Float64Array,
+  ): number;
 
   /** Visit world points with conservative chord-error padding across every key interval. */
   sweep(
@@ -40,7 +44,11 @@ export interface ISkeletonTrackPlayback {
       visit: (point: Readonly<IAutoMovieVector3>, padding: number) => void,
       padding: Float64Array,
       angle: (index: number) => number,
-      sample: (frame: number, index: number, t: number) => IAutoMovieRigidTransform,
+      sample: (
+        frame: number,
+        index: number,
+        t: number,
+      ) => IAutoMovieRigidTransform,
     ) => void,
   ): void;
 }

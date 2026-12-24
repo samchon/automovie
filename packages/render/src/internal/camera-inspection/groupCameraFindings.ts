@@ -17,7 +17,10 @@ export function groupCameraFindings(
   for (const sample of samples) {
     const second: number = sample.location!.filmTime!;
     const key: string = JSON.stringify([
-      sample.kind, sample.path, sample.blocker ?? null, sample.expected,
+      sample.kind,
+      sample.path,
+      sample.blocker ?? null,
+      sample.expected,
     ]);
     const index: number | undefined = indexes.get(key);
     const prior: IAutoMovieCameraError | undefined = index === undefined

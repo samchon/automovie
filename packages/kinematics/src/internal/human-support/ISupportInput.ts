@@ -1,11 +1,11 @@
 import type {
+  IAutoMovieMotionHumanBase as Base,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieAffordance,
   IAutoMovieJointPose,
-  IAutoMovieMotionHumanBase as Base,
   IAutoMovieMotionHumanProp,
-  IAutoMoviePerformanceReader as Reader,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform as Frame,
+  IAutoMoviePerformanceReader as Reader,
 } from "@automovie/interface";
 
 import type { IRig } from "../performance/retainedRigs";

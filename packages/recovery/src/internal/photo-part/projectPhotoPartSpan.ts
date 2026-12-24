@@ -10,14 +10,22 @@ export function projectPhotoPartSpan(
   places: ReadonlyMap<string, IPhotoFacePoint>,
 ): IPhotoPartSpan {
   const length: number = Math.hypot(...span.direction);
-  const [x, y, z]: number[] = span.direction.map((value: number): number => value / length);
+  const [x, y, z]: number[] = span.direction.map(
+    (value: number): number => value / length,
+  );
   const degrees: number = 180 / Math.PI;
   const lean: number = Math.atan2(Math.abs(z!), Math.hypot(x!, y!)) * degrees;
-  if (rotation === null) return { pixels: null, foreshortening: 0, tilt: NaN, lean };
-  const [u, v, w]: number[] = rotation.map((row: readonly number[]): number => row[0]! * x! + row[1]! * y! + row[2]! * z!);
+  if (rotation === null)
+    return { pixels: null, foreshortening: 0, tilt: NaN, lean };
+  const [u, v, w]: number[] = rotation.map(
+    (row: readonly number[]): number => row[0]! * x! + row[1]! * y! + row[2]! * z!,
+  );
   const foreshortening: number = Math.min(1, Math.hypot(u!, v!));
   const tilt: number = Math.atan2(Math.abs(w!), foreshortening) * degrees;
-  function farthest(names: readonly string[], side: number): IPhotoFacePoint | null {
+  function farthest(
+    names: readonly string[],
+    side: number,
+  ): IPhotoFacePoint | null {
     let best: IPhotoFacePoint | null = null;
     let extent: number = -Infinity;
     for (const name of names) {
@@ -34,7 +42,14 @@ export function projectPhotoPartSpan(
   }
   const from: IPhotoFacePoint | null = farthest(span.from, -1);
   const to: IPhotoFacePoint | null = farthest(span.to, 1);
-  const pixels: number = from && to ? Math.hypot(to.x - from.x, to.y - from.y) / foreshortening : NaN;
+  const pixels: number = from && to
+    ? Math.hypot(to.x - from.x, to.y - from.y) / foreshortening
+    : NaN;
   // Plain positive acceptance rejects a missing end, a direction toward the camera and overflow.
-  return { pixels: pixels >= 0 && pixels < Infinity ? pixels : null, foreshortening, tilt, lean };
+  return {
+    pixels: pixels >= 0 && pixels < Infinity ? pixels : null,
+    foreshortening,
+    tilt,
+    lean,
+  };
 }

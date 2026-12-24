@@ -12,13 +12,22 @@ export function phaseDomain(
   gaps: readonly IAutoMovieMotionJointTiming.IBlocked[] | undefined,
 ): IDurationDomain | null {
   const minimum: number = offset + least;
-  if (!(least >= 0 && minimum < Infinity && (least === 0 || minimum > offset))) return null;
+  if (!(least >= 0 &&
+    minimum < Infinity &&
+    (least === 0 ||
+    minimum > offset)))
+    return null;
   let maximum: number | undefined = pinned ? minimum : undefined;
   const blocked: [number, number][] = [];
   for (const { left, right } of gaps ?? []) {
     const low: number = offset + left;
-    if (!(left >= 0 && low < Infinity && (left === 0 || low > offset))) return null;
-    if (right === null) maximum = maximum === undefined ? low : Math.min(maximum, low);
+    if (!(left >= 0 &&
+      low < Infinity &&
+      (left === 0 ||
+      low > offset)))
+      return null;
+    if (right === null)
+      maximum = maximum === undefined ? low : Math.min(maximum, low);
     else blocked.push([low, offset + right]);
   }
   return { minimum, maximum, blocked };

@@ -49,7 +49,8 @@ export function limitMonotoneTangents(
           AutoMovieGeometryVector3.scale(c, along),
         );
     }
-    const alpha: number = AutoMovieGeometryVector3.dot(limited[i]!, c) / squared;
+    const alpha: number = AutoMovieGeometryVector3.dot(limited[i]!, c) /
+      squared;
     const beta: number =
       AutoMovieGeometryVector3.dot(limited[i + 1]!, c) / squared;
     const scale: number = Math.min(
@@ -62,6 +63,8 @@ export function limitMonotoneTangents(
   }
   return limited.map(
     (tangent: IAutoMovieVector3, i: number): IAutoMovieVector3 =>
-      limit[i]! < 1 ? AutoMovieGeometryVector3.scale(tangent, limit[i]!) : tangent,
+      limit[i]! < 1
+        ? AutoMovieGeometryVector3.scale(tangent, limit[i]!)
+        : tangent,
   );
 }

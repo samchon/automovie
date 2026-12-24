@@ -87,14 +87,6 @@ export namespace AutoMovieArchetypeHairClip {
     | "crimp"
     | "mass";
 
-  interface IBase {
-    /** Source position of the authored model declaration. */
-    location: IAutoMovieCompilerLocation;
-
-    /** Scene object ID, defaulting to the kind's name. */
-    id?: string;
-  }
-
   /** The claw clip's parameters. */
   export interface IClawParams
     extends IBase,
@@ -114,8 +106,7 @@ export namespace AutoMovieArchetypeHairClip {
 
   /** The bobby pin's parameters. */
   export interface IBobbyParams
-    extends IBase,
-      Record<"width" | "length" | "thickness" | "mass", number> {
+    extends IBase, Record<"width" | "length" | "thickness" | "mass", number> {
     /** Selects the bobby pin. */
     kind: "bobbyPin";
     /** Depth of each crimp across the pin; 0.3 of `width` when left out. */
@@ -124,14 +115,21 @@ export namespace AutoMovieArchetypeHairClip {
 
   /** The headband's parameters. */
   export interface IHeadbandParams
-    extends IBase,
-      Record<"width" | "height" | "thickness" | "mass", number> {
+    extends IBase, Record<"width" | "height" | "thickness" | "mass", number> {
     /** Selects the headband. */
     kind: "headband";
   }
 
   /** Parameters of any kind. */
   export type IParams = IClawParams | IBobbyParams | IHeadbandParams;
+
+  interface IBase {
+    /** Source position of the authored model declaration. */
+    location: IAutoMovieCompilerLocation;
+
+    /** Scene object ID, defaulting to the kind's name. */
+    id?: string;
+  }
 
   /** Every measurement's unit. */
   export const UNITS: Readonly<Record<Dimension, AutoMovieModelUnit>> =

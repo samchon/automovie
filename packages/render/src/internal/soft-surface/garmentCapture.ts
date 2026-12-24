@@ -24,7 +24,8 @@ export function garmentCapture(
     const { subject }: IAutoMovieGarmentHistory = history;
     if (bound.has(subject)) {
       lasting.push({
-        code: "garment-doubled", about: subject,
+        code: "garment-doubled",
+        about: subject,
         message: `Two garments have the name "${subject}". The first one is drawn.`,
       });
       continue;
@@ -34,9 +35,21 @@ export function garmentCapture(
       message: `The garment "${subject}" is drawn in the finish "${finish.id}", and its cloth moves as "${history.material}".`,
     });
     const { r, g, b, a }: IAutoMovieMaterial["baseColor"] = finish.baseColor;
-    const asked: readonly number[] = [r, g, b, a ?? 1, finish.opacity ?? a ?? 1, finish.metallic, finish.roughness];
-    const within: readonly number[] = asked.map((value: number): number => (value > 0 ? Math.min(1, value) : 0));
-    const changed: boolean = asked.some((value: number, i: number): boolean => value !== within[i]);
+    const asked: readonly number[] = [
+      r,
+      g,
+      b,
+      a ?? 1,
+      finish.opacity ?? a ?? 1,
+      finish.metallic,
+      finish.roughness,
+    ];
+    const within: readonly number[] = asked.map(
+      (value: number): number => (value > 0 ? Math.min(1, value) : 0),
+    );
+    const changed: boolean = asked.some(
+      (value: number, i: number): boolean => value !== within[i],
+    );
     if (changed) lasting.push({
       code: "garment-finish", about: subject,
       message: `The finish "${finish.id}" of the garment "${subject}" is drawn with its colour, opacity, metal and roughness brought into the range from 0 to 1.`,
@@ -61,7 +74,8 @@ export function garmentCapture(
       const frame: IAutoMovieGarmentHistory.IFrame | null = history.sample(t);
       if (frame === null) {
         faults.push({
-          code: "garment-undrawn", about: subject,
+          code: "garment-undrawn",
+          about: subject,
           message: `The garment "${subject}" is not drawn, because it has no cloth at ${t} s.`,
         });
         continue;
@@ -70,7 +84,12 @@ export function garmentCapture(
         code: "garment-other", about: subject,
         message: `The garment "${subject}" is drawn by the cloth "${frame.surface.domain}" at ${frame.time} s instead of its own at ${t} s.`,
       });
-      frames.push({ subject, surface: frame.surface, status: "derived", material });
+      frames.push({
+        subject,
+        surface: frame.surface,
+        status: "derived",
+        material,
+      });
     }
     return { frames, faults };
   };

@@ -2,6 +2,7 @@ import type {
   IAutoMovieConstructionProfileLoop,
   IAutoMovieConstructionProfilePiece,
 } from "@automovie/interface";
+
 import type {
   IAutoMovieConstructionProfileSource,
 } from "../../geometry/construction/IAutoMovieConstructionProfileSource";

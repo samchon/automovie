@@ -1,40 +1,18 @@
-import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import type {
   IAutoMovieModelConnection,
   IAutoMovieModelDeclaration,
   IAutoMovieModelElement,
 } from "@automovie/interface";
+
 import type { AutoMovieArchetypeHammer } from "../../models/props/tool/AutoMovieArchetypeHammer";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
 import { touching } from "../contact-surfaces/touching";
 import { sectionBar } from "../device-parts/sectionBar";
+import type { HandToolDrawDimension } from "./HandToolDrawDimension";
 import { declareToolHandle } from "./declareToolHandle";
 import { drawHandTool } from "./drawHandTool";
-
-type Node<T> = IAutoMovieModelDeclaration.INode<T, HandToolDrawDimension>;
-
-const STEEL: string = "#55595f";
-
-/** One arm of the claw, bent down and thinned to its end, on the head's back. */
-function clawArm(side: "Left" | "Right"): Node<IAutoMovieModelElement> {
-  const sign: number = side === "Left" ? 1 : -1;
-  const height = quantity<HandToolDrawDimension>("headHeight");
-  const width = quantity<HandToolDrawDimension>("headWidth");
-  // Along local Y from the head, local Z up, as the connection turns it.
-  return sectionBar<HandToolDrawDimension>(
-    `claw${side}`,
-    [0, 0.25, 0.5, 0.75, 1].map((along) => ({
-      y: scaled(along, quantity("peenLength")),
-      width: scaled(0.48 - 0.2 * along, width),
-      depth: scaled(1 - 0.85 * along, height),
-      x: scaled(sign * (0.26 + 0.1 * along), width),
-      z: scaled(-0.45 * along ** 2, height),
-    })),
-    STEEL,
-  );
-}
 
 /**
  * A hammer, its shaft along `+Y` and a steel head across the shaft's top, the
@@ -159,4 +137,27 @@ export function createHammerArchetype(
           }),
     },
   };
+}
+
+type Node<T> = IAutoMovieModelDeclaration.INode<T, HandToolDrawDimension>;
+
+const STEEL: string = "#55595f";
+
+/** One arm of the claw, bent down and thinned to its end, on the head's back. */
+function clawArm(side: "Left" | "Right"): Node<IAutoMovieModelElement> {
+  const sign: number = side === "Left" ? 1 : -1;
+  const height = quantity<HandToolDrawDimension>("headHeight");
+  const width = quantity<HandToolDrawDimension>("headWidth");
+  // Along local Y from the head, local Z up, as the connection turns it.
+  return sectionBar<HandToolDrawDimension>(
+    `claw${side}`,
+    [0, 0.25, 0.5, 0.75, 1].map((along) => ({
+      y: scaled(along, quantity("peenLength")),
+      width: scaled(0.48 - 0.2 * along, width),
+      depth: scaled(1 - 0.85 * along, height),
+      x: scaled(sign * (0.26 + 0.1 * along), width),
+      z: scaled(-0.45 * along ** 2, height),
+    })),
+    STEEL,
+  );
 }

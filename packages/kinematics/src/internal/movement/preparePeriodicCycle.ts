@@ -9,6 +9,7 @@ export function preparePeriodicCycle(
 ): IPeriodicCycle | null {
   if (!(Number.isFinite(start) && end >= start && Number.isFinite(offset) &&
       frequency > 0 && Number.isFinite(frequency) && Number.isFinite(1 / frequency) &&
-      (end === Infinity || Number.isFinite(offset + (end - start) * frequency)))) return null;
+      (end === Infinity ||
+        Number.isFinite(offset + (end - start) * frequency)))) return null;
   return { name, start, end, frequency, offset, feet };
 }

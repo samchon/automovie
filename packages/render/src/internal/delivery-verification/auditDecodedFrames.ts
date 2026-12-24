@@ -1,9 +1,9 @@
 import type {
-  IAutoMovieFilmFrameClock,
-  IAutoMovieProductionFrameRate,
   IAutoMovieDecodedFrame,
   IAutoMovieDecodedFrameAudit,
   IAutoMovieDeliveryContentAudit,
+  IAutoMovieFilmFrameClock,
+  IAutoMovieProductionFrameRate,
 } from "@automovie/interface";
 
 import { statelessFilm } from "../compiler-services/statelessFilm";
@@ -44,7 +44,9 @@ export function auditDecodedFrames(
           Number(match[1]),
           Number(match[2]),
         ];
-        if (!ratio.every((term: number): boolean => Number.isSafeInteger(term) && term > 0))
+        if (
+          !ratio.every((term: number): boolean => Number.isSafeInteger(term) && term > 0)
+        )
           throw new Error("Invalid decoded time base");
         timeBase = ratio;
       }
@@ -88,10 +90,19 @@ export function auditDecodedFrames(
       throw new Error(
         `Decoded frame ${index} does not cover its exact presentation interval`,
       );
-  const durationSeconds: number | null = clock.seconds(expectedFrames, rate).value;
+  const durationSeconds: number | null = clock.seconds(
+    expectedFrames,
+    rate,
+  ).value;
   if (durationSeconds === null)
     throw new Error("Decoded video duration exceeds the output clock");
-  return { frameCount: frames.length, durationSeconds, timeBase, frames, repeatedImages };
+  return {
+    frameCount: frames.length,
+    durationSeconds,
+    timeBase,
+    frames,
+    repeatedImages,
+  };
 }
 
 function distance(a: bigint, b: bigint): bigint {

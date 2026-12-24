@@ -1,20 +1,15 @@
 import { AutoMovieGeometryRigidTransform as Rigid } from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerFinding,
   IAutoMovieMotionHumanBase as Base,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieCompilerFinding,
+  IAutoMovieResult,
 } from "@automovie/interface";
 
 import { supportSwing } from "../human-support/supportSwing";
 import { motionFailure } from "../motion/motionFailure";
 import type { ICustodyAction } from "./ICustodyAction";
 import type { IHold } from "./IHold";
-
-interface ITransfer {
-  start: number;
-  swing: NonNullable<ReturnType<typeof supportSwing>>;
-}
 
 /** Advance a material bearing between consecutive plants of one held body. */
 export function prepareHeldBearing(
@@ -27,20 +22,32 @@ export function prepareHeldBearing(
   const stop: number = row.interval.end;
   const first = contacts[0]!;
   const fail = (reason: string, index: number, kind = "service") =>
-    motionFailure("motion.support", kind, action, "a held bearing with ordered plant and load intervals",
-      reason, ["contacts", index]);
-  if (first.effector.type !== "held") return fail("Missing material bearing.", 0);
+    motionFailure(
+      "motion.support",
+      kind,
+      action,
+      "a held bearing with ordered plant and load intervals",
+      reason,
+      ["contacts", index],
+    );
+  if (first.effector.type !== "held")
+    return fail("Missing material bearing.", 0);
   const { prop, site } = first.effector;
   const hold = held.get(prop);
-  const tip = site === undefined ? undefined : context.props.sites.get(prop)?.get(site);
+  const tip = site === undefined
+    ? undefined
+    : context.props.sites.get(prop)?.get(site);
   const start = first.end === undefined ? undefined : times.get(first.end);
   const path = hold?.paths.at(-1);
   if (!hold || !tip || !path || hold.performer !== performer || first.target || first.start !== undefined ||
-      first.load || start === undefined || path.stop !== start || hold.grips.some((g) => g.start !== start))
+      first.load || start === undefined || path.stop !== start || hold.grips.some((
+        g,
+      ) => g.start !== start))
     return fail("The first departure needs a measured tip and simultaneous grip.", 0, "reference");
   const owner = base(performer, { filmSecond: row.entry });
   const exit = base(performer, { filmSecond: stop, side: "left" });
-  if (!owner || !exit) return fail("Missing performer at entry or exit.", 0, "reference");
+  if (!owner || !exit)
+    return fail("Missing performer at entry or exit.", 0, "reference");
   const entry: Frame = path.at(start, owner);
   const course = context.props.bearingCourses?.get(row);
   const parent = Rigid.prepareParent(tip);
@@ -56,9 +63,17 @@ export function prepareHeldBearing(
         (contact.kind && contact.kind !== "bear") || !liftValid)
       return fail("Expected one rigid contact site with a finite lift.", i);
     if (i === 0) continue;
-    const land = contact.start === undefined ? undefined : times.get(contact.start);
+    const land = contact.start === undefined
+      ? undefined
+      : times.get(contact.start);
     const until = times.get(contact.end ?? "end");
-    if (land !== undefined && until !== undefined && leave < land && land <= until && until <= stop) {
+    if (
+      land !== undefined &&
+      until !== undefined &&
+      leave < land &&
+      land <= until &&
+      until <= stop
+    ) {
       // Ordered bearing plant interval.
     } else return fail("The move or plant lies outside the action.", i, "timing");
     if (!target || !("type" in target) || target.type === "seat")
@@ -71,8 +86,11 @@ export function prepareHeldBearing(
       const placed = context.resolve(target, entry, prop, owner, row.entry);
       if (!placed.success) return placed;
       const clearance = contacts[i - 1]!.lift ?? lift;
-      const swing = clearance === undefined ? undefined : supportSwing(from, placed.value, leave, land, clearance);
-      if (!swing) return fail("Missing or unrepresentable bearing clearance.", i, "range");
+      const swing = clearance === undefined
+        ? undefined
+        : supportSwing(from, placed.value, leave, land, clearance);
+      if (!swing)
+        return fail("Missing or unrepresentable bearing clearance.", i, "range");
       transfers.push({ start: leave, swing });
       from = placed.value;
     }
@@ -80,7 +98,13 @@ export function prepareHeldBearing(
     if (load) {
       const a = load.start === undefined ? land : times.get(load.start);
       const b = load.end === undefined ? until : times.get(load.end);
-      if (a !== undefined && b !== undefined && land <= a && a < b && b <= until) {
+      if (
+        a !== undefined &&
+        b !== undefined &&
+        land <= a &&
+        a < b &&
+        b <= until
+      ) {
         // Ordered load window within plant.
       } else return fail("The load must lie within its plant.", i, "timing");
       if (load.share > 0 && load.share < 1) {
@@ -90,8 +114,12 @@ export function prepareHeldBearing(
       loads.push({ start: a, end: b, share: load.share / hold.grips.length });
     }
   }
-  if (leave !== stop || !(course?.transfers ?? transfers).length) return fail("Missing terminal plant.", contacts.length - 1);
-  const carried: Frame = Rigid.prepareRelative(exit.root)(course?.at(stop) ?? parent(from));
+  if (leave !== stop || !(course?.transfers ??
+    transfers).length)
+    return fail("Missing terminal plant.", contacts.length - 1);
+  const carried: Frame = Rigid.prepareRelative(exit.root)(
+    course?.at(stop) ?? parent(from),
+  );
   hold.paths.push({
     action, start, stop,
     bend: course?.bend,
@@ -110,4 +138,9 @@ export function prepareHeldBearing(
   hold.loads = loads;
   hold.requiredUntil = stop;
   return { success: true, value: null };
+}
+
+interface ITransfer {
+  start: number;
+  swing: NonNullable<ReturnType<typeof supportSwing>>;
 }

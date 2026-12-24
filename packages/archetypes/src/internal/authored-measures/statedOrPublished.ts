@@ -22,7 +22,9 @@ export function statedOrPublished<D extends string>(
   units: Readonly<Record<D, AutoMovieModelUnit>>,
   stated: Readonly<Partial<Record<D, number | undefined>>>,
 ): Pick<IAutoMovieModelOption<D>, "bands" | "limits"> {
-  const keys = (Object.keys(published) as D[]).filter((key) => published[key] !== undefined);
+  const keys = (Object.keys(published) as D[]).filter(
+    (key) => published[key] !== undefined,
+  );
   return {
     bands: Object.fromEntries(
       keys.flatMap((key) => (stated[key] === undefined ? [[key, published[key]]] : [])),

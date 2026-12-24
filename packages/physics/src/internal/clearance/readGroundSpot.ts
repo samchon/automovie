@@ -22,12 +22,19 @@ export function readGroundSpot(
 ): number {
   const { boundary, holes } = solid.ground;
   const length: number = Math.hypot(slopeX, 1, slopeZ);
-  const up: readonly [number, number, number] = [-slopeX / length, 1 / length, -slopeZ / length];
+  const up: readonly [number, number, number] = [
+    -slopeX / length,
+    1 / length,
+    -slopeZ / length,
+  ];
   const offset: number = (y - face(x, z)) / length;
   const inside: boolean = offset < 0 && holds(x, z);
   const sign: number = inside ? -1 : 1;
   let least: number = Infinity;
-  const footX: number = x - offset * up[0], footY: number = y - offset * up[1], footZ: number = z - offset * up[2];
+  const footX: number = x -
+    offset * up[0], footY: number = y -
+    offset * up[1], footZ: number = z -
+    offset * up[2];
   if (holds(footX, footZ)) {
     least = Math.abs(offset);
     // Down into the ground, whether the point stands above its face or below it.
@@ -35,20 +42,28 @@ export function readGroundSpot(
   }
   for (const ring of [boundary, ...holes])
     for (const [corner, from] of ring.entries()) {
-      const to: IAutoMovieEnvironmentPlanPoint = ring[(corner + 1) % ring.length]!;
+      const to: IAutoMovieEnvironmentPlanPoint = ring[(corner +
+        1) %
+        ring.length]!;
       const ex: number = to.x - from.x, ez: number = to.z - from.z;
       const flat: number = ex * ex + ez * ez;
       if (flat === 0) continue;
-      let share: number = Math.max(0, Math.min(1, ((x - from.x) * ex + (z - from.z) * ez) / flat));
+      let share: number = Math.max(
+        0,
+        Math.min(1, ((x - from.x) * ex + (z - from.z) * ez) / flat),
+      );
       let wallY: number = y;
       if (y > face(from.x + share * ex, from.z + share * ez)) {
         // Above the wall its upper edge is nearest.
         const rise: number = slopeX * ex + slopeZ * ez;
         const start: number = face(from.x, from.z);
-        share = Math.max(0, Math.min(1, ((x - from.x) * ex + (z - from.z) * ez + (y - start) * rise) / (flat + rise * rise)));
+        share =
+          Math.max(0, Math.min(1, ((x - from.x) * ex + (z - from.z) * ez + (y - start) * rise) / (flat + rise * rise)));
         wallY = start + share * rise;
       }
-      const wallX: number = from.x + share * ex, wallZ: number = from.z + share * ez;
+      const wallX: number = from.x +
+        share * ex, wallZ: number = from.z +
+        share * ez;
       const distance: number = Math.hypot(wallX - x, wallY - y, wallZ - z);
       if (distance >= least) continue;
       least = distance;
@@ -65,7 +80,10 @@ export function readGroundSpot(
   function holds(px: number, pz: number): boolean {
     return within(boundary) && !holes.some(within);
     function within(ring: readonly IAutoMovieEnvironmentPlanPoint[]): boolean {
-      return AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing({ x: px, y: pz }, ring.map((point) => ({ x: point.x, y: point.z })));
+      return AutoMovieGeometryPlanarIntersectionOperations.pointInPlanarRing(
+        { x: px, y: pz },
+        ring.map((point) => ({ x: point.x, y: point.z })),
+      );
     }
   }
 }

@@ -30,20 +30,24 @@ export function readGroundDistance(
 ): boolean {
   const { count, vertices, radius, reach, centre } = corners;
   placePoint(places, atA, centre, 0, point);
-  const ball: number = readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) - reach;
+  const ball: number = readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) -
+    reach;
   if (ball >= within) return false;
   const steep: number = Math.hypot(ground.slopeX, 1, ground.slopeZ);
   let plane: number = Infinity;
   out.far = Infinity;
   for (let at: number = 0; at < 3 * count; at += 3) {
     placePoint(places, atA, vertices, at, point);
-    plane = Math.min(plane, (point[1]! - ground.height - ground.slopeX * point[0]! - ground.slopeZ * point[2]!) / steep - radius);
-    const distance: number = readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) - radius;
+    plane =
+      Math.min(plane, (point[1]! - ground.height - ground.slopeX * point[0]! - ground.slopeZ * point[2]!) / steep - radius);
+    const distance: number = readGroundSpot(ground, point[0]!, point[1]!, point[2]!, spot) -
+      radius;
     if (distance + spread >= out.far) continue;
     out.far = distance + spread;
     way.set(spot.subarray(4, 7));
     writeWitness(point, way, radius, distance, out);
   }
-  out.near = count === 1 ? out.far - spread : Math.min(out.far, Math.max(plane, ball));
+  out.near =
+    count === 1 ? out.far - spread : Math.min(out.far, Math.max(plane, ball));
   return out.near < within;
 }

@@ -17,7 +17,10 @@ import type { AutoMovieKinematicsMotionMeasuring } from "./AutoMovieKinematicsMo
 /** Write what was asked and what the finished motion shows of it. */
 export namespace AutoMovieKinematicsStagingReporting {
   /** What is asked. */
-  export interface IProps extends Pick<AutoMovieKinematicsMotionMeasuring.IProps, "staging" | "schedule" | "motion"> {
+  export interface IProps extends Pick<
+    AutoMovieKinematicsMotionMeasuring.IProps,
+    "staging" | "schedule" | "motion"
+  > {
     /**
      * Frames that belong to another movement than this one. A frame with the rule `base` is
      * found here by what it says. One that is missing leaves what reads it untested. Absent,
@@ -94,7 +97,9 @@ export namespace AutoMovieKinematicsStagingReporting {
    * It refuses a motion that belongs to another staging. The cost is that of
    * measuring every statement and every limit once.
    */
-  export function report(props: IProps): IAutoMovieStagingResult<IAutoMovieStagingReport> {
+  export function report(
+    props: IProps,
+  ): IAutoMovieStagingResult<IAutoMovieStagingReport> {
     return reportStaging(props);
   }
 }

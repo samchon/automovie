@@ -9,22 +9,25 @@ import { statedLimits } from "../authored-measures/statedLimits";
 import { statedOrPublished } from "../authored-measures/statedOrPublished";
 import { OBSTACLE_BANDS } from "../outdoor-structures/OBSTACLE_BANDS";
 import { SANDBAG_STACK } from "../outdoor-structures/SANDBAG_STACK";
-import { TIE_SIZES } from "./TIE_SIZES";
 import { JERSEY_BARRIER_LOWER_FACE } from "../street-fixtures/JERSEY_BARRIER_LOWER_FACE";
+import { TIE_SIZES } from "./TIE_SIZES";
 import { fixtureDrawObstacle } from "./fixtureDrawObstacle";
 
 type Dimension = AutoMovieArchetypeObstacle.Dimension;
 
 const length = {
-  minimum: 0, maximum: null, open: "minimum", required: true,
-  unit: "m", source: "Measure the installed component in metres.",
+  minimum: 0,
+  maximum: null,
+  open: "minimum",
+  required: true,
+  unit: "m",
+  source: "Measure the installed component in metres.",
 } as const;
 const mass = {
-  ...length, unit: "kg", source: "Weigh the assembled obstacle in kilograms.",
+  ...length,
+  unit: "kg",
+  source: "Weigh the assembled obstacle in kilograms.",
 } as const;
-
-/** What a bag's long edge is cut back by where its author states nothing, over its height: authored. */
-const BAG_EDGE: number = 0.3;
 
 /** A dimension belongs to the selected obstacle only. */
 export function declareObstacleDraw(
@@ -40,8 +43,11 @@ export function declareObstacleDraw(
   );
   // A tie of a stated section or length is its author's, none of the read ones.
   const sawn: boolean =
-    params.section === undefined && (params.height !== undefined || params.width !== undefined);
-  const cut: boolean = params.tieLength === undefined && params.length !== undefined;
+    params.section === undefined &&
+      (params.height !== undefined ||
+      params.width !== undefined);
+  const cut: boolean = params.tieLength === undefined &&
+    params.length !== undefined;
   return {
     family: "obstacle",
     units: fixtureDrawObstacle,
@@ -117,6 +123,9 @@ export function declareObstacleDraw(
     constraints: rows(params),
   };
 }
+
+/** What a bag's long edge is cut back by where its author states nothing, over its height: authored. */
+const BAG_EDGE: number = 0.3;
 
 /** What the sizes of one kind have to keep among themselves. */
 function rows(

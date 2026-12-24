@@ -1,4 +1,7 @@
-import type { IAutoMovieInstantReference, IAutoMovieStagingInterval } from "@automovie/interface";
+import type {
+  IAutoMovieInstantReference,
+  IAutoMovieStagingInterval,
+} from "@automovie/interface";
 
 import type { AutoMovieMotionWhen } from "../../primitives/act/AutoMovieMotionWhen";
 import { at } from "./at";
@@ -9,6 +12,10 @@ import { during } from "./during";
  *
  * An interval has a length, so a wish that is kept for 0 seconds counts at the moment alone.
  */
-export function keeping(name: string, stays: AutoMovieMotionWhen | null, end: IAutoMovieInstantReference | null): IAutoMovieInstantReference | IAutoMovieStagingInterval {
+export function keeping(
+  name: string,
+  stays: AutoMovieMotionWhen | null,
+  end: IAutoMovieInstantReference | null,
+): IAutoMovieInstantReference | IAutoMovieStagingInterval {
   return stays === 0 ? at(name) : during(at(name), end);
 }

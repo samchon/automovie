@@ -1,6 +1,5 @@
-
-import { interpolateStationHermiteComponent } from "./interpolateStationHermiteComponent";
 import type { IAutoMovieStationHermite } from "../../geometry/curve/IAutoMovieStationHermite";
+import { interpolateStationHermiteComponent } from "./interpolateStationHermiteComponent";
 
 /** Interpolated array between two layer ends at the given weights. */
 export function interpolateStationHermite(

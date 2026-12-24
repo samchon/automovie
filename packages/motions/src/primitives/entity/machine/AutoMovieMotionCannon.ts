@@ -164,7 +164,8 @@ export namespace AutoMovieMotionCannon {
       },
       planes: [
         floorPlane("height" in ground ? ground.height : ground, {
-          friction: ground.friction, restitution: ground.restitution,
+          friction: ground.friction,
+          restitution: ground.restitution,
         }),
       ],
       end,

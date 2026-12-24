@@ -27,14 +27,23 @@ export function keyedKnots(
   const knots: IKeyedKnot[] = [];
   let second: number = first.second + kept * first.wait;
   if (first.wait > 0) knots.push({ at: first.at, second, rate: 0 });
-  rests.forEach(({ at, seconds }: AutoMovieKinematicsPathTiming.IRest, part: number): void => {
-    second += moving * shares[part];
-    knots.push({ at, second, rate: 0 });
-    if (seconds === 0) return;
-    second += kept * seconds;
-    knots.push({ at, second, rate: 0 });
+  rests.forEach(
+    (
+      { at, seconds }: AutoMovieKinematicsPathTiming.IRest,
+      part: number,
+    ): void => {
+      second += moving * shares[part];
+      knots.push({ at, second, rate: 0 });
+      if (seconds === 0) return;
+      second += kept * seconds;
+      knots.push({ at, second, rate: 0 });
+    },
+  );
+  knots.push({
+    at: last.at,
+    second: last.second - kept * pause,
+    rate: last.rate,
   });
-  knots.push({ at: last.at, second: last.second - kept * pause, rate: last.rate });
   if (pause > 0) knots.push({ at: last.at, second: last.second, rate: 0 });
   return knots;
 }

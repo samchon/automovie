@@ -13,12 +13,12 @@ import type { AutoMovieGeometryImplicitSkinning } from "../../skinning/AutoMovie
 import type { IPostStrainMorph } from "../skinning/IPostStrainMorph";
 import type { IPreparedSkinStrain } from "../skinning/IPreparedSkinStrain";
 import type { ISkinMiss } from "../skinning/ISkinMiss";
-import { pressFlatShift } from "../skinning/pressFlatShift";
 import { prepareSkinEvaluation } from "../skinning/prepareSkinEvaluation";
 import { prepareSkinMeshInto } from "../skinning/prepareSkinMeshInto";
 import { prepareSkinNormalSupport } from "../skinning/prepareSkinNormalSupport";
 import { prepareSkinOffsets } from "../skinning/prepareSkinOffsets";
 import { prepareSkinStrain } from "../skinning/prepareSkinStrain";
+import { pressFlatShift } from "../skinning/pressFlatShift";
 import type { IImplicitProjector } from "./IImplicitProjector";
 import type { IImplicitRegionIndex } from "./IImplicitRegionIndex";
 import type { IPreparedImplicitContact } from "./IPreparedImplicitContact";
@@ -239,9 +239,11 @@ export function prepareMeshContact(
     function skinOf(r: number): ReturnType<typeof prepareSkinMeshInto> | null {
       const known: ReturnType<typeof prepareSkinMeshInto> | null | undefined = skins[r];
       if (known !== undefined) return known;
-      pieceOf ??= restrictRegions(mesh, contact!, membersByRegion, options?.skipTargets ?? false);
+      pieceOf ??=
+        restrictRegions(mesh, contact!, membersByRegion, options?.skipTargets ?? false);
       const piece: IAutoMovieMesh | null = pieceOf(r);
-      return (skins[r] = piece === null ? null : prepareSkinMeshInto(piece, rest, helpers));
+      return (skins[r] =
+        piece === null ? null : prepareSkinMeshInto(piece, rest, helpers));
     }
     if (reconstruct === undefined)
       size ??= membersByRegion.reduce(
@@ -349,7 +351,8 @@ export function prepareMeshContact(
             positions[i + 2] !== local[i + 2]
           )
             moved.push(i / 3);
-        if (!moved.length) return { ...empty, regions, ...(missed && { missed }) };
+        if (!moved.length)
+          return { ...empty, regions, ...(missed && { missed }) };
         const affected: Int32Array | undefined = output
           ? (support ??= prepareSkinNormalSupport(strain!.vertex, strain!.faces))(
               moved,
@@ -397,7 +400,9 @@ export function prepareMeshContact(
         }
       }
       const projection = projector.project(positions);
-      const { vertices, shifts } = refine ? refine(positions, projection) : projection;
+      const { vertices, shifts } = refine
+        ? refine(positions, projection)
+        : projection;
       return invert(vertices, shifts);
 
       // Additional boundary points follow the same posed transforms.
@@ -541,9 +546,13 @@ export function prepareMeshContact(
     };
 
     function scatter(): IAutoMovieMeshMorphTarget[][] {
-      const out: IAutoMovieMeshMorphTarget[][] = members.map((): IAutoMovieMeshMorphTarget[] => []);
+      const out: IAutoMovieMeshMorphTarget[][] = members.map(
+        (): IAutoMovieMeshMorphTarget[] => [],
+      );
       if (skipTargets || !mesh.targets?.length) return out;
-      const local: Int32Array = new Int32Array(contact.vertexRegions.length).fill(-1);
+      const local: Int32Array = new Int32Array(contact.vertexRegions.length).fill(
+        -1,
+      );
       for (const list of members)
         for (let i: number = 0; i < list.length; ++i) local[list[i]!] = i;
       for (const target of mesh.targets) {
@@ -597,7 +606,9 @@ export function prepareMeshContact(
     const c01: number = a12 * a20 - a10 * a22;
     const c02: number = a10 * a21 - a11 * a20;
     const determinant: number = a00 * c00 + a01 * c01 + a02 * c02;
-    const met: boolean = determinant !== 0 || at < 0 || pressFlatShift(m, base, b[at]!, b[at + 1]!, b[at + 2]!, out, at);
+    const met: boolean = determinant !== 0 ||
+      at < 0 ||
+      pressFlatShift(m, base, b[at]!, b[at + 1]!, b[at + 2]!, out, at);
     const c10: number = a02 * a21 - a01 * a22;
     const c11: number = a00 * a22 - a02 * a20;
     const c12: number = a01 * a20 - a00 * a21;
@@ -647,7 +658,9 @@ export function prepareMeshContact(
       // Flat skin has no normal to undo. Any that lies nearest does.
       const nearest: Float64Array = new Float64Array(3);
       pressFlatShift(m, base, nx, ny, nz, nearest, 0);
-      const none: boolean = nearest.every((value: number): boolean => value === 0);
+      const none: boolean = nearest.every(
+        (value: number): boolean => value === 0,
+      );
       u = none ? mesh.normals![j]! : nearest[0]!;
       v = none ? mesh.normals![j + 1]! : nearest[1]!;
       w = none ? mesh.normals![j + 2]! : nearest[2]!;

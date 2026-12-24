@@ -11,8 +11,16 @@ import { placeLevel } from "./placeLevel";
  *   them.
  * @param delay Seconds before the follower answers a change.
  */
-export function offsetPath(path: readonly IGaitKnot[], offset: IAutoMovieVector3, delay: number): IGaitKnot[] {
-  return path.map(({ second, position, heading }: IGaitKnot): IGaitKnot => ({
-    second: second + delay, heading, position: placeLevel(position, heading, offset).position,
-  }));
+export function offsetPath(
+  path: readonly IGaitKnot[],
+  offset: IAutoMovieVector3,
+  delay: number,
+): IGaitKnot[] {
+  return path.map(
+    ({ second, position, heading }: IGaitKnot): IGaitKnot => ({
+      second: second + delay,
+      heading,
+      position: placeLevel(position, heading, offset).position,
+    }),
+  );
 }

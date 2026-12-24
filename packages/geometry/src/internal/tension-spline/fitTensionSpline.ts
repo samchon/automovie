@@ -1,6 +1,6 @@
-import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import type { IAutoMovieSpline } from "@automovie/interface";
 
+import { powBinary64 } from "../binary64/binary64Operations/powBinary64";
 import { bracketedBisection } from "../numeric-search/bracketedSearch/bracketedBisection";
 import { TENSION_BRACKET_SETTLE } from "./TENSION_BRACKET_SETTLE";
 import { TENSION_SEARCH_MOST } from "./TENSION_SEARCH_MOST";

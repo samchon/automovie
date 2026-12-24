@@ -33,12 +33,7 @@ export function reduceHullSegmentSimplex(
     return true;
   }
   if (simplex.size === 3) {
-    nearestHullSegmentTriangle(
-      vertices[0]!,
-      vertices[1]!,
-      vertices[2]!,
-      out,
-    );
+    nearestHullSegmentTriangle(vertices[0]!, vertices[1]!, vertices[2]!, out);
     return true;
   }
   let found: boolean = false;

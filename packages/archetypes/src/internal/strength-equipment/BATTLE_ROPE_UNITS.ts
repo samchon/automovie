@@ -6,7 +6,20 @@ import type { AutoMovieArchetypeBattleRope } from "../../models/gym/AutoMovieArc
 export const BATTLE_ROPE_UNITS: Readonly<
   Record<AutoMovieArchetypeBattleRope.Dimension, AutoMovieModelUnit>
 > = {
-  length: "m", diameter: "m", mass: "kg", height: "m", post: "m", spread: "m", slack: "m",
-  hand: "m", handleDiameter: "m",
-  half: "m", reach: "m", aside: "m", fall: "m", taut: "m", pay: "m", gather: "m",
+  length: "m",
+  diameter: "m",
+  mass: "kg",
+  height: "m",
+  post: "m",
+  spread: "m",
+  slack: "m",
+  hand: "m",
+  handleDiameter: "m",
+  half: "m",
+  reach: "m",
+  aside: "m",
+  fall: "m",
+  taut: "m",
+  pay: "m",
+  gather: "m",
 };

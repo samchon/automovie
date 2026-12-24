@@ -1,5 +1,12 @@
-import { AutoMovieGeometryEnvelope, AutoMovieGeometryMath } from "@automovie/geometry";
-import type { IAutoMovieMotionMoved, IAutoMovieMotionWake, IAutoMovieResult } from "@automovie/interface";
+import {
+  AutoMovieGeometryEnvelope,
+  AutoMovieGeometryMath,
+} from "@automovie/geometry";
+import type {
+  IAutoMovieMotionMoved,
+  IAutoMovieMotionWake,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import type { IKernelRefusal } from "../motion-validation/IKernelRefusal";
 import { refuseKernel } from "../motion-validation/refuseKernel";
@@ -55,23 +62,30 @@ export function sailPrepareWake(
     const lateral: number = Math.abs(x);
     const run: number = halfLength - z;
     const crestRadius: number = (Math.hypot(x, z - bow) * bowWidth) ** 2;
-    const troughRadius: number = (Math.hypot(x, z - shoulder) * shoulderWidth) ** 2;
+    const troughRadius: number = (Math.hypot(x, z - shoulder) *
+      shoulderWidth) **
+      2;
     const crest: number = 1.45 * Math.exp(-Math.min(20, crestRadius));
     const trough: number = 0.55 * Math.exp(-Math.min(20, troughRadius));
     const dc: number = crestRadius < 20 ? -2 * crest * bowWidth * bowWidth : 0;
-    const dt: number = troughRadius < 20 ? 2 * trough * shoulderWidth * shoulderWidth : 0;
+    const dt: number = troughRadius < 20
+      ? 2 * trough * shoulderWidth * shoulderWidth
+      : 0;
     let elevation: number = crest - trough;
     let dx: number = (dc + dt) * lateral;
     let dr: number = dc * (bow - z) + dt * (shoulder - z);
     const back: number = (run * inverseBeam + 0.3) / 0.8;
     const behind: number = smooth(back);
-    const tail: number = AutoMovieGeometryMath.clampUnitInterval(1 + z * inverseTail);
+    const tail: number = AutoMovieGeometryMath.clampUnitInterval(
+      1 + z * inverseTail,
+    );
     const line: number = run * KELVIN_SLOPE;
     const edge: number = (lateral - line - halfBeam) / wedgeWidth;
     const wedge: number = 1 - smooth(edge);
     if (behind > 0 && tail > 0 && wedge > 0) {
       const radius: number = Math.max(1, run * inverseBeam);
-      const width: number = Math.max(line + centreOuter, centreFloor) - centreInner;
+      const width: number = Math.max(line + centreOuter, centreFloor) -
+        centreInner;
       const off: number = (lateral - centreInner) / width;
       const centre: number = 1 - smooth(off);
       const span: number = Math.max(run, halfBeam);
@@ -96,7 +110,8 @@ export function sailPrepareWake(
       const dCentre: number = -slope(off) / width * transverseScale;
       const dPhase: number = -scale * centre * Math.sin(phase) * waveNumber;
       const dOffset: number = power < 24
-        ? -0.5 * offset * envelope * divergentScale / arm : 0;
+        ? -0.5 * offset * envelope * divergentScale / arm
+        : 0;
       const dAngle: number = -gain * (0.15 + envelope) * Math.sin(angle);
       dx += weight * (dCentre - dPhase * 2.7 * lateral / span +
         dOffset + dAngle * divergentAcross) + sum * dEdge * tail * behind;
@@ -130,8 +145,13 @@ export function sailPrepareWake(
         velocity: { x: 0, y: rise, z: 0 } };
     throw new RangeError("The wake sample is unrepresentable.");
   }
-  return { success: true, value: { at: (t) => {
-    const travel: number = speed * t;
-    return (x, z) => point(x, z - travel);
-  } } };
+  return {
+    success: true,
+    value: {
+      at: (t) => {
+        const travel: number = speed * t;
+        return (x, z) => point(x, z - travel);
+      },
+    },
+  };
 }

@@ -1,8 +1,9 @@
-import { AutoMovieGeometryPolynomialRootsOperations } from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
 import type {
   IAutoMoviePruningEnvelope,
   IAutoMovieVector3,
 } from "@automovie/interface";
+
+import { AutoMovieGeometryPolynomialRootsOperations } from "../../operations/AutoMovieGeometryPolynomialRootsOperations";
 
 const quadraticRoots = AutoMovieGeometryPolynomialRootsOperations.quadraticRoots;
 

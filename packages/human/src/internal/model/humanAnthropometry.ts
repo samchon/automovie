@@ -26,7 +26,9 @@ export function humanAnthropometry(
   prior?: IAutoMovieHumanSurveyPrior,
 ): IAutoMovieResult<IAutoMovieModelProducts.IAnthropometry, IAutoMovieHumanError, null> {
   const { measures: { body: { anatomy } }, findings } = settleHumanMeasures(
-    { body: { anatomy: given } }, [HUMAN_TAPE_LAW], predictHumanMeasures,
+    { body: { anatomy: given } },
+    [HUMAN_TAPE_LAW],
+    predictHumanMeasures,
   );
   const predictions: Map<keyof IAutoMovieHumanBodyAnatomy, AutoMovieHumanParameters.IPrediction> = new Map();
   const missing: Map<keyof IAutoMovieHumanBodyAnatomy, string> = new Map();
@@ -41,20 +43,29 @@ export function humanAnthropometry(
     ) ?? {};
     errors = unread;
   } else {
-    const estimate: ReturnType<typeof estimateHumanBody> = estimateHumanBody(anatomy, prior);
+    const estimate: ReturnType<typeof estimateHumanBody> = estimateHumanBody(
+      anatomy,
+      prior,
+    );
     if (!estimate.success) errors = estimate.errors;
     observed = estimate.value.observed;
     for (const item of estimate.value.inferred) predictions.set(item.key, item);
-    for (const item of estimate.value.missing) missing.set(item.key, item.reason);
+    for (const item of estimate.value.missing)
+      missing.set(item.key, item.reason);
   }
   const warnings: IAutoMovieHumanError[] =
-    [...findings, ...errors.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" }))];
+    [
+      ...findings,
+      ...errors.map((error): IAutoMovieHumanError => ({ ...error, severity: "warning" })),
+    ];
   function measure(
     key: Exclude<keyof IAutoMovieHumanBodyAnatomy, "sex">,
   ): IAutoMovieModelProducts.IAnthropometry["stature"] {
     const value: number | undefined = observed[key];
     if (value !== undefined) return { type: "observed", value };
-    const item: AutoMovieHumanParameters.IPrediction | undefined = predictions.get(key);
+    const item: AutoMovieHumanParameters.IPrediction | undefined = predictions.get(
+      key,
+    );
     return item === undefined
       ? { type: "missing", reason: missing.get(key) ?? "No survey prior." }
       : {

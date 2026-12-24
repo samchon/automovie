@@ -15,9 +15,9 @@ import { applyShadowParticipation } from "../environment-lighting/applyShadowPar
 import { buildLight } from "../environment-lighting/buildLight";
 import { nameUndrawnShadows } from "../environment-lighting/nameUndrawnShadows";
 import { restoreRenderModeState } from "../render-modes/restoreRenderModeState";
+import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneObjectTransform } from "../skeletal-pose/applySceneObjectTransform";
 import { buildSceneSoftProps } from "../soft-surface/buildSceneSoftProps";
-import { SCENE_NODE_IDS } from "../semantic-mask/SCENE_NODE_IDS";
 import { applySceneMedium } from "../volumetric-lighting/applySceneMedium";
 import { buildCamera } from "./buildCamera";
 import { buildSceneSpace } from "./buildSceneSpace";

@@ -1,4 +1,3 @@
-import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import type {
   IAutoMovieMesh,
   IAutoMovieMeshAssembly,
@@ -6,6 +5,7 @@ import type {
   IAutoMovieMeshPart,
 } from "@automovie/interface";
 
+import { triangleIndicesOf } from "../mesh-topology/triangleIndicesOf";
 import { mergeMeshes } from "./mergeMeshes";
 import { transformMesh } from "./transformMesh";
 

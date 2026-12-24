@@ -5,7 +5,11 @@ export function listMovedBuffers(
   const buffers: Set<ArrayBuffer> = new Set();
   // An empty array may be one that every surface shares.
   for (const array of arrays)
-    if (array !== null && array.byteLength !== 0 && array.buffer instanceof ArrayBuffer)
+    if (
+      array !== null &&
+      array.byteLength !== 0 &&
+      array.buffer instanceof ArrayBuffer
+    )
       buffers.add(array.buffer);
   return [...buffers];
 }

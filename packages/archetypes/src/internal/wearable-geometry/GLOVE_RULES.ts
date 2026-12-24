@@ -34,7 +34,10 @@ export const GLOVE_RULES: Readonly<Record<AutoMovieArchetypeGlove.Kind, Row>> = 
   },
   catcher: {
     length: most(15.5, "3.04: top to bottom not more than 15 1/2 in"),
-    webTop: most(6, "3.04: thumb and fingers not more than 6 in apart at the top"),
+    webTop: most(
+      6,
+      "3.04: thumb and fingers not more than 6 in apart at the top",
+    ),
     webBottom: most(4, "3.04: not more than 4 in apart at the crotch's base"),
     webDepth: most(6, "3.04: the web not more than 6 in from top to crotch"),
   },

@@ -22,15 +22,10 @@ import { laidStretch } from "./laidStretch";
 import { placeMiddle } from "./placeMiddle";
 import { sheetStretch } from "./sheetStretch";
 
-const STILL: IAutoMovieRigidTransform = { position: { x: 0, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } };
-
-/** One solid that the line may meet, as it stands half way. */
-interface IStanding {
-  readonly line: ReturnType<typeof listLines>[number];
-  readonly name: string;
-  readonly at: IAutoMovieRigidTransform;
-  readonly rates: IFrameRates;
-}
+const STILL: IAutoMovieRigidTransform = {
+  position: { x: 0, y: 0, z: 0 },
+  rotation: { x: 0, y: 0, z: 0, w: 1 },
+};
 
 /**
  * Bound a frame that is laid along a line onto the first surface that the line meets, or say what is
@@ -53,17 +48,23 @@ interface IStanding {
  * @param bound Bounds any other frame.
  */
 export function projectedRates(
-  ground: IRateGround, frame: IAutoMovieResolvedFrameDerived, inner: IFrameRates, bound: (frame: IAutoMovieResolvedFrame) => IFrameRates | string,
+  ground: IRateGround, frame: IAutoMovieResolvedFrameDerived, inner: IFrameRates, bound: (
+    frame: IAutoMovieResolvedFrame,
+  ) => IFrameRates | string,
 ): IFrameRates | string {
   const { addScaled, angleBetween, distance: between, length } = AutoMovieGeometryVector3;
   const { rule } = frame;
   if (rule.type !== "projected") return "The frame is not laid onto a surface.";
   const along: IAutoMovieVector3 = rule.direction ?? { x: 0, y: -1, z: 0 };
   const { bodies, staging: { tolerance: { distance: sunk } } } = ground.staging;
-  const lines = Array.from(frame.bodies).flatMap((body) => listLines(bodies[body]!.rig).map((line) => ({ line, body })));
-  const links: readonly IAutoMovieResolvedFrameFixed[] = lines.map(({ line, body }) => (line.inWorld
-    ? { type: "fixed", body: -1, link: -1, site: -1, transform: STILL }
-    : { type: "fixed", body, link: line.link, site: -1, transform: STILL }));
+  const lines = Array.from(frame.bodies).flatMap((body) =>
+    listLines(bodies[body]!.rig).map((line) => ({ line, body })),
+  );
+  const links: readonly IAutoMovieResolvedFrameFixed[] = lines.map(
+    ({ line, body }) => (line.inWorld
+      ? { type: "fixed", body: -1, link: -1, site: -1, transform: STILL }
+      : { type: "fixed", body, link: line.link, site: -1, transform: STILL }),
+  );
   const middle = placeMiddle(ground, [frame.of[0]!, ...links]);
   if (typeof middle === "string") return middle;
   const source: IAutoMovieRigidTransform = middle[0]!;
@@ -75,19 +76,34 @@ export function projectedRates(
     if (typeof rates === "string") return rates;
     const at: IAutoMovieRigidTransform = middle[number + 1]!;
     solids.push({ line, at, rates, name: bodies[body]!.id });
-    const found = AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(line.body, ...seenFrom(at), sunk);
+    const found = AutoMovieGeometrySurfaceLineOperations.meetSurfaceLine(
+      line.body,
+      ...seenFrom(at),
+      sunk,
+    );
     if (found !== null && (met === null || found.distance < met.distance))
-      met = { number, distance: found.distance, normal: AutoMovieGeometryQuaternion.rotateVector(at.rotation, found.normal) };
+      met =
+        { number, distance: found.distance, normal: AutoMovieGeometryQuaternion.rotateVector(at.rotation, found.normal) };
   }
-  if (met === null) return "A frame is laid onto a surface along a line that meets none, so nothing bounds where it can be.";
+  if (met === null)
+    return "A frame is laid onto a surface along a line that meets none, so nothing bounds where it can be.";
 
   const { number, distance, normal } = met;
   const { line: { body, solid }, at: under, rates: carrier, name }: IStanding = solids[number]!;
 
   const half: number = (ground.interval.end - ground.interval.start) / 2;
-  const [speed, spin, rises, turns] = [inner.place[1]!, inner.turn[1]!, carrier.place[1]!, carrier.turn[1]!];
+  const [speed, spin, rises, turns] = [
+    inner.place[1]!,
+    inner.turn[1]!,
+    carrier.place[1]!,
+    carrier.turn[1]!,
+  ];
   const place: IAutoMovieVector3 = addScaled(source.position, along, distance);
-  const arm: number = length(AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.inverse(under))(place));
+  const arm: number = length(
+    AutoMovieGeometryRigidTransform.preparePoint(AutoMovieGeometryRigidTransform.inverse(under))(
+      place,
+    ),
+  );
   const moved: number = half * (speed + rises + turns * arm);
   const jumps = (reason: string): IFrameRates | string => (moved < sunk
     ? reason
@@ -98,43 +114,91 @@ export function projectedRates(
     ? { steep: 1, spread: 0, bend: 0, flat: true }
     : body.sheet === null
       ? laidStretch(body, ...seenFrom(under), moved, half * turns, distance)
-      : sheetStretch(body, ...seenFrom(under), moved, half * turns, distance, sunk);
+      : sheetStretch(
+          body,
+          ...seenFrom(under),
+          moved,
+          half * turns,
+          distance,
+          sunk,
+        );
   if (stretch === null || distance - stretch.spread - moved <= -sunk)
     return jumps(`A frame is laid onto ${name} at an edge of its surface, where it can jump.`);
 
   const { steep, spread, bend, flat } = stretch;
   const slips: number = rises + turns * (arm + moved + spread);
   const first: number = steep * (speed + slips);
-  if (!isClear(half * Math.max(speed, first))) return jumps(`A frame is laid onto ${name} where something else comes near its line, so what the line meets first can change.`);
+  if (!isClear(half * Math.max(speed, first)))
+    return jumps(`A frame is laid onto ${name} where something else comes near its line, so what the line meets first can change.`);
 
-  const round: number = flat ? 0 : solid.kind === "sphere" || solid.kind === "capsule" ? (first + slips) / solid.radius : bend * (first + slips);
+  const round: number = flat
+    ? 0
+    : solid.kind === "sphere" || solid.kind === "capsule"
+      ? (first + slips) / solid.radius
+      : bend * (first + slips);
   const tilt: number = turns + round;
-  const ahead: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(source.rotation, { x: 0, y: 0, z: 1 });
+  const ahead: IAutoMovieVector3 = AutoMovieGeometryQuaternion.rotateVector(
+    source.rotation,
+    { x: 0, y: 0, z: 1 },
+  );
   const upright: number = angleBetween(normal, ahead);
-  const [low, high] = [upright - half * (spin + tilt), upright + half * (spin + tilt)];
+  const [low, high] = [
+    upright - half * (spin + tilt),
+    upright + half * (spin + tilt),
+  ];
   // Between two angles below half a turn the sine is least at one of them.
-  const sine: number = low > 0 && high < Math.PI ? Math.min(AutoMovieGeometryMath.sin(low), AutoMovieGeometryMath.sin(high)) : 0;
-  const turned: number = spin + tilt === 0 ? 0 : sine > 0 ? tilt + (spin + tilt) / sine : Infinity;
+  const sine: number = low > 0 && high < Math.PI
+    ? Math.min(AutoMovieGeometryMath.sin(low), AutoMovieGeometryMath.sin(high))
+    : 0;
+  const turned: number = spin + tilt === 0
+    ? 0
+    : sine > 0
+      ? tilt + (spin + tilt) / sine
+      : Infinity;
   const isLinear: boolean = flat && rises === 0 && turns === 0;
-  const higher = (order: number): number => (isLinear ? steep * inner.place[order]! : first === 0 ? 0 : Infinity);
+  const higher = (order: number): number => (isLinear
+    ? steep * inner.place[order]!
+    : first === 0
+      ? 0
+      : Infinity);
   const later: number = turned === 0 ? 0 : Infinity;
   return {
-    place: Float64Array.of(inner.place[0]! + Math.abs(distance) + spread + moved, first, higher(2), higher(3), higher(4)),
+    place: Float64Array.of(
+      inner.place[0]! + Math.abs(distance) + spread + moved,
+      first,
+      higher(2),
+      higher(3),
+      higher(4),
+    ),
     turn: Float64Array.of(1, turned, later, later, later),
   };
 
   /** The start of the line and its direction in the axes of a solid. */
-  function seenFrom(at: IAutoMovieRigidTransform): readonly [start: IAutoMovieVector3, along: IAutoMovieVector3] {
-    const back: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(at);
-    return [AutoMovieGeometryRigidTransform.preparePoint(back)(source.position), AutoMovieGeometryQuaternion.rotateVector(back.rotation, along)];
+  function seenFrom(
+    at: IAutoMovieRigidTransform,
+  ): readonly [start: IAutoMovieVector3, along: IAutoMovieVector3] {
+    const back: IAutoMovieRigidTransform = AutoMovieGeometryRigidTransform.inverse(
+      at,
+    );
+    return [
+      AutoMovieGeometryRigidTransform.preparePoint(back)(source.position),
+      AutoMovieGeometryQuaternion.rotateVector(back.rotation, along),
+    ];
   }
 
   /** Whether no other solid can come to the line between its start and the place that it meets. */
   function isClear(aside: number): boolean {
-    const others: readonly IStanding[] = solids.filter((_, index) => index !== number);
+    const others: readonly IStanding[] = solids.filter(
+      (_, index) => index !== number,
+    );
     if (others.length === 0) return true;
-    const ends: readonly IAutoMovieVector3[] = [addScaled(source.position, along, -sunk), place];
-    const { value: tube } = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap({ kind: "points", parts: [ends], radius: 0, disc: null });
+    const ends: readonly IAutoMovieVector3[] = [
+      addScaled(source.position, along, -sunk),
+      place,
+    ];
+    const { value: tube } = AutoMovieGeometrySurfaceGapOperations.prepareSurfaceGap(
+      { kind: "points", parts: [ends], radius: 0, disc: null },
+    );
     return tube !== null && others.every(({ line: { gap }, at, rates }) => {
       const surface = gap();
       // Nothing of it is a surface, so no line meets it either.
@@ -148,4 +212,12 @@ export function projectedRates(
       return !AutoMovieGeometrySurfaceGapOperations.readSurfaceGap(tube, STILL, surface, at, aside + comes + Number.EPSILON, work, AutoMovieGeometrySurfaceGapOperations.createSurfaceGap());
     });
   }
+}
+
+/** One solid that the line may meet, as it stands half way. */
+interface IStanding {
+  readonly line: ReturnType<typeof listLines>[number];
+  readonly name: string;
+  readonly at: IAutoMovieRigidTransform;
+  readonly rates: IFrameRates;
 }

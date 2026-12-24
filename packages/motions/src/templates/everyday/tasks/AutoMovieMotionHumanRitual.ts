@@ -40,8 +40,6 @@ import { AutoMovieMotionHumanSide } from "../../../primitives/human/body/AutoMov
 
 /** Devotional actions, held poses and rites with named body contacts. */
 export namespace AutoMovieMotionHumanRitual {
-  type Region = IAutoMovieMotionHumanRitual.ICrossRegion;
-
   /** Touch the forehead and sternum, then both shoulders in the rite's order. */
   export function signOfCross(
     { hand, rite, approach, touch, recover }: Required<IAutoMovieMotionHumanRitual.ISignOfCross> & {
@@ -57,19 +55,32 @@ export namespace AutoMovieMotionHumanRitual {
       ? ["forehead", "sternum", "shoulderLeft", "shoulderRight"]
       : ["forehead", "sternum", "shoulderRight", "shoulderLeft"];
     const effector: IAutoMovieMotionHumanEffectorHand = {
-      type: "hand", side: hand, surface: "middlePad",
+      type: "hand",
+      side: hand,
+      surface: "middlePad",
     };
     function site(region: Region): IAutoMovieMotionFrameTargetSite {
       return { type: "site", site: region };
     }
     function travel(region: Region): IAutoMovieMotionHumanPhasesEffectorTravel {
       return {
-        type: "effector", side: hand, limb: hand === "left" ? "leftArm" : "rightArm",
-        effector, target: site(region),
+        type: "effector",
+        side: hand,
+        limb: hand === "left" ? "leftArm" : "rightArm",
+        effector,
+        target: site(region),
       };
     }
     const phases: IAutoMovieMotionHumanPhases.IPhase[] = [
-      { name: "approach", event: false, length: reachLength(approach, { type: "aimed", reach: travel("forehead"), target: 0 }) },
+      {
+        name: "approach",
+        event: false,
+        length: reachLength(approach, {
+          type: "aimed",
+          reach: travel("forehead"),
+          target: 0,
+        }),
+      },
     ];
     for (const [index, name] of regions.entries()) {
       const next = regions[index + 1];
@@ -77,13 +88,18 @@ export namespace AutoMovieMotionHumanRitual {
         name,
         length: next === undefined
           ? reachLength(recover, { type: "transport", reach: travel(name) })
-          : reachLength(touch, { type: "aimed", target: 0, reach: { type: "frames", from: site(name), to: site(next) } }),
+          : reachLength(touch, {
+              type: "aimed",
+              target: 0,
+              reach: { type: "frames", from: site(name), to: site(next) },
+            }),
       });
     }
     return {
       name: "signOfCross",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: AutoMovieMotionHumanBase.entered({ require: { free: [hand] } }),
         parts: [{ type: "inputs", name: "sign", over: ["base"] }],
         policy: {},
@@ -92,11 +108,19 @@ export namespace AutoMovieMotionHumanRitual {
         timing: { phases },
         groups: {
           sign: [
-            AutoMovieMotionHumanHand.shape({ side: hand, shape: "flat", start: "start", end: "end" }),
+            AutoMovieMotionHumanHand.shape({
+              side: hand,
+              shape: "flat",
+              start: "start",
+              end: "end",
+            }),
             AutoMovieMotionHumanReach.arm<string>({
-              side: hand, back: "end",
+              side: hand,
+              back: "end",
               stages: regions.map((start) => ({
-                type: "goal", start, touch: true,
+                type: "goal",
+                start,
+                touch: true,
                 goal: { effector, target: site(start), align: "contact" },
               })),
             }),
@@ -110,15 +134,23 @@ export namespace AutoMovieMotionHumanRitual {
   export function genuflect(
     p: Omit<Parameters<typeof AutoMovieMotionHumanBase.prepareKneelTransition>[0], "kind" | "knee" | "hold" | "rise">,
   ): IAutoMovieMotionHumanPlay {
-    const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition({
-      ...p, kind: "one", knee: "right", hold: 0, rise: true,
-    });
+    const { clock, operation } = AutoMovieMotionHumanBase.prepareKneelTransition(
+      {
+        ...p,
+        kind: "one",
+        knee: "right",
+        hold: 0,
+        rise: true,
+      },
+    );
     return {
       name: "genuflect",
       law: {
-        type: "human", timing: { type: "input" },
+        type: "human",
+        timing: { type: "input" },
         base: { type: "input", operation: "support", name: "kneel" },
-        parts: [], policy: { decisive: "kneeContact" },
+        parts: [],
+        policy: { decisive: "kneeContact" },
       },
       binding: {
         timing: { ...clock, names: { end: "stood" } },
@@ -141,7 +173,9 @@ export namespace AutoMovieMotionHumanRitual {
    *   foot leaves at `lifted` and lands at `landed`; the palms of a child's pose lie from
    *   `palms` to `palmsLeave`.
    */
-  export function meditateAndYogaPoses(props: IPose): IAutoMovieMotionHumanPlay {
+  export function meditateAndYogaPoses(
+    props: IPose,
+  ): IAutoMovieMotionHumanPlay {
     switch (props.kind) {
       case "meditate":
         return meditated(props);
@@ -384,48 +418,87 @@ export namespace AutoMovieMotionHumanRitual {
     readonly body?: besides.IBody;
   }
 
+  type Region = IAutoMovieMotionHumanRitual.ICrossRegion;
+
   /** A formal bow by its depth. The numbers are authored choices; the way up is the slower one. */
   export const FORMAL_BOWS = {
     casual15: { degrees: 15, holdSeconds: 0.3, pace: { down: 0.45, up: 0.6 } },
-    respectful30: { degrees: 30, backThighs: 0.12, holdSeconds: 0.6, pace: { down: 0.7, up: 0.9 } },
-    deep45: { degrees: 45, backThighs: 0.2, holdSeconds: 1, pace: { down: 0.9, up: 1.2 } },
+    respectful30: {
+      degrees: 30,
+      backThighs: 0.12,
+      holdSeconds: 0.6,
+      pace: { down: 0.7, up: 0.9 },
+    },
+    deep45: {
+      degrees: 45,
+      backThighs: 0.2,
+      holdSeconds: 1,
+      pace: { down: 0.9, up: 1.2 },
+    },
   } as const satisfies Record<string, Omit<IFormalBow, "kind" | "hands">>;
 
   /** The seat on the heels, the trunk on the thighs and the arms long. The shares and degrees are authored choices. */
   export const CHILDS_POSE = {
     joints: {
-      leftUpperLeg: { flexion: { type: "jointRange", share: 1 } }, rightUpperLeg: { flexion: { type: "jointRange", share: 1 } },
-      leftLowerLeg: { flexion: { type: "jointRange", share: 1 } }, rightLowerLeg: { flexion: { type: "jointRange", share: 1 } },
-      leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 },
+      leftUpperLeg: { flexion: { type: "jointRange", share: 1 } },
+      rightUpperLeg: { flexion: { type: "jointRange", share: 1 } },
+      leftLowerLeg: { flexion: { type: "jointRange", share: 1 } },
+      rightLowerLeg: { flexion: { type: "jointRange", share: 1 } },
+      leftLowerArm: { flexion: 0 },
+      rightLowerArm: { flexion: 0 },
     },
   } as const satisfies IAutoMovieMotionHumanPose.IBodyShape;
 
   /** The hips over the heels, the elbows bent beside the head. The shares and degrees are authored choices. */
   export const PROSTRATION = {
     joints: {
-      leftUpperLeg: { flexion: { type: "jointRange", share: 0.95 } }, rightUpperLeg: { flexion: { type: "jointRange", share: 0.95 } },
-      leftLowerArm: { flexion: 80 }, rightLowerArm: { flexion: 80 },
+      leftUpperLeg: { flexion: { type: "jointRange", share: 0.95 } },
+      rightUpperLeg: { flexion: { type: "jointRange", share: 0.95 } },
+      leftLowerArm: { flexion: 80 },
+      rightLowerArm: { flexion: 80 },
     },
   } as const satisfies IAutoMovieMotionHumanPose.IBodyShape;
 
   /** Poses that need no more than a side, a hold and the times. The numbers are authored choices. */
   export const POSES = {
-    warriorOne: { kind: "warriorOne", strideThighs: 2, liftMetres: 0.05, kneeDegrees: 85, turnOutDegrees: 45 },
-    warriorTwo: { kind: "warriorTwo", strideThighs: 2.2, liftMetres: 0.05, kneeDegrees: 85, turnOutDegrees: 80 },
+    warriorOne: {
+      kind: "warriorOne",
+      strideThighs: 2,
+      liftMetres: 0.05,
+      kneeDegrees: 85,
+      turnOutDegrees: 45,
+    },
+    warriorTwo: {
+      kind: "warriorTwo",
+      strideThighs: 2.2,
+      liftMetres: 0.05,
+      kneeDegrees: 85,
+      turnOutDegrees: 80,
+    },
     tree: { kind: "treePose", brace: { on: "thigh", handsUp: 1.1 } },
-    twist: { kind: "seatedTwist", turnDegrees: 40, behind: { out: 0.6, back: 0.9 } },
+    twist: {
+      kind: "seatedTwist",
+      turnDegrees: 40,
+      behind: { out: 0.6, back: 0.9 },
+    },
   } as const;
 
   /** A calm of the face with the lids down and the crown long. The numbers are authored choices. */
   export const STILLNESS = {
-    angles: { head: [4, 0, 0] }, face: GESTURE_FACES.serene,
+    angles: { head: [4, 0, 0] },
+    face: GESTURE_FACES.serene,
   } as const satisfies besides.IBody;
 
   /** Six breaths a minute, 0.1 Hz, for `layers` of the performer. The rate is an authored choice. */
-  export const SLOW_BREATH: NonNullable<IAutoMovieMotionPerformance.IPerformer["layers"]> = [AutoMovieMotionHumanSecondary.breath({ rate: 6 })];
+  export const SLOW_BREATH: NonNullable<IAutoMovieMotionPerformance.IPerformer["layers"]> = [
+    AutoMovieMotionHumanSecondary.breath({ rate: 6 }),
+  ];
 
   const SIDES: readonly AutoMovieHumanSide[] = ["left", "right"];
-  const POSED: Pick<besides.IProps, "reached" | "leave"> = { reached: "posed", leave: "posedLeave" };
+  const POSED: Pick<besides.IProps, "reached" | "leave"> = {
+    reached: "posed",
+    leave: "posedLeave",
+  };
 
   /**
    * The backs of the hands on the knees, or in the lap one on the other. The places are
@@ -436,29 +509,66 @@ export namespace AutoMovieMotionHumanRitual {
     openKnees: SIDES.map((side) => onKnee(side, "eased")),
     lap: [
       {
-        side: "left", fingers: "eased",
-        at: { from: { region: "abdomen" }, out: 0, up: -0.3, ahead: 0.45, fingers: { x: -1, y: 0, z: 0 }, palm: { x: 0, y: 1, z: 0 } },
+        side: "left",
+        fingers: "eased",
+        at: {
+          from: { region: "abdomen" },
+          out: 0,
+          up: -0.3,
+          ahead: 0.45,
+          fingers: { x: -1, y: 0, z: 0 },
+          palm: { x: 0, y: 1, z: 0 },
+        },
       },
-      { side: "right", surface: "handBack", fingers: "eased", touch: true, at: { type: "site", site: "palmLeft" } },
+      {
+        side: "right",
+        surface: "handBack",
+        fingers: "eased",
+        touch: true,
+        at: { type: "site", site: "palmLeft" },
+      },
     ],
   } as const satisfies Record<string, readonly IHandPhrase.IHand[]>;
 
-  function onKnee(side: AutoMovieHumanSide, fingers: "ok" | "eased"): IHandPhrase.IHand {
-    return { side, surface: "handBack", fingers, touch: true, at: { type: "site", site: sided("knee", side) } };
+  function onKnee(
+    side: AutoMovieHumanSide,
+    fingers: "ok" | "eased",
+  ): IHandPhrase.IHand {
+    return {
+      side,
+      surface: "handBack",
+      fingers,
+      touch: true,
+      at: { type: "site", site: sided("knee", side) },
+    };
   }
 
-  function manners(props: IAutoMovieMotionHumanTemplateParams): IAutoMovieMotionHumanTemplateParams {
+  function manners(
+    props: IAutoMovieMotionHumanTemplateParams,
+  ): IAutoMovieMotionHumanTemplateParams {
     return props.manner === undefined ? {} : { manner: props.manner };
   }
 
   function meditated(props: IMeditate): IAutoMovieMotionHumanPlay {
     const { hands, holdSeconds, pace, body } = props;
     const { clock, operations } = handPhrase({
-      beats: [{ name: "posed", hands: typeof hands === "string" ? MUDRAS[hands] : hands, approach: pace.settle, hold: holdSeconds }], retract: pace.release,
+      beats: [
+        {
+          name: "posed",
+          hands: typeof hands === "string" ? MUDRAS[hands] : hands,
+          approach: pace.settle,
+          hold: holdSeconds,
+        },
+      ],
+      retract: pace.release,
     });
     return supportedPlay({
-      name: "meditateAndYogaPoses", ...manners(props), phases: clock.phases, base: AutoMovieMotionHumanBase.seat(),
-      work: [...operations, ...besides({ ...body, ...POSED })], decisive: "posed",
+      name: "meditateAndYogaPoses",
+      ...manners(props),
+      phases: clock.phases,
+      base: AutoMovieMotionHumanBase.seat(),
+      work: [...operations, ...besides({ ...body, ...POSED })],
+      decisive: "posed",
     });
   }
 
@@ -466,7 +576,10 @@ export namespace AutoMovieMotionHumanRitual {
     const { side, turnDegrees, behind, holdSeconds, pace, body } = props;
     const other: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
     const sign: number = side === "left" ? 1 : -1;
-    const seat: IAutoMovieMotionFrameTargetSite = { type: "site", site: "seat" };
+    const seat: IAutoMovieMotionFrameTargetSite = {
+      type: "site",
+      site: "seat",
+    };
     const { clock, operations } = handPhrase({
       beats: [{
         name: "posed", approach: pace.turn, hold: holdSeconds,
@@ -486,11 +599,18 @@ export namespace AutoMovieMotionHumanRitual {
       retract: pace.release,
     });
     return supportedPlay({
-      name: "meditateAndYogaPoses", ...manners(props), phases: clock.phases, base: AutoMovieMotionHumanBase.seat(),
+      name: "meditateAndYogaPoses",
+      ...manners(props),
+      phases: clock.phases,
+      base: AutoMovieMotionHumanBase.seat(),
       work: [
         AutoMovieMotionHumanTrunk.turn<string>({
-          by: { type: "yaw", degrees: sign * turnDegrees }, share: "spine", start: "start", end: "end",
-          rise: { start: "start", end: "posed" }, fall: { start: "posedLeave", end: "end" },
+          by: { type: "yaw", degrees: sign * turnDegrees },
+          share: "spine",
+          start: "start",
+          end: "end",
+          rise: { start: "start", end: "posed" },
+          fall: { start: "posedLeave", end: "end" },
         }),
         ...operations,
         ...besides({ ...body, ...POSED }),
@@ -502,8 +622,15 @@ export namespace AutoMovieMotionHumanRitual {
   function warrior(props: IWarrior): IAutoMovieMotionHumanPlay {
     const { kind, side, kneeDegrees, body } = props;
     const back: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
-    const arms = (joint: IAutoMovieMotionHumanPose.IJointShape): IAutoMovieMotionHumanPose.IBodyShape["joints"] =>
-      ({ leftUpperArm: joint, rightUpperArm: joint, leftLowerArm: { flexion: 0 }, rightLowerArm: { flexion: 0 } });
+    const arms = (
+      joint: IAutoMovieMotionHumanPose.IJointShape,
+    ): IAutoMovieMotionHumanPose.IBodyShape["joints"] =>
+      ({
+        leftUpperArm: joint,
+        rightUpperArm: joint,
+        leftLowerArm: { flexion: 0 },
+        rightLowerArm: { flexion: 0 },
+      });
     return supportedPlay({
       name: "meditateAndYogaPoses", ...manners(props),
       ...longStance({
@@ -530,18 +657,31 @@ export namespace AutoMovieMotionHumanRitual {
   }
 
   function tree(props: ITree): IAutoMovieMotionHumanPlay {
-    const { side, brace, open = { abduction: rangeShare(0.9), twist: rangeShare(0.9) }, hands, holdSeconds, pace, body } = props;
+    const { side, brace, open = {
+      abduction: rangeShare(0.9),
+      twist: rangeShare(0.9),
+    }, hands, holdSeconds, pace, body } = props;
     const stands: AutoMovieHumanSide = AutoMovieMotionHumanSide.other(side);
     const posture: IAutoMovieMotionHumanPose.IBodyShape = {
       pitch: 0,
       joints: {
-        [`${side}UpperLeg`]: open, [`${stands}LowerLeg`]: { flexion: 0 },
+        [`${side}UpperLeg`]: open,
+        [`${stands}LowerLeg`]: { flexion: 0 },
       },
     };
     const { operations } = handPhrase({
-      beats: [{ name: "posed", hands: joinedHands(joinedHands.PLACES[hands]), hold: holdSeconds }], back: "landed",
+      beats: [
+        {
+          name: "posed",
+          hands: joinedHands(joinedHands.PLACES[hands]),
+          hold: holdSeconds,
+        },
+      ],
+      back: "landed",
     });
-    const [bone, child] = brace.on === "thigh" ? ["UpperLeg", "LowerLeg"] as const : ["LowerLeg", "Foot"] as const;
+    const [bone, child] = brace.on === "thigh"
+      ? ["UpperLeg", "LowerLeg"] as const
+      : ["LowerLeg", "Foot"] as const;
     return supportedPlay({
       name: "meditateAndYogaPoses", ...manners(props), decisive: "posed",
       phases: [
@@ -574,9 +714,15 @@ export namespace AutoMovieMotionHumanRitual {
   }
 
   /** Fold a kneel down until the palms and then the forehead bear, and unfold it again. */
-  function folded(name: string, props: IChildsPose | IProstration): IAutoMovieMotionHumanPlay {
+  function folded(
+    name: string,
+    props: IChildsPose | IProstration,
+  ): IAutoMovieMotionHumanPlay {
     const { folded: posture, mat, holdSeconds, pace, body } = props;
-    const zone = (site: string, shoulders?: number): Pick<IAutoMovieMotionHumanBase.ISupportContact<string>, "target"> =>
+    const zone = (
+      site: string,
+      shoulders?: number,
+    ): Pick<IAutoMovieMotionHumanBase.ISupportContact<string>, "target"> =>
       mat === undefined ? {} : {
         target: {
           type: "proportional", of: { type: "site", entity: mat, site },
@@ -591,7 +737,9 @@ export namespace AutoMovieMotionHumanRitual {
       ],
       base: AutoMovieMotionHumanBase.support<string>({
         contacts: [
-          ...SIDES.flatMap((side): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
+          ...SIDES.flatMap((
+            side,
+          ): IAutoMovieMotionHumanBase.ISupportContact<string>[] => [
             { effector: { type: "knee", side } }, { effector: { type: "foot", side, point: "toe" } },
             { effector: { type: "hand", side }, ...zone("palmZone", side === "left" ? 1 : -1), start: "palms", end: "palmsLeave" },
           ]),
@@ -609,7 +757,15 @@ export namespace AutoMovieMotionHumanRitual {
   function bowed(props: IFormalBow): IAutoMovieMotionHumanPlay {
     const { degrees, backThighs, hands, holdSeconds, pace, body, manner } = props;
     const phrase = handPhrase({
-      beats: [{ name: "posed", hands: BOW_HANDS[hands], approach: pace.down, hold: holdSeconds }], retract: pace.up,
+      beats: [
+        {
+          name: "posed",
+          hands: BOW_HANDS[hands],
+          approach: pace.down,
+          hold: holdSeconds,
+        },
+      ],
+      retract: pace.up,
       ...(manner === undefined ? {} : { manner }),
     });
     return gesturePlay("formalBowAndPrayer", phrase, "posed", [
@@ -627,14 +783,29 @@ export namespace AutoMovieMotionHumanRitual {
   function prayed(props: IKneelingPrayer): IAutoMovieMotionHumanPlay {
     const { hands, nodDegrees, holdSeconds, pace, body } = props;
     const { clock, operations } = handPhrase({
-      beats: [{ name: "posed", hands: joinedHands(joinedHands.PLACES[hands]), approach: pace.join, hold: holdSeconds }], retract: pace.part,
+      beats: [
+        {
+          name: "posed",
+          hands: joinedHands(joinedHands.PLACES[hands]),
+          approach: pace.join,
+          hold: holdSeconds,
+        },
+      ],
+      retract: pace.part,
     });
     return supportedPlay({
-      name: "formalBowAndPrayer", ...manners(props), phases: clock.phases, base: AutoMovieMotionHumanBase.kneel(), decisive: "posed",
+      name: "formalBowAndPrayer",
+      ...manners(props),
+      phases: clock.phases,
+      base: AutoMovieMotionHumanBase.kneel(),
+      decisive: "posed",
       work: [
         AutoMovieMotionHumanPose.add<string>({
-          angles: { head: [nodDegrees, 0, 0] }, start: "start", end: "end",
-          rise: { start: "start", end: "posed" }, fall: { start: "posedLeave", end: "end" },
+          angles: { head: [nodDegrees, 0, 0] },
+          start: "start",
+          end: "end",
+          rise: { start: "start", end: "posed" },
+          fall: { start: "posedLeave", end: "end" },
         }),
         ...operations,
         ...besides({ ...body, ...POSED }),
@@ -673,19 +844,45 @@ export namespace AutoMovieMotionHumanRitual {
 
   function planted(props: IPlantIncense): IAutoMovieMotionHumanPlay {
     const { hand, stick, burner, depth, above, pace, body } = props;
-    const beat = handledBeat({
-      name: "incense", prop: stick, hand, start: { type: "held" }, stops: [],
-      place: {
-        target: {
-          type: "rest",
-          on: { type: "proportional", of: { type: "site", entity: burner, site: "ashSocket" }, y: { metres: -depth } },
+    const beat = handledBeat(
+      {
+        name: "incense",
+        prop: stick,
+        hand,
+        start: { type: "held" },
+        stops: [],
+        place: {
+          target: {
+            type: "rest",
+            on: {
+              type: "proportional",
+              of: { type: "site", entity: burner, site: "ashSocket" },
+              y: { metres: -depth },
+            },
+          },
+          seconds: pace.place,
+          setback: above,
+          withdraw: pace.withdraw,
         },
-        seconds: pace.place, setback: above, withdraw: pace.withdraw,
       },
-    }, "start", "end");
+      "start",
+      "end",
+    );
     return workPlay({
-      name: "formalBowAndPrayer", decisive: "incensePlaced", ...manners(props),
-      beats: [beat, { phases: [], operations: besides({ ...body, reached: "incensePlaced", leave: "incensePlaced" }) }],
+      name: "formalBowAndPrayer",
+      decisive: "incensePlaced",
+      ...manners(props),
+      beats: [
+        beat,
+        {
+          phases: [],
+          operations: besides({
+            ...body,
+            reached: "incensePlaced",
+            leave: "incensePlaced",
+          }),
+        },
+      ],
     });
   }
 }

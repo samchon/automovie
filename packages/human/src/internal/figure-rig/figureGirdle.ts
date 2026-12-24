@@ -29,29 +29,52 @@ export function figureGirdle(
   const arm = `${side}UpperArm` as const;
   const follow = follows.find(({ of }) => of === arm);
   const place = follow && joints.find(({ bone }) => bone === follow.bone);
-  const range = follow && AutoMovieHumanDefaultHumanoidRom[follow.bone]?.[follow.axis];
+  const range = follow &&
+    AutoMovieHumanDefaultHumanoidRom[follow.bone]?.[follow.axis];
   if (!follow || !place || !range) return null;
   const { bone: id, axis } = follow;
   const parent: string = figurePart(solids, arm).carrier.parent!;
-  const { origin } = solids.find(({ carrier }) => carrier.bone === parent)!.carrier;
+  const { origin } = solids.find(
+    ({ carrier }) => carrier.bone === parent,
+  )!.carrier;
   const [x, y, z] = place.position;
   return {
     carries: arm,
     link: { id, mass: segments && NO_MASS, solids: [] },
     joint: {
-      id, parent, child: id,
-      frame: { position: V.subtract({ x, y, z }, origin), rotation: Q.identity() },
+      id,
+      parent,
+      child: id,
+      frame: {
+        position: V.subtract({ x, y, z }, origin),
+        rotation: Q.identity(),
+      },
       motion: {
         type: "axes",
-        axes: [{
-          id: axis, motion: "turn", range: { least: range.min, most: range.max }, rest: 0,
-          direction: clinicalDirection(id, axis, AutoMovieGeometryHumanoidJointAxes[id] ?? AutoMovieGeometryDefaultJointAxes),
-        }],
+        axes: [
+          {
+            id: axis,
+            motion: "turn",
+            range: { least: range.min, most: range.max },
+            rest: 0,
+            direction: clinicalDirection(
+              id,
+              axis,
+              AutoMovieGeometryHumanoidJointAxes[id] ?? AutoMovieGeometryDefaultJointAxes,
+            ),
+          },
+        ],
       },
     },
     coupling: {
-      type: "swing", id: `${id}.follows`, ball: arm, follower: { of: id, axis }, rows: girdleRows(follow),
-      from: V.normalize(Q.rotateVector(Q.inverse(armBall(side).rotation), follow.from)),
+      type: "swing",
+      id: `${id}.follows`,
+      ball: arm,
+      follower: { of: id, axis },
+      rows: girdleRows(follow),
+      from: V.normalize(
+        Q.rotateVector(Q.inverse(armBall(side).rotation), follow.from),
+      ),
     },
   };
 }

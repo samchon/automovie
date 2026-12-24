@@ -1,4 +1,3 @@
-
 import * as implementation from "../../internal/conic/engineConicFieldJet";
 import type { IAutoMovieConicFieldJet } from "./IAutoMovieConicFieldJet";
 

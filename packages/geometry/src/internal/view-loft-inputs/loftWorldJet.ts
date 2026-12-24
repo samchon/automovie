@@ -1,10 +1,8 @@
 import type { AutoMovieVector3Tuple } from "@automovie/interface";
 
-import { loftWorldJet1 } from "./loftWorldJet1";
 import type { IAutoMovieLoftSectionJet } from "../../geometry/loft/IAutoMovieLoftSectionJet";
 import type { IAutoMovieLoftSurfaceJet } from "../../geometry/loft/IAutoMovieLoftSurfaceJet";
-
-const OVERFLOW_MESSAGE: string = "The world total2 overflows binary64.";
+import { loftWorldJet1 } from "./loftWorldJet1";
 
 export function loftWorldJet(
   local: IAutoMovieLoftSectionJet,
@@ -72,17 +70,23 @@ export function loftWorldJet(
     )
       throw new Error(OVERFLOW_MESSAGE);
     let acc: number = f2[k]! + a0;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += a1;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += a2;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += a3;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += a4;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += a5;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     dss[k] = acc;
 
     const b0: number = u0 * lst0;
@@ -101,11 +105,14 @@ export function loftWorldJet(
     )
       throw new Error(OVERFLOW_MESSAGE);
     acc = b0 + b1;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += b2;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     acc += b3;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     dst[k] = acc;
 
     const c0: number = u0 * ltt0;
@@ -118,7 +125,8 @@ export function loftWorldJet(
     )
       throw new Error(OVERFLOW_MESSAGE);
     acc = c0 + c1;
-    if (acc === Infinity || acc === -Infinity) throw new Error(OVERFLOW_MESSAGE);
+    if (acc === Infinity || acc === -Infinity)
+      throw new Error(OVERFLOW_MESSAGE);
     dtt[k] = acc;
   }
   return {
@@ -130,3 +138,5 @@ export function loftWorldJet(
     tt: dtt,
   };
 }
+
+const OVERFLOW_MESSAGE: string = "The world total2 overflows binary64.";

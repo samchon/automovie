@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerMotion, IAutoMovieMotion, IAutoMovieMotionSample } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerMotion,
+  IAutoMovieMotion,
+  IAutoMovieMotionSample,
+} from "@automovie/interface";
 
 import { statelessMotion } from "../compiler-services/statelessMotion";
 
@@ -11,7 +15,9 @@ export function prepareDeferredMotionSampler(
   return (seconds: number): IAutoMovieMotionSample => {
     if (!prepared.success)
       throw new Error(prepared.errors.map((error) => error.reason).join(" "), { cause: prepared.errors });
-    const result: ReturnType<typeof prepared.value.read> = prepared.value.read(seconds);
+    const result: ReturnType<typeof prepared.value.read> = prepared.value.read(
+      seconds,
+    );
     if (!result.success)
       throw new Error(result.errors.map((error) => error.reason).join(" "), { cause: result.errors });
     return result.value;

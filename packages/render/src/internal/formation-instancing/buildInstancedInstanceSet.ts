@@ -31,11 +31,11 @@ import { INSTANCE_PICK_SOURCES } from "./INSTANCE_PICK_SOURCES";
 import { INSTANCE_SET_PREFIX } from "./INSTANCE_SET_PREFIX";
 import { MIRROR_X } from "./MIRROR_X";
 import { boundsRadius } from "./boundsRadius";
-import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
-import { tellPopulationFaults } from "./tellPopulationFaults";
 import { noneVisible } from "./noneVisible";
+import { prepareInstanceSetPrototypeRepresentation } from "./prepareInstanceSetPrototypeRepresentation";
 import { preparePopulationView } from "./preparePopulationView";
 import { shareInstancedGeometry } from "./shareInstancedGeometry";
+import { tellPopulationFaults } from "./tellPopulationFaults";
 
 /**
  * Build one non-formation crowd, vegetation, prop, facade or ornament set.
@@ -302,7 +302,8 @@ export function buildInstancedInstanceSet(
                       scratchQuat,
                       scratchScale,
                     );
-                    if (assigned === mirrored) scratchMatrix.premultiply(MIRROR_X);
+                    if (assigned === mirrored)
+                      scratchMatrix.premultiply(MIRROR_X);
                     mesh.setMatrixAt(index, scratchMatrix);
                     // A palette entry is an sRGB swatch, so it is decoded here by the
                     // engine's own transfer function rather than by handing the string
@@ -362,7 +363,9 @@ export function buildInstancedInstanceSet(
         0,
       );
       const stats: IAutoMovieRenderInstanceSetViewerStats = {
-        visible: noneVisible(chunks.flatMap(({ prototypes }) => prototypes.flatMap(({ lod }) => lod))),
+        visible: noneVisible(chunks.flatMap(({ prototypes }) => prototypes.flatMap((
+          { lod },
+        ) => lod))),
         culled: 0,
         hidden: input.instanceSet.count - drawn,
       };
@@ -438,7 +441,8 @@ export function buildInstancedInstanceSet(
             throw new Error(
               `Instance set "${input.instanceSet.id}" is disposed.`,
             );
-          for (const tier of Object.keys(stats.visible)) stats.visible[tier] = 0;
+          for (const tier of Object.keys(stats.visible))
+            stats.visible[tier] = 0;
           stats.culled = 0;
           updateWorldPlacement(root, true);
           updateWorldPlacement(camera);

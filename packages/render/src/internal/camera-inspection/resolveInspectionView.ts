@@ -9,9 +9,9 @@ import type { IAutoMovieRenderViewerViewpoint } from "../../scene/camera/IAutoMo
 import type { AutoMovieRenderInspectionCamera } from "../../scene/inspection/AutoMovieRenderInspectionCamera";
 import type { IAutoMovieRenderViewerSubjectPose } from "../../scene/skeletal/IAutoMovieRenderViewerSubjectPose";
 import type { IAutoMovieRenderViewerSubjectBounds } from "../../scene/viewer/IAutoMovieRenderViewerSubjectBounds";
-import { INSPECTION_NAMED_VIEWPOINTS } from "./INSPECTION_NAMED_VIEWPOINTS";
 import { setMetricFrustum } from "../scene-assembly/setMetricFrustum";
 import type { IBoxFit } from "./IBoxFit";
+import { INSPECTION_NAMED_VIEWPOINTS } from "./INSPECTION_NAMED_VIEWPOINTS";
 import type { IViewCameras } from "./IViewCameras";
 import { aimInspectionCamera } from "./aimInspectionCamera";
 import { findNamedViewpoint } from "./findNamedViewpoint";
@@ -95,12 +95,7 @@ export function resolveInspectionView(
       );
       const camera: THREE.OrthographicCamera =
         (cameras.orthographic ??= new THREE.OrthographicCamera());
-      setMetricFrustum(
-        camera,
-        props.width,
-        props.height,
-        metresPerPixel!,
-      );
+      setMetricFrustum(camera, props.width, props.height, metresPerPixel!);
       const clips: { near: number; far: number } =
         (view.type === "fixed" ? view.clip : undefined) ??
         orthographicViewClips(distance);

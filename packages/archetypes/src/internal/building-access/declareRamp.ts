@@ -95,7 +95,9 @@ export function declareRamp(
     const high = over(run);
     const start = { ...low, offset: { z: -build.extension } };
     const end = { ...high, offset: { z: build.extension } };
-    const foot = (z: IAutoMovieModelDeclaration.IBind<number, Dimension>): Place => ({
+    const foot = (
+      z: IAutoMovieModelDeclaration.IBind<number, Dimension>,
+    ): Place => ({
       part: null,
       offset: { x, z },
     });

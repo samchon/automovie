@@ -21,7 +21,12 @@ export class InstantList {
     private readonly schedule: IAutoMovieResolvedSchedule,
     private readonly interval: IAutoMovieMotionInterval,
   ) {
-    for (const { statement, address, from } of staging.statements) if (statement.type === "instant") this.add(from, address);
+    for (const { statement, address, from } of staging.statements)
+      if (
+      statement.type ===
+      "instant"
+    )
+      this.add(from, address);
   }
 
   /** The frame with the numbers of these instants in place of those of its moments. */
@@ -30,15 +35,22 @@ export class InstantList {
     const { moment } = frame;
     const known: number | undefined = this.numbers.get(moment);
     return {
-      ...frame, of: frame.of.map((one) => this.number(one)),
-      moment: moment < 0 ? -1 : known ?? this.add(moment, this.staging.moments[moment]!.statement ?? { path: [], passes: [] }),
+      ...frame,
+      of: frame.of.map((one) => this.number(one)),
+      moment: moment < 0
+        ? -1
+        : (known ?? this.add(moment, this.staging.moments[moment]!.statement ?? { path: [], passes: [] })),
     };
   }
 
-  private add(moment: number, statement: IAutoMovieStagedInstant["statement"]): number {
+  private add(
+    moment: number,
+    statement: IAutoMovieStagedInstant["statement"],
+  ): number {
     const second: number = this.schedule.seconds[moment]!;
     const { start, end } = this.interval;
-    const number: number = this.instants.push({ statement, second: second >= start && second <= end ? second : null }) - 1;
+    const number: number = this.instants.push({ statement, second: second >= start && second <= end ? second : null }) -
+      1;
     if (!this.numbers.has(moment)) this.numbers.set(moment, number);
     return number;
   }

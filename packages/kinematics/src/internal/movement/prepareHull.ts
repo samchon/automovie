@@ -1,6 +1,6 @@
 import type {
-  IAutoMovieEntity,
   IAutoMovieCompilerQueryContext as Context,
+  IAutoMovieEntity,
   IAutoMovieMotionGuideTrajectory,
   IAutoMovieMotionPose,
   IAutoMovieVehicleHull,
@@ -21,7 +21,8 @@ export function prepareHull(
 ) {
   const place = prepareHullSurface(hull.samples, guide.surface);
   if (!place) return null;
-  const rowers = guide.rowing && prepareRowers(route, rig, hull, guide.rowing, independent);
+  const rowers = guide.rowing &&
+    prepareRowers(route, rig, hull, guide.rowing, independent);
   if (rowers === null) return null;
   return {
     root: (t: number) => place(sampleRoute(route, t), t),

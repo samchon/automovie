@@ -13,8 +13,10 @@ import type { IAutoMovieMotionTrajectory } from "../../trajectory/IAutoMovieMoti
  *   another coordinate or its own dynamics. Then that source of a joint
  *   replaces this type.
  */
-export interface IAutoMovieMotionMovementLeggedPose
-  extends Omit<IAutoMovieMotionLegged.IPose<string, string, string>, "entity" | "ground" | "trajectory" | "body"> {
+export interface IAutoMovieMotionMovementLeggedPose extends Omit<
+  IAutoMovieMotionLegged.IPose<string, string, string>,
+  "entity" | "ground" | "trajectory" | "body"
+> {
   /** The compiler resolves the animal's dimensions and mass from this model. */
   readonly model: IAutoMovieCompilerReference<"model" | "supplied-model">;
   readonly body?: never;

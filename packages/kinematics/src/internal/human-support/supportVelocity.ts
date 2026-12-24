@@ -1,17 +1,17 @@
 import {
-  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryDefaultJointAxes,
   AutoMovieGeometryHumanoidJointAxes,
+  AutoMovieGeometryBoneIndex as Index,
   AutoMovieGeometryQuaternion as Q,
   AutoMovieGeometryVector3 as V,
 } from "@automovie/geometry";
 import { AutoMovieHumanoidRestFrame } from "@automovie/human";
 import type {
   AutoMovieHumanoidBone as Bone,
+  IAutoMovieRigidTransform as Frame,
   IAutoMovieBone,
   IAutoMovieJointPose,
   IAutoMovieResolvedBones,
-  IAutoMovieRigidTransform as Frame,
   IAutoMovieVector3 as Vector,
 } from "@automovie/interface";
 
@@ -36,19 +36,25 @@ export function supportVelocity(rig: IRig) {
         const placed = bones[Index[bone]]!;
         const local = Q.rotateVector(frame.rotation, placed.worldPosition);
         const arm = V.subtract(V.subtract(position, frame.position), local);
-        const axes = item.axes ?? AutoMovieGeometryHumanoidJointAxes[bone] ?? AutoMovieGeometryDefaultJointAxes;
+        const axes = item.axes ??
+          AutoMovieGeometryHumanoidJointAxes[bone] ??
+          AutoMovieGeometryDefaultJointAxes;
         const basis = AutoMovieHumanoidRestFrame[bone];
-        const order = axes.rotationOrder === "flexion-abduction-twist" ? ["twist", "abduction", "flexion"] as const
-          : axes.twistPlacement === "distal" ? ["twist", "flexion", "abduction"] as const
-          : ["flexion", "abduction", "twist"] as const;
+        const order = axes.rotationOrder === "flexion-abduction-twist"
+          ? ["twist", "abduction", "flexion"] as const
+          : axes.twistPlacement === "distal"
+            ? ["twist", "flexion", "abduction"] as const
+            : ["flexion", "abduction", "twist"] as const;
         let rotation = Q.multiply(frame.rotation, placed.worldRotation);
         for (const axis of order) {
           const direction = V.normalize(axes[axis]);
           const sign = basis?.[axis]?.sign ?? 1;
           const neutral = basis?.[axis]?.neutral ?? 0;
           const omega = (rate[axis] ?? 0) * sign * Q.DEG2RAD;
-          velocity = V.addScaled(velocity, V.cross(Q.rotateVector(rotation, direction), arm), omega);
-          rotation = Q.multiply(rotation, Q.prepareAxisAngle(direction)((neutral - (joint[axis] ?? neutral)) * sign));
+          velocity =
+            V.addScaled(velocity, V.cross(Q.rotateVector(rotation, direction), arm), omega);
+          rotation =
+            Q.multiply(rotation, Q.prepareAxisAngle(direction)((neutral - (joint[axis] ?? neutral)) * sign));
         }
       }
       bone = item.parent;

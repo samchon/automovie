@@ -18,25 +18,51 @@ export function solveMassProgram(
 ): IMassSolution {
   const count: number = units.length;
   const goal: number[] = [...linear];
-  const curved: [number, number, number][] = units.map((_, unknown) => [unknown, unknown, 0]);
+  const curved: [number, number, number][] = units.map((_, unknown) => [
+    unknown,
+    unknown,
+    0,
+  ]);
   for (const { on, value, weight } of squares) {
-    const scaled = on.map(([unknown, factor]): readonly [number, number] => [unknown, (factor * units[unknown]!) / size]);
+    const scaled = on.map(([unknown, factor]): readonly [number, number] => [
+      unknown,
+      (factor * units[unknown]!) / size,
+    ]);
     for (const [i, left] of scaled) {
       goal[i]! -= (2 * weight * left * value) / size;
-      for (const [j, right] of scaled) if (i <= j) curved.push([i, j, 2 * weight * left * right]);
+      for (const [j, right] of scaled)
+        if (i <= j) curved.push([i, j, 2 * weight * left * right]);
     }
   }
   const entries: [number, number, number][] = [];
   const lower: number[] = [];
   const upper: number[] = [];
   for (const [index, row] of rows.entries()) {
-    for (const [unknown, factor] of row.on) entries.push([index, unknown, (factor * units[unknown]!) / row.unit]);
+    for (const [unknown, factor] of row.on)
+      entries.push([index, unknown, (factor * units[unknown]!) / row.unit]);
     lower.push(row.lower / row.unit);
     upper.push(row.upper / row.unit);
   }
   const hessian: Quadratic.IMatrix = compressMassColumns(count, count, curved);
-  const constraints: Quadratic.IMatrix = compressMassColumns(rows.length, count, entries);
-  const result: Quadratic.IResult = Quadratic.prepare({ hessian, constraints }).solve({ hessian, linear: goal, constraints, lower, upper });
-  if (result.success) return { type: "solved", values: result.value.x.map((value, unknown) => value * units[unknown]!) };
-  return { type: result.errors.some(({ quadraticStatus }) => quadraticStatus === "infeasible") ? "none" : "stalled", values: [] };
+  const constraints: Quadratic.IMatrix = compressMassColumns(
+    rows.length,
+    count,
+    entries,
+  );
+  const result: Quadratic.IResult = Quadratic.prepare({ hessian, constraints }).solve(
+    { hessian, linear: goal, constraints, lower, upper },
+  );
+  if (result.success)
+    return { type: "solved", values: result.value.x.map((
+    value,
+    unknown,
+  ) => value * units[unknown]!) };
+  return {
+    type: result.errors.some(
+      ({ quadraticStatus }) => quadraticStatus === "infeasible",
+    )
+      ? "none"
+      : "stalled",
+    values: [],
+  };
 }

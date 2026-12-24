@@ -1,5 +1,5 @@
-import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 import type * as THREE from "three";
+import type { LineSegments2 } from "three/examples/jsm/lines/LineSegments2.js";
 
 import { isAutoMovieSkinnedMesh as isAutoMovieSkinnedMeshImplementation } from "../../internal/three-kinds/isAutoMovieSkinnedMesh";
 import { isBatchedMesh as isBatchedMeshImplementation } from "../../internal/three-kinds/isBatchedMesh";

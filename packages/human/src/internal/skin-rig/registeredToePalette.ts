@@ -37,15 +37,22 @@ export function registeredToePalette(
     const slot: number = joints.indexOf(`${side}Toes`);
     const names: readonly string[] = humanFootToeSourcesNames(side);
     const roots: AutoMovieHumanJointName[] = [
-      `${side}HalluxProximal`, `${side}Toe2Proximal`, `${side}Toe3Proximal`,
-      `${side}Toe4Proximal`, `${side}Toe5Proximal`,
+      `${side}HalluxProximal`,
+      `${side}Toe2Proximal`,
+      `${side}Toe3Proximal`,
+      `${side}Toe4Proximal`,
+      `${side}Toe5Proximal`,
     ];
     for (const [index, root] of roots.entries()) {
       // Paired lofts author the +Z (right) half and reflect it across the midline.
       const paired = `toe.${digits[index]}${side === "left" ? ".mirror" : ""}`;
       const plate: number = owners.indexOf(`${names[index]!}.nail`);
       if (plate >= 0) nail[plate] = 1;
-      const charts = [owners.indexOf(names[index]!), owners.indexOf(paired), plate];
+      const charts = [
+        owners.indexOf(names[index]!),
+        owners.indexOf(paired),
+        plate,
+      ];
       if (charts.every((owner) => owner < 0)) continue;
       if (slot < 0) throw new Error(`Missing toe carrier for ${root}.`);
       const pivot = joints.push(root) - 1;
@@ -64,7 +71,11 @@ export function registeredToePalette(
     const owner = coordinates[3 * v]!;
     if (typeof id !== "number" || source[owner]! < 0) continue;
     const prior = seams.get(id);
-    if (prior !== undefined && target[coordinates[3 * prior]!] !== target[owner])
+    if (
+      prior !== undefined &&
+      target[coordinates[3 *
+      prior]!] !== target[owner]
+    )
       throw new Error("A toe seam cannot follow two different pivots.");
     seams.set(id, v);
   }
@@ -81,7 +92,10 @@ export function registeredToePalette(
       const station = coordinates[3 * v + 1]!;
       tip[owner] = Math.max(tip[owner]!, station);
       // The border of a nail lies within its digit.
-      if (target[coordinates[3 * indices[t + (j + 1) % 3]!]!] !== target[owner] ||
+      if (target[coordinates[3 *
+        indices[t +
+        (j +
+        1) % 3]!]!] !== target[owner] ||
           target[coordinates[3 * indices[t + (j + 2) % 3]!]!] !== target[owner])
         web[owner] = Math.max(web[owner]!, station);
     }
@@ -100,7 +114,10 @@ export function registeredToePalette(
     // free pad takes the full rotation by the middle of the exposed ray.
     let gain = 1;
     if (!nail[owner] && start > -Infinity && span > 0) {
-      const u = Math.min(1, Math.max(0, 2 * (coordinates[3 * row + 1]! - start) / span));
+      const u = Math.min(
+        1,
+        Math.max(0, 2 * (coordinates[3 * row + 1]! - start) / span),
+      );
       gain = u * u * (3 - 2 * u);
     }
     if (!gain) continue;

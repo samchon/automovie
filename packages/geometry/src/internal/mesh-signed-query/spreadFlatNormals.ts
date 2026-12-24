@@ -14,7 +14,9 @@ import { signedFeatureError } from "./signedFeatureError";
  *
  * @returns The edges of those lines, by edge.
  */
-export function spreadFlatNormals(props: IFlatLineInput): Map<number, IFlatEdge> {
+export function spreadFlatNormals(
+  props: IFlatLineInput,
+): Map<number, IFlatEdge> {
   const { corners, triV, triE, edgeLow, edgeHigh, edgeTri0, edgeTri1, triRawN, vertRawN } = props;
   const flat: Set<number> = new Set(props.flat);
   const seen: Set<number> = new Set();
@@ -42,8 +44,11 @@ export function spreadFlatNormals(props: IFlatLineInput): Map<number, IFlatEdge>
     const end: number = farthest(corners, vertices, start);
     const length2: number = along(corners, start, end, end);
     const place: Map<number, number> = new Map();
-    for (const v of vertices) place.set(v, along(corners, start, end, v) / length2);
-    const ordered: number[] = [...vertices].sort((a, b) => place.get(a)! - place.get(b)!);
+    for (const v of vertices)
+      place.set(v, along(corners, start, end, v) / length2);
+    const ordered: number[] = [...vertices].sort(
+      (a, b) => place.get(a)! - place.get(b)!,
+    );
 
     const near: number = props.near / Math.sqrt(length2);
     const stations: { at: number; vertices: number[] }[] = [];
@@ -70,8 +75,12 @@ export function spreadFlatNormals(props: IFlatLineInput): Map<number, IFlatEdge>
     const pieces: { normal: [number, number, number]; rim: boolean }[] = [];
     for (let i: number = 0; i + 1 < stations.length; ++i) {
       const beside = faces.filter((f): boolean => f.low <= i && i < f.high);
-      const normal: [number, number, number] = sum(triRawN, beside.map((f): number => f.triangle));
-      if (beside.length > 0 && normal.every((v): boolean => v === 0)) throw signedFeatureError();
+      const normal: [number, number, number] = sum(
+        triRawN,
+        beside.map((f): number => f.triangle),
+      );
+      if (beside.length > 0 && normal.every((v): boolean => v === 0))
+        throw signedFeatureError();
       pieces.push({ normal, rim: beside.length === 1 });
     }
     stations.forEach((s, i): void => {
@@ -90,14 +99,30 @@ export function spreadFlatNormals(props: IFlatLineInput): Map<number, IFlatEdge>
       const to: number = station.get(edgeHigh[e]!)!;
       if (from === to) {
         const v: number = 3 * edgeLow[e]!;
-        result.set(e, describeEdge([], [{ normal: [vertRawN[v]!, vertRawN[v + 1]!, vertRawN[v + 2]!], rim: false }]));
+        result.set(
+          e,
+          describeEdge(
+            [],
+            [
+              {
+                normal: [vertRawN[v]!, vertRawN[v + 1]!, vertRawN[v + 2]!],
+                rim: false,
+              },
+            ],
+          ),
+        );
         continue;
       }
       const inner: number[] = [];
       for (let i: number = Math.min(from, to) + 1; i < Math.max(from, to); ++i)
         inner.push((stations[i]!.at - stations[from]!.at) / (stations[to]!.at - stations[from]!.at));
       const own = pieces.slice(Math.min(from, to), Math.max(from, to));
-      result.set(e, from < to ? describeEdge(inner, own) : describeEdge(inner.reverse(), own.reverse()));
+      result.set(
+        e,
+        from < to
+          ? describeEdge(inner, own)
+          : describeEdge(inner.reverse(), own.reverse()),
+      );
     }
   }
   return result;
@@ -117,10 +142,15 @@ function describeEdge(
 }
 
 /** Add the listed rows of a table of triples. */
-function sum(table: Float64Array, rows: readonly number[]): [number, number, number] {
+function sum(
+  table: Float64Array,
+  rows: readonly number[],
+): [number, number, number] {
   const total: [number, number, number] = [0, 0, 0];
   for (const row of rows)
-    for (let k: number = 0; k < 3; ++k) total[k] = total[k]! + table[3 * row + k]!;
+    for (let k: number = 0; k < 3; ++k)
+      total[k] = total[k]! + table[3 * row +
+      k]!;
   return total;
 }
 
@@ -128,12 +158,23 @@ function sum(table: Float64Array, rows: readonly number[]): [number, number, num
 function along(corners: Float64Array, a: number, b: number, v: number): number {
   let total: number = 0;
   for (let k: number = 0; k < 3; ++k)
-    total += (corners[3 * v + k]! - corners[3 * a + k]!) * (corners[3 * b + k]! - corners[3 * a + k]!);
+    total +=
+      (corners[3 * v +
+      k]! -
+      corners[3 * a +
+      k]!) * (corners[3 * b +
+      k]! -
+      corners[3 * a +
+      k]!);
   return total;
 }
 
 /** Find the vertex of the set farthest from `from`. */
-function farthest(corners: Float64Array, vertices: ReadonlySet<number>, from: number): number {
+function farthest(
+  corners: Float64Array,
+  vertices: ReadonlySet<number>,
+  from: number,
+): number {
   let best: number = from;
   let distance: number = 0;
   for (const v of vertices) {

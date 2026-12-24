@@ -1,9 +1,6 @@
-import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
-import type {
-  IAutoMovieMesh,
-  IAutoMovieVector3,
-} from "@automovie/interface";
+import type { IAutoMovieMesh, IAutoMovieVector3 } from "@automovie/interface";
 
+import { AutoMovieGeometryQuaternion } from "../../math/algebra/AutoMovieGeometryQuaternion";
 import type { IKeptPlantingLeaves } from "./IKeptPlantingLeaves";
 
 const rotateVector = AutoMovieGeometryQuaternion.rotateVector;
@@ -27,7 +24,13 @@ export function meshPlantingLeaves(
     const x: IAutoMovieVector3 = rotateVector(rotation, { x: 1, y: 0, z: 0 });
     const y: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 1, z: 0 });
     const z: IAutoMovieVector3 = rotateVector(rotation, { x: 0, y: 0, z: 1 });
-    const write = (out: number[], slot: number, a: number, b: number, c: number): void => {
+    const write = (
+      out: number[],
+      slot: number,
+      a: number,
+      b: number,
+      c: number,
+    ): void => {
       out[slot] = x.x * a + y.x * b + z.x * c;
       out[slot + 1] = x.y * a + y.y * b + z.y * c;
       out[slot + 2] = x.z * a + y.z * b + z.z * c;

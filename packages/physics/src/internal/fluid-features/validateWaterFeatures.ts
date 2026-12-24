@@ -1,6 +1,6 @@
 import {
-  AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation,
   AutoMovieGeometryViolationCollector,
+  AutoMovieGeometryBuiltSpaceObservationOperations as SharedBuiltSpaceObservation,
 } from "@automovie/geometry";
 import type {
   IAutoMovieBuiltBoundary,

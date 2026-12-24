@@ -18,7 +18,11 @@ import type { WornPropDrawKind } from "./WornPropDrawKind";
 type Stated = Readonly<Partial<Record<WornPropDrawDimension, number>>>;
 
 /** The shell's outline over its rim's, authored where the author states none. */
-const HELMET_SHARES = { browShare: 0.86, domeShare: 0.55, topShare: 0.12 } as const;
+const HELMET_SHARES = {
+  browShare: 0.86,
+  domeShare: 0.55,
+  topShare: 0.12,
+} as const;
 
 /** Why each lesser size that an author states is above zero. */
 const LESSER: Readonly<Partial<Record<WornPropDrawDimension, string>>> = {
@@ -50,30 +54,6 @@ const PIECES: Readonly<Partial<Record<string, WornPropDrawDimension>>> = {
   handHeight: "minuteLength",
 };
 
-/** What the sizes of one kind owe to each other. */
-function constraintsOf(
-  kind: Exclude<WornPropDrawKind, "hat">,
-  stated: Stated,
-): readonly IAutoMovieModelConstraint<WornPropDrawDimension>[] {
-  switch (kind) {
-    case "helmet":
-      return [
-        { terms: { height: 1, domeHeight: -1 }, minimum: 0, reason: "The cap lies over the head." },
-        { terms: { domeHeight: 1, browHeight: -1 }, minimum: 0, reason: "The dome closes over the brow." },
-        { terms: { browShare: 1, domeShare: -1 }, minimum: 0, reason: "The shell narrows from the brow to the dome." },
-        { terms: { domeShare: 1, topShare: -1 }, minimum: 0, reason: "The shell narrows from the dome to its top." },
-      ];
-    case "watch":
-      return stated.minuteLength === undefined ? [] : [
-        { terms: { width: 0.5, minuteLength: -1 }, minimum: 0, reason: "The minute hand turns inside the dial's width." },
-        { terms: { caseLength: 0.5, minuteLength: -1 }, minimum: 0, reason: "The minute hand turns inside the dial's length." },
-        { terms: { minuteLength: 1, hourLength: -1 }, minimum: 0, reason: "The hour hand is the shorter one." },
-      ];
-    case "spectacles":
-      return [];
-  }
-}
-
 /**
  * The dimensions of a watch, spectacles or a cycling helmet. Each hat states its
  * own, beside its cut.
@@ -91,12 +71,22 @@ export function drawWearable(
   seed: number | undefined,
 ): IAutoMovieModelDraw<WornPropDrawDimension> {
   const span = {
-    required: true, minimum: 0, maximum: null, open: "minimum", unit: "m",
+    required: true,
+    minimum: 0,
+    maximum: null,
+    open: "minimum",
+    unit: "m",
     source: "Measured wearable span.",
   } as const;
   const mass = { ...span, unit: "kg", source: "Weighed item." } as const;
   const { required, ...free } = span;
-  const share = { required: true, minimum: 0, maximum: 1, open: "both", unit: "" } as const;
+  const share = {
+    required: true,
+    minimum: 0,
+    maximum: 1,
+    open: "both",
+    unit: "",
+  } as const;
   const limits = {
     watch: {
       // A closed strap's length follows from the wrist, so no length is asked.
@@ -121,7 +111,11 @@ export function drawWearable(
       topShare: { ...share, source: "The dome ends in a small flat top." },
     },
   } as const;
-  const published = statedOrPublished<WornPropDrawDimension>(WORN_PROP_DRAW_BANDS[kind], WORN_PROP_DRAW_UNITS, fixed);
+  const published = statedOrPublished<WornPropDrawDimension>(
+    WORN_PROP_DRAW_BANDS[kind],
+    WORN_PROP_DRAW_UNITS,
+    fixed,
+  );
   const draw: IAutoMovieModelDraw<WornPropDrawDimension> = {
     family: "wearable",
     units: WORN_PROP_DRAW_UNITS,
@@ -154,4 +148,58 @@ export function drawWearable(
     constraints: constraintsOf(kind, fixed),
   };
   return kind === "helmet" ? withReference(draw, HELMET_SHARES) : draw;
+}
+
+/** What the sizes of one kind owe to each other. */
+function constraintsOf(
+  kind: Exclude<WornPropDrawKind, "hat">,
+  stated: Stated,
+): readonly IAutoMovieModelConstraint<WornPropDrawDimension>[] {
+  switch (kind) {
+    case "helmet":
+      return [
+        {
+          terms: { height: 1, domeHeight: -1 },
+          minimum: 0,
+          reason: "The cap lies over the head.",
+        },
+        {
+          terms: { domeHeight: 1, browHeight: -1 },
+          minimum: 0,
+          reason: "The dome closes over the brow.",
+        },
+        {
+          terms: { browShare: 1, domeShare: -1 },
+          minimum: 0,
+          reason: "The shell narrows from the brow to the dome.",
+        },
+        {
+          terms: { domeShare: 1, topShare: -1 },
+          minimum: 0,
+          reason: "The shell narrows from the dome to its top.",
+        },
+      ];
+    case "watch":
+      return stated.minuteLength === undefined
+        ? []
+        : [
+            {
+              terms: { width: 0.5, minuteLength: -1 },
+              minimum: 0,
+              reason: "The minute hand turns inside the dial's width.",
+            },
+            {
+              terms: { caseLength: 0.5, minuteLength: -1 },
+              minimum: 0,
+              reason: "The minute hand turns inside the dial's length.",
+            },
+            {
+              terms: { minuteLength: 1, hourLength: -1 },
+              minimum: 0,
+              reason: "The hour hand is the shorter one.",
+            },
+          ];
+    case "spectacles":
+      return [];
+  }
 }

@@ -61,8 +61,10 @@ export namespace AutoMovieArchetypeStilt {
   > = STILT_UNITS;
 
   /** Measurements of one specimen. */
-  export interface IParams
-    extends Record<"height" | "length" | "width" | "platform" | "poleDiameter" | "mass", number> {
+  export interface IParams extends Record<
+    "height" | "length" | "width" | "platform" | "poleDiameter" | "mass",
+    number
+  > {
     location: IAutoMovieCompilerLocation;
 
     /** The strap over the foot; none when absent. */

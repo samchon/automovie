@@ -1,5 +1,8 @@
 import { AutoMovieGeometryMath } from "@automovie/geometry";
-import type { AutoMovieVector3Tuple, IAutoMovieMesh } from "@automovie/interface";
+import type {
+  AutoMovieVector3Tuple,
+  IAutoMovieMesh,
+} from "@automovie/interface";
 
 import type { IHumanHairShade } from "./IHumanHairShade";
 import type { coverHumanScalp } from "./coverHumanScalp";
@@ -27,18 +30,26 @@ export function shadeHumanScalp(
 ): number[] {
   const { colors, positions }: typeof mesh = mesh;
   const count: number = positions.length / 3;
-  const indices: ArrayLike<number> = mesh.indices ?? Uint32Array.from({ length: count }, (_: unknown, v: number): number => v);
-  const normals: ArrayLike<number> = mesh.normals ?? sumFaceNormals(positions, indices);
+  const indices: ArrayLike<number> = mesh.indices ??
+    Uint32Array.from({ length: count }, (
+    _: unknown,
+    v: number,
+  ): number => v);
+  const normals: ArrayLike<number> = mesh.normals ??
+    sumFaceNormals(positions, indices);
   // The first copy of every vertex stands for all of them.
   const { vertices }: ReturnType<typeof AutoMovieGeometryMath.resolveMeshPhysicalVertices> =
     AutoMovieGeometryMath.resolveMeshPhysicalVertices(mesh);
   const first: Map<number, number> = new Map();
-  const leader: Uint32Array = Uint32Array.from({ length: count }, (_: unknown, v: number): number => {
-    const known: number | undefined = first.get(vertices[v]!);
-    if (known !== undefined) return known;
-    first.set(vertices[v]!, v);
-    return v;
-  });
+  const leader: Uint32Array = Uint32Array.from(
+    { length: count },
+    (_: unknown, v: number): number => {
+      const known: number | undefined = first.get(vertices[v]!);
+      if (known !== undefined) return known;
+      first.set(vertices[v]!, v);
+      return v;
+    },
+  );
   const fit = (field: IHumanHairShade["reach"]): Float64Array => fitHumanVertexField(
     positions,
     Uint32Array.from(indices, (v: number): number => leader[v]!),
@@ -54,26 +65,39 @@ export function shadeHumanScalp(
       return field([read(positions, 0), read(positions, 1), read(positions, 2)], [x / size, y / size, z / size]);
     },
   );
-  const dark: Float64Array = fit((point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number => 1 - reach(point, normal));
+  const dark: Float64Array = fit(
+    (point: AutoMovieVector3Tuple, normal: AutoMovieVector3Tuple): number => 1 - reach(point, normal),
+  );
   const dyed: Float64Array | null = dye === undefined ? null : fit(dye.cover);
   const out: number[] = new Array<number>(positions.length);
   for (let i: number = 0; i < out.length; ++i) {
     const v: number = leader[Math.floor(i / 3)]!;
     const own: number = colors?.[i] ?? 1;
     // A vertex colour may not exceed one, so light hair stays as bright as the skin allows.
-    const mixed: number = dyed === null ? own : own + dyed[v]! * (Math.min(1, dye!.factors[i % 3]!) - own);
+    const mixed: number = dyed === null
+      ? own
+      : own + dyed[v]! * (Math.min(1, dye!.factors[i % 3]!) - own);
     out[i] = (1 - dark[v]!) * mixed;
   }
   return out;
 }
 
 /** Sum the faces around every vertex, each weighted by its area. */
-function sumFaceNormals(positions: ArrayLike<number>, indices: ArrayLike<number>): Float64Array {
+function sumFaceNormals(
+  positions: ArrayLike<number>,
+  indices: ArrayLike<number>,
+): Float64Array {
   const out: Float64Array = new Float64Array(positions.length);
   for (let i: number = 0; i < indices.length; i += 3) {
-    const [a, b, c]: number[] = [0, 1, 2].map((k: number): number => 3 * indices[i + k]!);
-    const [ux, uy, uz]: number[] = [0, 1, 2].map((k: number): number => positions[b! + k]! - positions[a! + k]!);
-    const [vx, vy, vz]: number[] = [0, 1, 2].map((k: number): number => positions[c! + k]! - positions[a! + k]!);
+    const [a, b, c]: number[] = [0, 1, 2].map(
+      (k: number): number => 3 * indices[i + k]!,
+    );
+    const [ux, uy, uz]: number[] = [0, 1, 2].map(
+      (k: number): number => positions[b! + k]! - positions[a! + k]!,
+    );
+    const [vx, vy, vz]: number[] = [0, 1, 2].map(
+      (k: number): number => positions[c! + k]! - positions[a! + k]!,
+    );
     for (const vertex of [a!, b!, c!]) {
       out[vertex]! += uy! * vz! - uz! * vy!;
       out[vertex + 1]! += uz! * vx! - ux! * vz!;

@@ -1,4 +1,8 @@
-import type { IAutoMovieCompilerLocation, IAutoMovieInstantReference, IAutoMovieStagingGroup } from "@automovie/interface";
+import type {
+  IAutoMovieCompilerLocation,
+  IAutoMovieInstantReference,
+  IAutoMovieStagingGroup,
+} from "@automovie/interface";
 import { AutoMovieMotionContact } from "@automovie/motions";
 
 import { sdkFrames } from "./sdkFrames";
@@ -15,11 +19,17 @@ export function sdkStand(
 ): IAutoMovieStagingGroup {
   const start = sdkFrames.moment("start");
   const bears = (sole: string) => ({
-    a: sdkFrames.on("floor", "top"), b: sdkFrames.on(person, sole), hold: sdkFrames.kept(start),
+    a: sdkFrames.on("floor", "top"),
+    b: sdkFrames.on(person, sole),
+    hold: sdkFrames.kept(start),
   });
   return AutoMovieMotionContact.bear({
-    id: `${person}Stands`, location, from: start, lasts: until,
+    id: `${person}Stands`,
+    location,
+    from: start,
+    lasts: until,
     ends: [bears("leftSole"), bears("rightSole")],
-    balanced: [person], pose: sdkFrames.UNSTATED,
+    balanced: [person],
+    pose: sdkFrames.UNSTATED,
   });
 }

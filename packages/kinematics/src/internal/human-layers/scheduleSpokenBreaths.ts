@@ -2,18 +2,6 @@ import type { ISpokenPhrase } from "../human-speech/ISpokenPhrase";
 import type { ISpokenBreath } from "./ISpokenBreath";
 import { breathDemand } from "./breathDemand";
 
-/** The shortest pause in which a speaker breathes in. Authored. */
-const PAUSE_SECONDS: number = 0.35;
-
-/** The longest breath in before a phrase. Authored: a speaker breathes in quickly. */
-const INSPIRATION_SECONDS: number = 0.45;
-
-/**
- * Resting breaths let out in one second of voice. Authored: about a fifth of a
- * litre, against the half litre of a resting breath.
- */
-const VOICED: number = 0.4;
-
 /**
  * Lay out the breaths that carry a performer's phrases. One is taken before the
  * first phrase and in every pause that leaves time for it, so none falls inside
@@ -30,7 +18,8 @@ export function scheduleSpokenBreaths(
   const groups: ISpokenPhrase[][] = [];
   for (const phrase of phrases) {
     const group: ISpokenPhrase[] | undefined = groups.at(-1);
-    if (group && phrase.start - group.at(-1)!.end < PAUSE_SECONDS) group.push(phrase);
+    if (group && phrase.start - group.at(-1)!.end < PAUSE_SECONDS)
+      group.push(phrase);
     else groups.push([phrase]);
   }
   return groups.map((group, i) => {
@@ -48,3 +37,15 @@ export function scheduleSpokenBreaths(
     };
   });
 }
+
+/** The shortest pause in which a speaker breathes in. Authored. */
+const PAUSE_SECONDS: number = 0.35;
+
+/** The longest breath in before a phrase. Authored: a speaker breathes in quickly. */
+const INSPIRATION_SECONDS: number = 0.45;
+
+/**
+ * Resting breaths let out in one second of voice. Authored: about a fifth of a
+ * litre, against the half litre of a resting breath.
+ */
+const VOICED: number = 0.4;

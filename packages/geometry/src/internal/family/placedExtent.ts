@@ -1,5 +1,7 @@
 import type {
-  IAutoMovieModelProducts, IAutoMovieTransform, IAutoMovieVector3,
+  IAutoMovieModelProducts,
+  IAutoMovieTransform,
+  IAutoMovieVector3,
 } from "@automovie/interface";
 
 import { boundRotatedPhysicalBox } from "../physical-bounds/boundRotatedPhysicalBox";

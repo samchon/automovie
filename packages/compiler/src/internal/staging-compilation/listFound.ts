@@ -7,6 +7,10 @@ import type { IPassState } from "./IPassState";
  * Where stated times exclude some of them the latest one gives way, so the order decides which
  * ones hold.
  */
-export function listFound({ durations, limits }: Pick<IPassState, "durations" | "limits">): readonly IAskedDuration[] {
-  return [...durations, ...[...limits.values()].flat()].sort((a, b) => (a.found ?? 0) - (b.found ?? 0));
+export function listFound(
+  { durations, limits }: Pick<IPassState, "durations" | "limits">,
+): readonly IAskedDuration[] {
+  return [...durations, ...[...limits.values()].flat()].sort(
+    (a, b) => (a.found ?? 0) - (b.found ?? 0),
+  );
 }

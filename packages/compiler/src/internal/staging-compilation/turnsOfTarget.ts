@@ -1,5 +1,8 @@
 import { AutoMovieGeometryRigRoomOperations } from "@automovie/geometry";
-import type { IAutoMovieResolvedPose, IAutoMovieStagingResult } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedPose,
+  IAutoMovieStagingResult,
+} from "@automovie/interface";
 
 import type { IMissingTurns } from "./IMissingTurns";
 import type { IMovement } from "./IMovement";
@@ -13,9 +16,6 @@ import { isInFlight } from "./isInFlight";
 import { missingTurns } from "./missingTurns";
 import { placeFinding } from "./placeFinding";
 import { stagingFinding } from "./stagingFinding";
-
-/** Part of a turn that rounding takes from the room of a coordinate. */
-const ROUNDING: number = 1e-9;
 
 /**
  * Put the whole turns that the goals of a target state into its pose.
@@ -48,11 +48,26 @@ export function turnsOfTarget(
   );
   for (const number of goals) {
     const { statement, frames } = staging.statements[number]!;
-    if (statement.type !== "goal" || statement.aim.type !== "frame" || statement.aim.turns === undefined) continue;
+    if (
+      statement.type !== "goal" ||
+      statement.aim.type !== "frame" ||
+      statement.aim.turns === undefined
+    )
+      continue;
     const { turns } = statement.aim;
-    const asked: IAutoMovieStagingResult<IMissingTurns> = missingTurns(timed, movement, number, second, from, turned, turns);
+    const asked: IAutoMovieStagingResult<IMissingTurns> = missingTurns(
+      timed,
+      movement,
+      number,
+      second,
+      from,
+      turned,
+      turns,
+    );
     if (!asked.success) {
-      findings.push(...findingsOf(asked).map((finding) => placeFinding(staging, number, { ...finding, segments: ["aim", "turns"] })));
+      findings.push(
+        ...findingsOf(asked).map((finding) => placeFinding(staging, number, { ...finding, segments: ["aim", "turns"] })),
+      );
       continue;
     }
     const { count, givers } = asked.value;
@@ -87,9 +102,16 @@ export function turnsOfTarget(
         }),
       };
     }
-    for (const { body, coordinate } of givers) settled.add(`${body}/${coordinate}`);
+    for (const { body, coordinate } of givers)
+      settled.add(`${body}/${coordinate}`);
     const own = frames[1];
-    if (left === 0 || (own?.type === "fixed" && own.body !== -1 && isInFlight(timed, own.body, second))) continue;
+    if (
+      left === 0 ||
+      (own?.type === "fixed" &&
+      own.body !== -1 &&
+      isInFlight(timed, own.body, second))
+    )
+      continue;
     findings.push(
       placeFinding(staging, number, stagingFinding({
         kind: "missed",
@@ -103,3 +125,6 @@ export function turnsOfTarget(
   }
   return answerWith(turned, findings);
 }
+
+/** Part of a turn that rounding takes from the room of a coordinate. */
+const ROUNDING: number = 1e-9;

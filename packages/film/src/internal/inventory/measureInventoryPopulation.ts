@@ -1,10 +1,16 @@
 import {
-  AutoMovieGeometryIndexBytes, AutoMovieGeometryNormalBytes, AutoMovieGeometryPositionBytes,
+  AutoMovieGeometryIndexBytes,
+  AutoMovieGeometryNormalBytes,
+  AutoMovieGeometryPositionBytes,
   AutoMovieGeometryPrimitiveMeshingOperations,
 } from "@automovie/geometry";
 import type {
-  IAutoMovieCompiledInstancePrototype, IAutoMovieMeasureRenderPopulation, IAutoMovieRenderInstanceSetCost,
-  IAutoMovieRenderModelCost, IAutoMovieSemanticMaskEntry, IAutoMovieSpace,
+  IAutoMovieCompiledInstancePrototype,
+  IAutoMovieMeasureRenderPopulation,
+  IAutoMovieRenderInstanceSetCost,
+  IAutoMovieRenderModelCost,
+  IAutoMovieSemanticMaskEntry,
+  IAutoMovieSpace,
 } from "@automovie/interface";
 
 export function measureInventoryPopulation(
@@ -17,7 +23,9 @@ export function measureInventoryPopulation(
   let drawCalls: number = 0;
   const built: ReadonlySet<string> = new Set(
     (subject.environments ?? []).flatMap((environment): string[] =>
-      environment.elements.map((element): string => `${environment.id}/${element.id}`),
+      environment.elements.map(
+        (element): string => `${environment.id}/${element.id}`,
+      ),
     ),
   );
   for (const node of subject.scene.nodes) {
@@ -60,7 +68,10 @@ export function measureInventoryPopulation(
     let groundDraws: number = 0;
     // @todo A surface of the ground that gives no mesh is not counted, and its errors are
     //   dropped here. They wait for a list of findings in the result of this measure.
-    for (const { value: mesh } of AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space)) {
+    for (
+      const { value: mesh } of
+      AutoMovieGeometryPrimitiveMeshingOperations.tessellateSpace(space)
+    ) {
       if (mesh === null) continue;
       ++groundDraws;
       groundTriangles += mesh.indices.length / 3;
@@ -105,8 +116,11 @@ export function measureInventoryPopulation(
     const source: string = `world.instanceSets["${instanceSet.id}"]`;
     const setDraws: number = instanceSet.chunks.length * partsPerChunk;
     instanceSets.push({
-      instanceSet: instanceSet.id, slots: instanceSet.count, chunks: instanceSet.chunks.length,
-      prototypes: prototypes.length, drawCallUpperBound: setDraws,
+      instanceSet: instanceSet.id,
+      slots: instanceSet.count,
+      chunks: instanceSet.chunks.length,
+      prototypes: prototypes.length,
+      drawCallUpperBound: setDraws,
     });
     instanceSlots += instanceSet.count;
     instanceChunks += instanceSet.chunks.length;

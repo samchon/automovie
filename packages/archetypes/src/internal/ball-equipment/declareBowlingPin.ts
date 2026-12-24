@@ -1,4 +1,3 @@
-import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import type {
   IAutoMovieModelDeclaration,
   IAutoMovieModelDraw,
@@ -6,6 +5,7 @@ import type {
 } from "@automovie/interface";
 
 import { AutoMovieArchetypeUnits } from "../../models/core/AutoMovieArchetypeUnits";
+import type { AutoMovieArchetypeBowlingPin } from "../../models/sport/equipment/AutoMovieArchetypeBowlingPin";
 import { difference } from "../authored-measures/difference";
 import { quantity } from "../authored-measures/quantity";
 import { scaled } from "../authored-measures/scaled";
@@ -107,7 +107,9 @@ export function declareBowlingPin(
     draw,
     parts: [
       ...PIECES.map(
-        ({ id, from, to, band }): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
+        (
+          { id, from, to, band },
+        ): IAutoMovieModelDeclaration.INode<IAutoMovieModelElement, Dimension> => ({
           id,
           color: band ? bandColor : color,
           shape: { type: "tube", stations: stations.slice(from, to + 1) },

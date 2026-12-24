@@ -83,7 +83,8 @@ export function declareLaptop(
   );
   const rear = { y: height, z: scaled(-0.5, depth) } as const;
   const strip =
-    palmRest && declarePalmRest(palmRest, CLEAR * build.gap * KEYBOARD_HARDWARE_PITCH);
+    palmRest &&
+      declarePalmRest(palmRest, CLEAR * build.gap * KEYBOARD_HARDWARE_PITCH);
   const picture = paintedMark<Dimension>(
     "display",
     "lid",

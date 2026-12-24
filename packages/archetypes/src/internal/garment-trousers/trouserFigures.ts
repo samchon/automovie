@@ -1,8 +1,8 @@
 import type { IAutoMovieGarmentDeclaration } from "@automovie/interface";
 
 import type { AutoMovieArchetypeTrousers as Trousers } from "../../models/garment/AutoMovieArchetypeTrousers";
-import { sectionArc } from "../garment-pattern/sectionArc";
 import { PENELOPE_RAISE } from "../garment-pattern/PENELOPE_RAISE";
+import { sectionArc } from "../garment-pattern/sectionArc";
 
 type Figure = IAutoMovieGarmentDeclaration.IFigure;
 type Formula = IAutoMovieGarmentDeclaration.Formula;
@@ -133,7 +133,9 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
           id: `${side}.fork`,
           value: {
             type: "product", values: [1 / 2, {
-              type: "sum", values: [`${side}.thigh`, ...["front", "back"].map((face): Formula => (
+              type: "sum", values: [`${side}.thigh`, ...["front", "back"].map((
+                face,
+              ): Formula => (
                 { type: "product", values: [-1, `${side}.${face}.seat`] }
               ))],
             }],
@@ -150,7 +152,9 @@ export function trouserFigures(params: Trousers.IParams): readonly Figure[] {
         (side): Figure => ({
           id: `levels.${i}.${side.toLowerCase()}`,
           value: {
-            type: "sum", values: [`front${side}`, `back${side}`].flatMap((name) => {
+            type: "sum", values: [`front${side}`, `back${side}`].flatMap((
+              name,
+            ) => {
               const quarter = name as keyof Trousers.IQuarters;
               return [sectionArc(arcs, quarter), ease[quarter]];
             }),

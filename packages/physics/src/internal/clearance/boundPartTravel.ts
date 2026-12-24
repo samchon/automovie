@@ -39,18 +39,28 @@ export function boundPartTravel(
   let inner: number = 0;
   let turns: number = 0;
   for (let link: number = outer; link !== common; link = links[link]!.parent) {
-    const slide: number = moves[3 * link]!, turn: number = moves[3 * link + 1]!, offset: number = moves[3 * link + 2]!;
+    const slide: number = moves[3 *
+      link]!, turn: number = moves[3 * link +
+      1]!, offset: number = moves[3 * link +
+      2]!;
     // Without a bound anywhere there is none of the whole way.
-    if (slide === Infinity || turn === Infinity || offset === Infinity) return Infinity;
+    if (slide === Infinity || turn === Infinity || offset === Infinity)
+      return Infinity;
     if (turn === 0) {
       inner += slide;
       continue;
     }
     const lever: number =
-      (readLever(links[link]!, link, first, x0, y0, z0, scratch) + readLever(links[link]!, link, last, x1, y1, z1, scratch)) / 2 +
+      (readLever(links[link]!, link, first, x0, y0, z0, scratch) +
+        readLever(links[link]!, link, last, x1, y1, z1, scratch)) / 2 +
       share * inner + offset;
     // Up to here nothing has moved the part against this link, so its shape may stay.
-    if (inner > 0 || turns > 0 || !turnsInItself(links, link, part, first, scratch)) turns += turn;
+    if (
+      inner > 0 ||
+      turns > 0 ||
+      !turnsInItself(links, link, part, first, scratch)
+    )
+      turns += turn;
     inner += slide + lever * turn;
   }
   // A ground has no end and never turns.

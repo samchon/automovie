@@ -18,7 +18,10 @@ export function admitHumanJawIdentity(
     if (head[key] !== jaw.head[key])
       warnings.push(warning(["human", "jaw", "head", key],
         "the same head observation", "Jaw and subject have different limits. The jaw is drawn by the jaw's law.", jaw.head[key]));
-  if (jaw.opening.separation !== jaw.head.mouthOpening || !jaw.opening.observation.trim())
+  if (
+    jaw.opening.separation !== jaw.head.mouthOpening ||
+    !jaw.opening.observation.trim()
+  )
     warnings.push(warning(["human", "jaw", "opening"],
       "a named observation at the registered maximum separation", "Missing or mismatched opening endpoint. The jaw is drawn by the jaw's law."));
   return warnings;
@@ -27,5 +30,8 @@ export function admitHumanJawIdentity(
 function warning(
   segments: readonly string[], expected: string, reason: string, value: number | null = null,
 ): IAutoMovieCompilerRegistry.IRelative<IAutoMovieModelReader.Finding> {
-  return { ...humanFinding("human.skinPreparation", "reference", segments, expected, reason, value), severity: "warning" };
+  return {
+    ...humanFinding("human.skinPreparation", "reference", segments, expected, reason, value),
+    severity: "warning",
+  };
 }

@@ -1,8 +1,17 @@
-import { type IAutoMovieGeometryError, type IAutoMoviePhysicalHullFaces, type IAutoMovieResult, type IAutoMovieVector3 } from "@automovie/interface";
-import { MOTION_KEY_ZERO, compareMotionKeyFractions } from "../exact-polynomials/motionKeyFraction";
+import {
+  type IAutoMovieGeometryError,
+  type IAutoMoviePhysicalHullFaces,
+  type IAutoMovieResult,
+  type IAutoMovieVector3,
+} from "@automovie/interface";
+
+import {
+  MOTION_KEY_ZERO,
+  compareMotionKeyFractions,
+} from "../exact-polynomials/motionKeyFraction";
 import { refuseGeometry } from "../geometry-result/refuseGeometry";
-import { type IPoint } from "./IPoint";
 import { type IPlane } from "./IPlane";
+import { type IPoint } from "./IPoint";
 import { type Scalar } from "./Scalar";
 import { add } from "./add";
 import { cross } from "./cross";

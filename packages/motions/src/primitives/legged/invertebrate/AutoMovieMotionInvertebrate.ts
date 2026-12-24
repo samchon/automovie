@@ -41,7 +41,10 @@ export namespace AutoMovieMotionInvertebrate {
   }
 
   /** A segmented body along a path, with an authored leg wave. */
-  export interface IMyriapodTravel extends Pick<IAutoMovieMotionCoursePath, "path" | "run"> {
+  export interface IMyriapodTravel extends Pick<
+    IAutoMovieMotionCoursePath,
+    "path" | "run"
+  > {
     /** Body segments from head to tail, with at least one leg pair in all. */
     segments: readonly ISegment[];
 
@@ -50,7 +53,10 @@ export namespace AutoMovieMotionInvertebrate {
   }
 
   /** The wing settings for a single mirrored stroke, including coupled wings. */
-  export interface IWings extends Omit<IAutoMovieMotionTravelWings, "type" | "mode"> {
+  export interface IWings extends Omit<
+    IAutoMovieMotionTravelWings,
+    "type" | "mode"
+  > {
     /** Elevation strokes, horizontal hover sweep or a held spread glide. */
     mode: "flap" | "flapGlide" | "hover" | "glide";
   }
@@ -65,10 +71,14 @@ export namespace AutoMovieMotionInvertebrate {
    * for a body with any number of leg pairs, such as a lobster. {@link insectTripod}
    * and {@link spiderTetrapod} are its cases of three and four pairs.
    */
-  export function alternating(props: IAlternating): IAutoMovieMotionMovementEntity {
+  export function alternating(
+    props: IAlternating,
+  ): IAutoMovieMotionMovementEntity {
     return {
       type: "entity",
-      travels: [{ type: "stride", ...props, duty: 0.5, lag: 0.5, opposition: 0.5 }],
+      travels: [
+        { type: "stride", ...props, duty: 0.5, lag: 0.5, opposition: 0.5 },
+      ],
     };
   }
 
@@ -93,7 +103,9 @@ export namespace AutoMovieMotionInvertebrate {
    *
    * @see {@link https://doi.org/10.1242/jeb.128.1.427 | Shultz on terrestrial spider footfalls}
    */
-  export function spiderTetrapod(props: ITetrapod): IAutoMovieMotionMovementEntity {
+  export function spiderTetrapod(
+    props: ITetrapod,
+  ): IAutoMovieMotionMovementEntity {
     return alternating(props);
   }
 
@@ -120,7 +132,9 @@ export namespace AutoMovieMotionInvertebrate {
         {
           type: "trail",
           links: segments.map(
-            ({ id, length, gap }: ISegment): IAutoMovieMotionTravelTrail.ILink => ({
+            (
+              { id, length, gap }: ISegment,
+            ): IAutoMovieMotionTravelTrail.ILink => ({
               id,
               length,
               ...(gap === undefined ? {} : { gap }),
@@ -131,7 +145,9 @@ export namespace AutoMovieMotionInvertebrate {
           type: "stride",
           ...stride,
           pairs: segments.flatMap(
-            ({ pairs }: ISegment): readonly IAutoMovieMotionTravelStride.IPair[] => pairs,
+            (
+              { pairs }: ISegment,
+            ): readonly IAutoMovieMotionTravelStride.IPair[] => pairs,
           ),
         },
       ],

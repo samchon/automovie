@@ -1,5 +1,6 @@
-import { AutoMovieGeometrySolidMeshAuthorities } from "../../geometry/solid/AutoMovieGeometrySolidMeshAuthorities";
 import type { AutoMovieVector2Tuple } from "@automovie/interface";
+
+import { AutoMovieGeometrySolidMeshAuthorities } from "../../geometry/solid/AutoMovieGeometrySolidMeshAuthorities";
 import type { IAutoMovieSolidMeshConstraints } from "../../geometry/solid/IAutoMovieSolidMeshConstraints";
 
 /*

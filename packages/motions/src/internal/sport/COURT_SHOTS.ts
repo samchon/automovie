@@ -3,7 +3,9 @@ import type { IAutoMovieVector3 } from "@automovie/interface";
 import type { ICourtShot } from "./ICourtShot";
 
 /** The palm under and behind the ball, tilted so many degrees from up to ahead, with the wrist laid back. */
-const under = (degrees: number): { palm: IAutoMovieVector3; fingers: IAutoMovieVector3 } => {
+const under = (
+  degrees: number,
+): { palm: IAutoMovieVector3; fingers: IAutoMovieVector3 } => {
   const angle = (degrees * Math.PI) / 180;
   return {
     palm: { x: 0, y: Math.cos(angle), z: Math.sin(angle) },

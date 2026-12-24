@@ -13,7 +13,11 @@ export function measureIntegratedLoudness(
   sampleRate: number,
   channels: number | readonly IAutoMovieSoundLayout.ISpeaker[] = 2,
 ): number | null {
-  const state: ILoudnessMeterState = createLoudnessMeterState(channels, sampleRate, false);
+  const state: ILoudnessMeterState = createLoudnessMeterState(
+    channels,
+    sampleRate,
+    false,
+  );
   pushLoudnessSamples(state, pcm);
   return integratedLoudnessOf(state);
 }

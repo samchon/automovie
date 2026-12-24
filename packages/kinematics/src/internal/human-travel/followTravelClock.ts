@@ -1,8 +1,11 @@
-import { AutoMovieGeometryQuaternion as Q, AutoMovieGeometryVector3 as V } from "@automovie/geometry";
+import {
+  AutoMovieGeometryQuaternion as Q,
+  AutoMovieGeometryVector3 as V,
+} from "@automovie/geometry";
 import type {
-  IAutoMovieCompilerRegistry as Registry,
-  IAutoMovieResult,
   IAutoMovieRigidTransform as Frame,
+  IAutoMovieResult,
+  IAutoMovieCompilerRegistry as Registry,
 } from "@automovie/interface";
 
 import type { IHumanAction } from "../human-action/IHumanAction";
@@ -27,7 +30,9 @@ export function followTravelClock(
   if (compliance || (delay !== undefined && delay !== 0))
     return motionFailure("motion.link", "service", partner, "a shared rigid walk",
       "A delayed or compliant link requires a separate support clock.");
-  const team = selection.against({ performer: partner, action: anchor }).filter((item) => item.travel);
+  const team = selection.against({ performer: partner, action: anchor }).filter(
+    (item) => item.travel,
+  );
   const lead = team[0];
   const route = lead?.parts.find((part) => part.type === "travel");
   if (team.length !== 1 || !lead?.travel || !route || lead.travelOffset === undefined ||
@@ -37,15 +42,41 @@ export function followTravelClock(
     return motionFailure("motion.link", "reference", anchor, "one reciprocal lead on the partner's gait",
       "The follower has no matching lead and walking interval.", ["of"]);
   const clock = lead.travel;
-  if (clock.spans || Q.angle(entry.rotation, clock.entry.rotation) !== 0 || entry.position.y !== clock.entry.position.y)
+  if (
+    clock.spans ||
+    Q.angle(entry.rotation, clock.entry.rotation) !== 0 ||
+    entry.position.y !== clock.entry.position.y
+  )
     return motionFailure("motion.link", "service", anchor, "parallel actors on one floor",
       "A turning or stepped formation needs a separate route.");
   const delta = V.subtract(entry.position, clock.entry.position);
-  const exit = { position: V.add(clock.exit.position, delta), rotation: entry.rotation };
-  const travel = { ...clock, entry, exit,
-    footfalls: clock.footfalls.map((step) => ({ ...step, point: V.add(step.point, delta) })) };
-  return { success: true, value: {
-    route: { type: "travel", props: { ...route.props, start, end, target: { type: "world", transform: exit } } },
-    travel, start: lead.row.entry + lead.travelOffset,
-  } };
+  const exit = {
+    position: V.add(clock.exit.position, delta),
+    rotation: entry.rotation,
+  };
+  const travel = {
+    ...clock,
+    entry,
+    exit,
+    footfalls: clock.footfalls.map((step) => ({
+      ...step,
+      point: V.add(step.point, delta),
+    })),
+  };
+  return {
+    success: true,
+    value: {
+      route: {
+        type: "travel",
+        props: {
+          ...route.props,
+          start,
+          end,
+          target: { type: "world", transform: exit },
+        },
+      },
+      travel,
+      start: lead.row.entry + lead.travelOffset,
+    },
+  };
 }

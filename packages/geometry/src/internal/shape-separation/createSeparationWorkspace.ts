@@ -5,11 +5,29 @@ import { SEPARATION_CUTS } from "./SEPARATION_CUTS";
 import { SEPARATION_RIM } from "./SEPARATION_RIM";
 
 /** Create buffers large enough for any pair of the given cores. */
-export function createSeparationWorkspace(given: readonly ISeparationCore[]): ISeparationWorkspace {
-  const cores: readonly ISeparationCore[] = given.flatMap((core) => core.disc === null ? [core] : [core, core.disc.outer]);
-  const edges: number = cores.reduce((most, core) => Math.max(most, core.edges.length), 0);
-  const faces: number = cores.reduce((most, core) => Math.max(most, core.faces.length), 0);
-  const corners: number = cores.reduce((most, core) => Math.max(most, core.count, core.disc === null ? 0 : SEPARATION_RIM.length / 2), 2);
+export function createSeparationWorkspace(
+  given: readonly ISeparationCore[],
+): ISeparationWorkspace {
+  const cores: readonly ISeparationCore[] = given.flatMap((core) =>
+    core.disc === null ? [core] : [core, core.disc.outer],
+  );
+  const edges: number = cores.reduce(
+    (most, core) => Math.max(most, core.edges.length),
+    0,
+  );
+  const faces: number = cores.reduce(
+    (most, core) => Math.max(most, core.faces.length),
+    0,
+  );
+  const corners: number = cores.reduce(
+    (most, core) =>
+      Math.max(
+        most,
+        core.count,
+        core.disc === null ? 0 : SEPARATION_RIM.length / 2,
+      ),
+    2,
+  );
   // A side of a polygon adds one corner to a convex polygon it cuts, and two
   // where rounding dents the polygon.
   const polygon = (): Float64Array => new Float64Array(6 * corners);

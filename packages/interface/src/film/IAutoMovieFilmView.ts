@@ -6,7 +6,10 @@ import type {
   IAutoMovieSurfaceGraphic,
 } from "../cinematics";
 import type { IAutoMovieCompilerEnvironment } from "../compiler";
-import type { IAutoMovieCompiledEnvironment, IAutoMovieEnvironmentLightSet } from "../environment";
+import type {
+  IAutoMovieCompiledEnvironment,
+  IAutoMovieEnvironmentLightSet,
+} from "../environment";
 import type { IAutoMovieRigidTransform, IAutoMovieVector3 } from "../geometry";
 import type { IAutoMovieMesh } from "../model";
 import type { IAutoMoviePerformanceReader } from "../motion";

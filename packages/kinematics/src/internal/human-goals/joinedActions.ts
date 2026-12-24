@@ -6,7 +6,10 @@ import { sameStructure } from "./sameStructure";
  * meeting in the hands of another role, or a link or a carry that names this
  * performer.
  */
-export function joinedActions(action: IHumanAction, actions: readonly IHumanAction[]): IHumanAction[] {
+export function joinedActions(
+  action: IHumanAction,
+  actions: readonly IHumanAction[],
+): IHumanAction[] {
   const { row } = action;
   const own = meetings(action);
   const partners = links(action);
@@ -18,9 +21,17 @@ export function joinedActions(action: IHumanAction, actions: readonly IHumanActi
 }
 
 function links({ parts }: IHumanAction): string[] {
-  return parts.flatMap((part) => part.type === "meetingLink" ? [part.props.partner]
-    : part.type === "bearPerson" ? [part.props.role === "borne" ? part.props.partners.bearer : part.props.partners.borne]
-    : []);
+  return parts.flatMap((part) =>
+    part.type === "meetingLink"
+      ? [part.props.partner]
+      : part.type === "bearPerson"
+        ? [
+            part.props.role === "borne"
+              ? part.props.partners.bearer
+              : part.props.partners.borne,
+          ]
+        : [],
+  );
 }
 
 function meetings({ parts }: IHumanAction) {

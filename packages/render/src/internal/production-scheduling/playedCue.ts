@@ -22,15 +22,20 @@ export function playedCue(
   const { interaction, staged }: IAutoMovieCompilerFilm.IEvent = event;
   if (!interaction && staged?.kind !== "impact") return null;
   const entry: number | undefined = reader.entryIndex(event.entryId);
-  if (entry === undefined) throw new Error("Unknown event occurrence " + event.entryId);
+  if (entry === undefined)
+    throw new Error("Unknown event occurrence " + event.entryId);
   const clock: Pick<IAutoMoviePlaybackEvent, "entry" | "shot" | "shotTime" | "time" | "globalTime"> = {
-    entry, shot: event.shotId, shotTime: event.shotSecond,
-    time: event.shotSecond, globalTime: event.productionSecond,
+    entry,
+    shot: event.shotId,
+    shotTime: event.shotSecond,
+    time: event.shotSecond,
+    globalTime: event.productionSecond,
   };
   if (!interaction) return impact(event, staged!, reader, clock);
   const { velocity, normal, impulse, exit, filmSecond: _second, occurrence: _occurrence, force: _force, ...source } = interaction;
   return {
-    ...source, ...clock,
+    ...source,
+    ...clock,
     ...(velocity ? { velocity } : {}),
     ...(normal ? { normal } : {}),
     ...(impulse ? { impulse } : {}),
@@ -45,13 +50,28 @@ function impact(
   reader: Pick<IAutoMovieProductionReader, "staging">,
   clock: Pick<IAutoMoviePlaybackEvent, "entry" | "shot" | "shotTime" | "time" | "globalTime">,
 ): IAutoMoviePlaybackEvent {
-  const staging: ReturnType<IAutoMovieProductionReader["staging"]> = reader.staging(event.entryId);
-  const known: IAutoMovieStagedMotion["bodies"] = staging.success ? staging.value.motion.bodies : [];
-  const nameOf = (number: number | undefined): string | null => known[number ?? -1]?.id ?? null;
-  const outward: IAutoMovieVector3 | null = normal && { x: -normal.x, y: -normal.y, z: -normal.z };
+  const staging: ReturnType<IAutoMovieProductionReader["staging"]> = reader.staging(
+    event.entryId,
+  );
+  const known: IAutoMovieStagedMotion["bodies"] = staging.success
+    ? staging.value.motion.bodies
+    : [];
+  const nameOf = (number: number | undefined): string | null => known[number ??
+    -1]?.id ??
+    null;
+  const outward: IAutoMovieVector3 | null = normal &&
+    { x: -normal.x, y: -normal.y, z: -normal.z };
   return {
-    id: event.id, kind: "contact", source: "collisionSolver", ...clock,
-    actor: nameOf(bodies[0]), target: nameOf(bodies[1]), object: null, point, actionIndex: null, reaction: null,
+    id: event.id,
+    kind: "contact",
+    source: "collisionSolver",
+    ...clock,
+    actor: nameOf(bodies[0]),
+    target: nameOf(bodies[1]),
+    object: null,
+    point,
+    actionIndex: null,
+    reaction: null,
     ...(outward ? { normal: outward } : {}),
     ...(impulse ? { impulse } : {}),
   };

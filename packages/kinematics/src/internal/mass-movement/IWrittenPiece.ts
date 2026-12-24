@@ -1,4 +1,7 @@
-import type { IAutoMovieResolvedMass, IAutoMovieVector3 as Vector } from "@automovie/interface";
+import type {
+  IAutoMovieResolvedMass,
+  IAutoMovieVector3 as Vector,
+} from "@automovie/interface";
 
 /** What is written of a piece. */
 export interface IWrittenPiece {

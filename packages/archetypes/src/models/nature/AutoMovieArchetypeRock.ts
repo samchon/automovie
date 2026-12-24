@@ -6,11 +6,11 @@ import type {
   IAutoMovieModelDeclaration,
 } from "@automovie/interface";
 
+import { kindsOf } from "../../internal/authored-measures/kindsOf";
 import { ROCK_BANDS } from "../../internal/rock-geometry/ROCK_BANDS";
 import { ROCK_COLOR } from "../../internal/rock-geometry/ROCK_COLOR";
 import { ROCK_UNITS } from "../../internal/rock-geometry/ROCK_UNITS";
 import { createRockArchetype } from "../../internal/rock-geometry/createRockArchetype";
-import { kindsOf } from "../../internal/authored-measures/kindsOf";
 
 /** Constructs the rock archetype from its recipe. */
 export namespace AutoMovieArchetypeRock {
@@ -128,7 +128,10 @@ export namespace AutoMovieArchetypeRock {
   }
 
   /** Every kind, for a caller that reads one at run time. */
-  export const KINDS: readonly Kind[] = kindsOf<Kind>({ cobble: true, boulder: true });
+  export const KINDS: readonly Kind[] = kindsOf<Kind>({
+    cobble: true,
+    boulder: true,
+  });
 
   /** Every form, for a caller that reads one at run time. */
   export const FORMS: readonly Form[] = ["ball", "irregular"];

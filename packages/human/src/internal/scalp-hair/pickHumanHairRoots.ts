@@ -28,9 +28,17 @@ export function pickHumanHairRoots(
   count: number,
   shown: (root: number) => number,
 ): IHumanPickedHairRoots {
-  const shares: Float64Array = Float64Array.from({ length: roots.count }, (_: unknown, i: number): number => shown(i));
-  const wanted: number = shares.reduce((sum: number, share: number): number => sum + share, 0);
-  if (wanted > count) for (let i: number = 0; i < shares.length; ++i) shares[i]! *= count / wanted;
+  const shares: Float64Array = Float64Array.from(
+    { length: roots.count },
+    (_: unknown, i: number): number => shown(i),
+  );
+  const wanted: number = shares.reduce(
+    (sum: number, share: number): number => sum + share,
+    0,
+  );
+  if (wanted > count)
+    for (let i: number = 0; i < shares.length; ++i)
+    shares[i]! *= count / wanted;
   // The common chance grows until the chances add up to the budget.
   const sorted: Float64Array = shares.slice().sort().reverse();
   let common: number = 1;
@@ -41,10 +49,16 @@ export function pickHumanHairRoots(
     taken += sorted[i]!;
   }
   const draws: Float64Array = spread(roots.positions, roots.count);
-  const chances: Float64Array = shares.map((share: number): number => Math.max(common, share));
+  const chances: Float64Array = shares.map((share: number): number =>
+    Math.max(common, share),
+  );
   const ranks: Float64Array = chances.map((chance: number, i: number): number =>
-    chance === 0 ? Infinity : draws[i]! / chance);
-  const order: Uint32Array = Uint32Array.from({ length: roots.count }, (_: unknown, i: number): number => i)
+    chance === 0 ? Infinity : draws[i]! / chance,
+  );
+  const order: Uint32Array = Uint32Array.from({ length: roots.count }, (
+    _: unknown,
+    i: number,
+  ): number => i)
     // A follicle without a chance stands behind all others, in its own order. The others
     // outnumber the budget, since none of their shares is over one.
     .sort((a: number, b: number): number => {
@@ -52,7 +66,10 @@ export function pickHumanHairRoots(
       return first === second ? a - b : first - second;
     }).subarray(0, count);
   const triple = (source: Float64Array): Float64Array =>
-    Float64Array.from({ length: 3 * count }, (_: unknown, i: number): number => source[3 * order[Math.floor(i / 3)]! + i % 3]!);
+    Float64Array.from(
+      { length: 3 * count },
+      (_: unknown, i: number): number => source[3 * order[Math.floor(i / 3)]! + i % 3]!,
+    );
   return {
     count,
     positions: triple(roots.positions),
@@ -67,21 +84,38 @@ export function pickHumanHairRoots(
 function spread(positions: Float64Array, count: number): Float64Array {
   const low: number[] = [Infinity, Infinity, Infinity];
   let size: number = 0;
-  for (let i: number = 0; i < 3 * count; ++i) low[i % 3] = Math.min(low[i % 3]!, positions[i]!);
-  for (let i: number = 0; i < 3 * count; ++i) size = Math.max(size, positions[i]! - low[i % 3]!);
+  for (let i: number = 0; i < 3 * count; ++i)
+    low[i %
+    3] = Math.min(low[i % 3]!, positions[i]!);
+  for (let i: number = 0; i < 3 * count; ++i)
+    size = Math.max(size, positions[i]! - low[i % 3]!);
   // The bits of the three cells in turn, which keeps near places near in the order.
-  const codes: Uint32Array = Uint32Array.from({ length: count }, (_: unknown, i: number): number => {
-    let code: number = 0;
-    for (let axis: number = 0; axis < 3; ++axis) {
-      const cell: number = size === 0 ? 0 : Math.min(255, Math.floor(256 * (positions[3 * i + axis]! - low[axis]!) / size));
-      for (let bit: number = 0; bit < 8; ++bit) code |= (cell >> bit & 1) << (3 * bit + axis);
-    }
-    return code;
-  });
-  const order: Uint32Array = Uint32Array.from(codes, (_: number, i: number): number => i)
+  const codes: Uint32Array = Uint32Array.from(
+    { length: count },
+    (_: unknown, i: number): number => {
+      let code: number = 0;
+      for (let axis: number = 0; axis < 3; ++axis) {
+        const cell: number = size === 0
+          ? 0
+          : Math.min(
+              255,
+              Math.floor(256 * (positions[3 * i + axis]! - low[axis]!) / size),
+            );
+        for (let bit: number = 0; bit < 8; ++bit)
+          code |= (cell >> bit & 1) << (3 * bit + axis);
+      }
+      return code;
+    },
+  );
+  const order: Uint32Array = Uint32Array.from(codes, (
+    _: number,
+    i: number,
+  ): number => i)
     .sort((a: number, b: number): number => codes[a]! - codes[b]! || a - b);
   const out: Float64Array = new Float64Array(count);
-  order.forEach((root: number, at: number): void => { out[root] = (at + 0.5) * GOLDEN % 1; });
+  order.forEach((root: number, at: number): void => {
+    out[root] = (at + 0.5) * GOLDEN % 1;
+  });
   return out;
 }
 

@@ -1,4 +1,7 @@
-import type { IAutoMovieGeometryError, IAutoMovieResult } from "@automovie/interface";
+import type {
+  IAutoMovieGeometryError,
+  IAutoMovieResult,
+} from "@automovie/interface";
 
 import { solidIntersectionTraceAtlas } from "../../internal/solid-trace/solidIntersectionTraceAtlas";
 import { solidIntersectionTraceBeyond } from "../../internal/solid-trace/solidIntersectionTraceBeyond";

@@ -1,4 +1,7 @@
-import type { IAutoMovieRandom, IAutoMovieMotionSpacingDriven as Traffic } from "@automovie/interface";
+import type {
+  IAutoMovieRandom,
+  IAutoMovieMotionSpacingDriven as Traffic,
+} from "@automovie/interface";
 
 /** Vary each authored driver figure independently in its own seeded stream. */
 export function varyDriver(
@@ -6,7 +9,9 @@ export function varyDriver(
   random: IAutoMovieRandom,
   spread: number,
 ): Traffic.IDriver {
-  const factor = (i: number): number => 1 + spread * (random.uint32(i) / 0x80000000 - 1);
+  const factor = (i: number): number => 1 +
+    spread * (random.uint32(i) / 0x80000000 -
+    1);
   return {
     headway: driver.headway * factor(0),
     gap: driver.gap * factor(1),

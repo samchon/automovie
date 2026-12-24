@@ -1,4 +1,7 @@
-import { type AutoMovieGeometryKeyframesOperations, AutoMovieGeometryVector3 } from "@automovie/geometry";
+import {
+  AutoMovieGeometryVector3,
+  type AutoMovieGeometryKeyframesOperations,
+} from "@automovie/geometry";
 import type {
   AutoMovieAcousticMaterial,
   IAutoMovieCompiledShotSource,
@@ -11,7 +14,6 @@ import type {
 
 import type { ISoundSubjectSample } from "../spatial-sound/ISoundSubjectSample";
 import type { prepareSampleSoundSubject } from "../spatial-sound/prepareSampleSoundSubject";
-
 import { CONTACT_MODES } from "./CONTACT_MODES";
 import type { IContactGap } from "./IContactGap";
 import type { IRecordedImpact } from "./IRecordedImpact";
@@ -98,7 +100,12 @@ export function deriveProductionSoundContact(
     );
     const size: number | null = model === undefined ? null : modelSize(model);
     const material: AutoMovieAcousticMaterial = model?.acoustic ?? "soft";
-    const gap: IContactGap | null = bodyGap(subject, model !== undefined, size !== null, material);
+    const gap: IContactGap | null = bodyGap(
+      subject,
+      model !== undefined,
+      size !== null,
+      material,
+    );
     if (gap) gaps.push(gap);
     participants.push({
       subject,

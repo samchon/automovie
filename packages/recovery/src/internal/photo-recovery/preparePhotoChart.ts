@@ -27,12 +27,20 @@ export function preparePhotoChart(
       success: false, value: null,
       errors: [recoveryFinding("$input.view", "refused", "Use a positive, representable image extent.")],
     };
-  const chart: ReturnType<typeof createRecoveryCameraChart> = createRecoveryCameraChart(view, "$input.view.camera");
+  const chart: ReturnType<typeof createRecoveryCameraChart> = createRecoveryCameraChart(
+    view,
+    "$input.view.camera",
+  );
   if (camera.uncertaintyPx === null || camera.uncertaintyPx >= 0) return chart;
   return {
-    success: false, value: chart.value,
+    success: false,
+    value: chart.value,
     errors: [
-      recoveryFinding("$input.view.camera.uncertaintyPx", "refused", "Supply a finite nonnegative uncertainty or null."),
+      recoveryFinding(
+        "$input.view.camera.uncertaintyPx",
+        "refused",
+        "Supply a finite nonnegative uncertainty or null.",
+      ),
       ...(chart.success ? [] : chart.errors),
     ],
   };

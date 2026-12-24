@@ -6,9 +6,9 @@ import type {
   IAutoMovieMotionHumanPlay,
 } from "@automovie/interface";
 
-import { faceShown } from "../../../internal/social-act/faceShown";
 import { contactPlay } from "../../../internal/play/contactPlay";
 import { materialGrip } from "../../../internal/play/materialGrip";
+import { faceShown } from "../../../internal/social-act/faceShown";
 import { AutoMovieMotionHumanFloor } from "../../locomotion/floor/AutoMovieMotionHumanFloor";
 import { AutoMovieMotionHumanSeatedTransitions } from "./AutoMovieMotionHumanSeatedTransitions";
 import type { AutoMovieMotionHumanTextile } from "./AutoMovieMotionHumanTextile";
@@ -21,7 +21,10 @@ export namespace AutoMovieMotionHumanBed {
       pauseSeconds: 2.5,
       face: { eyeSquintLeft: 0.5, eyeSquintRight: 0.5, jawOpen: 0.3 },
     },
-    normal: { pauseSeconds: 1, face: { eyeSquintLeft: 0.2, eyeSquintRight: 0.2 } },
+    normal: {
+      pauseSeconds: 1,
+      face: { eyeSquintLeft: 0.2, eyeSquintRight: 0.2 },
+    },
     startled: {
       pauseSeconds: 0.3,
       face: { eyeWideLeft: 0.7, eyeWideRight: 0.7, browInnerUp: 0.5 },
@@ -62,20 +65,38 @@ export namespace AutoMovieMotionHumanBed {
     const parts: IAutoMovieMotionHumanOperand<string>[] = [];
     if (blanket !== undefined) {
       phases.push(
-        { name: "approach", length: blanket.reachSeconds, fixed: true, event: false },
+        {
+          name: "approach",
+          length: blanket.reachSeconds,
+          fixed: true,
+          event: false,
+        },
         { name: "gripped", length: blanket.sweepSeconds, fixed: true },
         { name: "swept", length: blanket.withdrawSeconds, fixed: true },
       );
-      parts.push(materialGrip({
-        side: blanket.side, prop: blanket.prop, particle: blanket.grasp.particle,
-        release: "swept", back: "pause",
-        stages: [{ time: "gripped", to: blanket.grasp.at }, { time: "swept", to: blanket.to }],
-      }));
+      parts.push(
+        materialGrip({
+          side: blanket.side,
+          prop: blanket.prop,
+          particle: blanket.grasp.particle,
+          release: "swept",
+          back: "pause",
+          stages: [
+            { time: "gripped", to: blanket.grasp.at },
+            { time: "swept", to: blanket.to },
+          ],
+        }),
+      );
     }
     phases.push({ name: "pause", length: props.pauseSeconds, fixed: true });
-    parts.push(faceShown("waking", WAKE_MANNERS[manner].face, {
-      onset: "start", hold: "pause", offset: "end", end: "end",
-    }));
+    parts.push(
+      faceShown("waking", WAKE_MANNERS[manner].face, {
+        onset: "start",
+        hold: "pause",
+        offset: "end",
+        end: "end",
+      }),
+    );
     return [
       AutoMovieMotionHumanFloor.lieOnSurface({ ...props.rise, rise: true }),
       contactPlay.sequence("wakePause", { phases }, parts, "pause"),

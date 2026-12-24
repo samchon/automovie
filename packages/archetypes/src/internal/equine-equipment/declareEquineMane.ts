@@ -8,7 +8,10 @@ import type { IEquineTackForm } from "./IEquineTackForm";
  * It stays on the trunk with the saddle. A swimming horse's rider holds it with
  * the reins loose (Horse Training by Modern Methods, cited by #3953).
  */
-export function declareEquineMane(aperture: number, length: number): IEquineTackForm {
+export function declareEquineMane(
+  aperture: number,
+  length: number,
+): IEquineTackForm {
   // The neck's bar runs up its local Y and its crest faces -Z.
   const crest = { part: "neck", align: { y: "min", z: "min" } } as const;
   return {

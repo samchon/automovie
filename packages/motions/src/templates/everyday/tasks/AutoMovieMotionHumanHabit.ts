@@ -1,6 +1,6 @@
 import type {
-  AutoMovieHumanoidRegion,
   AutoMovieHumanSide,
+  AutoMovieHumanoidRegion,
   IAutoMovieMotionFrameTarget,
   IAutoMovieMotionHumanEffector,
   IAutoMovieMotionHumanOperand,
@@ -26,9 +26,9 @@ import { PINCHING } from "../../../internal/hand/PINCHING";
 import { handDigits } from "../../../internal/hand/handDigits";
 import { materialGrip } from "../../../internal/play/materialGrip";
 import { sided } from "../../../internal/social-act/sided";
+import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { drivenBeat } from "../../../internal/work/drivenBeat";
 import { handledBeat } from "../../../internal/work/handledBeat";
-import type { IWorkBeat } from "../../../internal/work/IWorkBeat";
 import { workPlay } from "../../../internal/work/workPlay";
 import { AutoMovieMotionHumanGrip } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanGrip";
 import { AutoMovieMotionHumanMechanism } from "../../../primitives/human/authoring/custody/AutoMovieMotionHumanMechanism";
@@ -72,38 +72,59 @@ export namespace AutoMovieMotionHumanHabit {
    */
   export function tuckHair(props: ITuckHair): IAutoMovieMotionHumanPlay {
     const { hand, locks = {}, over = PLACES.overEar, fingers = FINGERS.sweeping, tiltDegrees, sweep, finish, approach, hold, retract, manner, body } = props;
-    const sides: readonly AutoMovieHumanSide[] = hand === "both" ? SIDES : [hand];
-    const each = (at: (side: AutoMovieHumanSide) => Omit<Hand, "side">): readonly Hand[] =>
+    const sides: readonly AutoMovieHumanSide[] = hand === "both"
+      ? SIDES
+      : [hand];
+    const each = (
+      at: (side: AutoMovieHumanSide) => Omit<Hand, "side">,
+    ): readonly Hand[] =>
       sides.map((side) => ({ side, surface: "indexPad", ...at(side) }));
-    return gesturePlay("tuckHair", ledPhrase({
-      beats: [
+    return gesturePlay(
+      "tuckHair",
+      ledPhrase(
         {
-          name: "gathered", hands: each((side) => ({ at: site(sided("temple", side)), touch: true, fingers })),
-          ...(approach === undefined ? {} : { approach }),
+          beats: [
+            {
+              name: "gathered",
+              hands: each((side) => ({
+                at: site(sided("temple", side)),
+                touch: true,
+                fingers,
+              })),
+              ...(approach === undefined ? {} : { approach }),
+            },
+            {
+              name: "stroke",
+              approach: sweep,
+              hands: each(() => ({ at: over })),
+            },
+            {
+              name: "tucked",
+              approach: finish,
+              hands: each((side) => ({
+                at: site(sided("neck", side)),
+                touch: true,
+              })),
+              ...(hold === undefined ? {} : { hold }),
+            },
+          ],
+          ...(retract === undefined ? {} : { retract }),
+          ...(manner === undefined ? {} : { manner }),
         },
-        { name: "stroke", approach: sweep, hands: each(() => ({ at: over })) },
-        {
-          name: "tucked", approach: finish, hands: each((side) => ({ at: site(sided("neck", side)), touch: true })),
-          ...(hold === undefined ? {} : { hold }),
-        },
-      ],
-      ...(retract === undefined ? {} : { retract }), ...(manner === undefined ? {} : { manner }),
-    }, ledFrom(sides, locks, "gathered", "tucked")), "stroke", besides({
-      ...body, reached: "gathered", leave: hold === undefined ? "tucked" : "tuckedLeave",
-      ...(hand === "both" ? {} : { angles: { ...body?.angles, head: [0, toward(hand, tiltDegrees), 0] } }),
-    }));
+        ledFrom(sides, locks, "gathered", "tucked"),
+      ),
+      "stroke",
+      besides({
+        ...body,
+        reached: "gathered",
+        leave: hold === undefined ? "tucked" : "tuckedLeave",
+        ...(hand === "both" ? {} : { angles: { ...body?.angles, head: [0, toward(hand, tiltDegrees), 0] } }),
+      }),
+    );
   }
 
   /** The place of a lock of hair, a soft cord or cloth, that each hand holds. */
   export type Locks = Readonly<Partial<Record<AutoMovieHumanSide, ledPhrase.ISoftHold>>>;
-
-  /** The hands that have a lock keep it from one beat to another. */
-  function ledFrom(sides: readonly AutoMovieHumanSide[], locks: Locks, from: string, to: string): readonly ledPhrase.ILead[] {
-    return sides.flatMap((side) => {
-      const lock = locks[side];
-      return lock === undefined ? [] : [{ ...lock, side, from, to }];
-    });
-  }
 
   /** The parameters of {@link tuckHair}. */
   export interface ITuckHair extends Gesture {
@@ -140,11 +161,36 @@ export namespace AutoMovieMotionHumanHabit {
     readonly finish: number;
   }
 
+  /** The hands that have a lock keep it from one beat to another. */
+  function ledFrom(
+    sides: readonly AutoMovieHumanSide[],
+    locks: Locks,
+    from: string,
+    to: string,
+  ): readonly ledPhrase.ILead[] {
+    return sides.flatMap((side) => {
+      const lock = locks[side];
+      return lock === undefined ? [] : [{ ...lock, side, from, to }];
+    });
+  }
+
   /** Tucks by their mood. The numbers are authored choices. */
   export const TUCKS = {
     practical: { tiltDegrees: 6, sweep: 0.3, finish: 0.2 },
-    shy: { tiltDegrees: 10, sweep: 0.45, finish: 0.35, hold: 0.3, body: { face: GESTURE_FACES.sheepish } },
-    flirtatious: { tiltDegrees: 8, sweep: 0.6, finish: 0.5, hold: 0.4, body: { face: GESTURE_FACES.sly } },
+    shy: {
+      tiltDegrees: 10,
+      sweep: 0.45,
+      finish: 0.35,
+      hold: 0.3,
+      body: { face: GESTURE_FACES.sheepish },
+    },
+    flirtatious: {
+      tiltDegrees: 8,
+      sweep: 0.6,
+      finish: 0.5,
+      hold: 0.4,
+      body: { face: GESTURE_FACES.sly },
+    },
   } as const satisfies Record<string, Omit<ITuckHair, "hand">>;
 
   /**
@@ -158,20 +204,41 @@ export namespace AutoMovieMotionHumanHabit {
    */
   export function hairFlip(props: IHairFlip): IAutoMovieMotionHumanPlay {
     const { toward: side, dipDegrees, turnDegrees, tiltDegrees, liftDegrees, dip, whip, hold, settle, manner, body } = props;
-    return gesturePlay("hairFlip", handPhrase({
-      beats: [{ name: "dipped", hands: [], approach: dip }, { name: "stroke", hands: [], approach: whip, hold }],
-      retract: settle, ...(manner === undefined ? {} : { manner }),
-    }), "stroke", [
-      AutoMovieMotionHumanPose.add<string>({
-        angles: { head: [dipDegrees, 0, 0] }, start: "start", end: "stroke",
-        rise: { start: "start", end: "dipped" }, fall: { start: "dipped", end: "stroke" },
+    return gesturePlay(
+      "hairFlip",
+      handPhrase({
+        beats: [
+          { name: "dipped", hands: [], approach: dip },
+          { name: "stroke", hands: [], approach: whip, hold },
+        ],
+        retract: settle,
+        ...(manner === undefined ? {} : { manner }),
       }),
-      AutoMovieMotionHumanPose.add<string>({
-        angles: { head: [-liftDegrees, toward(side, tiltDegrees), side === "left" ? turnDegrees : -turnDegrees] },
-        start: "dipped", end: "end", rise: { start: "dipped", end: "stroke" }, fall: { start: "strokeLeave", end: "end" },
-      }),
-      ...besides({ ...body, start: "dipped", reached: "stroke", leave: "strokeLeave" }),
-    ]);
+      "stroke",
+      [
+        AutoMovieMotionHumanPose.add<string>({
+          angles: { head: [dipDegrees, 0, 0] },
+          start: "start",
+          end: "stroke",
+          rise: { start: "start", end: "dipped" },
+          fall: { start: "dipped", end: "stroke" },
+        }),
+        AutoMovieMotionHumanPose.add<string>({
+          angles: {
+            head: [
+              -liftDegrees,
+              toward(side, tiltDegrees),
+              side === "left" ? turnDegrees : -turnDegrees,
+            ],
+          },
+          start: "dipped",
+          end: "end",
+          rise: { start: "dipped", end: "stroke" },
+          fall: { start: "strokeLeave", end: "end" },
+        }),
+        ...besides({ ...body, start: "dipped", reached: "stroke", leave: "strokeLeave" }),
+      ],
+    );
   }
 
   /** The parameters of {@link hairFlip}. */
@@ -219,11 +286,25 @@ export namespace AutoMovieMotionHumanHabit {
   /** Tosses by their mood. The numbers are authored choices. */
   export const FLIPS = {
     confident: {
-      dipDegrees: 12, turnDegrees: 30, tiltDegrees: 10, liftDegrees: 8, dip: 0.25, whip: 0.28, hold: 0.35, settle: 0.5,
+      dipDegrees: 12,
+      turnDegrees: 30,
+      tiltDegrees: 10,
+      liftDegrees: 8,
+      dip: 0.25,
+      whip: 0.28,
+      hold: 0.35,
+      settle: 0.5,
       body: { face: GESTURE_FACES.sly },
     },
     impatient: {
-      dipDegrees: 8, turnDegrees: 25, tiltDegrees: 6, liftDegrees: 5, dip: 0.15, whip: 0.28, hold: 0.15, settle: 0.35,
+      dipDegrees: 8,
+      turnDegrees: 25,
+      tiltDegrees: 6,
+      liftDegrees: 5,
+      dip: 0.15,
+      whip: 0.28,
+      hold: 0.15,
+      settle: 0.35,
       body: { face: GESTURE_FACES.impatient },
     },
   } as const satisfies Record<string, Omit<IHairFlip, "toward">>;
@@ -238,25 +319,56 @@ export namespace AutoMovieMotionHumanHabit {
   export function brushHairBack(props: IBrushHair): IAutoMovieMotionHumanPlay {
     const { sides, locks = {}, beside = PLACES.besideCrown, fingers = FINGERS.combing, comb, rest, finish, approach, hold, retract, manner, body } = props;
     /** One hand goes over the middle of the head, two go beside each other. */
-    const each = (middle: AutoMovieHumanoidRegion, aside: (side: AutoMovieHumanSide) => Hand["at"], touch: true | undefined): readonly Hand[] =>
+    const each = (
+      middle: AutoMovieHumanoidRegion,
+      aside: (side: AutoMovieHumanSide) => Hand["at"],
+      touch: true | undefined,
+    ): readonly Hand[] =>
       sides.map((side) => ({
-        side, surface: "middlePad", fingers,
+        side,
+        surface: "middlePad",
+        fingers,
         ...(sides.length === 1 ? { at: site(middle), touch: true } : { at: aside(side), ...(touch === undefined ? {} : { touch }) }),
       }));
-    return gesturePlay("brushHairBack", ledPhrase({
-      beats: [
+    return gesturePlay(
+      "brushHairBack",
+      ledPhrase(
         {
-          name: "open", hands: each("forehead", (side) => site(sided("temple", side)), true),
-          ...(approach === undefined ? {} : { approach }),
+          beats: [
+            {
+              name: "open",
+              hands: each(
+                "forehead",
+                (side) => site(sided("temple", side)),
+                true,
+              ),
+              ...(approach === undefined ? {} : { approach }),
+            },
+            {
+              name: "stroke",
+              approach: comb,
+              hands: each("crown", () => beside, undefined),
+              ...(rest === undefined ? {} : { hold: rest }),
+            },
+            {
+              name: "swept",
+              approach: finish,
+              hands: each("nape", (side) => site(sided("neck", side)), true),
+              ...(hold === undefined ? {} : { hold }),
+            },
+          ],
+          ...(retract === undefined ? {} : { retract }),
+          ...(manner === undefined ? {} : { manner }),
         },
-        { name: "stroke", approach: comb, hands: each("crown", () => beside, undefined), ...(rest === undefined ? {} : { hold: rest }) },
-        {
-          name: "swept", approach: finish, hands: each("nape", (side) => site(sided("neck", side)), true),
-          ...(hold === undefined ? {} : { hold }),
-        },
-      ],
-      ...(retract === undefined ? {} : { retract }), ...(manner === undefined ? {} : { manner }),
-    }, ledFrom(sides, locks, "open", "swept")), "stroke", besides({ ...body, reached: "open", leave: hold === undefined ? "swept" : "sweptLeave" }));
+        ledFrom(sides, locks, "open", "swept"),
+      ),
+      "stroke",
+      besides({
+        ...body,
+        reached: "open",
+        leave: hold === undefined ? "swept" : "sweptLeave",
+      }),
+    );
   }
 
   /** The parameters of {@link brushHairBack}. */
@@ -304,9 +416,17 @@ export namespace AutoMovieMotionHumanHabit {
   export const BRUSHES = {
     casual: { comb: 0.45, finish: 0.4, body: { angles: { head: [-6, 0, 0] } } },
     stressed: {
-      comb: 0.4, rest: 0.9, finish: 0.5, hold: 0.6, body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.aching },
+      comb: 0.4,
+      rest: 0.9,
+      finish: 0.5,
+      hold: 0.6,
+      body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.aching },
     },
-    grooming: { comb: 0.7, finish: 0.6, body: { angles: { head: [-10, 0, 0] }, face: GESTURE_FACES.smile } },
+    grooming: {
+      comb: 0.7,
+      finish: 0.6,
+      body: { angles: { head: [-10, 0, 0] }, face: GESTURE_FACES.smile },
+    },
   } as const satisfies Record<string, Omit<IBrushHair, "sides">>;
 
   /**
@@ -322,47 +442,118 @@ export namespace AutoMovieMotionHumanHabit {
     const helper: AutoMovieHumanSide = other(hand);
     const pinched: string = parts.grips[hand];
     const root: IAutoMovieMotionFrameTarget = {
-      type: "offset", of: site(tail.region),
-      transform: { position: { x: 0, y: tail.rootMetres, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } },
+      type: "offset",
+      of: site(tail.region),
+      transform: {
+        position: { x: 0, y: tail.rootMetres, z: 0 },
+        rotation: { x: 0, y: 0, z: 0, w: 1 },
+      },
     };
     const temple = (side: AutoMovieHumanSide): Stage => ({
-      type: "goal", start: "gathered", touch: true,
-      goal: { effector: palm(side), target: site(sided("temple", side)), align: "contact" },
+      type: "goal",
+      start: "gathered",
+      touch: true,
+      goal: {
+        effector: palm(side),
+        target: site(sided("temple", side)),
+        align: "contact",
+      },
     });
-    const free = (side: AutoMovieHumanSide, place: IHandPlace, start: string, end: string): Stage => ({
-      type: "goal", start, end, goal: { effector: palm(side), target: handPlace(side, place), align: "frame" },
+    const free = (
+      side: AutoMovieHumanSide,
+      place: IHandPlace,
+      start: string,
+      end: string,
+    ): Stage => ({
+      type: "goal",
+      start,
+      end,
+      goal: {
+        effector: palm(side),
+        target: handPlace(side, place),
+        align: "frame",
+      },
     });
     const winder: IAutoMovieMotionHumanEffector = tie === undefined
       ? { type: "hand", side: hand, surface: "grip" }
       : { type: "held", prop: tie, site: pinched };
     const wound: readonly Stage[] = [
-      { type: "goal", start: "wrapping", goal: { effector: winder, target: root, align: "frame" } },
       {
-        type: "trace", effector: winder, frame: root, start: "wrapping", end: "wrapped", align: "frame",
-        path: { type: "circle", radius: tail.radius, start: 0, turns: hand === "right" ? wraps : -wraps },
+        type: "goal",
+        start: "wrapping",
+        goal: { effector: winder, target: root, align: "frame" },
+      },
+      {
+        type: "trace",
+        effector: winder,
+        frame: root,
+        start: "wrapping",
+        end: "wrapped",
+        align: "frame",
+        path: {
+          type: "circle",
+          radius: tail.radius,
+          start: 0,
+          turns: hand === "right" ? wraps : -wraps,
+        },
       },
     ];
     const tug: Stage = free(hand, tail.apart, "tugged", "tuggedLeave");
     const phases: readonly IAutoMovieMotionHumanPhases.IPhase<string>[] = [
-      { name: "prepare", length: pace.approach }, { name: "gathered", length: pace.sweep },
+      { name: "prepare", length: pace.approach },
+      { name: "gathered", length: pace.sweep },
       { name: "held", length: tie === undefined ? pace.way : pace.take },
       ...(tie === undefined ? [] : [{ name: "tieTaken", length: pace.way }]),
-      { name: "wrapping", length: { type: "paced", amount: wraps, pace: { amount: 1, seconds: pace.wrap } } },
-      { name: "wrapped", length: pace.seat }, { name: "tied", length: pace.tug }, { name: "tugged", length: pace.hold },
+      {
+        name: "wrapping",
+        length: {
+          type: "paced",
+          amount: wraps,
+          pace: { amount: 1, seconds: pace.wrap },
+        },
+      },
+      { name: "wrapped", length: pace.seat },
+      { name: "tied", length: pace.tug },
+      { name: "tugged", length: pace.hold },
       { name: "tuggedLeave", length: pace.retract },
     ];
     const winding: readonly IAutoMovieMotionHumanOperand<string>[] = tie === undefined
-      ? [AutoMovieMotionHumanReach.arm<string>({
-          side: hand, back: "end",
-          stages: [temple(hand), free(hand, tail.gather, "held", "held"), ...wound, free(hand, tail.gather, "tied", "tied"), tug],
-        })]
-      : [
-          AutoMovieMotionHumanReach.arm<string>({ side: hand, stages: [temple(hand), free(hand, tail.gather, "held", "held")] }),
-          AutoMovieMotionHumanGrip.on<string>({
-            target: { type: "site", entity: tie, site: pinched }, side: hand, start: "held", time: "tieTaken", release: "tied",
-            stages: wound, place: { via: parts.wear, target: { type: "wear", on: site(tail.region) } },
+      ? [
+          AutoMovieMotionHumanReach.arm<string>({
+            side: hand,
+            back: "end",
+            stages: [
+              temple(hand),
+              free(hand, tail.gather, "held", "held"),
+              ...wound,
+              free(hand, tail.gather, "tied", "tied"),
+              tug,
+            ],
           }),
-          AutoMovieMotionHumanReach.arm<string>({ side: hand, start: "tied", back: "end", stages: [tug] }),
+        ]
+      : [
+          AutoMovieMotionHumanReach.arm<string>({
+            side: hand,
+            stages: [temple(hand), free(hand, tail.gather, "held", "held")],
+          }),
+          AutoMovieMotionHumanGrip.on<string>({
+            target: { type: "site", entity: tie, site: pinched },
+            side: hand,
+            start: "held",
+            time: "tieTaken",
+            release: "tied",
+            stages: wound,
+            place: {
+              via: parts.wear,
+              target: { type: "wear", on: site(tail.region) },
+            },
+          }),
+          AutoMovieMotionHumanReach.arm<string>({
+            side: hand,
+            start: "tied",
+            back: "end",
+            stages: [tug],
+          }),
         ];
     return gesturePlay("tieHairUp", {
       clock: { phases, ...(manner === undefined ? {} : { manner }) },
@@ -442,7 +633,8 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** The places of the archetypes' hair tie. */
   export const HAIR_TIE = {
-    grips: { left: "stretchGripLeft", right: "stretchGripRight" }, wear: "hairWear",
+    grips: { left: "stretchGripLeft", right: "stretchGripRight" },
+    wear: "hairWear",
   } as const satisfies IHairTieParts;
 
   /** A tail of hair behind the head. */
@@ -499,27 +691,63 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** A quick tie. The numbers are authored choices. */
   export const TIE_PACE = {
-    approach: 0.5, sweep: 0.8, take: 0.6, way: 0.5, wrap: 0.45, seat: 0.3, tug: 0.25, hold: 0.2, retract: 0.6,
+    approach: 0.5,
+    sweep: 0.8,
+    take: 0.6,
+    way: 0.5,
+    wrap: 0.45,
+    seat: 0.3,
+    tug: 0.25,
+    hold: 0.2,
+    retract: 0.6,
   } as const satisfies ITiePace;
 
-  const TAILED = { fingers: { x: -0.8, y: 0.5, z: -0.2 }, palm: { x: -0.4, y: -0.2, z: 1 } } as const;
+  const TAILED = {
+    fingers: { x: -0.8, y: 0.5, z: -0.2 },
+    palm: { x: -0.4, y: -0.2, z: 1 },
+  } as const;
 
   /** Tails low on the neck, behind the head and high on it. The numbers are authored choices. */
   export const TAILS = {
     low: {
-      region: "nape", rootMetres: 0.03, radius: 0.03,
+      region: "nape",
+      rootMetres: 0.03,
+      radius: 0.03,
       gather: { from: { region: "nape" }, out: 0.25, ahead: -0.2, ...TAILED },
       apart: { from: { region: "nape" }, out: 0.5, ahead: -0.25, ...TAILED },
     },
     mid: {
-      region: "headBack", rootMetres: 0.03, radius: 0.03,
-      gather: { from: { region: "headBack" }, out: 0.25, ahead: -0.2, ...TAILED },
+      region: "headBack",
+      rootMetres: 0.03,
+      radius: 0.03,
+      gather: {
+        from: { region: "headBack" },
+        out: 0.25,
+        ahead: -0.2,
+        ...TAILED,
+      },
       apart: { from: { region: "headBack" }, out: 0.5, ahead: -0.25, ...TAILED },
     },
     high: {
-      region: "crown", rootMetres: 0.03, radius: 0.03,
-      gather: { from: { region: "crown" }, out: 0.25, up: 0.2, ahead: -0.1, fingers: { x: -0.8, y: 0.6, z: 0 }, palm: { x: -0.6, y: -0.8, z: 0.1 } },
-      apart: { from: { region: "crown" }, out: 0.5, up: 0.25, ahead: -0.1, fingers: { x: -0.8, y: 0.6, z: 0 }, palm: { x: -0.6, y: -0.8, z: 0.1 } },
+      region: "crown",
+      rootMetres: 0.03,
+      radius: 0.03,
+      gather: {
+        from: { region: "crown" },
+        out: 0.25,
+        up: 0.2,
+        ahead: -0.1,
+        fingers: { x: -0.8, y: 0.6, z: 0 },
+        palm: { x: -0.6, y: -0.8, z: 0.1 },
+      },
+      apart: {
+        from: { region: "crown" },
+        out: 0.5,
+        up: 0.25,
+        ahead: -0.1,
+        fingers: { x: -0.8, y: 0.6, z: 0 },
+        palm: { x: -0.6, y: -0.8, z: 0.1 },
+      },
     },
   } as const satisfies Record<string, ITail>;
 
@@ -581,7 +809,10 @@ export namespace AutoMovieMotionHumanHabit {
     const { glasses, parts: { bridge, temples } = GLASSES, seat } = props;
     const straight: boolean = props.type === "straightenTemples";
     return adjusted("adjustGlasses", props, {
-      name: "glasses", prop: glasses, seat, on: "noseBridge",
+      name: "glasses",
+      prop: glasses,
+      seat,
+      on: "noseBridge",
       ...(straight ? { grip: temples[props.hand], second: temples[other(props.hand)] } : { grip: bridge }),
     });
   }
@@ -601,7 +832,9 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** The places and joints of the archetypes' spectacles. */
   export const GLASSES = {
-    bridge: "hold", rims: { left: "rimLeft", right: "rimRight" }, temples: { left: "templeLeft", right: "templeRight" },
+    bridge: "hold",
+    rims: { left: "rimLeft", right: "rimRight" },
+    temples: { left: "templeLeft", right: "templeRight" },
     hinges: { left: "leftHinge", right: "rightHinge" },
   } as const satisfies IGlassesParts;
 
@@ -689,15 +922,54 @@ export namespace AutoMovieMotionHumanHabit {
     ponder: { angles: { head: [-2, 5, 0] }, face: GESTURE_FACES.thoughtful },
   } as const satisfies Record<string, besides.IBody>;
 
+  /**
+   * Pull a hat down, tilt it back or press it on with both hands.
+   *
+   * @param props What is done, the hat, its new seat and the times.
+   * @returns The play. The brim is held at `hatTaken` and let go at `hatPlaced`.
+   */
+  export function adjustHat(props: IHat): IAutoMovieMotionHumanPlay {
+    const { type, hat, brim = HAT_BRIM, hand, seat } = props;
+    return adjusted("adjustHat", props, {
+      name: "hat",
+      prop: hat,
+      seat,
+      on: "crown",
+      ...(type === "seatSnug" ? { grip: brim[hand], second: brim[other(hand)] } : { grip: brim.front }),
+    });
+  }
+
   function chewed(props: IChewGlasses): IAutoMovieMotionHumanPlay {
     const { glasses, tip, hand, move, hold, withdraw, body, manner } = props;
     return workPlay({
-      name: "adjustGlasses", decisive: "chewed", ...(manner === undefined ? {} : { manner }),
+      name: "adjustGlasses",
+      decisive: "chewed",
+      ...(manner === undefined ? {} : { manner }),
       beats: [
-        handledBeat({
-          name: "glasses", prop: glasses, hand, start: { type: "held" }, back: withdraw,
-          stops: [{ name: "chewed", seconds: move, hold, move: { type: "at", site: tip, target: site("mouth"), align: "contact" } }],
-        }, "start", "end"),
+        handledBeat(
+          {
+            name: "glasses",
+            prop: glasses,
+            hand,
+            start: { type: "held" },
+            back: withdraw,
+            stops: [
+              {
+                name: "chewed",
+                seconds: move,
+                hold,
+                move: {
+                  type: "at",
+                  site: tip,
+                  target: site("mouth"),
+                  align: "contact",
+                },
+              },
+            ],
+          },
+          "start",
+          "end",
+        ),
         beside({ ...body, reached: "chewed", leave: "chewedLeft" }),
       ],
     });
@@ -708,55 +980,83 @@ export namespace AutoMovieMotionHumanHabit {
       glasses, parts: { bridge, rims, temples, hinges } = GLASSES, hand, cleared, lowered, foldDegrees, first = "left", pace, body, manner,
     } = props;
     const folder: AutoMovieHumanSide = other(hand);
-    const at = (target: IAutoMovieMotionFrameTarget): handledBeat.IAt => ({ type: "at", site: bridge, target });
-    const fold = (side: AutoMovieHumanSide, n: number, from: string, after: string): readonly IAutoMovieMotionHumanOperand<string>[] => [
+    const at = (target: IAutoMovieMotionFrameTarget): handledBeat.IAt => ({
+      type: "at",
+      site: bridge,
+      target,
+    });
+    const fold = (
+      side: AutoMovieHumanSide,
+      n: number,
+      from: string,
+      after: string,
+    ): readonly IAutoMovieMotionHumanOperand<string>[] => [
       AutoMovieMotionHumanMechanism.drive<string>({
-        prop: glasses, articulation: hinges[side],
-        keys: [{ time: `temple${n}`, travel: 0, stop: true }, { time: `folded${n}`, travel: foldDegrees, stop: true }],
+        prop: glasses,
+        articulation: hinges[side],
+        keys: [
+          { time: `temple${n}`, travel: 0, stop: true },
+          { time: `folded${n}`, travel: foldDegrees, stop: true },
+        ],
       }),
       AutoMovieMotionHumanGrip.on<string>({
-        target: { type: "site", entity: glasses, site: temples[side] }, side: folder, start: from, time: `temple${n}`,
-        release: `folded${n}`, take: false, ...(after === "end" ? { back: after } : {}),
+        target: { type: "site", entity: glasses, site: temples[side] },
+        side: folder,
+        start: from,
+        time: `temple${n}`,
+        release: `folded${n}`,
+        take: false,
+        ...(after === "end" ? { back: after } : {}),
       }),
     ];
     return workPlay({
-      name: "adjustGlasses", decisive: "folded2", ...(manner === undefined ? {} : { manner }),
+      name: "adjustGlasses",
+      decisive: "folded2",
+      ...(manner === undefined ? {} : { manner }),
       beats: [
-        handledBeat({
-          name: "glasses", prop: glasses, hand, start: { type: "taken", grip: rims[hand], reach: pace.reach },
-          stops: [
-            { name: "cleared", seconds: pace.clear, move: at(cleared) },
-            {
-              name: "lowered", seconds: pace.lower, hold: pace.grasp, move: at(lowered),
-              within: [
-                { name: "temple1", length: pace.fold }, { name: "folded1", length: pace.grasp },
-                { name: "temple2", length: pace.fold }, { name: "folded2", length: pace.withdraw },
-              ],
-            },
+        handledBeat(
+          {
+            name: "glasses",
+            prop: glasses,
+            hand,
+            start: { type: "taken", grip: rims[hand], reach: pace.reach },
+            stops: [
+              { name: "cleared", seconds: pace.clear, move: at(cleared) },
+              {
+                name: "lowered",
+                seconds: pace.lower,
+                hold: pace.grasp,
+                move: at(lowered),
+                within: [
+                  { name: "temple1", length: pace.fold },
+                  { name: "folded1", length: pace.grasp },
+                  { name: "temple2", length: pace.fold },
+                  { name: "folded2", length: pace.withdraw },
+                ],
+              },
+            ],
+          },
+          "start",
+          "end",
+        ),
+        {
+          phases: [],
+          operations: [
+            ...fold(first, 1, "lowered", "folded1"),
+            ...fold(other(first), 2, "folded1", "end"),
           ],
-        }, "start", "end"),
-        { phases: [], operations: [...fold(first, 1, "lowered", "folded1"), ...fold(other(first), 2, "folded1", "end")] },
+        },
         beside({ ...body, reached: "glassesTaken", leave: "folded2" }),
       ],
     });
   }
 
-  /**
-   * Pull a hat down, tilt it back or press it on with both hands.
-   *
-   * @param props What is done, the hat, its new seat and the times.
-   * @returns The play. The brim is held at `hatTaken` and let go at `hatPlaced`.
-   */
-  export function adjustHat(props: IHat): IAutoMovieMotionHumanPlay {
-    const { type, hat, brim = HAT_BRIM, hand, seat } = props;
-    return adjusted("adjustHat", props, {
-      name: "hat", prop: hat, seat, on: "crown",
-      ...(type === "seatSnug" ? { grip: brim[hand], second: brim[other(hand)] } : { grip: brim.front }),
-    });
-  }
-
   /** The places of the archetypes' hat where a hand takes its brim: before the face and on each side. */
-  export const HAT_BRIM = { front: "frontBrim", left: "leftBrim", right: "hold" } as const satisfies IHat["brim"];
+  export const HAT_BRIM = {
+    front: "frontBrim",
+    left: "leftBrim",
+    right: "hold",
+  } as const satisfies IHat["brim"];
 
   /** The parameters of {@link adjustHat}. */
   export interface IHat extends IAdjusted {
@@ -842,17 +1142,36 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   /** The places and the joint of the archetypes' necktie. */
-  export const NECKTIE = { slide: "knotDrop", knot: "knot", blade: "narrowBlade" } as const satisfies INecktieParts;
+  export const NECKTIE = {
+    slide: "knotDrop",
+    knot: "knot",
+    blade: "narrowBlade",
+  } as const satisfies INecktieParts;
 
   /** Ways of a knot. The numbers are authored choices. */
   export const KNOTS = {
-    tighten: { slides: [{ metres: "rest", seconds: 0.6 }], steady: true, settle: 0.2, body: { angles: { head: [-6, 0, 0] } } },
+    tighten: {
+      slides: [{ metres: "rest", seconds: 0.6 }],
+      steady: true,
+      settle: 0.2,
+      body: { angles: { head: [-6, 0, 0] } },
+    },
     loosen: {
-      slides: [{ metres: 0.02, seconds: 0.25 }, { metres: 0.015, seconds: 0.2 }, { metres: 0.045, seconds: 0.35 }], settle: 0.2,
+      slides: [
+        { metres: 0.02, seconds: 0.25 },
+        { metres: 0.015, seconds: 0.2 },
+        { metres: 0.045, seconds: 0.35 },
+      ],
+      settle: 0.2,
       body: { angles: { head: [-8, 6, 0] }, face: GESTURE_FACES.exasperated },
     },
     straighten: {
-      slides: [{ metres: 0.006, seconds: 0.2 }, { metres: 0, seconds: 0.25 }], settle: 0.15, body: { angles: { head: [-4, 0, 0] } },
+      slides: [
+        { metres: 0.006, seconds: 0.2 },
+        { metres: 0, seconds: 0.25 },
+      ],
+      settle: 0.15,
+      body: { angles: { head: [-4, 0, 0] } },
     },
   } as const satisfies Record<string, Pick<ITie, "slides" | "steady" | "settle" | "body">>;
 
@@ -864,12 +1183,33 @@ export namespace AutoMovieMotionHumanHabit {
    *   `tug2` and so on.
    */
   export function tugCollar(props: ITugCollar): IAutoMovieMotionHumanPlay {
-    const { side, collar = site("throat"), fingers = FINGERS.hooked, pullMetres, tiltDegrees, repeat, body } = props;
-    return handGesture("tugCollar", {
-      ...props, body: { ...body, angles: { ...body?.angles, head: [0, toward(other(side), tiltDegrees), 0] } },
-    }, [{
-      side, surface: "indexPad", fingers, at: off(collar, 0), to: off(collar, pullMetres), events: "tug",
-    }], repeat);
+    const { side, collar = site(
+      "throat",
+    ), fingers = FINGERS.hooked, pullMetres, tiltDegrees, repeat, body } = props;
+    return handGesture(
+      "tugCollar",
+      {
+        ...props,
+        body: {
+          ...body,
+          angles: {
+            ...body?.angles,
+            head: [0, toward(other(side), tiltDegrees), 0],
+          },
+        },
+      },
+      [
+        {
+          side,
+          surface: "indexPad",
+          fingers,
+          at: off(collar, 0),
+          to: off(collar, pullMetres),
+          events: "tug",
+        },
+      ],
+      repeat,
+    );
   }
 
   /** The parameters of {@link tugCollar}. */
@@ -897,7 +1237,10 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** A collar that is too warm or too tight. The numbers are authored choices. */
   export const COLLAR_TUG = {
-    pullMetres: 0.025, tiltDegrees: 8, repeat: { count: 2, cycle: 0.5 }, body: { face: GESTURE_FACES.sheepish },
+    pullMetres: 0.025,
+    tiltDegrees: 8,
+    repeat: { count: 2, cycle: 0.5 },
+    body: { face: GESTURE_FACES.sheepish },
   } as const satisfies Omit<ITugCollar, "side">;
 
   /**
@@ -910,12 +1253,30 @@ export namespace AutoMovieMotionHumanHabit {
   export function adjustLapels(props: ILapels): IAutoMovieMotionHumanPlay {
     const { lapels, downMetres, closer } = props;
     const at = (side: AutoMovieHumanSide): IHandPlace => ({
-      from: lapels === undefined ? { side: "chest" } : { frame: lapels[side] }, ahead: 0.1,
-      fingers: { x: -0.7, y: 0.6, z: 0.2 }, palm: { x: 0, y: -0.2, z: -1 },
+      from: lapels === undefined ? { side: "chest" } : { frame: lapels[side] },
+      ahead: 0.1,
+      fingers: { x: -0.7, y: 0.6, z: 0.2 },
+      palm: { x: 0, y: -0.2, z: -1 },
     });
-    return twoStepGesture("adjustLapels", props,
-      SIDES.map((side): Hand => ({ side, surface: "grip", fingers: PINCHING, at: at(side) })),
-      SIDES.map((side): Hand => ({ side, surface: "grip", at: { ...at(side), upMetres: -downMetres, outMetres: -closer } })));
+    return twoStepGesture(
+      "adjustLapels",
+      props,
+      SIDES.map(
+        (side): Hand => ({
+          side,
+          surface: "grip",
+          fingers: PINCHING,
+          at: at(side),
+        }),
+      ),
+      SIDES.map(
+        (side): Hand => ({
+          side,
+          surface: "grip",
+          at: { ...at(side), upMetres: -downMetres, outMetres: -closer },
+        }),
+      ),
+    );
   }
 
   /** The parameters of {@link adjustLapels}. */
@@ -930,7 +1291,11 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Ready to be seen. The numbers are authored choices. */
   export const LAPEL_TUG = {
-    downMetres: 0.03, closer: 0.015, rest: 0.1, move: 0.25, hold: 0.3,
+    downMetres: 0.03,
+    closer: 0.015,
+    rest: 0.1,
+    move: 0.25,
+    hold: 0.3,
     body: { angles: { head: [-6, 0, 0] }, face: GESTURE_FACES.determined },
   } as const satisfies ILapels;
 
@@ -945,20 +1310,57 @@ export namespace AutoMovieMotionHumanHabit {
   export function adjustScarf(props: IScarf): IAutoMovieMotionHumanPlay {
     if (props.type === "wrapTighter") {
       const { side, tail } = props;
-      return twoStepGesture("adjustScarf", props,
-        [{ side, surface: "grip", fingers: "fist", at: { from: tail === undefined ? { side: "chest" } : { frame: tail }, ahead: 0.25, ...GRASPING } }],
-        [{
-          side, surface: "grip",
-          at: { from: { region: sided("shoulder", other(side)) }, up: 0.35, ahead: -0.05, fingers: { x: -0.8, y: 0.2, z: -0.6 }, palm: { x: 0, y: -1, z: 0 } },
-        }]);
+      return twoStepGesture(
+        "adjustScarf",
+        props,
+        [
+          {
+            side,
+            surface: "grip",
+            fingers: "fist",
+            at: {
+              from: tail === undefined ? { side: "chest" } : { frame: tail },
+              ahead: 0.25,
+              ...GRASPING,
+            },
+          },
+        ],
+        [
+          {
+            side,
+            surface: "grip",
+            at: {
+              from: { region: sided("shoulder", other(side)) },
+              up: 0.35,
+              ahead: -0.05,
+              fingers: { x: -0.8, y: 0.2, z: -0.6 },
+              palm: { x: 0, y: -1, z: 0 },
+            },
+          },
+        ],
+      );
     }
     const { loop, dropMetres } = props;
     const at: IHandPlace = {
-      from: loop === undefined ? { region: "throat" } : { frame: loop }, out: 0.3, ahead: 0.25, ...GRASPING,
+      from: loop === undefined ? { region: "throat" } : { frame: loop },
+      out: 0.3,
+      ahead: 0.25,
+      ...GRASPING,
     };
-    return twoStepGesture("adjustScarf", props,
-      SIDES.map((side): Hand => ({ side, surface: "grip", fingers: PINCHING, at })),
-      SIDES.map((side): Hand => ({ side, surface: "grip", at: { ...at, upMetres: -dropMetres } })));
+    return twoStepGesture(
+      "adjustScarf",
+      props,
+      SIDES.map(
+        (side): Hand => ({ side, surface: "grip", fingers: PINCHING, at }),
+      ),
+      SIDES.map(
+        (side): Hand => ({
+          side,
+          surface: "grip",
+          at: { ...at, upMetres: -dropMetres },
+        }),
+      ),
+    );
   }
 
   /** The parameters of {@link adjustScarf}. */
@@ -989,10 +1391,26 @@ export namespace AutoMovieMotionHumanHabit {
   /** Against the cold, or indoors. The numbers are authored choices. */
   export const SCARVES = {
     wrapTighter: {
-      type: "wrapTighter", rest: 0.1, move: 0.55, hold: 0.15,
-      body: { angles: { head: [6, 0, 0], leftShoulder: [0, 6, 0], rightShoulder: [0, 6, 0] } },
+      type: "wrapTighter",
+      rest: 0.1,
+      move: 0.55,
+      hold: 0.15,
+      body: {
+        angles: {
+          head: [6, 0, 0],
+          leftShoulder: [0, 6, 0],
+          rightShoulder: [0, 6, 0],
+        },
+      },
     },
-    loosen: { type: "loosen", dropMetres: 0.08, rest: 0.1, move: 0.4, hold: 0.15, body: { angles: { head: [-6, 0, 0] } } },
+    loosen: {
+      type: "loosen",
+      dropMetres: 0.08,
+      rest: 0.1,
+      move: 0.4,
+      hold: 0.15,
+      body: { angles: { head: [-6, 0, 0] } },
+    },
   } as const;
 
   /**
@@ -1006,15 +1424,29 @@ export namespace AutoMovieMotionHumanHabit {
     const { ring, parts: { turn, bands } = RING, wears, turns, degrees, pace, shown, body, manner } = props;
     const hand: AutoMovieHumanSide = other(wears);
     return workPlay({
-      name: "twistRing", decisive: "turned1", ...(manner === undefined ? {} : { manner }),
+      name: "twistRing",
+      decisive: "turned1",
+      ...(manner === undefined ? {} : { manner }),
       beats: [
-        drivenBeat({
-          name: "ring", prop: ring, articulation: turn, handle: bands[hand], hand,
-          reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
-          travels: Array.from({ length: turns }, (_, i) => ({
-            name: `turned${i + 1}`, travel: i % 2 === 0 ? degrees : 0, seconds: pace.turn,
-          })),
-        }, "start", "end"),
+        drivenBeat(
+          {
+            name: "ring",
+            prop: ring,
+            articulation: turn,
+            handle: bands[hand],
+            hand,
+            reach: pace.reach,
+            settle: pace.settle,
+            withdraw: pace.withdraw,
+            travels: Array.from({ length: turns }, (_, i) => ({
+              name: `turned${i + 1}`,
+              travel: i % 2 === 0 ? degrees : 0,
+              seconds: pace.turn,
+            })),
+          },
+          "start",
+          "end",
+        ),
         shownHand(wears, shown, "ringHeld", "ringLeft"),
         beside({ ...body, reached: "ringHeld", leave: "ringLeft" }),
       ],
@@ -1062,11 +1494,18 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   /** The places and the joint of the archetypes' finger ring. */
-  export const RING = { turn: "spin", bands: { left: "bandLeft", right: "bandRight" } } as const satisfies IRingParts;
+  export const RING = {
+    turn: "spin",
+    bands: { left: "bandLeft", right: "bandRight" },
+  } as const satisfies IRingParts;
 
   /** A hand before the waist with its back up. The numbers are authored choices. */
   export const AT_WAIST = {
-    out: 0.15, up: -0.55, ahead: 0.85, fingers: { x: -0.9, y: 0, z: 0.4 }, palm: { x: 0, y: -1, z: -0.1 },
+    out: 0.15,
+    up: -0.55,
+    ahead: 0.85,
+    fingers: { x: -0.9, y: 0, z: 0.4 },
+    palm: { x: 0, y: -1, z: -0.1 },
   } as const satisfies IHandPlace;
 
   /**
@@ -1080,16 +1519,31 @@ export namespace AutoMovieMotionHumanHabit {
   export function adjustWatch(props: IWatch): IAutoMovieMotionHumanPlay {
     const { wears, shown, body, manner } = props;
     const hand: AutoMovieHumanSide = other(wears);
-    const shared = { name: "adjustWatch", ...(manner === undefined ? {} : { manner }) };
+    const shared = {
+      name: "adjustWatch",
+      ...(manner === undefined ? {} : { manner }),
+    };
     if (props.type === "nudgeCase") {
       const { watch, grip = "hold", seat, pace } = props;
       return workPlay({
-        ...shared, decisive: "watchPlaced",
+        ...shared,
+        decisive: "watchPlaced",
         beats: [
-          wornBeat({
-            name: "watch", prop: watch, hand, grip, on: sided("wrist", wears), seat,
-            reach: pace.reach, seconds: pace.move, withdraw: pace.withdraw,
-          }, "start", "end"),
+          wornBeat(
+            {
+              name: "watch",
+              prop: watch,
+              hand,
+              grip,
+              on: sided("wrist", wears),
+              seat,
+              reach: pace.reach,
+              seconds: pace.move,
+              withdraw: pace.withdraw,
+            },
+            "start",
+            "end",
+          ),
           shownHand(wears, shown, "watchTaken", "watchPlaced"),
           beside({ ...body, reached: "watchTaken", leave: "watchPlaced" }),
         ],
@@ -1097,15 +1551,28 @@ export namespace AutoMovieMotionHumanHabit {
     }
     const { watch, crown: { turn, pinch } = CROWN, turns, degrees, pace } = props;
     return workPlay({
-      ...shared, decisive: "wound1",
+      ...shared,
+      decisive: "wound1",
       beats: [
-        drivenBeat({
-          name: "crown", prop: watch, articulation: turn, handle: pinch, hand,
-          reach: pace.reach, settle: pace.settle, withdraw: pace.withdraw,
-          travels: Array.from({ length: turns }, (_, i) => ({
-            name: `wound${i + 1}`, travel: i % 2 === 0 ? degrees : 0, seconds: pace.turn,
-          })),
-        }, "start", "end"),
+        drivenBeat(
+          {
+            name: "crown",
+            prop: watch,
+            articulation: turn,
+            handle: pinch,
+            hand,
+            reach: pace.reach,
+            settle: pace.settle,
+            withdraw: pace.withdraw,
+            travels: Array.from({ length: turns }, (_, i) => ({
+              name: `wound${i + 1}`,
+              travel: i % 2 === 0 ? degrees : 0,
+              seconds: pace.turn,
+            })),
+          },
+          "start",
+          "end",
+        ),
         shownHand(wears, shown, "crownHeld", "crownLeft"),
         beside({ ...body, reached: "crownHeld", leave: "crownLeft" }),
       ],
@@ -1113,7 +1580,10 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   /** The joint and the place of the crown of the archetypes' watch. */
-  export const CROWN = { turn: "crown", pinch: "crownPinch" } as const satisfies IWindWatch["crown"];
+  export const CROWN = {
+    turn: "crown",
+    pinch: "crownPinch",
+  } as const satisfies IWindWatch["crown"];
 
   /** The parameters of {@link adjustWatch}. */
   export type IWatch = INudgeWatch | IWindWatch;
@@ -1177,13 +1647,35 @@ export namespace AutoMovieMotionHumanHabit {
    * @returns The play. The fingers are on the pendant at `stroke` and farthest along the
    *   chain at `slid1`, `slid2` and so on.
    */
-  export function fidgetNecklace(props: IFidgetNecklace): IAutoMovieMotionHumanPlay {
+  export function fidgetNecklace(
+    props: IFidgetNecklace,
+  ): IAutoMovieMotionHumanPlay {
     const { side, pendant = site("sternum"), slideMetres, repeat } = props;
     const along: number = side === "left" ? slideMetres : -slideMetres;
-    return handGesture("fidgetNecklace", props, [{
-      side, surface: "indexPad", fingers: PINCHING, touch: true, touchTo: true, at: pendant, events: "slid",
-      to: { type: "offset", of: pendant, transform: { position: { x: along, y: 0, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-    }], repeat);
+    return handGesture(
+      "fidgetNecklace",
+      props,
+      [
+        {
+          side,
+          surface: "indexPad",
+          fingers: PINCHING,
+          touch: true,
+          touchTo: true,
+          at: pendant,
+          events: "slid",
+          to: {
+            type: "offset",
+            of: pendant,
+            transform: {
+              position: { x: along, y: 0, z: 0 },
+              rotation: { x: 0, y: 0, z: 0, w: 1 },
+            },
+          },
+        },
+      ],
+      repeat,
+    );
   }
 
   /** The parameters of {@link fidgetNecklace}. */
@@ -1201,7 +1693,9 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Somewhere else in thought. The numbers are authored choices. */
   export const NECKLACE_FIDGET = {
-    slideMetres: 0.03, repeat: { count: 3, cycle: 0.8 }, body: { angles: { head: [6, 4, 0] }, face: GESTURE_FACES.thoughtful },
+    slideMetres: 0.03,
+    repeat: { count: 3, cycle: 0.8 },
+    body: { angles: { head: [6, 4, 0] }, face: GESTURE_FACES.thoughtful },
   } as const satisfies Omit<IFidgetNecklace, "side">;
 
   // ----------------------------------------------------------------- clothes
@@ -1213,10 +1707,15 @@ export namespace AutoMovieMotionHumanHabit {
    * @returns The play. For each arm the cuff is held at `leftHeld` or `rightHeld`, and its
    *   folds end at `leftFold1`, `leftFold2` and so on.
    */
-  export function rollUpSleeves(props: IRollSleeves): IAutoMovieMotionHumanPlay {
+  export function rollUpSleeves(
+    props: IRollSleeves,
+  ): IAutoMovieMotionHumanPlay {
     const { sides, folds, shown = PLACES.forearmShown, approach, fold, regrip, retract, glance, manner, body } = props;
     const last: string = `${sides[sides.length - 1]!}Fold${folds.length}`;
-    const cuff = (arm: AutoMovieHumanSide, share: number): IAutoMovieMotionFrameTarget =>
+    const cuff = (
+      arm: AutoMovieHumanSide,
+      share: number,
+    ): IAutoMovieMotionFrameTarget =>
       ({ type: "segment", link: `${arm}LowerArm`, share, face: "front" });
     return gesturePlay("rollUpSleeves", handPhrase({
       beats: sides.flatMap((arm, i): readonly Beat[] => [
@@ -1303,8 +1802,15 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Ready to work. The numbers are authored choices. */
   export const SLEEVES = {
-    folds: [{ from: 0.95, to: 0.7 }, { from: 0.7, to: 0.4 }], fold: 0.5, regrip: 0.3, retract: 0.5,
-    body: { angles: { head: [14, 0, 0] } }, glance: { face: GESTURE_FACES.determined },
+    folds: [
+      { from: 0.95, to: 0.7 },
+      { from: 0.7, to: 0.4 },
+    ],
+    fold: 0.5,
+    regrip: 0.3,
+    retract: 0.5,
+    body: { angles: { head: [14, 0, 0] } },
+    glance: { face: GESTURE_FACES.determined },
   } as const satisfies Omit<IRollSleeves, "sides" | "approach">;
 
   /**
@@ -1319,8 +1825,15 @@ export namespace AutoMovieMotionHumanHabit {
       edges, collar, over = "right", outer = PLACES.coatOver, inner = PLACES.coatUnder, approach, move, hold, retract, stays, manner, body,
     } = props;
     const taken = (side: AutoMovieHumanSide): Hand => ({
-      side, surface: "grip", fingers: "fist",
-      at: { from: edges === undefined ? { side: "chest" } : { frame: edges[side] }, up: -0.2, ahead: 0.2, ...GRASPING },
+      side,
+      surface: "grip",
+      fingers: "fist",
+      at: {
+        from: edges === undefined ? { side: "chest" } : { frame: edges[side] },
+        up: -0.2,
+        ahead: 0.2,
+        ...GRASPING,
+      },
     });
     return gesturePlay("pullCoatClosed", handPhrase({
       beats: [
@@ -1402,15 +1915,32 @@ export namespace AutoMovieMotionHumanHabit {
   /** Cold, in a wind or not. The numbers are authored choices. */
   export const COATS = {
     huddle: {
-      move: 0.4, hold: 1.2, retract: 0.6,
+      move: 0.4,
+      hold: 1.2,
+      retract: 0.6,
       body: {
-        angles: { head: [10, 0, 0], leftShoulder: [0, 10, 0], rightShoulder: [0, 10, 0] }, lean: 5, face: GESTURE_FACES.squinting,
+        angles: {
+          head: [10, 0, 0],
+          leftShoulder: [0, 10, 0],
+          rightShoulder: [0, 10, 0],
+        },
+        lean: 5,
+        face: GESTURE_FACES.squinting,
       },
     },
     popCollar: {
-      collar: { lift: 0.3, leave: 0.35 }, move: 0.4, hold: 1.2, retract: 0.6,
+      collar: { lift: 0.3, leave: 0.35 },
+      move: 0.4,
+      hold: 1.2,
+      retract: 0.6,
       body: {
-        angles: { head: [8, 0, 0], leftShoulder: [0, 10, 0], rightShoulder: [0, 10, 0] }, lean: 5, face: GESTURE_FACES.squinting,
+        angles: {
+          head: [8, 0, 0],
+          leftShoulder: [0, 10, 0],
+          rightShoulder: [0, 10, 0],
+        },
+        lean: 5,
+        face: GESTURE_FACES.squinting,
       },
     },
   } as const satisfies Record<string, Omit<ICoat, "approach">>;
@@ -1425,12 +1955,23 @@ export namespace AutoMovieMotionHumanHabit {
   export function dustOffClothes(props: IDust): IAutoMovieMotionHumanPlay {
     const { side, places, repeat, approach, between, retract, manner, body } = props;
     const last: string = `${places[places.length - 1]!}End`;
-    return gesturePlay("dustOffClothes", handPhrase({
-      beats: places.map((name, i): Beat => ({
-        name, repeat, approach: i === 0 ? approach : between, hands: brushed(name, side),
-      })),
-      retract, ...(manner === undefined ? {} : { manner }),
-    }), places[0]!, besides({ ...body, reached: places[0]!, leave: last }));
+    return gesturePlay(
+      "dustOffClothes",
+      handPhrase({
+        beats: places.map(
+          (name, i): Beat => ({
+            name,
+            repeat,
+            approach: i === 0 ? approach : between,
+            hands: brushed(name, side),
+          }),
+        ),
+        retract,
+        ...(manner === undefined ? {} : { manner }),
+      }),
+      places[0]!,
+      besides({ ...body, reached: places[0]!, leave: last }),
+    );
   }
 
   /** The parameters of {@link dustOffClothes}. */
@@ -1475,38 +2016,40 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Dust and pride. The numbers are authored choices. */
   export const DUSTING = {
-    shoulder: { places: ["shoulder"], repeat: { count: 2, cycle: 0.4 }, between: 0.3, retract: 0.4 },
+    shoulder: {
+      places: ["shoulder"],
+      repeat: { count: 2, cycle: 0.4 },
+      between: 0.3,
+      retract: 0.4,
+    },
     smugShoulder: {
-      places: ["shoulder"], repeat: { count: 2, cycle: 0.5 }, between: 0.3, retract: 0.5,
+      places: ["shoulder"],
+      repeat: { count: 2, cycle: 0.5 },
+      between: 0.3,
+      retract: 0.5,
       body: { angles: { head: [-5, 0, 0] }, face: GESTURE_FACES.sly },
     },
     frontAndThighs: {
-      places: ["front", "thighs"], repeat: { count: 2, cycle: 0.45 }, between: 0.35, retract: 0.4, body: { lean: 12, angles: { head: [15, 0, 0] } },
+      places: ["front", "thighs"],
+      repeat: { count: 2, cycle: 0.45 },
+      between: 0.35,
+      retract: 0.4,
+      body: { lean: 12, angles: { head: [15, 0, 0] } },
     },
-    seat: { places: ["seat"], repeat: { count: 3, cycle: 0.35 }, between: 0.3, retract: 0.4 },
+    seat: {
+      places: ["seat"],
+      repeat: { count: 3, cycle: 0.35 },
+      between: 0.3,
+      retract: 0.4,
+    },
     full: {
-      places: ["front", "thighs", "seat"], repeat: { count: 2, cycle: 0.45 }, between: 0.4, retract: 0.4, body: { lean: 8, angles: { head: [12, 0, 0] } },
+      places: ["front", "thighs", "seat"],
+      repeat: { count: 2, cycle: 0.45 },
+      between: 0.4,
+      retract: 0.4,
+      body: { lean: 8, angles: { head: [12, 0, 0] } },
     },
   } as const satisfies Record<string, Omit<IDust, "side" | "approach">>;
-
-  function brushed(place: DustPlace, side: AutoMovieHumanSide): readonly Hand[] {
-    const both = (at: "chest" | "hip" | "thighFront", to: "ribs" | "thighFront" | "knee"): readonly Hand[] => SIDES.map((hand) => ({
-      side: hand, fingers: "eased", touch: true, at: site(sided(at, hand)), touchTo: true, to: site(sided(to, hand)),
-    }));
-    switch (place) {
-      case "shoulder":
-        return [{
-          side, surface: "middlePad", fingers: "eased", touch: true, at: site(sided("shoulder", other(side))),
-          touchTo: true, to: site(sided("upperArm", other(side))),
-        }];
-      case "front":
-        return both("chest", "ribs");
-      case "thighs":
-        return both("hip", "thighFront");
-      case "seat":
-        return SIDES.map((hand) => ({ side: hand, fingers: "eased", at: PLACES.behindSeat, to: PLACES.belowSeat }));
-    }
-  }
 
   /**
    * Put the hands into the pockets.
@@ -1517,7 +2060,11 @@ export namespace AutoMovieMotionHumanHabit {
    */
   export function handsInPockets(props: IPockets): IAutoMovieMotionHumanPlay {
     const { sides, pocket, fingers, rummage, approach, move, hold, retract, stays, manner, body } = props;
-    const place = (at: IHandPlace): readonly Hand[] => sides.map((side) => ({ side, fingers, at }));
+    const place = (at: IHandPlace): readonly Hand[] => sides.map((side) => ({
+      side,
+      fingers,
+      at,
+    }));
     return gesturePlay("handsInPockets", handPhrase({
       beats: [
         { name: "open", approach, hands: place(pocket.over) },
@@ -1598,19 +2145,85 @@ export namespace AutoMovieMotionHumanHabit {
    * @param props The hands, the pocket and the times.
    * @returns The play. The hands are clear at `stroke`.
    */
-  export function handsOutOfPockets(props: IOutOfPockets): IAutoMovieMotionHumanPlay {
+  export function handsOutOfPockets(
+    props: IOutOfPockets,
+  ): IAutoMovieMotionHumanPlay {
     const { sides, pocket, move, retract, manner, body } = props;
-    return gesturePlay("handsOutOfPockets", handPhrase({
-      beats: [{ name: "stroke", approach: move, hands: sides.map((side) => ({ side, fingers: "eased", at: pocket.over })) }],
-      retract, ...(manner === undefined ? {} : { manner }),
-    }), "stroke", besides({ ...body, reached: "stroke", leave: "stroke" }));
+    return gesturePlay(
+      "handsOutOfPockets",
+      handPhrase({
+        beats: [
+          {
+            name: "stroke",
+            approach: move,
+            hands: sides.map((side) => ({
+              side,
+              fingers: "eased",
+              at: pocket.over,
+            })),
+          },
+        ],
+        retract,
+        ...(manner === undefined ? {} : { manner }),
+      }),
+      "stroke",
+      besides({ ...body, reached: "stroke", leave: "stroke" }),
+    );
   }
 
   /** The parameters of {@link handsOutOfPockets}. */
   export type IOutOfPockets = Pick<IPockets, "sides" | "pocket" | "move" | "retract" | "manner" | "body">;
 
-  const DOWN_IN = { fingers: { x: -0.15, y: -1, z: 0.15 }, palm: { x: -1, y: 0.1, z: 0 } } as const;
-  const ACROSS_IN = { fingers: { x: -0.9, y: -0.35, z: -0.1 }, palm: { x: 0, y: 0, z: -1 } } as const;
+  function brushed(
+    place: DustPlace,
+    side: AutoMovieHumanSide,
+  ): readonly Hand[] {
+    const both = (
+      at: "chest" | "hip" | "thighFront",
+      to: "ribs" | "thighFront" | "knee",
+    ): readonly Hand[] => SIDES.map((hand) => ({
+      side: hand,
+      fingers: "eased",
+      touch: true,
+      at: site(sided(at, hand)),
+      touchTo: true,
+      to: site(sided(to, hand)),
+    }));
+    switch (place) {
+      case "shoulder":
+        return [
+          {
+            side,
+            surface: "middlePad",
+            fingers: "eased",
+            touch: true,
+            at: site(sided("shoulder", other(side))),
+            touchTo: true,
+            to: site(sided("upperArm", other(side))),
+          },
+        ];
+      case "front":
+        return both("chest", "ribs");
+      case "thighs":
+        return both("hip", "thighFront");
+      case "seat":
+        return SIDES.map((hand) => ({
+          side: hand,
+          fingers: "eased",
+          at: PLACES.behindSeat,
+          to: PLACES.belowSeat,
+        }));
+    }
+  }
+
+  const DOWN_IN = {
+    fingers: { x: -0.15, y: -1, z: 0.15 },
+    palm: { x: -1, y: 0.1, z: 0 },
+  } as const;
+  const ACROSS_IN = {
+    fingers: { x: -0.9, y: -0.35, z: -0.1 },
+    palm: { x: 0, y: 0, z: -1 },
+  } as const;
 
   /** Ways into the usual pockets of the performer's own body. The numbers are authored choices. */
   export const POCKETS = {
@@ -1619,16 +2232,48 @@ export namespace AutoMovieMotionHumanHabit {
       inside: { from: { side: "pocketFront" }, out: 0.2, up: -0.1, ...DOWN_IN },
     },
     trouserBack: {
-      over: { from: { region: "seat" }, out: 0.6, up: 0.45, ahead: -0.15, fingers: { x: -0.1, y: -1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
-      inside: { from: { region: "seat" }, out: 0.5, up: 0.1, ahead: -0.08, fingers: { x: -0.1, y: -1, z: 0.1 }, palm: { x: 0, y: 0, z: 1 } },
+      over: {
+        from: { region: "seat" },
+        out: 0.6,
+        up: 0.45,
+        ahead: -0.15,
+        fingers: { x: -0.1, y: -1, z: 0.1 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
+      inside: {
+        from: { region: "seat" },
+        out: 0.5,
+        up: 0.1,
+        ahead: -0.08,
+        fingers: { x: -0.1, y: -1, z: 0.1 },
+        palm: { x: 0, y: 0, z: 1 },
+      },
     },
     coat: {
-      over: { from: { side: "hip" }, out: 0.2, up: 0.4, ahead: 0.35, ...DOWN_IN },
-      inside: { from: { side: "hip" }, out: 0.15, up: 0, ahead: 0.3, ...DOWN_IN },
+      over: {
+        from: { side: "hip" },
+        out: 0.2,
+        up: 0.4,
+        ahead: 0.35,
+        ...DOWN_IN,
+      },
+      inside: {
+        from: { side: "hip" },
+        out: 0.15,
+        up: 0,
+        ahead: 0.3,
+        ...DOWN_IN,
+      },
     },
     hoodieKangaroo: {
       over: { from: { region: "abdomen" }, out: 0.95, ahead: 0.2, ...ACROSS_IN },
-      inside: { from: { region: "abdomen" }, out: 0.45, up: -0.05, ahead: 0.2, ...ACROSS_IN },
+      inside: {
+        from: { region: "abdomen" },
+        out: 0.45,
+        up: -0.05,
+        ahead: 0.2,
+        ...ACROSS_IN,
+      },
     },
   } as const satisfies Record<string, IPocket>;
 
@@ -1686,10 +2331,19 @@ export namespace AutoMovieMotionHumanHabit {
    */
   export function wipeSweat(props: IWipeSweat): IAutoMovieMotionHumanPlay {
     const { hand, wipe, flick, flicked = PLACES.flicked } = props;
-    return wiped("wipeSweat", props, "handBack", [
-      { name: "open", at: site(sided("temple", other(hand))) }, { name: "across", at: site("forehead"), seconds: wipe },
-      { name: "stroke", at: site(sided("temple", hand)), seconds: wipe },
-    ], flick === undefined ? undefined : { name: "flicked", at: flicked, seconds: flick });
+    return wiped(
+      "wipeSweat",
+      props,
+      "handBack",
+      [
+        { name: "open", at: site(sided("temple", other(hand))) },
+        { name: "across", at: site("forehead"), seconds: wipe },
+        { name: "stroke", at: site(sided("temple", hand)), seconds: wipe },
+      ],
+      flick === undefined
+        ? undefined
+        : { name: "flicked", at: flicked, seconds: flick },
+    );
   }
 
   /** The parameters of {@link wipeSweat}. */
@@ -1707,7 +2361,10 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Hot work. The numbers are authored choices. */
   export const SWEAT = {
-    wipe: 0.28, flick: 0.2, retract: 0.45, body: { angles: { head: [-4, 0, 0] }, face: GESTURE_FACES.exasperated },
+    wipe: 0.28,
+    flick: 0.2,
+    retract: 0.45,
+    body: { angles: { head: [-4, 0, 0] }, face: GESTURE_FACES.exasperated },
   } as const satisfies Omit<IWipeSweat, "hand" | "approach">;
 
   /**
@@ -1719,13 +2376,22 @@ export namespace AutoMovieMotionHumanHabit {
    */
   export function wipeTears(props: IWipeTears): IAutoMovieMotionHumanPlay {
     const { eyes, between, innerShare, wipe } = props;
-    return wiped("wipeTears", props, "indexPad", eyes.flatMap((eye, i): readonly IDab[] => [
-      {
-        name: `${eye}Tear`, ...(i === 0 ? {} : { seconds: between }),
-        at: faceFrame("noseBridge", AHEAD, UP, { toward: sided("cheek", eye), share: innerShare }),
-      },
-      { name: `${eye}Wiped`, at: site(sided("cheek", eye)), seconds: wipe },
-    ]));
+    return wiped(
+      "wipeTears",
+      props,
+      "indexPad",
+      eyes.flatMap((eye, i): readonly IDab[] => [
+        {
+          name: `${eye}Tear`,
+          ...(i === 0 ? {} : { seconds: between }),
+          at: faceFrame("noseBridge", AHEAD, UP, {
+            toward: sided("cheek", eye),
+            share: innerShare,
+          }),
+        },
+        { name: `${eye}Wiped`, at: site(sided("cheek", eye)), seconds: wipe },
+      ]),
+    );
   }
 
   /** The parameters of {@link wipeTears}. */
@@ -1756,7 +2422,11 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Crying. The numbers are authored choices. */
   export const TEARS = {
-    innerShare: 0.45, wipe: 0.35, between: 0.25, retract: 0.5, body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.tearful },
+    innerShare: 0.45,
+    wipe: 0.35,
+    between: 0.25,
+    retract: 0.5,
+    body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.tearful },
   } as const satisfies Omit<IWipeTears, "hand" | "eyes" | "approach">;
 
   /**
@@ -1771,13 +2441,20 @@ export namespace AutoMovieMotionHumanHabit {
     if (props.type === "stroke") {
       /** A corner of the lips on one side. */
       const corner = (side: AutoMovieHumanSide): IAutoMovieMotionFrameTarget =>
-        faceFrame("mouth", AHEAD, UP, { toward: sided("cheek", side), share: props.halfShare });
+        faceFrame("mouth", AHEAD, UP, {
+          toward: sided("cheek", side),
+          share: props.halfShare,
+        });
       return wiped("wipeMouth", props, "handBack", [
-        { name: "open", at: corner(other(hand)) }, { name: "stroke", at: corner(hand), seconds: wipe },
+        { name: "open", at: corner(other(hand)) },
+        { name: "stroke", at: corner(hand), seconds: wipe },
       ]);
     }
     const lips: IAutoMovieMotionFrameTarget = faceFrame("mouth", AHEAD, UP);
-    return wiped("wipeMouth", props, "middlePad", Array.from({ length: props.dabs }, (_, i): readonly IDab[] => [
+    return wiped("wipeMouth", props, "middlePad", Array.from({ length: props.dabs }, (
+      _,
+      i,
+    ): readonly IDab[] => [
       ...(i === 0 ? [] : [{ name: `lifted${i}`, at: lips, liftMetres: props.liftMetres, seconds: wipe }]),
       { name: `dab${i + 1}`, at: lips, ...(i === 0 ? {} : { seconds: wipe }), hold: props.press },
     ]).flat());
@@ -1822,61 +2499,15 @@ export namespace AutoMovieMotionHumanHabit {
   /** At a trough, or at a table. The numbers are authored choices. */
   export const MOUTHS = {
     rough: { type: "stroke", halfShare: 0.75, wipe: 0.25, retract: 0.4 },
-    polite: { type: "dab", dabs: 2, press: 0.12, liftMetres: 0.015, wipe: 0.15, retract: 0.5 },
+    polite: {
+      type: "dab",
+      dabs: 2,
+      press: 0.12,
+      liftMetres: 0.015,
+      wipe: 0.15,
+      retract: 0.5,
+    },
   } as const;
-
-  interface IDab {
-    readonly name: string;
-    readonly at: IAutoMovieMotionFrameTarget;
-
-    /** Seconds of the way; the `approach` when absent. */
-    readonly seconds?: number;
-    readonly hold?: number;
-
-    /** Metres it stays off the skin; it touches when absent. */
-    readonly liftMetres?: number;
-  }
-
-  /** The dabs with the bare hand or with what it holds, and a last move through the air. */
-  function wiped(
-    name: string,
-    { hand, cloth, approach, retract, manner, body }: IWiped,
-    surface: NonNullable<Hand["surface"]>,
-    dabs: readonly IDab[],
-    away?: { readonly name: string; readonly at: IHandPlace; readonly seconds: number },
-  ): IAutoMovieMotionHumanPlay {
-    const first: string = dabs[0]!.name;
-    const last: IDab = dabs[dabs.length - 1]!;
-    const shared = manner === undefined ? {} : { manner };
-    if (cloth === undefined) return gesturePlay(name, handPhrase({
-      beats: [
-        ...dabs.map(({ name: dab, at, seconds = approach, hold, liftMetres }): Beat => ({
-          name: dab, approach: seconds, ...(hold === undefined ? {} : { hold }),
-          hands: [{
-            side: hand, surface, fingers: "eased", ...(liftMetres === undefined ? { at, touch: true } : { at: off(at, liftMetres) }),
-          }],
-        })),
-        ...(away === undefined ? [] : [{ name: away.name, approach: away.seconds, hands: [{ side: hand, surface, at: away.at }] }]),
-      ],
-      retract, ...shared,
-    }), last.name, besides({ ...body, reached: first, leave: last.hold === undefined ? last.name : `${last.name}Leave` }));
-    return workPlay({
-      name, decisive: last.name, ...shared,
-      beats: [
-        handledBeat({
-          name: "cloth", prop: cloth.prop, hand, start: { type: "held" }, back: retract,
-          stops: dabs.map(({ name: dab, at, seconds = approach, hold, liftMetres = 0 }) => ({
-            name: dab, seconds, ...(hold === undefined ? {} : { hold }),
-            move: {
-              type: "at", site: cloth.site, align: "contact",
-              target: { type: "offset", of: at, transform: { position: { x: 0, y: liftMetres, z: 0 }, rotation: { x: 0, y: 0, z: 0, w: 1 } } },
-            },
-          })),
-        }, "start", "end"),
-        beside({ ...body, reached: first, leave: last.hold === undefined ? last.name : `${last.name}Left` }),
-      ],
-    });
-  }
 
   /**
    * Shade the eyes to look far off, or against a glare.
@@ -1888,12 +2519,28 @@ export namespace AutoMovieMotionHumanHabit {
     const { side, place, body } = props;
     if (props.type === "horizonVisor") {
       const { scanDegrees } = props;
-      return handGesture("shieldEyes", props, [{
-        side, fingers: "saluteFlat",
-        at: place ?? PLACES.overBrow,
-      }], undefined, scanDegrees === undefined ? [] : [AutoMovieMotionHumanPose.add<string>({
-        angles: { neck: [0, 0, scanDegrees] }, start: "stroke", end: "strokeLeave", repeat: { count: 1, opposite: true },
-      })]);
+      return handGesture(
+        "shieldEyes",
+        props,
+        [
+          {
+            side,
+            fingers: "saluteFlat",
+            at: place ?? PLACES.overBrow,
+          },
+        ],
+        undefined,
+        scanDegrees === undefined
+          ? []
+          : [
+              AutoMovieMotionHumanPose.add<string>({
+                angles: { neck: [0, 0, scanDegrees] },
+                start: "stroke",
+                end: "strokeLeave",
+                repeat: { count: 1, opposite: true },
+              }),
+            ],
+      );
     }
     const { turnDegrees } = props;
     return handGesture("shieldEyes", {
@@ -1929,11 +2576,101 @@ export namespace AutoMovieMotionHumanHabit {
       }
   );
 
+  interface IDab {
+    readonly name: string;
+    readonly at: IAutoMovieMotionFrameTarget;
+
+    /** Seconds of the way; the `approach` when absent. */
+    readonly seconds?: number;
+    readonly hold?: number;
+
+    /** Metres it stays off the skin; it touches when absent. */
+    readonly liftMetres?: number;
+  }
+
+  /** The dabs with the bare hand or with what it holds, and a last move through the air. */
+  function wiped(
+    name: string,
+    { hand, cloth, approach, retract, manner, body }: IWiped,
+    surface: NonNullable<Hand["surface"]>,
+    dabs: readonly IDab[],
+    away?: { readonly name: string; readonly at: IHandPlace; readonly seconds: number },
+  ): IAutoMovieMotionHumanPlay {
+    const first: string = dabs[0]!.name;
+    const last: IDab = dabs[dabs.length - 1]!;
+    const shared = manner === undefined ? {} : { manner };
+    if (cloth === undefined) return gesturePlay(name, handPhrase({
+      beats: [
+        ...dabs.map((
+          { name: dab, at, seconds = approach, hold, liftMetres },
+        ): Beat => ({
+          name: dab, approach: seconds, ...(hold === undefined ? {} : { hold }),
+          hands: [{
+            side: hand, surface, fingers: "eased", ...(liftMetres === undefined ? { at, touch: true } : { at: off(at, liftMetres) }),
+          }],
+        })),
+        ...(away === undefined ? [] : [{ name: away.name, approach: away.seconds, hands: [{ side: hand, surface, at: away.at }] }]),
+      ],
+      retract, ...shared,
+    }), last.name, besides({ ...body, reached: first, leave: last.hold === undefined ? last.name : `${last.name}Leave` }));
+    return workPlay({
+      name,
+      decisive: last.name,
+      ...shared,
+      beats: [
+        handledBeat(
+          {
+            name: "cloth",
+            prop: cloth.prop,
+            hand,
+            start: { type: "held" },
+            back: retract,
+            stops: dabs.map(
+              ({ name: dab, at, seconds = approach, hold, liftMetres = 0 }) => ({
+                name: dab,
+                seconds,
+                ...(hold === undefined ? {} : { hold }),
+                move: {
+                  type: "at",
+                  site: cloth.site,
+                  align: "contact",
+                  target: {
+                    type: "offset",
+                    of: at,
+                    transform: {
+                      position: { x: 0, y: liftMetres, z: 0 },
+                      rotation: { x: 0, y: 0, z: 0, w: 1 },
+                    },
+                  },
+                },
+              }),
+            ),
+          },
+          "start",
+          "end",
+        ),
+        beside({
+          ...body,
+          reached: first,
+          leave: last.hold === undefined ? last.name : `${last.name}Left`,
+        }),
+      ],
+    });
+  }
+
   /** A far horizon and a sudden light. The numbers are authored choices. */
   export const SHADES = {
-    horizonVisor: { type: "horizonVisor", scanDegrees: 20, hold: 2.4, body: { face: GESTURE_FACES.squinting } },
+    horizonVisor: {
+      type: "horizonVisor",
+      scanDegrees: 20,
+      hold: 2.4,
+      body: { face: GESTURE_FACES.squinting },
+    },
     brightBlinded: {
-      type: "brightBlinded", turnDegrees: 25, hold: 0.9, body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.wincing },
+      type: "brightBlinded",
+      turnDegrees: 25,
+      hold: 0.9,
+      body: { angles: { head: [10, 0, 0] }, face: GESTURE_FACES.wincing },
     },
   } as const;
 
@@ -1944,9 +2681,18 @@ export namespace AutoMovieMotionHumanHabit {
    * @returns The play. The ears are covered from `stroke` to `strokeLeave`.
    */
   export function coverEars(props: ICoverEars): IAutoMovieMotionHumanPlay {
-    return handGesture("coverEars", props, SIDES.map((side): Hand => ({
-      side, fingers: "eased", touch: true, at: site(sided("ear", side)),
-    })));
+    return handGesture(
+      "coverEars",
+      props,
+      SIDES.map(
+        (side): Hand => ({
+          side,
+          fingers: "eased",
+          touch: true,
+          at: site(sided("ear", side)),
+        }),
+      ),
+    );
   }
 
   /** The parameters of {@link coverEars}. */
@@ -1956,9 +2702,17 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** A sudden noise. The numbers are authored choices. */
   export const LOUD_NOISE = {
-    approach: 0.3, hold: 1.2, retract: 0.6,
+    approach: 0.3,
+    hold: 1.2,
+    retract: 0.6,
     body: {
-      angles: { head: [12, 0, 0], leftShoulder: [0, 12, 0], rightShoulder: [0, 12, 0] }, lean: 10, face: GESTURE_FACES.wincing,
+      angles: {
+        head: [12, 0, 0],
+        leftShoulder: [0, 12, 0],
+        rightShoulder: [0, 12, 0],
+      },
+      lean: 10,
+      face: GESTURE_FACES.wincing,
     },
   } as const satisfies ICoverEars;
 
@@ -1970,23 +2724,45 @@ export namespace AutoMovieMotionHumanHabit {
    *   at `waft1`, `waft2` and so on.
    */
   export function pinchNose(props: IPinchNose): IAutoMovieMotionHumanPlay {
-    const { side, sideShare, waft, wafts = { from: PLACES.waftedIn, to: PLACES.waftedOut } } = props;
+    const { side, sideShare, waft, wafts = {
+      from: PLACES.waftedIn,
+      to: PLACES.waftedOut,
+    } } = props;
     /** The wing of the nose on one side under one pad. */
     const wing = (digit: "thumbPad" | "indexPad", on: AutoMovieHumanSide) => ({
-      type: "contact" as const, digit,
-      target: faceFrame("nose", { x: on === "left" ? 1 : -1, y: 0, z: 0 }, { x: 0, y: 0.5, z: -0.85 }, { toward: sided("cheek", on), share: sideShare }),
+      type: "contact" as const,
+      digit,
+      target: faceFrame(
+        "nose",
+        { x: on === "left" ? 1 : -1, y: 0, z: 0 },
+        { x: 0, y: 0.5, z: -0.85 },
+        { toward: sided("cheek", on), share: sideShare },
+      ),
     });
-    return handGesture("pinchNose", props, [
-      {
-        side, surface: "grip",
-        at: { from: { region: "nose" }, ahead: 0.06, up: -0.04, fingers: { x: -0.35, y: 0.75, z: -0.55 }, palm: { x: 0, y: -0.55, z: -0.85 } },
-        fingers: [
-          wing("thumbPad", side), wing("indexPad", other(side)),
-          ...(["middle", "ring", "little"] as const).map((digit) => ({ type: "pose" as const, digit, flexion: [55, 65, 35] as const })),
-        ],
-      },
-      ...(waft === undefined ? [] : [{ side: other(side), fingers: "eased" as const, at: wafts.from, to: wafts.to, events: "waft" }]),
-    ], waft);
+    return handGesture(
+      "pinchNose",
+      props,
+      [
+        {
+          side,
+          surface: "grip",
+          at: {
+            from: { region: "nose" },
+            ahead: 0.06,
+            up: -0.04,
+            fingers: { x: -0.35, y: 0.75, z: -0.55 },
+            palm: { x: 0, y: -0.55, z: -0.85 },
+          },
+          fingers: [
+            wing("thumbPad", side),
+            wing("indexPad", other(side)),
+            ...(["middle", "ring", "little"] as const).map((digit) => ({ type: "pose" as const, digit, flexion: [55, 65, 35] as const })),
+          ],
+        },
+        ...(waft === undefined ? [] : [{ side: other(side), fingers: "eased" as const, at: wafts.from, to: wafts.to, events: "waft" }]),
+      ],
+      waft,
+    );
   }
 
   /** The parameters of {@link pinchNose}. */
@@ -2011,8 +2787,14 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** A bad smell. The numbers are authored choices. */
   export const STENCH = {
-    sideShare: 0.3, waft: { count: 3, cycle: 0.45 }, hold: 0.4,
-    body: { angles: { head: [-8, 0, 0] }, lean: { degrees: 4, azimuth: 180 }, face: GESTURE_FACES.disgusted },
+    sideShare: 0.3,
+    waft: { count: 3, cycle: 0.45 },
+    hold: 0.4,
+    body: {
+      angles: { head: [-8, 0, 0] },
+      lean: { degrees: 4, azimuth: 180 },
+      face: GESTURE_FACES.disgusted,
+    },
   } as const satisfies Omit<IPinchNose, "side">;
 
   /**
@@ -2051,15 +2833,39 @@ export namespace AutoMovieMotionHumanHabit {
 
   /** Why a mouth is covered. The numbers are authored choices. */
   export const GASPS = {
-    shock: { both: true, approach: 0.35, hold: 1.4, retract: 0.7, body: { lean: { degrees: 5, azimuth: 180 }, face: GESTURE_FACES.shocked } },
+    shock: {
+      both: true,
+      approach: 0.35,
+      hold: 1.4,
+      retract: 0.7,
+      body: { lean: { degrees: 5, azimuth: 180 }, face: GESTURE_FACES.shocked },
+    },
     horror: {
-      approach: 0.3, hold: 1.8, retract: 0.8, body: { lean: { degrees: 8, azimuth: 180 }, angles: { head: [8, 0, 0] }, face: GESTURE_FACES.shocked },
+      approach: 0.3,
+      hold: 1.8,
+      retract: 0.8,
+      body: {
+        lean: { degrees: 8, azimuth: 180 },
+        angles: { head: [8, 0, 0] },
+        face: GESTURE_FACES.shocked,
+      },
     },
     giggle: {
-      approach: 0.35, hold: 1.2, retract: 0.5, shake: { count: 5, degrees: 3 }, body: { angles: { head: [8, 0, 0] }, face: GESTURE_FACES.grin },
+      approach: 0.35,
+      hold: 1.2,
+      retract: 0.5,
+      shake: { count: 5, degrees: 3 },
+      body: { angles: { head: [8, 0, 0] }, face: GESTURE_FACES.grin },
     },
     disgust: {
-      approach: 0.35, hold: 1, retract: 0.6, body: { lean: { degrees: 5, azimuth: 180 }, angles: { head: [0, 0, 20] }, face: GESTURE_FACES.disgusted },
+      approach: 0.35,
+      hold: 1,
+      retract: 0.6,
+      body: {
+        lean: { degrees: 5, azimuth: 180 },
+        angles: { head: [0, 0, 20] },
+        face: GESTURE_FACES.disgusted,
+      },
     },
   } as const satisfies Record<string, Omit<ICoverMouth, "side">>;
 
@@ -2071,7 +2877,9 @@ export namespace AutoMovieMotionHumanHabit {
    *   `strokeLeave`, rubbed on the chest from `buffed` to `buffedEnd` and looked at again at
    *   `admired`.
    */
-  export function inspectNails(props: IInspectNails): IAutoMovieMotionHumanPlay {
+  export function inspectNails(
+    props: IInspectNails,
+  ): IAutoMovieMotionHumanPlay {
     const { side, place = PLACES.nailsShown, fingers = FINGERS.nailsShown, approach, hold, retract, manner, body } = props;
     const buff = props.type === "blowAndBuff" ? props.buff : undefined;
     const shown: Hand = { side, surface: "fist", fingers, at: place };
@@ -2123,7 +2931,11 @@ export namespace AutoMovieMotionHumanHabit {
   /** Nothing better to do, or very pleased with oneself. The numbers are authored choices. */
   export const NAILS = {
     bored: { type: "bored", hold: 1.8, body: { face: GESTURE_FACES.bored } },
-    blowAndBuff: { type: "blowAndBuff", hold: 0.6, buff: { way: 0.35, repeat: { count: 3, cycle: 0.3 }, admire: 0.8 } },
+    blowAndBuff: {
+      type: "blowAndBuff",
+      hold: 0.6,
+      buff: { way: 0.35, repeat: { count: 3, cycle: 0.3 }, admire: 0.8 },
+    },
   } as const;
 
   // ----------------------------------------------------------------- shared
@@ -2133,7 +2945,9 @@ export namespace AutoMovieMotionHumanHabit {
   const UP = { x: 0, y: 1, z: 0 } as const;
   const AHEAD = { x: 0, y: 0, z: 1 } as const;
 
-  function site(region: AutoMovieHumanoidRegion): { type: "site"; site: AutoMovieHumanoidRegion } {
+  function site(
+    region: AutoMovieHumanoidRegion,
+  ): { type: "site"; site: AutoMovieHumanoidRegion } {
     return { type: "site", site: region };
   }
 
@@ -2147,8 +2961,18 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   /** The place some metres off a surface, turned to face it as a pad does. */
-  function off(of: IAutoMovieMotionFrameTarget, metres: number): IAutoMovieMotionFrameTarget {
-    return { type: "offset", of, transform: { position: { x: 0, y: metres, z: 0 }, rotation: { x: 1, y: 0, z: 0, w: 0 } } };
+  function off(
+    of: IAutoMovieMotionFrameTarget,
+    metres: number,
+  ): IAutoMovieMotionFrameTarget {
+    return {
+      type: "offset",
+      of,
+      transform: {
+        position: { x: 0, y: metres, z: 0 },
+        rotation: { x: 1, y: 0, z: 0, w: 0 },
+      },
+    };
   }
 
   function beside(props: besides.IProps): IWorkBeat {
@@ -2156,13 +2980,32 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   /** The hand that is worked on, held before the body. */
-  function shownHand(side: AutoMovieHumanSide, place: IHandPlace, start: string, end: string): IWorkBeat {
+  function shownHand(
+    side: AutoMovieHumanSide,
+    place: IHandPlace,
+    start: string,
+    end: string,
+  ): IWorkBeat {
     return {
       phases: [],
-      operations: [AutoMovieMotionHumanReach.arm<string>({
-        side, back: "end",
-        stages: [{ type: "goal", start, end, goal: { effector: palm(side), target: handPlace(side, place), align: "frame" } }],
-      })],
+      operations: [
+        AutoMovieMotionHumanReach.arm<string>({
+          side,
+          back: "end",
+          stages: [
+            {
+              type: "goal",
+              start,
+              end,
+              goal: {
+                effector: palm(side),
+                target: handPlace(side, place),
+                align: "frame",
+              },
+            },
+          ],
+        }),
+      ],
     };
   }
 
@@ -2187,7 +3030,10 @@ export namespace AutoMovieMotionHumanHabit {
   }
 
   /** The knuckles up and in, the palm to the body. */
-  const GRASPING = { fingers: { x: -0.8, y: 0.5, z: 0 }, palm: { x: 0, y: 0, z: -1 } } as const;
+  const GRASPING = {
+    fingers: { x: -0.8, y: 0.5, z: 0 },
+    palm: { x: 0, y: 0, z: -1 },
+  } as const;
 
   /** Where the hands of these acts are in the air about the body. The numbers are authored choices. */
   export const PLACES = {
@@ -2227,8 +3073,12 @@ export namespace AutoMovieMotionHumanHabit {
     collarUp: { from: { side: "neck" }, out: 0.3, up: 0.1, ...GRASPING },
   } as const satisfies Record<string, IHandPlace>;
 
-  function shape(...flexions: readonly [thumb: Flexion, index: Flexion, middle: Flexion, ring: Flexion, little: Flexion]): handDigits.Fingers {
-    return (["thumb", "index", "middle", "ring", "little"] as const).map((digit, i) => ({ type: "pose", digit, flexion: flexions[i]! }));
+  function shape(
+    ...flexions: readonly [thumb: Flexion, index: Flexion, middle: Flexion, ring: Flexion, little: Flexion]
+  ): handDigits.Fingers {
+    return (["thumb", "index", "middle", "ring", "little"] as const).map(
+      (digit, i) => ({ type: "pose", digit, flexion: flexions[i]! }),
+    );
   }
 
   type Flexion = readonly [number, number, number];
